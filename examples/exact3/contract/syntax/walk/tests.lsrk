@@ -46,3 +46,20 @@ pub fn test_cs_walk_mixed_ends() -> bool:
   let d=cs_walk_pop(edit cur:, reverse: false)
   let e=cs_walk_pop(edit cur:, reverse: true)
   return a==2 and b==0 and c==1 and d==CS_NONE and e==CS_NONE and cur.front==1 and cur.back==1
+
+pub fn test_cs_walk_fixed_limit() -> bool:
+  var cur=CsWalkCursor(root: 0, mode: 0, front: 1, back: 3, offset: 0)
+  let last=cs_walk_fixed_pop(edit cur:, reverse: false)
+  if last.status!=CS_OK or last.value!=1 or cur.front!=2: return false
+  let past=cs_walk_fixed_pop(edit cur:, reverse: false)
+  if past.status!=CS_OVERFLOW or past.value!=2 or cur.front!=2: return false
+  let reverse=cs_walk_fixed_pop(edit cur:, reverse: true)
+  if reverse.status!=CS_OVERFLOW or reverse.value!=2 or cur.back!=2: return false
+  let done=cs_walk_fixed_pop(edit cur:, reverse: true)
+  if done.status!=CS_OK or done.value!=CS_NONE: return false
+  cur.front=3
+  let inverted=cs_walk_fixed_pop(edit cur:, reverse: false)
+  if inverted.status!=CS_OK or inverted.value!=CS_NONE or cur.front!=3: return false
+  cur.front=0
+  let fit=cs_walk_fixed_pop(edit cur:, reverse: true)
+  return fit.status==CS_OK and fit.value==1 and cur.back==1

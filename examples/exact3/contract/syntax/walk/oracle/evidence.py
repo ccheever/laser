@@ -111,8 +111,11 @@ report = dict(
         ],
         replaced=["contract/syntax/src/spans.rs", str(walk)],
         syntax=sum(harvest.values()), validate=sum(dependent.values()),
-        dependent_tests=sorted(dependent), skipped_calls_refused=refused("bypass.log")))
+        dependent_tests=sorted(dependent), skipped_calls_refused=refused("bypass.log"),
+        matched_panics=re.findall(r"^matched panic (\w+)", Path("bypass.log").read_text(), re.M)))
+assert set(report["rung3"]["matched_panics"]) == {"front", "back"}
 report["rungs"] = {str(i): report.pop("rung" + str(i)) for i in range(1, 4)}
 report["reference_lines"] = {name: len((root/name).read_bytes().splitlines())
                              for name in report["rungs"]["3"]["replaced"]}
-(group/"evidence.json").write_text(json.dumps(report, indent=2) + "\n")
+Path("evidence.json").write_text(json.dumps(report, indent=2) + "\n")
+print("Evidence", Path.cwd() / "evidence.json")

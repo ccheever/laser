@@ -18,26 +18,24 @@ struct Doc<'a> {
 }
 impl<'a> Doc<'a> {
     fn row(&mut self, ty: u32, tag: u32, cells: &[u32]) -> u32 {
-        let id = self.rows.len() as u32 / 4;
-        let s = self.cells.len() as u32;
-        self.cells.extend(cells.iter().map(|&x| u64::from(x)));
-        self.rows.extend([ty, tag, s, self.cells.len() as u32]);
+        let id = wire_append(self.rows.len(), 4).0 / 4;
+        let (start, end) = wire_append(self.cells.len(), cells.len());
+        self.cells.extend(cells.iter().copied().map(u64::from));
+        self.rows.extend([ty, tag, start, end]);
         id
     }
     fn list(&mut self, items: Vec<u32>) -> u32 {
-        let id = self.ranges.len() as u32 / 2;
-        self.ranges.extend([
-            self.edges.len() as u32,
-            (self.edges.len() + items.len()) as u32,
-        ]);
+        let id = wire_append(self.ranges.len(), 2).0 / 2;
+        let (start, end) = wire_append(self.edges.len(), items.len());
+        self.ranges.extend([start, end]);
         self.edges.extend(items);
         id
     }
     fn word(&mut self, word: &'a String) -> u32 {
-        let id = self.ranges.len() as u32 / 2;
-        self.ranges.push(self.bytes.len() as u32);
-        self.bytes.extend(word.as_bytes());
-        self.ranges.push(self.bytes.len() as u32);
+        let id = wire_append(self.ranges.len(), 2).0 / 2;
+        let (start, end) = wire_append(self.bytes.len(), word.len());
+        self.ranges.extend([start, end]);
+        self.bytes.extend_from_slice(word.as_bytes());
         self.words.insert(id, word);
         id
     }

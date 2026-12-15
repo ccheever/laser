@@ -11,6 +11,7 @@ fallbacks = {
     "cs_binds_at": "u32::MAX",
     "cs_binds_contains": "false",
     "cs_walk_arm": "Default::default()",
+    "cs_walk_fixed_pop": "CsResult { status: 0, value: u32::MAX }",
     "cs_walk_pop": "u32::MAX",
     "cs_walk_collect": "0",
     "cs_step_span": "0",
@@ -43,6 +44,17 @@ def compare():
             if a.get("executable") and a["target"]["name"] == "walk_probe"]
     expected = Path("reference.txt").read_bytes()
     assert expected and subprocess.check_output([exe]) == expected
+    for direction in ("front", "back"):
+        outcomes = []
+        for cmd in (["./driver", "probe"], [exe]):
+            failed = subprocess.run(cmd, capture_output=True, timeout=10,
+                                    env={**os.environ, "CS_WALK_FIXED": direction})
+            assert failed.returncode != 0, cmd
+            message = re.search(rb"index out of bounds: [^\n]+", failed.stderr)
+            assert message, failed.stderr
+            outcomes.append(message.group())
+        assert outcomes[0] == outcomes[1], outcomes
+        print("matched panic", direction)
     for name in fallbacks:
         p = subprocess.run([exe], capture_output=True, timeout=10,
                            env={**os.environ, "CS_WALK_SKIP": name})

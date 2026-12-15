@@ -17,7 +17,7 @@ or a trap. Retry with fresh cursors. A trap has unknown charge.
 | Binds::iter, contains, is_empty | cs_binds_at, cs_binds_contains, cs_binds_is_empty read the loan in source order. |
 | ScopedChildLists, ScopedChildListsMut, Fixed and Arms | CsWalkCursor holds the parent and the two ends of the window. Fixed immutable windows include both empty slots. |
 | ChildLists, ChildListsMut | The same cursor with binders ignored. |
-| Iterator::next, DoubleEndedIterator::next_back on all four | cs_walk_next consumes a slot with cs_walk_pop and selects arm bodies with cs_walk_arm. |
+| Iterator::next, DoubleEndedIterator::next_back on all four | cs_walk_next uses cs_walk_pop and cs_walk_arm. cs_walk_fixed_pop checks caller-constructed Fixed endpoints. |
 | Node::child_lists, scoped_child_lists, child_lists_mut, scoped_child_lists_mut | cs_scoped_child_lists with the mutable flag. The editor owns returned range slots. |
 | Node::children, exprs | cs_children and cs_node_exprs create forward cursors. |
 | Expr::operands, scoped_operands, operands_mut, scoped_operands_mut, next_operand, OperandsMut | cs_scoped_operands and cs_walk_next. The editor can replace a returned cell or edge slot. |
@@ -46,7 +46,9 @@ EXACT3_PIN. The lane environment supplies the tools and pins.
   tests and Node WebAssembly, rejects named faults, captures the syntax
   suite, compares its trees, runs the two Rust suites with the replacements
   and checks that bypassing each adapter call changes the result. A fresh
-  scratch directory contains the full logs. Success writes evidence.json.
+  scratch directory contains the logs. On success the last line names
+  the new evidence.json there. The checkout stays unchanged. The tracked
+  evidence is a snapshot from the last recorded run.
 - For the additional mutation sweep after a build, run
   `bash oracle/mutate.sh walk.lsrk binds.lsrk` and
   `bash oracle/span_mutate.sh`. Each command prints its scratch path.
@@ -64,10 +66,24 @@ binding or comparison to request and what to publish. The adapter can
 allocate and eagerly materialize an iterator even where Rust streams it.
 Only the two group files are replaced in these runs.
 
-There are 523 production K lines in this directory. Excluded scaffolding
-comprises 77 lines of check.sh, 1,561 lines of test and oracle code
-(tests.lsrk and the source files directly under oracle), and 892 lines
+There are 534 production K lines in this directory. Excluded scaffolding
+comprises 72 lines of check.sh, 1,662 lines of test and oracle code
+(tests.lsrk and the source files directly under oracle), and 942 lines
 under oracle/adapter. Counts exclude data, generated source and bindings.
+
+## Bounds and failures
+
+The Rust projection checks table endpoints before appending. The ABI
+takes u32 lengths. An overflowing endpoint fails before a narrowed
+reference can reach K. The iterator API has no error channel, so an
+unrepresentable input fails explicitly at the bridge. The probe tests
+lengths at and above the limit without allocating giant arrays.
+
+Constructing ScopedChildLists::Fixed directly can expose an invalid
+index. K reports CS_OVERFLOW and the offending index. The adapter
+translates it to the original bounds panic. The check compares both
+directions in separate processes against the stock Rust crate.
+For ordinary traversal and edit scratch refusals see [NOTES.md](NOTES.md).
 
 ## Baseline protocol
 

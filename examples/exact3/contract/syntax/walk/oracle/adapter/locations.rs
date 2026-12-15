@@ -11,20 +11,22 @@ struct Store {
 }
 impl Store {
     fn row(&mut self, ty: u32, tag: u32, payload: &[u32]) -> u32 {
-        let id = self.rows.len() as u32 / 4;
-        let s = self.cells.len() as u32;
-        self.cells.extend(payload.iter().map(|&v| u64::from(v)));
-        self.rows.extend([ty, tag, s, self.cells.len() as u32]);
+        let id = wire_append(self.rows.len(), 4).0 / 4;
+        let (start, end) = wire_append(self.cells.len(), payload.len());
+        self.cells.extend(payload.iter().copied().map(u64::from));
+        self.rows.extend([ty, tag, start, end]);
         id
     }
     fn field(&self, id: u32, i: usize) -> u32 {
-        self.cells[self.rows[id as usize * 4 + 2] as usize + i] as u32
+        self.cells[self.rows[id as usize * 4 + 2] as usize + i]
+            .try_into()
+            .unwrap()
     }
     fn list(&mut self, ids: Vec<u32>) -> u32 {
-        let id = self.ranges.len() as u32 / 2;
-        self.ranges.push(self.edges.len() as u32);
+        let id = wire_append(self.ranges.len(), 2).0 / 2;
+        let (start, end) = wire_append(self.edges.len(), ids.len());
+        self.ranges.extend([start, end]);
         self.edges.extend(ids);
-        self.ranges.push(self.edges.len() as u32);
         id
     }
     fn items(&self, id: u32) -> &[u32] {

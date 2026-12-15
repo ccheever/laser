@@ -14,12 +14,7 @@ mkdir -p "$TMPDIR"
 here=$(mktemp -d "$TMPDIR/run.XXXXXXXX")
 cd "$here"
 echo "$here"
-if [[ ${1:-} == build ]]; then
-  :
-elif [[ -n ${KPORT:-} && -f $KPORT/compiler-pin ]]; then
-  cp "$KPORT/compiler-pin" compiler-pin
-  cp "$KPORT/exact3-pin" exact3-pin
-else
+if [[ ${1:-} != build ]]; then
   printf '%s\n' "${K_PIN:?}" >compiler-pin
   printf '%s\n' "${EXACT3_PIN:?}" >exact3-pin
 fi
@@ -74,4 +69,4 @@ python3 -B "$group/oracle/seeds.py" | tee seeds.log
 source "$group/oracle/harvest.sh"
 ./driver corpus | tee corpus.log
 source "$group/oracle/adapter/run.sh"
-python3 "$group/oracle/evidence.py"
+python3 -B "$group/oracle/evidence.py"

@@ -53,3 +53,12 @@ a custom map. Start a zeroed CsWalkMap with reply zero. cs_walk_map_step
 returns two pair indices in status and value. Compare their visited
 keys and reply with -1, 0 or 1. When status is CS_NONE, value holds the
 surviving prefix length. Publish only that prefix.
+
+## Constructed fixed iterators
+
+For a public two-slot iterator, cs_walk_fixed_pop takes a cursor and
+direction. A consumed or inverted window yields CS_OK with CS_NONE
+before any slot check. An out-of-range slot gives CS_OVERFLOW and
+its index. A forward refusal leaves front untouched. A reverse
+refusal consumes the decrement of back. Use cs_walk_pop directly for
+multi-arm windows, whose length can exceed two.

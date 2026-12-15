@@ -204,6 +204,17 @@ pub fn cs_walk_pop(edit cur: CsWalkCursor, reverse: bool) -> u32:
   cur.front+=1
   return i
 
+// A caller can construct Rust's public Fixed variant with arbitrary
+// endpoints. Forward indexing precedes the increment. Reverse indexing
+// follows the decrement, even when the slot is out of bounds.
+@export_abi
+pub fn cs_walk_fixed_pop(edit cur: CsWalkCursor, reverse: bool) -> CsResult:
+  let at=cs_walk_pop(edit cur:, reverse:)
+  if at!=CS_NONE and at>=2:
+    if not reverse: cur.front=at
+    return CsResult(status: CS_OVERFLOW, value: at)
+  return CsResult(status: CS_OK, value: at)
+
 // Only the list cursors are double ended. Empty lists still consume a
 // position there, whereas the flattened cursor skips them.
 pub fn cs_walk_next(edit cur: CsWalkCursor, reverse: bool, rows: Slice[u32], cells: Slice[u64], ranges, edges: Slice[u32]) -> CsWalkItem:

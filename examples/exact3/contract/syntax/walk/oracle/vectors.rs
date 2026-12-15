@@ -11,7 +11,12 @@ fn words(v: &[u32]) {
 }
 fn head(p: &Shared) {
     words(&p.d.rows);
-    words(&p.d.cells.iter().map(|&v| v as u32).collect::<Vec<_>>());
+    words(
+        &p.d.cells
+            .iter()
+            .map(|&v| u32::try_from(v).unwrap())
+            .collect::<Vec<_>>(),
+    );
     words(&p.d.ranges);
     words(&p.d.edges);
     words(&p.d.bytes.iter().copied().map(u32::from).collect::<Vec<_>>());
@@ -25,11 +30,11 @@ fn bound(b: Binds, dst: &mut Vec<u32>) {
     dst.extend([
         b.is_empty() as u32,
         b.contains("missing") as u32,
-        names.len() as u32,
+        u32::try_from(names.len()).unwrap(),
     ]);
     for s in names {
         assert!(b.contains(s));
-        dst.push(s.len() as u32);
+        dst.push(u32::try_from(s.len()).unwrap());
         dst.extend(s.bytes().map(u32::from));
     }
 }
@@ -58,7 +63,7 @@ fn view(ns: &[Node]) {
             let mut answer = vec![];
             let mut lists = n.scoped_child_lists();
             while let Some((list, b)) = if rev { lists.next_back() } else { lists.next() } {
-                answer.push(list.len() as u32);
+                answer.push(u32::try_from(list.len()).unwrap());
                 answer.extend(list.iter().map(|c| id(&p.nodes, c)));
                 bound(b, &mut answer);
             }
@@ -67,7 +72,7 @@ fn view(ns: &[Node]) {
             let mut lists = copy.scoped_child_lists_mut();
             let mut answer = vec![];
             while let Some((list, b)) = if rev { lists.next_back() } else { lists.next() } {
-                answer.push(list.len() as u32);
+                answer.push(u32::try_from(list.len()).unwrap());
                 // The clone has distinct addresses. Compare children by their
                 // position in the original direct list with equal contents.
                 let original = n.child_lists().find(|x| *x == list).unwrap();

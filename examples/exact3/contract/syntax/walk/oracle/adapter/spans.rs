@@ -51,7 +51,9 @@ impl Store {
         .unwrap();
         assert_ne!(n, NIL);
         requests.truncate(n as usize);
-        let mut replies = Vec::with_capacity(n as usize * 5);
+        let words = n as usize * 5;
+        wire_append(0, words);
+        let mut replies = Vec::with_capacity(words);
         for &id in &requests {
             let mut s = self.get(id);
             visit(&mut s);

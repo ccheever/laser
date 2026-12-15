@@ -10,6 +10,8 @@ seeds=[
  ("order","return edges[lo+at]","return edges[lo]"),
  ("spelling","text.eq_at(pos, needle)","false"),
  ("padding","if mutable and tag!=3","if tag!=3"),
+ ("fixed_limit","if at!=CS_NONE and at>=2:", "if at!=CS_NONE and at>2:"),
+ ("fixed_recovery","if not reverse: cur.front=at", "if reverse: cur.front=at"),
  ("opposite","if reverse:","if false:"),
  ("match","if at==1: return cs_walk_cell(slot: s+3","if at==0: return cs_walk_cell(slot: s+3"),
  ("arm","names: as_u32(cells[at+2])","names: CS_NONE"),
@@ -29,6 +31,8 @@ seeds=[
  ("source_cmp","if cells[x]>cells[y]: return 1","if false: return 1"),
  ("source","cells[cs_walk_start(id: key, rows:)+3]","cells[cs_walk_start(id: key, rows:)+2]"),
  ("replies","replies.len%5!=0","replies.len%5==0"),
+ ("list_exact","if len>stack.len-top:", "if len>=stack.len-top:"),
+ ("list_full","if len>stack.len-top:", "if false:"),
  ("request_limit","n>=requests.len","n+1>=requests.len"),
  ("maps_limit","if m+1>=maps.len","if m+2>=maps.len"),
  ("opaque_map","reply<0","reply>0"),
@@ -39,7 +43,7 @@ def execute(name,code):
     folder.mkdir(parents=True,exist_ok=True)
     (folder/"changed.lsrk").write_text(code)
     with (folder/"run.log").open("w") as log:
-        proc=subprocess.run(["bash","-ec",'if [[ -n ${LANE_ROOT:-} ]]; then source "$LANE_ROOT/lane-env.sh"; fi; source "$1" changed.lsrk','seed',str(group/'oracle/fast.sh')],cwd=folder,stdout=log,stderr=subprocess.STDOUT)
+        proc=subprocess.run(["bash","-ec",'source "$1" changed.lsrk','seed',str(group/'oracle/fast.sh')],cwd=folder,stdout=log,stderr=subprocess.STDOUT)
     if not (folder/"trial").exists():raise RuntimeError(name,(folder/"run.log").read_text()[-500:])
     return proc.returncode
 assert execute('reference',src)==0

@@ -19,7 +19,11 @@ fn coords(s: Span) -> [u32; 5] {
 }
 fn emit(d: Store, root: u32, step: Option<Span>, expected: Vec<u32>) {
     put(&d.rows);
-    put(&d.cells.iter().map(|&x| x as u32).collect::<Vec<_>>());
+    put(&d
+        .cells
+        .iter()
+        .map(|&x| u32::try_from(x).unwrap())
+        .collect::<Vec<_>>());
     put(&d.ranges);
     put(&d.edges);
     print!("{root} ");
@@ -33,7 +37,7 @@ fn record<T: Wire + VisitSpans>(mut v: T, step: Option<Span>) {
     let mut expected = vec![];
     v.visit_spans(&mut |s| {
         expected.extend(coords(*s));
-        s.source_id = 100 + expected.len() as u32;
+        s.source_id = 100 + u32::try_from(expected.len()).unwrap();
     });
     emit(store, root, step, expected);
 }

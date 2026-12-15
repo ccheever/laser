@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-if [[ -n ${LANE_ROOT:-} ]]; then source "$LANE_ROOT/lane-env.sh"; fi
 set -euo pipefail
 if [[ -n ${KMUTATE_ROOT:-} ]]; then
   cat "$WALK_BASE" binds.lsrk walk.lsrk tests.lsrk oracle/replay.lsrk "$WALK_REPLAY" > mutated.lsrk
@@ -14,6 +13,6 @@ cp oracle/vectors.txt "$run"
 echo "$run"
 result=0
 for file in "${@}"; do
-  kmutate "$file" --root . --run 'if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; bash oracle/mutate.sh' --out "$run/$file.tsv" || { echo "See $run/$file.tsv"; result=1; }
+  kmutate "$file" --root . --run 'bash oracle/mutate.sh' --out "$run/$file.tsv" || { echo "See $run/$file.tsv"; result=1; }
 done
 exit "$result"

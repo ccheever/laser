@@ -17,14 +17,30 @@ pub enum ScopedChildListsMut<'a> {
 }
 pub struct ChildLists<'a>(ScopedChildLists<'a>);
 pub struct ChildListsMut<'a>(ScopedChildListsMut<'a>);
-fn pop(front: u32, back: u32, reverse: bool) -> Option<(usize, u8, u8)> {
+fn fixed_pop(front: &mut u8, back: &mut u8, reverse: bool) -> Option<usize> {
     let mut c = k::CsWalkCursor {
-        front,
-        back,
+        front: (*front).into(),
+        back: (*back).into(),
         ..Default::default()
     };
-    let at = k::cs_walk_pop(&mut c, reverse).unwrap();
-    (at != NIL).then_some((at as usize, c.front as u8, c.back as u8))
+    let r = k::cs_walk_fixed_pop(&mut c, reverse).unwrap();
+    *front = c.front.try_into().unwrap();
+    *back = c.back.try_into().unwrap();
+    if r.status != 0 {
+        panic!(
+            "index out of bounds: the len is 2 but the index is {}",
+            r.value
+        );
+    }
+    (r.value != NIL).then_some(r.value as usize)
+}
+fn arm_back(len: usize, reverse: bool) -> Option<bool> {
+    let mut c = k::CsWalkCursor {
+        back: len.try_into().unwrap(),
+        ..Default::default()
+    };
+    let i = k::cs_walk_pop(&mut c, reverse).unwrap();
+    (i != NIL).then_some(i != 0)
 }
 impl<'a> Doc<'a> {
     fn arm(&self, id: u32) -> (u32, Binds<'a>) {
@@ -38,14 +54,13 @@ impl<'a> Doc<'a> {
 impl<'a> ScopedChildLists<'a> {
     fn pull(&mut self, rev: bool) -> Option<List<'a>> {
         Some(match self {
-            Self::Fixed { items, front, back } => {
-                let (i, f, b) = pop((*front).into(), (*back).into(), rev)?;
-                *front = f;
-                *back = b;
-                items[i]
-            }
+            Self::Fixed { items, front, back } => items[fixed_pop(front, back, rev)?],
             Self::Arms(it) => {
-                let arm = if rev { it.next_back()? } else { it.next()? };
+                let arm = if arm_back(it.len(), rev)? {
+                    it.next_back()?
+                } else {
+                    it.next()?
+                };
                 let mut p = Shared::default();
                 let id = p.viewmatcharm(arm);
                 let (list, b) = p.d.arm(id);
@@ -58,11 +73,17 @@ impl<'a> ScopedChildListsMut<'a> {
     fn pull(&mut self, rev: bool) -> Option<ListMut<'a>> {
         match self {
             Self::Fixed { first, second } => {
-                let (i, _, _) = pop(first.is_none() as u32, 1 + second.is_some() as u32, rev)?;
+                let mut front = u8::from(first.is_none());
+                let mut back = 1 + u8::from(second.is_some());
+                let i = fixed_pop(&mut front, &mut back, rev)?;
                 [first, second][i].take()
             }
             Self::Arms(it) => {
-                let arm = if rev { it.next_back()? } else { it.next()? };
+                let arm = if arm_back(it.len(), rev)? {
+                    it.next_back()?
+                } else {
+                    it.next()?
+                };
                 let mut p = Unique::default();
                 let id = p.viewmatcharm(arm);
                 let (list, b) = p.d.arm(id);

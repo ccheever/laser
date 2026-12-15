@@ -16,8 +16,9 @@ impl<'a> Binds<'a> {
         let mut i = 0;
         std::iter::from_fn(move || {
             let id = k::cs_binds_at(names, NIL, index, i, &d.ranges, &d.edges).unwrap();
+            let word = d.words.get(&id)?;
             i += 1;
-            d.words.get(&id).map(|s| s.as_str())
+            Some(word.as_str())
         })
     }
     pub fn is_empty(self) -> bool {
@@ -51,8 +52,12 @@ impl<'a> Doc<'a> {
         }
     }
     fn collect(&self, mode: u32, root: u32) -> Vec<u32> {
-        let n = self.rows.len() / 4 + self.ranges.len() / 2 + 2;
-        let mut dst = vec![0; 6 * n];
+        let n = self.rows.len() / 4;
+        // Preorder emits one ID per row. Direct cursors emit six words
+        // per result, with up to two extra empty immutable list slots.
+        let words = if mode >= 5 { n } else { (n + 2) * 6 };
+        wire_append(0, words);
+        let mut dst = vec![0; words];
         let count = k::cs_walk_collect(
             mode,
             root,

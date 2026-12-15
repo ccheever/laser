@@ -17,7 +17,7 @@ def pair(s):
         depth+=int(c in '(<')-int(c in ')>')
         if c==',' and depth==0:return s[:i],s[i+2:]
 def generate(external=False):
-    code=[(here/'locations.rs').read_text()]
+    code=[(here/'bounds.rs').read_text(),(here/'locations.rs').read_text()]
     if external:
         code.append('''
 impl Wire for Span{
