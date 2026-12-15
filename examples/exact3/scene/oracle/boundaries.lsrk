@@ -108,6 +108,7 @@ fn test_scene_boundary_text() -> bool:
 	// The invalid style must not restart parsing at offset zero. The
 	// header bytes also form two valid counted strings at that offset.
 	b[4]=64
+	if scene_measure_request(b: b.as_slice(), edit state: state.as_mut_slice(), edit dst: short_dst.as_mut_slice())!=1: return false
 	if scene_measure_rich(b: b.as_slice(), edit state: state.as_mut_slice(), edit dst: short_dst.as_mut_slice())!=1: return false
 	if scene_measure_rich(b: b.as_slice(), edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=4: return false
 	return state[0]==0 and state[1]==0
