@@ -4,6 +4,10 @@ import subprocess
 
 source = Path('scene.lsrk').read_text()
 seeds = [
+    ("fraction < -0.5", "fraction <= -0.5"),
+    ("if integral: return x-scene_nearest(x)", "if integral: return x"),
+    ("if rebuild:", "if whole:"),
+    ("if size: return (scene_pixel(p: origin+local+extent", "if size: return (scene_pixel(p: local+extent"),
     ("c==237: hi=159", "c==237: hi=191"),
     ("if same: return 0","if not same: return 0"),
     ("field>=2 and","field>2 and"),
