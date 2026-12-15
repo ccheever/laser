@@ -18,6 +18,7 @@ use laser_verify::{
 
 use crate::{file_has_imports, first_positional, jstr, mapped_input, std_dir_arg};
 
+mod listing;
 mod portable;
 mod wasm_graph;
 
@@ -110,6 +111,13 @@ pub(crate) fn cmd_build(args: &[String], json: bool, target: Target) -> i32 {
             "usage: laser build <file.lsr|dir> [--dev|--release] [--lean|--tier1-only] [--batch-lean[=N]] [--force-all-checks] [--symbol-prefix <pfx>] [--emit-abi <dir>] [--static-lib <lib.a>] [--json]"
         );
         return 2;
+    };
+    let listing_dir = match listing::parse(args, path, target) {
+        Ok(dir) => dir,
+        Err(e) => {
+            eprintln!("--emit-object-listing: {e}");
+            return 2;
+        }
     };
     let (symbol_prefix, explicit_prefix) = match parse_symbol_prefix(args) {
         Ok(v) => v,
@@ -229,6 +237,10 @@ pub(crate) fn cmd_build(args: &[String], json: bool, target: Target) -> i32 {
     let std_dir = std_dir_arg(args);
     let p = Path::new(path);
     let is_multi = p.is_dir() || file_has_imports(p);
+    if is_multi && listing_dir.is_some() {
+        eprintln!("--emit-object-listing requires a standalone K module");
+        return 2;
+    }
     if is_multi && !target_wasm32 {
         if emit_inline_hdr.is_some() {
             eprintln!("error: `--emit-inline-header` is only supported on single-module builds");
@@ -397,6 +409,13 @@ pub(crate) fn cmd_build(args: &[String], json: bool, target: Target) -> i32 {
             }
             None
         };
+        let storage = match wasm_graph::storage(&m, providers.as_ref()) {
+            Ok(needed) => needed,
+            Err(e) => {
+                eprintln!("error: {e}");
+                return 1;
+            }
+        };
         let has_explicit_exports = !wasm_exports.is_empty();
         if explicit_prefix && has_explicit_exports {
             eprintln!("error: `--symbol-prefix` cannot be combined with `--wasm-export`");
@@ -404,7 +423,7 @@ pub(crate) fn cmd_build(args: &[String], json: bool, target: Target) -> i32 {
         }
         let opts = EmitOptions {
             force_all_checks,
-            static_internal: is_multi || has_explicit_exports,
+            static_internal: storage || is_multi || has_explicit_exports,
             symbol_prefix: symbol_prefix.clone(),
             ..EmitOptions::default()
         };
@@ -452,7 +471,12 @@ pub(crate) fn cmd_build(args: &[String], json: bool, target: Target) -> i32 {
             strip: release || wasm_opt_size,
             custom_sections: wasm_custom_sections,
         };
-        match laser_emit_c::wasm::compile_graph_to_wasm32(
+        let compile = if storage {
+            laser_emit_c::wasm::compile_storage_graph_to_wasm32
+        } else {
+            laser_emit_c::wasm::compile_graph_to_wasm32
+        };
+        match compile(
             &combined_c,
             &dependencies,
             &wasm_out,
@@ -628,11 +652,28 @@ pub(crate) fn cmd_build(args: &[String], json: bool, target: Target) -> i32 {
         written &= fs::write(dir.join(format!("{name}.rs")), format!("{rs_ban}{}", bundle.rust_ffi)).is_ok();
         written &= fs::write(dir.join(format!("{name}.c")), format!("{c_ban}{}", bundle.c_source)).is_ok();
     }
+    let vmode = if lean_info.is_some() { "lean4" } else { "tier1-only" };
+    if let Some(dir) = listing_dir {
+        if !written {
+            eprintln!("--emit-object-listing: failed to write requested build outputs");
+            return 1;
+        }
+        let Some(map) = source_map.as_ref() else {
+            eprintln!("--emit-object-listing requires mapped K source");
+            return 1;
+        };
+        if let Err(e) = listing::emit(&dir, &art, &map.source, &cache.compiler_ver, target, vmode, opt_flag) {
+            eprintln!("--emit-object-listing: {e}");
+            return 1;
+        }
+        if !json {
+            eprintln!("native object before link: {}", dir.display());
+        }
+    }
     let labels = source_map.as_ref().map(|map| {
         portable::report(&m, map, lean_info.as_ref(), requested.then_some(written), json)
     }).unwrap_or_default();
     let elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;
-    let vmode = if lean_info.is_some() { "lean4" } else { "tier1-only" };
     if json {
         let lean_json = lean_info
             .as_ref()

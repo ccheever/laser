@@ -47,8 +47,8 @@ selects the system linker for native tests.
   and [evidence](inline/evidence.json). Run `inline/check.sh` to regenerate
   and replay its independent Rust recordings. Root `build` and `replay`
   exercise frames within the integrated K library.
-* Run `styles/check.sh`, `generator/check.sh` `engine/check.sh` or
-  `captures/check.sh` for
+* Run `styles/check.sh`, `generator/check.sh`, `engine/check.sh`,
+  `captures/check.sh` or `computed/check.sh` for
   the standalone behavior, native differential, Wasm and mutation checks.
   Each group keeps its local coverage, evidence and research beside the
   launcher. Optional `replay` uses the committed inputs only.
@@ -102,6 +102,12 @@ files to K. It retains the outer browser message and filesystem access.
 The generation check returns two body offsets or the recomputed key for
 the first bad header. See [capture research](captures/research.md).
 
+The [computed-value bridge](computed/research.md) passes unmodified
+browser values and engine text to K. K keeps repeated property names
+in row order, expands repetitions and compares numbers and units before
+formatting a disagreement. Rust still reads the engine fields. The
+recorder uses a local response fixture for the disagreement loop.
+
 ## Scaffolding
 
 Physical lines under each oracle directory and its launcher follow. The
@@ -117,6 +123,7 @@ Run `python3 -B oracle/counts.py` from this directory to refresh both tables.
 | generator | 516 | 200 | 59 | 59 |
 | engine | 261 | 332 | 143 | 187 |
 | captures | 98 | 488 | 98 | 122 |
+| computed | 76 | 349 | 24 | 118 |
 | inline | 652 | 286 | 263 | 570 |
 
 The full command also runs the debug-only

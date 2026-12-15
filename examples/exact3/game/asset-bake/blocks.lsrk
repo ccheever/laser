@@ -299,6 +299,14 @@ fn ab_grid_search(px: Slice[u8], ends, taps: Slice[u32], w,h: u32, edit grid: Sl
 		if not changed: break
 	return true
 
+fn ab_grid_copy(src: Slice[u32], edit dst: Slice[u32]) -> bool:
+	for i in 0..<src.len: dst[i]=src[i]
+	return true
+
+fn ab_grid_fill(taps, grid: Slice[u32], edit weights: Slice[u32]) -> bool:
+	for i in 0..<64: weights[i]=ab_fill(taps:, grid:, i:)
+	return true
+
 fn ab_block8(px: Slice[u8], w,h: u32, edit dst: Slice[u8]) -> bool:
 	var ends: FixedArray[u32,8]=fixed_new()
 	if not ab_principal(px:, stride:8, w:, h:, edit ends:ends.as_mut_slice()):
@@ -309,17 +317,17 @@ fn ab_block8(px: Slice[u8], w,h: u32, edit dst: Slice[u8]) -> bool:
 	let _=ab_taps(edit taps:taps.as_mut_slice())
 	let _=ab_grid_start(px:, ends:ends.as_slice(), taps:taps.as_slice(), w:, h:, edit grid:grid.as_mut_slice())
 	var weights: FixedArray[u32,64]=fixed_new()
-	for i in 0..<64: weights[i]=ab_fill(taps:taps.as_slice(), grid:grid.as_slice(), i:)
+	let _=ab_grid_fill(taps:taps.as_slice(), grid:grid.as_slice(), edit weights:weights.as_mut_slice())
 	var trial: FixedArray[u32,8]=fixed_new()
 	if ab_refine(px:, weights:weights.as_slice(), stride:8, w:, h:, edit ends:trial.as_mut_slice()):
 		let old=ab_grid_cost(px:, ends:ends.as_slice(), taps:taps.as_slice(), grid:grid.as_slice(), w:, h:, node:16)
 		var alt: FixedArray[u32,16]=fixed_new()
-		for j in 0..<16: alt[j]=grid[j]
+		let _=ab_grid_copy(src:grid.as_slice(), edit dst:alt.as_mut_slice())
 		let _=ab_order_grid(edit ends:trial.as_mut_slice(), edit grid:alt.as_mut_slice())
 		let new_cost=ab_grid_cost(px:, ends:trial.as_slice(), taps:taps.as_slice(), grid:alt.as_slice(), w:, h:, node:16)
 		if new_cost<old:
-			for j in 0..<8: ends[j]=trial[j]
-			for j in 0..<16: grid[j]=alt[j]
+			let _=ab_grid_copy(src:trial.as_slice(), edit dst:ends.as_mut_slice())
+			let _=ab_grid_copy(src:alt.as_slice(), edit dst:grid.as_mut_slice())
 	let _=ab_grid_search(px:, ends:ends.as_slice(), taps:taps.as_slice(), w:, h:, edit grid:grid.as_mut_slice())
 	return ab_pack_grid(ends:ends.as_slice(), grid:grid.as_slice(), edit dst:)
 

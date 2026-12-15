@@ -76,6 +76,9 @@ def conclude(report):
 
 def suites(work, mode, cwd, report, results):
     env=os.environ.copy()
+    # Do not let Cargo reuse stock build scripts, rlibs or test executables.
+    env["CARGO_TARGET_DIR"]=str(work/(mode+"-target"))
+    env["CARGO_PROFILE_TEST_DEBUG"]="0"
     env["PAINT_ABI"]=str(work/"paint_abi")
     if mode=="adapted":
         # Make libcppaint.a available to the host linker as well.
@@ -92,7 +95,7 @@ def suites(work, mode, cwd, report, results):
         counts=re.findall(r"^test result: .*? (\d+) passed; (\d+) failed; (\d+) ignored;",output,re.M)
         passed,failed,ignored=[sum(int(x[i]) for x in counts) for i in range(3)]
         named=Counter(re.findall(r"^test (.*?) \.\.\. (ok|FAILED|ignored)",output,re.M))
-        row=dict(command=" ".join(cmd),tree=mode,exit=proc.returncode,passed=passed,failed=failed,ignored=ignored,
+        row=dict(command=" ".join(cmd),tree=mode,target=mode+"-target",test_debug=env["CARGO_PROFILE_TEST_DEBUG"],exit=proc.returncode,passed=passed,failed=failed,ignored=ignored,
                  failures=[name for name,verdict in named if verdict=="FAILED"])
         if package=="exact-core-plan" and census.exists():
             row["census_sha256"]=hashlib.sha256(census.read_bytes()).hexdigest()

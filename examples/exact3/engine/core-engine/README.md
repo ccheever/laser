@@ -296,6 +296,16 @@ accounting and conversion into the Rust scene container. See
   after each operation. Request 4 advances the parent cursor and
   5 resolves the retained channels with ce_vector. ce_paint_failure
   renders border, vector or tint refusals in a fresh UTF-8 loan.
+* Start ce_colour_step with action zero and four zero cursor words.
+  Lend the range for node cursor[0] on 4, the binding at cursor[2]
+  on 5 and the string at cursor[2] on 1. Keep the range until the
+  next node request. Publish the current string for background on 2
+  and text on 3. Stop on 0. SC_NONE invalidates the candidate list.
+* Start ce_stack_query with a declaration and cursor zero. Request 2
+  borrows its binding range. For each later request of 4 or above,
+  lend the binding at that value minus 4 and its original code pool.
+  Answer 0 preserves stacking and 1 invalidates it. Discard a malformed
+  loan on 3. The packed ce_stack_bindings entry remains available.
 * ce_stack_put edits a counted sorted map. Supply one zero word for
   empty. A positive response requests a new word count. Retry on the
   same contents after growth. The u32 maximum signals invalid storage.
@@ -338,8 +348,8 @@ mode runs the paint and URL comparisons and joined build. Use `engine/check.sh`
 for the engine replay alone and `oracle/mutations.sh` for the additional
 sampled mutation audit.
 
-Scaffolding includes 3,713 lines of lead oracle code, 2,142 lines under
-engine/oracle and 2,232 adapter lines. The lead and engine check.sh scripts add 15 and 10 lines.
+Scaffolding includes 3,873 lines of lead oracle code, 2,384 lines under
+engine/oracle and 2,270 adapter lines. The lead and engine check.sh scripts add 15 and 10 lines.
 Data files and generated bindings are excluded.
 
 The combined graph uses each group's join.list and shares identical

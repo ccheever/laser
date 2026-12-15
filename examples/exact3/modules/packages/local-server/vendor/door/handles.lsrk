@@ -38,7 +38,15 @@ fn door_handle(edit r: Arena[DoorRow], op: u32, x: Slice[u64]) -> u64:
 		return 1
 	if h.f!=x[1] or h.g!=x[2]: return 1
 	if op==11:
-		if h.h==4294967295: return 4294967296
+		// In checked builds leave the count intact on overflow. In a
+		// wrapping build, reserve distinct success codes for zero and one.
+		if h.h==4294967295:
+			if x[3]==0: return 4294967296
+			r[p].h=0
+			return 4294967297
+		if h.h==0:
+			r[p].h=1
+			return 4294967298
 		h.h+=1
 		r[p]=h
 		return h.h

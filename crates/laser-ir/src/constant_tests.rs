@@ -181,3 +181,42 @@ fn host_width_is_rejected_without_a_target() {
         );
     }
 }
+
+// @ref LLP 0043.010#one-width-rule — a source substitution must not
+// accidentally give a typed local less scrutiny than a named constant.
+#[test]
+fn decimal_refusals_follow_precision_in_expressions() {
+    for (width, literal) in [
+        ("f32", "1.0000000596046448"),
+        ("f32", "-1.000_000_059_604_644_8"),
+        ("f32", "1.00000017881393432"),
+        ("f32", "3.40282347e38"),
+        ("f32", "1.0e-99"),
+        ("f64", "1.0e-999"),
+        ("f64", "-1.0e999"),
+    ] {
+        reject(&format!("const N: {width} = {literal}"), "LSR0114");
+        for body in [
+            format!("return ({literal})"),
+            format!("let x: {width} = {literal}\n return x"),
+            format!("return accept({literal})"),
+        ] {
+            let src = format!(
+                "fn accept(in x:{width}) -> {width} {{return x}}\nfn f() -> {width} {{ {body} }}"
+            );
+            reject(&src, "LSR0105");
+            reject(&laser_syntax::format_source(&src).unwrap(), "LSR0105");
+        }
+    }
+    let src = "fn f() -> f32 {return 1.0000000596046448}";
+    let m = elaborate_source("choice", src);
+    let msg = &m.diagnostics[0].message;
+    for (s, expected) in [
+        ("1.00000000000000000e0", 0x3f800000),
+        ("1.00000011920928955e0", 0x3f800001),
+    ] {
+        assert!(msg.contains(s), "{msg}");
+        let check = elaborate_source("spelling", &format!("const X: f32 = {s}"));
+        assert!(matches!(check.consts[0].value, ConstVal::F32(n) if n==expected));
+    }
+}

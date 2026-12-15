@@ -119,7 +119,7 @@ fn sa_recorded(s: Slice[u8], obj: u32, edit row: Slice[u8], edit dst: Slice[u8],
 			n=sa_line(s:, obj: p, fmt: b"\n  issued {ticket} {method} {url} for {target}", edit dst:, at: n)
 			p=sa_next_item(s:, p:)
 		p=sa_first(s:, p: sa_field(s:, obj: obj, name: b"cancelled"))
-		while p<s.len:
+		while p<s.len and n<=dst.len:
 			n=sa_put(edit dst:, at: n, text: b"\n  cancelled\x20")
 			n=sa_text(s:, p: p, edit dst:, at: n)
 			p=sa_next_item(s:, p:)
@@ -217,7 +217,7 @@ fn sa_why(s: Slice[u8], root: u32, edit row: Slice[u8], edit dst: Slice[u8]) -> 
 		return n
 	if sa_is(s:, pos: k, word: b"node"):
 		let subject=sa_field(s:, obj: obj, name: b"subject")
-		if subject<s.len and s.len-subject>=6 and s.eq_at(subject+1, b"node "):
+		if sa_matches(s:, pos: subject, word: b"node ", prefix: true):
 			n=sa_line(s:, obj: obj, fmt: b"{subject} (", edit dst:, at: n)
 		else:
 			n=sa_line(s:, obj: obj, fmt: b"node {subject} (node {node},\x20", edit dst:, at: n)

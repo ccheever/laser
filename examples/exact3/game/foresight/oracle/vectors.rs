@@ -1,6 +1,19 @@
 use exact_game_foresight::*;
 use exact_game_math::{Pose,Vec3};
 fn main(){
+    // Check the public result of max(-0, +0), including the alternating sign.
+    for (shake, gain) in [(-0.0f32,0.5f32),(-0.0,-0.0),(0.0,-0.0),(f32::NAN,0.5),(0.5,f32::NAN)] {
+        let mut tracker = HitstopPoseTracker::new();
+        let impact = Pose {translation:Vec3::new(-0.,-0.,-0.), ..Pose::IDENTITY};
+        tracker.trigger(impact,2,std::hint::black_box(shake),gain);
+        for step in 0..2 {
+            let (frame,duck)=tracker.sample_frame(Pose::IDENTITY);
+            let bits=|x:f32| if x.is_nan(){f32::NAN.to_bits()}else{x.to_bits()};
+            let t=frame.translation;
+            println!("fs_zero_frame(shake: {},gain: {},step: {step},x: {},y: {},z: {},duck: {})",
+                     shake.to_bits(),gain.to_bits(),bits(t.x),bits(t.y),bits(t.z),bits(duck));
+        }
+    }
     carry_reasons();
     moments();
     schedule::cases();

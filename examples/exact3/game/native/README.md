@@ -106,6 +106,6 @@ No install or toolchain download is part of this check.
 
 Generated bindings, static archives and patched sources are build
 outputs. Handwritten scaffolding currently includes 1,084 Rust oracle and
-benchmark lines, 675 Python harness lines, 393 private K test lines,
-832 Rust adapter lines and 324 Python adapter lines. These counts exclude
+benchmark lines, 740 Python harness lines, 393 private K test lines,
+832 Rust adapter lines and 340 Python adapter lines. These counts exclude
 all generated source, fixtures, vendored K and ported code.
