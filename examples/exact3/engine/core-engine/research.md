@@ -300,7 +300,8 @@ new capacity result requires changing those two cases together.
 Run `oracle/mutations.sh` to apply kmutate's default seed and at most
 40 mutations per implementation file. Each isolated copy replays the
 committed inputs. The [file totals](oracle/mutation-results.json) include
-the source hashes. Of 382 generated changes 373 failed their commands.
+the source hashes. Before adding the revision controller, 373 of 382
+generated changes failed their commands.
 The [nine survivors](mutation-survivors.tsv) are equivalent on the tested
 input domain. The audit checks line content and refuses unexplained
 survivors or stale explanations. These figures are separate from the
@@ -382,3 +383,12 @@ during the revision update. Auditing stacking separately confirmed
 39 rejections and the documented equivalent empty-string change. Both
 visitor survivors were reproduced with targeted mutations. The updated
 suite passed 32 cases and rejected both and the two short-buffer faults.
+
+
+The revised visitor subsequently rejected 40 of 40 kmutate changes.
+The aggregate hash and line audit for 13 lead implementation files
+records 422 sampled mutations, 413 rejected and nine explained.
+The combined adapter reproduced the 238-row engine trace and the
+dependent passed all 41 tests. Cargo again refused the original
+contract fixture with E0063. The repository check passed all four
+gates at 734f8bda6 including all 22 budget tests.

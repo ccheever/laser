@@ -32,8 +32,16 @@ The 52-input K graph passed laser check and built a native archive with
 code from each group against that single archive. The development library
 passed 94 with four ignored. The revision controller brings the join to
 53 inputs. Both targets built with the same Lean totals. The multi-window
-suite passed eight cases through the new combined adapter. The full
-combined replay is in progress.
+suite passed eight cases through the new combined adapter. The expanded
+adapter matched 238 engine observations and passed 41 worker tests.
+The contract target failed on the same missing field as the stock build.
+The full combined replay is in progress.
+
+All five incoming groups passed their independent checks on this pin.
+They ran 171 tests per arm and on Wasm, with 25 targeted faults refused.
+The updated 13-file lead mutation audit rejected 413 of 422 samples.
+The remaining nine are explained in mutation-survivors.tsv. npm run
+check passed all four gates with 22 budget tests.
 
 ## Verification before 95645d51d
 
