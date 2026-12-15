@@ -23,3 +23,11 @@ if declaration==0: return 7 => if declaration==0: return 6
 if cells[3]==0: return 9 => if cells[3]==0: return 8
 return 13+event => return 11+event
 as_u32(left)!=as_u32(right) => as_u32(left)==as_u32(right)
+state.len<3: return 9 => false: return 9
+number>=0.0 and number<u32_to_f64(count) => number>=0.0 or number<u32_to_f64(count)
+if a==0 or b[t[a]]!=91 or t[a+2]!=a+12 or pair.len<2 => if false
+if a==0 or b[t[a]]!=91 or t[a+2]!=a+12 => if a==0 and b[t[a]]!=91 or t[a+2]!=a+12
+offset>4294967295 or size>4294967295 => offset>=4294967295 or size>4294967295
+if state.len<9: return 9 => if false: return 9
+if name!=0 and b[t[name]]==34 => if name!=0 or b[t[name]]==34
+if not found: return 17 => if found: return 17

@@ -109,3 +109,81 @@ pub fn test_es_escaped_paths() -> bool:
 	if not es_same_file(b: b.as_slice(), t: t.as_slice(), a: 8, c: 12): return false
 	if es_same_file(b: b.as_slice(), t: t.as_slice(), a: 8, c: 16): return false
 	return not es_same_file(b: b.as_slice(), t: t.as_slice(), a: 8, c: 20)
+
+pub fn test_es_load_boundaries() -> bool:
+	var seen: FixedArray[u8, 1]=fixed_new()
+	var stack: FixedArray[u32, 2]=fixed_new()
+	for i in 0..<64:
+		if i==7: continue
+		let id=es_reads(op: i, arg: 0, edit seen: seen.as_mut_slice(), edit stack: stack.as_mut_slice())
+		var expected: u32=0
+		if i==6: expected=1
+		if i==8 or i==43 or i==45 or i==50 or i==53 or i==56 or i==57 or i==58 or i==59 or i==60: expected=2
+		if i==44 or i==51 or i==52: expected=3
+		if id!=expected: return false
+	if es_reads(op: 7, arg: 1, edit seen: seen.as_mut_slice(), edit stack: stack.as_mut_slice())!=0: return false
+	if es_reads(op: 7, arg: 0, edit seen: seen.as_mut_slice(), edit stack: stack.as_mut_slice().tail_mut(1))!=5: return false
+	if es_reads(op: 7, arg: 0, edit seen: seen.as_mut_slice(), edit stack: stack.as_mut_slice().tail_mut(2))!=5: return false
+	return es_reads(op: 256, arg: 0, edit seen: seen.as_mut_slice(), edit stack: stack.as_mut_slice())==0
+
+pub fn test_es_input_bounds() -> bool:
+	var state: FixedArray[u32, 3]=fixed_new()
+	if es_resolve(edit state: state.as_mut_slice().tail_mut(1), count: 1, guards: 1, inputs: 0, result: 0, number: 0.0)!=9: return false
+	if es_resolve(edit state: state.as_mut_slice(), count: 1, guards: 1, inputs: 0, result: 1, number: -1.0)!=3: return false
+	if es_resolve(edit state: state.as_mut_slice(), count: 1, guards: 1, inputs: 0, result: 1, number: 1.0)!=3: return false
+	if es_resolve(edit state: state.as_mut_slice(), count: 1, guards: 1, inputs: 0, result: 4, number: 0.0)!=3: return false
+	if es_resolve(edit state: state.as_mut_slice(), count: 0, guards: 0, inputs: STYLE_BAD, result: 0, number: 0.0)!=7: return false
+	if es_resolve(edit state: state.as_mut_slice(), count: 0, guards: 0, inputs: 2, result: 0, number: 0.0)!=8: return false
+	if es_resolve(edit state: state.as_mut_slice(), count: 0, guards: 0, inputs: 2, result: 3, number: 0.0)!=2: return false
+	return es_resolve(edit state: state.as_mut_slice(), count: 0, guards: 0, inputs: 2, result: 2, number: 0.0)==0
+
+pub fn test_es_bad_code() -> bool:
+	let s=b"[[4294967295,4294967295],[4294967296,0],[0,4294967296],{},[0],[0,1,2]]"
+	var b: FixedArray[u8, 80]=fixed_new()
+	var t: FixedArray[u32, 96]=fixed_new()
+	var pair: FixedArray[u32, 2]=fixed_new()
+	if es_parse(s:, edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())==0: return false
+	if es_code(b: b.as_slice(), t: t.as_slice(), a: 0, edit pair: pair.as_mut_slice()): return false
+	if es_code(b: b.as_slice(), t: t.as_slice(), a: 8, edit pair: pair.as_mut_slice().tail_mut(1)): return false
+	if not es_code(b: b.as_slice(), t: t.as_slice(), a: 8, edit pair: pair.as_mut_slice()): return false
+	if pair[0]!=STYLE_BAD or pair[1]!=STYLE_BAD: return false
+	for i in 1..<6:
+		if es_code(b: b.as_slice(), t: t.as_slice(), a: style_nth(t: t.as_slice(), a: 4, i:), edit pair: pair.as_mut_slice()): return false
+	return true
+
+pub fn test_es_condition_request() -> bool:
+	let s=b"{\"rows\":{\"9\":{\"winner\":[0,1],\"candidates\":[],\"guards\":[],\"inputs\":[{\"name\":false,\"code\":[1,1]}]}}}"
+	var b: FixedArray[u8, 128]=fixed_new()
+	var t: FixedArray[u32, 196]=fixed_new()
+	var st: FixedArray[u32, 9]=fixed_new()
+	if es_parse(s:, edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())==0: return false
+	if es_select(b: b.as_slice(), t: t.as_slice(), key: 9, edit state: st.as_mut_slice().tail_mut(1), event: 10, number: 0.0)!=9: return false
+	if es_select(b: b.as_slice(), t: t.as_slice(), key: 9, edit state: st.as_mut_slice(), event: 10, number: 0.0)!=11: return false
+	if es_select(b: b.as_slice(), t: t.as_slice(), key: 9, edit state: st.as_mut_slice(), event: 11, number: 0.0)!=12: return false
+	if es_select(b: b.as_slice(), t: t.as_slice(), key: 9, edit state: st.as_mut_slice(), event: 0, number: 0.0)!=2: return false
+	if st[7]!=0: return false
+	if es_select(b: b.as_slice(), t: t.as_slice(), key: 9, edit state: st.as_mut_slice(), event: 3, number: 0.0)!=14: return false
+	return es_select(b: b.as_slice(), t: t.as_slice(), key: 9, edit state: st.as_mut_slice(), event: 13, number: 0.0)==0
+
+pub fn test_es_external_completion() -> bool:
+	if es_completion(found: false, failed: true)!=18: return false
+	if es_completion(found: false, failed: false)!=17: return false
+	if es_completion(found: true, failed: false)!=11: return false
+	var dst: FixedArray[u8, 96]=fixed_new()
+	for code in 3..<10:
+		let n=es_selection_error(status: code, edit dst: dst.as_mut_slice())
+		if n==0 or n>96: return false
+	let n=es_selection_error(status: 17, edit dst: dst.as_mut_slice())
+	return base_compare(a: dst.as_slice().take(n), b: b"missing development selection program")==0
+
+// A zero handle is absent even if an earlier parse left a plausible
+// descriptor at the reserved header. It must never be decoded as a pair.
+pub fn test_es_absent_pair() -> bool:
+	var t: FixedArray[u32, 12]=fixed_new()
+	var pair: FixedArray[u32, 2]=fixed_new()
+	t[2]=12
+	t[4]=1
+	t[5]=2
+	t[8]=2
+	t[9]=3
+	return not es_code(b: b"[12", t: t.as_slice(), a: 0, edit pair: pair.as_mut_slice())

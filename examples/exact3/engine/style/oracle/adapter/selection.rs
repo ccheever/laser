@@ -13,12 +13,16 @@ pub(super) fn resolve(
     if step(&mut state, 10, 0.0) == 10 {
         return Ok(None);
     }
-    let program = table
-        .selection_program()?
-        .ok_or("missing development selection program")?;
+    let program = table.selection_program();
+    let event = ffi::es_completion(matches!(program, Ok(Some(_))), program.is_err()).unwrap();
+    let program = match event {
+        11 => program.unwrap().unwrap(),
+        18 => return Err(program.err().unwrap()),
+        _ => return Err(selection_error(event)),
+    };
     let candidates = t.ranges(state[4])?;
     let mut inputs = vec![];
-    let mut action = step(&mut state, 11, 0.0);
+    let mut action = step(&mut state, event, 0.0);
     loop {
         match action {
             0 => {
@@ -60,17 +64,13 @@ pub(super) fn resolve(
                 });
                 action = step(&mut state, 13, 0.0);
             }
-            3 => return Err("invalid winning declaration; rebuild development sites".into()),
-            4 => return Err("missing declaration guards; rebuild development sites".into()),
-            5 => return Err("declaration guard is not boolean".into()),
-            6 => {
-                return Err(
-                    "losing declaration claimed as winner; rebuild development sites".into(),
-                )
-            }
-            7 => return Err("missing selection inputs".into()),
-            8 => return Err("selection condition is not boolean".into()),
-            _ => return Err("invalid declaration selection code".into()),
+            code => return Err(selection_error(code)),
         }
     }
+}
+fn selection_error(code: u32) -> String {
+    let mut dst = vec![0; 96];
+    let n = ffi::es_selection_error(code, &mut dst).unwrap();
+    dst.truncate(n as usize);
+    String::from_utf8(dst).unwrap()
 }
