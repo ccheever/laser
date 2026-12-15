@@ -12,11 +12,24 @@
     fn read_counted<const SCAN: bool>(
         bytes: &'a [u8], work: &mut impl FnMut(),
     ) -> Result<Parsed<'a>, LoadError> {
+        Self::read_sections_k::<SCAN>(bytes,work,None)
+    }
+
+    fn read_sections_k<const SCAN: bool>(
+        bytes:&'a [u8], work:&mut impl FnMut(), inspect:Option<bool>,
+    )->Result<Parsed<'a>,LoadError> {
         use crate::ks as k;
         let mut rows = Scratch::<u32,96>::new(96);
         let mut nodes = Scratch::<u64,512>::new(512);
         let p = loop {
-            let p = k::gc_saves_parse(bytes, SCAN, &mut rows, &mut nodes).unwrap();
+            let p = if let Some(capsule)=inspect {
+                let legacy=bytes.get(8..12)==Some(&3u32.to_le_bytes());
+                let mut scratch=Scratch::<u8,256>::new(if legacy {bytes.len()+8} else {0});
+                k::gc_saves_inspect(bytes,capsule,crate::development::DELIVERY,cfg!(exact_game_two_contacts),
+                    &mut rows,&mut nodes,&mut scratch).unwrap()
+            } else {
+                k::gc_saves_parse(bytes, SCAN, &mut rows, &mut nodes).unwrap()
+            };
             match p.code {
                 12 => rows=Scratch::new((p.detail as usize * 3).max(rows.len()*2)),
                 13 => nodes=Scratch::new(nodes.len()*2),
@@ -54,6 +67,7 @@
             9 => return Err(LoadError::DuplicateCapability {
                 name:std::str::from_utf8(&bytes[at..at+p.why as usize]).unwrap().into()
             }),
+            10 => return Err(input_error(p.why,at,id as u32)),
             _ => unreachable!(),
         }
         let blob = |at:u32| -> &'a [u8] {

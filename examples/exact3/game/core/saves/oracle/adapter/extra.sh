@@ -4,7 +4,7 @@
 set -euo pipefail
 out=$1
 adapter=$(cd "$(dirname "$0")" && pwd -P)
-export TMPDIR="$out" SAVES_ABI="$out/abi/saves.rs"
+export TMPDIR="$out" SAVES_ABI="$out/audit.rs"
 export CARGO_TARGET_DIR="$out/integrated-target" CARGO_PROFILE_DEV_DEBUG=0
 export CARGO_ENCODED_RUSTFLAGS="-L$out" CARGO_ENCODED_RUSTDOCFLAGS="-L$out"
 cd "$out/integrated/game"

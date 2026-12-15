@@ -33,7 +33,7 @@
                             relation=crate::hier::relation(&world,&mut Reader::evolving(rows,&wire))?;
                         }
                     }
-                    3=>world.store.restore(&loaded.take().unwrap()),
+                    3=>{world.store.restore(&loaded.take().unwrap());}
                     4=>crate::hier::check(&world,&relation).map_err(|(entity,rule)|LoadError::Links{entity,rule})?,
                     5=>{
                         let entry=&p.resources[i];

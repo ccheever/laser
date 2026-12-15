@@ -43,9 +43,8 @@ a=s.index('        self.whole();',s.index('pub(crate) fn save_retained'))
 b=s.index('\n    }',a)
 s=s[:a]+(here/'retained.rs').read_text()+s[b:]
 s=admission(s)
-s=replace(s,'        let (pending, moves, anchors) = Pending::read','        Ok(SaveHeader {','''
-        Pending::read(p.input,p.version)?;
-        input_gate(p.input,p.tick,p.version,capsule)?;
+s=replace(s,'        let p = Parsed::read(bytes)?;\n        let (pending, moves, anchors) = Pending::read','        Ok(SaveHeader {','''
+        let p=Parsed::read_sections_k::<false>(bytes,&mut ||{},Some(capsule))?;
 ''')
 s=replace(s,'        pending.delivery_checked()?;','        let resources = match schema.registration.content_ops','''
         input_gate(p.input,p.tick,p.version,false)?;

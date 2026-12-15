@@ -46,6 +46,13 @@ for name in ['work','heads','cases','cuts','digest','routes','write']:
     assert digest(name+'.tsv')==digest(here/'oracle'/(name+'.tsv')),name
 wasm=json.loads(Path('wasm.json').read_text())
 assert wasm=={name:len(lines(name)) for name in ['heads','cases','cuts','work']}
+generated={}
+for line in Path('generated.log').read_text().splitlines():
+    name,total,ok,err=line.split()
+    assert int(total)>=1000000 and int(total)==int(ok)+int(err)
+    assert int(ok)>0 and (name=='write' or int(err)>0)
+    generated[name]=dict(inputs=int(total),accepted=int(ok),refused=int(err))
+assert set(generated)=={'head','parse','inspect','inspect_capsule','input','write'}
 seeded=int(Path('seeded').read_text())
 assert seeded>0
 evidence = dict(
@@ -61,8 +68,10 @@ evidence = dict(
                          'cargo build --offline --locked -p exact-game-data',
                          'rustc record.rs, routes.rs, work.rs and --test suite.rs as in check.sh',
                          './fixtures --test-threads=1 and cmp all seven tables',
+                         'rustc generated.rs as in check.sh and ./generated',
                          'laser test replay.lsrk','node oracle/wasm.mjs','python3 oracle/seeds.py $LASER'],
-               fixtures=results(Path('fixtures.log').read_text()),
+               fixtures=results(Path('fixtures.log').read_text()), generated=generated,
+               generator_sha256=digest(here/'oracle/generated.rs'),
                tables={n:len(lines(n)) for n in ['heads','cases','cuts','routes','write','digest','work']},
                distinct_inspections=len(set(lines('cases'))),
                passed=tests('tests.log'), wasm=wasm, mutations_refused=seeded))
@@ -80,14 +89,18 @@ for path in ['inspect','save/resource_work','save_evolution_017','save_loading']
         assert re.search(r'^test (?:\w+::)*'+name+r' \.\.\. ok$', core, re.M),name
     assigned[path+'.rs'] = len(names)
 assert digest('routes.tsv')==digest(integration/'adoption.tsv')
-assert (integration/'extra.log').read_text().count('test result: ok.')==11
+extra_files=re.findall(r'^(\w+)$',(integration/'extra.log').read_text(),re.M)
+extra_files=[f for f in extra_files if (integration/('extra_'+f)).is_file()]
+assert extra_files and len(extra_files)==(integration/'extra.log').read_text().count('test result: ok.')
+bypass=json.loads((integration/'bypass.json').read_text())
+assert bypass and set(bypass)==set((integration/'entries').read_text().splitlines())
 evidence['rung3']=dict(commands=['cargo test --offline --locked -p '+p for p in ['exact-game-core','exact-game-drift']]+
                         ['cargo run --offline --locked --quiet -p exact-game-core --example saves_adoption',
-                         'cmp adoption.tsv routes.tsv','bash oracle/adapter/extra.sh OUT'],
+                         'cmp adoption.tsv routes.tsv','bash oracle/adapter/extra.sh OUT','python3 oracle/adapter/bypass.py check OUT'],
                bun=(integration/'bun-version').read_text().strip(), core=results(core),
                dependent=results((integration/'exact-game-drift.log').read_text()),
-               extra_save_check_files=11,
+               extra_save_check_files=len(extra_files),bypasses_refused=len(bypass),bypass_cases=bypass,
                extra_save_check=results((integration/'extra.log').read_text()),
                assigned=assigned, adoption_rows=len(lines('routes')),
-               scope='Partial source paths only. Typed game hooks, world construction and publication remain Rust.')
+               scope='K adoption requests and partial save and migration paths. Typed game hooks, world construction and publication remain Rust.')
 (here/'evidence.json').write_text(json.dumps(evidence, indent=2)+'\n')
