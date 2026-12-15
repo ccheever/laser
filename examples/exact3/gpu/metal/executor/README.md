@@ -11,4 +11,6 @@ Run ./check.sh for Rust comparisons and the parent check for real
 display-link wake, device-loss and recovery tests. Rust still owns notice
 and binding lifetimes, locking and thread parking, display-link teardown,
 manifest registration and device reconstruction.
-Scaffolding includes 301 Rust oracle lines and 69 Rust wait adapter lines plus timing substitutions in overlay.py.
+
+Scaffolding includes 301 Rust oracle lines and 69 Rust adapter lines.
+The [parent inventory](../README.md#scaffolding) also counts overlay edits.

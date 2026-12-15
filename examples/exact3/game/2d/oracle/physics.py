@@ -141,6 +141,7 @@ fn projection_cases(){
         let mut w=points.into_iter().flatten().map(f32::to_bits).collect::<Vec<_>>();
         w.extend(rect.map(f32::to_bits));
         w.push(depth.to_bits());
+        w.push(u32::from(last_zero()));
         row("zeroproj",&w);
     }
     for bounds in [[-4.0f32, -2.0, 7.0, 13.5],[9.5,10.25,-1.125,-11.0],[1.0;4]]{

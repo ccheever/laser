@@ -16,7 +16,8 @@ for case in tests(core=True):
 if name=="launch":
     cases.extend("pub fn "+part for part in Path("oracle/protocol.lsrk").read_text().split("pub fn ")[1:] if part.startswith("test_mac_launch_"))
 with tempfile.TemporaryDirectory() as tmp:
-    code = [Path('vendor/base/text.lsrk').read_text(), Path('bytes.lsrk').read_text()]
+    from vendor import policy
+    code = [policy(), Path('vendor/base/text.lsrk').read_text(), Path('bytes.lsrk').read_text()]
     for stem in ['calls','updates','native_views','reader','launch']:
         if name in [stem, 'bytes']:
             code.append(Path(stem+'.lsrk').read_text())

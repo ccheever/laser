@@ -1,0 +1,155 @@
+// Adapted from examples/decimal/decimal.lsrk. Keep the two rounding
+// margins alongside the numerator so we can stop at the shortest spelling.
+fn sw_mul(edit a: FixedArray[u32, 40], factor: u32) -> u32:
+	var carry: u64=0
+	for i in 0..<40:
+		let v=as_u64(a[i])*as_u64(factor)+carry
+		a[i]=as_u32(v)
+		carry=v>>32
+	return as_u32(carry)
+
+fn sw_scale(edit a: FixedArray[u32, 40], binary, decimal: u32) -> u32:
+	let groups=binary/30
+	for i in 0..<groups:
+		let _=sw_mul(edit a:, factor: 1073741824)
+	let _=sw_mul(edit a:, factor: as_u32(1)<<(binary%30))
+	let tens=decimal/9
+	for i in 0..<tens:
+		let _=sw_mul(edit a:, factor: 1000000000)
+	var f: u32=1
+	let rest=decimal%9
+	for i in 0..<rest:
+		f=f*10
+	return sw_mul(edit a:, factor: f)
+
+fn sw_cmp(a, b: FixedArray[u32, 40]) -> i32:
+	for j in 0..<40:
+		let i=39-j
+		if a[i]<b[i]: return -1
+		if a[i]>b[i]: return 1
+	return 0
+
+fn sw_sub(edit a: FixedArray[u32, 40], b: FixedArray[u32, 40]) -> u32:
+	var borrow: u64=0
+	for i in 0..<40:
+		let v=as_u64(a[i])-%borrow-%as_u64(b[i])
+		a[i]=as_u32(v)
+		borrow=v>>63
+	return as_u32(borrow)
+
+
+fn sw_short(bits: u64, edit d: FixedArray[u32, 18]) -> SwDecimal:
+	let be=as_i32(bits>>52)
+	var m=bits&0xfffffffffffff
+	var binary=be-1077
+	if be==0:
+		binary=-1076
+	else:
+		m=m|0x10000000000000
+	let even=(m&1)==0
+	// Start at an upper bound on the decimal exponent. The largest
+	// denominator is 2^1076 and 17 additional digits fit in 40 words.
+	let top=binary+65-as_i32(clz64(m))
+	var e=(top*30103)/100000+1
+	var a: FixedArray[u32, 40]=fixed_new()
+	var den: FixedArray[u32, 40]=fixed_new()
+	var low: FixedArray[u32, 40]=fixed_new()
+	var high: FixedArray[u32, 40]=fixed_new()
+	a[0]=as_u32(m<<2)
+	a[1]=as_u32(m>>30)
+	den[0]=1
+	low[0]=2
+	if m==0x10000000000000 and be>1: low[0]=1
+	high[0]=2
+	var up: u32=0
+	var down: u32=0
+	var ten: u32=0
+	var div: u32=0
+	if binary>0: up=as_u32(binary)
+	if binary<0: down=as_u32(0-binary)
+	if e>0: div=as_u32(e)
+	if e<0: ten=as_u32(0-e)
+	let _=sw_scale(edit a:, binary: up, decimal: ten)
+	let _=sw_scale(edit a: low, binary: up, decimal: ten)
+	let _=sw_scale(edit a: high, binary: up, decimal: ten)
+	let _=sw_scale(edit a: den, binary: down, decimal: div)
+	var n: u32=0
+	for j in 0..<24:
+		if n>0 or sw_cmp(a:, b: den)>=0:
+			var q: u32=0
+			for i in 0..<9:
+				if sw_cmp(a:, b: den)<0: break
+				let _=sw_sub(edit a:, b: den)
+				q+=1
+			d[n]=q
+			n+=1
+			var diff: FixedArray[u32, 40]=fixed_new()
+			for i in 0..<40:
+				diff[i]=den[i]
+			let _=sw_sub(edit a: diff, b: a)
+			let l=sw_cmp(a:, b: low)
+			let h=sw_cmp(a: diff, b: high)
+			let floor_ok=l<0 or (l==0 and even)
+			let ceil_ok=h<0 or (h==0 and even)
+			if floor_ok or ceil_ok:
+				if ceil_ok and (not floor_ok or sw_cmp(a:, b: diff)>=0):
+					let size=n
+					for i in 0..<size:
+						if d[n-1]!=9:
+							d[n-1]+=1
+							break
+						n-=1
+					if n==0:
+						n=1
+						d[0]=1
+						e+=1
+				break
+		else:
+			e-=1
+		let _=sw_mul(edit a:, factor: 10)
+		let _=sw_mul(edit a: low, factor: 10)
+		let _=sw_mul(edit a: high, factor: 10)
+	return SwDecimal(n:, e:)
+
+fn sw_json_number(edit b: Slice[u8], edit c: SwIO, bits: u64) -> u32:
+	let x=f64_from_bits(bits)
+	if not sw_finite(x): return sw_text(edit b:, edit c:, t: b"null")
+	if x==0.0: return sw_byte(edit b:, edit c:, v: 48)
+	if x<0.0:
+		let _=sw_byte(edit b:, edit c:, v: 45)
+	var d: FixedArray[u32, 18]=fixed_new()
+	let dec=sw_short(bits: bits&0x7fffffffffffffff, edit d:)
+	let size=dec.n
+	let sci=sw_abs(x)<0.000001 or sw_abs(x)>=1000000000000000000000.0
+	var point=dec.e+1
+	if sci: point=1
+	if point<=0:
+		let _=sw_text(edit b:, edit c:, t: b"0.")
+		let zeros=as_u32(0-point)
+		for j in 0..<zeros:
+			let _=sw_byte(edit b:, edit c:, v: 48)
+	for i in 0..<size:
+		if i>0 and as_i32(i)==point:
+			let _=sw_byte(edit b:, edit c:, v: 46)
+		let _=sw_byte(edit b:, edit c:, v: d[i]+48)
+	if point>as_i32(dec.n):
+		let end=as_u32(point)
+		for i in size..<end:
+			let _=sw_byte(edit b:, edit c:, v: 48)
+	if sci:
+		let _=sw_byte(edit b:, edit c:, v: 101)
+		var exp=dec.e
+		if exp<0:
+			let _=sw_byte(edit b:, edit c:, v: 45)
+			exp=0-exp
+		else:
+			let _=sw_byte(edit b:, edit c:, v: 43)
+		let _=sw_fixed(edit b:, edit c:, x: i64_to_f64(as_i64(exp)), dec: 0, usd: false, trim: false)
+	return c.err
+
+@export_abi
+pub fn sw_json(bits: u64, edit b: Slice[u8]) -> u32:
+	var c=sw_io()
+	let _=sw_json_number(edit b:, edit c:, bits:)
+	if c.err!=0: return 0
+	return c.p

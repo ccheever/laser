@@ -159,3 +159,4 @@ pub fn generated() {
 include!("walk_cases.rs");
 include!("admission_cases.rs");
 include!("admit_cases.rs");
+include!("tree_cases.rs");

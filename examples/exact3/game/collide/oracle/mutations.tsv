@@ -55,3 +55,9 @@ if deep<=tol and	if deep<tol and
 or dst.len!=8: return 319	: return 319
 base: 0,mask: CO_TIES	base: 0,mask: CO_TIES^3
 for i in 1..<n:	for i in 2..<n:
+if b!=d: return b>d	if false: return b>d
+by_phase and phase>next	by_phase and phase>=next
+if phase>1: return GD_NONE	if false: return GD_NONE
+src.len!=6 or dst.len!=3	false
+if index>=3: return false	if index>3: return false
+if index>=3: return false	if index>=3: return true

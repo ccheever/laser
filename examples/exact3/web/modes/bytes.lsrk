@@ -1,0 +1,41 @@
+from "text.lsrk" import base_validate
+
+fn web_modes_valid(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return base_validate(s)==as_u64(s.len)
+
+// A failed cursor stays negative. Nothing in the draft is public until return.
+fn web_modes_put(edit dst: Slice[u8], edit p: i64, s: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	if p<0: return
+	let pos=as_u32(p)
+	if s.len>dst.len-pos:
+		p=-1
+		return
+	for i in 0..<s.len:
+		dst[pos+i]=s[i]
+	p+=as_i64(s.len)
+
+@export_abi
+pub fn web_modes_attribute(words: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if words.len==0: return 0
+	if not web_modes_valid(words): return -2
+	var p: i64=0
+	web_modes_put(edit dst:, edit p:, s:b" data-exact-mode=\"")
+	for i in 0..<words.len:
+		let c=words[i]
+		if c==38:
+			web_modes_put(edit dst:, edit p:, s:b"&amp;")
+		else if c==60:
+			web_modes_put(edit dst:, edit p:, s:b"&lt;")
+		else if c==62:
+			web_modes_put(edit dst:, edit p:, s:b"&gt;")
+		else if c==34:
+			web_modes_put(edit dst:, edit p:, s:b"&quot;")
+		else if c==39:
+			web_modes_put(edit dst:, edit p:, s:b"&#39;")
+		else:
+			web_modes_put(edit dst:, edit p:, s:words.tail(i).take(1))
+	web_modes_put(edit dst:, edit p:, s:b"\"")
+	return p

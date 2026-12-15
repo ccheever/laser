@@ -68,29 +68,27 @@ mod admission {
         use std::panic::catch_unwind;
         let max = u32::MAX as usize;
         assert_eq!(size(max), u32::MAX);
-        assert!(catch_unwind(|| segments("x", max + 1)).is_err());
-        assert!(catch_unwind(|| segments_with_fences("x", usize::MAX)).is_err());
+        for n in [max, max + 1, usize::MAX] {
+            assert_eq!(segments("x", n), vec![Segment::Text("x")]);
+            assert_eq!(segments_with_fences("x", n), vec![Segment::Text("x")]);
+        }
         for i in 0..4 {
             let mut lengths = [2049, 0, 0, 0];
             lengths[i] = max + 1;
-            assert!(catch_unwind(|| initial_bytes(10, lengths)).is_err());
+            assert!(catch_unwind(|| initial_words(10, lengths)).is_err());
             lengths[i] = max;
-            assert!(catch_unwind(|| initial_bytes(3, lengths)).is_err());
+            assert_eq!(initial_words(3, lengths), 12288);
         }
-        assert_eq!(initial_bytes(10, [max, 0, 0, 0]), 12);
-        assert_eq!(initial_bytes(10, [2048, 0, 0, 0]), 802816);
-        for n in [8_388_543, 8_388_544, 8_506_923, 9_000_000] {
-            assert_eq!(initial_bytes(3, [n, 0, 0, 0]), size(4 * (4096 + 96 * n)));
+        assert_eq!(initial_words(10, [max, 0, 0, 0]), 3);
+        assert_eq!(initial_words(10, [2048, 0, 0, 0]), 12288);
+        for n in [
+            8_388_543, 8_388_544, 8_506_923, 9_000_000, 11_184_767, 11_184_768, 12_000_000,
+        ] {
+            assert_eq!(initial_words(3, [n, 0, 0, 0]), 12288);
         }
-        let last = (max / 4 - 4096) / 96;
-        assert_eq!(
-            initial_bytes(3, [last, 0, 0, 0]),
-            size(4 * (4096 + 96 * last))
-        );
-        assert!(catch_unwind(|| initial_bytes(3, [last + 1, 0, 0, 0])).is_err());
-        assert_eq!(grow(8192), 16384);
-        assert_eq!(grow(u32::MAX / 2 + 1), u32::MAX - 3);
-        assert!(catch_unwind(|| grow(u32::MAX - 3)).is_err());
+        assert_eq!(grow(8192, 0), 16384);
+        assert_eq!(grow(8192, 1_100_000_000), 1_100_000_000);
+        assert_eq!(grow(u32::MAX / 2 + 1, 0), u32::MAX);
     }
     use super::*;
 }

@@ -48,10 +48,18 @@ selects the system linker for native tests.
   and replay its independent Rust recordings. Root `build` and `replay`
   exercise frames within the integrated K library.
 * Run `styles/check.sh`, `generator/check.sh`, `engine/check.sh`,
-  `captures/check.sh` or `computed/check.sh` for
+  `captures/check.sh`, `computed/check.sh`, `ledger/check.sh`, `controls/check.sh`, `blocks/check.sh`, `columns/check.sh`, `grid/check.sh` or `flex/check.sh` for
   the standalone behavior, native differential, Wasm and mutation checks.
   Each group keeps its local coverage, evidence and research beside the
   launcher. Optional `replay` uses the committed inputs only.
+
+The generator families document each call site in their own domain tables.
+See [blocks](blocks/oracle/domains.py) and [columns](columns/oracle/domains.py).
+The table names each K function after its lc_GROUP_ prefix. The tree
+dispatch tags are in the group overlay and research notes.
+The standalone differential also runs with each generated sweep skipped
+in turn. The declared whole-family interfaces below remain design targets
+where Rust still builds the typed template.
 
 ## Implemented boundaries
 
@@ -91,7 +99,7 @@ See the [inline research](inline/research.md) for the boundaries.
 
 K renders declaration values, simplifies properties and produces HTML.
 Its generator constructs the ordered tree of each seed. The live style
-writer and the shape strings supplied to generator variety still use Rust.
+writer still uses Rust. The integrated variety check uses K shape strings.
 The engine bridge sends raw fragment, job and line events to K, which
 selects continuation, reconstructs legacy ranges, rounds font and scroll
 measurements, validates piece indices and publishes frames. Rust retains
@@ -108,6 +116,17 @@ in row order, expands repetitions and compares numbers and units before
 formatting a disagreement. Rust still reads the engine fields. The
 recorder uses a local response fixture for the disagreement loop.
 
+The [ledger adapter](ledger/research.md) uses `lc_shape_key` for both
+ledger shape modes and full cluster keys. It dispatches CLI requests with
+`lc_main_run`, replays both floor grammars and materializes the edit
+instructions from `lc_reduce_edits`. The original cluster provenance is
+checked using the pinned source files. The host performs all live I/O.
+
+The [controls writer](controls/research.md) walks mixed text, span and
+measured box events. The host serializes the individual JSON frame values
+read by K. Axis extents share the engine implementation. See the local
+coverage table for the templates and engine paths still in Rust.
+
 ## Scaffolding
 
 Physical lines under each oracle directory and its launcher follow. The
@@ -118,13 +137,19 @@ Run `python3 -B oracle/counts.py` from this directory to refresh both tables.
 
 | Group | Rust bridge | Rust oracle | K replay | Scripts |
 |---|---:|---:|---:|---:|
-| frames | 579 | 752 | 370 | 1,154 |
+| frames | 579 | 752 | 370 | 1,467 |
 | styles | 312 | 182 | 62 | 68 |
 | generator | 516 | 200 | 59 | 59 |
 | engine | 261 | 332 | 143 | 187 |
 | captures | 98 | 488 | 98 | 122 |
-| computed | 76 | 349 | 24 | 118 |
+| computed | 76 | 349 | 25 | 118 |
+| ledger | 154 | 521 | 113 | 216 |
+| controls | 178 | 330 | 71 | 189 |
 | inline | 652 | 286 | 263 | 570 |
+| blocks | 0 | 39 | 21 | 189 |
+| columns | 0 | 1 | 0 | 150 |
+| grid | 0 | 1 | 22 | 146 |
+| flex | 48 | 124 | 42 | 273 |
 
 The full command also runs the debug-only
 `scrollbar_measurement_observes_each_scroller_once_per_round` test after
@@ -447,7 +472,7 @@ return ordered names and roots. Constants with data are immutable K tables.
 | `ledger::Outcome::from_reading` | `lc_ledger_from_reading` | ledger |
 | `ledger::STRATA` | `LC_LEDGER_STRATA` | ledger |
 | `ledger::strata` | `lc_ledger_strata` | ledger |
-| `ledger::shape` | `lc_ledger_shape` | ledger |
+| `ledger::shape` | `lc_shape_key` | ledger |
 | `ledger::recoverable` | `lc_ledger_recoverable` | ledger |
 | `ledger::scored` | `lc_ledger_scored` | ledger |
 | `ledger::verify` | `lc_ledger_verify` | ledger |

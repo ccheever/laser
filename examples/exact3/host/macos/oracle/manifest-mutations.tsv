@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+manifest.lsrk	6	1	offset>=s.len or s[offset]!=34	false	refused	10	if offset>=s.len or s[offset]!=34: return false
+manifest.lsrk	30	1	at<s.len and s[at]==34	false	refused	10	while at<s.len and s[at]==34:
+manifest.lsrk	30	1	and	or	timeout	65	while at<s.len and s[at]==34:
+manifest.lsrk	38	1	!=	==	refused	5	if nested!=s.len: return nested
+manifest.lsrk	52	1	==	!=	refused	9	if s[offset]!=91: return mac_client_mode(s:,at:offset)==1
+manifest.lsrk	59	1	==	!=	refused	8	if decision!=0: return decision==1
+manifest.lsrk	97	1	==	!=	refused	12	if worlds<s.len and s[worlds]==123:
+manifest.lsrk	99	1	<	<=	SURVIVED	10	while at<s.len and s[at]==34:

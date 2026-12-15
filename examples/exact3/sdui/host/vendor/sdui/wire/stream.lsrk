@@ -1,0 +1,136 @@
+pub fn sw_stream_frame(edit b: Slice[u8], edit c: SwIO, src: Slice[u8], s: u64) -> u32:
+	let _=sw_put(edit b:, edit c:, x: as_u64(sw_len(s)), n: 4)
+	return sw_copy(edit b:, edit c:, src:, s:)
+
+@export_abi
+pub fn sw_stream_new(mode: u32) -> SwStream:
+	let q=sw_budget(mode==1)
+	let cap=sw_frame_limit(mode==1)
+	let limit=q.bytes*2
+	return SwStream(mode:, max_frame: cap, max_stream: limit, charged: 0, frames: 0, pings: 0, done: false, err: 0, header: 0, used: 0, expected: 0, filled: 0, bytes: limit, items: q.items, alloc: q.alloc, strings: q.strings)
+
+@export_abi
+pub fn sw_limit(edit s: SwStream, limit: u64) -> u32:
+	if s.mode==2:
+		s.max_frame=1048576
+		if limit<1048576: s.max_frame=as_u32(limit)
+	else:
+		let q=sw_budget(s.mode==1)
+		s.bytes=limit
+		s.max_stream=limit
+		s.items=q.items
+		s.alloc=q.alloc
+		s.strings=q.strings
+	return 0
+
+@export_abi
+pub fn sw_reset(edit s: SwStream) -> u32:
+	s.used=0
+	s.header=0
+	s.expected=0
+	s.filled=0
+	s.err=0
+	return 0
+
+@export_abi
+pub fn sw_finish(edit s: SwStream) -> u32:
+	if s.err!=0: return s.err
+	if s.used!=0 or s.expected!=0 or not s.done: s.err=3
+	return s.err
+
+fn sw_header(edit s: SwStream, edit o: SwChunk, n: u32) -> u32:
+	s.header=0
+	s.used=0
+	if n==0:
+		if s.mode!=2: return 4
+		s.pings=wire_add(a: s.pings, b: 1)
+		o.pings+=1
+		return 0
+	if n>s.max_frame: return 5
+	if s.mode!=2:
+		let next=s.charged+4+as_u64(n)
+		if next>s.max_stream or s.frames>=256: return 5
+		s.charged=next
+	s.expected=n
+	s.filled=0
+	return 0
+
+// Each published frame starts with raw length and tape length. Its spans
+// are relative to that frame. No frame from a rejected push is published.
+fn sw_publish(edit s: SwStream, edit o: SwChunk, frame: Slice[u8], edit raw: Slice[u8], edit words: Slice[u64]) -> u32:
+	var q=sw_budget(s.mode==1)
+	q.bytes=as_u64(s.max_frame)
+	if s.mode!=2:
+		q.bytes=s.bytes
+		q.items=s.items
+		q.alloc=s.alloc
+		q.strings=s.strings
+	let p=o.words
+	if words.len-p<2: return 5
+	let a=sw_decode(src: frame, sandbox: s.mode==1, edit q:, edit t: words.tail_mut(p+2))
+	if s.mode!=2:
+		s.bytes=q.bytes
+		s.items=q.items
+		s.alloc=q.alloc
+		s.strings=q.strings
+	s.expected=0
+	s.filled=0
+	if a.err!=0: return a.err
+	if frame.len>raw.len-o.bytes: return 5
+	for i in 0..<frame.len:
+		raw[o.bytes+i]=frame[i]
+	words[p]=as_u64(frame.len)
+	words[p+1]=as_u64(a.p)
+	o.words+=a.p+2
+	o.bytes+=frame.len
+	o.frames+=1
+	s.frames=wire_add(a: s.frames, b: 1)
+	if s.mode!=2 and words[p+2]==7: s.done=true
+	return 0
+
+@export_abi
+pub fn sw_push(edit s: SwStream, chunk: Slice[u8], edit buf, edit raw: Slice[u8], edit words: Slice[u64]) -> SwChunk:
+	var o=SwChunk(err: s.err, consumed: 0, pings: 0, frames: 0, words: 0, bytes: 0)
+	if s.err!=0: return o
+	for j in 0..<chunk.len:
+		if o.consumed==chunk.len: break
+		if s.done:
+			s.err=14
+			break
+		if s.expected==0:
+			if s.used==0 and chunk.len-o.consumed>=4:
+				let n=chunk.read_u32_le(o.consumed)
+				o.consumed+=4
+				s.err=sw_header(edit s:, edit o:, n:)
+			else:
+				s.header=s.header|(as_u32(chunk[o.consumed])<<(s.used*8))
+				o.consumed+=1
+				s.used+=1
+				if s.used<4: continue
+				let n=s.header
+				s.err=sw_header(edit s:, edit o:, n:)
+			if s.err!=0: break
+			continue
+		if s.expected>buf.len:
+			s.err=5
+			break
+		var n=s.expected-s.filled
+		if n>chunk.len-o.consumed: n=chunk.len-o.consumed
+		for i in 0..<n:
+			buf[s.filled+i]=chunk[o.consumed+i]
+		o.consumed+=n
+		s.filled+=n
+		if s.filled==s.expected:
+			let status=sw_publish(edit s:, edit o:, frame: buf.take(s.filled), edit raw:, edit words:)
+			s.err=status
+			if status!=0: break
+	if s.err!=0: return SwChunk(err: s.err, consumed: o.consumed, pings: 0, frames: 0, words: 0, bytes: 0)
+	return o
+
+// Pure keepalive input needs neither a frame buffer nor output storage.
+pub fn sw_needs_storage(s: SwStream, chunk: Slice[u8]) -> bool:
+	if s.err!=0 or chunk.len==0: return false
+	if s.mode!=2 or s.expected!=0 or s.header!=0: return true
+	for i in 0..<chunk.len:
+		if chunk[i]!=0: return true
+	return false

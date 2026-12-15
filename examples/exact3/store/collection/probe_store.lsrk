@@ -136,3 +136,35 @@ pub fn col_probe_io(edit total: Slice[u64],sample: Slice[u64],commit,offer: bool
 		if sample[i]>18446744073709551615-total[i]: return false
 	for i in 0..<10: total[i]+=sample[i]
 	return true
+
+// Resource driver. 1 acquires the exclusive SQLite VFS scope, 2
+// creates a native store, 3 opens SQLite, 4 closes the bootstrap
+// handle, 5 clears the meter and 6 hands over to the workload.
+// Failed open or close returns the host refusal before any workload.
+@export_abi
+pub fn col_probe_resource(sqlite: bool,completed: u32,success: bool,edit request: Slice[u64]) -> u32:
+	if request.len<2 or not success: return 7
+	request[0]=1
+	request[1]=1
+	if completed==0:
+		if sqlite: return 1
+		return 2
+	if completed==1 and sqlite: return 3
+	if completed==2 or completed==3: return 4
+	if completed==4:
+		if sqlite: return 5
+		return 6
+	if completed==5: return 6
+	return 0
+
+// A measured commit has two timestamps, an I/O sample, and one
+// event. With no measurement only the Store operation is needed.
+@export_abi
+pub fn col_probe_timed(measured: bool,completed: u32) -> u32:
+	if completed==0:
+		if measured: return 1
+		return 2
+	if completed==1: return 2
+	if completed==2 and measured: return 3
+	if completed==3: return 4
+	return 0

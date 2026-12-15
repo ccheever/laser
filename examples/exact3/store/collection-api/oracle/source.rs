@@ -21,7 +21,7 @@ pub fn numeric(seed: &mut u64) {
             let mut k = [42];
             let st = ffi::ca_numeric(s.as_bytes(), i as u32 + 1, u64::MAX, &mut k).unwrap();
             let pair = expected.map_or((2, 42), |x| (0, x));
-            assert_eq!(pair, (st, k[0]), "{t:?} {s:.80}");
+            assert_eq!(pair, (st, k[0]), "{t:?} {s:?}");
             count += 1;
         }
     };
@@ -66,6 +66,27 @@ pub fn numeric(seed: &mut u64) {
         run(&format!("{n}.{f:010}e{e}"));
         run(&format!("{}e{}", *seed, e % 26));
     }
+    let mut generated = 0;
+    for i in 0..1_000_000 {
+        let n = rng(seed);
+        let fraction = rng(seed);
+        let exponent = (rng(seed) % 850) as i32 - 450;
+        let sign = ["", "-", "+", "00", "--", " ", "\r\n", "\0"][(n % 8) as usize];
+        let part = ["", ".", "..", ".0", "e-", "E+", ".\n", "０"][(fraction % 8) as usize];
+        let raw = match i % 8 {
+            0 => format!("{sign}{n}{part}{fraction}"),
+            1 => format!("-{n}.{fraction:010}E{exponent:+}"),
+            2 => format!("{}e{}", *seed, exponent % 30),
+            3 => format!("{sign}0.{fraction}e{exponent}"),
+            4 => format!("{}{}", *seed, "0".repeat((n % 78) as usize)),
+            5 => format!("{}{}{}", n, part, exponent),
+            6 => format!("{}e-{}", *seed, n % 24),
+            _ => format!("-{}{}", n, fraction),
+        };
+        run(&raw);
+        generated += 1;
+    }
+    println!("{generated} generated decimal inputs per scalar");
     for n in [16384, 131072, 1048576] {
         let zeros = "0".repeat(n);
         let nine = "9".repeat(n);

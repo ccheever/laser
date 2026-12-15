@@ -1,0 +1,10 @@
+fn xcli_check_word(family, tag: u32, expected: Slice[u8]) -> bool:
+	var result: FixedArray[u8, 12]=fixed_new()
+	let n=xcli_word(family:, tag:, edit dst: result.as_mut_slice().take_mut(expected.len))
+	if n!=as_u64(expected.len): return false
+	for i in 0..<expected.len:
+		if result[i]!=expected[i]: return false
+	if expected.len==0: return true
+	result[0]=42
+	let retry=xcli_word(family:, tag:, edit dst: result.as_mut_slice().take_mut(expected.len-1))
+	return retry==n and result[0]==42

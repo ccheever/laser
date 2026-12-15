@@ -10,11 +10,14 @@ fn core_style_sort(edit entries: Arena[CoreStyleIndex]) -> bool:
 	var work: u64=0
 	return core_style_rank_sort(edit entries:, edit work:)
 
+fn core_style_double_fits(n: u32) -> bool:
+	return n<=0x7fffffff
+
 fn core_style_rank_sort(edit entries: Arena[CoreStyleIndex], edit work: u64) -> bool:
 	facets no_gc, fuel
 	let n=entries.len
 	if n<=1: return true
-	if n>0x7fffffff: return false
+	if not core_style_double_fits(n): return false
 	for i in 0..<n:
 		let e=entries.at(i)
 		if not entries.push(e):
@@ -51,10 +54,10 @@ fn core_style_rank_sort(edit entries: Arena[CoreStyleIndex], edit work: u64) -> 
 		entries.pop()
 	return true
 
-fn core_style_compile_rows(input: Arena[CoreStyleRule], edit rules: Arena[CoreStyleRule], edit subs: Arena[CoreStyleSubscription]) -> bool:
+fn core_style_compile_rows(input: Arena[CoreStyleRule], edit rules: Arena[CoreStyleRule], edit subs: Arena[CoreStyleSubscription], order_bytes, inverse_bytes: u32) -> bool:
 	facets no_gc, fuel
-	var order: Arena[CoreStyleIndex]=arena_new(0)
-	var inverse: Arena[CoreStyleIndex]=arena_new(0)
+	var order: Arena[CoreStyleIndex]=arena_new(order_bytes)
+	var inverse: Arena[CoreStyleIndex]=arena_new(inverse_bytes)
 	let n=input.len
 	for i in 0..<n:
 		if not order.push(CoreStyleIndex(key: core_sir_rank(input.at(i)), ordinal: i)): return false
@@ -79,7 +82,7 @@ fn core_style_compile(input: Arena[CoreStyleRule], edit rules: Arena[CoreStyleRu
 	for i in 0..<n:
 		if not core_sir_rule_valid(input.at(i)): return CORE_MALFORMED_STYLE
 	let mark=core_style_program(rules:, subs:)
-	if not core_style_compile_rows(input:, edit rules:, edit subs:):
+	if not core_style_compile_rows(input:, edit rules:, edit subs:, order_bytes: 0, inverse_bytes: 0):
 		let undo=core_style_truncate(mark:, edit rules:, edit subs:)
 		return CORE_ALLOCATION_REFUSED
 	ir=core_style_finish(mark:, rules:, subs:)

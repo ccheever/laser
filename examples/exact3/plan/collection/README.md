@@ -20,13 +20,15 @@ The feature-off path uses no counters. Charges wrap as u64 on native64.
 
 Run `./collection/check.sh` in the lane environment. The write-site
 probe links exact-plan and includes the unmodified counter module
-under the same parent visibility to sample private encodes. The 35
+under the same parent visibility to sample private encodes. The 50
 observations cover five row counts. Two tests run on all three arms,
 including private checks of invalid handles, wrap and disabled work.
-Four edited programs must fail. The oracle has 1,515 lines and the shell
+Six edited programs must fail. The oracle has 1,687 lines and the shell
 launcher has five. Rust can also share counters across threads with
 atomics. K serializes the charges in one session and represents row
-access as ranges. Growing a row vector requires detaching its range.
+access as ranges. plan_write_sites_edit copies a private, resizable candidate and charges
+one borrow. plan_write_sites_publish replaces just that clone's range.
+The same owner releases superseded storage with the arena.
 
 The pointer probe supplies 228 paths and 314 sets of field pointers.
 It builds both record shapes with the Rust builder, passes their
@@ -85,3 +87,39 @@ operands, projected order, notebook stamps, two argument visit counts
 and each site's changed field numbers and instruction count. The
 three arms replay 35 cases. The later writer and generated inputs
 have separate checks.
+
+## Publication and display
+
+plan_collection_plan_encode accepts the first declaration and the
+length of the caller's declaration list. The count check precedes
+access. A single declaration incurs one encode charge. The caller
+supplies an ordinary body scratch slice. K locates the region kind,
+validates the original tables, patches the private body and appends
+one EXCL envelope. A failed append rolls back to its starting length.
+plan_collection_plan_from_plan retains the original declaration and
+the input plan stores. Moving a decoded view transfers the normalized
+loan along with the table, cell and span stores.
+
+plan_collection_error_display uses source for the name and resource
+for the account source. The three resolved labels have the same order
+as plan_semantics_display. The nested write-site operation is outside
+the plan schema. Its two labels are resolved directly by K. Six names
+exercise all 24 reasons, product selection and two further plan errors.
+
+SelectCollection is a product-supplied trait. PlanSelectCollection
+names a checked generation. The linked implementation supplies
+plan_select_collection_select and retains the admitted plan until
+the selected product releases it. The implementation in the pinned
+tree belongs to engine/origin/src/links.rs.
+
+## Cargo link
+
+The 245 lines in oracle/adapter replace body.rs and the two public
+pointer parsers in a private workspace. The Rust side passes header
+IDs, entity lengths, optional IDs and row words. It retains the
+atomic observer under account-work. K determines charge, guard offset
+and refusal. The ordinary plan and remaining methods still come from
+Rust for this substitution. The test checks every active exact-plan
+case, the counted collection suite and three contract-lower suites.
+An omitted guard, token reader or GraphQL selector must break an
+otherwise successful caller.

@@ -1,0 +1,4 @@
+from "flat.lsrk" import GsSpan
+pub fn gs_head(n: u32) -> GsSpan:
+	requires n>0
+	return GsSpan(first: 0, count: n)

@@ -28,7 +28,7 @@
             match action {
                 1 => return Err(Refusal {
                     reason: Reason::Table,
-                    detail: "session is already open".into(),
+                    detail: ce_engine_detail(5, ""),
                     fix: "call open",
                 }),
                 3 => {

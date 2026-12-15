@@ -110,6 +110,15 @@ record GcLooksSample:
 
 @export_abi
 pub fn gc_looks_sample_request(start, tick: u64, bits, ticks, curve: u32, phase: f32, precise: bool, fault: u32) -> GcLooksSample:
+	// The debug seed adds two 16-bit fixed point quantities as u64.
+	// Above 2^48 - 2^32 every f32 is integral. Converting before the
+	// addition preserves the exact crossing, even one tick from it.
+	// With no elapsed tick the saturated cast alone cannot overflow.
+	if fault!=4 and tick>start:
+		let whole=tick-start
+		let limit: f64=281474976710656.0
+		if whole<=4294967295 and f32_to_f64(phase)+u32_to_f64(as_u32(whole))>=limit:
+			return GcLooksSample(action: 3, weight: 0)
 	let fraction=gc_looks_fraction(start:, tick:, bits:, ticks:, curve:, phase:, precise:, fault:)
 	let zero: f32=0.0
 	let one: f32=1.0

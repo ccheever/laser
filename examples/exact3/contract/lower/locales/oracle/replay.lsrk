@@ -14,8 +14,17 @@ pub fn test_cl_locales_margin_refusal() -> bool:
   if cl_intersect_margin(literal: true, s: b"\xff", edit dst: dst.as_mut_slice())!=5: return false
   return dst[0]==23
 
+// Compare the published prefix independently of the production comparator.
+fn cl_locales_test_bytes(dst, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if expected.len>dst.len: return false
+  for i in 0..<expected.len:
+    if dst[i]!=expected[i]: return false
+  return true
+
 fn cl_locales_test_result(r: u64, dst: Slice[u8], site: u32, expected: Slice[u8]) -> bool:
-  return as_u32(r>>32)==site and as_u32(r)==expected.len and dst.len>=expected.len and dst.eq_at(0, expected)
+  facets no_gc, fuel
+  return as_u32(r>>32)==site and as_u32(r)==expected.len and cl_locales_test_bytes(dst:, expected:)
 
 fn cl_locales_test_time(tag, attrs: Slice[u8], site: u32, expected: Slice[u8]) -> bool:
   facets no_gc, fuel
@@ -119,7 +128,7 @@ fn cl_locales_test_format(tag, expected: Slice[u8]) -> bool:
   facets no_gc, fuel
   var dst: FixedArray[u8,8192]=fixed_new()
   let n=cl_formats_record(tag:, edit dst: dst.as_mut_slice().take_mut(expected.len))
-  return n==expected.len and dst.as_slice().eq_at(0,expected)
+  return n==expected.len and cl_locales_test_bytes(dst: dst.as_slice(), expected:)
 
 fn cl_locales_test_formats(tags, indices, expected, offsets: Slice[u8]) -> bool:
   facets no_gc, fuel
@@ -130,7 +139,7 @@ fn cl_locales_test_formats(tags, indices, expected, offsets: Slice[u8]) -> bool:
   for i in 0..<size:
     ends[i]=indices.read_u32_le(i*4)
   let n=cl_formats_records(tags:, ends: ends.as_slice().take(size), edit dst: dst.as_mut_slice(), edit offsets: result.as_mut_slice())
-  if n!=expected.len or not dst.as_slice().eq_at(0,expected): return false
+  if n!=expected.len or not cl_locales_test_bytes(dst: dst.as_slice(), expected:): return false
   if n==0: return true
   for i in 0..<size:
     if result[i]!=offsets.read_u32_le(i*4): return false

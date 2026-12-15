@@ -278,3 +278,18 @@ a9265c711	origin.lsrk	51	7	true	false	survived	e067b82f7	test_gr_audit_bounds Re
 a9265c711	origin.lsrk	62	7	gr_lower(s[p+1])==120	false	survived	e067b82f7	test_gr_audit_bounds Return(Int(14))
 a9265c711	origin.lsrk	397	5	size==0	false	survived	e067b82f7	test_gr_audit_bounds Return(Int(15))
 a9265c711	origin.lsrk	437	10	>	>=	survived	e067b82f7	test_gr_audit_bounds Return(Int(16))
+8fd1cf9db	vendor/base/006/text.lsrk	35	7	n==ends.len	false	survived	1ea508214	refused by kmutate rerun with test_gr_text_helpers
+677fd3e50	local.lsrk	34	6	p>=s.len	false	survived	677fd3e50	see mutation-survivors.tsv
+677fd3e50	local.lsrk	34	7	>=	>	survived	677fd3e50	see mutation-survivors.tsv
+677fd3e50	local.lsrk	119	53	false	true	survived	677fd3e50	see mutation-survivors.tsv
+677fd3e50	sets.lsrk	45	11	<	<=	survived	677fd3e50	see mutation-survivors.tsv
+677fd3e50	subsumes.lsrk	64	6	w.f>2	false	survived	677fd3e50	see mutation-survivors.tsv
+677fd3e50	json.lsrk	98	12	false	true	survived	677fd3e50	see mutation-survivors.tsv
+677fd3e50	json.lsrk	118	10	>	>=	survived	677fd3e50	see mutation-survivors.tsv
+677fd3e50	resolve.lsrk	47	7	h!=0	true	survived	677fd3e50	see mutation-survivors.tsv
+677fd3e50	resolve.lsrk	70	6	>	>=	survived	677fd3e50	see mutation-survivors.tsv
+677fd3e50	resolve.lsrk	262	28	or	and	survived	677fd3e50	see mutation-survivors.tsv
+677fd3e50	ota.lsrk	22	7	>	>=	survived	677fd3e50	see mutation-survivors.tsv
+677fd3e50	ota.lsrk	24	9	>	>=	survived	677fd3e50	see mutation-survivors.tsv
+677fd3e50	typed.lsrk	47	6	view!=0	true	survived	677fd3e50	see mutation-survivors.tsv
+677fd3e50	executor.lsrk	57	6	>	>=	survived	677fd3e50	see mutation-survivors.tsv

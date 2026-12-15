@@ -1,0 +1,33 @@
+file	line	class	was	became	result	seconds	source
+effects/http.lsrk	6	1	not ms_put(edit dst: err, edit n:, v: prefix)	true	refused	3	if not ms_put(edit dst: err, edit n:, v: prefix): return -1
+effects/http.lsrk	7	1	false	true	refused	3	let k=base_padded(x: value, hex: false, upper: false, width: 0, at: n, edit dst: err)
+effects/http.lsrk	7	1	false	true	SURVIVED	3	let k=base_padded(x: value, hex: false, upper: false, width: 0, at: n, edit dst: err)
+effects/http.lsrk	18	1	data.len==0	true	refused	3	if data.len==0: return 0
+effects/http.lsrk	21	1	n>256	true	refused	2	if n>256:
+effects/http.lsrk	21	1	n>256	false	refused	3	if n>256:
+effects/http.lsrk	25	1	data.len-pos<4	false	refused	3	if data.len-pos<4: return ms_error(edit dst: err, prefix: AH_HTTP_HEADER, why: b"truncated length")
+effects/http.lsrk	25	1	data.len-pos<4	true	refused	3	if data.len-pos<4: return ms_error(edit dst: err, prefix: AH_HTTP_HEADER, why: b"truncated length")
+effects/http.lsrk	49	1	or	and	refused	3	if not base_ascii_eq(a: method, b: b"GET") or sizes.len%2!=0: return false
+effects/http.lsrk	49	1	!=	==	refused	2	if not base_ascii_eq(a: method, b: b"GET") or sizes.len%2!=0: return false
+effects/http.lsrk	53	1	not base_ascii_eq(a: headers.tail(pos).take(6), b: b"accept")	true	refused	2	if not base_ascii_eq(a: headers.tail(pos).take(6), b: b"accept"): return false
+effects/http.lsrk	53	1	not base_ascii_eq(a: headers.tail(pos).take(6), b: b"accept")	false	refused	3	if not base_ascii_eq(a: headers.tail(pos).take(6), b: b"accept"): return false
+effects/http.lsrk	54	1	not	(removed)	refused	3	if not headers.eq_at(pos+6,b"application/json"): return false
+effects/http.lsrk	63	1	field==0	true	refused	2	if field==0: return ah_http_number(edit err:, prefix: b"http.header-frame: count ",value: length,suffix: b" overflows u32")
+effects/http.lsrk	67	1	field==4	true	refused	3	if field==4: return ah_http_number(edit err:, prefix: b"http.frame-overflow: a URL is ",value: length,suffix: b"")
+effects/http.lsrk	67	1	==	!=	refused	3	if field==4: return ah_http_number(edit err:, prefix: b"http.frame-overflow: a URL is ",value: length,suffix: b"")
+effects/http.lsrk	68	1	==	!=	refused	3	if field==5: return ah_http_number(edit err:, prefix: b"http.frame-overflow: a header count is ",value: length,suffix: b"")
+effects/http.lsrk	68	1	field==5	false	refused	2	if field==5: return ah_http_number(edit err:, prefix: b"http.frame-overflow: a header count is ",value: length,suffix: b"")
+effects/http.lsrk	68	1	field==5	true	refused	3	if field==5: return ah_http_number(edit err:, prefix: b"http.frame-overflow: a header count is ",value: length,suffix: b"")
+effects/http.lsrk	69	1	field==6	false	refused	3	if field==6: return ah_http_number(edit err:, prefix: b"http.frame-overflow: a header is ",value: length,suffix: b"")
+effects/http.lsrk	81	1	requests	false	refused	3	if requests: rows=as_u32(desc[0])
+effects/http.lsrk	81	1	requests	true	refused	3	if requests: rows=as_u32(desc[0])
+effects/http.lsrk	85	1	desc.len-cursor<5	true	refused	3	if desc.len-cursor<5: return -2
+effects/http.lsrk	86	1	<	<=	refused	0	for j in 0..<3:
+effects/http.lsrk	95	1	size>4294967295	false	refused	3	if size>4294967295:
+effects/http.lsrk	95	1	size>4294967295	true	refused	3	if size>4294967295:
+effects/http.lsrk	95	1	>	>=	refused	3	if size>4294967295:
+effects/http.lsrk	96	1	requests	true	refused	2	if requests: return ah_http_overflow(edit err:,field: 6,length: size)
+effects/http.lsrk	100	1	requests	true	refused	2	if requests:
+effects/http.lsrk	105	1	!=	==	refused	3	if cursor!=desc.len or total!=as_u64(data.len): return -2
+effects/http.lsrk	105	1	cursor!=desc.len or total!=as_u64(data.len)	true	refused	2	if cursor!=desc.len or total!=as_u64(data.len): return -2
+effects/http.lsrk	124	1	requests and i==id	false	refused	3	if requests and i==id:

@@ -44,6 +44,7 @@ pub(super) struct OriginState {
     writes: Vec<(Span, CollectionWrite)>,
     table: Vec<u32>,
     reads: Vec<u32>,
+    read_index: Vec<u32>,
     slots: Vec<u32>,
     statuses: Vec<u32>,
     types: Option<(TypesId, FieldsId, Option<TypesId>)>,
@@ -69,6 +70,9 @@ impl Origin<'_> {
                 .collection_writes()
                 .map(|(s, w)| (*s, w.clone()))
                 .collect();
+            let reads = spans(file.names.collection_reads());
+            let mut read_index = vec![0; reads.len() / 2 + 1];
+            assert!(k::cl_col_read_index(&reads, &mut read_index).unwrap());
             Self {
                 finalize_account: None,
                 state: OriginState {
@@ -76,7 +80,8 @@ impl Origin<'_> {
                     paging: None,
                     table: actions::writes(&writes),
                     writes,
-                    reads: spans(file.names.collection_reads()),
+                    reads,
+                    read_index,
                     slots: vec![],
                     statuses: vec![],
                     types: None,
@@ -156,7 +161,7 @@ impl OriginState {
         self.lookup(at) != NONE
     }
     fn subject(&self, list: &Expr, code: &mut [u8]) -> bool {
-        k::cl_origin_subject(&self.reads, &spans(&[list.span()]), code).unwrap() == 1
+        k::cl_origin_subject(&self.reads, &self.read_index, &spans(&[list.span()]), code).unwrap() == 1
     }
     pub(super) fn list_pitch(&mut self, attrs: &[Attr], children: &[Node]) {
         let [Node::Each { list, .. }] = children else {

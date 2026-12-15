@@ -25,6 +25,17 @@ symbols including bzero and printf. The SDK clang driver in oracle/env.sh
 keeps sanitizer flags and omits only the lld override. Cargo's optimized
 objects require a matching ThinLTO link.
 
+[observed] The [update 4 repeat](oracle/bench-update4.txt) lost all 11
+pairs again. Median wall time was 6.41 ms for Rust and 45.44 ms for K.
+The same storage capacities were reported. These are separate runs on
+a shared machine. Their difference does not isolate a compiler effect.
+
+[observed] Running `record bench` from the final release comparison
+produced [eleven more pairs](oracle/bench-steer.txt). Median Rust time
+was 3.11 ms and median K time 27.70 ms. Rust won every pair. Retained
+capacities were unchanged. The benchmark includes neither CFString
+creation nor the K adapter's u16 copy.
+
 ## Face certificate
 
 [observed] K uses six 1024-word bitmaps for the entire CGGlyph domain,
@@ -41,7 +52,7 @@ comparison with Some(0), which differs from rejecting every short read.
 its unedited private certify modules beside the observer. Native differential
 checks compare every published bit on the fixed vectors and real font tables.
 Seeded generated inputs compare acceptance and flags for layout tables, both
-the glyph and mask for cmap. They do not compare every bit of a generated
+the glyph and mask for cmap. They also check sampled members in every published bank for each accepted layout. They do not compare every bit of a generated
 layout set. The K replay reconstructs all public sets on synthetic inputs.
 A failed table parse leaves unpublished scratch that the next call clears.
 The adapter keeps native CF lifetimes, grows the borrowed overhang storage
@@ -71,7 +82,7 @@ vectors use actual system face runs with perturbed widths.
 [observed] The directory, packed 64-byte keys, probes, safe upgrades,
 8192-entry eviction, lookup and batch selection now run in K. Each insert
 asks for a storage length before publication. Rust lends the array and
-keeps payloads in slot order. The directory has a 64 KiB initial index,
+keeps the opaque K packets in slot order. The directory has a 64 KiB initial index,
 then 88 bytes per word before glyph payloads. The first bucket scan is
 linear. A K arena owner could improve the interface, but the generated
 Rust bindings cannot pass an arena across calls. The native trace checks
@@ -147,7 +158,7 @@ and the last CJK and Thai scalars. A repeat refused all five table and all
 five certificate mutations. Later samples exposed the boundary deduplication
 comparison, a cached bound, trailing punctuation in a short family name,
 word length, full batch capacity and the two-glyph edge. The replay has
-regressions for all six. The four equivalent clamps or assignments are
+regressions for all six. The equivalent changes are
 listed in [mutation-survivors.tsv](mutation-survivors.tsv). No claim is
 made for exhaustive mutation coverage.
 
@@ -158,3 +169,156 @@ replay time. The Apple product needs the product and tier-two cfg values
 as well as its Cargo feature. A feature-only build passed runtime tests
 without recording any calls from Apple test threads. That is why the
 dynamic product is checked separately.
+
+## Window admission and custom stacks
+
+[observed] The final window pass checks that the sorted logical runs
+overlap exactly one contiguous visual slice with a common direction
+and sized face. K advances the scan cursor even on rejection. The
+directional and edge tests refuse isolated spaces, unsafe neighbours,
+unmapped single-run edges and RTL slices with ASCII other than space.
+An accepted slice lets the host copy the glyph payload. The fifth
+window displaces the oldest, and a window over 4096 bytes is refused.
+The separate training pass refuses joins and variation selectors.
+
+[observed] A custom stack now asks in order for a bundled family,
+then a name, then the next member or generic fallback. A second call
+with a face index of zero is a success. A missing face has a distinct
+sentinel. The invalidation pass removes all style variants of a replaced
+stack. The comparison in [catalogue.rs](oracle/catalogue.rs) runs 480
+public requests in the original and mixed crates in one process. It
+checks range order, resolved IDs, sizes, PostScript names and seven
+metric bit patterns. Two stack indices include the largest u16 index.
+Six epochs cover missing resources, a new registration, a separate
+family change and a reset. The bundle refusal is real. Successful file
+loading in a packaged application remains untested.
+
+## Reading the Apple results
+
+[observed] The dynamic links select a layout driver without a late
+shaper slot. With the tier-two module compiled in, both unmodified
+window tests fail during setup even against the stock crate. The boot
+target also references an absent function. These failures are separate
+from the three default source audits. The dynamic result cannot be used
+as evidence that the dependent shaped text in K.
+
+[observed] In a plan-specific product the two tests need different link
+tables. The harness uses the same Hello contract as the first test and
+extracts the second test's inline modal contract. The pinned contract
+compiler and exact_core_link::emit_tier2 generate the two tables. The
+harness compiles the original Apple library and test source once for each
+table with exact_core_product and exact_tier2_text. It runs each named
+case with its own table. Stock and mixed executions both passed. Named
+call traces include ct_shape on both adapted test threads. This is a
+real dependent exercise, but it covers just those two product sessions.
+
+[observed] Cargo reused a previous build script's output across two
+scratch overlays, causing a link failure for the newer K exports. The
+installer now selects a script and archive named by the archive digest
+and declares the ABI directory as an input. The 30 focused adapter,
+certification and fast-path tests then linked and passed. A separate
+fresh overlay was used for the wider rerun.
+
+## Recheck on the updated compiler
+
+[observed] The join checks duplicate declarations. Dynamic byte windows
+use a bounded byte loop, including tests for truncation and mismatch.
+The wasm linker reserves 1 MiB for the test stack. The active class map
+uses one bit per glyph, reducing the 65,536-byte temporary to 8,192
+bytes. The release build has 1,101 approved sites and 945 residual
+checks out of 2,046. The portable test build has 2,127 approved and
+1,247 residual out of 3,374. The residual checks remain enabled.
+
+[observed] The original Rust modules accepted five of eleven installed
+faces and refused six. The K request driver agreed on every terminal
+state and all 3,604,480 proof queries across the full glyph domain.
+It matched 110 cold and warm bounds queries. The Rust scalar oracle
+checks all 1,112,064 Unicode scalar values, including the three
+certification predicates. Each of kern, GPOS, GSUB and cmap now has
+a separate million generated inputs. The 70 fixed layout records
+include the class, version and truncation cases found by mutation.
+
+[observed] The [last mutation runs](oracle/mutation/) sampled 40
+faults per implementation file for the two complete rows. Certification
+refused 40, cmap 37 and tables 39. There were no timeouts. The four
+survivors are two equal-value assignments and two redundant short-read
+guards. [Each equivalence](mutation-survivors.tsv) is recorded separately.
+The mutation tool counts compiler rejections as refusals. The separate
+17 deterministic negative controls must compile and run, alongside 70
+ordinary checks, on native O3, sanitizer, Pilot and Node wasm.
+
+[observed] The K session and resource jobs now choose reset order,
+system face slots, option slots, bundled file actions and first-error
+termination. Cached glyphs and cuts use K packets. The line pass
+distinguishes source-free cells, explicit tab spans and inherited
+zero-width positions. The host supplies the original Flow's cell
+classifications, handles platform calls and publishes typed records.
+
+## Partial file boundaries
+
+[observed] `oracle/remaining.py` counts identical lines in ordered
+matching blocks of the pinned and installed sources, including comments,
+declarations and blanks. Added adapter lines are excluded. These are
+retained source shares, not a measure of how much code a compiler change
+would automatically port. Each reproducer builds separately with the
+release Lean gate and ABI emission. The portable build excludes them.
+
+| Rust file | Retained lines | Binding still needed | Reproducer |
+|---|---:|---|---|
+| ffi.rs | 973/1,014 (96.0%) | Native u16 unit and glyph loans for CF calls | [units](repro/units.lsrk) |
+| fonts.rs | 248/498 (49.8%) | Retained catalogue owner for shared face slots | [owner](repro/owner.lsrk) |
+| shaper.rs | 426/1,147 (37.1%) | Retained session windows across run borrows | [window](repro/window.lsrk) |
+| shaper/word_cache.rs | 353/1,053 (33.5%) | Growable packet storage retained across requests | [packet](repro/packet.lsrk) |
+| typesetter.rs | 517/862 (60.0%) | Mutable engine cell and edge owner loans | [paragraph](repro/paragraph.lsrk) |
+
+## Toolchain and remaining work
+
+[observed] The final native, Pilot, Wasm and differential checks ran on
+the update 4 compiler (9d7587d8). The local integration merge includes
+that commit. The vendored dependency files still compare byte for byte.
+The u16 slice and retained arena examples in the lane's BLOCKERS.md
+reproduce on both 2f0700f0 and 9d7587d8. The latter permits internally
+owned arenas on Wasm, but the generated Rust binding for the example
+still says C only.
+
+[inferred] For a complete replacement, an owned catalogue and glyph
+storage protocol would have to preserve the relationship between the
+index, the host handles and every borrowed run. A different flat ABI
+could express more of this. The present slot protocol delegates physical
+storage and cleanup to a live Rust owner. An engine handoff also needs
+to preserve private source and edge classifications, paragraph lifetime,
+budget and refusal. The tests in this port cannot establish those
+properties for a K owner. Keep shipping Rust.
+
+## Final file audit
+
+[observed] The ledger matches 26 Rust paths and their 13,164 physical
+lines. The mixed suite, release measurements and selected product
+sessions together exercised 87 distinct K exports on 55 named threads.
+All 47 named inputs in the seven replayed test files called K. The
+remaining threads come from five judge cases, the private library test
+and two Apple sessions. All 60 required exports appeared in the named
+traces. Removing each one from the trace failed the completeness check.
+
+[observed] A separate audit enumerated every K entry used by the
+installed overlay, including operations reached only by the catalogue
+comparison. Each subprocess returned early from one generated binding
+before calling K. All 95 subprocesses failed, printed the skip marker
+and recorded no completed call to the skipped symbol. The audit used
+81 adapter cases, two library cases and 12 catalogue runs, counting
+one process per entry. These checks detect bypass. The value comparisons
+and mutation tests provide the behavioral evidence.
+
+[observed] A fresh git archive with a missing Rust tree, no target
+directory and an empty compiler cache passed all 87 checks in each
+execution mode. The two plan-specific mixed Apple sessions called 36
+and 33 distinct K entries respectively, including ct_shape in both.
+
+[observed] The stock and adapted suites each reported 57 Core Text
+passes and one failure, plus 73 Apple passes and two failures. The
+six ignored Core Text cases passed separately in release, including
+the product selection test. The foreign source audit counts 55 unsafe
+blocks where it expects 53. Apple reports 23,066 Swift lines against
+a 23,000 ceiling and a static variable in ModuleCarrier.swift. All
+three are present before installing the adapter. The full gate stays
+red even though runtime comparisons agree.

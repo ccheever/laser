@@ -1,3 +1,4 @@
+include!("merge_slice.rs");
 pub(super) fn held(frozen: bool, from: usize, to: usize) -> Merging {
     Merging {
         frozen,
@@ -10,6 +11,7 @@ pub(super) fn held(frozen: bool, from: usize, to: usize) -> Merging {
 }
 
 pub(super) fn cases() {
+    merge_slices();
     use super::{case, example};
     use crate::space::literal;
     let lists = vec![Rc::new(vec![

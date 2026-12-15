@@ -1,0 +1,277 @@
+const LOADER_EXLS_MAGIC: Slice[u8]=b"EXLS"
+const LOADER_EXLS_VERSION: u32=1
+const LOADER_EXLS_MAX_BYTES: u32=65536
+const LOADER_EXLS_MAX_HEADERS: u32=16
+const LOADER_EXLS_MAX_BODY_BYTES: u32=32768
+const LOADER_EXLS_FLAG_HAS_ROUTE_GUARDS: u32=1
+const LOADER_EXLS_FLAG_HAS_ROUTE_DEPENDENT: u32=2
+
+@export_abi
+pub fn loader_flag(flags, bit: u32) -> bool:
+	return (flags&bit)!=0
+
+@export_abi
+pub fn loader_allowed_url(s: Slice[u8], clear: bool) -> bool:
+	facets no_gc, fuel
+	for i in 0..<s.len:
+		let c=s[i]
+		if c<33 or c==127 or c==92: return false
+	var start: u32=7
+	if s.len>=8 and loader_ci(s: s.take(8), pat: b"https://"):
+		start=8
+	else:
+		if s.len<7 or not loader_ci(s: s.take(7), pat: b"http://"): return false
+	var end=start
+	while end<s.len:
+		if loader_in(c: s[end], set: b"/?#"): break
+		if s[end]==64: return false
+		end+=1
+	if start==end: return false
+	var host_end=end
+	var port=end
+	if s[start]==91:
+		start+=1
+		host_end=loader_find(s: s.take(end), pos: start, c: 93)
+		if host_end==end: return false
+		port=host_end+1
+	else:
+		for i in start..<end:
+			if s[i]==91 or s[i]==93: return false
+		host_end=loader_find(s: s.take(end), pos: start, c: 58)
+		port=host_end
+	if host_end==start: return false
+	if port<end:
+		if s[port]!=58: return false
+		if loader_port(s.take(end).tail(port+1))>65535: return false
+	if clear or loader_ci(s: s.take(5), pat: b"https"): return true
+	while host_end>start and s[host_end-1]==46:
+		host_end-=1
+	let host=s.take(host_end).tail(start)
+	return loader_ci(s: host, pat: b"localhost") or loader_eq(s: host, pat: b"127.0.0.1") or loader_eq(s: host, pat: b"::1")
+
+fn loader_forbidden(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if s.len>=6 and loader_ci(s: s.take(6), pat: b"proxy-"): return true
+	if s.len>=4 and loader_ci(s: s.take(4), pat: b"sec-"): return true
+	let names=b"connection content-length cookie host keep-alive origin referer set-cookie te trailer transfer-encoding upgrade via "
+	var p: u32=0
+	for i in 0..<names.len:
+		if names[i]==32:
+			if loader_ci(s:, pat: names.take(i).tail(p)): return true
+			p=i+1
+	return false
+
+// Descriptor words 0..3 hold flags, row count and two diagnostic operands.
+// Each row has a header count followed by (position,length) pairs for
+// method, URL, alternating header strings and the binary body.
+fn loader_check_row(s: Slice[u8], edit m: Slice[u32], p: u32, clear: bool) -> u32:
+	facets no_gc, fuel
+	let h=m[p]
+	for j in 0..<2:
+		let k=p+1+2*j
+		m[2]=m[k]
+		m[3]=m[k+1]
+		let t=s.tail(m[k]).take(m[k+1])
+		if j==0:
+			if not loader_eq(s: t, pat: b"GET") and not loader_eq(s: t, pat: b"POST"): return 15
+		else:
+			if not loader_allowed_url(s: t, clear:): return 16
+	if h>LOADER_EXLS_MAX_HEADERS:
+		m[2]=h
+		return 17
+	for j in 0..<h:
+		let k=p+5+4*j
+		m[2]=m[k]
+		m[3]=m[k+1]
+		let name=s.tail(m[k]).take(m[k+1])
+		let val=s.tail(m[k+2]).take(m[k+3])
+		if name.len==0: return 18
+		for i in 0..<name.len:
+			let c=name[i]
+			if not loader_alpha(c) and not loader_digit(c) and not loader_in(c:, set: b"!#$%&'*+-.^_`|~"): return 18
+		for i in 0..<val.len:
+			if val[i]==0 or val[i]==13 or val[i]==10: return 19
+		if loader_forbidden(name): return 20
+	m[2]=m[p+6+4*h]
+	if m[2]>LOADER_EXLS_MAX_BODY_BYTES: return 13
+	return 0
+
+@export_abi
+pub fn loader_decode(s, plan: Slice[u8], check, clear: bool, edit m: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if m.len<572: return 23
+	if s.len<17: return 1
+	m[2]=s.len
+	if s.len>LOADER_EXLS_MAX_BYTES: return 2
+	if not loader_eq(s: s.take(4), pat: LOADER_EXLS_MAGIC): return 3
+	m[2]=as_u32(s.read_u16_le(4))
+	if m[2]!=LOADER_EXLS_VERSION: return 4
+	m[0]=as_u32(s.read_u16_le(6))
+	m[2]=m[0]
+	if m[0]>3: return 5
+	if check and s.read_u64_le(8)!=loader_sha256_prefix_8(plan): return 6
+	let count=as_u32(s[16])
+	m[1]=count
+	m[2]=count
+	if count>8: return 7
+	var p: u32=4
+	var pos: u32=17
+	for row in 0..<count:
+		let base=p
+		p+=1
+		for j in 0..<35:
+			if j==2:
+				if pos==s.len: return 8
+				m[base]=as_u32(s[pos])
+				m[2]=m[base]
+				if m[base]>LOADER_EXLS_MAX_HEADERS: return 9
+				pos+=1
+			let body=j>=2 and j==2+2*m[base]
+			var n: u32=0
+			if body:
+				if s.len-pos<4: return 12
+				n=s.read_u32_le(pos)
+				m[2]=n
+				if n>LOADER_EXLS_MAX_BODY_BYTES: return 13
+				pos+=4
+				if s.len-pos<n: return 14
+			else:
+				if s.len-pos<2: return 10
+				n=as_u32(s.read_u16_le(pos))
+				pos+=2
+				if s.len-pos<n: return 11
+				if base_validate(s.tail(pos).take(n))!=as_u64(n): return 21
+			m[p]=pos
+			m[p+1]=n
+			p+=2
+			pos+=n
+			if body: break
+		let err=loader_check_row(s:, edit m:, p: base, clear:)
+		if err!=0: return err
+	m[2]=s.len-pos
+	if pos!=s.len: return 22
+	return 0
+
+@export_abi
+pub fn loader_encode(s: Slice[u8], digest: u64, edit m: Slice[u32], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if m.len<4: return 23
+	let count=m[1]
+	m[2]=count
+	if count>8: return 7
+	if m[0]>65535: return 23
+	var p: u32=4
+	var size: u64=17
+	for row in 0..<count:
+		if p>=m.len: return 23
+		let h=m[p]
+		if h>(m.len-p)/4 or m.len-p-4*h<7: return 23
+		let fields=3+2*h
+		for i in 0..<fields:
+			let k=p+1+2*i
+			let n=m[k+1]
+			if m[k]>s.len or n>s.len-m[k]: return 23
+			if i+1<fields and base_validate(s.tail(m[k]).take(n))!=as_u64(n): return 21
+		let err=loader_check_row(s:, edit m:, p:, clear: true)
+		if err!=0: return err
+		size+=3
+		for i in 0..<fields:
+			let n=m[p+2+2*i]
+			if n>65535: return 24
+			size+=as_u64(n)+2
+		p+=1+2*fields
+	m[2]=as_u32(size)
+	if size>65536: return 2
+	if size>as_u64(dst.len): return 23
+	let a=loader_copy(edit dst:, at: 0, s: LOADER_EXLS_MAGIC)
+	let b=loader_put(edit dst:, at: a, value: LOADER_EXLS_VERSION, width: 2)
+	let c=loader_put(edit dst:, at: b, value: m[0], width: 2)
+	for i in 0..<8:
+		dst[c+i]=as_u8(digest>>as_u64(8*i))
+	dst[16]=as_u8(count)
+	var pos: u32=17
+	p=4
+	for row in 0..<count:
+		let h=m[p]
+		p+=1
+		let fields=3+2*h
+		for i in 0..<fields:
+			if i==2:
+				dst[pos]=as_u8(h)
+				pos+=1
+			var width: u32=2
+			if i+1==fields: width=4
+			pos=loader_put(edit dst:, at: pos, value: m[p+1], width:)
+			pos=loader_copy(edit dst:, at: pos, s: s.tail(m[p]).take(m[p+1]))
+			p+=2
+	return 0
+
+@export_abi
+pub fn loader_plan_flags(count, guards: u32, edit flags: Slice[u32]) -> bool:
+	flags[0]=0
+	if guards!=0: flags[0]=LOADER_EXLS_FLAG_HAS_ROUTE_GUARDS
+	return count!=0
+
+@export_abi
+pub fn loader_plan_row(safe: bool, method: Slice[u8], headers: u32, size: u64, edit flags: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if not safe:
+		flags[0]=flags[0]|LOADER_EXLS_FLAG_HAS_ROUTE_DEPENDENT
+		return false
+	if headers>LOADER_EXLS_MAX_HEADERS or size>as_u64(LOADER_EXLS_MAX_BODY_BYTES): return false
+	return loader_eq(s: method, pat: b"GET") or loader_eq(s: method, pat: b"POST")
+
+fn loader_exls_number(prefix, suffix: Slice[u8], n: u64, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let a=loader_copy(edit dst:, at: 0, s: prefix)
+	let b=loader_decimal(edit dst:, at: a, n: n)
+	return loader_copy(edit dst:, at: b, s: suffix)
+
+// Debug-quoted strings are a presentation loan from the embedding.
+@export_abi
+pub fn loader_exls_message(tag: u32, n: u64, quoted: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if tag==1: return loader_copy(edit dst:, at: 0, s: b"exls.header: manifest shorter than 17-byte header")
+	if tag==2: return loader_exls_number(prefix: b"exls.size: ", suffix: b" bytes exceeds cap 65536", n:, edit dst:)
+	if tag==3: return loader_copy(edit dst:, at: 0, s: b"exls.magic: invalid magic header (expected EXLS)")
+	if tag==4: return loader_exls_number(prefix: b"exls.version: unsupported version ", suffix: b"", n:, edit dst:)
+	if tag==5:
+		let a=loader_copy(edit dst:, at: 0, s: b"exls.flags: unknown flag bits 0x")
+		if a>dst.len or dst.len-a<4: return 4294967295
+		let digits=b"0123456789abcdef"
+		for i in 0..<4:
+			dst[a+i]=digits[(as_u32(n&65535)>>(12-4*i))&15]
+		return a+4
+	if tag==6: return loader_copy(edit dst:, at: 0, s: b"exls.plan-digest: manifest does not match active plan")
+	if tag==7: return loader_exls_number(prefix: b"exls.rows: ", suffix: b" exceeds cap 8", n:, edit dst:)
+	if tag==8: return loader_copy(edit dst:, at: 0, s: b"exls.headers: truncated count")
+	if tag==9: return loader_exls_number(prefix: b"exls.headers: count ", suffix: b" exceeds cap 16", n:, edit dst:)
+	if tag==10: return loader_copy(edit dst:, at: 0, s: b"exls.str: truncated length")
+	if tag==11: return loader_copy(edit dst:, at: 0, s: b"exls.str: truncated string")
+	if tag==12: return loader_copy(edit dst:, at: 0, s: b"exls.body: truncated length")
+	if tag==13: return loader_exls_number(prefix: b"exls.body: ", suffix: b" bytes exceeds cap 32768", n:, edit dst:)
+	if tag==14: return loader_copy(edit dst:, at: 0, s: b"exls.body: truncated payload")
+	if tag==17: return loader_exls_number(prefix: b"exls.headers: ", suffix: b" exceeds cap 16", n:, edit dst:)
+	if tag==21: return loader_copy(edit dst:, at: 0, s: b"exls.str: invalid UTF-8")
+	if tag==22: return loader_exls_number(prefix: b"exls.trailing: ", suffix: b" unexpected trailing bytes", n:, edit dst:)
+	if tag==24: return loader_copy(edit dst:, at: 0, s: b"exls.str: string length exceeds u16")
+	var pos: u32=0
+	if tag==15: pos=loader_copy(edit dst:, at: 0, s: b"exls.method: unsupported method ")
+	if tag==16: pos=loader_copy(edit dst:, at: 0, s: b"exls.url: refused url ")
+	if tag==18: pos=loader_copy(edit dst:, at: 0, s: b"exls.header-name: invalid token ")
+	if tag==19: pos=loader_copy(edit dst:, at: 0, s: b"exls.header-value: CR/LF/NUL refused in header ")
+	if tag==20: pos=loader_copy(edit dst:, at: 0, s: b"exls.header-forbidden: ")
+	if pos==0: return loader_copy(edit dst:, at: 0, s: b"exls: insufficient space")
+	return loader_copy(edit dst:, at: pos, s: quoted)
+
+
+// Called before passing any potentially oversized length to a slice ABI.
+// Operation 1 reads a manifest, 2 writes rows, 3 lends a byte span.
+@export_abi
+pub fn loader_exls_limit(op: u32, length: u64) -> u32:
+	if op==1:
+		if length<17: return 1
+		if length>65536: return 2
+	if op==2 and length>8: return 7
+	if length>4294967295: return 23
+	return 0

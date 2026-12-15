@@ -22,7 +22,7 @@ save('judge','use crate::drive::Op;\n'+j[j.index("pub const DECODE"):j.index("im
 c=read('calibrate')
 c=c.replace("if reads[i].input > bound_gross {","if crate::k::cc_calibrate(reads[0].input,envelopes[0],reads[i].input,envelopes[i]).unwrap()!=0 {")
 c=c.replace("let why = law(growth, bound, None).err()?;","if crate::k::cc_layout(insns[0],insns[SIZES.iter().position(|&n|n==b).unwrap()]).unwrap()==0{return None;} let why = law(growth,bound,None).unwrap_err();")
-c=c.replace("c.set(0)","c.set(crate::k::cc_capture(0,false,0,0).unwrap())").replace("c.get() + cost.instructions","crate::k::cc_capture(1,true,c.get(),cost.instructions).unwrap()").replace("space.width + 64","crate::k::cc_dirty(DIRTY_ALL,active,true,space.width).unwrap()")
+c=c.replace("c.set(0)","c.set(crate::k::cc_capture(0,false,0,0).unwrap())").replace("c.get() + cost.instructions","crate::k::cc_capture_mode(cfg!(debug_assertions),1,true,c.get(),cost.instructions).unwrap()").replace("space.width + 64","crate::k::cc_dirty_mode(cfg!(debug_assertions),DIRTY_ALL,active,true,space.width).unwrap()")
 save('calibrate',c)
 save("classes",read("classes").replace("grid::coordinate(core.into(), reference.into())","[Class::Equal,Class::Unit,Class::Differs][crate::k::cc_grid(core.into(),reference.into()).unwrap() as usize]"))
 save("notes",block(read('notes'),'pub fn list','const ONE:', '''pub fn list(n:usize,changed:bool)->Vec<u8>{
