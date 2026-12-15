@@ -1,0 +1,25 @@
+// Canonical UTF-8 bytes are the stored record. Cursors in SaVisit refer
+// to the original input until publication. A nullable verdict has tag 5
+// (null) or 41 (OpenVerdict). A finding is one typed diagnostic, tag 8.
+fn sa_handles(s: Slice[u8], p, id: u32, edit v: SaVisit, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if id==40: return sa_member(s:, p:, row: b"handle=01 kind=01 host=01 url=01 started_at_ms=02 state=01 stage=01 stage_elapsed_ms=02 verdict?41", edit v:, edit dst:)
+	if id==41: return sa_member(s:, p:, row: b"result=06 text=01 findings=99", edit v:, edit dst:)
+	return sa_member(s:, p:, row: b"*08", edit v:, edit dst:)
+
+// A Value uses last-key-wins and sorted object keys. Diagnostics have
+// their own closed schema, ordered fields and recursive consequences.
+// -3 asks for a larger scratch loan. No bytes are published on failure.
+fn sa_payload(kind: u32, value: Slice[u8], edit tape: Slice[u32], edit nodes: Slice[u64], edit text: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if kind==6:
+		if tape.len<value.len: return -3
+		return base_json(s: value, edit tape:, edit dst:)
+	if not dg_init(edit t: nodes): return -3
+	var p=dg_state()
+	var w=dg_writer()
+	let root=dg_parse(edit p:, edit t: nodes, edit b: text, s: value, code: 10)
+	if p.err==1: return -3
+	if root==0: return -2
+	if not dg_json(t: nodes, b: text, root:, edit w:, edit dst:): return -1
+	return as_i64(w.pos)

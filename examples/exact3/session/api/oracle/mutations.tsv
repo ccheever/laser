@@ -16,7 +16,7 @@ input {file}	inputs {file}
 line[value.len]=10	line[value.len]=32
 if not base_accept(line)	if base_accept(line)
 handle=01 kind=01	handle=01 type=01
-result=00 text=01	result=00 label=01
+result=06 text=01	result=06 label=01
 unstored_replies!02	unstored_replies=02
 host-01	host=01
 field==SA_FAIL: return 2	field==SA_FAIL: return 0

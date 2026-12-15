@@ -378,6 +378,33 @@ fn records() {
         74,
         r#"{"provenance_expired":{"cap_bytes":100,"ticket":1,"uncertain":true,"generation":2}}"#,
     );
+    wire::<OpenVerdict>(
+        52,
+        41,
+        r#"{"result": { "z": [null, 2.5, false], "a": 0, "a": "x" }, "text":"ok", "findings":[]}"#,
+    );
+    let diagnostic = r#"{"message":"oops","class":"usage","severity":"error","id":"abc","related":[],"fixes":[],"doc":"help","consequences":[]}"#;
+    let finding = format!(r#"{{"result":-1,"text":"blocked","findings":[{diagnostic}]}}"#);
+    wire::<OpenVerdict>(53, 41, &finding);
+    wire::<OpenVerdict>(54, 41, &finding.replace("usage", "unknown"));
+    wire::<OpenVerdict>(55, 41, &finding.replace("\"fixes\"", "\"lost_key\""));
+    wire::<OpenVerdict>(56, 41, &finding.replace("\"oops\"", "false"));
+    wire::<OpenVerdict>(
+        57,
+        41,
+        &finding.replace("[]}", &format!("[{diagnostic}]}}")),
+    );
+    wire::<OpenVerdict>(58, 41, r#"[true,"ok",[]]"#);
+    wire::<OpenVerdict>(59, 41, r#"[true,"ok",[],0]"#);
+    wire::<WorkHandle>(60, 40, r#"["h","k","host","/",0,"state","stage",1,null]"#);
+    wire::<WorkHandle>(61, 40, r#"["h","k","host","/",0,"state","stage",1]"#);
+    wire::<OpenVerdict>(
+        62,
+        41,
+        r#"{"result":0,"text":"dup","text":"dup","findings":[]}"#,
+    );
+    wire::<WorkHandle>(63, 40, &handle.replace("\"running\"", "null"));
+    wire::<WorkHandle>(64, 40, &handle.replace("\"stage\"", "\"stage2\""));
     for (i, line) in [
         b"".as_slice(),
         b"true",

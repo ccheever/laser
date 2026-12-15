@@ -115,9 +115,21 @@ fn wire<T>(src: &[u8]) -> io::Result<Vec<u8>> {
         0
     };
     let mut dst = vec![0; src.len() + 32];
+    let (mut tape, mut nodes, mut text) = (Vec::new(), Vec::new(), Vec::new());
     loop {
-        let n =
-            k::sa_wire(kind, src, &mut dst).map_err(|_| io::Error::other("session wire trap"))?;
+        let n = k::sa_encode(kind, src, &mut tape, &mut nodes, &mut text, &mut dst)
+            .map_err(|_| io::Error::other("session wire trap"))?;
+        if n == -3 {
+            let size = nodes
+                .len()
+                .max(128usize)
+                .checked_mul(2)
+                .ok_or_else(|| io::Error::other("session scratch capacity"))?;
+            tape.resize(size, 0);
+            nodes.resize(size, 0);
+            text.resize(size, 0);
+            continue;
+        }
         if n == -1 {
             dst.resize(
                 dst.len()

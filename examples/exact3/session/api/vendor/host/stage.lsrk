@@ -1,0 +1,250 @@
+// Operations write, read, remove, advance. Requests 1..6 are exists,
+// create parent, write temporary, rename, read, best-effort unlink.
+// 0 completes and 7 propagates the last error. 8 samples the clock.
+pub fn host_stage(op, previous: u32, ok: bool) -> u32:
+	if previous==0:
+		if op==0: return 8
+		if op==1: return 5
+		if op==2: return 6
+		if op==3: return 1
+		return 7
+	if previous==1:
+		if ok: return 8
+		return 0
+	if previous==6: return 0
+	if not ok: return 7
+	if previous==8: return 2
+	if previous==2: return 3
+	if previous==3: return 4
+	if previous==4 or previous==5: return 0
+	return 7
+
+pub fn host_stage_path(name: Slice[u8], temp: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var w=HostWriter(at: 0, failed: false)
+	let a=host_write(edit w:, edit dst:, s: name)
+	if temp:
+		let b=host_write(edit w:, edit dst:, s: b".open-stage.next")
+	else:
+		let c=host_write(edit w:, edit dst:, s: b".open-stage.json")
+	return host_result(w)
+
+pub fn host_stage_json(name: Slice[u8], started: u64, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var w=HostWriter(at: 0, failed: false)
+	let a=host_write(edit w:, edit dst:, s: b"{\"name\":")
+	let b=host_quote(edit w:, edit dst:, s: name)
+	let c=host_write(edit w:, edit dst:, s: b",\"started_at_ms\":")
+	let d=host_dec(edit w:, edit dst:, x: started)
+	let e=host_write(edit w:, edit dst:, s: b"}")
+	return host_result(w)
+
+// The caller validates the full JSON document before walking field spans.
+// Only a top-level comma or the closing brace ends the current value.
+fn host_value_end(s: Slice[u8], start: u32) -> u32:
+	facets no_gc, fuel
+	var depth: u32=0
+	var quoted=false
+	var p=start
+	while p<s.len:
+		let c=s[p]
+		if quoted:
+			if c==92: p+=1
+			if c==34: quoted=false
+		else:
+			if depth==0 and (c==44 or c==125 or c==93): return p
+			if c==34: quoted=true
+			if c==123 or c==91: depth+=1
+			if c==125 or c==93: depth-=1
+		p+=1
+	return s.len
+
+fn host_decode(s: Slice[u8], start: u32, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if start>=s.len or s[start]!=34: return 0
+	var p=start+1
+	var at: u32=0
+	while p<s.len:
+		let unit_value=base_unit(s:, at: p)
+		if unit_value==0: return 0
+		p=as_u32(unit_value>>32)
+		let cp=as_u32(unit_value)
+		if cp==0: return (as_u64(p)<<32)|as_u64(at)
+		let next=base_emit(edit dst:, at:, x: cp-1)
+		if next==at: return 0
+		at=next
+	return 0
+
+pub fn host_stage_read(s: Slice[u8], edit name: Slice[u8], edit started: Slice[u64]) -> i64:
+	facets no_gc, fuel
+	if started.len==0 or name.len<s.len: return -1
+	if not base_accept(s): return -2
+	var p=base_space(s:, start: 0)
+	if p<s.len and s[p]==91: return host_stage_pair(s:, first: base_space(s:, start: p+1), edit name:, edit started:)
+	if p>=s.len or s[p]!=123: return -2
+	p=base_space(s:, start: p+1)
+	var have_name=false
+	var have_time=false
+	var length: u32=0
+	var value: FixedArray[u64, 1]=fixed_new()
+	while p<s.len and s[p]!=125:
+		var key: FixedArray[u8, 32]=fixed_new()
+		let span=host_decode(s:, start: p, edit dst: key.as_mut_slice())
+		if span==0:
+			p=host_value_end(s:, start: p)
+		else:
+			let view=key.as_slice()
+			let field=view.take(as_u32(span))
+			let colon=base_space(s:, start: as_u32(span>>32))
+			if colon>=s.len or s[colon]!=58: return -2
+			let start=base_space(s:, start: colon+1)
+			p=host_value_end(s:, start:)
+			if host_equal(a: field, b: b"name"):
+				if have_name: return -2
+				let decoded=host_decode(s:, start:, edit dst: name)
+				if decoded==0: return -2
+				length=as_u32(decoded)
+				have_name=true
+			if host_equal(a: field, b: b"started_at_ms"):
+				if have_time: return -2
+				var end=start
+				while end<p and s[end]>=48 and s[end]<=57:
+					end+=1
+				if base_space(s:, start: end)!=p: return -2
+				let rest=s.tail(start)
+				let digits=rest.take(end-start)
+				if base_integer(s: digits, is_signed: false, edit dst: value.as_mut_slice())!=0: return -2
+				have_time=true
+		if p>=s.len: return -2
+		if s[p]==44: p=base_space(s:, start: p+1)
+	if not have_name or not have_time: return -2
+	started[0]=value[0]
+	return as_i64(length)
+
+// A derived struct also accepts a two-element JSON sequence.
+fn host_stage_pair(s: Slice[u8], first: u32, edit name: Slice[u8], edit started: Slice[u64]) -> i64:
+	facets no_gc, fuel
+	let span=host_decode(s:, start: first, edit dst: name)
+	if span==0: return -2
+	let sep=base_space(s:, start: as_u32(span>>32))
+	if sep>=s.len or s[sep]!=44: return -2
+	let a=base_space(s:, start: sep+1)
+	var b=a
+	while b<s.len and s[b]>=48 and s[b]<=57:
+		b+=1
+	let end=base_space(s:, start: b)
+	if a==b or end>=s.len or s[end]!=93: return -2
+	let rest=s.tail(a)
+	if base_integer(s: rest.take(b-a), is_signed: false, edit dst: started)!=0: return -2
+	return as_i64(as_u32(span))
+
+fn host_stage_location(edit w: HostWriter, edit dst: Slice[u8], s: Slice[u8], offset: u32) -> i64:
+	facets no_gc, fuel
+	var line: u64=1
+	var column: u64=0
+	for i in 0..<offset:
+		if s[i]==10:
+			line+=1
+			column=0
+		else: column+=1
+	let a=host_write(edit w:, edit dst:, s: b" at line ")
+	let b=host_dec(edit w:, edit dst:, x: line)
+	let c=host_write(edit w:, edit dst:, s: b" column ")
+	let d=host_dec(edit w:, edit dst:, x: column)
+	return host_result(w)
+
+// Recover the first field error, not a later missing-field consequence.
+// Only the rejection path walks the document a second time.
+pub fn host_stage_issue(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var w=HostWriter(at: 0, failed: false)
+	var p=base_space(s:, start: 0)
+	if p==s.len:
+		let eof=host_write(edit w:, edit dst:, s: b"EOF while parsing a value")
+		return host_stage_location(edit w:, edit dst:, s:, offset: p)
+	if s[p]!=123 and s[p]!=91:
+		let value=host_write(edit w:, edit dst:, s: b"expected value")
+		return host_stage_location(edit w:, edit dst:, s:, offset: p+1)
+	let pair=s[p]==91
+	p=base_space(s:, start: p+1)
+	var fields: u32=0
+	while p<s.len and s[p]!=125 and s[p]!=93:
+		var kind: u32=0
+		if pair:
+			if fields==0: kind=1
+			if fields==1: kind=2
+		else:
+			var key: FixedArray[u8, 32]=fixed_new()
+			let span=host_decode(s:, start: p, edit dst: key.as_mut_slice())
+			if span!=0:
+				let view=key.as_slice()
+				let k=view.take(as_u32(span))
+				if host_equal(a: k, b: b"name"): kind=1
+				if host_equal(a: k, b: b"started_at_ms"): kind=2
+				let after=as_u32(span>>32)
+				if (fields&kind)!=0:
+					let a=host_write(edit w:, edit dst:, s: b"duplicate field \x60")
+					let b=host_write(edit w:, edit dst:, s: k)
+					let c=host_write(edit w:, edit dst:, s: b"\x60")
+					return host_stage_location(edit w:, edit dst:, s:, offset: after)
+				p=base_space(s:, start: after)
+				if p==s.len: break
+				if s[p]!=58:
+					let colon=host_write(edit w:, edit dst:, s: b"expected \x60:\x60")
+					return host_stage_location(edit w:, edit dst:, s:, offset: p+1)
+				p=base_space(s:, start: p+1)
+			else:
+				let invalid=host_write(edit w:, edit dst:, s: b"key must be a string")
+				return host_stage_location(edit w:, edit dst:, s:, offset: p+1)
+		if p==s.len: break
+		let start=p
+		p=host_value_end(s:, start:)
+		if p<=start: break
+		var end=p
+		while end>start and s[end-1]<=32:
+			end-=1
+		let rest=s.tail(start)
+		let atom=rest.take(end-start)
+		let c=s[start]
+		var decimal=false
+		let stop=end
+		for i in start..<stop:
+			if s[i]==46 or s[i]==101 or s[i]==69: decimal=true
+		if (kind==1 and c!=34) or (kind==2 and (c<48 or c>57 or decimal)):
+			if kind==2 and c==45 and not decimal:
+				let bad=host_write(edit w:, edit dst:, s: b"invalid value: ")
+			else:
+				let bad=host_write(edit w:, edit dst:, s: b"invalid type: ")
+			if c==110:
+				let empty=host_write(edit w:, edit dst:, s: b"null")
+			else:
+				if c==116 or c==102:
+					let flag=host_write(edit w:, edit dst:, s: b"boolean \x60")
+				else:
+					if decimal:
+						let fp=host_write(edit w:, edit dst:, s: b"floating point \x60")
+					else:
+						let integer=host_write(edit w:, edit dst:, s: b"integer \x60")
+				let v=host_write(edit w:, edit dst:, s: atom)
+				let mark=host_write(edit w:, edit dst:, s: b"\x60")
+			if kind==2:
+				let time=host_write(edit w:, edit dst:, s: b", expected u64")
+			else:
+				let text=host_write(edit w:, edit dst:, s: b", expected a string")
+			return host_stage_location(edit w:, edit dst:, s:, offset: end)
+		fields=fields|kind
+		if p>=s.len or s[p]!=44: break
+		p=base_space(s:, start: p+1)
+	if p==s.len:
+		let eof=host_write(edit w:, edit dst:, s: b"EOF while parsing an object")
+		return host_stage_location(edit w:, edit dst:, s:, offset: p)
+	if pair:
+		let bad=host_write(edit w:, edit dst:, s: b"invalid length ")
+		let n=host_dec(edit w:, edit dst:, x: as_u64(fields))
+		let required=host_write(edit w:, edit dst:, s: b", expected struct Stage with 2 elements")
+	else:
+		if (fields&1)==0:
+			let missing=host_write(edit w:, edit dst:, s: b"missing field \x60name\x60")
+		else:
+			let missing=host_write(edit w:, edit dst:, s: b"missing field \x60started_at_ms\x60")
+	return host_stage_location(edit w:, edit dst:, s:, offset: p+1)

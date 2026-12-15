@@ -1,0 +1,86 @@
+// Op 12 issues the reads. Op 4 consumes exactly that sequence of responses.
+fn dg_dispatch(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], op: u32, s, aux: Slice[u8], edit w: DgWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if op==23:
+		let entry=dg_parse(edit p:, edit t:, edit b:, s:, code: 29)
+		if entry==0 or dg_count(t:, n: entry)!=3: return false
+		let name=dg_first(t:, n: entry)
+		let cls=dg_next(t:, n: name)
+		let sev=dg_next(t:, n: cls)
+		t[entry+7]=t[name+2]
+		t[entry+8]=t[cls+2]
+		t[entry+9]=t[sev+2]
+		if dg_class(b:, a: t[entry+8])==0 or dg_severity(b:, a: t[entry+9])==0: return false
+		let n=dg_new(edit p:, edit t:, edit b:, entry:, message: aux, parent: 0)
+		if n==0: return false
+		return dg_json(t:, b:, root: n, edit w:, edit dst:)
+	if op==21: return dg_files(edit p:, edit t:, edit b:, s:, edit w:, edit dst:)
+	if op>=30: return dg_builder(edit p:, edit t:, edit b:, op:, s:, aux:, edit w:, edit dst:)
+	if op==13: return dg_single(edit p:, edit t:, edit b:, s:, aux:, edit w:, edit dst:)
+	if op==17: return dg_show(edit w:, edit dst:, tree: s)
+	if op==18:
+		if not dg_utf(s): return false
+		let ok523=dg_put(edit w:, edit dst:, v: b"diag/REFERENCE.md#")
+		return dg_put(edit w:, edit dst:, v: s)
+	if op==19:
+		if s.len!=1 or s[0]<1 or s[0]>3: return false
+		return dg_describe(edit w:, edit dst:, level: as_u32(s[0]))
+	if op==1:
+		w.pos=dg_revision(bytes: s, edit dst:)
+		if w.pos==0: w.full=true
+		return not w.full
+	if op==11: return dg_put(edit w:, edit dst:, v: DG_SCHEMA)
+	if op==2:
+		let argv=dg_parse(edit p:, edit t:, edit b:, s:, code: 29)
+		if argv==0: return false
+		return dg_argv(t:, b:, n: argv, edit w:, edit dst:)
+	if op==4 or op==12:
+		let files=dg_parse(edit p:, edit t:, edit b:, s:, code: 26)
+		if files==0: return false
+		let ok1165=dg_group(edit t:, b:, head: files, files:)
+		return dg_plan_edits(edit t:, b:, head: files, reads: aux, requests: op==12, edit w:, edit dst:)
+	if op==5:
+		let n=dg_parse(edit p:, edit t:, edit b:, s:, code: 10)
+		if n==0: return false
+		return dg_json(t:, b:, root: n, edit w:, edit dst:)
+	let list=dg_catalog(edit p:, edit t:, edit b:, table: DG_TABLE)
+	if list==0: return false
+	if op==7 or op==8 or op==9 or op==15: return dg_archive(edit p:, edit t:, edit b:, list:, op:, data: s, metadata: aux, edit w:, edit dst:)
+	if op==22: return dg_directories(edit p:, edit t:, edit b:, list:, s:)
+	if op==16: return dg_metadata(t:, b:, list:, edit w:, edit dst:)
+	if op==20:
+		let key=dg_copy(edit p:, edit b:, v: s)
+		let found=dg_find(t:, b:, list:, id: key)
+		if found==0: return false
+		var index: u64=0
+		var row=dg_first(t:, n: list)
+		while row!=found:
+			index+=1
+			row=dg_next(t:, n: row)
+		return dg_number(edit w:, edit dst:, high: 0, low: index)
+	if op==10:
+		if as_u64(dg_count(t:, n: list))>t[list+7]: return false
+		return dg_ids(t:, b:, list:, edit w:, edit dst:)
+	if op==3:
+		let n=dg_parse(edit p:, edit t:, edit b:, s:, code: 10)
+		if n==0: return false
+		return dg_render(t:, b:, list:, root: n, edit w:, edit dst:)
+	if op==14:
+		if not dg_utf(s): return false
+		let id=dg_copy(edit p:, edit b:, v: s)
+		let entry=dg_find(t:, b:, list:, id:)
+		let n=dg_new(edit p:, edit t:, edit b:, entry:, message: aux, parent: 0)
+		if n==0: return false
+		return dg_json(t:, b:, root: n, edit w:, edit dst:)
+	return false
+
+@export_abi
+pub fn dg_run(op: u32, s, aux: Slice[u8], edit t: Slice[u64], edit b: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if not dg_init(edit t:): return ~0
+	var p=dg_state()
+	var w=dg_writer()
+	let ok=dg_dispatch(edit p:, edit t:, edit b:, op:, s:, aux:, edit w:, edit dst:)
+	if p.err==1 or w.full: return ~0
+	if not ok or p.err!=0: return 4294967296
+	return as_u64(w.pos)
