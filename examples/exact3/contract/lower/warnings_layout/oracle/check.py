@@ -72,6 +72,13 @@ reader_cmd=cargo+['--lib','--config','profile.test.package.contract-lower.opt-le
     '--config','profile.test.package.contract-types.opt-level=2',
     'warnings::harvest::generated_readers','--','--exact']
 def readers(ref,w):
+    # A test-only bridge calls the private original without altering its body.
+    with (w/'transform_drag.rs').open('a') as f:f.write("""
+#[cfg(test)]
+pub(super) fn oracle_rows(attrs: &[Attr], styles: &[StyleDecl]) -> Vec<Attr> {
+    rows("box", attrs, styles).unwrap()
+}
+""")
     shutil.copyfile(here/'readers.rs',w/'readers.rs')
     with (w/'harvest.rs').open('a') as f:f.write('\n#[cfg(test)] include!("readers.rs");\n')
     path=work/'readers.txt'

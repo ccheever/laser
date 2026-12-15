@@ -260,22 +260,40 @@ fn generated_readers() {
             &[],
             index.as_ref().map_or(&[], |v| v.as_slice()),
         );
-        let mut indices = vec![u32::try_from(attrs.len()).unwrap()];
-        indices.extend(
-            attrs
-                .iter()
-                .enumerate()
-                .filter(|(_, a)| a.name != "class")
-                .map(|(j, _)| u32::try_from(j).unwrap()),
-        );
+        // Distinct line numbers encode source ordinals. Ask the original
+        // transform_drag::rows for the sequence, including class elision.
+        let mut direct = attrs.clone();
+        let mut inherited = style.clone();
+        inherited.attrs = vec![attr("rotate", "#15"), attr("scale", "#1")];
+        if i % 2 == 0 {
+            inherited.attrs.truncate(1);
+        }
+        if i % 3 == 0 {
+            for a in &mut direct {
+                if a.name == "class" {
+                    *a = attr("class", "@Card");
+                }
+            }
+        } else {
+            inherited.attrs.clear();
+        }
+        for (index, a) in direct
+            .iter_mut()
+            .chain(inherited.attrs.iter_mut())
+            .enumerate()
+        {
+            a.span = Span::point(u32::try_from(index + 1).unwrap(), 1);
+        }
+        let answer = transform_drag::oracle_rows(&direct, std::slice::from_ref(&inherited));
+        let ordinals = answer
+            .iter()
+            .flat_map(|a| (a.span.line - 1).to_le_bytes())
+            .collect::<Vec<_>>();
         cases.compare(
             16,
-            &Tree::drag_input(&style.attrs, &attrs).finish(),
+            &Tree::drag_input(&inherited.attrs, &direct).finish(),
             &[],
-            &indices
-                .into_iter()
-                .flat_map(u32::to_le_bytes)
-                .collect::<Vec<_>>(),
+            &ordinals,
         );
 
         let gap = pick(&mut seed, &["#1", "#0", "@x", "normal", &length]);
