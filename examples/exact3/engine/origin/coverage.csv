@@ -17,12 +17,12 @@ engine/origin/src/styled.rs,72,src,partial,2,styled.lsrk opening.lsrk,"Write sit
 engine/origin/src/styled_tests.rs,142,test,replayed,2,styled.lsrk opening.lsrk,"Mixed suite, all cases reached K. See oracle/reach.tsv. No whole-session equivalence claim"
 engine/origin/tests/device_graph.rs,391,test,untouched,0,,Four Cargo manifest and dependency-graph checks never execute origin
 engine/origin/tests/fixtures/flat_served_host.rs,17,test,replayed,2,catalog.lsrk links.lsrk lib.lsrk door.lsrk served.lsrk,"Host or shared helper in nine fixture drives. Mixed output comparison only, no product link-map claim"
-engine/origin/tests/fixtures/hello_session.rs,51,test,untouched,0,,Core-only shared Hello host. No origin input
-engine/origin/tests/fixtures/hello_session_host.rs,8,test,untouched,0,,Core-only Hello binary. No origin input
-engine/origin/tests/fixtures/hello_session_reply_seed.rs,8,test,untouched,0,,Core-only reply link seed. No origin input
+engine/origin/tests/fixtures/hello_session.rs,51,test,untouched,0,,Ran via both Hello drivers. No origin input
+engine/origin/tests/fixtures/hello_session_host.rs,8,test,untouched,0,,Ran pinned Hello plan on Core only
+engine/origin/tests/fixtures/hello_session_reply_seed.rs,8,test,untouched,0,,Ran pinned Hello plan and reply seed on Core only
 engine/origin/tests/fixtures/mapped_served_host.rs,23,test,replayed,2,catalog.lsrk links.lsrk lib.lsrk door.lsrk served.lsrk,"Host or shared helper in nine fixture drives. Mixed output comparison only, no product link-map claim"
 engine/origin/tests/fixtures/notebook_host.rs,120,test,replayed,2,catalog.lsrk links.lsrk lib.lsrk door.lsrk,"Host or shared helper in nine fixture drives. Mixed output comparison only, no product link-map claim"
-engine/origin/tests/fixtures/notebook_memory_styled_host.rs,86,test,untouched,0,,Core-only memory comparison. No origin input
+engine/origin/tests/fixtures/notebook_memory_styled_host.rs,86,test,untouched,0,,Ran supplemental memory plan on Core only
 engine/origin/tests/fixtures/notebook_origin_host.rs,7,test,replayed,2,catalog.lsrk links.lsrk lib.lsrk door.lsrk,"Host or shared helper in nine fixture drives. Mixed output comparison only, no product link-map claim"
 engine/origin/tests/fixtures/notebook_origin_session.rs,14,test,replayed,2,catalog.lsrk links.lsrk lib.lsrk door.lsrk styled.lsrk,"Host or shared helper in nine fixture drives. Mixed output comparison only, no product link-map claim"
 engine/origin/tests/fixtures/notebook_origin_session_seed.rs,13,test,replayed,2,catalog.lsrk links.lsrk lib.lsrk door.lsrk styled.lsrk,"Host or shared helper in nine fixture drives. Mixed output comparison only, no product link-map claim"

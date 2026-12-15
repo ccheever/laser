@@ -148,3 +148,16 @@ test wave. The final wave includes the fully uppercase spelling.
 [Raw audit](oracle/mutation-results.tsv) and [equivalence reasons](mutation-survivors.tsv)
 are checked separately. The only remaining file, types.lsrk, declares
 the clock record and contains no implementation.
+
+## Standalone controls
+
+All nine binaries that call origin ran on the observer and the mixed
+build. The flat, mapped and paged hosts returned their expected pairs.
+The Notebook hosts opened the added note titled "a". The two session
+drivers also ran the surface using a 200-byte reply body. The three
+other binaries operate on Core directly. Both Hello drivers ran the
+pinned Hello plan. The memory-only Notebook driver used a supplemental
+state-backed one-note plan. The first input was refused with
+`syntax-expected` at line 24 because an ordinary state list needs an
+explicit key. Adding `key=n.id` to the supplemental input made the
+unmodified driver pass. These three controls confer no origin coverage.

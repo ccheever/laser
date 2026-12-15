@@ -86,9 +86,12 @@ CARGO_TARGET_DIR/engine-origin.
   suites and nine example programs. It also runs both ignored model
   tests. See [evidence](evidence.json) and [runtime calls](oracle/reach.tsv).
 * `./check.sh replay` uses the committed corpus without a Rust checkout.
-* `./check.sh all` combines the normal check with the automatic audit.
+* `./check.sh all` runs the Core controls, normal check and automatic audit.
 * `./check.sh mutate` repeats the additional kmutate audit, one fault per
   copy, checking the list of [equivalent faults](mutation-survivors.tsv).
+* `./check.sh controls` runs the three Core-only binaries. Hello uses the
+  pinned app. The memory driver uses a supplemental one-note input in
+  oracle/memory.contract. None invokes origin.
 * `./check.sh bench` prints eleven optimized pairs and checksums.
 
 The observer and adapter are separate builds in a disposable mirror.
@@ -100,7 +103,7 @@ The ordinary mixed results cover only the slices above. The compile-fail
 doctest, manifest checks and clients of Core alone cannot report K calls.
 
 Scaffolding line counts are 619 for the adapter, including the shared
-wire projection and call recorder, and 1192 for the oracle, test driver,
+wire projection and call recorder, and 1248 for the oracle, test driver,
 K-only private checks and benchmark. The shell launcher, generated
 bindings, vector data and 459 dependency files are excluded. The 622
 lines in the local K modules are counted separately. No scaffolding
