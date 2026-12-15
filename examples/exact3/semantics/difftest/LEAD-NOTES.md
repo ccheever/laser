@@ -72,6 +72,7 @@ Import `shared/strings.lsrk` for `property.rs`, `suggest.rs`, `finding.rs`. Use 
 Import `shared/strings.lsrk` for `leanrun.rs`, `arith.rs`, `types.rs`. Use push and next to preserve per-job output order in arithmetic, Lean batches and type edits. Close a framed sublist per case. The short operation names here have the `dt_strings_` prefix.
 * For `leanrun.rs`, replace `oracle::Oracle` with `DtOracle` via `shared/oracles.lsrk`. Use `dt_oracle_row_` with add, find, set, bind. Attach a case to an oracle, preserving shared fact and transcript handles.
 * For `types.rs`, replace `gen::Size` with `DtSize` via `shared/generator.lsrk`. Use `dt_size_row_` with add, find, set, default. Store the five generator bounds and scheduling flag. Use the original defaults.
+* For `leanrun.rs`, replace `Vec<PathBuf>` with `DtPaths` via `shared/ordered.lsrk`. Use `dt_paths_` with new, push, find, next. Preserve path bytes and duplicates. Traverse a copy to retain the original list.
 
 ### compare
 
@@ -79,6 +80,7 @@ Import `shared/strings.lsrk` for `lib.rs`, `property_corpus.rs`, `gate.rs`. Use 
 * For `lib.rs`, `property_corpus.rs`, `gate.rs`, replace `script::Case` with `DtCase` via `shared/cases.lsrk`. Use `dt_case_` with add, find, events, variant. Retain the original seed on stored variants, keep the event list editable and refuse a second prerender.
 * For `lib.rs`, replace `oracle::Oracle` with `DtOracle` via `shared/oracles.lsrk`. Use `dt_oracle_row_` with add, find, set, bind. Attach a case to an oracle, preserving shared fact and transcript handles.
 * For `lib.rs`, replace `script::Event` with `DtEvent` via `shared/cases.lsrk`. Use `dt_event_row_` with add, find, set. Select Tap, Type, Clock, TestClock, Land or InputLand in Rust order. Keep clock bits unchanged.
+* For `lib.rs`, `gate.rs`, replace `Vec<PathBuf>` with `DtPaths` via `shared/ordered.lsrk`. Use `dt_paths_` with new, push, find, next. Preserve path bytes and duplicates. Traverse a copy to retain the original list.
 
 ### validation
 
@@ -93,9 +95,11 @@ Import `shared/strings.lsrk` for `walk.rs`, `receipt.rs`, `verify.rs`. Use push 
 * For `walk.rs`, `verify.rs`, replace `script::Case` with `DtCase` via `shared/cases.lsrk`. Use `dt_case_` with add, find, events, variant. Retain the original seed on stored variants, keep the event list editable and refuse a second prerender.
 * For `walk.rs`, `verify.rs`, replace `oracle::Oracle` with `DtOracle` via `shared/oracles.lsrk`. Use `dt_oracle_row_` with add, find, set, bind. Attach a case to an oracle, preserving shared fact and transcript handles.
 * For `walk.rs`, `verify.rs`, replace `script::Event` with `DtEvent` via `shared/cases.lsrk`. Use `dt_event_row_` with add, find, set. Select Tap, Type, Clock, TestClock, Land or InputLand in Rust order. Keep clock bits unchanged.
+* For `verify.rs`, replace `Vec<PathBuf>` with `DtPaths` via `shared/ordered.lsrk`. Use `dt_paths_` with new, push, find, next. Preserve path bytes and duplicates. Traverse a copy to retain the original list.
 
 ### commands
 
 Import `shared/strings.lsrk` for `main.rs`, `quick.rs`. Use push and next for argv, selected paths and printed results. Preserve repeated arguments and keep ordering decisions in the job. The short operation names here have the `dt_strings_` prefix.
 * For `main.rs`, `quick.rs`, replace `script::Case` with `DtCase` via `shared/cases.lsrk`. Use `dt_case_` with add, find, events, variant. Retain the original seed on stored variants, keep the event list editable and refuse a second prerender.
 * For `main.rs`, `quick.rs`, replace `gen::Size` with `DtSize` via `shared/generator.lsrk`. Use `dt_size_row_` with add, find, set, default. Store the five generator bounds and scheduling flag. Use the original defaults.
+* For `main.rs`, `quick.rs`, replace `Vec<PathBuf>` with `DtPaths` via `shared/ordered.lsrk`. Use `dt_paths_` with new, push, find, next. Preserve path bytes and duplicates. Traverse a copy to retain the original list.

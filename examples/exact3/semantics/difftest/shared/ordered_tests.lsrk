@@ -1,0 +1,20 @@
+from "strings.lsrk" import DtStrings
+from "ordered.lsrk" import DtPaths, dt_paths_new, dt_paths_push, dt_paths_find, dt_paths_next
+
+pub fn test_dt_paths() -> u32:
+	var paths: DtPaths=dt_paths_new()
+	var data: FixedArray[u8,18]=fixed_new()
+	if not dt_paths_push(edit paths:, edit data: data.as_mut_slice(), name: b"\xff/z"): return 1
+	if not dt_paths_push(edit paths:, edit data: data.as_mut_slice(), name: b""): return 2
+	if not dt_paths_push(edit paths:, edit data: data.as_mut_slice(), name: b"\xff/z"): return 3
+	if dt_paths_push(edit paths:, edit data: data.as_mut_slice(), name: b""): return 4
+	if paths.count!=3 or paths.rows.end!=18: return 5
+	if dt_paths_find(paths:, data: data.as_slice(), name: b"")!=1: return 6
+	if dt_paths_find(paths:, data: data.as_slice(), name: b"z")!=0xffffffff: return 7
+	var scan=paths
+	let first: DtStrings=dt_paths_next(edit paths: scan, data: data.as_slice())
+	if first.start!=4 or first.end!=7 or scan.count!=2 or paths.count!=3: return 8
+	if dt_paths_next(edit paths: scan, data: data.as_slice()).end!=11: return 9
+	if dt_paths_next(edit paths: scan, data: data.as_slice()).end!=18: return 10
+	if dt_paths_next(edit paths: scan, data: data.as_slice()).start!=0xffffffff or scan.count!=0: return 11
+	return 0

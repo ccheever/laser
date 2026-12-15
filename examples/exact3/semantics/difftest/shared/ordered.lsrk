@@ -1,0 +1,31 @@
+from "strings.lsrk" import DtStrings, dt_strings_new, dt_strings_next, dt_strings_find, dt_strings_push
+
+// Platform paths are raw bytes, including names with no UTF-8 spelling.
+pub record DtPaths:
+	rows: DtStrings
+	count: u32
+
+pub fn dt_paths_new() -> DtPaths:
+	return DtPaths(rows: dt_strings_new(0), count: 0)
+
+pub fn dt_paths_push(edit paths: DtPaths, edit data: Slice[u8], name: Slice[u8]) -> bool:
+	requires paths.rows.start<=paths.rows.end and paths.rows.end<=data.len
+	var part=paths.rows
+	if not dt_strings_push(edit data:, edit rows: part, value: name): return false
+	paths.rows=part
+	paths.count+=1
+	return true
+
+pub fn dt_paths_find(paths: DtPaths, data: Slice[u8], name: Slice[u8]) -> u32:
+	requires paths.rows.start<=paths.rows.end and paths.rows.end<=data.len
+	return dt_strings_find(data:, rows: paths.rows, value: name)
+
+pub fn dt_paths_next(edit paths: DtPaths, data: Slice[u8]) -> DtStrings:
+	requires paths.rows.start<=paths.rows.end and paths.rows.end<=data.len
+	if paths.count==0: return dt_strings_new(0xffffffff)
+	var part=paths.rows
+	let next=dt_strings_next(data:, edit rows: part)
+	if next.start!=0xffffffff:
+		paths.rows=part
+		paths.count-=1
+	return next

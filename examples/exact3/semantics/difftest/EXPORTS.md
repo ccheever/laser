@@ -45,3 +45,4 @@ beside each source shows exact call labels and imports.
 | `oracle::Oracle` | [oracles](shared/oracles.lsrk) | `DtOracle` | `dt_oracle_row_` | add, find, set, bind | Attach a case to an oracle, preserving shared fact and transcript handles. |
 | `script::Event` | [cases](shared/cases.lsrk) | `DtEvent` | `dt_event_row_` | add, find, set | Select Tap, Type, Clock, TestClock, Land or InputLand in Rust order. Keep clock bits unchanged. |
 | `gen::Size` | [generator](shared/generator.lsrk) | `DtSize` | `dt_size_row_` | add, find, set, default | Store the five generator bounds and scheduling flag. Use the original defaults. |
+| `Vec<PathBuf>` | [ordered](shared/ordered.lsrk) | `DtPaths` | `dt_paths_` | new, push, find, next | Preserve path bytes and duplicates. Traverse a copy to retain the original list. |
