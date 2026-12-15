@@ -432,3 +432,13 @@ Seven further scheduled cases passed in scratch/extra7.log.
 The writer comparison reports differences through stdout and
 does not assert byte equality. The upgrade results alone do
 not establish it.
+
+[observed] The 2f0700f0 join passed 1,739 cases in each arm and
+Wasm, with 438 rejected mutations. Both targets approved 2,667 of
+4,403 sites. The active integrated run passed 347 unit tests, three
+allocation tests and 106 dependent tests. Thirteen of the 141
+ignored cases were run separately and passed. The file inventory
+matches 46 rows at rung 3, including eleven partial sources. See
+scratch/fourteenthjoin.log and scratch/web/extended.log. Cargo
+waited for the scratch target during concurrent development
+and rebuilt the overlay before running the scheduled cases.
