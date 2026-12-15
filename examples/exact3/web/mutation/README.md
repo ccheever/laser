@@ -9,7 +9,7 @@ call. The caller provides scratch capacity and releases it after the call.
 
 | Rust item | K counterpart | State and responsibility |
 |---|---|---|
-| mutation::script | web_mutation_local, startup, layout, restore, label, slot_edit, slots, schedule, mount, release, route_hooks, tables, schema, assemble | K selects slot edits and request scheduling, serializes census tables and style defaults, assembles activation drafts and computes publication offsets. |
+| mutation::script | web_mutation_local, startup, layout, restore, label, slot_edit, slots, schedule, mount, release, route_hooks, tables, defaults, schema, assemble | K selects slot edits and request scheduling, serializes census tables and style defaults, assembles activation drafts and computes publication offsets. |
 | request | web_mutation_request | Build method, URL substitutions, body and headers. Sources owns carried requests. |
 | guarded | web_mutation_walk, web_mutation_guarded | Resolve root mode and follow code ranges in a private worklist. Recompute the predicate per generation. |
 | can_cycle_gates | web_mutation_walk, web_mutation_can_cycle | Test resource input walks for resource operands. |
@@ -52,7 +52,10 @@ Rust supplies borrowed page, census and plan data from sibling owners.
 The conversion of a serde_json value carries its tag, numeric bits or
 byte offsets and child count. K supplies punctuation, escaping and
 numeric formatting. The style merge uses the ordered StyleId input
-and the base JSON key sort. The kernel style owner supplies defaults.
+and the base JSON key sort. K stores the 256 immutable kernel defaults with their inheritance flags.
+The harness verifies every name, flag, default and conditional property
+id against the pinned style crate. The adapter only lends CSS descriptors,
+transition state and binding ids.
 The Rust bridge retains publication into private Edit and Page types,
 selection of the active view, binding and source inputs, authorization
 and the remaining script calls. See NOTES.md for the owner APIs needed.
@@ -70,7 +73,9 @@ Use the lane environment or supply LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
 CARGO_TARGET_DIR, RUST_TREE, K_PIN and EXACT3_PIN with the pinned Rust
 toolchain selected. Run from this directory. All builds use scratch
 directories. K builds consume the order file, the checked-in browser
-bytes and the two shared inline-script helpers from sanitize.
+bytes and the shared inline-script functions from sanitize and the source owner's
+mount and splice functions. Projection, controls, request carriers and
+publication outside these functions still enter the upstream Rust owners.
 
 * `./check.sh k` runs the three-arm replay and both Lean builds without Rust.
 * `./check.sh focused` regenerates and checks the oracle, replays all
@@ -86,12 +91,16 @@ bytes and the two shared inline-script helpers from sanitize.
   product on both sides and the lead's join. It writes evidence.json and
   returns failure on the known integration failures. The command can take
   a long time. The failure baseline uses a separate untouched Rust workspace.
-  The six-group artifact builds with Lean for both targets. Two private
+  The combined artifact builds with Lean for both targets. Two private
   tests exercise ordering and activation with sibling outputs.
 * `./check.sh resume` reruns the suites. It reuses the seeded mutation
-  sample only when both pins, the assembled source and cases, the
-  mutation runner, order files, shared types and all recorded TSV
-  digests agree. A regular run always seeds new faults.
+  sample when both pins, assembled source, cases, mutation runner,
+  orders, shared types and TSV digests agree. The initial Update 6
+  sample was collected by file, rerunning edited files with their
+  additional cases. The evidence records each file, vector and sample
+  hash. Resume also accepts a recorded untouched history run only when
+  its pin, fixture, test sources, log, alias and range digests match.
+  A regular run always seeds new faults and reruns both history tests.
 
 The linked manifest tracks completed ABI calls by entry and test.
 The bypass check reruns one linked test per observed entry and requires
@@ -99,3 +108,22 @@ that exact test to fail before the selected FFI call. A missing return
 also fails the manifest comparison, including an otherwise passing
 Rust-only answer. The alternate test target and the adapter are
 scaffolding and do not contribute ported lines.
+
+## Scaffolding and test scope
+
+The adapter has 486 physical source lines in 10 files, including 258
+lines of Python for scratch instrumentation. The rest of oracle has
+3,310 source lines across 54 Rust, Python, JavaScript and K files.
+These counts exclude fixture data, output, the shell launcher and
+generated bindings. The 17 production K files in this group contain
+1,220 lines excluding vendor. No harness, adapter or vendor lines
+contribute to the reference file sizes in coverage.csv.
+
+The mount vectors preserve all four altered templates and use
+web_sources_request_mount through the mutation error translation.
+The extra Cargo target checks the entire candidate stream independently
+of the fixture's selected product. The original ignored history test
+compares the computed ranges to a fixed table after K and Rust compare
+digests and representatives. A fixture mismatch keeps the run red.
+The hostless schedule test also keeps its original assertions. The
+check writes counts and diagnostics even when these comparisons fail.

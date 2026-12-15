@@ -2,3 +2,4 @@ file	line	was	became	reason
 request.lsrk	4	<	<=	base_quote succeeds with at least two quote bytes and never returns zero.
 code/slots.lsrk	87	<	<=	A successful resumed declaration includes the let keyword and a semicolon, so its size cannot equal zero.
 code/wire.lsrk	13	<	<=	The drawing error path always copies a nonempty diagnostic. A successful copy cannot have length zero.
+templates.lsrk	22	<	<=	At next == end each suffix byte is assigned to itself. The output and length are unchanged.
