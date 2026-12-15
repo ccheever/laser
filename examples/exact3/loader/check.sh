@@ -16,6 +16,7 @@ fi
 if [[ $# == 0 || ${1:-} == all ]]; then
     python3 -u oracle/check.py
     python3 -u oracle/audit.py bounds --record
+    python3 -u oracle/plan_inputs.py
     if [[ ${1:-} == all ]]; then
         python3 -u oracle/audit.py mutate
     fi

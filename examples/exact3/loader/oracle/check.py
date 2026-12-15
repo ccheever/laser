@@ -1,4 +1,5 @@
 from join import join
+from provider import source as plan_source
 from edges import edges
 from witness import witnesses
 from rust import artifacts, build_rs, differential
@@ -21,17 +22,17 @@ def run(*args, cwd=None, refuse=False):
     return p.stdout
 def library(name, paths):
     src=d/f"{name}.lsrk"
-    src.write_text(join(paths))
+    src.write_text(plan_source() if name=="provider" else join(paths))
     if name=="launch": src.write_text(src.read_text().expandtabs(2))
     source=src.read_text()
     missing=set(re.findall(r"\b((?:route_|loc_|rt|num_|loader_|base_|ea_|model_|plan_)\w+)\(",source))-set(re.findall(r"fn (\w+)\(",source))
     assert not missing,missing
-    prefix=["--symbol-prefix","launch_"] if name=="launch" else []
+    prefix=["--symbol-prefix",name+"_"] if name!="loader" else []
     b=json.loads(run(laser,"build",src,*prefix,"--release","--lean","--target=native64","--emit-abi",d,"--json"))
-    w=json.loads(run(laser,"build",src,"--release","--lean","--target=wasm32","-o",d/f"{name}.wasm","--json"))
+    w=None if name=="provider" else json.loads(run(laser,"build",src,"--release","--lean","--target=wasm32","-o",d/f"{name}.wasm","--json"))
     run(cc,"-std=c11","-O3","-ffp-contract=off",*stack_flags,"-c",d/f"{name}.c","-o",d/f"{name}.o")
     run(ar,"rcs",d/f"lib{name}.a",d/f"{name}.o")
-    return {target:dict(approved=i["lean_approved"],residual=i["lean_total"]-i["lean_approved"],source_sha256=hashlib.sha256(source.encode()).hexdigest()) for target,i in (("native64",b),("wasm32",w))}
+    return {target:dict(approved=i["lean_approved"],residual=i["lean_total"]-i["lean_approved"],source_sha256=hashlib.sha256(source.encode()).hexdigest()) for target,i in (("native64",b),("wasm32",w)) if i is not None}
 pending=[]
 def challenge(name,base,tests,mutations):
     for old,new in mutations:
@@ -55,9 +56,12 @@ def replay(name, tests, mutations):
     pending.append((name,base,tests,mutations))
     return dict(arms=json.loads(out)["arms"]+["wasm32"],tests=json.loads(out)["passed"],generated=tests.count("pub fn test_"),vectors_sha256=hashlib.sha256(tests.encode()).hexdigest(),refused=mutations)
 lib=library("loader",Path("modules").read_text().split())
-if not bench: paths_lib=library("launch",Path("launch_modules").read_text().split())
+if not bench:
+    paths_lib=library("launch",Path("launch_modules").read_text().split())
+    # The upstream plan reader uses Arena, a native-only type on this pin.
+    provider=library("provider",None)
 if sys.argv[1:]==["build"]:
-    print(lib,paths_lib)
+    print(lib,paths_lib,provider)
     sys.exit()
 rust = Path(os.environ["RUST_TREE"])
 deps=artifacts(rust)
@@ -86,10 +90,12 @@ ev={"exact3":commit(exact),
     "host":platform.platform(),
     "rung1":{"commands":["laser build loader.lsrk --release --lean --target=native64 --emit-abi TMPDIR --json",
                          "laser build launch.lsrk --symbol-prefix launch_ --release --lean --target=native64 --emit-abi TMPDIR --json",
-                         "laser build NAME.lsrk --release --lean --target=wasm32 -o NAME.wasm --json",
+                         "laser build provider.lsrk --symbol-prefix provider_ --release --lean --target=native64 --emit-abi TMPDIR --json",
+                         "laser build NAME.lsrk --release --lean --target=wasm32 -o NAME.wasm --json (loader, launch)",
                          " ".join(["CC -std=c11 -O3 -ffp-contract=off",*stack_flags,"-c NAME.c -o NAME.o"]),
                          "AR rcs libNAME.a NAME.o"],
-             "loader":lib,"launch":paths_lib}}
+             "loader":lib,"launch":paths_lib,"plan_decoder":provider,
+             "plan_wasm32":"Not built. The plan provider uses Arena, which fails wasm32 clang with unknown type name LaserArena."}}
 ev["rung2"]={
     "commands":["cargo build --offline --locked --release --lib -p exact-loader --message-format=json -j 1",
                 "oracle/rust.py differential (rustc oracle/unicode.rs and oracle/parsers.rs with Cargo artifacts and libloader.a)",
