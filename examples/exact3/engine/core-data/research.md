@@ -434,3 +434,35 @@ memory or throughput conclusion follows from the buffer size.
 in the added charge-table probe. It was running outside the temporary
 Exact3 workspace. The corrected command passed the reference clone
 test in that workspace. No compiler or reference source was changed.
+
+## Verified run
+
+[observed] The final check ran from a git archive of only this crate at
+797e579e9 on macOS arm64. All 326 files retained their hashes and
+modification times. Both joined libraries matched the standalone
+build with RUST_TREE and lane identifiers unset. The Rust workspace
+copy matched all 17 reference sources after the run. The compiler,
+owner, joined source and appended vector hashes matched evidence.json.
+All 178 K dependencies and the libm license matched the merged copies.
+
+Lean approved 2,529 sites with 1,452 residual in the joined library
+and 40 with 31 residual in the owner. These counts overlap. The
+session test exercised and destroyed two independent slots. All 318
+K tests passed on optimized native, ASan/UBSan and Pilot, including
+two dependency tests. All 117 portable Wasm tests passed. All 66
+hand-seeded faults caused test failures. Unicode whitespace matched
+Rust on 1,112,064 scalars. Floor matched libm and native math on
+8,206 cases with zero maximum ULP. NaNs compare by class and other
+results by bits, including the sign of zero.
+
+The differential run matched Rust on 18 operations at one million
+generated inputs each, including refusals. Several operations use
+the same input stream. Both builds matched all 23 audit observations.
+The original core-data and core-fetch suites passed 10 and 32 tests
+and reached 19 and one distinct bindings respectively. Public
+examples reached 30, private probes 23 and diagnostic binding controls
+10. These groups overlap. All 71 distinct forced entry skips failed
+a case or probe. The only dependent call was cd_failure_new.
+The offline repository gate passed all 22 budget tests, issue
+formatting and the reference check. The final diff passed whitespace
+checks. Linux with the new pin and hosted Wasm remain unverified.
