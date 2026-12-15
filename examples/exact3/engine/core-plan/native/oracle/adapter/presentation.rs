@@ -1,8 +1,8 @@
 // The bridge projects only plan, code, sites and selection facts.
 use crate::native_abi as k;
-use exact_plan::{BindingKind, BindingsRow, NodesId, NodesRow, Opcode, Plan, StrId};
+use exact_plan::{BindingsRow, NodesId, NodesRow, Opcode, Plan, StrId};
 use exact_scene::TransitionTiming;
-use exact_schema::{PropId, StyleId};
+use exact_schema::PropId;
 
 pub type Policies = Box<[(u32, Presentation)]>;
 #[derive(Debug, Default, Clone, Copy)]
@@ -56,40 +56,89 @@ pub fn selects(b: &BindingsRow) -> bool {
     k::cp_presentation_selects(b.kind as u32, b.id.into()).unwrap()
 }
 const WIDTH: usize = 75;
+use crate::native_tables::packed;
+#[derive(Default)]
+struct Input {
+    declarations: Vec<u32>,
+    bytes: Vec<u8>,
+    ends: Vec<u32>,
+}
+impl Input {
+    fn append(&mut self, p: &Plan, b: &BindingsRow, node: u32) {
+        let direct = crate::direct(p.code(b.expr), Opcode::Str);
+        let request = k::cp_presentation_request(packed(b), direct.is_some()).unwrap();
+        let base = self.bytes.len();
+        let (tag, number) = match request {
+            0 => (0, 0),
+            1 => match crate::code::Scan::default().literal(p.code(b.expr)) {
+                Ok(crate::code::Value::Str(i)) => {
+                    self.bytes.extend_from_slice(p.str(i).as_bytes());
+                    (1, 0)
+                }
+                Ok(crate::code::Value::Number(n)) => (2, n.to_bits()),
+                _ => (0, 0),
+            },
+            2 => {
+                self.bytes
+                    .extend_from_slice(p.str(StrId(direct.unwrap())).as_bytes());
+                (1, 0)
+            }
+            3 => {
+                let closed = crate::code::guarded_values::<{ u32::MAX }>(p, b, |v| {
+                    self.bytes.extend_from_slice(v.as_str()?.as_bytes());
+                    self.ends
+                        .push((self.bytes.len() - base).try_into().unwrap());
+                    Some(())
+                });
+                (if closed.is_some() { 3 } else { 0 }, 0)
+            }
+            _ => unreachable!(),
+        };
+        self.declarations.extend([
+            node,
+            packed(b),
+            tag,
+            number as u32,
+            (number >> 32) as u32,
+            self.bytes.len().try_into().unwrap(),
+            self.ends.len().try_into().unwrap(),
+        ]);
+    }
+}
 fn style(p: &Plan, b: &BindingsRow, row: &mut [u32]) -> bool {
-    let mut pool = Vec::new();
-    let mut ends = Vec::new();
-    let (tag, number, text) = match crate::code::Scan::default().literal(p.code(b.expr)) {
-        Ok(crate::code::Value::Str(i)) => (1, 0, p.str(i).as_bytes()),
-        Ok(crate::code::Value::Number(n)) => (2, n.to_bits(), &[][..]),
-        _ if matches!(
-            StyleId::from_bit(b.id.into()),
-            Some(StyleId::Transition | StyleId::LayoutTransition)
-        ) =>
-        {
-            let closed = crate::code::guarded_values::<{ u32::MAX }>(p, b, |v| {
-                pool.extend_from_slice(v.as_str()?.as_bytes());
-                ends.push(pool.len().try_into().unwrap());
-                Some(())
-            });
-            (if closed.is_some() { 3 } else { 0 }, 0, pool.as_slice())
-        }
-        _ => (0, 0, &[][..]),
-    };
-    k::cp_presentation_style(b.id.into(), tag, number, text, &ends, row).unwrap()
+    let mut input = Input::default();
+    input.append(p, b, 0);
+    let d = &input.declarations;
+    k::cp_presentation_style(
+        b.id.into(),
+        d[2],
+        d[3] as u64 | (d[4] as u64) << 32,
+        &input.bytes,
+        &input.ends,
+        row,
+    )
+    .unwrap()
+}
+fn requested(bindings: &[BindingsRow], mode: u32) -> impl Iterator<Item = &BindingsRow> {
+    let codes = bindings.iter().map(packed).collect::<Vec<_>>();
+    let mut start = 0;
+    std::iter::from_fn(move || {
+        let idx = k::cp_presentation_next(&codes, start, mode).unwrap();
+        let b = bindings.get(idx as usize)?;
+        start = idx + 1;
+        Some(b)
+    })
 }
 pub fn carries(p: &Plan, b: &BindingsRow) -> bool {
-    let ok = b.kind == BindingKind::Style && selects(b) && style(p, b, &mut [0; WIDTH]);
+    let ok = style(p, b, &mut [0; WIDTH]);
     k::cp_presentation_carries(b.kind as u32, b.id.into(), ok).unwrap()
 }
 pub fn uses_layout_motion(p: &Plan) -> bool {
-    let masks = p
-        .bindings
-        .iter()
-        .filter(|b| b.kind == BindingKind::Style && b.id == StyleId::LayoutTransition as u16)
+    let all = p.bindings.iter().collect::<Vec<_>>();
+    let masks = requested(&all, 0)
         .map(|b| {
             let mut r = [0; WIDTH];
-            if style(p, &b, &mut r) {
+            if style(p, b, &mut r) {
                 r[4]
             } else {
                 0
@@ -104,7 +153,7 @@ pub(crate) fn android_motion_refusal(
     painted: bool,
 ) -> Option<&'static str> {
     let mut row = [0; WIDTH];
-    let ok = b.kind == BindingKind::Style && selects(b) && style(p, b, &mut row);
+    let ok = style(p, b, &mut row);
     match k::cp_presentation_android_motion_refusal(b.kind as u32, b.id.into(), painted, ok, &row)
         .unwrap()
     {
@@ -122,7 +171,7 @@ pub(crate) fn appkit_transition(p: &Plan, b: &BindingsRow) -> bool {
 }
 pub fn planar_rotation(p: &Plan, b: &BindingsRow) -> Option<f32> {
     let mut row = [0; WIDTH];
-    let ok = b.kind == BindingKind::Style && selects(b) && style(p, b, &mut row);
+    let ok = style(p, b, &mut row);
     angle(k::cp_presentation_planar_rotation(b.kind as u32, b.id.into(), ok, &row).unwrap())
 }
 fn project(p: &Plan) -> (Vec<u32>, Vec<u8>) {
@@ -130,12 +179,11 @@ fn project(p: &Plan) -> (Vec<u32>, Vec<u8>) {
     let mut events = Vec::new();
     for (i, n) in p.nodes.iter().enumerate() {
         let literal = |id| crate::sites::literal_prop(p, &n, id).map_or(u32::MAX, |x| x.0);
-        let mut order = Vec::new();
-        for b in n.bindings.iter().map(|id| p.binding(id)) {
-            if b.kind == BindingKind::Prop {
-                order.push(u32::from(b.id));
-            }
-        }
+        let order = n
+            .bindings
+            .iter()
+            .map(|id| packed(&p.binding(id)))
+            .collect::<Vec<_>>();
         let flags = k::cp_native_drag_flags(&order).unwrap();
         events.extend(n.handlers.iter().map(|h| p.handler(h).event as u8));
         nodes.extend([
@@ -198,17 +246,19 @@ pub fn resolve(p: &Plan) -> Policies {
     let (nodes, events) = project(p);
     let mut ids = vec![0; p.nodes.len()];
     let mut rows = vec![0; p.nodes.len() * WIDTH];
-    for (n, row) in p.nodes.iter().zip(rows.chunks_mut(WIDTH)) {
-        for b in n.bindings.iter().map(|id| p.binding(id)).filter(selects) {
-            if b.kind == BindingKind::Style {
-                style(p, &b, row);
-            }
+    let mut input = Input::default();
+    for (i, n) in p.nodes.iter().enumerate() {
+        for id in n.bindings.iter() {
+            input.append(p, &p.binding(id), i as u32);
         }
     }
-    let result = k::cp_presentation_resolve(
+    let result = k::cp_presentation_build(
         &nodes,
         &events,
         crate::uses_selection_group(p),
+        &input.declarations,
+        &input.bytes,
+        &input.ends,
         &mut rows,
         &mut ids,
     )
@@ -236,34 +286,34 @@ pub fn scale_origin(p: &Plan, n: &NodesRow, b: &BindingsRow) -> bool {
 }
 pub fn has_gesture(p: &Plan, n: &NodesRow) -> bool {
     use exact_plan::{bytecode::instructions, Stdlib, TypesId};
-    n.bindings
+    let all = n
+        .bindings
         .iter()
         .map(|id| p.binding(id))
-        .filter(|b| b.kind == BindingKind::Prop && b.id == PropId::Dataset as u16)
-        .any(|b| {
-            let mut code = Vec::new();
-            let mut text = Vec::new();
-            for item in instructions(p.code(b.expr)) {
-                let Ok(op) = item else {
-                    code.extend([0, 255, 0, 0]);
-                    break;
-                };
-                let mut arg = op.args[0] as u32;
-                let aux = match op.op {
-                    Opcode::Str => {
-                        let s = p.str(StrId(arg));
-                        arg = text.len().try_into().unwrap();
-                        text.extend_from_slice(s.as_bytes());
-                        text.len().try_into().unwrap()
-                    }
-                    Opcode::Record => p.type_(TypesId(arg)).fields.len,
-                    Opcode::Call => {
-                        Stdlib::from_wire(arg as u8).map_or(u32::MAX, |f| f.arity() as u32)
-                    }
-                    _ => 0,
-                };
-                code.extend([op.pc as u32, op.op as u32, arg, aux]);
-            }
-            k::cp_presentation_has_gesture(&code, &text, &mut vec![0; code.len() / 4]).unwrap()
-        })
+        .collect::<Vec<_>>();
+    let found = requested(&all, 1).any(|b| {
+        let mut code = Vec::new();
+        let mut text = Vec::new();
+        for item in instructions(p.code(b.expr)) {
+            let Ok(op) = item else {
+                code.extend([0, 255, 0, 0]);
+                break;
+            };
+            let mut arg = op.args[0] as u32;
+            let aux = match op.op {
+                Opcode::Str => {
+                    let s = p.str(StrId(arg));
+                    arg = text.len().try_into().unwrap();
+                    text.extend_from_slice(s.as_bytes());
+                    text.len().try_into().unwrap()
+                }
+                Opcode::Record => p.type_(TypesId(arg)).fields.len,
+                Opcode::Call => Stdlib::from_wire(arg as u8).map_or(u32::MAX, |f| f.arity() as u32),
+                _ => 0,
+            };
+            code.extend([op.pc as u32, op.op as u32, arg, aux]);
+        }
+        k::cp_presentation_has_gesture(&code, &text, &mut vec![0; code.len() / 4]).unwrap()
+    });
+    found
 }

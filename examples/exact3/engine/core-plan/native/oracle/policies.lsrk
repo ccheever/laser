@@ -141,3 +141,63 @@ pub fn test_cp_native_drag_order() -> bool:
 	var ids: FixedArray[u32,2]=fixed_new()
 	if cp_presentation_resolve(nodes:nodes.as_slice(),events:b"\x0e",selection:false,edit rows:rows.as_mut_slice(),edit ids:ids.as_mut_slice())!=0x200000000: return false
 	return rows[2]==0 and rows[10]==1 and rows[83]==1
+
+@export_abi
+pub fn test_cp_native_build() -> bool:
+	var nodes: FixedArray[u32,7]=fixed_new()
+	nodes[0]=CP_NATIVE_NONE
+	var rows: FixedArray[u32,75]=fixed_new()
+	var ids: FixedArray[u32,1]=fixed_new()
+	var d: FixedArray[u32,14]=fixed_new()
+	if cp_presentation_request(binding:62,direct:true)!=0: return false
+	if cp_presentation_request(binding:65598,direct:false)!=1: return false
+	if cp_presentation_request(binding:65612,direct:false)!=3: return false
+	if cp_presentation_request(binding:65612,direct:true)!=2: return false
+	if cp_presentation_request(binding:65619,direct:false)!=0: return false
+	if cp_presentation_request(binding:65689,direct:true)!=2: return false
+	d[0]=65679
+	d[1]=219
+	d[13]=65679
+	if cp_presentation_next(bindings:d.as_slice(),start:1,mode:0)!=13: return false
+	if cp_presentation_next(bindings:d.as_slice(),start:1,mode:1)!=1: return false
+	if cp_presentation_next(bindings:d.as_slice(),start:2,mode:1)!=CP_NATIVE_NONE: return false
+	if cp_presentation_next(bindings:d.as_slice(),start:14,mode:0)!=CP_NATIVE_NONE: return false
+	if cp_presentation_next(bindings:d.as_slice(),start:0,mode:2)!=CP_NATIVE_NONE: return false
+	d[0]=0
+	d[1]=65619
+	d[2]=1
+	d[5]=4
+	d[8]=65619
+	d[9]=1
+	d[12]=9
+	d[13]=0
+	rows[10]=1
+	if cp_presentation_build(nodes:nodes.as_slice(),events:b"",selection:false,declarations:d.as_slice(),text:b"nonepan-y",ends:nodes.as_slice().take(0),edit rows:rows.as_mut_slice(),edit ids:ids.as_mut_slice().take_mut(0))!=2: return false
+	if rows[10]!=1: return false
+	if cp_presentation_build(nodes:nodes.as_slice(),events:b"",selection:false,declarations:d.as_slice(),text:b"nonepan-y",ends:nodes.as_slice().take(0),edit rows:rows.as_mut_slice(),edit ids:ids.as_mut_slice())!=0x100000000: return false
+	if rows[3]!=3 or rows[10]!=0 or ids[0]!=0: return false
+	d[12]=10
+	if cp_presentation_build(nodes:nodes.as_slice(),events:b"",selection:false,declarations:d.as_slice(),text:b"nonepan-y",ends:nodes.as_slice().take(0),edit rows:rows.as_mut_slice(),edit ids:ids.as_mut_slice())!=1: return false
+	d[12]=9
+	d[7]=1
+	return cp_presentation_build(nodes:nodes.as_slice(),events:b"",selection:false,declarations:d.as_slice(),text:b"nonepan-y",ends:nodes.as_slice().take(0),edit rows:rows.as_mut_slice(),edit ids:ids.as_mut_slice())==1
+
+@export_abi
+pub fn test_cp_native_limits() -> bool:
+	var ends: FixedArray[u32,2]=fixed_new()
+	var row: FixedArray[u32,75]=fixed_new()
+	if cp_presentation_style(id:62,tag:1,number:0,s:b"90deg",ends:ends.as_slice(),edit row:row.as_mut_slice().take_mut(74)): return false
+	if cp_presentation_style(id:62,tag:2,number:0x7ff8000000000001,s:b"",ends:ends.as_slice(),edit row:row.as_mut_slice()): return false
+	if not cp_presentation_style(id:62,tag:2,number:0x8000000000000000,s:b"",ends:ends.as_slice(),edit row:row.as_mut_slice()): return false
+	if row[14]!=0x80000000: return false
+	if cp_presentation_planar_rotation(kind:1,id:62,ok:true,row:row.as_slice().take(14))!=0: return false
+	if cp_presentation_planar_rotation(kind:1,id:62,ok:true,row:row.as_slice().take(15))!=0x180000000: return false
+	if not cp_presentation_style(id:76,tag:1,number:0,s:b"scale 1s,scale 2s,scale 3s,scale 4s,scale 5s,scale 6s,scale 7s,scale 8s",ends:ends.as_slice(),edit row:row.as_mut_slice()): return false
+	if cp_presentation_style(id:76,tag:1,number:0,s:b"scale 1s,scale 2s,scale 3s,scale 4s,scale 5s,scale 6s,scale 7s,scale 8s,scale 9s",ends:ends.as_slice(),edit row:row.as_mut_slice()): return false
+	ends[0]=4
+	ends[1]=3
+	if cp_presentation_style(id:76,tag:3,number:0,s:b"none",ends:ends.as_slice(),edit row:row.as_mut_slice()): return false
+	ends[1]=5
+	if cp_presentation_style(id:76,tag:3,number:0,s:b"none",ends:ends.as_slice(),edit row:row.as_mut_slice()): return false
+	ends[1]=4
+	return cp_presentation_style(id:76,tag:3,number:0,s:b"none",ends:ends.as_slice().take(1),edit row:row.as_mut_slice())

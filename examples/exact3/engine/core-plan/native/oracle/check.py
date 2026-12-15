@@ -89,15 +89,17 @@ def harness():
         if line.startswith('{'):
             event=json.loads(line)
             if event.get('reason')=='build-script-executed':
+                if 'exact-core-plan' in event['package_id']: out=Path(event['out_dir'])
                 generated=Path(event['out_dir'])/'scene-native.rs'
                 if generated.exists(): scene=generated
             for path in event.get('filenames',[]):
                 if path.endswith(('.rlib','.so','.dylib')):
                     paths.add(Path(path).parent)
                     libs[event['target']['name']]=path
+    (work/'paths.args').write_text(''.join(f'-Ldependency={p}\n' for p in sorted(paths)))
     (work/'isolated.rs').write_text(isolated.source(rust,scene))
     for name in ['words','policies','fixtures','readers']:
-        args=['rustc','--edition=2024',*sorted(f'-Ldependency={p}' for p in paths)]
+        args=['rustc','--edition=2024','@paths.args']
         if name=='readers':
             args+=['--cfg','exact_native','isolated.rs']
         else:
@@ -112,6 +114,11 @@ def harness():
         if text!=(oracle/(name+'.tsv')).read_text():
             (work/(name+'.actual')).write_text(text)
             raise ValueError(f'{name} vectors differ from Rust')
+
+    from visit import visit
+    from generate import generate
+    visit(libs,out)
+    generate(libs,scene)
 
 
 def literal(data):
@@ -212,6 +219,8 @@ def main():
     for i,block in enumerate(projection()):
         if Path(f'vendor/join{i}.lsrk').read_text()!=block: raise ValueError('stale projection')
     body=join(files)
+    names=re.findall(r'^(?:pub )?(?:fn|record|sum|const|owner) (\w+)',body,re.M)
+    if len(set(names))!=len(names): raise ValueError('duplicate joined name')
     if mode==['replay']: return replay('native',body,full_suite())
     library('native',body)
     if mode==['build']:

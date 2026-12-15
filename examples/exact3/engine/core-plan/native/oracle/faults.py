@@ -29,6 +29,9 @@ def mutations():
             'drag':('if found!=0 or (photo','if found==0 or (photo'),
             'dataset':('aux-arg==13','aux-arg==14'),
             'parent':('nodes[at]>=n','nodes[at]>n'), 'pop':('if size!=0: size-=1','if false: size-=1'),
+            'request':('if not direct: return 3','if direct: return 3'),
+            'next':('if mode==1: wanted=219','if mode==0: wanted=219'),
+            'reset':('for i in 0..<words: rows[i]=0','for i in 0..<words: rows[i]=1'),
             'pan':('event:91','event:90')})]
     for files,tests,changes in groups:
         src=source(files)
