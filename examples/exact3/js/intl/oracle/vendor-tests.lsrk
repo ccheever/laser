@@ -1,0 +1,42 @@
+// Snapshot helpers used at the Intl boundary. The base files stay
+// byte-identical to their published snapshot.
+@export_abi
+pub fn test_intl_base_text() -> bool:
+	facets no_gc, fuel
+	if base_compare(a: b"", b: b"x")!= -1 or base_compare(a: b"x", b: b"")!=1: return false
+	if base_find(s: b"/", needle: b"/", start: 0)!=0: return false
+	if base_find(s: b"UTC", needle: b"/", start: 0)!= -1: return false
+	if base_find(s: b"X/", needle: b"/", start: 1)!=1: return false
+	if base_find(s: b"X/", needle: b"/", start: 2)!= -1: return false
+	if base_find(s: b"", needle: b"", start: 0)!=0: return false
+	var text: FixedArray[u8, 8]=fixed_new()
+	for i in 0..<4:
+		text[i]=as_u8(96+i+((i/2)*24))
+	if base_ascii(edit s: text.as_mut_slice().take_mut(4), upper: true)!=4: return false
+	if not text.as_slice().eq_at(0, b"\x60AZ{"): return false
+	if base_ascii(edit s: text.as_mut_slice().take_mut(4), upper: false)!=4: return false
+	return text.as_slice().eq_at(0, b"\x60az{")
+
+@export_abi
+pub fn test_intl_base_utf8() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 4]=fixed_new()
+	if base_emit(edit dst: buf.as_mut_slice(), at: 0, x: 127)!=1 or buf[0]!=127: return false
+	if base_emit(edit dst: buf.as_mut_slice(), at: 0, x: 128)!=2 or not buf.as_slice().eq_at(0, b"\xc2\x80"): return false
+	if base_emit(edit dst: buf.as_mut_slice(), at: 0, x: 2047)!=2 or not buf.as_slice().eq_at(0, b"\xdf\xbf"): return false
+	if base_emit(edit dst: buf.as_mut_slice(), at: 0, x: 2048)!=3 or not buf.as_slice().eq_at(0, b"\xe0\xa0\x80"): return false
+	if base_emit(edit dst: buf.as_mut_slice(), at: 0, x: 65535)!=3 or not buf.as_slice().eq_at(0, b"\xef\xbf\xbf"): return false
+	if base_emit(edit dst: buf.as_mut_slice(), at: 1, x: 65536)!=1: return false
+	if base_emit(edit dst: buf.as_mut_slice(), at: 0, x: 65536)!=4 or not buf.as_slice().eq_at(0, b"\xf0\x90\x80\x80"): return false
+	if base_validate(s: b"\x7f\xc2\x80\xdf\xbf\xe0\xa0\x80\xed\x9f\xbf\xef\xbf\xbf\xf0\x90\x80\x80\xf4\x8f\xbf\xbf")!=22: return false
+	if base_validate(s: b"\x80")!=4294967296: return false
+	if base_validate(s: b"\xc1\xbf")!=4294967296: return false
+	if base_validate(s: b"\xc2\x7f")!=4294967296: return false
+	if base_validate(s: b"\xc2\xc0")!=4294967296: return false
+	if base_validate(s: b"\xe0\x9f\xbf")!=4294967296: return false
+	if base_validate(s: b"\xed\xa0\x80")!=4294967296: return false
+	if base_validate(s: b"\xf0\x8f\xbf\xbf")!=4294967296: return false
+	if base_validate(s: b"\xf4\x90\x80\x80")!=4294967296: return false
+	if base_validate(s: b"\xf5\x80\x80\x80")!=4294967296: return false
+	if base_validate(s: b"x\xf0\x90\x80")!=1: return false
+	return base_validate(s: b"x\xf0\x90\x80z")==12884901889
