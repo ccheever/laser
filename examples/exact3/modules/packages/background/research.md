@@ -256,3 +256,28 @@ the 70 package functions. The tracked files in the archived package
 retained their hashes and modification times. With RUST_TREE unset, the
 standalone build from a second fresh Laser cache produced the identical
 static library. No Darwin host was available for the platform rerun.
+
+## Independent audit corrections
+
+[observed] The preceding archive results predate the independent audit.
+That review exposed a difference between JSON quoting and Rust string
+Debug and three unguarded mutations. The [response](AUDIT-RESPONSE.md)
+maps each finding to its witness. The toolchain supplies the Unicode
+transition table via oracle/debug_table.rs. This table is separate from
+the base whitespace and case properties. The K formatter uses the shared
+24-bit run lookup, UTF-8 scalar decoder and radix formatter. It needs no
+table generation or Rust code at build time.
+
+[observed] The provider refresh at 43407c77b matches 102 published files
+at integration commit aa1a78cb3, including four base snapshot 004 files.
+The changes to unlinked provider snapshots left the joined program
+byte-identical. The queue tests now check a remaining wake followed by
+a second list, and two successive foreign grants. Together they exercise
+both separators that the prior sample missed.
+
+[observed] The new archive at ffb9db228 used the existing Cargo and Laser
+caches. Lean approved 1,038 of 1,401 sites on both targets. All 170 Rust
+vectors and 19 private tests passed in each of the three builds, along
+with 288 platform searches. The wasm32 release passed all 170 Rust
+vectors. The separate automatic runner includes the private tests in
+its checked Wasm build.
