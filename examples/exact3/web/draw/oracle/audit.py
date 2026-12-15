@@ -1,23 +1,38 @@
-import os,subprocess,sys,shutil,csv
 from pathlib import Path as P
+import os,subprocess,csv
+
+groups={'selection':'diff','wasm':'module','module':'module','assets':'runtime',
+        'carrier':'emit','projection':'children','effects':'children','bytes':'turn',
+        'turn':'turn','form':'layout','layout':'layout','writers':'pack',
+        'signature':'diff','difference':'diff'}
+
+def audit(work,f):
+    path=work/(f+'.tsv')
+    cmd=['kmutate',f+'.lsrk','--root','.','--run','./check.sh replay','--max','3','--out',str(path)]
+    print(' '.join(cmd),flush=True)
+    env=dict(os.environ,DRAW_SUBSET=groups[f],DRAW_TYPES=str(P('../types.lsrk').resolve()))
+    p=subprocess.run(cmd,env=env)
+    if not path.exists(): raise RuntimeError(f+' audit failed')
+    if p.returncode and 'SURVIVED' not in path.read_text(): raise RuntimeError(f+' audit failed')
+
+def report(work):
+    results=[]
+    for f in groups:
+        lines=(work/(f+'.tsv')).read_text().splitlines()
+        assert len(lines)==4, f
+        results+=lines[int(bool(results)):]
+    dst=P('mutation-results.tsv')
+    dst.write_text('\n'.join(results)+'\n')
+    with dst.open() as stream:
+        stats=[row['result'] for row in csv.DictReader(stream,delimiter='\t')]
+    return dict(command="DRAW_SUBSET=$group DRAW_TYPES=../types.lsrk kmutate $file.lsrk --root . --run './check.sh replay' --max 3 --out $TMPDIR/$file.tsv",
+                groups=groups,seeded=len(stats),refused=stats.count('refused'),output=str(dst))
 
 def sweep(work):
-    results=[]
-    sub={'bytes':'turn','turn':'turn','form':'layout','layout':'layout','writers':'pack',
-         'signature':'diff','difference':'diff','wasm':'module','module':'module','assets':'emit',
-         'carrier':'emit','projection':'children','selection':'diff'}
-    dest=P('mutation-results.tsv')
-    for f,group in sub.items():
-        cmd=['kmutate',f+'.lsrk','--root','.','--run','./check.sh replay','--max','3','--out',str(work/(f+'.tsv'))]
-        print(' '.join(cmd),flush=True)
-        p=subprocess.run(cmd,env=dict(os.environ,DRAW_SUBSET=group,DRAW_TYPES=str(P('../types.lsrk').resolve())))
-        path=work/(f+'.tsv')
-        if not path.exists(): raise RuntimeError(f+' audit failed')
-        lines=path.read_text().splitlines()
-        results+=lines[int(bool(results)):]
-        dest.write_text('\n'.join(results)+'\n')
-        if p.returncode and not any('SURVIVED' in x for x in lines): raise RuntimeError(f+' audit failed')
-    return len(results)-1
+    for f in groups: audit(work,f)
+    info=report(work)
+    if info['refused']!=info['seeded']: raise RuntimeError(str(info))
+    return info
 
 if __name__=='__main__':
     sweep(P(os.environ['TMPDIR']))

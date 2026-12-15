@@ -39,6 +39,86 @@ fn step(name: &str, detail: &str, step: u32, flags: u32, pages: u64) -> Result<(
         Err(text(message))
     }
 }
+// One job has one owner. Host effects return owned buffers synchronously,
+// so nothing from one call can deliver a completion to a later publication.
+fn file(
+    slot: usize,
+    name: &str,
+    row: &Value,
+    app: &Path,
+    resolve: &mut crate::ResolveInput<'_>,
+) -> Result<(String, Vec<u8>, u64), String> {
+    let path = row["wasm"].as_str();
+    let mut flags = row.get("args").is_some() as u32 | ((path.is_some() as u32) << 1);
+    let pages = row["memory_pages"].as_u64().unwrap_or_default();
+    let mut job = [1, slot as u64, 0, 0];
+    let mut request = [0; 6];
+    let mut progress = [0; 5];
+    let mut reply = [0; 7];
+    let mut detail = String::new();
+    let mut event = 0;
+    let mut resolved = None;
+    let mut content = None;
+    loop {
+        let diagnostic = result(|_, dst| {
+            k::web_draw_file(
+                name.as_bytes(),
+                detail.as_bytes(),
+                event,
+                1,
+                flags,
+                pages,
+                &reply,
+                &mut job,
+                &mut request,
+                &mut progress,
+                dst,
+            )
+        })
+        .0;
+        match progress[0] {
+            0 => {
+                let bytes: Vec<u8> = content.unwrap();
+                assert_eq!(job[3], bytes.len() as u64);
+                let path: std::path::PathBuf = resolved.unwrap();
+                let key = crate::provenance::key(path.strip_prefix(app).unwrap()).into_owned();
+                return Ok((key, bytes, pages));
+            }
+            5 => return Err(text(diagnostic)),
+            3 if progress[4] == 0 => {
+                event = 0;
+                continue;
+            }
+            3 => {}
+            _ => panic!("invalid drawer file state"),
+        }
+        let [serial, epoch, op, handle, payload, cap] = request;
+        assert_eq!(payload, slot as u64);
+        reply = [serial, epoch, 0, handle, 1, 0, payload];
+        let effect = match op {
+            1 => resolve(&app.join(path.unwrap())).map(|path| {
+                flags = (path.starts_with(app) as u32) << 1;
+                resolved = Some(path);
+            }),
+            2 => std::fs::read(resolved.as_ref().unwrap()).and_then(|bytes| {
+                if bytes.len() as u64 > cap {
+                    return Err(std::io::Error::other("drawer exceeds byte capacity"));
+                }
+                reply[5] = bytes.len() as u64;
+                content = Some(bytes);
+                Ok(())
+            }),
+            _ => panic!("invalid drawer file operation"),
+        };
+        if let Err(error) = effect {
+            detail = error.to_string();
+            reply[2] = 5;
+            reply[4] = 0;
+        }
+        event = 1;
+    }
+}
+
 impl Drawings {
     pub(crate) fn read(
         manifest: Option<&Value>,
@@ -57,26 +137,9 @@ impl Drawings {
         let rows = manifest.as_object().unwrap();
         let layouts = Layout::selected(plan, map, |n| rows.contains_key(n))?;
         let mut data = Vec::new();
-        for (name, layout) in layouts {
+        for (slot, (name, layout)) in layouts.into_iter().enumerate() {
             let name = name.as_str();
-            let row = &rows[name];
-            let path = row["wasm"].as_str();
-            step(
-                name,
-                "",
-                1,
-                row.get("args").is_some() as u32 | ((path.is_some() as u32) << 1),
-                0,
-            )?;
-            let file = resolve(&app.join(path.unwrap()));
-            let error =
-                |e: std::io::Error| selected_text(name.as_bytes(), e.to_string().as_bytes(), 5, 0);
-            let file = file.map_err(error)?;
-            let relative = file.strip_prefix(app);
-            step(name, "", 2, (relative.is_ok() as u32) << 1, 0)?;
-            let bytes = std::fs::read(&file).map_err(error)?;
-            let pages = row["memory_pages"].as_u64().unwrap_or_default();
-            step(name, "", 3, 0, pages)?;
+            let (key, bytes, pages) = file(slot, name, &rows[name], app, resolve)?;
             // This external dependency is tracked as residual Rust in coverage.csv.
             if bytes.starts_with(b"\0asm\x01\0\0\0") {
                 wasmparser::Validator::new()
@@ -96,10 +159,7 @@ impl Drawings {
             if meta[0] != 0 {
                 return Err(selected_text(name.as_bytes(), &served, 5, 0));
             }
-            inputs.insert(
-                crate::provenance::key(relative.unwrap()).into_owned(),
-                bytes,
-            );
+            inputs.insert(key, bytes);
             wire::bytes(&mut data, name.as_bytes());
             wire::bytes(&mut data, &layout.raw);
             wire::bytes(&mut data, &served);

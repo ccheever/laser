@@ -46,7 +46,7 @@ def prepare(work,tree,run):
     shutil.copy('oracle/adapter/layout.rs',src/'drawing_layout.rs')
     shutil.copy('oracle/adapter/wire.rs',src/'draw_wire.rs')
 
-def integrate(work,stage,run,clean):
+def integrate(work,stage,run,clean,focused_only=False):
     tree=work/'linked'
     prepare(work,tree,run)
     env=dict(os.environ,DRAW_LIB=str(work),RUST_TEST_THREADS='2',
@@ -88,6 +88,7 @@ def integrate(work,stage,run,clean):
         return data
     focused=focus()
     trace=work/'trace.tsv'
+    trace.unlink(missing_ok=True)
     data=suite('draw','exact-static-web',focused,DRAW_TRACE=str(trace),
                EXACT_CALTRAIN_SITE=str(work/'caltrain'),EXACT_COMMIT_WINDOWS_DRAWING=str(work/'window'))
     if trace.exists():
@@ -99,6 +100,9 @@ def integrate(work,stage,run,clean):
     if stats['draw']['exit'] or stats['draw']['passed']!=21 or not stage.get('observed'):
         raise RuntimeError(data[-1800:])
     suite('dependent','exact-web-bake',[])
+    if focused_only:
+        stage['complete']=False
+        return stats['dependent']['exit']==0 and stats['dependent']['passed']>0
     info=json.loads(run('cargo','metadata','--format-version=1','--no-deps','--offline','--locked',cwd=tree))
     web=next(p for p in info['packages'] if p['name']=='exact-static-web')
     targets=sorted(t['name'] for t in web['targets'] if t['kind']==['test'])
@@ -122,7 +126,7 @@ def verify_trace(stage):
     names.add('drawing::hooks::seeded_drawing_hooks_refuse_a_missing_or_duplicate_anchor')
     assert len(names)==20, sorted(names)
     entries=set('web_draw_'+name for name in
-                'admits any_surface can_share_data children codes enabled module on_route request runtime select_calls selected turn'.split())
+                'admits any_surface can_share_data children codes enabled file module on_route request runtime select_calls selected turn'.split())
     entries.update(('web_drawing_emit','web_layout_rust'))
     def check(calls):
         seen={entry for row in calls.values() for entry,count in row.items() if count}
@@ -133,7 +137,7 @@ def verify_trace(stage):
         assert not check({case:{k:v for k,v in row.items() if k!=skip} for case,row in calls.items()})
     stage['trace_check']=dict(cases=len(names),entries=len(entries),missing_entry_traces_refused=len(entries))
     control=P('../oracle/failures/stock-exact-static-web.txt')
-    if control.exists():
+    if control.exists() and 'lib' in stage['results']:
         def failed(p):
             # Recover only the last summary of each Cargo target, excluding nested browser runs.
             names=set()

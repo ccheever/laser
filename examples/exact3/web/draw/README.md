@@ -1,6 +1,6 @@
 # Drawing group
 
-The interface follows [the web plan](../PLAN.md). This table defines the target.
+The interface follows [the web plan](../PLAN.md). The table lists the interface.
 [Coverage](coverage.csv) records the verified subset. No K borrow survives a call.
 The caller owns immutable Contract facts, input bytes and space for results.
 K owns draft storage, validation and the published length. Discard scratch on
@@ -13,27 +13,74 @@ distinguishes a domain diagnostic from a successful byte result.
 | Writer::{Number,Text,Boolean,List,Record} | bits 0 through 4 | Layout collects the set |
 | Writer::arguments, Writer::emit | web_draw_arguments, web_draw_writers | Ordered names and JS bytes |
 | Layout | WebLayout and WebDrawingShape | Checked descriptor owned by the surface table |
-| Layout::from_contract, Layout::selected | web_layout_from_contract, web_draw_selected | Contract compiles, K reads checked signatures and checks repeated calls |
+| Layout::from_contract, Layout::selected | web_layout_from_contract, web_draw_select_calls | Contract compiles, K reads checked signatures and checks repeated calls |
 | Layout::rust | web_layout_rust | K owns declaration bytes and seal |
 | Layout::verify | web_draw_verify | First field difference or identifier refusal |
 | Layout::writers, fixed_input_bytes, javascript | web_draw_layout_info, web_draw_javascript | Layout owns frame size and write order |
 | drawing_module::Module { bytes, pixels }, check | web_draw_module | Served bytes and mode admitted together |
 | drawing::WRAPPER | WEB_DRAW_WRAPPER | Static stylesheet |
 | Transport::{Worker,PageTrial} | u8 0, 1 | Publication chooses transport |
-| Drawings, Drawings::read | WebDrawings, web_drawing_emit | Draw owns sorted drawer rows, carrier, address and asset deltas. Host resolves and reads files |
+| Drawings, Drawings::read | WebDrawings, web_draw_request, web_draw_file, web_drawing_emit | K owns file requests, sorted rows, carrier, address and asset deltas. Host resolves and reads files |
 | Drawings::enabled, any_surface, can_share_data | web_draw_enabled, web_draw_any_surface, web_draw_can_share_data | Immutable surface facts |
 | Drawings::on_route, admits | web_draw_on_route, web_draw_admits | Regions supplies inclusion, K selects surfaces |
 | codes, children | web_draw_codes, web_draw_children | K orders expressions and emits canvas, census owns expression effects, world owns fallback |
 | runtime, turn | web_draw_runtime, web_draw_turn | K selects and replaces hooks and reports the first error |
 
-The test-only drawer and map body stay Rust. The host compiles them against
-generated declarations. The benchmark workload is replacement of all four
-hooks in mutation.js with viewport enabled, comparing exact output and
-recording alternating raw wall times and peak process RSS for optimized builds.
+## Calls and owners
 
-Run `./check.sh` with the environment from PORTING.md, including RUST_TREE.
-Use `./check.sh k` for K-only builds and replay, and `./check.sh bench` for
-paired samples. The private Rust oracle compiles the original hook and event
-bodies verbatim from the pin and links the public web crate. The oracle
-checks committed vectors, with regeneration explicit in `./check.sh harvest`.
-The first slice has 100 Rust oracle and benchmark lines and zero adapter lines.
+The byte interface takes little-endian lengths. Each checked argument has a
+one-byte SurfaceType tag followed by its fields. See
+[the wire encoder](oracle/adapter/wire.rs). Layout operations 0, 1 and 2
+write the descriptor, Rust declarations and JS respectively. The three
+metadata cells hold outcome, fixed input size and writer bits. K accepts a
+validated core Wasm module and publishes stripped bytes and the pixel flag.
+General validation still runs in Rust. Never treat this reader as a
+standalone validator of arbitrary WebAssembly.
+
+For each selected drawer, start a private four-word job with nonzero epoch,
+zero-based slot and two zero words. The owner must use a distinct live
+epoch per publication in an asynchronous host. The test bridge runs each
+job synchronously and never shares the reply channel across publications.
+Event 0 polls, 1 consumes a WebCompletion, and 2 cancels. WebRequest,
+WebCompletion and WebProgress use the field order in the web types file.
+Resolve and read each spend one credit when issued. Keep the resolved
+path across a read retry. On a short diagnostic, reuse the completion.
+Release buffers with the enclosing attempt, including on failure or
+cancellation. The host keeps no descriptor open across a poll.
+
+Each carrier input row has three length-prefixed byte strings (name,
+checked arguments and served module) and one pixel byte. The result holds
+the carrier URL, concatenated framed names, then asset path and content
+pairs. The Rust publication owner applies those pairs. It still owns the
+manifest, plan traversal and predicate, Contract compilation, diagnostic
+conversion, region selection, census callbacks and world fallback. The
+test bridge retains the original WRAPPER constant. K has the same bytes
+in assets.lsrk. See [research](research.md) for limits and missed cases.
+
+## Reproduction
+
+Use the environment in PORTING.md, including RUST_TREE, K_PIN and
+EXACT3_PIN. Run ./check.sh for the full check. It rebuilds the Rust
+oracle offline from the locked tree, verifies the saved data, replays
+the Rust case inputs, runs mutations and exercises the linked web crate
+and exact-web-bake. It records failing suites and exits nonzero on
+failure. Linux test subprocesses use the web group's offline runner.
+The fixture files stay Rust. The compiler builds drawer.rs and its
+map-body.rs against generated declarations. K checks the resulting Wasm.
+
+| Command | Scope |
+|---|---|
+| ./check.sh k | K-only Lean builds and three-arm replay of committed vectors |
+| ./check.sh vectors | Regenerate in scratch, compare committed data, run K, wasm32 and generated native pairs |
+| ./check.sh harvest | Explicitly replace committed vectors from Rust |
+| ./check.sh cases | Capture Rust test calls and replay distinct inputs on all builds |
+| ./check.sh seeds | Replay targeted K edits against their test subsets |
+| ./check.sh audit | Run kmutate on each production file |
+| ./check.sh focused | Trace drawing and run the dependent |
+| ./check.sh linked | Add the full web suite, split by Cargo target |
+| ./check.sh bench | Seven paired samples of 500 viewport turns on mutation.js |
+
+The handwritten adapter has 436 Rust lines including the wire encoder.
+The remaining oracle and benchmark programs have 1,336 lines of Rust,
+Python and JavaScript. These totals exclude generated bindings, vectors,
+K tests, shell entry point and logs. None counts as ported Rust.

@@ -88,3 +88,84 @@ pub fn test_web_draw_unknown_global() -> bool:
 	if not globals.push(WEB_DRAW_UNKNOWN): return false
 	var c=WebDrawCursor(pos: 0,bad: 0)
 	return web_draw_init(s: b"\x23\x00\x0b",edit c:,globals:)==WEB_DRAW_UNKNOWN
+
+pub fn test_web_draw_invalid_request() -> bool:
+	var dst: FixedArray[u8,100]=fixed_new()
+	if web_draw_request(name: b"x",detail: b"",step: 1,flags: 0,pages: 0,edit dst: dst.as_mut_slice())!=29: return false
+	if not dst.as_slice().eq_at(0,b"web_drawers needs a wasm file"): return false
+	if web_draw_request(name: b"",detail: b"",step: 5,flags: 0,pages: 0,edit dst: dst.as_mut_slice())!=-3: return false
+	var writers: u32=1
+	let span=WebSpan(start: 0,count: 1)
+	return web_draw_add_mask(s: b"\xff",layout: span,edit writers:)==-3 and writers==1
+
+fn web_draw_test_event(event,credit: u32,completion: Slice[u64],edit job: Slice[u64],edit request: Slice[u64],edit progress: Slice[u32],edit dst: Slice[u8]) -> i64:
+	return web_draw_file(name: b"x",detail: b"error",event:,credit:,flags: 2,pages: 1,completion:,edit job:,edit request:,edit progress:,edit dst:)
+
+pub fn test_web_draw_effects() -> bool:
+	var a: FixedArray[u64,4]=fixed_new()
+	let job=a.as_mut_slice()
+	var b: FixedArray[u64,6]=fixed_new()
+	let request=b.as_mut_slice()
+	var c: FixedArray[u32,5]=fixed_new()
+	let progress=c.as_mut_slice()
+	var d: FixedArray[u8,80]=fixed_new()
+	var reply: FixedArray[u64,7]=fixed_new()
+	job[0]=18
+	job[1]=7
+	for op in 1..<3:
+		if web_draw_test_event(event: 0,credit: 0,completion: reply.as_slice(),edit job:,edit request:,edit progress:,edit dst: d.as_mut_slice())!=0: return false
+		if progress[0]!=1 or progress[1]!=0 or progress[3]!=0 or job[2]!=2*as_u64(op)-2: return false
+		if web_draw_test_event(event: 0,credit: 3,completion: reply.as_slice(),edit job:,edit request:,edit progress:,edit dst: d.as_mut_slice())!=0: return false
+		if progress[0]!=3 or progress[1]!=1 or progress[2]!=0 or progress[3]!=2 or progress[4]!=op: return false
+		if request[0]!=14+as_u64(op) or request[1]!=18 or request[2]!=as_u64(op) or request[3]!=8 or request[4]!=7: return false
+		if op==1 and request[5]!=1: return false
+		if op==2 and request[5]!=4294967295: return false
+		if web_draw_test_event(event: 0,credit: 1,completion: reply.as_slice(),edit job:,edit request:,edit progress:,edit dst: d.as_mut_slice())!=-3: return false
+		reply[0]=request[0]
+		reply[1]=18
+		reply[3]=8
+		reply[4]=1
+		reply[6]=7
+		if op==2: reply[5]=12
+		for i in 0..<7:
+			let before=reply[i]
+			reply[i]+=4294967296
+			if web_draw_test_event(event: 1,credit: 2,completion: reply.as_slice(),edit job:,edit request:,edit progress:,edit dst: d.as_mut_slice())!=-3: return false
+			reply[i]=before
+		if web_draw_test_event(event: 1,credit: 2,completion: reply.as_slice(),edit job:,edit request:,edit progress:,edit dst: d.as_mut_slice())!=0: return false
+		if job[2]!=2*as_u64(op) or progress[1]!=0 or progress[3]!=2: return false
+		if web_draw_test_event(event: 1,credit: 2,completion: reply.as_slice(),edit job:,edit request:,edit progress:,edit dst: d.as_mut_slice())!=-3: return false
+	return progress[0]==0 and progress[2]==1 and job[3]==12
+
+pub fn test_web_draw_cancel() -> bool:
+	var a: FixedArray[u64,4]=fixed_new()
+	let job=a.as_mut_slice()
+	var b: FixedArray[u64,6]=fixed_new()
+	let request=b.as_mut_slice()
+	var c: FixedArray[u32,5]=fixed_new()
+	let progress=c.as_mut_slice()
+	var d: FixedArray[u8,80]=fixed_new()
+	var tiny: FixedArray[u8,1]=fixed_new()
+	var reply: FixedArray[u64,7]=fixed_new()
+	job[0]=1
+	if web_draw_test_event(event: 0,credit: 1,completion: reply.as_slice(),edit job:,edit request:,edit progress:,edit dst: d.as_mut_slice())!=0: return false
+	reply[0]=1
+	reply[1]=1
+	reply[2]=5
+	reply[3]=1
+	if web_draw_test_event(event: 1,credit: 0,completion: reply.as_slice(),edit job:,edit request:,edit progress:,edit dst: tiny.as_mut_slice())!=-1 or job[2]!=1: return false
+	if web_draw_test_event(event: 1,credit: 0,completion: reply.as_slice(),edit job:,edit request:,edit progress:,edit dst: d.as_mut_slice())!=15: return false
+	if not d.as_slice().eq_at(0,b"Drawer x: error") or job[2]!=5 or progress[0]!=5: return false
+	job[0]=2
+	job[2]=0
+	if web_draw_test_event(event: 0,credit: 1,completion: reply.as_slice(),edit job:,edit request:,edit progress:,edit dst: d.as_mut_slice())!=0: return false
+	if web_draw_test_event(event: 2,credit: 0,completion: reply.as_slice(),edit job:,edit request:,edit progress:,edit dst: d.as_mut_slice())!=0: return false
+	if job[0]!=0 or job[2]!=6 or progress[0]!=4: return false
+	reply[1]=2
+	return web_draw_test_event(event: 1,credit: 0,completion: reply.as_slice(),edit job:,edit request:,edit progress:,edit dst: d.as_mut_slice())==-3
+
+pub fn test_web_draw_invalid_selection() -> bool:
+	var dst: FixedArray[u8,100]=fixed_new()
+	var info: FixedArray[u32,1]=fixed_new()
+	let row=b"\x01\x00\x00\x00x\x03\x01\x00\x00\x00\x00"
+	return web_draw_select_calls(s: row,edit info: info.as_mut_slice(),edit dst: dst.as_mut_slice())==-3

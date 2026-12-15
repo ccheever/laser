@@ -141,7 +141,7 @@ def cases(src):
 
 def main():
     global stage
-    if mode not in ('check','k','bench','seeds','audit','replay','harvest','vectors','cases'):
+    if mode not in ('check','k','bench','seeds','audit','replay','harvest','vectors','cases','focused','linked'):
         raise ValueError(mode)
     if mode=='audit':
         from audit import sweep
@@ -173,7 +173,16 @@ def main():
         stage[target]=dict(approved=a,residual=t-a)
     stage['binding_sha256']=hashlib.sha256((work/'webdraw.rs').read_bytes()).hexdigest()
     stage=evidence['rung2']=dict(commands=[])
+    if mode in ('linked','focused'):
+        from integrate import integrate, verify_trace
+        stage=evidence['rung3']=dict(commands=[])
+        evidence.update(rustc=run('rustc','--version').strip(),rust_pin=env['EXACT3_PIN'])
+        complete=integrate(work,stage,run,clean,focused_only=mode=='focused')
+        verify_trace(stage)
+        if not complete: raise RuntimeError('Integrated suite failed. See rung3 results and oracle/failures.')
+        return
     if mode=='cases':
+        evidence.update(rustc=run('rustc','--version').strip(),rust_pin=env['EXACT3_PIN'])
         cases(src)
         return
     if mode!='k': rust()
@@ -220,11 +229,12 @@ def seeds(src):
                      ('if text[i]==60:', 'if text[i]==61:'),
                      ('if ordinal==n and scale:', 'if ordinal!=n and scale:'),
                      ('pages<=65536: return 0','pages<65536: return 0'),
-                     ('if order==0: first=prev.args','if order!=0: first=prev.args')]:
+                     ('if order==0: first=prev.args','if order!=0: first=prev.args'),
+                     ('c.epoch!=epoch','c.epoch==epoch')]:
         assert src.count(good)==1, good
         groups={'turn':'turn','module':'module','wasm':'module','writers':'pack',
                 'signature':'diff','difference':'diff','layout':'layout','form':'layout',
-                'assets':'runtime','carrier':'emit','projection':'children','selection':'diff'}
+                'assets':'runtime','carrier':'emit','projection':'children','selection':'diff','effects':'children'}
         kind=next(v for f,v in groups.items() if good in P(f+'.lsrk').read_text())
         replay(src.replace(good,bad),True,kind)
         stage['mutations'].append(dict(group=kind,original=good,mutated=bad))
@@ -235,7 +245,7 @@ except Exception as error:
     evidence['failures'].append(clean(str(error) or repr(error)))
     raise
 finally:
-    if mode=='cases':
-        P('case-results.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    if mode in ('cases','focused','linked'):
+        P(mode+'-results.json').write_text(json.dumps(evidence,indent=2)+'\n')
     if mode in ('check','vectors'):
         P('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

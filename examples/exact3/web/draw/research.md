@@ -76,3 +76,25 @@ missing and named signatures, and dispatches region and census callbacks.
 The trial uses the original web publication owner. General Wasm validation
 still precedes the K ABI reader. The original drawing hook test and all
 assigned integration test sources are kept verbatim in scratch.
+
+## File effects
+
+[Observed] The first linked adapter dispatched both filesystem operations
+itself and consulted K for individual conditions. That let it choose the
+next operation. The revised adapter passes operation results to a job
+in effects.lsrk. The job issues the requests and commits one read after
+checking serial, epoch, slot, count and the fixed page declaration. The
+output remains provisional until module admission. Its per-row serial
+uses twice the slot plus the operation number. The job stores no borrowed
+pointer. Domain failure leaves a diagnostic for publication. Replaying a
+completion with space for that diagnostic avoids a second read. Neither
+the original synchronous API nor this test bridge exposes a late OS
+operation. Cancellation and duplicate delivery are exercised directly in K.
+
+[Observed] A scratch workspace was reused by Cargo while work on this
+harness continued. A hand invocation of rustc using the old flags then
+reported E0463 for draw_ffi. The public oracle must acquire its flags by
+building the untouched source tree before relinking the scratch adapter.
+The isolated module reader could still generate the extra high-heap row
+using the original private source. The vectors stage checks the whole
+file against the original crate.

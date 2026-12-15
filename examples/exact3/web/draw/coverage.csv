@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/drawing.rs,280,src,partial,2,bytes.lsrk turn.lsrk projection.lsrk assets.lsrk carrier.lsrk,K hook and carrier bytes. Host manifest and effect dispatch. See research.md
+web/src/drawing.rs,280,src,partial,2,bytes.lsrk turn.lsrk projection.lsrk effects.lsrk assets.lsrk carrier.lsrk,K hook and carrier bytes. Host manifest and plan callbacks. See research.md
 web/src/drawing_layout.rs,524,src,partial,2,form.lsrk selection.lsrk layout.lsrk difference.lsrk signature.lsrk writers.lsrk,Checked calls and generated writers. See signature limits in research.md
 web/src/drawing_module.rs,260,src,partial,2,wasm.lsrk module.lsrk,Core drawer ABI on validated modules. General validator pending
 web/tests/caltrain-home/drawer.rs,128,test,replayed,0,layout.lsrk module.lsrk,Fixture compiled against K declarations and submitted to K as Wasm
