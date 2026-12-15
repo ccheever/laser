@@ -1,0 +1,74 @@
+fn fx_layout_intrinsic(d: Slice[u32]) -> bool:
+	return fx_intrinsic_keyword(d:, at: 64) or fx_item_intrinsic(d:, a: 0)
+
+fn fx_inline_border(d: Slice[u32], edit q: Slice[u32]) -> void:
+	let m=d.tail(100)
+	let sizes=LaMinMaxSizes(min_content: as_i32(d[135]), max_content: as_i32(d[136]))
+	let offer=LaOptionalUnit(present: d[133]==2, raw: as_i32(d[134]))
+	let has_kw=fx_layout_intrinsic(d)
+	let sized=(d[92]&1)==0
+	let block=d[3]==LA_DISPLAY_FLEX
+	let inner=(m[23]&1)!=0
+	let known=(m[16]&1)!=0
+	let preferred=fx_intrinsic_keyword(d:, at: 64)
+	var border=sizes.max_content
+	if inner:
+		border=fx_larger(a: lu_add(a: as_i32(m[21]), b: as_i32(m[8])), b: sizes.min_content)
+	else if has_kw and sized and preferred:
+		border=la_size_keyword_evaluate(keyword: d[65], sizes:, available: offer).raw
+	else if has_kw and sized and known: border=as_i32(m[12])
+	else if d[133]==1: border=sizes.min_content
+	else if offer.present:
+		border=offer.raw
+		if not block or not fx_item_intrinsic(d:, a: 0):
+			border=fx_larger(a: sizes.min_content, b: fx_smaller(a: border, b: sizes.max_content))
+	if has_kw:
+		var low=as_i32(m[10])
+		var high=fx_item_limit(m:, at: 14, a: 0)
+		if (d[93]&1)==0:
+			if fx_intrinsic_keyword(d:, at: 56):
+				let v=la_size_keyword_evaluate(keyword: d[57], sizes:, available: offer)
+				low=fx_larger(a: low, b: v.raw)
+			if fx_intrinsic_keyword(d:, at: 72):
+				let v=la_size_keyword_evaluate(keyword: d[73], sizes:, available: offer)
+				high=fx_smaller(a: high, b: v.raw)
+		border=fx_larger(a: low, b: fx_smaller(a: high, b: border))
+		q[1]=as_u32((sized and (preferred or known)) or (block and offer.present))
+	q[0]=as_u32(border)
+	q[2]=as_u32((d[92]&2)==0)
+
+fn fx_after_inline(d: Slice[u32], edit q: Slice[u32]) -> void:
+	facets fuel
+	let m=d.tail(100)
+	q[0]=d[133]
+	q[1]=d[134]
+	q[2]=m[24]
+	q[3]=m[29]
+	if d[136]!=0:
+		q[2]=q[2]|1
+		q[0]=2
+		q[1]=d[135]
+	if m[26]==0 and d[5]!=LA_FLEX_WRAP_NOWRAP and q[0]==1:
+		q[2]=q[2]|1
+		q[0]=2
+		q[1]=as_u32(lu_add(a: as_i32(m[21]), b: as_i32(m[8])))
+	if (q[2]&1)!=0:
+		let gap=fx_length(d:, at: 80, has: (m[23]&1)!=0, basis: as_i32(m[21]), calc: d.tail(137))
+		if not gap.ok:
+			q[4]=gap.diagnostic
+			return
+		q[3]=as_u32(fx_larger(a: gap.value.raw, b: 0))
+	q[5]=FX_COLLECT
+
+@export_abi
+fn fx_layout_inline(op: u32, d: Slice[u32], edit q: Slice[u32]) -> void:
+	facets no_gc, fuel
+	requires d.len>=137 and q.len>=6
+	for j in 0..<6: q[j]=0
+	if op==42:
+		q[0]=FX_INLINE_ANSWER
+		q[1]=as_u32(fx_layout_intrinsic(d))
+	else if op==43:
+		let _=fx_inline_border(d:, edit q:)
+	else if op==44:
+		let _=fx_after_inline(d:, edit q:)

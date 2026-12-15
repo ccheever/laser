@@ -107,9 +107,9 @@ spaces | byte==13 or byte==32 | byte==13 or byte==33
 last line | if end==value.len: count | if end!=value.len: count
 compaction | state[5]=state[5]+128 | state[5]=state[5]+127
 # 11
-drain credit | if need>remaining: need=remaining | if need>remaining: need=0
+drain credit | if need>as_u64(remaining): need=as_u64(remaining) | if need>as_u64(remaining): need=0
 drain partial | if count%32!=0 | if count%32==0
-drain spent | result[2]=budget.spent | result[2]=spent
+drain spent | result[2]=as_u64(budget.spent) | result[2]=as_u64(spent)
 drain count | remove=need*32 | remove=need*31
 drain output | if result.len<3: return false | if result.len<2: return false
 # 12
@@ -123,10 +123,10 @@ root output | if words.len<4: return 4 | if words.len<2: return 4
 # 14
 chunk growth | if k==64: | if k==63:
 chunk recovery | k=64 | k=63
-chunk length | result[2]=n*64+k | result[2]=n*63+k
+chunk length | result[2]=n*64+as_u64(k) | result[2]=n*63+as_u64(k)
 chunk underflow | 			if n==0: return 3 | 			if n==0: return 4
 chunk bounds | last>64 or full | last>65 or full
-cursor saturation | n==67108863 and k==64 | n==67108863 and k==63
+cursor saturation | n==288230376151711743 and k==64 | n==288230376151711743 and k==63
 cursor operation | else if op!=0: return 4 | else if op==0: return 4
 # 15
 absolute native | kind==26 and position==2 | kind==26 and position==1
@@ -264,3 +264,17 @@ indexed generation | tree[3*id+2]!=generation | tree[3*id+2]==generation
 # 8
 unknown font tag | if tag>27 or a>65535 or b>65535 | if tag>27 and a>65535 or b>65535
 oversized unary operand | if tag>27 or a>65535 or b>65535 | if tag>27 or a>65535 and b>65535
+# 25
+F8 deepest index | for i in 0..<65: | for i in 0..<64:
+# 9 10 24
+window capacity | if used>=keys.len: return 0 | if used>keys.len: return 0
+window finished | if not grid: return 3 | if false: return 3
+window batch | state[4]-state[5]>128 | state[4]-state[5]>=128
+window poll bounds | compared.len!=1 or total> | compared.len!=1 and total>
+# 4 5 6 7 26
+interior edge | src[4+side] | src[3+side]
+interior overflow | edge=2147483647 | edge=2147483646
+interior underflow | edge= -2147483648 | edge= -2147483647
+interior kind | kind==4 or kind==5 | kind==4 or kind==6
+interior precedence | if native and (kind==1 | if scroll and (kind==1
+interior omitted | if any_edge: return 1 | if any_edge: return 0
