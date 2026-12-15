@@ -94,7 +94,10 @@ the committed vectors. The baseline covers all callers of the file.
 Declaration hashes restrict a single change to its transitive callers.
 A documented equivalence requires the file, line, class, original and
 replacement to match mutation-survivors.tsv. Every other survivor makes
-the command fail.
+the command fail. The checked-in [sample](oracle/sampled.tsv) gives
+both the original result and the disposition after testing the missed
+faults. To test a subset, run `./check.sh audit storage.lsrk tickets.lsrk`.
+The host session checks rebuild and link the owners in the copy.
 
 Page writes use page_walk and page_plan to issue mark, gather, point
 and retirement work. Page sessions retain the checkpoint and debt flags
@@ -176,11 +179,12 @@ The adapter also provides the spelling of usage and error messages.
 The portable build joins modules in the order in oracle/check.py. It
 selects complete definitions from the vendored snapshots, normalizing
 indentation for the joined unit. ColWrites and ColSpans use separate
-native owner builds. Wasm uses
-caller-backed storage in buffers.lsrk. Native and Wasm both replay the
-same 224 span and pending-write vectors against that storage. The
-portable_buffers entry in evidence.json counts those tests separately
-to keep the vector total independent of the number of backends.
+native owner builds. Wasm runs the same span and write algorithms with
+an arena local to each exported replay. Persistent sessions between
+calls use the caller-backed storage in buffers.lsrk. Both paths replay
+the same 128 span and 96 pending-write inputs. The wasm_arenas and
+portable_buffers entries in evidence.json count the replays separately
+so the backend count cannot inflate the number of Rust vectors.
 
 Each portable span or write instance has its own byte log and u32
 index. The first two zero-initialized words are used bytes and slot
