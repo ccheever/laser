@@ -194,7 +194,7 @@ pub fn test_cl_transforms_identity_0() -> bool:
   b[2]=0x7ff80000
   return not cl_tx_expr_equal(data: b"", left: a.as_slice(), right: b.as_slice())
 
-pub fn test_cl_transforms_swipe_bounds_0() -> bool:
+pub fn test_cl_transforms_rowbounds_0() -> bool:
   facets no_gc, fuel
   var a: FixedArray[u32,4]=fixed_new()
   var d: FixedArray[u32,1]=fixed_new()

@@ -51,6 +51,11 @@ edits = [
     ('cl_native_typed_names_case','not cl_text(value): return false','not cl_text(value): return true','invalid'),
     ('cl_tx_local','n!=CL_NONE and n>=6','n!=CL_NONE or n>=6','names'),
     ('cl_lower_chrome','d!=CL_NONE and cl_tx_equal(data:, left: routes[j*2+1], right: tree[p+10])','true','chrome'),
+    ('cl_expand_row_deletes','if not row and (context&8)!=0: step=step|256','if true: step=step|256','rowbounds'),
+    ('cl_swipe_rows_order','dst.len<count','dst.len<=count','rowbounds'),
+    ('cl_tx_check_tree','start%4!=0 or start>attrs.len','start%4!=0 and start>attrs.len','ranges'),
+    ('cl_native_check_command','scratch.len<json.len or tag.len<json.len','scratch.len<json.len and tag.len<json.len','command_space'),
+    ('cl_expand_row_deletes','warning or kind==4','warning or kind!=4','rowbounds'),
 ]
 
 def generate(body,tests):
