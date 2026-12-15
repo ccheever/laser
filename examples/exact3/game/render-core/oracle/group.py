@@ -7,6 +7,9 @@ from join import sources
 def source(group):
     root=group.parent
     pieces=[(root/'types.lsrk').read_text()]
+    if group.name=='assets':
+        from providers import gpu_rows
+        pieces.append(gpu_rows())
     if group.name=='spatial':
         pieces.extend([pose_math(True),(root/'storage/endpoints.lsrk').read_text()])
     if group.name=='keys':pieces.extend([receipts(True),key_data()])
@@ -66,16 +69,22 @@ def main(mode):
         sort=re.search(r'let sort = ([^;]+);',(folder/'store.rs').read_text())[1]
         (work/'original.rs').write_text('mod geometry; mod cell;\nfn rekey(row:Row,code:u32)->u64{'+sort+'}\n'
             'struct Row{record:Record} struct Record{sort:u64}\n')
+    if (oracle/'original.py').exists():
+        import runpy
+        os.environ['OUT_DIR']=str(work)
+        runpy.run_path(str(oracle/'original.py'))['prepare'](work,game/'render-core/src')
     if mode=='generated':
         run(laser,'build','unit.lsrk','--release','--lean','--emit-abi','abi','--static-lib','libunit.a')
-        module=(game/'render-core/src/snippet.rs').read_text()
-        (work/'tokens.rs').write_text(module[module.index('pub(crate) fn tokens('):])
+        if group.name=='keys':
+            module=(game/'render-core/src/snippet.rs').read_text()
+            (work/'tokens.rs').write_text(module[module.index('pub(crate) fn tokens('):])
         (work/'generated.rs').write_bytes((oracle/'generated.rs').read_bytes())
         run('rustc','--edition=2021','-O','-C','overflow-checks=yes',*flags,work/'generated.rs','-Lnative='+str(work),
             '-lstatic=unit','-o',work/'generated',cwd=game)
         result=json.loads(run('./generated'))
         print(result)
-        assert min(result[k] for k in ['tables','tokens','namespaces','assembly','hashes'])>=1000000
+        names=['tables','tokens','namespaces','assembly','hashes'] if group.name=='keys' else ['indices']
+        assert min(result[k] for k in names)>=1000000
         return result
     if mode=='bench':
         import random,statistics

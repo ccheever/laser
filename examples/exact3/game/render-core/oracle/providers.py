@@ -65,3 +65,8 @@ def key_data():
     text=(vendor/'base/text.lsrk').read_text()
     sha=(vendor/'gpu/manifest/hash.lsrk').read_text().split('@export_abi')[0]
     return sha+functions(digest,['gd_fnv','gd_fnv1a'])+functions(text,['base_compare'])
+
+
+def gpu_rows():
+    vendor=Path(__file__).resolve().parents[1]/'vendor/gpu/device'
+    return functions((vendor/'types.lsrk').read_text(),['gd_block','gd_compressed','gd_pixel','gd_bytes','gd_rows','gd_row'])+functions((vendor/'commands.lsrk').read_text(),['gd_sampler'])

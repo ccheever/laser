@@ -434,3 +434,25 @@ an edit Slice[u32] argument. The compiler reports LSR0105, expected
 MutSlice[u32], found Slice[u32]. Separate arrays of length 20 and 21
 test both sides. I would like a checked mutable prefix with the same
 exclusive loan.
+
+## Geometry users and producer layers
+
+Reproduce the remaining geometry boundary with tests/unit/reaches.rs
+and src/records/geometry.rs WorldUsers::Many. The existing renderer
+stores a KeySet of ViewKey and exposes iterators borrowing the live
+set. Its keys and cached reach values still need a K owner shared
+with the records and frame groups. The native ABI cannot return a
+Rust iterator over the live keys. The current K reach is computed
+on a cache miss, with the map retained in Rust.
+
+For layers run the mips::narrow_partial_chains_upload_each_row_once_and_leave_the_layer_queue_empty
+case. Producer::layer(&mut self, binding, layer) returns a mutable
+slice whose lifetime is tied to a dynamically dispatched producer.
+The upload calls it again after every possible intervening write.
+A cached loan or an enqueue-time snapshot would return stale pixels.
+The adapter lends the current bytes per operation. The host still owns
+the queue, registration lookup and command handles. rc_layers_write
+and the existing mirror ABI reject loans longer than u32::MAX. The
+binding reproducer is u32::try_from(src.len()) on a larger slice,
+which returns LaserError::OverflowTrap. Splitting that loan while
+keeping a single dirty publication remains open.

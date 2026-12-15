@@ -466,3 +466,10 @@ of SHA-256 and FNV-1a are used unchanged.
 the halo needed for clip cancellation, cost of retaining a cell and
 a proposed fixed-extent borrow experiment. The observer and backing
 store remain on the Rust side of the seam.
+
+## Asset transfers
+
+[Asset results](assets/research.md) compare both index widths with
+shipping and specialized Rust and record the memory costs of promotion
+and layer replay. Keep the specialized Rust gap in the integrated
+profile plan.
