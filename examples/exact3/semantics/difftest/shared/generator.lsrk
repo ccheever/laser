@@ -118,3 +118,31 @@ pub fn dt_gen_ty_needs_list(rows: Arena[DtGenTy], id: u32) -> bool:
 		if ty.tag!=3 or ty.child>=cursor: return false
 		cursor=ty.child
 	return false
+
+// gen::Env. Store a scoped variable list, clock permission and count of callable functions.
+pub record DtGenEnv:
+	vars: u32
+	now: u8
+	fns: u32
+
+pub fn dt_gen_env_find(rows: Arena[DtGenEnv], vars: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.vars==vars: return i
+	return 0xffffffff
+
+pub fn dt_gen_env_add(edit rows: Arena[DtGenEnv], value: DtGenEnv, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	if value.now>1: return 0xffffffff
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_gen_env_set(edit rows: Arena[DtGenEnv], id: u32, value: DtGenEnv) -> bool:
+	requires id<rows.len
+	if value.now>1: return false
+	rows[id]=value
+	return true

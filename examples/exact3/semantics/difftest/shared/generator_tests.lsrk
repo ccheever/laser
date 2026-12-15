@@ -1,5 +1,5 @@
 from "shared.lsrk" import DtSize
-from "generator.lsrk" import dt_size_row_add, dt_size_row_find, dt_size_row_set, dt_size_row_default, DtGenState, dt_gen_row_add, dt_gen_row_find, dt_gen_row_set, DtGenTy, dt_gen_ty_add, dt_gen_ty_find, dt_gen_ty_set, dt_gen_ty_persistable, dt_gen_ty_needs_list
+from "generator.lsrk" import dt_size_row_add, dt_size_row_find, dt_size_row_set, dt_size_row_default, DtGenState, dt_gen_row_add, dt_gen_row_find, dt_gen_row_set, DtGenTy, dt_gen_ty_add, dt_gen_ty_find, dt_gen_ty_set, dt_gen_ty_persistable, dt_gen_ty_needs_list, DtGenEnv, dt_gen_env_add, dt_gen_env_find, dt_gen_env_set
 
 pub fn test_dt_size_row_rows() -> u32:
 	facets no_gc, fuel
@@ -104,4 +104,28 @@ pub fn test_dt_gen_ty_nested() -> u32:
 	if dt_gen_ty_persistable(rows:, id: 6) or not dt_gen_ty_needs_list(rows:, id: 6): return 5
 	if dt_gen_ty_add(edit rows:, value: DtGenTy(tag: 3, child: 7), limit: 9)!=7: return 6
 	if dt_gen_ty_needs_list(rows:, id: 7) or dt_gen_ty_persistable(rows:, id: 7): return 7
+	return 0
+
+pub fn test_dt_gen_env_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtGenEnv]=arena_new(0)
+	let item=DtGenEnv(vars: 5, now: 1, fns: 7)
+	if dt_gen_env_find(rows:, vars: item.vars, start: 0)!=0xffffffff: return 1
+	if dt_gen_env_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_gen_env_add(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.vars=103
+	if dt_gen_env_add(edit rows:, value: other, limit: 2)!=1: return 4
+	if dt_gen_env_find(rows:, vars: item.vars, start: 1)!=0xffffffff: return 5
+	if dt_gen_env_find(rows:, vars: other.vars, start: 0)!=1: return 6
+	if dt_gen_env_add(edit rows:, value: other, limit: 2)!=0xffffffff or rows.len!=2: return 7
+	if not dt_gen_env_set(edit rows:, id: 1, value: item): return 8
+	if dt_gen_env_find(rows:, vars: item.vars, start: 1)!=1: return 9
+	if dt_gen_env_find(rows:, vars: item.vars, start: 0)!=0: return 10
+	if rows.at(1).fns!=item.fns: return 11
+
+	var bad0=item
+	bad0.now=2
+	if dt_gen_env_add(edit rows:, value: bad0, limit: 3)!=0xffffffff: return 30
+	if dt_gen_env_set(edit rows:, id: 0, value: bad0): return 31
 	return 0

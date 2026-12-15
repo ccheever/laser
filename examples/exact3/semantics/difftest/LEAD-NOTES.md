@@ -47,6 +47,7 @@ Import `shared/strings.lsrk` for `gen/action.rs`, `gen/expr.rs`, `gen/mod.rs`, `
 * For `gen/action.rs`, `gen/expr.rs`, `gen/mod.rs`, `gen/nav.rs`, `gen/reads.rs`, `gen/root.rs`, `gen/ty.rs`, `gen/view.rs`, replace `gen::Size` with `DtSize` via `shared/generator.lsrk`. Use `dt_size_row_` with add, find, set, default. Store the five generator bounds and scheduling flag. Use the original defaults.
 * For `gen/action.rs`, `gen/expr.rs`, `gen/mod.rs`, `gen/nav.rs`, `gen/reads.rs`, `gen/root.rs`, `gen/ty.rs`, `gen/view.rs`, replace `gen::Gen` with `DtGenState` via `shared/generator.lsrk`. Use `dt_gen_row_` with add, find, set. Hold separate normal and persistence RNG streams, declaration tables and branch state by handle.
 * For `gen/action.rs`, `gen/expr.rs`, `gen/mod.rs`, `gen/nav.rs`, `gen/root.rs`, `gen/ty.rs`, `gen/view.rs`, replace `gen::Ty` with `DtGenTy` via `shared/generator.lsrk`. Use `dt_gen_ty_` with add, find, set, persistable, needs_list. Represent Num, Str, Bool, Opt, List and Rec. Child names an earlier type or a shape index.
+* For `gen/action.rs`, `gen/expr.rs`, `gen/mod.rs`, `gen/nav.rs`, `gen/root.rs`, `gen/view.rs`, replace `gen::Env` with `DtGenEnv` via `shared/generator.lsrk`. Use `dt_gen_env_` with add, find, set. Store a scoped variable list, clock permission and count of callable functions.
 
 ### driver
 

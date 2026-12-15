@@ -14,7 +14,7 @@ observe::Driver	object	semantics/difftest/src/observe.rs,semantics/difftest/src/
 gen::Ty	payload	semantics/difftest/src/gen/action.rs,semantics/difftest/src/gen/expr.rs,semantics/difftest/src/gen/mod.rs,semantics/difftest/src/gen/nav.rs,semantics/difftest/src/gen/root.rs,semantics/difftest/src/gen/ty.rs,semantics/difftest/src/gen/view.rs	2685	published
 BTreeSet<String>	storage	semantics/difftest/src/property.rs,semantics/difftest/src/receipt.rs,semantics/difftest/src/suggest.rs,semantics/difftest/src/verify.rs,semantics/difftest/src/walk.rs	2600	published
 observe::Control	payload	semantics/difftest/src/observe.rs,semantics/difftest/src/verify.rs,semantics/difftest/src/walk.rs	2461	published
-gen::Env	object	semantics/difftest/src/gen/action.rs,semantics/difftest/src/gen/expr.rs,semantics/difftest/src/gen/mod.rs,semantics/difftest/src/gen/nav.rs,semantics/difftest/src/gen/root.rs,semantics/difftest/src/gen/view.rs	2413	open
+gen::Env	object	semantics/difftest/src/gen/action.rs,semantics/difftest/src/gen/expr.rs,semantics/difftest/src/gen/mod.rs,semantics/difftest/src/gen/nav.rs,semantics/difftest/src/gen/root.rs,semantics/difftest/src/gen/view.rs	2413	published
 Gen.reads	map	semantics/difftest/src/gen/action.rs,semantics/difftest/src/gen/expr.rs,semantics/difftest/src/gen/mod.rs,semantics/difftest/src/gen/reads.rs,semantics/difftest/src/gen/root.rs,semantics/difftest/src/gen/view.rs	2391	adopted
 walk::Inputs	object	semantics/difftest/src/gen/mod.rs,semantics/difftest/src/script.rs,semantics/difftest/src/verify.rs,semantics/difftest/src/walk.rs	2265	open
 Oracle.stored	storage	semantics/difftest/src/finding.rs,semantics/difftest/src/leanrun.rs,semantics/difftest/src/observe.rs,semantics/difftest/src/oracle.rs	2227	open
