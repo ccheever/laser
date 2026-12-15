@@ -62,6 +62,13 @@ pub fn decode_shaped_line(raw: &[u8]) -> Option<DecodedShapedLine> {
     })
 }
 pub fn encode_shaped_line(line: &DecodedShapedLine) -> Vec<u8> {
+    let bytes = line
+        .glyphs
+        .len()
+        .checked_mul(20)
+        .and_then(|n| n.checked_add(24))
+        .filter(|&n| u32::try_from(n).is_ok())
+        .expect("EXSL packet length");
     let mut w = vec![
         line.ascent.to_bits(),
         line.descent.to_bits(),
@@ -78,7 +85,7 @@ pub fn encode_shaped_line(line: &DecodedShapedLine) -> Vec<u8> {
             g.advance.to_bits(),
         ]);
     }
-    let mut dst = vec![0; 4 + w.len() * 4];
+    let mut dst = vec![0; bytes];
     let n = k::got_encode_line(&w, &mut dst).unwrap();
     dst.truncate(n as usize);
     dst
@@ -111,7 +118,13 @@ pub fn encode_rasterized_glyph(bmp: &GlyphBitmap) -> Vec<u8> {
         bmp.bearing_y as u32,
         u32::from(bmp.format == GlyphFormat::Rgba8),
     ];
-    let mut dst = vec![0; 20 + bmp.pixels.len()];
+    let bytes = bmp
+        .pixels
+        .len()
+        .checked_add(20)
+        .filter(|&n| u32::try_from(n).is_ok())
+        .expect("EXOG packet length");
+    let mut dst = vec![0; bytes];
     let n = k::got_encode_bitmap(&m, &bmp.pixels, &mut dst).unwrap();
     dst.truncate(n as usize);
     dst

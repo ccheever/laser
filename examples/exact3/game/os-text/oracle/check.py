@@ -6,7 +6,11 @@ from runtime import instrument, observe, controls, hits
 here=Path.cwd()
 cfg=json.loads(Path("oracle/config.json").read_text())
 package="exact-game-"+cfg["name"]
+if "CARGO_TARGET_DIR" not in os.environ:
+    scratch=Path(tempfile.mkdtemp(prefix="exact3-"))
+    os.environ["CARGO_TARGET_DIR"]=str(scratch/"target")
 target=Path(os.environ["CARGO_TARGET_DIR"]).resolve()
+os.environ.setdefault("LASER_CACHE_DIR",str(target.parent/"laser-cache"))
 target.mkdir(parents=True,exist_ok=True)
 work=Path(tempfile.mkdtemp(dir=target.parent,prefix=cfg["name"]+"-"))
 print(work,flush=True)
@@ -15,7 +19,13 @@ if sys.argv[1:] not in ([],["bench"],["--k-only"]):
     sys.exit("usage: ./check.sh [bench|--k-only]")
 if not __debug__: sys.exit("assertions are required")
 only=sys.argv[1:]==["--k-only"]
-tree=work if only else Path(os.environ["RUST_TREE"]).resolve()
+if only:
+    tree=work
+elif "RUST_TREE" in os.environ:
+    tree=Path(os.environ["RUST_TREE"]).resolve()
+else:
+    tree=work/"reference"
+    shutil.copytree(os.environ["EXACT3_BASE"],tree,symlinks=True,ignore=shutil.ignore_patterns(".git","target"))
 game=tree/"game"
 laser=os.environ["LASER"]
 bench=sys.argv[1:]==["bench"]
@@ -114,7 +124,11 @@ def oracle():
         args+=["--extern",name+"="+artifacts[name]]
     os.environ["GAME_SRC"]=str(game)
     if not bench and (here/"oracle/generated.rs").exists():
-        run(*args,here/"oracle/generated.rs","-O","-C","debug-assertions=yes","-C","overflow-checks=yes",
+        # Preserve the platform module for native Apple builds of the probe.
+        shutil.copytree(here/"oracle/adapter", work/"adapter")
+        shutil.copyfile(game/"os-text/src/apple_ffi.rs",work/"adapter/apple_ffi.rs")
+        shutil.copyfile(here/"oracle/generated.rs",work/"generated.rs")
+        run(*args,work/"generated.rs","-O","-C","debug-assertions=yes","-C","overflow-checks=yes",
             "-C","link-arg="+str(work/"port.o"),"-o",work/"generated",cwd=game)
         info["generated"]=json.loads(run("./generated").stdout)
         assert info["generated"] and min(info["generated"].values())>=1000000
@@ -166,6 +180,7 @@ def cargo_tests(root,pkg,trace=False):
     return result
 
 def integrated():
+    info["platform_skips"]=([] if sys.platform=="darwin" else ["CoreText and CoreGraphics Apple-only tests"])
     info["stock"]=cargo_tests(game,package)
     info["stock_dependent"]=cargo_tests(game,cfg["dependent"])
     instrument(work,cfg["entries"])

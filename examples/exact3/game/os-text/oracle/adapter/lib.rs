@@ -21,7 +21,9 @@ fn shape(text: &str, raw: &[u8], size: f32, color: u32, deco: u8) -> Vec<u32> {
     } else {
         &[]
     };
-    let mut w = vec![0; k::got_shape_space(text.as_bytes(), raw).unwrap() as usize];
+    let words = k::got_shape_space(text.as_bytes(), raw).expect("line byte length");
+    assert_ne!(words, 0, "shaped line exceeds the u32 ABI");
+    let mut w = vec![0; words as usize];
     let used = k::got_shape(
         text.as_bytes(),
         raw,
@@ -204,6 +206,7 @@ impl OsGlyphEngine {
             )
             .unwrap()
             {
+                assert!(item.is_none(), "document source exceeds the u32 ABI");
                 break;
             }
             let &(text, size, bold, color, deco) = item.unwrap();
