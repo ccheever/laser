@@ -8,7 +8,7 @@ from pathlib import Path
 from collections import Counter
 import difflib, hashlib, json, os, re, shutil, subprocess, sys
 
-work=Path(os.environ["CARGO_TARGET_DIR"]).resolve()/"delivery-check"
+work=Path(os.environ["CARGO_TARGET_DIR"]).resolve()/"delivery-verified"
 cwd=work/"trace"
 cwd.mkdir(exist_ok=True)
 env=dict(os.environ,TMPDIR=str(cwd))

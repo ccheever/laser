@@ -3,7 +3,7 @@ import hashlib, json, os, platform, re, shlex, subprocess, sys
 
 root = Path.cwd()
 rust = Path(os.environ.get("RUST_TREE", ".")).resolve()
-work = Path(os.environ["CARGO_TARGET_DIR"]).resolve() / "delivery-check"
+work = Path(os.environ["CARGO_TARGET_DIR"]).resolve() / "delivery-verified"
 work.mkdir(parents=True,exist_ok=True)
 laser = os.environ["LASER"]
 entry = sys.argv[1:]
@@ -189,7 +189,7 @@ else:
             check(name,modules[name])
             return name,evidence["modules"][name]
         with multiprocessing.get_context("fork").Pool(2) as pool:
-            checked=dict(pool.imap_unordered(verify_module, modules))
+            checked=dict(pool.imap_unordered(verify_module, sorted(modules,key=lambda m:m!="trust")))
         evidence["modules"]={name:checked[name] for name in modules}
         stage.write_text(json.dumps(dict(fingerprint=fingerprint(), evidence=evidence)))
     elif entry==["resume"]:
@@ -209,6 +209,8 @@ else:
         evidence["rung3"].update(tests(run,work,rust,modules))
         build_journeys(run,work,rust)
         print("hybrid tests",evidence["rung3"]["passed"],flush=True)
+        if not entry:
+            assert fingerprint()==json.loads(stage.read_text())["fingerprint"]
         if not entry and sys.platform=="linux":
             output=run("python3","-B","oracle/traces.py")
             evidence["rung3"]["journey"]=json.loads(output.splitlines()[-1])
