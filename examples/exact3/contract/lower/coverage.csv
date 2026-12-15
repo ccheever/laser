@@ -58,7 +58,7 @@ contract/lower/src/icons/confined.rs,112,src,complete,3,assets/confined.lsrk,Des
 contract/lower/src/identity.rs,11,src,complete,3,foundation/identity.lsrk,Package version 0.1.0 at pin
 contract/lower/src/images.rs,207,src,complete,3,assets/images.lsrk,Hint and expression validation with work counters
 contract/lower/src/intersect.rs,40,src,complete,2,locales/intersect.lsrk,89 CSS and 27 margin vectors
-contract/lower/src/keyframes.rs,532,src,partial,1,styles/keyframes.lsrk styles/fold_budget.lsrk styles/fold_math.lsrk,"Theme and role replacement, fold budgets, numeric operations and number formatting. Rust still walks and evaluates the expression tree."
+contract/lower/src/keyframes.rs,532,src,partial,1,styles/keyframes.lsrk styles/fold_budget.lsrk styles/fold_math.lsrk styles/fold_values.lsrk styles/fold_scope.lsrk styles/fold.lsrk,"K folds projected expression graphs, enforces limits and substitutes theme tokens. Rust provides function and expression storage. Full integrated replay and mutation checks pending."
 contract/lower/src/lib.rs,1274,src,untouched,0,,entry
 contract/lower/src/lint.rs,967,src,untouched,0,,diagnostics
 contract/lower/src/live_time.rs,83,src,complete,2,locales/live_time.lsrk locales/projection.lsrk,First literal and ordered refusals

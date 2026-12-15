@@ -328,3 +328,31 @@ unchanged dependencies. The first build reported LSR0002 at the
 reserved parameter name out. Renaming it to answer cleared the
 error. The 138 three-arm tests passed and Lean approved 2,286/3,520
 sites. No claim about expression ordering follows from this slice.
+
+## Evaluating keyframes and SVG conditions
+
+The K interpreter uses a stack of eight-word frames and a stack of
+four-word bindings in one mutable loan. The head of the linked name
+chain is independent of the free end. Arguments accumulate in a
+private chain. Calls switch to that chain only after all arguments
+finish, which keeps the caller's names visible in every argument and
+out of the callee. A let instead extends the visible chain temporarily.
+
+Each expression spends a visit. Only function bodies change call
+depth. Ordinary boolean evaluation visits both operands. SVG can
+return after the first. Plain template text is free. The SVG shortcut
+charges string interpolations but exempts a literal-only template from
+the construction limit. The byte store is append-only. Already adjacent
+ranges share their concatenation. Other concatenations copy as needed,
+which can retain more intermediate storage than the Rust implementation.
+The wire format and each loan have u32 offsets. The bridge projects
+syntactically reachable definitions using the pure function-body map,
+so it can request bodies from untaken branches. No evaluation memoization
+is assumed. The projection still walks Rust syntax recursively.
+
+The native release library verified 2,431/3,882 sites on 2f0700f0.
+The new graph replay passed 106 tests over 1,330 answers from the
+original functions, including the generated fold_cases families, direct
+AST cases, missing names, recursion, scope hiding and unsupported values.
+The earlier number helper failed to parse when its output parameter
+used the keyword out. See scratch/math/verify-out.log in the lane.

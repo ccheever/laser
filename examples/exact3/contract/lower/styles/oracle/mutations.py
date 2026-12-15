@@ -245,3 +245,23 @@ seeds += [
     ('fold_math','let written=num_js(edit dst:, bits: value)', 'let written=num_js(edit dst:, bits: 0)'),
     ('fold_math','if value==0: return cl_put(edit dst:, pos: 0, part: b"false")', 'if value==0: return cl_put(edit dst:, pos: 0, part: b"true")'),
 ]
+seeds += [
+    ('fold','if mode==1 and root!=8: return 1', 'if mode==1 and root==8: return 1'),
+    ('fold','if mode==2 and root!=6 and root!=8', 'if mode==2 and root==6 and root!=8'),
+    ('fold','if mode==2 and q[6]!=3: return 1', 'if mode==2 and q[6]==3: return 1'),
+    ('fold','if mode==3 and q[6]!=2: return 1', 'if mode==3 and q[6]==2: return 1'),
+    ('fold','if q[9]!=0 and kind==2:', 'if q[9]==0 and kind==2:'),
+    ('fold','if op==11:\n    if kind!=1: return 1','if op==11:\n    if kind==1: return 1'),
+    ('fold','if bits==1: child=graph.read_u32_le(id+5)', 'if bits==0: child=graph.read_u32_le(id+5)'),
+    ('fold','if q[1]==as_u64(CL_FOLD_DEPTH): return 3','if q[1]==as_u64(CL_FOLD_DEPTH): return 1'),
+    ('fold','if count!=graph.read_u32_le(root+5): return 1','if count!=graph.read_u32_le(root+5): return 5'),
+    ('fold','q[4]=q[f+4]\n  return cl_fold_push','q[4]=0\n  return cl_fold_push'),
+    ('fold','q[4]=q[f+2]\n  q[3]+=4','q[4]=0\n  q[3]+=4'),
+    ('fold','if graph.eq_at(other,name):','if not graph.eq_at(other,name):'),
+    ('fold','if kind!=other: return false','if kind!=other: return true'),
+    ('fold','return cl_fold_bool(yes: eq==(op==21)', 'return cl_fold_bool(yes: eq!=(op==21)'),
+    ('fold','if op!=16 or kind!=3: return 1','if op==16 or kind!=3: return 1'),
+    ('fold','dst[at+i]=dst[start+i]','dst[at+i]=0'),
+    ('fold','if end<top or end-top<16: return 6','if end<top or end-top<=16: return 6'),
+    ('fold','if graph.len<17 or mode>6: return 5','if graph.len<17 or mode>7: return 5'),
+]

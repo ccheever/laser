@@ -1,5 +1,6 @@
 use super::{emit, Span};
 include!("budget.rs");
+mod expr { include!("fold_cases.rs"); }
 mod math { include!("math_cases.rs"); }
 
 fn kind(limit: Limit) -> u64 {
@@ -12,6 +13,7 @@ fn kind(limit: Limit) -> u64 {
 
 pub fn run() {
     math::run();
+    expr::run();
     for limit in [Limit::Visits, Limit::Depth, Limit::Bytes] {
         for (line, col) in [(0, 0), (1, 23), (42, 4), (u32::MAX, u32::MAX)] {
             let at = Span::point(line, col);

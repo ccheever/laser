@@ -23,7 +23,9 @@ def body_code():
 def tests(raw):
     cases=collections.defaultdict(list)
     for tag,key,data,code,expected in csv.reader(raw.splitlines(),delimiter='\t'):
-        if tag=='fold_math':
+        if tag=='fold':
+            test=f'cl_styles_test_fold(mode: {int(key,16)}, graph: {lit(data)}, status: {code}, expected: {lit(expected)})'
+        elif tag=='fold_math':
             test=f'cl_styles_test_math(input: {lit(data)}, expected: {lit(expected)})'
         elif tag=='budget':
             raw_input=bytes.fromhex(data)
@@ -98,6 +100,7 @@ def replay(cases):
     result+=(oracle/'choice_tests.lsrk').read_text()
     result+=(oracle/'budget_tests.lsrk').read_text()
     result+=(oracle/'math_tests.lsrk').read_text()
+    result+=(oracle/'fold_tests.lsrk').read_text()
     result+=(oracle/'box_tests.lsrk').read_text()
     result+=(oracle/'column_tests.lsrk').read_text()
     for tag,group in cases.items():

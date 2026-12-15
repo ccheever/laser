@@ -20,3 +20,6 @@ decoration.lsrk
 state_choices.lsrk
 fold_budget.lsrk
 fold_math.lsrk
+fold_values.lsrk
+fold_scope.lsrk
+fold.lsrk

@@ -57,7 +57,7 @@ def suite(name, args):
     if name in ("dependent","integrated"):
         required={"tag","attr","valued","rows","roles","sides","sides_literal",
                   "computed_list","check_text_box"}
-        required.update({"font","font_clear"} if name=="dependent" else {"columns","text_box"})
+        required.update({"font","font_clear"} if name=="dependent" else {"columns","text_box","fold"})
         missing=required.difference(markers)
         if missing:
             sys.exit(f"{name} did not reach K calls {sorted(missing)}")

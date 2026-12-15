@@ -256,3 +256,39 @@ greater or equal. Kind 1 publishes f64 bits, 2 publishes a boolean,
 0 is unsupported and CL_NONE means insufficient space. For kinds 1
 and 2 cl_styles_fold_text writes JavaScript text into 32 bytes and
 returns the length. CL_NONE rejects invalid inputs or capacity.
+
+## Constant evaluation
+
+cl_styles_fold takes a projected expression graph, mode, editable
+u64 work array and byte storage. The root is at byte zero. See
+[the graph adapter](oracle/adapter/fold_graph.rs) for construction.
+A row is a tag and four little-endian u32 words. Pointers are absolute
+byte offsets. Strings use start and byte length. Lists are arrays of
+u32 row offsets. Each function has one shared body, even in a cycle.
+
+| Tag | Row words in order |
+|---|---|
+| 0, 1, 2 | Unsupported, f64 low and high bits, or boolean word |
+| 3, 4, 9 | Literal string, identifier, or plain template text range |
+| 5 | Name range, value, body |
+| 6 | Definition or CL_NONE, argument list and count |
+| 7 | Parameter list and count, body |
+| 8 | Part list and count |
+| 10 | Condition, yes and no expressions |
+| 11, 12 | Negated or inverted expression |
+| 16–28 | Left and right expressions for add through greater-or-equal in numeric folding order, then and, or |
+
+Modes 0–3 implement constant, constant_template, computed_string and
+condition. Modes 4–6 expose raw values for test instrumentation.
+Mode 5 is reserved for the pinned missing-limit fault injection.
+Always select the mode in the compiler. Never take it from an author.
+
+Start with at least 24 words. On status 6 or 7 discard private work
+and retry from the same immutable graph with a larger word or byte
+loan respectively. Status 5 rejects a broken projection. Status 1
+means no known result. Status 2, 3 or 4 indicates visits, depth or
+bytes exhausted. Only condition reports these as errors. On zero,
+word 6 selects f64 bits, bool or string (1, 2, 3). Word 7 is the
+scalar or offset in the high word and byte length in the low word.
+Copy or consume the range before releasing the storage. The test
+observer also reads remaining visits at 0 and constructed bytes at 8.
