@@ -2,7 +2,7 @@ from pathlib import Path
 import os, shutil, subprocess
 env=os.environ
 work=Path(env['TMPDIR'])
-tree=work/'tree'
+tree=work/'probe-tree'
 rust=Path(env['RUST_TREE'])
 
 def restore():
@@ -23,6 +23,7 @@ def collect(run):
     add('lib.rs','mod history_input {\n'+Path('oracle/adapter/input.rs').read_text()+'\n}')
     add('web_settings.rs',Path('oracle/adapter/settings.rs').read_text())
     add('route_scroll.rs',Path('oracle/adapter/scroll.rs').read_text())
+    add('route_scroll.rs',Path('oracle/scroll.rs').read_text())
     add('route_kept.rs',Path('oracle/kept.rs').read_text())
     # Take the two private statements verbatim, with the same plan and slots.
     raw=(rust/'web/src/route_instances.rs').read_text()

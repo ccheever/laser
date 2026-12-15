@@ -187,21 +187,24 @@ impl Input {
         };
         let mut input=Self::default();
         for (id,node) in plan.nodes.iter().enumerate() {
-            let mut mask=0;
-            let mut keys=false;
+            let at=input.m.len();
+            input.m.extend([parent(node.parent,node.arm),0,0]);
             if let Some(binding)=props::binding(plan,id,PropId::AccessibilityRole) {
                 if crate::regions::included(&guarded,node.parent,node.arm) {
                     let mut scope=props::site_scope(&guarded,node.parent,node.arm);
                     scope.finite_items=true;
                     let _=expr::finite(&guarded,binding.expr,&scope,&mut |v|{
-                        mask|=match v.as_str(){Some("tablist")=>1,Some("tab")=>2,Some(_)=>4,None=>0};
+                        if let Some(label)=v.as_str(){input.m[at+1]+=1; input.text(label);}
                         Ok(String::new())
                     });
-                    keys=node.handlers.iter().any(|h|crate::active::events::admit(plan.handler(h).event)
-                         .is_ok_and(|r|matches!(r.dom,"keydown"|"keyup"|"keypress")));
+                    for h in node.handlers.iter(){
+                        if let Ok(row)=crate::active::events::admit(plan.handler(h).event) {
+                            input.m[at+2]+=1;
+                            input.text(row.dom);
+                        }
+                    }
                 }
             }
-            input.m.extend([parent(node.parent,node.arm),mask,keys as u32]);
         }
         for arm in &plan.arms {
             let r=plan.region(arm.region);

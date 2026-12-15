@@ -157,7 +157,7 @@ component App:
         let selection=crate::tab_keys::select(plan);
         let input=Input::tab(plan);
         let mut flags=vec![selection.enabled as u8];
-        flags.extend((0..input.m.len()/3).map(|i|selection.authored.contains(&(i as u32)) as u8));
+        flags.extend((0..plan.nodes.len()+plan.arms.len()).map(|i|selection.authored.contains(&(i as u32)) as u8));
         input.record("tab_select",&flags);
     }
     fn sample(plan:&Plan) {
@@ -173,6 +173,7 @@ component App:
         kept::sample_kept(plan);
         route_instances::sample_depths(plan);
         sample_tabs(plan);
+        crate::route_scroll::history_scroll_probes(plan);
         let plain=crate::census::Census::default();
         let flags=[crate::web_persist::has_persisted_slots(plan) as u8];
         Input::persisted(plan,&plain,&[]).record("persist_slots",&flags);

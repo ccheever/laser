@@ -126,3 +126,23 @@ match property {
 let row=Input::split_site(plan,site).bytes(ffi::web_split_site,"split_width");
 let bits=u64::from_le_bytes(row[6..].try_into().unwrap());
 (bits!=0).then(||f64::from_bits(bits))
+// @route_scroll entry_frame
+let a=history_frame_input(plan,0);
+let p=3+14*id.0 as usize;
+match a.bytes(ffi::web_scroll_frames,"entry_frame")[id.0 as usize] {
+    1=>Some(None),
+    2=>Some(Some((RegionsId(a.m[p+1]),u64::from(a.m[p+9])))),
+    _=>None,
+}
+// @route_scroll path_rules
+let mut bytes=history_frame_input(plan,1).bytes(ffi::web_scroll_frames,"path_rules");
+(bytes.remove(0)!=0).then(||String::from_utf8(bytes).unwrap())
+// @route_scroll private_pattern
+let mut bytes=history_frame_input(plan,2).bytes(ffi::web_scroll_frames,"private_pattern");
+(bytes.remove(0)!=0).then(||String::from_utf8(bytes).unwrap())
+// @route_scroll back_or_select
+history_client_input(plan,false).bytes(ffi::web_scroll_client,"back_or_select")[0]!=0
+// @route_scroll client
+history_client_input(plan,false).bytes(ffi::web_scroll_client,"client")[1]!=0
+// @route_scroll scalar_session
+history_client_input(plan,true).bytes(ffi::web_scroll_client,"scalar_session")[2]!=0

@@ -51,10 +51,12 @@ def integrate(work,rust,run,phase,clean,focused=False):
     env=dict(os.environ,CARGO_TARGET_DIR=str(work/'linked-target'),HISTORY_LIB=str(work),RUST_TEST_THREADS='2',
              NODE_OPTIONS='--require="'+str(Path('../oracle/tempdir.cjs').resolve())+'"')
     failures=[]
+    phase['scope']='library, back_hint, multi_window_1212, mechanism_matrix and omitted' if focused else 'full'
+    phase['rustc']=run('rustc','--version').strip()
     for pkg in ['exact-static-web','exact-web-routes-check']:
         args=['cargo','test','--offline','--locked','--no-fail-fast','-p',pkg]
         if focused and pkg=='exact-static-web':
-            args+=['--test','back_hint','--test','multi_window_1212','--test','mechanism_matrix','--lib']
+            args+=['--test','back_hint','--test','multi_window_1212','--test','mechanism_matrix','--test','omitted','--lib']
         phase['commands'].append(' '.join(args))
         path=work/(pkg+'.log')
         trace=work/(pkg+'.calls')
@@ -65,11 +67,15 @@ def integrate(work,rust,run,phase,clean,focused=False):
         counts=summarize(text)
         calls=Counter(line.split('\t')[-1] for line in trace.read_text().splitlines())
         phase[pkg]=dict(exit=p.returncode,calls=calls,**counts)
+        if pkg=='exact-static-web':
+            probe=re.findall(r'^fn (\w+)\(', (rust/'web/tests/back_hint.rs').read_text(),re.M)
+            traces=Counter(line.split('\t')[0] for line in trace.read_text().splitlines())
+            phase['back_hint']={name:traces[name] for name in probe}
         print(pkg,phase[pkg],flush=True)
         if p.returncode or not calls or not counts.get('passed'):
             failures.append(pkg)
             details='\n'.join(s for s in text.splitlines() if not (s.startswith('test ') and (' ... ok' in s or ' ... ignored' in s)) and not s.startswith('   Compiling'))
-            f=Path('oracle')/(pkg+'.log.txt')
+            f=Path('oracle')/(('focused-' if focused else '')+pkg+'.log.txt')
             f.write_text(clean(details)+'\n')
             phase[pkg]['diagnostics']=str(f)
     batch=work/'batch'
@@ -82,12 +88,13 @@ def integrate(work,rust,run,phase,clean,focused=False):
     for kind in ['publish','journeys']:
         args=['bun',Path('oracle/batch.mjs').resolve(),kind]
         phase['commands'].append('bun oracle/batch.mjs '+kind)
+        calls.write_text('')
         shape=run(*args,cwd=dest,env=env).strip()
         args=['cargo','test','--offline','--locked','-p','exact-static-web','--test','routed_turn_differential','--','--ignored','--nocapture']
         phase['commands'].append(' '.join(args))
         log=run(*args,cwd=dest,env=env)
-        assert '1 passed' in log and calls.stat().st_size
-        phase['routed'].append(dict(batch=shape,log=clean(log)))
+        assert '1 passed' in log and (kind=='journeys' or calls.stat().st_size)
+        phase['routed'].append(dict(kind=kind,batch=shape,log=clean(log),calls=len(calls.read_text().splitlines())))
     if failures: raise RuntimeError('linked tests failed: '+str(failures))
 
 

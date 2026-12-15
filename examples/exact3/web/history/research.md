@@ -68,3 +68,48 @@ scroll, rows and document windows. The tests caught an allocation
 mistake in the first wasm host (see the lane blockers). All script
 bytes are committed K literals. The fixed includes and choices are
 expanded into ordinary K branches, leaving markers for downstream phases.
+
+## Source tracing and focus selection
+
+Fragment flow uses a worklist of slot and derive bodies. K records
+the values on forward edges, merges live stack and local shapes and
+builds a union graph for sources. Walking it backwards excludes a
+condition that contributes no characters. Hash fragments, stored values,
+encoded components and malformed stack paths exercise different outcomes.
+The K scanner tests action instructions directly. The reference memoizes
+the transitive access index on the plan. The scanner has no way to attach
+that cache to the lead's WebFacts handle in this checkout.
+
+The slot pass follows arm parents, treats component frames separately
+and emits numeric depths in reached order. The Rust oracle takes the
+depth and locals statements verbatim. It is weaker than an end-to-end
+comparison of the instrumented view. The tab table has one parent edge
+per node and arm. This avoids borrowed plan addresses in the K walk.
+A list with multiple possible roles allows the walk to continue to an
+outer list. For a list whose sole possible role is tablist, it stops.
+
+## Width and ordering
+
+K groups split declarations by ascending minimum width, preserves
+declaration order within a group and emits distinct ancestor pairs after
+single-pane rules. Small tables are rescanned to avoid a fixed table
+size. Nested grouping is quartic in the worst case. Undeclared splits
+use finite positive f64 widths. Unsigned bit order agrees with numerical
+order on that domain. Snapshot 006 supplies the parser, display, Unicode
+whitespace, string comparison and digest code. The private helpers
+for numbers, inline quoting and sparse script concatenation are in
+bytes.lsrk. No platform libm entry point is used.
+
+## Failure evidence
+
+A missing Rust input, a K refusal, a compiler rejection, a test
+failure and a surviving mutation have distinct meanings. The first
+audit missed a cross-file table helper and part of the digest because
+the selected tests omitted their callers. I added callers and persisted
+lists with bounds and variants, a mixed kept slot, a conditional raw
+fragment and malformed tab and namespace rows. Short buffers are tried
+before the exact-size call for every nonempty answer. A successful
+short call fails the test. This is still a sample of the mutation space.
+The complete stock and linked commands are expensive on the shared host.
+See REPORT.md for scope, counts and any failures. No shipping change
+or comparison against an installed browser is claimed.
