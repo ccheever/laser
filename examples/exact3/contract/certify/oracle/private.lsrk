@@ -1,0 +1,5 @@
+pub fn test_cc_key_limits() -> bool:
+	facets no_gc, fuel
+	var short: FixedArray[u8, 63]=fixed_new()
+	if cc_MAX_STEPS!=50000 or cc_VERSION!=1: return false
+	return not cc_key(text: b"x", edit dst: short.as_mut_slice()) and short[0]==0
