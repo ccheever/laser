@@ -41,6 +41,10 @@ def install(admission, census):
         k::web_census_omitted(false,&sites).unwrap()''')
     src = replace(src, 'self.keep_omitted_style_reader || self.has_omitted_styles()',
                   'k::web_census_omitted(self.keep_omitted_style_reader,&[u8::from(self.has_omitted_styles())]).unwrap()')
+    for field,destination in [('emitted',1),('document_handlers',2)]:
+        src = replace(src, f"pub {field}: BTreeMap<String, BTreeSet<&'static str>>",
+                      f'pub {field}: CensusLog<{destination}>')
+    src += '\n'+Path('oracle/adapter/emissions.rs').read_text()
     src = replace(src,'expected: BTreeSet<String>', 'expected: Vec<String>')
     src = replace(src,'pub refusals: BTreeMap<(String, String, Option<CommandSite>), exact_diag::Diagnostic>',
                   'pub refusals: CensusRefusals')
