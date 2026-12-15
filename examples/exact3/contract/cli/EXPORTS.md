@@ -460,3 +460,15 @@ key, link and left.
 | --- | --- |
 | `cli_at_row_add`, `cli_at_row_find` | Append a row and find a coordinate in an exclusive prefix. |
 | `cli_at_row_order` | Check all digests, then duplicate places, before writing the reverse line and column permutation. Status 6 marks stale, 1 duplicate and 2 a short destination. On refusal value indexes the offending row. |
+
+## Workspace configuration
+
+[policy_config.lsrk](shared/policy_config.lsrk) uses the frozen
+`CliWorkspacePolicy` and vendor/base/text.lsrk. `CliPolicySetup` has
+a policy and two u32s, stage and index.
+
+| Operation | Contract |
+| --- | --- |
+| `cli_policy_begin`, `cli_policy_canonical` | Request canonicalization (1) and bind the resolved root for metadata (2). |
+| `cli_policy_directory`, `cli_policy_opened` | Require an existing directory and UTF-8 path before open (3). Publish (0) only after Directory accepts the canonical root. Stages 4, 5 and 6 mark IO, kind and encoding failure. |
+| `cli_policy_find` | Match the root and both full-width byte limits. |

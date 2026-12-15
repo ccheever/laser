@@ -302,6 +302,11 @@ original order. Keep warning and fatal lists separate when calling
 
 ## session
 
+For src/cx.rs and src/session.rs use `cli_policy_find` from
+`shared/policy_config.lsrk` to resolve a verified root and both
+limits to the policy ID expected by `cli_session_policy`. Pass
+the same policy arena to `cli_session_enter`.
+
 For src/session.rs use `cli_overlays_replace` in
 `shared/overlays.lsrk` for set_contract_overlays and pass an empty
 input arena for clear. In src/cx.rs keep using the old store through
@@ -488,6 +493,13 @@ batch above for the first three paths.
 
 ## paths
 
+For src/workspace_policy.rs import `shared/policy_config.lsrk`.
+Replace WorkspacePolicy::new's control flow with `cli_policy_begin`,
+`cli_policy_canonical`, `cli_policy_directory` and `cli_policy_opened`.
+Supply the host responses in the order requested by setup.stage.
+Consume setup.index on success. Use `cli_policy_find` to resolve
+a configuration on a leased canonical root.
+
 For src/resolve.rs import `shared/overlays.lsrk`. Replace the
 nonempty BTreeMap test with `cli_overlays_present` before computing
 a missing-file key. Replace contains_key with `cli_overlays_contains`
@@ -664,3 +676,6 @@ The audit rejected 33 of 33 changes with no timeouts.
 
 The `at_rows.lsrk` join on 335a4d45 passed 68 cases on each target.
 The audit rejected 39 of 40 changes with no timeouts. See the shared ledger.
+
+The `policy_config.lsrk` join on 335a4d45 passed 69 cases on each target.
+The audit rejected 40 of 40 changes with no timeouts.
