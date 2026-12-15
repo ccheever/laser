@@ -181,3 +181,15 @@ Use te_pair_begin to preserve the measured candidate pair across pending polls. 
 `te_project_byte`, `te_project_strict`, `te_project_original`
 
 Populate the BreakInput byte map with te_project_byte, recording the original boundary for each visible scalar and terminal sentinel. Use te_project_original for segmentation replies and te_project_strict for CJ classification. Modes 0 to 3 are auto, loose, normal and strict.
+
+## Exclusions
+
+[shared/bands.lsrk](shared/bands.lsrk)
+
+`TeExclusionBand` (left: i32, right: i32)
+
+`TeBandProbe` (index: u32, pending: u32)
+
+`te_band_add`, `te_band_probe`, `te_band_reply`
+
+Use te_band_add for the exclusion callback's intervals in discovery order. te_band_probe returns 0 for full width, 1 for a tab-dependent measurement and 2 for exhaustion. te_band_reply advances only on a failed fit. Keep the closed empty-prefix fallback at the first interval.
