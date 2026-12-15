@@ -47,3 +47,9 @@ mutations += [
 # The auditor's m6b used equal-length canonical keys with a common prefix.
 mutations.append(('claim_last_byte','for i in 0..<n:\n\t\t\t\tif h[p+4+i]', 'for i in 0..<n-1:\n\t\t\t\tif h[p+4+i]'))
 mutations.append(('claim_first_byte','for i in 0..<n:\n\t\t\t\tif h[p+4+i]', 'for i in 1..<n:\n\t\t\t\tif h[p+4+i]'))
+mutations += [
+    ('query_member','query[owner.len]!=46','query[owner.len]!=47'),
+    ('query_api','if mode==2:\n\t\tif query.len==owner.len','if mode==1:\n\t\tif query.len==owner.len'),
+    ('refs_unique','b: row)==0: continue','b: row)==1: continue'),
+    ('refs_tag','events[p]>2','events[p]>=2'),
+]

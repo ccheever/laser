@@ -338,6 +338,28 @@ fn generated(count:usize) {
         let expected=contract::previews_json(&pv).to_string();
         check_text(k::cli_previews_json(&rows,&text,&mut stack,&mut dst).unwrap(),&dst,&expected,"preview",i,&rows);
         let c=&mut graph.components[0];
+        let mode=(i%3) as u32;
+        let owner=format!("C{}",r%313);
+        let query=match i%5 {
+            0=>s.clone(),1=>owner.clone(),2=>format!("{owner}.{s}"),3=>format!("{owner}/{s}"),_=>format!("{owner}.{s}x")
+        };
+        let expected=match mode {
+            0=>query==s,
+            1=>query==s || query==format!("{owner}.{s}"),
+            _=>query==owner || query==format!("{owner}.{s}")
+        };
+        assert_eq!(k::cli_why_select(mode,owner.as_bytes(),s.as_bytes(),query.as_bytes()).unwrap(),
+                   expected as u32,"select {mode} {owner:?} {s:?} {query:?}");
+        let expr=Expr::Call(s.clone(),vec![Expr::Ident(owner,span),Expr::Number(1.,span),
+                         Expr::Call(query,vec![Expr::Ident(s.clone(),span)],span)],span);
+        let events=reference_events(&expr);
+        let want=expected_refs(&expr);
+        let len=k::cli_why_refs(&events,&mut stack,&mut dst).unwrap();
+        assert_eq!(len,want.len() as i64,"refs size {events:?}");
+        assert_eq!(&dst[..want.len()],&want,"refs {events:?}");
+        let bad=[i as u8,0,0,0,0];
+        let n=k::cli_why_refs(&bad,&mut stack,&mut dst).unwrap();
+        assert_eq!(n,match bad[0] {0=>0,1|2=>4,_=>-2},"tag {bad:?}");
         let names=["a","b","d","other"];
         c.name=format!("A{r}");
         c.derives[0].expr=Expr::Ident(names[(r%4) as usize].into(),span);

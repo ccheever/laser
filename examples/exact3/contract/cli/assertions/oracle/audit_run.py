@@ -25,6 +25,9 @@ elif module=='page_pass.lsrk':
     parts=pages+numbers+core+['page_errors.lsrk','page_pass.lsrk']
 elif module=='page_errors.lsrk':
     parts+=numbers+core+['page_errors.lsrk']
+elif module=='matches.lsrk':
+    prefix='from "text.lsrk" import base_compare\n'
+    parts+=['matches.lsrk']
 elif module=='why.lsrk':
     prefix='from "text.lsrk" import base_compare\n'
     parts+=['why.lsrk']

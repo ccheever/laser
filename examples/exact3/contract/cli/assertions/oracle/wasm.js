@@ -46,6 +46,8 @@ for (const line of fs.readFileSync("vectors.tsv","utf8").trimEnd().split("\n")) 
     }
     function run() {
         switch (kind) {
+            case "select": return call("why_select",+a,hex(b),hex(c),hex(d));
+            case "refs": return write("why_refs",hex(a),words(64));
             case "segment": return call("validate_segment",hex(a));
             case "typed": return call("validate_typed_param",hex(b),+a,hex("52656400626c756500"));
             case "credit":

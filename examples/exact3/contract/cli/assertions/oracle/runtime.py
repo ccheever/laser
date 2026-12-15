@@ -15,7 +15,7 @@ CASES = {
     'assertions': ('tests/vnext/main.rs','llp1223_002::llp1223_canonical_core_eval_asserts',
                    ['cli_assert_step']),
     'preview': ('tests/vnext/main.rs','compile_assert_holes_previews_capabilities',
-                ['cli_previews_json','cli_why_blast']),
+                ['cli_previews_json','cli_why_blast','cli_why_select','cli_why_refs']),
     'query': ('tests/vnext/main.rs','llp1223_003::llp1223_multifile_why_and_verified_previews',
               ['cli_why_step']),
 }
