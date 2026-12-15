@@ -242,6 +242,23 @@ fn view_observations() {
         view_id: 0,
         incarnation: u64::MAX,
     };
+    let mut door = open(door_test_schema()).unwrap();
+    let mut state = door.availability(PKG, "core", &BTreeMap::new());
+    println!("callable {}", state.is_callable());
+    state.permission = PermissionState::Denied;
+    println!("denied {}", state.is_callable());
+    door.publish_value(PKG, "published", json!([1, 2]));
+    door.snapshots.freeze_turn();
+    println!("map {:?}", door.snapshots.snapshot_map());
+    for rev in [1, 2] {
+        println!(
+            "record {:?}",
+            door.record_view_command(true, t, rev, "ready", json!(rev), ViewReplayPolicy::Once)
+        );
+    }
+    println!("mount {:?}", door.acknowledge_view_mount(t, 1));
+    println!("retired {:?}", door.retire_view(t));
+    println!("trace {:?}", door.trace());
     for phase in 0..3 {
         for accepted in [false, true] {
             let item =

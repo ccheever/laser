@@ -285,3 +285,18 @@ def owner(lib, code):
     assert released(state,0,1,loan(buf,1))==1 and buf[0]==2
     assert released(state,0,2,loan(buf,0))==0
     method('clear',None)(state)
+    method('begin',None)(state,2)
+    assert method('create')(state,0)==0
+    status=c.c_uint64()
+    assert step(state,0,1,loan(buf,11),c.byref(status))==0
+    assert status.value==2**64-1
+    assert step0(50,5,2)==0 and step0(53,5,6)==0
+    assert step0(1,50)==step0(1,51)==1
+    assert step0(57)==0 and step0(1,50)==step0(1,51)==0
+    assert step0(131)!=0
+    refused=insert(96,2,42,3,4,5,64)
+    assert step0(0,refused,5)==64
+    assert step0(130)==1 and step0(138,0,5)==64
+    refused=insert(96,2,43,3,4,5,65)
+    assert step0(130,123)==1 and step0(138,1,5)==123
+    method('clear',None)(state)

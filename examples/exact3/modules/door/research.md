@@ -532,3 +532,16 @@ K exports any suffix of release order in one scan. The direct test needed
 a non-reserved variable name (LSR0002 on out) and as_mut_slice rather
 than as_slice for the edited output (LSR0105). Focused comparisons now
 match all 2,585 lines and all 40 handle mutations were refused.
+
+### Update 6 — individual bypass controls
+
+The measured public-method list now drives one separate bypass per method.
+Within the selected method, generated wrappers return the default scalar
+without making the call. Require an actual skipped call and a panic or
+different public comparison. Initially 86 of 91 were detected. Observing
+is_callable and the session publication and three view methods closed all
+five gaps. The focused run rejected 91 of 91 using 1,983 vector lines and
+2,593 public observations. The owner sample exposed missing checks for
+coordinator reset, input width and refusal details. An initial assertion
+expected a count from reset but door_clear returns zero. Checking zero
+and both tables directly now detects all 40 owner faults.

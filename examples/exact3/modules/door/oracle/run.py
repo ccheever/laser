@@ -305,7 +305,14 @@ hits=set()
 log=cargo('test','-p','exact-module-doubles','--lib','--','--nocapture',hits=hits)
 assert suite_counts(log)==reference,log
 assert cargo('run','-q','--example','vectors',hits=hits)==raw
+assert cargo('run','-q','--example','ownership',hits=hits)==public
 assert hits==expected, sorted(expected-hits)
+pairs={'vectors':raw,'ownership':public}
+stage['commands'].append('DOOR_SKIP=<each runtime method> $CARGO_TARGET_DIR/debug/examples/{vectors,ownership}')
+refused=visits.controls(expected,target,pairs,tree)
+assert refused.keys()==expected, sorted(expected-refused.keys())
+stage['individual_skips']=refused
+print(len(refused),'individual adapter bypasses detected',flush=True)
 stage['runtime_methods']=sorted(hits)
 print(len(hits),'public methods reached K at runtime',flush=True)
 (work/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
