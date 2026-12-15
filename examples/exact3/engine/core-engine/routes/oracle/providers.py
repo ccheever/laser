@@ -17,6 +17,10 @@ def verify():
     latest=max(p for p in P('../../../base/snapshot').iterdir() if p.name.isdigit())
     for file in P('vendor').rglob('*.lsrk'):
         owner=file.parts[1]
+        if owner=='core-route':
+            original=P('../../core-route')/file.relative_to('vendor/core-route')
+            if original.exists(): assert original.read_bytes()==file.read_bytes(),file
+            continue
         folder={'base':latest,'route':P('../../../route'),'state':P('../state'),'windows':P('../windows')}[owner]
         original=folder/(file.relative_to('vendor/route') if owner=='route' else file.name)
         if original.exists() or owner in ('base','route'):
@@ -34,3 +38,20 @@ def compile_route(run,laser,work,abi):
     path.write_text(route())
     run(laser,'build',path,'--lean','--release','--target=native64','--symbol-prefix','ce_route_provider_','--emit-abi',abi,'--static-lib',abi/'libprovider.a')
     run(laser,'build',path,'--lean','--release','--target=wasm32','-o',work/'provider.wasm')
+
+def canonical():
+    root=P('vendor/core-route')
+    order=(root/'order').read_text().split()
+    parts=[]
+    for stem in order[:order.index('declarations')+1]:
+        body=(root/(stem+'.lsrk')).read_text()
+        if stem.startswith('vendor/'):
+            body=re.sub('^(from .*|@export_abi)$','',body,flags=re.M)
+        parts.append(body.expandtabs(2))
+    return '\n'.join(parts)
+
+def location(run,laser,work,abi):
+    path=work/'location.lsrk'
+    path.write_text(canonical())
+    run(laser,'build',path,'--lean','--release','--target=native64','--symbol-prefix','ce_route_location_','--emit-abi',abi,'--static-lib',abi/'liblocation.a')
+    run(laser,'build',path,'--lean','--release','--target=wasm32','-o',work/'location.wasm')

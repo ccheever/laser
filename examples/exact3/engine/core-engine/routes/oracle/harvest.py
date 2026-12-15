@@ -52,7 +52,7 @@ def observe(rust,tree):
 def cargo(tree,label,args,stage,flags='',allow=False):
     cmd=['cargo','test','--offline','--locked','-p',*args]
     print(label,*cmd,flags,flush=True)
-    file=tree.parent/(label+'.log')
+    file=P(os.environ['TMPDIR'])/(label+'.log')
     env=dict(os.environ,RUSTFLAGS=flags,RUST_TEST_THREADS='1')
     with file.open('w') as stream:
         result=subprocess.run(cmd,cwd=tree,env=env,stdout=stream,stderr=subprocess.STDOUT)

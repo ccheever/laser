@@ -87,11 +87,13 @@ def install(rust,tree,abi,modules):
     dep=root/'routes-k'
     os.environ['CE_ROUTES_ABI']=str(abi)
     write(dep/'Cargo.toml','[package]\nname="routes-k"\nversion="0.1.0"\nedition="2021"\n[lib]\npath="lib.rs"\n[dependencies]\nserde="1"\nserde_json="1"\n')
-    write(dep/'lib.rs',(abi/'routes.rs').read_text()+'\npub use {serde,serde_json};\npub mod route {\n'+(abi/'route.rs').read_text()+'\n}\n')
+    write(dep/'lib.rs',(abi/'routes.rs').read_text()+'\npub use {serde,serde_json};\npub mod route {\n'+(abi/'route.rs').read_text()+'\n}\npub mod location {\n'+(abi/'location.rs').read_text()+'\n}\n')
     write(dep/'build.rs','''fn main(){
         println!("cargo:rustc-link-search=native={}",env!("CE_ROUTES_ABI"));
         println!("cargo:rustc-link-lib=static=routes");
         println!("cargo:rustc-link-lib=static=provider");
+        println!("cargo:rustc-link-lib=static=location");
+        println!("cargo:rerun-if-changed={}/liblocation.a",env!("CE_ROUTES_ABI"));
         println!("cargo:rerun-if-changed={}/libprovider.a",env!("CE_ROUTES_ABI"));
         println!("cargo:rerun-if-changed={}/libroutes.a",env!("CE_ROUTES_ABI"));
     }''')
@@ -113,7 +115,17 @@ def dependency():
 
 def routing(src):
     from .routing import patch
-    return patch(src)
+    return canonical_module()+patch(src).replace('exact_core_route::canonical_url','canonical::canonical_url')
 
 def dialogs(src):
     return part('dialog')
+
+def canonical_module():
+    import json,providers
+    src=P('vendor/core-route/oracle/adapter')
+    adapter=(src/'lib.rs').read_text()
+    literals=sorted(set(re.findall(r'b"([^"\\]*)"',providers.canonical())))
+    return ('mod canonical {\nuse routes_k::location as k;\nuse exact_location::{Reason,Refusal};\n'
+            'use exact_plan::Plan;\nuse wire::Wire;\nmod fixes {pub const LITERALS: &[&str]=&'+
+            json.dumps(literals,ensure_ascii=False)+';}\nmod wire {\n'+(src/'wire.rs').read_text()+
+            '\n}\n'+adapter[adapter.index('fn bytes('):adapter.index('pub fn check_open_patterns(')]+'\n}\n')

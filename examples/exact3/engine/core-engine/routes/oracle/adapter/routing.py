@@ -114,6 +114,7 @@ def patch(s):
     s=s.replace('r.back_popped_visits(v, dismiss_root)','''match k::ce_back_popped_visits(ROUTES,true,r.back_top_visit(v).is_some(),dismiss_root.is_some()).unwrap(){
             1=>r.back_popped_visits(v,None),2=>r.back_popped_visits(v,dismiss_root),_=>Vec::new()
         }''')
+    s=section(s,'#[cfg(feature = "development")]\nstd::thread_local!',"/// The router link",part('diagnostic'))
     return fences(s)
 
 def fences(s):

@@ -61,6 +61,7 @@ def replay():
         cases.append(f'ce_routes_check_coverage(tabs: {str(bool(t)).lower()}, start: {a}, end: {b}, data: {words(rows)}, expected: {words(result)})')
     cases.extend(trace_cases.expressions(words))
     body=P('oracle/replay.lsrk').read_text()+P('oracle/tests.lsrk').read_text()
+    body+=''.join(p.read_text()+'\n' for p in sorted(P('oracle').glob('*_test.lsrk')))
     for i in range(0,len(cases),8):
         body+=f'\npub fn test_ce_routes_rows_{i}() -> bool:\n'
         for case in cases[i:i+8]:

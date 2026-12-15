@@ -8,7 +8,10 @@ with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as d:
     if name=='cache':
         code=providers.take('vendor/base/006/number.lsrk','base_integer').replace('  ','\t')+P('cache.lsrk').read_text()+P('oracle/tests.lsrk').read_text()
     elif name=='routing':
-        code=check.source()+check.replay()
+        code=providers.deps().replace('  ','\t')+P('routing.lsrk').read_text()+P('oracle/routing_test.lsrk').read_text()+P('oracle/replay.lsrk').read_text().split('fn ce_routes_check_entry')[1].join(['fn ce_routes_check_entry',''])
+        rows=[x for x in check.trace_cases.expressions(check.words) if 'ce_routes_check_entry' in x]
+        for i in range(0,len(rows),8):
+            code+='\npub fn test_ce_entries_'+str(i)+'() -> bool:\n'+''.join('\tif not '+r+': return false\n' for r in rows[i:i+8])+'\treturn true\n'
     else:
         code=''
         if name=='navigation': code=providers.take('vendor/windows/window.lsrk','ce_broadcast_auth_fence_if_attached').replace('  ','\t')
