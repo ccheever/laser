@@ -9,6 +9,9 @@ if [ -n "${LANE_ROOT:-}" ]; then
 fi
 mkdir -p "$TMPDIR"
 case "${1:-all}" in
+    bench)
+        python3 -B oracle/run.py bench
+        exec ./parse/check.sh bench ;;
     join) exec python3 -B oracle/join.py join ;;
     all|k)
         rc=0

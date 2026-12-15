@@ -20,3 +20,33 @@ loan is private and can be retried with the same history.
 The Rust host keeps static string lifetimes, OS paths and the dispatch
 pointer. It performs the requested file check. Tests continue to use
 the original Rust crate. No shipping change.
+
+## Calling the parser
+
+The two input loans share the manual's little-endian offsets. The
+argument list holds a count and offsets to length-prefixed words.
+The result of xcli_line holds the word count, the absolute byte start
+of each word and the joined text. Token and end ranges both use
+xcli_span. The end index is the number of words. xcli_edit_line
+accepts an index set to omit and a replacement index. Use 0xffffffff
+when nothing is replaced.
+
+Lend at least 11 times the line word count, plus one and three words
+per argument spec, in the u32 scratch. Lend a separate distance row
+one word longer than the longest compared name in bytes. The parser
+returns −1 for a short scratch loan and −2 for a grammar missing the
+required help operation. A nonnegative result gives the full byte
+requirement. The first u32 is 0 for a request, 1 for findings or 2
+for a file check. Read only complete results. The file path is a
+length-prefixed UTF-8 string. Resolve it relative to the invocation
+directory. Append 1 for a file or 0 otherwise and call again with the
+same arguments. Drop all temporary storage on a trap.
+
+Run `./parse/check.sh` from the CLI directory to harvest fresh Rust
+answers in scratch, compare them, replay K, build both targets, test
+the bridge and run the seeded faults. Use `k` for committed vectors
+without Rust, `bench` for timing and `sample` for the Wasm mutation
+check. The oracle compiles both private ops bodies verbatim in
+scratch, including the normally inactive non-Unix refusal. The Rust
+test binary still uses its original platform configuration. The
+[research notes](research.md) explain table reuse and its limits.

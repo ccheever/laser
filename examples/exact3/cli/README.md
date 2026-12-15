@@ -27,8 +27,9 @@ Envelope, Diagnostic and Id retain the op and diag layouts.
 | reference::page | page | Manual owns links, sections and JSON formatting workspace |
 | schema::{input, output} | input, output | Catalog owns definitions, property maps and merged schema |
 | parse::{Grammar, CommandLine, COMMAND} | XcliGrammar, XcliLine, XCLI_COMMAND | Grammar lends rows, line owns argv, starts and command text |
-| parse::CommandLine::{new, token, span, end, without, with} | line, token, span, end, without, with | Line owns byte ranges and replacement argv |
+| parse::CommandLine::{new, token, span, end, without, with} | line, span, edit_line | Line owns byte ranges and replacement argv |
 | parse::{refusal, help_fix, nearest, unknown_verb, parse} | refusal, help_fix, nearest, unknown_verb, parse | Parser owns edit distance, flags, args, request or ordered diagnostics |
+| ops::{target_at, session_unavailable} | target_at, session_unavailable | Parser selects the last target and produces a typed non-Unix refusal |
 | build_why::{revision, why} | revision, why | Release owns pin selection and build or session routing |
 | run, run_os, main | run, run_os, main | Process owns decoded arguments, clock, dispatch and receipt |
 | public_location, internal, panic_record | public_location, internal, panic_record | Process owns path masking and diagnostic construction, host supplies panic payload |
@@ -48,10 +49,12 @@ The entry points are ./check.sh and ./check.sh bench. Only executed
 checks in evidence.json count. Test harness and adapter code are
 scaffolding and receive no port credit.
 
-## Implemented section
+## Implemented sections
 
-The manual group implements spec.rs, help.rs and reference.rs. The rest
-of the CLI still runs in Rust. The group does not claim the entire
+The lead ports spec.rs, help.rs and reference.rs in manual/, and
+parse.rs and ops/mod.rs in [parse/](parse/README.md). Rust still
+supplies dispatch, OS access and the unported handlers. The manual
+group does not claim the entire
 table.rs suite. It also tests host admission, fixtures and handlers
 owned by other groups. The caller supplies valid typed OpSpec fields,
 including UTF-8 str inputs. The packed offsets are a private ABI and
@@ -66,20 +69,35 @@ It returns −1 for short scratch and −2 for invalid JSON. The adapter
 interns K word bytes to preserve Rust's static lifetime, supplies storage
 and projects typed arguments. It contains no fallback formatter.
 
+The parser uses the same immutable grammar loan. It selects the
+operation, parses each argument and emits a request, ordered diagnostics
+or a file check. Rust materializes the foreign Rust types, supplies a
+current directory and returns the Boolean result of each requested
+stat. Commands and diagnostics are computed by K at runtime. Six
+unchanged diag files in parse/vendor/diag supply the range implementation.
+
+* Run `./check.sh join` to test the 13 imported records and build the
+  landed groups together for native and Wasm. [PLAN.md](PLAN.md) specifies
+  the order, provider imports and one shared record file.
 * Run `./check.sh k` for the committed K and vectors without a Rust tree.
 * Run `./check.sh` with RUST_TREE at the pin to compare fresh and stored
   vectors, check Lean, run three-arm replay and Wasm, probe skipped
-  adapter calls, compare one million generated rows, and run both stock
+  adapter calls, compare one million generated rows and one million
+  generated command lines, and run both stock
   and integrated suites. The driver compares every named outcome and
   checks that the test files still match the pin. Test workspaces
   and full logs are under CARGO_TARGET_DIR/xcli. A failing Rust suite
-  makes the command fail even if stock and adapter agree.
+  makes the command fail even if stock and adapter agree. See
+  [joined.json](joined.json), [manual and integration evidence](evidence.json)
+  and [parser evidence](parse/evidence.json).
 * Run `./check.sh bench` for matched samples. [Research](research.md)
   explains the controls and performance regression against tuned Rust.
 * Use `kmutate manual/help.lsrk --root . --run './check.sh core' --max 200`.
   Use core also for spec and grammar, words for words and replay for reference.
   [Equivalent survivors](mutation-survivors.tsv) are listed separately.
 
-Scaffolding at this revision is 940 lines of driver, benchmark and
-harness source in oracle/ plus 315 lines in oracle/adapter/ including
-the negative probe. Generated bindings and vectors earn no source credit.
+The root harness, benchmarks and integration drivers have 1,163 lines
+under oracle/ plus 319 in oracle/adapter/ including its probes.
+The parser adds 1,341 lines in parse/oracle/ plus 335 lines in
+parse/oracle/adapter/. These counts exclude generated bindings and
+vectors. None of this scaffolding earns source credit.

@@ -116,6 +116,15 @@ def main(mode):
         run=subprocess.run(args,cwd=overlay/group)
         report['groups'][group]=dict(command=args,exit=run.returncode)
         ok &= run.returncode==0
+        if mode=='all' and group=='parse' and not run.returncode:
+            # The lead owns this group and its evidence. Leave every other
+            # writer's evidence in the private workspace.
+            evidence=overlay/group/'evidence.json'
+            summary=json.loads(evidence.read_text())
+            assert summary['compiler']==report['compiler'] and summary['exact3']==report['exact3']
+            report['groups'][group]['tests']=summary['tests']['passed']
+            report['groups'][group]['faults']=len(summary['mutations'])
+            shutil.copyfile(evidence,root/group/'evidence.json')
     report['joined']=build(work,rows)
     print('Shared records:',report['shared']['tests'],'Joined:',report['joined'],flush=True)
     if mode=='all':

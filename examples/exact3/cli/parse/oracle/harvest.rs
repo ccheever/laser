@@ -144,7 +144,7 @@ fn main() {
         }],
     };
     let mut unknown = vec![];
-    for w in ["--help", "-", "roi", "row", "row add", "λ", ""] {
+    for w in ["---help", "--help", "-", "roi", "row", "row add", "λ", ""] {
         let line = exact_cli::parse::CommandLine::new(&[w.to_owned()]);
         let d = exact_cli::parse::unknown_verb(&edge, &line, 1);
         let mut result = encode::Answer(vec![]);
@@ -276,6 +276,12 @@ fn main() {
                 "row --dog=true",
                 "row ---dig",
                 "row --dog --dog",
+                "-x row",
+                "row -h",
+                "row -hello",
+                "row -x",
+                "row -",
+                "--help -i",
             ],
         ),
     ] {

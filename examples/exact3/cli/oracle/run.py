@@ -32,6 +32,12 @@ def run(*args, cwd=work, reject=False):
 
 
 def link(source, binary, *extra):
+    # One scratch directory belongs to one oracle invocation and one Rust pin.
+    # All helpers link the same release artifacts. Do not reacquire Cargo's
+    # workspace lock between each pair of helpers.
+    if (work/'flags').exists():
+        run('rustc', oracle / source, '@flags', *extra, '-o', binary)
+        return
     raw = run('cargo', 'build', '--offline', '--locked', '--release', '-p', 'exact-cli',
               '--lib', '--message-format=json', cwd=tree)
     libs = {}

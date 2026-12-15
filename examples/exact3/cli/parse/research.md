@@ -36,3 +36,54 @@ for K were 1,182,958 and 8,326,000 ns respectively. The intervals are
 the 92,102-byte immutable table on every call. Reuse the verified
 grammar loan for the static table and keep a fresh typed projection
 for custom callers. Measure again before drawing conclusions.
+
+## Reusing the immutable grammar
+
+[observed] Only the process's static grammar keeps a projected loan.
+The adapter checks the identity of both operation and flag tables and
+checks the host list. Synthetic grammars still get their own bytes.
+K constructs the request, errors and fixes for each call. Reuse stores
+no input command, filesystem answer or parse result.
+
+[observed] The [second run](oracle/bench.json) used the same 760 calls,
+including 515 successes. Each process compares the full results before
+the timer starts. In the cached case this also warms the table. The
+projected number measures repeated calls. A one-command process can
+pay the initial projection and allocator cost.
+
+| Path | Median ns | Peak RSS bytes | Change vs Rust, paired 95% interval |
+|---|---:|---:|---:|
+| Pinned Rust | 1,120,875 | 9,633,792 | reference |
+| Repeated Rust | 1,144,417 | 9,633,792 | +2.84% [−0.68, +14.98] |
+| K on a prepared table | 1,090,000 | 9,764,864 | −2.98% [−6.31, +12.50] |
+| K including the warm adapter | 1,072,541 | 9,879,552 | −4.67% [−7.72, +13.09] |
+
+[inferred] Table reuse removed most of the adapter cost in this sample.
+Neither path establishes parity with optimized Rust. Keep Rust. A future
+integrated profile should include cold invocation and deallocation,
+and isolate the allocation of command text and typed diagnostics. A
+similar Rust implementation could also reuse token and distance storage.
+The comparison neither measures that variant nor establishes a speedup
+for an installed binary.
+
+## Boundaries and ergonomics
+
+[observed] The checked UTF-8 input comes from typed arguments. K
+uses offsets into a single command line and counts scalars when
+comparing names. The borrowed distance row carries no state across
+commands. A missing optional value and an empty string have distinct
+representations. File checks suspend only on a complete request.
+Reusing the completion on retry prevents a second stat. A short
+loan has no published output. The host lends initialized buffers,
+performs the requested file operation, maps static IDs and creates
+the Rust return types. The only imported Exact3 algorithm used here
+is diag's range conversion. The six vendored files are unchanged.
+There is no stand-in.
+
+[observed] Numeric records imported cleanly. Returning a borrowed
+subslice from a helper did not type-check. The index and loan stay
+together at the call site instead. Binding the Unicode row width
+before iteration made Lean accept the bound. The examples and
+diagnostics are in the lane's friction log. Cursor helpers and the
+existing record interface were sufficient. No language change is
+proposed. The lead's restrictions preclude independent reviewers.

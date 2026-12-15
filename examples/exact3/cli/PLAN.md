@@ -2,10 +2,11 @@
 
 [GROUPS.tsv](GROUPS.tsv) assigns each of the 64 files at Exact3 fa6a2bcc
 to one writer, including build and test support. The lead owns this
-directory's metadata, [shared.lsrk](shared.lsrk), manual/ and the joint
-driver. Each other writer owns the directory named by its group, including
+directory's metadata, [shared.lsrk](shared.lsrk), manual/, parse/ and
+the joint driver. Each other writer owns the directory named by its group, including
 its tests, vendor copies, evidence, report and check. Leave op/ and
-governs/ alone. They are distinct crates. Each group keeps its own coverage sheet. The root sheet covers the lead
+governs/ alone. They are distinct crates. Each group keeps its own
+coverage sheet. The root sheet covers the lead
 groups and pending placeholders. Remove a placeholder when a group
 sheet lands. Aggregate by strongest evidence per original path.
 Request shared changes from the lead. Never make a private schema copy.
@@ -81,7 +82,7 @@ unavailable foreign bodies must stay explicit in each group's ledger.
 | Directory | Rust lines | K exports and publication lifetime |
 |---|---:|---|
 | manual | 1,807 | xcli_word, xcli_writes, xcli_usage, xcli_top, xcli_verb, xcli_parser_refusals, xcli_total_bytes, xcli_page. Each call owns its cursor and scratch until it publishes the exact byte count. |
-| parse | 1,143 | xcli_line, xcli_parse, xcli_target_at. Take table, argv list and cwd. Line owns text, starts and tokens. Parse owns argument and flag maps and ordered findings until it publishes a row and request or refusals. Release scratch together. |
+| parse | 1,143 | xcli_line, xcli_parse, xcli_target_at. Take a table, argv list and file completions. Resolve requested paths at the caller’s cwd. Line owns text, starts and tokens. Parse owns argument and flag maps and ordered findings until it publishes a row and request or refusals. Release scratch together. |
 | admission | 1,717 | xcli_check, xcli_fmt, xcli_module and xcli_admission_step. Own the overlay set, admission sites, edits and module worklist through final findings or atomic file commits. Drop overlay loans on exit. |
 | fix | 1,835 | xcli_fix, xcli_fix_step. Own record order, edit grouping, file identity, temporary names and handles through independent rename or cleanup. Derive all projections from the decided items. |
 | dev | 3,364 | xcli_dev, xcli_dev_step. One run owns runner, raw mode, active build, routes, connections and watch generations. Publish successful builds atomically. Retire snapshots after the last reader, restore terminal on shutdown. |
