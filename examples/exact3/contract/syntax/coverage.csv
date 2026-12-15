@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/syntax/src/cst.rs,302,src,partial,2,shared.lsrk cursor/cst.lsrk,"Leaf scanning, subtree queries, text ranges and edit geometry. Grammar boundaries and slip parse still Rust."
+contract/syntax/src/cst.rs,302,src,complete,3,shared.lsrk cursor/cst.lsrk cursor/cst_build.lsrk lex/grammar_table.lsrk,"K handles leaves, units, tree queries including edited children, assembly and edit geometry. The grammar supplies events and slip acceptance. The adapter encodes public children and decodes results."
 contract/syntax/src/cst_build.rs,193,src,complete,3,shared.lsrk cursor/cst_build.lsrk cursor/cst.lsrk,"K sorts and folds completed intervals, balances fallback delimiters and assigns ordered paths. Rust loans storage and decodes rows."
 contract/syntax/src/grammar_table.rs,177,src,complete,3,lex/grammar_table.lsrk,All tables plus unit and top level predicates.
 contract/syntax/src/lex_raw.rs,304,src,complete,3,shared.lsrk lex/lex_raw.lsrk lex/text.lsrk,Raw rows and helpers on valid inputs. Non-ASCII last separator refused.

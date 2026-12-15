@@ -587,3 +587,31 @@ pub fn test_cs_cursor_atom_edge() -> bool:
   let edge=cs_p_print_atom(t:, text: b"", edit dst: dst.as_mut_slice(), pos: 1)
   let past=cs_p_print_atom(t:, text: b"", edit dst: dst.as_mut_slice(), pos: 2)
   return edge==1 and past==CS_NONE and dst[0]==97
+
+pub fn test_cs_cursor_query_refusal() -> bool:
+  var events: FixedArray[u32, 18]=fixed_new()
+  var stack: FixedArray[u32, 3]=fixed_new()
+  var state: FixedArray[u32, 4]=fixed_new()
+  var dst: FixedArray[u8, 1]=fixed_new()
+  state[0]=99
+  for i in 0..<9:
+    var n: u32=18
+    events[0]=0
+    events[6]=1
+    events[8]=0
+    events[10]=1
+    events[12]=2
+    if i==0: n=0
+    if i==1: n=17
+    if i==2: n=12
+    if i==3: events[0]=1
+    if i==4: events[0]=2
+    if i==5: events[6]=3
+    if i==6: events[6]=2
+    if i==7: events[8]=2
+    if i==8: events[10]=2
+    let r=cs_cst_query(events: events.as_slice().take(n), text: b"x", offset: 0, edit stack: stack.as_mut_slice(), edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())
+    if r.status!=CS_NONE or state[0]!=99: return false
+  events[10]=1
+  let short=cs_cst_query(events: events.as_slice(), text: b"x", offset: 0, edit stack: stack.as_mut_slice(), edit state: state.as_mut_slice().take_mut(3), edit dst: dst.as_mut_slice())
+  return short.status==CS_NONE and state[0]==99

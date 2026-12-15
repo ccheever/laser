@@ -307,16 +307,16 @@ and alternatives. Associated methods are qualified by receiver.
 
 | Rust item | K counterpart | Owner |
 | --- | --- | --- |
-| `mod cst` | `cst/` | cst |
+| `mod cst` | `cursor/cst.lsrk` | cst |
 | `SyntaxKind { Root, Block, BraceBlock, IndentBlock, ParenGroup, BracketGroup, BraceGroup, Line, SlashdashItem, ComponentDecl, StyleDecl, ApiDecl, AssertDecl, AssertScenario, PreviewDecl, AppDecl, DataDecl, FragmentDecl, QueryDecl, ChromeBlock, ElementNode, ParenArgs, Attr, StyleRow, StateBlock, PartBlock, MediaBlock, OptionalType, GenericArgs, UnitLiteral, TernaryExpr, HoleExpr, Whitespace, Newline, Comment, Slashdash, Ident, Number, Str, Template, HexColor, AtIdent, Punct, Error }` | `CsSyntaxKind` | concrete tree |
 | `CstToken(kind, text, start, end, line, col)` | `CsCstToken` | concrete tree |
 | `CstChild { Token(arg0), Node(arg0) }` | `CsCstChild` | concrete tree |
 | `CstNode(kind, address, children, start, end)` | `CsCstNode` | concrete tree |
-| `CstNode::text(self)` | `cs_cst_node_text` | concrete tree |
-| `CstNode::token_count(self)` | `cs_cst_node_token_count` | concrete tree |
-| `CstNode::node_count(self)` | `cs_cst_node_node_count` | concrete tree |
-| `CstNode::is_balanced(self)` | `cs_cst_node_is_balanced` | concrete tree |
-| `CstNode::node_at(self, offset)` | `cs_cst_node_node_at` | concrete tree |
+| `CstNode::text(self)` | `cs_cst_node_text` and `cs_cst_query` | concrete tree |
+| `CstNode::token_count(self)` | `cs_cst_node_token_count` and `cs_cst_query` | concrete tree |
+| `CstNode::node_count(self)` | `cs_cst_node_count` and `cs_cst_query` | concrete tree |
+| `CstNode::is_balanced(self)` | `cs_cst_node_is_balanced` and `cs_cst_query` | concrete tree |
+| `CstNode::node_at(self, offset)` | `cs_cst_node_node_at` and `cs_cst_query` | concrete tree |
 | `lex_cst(src)` | `cs_lex_cst` | concrete tree |
 | `is_known_unit(unit)` | `cs_cst_is_known_unit` | concrete tree |
 | `parse_cst(src)` | `cs_parse_cst` | concrete tree |
@@ -771,7 +771,7 @@ again in Node. Only a successful run writes [evidence.json](evidence.json).
 
 Scaffolding measured with wc -l comprises 2,755 lines in check.sh and
 the top level of oracle/, plus 265 lines in oracle/adapter/. The cursor
-check and oracle add 5,695 lines, including its adapter. The compiler
+check and oracle add 6,015 lines, including its adapter. The compiler
 emits bindings in scratch. None of these lines count as ported.
 
 Leave CS_SHARD_CACHE unset for a clean audit. During overlapping merge

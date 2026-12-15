@@ -211,7 +211,7 @@ the parser still supplies the result of parsing the slipped program. The adapter
 preorder rows directly to cs_measure_edit_geometry. The K result
 reports changed lines, the slip result and balanced exact round-trip.
 The Wasm harness checks all three fields against the original Rust
-results. Hand-constructed Rust trees retain their own instance methods.
+results. Hand-constructed trees use the query stream below.
 
 ## Function and action signatures
 
@@ -532,3 +532,22 @@ cs_p_method_plan consumes the cached token loan and the exclusive
 end position. Supply nine edit words and the name length plus four
 bytes. cs_p_view_plan emits one diagnostic reference, three replacement
 words and the explanation. Publish them as a pair on success.
+
+## Querying a tree after editing public fields
+
+The compact tree uses contiguous ranges into the immutable source.
+For a caller's edited tree use cs_cst_query. Encode preorder events
+in groups of six u32 words. Tag 0 opens a node and carries its kind,
+then the low and high halves of its start and end byte offsets. Tag 1
+identifies a leaf and uses words 2 and 4 for the start and end in
+the byte loan. Tag 2 closes the node. Zero unused words. Token text
+need not agree with the source offsets or be contiguous.
+
+Loan one stack word per level and four state words. On success
+state holds the node count, leaf count, matching preorder node ID
+or CS_NONE, and balance as zero or one. The result value is the
+initialized output byte length. Discard partial text on failure.
+State remains unchanged for malformed events and short loans.
+K checks the first and last direct children of each delimiter
+group. A covering sibling takes precedence over all later siblings,
+even when offsets overlap or range order has changed.

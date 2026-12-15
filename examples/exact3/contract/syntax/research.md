@@ -1000,3 +1000,25 @@ three arms. Preserving the message offset alone did not fix the
 failure. Separate output rows for the second call preserved the
 earlier fixture's sentinel checks on subsequent cases. See
 scratch/repair-abi/{readonly,build,offset,reused-state,strong}.log.
+
+## Querying editable CST nodes
+
+A user may change the public children or their token text. The
+original compact range queries assume unmodified parser output.
+The new stream path computes text, counts, balance and offset
+lookup for the public form. The scratch adapter translates each
+borrow to a preorder stream and maps the answer back to the
+original node reference. It still pays to encode the entire tree
+for each instance call. No performance claim follows from these
+checks. The grammar outside cst.rs still supplies parser events
+and the parse outcome for slipped input.
+
+The initial 228 Rust projections missed a high-word shift change
+on the start offset. The query_high mutant passed 1/1 checks.
+Added the byte before the large offset to all 38 trees. All 266
+Rust projections now match on the three builds and Wasm. All 70
+parity tests passed, including malformed streams and capacity
+refusals. The rerun rejected 21 targeted changes including the
+shift. Lean approved 1,613 of 2,702 sites on both targets with
+1,089 residual. Native integration passed 167 syntax tests and
+one dependent test. Logs are in scratch/cst-query.

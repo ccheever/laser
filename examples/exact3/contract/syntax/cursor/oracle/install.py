@@ -118,3 +118,5 @@ replace("parser/migration.rs", "    /// Read the original digits", "pub(crate) f
         (adapter / "repair_adapter.rs").read_text() + "\n")
 replace("parser/migration.rs", "        let lines: Vec<_> = src.lines().collect();", "    if lexed.is_empty()",
         (adapter / "margins.rs").read_text())
+replace("cst.rs", "impl CstNode {", "/// Tokenize `src` into a byte-exact stream",
+        (adapter / "public_tree.rs").read_text() + "\n")

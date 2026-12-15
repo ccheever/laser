@@ -597,3 +597,28 @@ const methodCases=repairCases("methods",(u32,bytes,span)=>{
 })
 console.log(spelling,"Wasm spelling cases,",numbers,"numbers,",marginCases,
   "margins,",retirements,"retired views,",methodCases,"method edits matched")
+const edited=repairCases("edited",(u32,bytes,span)=>{
+  const length=u32(), stream=new Uint32Array(mem.buffer,leaves,length)
+  for(let i=0;i<length;i++) stream[i]=u32()
+  const text=bytes(), offset=BigInt(u32())+(BigInt(u32())<<32n)
+  const expected=span(), payload=bytes()
+  mem.set(text,source)
+  offsets.fill(42)
+  function request(limit,n) {
+    assert.equal(api.laser_cs_cst_query(pair(0,leaves,length),pair(1,source,text.length),offset,
+      pair(2,stack,limit),pair(3,events,4),pair(4,addr,n),out),0)
+  }
+  request(0,payload.length)
+  assert.equal(words[24],3)
+  assert.deepEqual([...offsets.slice(0,4)],[42,42,42,42])
+  if(payload.length) {
+    request(64,payload.length-1)
+    assert.equal(words[24],6)
+    assert.deepEqual([...offsets.slice(0,4)],[42,42,42,42])
+  }
+  request(64,payload.length)
+  assert.deepEqual([words[24],words[25]],[0,payload.length])
+  assert.deepEqual([...offsets.slice(0,4)],expected)
+  assert(mem.subarray(addr,addr+payload.length).equals(payload))
+})
+console.log(edited,"Wasm public CST queries matched")
