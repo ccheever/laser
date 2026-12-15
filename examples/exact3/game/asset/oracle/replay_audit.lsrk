@@ -270,3 +270,140 @@ fn ga_replay_soundwrite(b: Slice[u8]) -> bool:
 	let code=ga_write_sound(rate: b.read_u32_le(0), channels: as_u32(b[4]), packed: as_u32(b[5]), src: b.tail(8).take(n*2), edit dst: dst.as_mut_slice().take_mut(size))
 	if b[6]==1: return code!=0
 	return code==0 and ga_same(a: b.tail(8+n*2), b: dst.as_slice().take(size))
+
+// Round 3. A shelf's find with its seed: only FrameUnchecked (tag 15)
+// lifts a grid's last row, and Rust's tall sheet can overflow u32. An
+// array lookup (placed) compares x, y, w and h only.
+fn ga_replay_shelfframe(b: Slice[u8]) -> bool:
+	var shelf: FixedArray[u64,27]=fixed_new()
+	shelf[0]=1
+	shelf[1]=as_u64(b[5])
+	var e: FixedArray[u64,17]=fixed_new()
+	var r: FixedArray[u32,8]=fixed_new()
+	let array=b[6]==1
+	let code=ga_find(cat: b.tail(40), shelf: shelf.as_slice(), id: 9, frame: b.read_u32_le(1), array:, edit e: e.as_mut_slice(), edit r: r.as_mut_slice())
+	if code!=as_u32(b[7]): return false
+	if code!=1: return true
+	var j: u32=0
+	if array: j=2
+	while j<8:
+		if array and j>=6: return true
+		if r[j]!=b.read_u32_le(8+j*4): return false
+		j+=1
+	return true
+
+// Round 3. A seeded picture header: [tag, code, wire].
+fn ga_replay_seededwire(b: Slice[u8]) -> bool:
+	var info: FixedArray[u32,12]=fixed_new()
+	let code=ga_picture(b: b.tail(2), seed: as_u32(b[0]), edit info: info.as_mut_slice())
+	if b[1]==0: return code==0
+	return code==819+as_u32(b[1])
+
+// Round 3. Pixels of a picture whose public width and height a caller
+// changed: [w, h, y, op, status, n, out, wire]. Status 101 to 104 are
+// Rust's panics: bounds (840), copy_from_slice (842), zero chunk (843)
+// and multiply (841).
+fn ga_replay_resized(b: Slice[u8]) -> bool:
+	var info: FixedArray[u32,12]=fixed_new()
+	let n=b.read_u32_le(14)
+	let wire=b.tail(18+n)
+	if ga_picture(b: wire, seed: 0, edit info: info.as_mut_slice())!=0: return false
+	info[0]=b.read_u32_le(0)
+	info[1]=b.read_u32_le(4)
+	let y=b.read_u32_le(8)
+	var above: FixedArray[u8,256]=fixed_new()
+	var dst: FixedArray[u8,4096]=fixed_new()
+	var code: u32=0
+	if b[12]==0:
+		code=ga_pixels(b: wire, info: info.as_slice(), y: 0, rows: info[1], prior: 2, above: b"", edit dst: dst.as_mut_slice().take_mut(n))
+	else:
+		var prior: u32=0
+		if y>0: prior=1
+		let pitch=info[0]*4
+		if pitch>256: return false
+		var i: u32=0
+		while i<pitch:
+			above[i]=7
+			i+=1
+		code=ga_pixels(b: wire, info: info.as_slice(), y:, rows: 1, prior:, above: above.as_slice().take(prior*pitch), edit dst: dst.as_mut_slice().take_mut(n))
+	var status: u32=0
+	if code==840: status=101
+	else if code==842: status=102
+	else if code==843: status=103
+	else if code==841: status=104
+	else if code!=0: status=code-819
+	if status!=as_u32(b[13]): return false
+	if status!=0: return true
+	return ga_same(a: b.tail(18).take(n), b: dst.as_slice().take(n))
+
+// Round 3. A lookup on a caller-built rectangle entry: [first, count,
+// mode, key, found, rect words, catalogue].
+fn ga_replay_rectpast(b: Slice[u8]) -> bool:
+	var e: FixedArray[u64,17]=fixed_new()
+	var r: FixedArray[u32,8]=fixed_new()
+	e[7]=1
+	e[15]=as_u64(b.read_u32_le(0))
+	e[16]=as_u64(b.read_u32_le(4))
+	let cat=b.tail(50)
+	let found=ga_rect(b: cat, base: 28+cat.read_u32_le(8)*64, available: cat.read_u32_le(12), e: e.as_slice(), mode: as_u32(b[8]), key: b.read_u64_le(9), seed: 0, edit r: r.as_mut_slice())
+	if found!=as_u32(b[17]): return false
+	if found==0: return true
+	var j: u32=0
+	while j<8:
+		if r[j]!=b.read_u32_le(18+j*4): return false
+		j+=1
+	return true
+
+// Round 3. A picture arrival: [mode, a, b, staging, widest, digest,
+// catlen, cat, rec]. Mode 0: take before and after a record (a and b, one
+// for none), the staging and widest row. Mode 1: admission's code (a).
+fn ga_replay_picturetake(b: Slice[u8]) -> bool:
+	let nc=b.read_u32_le(19)
+	let cat=b.tail(23).take(nc)
+	let rec=b.tail(23+nc)
+	let digest=b.read_u64_le(11)
+	var sh: FixedArray[u64,27]=fixed_new()
+	var s: FixedArray[u64,16]=fixed_new()
+	var order: FixedArray[u32,2]=fixed_new()
+	var slots: FixedArray[u32,26]=fixed_new()
+	var transfers: FixedArray[u32,2]=fixed_new()
+	var sizes: FixedArray[u32,4]=fixed_new()
+	var bound: u32=4294967295
+	if b[0]==0 and b.read_u32_le(3)<1024: bound=b.read_u32_le(3)
+	let _=ga_begin(cat:, models: false, group: gd_fnv1a(b"start"), bound:, edit shelf: sh.as_mut_slice(), edit s: s.as_mut_slice(), edit order: order.as_mut_slice().take_mut(0), edit slots: slots.as_mut_slice().take_mut(0))
+	let _=ga_storage(s: s.as_slice(), edit sizes: sizes.as_mut_slice())
+	let n0=sizes[0]
+	let n1=sizes[1]
+	if n0>2 or n1>26: return false
+	if ga_begin(cat:, models: false, group: gd_fnv1a(b"start"), bound:, edit shelf: sh.as_mut_slice(), edit s: s.as_mut_slice(), edit order: order.as_mut_slice().take_mut(n0), edit slots: slots.as_mut_slice().take_mut(n1))!=0: return false
+	if b[0]==1:
+		let code=ga_admit(cat:, b: rec, digest:, animated: false, edit s: s.as_mut_slice(), edit order: order.as_mut_slice().take_mut(n0), edit slots: slots.as_mut_slice().take_mut(n1), edit transfers: transfers.as_mut_slice().take_mut(n0))
+		if b[1]==0: return code==0
+		return code==819+as_u32(b[1])
+	// Mode 0 gives both records: the first's length, then each.
+	if (ga_take(edit s: s.as_mut_slice(), order: order.as_slice().take(n0), edit slots: slots.as_mut_slice().take_mut(n1))==GA_NONE)!=(b[1]==1): return false
+	let first=rec.tail(4).take(rec.read_u32_le(0))
+	let second=rec.tail(4+first.len)
+	if ga_admit(cat:, b: first, digest:, animated: false, edit s: s.as_mut_slice(), edit order: order.as_mut_slice().take_mut(n0), edit slots: slots.as_mut_slice().take_mut(n1), edit transfers: transfers.as_mut_slice().take_mut(n0))!=0: return false
+	if ga_admit(cat:, b: second, digest: ga_hash(second), animated: false, edit s: s.as_mut_slice(), edit order: order.as_mut_slice().take_mut(n0), edit slots: slots.as_mut_slice().take_mut(n1), edit transfers: transfers.as_mut_slice().take_mut(n0))!=0: return false
+	let _=ga_storage(s: s.as_slice(), edit sizes: sizes.as_mut_slice())
+	if sizes[2]!=b.read_u32_le(3) or sizes[3]!=b.read_u32_le(7): return false
+	return (ga_take(edit s: s.as_mut_slice(), order: order.as_slice().take(n0), edit slots: slots.as_mut_slice().take_mut(n1))==GA_NONE)==(b[2]==1)
+
+// Round 3. Owners a step writes for a picture kept twice, by shelf seed:
+// [tag, count]. A keep error into a loan under 256 bytes writes nothing.
+fn ga_replay_owners(b: Slice[u8]) -> bool:
+	var sh: FixedArray[u64,27]=fixed_new()
+	var list: FixedArray[u32,8]=fixed_new()
+	var text: FixedArray[u8,255]=fixed_new()
+	sh[0]=1
+	sh[1]=as_u64(b[0])
+	sh[2]=2
+	sh[3]=1
+	sh[4]=16
+	sh[5]=16
+	sh[6]=1
+	sh[7]=16
+	sh[8]=16
+	if ga_keep_error(cat: b"", shelf: sh.as_slice(), id: 1, code: 838, edit dst: text.as_mut_slice())!=0: return false
+	return ga_owners(shelf: sh.as_slice(), id: 1, all: false, writing: true, edit list: list.as_mut_slice())==as_u32(b[1])

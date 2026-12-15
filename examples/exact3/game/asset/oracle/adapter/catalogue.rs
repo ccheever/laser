@@ -122,7 +122,11 @@ impl<'a> Catalogue<'a> {
         {
             0 => None,
             1 => Some(record::rect_value(r)),
-            _ => panic!("seeded unchecked rectangle"),
+            // RectsUnchecked: Rust slices past its rectangle table.
+            _ => {
+                let at = (fields(e)[15] + key) * 32;
+                panic!("range end index {} out of range for slice of length {}", at + 32, self.info[1] as u64 * 32)
+            }
         }
     }
     pub fn rect(&self, e: &Entry, i: u32) -> Option<Rect> {

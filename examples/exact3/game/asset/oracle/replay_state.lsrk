@@ -29,7 +29,7 @@ fn ga_write_steps(b, cat, wire: Slice[u8], times: u32, edit s: Slice[u64], edit 
 		if (status==1)!=(b[p]==1) or ga_ready(shelf: sh)!=(b[p+1]==1): return false
 		if ga_complete(s)!=(b[p+2]==1): return false
 		for j in 0..<2:
-			if ga_find(cat:, shelf: sh, id:, frame: 0, array: j==1, edit e: e.as_mut_slice(), edit r: rect.as_mut_slice())!=(b[p+3+j]==1): return false
+			if ga_find(cat:, shelf: sh, id:, frame: 0, array: j==1, edit e: e.as_mut_slice(), edit r: rect.as_mut_slice())!=as_u32(b[p+3+j]): return false
 		if s[6]!=ga_long(b:, p: p+5): return false
 		p+=13
 	return p==48+2*(25*times+13)

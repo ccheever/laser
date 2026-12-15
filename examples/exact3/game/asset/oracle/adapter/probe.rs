@@ -113,6 +113,7 @@ fn main() {
     public_fields();
     accessors();
     staging_after_bound();
+    frame_unchecked();
     declarations::compare();
     let path = std::hint::black_box("tiles/é#oak#north");
     let rect = Rectangle::named(path);
@@ -303,5 +304,60 @@ fn staging_after_bound() {
             out
         });
         println!("staging {seed:?} {bound:?} {}", r.unwrap_or_else(|_| "panic".into()));
+    }
+}
+
+// FrameUnchecked changes only a shelf's find: a catalogue read with that
+// seed still bounds a grid's frames, and the shelf's tall sheet can
+// overflow u32 on either of two operations.
+fn frame_unchecked() {
+    for (cols, rows) in [(2, 2), (1, 2)] {
+        frame_unchecked_grid(cols, rows);
+    }
+}
+fn frame_unchecked_grid(cols: u32, rows: u32) {
+    use asset::{
+        catalogue, record::{self, Cut, ReadSeed, Sampling}, Arrival, Catalogue, Cells, Entry, Place, Shelf, NAMED, START,
+    };
+    let px: Vec<u8> = (0..16 * 16 * 4).map(|i| (i * 5) as u8).collect();
+    let rec = record::write_picture([16, 16], Sampling::Nearest, 0, Cut::Grid { cols, rows }, &px);
+    let mut h = exact_game_core::data::Hasher::new();
+    h.bytes(&rec);
+    let entry = Entry {
+        handle: 9,
+        digest: h.finish(),
+        group: START,
+        bytes: rec.len() as u32,
+        kind: asset::Kind::Picture,
+        place: Place::Nearest,
+        sampling: Sampling::Nearest,
+        border: 0,
+        layer: 0,
+        origin: [0, 0],
+        size: [16, 16],
+        cells: Cells::Grid([cols, rows]),
+        keepers: 0,
+    };
+    let cat = catalogue::write(16, [1, 0], &[entry], &[]);
+    let frames = [0, 3, 4, 5, 7, 1 << 28, (1 << 29) - 1, 1 << 29, u32::MAX - 1, u32::MAX, NAMED | 1];
+    let c = Catalogue::read_seeded(&cat, ReadSeed::FrameUnchecked).unwrap();
+    for f in frames {
+        println!("unchecked catalogue {cols} {f} {:?} {:?}", c.rect(&entry, f), c.frame(&entry, f));
+    }
+    for seed in [None, Some(ReadSeed::FrameUnchecked), Some(ReadSeed::RectsUnchecked), Some(ReadSeed::OwnAsArray)] {
+        let shelf = Shelf::default();
+        if let Some(s) = seed {
+            shelf.seed(s);
+        }
+        let mut a = Arrival::begin(&shelf, cat.clone(), u32::MAX).unwrap();
+        a.record(entry.digest, rec.clone()).unwrap();
+        while a.step(&mut |_, _, _| ()) == Ok(false) {}
+        for f in frames {
+            let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                format!("{:?} {:?}", shelf.find(9, f), shelf.placed(9, f))
+            }));
+            let text = r.unwrap_or_else(|p| format!("panic {:?}", p.downcast_ref::<&str>().map(|s| s.to_string()).or_else(|| p.downcast_ref::<String>().cloned())));
+            println!("unchecked shelf {cols} {seed:?} {f} {text}");
+        }
     }
 }

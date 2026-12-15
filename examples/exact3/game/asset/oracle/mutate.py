@@ -53,7 +53,7 @@ mutations=[
 ('kind','decl','ty.len==5 and ty.eq_at(0,b"Model")','ty.len==4 and ty.eq_at(0,b"Model")'),
 ('registration','registration','resource[2]=1','resource[2]=0'),
 ('errors','errors','if code==837: return ga_copy','if code==840: return ga_copy'),
-('prior','row','above.len!=pitch','above.len<pitch'),
+('prior','row','as_u64(above.len)!=stride','as_u64(above.len)<stride'),
 ('store','bundle','desc[1]=p','desc[1]=0'),
 ('metrics','bundle','m[3]+=size','m[3]+=size+1'),
 ('bundle','bundle','if b.len<8: return 820','if b.len<8: return 821'),
