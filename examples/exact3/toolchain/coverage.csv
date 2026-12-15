@@ -1,9 +1,9 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 toolchain/src/app_exchange.rs,427,src,untouched,0,,Assigned to client
 toolchain/src/backup.rs,289,src,untouched,0,,Assigned to publish
-toolchain/src/cache.rs,385,src,untouched,0,,Assigned to storage
+toolchain/src/cache.rs,385,src,partial,1,storage/cache.lsrk storage/confined.lsrk,"Unix lock, key and stamp comparisons, stage spelling and age. Marker codec and installation pending."
 toolchain/src/cache_update.rs,230,src,untouched,0,,Assigned to client
-toolchain/src/cache_windows.rs,130,src,untouched,0,,Assigned to storage
+toolchain/src/cache_windows.rs,130,src,partial,1,storage/cache.lsrk,"K converts file ticks, NT calls unported."
 toolchain/src/cache_windows_tests.rs,162,test,untouched,0,,Assigned to storage
 toolchain/src/catalog.rs,1194,src,untouched,0,,Assigned to catalog
 toolchain/src/catalog_anchor_tests.rs,46,test,untouched,0,,Assigned to catalog
@@ -14,7 +14,7 @@ toolchain/src/http.rs,510,src,untouched,0,,Assigned to transport
 toolchain/src/ledger.rs,95,src,untouched,0,,Assigned to publish
 toolchain/src/ledger_tests.rs,11,test,untouched,0,,Assigned to publish
 toolchain/src/lib.rs,674,src,untouched,0,,Assigned to archive
-toolchain/src/local.rs,583,src,untouched,0,,Assigned to storage
+toolchain/src/local.rs,583,src,partial,1,storage/local.lsrk storage/confined.lsrk,"K owns confined reads, limits and identity primitives. OS calls and physical backing in driver. Resolution and checked records pending."
 toolchain/src/local_windows.rs,142,src,untouched,0,,Assigned to storage
 toolchain/src/main.rs,281,src,untouched,0,,Assigned to archive
 toolchain/src/origin.rs,88,src,untouched,0,,Assigned to publish
