@@ -180,3 +180,42 @@ passed on that version. They covered seven budget categories, 22 caps
 tests, issue format and 1,840 references in 36,140 files with zero
 errors or unchecked references. The lane report retains the earlier
 failure output.
+
+## Moving native lifetimes into K
+
+The preceding integrated result describes the first macOS build.
+The second pass uses the host-request pattern from WORKAROUNDS item 17.
+The earlier shim chose when to create and release CF objects and when to
+borrow a result. The new aa_sec_step asks for each effect and controls
+the lifetime of the returned creation reference. A query retains the
+service and account. After the retain, K releases account then service.
+A successful copy gets a length request. Only a nonempty result gets a
+byte read. On failure there is no attempt to read or free a result
+that the framework did not return. Change attributes, query and input
+data have separate release requests in reverse order. An implicit Drop
+is a fallback for a panicking hook. The generated bindings never carry
+a native pointer.
+
+To observe this in Rust, the oracle compiles the original implementation
+from Owned through the end of the SecOps implementation with recording
+functions in place of the Apple imports. Each operation sees zero,
+positive and negative statuses. The copy also sees zero, one and three
+bytes with a NUL and invalid UTF-8. The recorder checks dictionary values,
+object identities and the exact copied payload. It records all creation,
+call, read and release events plus ordered dictionary keys. The replay
+compares those vectors to K. The separate bridge probe builds the same
+recorder against the adapter. The stub object identifiers in this probe
+are opaque and never dereferenced. The original Swift and framework
+integration tests remain separate from this comparison.
+
+The initial scan of the assembled replay found no duplicate top-level
+names, f32 arithmetic, signed 64-bit slices or arenas. The largest
+fixed array is 16,000 bytes in the unchanged grants Unicode provider.
+The three nonliteral comparisons in the replay now use an explicit
+length check and gr_eq. The remaining one is in the shared OAuth
+provider. Its decoded keys of equal length must compare by content.
+New Rust vectors distinguish a and percent-encoded b from a and
+percent-encoded a. The shared file stays byte-identical. The compiler
+now rejects unknown names and oversize wasm frames. No apple/auth entry
+appeared in SILENT-FINDINGS or STALE-BASE. Native record imports would
+still leave private transitive helpers unresolved.
