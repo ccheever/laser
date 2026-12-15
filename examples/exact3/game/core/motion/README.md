@@ -44,7 +44,7 @@ and CARGO_TARGET_DIR set. It needs no Rust source. It rebuilds the math
 expander and checks the committed sampling.lsrk before building native
 and Wasm libraries with Lean. Edit sampling.def to change sampling.
 Use the expander in the build output directory to regenerate the checked
-source. Node runs the Wasm tools. The compiler revision comes from the coordinated compiler-pin file,
+source. Node runs the Wasm tools. The compiler revision comes from K_PIN, the coordinated compiler-pin file,
 COMPILER_PIN or the Git checkout containing LASER. Set COMPILER_PIN
 when using a standalone binary outside a coordinated checkout.
 
@@ -69,18 +69,37 @@ A caller can retain no row cursor across mutation. There is no global
 registry or persistent host address.
 
 The adapter supplies backing storage, Rc uniqueness, registration and
-look traversal in Rust. It turns K offsets into owned diagnostic values.
+look traversal in Rust. Debug builds preserve the borrowed Owner in
+Sim::running with a cache of decoded owners tied to one published root.
+K selects and orders rows. Publication invalidates the cache.
 The tests that compile the original shader source independently can still
 read that source. The integrated library resolves the sampling module to
 ABI calls and takes its text constant from the K expander. The rest of
 core and the dependent are ordinary Rust. Test-only projections of Looks
 do not count as a port of that group.
 
+## Checking the adapter
+
+The stock probe records Rust results first. The same probe then runs
+against the integrated library. In the test binding each successful
+native call records its symbol once per process. The check requires
+calls from the unmodified core tests and separately from the probes.
+Both unmodified Rust implementations fail this check even with identical
+answer bytes. The release library contains no test markers.
+
+The native differential compares one million triples of fraction, f32
+and colour results. It checks NaNs by class and all other bits exactly,
+including signed zero. A second loop body publishes and reads back one
+million opaque binary owner keys. Motion has no runtime text parser.
+The build-time shader expander uses verbatim math, data and base sources.
+The build checks the snapshots, the generated CPU source and both sides
+of the digit-at-byte-zero rule.
+
 ## Scaffolding
 
 The differential harness, benchmark, generators, receipts and K tests
-directly under oracle/ contain 2,025 source lines. The forwarding adapter
-under oracle/adapter/ contains 332 lines. The check driver adds 58 lines.
+directly under oracle/ contain 2,299 source lines. The forwarding adapter
+under oracle/adapter/ contains 451 lines. The check driver adds 72 lines.
 These counts exclude generated build output, pinned data and production K.
 The [frame vectors](oracle/frames.csv) include a digest of every staged and
 running row. [Phase ranges](oracle/ranges.txt) list duration, curve tag and
@@ -98,7 +117,7 @@ existing CARGO_TARGET_DIR. Write the TSV files outside the checkout.
 ```bash
 while IFS= read -r file; do
     name=${file%.lsrk}
-    kmutate "$file" --root . --run "python3 oracle/audit.py $name" \
+    kmutate "$file" --root . --timeout 60 --run "python3 oracle/audit.py $name" \
         --out "$CARGO_TARGET_DIR/$name.tsv"
 done < join
 ```
@@ -115,3 +134,7 @@ including timeouts. Follow-up tests run in the focused mutation command.
 Run `python3 oracle/audit.py index` and `python3 oracle/audit.py sampling`
 to exercise all of them without seeding faults. The command needs the
 compiler and the local fixtures only.
+
+The [current mutation ledger](oracle/update5-mutations.tsv) records the
+new trials and their follow-ups. See [the audit response](AUDIT-RESPONSE.md)
+for the mapping from both reports to checks.

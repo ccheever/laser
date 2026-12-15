@@ -17,5 +17,16 @@ pub fn test_gc_mix_extremes() -> bool:
 	let t: f32=2.0
 	let phase: f32=131072.0
 	if f32_to_bits(gc_sampling_exact_lerp(a:,b:,t:))!=2136122890: return false
+	if f32_to_bits(gc_sampling_exact_lerp(a: b,b: a,t:))!=4284099576: return false
+	if f32_to_bits(gc_sampling_exact_lerp(a: -a,b: -b,t:))!=4283606538: return false
+	if f32_to_bits(gc_sampling_exact_lerp(a: -b,b: -a,t:))!=2136615928: return false
 	let f=gc_sampling_exact_track_fraction(tick_lo: 0,tick_hi: 0,phase:,start_lo: 0,start_hi: 0,start_phase: 0,ticks: 100000,curve: 0,full: true)
 	return f32_to_bits(f)==1065353216
+
+// Rust exact_track_fraction, phase carry in full precision. The carry
+// moves the tick for comparisons, but it is already present in phase.
+pub fn test_gc_full_phase_carry() -> bool:
+	let one: f32=1.0
+	let a=gc_sampling_exact_track_fraction(tick_lo: 0,tick_hi: 0,phase: one,start_lo: 0,start_hi: 0,start_phase: 0,ticks: 10,curve: 0,full: true)
+	let b=gc_sampling_exact_track_fraction(tick_lo: 5,tick_hi: 0,phase: one,start_lo: 0,start_hi: 0,start_phase: 65535,ticks: 7,curve: 0,full: true)
+	return f32_to_bits(a)==0x3dcccccd and f32_to_bits(b)==0x3f36db92

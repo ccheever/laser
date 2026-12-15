@@ -45,3 +45,13 @@ when a later subtraction would have failed. A known started track and a
 16-bit start phase respectively already satisfy these conditions.
 For deadline tables the ABI refuses any slice length above u32::MAX.
 Storage and key counts are checked before narrowing on both sides.
+
+Each loan allows at most 4,294,967,295 words of eight bytes each.
+A row-aligned extent can use at most 4,294,967,280 words. Native Rust
+can describe larger allocations with usize. This portable layout shares
+the u32 limit across backends, with lower physical limits on wasm32.
+Stage returns 1 for an unrepresentable new extent. Seal returns 0.
+Neither publishes the pending changes. Empty or short roots give
+false for replay and running, zero for end and unchanged capacity for
+retain. The header and links are opaque. Pass only buffers initialized
+and maintained through these operations.
