@@ -138,6 +138,7 @@ Import `shared/strings.lsrk` for `lib.rs`, `property_corpus.rs`, `gate.rs`. Use 
 * For `property_corpus.rs`, replace `property::Report` with `DtReport` via `shared/property_rows.lsrk`. Use `dt_property_report_` with add, find, set. Group the per-property counters, failures and judged map.
 * For `lib.rs`, replace `shrink::seen` with `DtSeen` via `shared/visitors.lsrk`. Use `dt_seen_` with apply. Tag 0 discards observations. Tag 1 queues each observed candidate for the suggestion pass.
 * For `lib.rs`, replace `script::Expect` with `DtExpect` via `shared/cases.lsrk`. Use `dt_expect_row_` with add, find, set. Select State, Text or Tree with the operator and ordered value list.
+* For `lib.rs`, replace `compare::Batch` with `DtCompareBatch` via `shared/outcomes.lsrk`. Use `dt_compare_batch_` with add, find, set. Retain parallel verdict slots and the compact prepared sequence.
 
 ### validation
 

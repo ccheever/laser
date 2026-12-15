@@ -64,3 +64,28 @@ pub fn dt_lean_case_row_set(edit rows: Arena[DtLeanCase], id: u32, value: DtLean
 	requires id<rows.len
 	rows[id]=value
 	return true
+
+// compare::Batch. Retain parallel verdict slots and the compact prepared sequence.
+pub record DtCompareBatch:
+	done: u32
+	ready: u32
+
+pub fn dt_compare_batch_find(rows: Arena[DtCompareBatch], done: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.done==done: return i
+	return 0xffffffff
+
+pub fn dt_compare_batch_add(edit rows: Arena[DtCompareBatch], value: DtCompareBatch, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_compare_batch_set(edit rows: Arena[DtCompareBatch], id: u32, value: DtCompareBatch) -> bool:
+	requires id<rows.len
+	rows[id]=value
+	return true

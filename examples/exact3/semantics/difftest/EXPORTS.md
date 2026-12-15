@@ -98,3 +98,4 @@ beside each source shows exact call labels and imports.
 | `Gen.sends` | [generator](shared/generator.lsrk) | `DtGenSends` | `dt_gen_sends_` | add, find, set | Retain each action’s ordered mutation list by declaration index. |
 | `Gen.writes` | [generator](shared/generator.lsrk) | `DtGenWriteSet` | `dt_gen_write_set_` | put, find | Map action names to their ordered write lists by name rank. |
 | `gen::Mutation` | [generator](shared/generator.lsrk) | `DtGenMutation` | `dt_gen_mutation_` | add, find, set | Keep the slot, source name, argument types and queue permission. |
+| `compare::Batch` | [outcomes](shared/outcomes.lsrk) | `DtCompareBatch` | `dt_compare_batch_` | add, find, set | Retain parallel verdict slots and the compact prepared sequence. |
