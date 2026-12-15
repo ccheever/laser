@@ -23,6 +23,8 @@ def run(args, log, *, expected_failure=False, **kwargs):
     p = subprocess.run(args, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, **kwargs)
     (S / log).write_text(p.stdout)
     cmd = " ".join(map(str, args)).replace(str(S), "$GM_WORK").replace(laser, "$LASER")
+    if "cwd" in kwargs:
+        cmd = "cd " + str(kwargs["cwd"]).replace(str(S), "$GM_WORK") + " && " + cmd
     commands.append(dict(command=cmd, exit=p.returncode))
     if bool(p.returncode) != expected_failure:
         print(p.stdout[-4000:], file=sys.stderr)
@@ -106,7 +108,7 @@ def harvest():
     (src / "gm_resolve.rs").write_text("use super::*;\n"+host[begin:])
     from integration import link
     shutil.copyfile("oracle/adapter/timestamps.rs", src / "gm_candidate.rs")
-    link(tree, ["counter","sampling"])
+    link(tree, ["joined"])
     add_module(tree, "gm_oracle_memory", "oracle/memory.rs")
     shutil.copyfile("oracle/feedback.rs", tree / "metal/src/gm_feedback.rs")
     with (tree / "metal/src/gm_oracle.rs").open("a") as f:
@@ -215,10 +217,14 @@ if mode == "replay":
     test()
     sys.exit()
 vendors = check_vendor()
+from join import joined, run_groups
+full = mode in ("check","record")
+landed = run_groups(S, run) if full else {}
 lean = build(files)
+combined = joined(S, run, full)
 if mode in ("smoke", "integrate"):
     from integration import integrate
-    print(integrate(workspace("integrated"), lean, cargo, run, mode == "smoke"))
+    print(integrate(workspace("integrated"), ["joined"], cargo, run, mode == "smoke"))
     sys.exit()
 if mode == "bench":
     if mac:
@@ -238,10 +244,10 @@ integration = "not run (Apple-only Metal)"
 if mac:
     from integration import integrate, bypass
     tree = workspace("integrated")
-    integration = integrate(tree, lean, cargo, run)
+    integration = integrate(tree, ["joined"], cargo, run)
     integration["bypass_rejected"] = bypass(tree, cargo, run)
     print(integration)
-evidence = dict(inventory=inventory(), vendor_blobs=vendors, compiler=os.environ["K_PIN"], exact3=os.environ["EXACT3_PIN"],
+evidence = dict(inventory=inventory(), joined=combined, group_checks=landed, vendor_blobs=vendors, compiler=os.environ["K_PIN"], exact3=os.environ["EXACT3_PIN"],
                 rustc=run(["rustc", "--version"], "rustc.log").strip(),
                 host=[platform.system(),platform.machine()], commands=commands, rung1=lean,
                 rung2=dict(oracle=oracle, vectors=counts, **replay, refused=refused), rung3=integration)
