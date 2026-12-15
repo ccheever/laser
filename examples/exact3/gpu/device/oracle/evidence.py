@@ -24,7 +24,6 @@ all_arms=wire['passed']+ordinary['passed']+len(large['whole'])+scenes
 total=sum(1 for _ in split())
 expected={i for i,(k,pkt) in enumerate(split()) if k in (3,7) and len(pkt)>10000}
 assert len(expected)==16 and expected=={r['vector'] for r in large['whole']}
-assert not large['reduced']
 assert large['passed']==len(expected) and all_arms==total
 assert scenes==19914
 files=Path('oracle/committed')

@@ -65,22 +65,28 @@ The following cases guard the reviewer's examples.
 
 ## F4. Large cases
 
-The original 600-second timeout on 37209 stopped the old batch. Each of
-the 16 original packets still runs in full with native K, forced-check
-ASan/UBSan and Wasm. [reduce.rs](oracle/reduce.rs) produces a separate
-small packet for each three-arm job. It checks the original decision
-and refusal text and recomputes counters and indices with Rust.
+Each of the 16 validation vectors over 10,000 bytes now runs whole, with
+no reduction, as its own three-arm `laser test` job (native -O3, forced
+ASan/UBSan, Pilot). `oracle/arms.py large` gives each job a word loan
+sized from native replay. With compiler 9d7587d8 and the current
+harness each job took 12 to 16 seconds. In the audited run (compiler
+dc92ac9b, one batch) 37209 hit the 600-second limit. I did not isolate
+whether the compiler update or the harness change removed the cost.
+A timeout or failure is recorded against that vector, the later jobs
+still run, and `evidence.py` fails unless all 16 appear in
+`large_validation.whole`. Evidence lists the vector ID, byte size and
+word loan of every trace Pilot ran whole.
 
-| Original IDs | Retained behavior |
-|---|---|
-| 37209 | Initial bind and draw followed by the first reuse |
-| 57154–57159 | Two indexed bindings including the reversed order or bad entry, filler and sampled reads, repeated draw and second-pass refusal where present |
-| 57187–57190 | Two retained buffers and the additional draw resources |
-| 57202–57206 | One writable buffer and one other buffer, retired when the input destroys the other entries |
+| Original IDs | Bytes | Words |
+|---|---:|---:|
+| 37209 | 73,166 | 32,768 |
+| 57154–57159 | 176,172–304,278 | 126,976–155,648 |
+| 57187–57190 | 153,700–154,290 | 106,496 |
+| 57202–57206 | 153,760–256,436 | 106,496–180,224 |
 
-The large-case evidence names every packet and reports the sizes.
-No large trace earns a full-size Pilot pass. These smaller jobs check
-control flow, leaving original-scale work and capacity unproved on Pilot.
+Sizes are those of the current committed corpus, as `large.json`
+records them. The earlier reduction harness (`oracle/reduce.rs`) is
+removed because nothing depends on it.
 
 ## F5. Storage after polling
 

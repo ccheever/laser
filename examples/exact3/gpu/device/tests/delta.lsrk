@@ -55,6 +55,23 @@ pub fn test_gd_descriptor_equality() -> bool:
 	b[eb+2]=0
 	return gd_changes_equal(edit a: a.as_mut_slice(), edit b: b.as_mut_slice(), edit x: x.as_mut_slice(), edit y: y.as_mut_slice(), debug: false)==1
 
+// Staged lists of different lengths never compare equal, whichever side is shorter.
+pub fn test_gd_change_lengths() -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u32, 640]=fixed_new()
+	var b: FixedArray[u32, 640]=fixed_new()
+	var x: FixedArray[u8, 96]=fixed_new()
+	var y: FixedArray[u8, 96]=fixed_new()
+	for side in 0..<3:
+		if gd_test_delta(edit w: a.as_mut_slice(), tag: 0)==0: return false
+		if gd_test_delta(edit w: b.as_mut_slice(), tag: 0)==0: return false
+		if side==0: a[a[14]+1]=0
+		if side==1: b[b[14]+1]=0
+		let same=gd_changes_equal(edit a: a.as_mut_slice(), edit b: b.as_mut_slice(), edit x: x.as_mut_slice(), edit y: y.as_mut_slice(), debug: true)
+		if side==2 and same!=1: return false
+		if side!=2 and same!=0: return false
+	return true
+
 pub fn test_gd_view_helpers() -> bool:
 	facets no_gc, fuel
 	var w: FixedArray[u32, 160]=fixed_new()

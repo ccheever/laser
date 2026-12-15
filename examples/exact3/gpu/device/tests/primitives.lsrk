@@ -45,6 +45,8 @@ pub fn test_gd_wire_and_table_edges() -> bool:
 	if gd_kind(tag: 28)!=4 or gd_kind(tag: 31)!=9 or gd_kind(tag: 12)!=10: return false
 	if gd_error(edit dst: dst.as_mut_slice(), code: 99, mode: 0)!=0: return false
 	if gd_error(edit dst: dst.as_mut_slice(), code: 200, mode: 0)!=0: return false
+	let full=gd_error(edit dst: dst.as_mut_slice(), code: 10, mode: 0)
+	if full!=17 or dst[0]!=115 or dst[8]!=101 or dst[16]!=100: return false
 	var saw_repair=false
 	var saw_lambda=false
 	let replies=gd_examples(t: gd_Reply, web: false)

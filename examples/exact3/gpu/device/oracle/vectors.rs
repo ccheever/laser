@@ -1,7 +1,6 @@
 // Inputs come from probes. Only the unchanged debug library produces oracle answers.
 use exact_gpu_device::*;
 mod boundary;
-mod reduce;
 use std::io::{BufWriter, Read, Write};
 fn u(b: &[u8], i: usize) -> u32 {
     u32::from_le_bytes(b[i..i + 4].try_into().unwrap())
@@ -209,9 +208,6 @@ fn main() {
             }
             _ => unreachable!(),
         };
-        if kind == 3 && 12 + b.len() + answer.len() > 10000 {
-            reduce::write(id, b, &answer);
-        }
         totals[kind as usize] += 1;
         for v in [kind as u32, b.len() as u32, answer.len() as u32] {
             vectors.write_all(&v.to_le_bytes()).unwrap();

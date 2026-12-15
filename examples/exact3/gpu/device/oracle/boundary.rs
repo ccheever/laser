@@ -100,22 +100,26 @@ fn compute(groups: Vec<Handle<BindGroupLayout>>) -> Vec<Command> {
         SetComputePipeline(h(0)),
     ]
 }
+fn packet(name: &str, cmds: Vec<Command>) -> (u8, Vec<u8>) {
+    let native = name.starts_with("native/");
+    let mut v = [1u32, if native { 2048 } else { 0 }, 0, 0, 0, 0, 1, 7, 0]
+        .map(u32::to_le_bytes)
+        .concat();
+    if name == "image" {
+        v[8..24].copy_from_slice(&[1u32, 1, 2, 3].map(u32::to_le_bytes).concat());
+    }
+    let data = encode(&Frame {
+        commands: cmds,
+        bytes: vec![if name == "utf8" { 255 } else { 97 }; 64],
+    });
+    super::push(&mut v, data.len() as u32);
+    v.extend(data);
+    (if native { 7 } else { 3 }, v)
+}
 pub fn cases(mut emit: impl FnMut(u8, &str, Vec<u8>)) {
     let mut add = |name: &str, cmds: Vec<Command>| {
-        let native = name.starts_with("native/");
-        let mut v = [1u32, if native { 2048 } else { 0 }, 0, 0, 0, 0, 1, 7, 0]
-            .map(u32::to_le_bytes)
-            .concat();
-        if name == "image" {
-            v[8..24].copy_from_slice(&[1u32, 1, 2, 3].map(u32::to_le_bytes).concat());
-        }
-        let data = encode(&Frame {
-            commands: cmds,
-            bytes: vec![if name == "utf8" { 255 } else { 97 }; 64],
-        });
-        super::push(&mut v, data.len() as u32);
-        v.extend(data);
-        emit(if native { 7 } else { 3 }, name, v);
+        let (kind, v) = packet(name, cmds);
+        emit(kind, name, v);
     };
     for usage in [0, 1, 127, 128, u32::MAX] {
         add("buffer-mask", vec![buffer(usage)]);
@@ -728,4 +732,206 @@ pub fn cases(mut emit: impl FnMut(u8, &str, Vec<u8>)) {
         v.extend(data);
         emit(3, "shader-bad-utf8-cont", v);
     }
+    let mut add = |name: &str, cmds: Vec<Command>| {
+        let (kind, v) = packet(name, cmds);
+        emit(kind, name, v);
+    };
+
+    // Each zero texture dimension on its own, with valid usage.
+    for (width, height) in [(0, 4), (4, 0), (0, 0)] {
+        let mut d = tex(8);
+        d.size = Size { width, height };
+        add("texture-extent", vec![CreateTexture(h(0), d)]);
+    }
+    // Each stencil field away from its default on its own, on each face.
+    for i in 0..10 {
+        let mut p = pipeline();
+        let mut depth = DepthState {
+            format: Format::Depth32Float,
+            write: true,
+            compare: Compare::Always,
+            stencil: Default::default(),
+            bias_constant: 0,
+            bias_slope: Scalar(0),
+        };
+        let s = &mut depth.stencil;
+        match i {
+            0 => s.front.compare = Compare::Never,
+            1 => s.front.fail = StencilOp::Zero,
+            2 => s.front.depth_fail = StencilOp::Invert,
+            3 => s.back.compare = Compare::Less,
+            4 => s.back.fail = StencilOp::Replace,
+            5 => s.back.depth_fail = StencilOp::Zero,
+            6 => s.back.pass = StencilOp::DecrementWrap,
+            7 => s.read_mask = 1,
+            8 => s.write_mask = u32::MAX,
+            _ => (),
+        }
+        p.depth = Some(depth);
+        add(
+            "stencil-field",
+            vec![
+                shader(),
+                CreatePipelineLayout(h(0), vec![]),
+                CreateRenderPipeline(h(0), p),
+            ],
+        );
+    }
+    // A render pass that reads a texture the table cannot return.
+    for i in 0..4 {
+        let read = if i == 1 {
+            Handle::new(0, 0)
+        } else {
+            h(if i == 0 { 3 } else { 1 })
+        };
+        let mut cmds = vec![
+            CreateTexture(h(0), tex(8)),
+            CreateTextureView(h(0), h(0)),
+            CreateTexture(h(1), tex(4)),
+        ];
+        if i == 2 {
+            cmds.push(Destroy(Kind::Texture, h(1)));
+        }
+        cmds.extend([
+            BeginRenderPass(PassDesc {
+                colors: vec![color(0)],
+                reads: vec![read],
+                ..pass()
+            }),
+            EndRenderPass,
+        ]);
+        add("pass-read-missing", cmds);
+    }
+    // A live frame whose footer or body no longer matches its checksum.
+    let live = Frame {
+        commands: vec![CreateTexture(h(0), tex(8)), Destroy(Kind::Texture, h(0))],
+        bytes: vec![1, 2, 3],
+    };
+    let mut good = vec![];
+    live.encode_live(&mut good);
+    for flip in [
+        None,
+        Some(good.len() - 1),
+        Some(good.len() - 4),
+        Some(good.len() - 5),
+    ] {
+        let mut b = good.clone();
+        if let Some(i) = flip {
+            b[i] ^= 1;
+        }
+        emit(1, "live-checksum", b);
+    }
+    let mut add = |name: &str, cmds: Vec<Command>| {
+        let (kind, v) = packet(name, cmds);
+        emit(kind, name, v);
+    };
+    // Storage texture bindings: a format other than the binding's, or a
+    // view of more than one mip level, each on its own.
+    for (kind, fmt, levels, whole) in [
+        (K::StorageTextureWriteRgba8Unorm, Format::R32Float, 1, true),
+        (K::StorageTextureWriteR32Float, Format::Rgba8Unorm, 1, true),
+        (K::StorageTextureWriteRgba16Float, Format::R32Uint, 1, true),
+        (K::StorageTextureWriteR32Float, Format::R32Float, 1, true),
+        (
+            K::StorageTextureWriteRgba8Unorm,
+            Format::Rgba8Unorm,
+            2,
+            true,
+        ),
+        (
+            K::StorageTextureWriteRgba8Unorm,
+            Format::Rgba8Unorm,
+            2,
+            false,
+        ),
+    ] {
+        let mut d = tex(32);
+        d.format = fmt;
+        add(
+            "storage-texture-binding",
+            vec![
+                CreateMipTexture(h(0), d, levels),
+                if whole {
+                    CreateTextureView(h(0), h(0))
+                } else {
+                    CreateTextureViewMip {
+                        handle: h(0),
+                        texture: h(0),
+                        base_mip: 0,
+                        mip_count: 1,
+                    }
+                },
+                CreateBindGroupLayout(h(0), vec![layout(0, kind)]),
+                CreateBindGroup(h(0), h(0), vec![b(0, BindingResource::Texture(h(0)))]),
+            ],
+        );
+    }
+    // A bind group whose layout is unknown, stale or destroyed.
+    for i in 0..4 {
+        let mut cmds = vec![CreateBindGroupLayout(h(0), vec![layout(0, K::Uniform)])];
+        if i == 2 {
+            cmds.push(Destroy(Kind::BindGroupLayout, h(0)));
+        }
+        let group_layout = match i {
+            0 => h(5),
+            1 => Handle::new(0, 0),
+            _ => h(0),
+        };
+        cmds.push(CreateBindGroup(h(0), group_layout, vec![]));
+        add("group-layout-missing", cmds);
+    }
+    // A mip level whose width or height rounds below one texel counts as one.
+    for (width, height) in [(1, 4), (4, 1), (2, 4)] {
+        let mut d = tex(8);
+        d.size = Size { width, height };
+        add(
+            "mip-attachment-size",
+            vec![
+                CreateMipTexture(h(0), d, 3),
+                CreateTextureViewMip {
+                    handle: h(0),
+                    texture: h(0),
+                    base_mip: 2,
+                    mip_count: 1,
+                },
+                CreateTexture(
+                    h(1),
+                    TextureDesc {
+                        size: Size {
+                            width: 1,
+                            height: 1,
+                        },
+                        ..tex(8)
+                    },
+                ),
+                CreateTextureView(h(1), h(1)),
+                BeginRenderPass(PassDesc {
+                    colors: vec![color(0), color(1)],
+                    ..pass()
+                }),
+                EndRenderPass,
+            ],
+        );
+    }
+    // A layout and a group with 64 entries, so their maps are much larger
+    // than one map entry.
+    let entries: Vec<u32> = (100..164).collect();
+    add(
+        "wide-group",
+        vec![
+            buffer(16),
+            CreateBindGroupLayout(
+                h(0),
+                entries.iter().map(|&i| layout(i, K::Uniform)).collect(),
+            ),
+            CreateBindGroup(
+                h(0),
+                h(0),
+                entries
+                    .iter()
+                    .map(|&i| b(i, BindingResource::Buffer(h(0), 0, 4)))
+                    .collect(),
+            ),
+        ],
+    );
 }

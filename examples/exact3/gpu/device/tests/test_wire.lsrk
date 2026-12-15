@@ -29,3 +29,18 @@ pub fn test_gd_replies() -> bool:
 	if gd_variant(t: gd_ReplyBody, value: 7, web: true)!=0 or gd_variant(t: gd_Command, value: 28, web: true)!=0: return false
 	if gd_variant(t: gd_Format, value: 99, web: false)!=0: return false
 	return gd_variant(t: gd_SampleCount, value: 2, web: true)==0
+
+// A loan of exactly gd_start words holds no tree: the root allocation fails.
+pub fn test_gd_decode_floor() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u32, 512]=fixed_new()
+	var frame: FixedArray[u8, 39]=fixed_new()
+	var replies: FixedArray[u8, 40]=fixed_new()
+	var floor: FixedArray[u32, 128]=fixed_new()
+	if gd_example(edit w: w.as_mut_slice(), ordinal: 23, mode: 0, web: false)!=0: return false
+	if gd_encode(edit w: w.as_mut_slice(), edit dst: frame.as_mut_slice(), mode: 0, web: false)!=0 or w[2]!=39: return false
+	if gd_decode(edit w: floor.as_mut_slice(), src: frame.as_slice(), mode: 0, web: false)!=10: return false
+	if gd_example(edit w: w.as_mut_slice(), ordinal: 0, mode: 2, web: true)!=0: return false
+	if gd_encode(edit w: w.as_mut_slice(), edit dst: replies.as_mut_slice(), mode: 2, web: true)!=0 or w[2]!=40: return false
+	if gd_decode(edit w: floor.as_mut_slice(), src: replies.as_slice(), mode: 2, web: true)!=10: return false
+	return gd_decode(edit w: w.as_mut_slice(), src: replies.as_slice(), mode: 2, web: true)==0

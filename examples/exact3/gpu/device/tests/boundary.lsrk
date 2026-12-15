@@ -55,3 +55,17 @@ pub fn test_gd_private_refusals() -> bool:
 	if gd_draw(edit w: w.as_mut_slice(), indexed: false)!=31: return false
 	let m=gd_reason(w: w.as_slice(), edit dst: dst.as_mut_slice(), code: 31)
 	return gd_equal(a: dst.as_slice(), b: b"draw outside pass; fix: begin pass", n: m)
+
+// Attaching a surface with no storage left refuses and leaves the image unchanged.
+pub fn test_gd_surface_full() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u32, 386]=fixed_new()
+	if not gd_init(edit w: w.as_mut_slice(), generation: 1, caps: 0): return false
+	let mark=w[0]
+	if mark+2<=386: return false
+	if gd_surface(edit w: w.as_mut_slice(), id: 7, attach: true): return false
+	if w[0]!=mark or w[1]!=0 or w[11]!=0 or gd_attached(w: w.as_slice(), id: 7): return false
+	var big: FixedArray[u32, 388]=fixed_new()
+	if not gd_init(edit w: big.as_mut_slice(), generation: 1, caps: 0): return false
+	if not gd_surface(edit w: big.as_mut_slice(), id: 7, attach: true): return false
+	return gd_attached(w: big.as_slice(), id: 7) and big[0]==mark+2

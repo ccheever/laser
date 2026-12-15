@@ -104,6 +104,10 @@ pub fn test_gd_life_edges() -> bool:
 	var dst: FixedArray[u8, 160]=fixed_new()
 	var tiny: FixedArray[u32, 5]=fixed_new()
 	if gd_event(edit state: tiny.as_mut_slice(), event: 0, w: 1, h: 1, scale: 1, edit reason: dst.as_mut_slice())!=8: return false
+	var six: FixedArray[u32, 6]=fixed_new()
+	six[4]=1
+	if gd_event(edit state: six.as_mut_slice(), event: 0, w: 3, h: 2, scale: 0x3f800000, edit reason: dst.as_mut_slice())>4: return false
+	if (six[0]&1)==0 or six[1]!=3 or six[2]!=2 or six[3]!=0x3f800000: return false
 	var life=gd_life(gen: 2)
 	if gd_apply(edit life: life, event: 0, width: 1, height: 1, scale: 0x7f800000)!=5: return false
 	if life.bits!=0: return false

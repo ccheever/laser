@@ -1,0 +1,27 @@
+"""Write tests/squeeze.lsrk: chosen validation packets from the corpus as K byte literals.
+
+Run once from the crate directory with S set to the check output that holds `vectors`.
+Picks are corpus vector IDs (see cases.tsv): a valid dispatch with one and with two
+bound storage buffers, a write-only compute pass, a draw with two uniform buffers, a
+storage texture binding, a mip attachment and a 64-entry layout and group.
+"""
+import os, struct, sys
+from pathlib import Path
+picks = [63763, 63760, 63766, 63815, 63850, 63855, 63858]
+data = (Path(os.environ['S']) / 'vectors').read_bytes()
+i = n = 0
+found = {}
+while i < len(data):
+    kind, a, b = struct.unpack_from('<III', data, i)
+    if n in picks:
+        assert kind == 3
+        found[n] = data[i + 12:i + 12 + a]
+    i += 12 + a + b
+    n += 1
+lines = [Path('oracle/squeeze.head.lsrk').read_text()]
+lines.append('pub fn test_gd_squeeze() -> bool:\n\tfacets no_gc, fuel\n\tvar w: FixedArray[u32, 4096]=fixed_new()\n\tvar copy: FixedArray[u32, 4096]=fixed_new()\n')
+for v in picks:
+    lit = ''.join(f'\\x{c:02x}' for c in found[v])
+    lines.append(f'\tif not gd_squeeze(edit w: w.as_mut_slice(), edit copy: copy.as_mut_slice(), src: b"{lit}"): return false\n')
+lines.append('\treturn true\n')
+Path('tests/squeeze.lsrk').write_text(''.join(lines))
