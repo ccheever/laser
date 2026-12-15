@@ -10,7 +10,7 @@ pub fn diag_usage(v: &serde_json::Value) -> Failure {
 pub fn build_request(request: &Request) -> Outcome {
     build_request_from(
         request,
-        &root().join("apps/hello/app.contract"),
+        &root().join(diag_text(61, "", "")),
         build::prepare_catalogue,
     )
 }
@@ -46,27 +46,53 @@ pub fn test_request(request: &Request) -> Outcome {
     qualify().unwrap_or_else(Failure::outcome)
 }
 pub fn qualify() -> Result<Outcome> {
-    let path = root().join("target/skelios/qualification-envelope.json");
-    if path.exists() {
-        fs::remove_file(&path).map_err(|e| e.to_string())?
-    }
+    let path = root().join(diag_text(60, "", ""));
     let suite: Vec<String> = diag_call(20, b"[0]".to_vec());
-    let output = tool_command(&suite[0])
-        .args(&suite[1..])
-        .current_dir(root())
-        .output()
-        .map_err(|e| {
-            Failure::environment(format!(
-                "cannot start cargo: {e}; install the pinned toolchain"
-            ))
-        })?;
-    let data = fs::read(path).map_err(|e| {
-        format!(
-            "qualification wrote no envelope: {e}; {}",
-            lossy(&output.stderr)
-        )
-    })?;
-    let value: serde_json::Value = serde_json::from_slice(&data).map_err(|e| e.to_string())?;
+    let mut output = None;
+    let mut bytes = Vec::new();
+    let mut job = [0; 17];
+    let mut done = [0; 8];
+    let mut error = None;
+    let mut n = 0;
+    loop {
+        assert_eq!(
+            diag_k::at_qualification_step(&mut job, &done[..n]).unwrap(),
+            0
+        );
+        if job[8] != 0 {
+            break;
+        }
+        n = 8;
+        done = [0; 8];
+        done[..4].copy_from_slice(&job[9..13]);
+        let response = match job[3] {
+            4 => {
+                done[4] = u64::from(path.exists());
+                Ok(())
+            }
+            9 => fs::remove_file(&path),
+            21 => tool_command(&suite[0])
+                .args(&suite[1..])
+                .current_dir(root())
+                .output()
+                .map(|o| output = Some(o)),
+            8 => fs::read(&path).map(|v| bytes = v),
+            _ => unreachable!(),
+        };
+        if let Err(e) = response {
+            done[5] = e.raw_os_error().unwrap_or(-1) as u64;
+            error = Some(e);
+        }
+    }
+    if let Some(e) = error {
+        return Err(match job[2] {
+            21 => Failure::Environment(diag_text(64, e.to_string(), "")),
+            8 => Failure::Internal(diag_text(65, e.to_string(), lossy(&output.unwrap().stderr))),
+            _ => e.to_string().into(),
+        });
+    }
+    let output = output.unwrap();
+    let value: serde_json::Value = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
     let status = (!output.status.success()).then(|| output.status.to_string());
     let mut v: serde_json::Value = diag_call(52, serde_json::to_vec(&(&value, status)).unwrap());
     let findings: Vec<exact_diag::Diagnostic> =
@@ -74,7 +100,7 @@ pub fn qualify() -> Result<Outcome> {
     let mut artifacts = Vec::new();
     for path in v[1].as_array().unwrap() {
         artifacts.push(artifact(
-            &root().join(path.as_str().ok_or("artifact path missing")?),
+            &root().join(path.as_str().ok_or_else(|| diag_text(63, "", ""))?),
         )?);
     }
     if let Some(message) = v[2].as_str() {

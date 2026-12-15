@@ -19,6 +19,7 @@ pub fn at_diagnostics(mode: u32, s: Slice[u8], edit buf: Slice[u8], edit t: Slic
 	if mode==22: return at_envelope_of(b: buf, t:, edit seen:, edit d: dst)
 	if a==0: return 0
 	if mode>=10 and mode<=15: return at_failure_display(tag: mode-10, b: buf, t:, a:, edit d: dst)
+	if mode>=60 and mode<=68: return at_diagnostics_host(mode:, b: buf, t:, a:, other: argv, edit d: dst)
 	if mode==33: return at_diagnostics_lines(b: buf, t:, result: a, edit d: dst)
 	if mode==43: return at_terminate(b: buf, t:, pid: a, edit d: dst)
 	if mode==44: return at_strings(b: buf, t:, a:, edit d: dst)

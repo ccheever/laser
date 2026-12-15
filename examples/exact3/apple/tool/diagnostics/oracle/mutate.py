@@ -26,5 +26,5 @@ with tempfile.TemporaryDirectory(dir=work) as tmp:
         output = work/(file+".tsv")
         command = 'if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh"; fi; python3 -B oracle/mutate.py trial'
         status = subprocess.call(["kmutate",file,"--root",".","--run",command,"--out",str(output),
-               "--jobs","1","--seed","1","--max",os.environ.get("DIAG_MUTANTS","12")],cwd=root)
+               "--jobs","2","--seed","1","--max","12"],cwd=root)
         if status>1 or not output.is_file(): sys.exit(2)

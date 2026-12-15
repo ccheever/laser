@@ -3,6 +3,15 @@ import json
 
 def probes():
     rows = [
+        (60,[0],"target/skelios/qualification-envelope.json"),
+        (61,[0],"apps/hello/app.contract"),
+        (62,[0],["git",["rev-parse","HEAD"]]),
+        (63,[0],"artifact path missing"),
+        (64,["missing"],"cannot start cargo: missing; install the pinned toolchain"),
+        (65,["missing","oops"],"qualification wrote no envelope: missing; oops"),
+        (66,["exit status: 6"],"input-check refused the optimized host inputs (exit status: 6)"),
+        (67,["check","denied"],"run check: denied; rerun prebuild host"),
+        (68,["artifact","missing"],"read artifact artifact: missing"),
         (30,["build","device"],["build",0,None,None]),
         (30,["build","simulator","development","development","reference"],["build",7,None,None]),
         (30,["build","device","tier2"],["build_tier2",0,None,None]),
@@ -25,6 +34,8 @@ def probes():
         (34,["prebuild_ibex_carrier",None],[{"ibexCarrier":True,"prebuilt":True},"The opt-in ibex-carrier archives are prebuilt."]),
         (50,["ios",None,dict(simulator=True,development=False,reference=True)],["build_preparing",True,False,True]),
         (51,["ios","hello"],["qualify"]),
+        (52,[{"findings":[],"artifacts":[{"path":"app"}]},None],["artifacts",["app"],None,None,"The Apple simulator qualification ran.",[]]),
+        (52,[{"findings":[],"artifacts":{"path":"wrong"}},None],["artifacts",[],None,None,"The Apple simulator qualification ran.",[]]),
         (52,[{},None],["invalid_findings"]),
         (52,[{"findings":[],"artifacts":[{"path":"out"},{}]},None],["artifacts",["out",None],None,None,"The Apple simulator qualification ran.",[]]),
         (52,[{"findings":[]},"exit status: 1"],["artifacts",[],"simulator test exited exit status: 1 without findings; inspect its test output"]),

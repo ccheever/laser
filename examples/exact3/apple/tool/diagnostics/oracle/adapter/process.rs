@@ -141,7 +141,7 @@ pub fn run_swift(args: &[String], out: &Path) -> Result<String> {
 }
 pub fn artifact(path: &Path) -> Result<Artifact> {
     let raw = path.as_os_str().as_bytes();
-    let data = fs::read(path).map_err(|e| format!("read artifact {}: {e}", lossy(raw)))?;
+    let data = fs::read(path).map_err(|e| diag_text(68, lossy(raw), e.to_string()))?;
     let mut d = vec![0; raw.len() * 3];
     let mut revision = [0; 71];
     let n = diag_k::at_artifact(

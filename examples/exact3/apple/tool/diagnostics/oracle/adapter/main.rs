@@ -1,6 +1,6 @@
 use exact_apple_tool::{
     build::{self, Options},
-    diag_call, diag_usage, envelope_of,
+    diag_call, diag_text, diag_usage, envelope_of,
     launch::Command,
     Failure, Result,
 };
@@ -53,21 +53,19 @@ fn operation(args: &[String]) -> Result<Outcome> {
                 .arg(&inputs.session)
                 .arg(&inputs.development)
                 .status()
-                .map_err(|e| format!("run {}: {e}; rerun prebuild host", inputs.check.display()))?;
+                .map_err(|e| diag_text(67, inputs.check.display().to_string(), e.to_string()))?;
             if !status.success() {
-                return Err(
-                    format!("input-check refused the optimized host inputs ({status})").into(),
-                );
+                return Err(diag_text(66, status.to_string(), "").into());
             }
             return finish("", "");
         }
         "pack-dev-sim" | "pack-dev-device" => {
             let commit = match v[2].as_str() {
                 Some(s) => s.to_owned(),
-                None => exact_apple_tool::run(
-                    "git",
-                    &exact_apple_tool::strings(&["rev-parse", "HEAD"]),
-                )?,
+                None => {
+                    let (program, argv): (String, Vec<String>) = diag_call(62, b"[0]".to_vec());
+                    exact_apple_tool::run(&program, &argv)?
+                }
             };
             let out = Path::new(v[1].as_str().unwrap());
             let manifest = if kind == "pack-dev-sim" {

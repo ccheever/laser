@@ -95,3 +95,67 @@ pub fn test_at_diagnostics_artifact_boundary() -> bool:
 	if not d.as_slice().eq_at(0,b"abc"): return false
 	if at_artifact(root: b"/x", path: b"/xy", data: b"", edit display: d.as_mut_slice(), edit revision: r.as_mut_slice())!=3: return false
 	return d.as_slice().eq_at(0,b"/xy")
+
+pub fn test_at_diagnostics_constructor() -> bool:
+	var d: FixedArray[u8,2]=fixed_new()
+	if at_failure_new(tag: 1, text: b"abc", edit d: d.as_mut_slice())!=OP_BAD: return false
+	if at_failure_new(tag: 2, text: b"x", edit d: d.as_mut_slice())!=OP_BAD: return false
+	if at_failure_new(tag: 4, text: b"\xff", edit d: d.as_mut_slice())!=OP_BAD: return false
+	if d[0]!=0 or d[1]!=0: return false
+	if at_failure_new(tag: 0, text: b"", edit d: d.as_mut_slice())!=0: return false
+	if at_failure_new(tag: 1, text: b"x", edit d: d.as_mut_slice())!=1 or d[0]!=120: return false
+	return at_failure_new(tag: 4, text: b"ok", edit d: d.as_mut_slice())==2 and d.as_slice().eq_at(0,b"ok")
+
+pub fn test_at_diagnostics_qualification() -> bool:
+	var job: FixedArray[u64,17]=fixed_new()
+	var done: FixedArray[u64,8]=fixed_new()
+	job[0]=72
+	if at_qualification_step(edit job: job.as_mut_slice().take_mut(16), done: done.as_slice().take(0))!=1: return false
+	if at_qualification_step(edit job: job.as_mut_slice(), done: done.as_slice())!=3: return false
+	if at_qualification_step(edit job: job.as_mut_slice(), done: done.as_slice().take(0))!=0: return false
+	if job[3]!=4 or job[10]!=1: return false
+	for i in 0..<4:
+		for j in 0..<4:
+			done[j]=job[9+j]
+		if at_qualification_step(edit job: job.as_mut_slice(), done: done.as_slice().take(7))!=3: return false
+		done[1]+=1
+		if at_qualification_step(edit job: job.as_mut_slice(), done: done.as_slice())!=3: return false
+		done[1]-=1
+		done[4]=1
+		if at_qualification_step(edit job: job.as_mut_slice(), done: done.as_slice())!=0: return false
+		if i==0 and job[3]!=9: return false
+		if i==1 and (job[3]!=21 or job[13]!=1): return false
+		if i==2 and job[3]!=8: return false
+	if job[6]!=4 or job[8]!=1 or job[3]!=0: return false
+	return at_qualification_step(edit job: job.as_mut_slice(), done: done.as_slice())==2
+
+pub fn test_at_diagnostics_qualify_refusal() -> bool:
+	for trial in 0..<4:
+		var job: FixedArray[u64,17]=fixed_new()
+		var done: FixedArray[u64,8]=fixed_new()
+		if at_qualification_step(edit job: job.as_mut_slice(), done: done.as_slice().take(0))!=0: return false
+		for i in 0..<4:
+			done[i]=job[9+i]
+		if trial==0: job[5]=1
+		if trial==1: done[4]=1
+		if trial==2:
+			done[4]=1
+			done[5]=2
+		let status=at_qualification_step(edit job: job.as_mut_slice(), done: done.as_slice())
+		if trial==0:
+			if status!=4 or job[8]!=1: return false
+			continue
+		if status!=0: return false
+		if trial==1 and job[3]!=9: return false
+		if trial!=1 and job[3]!=21: return false
+		for i in 0..<4:
+			done[i]=job[9+i]
+		done[5]=13
+		if at_qualification_step(edit job: job.as_mut_slice(), done: done.as_slice())!=0: return false
+		if job[8]!=1 or job[4]!=13 or job[3]!=0: return false
+	return true
+
+pub fn test_at_diagnostics_incomplete_pack() -> bool:
+	facets fuel
+	if not at_diagnostics_expect(m: 34, s: b"[\"pack-dev-sim\",\"out\"]", want: b""): return false
+	return at_diagnostics_expect(m: 34, s: b"[\"x\",\"out\",\"abc\"]", want: b"")

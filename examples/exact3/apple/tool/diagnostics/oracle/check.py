@@ -1,5 +1,6 @@
 from continuations import probes
 from join import joined
+import verify
 import json
 import os
 from pathlib import Path
@@ -14,14 +15,6 @@ tree = work / "exact3"
 laser = os.environ["LASER"]
 mode = sys.argv[1:]
 native = os.environ.copy()
-if sys.platform == "darwin":
-    sdk = Path(subprocess.check_output(["xcrun","--show-sdk-path"],text=True).strip())
-    choices = sorted(sdk.parent.glob("MacOSX26*.sdk"))
-    if not choices:
-        choices = sorted(Path("/Library/Developer/CommandLineTools/SDKs").glob("MacOSX26*.sdk"))
-    if choices:
-        native["SDKROOT"] = str(choices[-1])
-
 def run(args, cwd=work, env=None):
     result = subprocess.run(args, cwd=cwd, text=True, capture_output=True, env=env)
     if result.returncode:
@@ -35,6 +28,8 @@ def run(args, cwd=work, env=None):
 
 def workspace():
     root = Path(os.environ["RUST_TREE"]).resolve()
+    if root==tree.resolve() or root in tree.resolve().parents:
+        raise ValueError('RUST_TREE and scratch must be separate')
     if not tree.exists():
         shutil.copytree(root, tree, symlinks=True, ignore=shutil.ignore_patterns(".git", "target"))
         run(["git", "init", "-q"], tree)
@@ -101,7 +96,20 @@ def replay(rows):
         tests.append(body)
     return "\n".join(tests)
 
+def optimized(name):
+    shutil.copyfile(f"oracle/{name}.rs",tree/f"apple/tool/examples/diagnostic_{name}.rs")
+    os.environ["DIAG_BINDINGS"] = str(work/"abi/diagnostics.rs")
+    log = run(["cargo","rustc","--offline","--locked","-p","exact-apple-tool",
+               "--example",f"diagnostic_{name}","--message-format=json","--","-C","opt-level=3",
+               "-C","debug-assertions=no","-C","overflow-checks=no","-L",str(work),"-lstatic=diag"],tree)
+    binary, = [v["executable"] for v in map(json.loads,log.splitlines()) if v.get("executable")]
+    return binary
+
 def main():
+    if mode not in ([],["build"],["generated"],["bench"],["replay"]):
+        raise SystemExit("usage: ./check.sh [build|generated|bench|replay]")
+    if not mode:
+        verify.published()
     source = joined()
     (work/"diagnostics.lsrk").write_text(source)
     build = ["build","diagnostics.lsrk","--lean","--release","--static-lib","libdiag.a","--emit-abi","abi"]
@@ -114,12 +122,7 @@ def main():
     command = ["cargo","run","--offline","--locked","-p","exact-apple-tool","--example","diagnostic_reference"]
     if mode in (["bench"],["generated"]):
         name = mode[0]
-        shutil.copyfile(f"oracle/{name}.rs",tree/f"apple/tool/examples/diagnostic_{name}.rs")
-        os.environ["DIAG_BINDINGS"] = str(work/"abi/diagnostics.rs")
-        log = run(["cargo","rustc","--offline","--locked","-p","exact-apple-tool",
-                   "--example",f"diagnostic_{name}","--message-format=json","--","-C","opt-level=3",
-                   "-C","debug-assertions=no","-C","overflow-checks=no","-L",str(work),"-lstatic=diag"],tree)
-        binary, = [v["executable"] for v in map(json.loads,log.splitlines()) if v.get("executable")]
+        binary = optimized(name)
         if name=="generated":
             print(run([binary],tree))
             return
@@ -135,8 +138,6 @@ def main():
     ref_env.pop("EXACT_HOURLY_SWIFT_CACHE",None)
     raw = run(command,tree,ref_env)
     path = Path("oracle/vectors.jsonl")
-    if mode == ["harvest"]:
-        path.write_text(raw)
     if path.read_text() != raw:
         raise ValueError("Rust oracle changed")
     rows = [json.loads(line) for line in raw.splitlines()]
@@ -147,14 +148,41 @@ def main():
     print(result[-350:])
     passed, count = map(int,re.search(r"(\d+)/(\d+) passed",result).groups())
     assert passed == count == tests.count("pub fn test_") and "3-arm parity" in result
-    (work/"bad.lsrk").write_text(source.replace("if tag==1: return 3","if tag==0: return 3",1)+"\n"+tests)
-    bad = subprocess.run([laser,"test","bad.lsrk"],cwd=work,capture_output=True,text=True,env=native)
-    assert bad.returncode and "FAIL test_at_" in bad.stdout+bad.stderr
+    if mode == ["replay"]:
+        return
+    from adapter import overlay, bypass
+    unicode_cmd = ["rustc","--edition","2021","-O","oracle/unicode.rs","-o",str(work/"unicode")]
+    run(unicode_cmd,Path.cwd())
+    assert run([str(work/"unicode")])==Path("unicode.lsrk").read_text()
+    generated = json.loads(run([optimized("generated")],tree))
+    assert generated==dict(app=1000000,command=1000000,lossy=1000000)
+    print(generated,flush=True)
+    portable = verify.wasm(source,tests,count,run,native)
+    ratchet = "ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result"
+    control = overlay.test("exact-apple-tool",["--lib","--","--exact",ratchet],"control.log")
+    integration = overlay.integrate()
+    for name, result in [("control",control),("fulltool",integration[-1])]:
+        output=(work/(name+".log")).read_text()
+        refusal=re.search(r"Swift has [0-9]+ lines, ceiling [0-9]+; reduce its source",output)
+        if refusal:
+            result["refusal"]=refusal[0]
+    probe=bypass.check()
+    seeds = verify.negative(source,tests,native)
+    survey = verify.survey()
     evidence = dict(compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],
                     host=platform.platform(),rustc=run(["rustc","--version"]).strip(),
                     rung1=dict(command="laser "+" ".join(build),approved=ok,residual=total-ok),
                     rung2=dict(reference=" ".join(command),command="laser test tests.lsrk",
-                               vectors=len(rows),passed=passed,mutations=1))
+                               vectors=len(rows),passed=passed,arms=["optimized","sanitizer","Pilot"],
+                               unicode="rustc --edition 2021 -O oracle/unicode.rs and byte comparison",
+                               generated=dict(command="./check.sh generated",matched=generated),
+                               wasm=portable,mutations=seeds,
+                               kmutate=dict(command="python3 -B oracle/mutate.py",seed=1,refused=survey)),
+                    rung3=dict(claimed=False,reference_control=control,tests=integration,probe=probe,
+                               signal="Checked TERM arguments then used signal zero for refusal tests"))
     Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+    if any(t["status"] or not t.get("suites") for t in [control,*integration]):
+        raise SystemExit("Integration checks failed. See evidence.json and scratch logs.")
 
-main()
+if __name__=="__main__":
+    main()
