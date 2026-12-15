@@ -1351,3 +1351,9 @@ both native builds, Pilot and Wasm, rejecting 169 directed changes.
 Lean recorded 517 approvals and 216 residual checks on both targets.
 This supersedes the failed pipeline mutation run described above.
 The complete combined run began at 12:27.
+
+The joined library with the numeric witnesses passed a native build
+and rejected all 431 seeded early returns. Its producer adapter passed
+55 unchanged development cases, including five additional seeded
+shader checks. The release and ignored-case results are tracked
+separately.

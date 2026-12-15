@@ -524,3 +524,30 @@ and four parameters. Freshness is per view. In the 24-scene observer
 the second identical frame writes nothing and a fresh frame republishes
 the same bytes. The observed Rust functions are the original fit,
 projection, tile writer and frame hook with recording destinations.
+
+## Producer decisions and witness coverage
+
+The producer splits registration, update and submission into explicit
+commands. The typed renderer owns each returned handle, including its
+generation. K orders hook calls and chooses whether to allocate, update,
+reuse or retire a handle. Comparing only a payload index would lose the
+generation when a renderer reuses a slot. The diagnostic ownership scan
+therefore borrows identity comparisons from the handle owner. Its
+reported work stops at the first match. The normal path reads the
+ownership bit in the existing record.
+
+There are two geometry orders. Solid placement follows the interpolated
+pose. The sign of the current scale chooses winding when the two ticks
+differ in handedness. Reversing the second index run once at registration
+lets each batch select the winding with an offset. The replay checks a
+crossing, two negative axes, both sides of the depth cutout threshold
+and the fault that switches the complete pose.
+
+The public light classes do not expose the producer's private slot layout.
+The harvest executable compiles the original packing and classification
+bodies against the pinned public types. For each light mask it compares
+all 128 bytes, including unused slots. The separate numerical checks
+compare both direct terms and both fitted coefficients using binary64.
+The Rust integrator supplies the quadrature and the shader remains WGSL.
+The K arithmetic can therefore be checked independently of rasterization
+and of the test runner's ability to create a device.

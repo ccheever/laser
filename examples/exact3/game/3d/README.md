@@ -41,13 +41,15 @@ Maps selects model geometry, pipeline registration, texture arrays,
 winding and owner ranges, then projects a box or delegates to motion.
 Lighting owns diffuse patch admission, cloud movement, EIBL parsing
 and all five presets. K ranks local lights and writes per-view shadow tiles.
-The producer group covers the remaining 20 files. The original renderer, device and scene owners run in the
-mixed integration workspace.
+The [producer](producer/README.md) admits shapes and materials, selects
+pipelines, owns the fit cache, manages shared and private payloads and
+orders updates. It publishes index ranges, shader changes, layer loans
+and frame pages. The original renderer, device and scene owners run
+in the mixed integration workspace.
 
 The directional shadow port fits up to three cascades, emits depth and
 sampling commands, builds WGSL and checks the filter guard. Rust forwards
-the ordered commands to the renderer. The producer still holds the
-per-view cache. The [sun interface](sun/README.md) defines buffer lengths,
+the ordered commands to the renderer. The producer stores fits in K-managed rows keyed by view. The [sun interface](sun/README.md) defines buffer lengths,
 flags and ownership. Real fit inputs collected during unmodified tests
 are replayed through the original Rust implementation for comparison.
 
@@ -126,7 +128,8 @@ padding, pointers or TypeId values cross the boundary.
 | Solids (new, default, shape, material, inject, fitted, kept, visits), SolidsFault, MODEL_PARTS, RESERVED_PARTS | g3_solids_*, G3SolidsFault, G3_MODEL_PARTS, G3_RESERVED_PARTS | Producer owns registrations, payloads, counters and part allocation |
 | Solids (shadows, inject_shadow_quality, panes, glows, effects, no_sky, diffuse_bounce, cloud_shadow, translucency, dither_discard, ibl, mip_lod_bias, anisotropy, cull, cull_cell) | g3_solids_* | Unregistered producer installs feature state |
 | Solids (models, animated_models, socket_models, lamps, socket_lamps, cluster_work, clear_cluster_work, cluster_seed, local_shadows, local_shadow_work, local_shadow_seed) | g3_solids_* | Producer owns feature handles and lends access to their counters |
-| Solids Producer (register, until, fit, frame, forget_view, sync, draw, report, layer) | g3_solids_* | Producer publishes render-core edits and batches and retires view loans |
+| lit3d_wasm::lit3d_frames | g3_solids_page, g3_map_frame | K writes each encoded frame and its enclosing length prefix before the caller publishes the page |
+| Solids Producer (register, until, fit, frame, forget_view, sync, draw, report, layer) | g3_solids_register, g3_solids_until, g3_solids_frame, g3_solids_sync, g3_solids_draw, g3_solids_report, g3_solids_layer | Producer publishes render-core edits and batches and retires view loans |
 
 ## Running
 
@@ -149,7 +152,7 @@ the installed SDK 26 unless the caller already supplied SDKROOT.
 | `./models/check.sh` | Check model effects, catalogue admission, texture pools, uploads, rigid sync and browser encoding |
 | `./animation/check.sh` | Replay clock intervals, slot revisions, weights, palette ranges and crowd work |
 | `./sockets/check.sh` | Compare host admission, paired poses, joint transforms, placement and vertex expansion |
-| `./producer/check.sh` | Compare diagnostic bits and ordered shader edits |
+| `./producer/check.sh` | Check admission, fits, light bytes, diagnostic edits, scheduling, draw ranges, page framing and lighting inputs |
 | `./atlas/check.sh` | Check local light selection, tile matrices, receiver text and per-view uploads |
 | `./sky/check.sh` | Check diffuse bounce, cloud motion, EIBL files, presets and shader assembly |
 | `./maps/check.sh` | Compare material shaders, registration, draw commands and projected bounds |
@@ -168,8 +171,8 @@ FFI dependency and a lock entry to a disposable copy. The release run
 includes all tests for 3D, sky, terrain and foliage
 with two test threads. The additional development run selects the five
 sun modules, the cluster cases, glow, surfaces, particles, geometry,
-visibility, model assets, animation, sockets, material maps, sky lighting and local shadows. It
-feeds observed light rows,
+visibility, model assets, animation, sockets, material maps, sky lighting,
+local shadows and the producer. It feeds observed light rows,
 cameras and exact GPU submissions into a second process that runs the
 unchanged private Rust grid and compares every write. The combined evidence
 records each successful K entry seen on their test threads. A second
