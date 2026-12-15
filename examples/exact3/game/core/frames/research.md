@@ -290,7 +290,10 @@ The combined core release join passed on both targets with 170 sources,
 build with RUST_TREE unset passed with 449 approved and 348 residual
 checks on each target. The aggregate validator read 166 unique paths.
 It preserves the root assignment's extra line per file. The 16 group
-rows use the exact wc -l counts from the pinned Rust files.
+rows use the exact wc -l counts from the pinned Rust files. The
+tracked group and aggregate files are a separate issue. The older
+core/coverage.csv still repeats all 16 rows. Only the lead can
+remove those copies. See [the request](NOTES.md).
 
 ### Boundaries
 
