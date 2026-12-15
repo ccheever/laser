@@ -89,3 +89,14 @@ pub fn test_web_design_style_limit() -> bool:
 	if web_design_style_room(used: 1, a: 0xffffffff, b: 1, limit: 0xffffffff): return false
 	if web_design_style_room(used: 0, a: 0, b: 0xffffffff, limit: 0xffffffff): return false
 	return web_design_style_room(used: 0xfffffffc, a: 1, b: 1, limit: 0xffffffff)
+
+pub fn test_web_design_style_occupied_fork() -> bool:
+	var s: WebDesignStyles=WebDesignStyles()
+	var m: FixedArray[u32, 2]=fixed_new()
+	if not s.add(tag: 2, key: b"mode", value: b"x"): return false
+	let old=s.size()
+	if s.fork(text: b"", meta: m.as_slice().take(0), scheme: b"dark")!=-11: return false
+	m[0]=2
+	m[1]=1
+	if s.fork(text: b"\x80ax", meta: m.as_slice(), scheme: b"dark")!=-11: return false
+	return s.size()==old

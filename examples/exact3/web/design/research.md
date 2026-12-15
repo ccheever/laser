@@ -380,15 +380,19 @@ percentage differences. Each peak is process RSS from a separate run.
 
 | Workload | K versus Rust | Rust repeat versus Rust | Peak bytes, Rust / K / repeat |
 |---|---|---|---|
-| Build a 32-path map, read each path and emit overlays, 300 cycles | +429.40% [+426.35%, +506.90%] | +0.10% [−19.13%, +0.42%] | 2,768,896 / 2,834,432 / 2,785,280 |
-| Compare installed single-sheet shapes, emit changed CSS and fork a pair, 6,000 cycles | −0.28% [−9.62%, +22.62%] | +0.25% [−6.63%, +16.29%] | 2,736,128 / 2,605,056 / 2,752,512 |
+| Build a 32-path map, read each path and emit overlays, 300 cycles | +426.98% [+358.21%, +484.73%] | −1.26% [−29.16%, −0.03%] | 2,768,896 / 2,883,584 / 2,785,280 |
+| Compare installed single-sheet shapes, emit changed CSS and fork a pair, 6,000 cycles | −18.35% [−20.72%, −4.83%] | +0.80% [−0.46%, +8.02%] | 2,752,512 / 2,637,824 / 2,736,128 |
 
 [inferred] The import work regressed. Repeated suffix movement for
 out-of-order inserts, per-row host crossings and bulk rebuilding on
 copy are profiling candidates. A batch load with a compact final layout
-could avoid the repeated moves. The installed-style result leaves a
-material regression inside its interval. It excludes initial conversion
-of census rows. No whole-page performance conclusion follows. Keep Rust.
+could avoid the repeated moves. The last installed-style comparison
+favored K, but the preceding run at e228927f88 was inconclusive at
+−0.28% [−9.62%, +22.62%]. Between the two runs the comparison loop
+changed to advance one side unconditionally on each branch, after
+a seeded fault stalled the old two-guard loop. Both timings exclude
+initial conversion of census rows. Shared load varied substantially.
+No whole-page performance conclusion follows. Keep Rust.
 
 ## Borrowed source views
 
@@ -402,3 +406,23 @@ Rust still converts census styles and sites, Shift and dial sites to
 serde_json::Value, processes dependency diagnostics and performs file
 and timing calls. The generated native owner input limit of i32::MAX
 bytes and the native-only path convention also limit the claim.
+
+
+## Final checks after the publication merge
+
+[observed] The updated publication group exports web_build_for and
+38 other functions. Its build job records the requested attempt but
+does not execute Contract compilation or rendering. The lead join
+resolves additional peers including pages, history and sanitize, with
+6,579 sites approved and 3,804 residual per target. The three vendored
+base files matched snapshot 007 byte for byte.
+
+[observed] The occupied-owner regression now tries both an empty
+snapshot and a fresh sheet. Either would change the result or the
+retained size if the empty-owner guard were lost. The final mutation
+sample rejected 10/10 on each of imports, styles and errors. All nine
+unchanged implementation samples retain their own pins. The new local
+suite passes 252 cases on each of the three native test arms and wasm32.
+The standalone Lean result is 414 approved sites out of 720. The
+row remains partial at rung 1 because the linked application still
+uses the Rust owners listed above and the stock suite is red.

@@ -84,7 +84,7 @@ CARGO_TARGET_DIR and LASER_CACHE_DIR. Run one command at a time.
 
 | Command | Checks |
 |---|---|
-| ./check.sh build | Standalone release with frozen sibling types and unchanged base 006. No Rust source needed. |
+| ./check.sh build | Standalone release with frozen sibling types and unchanged base 007. No Rust source needed. |
 | ./check.sh replay | Committed answers and private boundary checks on native O3, sanitizers and Pilot. |
 | ./check.sh joined | Use the lead’s assembler on embed, edits, publication and design. Check native and wasm32 exports and run the embed calls. |
 | ./check.sh local | Regenerate Rust answers, compare vectors, run the seeded native comparisons and refusal checks, replay and run the same tests as wasm32 exports in Node. |
@@ -106,9 +106,9 @@ and every original Rust test file stay untouched.
 
 ## Evidence boundaries
 
-There are 1,124 lines of production K here, excluding vendor copies.
+There are 1,126 lines of production K here, excluding vendor copies.
 The adapter has 662 lines of Rust and 325 of Python. The rest of the
-oracle has 1,265 lines of Rust, 1,021 of Python, 719 of K test fixtures,
+oracle has 1,265 lines of Rust, 1,021 of Python, 730 of K test fixtures,
 14 of JavaScript and a seven-line shell driver. Sibling scaffolding
 includes edits' 56-line range adapter in the broad build. The extended
 build uses its full 1,067 lines of Rust and Forma's 438 adapter lines.
