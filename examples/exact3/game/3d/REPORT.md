@@ -725,3 +725,11 @@ surviving conjunction now has separate short-state and short-plan
 cases. One trial was suspended between compiler jobs during a release
 build to respect the host process limit. The timed interval includes
 that pause. The 08:58 merge found no upstream changes or group requests.
+
+## Model gate with clock-independent sync
+
+The follow-up gate passed all 27 original batches on optimized native,
+sanitized native, Pilot and Wasm. All 224 directed mutations were refused.
+Both targets have 1,062 approved sites and 1,131 residual checks. The
+root receipt still refers to the arrival version archived above until
+the joined run with the later implementation finishes.
