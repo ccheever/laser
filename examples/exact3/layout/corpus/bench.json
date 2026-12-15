@@ -1,0 +1,128 @@
+{
+  "workload": "64 equal boxes with ports and two text rectangles, already in each native layout",
+  "warmup": 1000,
+  "iterations": 12000,
+  "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "load": "3:10  up 16 days, 15:08, 45 users, load averages: 86.25 175.56 122.51",
+  "pairs": [
+    {
+      "rust": {
+        "ns": 5980917,
+        "peak_rss_bytes": 2211840,
+        "checksum": 12000
+      },
+      "k": {
+        "ns": 21382875,
+        "peak_rss_bytes": 2228224,
+        "checksum": 12000
+      }
+    },
+    {
+      "k": {
+        "ns": 20231833,
+        "peak_rss_bytes": 2211840,
+        "checksum": 12000
+      },
+      "rust": {
+        "ns": 4862333,
+        "peak_rss_bytes": 2228224,
+        "checksum": 12000
+      }
+    },
+    {
+      "rust": {
+        "ns": 5303416,
+        "peak_rss_bytes": 2228224,
+        "checksum": 12000
+      },
+      "k": {
+        "ns": 20072375,
+        "peak_rss_bytes": 2211840,
+        "checksum": 12000
+      }
+    },
+    {
+      "k": {
+        "ns": 20636542,
+        "peak_rss_bytes": 2228224,
+        "checksum": 12000
+      },
+      "rust": {
+        "ns": 5348583,
+        "peak_rss_bytes": 2228224,
+        "checksum": 12000
+      }
+    },
+    {
+      "rust": {
+        "ns": 5489166,
+        "peak_rss_bytes": 2228224,
+        "checksum": 12000
+      },
+      "k": {
+        "ns": 21868125,
+        "peak_rss_bytes": 2228224,
+        "checksum": 12000
+      }
+    },
+    {
+      "k": {
+        "ns": 22630333,
+        "peak_rss_bytes": 2228224,
+        "checksum": 12000
+      },
+      "rust": {
+        "ns": 6754209,
+        "peak_rss_bytes": 2228224,
+        "checksum": 12000
+      }
+    },
+    {
+      "rust": {
+        "ns": 5725125,
+        "peak_rss_bytes": 2211840,
+        "checksum": 12000
+      },
+      "k": {
+        "ns": 21367042,
+        "peak_rss_bytes": 2228224,
+        "checksum": 12000
+      }
+    },
+    {
+      "k": {
+        "ns": 21875875,
+        "peak_rss_bytes": 2211840,
+        "checksum": 12000
+      },
+      "rust": {
+        "ns": 5428209,
+        "peak_rss_bytes": 2244608,
+        "checksum": 12000
+      }
+    },
+    {
+      "rust": {
+        "ns": 5930458,
+        "peak_rss_bytes": 2228224,
+        "checksum": 12000
+      },
+      "k": {
+        "ns": 22435333,
+        "peak_rss_bytes": 2211840,
+        "checksum": 12000
+      }
+    }
+  ],
+  "rust": {
+    "ns": 5489166,
+    "peak_rss_bytes": 2228224
+  },
+  "k": {
+    "ns": 21382875,
+    "peak_rss_bytes": 2228224
+  }
+}

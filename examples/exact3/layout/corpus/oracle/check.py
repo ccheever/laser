@@ -29,7 +29,7 @@ os.execv(cc, [cc]+[a for a in sys.argv[1:] if a != '-fuse-ld=lld'])
     cc.chmod(0o755)
     os.environ['PATH']=str(tools)+os.pathsep+os.environ['PATH']
 COMMANDS = []
-SOURCES = ['shared.lsrk', 'frames/geometry.lsrk']
+SOURCES = ['vendor/base/fields.lsrk','vendor/base/cursor.lsrk','vendor/base/number.lsrk','shared.lsrk','frames/geometry.lsrk']
 
 
 def run(*args, env=None, cwd=None, failure=False):
@@ -76,9 +76,16 @@ def replay(data):
     for line in dict.fromkeys(data.decode().splitlines()):
         a,b,m,unpublished,work,difference=line.split('\t')
         a,b,m=map(json.loads,(a,b,m))
+        d=[0]*5
+        if difference:
+            node,edge,x,y=difference.split()
+            edges='box pieces fragments lines scrollport x y width height piece-x piece-y piece-width piece-height line-x line-y line-width line-height port-x port-y port-width port-height scroll-width scroll-height'.split()
+            d=[int(node),1+edges.index(edge),int(x!='-')+2*int(y!='-'),int(x) if x!='-' else 0,int(y) if y!='-' else 0]
+        d.extend([int(unpublished),int(work),0])
         cases.append(f'pub fn test_lc_geo_{len(cases)}() -> bool:\n\tfacets fuel\n'
-                     f'\treturn lc_check_frames(a: {words(a)}, b: {words(b)}, missing: {words(m)})\n')
-    return join(['oracle/replay.lsrk'])+'\n'+'\n'.join(cases), len(cases)
+                     f'\treturn lc_check_frames(a: {words(a)}, b: {words(b)}, missing: {words(m)}, answer: {words(d)}, text: {raw(difference.encode())})\n')
+    tests=join(['oracle/replay.lsrk'])+'\n'+'\n'.join(cases)
+    return tests,tests.count('pub fn test_')
 
 
 def test(source, count, bad=False):
@@ -98,6 +105,9 @@ def main():
                          '--emit-abi',OUT,'--json'))
     assert build['ok']
     if 'build' in sys.argv: return
+    if 'bench' in sys.argv:
+        from bench import measure
+        return measure(run,SRC,OUT)
     vec=Path('oracle/geometry.tsv.xz')
     if 'record' in sys.argv:
         vec.write_bytes(lzma.compress(harvest()))

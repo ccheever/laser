@@ -4,7 +4,7 @@ fn lc_load(data: Slice[u8], edit words: Slice[i32]) -> u32:
 	for i in 0..<count: words[i]=as_i32(data.read_u32_le(i*4))
 	return count
 
-fn lc_check_frames(a, b, missing: Slice[u8]) -> bool:
+fn lc_check_frames(a, b, missing, answer, text: Slice[u8]) -> bool:
 	facets fuel
 	var w: FixedArray[i32, 2048]=fixed_new()
 	var g: FixedArray[i32, 2048]=fixed_new()
@@ -18,4 +18,66 @@ fn lc_check_frames(a, b, missing: Slice[u8]) -> bool:
 	if count!=as_i64(m): return false
 	for i in 0..<m:
 		if ids[i]!=missing.read_u32_le(i*4): return false
-	return true
+	var result: FixedArray[i32, 8]=fixed_new()
+	if lc_geometry_compare_all(want:, got:, edit result: result.as_mut_slice())!=0: return false
+	for i in 0..<8:
+		if result[i]!=as_i32(answer.read_u32_le(i*4)): return false
+	var d: FixedArray[i32, 5]=fixed_new()
+	if lc_geometry_compare(want:, got:, edit difference: d.as_mut_slice())!=0: return false
+	for i in 0..<5:
+		if d[i]!=result[i]: return false
+	if text.len==0: return true
+	var buf: FixedArray[u8, 64]=fixed_new()
+	let used=lc_geometry_format(difference: d.as_slice(), edit dst: buf.as_mut_slice().take_mut(text.len))
+	if used!=as_i64(text.len) or not buf.as_slice().eq_at(0, text): return false
+	return lc_geometry_format(difference: d.as_slice(), edit dst: buf.as_mut_slice().take_mut(text.len-1))== -1
+
+pub fn test_lc_frame_boundary() -> bool:
+	facets fuel
+	var r: FixedArray[i32, 4]=fixed_new()
+	var row: FixedArray[i32, 18]=fixed_new()
+	var result: FixedArray[i32, 8]=fixed_new()
+	for i in 0..<4: r[i]=as_i32(i+1)
+	for i in 0..<18: row[i]=77
+	let rect=r.as_slice()
+	let scroll=rect.tail(2)
+	if lc_geometry_new(rect:, scroll:, port: rect, edit row: row.as_mut_slice().tail_mut(2)): return false
+	if lc_geometry_new(rect:, scroll:, port: scroll, edit row: row.as_mut_slice()): return false
+	if lc_geometry_new(rect: scroll, scroll:, port: rect, edit row: row.as_mut_slice()): return false
+	if lc_geometry_new(rect:, scroll: rect, port: rect, edit row: row.as_mut_slice()): return false
+	if row[0]!=77: return false
+	if not lc_geometry_new(rect:, scroll:, port: rect, edit row: row.as_mut_slice().tail_mut(1)): return false
+	if row[1]!=3 or row[6]!=3 or row[7]!=4: return false
+	for i in 0..<4:
+		if row[2+i]!=r[i] or row[8+i]!=r[i]: return false
+	for i in 12..<18:
+		if row[i]!=0: return false
+	if not lc_geometry_new(rect:, scroll:, port: rect.take(0), edit row: row.as_mut_slice().tail_mut(1)): return false
+	if row[1]!=1 or row[8]!=0 or row[11]!=0: return false
+	row[0]=1
+	if lc_geometry_compare_all(want: row.as_slice(), got: row.as_slice().take(17), edit result: result.as_mut_slice())!=2: return false
+	if lc_geometry_compare_all(want: row.as_slice(), got: row.as_slice(), edit result: result.as_mut_slice().take_mut(7))!=2: return false
+	if lc_geometry_compare(want: row.as_slice(), got: row.as_slice(), edit difference: result.as_mut_slice().take_mut(4))!=2: return false
+	let zero=rect.tail(3)
+	if lc_geometry_valid(zero) or lc_geometry_valid(rect.take(0)): return false
+	row[1]=2
+	if lc_geometry_valid(row.as_slice()): return false
+	row[1]=33
+	if lc_geometry_valid(row.as_slice()): return false
+	row[1]=31
+	for i in 0..<3: row[12+i*2]=18
+	if not lc_geometry_valid(row.as_slice()): return false
+	row[12]=17
+	if lc_geometry_valid(row.as_slice()): return false
+	row[12]=19
+	if lc_geometry_valid(row.as_slice()): return false
+	row[12]=18
+	row[13]=1
+	if lc_geometry_valid(row.as_slice()): return false
+	row[13]=0
+	var empty: FixedArray[i32, 1]=fixed_new()
+	if lc_geometry_compare_all(want: empty.as_slice(), got: row.as_slice(), edit result: result.as_mut_slice())!=1: return false
+	if lc_geometry_compare(want: empty.as_slice(), got: row.as_slice(), edit difference: result.as_mut_slice())!=1: return false
+	var nodes: FixedArray[u32, 1]=fixed_new()
+	if lc_geometry_unpublished_in(want: row.as_slice(), got: empty.as_slice(), edit nodes: nodes.as_mut_slice())!=0: return false
+	return lc_geometry_unpublished_in(want: rect, got: row.as_slice(), edit nodes: nodes.as_mut_slice())== -2

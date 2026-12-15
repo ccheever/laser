@@ -16,3 +16,22 @@ remain to be integrated.
 The timing workload will compare identical ordered frames with two text
 rectangles and a scrollport per box. Report raw alternating optimized samples,
 checksum, planning and packing costs separately, and peak process memory.
+
+## Geometry
+
+The four Rust geometry tests forwarded their calls, including the repeated
+comparison work law. With boundary, seeded and dimension inputs, the recorder
+logged 130 calls and 101 distinct vectors. The 102nd K test covers malformed
+tapes and construction. All passed. Comparison uses the original four passes,
+separates a missing measure from zero, and stops at the first changed edge.
+The comparator owns the work counter. A separate zip scan records omissions
+after the first mismatch. Native fields LcSpan and LcComparison are imported
+from shared.lsrk. Local calls pass these records only within geometry.
+
+Nine pairs in bench.json time 12,000 comparisons after 1,000 warmups.
+Both sides see 64 equal boxes already in their own representation. Median
+elapsed time was 5.49 ms in Rust and 21.38 ms in K. Both median process
+peaks were 2,228,224 bytes, including both input representations. No heap
+growth is required in either comparison loop. K includes ABI checks and
+tape validation. These timings exclude adapter packing and do not establish
+end-to-end cost or parity. Keep shipping Rust.

@@ -5,6 +5,8 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "commands": [
     "laser build $TMPDIR/corpus.lsrk --release --lean --static-lib $TMPDIR/libcorpus.a --emit-abi $TMPDIR --json",
+    "rustc --edition=2021 --test -O oracle/geometry.rs -o $TMPDIR/geometry",
+    "$TMPDIR/geometry --test-threads=1",
     "laser test $TMPDIR/replay.lsrk --json",
     "rustc --edition=2021 --test -O oracle/geometry.rs -o $TMPDIR/geometry",
     "$TMPDIR/geometry --test-threads=1",
@@ -12,9 +14,9 @@
     "rustc --version"
   ],
   "rung1": {
-    "approved": 18,
-    "total": 37,
-    "residual": 19
+    "approved": 265,
+    "total": 488,
+    "residual": 223
   },
   "rung2": {
     "tests": {
@@ -23,7 +25,7 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "passed": 51,
+      "passed": 102,
       "failed": 0
     },
     "mutant": {
@@ -32,11 +34,11 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "passed": 32,
+      "passed": 83,
       "failed": 19
     },
-    "records": 60,
-    "sha256": "bdd7f4de94e19981822331b907b0b7fa81e57485de6f47cfd3c725af50a5d5f6"
+    "records": 130,
+    "sha256": "497b4b9424e6af3bd95071df4aaf973b1bb5063fda9d3dd656eb2662a83b014f"
   },
   "rung3": "pending"
 }
