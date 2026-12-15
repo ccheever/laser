@@ -2,6 +2,12 @@
 
 ## Friction
 
+I reran the three sources under repro/ with 378c10b8. The literal
+loop failed the Lean cutpoint check at line 1. Mixed indentation was
+rejected at line 5. Rust 1.100.1 rejected the generated box argument at
+keyword.rs line 50 and two later uses. The workarounds below cover
+all affected lines. These diagnostic sources are outside join.list.
+
 The host Clang needs a versioned linker name. The first wasm32 build
 reported `clang: error: unable to execute command: posix_spawn failed: No such file or directory`.
 A scratch symlink to the pinned toolchain's rust-lld fixes this. The
@@ -36,7 +42,7 @@ pub fn ce_separator_role(box: bool) -> bool:
 ```
 
 For carried.rs separator_role, the first generated fields.rs failed
-with `error: expected expression, found reserved keyword `box``.
+with “expected expression, found reserved keyword `box`”.
 I used `is_box`. The Rust emitter could use raw identifiers.
 
 ## Stock integration
@@ -60,25 +66,19 @@ are in evidence.json. No contract tests or shared fixtures were changed.
 
 ## Production interfaces
 
-* In carried.rs the missing connection is the projection and session
-  reader. Number-to-slot mappings, ordered strings, the plan's binding
-  and handler tables, modal state and the common typed scene payload pool
-  are not available together as a K reader. K computes on borrowed rows.
-  Rust supplies those objects and still performs the session and scene
-  operations. The default build excludes parts of the native and AppKit
-  presentation code.
-* In publication_helpers.rs the declaration cache calls for
-  Site::with_styles and Sites::kind, and header_flags requests the result
-  of Site::section_header. The projection implementation and corresponding
-  plan traversal are outside this group's files. The K cache, map and
-  flag operations work on supplied inputs. Other Rust owners still read
-  the original Keyed fields directly. The adapter leaves those maps and
-  the integrated cache in place.
-* At origin/port/exact3 95645d51d, assembling every landed group produces
-  130 diagnostics in state, windows and native. The saved compiler output
-  in oracle/combined.log begins with unknown EaReplyEpoch, EaConstruction
-  and CeWriter. The lead's paint and engine groups plus fields type-check.
-  No edit to other groups or the shared types is required by fields.
+No lines in the four assigned paths remain blocked on K syntax. The
+two external Rust test dependencies keep all 1,777 lines below rung 3.
+The contract error is reproduced by the unmodified Cargo command
+above, before any test can call K. A minimal K program cannot exhibit
+either the missing Rust field or the absent Lake executable.
+
+At origin/port/exact3 57ddbe47c the root assembly stops with
+`FileNotFoundError` for vendor/base/002/text.lsrk, the first entry
+in windows/join.list. Without windows, it reports
+`ValueError: NumDecimal declared in snapshot/oracle (selected dependencies) and snapshot/vendor/num/records.lsrk`.
+See oracle/combined.log. Both paths belong to other writers. Fields
+uses the lead's current dependency projection. State supplies its
+two selected libm functions. No change to shared types is needed.
 
 ## Friction continued
 
@@ -103,6 +103,13 @@ uses the unchanged tab-indented base 003 digest. Allowing separate source
 units per target with one indentation convention per source would remove
 this issue. Importing a record layout alone does not remove the need to
 join private functions.
+
+## Coverage handoff
+
+The lead table still includes the four fields paths with stale claims at
+57ddbe47c. For R6, use only the fields table for these paths and
+remove the duplicates from the lead table. That last edit belongs to
+the lead. The group instructions restrict our edits to fields/.
 
 ## Rust oracle needs Lake
 

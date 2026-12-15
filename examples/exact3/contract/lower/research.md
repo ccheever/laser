@@ -355,3 +355,31 @@ producer and the direct string path in shorthands::sides. Lean accepted
 208 crate cases, 179 dependent cases and the supplemental spelling
 probe passed. See literal_sides_integration for the recorded commands
 and digest. The eight styles files remain partial.
+
+## Joining 57ddbe47c
+
+The asset, termination and parameter passes brought overlapping copies
+of Plan and exact-num. Group paths in base.txt included Plan entries
+also supplied by the lead. The assembler now normalizes those paths
+and checks every repeated vendor entry against its first source.
+The two Plan path files have different filenames and differ by an empty
+line. Import removal and final newlines aside, all duplicate source
+bodies agree. The new 115-file native build retained 4,146 checks out
+of 9,995. The computed shorthand pass raised the build to 116 files
+with 4,238 checks out of 10,165 retained.
+
+The group ledger now accepts manifest-listed vendor directories and
+refreshes files for an equal rung. A publication still needs manual
+review. At this merge the termination and params ledgers cover work
+beyond their last committed test results. The aggregate adds six
+previously untouched production files at rung 1 based on the joined
+build. The earlier tags and foundation integration result remains
+separate. No extra test rows inferred from a successful build.
+
+The [styles study](styles/research.md) records the new graph projection.
+The first private stack test failed with LSR0105 when take returned a
+shared slice. The mutable test now uses take_mut. The aggregate coverage
+projection initially rejected vendor/num as a directory. Only its
+manifest members now enter the row. The previous base 005 combined run
+ended during sites. The new full driver started on a separate copy at
+57ddbe47c with the joined dependency fix.

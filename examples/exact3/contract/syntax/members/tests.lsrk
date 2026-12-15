@@ -370,3 +370,59 @@ pub fn test_cs_mem_splice_cut_order() -> bool:
   written[0]=99
   if cs_splice(host: ids.take(0), host_ends: ids, at: cuts.as_slice(), block: ids.take(0), block_ends: ids, edit dst: dst.as_mut_slice(), edit ends: written.as_mut_slice()): return false
   return written[0]==99
+
+pub fn test_cs_mem_marks_exact_stack() -> bool:
+  // Two children fill the stack. Pushing the parent as well must fail
+  // immediately, before the traversal can revisit it.
+  var nodes: FixedArray[u32, 15]=fixed_new()
+  nodes[1]=1
+  nodes[2]=3
+  nodes[6]=3
+  nodes[7]=3
+  nodes[11]=3
+  nodes[12]=3
+  var s: FixedArray[u32, 2]=fixed_new()
+  var k: FixedArray[u32, 1]=fixed_new()
+  var m: FixedArray[u32, 1]=fixed_new()
+  var a: FixedArray[u32, 1]=fixed_new()
+  let attrs=a.as_slice()
+  return cs_take_marks(roots: 1, nodes: nodes.as_slice(), attrs: attrs.take(0), text: b"", edit stack: s.as_mut_slice(), edit keep: k.as_mut_slice(), edit marks: m.as_mut_slice())==0
+
+pub fn test_cs_mem_step_preflight() -> bool:
+  // Invalid kinds are rejected before the first byte of the prefix.
+  var dst: FixedArray[u8, 64]=fixed_new()
+  dst[0]=77
+  if cs_failure_line(step: 11, text: b"", kind: 3, counted: true, times: 1, edit dst: dst.as_mut_slice())!=CS_NONE: return false
+  if dst[0]!=77: return false
+  if cs_failure_line(step: 10, text: b"", kind: 4, counted: false, times: 1, edit dst: dst.as_mut_slice())!=CS_NONE: return false
+  if dst[0]!=77: return false
+  if cs_failure_line(step: 11, text: b"\xff", kind: 0, counted: false, times: 1, edit dst: dst.as_mut_slice())!=CS_NONE: return false
+  if dst[0]!=77: return false
+  return cs_failure_line(step: 11, text: b"a", kind: 2, counted: true, times: 1, edit dst: dst.as_mut_slice())!=CS_NONE
+
+pub fn test_cs_mem_payload_constant_bounds() -> bool:
+  var dst: FixedArray[u8, 1024]=fixed_new()
+  let d=dst.as_mut_slice()
+  let n=cs_member_constant(id: 7, edit dst: d)
+  if n==CS_NONE or n==0: return false
+  if cs_member_constant(id: 7, edit dst: d.take_mut(n-1))!=CS_NONE: return false
+  if cs_member_constant(id: 7, edit dst: d.take_mut(n))!=n: return false
+  return cs_member_constant(id: 8, edit dst: d)==CS_NONE
+
+pub fn test_cs_mem_idiom_edits() -> bool:
+  var chars: FixedArray[u32, 3]=fixed_new()
+  chars[0]=97
+  chars[1]=98
+  chars[2]=99
+  let a=chars.as_slice()
+  if cs_mem_one_edit(a:, b: b"abc"): return false
+  if not cs_mem_one_edit(a:, b: b"Ab"): return false
+  if cs_mem_one_edit(a:, b: b"a"): return false
+  if not cs_mem_one_edit(a:, b: b"abcD"): return false
+  if cs_mem_one_edit(a:, b: b"abcde"): return false
+  if not cs_mem_one_edit(a:, b: b"bac"): return false
+  if not cs_mem_one_edit(a:, b: b"acb"): return false
+  if cs_mem_one_edit(a:, b: b"cba"): return false
+  if cs_mem_one_edit(a:, b: b"bax"): return false
+  if cs_mem_nearest(name: b"toUpperCaseX")==CS_NONE: return false
+  return cs_mem_nearest(name: b"toUpperCaseXY")==CS_NONE

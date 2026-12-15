@@ -147,6 +147,16 @@ the Wasm sections itself. Unsupported instructions are build errors.
 
 ## For the lead
 
+R6 assigns the three texts rows exclusively to texts/coverage.csv.
+Please remove the duplicate plan/src/{strings,i18n,surface_arguments}.rs
+rows from plan/coverage.csv. At integration d45a2a5d3 the aggregate
+also counts each file one line high. The assigned table uses wc -l
+(324, 673, 294). Only the lead can edit the aggregate.
+
+The shared base 002 text module predates base_whitespace. A coordinated
+snapshot upgrade can replace plan_texts_space. The full gate now
+compares all Unicode scalars against the pinned Rust toolchain.
+
 No shared record changes. The validation entry takes data, read-only
 PlanTextsLocale and PlanTextsEntry arenas and two PlanTextsSlot projections.
 Use PLAN_NONE for a missing slot and wire kind 2 for String. For a

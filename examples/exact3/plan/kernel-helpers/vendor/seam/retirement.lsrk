@@ -35,12 +35,22 @@ pub fn seam_retirement_step(edit slots: Slice[u32],edit data: Slice[u8],op,id: u
 		slots[0]=live+1
 		slots[p]=refs-1
 		return live+1
-	if op==4:
-		if key==live and refs==1: return SEAM_NONE
+	// Op 7 releases the owner itself, which can be the last live loan.
+	if op==4 or op==7:
+		if op==4 and key==live and refs==1: return SEAM_NONE
 		slots[p]=refs-1
 		return refs-1
 	if op==5:
 		if key==live: return SEAM_NONE
 		return gr_put(edit dst:,p: 0,s: data.tail(slots[p+1]).take(slots[p+2]))
 	if op==6: return refs
+	// An immutable projection exposes the published prefix, including empty.
+	if op==8:
+		if key==live: return SEAM_NONE
+		return slots[p+2]
 	return SEAM_NONE
+
+
+@export_abi
+pub fn seam_retirement_same(left,right: u64) -> bool:
+	return left==right

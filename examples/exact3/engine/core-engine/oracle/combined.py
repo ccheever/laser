@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import traceback
@@ -26,28 +27,11 @@ def manifest():
     return groups
 
 
-def module_paths(root, names):
-    return [root / (part + '.lsrk') for part in names.split()]
-
-
 def inputs(root):
-    if (root / 'modules').exists():
-        return module_paths(root, (root / 'modules').read_text())
     listing = root / 'join.list'
     if listing.exists():
         return [root / line.strip() for line in listing.read_text().splitlines()
                 if line.strip() and not line.startswith('#')]
-    orders = {
-        'windows': 'vendor/base/text vendor/base/checksum wake registry digest snapshot bounds window',
-        'fields': ('vendor/base/004/digest vendor/base/004/text video sites publication_helpers '
-                   'carried controls effects projection markdown sides'),
-        'snapshot': 'index code helpers viewport builder harness snapshot',
-        'state': 'refusal journal state clock_arm',
-    }
-    if root.name in orders:
-        files = module_paths(root, orders[root.name])
-        # Include any production additions until the group supplies its own list.
-        return files + sorted(set(root.glob('*.lsrk')) - set(files))
     return sorted((p for p in root.glob('*.lsrk')
                    if not p.stem.endswith(('_test', '_tests')) and not p.stem.startswith('test_')),
                   key=lambda p: (p.name != 'types.lsrk', p.name))
@@ -110,13 +94,16 @@ def assemble(groups, order):
         if not root.is_dir():
             continue
         files = inputs(root)
-        if root.name in ('fields', 'snapshot'):
-            # Both groups include selected declarations from much larger crates.
-            # Use their exact production selection without duplicating base 004.
-            deps = subprocess.check_output(
-                [sys.executable, '-B', str(base / 'oracle/dependencies.py')], cwd=root, text=True)
-            append(f'{root.name}/oracle (selected dependencies)', deps.splitlines())
         for path in files:
+            if path == Path('windows/../vendor/base/002/text.lsrk'):
+                # Use the same version as the group's own standalone check.
+                path = root / 'vendor/base/text.lsrk'
+            if path == Path('fields/integration/whitespace.lsrk'):
+                assert path.read_text().strip() in Path('vendor/base/004/text.lsrk').read_text()
+                continue
+            if path == Path('native/integration/short.lsrk'):
+                assert path.read_text().strip() in Path('vendor/kernel/schema/common.lsrk').read_text().splitlines()
+                continue
             if 'vendor' in path.parts or 'support' in path.parts:
                 add(path)
             elif path.resolve() != base / 'types.lsrk':
@@ -180,9 +167,11 @@ def check(c, full):
         result['sha256'] = hashlib.sha256(source.encode()).hexdigest()
         c.build('combined', source)
         c.run('rustc', '--edition=2021', '-O', 'oracle/threshold.rs', '-o', c.scratch / 'threshold')
-        c.run(c.scratch / 'threshold')
-        result['threshold'] = dict(command='rustc -O oracle/threshold.rs && ./threshold',
-                                   colours=16777216, equal=0)
+        table = c.scratch / 'srgb.bin'
+        table.write_bytes(struct.pack('<256I', *json.loads(Path('oracle/srgb/words.json').read_text())))
+        changes = int(c.run(c.scratch / 'threshold', table))
+        result['threshold'] = dict(command='rustc -O oracle/threshold.rs && ./threshold srgb.bin',
+                                   colours=16777216, equal=0, platform_changes=changes)
         result['passed'] = True
     except Exception:
         result['error'] = traceback.format_exc()[-2000:]

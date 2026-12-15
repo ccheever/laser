@@ -1,3 +1,3 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-layout/flex/src/item.rs,1037,src,partial,1,natural.lsrk size.lsrk content.lsrk questions.lsrk,Lean build passed. Differential and integrated checks in progress.
-layout/flex/src/item_tests.rs,35,test,untouched,0,,item group. Rust owns the file.
+layout/flex/src/item.rs,1037,src,complete,3,natural.lsrk size.lsrk content.lsrk questions.lsrk,K owns item metrics content and child questions plus bounded walk and generation slot selection. Host lends tree fields and publishes requested memo writes.
+layout/flex/src/item_tests.rs,35,test,replayed,3,natural.lsrk,All three parent and child classifications replayed with cache publication order. Original test passes through K.

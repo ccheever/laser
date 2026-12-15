@@ -1,0 +1,308 @@
+{
+  "group": "fonts",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "coverage_sha256": "de379f80fbf9b2cf622341791d94ba68a43e0f208dafd7c75cf4a6708dfcf454",
+  "rungs": {
+    "1": [
+      {
+        "command": "$LASER verify replay.lsrk --target=native64 --lean --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER verify replay.lsrk --target=wasm32 --lean --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build replay.lsrk --release --lean --target=wasm32 -o replay.wasm",
+        "exit": 0
+      },
+      {
+        "command": "$LASER verify unit.lsrk --target=native64 --lean --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build unit.lsrk --release --lean --target=native64 --emit-abi native",
+        "exit": 0
+      }
+    ],
+    "2": [
+      {
+        "command": "cargo build --offline --locked --release -p exact-core --message-format=json",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition 2021 -O $CORE/fonts/oracle/unicode.rs",
+        "exit": 0
+      },
+      {
+        "command": "./unicode",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition 2021 -O -Cpanic=abort --extern exact_core=$CARGO_TARGET_DIR/release/libexact_core.rlib main.rs",
+        "exit": 0
+      },
+      {
+        "command": "./main",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test replay.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "node $CORE/oracle/group.mjs",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test fault.lsrk --target=native64",
+        "rejected": 24
+      }
+    ],
+    "3": [
+      {
+        "command": "bash $CORE/oracle/group_adapter.sh fonts",
+        "exit": 0
+      }
+    ]
+  },
+  "vectors": {
+    "caps": {
+      "bytes": 288,
+      "sha256": "1a106d0c552659d24d99ac8ae306eff33461c915202faf5a5680bd98e4c685ab"
+    },
+    "em": {
+      "bytes": 1440,
+      "sha256": "165b636fa896a8278d124c49222116818bf20906a3f8fa8d39fdc5499cbe96b6"
+    },
+    "face": {
+      "bytes": 2048,
+      "sha256": "5334d084e1a601efa6f44afc59a165e40eaf4451bb0fd00d4579fcabd814673a"
+    },
+    "leading": {
+      "bytes": 2000,
+      "sha256": "807a603098c734884224b9493d843e6d7c09a751092553a312f3ab9d7da41e01"
+    },
+    "named": {
+      "bytes": 16416,
+      "sha256": "20f084e31de985712914a2b5155cf954d1b7d2453ceb6cb91179330aaf841e1c"
+    },
+    "range": {
+      "bytes": 5640,
+      "sha256": "7849993154899cb8b67b62e4ffd51529f501d38072b59b9e0077f1d533a8146c"
+    },
+    "rows": {
+      "bytes": 1536,
+      "sha256": "978be3d88cb7b1edfd6a764493f90cf6f696ca52e357fa391654641d4a693bb6"
+    },
+    "schema": {
+      "bytes": 2406,
+      "sha256": "e974bce15850be33b304b7768e147bed4bae2db5deaf79e6be9dcd4cef418c2a"
+    },
+    "transform": {
+      "bytes": 1381,
+      "sha256": "117a3f0a56cc311416aa3b47ddaf412719c07160cb76a275dc7fbbcf6568afd9"
+    }
+  },
+  "source": {
+    "files": [
+      "types",
+      "vendor/base/text",
+      "fonts/range",
+      "fonts/face",
+      "fonts/schema",
+      "fonts/named",
+      "fonts/typography"
+    ],
+    "sha256": "8d45797caed65b250cb0f48a0b8f5a0087072e875c6118496d77da1be2dbc731"
+  },
+  "tests": {
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 9,
+    "failed": 0
+  },
+  "lean": {
+    "native64": {
+      "approved": 232,
+      "residual": 98
+    },
+    "wasm32": {
+      "approved": 232,
+      "residual": 98
+    },
+    "production": {
+      "approved": 101,
+      "residual": 55
+    }
+  },
+  "wasm_tests": 9,
+  "mutations": [
+    [
+      "range",
+      "points>=0.0",
+      "points>0.0"
+    ],
+    [
+      "range",
+      "points<=CORE_FONT_SIZE_END",
+      "points<CORE_FONT_SIZE_END"
+    ],
+    [
+      "range",
+      "points*64.0+0.5",
+      "points*64.0"
+    ],
+    [
+      "range",
+      "if precise!=0:",
+      "if false:"
+    ],
+    [
+      "em",
+      "abs)*64.0",
+      "abs)*63.0"
+    ],
+    [
+      "em",
+      "f32_from_bits(size)*",
+      "f32_from_bits(size)+"
+    ],
+    [
+      "face",
+      "family>65535",
+      "family>=65535"
+    ],
+    [
+      "face",
+      "mask=mask|2",
+      "mask=mask|1"
+    ],
+    [
+      "face",
+      "n>dst.len: return 0xffffffff",
+      "n>=dst.len: return 0xffffffff"
+    ],
+    [
+      "face",
+      "family>>8",
+      "family>>7"
+    ],
+    [
+      "face",
+      "dark>>(i*8)",
+      "dark>>(i*7)"
+    ],
+    [
+      "schema",
+      "CORE_IOS_COLUMN: u32=1",
+      "CORE_IOS_COLUMN: u32=0"
+    ],
+    [
+      "named",
+      "id>=CORE_FONT_COUNT",
+      "id>CORE_FONT_COUNT"
+    ],
+    [
+      "named",
+      "id<CORE_RAMP_COUNT",
+      "id<=CORE_RAMP_COUNT"
+    ],
+    [
+      "named",
+      "(second-first)*t",
+      "(second-first)*1.0"
+    ],
+    [
+      "named",
+      "body/lo",
+      "lo/lo"
+    ],
+    [
+      "named",
+      "body/hi",
+      "hi/hi"
+    ],
+    [
+      "leading",
+      "kind==3",
+      "kind==2"
+    ],
+    [
+      "caps",
+      "cap<0x7f800000",
+      "cap<=0x7f800000"
+    ],
+    [
+      "transform",
+      "first=not word",
+      "first=false"
+    ],
+    [
+      "transform",
+      "upper: transform==1",
+      "upper: transform==2"
+    ],
+    [
+      "transform",
+      "if transform!=3:",
+      "if transform==3:"
+    ],
+    [
+      "rows",
+      "box_bits>>2",
+      "box_bits>>1"
+    ],
+    [
+      "rows",
+      "byte)))/255.0",
+      "byte)))/256.0"
+    ]
+  ],
+  "integration": {
+    "exact-core": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-core",
+      "passed": 233,
+      "failed": 0,
+      "ignored": 0,
+      "calls": {
+        "laser_core_style_value_named_font": 15708,
+        "laser_core_font_points": 3470225,
+        "laser_core_face_wire_size": 250072,
+        "laser_core_font_start_line_height": 93306,
+        "laser_core_face_encode": 1750,
+        "laser_core_named_size": 103186,
+        "laser_core_em_length": 10,
+        "laser_core_white_space": 93281,
+        "laser_core_range_font_size": 216803
+      }
+    },
+    "exact-sdui-host": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-sdui-host",
+      "passed": 17,
+      "failed": 0,
+      "ignored": 0,
+      "calls": {}
+    },
+    "exact-core-plan": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan --test hello",
+      "passed": 186,
+      "failed": 0,
+      "ignored": 0,
+      "calls": {
+        "laser_core_font_points": 26258,
+        "laser_core_face_wire_size": 9435,
+        "laser_core_font_start_line_height": 3545,
+        "laser_core_em_length": 7,
+        "laser_core_white_space": 3545,
+        "laser_core_range_font_size": 18
+      }
+    }
+  }
+}

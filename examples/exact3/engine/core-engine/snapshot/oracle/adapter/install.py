@@ -56,7 +56,7 @@ path = "lib.rs"
         body=body.replace('HashMap<(u32, u32), ', 'Directory<').replace('HashMap::new()', 'Directory::new()')
         body=body.replace('Plan, RegionKind, RegionsId','Plan, RegionsId').replace('use std::collections::HashMap;', '').replace('use exact_plan::bytecode::{instructions, Instruction};','')
         start=body.index('        if let Some(p) = parent')
-        body=body[:start]+Path('oracle/adapter/read_index.rs').read_text()+body[body.index('    /// Match the exact bytecode'):]
+        body=body[:start]+Path('oracle/adapter/read_index.rs').read_text()+'\n'+body[body.index('    /// Match the exact bytecode'):]
         body=(body[:body.index('        let mut cache = self.pk_indices')]
               +Path('oracle/adapter/lookup.rs').read_text()+Path('oracle/adapter/steps.rs').read_text()
               +body[body.index('\n#[test]'):])
@@ -84,10 +84,10 @@ def attach(source):
     text=splice(text,'    fn frames(&self)',"impl Scope for DevScope",snippet('scope'))
     text=splice(text,'    fn cut(&self','/// Snapshot node id',snippet('locals'))
     text=splice(text,'        for (key, core_nodes) in core_entries','        if !live_overrides.is_empty()',snippet('pairs'))
-    text=splice(text,'    fn resource(&mut self','    fn resource_failure(',snippet('resource_scope'))
-    text=splice(text,'    fn mutation(&mut self','    fn executable(',snippet('mutation_scope'))
+    text=splice(text,'    fn resource(&mut self','    fn resource_failure(',snippet('resource_scope')+'\n')
+    text=splice(text,'    fn mutation(&mut self','    fn executable(',snippet('mutation_scope')+'\n')
     text=splice(text,'            if let Some((pending, _failed, current, value, failure))','        let mut pending_mutations',snippet('live_resource'))
-    text=text.replace('impl DevStyleSnapshot {',snippet('names')+'impl DevStyleSnapshot {',1)
+    text=text.replace('impl DevStyleSnapshot {',snippet('names')+'\n'+'impl DevStyleSnapshot {',1)
     for field in ['slots','derives','resources']:
         owned='s.owner.is_some()' if field!='resources' else 'false'
         root='false' if field=='resources' else 'true'
@@ -109,7 +109,7 @@ def attach(source):
                 if idx == u32::MAX { return; }
                 let idx = idx as usize;
                 ''')
-    text=splice(text,'        if key_code.len == 0','    fn emit_node(',snippet('key'))
+    text=splice(text,'        if key_code.len == 0','    fn emit_node(',snippet('key')+'\n')
     text=splice(text,'        let mut tuple = parent_tuple;', '        let prev_tuple',snippet('pins'))
     text=text.replace('for b_id in row.bindings.iter() {','for cmd in commands {\n            let b_id=ids[cmd[1] as usize];')
     text=text.replace('match b.kind {','match cmd[0] {').replace('BindingKind::Prop => match','2 => match').replace('BindingKind::Style => {','_ => {')
