@@ -1,14 +1,14 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/lower/src/cells.rs,74,src,partial,1,cells.lsrk,Awaiting final replay and unmodified-suite adapter check.
-contract/lower/src/disabled_look.rs,69,src,partial,1,disabled.lsrk,Awaiting final replay and unmodified-suite adapter check.
-contract/lower/src/grouped.rs,1500,src,partial,1,grouped.lsrk rows.lsrk sections.lsrk,Awaiting final replay and unmodified-suite adapter check.
-contract/lower/src/grouped/actions.rs,135,src,partial,1,actions.lsrk,Awaiting final replay and unmodified-suite adapter check.
-contract/lower/src/grouped/cell.rs,337,src,partial,1,cell.lsrk column.lsrk,Awaiting final replay and unmodified-suite adapter check.
-contract/lower/src/grouped/inputs.rs,86,src,partial,1,inputs.lsrk,Awaiting final replay and unmodified-suite adapter check.
-contract/lower/src/grouped/lines.rs,186,src,partial,1,lines.lsrk,Awaiting final replay and unmodified-suite adapter check.
-contract/lower/src/grouped/messages.rs,220,src,partial,1,messages.lsrk,Awaiting final replay and unmodified-suite adapter check.
-contract/lower/src/grouped/native.rs,93,src,partial,1,native.lsrk,Awaiting final replay and unmodified-suite adapter check.
-contract/lower/src/grouped/shadow.rs,191,src,partial,1,shadow.lsrk,Awaiting final replay and unmodified-suite adapter check.
-contract/lower/src/grouped/title.rs,86,src,partial,1,title.lsrk,Awaiting final replay and unmodified-suite adapter check.
-contract/lower/src/grouped/value.rs,176,src,partial,1,value.lsrk,Awaiting final replay and unmodified-suite adapter check.
-contract/lower/src/row_look.rs,50,src,partial,1,row_look.lsrk,Awaiting final replay and unmodified-suite adapter check.
+contract/lower/src/cells.rs,74,src,complete,3,cells.lsrk,K walks sections and list edges. The caller supplies expanded attributes.
+contract/lower/src/disabled_look.rs,69,src,complete,3,disabled.lsrk,K tracks lexical scope and compares disabled and paint reads.
+contract/lower/src/grouped.rs,1500,src,complete,3,grouped.lsrk rows.lsrk sections.lsrk,"K selects styles, rows and sections. Uses cl_styles_longhands, cl_styles_computed_list and cl_styles_sides. Rust lends class providers, resolves swipe callbacks and materializes syntax."
+contract/lower/src/grouped/actions.rs,135,src,complete,3,actions.lsrk,"K selects action marks, links and disclosure ink."
+contract/lower/src/grouped/cell.rs,337,src,complete,3,cell.lsrk column.lsrk,"K dispatches text and column walks, decides padding via cl_tags_rows and schedules visits. The caller supplies the callback."
+contract/lower/src/grouped/inputs.rs,86,src,complete,3,inputs.lsrk,"K classifies fields, switches and visibility."
+contract/lower/src/grouped/lines.rs,186,src,complete,3,lines.lsrk,"K builds line edits, margins and subtitle defaults."
+contract/lower/src/grouped/messages.rs,220,src,complete,3,messages.lsrk,K builds diagnostics and validates and folds conditional labels.
+contract/lower/src/grouped/native.rs,93,src,complete,3,native.lsrk,"K chooses inset, height and margin edits."
+contract/lower/src/grouped/shadow.rs,191,src,complete,3,shadow.lsrk,K partitions card shadows and checks keyframes via cl_styles_fold and the vendored motion parsers.
+contract/lower/src/grouped/title.rs,86,src,complete,3,title.lsrk,K chooses title buttons and title face attributes.
+contract/lower/src/grouped/value.rs,176,src,complete,3,value.lsrk,K computes growth and boxing and moves sizing rows.
+contract/lower/src/row_look.rs,50,src,complete,3,row_look.lsrk,K selects attributes retained in a yielded row.

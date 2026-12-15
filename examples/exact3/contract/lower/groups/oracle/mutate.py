@@ -17,3 +17,8 @@ for file in sys.argv[1:] or (src/'sources.txt').read_text().splitlines():
     rows=list(csv.DictReader(output.open(),delimiter="\t"))
     if len(rows)!=2 or any(r['result'] not in ('refused','SURVIVED') for r in rows):
         sys.exit("Invalid mutation report")
+    with (src/'mutation-survivors.tsv').open() as f:
+        known={(r['file'],r['line'],r['was'],r['became']) for r in csv.DictReader(f,delimiter='\t')}
+    for r in rows:
+        if r['result']=='SURVIVED' and (r['file'],r['line'],r['was'],r['became']) not in known:
+            sys.exit('Unexpected survivor: '+str(r))

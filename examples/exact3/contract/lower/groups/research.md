@@ -42,3 +42,86 @@ integrated lower run then passed 205 tests with three upstream ignores.
 negative tag is disproportionate work. A generated borrowed syntax
 view would reduce projection cost without relaxing checks. The lane has
 no measured integrated win. No compiler or shared record change proposed.
+
+## Integrated design
+
+[observed] This lane has 13 source files and no assigned Rust test file.
+The group builds from 18 top-level K files plus 41 vendored files.
+The compiler version string is the authority for the tool actually run.
+The joined parent build used 333 files, with 18,783 sites certified
+out of 29,708. The group on its own has 4,460 of 7,402 sites certified.
+The remaining checks stay active.
+
+[observed] K walks occurrence ranges. Locals and arenas hold pending
+arms, counts and column choices. A return cursor publishes a prefix of
+the output. For each section K first identifies possible labels, then
+checks their order and shape after folding. The next query consumes
+ordered class responses, checks admissible style rows, and orders the
+box and label edits. For each row K chooses the layout, assigns a
+conditional text count, emits per-part changes and selects the boxing
+arguments. The caller keeps the unchanged syntax generation alive.
+Each call is synchronous. There is no suspended job, host I/O request,
+credit balance or cancellation point in these functions.
+
+[observed] Shadow selection uses the K motion parsers and K styles
+evaluator. The provider supplies full keyframe property lists. K
+checks names, dynamic refusals and fallback to a shorthand. Column
+padding walks longhand masks in reverse. A repeated condition needs
+both a canonical expression key and the source location used by a
+new None. Missing that distinction produced 48 offset differences,
+then a nested case exposed a spurious conditional tag before a
+location-bearing None. Both regressions are in the replay corpus.
+
+## Evidence and limits
+
+[observed] There are 18,130 direct Rust projections, 34 isolated
+accessory answers and 597 intermediate K edit programs. The programs
+are regression snapshots from independently compared whole responses.
+They are not independent expected byte strings. Four extra tests
+compared 649 ordered hashes of complete Rust syntax trees, diagnostics,
+symbols and class results. The 14 extra adapter fixtures ran 2,957
+distinct checked replies across 76 operations. Two additional symbol
+inputs had no identical raw snapshot. Those two are excluded from the
+reply count. Owner collection has its own direct vectors and runs
+during ordinary lowering.
+
+[observed] All 1,044 tests agreed on optimized native, sanitizer and
+Pilot builds and passed on Wasm. They include three schema tests.
+The native Rust ABI loop compared all 18,727 wire cases and observed
+85 operation IDs. A result perturbation at every ID plus a changed
+accessory spelling caused at least one failing test for each of 86
+targets. A separate control skipped each of nine generated bindings
+and required each omission to fail. The mutation campaign sampled
+two sites per top-level implementation file with seed 371. The final
+ledger has 33 refusals and three equivalent changes. The two missed
+non-element cases found in earlier samples have explicit regressions.
+
+[inferred] These checks support the group interface with checked
+producer input. They do not establish exhaustive coverage of all
+syntax trees, allocator failures or deeply nested programs. The
+generic wire validator checks structure and text, while the provider
+must enforce operation-specific shape. The live adapter still copies
+and reconstructs syntax. The meaningful performance follow-up is a
+paired integrated comparison with the same class, icon and syntax
+providers on both sides. Current evidence warrants retaining Rust.
+No language change is proposed from the measurement.
+
+[observed] The unmodified Rust suites passed against the generated
+library. Contract-lower ran 205 active tests with three existing ignores.
+Exact-core-eval ran 25 tests. Trace records show calls to 33 distinct
+wire operations in lower and nine in its dependent. These are counts
+of operation IDs. A thread writes only its first hit on a given ID.
+The extra fixtures, semantic comparisons and ABI replay cover paths
+that these two suites do not exercise on their own.
+
+[observed] Group-local helpers in projection.lsrk implement traversal
+of the occurrence ranges and bounded edit encoding. Column choices
+use an arena in column.lsrk. The number, color, kernel schema and
+motion snapshots under vendor match the lead. The parent supplies
+the remaining base modules, tags, roles and styles. No local Rust
+substitute for a missing external dependency was needed. Repeated
+attempts exposed an unchecked short prefix and a missing import
+reported first at a proof cutpoint. The production prefix check now
+compares length before eq_at. An explicit continuation stack replaces
+recursion on both arms. The K mutation trials used the parity and
+native ABI replays in successive batches.
