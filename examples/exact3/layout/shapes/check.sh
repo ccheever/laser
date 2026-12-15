@@ -51,9 +51,15 @@ if [[ ${1:-} == bench ]]; then
     exit
 fi
 
-python3 oracle/vectors.py
 "$LASER" test "$d/shapes.lsrk" --target=native64 --json | tee "$d/tests.json"
-python3 oracle/mutations.py | tee "$d/mutations.log"
+# Both stages read the completed Rust stream and build separate K files.
+python3 oracle/mutations.py >"$d/mutations.log" 2>&1 &
+mutations=$!
+failed=0
+python3 oracle/vectors.py || failed=1
+wait "$mutations" || failed=1
+cat "$d/mutations.log"
+if [[ $failed != 0 ]]; then exit 1; fi
 for target in native64 wasm32; do
     for module in library shapes; do
         "$LASER" verify "$d/$module.lsrk" --target="$target" --lean --json > "$d/$module-$target.json"
