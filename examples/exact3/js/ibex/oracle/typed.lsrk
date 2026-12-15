@@ -21,3 +21,54 @@ fn ibx_fixture(bytes, params, types, fields, pool: Slice[u8]) -> u32:
 		for j in 0..<5:
 			row[j]=types.read_u32_le(id*20+j*4)
 	return 0
+
+// Validate private resume records before using offsets or projecting a row.
+@export_abi
+pub fn test_ibx_resume_frame() -> bool:
+	facets no_gc, fuel
+	var c: FixedArray[u32, 203]=fixed_new()
+	var bad: FixedArray[u32, 202]=fixed_new()
+	var row: FixedArray[u32, 5]=fixed_new()
+	let empty=b"\x06\x00\x00\x00\x00"
+	if ibx_typed(bytes: empty, arity: 0, edit cursor: bad.as_mut_slice(), row: row.as_slice(), name: b"")!=1: return false
+	if ibx_typed(bytes: empty, arity: 0, edit cursor: c.as_mut_slice(), row: row.as_slice().take(4), name: b"")!=1: return false
+	c[1]=65
+	if ibx_typed(bytes: empty, arity: 0, edit cursor: c.as_mut_slice(), row: row.as_slice(), name: b"")!=1: return false
+	c[1]=0
+	c[0]=6
+	if ibx_typed(bytes: empty, arity: 0, edit cursor: c.as_mut_slice(), row: row.as_slice(), name: b"")!=1: return false
+	c[0]=0
+	c[3]=6
+	if ibx_typed(bytes: b"", arity: 0, edit cursor: c.as_mut_slice(), row: row.as_slice(), name: b"")!=1: return false
+	c[3]=3
+	row[0]=3
+	if ibx_typed(bytes: b"\x03", arity: 0, edit cursor: c.as_mut_slice(), row: row.as_slice(), name: b"")!=1: return false
+	c[1]=1
+	c[3]=2
+	if ibx_typed(bytes: b"\x03", arity: 0, edit cursor: c.as_mut_slice(), row: row.as_slice(), name: b"")!=1: return false
+	c[3]=7
+	return ibx_typed(bytes: b"\x03", arity: 0, edit cursor: c.as_mut_slice(), row: row.as_slice(), name: b"")==1
+
+// A resume at EOF is valid while comparing the final enum member.
+@export_abi
+pub fn test_ibx_typed_terminal() -> bool:
+	facets no_gc, fuel
+	var c: FixedArray[u32, 203]=fixed_new()
+	var row: FixedArray[u32, 5]=fixed_new()
+	if ibx_typed(bytes: b"\x06\x00\x00\x00\x00", arity: 0, edit cursor: c.as_mut_slice(), row: row.as_slice(), name: b"")!=0: return false
+	c[0]=1
+	c[1]=1
+	c[3]=6
+	c[6]=1
+	c[7]=1
+	if ibx_typed(bytes: b"x", arity: 1, edit cursor: c.as_mut_slice(), row: row.as_slice(), name: b"x")!=0: return false
+	c[0]=0
+	c[3]=3
+	if ibx_typed(bytes: b"\x00\x00\x00\x00\x00\x00\x00\x00", arity: 1, edit cursor: c.as_mut_slice(), row: row.as_slice(), name: b"")!=1: return false
+	if ibx_typed(bytes: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00", arity: 1, edit cursor: c.as_mut_slice(), row: row.as_slice(), name: b"")!=0: return false
+	// Leave a second parameter pending. A missing boolean payload must
+	// refuse before the cursor can request the next parameter.
+	c[8]=3
+	c[10]=1
+	row[0]=1
+	return ibx_typed(bytes: b"\x01", arity: 1, edit cursor: c.as_mut_slice(), row: row.as_slice(), name: b"")==1

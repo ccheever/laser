@@ -302,21 +302,39 @@ pub(crate) fn check(file: &File, root: &Path, strings: Option<&Strings>) -> Vec<
             other => panic!("invalid K grant request {other}"),
         }
     }
-    let base = strings.map_or("en", |s| s.base.as_str());
-    let table = strings.and_then(|s| s.tables.get(base));
-    if let Some(keys) = table {
-        for key in keys.keys() {
-            syntax.table.extend(syntax.data.add(key.as_bytes()));
+    let mut locales = vec![];
+    let mut tables = vec![];
+    if let Some(strings) = strings {
+        for (locale, keys) in &strings.tables {
+            locales.extend(syntax.data.add(locale.as_bytes()));
+            tables.push(keys);
         }
     }
-    let valid = strings.is_none() || table.is_some();
+    let mut schedule = vec![0; 4 + uses.len()];
+    let n = cli_k::cli_grant_schedule(
+        strings.is_some(),
+        strings.map_or("", |s| s.base.as_str()).as_bytes(),
+        &syntax.data.0,
+        &locales,
+        &io.state,
+        &uses,
+        &mut schedule,
+    )
+    .unwrap();
+    let base = match schedule[0] {
+        0 => "en",
+        u32::MAX => strings.unwrap().base.as_str(),
+        id => {
+            for key in tables[id as usize - 1].keys() {
+                syntax.table.extend(syntax.data.add(key.as_bytes()));
+            }
+            strings.unwrap().base.as_str()
+        }
+    };
+    let valid = schedule[0] != u32::MAX;
     let mut out = vec![];
     let mut keys = vec![0; src.text.len() * 2];
-    let child = [io.state[6], io.state[8], io.state[7]];
-    for r in std::iter::once(child.as_slice())
-        .filter(|r| r[0] != 0)
-        .chain(uses.chunks_exact(3))
-    {
+    for r in schedule[1..usize::try_from(n).unwrap()].chunks_exact(3) {
         let (kind, p, q) = (r[0], r[1] as usize, r[2] as usize);
         let mut lines = &[][..];
         let mut path = None;

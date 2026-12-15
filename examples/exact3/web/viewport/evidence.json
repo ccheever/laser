@@ -1,13 +1,14 @@
 {
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "failures": [
     "stock routes",
     "stock viewport",
     "capture",
+    "surviving mutation or timeout",
     "exact-web-routes-check",
     "exact-static-web",
-    "stock routes, stock viewport, capture, exact-web-routes-check, exact-static-web"
+    "stock routes, stock viewport, capture, surviving mutation or timeout, exact-web-routes-check, exact-static-web"
   ],
   "rung1": {
     "commands": [
@@ -16,15 +17,17 @@
       "$LASER build $TMPDIR/viewport.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libviewport.a",
       "$LASER build $TMPDIR/viewport.lsrk --release --lean --target=wasm32 -o $TMPDIR/viewport.wasm"
     ],
-    "sha256": "dd35aae83d4df65af6498bdeb857f1b4f9003644273ecc50db2348c806b40694",
+    "number": "compat/scale.lsrk",
+    "declarations": 90,
+    "sha256": "96ab6c833aec5560096064af0242de5feb5f91fb13bec25c11e9b48bd0cf5003",
     "base": "006",
     "native64": {
-      "approved": 697,
-      "residual": 210
+      "approved": 739,
+      "residual": 232
     },
     "wasm32": {
-      "approved": 697,
-      "residual": 210
+      "approved": 739,
+      "residual": 232
     }
   },
   "rung2": {
@@ -65,34 +68,39 @@
     ],
     "dependencies": {
       "analysis": {
-        "sha256": "f140b0b2340c4aa239f995dfa169fbbea4d2b8b1bb86e8cfff6d06325a14a7fb",
+        "sha256": "d70b3582657748a5ec584f6a50ca510c9d16d2eb1dafdfdf306ee0710cd2b846",
         "command": "$LASER build $TMPDIR/analysis.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libanalysis.a",
-        "provenance": "// provenance: 849/1513 CheckIr sites approved by Lean, lsri_hash=45865055051a0a215d12e0b922042e6dc753a93ba60b7db2f4b1cd80a29cfbf1"
+        "provenance": "// provenance: 850/1514 CheckIr sites approved by Lean, lsri_hash=45865055051a0a215d12e0b922042e6dc753a93ba60b7db2f4b1cd80a29cfbf1"
       },
       "eval": {
-        "sha256": "90b258fd6d47b5d33e88c715634d5bd61def6c03dee271a13df4b6694a15f62e",
+        "sha256": "67fd8ca532330f00851c0715d6fca5fe2a397e6bb36ff8c6be2d29fc7a32b651",
         "command": "$LASER build $TMPDIR/eval.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libeval.a",
-        "provenance": "// provenance: 2442/3999 CheckIr sites approved by Lean, lsri_hash=2a5b3cc22a407f7803251c417289221b17f568dbc59701c0f6c9c53e5a2bde4f"
+        "provenance": "// provenance: 2487/4043 CheckIr sites approved by Lean, lsri_hash=25c06c8299616ca0d127afe300d15c0b907a761f977cd9f0f5390b62d5caf7c0"
       },
       "window": {
         "sha256": "9b2da0fbb5367f192e30d4ea21c2c08117523e7327d434f2b22f3f6829e4fb33",
         "command": "$LASER build $TMPDIR/window.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libwindow.a",
         "provenance": "// provenance: 2/2 CheckIr sites approved by Lean, lsri_hash=52cae139156dbfc9031604a761dc488e9d7ff2304f1ad58901f89a411ebcdb51"
+      },
+      "producers": {
+        "sha256": "deda85ded05a04f0f07389cad49d194d787a7d602dbbf9ede05c1430bab4d917",
+        "command": "$LASER build $TMPDIR/producers.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libproducers.a",
+        "provenance": "// provenance: 977/1462 Lean-certified, lsri_hash=ea0d8efb1d8e1343c147987b55fbfa951caf7097a1ce1586d13e55cfd3b8cae3"
       }
     },
-    "vectors": 1029,
+    "vectors": 1030,
     "refusals": 101,
     "names": 166,
-    "passed": 1037,
+    "passed": 1046,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
     "wasm": {
-      "calls": 1029,
+      "calls": 1030,
       "names": 166,
-      "bytes": 271685,
+      "bytes": 273560,
       "private": 0
     },
     "generated": {
@@ -114,6 +122,7 @@
     },
     "stock": {
       "publisher": "cargo build --offline --locked -p exact-static-web --example vp_control --message-format=json",
+      "whole_color_guards": 1,
       "routes": {
         "passed": 86,
         "failed": 5,
@@ -168,281 +177,8 @@
       },
       "identical": true
     },
-    "mutations": [
-      {
-        "file": "api.lsrk",
-        "line": "5",
-        "class": "1",
-        "was": "==",
-        "became": "!=",
-        "result": "refused",
-        "seconds": "2",
-        "source": "if status.len==0: return -1"
-      },
-      {
-        "file": "api.lsrk",
-        "line": "10",
-        "class": "1",
-        "was": ">=",
-        "became": ">",
-        "result": "refused",
-        "seconds": "3",
-        "source": "if op>=8 and op<=14: result=web_viewport_topology_emit(op:,flags:,id:,source:,extra:,meta:,edit dst:)"
-      },
-      {
-        "file": "api.lsrk",
-        "line": "11",
-        "class": "1",
-        "was": "<=",
-        "became": "<",
-        "result": "refused",
-        "seconds": "3",
-        "source": "if op>=15 and op<=16: result=web_viewport_row(op:,flags:,id:,source:,extra:,meta:,edit dst:)"
-      },
-      {
-        "file": "common.lsrk",
-        "line": "26",
-        "class": "1",
-        "was": "==",
-        "became": "!=",
-        "result": "refused",
-        "seconds": "3",
-        "source": "if value==0: break"
-      },
-      {
-        "file": "common.lsrk",
-        "line": "35",
-        "class": "1",
-        "was": "anchor.len==0 or anchor.len>s.len",
-        "became": "true",
-        "result": "refused",
-        "seconds": "3",
-        "source": "if anchor.len==0 or anchor.len>s.len: return -1"
-      },
-      {
-        "file": "common.lsrk",
-        "line": "37",
-        "class": "1",
-        "was": "start>=end",
-        "became": "true",
-        "result": "refused",
-        "seconds": "3",
-        "source": "if start>=end: return -1"
-      },
-      {
-        "file": "list.lsrk",
-        "line": "33",
-        "class": "1",
-        "was": "or",
-        "became": "and",
-        "result": "refused",
-        "seconds": "3",
-        "source": "if value.len<3 or not value.eq_at(0,b\"...\"):"
-      },
-      {
-        "file": "list.lsrk",
-        "line": "185",
-        "class": "1",
-        "was": "==",
-        "became": "!=",
-        "result": "refused",
-        "seconds": "3",
-        "source": "if op==1 or op==2: return web_viewport_region(call: op==2,flags:,id:,value: source,inputs: extra,edit dst:)"
-      },
-      {
-        "file": "list.lsrk",
-        "line": "188",
-        "class": "1",
-        "was": "(flags&4)!=0",
-        "became": "false",
-        "result": "refused",
-        "seconds": "3",
-        "source": "if (flags&4)!=0: return web_viewport_preserve(source:,retire: extra,anchor: b\"let cursor=viewportCursor(parent,parent.firstChild);\",flags:,edit dst:)"
-      },
-      {
-        "file": "plan.lsrk",
-        "line": "69",
-        "class": "1",
-        "was": "==",
-        "became": "!=",
-        "result": "refused",
-        "seconds": "4",
-        "source": "if count==rows.len: return -1"
-      },
-      {
-        "file": "plan.lsrk",
-        "line": "95",
-        "class": "1",
-        "was": "moves.len>arms.len or arms.len!=orders.len or moves.len!=siblings.len",
-        "became": "true",
-        "result": "refused",
-        "seconds": "1",
-        "source": "if moves.len>arms.len or arms.len!=orders.len or moves.len!=siblings.len: return -3"
-      },
-      {
-        "file": "plan.lsrk",
-        "line": "149",
-        "class": "1",
-        "was": "<",
-        "became": "<=",
-        "result": "refused",
-        "seconds": "4",
-        "source": "if end<start or end>text.len: return -3"
-      },
-      {
-        "file": "pointer.lsrk",
-        "line": "5",
-        "class": "1",
-        "was": "i==0",
-        "became": "true",
-        "result": "refused",
-        "seconds": "3",
-        "source": "if i==0: p=web_viewport_put(edit dst:,p:,s: b\"fine\")"
-      },
-      {
-        "file": "pointer.lsrk",
-        "line": "134",
-        "class": "1",
-        "was": "!=",
-        "became": "==",
-        "result": "refused",
-        "seconds": "3",
-        "source": "else if op>2 and op!=21 and op!=22 and op!=27 and op!=29 and op!=30 and op!=40: return false"
-      },
-      {
-        "file": "pointer.lsrk",
-        "line": "196",
-        "class": "1",
-        "was": "not web_viewport_branch(nodes:,regions:,owners:,arm: row[2],edit roots:)",
-        "became": "true",
-        "result": "refused",
-        "seconds": "3",
-        "source": "if not web_viewport_branch(nodes:,regions:,owners:,arm: row[2],edit roots:): continue"
-      },
-      {
-        "file": "rows.lsrk",
-        "line": "38",
-        "class": "1",
-        "was": "!=",
-        "became": "==",
-        "result": "refused",
-        "seconds": "3",
-        "source": "if (flags&255)!=0 or fields.len!=4 or fields[0]!=10 or fields[1]!=3:"
-      },
-      {
-        "file": "rows.lsrk",
-        "line": "109",
-        "class": "1",
-        "was": "not web_viewport_has(mask: local,field:)",
-        "became": "true",
-        "result": "refused",
-        "seconds": "4",
-        "source": "if not web_viewport_has(mask: local,field:): continue"
-      },
-      {
-        "file": "rows.lsrk",
-        "line": "147",
-        "class": "1",
-        "was": "false",
-        "became": "true",
-        "result": "refused",
-        "seconds": "3",
-        "source": "var typed=false"
-      },
-      {
-        "file": "topology.lsrk",
-        "line": "79",
-        "class": "1",
-        "was": "op==12",
-        "became": "true",
-        "result": "refused",
-        "seconds": "3",
-        "source": "if op==12: p=web_viewport_put(edit dst:,p:,s: b\"platformPixelRatio.refresh();\")"
-      },
-      {
-        "file": "topology.lsrk",
-        "line": "141",
-        "class": "1",
-        "was": "op>5",
-        "became": "true",
-        "result": "refused",
-        "seconds": "3",
-        "source": "if op>5:"
-      },
-      {
-        "file": "topology.lsrk",
-        "line": "274",
-        "class": "1",
-        "was": "pointer!=0",
-        "became": "false",
-        "result": "refused",
-        "seconds": "3",
-        "source": "if pointer!=0: p=web_viewport_put(edit dst:,p:,s: b\"pointer.removeEventListener('change',check);\")"
-      },
-      {
-        "file": "viewport_fields.lsrk",
-        "line": "6",
-        "class": "1",
-        "was": "name.len==16 and name.eq_at(0,b\"devicePixelRatio\")",
-        "became": "true",
-        "result": "refused",
-        "seconds": "3",
-        "source": "if name.len==16 and name.eq_at(0,b\"devicePixelRatio\"): return 0"
-      },
-      {
-        "file": "viewport_fields.lsrk",
-        "line": "7",
-        "class": "1",
-        "was": "name.len==18 and name.eq_at(0,b\"prefersColorScheme\")",
-        "became": "true",
-        "result": "refused",
-        "seconds": "3",
-        "source": "if name.len==18 and name.eq_at(0,b\"prefersColorScheme\"): return 1"
-      },
-      {
-        "file": "viewport_fields.lsrk",
-        "line": "8",
-        "class": "1",
-        "was": "and",
-        "became": "or",
-        "result": "refused",
-        "seconds": "3",
-        "source": "if name.len==20 and name.eq_at(0,b\"prefersReducedMotion\"): return 2"
-      },
-      {
-        "file": "wire.lsrk",
-        "line": "47",
-        "class": "1",
-        "was": ">",
-        "became": ">=",
-        "result": "refused",
-        "seconds": "3",
-        "source": "if meta.len<2 or meta[0]>meta[1] or meta[1]>extra.len: return -3"
-      },
-      {
-        "file": "wire.lsrk",
-        "line": "124",
-        "class": "1",
-        "was": "dev",
-        "became": "true",
-        "result": "refused",
-        "seconds": "2",
-        "source": "if dev: p=web_viewport_put(edit dst:,p:,s: b\"hostRetireStyles?.();\")"
-      },
-      {
-        "file": "wire.lsrk",
-        "line": "130",
-        "class": "1",
-        "was": "topology",
-        "became": "true",
-        "result": "refused",
-        "seconds": "3",
-        "source": "if topology: p=web_viewport_put(edit dst:,p:,s: b\"true\")"
-      }
-    ],
-    "tag_changes_refused": 51,
     "fixture": {
-      "sha256": "dd35aae83d4df65af6498bdeb857f1b4f9003644273ecc50db2348c806b40694",
+      "sha256": "96ab6c833aec5560096064af0242de5feb5f91fb13bec25c11e9b48bd0cf5003",
       "trace": "94c1cf7ecdf4d2757a2591c37ca5884fce516c43caa18f35424ab65d1f1f20c3",
       "ops": [
         0,
@@ -501,10 +237,283 @@
       "wasm": {
         "calls": 6,
         "names": 166,
-        "bytes": 279054,
+        "bytes": 280927,
         "private": 6
       }
-    }
+    },
+    "mutations": [
+      {
+        "file": "api.lsrk",
+        "line": "5",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "10",
+        "source": "if status.len==0: return -1"
+      },
+      {
+        "file": "api.lsrk",
+        "line": "10",
+        "class": "1",
+        "was": ">=",
+        "became": ">",
+        "result": "refused",
+        "seconds": "9",
+        "source": "if op>=8 and op<=14: result=web_viewport_topology_emit(op:,flags:,id:,source:,extra:,meta:,edit dst:)"
+      },
+      {
+        "file": "api.lsrk",
+        "line": "11",
+        "class": "1",
+        "was": "<=",
+        "became": "<",
+        "result": "refused",
+        "seconds": "6",
+        "source": "if op>=15 and op<=16: result=web_viewport_row(op:,flags:,id:,source:,extra:,meta:,edit dst:)"
+      },
+      {
+        "file": "common.lsrk",
+        "line": "26",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "8",
+        "source": "if value==0: break"
+      },
+      {
+        "file": "common.lsrk",
+        "line": "35",
+        "class": "1",
+        "was": "anchor.len==0 or anchor.len>s.len",
+        "became": "true",
+        "result": "refused",
+        "seconds": "5",
+        "source": "if anchor.len==0 or anchor.len>s.len: return -1"
+      },
+      {
+        "file": "common.lsrk",
+        "line": "37",
+        "class": "1",
+        "was": "start>=end",
+        "became": "true",
+        "result": "refused",
+        "seconds": "5",
+        "source": "if start>=end: return -1"
+      },
+      {
+        "file": "list.lsrk",
+        "line": "33",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "4",
+        "source": "if value.len<3 or not value.eq_at(0,b\"...\"):"
+      },
+      {
+        "file": "list.lsrk",
+        "line": "88",
+        "class": "1",
+        "was": "p<0",
+        "became": "false",
+        "result": "refused",
+        "seconds": "6",
+        "source": "if p<0: return p"
+      },
+      {
+        "file": "list.lsrk",
+        "line": "185",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "6",
+        "source": "if op==1 or op==2: return web_viewport_region(call: op==2,flags:,id:,value: source,inputs: extra,edit dst:)"
+      },
+      {
+        "file": "plan.lsrk",
+        "line": "69",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "5",
+        "source": "if count==rows.len: return -1"
+      },
+      {
+        "file": "plan.lsrk",
+        "line": "95",
+        "class": "1",
+        "was": "moves.len>arms.len or arms.len!=orders.len or moves.len!=siblings.len",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if moves.len>arms.len or arms.len!=orders.len or moves.len!=siblings.len: return -3"
+      },
+      {
+        "file": "plan.lsrk",
+        "line": "149",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "6",
+        "source": "if end<start or end>text.len: return -3"
+      },
+      {
+        "file": "pointer.lsrk",
+        "line": "49",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "0",
+        "source": "for i in 0..<value.len:"
+      },
+      {
+        "file": "pointer.lsrk",
+        "line": "87",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "SURVIVED",
+        "seconds": "11",
+        "source": "if op!=21 or flags>extra.len: return -3"
+      },
+      {
+        "file": "pointer.lsrk",
+        "line": "132",
+        "class": "1",
+        "was": "id>=derives.len or derives[id]==0",
+        "became": "false",
+        "result": "refused",
+        "seconds": "5",
+        "source": "if id>=derives.len or derives[id]==0: return false"
+      },
+      {
+        "file": "rows.lsrk",
+        "line": "5",
+        "class": "1",
+        "was": "i==4",
+        "became": "true",
+        "result": "refused",
+        "seconds": "5",
+        "source": "if i==4: return 1"
+      },
+      {
+        "file": "rows.lsrk",
+        "line": "37",
+        "class": "1",
+        "was": "kind==1",
+        "became": "false",
+        "result": "refused",
+        "seconds": "9",
+        "source": "if kind==1:"
+      },
+      {
+        "file": "rows.lsrk",
+        "line": "138",
+        "class": "1",
+        "was": "count>(meta.len-5)/4 or gate_len>extra.len",
+        "became": "false",
+        "result": "SURVIVED",
+        "seconds": "5",
+        "source": "if count>(meta.len-5)/4 or gate_len>extra.len: return -3"
+      },
+      {
+        "file": "topology.lsrk",
+        "line": "78",
+        "class": "1",
+        "was": "op==11",
+        "became": "false",
+        "result": "refused",
+        "seconds": "7",
+        "source": "if op==11: p=web_viewport_put(edit dst:,p:,s: b\"platformPixelRatio.close();\")"
+      },
+      {
+        "file": "topology.lsrk",
+        "line": "80",
+        "class": "1",
+        "was": "i==1",
+        "became": "false",
+        "result": "refused",
+        "seconds": "6",
+        "source": "if i==1:"
+      },
+      {
+        "file": "topology.lsrk",
+        "line": "270",
+        "class": "1",
+        "was": "not first",
+        "became": "false",
+        "result": "refused",
+        "seconds": "4",
+        "source": "if not first: p=web_viewport_put(edit dst:,p:,s: b\"||\")"
+      },
+      {
+        "file": "viewport_fields.lsrk",
+        "line": "6",
+        "class": "1",
+        "was": "name.len==16 and name.eq_at(0,b\"devicePixelRatio\")",
+        "became": "true",
+        "result": "refused",
+        "seconds": "4",
+        "source": "if name.len==16 and name.eq_at(0,b\"devicePixelRatio\"): return 0"
+      },
+      {
+        "file": "viewport_fields.lsrk",
+        "line": "7",
+        "class": "1",
+        "was": "name.len==18 and name.eq_at(0,b\"prefersColorScheme\")",
+        "became": "true",
+        "result": "refused",
+        "seconds": "5",
+        "source": "if name.len==18 and name.eq_at(0,b\"prefersColorScheme\"): return 1"
+      },
+      {
+        "file": "viewport_fields.lsrk",
+        "line": "8",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "6",
+        "source": "if name.len==20 and name.eq_at(0,b\"prefersReducedMotion\"): return 2"
+      },
+      {
+        "file": "wire.lsrk",
+        "line": "47",
+        "class": "1",
+        "was": ">",
+        "became": ">=",
+        "result": "refused",
+        "seconds": "6",
+        "source": "if meta.len<2 or meta[0]>meta[1] or meta[1]>extra.len: return -3"
+      },
+      {
+        "file": "wire.lsrk",
+        "line": "124",
+        "class": "1",
+        "was": "dev",
+        "became": "true",
+        "result": "refused",
+        "seconds": "4",
+        "source": "if dev: p=web_viewport_put(edit dst:,p:,s: b\"hostRetireStyles?.();\")"
+      },
+      {
+        "file": "wire.lsrk",
+        "line": "130",
+        "class": "1",
+        "was": "topology",
+        "became": "true",
+        "result": "refused",
+        "seconds": "6",
+        "source": "if topology: p=web_viewport_put(edit dst:,p:,s: b\"true\")"
+      }
+    ],
+    "tag_changes_refused": 56
   },
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -525,7 +534,7 @@
       "exit": 101
     },
     "exact-static-web": {
-      "passed": 1041,
+      "passed": 1040,
       "failed": 43,
       "ignored": 250,
       "failed_tests": [
@@ -575,15 +584,16 @@
       ],
       "output": "oracle/failures/exact-static-web.txt",
       "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web",
-      "exit": 101
+      "exit": 101,
+      "doc_compile_failure": "oracle/failures/web-doctest.txt"
     },
     "observed": {
-      "0": 138,
-      "19": 7256,
-      "17": 7256,
-      "3": 10973,
-      "4": 10964,
-      "5": 11668,
+      "0": 136,
+      "19": 7249,
+      "17": 7249,
+      "3": 10964,
+      "4": 10955,
+      "5": 11658,
       "16": 1866,
       "15": 1799,
       "14": 1276,
@@ -652,6 +662,410 @@
         }
       ],
       "passed": 1
+    },
+    "doctest_repeat": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --doc",
+      "passed": 1,
+      "failed": 0,
+      "exit": 0,
+      "output": "running 1 test\ntest web/src/tokens.rs - tokens::Design::accept_token_edit (line 424) - compile fail ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.67s"
     }
+  },
+  "supplement": {
+    "commands": [
+      "./check.sh mutations",
+      "./check.sh recheck",
+      "./check.sh compare"
+    ],
+    "sha256": "96ab6c833aec5560096064af0242de5feb5f91fb13bec25c11e9b48bd0cf5003",
+    "mutations": {
+      "seed": 1879,
+      "total": 27,
+      "first": 25,
+      "repeat": 27
+    },
+    "audit": {
+      "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+      "sha256": "96ab6c833aec5560096064af0242de5feb5f91fb13bec25c11e9b48bd0cf5003",
+      "tests_sha256": "f2dcec4a535779e1c42aa7795d965a28dfc2f197daa59f23f3e09a6f23ff737e",
+      "private": 31,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "trials": {
+        "common.lsrk": 40,
+        "api.lsrk": 40,
+        "list.lsrk": 40,
+        "pointer.lsrk": 40,
+        "rows.lsrk": 40,
+        "topology.lsrk": 40,
+        "viewport_fields.lsrk": 40,
+        "wire.lsrk": 40,
+        "plan.lsrk": 40
+      },
+      "retested": [
+        [
+          "common.lsrk",
+          "22",
+          ">",
+          ">=",
+          8,
+          "equivalent"
+        ],
+        [
+          "common.lsrk",
+          "30",
+          "<",
+          "<=",
+          5,
+          "refused"
+        ],
+        [
+          "common.lsrk",
+          "30",
+          "p<0",
+          "false",
+          4,
+          "refused"
+        ],
+        [
+          "common.lsrk",
+          "35",
+          "anchor.len==0 or anchor.len>s.len",
+          "false",
+          4,
+          "refused"
+        ],
+        [
+          "common.lsrk",
+          "35",
+          "or",
+          "and",
+          18,
+          "refused"
+        ],
+        [
+          "common.lsrk",
+          "37",
+          ">=",
+          ">",
+          9,
+          "equivalent"
+        ],
+        [
+          "common.lsrk",
+          "46",
+          "<",
+          "<=",
+          5,
+          "refused"
+        ],
+        [
+          "common.lsrk",
+          "49",
+          ">=",
+          ">",
+          90,
+          "equivalent"
+        ],
+        [
+          "common.lsrk",
+          "56",
+          ">",
+          ">=",
+          19,
+          "refused"
+        ],
+        [
+          "common.lsrk",
+          "58",
+          ">",
+          ">=",
+          19,
+          "equivalent"
+        ],
+        [
+          "common.lsrk",
+          "70",
+          "<=",
+          "<",
+          18,
+          "refused"
+        ],
+        [
+          "common.lsrk",
+          "70",
+          "<=",
+          "<",
+          40,
+          "refused"
+        ],
+        [
+          "api.lsrk",
+          "9",
+          "op<=7",
+          "true",
+          4,
+          "equivalent"
+        ],
+        [
+          "api.lsrk",
+          "14",
+          "<=",
+          "<",
+          10,
+          "equivalent"
+        ],
+        [
+          "list.lsrk",
+          "13",
+          "not platforms",
+          "false",
+          4,
+          "equivalent"
+        ],
+        [
+          "list.lsrk",
+          "55",
+          "(flags&2)!=0 and dev",
+          "false",
+          4,
+          "refused"
+        ],
+        [
+          "list.lsrk",
+          "58",
+          "(flags&2)!=0",
+          "false",
+          4,
+          "refused"
+        ],
+        [
+          "list.lsrk",
+          "73",
+          "true",
+          "true",
+          4,
+          "equivalent"
+        ],
+        [
+          "list.lsrk",
+          "80",
+          "!=",
+          "==",
+          18,
+          "equivalent"
+        ],
+        [
+          "list.lsrk",
+          "116",
+          "<=",
+          "<",
+          10,
+          "equivalent"
+        ],
+        [
+          "list.lsrk",
+          "147",
+          ">=",
+          ">",
+          5,
+          "equivalent"
+        ],
+        [
+          "list.lsrk",
+          "164",
+          ">=",
+          ">",
+          77,
+          "equivalent"
+        ],
+        [
+          "list.lsrk",
+          "177",
+          "(flags&2)==0",
+          "false",
+          4,
+          "refused"
+        ],
+        [
+          "list.lsrk",
+          "189",
+          ">=",
+          ">",
+          77,
+          "refused"
+        ],
+        [
+          "pointer.lsrk",
+          "111",
+          "and",
+          "or",
+          18,
+          "refused"
+        ],
+        [
+          "pointer.lsrk",
+          "168",
+          "false",
+          "true",
+          24,
+          "refused"
+        ],
+        [
+          "pointer.lsrk",
+          "193",
+          ">",
+          ">=",
+          37,
+          "refused"
+        ],
+        [
+          "rows.lsrk",
+          "48",
+          "kind==2",
+          "false",
+          4,
+          "refused"
+        ],
+        [
+          "rows.lsrk",
+          "81",
+          "or",
+          "and",
+          14,
+          "refused"
+        ],
+        [
+          "rows.lsrk",
+          "81",
+          "(tag==9 or tag==2) and ty!=1",
+          "false",
+          6,
+          "refused"
+        ],
+        [
+          "rows.lsrk",
+          "96",
+          "admit",
+          "true",
+          6,
+          "refused"
+        ],
+        [
+          "rows.lsrk",
+          "109",
+          "not web_viewport_has(mask: local,field:)",
+          "false",
+          5,
+          "refused"
+        ],
+        [
+          "rows.lsrk",
+          "132",
+          ">",
+          ">=",
+          20,
+          "refused"
+        ],
+        [
+          "rows.lsrk",
+          "172",
+          "<",
+          "<=",
+          5,
+          "equivalent"
+        ],
+        [
+          "rows.lsrk",
+          "189",
+          "==",
+          "!=",
+          15,
+          "refused"
+        ],
+        [
+          "rows.lsrk",
+          "189",
+          "field==0 and optional",
+          "false",
+          10,
+          "refused"
+        ],
+        [
+          "topology.lsrk",
+          "126",
+          "<",
+          "<=",
+          5,
+          "equivalent"
+        ],
+        [
+          "wire.lsrk",
+          "66",
+          "<",
+          "<=",
+          5,
+          "equivalent"
+        ],
+        [
+          "wire.lsrk",
+          "68",
+          "n<0",
+          "false",
+          4,
+          "refused"
+        ],
+        [
+          "wire.lsrk",
+          "75",
+          "(flags&128)!=0",
+          "false",
+          5,
+          "refused"
+        ],
+        [
+          "wire.lsrk",
+          "89",
+          "wall.len!=0",
+          "false",
+          5,
+          "refused"
+        ],
+        [
+          "wire.lsrk",
+          "123",
+          "events.len!=0",
+          "false",
+          4,
+          "refused"
+        ],
+        [
+          "plan.lsrk",
+          "71",
+          ">",
+          ">=",
+          8,
+          "refused"
+        ],
+        [
+          "plan.lsrk",
+          "136",
+          "<",
+          "<=",
+          8,
+          "refused"
+        ]
+      ],
+      "wasm": {
+        "calls": 1036,
+        "names": 166,
+        "bytes": 295268,
+        "private": 31
+      }
+    },
+    "diagnostics": "oracle/comparison.json"
   }
 }

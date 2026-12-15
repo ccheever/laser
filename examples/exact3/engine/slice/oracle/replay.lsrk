@@ -1,3 +1,10 @@
+// Fixture-only scratch. The production entry takes caller-sized loans.
+fn slice_parse(src: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var events: FixedArray[u32, 2048]=fixed_new()
+	var text: FixedArray[u8, 2048]=fixed_new()
+	return slice_document(src:, edit events: events.as_mut_slice(), edit text: text.as_mut_slice(), edit dst:)
+
 fn slice_parse_case(text, expected: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	var dst: FixedArray[u8, 2048]=fixed_new()
