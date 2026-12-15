@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/lower/src/collection.rs,912,src,partial,3,port.lsrk flow.lsrk,K decides flow and nested bounds and theme alias requests. Rust retains scope and class expansion plus kernel style calls and diagnostics
 contract/lower/src/origin.rs,781,src,partial,3,port.lsrk actions.lsrk served.lsrk writes.lsrk origin.lsrk work.lsrk,K selects writes and status results and frame and stably validates paths. Rust retains typed job storage and expression assembly plus Plan admission and encoding
-contract/lower/src/origin/work.rs,215,src,complete,3,work.lsrk,K owns fixtures counters trial scheduling adverse traversals and bounds. Rust forwards typed dependency calls and clock reads. Original and K-bound test bodies both run
+contract/lower/src/origin/work.rs,215,src,replayed,3,work.lsrk,Test-only module. All cases replay with K fixtures counters trial scheduling adverse traversals and checked bounds. Rust forwards typed dependency calls and clock reads
 contract/lower/tests/origin_lowering.rs,478,test,untouched,0,,10 of 12 reached K. Recursive type refusal and parser rejection of an action loop precede lowering
 contract/lower/tests/origin_row_kinds.rs,55,test,replayed,3,actions.lsrk oracle/replay.lsrk,One of one reached K. Six held carriers compared on all arms. Shared shape builder still Rust
 contract/lower/tests/origin_set.rs,157,test,untouched,0,,5 of 6 reached K. The remaining case only formats
