@@ -96,7 +96,7 @@ fn main() {
         original::STATIC,
         original::REGION_FALLBACK,
         original::REPEATED,
-        original::CREDENTIAL,
+        original::CREDENTIAL_ADDRESS,
         original::INPUT,
         original::URL_CONTINUITY,
         original::IO,
