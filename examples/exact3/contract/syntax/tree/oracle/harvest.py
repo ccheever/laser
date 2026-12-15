@@ -2,7 +2,7 @@
 import os, shutil
 from pathlib import Path
 src = Path(os.environ["RUST_TREE"])
-shutil.copytree(src, "work", symlinks=True, ignore=shutil.ignore_patterns(".git", "target"))
+
 root = Path("work/contract/syntax/src")
 with (root/"lib.rs").open("a") as out:
     out.write(r'''

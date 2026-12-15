@@ -120,6 +120,7 @@ impl Trace {
     fn preview(&mut self, edits: &[(usize, f64)]) {
         let mut positions = vec![];
         let mut data = vec![];
+        let before = work::entries();
         let mut preview = self.idx.preview_heights();
         for &(i, value) in edits {
             preview.set_height(i, value);
@@ -131,7 +132,18 @@ impl Trace {
             data,
             &positions,
             &[],
-            Ok(vec![bits(preview.total_height())]),
+            Ok(vec![
+                bits(preview.total_height()),
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                work::entries() - before,
+            ]),
         );
     }
 
@@ -140,6 +152,7 @@ impl Trace {
         let i = x.first().copied().unwrap_or(0) as usize;
         let f = |i: usize| f64::from_bits(x[i]);
         let before = work::entries();
+        let visits = idx.tree.visits.get();
         let res = match op {
             1 => {
                 idx.arm();
@@ -247,6 +260,7 @@ impl Trace {
                 let pins = [x[4], x[5]].map(|p| idx.key(p as usize));
                 match idx.window_led(f(0), f(1), [f(2), f(3)], pins) {
                     Ok(w) => {
+                        let cost = (idx.tree.visits.get() - visits) as u64;
                         let result = self.record(
                             op,
                             key,
@@ -257,6 +271,11 @@ impl Trace {
                                 packed(w.visible),
                                 packed(w.overscan),
                                 w.segments.len() as u64,
+                                x[4],
+                                x[5],
+                                0,
+                                0,
+                                cost,
                             ]),
                         );
                         for (i, s) in w.segments.into_iter().enumerate() {
@@ -271,6 +290,10 @@ impl Trace {
             _ => unreachable!(),
         };
         let res = res.map(|mut answer| {
+            if matches!(op, 13 | 15 | 16) {
+                answer.resize(8, 0);
+                answer.push((idx.tree.visits.get() - visits) as u64);
+            }
             if matches!(op, 11 | 13 | 15) {
                 answer.resize(9, 0);
                 if op == 15 {
@@ -459,6 +482,36 @@ pub fn traces() {
     t.inspect();
     t.splice(0, 5, &[]);
     t.inspect();
+    let mut t = Trace::new("parallel_previews", 3.5);
+    t.replace(&["a", "b", "c", "d", "e"], None);
+    let mut views = [t.idx.preview_heights(), t.idx.preview_heights()];
+    for (id, pos, size) in [
+        (0, 2, 3.5),
+        (1, 2, 0.0),
+        (0, 4, 0.125),
+        (0, 3, 12.0),
+        (1, 0, 1e30),
+        (0, 4, 3.5),
+        (1, 0, 1e30),
+        (1, 0, 5.5),
+        (1, 1, f64::MAX),
+        (1, 4, f64::MAX),
+        (1, 1, 0.0),
+        (0, 3, 3.5),
+    ] {
+        let before = work::entries();
+        views[id].set_height(pos, size);
+        let a = bits(views[0].total_height());
+        let b = bits(views[1].total_height());
+        let root = bits(t.idx.tree.total());
+        t.record(
+            38 + id as u32,
+            "",
+            &[],
+            &[pos as u64, bits(size)],
+            Ok(vec![a, b, root, work::entries() - before]),
+        );
+    }
     let mut t = Trace::new("preview", 2.5);
     t.preview(&[]);
     t.replace(&["a", "b", "c", "d", "e"], None);

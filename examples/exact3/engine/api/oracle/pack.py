@@ -39,10 +39,11 @@ for row in source.read_text().splitlines():
     totals[op] += 1
 if small: (scratch/'sample.txt').write_text('\n'.join(selected)+'\n')
 out = 'stock.lsrk' if committed else ('small.lsrk' if small else 'replay.lsrk')
+suite = Path(out).stem
 with (scratch / out).open('w') as f:
     for i,chunk in enumerate(chunks):
         data = ''.join(f'\\x{x:02x}' for x in chunk)
-        print(f'pub fn test_ea_{out.split(chr(46))[0]}_{i}() -> bool:',file=f)
+        print(f'pub fn test_ea_{suite}_{i}() -> bool:',file=f)
         print('\tfacets no_gc, fuel',file=f)
         print(f'\treturn ea_replay(b"{data}")',file=f)
 print(dict(totals),len(chunks),'replay chunks')

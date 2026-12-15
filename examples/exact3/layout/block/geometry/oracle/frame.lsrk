@@ -1,0 +1,105 @@
+fn lb_f_word(row: Slice[u8],i: u32) -> u32:
+	return row.read_u32_le(i*4)
+
+fn lb_f_int(row: Slice[u8],i: u32) -> i32:
+	return as_i32(lb_f_word(row:,i:))
+
+fn lb_f_space(row: Slice[u8]) -> LaConstraintSpace:
+	var sp=lb_wire_space(row.tail(220))
+	sp.new_formatting_context=lb_f_word(row:,i: 18)!=0
+	sp.has_fragmentainer=lb_f_word(row:,i: 19)!=0
+	sp.incoming_break=LaOptionalId(present: lb_f_word(row:,i: 20)!=0,id: 0)
+	sp.writing=LaWriting(mode: lb_f_word(row:,i: 21),direction: LA_DIRECTION_LTR)
+	sp.has_bfc_offset=lb_f_word(row:,i: 27)!=0
+	sp.bfc_offset=LaLayoutPoint(x: 0,y: lb_f_int(row:,i: 28))
+	sp.margin_strut=LaMarginStrut(positive: lb_f_int(row:,i: 29),negative: lb_f_int(row:,i: 30))
+	sp.fragmentainer=LaFragmentainer(available_block: 0,break_rules: lb_f_word(row:,i: 31))
+	return sp
+
+fn lb_f_empty(row: Slice[u8],edit dst: Slice[u32]) -> void:
+	facets no_gc, fuel
+	let s=lb_wire_style(row.tail(220))
+	let sp=lb_f_space(row)
+	var b=LaBudget(remaining: lb_f_word(row:,i: 25),spent: lb_f_word(row:,i: 26))
+	let eligible=lb_empty_eligible(kind: lb_f_word(row:,i: 17),sp:,display: lb_f_word(row:,i: 12),columns: lb_f_word(row:,i: 22)!=0,s:)
+	if eligible and lb_f_word(row:,i: 23)==0xffffffff:
+		dst[10]=2
+		return
+	if eligible and lb_f_word(row:,i: 23)==0 and lb_f_word(row:,i: 24)==0xffffffff:
+		dst[10]=3
+		return
+	let r=lb_try_answer_empty_block(kind: lb_f_word(row:,i: 17),sp:,display: lb_f_word(row:,i: 12),columns: lb_f_word(row:,i: 22)!=0,children: lb_f_word(row:,i: 23)==1,text: lb_f_word(row:,i: 24)==1,s:,calc: row.tail(640),edit budget: b)
+	dst[0]=r.diagnostic
+	dst[10]=as_u32(lb_flag(r.attempted))
+	dst[11]=b.remaining
+	dst[12]=b.spent
+	dst[13]=as_u32(r.size.width)
+	dst[14]=as_u32(r.size.height)
+	dst[15]=r.proof
+	dst[16]=as_u32(r.offset)
+	dst[17]=as_u32(r.padding.top)
+	dst[18]=as_u32(r.padding.right)
+	dst[19]=as_u32(r.padding.bottom)
+	dst[20]=as_u32(r.padding.left)
+	dst[21]=as_u32(r.border.top)
+	dst[22]=as_u32(r.border.right)
+	dst[23]=as_u32(r.border.bottom)
+	dst[24]=as_u32(r.border.left)
+
+@export_abi
+pub fn lb_frame_call(row: Slice[u8],edit dst: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if row.len<32 or dst.len!=25: return false
+	let op=row.read_u32_le(0)
+	if op>4 or (op!=0 and row.len<648): return false
+	for i in 0..<25: dst[i]=0
+	if op==4:
+		let _=lb_f_empty(row:,edit dst:)
+		return true
+	let sizes=LaMinMaxSizes(min_content: lb_f_int(row:,i: 1),max_content: lb_f_int(row:,i: 2))
+	var run=LbIntrinsicRun(sizes:,left: lb_f_int(row:,i: 3),right: lb_f_int(row:,i: 4),peak: lb_f_int(row:,i: 5))
+	let clear=lb_f_word(row:,i: 6)
+	let direction=lb_f_word(row:,i: 7)
+	if op==0:
+		run=lb_clear_float_run(run:,clear:,direction:)
+	else:
+		let side=lb_f_word(row:,i: 8)
+		let parent=LaWriting(mode: lb_f_word(row:,i: 9),direction:)
+		let replaced=lb_f_word(row:,i: 10)!=0
+		let child=lb_wire_style(row.tail(220))
+		let m=lb_value_metrics(row.tail(128))
+		let content=LaMinMaxSizes(min_content: lb_f_int(row:,i: 33),max_content: lb_f_int(row:,i: 34))
+		let contribution=lb_intrinsic_child_contribution(m:,parent:,sp: lb_f_space(row),child:,replaced:,content:,calc: row.tail(640))
+		dst[0]=contribution.diagnostic
+		if op==2:
+			dst[7]=as_u32(contribution.sizes.min_content)
+			dst[8]=as_u32(contribution.sizes.max_content)
+			dst[9]=as_u32(contribution.margins)
+		else if op==1:
+			run=lb_record_intrinsic_float(run:,contribution:,clear:,direction:,side:)
+			if contribution.diagnostic==0: dst[6]=as_u32(run.peak)
+		else:
+			let separate=lb_separate(display: lb_f_word(row:,i: 12),position: lb_f_word(row:,i: 13),float_side: side,align_content: lb_f_word(row:,i: 14),overflow_inline: child.overflow.first,overflow_block: child.overflow.second,count: lb_f_word(row:,i: 15)!=0,width: lb_f_word(row:,i: 16)!=0,replaced:)
+			run=lb_record_intrinsic_child(run:,contribution:,clear:,direction:,side:,separate:)
+	dst[1]=as_u32(run.sizes.min_content)
+	dst[2]=as_u32(run.sizes.max_content)
+	dst[3]=as_u32(run.left)
+	dst[4]=as_u32(run.right)
+	dst[5]=as_u32(run.peak)
+	return true
+
+@export_abi
+pub fn lb_frame_check(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var pos: u32=0
+	var dst: FixedArray[u32,25]=fixed_new()
+	while pos<data.len:
+		if data.len-pos<104: return false
+		let n=data.read_u32_le(pos)
+		if n>data.len-pos-104: return false
+		let row=data.tail(pos+4)
+		if not lb_frame_call(row: row.take(n),edit dst: dst.as_mut_slice()): return false
+		for i in 0..<25:
+			if dst[i]!=row.read_u32_le(n+i*4): return false
+		pos+=n+104
+	return true

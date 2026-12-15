@@ -161,7 +161,8 @@ def integration(abi):
     if (abi/'place.rs').exists():
         assert 'gd_repeat_plan_step' in (abi/'place.rs').read_text()
         info["bypassed"].append("layout/grid/src/repeat.rs")
-        info.setdefault("partial",{})["layout/grid/src/placement.rs"]=["extent_after","placement","positioned_lines","Occupancy","Candidate.advance","Placement.probe","Placement.mark"]
+        assert 'gd_item_range' in (abi/'place.rs').read_text() and (abi/'cells.rs').exists()
+        info['bypassed'].append('layout/grid/src/placement.rs')
     for group in ('tracks','sizing'):
         if (abi/(group+'.rs')).exists():
             info['bypassed'].append('layout/grid/src/'+group+'.rs')

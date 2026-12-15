@@ -47,3 +47,71 @@ the job and loses its exact charge.
 | ReportedText (rect, lines, characters, replaced), describe_text, text_layout_digest | G2ReportedText, g2_describe_text, g2_text_layout_digest | Caller owns summary and digest. |
 | refusal::{Argument, Refusal} | core data arguments and g2_refusal | K returns ordered arguments. Rust delivers the panic. |
 | Fault2d, LayerDepthSeed, Sprites::inject, seed_layer_depth, seed_number_metrics, seed_builtin_advance, seed_particle_sync, watch_glyph_cache, watch_glyph_storage, watch_glyph_payloads | g2_fault, g2_seed_*, g2_watch_* | Debug state belongs to producer. Observers borrow counters. |
+
+## Implemented boundary
+
+The crate is experimental and incomplete. The table above describes
+the intended value API. The callable functions are the g2_ exports
+in the files listed by [modules](modules). Each public entry accepts
+fixed-width scalars and borrowed slices. Check the row notes before
+assuming an entire Rust owner has moved.
+
+| Family | K decides and writes | Still held outside K |
+|---|---|---|
+| Sort and encoding | Range boundaries, finite Y, raw key and rekey, blending refusal, UV, quad, every payload byte and the kind directory | Rust value projections and panic transport |
+| Images | Atlas acceptance, flat fill, cell and rectangle placement, layer sizes and coordinates, sample reads, late placement rewrite | Sprite builders, pixel allocations, shelf, registration, waits, view and upload lifetimes |
+| Text | Inline byte validation and copying, set validation order, packed atlas placement and blit, sorted rows, replacement, raster, formatting, kerning, layout, parts and report digest | Rust look values, Vec backing, glyph pictures, retained labels and cache |
+| HUD | Safe-area anchor, validation, key, layout and complete glyph payloads, shared clip keys, counts and compaction | Rust keeps parallel opaque ids, held owners and forgotten views, invokes renderer before releasing old clips |
+| Sprite and shape | Geometry, ordering policy, glyph reuse, cache digest, parallax, alpha cutout, record description and local bounds | Changes traversal, view projection, rim records, storage, callbacks and draw |
+| Shader | One word of feature flags, exact WGSL emission, text, pixel, cutout, depth and layer predicate patches | Host supplies the output window, installs extensions and orders callbacks |
+| Particles | Installation checks and grid, generation comparison, sticky prefix admission and both credits, generation bytes, latest deadline, dirty writes, display clock and pending cursor | Rust groups scope rows and executes requests, retains history, calls FX evaluation, synchronizes payloads and draws |
+| Refusals | Delivery code, arity, argument tags and ordered words | Rust retains text handles, formats debug panics and raises the error |
+| Examples | Hash, lower-case hexadecimal line, length-prefixed packet encoding | Page memory, scene runners, host console and graphics |
+
+The clip table holds five words per key plus one spare row on acquire.
+Keep renderer ids in lockstep with K's returned index. Publish the new
+draws before returning the deferred old key for release. A pending
+particle response either compacts a live row or fills one 48-byte slot
+and requests one write. Its caller must preserve slot indices and
+return the shelf reply before the next request. Neither path retains a
+borrowed pointer. K returns statuses for expected invalid input. The
+adapter maps them to the original Rust failure surface.
+
+## Reproducing the evidence
+
+Run at this directory with the compiler, checker and cache variables
+described above. RUST_TREE names the Exact3 root containing game.
+The normal command selects the existing pinned Bun when available.
+The runner creates a fresh workspace beneath CARGO_TARGET_DIR and
+prints the directory containing numbered command logs. It verifies
+the Rust inventory and keeps all overlay changes in that directory.
+
+- `./check.sh build` builds and checks K on native and Wasm without
+  reading Rust sources. It also compiles the generated Rust binding.
+- `./check.sh quick` adds Rust fixture harvesting, direct three-arm
+  tests, exact WGSL byte checks and execution of the Wasm tests.
+- `./check.sh` also refuses seeded mutants, exercises both Cargo
+  packages and the two ignored timing fixtures, and replays sampled
+  calls with the original encoder. Only the full command writes
+  [evidence](evidence.json). The negative runs intentionally return a
+  failing test status. Every seed must make its own Pilot test return
+  false, with the three-arm runner reporting failure.
+- `./check.sh bench` updates the raw paired sort samples. Keep the
+  [first pairs](oracle/order-first.csv) as a baseline.
+
+For private methods the harness builds a scratch copy of the original
+modules and adds probes. See [research](research.md) for the cases
+using projections or allocator doubles. The adapter replaces bodies
+only in a separate scratch tree. It checks test bytes against the
+reference. The visit table identifies test-thread entry into a K
+binding. Merely registering a pipeline does not demonstrate that all
+of a test's meaningful inputs entered K.
+
+## Scaffolding
+
+There are 1,501 lines of local implementation K across 21 modules.
+The oracle, replay checks and drivers take 2,634 lines, check.sh 18
+and the adapter 1,324, including Rust, Python and the binding trace.
+Vectors, mutation data, generated bindings and unchanged vendor code
+are excluded from those counts. No harness or adapter line is counted
+as ported behavior.

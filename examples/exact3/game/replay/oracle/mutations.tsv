@@ -94,3 +94,7 @@ supply	else if s.started==0 or s.fed!=tick:	else if false:
 structure	if tag==30 and not required: return p	if tag==30 or not required: return p
 structure	if required or frame or	if required and frame or
 structure	if required or frame or	if required or frame and
+enumdir	if not known: return p	if known: return p
+named	if a<id or (a==id and b<tag)	if a>id or (a==id and b<tag)
+named	return prints[3*i+2]	return 0
+grow	return tick>=start	return tick>start

@@ -1,0 +1,5 @@
+record GtLayer:
+	rows: Slice[i32]
+
+pub fn gt_count(r: GtLayer) -> u32:
+	return r.rows.len

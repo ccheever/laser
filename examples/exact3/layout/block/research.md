@@ -298,3 +298,72 @@ The 1,004 integrated replies then matched all the stock bytes. The two
 passes retain caller-owned lists, asking for output capacity before any
 placement change. The API graph, scroll and out-of-flow K services handle
 child clipping, scroll reachability and forwarding.
+
+## Intrinsic and empty-frame replay
+
+At ff3c572c6 the 93 vendored K files matched their sources byte for byte.
+The new tree manifest omits a redundant base text entry. No sibling block
+group or request had arrived. Rust reference recording used seed 0x463a95ed.
+The 15,113 distinct calls split into 1,548 clear operations, 1,186 floats,
+1,436 contributions, 937 child updates and 10,006 empty queries. There are
+546 NanInput diagnostics. All 454 batches and the private graph test passed
+on three arms. Both Wasm builds matched, with Lean approving 1,188 of
+1,672 sites on each target. The adapter writes the five K run fields back
+to the parent, which still owns its scheduling. It inserts a successful
+answer in the caller's Rust arena. The production K publisher independently
+uses the La graph. The private test checks keys, proof, offsets, overflow,
+padding, release, short rows, full slots and refusal before publication.
+
+The first Rust probe panicked at layout/api/src/space.rs:411:52 with
+`unknown interned value`. A synthetic break ID used to decline a request
+cannot also serve as an internable key. Intern a real default key and
+keep the synthetic input local to the refused request. Another failure was
+`immutable_store_visits_are_linear_across_nested_layout_questions` at
+tree_stores.rs:106:5 with `[(16, 152, 171), (64, 618, 699), (256, 2482, 2812)]`.
+Reading child and text fields unconditionally in a recorder changed the
+count. Record the stock decision as it happens. In the integrated path K
+requests only those fields the active decision needs. Text remains unread
+when children already disqualify the shortcut.
+
+The first mutation sample missed the keyword fast path. Combining an
+intrinsic maximum with a fixed minimum or bad padding exposed the skipped
+work. SimpleTree normalizes mixed overflow, so a private check supplies a
+raw one-axis pair. Comparing the unread text marker with 1 distinguishes
+it from a true text result and catches deletion of the children guard.
+An untyped zero offset failed compilation. An i32 mutation survived the
+small sample until it included successful nonzero strut and BFC offsets.
+
+## Joined runner and mutation audit
+
+The runner uses an isolated copy for each sibling check, collects failures
+in assignment order and still attempts the production link. In a temporary
+two-group probe, the first check returned 27. Both original evidence files
+were unchanged, the second check emitted its report and the joined archive
+was built before the runner reported the first failure. The ledger counted
+only the three assigned paths in a simulated claim over all 66 rows. This
+probe used no sibling code and earns no coverage.
+
+The first kmutate sweep tested the native index and its private tests.
+Starting promotion at one active node escaped the native traces because
+reserve initializes all arena rows. The same change skips root installation
+in a dirty Wasm table. The committed Wasm comparison rejected it with
+`AssertionError [ERR_ASSERTION]: Expected values to be strictly equal`.
+The runner now uses both storage models for shared index sources.
+
+The first joined check with all four geometry source files passed 436
+tests with 67 ignored. The combined native library approved 6,032 of
+10,370 Lean sites. The portable band harness approved 176 of 273. The
+nine feature cases were rerun separately after the full integration with
+per-call markers in the adapter. Each ratio case reached Metrics, each
+length-math case reached dimension resolution and each trim case reached
+the K traversal. No case or threshold in the Rust tests was changed.
+
+The remaining local projection of scroll-container behavior had duplicated
+the API's mixed-axis predicate, nonnegative gutter, padding-edge inset and
+specified border-size logic. The lead now passes a LaScrollStyle directly
+to views/scroll.lsrk for those operations. The block ratio rules still
+follow geometry.rs, which subtracts the gutter from the transfer edges.
+Before replacing the old helpers, a scratch assembly passed the committed
+geometry, sizing, dimension, frame, vertical and trim vectors on Wasm.
+The revised gutter and growth mutations were refused. The exact vendor
+sources on disk remain untouched.

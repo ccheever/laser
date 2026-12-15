@@ -1,5 +1,0 @@
-@export_abi
-pub fn plan_values_probe_byte(c: u8) -> bool:
-	facets no_gc
-	var bytes: Arena[u8]=arena_new(0)
-	return bytes.push(c)

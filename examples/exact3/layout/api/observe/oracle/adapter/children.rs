@@ -32,7 +32,7 @@ impl SavedChildren<'_> {
             let old=arena.get(mark.fragment);
             if !k::la_saved_children_begin(&mut c,accepted,obs.run_serial,mark.fragment.0,mark.serial,
                 old.key.0.0,self.space.0,mark.first as u32,mark.end as u32,children.len() as u32,old.children.len() as u32).unwrap(){return None;}
-            let list=if old.children.len()==children.len(){old.children.clone()}else{old.children.prefix(arena,c[2] as usize)};
+            let list=if k::la_obs_clone_list(children.len() as u32,old.children.len() as u32).unwrap(){old.children.clone()}else{old.children.prefix(arena,c[2] as usize)};
             Box::new(Saved{children:list,cursor:c})
         };
         loop {
@@ -141,8 +141,9 @@ impl LayoutJob {
     pub(crate) fn child_changed(&mut self,child:NodeKey) {
         let live=self.tree.contains(child);
         let p=live.then(||self.tree.parent(child)).flatten();
+        let empty=self.state.bookmarks.is_empty();
         let mark=p.and_then(|n|self.state.bookmarks.get_mut(&n));
-        if k::la_layout_job_child_changed(mark.is_none(),live,p.is_some(),mark.is_some()).unwrap() {
+        if k::la_layout_job_child_changed(empty,live,p.is_some(),mark.is_some()).unwrap() {
             let i=self.tree.child_index(child).unwrap();
             mark.unwrap().changed(i,i+1);
         }

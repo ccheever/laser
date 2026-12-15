@@ -38,7 +38,7 @@ if [[ $# == 0 ]]; then
         fi
         echo "Checking $group"
         set +e
-        (set -e; cd "$src/$group"; source ./check.sh) </dev/null > "$here/$group.log" 2>&1
+        (cd "$src/$group" && exec bash ./check.sh) </dev/null > "$here/$group.log" 2>&1
         status=$?
         set -e
         if [[ $status != 0 ]]; then

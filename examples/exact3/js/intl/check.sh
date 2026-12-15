@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
 set -eu
-source "${LANE_ROOT:-/home/ccheever/k-port/lanes/js-intl}/lane-env.sh"
+if [[ ${1:-} != k && -z ${RUST_TREE:-} ]]; then
+    export RUST_TREE="${LANE_ROOT:?set RUST_TREE}/rust"
+fi
 cd "$(dirname "$0")"
-export TMPDIR="$LANE_ROOT/scratch"
+export TMPDIR="$CARGO_TARGET_DIR/intl-check/tmp"
+mkdir -p "$TMPDIR"
 major=$(clang -dumpversion | cut -d. -f1)
 if ! command -v "wasm-ld-$major" >/dev/null; then
     mkdir -p "$TMPDIR/bin"

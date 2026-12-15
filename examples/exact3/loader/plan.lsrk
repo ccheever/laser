@@ -25,6 +25,7 @@ pub fn loader_plan_step(edit c: Slice[u32], success: bool, method: Slice[u8], n:
 		c[4]=2
 		return 2
 	if op==2:
+		if size>4294967295: return 0
 		let rows=plan_range_iter(span: PlanRange(start: 0, len: n), limit: PLAN_LAUNCH_ROWS)
 		if rows.front==PLAN_NONE: return 0
 		c[1]=rows.back

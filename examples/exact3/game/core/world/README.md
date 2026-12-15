@@ -27,7 +27,7 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 3,303 lines of oracle code include the Rust observers, K replay driver,
+Its 3,634 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. No Rust
@@ -202,3 +202,26 @@ Only that action supplies a byte count to gc_resource_hash_finish.
 Honor the returned validity, byte charge and publication bit. Rust
 supplies the registered serializer or paged callback and the storage
 for the memo, and posts charges to the original work counters.
+
+## Resource checkpoint metadata
+
+Use [gc_resource_capture_digest](restore.lsrk) on each slot when
+retaining a reference. It drops ordinary cached digests and preserves
+both the presence bit and value of a sealed digest. Keep the captured
+reference and current reference live during gc_resource_restore_list.
+For each slot supply five u64 words in this order.
+
+1. Current identity, with zero for an empty slot.
+2. Captured identity, in the same namespace.
+3. Content bit.
+4. Captured digest presence.
+5. Captured digest, or zero when absent.
+
+The function compacts the loan in place. A partial input row returns
+u32 max and leaves the loan untouched. Otherwise the result counts
+ordered four-word writes. Each names a slot, its revision and the new
+digest presence and value. Install that slot's captured reference and
+retain the displaced one, even for an empty slot. Do not drop these
+references until all parts of the history have been installed. The
+debug skip flag suppresses content restoration only. The planner never
+dereferences a token or owns the typed resource.

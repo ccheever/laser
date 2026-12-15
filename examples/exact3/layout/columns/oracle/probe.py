@@ -46,7 +46,7 @@ def command(*args, **kw):
 def probe(directory, cover, owner):
     # Keep private calls in this translation unit. Use the same functions
     # and bytes as laser test, with a binary reader instead of K literals.
-    src = joined(modules + ['oracle/replay', 'oracle/gaps', 'oracle/private',
+    src = joined(modules + ['oracle/replay', 'oracle/gaps', 'oracle/private', 'oracle/transitions',
                             'oracle/refusals', 'owner'])
     cases = re.findall(r'^fn (test_lc_\w+)\(\) -> bool:', src, re.M)
     src = re.sub(r'^fn (test_lc_\w+|lc_replay|lc_gaps|lc_reject_case)\(',

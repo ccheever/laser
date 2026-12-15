@@ -4,9 +4,7 @@ impl LayoutJob {
         loop {
             let t = &mut self.state.txn;
             let pending = walk.pending();
-            let wide = !commit && !pending && t.undo.last_mut()
-                .is_some_and(|item| Self::wide_order_undo(&self.tree,item));
-            let action = txn_k::la_txn_end_poll(&mut cursor,commit,pending,wide,
+            let action = txn_k::la_txn_end_poll(&mut cursor,commit,pending,false,
                 !t.retiring.is_empty(),!t.removed_on_commit.is_empty(),!t.undo.is_empty(),
                 !t.dirty.is_empty(),self.tree.leaves.is_some(),
                 self.tree.calc.expressions.len()>t.calculations).unwrap();
@@ -34,6 +32,12 @@ impl LayoutJob {
                         if self.tree.restore_children(removed) {continue;}
                     }
                     if !self.restore_patched() {continue;}
+                    let item=self.state.txn.undo.last_mut().unwrap();
+                    if Self::wide_order_undo(&self.tree,item) {
+                        let ok=txn_k::la_txn_wide_credit(cursor[2],cursor[3]).unwrap();
+                        cursor[2]=0;
+                        if !ok {continue;}
+                    }
                     let item=self.state.txn.undo.pop().unwrap();
                     self.undo_record(item,walk);
                 }

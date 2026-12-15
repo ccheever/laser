@@ -1,9 +1,9 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/carrier/src/build.rs,711,build,partial,3,build.lsrk graph.lsrk manifest.lsrk,K owns hashing and graph order and cache policy. Rust retains filesystem stack and digest orchestration. TOML subset.
+engine/carrier/src/build.rs,711,build,partial,3,build.lsrk graph.lsrk walk.lsrk cargo.lsrk manifest.lsrk vendor/toml/reader.lsrk,K drives directory traversal and cache policy and reads manifests. Rust retains staging and environment and parts of digest orchestration. TOML output and errors have limits.
 engine/carrier/src/build_tests.rs,372,test,replayed,3,oracle/adapter/install.py,Seven pinned tests including external crates and cache digests
-engine/carrier/src/drawing.rs,243,src,partial,3,drawing.lsrk vendor/logic_abi/draw.lsrk,K decides queue credit and recorder slots and encodes draw messages. Rust owns channels and app callbacks.
-engine/carrier/src/lib.rs,145,src,partial,3,answer.lsrk value.lsrk process.lsrk,Plan validation and rendering plus wire policy. Rust holds typed app values and callback.
-engine/carrier/src/process.rs,114,src,partial,3,process.lsrk,K plans pipe lifecycle and wire. Rust owns threads and channels and foreign replies.
+engine/carrier/src/drawing.rs,243,src,complete,3,drawing.lsrk value.lsrk vendor/logic_abi/draw.lsrk,K controls reservations and worker outcomes and recorder slots and draw wire and diagnostics. The host executes atomics and channel and callback requests.
+engine/carrier/src/lib.rs,145,src,partial,3,answer.lsrk value.lsrk process.lsrk,K admits plan lists and queries and renders wire replies. App values and malformed request diagnostics use the Rust facade.
+engine/carrier/src/process.rs,114,src,partial,3,process.lsrk,K requests pipe operations and handles stream completions and lifecycle errors. Rust decodes non-Called replies and serde diagnostics.
 engine/carrier/src/process/input.rs,78,src,untouched,0,,Platform-only socketpair and Windows named pipe operations
 engine/carrier/tests/built.rs,104,test,replayed,3,oracle/adapter/cache.inc oracle/adapter/module.inc,Two explicit cold builds and missing data refusal through K.
 engine/carrier/tests/carrier.rs,183,test,replayed,3,oracle/adapter/process.rs,Probe processes including unended output and child death

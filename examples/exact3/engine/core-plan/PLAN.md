@@ -40,7 +40,7 @@ consumers use the same record. Do not copy records into the consumer.
 Construct and read the value locally, then call a sibling with scalars
 and slices. The native three-module experiment in oracle/schema.py
 instantiates and copies all 90 records and reads all 473 fields in two
-consumers. It built with 180/180 Lean sites and ran under laser test.
+consumers. The latest probe built with 181/181 Lean sites and ran under laser test.
 This avoids joining the schema for native helpers and their tests.
 
 **Build order.** Import pure scalar and slice functions natively. Record
@@ -135,3 +135,55 @@ The native libraries share a graph of helpers. Build each owner with
 The combined check forces every archive member into one native link.
 The integration harness uses the same technique for its session and
 index libraries. Each owner must use its own generated bindings.
+
+## Independent entry points for the remaining production groups
+
+The dependency list orders the joined build. These four groups can also
+start from borrowed plan tables or slot fixtures before all producers
+land. This does not change path assignments or any shared declaration.
+
+* **styles** can start with theme.rs. Use the plan's UTF-8 pool and
+  spans for theme rows and return the original value span for a matched
+  colour, family or scalar. Keep the kind, role, slice count and stack
+  declarations available. A literal probe does not need paint or display.
+* **admission** can implement state/selection.rs and the data and
+  failure-record predicates in admission_support.rs first. Expose
+  `cp_direct(code: Slice[u8], load: u8) -> u64`. The low 32 bits
+  are the decoded operand. Set bit 32 for presence, return zero for
+  absence. The selection decision consumed by session is a bool after
+  opcode support lookup. Preserve usage key presence even at count zero.
+* **tabs** can scan panel sites first with plan node, arm, region,
+  binding, derive, bytecode and string views. Use cp_direct above for
+  the two literal forms. Return ordered node ids in caller storage.
+  Candidate and retained views of CpPanelFacts come later.
+* **windows** can start from the usable index and mount generations.
+  A slot word has generation high and slot low. Fixture inputs supply
+  the ordered child lists, spacers and retired slot ids. Window code
+  owns traversal order and generation reuse. The rows and lists writers
+  will supply the linked producers.
+
+The remaining four test groups require window, region or display
+execution through session. Their input paths stay reserved.
+
+The session helper join also selects `ce_instruction`, `CE_WIDTH`,
+`CE_SPACE` and `CE_BAD` from the vendored core-eval modules. The
+definition is in session/oracle/source.py. Reuse these symbols when
+accessing Format 7 instructions. Keep the dependency source unchanged.
+
+
+## First group merge
+
+At 95645d51d the joined graph uses the shared wire reader for both
+bytecode and session. Clocks brings in the unchanged integral and
+remainder functions from snapshot 005 and num records, writer and
+date code in that order. Native uses base_whitespace from snapshot
+004 in addition to the existing UTF-8 functions. All dependencies
+precede their callers. Group checks use a disposable copy of the whole
+crate, including index. The same copy supplies the final build. This
+keeps a merge during a long integration run from mixing source revisions.
+
+Run `python3 -B oracle/ledger.py` at the crate root with RUST_TREE
+set to compare group CSV rows and physical lengths against the lead
+ledger. The lead uses `--write` after inspecting new claims. The tool
+does not edit any group's ledger. Use group-relative K paths or include
+the group prefix once.

@@ -1,0 +1,3 @@
+from "types.lsrk" import GtHit
+pub fn gt_distance(h: GtHit) -> f32:
+	return h.distance

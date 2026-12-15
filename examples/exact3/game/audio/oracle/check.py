@@ -58,6 +58,12 @@ for r in rows:
     assert path.read_bytes().count(b'\n')==int(r['rust_lines']),r['rust_path']
     assert all(Path(k).is_file() for k in r['k_paths'].split())
     assert r['kind']!='test' or r['status']=='replayed'
+lines = Counter()
+for row in rows:
+    lines[row['kind']] += int(row['rust_lines'])
+    assert row['rung']=='3'
+    assert row['status']==('replayed' if row['kind']=='test' else 'complete')
+assert len(tests)==len(set(tests))
 def revision(directory):
     result=subprocess.run(['git','-C',str(directory),'rev-parse','HEAD'],
                           capture_output=True,text=True)
@@ -73,7 +79,7 @@ report = dict(
     compiler=compiler,compiler_sha256=digest(binary),
     rustc=log('rustc.version').strip(),rust=reference,host=platform.platform(),
     command='./check.sh',source_sha256=digest(s/'audio.lsrk'),
-    coverage=dict(rung=Counter(r['rung'] for r in rows),status=Counter(r['status'] for r in rows)),
+    coverage=dict(lines=lines, total_lines=sum(lines.values()), rung=Counter(r['rung'] for r in rows),status=Counter(r['status'] for r in rows)),
     rungs={
         '1':dict(
             commands=['laser verify audio.lsrk --lean --json',
@@ -88,6 +94,8 @@ report = dict(
                       'oracle > vectors.lsrk','laser test suite.lsrk','node oracle/wasm.mjs',
                       'python3 oracle/check.py','laser test mutants.lsrk','bash oracle/harvest.sh'],
             vectors_sha256=digest(s/'vectors.lsrk'),tests=tests,
+            cases_by_file={name:len(re.findall(r'^pub fn test_ga_',Path('oracle',name).read_text(),re.M))
+                           for name in ['reference.lsrk','storage.lsrk','reasons.lsrk','limits.lsrk','challenges.lsrk']},
             arms={'Native -O3':total,'ASan/UBSan':total,'Pilot':total},
             wasm=log('wasm.log').splitlines(),mutations=killed,refused=len(killed),
             native_only=dict(trace_counts=summary,traces=traces,
@@ -99,7 +107,7 @@ report = dict(
                       'cargo run --offline --locked -p exact-game-audio --example audio_digest','example'],
             stock_passed=sum(expected),overlay_passed=sum(expected),
             audio=dict(unit=14,integration=114,doc=2,passed=130),dependent='exact-game-music',
-            dependent_passed=4,example=log('example.log').strip(),
+            dependent_passed=4,dispatch_checked=True,example=log('example.log').strip(),
             limitations=['Rust backs borrowed buffers and world views. The facade retains Rust const declarations.',
                          'The full Cargo cases and probes run natively. The three-arm differential uses bounded fixtures.'])})
 (s/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')

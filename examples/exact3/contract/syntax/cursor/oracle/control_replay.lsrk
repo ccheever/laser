@@ -329,3 +329,61 @@ fn cs_verify_dups(data: Slice[u8]) -> bool:
     if actual!=bytes or not cs_matches(data: dst.as_slice(), pos: 0, word: expected.take(bytes)): return false
     pos+=4+bytes
   return pos==data.len
+
+fn cs_verify_resolve(data: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var declared: FixedArray[u32, 4]=fixed_new()
+  var hidden: FixedArray[u32, 4]=fixed_new()
+  var calls: FixedArray[u32, 5]=fixed_new()
+  var plans: FixedArray[u32, 1]=fixed_new()
+  var order: FixedArray[u32, 3]=fixed_new()
+  var text: FixedArray[u8, 32]=fixed_new()
+  var dst: FixedArray[u8, 300]=fixed_new()
+  var pos: u32=0
+  while pos<data.len:
+    let len=data.read_u32_le(pos)
+    let rest=data.tail(pos+4)
+    let name=rest.take(len)
+    pos+=4+len
+    let flags=data.read_u32_le(pos)
+    let mode=data.read_u32_le(pos+4)
+    let edits=data.read_u32_le(pos+8)
+    let n=data.read_u32_le(pos+12)
+    pos+=16
+    let end=cs_bytes(edit dst: text.as_mut_slice(), pos: 0, src: name)
+    text[end]=88
+    declared[3]=len+1
+    if (flags&1)!=0: declared[3]=len
+    hidden[3]=len+1
+    if (flags&2)!=0: hidden[3]=len
+    let host=(flags&4)!=0
+    let method=(flags&16)!=0
+    calls[1]=len
+    calls[2]=(flags>>3)&1
+    calls[3]=11
+    calls[4]=13
+    var p=cs_p_init(1)
+    p.edits=1
+    order[0]=7
+    if method:
+      p.methods=1
+    else:
+      p.free=1
+    if edits!=0:
+      let short=cs_p_finish_calls(edit p:, text: text.as_slice(), declared: declared.as_slice(), hidden: hidden.as_slice(), calls: calls.as_slice(), host:, edit plans: plans.as_mut_slice(), edit order: order.as_mut_slice().take_mut(2))
+      if short.status!=CS_TOKEN_FULL or p.edits!=1 or p.free!=1 or p.methods!=0: return false
+    let r=cs_p_finish_calls(edit p:, text: text.as_slice(), declared: declared.as_slice(), hidden: hidden.as_slice(), calls: calls.as_slice(), host:, edit plans: plans.as_mut_slice(), edit order: order.as_mut_slice().take_mut(1+edits))
+    if r.status!=CS_OK or r.value!=1 or plans[0]!=mode: return false
+    if p.free!=0 or p.methods!=0 or p.edits!=1+edits or order[0]!=7: return false
+    if edits!=0 and (order[1]!=11 or order[2]!=12): return false
+    if mode==CS_CALL_SHADOW or mode==CS_CALL_METHOD_LATER:
+      let small=cs_p_shadow_message(name:, plan: mode, edit dst: dst.as_mut_slice().take_mut(n-1))
+      if small!=CS_NONE: return false
+      let actual=cs_p_shadow_message(name:, plan: mode, edit dst: dst.as_mut_slice().take_mut(n))
+      if actual!=n or not cs_matches(data:, pos:, word: dst.as_slice().take(n)): return false
+    else if mode==CS_CALL_SKIP:
+      if n!=0: return false
+    else:
+      if n!=18 or not cs_matches(data:, pos:, word: b"captured free call"): return false
+    pos+=n
+  return pos==data.len
