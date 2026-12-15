@@ -212,6 +212,28 @@ pub fn test_aa_page_105() -> bool:
 	return aa_page_case(callback: b"x:/?a=1&b=2&%61", url: b"https://h/?redirect_uri=x%3A%2F%3Fa%3D1%26b%3D2%26%2561", cap: 64, null_dst: false, code: -1, expected: b"")
 pub fn test_aa_page_106() -> bool:
 	return aa_page_case(callback: b"x:/?ab&ac", url: b"https://h/?redirect_uri=x%3A%2F%3Fab%26ac", cap: 64, null_dst: false, code: 1, expected: b"x")
+pub fn test_aa_page_107() -> bool:
+	return aa_page_case(callback: b"bad", url: b"\xff", cap: 0, null_dst: true, code: -2, expected: b"")
+pub fn test_aa_page_108() -> bool:
+	return aa_page_case(callback: b"\xff", url: b"bad", cap: 0, null_dst: true, code: -2, expected: b"")
+pub fn test_aa_page_109() -> bool:
+	return aa_page_case(callback: b"bad", url: b"not a url", cap: 0, null_dst: true, code: -1, expected: b"")
+pub fn test_aa_page_110() -> bool:
+	return aa_page_case(callback: b"com.exact.notebook:/oauth", url: b"not a url", cap: 0, null_dst: true, code: -2, expected: b"")
+pub fn test_aa_page_111() -> bool:
+	return aa_page_case(callback: b"com.exact.notebook:/oauth", url: b"https://h?redirect_uri=wrong", cap: 0, null_dst: true, code: -3, expected: b"")
+pub fn test_aa_page_112() -> bool:
+	return aa_page_case(callback: b"com.exact.notebook:/oauth", url: b"https://idp.example/a?redirect_uri=com.exact.notebook:/oauth", cap: 0, null_dst: true, code: -4, expected: b"")
+pub fn test_aa_page_113() -> bool:
+	return aa_page_case(callback: b"com.exact.notebook:/oauth", url: b"https://idp.example/a?redirect_uri=com.exact.notebook:/oauth", cap: 18, null_dst: true, code: -4, expected: b"")
+pub fn test_aa_page_114() -> bool:
+	return aa_page_case(callback: b"com.exact.notebook:/oauth", url: b"https://h/?redirect_uri", cap: 0, null_dst: false, code: -3, expected: b"")
+pub fn test_aa_page_115() -> bool:
+	return aa_page_case(callback: b"com.exact.notebook:/oauth", url: b"https://h/?redirect_uri=", cap: 0, null_dst: false, code: -3, expected: b"")
+pub fn test_aa_page_116() -> bool:
+	return aa_page_case(callback: b"com.exact.notebook:/oauth", url: b"https://h/?redirect_uri=x&redirect_uri", cap: 0, null_dst: false, code: -3, expected: b"")
+pub fn test_aa_page_117() -> bool:
+	return aa_page_case(callback: b"com.exact.notebook:/oauth", url: b"https://h/?redirect_uri=x&%72edirect_uri=y", cap: 0, null_dst: false, code: -3, expected: b"")
 pub fn test_aa_key_0() -> bool:
 	return aa_error_case(status: -25308, op: b"read", name: b"auth.access_token", code: 23, expected: b"keychain read auth.access_token: OSStatus -25308")
 pub fn test_aa_key_1() -> bool:

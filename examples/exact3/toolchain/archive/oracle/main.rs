@@ -13,9 +13,16 @@ use std::{
 };
 mod bootstrap;
 mod driver;
+mod extraction;
+mod xtc_unpack;
+use exact_toolchain::digest;
+use flate2::read::MultiGzDecoder;
+use std::io::Read;
 mod generated;
 mod manifest;
 mod pin;
+mod tar_cases;
+mod wire;
 use exact_toolchain::{parts_for, Installed, AIRGAPPED_ORIGIN};
 use std::path::PathBuf;
 mod transaction;
@@ -242,6 +249,9 @@ fn fixed() {
     transaction::fixed();
     bootstrap::fixed();
     pin::fixed();
+    extraction::fixed();
+    tar_cases::fixed();
+    wire::fixed();
     for c in std::iter::once(Component::Core).chain(
         ALLOWED_PARTS
             .iter()
@@ -367,6 +377,8 @@ fn fixed() {
 fn main() {
     if std::env::args().nth(1).as_deref() == Some("generated") {
         generated::run()
+    } else if std::env::args().nth(1).as_deref() == Some("limits") {
+        extraction::count_limit()
     } else {
         fixed()
     }

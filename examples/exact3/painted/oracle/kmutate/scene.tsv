@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+scene.lsrk	20	1	or	and	refused	4	if field<2 or field>4: return raw
+scene.lsrk	20	1	<	<=	refused	4	if field<2 or field>4: return raw
+scene.lsrk	20	1	>	>=	refused	4	if field<2 or field>4: return raw
+scene.lsrk	20	1	field<2 or field>4	false	refused	4	if field<2 or field>4: return raw
+scene.lsrk	22	1	>=	>	refused	3	if kind>=PAINTED_ROLES.len: return PAINTED_NONE
+scene.lsrk	27	1	<	<=	refused	3	if authored<PAINTED_CONTENT.len: shown=authored
+scene.lsrk	37	1	!=	==	refused	3	while at!=0:
+scene.lsrk	40	1	inherit	true	refused	4	if inherit:
+scene.lsrk	40	1	inherit	false	refused	3	if inherit:
+scene.lsrk	42	1	painted_word(rows:, i: slot, field: 14)==1 or painted_word(rows:, i: slot, field: 24)!=0	true	refused	4	if painted_word(rows:, i: slot, field: 14)==1 or painted_word(rows:, i: slot, field: 24)!=0: inherit=false
+scene.lsrk	55	1	<	<=	refused	1	for i in parent..<n:
+scene.lsrk	58	1	p!=parent	false	refused	4	if p!=parent: continue
+scene.lsrk	58	1	!=	==	refused	4	if p!=parent: continue
+scene.lsrk	60	1	==	!=	refused	3	if after==n or i>after: return i
+scene.lsrk	63	1	after!=n	false	refused	3	if after!=n:
+scene.lsrk	65	1	and	or	refused	4	if rank<prev or (rank==prev and i<=after): continue
+scene.lsrk	65	1	==	!=	refused	3	if rank<prev or (rank==prev and i<=after): continue
+scene.lsrk	65	1	or	and	refused	3	if rank<prev or (rank==prev and i<=after): continue
+scene.lsrk	66	1	or	and	refused	3	if best==n or rank<painted_rank(rows:, i: best): best=i
+scene.lsrk	66	1	best==n or rank<painted_rank(rows:, i: best)	true	refused	4	if best==n or rank<painted_rank(rows:, i: best): best=i
+scene.lsrk	73	1	!=	==	refused	4	if child!=n: return child
+scene.lsrk	73	1	child!=n	false	refused	4	if child!=n: return child
+scene.lsrk	75	1	true	false	refused	3	while true:
+scene.lsrk	78	1	next!=n or parent==0	true	refused	4	if next!=n or parent==0: return next
+scene.lsrk	78	1	next!=n or parent==0	false	refused	4	if next!=n or parent==0: return next
+scene.lsrk	93	1	parent!=0	false	refused	4	while parent!=0:
+scene.lsrk	105	1	x<b.x	true	refused	4	if x<b.x: x=b.x
+scene.lsrk	106	1	y<b.y	true	refused	3	if y<b.y: y=b.y
+scene.lsrk	106	1	<	<=	refused	3	if y<b.y: y=b.y
+scene.lsrk	108	1	>	>=	refused	3	if endy>b.y+b.h: endy=b.y+b.h
+scene.lsrk	108	1	endy>b.y+b.h	true	refused	4	if endy>b.y+b.h: endy=b.y+b.h
+scene.lsrk	109	1	<	<=	refused	3	if endx<x: endx=x
+scene.lsrk	110	1	endy<y	false	refused	3	if endy<y: endy=y
+scene.lsrk	120	1	(painted_word(rows:, i: slot, field: 4)&512)!=0	true	refused	4	if (painted_word(rows:, i: slot, field: 4)&512)!=0: control=parent
+scene.lsrk	120	1	!=	==	refused	4	if (painted_word(rows:, i: slot, field: 4)&512)!=0: control=parent
+scene.lsrk	127	1	>	>=	refused	3	while slot>root:
+scene.lsrk	129	1	parent==0	true	refused	4	if parent==0: return false
+scene.lsrk	129	1	parent==0	false	refused	3	if parent==0: return false
+scene.lsrk	129	1	false	true	refused	3	if parent==0: return false
+scene.lsrk	131	1	==	!=	refused	4	return slot==root

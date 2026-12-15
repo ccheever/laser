@@ -134,21 +134,52 @@ fn at_run(b: Slice[u8], t: Slice[u32], program,args,mode: u32, edit d: Slice[u8]
 	if gone: return op_write(edit dst: d, p: 0, s: b"[0,\"\"]")
 	return op_write(edit dst: d, p:, s: b"\"]")
 
-// Relative display after a component boundary. Raw paths and file
-// contents stay separate, even when path bytes need replacement.
+// Unix Path components retain a leading root or current directory.
+// Interior separators and single dots do not participate in matching.
+// The borrowed bytes between the first and last remaining parts are
+// displayed verbatim, including ".." and any interior separators.
+record AtDiagnosticsPart:
+	lo: u32
+	hi: u32
+
+fn at_diagnostics_part(s: Slice[u8], start: u32) -> AtDiagnosticsPart:
+	facets fuel
+	if start==0 and s.len>0 and s[0]==47: return AtDiagnosticsPart(lo: 0, hi: 1)
+	var lo=start
+	for i in start..<s.len:
+		if s[i]!=47: continue
+		if i>lo and (lo==0 or i-lo!=1 or s[lo]!=46): return AtDiagnosticsPart(lo:, hi: i)
+		lo=i+1
+	if lo!=0 and s.len-lo==1 and s[lo]==46: lo=s.len
+	return AtDiagnosticsPart(lo:, hi: s.len)
+
+fn at_diagnostics_relative(root,path: Slice[u8]) -> AtDiagnosticsPart:
+	facets fuel
+	var r: u32=0
+	var p: u32=0
+	for i in 0..<root.len:
+		let key=at_diagnostics_part(s: root, start: r)
+		if key.lo==key.hi: break
+		let item=at_diagnostics_part(s: path, start: p)
+		let x=root.tail(key.lo).take(key.hi-key.lo)
+		let y=path.tail(item.lo).take(item.hi-item.lo)
+		if base_compare(a: x, b: y)!=0: return AtDiagnosticsPart(lo: 0, hi: path.len)
+		r=key.hi
+		p=item.hi
+	let first=at_diagnostics_part(s: path, start: p)
+	var end=first.hi
+	for i in end..<path.len:
+		let item=at_diagnostics_part(s: path, start: end)
+		if item.lo==item.hi: break
+		end=item.hi
+	return AtDiagnosticsPart(lo: first.lo, hi: end)
+
 @export_abi
 pub fn at_artifact(root,path,data: Slice[u8], edit display: Slice[u8], edit revision: Slice[u8], edit size: Slice[u64]) -> u32:
 	facets fuel
 	if size.len==0 or dg_revision(bytes: data, edit dst: revision)!=71: return OP_BAD
-	var i: u32=0
-	if root.len!=0 and path.len>=root.len and path.eq_at(0,root):
-		if path.len==root.len or root[root.len-1]==47 or path[root.len]==47:
-			i=root.len
-			while i<path.len:
-				if path[i]==47: i+=1
-				else if path[i]==46 and (i+1==path.len or path[i+1]==47): i+=1
-				else: break
-	let rest=path.tail(i)
+	let part=at_diagnostics_relative(root:, path:)
+	let rest=path.tail(part.lo).take(part.hi-part.lo)
 	let n=at_lossy(raw: rest, edit d: display)
 	if n!=OP_BAD: size[0]=as_u64(data.len)
 	return n

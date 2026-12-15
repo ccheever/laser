@@ -244,13 +244,18 @@ impl CoreImageScene {
     }
     pub fn sizes<const SEED: u8>(&mut self, e: &mut CoreEngine, sizes: &[ImageSize]) -> Verdict {
         let h = self.producer.snapshot().header;
-        let op = k::aim_batch(
-            h.session,
-            &sizes.iter().map(|s| s.session).collect::<Vec<_>>(),
-        )
-        .unwrap();
-        if op != 32 {
-            return verdict(op);
+        let mut rest = sizes;
+        loop {
+            let (part, next) = rest.split_at(rest.len().min(65536));
+            let sessions: Vec<_> = part.iter().map(|s| s.session).collect();
+            let op = k::aim_batch(h.session, &sessions).unwrap();
+            if op != 32 {
+                return verdict(op);
+            }
+            if next.is_empty() {
+                break;
+            }
+            rest = next;
         }
         let v = e.image_sizes_for_scene(h.session, h.revision, h.generation, sizes);
         if k::aim_apply_sizes(v as u32).unwrap() {

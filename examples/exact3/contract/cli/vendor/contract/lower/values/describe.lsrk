@@ -1,0 +1,106 @@
+// Kernel error discriminants in values::describe order, with one tag
+// for UnknownEnumValue. Enum spellings come from the shared schema.
+fn cl_values_enum_list(row: u32, quoted, omit: bool, edit dst: Slice[u8], pos: u32) -> u32:
+  let item=sc_row(key: b"styles", i: row)
+  let e=sc_style_enum(p: item, keywords: true)
+  let values=sc_field(p: e, key: b"values")
+  let refused=sc_field(p: sc_style_enum(p: item, keywords: false), key: b"refused")
+  let n=sc_len(values)
+  var cursor=pos
+  for i in 0..<n:
+    let p=sc_child(p: values, i:)
+    let word=SC_ROM.tail(p+5).take(sc_len(p))
+    if omit and sc_locate(rows: refused, key: word, col: SC_NONE)!=SC_NONE: continue
+    if cursor!=pos: cursor=cl_put(edit dst:, pos: cursor, part: b", ")
+    if quoted: cursor=cl_put(edit dst:, pos: cursor, part: b"\x22")
+    cursor=cl_put(edit dst:, pos: cursor, part: word)
+    if quoted: cursor=cl_put(edit dst:, pos: cursor, part: b"\x22")
+  return cursor
+
+@export_abi
+pub fn cl_values_describe(code, row: u32, reason: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  // WrongKind
+  if code==0: return cl_values_fmt(edit dst:, fmt: b"expected \x01", a: reason, b: b"", c: b"")
+  // BadEnv
+  if code==1: return cl_put(edit dst:, pos: 0, part: reason)
+  // BadComparison
+  if code==2: return cl_put(edit dst:, pos: 0, part: reason)
+  // UnknownEnumValue
+  if code==3:
+    if row==224: return cl_put(edit dst:, pos: 0, part: b"expected `normal`, `none`, or a space-separated list taking at most one of each pair: `common-ligatures` or `no-common-ligatures`, `discretionary-ligatures` or `no-discretionary-ligatures`, `historical-ligatures` or `no-historical-ligatures`, `contextual` or `no-contextual`")
+    let start=cl_put(edit dst:, pos: 0, part: b"expected one of ")
+    return cl_values_enum_list(row:, quoted: true, omit: true, edit dst:, pos: start)
+  // AutoNotAdmitted
+  if code==4: return cl_put(edit dst:, pos: 0, part: b"`auto` is not admitted here")
+  // OutOfRange
+  if code==5: return cl_put(edit dst:, pos: 0, part: b"out of the row's range")
+  // BadColor
+  if code==6: return cl_put(edit dst:, pos: 0, part: b"a color is a CSS colour: hex, `rgb()`, `hsl()`, `hwb()`, a named colour, `transparent`, or one in its own space: `color(display-p3 1 0 0)`, `oklch()`, `oklab()`, `lab()`, `lch()` (LLP 1100) \xe2\x80\x94 `light-dark(a, b)` of two, a role (`\x22-exact-secondary-label\x22`, `\x22CanvasText\x22`: LLP 1095, LLP 1081), or `-exact-platform-color(ios <name>Color, \xe2\x80\xa6, <fallback>)` written whole as a string literal")
+  // BadShapeOutside
+  if code==7: return cl_put(edit dst:, pos: 0, part: b"expected none, circle(), ellipse(), inset() with one round radius, or polygon() with at most 64 vertices; lengths are points/px or percentages")
+  // BadClipPath
+  if code==8: return cl_put(edit dst:, pos: 0, part: b"expected none, a CSS basic shape (inset, circle, ellipse, polygon), a local url(#id), or path() with valid SVG path data")
+  // BadAspectRatio
+  if code==9: return cl_put(edit dst:, pos: 0, part: b"expected auto, a ratio (`16 / 9`, or a number), or both (`auto 4 / 3`); numbers are nonnegative")
+  // BadBackgroundImage
+  if code==10: return cl_put(edit dst:, pos: 0, part: b"expected none, or up to four of linear-gradient(\xe2\x80\xa6), radial-gradient(\xe2\x80\xa6) and conic-gradient(\xe2\x80\xa6)")
+  // BadMaskImage
+  if code==11: return cl_put(edit dst:, pos: 0, part: b"expected none, or one linear-gradient(\xe2\x80\xa6), radial-gradient(\xe2\x80\xa6) or conic-gradient(\xe2\x80\xa6)")
+  // BadTextShadow
+  if code==12: return cl_put(edit dst:, pos: 0, part: b"expected none, or one shadow: <offset-x> <offset-y> [<blur>] and an optional colour")
+  // BadFontVariations
+  if code==13: return cl_put(edit dst:, pos: 0, part: b"expected normal, or up to eight axes as `\x22wght\x22 650, \x22wdth\x22 90`: a quoted four-character tag and a number")
+  // BadFontFeatures
+  if code==14: return cl_put(edit dst:, pos: 0, part: b"expected normal, or up to sixteen OpenType features as `\x22cv05\x22, \x22tnum\x22 1, \x22liga\x22 off`: a quoted four-character tag and an optional non-negative integer, `on` or `off` (CSS Fonts 4 \xc2\xa76.12)")
+  // BadCornerShape
+  if code==15: return cl_put(edit dst:, pos: 0, part: b"expected one to four of round, squircle, square, bevel, scoop, notch, superellipse(<number>) or -exact-continuous")
+  // BadDragTimeline
+  if code==16: return cl_put(edit dst:, pos: 0, part: b"expected none, or a `--name` and an optional axis (`x` or `y`)")
+  // BadAnimationTimeline
+  if code==17: return cl_put(edit dst:, pos: 0, part: b"expected auto, a `--name`, `scroll([nearest | root | self] [block | inline | x | y])` or `view([axis] [inset])`")
+  // BadAnimationRange
+  if code==18: return cl_put(edit dst:, pos: 0, part: b"expected normal, or one or two ends, each normal, a length or percentage, or a range name (cover, contain, entry, exit, entry-crossing, exit-crossing) with an optional length or percentage (`0px 300px`, `entry 20% cover 50%`)")
+  // BadPositionTryFallbacks
+  if code==19: return cl_put(edit dst:, pos: 0, part: b"expected none, or comma-separated attempts, each one to three of flip-block, flip-inline and flip-start, applied in order; flip-x, flip-y and named rules are not implemented")
+  // BadTimelineScope
+  if code==20: return cl_put(edit dst:, pos: 0, part: b"expected none, all, or `--name`s separated by commas")
+  // BadTimelineName
+  if code==21: return cl_put(edit dst:, pos: 0, part: b"expected none or one `--name`")
+  // BadViewTimelineInset
+  if code==22: return cl_put(edit dst:, pos: 0, part: b"expected one or two of auto and a length or percentage, the start then the end")
+  // BadTransition
+  if code==23: return cl_put(edit dst:, pos: 0, part: b"unsupported transition property or invalid timing components; exact3 supports transform components, opacity, paint and SVG properties, and admitted numeric height transitions; general layout interpolation is not implemented")
+  // BadPaint
+  if code==24: return cl_put(edit dst:, pos: 0, part: b"SVG paint is `none`, `currentcolor`, or a colour (hex, `rgb()`, `hsl()`, `hwb()`, a named colour, `light-dark()`); paint servers (`url(#\xe2\x80\xa6)`) are refused (LLP 1055 D12)")
+  // BadDashArray
+  if code==25: return cl_put(edit dst:, pos: 0, part: b"`stroke-dasharray` is `none` or non-negative numbers separated by spaces or commas")
+  // BadTransform
+  if code==26: return cl_put(edit dst:, pos: 0, part: b"`transform` is `none` or transform functions: matrix, translate, translateX/Y, scale, scaleX/Y, rotate (with SVG's optional centre), skew, skewX/Y; lengths in user units or px, angles in deg, rad, grad or turn")
+  // BadMarker
+  if code==27: return cl_put(edit dst:, pos: 0, part: b"a marker or a mask is `none` or `url(#id)`, naming a `marker` or a `mask`")
+  // BadFilter
+  if code==28: return cl_put(edit dst:, pos: 0, part: b"`filter` is `none`, or `url(#id)` naming a `filter` and the filter functions (blur, brightness, contrast, drop-shadow, grayscale, hue-rotate, invert, opacity, saturate, sepia), in order")
+  // BadPaintOrder
+  if code==29: return cl_put(edit dst:, pos: 0, part: b"`paint-order` is `normal`, or `fill`, `stroke` and `markers` in the order they paint")
+  // BadTransformOrigin
+  if code==30: return cl_put(edit dst:, pos: 0, part: b"`transform-origin` is one or two of left, center, right, top, bottom, a length or a percentage")
+  // BadAnimation
+  if code==31: return cl_put(edit dst:, pos: 0, part: b"not a CSS `animation` shorthand: `<name> <duration> [<easing>] [<delay>] [<count>|infinite] [<direction>] [<fill-mode>] [<play-state>]`")
+  // Unsupported
+  if code==32: return cl_put(edit dst:, pos: 0, part: b"this row has no dynamic form")
+  // BadGridTracks
+  if code==33: return cl_put(edit dst:, pos: 0, part: b"expected at most 10,000 CSS grid tracks the kernel can lay out: px, rem, %, fr, auto, min-content, max-content, calc()/min()/max()/clamp() over px, rem and %, fit-content(px or %), minmax(), repeat() (including auto-fill/auto-fit), and named lines; a length token (`var(--name)`, or its name) with one value in every app mode is its value; env() is not a track")
+  // BadGridPlacement
+  if code==34: return cl_put(edit dst:, pos: 0, part: b"expected `auto`, a nonzero or named line through 10,000, or `span N` through 10,000, optionally followed by `/` and a second line")
+  // BadTextStroke
+  if code==35: return cl_put(edit dst:, pos: 0, part: reason)
+  // BadSymbolPalette
+  if code==36: return cl_put(edit dst:, pos: 0, part: b"expected none, or one to three colours")
+  // BadRotateAxis
+  if code==37: return cl_put(edit dst:, pos: 0, part: b"expected an angle, and optionally an axis: `x`, `y`, `z` or three numbers")
+  // BadBoxShadow
+  if code==38: return cl_put(edit dst:, pos: 0, part: b"expected none, or shadows separated by commas: `inset? <x> <y> [<blur> [<spread>]] <colour>`")
+  // BadBackdropFilter
+  if code==39: return cl_put(edit dst:, pos: 0, part: reason)
+  return CL_NONE

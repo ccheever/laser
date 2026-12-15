@@ -310,3 +310,38 @@ slice takes. In particular the formatter still checks buffer writes
 and arithmetic, and the interner checks size growth and free links.
 No checks were disabled. The clean replay exercises all 129 entries
 on each native arm and Wasm, with 307 further Wasm normalization calls.
+
+## F9 · ChildList index payload
+
+The review at 0b618a2e6 isolated the difference to immutable Index.
+For three children and index three, Rust emitted `a child`. The old
+adapter included the failed equality text and both operands. The same
+difference reproduced at index five on five children and on the five
+additional cases in the new transcript. IndexMut already matched all
+seven. The new assertion tests the same K return code and forwards the
+literal payload. It preserves the second assertion that compares a valid
+point with the typed Rust projection.
+
+Compiler 91ed8193 approves 1,369 of 2,534 sites on each target. The
+1,165 retained checks include 665 bounds checks, 478 arithmetic checks,
+nine divisions, six call preconditions, four slice tails and three slice
+takes. The two additional approvals are arithmetic checks. The K
+production files did not change in this repair.
+
+In a separate release probe with panic=abort, each arm successfully
+read indices 4 and 2 from lengths 5 and 3 respectively. Reading the
+length itself printed exactly `a child` before SIGABRT in both arms.
+The clean gate uses panic=unwind for the larger payload comparison.
+
+The [seven new pairs](oracle/update5_samples.csv) on 91ed8193 gave
+median normalization times of 15.61 ms for K and 3.23 ms for Rust.
+Median peak RSS was 2,432 KiB on each arm. The repeat Rust control
+took 5.87 ms. The shared machine was busy, and Rust alone ranged from
+3.12 to 21.98 ms. The compiler and standalone Rust link settings also
+changed. These timings cannot isolate a compiler effect.
+
+With seed 23, 55 mutations per file and a 15-second CPU limit, the new
+compiler rejected the same 214 edits as its predecessor. All 110 edits
+to the lane and child files failed. The two surviving space edits and
+four surviving store edits are covered by mutation-survivors.tsv.
+No mutation reached the 90-second wall-clock timeout.

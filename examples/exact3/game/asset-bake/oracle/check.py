@@ -86,6 +86,17 @@ def replay(line):
     if kind=="pack":
         enc,w,h,px,answer=args
         return f'return ab_pack_case(px:{raw(px)}, enc:{enc}, w:{w}, h:{h}, expected:{raw(answer)})'
+    if kind=="bind":
+        return f'return ab_bind_case(src:{raw(args[0])}, names:{raw(args[1])}, offsets:{raw(args[2])}, code:{args[3]}, expected:{raw(args[4])})'
+    if kind=="modeldigest":
+        arm,expected,verdicts,record=args
+        return f'return ab_example_case(arm:{arm}, expected:{expected}, verdicts:{raw(verdicts)}, src:{raw(record)})'
+    if kind=="outputs":
+        return f'return ab_outputs_case(expected:{args[0]}, data:{raw(args[1])}, ends:{raw(args[2])})'
+    if kind=="pose":
+        return f'return ab_pose_case(code:{args[0]}, src:{raw(args[1])}, expected:{raw(args[2])})'
+    if kind=="palette":
+        return f'return ab_palette_case(code:{args[0]}, src:{raw(args[1])}, bin:{raw(args[2])}, expected:{raw(args[3])})'
     if kind=="curves":
         return f'return ab_curve_case(track:{args[0]}, mode:{args[1]}, code:{args[2]}, src:{raw(args[3])}, bin:{raw(args[4])}, expected:{raw(args[5])})'
     if kind=="refusal":
@@ -140,10 +151,13 @@ def rust(name):
     root = Path(env["RUST_TREE"]) / "game/asset-bake"
     profile = "release" if name == "bench" else "debug"
     flags = ["--release"] if profile == "release" else []
-    run("cargo", "build", "--locked", "--offline", "-p", "exact-game-asset-bake", "-p", "exact-game-asset", "-p", "exact-game-core", "-p", "exact-game-clips", *flags, cwd=root)
+    run("cargo", "build", "--locked", "--offline", "-p", "exact-game-asset-bake", "-p", "exact-game-asset", "-p", "exact-game-core", "-p", "exact-game-clips", "-p", "exact-game-clips-indexed", *flags, cwd=root)
     lib = target / profile
     shutil.copy(root / "tests/common/encode.rs", d)
     shutil.copy(root / "tests/common/game.rs", d)
+    shutil.copy("oracle/examples.rs", d)
+    shutil.copy(root/'tests/models/skin.rs',d)
+    shutil.copy(root/'tests/models/arm.gltf',d)
     shutil.copy("oracle/bake.rs", d)
     shutil.copy("oracle/zlib.rs",d)
     shutil.copy("oracle/disk.rs",d)
@@ -161,6 +175,21 @@ def rust(name):
         data=read(mod)
         a=data.index(start)
         return data[a:data.index(end,a)]
+    (d/"pose.rs").write_text(Path("oracle/pose.rs").read_text()+"fn rest("+read("gltf_motion").split("fn rest(",1)[1])
+    (d/"palette.rs").write_text(Path("oracle/palette.rs").read_text()+
+        section("gltf_motion",'    let skins = json.get("skins")','    let meshes = json.get("meshes")')+"""
+    let mut words=vec![joints.len()as u32,skins.len()as u32];
+    for j in joints{
+        words.extend([j.node,j.parent]);
+        for row in j.inverse_bind.0{words.extend(row.map(f32::to_bits));}
+    }
+    for skin in skin_nodes{
+        words.push(skin.len()as u32);
+        for pair in skin{words.push(all.iter().position(|p|*p==pair).unwrap()as u32);}
+    }
+    Ok(words)
+}
+""")
     (d/"motion.rs").write_text(Path("oracle/motion.rs").read_text()+
         section("gltf_animation","            let factor = if interpolation","            let kind = if track")+"Ok(keys)}\n"+
         section("gltf_animation","fn output_kind(","#[cfg(all(test, debug_assertions))")+
@@ -175,7 +204,7 @@ def rust(name):
     boundary=section("aseprite/timing","        let mut elapsed","        let mut draft")
     (d/"sprite.rs").write_text(Path("oracle/sprite.rs").read_text()+demo[demo.index("const SHEET:"):demo.index("fn inputs(")]+
         timing+"    fn boundaries(&self,sheet:&Sheet,hz:u32)->Result<(u32,Vec<(u32,usize)>),String>{\n"+
-        boundary+"Ok((end,starts))}}\n"+section("aseprite","type Rect","impl Sheet {")+
+        boundary+"Ok((end,starts))}}\n"+section("aseprite","type Rect","fn unsigned(")+
         read("aseprite")[read("aseprite").index("fn unsigned("):])
     (d/"walk.rs").write_text(Path('oracle/walk.rs').read_text()+section('disk','fn walk(', '/// The memo:'))
     (d/"budget.rs").write_text(read("gltf_animation_budget")+
@@ -216,6 +245,7 @@ def rust(name):
         deps += ["-L", "dependency=" + str(folder)]
     run("rustc", "--edition=2021", "-O", "-C", "overflow-checks=yes",
         d / (name + ".rs"), "--extern", f"exact_game_asset_bake={lib}/libexact_game_asset_bake.rlib",
+        "--extern",f"exact_game_clips_indexed={lib}/libexact_game_clips_indexed.rlib",
         "--extern",f"exact_game_clips={lib}/libexact_game_clips.rlib",
         "--extern",f"exact_game_core={lib}/libexact_game_core.rlib",
         "--extern",f"exact_game_asset={lib}/libexact_game_asset.rlib", *deps, "-L", d, "-l", "static=bake", "-o", d / name)
@@ -245,10 +275,21 @@ def subset(unit):
 
 def module(name):
     source=Path(name).read_text()
+    if name=="vendor/base/006/number.lsrk":
+        source=source[:source.index("fn base_scale10(")]+source[source.index("fn base_shift("):]
+    if name=="vendor/game/math/vector.lsrk":
+        # Angle constructors are not used by the importer.
+        source=(source[:source.index("pub fn gm_v2_rotate(")]+
+                source[source.index("pub fn gm_cross("):source.index("pub fn gm_axis(")]+
+                source[source.index("pub fn gm_q_dot("):])
+    if name=="vendor/game/clips/indexed/sample.lsrk":
+        return source[source.index("fn gci_kind("):]
+    if name=="vendor/game/math/shader_fns.lsrk":
+        return source[:source.index("fn gm_utf8(")]
     if name=="vendor/game/math/scalar.lsrk":
         return source[:source.index("pub fn gm_sin(")]
-    if name=="vendor/game/asset/animation.lsrk":
-        return source[:source.index("@export_abi\npub fn ga_curve(")]
+    if name=="vendor/game/clips/indexed/vendor/clips/motion.lsrk":
+        return source[:source.index("fn gcx_fract(")]
     if name=="vendor/game/asset/lib.lsrk":
         # Common byte helpers and constants precede the first crate export.
         return source[:source.index("@export_abi",source.index("pub fn ga_hash("))]
@@ -312,6 +353,11 @@ mutants = []
 report["replay"]["refused"]=mutants
 save()
 for group, before, after in [
+        ("bind","cells[i]=item-1","cells[i]=item"),
+        ("modeldigest","as_u64(sample)*32768","as_u64(sample)*16384"),
+        ("outputs","if ends.len<3: return 0","if ends.len>=3: return 0"),
+        ("pose","if sx==0.0 or sy==0.0","if sx!=0.0 or sy!=0.0"),
+        ("palette","if same: return i","if same: return GA_NONE"),
         ("curves","let ratio=seconds/","let ratio=seconds*"),
         ("refusal","selected<=31","selected<31"),
         ("geometry","if inv[9]!=0 and x!=0", "if inv[9]==0 and x!=0"),
@@ -324,7 +370,7 @@ for group, before, after in [
         ("ticks","elapsed: u64=500","elapsed: u64=0"),
         ("sprite","f[1]=as_u32(duration)","f[1]=as_u32(duration)+1"),
         ("walk","entry[0]==46","entry[0]==47"),
-        ("normalize","*scale\n","*scale+1.0\n"),
+        ("normalize",'\t\t\tlet value=(ga_float(b:src, p:)-f32_from_bits(facts[9+j]))*scale','\t\t\tlet value=(ga_float(b:src, p:)-f32_from_bits(facts[9+j]))*scale+1.0'),
         ("modelstats","facts[3]=facts[3]/3","facts[3]=facts[3]/2"),
         ("sheet","let v=(a/n)|","let v=(a/n+1)|"),
         ("disk","s[2]+=1\n\t\t\ts[3]+=1","s[2]+=1\n\t\t\ts[3]+=2"),
@@ -355,7 +401,7 @@ for group, before, after in [
     probes = [code for key,code in cases.items() if key.startswith("test_ab_"+group+"_")]
     assert probes
     probe = probes[-1] if group in ("place","pack") else probes[0]
-    if group in {"curves","modelstats","motion","tree","material","memo","texturekey","ticks","sprite","keytime","sheet","normalize","disk","walk","geometry"}:
+    if group in {"pose","palette","curves","modelstats","motion","tree","material","memo","texturekey","ticks","sprite","keytime","sheet","normalize","disk","walk","geometry"}:
         probe = "\n".join(probes)
     mutant = src.replace(before, after, 1) + helpers + '\n' + probe
     bad.write_text(subset(mutant))
