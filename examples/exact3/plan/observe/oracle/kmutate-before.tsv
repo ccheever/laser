@@ -1,87 +1,87 @@
 file	line	class	was	became	result	seconds	source
 codec.lsrk	7	1	b!=32 and b!=9 and b!=10 and b!=12 and b!=13	false	refused	1	if b!=32 and b!=9 and b!=10 and b!=12 and b!=13: return i
+codec.lsrk	12	1	!=	==	refused	2	if start>=s.len or s[start]!=34: return 0
+codec.lsrk	12	1	start>=s.len or s[start]!=34	false	SURVIVED	2	if start>=s.len or s[start]!=34: return 0
 codec.lsrk	12	1	start>=s.len or s[start]!=34	true	refused	1	if start>=s.len or s[start]!=34: return 0
-codec.lsrk	17	1	>=	>	SURVIVED	1	if s.len-i>=6 and s.eq_at(i,b"\\u+"):
-codec.lsrk	38	1	end==0 or obs_space(s:, at: end)!=s.len	false	refused	1	if end==0 or obs_space(s:, at: end)!=s.len: return -1
-codec.lsrk	43	1	absbits>0x7ff0000000000000	true	refused	1	if absbits>0x7ff0000000000000: return num_bytes(edit dst:, pos:, s: b"\"NaN\"")
-codec.lsrk	45	1	==	!=	refused	1	if bits==0xfff0000000000000: return num_bytes(edit dst:, pos:, s: b"\"-Infinity\"")
-codec.lsrk	55	1	rows.len-i<3 or n>as_u64(dst.len)	false	SURVIVED	1	if rows.len-i<3 or n>as_u64(dst.len): return -1
-codec.lsrk	60	1	kind==0	true	refused	1	if kind==0:
-codec.lsrk	66	1	>	>=	refused	1	if a>text.len or b>text.len-a: return -2
-codec.lsrk	69	1	wrote<0	false	SURVIVED	1	if wrote<0: return wrote
-codec.lsrk	75	1	kind==5 or kind==6	false	refused	1	else if kind==5 or kind==6:
-codec.lsrk	78	1	depth>=stack.len	false	SURVIVED	1	if depth>=stack.len: return -1
-codec.lsrk	87	1	>	>=	refused	1	if stack[last]>1:
-codec.lsrk	93	1	depth==0	true	refused	1	if depth==0:
+codec.lsrk	17	1	s.len-i>=6 and s.eq_at(i,b"\\u+")	true	refused	2	if s.len-i>=6 and s.eq_at(i,b"\\u+"):
+codec.lsrk	20	1	<	<=	refused	0	for j in 1..<4: tmp[j]=s[i+2+j]
+codec.lsrk	22	1	v>4095	false	SURVIVED	1	if v>4095: return 0
+codec.lsrk	22	1	>	>=	SURVIVED	1	if v>4095: return 0
+codec.lsrk	29	1	n==used	true	refused	1	if n==used: return 0
+codec.lsrk	44	1	bits==0x7ff0000000000000	true	refused	2	if bits==0x7ff0000000000000: return num_bytes(edit dst:, pos:, s: b"\"Infinity\"")
+codec.lsrk	55	1	rows.len-i<3 or n>as_u64(dst.len)	true	refused	2	if rows.len-i<3 or n>as_u64(dst.len): return -1
+codec.lsrk	55	1	>	>=	SURVIVED	2	if rows.len-i<3 or n>as_u64(dst.len): return -1
+codec.lsrk	63	1	a==0	true	refused	1	if a==0: n=num_bytes(edit dst:, pos: n, s: b"false")
+codec.lsrk	77	1	a!=0	true	SURVIVED	2	if a!=0:
+codec.lsrk	85	1	depth>0	false	refused	2	while depth>0:
+codec.lsrk	87	1	stack[last]>1	true	refused	1	if stack[last]>1:
 codec.lsrk	107	1	==	!=	refused	1	if n==3 and word.eq_at(0,b"NaN"): bits=0x7ff8000000000000
-codec.lsrk	109	1	n==9 and word.eq_at(0,b"-Infinity")	true	SURVIVED	1	else if n==9 and word.eq_at(0,b"-Infinity"): bits=0xfff0000000000000
-codec.lsrk	109	1	n==9 and word.eq_at(0,b"-Infinity")	false	refused	1	else if n==9 and word.eq_at(0,b"-Infinity"): bits=0xfff0000000000000
+codec.lsrk	108	1	and	or	SURVIVED	1	else if n==8 and word.eq_at(0,b"Infinity"): bits=0x7ff0000000000000
+codec.lsrk	115	1	digit>=s.len or s[digit]<48 or s[digit]>57	true	refused	2	if digit>=s.len or s[digit]<48 or s[digit]>57: return false
+codec.lsrk	115	1	false	true	refused	1	if digit>=s.len or s[digit]<48 or s[digit]>57: return false
 codec.lsrk	115	1	digit>=s.len or s[digit]<48 or s[digit]>57	false	refused	1	if digit>=s.len or s[digit]<48 or s[digit]>57: return false
-codec.lsrk	126	1	types[t+3]==0	false	SURVIVED	1	if types[t+3]==0: return true
-codec.lsrk	134	1	same	true	SURVIVED	1	if same: return true
-codec.lsrk	148	1	base_validate(s)!=as_u64(s.len)	false	SURVIVED	2	if base_validate(s)!=as_u64(s.len): return 0
-codec.lsrk	157	1	not	(removed)	refused	1	if depth>32 or (not observed and depth>2): return 0
-codec.lsrk	161	1	at>=s.len	true	refused	1	if at>=s.len: return 0
-codec.lsrk	174	1	k==1	false	refused	1	else if k==1:
-codec.lsrk	175	1	>=	>	SURVIVED	1	if s.len-at>=4 and s.eq_at(at,b"true"):
-codec.lsrk	178	1	s.len-at>=5 and s.eq_at(at,b"false")	false	refused	1	else if s.len-at>=5 and s.eq_at(at,b"false"): at+=5
-codec.lsrk	180	1	k==2	true	refused	1	else if k==2:
-codec.lsrk	184	1	not	(removed)	refused	1	if observed and not obs_allowed(t:, start:, size: used-start, types:, fields:, names:, text:): return 0
-codec.lsrk	187	1	k==4	false	refused	1	else if k==4:
-codec.lsrk	196	1	==	!=	refused	1	else if k==5 or (k==6 and observed):
-codec.lsrk	197	1	or	and	SURVIVED	1	if s[at]!=91 or (k==5 and types[t+1]==OBS_NONE): return 0
-codec.lsrk	199	1	at>=s.len	true	refused	1	if at>=s.len: return 0
-codec.lsrk	199	1	at>=s.len	false	refused	1	if at>=s.len: return 0
-codec.lsrk	200	1	==	!=	refused	2	if s[at]==93:
-codec.lsrk	201	1	==	!=	SURVIVED	1	if k==6 and types[t+3]!=0: return 0
-codec.lsrk	204	1	and	or	refused	1	if k==6 and types[t+3]==0: return 0
-codec.lsrk	209	1	k==6	false	refused	1	if k==6: ty=fields[types[t+2]*3]
-codec.lsrk	215	1	types[p]==4	true	refused	1	if types[p]==4:
-codec.lsrk	232	1	count>=types[p+3]	false	refused	1	if count>=types[p+3]: return 0
-codec.lsrk	232	1	>=	>	refused	1	if count>=types[p+3]: return 0
-quote.lsrk	1	3	16384	16385	SURVIVED	1	const OBS_PERSIST_LIMIT: u32=16384
-quote.lsrk	1	3	16384	16383	SURVIVED	1	const OBS_PERSIST_LIMIT: u32=16384
-quote.lsrk	2	3	2097152	2097153	SURVIVED	1	const OBS_MAX_BYTES: u32=2097152
-quote.lsrk	2	3	2097152	2097151	SURVIVED	1	const OBS_MAX_BYTES: u32=2097152
-quote.lsrk	3	3	65536	65535	SURVIVED	1	const OBS_MAX_VALUES: u32=65536
-quote.lsrk	3	3	65536	65537	SURVIVED	1	const OBS_MAX_VALUES: u32=65536
-schema.lsrk	2	1	>	>=	refused	0	if off>names.len or len>names.len-off: return 0
-schema.lsrk	2	1	off>names.len or len>names.len-off	true	refused	0	if off>names.len or len>names.len-off: return 0
-schema.lsrk	2	1	off>names.len or len>names.len-off	false	SURVIVED	1	if off>names.len or len>names.len-off: return 0
-schema.lsrk	3	1	as_u64(pos)+8+as_u64(len)>as_u64(buf.len)	false	SURVIVED	1	if as_u64(pos)+8+as_u64(len)>as_u64(buf.len): return 0
-schema.lsrk	14	1	<	<=	SURVIVED	1	if buf.len<prefix.len or dst.len<64 or memo.len/33<types.len/7: return 0
-schema.lsrk	14	1	or	and	SURVIVED	1	if buf.len<prefix.len or dst.len<64 or memo.len/33<types.len/7: return 0
-schema.lsrk	15	1	base_validate(names)!=as_u64(names.len)	true	refused	0	if base_validate(names)!=as_u64(names.len): return 0
+codec.lsrk	115	1	or	and	refused	2	if digit>=s.len or s[digit]<48 or s[digit]>57: return false
+codec.lsrk	166	1	>=	>	SURVIVED	2	if ty>=types.len/7: return obs_bad_plan(edit meta:)
+codec.lsrk	166	1	ty>=types.len/7	true	refused	2	if ty>=types.len/7: return obs_bad_plan(edit meta:)
+codec.lsrk	183	1	and	or	refused	1	if s.len-at>=4 and s.eq_at(at,b"true"):
+codec.lsrk	192	1	observed and types[t+3]!=0 and as_u64(types[t+2])+as_u64(types[t+3])>as_u64(fields.len/3)	true	refused	2	if observed and types[t+3]!=0 and as_u64(types[t+2])+as_u64(types[t+3])>as_u64(fields.len/3): return obs_bad_plan(edit meta:)
+codec.lsrk	193	1	not	(removed)	refused	2	if observed and not obs_allowed(t:, start:, size: used-start, types:, fields:, names:, text:): return 0
+codec.lsrk	196	1	k==4	false	refused	2	else if k==4:
+codec.lsrk	197	1	s.len-at>=4 and s.eq_at(at,b"null")	false	refused	3	if s.len-at>=4 and s.eq_at(at,b"null"): at+=4
+codec.lsrk	197	1	>=	>	refused	2	if s.len-at>=4 and s.eq_at(at,b"null"): at+=4
+codec.lsrk	199	1	==	!=	refused	2	if types[t+1]==OBS_NONE: return 0
+codec.lsrk	206	1	k==5 or (k==6 and observed)	false	refused	2	else if k==5 or (k==6 and observed):
+codec.lsrk	206	1	==	!=	refused	1	else if k==5 or (k==6 and observed):
+codec.lsrk	207	1	s[at]!=91 or (k==5 and types[t+1]==OBS_NONE)	false	refused	1	if s[at]!=91 or (k==5 and types[t+1]==OBS_NONE): return 0
+codec.lsrk	207	1	s[at]!=91 or (k==5 and types[t+1]==OBS_NONE)	true	refused	3	if s[at]!=91 or (k==5 and types[t+1]==OBS_NONE): return 0
+codec.lsrk	210	1	s[at]==93	false	refused	1	if s[at]==93:
+codec.lsrk	210	1	==	!=	refused	1	if s[at]==93:
+codec.lsrk	211	1	k==6 and types[t+3]!=0	true	refused	1	if k==6 and types[t+3]!=0: return 0
+codec.lsrk	234	1	s[at]==93	false	refused	3	if s[at]==93:
+codec.lsrk	248	1	depth==0	false	refused	1	if depth==0:
+quote.lsrk	1	3	16384	16385	refused	1	const OBS_PERSIST_LIMIT: u32=16384
+quote.lsrk	1	3	16384	16383	refused	2	const OBS_PERSIST_LIMIT: u32=16384
+quote.lsrk	2	3	2097152	2097153	refused	2	const OBS_MAX_BYTES: u32=2097152
+quote.lsrk	2	3	2097152	2097151	refused	2	const OBS_MAX_BYTES: u32=2097152
+quote.lsrk	3	3	65536	65535	refused	2	const OBS_MAX_VALUES: u32=65536
+quote.lsrk	3	3	65536	65537	refused	2	const OBS_MAX_VALUES: u32=65536
+schema.lsrk	2	1	>	>=	refused	1	if off>names.len or len>names.len-off: return 0
+schema.lsrk	14	1	or	and	refused	1	if buf.len<prefix.len or dst.len<64 or memo.len/33<types.len/7: return 0
+schema.lsrk	14	1	or	and	refused	1	if buf.len<prefix.len or dst.len<64 or memo.len/33<types.len/7: return 0
+schema.lsrk	14	1	<	<=	SURVIVED	3	if buf.len<prefix.len or dst.len<64 or memo.len/33<types.len/7: return 0
+schema.lsrk	14	1	buf.len<prefix.len or dst.len<64 or memo.len/33<types.len/7	false	refused	2	if buf.len<prefix.len or dst.len<64 or memo.len/33<types.len/7: return 0
+schema.lsrk	14	1	<	<=	refused	2	if buf.len<prefix.len or dst.len<64 or memo.len/33<types.len/7: return 0
+schema.lsrk	15	1	base_validate(names)!=as_u64(names.len)	false	SURVIVED	2	if base_validate(names)!=as_u64(names.len): return 0
 schema.lsrk	17	1	<	<=	refused	0	for i in 0..<nt: memo[33*i]=0
 schema.lsrk	18	1	<	<=	refused	0	for i in 0..<prefix.len: buf[i]=prefix[i]
+schema.lsrk	25	1	<	<=	refused	0	for q in 0..<ns:
 schema.lsrk	27	1	!=	==	refused	1	if slots[slot+3]!=0: continue
-schema.lsrk	27	1	slots[slot+3]!=0	true	refused	1	if slots[slot+3]!=0: continue
-schema.lsrk	29	1	pos==0	false	SURVIVED	1	if pos==0: return 0
+schema.lsrk	29	1	pos==0	true	refused	1	if pos==0: return 0
+schema.lsrk	29	1	pos==0	false	refused	2	if pos==0: return 0
 schema.lsrk	33	1	true	false	refused	1	while true:
-schema.lsrk	34	1	depth>64	false	refused	1	if depth>64: return 2
-schema.lsrk	34	1	depth>64	true	refused	1	if depth>64: return 2
-schema.lsrk	36	1	ty>=types.len/7	true	refused	1	if ty>=types.len/7: return 0
+schema.lsrk	33	1	true	false	refused	2	while true:
+schema.lsrk	34	1	depth>64	true	refused	2	if depth>64: return 2
+schema.lsrk	34	1	depth>64	false	refused	2	if depth>64: return 2
+schema.lsrk	39	1	stages[depth]==0 and memo[m]==0	false	refused	1	if stages[depth]==0 and memo[m]==0:
 schema.lsrk	39	1	==	!=	refused	1	if stages[depth]==0 and memo[m]==0:
-schema.lsrk	41	1	<	<=	SURVIVED	1	if buf.len-pos<2: return 0
-schema.lsrk	41	1	buf.len-pos<2	true	refused	1	if buf.len-pos<2: return 0
+schema.lsrk	41	1	buf.len-pos<2	true	refused	2	if buf.len-pos<2: return 0
 schema.lsrk	45	1	!=	==	refused	1	if elem!=OBS_NONE: buf[pos+1]=1
-schema.lsrk	45	1	elem!=OBS_NONE	false	refused	1	if elem!=OBS_NONE: buf[pos+1]=1
-schema.lsrk	49	1	!=	==	refused	1	if elem!=OBS_NONE:
+schema.lsrk	47	1	pos==0	false	refused	1	if pos==0: return 0
+schema.lsrk	49	1	!=	==	refused	2	if elem!=OBS_NONE:
+schema.lsrk	54	1	memo[m]==0	false	refused	1	if memo[m]==0:
 schema.lsrk	54	1	==	!=	refused	1	if memo[m]==0:
 schema.lsrk	56	1	==	!=	refused	1	if stages[depth]==1:
-schema.lsrk	56	1	stages[depth]==1	true	refused	1	if stages[depth]==1:
-schema.lsrk	56	1	stages[depth]==1	false	refused	1	if stages[depth]==1:
-schema.lsrk	57	1	buf.len-pos<4	true	refused	1	if buf.len-pos<4: return 0
-schema.lsrk	57	1	buf.len-pos<4	false	SURVIVED	1	if buf.len-pos<4: return 0
-schema.lsrk	57	1	<	<=	SURVIVED	1	if buf.len-pos<4: return 0
-schema.lsrk	58	1	<	<=	refused	0	for i in 0..<4: buf[pos+i]=as_u8(size>>(8*i))
-schema.lsrk	61	1	index<size	false	refused	1	if index<size:
-schema.lsrk	71	1	true	false	refused	1	if true:
-schema.lsrk	71	1	true	true	SURVIVED	1	if true:
-schema.lsrk	71	1	true	false	refused	1	if true:
-schema.lsrk	75	1	<	<=	refused	0	for j in 0..<32: memo[m+1+j]=digest[j]
-schema.lsrk	77	1	buf.len-pos<32	false	SURVIVED	1	if buf.len-pos<32: return 0
-schema.lsrk	77	1	buf.len-pos<32	true	refused	1	if buf.len-pos<32: return 0
-schema.lsrk	80	1	==	!=	refused	1	if depth==0: break
-schema.lsrk	80	1	depth==0	false	refused	1	if depth==0: break
-schema.lsrk	80	1	depth==0	true	refused	1	if depth==0: break
+schema.lsrk	56	1	stages[depth]==1	false	refused	2	if stages[depth]==1:
+schema.lsrk	57	1	<	<=	refused	2	if buf.len-pos<4: return 0
+schema.lsrk	61	1	index<size	false	refused	2	if index<size:
+schema.lsrk	61	1	<	<=	refused	1	if index<size:
+schema.lsrk	62	1	as_u64(types[t+2])+as_u64(index)>=as_u64(fields.len/3)	true	refused	2	if as_u64(types[t+2])+as_u64(index)>=as_u64(fields.len/3): return 3
+schema.lsrk	65	1	pos==0	true	refused	1	if pos==0: return 0
+schema.lsrk	65	1	==	!=	refused	2	if pos==0: return 0
+schema.lsrk	72	1	true	true	SURVIVED	1	if true:
+schema.lsrk	72	1	true	false	refused	1	if true:
+schema.lsrk	72	1	true	false	refused	2	if true:
+schema.lsrk	78	1	buf.len-pos<32	true	refused	1	if buf.len-pos<32: return 0
+schema.lsrk	78	1	buf.len-pos<32	false	refused	1	if buf.len-pos<32: return 0
+schema.lsrk	81	1	depth==0	false	refused	1	if depth==0: break
+schema.lsrk	81	1	==	!=	refused	3	if depth==0: break

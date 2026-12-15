@@ -1,15 +1,15 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/steer/examples/steer_digest.rs,10,example,complete,3,digest.lsrk oracle/adapter,"K supplies the run request, hashes each tick and formats the 19 output bytes. Rust runs the typed test fixture and writes stdout."
-game/steer/examples/steer_digest_wasm.rs,11,example,complete,3,digest.lsrk types.lsrk oracle/adapter,K supplies the simulation request and hashes raw steer words every tick. The wasm host opens the Rust fixture and exposes the digest.
-game/steer/src/behaviours.rs,434,src,complete,3,behaviours.lsrk dispatch.lsrk blend.lsrk types.lsrk,"K orders validation, roll requests, lazy waypoint reads and candidate reductions. Rust supplies requested inputs and delivers typed statuses."
-game/steer/src/lib.rs,234,src,partial,3,lib.lsrk types.lsrk dispatch.lsrk,"K builds and checks raw limits, execution plane and duration. Public compile-time Rust builders must still work in const contexts."
-game/steer/src/motion.rs,347,src,complete,3,motion.lsrk lib.lsrk refusal.lsrk dispatch.lsrk blend.lsrk,"K owns motion, projection, validation order and status. Rust marshals the selected diagnostic and value types."
-game/steer/src/refusal.rs,78,src,partial,3,refusal.lsrk oracle/adapter,K selects delivery codes and checks argument counts at runtime. K assembles 18 message templates. Rust formats individual values and constructs typed panic objects. Wire vectors are differential.
-game/steer/src/school.rs,403,src,partial,3,school.lsrk types.lsrk vendor/base/002/order.lsrk,"K plans rule validation, spatial exclusion, scratch retention, pose generations and selection. Typed WorldPose iteration, View and const rule construction remain Rust."
-game/steer/tests/allocations.rs,187,test,replayed,3,school.lsrk,Original warmed school calls cross K
-game/steer/tests/common/script.rs,254,test,replayed,3,dispatch.lsrk school.lsrk,Native pinned digest script reaches K movement each tick
-game/steer/tests/delivery_refusals.rs,217,test,replayed,3,refusal.lsrk oracle/adapter oracle/vectors.rs,"All gated tests plus direct receipt and tagged payload replays. Rust inspects Any and K distinguishes missing, shared and wrong-type payloads."
-game/steer/tests/edges.rs,795,test,replayed,3,oracle/adapter,Edge cases run original calls against K
-game/steer/tests/laws.rs,1313,test,replayed,3,oracle/adapter,All laws and fault injections run across K
-game/steer/tests/scratch_correctness.rs,483,test,replayed,3,school.lsrk,School scratch trials use K reductions in the overlay
-game/steer/tests/steer.rs,1494,test,replayed,3,oracle/adapter,19 active cases plus both opt-in school runs and the 600-tick digest
+game/steer/examples/steer_digest.rs,9,example,complete,3,digest.lsrk oracle/adapter,"K supplies the run request, hashes each tick and formats the 19 output bytes. Rust runs the typed test fixture and writes stdout."
+game/steer/examples/steer_digest_wasm.rs,10,example,complete,3,digest.lsrk types.lsrk oracle/adapter,K supplies the simulation request and hashes raw steer words every tick. The wasm host opens the Rust fixture and exposes the digest.
+game/steer/src/behaviours.rs,433,src,complete,3,behaviours.lsrk dispatch.lsrk blend.lsrk types.lsrk,"K orders validation, roll requests, lazy waypoint reads and candidate reductions. Rust supplies requested inputs and delivers typed statuses."
+game/steer/src/lib.rs,233,src,partial,3,lib.lsrk types.lsrk dispatch.lsrk,"K builds and checks raw limits, execution plane and duration. Rust retains const builders and Plane::normal. st_plane_normal has rung 2 replay only."
+game/steer/src/motion.rs,346,src,complete,3,motion.lsrk lib.lsrk refusal.lsrk dispatch.lsrk blend.lsrk,"K owns motion, projection, validation order and status. Rust marshals the selected diagnostic and value types."
+game/steer/src/refusal.rs,77,src,partial,3,refusal.lsrk oracle/adapter,K selects delivery codes and checks argument counts at runtime. K assembles 18 message templates. Rust formats individual values and constructs typed panic objects. st_payload and st_receipt have rung 2 replay only.
+game/steer/src/school.rs,402,src,partial,3,school.lsrk types.lsrk vendor/base/002/order.lsrk,"K plans rule validation, spatial exclusion, scratch retention, pose generations and selection. Typed WorldPose iteration, View and const rule construction remain Rust."
+game/steer/tests/allocations.rs,186,test,replayed,3,school.lsrk,Original warmed school calls cross K
+game/steer/tests/common/script.rs,253,test,replayed,3,dispatch.lsrk school.lsrk,Native pinned digest script reaches K movement each tick
+game/steer/tests/delivery_refusals.rs,216,test,replayed,3,refusal.lsrk oracle/adapter oracle/vectors.rs,"All gated tests plus direct receipt and tagged payload replays. Rust inspects Any and K distinguishes missing, shared and wrong-type payloads."
+game/steer/tests/edges.rs,794,test,replayed,3,oracle/adapter,Edge cases run original calls against K
+game/steer/tests/laws.rs,1312,test,replayed,3,oracle/adapter,All laws and fault injections run across K
+game/steer/tests/scratch_correctness.rs,482,test,replayed,3,school.lsrk,School scratch trials use K reductions in the overlay
+game/steer/tests/steer.rs,1493,test,replayed,3,oracle/adapter,19 active cases plus both opt-in school runs and the 600-tick digest

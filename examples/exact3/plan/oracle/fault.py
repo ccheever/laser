@@ -44,7 +44,8 @@ def envelope():
         for filename,sha in row['output'].items():
             pinned(case/filename,sha)
     pinned(vectors/'kernels.json',proof['kernels']['sha256'])
-    return source(parts+['envelopes/oracle/limits'])+emit(src/'oracle/embed.py',vectors)+emit(src/'oracle/kernel.py',vectors)
+    checks = source(parts+['envelopes/oracle/limits'])
+    return checks+''.join(emit(src/'oracle'/script,vectors) for script in ('embed.py','kernel.py','body.py'))
 
 def core():
     parts = ['vendor/base/text','types','reader']

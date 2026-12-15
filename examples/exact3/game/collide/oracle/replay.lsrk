@@ -350,3 +350,261 @@ pub fn test_co_invalid_template() -> bool:
 	if co_fill(pattern: b"\x11",args: b"ab",ends: ends.as_slice(),edit dst: dest.as_mut_slice())!=GD_NONE: return false
 	if co_fill(pattern: b"\x10",args: b"a",ends: ends.as_slice(),edit dst: dest.as_mut_slice())!=GD_NONE: return false
 	return co_fill(pattern: b"\x10",args: b"\xffx",ends: ends.as_slice(),edit dst: dest.as_mut_slice())==GD_NONE
+
+pub fn test_co_bounds_and_limits() -> bool:
+	if co_batch(requests: 4294967296,results: 0)!=307 or co_batch(requests: 7,results: 7)!=0: return false
+	var row: FixedArray[u64,17]=fixed_new()
+	var bounds: FixedArray[u64,6]=fixed_new()
+	var delta: FixedArray[u64,3]=fixed_new()
+	var pose: FixedArray[u32,10]=fixed_new()
+	var dst: FixedArray[u32,3]=fixed_new()
+	for i in 0..<4: pose[i+6]=0x3f800000
+	for tag in 0..<3:
+		if not co_shape(i: tag,x: 0,edit row: row.as_mut_slice()): return false
+		if not co_limits(row: row.as_slice(),edit dst: bounds.as_mut_slice()): return false
+		var x: f64=0.5
+		var y: f64=0.5
+		if tag==1: y=1.5
+		if tag==2:
+			x=1.0
+			y=1.0
+		if bounds[0]!=f64_to_bits(-x) or bounds[1]!=f64_to_bits(-y) or bounds[2]!=f64_to_bits(-x): return false
+		if bounds[3]!=f64_to_bits(x) or bounds[4]!=f64_to_bits(y) or bounds[5]!=f64_to_bits(x): return false
+		if not co_extent(row: row.as_slice(),pose: pose.as_slice(),seeds: 0,edit dst: dst.as_mut_slice()): return false
+		if f32_to_f64(f32_from_bits(dst[0]))<=x or f32_to_f64(f32_from_bits(dst[1]))<=y: return false
+		delta[0]=f64_to_bits(-3.0)
+		if not co_swept_bounds(row: row.as_slice(),m: delta.as_slice(),edit dst: bounds.as_mut_slice()): return false
+		if bounds[0]!=f64_to_bits(-x-3.0) or bounds[3]!=f64_to_bits(x): return false
+	return true
+
+pub fn test_co_full_grid() -> bool:
+	let low=as_i32(0x80000000)
+	let a=co_window(x: low,z: low,right: 2147483647,top: 2147483647,next: 0xfffffffffffff,seeds: 0)
+	if a.width!=4294967296 or a.code!=1 or a.last!=0xffffffffffffffff or a.next!=0: return false
+	var points: FixedArray[u64,2]=fixed_new()
+	let count=co_samples(x: low,z: low,width: a.width,start: a.last-1,last: a.last,edit points: points.as_mut_slice())
+	return count==2 and points[0]==0x7ffffffe7fffffff and points[1]==0x7fffffff7fffffff
+
+pub fn test_co_terrain_windows() -> bool:
+	if not co_cells(x: 0,z: 0x200000000): return false
+	if not co_cells(x: 65535,z: 0) or co_cells(x: 65536,z: 0): return false
+	if co_axis_count(a: 4,b: 4,seeds: 0)!=0 or co_axis_count(a: 3,b: 1,seeds: 0)!=0: return false
+	if co_axis_count(a: 4,b: 4,seeds: 0x20000000)!=1 or co_axis_count(a: 3,b: 1,seeds: 0x20000000)!=3: return false
+	if co_window(x: 1,z: 0,right: 1,top: 1,next: 0,seeds: 0).code!=0: return false
+	if co_window(x: 0,z: 0,right: 1,top: 0,next: 0,seeds: 0).code!=0: return false
+	let low=as_i32(0x80000000)
+	if co_window(x: low,z: low,right: 2147483647,top: 2147483647,next: 0,seeds: 0x40000000).code!=2: return false
+	let a=co_window(x: 0,z: 0,right: 100,top: 100,next: 1,seeds: 0)
+	if a.start!=4096 or a.last!=8191 or a.slot!=1 or a.next!=2: return false
+	let b=co_window(x: 0,z: 0,right: 100,top: 100,next: 2,seeds: 0)
+	if b.start!=8192 or b.last!=10200 or b.next!=0: return false
+	let c=co_window(x: 0,z: 0,right: 100,top: 100,next: 1,seeds: 0x8000000)
+	if c.start!=0 or c.last!=10200: return false
+	var points: FixedArray[u64,2]=fixed_new()
+	if co_samples(x: 0,z: 0,width: 1,start: 5,last: 5,edit points: points.as_mut_slice())!=1: return false
+	return points[0]==5 and points[1]==0
+
+pub fn test_co_terrain_chunks() -> bool:
+	var prior: FixedArray[u32,8]=fixed_new()
+	var now: FixedArray[u32,8]=fixed_new()
+	now[7]=1
+	if co_grid(prev: prior.as_slice(),now: now.as_slice(),old_version: 7,version: 7,seeds: 0,seen: true)!=0: return false
+	if co_grid(prev: prior.as_slice(),now: now.as_slice(),old_version: 7,version: 7,seeds: 0x800000,seen: true)!=1: return false
+	var state: FixedArray[u64,6]=fixed_new()
+	let h=co_digest(heights: now.as_slice(),seeds: 0,first: true,edit state: state.as_mut_slice())
+	let first=co_digest(heights: now.as_slice().take(3),seeds: 0,first: true,edit state: state.as_mut_slice())
+	if co_digest(heights: now.as_slice().tail(3),seeds: 0,first: false,edit state: state.as_mut_slice())!=h: return false
+	var input: FixedArray[u32,7]=fixed_new()
+	var dst: FixedArray[u64,18]=fixed_new()
+	input[2]=0x3f800000
+	if not co_triangles(i: 0,j: 0,a: input.as_slice(),seeds: 0,edit dst: dst.as_mut_slice()): return false
+	if dst[6]!=f64_to_bits(1.0) or dst[8]!=f64_to_bits(1.0): return false
+	if not co_triangles(i: 0,j: 0,a: input.as_slice(),seeds: 0x100000,edit dst: dst.as_mut_slice()): return false
+	return dst[6]==0 and dst[8]==f64_to_bits(1.0)
+
+pub fn test_co_refusal_precedence() -> bool:
+	let nan: u32=0x7fc00000
+	if co_ray_check(x: nan,y: 0,z: 0,max: nan,unit: false)!=308: return false
+	if co_ray_check(x: 0,y: nan,z: 0,max: 0,unit: false)!=308: return false
+	if co_ray_check(x: 0,y: 0,z: nan,max: 0,unit: true)!=308: return false
+	if co_ray_check(x: 0,y: 0,z: 0,max: nan,unit: false)!=309: return false
+	if co_ray_check(x: 0,y: 0,z: 0,max: 0xbf800000,unit: false)!=309: return false
+	if co_ray_check(x: 0,y: 0,z: 0,max: 0,unit: false)!=310: return false
+	if co_ray_check(x: 0,y: 0,z: 0,max: 0,unit: true)!=0: return false
+	var a: FixedArray[u32,17]=fixed_new()
+	var row: FixedArray[u64,17]=fixed_new()
+	a[0]=3
+	a[1]=nan
+	a[4]=nan
+	if co_place(a: a.as_slice(),seeds: 0,edit dst: row.as_mut_slice())!=5: return false
+	a[0]=1
+	if co_place(a: a.as_slice(),seeds: 0,edit dst: row.as_mut_slice())!=1: return false
+	a[1]=0
+	a[2]=0xbf800000
+	if co_place(a: a.as_slice(),seeds: 0,edit dst: row.as_mut_slice())!=1: return false
+	a[2]=0
+	for i in 0..<3: a[i+14]=0x3f800000
+	if co_place(a: a.as_slice(),seeds: 0,edit dst: row.as_mut_slice())!=2: return false
+	a[13]=0x3f800000
+	a[14]=0x40000000
+	a[8]=nan
+	if co_place(a: a.as_slice(),seeds: 0,edit dst: row.as_mut_slice())!=2: return false
+	a[8]=0
+	if co_place(a: a.as_slice(),seeds: 0,edit dst: row.as_mut_slice())!=3: return false
+	a[4]=0
+	if co_place(a: a.as_slice(),seeds: 0,edit dst: row.as_mut_slice())!=4: return false
+	a[14]=0x3f800000
+	a[16]=0x40000000
+	if co_place(a: a.as_slice(),seeds: 0,edit dst: row.as_mut_slice())!=4: return false
+	a[0]=2
+	if co_place(a: a.as_slice(),seeds: 0,edit dst: row.as_mut_slice())!=0: return false
+	for i in 0..<3:
+		a[14+i]=0
+		if co_place(a: a.as_slice(),seeds: 0,edit dst: row.as_mut_slice())!=2: return false
+		a[14+i]=0x3f800000
+	return co_place(a: a.as_slice().take(16),seeds: 0,edit dst: row.as_mut_slice())==5
+
+pub fn test_co_wire_edges() -> bool:
+	var dst: FixedArray[u8,40]=fixed_new()
+	if co_receipt(args: b"",edit dst: dst.as_mut_slice())!=GD_NONE: return false
+	if co_receipt(args: b"\x00E0307",edit dst: dst.as_mut_slice())!=6: return false
+	if dst[0]!=0 or dst[1]!=69 or dst[5]!=55: return false
+	if co_receipt(args: b"\x05\x45\x30\x33\x34\x30",edit dst: dst.as_mut_slice())!=GD_NONE: return false
+	if co_receipt(args: b"\x00\x45\x30\x30\x30\x30\x00\x45\x30\x30\x30\x31",edit dst: dst.as_mut_slice())!=GD_NONE: return false
+	if co_receipt(args: b"\x00\x45\x30\x30\x31",edit dst: dst.as_mut_slice())!=GD_NONE: return false
+	if co_receipt(args: b"\x00\x44\x30\x30\x30\x30",edit dst: dst.as_mut_slice())!=GD_NONE: return false
+	if co_receipt(args: b"\x00\x45\x2f\x30\x30\x30",edit dst: dst.as_mut_slice())!=GD_NONE: return false
+	if co_receipt(args: b"\x00\x45\x30\x30\x30\x3a",edit dst: dst.as_mut_slice())!=GD_NONE: return false
+	if co_receipt(args: b"\x01\x61\x62\x63\x64\x65\x66\x67\x68",edit dst: dst.as_mut_slice())!=GD_NONE: return false
+	if co_receipt(args: b"\x00\x45\x30\x30\x30\x30\x01\x61\x62\x63\x64",edit dst: dst.as_mut_slice())!=GD_NONE: return false
+	if co_receipt(args: b"\x00\x45\x30\x30\x30\x30\x03\x01\x00\x00\x00\x01\x00\x00\x00\x61",edit dst: dst.as_mut_slice())!=GD_NONE: return false
+	if co_receipt(args: b"\x00\x45\x30\x30\x30\x30\x06\x02\x00\x00\x00\x00\x00\x00\x00\x61",edit dst: dst.as_mut_slice())!=GD_NONE: return false
+	if co_receipt(args: b"\x00\x45\x30\x30\x30\x30\x03\x01\x00\x00\x00\x00\x00\x00\x00\xff",edit dst: dst.as_mut_slice())!=GD_NONE: return false
+	if co_receipt(args: b"\x00\x45\x30\x30\x30\x30\x07\x61\x62\x63\x64",edit dst: dst.as_mut_slice())!=GD_NONE: return false
+	if co_receipt(args: b"\x00\x45\x30\x30\x30\x30\x08\x61\x62\x63\x64\x65\x66\x67\x68",edit dst: dst.as_mut_slice())!=GD_NONE: return false
+	var short: FixedArray[u8,5]=fixed_new()
+	if co_receipt(args: b"\x00E0000",edit dst: short.as_mut_slice())!=GD_NONE: return false
+	if co_diagnostic(slot: 0,arity: 99)!=0 or co_diagnostic(slot: 99,arity: 0)!=0: return false
+	if co_payload(kind: 1,got: b"xx",want: b"x")!=3: return false
+	return co_payload(kind: 1,got: b"xy",want: b"xx")==3
+
+pub fn test_co_seeded_extent() -> bool:
+	var row: FixedArray[u64,17]=fixed_new()
+	var xyz: FixedArray[u32,3]=fixed_new()
+	var pose: FixedArray[u32,10]=fixed_new()
+	var bounds: FixedArray[u64,6]=fixed_new()
+	var text: FixedArray[u8,256]=fixed_new()
+	if co_unplaced(tag: 0,value: b"",scale: b"",edit dst: text.as_mut_slice())!=GD_NONE: return false
+	if co_limits(row: row.as_slice().take(16),edit dst: bounds.as_mut_slice()): return false
+	if co_extent(row: row.as_slice(),pose: pose.as_slice().take(9),seeds: 0,edit dst: xyz.as_mut_slice()): return false
+	if co_extent(row: row.as_slice().take(16),pose: pose.as_slice(),seeds: 0,edit dst: xyz.as_mut_slice()): return false
+	for i in 0..<4: pose[6+i]=0x3f800000
+	row[0]=3
+	row[8]=f64_to_bits(7.0)
+	if not co_limits(row: row.as_slice(),edit dst: bounds.as_mut_slice()) or bounds[3]!=f64_to_bits(7.0): return false
+	row[0]=1
+	row[2]=f64_to_bits(-2.0)
+	row[5]=f64_to_bits(2.0)
+	if not co_extent(row: row.as_slice(),pose: pose.as_slice(),seeds: 0,edit dst: xyz.as_mut_slice()): return false
+	if xyz[0]<=xyz[1]: return false
+	if not co_extent(row: row.as_slice(),pose: pose.as_slice(),seeds: 2,edit dst: xyz.as_mut_slice()): return false
+	if xyz[0]>=xyz[1]: return false
+	if not co_shape(i: 2,x: 0,edit row: row.as_mut_slice()): return false
+	row[14]=f64_to_bits(3.0)
+	if not co_extent(row: row.as_slice(),pose: pose.as_slice(),seeds: 2,edit dst: xyz.as_mut_slice()): return false
+	return xyz[0]>xyz[1] and xyz[1]==xyz[2]
+
+pub fn test_co_face_inclusion() -> bool:
+	let a=co_zero()
+	let b=co_basis(0)
+	let n=co_basis(2)
+	if co_outside_edge(a:,b:,x: a,n:) or co_outside_edge(a:,b:,x: b,n:): return false
+	if not co_outside_edge(a:,b:,x: CoW(x: 0.5,y: -0.5,z: 0.0),n:): return false
+	var row: FixedArray[u64,17]=fixed_new()
+	if not co_shape(i: 2,x: 0,edit row: row.as_mut_slice()): return false
+	let box1=co_unpack(row.as_slice()).core
+	let hit=co_segment_box(p: CoW(x: -0.5,y: 2.0,z: 3.0),q: CoW(x: 0.5,y: 3.0,z: 2.0),c: box1)
+	if hit.a.x!=0.0 or hit.a.y!=2.5 or hit.a.z!=2.5: return false
+	if not co_shape(i: 0,x: 0,edit row: row.as_mut_slice()): return false
+	let p=co_unpack(row.as_slice()).core
+	row[2]=f64_to_bits(3.0)
+	let q=co_unpack(row.as_slice()).core
+	return co_ordered(a: p,b: q,seeds: 0).d==3.0
+
+pub fn test_co_query_limits() -> bool:
+	if co_order(x: 0,y: 0,a: 0,b: 0,has_a: true,has_b: true,i: 9,j: 9)!=1: return false
+	if co_spatial(mask: 42,unlayered: false,seeds: 0)!=42: return false
+	if co_prepare(n: 2,held: 2,seeds: 0)!=0: return false
+	var bounds: FixedArray[u64,6]=fixed_new()
+	var output: FixedArray[u32,6]=fixed_new()
+	var short: FixedArray[u32,1]=fixed_new()
+	if co_box_query(bounds: bounds.as_slice(),edit dst: short.as_mut_slice()): return false
+	bounds[0]=f64_to_bits(1.00000001)
+	bounds[3]=f64_to_bits(2.0)
+	if not co_box_query(bounds: bounds.as_slice(),edit dst: output.as_mut_slice()): return false
+	if output[0]!=0x3f7ffff8: return false
+	if co_hit_order(keys: bounds.as_slice(),edit p: short.as_mut_slice()): return false
+	var key: FixedArray[u64,4]=fixed_new()
+	if co_hit_order(keys: key.as_slice(),edit p: output.as_mut_slice()): return false
+	return co_hit_sift(keys: key.as_slice(),edit p: short.as_mut_slice(),start: 0,n: 1)
+
+pub fn test_co_cast_guards() -> bool:
+	var row: FixedArray[u64,17]=fixed_new()
+	var m: FixedArray[u64,3]=fixed_new()
+	var dst: FixedArray[u64,8]=fixed_new()
+	if co_pair(a: m.as_slice(),b: row.as_slice(),m: m.as_slice(),seeds: 0,steps: 0,op: 0,edit dst: dst.as_mut_slice())!=319: return false
+	if co_pair(a: row.as_slice(),b: m.as_slice(),m: m.as_slice(),seeds: 0,steps: 0,op: 0,edit dst: dst.as_mut_slice())!=319: return false
+	if co_motion(x: 0,y: 0,z: 0x7fc00000)!=306: return false
+	let origin=co_unpack(row.as_slice())
+	row[1]=f64_to_bits(1.0)
+	row[2]=f64_to_bits(3.0)
+	row[3]=f64_to_bits(0.5)
+	let sphere=co_unpack(row.as_slice())
+	let step=co_search(a: origin,b: sphere,m: CoW(x: 5.0,y: 0.0,z: 0.0),steps: 1,seeds: 0)
+	if step.state!=2: return false
+	row[0]=2
+	row[1]=0
+	row[2]=0
+	row[3]=0
+	for i in 0..<3:
+		row[5+4*i]=f64_to_bits(1.0)
+		row[14+i]=f64_to_bits(1.0)
+	let box=co_unpack(row.as_slice())
+	let initial=co_search(a: origin,b: box,m: co_zero(),steps: 1,seeds: 128)
+	return initial.state==1 and co_most(initial.point)==0.0
+
+pub fn test_co_bad_arity() -> bool:
+	for i in 0..<18:
+		if co_diagnostic(slot: i,arity: 99)!=0: return false
+	return true
+
+pub fn test_co_source_boundaries() -> bool:
+	let first=co_height_request(x: -2,z: 5,corner: 0)
+	let third=co_height_request(x: -2,z: 5,corner: 2)
+	if first.x!= -2 or first.z!=5 or third.x!= -1 or third.z!=6: return false
+	if co_version(version: 12,seeds: 0)!=12: return false
+	if co_audit_result(present: true,prior: 17,digest: 17)!=0: return false
+	if co_source_hit(ray: true,distance: 0,depth: 0)!=1: return false
+	return co_source_hit(ray: true,distance: 0x3f800000,depth: 0x3f800000)==1
+
+pub fn test_co_contact_inversion() -> bool:
+	var rows: FixedArray[u64,6]=fixed_new()
+	rows[0]=3
+	rows[1]=4
+	rows[3]=1
+	rows[4]=2
+	return co_contacts(edit rows: rows.as_mut_slice(),sort: false,by_phase: false)==2
+
+pub fn test_co_revision_flags() -> bool:
+	if co_refresh(known: true,same: true,seeds: 4)!=0: return false
+	if co_refresh(known: true,same: false,seeds: 0)!=1: return false
+	if co_derive(collider: true,pose: false,marked: false,previous: false,matrix: false,seeds: 0)!=1: return false
+	if co_derive(collider: false,pose: false,marked: false,previous: false,matrix: false,seeds: 0x4000)!=2: return false
+	if co_derive(collider: true,pose: true,marked: false,previous: true,matrix: true,seeds: 0)!=9: return false
+	if co_derive(collider: true,pose: true,marked: false,previous: true,matrix: false,seeds: 0)!=21: return false
+	if co_derive(collider: true,pose: true,marked: true,previous: false,matrix: false,seeds: 0)!=5: return false
+	if co_publish(on: 1,extent_equal: true,layers_present: true,prior: 1,offset: false,seeds: 0)!=0: return false
+	if co_publish(on: 0,extent_equal: true,layers_present: true,prior: 1,offset: true,seeds: 0x20000)!=12: return false
+	if co_columns(plan: 1,seeds: 1024,offsets: false)!=0: return false
+	if co_seed(bits: 1,index: 32,add: true)!=0: return false
+	return co_seed(bits: 7,index: 1,add: false)==2

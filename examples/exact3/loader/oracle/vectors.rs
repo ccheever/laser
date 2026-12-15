@@ -73,7 +73,7 @@ fn manifests(source: &str) {
             let mut raw = b"EXLS\x01\0\x03\0".to_vec();
             raw.extend(manifest.plan_sha256_prefix);
             raw.extend(b"\x01\x03\0GET");
-            raw.extend((row.url.len() as u16).to_le_bytes());
+            raw.extend(u16::try_from(row.url.len()).unwrap().to_le_bytes());
             raw.extend(row.url.as_bytes());
             raw.extend([0; 5]);
             raw

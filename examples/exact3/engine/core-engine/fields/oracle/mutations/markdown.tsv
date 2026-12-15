@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+markdown.lsrk	7	1	status!=0	false	refused	29	if status!=0: return 0-as_i64(status)
+markdown.lsrk	7	1	!=	==	refused	31	if status!=0: return 0-as_i64(status)
+markdown.lsrk	11	1	or	and	refused	31	if w.read_u32_le(4*MD_ERR)!=0 or md_flatten(edit w:)!=0: return -1
+markdown.lsrk	18	1	b-a>dst.len-used	false	refused	36	if b-a>dst.len-used: return -1
+markdown.lsrk	18	1	b-a>dst.len-used	true	refused	26	if b-a>dst.len-used: return -1

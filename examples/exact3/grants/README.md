@@ -8,14 +8,13 @@ inputs. All eleven files run through the integration harness. See
 
 ## Reproduction
 
-Run these commands in the grants lane on the provisioned Mac.
+From a provisioned grants lane, run the full gate as follows.
 
 ```bash
 source "$LANE_ROOT/lane-env.sh"
 export RUST_TREE="$LANE_ROOT/rust"
 cd "$LANE_ROOT/laser/examples/exact3/grants"
 ./check.sh
-./check.sh bench
 ```
 
 From another checkout supply `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR`,
@@ -26,8 +25,9 @@ collects inputs in a scratch copy and checks the
 recorded answers against the original locked crate. It joins the K files
 in `order`, builds and verifies the library with Lean, checks native and
 Wasm results, runs the mutation checks and tests the Rust adapter. A
-successful run writes [evidence.json](evidence.json). Logs, generated C
-and Rust bindings, compiled objects and staged workspaces stay under
+successful run writes `$CARGO_TARGET_DIR/grants-check/evidence.json`.
+The [committed snapshot](evidence.json) is copied after a passing run.
+Logs, generated bindings, compiled objects and staged workspaces stay under
 `$CARGO_TARGET_DIR/grants-check`. Cargo runs offline with the reference toolchain.
 On the provisioned Mac the script detects the older compatible SDK from
 the package receipt. An explicit SDKROOT takes priority. Wasm runs in
@@ -37,6 +37,38 @@ url 2.5.9 test data through offline Cargo metadata and verifies its hash.
 `./check.sh replay` runs the native test arms against recorded vectors
 only. `./check.sh bench` runs the paired SHA-256 workload once. Neither
 shortcut publishes evidence.
+
+## Extra audit checks
+
+With the same tool environment, `python3 oracle/trace.py` builds the
+joined replay, instruments a scratch copy of its emitted C and reports
+unreached functions. This checks entry coverage only. It runs independently
+of the release, sanitizer, Pilot and Wasm comparisons.
+
+For a file-by-file fault sweep, set `LASER_SOURCE` to the compiler source
+checkout at the commit in the evidence and put `kmutate` on PATH. Build
+the probe once outside this directory. It links the compiler's Pilot
+library and runs every K test with a fresh state, stopping on failure.
+Each copy joins its own source and packs the committed Rust vectors.
+The loop records each report even when the tool exits 1 for survivors.
+
+```bash
+export PYTHONDONTWRITEBYTECODE=1
+export GR_PILOT="$CARGO_TARGET_DIR/pilot-grants"
+mkdir -p "$CARGO_TARGET_DIR/mutations"
+python3 oracle/make_probe.py "$LASER_SOURCE" "$GR_PILOT"
+while read -r module; do
+    report="$CARGO_TARGET_DIR/mutations/$(basename "$module").tsv"
+    if [[ $module == vendor/* ]]; then report="$CARGO_TARGET_DIR/mutations/base-text.tsv"; fi
+    kmutate "$module.lsrk" --root "$PWD" --jobs 2 --seed 1 --max 40 --out "$report" \
+        --run 'python3 oracle/km.py' || test -s "$report" || exit 1
+done < order
+```
+
+[Run totals](oracle/mutation-runs.tsv) and [replay outcomes](oracle/mutation-replay.tsv)
+identify the source and test revisions. The [remaining changes](mutation-survivors.tsv)
+have individual equivalence arguments. The 96 curated mutations in the
+full gate separately require the same nonzero vector ID on all three arms.
 
 ## Interface and ownership
 
@@ -54,7 +86,7 @@ and releases output storage. No file, network or credential I/O occurs.
 |---|---|---|
 | Origin {scheme,host,port}, new, origin_of | origin, origin_of, origin_text, origin_request, origin_size, origin_complete | K canonical host bytes and port |
 | PathPrefix new, covers, components, Display, namespace_refusal | path, covers, normalized components, display, namespace_refusal | K normalized path with namespace |
-| WindowsPath {drive,parts}, validate_component, parse, spelling, prefix | windows_component, windows_path, windows_prefix | K drive and component stack |
+| WindowsPath {drive,parts}, validate_component, parse, spelling, prefix | windows_component, windows_path, windows_prefix, public_prefix | K drive and component stack |
 | HttpMethod {Get,Head,Post,Put,Patch,Delete,Options}, ALL, parse, as_str, Display | method bit 0..6, method_word | immutable declaration order |
 | FetchTarget {Origin,Subdomains,Scheme,LocalNetwork}, admits_origin | target kind, target_covers | K grant row |
 | Operation {Fetch,FetchMethod,WebSocket,FsRead,FsWrite,EnvRead,SqliteOpen,SecretKeep,StorageKv,NativeModule} | permits family, target, method or op | borrowed request |
@@ -65,7 +97,7 @@ and releases output storage. No file, network or credential I/O occurs.
 | LOCAL_NETWORK, DEVELOPMENT, is_local_network, is_cloud_metadata, is_service_type | LOCAL_NETWORK, DEVELOPMENT, is_local_network, is_cloud_metadata, is_service_type | K address scratch |
 | PRESENCE_PREFIX, PLATFORM_WORDS, Policy {UserPresence,BiometryAny,BiometryCurrentSet,DeviceCredential}, ALL, word, from_word, may_use_biometry | PRESENCE_PREFIX, platform, policy_word, policy, may_use_biometry | immutable tables |
 | Presence {policy,optional,words}, line_words, has, line_presence, presence_words | presence_push, line_words, has, line_presence, presence_words, presence_public | K ordered platform codes or unrestricted words |
-| process SPAWN, LOGIN, HOLD, SpawnTarget {Name,Path}, parse, admits | SPAWN, LOGIN, HOLD, spawn, admits | K checked target |
+| process SPAWN, LOGIN, HOLD, SpawnTarget {Name,Path}, parse, admits | SPAWN, LOGIN, HOLD, spawn, admits, target_admits | K checked target |
 | process is_process_line, validate, admitting, spawns, login_variables, held_secrets, named_twice | process_line, validate, process projections | K scan in source order |
 | sha256 Sha256 new, default, clone, update, finalize, sha256, hex_digest | sha_init, state copy, sha_update, sha_final, sha256, hex_digest | K digest words, pending block and byte total |
 | subsumes fetch_target_subsumes, grant_subsumes, grant_set_subsumes, set_subsumes_grant, origin_covered_by_subdomains | target_covers, grant_covers, set_covers, set_covers_grant, under | K traversal, immutable rows |
@@ -84,6 +116,11 @@ The K files share private records from `types.lsrk`. The joined library
 uses no Rust implementation. It exposes scalars and disjoint slices.
 The Rust-facing adapter materializes the public Rust types for its callers.
 
+* `gr_public_prefix` takes the public drive byte and FF-terminated UTF-8
+  parts. A u64 count is checked before conversion and before each part
+  is read. K returns `gr_NONE` for a missing part and the Rust method
+  restores the out-of-bounds panic. `gr_target_admits` accepts either
+  constructed variant without applying the text parser a second time.
 * `gr_parse` writes eight u32 words per grant and stores referenced bytes in
   `t`. The low result word counts rows. A nonzero high word gives the error
   length. A high word of u32::MAX refuses insufficient storage or invalid
@@ -141,8 +178,8 @@ hashing or diff classification on the K path. The browser protocol is
 tested with replayed replies and malformed completions. The Wasm build
 runs in Node without a live browser executor.
 
-The oracle contains 2,315 source lines and the adapter 1,480, including
-their scripts, the offline data extractor and replay helpers. The 60-line
-driver and 90 lines of private K tests are separate. Manifests, lockfiles,
+The oracle contains 2,638 source lines and the adapter 1,564, including
+their scripts, the offline data extractor and replay helpers. The 51-line
+driver and 643 lines of private K tests are separate. Manifests, lockfiles,
 mutation data, vectors and generated bindings are excluded. No scaffolding
 earns ported lines.

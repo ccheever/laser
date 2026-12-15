@@ -1,13 +1,34 @@
 from work import *
+from stock import stock
 from faults import faults
 from vectors import save_vectors,replay_rows
 from collect import install
+from state import state_files,state_replay
 import sys,platform,hashlib
 from adapter.integrate import integrated,bindings
 os.chdir(ROOT)
 mode=sys.argv[1] if len(sys.argv)>1 else 'all'
-def pin(name):
-    return (Path(os.environ['KPORT'])/(name+'-pin')).read_text().strip()
+def provenance():
+    import csv
+    with open('coverage.csv') as f:
+        files=[RUST/row['rust_path'] for row in csv.DictReader(f)]
+    hashes={'exact3':hashlib.sha256(b''.join(f.read_bytes() for f in files)).hexdigest(),
+            'compiler':hashlib.sha256(Path(shutil.which(LASER)).read_bytes()).hexdigest()}
+    prior=json.loads(Path('evidence.json').read_text()) if Path('evidence.json').exists() else {}
+    result={}
+    for name,digest in hashes.items():
+        key=name+'_pin'
+        p=Path(os.getenv('KPORT','.'))/(name+'-pin')
+        if os.getenv(name.upper()+'_PIN'):
+            pin=os.environ[name.upper()+'_PIN']
+        elif p.is_file():
+            pin=p.read_text().strip()
+        else:
+            assert prior.get(name+'_sha256')==digest,'Set '+key.upper()+' for this checkout'
+            pin=prior[key]
+        assert re.fullmatch('[0-9a-f]{40}',pin)
+        result.update({key:pin,name+'_sha256':digest})
+    return result
 def vector(name,actual):
     file=Path('oracle')/name
     if mode=='capture' and not file.exists(): file.write_text(actual)
@@ -26,6 +47,8 @@ def harvest():
     file.write_text(replace_fn(file.read_text(),'unfinished',lambda b:Path('oracle/flags.rs').read_text()+Path('oracle/trace.rs').read_text().replace('BODY',b)))
     log=install(src)
     counts=suite(w,'exact-layout',{'OBS_TRACE':str(trace),'OBS_ROWS':str(log)})
+    state_files(log,mode=='capture')
+    counts['state_vectors']=3
     data=save_vectors(log.read_text())
     vector('rows.txt',data)
     counts['transition_vectors']=len(data.splitlines())
@@ -72,7 +95,7 @@ def build(src):
     return results
 def tests(src):
     path=OUT/'replay.lsrk'
-    path.write_text(src+'\n'+replay()+Path('oracle/children.lsrk').read_text()+replay_rows()+Path('oracle/lifetimes.lsrk').read_text())
+    path.write_text(src+'\n'+replay()+Path('oracle/children.lsrk').read_text()+Path('oracle/compare.lsrk').read_text()+replay_rows()+Path('oracle/lifetimes.lsrk').read_text()+state_replay())
     d=json.loads(run(LASER,'test',path,'--json'))
     assert d['ok'] and len(d['arms'])==3 and d['passed']>0
     print(d,flush=True)
@@ -82,9 +105,10 @@ if __name__=='__main__':
     if mode=='replay': tests(src); sys.exit()
     if mode=='build': build(src); sys.exit()
     if mode=='bench': build(src); bench(); sys.exit()
-    e=dict(exact3_pin=pin('exact3'),compiler_pin=pin('compiler'),rustc=run('rustc','--version').strip(),host=platform.platform(),source_sha256=hashlib.sha256(src.encode()).hexdigest())
+    pins=provenance()
+    e=dict(**pins,rustc=run('rustc','--version').strip(),host=platform.platform(),source_sha256=hashlib.sha256(src.encode()).hexdigest())
     e['rung1']=dict(commands=['laser verify observe.lsrk --target={native64,wasm32} --lean --json','laser build observe.lsrk --target={native64,wasm32} --release --lean --json'],targets=build(src))
-    e['rung2']=dict(harvest=harvest(),entry_vectors=192,command='laser test replay.lsrk --json',tests=tests(src))
+    e['rung2']=dict(stock=stock(),harvest=harvest(),entry_vectors=192,command='laser test replay.lsrk --json',tests=tests(src))
     replay_src=(OUT/'replay.lsrk').read_text()
     names=re.findall(r'^pub fn (test_la_\w+)\(',replay_src,re.M)
     driver='\n@export_abi\npub fn la_obs_replay(id: u32) -> bool:\n\tfacets fuel\n'
@@ -92,7 +116,12 @@ if __name__=='__main__':
     (OUT/'wasm.lsrk').write_text(replay_src+driver+'\treturn false\n')
     run(LASER,'build','wasm.lsrk','--target=wasm32','--release','--lean','-o','replay.wasm','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576')
     print(run('node',ROOT/'oracle/wasm.mjs','replay.wasm',str(len(names))))
-    e['rung2'].update(wasm_passed=len(names),mutants_refused=faults(replay_src))
+    assert len(names)==e['rung2']['tests']['passed']
+    e['rung2'].update(wasm_passed=len(names),wasm_command='laser build wasm.lsrk --target=wasm32 --release --lean -o replay.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 && node oracle/wasm.mjs replay.wasm '+str(len(names)),
+                      mutation_command='laser test fault.lsrk --json',mutants_refused=faults(replay_src))
+    e['producers']=dict(command='python3 oracle/join.py',tests=json.loads(run('python3',ROOT/'oracle/join.py')))
     e['rung3']=integrated()
-    assert pin('compiler')==e['compiler_pin']
+    assert provenance()==pins
+    for stock_suite,adapter in zip(e['rung2']['stock']['suites'],e['rung3']):
+        assert stock_suite==adapter
     Path('evidence.json').write_text(json.dumps(e,indent=2)+'\n')

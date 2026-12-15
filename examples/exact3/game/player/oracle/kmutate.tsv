@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+handoff.lsrk	30	1	==	!=	refused	1	if q.count==0: return r
+handoff.lsrk	46	1	>	>=	refused	1	if head>=size or head>4096: return head
+handoff.lsrk	59	1	<	<=	refused	0	for i in 0..<src.len:
+handoff.lsrk	97	1	index<count	false	refused	1	if index<count:
+output.lsrk	34	1	or	and	refused	2	if left.len!=right.len or dst.len/2<left.len: return 0
+output.lsrk	87	1	phase==0	true	refused	1	if phase==0: c.action=1
+output.lsrk	154	1	>	>=	refused	1	if meta.at(at+2)>1024:
+output.lsrk	165	1	meta.at(at+1)<=room	false	refused	1	if meta.at(at+1)<=room:
+player.lsrk	24	1	or	and	refused	2	if begins and (c.known==0 or c.history!=history or restart):
+player.lsrk	64	1	<=	<	refused	2	if lead<=0: return ply_request(c:, action: 0, phase: 0, amount: 0)
+player.lsrk	66	1	and	or	refused	2	if counts.at(1)==0 and lead<delay: return ply_request(c:, action: 0, phase: 0, amount: 0)
+player.lsrk	196	1	or	and	refused	2	if r.head>=fifo.len or r.level==v_ply_zero:

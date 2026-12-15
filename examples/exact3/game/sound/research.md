@@ -18,8 +18,9 @@ ordering. See evidence.json and oracle/mutations.tsv.
 The adapter retains Rust reader, ledger and command objects owned by
 session and audio. K requests their operations and specifies command group order.
 The bank and output Vec are storage loans. The session token represents one
-borrowed reader. Its clock and shared types are vendored, but the delivery
-iterator remains a dependency call. Audio command, ledger and type files
+borrowed reader. The updated Session clock, delivery and type files
+are vendored unchanged. Sound takes an existing Unread. Selection and
+acknowledgment belong to the caller, so the join omits those operations. Audio command, ledger and type files
 are vendored unchanged. The stream uses ga_stream_begin, ga_stream_room
 and ga_batch_finish in K. The adapter supplies the placement subset of each
 command and attaches history and the returned header before the external
@@ -36,10 +37,17 @@ The cursor test now inspects it. A fresh scan rejected 40 of 40 edits to
 encoder and all 8 edits to stream. Changes to the Audio and Session vendor
 files are outside these scans.
 
+The updated compiler and pinned Rust toolchain reproduced every answer.
+The joined implementation and suite have unique top-level declarations.
+There is no arena, signed i64 slice, floating-point arithmetic or dynamic
+needle comparison in the producer. Fixed test arrays total at most 832
+bytes per function. Replay uses a two MiB Wasm stack. The harness now
+rejects duplicate declarations before compilation.
+
 ## Baseline and evidence
 
 Six alternating optimized pairs had equal checksums. Median Rust time was
-8.044 ms and K time was 7.523 ms. Median process peak RSS was
+7.573 ms and K time was 11.680 ms. Median process peak RSS was
 2176 KiB for Rust and 2176 KiB for K. This shared machine
 was under variable load. These measurements do not isolate heap allocation.
 See oracle/bench.csv for every observation.

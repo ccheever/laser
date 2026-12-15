@@ -37,4 +37,6 @@ pub fn test_ct_str_transport() -> bool:
 	if ct_strings_step(locale: 1, present: 1, argc: 1, base_len: 0, data: b"\xff", rows: rows.as_slice(), edit used: used.as_mut_slice(), edit info: info.as_mut_slice(), edit dst: dst.as_mut_slice())!=14: return false
 	if ct_strings_step(locale: 1, present: 1, argc: 1, base_len: 0, data: b"x", rows: rows.as_slice(), edit used: used.as_mut_slice().take_mut(0), edit info: info.as_mut_slice(), edit dst: dst.as_mut_slice())!=15: return false
 	if ct_strings_base_table(base: b"a", names: b"", ends: rows.as_slice())!=0xfffffffe: return false
+	if ct_strings_base_table(base: b"\xff", names: b"", ends: rows.as_slice().take(0))!=0xfffffffe: return false
+	if ct_strings_base_table(base: b"x", names: b"x", ends: rows.as_slice().take(0))!=0xfffffffe: return false
 	return ct_str_base_case(base: b"x", expect: 0xffffffff)

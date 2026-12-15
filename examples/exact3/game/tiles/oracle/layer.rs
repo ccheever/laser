@@ -190,3 +190,39 @@ pub fn changes() {
     }
     println!("\tvar hash: u32=0\n\tfor i in 0..<{}:\n\t\tif not gt_next(edit state: state.as_mut_slice()): return false\n\t\tlet word=gt_rectangle(rows: rows.as_slice(),state: state.as_slice(),repeat: false,edit band: band.as_mut_slice())\n\t\tcharge+=word>>32\n\t\thash=hash*%31+%as_u32(state[6])\n\t\thash=hash*%31+%as_u32(state[7])\n\t\thash=hash*%31+%as_u32(word)\n\treturn charge==6 and hash=={hash} and not gt_next(edit state: state.as_mut_slice())",r.cells().count());
 }
+
+pub fn saved() {
+    let mut layer = Layer::default();
+    println!("pub fn test_saved_chunks() -> bool:\n\tvar rows: FixedArray[i32,132]=fixed_new()\n\tvar buf: FixedArray[u8,200]=fixed_new()\n\tvar cache: FixedArray[u64,2]=fixed_new()");
+    println!("\tif gt_digest(rows: rows.as_slice().take(0),cached: false,edit cache: cache.as_mut_slice())!={}: return false",layer.digest(false));
+    for (p, tile, flags) in [
+        ([-8, 16], 0x2345, 12),
+        ([-1, 23], 65535, 15),
+        ([17, -1], 37, 1),
+    ] {
+        layer.set(p, Cell { tile, flags });
+    }
+    let bytes = exact_game_core::data::encode(layer.chunk_map());
+    assert_eq!(bytes.len(), 404);
+    for (i, (key, cells)) in layer.chunk_map().iter().enumerate() {
+        let start = 66 * i;
+        println!(
+            "\trows[{start}]= {}\n\trows[{}]= {}",
+            key[0],
+            start + 1,
+            key[1]
+        );
+        for (j, &cell) in cells.iter().enumerate() {
+            if cell != Cell::EMPTY {
+                println!("\trows[{}]={}", start + 2 + j, packed(cell));
+            }
+        }
+        let bytes: String = bytes[4 + 200 * i..204 + 200 * i]
+            .iter()
+            .map(|b| format!("\\x{b:02x}"))
+            .collect();
+        println!("\tif not gt_encode(row: rows.as_slice().tail({start}).take(66),edit dst: buf.as_mut_slice()): return false\n\tif not buf.as_slice().eq_at(0,b\"{bytes}\"): return false");
+    }
+    println!("\tif gt_digest(rows: rows.as_slice(),cached: false,edit cache: cache.as_mut_slice())!={}: return false",layer.digest(false));
+    println!("\treturn gt_digest(rows: rows.as_slice(),cached: true,edit cache: cache.as_mut_slice())=={}",layer.digest(true));
+}

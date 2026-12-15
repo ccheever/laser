@@ -1,4 +1,0 @@
-@export_abi
-pub fn plan_texts_arena(v: u8) -> bool:
-	var dst: Arena[u8]=arena_new(0)
-	return dst.push(v)

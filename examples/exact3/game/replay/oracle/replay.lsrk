@@ -63,6 +63,8 @@ fn gr_check_encode(row: Slice[u8]) -> bool:
 	return gd_match(src: dst.as_slice(), pat: row, at: 0)
 
 fn gr_check_grow(row: Slice[u8]) -> bool:
+	if not gr_roll_keep(tick: 7, start: 7, checkpoint: false): return false
+	if gr_roll_keep(tick: 7, start: 7, checkpoint: true): return false
 	if not gr_record_period(every: row.read_u64_le(8), spacing: row.read_u64_le(16), rolling: false): return false
 	if gr_record_period(every: 0, spacing: 0, rolling: false): return false
 	if gr_record_period(every: 65, spacing: 0, rolling: false): return false
@@ -676,3 +678,45 @@ fn gr_check_variant(row: Slice[u8]) -> bool:
 
 fn gr_check_fault(row: Slice[u8]) -> bool:
 	return gr_fault(testing: row[0]!=0, selected: as_u32(row[1]), requested: as_u32(row[2]))==(row[3]!=0)
+
+fn gr_check_enumdir(row: Slice[u8]) -> bool:
+	var nodes: FixedArray[u64, 768]=fixed_new()
+	var ids: FixedArray[u64, 32]=fixed_new()
+	let n=row.read_u32_le(0)
+	let r=gd_shape_decode(src: row.tail(4).take(n), edit nodes: nodes.as_mut_slice())
+	if r.code!=0 or r.pos!=n: return false
+	let count=row.read_u32_le(4+n)
+	var start: u32=0
+	for i in 0..<count:
+		let at=gr_enum_next(nodes: nodes.as_slice(), seen: ids.as_slice().take(i), start:)
+		if at==GD_NONE or nodes[at+1]!=row.read_u64_le(8+n+8*i): return false
+		ids[i]=nodes[at+1]
+		start=at+8
+	return gr_enum_next(nodes: nodes.as_slice(), seen: ids.as_slice().take(count), start: 0)==GD_NONE
+
+fn gr_check_named(row: Slice[u8]) -> bool:
+	var keys: FixedArray[u64, 128]=fixed_new()
+	var sorted: FixedArray[u64, 128]=fixed_new()
+	var prints: FixedArray[u64, 192]=fixed_new()
+	var order: FixedArray[u32, 64]=fixed_new()
+	var work: FixedArray[u32, 64]=fixed_new()
+	let n=row.read_u32_le(0)
+	for i in 0..<n:
+		let p=4+20*i
+		keys[2*i]=row.read_u64_le(p)
+		keys[2*i+1]=as_u64(row.read_u32_le(p+8))
+		prints[3*i]=keys[2*i]
+		prints[3*i+1]=keys[2*i+1]
+		prints[3*i+2]=row.read_u64_le(p+12)
+	if not gr_name_order(keys: keys.as_slice().take(2*n), edit order: order.as_mut_slice(), edit work: work.as_mut_slice()): return false
+	for i in 0..<n:
+		let j=order[i]
+		if j!=row.read_u32_le(4+20*n+4*i): return false
+		sorted[2*i]=keys[2*j]
+		sorted[2*i+1]=keys[2*j+1]
+	for i in 0..<n:
+		let id=sorted[2*i]
+		let tag=as_u32(sorted[2*i+1])
+		if gr_named(keys: sorted.as_slice().take(2*n), id:, tag:)!=i: return false
+		if gr_print(prints: prints.as_slice().take(n*3), id:, tag:)!=prints[3*order[i]+2]: return false
+	return gr_named(keys: sorted.as_slice().take(2*n), id: 0, tag: 0)==GD_NONE

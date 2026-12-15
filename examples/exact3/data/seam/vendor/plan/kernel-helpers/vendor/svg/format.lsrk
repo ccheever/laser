@@ -1,0 +1,56 @@
+fn svg_print(v: f32,edit dst: Slice[u8],pos: u32) -> u32:
+	if pos>dst.len: return SVG_BAD
+	let end=num_float(edit dst:,pos: as_u64(pos),bits: f64_to_bits(f32_to_f64(v)),mode: 0,frac: 0)
+	if end>as_u64(dst.len): return SVG_BAD
+	return as_u32(end)
+
+fn svg_pair(edit dst: Slice[u8],pos: u32,head,sep,last: Slice[u8],x,y: f32) -> u32:
+	var p=svg_put(edit dst:,pos:,text: head)
+	p=svg_print(v: x,edit dst:,pos: p)
+	p=svg_put(edit dst:,pos: p,text: sep)
+	p=svg_print(v: y,edit dst:,pos: p)
+	return svg_put(edit dst:,pos: p,text: last)
+
+fn svg_translation(edit dst: Slice[u8],pos: u32,x,y: f32) -> u32:
+	return svg_pair(edit dst:,pos:,head: b"translate(",sep: b"px, ",last: b"px)",x:,y:)
+
+fn svg_format_fn(t: SvgTransform,edit dst: Slice[u8],pos: u32) -> u32:
+	var p=pos
+	if t.kind==1:
+		p=svg_pair(edit dst:,pos: p,head: b"matrix(",sep: b", ",last: b", ",x: t.x,y: t.y)
+		p=svg_pair(edit dst:,pos: p,head: b"",sep: b", ",last: b", ",x: t.z,y: t.d)
+		return svg_pair(edit dst:,pos: p,head: b"",sep: b", ",last: b")",x: t.e,y: t.f)
+	if t.kind==2: return svg_translation(edit dst:,pos:,x: t.x,y: t.y)
+	if t.kind==3: return svg_pair(edit dst:,pos:,head: b"scale(",sep: b", ",last: b")",x: t.x,y: t.y)
+	if t.kind==4:
+		let center=t.y!=SVG_ZERO or t.z!=SVG_ZERO
+		if center:
+			p=svg_translation(edit dst:,pos:,x: t.y,y: t.z)
+			p=svg_put(edit dst:,pos: p,text: b" ")
+		p=svg_put(edit dst:,pos: p,text: b"rotate(")
+		p=svg_print(v: t.x,edit dst:,pos: p)
+		if not center: return svg_put(edit dst:,pos: p,text: b"deg)")
+		p=svg_put(edit dst:,pos: p,text: b"deg) ")
+		return svg_translation(edit dst:,pos: p,x: -t.y,y: -t.z)
+	if t.kind!=5: return SVG_BAD
+	if t.y==SVG_ZERO:
+		p=svg_put(edit dst:,pos:,text: b"skewX(")
+		p=svg_print(v: t.x,edit dst:,pos: p)
+	else if t.x==SVG_ZERO:
+		p=svg_put(edit dst:,pos:,text: b"skewY(")
+		p=svg_print(v: t.y,edit dst:,pos: p)
+	else:
+		return svg_pair(edit dst:,pos:,head: b"skew(",sep: b"deg, ",last: b"deg)",x: t.x,y: t.y)
+	return svg_put(edit dst:,pos: p,text: b"deg)")
+
+@export_abi
+fn svg_css(rows: Slice[u32],n: u32,edit dst: Slice[u8]) -> u32:
+	certify no_alloc
+	if n>rows.len/7: return SVG_BAD
+	if n==0: return svg_put(edit dst:,pos: 0,text: b"none")
+	var p: u32=0
+	for i in 0..<n:
+		if i>0: p=svg_put(edit dst:,pos: p,text: b" ")
+		p=svg_format_fn(t: svg_get_transform(rows:,i: i*7),edit dst:,pos: p)
+		if p==SVG_BAD: break
+	return p

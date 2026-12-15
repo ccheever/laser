@@ -159,6 +159,7 @@ pub fn loader_encode(s: Slice[u8], digest: u64, edit m: Slice[u32], edit dst: Sl
 	let count=m[1]
 	m[2]=count
 	if count>8: return 7
+	if m[0]>65535: return 23
 	var p: u32=4
 	var size: u64=17
 	for row in 0..<count:
@@ -220,15 +221,15 @@ pub fn loader_plan_row(safe: bool, method: Slice[u8], headers: u32, size: u64, e
 	if headers>LOADER_EXLS_MAX_HEADERS or size>as_u64(LOADER_EXLS_MAX_BODY_BYTES): return false
 	return loader_eq(s: method, pat: b"GET") or loader_eq(s: method, pat: b"POST")
 
-fn loader_exls_number(prefix, suffix: Slice[u8], n: u32, edit dst: Slice[u8]) -> u32:
+fn loader_exls_number(prefix, suffix: Slice[u8], n: u64, edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	let a=loader_copy(edit dst:, at: 0, s: prefix)
-	let b=loader_decimal(edit dst:, at: a, n: as_u64(n))
+	let b=loader_decimal(edit dst:, at: a, n: n)
 	return loader_copy(edit dst:, at: b, s: suffix)
 
 // Debug-quoted strings are a presentation loan from the embedding.
 @export_abi
-pub fn loader_exls_message(tag, n: u32, quoted: Slice[u8], edit dst: Slice[u8]) -> u32:
+pub fn loader_exls_message(tag: u32, n: u64, quoted: Slice[u8], edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if tag==1: return loader_copy(edit dst:, at: 0, s: b"exls.header: manifest shorter than 17-byte header")
 	if tag==2: return loader_exls_number(prefix: b"exls.size: ", suffix: b" bytes exceeds cap 65536", n:, edit dst:)
@@ -239,7 +240,7 @@ pub fn loader_exls_message(tag, n: u32, quoted: Slice[u8], edit dst: Slice[u8]) 
 		if a>dst.len or dst.len-a<4: return 4294967295
 		let digits=b"0123456789abcdef"
 		for i in 0..<4:
-			dst[a+i]=digits[(n>>(12-4*i))&15]
+			dst[a+i]=digits[(as_u32(n&65535)>>(12-4*i))&15]
 		return a+4
 	if tag==6: return loader_copy(edit dst:, at: 0, s: b"exls.plan-digest: manifest does not match active plan")
 	if tag==7: return loader_exls_number(prefix: b"exls.rows: ", suffix: b" exceeds cap 8", n:, edit dst:)
@@ -262,3 +263,15 @@ pub fn loader_exls_message(tag, n: u32, quoted: Slice[u8], edit dst: Slice[u8]) 
 	if tag==20: pos=loader_copy(edit dst:, at: 0, s: b"exls.header-forbidden: ")
 	if pos==0: return loader_copy(edit dst:, at: 0, s: b"exls: insufficient space")
 	return loader_copy(edit dst:, at: pos, s: quoted)
+
+
+// Called before passing any potentially oversized length to a slice ABI.
+// Operation 1 reads a manifest, 2 writes rows, 3 lends a byte span.
+@export_abi
+pub fn loader_exls_limit(op: u32, length: u64) -> u32:
+	if op==1:
+		if length<17: return 1
+		if length>65536: return 2
+	if op==2 and length>8: return 7
+	if length>4294967295: return 23
+	return 0

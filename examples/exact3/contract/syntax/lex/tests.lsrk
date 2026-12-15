@@ -133,7 +133,7 @@ pub fn test_cs_mismatched_closer_stack() -> bool:
   return st.delims==1 and st.braces==1
 
 pub fn test_cs_string_trim_and_retry() -> bool:
-  if cs_white(8) or cs_white(14): return false
+  if base_whitespace(8) or base_whitespace(14): return false
   if cs_trim_end(src: b"x\x09\x0a\x0b\x0c\x0d", start: 0, end: 6)!=1: return false
   if cs_trim_end(src: b"x\x09\x0dy\x0d", start: 0, end: 5)!=4: return false
   var dst: FixedArray[u8, 3]=fixed_new()

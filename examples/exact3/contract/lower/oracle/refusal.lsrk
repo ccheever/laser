@@ -101,3 +101,23 @@ pub fn test_cl_operand_private_refusal() -> bool:
   let wide=cl_operand_result(n: 65536, width: 16)
   if wide.status!=1 or wide.value!=0 or wide.maximum!=65535: return false
   return cl_next_local(65536)==0xffffffff00010000
+
+pub fn test_cl_empty_id_at_end() -> bool:
+  facets no_gc, fuel
+  var row: FixedArray[u32,9]=fixed_new()
+  row[0]=1
+  row[1]=1
+  row[3]=1
+  var order: FixedArray[u32,1]=fixed_new()
+  return cl_distinct_errors(data: b"x", rows: row.as_slice(), limit: 1, edit order: order.as_mut_slice())==1
+
+pub fn test_cl_reserved_byte_count() -> bool:
+  facets no_gc, fuel
+  if cl_error_fits(id: 1, message: 4294967294): return false
+  if not cl_error_fits(id: 2, message: 4294967292): return false
+  var dst: FixedArray[u8,1]=fixed_new()
+  return cl_repairs(s: b"ab", pos: 0, edit dst: dst.as_mut_slice())==CL_NONE
+
+pub fn test_cl_ascii_case_bounds() -> bool:
+  facets no_gc
+  return cl_style_lower(64)==64 and cl_style_lower(65)==97 and cl_style_lower(90)==122 and cl_style_lower(91)==91

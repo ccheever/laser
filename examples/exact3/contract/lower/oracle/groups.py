@@ -66,9 +66,11 @@ def check(run,work,laser):
         print('Checking',folder.name,flush=True)
         cmd=['bash','check.sh']
         if 'LANE_ROOT' in os.environ:
-            cmd=['bash','-c','source "$LANE_ROOT/lane-env.sh" && source ./check.sh']
+            cmd=['bash','-c','source "$LANE_ROOT/lane-env.sh" && exec bash ./check.sh']
         p=run(*cmd, cwd=folder, log='group_'+folder.name,success=False)
         results[folder.name]=dict(command=folder.name+'/check.sh',status=p.returncode)
+        if not p.returncode and (folder/'evidence.json').exists():
+            results[folder.name]['evidence']=json.loads((folder/'evidence.json').read_text())
         if p.returncode:
             print(p.stdout[-1800:],flush=True)
             failures.append(folder.name+' check failed')

@@ -1,14 +1,14 @@
 """Run independent source mutations against the same three-arm tests."""
 import os
 from pathlib import Path
-import subprocess
+import group
 
 scratch = Path(os.environ['EA_BUILD'])
 source = (scratch / 'api.lsrk').read_text()
 source += Path('oracle/replay.lsrk').read_text() + (scratch/'small.lsrk').read_text()
 mutants = [
     ("active receiver", "receiver!=state.receiver", "receiver==state.receiver"),
-    ("reentry", "if state.outstanding:", "if not state.outstanding:"),
+    ("reentry", "if state.outstanding: return EA_OUT_OF_ORDER", "if not state.outstanding: return EA_OUT_OF_ORDER"),
     ("request storage", "payload.count>storage.len-payload.start", "payload.count>storage.len-payload.start+8"),
     ("draw list flag", "if frame: n=gm_add", "if not frame: n=gm_add"),
     ("draw list offset", "ends[count]=n", "ends[count]=0"),
@@ -77,13 +77,8 @@ mutants = [
     ('observed validity', 'or b.ingress==0: return ea_absent()', ': return ea_absent()'),
 ]
 failures = []
-for label, before, after in mutants:
-    assert source.count(before) == 1, label
-    path = scratch / 'mutant.lsrk'
-    path.write_text(source.replace(before, after))
-    run = subprocess.run([os.environ['LASER'], 'test', path, '--target=native64'],
-                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-    print(label, run.stdout[:350],flush=True)
-    if not (run.returncode and 'FAIL test_ea_' in run.stdout): failures.append(label)
+numbered=list(enumerate(mutants))
+for i in range(0,len(mutants),12):
+    failures.extend(group.check(scratch/'mutant.lsrk',source,numbered[i:i+12]))
 assert not failures, failures
-print(len(mutants), 'mutations refused')
+print(len(mutants),'mutations refused')

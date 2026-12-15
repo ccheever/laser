@@ -133,8 +133,17 @@ fn sorted_store(){
         names.extend(1u32.to_le_bytes());
         names.extend(name.as_bytes());
         let key=[i as u8;32];
-        let value=Value::Number(i as f64);
-        for _ in 0..2 {
+        // Dirty writes use structural Value equality, including nested numbers.
+        let mut values=vec![Value::Number(i as f64), Value::Number(i as f64)];
+        if i==0 {
+            values.push(Value::Number(-0.0));
+            for n in [0.0,-0.0,1.0,f64::NAN,f64::NAN,f64::INFINITY,f64::INFINITY] {
+                values.push(Value::record(vec![Value::str("a"),Value::Bool(true),
+                    Value::list(vec![Value::Number(n)])]));
+            }
+            values.push(Value::Number(0.0));
+        }
+        for value in values {
             let changed=image.record(p,i,key,value.clone());
             lines+=&format!("\tif cd_store_record(edit entries:, edit bytes:, names:, resources: resources.as_slice(), index: {i}, account: false, key: {}, value: {}, etag: b\"\", modified: b\"\")!={changed}: return false\n",kbytes(&key),kbytes(&value.to_bytes()));
         }

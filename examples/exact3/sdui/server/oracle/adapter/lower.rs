@@ -1,7 +1,7 @@
 impl ScreenTemplate {
     pub fn compile(&self, version: u32) -> Result<CompiledScreen, TemplateError> {
-        let (pool, rows) = pack_tree(&self.roots);
-        self.compile_rows(version, pool, rows, self.roots.len() as u32)
+        let (pool, rows) = (self.roots.pool.clone(),self.roots.words.clone());
+        self.compile_rows(version, pool, rows, self.roots.cursor[2])
     }
     pub(crate) fn compile_rows(
         &self,

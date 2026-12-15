@@ -1,4 +1,4 @@
-// Raw LayoutUnit coordinates from the six polygon counterexamples.
+// Raw LayoutUnit coordinates from the eight polygon counterexamples.
 const POLYGONS: &[(i32, i32, i32, i32, bool, &[(i32, i32)])] = &[
     (
         1153,
@@ -58,5 +58,21 @@ const POLYGONS: &[(i32, i32, i32, i32, bool, &[(i32, i32)])] = &[
         4368,
         true,
         &[(14723, 1522), (-74352, 67880), (-33, -7886)],
+    ),
+    (
+        6848,
+        8128,
+        640,
+        832,
+        false,
+        &[(0, 0), (73600, 0), (0, 6144)],
+    ),
+    (
+        7680,
+        8960,
+        640,
+        1280,
+        false,
+        &[(0, 0), (100224, 0), (0, 7168)],
     ),
 ];

@@ -80,8 +80,8 @@ name name_145|return 3|return 0
 name payload|return 5|return 0
 payload payload|parent==14|parent==15
 payload payload|parent==18|parent==17
-shape payload|4096|4095
-shape payload|256|255
+shape payload|cap=str_limit|cap=4095
+shape payload|cap=seq_limit|cap=255
 export export_125|developmentCommands|commands
 walk walk_271|^256|^0
 walk walk_edges|x>7|x>8
@@ -94,3 +94,39 @@ reason diagnostics|65506|65505
 clash clash_273|different shapes|similar shapes
 clash diagnostics|code==1|code==3
 turn word_bounds|dst.len<9|false
+label canvas_host|sprite|Sprite
+register canvas_host|step==1|step==2
+world canvas_host|left!=right|left==right
+sprite canvas_host|<<8|<<7
+initial canvas_host|x: 0|x: 1
+mode replay_requests|--replay|--replax
+demo replay_requests|return 259|return 258
+demo replay_requests|if not ok|if ok
+hook hook_effects|if immediate: return 3|if immediate: return 2
+hook hook_effects|and not dropped|and dropped
+sink sink_effects|E0001|E0003
+sink sink_effects|131072|262144
+reload reload_steps|if failed|if not failed
+reload reload_steps|return 14|return 15
+reload_room reload_loans|160|161
+restart reload_loans|!=0|==0
+reload_code reload_loans|E0198|E0197
+visit tree|kind<12|kind<11
+declare tree|return 4|return 3
+registry tree|cursor>=roots|cursor>roots
+root tree|i==0|i==1
+column_width tree|64|65
+label_text labels|ch==0|ch==1
+part labels|mode==4|mode==7
+commands labels| and | or 
+scoped labels|==47|==48
+maps labels|==1|==2
+page labels|cursor>=6|cursor>6
+limit limits|4096|4095
+table tables|step<=9|step<9
+namespace tables|slot==1|slot==4
+validate tables|code!=0|code==0
+payload_reason tables|+5|+4
+physical physical|return 5|return 4
+bindings physical|return 6|return 5
+device physical|return 4|return 3

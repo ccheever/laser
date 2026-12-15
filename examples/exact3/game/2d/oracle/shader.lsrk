@@ -2,6 +2,12 @@ fn g2_check_shader(s: Slice[u8]) -> bool:
 	facets fuel
 	let flags=g2_w(s:, i: 0)
 	let op=g2_w(s:, i: 1)
+	var depth: u32=0
+	if op>=5: depth=op
+	let plan=g2_assembly(cutout: op==4, depth:)
+	if (plan&65535)!=0x0b0a: return false
+	if op>=4 and (plan>>16)!=op: return false
+	if op<4 and (plan>>16)!=0: return false
 	var parts: u32=0
 	if (flags&8)!=0: parts=g2_shapes(parts:, narrow: (flags&16)!=0, unwrapped: (flags&32)!=0, rim: (flags&64)!=0, radial: (flags&128)!=0)
 	if (flags&1)!=0: parts=g2_numbers(parts:, shared: (flags&2)!=0, fixed_strip: (flags&4)!=0)
@@ -14,3 +20,8 @@ fn g2_check_shader(s: Slice[u8]) -> bool:
 	if op==0: return n==size and g2_cache_hash(previous: 0, bytes: a.as_slice().take(n))==digest
 	let m=g2_patch(op:, src: a.as_slice().take(n), edit dst: b.as_mut_slice())
 	return m==size and g2_cache_hash(previous: 0, bytes: b.as_slice().take(m))==digest
+
+@export_abi
+pub fn test_g2_bad_patch_request() -> bool:
+	if g2_assembly(cutout: true, depth: 9)!=0x09040b0a: return false
+	return g2_assembly(cutout: false, depth: 4)==0 and g2_assembly(cutout: true, depth: 10)==0

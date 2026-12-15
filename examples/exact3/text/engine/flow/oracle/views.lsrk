@@ -1,0 +1,34 @@
+fn te_flow_view_case(rows: Arena[TeFlowRaw], edges: Arena[TeFlowEdge], j: TeFlowTask, data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if te_flow_properties(rows:, j:)!=data.read_u32_le(0): return false
+	var copies: Arena[TeFlowRaw]=arena_new(0)
+	var copy=te_flow_new(3)
+	var p: u32=4
+	for i in 0..<j.written:
+		let row=rows.at(i)
+		if te_cell_byte(TeCell(byte: row.byte, ch_and_tag: row.cp))!=data.read_u32_le(p+8): return false
+		let kind=te_flow_cell_kind(row)
+		if kind.tag!=data.read_u32_le(p) or kind.payload!=data.read_u32_le(p+4): return false
+		if not te_flow_push_copied_cell(edit rows: copies, edit j: copy, source: row): return false
+		let q=copies.at(i)
+		if q.byte!=data.read_u32_le(p+8) or te_flow_source(q)!=((as_u64(row.hi)<<32)|as_u64(row.lo)): return false
+		if i!=0:
+			let left=rows.at(i-1)
+			if te_flow_same_text_item(edges:, left:, right: row)!=(data.read_u32_le(p+12)==1): return false
+		p+=16
+	if j.written>0:
+		if not te_flow_push_copied_cell(edit rows: copies, edit j: copy, source: rows.at(0)): return false
+		if copies.at(j.written).byte!=j.bytes: return false
+	let n=j.written+1
+	for i in 0..<n:
+		let byte=te_flow_byte(rows:, j:, index: i)
+		let span=te_flow_edges_at(edges:, byte:)
+		if span.count!=data.read_u32_le(p): return false
+		var marks: u32=0
+		for k in 0..<span.count:
+			marks+=as_u32(te_flow_opening_decoration(edges.at(span.start+k))+1)
+		if marks!=data.read_u32_le(p+4): return false
+		if te_flow_opens_inline_at(edges:, byte:)!=(data.read_u32_le(p+8)==1): return false
+		if te_flow_resumes_outer_text_at(edges:, byte:)!=(data.read_u32_le(p+12)==1): return false
+		p+=16
+	return p==data.len

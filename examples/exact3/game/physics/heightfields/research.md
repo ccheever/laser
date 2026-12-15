@@ -8,8 +8,12 @@ The initial replay reported 31/33 because the harness matched “origin” in th
 
 ## Recorded checks
 
-The compiled K passed 37 three-arm tests and the suite refused 30 seeded mutations. Lean approved 57 sites and left 60 residual. The reference and adapter each passed the same 13 tests including exact-game-lantern-isle. The runner compares names as well as counts and invalidates restored library timestamps to exclude cached harvest tests.
+The compiled K passed 38 three-arm tests and the suite refused 30 seeded mutations. Lean approved 57 sites and left 60 residual. The reference and adapter each passed the same 13 tests including exact-game-lantern-isle. The runner compares names as well as counts and invalidates restored library timestamps to exclude cached harvest tests.
 
 The full grid has 66,049 samples and 131,072 triangles. Node runs the actual Wasm builder and recognizer. Short axis and visit loans, malformed stride and insufficient triangle storage also run under all three replay engines.
 
-Across seven alternating release pairs, Rust took a median 22,807,125 ns and K through the adapter took 23,193,208 ns. Median peak RSS was 2,605,056 bytes for Rust and 2,506,752 bytes for K. The paired digests matched. See bench.json for individual measurements.
+Across seven alternating release pairs, Rust took a median 24,679,708 ns and K through the adapter took 25,316,667 ns. Median peak RSS was 2,621,440 bytes for Rust and 2,523,136 bytes for K. The paired digests matched. See bench.json for individual measurements.
+
+## Compiler update 2 and mutation audit
+
+A one-cell-wide grid exposes an incorrect minimum stride. Repeating Z on the third row exposes a non-strict monotonicity check that an inconsistent row alone cannot catch. The new probe checks both conditions. The repeated sweep refused all 40 faults.

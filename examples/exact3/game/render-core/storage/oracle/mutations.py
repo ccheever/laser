@@ -14,7 +14,7 @@ edits = [
  ('fixed','held[i]=0','held[i]=1'),
  ('required','if count>0xffffffff-start: return -1','if count>0xffffffff-start: return 0'),
  ('product','end>0xffffffff/stride: return -1','end>0xffffffff/stride: return 0'),
- ('new_cells','data[cursor]=fill[k]','data[i]=0'),
+ ('new_cells','data[cursor]=fill[k]','data[cursor]=0'),
  ('zero','data[i]=0','data[i]=1'),
  ('reserve','need>as_i64(data.len)','need>=as_i64(data.len)'),
  ('mark','if ticket.first>ticket.end or ticket.end>m.elements: return -1','if ticket.first>ticket.end or ticket.end>m.elements: return -2'),
@@ -134,4 +134,27 @@ edits.extend([
 edits.extend([
     ('dirty_two','if count<2: return count','if count<=2: return count'),
     ('dirty_nested','else if (current&0xffffffff)>(last&0xffffffff):','else if true:'),
+])
+edits.extend([
+    ('index_size','as_u64(words/6)','as_u64(words/3)'),
+    ('index_key','(nodes[p]<<32)|nodes[p+1]','nodes[p]|nodes[p+1]'),
+    ('index_stale','next.old=found&0xffffffff','next.old=0'),
+    ('index_used','if t.used>nodes.len: return next','if t.used>=nodes.len: return next'),
+    ('index_free','slot=nodes[p+1]','slot=0'),
+    ('index_detach','nodes[p+1]=next.old','nodes[p+1]=0'),
+    ('walk_step','cursor[0]=next','cursor[0]=head'),
+    ('walk_left','cursor[1]=left','cursor[1]=remaining'),
+    ('walk_limit','width>512 or width>remaining','width>=512 or width>remaining'),
+    ('side_before','a=(at<<9)|(place-1)','a=(at<<9)|place'),
+    ('side_after','b=(at<<9)|(place+1)','b=(at<<9)|place'),
+    ('side_cut','b=(at+1)<<9','b=at<<9'),
+    ('side_previous','a=((at-1)<<9)|(previous-1)','a=((at-1)<<9)|previous'),
+])
+edits.extend([
+    ('owner_view','h=(h^as_u32(scope>>32))*%16777619','h=h*%16777619'),
+    ('owner_key','h=(h^as_u32(key[i]))*%16777619','h=h*%16777619'),
+    ('owner_entity','if kind==1:\n\t\tfor i in 0..<key.len:', 'if kind==0:\n\t\tfor i in 0..<key.len:'),
+    ('owner_probe','if at+1<count: return as_u64(at+1)','if at+1<count: return as_u64(at)'),
+    ('owner_hit','if cmp==0: return 0x100000000|as_u64(at)', 'if cmp==0: return 0x100000000'),
+    ('owner_swap','if count==1: return 0x100000000','if count!=1: return 0x100000000'),
 ])

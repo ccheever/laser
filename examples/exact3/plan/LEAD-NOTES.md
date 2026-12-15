@@ -275,3 +275,35 @@ The lead fixtures now emit launch_set/costs.dat. It includes 26 law
 observations with all three unindexed seeds, 14 linearity observations,
 four gate construction counts and 18 peak and retention observations.
 The counts are read before recording. See the root README for layout.
+
+### collection_tests and collection
+
+Run `./check.sh damaged` for the ignored allocation case. The damaged
+body is 8,906 bytes. The stock diagnostic is Truncated with four bytes
+needed and three available. The full input SHA-256 is
+`7f4a3ac25c7eef6ba41ec5ad9c1cb26696e79dd508092b8932931ac373214098`.
+The original zero-copy assertion remains. Keep the failure visible.
+
+### schema integration on 378c10b8
+
+The root join passed. The separate writer check failed in cargo test
+of exact-plan. Its two libraries both exported base text when the lead
+prepended that dependency to the reader. The linker first reported
+`rust-lld: error: duplicate symbol: laser_base_compare` followed by
+laser_base_find, laser_base_split, laser_base_ascii, laser_base_scalar,
+laser_base_validate and laser_base_case. The scratch join now gives
+the reader private definitions. Please include text before the reader
+in the standalone checker and give the rows library private helpers
+or a distinct ABI prefix. Keep one base module in the production join.
+
+With the private reader definitions the schema integration rerun
+passed 164 exact-plan tests (three ignored) and three tests in
+exact-plan-observe. The two libraries now link together.
+
+### builder and format
+
+Run `./check.sh builder` for 648 typed observations from query, format
+and list_maxima. See the root README for the twelve methods and wire
+format. The resumed enum case records the earliest equal primitive,
+the next empty record after retyping and its subsequent reuse. Keep
+the builder alive across operations to retain unencoded state.

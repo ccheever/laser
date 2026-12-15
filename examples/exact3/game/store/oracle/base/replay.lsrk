@@ -8,6 +8,14 @@ fn gs_replay_rounded(data: Slice[u8]) -> bool:
 fn gs_replay_counter(data: Slice[u8]) -> bool:
 	var values: FixedArray[u64, 39]=fixed_new()
 	var saved: FixedArray[u64, 39]=fixed_new()
+	var empty: FixedArray[u64, 1]=fixed_new()
+	var short: FixedArray[u64, 1]=fixed_new()
+	if not gs_work_add(edit values: empty.as_mut_slice().take_mut(0), count: 0, n: 9): return false
+	if gs_work_add(edit values: values.as_mut_slice(), count: 39, n: 1): return false
+	if gs_work_add(edit values: short.as_mut_slice(), count: 0, n: 1): return false
+	if gs_work_counters(values: short.as_slice(), edit snapshot: saved.as_mut_slice()): return false
+	if gs_work_counters(values: values.as_slice(), edit snapshot: short.as_mut_slice()): return false
+	if gs_counters_get(snapshot: saved.as_slice(), count: 39)!=0: return false
 	let count=data.len/48
 	for i in 0..<count:
 		let at=i*48
@@ -26,6 +34,15 @@ fn gs_replay_counter(data: Slice[u8]) -> bool:
 	return count==GS_COUNT_SIZE
 
 fn gs_replay_fault(data: Slice[u8]) -> bool:
+	var outside: FixedArray[u64, 2]=fixed_new()
+	if gs_work_inject(edit mask: outside.as_mut_slice(), fault: GS_FAULT_SIZE, privileged: true): return false
+	if outside.at(0)!=0 or outside.at(1)!=0: return false
+	if gs_work_fault(low: 0, high: 8192, fault: GS_FAULT_SIZE): return false
+	if not gs_work_fault(low: 0, high: 1, fault: 64): return false
+	let ordinary=gs_work_copy_mode(low: 0, high: 0, seed: 31, permuted: 0)
+	let seeded=gs_work_copy_mode(low: 0, high: 0, seed: 31, permuted: 1)
+	if ordinary.seed!=0 or ordinary.permuted!=0: return false
+	if seeded.seed!=31 or seeded.permuted!=1: return false
 	let count=data.len/48
 	for i in 0..<count:
 		let at=i*48
@@ -44,6 +61,8 @@ fn gs_replay_fault(data: Slice[u8]) -> bool:
 	return count==GS_FAULT_SIZE
 
 fn gs_replay_stats(data: Slice[u8]) -> bool:
+	if f32_to_bits(gs_count_float(8388609))!=0x4b000001: return false
+	if gs_saturating_bytes(a: 4294967295, b: 4294967296)!=18446744069414584320: return false
 	let count=data.len/96
 	for i in 0..<count:
 		let at=i*96
@@ -58,6 +77,13 @@ fn gs_replay_stats(data: Slice[u8]) -> bool:
 	return true
 
 fn gs_replay_entity(data: Slice[u8]) -> bool:
+	var short: FixedArray[u8, 8]=fixed_new()
+	if gs_entity_encode(edit dst: short.as_mut_slice().take_mut(7), index: 1, generation: 2)!=GS_NONE: return false
+	if short.as_slice().read_u64_le(0)!=0: return false
+	if gs_entity_display(edit dst: short.as_mut_slice().take_mut(2), index: 1, generation: 2)!=GS_NONE: return false
+	if short.as_slice().read_u64_le(0)!=0: return false
+	if gs_entity_display(edit dst: short.as_mut_slice().take_mut(3), index: 1, generation: 2)!=3: return false
+	if short.at(0)!=49 or short.at(1)!=118 or short.at(2)!=50: return false
 	let count=data.len/104
 	for i in 0..<count:
 		let at=i*104
@@ -84,6 +110,12 @@ fn gs_replay_entity(data: Slice[u8]) -> bool:
 	return true
 
 fn gs_replay_list(data: Slice[u8]) -> bool:
+	var edge: FixedArray[u64, 2]=fixed_new()
+	edge[0]=23
+	edge[1]=4294967291
+	if gs_listed_slot(bases: edge.as_slice().take(1), list: 23, index: 4)!=4294967297: return false
+	if gs_listed_slot(bases: edge.as_slice(), list: 23, index: 4)!=4294967295: return false
+	if gs_listed_slot(bases: edge.as_slice(), list: 23, index: 5)!=4294967297: return false
 	var bases: FixedArray[u64, 4]=fixed_new()
 	let count=data.len/40
 	for i in 0..<count:
@@ -99,6 +131,7 @@ fn gs_replay_list(data: Slice[u8]) -> bool:
 fn gs_replay_distance(data: Slice[u8]) -> bool:
 	var point: FixedArray[f32, 2]=fixed_new()
 	var position: FixedArray[f32, 2]=fixed_new()
+	if gs_distance(point: point.as_slice().take(1), position: position.as_slice())!=0x80000000: return false
 	point[1]=1.0
 	position[1]=2.0
 	let count=data.len/16
@@ -118,6 +151,8 @@ fn gs_replay_distance(data: Slice[u8]) -> bool:
 	return true
 
 fn gs_replay_walk(data: Slice[u8]) -> bool:
+	let repeated=gs_best(winner: 7, other: 9, candidate: 7, order: 1, greatest: false, by_walk: false)
+	if repeated.take!=1 or repeated.winner!=7 or repeated.other!=7: return false
 	var at: u32=0
 	while at<data.len:
 		let n=data.read_u32_le(at)
@@ -268,3 +303,96 @@ fn gs_replay_identity(data: Slice[u8]) -> bool:
 		if zero.index!=data.read_u32_le(pos+32): return false
 		if zero.generation!=data.read_u32_le(pos+36): return false
 	return n!=0
+
+fn gs_replay_charges(data: Slice[u8]) -> bool:
+	var bytes=gs_stats_empty()
+	if not gs_stats_copy(edit charges: bytes, bytes: 18446744073709551615): return false
+	if gs_stats_copy(edit charges: bytes, bytes: 1): return false
+	if bytes.bytes_copied!=18446744073709551615 or bytes.pages_copied!=2: return false
+	var limit=gs_stats_empty()
+	limit.pages_copied=18446744073709551615
+	if gs_stats_copy(edit charges: limit, bytes: 0): return false
+	if not gs_stats_written(edit charges: limit, rows: 18446744073709551615): return false
+	if gs_stats_written(edit charges: limit, rows: 1): return false
+	if gs_stats_touch(edit charges: limit, copied: 1, epoch: 1, mask: 0, row: 512)!=GS_NONE: return false
+	var empty: FixedArray[u64, 9]=fixed_new()
+	if gs_stats_batch(edit charges: limit, words: empty.as_slice(), copied: 1, epoch: 1, mask: 0)!=GS_NONE: return false
+	if gs_stats_batch(edit charges: limit, words: empty.as_slice().take(8), copied: 1, epoch: 1, mask: 256)!=GS_NONE: return false
+	if gs_stats_batch(edit charges: limit, words: empty.as_slice().take(8), copied: 1, epoch: 1, mask: 0)!=0: return false
+	if limit.copied_subpages_64!=0: return false
+	limit.rows_written=0
+	limit.copied_subpages_64=18446744073709551615
+	empty[0]=1
+	empty[1]=1
+	if gs_stats_batch(edit charges: limit, words: empty.as_slice().take(2), copied: 1, epoch: 1, mask: 0)!=GS_NONE: return false
+	if limit.rows_written!=2: return false
+	let count=data.len/184
+	var charges=gs_stats_empty()
+	var epoch: u64=1
+	var copied: u64=0
+	var mask: u32=0
+	for i in 0..<count:
+		let pos=i*184
+		let rows=data.read_u32_le(pos)
+		let op=data.read_u32_le(pos+8)
+		let row=data.read_u32_le(pos+16)
+		if op==0:
+			charges=gs_stats_empty()
+			copied=0
+			mask=0
+		if op>=3: epoch+=1
+		if op==3 or op==4:
+			if not gs_stats_copy(edit charges:, bytes: gs_page_bytes(rows:, stride: 4)): return false
+			copied=epoch
+			mask=0
+		if op==1 or op==3:
+			if not gs_stats_written(edit charges:, rows: 1): return false
+			mask=gs_stats_touch(edit charges:, copied:, epoch:, mask:, row:)
+		if op==2 or op==4:
+			var words: FixedArray[u64, 8]=fixed_new()
+			for j in 0..<8:
+				words[j]=data.read_u64_le(pos+24+j*8)
+			mask=gs_stats_batch(edit charges:, words: words.as_slice().take(rows>>6), copied:, epoch:, mask:)
+		if mask==GS_NONE: return false
+		let snap=gs_stats_snapshot(charges:, id: gd_fnv1a(b"Place"), name_len: 5, kind: GS_CLASS_SAVED, stride: 4, rows:, live: rows, allocated: 1, slots: 1)
+		if snap.id!=data.read_u64_le(pos+88) or snap.name.first!=0: return false
+		if snap.name.count!=data.read_u32_le(pos+96) or snap.class!=data.read_u32_le(pos+104): return false
+		if snap.row_bytes!=data.read_u64_le(pos+112) or snap.page_rows!=data.read_u32_le(pos+120): return false
+		if snap.live_rows!=data.read_u32_le(pos+128) or snap.allocated_pages!=data.read_u32_le(pos+136): return false
+		if snap.page_slots!=data.read_u32_le(pos+144) or snap.pages_copied!=data.read_u64_le(pos+152): return false
+		if snap.bytes_copied!=data.read_u64_le(pos+160) or snap.rows_written!=data.read_u64_le(pos+168): return false
+		if snap.copied_subpages_64!=data.read_u64_le(pos+176): return false
+	return count>0
+
+fn gs_replay_wide(data: Slice[u8]) -> bool:
+	if gs_stats_occupancy(live: 0, allocated: 4294967295, rows: 1, limit: 4294967295)!=0: return false
+	if gs_stats_occupancy(live: 0, allocated: 65536, rows: 65536, limit: 4294967295)!=GS_NONE: return false
+	let n=data.len/48
+	for i in 0..<n:
+		let p=i*48
+		let rows=data.read_u64_le(p+16)
+		let bits=gs_stats_occupancy(live: data.read_u64_le(p), allocated: data.read_u64_le(p+8), rows:, limit: 18446744073709551615)
+		if bits!=data.read_u32_le(p+24): return false
+		let projected=gs_stats_projected(rows:, pages: 1, subpages: 3, width: 13)
+		if projected.present!=data.read_u32_le(p+32): return false
+		if projected.value!=data.read_u64_le(p+40): return false
+	return n>0
+
+fn gs_replay_equalstats(data: Slice[u8]) -> bool:
+	var a: FixedArray[u64, 11]=fixed_new()
+	var b: FixedArray[u64, 11]=fixed_new()
+	if gs_stats_equal(a: a.as_slice().take(10), b: b.as_slice(), left: b"", right: b""): return false
+	if gs_stats_equal(a: a.as_slice(), b: b.as_slice().take(10), left: b"", right: b""): return false
+	if not gs_stats_equal(a: a.as_slice(), b: b.as_slice(), left: b"", right: b""): return false
+	let n=data.len/216
+	for i in 0..<n:
+		let p=i*216
+		for j in 0..<11:
+			a[j]=data.read_u64_le(p+8*j)
+			b[j]=data.read_u64_le(p+88+8*j)
+		let left=data.tail(p+184).take(data.read_u32_le(p+176))
+		let right=data.tail(p+200).take(data.read_u32_le(p+192))
+		let same=gs_stats_equal(a: a.as_slice(), b: b.as_slice(), left:, right:)
+		if same!=(data.read_u32_le(p+208)!=0): return false
+		if same!=gs_stats_equal(a: b.as_slice(), b: a.as_slice(), left: right, right: left): return false
+	return n>0

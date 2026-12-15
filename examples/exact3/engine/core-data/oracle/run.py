@@ -1,5 +1,7 @@
 from adapter.install import integrated
 from harvest import harvest
+from focus import focused
+from join import join
 import hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
 from pathlib import Path
 
@@ -25,7 +27,7 @@ if "KPORT" in os.environ:
         report["compiler_announced"]=commit.stdout.strip() or pins[-1]
 def run(*args, reject=False, cwd=None):
     cmd = shlex.join(map(str,args)).replace(laser,"$LASER").replace(str(scratch),"$CARGO_TARGET_DIR/core-data-oracle").replace(str(Path.cwd()),".")
-    if cwd: cmd = "cd $CARGO_TARGET_DIR/core-data-oracle/"+cwd.name+" && "+cmd
+    if cwd: cmd = 'ROOT="$PWD" && cd "$CARGO_TARGET_DIR/core-data-oracle/'+cwd.name+'" && '+cmd.replace("./oracle/","$ROOT/oracle/")
     commands.append(cmd)
     print(cmd, flush=True)
     p = subprocess.run(args, text=True, stdout=subprocess.PIPE,stderr=subprocess.STDOUT,cwd=cwd)
@@ -88,11 +90,17 @@ def check():
         assert old in raw,old
         print("Rejecting",old,"=>",new,flush=True)
         mutant=scratch/"mutant.lsrk"
-        mutant.write_text(raw.replace(old,new,1)+vectors)
+        # The full test above covers every vector. For each fault run
+        # every case reachable from the changed declaration on all arms.
+        offset=raw.index(old)
+        target=re.findall(r"(?m)^(?:pub )?fn (\w+)",raw[:offset])[-1]
+        subset=focused(raw+vectors,{target})
+        assert old in subset
+        mutant.write_text(subset.replace(old,new,1))
         output=run(laser,"test",mutant,"--json",reject=True)
         result=json.loads(output)
         assert result["failed"]>0,output
-        refused.append([old,new,result["failed"]])
+        refused.append([old,new,result["failed"],target])
     report["rung2"]=dict(commands=commands.copy(),vectors_sha256=digest(vectors),
                           passed=verdict["passed"],arms=verdict["arms"],mutations=refused)
     commands.clear()
@@ -128,9 +136,8 @@ def bench():
     finally:
         (examples/"core_tree.rs").unlink(missing_ok=True)
 
-raw="".join(Path(path).read_text()+"\n" for path in Path("order").read_text().split())
-portable=raw
-raw+="".join(Path(path).read_text()+"\n" for path in Path("hosted").read_text().split())
+portable=join(Path("order").read_text().split())
+raw=portable+join(Path("hosted").read_text().split())
 def audit(program):
     names=re.findall(r"(?m)^(?:pub )?(?:fn|record|sum|const) (\w+)",program)
     assert len(set(names))==len(names)
@@ -149,7 +156,7 @@ report["source_sha256"]=digest(raw)
 if sys.argv[1:]==["build"]:
     build()
     sys.exit()
-assert sys.argv[1:] in ([],["refresh"],["bench"])
+assert sys.argv[1:] in ([],["refresh"],["bench"],["all"])
 tree=Path(os.environ["RUST_TREE"]).resolve()
 reference=tree/"engine/core-data"
 assert (reference/"src/lib.rs").exists()
@@ -158,5 +165,7 @@ shutil.copytree(tree,work,symlinks=True,ignore=shutil.ignore_patterns(".git","ta
 examples.mkdir(exist_ok=True)
 report["rustc"]=run("rustc","--version",cwd=work).strip()
 build()
-if sys.argv[1:]==["bench"]: bench()
-else: check()
+if sys.argv[1:] in (["bench"],["all"]):
+    bench()
+    commands.clear()
+if sys.argv[1:]!=["bench"]: check()

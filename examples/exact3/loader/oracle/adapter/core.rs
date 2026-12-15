@@ -31,7 +31,9 @@ impl Exchange {
         info
     }
     pub fn failure(&self) -> Option<Reply> {
-        (loader_life(self.life.borrow()[3] as u32).unwrap() == 2).then(|| failure(true, 0, 0))
+        (loader_life(u32::try_from(self.life.borrow()[3]).expect("K index out of range")).unwrap()
+            == 2)
+            .then(|| failure(true, 0, 0))
     }
     pub(crate) fn identity(&self) -> u64 {
         Rc::as_ptr(&self.life) as u64
@@ -41,7 +43,8 @@ impl Exchange {
         Rc::ptr_eq(&self.life, &x.life)
     }
     pub(crate) fn live(&self) -> bool {
-        loader_life(self.life.borrow()[3] as u32).unwrap() == 1
+        loader_life(u32::try_from(self.life.borrow()[3]).expect("K index out of range")).unwrap()
+            == 1
     }
 }
 struct Packet {
@@ -139,7 +142,7 @@ impl<C> State<C> {
                 &mut self.store.book,
                 x.life.borrow()[0],
                 loader_session(&*x.life.borrow(), Rc::as_ptr(&self.origin) as u64).unwrap(),
-                x.life.borrow()[3] as u32,
+                u32::try_from(x.life.borrow()[3]).expect("K index out of range"),
                 status,
                 size as u64,
                 now,
@@ -148,7 +151,7 @@ impl<C> State<C> {
                 &mut result,
             )
             .unwrap();
-            let p = result[0] as u32;
+            let p = u32::try_from(result[0]).expect("K index out of range");
             match op {
                 22 => {
                     let prior = self.packets.get_mut(&p).unwrap().prior.take().unwrap();
@@ -190,7 +193,7 @@ impl<C> State<C> {
                 self.store.invalidate(&packet.url, headers);
             }
             2 => self.store.store(
-                self.g[i + 1] as u32,
+                u32::try_from(self.g[i + 1]).expect("K index out of range"),
                 self.g[i],
                 self.g[i + 5],
                 self.g[i + 2] & 2 != 0,
@@ -201,7 +204,7 @@ impl<C> State<C> {
         }
     }
     fn retire(&mut self, p: u32) -> Packet {
-        let key = self.g[p as usize + 1] as u32;
+        let key = u32::try_from(self.g[p as usize + 1]).expect("K index out of range");
         loader_retire(&mut self.g, &mut self.store.book, p).unwrap();
         self.store.release_key(&self.g, key);
         self.packets.remove(&p).unwrap()
@@ -262,7 +265,7 @@ impl<C: Clone + std::fmt::Debug> State<C> {
             self.store.release_key(&self.g, key);
             return;
         }
-        let mut p = result[0] as u32;
+        let mut p = u32::try_from(result[0]).expect("K index out of range");
         let mut x = self.token(result[1], info.clone());
         self.caps.insert(result[1], (x.clone(), cap));
         if op == 2 {
@@ -282,7 +285,7 @@ impl<C: Clone + std::fmt::Debug> State<C> {
             if op == 3 {
                 return;
             }
-            p = result[3] as u32;
+            p = u32::try_from(result[3]).expect("K index out of range");
             info.ticket = result[5];
             x = self.token(result[4], info);
         }
@@ -307,7 +310,7 @@ impl<C: Clone + std::fmt::Debug> State<C> {
             if op == 0 {
                 break;
             }
-            let p = r[0] as u32;
+            let p = u32::try_from(r[0]).expect("K index out of range");
             if op == 4 {
                 t.abort(&self.packets[&p].token);
                 break;
@@ -391,7 +394,7 @@ impl<C: Clone + std::fmt::Debug> State<C> {
         let mut event = false;
         loop {
             let command = loader_dispatch(&self.g, &mut self.q, seed, event, &mut drive).unwrap();
-            let slot = drive[4] as u32;
+            let slot = u32::try_from(drive[4]).expect("K index out of range");
             match command {
                 0 => {
                     *already = drive[1] as usize;
@@ -454,13 +457,24 @@ pub(crate) enum GroupPhase {
 pub(crate) struct View {
     pub background_swr: bool,
     pub phase: GroupPhase,
+    words: [u64; 9],
 }
 #[cfg(test)]
 impl<C> State<C> {
     fn observe(&mut self) {
         self.groups.clear();
         let mut wires = BTreeMap::new();
-        for row in self.g[8..].chunks_exact(12).filter(|row| row[0] != 0) {
+        for (i, row) in self.g[8..]
+            .chunks_exact(12)
+            .enumerate()
+            .filter(|(_, row)| row[0] != 0)
+        {
+            let at = 8 + 12 * i;
+            let live = self
+                .w
+                .chunks_exact(3)
+                .filter(|w| w[0] == at as u64)
+                .all(|w| self.caps.get(&w[1]).is_some_and(|(x, _)| x.live()));
             let phase = if row[3] == 0 {
                 GroupPhase::InFlight
             } else {
@@ -471,6 +485,17 @@ impl<C> State<C> {
                 View {
                     background_swr: row[7] != 0,
                     phase,
+                    words: [
+                        row[0],
+                        row[1],
+                        row[3],
+                        row[8],
+                        row[4],
+                        row[7],
+                        row[10],
+                        u64::from(live),
+                        row[0],
+                    ],
                 },
             );
         }
@@ -483,7 +508,10 @@ impl<C> State<C> {
             .enumerate()
         {
             if key[11] != 0 {
-                wires.insert((8 + 12 * i) as u32, self.g[key[11] as usize]);
+                wires.insert(
+                    u32::try_from(8 + 12 * i).expect("K index out of range"),
+                    self.g[key[11] as usize],
+                );
             }
         }
         self.wire_index = Some(Box::new(wires));
@@ -493,25 +521,49 @@ impl<C> State<C> {
         }
     }
     pub fn assert_invariants(&self) {
-        if let Some(index) = &self.wire_index {
-            for id in index.values() {
-                let group = self
-                    .groups
-                    .get(id)
-                    .expect("wire_index references missing group");
-                assert!(matches!(group.phase, GroupPhase::InFlight));
+        let index = self
+            .wire_index
+            .iter()
+            .flat_map(|m| m.iter())
+            .flat_map(|(k, id)| [u64::from(*k), *id])
+            .collect::<Vec<_>>();
+        let groups = self
+            .groups
+            .iter()
+            .flat_map(|(id, v)| {
+                let mut row = v.words;
+                row[0] = *id;
+                row[2] = u64::from(matches!(v.phase, GroupPhase::Ready {}));
+                row[5] = u64::from(v.background_swr);
+                row
+            })
+            .collect::<Vec<_>>();
+        let ready = self.ready.iter().copied().collect::<Vec<_>>();
+        let mut reason = [0];
+        let tag = loader_view(&index, &groups, &ready, &mut reason).unwrap();
+        let id = reason[0];
+        match tag {
+            0 => {}
+            1 => panic!("wire_index references missing group"),
+            2 => panic!("wire_index key disagrees with group key"),
+            3 => panic!("wire_index references non-InFlight group"),
+            4 => panic!("from_cache group must never occupy wire_index"),
+            5 => panic!("duplicate id {id} in ready queue"),
+            6 => panic!("ready queue references non-Ready group {id}"),
+            7 => panic!("group wire_id disagrees with map key"),
+            8 => panic!("from_cache group must be Ready and remembered"),
+            9 => panic!("InFlight non-SWR group must have at least one waiter"),
+            10 => panic!("InFlight group contains non-live waiter exchange"),
+            _ => panic!("invalid observation shape"),
+        }
+        if !self.store.book.is_empty() {
+            match loader_cache_check(&self.store.book).unwrap() {
+                0 => {}
+                1 => panic!("cache entries and recency index diverged"),
+                2 => panic!("recency index missing or mismatched for cached entry"),
+                _ => panic!("cache used_bytes diverged"),
             }
         }
-        for (i, id) in self.ready.iter().enumerate() {
-            assert!(
-                !self.ready.iter().skip(i + 1).any(|x| x == id),
-                "duplicate id {id} in ready queue"
-            );
-            if let Some(group) = self.groups.get(id) {
-                assert!(matches!(group.phase, GroupPhase::Ready {}));
-            }
-        }
-        assert_eq!(self.groups.len(), self.packets.len());
         assert!(loader_valid(&self.g, &self.q, &self.w, &self.store.book).unwrap());
     }
     pub fn cache_stats(&self) -> (usize, usize) {

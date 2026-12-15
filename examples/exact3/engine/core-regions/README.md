@@ -33,8 +33,7 @@ for what is implemented. Shipping Rust stays in place.
 Portable indices are u32, byte accounting u64. Validate text at intake.
 An ordinary refusal publishes only the indicated prefix. Drop unpublished
 scratch on a trap and treat its charge as unknown. Join shared sources in
-the order in `order`. Source the lane environment and run `./check.sh`
-or `./check.sh bench` here.
+the order in `order`. The build reads committed K sources only.
 
 ## Implemented ownership
 
@@ -61,28 +60,51 @@ experiment. [Negative probes](repro/) are outside the build order.
 
 ## Reproduction
 
-Use the pins in [evidence.json](evidence.json). Outside the lane supply
-`LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR`, `CARGO_TARGET_DIR`
-and `RUST_TREE` pointing at the pinned Rust checkout. Supply `COMPILER_PIN`
-and `EXACT3_PIN` outside the coordinator environment. Use the Rust
-toolchain named by that checkout in both disposable copies. Use a private
-target directory in writable scratch. The runner uses its parent for
-two disposable source copies and the generated library. Use an offline
-Cargo registry with the pinned dependencies, Python 3, Node and the native and Wasm build tools.
+Use the pins in [evidence.json](evidence.json). Set `LASER` and
+`LASER_LEAN_CHECK` to the compiler and Lean checker. Use private writable
+directories for `CARGO_TARGET_DIR` and `LASER_CACHE_DIR` outside both
+source trees. The compiler commit comes from the coordinator's
+`compiler-pin` manifest, `COMPILER_PIN` for a standalone binary or
+the compiler checkout. The runner hashes the executable before and
+after verification. Use Python 3.9 or later and native build tools.
 
-`./check.sh` regenerates [the vectors](oracle/vectors.lsrk), requires
-byte equality with the pinned answers, then runs the three K arms,
-[mutations](oracle/mutations.tsv), Lean, native library build, Wasm
-and integrated tests. The original tests stay unchanged. The adapter
-also regenerates the vector stream for comparison. The release timing
-command runs a separate address round trip. See [research](research.md)
-for memory, failed attempts, remaining blockers and interpretation.
+- `./check.sh k` joins, verifies and builds the native archive with
+  `RUST_TREE` unset. It writes `k-only.json`.
+- `./check.sh` also needs Node, Wasm tools and an offline Cargo cache.
+  Set `RUST_TREE` to the pinned Exact3 checkout and use the toolchain
+  from its rust-toolchain.toml. Supply `EXACT3_PIN` for a source archive
+  without Git metadata. The runner regenerates [vectors](oracle/vectors.lsrk)
+  in a disposable reference copy and requires byte equality. It runs
+  all three K arms, mutations, Lean and Wasm. A second disposable copy
+  runs the original Rust suites through the adapter and regenerates the
+  entire vector stream with app-modules enabled.
+- `./check.sh bench` measures the release address round trip. See
+  [research](research.md) for storage costs and remaining blockers.
+
+Outputs live in `$CARGO_TARGET_DIR/regions` (`$WORK` in command logs).
+The two source copies (`$COPIES`) are temporary children of that directory.
+The committed evidence and [function inventory](functions.csv) are
+snapshots of `evidence.json` and `functions.csv` from a successful run.
+The runner leaves both input trees untouched.
+
+### Reading the evidence
+
+Each coverage row records the highest rung reached by any listed
+behavior. A test-only copy of the generated Rust binding records the
+first successful return per export per process. The markers distinguish
+the three unchanged Rust suites from the app-modules vector generator.
+Only exports actually observed in an unchanged suite get rung 3 in the
+function inventory. A completed vector harness call or a rejected
+mutation in a generated differential case earns at most rung 2. Other
+functions stay at rung 1, even when private K tests exercise them.
+No private helper inherits a caller's rung. The three inline Rust tests
+remain in their original module. There are no standalone test files.
 
 ### Mutation checks
 
-`./check.sh` runs all tests and checks all 66 file-specific seeds.
+`./check.sh` runs all tests and checks the file-specific seeds.
 It also runs `python3 oracle/recheck.py` against the archived
-[kmutate samples](mutation-samples.tsv). The replay tests each new
+[initial samples](mutation-samples.tsv) and the [repeat run](mutation-reaudit.tsv). The replay tests each new
 case unchanged first, then changes each possible token on the indicated
 line. The sampler does not identify the column. The
 [equivalence notes](mutation-survivors.tsv) cover unchanged behavior.
@@ -108,13 +130,13 @@ These lines are excluded from ported code. Per-file counts are in
 
 | Files | Lines |
 |---|---:|
-| check.sh | 11 |
-| oracle/run.py, join.py, recheck.py, audit.py, integrate.py and wasm.js | 400 |
-| oracle/vectors.rs and bench.rs | 1,074 |
-| oracle/vectors.lsrk and private.lsrk | 2,197 |
-| oracle/mutations.tsv | 66 |
-| oracle/adapter, including projection helpers and overlay | 1,670 |
-| Total | 5,418 |
+| check.sh | 13 |
+| oracle/adapter, including projection helpers and overlay | 1,703 |
+| oracle/mutations.tsv | 82 |
+| oracle/run.py, join.py, recheck.py, audit.py, integrate.py, runtime.py and wasm.js | 568 |
+| oracle/vectors.lsrk and private.lsrk | 2,234 |
+| oracle/vectors.rs and bench.rs | 1,106 |
+| Total | 5,706 |
 
 The three deliberately rejected probes in `repro/` are separate from
 the test harness. Run `laser check` on each to reproduce its diagnostic.
