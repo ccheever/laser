@@ -40,7 +40,7 @@ allocation counts. Keep individual samples. No production parity claim.
 
 The shared store and the two public session entry points remain targets.
 There is no callable K `cli_boot` or `cli_compute_layout` yet. The shipped
-library exports 22 synchronous writers. Each signature uses
+library exports 23 synchronous writers. Each signature uses
 `(s: Slice[u8], edit d: Slice[u8]) -> i64`. Both loans cover one call.
 The adapter passes a disjoint destination, discards it on a negative
 result, and retries variable-length diagnostics with more space.
@@ -60,6 +60,7 @@ style tree, resource values, layout jobs and host callback lifetimes.
 | cli_bake_preorder_ids, cli_lint_request | [Indexed views or completed root count](oracle/adapter/walk_loan.rs) to ordered view IDs or one layout request, refusal site or end |
 | cli_lint_at | [Frame, style and property rows](oracle/adapter/lint_loan.rs) or a layout error to empty success or site, diagnostic ID, NUL and message |
 | cli_layout_measure | [Known sizes and measurements](oracle/adapter/measure_loan.rs) to raw size, min/max contributions, baseline and optional ratio |
+| cli_layout_fragments | Raw offsets, sizes, child counts and node generations to absolute frames in binding order. K selects the last depth-first visit for repeated nodes. |
 | cli_tree_slot | [Outer-to-inner frames](oracle/adapter/slot_loan.rs) to the matching component use and its optional fill arm. A nearer unfilled use shadows older uses. |
 | cli_layout_leaf | Node and field sizing tags, empty-child flag and two auto flags to leaf sizing and optional canvas dimensions |
 | cli_tree_frames | [Region, arm range and subject tag](oracle/adapter/frame_loan.rs) to an arm, frame tag and count, or no children |

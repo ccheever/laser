@@ -30,3 +30,4 @@ font_scale	f32_to_f64(font)/16.0	f32_to_f64(font)/16.5
 slot	limit=i	limit=0
 leaf	w=300.0	w=301.0
 catalog	if (mask&8)!=0: p=pa_word	if (mask&4)!=0: p=pa_word
+fragments	stack.push(end-1-j)	stack.push(end-length+j)

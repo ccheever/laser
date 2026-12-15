@@ -61,7 +61,7 @@ pub fn probe_walk(r: &mut BakedSession, vp: (f32, f32)) {
 
 // Hold the layout effect fixed while the original lint implementation
 // consumes generated frame values. Record its request before returning.
-pub fn generated_walk(r: &mut BakedSession, x: u32, y: u32) {
+pub fn generated_walk(r: &mut BakedSession, x: u32, y: u32, raw: bool) {
     let old = r.roots.clone();
     r.roots.push(x | 0x80000000);
     let s = crate::walk_loan::forest(r, r.sites.keys().copied());
@@ -72,7 +72,7 @@ pub fn generated_walk(r: &mut BakedSession, x: u32, y: u32) {
         .collect();
     crate::vector("preorder", &s, &a);
     r.roots = old;
-    let vp = match x % 4 {
+    let vp = match if raw { 0 } else { x % 4 } {
         0 => (f32::from_bits(x), f32::from_bits(y)),
         1 => (f32::from_bits(0x3f000000 | (y & 0x7fffff)), -0.5),
         _ => ((x % 4096) as f32 + 0.5, (y % 8192) as f32 + 0.5),

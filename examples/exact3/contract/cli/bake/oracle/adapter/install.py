@@ -223,3 +223,16 @@ s=s[:a]+(here/'catalog.rs').read_text()+s[b:]
 s=s.replace('resources_reading_clock(&self.plan, &self.resource_is_placeholder)',
             'resources_reading_clock(&self.plan, &self.catalog_request(3,"").into_iter().map(|x|x!=0).collect::<Vec<_>>())')
 session.write_text(s)
+
+loan('fragment_loan')
+s=layout_rs.read_text()
+a=s.index('fn walk_fragments(')
+b=s.index('/// Lay out',a)
+s=s[:a]+(here/'fragments.rs').read_text()+'\n'+s[b:]
+s=s.replace('let mut key_to_view: HashMap<NodeKey, u32> = HashMap::new();','let mut key_to_view = Vec::new();')
+s=s.replace('key_to_view: &mut HashMap<NodeKey, u32>', 'key_to_view: &mut Vec<(NodeKey,u32)>')
+s=s.replace('key_to_view.insert(key, view);','key_to_view.push((key, view));')
+a=s.index('    walk_fragments(')
+b=s.index('    Ok(())',a)
+layout_rs.write_text(s[:a]+'''    publish_fragments(session.arena(),accepted.root,&key_to_view,frames);
+'''+s[b:])

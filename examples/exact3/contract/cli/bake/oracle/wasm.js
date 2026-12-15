@@ -21,7 +21,7 @@ for (const line of vectors) {
     pos = start+8
     const a = slice(input), d = slice(Buffer.alloc(n,0xaa))
     data.setBigInt64(start,-999n,true)
-    assert.equal(w["laser_cli_"+({catalog:"bake_catalog",leaf:"layout_leaf",slot:"tree_slot",resource:"bake_read",scope:"bake_scope",dimension:"layout_dimension",frames:"tree_frames",preorder:"bake_preorder_ids",request:"lint_request",finite:"bake_check_finite_args",schedule:"bake_schedule",closure:"bake_store_closure",measure:"layout_measure",tree:"tree_builder_new",lint:"lint_at",facts:"host_fact_answer",page:"page_answer",clock:"resources_reading_clock",store:"bake_reads_store",ready:"bake_deps_ready"}[kind]||kind+"_shape")](a,d,start),0)
+    assert.equal(w["laser_cli_"+({catalog:"bake_catalog",fragments:"layout_fragments",leaf:"layout_leaf",slot:"tree_slot",resource:"bake_read",scope:"bake_scope",dimension:"layout_dimension",frames:"tree_frames",preorder:"bake_preorder_ids",request:"lint_request",finite:"bake_check_finite_args",schedule:"bake_schedule",closure:"bake_store_closure",measure:"layout_measure",tree:"tree_builder_new",lint:"lint_at",facts:"host_fact_answer",page:"page_answer",clock:"resources_reading_clock",store:"bake_reads_store",ready:"bake_deps_ready"}[kind]||kind+"_shape")](a,d,start),0)
     assert.equal(Number(data.getBigInt64(start,true)),n===expected.length?n:-1)
     if (n===expected.length) assert.deepEqual(Buffer.from(w.memory.buffer,d+8,n),expected)
   }
@@ -492,4 +492,21 @@ for(let i=5;i<=8;i++){
 }
 malformed("bake_preorder_ids",words(2,0,0,0,0,3,0,0,3))
 malformed("bake_preorder_ids",words(1,0,0,0,0,0))
+if(process.argv[3]==="audit"){
+  assert.equal(w.laser_cli_audit_index(start),0)
+  assert.equal(data.getUint32(start,true),1)
+}
+resultCode("bake_catalog",Buffer.concat([catHeader(2,0),words(0)]),0)
+malformed("bake_catalog",Buffer.concat([catHeader(2,0),Buffer.alloc(3)]))
+const fragment=words(1,2,3,4,2,3,0,0,64,128,0)
+for(let i=0;i<fragment.length;i++) malformed("layout_fragments",fragment.subarray(0,i))
+answer("layout_fragments",fragment,words(4,0,0,0x3f800000,0x40000000))
+const fragmentRow=fragment.subarray(16)
+malformed("layout_fragments",Buffer.concat([fragment,fragmentRow]))
+malformed("layout_fragments",Buffer.concat([words(2,2,3,4,2,3,5),fragmentRow]))
+for(const n of [1,0xffffffff]){
+  const missing=Buffer.from(fragment)
+  missing.writeUInt32LE(n,40)
+  malformed("layout_fragments",missing)
+}
 treeOverflow()

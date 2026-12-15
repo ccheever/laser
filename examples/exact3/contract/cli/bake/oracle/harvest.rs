@@ -131,6 +131,11 @@ fn main() {
     tree_cases();
     bake::probe_measure();
     settle_cases();
+    for bits in 0..8 {
+        for (x,y) in [(0,1),(u32::MAX,0x80000000),(0x7fffffff,65),(1024,32768),(17,0xfffffff0)]{
+            bake::layout::fragment_case(x,y,bits);
+        }
+    }
     let mut r = bake::BakedSession::boot(compile(DEFAULT_APP),NoData,Default::default()).unwrap();
     let mut p=branch_plan();
     for q in 0..9 {

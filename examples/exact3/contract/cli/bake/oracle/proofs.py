@@ -4,6 +4,7 @@ import json
 
 WRITERS = {
     "catalog":"bake_catalog",
+    "fragments":"layout_fragments",
     "leaf":"layout_leaf",
     "slot":"tree_slot",
     'resource':'bake_read',

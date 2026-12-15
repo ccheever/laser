@@ -81,6 +81,8 @@ def harness(bench=False):
     pre+=f'#[path="{oracle}/adapter/dimension_loan.rs"] mod dimension_loan;\n'
     with (staging/'layout.rs').open('a') as f: f.write((oracle/'probe_dimension.rs').read_text())
     with (staging/'layout.rs').open('a') as f: f.write((oracle/'probe_measure.rs').read_text())
+    pre+=f'#[path="{oracle}/adapter/fragment_loan.rs"] mod fragment_loan;\n'
+    with (staging/'layout.rs').open('a') as f: f.write((oracle/'probe_fragments.rs').read_text())
     layout=(src/'bake/layout.rs').read_text()
     i=layout.index('    let leaf_sizing = match node.node_type')
     kind=layout[i:layout.index('    let mut size = [',i)]
@@ -200,7 +202,7 @@ def main():
     run(1,'build',[laser,'build','bake.lsrk','--release','--lean','--static-lib','libbake.a','--emit-abi','abi'])
     if sys.argv[1:]==['bench']: return harness(True)
     vectors=harness()
-    guards=guard_tests(run)+(oracle/'guards.lsrk').read_text()
+    guards=guard_tests(run)+(oracle/'guards.lsrk').read_text()+(oracle/'index_tests.lsrk').read_text()
     ev['guard_tests']=len(re.findall(r'^pub fn test_cli_',guards,re.M))
     cases=replay(vectors)+guards
     (work/'tests.lsrk').write_text(source+cases)
@@ -216,7 +218,7 @@ def main():
     def fault(line):
         name,before,after=line.split('\t')
         assert source.count(before)==1,before
-        groups={"catalog":["catalog"],"leaf":["leaf"],"slot":["slot"],"clock_back":["clock"],"clock_local":["clock"],"half_point":["lint"],"fraction":["lint"],
+        groups={"catalog":["catalog"],"fragments":["fragments"],"leaf":["leaf"],"slot":["slot"],"clock_back":["clock"],"clock_local":["clock"],"half_point":["lint"],"fraction":["lint"],
                 "list_lint":["lint"],"field_wrap":[],"font_scale":["facts"],"resource":["resource"],"scope":["scope"],"dimension":["dimension"],"frames":["frames"],"preorder":["preorder"],"request":["request"],"finite":["finite"],"schedule":["schedule"],"closure":["closure"],"ratio":["measure"],"order_tie":["tree"],"scroll":["lint"],"zero":["lint"],"midi_grant":["facts"],"viewport":["facts"],"page":["page"],"surface":["facts"],"activity_token":["activities"],"sent":["midi"],"page_key":["clock","store","ready"],"clock_seed":["clock"],"readiness":["ready"]}[name]
         path='fault_'+name+'.lsrk'
         (work/path).write_text(source.replace(before,after)+replay('\n'.join(x for x in vectors.splitlines() if x.split('\t')[0] in groups)))
