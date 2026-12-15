@@ -23,7 +23,7 @@ paragraph 10,000 times including backing allocation, after one warm-up pair.
 Rust from &str reserves 352 bytes plus Rc and String metadata. K receives
 352 zeroed bytes and uses three u32 directory words plus local temporaries.
 Both paths check the same accumulated hash. The Rust control repeats the
-Rust side after each pair. The median was 9.21 ms Rust and 14.21 ms K.
+Rust side after each pair. The median was 9.74 ms Rust and 15.32 ms K.
 K pays for UTF-8 validation, zero fill and the binding. No attribution
 or adoption claim follows from seven pairs on a shared machine.
 
@@ -142,3 +142,52 @@ scalar. I stopped that Node process after 182 seconds. The command
 now enforces 180 seconds for Node. Although kmutate classifies the
 nonzero exit as refused, the totals count that one as a timeout.
 Four short-buffer changes required tests of the unpublished prefix.
+
+Two more mutations, both at intern.lsrk line 183, bypassed discovery
+of the next hash candidate and stopped consuming comparison credit.
+Both reached the Node timeout. The final gate retains the production
+checks and adds direct tests of dormant header words, the last atomic
+word, and carry from the low to the high reference count word.
+
+### Mutation search
+
+The default seed was 1 and the limit was 40 per local source. Counts
+exclude the discarded debug trial. Timeouts are separate from refusals.
+The compiler installation advanced from 378c10b8 to 2f0700f0 during
+the search. The final gate rebuilds the tests and the changed paths on
+the compiler identified in evidence.json.
+
+| File | Initially refused | Timed out | New test | Equivalent |
+|---|---:|---:|---:|---:|
+| index.lsrk | 29 | 0 | 9 | 2 |
+| paragraph.lsrk | 25 | 0 | 13 | 2 |
+| shaper.lsrk | 40 | 0 | 0 | 0 |
+| debug.lsrk | 35 | 1 | 4 | 0 |
+| lines.lsrk | 27 | 0 | 12 | 1 |
+| intern.lsrk | 35 | 2 | 3 | 0 |
+| Total | 191 | 3 | 41 | 5 |
+
+The [changed paths](oracle/witnesses.tsv) include enough surrounding
+source to disambiguate repeated operators on one line. The runner
+compiles an independent copy of the affected call path per change,
+then checks the original and changed functions in fresh Wasm instances.
+The [five equivalent changes](mutation-survivors.tsv) have a reason
+each. The search samples possible edits and gives no exhaustive proof.
+
+## Final archive
+
+The isolated check at dd7f5f132 ran under compiler 2f0700f0 and
+rustc 1.100.1 (20ddd0171 2026-11-25). The archive of HEAD was extracted
+under scratch. LANE_ROOT and KPORT were unset. Hashes of the API files
+and their paths were identical before and after the full check. The
+subsequent build also unset RUST_TREE. Native64 verification reported
+1,131 of 2,089 sites approved and 958 residual. Wasm32 reported
+1,131 of 2,089 sites approved and 958 residual. Release builds passed on both targets.
+
+All 558 text tests and the graph transfer test passed on optimized
+native, ASan/UBSan and Pilot. The suite rejected 50 original mutations
+and 41 new changed paths. The original and adapted layout suites each
+passed 115 tests, and the original and adapted typesetter suites each
+passed 12. The refusal driver passed three shared cases and one extra
+adapter-only case. This run used Linux x86-64. The macOS arm64 path
+has not been exercised on this machine.
