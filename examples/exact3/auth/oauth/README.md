@@ -134,9 +134,9 @@ Physical lines exclude generated ABI bindings and build output.
 
 | Files | Lines |
 |---|---:|
-| Rust adapter including build.rs | 1,104 |
-| Rust oracle, generators, benchmark and host probe | 1,181 |
-| Python drivers, Wasm runner and shell entry | 456 |
-| K test host, private tests and probe | 765 |
-| Generated K vectors and traces | 1,788 |
-| OAuth K implementation excluding vendor and tests | 2,245 |
+| Rust adapter including build.rs | 1,193 |
+| Rust oracle, generators, benchmark and host probe | 1,319 |
+| Python drivers, Wasm runner and shell entry | 482 |
+| K test host, private tests and probes | 919 |
+| Generated K vectors and traces | 1,888 |
+| OAuth K implementation excluding vendor and tests | 2,285 |

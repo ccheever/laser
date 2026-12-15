@@ -54,7 +54,7 @@ controls skip each generated binding used by the production adapter.
 
 ## F5 · Dynamic byte comparisons
 
-The two query-window cases and slot-window checks cover the seven sites
+The query-window and slot-window checks cover the seven sites
 across browser, config, frame and transport. They include same-length
 mismatches and equal values. The added slot_matched_tag case places
 each valid digest at a nonzero offset, then corrupts its last byte.
