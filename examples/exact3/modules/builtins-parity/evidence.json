@@ -97,12 +97,12 @@
     ],
     "crate_passed": 2,
     "dependent": [
-      "tests::e10_third_party_sdk_embed_closure_and_active_prewarm_deferral",
-      "tests::exported_declarations_match_all_13_schemas_without_drift",
       "tests::e14_beta_13_capability_app_per_artifact_containment_and_toolchain_manifest",
+      "tests::e10_third_party_sdk_embed_closure_and_active_prewarm_deferral",
       "tests::optional_answer_uses_the_doors_null_or_bare_value_shape",
-      "tests::seeded_declaration_drift_refuses_mutated_operation_result",
       "tests::unknown_declaration_entry_refuses_before_writing",
+      "tests::seeded_declaration_drift_refuses_mutated_operation_result",
+      "tests::exported_declarations_match_all_13_schemas_without_drift",
       "tests::seeded_rfc_properties_release_scan_and_l1_serialized_vs_native_overhead",
       "tests::full_beta_13_package_roster_validates_generates_and_builds_pure_host_support_table",
       "tests::declaration_drift_detects_bounds_stream_items_windows_and_view_fields",
@@ -110,7 +110,8 @@
     ],
     "dependent_passed": 10,
     "runtime": [
-      "runtime::codecs_and_callbacks"
+      "runtime::codecs_and_callbacks",
+      "runtime::exhausted_token"
     ]
   }
 }
