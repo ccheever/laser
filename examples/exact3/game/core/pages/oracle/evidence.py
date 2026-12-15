@@ -44,6 +44,11 @@ assert len(reg)==2
 receipt['rung2'].update(map_traces=8,wasm=Path('wasm.log').read_text().strip(),
                          oracle_cases=results('cases'),inputs=Path('inputs.txt').read_text().splitlines())
 receipt['rung2']['commands']+=['./index','./maps','./cases --test-threads=2','node oracle/wasm.mjs']
+fixture=Path('fixture.log').read_text()
+assert '9/9 passed' in fixture and fixture.count('refused')==2
+assert Path('store.txt').read_bytes()==(group/'oracle/store.txt').read_bytes()
+receipt['rung2'].update(store_projection=dict(tests=9,mutations=['length','decimal'],lean=lean('fixture')))
+receipt['rung2']['commands']+=['./store','python3 oracle/store.py','laser test fixture_store.lsrk','laser verify fixture_store.lsrk --lean --json']
 packages=['exact-game-core','exact-game-physics-kinematic']
 receipt['rung3']=dict(commands=['python3 oracle/adapter/overlay.py WORK']+['cargo test --offline --locked -p '+p for p in packages],
                       packages={p:results(p) for p in packages},paged_tests=names+['paged::registration_tests::'+n for n in reg],

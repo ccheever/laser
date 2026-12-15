@@ -42,4 +42,12 @@ fn main() {
         assert_eq!(sum, (n as u64) * (n as u64 - 1) / 2);
         println!("{}", start.elapsed().as_nanos());
     }
+
+    // VmHWM describes this executable, excluding the launcher before exec.
+    let status = std::fs::read_to_string("/proc/self/status").unwrap();
+    let line = status
+        .lines()
+        .find(|line| line.starts_with("VmHWM:"))
+        .unwrap();
+    println!("{}", line.split_whitespace().nth(1).unwrap());
 }
