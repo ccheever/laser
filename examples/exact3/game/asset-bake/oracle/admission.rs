@@ -21,7 +21,7 @@ pub fn harvest(){
         }
     }
     for k in [0,1,2,3,4,5,6]{
-        for fact in ["frames","size","ticks","frams"]{
+        for fact in ["frames","size","ticks","frams","cell","sizes"]{
             for code in [true,false]{
                 let mut a=declared("absent.png",k,&[fact],1);
                 a.code=code;

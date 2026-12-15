@@ -309,3 +309,19 @@ passed 36 cases covering tuple spelling, bundle workspace sizing and
 output byte ranges. Channel and transaction tests are separate.
 The latter use cold, partial and warm memos with duplicate requests
 and a code-only declaration.
+
+### Memory and diagnostics
+
+The new picture path held 764640 bytes on the 2 by 1 PNG memory test.
+The largest downsampled level was still live alongside both complete
+chains. K now asks for zero intermediate chain bytes in RGBA mode and
+writes after the header. Compressed output still requests both.
+The glTF consumer no longer builds a second Rust JSON tree. It passes
+tape offsets to K for each lookup, child list and scalar conversion.
+Simulation clip bytes for disk and clip comparisons share the same K
+writer. The 60-case getter, timeline and palette replay and the
+47-case transaction, disk, simulation and channel replay passed.
+Fit text uses a local four-place binary32 formatter. After multiplying
+the significand by 10000 it rounds ties to even, or doubles in decimal
+for large integers. The 37 fit and formatting cases include negative
+zero, subnormal, non-finite and near-integral values.

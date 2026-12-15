@@ -51,3 +51,23 @@ pub fn ab_join_layers(x,y: Slice[u32], xs,ys: Slice[u8], edit state: Slice[u32])
 		if x[3]==0: state[1]+=2
 		else if not ab_compare_track(x:, y:, a:a+4*n*x[2], b:a+4*n*y[2], n:, width:1, edit state:): return 5
 	return 0
+
+// Sort a stable list of timeline groups for output. prev maps each
+// incoming layer to its first sheet so the caller can transfer loans
+// and report conflicts in original arrival order.
+@export_abi
+pub fn ab_timelines(names: Slice[u8], ranges: Slice[u32], edit order: Slice[u32], edit tmp: Slice[u32], edit prev: Slice[u32]) -> u32:
+	let n=ranges.len/2
+	if order.len<n or tmp.len<n or prev.len<n: return GA_NONE
+	let _=ab_sort_paths(names:, rows:ranges, count:n, edit order:, edit tmp:)
+	var groups: u32=0
+	var first=GA_NONE
+	for i in 0..<n:
+		let index=order[i]
+		if first==GA_NONE or ab_compare_path(names:, rows:ranges, i:first, j:index)!=0:
+			first=index
+			order[groups]=index
+			groups+=1
+			prev[index]=GA_NONE
+		else: prev[index]=first
+	return groups

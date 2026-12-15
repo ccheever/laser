@@ -103,6 +103,14 @@ def replay(line):
         return f'return ab_rectcheck_case(status:{args[0]}, path:{raw(args[1])})'
     if kind=="transaction":
         return f'return ab_transaction_case(hashed:{args[0]}, decoded:{args[1]}, made_count:{args[2]}, names:{raw(args[3])}, desc:{raw(args[4])}, records:{raw(args[5])}, seen:{raw(args[6])}, expected:{raw(args[7])})'
+    if kind=="timeline":
+        return f'return ab_timeline_case(count:{args[0]}, names:{raw(args[1])}, ranges:{raw(args[2])}, expected:{raw(args[3])})'
+    if kind=="getter":
+        return f'return ab_getter_case(src:{raw(args[0])}, key:{raw(args[1])}, expected:{raw(args[2])}, string:{raw(args[3])})'
+    if kind=="simulation":
+        return f'return ab_simulation_case(count:{args[0]}, names:{raw(args[1])}, raw:{raw(args[2])}, expected:{raw(args[3])})'
+    if kind=="binding":
+        return f'return ab_mesh_case(src:{raw(args[0])}, record_bytes:{raw(args[1])})'
     if kind=="channel":
         return f'return ab_channel_case(track:{args[0]}, accepted:{args[1]}, raw:{raw(args[2])})'
     if kind=="shape":
@@ -145,6 +153,10 @@ def replay(line):
         return f'return ab_ticks_case(dir:{args[0]}, last:{args[1]}, hz:{args[2]}, expected:{raw(args[3])})'
     if kind=="walk":
         return f'return ab_walk_case(src:{raw(args[1])}, expected:{raw(args[2])}, injected:{args[0]})'
+    if kind=="places4":
+        return f'return ab_places_case(bits:{args[0]}, expected:{raw(args[1])})'
+    if kind=="fittext":
+        return f'return ab_fittext_case(index:{args[0]}, src:{raw(args[1])}, expected:{raw(args[2])}, fix:{raw(args[3])})'
     if kind=="modelstats":
         return f'return ab_modelstats_case(src:{raw(args[1])}, expected:{raw(args[2])}, mask:{args[0]})'
     if kind=="normalize":
@@ -177,6 +189,8 @@ def rust(name):
     shutil.copy(root / "tests/common/encode.rs", d)
     shutil.copy(root / "tests/common/game.rs", d)
     shutil.copy("oracle/examples.rs", d)
+    loan=Path("oracle/adapter/simulation.rs").read_text().split("pub(crate) fn simulation(")[0]
+    (d/"simulation.rs").write_text(loan+Path("oracle/simulation.rs").read_text())
     shutil.copy("oracle/publish.rs", d)
     names=(root/"tests/names.rs").read_text()
     (d/"admission.rs").write_text("use crate as common;\n"+names[names.index("use common::encode"):names.index("#[test]")]+Path("oracle/admission.rs").read_text())
@@ -230,7 +244,7 @@ def rust(name):
         timing+"    fn boundaries(&self,sheet:&Sheet,hz:u32)->Result<(u32,Vec<(u32,usize)>),String>{\n"+
         boundary+"Ok((end,starts))}}\n"+section("aseprite","type Rect","fn unsigned(")+
         read("aseprite")[read("aseprite").index("fn unsigned("):]+
-        section("aseprite/timing","fn join_track<","fn collect_sheets(")+
+        section("aseprite/timing","fn join_track<","pub(crate) fn clips(")+"use std::collections::btree_map::Entry;\n"+
         Path("oracle/adapter/layers.rs").read_text().split("fn join(")[0])
     (d/"walk.rs").write_text(Path('oracle/walk.rs').read_text()+section('disk','fn walk(', '/// The memo:'))
     (d/"budget.rs").write_text(read("gltf_animation_budget")+
@@ -330,6 +344,20 @@ def module(name):
     return re.sub(r'(?m)^from "fields.lsrk" import .*$', '', source)
 
 
+def check_base():
+    snapshots = Path(env.get("EXACT3_SNAPSHOTS", "../../base/snapshot"))
+    if mode=="replay" and not snapshots.exists():
+        # kmutate copies only the crate to its temporary directory.
+        return
+    current=max(p for p in snapshots.iterdir() if p.name.isdecimal())
+    for f in sorted(Path("vendor/base").rglob("*")):
+        if f.is_file():
+            rel=Path(*f.parts[3:])
+            assert (current/rel).read_bytes()==f.read_bytes(), f"stale base file {f}"
+            print(f"{f} equals snapshot {current.name}", file=sys.stderr, flush=True)
+
+
+check_base()
 src = '\n'.join(module(p) for p in Path("modules").read_text().split())
 unit = d / "bake.lsrk"
 unit.write_text(src)
@@ -394,6 +422,10 @@ for group, before, after in [
         ("factcheck","ticks!=(k==2)","ticks==(k==2)"),
         ("collision","if repeated: continue","if not repeated: continue"),
         ("namecheck","if want==1 and whole:","if want==2 and whole:"),
+        ("timeline","prev[index]=first","prev[index]=index"),
+        ("getter","if kind==3 and tag==0:","if kind==2 and tag==0:"),
+        ("simulation","if row[1]==2:","if row[1]==1:"),
+        ("binding","state[7]=base/5","state[7]=base/5+1"),
         ("channel","if track==1: kind=3","if track==1: kind=2"),
         ("transaction","counters[2]=n+1","counters[2]=n+2"),
         ("shape","if value==9: dst[p+1]=116","if value==9: dst[p+1]=115"),
@@ -416,6 +448,8 @@ for group, before, after in [
         ("sprite","f[1]=as_u32(duration)","f[1]=as_u32(duration)+1"),
         ("walk","entry[0]==46","entry[0]==47"),
         ("normalize",'\t\t\tlet value=(ga_float(b:src, p:)-f32_from_bits(facts[9+j]))*scale','\t\t\tlet value=(ga_float(b:src, p:)-f32_from_bits(facts[9+j]))*scale+1.0'),
+        ("fittext","if index==0: sizes[1]","if index==5: sizes[1]"),
+        ("places4","if rem>half or","if rem>=half or"),
         ("modelstats","facts[3]=facts[3]/3","facts[3]=facts[3]/2"),
         ("sheet","let v=(a/n)|","let v=(a/n+1)|"),
         ("disk","s[2]+=1\n\t\t\ts[3]+=1","s[2]+=1\n\t\t\ts[3]+=2"),
@@ -423,6 +457,7 @@ for group, before, after in [
         ("manifest","h[3]>16384","h[3]>=16384"),
         ("resample","let weight=wx*wy","let weight=wx*wy*0.5"),
         ("pack","dst[0]=64\n\tfor i in 0..<8:","dst[0]=65\n\tfor i in 0..<8:"),
+        ("ktx","return 100+code\n\t\tstate[7]=header[1]","return 99+code\n\t\tstate[7]=header[1]"),
         ("ktx","if vk==145 or vk==146: enc=3","if vk==172 or vk==146: enc=3"),
         ("transcode","edit info:info.as_mut_slice())!=0: return -1","edit info:info.as_mut_slice())!=0: return -2"),
         ("z1digest","rgba[p]=200","rgba[p]=201"),
@@ -446,7 +481,7 @@ for group, before, after in [
     probes = [code for key,code in cases.items() if key.startswith("test_ab_"+group+"_")]
     assert probes
     probe = probes[-1] if group in ("place","pack") else probes[0]
-    if group in {"channel","transaction","shape","publish","layers","namecheck","collision","factcheck","pose","palette","curves","modelstats","motion","tree","material","memo","texturekey","ticks","sprite","keytime","sheet","normalize","disk","walk","geometry"}:
+    if group in {"fittext","places4","timeline","getter","simulation","ktx","channel","transaction","shape","publish","layers","namecheck","collision","factcheck","pose","palette","curves","modelstats","motion","tree","material","memo","texturekey","ticks","sprite","keytime","sheet","normalize","disk","walk","geometry"}:
         probe = "\n".join(probes)
     mutant = src.replace(before, after, 1) + helpers + '\n' + probe
     bad.write_text(subset(mutant))

@@ -120,7 +120,7 @@ pub fn binding(){
 pub fn layers(){
     let png=crate::encode::rgba_png(4,2,&[0;32]);
     let get=||read(SHEET.as_bytes(),&png,Seeds::default()).unwrap();
-    for variant in 0..16{
+    for variant in 0..17{
         let mut target=get();
         let mut next=get();
         match variant{
@@ -139,6 +139,9 @@ pub fn layers(){
             13=>{target.hitbox=None;target.lift=None;},
             14=>{next.hitbox=None;next.lift=None;},
             15=>{target.hitbox=None;next.lift=None;},
+            16=>{for sheet in [&mut target,&mut next]{
+                sheet.frames.clear();sheet.tags.clear();sheet.hitbox=None;sheet.lift=None;
+            }},
             _=>{}
         }
         let (x,xs)=layer_loan(&target);
@@ -158,5 +161,29 @@ pub fn layers(){
         };
         let take=if code==0{(target.hitbox.is_some()as u32-x[2])+2*(target.lift.is_some()as u32-x[3])}else{0};
         println!("layers {code} {index} {take} {} {} {} {}",words(&x),words(&y),hex(&xs),hex(&ys));
+    }
+}
+
+pub fn timelines(){
+    let png=crate::encode::rgba_png(4,2,&[0;32]);
+    for sequence in ["","a","aba","bbabca","abcabc","edcba","aabbbbcccc"]{
+        let mut names=String::new();
+        let mut ranges=vec![];
+        let mut loans=vec![];
+        for (i,c) in sequence.chars().enumerate(){
+            let name=c.to_string();
+            let p=names.len();
+            names.push_str(&name);
+            ranges.extend([p as u32,names.len()as u32]);
+            loans.push((i.to_string(),name,read(SHEET.as_bytes(),&png,Seeds::default()).unwrap()));
+        }
+        let groups=collect_sheets(loans.into_iter()).unwrap();
+        let mut expected=groups.values().map(|(file,_)|file.parse::<u32>().unwrap()).collect::<Vec<_>>();
+        let n=expected.len();
+        for (i,c) in sequence.chars().enumerate(){
+            let first=groups[&c.to_string()].0.parse::<u32>().unwrap();
+            expected.push(if first==i as u32{u32::MAX}else{first});
+        }
+        println!("timeline {n} {} {} {}",hex(names.as_bytes()),words(&ranges),words(&expected));
     }
 }

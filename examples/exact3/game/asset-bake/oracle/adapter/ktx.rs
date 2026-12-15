@@ -14,7 +14,7 @@ pub fn ingest_ktx2(bytes:&[u8],expected_srgb:bool)->Result<(Encoding,Vec<u8>),Fa
         }
     }
 }
-const KTX_ERRORS:&[&str]=&[
+pub(crate) const KTX_ERRORS:&[&str]=&[
     "",
     "header shorter than 80 bytes",
     "bad KTX2 identifier",

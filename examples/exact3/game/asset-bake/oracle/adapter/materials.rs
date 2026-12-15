@@ -31,7 +31,7 @@ fn materials(json:&Json,path:&str)->Result<(Vec<Material>,Vec<PictureSource>)>{
 }
 
 fn material_rows(json:&Json,path:&str)->Result<(Vec<u32>,Vec<u32>,Vec<u8>,Vec<PictureSource>)>{
-    let Json::Document(_,t,text)=json else{unreachable!()};
+    let Json(t,text)=json;
     let mut s=[0;4];
     let mut rows=Vec::new();
     let mut table=Vec::new();

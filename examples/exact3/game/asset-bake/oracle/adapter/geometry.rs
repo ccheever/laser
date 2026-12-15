@@ -3,7 +3,7 @@ fn model_error(code:u32)->&'static str{
 }
 
 pub(crate) fn geometry(json:&Json,bin:&[u8],path:&str,animated:bool)->Result<(BakedModel,Vec<u32>)>{
-    let Json::Document(_,t,text)=json else{unreachable!()};
+    let Json(t,text)=json;
     let (materials,table,names,pictures)=material_rows(json,path)?;
     let mut s=[0;4];
     let (mut offsets,mut desc)=(Vec::new(),Vec::new());

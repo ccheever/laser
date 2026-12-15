@@ -1,4 +1,4 @@
-    let Json::Document(_,t,text)=json else{unreachable!()};
+    let Json(t,text)=json;
     let parents=rig.iter().map(|n|n.parent).collect::<Vec<_>>();
     let origin=rig.iter().map(|n|n.source).collect::<Vec<_>>();
     let mut state=[0;6];

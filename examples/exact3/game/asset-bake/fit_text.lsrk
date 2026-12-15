@@ -1,0 +1,91 @@
+// For binary32 scaled by 10000 the significand fits in 38 bits.
+// Round the low bits to nearest even before printing. Large integers
+// are shifted in decimal so the four-place format never loses digits.
+fn ab_scaled_digits(bits: u32, edit digits: Slice[u8]) -> u32:
+	let exponent=(bits>>23)&255
+	var value=as_u64((bits&0x7fffff)|0x800000)*10000
+	var shifts: u32=0
+	if exponent<150:
+		let shift=as_u64(150-exponent)
+		if shift>38: value=0
+		else:
+			let q=value>>shift
+			let rem=value-(q<<shift)
+			let half=as_u64(1)<<(shift-1)
+			value=q
+			if rem>half or (rem==half and (q&1)!=0): value+=1
+	else: shifts=exponent-150
+	var n: u32=0
+	for j in 0..<12:
+		digits[n]=as_u8(value%10)
+		n+=1
+		value=value/10
+		if value==0 and n>=5: break
+	for i in 0..<shifts:
+		var carry: u32=0
+		let end=n
+		for j in 0..<end:
+			let x=as_u32(digits[j])*2+carry
+			digits[j]=as_u8(x%10)
+			carry=x/10
+		if carry!=0:
+			digits[n]=as_u8(carry)
+			n+=1
+	return n
+
+fn ab_places4(bits: u32, edit dst: Slice[u8], pos: u32) -> u32:
+	let x=bits&0x7fffffff
+	if x>0x7f800000: return ab_text(edit dst:, pos:, s:b"NaN")
+	var p=pos
+	if x!=bits:
+		dst[p]=45
+		p+=1
+	if x==0x7f800000: return ab_text(edit dst:, pos:p, s:b"inf")
+	var digits: FixedArray[u8,48]=fixed_new()
+	let n=ab_scaled_digits(bits:x, edit digits:digits.as_mut_slice())
+	for j in 0..<n:
+		if n-j==4:
+			dst[p]=46
+			p+=1
+		dst[p]=48+digits[n-j-1]
+		p+=1
+	return p
+
+fn ab_fit_quantity(index: u32, values,limits,extra: Slice[u32], edit dst: Slice[u8], pos: u32) -> u32:
+	var p=pos
+	if index==0:
+		p=ab_text(edit dst:, pos:p, s:b": has ")
+		p=ab_decimal(edit dst:, pos:p, value:values[0])
+		p=ab_text(edit dst:, pos:p, s:b" triangles, exceeding fit contract max ")
+		return ab_decimal(edit dst:, pos:p, value:limits[0])
+	if index==4:
+		p=ab_text(edit dst:, pos:p, s:b": foot pivot offset (")
+		for i in 0..<3:
+			if i!=0: p=ab_text(edit dst:, pos:p, s:b", ")
+			p=ab_places4(bits:values[i+4], edit dst:, pos:p)
+		p=ab_text(edit dst:, pos:p, s:b") m (distance ")
+		p=ab_places4(bits:extra[1], edit dst:, pos:p)
+		p=ab_text(edit dst:, pos:p, s:b" m) exceeds max ")
+	else:
+		if index==3:
+			p=ab_text(edit dst:, pos:p, s:b": max extent ")
+			p=ab_places4(bits:extra[0], edit dst:, pos:p)
+		else:
+			p=ab_text(edit dst:, pos:p, s:b": height ")
+			p=ab_places4(bits:values[2], edit dst:, pos:p)
+		if index==1: p=ab_text(edit dst:, pos:p, s:b" m is below fit contract min ")
+		else: p=ab_text(edit dst:, pos:p, s:b" m exceeds fit contract max ")
+	p=ab_places4(bits:limits[index], edit dst:, pos:p)
+	return ab_text(edit dst:, pos:p, s:b" m")
+
+@export_abi
+pub fn ab_fit_fault(path: Slice[u8], index: u32, values,limits,extra: Slice[u32], edit dst: Slice[u8], edit fix: Slice[u8], edit sizes: Slice[u32]) -> bool:
+	if index>4 or as_u64(dst.len)<as_u64(path.len)+384 or fix.len<96: return false
+	let p=ab_text(edit dst:, pos:0, s:path)
+	sizes[0]=ab_fit_quantity(index:, values:, limits:, extra:, edit dst:, pos:p)
+	if index==0: sizes[1]=ab_text(edit dst:fix, pos:0, s:b"decimate the mesh or raise max_triangles in the fit contract")
+	else if index==1: sizes[1]=ab_text(edit dst:fix, pos:0, s:b"export in metres or run static normalization")
+	else if index==2: sizes[1]=ab_text(edit dst:fix, pos:0, s:b"export in metres (check cm-to-m scale) or run static normalization")
+	else if index==3: sizes[1]=ab_text(edit dst:fix, pos:0, s:b"rescale the model to metres")
+	else: sizes[1]=ab_text(edit dst:fix, pos:0, s:b"re-center the model on its base or run normalize_static_record")
+	return true

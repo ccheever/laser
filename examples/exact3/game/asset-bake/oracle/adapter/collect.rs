@@ -4,7 +4,7 @@
     }
     let (mut data,mut rows)=(vec![],vec![]);
     for &(_,clip) in &all{
-        let b=encode(clip);
+        let b=simulation(std::slice::from_ref(clip),false);
         rows.extend([clip.id().0,data.len()as u64,b.len()as u64]);
         data.extend(b);
     }

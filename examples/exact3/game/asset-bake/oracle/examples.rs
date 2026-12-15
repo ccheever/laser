@@ -13,6 +13,7 @@ pub fn harvest(){
     }
     assert_eq!(exact_game_core::data::fnv1a(&verdicts),models::verdicts());
     let record=gltf::bake_at(skin::ARM,"arm.gltf",1).unwrap().record;
+    println!("binding {} {}",hex(skin::ARM),hex(&record));
     println!("modeldigest {} {} {} {}",skin::digest(),skin::model_digest(),hex(&verdicts),hex(&record));
     for n in [1,4,40]{
         let baked=bake(&game::game(n,None),&Memo::default(),Seeds::default()).unwrap();

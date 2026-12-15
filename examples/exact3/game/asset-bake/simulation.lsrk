@@ -1,0 +1,66 @@
+// Encode the validated simulation clips used for equality and publication.
+// Each input has five header words followed by channel triples, rows of
+// fourteen key words, then marker pairs. Names are concatenated in order.
+fn ab_clip_text(names: Slice[u8], n: u32, edit state: Slice[u32], edit dst: Slice[u8]) -> bool:
+	let p=state[0]
+	if p>names.len or n>names.len-p: return false
+	let start=ga_put(edit b:dst, p:state[1], v:n)
+	state[1]=ga_copy(edit dst:, p:start, src:names.tail(p).take(n))
+	state[0]=p+n
+	return true
+
+fn ab_clip_key(row: Slice[u32], p: u32, edit dst: Slice[u8]) -> u32:
+	var end=ga_put(edit b:dst, p:, v:row[0])
+	for i in 0..<4: end=ga_put(edit b:dst, p:end, v:row[2+i])
+	end=ga_put(edit b:dst, p:end, v:row[1])
+	if row[1]==2:
+		for i in 0..<8: end=ga_put(edit b:dst, p:end, v:row[6+i])
+	return end
+
+fn ab_write_clip(names: Slice[u8], words: Slice[u32], edit state: Slice[u32], edit dst: Slice[u8]) -> bool:
+	let at=state[2]
+	if words.len-at<5: return false
+	let channels=words[at+2]
+	let markers=words[at+3]
+	let root=words[at+4]
+	if not ab_clip_text(names:, n:words[at], edit state:, edit dst:): return false
+	state[1]=ga_put(edit b:dst, p:state[1], v:words[at+1])
+	state[1]=ga_put(edit b:dst, p:state[1], v:channels)
+	var i=at+5
+	for j in 0..<channels:
+		if words.len-i<3: return false
+		if not ab_clip_text(names:, n:words[i], edit state:, edit dst:): return false
+		let n=words[i+2]
+		state[1]=ga_put(edit b:dst, p:state[1], v:words[i+1])
+		state[1]=ga_put(edit b:dst, p:state[1], v:n)
+		i+=3
+		if n>(words.len-i)/14: return false
+		for k in 0..<n:
+			state[1]=ab_clip_key(row:words.tail(i), p:state[1], edit dst:)
+			i+=14
+	state[1]=ga_put(edit b:dst, p:state[1], v:markers)
+	for j in 0..<markers:
+		if words.len-i<2: return false
+		state[1]=ga_put(edit b:dst, p:state[1], v:words[i])
+		if not ab_clip_text(names:, n:words[i+1], edit state:, edit dst:): return false
+		i+=2
+	let p=state[1]
+	state[2]=i
+	dst[p]=0
+	state[1]=p+1
+	if root!=GA_NONE:
+		dst[p]=1
+		state[1]=ga_put(edit b:dst, p:p+1, v:root)
+	return true
+
+@export_abi
+pub fn ab_simulation(names: Slice[u8], words: Slice[u32], count: u32, vector: bool, edit dst: Slice[u8]) -> u32:
+	let cap=as_u64(names.len)+4*as_u64(words.len)+as_u64(count)+4
+	if cap>4294967295: return GA_NONE
+	if as_u64(dst.len)<cap: return as_u32(cap)
+	var state: FixedArray[u32,3]=fixed_new()
+	if vector: state[1]=ga_put(edit b:dst, p:0, v:count)
+	for i in 0..<count:
+		if not ab_write_clip(names:, words:, edit state:state.as_mut_slice(), edit dst:): return GA_NONE
+	if state[0]!=names.len or state[2]!=words.len: return GA_NONE
+	return state[1]

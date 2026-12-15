@@ -80,3 +80,6 @@ vendor/game/clips/clip.lsrk
 channels.lsrk
 escape.lsrk
 shape.lsrk
+picture_bake.lsrk
+simulation.lsrk
+fit_text.lsrk

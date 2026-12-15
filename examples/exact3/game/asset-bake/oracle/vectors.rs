@@ -9,6 +9,7 @@ mod walk;
 mod motion;
 mod palette;
 mod examples;
+mod simulation;
 mod admission;
 mod publish;
 mod skin;
@@ -53,6 +54,7 @@ fn main() {
     disk::harvest();
     sprite::harvest();
     sprite::layers();
+    sprite::timelines();
     sprite::binding();
     bake::harvest();
     bake::shapes();
@@ -65,6 +67,7 @@ fn main() {
     palette::harvest();
     examples::harvest();
     examples::bundles();
+    simulation::harvest();
     admission::harvest();
     publish::harvest();
     pose::harvest();
@@ -73,6 +76,7 @@ fn main() {
     model_facts::harvest();
     resample::harvest();
     document::harvest();
+    document::getters();
     document::accessors();
     document::budgets();
     settings::harvest();

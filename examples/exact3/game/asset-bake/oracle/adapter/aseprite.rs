@@ -37,7 +37,7 @@ fn why(t:&[u32],text:&[u8],s:&[u32],code:u32)->String{
 }
 
 pub(super) fn read(json:&[u8],png:&[u8],seeds:Seeds)->Result<Sheet,String>{
-    let Json::Document(_,t,text)=gltf_json::parse(json)? else{unreachable!()};
+    let Json(t,text)=gltf_json::parse(json)?;
     let mut s=[0;14];
     let req=ab_bridge::ab_sheet_read(&t,&text,0,0,true,&mut s,&mut [],&mut [],&mut [],&mut []).unwrap();
     if req!=250{return Err(why(&t,&text,&s,req));}

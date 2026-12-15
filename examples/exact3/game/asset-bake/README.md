@@ -27,7 +27,7 @@ unpublished output. Text is UTF-8, indices are u32 and byte totals are u64.
 | compress::ENCODER_VERSION, KTX2_MAGIC, encode_chain, ingest_ktx2 | AB_ENCODER_VERSION, AB_KTX2_MAGIC, ab_encode_chain, ab_ingest_ktx2 | Compressor owns level admission, order and payload |
 | compress::astc_void_extent, encode_astc_4x4, encode_astc_8x8, encode_bc7_mode6 | ab_astc_void_extent, ab_encode_astc_4x4, ab_encode_astc_8x8, ab_encode_bc7_mode6 | Compressor owns endpoint search, weights and packing |
 | facts::ModelFacts (animated, bytes, vertices, triangles, parts, materials, nodes, pictures, clips, bounds_min, bounds_max, extents, foot_pivot_offset), baked_model_facts, model_facts, normalize_static_record | AbModelFacts, ab_baked_model_facts, ab_model_facts, ab_normalize_static_record | Geometry scan owns bounds and transformed copy |
-| facts::FitContract (min_height_m, max_height_m, max_extent_m, max_triangles, max_foot_pivot_offset_m), check | AbFitContract, ab_fit_check | Caller lends limits, checker accumulates faults |
+| facts::FitContract (min_height_m, max_height_m, max_extent_m, max_triangles, max_foot_pivot_offset_m), check | AbFitContract, ab_fit and ab_fit_fault | Caller lends limits, checker accumulates faults |
 | facts::WavFacts (rate, channels, frames, duration_seconds, peak, full_scale_samples, loop_seam_delta), wav_facts | AbWavFacts, ab_wav_facts | Sample scan owns extrema, seam and counters |
 | gltf::BakedModel (record, pictures, clips), PictureSource (path, srgb), name, bake, bake_at | AbBakedModel, AbPictureSource, ab_picture_name, ab_gltf_bake, ab_gltf_bake_at | Model importer owns JSON, accessors, motion budget, output and references |
 | inflate::adler32, zlib | ab_adler32, ab_zlib | Inflater owns bit position, Huffman tables, history and checksum |
@@ -62,7 +62,7 @@ and document loading, nearest, place and wav_facts. The latest changes
 also replace settings parsing, accessor operations, animation preflight,
 compression, KTX2 admission, mip resampling, transcoding, layout,
 model fit and normalization, directory traversal and publication. Rust supplies
-storage, converts samples to i16 and projects the parsed tree. See the
+storage, converts samples to i16 and exposes K tape offsets. See the
 coverage table for the last fully measured subset. Run
 `./check.sh portable` to harvest and produce portable evidence in
 scratch. All adapter and oracle lines are excluded from ported code.
@@ -89,4 +89,9 @@ ab_collect_clips decides clip sharing and conflict. ab_join_layers
 decides which layer channels to take. ab_mesh_skins and ab_mesh_bindings
 map geometry to the joint palette. ab_check_channel delegates the
 per-key and cubic bounds to the vendored clips code.
-Scaffolding includes 1925 lines under oracle/adapter and 3407 lines directly under oracle.
+ab_picture_bake sizes the decode buffers and builds the record in place
+for RGBA. ab_restore requests memo and record reads. ab_timelines
+selects sheet tag order. ab_member, ab_children and ab_scalar read
+JSON offsets directly. ab_fit_fault writes fit diagnostics.
+
+Scaffolding includes 2057 lines under oracle/adapter and 3670 lines directly under oracle.
