@@ -387,8 +387,8 @@ separate process launches in bytes. Lower is better.
 |---|---:|---:|---:|---:|
 | [Repeat template and lookup](oracle/repeat-template.csv) | -26.87% | -30.08 to -12.61% | 3080192 | 2736128 |
 | [Block edit](oracle/block.csv) | +10.07% | -5.73 to +30.30% | 5095424 | 5144576 |
-| [Alignment](geometry/oracle/alignment.csv) | +204.07% | +110.03 to +208.84% | 2605056 | 2605056 |
-| [Geometry substitutions only](geometry/oracle/solve.csv) | +5.68% | +4.15 to +6.24% | 3817472 | 3866624 |
+| [Alignment](oracle/baselines/geometry/alignment.csv) | +204.07% | +110.03 to +208.84% | 2605056 | 2605056 |
+| [Geometry substitutions only](oracle/baselines/geometry/solve.csv) | +5.68% | +4.15 to +6.24% | 3817472 | 3866624 |
 | [Joined grid solve](oracle/baselines/occupancy/joined-solve.csv) | +26.29% | +15.75 to +33.77% | 3817472 | 3833856 |
 
 The [line call](oracle/baselines/occupancy/line-placement.csv) took 144.32% longer at the median
@@ -521,9 +521,68 @@ same tested layout snapshot as c8feb31a0. Upstream later added a bad-ID
 diagnostic to the API length resolver. The grid join uses the earlier
 snapshot with validated IDs. The shared types are identical.
 
-The [new joined sample](oracle/joined-solve.csv) at 737ee4492 showed
+The [joined sample](oracle/baselines/track-bounds/joined-solve.csv) at 737ee4492 showed
 +33.75% median elapsed time, with ranks 4 and 12 at +14.42% and +55.87%.
 The Rust control changed by -0.02% at the median. Median process peak
 RSS was 3,850,240 bytes for Rust and 3,915,776 for K. The [raw RSS
-values](oracle/joined-solve.json) include three launches per arm. Keep
+values](oracle/baselines/track-bounds/joined-solve.json) include three launches per arm. Keep
 the same decision on adoption.
+
+### Native geometry bounds
+
+The joined adapter now calls K for cyclic baselines, stretch clamping
+and fit width. The API resolves raw lengths and padding. K selects the
+physical height axis and decides whether a baseline is cyclic. K owns
+the bound order, keyword handling, gutter adjustment, clamping and
+choice of diagnostic. The earlier scalar fixture used -1 and -2 to mean
+missing and failed. Both are legal raw sizes. An independent status
+nibble per reply carries presence or the diagnostic and leaves all
+32 value bits available. Zero remains a valid diagnostic tag.
+
+The first replay of the new signature with the old vectors stopped at
+`AssertionError` on `len(labels)==len(args)`. Reharvesting preserved
+every old result in order within its operation. Six new combinations
+exercise both fit and clamp with raw -1, raw -2, NaN, infinity and two
+competing failures. The test now builds the actual native geometry
+adapter and requires its entire output to equal the Rust harvest. This
+checks the adapter's projection and result conversion in addition to
+the direct K replay. All 3,046 rows matched, covering 10,372 comparisons.
+
+The remaining geometry integration needs two loans. The public Rust
+AspectRatio in layout/api/src/ratio.rs has private width and height.
+An accessor in the API overlay could supply both authored words to the
+frame. The frame must also lend the live tree to the natural-height
+walk. Copying the unbounded test tree before the 64-child decision
+would break its work bound. Keep these paths at rung 2.
+
+The d45a2a5d3 API changed malformed calculation ID handling. A scratch
+snapshot containing its percentage, calculation and resolve sources
+passed the Rust-independent build, all 22 geometry groups at the
+previous boundary and the 229 and 91 extended provider checks with
+124 and 96 owner runs. The integration keeps the tested 95645d51d
+snapshot. The frozen layout types match both revisions.
+
+The clean combined check uses the archive at 737ee4492. The later
+track precision case and the bounds adapter extend its test inputs.
+The follow-up rebuilt the native owners, verified the imports and
+joined archive, reran the entire geometry check and both provider
+suites, and ran the combined grid and block tests in a new Cargo
+target. The original checks for names, tracks, placement and sizing
+use identical production sources. The track extension adds one test
+to the earlier 228, and the geometry extension adds three calls to
+the earlier fourteen. The two additional ignored cases also ran on
+the combined overlay and the Rust tree. The cancellation case passed.
+The incremental case reported ``assertion `left == right` failed: uncached seed 1`` on both. The [two printed trees](tracks/oracle/uncached-seed-1.txt)
+were byte-identical between runs, with SHA-256
+`02dd653b6d47f69036308b46e6ecb43d84a9a0cbff1f68cd2c48bf314460cead`.
+
+| Workload with the new geometry adapter | Median time change | Ranks 4 to 12 | Rust RSS | K RSS |
+|---|---:|---:|---:|---:|
+| [Alignment](geometry/oracle/alignment.csv) | +210.18% | +209.40 to +222.27% | 2572288 | 2572288 |
+| [Geometry only](geometry/oracle/solve.csv) | +7.58% | +5.62 to +13.38% | 3801088 | 3817472 |
+| [Joined solve](oracle/joined-solve.csv) | +35.52% | +33.51 to +36.12% | 3866624 | 3948544 |
+
+These are 15 alternating pairs with three peak RSS launches per arm,
+in bytes. The median Rust controls changed by +0.01%, -0.73% and
+-0.38%. The integrated checksum was 497889993107205888 for each pair.
+The regressions still rule out adoption.

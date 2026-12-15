@@ -65,6 +65,15 @@ def validate(rust, names):
             assert stress['rung1']==run['rung1']
     integration = data['rung3']
     coverage = rows('coverage.csv', ',')
+    index = {r['rust_path']:r for r in coverage}
+    for group in ('geometry', 'place'):
+        local = rows(Path(group)/'coverage.csv', ',')
+        assigned = next(r['paths'] for r in rows('GROUPS.tsv') if r['group']==group)
+        assert sorted(assigned.split(','))==sorted(r['rust_path'] for r in local)
+        for row in local:
+            other = index[row['rust_path']]
+            for key in ('rust_lines','kind','status','rung','notes'):
+                assert row[key]==other[key],(group,key)
     complete = {r['rust_path'] for r in coverage if r['kind']=='src' and r['rung']=='3'}
     assert complete == set(integration['bypassed'])
     partial = {r['rust_path'] for r in coverage if r['kind']=='src' and r['status']=='partial'}
