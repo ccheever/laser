@@ -8,7 +8,7 @@ from pathlib import Path
 from collections import Counter
 import difflib, hashlib, json, os, re, shutil, subprocess, sys
 
-work=Path(os.environ["CARGO_TARGET_DIR"]).resolve()/"delivery-verified"
+work=Path(os.environ["CARGO_TARGET_DIR"]).resolve()/"delivery-audit"
 cwd=work/"trace"
 cwd.mkdir(exist_ok=True)
 env=dict(os.environ,TMPDIR=str(cwd))
@@ -137,6 +137,6 @@ if __name__=="__main__":
                 (work/"trace-progress").write_text(f"{i+1}/{len(probes)}\n")
                 print(i,len(probes),flush=True)
     if len(sys.argv)==1:
-        Path("oracle/journey.jsonl").write_text("".join(json.dumps(r)+"\n" for r in rows))
+        (work/"journey.jsonl").write_text("".join(json.dumps(r)+"\n" for r in rows))
     print(json.dumps(dict(scenarios=len(rows),errors=len(probes),crashes=len(probes),
                           cancellation=1,requests=dict(Counter(p[0] for p in probes)))))

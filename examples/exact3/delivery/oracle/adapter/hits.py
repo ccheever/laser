@@ -52,5 +52,5 @@ def compare(work,rust,baseline,result):
             if stats["passed"]!=stats["observed"]:
                 raise MissingCall((file,stats))
     assert sum(s["observed"] for s in counts.values())>0
-    Path("oracle/cases.tsv").write_text("\n".join(out)+"\n")
+    (work/"cases.tsv").write_text("\n".join(out)+"\n")
     return counts

@@ -4,7 +4,7 @@ from pathlib import Path
 import os,shutil,sys,tempfile
 sys.path.insert(0,str(Path(__file__).parent/"adapter"))
 from overlay import install
-rust=Path(os.environ.get("RUST_TREE") or Path(os.environ["LANE_ROOT"])/"rust")
+rust=Path(os.environ["RUST_TREE"])
 
 
 def lines(files):
