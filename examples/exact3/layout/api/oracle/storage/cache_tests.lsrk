@@ -1,0 +1,30 @@
+// Exercise the graph's actual key projection and the observation
+// producer before and after transfer to the live job's page.
+pub fn test_la_saved_cache_planes() -> bool:
+	var pages: Arena[LaPageSlot]=arena_new(0)
+	var words: Arena[u64]=arena_new(0)
+	var clock=la_cache_clock(session: 22, generation: 13)
+	var loan=la_cache_lease(clock:, node: 5, slot: 0)
+	if not la_cache_reserve(edit slots: pages, edit words:): return false
+	var graph: FixedArray[u64, 132]=fixed_new()
+	var obs: FixedArray[u64, 74]=fixed_new()
+	var event: FixedArray[u64, 28]=fixed_new()
+	var effects: FixedArray[u64, 19]=fixed_new()
+	let key=LaFragmentKey(space: 17, epoch: 0x100000005)
+	graph[0]=la_graph_pair(hi: 2, lo: key.space)
+	graph[1]=key.epoch
+	graph[2]=la_graph_pair(hi: 3, lo: 47)
+	event[9]=47
+	event[10]=5
+	if not la_layout_job_record_observation(edit row: obs.as_mut_slice(), e: event.as_slice(), edit ops: effects.as_mut_slice()): return false
+	if effects[2]!=1 or effects[3]!=0x20000002f: return false
+	if la_cache_exchange(edit slots: pages, edit words:, edit clock:, edit loan:, take: false, observed: true, edit data: graph.as_mut_slice(), edit obs: obs.as_mut_slice())!=1: return false
+	if graph[0]!=0 or obs[13]!=0: return false
+	if not la_cache_find(slots: pages, words:, edit loan:, edit data: graph.as_mut_slice(), edit obs: obs.as_mut_slice()): return false
+	let hit=la_node_cache_lookup(data: graph.as_slice(), solver: 1, kind: 0, key:)
+	if not hit.present or hit.fragment!=47 or hit.proof!=3 or obs[13]!=(LA_OBS_SOME|as_u64(hit.fragment)): return false
+	if la_node_cache_lookup(data: graph.as_slice(), solver: 0, kind: 0, key:).present: return false
+	if la_cache_exchange(edit slots: pages, edit words:, edit clock:, edit loan:, take: true, observed: false, edit data: graph.as_mut_slice(), edit obs: obs.as_mut_slice())!=3: return false
+	effects[2]=0
+	la_observed_node_release_all(edit row: obs.as_mut_slice(), edit ops: effects.as_mut_slice())
+	return obs[13]==0 and effects[2]==1 and effects[3]==0x40000002f
