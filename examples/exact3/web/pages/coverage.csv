@@ -1,9 +1,9 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/head.rs,517,src,partial,2,common.lsrk head.lsrk rows.lsrk,K emits helper and rows and commits URL state. Rust reserves storage and still boots nodes and edits the typed route table.
-web/src/native_route.rs,902,src,partial,2,native_route.lsrk head.lsrk static_pages.lsrk,K walks expressions and propagates writes. Rust supplies snapshot and opcode facts plus traversal and probe execution and the final reason map.
-web/src/static_pages.rs,327,src,partial,2,root.lsrk common.lsrk static_pages.lsrk rows.lsrk,K owns path and row writers and collision and continuity checks. Rust still traverses plans and owns publication vectors and some diagnostics.
+web/src/head.rs,517,src,partial,2,common.lsrk head.lsrk rows.lsrk,K schedules visits and admission and writes helpers and ordered rows. Rust boots and walks views and owns storage and serde_json::Value table edits.
+web/src/native_route.rs,902,src,partial,2,native_route.lsrk head.lsrk static_pages.lsrk,K orders probes and chooses effect and settlement winners. Rust owns view traversal and Scope evaluation and Serialize for Reason and SlotReason and LinkEffect and NodeLocation.
+web/src/static_pages.rs,327,src,partial,2,root.lsrk common.lsrk static_pages.lsrk rows.lsrk,K decodes segments and exchanges path requests and writes rows. Rust retains exact_route::Table serialization and serde_json::Value manifest and row conversion plus markup and region services and publication.
 web/tests/headings.rs,95,test,replayed,2,head.lsrk static_pages.lsrk,All 3 cases captured and linked. All passed.
-web/tests/pages.rs,158,test,partial,0,head.lsrk static_pages.lsrk,Explicitly ran ignored first paint through K. Four direct engine and location cases passed without calling pages.
+web/tests/pages.rs,158,test,replayed,1,vendor/location/interface.lsrk head.lsrk static_pages.lsrk,Four active cases reached native K location in a separate overlay. The ignored first paint passed in a separate linked pages run. No cross-target differential claim for the location overlay.
 web/tests/root-route.rs,91,test,replayed,2,head.lsrk native_route.lsrk static_pages.lsrk,One case captured and linked. Passed.
 web/tests/root-static.rs,694,test,replayed,2,head.lsrk native_route.lsrk static_pages.lsrk,All 9 cases captured and linked. Eight passed. Both builds failed the same 3055/3054 Brotli assertion. Only differential credit.
 web/tests/static_data_pages.rs,1436,test,replayed,2,head.lsrk native_route.lsrk rows.lsrk static_pages.lsrk,All 13 cases including app_imports captured and linked. All passed.

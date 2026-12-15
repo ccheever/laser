@@ -116,7 +116,7 @@ def main():
             print('benchmark process peak RSS bytes',rss)
             Path('oracle/baseline.txt').write_text('\n'.join(rows)+'\npeak_rss_bytes '+rss+'\n')
             return
-    import fragments, observed, known
+    import fragments, observed, known, limits
     if mode not in ['k','replay']:
         fragments.harvest(work,run,mode)
         known.harvest(work,run,mode)
@@ -126,7 +126,7 @@ def main():
         g=stage['grammar']
         assert g['valid']>=1000000 and g['invalid']>0
         assert g['lists'] and g['absent'] and g['lists']+g['absent']==g['valid']+g['invalid']
-    tests = '\n'.join([cases(),fragments.vectors(literal),observed.vectors(literal),known.vectors(literal),Path('oracle/private.lsrk').read_text()])
+    tests = '\n'.join([cases(),fragments.vectors(literal),observed.vectors(literal),known.vectors(literal),limits.width_test(text),Path('oracle/private.lsrk').read_text()])
     stage['admissions']=len(Path('oracle/known.tsv').read_text().splitlines())
     stage['fragments']=len(Path('oracle/fragment.tsv').read_text().splitlines())
     stage['observed']=len(Path('oracle/observed.tsv').read_text().splitlines())
