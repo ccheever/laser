@@ -1280,3 +1280,24 @@ pub(super) fn alias_sources(id: u32, deriving: u32, kind: u32, linked: bool) -> 
     }
     flags
 }
+
+pub(super) fn time_stage(
+    current: Option<&crate::live_time::TimeContext>,
+    next: Option<&crate::live_time::TimeContext>,
+) -> bool {
+    let epoch = |ctx: &crate::live_time::TimeContext| ctx.epoch_at_zero.to_bits();
+    let offset = |ctx: &crate::live_time::TimeContext| ctx.utc_offset.to_bits();
+    let stage = native::ffi::cp_session_time_stage(
+        current.is_some(), next.is_none(),
+        current.map_or(0, epoch), next.map_or(0, epoch),
+        current.map_or(0, offset), next.map_or(0, offset),
+        current.map_or(&[][..], |v| v.locale.as_bytes()),
+        next.map_or(&[][..], |v| v.locale.as_bytes()),
+        current.map_or(&[][..], |v| v.time_zone.as_bytes()),
+        next.map_or(&[][..], |v| v.time_zone.as_bytes()),
+    ).unwrap();
+    if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+        std::eprintln!("K time {} {} {}", current.is_some() as u8, next.is_none() as u8, stage as u8);
+    }
+    stage
+}

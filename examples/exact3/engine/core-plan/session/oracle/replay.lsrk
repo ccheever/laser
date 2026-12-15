@@ -59,6 +59,12 @@ fn cp_session_abi_trace(op: u32, key: Slice[u8], args: Slice[u64], edit msg: Sli
 		msg[0]=as_u64(cp_session_slot_source(local: (bits&1)!=0, owned: (bits&2)!=0, readable: (bits&4)!=0, changed: (bits&8)!=0, pending: (bits&16)!=0))
 	else if op==84:
 		msg[0]=as_u64(cp_session_alias(id: as_u32(msg[0]), deriving: as_u32(msg[1]), alias: as_u32(msg[2]), linked: msg[3]!=0))
+	else if op==85:
+		let a=as_u32(args[0])
+		let b=a+as_u32(args[1])
+		let c=b+as_u32(args[2])
+		if cp_session_time_stage(live: msg[0]!=0, tick: msg[1]!=0, old_epoch: msg[2], new_epoch: msg[3], old_offset: msg[4], new_offset: msg[5], old_locale: key.take(a), new_locale: key.tail(a).take(b-a), old_zone: key.tail(b).take(c-b), new_zone: key.tail(c)): msg[0]=1
+		else: msg[0]=0
 	else: return 8
 	return answer
 

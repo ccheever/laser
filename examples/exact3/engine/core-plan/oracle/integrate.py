@@ -281,6 +281,11 @@ def adapted_session(work, dest, env, records):
             raise RuntimeError(f"alias decision mismatch {id} {deriving} {kind} {linked} {result}")
     item.update(slot_sources=dict(Counter(v for b,v in slot_reads)),
                 alias_sources=dict(Counter(v for *_,v in alias_reads)))
+    time_stages = re.findall(r"^K time (\d) (\d) (\d)$", log, re.M)
+    requested = [v for live,tick,v in time_stages if live=="1" and tick=="0"]
+    if "00101" not in "".join(requested):
+        raise RuntimeError(f"missing countdown transitions {time_stages}")
+    item.update(time_contexts=len(requested), time_stages=requested.count("1"))
     guards = {tuple(r[4].split(",")): r[6] for r in
               (line.split("\t") for line in expected.splitlines()) if r[1] == "79"}
     observed = re.findall(r"^K guard (\d) (\d) (\d) (\d) (\d) (\d+)$", log, re.M)

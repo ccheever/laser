@@ -1247,3 +1247,18 @@ and produced the same census hash as the index and catalogue runs.
 The stage exited 1 with “Integration did not pass. See rung 3.”
 The compiler changed during clocks. The combined run cannot serve
 as a single-pin result beyond the completed bytecode stage.
+
+## Time staging and Update 5
+
+The mounted comparison through op 85 passed 4,107 operations, routes
+5/5, state 2/2, regions 34/34 and eight selected tests including the
+midnight rounding case. The cost phases passed four with one ignored.
+The retained readings were 153,788 and 81,681,964 bytes. The clocks
+adapter supplies live-time staging from the group source in this
+build. Rust still owns the core publication and settings callbacks.
+
+I refreshed 440 dependency files and adjusted the callback widths.
+With compiler 91ed8193 the new eleven-group join passed 10/10 and
+certified 5,856/11,548 sites. The index trace certified 662/1,323 and
+passed 36 tests on each target. See BLOCKERS.md for the failed
+owner check during the switch.

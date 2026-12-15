@@ -509,3 +509,14 @@ EDITS.update({
     "read_new_link": ("if linked and alias==2: flags+=2", "if alias==2: flags+=2"),
     "read_new_combined": ("if linked and alias==2: flags+=2", "if linked and alias==2: flags=2"),
 })
+
+EDITS.update({
+    'time_new_live': ('if not live: return false\n\tif tick', 'if live: return false\n\tif tick'),
+    'time_new_tick': ('if tick: return true', 'if tick: return false'),
+    'time_new_epoch': ('if f64_from_bits(old_epoch)!=f64_from_bits(new_epoch)', 'if old_epoch!=new_epoch'),
+    'time_new_offset': ('if f64_from_bits(old_offset)!=f64_from_bits(new_offset)', 'if old_offset!=new_offset'),
+    'time_new_locale': ('not old_locale.eq_at(0, new_locale)', 'false'),
+    'time_new_zone': ('not old_zone.eq_at(0, new_zone)', 'false'),
+    'time_new_len': ('old_locale.len!=new_locale.len or not old_locale', 'not old_locale'),
+    'time_new_width': ('old_zone.len!=new_zone.len or not old_zone', 'not old_zone'),
+})

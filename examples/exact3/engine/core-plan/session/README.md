@@ -658,3 +658,11 @@ Op 84 returns a two-bit request for an existing derive. Bit 0 waits
 on the reserved forward source for an alias to a later derive. Bit 1
 requests a projection from linked data. If the projection is missing,
 the callback reads the original slot. An absent derive returns 8.
+
+## Time context
+
+Op 85 stages a presentation turn for a live time when the context
+changes or a tick is due. It compares the epoch and offset as f64 and
+the locale and zone as separate UTF-8 loans. The adapter supplies the
+clocks group's K formatter and live-time logic through the same ABI.
+The host still commits the core turn and publishes the name table.

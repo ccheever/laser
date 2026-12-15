@@ -951,3 +951,18 @@ wait or projection. The other branches have isolated evidence.
 Eleven targeted edits and all eight sampled gate and intent faults
 were caught. The first intents sampling run exhausted shared storage
 during copy. The recorded samples use the successful fresh run.
+
+## Live time context
+
+For op 85, 240 comparisons against Rust PartialEq include NaN, signed
+zero, unequal lengths, Unicode and a slash at the boundary between two
+strings. A cache key that concatenates those strings loses information.
+A countdown mounted in a real session observed five requests and two
+changes, at 1,000 ms and 2,000 ms. The first overlay build failed E0433
+because turns.rs needs super::port. With that fix the mounted run
+matched all 4,107 operations, SHA-256
+3803f9bf9e9ddb7c91855a16310987b53c0818a68f0daf05df546d6fd193ad51.
+The 9d7587d8 replay passed 242 cases per target and all eight targeted
+faults were refused. The next vendor refresh widened evaluator frame
+positions. The adapter now passes a u64 position and the return
+instruction retains its original width.

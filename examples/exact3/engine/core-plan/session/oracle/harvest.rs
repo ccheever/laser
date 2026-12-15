@@ -161,6 +161,7 @@ fn main() {
     timer_views();
     inherited_timers();
     live_completions();
+    context_turns();
     site_views();
     delivered_args();
     arithmetic_turns();

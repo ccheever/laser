@@ -239,6 +239,7 @@ def install(root):
     install_spend(directory / "settlement.rs")
     install_guard(directory / "settlement.rs")
     install_intents(state, directory / "actions.rs")
+    install_live_time(root, state, directory / "turns.rs")
     replace(hooks, "    fn component_use_chain(", "slot: SlotId) -> Vec<u32>",
             "    pub fn component_use_chain(&self, ")
     replace(hooks, "        let digits = |text: &str|", "\n    }",
@@ -799,3 +800,33 @@ def install_intents(state, actions):
             code => panic!("write admission status {code}"),
         }
 """)
+
+
+def install_live_time(root, state, turns):
+    # Preserve the original live_time unit tests. Give the provider
+    # access to the clocks exports of the same session ABI.
+    path = root / "src/live_time.rs"
+    original = path.read_text()
+    marker = "#[cfg(test)]\nmod tests"
+    assert original.count(marker) == 1
+    provider = Path(__file__).resolve().parents[3] / "clocks/oracle/adapter/live_time.rs"
+    source = provider.read_text()
+    assert source.count("clock_abi as k") == 1
+    path.write_text(source.replace("clock_abi as k", "state::clock_abi as k")
+                    + "\n" + original[original.index(marker):])
+    replace(state, "mod port;", "\n", "mod port;\npub(crate) use port::native::ffi as clock_abi;")
+    for start, next_context, skipped in [
+        ("    pub fn set_time_context(", "Some(&next_ctx)", "false"),
+        ("    pub(super) fn tick_live_times(", "None", "Vec::new()"),
+    ]:
+        source = turns.read_text()
+        body = source.index("        let Some(state)", source.index(start))
+        end = source.index("        let mut names =", body)
+        code = f"""        let live = self.state.as_ref().and_then(|s| s.live_times.as_deref());
+        if !super::port::time_stage(live.map(|lt| &lt.context), {next_context}) {{
+            return Ok({skipped});
+        }}
+        let state = self.state.as_mut().unwrap();
+        let lt = state.live_times.as_deref().unwrap();
+"""
+        turns.write_text(source[:body] + code + source[end:])

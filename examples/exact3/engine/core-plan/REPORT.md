@@ -10,7 +10,7 @@ and mutable arena loans still require a join. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead owns index
-and session, 1,741 and 2,111 production K lines respectively. All twenty
+and session, 1,741 and 2,123 production K lines respectively. All twenty
 other groups can start from the published interfaces and linked slices.
 Nine collaborator directories have landed through 0b618a2e6. The
 lead answered their notes without changing the shared layout. All
@@ -41,8 +41,8 @@ The full evaluator, arbitrary values, hooks, admission, mounted graph, resource 
 layout turns still use Rust. See the two group READMEs.
 
 ## Checks
-The table below records the last completed checks on 9d7587d8.
-The 91ed8193 rerun is in progress.
+Index, session and joined replay are on 91ed8193. The mounted
+comparison and targeted faults below ran before the pin change.
 
 | Check | Result | Scope |
 |---|---|---|
@@ -50,14 +50,14 @@ The 91ed8193 rerun is in progress.
 | Index scalars | 1/1 and Node | 54 Rust vectors |
 | Index owner | 36/36 native and wasm32 | 2,198 operations in 31 traces plus five private tests |
 | Native index surface | seven fingerprints, 18 thread samples, 187 membership operations, 505 measurement and geometry calls, 12 preview edits, two refused replacements and nine error displays matched | Original indexed, splice, resize and anchor observations |
-| Session owner | 240/240 native and wasm32 | 3,866 operations in 195 traces plus 45 private tests |
-| Session portable subset | Node passed | 225 launch and modal cases |
-| Native session adapter | 3,866/3,866 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and scalar actions |
-| Joined graph | 10/10 | Eleven groups through op 84 on base 006 with the upstream static site archive |
+| Session owner | 242/242 native and wasm32 | 4,107 operations in 197 traces plus 45 private tests |
+| Session portable subset | Node passed | 226 launch and modal cases |
+| Native session adapter | 4,107/4,107 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and scalar actions |
+| Joined graph | 10/10 | Eleven groups through op 85 on base 006 with the upstream static site archive |
 | Repository gate | Passed | 22/22 budget tests, issue checks and 1,978 references in 299 LLP documents |
 
-Lean certified 660/1,323 sites on the index trace, 2,261/3,310 on the
-session trace and 5,826/11,528 on the joined helpers. Focused replay evidence is separate from the
+Lean certified 662/1,323 sites on the index trace, 2,604/3,886 on the
+session trace and 5,856/11,548 on the joined helpers. Focused replay evidence is separate from the
 older full evidence. Seven targeted mutations for replacement and
 splice work and four more for the end buffers and resize failed as expected. All ten preview mutations and eight measurement and splice mutations were detected. All eleven
 targeted end, rollback and visit mutations were detected. All five error formatting mutations, seven resource visibility changes, six page failure changes and two journal rollback changes were caught. The earlier 1,059-call command slice
@@ -387,3 +387,21 @@ cost tests and ignored six. Both candidate hashes still start with
 The toolchain changed during clocks and the joined owner build
 reported a Lean cutpoint failure beginning with base_scale10.
 The earlier stage results remain attributed to 9d7587d8.
+
+## Clock contexts and compiler 91ed8193
+
+Op 85 matched 240 comparisons and the mounted countdown staged two
+of five calls. The initial Rust build failed with E0433 in turns.rs.
+Qualifying the parent module fixed it. The adapter matched all 4,107
+operations. Routes passed 5/5, state 2/2 and regions 34/34. Eight
+individual cases passed including the midnight edge. Four cost phases
+passed and one was ignored. The retained readings were 153,788 and
+81,681,964 bytes. All eight targeted mutations were caught.
+
+On Update 5 the standalone session and both replay targets passed.
+The joined build passed all ten steps after refreshing the evaluator,
+plan schema and launch sources. The previous mixed-pin clocks run
+reported "rustc-LLVM ERROR: IO failure on output stream: No space
+left on device" and a linker bus error building the dependent examples.
+I released disposable ELF executables from older scratch runs. The
+original failed log and compiler caches are retained.
