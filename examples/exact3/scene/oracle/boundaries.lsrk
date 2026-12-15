@@ -96,3 +96,17 @@ fn test_scene_boundary_vector_build() -> bool:
 	tags[1]=1
 	if scene_feature_tables(tags: tags.as_slice(), mask: 0, refresh: true, edit kept: kept.as_mut_slice())!=1: return false
 	return scene_feature_tables(tags: tags.as_slice(), mask: 1, refresh: true, edit kept: kept.as_mut_slice())==-1
+
+@export_abi
+fn test_scene_boundary_text() -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u8, 72]=fixed_new()
+	var dst: FixedArray[u8, 72]=fixed_new()
+	var short_dst: FixedArray[u8, 71]=fixed_new()
+	var state: FixedArray[u64, 2]=fixed_new()
+	// The invalid style must not restart parsing at offset zero. The
+	// header bytes also form two valid counted strings at that offset.
+	b[4]=64
+	if scene_measure_rich(b: b.as_slice(), edit state: state.as_mut_slice(), edit dst: short_dst.as_mut_slice())!=1: return false
+	if scene_measure_rich(b: b.as_slice(), edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=4: return false
+	return state[0]==0 and state[1]==0
