@@ -1,0 +1,57 @@
+# Placed geometry
+
+A frame copies the primitive or sealed kind, the local centre and its
+three axes. It borrows one immutable store for a mesh or hull. Primitive
+calls need no store. The frame is copied when a body moves. A placed
+part identifies a cluster ordinal, so a second body can share the
+topology without sharing the placement.
+
+## Storage and publication
+
+The caller concatenates stores sealed by the convex and mesh providers.
+The hulls precede the meshes. `p3_shapes_seal` checks the boundaries,
+copies into the table loan and publishes the two counts and end offset.
+The owner keeps those words for the lifetime of the world and each saved
+snapshot. A decode reuses the scratch and packed loans for each item.
+It sets the final length only after the last mesh succeeds. Code 8 asks
+for a larger loan. Errors use the original game/data byte cursor and
+failure location. Only the two lists of durable topologies go to disk.
+The Rust bridge also projects the K tables into collections for callers
+that still take a Rust slice. It restores static names on the decoded
+schema and uses game/data's Cursor for cross-version field navigation.
+
+## Placement, mass and contact
+
+The shape decision takes presence flags, the reference and motion kind.
+It returns either a frame and ordinal or the original validation error.
+Attachment and body placement have separate entries. Frame arithmetic
+uses binary32 for contacts and binary64 for query vertices and authored
+planes. The shape's volume, centroid and inertia are computed after
+scaling the lengths by the supplied power of two.
+
+`p3_contact` returns a patch directly for primitive and convex pairs.
+Codes 1 and 2 select the mesh end. `p3_mesh_contact` walks that cluster
+without materializing a list of candidate triangles. Each rounded
+candidate competes for the closest feature. Face spans and projected
+travel have separate endpoint state. Polyhedral contacts clip the
+incident face against each triangle and retain unique witnesses before
+reduction. Three independent scratch slices hold two polygons and the
+witnesses. Status 8 requests more space and never publishes a partial
+patch. A borrowed frame or scratch view never survives its call.
+
+## Checks and boundaries
+
+Run `./geometry/check.sh integrated` from the crate directory. The
+pinned observer uses the original query fixture constructors, writes
+bit patterns for every active field and checks validation refusals.
+The native projection runs these inputs again through generated K
+bindings. Bypass runs replace one method at a time and must change the
+output. The stream driver compares one million tables, including short
+reads, extra bytes, invalid counts, invalid sealed items and nonzero
+start offsets. Every success is encoded again. The native Cargo tests
+are copied unmodified to a scratch workspace and checked byte for byte.
+
+World resource access, authored query validation, spatial indexing,
+terrain source facets and the game/physics/core query consumer still
+have Rust clients. These limit the claim for the module and query files.
+See coverage.csv and the crate report for the exact scope.

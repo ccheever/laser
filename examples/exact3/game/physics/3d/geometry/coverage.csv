@@ -1,0 +1,12 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/physics/3d/src/geometry/mod.rs,755,src,partial,1,frame.lsrk shape.lsrk bounds.lsrk parts.lsrk support.lsrk contact.lsrk tables.lsrk mesh_contact.lsrk mesh_poly.lsrk mesh_round.lsrk shadow.lsrk,K owns sealed tables and placement through ordinary contacts including cluster contacts. World reads and source facets still use Rust. The evolving-field client uses the game/data Cursor.
+game/physics/3d/src/geometry/query_shapes.rs,109,src,partial,1,query.lsrk shadow.lsrk,K emits binary64 frames and convex topology plus placed mesh queries. Rust still drives authored casts and scene tree visits.
+game/physics/3d/src/geometry/mass.rs,88,src,complete,2,mass.lsrk,Volume centroid and inertia use the placed frame and sealed store including the empty and terrain refusals.
+game/physics/3d/tests/common/query_shapes.rs,236,test,untouched,0,,Original fixture constructors are harvested. End-to-end game queries still use Rust.
+game/physics/3d/tests/queries.rs,6,test,untouched,0,,Original tests ran through the projected query geometry with Rust world and spatial tree.
+game/physics/3d/tests/unit/edge.rs,188,test,replayed,1,contact.lsrk parts.lsrk,Both edge tests ran through the K contact projection. The rest of the CCD step remains Rust.
+game/physics/3d/tests/unit/through.rs,291,test,replayed,1,contact.lsrk parts.lsrk mesh_contact.lsrk,The five through tests ran with K geometry including the seeded cap. The step still uses Rust.
+game/physics/3d/tests/unit/corpus/harness.rs,252,test,untouched,0,,Rust
+game/physics/3d/tests/unit/corpus/witness.rs,336,test,untouched,0,,Rust
+game/physics/3d/tests/unit/corpus/matrix.rs,621,test,untouched,0,,Rust
+game/physics/3d/tests/unit/corpus/rest.rs,175,test,untouched,0,,Rust

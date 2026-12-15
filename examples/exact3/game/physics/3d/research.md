@@ -184,3 +184,32 @@ five-group residual count. All five published records passed their
 relay tests. The individual visibility experiment now also accepts
 P3Sym when promoted in scratch. The nested geometry records and sums
 still need the join. No change was made to the frozen shared types.
+
+## Placed geometry
+
+Projection and contact must agree on the frame convention. The
+binary32 centre belongs to the body until attachment and placement.
+The query frame converts each accepted body pose to binary64 before
+applying the local axes. In the contact frame, the local plane for the
+support bound has to undo both body and relative rotations.
+
+The compiler accepted the complete topology table decoder with a
+single reusable scratch range and a changing mutable tail. Each entry
+seals directly into the unused tail and the decoder advances by the
+provider's checked store length. A count is bounded by remaining bytes
+before any size-dependent operation. The replay tests the published
+table at exact capacity and refuses a loan one word too small. The
+native stream corpus yielded 387,038 accepted, 237,244 short reads,
+240,590 invalid counts and 135,128 invalid sealed items. The observer
+also checks the complete wire shape. The generic game/data Cursor
+still drives reordering of fields from older wire plans.
+
+Two geometry mutations escaped the first cluster corpus. A capsule
+whose projection reaches beyond the node bounds distinguishes a
+sphere-expanded footprint from a point test. For a closest-feature
+tie, put the two capsule endpoints one binary32 step apart in distance
+from the left boundary of a square. Adding instead of subtracting the
+radius rounds the two values to the same number. The frame now
+distinguishes the witness at each end. A second triangle on that square
+also exposes the difference between a canonical face and an internal
+edge ordinal.

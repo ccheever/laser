@@ -1,0 +1,292 @@
+fn p3_gt_word(d: Slice[u8], i: u32) -> u32:
+	return d.read_u32_le(i*4)
+
+fn p3_gt_f(d: Slice[u8], i: u32) -> f32:
+	return f32_from_bits(p3_gt_word(d:, i:))
+
+fn p3_gt_vec(d: Slice[u8], i: u32) -> GMV3:
+	return GMV3(x: p3_gt_f(d:, i:), y: p3_gt_f(d:, i: i+1), z: p3_gt_f(d:, i: i+2))
+
+fn p3_gt_same(d: Slice[u8], i: u32, x: f32) -> bool:
+	if x!=x: return p3_gt_f(d:, i:)!=p3_gt_f(d:, i:)
+	return p3_gt_word(d:, i:)==f32_to_bits(x)
+
+fn p3_gt_xyz(d: Slice[u8], i: u32, v: GMV3) -> bool:
+	return p3_gt_same(d:, i:, x: v.x) and p3_gt_same(d:, i: i+1, x: v.y) and p3_gt_same(d:, i: i+2, x: v.z)
+
+fn p3_gt_frame(d: Slice[u8], i: u32) -> P3ConvexFrame:
+	return P3ConvexFrame(tag: p3_gt_word(d:, i:), radius: p3_gt_f(d:, i: i+1), half: p3_gt_vec(d:, i: i+2), centre: p3_gt_vec(d:, i: i+5), x: p3_gt_vec(d:, i: i+8), y: p3_gt_vec(d:, i: i+11), z: p3_gt_vec(d:, i: i+14))
+
+fn p3_gt_placed(d: Slice[u8], i: u32, f: P3ConvexFrame) -> bool:
+	if f.tag!=p3_gt_word(d:, i:) or not p3_gt_same(d:, i: i+1, x: f.radius): return false
+	if not p3_gt_xyz(d:, i: i+2, v: f.half) or not p3_gt_xyz(d:, i: i+5, v: f.centre): return false
+	return p3_gt_xyz(d:, i: i+8, v: f.x) and p3_gt_xyz(d:, i: i+11, v: f.y) and p3_gt_xyz(d:, i: i+14, v: f.z)
+
+fn p3_gt_input(d: Slice[u8]) -> u32:
+	let c=P3GeoInput(tag: p3_gt_word(d:, i: 1), radius: p3_gt_f(d:, i: 2), half: p3_gt_vec(d:, i: 3), offset: p3_gt_vec(d:, i: 6), reference: p3_gt_word(d:, i: 9)!=0, table: p3_gt_word(d:, i: 10)!=0, kind: p3_gt_word(d:, i: 11), ordinal: p3_gt_word(d:, i: 12), hulls: p3_gt_word(d:, i: 13), meshes: p3_gt_word(d:, i: 14), motion: p3_gt_word(d:, i: 15))
+	let r=p3_from_shape(c)
+	if r.status!=p3_gt_word(d:, i: 16): return 1
+	if r.status!=0:
+		if r.frame.tag!=0 or r.ordinal!=0: return 2
+		return 0
+	if r.ordinal!=c.ordinal or not p3_gt_placed(d:, i: 17, f: r.frame): return 3
+	return 0
+
+fn p3_gt_mass(d: Slice[u8], i: u32, m: P3GeoMoment) -> u32:
+	if m.present!=(p3_gt_word(d:, i:)!=0): return 31
+	if not m.present: return 0
+	if not p3_gt_same(d:, i: i+1, x: m.value.volume): return 32
+	if not p3_gt_xyz(d:, i: i+2, v: m.value.centre): return 33
+	let a=m.value.inertia
+	if not p3_gt_same(d:, i: i+5, x: a.xx) or not p3_gt_same(d:, i: i+6, x: a.yy) or not p3_gt_same(d:, i: i+7, x: a.zz): return 34
+	if not p3_gt_same(d:, i: i+8, x: a.xy) or not p3_gt_same(d:, i: i+9, x: a.xz) or not p3_gt_same(d:, i: i+10, x: a.yz): return 35
+	return 0
+
+fn p3_gt_query(d: Slice[u8], s: Slice[u32], i: u32, frame: P3ConvexFrame, pose: GMPose) -> u32:
+	facets fuel
+	let core=p3_query_core(frame:, s:)
+	if core.vertices!=p3_gt_word(d:, i:) or f64_to_bits(core.radius)!=d.read_u64_le(4*i+4): return 40
+	let n=3*core.vertices
+	let start=i+3+2*n
+	let count=d.len/4-start
+	if core.rounded!=(count==0): return 41
+	if count!=0 and count!=1+core.faces+core.corners+2*core.edges: return 42
+	var xyz: FixedArray[f64, 24]=fixed_new()
+	var ids: FixedArray[u32, 56]=fixed_new()
+	xyz[0]=42.0
+	ids[0]=55
+	if p3_query_fill(frame:, s:, pose:, edit xyz: xyz.as_mut_slice().take_mut(n-1), edit ids: ids.as_mut_slice()): return 43
+	if count>0:
+		if p3_query_fill(frame:, s:, pose:, edit xyz: xyz.as_mut_slice(), edit ids: ids.as_mut_slice().take_mut(count-1)): return 44
+	if xyz[0]!=42.0 or ids[0]!=55: return 45
+	if not p3_query_fill(frame:, s:, pose:, edit xyz: xyz.as_mut_slice().take_mut(n), edit ids: ids.as_mut_slice().take_mut(count)): return 46
+	for j in 0..<n:
+		if f64_to_bits(xyz[j])!=d.read_u64_le(4*(i+3)+8*j): return 50+j
+	for j in 0..<count:
+		if ids[j]!=p3_gt_word(d:, i: start+j): return 100+j
+	return 0
+
+fn p3_gt_point(d: Slice[u8], i: u32, v: PcPoint) -> bool:
+	return d.read_u64_le(4*i)==f64_to_bits(v.x) and d.read_u64_le(4*i+8)==f64_to_bits(v.y) and d.read_u64_le(4*i+16)==f64_to_bits(v.z)
+
+fn p3_gt_support(d: Slice[u8], s: Slice[u32], i: u32, frame: P3ConvexFrame, pose: GMPose) -> u32:
+	facets fuel
+	let centre=p3_gt_vec(d:, i: 28)
+	let n=pc_point_from(p3_gt_vec(d:, i: 31))
+	var offset=frame.centre
+	if p3_gt_f(d:, i: 35)==0.0: offset=gm_v3_zero()
+	let axis=p3_local_plane(pose:, relative: pose, offset:, origin: centre, n:)
+	if not p3_gt_point(d:, i:, v: axis.direction): return 241
+	if f64_to_bits(axis.offset)!=d.read_u64_le(4*i+24) or f64_to_bits(axis.length)!=d.read_u64_le(4*i+32): return 242
+	let support=p3_authored_support(frame:, s:, part: 0, axis:)
+	if f64_to_bits(support)!=d.read_u64_le(4*i+40) or f64_to_bits(support)!=d.read_u64_le(4*i+48): return 243
+	let basis=p3_query_frame(frame:, pose:)
+	if not p3_gt_point(d:, i: i+14, v: p3_query_place(frame: basis, v: n)): return 244
+	if not p3_gt_point(d:, i: i+20, v: p3_query_reach(frame: basis, h: pc_point_from(centre))): return 245
+	for j in 0..<6:
+		var id=j
+		if j>=2: id=2*j
+		if j==5: id=0xffffffff
+		if p3_geo_canonical(frame:, s:, part: 0, feature: id)!=p3_gt_word(d:, i: i+26+j): return 246
+	if frame.tag==4:
+		if not p3_gt_xyz(d:, i: i+32, v: p3_geo_front(frame:, s:, part: 0)): return 247
+		if not p3_gt_same(d:, i: i+35, x: p3_geo_height(frame:, s:, part: 0, other: centre)): return 248
+	return 0
+
+fn p3_gt_measure(d: Slice[u8], s: Slice[u32], i: u32, frame: P3ConvexFrame) -> u32:
+	facets fuel
+	let q=GMQuat(x: p3_gt_f(d:, i: 21), y: p3_gt_f(d:, i: 22), z: p3_gt_f(d:, i: 23), w: p3_gt_f(d:, i: 24))
+	let local=GMPose(t: p3_gt_vec(d:, i: 18), q:, s: p3_gt_vec(d:, i: 25))
+	if p3_gt_word(d:, i: 0)==4: return p3_gt_support(d:, s:, i:, frame:, pose: local)
+	if p3_gt_word(d:, i: 0)==2: return p3_gt_query(d:, s:, i:, frame:, pose: local)
+	let centre=p3_gt_vec(d:, i: 28)
+	let margin=p3_gt_f(d:, i: 35)
+	if not p3_gt_placed(d:, i:, f: p3_geo_attach(frame:, local:)): return 11
+	if not p3_gt_placed(d:, i: i+17, f: p3_geo_place(frame:, origin: local.t, q:)): return 12
+	let box=p3_geo_bounds(frame:, s:, margin:)
+	if not p3_gt_xyz(d:, i: i+34, v: box.lo) or not p3_gt_xyz(d:, i: i+37, v: box.hi): return 13
+	if not p3_gt_xyz(d:, i: i+40, v: p3_geo_inside(frame:, s:)): return 14
+	let child=p3_geo_child(frame:, s:, local:, centre:)
+	if not p3_gt_same(d:, i: i+43, x: child.core) or not p3_gt_same(d:, i: i+44, x: child.total): return 15
+	var input=frame
+	if input.tag!=1: input.radius=19.0
+	let size=p3_geo_size(frame: input, s:, centre:)
+	if not p3_gt_same(d:, i: i+45, x: size.core) or not p3_gt_same(d:, i: i+46, x: size.total): return 16
+	if not p3_gt_same(d:, i: i+47, x: p3_geo_limit(frame:, s:, slop: margin)): return 17
+	if not p3_gt_same(d:, i: i+48, x: p3_geo_limit(frame:, s:, slop: f32_from_bits(0x7f800000))): return 18
+	if frame.tag!=4:
+		if not p3_gt_same(d:, i: i+49, x: p3_geo_lowest(frame:, s:, n: p3_gt_vec(d:, i: 31))): return 19
+	if p3_geo_len(frame:, s:)!=p3_gt_word(d:, i: i+50): return 20
+	if p3_geo_faces(frame:, s:)!=p3_gt_word(d:, i: i+51): return 21
+	let other=P3Box(lo: gm_v3_sub(a: centre, b: gm_v3_one()), hi: gm_v3_add(a: centre, b: gm_v3_one()))
+	if p3_geo_intersects(frame:, s:, i: 0, other:, slop: margin)!=(p3_gt_word(d:, i: i+52)!=0): return 22
+	return p3_gt_mass(d:, i: i+53, m: p3_geo_mass(frame:, s:, scale: p3_gt_f(d:, i: 34)))
+
+fn p3_gt_witness(d: Slice[u8], i: u32, hit: P3Witness) -> bool:
+	if hit.i!=p3_gt_word(d:, i: i+6) or hit.j!=p3_gt_word(d:, i: i+7): return false
+	return p3_gt_xyz(d:, i:, v: hit.a) and p3_gt_xyz(d:, i: i+3, v: hit.b)
+
+fn p3_gt_patch(d: Slice[u8], i: u32, p: P3Patch) -> u32:
+	facets fuel
+	if not p3_gt_xyz(d:, i:, v: p.n): return 221
+	if p.count!=p3_gt_word(d:, i: i+3): return 222
+	if p.has_lower!=(p3_gt_word(d:, i: i+4)!=0) or not p3_gt_same(d:, i: i+5, x: p.lower): return 223
+	if p.degraded!=(p3_gt_word(d:, i: i+6)!=0): return 224
+	for j in 0..<4:
+		if not p3_gt_witness(d:, i: i+7+8*j, hit: p3_geo_witness(p:, i: j)): return 225+j
+	let nearest=p3_geo_nearest(p)
+	if nearest.found!=(p3_gt_word(d:, i: i+39)!=0): return 229
+	if not p3_gt_same(d:, i: i+40, x: nearest.gap): return 230
+	if not p3_gt_witness(d:, i: i+41, hit: nearest.hit): return 231
+	return 0
+
+fn p3_gt_pair(d: Slice[u8], s: Slice[u32], i: u32) -> u32:
+	facets fuel
+	let a=p3_gt_frame(d:, i: 1)
+	let b=p3_gt_frame(d:, i: 18)
+	let n=p3_gt_vec(d:, i: 35)
+	let p=p3_gt_vec(d:, i: 38)
+	let arm=p3_part_arm(frame: a, at: b.centre, p:, outward: n)
+	if not p3_gt_xyz(d:, i:, v: arm): return 210
+	if not p3_gt_xyz(d:, i: i+3, v: p3_clamp_normal(a:, b:, original: n)): return 211
+	let travel=p3_capsule_travel(frame: a, p:, v: p3_gt_vec(d:, i: 41), spin: p3_gt_vec(d:, i: 44), dt: p3_gt_f(d:, i: 47))
+	if travel.present!=(p3_gt_word(d:, i: i+6)!=0): return 212
+	if not p3_gt_xyz(d:, i: i+7, v: travel.a) or not p3_gt_xyz(d:, i: i+10, v: travel.b): return 213
+	let axis=p3_separating_axis(fa: a, sa: s, fb: b, sb: s, first: n)
+	if not p3_gt_xyz(d:, i: i+13, v: axis): return 214
+	var poly: FixedArray[u32, 96]=fixed_new()
+	var buffer: FixedArray[u32, 96]=fixed_new()
+	var hits: FixedArray[u32, 256]=fixed_new()
+	let contact=p3_contact(a:, sa: s, b:, sb: s, last: n, cap: 32, handicap: false, single: false, edit poly: poly.as_mut_slice(), edit buffer: buffer.as_mut_slice(), edit hits: hits.as_mut_slice())
+	if contact.status!=0: return 215
+	return p3_gt_patch(d:, i: i+16, p: contact.patch)
+
+fn p3_gt_mesh_contact(d: Slice[u8], i: u32, a: P3ConvexFrame, sa: Slice[u32], b: P3ConvexFrame, sb: Slice[u32]) -> u32:
+	facets fuel
+	let enabled=p3_gt_word(d:, i:)!=0
+	let travel=P3GeoTravel(present: enabled, a: p3_gt_vec(d:, i: i+7), b: p3_gt_vec(d:, i: i+10))
+	let request=P3GeoMeshRequest(cluster: p3_gt_word(d:, i: 51), last: p3_gt_vec(d:, i: i+1), slop: 0.01, side: p3_gt_vec(d:, i: i+4), has_side: enabled, travel:, seed: false)
+	var poly: FixedArray[u32, 96]=fixed_new()
+	var buffer: FixedArray[u32, 96]=fixed_new()
+	var hits: FixedArray[u32, 256]=fixed_new()
+	let result=p3_mesh_contact(frame: a, s: sa, shape: b, points: sb, request:, edit poly: poly.as_mut_slice(), edit buffer: buffer.as_mut_slice(), edit hits: hits.as_mut_slice())
+	if result.status!=0: return 270
+	if b.tag!=1 and result.tests>0:
+		let short=p3_mesh_contact(frame: a, s: sa, shape: b, points: sb, request:, edit poly: poly.as_mut_slice().take_mut(0), edit buffer: buffer.as_mut_slice(), edit hits: hits.as_mut_slice())
+		if short.status!=8 or short.patch.count!=0: return 271
+		if result.patch.count>0:
+			let low=p3_mesh_contact(frame: a, s: sa, shape: b, points: sb, request:, edit poly: poly.as_mut_slice(), edit buffer: buffer.as_mut_slice(), edit hits: hits.as_mut_slice().take_mut(0))
+			if low.status!=8 or low.patch.count!=0: return 272
+	return p3_gt_patch(d:, i: i+13, p: result.patch)
+
+fn p3_gt_shadow(d: Slice[u8]) -> u32:
+	facets fuel
+	let a=p3_gt_frame(d:, i: 1)
+	let b=p3_gt_frame(d:, i: 18)
+	let q=GMQuat(x: p3_gt_f(d:, i: 38), y: p3_gt_f(d:, i: 39), z: p3_gt_f(d:, i: 40), w: p3_gt_f(d:, i: 41))
+	let pose=GMPose(t: p3_gt_vec(d:, i: 35), q:, s: p3_gt_vec(d:, i: 42))
+	let area=P3Box(lo: p3_gt_vec(d:, i: 45), hi: p3_gt_vec(d:, i: 48))
+	let part=p3_gt_word(d:, i: 51)
+	let len=p3_gt_word(d:, i: 52)
+	let nt=p3_gt_word(d:, i: 53+len)
+	let at=54+len+nt
+	var source: FixedArray[u32, 96]=fixed_new()
+	var sa: FixedArray[u32, 160]=fixed_new()
+	var sb: FixedArray[u32, 192]=fixed_new()
+	var tmp: FixedArray[u32, 120]=fixed_new()
+	for j in 0..<len:
+		source[j]=p3_gt_word(d:, i: 53+j)
+	if p3_mesh_seal(src: source.as_slice().take(len), edit s: sa.as_mut_slice(), edit tmp: tmp.as_mut_slice())!=0: return 250
+	if nt>0:
+		for j in 0..<nt:
+			source[j]=p3_gt_word(d:, i: 54+len+j)
+		if p3_hull_seal(src: source.as_slice().take(nt), edit s: sb.as_mut_slice(), edit tmp: tmp.as_mut_slice())!=0: return 251
+	let covered=p3_geo_covers(frame: a, s: sa.as_slice(), cluster: part, shape: b, points: sb.as_slice())
+	if covered!=(p3_gt_word(d:, i: at)!=0): return 252
+	let reverse=p3_geo_covers(frame: b, s: sb.as_slice(), cluster: 0, shape: a, points: sa.as_slice())
+	if reverse!=(p3_gt_word(d:, i: at+1)!=0): return 253
+	var cursor=at+2
+	var start: u32=0
+	let basis=p3_query_frame(frame: a, pose:)
+	let count=sa[3]
+	for step in 0..<count:
+		let node=p3_query_node(frame: basis, s: sa.as_slice(), area:, start:)
+		if node==count: break
+		if node<start or node>count: return 254
+		for j in 0..<3:
+			let v=p3_query_corner(frame: basis, s: sa.as_slice(), node:, j:)
+			if cursor+6>d.len/4 or not p3_gt_point(d:, i: cursor, v:): return 255
+			cursor=cursor+6
+		start=node+1
+	if p3_gt_word(d:, i: 0)==6: return p3_gt_mesh_contact(d:, i: cursor, a:, sa: sa.as_slice(), b:, sb: sb.as_slice())
+	if cursor!=d.len/4: return 256
+	return 0
+
+fn p3_gt_bytes(a, b: Slice[u8]) -> bool:
+	facets fuel
+	if a.len!=b.len: return false
+	let n=a.len
+	for i in 0..<n:
+		if a[i]!=b[i]: return false
+	return true
+
+fn p3_gt_words(a, b: Slice[u32], size: u32) -> bool:
+	facets fuel
+	for i in 0..<size:
+		if a[i]!=b[i]: return false
+	return true
+
+fn p3_gt_table(d: Slice[u8]) -> u32:
+	facets fuel
+	var dest: FixedArray[u8, 1024]=fixed_new()
+	if p3_gt_word(d:, i: 0)==7:
+		let size=p3_shapes_schema(edit dst: dest.as_mut_slice())
+		if size!=p3_gt_word(d:, i: 1): return 281
+		if not p3_gt_bytes(a: dest.as_slice().take(size), b: d.tail(8).take(size)): return 282
+		return 0
+	let size=p3_gt_word(d:, i: 5)
+	let src=d.tail(24).take(size)
+	var packed: FixedArray[u32, 256]=fixed_new()
+	var s: FixedArray[u32, 800]=fixed_new()
+	var scratch: FixedArray[u32, 512]=fixed_new()
+	let r=p3_shapes_decode(src:, at: 0, edit packed: packed.as_mut_slice(), edit s: s.as_mut_slice(), edit tmp: scratch.as_mut_slice())
+	if r.code!=p3_gt_word(d:, i: 1) or r.at!=p3_gt_word(d:, i: 2) or r.why!=p3_gt_word(d:, i: 3) or r.pos!=p3_gt_word(d:, i: 4): return 283
+	if r.code!=0:
+		if s[2]!=0: return 284
+		return 0
+	let used=s[2]
+	let items=s.as_slice().take(used).tail(3)
+	var sealed: FixedArray[u32, 800]=fixed_new()
+	if p3_shapes_seal(items:, hulls: s[0], meshes: s[1], edit s: sealed.as_mut_slice().take_mut(used-1))!=8: return 285
+	if p3_shapes_seal(items:, hulls: s[0]+1, meshes: s[1], edit s: sealed.as_mut_slice())!=1: return 286
+	if p3_shapes_seal(items:, hulls: s[0], meshes: s[1], edit s: sealed.as_mut_slice().take_mut(used))!=0: return 287
+	if not p3_gt_words(a: sealed.as_slice(), b: s.as_slice(), size: used): return 288
+	if p3_shapes_encode(s: sealed.as_slice(), edit dst: dest.as_mut_slice().take_mut(size-1), at: 0)!=GD_NONE: return 289
+	if p3_shapes_encode(s: sealed.as_slice(), edit dst: dest.as_mut_slice().take_mut(size), at: 0)!=size: return 290
+	if not p3_gt_bytes(a: dest.as_slice().take(size), b: src): return 291
+	if p3_shapes_decode(src:, at: 0, edit packed: packed.as_mut_slice(), edit s: sealed.as_mut_slice().take_mut(used-1), edit tmp: scratch.as_mut_slice()).code!=8: return 292
+	return 0
+
+@export_abi
+pub fn p3_probe_geometry(d: Slice[u8]) -> u32:
+	facets fuel
+	if p3_gt_word(d:, i: 0)>=7: return p3_gt_table(d)
+	if p3_gt_word(d:, i: 0)>=5: return p3_gt_shadow(d)
+	if p3_gt_word(d:, i: 0)==0: return p3_gt_input(d)
+	let frame=p3_gt_frame(d:, i: 1)
+	let pair=p3_gt_word(d:, i: 0)==3
+	var at: u32=37
+	if pair: at=49
+	let count=p3_gt_word(d:, i: at-1)
+	var src: FixedArray[u32, 96]=fixed_new()
+	var store: FixedArray[u32, 256]=fixed_new()
+	var tmp: FixedArray[u32, 128]=fixed_new()
+	for i in 0..<count:
+		src[i]=p3_gt_word(d:, i: at+i)
+	if frame.tag==3 or (pair and count!=0):
+		if p3_hull_seal(src: src.as_slice().take(count), edit s: store.as_mut_slice(), edit tmp: tmp.as_mut_slice())!=0: return 4
+	if frame.tag==4:
+		if p3_mesh_seal(src: src.as_slice().take(count), edit s: store.as_mut_slice(), edit tmp: tmp.as_mut_slice())!=0: return 5
+	if pair: return p3_gt_pair(d:, s: store.as_slice(), i: at+count)
+	if count==0: return p3_gt_measure(d:, s: store.as_slice().take(0), i: 37, frame:)
+	return p3_gt_measure(d:, s: store.as_slice(), i: 37+count, frame:)

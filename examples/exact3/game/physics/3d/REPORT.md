@@ -1,17 +1,17 @@
 # Spatial physics lead
 
-Rotation, clipping, rounded contacts, scalar rows and pack execution have rung 2 evidence. The whole crate is
+Rotation, convex geometry, volume moments, scalar rows and pack execution have rung 2 evidence. The whole crate is
 blocked at integration. The lead branch is lane/game-physics-3d-lead.
 The files are under laser/examples/exact3/game/physics/3d.
 
 | Highest evidence in this checkout | Files | Rust lines |
 |---|---:|---:|
-| 2, complete source | 7 | 2,638 |
+| 2, complete source | 9 | 3,173 |
 | 2, replayed tests | 3 | 555 |
-| 1, partial mesh, convex and shadow source | 3 | 1,930 |
+| 1, partial mesh, geometry and shadow source | 4 | 2,347 |
 | 3 or 4 | 0 | 0 |
-| 1, replayed seal, face, scalar and pack tests | 5 | 678 |
-| 0, remaining and unclaimed | 93 | 29,685 |
+| 1, replayed test files | 8 | 1,773 |
+| 0, remaining and unclaimed | 87 | 27,638 |
 | Total | 111 | 35,486 |
 
 The 14 groups in GROUPS.tsv are in dependency order. The partition check
@@ -60,7 +60,7 @@ statuses and assertion text matched after removing thread IDs.
 2. saved_worlds_continue_with_the_pinned_observations failed at
    observe.rs:553 with “generated-4: loaded boundary”. Actual length
    5143, expected 5544. Byte 882 is 2 versus 0.
-3. Whole-crate K ownership needs the convex, mesh, geometry, bodies,
+3. Whole-crate K ownership needs the mesh, geometry, bodies,
    broad, terrain, packs, search, drift, solver, commit and step
    groups. The 294 vendored K files include ten physics-sources files.
    Neither rotation nor mesh uses a provider stand-in.
@@ -75,12 +75,11 @@ limits of the samples and BLOCKERS.md in the lane root for reproducers.
 ## Current group status
 
 The revised steer assigns open groups to this lane in dependency order.
-Rotation and scalar rows have K providers. Mesh, convex and packs are lead.
-Nine groups remain open. No additional group directory was present at
+Rotation, convex and scalar rows have K providers. Mesh, geometry and
+packs are partial. Eight groups remain open. No additional group directory was present at
 the last merge.
 
-The joined rotation, convex, mesh and scalar row build on native and
-Wasm has 1,714 approved sites and 727 residual checks on each. The mesh check
+The mesh check
 replayed 103 tables, including 87 accepted and 16 rejected, and passed
 309 three-arm tests including 213 codec checks. All 89 targeted edits
 were refused. The generator agreed on 1,000,000 streams, including
@@ -124,3 +123,14 @@ lane tests including the ignored 1,500-group sweep and the trace.
 Physics-hulls passed four and ignored one. The remaining Rust shadow
 dispatch needs body acceleration and held support relaxation from
 bodies and drift. The private word and reach comparisons run in K.
+
+Geometry matched 1,198 fixed observations through Wasm, three-arm tests
+and native projection. Both targets approved 2,139 sites and retained
+852 checks. The suite rejected 99 K edits and detected 32 native
+bypasses. A million shape-table streams agreed including cursor position,
+refusal reason and the exact re-encoded bytes of the 387,038 valid inputs.
+The projection passed 47 query and authoring cases, seven edge and
+through tests, 32 mesh cases and ten surface cases. Four surface cases
+were ignored. Physics-hulls passed four and ignored one. The full-crate
+check still fails on the pinned save rows. The world and source
+dependencies are recorded in the lane's BLOCKERS.md.

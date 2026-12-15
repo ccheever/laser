@@ -19,6 +19,10 @@ def sample(adapter=None,skip=False):
         (scratch/dep).symlink_to(crate.parent/dep,target_is_directory=True)
     target=src/(harness/"module").read_text().strip()
     observer=(harness/"cases.rs").read_text()
+    if (harness/"fixtures.py").exists():
+        sys.path.insert(0,str(harness.resolve()))
+        from fixtures import fixtures
+        observer+="\n"+fixtures(crate)
     readers=harness/"inputs.tsv"
     if readers.exists():
         for row in readers.read_text().splitlines():
@@ -34,6 +38,9 @@ def sample(adapter=None,skip=False):
     module=(harness/"module").read_text().split("/")[0].split(".")[0]
     with (src/"lib.rs").open("a") as f:
         f.write('\npub fn run_observer() { '+module+'::observe_for_k() }\n')
+    if name=="geometry":
+        queries=src/"geometry/query_shapes.rs"
+        queries.write_text(queries.read_text().replace("    fn query_core(","    pub(super) fn query_core("))
     if adapter: adapter.install(src,skip)
     elif name=="convex":
         sys.path.insert(0,str(harness.resolve()))
@@ -68,7 +75,7 @@ def project():
     for label,skipped in sample(adapter,True).items():
         lines=skipped.splitlines()
         want=expected.splitlines()
-        if label=="seal": want=want[:next(i for i,l in enumerate(want) if l.startswith("sat "))]
+        if name=="convex" and label=="seal": want=want[:next(i for i,l in enumerate(want) if l.startswith("sat "))]
         assert len(lines)==len(want)
         caught=sum(a!=b for a,b in zip(lines,want))
         assert caught>0,label

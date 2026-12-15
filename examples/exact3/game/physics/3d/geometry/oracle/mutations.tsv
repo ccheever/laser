@@ -1,0 +1,99 @@
+empty@frame	if frame.tag==0: g.kind=P3Kind.Empty	if false: g.kind=P3Kind.Empty
+mesh_tag@frame	if frame.tag==4: g.kind=P3Kind.Mesh	if false: g.kind=P3Kind.Mesh
+scale@frame	gm_v3_mul(a: g.centre, b: local.s)	g.centre
+rotation@frame	placed.z=gm_q_rotate(q:, v: g.z)	placed.z=g.z
+origin@frame	gm_v3_add(a: origin, b: offset)	gm_v3_sub(a: origin, b: offset)
+volume@mass	volume=volume+dv	volume=volume-dv
+first_moment@mass	t: dv/4.0	t: dv/3.0
+second_moment@mass	k: volume/20.0	k: volume/21.0
+off_diagonal@mass	xy: -(second.xy-shift.xy)	xy: second.xy-shift.xy
+box_inertia@mass	v*(p.xx+p.yy)	v*(p.xx+p.zz)
+tube@mass	h*h)/3.0	h*h)/4.0
+ball@mass	0x40490fdb	0x40490fdc
+absent@mass	empty.present=false	empty.present=true
+reference@shape	if not c.table: return 1	if false: return 1
+terrain_motion@shape	if c.motion!=0: return 2	if false: return 2
+mesh_ordinal@shape	c.ordinal>=c.meshes	c.ordinal>c.meshes
+table_kind@shape	c.kind!=1 or c.ordinal>=c.hulls	c.ordinal>=c.hulls
+hull_ordinal@shape	c.ordinal>=c.hulls	c.ordinal>c.hulls
+finite_box@shape	if not gm_finite3(c.half): return 3	if false: return 3
+box_x@shape	c.half.x<=0.0	c.half.x<0.0
+box_y@shape	c.half.y<=0.0	c.half.y<0.0
+box_z@shape	c.half.z<=0.0	c.half.z<0.0
+finite_radius@shape	if not gm_finite(c.radius): return 3	if false: return 3
+radius@shape	c.radius<=0.0	c.radius<0.0
+finite_half@shape	if not gm_finite(c.half.y): return 3	if false: return 3
+half@shape	c.half.y<0.0	c.half.y<=0.0
+finite_offset@shape	if not gm_finite3(c.offset): return 3	if false: return 3
+ordinal@shape	ordinal: c.ordinal	ordinal: 0
+mesh_cluster_count@shape	if frame.tag==4: return p3_mesh_view(s).clusters.count	if false: return p3_mesh_view(s).clusters.count
+hull_radius@bounds	limit=p3_hull_view(s).inner_radius	limit=0.0
+min_radius@bounds	limit<=slop	limit>slop
+mesh_bounds@bounds	bounds=p3_mesh_view(s).bounds	bounds=P3Box(lo: zero, hi: zero)
+round_bounds@bounds	b: gm_v3_splat(g.radius)	b: gm_v3_splat(0.0)
+missing_support@bounds	0x7f800000	0xff800000
+capsule_support@bounds	g.half.y*gm_abs(gm_v3_dot(a: g.y, b: n))-g.radius	g.half.y*gm_abs(gm_v3_dot(a: g.y, b: n))+g.radius
+centroid@bounds	f64_to_f32(u32_to_f64(count))	f64_to_f32(u32_to_f64(count+1))
+rotated_box@bounds	for i in 0..<8:	for i in 0..<4:
+pivot@bounds	q: gm_q_inverse(local.q)	q: local.q
+round_up@bounds	total: -pc_lower(-(core+r))	total: pc_lower(core+r)
+query_origin@query	pc_point_from(pose.t)	pc_point_zero()
+endpoints@query	frame.half.y!=0.0	frame.half.y>=0.0
+query_signed@query	if i==0: return pc_point_neg(axis)	if i==1: return pc_point_neg(axis)
+vertex_room@query	m.vertices>xyz.len/3	m.vertices>=xyz.len/3
+index_room@query	>as_u64(ids.len)	>=as_u64(ids.len)
+edge_end@query	ids[start+at+2*i+1]=e.b	ids[start+at+2*i+1]=e.a
+face_end@query	ids[m.faces]=at	ids[m.faces]=0
+support_offset@support	axis.offset=axis.offset+pc_point_dot	axis.offset=axis.offset-pc_point_dot
+support_tie@support	if d<=support: support=d	if d<support: support=d
+support_box@support	dir.z)*h.z	dir.z)*h.x
+axis_length@support	f32_to_f64(frame.radius)*axis.length	f32_to_f64(frame.radius)
+support_mesh@support	if frame.tag==4: support=	if false: support=
+arm_cutoff@parts	>1.0e-3*frame.radius	>=1.0e-3*frame.radius
+capsule@parts	f.half.y>0.0	f.half.y>=0.0
+end_velocity@parts	gm_cross(a: spin, b: gm_v3_sub(a: point, b: p))	spin
+outside@parts	if found: return original	if false: return original
+normal_threshold@parts	>0.999999	>=0.999999
+axis_tie@parts	if gap>best.gap:	if gap>=best.gap:
+nearest@contact	p3_convex_key(gap)<p3_convex_key(best.gap)	p3_convex_key(gap)>p3_convex_key(best.gap)
+pair@contact	ah: a.half.y	ah: 0.0
+flip@contact	result.patch=p3_convex_flip(p3_convex_round_contact(a: b, b: a, store: sa, cap:))	result.patch=p3_convex_round_contact(a: b, b: a, store: sa, cap:)
+zero_slop@bounds	limit<=slop	limit<slop
+empty_height@bounds	if tag==0: return 0.0	if false: return 0.0
+identity_test@bounds	b: gm_v3_x()) and gm_v3_eq	b: gm_v3_x()) or gm_v3_eq
+inactive_radius@bounds	if p3_geo_tag(g)==1: r=g.radius	if true: r=g.radius
+shadow_axis@shadow	)>high	)<high
+shadow_radius@shadow	gm_v3_splat(r.total)	gm_v3_zero()
+shadow_accept@shadow	if not p3_mesh_overlaps(a: query, b: area):	if true:
+shadow_return@shadow	tri:, n:): return true	tri:, n:): return false
+shadow_node@shadow	hi: pc_point_from(area.hi)	hi: pc_point_from(area.lo)
+shadow_corner@shadow	node:, j:)	node:, j: 0)
+mesh_depth@mesh_round	if not (gap<initial.nearest)	if not (gap>initial.nearest)
+mesh_gap@mesh_round	b: dir)-c.r	b: dir)+c.r
+mesh_span@mesh_round	if lo.present and	if false and
+mesh_span_hi@mesh_round	if hi.present and	if false and
+mesh_region@mesh_round	if not (interval.lo<=interval.hi)	if true
+mesh_region_key@mesh_round	a.j=0x40000000	a.j=0x40000001
+mesh_feature@mesh_poly	gm_v3_length_squared(d)<1.0e-10	gm_v3_length_squared(d)>1.0e-10
+mesh_clip_space@mesh_poly	n>poly.len/3	n<poly.len/3
+mesh_hit_space@mesh_poly	count>=hits.len/8	count>hits.len/8
+mesh_clip@mesh_poly	a: c.n, b: gm_v3_sub(a: b, b: a)	a: c.n, b: gm_v3_sub(a: a, b: b)
+mesh_incident@mesh_poly	let inc=p3_convex_incident(g: other, s: points, n: c.n)	let inc: u32=0
+mesh_flip@mesh_contact:0	if rounded:	if not rounded:
+mesh_scan@mesh_contact	if i==0xffffffff: continue	if i!=0xffffffff: continue
+mesh_slop@mesh_contact	+1.0e-5)	-0.4)
+canonical_tag@support	frame.tag!=4	true
+canonical_tag_id@support	frame.tag!=4	frame.tag!=5
+tables_short@tables	+3>as_u64(s.len)	+3>=as_u64(s.len)
+tables_kind@tables	if list==1: n=meshes	if false: n=meshes
+tables_count@tables	s[1]=meshes	s[1]=hulls
+tables_skip@tables	as_u64(pos)+4>	as_u64(pos)+4>=
+tables_pos@tables	at: pos, kind: 3	at: at, kind: 3
+tables_size@tables	s[2]=i	s[2]=i+1
+tables_decode@tables:1	if list==0:	if list!=0:
+tables_schema@tables	b"exact.physics.shapes_3d"	b"exact.physics.shapes_2d"
+tables_order@tables	tag: j, end: at+80	tag: 0, end: at+80
+slab_closed@parts	gm_abs(x)>p3_convex_coord	gm_abs(x)>=p3_convex_coord
+slab_first@parts	a.tag==1 and a.half.y==0.0 and b.tag==2	true
+slab_second@parts	b.tag==1 and b.half.y==0.0 and a.tag==2	true
+slab_end@parts	b.tag==1 and b.half.y==0.0 and a.tag==2	b.tag==1 or b.half.y==0.0 and a.tag==2
