@@ -1,0 +1,35 @@
+fn gs_replay_clock(data: Slice[u8]) -> bool:
+	facets fuel
+	var c=gs_clock_live(hz: 0, cap: 0)
+	let n=data.len/40
+	for i in 0..<n:
+		let row=data.tail(i*%40)
+		if row.len<40: return false
+		let op=row.read_u32_le(0)
+		let arg=as_u64(row.read_u32_le(4))|(as_u64(row.read_u32_le(8))<<32)
+		let ticks=as_u64(row.read_u32_le(12))|(as_u64(row.read_u32_le(16))<<32)
+		let phase=row.read_u32_le(20)
+		let hz=row.read_u32_le(24)
+		c.seed=row[28]
+		if op==0: c=gs_clock_live(hz:, cap: arg)
+		if op==1:
+			if gs_clock_due(edit c:, now: arg)!=ticks: return false
+			if gs_clock_phase(c)!=phase: return false
+		if op==2:
+			let _=gs_clock_stop(edit c:)
+		if op==3:
+			let _=gs_clock_suspend(edit c:)
+		if op==4:
+			if as_u64(gs_clock_rest(edit c:, moving: as_u32(arg)))!=ticks: return false
+		if gs_clock_hz(c)!=hz or gs_clock_resting(c)!=as_u32(row[29]): return false
+		if gs_clock_period(c)!=as_u64(row.read_u32_le(32)): return false
+		if gs_clock_until_next(c)!=as_u64(row.read_u32_le(36)): return false
+	return true
+
+pub fn test_gs_settled() -> bool:
+	var c=gs_clock_rated(0)
+	if c.hz!=1 or c.cap!=4: return false
+	let _=gs_clock_rest(edit c:, moving: 0)
+	if gs_clock_present(c:, phase: 0)!=1065353216: return false
+	let _=gs_clock_unsettled(edit c:)
+	return gs_clock_present(c:, phase: 7)==7 and gs_clock_rated(60).hz==60

@@ -15,15 +15,16 @@ mod shipping {
     include!(env!("SHIPPING"));
 }
 mod adapter {
-    use std::hint::black_box;
     use super::{ReplyDecodeErr, RuntimeFault};
-    include!("writer.rs");
+    use std::hint::black_box;
+    include!("writer_k.rs");
     mod strings {
         include!(env!("ADAPTER"));
     }
-    pub(super) fn run(input: &[u8], limit: usize) -> (usize, impl FnMut()) {
+    pub(super) fn run(input: &[u8], limit: usize, expected: &[u8]) -> (usize, impl FnMut()) {
         let mut w = ReplyWriter::new(limit);
         w.write_utf16(input).unwrap();
+        assert_eq!(w.out, expected);
         let cap = w.out.capacity();
         (cap, move || {
             w.out.clear();
@@ -73,7 +74,8 @@ fn main() {
     assert_eq!(&kd[..n], w.out);
     assert_eq!(two_pass(&raw, &mut rd), n);
     assert_eq!(&rd[..n], w.out);
-    let (ac, mut adapted) = adapter::run(&raw, limit);
+    let expected = w.out.clone();
+    let (ac, mut adapted) = adapter::run(&raw, limit, &expected);
     println!(
         "input={} output={} shipping_cap={} rust_cap={} k_cap={} adapted_cap={}",
         raw.len(),

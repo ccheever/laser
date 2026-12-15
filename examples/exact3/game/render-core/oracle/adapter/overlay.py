@@ -60,9 +60,12 @@ def rewrite(src, native, default):
     path.write_text(s.replace('tiles.iter().filter(', 'crate::depth_fit::read_tiles(&raw_tiles).filter('))
 
 def prepare(run, work, rust, target, laser):
-    if not (work/'librc.a').exists():
+    joined = (work/'libjoined.a').is_file()
+    module = 'joined' if joined else 'rc'
+    binding = work/'joined-abi/joined.rs' if joined else work/'abi/rc.rs'
+    if not joined and not (work/'librc.a').exists():
         run(laser,'build','rc.lsrk','--release','--lean','--emit-abi','abi','--static-lib','librc.a')
-    digest=hashlib.sha256((work/'librc.a').read_bytes()).hexdigest()
+    digest=hashlib.sha256((work/f'lib{module}.a').read_bytes()).hexdigest()
     # A simultaneous benchmark can have the same archive but different
     # Rust source paths. Give each binding its own crate identity.
     native='rc_ffi_'+hashlib.sha256((str(work)+digest).encode()).hexdigest()[:16]
@@ -70,7 +73,7 @@ def prepare(run, work, rust, target, laser):
     deps.mkdir(exist_ok=True)
     rlib=deps/f'lib{native}.rlib'
     run('rustc','--edition=2021','-O','--crate-type=rlib','--crate-name',native,
-        work/'abi/rc.rs','-Lnative='+str(work),'-lstatic=rc','-o',rlib,cwd=rust/'game')
+        binding,'-Lnative='+str(work),'-lstatic='+module,'-o',rlib,cwd=rust/'game')
     # The only compile-time result is the original const SCHEDULE.
     (work/'constant.rs').write_text('fn main(){println!("{:?}",k::rc_schedule().unwrap());}\n')
     run('rustc','--edition=2021','--extern','k='+str(rlib),work/'constant.rs','-o',work/'constant',cwd=rust/'game')
@@ -83,6 +86,15 @@ def prepare(run, work, rust, target, laser):
     for folder in ['game','gpu','apple/world','android/shell']:
         shutil.copytree(rust/folder,overlay/folder,symlinks=True,ignore=shutil.ignore_patterns('target','.git'))
     rewrite(overlay/'game/render-core/src',native,default)
+    if joined:
+        shutil.copyfile(here.parents[1]/'storage/oracle/adapter/mirror.rs',
+                        overlay/'game/render-core/src/mirror.rs')
+        order=overlay/'game/render-core/src/order.rs'
+        before=order.read_text()
+        start=before.index('    #[inline]\n    fn first_chunk')
+        end=before.index('\n}\n\n#[cfg(test)]',start)
+        body=(here.parents[1]/'storage/oracle/adapter/query.rs').read_text()
+        order.write_text(before[:start]+body+before[end:])
     for crate in ['render-core','2d','post']:
         for path in (rust/'game'/crate/'tests').rglob('*'):
             if path.is_file():
@@ -92,6 +104,7 @@ def prepare(run, work, rust, target, laser):
     return overlay,digest
 
 def integrate(run, work, rust, target, laser):
+    assert (work/'libjoined.a').exists(), 'production join must precede integration'
     overlay,digest=prepare(run,work,rust,target,laser)
     print('Testing K adapter in',overlay,flush=True)
     log=run('cargo','test','--offline','--locked','--no-fail-fast','-p','exact-game-render-core',
@@ -99,6 +112,12 @@ def integrate(run, work, rust, target, laser):
     results=re.findall(r'test result: ok. (\d+) passed; 0 failed; (\d+) ignored',log)
     assert results and 'lit_scheduled::frame_lit_scheduled_merges_depth_and_exposes_target_views ... ok' in log
     assert 'Doc-tests' in log and 'exact_game_2d' in log
+    # A missing device can make the pixel check return early. Require a
+    # real readback when claiming replay of this file on the native host.
+    baseline=run('cargo','test','--offline','--locked','-p','exact-game-render-core',
+                 '--test','suite','post_baseline::','--','--show-output','--test-threads=1',
+                 cwd=overlay/'game',label='baseline.log')
+    assert 'test result: ok. 3 passed' in baseline and 'ADAPTER:' in baseline and 'NOT RUN:' not in baseline
     # Exercise the real multi-pass builder and Pass::step. Most 2D scenes
     # have no post pipeline. No other post tests are claimed here.
     extra=run('cargo','test','--offline','--locked','-p','exact-game-post','--test','suite',
@@ -107,6 +126,8 @@ def integrate(run, work, rust, target, laser):
     assert 'test result: ok. 1 passed' in extra
     seen = re.findall(r'test lit_scheduled::(\w+) \.\.\. ok',log)
     assert len(seen)==4,seen
+    spans=re.findall(r'test order::tests::(\w+) \.\.\. ok',log)
+    assert len(spans)==3,spans
     # Cargo runs each package's test binaries after its unit tests. Parse
     # those boundaries and the two separately reported doctest programs.
     by_package = {p: {'passed': 0, 'ignored': 0} for p in ['exact_game_render_core','exact_game_2d']}
@@ -120,7 +141,7 @@ def integrate(run, work, rust, target, laser):
             by_package[owner]['ignored'] += int(counts[2])
     assert sum(row['passed'] for row in by_package.values())==sum(int(x) for x,y in results)
     assert all(row['passed']>0 for row in by_package.values())
-    return dict(files=['schedule.rs','depth_fit.rs'],dependent='exact-game-2d',
-                lit_scheduled=seen,exact_game_post_selected=1,packages=by_package,
+    return dict(files=['schedule.rs','depth_fit.rs','mirror.rs'],dependent='exact-game-2d',
+                lit_scheduled=seen,post_baseline_readback=3,order_queries=spans,exact_game_post_selected=1,packages=by_package,
                 passed=sum(int(x) for x,y in results),ignored=sum(int(y) for x,y in results),
                 programs=len(results),archive_sha256=digest)

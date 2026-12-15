@@ -1,0 +1,136 @@
+fn plan_values_text_block(edit slots: Arena[PlanValuesSlot], edit cells: Arena[PlanValue], s: Slice[u8]) -> PlanValue:
+	facets no_gc, fuel
+	if s.len==0: return PlanValue(payload: 0, meta: 0x0200000000000000)
+	let n=s.len/14
+	var size=n
+	if s.len%14!=0: size+=1
+	let v=plan_values_alloc(edit slots:, edit cells:, kind: 2, len: s.len, size:)
+	if plan_value_tag(v)==255: return v
+	let slot=slots.at(as_u32(v.payload))
+	for i in 0..<size:
+		let rest=s.tail(i*14)
+		var len=rest.len
+		if len>14: len=14
+		cells[slot.first+i]=plan_values_inline(rest.take(len))
+	return v
+
+fn plan_str_new(edit slots: Arena[PlanValuesSlot], edit cells: Arena[PlanValue], s: Slice[u8]) -> PlanValue:
+	facets no_gc, fuel
+	if not plan_utf8(data: s, offset: 0, len: s.len): return plan_values_bad()
+	return plan_values_text_block(edit slots:, edit cells:, s:)
+
+fn plan_value_str_shared_for_tests(edit slots: Arena[PlanValuesSlot], edit cells: Arena[PlanValue], s: Slice[u8]) -> PlanValue:
+	facets no_gc, fuel
+	return plan_str_new(edit slots:, edit cells:, s:)
+
+fn plan_value_str(edit slots: Arena[PlanValuesSlot], edit cells: Arena[PlanValue], s: Slice[u8]) -> PlanValue:
+	facets no_gc, fuel
+	if not plan_utf8(data: s, offset: 0, len: s.len): return plan_values_bad()
+	if s.len<=PLAN_INLINE_CAP: return plan_values_inline(s)
+	return plan_values_text_block(edit slots:, edit cells:, s:)
+
+fn plan_value_text_len(slots: Arena[PlanValuesSlot], v: PlanValue) -> u32:
+	facets no_gc
+	if plan_value_tag(v)==3: return plan_values_len(v)
+	if plan_value_tag(v)!=2 or not plan_values_live(slots:, v:): return 0
+	let s=slots.at(as_u32(v.payload))
+	return s.len
+
+fn plan_value_str_strong_count(slots: Arena[PlanValuesSlot], v: PlanValue) -> u64:
+	facets no_gc
+	if plan_value_tag(v)!=2: return 0
+	return plan_str_strong_count(slots:, v:)
+
+fn plan_value_to_shared_str(edit slots: Arena[PlanValuesSlot], edit cells: Arena[PlanValue], v: PlanValue) -> PlanValue:
+	facets no_gc, fuel
+	if not plan_value_is_str(v): return plan_values_bad()
+	if plan_value_tag(v)==2:
+		if plan_value_retain(edit slots:, v:): return v
+		return plan_values_bad()
+	let len=plan_values_len(v)
+	var buf: FixedArray[u8,14]=fixed_new()
+	for i in 0..<len:
+		buf[i]=plan_values_byte(v:, i:)
+	let data=buf.as_slice()
+	return plan_values_text_block(edit slots:, edit cells:, s: data.take(len))
+
+// Consumes the caller's Str hold. The empty string has no cell.
+fn plan_value_from_shared(edit slots: Arena[PlanValuesSlot], cells: Arena[PlanValue], v: PlanValue) -> PlanValue:
+	facets no_gc, fuel
+	if plan_value_tag(v)==2 and v.payload==0: return plan_values_inline(b"")
+	if plan_value_tag(v)!=2 or not plan_values_live(slots:, v:): return plan_values_bad()
+	let s=slots.at(as_u32(v.payload))
+	if s.len>14: return v
+	var small=plan_values_inline(b"")
+	if s.len!=0: small=cells.at(s.first)
+	let dropped=plan_value_release(edit slots:, cells:, v:)
+	return small
+
+// Index into a live UTF-8 loan. No slice escapes its owner.
+fn plan_value_text(slots: Arena[PlanValuesSlot], cells: Arena[PlanValue], v: PlanValue, i: u32) -> u8:
+	facets no_gc
+	if plan_value_tag(v)==3: return plan_values_byte(v:, i:)
+	let s=slots.at(as_u32(v.payload))
+	return plan_values_byte(v: cells.at(s.first+i/14), i: i%14)
+
+fn plan_str_push_to(slots: Arena[PlanValuesSlot], cells: Arena[PlanValue], v: PlanValue, edit dst: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	if not plan_value_is_str(v): return false
+	let mark=dst.len
+	let n=plan_value_text_len(slots:, v:)
+	if n>PLAN_NONE-mark: return false
+	for i in 0..<n:
+		let c=plan_value_text(slots:, cells:, v:, i:)
+		if not dst.push(c): return plan_writer_rollback(edit dst:, mark:)
+	return true
+
+fn plan_value_as_str(slots: Arena[PlanValuesSlot], cells: Arena[PlanValue], v: PlanValue, edit dst: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	return plan_str_push_to(slots:, cells:, v:, edit dst:)
+
+fn plan_str_as_str(slots: Arena[PlanValuesSlot], cells: Arena[PlanValue], v: PlanValue, edit dst: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	return plan_str_push_to(slots:, cells:, v:, edit dst:)
+
+fn plan_value_same_str(a, b: PlanValue) -> bool:
+	facets no_gc
+	return plan_value_is_str(a) and a.payload==b.payload and a.meta==b.meta
+
+fn plan_str_cmp(slots: Arena[PlanValuesSlot], cells: Arena[PlanValue], a, b: PlanValue) -> i32:
+	facets no_gc
+	let n=plan_value_text_len(slots:, v: a)
+	let m=plan_value_text_len(slots:, v: b)
+	for i in 0..<n:
+		if i>=m: return 1
+		let x=plan_value_text(slots:, cells:, v: a, i:)
+		let y=plan_value_text(slots:, cells:, v: b, i:)
+		if x<y: return -1
+		if x>y: return 1
+	if n<m: return -1
+	return 0
+
+fn plan_str_eq(slots: Arena[PlanValuesSlot], cells: Arena[PlanValue], a, b: PlanValue) -> bool:
+	facets no_gc
+	return plan_value_is_str(a) and plan_value_is_str(b) and plan_str_cmp(slots:, cells:, a:, b:)==0
+
+fn plan_values_mix(h, x: u64) -> u64:
+	facets no_gc
+	return (((h<<5)|(h>>59))^x)*%0x517cc1b727220a95
+
+fn plan_str_hash(slots: Arena[PlanValuesSlot], cells: Arena[PlanValue], v: PlanValue) -> u64:
+	facets no_gc
+	let n=plan_value_text_len(slots:, v:)
+	var h: u64=0
+	for i in 0..<n:
+		h=plan_values_mix(h:, x: as_u64(plan_value_text(slots:, cells:, v:, i:)))
+	return h
+
+fn plan_value_str_identity(v: PlanValue) -> u64:
+	facets no_gc
+	if plan_value_tag(v)==2: return v.payload<<1
+	if plan_value_tag(v)!=3: return 0
+	var h: u64=0
+	let n=plan_values_len(v)
+	for i in 0..<n:
+		h=plan_values_mix(h:, x: as_u64(plan_values_byte(v:, i:)))
+	return h|1

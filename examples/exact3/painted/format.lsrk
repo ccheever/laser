@@ -1,4 +1,4 @@
-// A field is a length-prefixed UTF-8 Debug atom supplied by its type.
+// Fields are length-prefixed raw words or UTF-8 in declaration order.
 // Line kinds are accessible, drawing, covered and owned. All layout is K.
 fn painted_sep(kind, index: u32, edit dst: Slice[u8], edit w: PaintedWriter) -> bool:
 	facets no_gc, fuel
@@ -40,7 +40,6 @@ pub fn painted_line(kind, depth: u32, platform: bool, fields: Slice[u8], edit ds
 		if n>fields.len-pos: return -2
 		let rest=fields.tail(pos)
 		let word=rest.take(n)
-		if base_validate(word)!=as_u64(n): return -2
 		if kind==0 and j==6:
 			if n==0: break
 			let nl=painted_bytes(edit dst:, edit w:, s: b"\n")
@@ -48,7 +47,9 @@ pub fn painted_line(kind, depth: u32, platform: bool, fields: Slice[u8], edit ds
 			let label=painted_bytes(edit dst:, edit w:, s: b"  level=")
 		else:
 			if not painted_sep(kind:, index: j, edit dst:, edit w:): return -1
-		if not painted_bytes(edit dst:, edit w:, s: word): return -1
+		if not painted_atom(kind:, index: j, src: word, edit dst:, edit w:):
+			if w.full: return -1
+			return -2
 		pos+=n
 	if fields.len!=pos: return -2
 	if kind==0 and platform:

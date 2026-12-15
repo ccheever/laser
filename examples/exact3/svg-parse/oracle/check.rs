@@ -359,7 +359,7 @@ fn transforms() {
     println!("{} transform lists and 10 lengths", fixed.len() + 1026);
 }
 
-mod vectors;
+mod rows;
 fn paths() {
     let mut cases: Vec<String> = [
         "",
@@ -399,7 +399,7 @@ fn paths() {
         assert_eq!(k.whole, r::parse_d_whole(s).is_some(), "{s}");
         assert_eq!(k.commands as usize, ends.len(), "{s}");
         let used = k.segments as usize * 7;
-        assert_eq!(&rows[..used], vectors::segments(&p), "{s}");
+        assert_eq!(&rows[..used], rows::segments(&p), "{s}");
         assert_eq!(rows[used], u32::MAX);
         for (i, e) in ends.iter().enumerate() {
             assert_eq!(cmds[i * 9 + 8], *e as u32, "{s}");

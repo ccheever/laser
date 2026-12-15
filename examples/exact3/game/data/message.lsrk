@@ -1,0 +1,28 @@
+// Development messages. The delivery path only needs gd_chunk.
+@export_abi
+pub fn gd_message(id: u32, a, b: u64, text: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var r=gd_reader()
+	if id==10 or id==11:
+		if not gd_emit(edit r:, edit dst:, data: b"min > max, or either was NaN. min = "): return GD_NONE
+		if not gd_float(edit r:, edit dst:, bits: a, single: id==10): return GD_NONE
+		if not gd_emit(edit r:, edit dst:, data: b", max = "): return GD_NONE
+		if not gd_float(edit r:, edit dst:, bits: b, single: id==10): return GD_NONE
+		return r.written
+	if id==1205: return gd_copy(edit dst:, at: 0, src: b"a mixed fallback page has two backing slices; read its rows with for_each_run")
+	if id==1203 or id==1204:
+		let start=gd_copy(edit dst:, at: 0, src: b"column ")
+		let end=gd_text(edit dst:, at: start, part: text)
+		if id==1203: return gd_copy(edit dst:, at: end, src: b" has a capture; bind its fallback before capturing the store")
+		return gd_copy(edit dst:, at: end, src: b" has rows; bind its fallback before inserting rows")
+	var digits: FixedArray[u8, 20]=fixed_new()
+	let count=gd_decimal(edit dst: digits.as_mut_slice(), n: a)
+	var p: u32=GD_NONE
+	if id==1201: p=gd_copy(edit dst:, at: 0, src: b"the component at list index ")
+	if id==1202: p=gd_copy(edit dst:, at: 0, src: b"the entity has no component at list index ")
+	if id==12: p=gd_copy(edit dst:, at: 0, src: b"an ordered index holds at most ")
+	let q=gd_copy(edit dst:, at: p, src: digits.as_slice().take(count))
+	if id==1201: return gd_copy(edit dst:, at: q, src: b" has another type; register the matching component list")
+	if id==1202: return gd_copy(edit dst:, at: q, src: b"; insert it before requiring it")
+	if id==12: return gd_copy(edit dst:, at: q, src: b" entries; keep a collection this large in a paged resource")
+	return GD_NONE

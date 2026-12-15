@@ -1,0 +1,32 @@
+fn gd_tracks(count: u64) -> u32:
+	if count>2147483647: return 2147483647
+	return as_u32(count)
+
+fn gd_query(keys: Arena[u8], buckets: Arena[u32], entries: Arena[GdEntry], lines: Arena[GdOccurrence], tracks: u32, op: u32, a, b: Slice[u8], x, y: i32, count: u64, flag: bool, edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	certify no_alloc
+	if dst.len!=2 or op>4: return false
+	if base_validate(a)!=as_u64(a.len) or base_validate(b)!=as_u64(b.len): return false
+	var n=gd_tracks(count)
+	if (op==2 or op==3) and as_i32(count)<0: n=0
+	if n<tracks: n=tracks
+	var first=gd_bad()
+	var last=GdLine(tag: 0, value: 0)
+	if op==0: first=gd_checked(tag: 1, value: gd_resolve(keys:, buckets:, entries:, lines:, name: a))
+	if op==1: first=gd_checked(tag: 1, value: gd_resolve_edge(keys:, buckets:, entries:, lines:, name: a, end: flag))
+	if op==2 or op==3:
+		let id=gd_find(keys:, buckets:, entries:, s: a, suffix: b"")
+		if op==2:
+			first=gd_checked(tag: 1, value: gd_resolve_nth(entries:, lines:, id:, nth: x, tracks: as_i32(n), unknown: flag))
+		else:
+			first=gd_checked(tag: 2, value: gd_resolve_span_from(entries:, lines:, id:, anchor: x, count: y, tracks: as_i32(n), forward: flag))
+	if op==4:
+		let pair=gd_resolve_pair(keys:, buckets:, entries:, lines:, a:, b:, tracks: as_i32(n), unknown: flag)
+		first=GdLine(tag: pair.first_tag, value: pair.first)
+		last=GdLine(tag: pair.last_tag, value: pair.last)
+	let left=gd_edge_bits(tag: first.tag, value: first.value)
+	let right=gd_edge_bits(tag: last.tag, value: last.value)
+	if (left>>32)==3 or (right>>32)==3: return false
+	dst[0]=left
+	dst[1]=right
+	return true

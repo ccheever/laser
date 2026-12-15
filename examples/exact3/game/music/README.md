@@ -31,7 +31,7 @@ insufficient space before writing.
 The adapter is 312 lines. It translates types and errors, invokes supplied
 callbacks and materializes Rust Vec results and persistent queue buffers.
 K chooses the next action, layer, slot and frame count. The harness has
-638 lines including drivers, scripts, mutation data and the compiler launcher.
+654 lines including drivers, scripts, mutation data and the compiler launcher.
 Neither count includes generated bindings. Portable track IDs and slice
 lengths must fit in u32. The native Arena test is excluded from Wasm.
 
@@ -39,9 +39,10 @@ With the same environment, `bash check.sh bench` alternates one million
 tick intervals at 44100 Hz and 120 ticks per second in each implementation.
 See research.md for the single run.
 
-From the lane root in Bash run `source "$PWD/lane-env.sh"`, then
-`bash laser/examples/exact3/game/music/check.sh`. The script joins the
-sources in order and builds the test-only oracle/main.rs against generated
-bindings. The oracle/clang launcher drops the requested lld linker because
-it cannot read this SDK's arm64e.x1 TAPI files. Apple clang retains sanitizer
-and optimization flags. The script uses llvm-ar for deterministic archives.
+Run `bash check.sh` with LASER, LASER_LEAN_CHECK, CARGO_TARGET_DIR,
+LASER_CACHE_DIR and RUST_TREE set. RUST_TREE names the checkout above
+game. Set LASER_COMPILER_PIN when running with a separate toolchain.
+`bash check.sh k-only` builds the static K library without RUST_TREE or
+any Rust source. The launcher locates clang before adding the shim to
+PATH and drops the lld option because of the SDK's arm64e.x1 TAPI files.
+It retains sanitizer and optimization flags. The build uses llvm-ar.

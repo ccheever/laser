@@ -1,9 +1,17 @@
 """Substitute forwarding bodies only in scratch, preserving the test sources."""
 import os,re,shutil
 from pathlib import Path
-root=Path(os.environ['LANE_ROOT'])
-s=root/'scratch'
-src=root/'rust/location/src'
+root=Path(os.environ['RUST_TREE'])
+s=Path(os.environ['S'])
+src=root/'location/src'
+# Recreate the disposable overlay, without copying caches or the checkout's Git metadata.
+if (s/'overlay').exists():
+    shutil.rmtree(s/'overlay')
+def exclude(directory, names):
+    return {name for name in names if name=='.git' or
+            (Path(directory)==root and name=='target') or
+            Path(directory)/name==Path(os.environ['CARGO_TARGET_DIR'])}
+shutil.copytree(root, s/'overlay', ignore=exclude, symlinks=True)
 out=s/'overlay/location/src'
 here=Path(__file__).parent
 def read(m):return (src/(m+'.rs')).read_text()
@@ -158,5 +166,12 @@ write('codec',replacements('codec',{
  '    pub fn url(':'crate::bridge::call(61,&crate::bridge::tree(value),self.config()).map(|r|r.string())',
  '    pub fn url_with_fragment(':'crate::bridge::call(62,&crate::bridge::tree(value),self.config()).map(|r|r.string())',
 }))
-for f in [*src.glob('*tests.rs'),*src.glob('trial/*.rs'),*src.parent.glob('tests/*.rs')]:
-    assert f.read_bytes()==(out.parent/f.relative_to(src.parent)).read_bytes()
+# Only production bodies may change. Guard the actual sources exercised below.
+for folder in ('location/src/trial', 'location/tests', 'route'):
+    for reference in (root/folder).rglob('*.rs'):
+        relative = reference.relative_to(root)
+        if reference.read_bytes() != (s/'overlay'/relative).read_bytes():
+            raise RuntimeError(f'changed test or dependent source: {relative}')
+for reference in src.glob('*_tests.rs'):
+    if reference.read_bytes() != (out/reference.name).read_bytes():
+        raise RuntimeError(f'changed test: {reference.name}')

@@ -1,0 +1,39 @@
+fn ms_permission_exists(s: Slice[u8], list, key: u32) -> bool:
+	facets no_gc, fuel
+	var p=list+5
+	let end=ms_next(s:, p: list)
+	while p<end:
+		if ms_variant(s:, p:)==5 and ms_equal(s:, a: ms_at(s:, p:, i: 1), b: key): return true
+		p=ms_next(s:, p:)
+	return false
+
+@export_abi
+pub fn ms_android_permissions(s: Slice[u8], edit work: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not ms_rows(s): return -2
+	let slices=ms_next(s:, p: 5)
+	let list=ms_next(s:, p: slices)
+	let raw=ms_next(s:, p: list)
+	if raw==list+5: return 0
+	if s[raw+4]==0: return ms_error(edit dst:, prefix: b"read:app.json", why: b"")
+	let size=ms_document(s:, raw:, edit work:)
+	if size==-2: return ms_error(edit dst:, prefix: b"invalid JSON", why: b"")
+	if size<0: return size
+	let doc=work.take(as_u32(size))
+	let android=ms_get(s: doc, obj: s.len, key: b"android")
+	let allowed=ms_get(s: doc, obj: android, key: b"permissions")
+	var n: u32=0
+	var p=list+5
+	while p<raw:
+		if s.read_u32_le(p)==1 or not ms_has_string(s: doc, list: allowed, key: p):
+			if not ms_fmt(s:, fmt: b"$0 requires $1 in app.json android.permissions", a: 5, b: p, c: 0, d: 0, edit dst:, edit n:): return -1
+			return -3-as_i64(n)
+		p=ms_next(s:, p:)
+	if slices+5==list: return ms_error(edit dst:, prefix: b"missing app capability slice", why: b"")
+	let contributions=ms_at(s:, p: slices+5, i: 5)
+	p=list+5
+	while p<raw:
+		if ms_find(s:, list:, key: p, field: MS_NONE)==p and not ms_permission_exists(s:, list: contributions, key: p):
+			if not ms_value(s:, p:, edit dst:, edit n:): return -1
+		p=ms_next(s:, p:)
+	return as_i64(n)

@@ -94,3 +94,94 @@ pub fn gs_bundle(data: Slice[u8]) -> GsBundle:
 		if pos==GS_NONE: return bad
 	if pos!=data.len: return bad
 	return GsBundle(format: data.read_u32_le(0), hz: data.read_u32_le(4), schemas: 8, parts:, tables:, end: pos, status: 0)
+
+// Materialize a column of (wire kind, unmodified value) pairs in declaration
+// order. Every vector includes its count. Blobs are sequences of u8 fields.
+// gs_bundle validates every bound and discriminant before reserving space.
+// The worst case is one pair per byte. No cell is published on failure.
+fn gs_field(edit r: GsReader, data: Slice[u8], edit cells: Slice[u64], kind: u32) -> u64:
+	let width=gd_width(kind)
+	var value: u64=0
+	for i in 0..<width:
+		value=value|(as_u64(data[r.pos+i])<<(i*%8))
+	cells[r.count]=as_u64(kind)
+	cells[r.count+1]=value
+	r.pos+=width
+	r.count+=2
+	return value
+
+fn gs_list(edit r: GsReader, data: Slice[u8], edit cells: Slice[u64], kind: u32) -> bool:
+	let n=as_u32(gs_field(edit r:, data:, edit cells:, kind: 3))
+	for i in 0..<n:
+		let v=gs_field(edit r:, data:, edit cells:, kind:)
+	return true
+
+fn gs_pairs(edit r: GsReader, data: Slice[u8], edit cells: Slice[u64], kind: u32) -> bool:
+	let n=as_u32(gs_field(edit r:, data:, edit cells:, kind: 3))
+	for i in 0..<n:
+		let id=gs_field(edit r:, data:, edit cells:, kind:)
+		let bytes=gs_list(edit r:, data:, edit cells:, kind: 1)
+	return true
+
+fn gs_part_fields(edit r: GsReader, data: Slice[u8], edit cells: Slice[u64]) -> bool:
+	let id=gs_field(edit r:, data:, edit cells:, kind: 4)
+	let prefab=gs_field(edit r:, data:, edit cells:, kind: 0)
+	let params=gs_field(edit r:, data:, edit cells:, kind: 4)
+	let n=as_u32(gs_field(edit r:, data:, edit cells:, kind: 3))
+	for i in 0..<n:
+		let has=gs_field(edit r:, data:, edit cells:, kind: 0)
+		if has!=0:
+			let key=gs_field(edit r:, data:, edit cells:, kind: 4)
+		let parent=gs_field(edit r:, data:, edit cells:, kind: 3)
+		let first=gs_field(edit r:, data:, edit cells:, kind: 3)
+		let count=gs_field(edit r:, data:, edit cells:, kind: 2)
+	let paths=gs_pairs(edit r:, data:, edit cells:, kind: 3)
+	let rows=gs_pairs(edit r:, data:, edit cells:, kind: 2)
+	let holes=as_u32(gs_field(edit r:, data:, edit cells:, kind: 3))
+	for i in 0..<holes:
+		let row=gs_field(edit r:, data:, edit cells:, kind: 3)
+		let path=gs_list(edit r:, data:, edit cells:, kind: 3)
+		let tag=gs_field(edit r:, data:, edit cells:, kind: 3)
+		if tag!=1:
+			let value=gs_field(edit r:, data:, edit cells:, kind: 3)
+	return true
+
+@export_abi
+pub fn gs_decode(data: Slice[u8], edit cells: Slice[u64]) -> u32:
+	facets fuel
+	let header=gs_bundle(data)
+	if header.status!=0 or data.len>cells.len/2: return GS_NONE
+	var r=GsReader(pos: 0, count: 0)
+	let format=gs_field(edit r:, data:, edit cells:, kind: 3)
+	let hz=gs_field(edit r:, data:, edit cells:, kind: 3)
+	let schemas=gs_pairs(edit r:, data:, edit cells:, kind: 4)
+	let np=as_u32(gs_field(edit r:, data:, edit cells:, kind: 3))
+	for i in 0..<np:
+		let part=gs_part_fields(edit r:, data:, edit cells:)
+	let nt=as_u32(gs_field(edit r:, data:, edit cells:, kind: 3))
+	for i in 0..<nt:
+		let row=gs_field(edit r:, data:, edit cells:, kind: 4)
+		let keys=gs_list(edit r:, data:, edit cells:, kind: 4)
+		let offsets=gs_list(edit r:, data:, edit cells:, kind: 3)
+		let order=gs_list(edit r:, data:, edit cells:, kind: 3)
+		let bytes=gs_list(edit r:, data:, edit cells:, kind: 1)
+	if r.pos!=data.len: return GS_NONE
+	return r.count
+
+@export_abi
+pub fn gs_encode(cells: Slice[u64], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if cells.len%2!=0: return GS_NONE
+	var pos: u32=0
+	var at: u32=0
+	while at<cells.len:
+		let kind=cells[at]
+		let value=cells[at+1]
+		if kind>4: return GS_NONE
+		if kind==1 and value>255: return GS_NONE
+		if kind==2 and value>65535: return GS_NONE
+		if kind==3 and value>4294967295: return GS_NONE
+		pos=gd_put(edit dst:, at: pos, kind: as_u32(kind), bits: value)
+		if pos==GD_NONE: return GS_NONE
+		at+=2
+	return pos

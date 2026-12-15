@@ -1,11 +1,16 @@
 import { readFileSync } from 'node:fs'
 import { strict as assert } from 'node:assert'
 
-const { instance } = await WebAssembly.instantiate(readFileSync('driver.wasm'))
-const k = instance.exports
-const ret = k.__heap_base.value
-for (const [file, run] of [['staging.bin', k.laser_gc_world_replay],
-                           ['loans.bin', k.laser_gc_scratch_replay]]) {
+for (const [file, module, method] of [
+  ['lending.bin', 'lend_driver.wasm', 'laser_gc_lending_replay'],
+  ['staging.bin', 'driver.wasm', 'laser_gc_world_replay'],
+  ['loans.bin', 'driver.wasm', 'laser_gc_scratch_replay'],
+  ['resources.bin', 'res_driver.wasm', 'laser_gc_resources_replay'],
+]) {
+  const { instance } = await WebAssembly.instantiate(readFileSync(module))
+  const k = instance.exports
+  const run = k[method]
+  const ret = k.__heap_base.value
   const trace = readFileSync(file)
   k.memory.grow(Math.ceil((trace.length + 32) / 65536))
   const view = new DataView(k.memory.buffer)

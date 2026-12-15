@@ -144,9 +144,14 @@ mod symbols {
     pub enum SymbolSet{Web,Fluent,Material}
     // Recover the borrowed slice from K's byte answer, without leaking buffers.
     fn field(s:&str,set:u32,op:u32)->Option<&str>{
-        let mut buf=vec![0;s.len().max(4096)];
-        let n=k::sc_symbol(s.as_bytes(),set,op,&mut buf).unwrap();
-        if n==u32::MAX{return None}
+        let mut buf=vec![0;8];
+        let n=loop {
+            match k::sc_symbol(s.as_bytes(),set,op,&mut buf).unwrap() {
+                u32::MAX => return None,
+                n if n==u32::MAX-1 => buf.resize(buf.len().checked_mul(2).unwrap(),0),
+                n => break n,
+            }
+        };
         let answer=&buf[..n as usize];
         for storage in [s.as_bytes(),include_bytes!(concat!(env!("S"),"/table.bin")).as_slice(),b"0 0 24 24"] {
             let at=k::base_find(storage,answer,0).unwrap();

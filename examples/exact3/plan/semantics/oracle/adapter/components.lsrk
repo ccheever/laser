@@ -1,0 +1,37 @@
+// Only structurally validated rows cross this internal adapter. Empty
+// tables have no payload. Scaffolding also tests owned materialization.
+fn plan_semantics_load(edit tables: Arena[PlanTable], edit cells: Arena[u64], data: Slice[u8], owned: bool) -> bool:
+	facets no_gc, fuel
+	for i in 0..<60:
+		if not tables.push(plan_semantics_layout(i)): return false
+	var r=plan_reader_new()
+	while r.pos<data.len:
+		let id=as_u32(plan_reader_u8(edit r:, data:))
+		let rows=plan_reader_u32(edit r:, data:)
+		if id>=tables.len or rows==0: return false
+		var t=tables.at(id)
+		if t.width==0 or t.rows!=0: return false
+		let span=plan_reader_bytes(edit r:, data:, n: as_u64(rows)*%as_u64(t.wire_size))
+		if plan_sticky_failed(r): return false
+		t.source=span
+		t.rows=rows
+		t.lent=true
+		tables[id]=t
+	return true
+
+@export_abi
+pub fn plan_semantics_component_call(data: Slice[u8], op, id: u32) -> u64:
+	facets no_gc, fuel
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	if not plan_semantics_load(edit tables:, edit cells:, data:, owned: false): return 18446744073709551614
+	if op==1:
+		if plan_is_component_region(tables:, cells:, data:, region: id): return 1
+		return 0
+	if op==2: return plan_component_action_prop(tables:, cells:, data:, action: id)
+	if op==3: return as_u64(plan_def_frame(tables:, cells:, data:, def: id))
+	if op==4: return as_u64(plan_use_frame(tables:, cells:, data:, use_id: id))
+	if op==5: return plan_component_prop(tables:, cells:, data:, derive: id)
+	let e=plan_validate_components(tables:, cells:, data:)
+	if e.tag==0: return 0
+	return (as_u64(e.tag)<<48)|(as_u64(e.table)<<40)|(as_u64(e.field)<<32)|as_u64(e.row)

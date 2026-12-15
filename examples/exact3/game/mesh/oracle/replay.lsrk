@@ -30,3 +30,210 @@ fn replay_gmsh_limit(d: Slice[u8]) -> bool:
 		if gmsh_limit(count: 65536+i, faults: 0, edit args: args.as_mut_slice())!=row.read_u32_le(0): return false
 		if args[0]!=row.read_u64_le(4) or args[1]!=row.read_u64_le(12): return false
 	return true
+
+fn gmsh_copy(raw: Slice[u8], edit dst: Slice[u32], at, count: u32) -> u32:
+	facets no_gc, fuel
+	for i in 0..<count:
+		dst[i]=raw.read_u32_le(at+4*i)
+	return at+4*count
+
+fn gmsh_one(raw: Slice[u8], edit s: Slice[u32], edit models: Slice[u32], edit p: Slice[u32], edit geometry: Slice[u8], edit indices: Slice[u32], id, start: u32) -> u32:
+	facets no_gc, fuel
+	var desc: FixedArray[u32,12]=fixed_new()
+	var args: FixedArray[u64,2]=fixed_new()
+	var i=start
+	let v=raw.read_u32_le(i)
+	let n=raw.read_u32_le(i+4)
+	let m=raw.read_u32_le(i+8)
+	var verts: FixedArray[u32,48]=fixed_new()
+	var ix: FixedArray[u32,18]=fixed_new()
+	var ranges: FixedArray[u32,6]=fixed_new()
+	var mats: FixedArray[u32,33]=fixed_new()
+	i=gmsh_copy(raw:, edit dst: verts.as_mut_slice(), at: i+12, count: 4*v)
+	i=gmsh_copy(raw:, edit dst: ix.as_mut_slice(), at: i, count: n)
+	i=gmsh_copy(raw:, edit dst: ranges.as_mut_slice(), at: i, count: 2*m)
+	i=gmsh_copy(raw:, edit dst: mats.as_mut_slice(), at: i, count: 11*m)
+	let vv=verts.as_slice()
+	let ii=ix.as_slice()
+	let rr=ranges.as_slice()
+	if gmsh_reserve(s: s.tail(0), vertices: v, indices: ii.take(n), ranges: rr.take(2*m), edit size: desc.as_mut_slice(), edit args: args.as_mut_slice())!=0: return 0
+	if gmsh_append(edit s:, edit models:, edit geometry: geometry, edit ix: indices, edit p:, vertices: vv.take(v*4), indices: ii.take(n), ranges: rr.take(m*2), materials: mats.as_slice())!=id: return 0
+	return i
+
+fn gmsh_build(raw: Slice[u8], edit s: Slice[u32], edit models: Slice[u32], edit p: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var geometry: FixedArray[u8,320]=fixed_new()
+	var indices: FixedArray[u32,30]=fixed_new()
+	var desc: FixedArray[u32,12]=fixed_new()
+	var args: FixedArray[u64,2]=fixed_new()
+	var i: u32=0
+	let init=gmsh_init(edit s:)
+	if gmsh_register(edit s:, edit descriptor: desc.as_mut_slice()): return 0
+	if desc[8]!=7 or desc[9]!=0: return 0
+	for id in 0..<3:
+		i=gmsh_one(raw:, edit s:, edit models:, edit p:, edit geometry: geometry.as_mut_slice(), edit indices: indices.as_mut_slice(), id:, start: i)
+		if i==0: return 0
+	if not gmsh_register(edit s:, edit descriptor: desc.as_mut_slice()): return 0
+	if desc[0]!=48 or desc[1]!=0 or s[6]!=5 or s[4]!=20 or s[5]!=30: return 0
+	if desc[8]!=8 or desc[9]!=9 or desc[10]!=11: return 0
+	if geometry[319]!=255 or indices[29]!=3: return 0
+	return i
+
+fn gmsh_seen(d: Slice[u8], s, models: Slice[u32], edit p: Slice[u32], matrix: Slice[f32], viewport: Slice[u32], old, model, tint, j: u32, owner: Slice[f32]) -> u32:
+	facets no_gc, fuel
+	let r=d.tail(68+48*j)
+	var cmd: FixedArray[u32,5]=fixed_new()
+	let key=gmsh_record(s:, models:, edit p:, model:, part: j, index: 0, look: tint, edit cmd: cmd.as_mut_slice())
+	if cmd[2]!=r.read_u32_le(16) or cmd[3]!=r.read_u32_le(20): return 0
+	if old==0 and model==0 and cmd[4]!=0: return 0
+	let bound=gmsh_bound(edit p:, slot: cmd[0])
+	var batch: FixedArray[u64,5]=fixed_new()
+	if gmsh_draw(s:, models:, p: p.tail(0), model:, part: j, depth: false, edit batch: batch.as_mut_slice())!=0: return 0
+	if batch[0]!=key or batch[1]-key!=0x100000000: return 0
+	for k in 0..<3:
+		if batch[k+2]!=as_u64(r.read_u32_le(4*k)): return 0
+	var bytes: FixedArray[u8,48]=fixed_new()
+	let len=gmsh_material(p: p.tail(0), slot: cmd[0], tint: cmd[1], edit bytes: bytes.as_mut_slice())
+	var placed: FixedArray[u32,6]=fixed_new()
+	if not gmsh_report(models:, p: p.tail(0), packed: cmd[3], look: cmd[2], payload: bytes.as_slice(), owner: owner, matrix:, viewport:, edit placed: placed.as_mut_slice()): return 0
+	for k in 0..<6:
+		if placed[k]!=r.read_u32_le(24+k*4): return 0
+	return 1
+
+fn gmsh_frame(d: Slice[u8], s, models: Slice[u32], edit p: Slice[u32], matrix: Slice[f32], viewport: Slice[u32], old: u32) -> u32:
+	facets no_gc, fuel
+	let model=d.read_u32_le(0)
+	let tint=d.read_u32_le(4)
+	let count=d.read_u32_le(16)
+	var rows: FixedArray[u32,6]=fixed_new()
+	rows[0]=1
+	rows[2]=d.read_u32_le(8)
+	rows[3]=d.read_u32_le(12)
+	if rows[3]!=0: rows[5]=1
+	var changes: FixedArray[u32,2]=fixed_new()
+	changes[0]=model
+	changes[1]=1
+	var log: FixedArray[u32,7]=fixed_new()
+	if gmsh_sync(s:, models:, edit p:, meshes: changes.as_slice(), rows: rows.as_slice(), scope: 0xffffffffffffffff, edit log: log.as_mut_slice())!=0: return 0
+	if log[2]!=d.read_u32_le(24) and model==0: return 0
+	var counts: FixedArray[u32,2]=fixed_new()
+	if not gmsh_change(models:, old:, model:, show: true, edit counts: counts.as_mut_slice()): return 0
+	if counts[0]!=d.read_u32_le(20) or counts[1]!=count: return 0
+	var owner: FixedArray[f32,10]=fixed_new()
+	for j in 0..<10:
+		owner[j]=f32_from_bits(d.read_u32_le(28+4*j))
+	for j in 0..<count:
+		if gmsh_seen(d:, s:, models:, edit p:, matrix:, viewport:, old:, model:, tint:, j:, owner: owner.as_slice())!=1: return 0
+	return 68+48*count
+
+// Exercise private compaction and ensure failed preflight publishes nothing.
+fn gmsh_claims() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u32,7]=fixed_new()
+	var models: FixedArray[u32,4]=fixed_new()
+	models[3]=2
+	var p: FixedArray[u32,50]=fixed_new()
+	p[11]=1
+	p[9]=51
+	var log: FixedArray[u32,12]=fixed_new()
+	var rows: FixedArray[u32,12]=fixed_new()
+	var pool: FixedArray[u8,15]=fixed_new()
+	for i in 0..<3:
+		pool[5*i]=1
+		pool[5*i+4]=97
+	pool[9]=98
+	rows[3]=77
+	rows[5]=1
+	rows[6]=5
+	rows[8]=1
+	rows[9]=99
+	rows[11]=1
+	if gmsh_tokens(pool: pool.as_slice(), edit rows: rows.as_mut_slice())!=2: return false
+	if rows[4]!=0 or rows[10]!=1: return false
+	let empty=s.as_slice()
+	if gmsh_sync(s: s.as_slice(), models: models.as_slice(), edit p: p.as_mut_slice(), meshes: empty.take(0), rows: rows.as_slice(), scope: 9, edit log: log.as_mut_slice())!=0: return false
+	if p[14]!=1 or p[39]!=6 or log[2]!=1 or log[4]!=77: return false
+	rows[0]=10
+	rows[6]=5
+	let n=gmsh_tokens(pool: pool.as_slice(), edit rows: rows.as_mut_slice())
+	if rows[0]!=1: return false
+	if gmsh_sync(s: s.as_slice(), models: models.as_slice(), edit p: p.as_mut_slice(), meshes: empty.take(0), rows: rows.as_slice(), scope: 0x100000009, edit log: log.as_mut_slice())!=2: return false
+	rows[8]=0
+	if gmsh_sync(s: s.as_slice(), models: models.as_slice(), edit p: p.as_mut_slice(), meshes: empty.take(0), rows: rows.as_slice(), scope: 9, edit log: log.as_mut_slice())!=2: return false
+	if p[14]!=1 or p[39]!=6 or log[2]!=0: return false
+	rows[5]=0
+	if gmsh_sync(s: s.as_slice(), models: models.as_slice(), edit p: p.as_mut_slice(), meshes: empty.take(0), rows: rows.as_slice(), scope: 9, edit log: log.as_mut_slice())!=0: return false
+	if p[14]!=6 or p[39]!=0 or log[2]!=2 or log[4]!=51 or log[6]!=99: return false
+	if gmsh_collect(edit pool: pool.as_mut_slice(), edit p: p.as_mut_slice())!=5: return false
+	if p[14]!=1 or pool[4]!=98: return false
+	rows[8]=2
+	if gmsh_sync(s: s.as_slice(), models: models.as_slice(), edit p: p.as_mut_slice(), meshes: empty.take(0), rows: rows.as_slice(), scope: 9, edit log: log.as_mut_slice())!=1: return false
+	return log[1]==2 and p[10]==99
+
+fn replay_gmsh_producer(d: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if not gmsh_claims(): return false
+	var s: FixedArray[u32,7]=fixed_new()
+	var models: FixedArray[u32,12]=fixed_new()
+	var p: FixedArray[u32,125]=fixed_new()
+	var i=gmsh_build(raw: d, edit s: s.as_mut_slice(), edit models: models.as_mut_slice(), edit p: p.as_mut_slice())
+	if i==0: return false
+	var matrix: FixedArray[f32,16]=fixed_new()
+	for j in 0..<16:
+		matrix[j]=f32_from_bits(d.read_u32_le(i+4*j))
+	var viewport: FixedArray[u32,4]=fixed_new()
+	i=gmsh_copy(raw: d, edit dst: viewport.as_mut_slice(), at: i+64, count: 4)
+	var old: u32=0xffffffff
+	for j in 0..<5:
+		let n=gmsh_frame(d: d.tail(i), s: s.as_slice(), models: models.as_slice(), edit p: p.as_mut_slice(), matrix: matrix.as_slice(), viewport: viewport.as_slice(), old:)
+		if n==0: return false
+		old=d.read_u32_le(i)<<16
+		i+=n
+	return i==d.len
+
+// The final packed model, maximum instance index and the depth pipeline
+// selection are easier to inspect before the renderer groups draw calls.
+fn gmsh_edges() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u32,7]=fixed_new()
+	var args: FixedArray[u64,2]=fixed_new()
+	var models: FixedArray[u32,8]=fixed_new()
+	var parts: FixedArray[u32,25]=fixed_new()
+	var cmd: FixedArray[u32,5]=fixed_new()
+	var batch: FixedArray[u64,5]=fixed_new()
+	let cleared=gmsh_init(edit s: state.as_mut_slice())
+	models[7]=1
+	if gmsh_key(model: 65535, part: 255)!=0xffffff00000000: return false
+	let record_key=gmsh_record(s: state.as_slice(), models: models.as_slice(), edit p: parts.as_mut_slice(), model: 1, part: 0, index: 0xffffffff, look: 0, edit cmd: cmd.as_mut_slice())
+	if record_key!=0x100ffffffff or cmd[4]!=1: return false
+	let each=gmsh_inject(edit s: state.as_mut_slice(), fault: 1)
+	let second=gmsh_record(s: state.as_slice(), models: models.as_slice(), edit p: parts.as_mut_slice(), model: 1, part: 0, index: 0, look: 0, edit cmd: cmd.as_mut_slice())
+	if cmd[4]!=2: return false
+	if gmsh_draw(s: state.as_slice(), models: models.as_slice(), p: parts.as_slice(), model: 1, part: 0, depth: true, edit batch: batch.as_mut_slice())!=1: return false
+	if batch[0]!=second or batch[1]!=0x10100000000: return false
+	let all=gmsh_inject(edit s: state.as_mut_slice(), fault: 0)
+	let role=gmsh_draw(s: state.as_slice(), models: models.as_slice(), p: parts.as_slice(), model: 1, part: 0, depth: false, edit batch: batch.as_mut_slice())
+	if batch[1]!=0x20000000000: return false
+	let ignore=gmsh_inject(edit s: state.as_mut_slice(), fault: 4)
+	if gmsh_limit(count: 65536, faults: state[1], edit args: args.as_mut_slice())!=0: return false
+	if gmsh_change(models: models.as_slice(), old: 65536, model: 2, show: true, edit counts: cmd.as_mut_slice()): return false
+	if not gmsh_change(models: models.as_slice(), old: 65536, model: 2, show: false, edit counts: cmd.as_mut_slice()): return false
+	return cmd[0]==1 and cmd[1]==0
+
+fn replay_gmsh_shader(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,2048]=fixed_new()
+	let n=gmsh_shader(edit dst: dst.as_mut_slice())
+	if n!=data.len: return false
+	for i in 0..<n:
+		if dst[i]!=data[i]: return false
+	var s: FixedArray[u32,7]=fixed_new()
+	var cmd: FixedArray[u32,12]=fixed_new()
+	let linear=gmsh_linear(edit s: s.as_mut_slice())
+	s[5]=3
+	if not gmsh_register(edit s: s.as_mut_slice(), edit descriptor: cmd.as_mut_slice()): return false
+	for j in 0..<6:
+		if cmd[j+2]!=j+1: return false
+	var why: FixedArray[u32,1]=fixed_new()
+	if gmsh_model(registered: s[2]!=0, vertices: 0, indices: cmd.as_slice(), ranges: cmd.as_slice(), edit reason: why.as_mut_slice())!=1: return false
+	return gmsh_edges() and cmd[9]==10 and cmd[10]==11 and cmd[11]==0

@@ -41,4 +41,15 @@ u32 IDs, using optimized builds and a checksum. Report alternating raw pairs
 and peak memory, with no adoption inference. The host owns ABI transport.
 An unexpected trap invalidates unpublished outputs and leaves charge unknown.
 
-Harness 1044 lines including bench and driver. Adapter 641 lines.
+Harness 2247 lines including bench and driver. Adapter 1135 lines.
+
+## Persistent state
+
+ColSpans and ColWrites own native arenas. Ticket storage is portable.
+The adapter lends zeroed capacity for the live book and each batch journal.
+K lays out records, owns the nonce and sorted index, prunes history,
+compacts live bytes and publishes the journal. A capacity reply requests
+a larger loan with the original bytes preserved. A failed batch drops the
+journal. The private unit test reads a projection of the committed index.
+The adapter uses collection-api Wire to transport a ticket without its
+last eight nonce bytes, and passes the nonce separately.
