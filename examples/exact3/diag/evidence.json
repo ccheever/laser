@@ -14,25 +14,25 @@
       "targets_verified": 2,
       "verified_port": {
         "native64": {
-          "approved": 1182,
-          "total": 2386,
-          "residual": 1204
+          "approved": 1215,
+          "total": 2454,
+          "residual": 1239
         },
         "wasm32": {
-          "approved": 1182,
-          "total": 2386,
-          "residual": 1204
+          "approved": 1215,
+          "total": 2454,
+          "residual": 1239
         }
       },
       "native_port": {
-        "approved": 1182,
-        "total": 2386,
-        "residual": 1204
+        "approved": 1215,
+        "total": 2454,
+        "residual": 1239
       },
       "wasm_replay": {
-        "approved": 1662,
-        "total": 2893,
-        "residual": 1231
+        "approved": 1731,
+        "total": 2998,
+        "residual": 1267
       }
     },
     "2": {
@@ -64,14 +64,14 @@
         "failed": 0,
         "failures": []
       },
-      "vectors": 216,
-      "passed": 248,
+      "vectors": 240,
+      "passed": 274,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "wasm_passed": 248,
+      "wasm_passed": 274,
       "additional_native": [
         "427 diagnostic JSON outcomes matched",
         "1000 revisions matched"

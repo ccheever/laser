@@ -26,7 +26,10 @@ The original build script has no asynchronous cancellation facility.
 Missing tree roots become empty listings. Invalid replies, missing inputs
 and mismatched names are refused. The TOML reader gives an error offset,
 but omits the parser's detailed reason, span end and serde field path.
-Several build failures consequently have a generic error message.
+The build adapter reports the TOML byte offset when available. Shape
+errors can still give a generic refusal. Operation 28 selects the first
+semantic failure and emits the original message in K. It checks fixture
+presence after each row and unexpected directories after all rows.
 
 The adapter keeps Rust data declarations and derived Serde traits for
 transport. K validates JSON separately. The four fixture source files
@@ -51,16 +54,24 @@ and rendering. The larger optimized native check adds 1,000 digests and
 in surrogate recognition. Malformed fixture messages beyond the empty
 record seed are only classified. The test-only command buffer is 4 KiB.
 
-Compiler 378c10b8 approved 1,182 of 2,386 sites on both targets with
-1,204 residual. The Rust compiler was 1.100.1. The integration adapter
+Compiler 378c10b8 approved 1,215 of 2,454 sites on both targets with
+1,239 residual. The Rust compiler was 1.100.1. The integration adapter
 passed the original 16 tests plus four exact-op tests. All 27 named
 mutations triggered assertion failures. The final joined replay includes
-216 vectors and 32 K tests. All 248 passed on native optimization,
+240 vectors and 34 K tests. All 274 passed on native optimization,
 ASan/UBSan, Pilot and WebAssembly. The final Wasm replay approved
-1,662 of 2,893 sites with 1,231 residual. The build row remains partial at rung 2
+1,731 of 2,998 sites with 1,267 residual. The build row remains partial at rung 2
 because the failure text has incomplete coverage.
 
-The per-file Kmutate searches in `oracle/faults.tsv` used the Wasm
+The archive check regenerates 15 of the vectors by running the unmodified
+Cargo build script from its JSON artifact path. They cover invalid and
+duplicate identifiers, class and severity, required fields, missing inputs
+and records, unexpected directories, competing failures and success.
+The native harness tests the storage calculations and growth limit without
+allocating oversized inputs. Large offsets remain u64 through clamping and
+edit refusal. The optional dev Wasm trace reached all 126 dg_ functions.
+
+The earlier per-file Kmutate searches in `oracle/faults.tsv` used the Wasm
 replay on fresh copies. Of 661 seeds, 470 were refused immediately,
 six timed out, and 185 survived. Follow-up tests covered short buffers,
 malformed JSON, directory replies, bad archives, unknown IDs, packed
@@ -71,6 +82,16 @@ stalls the trim loop. The other six timeouts affect traversal loops.
 No timeout counts as a refusal. See `mutation-survivors.tsv` for
 equivalence reasoning.
 
+The audit in `oracle/audit-faults.tsv` samples each authored implementation
+file again, including refusal.lsrk. It rejected 680 of 701, timed out on
+seven loop changes and initially accepted 14. Eleven are equivalent.
+The new test_dg_build_precedence checks the 81-part dotted-key sentinel,
+an unknown operation with a valid inventory, and a short node buffer with
+invalid TOML. It refused each remaining change in isolation. Repeating
+the same 40 ingest.lsrk mutations rejected 39, including all three. The
+single survivor checks for a zero event count. Every successful parse
+includes a root. See `mutation-survivors.tsv` for the proofs.
+
 ## Authoring
 
 The complete catalogue and one record share pool storage. Rewinding the
@@ -80,6 +101,18 @@ The fixed join keeps private record types and boolean fields in the same
 compilation unit as their users. The shared parser and digest use
 separate names. The join rejects duplicate top-level declarations.
 On this SDK the native build uses Apple's linker. The Wasm build uses LLVM 21.
+
+## Timing check at 378c10b8
+
+The archive benchmark computed 2,000 revisions of apply.rs per sample
+and implementation. All six digests agreed. The shared process peaked at
+2,310,144 bytes RSS. The two implementations traded places on a busy host.
+
+| Rust ns | K ns |
+|---:|---:|
+| 101149417 | 57871708 |
+| 65503959 | 95346709 |
+| 38925041 | 70762708 |
 
 ## Single timing run on the earlier dc92ac9b compiler
 
