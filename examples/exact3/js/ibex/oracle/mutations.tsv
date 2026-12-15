@@ -19,3 +19,23 @@ host	label: b"typescript"	label: b"type"
 host	line>left	line>=left
 host	bytes[offset+i]	bytes[i]
 host	kind==384, edit dst:	kind==512, edit dst:
+turn_host	steps[1]=steps[1]+1	steps[1]=steps[1]+2
+turn_host	if answer!=1: return 8	if answer!=1: return 7
+turn_host	if answer==1: next=1	if answer==1: next=2
+runtime	name.len<5	name.len<=5
+carrier	b"exactTime"	b"exactClock"
+carrier	and not module_row	and module_row
+carrier	and not fetch	and fetch
+local	op[j]==46	op[j]==45
+local	if not send	if send
+local	b"poll"	b"poll_"
+local	b"{}")!=0: return 4	b"{}")!=0: return 5
+intl	b"medium"	b"mid"
+intl	lower>122	lower>121
+intl	value<=21.0	value<21.0
+web_events	step&63	step&127
+web_events	return budget or memory	return budget and memory
+web_events	if once: return 2	if once: return 1
+web_events	if not live: return 0	if not live: return 2
+capsec	epoch!=current	epoch==current
+web_events	return backing	return backing+1

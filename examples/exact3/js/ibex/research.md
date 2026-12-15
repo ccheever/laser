@@ -28,7 +28,7 @@ storage. A failure to get that storage cannot publish a partial string.
 The raw K entry has no heap allocation. Rust's conservative reservation
 can exceed the exact size. That can change allocation failure behavior.
 
-[observed] [Mixed reply baseline](oracle/paired.txt) uses 21 alternating
+[observed] [Mixed reply baseline](oracle/baseline.txt) uses 21 alternating
 rounds of 500 calls following two warmups. Each row holds nanoseconds.
 The 2,176 input bytes produce 1,605 bytes. Both two-pass loops reuse
 4,352 bytes. The shipping and adapted writers retain 3,269 and 1,605
@@ -131,3 +131,44 @@ OS for entropy and publishes VM values. A partial OS read or a VM
 allocation failure has no separate K replay. Copies through slices
 and conversion of each counter row need integrated measurement.
 No change to the language proposed for this section.
+
+## Reservation and dispatch checkpoint
+
+[observed] The original text adapter missed the block-based UTF-16
+reservation. The revised writer computes that upper bound, retries
+exact sizing under pressure, and commits the actual length. A single
+scalar emitter also handles the dense case. The adapter only loans
+initialized space from the surrounding ReplyWriter and commits or
+truncates. The previous gap in requested size is closed. The first
+probe conflated existing capacity with requested space and reported
+`"passed":0,"failed":149`. Starting with a one-byte capacity for the
+one-byte prefix isolates the request. The unmodified integration tests
+retain the original initial capacity. 447 reservations now match.
+
+[observed] The [second run](oracle/paired.txt) checks the adapted result
+as well and uses K growth in the adapter. Both writers now retain 3,269
+bytes. Across 21 pairs the adapted median is +253.5% over shipping Rust
+(middle half +242.2% to +258.8%), raw K +69.4% over two-pass Rust
+(+53.2% to +80.3%), repeat control −0.88% (−4.90% to +0.39%).
+Shared machine load and changed sizing preclude a causal comparison
+between runs. The harness initially hit Rust E0502 from borrowing the
+shipping output across the timed loop. A separate expected frame
+remains live outside timing. No parity claim.
+
+[observed] Source selection uses a local projection of exact_plan's
+host_owned_source in carrier.lsrk because the snapshot lacks this
+predicate. All 15 reserved names and app, module and fetch examples
+replay. The runtime instead tests the exact prefix. Local dispatch
+checks declared operations before argument conversion. The first
+local mutation edited a shared `return 4` and reported
+`"passed":10,"failed":0`. The generator now checks the target component
+and excludes matches in its dependencies.
+
+[observed] K controls the pump with two u64 words. The VM supplies
+completions, guest exceptions and fuel charges. The oracle observes
+termination and pump counts, with intermediate answers scripted for
+five tiny modules. It cannot establish arbitrary VM equivalence.
+Event probes measure actual charges and callback counts. Intl probes
+use actual module options. Lease replay now includes stale epoch,
+unheld and saturated releases. These crossings cost at least one
+ABI call per request. Their individual costs remain unmeasured.

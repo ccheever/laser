@@ -1,0 +1,56 @@
+@export_abi
+pub fn test_ibx_pump_0() -> bool:
+	facets no_gc, fuel
+	var steps: FixedArray[u64, 2]=fixed_new()
+	if ibx_pump(edit steps: steps.as_mut_slice(), answer: 0)!=1: return false
+	if ibx_pump(edit steps: steps.as_mut_slice(), answer: 0)!=2: return false
+	if ibx_pump(edit steps: steps.as_mut_slice(), answer: 0)!=0: return false
+	return steps[1]==0
+@export_abi
+pub fn test_ibx_pump_1() -> bool:
+	facets no_gc, fuel
+	var steps: FixedArray[u64, 2]=fixed_new()
+	if ibx_pump(edit steps: steps.as_mut_slice(), answer: 0)!=1: return false
+	if ibx_pump(edit steps: steps.as_mut_slice(), answer: 0)!=2: return false
+	if ibx_pump(edit steps: steps.as_mut_slice(), answer: 1)!=3: return false
+	if ibx_pump(edit steps: steps.as_mut_slice(), answer: 0)!=4: return false
+	if ibx_pump(edit steps: steps.as_mut_slice(), answer: 0)!=8: return false
+	return steps[1]==0
+@export_abi
+pub fn test_ibx_pump_2() -> bool:
+	facets no_gc, fuel
+	var steps: FixedArray[u64, 2]=fixed_new()
+	if ibx_pump(edit steps: steps.as_mut_slice(), answer: 0)!=1: return false
+	if ibx_pump(edit steps: steps.as_mut_slice(), answer: 0)!=2: return false
+	if ibx_pump(edit steps: steps.as_mut_slice(), answer: 1)!=3: return false
+	if ibx_pump(edit steps: steps.as_mut_slice(), answer: 0)!=4: return false
+	if ibx_pump(edit steps: steps.as_mut_slice(), answer: 1)!=5: return false
+	if ibx_pump(edit steps: steps.as_mut_slice(), answer: 0)!=0: return false
+	return steps[1]==1
+@export_abi
+pub fn test_ibx_pump_3() -> bool:
+	facets no_gc, fuel
+	var steps: FixedArray[u64, 2]=fixed_new()
+	if ibx_pump(edit steps: steps.as_mut_slice(), answer: 0)!=1: return false
+	if ibx_pump(edit steps: steps.as_mut_slice(), answer: 0)!=2: return false
+	if ibx_pump(edit steps: steps.as_mut_slice(), answer: 1)!=3: return false
+	if ibx_pump(edit steps: steps.as_mut_slice(), answer: 0)!=4: return false
+	if ibx_pump(edit steps: steps.as_mut_slice(), answer: 1)!=5: return false
+	if ibx_pump(edit steps: steps.as_mut_slice(), answer: 2)!=7: return false
+	return steps[1]==1
+@export_abi
+pub fn test_ibx_pump_4() -> bool:
+	facets no_gc, fuel
+	var steps: FixedArray[u64, 2]=fixed_new()
+	if ibx_pump(edit steps: steps.as_mut_slice(), answer: 0)!=1: return false
+	if ibx_pump(edit steps: steps.as_mut_slice(), answer: 0)!=2: return false
+	if ibx_pump(edit steps: steps.as_mut_slice(), answer: 1)!=3: return false
+	if ibx_pump(edit steps: steps.as_mut_slice(), answer: 0)!=4: return false
+	if ibx_pump(edit steps: steps.as_mut_slice(), answer: 1)!=5: return false
+	if ibx_pump(edit steps: steps.as_mut_slice(), answer: 1)!=1: return false
+	if ibx_pump(edit steps: steps.as_mut_slice(), answer: 0)!=2: return false
+	if ibx_pump(edit steps: steps.as_mut_slice(), answer: 1)!=3: return false
+	if ibx_pump(edit steps: steps.as_mut_slice(), answer: 0)!=4: return false
+	if ibx_pump(edit steps: steps.as_mut_slice(), answer: 1)!=5: return false
+	if ibx_pump(edit steps: steps.as_mut_slice(), answer: 0)!=0: return false
+	return steps[1]==2
