@@ -413,3 +413,21 @@ and three invalid calls. Both rotation Cargo suites reproduced the
 keeps the full check red. The two edited implementation files received
 103 kmutate trials with no timeouts. Follow-up probes rejected 14 of
 the 16 initial survivors. The other two are documented as equivalent.
+
+## Geometry adoption on 335a4d45
+
+The Geometry seam touched 7,072 lines at inventory time. The ordinary
+implementation in part_walk.rs now runs in K, freeing 58 lines at rung 2.
+The shared Walk plan is published. The indexed path is still partial.
+The 837 terrain observations match stock Rust on native, all three arms
+and wasm32. All 17 adapter challenges changed results. Replacing active,
+cold, next and rediscovery changed 16, 72, 133 and 72 observations,
+respectively. The original source and terrain suites passed 6 and 46
+cases. Four dependent tests passed with one ignored.
+
+The first 85 seeded edits and the two in terrain/walk-extra.json were
+rejected. Follow-up probes bring the automatic results to 68 of 74,
+with six equivalent edits recorded. The two-target release join in
+shared/geometry-joined.json certified 3,958 sites and retained 1,603
+per target. The body and geometry graphs each passed three tests and
+three precondition checks. The combined check remains red on rotation.

@@ -452,3 +452,19 @@ the function also fails the test. The conversion pass initially refused
 11 of 24 edits. Reading the shared row before translating back and
 checking the translated flags against motion snapshots rejected eleven
 more. Two equivalent changes are explained in bodies/mutation-survivors.tsv.
+
+## Placed frames and the ordinary pair walk
+
+The mesh store stays borrowed just long enough to read its cluster count.
+The cursor holds only a width, next ordinal and exclusive end, so freeing
+the loan cannot invalidate later iterator calls. Two maximum u32 counts
+fit in a u64 product. Direct checks cover that final pair, zero columns,
+a stopped cursor and all combinations of the plan flags. A named predicate
+implements each plan and a stored tag selects it. The indexed fields
+implementation still uses its external Index reader in mesh_windows.rs.
+
+Of 74 automatic edits across geometry, part_walk and ordinary, 66 were
+caught immediately. Reading the placed ordinal and probing non-mesh
+placement with an empty store reject two further edits. The other six
+are documented in shared/mutation-survivors.tsv and
+terrain/mutation-survivors.tsv. No trial timed out.
