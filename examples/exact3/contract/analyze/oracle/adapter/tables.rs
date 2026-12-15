@@ -44,7 +44,8 @@ impl Doc {
         d
     }
     fn action_fp(&mut self, tag: u8, name: &str, a: &ActionFootprint) {
-        let at = Span::point(a.visited.try_into().unwrap(), 1);
+        let bytes=u64::try_from(a.visited).unwrap().to_le_bytes();
+        let at = Span::point(u32::from_le_bytes(bytes[..4].try_into().unwrap()),u32::from_le_bytes(bytes[4..].try_into().unwrap()));
         self.open(tag, name, at);
         for reason in &a.unresolved {
             self.leaf(101, reason, at)

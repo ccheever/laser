@@ -1,20 +1,38 @@
 from pathlib import Path
 import re,os,sys,hashlib,platform,subprocess,json,shlex,shutil
 root=Path.cwd()
-lane=Path(os.environ['LANE_ROOT'])
-d=lane/'scratch'
-laser=os.environ['LASER']
-report=dict(compiler=os.environ['K_PIN'],rust=os.environ['EXACT3_PIN'],host=platform.platform(),
-            rungs={k:dict(commands=[]) for k in [1,2,3]})
+from join import join
+from decisions import private
+d=Path(os.environ["TMPDIR"])
+laser=os.environ["LASER"]
+mode = sys.argv[1:] or ["full"]
+if mode not in (["full"], ["k"], ["bench"]):
+    raise SystemExit("usage: check.sh [full|k|bench]")
+only_k = mode == ["k"]
+if not only_k and not os.environ.get("RUST_TREE"):
+    raise SystemExit("Set RUST_TREE to the pinned reference root or run check.sh k")
+def capture(*args):
+    return subprocess.check_output(args,text=True).strip()
+compiler_root=os.environ.get('LASER_SOURCE', Path(shutil.which(laser) or laser).resolve().parent)
+version=capture("git","-C",compiler_root,"rev-parse","HEAD")
+report=dict(compiler=version,rust=os.environ.get('EXACT3_PIN'),host=platform.platform(),
+            rustc=capture('rustc','--version') if not only_k else None,
+            mode=mode[0], rungs={k:dict(commands=[]) for k in [1,2,3]})
+def portable(s):
+    for path, label in [(str(root),"CRATE"), (str(d),"TMPDIR"), (laser,"LASER"),
+                        (os.environ.get('RUST_TREE'),"RUST_TREE"),
+                        (os.environ.get('CARGO_TARGET_DIR'),"CARGO_TARGET_DIR")]:
+        if path: s=s.replace(path, "$"+label)
+    return s
 def save():
-    (root/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+    (d/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
 def run(rung,*args,cwd=d,log=None,refuse=False):
     args=list(map(str,args))
     print(shlex.join(args),flush=True)
     result=subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
     s=result.stdout.decode(errors='replace')
     error=result.stderr.decode(errors='replace')
-    entry=dict(cmd=shlex.join(args),cwd=str(cwd),status=result.returncode)
+    entry=dict(cmd=portable(shlex.join(args)),cwd=portable(str(cwd)),status=result.returncode)
     report['rungs'][rung]['commands'].append(entry)
     if log:
         (d/log).write_text(s+error)
@@ -23,22 +41,32 @@ def run(rung,*args,cwd=d,log=None,refuse=False):
         print((s+error)[:1500],entry['failure'])
         save()
         raise SystemExit(1)
-    if refuse:entry['refused']=(s+error)[-400:]
+    if refuse:entry['refused']=(s+error).strip().splitlines()[-1]
     return s
-files='vendor/base/fields vendor/base/text vendor/base/number vendor/types/shared vendor/types/lead/url vendor/syntax/shared vendor/syntax/lex/text vendor/syntax/lex/lib vendor/syntax/lex/grammar_table tags tree walk basic events arity url vnext guards history properties clock gates candidate memo rereads sends chords windows shortcuts sets actions footprint frame values eval facts format suggestions payload advice view lib check entry'.split()
-src='\n'.join((root/(n+'.lsrk')).read_text().expandtabs(2).replace('as_u64(num), signed:', 'as_u64(num), is_signed:') for n in files)
-src=re.sub(r'(?m)^from .* import .*$', '', src)
+src=join()
 (d/'ca.lsrk').write_text(src)
 report['source']=hashlib.sha256(src.encode()).hexdigest()
 one,two,three=report['rungs'].values()
-run(2,'python3',root/'oracle/setup.py','stock')
-cargo=['--offline','--locked']
-stock=run(2,'cargo','test',*cargo,'-p','contract-analyze',cwd=d/'stock',log='stock.log')
-two['stock']=sum(map(int,re.findall(r'test result: ok. (\d+) passed',stock)))
-vectors=run(2,'cargo','run',*cargo,'-p','ca-oracle',cwd=d/'stock',log='oracle.log')
+committed=(root/'oracle/vectors').read_text()
+if only_k:
+    vectors=committed
+else:
+    run(2,'python3',root/'oracle/setup.py','stock')
+    cargo=['--offline','--locked']
+    stock=run(2,'cargo','test',*cargo,'-p','contract-analyze',cwd=d/'stock',log='stock.log')
+    two['stock']=sum(map(int,re.findall(r'test result: ok. (\d+) passed',stock)))
+    vectors=run(2,'cargo','run',*cargo,'-p','ca-oracle',cwd=d/'stock',log='oracle.log')
+    if vectors!=committed:
+        (d/'rust-vectors').write_text(vectors)
+        raise SystemExit('Rust output changed. Compare rust-vectors in the work directory with oracle/vectors')
 (d/'vectors').write_text(vectors)
 two['vectors_sha256']=hashlib.sha256(vectors.encode()).hexdigest()
 cases=[line.split(':') for line in vectors.splitlines()]
+# Enforce diagnostic coverage even when the checkout has no Rust tree.
+ids=set(re.findall(r'b"(analyze-[a-z0-9-]+)"',src))
+observed={s.decode() for _,_,y in cases for s in re.findall(rb'(analyze-[a-z0-9-]+)\0',bytes.fromhex(y))}
+assert ids and ids<=observed, sorted(ids-observed)
+two['diagnostic_ids']=sorted(ids)
 for t in ['native64','wasm32']:
     msg=run(1,laser,'verify','ca.lsrk','--lean','--target='+t,log='verify-'+t)
     n,total=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',msg).groups())
@@ -54,9 +82,10 @@ run(2,'node',root/'oracle/wasm.js')
 two['wasm']=len(cases)
 def literal(v):
     return 'b"'+''.join('\\x%02x'%b for b in bytes.fromhex(v))+'"'
+extra_tests=private()
 with (d/'tests.lsrk').open('w') as f:
     f.write(src)
-    f.write(Path('oracle/refusal.lsrk').read_text())
+    f.write(extra_tests)
     two['operations']={op: sum(o==op for o,_,_ in cases) for op in sorted(set(o for o,_,_ in cases), key=int)}
     for i,(op,x,y) in enumerate(cases):
         f.write(f"""
@@ -74,9 +103,10 @@ pub fn test_ca_{i}() -> bool:
 tt=d/'tests.lsrk'
 tt.write_text(tt.read_text().expandtabs(2))
 msg=run(2,laser,'test','tests.lsrk','--target=native64',log='test.log')
-two['private_tests']=3
+two['private_tests']=extra_tests.count('pub fn test_')
+two['decision_tests']=len(Path('oracle/decisions.jsonl').read_text().splitlines())
 two['vendor_tests']=src.count('pub fn test_')
-assert f'{len(cases)+3+two["vendor_tests"]}/{len(cases)+3+two["vendor_tests"]} passed' in msg
+assert f'{len(cases)+two["private_tests"]+two["vendor_tests"]}/{len(cases)+two["private_tests"]+two["vendor_tests"]} passed' in msg
 two['three_arm']=len(cases)
 mutations=[('routes!=0','routes==0'),('if i==task: return true','if i==task: return false'),('return w[root]!=0','return false'),('b"performanceNow"','b"clock"')]
 mutations.extend([("b\"analyze-send-twice\"","b\"dropped\""),("b\"analyze-send-assigned\"","b\"no-warning\"")])
@@ -99,6 +129,7 @@ for index in range(1,len(mutations)+1):
 two['mutations']=len(mutations)
 save()
 print(len(cases),'three-arm comparisons')
+if only_k: sys.exit()
 msg=run(3,'python3',root/'oracle/adapter/run.py',log='integration.log')
 summary=re.findall(r'test result: ok. (\d+) passed; (\d+) failed; (\d+) ignored',msg)
 assert int(summary[0][0])==2 and len(summary)>2
@@ -108,3 +139,7 @@ assert integrated==vectors
 three['adapter_comparisons']=len(cases)
 save()
 print(three)
+from entries import observe
+three['function_entries']=observe(d,vectors)
+save()
+print(three['function_entries'])
