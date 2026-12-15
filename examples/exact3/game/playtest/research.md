@@ -323,3 +323,11 @@ on two identical frames should return None. Rust failed with
 The replay library removes equal frames before calling this function.
 The case now calls the original changed_frames first. Additional
 examples compare different ordinals with a common action prefix.
+
+The rerun of [the independent sample](oracle/independent.tsv)
+refused 68 of 68 without a timeout. The assertion in
+`oracle/audit.lsrk` also passed a focused three-arm test and a
+Wasm run. This samples only four changes per file. The supplemental
+tool counts a rejected program even if a generated change is invalid
+K. The separate hand-selected checks require an actual failing test
+by name.
