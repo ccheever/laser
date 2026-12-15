@@ -512,3 +512,8 @@ tests passed, with 55,973 calls to 48 of 50 required symbols and
 215 calls to the new parser. The same two symbols were unreached.
 The compiled negative control caught all 50 individual omissions
 and the all-skipped case.
+
+Across the full transport suite Lean approved 2,211 sites and retained
+1,188. Nine million generated comparisons passed and all 70 targeted
+mutations were refused. The CLI returned the same fixture failure
+with 166 passes. All checked calls came from the actual bindings.
