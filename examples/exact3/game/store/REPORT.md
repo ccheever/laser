@@ -19,13 +19,23 @@ K owns reduction choices, entity bytes, work transitions, statistics, page refer
 
 ## Current integrated checkpoint
 
-The ninth combined check finished at 03:54 Pacific on Dec 15. It started at e793b7350 and included the cross-module checks, generated comparisons and deliberate adapter skips. Laser 2f0700f0 and Rust 1.100.1 passed the release compile check and 370 store and 887 dependent core tests. Five store tests and 19 core tests remain ignored. The 5,144 portable vectors passed 32 replay entries and 32 matching isolated controls. The four native owners passed 28 additional three-arm tests. Thirty-five bounded variants passed all three arms. Node ran 67 Wasm exports. All 183 manual mutations compiled and failed as required. All four dynamic builds still report unknown type name LaserArena. No group checks or requests had landed by the ninth merge.
+The tenth combined check ran on f2f3a7693 with fresh build directories. The clean run used Laser 2f0700f0 and rustc 1.100.1. Both packages passed release compilation. The unmodified store suite passed 370 tests with 5 ignored. Dependent core passed 887 with 19 ignored. No Rust test failed.
 
-Lean approved 348 of 477 sites on each portable target. Native owners approved 24 of 32 for the slab, 15 of 18 for the directory, 27 of 37 for holds and 48 of 61 for work. The full transition library contained 415 declarations. It approved 407 of 569 sites and linked eleven referenced public records through a sibling module. These checks overlap. The five million generated comparisons agreed. All 94 individual binding bypasses failed their checks. The sixteen additional record round trips passed on the three arms and in Node. Their counts are separate from the portable and bounded suites.
+| Check | Result |
+|---|---|
+| Portable replay | 5,145 vectors, 33 entries and 33 isolated positive controls |
+| K replay on optimized native, sanitizers and Pilot | 62 main and 36 bounded entries |
+| Native owner sessions | Slab, directory, holds and work passed |
+| Wasm in Node | 69 exports plus 16 shared record round trips |
+| Dynamic Wasm | All four builds failed with `unknown type name 'LaserArena'` |
+| Generated comparisons | 6,000,000 inputs matched, including 305,484 accepted and 694,516 rejected diagnostic keys |
+| Deliberate faults | 191 targeted K mutations and 95 individual binding bypasses detected |
 
-The [timing sample on 2f0700f0](bench.json) reports a median paired K change of −20.40% and a control change of −0.32%. Peak RSS was 1,998,848 bytes for each arm. On 378c10b8 the change was −15.44%, and the [initial sample](bench-initial.json) gave +20.47%. All three ran on the shared host with one million rounded keys. The direction is unstable. Neither supports a whole-store performance conclusion.
+The combined library built 416 declarations and imported 11 referenced public records. Lean approved 424 of 586 sites in the combined library and 364 of 493 per portable target. The separate native owners approved 24 of 32 in the slab, 15 of 18 in the directory, 27 of 37 in holds and 50 of 64 in work. These suites overlap. Residual checks stay active.
 
-The fourth run added 385 inputs covering 289 entity comparisons with individual hash writes, 72 marker tables and 24 generation tables. Standalone three-arm and Wasm replays passed. All nine new mutations failed after adding exact allocation boundaries. The complete dependent rerun passed.
+The [latest rounded-key sample](bench.json) showed a median paired K change of -20.40% and a repeat Rust change of -0.32%. Peak RSS was 1,998,848 bytes for Rust and 1,998,848 for K. The [initial sample](bench-initial.json) gave +20.47%. The direction varies on the shared host. These samples cover one scalar boundary only.
+
+The remaining sections preserve earlier measurements and failed checks. Use [evidence.json](evidence.json) for the current build.
 
 ## Coordinated port
 
