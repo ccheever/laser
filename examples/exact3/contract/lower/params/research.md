@@ -772,3 +772,149 @@ The final paired bench included the scale and literal modules. Its
 100,000 declarations the one-shot display took 11.32 ms in Rust and
 43.70 ms in K with all bytes equal. The combined peak was 71,408 KiB.
 REPORT.md gives the other counts and baseline.txt the raw samples.
+
+## Shared lower services on Updates 6 and 7
+
+I merged the published services, checked SEAMS.tsv against the four
+assigned consumers and ported the largest rows first. The commits were
+1e96d8c08e for params, a76c9570c6 for var_tokens, b9f91c5ec6 for rewrite
+and b78ff7e76b for motion. No production edit was needed in scale.
+The five ledger entries remain partial. NOTES.md lists the payloads
+and callbacks still needed from the owners.
+
+### State and data boundaries
+
+* A written range probe gets a fresh borrowed generation. Design table
+  handle 0 refers to the input and 1 to the replacements. K creates
+  the probe handle, chooses the last override for each parameter and
+  computes the first free synthetic reader namespace. A numeric suffix
+  must have canonical decimal spelling. Only an exact match or a dot
+  immediately after the number blocks a namespace. One pass over the
+  names and a bitmap of at least one more slot than names suffice.
+  Rust materializes the selected values, clears their conditions and
+  adds dial readers before laying out and checking the result.
+* The noted design job transports four source handles and three cached
+  fields. Its names handle belongs to a single source generation.
+  K owns absent, cached, publication and invalid transitions. The
+  adapter retains actual names, parsed inputs and per-file buffers.
+  Parsing and merging still happen in the original owner. The variable
+  path can use package names after an application parse failure.
+* Carried selection receives original spans, then each attribute's
+  mentions and the mentions inside let initializers. K uses base/table
+  on the little-endian line, column, end column and source ID, with
+  separate scopes for the original literals and expanded attributes.
+  The expansion map preserves the first original for equal spans.
+  Only a scoped occurrence lookup releases a selected attribute ID.
+  Span membership suffices for this operation. It makes no claim of
+  structural equality between expressions. Rust still supplies the
+  order, role and kind classification and writes the rows.
+* K registers every original class declaration, including shadowed
+  ones. It uses the raw part for reading a literal, the first source
+  span for a query and the sole component owner for a private style.
+  Rust interns name and span handles and supplies actual attributes.
+  For text edits, the first syntax walk collects preorder edges and
+  requested leaf IDs. K propagates value context by intersection and
+  quote context by union. A second walk applies the checked IDs in
+  order. No mutable reference spans the walks. The scope here is the
+  source ID. The full checked component view is still external.
+* K prepares the motion job and decides which fold may be reused.
+  A synchronous completion reconstructs the same inputs before
+  publishing success or refusal. Independent calls share no arena.
+  A preorder occurrence tree carries site presence. K unwinds it to
+  publish each template after its children, preserving authored order
+  within the children. Rust supplies expression shape, token and site
+  payloads, checked folds and file mutation.
+
+The group uses the lead's four service modules and Forma records.
+No alternate record definitions are generated. The aggregate join
+removes sibling imports. The direct consumer additionally stages
+the original imported definitions and the group's existing motion
+policy, which the design module itself imports. This avoids an import
+cycle. The standalone production build and a separate build using
+the lead's import_records both certified 1,545 of 2,586 sites with
+1,041 checks retained. The unmodified whole-crate assembly stopped
+on the two differing color sources recorded in BLOCKERS.md. This
+happened at 3dfd1fda9d and again after merging at be6944e574.
+
+### Verification and negative controls
+
+The compiler changed during the first full run after the shared edits.
+I stopped that run during targeted mutations (exit 143), discarded
+its partial results and restarted in the clean local clone at
+0c3d2aa819 with compiler 3214567e, Exact3 fa6a2bcc and offline locked
+Cargo. The new gate reads test report version 2, requires all three
+arms, one complete entry for the requested path and a status for each
+test. An expected failure must contain a failed group test. A missing
+entry, invalidated test or compiler rejection does not detect a seeded
+fault. The final compiler digest must match the initial digest.
+No production K, vectors or tests changed in this compiler transition.
+Library and replay modes also passed without the lane and Rust tree
+variables. Five dependency examples passed on all three arms.
+
+The direct sibling consumer has 13 tests. The combined replay has 159,
+including 780 fixed Rust records across 29 families. The generated
+comparison adds probe stem and table selection, cache transitions,
+carried membership, class sources, expression contexts and motion
+phases to the previous 50 groups. It uses one million iterations per
+group plus the full whitespace and invalid UTF-8 probes. The inventory
+rejects deletion at each of 61 forwarding sites. Runtime controls
+short-circuit each of 58 generated entries with a successful default
+and corrupt each of the eight new answers and the token spelling in
+separate processes. These are differential-driver checks. They do not
+show that every Rust suite calls every export. Only post-call receipts
+support integration claims.
+
+I also ran python3 -B oracle/mixed.py against the same native library.
+The driver extracts private Rust bodies from the pinned sources and
+from a newly installed projection in scratch. It compares edits, flags,
+spans, source classifications and calculated motion sites on the same
+10,000 depth-four expressions. It includes ternaries, let bindings,
+empty leaves, lists, binary operations, adjacent holes, quotes and
+Unicode. The 3,970 ordered sites matched. On 2,500 two-level views the
+1,021 selected attributes matched. Both sides restricted the style
+predicate to color versus text. This tests selection independently
+of the role catalog. For 5,000 synthetic designs it compared the full
+materialized design, including conditions, duplicate overrides and
+synthetic readers, up to the call to Forma layout. The fixtures can
+contain ill-formed designs. They do not establish layout or vocabulary
+equivalence. The same run passed 840,000 resolver queries, 100,000
+scale strings and ten depth and length cases.
+
+### Mutation history
+
+I used the existing seed 1245 and 15-second deadline with a single
+worker per invocation. The changed-file commands were equivalent to
+
+```sh
+CL_ENV="$LANE_ROOT/lane-env.sh" CL_JOBS=1 ./oracle/mutations.sh \
+  probe cache carried class_sources visits motion_job
+```
+
+An intermediate probe baseline exited 1 before seeding. I fixed the
+fixture errors listed in BLOCKERS.md and reran on stable inputs. I
+added cases for later free stems, invalid transitions, missing merges,
+scope mismatches and duplicate class spans after the first samples.
+The final 240 Update 6 trials rejected 228 mutations. None timed out.
+The 12 remaining changes are documented in mutation-survivors.tsv.
+The unchanged 720 Update 4 records precede the new records in
+oracle/kmutate.tsv. Their 16 timeouts are inconclusive. The sampled
+sweep exits nonzero on survivors. I checked each source line and
+matched the survivor inventory by file, line and exact change.
+The equivalence arguments assume the bounded domain and successful
+arena allocations. No host allocation failure was injected.
+
+The first repository check reported the following after 22/22 tests.
+
+```
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+```
+
+An unchanged retry passed in 55.01 seconds, with all seven budget
+categories, 22 regression tests, issue format and 2,288 references
+checked. The paired benchmark on Update 7 recorded nine equal
+checksums. Token-name medians were 3,502,750 ns for Rust and
+2,957,959 ns for K. At 100,000 names one-shot display took 27,058,500 ns
+and 99,423,125 ns respectively. Both emitted 236,770 equal bytes.
+The combined process peaked at 72,480 KiB RSS. The timings in
+baseline.txt varied under concurrent machine load.
