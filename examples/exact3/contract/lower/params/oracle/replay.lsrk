@@ -79,10 +79,10 @@ fn cl_params_test_rewrite(s, data, value, bad: Slice[u8]) -> bool:
 fn cl_params_test_shown(s, data, value: Slice[u8]) -> bool:
   facets no_gc, fuel
   var dst: FixedArray[u8,256]=fixed_new()
-  let n=cl_params_shown(message: s, names: data, edit dst: dst.as_mut_slice())
-  if n!=value.len or not dst.as_slice().eq_at(0, value): return false
   var slots: FixedArray[u32,80]=fixed_new()
   var lengths: FixedArray[u32,8]=fixed_new()
+  let n=cl_params_shown(message: s, names: data, edit slots: slots.as_mut_slice(), edit lengths: lengths.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if n!=value.len or not dst.as_slice().eq_at(0, value): return false
   let count=cl_params_shown_new(data:, edit slots: slots.as_mut_slice(), edit lengths: lengths.as_mut_slice())
   if count==CL_NONE: return false
   let m=cl_params_shown_text(message: s, data:, slots: slots.as_slice(), lengths: lengths.as_slice().take(count), local: false, edit dst: dst.as_mut_slice())
@@ -216,7 +216,9 @@ pub fn test_cl_params_capacity() -> bool:
   if cl_scale_sizes(index: 0, edit dst: small.as_mut_slice())!=CL_NONE: return false
   if cl_scale_values(text: b"space.xs", declared: b"", edit dst: small.as_mut_slice())!=CL_NONE: return false
   if cl_params_found(text: b"param.x", flags: 0, edit hits: meta.as_mut_slice().take_mut(2))!=CL_NONE: return false
-  if cl_params_shown(message: b"xx", names: b"", edit dst: small.as_mut_slice())!=CL_NONE: return false
+  var slots: FixedArray[u32,5]=fixed_new()
+  var lengths: FixedArray[u32,1]=fixed_new()
+  if cl_params_shown(message: b"xx", names: b"", edit slots: slots.as_mut_slice(), edit lengths: lengths.as_mut_slice(), edit dst: small.as_mut_slice())!=CL_NONE: return false
   if cl_var_tokens_whole_var(text: b"var(--ink)", edit result: meta.as_mut_slice().take_mut(2))!=2: return false
   if cl_var_tokens_whole_var(text: b"\xff", edit result: meta.as_mut_slice())!=5: return false
   if cl_var_tokens_rewrite(text: b"var(--ink)", names: b"", flags: 2, edit dst: small.as_mut_slice(), edit meta: meta.as_mut_slice())!=6: return false
@@ -626,8 +628,10 @@ pub fn test_cl_params_numeric_space() -> bool:
   var dst: FixedArray[u8,48]=fixed_new()
   if cl_params_number(tag: 0, bits: 0, text: b"", edit result: words.as_mut_slice().take_mut(0))!=2: return false
   if cl_params_range(present: true, text: b"0..1", edit values: words.as_mut_slice().take_mut(2), edit why: dst.as_mut_slice())!=2: return false
-  if cl_params_shown(message: b"\xff", names: b"", edit dst: dst.as_mut_slice())!=CL_NONE: return false
-  if cl_params_shown(message: b"param.", names: b"\x06\x00\x00\x00\x01\x00\x00\x00param.n", edit dst: dst.as_mut_slice())!=1: return false
+  var slots: FixedArray[u32,5]=fixed_new()
+  var lengths: FixedArray[u32,1]=fixed_new()
+  if cl_params_shown(message: b"\xff", names: b"", edit slots: slots.as_mut_slice(), edit lengths: lengths.as_mut_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_params_shown(message: b"param.", names: b"\x06\x00\x00\x00\x01\x00\x00\x00param.n", edit slots: slots.as_mut_slice(), edit lengths: lengths.as_mut_slice(), edit dst: dst.as_mut_slice())!=1: return false
   if cl_params_file_end(b"card")!=0: return false
   return dst[0]==110
 
@@ -666,3 +670,16 @@ pub fn test_cl_params_use_capacity() -> bool:
   if cl_params_unused(defaults: b"\x07\x00\x00\x00\x00\x00\x00\x00param.b\x07\x00\x00\x00\x00\x00\x00\x00param.f", reads: b"param.f", edit marks: marks.as_mut_slice(), edit unused: missing.as_mut_slice())!=1: return false
   if missing[0]!=0: return false
   return cl_params_unused(defaults: b"\x06\x00\x00\x00\x00\x00\x00\x00param.", reads: b"param.", edit marks: marks.as_mut_slice(), edit unused: missing.as_mut_slice())==0
+
+pub fn test_cl_params_shown_workspace() -> bool:
+  facets no_gc, fuel
+  let row=b"\x06\x00\x00\x00\x01\x00\x00\x00param.n"
+  var slots: FixedArray[u32,5]=fixed_new()
+  var widths: FixedArray[u32,1]=fixed_new()
+  var dst: FixedArray[u8,24]=fixed_new()
+  if cl_params_shown(message: b"param.param.", names: row, edit slots: slots.as_mut_slice().take_mut(4), edit lengths: widths.as_mut_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_params_shown(message: b"param.param.", names: row, edit slots: slots.as_mut_slice(), edit lengths: widths.as_mut_slice().take_mut(0), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_params_shown(message: b"param.param.", names: row, edit slots: slots.as_mut_slice(), edit lengths: widths.as_mut_slice(), edit dst: dst.as_mut_slice())!=2: return false
+  if not dst.as_slice().eq_at(0,b"nn"): return false
+  if cl_params_shown(message: b"param.", names: row.take(9), edit slots: slots.as_mut_slice(), edit lengths: widths.as_mut_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  return cl_params_shown(message: b"x", names: row.take(9), edit slots: slots.as_mut_slice(), edit lengths: widths.as_mut_slice(), edit dst: dst.as_mut_slice())==CL_NONE

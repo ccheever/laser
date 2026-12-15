@@ -40,29 +40,28 @@ pub fn cl_params_full_name(identity, param: Slice[u8], edit dst: Slice[u8]) -> u
   n=cl_put(edit dst:, pos: n, part: b".")
   return cl_put(edit dst:, pos: n, part: param)
 
-// Match only at the marker. The first declaration wins ties, and a
-// replacement is never scanned again, even if it contains the marker.
+// A single marker needs one table scan. For two or more markers,
+// build the same index as Shown once, even for one-shot diagnostics.
+// Never scan replacement text. A short token can consume part of param.
 @export_abi
-pub fn cl_params_shown(message, names: Slice[u8], edit dst: Slice[u8]) -> u32:
+pub fn cl_params_shown(message, names: Slice[u8], edit slots: Slice[u32], edit lengths: Slice[u32], edit dst: Slice[u8]) -> u32:
   facets no_gc, fuel
-  if not cl_text(message) or not cl_params_table(names): return CL_NONE
-  var start: u32=0
-  var n: u32=0
-  var i: u32=0
-  while i<message.len:
-    if message.len-i<6: break
-    if not message.eq_at(i, CL_PARAMS_PREFIX):
-      i=i+1
-      continue
+  if not cl_text(message): return CL_NONE
+  let found=base_find(s: message, needle: CL_PARAMS_PREFIX, start: 0)
+  if found>=0:
+    let i=as_u32(found)
+    if base_find(s: message, needle: CL_PARAMS_PREFIX, start: i+6)>=0:
+      let count=cl_params_shown_new(data: names, edit slots:, edit lengths:)
+      if count==CL_NONE: return CL_NONE
+      return cl_params_shown_text(message:, data: names, slots:, lengths: lengths.take(count), local: false, edit dst:)
+    if not cl_params_table(names): return CL_NONE
     let p=cl_params_lookup(data: names, key: message.tail(i), prefix: true)
-    if p.end==0:
-      i=i+6
-      continue
-    n=cl_put(edit dst:, pos: n, part: message.tail(start).take(i-start))
-    n=cl_put(edit dst:, pos: n, part: names.tail(p.value).take(p.end-p.value))
-    i=i+(p.value-p.key)
-    start=i
-  return cl_put(edit dst:, pos: n, part: message.tail(start))
+    if p.end!=0:
+      let head=cl_put(edit dst:, pos: 0, part: message.take(i))
+      let n=cl_put(edit dst:, pos: head, part: names.tail(p.value).take(p.end-p.value))
+      return cl_put(edit dst:, pos: n, part: message.tail(i+(p.value-p.key)))
+  else if not cl_params_table(names): return CL_NONE
+  return cl_put(edit dst:, pos: 0, part: message)
 
 fn cl_params_file_end(s: Slice[u8]) -> u32:
   facets no_gc, fuel

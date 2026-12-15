@@ -11,9 +11,18 @@ pub fn full_name(identity: &str, param: &str) -> String {
 }
 pub fn shown(message: &str, params: &[ParamToken]) -> String {
     let names = cl_ffi::pairs(params.iter().map(|p| (p.token.as_str(), p.full.as_str())));
+    let mut slots = vec![0; 5 * (2 * params.len() + 1)];
+    let mut lengths = vec![0; params.len()];
     let mut dst = vec![0; message.len()];
     loop {
-        let n = cl_ffi::cl_params_shown(message.as_bytes(), &names, &mut dst).unwrap();
+        let n = cl_ffi::cl_params_shown(
+            message.as_bytes(),
+            &names,
+            &mut slots,
+            &mut lengths,
+            &mut dst,
+        )
+        .unwrap();
         if n != u32::MAX {
             return cl_ffi::string(dst, n);
         }

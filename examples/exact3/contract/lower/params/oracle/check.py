@@ -184,10 +184,11 @@ if __name__=='__main__':
         ('result[0]=value.bits','result[0]=value.bits^1'),
         ('value[0]<0x7ff0000000000000','value[0]<0x7fefffffffffffff'),
         ('domain: 1, id: first, edit slots:', 'domain: 1, id:, edit slots:'),
+        ('needle: CL_PARAMS_PREFIX, start: i+6)>=0:', 'needle: CL_PARAMS_PREFIX, start: i+6)<0:'),
     ])
     # A seed tests one behavior. Keep the original assertions and the
     # corresponding Rust vectors on all three engines.
-    groups='names names candidates declared var columns columns resolve resolve entries entries identity tokens filter filter filter uses declared declared declared resolve template warning layout collision shown found rewrite motion row var var var var scale scale scale px range number declared resolve'.split()
+    groups='names names candidates declared var columns columns resolve resolve entries entries identity tokens filter filter filter uses declared declared declared resolve template warning layout collision shown found rewrite motion row var var var var scale scale scale px range number declared resolve shown'.split()
     assert len(groups)==len(mutations)
     failures=[]
     for i,(before,after) in enumerate(mutations):
