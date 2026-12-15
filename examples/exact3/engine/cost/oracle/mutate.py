@@ -98,6 +98,16 @@ mutations=[
  ('calibration','/ec_float(low)>0.02','/ec_float(high)>0.02'),
  ('calibration','(x>>1)|(x&1)','(x>>1)'),
  ('font','q<8388608.0','q<4194304.0'),
+ ('law','or old<=bound',''),
+ ('ceiling','count>limit','count>limit+%1'),
+ ('pool','clz64(n-1)','clz64(n)'),
+ ('pool','value+EC_SLAB','value+EC_SLAB-16'),
+ ('report','s.len>dst.len-pos','s.len>=dst.len-pos'),
+ ('bracket_request','value-%state[1]','value-state[1]'),
+ ('median','p<end/2','p<(end-1)/2'),
+ ('text_boundaries','if n<0: return EC_SHORT\n\treturn pos+as_u32(n)\n\n// UTF-8', 'if false: return EC_SHORT\n\treturn pos+as_u32(n)\n\n// UTF-8'),
+ ('styled_runs','if prefer_width: measured=w','if false: measured=w'),
+ ('styled_runs','runs.read_u32_le(0)','runs.read_u32_le(4)'),
 ]
 s=Path(os.environ['EC_DIR'])
 parts=re.split(r'(?m)(?=^(?:pub )?(?:fn|const|record|sum) )',(s/'replay.lsrk').read_text().replace('@export_abi\n',''))

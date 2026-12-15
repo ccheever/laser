@@ -296,6 +296,8 @@ pub fn test_ec_text_boundaries() -> bool:
 	if ec_put(edit dst: d.as_mut_slice(), pos: 2, s: b"")!=2: return false
 	if ec_uint(edit dst: d.as_mut_slice(), pos: 1, x: 10)!=EC_SHORT: return false
 	if ec_real(edit dst: d.as_mut_slice(), pos: 2, x: 1.0)!=EC_SHORT: return false
+	if ec_real(edit dst: d.as_mut_slice(), pos: 1, x: 10.0)!=EC_SHORT: return false
+	if ec_real(edit dst: d.as_mut_slice(), pos: 0, x: 10.0)!=2: return false
 	if not ec_font(text: b"", size: 10.0, width: f32_from_bits(0x80000000), offer: 0, edit dst: m.as_mut_slice()): return false
 	if m[0]!=0x80000000: return false
 	return ec_bodies(n: 1000000000, mode: 0, edit dst: d.as_mut_slice())==EC_SHORT
