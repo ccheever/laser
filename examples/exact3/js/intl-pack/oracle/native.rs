@@ -28,7 +28,7 @@ fn main() {
                     a.len(),
                     b.len()
                 );
-                if count < 4 {
+                if count < 6 {
                     std::fs::write(format!("{}.blob", count), a).unwrap()
                 }
                 println!("{count} {}", a.len());
