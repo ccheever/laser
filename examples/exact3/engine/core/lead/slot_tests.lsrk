@@ -187,3 +187,37 @@ fn test_core_slot_release_budget() -> bool:
 	if not core_slots_rewind(edit state:, edit rows:, edit undo:, mark: 0): return false
 	let cell=rows.at(0)
 	return cell.released_mount==0 and core_slots_contains(rows:, id: b.id)
+
+fn test_core_slot_undo_steps() -> bool:
+	facets no_gc, fuel
+	var state=core_slots_new()
+	var rows: Arena[CoreMeta]=arena_new(0)
+	var undo: Arena[CoreSlotUndo]=arena_new(0)
+	let stamp=core_slots_stamp(turn: 1, watermark: 0)
+	let a=core_slots_allocate(edit state:, edit rows:, edit undo:, stamp:)
+	if a.status!=0 or undo.len!=3: return false
+	let invalid=core_slots_rewind_step(edit state:, edit rows:, edit undo:, mark: 4, limit: 1)
+	if invalid.status!=CORE_OUT_OF_BOUNDS or invalid.completed!=0 or undo.len!=3: return false
+	let idle=core_slots_rewind_step(edit state:, edit rows:, edit undo:, mark: 0, limit: 0)
+	if idle.status!=0 or idle.completed!=0 or idle.remaining!=3 or not core_slots_contains(rows:, id: a.id): return false
+	let meta=core_slots_rewind_step(edit state:, edit rows:, edit undo:, mark: 0, limit: 1)
+	if meta.status!=0 or meta.completed!=1 or meta.remaining!=2 or rows.len!=64 or core_slots_contains(rows:, id: a.id): return false
+	let page=core_slots_rewind_step(edit state:, edit rows:, edit undo:, mark: 1, limit: 9)
+	if page.status!=0 or page.completed!=1 or page.remaining!=0 or undo.len!=1 or rows.len!=0: return false
+	let middle=state.heads
+	if middle.next!=1: return false
+	let heads=core_slots_rewind_step(edit state:, edit rows:, edit undo:, mark: 0, limit: 1)
+	let restored=state.heads
+	if heads.status!=0 or heads.completed!=1 or heads.remaining!=0 or undo.len!=0 or restored.next!=0: return false
+	let retry=core_slots_allocate(edit state:, edit rows:, edit undo:, stamp:)
+	if retry.status!=0 or core_slot_id_bits(retry.id)!=core_slot_id_bits(a.id) or undo.len!=3: return false
+	let bad=core_slots_discard_step(edit undo:, mark: 4, limit: 2)
+	if bad.status!=CORE_OUT_OF_BOUNDS or bad.completed!=0 or undo.len!=3: return false
+	let pause=core_slots_discard_step(edit undo:, mark: 1, limit: 0)
+	if pause.status!=0 or pause.completed!=0 or pause.remaining!=2: return false
+	let first=core_slots_discard_step(edit undo:, mark: 1, limit: 1)
+	if first.completed!=1 or first.remaining!=1 or first.status!=0: return false
+	let second=core_slots_discard_step(edit undo:, mark: 1, limit: 3)
+	if second.completed!=1 or second.remaining!=0 or second.status!=0 or undo.len!=1: return false
+	let done=core_slots_commit(edit undo:)
+	return undo.len==0 and core_slots_contains(rows:, id: retry.id)
