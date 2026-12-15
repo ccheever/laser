@@ -181,3 +181,9 @@ date code in that order. Native uses base_whitespace from snapshot
 precede their callers. Group checks use a disposable copy of the whole
 crate, including index. The same copy supplies the final build. This
 keeps a merge during a long integration run from mixing source revisions.
+
+Run `python3 -B oracle/ledger.py` at the crate root with RUST_TREE
+set to compare group CSV rows and physical lengths against the lead
+ledger. The lead uses `--write` after inspecting new claims. The tool
+does not edit any group's ledger. Use group-relative K paths or include
+the group prefix once.

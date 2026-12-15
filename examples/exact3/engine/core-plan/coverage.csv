@@ -1,13 +1,13 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/core-plan/build.rs,390,build,untouched,0,,catalogue
+engine/core-plan/build.rs,390,build,untouched,0,,
 engine/core-plan/src/admission_support.rs,91,src,untouched,0,,admission
 engine/core-plan/src/baked.rs,382,src,untouched,0,,paint
 engine/core-plan/src/catalog.rs,46,src,partial,1,catalogue/catalog.lsrk,Host and viewport only
 engine/core-plan/src/code.rs,1000,src,partial,1,bytecode/scan.lsrk,instruction scan and literal only
-engine/core-plan/src/columns.rs,300,src,untouched,0,,links
-engine/core-plan/src/columns_tests.rs,85,test,untouched,0,,links
+engine/core-plan/src/columns.rs,300,src,untouched,0,,Interface only
+engine/core-plan/src/columns_tests.rs,85,test,untouched,0,,Two contract fixtures
 engine/core-plan/src/computed.rs,898,src,untouched,0,,styles
-engine/core-plan/src/display_scope.rs,441,src,untouched,0,,display
+engine/core-plan/src/display_scope.rs,441,src,untouched,0,,Interface only
 engine/core-plan/src/field.rs,153,src,untouched,0,,styles
 engine/core-plan/src/inspection.rs,1460,src,untouched,0,,admission
 engine/core-plan/src/lib.rs,468,src,untouched,0,,admission
@@ -24,10 +24,10 @@ engine/core-plan/src/native_tables.rs,798,src,partial,1,native/words.lsrk,Settin
 engine/core-plan/src/paint.rs,1341,src,untouched,0,,paint
 engine/core-plan/src/paint_field.rs,142,src,untouched,0,,paint
 engine/core-plan/src/panels.rs,60,src,untouched,0,,sites
-engine/core-plan/src/presentation.rs,524,src,untouched,0,,native
-engine/core-plan/src/queries.rs,209,src,untouched,0,,bytecode
-engine/core-plan/src/regions.rs,242,src,untouched,0,,links
-engine/core-plan/src/rows.rs,130,src,untouched,0,,catalogue
+engine/core-plan/src/presentation.rs,524,src,untouched,0,,Interface only
+engine/core-plan/src/queries.rs,209,src,untouched,0,,interface mapped
+engine/core-plan/src/regions.rs,242,src,untouched,0,,Interface only
+engine/core-plan/src/rows.rs,130,src,untouched,0,,
 engine/core-plan/src/shadows.rs,44,src,untouched,0,,paint
 engine/core-plan/src/sites.rs,812,src,partial,1,sites/clock.lsrk,clock_minutes only
 engine/core-plan/src/state.rs,1458,src,partial,2,session/clock.lsrk;session/state.lsrk;session/queues.lsrk;session/dispatch.lsrk;session/owner.lsrk,"Clock, attachments, close, queue order and named/arity drains in K. Graph and arbitrary Value payloads remain Rust."
@@ -74,19 +74,19 @@ engine/core-plan/src/state/terminal_reload.rs,346,src,untouched,0,,data
 engine/core-plan/src/state/timers.rs,515,src,partial,1,clocks/timers.lsrk,Frame only. Isolated private Rust function replay.
 engine/core-plan/src/state/turns.rs,603,src,partial,2,session/turns.lsrk;session/dispatch.lsrk;session/owner.lsrk,"Modal bounds conversion and change decision. Split styles, layout and host facts remain Rust."
 engine/core-plan/src/state_work_tests.rs,1379,test,untouched,0,,session_cases
-engine/core-plan/src/style_selection.rs,841,src,untouched,0,,display
-engine/core-plan/src/support.rs,138,src,untouched,0,,catalogue
+engine/core-plan/src/style_selection.rs,841,src,untouched,0,,Interface only
+engine/core-plan/src/support.rs,138,src,untouched,0,,
 engine/core-plan/src/tabs.rs,1346,src,untouched,0,,tabs
 engine/core-plan/src/tabs/windows.rs,120,src,untouched,0,,tabs
 engine/core-plan/src/tabs_tests.rs,1043,test,untouched,0,,tabs
 engine/core-plan/src/tags.rs,224,src,untouched,0,,sites
-engine/core-plan/src/terminal.rs,56,src,untouched,0,,catalogue
+engine/core-plan/src/terminal.rs,56,src,untouched,0,,
 engine/core-plan/src/tests.rs,1072,test,untouched,0,,region_cases
 engine/core-plan/src/theme.rs,389,src,untouched,0,,styles
-engine/core-plan/src/tier2.rs,168,src,untouched,0,,display
+engine/core-plan/src/tier2.rs,168,src,untouched,0,,Interface only
 engine/core-plan/src/translate.rs,501,src,untouched,0,,styles
 engine/core-plan/src/visibility.rs,68,src,untouched,0,,sites
-engine/core-plan/src/vocab.rs,59,src,untouched,0,,catalogue
+engine/core-plan/src/vocab.rs,59,src,untouched,0,,
 engine/core-plan/tests/census.rs,372,test,untouched,0,,admission
 engine/core-plan/tests/census/audit.rs,129,test,untouched,0,,admission
 engine/core-plan/tests/container_link.rs,265,test,untouched,0,,admission
