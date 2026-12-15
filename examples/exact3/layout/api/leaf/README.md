@@ -107,6 +107,6 @@ is excluded from coverage.
 | Shared Rust transport in codec.rs | 192 |
 | Rust generator, observer, extra inputs and boundary checks | 873 |
 | Rust benchmark | 63 |
-| K transport, private checks and replay | 523 |
+| K transport, private checks and replay | 529 |
 | Python build, integration and mutation drivers | 472 |
 | Node Wasm replay and shell entry point | 47 |
