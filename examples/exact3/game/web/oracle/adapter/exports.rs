@@ -21,7 +21,7 @@ macro_rules! export_pipeline_warmup {
                     step=$crate::k::gw_warmup(step,done.is_err()).unwrap();
                     match step {
                         1=>done=s.shared().pipeline_hints($producer,$first).map(|f|frame=Some(f)),
-                        2=>s.encode(frame.take().unwrap(),false),
+                        2=>done=s.encode_checked(frame.take().unwrap(),false),
                         3|4=>break s.done(done),
                         _=>unreachable!(),
                     }
@@ -74,9 +74,9 @@ macro_rules! export {
             next_tick(s) -> u64 = s.next_tick();
             panicked(s) -> bool = s.panicked();
             message(s) -> *const u8 = s.message_bytes().as_ptr();
-            message_len(s) -> u32 = s.message_bytes().len() as u32;
+            message_len(s) -> u32 = u32::try_from(s.message_bytes().len()).unwrap_or(0);
             output(s) -> *const u8 = $crate::visible(s,s.output.as_ptr() as u64) as *const u8;
-            output_len(s) -> u32 = $crate::visible(s,(s.output.len() as u32) as u64) as u32;
+            output_len(s) -> u32 = u32::try_from($crate::visible(s,s.output.len() as u64)).unwrap_or(0);
             output_arena_len(s) -> u32 = $crate::visible(s,(s.arena_len()) as u64) as u32;
             output_staged(s) -> u32 = $crate::visible(s,(s.staged()) as u64) as u32;
         }

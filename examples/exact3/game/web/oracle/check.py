@@ -141,7 +141,7 @@ def wasm(game,name):
     shutil.copyfile(Path(os.environ["CARGO_TARGET_DIR"])/"wasm32-unknown-unknown/release/examples/canvas2d_wasm.wasm",work/name)
 
 stage(2)
-log["coverage"]=coverage(here.parents[1] if here.parents[1].name=="exact3" else here,ref)
+log["coverage"]=coverage(next((d for d in here.parents if d.name=="exact3"),here),ref)
 os.environ["WEB_ABI"]=str(work/"abi/web.rs")
 run("rustc","--edition","2021","-O","-L","native=.","-l","static=web",here/"oracle/unicode.rs","-o","unicode")
 unicode_result=run("./unicode")
