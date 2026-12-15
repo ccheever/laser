@@ -2074,3 +2074,22 @@ Both targets passed 1,528 vectors with 11 million generated comparisons.
 Nine invalid calls and all twelve sampled edits were refused. Joined
 native reported 6,428 approved and 3,089 residual checks. Joined Wasm
 passed. The combined run is in progress.
+
+### Verified catalog
+
+Rank 22 covers catalog.rs and main.rs, 1,475 overlapping lines.
+K binds the first page and the last link, reverses the page order
+and runs a stable bottom-up merge over the borrowed API pin indices.
+The adapter supplies row boundaries, buffers and the serde conversion.
+The full pinned tail matched one million generated comparisons and
+a 1,024 by 64 catalog. Tests distinguish equal-sequence ties within
+and across pages and sequences beyond u32. The standalone probe passed
+native and Wasm with five rejected contract violations. The first
+sample exposed an untested 1,024-page bound. Added that boundary to
+both suites, then all twelve sampled edits failed. The 724 fixed
+cases, nine million catalog comparisons and joined build and Wasm
+replay passed on 3214567e (6,453 approved, 3,106 residual).
+The rotation preflight first reported xtc_receipt_install missing.
+Include backup.rs and trust_ledger.rs in its source scan so both
+direct calls and calls via xtc_publish are subject to the same audit.
+The ordinary suite and dependent gate are reported separately.

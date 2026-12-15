@@ -35,6 +35,11 @@ def install_catalog(base,replace):
     a=code.index('        let expected_seq = idx as u64 + 1;')
     b=code.index('        let parts = parsed',a)
     code=code[:a]+'        let parsed=crate::xtc_catalog::checked(idx,head,&mut record_of)?;\n'+code[b:]
+    i=code.index('    let pages_fetched = pages.len();')
+    j=code.index('\n}',i)
+    code=code[:i]+'''    Ok(crate::xtc_catalog::verified(
+        &pages,verified_root.root.version,outcome.targets.sequence,signature_hex(&targets_sha256),
+    ))'''+code[j:]
     file.write_text(code)
     code=replace(file.read_text(),'load_readonly_trust_anchor','    xtc_anchor(anchor,now)')
     file.write_text(code+'\n#[cfg(unix)]\n'+Path(__file__).with_name('anchor_driver.rs').read_text())

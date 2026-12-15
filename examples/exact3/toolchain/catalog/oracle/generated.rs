@@ -8,7 +8,8 @@ pub fn run() {
         x ^= x << 17;
         x
     };
-    let mut hits = [0; 8];
+    verified::compare(seed, 1024, true);
+    let mut hits = [0; 9];
     let mut key_state = seed;
     let mut ids = Vec::new();
     let mut unique = std::collections::BTreeMap::new();
@@ -33,6 +34,7 @@ pub fn run() {
         assert_eq!(driver::key_ranks(&ids, last), (unique.len(), expected), "signature keys {i}");
         hits[7] += usize::from(unique.len() == ids.len());
         let n = next();
+        hits[8] += verified::compare(n, 1 + (i % 4) as usize, false) as usize;
         hits[6] += derive::trial(0, i as usize % 19, n, false) as usize;
         hits[5] +=
             anchor::trial(i % 4, ((n >> 4) % 8) as u32, n, n.rotate_left(17), false) as usize;
@@ -88,7 +90,7 @@ pub fn run() {
         hits[4] += 1;
     }
     for (kind, ok) in [
-        "withdraw", "validity", "number", "digest", "text", "anchor", "derive", "signatures",
+        "withdraw", "validity", "number", "digest", "text", "anchor", "derive", "signatures", "verified",
     ]
     .into_iter()
     .zip(hits)

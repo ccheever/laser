@@ -17,7 +17,7 @@ root = Path.cwd()
 suite = sys.argv[1] if len(sys.argv)>1 and not sys.argv[1].startswith('--') else 'lease'
 folder = root/'shared' if suite=='lease' else root/'shared'/suite
 sources = list(folder.glob('*.lsrk'))
-if suite in ('checkpoint','prepared','commit','origin','archive','floor','pages','places','signer'):
+if suite in ('checkpoint','prepared','commit','origin','archive','floor','pages','places','signer','verified'):
     sources.append(root/'types.lsrk')
 if suite=='app':
     sources.extend(root/'vendor/base'/(name+'.lsrk') for name in ('json','fields','number','pull','radix','text'))
@@ -42,6 +42,7 @@ def run(*args):
 
 
 invalid = {
+    'verified': [[0,0],[0,1025],[1,1],[2,0],[3,0]],
     'authenticated': [[0,4],[0,6],[1,3],[2,3],[2,5],[3,31],[3,33],[4,31],[4,33]],
     'backup': [[0,0],[0,9],[1,0],[1,9]],
     'app': [[0,63],[0,65],[1,2],[2,1]],

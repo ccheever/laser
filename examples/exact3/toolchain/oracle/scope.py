@@ -74,7 +74,7 @@ def scope(root, tree):
 def check_shared(group, data):
     import json
     suites = {'storage': ('places',),
-              'catalog': ('signatures',),
+              'catalog': ('signatures', 'verified'),
               'archive': ('parts',),
               'client': ('app',),
               'transport': ('commit', 'deadline', 'origin', 'archive'),

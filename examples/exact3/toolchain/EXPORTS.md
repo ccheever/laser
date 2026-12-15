@@ -338,3 +338,19 @@ requires a mode from 0 through 2, four signer counters, three 32-byte
 hashes and an optional 32-byte timestamp pin. Only mode 1 rejects
 a stale floor. Header checks and both ordered merge checks remain the
 caller's responsibility. Run `./shared/authenticated/check.sh`.
+
+## shared/verified/xtc_verified.lsrk
+
+Use the frozen XtcVerifiedCatalog from types.lsrk.
+`xtc_verified_new()` returns an empty result.
+`xtc_verified_bind(edit row, root, head, issued, expires, older)`
+borrows one link flag per fetched page, newest first, from 1 to 1,024
+pages. Invalid flags leave the result untouched. Slots 1 through 5
+refer to the domain, channel, target, head digest and release order.
+
+`xtc_verified_order(row, ends, seq, edit order, edit tmp)` takes
+cumulative page ends and a flat sequence loan in fetch order. Supply
+two disjoint u32 buffers of the same length as seq. A valid page has
+1 to 64 rows. The output indexes the original pins in descending
+sequence order. Ties preserve oldest page first and original order
+within a page. Run `./shared/verified/check.sh`.

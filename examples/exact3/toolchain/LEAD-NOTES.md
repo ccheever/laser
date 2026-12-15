@@ -709,3 +709,23 @@ u64 values and the clock before comparing signed state. Keep header
 validation first. Repair can accept a stale floor but must still run
 both merges and propagate equal-sequence conflicts. Authentication
 of the metadata and retained snapshot remains with its current owner.
+
+## Verified catalog
+
+### catalog
+
+Import XtcVerifiedCatalog from types.lsrk and xtc_verified_new,
+xtc_verified_bind and xtc_verified_order from shared/verified/xtc_verified.lsrk.
+The tail of list_releases_at in src/catalog.rs uses xtc_catalog_verified
+to replace reverse traversal, stable sorting, page count and continuation.
+Give it the head metadata and the fetch-order loan. Only the final page
+controls continuation. The Rust conversion still borrows API pins and
+materializes the public serde value. Page authentication stays upstream.
+
+### archive
+
+For src/main.rs keep the release order from xtc_verified_order on both
+the text and JSON paths. Resolve the first three slots against the head,
+the fourth against its authenticated digest and the fifth against the
+ordered pin indices. Removing the Rust output object still needs the
+API pin encoder and the CLI error writer.
