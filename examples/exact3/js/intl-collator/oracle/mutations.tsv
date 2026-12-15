@@ -12,10 +12,10 @@ k==2 and (flags&8)==0	k==2 and (flags&8)!=0
 CollationRootV1	CollationRootsV1
 Hit the end of buffer	End of buffer
 upper=true	upper=false
-if keywords and size==8	if keywords and size==9
+if next-p!=5	if next-p!=4
 if kind>1 or index.len%2!=0 or data.len%4!=0:	if kind>1 or data.len%4!=0:
 Deserialize (marker:	Deserialize (Marker:
-if flag>1: return 4	if flag>2: return 4
+if n>4294967295: return INTL_NONE	if n>4294967295: return 0
 (n/4572)%251	(n/4572)%250
 end-i>254: end=i+254	end-i>253: end=i+253
 rank>blocked	rank>=blocked

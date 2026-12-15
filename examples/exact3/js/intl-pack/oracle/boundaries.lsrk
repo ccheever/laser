@@ -2,11 +2,11 @@
 @export_abi
 pub fn test_jp_storage() -> bool:
 	facets no_gc, fuel
-	var ids: FixedArray[u32, 3]=fixed_new()
-	var order: FixedArray[u32, 3]=fixed_new()
+	var ids: FixedArray[u32, 4]=fixed_new()
+	var order: FixedArray[u32, 4]=fixed_new()
 	var keep: FixedArray[u8, 545]=fixed_new()
 	var small: FixedArray[u8, 544]=fixed_new()
-	var few: FixedArray[u32, 2]=fixed_new()
+	var few: FixedArray[u32, 3]=fixed_new()
 	var exact: FixedArray[u8, 105]=fixed_new()
 	var short_buf: FixedArray[u8, 104]=fixed_new()
 	if jp_pack(index: JP_SMALL, bank: JP_PAYLOAD, coll: false, all: true, calendar: 0, keep: keep.as_slice(), edit ids: ids.as_mut_slice(), edit order: order.as_mut_slice(), edit dst: exact.as_mut_slice())!=105: return false

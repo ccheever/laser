@@ -4,7 +4,7 @@ pub struct PackFilter<'a> {
     pub calendars: Option<&'a [&'a str]>,
 }
 fn build(f: &PackFilter, coll: bool) -> Result<Vec<u8>, String> {
-    let mut keep = [0; 1024];
+    let mut keep = vec![0; k::jp_workspace(coll, 0).unwrap() as usize];
     let mut mask = k::jp_start(&mut keep, f.calendars.is_some()).unwrap();
     for tag in f.locales.unwrap_or_default() {
         let code = k::jp_add(tag.as_bytes(), &mut keep).unwrap();
@@ -18,20 +18,19 @@ fn build(f: &PackFilter, coll: bool) -> Result<Vec<u8>, String> {
     for name in f.calendars.unwrap_or_default() {
         mask = k::jp_select(mask, name.as_bytes()).unwrap();
     }
-    let mut bytes = vec![0; 2 << 20];
+    let slots = k::jp_workspace(coll, 1).unwrap() as usize;
+    let mut bytes = vec![0; k::jp_workspace(coll, 2).unwrap() as usize];
     let len = k::jp_build(
         coll,
         f.locales.is_none(),
         mask,
         &keep,
-        &mut vec![0; 10000],
-        &mut vec![0; 10000],
+        &mut vec![0; slots],
+        &mut vec![0; slots * 2],
         &mut bytes,
     )
     .unwrap();
-    if len == 0 {
-        return Err("insufficient pack storage".into());
-    }
+    assert!(len > 0, "provider workspace bound violated");
     bytes.truncate(len as usize);
     Ok(bytes)
 }

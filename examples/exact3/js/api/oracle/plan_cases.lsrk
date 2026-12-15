@@ -1,0 +1,12 @@
+@export_abi
+pub fn test_ja_capacity_columns() -> bool:
+	facets no_gc, fuel
+	let data=b"\x06\x01\x00\x00\x00\x01\x01"
+	var tags: FixedArray[u8, 2]=fixed_new()
+	var small: FixedArray[u8, 1]=fixed_new()
+	var bits: FixedArray[u64, 2]=fixed_new()
+	var short: FixedArray[u64, 1]=fixed_new()
+	if ja_plan_columns(data:, edit tags: small.as_mut_slice(), edit bits: bits.as_mut_slice())!=0: return false
+	if ja_plan_columns(data:, edit tags: tags.as_mut_slice(), edit bits: short.as_mut_slice())!=0: return false
+	if ja_plan_columns(data:, edit tags: tags.as_mut_slice(), edit bits: bits.as_mut_slice())!=2: return false
+	return tags[0]==6 and tags[1]==1 and bits[0]==1 and bits[1]==1

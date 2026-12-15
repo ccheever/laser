@@ -95,6 +95,15 @@ pub fn jc_prepare(b: Slice[u8], table: Slice[u32], tag: Slice[u8], option: u32, 
 @export_abi
 pub fn jc_compare(b: Slice[u8], table, state: Slice[u32], slot: u32, a, other: Slice[u8], edit chars: Slice[u32], edit left: Slice[u64], edit right: Slice[u64]) -> u32:
 	facets no_gc, fuel
+	let status=jc_attempt(b:, table:, state:, slot:, a:, other:, edit chars:, edit left:, edit right:)
+	if status>3: return 4
+	return status
+
+// 5, 6 and 7 ask the caller to grow one temporary and repeat. A retry
+// reuses the already prepared formatter and never modifies the cache.
+@export_abi
+pub fn jc_attempt(b: Slice[u8], table, state: Slice[u32], slot: u32, a, other: Slice[u8], edit chars: Slice[u32], edit left: Slice[u64], edit right: Slice[u64]) -> u32:
+	facets no_gc, fuel
 	if slot<20 or slot>=852: return 4
 	let at=slot-16
 	if state.len<836 or (at-4)%JC_WIDTH!=0 or (at-4)/JC_WIDTH>=state[2]: return 4
@@ -105,9 +114,11 @@ pub fn jc_compare(b: Slice[u8], table, state: Slice[u32], slot: u32, a, other: S
 	let upper=(state[at+3]&2)!=0
 	let skip=jc_prefix(b:, d: data, a:, other:, numeric:)
 	let ca=jc_decompose(b:, d: data, text: a.tail(skip), edit chars:)
-	if ca>chars.len: return 4
+	if ca>chars.len: return 5
 	let na=jc_weights(b:, d: data, edit chars:, count: ca, numeric:, first:, upper:, edit dst: left)
+	if na>left.len: return 6
 	let cb=jc_decompose(b:, d: data, text: other.tail(skip), edit chars:)
-	if cb>chars.len: return 4
+	if cb>chars.len: return 5
 	let nb=jc_weights(b:, d: data, edit chars:, count: cb, numeric:, first:, upper:, edit dst: right)
+	if nb>right.len: return 7
 	return jc_order(a: left, na:, b: right, nb:, strength: state[at+2]&3, backwards: (data.flags&128)!=0)

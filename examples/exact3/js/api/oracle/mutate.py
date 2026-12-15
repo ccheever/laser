@@ -6,6 +6,7 @@ modules = Path("oracle/modules").read_text().split()
 vectors = Path("oracle/vectors.txt").read_text()
 if target=="faults": vectors += "\n"+Path("oracle/boundaries.lsrk").read_text()
 if target == 'plan':
+    vectors += "\n" + Path("oracle/plan_cases.lsrk").read_text()
     modules += Path("oracle/host_modules").read_text().split()
     vectors = vectors.replace("ja_decode(", "ja_plan_decode(")
 # Select whole tests by area. Keep all calls, assertions, data and helper bodies.

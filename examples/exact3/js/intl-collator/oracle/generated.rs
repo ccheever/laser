@@ -303,6 +303,23 @@ fn main() {
         }
         check(tag, &a, &b, pick(4) as usize, pick(2) != 0);
     }
+    // Just beyond the former i32::MAX / 16 cutoff. A shared prefix
+    // needs very little scratch even when the borrowed input is large.
+    let large = "a".repeat((1 << 27) + 1);
+    let prefix = large.len() - 1;
+    let left = &large[..prefix];
+    let opt = CollatorOptions::default();
+    let pk = port::CollatorOptions::default();
+    let expected = r.compare("en", &opt, left, &large);
+    let actual = k.compare("en", &pk, left, &large);
+    assert_eq!(
+        (&expected, r.cache_len(), r.formatter_builds()),
+        (&actual, k.cache_len(), k.formatter_builds()),
+        "a repeated {prefix} vs {prefix}+1"
+    );
+    assert!(expected.is_ok());
+    valid += 1;
+    calls += 1;
     calls += wider;
     println!("compare {calls} {valid}");
 }

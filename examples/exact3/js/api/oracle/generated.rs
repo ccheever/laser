@@ -130,6 +130,27 @@ fn main() {
             }
             Err(_) => None,
         };
+        let n = k::ja_node_count(&data).unwrap() as usize;
+        assert_eq!(n != 0, expected.is_ok(), "sizing {i} {data:?}");
+        let mut tags = vec![0; n];
+        let mut values = vec![0; n];
+        if n != 0 {
+            assert_eq!(
+                k::ja_plan_columns(&data, &mut tags, &mut values).unwrap() as usize,
+                n,
+                "columns {i} {data:?}"
+            );
+            let tape: Vec<_> = tags
+                .iter()
+                .zip(values)
+                .flat_map(|(&tag, value)| [u64::from(tag), value])
+                .collect();
+            assert_eq!(
+                text.as_ref(),
+                Some(&canonical(&data, &tape)),
+                "columns {i} {data:?}"
+            );
+        }
         for (path, decode) in [
             ("portable", k::ja_decode as fn(&[u8], &mut [u64]) -> _),
             ("plan", k::ja_plan_decode),

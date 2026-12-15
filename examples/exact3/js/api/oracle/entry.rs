@@ -27,6 +27,7 @@ fn main() {
         bytes: vec![1, 2],
     };
     let factory = |cfg: &EngineConfig| {
+        println!("factory {cfg:?}");
         Ok(StubEngine {
             config: cfg.clone(),
             retired: false,

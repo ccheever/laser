@@ -1,5 +1,4 @@
-// The immutable directory is trusted. The ordinal and rank columns preserve
-// the provider's iteration order and the two independent BTreeMap orders.
+// Immutable provider records are in iteration order. K selects the output order.
 fn jp_enabled(coll: bool, calendar, marker: u32) -> bool:
 	if coll or marker<55: return true
 	return ((calendar>>((marker-55)/3))&1)!=0
@@ -78,6 +77,74 @@ fn jp_inner(bank: Slice[u8], begin, end, pos: u32, edit dst: Slice[u8]) -> u32:
 	let after=jp_var(edit dst:, pos:, value: as_u64(size))
 	return p+extra
 
+// The pool IDs are a lexicographic alphabet. Sort the selected rows of
+// each marker at runtime using those IDs, independent of provider order.
+fn jp_less(index: Slice[u8], x, y: u32) -> bool:
+	let a=index.read_u32_le(x)
+	let b=index.read_u32_le(y)
+	if a!=b: return a<b
+	return index.read_u32_le(x+4)<index.read_u32_le(y+4)
+
+fn jp_sink(index: Slice[u8], edit order: Slice[u32], start, n: u32) -> bool:
+	var i=start
+	while i<n/2:
+		var j=i*2+1
+		if j+1<n and jp_less(index:, x: order[j], y: order[j+1]): j+=1
+		if not jp_less(index:, x: order[i], y: order[j]): break
+		let tmp=order[i]
+		order[i]=order[j]
+		order[j]=tmp
+		i=j
+	return true
+
+fn jp_sort(index: Slice[u8], edit order: Slice[u32], n: u32) -> bool:
+	var i=n/2
+	while i>0:
+		i-=1
+		let heap=jp_sink(index:, edit order:, start: i, n:)
+	i=n
+	while i>1:
+		i-=1
+		let tmp=order[0]
+		order[0]=order[i]
+		order[i]=tmp
+		let heap=jp_sink(index:, edit order:, start: 0, n: i)
+	return true
+
+fn jp_hash(bank: Slice[u8], begin, len: u32) -> u32:
+	var h: u32=2166136261
+	for i in 0..<len:
+		h=(h^as_u32(bank[begin+i]))*%16777619
+	return h
+
+// Linear probing stores one representative per equal typed payload. Confirm
+// all bytes on a hash hit, including lengths and option discriminants.
+fn jp_intern(bank: Slice[u8], slots, slot, next: u32, ids: Slice[u32], edit map: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let at=slots*4+bank.read_u32_le(slot*4)
+	let n=bank.read_u32_le(at)
+	var pos=jp_hash(bank:, begin: at+4, len: n)%map.len
+	for i in 0..<map.len:
+		let entry=map[pos]
+		if entry==0:
+			map[pos]=slot+1
+			return next
+		let other=slots*4+bank.read_u32_le((entry-1)*4)
+		if bank.read_u32_le(other)==n:
+			let a=bank.tail(at+4).take(n)
+			let b=bank.tail(other+4).take(n)
+			if base_compare(a:, b:)==0: return ids[entry-1]
+		pos+=1
+		if pos==map.len: pos=0
+	return 0
+
+fn jp_marker_key(index: Slice[u8], m: u32) -> u64:
+	let h=8+m*32
+	var key: u64=0
+	for i in 0..<4:
+		key=(key<<8)|as_u64(index[h+i])
+	return key+1
+
 fn jp_pack(index, bank: Slice[u8], coll, all: bool, calendar: u32, keep: Slice[u8], edit ids: Slice[u32], edit order: Slice[u32], edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if keep.len<JP_LOCALES.len/12: return 0
@@ -87,7 +154,8 @@ fn jp_pack(index, bank: Slice[u8], coll, all: bool, calendar: u32, keep: Slice[u
 	if ids.len<slots or order.len<slots: return 0
 	for i in 0..<slots:
 		ids[i]=0
-	var counts: FixedArray[u32, 96]=fixed_new()
+	for i in 0..<order.len:
+		order[i]=0
 	var unique: u32=0
 	var used: u32=0
 	for m in 0..<markers:
@@ -100,33 +168,53 @@ fn jp_pack(index, bank: Slice[u8], coll, all: bool, calendar: u32, keep: Slice[u
 			let row=rows+(first+j)*16
 			let locale=index.read_u32_le(row)
 			if not jp_keep(coll:, all:, marker: m, locale:, keep:): continue
-			counts[m]=counts[m]+1
 			let slot=index.read_u32_le(row+8)
 			if ids[slot]==0:
-				order[unique]=slot
-				unique+=1
-				ids[slot]=unique
+				let id=jp_intern(bank:, slots:, slot:, next: unique+1, ids:, edit map: order)
+				if id==0: return 0
+				ids[slot]=id
+				if id>unique: unique=id
 	var p=jp_write(edit dst:, pos: 0, src: b"EXICU02\x00", start: 0, len: 8)
 	p=jp_var(edit dst:, pos: p, value: as_u64(unique))
-	let total=unique
-	for i in 0..<total:
-		let offset=slots*4+bank.read_u32_le(order[i]*4)
+	var emitted: u32=0
+	// Record slots follow the original provider traversal.
+	for slot in 0..<slots:
+		if ids[slot]!=emitted+1: continue
+		let offset=slots*4+bank.read_u32_le(slot*4)
 		let len=bank.read_u32_le(offset)
 		p=jp_inner(bank:, begin: offset+4, end: offset+4+len, pos: p, edit dst:)
 		if p==0: return 0
+		emitted+=1
 	p=jp_var(edit dst:, pos: p, value: as_u64(used))
-	for rank in 0..<markers:
-		let m=index.read_u32_le(16+rank*32)
-		if not jp_enabled(coll:, calendar:, marker: m): continue
+	var previous: u64=0
+	let total=used
+	for rank in 0..<total:
+		var best: u64=4294967297
+		var m: u32=0
+		for candidate in 0..<markers:
+			if not jp_enabled(coll:, calendar:, marker: candidate): continue
+			let key=jp_marker_key(index:, m: candidate)
+			if key>previous and key<best:
+				best=key
+				m=candidate
+		previous=best
 		let h=8+m*32
-		p=jp_marker(edit dst:, pos: p, index:, h:, count: counts[m])
 		let first=index.read_u32_le(h+12)
 		let n=index.read_u32_le(h+16)
+		var count: u32=0
 		for j in 0..<n:
-			let ordinal=index.read_u32_le(rows+(first+j)*16+12)
-			let row=rows+(first+ordinal)*16
+			let row=rows+(first+j)*16
 			let locale=index.read_u32_le(row)
 			if not jp_keep(coll:, all:, marker: m, locale:, keep:): continue
+			if count>=order.len: return 0
+			order[count]=row
+			count+=1
+		p=jp_marker(edit dst:, pos: p, index:, h:, count:)
+		let sorted=jp_sort(index:, edit order:, n: count)
+		let selected=count
+		for j in 0..<selected:
+			let row=order[j]
+			let locale=index.read_u32_le(row)
 			let attr=index.read_u32_le(row+4)
 			let slot=index.read_u32_le(row+8)
 			p=jp_string(edit dst:, pos: p, pool: JP_LOCALES, start: locale*12)

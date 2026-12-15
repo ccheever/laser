@@ -1,6 +1,17 @@
 const fs = require("node:fs")
 const w = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(process.argv[2]))).exports
-const ptr = w.memory.grow(36)*65536
+const ptr=w.memory.grow(1)*65536
+function size(field) {
+  const values=[0,1].map(coll=>{
+    if(w.laser_jp_workspace(coll,field,ptr+32))throw Error("workspace")
+    return new DataView(w.memory.buffer).getUint32(ptr+32,true)
+  })
+  return Math.max(...values)
+}
+const locales=size(0), slots=size(1), limit=size(2)
+const base=Math.ceil((128+locales)/8)*8
+const data=base+12*slots
+w.memory.grow(Math.ceil((data+limit)/65536))
 const bytes = new Uint8Array(w.memory.buffer)
 const words = new DataView(w.memory.buffer)
 function view(off, at, size) {
@@ -8,13 +19,13 @@ function view(off, at, size) {
   words.setUint32(ptr+off+4,size,true)
   return ptr+off
 }
-const ids=view(40,2110000,10000), order=view(48,2150000,10000)
-const keep = view(0,128,1024)
-const dst = view(8,2048,2<<20)
+const ids=view(40,base,slots), order=view(48,base+4*slots,2*slots)
+const keep = view(0,128,locales)
+const dst = view(8,data,limit)
 const expectedFiles = fs.readFileSync("oracle/blobs.sha256","utf8").trim().split(/\s+/)
 let checked = 0
 for (const [i, digest] of expectedFiles.entries()){
-  bytes.fill(0,ptr+128,ptr+1152)
+  bytes.fill(0,ptr+128,ptr+128+locales)
   for(const tag of i==2||i==3?["und","en-US"]:["und"]){
     bytes.set(Buffer.from(tag),ptr+64)
     if(w.laser_jp_add(view(16,64,tag.length),keep,ptr+32)||words.getUint32(ptr+32,true))throw Error(tag)
@@ -23,7 +34,7 @@ for (const [i, digest] of expectedFiles.entries()){
   const n=words.getUint32(ptr+32,true)
   const expected=fs.readFileSync(process.argv[3]+"/"+i+".blob")
   if(require("node:crypto").createHash("sha256").update(expected).digest("hex")!==digest)throw Error("fixture "+i)
-  if(!expected.equals(bytes.subarray(ptr+2048,ptr+2048+n)))throw Error(i+" "+n)
+  if(!expected.equals(bytes.subarray(ptr+data,ptr+data+n)))throw Error(i+" "+n)
   checked++
 }
 console.log(checked)

@@ -152,8 +152,8 @@ fn jc_suffix(b: Slice[u8], d: JcData, ctx: JcSpan, v: u32, edit chars: Slice[u32
 fn jc_boundary(b: Slice[u8], d: JcData, cp: u32) -> u32:
 	let v=jc_lookup(b:, t: d.nfd, cp:)&0x3fffffff
 	var starter=cp
-	if v!=0:
-		if v==1: return 0
+	if v==1 and cp>=44032 and cp<55204: return 0
+	if v>1:
 		if v<65536 or (v&0xffe0)==0: return 1
 		starter=v&32767
 	let tailoring=d.tailoring

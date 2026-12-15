@@ -3,6 +3,17 @@
 @export_abi
 pub fn ja_plan_decode(data: Slice[u8], edit nodes: Slice[u64]) -> u32:
 	facets no_gc, fuel
+	var unused: FixedArray[u8, 1]=fixed_new()
+	return ja_project(data:, edit nodes:, edit tags: unused.as_mut_slice(), split: false)
+
+// Columnar output allows one cell per input node without doubling the ABI count.
+@export_abi
+pub fn ja_plan_columns(data: Slice[u8], edit tags: Slice[u8], edit bits: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	return ja_project(data:, edit nodes: bits, edit tags:, split: true)
+
+fn ja_project(data: Slice[u8], edit nodes: Slice[u64], edit tags: Slice[u8], split: bool) -> u32:
+	facets no_gc, fuel
 	var slots: Arena[PlanValuesSlot]=arena_new(0)
 	var cells: Arena[PlanValue]=arena_new(0)
 	var r=plan_reader_new()
@@ -13,7 +24,10 @@ pub fn ja_plan_decode(data: Slice[u8], edit nodes: Slice[u64]) -> u32:
 	var n: u32=0
 	var at: u32=0
 	while true:
-		if n>=nodes.len/2: return 0
+		if split:
+			if n>=nodes.len or n>=tags.len: return 0
+		else:
+			if n>=nodes.len/2: return 0
 		let tag=as_u32(plan_values_wire_tag(v))
 		at+=1
 		var bits: u64=0
@@ -35,8 +49,12 @@ pub fn ja_plan_decode(data: Slice[u8], edit nodes: Slice[u64]) -> u32:
 				at+=4
 			if span.len!=0:
 				if not walk.push(plan_items_iter(slots:, v:)): return 0
-		nodes[n*2]=as_u64(tag)
-		nodes[n*2+1]=bits
+		if split:
+			tags[n]=as_u8(tag)
+			nodes[n]=bits
+		else:
+			nodes[n*2]=as_u64(tag)
+			nodes[n*2+1]=bits
 		n+=1
 		if walk.len==0: break
 		var frame=plan_values_next(walk)

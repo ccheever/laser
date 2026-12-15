@@ -25,7 +25,10 @@ fn main() {
                     .position(|s| s == name)
                     .map(|p| (p, true)),
             ) {
-                println!("\tvar buf{scrub}: FixedArray[u8, 24]=fixed_new()\n\tif ja_name(row: {index}, scrub: {scrub}, edit dst: buf{scrub}.as_mut_slice())!={}: return false",name.len());
+                println!(
+                    "\tvar buf{scrub}: FixedArray[u8, 24]=fixed_new()\n\tif ja_name(row: {index}, scrub: {scrub}, edit dst: buf{scrub}.as_mut_slice())!={}: return false",
+                    name.len()
+                );
                 for (j, b) in name.bytes().enumerate() {
                     println!("\tif buf{scrub}[{j}]!={b}: return false");
                 }
@@ -34,7 +37,11 @@ fn main() {
         use ExecutionMode::*;
         for mode in [StatelessCall, StatefulActor, BuildBake, DrivenVerify] {
             for actor in [false, true] {
-                println!("\tif ja_global_access(name: b\"{text}\", mode: {}, actor: {actor})!={}: return false",mode as u32,global_access(name,mode,actor) as u32);
+                println!(
+                    "\tif ja_global_access(name: b\"{text}\", mode: {}, actor: {actor})!={}: return false",
+                    mode as u32,
+                    global_access(name, mode, actor) as u32
+                );
             }
         }
         println!("\treturn true");
@@ -109,7 +116,11 @@ fn extra() {
             .iter()
             .enumerate()
         {
-            println!("\tvar b{op}: FixedArray[u8, 128]=fixed_new()\n\tif ja_render(op: {op}, tag: {tag}, number: {num}, source: b\"echo\", detail: {}, edit dst: b{op}.as_mut_slice())!={}: return false",lit(text.as_bytes()),expected.len());
+            println!(
+                "\tvar b{op}: FixedArray[u8, 128]=fixed_new()\n\tif ja_render(op: {op}, tag: {tag}, number: {num}, source: b\"echo\", detail: {}, edit dst: b{op}.as_mut_slice())!={}: return false",
+                lit(text.as_bytes()),
+                expected.len()
+            );
             println!(
                 "\tif not ja_equal_result(got: b{op}.as_slice(), want: {}): return false",
                 lit(expected.as_bytes())
@@ -119,6 +130,12 @@ fn extra() {
     }
     use exact_plan::Value;
     let v = Value::list(vec![Value::Number(42.0)]).to_bytes();
+    let nested = Value::list(vec![
+        Value::record(vec![Value::some(Value::str(text)), Value::Option(None)]),
+        Value::Bool(true),
+        Value::Unit,
+    ])
+    .to_bytes();
     let mut cases = vec![
         vec![],
         vec![255, 255],
@@ -128,12 +145,7 @@ fn extra() {
         vec![3],
         v.clone(),
         Value::list(vec![]).to_bytes(),
-        Value::list(vec![
-            Value::record(vec![Value::some(Value::str(text)), Value::Option(None)]),
-            Value::Bool(true),
-            Value::Unit,
-        ])
-        .to_bytes(),
+        nested.clone(),
         Value::list(vec![Value::Number(f64::INFINITY)]).to_bytes(),
         vec![6, 1, 0, 0, 0, 2, 1, 0, 0, 0, 255],
         vec![6, 1, 0, 0, 0, 1, 2],
@@ -155,13 +167,20 @@ fn extra() {
     }
     for (i, x) in cases.iter().enumerate() {
         start(&format!("decode_{i}"));
-        println!("\tvar nodes: FixedArray[u64, 160]=fixed_new()\n\tlet n=ja_decode(data: {}, edit nodes: nodes.as_mut_slice())",lit(x));
+        println!(
+            "\tvar nodes: FixedArray[u64, 160]=fixed_new()\n\tlet n=ja_decode(data: {}, edit nodes: nodes.as_mut_slice())",
+            lit(x)
+        );
         match decode_arg_list(x) {
             Err(e) => {
                 println!("\tif n!=0: return false");
                 if i == 0 {
                     let BadArguments { detail } = e else { panic!() };
-                    println!("\tvar buf: FixedArray[u8, 64]=fixed_new()\n\tif ja_render(op: 3, tag: 9, number: 0, source: b\"\", detail: b\"\", edit dst: buf.as_mut_slice())!={}: return false\n\tif not ja_equal_result(got: buf.as_slice(), want: {}): return false",detail.len(),lit(detail.as_bytes()));
+                    println!(
+                        "\tvar buf: FixedArray[u8, 64]=fixed_new()\n\tif ja_render(op: 3, tag: 9, number: 0, source: b\"\", detail: b\"\", edit dst: buf.as_mut_slice())!={}: return false\n\tif not ja_equal_result(got: buf.as_slice(), want: {}): return false",
+                        detail.len(),
+                        lit(detail.as_bytes())
+                    );
                 }
             }
             Ok(values) => {
@@ -175,8 +194,11 @@ fn extra() {
                         x.to_bits()
                     );
                 }
-                if i == 6 {
-                    println!("\tif n!=7 or nodes[2]!=7 or nodes[3]!=2 or nodes[4]!=5 or nodes[6]!=2 or nodes[7]!={} or nodes[8]!=4 or nodes[10]!=1 or nodes[11]!=1 or nodes[12]!=3: return false",((text.len() as u64)<<32)|16);
+                if x == &nested {
+                    println!(
+                        "\tif n!=7 or nodes[2]!=7 or nodes[3]!=2 or nodes[4]!=5 or nodes[6]!=2 or nodes[7]!={} or nodes[8]!=4 or nodes[10]!=1 or nodes[11]!=1 or nodes[12]!=3: return false",
+                        ((text.len() as u64) << 32) | 16
+                    );
                 }
             }
         }
@@ -241,7 +263,13 @@ fn trace() {
             "\tif not ja_turn(edit s:, args: {}, fault: {tag}): return false",
             lit(&call.args)
         );
-        println!("\tif s.fault!={tag} or s.crossings!={} or s.retired!={} or s.replacements!={} or ja_live(s:, reported: 1)!={}: return false",r.engine_crossings,r.vm_retired,d.replacements(),d.live_vm_count());
+        println!(
+            "\tif s.fault!={tag} or s.crossings!={} or s.retired!={} or s.replacements!={} or ja_live(s:, reported: 1)!={}: return false",
+            r.engine_crossings,
+            r.vm_retired,
+            d.replacements(),
+            d.live_vm_count()
+        );
     }
     println!("\treturn true");
 }

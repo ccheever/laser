@@ -68,6 +68,8 @@ pub fn test_ja_fault_capacity() -> bool:
 
 @export_abi
 pub fn test_ja_capacity() -> bool:
+	if ja_node_count(b"\x06\x01\x00\x00\x00\x03")!=2: return false
+	if ja_node_count(b"\x06\x01\x00\x00\x00")!=0: return false
 	var dst: FixedArray[u64, 3]=fixed_new()
 	if ja_decode(data: b"\x06\x00\x00\x00\x00", edit nodes: dst.as_mut_slice())!=1: return false
 	return ja_decode(data: b"\x06\x01\x00\x00\x00\x03", edit nodes: dst.as_mut_slice())==0
