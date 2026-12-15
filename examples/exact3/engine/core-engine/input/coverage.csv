@@ -1,0 +1,8 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+engine/core-engine/src/gesture_commit.rs,263,src,untouched,0,,Rust owns all behavior
+engine/core-engine/src/host_commands.rs,326,src,untouched,0,,Rust owns all behavior
+engine/core-engine/src/input.rs,1496,src,untouched,0,,Rust owns all behavior
+engine/core-engine/src/input_scroll.rs,563,src,untouched,0,,Rust owns all behavior
+engine/core-engine/src/reorder.rs,563,src,untouched,0,,Rust owns all behavior
+engine/core-engine/src/routing_tests/local_drag.rs,182,test,untouched,0,,Rust owns all behavior
+engine/core-engine/src/submit.rs,880,src,untouched,0,,Rust owns all behavior
