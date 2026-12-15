@@ -1,5 +1,6 @@
 """Build the merged production graph, and run landed checks on private copies."""
 import csv
+import fcntl
 import hashlib
 import json
 import os
@@ -154,10 +155,14 @@ def group_checks(c, groups, result):
         env = dict(os.environ, PYTHONDONTWRITEBYTECODE='1')
         if os.getenv('LANE_ROOT'):
             env['BASH_ENV'] = str(Path(os.environ['LANE_ROOT']) / 'lane-env.sh')
-        print('Checking', name, flush=True)
-        with log.open('w') as stream:
+        # Group launchers choose their own fixed subdirectories under
+        # CARGO_TARGET_DIR. Two differently named root runs can collide.
+        lockfile = c.target / 'core-engine' / (name + '.lock')
+        with lockfile.open('a') as lock, log.open('w') as stream:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            print('Checking', name, flush=True)
             run = subprocess.run(cmd, cwd=path / name, stdout=stream, stderr=subprocess.STDOUT,
-                                 env=env)
+                                 env=env, pass_fds=(lock.fileno(),))
         info = dict(command=f'cd {name} && bash check.sh', exit=run.returncode, passed=run.returncode == 0)
         if evidence.is_file():
             try:

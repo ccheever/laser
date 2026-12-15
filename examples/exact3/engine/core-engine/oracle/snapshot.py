@@ -1,6 +1,7 @@
 """Keep a long check on one source revision across coordinator merges."""
 from pathlib import Path
 import hashlib
+import fcntl
 import json
 import os
 import shutil
@@ -55,4 +56,7 @@ def main(args):
 
 
 if __name__ == '__main__':
-    sys.exit(main(sys.argv[1:]))
+    # Same run ID also means the same generated archives and logs.
+    with (Path(os.environ['TMPDIR']) / 'run.lock').open('a') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        sys.exit(main(sys.argv[1:]))

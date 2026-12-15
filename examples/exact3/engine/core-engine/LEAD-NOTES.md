@@ -215,3 +215,15 @@ in group drivers. A build including paint without native loads the
 schema image and its row functions. An engine subset without windows
 loads windows/bounds.lsrk. The fields selection runs only for subsets
 that include fields. Use the existing combined.assemble interface.
+
+### state worker replay at 9a723f226
+
+The new state differential passed 7, 150, 44, 81 and 39 tests per
+arm. The first worker run from the root check failed at
+`engine/worker/src/tests/shutdown.rs:96:41`, with 40 passed and one
+failed. The message in
+`tests::shutdown::queued_payload_destruction_leaves_terminal_mailbox_readable`
+was `mailbox read waits for a queued destructor: Timeout`.
+Repeating the unmodified command against the same adapter passed 41/41.
+Please retain the original timeout and report any recurrence. No
+timeout increase or declaration change is requested.

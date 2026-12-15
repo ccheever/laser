@@ -720,3 +720,29 @@ includes a nonzero offset and trailing bytes outside the selected span.
 The Rust reader assumes validated instructions. Invalid descriptor
 spans have separate K tests. Number classification does not compare
 NaN payloads.
+
+## Shared check directories
+
+[observed] Independent root checks can meet in a group's fixed
+CARGO_TARGET_DIR subdirectory even when CE_CHECK_RUN differs.
+The 96-input run stopped at the second Windows check, which had
+replayed 117 cases. The earlier group run continued. Both group
+launches and root run IDs now take advisory file locks. Two processes
+using the same group passed an exclusive-directory probe. The snapshot
+wrapper still rejects evidence for a checkout that changed during a run.
+
+The state differential on this graph passed with 321 tests per arm.
+Stock contract still failed with E0063. The first worker run failed.
+
+```text
+---- tests::shutdown::queued_payload_destruction_leaves_terminal_mailbox_readable stdout ----
+engine/worker/src/tests/shutdown.rs:96:41:
+mailbox read waits for a queued destructor: Timeout
+test result: FAILED. 40 passed; 1 failed; 0 ignored
+```
+
+The same `cargo test --offline --locked -p exact-engine-worker`
+in the state scratch workspace passed all 41 on the next attempt.
+The retry used the existing two test threads and unchanged timeout.
+The cause of the first timeout is unknown. The full command remains
+unsuccessful. npm run check passed with 22 budget tests.
