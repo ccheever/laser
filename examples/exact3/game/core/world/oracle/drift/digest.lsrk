@@ -1,0 +1,87 @@
+// Fixed registration and pending events of the Narrow game before
+// the first gust. Wind is present and all its fields are zero.
+const GC_DRIFT_BODY: u64=17860124554584237685
+const GC_DRIFT_DRIFTER: u64=6041598034044829171
+const GC_DRIFT_WIND: u64=14792090578282491879
+
+fn gc_drift_word(edit dst: Slice[u8], pos, word: u32) -> bool:
+	facets no_gc
+	if pos>dst.len or dst.len-pos<4: return false
+	for i in 0..<4:
+		dst[pos+i]=as_u8((word>>(i*8))&255)
+	return true
+
+fn gc_drift_args(edit dst: Slice[u8]) -> bool:
+	facets no_gc
+	if dst.len!=21: return false
+	for i in 0..<21: dst[i]=0
+	let _=gc_drift_word(edit dst:, pos: 0, word: 150)
+	let _=gc_drift_word(edit dst:, pos: 4, word: 2)
+	return gc_drift_word(edit dst:, pos: 9, word: 3)
+
+fn gc_drift_pending(edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if dst.len!=163: return false
+	for i in 0..<163: dst[i]=0
+	dst[4]=7
+	let axis=b"move"
+	let gust=b"gust"
+	var pos: u32=8
+	for i in 0..<7:
+		var tick: u32=200
+		if i==0: tick=10
+		if i==1: tick=12
+		if i==4: tick=420
+		if i==5: tick=421
+		if i==6: tick=450
+		if not gc_drift_word(edit dst:, pos:, word: tick): return false
+		if i==1 or i==3 or i==6: dst[pos+9]=1
+		if i==5: dst[pos+9]=2
+		dst[pos+13]=4
+		for j in 0..<4:
+			if i==5: dst[pos+17+j]=axis[j]
+			else: dst[pos+17+j]=gust[j]
+		pos+=21
+		if i==5:
+			let _=gc_drift_word(edit dst:, pos:, word: 0x3f000000)
+			let _=gc_drift_word(edit dst:, pos: pos+4, word: 0xbf800000)
+			pos+=8
+	return pos==163
+
+fn gc_drift_digest(roots, data, phases: Slice[u32], root, tick: u32) -> u64:
+	facets no_gc, fuel
+	var generations: u64=0
+	var alive: u64=0
+	var bodies: u64=0
+	var drifters: u64=0
+	for i in 0..<150:
+		let index=gc_twin_word(v: gd_hasher(), word: as_u64(i))
+		generations=generations+%gc_twin_scalar(index:, value: 0)
+		alive=alive+%gc_twin_finish(index)
+		let at=gc_body_at(roots:, root:, row: i)
+		let xy=gc_twin_pair(v: index, lo: data[at], hi: data[at+1])
+		let v=gc_twin_pair(v: xy, lo: data[at+2], hi: data[at+3])
+		bodies=bodies+%gc_twin_finish(v)
+		if i%6==0: drifters=drifters+%gc_twin_scalar(index:, value: phases[i])
+	var pool=gc_twin_word(v: gd_hasher(), word: 150)
+	pool=gc_twin_word(v: pool, word: gc_twin_root(id: gd_fnv1a(b"exact.generations"), total: generations))
+	pool=gc_twin_word(v: pool, word: gc_twin_root(id: gd_fnv1a(b"exact.alive"), total: alive))
+	var args: FixedArray[u8, 21]=fixed_new()
+	var events: FixedArray[u8, 163]=fixed_new()
+	var wind: FixedArray[u8, 13]=fixed_new()
+	wind[0]=1
+	if not gc_drift_args(edit dst: args.as_mut_slice()): return 0
+	if not gc_drift_pending(edit dst: events.as_mut_slice()): return 0
+	var s=gc_twin_word(v: gd_hasher(), word: as_u64(tick))
+	s=gc_twin_word(v: s, word: 60)
+	s=gc_twin_word(v: s, word: GC_DRIFT_SEED)
+	s=gc_twin_word(v: s, word: gd_fnv1a(b"exact.chance.mix64.1"))
+	s=gd_hash_bytes(v: s, data: args.as_slice(), rounds: 1)
+	s=gc_twin_word(v: s, word: gc_twin_finish(pool))
+	s=gc_twin_word(v: s, word: GC_DRIFT_WIND)
+	s=gc_twin_word(v: s, word: gc_twin_finish(gd_hash_bytes(v: gd_hasher(), data: wind.as_slice(), rounds: 1)))
+	s=gc_twin_word(v: s, word: gc_twin_finish(gd_hash_bytes(v: gd_hasher(), data: events.as_slice(), rounds: 1)))
+	s=gc_twin_word(v: s, word: 0)
+	s=gc_twin_column(v: s, id: GC_DRIFT_DRIFTER, total: drifters)
+	s=gc_twin_column(v: s, id: GC_DRIFT_BODY, total: bodies)
+	return gc_twin_finish(s)

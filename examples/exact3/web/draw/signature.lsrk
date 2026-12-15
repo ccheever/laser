@@ -22,11 +22,11 @@ fn web_draw_string(s: Slice[u8],state: Slice[u32],edit buf: Arena[u8]) -> bool:
 fn web_draw_key(s: Slice[u8],state: Slice[u32],name: Slice[u8]) -> bool:
 	let start=state[3]+1
 	let n=state[4]-start-1
-	if n==name.len and s.eq_at(start,name): return true
+	if n==name.len and web_draw_matches(s:,at: start,word: name): return true
 	var tmp: FixedArray[u8,16]=fixed_new()
 	var next: FixedArray[u32,1]=fixed_new()
 	let length=base_unquote(s:,start: state[3],edit next: next.as_mut_slice(),edit dst: tmp.as_mut_slice())
-	return length==as_i64(name.len) and tmp.as_slice().eq_at(0,name)
+	return length==as_i64(name.len) and web_draw_matches(s: tmp.as_slice(),at: 0,word: name)
 
 fn web_draw_read_scalar(s: Slice[u8],edit state: Slice[u32],edit buf: Arena[u8]) -> bool:
 	let tag=base_pull(s:,edit state:)

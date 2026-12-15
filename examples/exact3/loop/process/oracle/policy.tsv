@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+policy.lsrk	9	1	>=	>	refused	1	return s.len>=key.len and s.eq_at(0,key)
+policy.lsrk	9	1	and	or	refused	1	return s.len>=key.len and s.eq_at(0,key)
+policy.lsrk	12	1	>=	>	SURVIVED	1	return s.len>=key.len and s.eq_at(s.len-key.len,key)
+policy.lsrk	16	1	lo_process_exact(s:, key: b"RUSTFLAGS")	true	refused	1	if lo_process_exact(s:, key: b"RUSTFLAGS"): return true
+policy.lsrk	18	1	lo_process_exact(s:, key: b"CARGO_BUILD_RUSTFLAGS")	true	refused	1	if lo_process_exact(s:, key: b"CARGO_BUILD_RUSTFLAGS"): return true
+policy.lsrk	18	1	lo_process_exact(s:, key: b"CARGO_BUILD_RUSTFLAGS")	false	refused	1	if lo_process_exact(s:, key: b"CARGO_BUILD_RUSTFLAGS"): return true
+policy.lsrk	19	1	true	false	refused	1	if lo_process_exact(s:, key: b"RUSTDOCFLAGS"): return true
+policy.lsrk	19	1	lo_process_exact(s:, key: b"RUSTDOCFLAGS")	false	refused	1	if lo_process_exact(s:, key: b"RUSTDOCFLAGS"): return true
+policy.lsrk	19	1	lo_process_exact(s:, key: b"RUSTDOCFLAGS")	true	refused	1	if lo_process_exact(s:, key: b"RUSTDOCFLAGS"): return true
+policy.lsrk	21	1	true	false	refused	1	if lo_process_exact(s:, key: b"RUSTC"): return true
+policy.lsrk	21	1	lo_process_exact(s:, key: b"RUSTC")	true	refused	1	if lo_process_exact(s:, key: b"RUSTC"): return true
+policy.lsrk	21	1	lo_process_exact(s:, key: b"RUSTC")	false	refused	1	if lo_process_exact(s:, key: b"RUSTC"): return true
+policy.lsrk	22	1	true	false	refused	1	if lo_process_exact(s:, key: b"RUSTDOC"): return true
+policy.lsrk	22	1	lo_process_exact(s:, key: b"RUSTDOC")	false	refused	1	if lo_process_exact(s:, key: b"RUSTDOC"): return true
+policy.lsrk	23	1	lo_process_exact(s:, key: b"CARGO_BUILD_TARGET")	true	refused	3	if lo_process_exact(s:, key: b"CARGO_BUILD_TARGET"): return true
+policy.lsrk	24	1	lo_process_exact(s:, key: b"RUST_TEST_NOCAPTURE")	false	refused	1	if lo_process_exact(s:, key: b"RUST_TEST_NOCAPTURE"): return true
+policy.lsrk	24	1	true	false	refused	1	if lo_process_exact(s:, key: b"RUST_TEST_NOCAPTURE"): return true
+policy.lsrk	24	1	lo_process_exact(s:, key: b"RUST_TEST_NOCAPTURE")	true	refused	1	if lo_process_exact(s:, key: b"RUST_TEST_NOCAPTURE"): return true
+policy.lsrk	25	1	true	false	refused	1	if lo_process_prefix(s:, key: b"RUSTC_"): return true
+policy.lsrk	25	1	lo_process_prefix(s:, key: b"RUSTC_")	true	refused	1	if lo_process_prefix(s:, key: b"RUSTC_"): return true
+policy.lsrk	26	1	true	false	refused	1	if lo_process_prefix(s:, key: b"RUSTDOC_"): return true
+policy.lsrk	26	1	lo_process_prefix(s:, key: b"RUSTDOC_")	true	refused	1	if lo_process_prefix(s:, key: b"RUSTDOC_"): return true
+policy.lsrk	27	1	lo_process_prefix(s:, key: b"CARGO_BUILD_RUSTC")	true	refused	1	if lo_process_prefix(s:, key: b"CARGO_BUILD_RUSTC"): return true
+policy.lsrk	27	1	lo_process_prefix(s:, key: b"CARGO_BUILD_RUSTC")	false	refused	1	if lo_process_prefix(s:, key: b"CARGO_BUILD_RUSTC"): return true
+policy.lsrk	28	1	true	false	refused	1	if lo_process_prefix(s:, key: b"CARGO_BUILD_RUSTDOC"): return true
+policy.lsrk	28	1	lo_process_prefix(s:, key: b"CARGO_BUILD_RUSTDOC")	false	refused	1	if lo_process_prefix(s:, key: b"CARGO_BUILD_RUSTDOC"): return true
+policy.lsrk	29	1	true	false	refused	1	if lo_process_prefix(s:, key: b"CARGO_PROFILE_"): return true
+policy.lsrk	29	1	lo_process_prefix(s:, key: b"CARGO_PROFILE_")	false	refused	1	if lo_process_prefix(s:, key: b"CARGO_PROFILE_"): return true
+policy.lsrk	30	1	lo_process_prefix(s:, key: b"CARGO_TERM_")	true	refused	1	if lo_process_prefix(s:, key: b"CARGO_TERM_"): return true
+policy.lsrk	31	1	lo_process_prefix(s:, key: b"CARGO_TARGET_")	true	refused	1	if lo_process_prefix(s:, key: b"CARGO_TARGET_"):
+policy.lsrk	31	1	lo_process_prefix(s:, key: b"CARGO_TARGET_")	false	refused	1	if lo_process_prefix(s:, key: b"CARGO_TARGET_"):
+policy.lsrk	32	1	or	and	refused	1	return lo_process_suffix(s:, key: b"_RUSTFLAGS") or lo_process_suffix(s:, key: b"_RUSTDOCFLAGS") or lo_process_suffix(s:, key: b"_RUNNER")
+policy.lsrk	32	1	or	and	refused	1	return lo_process_suffix(s:, key: b"_RUSTFLAGS") or lo_process_suffix(s:, key: b"_RUSTDOCFLAGS") or lo_process_suffix(s:, key: b"_RUNNER")
+policy.lsrk	40	1	or	and	refused	1	if lo_process_prefix(s:, key: b"interrupted") or lo_process_prefix(s:, key: LO_PROCESS_MACHINE): return 1
+policy.lsrk	40	1	lo_process_prefix(s:, key: b"interrupted") or lo_process_prefix(s:, key: LO_PROCESS_MACHINE)	false	refused	1	if lo_process_prefix(s:, key: b"interrupted") or lo_process_prefix(s:, key: LO_PROCESS_MACHINE): return 1
+policy.lsrk	49	1	i>0 and left>0	false	refused	1	while i>0 and left>0:
+policy.lsrk	49	1	>	>=	refused	1	while i>0 and left>0:
+policy.lsrk	49	1	>	>=	refused	1	while i>0 and left>0:
+policy.lsrk	49	1	and	or	refused	1	while i>0 and left>0:
+policy.lsrk	51	1	(s[i]&192)!=128	true	refused	1	if (s[i]&192)!=128: left-=1

@@ -1,0 +1,117 @@
+{
+  "group": "window",
+  "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "commands": [
+    {
+      "command": "$LASER build unit.lsrk --symbol-prefix applewindow_ --release --lean --emit-abi ./abi --static-lib ./libapple_window.a --json",
+      "exit": 0
+    },
+    {
+      "command": "rustc --version",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O stock.rs -o stock",
+      "exit": 0
+    },
+    {
+      "command": "./stock",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test exercise.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build exercise.lsrk --target=wasm32 --release --lean -o unit.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $APPLE/oracle/wasm.js unit.wasm",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O driver.rs -Lnative=. -lstatic=apple_window -o driver",
+      "exit": 0
+    },
+    {
+      "command": "./driver",
+      "exit": 0
+    },
+    {
+      "command": "./driver apple_window_columns",
+      "exit": 101
+    },
+    {
+      "command": "./driver apple_window_controller",
+      "exit": 101
+    },
+    {
+      "command": "./driver apple_window_launch",
+      "exit": 101
+    },
+    {
+      "command": "./driver apple_window_resize",
+      "exit": 101
+    },
+    {
+      "command": "./driver apple_window_share",
+      "exit": 101
+    },
+    {
+      "command": "./driver apple_window_utf8",
+      "exit": 101
+    },
+    {
+      "command": "rustc --edition=2021 -O million.rs -Lnative=. -lstatic=apple_window -o million",
+      "exit": 0
+    },
+    {
+      "command": "./million",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test faults.lsrk --json",
+      "exit": 1
+    }
+  ],
+  "lean": {
+    "approved": 20,
+    "residual": 4
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "vectors": 217,
+  "native": {
+    "ok": true,
+    "passed": 217,
+    "failed": 0,
+    "pilot_fuel": 5000000,
+    "fuel_exhausted": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "failures": [],
+    "elapsed_ms": 942.582
+  },
+  "wasm": 217,
+  "bypasses": [
+    "apple_window_columns",
+    "apple_window_controller",
+    "apple_window_launch",
+    "apple_window_resize",
+    "apple_window_share",
+    "apple_window_utf8"
+  ],
+  "generated": {
+    "share": 1000000,
+    "utf8": 1000000
+  },
+  "seeds": {
+    "refused": 8,
+    "failed_cases": 37
+  }
+}

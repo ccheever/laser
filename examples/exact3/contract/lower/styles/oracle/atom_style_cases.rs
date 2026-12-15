@@ -30,6 +30,9 @@ impl Lowerer<'_> {
                 text.clone()
             ))
             .is_none());
+        if self.tag == "reject" {
+            return err("fixture-color", "refusal", attr.span);
+        }
         Ok(())
     }
 }
@@ -206,6 +209,158 @@ pub fn run() {
             sample(&attr, "id", false);
             for &value in values {
                 sample(&attr, value, true);
+            }
+        }
+    }
+}
+
+fn store(rows: &[(&str, &str)], refuse: bool) {
+    let name = "mention";
+    let lower = Lowerer {
+        probe: RefCell::new(None),
+        tag: if refuse { "reject" } else { "accept" },
+    };
+    let mut style = AtomStyle::default();
+    let mut spans = vec![];
+    let mut input = vec![u8::from(refuse)];
+    let mut status = 1;
+    for &(key, value) in rows {
+        let span = Span::point(2, spans.len() as u32 + 1);
+        spans.push(span);
+        input.extend([key.len() as u8, value.len() as u8]);
+        input.extend(key.as_bytes());
+        input.extend(value.as_bytes());
+        let attr = Attr {
+            name: key.into(),
+            span,
+            written: true,
+            value: Expr::Str(value.into(), span),
+        };
+        lower.probe.borrow_mut().take();
+        if let Err(e) = lower.atom_style_row(name, &attr, &mut style) {
+            assert_eq!(e.span, span);
+            status = if e.id == "fixture-color" { 2 } else { 3 };
+            break;
+        }
+    }
+    let mut output = vec![style.paint.len() as u8];
+    for (state, list) in &style.paint {
+        output.push(match *state {
+            "" => 0,
+            "hover" => 1,
+            "checked" => 2,
+            _ => unreachable!(),
+        });
+        let mut bytes = vec![];
+        for row in list {
+            bytes.push(u8::try_from(row[0].as_u64().unwrap()).unwrap());
+            if let Some(text) = row[1].as_str() {
+                bytes.push(1);
+                bytes.extend((text.len() as u32).to_le_bytes());
+                bytes.extend(text.as_bytes());
+            } else {
+                bytes.push(2);
+                bytes.extend(row[1].as_f64().unwrap().to_le_bytes());
+            }
+        }
+        output.extend((bytes.len() as u32).to_le_bytes());
+        output.extend(bytes);
+    }
+    let mut result = Map::new();
+    if let Err(e) = style.finish(name, &mut result) {
+        output.push(2);
+        output.push(spans.iter().position(|s| *s == e.span).unwrap() as u8);
+        output.extend(format!("{}\0{}", e.id, e.message).as_bytes());
+    } else {
+        output.push(1);
+        for key in ["padding", "iconSize", "gap"] {
+            let text = result.get(key).and_then(|v| v.as_str()).unwrap_or_default();
+            output.push(text.len() as u8);
+            output.extend(text.as_bytes());
+        }
+        if let Some(width) = result.get("border") {
+            output.extend(width.as_f64().unwrap().to_le_bytes());
+        }
+    }
+    emit("atom_store", name, &input, status, &output);
+}
+
+pub fn store_cases() {
+    let samples: &[&[(&str, &str)]] = &[
+        &[],
+        &[
+            ("padding-inline", "2px"),
+            ("gap", "0.25em"),
+            ("-exact-icon-size", "1em"),
+            ("padding-inline", "4px"),
+        ],
+        &[
+            ("gap", "3px"),
+            ("gap", "1em"),
+            ("-exact-icon-size", "0"),
+            ("-exact-icon-size", "8px"),
+        ],
+        &[("border-width", "9px"), ("border", "solid")],
+        &[
+            ("border-width", "1px"),
+            ("border-width", "3px"),
+            ("color", "red"),
+        ],
+        &[("border-width", "thick"), ("border-style", "solid")],
+        &[
+            ("border-style", "solid"),
+            ("border-width", "2px"),
+            ("border-style", "none"),
+        ],
+        &[
+            ("border", "2px solid red"),
+            ("border-width", "thin"),
+            ("border-color", "black"),
+        ],
+        &[
+            ("border", "none"),
+            ("border", "solid blue"),
+            ("border-width", "medium"),
+        ],
+        &[
+            ("outline", "red solid 2px"),
+            ("outline-offset", "-2px"),
+            ("outline", "none"),
+        ],
+        &[("outline", "rgb(1 2 3) solid"), (":hover color", "red")],
+        &[(":hover outline", "solid -1px")],
+        &[(":checked outline", "blue")],
+        &[
+            (":checked outline", "none"),
+            (":hover color", "é"),
+            ("background-color", "red"),
+            (":checked color", "blue"),
+            (":hover outline-offset", "4px"),
+        ],
+        &[
+            ("border-radius", "4px"),
+            ("color", "red"),
+            ("border-color", "white"),
+            ("color", "black"),
+        ],
+        &[
+            ("text-decoration-line", "underline"),
+            (":hover border-color", "red"),
+            ("outline", "solid"),
+        ],
+        &[("color", ""), ("color", "x\0y"), ("border-radius", "-0px")],
+        &[("gap", "0"), (":checked gap", "1px")],
+        &[(":hover outline", "solid 1px red")],
+        &[
+            ("color", "red"),
+            ("border", "0 solid blue"),
+            ("color", "blue"),
+        ],
+    ];
+    for refuse in [false, true] {
+        for rows in samples {
+            for length in 0..=rows.len() {
+                store(&rows[..length], refuse);
             }
         }
     }

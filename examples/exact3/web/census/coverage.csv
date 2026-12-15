@@ -1,0 +1,8 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+web/src/admission.rs,501,src,partial,2,common.lsrk admission.lsrk data.lsrk,Dataset words and account errors and repeated ancestry compared. Rust owns compiler and publication calls and diagnostic objects.
+web/src/census.rs,552,src,partial,2,common.lsrk census.lsrk diagnostics.lsrk refusals.lsrk,Settlement and handler counts. Rust still holds publication maps and diagnostics.
+web/src/census_tests.rs,316,test,untouched,0,,Rust oracle
+web/tests/duo_lab_publication.rs,629,test,untouched,0,,Rust oracle
+web/tests/mechanism_matrix.rs,520,test,untouched,0,,Rust oracle
+web/tests/package_admission.rs,106,test,untouched,0,,Rust oracle
+web/tests/support/author.rs,401,test,untouched,0,,Rust oracle

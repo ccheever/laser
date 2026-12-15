@@ -1,0 +1,2 @@
+every_solver.lsrk
+equivalent.lsrk

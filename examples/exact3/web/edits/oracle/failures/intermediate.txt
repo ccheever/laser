@@ -1,0 +1,52 @@
+thread 'paint_edit::tests::signed_zero_is_a_changed_declaration' panicked at web/src/../tests/paint_edits/proof_plans.rs:26:5:
+assertion `left == right` failed: opacity:-0 must reach the declaration writer
+  left: 6
+ right: 2
+test result: FAILED. 12 passed; 1 failed; 0 ignored; 0 measured; 559 filtered out; finished in 306.64s
+
+web-fixture/feed fixed shadow token candidate 0
+thread 'tokens::corpus::publishing_corpus' panicked at web/src/../tests/paint_edits/corpus.rs:403:55:
+called `Result::unwrap()` on an `Err` value: "node-style records differ"
+test result: FAILED. 12 passed; 1 failed; 0 ignored; 0 measured; 559 filtered out; finished in 120.44s
+
+error[E0432]: unresolved import `web_edits`
+ --> web/src/paint_edit.rs:6:5
+  |
+6 | use web_edits::*;
+  |     ^^^^^^^^^ use of unresolved module or unlinked crate `web_edits`
+  |
+  = help: if you wanted to use a crate named `web_edits`, use `cargo add web_edits` to add it to your `Cargo.toml`
+
+error[E0432]: unresolved import `web_edits`
+ --> web/src/paint_parts.rs:2:5
+  |
+2 | use web_edits::*;
+  |     ^^^^^^^^^ use of unresolved module or unlinked crate `web_edits`
+  |
+  = help: if you wanted to use a crate named `web_edits`, use `cargo add web_edits` to add it to your `Cargo.toml`
+
+error: aborting due to 2 previous errors
+
+For more information about this error, try `rustc --explain E0432`.
+error: doctest failed, to rerun pass `-p exact-static-web --doc`
+
+test awaited::seeded_routes_awaited_stale_missing_and_wrong_reason ... FAILED
+test declared_split::declared_split_byte_record ... FAILED
+test keyboard::seeded_keyboard_hostless_comparison ... FAILED
+test routes_publication_awaits_named_lowering ... FAILED
+test routes_history_blocking ... FAILED
+test seeded_url_lowering_compares_every_engine_url_row ... FAILED
+test tabs::routes_tabs_script_cost ... FAILED
+test result: FAILED. 84 passed; 7 failed; 21 ignored; 0 measured; 0 filtered out; finished in 17.16s
+
+test awaited::seeded_routes_awaited_stale_missing_and_wrong_reason ... FAILED
+test declared_split::declared_split_byte_record ... FAILED
+test keyboard::seeded_keyboard_hostless_comparison ... FAILED
+test reference_server_refuses_the_seeded_root_fallback ... FAILED
+test routes_publication_awaits_named_lowering ... FAILED
+test routes_history_blocking ... FAILED
+test seeded_url_lowering_compares_every_engine_url_row ... FAILED
+test tabs::routes_tabs_script_cost ... FAILED
+test result: FAILED. 83 passed; 8 failed; 21 ignored; 0 measured; 0 filtered out; finished in 21.03s
+
+$SCRATCH/lead/webjoined.lsrk: K line 1751: mixed indentation. Use one tab or two spaces per level throughout the file

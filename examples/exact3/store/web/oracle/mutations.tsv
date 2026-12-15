@@ -1125,3 +1125,176 @@ runworker	workerThreshold	and end>4096: return 3	and end>=4096: return 3
 runworker	workerStage	if stage: return 5	if not stage: return 5
 runworker	workerIdle	if yes: return 12	if not yes: return 12
 runbatch	workerCopy	if hit and present:	if not hit and present:
+holdstep	holderAppend	if s[1]==0:	if s[1]!=0:
+holdstep	holderWrites	s[3]+=wrote	s[3]+=wrote+1
+holdstep	holderCalls	s[2]+=1	s[2]+=2
+holdstep	holderWait	if pending or building: return 0	if building: return 0
+holdstep	holderYield	if wrote!=0: return 0	if wrote==0: return 0
+holdstep	holderSync	if op==5 and s[1]==1	if op==5 and s[1]==2
+holdstep	holderFlush	if s[5]<as_u64(files)	if s[5]>as_u64(files)
+holdstep	holderEmpty	if files!=0: return 7	if files==0: return 7
+holdstep	holderAbort	return failed and live and not keep	return failed and live and keep
+holdroot	rootDirty	if s[1]<as_u64(dirty)	if s[1]>as_u64(dirty)
+holdroot	rootSlot	s[2]=1-s[2]	s[2]=s[2]
+holdroot	rootManifest	s[0]=4	s[0]=6
+holdroot	rootLayout	if op==4:	if op==3:
+holdroot	rootLate	if s[1]<as_u64(late)	if s[1]>as_u64(late)
+holdroot	rootWritten	s[3]+=4096	s[3]+=4095
+holdroot	rootRetire	if s[1]<as_u64(dead)	if s[1]>as_u64(dead)
+holdroot	rootFree	if retired or dead!=0	if retired and dead!=0
+holdroot	rootGive	s[0]=9	s[0]=0
+holdfailure	holderSpare	if staged[i]==as_u64(file)	if staged[i]!=as_u64(file)
+holdfailure	holderSeal	if streams[i]==as_u64(file)	if streams[i]!=as_u64(file)
+holdfailure	holderKeep	if keep: return 0	if not keep: return 0
+holderjob	holderSlice	queued>=slice_bytes	queued>slice_bytes
+holderjob	holderStall	queued>=slice_bytes or stalled	queued>=slice_bytes and stalled
+heldreserve	reserveLimit	if s[0]>=limit: return 0	if s[0]>limit: return 0
+heldreserve	reserveFind	if ends[2*i]==as_u64(file)	if ends[2*i]!=as_u64(file)
+heldreserve	reserveCount	s[2]+=1	s[2]+=2
+heldreserve	reserveLargest	else if end>ends[2*pos+1]	else if end<ends[2*pos+1]
+heldreserve	reserveBytes	room: limit-s[0], value:	room: limit, value:
+heldreserve	reserveReady	if not ready: return 1	if ready: return 1
+heldreserve	reserveWrite	room: limit-s[5], value:	room: limit, value:
+heldreserve	reserveReported	s[5]+=take	s[5]+=take+1
+heldreserve	reserveMark	if end>marks[0]	if end<marks[0]
+heldreserve	reserveLength	if end>marks[1]	if end<marks[1]
+heldreserve	reserveBlock	if ok: n=(end+4095)	if ok: n=(end+4096)
+heldcopy	reserveSource	if sources[i]==source	if sources[i]!=source
+heldcopy	reserveHeader	if fresh: cost+=header	if not fresh: cost+=header
+heldcopy	reserveCredit	if cost>s[1]:	if cost>=s[1]:
+heldcopy	reservePending	s[4]=1	s[4]=0
+heldcopy	reservePay	s[1]-=cost	s[1]-=0
+heldcopy	reserveLater	if s[4]!=0: return 3	if s[4]==0: return 3
+heldcopy	reserveMemory	costs[0]+=after-before	costs[0]+=before
+heldcopy	reservePushed	costs[1]+=after-before	costs[1]+=before
+heldalloc	reserveAllocation	if allocated>n: n=allocated	if allocated<n: n=allocated
+heldalloc	reserveMax	if n>known: return n	if n<known: return n
+mtprune	pruneMin	if n<2: n=2	if n<2: n=1
+mtprune	pruneCount	if n>count: n=count	if n>=count: n=count-1
+mtprune	pruneAbsent	s[1]<=n and absent	s[1]<=n and not absent
+mtprune	pruneWrap	(s[0]+s[1])%count	(s[0]+s[1]+1)%count
+mtprune	pruneOrder	if s[j]>s[at]: at=j	if s[j]>0: at=j
+mtprune	pruneSwap	files[k-1]=files[n]	files[k-1]=dropped
+mtprune	pruneAdvance	s[0]+=s[1]	s[0]+=1
+mtprune	pruneReset	s[0]=s[0]%n	s[0]=0
+mtask	mtAskMerge	files_out[i]=merge	files_out[i]=rewrite
+mtask	mtAskRewrite	files_out[i]=rewrite	files_out[i]=merge
+mtask	mtAskNext	ahead:, edit files: files_out.tail_mut(i)	ahead: 1, edit files: files_out.tail_mut(i)
+mtask	mtAskBound	ahead>4294967293	ahead>4294967292
+mtshort	mtShortWait	if awaits: return 2	if awaits: return 3
+mtshort	mtShortRoom	if fits: return 0	if fits: return 2
+mtshort	mtShortFull	return 3	return 0
+mtstep	mtForce	if not force and not work	if not work
+mtstep	mtRetired	if retired: return 1	if retired: return 3
+mtstep	mtWritten	if not rewrite and written	if written
+mtstep	mtRewrite	if rewrite: return 3	if rewrite: return 2
+mtstep	mtOwed	if (force or owed)	if force
+mtstep	mtRefresh	if s[0]==4 and (flush or merge)	if s[0]==4
+mtstep	mtFreeze	if flush: return 6	if flush: return 3
+mtstep	mtAbandon	if s[0]==5 and merge	if s[0]==4 and merge
+mtstep	mtMerging	if merging: return 2	if merging: return 3
+mtstep	mtIdle	if not merge: return 11	if not merge: return 9
+mtstep	mtExhaust	if ahead>4294967293: return 10	if ahead>4294967293: return 9
+mtstep	mtMerge	return 9	return 11
+rwmove	rwStride	s[11]=stride-(s[0]-s[1])	s[11]=stride
+rwmove	rwBudget	if s[11]>budget: s[11]=budget	if s[11]<budget: s[11]=budget
+rwmove	rwSync	and not sw_rewrite_ready(stage:	and sw_rewrite_ready(stage:
+rwmove	rwReady	stage==2 and written==pending	stage==2
+rwmove	rwComplete	if s[2]==2: return 4	if s[2]==2: return 0
+rwstep	rwOutput	if s[11]==0: return 0	if s[11]<=1: return 0
+rwstep	rwPending	s[3]+=n	s[3]=0
+rwstep	rwOffset	s[0]+=n	s[0]+=1
+rwstep	rwCredit	s[11]-=n	s[11]=0
+rwstep	rwGather	s[14]+=n	s[14]=n
+rwstep	rwLeaf	if block: return 1	if not block: return 1
+rwstep	rwIndex	if s[2]==1: return 3	if s[2]==1: return 4
+rwstep	rwFooter	if page: return 2	if not page: return 2
+rwstep	rwMark	s[2]=2	s[2]=1
+rwstep	rwInput	if s[10]==0: return 0	if s[10]<20: return 0
+rwpick	rwFirst	pick[0]==0 or order<0	pick[0]==0 or order>0
+rwpick	rwEqual	pick[0]=pick[0]|bit	pick[0]=bit
+rwpick	rwNewest	pick[1]=as_u64(slot)	pick[1]=0
+rwpick	rwDead	pick[3]+=size	pick[3]+=0
+rwpick	rwEntry	charge: 6+key+size+dead	charge: 5+key+size+dead
+rwpick	rwValue	charge: 6+key+size+dead	charge: 6+key+dead
+rwrow	rwKept	s[9]!=0 or value or yes	value or yes
+rwrow	rwAsk	s[9]!=0 or value or yes	s[9]!=0 or value
+rwrow	rwReplay	if not repeat: s[9]=1	if repeat: s[9]=1
+rwrow	rwSkip	if kept and not fits:	if not fits:
+rwrow	rwKey	if key>s[8]: s[8]=key	if key<s[8]: s[8]=key
+rwrow	rwRows	s[4]+=1	s[4]+=2
+rwrow	rwDeletes	s[5]+=1	s[5]+=0
+rwrow	rwStretch	s[6]=0	s[6]=1
+rwrow	rwAdjacent	if s[6]>s[7]: s[7]=s[6]	if s[6]<s[7]: s[7]=s[6]
+sefreeze	seHigh	if ahead>4294967293: return 0	if ahead>4294967293: return 8
+sefreeze	seOverlap	if merge<end and mode!=1	if merge>end and mode!=1
+sefreeze	seMissing	if not ready: return 8	if ready: return 8
+sefreeze	seSync	if through!=number and mode!=2	if through==number and mode!=2
+sefreeze	seRound	s[3]=sw_boundary(offset: log_end)	s[3]=log_end
+sefreeze	sePublish	if s[0]==5 and mode!=3	if s[0]==5 and mode==3
+sefreeze	seWritten	s[4]=4096+184	s[4]=4096
+sebegin	seFile	s[0]=as_u64(ahead)	s[0]=0
+sebegin	seAhead	if ahead<4294967295: s[1]+=1	if ahead<4294967295: s[1]+=0
+sebegin	seExtra	if first!=0 or end!=runs.len/6	if first!=0 and end!=runs.len/6
+sebegin	seExtent	log: sw_log_extent(end: extent)	log: extent
+sepublish	seOutputLimit	if s[7]>=4294967295: return 0	if s[7]>=4294967295: return 1
+sepublish	seNext	if s[7]>=s[0]: s[0]=s[7]+1	if s[7]>=s[0]: s[0]=s[7]
+sepublish	seFirst	s[1]=s[10]+1	s[1]=s[10]
+sepublish	seFrozen	retired[14]=s[2]	retired[14]=0
+sepublish	seDirty	if s[11]!=s[8]:	if s[11]==s[8]:
+sepublish	sePlace	next[at]=s[7]	next[at]=s[8]
+sepublish	seSum	next[at+2]=s[9]	next[at+2]=0
+sepublish	sePrevious	next[at]=runs[p]	next[at]=runs[p+1]
+sepublish	seTail	if i>first: old=i-1+(end-first)	if i>first: old=i+(end-first)
+sepublish	seShift	s[5]=s[5]+1-took	s[5]=s[5]+1
+sepublish	seOther	s[6]=s[6]+1-took	s[6]=s[6]+1
+sepublish	seRetire	retired[at]=runs[p]	retired[at]=0
+sepublish	seSeen	if (seen>runs[p+4] or mode==2)	if (seen>=0 or mode==2)
+sepublish	seLearn	and seen>figure: figure=seen	and seen<figure: figure=seen
+sepublish	seCap	if mode!=4 and figure>s[13]	if mode==4 and figure>s[13]
+sereason	sePressure	if pressed: return 0	if pressed: return 1
+sereason	seMemory	if levels.len==0: return 1	if levels.len==0: return 2
+sereason	seLimit	if runs==limit: return 2	if runs==limit: return 0
+sereason	seLevel	levels[0]>=levels[1]	levels[0]<levels[1]
+sereason	seDeletes	if levels.len>=3: return 3	if levels.len>=2: return 3
+turnjob	turnEmpty	if not present: return 0	if not present: return 1
+turnjob	turnReady	if written: return 1	if written: return 0
+turnjob	turnStart	if offset==0:	if offset!=0:
+turnjob	turnWait	if s[0]==2 and not ready: return 3	if s[0]==2 and ready: return 3
+turnjob	turnFence	if s[0]<4:	if s[0]<2:
+turnjob	turnSlice	if s[0]==4:	if s[0]==3:
+turnjob	turnCharge	s[4]=offset-s[3]	s[4]=offset
+turnclaim	turnStop	if stopped: return 0	if not stopped: return 0
+turnclaim	turnRetain	if again: return 11	if not again: return 11
+turnclaim	turnCheck	if request==0: return 1	if request==0: return 2
+turnfail	turnOrdinary	if request==1: return 2	if request==1: return 3
+turnfail	turnInline	if request==2: return 3	if request==2: return 2
+turnfail	turnFailure	if failed:	if not failed:
+turnforce	turnLog	if request==3 and end<=4096	if request==3 and end>4096
+turnforce	turnFull	if result==3: return 8	if result==3: return 9
+turnforce	turnMore	if result!=0 or end>4096	if result!=0 and end>4096
+reclaimclean	cleanVictimLive	return s[4]	return s[3]
+reclaimclean	cleanActiveLive	s[4] = live	s[4]=used
+cleanpage	cleanReach	if sw_tree_visit_file(moving: as_u64(target), file: files[i])==1	if sw_tree_visit_file(moving: as_u64(target), file: files[i])==2
+cleanpage	cleanRootOnly	for i in 0..<files.len:	for i in 0..<1:
+cleanpage	cleanMoving	if parts_only: return 0	if not parts_only: return 0
+cleanturn	cleanHandle	handles[i]=id	handles[i]=SW_NONE
+cleanturn	cleanHandleOrder	offset: sources[at+1]	offset: sources[at]
+fillblock	fillEnd	s[1]=1	s[1]=0
+fillblock	fillOpen	if not open_part: s[0]=1	if open_part: s[0]=1
+fillblock	fillRange	s[2]=reply	s[2]=0
+fillblock	fillCached	if cached and pointers: s[0]=6	if not cached and pointers: s[0]=6
+fillblock	fillYield	if reply==1 and not cached: return 0	if reply==2 and not cached: return 0
+fillblock	fillRelease	if reply==2 and not cached: s[0]=9	if reply==0 and not cached: s[0]=9
+fillblock	fillLimit	s[0]=8	s[0]=7
+filljob	fillResident	if bounded and not resident: s[0]=5	if bounded and resident: s[0]=5
+filljob	fillRetry	if reply==0: return 11	if reply==0: return 12
+filljob	fillCursor	if prior==5 and reply==0: return 12	if prior==5 and reply==0: return 11
+filljob	fillChunk	if reply==2:	if reply==3:
+filljob	fillRewind	return next-1	return next
+filljob	fillRoom	room<4152+header	room<=4152+header
+filljob	fillCredit	if size>room: return SW_LIMIT	if size>room: return 0
+fillrows	fillRowsPause	if not filled: return 0	if not filled: return 1
+fillrows	fillRowsTake	if not present:	if present:
+fillrows	fillRowsSize	s[1]=n	s[1]=n+1
+fillrows	fillRowsPush	s[0]+=1	s[0]+=2

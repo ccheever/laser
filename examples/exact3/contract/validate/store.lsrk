@@ -170,3 +170,24 @@ fn vl_text(h: Slice[u32],edit d: Slice[u8],pos,a: u32) -> u32:
 	for j in 0..<limit145:
 		d[i+j]=as_u8(h[a+1+j])
 	return i+h[a]
+
+// A semantic panic supersedes any partial report. Keep the public text
+// separate from a retryable capacity refusal.
+fn vl_bounds(edit h: Slice[u32],index: u64,count: u32,string: bool) -> u32:
+	facets no_gc, fuel
+	let ix=vl_decimal(edit h:, x: index)
+	let length=vl_decimal(edit h:, x: as_u64(count))
+	if string:
+		let left=vl_wrap(edit h:, left: b"string id ", a: ix, right: b" of ")
+		h[19]=vl_cat(edit h:, a: left, b: length)
+	else:
+		let left=vl_wrap(edit h:, left: b"index out of bounds: the len is ", a: length, right: b" but the index is ")
+		h[19]=vl_cat(edit h:, a: left, b: ix)
+	h[3]=h[19]
+	return 0
+
+fn vl_panic(h: Slice[u32],edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if h[2]!=0: return 4294967295
+	let n=vl_word(edit d:, pos: 0, x: 4294967295)
+	return vl_text(h:, edit d:, pos: n, a: h[19])

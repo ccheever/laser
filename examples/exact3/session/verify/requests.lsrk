@@ -1,0 +1,197 @@
+// Attempts are ordered Network, Timeout, Refused, Status, Decode.
+// 1 skips and 2 starts a fork. Tags 11 through 15 are HTTP failures,
+// 16 through 18 app-call failures. Preserve the first gap across forks.
+@export_abi
+pub fn vfy_request(edit counts: Slice[u64], op: u32, a,b: bool, n: u64) -> u32:
+  if counts.len<5: return 0
+  if op==0:
+    if not a:
+      counts[2]+=1
+      return 1
+    counts[0]+=1
+    return 2
+  if op==1:
+    if a: return 2
+    if b: return 1
+    return 3
+  if op==2:
+    if n<5: return 11+as_u32(n)
+    if a and n==5: return 11
+    return 1
+  if op==3:
+    counts[3]+=1
+    counts[4]+=n
+    return 2
+  if op==4:
+    if not a: return 4
+    if not b: return 5
+    return 2
+  if op==5:
+    if not a or b: return 6
+    counts[1]+=1
+    return 2
+  if op==6:
+    if a or b: return 1
+    return 2
+  if op==7:
+    if a: return 7
+    return 2
+  if op==8:
+    if a: return 8
+    if b: return 1
+    return 9
+  return 0
+
+@export_abi
+pub fn vfy_refused(accepted,delivery,delivered,any_ticket: bool, ticket,expected: u64) -> bool:
+  return not accepted and not (delivery and delivered and (any_ticket or ticket==expected))
+
+// Ordered fields and header pairs. A cacheable hint is not part of equality.
+@export_abi
+pub fn vfy_work_field(x,y: Slice[u8],left,right: u64) -> bool:
+  return left==right and vfy_same(a: x,b: y)
+
+// Selection and resolution of a failure claim. The host presents the
+// two candidate lists in release order. K chooses the probe multiplicity,
+// replacement words, first successful replay and final verdict.
+@export_abi
+pub fn vfy_request_claim(op: u32,a,b: bool,n: u64,text: Slice[u8]) -> u32:
+  if op==0:
+    if vfy_prefix(s: text,needle: b"HTTP answers"): return 1
+    return 2
+  if op==1:
+    if a: return 2
+    return 1
+  if op==2:
+    if not a: return as_u32(n)
+    if n==11: return 12
+    if n<16: return 11
+    if n==18: return 17
+    return 18
+  if op==3:
+    if a: return 3
+    if b: return 4
+    return 5
+  if op==4:
+    if a: return 6
+    return 7
+  if op==5:
+    if a: return 8
+    return 9
+  if op==6:
+    if a: return 10
+    return 11
+  if op==7:
+    if a: return 12
+    return 13
+  return 0
+
+// Index into the sorted distinct replay reasons. Stored indices are
+// borrowed by the adapter. 0 inserts here, 1 drops, 2 visits next.
+@export_abi
+pub fn vfy_reason_order(a,b: Slice[u8]) -> u32:
+  let c=base_compare(a:,b:)
+  if c<0: return 0
+  if c==0: return 1
+  return 2
+
+@export_abi
+pub fn vfy_request_text(op: u32,x,y: Slice[u8],a,b,c: u64,edit dst: Slice[u8]) -> u64:
+  var p: u64=0
+  if op==1:
+    p=vfy_append(edit dst:,at: p,data: b"release for ")
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b" has no declared failure target")
+    return p
+  if op==2:
+    p=vfy_append(edit dst:,at: p,data: b"HTTP ")
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b" for ticket ")
+    p=vfy_decimal(edit dst:,at: p,value: a)
+    p=vfy_append(edit dst:,at: p,data: b" after ")
+    p=vfy_append(edit dst:,at: p,data: y)
+    return p
+  if op==3:
+    p=vfy_append(edit dst:,at: p,data: b"the HTTP release did not replay")
+    return p
+  if op==4:
+    p=vfy_append(edit dst:,at: p,data: b"the replay released a different request")
+    return p
+  if op==5:
+    p=vfy_append(edit dst:,at: p,data: b"failure delivery or a consequent turn was refused (")
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b")")
+    return p
+  if op==6:
+    p=vfy_append(edit dst:,at: p,data: b"the engine panicked (")
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b")")
+    return p
+  if op==7:
+    p=vfy_append(edit dst:,at: p,data: b"the engine panicked")
+    return p
+  if op==8:
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b": ")
+    p=vfy_append(edit dst:,at: p,data: y)
+    return p
+  if op==9:
+    p=vfy_append(edit dst:,at: p,data: b"each live HTTP capability receives one Network, Timeout, Refused, Status or Decode failure in a separate fork")
+    return p
+  if op==10:
+    p=vfy_append(edit dst:,at: p,data: b"one failure per path; every other HTTP reply is withheld; inspect the settled scene before more input; a release already cancelled at the turn boundary gets no failure")
+    return p
+  if op==11:
+    p=vfy_decimal(edit dst:,at: p,value: a)
+    p=vfy_append(edit dst:,at: p,data: b" failure outcomes delivered for ")
+    p=vfy_decimal(edit dst:,at: p,value: b)
+    p=vfy_append(edit dst:,at: p,data: b" live HTTP releases; ")
+    p=vfy_decimal(edit dst:,at: p,value: c)
+    p=vfy_append(edit dst:,at: p,data: b" already cancelled at their release boundary")
+    return p
+  if op==12:
+    p=vfy_append(edit dst:,at: p,data: b"each live app call receives one UnknownSource, BadArguments or Unavailable failure in a separate fork")
+    return p
+  if op==13:
+    p=vfy_append(edit dst:,at: p,data: b"cached carrier answers before the chosen app-call release batch; all other app-call answers withheld from that batch onward")
+    return p
+  if op==14:
+    p=vfy_append(edit dst:,at: p,data: b"; ")
+    p=vfy_decimal(edit dst:,at: p,value: a)
+    p=vfy_append(edit dst:,at: p,data: b" app-call failure outcomes delivered for ")
+    p=vfy_decimal(edit dst:,at: p,value: b)
+    p=vfy_append(edit dst:,at: p,data: b" live app-call releases; ")
+    p=vfy_decimal(edit dst:,at: p,value: c)
+    p=vfy_append(edit dst:,at: p,data: b" already cancelled at their release boundary")
+    return p
+  if op==15:
+    p=vfy_append(edit dst:,at: p,data: b"a scene that can offer inputs from every reached state")
+    return p
+  if op==16:
+    p=vfy_append(edit dst:,at: p,data: b"unread outcome in a failure probe: ")
+    p=vfy_append(edit dst:,at: p,data: x)
+    return p
+  if op==17:
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b"; its settled scene had no active failure presentation; ")
+    p=vfy_append(edit dst:,at: p,data: y)
+    return p
+  if op==18:
+    p=vfy_append(edit dst:,at: p,data: b"a replayable failure-presentation test (")
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b")")
+    return p
+  if op==19:
+    p=vfy_append(edit dst:,at: p,data: b"; no active failure presentation for at least one delivered outcome")
+    return p
+  if op==20:
+    p=vfy_append(edit dst:,at: p,data: b"a settled failure presentation the session can inspect (")
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b")")
+    return p
+  if op==21:
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b"; ")
+    p=vfy_append(edit dst:,at: p,data: y)
+    return p
+  return 0

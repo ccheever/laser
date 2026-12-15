@@ -1,0 +1,433 @@
+// A node keeps expression identity across a shared stack prefix. Tag 16
+// links a persistent list, 17 a write, 18..20 the three stage variants.
+// References are one based. Node zero is the empty list or absent child.
+record WebLowerNode:
+	tag: u32
+	data: u32
+	a: u32
+	b: u32
+	c: u32
+	bits: u64
+	bound: u64
+	flags: u32
+
+record WebLowerFrame:
+	stack: u32
+	locals: u32
+	checks: u32
+	stages: u32
+	writes: u32
+	count: u32
+	start: u32
+	end: u32
+	test: u32
+	other: u32
+	prefix: u32
+	branch: u32
+	depth: u32
+
+fn web_lower_frame(start, end, depth: u32) -> WebLowerFrame:
+	return WebLowerFrame(stack: 0, locals: 0, checks: 0, stages: 0, writes: 0, count: 0, start:, end:, test: 0, other: 0, prefix: 0, branch: 0, depth:)
+
+const WEB_LOWER_UNBOUNDED: u64=0xffffffffffffffff
+
+fn web_lower_blank() -> WebLowerNode:
+	return WebLowerNode(tag: 15, data: 0, a: 0, b: 0, c: 0, bits: 0, bound: WEB_LOWER_UNBOUNDED, flags: 0)
+
+// Flags 1 arithmetic, 2 finite by construction, 4 option. A literal
+// magnitude is ordered by the unsigned representation with sign removed.
+fn web_lower_bounded(value: WebLowerNode, limit: u64) -> bool:
+	return value.tag==0 and (value.bits&0x7fffffffffffffff)<=limit
+
+fn web_lower_properties(tag, data: u32, x, y, z: WebLowerNode) -> u32:
+	if tag==0 or tag==3: return 2
+	if tag==7:
+		if x.tag==15: return 6
+		return x.flags|4
+	if tag==11: return x.flags
+	if tag==13:
+		if data==0: return x.flags
+		return (x.flags&4)|2
+	if tag==6: return ((y.flags|z.flags)&5)|(y.flags&z.flags&2)
+	var flags=(x.flags|y.flags|z.flags)&1
+	if tag==5:
+		if data==2 or data==40: flags=flags|2
+		return flags
+	if tag!=4: return 0
+	if data==20: return x.flags&3
+	if data<15 or data>19: return flags
+	if data==18 or data==19:
+		if y.tag==0 and (y.bits&0x7fffffffffffffff)>=0x3ff0000000000000: return (x.flags&2)|1
+		return 1
+	var limit: u64=0x41efffffffe00000
+	if data==17: limit=0x3ff0000000000000
+	if web_lower_bounded(value: x, limit:) or web_lower_bounded(value: y, limit:):
+		return (x.flags&y.flags&2)|1
+	return 1
+
+fn web_lower_node(edit nodes: Arena[WebLowerNode], tag, data, a, b, c: u32, bits: u64) -> u32:
+	var row=web_lower_blank()
+	row.tag=tag
+	row.data=data
+	row.a=a
+	row.b=b
+	row.c=c
+	row.bits=bits
+	if tag<=15:
+		let x=nodes.at(a)
+		let y=nodes.at(b)
+		let z=nodes.at(c)
+		row.flags=web_lower_properties(tag:, data:, x:, y:, z:)
+		if tag==1: row.bound=bits
+		if tag==11: row.bound=x.bound
+		if tag==6:
+			row.bound=y.bound
+			if z.bound>y.bound: row.bound=z.bound
+		if tag==4 and data==28 and x.bound<=WEB_LOWER_UNBOUNDED-y.bound:
+			row.bound=x.bound+y.bound
+	if not nodes.push(row): return 0
+	return nodes.len-1
+
+fn web_lower_expr(edit nodes: Arena[WebLowerNode], tag, data, a, b, c: u32) -> u32:
+	return web_lower_node(edit nodes:, tag:, data:, a:, b:, c:, bits: 0)
+
+fn web_lower_link(edit nodes: Arena[WebLowerNode], head, prior: u32) -> u32:
+	if head==0: return 0
+	return web_lower_expr(edit nodes:, tag: 16, data: 0, a: head, b: prior, c: 0)
+
+fn web_lower_len(nodes: Arena[WebLowerNode], head: u32) -> u32:
+	facets fuel
+	var p=head
+	var n: u32=0
+	while p!=0:
+		n+=1
+		p=nodes.at(p).b
+	return n
+
+fn web_lower_temporary(edit nodes: Arena[WebLowerNode], edit used: u32, pc: u32) -> u32:
+	facets fuel
+	var id=pc
+	var p=used
+	while p!=0:
+		let item=nodes.at(p)
+		if item.data==id:
+			if id==0xffffffff: return 0
+			id+=1
+			p=used
+		else: p=item.b
+	used=web_lower_expr(edit nodes:, tag: 21, data: id, a: 0, b: used, c: 0)
+	return used
+
+// A branch suffix is a persistent list ending at the original prefix.
+// Rebuild it once without the prefix, preserving execution order.
+fn web_lower_suffix(edit nodes: Arena[WebLowerNode], head, prefix: u32) -> u32:
+	facets fuel
+	var walk=head
+	var reverse: u32=0
+	while walk!=prefix:
+		let row=nodes.at(walk)
+		reverse=web_lower_link(edit nodes:, head: row.a, prior: reverse)
+		if reverse==0: return 0
+		walk=row.b
+	var result: u32=0
+	while reverse!=0:
+		let row=nodes.at(reverse)
+		result=web_lower_link(edit nodes:, head: row.a, prior: result)
+		if result==0: return 0
+		reverse=row.b
+	return result
+
+fn web_lower_all(edit nodes: Arena[WebLowerNode], list: u32) -> u32:
+	let row=nodes.at(list)
+	if row.b==0: return row.a
+	return web_lower_expr(edit nodes:, tag: 8, data: 0, a: list, b: 0, c: 0)
+
+fn web_lower_merge(edit nodes: Arena[WebLowerNode], edit frame: WebLowerFrame, yes: WebLowerFrame, pc: u32, edit used: u32) -> i64:
+	facets fuel
+	let test=yes.test
+	if yes.checks!=yes.prefix or frame.checks!=yes.prefix:
+		var y=web_lower_suffix(edit nodes:, head: yes.checks, prefix: yes.prefix)
+		var n=web_lower_suffix(edit nodes:, head: frame.checks, prefix: yes.prefix)
+		if (y==0 and yes.checks!=yes.prefix) or (n==0 and frame.checks!=yes.prefix): return -1
+		if y==0: y=web_lower_expr(edit nodes:, tag: 2, data: 1, a: 0, b: 0, c: 0)
+		else: y=web_lower_all(edit nodes:, list: y)
+		if n==0: n=web_lower_expr(edit nodes:, tag: 2, data: 1, a: 0, b: 0, c: 0)
+		else: n=web_lower_all(edit nodes:, list: n)
+		if y==0 or n==0: return -1
+		let check=web_lower_expr(edit nodes:, tag: 6, data: 0, a: test, b: y, c: n)
+		frame.checks=web_lower_link(edit nodes:, head: check, prior: yes.prefix)
+		if frame.checks==0: return -1
+	var left=web_lower_suffix(edit nodes:, head: yes.stages, prefix: yes.branch)
+	var right=web_lower_suffix(edit nodes:, head: frame.stages, prefix: yes.branch)
+	if (left==0 and yes.stages!=yes.branch) or (right==0 and frame.stages!=yes.branch): return -1
+	let staged=left!=0 or right!=0
+	var pairs: Arena[WebLowerNode]=arena_new(0)
+	for side in 0..<2:
+		var y=yes.stack
+		var n=frame.stack
+		if side==1:
+			y=yes.locals
+			n=frame.locals
+		while y!=n:
+			if y==0 or n==0: return -14
+			let a=nodes.at(y)
+			let b=nodes.at(n)
+			var pair=web_lower_blank()
+			pair.a=a.a
+			pair.b=b.a
+			if not pairs.push(pair): return -1
+			y=a.b
+			n=b.b
+		while pairs.len>0:
+			let pair=pairs.at(pairs.len-1)
+			pairs.pop()
+			var value=pair.a
+			if pair.a!=pair.b:
+				value=web_lower_expr(edit nodes:, tag: 6, data: 0, a: test, b: pair.a, c: pair.b)
+				if value==0: return -1
+				if staged:
+					let temp=web_lower_temporary(edit nodes:, edit used:, pc:)
+					if temp==0: return -1
+					let id=nodes.at(temp).data
+					let a=web_lower_expr(edit nodes:, tag: 18, data: id, a: pair.a, b: 0, c: 0)
+					let b=web_lower_expr(edit nodes:, tag: 18, data: id, a: pair.b, b: 0, c: 0)
+					left=web_lower_link(edit nodes:, head: a, prior: left)
+					right=web_lower_link(edit nodes:, head: b, prior: right)
+					if left==0 or right==0: return -1
+					value=web_lower_expr(edit nodes:, tag: 11, data: id, a: value, b: 0, c: 0)
+			n=web_lower_link(edit nodes:, head: value, prior: n)
+			if n==0: return -1
+		if side==0: frame.stack=n
+		else: frame.locals=n
+	if staged:
+		let branch=web_lower_expr(edit nodes:, tag: 20, data: 0, a: test, b: left, c: right)
+		frame.stages=web_lower_link(edit nodes:, head: branch, prior: yes.branch)
+		if frame.stages==0: return -1
+	return 0
+
+fn web_lower_arity(f: u32) -> u32:
+	if f==2 or f==4 or f==23 or f==62: return 1
+	if f==40 or f==22: return 2
+	if f==36: return 3
+	return 0
+
+// Errors are stable values. The caller can resolve the operation and
+// function names for codes -100-op and -200-function from the plan.
+@export_abi
+pub fn web_lower_refusal(op, arg: u32, bits: u64, scalar: bool) -> i64:
+	if op==0 and ((bits>>52)&2047)==2047: return -4
+	if (op==6 or op==34) and not scalar: return -5
+	if op==33:
+		if arg<=62 and web_lower_arity(arg)==0: return -200-as_i64(arg)
+		return 0
+	if op<=7 or op==9 or (op>=15 and op<=30) or op==34 or (op>=37 and op<=40): return 0
+	return -100-as_i64(op)
+
+// Each instruction carries pc, opcode, operand and literal bits (or UTF-8
+// length). The root precedes derive ranges. Slots contain one scalar flag
+// per plan slot. The returned prefix is private until the body succeeds.
+fn web_lower_run(code: Slice[u64], root: u32, derives: Slice[u32], slots: Slice[u8], args: u32, routed, checked: bool, edit dst: Slice[u64]) -> i64:
+	facets fuel
+	if code.len%4!=0 or derives.len%2!=0 or root>code.len/4: return -3
+	var nodes: Arena[WebLowerNode]=arena_new(0)
+	var calls: Arena[WebLowerFrame]=arena_new(0)
+	var choices: Arena[WebLowerFrame]=arena_new(0)
+	var joins: Arena[WebLowerFrame]=arena_new(0)
+	if not nodes.push(web_lower_blank()): return -1
+	var frame=web_lower_frame(start: 0, end: root, depth: 0)
+	var used: u32=0
+	while true:
+		if frame.start>=frame.end:
+			if frame.stack==0 and frame.count!=0:
+				let unit_id=web_lower_expr(edit nodes:, tag: 15, data: 0, a: 0, b: 0, c: 0)
+				frame.stack=web_lower_link(edit nodes:, head: unit_id, prior: 0)
+				if frame.stack==0: return -1
+			if frame.stack==0 or nodes.at(frame.stack).b!=0: return -15
+			if choices.len!=0 and choices.at(choices.len-1).depth==frame.depth: return -15
+			if joins.len!=0 and joins.at(joins.len-1).depth==frame.depth: return -15
+			if calls.len==0: break
+			if frame.count!=0: return -16
+			var parent=calls.at(calls.len-1)
+			calls.pop()
+			let value=nodes.at(frame.stack).a
+			let row=nodes.at(value)
+			if not nodes.push(row): return -1
+			let copy=nodes.len-1
+			parent.stack=web_lower_link(edit nodes:, head: copy, prior: parent.stack)
+			if parent.stack==0: return -1
+			parent.checks=frame.checks
+			parent.stages=frame.stages
+			frame=parent
+			continue
+		let at=frame.start*4
+		let pc=as_u32(code[at])
+		let op=as_u32(code[at+1])
+		let id=as_u32(code[at+2])
+		let bits=code[at+3]
+		frame.start+=1
+		while joins.len!=0:
+			let yes=joins.at(joins.len-1)
+			if yes.depth!=frame.depth or yes.other!=pc: break
+			joins.pop()
+			let status=web_lower_merge(edit nodes:, edit frame:, yes:, pc:, edit used:)
+			if status!=0: return status
+		let list=op==14 and checked and id==1 and frame.start<frame.end and code[at+5]==33 and code[at+6]==2
+		if not list:
+			let scalar=id<slots.len and slots[id]!=0
+			let bad=web_lower_refusal(op:, arg: id, bits:, scalar:)
+			if bad!=0: return bad
+		var value: u32=0
+		var stage=false
+		if op==40 and frame.start==frame.end: continue
+		if op==7:
+			if frame.depth>=32: return -17
+			if id>=derives.len/2: return -3
+			let start=derives[id*2]
+			let end=derives[id*2+1]
+			if start>end or end>code.len/4: return -3
+			if not calls.push(frame): return -1
+			var child=web_lower_frame(start:, end:, depth: frame.depth+1)
+			child.checks=frame.checks
+			child.stages=frame.stages
+			frame=child
+			continue
+		if op==29:
+			if choices.len==0: return -10
+			let start=choices.at(choices.len-1)
+			if start.depth!=frame.depth: return -10
+			choices.pop()
+			if frame.start>=frame.end or code[at+4]!=as_u64(start.other) or id<=start.other: return -11
+			frame.test=start.test
+			frame.other=id
+			frame.prefix=start.checks
+			frame.branch=start.stages
+			if not joins.push(frame): return -1
+			let next=frame.start
+			frame=start
+			frame.start=next
+			continue
+		if op==39:
+			if frame.locals==0: return -9
+			frame.locals=nodes.at(frame.locals).b
+			continue
+		if op==38:
+			let n=web_lower_len(nodes:, head: frame.locals)
+			if id>=n: return -9
+			var p=frame.locals
+			for j in 0..<n-1-id: p=nodes.at(p).b
+			value=nodes.at(p).a
+		else if op==30 or op==34 or op==37 or op==5:
+			if op==34:
+				if choices.len>0 and choices.at(choices.len-1).depth==frame.depth: return -12
+				if joins.len>0 and joins.at(joins.len-1).depth==frame.depth: return -12
+			if frame.stack==0: return -6
+			let cell=nodes.at(frame.stack)
+			frame.stack=cell.b
+			if op==30:
+				frame.test=cell.a
+				frame.other=id
+				if not choices.push(frame): return -1
+				continue
+			if op==37:
+				frame.locals=web_lower_link(edit nodes:, head: cell.a, prior: frame.locals)
+				if frame.locals==0: return -1
+				continue
+			if op==34:
+				let write=web_lower_expr(edit nodes:, tag: 17, data: id, a: cell.a, b: 0, c: 0)
+				frame.writes=web_lower_link(edit nodes:, head: write, prior: frame.writes)
+				if frame.writes==0: return -1
+				if checked:
+					let effect=web_lower_expr(edit nodes:, tag: 19, data: frame.count, a: 0, b: 0, c: 0)
+					frame.stages=web_lower_link(edit nodes:, head: effect, prior: frame.stages)
+					if frame.stages==0: return -1
+				frame.count+=1
+				continue
+			if (nodes.at(cell.a).flags&4)!=0: return -7
+			value=web_lower_expr(edit nodes:, tag: 7, data: 0, a: cell.a, b: 0, c: 0)
+		else if op<=6 or op==9:
+			var tag: u32=0
+			if op==1: tag=2
+			if op==2: tag=1
+			if op==3: tag=7
+			if op==4: tag=15
+			if op==6: tag=3
+			if op==9:
+				if id>=args: return -8
+				tag=14
+			value=web_lower_node(edit nodes:, tag:, data: id, a: 0, b: 0, c: 0, bits:)
+		else:
+			var arity: u32=2
+			var tag: u32=4
+			var data=op
+			if op==20 or op==27: arity=1
+			if op==33:
+				tag=5
+				data=id
+				arity=web_lower_arity(id)
+				if arity==0: return -13
+			if list:
+				tag=12
+				arity=1
+			if op==40: return -140
+			var operands: FixedArray[u32,3]=fixed_new()
+			for j in 0..<arity:
+				if frame.stack==0: return -6
+				let cell=nodes.at(frame.stack)
+				frame.stack=cell.b
+				operands[arity-j-1]=cell.a
+			let a=operands[0]
+			let b=operands[1]
+			let c=operands[2]
+			if op==28:
+				let x=nodes.at(a).bound
+				let y=nodes.at(b).bound
+				let bounded=x<=67108864 and y<=67108864-x
+				if checked and not bounded: tag=10
+				if not checked and not routed and not bounded:
+					let check=web_lower_expr(edit nodes:, tag: 9, data: 0, a:, b:, c: 0)
+					frame.checks=web_lower_link(edit nodes:, head: check, prior: frame.checks)
+					if frame.checks==0: return -1
+			value=web_lower_expr(edit nodes:, tag:, data:, a:, b:, c:)
+			stage=checked and (tag==10 or op==18 or op==19 or (op==33 and id==62))
+		if value==0: return -1
+		if stage:
+			let temp=web_lower_temporary(edit nodes:, edit used:, pc:)
+			if temp==0: return -1
+			let name=nodes.at(temp).data
+			let effect=web_lower_expr(edit nodes:, tag: 18, data: name, a: value, b: 0, c: 0)
+			frame.stages=web_lower_link(edit nodes:, head: effect, prior: frame.stages)
+			if frame.stages==0: return -1
+			value=web_lower_expr(edit nodes:, tag: 11, data: name, a: value, b: 0, c: 0)
+		frame.stack=web_lower_link(edit nodes:, head: value, prior: frame.stack)
+		if frame.stack==0: return -1
+	if nodes.len>dst.len/8: return -1
+	dst[0]=as_u64(nodes.at(frame.stack).a)
+	dst[1]=as_u64(frame.writes)
+	dst[2]=as_u64(frame.checks)
+	dst[3]=as_u64(frame.stages)
+	dst[4]=as_u64(used)
+	dst[5]=as_u64(frame.count)
+	dst[6]=as_u64(web_lower_len(nodes:, head: frame.checks))
+	dst[7]=as_u64(web_lower_len(nodes:, head: frame.stages))
+	for i in 1..<nodes.len:
+		let row=nodes.at(i)
+		let pos=i*8
+		dst[pos]=as_u64(row.tag)
+		dst[pos+1]=as_u64(row.data)
+		dst[pos+2]=as_u64(row.a)
+		dst[pos+3]=as_u64(row.b)
+		dst[pos+4]=as_u64(row.c)
+		dst[pos+5]=row.bits
+		dst[pos+6]=row.bound
+		dst[pos+7]=as_u64(row.flags)
+	return as_i64(nodes.len)*8
+
+@export_abi
+pub fn web_lower(code: Slice[u64], root: u32, derives: Slice[u32], slots: Slice[u8], routed: bool, edit dst: Slice[u64]) -> i64:
+	facets fuel
+	return web_lower_run(code:, root:, derives:, slots:, args: 0, routed:, checked: false, edit dst:)
+
+@export_abi
+pub fn web_lower_parameters(code: Slice[u64], root: u32, derives: Slice[u32], slots: Slice[u8], args: u32, routed: bool, edit dst: Slice[u64]) -> i64:
+	facets fuel
+	return web_lower_run(code:, root:, derives:, slots:, args:, routed:, checked: not routed, edit dst:)

@@ -1,0 +1,74 @@
+public	bounded_limit	s.len<=1024	s.len<1024
+public	bounded_cut	cut: u32=960	cut: u32=955
+public	bounded_units	bytes in all	bytes in total
+public	diagnostic_column	n: as_u64(col)	n: as_u64(line)
+public	name_reason	b"a name"	b"a value"
+public	text_bytes	s.len<=FORMA_VALUE_BYTES	s.len<FORMA_VALUE_BYTES
+public	text_depth	forma_vdepth(s)<=FORMA_VALUE_DEPTH	forma_vdepth(s)<FORMA_VALUE_DEPTH
+public	digit_suffix	name.len!=0 and forma_vdigit	name.len>1 and forma_vdigit
+public	schema_names	name.len+7	name.len+6
+public	alias_spelling	field: row+4)!=0	field: row+4)==0
+public	export_role	present and	present or
+public	export_prefix	key.len-i>=7	key.len-i>7
+public	export_direct	line,b: name) or	line,b: name) and
+public	value_index	tuple>=as_u64	tuple>as_u64
+public	value_unknown	if not forma_equal(a: s.tail(s.read_u32_le(t)	if forma_equal(a: s.tail(s.read_u32_le(t)
+public	axis_default	if j==FORMA_SHORT: return 0	if j==FORMA_SHORT: return 1
+public	mode_order	+%as_u64(j)	+%as_u64(i)
+public	mode_names	limit: n)==FORMA_SHORT: return 0	limit: n)==FORMA_SHORT: return 1
+ratio	unsigned_plus	a==43	a==44
+ratio	unsigned_nibble	d<=102	d<102
+ratio	color_shape	s.len!=7	s.len!=8
+ratio	alpha_opaque	b[3]<1.0	b[3]<=1.0
+ratio	compose	1.0-f[3]	1.0+f[3]
+ratio	linear	to_bits(2.4)	to_bits(2.3)
+ratio	knee	v<=0.04045	v<=0.03
+ratio	luminance	0.7152	0.7052
+ratio	brightest	if x>y	if x<y
+ratio	fallback_legacy	if parsed.tag==1	if parsed.tag==0
+ratio	role_lookup	if not forma_key_eq	if forma_key_eq
+ratio	host_pair	if side==1: p+=	if side==0: p+=
+contrast	white_role	or not forma_equal	or forma_equal
+contrast	white_schemes	or ratio<best	or ratio<=best
+contrast	white_polarity	dark=as_u64(k)<<63	dark=as_u64(k)<<62
+contrast	ratio_floor	f64_from_bits(bits)*100.0	f64_from_bits(bits)*99.0
+contrast	badge_threshold	r>=low	r>low
+contrast	fallback_notice	s.read_u32_le(fg)>2 or	s.read_u32_le(fg)>4 or
+contrast	pair_names	b"` on `"	b"` in `"
+contrast	dark_mode	b" dark"	b" dusk"
+contrast	mode_separator	b"="	b":"
+contrast	digits	r%100<10	r%100<1
+contrast	wcag_text	below 4.5	below 4.6
+pipeline	parse_phase	if parsed: return 1	if parsed: return 0
+pipeline	check_phase	if phase==2: return 3	if phase==2: return 4
+pipeline	cache_bypass	return not test	return test
+pipeline	icons_hidden	b"transparent"	b"black"
+pipeline	icon_detect	literal or	literal and
+pipeline	scale_kind	kinds[i]!=1	kinds[i]==1
+pipeline	scale_error	a base length (the scale's `	a wrong length (the scale's `
+pipeline	icon_error	not an icon	not a color
+pipeline	stable_location	<forma_location(s:,row: work[base+left])	<=forma_location(s:,row: work[base+left])
+pipeline	sort_design	let sort=p!=0	let sort=p==0
+publish	px_only	v+12)==0	v+12)!=0
+publish	type_advice	not follow	not use
+publish	fallback_text	let q=forma_string(edit dst:,pos: p,s: s.tail(s.read_u32_le(v)+4).take(forma_count(s:,field: v)))	let q=forma_string(edit dst:,pos: p,s: b"")
+publish	inherited	b"inherit"	b"initial"
+publish	number_length	if tag==3:	if tag==2:
+publish	dial_color	if tag==1: return forma_folded_css(value:,edit dst:,pos: 0)	if tag==1: return 0
+json	quote_slash	c==92:	c==91:
+json	quote_newline	c==10:	c==11:
+json	quote_control	c>=32	c>32
+json	axis_under	a+12)==0	a+12)!=0
+json	dial_kind	b", \"kind\": "	b", \"type\": "
+json	missing_range	if pair==0:	if pair>=0:
+json	metadata	b", \"meta\": {"	b", \"meta\": ["
+json	export_list	if located: f=s.read_u32_le(f)	if located: return 0
+ir	digest_prime	0x100000001b3	0x100000001b4
+ir	digest_seed	0xcbf29ce484222325	0xcbf29ce484222326
+ir	token_distinct	if forma_equal(a: css	if j>0 and forma_equal(a: css
+ir	one_entry	count<=1	count<1
+ir	fixed_scheme	t+12)!=0	t+12)==0
+ir	icons_when_empty	if n==0: return pos	if n==1: return pos
+ir	icon_source	field: icon+12	field: icon+4
+ir	ir_version	\"format\"	\"version\"
+ir	ir_layout	b",\n  \"tuples\": "	b",\n \"tuples\": "

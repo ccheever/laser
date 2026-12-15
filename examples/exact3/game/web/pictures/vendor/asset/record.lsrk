@@ -34,11 +34,11 @@ pub fn ga_picture(b: Slice[u8], seed: u32, edit info: Slice[u32]) -> u32:
 	if w==0 or h==0 or a==0: return 825
 	let area=as_u64(w)*%as_u64(h)
 	if area>1073741823 and seed!=1 and seed!=2: return 826
-	if area>0x3fffffffffffffff and seed!=1 and b[7]==0: return 826
 	var pos: u64=28
 	if b[16]!=0:
 		if rows!=0: return 824
 		pos+=as_u64(a)*32
+	if area>0x3fffffffffffffff and seed!=1 and b[7]==0: return 826
 	var pixels=area*%4
 	var count: u32=0
 	var body=pos
@@ -59,10 +59,8 @@ pub fn ga_picture(b: Slice[u8], seed: u32, edit info: Slice[u32]) -> u32:
 		for i in as_u32(body)..<pixel_end:
 			if as_u32(b[i])>=count: return 834
 		visits=as_u32(area)
-	var frames=a
 	if b[16]==0:
 		if not ga_grid(n: w, cells: a, border:) or not ga_grid(n: h, cells: rows, border:): return 828
-		frames=a*rows
 	else if seed!=3:
 		for i in 0..<a:
 			if not ga_inside(b:, p: 28+i*32, x: 0, y: 0, w:, h:): return 829
@@ -71,7 +69,6 @@ pub fn ga_picture(b: Slice[u8], seed: u32, edit info: Slice[u32]) -> u32:
 	info[1]=h
 	info[2]=as_u32(b[6])
 	info[3]=border
-	info[4]=frames
 	info[5]=as_u32(pos)
 	info[6]=as_u32(body)
 	info[7]=count
@@ -79,6 +76,7 @@ pub fn ga_picture(b: Slice[u8], seed: u32, edit info: Slice[u32]) -> u32:
 	info[9]=as_u32(b[16])
 	info[10]=a
 	info[11]=rows
+	info[4]=ga_picture_frames(info)
 	return 0
 
 @export_abi
@@ -122,9 +120,9 @@ pub fn ga_sound(b: Slice[u8], seed: u32, edit info: Slice[u32]) -> u32:
 // low half of u32, including the signed zigzag step.
 @export_abi
 pub fn ga_pcm(b: Slice[u8], edit dst: Slice[u8]) -> u32:
-	if dst.len!=b.len-16: return 827
+	if dst.len%2!=0 or dst.len/2!=(b.len-16)/2: return 827
 	if b[7]==0:
-		let _=ga_copy(edit dst:, p: 0, src: b.tail(16))
+		let _=ga_copy(edit dst:, p: 0, src: b.tail(16).take(dst.len))
 		return 0
 	let n=dst.len/2
 	let channels=as_u32(b[6])
@@ -132,7 +130,8 @@ pub fn ga_pcm(b: Slice[u8], edit dst: Slice[u8]) -> u32:
 		var v: u32=0
 		var d: u32=0
 		var dd: u32=0
-		let limit=n/channels
+		if c>=n: continue
+		let limit=1+(n-1-c)/channels
 		for j in 0..<limit:
 			let i=c+j*channels
 			let code=as_u32(b[16+i])|(as_u32(b[16+n+i])<<8)
@@ -202,10 +201,10 @@ fn ga_put_rect(edit dst: Slice[u8], p: u32, rects: Slice[u32], i: u32) -> u32:
 fn ga_body(edit dst: Slice[u8], src: Slice[u8], colours: Slice[u32], n, w, start, limit: u32) -> u32:
 	var p=start
 	if n==257:
-		let pitch=w*4
+		let pitch=as_u64(w)*4
 		for i in 0..<src.len:
 			var v=src[i]
-			if i>=pitch: v=v-%src[i-pitch]
+			if as_u64(i)>=pitch: v=v-%src[i-as_u32(pitch)]
 			dst[p+i]=v
 	else:
 		dst[7]=1
@@ -229,10 +228,20 @@ fn ga_write_rects(edit dst: Slice[u8], rects: Slice[u32], rect_count: u32) -> u3
 pub fn ga_write_picture(w, h, sampling, border, form, a, rows: u32, rects: Slice[u32], src: Slice[u8], edit dst: Slice[u8]) -> u32:
 	var colours: FixedArray[u32,256]=fixed_new()
 	let n=ga_palette(src:, edit colours: colours.as_mut_slice())
-	var p=28+rects.len*4
-	var size=p+src.len
-	if n!=257: size=p+4+n*4+src.len/4
+	// Sizes zero and one signal errors. No valid record is shorter than 28.
+	let prefix=28+as_u64(rects.len)*4
+	var used=src.len
+	var bytes=4+as_u64(n)*4+as_u64(src.len/4)
+	if n==257:
+		if w==0: return 0
+		let pitch=as_u64(w)*4
+		// Rust retains the initial slice, then differences only complete rows.
+		if pitch<=as_u64(src.len): used-=src.len%as_u32(pitch)
+		bytes=as_u64(used)
+	if prefix+bytes>4294967295: return 1
+	let size=as_u32(prefix+bytes)
 	if dst.len<size: return size
+	let p=as_u32(prefix)
 	let _=ga_copy(edit dst:, p: 0, src: b"EXAR\x01\x02")
 	dst[6]=as_u8(sampling)
 	dst[7]=0
@@ -242,7 +251,7 @@ pub fn ga_write_picture(w, h, sampling, border, form, a, rows: u32, rects: Slice
 	let _=ga_put(edit b: dst, p: 20, v: a)
 	let _=ga_put(edit b: dst, p: 24, v: rows)
 	let _=ga_write_rects(edit dst:, rects:, rect_count: rects.len/8)
-	let _=ga_body(edit dst:, src:, colours: colours.as_slice(), n:, w:, start: p, limit: src.len/4)
+	let _=ga_body(edit dst:, src: src.take(used), colours: colours.as_slice(), n:, w:, start: p, limit: src.len/4)
 	return size
 
 @export_abi

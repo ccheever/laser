@@ -1,0 +1,14 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+web/src/commands.rs,819,src,partial,0,commands.lsrk selection.lsrk scheme.lsrk,"Rust retains command traversal and caches, ID aliases, hook sequencing and diagnostics."
+web/src/destructive.rs,120,src,partial,0,destructive.lsrk,Rust walks ancestors and engine snapshots and retains the live set.
+web/src/dialog_popover_tests.rs,113,test,replayed,0,oracle/integrate.py,Both popover cases passed against linked commands.
+web/src/events.rs,745,src,partial,2,events.lsrk arguments.lsrk bytes.lsrk edits.lsrk runtime.lsrk,"Rust obtains plan facts, sequences edits and collects strings. Reach geometry and row template come from siblings."
+web/src/focus.rs,200,src,partial,0,focus.lsrk,Rust selects candidate aliases and extracts active arm constants from the plan.
+web/src/press_haptic.rs,54,src,partial,0,press_haptic.lsrk,Rust scans bindings and updates the facts cache and page.
+web/src/press_rows.rs,54,src,partial,0,press_rows.lsrk encoding.lsrk,"Rust supplies template lookups, packs route names and reconstructs the ordered map."
+web/src/shortcuts.rs,33,src,partial,0,shortcuts.lsrk policy.lsrk encoding.lsrk,"Rust retains manifest shape, policy vectors and diagnostics."
+web/src/tooltip.rs,71,src,partial,0,tooltip.lsrk policy.lsrk,"Rust retains manifest shape, defaults, error text and rule insertion."
+web/tests/dialog_commands.rs,85,test,replayed,0,oracle/integrate.py,Both original cases passed in the linked publisher.
+web/tests/draft.rs,64,test,partial,0,oracle/integrate.py,All three ran. Engine and synthetic byte cases do not call this group. Draft size failed in both builds.
+web/tests/dynamic_controls.rs,69,test,partial,0,oracle/integrate.py,Both ran. The refusal can precede event publication.
+web/tests/events.rs,1248,test,partial,0,oracle/integrate.py,All 29 ran. Three publication comparisons failed in both builds. Pure engine inputs may bypass events.

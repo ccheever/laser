@@ -1,0 +1,182 @@
+// Postorder terms. Four words per node, with child indices strictly below
+// the parent. Value IDs 0 unknown, 1 false, 2 true, 3 empty, 4 route name,
+// then the original literal index plus five. No Rust stack crosses the ABI.
+record WebRoutingTerm:
+	tag: u32
+	a: u32
+	b: u32
+	c: u32
+	id: u32
+	value: u32
+
+record WebRoutingFrame:
+	node: u32
+	step: u32
+	saved: u32
+	condition: u32
+	way: u32
+
+fn web_routing_equal_text(text: Slice[u8], a, b: WebRoutingTerm) -> bool:
+	facets no_gc, fuel
+	return a.b==b.b and text.eq_at(a.a,text.tail(b.a).take(b.b))
+
+fn web_routing_same(nodes: Arena[WebRoutingTerm], text: Slice[u8], a, b: WebRoutingTerm) -> bool:
+	facets no_gc, fuel
+	if a.tag!=b.tag: return false
+	if a.tag==3 or a.tag==7 or a.tag==14: return web_routing_equal_text(text:, a:, b:)
+	if a.tag==4:
+		// Signed zeroes compare equal. A NaN compares unequal even to itself.
+		let hi=a.b&2147483647
+		if hi==0 and a.a==0: return (b.b&2147483647)==0 and b.a==0
+		if hi>2146435072 or (hi==2146435072 and a.a!=0): return false
+		return a.a==b.a and a.b==b.b
+	if a.tag==6: return a.a==b.a
+	if a.tag==8 or a.tag==9 or a.tag==10 or a.tag==12 or a.tag==13:
+		if nodes.at(a.a).id!=nodes.at(b.a).id: return false
+		if a.tag==9 or a.tag==13: return true
+		if nodes.at(a.b).id!=nodes.at(b.b).id: return false
+		if a.tag==10: return nodes.at(a.c).id==nodes.at(b.c).id
+		if a.tag==12: return a.c==b.c
+	return true
+
+fn web_routing_value_same(nodes: Arena[WebRoutingTerm], a, b: u32) -> bool:
+	facets no_gc, fuel
+	if a<5 or b<5: return a==b
+	let left=nodes.at(a-5)
+	if left.tag==4:
+		let hi=left.b&2147483647
+		if hi>2146435072 or (hi==2146435072 and left.a!=0): return false
+	return left.id==nodes.at(b-5).id
+
+fn web_routing_terms(words: Slice[u32], text, name: Slice[u8], fold: bool, own: Slice[u32], edit nodes: Arena[WebRoutingTerm]) -> i64:
+	facets no_gc, fuel
+	if words.len==0 or words.len%4!=0: return -3
+	if not web_routing_valid(text) or not web_routing_valid(name): return -2
+	let count=words.len/4
+	for i in 0..<count:
+		let pos=i*4
+		let t=words[pos]
+		let a=words[pos+1]
+		let b=words[pos+2]
+		let c=words[pos+3]
+		if t<1 or t>14: return -3
+		var row=WebRoutingTerm(tag: t, a:, b:, c:, id: i, value: 0)
+		if t==1 or t==2: row.value=t
+		if t==3 or t==7 or t==14:
+			if a>text.len or b>text.len-a: return -3
+			if not web_routing_valid(text.tail(a).take(b)): return -2
+			if t!=7: row.value=i+5
+			if t==3:
+				if b==0: row.value=3
+				else if b==name.len and text.eq_at(a,name): row.value=4
+		if t==4: row.value=i+5
+		if t==5:
+			row.value=4
+			if name.len==0: row.value=3
+		if t==6 and fold:
+			var bound=false
+			for k in 0..<own.len:
+				if own[k]==a: bound=true
+			if not bound:
+				row.tag=3
+				row.a=0
+				row.b=0
+				row.value=3
+		if (t==8 or t==9 or t==10 or t==12 or t==13) and a>=i: return -3
+		if (t==8 or t==10 or t==12) and b>=i: return -3
+		if t==10 and c>=i: return -3
+		if t==8 and fold:
+			let x=nodes.at(a)
+			let y=nodes.at(b)
+			if (x.tag==6 and y.tag==3 and y.b==0) or (y.tag==6 and x.tag==3 and x.b==0):
+				row.tag=1
+				row.value=1
+		// Intern structural equality so a branch can recognize an equivalent
+		// condition elsewhere in the tree without pointer identity.
+		for j in 0..<i:
+			if web_routing_same(nodes:, text:, a: row, b: nodes.at(j)):
+				row.id=j
+				break
+		if not nodes.push(row): return -1
+	return 0
+
+fn web_routing_frame_new(node: u32) -> WebRoutingFrame:
+	return WebRoutingFrame(node:, step: 0, saved: 0, condition: 0, way: 0)
+
+fn web_routing_held(nodes: Arena[WebRoutingTerm], frames: Arena[WebRoutingFrame], held: Slice[u32], id: u32) -> u32:
+	facets no_gc, fuel
+	for i in 0..<held.len/2:
+		if nodes.at(held[i*2]).id==id: return held[(i*2)+1]
+	for i in 0..<frames.len:
+		let f=frames.at(i)
+		if f.way!=0 and f.condition==id: return f.way
+	return 0
+
+@export_abi
+pub fn web_routing_decide(words: Slice[u32], text, name: Slice[u8], fold: u8, own, held: Slice[u32], edit tags: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if fold>1 or held.len%2!=0: return -3
+	var nodes: Arena[WebRoutingTerm]=arena_new(0)
+	let status=web_routing_terms(words:, text:, name:, fold: fold==1, own:, edit nodes:)
+	if status<0: return status
+	if tags.len<nodes.len: return -1
+	for i in 0..<nodes.len: tags[i]=nodes.at(i).tag
+	for i in 0..<held.len/2:
+		if held[i*2]>=nodes.len or held[(i*2)+1]<1 or held[(i*2)+1]>2: return -3
+	var frames: Arena[WebRoutingFrame]=arena_new(0)
+	if not frames.push(web_routing_frame_new(nodes.len-1)): return -1
+	var result: u32=0
+	while frames.len!=0:
+		let last=frames.len-1
+		var f=frames.at(last)
+		let row=nodes.at(f.node)
+		let t=row.tag
+		if f.step==0:
+			result=web_routing_held(nodes:, frames:, held:, id: row.id)
+			if result==0:
+				result=row.value
+				if t==8 or t==9 or t==10:
+					f.step=1
+					frames[last]=f
+					if not frames.push(web_routing_frame_new(row.a)): return -1
+					continue
+		else if t==9:
+			if result==1 or result==2: result=3-result
+			else: result=0
+		else if t==8:
+			if f.step==1 and result!=0:
+				f.saved=result
+				f.step=2
+				frames[last]=f
+				if not frames.push(web_routing_frame_new(row.b)): return -1
+				continue
+			if result!=0:
+				if web_routing_value_same(nodes:, a: f.saved, b: result): result=2
+				else: result=1
+		else if f.step==1:
+			if result==1 or result==2:
+				var branch=row.b
+				if result==1: branch=row.c
+				frames[last]=web_routing_frame_new(branch)
+				continue
+			var test=nodes.at(row.a)
+			f.way=2
+			while test.tag==9:
+				f.way=3-f.way
+				test=nodes.at(test.a)
+			f.condition=test.id
+			f.step=2
+			frames[last]=f
+			if not frames.push(web_routing_frame_new(row.b)): return -1
+			continue
+		else if f.step==2:
+			f.saved=result
+			f.step=3
+			f.way=3-f.way
+			frames[last]=f
+			if not frames.push(web_routing_frame_new(row.c)): return -1
+			continue
+		else if not web_routing_value_same(nodes:, a: f.saved, b: result):
+			result=0
+		frames.pop()
+	return as_i64(result)

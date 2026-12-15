@@ -1,0 +1,96 @@
+{
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "command": "python3 -B oracle/sweep.py",
+  "totals": {
+    "seeded": 432,
+    "refused": 424,
+    "survived": 8,
+    "timeout": 0
+  },
+  "files": {
+    "build_record.lsrk": {
+      "source_sha256": "8ebad3cff00b49304a6e7e20ad226abfb52557c894a198442e4de637a68a42db",
+      "seeded": 40,
+      "refused": 40,
+      "survived": 0,
+      "timeout": 0
+    },
+    "diagnostic.lsrk": {
+      "source_sha256": "31fda8f4db28e49fb86916cb07a58dcf198fbecd868369b73ed348f0e07f23e2",
+      "seeded": 40,
+      "refused": 37,
+      "survived": 3,
+      "timeout": 0
+    },
+    "input_error.lsrk": {
+      "source_sha256": "f31bd8d93bb1047161178c20e0c57dea2de2646870e3f6a4aa742c104d7dce58",
+      "seeded": 32,
+      "refused": 32,
+      "survived": 0,
+      "timeout": 0
+    },
+    "inputs.lsrk": {
+      "source_sha256": "e259873fedb1c94d67cad3bb69c90416df6ba4f6b673bdc2a2fd41f525e43bf8",
+      "seeded": 40,
+      "refused": 39,
+      "survived": 1,
+      "timeout": 0
+    },
+    "names.lsrk": {
+      "source_sha256": "c8d2e7128ee3ba55640367b0ac0277cabd4d52114e250a7d8eb56cbb3d903d2b",
+      "seeded": 40,
+      "refused": 39,
+      "survived": 1,
+      "timeout": 0
+    },
+    "paths.lsrk": {
+      "source_sha256": "5b5991b3e32b846c1670939b808f942f2d8857c8c788798a58d55470a3353a9f",
+      "seeded": 40,
+      "refused": 40,
+      "survived": 0,
+      "timeout": 0
+    },
+    "provenance.lsrk": {
+      "source_sha256": "eb74ea76192a7860c09e0aecb2307dd42b62dbf5b57cd909962d45ba368924cf",
+      "seeded": 40,
+      "refused": 40,
+      "survived": 0,
+      "timeout": 0
+    },
+    "ranges.lsrk": {
+      "source_sha256": "6690c099f0d2f8a33ec4b5c25e5beb220660e8ae783f287c7ae43432143b3dd6",
+      "seeded": 40,
+      "refused": 39,
+      "survived": 1,
+      "timeout": 0
+    },
+    "reader.lsrk": {
+      "source_sha256": "301858c0997d635797913349acecdb041338c5ba6af4f835eed6718561e4a7fc",
+      "seeded": 40,
+      "refused": 40,
+      "survived": 0,
+      "timeout": 0
+    },
+    "selections.lsrk": {
+      "source_sha256": "042c4f8b06b5ae345e4e8461083b33724ffebcd29305a98631713a9f468be7a3",
+      "seeded": 40,
+      "refused": 38,
+      "survived": 2,
+      "timeout": 0
+    },
+    "stage.lsrk": {
+      "source_sha256": "c685f738f848f4f546150d93bcc777eb3566a524fb918d33368ed81e7c3ea5ae",
+      "seeded": 40,
+      "refused": 40,
+      "survived": 0,
+      "timeout": 0
+    },
+    "writer.lsrk": {
+      "source_sha256": "918a658c5126ccb2bfb23b9b89e7259256b22cc259cf591d1e34b76406247a15",
+      "seeded": 0,
+      "refused": 0,
+      "survived": 0,
+      "timeout": 0
+    }
+  }
+}

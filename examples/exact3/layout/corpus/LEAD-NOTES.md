@@ -87,3 +87,17 @@ check the bounds of each selector, each tree kind and the published
 length. A repository check at 06:43 passed caps, all 22 caps tests and
 issue validation but exceeded its overall 60-second limit while checking
 LLP references. Run it again after the merged gate load falls.
+
+## December 15, final group assignments
+
+The 07:39 merge was current with 49a000de2. No group lane or schema
+request appeared. The lead took all remaining groups. The frozen shared
+types and published path lists are unchanged. All 102 files now appear in
+their owning tables. The position run linked 115 portable sources and
+all 28 shared records. Every earlier completed run on this compiler has
+the same paired paragraph failure. The host workspace keeps the original
+fixtures. The extra solver-removal runs are described in flex/research.md.
+
+The 07:52 repository rerun passed in 15.65 seconds. The caps suite
+passed 22 tests, issue formatting passed and ref-check verified 1,889
+references in 39,700 files with no errors or unchecked references.
