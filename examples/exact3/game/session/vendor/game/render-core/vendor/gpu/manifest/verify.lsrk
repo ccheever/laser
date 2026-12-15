@@ -1,0 +1,89 @@
+fn gm_ordered_layouts(s: Slice[u8], p: u32, compute: bool) -> bool:
+	facets no_gc, fuel
+	let n=s.read_u32_le(p)
+	if n==0: return compute
+	for i in 0..<n:
+		let q=p+8+i*32
+		if i>0 and gm_cmp(s:, a: q-32, b: q, n: 32)!=0: return false
+	return true
+
+fn gm_map(s: Slice[u8], e: gd_ShaderEntryReflection, dx: bool) -> bool:
+	facets no_gc, fuel
+	let n=s.read_u32_le(e.name)
+	if n==0 or e.stage==2 or (dx and e.stage==3): return false
+	if not dx:
+		for i in 0..<n:
+			if s.at(e.name+8+i)==0: return false
+	let count=s.read_u32_le(e.bindings)
+	for i in 0..<count:
+		let q=e.bindings+8+18*i
+		if as_u32(s.at(q+8))!=e.stage: return false
+		let g=s.read_u32_le(q)
+		if dx and g>=GM_SPECIAL_CONSTANTS_SPACE: return false
+		if i>0:
+			let before=s.read_u32_le(q-18)
+			if before>g or (before==g and s.read_u32_le(q-14)>=s.read_u32_le(q+4)): return false
+	return true
+
+fn gm_identities(s: Slice[u8], v: GMRecord, kind: u32, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let n=s.read_u32_le(v.reflection+32)
+	var r=GMReader(p: v.reflection+40, err: 0)
+	for i in 0..<n:
+		let e=gm_entry(s:, edit r:)
+		if kind==GM_METAL and e.stage==2: return gm_error(edit dst:, text: b"combined Metal shader entry stage")
+		var prior=GMReader(p: v.reflection+40, err: 0)
+		for j in 0..<i:
+			let a=gm_entry(s:, edit r: prior)
+			if a.stage==e.stage and gm_same(s:, a: a.name, b: e.name):
+				if kind==GM_METAL: return gm_error(edit dst:, text: b"duplicate Metal shader entry")
+				if kind==GM_DX: return gm_error(edit dst:, text: b"duplicate or empty DXIL shader entry identity; fix: rebuild the bundle")
+				return gm_error(edit dst:, text: b"duplicate or empty Vulkan shader entry identity; fix: rebuild the bundle")
+	if n>0: return 0
+	if kind==GM_METAL: return gm_error(edit dst:, text: b"empty Metal shader reflection")
+	if kind==GM_DX: return gm_error(edit dst:, text: b"duplicate or empty DXIL shader entry identity; fix: rebuild the bundle")
+	return gm_error(edit dst:, text: b"duplicate or empty Vulkan shader entry identity; fix: rebuild the bundle")
+
+fn gm_dxil_verify(s: Slice[u8], v: GMRecord, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let n=s.read_u32_le(v.reflection+32)
+	if n!=s.read_u32_le(v.payload) or n!=s.read_u32_le(v.stages):
+		return gm_error(edit dst:, text: b"DXIL record shape: one container and interface per reflected entry; fix: run the DXIL bake")
+	if not gm_ordered_layouts(s:, p: v.layouts, compute: false):
+		return gm_error(edit dst:, text: b"unordered or empty DXIL vertex layouts; fix: rebake")
+	var r=GMReader(p: v.reflection+40, err: 0)
+	var q=v.payload+8
+	for i in 0..<n:
+		let e=gm_entry(s:, edit r:)
+		if not gm_map(s:, e:, dx: true): return gm_error(edit dst:, text: b"invalid DXIL stage map; fix: rebake")
+		let count=s.read_u32_le(q)
+		let status=gm_container(s:, p: q+8, n: count, stage: e.stage, edit dst:)
+		if status!=0: return status
+		q+=8+count
+	if not gm_sealed(s:, v:, kind: GM_DX):
+		return gm_error(edit dst:, text: b"DXIL manifest SHA-256 mismatch; fix: load the matching bake")
+	return 0
+
+fn gm_vulkan_verify(s: Slice[u8], v: GMRecord, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if not gm_interfaces(s:, v:): return gm_error(edit dst:, text: b"invalid Vulkan stage interface; fix: rebake")
+	let n=s.read_u32_le(v.reflection+32)
+	if n!=s.read_u32_le(v.payload): return gm_spv_error(edit dst:, what: b"one module per reflected entry")
+	var r=GMReader(p: v.reflection+40, err: 0)
+	var q=v.payload+8
+	var compute=n>0
+	var valid=true
+	for i in 0..<n:
+		let e=gm_entry(s:, edit r:)
+		if e.stage!=3: compute=false
+		let count=s.read_u32_le(q)
+		let status=gm_instructions(s:, p: q+8, n: count, e:, edit dst:)
+		if status!=0: return status
+		if not gm_map(s:, e:, dx: false): valid=false
+		q+=8+4*count
+	if not gm_ordered_layouts(s:, p: v.layouts, compute:):
+		return gm_error(edit dst:, text: b"unordered or empty Vulkan vertex layouts; fix: rebake")
+	if not valid: return gm_error(edit dst:, text: b"invalid Vulkan stage map; fix: rebake")
+	if not gm_sealed(s:, v:, kind: GM_VK):
+		return gm_error(edit dst:, text: b"Vulkan manifest SHA-256 mismatch; fix: load the matching bake")
+	return 0

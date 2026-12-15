@@ -1,0 +1,7 @@
+uri0	return kind	return 0
+schema	@exact/photos	@exact/other
+load	if q[0]!=0: return 2	if q[0]!=0: return 0
+mime0_0	size>limit	size>=limit
+mime6_3	kind==2 and not videos	kind==2 and videos
+mime0_1	size==0	size==1
+pickMedia	b"pickMedia"	b"skipMedia"

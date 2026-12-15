@@ -166,6 +166,7 @@ fn os_accept(edit h:Arena[u32], index,value,old_pending,old_result:u32, binds:bo
 	let p=h[OS_JOB]
 	if binds and h[p+6]!=0: h[72]+=1
 	let err=os_point(edit h:,site:,value:)
+	if not binds: h[p+6]=0
 	if err!=0: return err
 	let pending=h[site+3]
 	let result=h[site+4]

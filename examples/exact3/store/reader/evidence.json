@@ -9,7 +9,7 @@
       "command": "bash oracle/harvest.sh",
       "exit": 0,
       "counts": [
-        "test result: ok. 46 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 3.92s",
+        "test result: ok. 46 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 7.22s",
         "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
       ]
     },
@@ -18,7 +18,7 @@
       "command": "bash oracle/build.sh",
       "exit": 0,
       "counts": [
-        "3-arm parity test $LANE_ROOT/scratch/reader-proof/readertest.lsrk: 2/2 passed (Native -O3 == ASan/UBSan == Pilot) in 2709.96 ms",
+        "3-arm parity test $CARGO_TARGET_DIR/store-reader/readertest.lsrk: 2/2 passed (Native -O3 == ASan/UBSan == Pilot) in 3599.62 ms",
         "  201/391 CheckIr sites approved by Lean, 190 residual, output writes completed"
       ]
     },
@@ -27,7 +27,7 @@
       "command": "bash oracle/full.sh",
       "exit": 0,
       "counts": [
-        "  639/1159 CheckIr sites approved by Lean, 520 residual, output writes completed"
+        "  680/1230 CheckIr sites approved by Lean, 550 residual, output writes completed"
       ]
     },
     {
@@ -38,15 +38,15 @@
     },
     {
       "rung": 2,
-      "command": "/home/ccheever/k-port/tools/laser/target/release/laser test $LANE_ROOT/scratch/reader-proof/partv.lsrk",
+      "command": "$LASER test $CARGO_TARGET_DIR/store-reader/partv.lsrk",
       "exit": 0,
       "counts": [
-        "3-arm parity test $LANE_ROOT/scratch/reader-proof/partv.lsrk: 14/14 passed (Native -O3 == ASan/UBSan == Pilot) in 6851.70 ms"
+        "3-arm parity test $CARGO_TARGET_DIR/store-reader/partv.lsrk: 14/14 passed (Native -O3 == ASan/UBSan == Pilot) in 7400.17 ms"
       ]
     },
     {
       "rung": 2,
-      "command": "python3 oracle/mutate.py $LANE_ROOT/scratch/reader-proof/partv.lsrk oracle/parts.tsv",
+      "command": "python3 oracle/mutate.py $CARGO_TARGET_DIR/store-reader/partv.lsrk oracle/parts.tsv",
       "exit": 0,
       "counts": [
         "mutation refused if a.id==d.id and",
@@ -62,10 +62,10 @@
     },
     {
       "rung": 2,
-      "command": "/home/ccheever/k-port/tools/laser/target/release/laser test $LANE_ROOT/scratch/reader-proof/chain.lsrk",
+      "command": "$LASER test $CARGO_TARGET_DIR/store-reader/chain.lsrk",
       "exit": 0,
       "counts": [
-        "3-arm parity test $LANE_ROOT/scratch/reader-proof/chain.lsrk: 48/48 passed (Native -O3 == ASan/UBSan == Pilot) in 68549.63 ms"
+        "3-arm parity test $CARGO_TARGET_DIR/store-reader/chain.lsrk: 48/48 passed (Native -O3 == ASan/UBSan == Pilot) in 83861.54 ms"
       ]
     },
     {
@@ -76,10 +76,10 @@
     },
     {
       "rung": 2,
-      "command": "/home/ccheever/k-port/tools/laser/target/release/laser test $LANE_ROOT/scratch/reader-proof/images.lsrk",
+      "command": "$LASER test $CARGO_TARGET_DIR/store-reader/images.lsrk",
       "exit": 0,
       "counts": [
-        "3-arm parity test $LANE_ROOT/scratch/reader-proof/images.lsrk: 34/34 passed (Native -O3 == ASan/UBSan == Pilot) in 30770.67 ms"
+        "3-arm parity test $CARGO_TARGET_DIR/store-reader/images.lsrk: 34/34 passed (Native -O3 == ASan/UBSan == Pilot) in 35177.47 ms"
       ]
     },
     {
@@ -90,15 +90,15 @@
     },
     {
       "rung": 2,
-      "command": "/home/ccheever/k-port/tools/laser/target/release/laser test $LANE_ROOT/scratch/reader-proof/subset.lsrk",
+      "command": "$LASER test $CARGO_TARGET_DIR/store-reader/subset.lsrk",
       "exit": 0,
       "counts": [
-        "3-arm parity test $LANE_ROOT/scratch/reader-proof/subset.lsrk: 10/10 passed (Native -O3 == ASan/UBSan == Pilot) in 14700.68 ms"
+        "3-arm parity test $CARGO_TARGET_DIR/store-reader/subset.lsrk: 10/10 passed (Native -O3 == ASan/UBSan == Pilot) in 25590.67 ms"
       ]
     },
     {
       "rung": 2,
-      "command": "python3 oracle/mutate.py $LANE_ROOT/scratch/reader-proof/subset.lsrk oracle/native.tsv",
+      "command": "python3 oracle/mutate.py $CARGO_TARGET_DIR/store-reader/subset.lsrk oracle/native.tsv",
       "exit": 0,
       "counts": [
         "mutation refused if seen[j]==g: return SR_MANIFEST",
@@ -113,17 +113,17 @@
       "command": "bash oracle/selector.sh",
       "exit": 0,
       "counts": [
-        "3-arm parity test $LANE_ROOT/scratch/reader-proof/selector.lsrk: 1/1 passed (Native -O3 == ASan/UBSan == Pilot) in 407.62 ms",
+        "3-arm parity test $CARGO_TARGET_DIR/store-reader/selector.lsrk: 1/1 passed (Native -O3 == ASan/UBSan == Pilot) in 432.89 ms",
         "  24/31 CheckIr sites approved by Lean, 7 residual, output writes completed",
         "4224 selectors matched"
       ]
     },
     {
       "rung": 1,
-      "command": "bash oracle/wasm.sh $LANE_ROOT/scratch/reader-proof/selector.lsrk selector",
+      "command": "bash oracle/wasm.sh $CARGO_TARGET_DIR/store-reader/selector.lsrk selector",
       "exit": 0,
       "counts": [
-        "built selector (wasm32 freestanding, -O3, 1112 bytes, 258.84 ms, elided=17, emitted=7, LEAN 34/41)",
+        "built selector (wasm32 freestanding, -O3, 1112 bytes, 223.20 ms, elided=17, emitted=7, LEAN 34/41)",
         "1 wasm vectors passed"
       ]
     },
@@ -137,15 +137,15 @@
     },
     {
       "rung": 2,
-      "command": "/home/ccheever/k-port/tools/laser/target/release/laser test $LANE_ROOT/scratch/reader-proof/replay.lsrk",
+      "command": "$LASER test $CARGO_TARGET_DIR/store-reader/replay.lsrk",
       "exit": 0,
       "counts": [
-        "3-arm parity test $LANE_ROOT/scratch/reader-proof/replay.lsrk: 18/18 passed (Native -O3 == ASan/UBSan == Pilot) in 3776.06 ms"
+        "3-arm parity test $CARGO_TARGET_DIR/store-reader/replay.lsrk: 18/18 passed (Native -O3 == ASan/UBSan == Pilot) in 4021.30 ms"
       ]
     },
     {
       "rung": 2,
-      "command": "python3 oracle/mutate.py $LANE_ROOT/scratch/reader-proof/replay.lsrk oracle/mutations.tsv",
+      "command": "python3 oracle/mutate.py $CARGO_TARGET_DIR/store-reader/replay.lsrk oracle/mutations.tsv",
       "exit": 0,
       "counts": [
         "mutation refused 0x82f63b78",
@@ -157,13 +157,13 @@
     },
     {
       "rung": 1,
-      "command": "rustc -O --edition=2021 oracle/native.rs -L $LANE_ROOT/scratch/reader-proof -l static=rd -o $LANE_ROOT/scratch/reader-proof/replay",
+      "command": "rustc -O --edition=2021 oracle/native.rs -L $CARGO_TARGET_DIR/store-reader -l static=rd -o $CARGO_TARGET_DIR/store-reader/replay",
       "exit": 0,
       "counts": []
     },
     {
       "rung": 1,
-      "command": "$LANE_ROOT/scratch/reader-proof/replay $LANE_ROOT/scratch/reader-proof/harvest/reader.bin",
+      "command": "$CARGO_TARGET_DIR/store-reader/replay $CARGO_TARGET_DIR/store-reader/harvest/reader.bin",
       "exit": 0,
       "counts": [
         "55757 numbered vectors matched"
@@ -174,9 +174,9 @@
       "command": "bash oracle/adapter/run.sh",
       "exit": 0,
       "counts": [
-        "test result: ok. 42 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 3.69s",
-        "test result: ok. 347 passed; 0 failed; 100 ignored; 0 measured; 0 filtered out; finished in 3.68s",
-        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s",
+        "test result: ok. 42 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 5.66s",
+        "test result: ok. 347 passed; 0 failed; 100 ignored; 0 measured; 0 filtered out; finished in 4.15s",
+        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s",
         "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
         "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
       ]
@@ -189,10 +189,10 @@
     },
     {
       "rung": 1,
-      "command": "/home/ccheever/k-port/tools/laser/target/release/laser build $LANE_ROOT/scratch/reader-proof/seeded.lsrk --lean --release --target=native64 --emit-abi $LANE_ROOT/scratch/reader-proof/seeded --static-lib $LANE_ROOT/scratch/reader-proof/libseeded.a",
+      "command": "$LASER build $CARGO_TARGET_DIR/store-reader/seeded.lsrk --lean --release --target=native64 --emit-abi $CARGO_TARGET_DIR/store-reader/seeded --static-lib $CARGO_TARGET_DIR/store-reader/libseeded.a",
       "exit": 0,
       "counts": [
-        "  831/1549 CheckIr sites approved by Lean, 718 residual, output writes completed"
+        "  872/1620 CheckIr sites approved by Lean, 748 residual, output writes completed"
       ]
     },
     {
@@ -200,9 +200,9 @@
       "command": "bash oracle/adapter/run.sh seeded",
       "exit": 0,
       "counts": [
-        "test result: ok. 42 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 5.40s",
-        "test result: ok. 347 passed; 0 failed; 100 ignored; 0 measured; 0 filtered out; finished in 3.44s",
-        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s",
+        "test result: ok. 42 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 4.59s",
+        "test result: ok. 347 passed; 0 failed; 100 ignored; 0 measured; 0 filtered out; finished in 3.11s",
+        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s",
         "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
         "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
       ]
@@ -212,7 +212,27 @@
       "command": "bash oracle/hourly.sh",
       "exit": 0,
       "counts": [
-        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 42 filtered out; finished in 358.69s"
+        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 42 filtered out; finished in 205.62s"
+      ]
+    },
+    {
+      "rung": 3,
+      "command": "bash oracle/adapter/run.sh",
+      "exit": 0,
+      "counts": [
+        "test result: ok. 42 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 3.54s",
+        "test result: ok. 347 passed; 0 failed; 100 ignored; 0 measured; 0 filtered out; finished in 3.23s",
+        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+      ]
+    },
+    {
+      "rung": 3,
+      "command": "bash oracle/adapter/hourly.sh",
+      "exit": 0,
+      "counts": [
+        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 42 filtered out; finished in 285.66s"
       ]
     }
   ],

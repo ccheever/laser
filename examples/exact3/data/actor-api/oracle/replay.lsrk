@@ -12,3 +12,26 @@ fn actor_many(edit m: Slice[u64], edit q: Slice[u64], count: u32) -> bool:
 		q[14]=4096
 		if actor_door(edit m:, edit q:, account: b"acct-1", key: b"acct-1", payload: b"")!=0: return false
 	return true
+
+fn actor_message_ok(code: u32, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 128]=fixed_new()
+	if actor_transition(edit dst: buf.as_mut_slice(), code:)!=expected.len: return false
+	for i in 0..<expected.len:
+		if buf[i]!=expected[i]: return false
+	return true
+
+pub fn test_actor_capacity_and_utf8() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64, 24]=fixed_new()
+	var q: FixedArray[u64, 22]=fixed_new()
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"", key: b"", payload: b"")!=0: return false
+	q[0]=1
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"", key: b"\xff", payload: b"")!=98: return false
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"", key: b"", payload: b"")!=99: return false
+	if m[0]!=24 or m[3]!=0: return false
+	var tiny: FixedArray[u8, 1]=fixed_new()
+	if actor_transition(edit dst: tiny.as_mut_slice(), code: 1)!=4294967295: return false
+	if actor_transition(edit dst: tiny.as_mut_slice(), code: 12)!=0: return false
+	if actor_budget_error(edit dst: m.as_mut_slice(), field: b"\xc0", value: 1, limit: 0)!=98: return false
+	return m[0]==24

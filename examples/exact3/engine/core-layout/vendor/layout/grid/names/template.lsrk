@@ -1,0 +1,168 @@
+// Rust split_ascii_whitespace excludes vertical tab. trim uses Unicode
+// White_Space, including vertical tab. Delimiters inside tokens are ASCII.
+fn gd_space(b: u8) -> bool:
+	return b==32 or b==9 or b==10 or b==12 or b==13
+
+fn gd_white(c: u32) -> bool:
+	return (c>=9 and c<=13) or c==32 or c==133 or c==160 or c==5760 or (c>=8192 and c<=8202) or c==8232 or c==8233 or c==8239 or c==8287 or c==12288
+
+fn gd_skip(s: Slice[u8], start, end: u32) -> u32:
+	facets no_gc, fuel
+	var pos=start
+	while pos<end:
+		let v=base_scalar(s:, at: pos)
+		if not gd_white(as_u32(v)): break
+		pos=as_u32(v>>32)
+	return pos
+
+fn gd_trim_end(s: Slice[u8], start, end: u32) -> u32:
+	facets no_gc, fuel
+	var right=end
+	while right>start:
+		var j=right-1
+		while j>start and (s[j]&192)==128:
+			j-=1
+		if not gd_white(as_u32(base_scalar(s:, at: j))): break
+		right=j
+	return right
+
+fn gd_equal(s, key: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if s.len!=key.len: return false
+	for i in 0..<key.len:
+		if s[i]!=key[i]: return false
+	return true
+
+// @ref LLP 0040#grid-placement — every token must advance. Repeat is
+// the only function allowed to contain a group of named lines.
+fn gd_token_end(s: Slice[u8], start, end: u32, repeated: bool) -> u32:
+	facets no_gc, fuel
+	var level: u32=0
+	for i in start..<end:
+		let c=s[i]
+		if c==40: level+=1
+		if c==41:
+			if level==0: return start
+			level-=1
+		if level==0:
+			if c==91 or gd_space(c): return i
+			if c==93: return start
+		else:
+			if (c==91 or c==93) and not repeated: return start
+	if level!=0: return start
+	return end
+
+record GdMark:
+	id: u32
+	line: u32
+
+fn gd_group(edit keys: Arena[u8], edit buckets: Arena[u32], edit entries: Arena[GdEntry], edit lines: Arena[GdOccurrence], edit marks: Arena[GdMark], s: Slice[u8], start, end, line: u32, nested: bool, key_limit: u32) -> u32:
+	facets no_gc, fuel
+	var p=start
+	while p<end:
+		if s[p]==93: return p+1
+		if gd_space(s[p]):
+			p+=1
+			continue
+		let a=p
+		while p<end and s[p]!=93 and not gd_space(s[p]):
+			p+=1
+		let word=s.tail(a).take(p-a)
+		if not gd_valid_name(word): return 0
+		let id=gd_intern(edit keys:, edit buckets:, edit entries:, s: word, suffix: b"", key_limit:)
+		if not gd_insert(edit entries:, edit lines:, id:, line: as_i32(line)): return 0
+		if nested and not marks.push(GdMark(id:, line:)): return 0
+	return 0
+
+fn gd_copies(count: Slice[u8], automatic: u64) -> u32:
+	facets no_gc, fuel
+	var n=automatic
+	if not gd_equal(s: count, key: b"auto-fill") and not gd_equal(s: count, key: b"auto-fit"):
+		var value: FixedArray[u64, 1]=fixed_new()
+		if base_integer(s: count, is_signed: false, edit dst: value.as_mut_slice())!=0: return 0
+		n=value[0]
+	if n>4096: return 0
+	return as_u32(n)
+
+fn gd_expand_marks(edit entries: Arena[GdEntry], edit lines: Arena[GdOccurrence], marks: Arena[GdMark], fixed, tracks, copies: u32) -> u32:
+	facets no_gc, fuel
+	let width=tracks-fixed
+	if width==0 or copies>(4096-fixed)/width: return 0
+	for i in 1..<copies:
+		let shift=i*width
+		let n=marks.len
+		for j in 0..<n:
+			let m=marks.at(j)
+			if not gd_insert(edit entries:, edit lines:, id: m.id, line: as_i32(m.line+shift)): return 0
+	return fixed+copies*width
+
+// A repeat body admits only plain tracks. One saved range suffices.
+// Record even a coincident first line so subsequent copies still get it.
+fn gd_split(edit keys: Arena[u8], edit buckets: Arena[u32], edit entries: Arena[GdEntry], edit lines: Arena[GdOccurrence], edit sizes: Arena[u8], s: Slice[u8], repeated: bool, repetitions: u64, key_limit: u32) -> u32:
+	facets no_gc, fuel
+	if base_validate(s)!=as_u64(s.len): return 0
+	var marks: Arena[GdMark]=arena_new(0)
+	var automatic=repetitions
+	let limit=gd_trim_end(s:, start: 0, end: s.len)
+	var end=limit
+	var p: u32=0
+	var tracks: u32=0
+	var group=false
+	var nested=false
+	var resume: u32=0
+	var fixed: u32=0
+	var copies: u32=0
+	while p<=limit:
+		p=gd_skip(s:, start: p, end:)
+		if p>=end:
+			if not nested: return tracks
+			tracks=gd_expand_marks(edit entries:, edit lines:, marks:, fixed:, tracks:, copies:)
+			if tracks==0: return 0
+			if not sizes.push(41): return 0
+			while marks.len>0:
+				marks.pop()
+			p=resume
+			end=limit
+			nested=false
+			group=false
+			continue
+		if s[p]==91:
+			if group: return 0
+			group=true
+			p=gd_group(edit keys:, edit buckets:, edit entries:, edit lines:, edit marks:, s:, start: p+1, end:, line: tracks+1, nested:, key_limit:)
+			if p==0: return 0
+			continue
+		group=false
+		let stop=gd_token_end(s:, start: p, end:, repeated: repeated and not nested)
+		if stop<=p: return 0
+		let token=s.tail(p).take(stop-p)
+		if (nested and tracks!=fixed) or (not nested and tracks!=0):
+			if not sizes.push(32): return 0
+		if token.len>=7 and gd_equal(s: token.take(7), key: b"repeat("):
+			if not repeated or nested or s[stop-1]!=41: return 0
+			var comma=p+7
+			while comma<stop and s[comma]!=44:
+				comma+=1
+			if comma>=stop-1: return 0
+			let left=gd_skip(s:, start: p+7, end: comma)
+			let right=gd_trim_end(s:, start: left, end: comma)
+			let count=s.tail(left).take(right-left)
+			copies=gd_copies(count:, automatic:)
+			if copies==0: return 0
+			if count[0]==97: automatic=0
+			if not gd_append(edit bytes: sizes, src: b"repeat("): return 0
+			if not gd_append(edit bytes: sizes, src: count): return 0
+			if not gd_append(edit bytes: sizes, src: b", "): return 0
+			nested=true
+			resume=stop
+			fixed=tracks
+			p=comma+1
+			end=gd_trim_end(s:, start: p, end: stop-1)
+			continue
+		if tracks>=4096 or gd_equal(s: token, key: b"subgrid") or gd_equal(s: token, key: b"none"): return 0
+		for i in 0..<token.len:
+			if token[i]==91 or token[i]==93: return 0
+		if not gd_append(edit bytes: sizes, src: token): return 0
+		tracks+=1
+		p=stop
+	return 0

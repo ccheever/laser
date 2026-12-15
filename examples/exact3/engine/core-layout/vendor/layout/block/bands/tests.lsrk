@@ -1,0 +1,49 @@
+// Exercise failures absent from the infallible Rust surface. No consumer
+// may observe a partially populated replacement for the previous index.
+pub fn test_lb_refused_promotion() -> bool:
+	facets no_gc, fuel
+	var small: Arena[LbBandRect]=arena_new(0)
+	var tiny: Arena[LbBandNode]=arena_new(256)
+	var retry: Arena[LbBandNode]=arena_new(0)
+	var state=LbBandState(used: 0)
+	for i in 0..<16:
+		if not lb_band_add(edit small:,edit nodes: tiny,edit state:,side: 1,x: as_i32(i),y: -5,width: 2,height: 9): return false
+	let ok=lb_band_add(edit small:,edit nodes: tiny,edit state:,side: 2,x: 90,y: 0,width: 1,height: 20)
+	if ok or small.len!=16 or tiny.len!=0 or state.used!=0: return false
+	let before=lb_band_query(small:,nodes: tiny,state:,top: 0,bottom: 1)
+	if before.left!=17 or before.right!=LU_MAX: return false
+	if lb_band_next(small:,nodes: tiny,state:,y: 4)!=LB_NO_BOTTOM: return false
+	if not lb_band_add(edit small:,edit nodes: retry,edit state:,side: 2,x: 90,y: 0,width: 1,height: 20): return false
+	if state.used==0 or small.len!=0: return false
+	let after=lb_band_query(small:,nodes: retry,state:,top: 0,bottom: 1)
+	if after.left!=17 or after.right!=90: return false
+	return lb_band_next(small:,nodes: retry,state:,y: 4)==20
+
+pub fn test_lb_refused_growth() -> bool:
+	facets no_gc, fuel
+	var small: Arena[LbBandRect]=arena_new(0)
+	var nodes: Arena[LbBandNode]=arena_new(16384)
+	var state=LbBandState(used: 0)
+	for i in 0..<17:
+		if not lb_band_add(edit small:,edit nodes:,edit state:,side: 1,x: 4,y: 0,width: 6,height: 1): return false
+	for i in 1..<128:
+		let y=as_i32(i)*15000001
+		let used=state.used
+		let old=nodes.len
+		if not lb_band_add(edit small:,edit nodes:,edit state:,side: 2,x: 9,y:,width: 1,height: 1):
+			if state.used!=used or nodes.len!=old: return false
+			let here=lb_band_query(small:,nodes:,state:,top: y,bottom: y+1)
+			if here.right!=LU_MAX: return false
+			let previous=lb_band_query(small:,nodes:,state:,top: 0,bottom: 1)
+			if previous.left!=10: return false
+			return lb_band_next(small:,nodes:,state:,y: y-1)==LB_NO_BOTTOM
+	return false
+
+pub fn test_lb_invalid_side_and_isolation() -> bool:
+	facets no_gc, fuel
+	var a: LbBands=LbBands()
+	var b: LbBands=LbBands()
+	if a.add(side: 5,x: 0,y: 0,width: 1,height: 9): return false
+	if a.next_bottom(y: 0)!=LB_NO_BOTTOM: return false
+	if not a.add(side: 1,x: 0,y: 0,width: 1,height: 9): return false
+	return b.next_bottom(y: 0)==LB_NO_BOTTOM and a.next_bottom(y: 0)==9

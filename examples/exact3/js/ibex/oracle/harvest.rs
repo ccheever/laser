@@ -24,6 +24,8 @@ fn capture(bytes: &[u8], wide: bool) {
     file.write_all(&full.out).unwrap();
     for limit in [full.out.len() - 1, full.out.len(), 3 * full.out.len()] {
         let mut w = ReplyWriter::new(limit);
+        // Isolate the requested size from initial capacity and doubling.
+        w.out = Vec::with_capacity(1);
         w.push(3).unwrap();
         let end = match encode(&mut w) {
             Ok(()) => {
@@ -38,6 +40,8 @@ fn capture(bytes: &[u8], wide: bool) {
             _ => panic!("unexpected writer error"),
         };
         file.write_all(&end.to_le_bytes()).unwrap();
+        let reserved = w.out.capacity() as u32 - 1;
+        file.write_all(&reserved.to_le_bytes()).unwrap();
     }
 }
 

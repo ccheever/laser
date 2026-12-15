@@ -1,4 +1,4 @@
-include!(concat!(env!("LANE_ROOT"), "/scratch/native/grants.rs"));
+include!(concat!(env!("GR_WORK"), "/native/grants.rs"));
 use exact_grants as reference;
 fn bench() {
     use std::hint::black_box;
@@ -258,7 +258,7 @@ fn main() {
         "https://EXAMPLE.COM:0/",
         "ws://[fe80:0::5]/",
     ] {
-        let v = ffi::gr_origin_of(s.as_bytes(), &mut tmp).unwrap();
+        let v = ffi::gr_origin_of(s.as_bytes(), &mut tmp, &mut [0; 2048]).unwrap();
         match reference::origin_of(s) {
             Ok(o) => {
                 assert_eq!(
@@ -277,5 +277,24 @@ fn main() {
             Err(_) => assert_eq!(v, 0),
         }
     }
-    println!("9 origins matched");
+    for source in [
+        format!("https://%61{}", "a".repeat(4000)),
+        format!("https://%61.{}test", "abc.".repeat(1024)),
+        format!("htt\tps://{}test", "a.".repeat(2400)),
+    ] {
+        let expected = reference::origin_of(&source).unwrap();
+        let mut dst = vec![0; source.len() * 2];
+        let n = ffi::gr_origin_text(
+            source.as_bytes(),
+            &mut vec![0; dst.len()],
+            &mut dst,
+            &mut vec![0; source.len()],
+        )
+        .unwrap();
+        assert_eq!(
+            &dst[..n as usize],
+            format!("{}://{}:{}", expected.scheme, expected.host, expected.port).as_bytes()
+        );
+    }
+    println!("12 origins matched");
 }

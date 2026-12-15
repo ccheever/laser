@@ -1,0 +1,25 @@
+# Convex recipe findings
+
+K owns the 24-sided prism, point normalization and sorting, exhaustive planes,
+face projection, monotone chains, ordering, compaction, refusal tags and work
+counts. Game math and physics core supply vendored scalar helpers. No physics
+3D port is present. The boundary passes K's recipe to the actual dependency
+ConvexHull3D::seal, which owns plane and incidence validation and the private
+cached hull. Its result returns to hu_sealed. No local approximation to sealing
+is used. The output loan holds 4,354 words. Each row has space for 64 ordinals.
+K uses fixed local working arrays. Host allocations include conversions, the
+loan's stack space, and the final object's own vectors.
+
+The original nested triple loop failed verification with
+`port.function 21 failed Lean cutpoint check`. A lexicographic while loop
+retains evaluation order. The original ignored test passes with K counters for
+one and two calls at both sizes. All four obstacle tests run in the overlay,
+but none import the hull library. Cairn supplies real dependent coverage.
+Serialized vertices and face ordinals are compared directly using the Data
+reader. Large 64-point and 65th-face cases run through the native ABI in
+addition to the small three-arm vectors. Pilot's single-test fuel limits large
+exhaustive searches. The samples do not establish near-coplanar robustness
+beyond the Rust comparison or integrated performance parity.
+
+See oracle/bench.csv for alternating optimized cube recipes including sealing
+and encoding. Peak RSS includes the process. This experiment retains Rust.

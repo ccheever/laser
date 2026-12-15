@@ -1,0 +1,182 @@
+fn ga_replay_errors(b: Slice[u8]) -> bool:
+	let code=820+as_u32(b[0])
+	var text: FixedArray[u8,96]=fixed_new()
+	if ga_code(code:, edit dst: text.as_mut_slice())!=5: return false
+	let pair=b.tail(1)
+	if not ga_same(a: pair.take(5), b: text.as_slice().take(5)): return false
+	let n=ga_fix(code:, edit dst: text.as_mut_slice())
+	return ga_same(a: b.tail(6), b: text.as_slice().take(n))
+
+fn ga_replay_decl(b: Slice[u8]) -> bool:
+	let text=b.tail(13)
+	let n=as_u32(b[4])
+	var row: FixedArray[u64,6]=fixed_new()
+	let kind=as_u32(b[0])
+	var pool: FixedArray[u8,128]=fixed_new()
+	var ends: FixedArray[u32,4]=fixed_new()
+	let file=b"asset/tests/handles.rs"
+	if ga_decl_kind(b"Picture")!=1 or ga_decl_kind(b"Sound")!=2 or ga_decl_kind(b"Rectangle")!=3: return false
+	if ga_decl_kind(b"Texture")!=4 or ga_decl_kind(b"Model")!=5 or ga_decl_kind(b"Soundd")!=0: return false
+	if ga_decl_text(name: text.take(n), path: text.tail(n), file:, facts: b"ticks", edit pool: pool.as_mut_slice(), edit ends: ends.as_mut_slice())!=0: return false
+	if ends[0]!=n or ends[1]!=text.len or ends[2]!=text.len+file.len or ends[3]!=ends[2]+5: return false
+	if not ga_same(a: text, b: pool.as_slice().take(text.len)): return false
+	if not pool.as_slice().eq_at(text.len,b"asset/tests/handles.rsticks"): return false
+	if ga_declare(kind: 0, code: 0, line: 0, name: b"", path: b"", file:, facts: 0, edit row: row.as_mut_slice())!=822: return false
+	if ga_declare(kind: 3, code: 0, line: 0, name: b"", path: b"missing", file:, facts: 0, edit row: row.as_mut_slice())!=824: return false
+	let err=ga_declare(kind:, code: as_u32(b[1]), line: as_u32(b[3]), name: text.take(n), path: text.tail(n), file: b"asset/tests/handles.rs", facts: as_u32(b[2]), edit row: row.as_mut_slice())
+	if err!=0 or row[0]!=ga_long(b:, p: 5): return false
+	for j in 0..<4:
+		if row[2+j]!=as_u64(b[j]): return false
+	let key=ga_words(row[0])
+	if key.kind!=3 or key.value!=row[0]: return false
+	var wire: FixedArray[u8,8]=fixed_new()
+	if ga_data(kind:, values: row.as_slice(), edit dst: wire.as_mut_slice())!=8: return false
+	let encoded=b.tail(5)
+	return ga_same(a: encoded.take(8), b: wire.as_slice())
+
+fn ga_replay_rectangle(b: Slice[u8]) -> bool:
+	var row: FixedArray[u64,2]=fixed_new()
+	if ga_rectangle(b: b.tail(16), edit dst: row.as_mut_slice())!=0: return false
+	if ga_frame(as_u32(row[1]))!=b.read_u32_le(0): return false
+	var wire: FixedArray[u8,12]=fixed_new()
+	if ga_data(kind: 3, values: row.as_slice(), edit dst: wire.as_mut_slice())!=12: return false
+	let encoded=b.tail(4)
+	return ga_same(a: encoded.take(12), b: wire.as_slice())
+
+fn ga_replay_facts(b: Slice[u8]) -> bool:
+	let expected=b.read_u32_le(0)
+	let n=as_u32(b[4])
+	var rows: FixedArray[u64,12]=fixed_new()
+	var ids: FixedArray[u64,2]=fixed_new()
+	var order: FixedArray[u32,2]=fixed_new()
+	var sorted: FixedArray[u64,12]=fixed_new()
+	if not ga_read_rows(b:, n:, edit rows: rows.as_mut_slice(), edit ids: ids.as_mut_slice()): return false
+	if not ga_facts_sort(handles: ids.as_slice().take(n), edit order: order.as_mut_slice().take_mut(n)): return false
+	if not ga_sorted(rows: rows.as_slice().take(n*6), order: order.as_slice().take(n), edit dst: sorted.as_mut_slice().take_mut(n*6)): return false
+	let data=sorted.as_slice().take(n*6)
+	var refused: FixedArray[u64,1]=fixed_new()
+	if ga_resolve(rows: data, edit refused: refused.as_mut_slice())!=expected: return false
+	var at=5+n*25
+	if expected==0 and n==2:
+		var ans: FixedArray[u32,2]=fixed_new()
+		if ga_fact(rows: data, id: ga_named(b"art/keeper.png"), bit: 1, edit answer: ans.as_mut_slice())!=0 or ans[0]!=b.read_u32_le(at): return false
+		if ga_fact(rows: data, id: ga_named(b"sfx/thud.wav"), bit: 4, edit answer: ans.as_mut_slice())!=0 or ans[0]!=b.read_u32_le(at+4): return false
+		if ga_fact(rows: data, id: ga_named(b"art/keeper.png"), bit: 2, edit answer: ans.as_mut_slice())!=802: return false
+		at+=8
+	var wire: FixedArray[u8,54]=fixed_new()
+	let size=ga_data(kind: 8, values: data, edit dst: wire.as_mut_slice())
+	return ga_same(a: b.tail(at), b: wire.as_slice().take(size))
+
+fn ga_replay_compose(b: Slice[u8]) -> bool:
+	var pose: FixedArray[f32,10]=fixed_new()
+	var v: FixedArray[f32,3]=fixed_new()
+	var point: FixedArray[f32,3]=fixed_new()
+	var world: FixedArray[f32,12]=fixed_new()
+	var palette: FixedArray[f32,12]=fixed_new()
+	pose[0]=ga_float(b:, p: 0)
+	let two: f32=2.0
+	let three: f32=3.0
+	let four: f32=4.0
+	let minus: f32=-1.0
+	let unit: f32=1.0
+	pose[1]=two
+	pose[2]=three
+	pose[6]=unit
+	pose[7]=four
+	pose[8]=two
+	pose[9]=minus
+	v[0]=two
+	v[1]=three
+	v[2]=four
+	let nodes=b.tail(112)
+	if ga_compose(nodes: nodes.take(56), joints: nodes.tail(56), poses: pose.as_slice(), edit worlds: world.as_mut_slice(), edit palette: palette.as_mut_slice())!=0: return false
+	if ga_point(a: world.as_slice(), v: v.as_slice(), edit dst: point.as_mut_slice())!=0: return false
+	for i in 0..<3:
+		if f32_to_bits(point[i])!=b.read_u32_le(4+4*i): return false
+	for i in 0..<12:
+		if f32_to_bits(world[i])!=b.read_u32_le(16+4*i): return false
+		if f32_to_bits(palette[i])!=b.read_u32_le(64+4*i): return false
+	return true
+
+fn ga_replay_writer(b: Slice[u8]) -> bool:
+	var nodes: FixedArray[u32,13]=fixed_new()
+	var joints: FixedArray[u32,14]=fixed_new()
+	var bindings: FixedArray[u32,2]=fixed_new()
+	var empty: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,548]=fixed_new()
+	var need: FixedArray[u32,1]=fixed_new()
+	nodes[0]=GA_NONE
+	nodes[2]=4
+	for i in 9..<13:
+		nodes[i]=0x3f800000
+	joints[1]=GA_NONE
+	for i in 0..<3:
+		joints[2+i*5]=0x3f800000
+	bindings[1]=GA_NONE
+	let none=empty.as_slice().take(0)
+	let rest=b.tail(40)
+	let code=ga_write_animation(geo: rest.take(384), nodes: nodes.as_slice(), joints: joints.as_slice(), clips: none, bindings: bindings.as_slice(), weights: none, curves: none, keys: none, names: b"root", edit dst: dst.as_mut_slice(), edit need: need.as_mut_slice())
+	return code==0 and need[0]==b.len and ga_same(a: b, b: dst.as_slice())
+
+
+fn ga_replay_schema(b: Slice[u8]) -> bool:
+	let kind=as_u32(b[0])
+	var dst: FixedArray[u8,64]=fixed_new()
+	let n=ga_shape(kind:, edit dst: dst.as_mut_slice())
+	let wire=b.tail(4)
+	if n!=as_u32(b[2]) or not ga_same(a: dst.as_slice().take(n), b: wire.take(n)): return false
+	var flags: FixedArray[u32,3]=fixed_new()
+	var p=4+n
+	let fields=as_u32(b[3])
+	if ga_field(kind:, tag: fields)!=0: return false
+	for i in 0..<fields:
+		if ga_field(kind:, tag: i)==0: return false
+		let len=ga_about(kind:, tag: i, edit flags: flags.as_mut_slice(), edit name: dst.as_mut_slice())
+		let name=b.tail(p+1)
+		if flags[1]!=as_u32(b[1]) or len!=as_u32(b[p]): return false
+		if not ga_same(a: name.take(len), b: dst.as_slice().take(len)): return false
+		p+=1+len
+	var progress: FixedArray[u32,2]=fixed_new()
+	let src=b.tail(p)
+	if ga_skip(kind:, src:, edit progress: progress.as_mut_slice())!=0 or progress[0]!=src.len: return false
+	var values: FixedArray[u64,12]=fixed_new()
+	if ga_decode(kind:, b: src, edit values: values.as_mut_slice())!=0: return false
+	let bytes=ga_data(kind:, values: values.as_slice(), edit dst: dst.as_mut_slice())
+	return ga_same(a: src, b: dst.as_slice().take(bytes))
+
+fn ga_replay_registration(b: Slice[u8]) -> bool:
+	var resource: FixedArray[u64,3]=fixed_new()
+	if ga_register(edit resource: resource.as_mut_slice())!=ga_long(b:, p: 0): return false
+	var rows: FixedArray[u64,12]=fixed_new()
+	var names: FixedArray[u8,64]=fixed_new()
+	var state: FixedArray[u64,2]=fixed_new()
+	if ga_list(edit rows: rows.as_mut_slice(), edit names: names.as_mut_slice())!=0: return false
+	if not names.as_slice().eq_at(0,b"exact-game-asset::exact_game_assetexact.asset.facts"): return false
+	if rows[1]!=ga_long(b:, p: 0) or rows[5]!=resource[0] or rows[9]!=rows[5]: return false
+	if ga_registration(rows: rows.as_slice(), edit state: state.as_mut_slice(), ack: 0)!=1 or state[1]!=rows[1]: return false
+	if ga_registration(rows: rows.as_slice(), edit state: state.as_mut_slice(), ack: rows[5])!=824: return false
+	if ga_registration(rows: rows.as_slice(), edit state: state.as_mut_slice(), ack: rows[1])!=2 or state[1]!=rows[5]: return false
+	if ga_registration(rows: rows.as_slice(), edit state: state.as_mut_slice(), ack: rows[5])!=0: return false
+	rows[8]=0
+	if ga_registration(rows: rows.as_slice(), edit state: state.as_mut_slice(), ack: 0)!=824: return false
+	return resource[0]==gd_fnv1a(b"exact.asset.facts") and resource[1]==8 and resource[2]==1
+
+fn ga_replay_cursor(b: Slice[u8]) -> bool:
+	let kind=as_u32(b[0])
+	let src=b.tail(4)
+	var plan: FixedArray[u32,3]=fixed_new()
+	var progress: FixedArray[u32,2]=fixed_new()
+	let code=ga_read_plan(kind:, src:, edit plan: plan.as_mut_slice())
+	if code!=as_u32(b[1]) or plan[0]!=as_u32(b[2]): return false
+	if code!=0 and plan[1]!=as_u32(b[3]): return false
+	if ga_skip(kind:, src:, edit progress: progress.as_mut_slice())!=code: return false
+	if code!=0 and progress[1]!=plan[1]: return false
+	if code==0 and ga_data_size(kind:, words: plan[2])!=plan[0]: return false
+	return progress[0]==plan[0]
+
+fn ga_read_rows(b: Slice[u8], n: u32, edit rows: Slice[u64], edit ids: Slice[u64]) -> bool:
+	for i in 0..<n:
+		let rest=b.tail(5+25*i)
+		if ga_decode(kind: 7, b: rest.take(25), edit values: rows.tail_mut(6*i))!=0: return false
+		ids[i]=rows[i*6]
+	return true

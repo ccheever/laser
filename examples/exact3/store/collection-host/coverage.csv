@@ -1,13 +1,13 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-store/collection-host/build.rs,13,build,partial,2,build.lsrk,Admission and link selection. Cargo output external
-store/collection-host/src/lib.rs,32,src,untouched,0,,
-store/collection-host/src/queue.rs,274,src,partial,2,types.lsrk price.lsrk queue.lsrk owner.lsrk,Native scheduling and storage. Early held transfer pending
+store/collection-host/build.rs,13,build,complete,2,build.lsrk admission.lsrk,Checks catalog before build. K renders directives and rejection diagnostic. Host handles output
+store/collection-host/src/lib.rs,32,src,complete,2,lib.lsrk canonical.lsrk link.lsrk,Canonical root and module routing linked in K. Web-host dependencies are requests to external providers
+store/collection-host/src/queue.rs,274,src,complete,2,types.lsrk price.lsrk queue.lsrk native_store.lsrk owner.lsrk packed.lsrk session.lsrk,Native and Wasm share one K scheduler. Opaque R stored by caller
 store/collection-host/src/schema.rs,35,src,complete,2,schema.lsrk,Full descriptor and text test catalog
-store/collection-host/src/slab.rs,6,src,untouched,0,,
-store/collection-host/src/source.rs,215,src,partial,2,source.lsrk price.lsrk,Engine and ordinary reply marshalling remain external
-store/collection-host/src/view.rs,91,src,partial,2,view.lsrk,Lease and dispatch. External engine and receipt encoding
-store/collection-host/src/wasm.rs,477,src,untouched,0,,
+store/collection-host/src/slab.rs,6,src,complete,2,slab.lsrk lib.lsrk link.lsrk,Projected root linked and executed separately. Uses the same session ABI as canonical
+store/collection-host/src/source.rs,215,src,complete,2,source.lsrk price.lsrk reason.lsrk,Engine commands plus K wire replies pricing and commit effects. Rust marshals external Engine values
+store/collection-host/src/view.rs,91,src,complete,2,view.lsrk reason.lsrk source.lsrk,Engine commands plus K receipt and refusal framing and correlated lease. Adapter marshals typed dependency records
+store/collection-host/src/wasm.rs,477,src,partial,2,wasm.lsrk backend.lsrk turn.lsrk carrier.lsrk session.lsrk,Portable session and raw effects. Missing synchronous web-host pointer ABI
 store/collection-host/tests/native/source.rs,486,test,replayed,1,source.lsrk queue.lsrk,Five unmodified native tests via K adapter. No three-arm full engine
 store/collection-host/tests/queue.rs,297,test,replayed,2,queue.lsrk price.lsrk,All ten cases including distinct cap lengths
 store/collection-host/tests/reference/schedules.rs,572,test,replayed,1,source.lsrk view.lsrk,1132 steps on native adapter with memory store
-store/collection-host/tests/seeds.rs,196,test,untouched,0,,
+store/collection-host/tests/seeds.rs,196,test,untouched,0,,Both Rust source mutation tests run as stock only

@@ -178,6 +178,8 @@ fn artifacts() {
         location: 1,
     });
     vk.manifest_sha256 = vk.digest();
+    audit::more(&metal[0], &vk);
+    audit::boundaries(&metal, &vk, &fixture(8));
     file(26, &pack(&vec![vk.clone()]));
     emit(
         16,
@@ -194,6 +196,7 @@ fn artifacts() {
     };
     dx.manifest_sha256 = dx.digest();
     file(28, &pack(&vec![dx.clone()]));
+    values::examples(&metal, &vk, &dx);
     emit(9, 0, &pack(&dx), "dx-digest");
     for i in 0..10 {
         let mut d = dx.clone();

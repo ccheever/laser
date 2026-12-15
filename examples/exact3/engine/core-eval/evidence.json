@@ -7,16 +7,24 @@
       "commands": [
         "laser verify ce.lsrk --target=native64 --lean",
         "laser build ce.lsrk --target=native64 --release --lean --emit-abi out --static-lib out/libce.a",
-        "laser build ce.lsrk --target=wasm32 --release --lean -o ce.wasm",
-        "node oracle/wasm.js ce.wasm"
+        "laser build ce.lsrk --target=wasm32 --release --lean --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o ce.wasm",
+        "node oracle/wasm.js ce.wasm",
+        "source oracle/redirect.sh"
       ],
-      "approved": 2256,
-      "residual": 1291,
-      "wasm": "built ce (wasm32 freestanding, -O3, 320396 bytes, 9662.06 ms, elided=744, emitted=1270, LEAN 2256/3547)",
-      "wasm_tests": 10
+      "approved": 2406,
+      "residual": 1429,
+      "redirect": {
+        "approved": 2214,
+        "residual": 341,
+        "wasm": "built redirect (wasm32 freestanding, -O3, 157601 bytes, 4288.37 ms, elided=180, emitted=341, LEAN 2214/2555)",
+        "tests": 2
+      },
+      "wasm": "built ce (wasm32 freestanding, -O3, 336403 bytes, 12200.90 ms, elided=829, emitted=1399, LEAN 2406/3835)",
+      "wasm_tests": 12
     },
     "2": {
       "commands": [
+        "laser test redirect.lsrk --target=native64",
         "source oracle/collect.sh",
         "cargo test --offline --locked --tests",
         "source oracle/run.sh",
@@ -25,7 +33,7 @@
         "laser test replay.lsrk --target=native64",
         "python3 -u oracle/mutate.py"
       ],
-      "rust_tests": 13,
+      "rust_tests": 21,
       "direct": [
         "14252 formatter vectors, 0 differences",
         "4105 numeric inputs x 4 modes",
@@ -81,10 +89,15 @@
         "fmt-zh": 448
       },
       "total_vectors": 26824,
-      "three_arm_core": 10,
-      "three_arm_tests": 411,
-      "mutations": 34,
+      "three_arm_redirect": 2,
+      "three_arm_core": 12,
+      "three_arm_tests": 413,
+      "mutations": 39,
       "refused": [
+        "refused vec_fmt-en days+719468",
+        "refused vec_fmt-en if bits!=0: d.point=d.point+2",
+        "refused vec_fmt-de hour+11",
+        "refused vec_fmt-en magnitude+1-shown",
         "refused vec_bounds if parent.depth>64:",
         "refused vec_wire if table!=CE_BAD and arg>=",
         "refused vec_wire ^0x8000000000000000",
@@ -92,6 +105,10 @@
         "refused vec_link operand=1",
         "refused vec_routes if id==11:",
         "refused vec_traps past 64 levels",
+        "refused handles delta>=mem[row+2]",
+        "refused rebase v+=shift",
+        "refused rebase state[17]=1",
+        "refused context as_u64(e[9])+1",
         "refused vec_calls ce_trig(raw:, cosine: id==53)",
         "refused vec_calls or (id==47 and x-r>=0.5)",
         "refused vec_calls if x>65536.0: return CE_ITER",
@@ -115,10 +132,7 @@
         "refused vec_lists total=total+f64_from_bits",
         "refused vec_lists size+=s.read_u32_le(p+1)",
         "refused vec_lists as_u64(w.pos)>limit",
-        "refused vec_fmt-en days+719468",
-        "refused vec_fmt-en if bits!=0: d.point=d.point+2",
-        "refused vec_fmt-de hour+11",
-        "refused vec_fmt-en magnitude+1-shown"
+        "refused redirect ignore canonical result"
       ]
     },
     "3": {
@@ -133,7 +147,7 @@
         "format_locales": 6,
         "record": 2,
         "untrusted": 5,
-        "abi": 3
+        "abi": 8
       }
     }
   }

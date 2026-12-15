@@ -1,0 +1,107 @@
+// Bridge output keeps the same digest order as missing_blobs. The host
+// supplies the manifest digest followed by one digest per length.
+@export_abi
+pub fn del_missing_json(seq: u64,hashes: Slice[u8],sizes: Slice[u64],edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if hashes.len%32!=0 or hashes.len/32!=sizes.len+1: return 0
+  var p=del_copy(edit dst:,pos: 0,data: b"{\x22manifest_sha256\x22:\x22")
+  p=del_json_hash(edit dst:,p:,digests: hashes,slot: 0)
+  p=del_copy(edit dst:,pos: p,data: b"\x22,\x22missing_blobs\x22:[")
+  for i in 0..<sizes.len:
+    if i!=0: p=del_copy(edit dst:,pos: p,data: b",")
+    p=del_copy(edit dst:,pos: p,data: b"{\x22bytes\x22:")
+    p=del_decimal(edit dst:,pos: p,v: sizes[i])
+    p=del_copy(edit dst:,pos: p,data: b",\x22sha256\x22:\x22")
+    p=del_json_hash(edit dst:,p:,digests: hashes,slot: i+1)
+    p=del_copy(edit dst:,pos: p,data: b"\x22}")
+  p=del_copy(edit dst:,pos: p,data: b"],\x22sequence\x22:")
+  p=del_decimal(edit dst:,pos: p,v: seq)
+  p=del_copy(edit dst:,pos: p,data: b"}")
+  if p>dst.len: return 0
+  return p
+
+// A release that has already been quarantined cannot be reinstalled.
+// Scan entries 1 through count, stopping on first match or failed read.
+@export_abi
+pub fn del_quarantine(edit index: Slice[u64],count: u64,failed,matched: bool) -> u32:
+  facets no_gc
+  if failed: return 4
+  if matched: return 3
+  if index[0]==count: return 2
+  index[0]+=1
+  return 1
+
+// One transfer attempts to reuse a blob already shipped in the binary.
+// The embedded lookup is lazy. It must not enumerate the remainder after
+// a match. Keep selection outside the writer lease until publication.
+@export_abi
+pub fn del_import(done: u32,failed,present,matched: bool) -> u32:
+  facets no_gc
+  if failed: return 8
+  if done==1:
+    if not present: return 7
+    if not matched: return 1
+  if done==3 and present: return 6
+  return done+1
+
+// Resolve one missing blob against embedded entries. Errors during reuse
+// mean download is required, even if a partial import exists.
+@export_abi
+pub fn del_reuse(done: u32,present,matched: bool) -> u32:
+  facets no_gc
+  if done==1:
+    if not present: return 4
+    if not matched: return 1
+  if done==2 and not present: return 4
+  if done==3 and present: return 5
+  return done+1
+
+// Scan the sorted index once, including after a missing file. Only digest
+// and length errors can be repaired. Reject other verification failures.
+@export_abi
+pub fn del_inspect(edit j: Slice[u32],done,status,n: u32) -> u32:
+  facets no_gc
+  if j.len!=2 or done!=j[0] or done>4: return 7
+  var op=done+1
+  if done==1 and n==0: op=5
+  if done==2 and status==1: op=4
+  if done==3 and status==0: op=2
+  if done==4 or (done==3 and status==0):
+    j[1]+=1
+    op=2
+    if j[1]==n: op=5
+  if status>1: op=6
+  j[0]=op
+  return op
+
+// Record selection cannot cross an installation of the same epoch.
+@export_abi
+pub fn del_checkpoints(done: u32,failed,present,matching: bool,installed,stage: u64) -> u32:
+  facets no_gc
+  if failed: return 8
+  if done==2 and not present: return 6
+  if done==3 and (not present or not matching or installed==stage): return 7
+  return done+1
+
+// Trust state admission and online floor check. The checkpoint must be
+// consistent before a root carried by a newer binary may replace it.
+@export_abi
+pub fn del_store_trust(done: u32,failed,exists,domain,channel,checkpoint: bool,targets,floor,active: u64) -> u32:
+  facets no_gc
+  if failed: return 8
+  if done==1:
+    if not exists: return 5
+    if not domain or not channel: return 6
+  if done==2:
+    if not checkpoint or targets<floor or targets<active: return 7
+    return 4
+  return done+1
+
+// Make sure the K command that acquired an owner also chooses when it is
+// no longer needed. No lease is needed on an embedded-only launch.
+@export_abi
+pub fn del_launch_host(done: u32,failed,attempt: bool) -> u32:
+  facets no_gc
+  if failed: return 5
+  if done==2 and not attempt: return 4
+  return done+1

@@ -1,0 +1,156 @@
+// The caller reuses a bounded window. The low word is the number of
+// bytes consumed. High bits carry retained length and the next request:
+// 0 fill, 1 submit, 2 ignore blank, 3 EOF. Drain through the first LF.
+@export_abi
+pub fn pt_line(buf: Slice[u8], edit saved: Slice[u8], used: u32) -> u64:
+	let cap=as_u32(PT_MAX_JSON_LINE_BYTES)+1
+	if saved.len<cap or used>cap: return 0xffffffffffffffff
+	if buf.len==0 and used==0: return as_u64(3)<<56
+	var n=used
+	var consumed: u32=0
+	var done=buf.len==0
+	for i in 0..<buf.len:
+		if n<cap:
+			saved[n]=buf[i]
+			n+=1
+		consumed+=1
+		if buf[i]==10:
+			done=true
+			break
+	var op: u64=0
+	if done:
+		let end=n
+		for i in 0..<end:
+			let c=saved[n-1]
+			if c!=10 and c!=13: break
+			n-=1
+		op=1
+		if n==0: op=2
+	return (op<<56)|(as_u64(n)<<32)|as_u64(consumed)
+
+@export_abi
+pub fn pt_bytes_valid(s: Slice[u8]) -> bool:
+	return base_validate(s)==as_u64(s.len)
+
+// The engine owns opaque recording handles. Request input, step,
+// observe, or finish without consuming future inputs at the boundary.
+@export_abi
+pub fn pt_record(step,target: u64, pending: bool, enqueue: u64, advanced: bool) -> u32:
+	if advanced: return 3
+	if step>=target: return 4
+	if pending and enqueue<=step: return 1
+	return 2
+
+// Refusal order is significant. Single replay is not a comparison.
+@export_abi
+pub fn pt_capsule(logic,content,expected_logic,expected_content: u64, crashed,compare: bool, start,end,limit: u64) -> u32:
+	if logic!=expected_logic or content!=expected_content: return 1
+	if crashed: return 2
+	if compare and end-start>limit: return 3
+	return 0
+
+// Report a digest only when the failed operation installed the following
+// boundary. A panic may have opened a much earlier checkpoint.
+@export_abi
+pub fn pt_replay(tick,end,installed: u64, failed: bool) -> u32:
+	if failed:
+		if installed==tick+1: return 3
+		return 2
+	if tick<end: return 1
+	return 0
+
+@export_abi
+pub fn pt_detail(has_input,has_state: bool, input_bytes,state_bytes: u64) -> u32:
+	if has_input:
+		if has_state and input_bytes<=1800 and state_bytes<=1800-input_bytes: return 3
+		return 1
+	if has_state: return 2
+	return 0
+
+@export_abi
+pub fn pt_event_difference(a,b: Slice[u8]) -> u32:
+	var x: u32=0
+	var y: u32=0
+	for i in 0..<a.len:
+		if x==a.len or y==b.len: return i
+		let left=a.tail(x+4)
+		let right=b.tail(y+4)
+		let n=a.read_u32_le(x)
+		let m=b.read_u32_le(y)
+		if not pt_equal(a: left.take(n),b: right.take(m)): return i
+		x=x+4+n
+		y=y+4+m
+	return 0
+
+// Reload result bits are outcome, identity change, restart from initial
+// save and presence of a refusal reason.
+@export_abi
+pub fn pt_reload(adopt: u32, changed: bool) -> u32:
+	if adopt==0: return 0
+	var flags: u32=0
+	if changed: flags=4
+	if adopt==1: return flags|1
+	if adopt==2: return flags|18
+	return flags|26
+
+@export_abi
+pub fn pt_held(ticks,limit,actions,done: u64, paused: bool) -> u32:
+	if ticks>limit: return 3
+	if done<actions: return 1
+	if ticks!=0 and not paused: return 2
+	return 0
+
+// Comparison result: 0 unavailable, 1 mismatched, 2 equal. Bit two
+// requests the identity-specific divergence message.
+@export_abi
+pub fn pt_parity(loaded: bool, before,after: u64, identity: bool) -> u32:
+	if loaded and before==after: return 2
+	var result: u32=0
+	if loaded: result=1
+	if identity: result=result|4
+	return result
+
+@export_abi
+pub fn pt_pick(x,y,w,h: u32) -> bool:
+	return x<w and y<h
+
+// Compare ordered frame streams by ordinal, sender and canonical event
+// bytes. Only the first unequal frame contributes to the explanation.
+// Each header carries ordinal, sender tag and event byte length.
+@export_abi
+pub fn pt_frames(a,b: Slice[u8], edit dst: Slice[u64]) -> bool:
+	var x: u32=0
+	var count: u64=0
+	var y: u32=0
+	for i in 0..<a.len:
+		if x==a.len or y==b.len: break
+		let m=a.read_u32_le(x+12)
+		let n=b.read_u32_le(y+12)
+		let left=a.tail(x+16)
+		let right=b.tail(y+16)
+		let same=a.read_u32_le(x+8)==b.read_u32_le(y+8) and pt_equal(a: left.take(m),b: right.take(n))
+		let lhs=a.read_u64_le(x)
+		let rhs=b.read_u64_le(y)
+		let op=gr_merge_frames(has_left: true,has_right: true,left: lhs,right: rhs,same:)
+		if op==3:
+			count+=1
+			x=x+16+m
+			y=y+16+n
+		else:
+			dst[0]=lhs
+			if op==10: dst[0]=rhs
+			dst[1]=0
+			if op==15: dst[1]=as_u64(pt_event_difference(a: left.take(m),b: right.take(n)))
+			dst[2]=as_u64(i)
+			dst[3]=as_u64(op)
+			return true
+	if x==a.len and y==b.len: return false
+	dst[1]=0
+	dst[2]=count
+	if x!=a.len:
+		dst[0]=a.read_u64_le(x)
+		dst[3]=5
+	else:
+		dst[0]=b.read_u64_le(y)
+		dst[3]=10
+	return true

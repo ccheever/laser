@@ -1,0 +1,22 @@
+// The caller holds the leaf. A missing first row gives an empty span.
+// A gap after the first row refuses the read with GS_NONE.
+@export_abi
+pub fn gs_paged_cursor(mask: Slice[u64], start, len, rows: u32) -> GsSpan:
+	if start>=len: return GsSpan(first: 0, count: 0)
+	if (rows!=64 and rows!=512) or mask.len!=rows/64:
+		return GsSpan(first: 0, count: GS_NONE)
+	let row=start%rows
+	let low=row&63
+	if ((mask[row/64]>>low)&1)==0: return GsSpan(first: row, count: 0)
+	var count=rows-row
+	if count>len-start: count=len-start
+	let end=row+count
+	let limit=(end+63)/64
+	let first=row/64
+	for w in first..<limit:
+		var wanted: u64=18446744073709551615
+		if w==row/64: wanted=wanted<<low
+		if w+1==limit and (end&63)!=0:
+			wanted=wanted&((as_u64(1)<<(end&63))-1)
+		if (mask[w]&wanted)!=wanted: return GsSpan(first: row, count: GS_NONE)
+	return GsSpan(first: row, count:)

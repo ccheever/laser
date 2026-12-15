@@ -16,28 +16,23 @@ sample order as Rust. Only the first path to each ordered image survives.
 For native cuts, folder entries and data have separate pending lists. K
 retains inode assignments, lost directory updates, former owners, partial
 writes, projected names and cumulative mask and sampling counts. The
-adapter transports canonical UTF-8 paths. Arbitrary platform PathBuf
-representations have not been established equivalent. Callbacks receive
+adapter transports raw Unix paths. Windows path prefixes and separator
+semantics have not been tested. Callbacks receive
 materialized snapshots. The entry order and contents are checked at the
 output boundary. K keeps each distinct version's bytes and path until
 the call ends. A large image stream can use more memory than Rust's
 reference counting. The biggest native-cut answer was 7,402,943 bytes.
 No peak RSS measurement was taken.
 
-The open Subject interface remains a limitation. The adapter invokes Rust
-open, commit and entries on the supplied writer. K computes the generated
-script, row prefixes, branch seeds, coverage totals, replay fields, ordered
-images, prefix selection, refusal, fence and acknowledgement verdicts and
-finding text. The Rust visitor still maintains checkpoints, drives nested
-repair and commit visits, builds corruption witnesses and chooses which
-branch to revisit. Thus explorer.rs and lib.rs remain partial. The supplied
-test log and format helpers remain Rust oracle code. Prefix harvesting
+The initial adapter retained visitor orchestration in Rust. The current
+request machine replaces that visitor. See the audit section below.
+Prefix harvesting
 includes edits proposed by refused and stale steps to test the pure include
 operation. It does not assert that those steps were accepted.
 
 The disk embeds the small inventory, request and refusal surface needed
-from exact-store-files. utf8.lsrk contains the local validator also used
-by reader. No numbered snapshot was available. The per-file join remains
+from exact-store-files. Both UTF-8 wrappers use base snapshot 002. No numbered store-files
+snapshot was available. The per-file join remains
 needed on dc92ac9b. Public flat integer records do not cover the private
 records containing booleans or calls that take record arenas. The new
 workaround notes confirmed the use of zero-budget arenas, byte literals
@@ -50,7 +45,7 @@ The initial 32 mask widths and 64 scripts passed. Extending the set with
 all 64 length-eight seeds used by the hourly search gave 160 three-way
 and 160 Wasm checks. The mask build approved 11/23 Lean sites. The Wasm
 test build approved 514/549. Disk-only Lean approved 161/343 with 182
-runtime checks. The final native join approved 435/777 with 342 residual.
+runtime checks. The earlier native join approved 435/777 with 342 residual.
 
 The 11 debug disk cases yielded 370 observable prefixes or queries. Native
 comparison matched all 370, including attempted histories, every answer
@@ -60,7 +55,7 @@ witnesses catch the five disk mutations. All three private trace tests passed. T
 and two occurrences of the same row prefix. They also rejected two changes
 to the flush and trace boundaries.
 
-Both original native cases and one supplemental case produced seven ordered
+Before the Unix path extension the original cases and a supplement produced seven
 image streams. All matched natively. Six fit the three-way harness. The
 33-write input produced the oversized stream. A command parameter written
 as edit samples,masked changed only samples in the caller. The answer bytes
@@ -73,7 +68,7 @@ The observer accepted all 30 explorer tests, including the longer search.
 All 175 distinct comparisons passed across optimized native, sanitizers and
 Pilot. They comprise 79 sequences of ordered row prefixes, 78 reports and
 18 findings. Four mutations cover key lengths, coverage totals, replay
-fields and rule text. The adapter passed 41 faults tests
+fields and rule text. The first adapter passed 41 faults tests
 and 42 reader tests. One longer faults case and two longer reader cases
 were ignored in that run. The longer script's
 visitor calls are not replayed end to end in that adapter.
@@ -122,3 +117,81 @@ for the K adapter. Both checksums were 14281984103092240027. The adapter
 copies each result to a vector. K uses a 104-word local array and a
 104-word caller buffer. The counts exclude stack, allocator overhead and
 process RSS.
+
+## Independent audit
+
+The joined programs had no duplicate declarations, unresolved names, nonliteral
+eq_at needles, f32 operations, nonzero arena budgets or unsafe exported arena
+or i64 slices. Wasm tests had at most 160 elements per local array. The new
+checkout supplies snapshot 002. Both crates now use its unchanged text.lsrk.
+The scripts take their tool, target and Rust roots from the environment.
+
+The old Unix path adapter failed test_sf_cuts_6, 7 and 8 with pilot=Ok(0)
+and both native builds returning 0. The original 8/11 became 11/11 after
+switching to component order and retaining raw names. Only the suffix sent
+to the visitor must be UTF-8. Root and ancestor paths can contain arbitrary
+Unix bytes. The host supplies paths in its native byte encoding.
+
+The new sfStep record carries a tag and its payload. The request frame
+retains the corresponding script index. The host owns the actual Subject
+objects, edit arrays and immutable Crash handles. K requests creation,
+commit and observation at specific epochs, and issues nested requests for
+repair refusal, strict probing and reopened acknowledgements. K controls
+the cursor and calculates the prefix floor, witness validation, probe
+key, duplicate suppression, branch text and coverage. The Rust visitor
+body is removed in its entirety. The active explorer binary passed all
+29 active cases in the first integrated trial.
+
+The first build of sf_remember failed with
+`Lean certify gate failed on cut (570 residual site(s)): function 95 failed Lean cutpoint check`.
+Splitting the scan identified the same problem in function 96. Binding
+the base, checking capacity separately and writing four explicit length
+bytes fixed the proof. Unpublished storage lives in a caller-owned slice.
+
+The request adapter now takes its row observation, writer, injected
+refusal, witness and duplicate flags from sf_subject_args. The 55-word
+frame is private to one invocation. The first exploratory hourly process
+was stopped when those requests changed. Only the final version counts.
+The disk borrows immutable command bytes for queries until an operation
+needs mutable state or detailed tracing. sf_driver falls back to the
+complete request history in those cases. All 11 private driver and
+suspension tests passed on three builds and rejected 13 changes.
+
+An initial private short-buffer test produced
+`[LSR0105] argument output of sf_driver: expected MutSlice[u8], found Slice[u8]`.
+It now uses a one-byte caller array. The native fixture runner reported
+`error[E0463]: can't find crate for exact_store_faults` when linked by hand.
+Cargo now runs that collector as a test and passed all four cases. All
+12 ordered streams matched natively. The former mutation of a component
+start to true could move the scan backwards. It hung on the native arm
+and was terminated. Skipping the leading current-directory component
+instead failed the expected comparison. All six native mutations were
+refused.
+
+A running shell was edited to add the standalone build option and failed
+after the disk batches with `unexpected EOF while looking for matching
+double quote`. The remaining commands were rerun individually. The
+evidence combines those stages with the earlier successful batches. The
+file now parses as a single script. The same environment supplies all
+tool, Rust tree, build and cache locations.
+
+## Final proof
+
+The full build passed from an empty cache with RUST_TREE unset. Lean
+approved 708/1272 sites and left 564 checked at runtime. The adapter
+passed 11 debug disk cases and all 41 active release cases. The unmodified
+reader dependent passed 42 active tests with two longer tests ignored.
+An additional comparison matched all 133 ordered report and replay
+vectors on the active explorer inputs. The original ignored explorer
+test passed through the K adapter in 387.52 seconds. All eight aggregate
+counts matched the independent Rust recordings for the 64 generated
+seeds and two authored scripts. Exhaustive script coverage was 2,492
+points and 13,580 images. Sampled script coverage was 42 points and
+33,427 images. Recovery covered 1,061,907 points and 2,365,426 images,
+all exhaustive. The individual nested visits were checked by the test.
+The eight totals are an aggregate comparison only.
+
+The suite caught 32 mutations including the component, trace, checkpoint,
+writer, replay and refusal changes. The remaining evidence limits are the
+two large outputs outside the Pilot budget and the arena runtime on Wasm.
+Unix semantics are the hosted target. No Windows integration ran.

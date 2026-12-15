@@ -36,3 +36,49 @@ running rows and reclamation. Stage before changing the published serial.
 A failed read discards pending edits and leaves the published index available.
 Detach a shared root before writing. The host supplies storage for K loans
 and owns the lifecycle of the enclosing simulation.
+
+## Running
+
+Run `./check.sh build` with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR
+and CARGO_TARGET_DIR set. It needs no Rust source. It rebuilds the math
+expander and checks the committed sampling.lsrk before building native
+and Wasm libraries with Lean. Edit sampling.def to change sampling.
+Use the expander in the build output directory to regenerate the checked
+source. Node runs the Wasm tools. Set COMPILER_PIN outside a coordinated
+checkout to record the compiler revision instead of a binary hash.
+
+Set RUST_TREE to the Exact3 checkout and run `./check.sh` to recreate
+[evidence](evidence.json). The check uses the workspace Bun pin when
+available. Allow several minutes for Pilot and the full Cargo suites.
+The printed scratch directory holds generated vectors, ABI bindings,
+mutant outputs and the isolated integration copy. Run `./check.sh bench`
+for ten pairs of 1,817,856 fraction calls. Times are ns. Linux peak RSS
+includes harness and launcher costs.
+
+## Boundaries
+
+K owns the deadline store and all decisions about rows, serials, work and
+capacity. [The call sequence](NOTES.md) specifies how to preserve an
+unpublished transaction across a larger storage loan. A trap invalidates
+the job. Only trusted, initialized root and batch buffers are inputs.
+A caller can retain no row cursor across mutation. There is no global
+registry or persistent host address.
+
+The adapter supplies backing storage, Rc uniqueness, registration and
+look traversal in Rust. It turns K offsets into owned diagnostic values.
+The tests that compile the original shader source independently can still
+read that source. The integrated library resolves the sampling module to
+ABI calls and takes its text constant from the K expander. The rest of
+core and the dependent are ordinary Rust. Test-only projections of Looks
+do not count as a port of that group.
+
+## Scaffolding
+
+The differential harness, benchmark, generators, receipts and K tests
+directly under oracle/ contain 1,568 source lines. The forwarding adapter
+under oracle/adapter/ contains 298 lines. The check driver adds 45 lines.
+These counts exclude generated build output, pinned data and production K.
+The [frame vectors](oracle/frames.csv) include a digest of every staged and
+running row. [Phase ranges](oracle/ranges.txt) list duration, curve tag and
+the four Rust answer words at the end, start, prior phase and Step boundary.
+For unqueried positions the record uses zero padding.

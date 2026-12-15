@@ -1,0 +1,83 @@
+fn cc_reachable(edit h: Slice[u32],edges,x,y: u32) -> bool:
+	facets no_gc, fuel
+	var pending=cc_pair(edit h:, a: x, b: 0)
+	var seen: u32=0
+	while pending!=0 and h[2]==0:
+		let key=h[pending]
+		if cc_eq(h:, a: key, b: y): return true
+		pending=h[pending+1]
+		if cc_find(h:, rows: seen, name: key)!=0: continue
+		seen=cc_pair(edit h:, a: cc_pair(edit h:, a: key, b: 0), b: seen)
+		var it=edges
+		while it!=0 and h[2]==0:
+			let row=h[it]
+			if cc_eq(h:, a: h[row], b: key): pending=cc_pair(edit h:, a: h[row+1], b: pending)
+			if cc_eq(h:, a: h[row+1], b: key): pending=cc_pair(edit h:, a: h[row], b: pending)
+			it=h[it+1]
+	return false
+
+fn cc_finite(h: Slice[u32],st,name: u32) -> bool:
+	facets no_gc, fuel
+	let d=cc_find(h:, rows: h[st], name:)
+	return d==0 or h[d+1]!=0
+
+fn cc_prove(edit h: Slice[u32],edit check: Slice[u32],edit tmp: Slice[u8],edit errors: Slice[u8],base,goal,ob: u32) -> u32:
+	facets no_gc, fuel
+	let st=cc_clone(edit h:, a: base, n: 8)
+	if h[2]!=0: return 0
+	if cc_assume(edit h:, st:, expr: goal, negated: 1)==0 or h[2]!=0: return 0
+	var seen: u32=0
+	var it=cc_reverse(edit h:, x: h[st+2])
+	while it!=0 and h[2]==0:
+		let row=h[it]
+		let prev=cc_find(h:, rows: seen, name: h[row])
+		if prev!=0 and h[prev+1]!=h[row+1]: return cc_check(edit h:, edit check:, edit tmp:, edit errors:, st:, ob:, kind: 1, a: h[row])
+		seen=cc_pair(edit h:, a: row, b: seen)
+		it=h[it+1]
+	it=cc_reverse(edit h:, x: h[st+4])
+	while it!=0 and h[2]==0:
+		let row=h[it]
+		let x=h[row]
+		let y=h[row+1]
+		if cc_finite(h:, st:, name: x) and cc_finite(h:, st:, name: y) and cc_reachable(edit h:, edges: h[st+3], x:, y:): return cc_check(edit h:, edit check:, edit tmp:, edit errors:, st:, ob:, kind: 2, a: row)
+		it=h[it+1]
+	let witness=cc_solve(edit h:, ineqs: h[st+1])
+	if witness==0: return cc_named(edit h:, left: b"could not certify `", a: ob, right: b"`")
+	return cc_check(edit h:, edit check:, edit tmp:, edit errors:, st:, ob:, kind: 0, a: witness)
+
+fn cc_index(edit h: Slice[u32],prefix: u32,sep: Slice[u8],i: u32) -> u32:
+	facets no_gc, fuel
+	return cc_cat(edit h:, a: cc_wrap(edit h:, left: b"", a: prefix, right: sep), b: cc_decimal(edit h:, x: as_u64(i)))
+
+fn cc_prove_all(edit h: Slice[u32],edit check: Slice[u32],edit tmp: Slice[u8],edit errors: Slice[u8],st,expr,prefix: u32) -> u32:
+	facets no_gc, fuel
+	var stack=cc_pair(edit h:, a: expr, b: 0)
+	var i: u32=0
+	while stack!=0 and h[2]==0:
+		let e=h[stack]
+		stack=h[stack+1]
+		let xs=h[e+3]
+		if h[e]==10 and h[e+1]==11:
+			stack=cc_pair(edit h:, a: h[xs+2], b: stack)
+			stack=cc_pair(edit h:, a: h[xs+1], b: stack)
+			continue
+		let ob=cc_index(edit h:, prefix:, sep: b"::c", i:)
+		i+=1
+		if h[e]==10 and h[e+1]==5:
+			// Both probe calls count even when the first one fails.
+			let p=cc_clone(edit h:, a: st, n: 8)
+			if h[2]!=0: return 0
+			let a=cc_eval(edit h:, st: p, expr: h[xs+1])
+			h[3]=0
+			let b=cc_eval(edit h:, st: p, expr: h[xs+2])
+			h[3]=0
+			if h[a]==1 and h[b]==1:
+				let sub=cc_clone(edit h:, a: e, n: 5)
+				if h[2]!=0: return 0
+				h[sub+1]=8
+				if cc_prove(edit h:, edit check:, edit tmp:, edit errors:, base: st, goal: sub, ob: cc_wrap(edit h:, left: b"", a: ob, right: b"::le"))==0: return 0
+				h[sub+1]=10
+				if cc_prove(edit h:, edit check:, edit tmp:, edit errors:, base: st, goal: sub, ob: cc_wrap(edit h:, left: b"", a: ob, right: b"::ge"))==0: return 0
+				continue
+		if cc_prove(edit h:, edit check:, edit tmp:, edit errors:, base: st, goal: e, ob:)==0: return 0
+	return 1

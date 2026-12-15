@@ -60,7 +60,7 @@ def build():
 def oracle():
     os.environ["CARGO_PKG_NAME"]=package
     for name,file in [("MODELS","mesh/tests/meshes.rs"),("REFUSAL","mesh/src/refusal.rs")]:
-        body=(game/file).read_text().split("fn meshes(")[0]
+        body=(game/file).read_text()
         dest=work/(name+".rs")
         dest.write_text(body.replace("//!","//"))
         os.environ[name]=str(dest)
@@ -112,7 +112,7 @@ def cargo_tests(root,pkg):
     counts=re.findall(r"test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored;",r.stdout)
     result=dict(zip(["passed","failed","ignored"],[sum(map(int,col)) for col in zip(*counts)]))
     if r.returncode or not counts:
-        result["error"]=clean(r.stdout[-2000:])
+        result["error"]=clean(r.stdout)[-2700:]
     print(pkg,result,flush=True)
     return result
 

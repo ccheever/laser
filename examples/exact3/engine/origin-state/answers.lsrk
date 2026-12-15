@@ -153,6 +153,8 @@ fn os_settle(edit h:Arena[u32], head,why:u32) -> bool:
 fn os_answer(edit h:Arena[u32], answer:u32, current:bool) -> bool:
 	h[OS_LOG]=0
 	let k=h[answer]
+	h[OS_WHAT]=40+k
+	if k==11 and h[answer+4]==0: h[OS_WHAT]=49
 	let head=h[answer+2]
 	let data=h[answer+3]
 	let ask=h[OS_ASK]

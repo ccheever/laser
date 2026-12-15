@@ -1,0 +1,140 @@
+"""Build outside the source tree. No production K is generated from Rust."""
+import collections
+import hashlib
+import json
+import os
+import platform
+import re
+import shutil
+import struct
+import subprocess
+import sys
+from pathlib import Path
+
+root = Path.cwd()
+env = os.environ
+work = Path(env["work"]).resolve()
+rust = Path(env["RUST_TREE"]).resolve()
+ref = work/"ref"
+abi = work/"abi"
+laser = env["LASER"]
+commands = collections.defaultdict(list)
+bench = sys.argv[1:] == ["bench"]
+rung = "1"
+
+
+def run(*args, cwd=work, reject=False):
+    cmd = [str(a) for a in args]
+    label = " ".join(cmd).replace(laser, "laser").replace(str(work), "$work").replace(str(root), ".").replace(env["CARGO_TARGET_DIR"], "$CARGO_TARGET_DIR")
+    commands[rung].append(label)
+    print(label, file=sys.stderr, flush=True)
+    p = subprocess.run(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    if reject:
+        if p.returncode and '"ok":false' in p.stdout and '"failed":0' not in p.stdout:
+            return p.stdout
+    elif not p.returncode:
+        return p.stdout
+    print(p.stdout[-5000:], file=sys.stderr)
+    raise SystemExit("unexpected result: "+label)
+
+
+def join(paths):
+    return "\n".join((root/p).read_text() for p in paths)
+
+
+production = join(["vendor/layout/api/shared.lsrk", "types.lsrk", "templates.lsrk", "table.lsrk","leaf.lsrk","modal.lsrk","inline.lsrk","terminal.lsrk","math.lsrk","vendor/base/003/text.lsrk","text_edit.lsrk"])
+(work/"cl.lsrk").write_text(production)
+proof = {}
+for target in ("native64", "wasm32"):
+    output = run(laser,"verify","cl.lsrk","--target="+target,"--lean")
+    (work/(target+".verify")).write_text(output)
+    ok,total = map(int,re.search(r"LEAN CHECKED .*? (\d+)/(\d+) sites Lean-certified", output).groups())
+    proof[target] = {"approved":ok,"residual":total-ok}
+run(laser,"build","cl.lsrk","--target=native64","--release","--lean","--emit-abi","abi","--static-lib","abi/libcl.a")
+run("rustc","--edition","2021","-O","--crate-type","rlib","--crate-name","cl_abi","abi/cl.rs","-Lnative=abi","-lstatic=cl","--out-dir","abi")
+rung = "2"
+if not ref.exists():
+    shutil.copytree(rust,ref,symlinks=True,ignore=shutil.ignore_patterns(".git","target"))
+crate = Path("engine/core-layout")
+src = ref/crate/"src"
+original = rust/crate/"src"
+def put(path, data):
+    if not path.exists() or path.read_text()!=data:
+        path.write_text(data)
+put(src/"templates.rs", (original/"templates.rs").read_text()+"""
+pub fn reference(t: &[Track], rem: f32) -> (Vec<GridTrackSize>, Option<GridAutoRepeat>) {
+    resolve_tracks(t, rem)
+}
+""")
+fixture = (rust/crate/"tests/generated/mod.rs").read_text()
+columns = re.search(r'let columns = (\[Track::Size.*?\]);', fixture)[1]
+(src/"bin").mkdir(exist_ok=True)
+put(src/"lib.rs",(original/"lib.rs").read_text()+"\npub use table::{group,placement};pub use leaf::leaf_policy;pub use modal::scroll;pub use inline::font_index;pub use text_edit::{copy_trace,comparison};\n")
+put(src/"table.rs",(original/"table.rs").read_text()+"\n"+join(["oracle/table.rs"]))
+for module in ["inline","leaf","modal","terminal"]:
+    name=module+".rs"
+    access=join(["oracle/"+name])
+    if module=="terminal":
+        access=join(["oracle/adapter/terminal.rs"]).split("pub(crate) fn quantize")[0]+access
+    put(src/name,(original/name).read_text()+"\n"+access)
+put(src/"text_edit.rs",(original/"text_edit.rs").read_text()+"\n"+join(["oracle/text.rs"]))
+sparse = (rust/crate/"tests/table_sparse_grid.rs").read_text()
+cells = re.findall(r"let td\d = add_cell\(t, r(\d), (.*?), (.*?)\)\?;",sparse)
+assert len(cells)==6 and sparse.count("for _ in 0..200")==2
+def span(v):
+    return 1 if v=="None" else int(v[5:-1])
+put(src/"bin/sparse.in", str([4]+[x for r,c,h in cells for x in [int(r),span(c),span(h)]]))
+put(src/"bin/columns.in",columns)
+put(src/"bin/record.rs",join(["oracle/record.rs","oracle/geometry.rs","oracle/math.rs","oracle/text_cases.rs","oracle/adapter/font.rs","oracle/adapter/tracks.rs"])+
+    "\nuse exact_layout::{GridAutoRepeat,AuthoredPercentage};\n")
+run("cargo","rustc","--offline","--locked","--release","-p","exact-core-layout","--bin","record",
+    "--","--extern","cl_abi="+str(abi/"libcl_abi.rlib"),cwd=ref)
+exe = Path(env["CARGO_TARGET_DIR"])/"release/record"
+if bench:
+    print(run(exe,"bench"),end="")
+    sys.exit()
+vectors = run(exe)
+(work/"vectors.txt").write_text(vectors)
+if (root/"oracle/vectors.txt").read_text()!=vectors:
+    raise SystemExit("oracle changed, inspect $work/vectors.txt")
+suite=production+"\n"+join(["oracle/text_replay.lsrk","oracle/replay.lsrk"])
+common=suite
+cases=collections.defaultdict(list)
+counts=collections.Counter()
+for index,line in enumerate(vectors.splitlines()):
+    words=list(map(int,line.split()))
+    assert len(words)==3+words[1]+words[2] and max(words[1:3])<=1024
+    counts[words[0]]+=1
+    data=struct.pack("<"+"I"*len(words),*words)
+    literal="".join(f"\\x{x:02x}" for x in data)
+    case=f'\npub fn test_cl_{index}() -> bool:\n\tfacets fuel\n\treturn cl_case(b"{literal}")\n'
+    suite+=case
+    cases[words[0]].append(case)
+(work/"replay.lsrk").write_text(suite)
+tests=json.loads(run(laser,"test","replay.lsrk","--target=native64","--json"))
+assert tests["ok"] and len(tests["arms"])==3 and tests["passed"]>sum(counts.values())
+run(laser,"build","replay.lsrk","--target=wasm32","--release","--lean","-o","replay.wasm")
+wasm=int(run("node",root/"oracle/wasm.cjs","replay.wasm"))
+assert wasm==tests["passed"]
+mutations={}
+for line in (root/"oracle/mutations.txt").read_text().splitlines():
+    if line.startswith("#"):
+        ops=list(map(int,line[1:].split()))
+        continue
+    name,a,b=line.split(" | ")
+    assert production.count(a)==1,(name,a)
+    mutant=common.replace(a,b,1)+"".join(test for op in ops for test in cases[op])
+    (work/"bad.lsrk").write_text(mutant)
+    bad=json.loads(run(laser,"test","bad.lsrk","--target=native64","--json",reject=True))
+    assert bad["failed"]>0 and bad["failed"]+bad["passed"]==mutant.count("pub fn test_cl_")
+    mutations[name]=bad["failed"]
+    print(name,bad["failed"],file=sys.stderr)
+del tests["elapsed_ms"]
+result=dict(rust=env["EXACT3_PIN"],laser=env["K_PIN"],host=platform.platform(),
+            k_sha256=hashlib.sha256(production.encode()).hexdigest(),
+            rungs={"1":dict(commands=commands["1"],lean=proof),
+                   "2":dict(commands=commands["2"],vectors=counts,tests=tests,
+                            wasm=wasm,mutants_failed_cases=mutations),
+                   "3":dict(commands=[],passed=0)})
+(root/"evidence.json").write_text(json.dumps(result,indent=2)+"\n")
+print(tests,proof,counts,wasm,len(mutations))

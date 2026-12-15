@@ -1,8 +1,5 @@
 // One writer, one label table and one patch list per body. Labels store
 // position+1 so that zero remains unplaced even at byte zero.
-record PlanCodePatch:
-	at: u32
-	label: u32
 
 fn plan_asm_new() -> PlanAsm:
 	facets no_gc

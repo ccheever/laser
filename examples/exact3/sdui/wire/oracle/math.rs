@@ -78,6 +78,18 @@ pub fn capture() {
         body: Box::new(Frac { num: a(), den: b() }),
         index: Some(b()),
     };
+    let ident=|c:&str| Box::new(Ident(c.into()));
+    for size in [0x418d609a,0x4149e390,0x41b08213,0x424821d2,0x42c8cf55] {
+        let size=f32::from_bits(size);
+        sample(Sub{base:ident("m"),sub:ident("i")},size,true);
+        sample(Row(vec![
+            Sup{base:a(),sup:b()},
+            SubSup{base:a(),sub:b(),sup:a()},
+            root(),
+            Matrix{rows:vec![vec![root(),*a()],vec![*b()]]},
+            Delimited{open:"[".into(),body:Box::new(Sup{base:b(),sup:a()}),close:"]".into()}
+        ]),size,false);
+    }
     for size in [0.0, 12.5, 17., 106., 210.] {
         sample(
             Row(vec![

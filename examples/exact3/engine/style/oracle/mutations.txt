@@ -1,0 +1,25 @@
+source!=node => source==node
+s.len<72 => s.len<75
+s[end+i]!=digest[i] => s[end+i]==digest[i]
+cells[1]<cells[2] => cells[1]!=cells[2]
+if alias==0: return 3 => if alias==0: return 2
+visits[0]+=2 => visits[0]+=1
+if not es_member(key) => if es_member(key)
+if es_folded(s:, word: => if not es_folded(s:, word:
+if d<best[j] => if d<=best[j]
+if guards!=count => if guards==count
+if state[2]<inputs => if state[2]<=inputs
+seen[arg]=1 => seen[arg]=0
+if cmp<0: hi=mid => if cmp>0: hi=mid
+if applying: return 10 => if applying: return 9
+if chosen!=first => if chosen==first
+if row==75 => if row==76
+if x>255 or n>=bytes.len => if x>=255 or n>=bytes.len
+if action==1: => if action==2:
+if status!=PLAN_OK => if status==PLAN_OK
+if stage==3 and not supplied => if stage==3 and supplied
+if applying==0: return 5 => if applying==0: return 4
+if declaration==0: return 7 => if declaration==0: return 6
+if cells[3]==0: return 9 => if cells[3]==0: return 8
+return 13+event => return 11+event
+as_u32(left)!=as_u32(right) => as_u32(left)==as_u32(right)

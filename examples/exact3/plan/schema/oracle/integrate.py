@@ -1,0 +1,37 @@
+"""Overlay only the build sources. Tests and real dependent stay byte-identical."""
+import os
+import shutil
+
+def integrate(run, work, rust, src):
+    root=work/'workspace'
+    root.mkdir()
+    for child in rust.iterdir():
+        if child.name!='plan':
+            (root/child.name).symlink_to(child)
+    plan=root/'plan'
+    shutil.copytree(rust/'plan',plan)
+    adapter=src/'oracle/adapter'
+    original=(plan/'build.rs').read_text()
+    shape=original[original.index('use serde'):original.index('fn parse_codec')]
+    shape=shape.replace('#[path = "build/rows.rs"]\nmod rows_code;','')
+    assert 'fn ' not in shape
+    (plan/'shape.rs').write_text(shape)
+    (plan/'build/rows.rs').unlink()
+    shutil.copy(adapter/'build.rs',plan)
+    shutil.copy(adapter/'digest.rs',plan/'build')
+    for folder in ['tests','observe','src','tables']:
+        for file in (rust/'plan'/folder).rglob('*'):
+            if file.is_file():
+                assert file.read_bytes()==(plan/file.relative_to(rust/'plan')).read_bytes()
+    os.environ['ROW_BINDINGS']=str(work/'rowsabi/rows.rs')
+    run(3,run(3,'rustup','which','rustc',cwd=rust).strip(),'--edition=2021',
+        '--crate-type=rlib','--crate-name=schema_rows',adapter/'rows.rs',
+        '-L.','-lstatic=schema','-lstatic=rows','-o','libschema_rows.rlib')
+    flags='-Ldependency='+str(work)+' --extern=schema_rows='+str(work/'libschema_rows.rlib')
+    os.environ['RUSTFLAGS']=flags
+    os.environ['RUSTDOCFLAGS']=flags
+    os.environ['CARGO_TARGET_DIR']=str(work/'target')
+    for crate in ['exact-plan','exact-plan-observe']:
+        log=run(3,'cargo','test','--offline','--locked','-p',crate,cwd=root)
+        (work/(crate+'.log')).write_text(log)
+        print('\n'.join(x for x in log.splitlines() if 'test result:' in x))

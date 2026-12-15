@@ -1,0 +1,83 @@
+// Named snapshots are sorted by raw UTF-8 bytes. Row layout is one
+// length-prefixed key, a clock word and the length-prefixed lease table.
+// The ordinal is also the slot of the opaque game checkpoint.
+fn pt_compare_key(a,b: Slice[u8]) -> u32:
+	for i in 0..<a.len:
+		if i==b.len or a[i]>b[i]: return 2
+		if a[i]<b[i]: return 0
+	if a.len<b.len: return 0
+	return 1
+
+fn pt_slot(s,name: Slice[u8], edit info: Slice[u64]) -> bool:
+	var p: u32=0
+	var count: u32=0
+	var found=false
+	var replace=false
+	for i in 0..<s.len:
+		if p==s.len: break
+		let data=s.tail(p+4)
+		let end=pt_after(s:,p: pt_after(s:,p:)+8)
+		if not found:
+			let cmp=pt_compare_key(a: name,b: data.take(s.read_u32_le(p)))
+			if cmp!=2:
+				info[0]=as_u64(i)
+				info[1]=as_u64(p)
+				info[2]=as_u64(p)
+				found=true
+				if cmp==1:
+					info[2]=as_u64(end)
+					replace=true
+		count+=1
+		p=end
+	if not found:
+		info[0]=as_u64(count)
+		info[1]=as_u64(p)
+		info[2]=as_u64(p)
+	info[3]=as_u64(count)
+	return replace
+
+// Success publishes the ordinal, replacement flag and byte count.
+// On short storage the old directory remains the only live version.
+@export_abi
+pub fn pt_save(s,name,leases: Slice[u8], clock,limit: u64, edit dst: Slice[u8], edit info: Slice[u64]) -> u32:
+	if info.len<4 or base_validate(name)!=as_u64(name.len): return 3
+	let replace=pt_slot(s:,name:,edit info:)
+	if not pt_checkpoint(exists: replace,count: info[3],limit:): return 1
+	let start=as_u32(info[1])
+	let end=as_u32(info[2])
+	let need=as_u64(s.len-(end-start))+as_u64(name.len)+as_u64(leases.len)+16
+	info[1]=0
+	if replace: info[1]=1
+	info[2]=need
+	if need>as_u64(dst.len): return 2
+	let pos=pt_append(edit dst:,at: 0,data: s.take(start))
+	let _=pt_put(edit dst:,p: pos,x: name.len)
+	let tick=pt_append(edit dst:,at: pos+4,data: name)
+	let _=pt_put(edit dst:,p: tick,x: as_u32(clock))
+	let _=pt_put(edit dst:,p: tick+4,x: as_u32(clock>>32))
+	let _=pt_put(edit dst:,p: tick+8,x: leases.len)
+	let next=pt_append(edit dst:,at: tick+12,data: leases)
+	let _=pt_append(edit dst:,at: next,data: s.tail(end))
+	return 0
+
+@export_abi
+pub fn pt_open(s,name: Slice[u8], edit info: Slice[u64]) -> bool:
+	if info.len<4 or not pt_slot(s:,name:,edit info:): return false
+	let at=pt_after(s:,p: as_u32(info[1]))
+	info[1]=s.read_u64_le(at)
+	info[3]=info[2]
+	info[2]=as_u64(at+12)
+	return true
+
+@export_abi
+pub fn pt_names(s: Slice[u8], edit dst: Slice[u64]) -> u32:
+	var n: u32=0
+	var p: u32=0
+	for i in 0..<s.len:
+		if p==s.len: break
+		if n==dst.len: return 0xffffffff
+		let end=pt_after(s:,p:)
+		dst[n]=(as_u64(end)<<32)|as_u64(p+4)
+		n+=1
+		p=pt_after(s:,p: end+8)
+	return n

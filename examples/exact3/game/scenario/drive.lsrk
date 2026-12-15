@@ -66,3 +66,84 @@ pub fn sc_histories(history: u32) -> u32:
 	if history==2: return 2
 	if history<=1: return 1
 	return 0
+
+// The host lends core's canonical InputEvent payloads, each preceded by
+// its u32 length and u64 enqueue tick. Lengths are transport-only. Measure
+// the entire publication before writing anything, so a retry is harmless.
+@export_abi
+pub fn sc_encode(args: Slice[u8], seed,logic,content: u64, inputs: Slice[u8], pins: Slice[u64], edit dst: Slice[u8]) -> u32:
+	if pins.len%2!=0: return SC_NONE
+	var size: u64=36+as_u64(args.len)+as_u64(pins.len)*8
+	var count: u32=0
+	var at: u32=0
+	for i in 0..<inputs.len:
+		if at==inputs.len: break
+		if inputs.len-at<12: return SC_NONE
+		let n=inputs.read_u32_le(at)
+		if n>inputs.len-at-12: return SC_NONE
+		size+=8+as_u64(n)
+		count+=1
+		at+=12+n
+	if size>=as_u64(SC_NONE): return SC_NONE
+	if size>as_u64(dst.len): return as_u32(size)
+	var st: FixedArray[u32,2]=fixed_new()
+	let _=base_write_le(edit dst:,edit state: st.as_mut_slice(),x: as_u64(args.len),n: 4)
+	let _=base_append(s: args,edit dst:,edit state: st.as_mut_slice())
+	let _=base_write_le(edit dst:,edit state: st.as_mut_slice(),x: seed,n: 8)
+	let _=base_write_le(edit dst:,edit state: st.as_mut_slice(),x: logic,n: 8)
+	let _=base_write_le(edit dst:,edit state: st.as_mut_slice(),x: content,n: 8)
+	let _=base_write_le(edit dst:,edit state: st.as_mut_slice(),x: as_u64(count),n: 4)
+	at=0
+	for i in 0..<count:
+		let n=inputs.read_u32_le(at)+8
+		let tail=inputs.tail(at+4)
+		let _=base_append(s: tail.take(n),edit dst:,edit state: st.as_mut_slice())
+		at+=n+4
+	let _=base_write_le(edit dst:,edit state: st.as_mut_slice(),x: as_u64(pins.len/2),n: 4)
+	for i in 0..<pins.len:
+		let _=base_write_le(edit dst:,edit state: st.as_mut_slice(),x: pins[i],n: 8)
+	if st[1]!=0 or st[0]!=as_u32(size): return SC_NONE
+	return st[0]
+
+@export_abi
+pub fn sc_drive_message(code: u32, tick: u64, left,right: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if not gd_utf8(left) or not gd_utf8(right): return SC_NONE
+	if code==1: return sc_expand(pattern: b"scenario has no start; construct it with `Scenario::new`",a: tick,b: 0,key: left,detail: right,scope: b"",edit dst:)
+	if code==2: return sc_expand(pattern: b"portable drive needs a new-world start; use arguments and seed",a: tick,b: 0,key: left,detail: right,scope: b"",edit dst:)
+	if code==3: return sc_expand(pattern: b"portable drive cannot wait; use a fixed tick count",a: tick,b: 0,key: left,detail: right,scope: b"",edit dst:)
+	if code==4: return sc_expand(pattern: b"view \x01 is absent",a: tick,b: 0,key: left,detail: right,scope: b"",edit dst:)
+	if code==5: return sc_expand(pattern: b"the save made at tick \x01 did not load back: \x03",a: tick,b: 0,key: left,detail: right,scope: b"",edit dst:)
+	if code==10: return sc_expand(pattern: b"drive pins must be nonempty and increasing; add ordered ticks",a: tick,b: 0,key: left,detail: right,scope: b"",edit dst:)
+	if code==11: return sc_expand(pattern: b"drive inputs must be ordered by enqueue tick; order the script",a: tick,b: 0,key: left,detail: right,scope: b"",edit dst:)
+	if code==12: return sc_expand(pattern: b"drive pin input cursor is invalid; encode the scenario again",a: tick,b: 0,key: left,detail: right,scope: b"",edit dst:)
+	if code==13: return sc_expand(pattern: b"drive skipped input at tick \x01",a: tick,b: 0,key: left,detail: right,scope: b"",edit dst:)
+	if code==14: return sc_expand(pattern: b"drive paused at tick \x01; resume it",a: tick,b: 0,key: left,detail: right,scope: b"",edit dst:)
+	if code==16: return sc_expand(pattern: b"drive pin precedes one of its inputs; encode the scenario again",a: tick,b: 0,key: left,detail: right,scope: b"",edit dst:)
+	return SC_NONE
+
+// The first opening of Restarted is discarded. A returned 1 means a
+// fresh world, 2 a load at every boundary, 3 an existing save. A failed
+// host operation ends the session without publishing any saved prefix.
+@export_abi
+pub fn sc_open_drive(history,finished: u32, ok: bool) -> u32:
+	if not ok: return 4
+	if history==3:
+		if finished==0: return 3
+		return 0
+	let runs=sc_histories(history)
+	if runs==0 or finished>runs: return SC_NONE
+	if finished==runs: return 0
+	if history==1: return 2
+	return 1
+
+@export_abi
+pub fn sc_start_drive(present,new_world: bool) -> u32:
+	if not present: return 1
+	if not new_world: return 2
+	return 0
+
+@export_abi
+pub fn sc_view_index(ids: Slice[u32], id: u32) -> u32:
+	for i in 0..<ids.len:
+		if ids[i]==id: return i
+	return SC_NONE

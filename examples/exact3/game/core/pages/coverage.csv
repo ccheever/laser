@@ -1,14 +1,14 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/core/src/paged.rs,555,src,partial,2,registration.lsrk,validator only
-game/core/src/paged/stream.rs,59,src,untouched,0,,pages
-game/core/src/paged_index.rs,478,src,untouched,0,,pages
-game/core/tests/paged.rs,409,test,untouched,0,,pages
-game/core/tests/paged/registration.rs,54,test,replayed,2,registration.lsrk,all declarations and missing validator mutation
-game/core/tests/paged_bulk.rs,102,test,untouched,0,,pages
-game/core/tests/paged_comparison.rs,283,test,untouched,0,,pages
-game/core/tests/paged_difference.rs,120,test,untouched,0,,pages
-game/core/tests/paged_edit_work.rs,145,test,untouched,0,,pages
-game/core/tests/paged_identity.rs,249,test,untouched,0,,pages
-game/core/tests/paged_range.rs,116,test,untouched,0,,pages
-game/core/tests/paged_set.rs,314,test,untouched,0,,pages
-game/core/tests/paged_unwind.rs,217,test,untouched,0,,pages
+game/core/src/paged.rs,555,src,partial,3,registration.lsrk map.lsrk rows.lsrk policy.lsrk canonical.lsrk changes.lsrk retain.lsrk,Integrated validation and typed edit policy. Numeric map differential. Generic Data and store orchestration remain Rust
+game/core/src/paged/stream.rs,59,src,complete,3,stream.lsrk policy.lsrk,K requests comparison or guard effects and controls seek fallback writes and poison
+game/core/src/paged_index.rs,478,src,complete,3,pool.lsrk index.lsrk cursor.lsrk walk.lsrk,K owns pages and all tree decisions. Adapter lends typed key cells and answers ordering requests
+game/core/tests/paged.rs,409,test,replayed,2,map.lsrk policy.lsrk oracle/store.lsrk,Original suite plus common prefix projection for store-only case
+game/core/tests/paged/registration.rs,54,test,replayed,3,registration.lsrk,All four declarations and missing validation
+game/core/tests/paged_bulk.rs,102,test,replayed,3,index.lsrk cursor.lsrk,Original insert replace pop and work cases
+game/core/tests/paged_comparison.rs,283,test,replayed,3,walk.lsrk policy.lsrk,Original seeded histories plus stored keys and sharing
+game/core/tests/paged_difference.rs,120,test,replayed,2,walk.lsrk policy.lsrk oracle/store.lsrk,Original suite plus vector and diagnostic projection for store-only cases
+game/core/tests/paged_edit_work.rs,145,test,replayed,3,index.lsrk pool.lsrk,Original retained and unretained paths and seeds
+game/core/tests/paged_identity.rs,249,test,replayed,3,index.lsrk registration.lsrk,Original fixture and structural phases. Engine layout registry remains Rust
+game/core/tests/paged_range.rs,116,test,replayed,3,cursor.lsrk stream.lsrk,All probes and hint relocation cases
+game/core/tests/paged_set.rs,314,test,replayed,3,index.lsrk walk.lsrk,Original model and path work bounds including root split
+game/core/tests/paged_unwind.rs,217,test,replayed,3,cursor.lsrk policy.lsrk,Original comparator and allocation sweeps plus 685 ordered operand pairs. Rust delivers panic

@@ -1,0 +1,9 @@
+file	line	was	became	reason
+js.lsrk	6	0	1	Mode 5 ignores frac. Only mode 3 reads it, for fixed precision.
+lib.lsrk	43	<	<=	The predicates differ only at signed zeros. Truncation of either +0.5 or -0.5 gives zero points and both zeros compare equal.
+text.lsrk	58	>	>=	When places equals frac the additional assignment stores the value already in places. Other branches are unchanged.
+digits.lsrk	55	<	<=	They differ only for zero factor, whose remainder is zero. The second conjunct excludes it.
+digits.lsrk	111	digits==limit	false	A carry past all nines requires the upper interval endpoint to admit 10^point. Initial normalization excludes precisely that endpoint. See the bound in AUDIT-RESPONSE.md.
+decimal.lsrk	97	<	<=	At equality the extra assignment sets e to its existing value.
+decimal.lsrk	98	<	<=	At e zero both branches shift by zero. num_shift returns the original live count and leaves every limb unchanged.
+decimal.lsrk	328	>=	>	Scale -27 takes the exact long division path instead. Both paths round the same rational to nearest even, and the fast path already defers ambiguous midpoints. See AUDIT-RESPONSE.md.

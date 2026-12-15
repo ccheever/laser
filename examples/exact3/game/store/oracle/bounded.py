@@ -4,6 +4,23 @@ import re
 
 
 def storage(source):
+    source = source.replace('while text.len>end:\n\t\tinvariant text.len>=end\n\t\ttext.pop()',
+                            'if text[0]>end: text[0]=end')
+    source = source.replace('Arena[GsTie]', 'Slice[u32]').replace('Arena[u8]', 'Slice[u32]')
+    source = source.replace('ties.len', 'ties[0]').replace('text.len', 'text[0]')
+    source = source.replace('ties.at(slot)', 'gs_note_get(ties:, slot:)')
+    source = source.replace('ties.at(i)', 'gs_note_get(ties:, slot: i)')
+    source = source.replace('text.at(key.first+j)', 'as_u8(text[1+key.first+j])')
+    source = source.replace('ties.push(tie)', 'gs_note_push(edit ties:, tie:)')
+    source = source.replace('text.push(key[i])', 'gs_key_push(edit text:, byte: key[i])')
+    source = source.replace('text.pop()', 'text[0]-=1').replace('ties.pop()', 'ties[0]-=1')
+    source = source.replace('counts.len', 'as_u32(counts[0])')
+    source = source.replace('counts.push(0)', 'gs_count_push(edit counts:)')
+    source = source.replace('counts.pop()', 'counts[0]-=1')
+    source = source.replace('counts.at(count)', 'counts[count+1]')
+    source = source.replace('counts.at(i)', 'counts[i+1]')
+    source = source.replace('counts[count]=', 'counts[count+1]=')
+    source = source.replace('counts[i]=', 'counts[i+1]=')
     # Caller buffers have a length header. Only translate the storage
     # primitives. Every branch of the actual transition stays in the source.
     source = source.replace('Arena[GsHold]', 'Slice[u32]').replace('Arena[', 'Slice[')
@@ -28,13 +45,17 @@ def storage(source):
 
 def fixture(body):
     # Only the root test function creates storage. A helper accepts the loan.
-    for key, size in [('slots', 1026), ('stack', 28), ('terms', 21)]:
+    for key, size in [('slots', 1026), ('stack', 28), ('terms', 21), ('text', 2049), ('ties', 225), ('counts', 40)]:
         local = re.search(r'var '+key+r': Arena\[(\w+)\]=arena_new\((\d+)\)', body)
         if not local:
             continue
         elem, budget = local.groups()
         if int(budget):
             size = 1 + int(budget)//8
+        if key in ('ties', 'text'):
+            elem = 'u32'
+            body = body.replace(f'{key}.len', f'{key}.at(0)')
+            body = body.replace(f'gs_compare_tie(ties:, {key}:,', f'gs_compare_tie(ties:, {key}: {key}.as_slice(),')
         body = body.replace(local[0], f'var {key}: FixedArray[{elem.replace("GsHold","u32")}, {size}]=fixed_new()')
         body = body.replace(f'edit {key}:', f'edit {key}: {key}.as_mut_slice()')
         body = body.replace(f'({key}:,', f'({key}: {key}.as_slice(),')
@@ -42,11 +63,12 @@ def fixture(body):
 
 
 def bounded(group, src, tests):
-    helpers = (Path(group)/'bounded.lsrk').read_text()
+    root = {'page': 'base/page', 'holds': 'holds', 'ties': 'base'}[group]
+    helpers = (Path(root)/'bounded.lsrk').read_text()
     code = helpers + '\n' + storage(src)
     cases = ''.join(map(fixture, re.split(r'(?=^(?:pub )?fn )', tests, flags=re.M)))
-    if group == 'holds':
-        cases += '\n' + Path('oracle/holds/capacity.lsrk').read_text()
+    if group in ('holds', 'ties'):
+        cases += '\n' + (Path('oracle')/group/'capacity.lsrk').read_text()
     cases = cases.replace('pub fn test_gs_', '@export_abi\npub fn test_gs_')
     assert 'arena_new' not in cases
     return code, cases

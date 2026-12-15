@@ -1,0 +1,67 @@
+// The writer commits whole chunks. Nested bodies have no leading zero.
+
+fn gd_refusal(edit dst: Slice[u8], pos: u32, code: Slice[u8], nested: bool) -> u32:
+	if not gd_utf8(code): return GD_NONE
+	var tag: u64=0
+	if nested: tag=5
+	let p=gd_put(edit dst:, at: pos, kind: 1, bits: tag)
+	return gd_copy(edit dst:, at: p, src: code)
+
+fn gd_argument(edit dst: Slice[u8], pos, tag: u32, bits: u64, data: Slice[u8]) -> u32:
+	if tag==0 or tag>7 or tag==5: return GD_NONE
+	if tag==3 and not gd_utf8(data): return GD_NONE
+	let p=gd_put(edit dst:, at: pos, kind: 1, bits: as_u64(tag))
+	if tag==3 or tag==6:
+		let start=gd_len(edit dst:, at: p, size: as_u64(data.len))
+		return gd_copy(edit dst:, at: start, src: data)
+	if tag==2: return gd_put(edit dst:, at: p, kind: 3, bits:)
+	return gd_put(edit dst:, at: p, kind: 4, bits:)
+
+fn gd_raised(edit dst: Slice[u8], size: u32) -> u32:
+	if size>1024 or size>dst.len: return gd_copy(edit dst:, at: 0, src: b"E0002")
+	return size
+
+@export_abi
+pub fn gd_raise(edit dst: Slice[u8], id: u32, a, b: u64, text: Slice[u8]) -> u32:
+	var p: u32=GD_NONE
+	if id==10: p=gd_refusal(edit dst:, pos: 0, code: b"E0010", nested: false)
+	if id==11: p=gd_refusal(edit dst:, pos: 0, code: b"E0011", nested: false)
+	if id==12: p=gd_refusal(edit dst:, pos: 0, code: b"E0012", nested: false)
+	if id==1201: p=gd_refusal(edit dst:, pos: 0, code: b"E1201", nested: false)
+	if id==1202: p=gd_refusal(edit dst:, pos: 0, code: b"E1202", nested: false)
+	if id==1203: p=gd_refusal(edit dst:, pos: 0, code: b"E1203", nested: false)
+	if id==1204: p=gd_refusal(edit dst:, pos: 0, code: b"E1204", nested: false)
+	if id==1205: p=gd_refusal(edit dst:, pos: 0, code: b"E1205", nested: false)
+	if id==10 or id==11:
+		var tag: u32=2
+		if id==11: tag=7
+		p=gd_argument(edit dst:, pos: p, tag:, bits: a, data: b"")
+		p=gd_argument(edit dst:, pos: p, tag:, bits: b, data: b"")
+	if id==1203 or id==1204: p=gd_argument(edit dst:, pos: p, tag: 3, bits: 0, data: text)
+	if id==1201 or id==1202 or id==12: p=gd_argument(edit dst:, pos: p, tag: 1, bits: a, data: b"")
+	return gd_raised(edit dst:, size: p)
+
+// Compare sign-magnitude payloads without canonicalizing a NaN input or
+// choosing the bound's zero in place of the caller's equal signed zero.
+fn gd_less(x, y, sign: u64) -> bool:
+	if ((x|y)&(~sign))==0: return false
+	if (x&sign)!=(y&sign): return (x&sign)!=0
+	if (x&sign)!=0: return x>y
+	return x<y
+
+
+fn gd_clamp(x, lo, hi, sign, inf: u64, code: u32) -> GDClamp:
+	if (lo&(~sign))>inf or (hi&(~sign))>inf or gd_less(x: hi, y: lo, sign:):
+		return GDClamp(bits: x, code:)
+	if (x&(~sign))<=inf:
+		if gd_less(x:, y: lo, sign:): return GDClamp(bits: lo, code: 0)
+		if gd_less(x: hi, y: x, sign:): return GDClamp(bits: hi, code: 0)
+	return GDClamp(bits: x, code: 0)
+
+@export_abi
+pub fn gd_clamp32(x, lo, hi: u32) -> GDClamp:
+	return gd_clamp(x: as_u64(x), lo: as_u64(lo), hi: as_u64(hi), sign: 0x80000000, inf: 0x7f800000, code: 10)
+
+@export_abi
+pub fn gd_clamp64(x, lo, hi: u64) -> GDClamp:
+	return gd_clamp(x:, lo:, hi:, sign: 0x8000000000000000, inf: 0x7ff0000000000000, code: 11)

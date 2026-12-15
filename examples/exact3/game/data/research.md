@@ -153,7 +153,7 @@ The declaration sidecar accepts UTF-8 names. A sign-bit shift combining
 a u64 literal and inline u32 multiplication raised LSR0105. Giving the
 shift its own u32 binding cleared it. gd_decode now certifies no_alloc.
 
-## Scope of the current evidence
+## Earlier evidence at 401cba5c
 
 [observed] On the Exact3 pin fa6a2bcc the fixture harvester links
 the original data crate and core derives. It instruments scratch copies
@@ -193,7 +193,7 @@ and Wasm. Another 26 direct ABI comparisons passed. All 55 independent
 edits caused test failures. The original Rust data suite passed 55.
 The selective adapter passed 55 data and 88 dependent input tests.
 Repository checks passed including 22 caps regression tests. The
-checked-in evidence records this run. Rung 2 applies only to the
+evidence at 401cba5c records this run. Rung 2 applies only to the
 implemented portions on partial rows.
 
 ## Audit after merging c1d03708
@@ -222,7 +222,7 @@ copy in the adapter. The K representation reuses its storage. Eight
 new typed, defaults and record trace vectors passed on all three arms
 and Wasm. The scratch overlay removed the old migration bodies and
 passed 55 data and 88 input tests. The original work tests remain
-included verbatim. Rung promotion waits for the final rerun.
+included verbatim. The final rerun is recorded below.
 
 [observed] Slots now uses a callback interface for caller-defined
 types. K selects active slots and retired skips, refuses absent
@@ -249,3 +249,75 @@ number file. The 4,225 number vectors and five growing-list boundary
 records passed all three arms and Wasm. Growth requests include the
 post-item progress check even for the last item. The byte list prefix
 can consume part of an enclosing input without requiring end of file.
+
+[observed] The diagnostic walker now uses the snapshot 002 shortest
+decimal interval with Rust Debug exponent thresholds and signed
+zero handling. A committed run table selects Unicode escapes. The
+offline generator in oracle/unicode.rs is provenance only. It reads
+the toolchain's string escaping behavior once. The build has no
+Rust source dependency. The expanded 64 view records and six planned
+variant cases passed the three arms and Wasm. The overlay now maps
+Rust shape objects to node buffers and back. K handles encoding,
+decoding, minimum widths, skips and wire selection. Rust const ids
+and PRINTS still require the compile-time language surface.
+
+## Current scope after the workaround pass
+
+[observed] The description sidecar uses tagged records with child
+indices. Five Rust metadata variants and a private duplicate-role test
+exercise the concrete representation. A declaration check at runtime
+cannot enforce trait coherence in downstream Rust. Fixed sequences
+now ask K for the next length and slot before a write. An eight-step
+trace covers an empty pop, full append, reuse and clear. Five skip
+records cover truncated, valid and excessive counts. Explicit
+generational shared slots still require the owner to release handles.
+
+[observed] The refusal sink now requests a marker, scalar bytes,
+length or borrowed range. The 23 stop positions include the first
+failed callback and a fully accepted nested receipt. Seven real panic
+texts agree with K, including invalid float bounds. A private test
+exercises denied locking, exact fill, overflow, unlock and the final
+trap request. The delivery host remains responsible for locking and
+actual panic publication. The native debug integration does not
+execute the immediate-abort configuration.
+
+[observed] A sorting continuation holds two cursors and original
+indices across a user comparison. It constructs an inverse permutation
+and yields swaps without holding a loan across calls. The harvester
+records both original sort laws with their reversed-tie faults.
+Twenty-four additional rows cover lengths 0 to 64 with repeated keys.
+The generic map still needs payload destruction on unwind. The
+large mixed streams remain native-only evidence. Allocation and
+debug cost models for arbitrary Rust maps have no whole-file claim.
+
+[observed] Preflight caught a duplicate gd_order during the sort
+work. The new controller is gd_sort_step. A mutable take lost its
+edit mode (LSR0105 and LSR1003), so the controller takes the whole
+workspace and explicit count. The sequence driver first reported
+`error: wasm32 Lean certify gate failed (1178/2512 sites Lean-certified)`.
+A separate contents check kept all assertions. The sort replay then
+reported the same gate at 1240/2626 and 1240/2627. Using a fuelled
+loop and binding a fresh completion before updating the cursor restored
+the cutpoint. Verify each joined suite as well as the production unit.
+The native record-import update cannot remove the join. The calls
+between modules pass whole records, and GDTree includes a bool.
+
+[observed] The full runner passed on dc92ac9b and fa6a2bcc. The
+5,543 records span 38 families. There were 94 passing tests on each
+of optimized native, forced-check ASan/UBSan, Pilot and Wasm. Local
+arrays summed to 373,510 bytes in the test join. Both production
+targets passed Lean certification with 948 approved of 1,834 sites
+and 886 residual checks. The K-only build succeeded with RUST_TREE
+unset. The extra ABI suite passed 26 tests. Each of 80 independent
+mutations caused an actual test failure. Mutants run all callers
+reachable from the relevant compact replay or private test roots.
+The mutation sample cannot establish coverage of every possible edit.
+
+[observed] Stock data passed 55. The runtime overlay passed 55 data
+and 88 dependent input tests. The overlay emits one dead-code warning
+for Reader::evolves after replacing the cursor. Migration and slots
+now run through K with the caller's supplied codecs and functions.
+The integrated rows include those two sources, three complete K test
+files and five replayed test files. The other seven sources and one
+test file retain rung 2 for the behaviors described in coverage.csv.
+The absence of an independent review leaves rung 4 unclaimed.

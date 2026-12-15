@@ -6,8 +6,8 @@ mod k {
     include!(concat!(env!("K_ABI"), "/syntax.rs"));
 }
 const SOURCE: &str = include_str!(concat!(
-    env!("LANE_ROOT"),
-    "/rust/apps/forma-starter/app.contract"
+    env!("RUST_TREE"),
+    "/apps/forma-starter/app.contract"
 ));
 
 #[cfg(trace)]

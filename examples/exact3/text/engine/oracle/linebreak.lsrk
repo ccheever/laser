@@ -41,6 +41,8 @@ fn test_te_lb_retry() -> bool:
 	if te_opportunities(text: b"\xc0\x80", seed:, edit dst:)!=-1: return false
 	if dst[0]!=99: return false
 	if te_opportunities(text: b"x y", seed:, edit dst:)!=-2: return false
+	var short: FixedArray[u32, 7]=fixed_new()
+	if te_opportunities(text: b"xy", seed:, edit dst: short.as_mut_slice())!=-2: return false
 	if te_opportunities(text: b"xy", seed:, edit dst:)!=1: return false
 	if dst[0]!=2 or dst[1]!=0 or dst[2]!=dst[5]: return false
 	let strict=te_token(byte: 0, cp: 0x3041, strict: true)
@@ -80,3 +82,20 @@ fn te_replay_tokens(data: Slice[u8], count: u32) -> bool:
 			if dst[j]!=data.read_u32_le(pos): return false
 			pos+=4
 	return pos==data.len
+
+@export_abi
+fn test_te_token_refusal() -> bool:
+	facets no_gc, fuel
+	var small: FixedArray[u32, 1]=fixed_new()
+	var big: FixedArray[u32, 2]=fixed_new()
+	var work=TeWork(steps: 7, scheduled: 1, releases: 0)
+	var cursor=TeTokenCursor(byte: 0, count: 0, phase: 0, gathered: 0)
+	if te_tokens_step(text: b"\xed\xa0\x80", strict: false, edit cursor:, edit work:, edit dst: small.as_mut_slice())!=-1: return false
+	if work.steps!=7 or cursor.phase!=0: return false
+	let text=b"\xe3\x81\x81"
+	if te_tokens_step(text:, strict: false, edit cursor:, edit work:, edit dst: small.as_mut_slice())!=2: return false
+	if te_tokens_step(text:, strict: true, edit cursor:, edit work:, edit dst: small.as_mut_slice())!=-2: return false
+	if work.steps!=8 or cursor.count!=0 or cursor.phase!=2: return false
+	if te_tokens_step(text:, strict: true, edit cursor:, edit work:, edit dst: big.as_mut_slice())!=0: return false
+	if te_tokens_step(text:, strict: true, edit cursor:, edit work:, edit dst: big.as_mut_slice())!=0: return false
+	return work.steps==9 and cursor.count==1 and te_lb_unpack(big[1]).cls==TT_LB_NS

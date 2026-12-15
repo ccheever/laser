@@ -1,0 +1,47 @@
+// Plan projection until the plan provider publishes the full decoder
+// and launch derivation. Validate the pinned EXPL envelope here. Beyond
+// this prefix a successful dependency call must supply the row range.
+// Operation 1 decode, 2 derive, 3 guard, 4 resolve, 5 transfer request,
+// 6 publish, 0 refuse. State is flags, count, position, mode, operation.
+@export_abi
+pub fn loader_plan_begin(data: Slice[u8], manifest: bool, edit c: Slice[u32]) -> u32:
+	if c.len<5 or data.len<24: return 0
+	if not data.eq_at(0,b"EXPL") or data.read_u32_le(4)!=7: return 0
+	if data.read_u64_le(8)!=11213387992989169662: return 0
+	c[0]=0
+	c[1]=0
+	c[2]=0
+	c[3]=0
+	if manifest: c[3]=1
+	c[4]=1
+	return 1
+
+@export_abi
+pub fn loader_plan_step(edit c: Slice[u32], success: bool, method: Slice[u8], n: u32, size: u64) -> u32:
+	facets no_gc, fuel
+	let op=c[4]
+	if op==1:
+		if not success: return 0
+		c[4]=2
+		return 2
+	if op==2:
+		let rows=plan_range_iter(span: PlanRange(start: 0, len: n), limit: PLAN_LAUNCH_ROWS)
+		if rows.front==PLAN_NONE: return 0
+		c[1]=rows.back
+		if c[3]!=0 and not loader_plan_flags(count: n, guards: as_u32(size), edit flags: c): return 0
+	else:
+		if op==3:
+			if success:
+				c[4]=4
+				return 4
+			let discarded=loader_plan_row(safe: false, method:, headers: n, size:, edit flags: c)
+		if op==4 and success:
+			if c[3]==0 or loader_plan_row(safe: true, method:, headers: n, size:, edit flags: c):
+				c[4]=5
+				return 5
+		if op<3 or op>5: return 0
+		c[2]+=1
+	c[4]=4
+	if c[3]!=0: c[4]=3
+	if c[2]==c[1]: c[4]=6
+	return c[4]

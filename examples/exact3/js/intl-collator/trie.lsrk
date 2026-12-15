@@ -1,0 +1,189 @@
+// The six header fields precede the index and data vectors. The optional
+// collation suffix holds expansions, encoded elements, and UTF-16 contexts.
+fn jc_trie(b: Slice[u8], edit r: JcReader, collation: bool) -> JcTrie:
+	facets no_gc, fuel
+	let limit=as_u32(jc_var(b:, edit r:, wide: false))
+	for i in 0..<4:
+		let field=jc_var(b:, edit r:, wide: false)
+	let small=jc_var(b:, edit r:, wide: false)!=0
+	let index=jc_bytes(b:, edit r:, text: false)
+	let data=jc_bytes(b:, edit r:, text: false)
+	var ces=JcSpan(pos: 0, len: 0)
+	var ce32=ces
+	var ctx=ces
+	if collation:
+		ces=jc_bytes(b:, edit r:, text: false)
+		ce32=jc_bytes(b:, edit r:, text: false)
+		ctx=jc_bytes(b:, edit r:, text: false)
+	return JcTrie(limit:, small:, index:, data:, ces:, ce32:, ctx:)
+
+fn jc_u16(b: Slice[u8], s: JcSpan, i: u32) -> u32:
+	if i>=s.len/2: return 0
+	return as_u32(b.read_u16_le(s.pos+i*2))
+
+fn jc_u32(b: Slice[u8], s: JcSpan, i: u32) -> u32:
+	if i>=s.len/4: return 0
+	return b.read_u32_le(s.pos+i*4)
+
+fn jc_u64(b: Slice[u8], s: JcSpan, i: u32) -> u64:
+	if i>=s.len/8: return 0
+	return b.read_u64_le(s.pos+i*8)
+
+fn jc_lookup(b: Slice[u8], t: JcTrie, cp: u32) -> u32:
+	let index=t.index
+	let data=t.data
+	var fast: u32=65536
+	var base: u32=1020
+	if t.small:
+		fast=4096
+		base=64
+	if cp<fast:
+		let block=jc_u16(b:, s: index, i: cp>>6)
+		return jc_u32(b:, s: data, i: block+(cp&63))
+	if cp>=t.limit:
+		if data.len<8: return 0
+		return jc_u32(b:, s: data, i: data.len/4-2)
+	let first=jc_u16(b:, s: index, i: base+(cp>>14))
+	let second=jc_u16(b:, s: index, i: first+((cp>>9)&31))
+	let at=(cp>>4)&31
+	var offset: u32=0
+	if second<32768:
+		offset=jc_u16(b:, s: index, i: second+at)
+	else:
+		let group=(second&32767)+(at/8)*9
+		let top=jc_u16(b:, s: index, i: group)
+		let low=jc_u16(b:, s: index, i: group+1+(at&7))
+		offset=low|((top<<(2+2*(at&7)))&196608)
+	return jc_u32(b:, s: data, i: offset+(cp&15))
+
+fn jc_reader(b: Slice[u8], table: Slice[u32], id: u32) -> JcReader:
+	if id==0: return JcReader(pos: 0, end: 0, error: 2)
+	var c=IntlCursor(at: table[id], err: 0)
+	let at=intl_span(src: b, edit c:, text: false)
+	return JcReader(pos: at, end: c.at, error: c.err)
+
+fn jc_data(b: Slice[u8], table, ids: Slice[u32]) -> JcData:
+	facets no_gc, fuel
+	var r=jc_reader(b:, table:, id: ids[1])
+	let root=jc_trie(b:, edit r:, collation: true)
+	r=jc_reader(b:, table:, id: ids[2])
+	let tailoring=jc_trie(b:, edit r:, collation: true)
+	r=jc_reader(b:, table:, id: ids[3])
+	let nfd=jc_trie(b:, edit r:, collation: false)
+	r=jc_reader(b:, table:, id: ids[4])
+	let diacritics=jc_bytes(b:, edit r:, text: false)
+	r=jc_reader(b:, table:, id: ids[5])
+	let jamo=jc_bytes(b:, edit r:, text: false)
+	r=jc_reader(b:, table:, id: ids[6])
+	let scalars=jc_bytes(b:, edit r:, text: false)
+	let wide=jc_bytes(b:, edit r:, text: false)
+	r=jc_reader(b:, table:, id: ids[7])
+	let flags=as_u32(jc_var(b:, edit r:, wide: false))
+	r=jc_reader(b:, table:, id: ids[0])
+	let limit=as_u32(jc_var(b:, edit r:, wide: false))
+	let perm=jc_bytes(b:, edit r:, text: false)
+	let ranges=jc_bytes(b:, edit r:, text: false)
+	r=jc_reader(b:, table:, id: ids[8])
+	let primaries=jc_bytes(b:, edit r:, text: false)
+	let variable=jc_u16(b:, s: primaries, i: flags&3)<<16
+	var numeric: u32=0
+	if r.pos<r.end: numeric=as_u32(b[r.pos])<<24
+	return JcData(root:, tailoring:, nfd:, diacritics:, jamo:, scalars:, wide:, flags:, limit:, perm:, ranges:, variable:, numeric:)
+
+fn jc_valid(d: JcData) -> bool:
+	let root=d.root
+	let data=root.data
+	let nfd=d.nfd
+	let decomp=nfd.data
+	let weights=d.diacritics
+	let perm=d.perm
+	if (d.flags&32)!=0 and perm.len!=256: return false
+	if d.numeric==0: return false
+	if (d.flags&16)==0 and weights.len!=158: return false
+	return data.len>=512 and decomp.len>=512 and weights.len>0
+
+fn jc_ccc(b: Slice[u8], t: JcTrie, cp: u32) -> u32:
+	if cp<768: return 0
+	let v=jc_lookup(b:, t:, cp:)
+	if (v&0x3ffffe00)==0xd800: return v&255
+	return 0
+
+fn jc_decompose(b: Slice[u8], d: JcData, text: Slice[u8], edit chars: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var at: u32=0
+	var n: u32=0
+	while at<text.len:
+		let next=base_scalar(s: text, at:)
+		let c=as_u32(next)
+		if c==4294967295: return 4294967295
+		at=as_u32(next>>32)
+		let v=jc_lookup(b:, t: d.nfd, cp: c)&0x3fffffff
+		if n>=chars.len: return 4294967295
+		if c>=44032 and c<55204:
+			if chars.len-n<3: return 4294967295
+			let syllable=c-44032
+			chars[n]=4352+syllable/588
+			chars[n+1]=4449+(syllable%588)/28
+			n+=2
+			if syllable%28!=0:
+				chars[n]=4519+syllable%28
+				n+=1
+			continue
+		if (v&0xffffff00)==0xd900:
+			if chars.len-n<2: return 4294967295
+			if c==832 or c==833: chars[n]=c-64
+			if c==835: chars[n]=787
+			if c==836:
+				chars[n]=776
+				n+=1
+				chars[n]=769
+			if c==3955 or c==3957 or c==3969:
+				chars[n]=3953
+				n+=1
+				chars[n]=c-1
+			n+=1
+			continue
+		if v<=1 or (v&0xffffff00)==0xd800:
+			chars[n]=c
+			n+=1
+			continue
+		if v<65536:
+			chars[n]=v
+			n+=1
+			continue
+		if (v&0xffe0)!=0:
+			if chars.len-n<2: return 4294967295
+			chars[n]=v&32767
+			chars[n+1]=(v>>15)&32767
+			n+=2
+			continue
+		let offset=(v>>16)-1
+		let len=(v&15)+2
+		let pool=d.scalars
+		if offset>=pool.len/2:
+			let wide=d.wide
+			let start=offset-pool.len/2
+			let count=len-1
+			if start+count>wide.len/3 or count>chars.len-n: return 4294967295
+			for i in 0..<count:
+				let p=wide.pos+3*(start+i)
+				chars[n]=as_u32(b.read_u16_le(p))|(as_u32(b[p+2])<<16)
+				n+=1
+			continue
+		if offset+len>pool.len/2 or len>chars.len-n: return 4294967295
+		for i in 0..<len:
+			chars[n]=jc_u16(b:, s: pool, i: offset+i)
+			n+=1
+	// Stable canonical order within each run of non-starters.
+	var i: u32=1
+	while i<n:
+		let scalar=chars[i]
+		let rank=jc_ccc(b:, t: d.nfd, cp: scalar)
+		var j=i
+		while rank!=0 and j!=0:
+			if jc_ccc(b:, t: d.nfd, cp: chars[j-1])<=rank: break
+			chars[j]=chars[j-1]
+			j-=1
+		chars[j]=scalar
+		i+=1
+	return n
