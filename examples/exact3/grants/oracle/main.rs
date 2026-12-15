@@ -32,4 +32,15 @@ fn main() {
         assert_eq!(ffi::gr_is_cloud_metadata(host.as_bytes()).unwrap(),reference::is_cloud_metadata(&host));
     }
     println!("4096 hosts matched");
+    let mut data=Vec::new();
+    for _ in 0..1025 {
+        let mut digest=[0;32];
+        let mut hex=[0;64];
+        assert!(ffi::gr_sha256(&data,&mut digest).unwrap());
+        assert_eq!(digest,reference::sha256::sha256(&data));
+        assert!(ffi::gr_hex_digest(&digest,&mut hex).unwrap());
+        assert_eq!(hex.as_slice(),reference::sha256::hex_digest(&digest).as_bytes());
+        data.push(next() as u8);
+    }
+    println!("1025 digests and encodings matched");
 }

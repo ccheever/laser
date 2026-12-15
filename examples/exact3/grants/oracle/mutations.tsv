@@ -1,3 +1,5 @@
 local.lsrk	return letter and not dash	return not dash	test_gr_service_type
 local.lsrk	if cloud: return false	if cloud: return true	test_gr_local_0
 local.lsrk	(v>>24)==127	(v>>24)==126	test_gr_local_1
+sha256.lsrk	if p>=56:	if p>56:	test_gr_nist
+sha256.lsrk	0123456789abcdef	0123456789abcdfe	test_gr_nist
