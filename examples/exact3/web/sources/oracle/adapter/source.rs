@@ -736,7 +736,7 @@ pub(crate) fn keyed_row(plan: &Plan, row: &exact_plan::ResourcesRow) -> Checked<
 pub(crate) fn root_initializers(plan: &Plan, census: &mut crate::census::Census) -> Option<String> {
     let mut indices = vec![];
     let mut values = vec![];
-    for (i, id) in crate::resource::slots(plan).iter().enumerate() {
+    for (i, id) in slots(plan).iter().enumerate() {
         let slot = &plan.slots[*id as usize];
         if slot.owner.is_none() && delayed(plan, slot) {
             let value = census.expression(

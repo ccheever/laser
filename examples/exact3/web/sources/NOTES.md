@@ -12,9 +12,15 @@ reply marks even on a domain refusal. Give each writer distinct output
 and scratch slices. Only the successful prefix transfers. For the viewport
 rewrite pass sorted distinct byte positions under the accepted map.
 
-Resources has each and heading. The join still needs resource_transactional,
-resource_slots, access to plan code and lowered expressions under one plan
-generation, and a census sink. Inline quoting is local until resource_quote
-is available. The adapter uses the engine's order, the plan's placeholder
-and the resource, expression, route and mutation owners in Rust. Keep this
-path experimental.
+The resource quote, transaction probe, independent turn query and slot
+selector are connected. The bridge still needs a shared plan and census
+for expression lowering, placeholder lookup, stage ordering and commit.
+
+For a partial lead join, name expressions and routing before resources
+and sources. Automatic peer selection finds draw/bytes.lsrk before
+routing/bytes.lsrk and then reports missing web_routing_select. Explicit
+order assembles 80 files including sanitize. On 91ed8193 the resulting
+native Lean check reports cutpoint failures in web_expressions_copy,
+web_expressions_render, web_expressions_read and web_dataset_program.
+The isolated consumer with the resource and sanitize closure verifies on
+both targets. No changes to the other groups were made.

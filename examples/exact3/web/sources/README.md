@@ -38,8 +38,10 @@ belong to their respective groups. No shared type changes are planned.
 
 ## Integration boundary
 
-The production files join in lexical order beside the shared types and
-vendored base modules. Each plan table belongs to one call. Type rows are
+Join expressions, routing, resources and sources in dependency order.
+Within sources use lexical order beside the shared types and vendored
+base modules. The isolated build stages only the resource declarations it
+calls, their sanitizer and the existing lazy Rust query driver. Each plan table belongs to one call. Type rows are
 five u32 words consisting of kind, element or u32::MAX, field start, field
 count and list maximum or zero. A vector of field types and a byte store
 indexed by cumulative ends supply field data. The first offset is zero.
@@ -50,7 +52,8 @@ own four-word type rows. The two layouts are deliberately separate.
 The adapter replaces both source modules in a scratch mirror at compile
 time. It retains declarations, constants for siblings, reexports and the
 original Rust tests. It calls K at runtime, including the plan reader and
-projector from vendor/plan. The three Rust integration binaries are compiled
+projector from vendor/plan. The resource owner selects transaction facts and slots in K.
+The three Rust integration binaries are compiled
 from their stock paths. A per-process witness checks that each Cargo suite
 reaches a K writer or the viewport mapper.
 
@@ -63,9 +66,9 @@ expression lowering, diagnostics, authentication and guards. The bridge
 also resizes private buffers on -1 and converts accepted bytes to String.
 Those costs and decisions limit the ownership claim. Keep shipping Rust.
 
-There are 1,467 lines of top-level K. Excluded scaffolding consists of
+There are 1,473 lines of top-level K. Excluded scaffolding consists of
 1,099 lines of Rust and 15 of Python under oracle/adapter, plus 290 Rust,
-419 Python, 41 JavaScript and 121 K lines elsewhere under oracle.
+489 Python, 41 JavaScript and 133 K lines elsewhere under oracle.
 Generated bindings, data and vendor snapshots are excluded.
 
 ## Reproduction

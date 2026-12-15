@@ -15,7 +15,8 @@ def shadow(root, work):
     folder=dest/'web/src'
     shutil.copyfile('oracle/adapter/pages.rs',folder/'sources_pages.rs')
     code=(root/'web/src/sources.rs').read_text()
-    adapter=Path('oracle/adapter/source.rs').read_text()
+    from resources import bridge
+    adapter=Path('oracle/adapter/source.rs').read_text()+bridge()
     # Only declarations, sibling modules and original test blocks survive.
     def between(first,last):
         start=code.index(first)
@@ -30,6 +31,7 @@ def shadow(root, work):
     ]
     declarations+=re.findall(r'^pub\(crate\) const (?:GATES_END|REQUEST_HELPERS): .*$',code,re.M)
     code='\n'.join(declarations).replace('use crate::active::events::replace_once;', '')
+    code=code.replace('use super::{quote, transactional, Checked};','use super::{quote, Checked};')
     assert 'fn wire(' not in code and 'fn request(' not in code
     (folder/'sources.rs').write_text(code+'\n'+adapter+Path('oracle/adapter/input.rs').read_text())
 
@@ -72,7 +74,8 @@ def integrate(root,work,run,stage):
     commands=[
         ['-p','exact-static-web','--lib','--','resource::sources::','--include-ignored'],
         ['-p','exact-static-web','--test','sources','--test','sources-requests','--test','sources-status','--','--include-ignored'],
-        ['-p','exact-painted','--','--include-ignored']]
+        ['-p','exact-painted','--test','browser','--','--include-ignored'],
+        ['-p','exact-sdui-server']]
     stage['passes']=[]
     stage['suites']=[]
     hits=work/'k-hits.txt'

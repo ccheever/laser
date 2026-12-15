@@ -33,8 +33,15 @@ Only the 101 serialized vectors run on every K execution arm. The live
 Cargo inputs run through the native ABI. They are a larger, separate sample.
 
 [Observed] Validation and escaping use the unchanged base 006 snapshots
-and a local web_sources_quote pass for inline script contexts. Replace
-the latter with resource_quote when the resource owner publishes it.
+and web_resource_quote with web_escape_inline_script from the resource
+and sanitize groups. The first trial used a local reverse splice. After
+the provider landed we switched to bounded chunks, each with a 1,024-byte
+scratch array and an equally sized output array. Cut points preserve UTF-8
+and keep the three bytes ending an HTML comment together. The tests put
+the boundary on each side of the second dash, in a three-byte scalar and
+just before an escaped open angle bracket. The resource owner's turn
+query, transaction probe and slot selection also run in K. The Rust
+adapter borrows that group's existing lazy query driver.
 The bytecode reader and page projector use unchanged files from the plan
 port. oracle/plan.py selects a private declaration closure for a second
 library. The web join needs neither a second plan definition nor a Rust
@@ -76,7 +83,7 @@ A nested missing-brace scan failed Lean's cutpoint check. Moving the scan
 into web_sources_close restored verification and preserved the failure
 path. Constants in the join must remain private. Duplicate definitions and
 unused imports were caught during assembly. Frozen WebSpan imports worked.
-The two-target verify reports 941 approved sites and 237 residual checks
+The two-target verify reports 965 approved sites and 251 residual checks
 for web sources per target. The plan closure adds 88 approved and 48
 residual per target. Runtime checks remain enabled.
 
@@ -99,11 +106,11 @@ The interval is descriptive on this shared host.
 
 | Batch | Rust | K | Median K minus Rust | Paired range |
 |---|---:|---:|---:|---:|
-| Carrier | 426,250 | 830,333 | +442,416 | +272,500 to +628,083 |
-| Page helpers | 1,892,250 | 512,667 | −1,379,583 | −2,027,042 to −1,090,959 |
+| Carrier | 274,083 | 716,750 | +364,792 | +216,000 to +515,666 |
+| Page helpers | 1,628,166 | 458,042 | −1,131,124 | −1,452,041 to −1,046,208 |
 
-[Observed] The Rust page control median was 1,883,458 ns. Its paired
-differences from the first Rust run ranged from −445,042 to +348,834 ns
+[Observed] The Rust page control median was 1,508,000 ns. Its paired
+differences from the first Rust run ranged from −743,083 to +19,583 ns
 under the same rule. Neither carrier path allocates heap memory. The
 page benchmark reserves 12,288 bytes in K's caller, then transfers that
 buffer. The Rust result capacities were 7,976 and 8,952 bytes before

@@ -1,3 +1,4 @@
+from "script.lsrk" import web_resource_quote
 from "number.lsrk" import base_display
 from "ascii.lsrk" import base_ascii_eq
 from "json.lsrk" import base_quote
@@ -81,27 +82,32 @@ fn web_sources_section(edit dst: Slice[u8], n: i64, start, end, body: Slice[u8],
 	if a>=b: return err-2
 	return web_sources_splice(edit dst:, n: as_u32(n), span: WebSpan(start: as_u32(a), count: as_u32(b-a)), body:)
 
-// JSON first, then protect the inline script context. Work backwards so
-// that an inserted escape cannot affect the next match.
+// Keep UTF-8 sequences and HTML comment ends in a single quoted chunk.
+// Six output bytes suffice for each input byte, plus the two quotes.
 fn web_sources_quote(edit dst: Slice[u8], n: i64, s: Slice[u8]) -> i64:
 	facets fuel
 	if n<0: return n
-	let size=base_quote(s:, edit dst: dst.tail_mut(as_u32(n)))
-	if size<0: return size
-	var end=n+size
-	var i=as_u32(end)
-	while i>as_u32(n):
-		i-=1
-		if dst[i]==60:
-			end=web_sources_splice(edit dst:, n: as_u32(end), span: WebSpan(start: i, count: 1), body: b"\\u003c")
-		else if dst[i]==62 and i>=2 and dst.eq_at(i-2,b"--"):
-			end=web_sources_splice(edit dst:, n: as_u32(end), span: WebSpan(start: i, count: 1), body: b"\\u003e")
-		else if dst[i]==226 and dst.eq_at(i,b"\xe2\x80\xa8"):
-			end=web_sources_splice(edit dst:, n: as_u32(end), span: WebSpan(start: i, count: 3), body: b"\\u2028")
-		else if dst[i]==226 and dst.eq_at(i,b"\xe2\x80\xa9"):
-			end=web_sources_splice(edit dst:, n: as_u32(end), span: WebSpan(start: i, count: 3), body: b"\\u2029")
+	if not web_sources_valid(s): return -2
+	var scratch: FixedArray[u8,1024]=fixed_new()
+	var buf: FixedArray[u8,1024]=fixed_new()
+	var end=web_sources_put(edit dst:, n:, s: b"\"")
+	var first: u32=0
+	while first<s.len:
 		if end<0: return end
-	return end
+		var last=s.len
+		if s.len-first>160:
+			last=first+160
+			while last>first and (s[last]&192)==128:
+				last-=1
+			if s.eq_at(last-2,b"-->"):
+				last-=2
+			else if s.len-last>=2 and s.eq_at(last-1,b"-->"):
+				last-=1
+		let size=web_resource_quote(s: s.take(last).tail(first), edit scratch: scratch.as_mut_slice(), edit dst: buf.as_mut_slice())
+		if size<0: return size
+		end=web_sources_put(edit dst:, n: end, s: buf.as_slice().take(as_u32(size)-1).tail(1))
+		first=last
+	return web_sources_put(edit dst:, n: end, s: b"\"")
 
 pub fn web_sources_selected(pointer, value: Slice[u8], edit dst: Slice[u8]) -> i64:
 	if not web_sources_valid(value): return -2

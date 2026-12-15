@@ -6,6 +6,8 @@ root.mkdir(exist_ok=True)
 os.environ['TMPDIR']=str(root)
 shutil.copyfile('../types.lsrk',root/'types.lsrk')
 failed=[]
+import resources
+(root/'providers.lsrk').write_text(resources.providers())
 for file in sorted(Path('.').glob('*.lsrk')):
     if sys.argv[1:] and file.name not in sys.argv[1:]: continue
     print(file,flush=True)

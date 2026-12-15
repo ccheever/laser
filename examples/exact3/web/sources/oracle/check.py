@@ -69,21 +69,20 @@ def cases():
     lines.append('pub fn test_web_sources_invalid() -> bool:\n\treturn web_sources_carrier(8)==-3 and web_sources_carrier(255)==-3')
     return '\n'.join(lines)+'\n'+pages.tests()+fixtures.tests()+Path('oracle/boundaries.lsrk').read_text()
 
-def replay(code, reject=False):
+def replay(code):
     p=work/'replay.lsrk'
     p.write_text(code+'\n'+cases())
-    result=json.loads(run(laser,'test',p,'--json',reject=reject))
-    if reject:
-        assert not result['ok'] and result['failed']>0
-    else:
-        assert result['ok'] and result['passed']==cases().count('pub fn test_')
-        assert result['arms']==['native-o3','native-asan-ubsan','pilot']
-        stage.update(passed=result['passed'],arms=result['arms'])
+    result=json.loads(run(laser,'test',p,'--json'))
+    assert result['ok'] and result['passed']==cases().count('pub fn test_')
+    assert result['arms']==['native-o3','native-asan-ubsan','pilot']
+    stage.update(passed=result['passed'],arms=result['arms'])
 
 def main():
     global stage
     src=work/'websources.lsrk'
     code='\n'.join(f.read_text() for f in sorted(Path('.').glob('*.lsrk')))
+    import resources
+    code=resources.joined(code)
     src.write_text(code)
     for file in Path('vendor/base/006').glob('*.lsrk'):
         if mode!='replay':
@@ -125,23 +124,8 @@ def main():
         assert vectors.read_text()==data
         stage['carrier_vectors']=len(data.splitlines())
     replay(code)
-    stage['refused']=[]
-    for a,b in [
-        ('if tag==3: return 1','if tag==2: return 1'),
-        ('tag>7','tag>8'),
-        ('dst.len<WEB_SOURCES_SECRET.len','dst.len<=WEB_SOURCES_SECRET.len'),
-        ('if b<0: return err-1','if b<=0: return err-1'),
-        ('if fields[i]>=count: return false','if fields[i]>=count: return true'),
-        ('duplicate=true','duplicate=false'),
-        ('if op==59 or op==60: return 17','if op==59 or op==60: return 9'),
-        ('if keyed==1: k=web_sources_put','if false: k=web_sources_put'),
-        ('if not app:\n\t\tn=web_sources_put','if false:\n\t\tn=web_sources_put'),
-        ('if code==-78:', 'if true:'),
-        ('if n<0: return n\n\t\tvar kind: u32=6','if n<=0: return n\n\t\tvar kind: u32=6'),
-    ]:
-        assert code.count(a)==1
-        replay(code.replace(a,b),True)
-        stage['refused'].append(a)
+    import faults
+    stage['refused']=faults.check(code,cases(),run,laser,work)
     if mode!='k':
         root=Path(env['RUST_TREE'])
         source_rows=adapter.harvest(root,work,run)
