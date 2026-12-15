@@ -169,7 +169,7 @@ def main():
     (work/'suite.lsrk').write_text(src+'\n'+tests)
     vectors=count if only else len((root/'oracle/vectors.jsonl').read_text().splitlines())
     if mode=='fault':
-        run(2,laser,'build','suite.lsrk','--dev','--force-all-checks','--target=wasm32','--wasm-ld-arg=-zstack-size=131072','-o','fault.wasm')
+        run(2,laser,'build','suite.lsrk','--dev','--force-all-checks','--target=wasm32','--wasm-ld-arg=-zstack-size=262144','-o','fault.wasm')
         run(2,'node',root/'oracle/wasm.js','fault.wasm',str(count),'bounded')
         return
     run(2,laser,'test','suite.lsrk',vectors=vectors,private=count-vectors)
