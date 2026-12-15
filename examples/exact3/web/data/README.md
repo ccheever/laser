@@ -73,7 +73,7 @@ Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR, K_PIN,
 EXACT3_PIN and the reference's RUSTUP_TOOLCHAIN. Use a clean target
 directory and set RUST_TREE to the pinned workspace for Rust checks.
 On Linux the offline Cargo tests use the lead's socket restriction.
-The harness uses the lead join order for facts and data. The vendor
+The harness joins sanitize, facts and data in the lead’s order. The vendor
 files are unchanged copies of base snapshot 006 and exact-plan sources.
 Private tests live under oracle and stay out of the release artifact.
 
@@ -90,11 +90,20 @@ The full check requires the pinned browser and TypeScript tools and
 the Rust wasm target. The captured failures are under oracle/failures.
 A failing test is never treated as an expected pass.
 
-The Rust adapter fragments under oracle/adapter total 425 lines.
+The Rust adapter fragments under oracle/adapter total 448 lines.
 The other Rust harness files total 240 lines. The wasm runner is 14
-lines. The 790 lines of Python stage inputs, install the adapter, construct
+lines. The 818 lines of Python stage inputs, install the adapter, construct
 test cases, invoke the tools and collect results. All are scaffolding.
 The generated Rust bindings stay in the target directory.
+
+The scratch adapter asks web_data_specialize for the initial route before
+reading a module. An unknown length of u64::MAX defers literal selection
+until the file is available. The second call uses the actual byte count.
+Under cfg(test), a trace after the call records each publication test
+thread and its selected route. The literal comparison goes straight to
+Count::read and records the successful K parse. The runner compares the
+traced names with the test declarations in the original file. It also
+records a SHA-256 hash of the library for the integration run.
 
 For separate phases, run python3 -B oracle/harvest.py, ./check.sh vectors,
 python3 -B oracle/limits.py,
