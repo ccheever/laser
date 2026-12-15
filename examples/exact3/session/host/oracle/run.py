@@ -16,13 +16,10 @@ workspace = tmp / "host-reference"
 laser = os.environ["LASER"]
 src = dest / (module + ".lsrk")
 os.environ["EXACT_ORACLE"] = str(root / "oracle")
-# The dependent creates Unix sockets named exact-sock-<16 hex digits>.
-# Leave room for the suffix even on macOS (104 bytes including NUL).
-if len(os.fsencode(target_dir)) + 29 <= 104:
-    os.environ["TMPDIR"] = str(target_dir)
-elif len(os.fsencode(os.environ.get("TMPDIR", ""))) + 29 > 104:
-    # Cargo and its children run in the disposable workspace.
-    os.environ["TMPDIR"] = "."
+# Use the short caller-provided temporary directory for session sockets.
+# With long checkout paths keep them relative to the disposable crate.
+socket_tmp = os.environ.get("TMPDIR", str(dest))
+os.environ["TMPDIR"] = str(dest)
 os.environ["CARGO_TARGET_DIR"] = str(target_dir)
 archiver = shutil.which("llvm-ar")
 if archiver:
@@ -100,13 +97,9 @@ def audit(text):
 
 def main():
     global phase
-    # Keep host restoration independent of the larger graphics workspace.
-    # All three benches share one Cargo executable name.
-    lock = (tmp / "host.lock").open("a")
+    # Serialize Cargo users of a shared target, including doctests.
+    lock = (tmp / "workspace.lock").open("a")
     fcntl.flock(lock, fcntl.LOCK_EX)
-    if bench:
-        calibration = (tmp / "workspace.lock").open("a")
-        fcntl.flock(calibration, fcntl.LOCK_EX)
     raw = "\n".join(p.read_text() for p in sorted(root.glob("*.lsrk")))
     deps = "\n".join(re.sub(r"(?m)^from .*\n", "",p.read_text()) for p in sorted(root.glob("vendor/**/*.lsrk")))
     src.write_text(deps+"\n"+raw)
@@ -200,6 +193,7 @@ def main():
     report[phase]["passed"] = count
     print("Wasm", count, "mutations", len(group["rejected"]))
     phase="integration"
+    os.environ["TMPDIR"] = socket_tmp if len(os.fsencode(socket_tmp)) <= 55 else "."
     from adapter.integrate import integrate
     report[phase]={}
     integrate(cargo,workspace,tree,crate,dest,report[phase])

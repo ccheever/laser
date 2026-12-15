@@ -60,7 +60,7 @@ Scaffolding includes 1,020 lines of Rust oracle, 39 benchmark lines,
 648 Rust adapter lines and 297 lines of Python adapter generator and
 embedded Rust. The remaining Rust under test is the pinned reference.
 
-The driver in oracle/run.py is 212 lines. The Wasm runner is 11 lines.
+The driver in oracle/run.py is 206 lines. The Wasm runner is 11 lines.
 Private checks add 186 K lines. All counts exclude generated bindings
 and generated vectors. The K table preserves slot identity on replacement.
 Rust stores and drops the opaque callback in each slot. A capacity
