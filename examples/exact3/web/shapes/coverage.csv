@@ -1,0 +1,9 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+web/src/component_factories.rs,767,src,untouched,0,,Interface only
+web/src/markup-row.rs,589,src,untouched,0,,Interface only
+web/src/markup.rs,297,src,untouched,0,,Interface only
+web/src/shapes.rs,634,src,untouched,0,,Interface only
+web/src/shapes_tests.rs,326,test,untouched,0,,Interface only
+web/src/view-arms.rs,182,src,untouched,0,,Interface only
+web/tests/root-markup.rs,197,test,untouched,0,,Interface only
+web/tests/row-markup.rs,168,test,untouched,0,,Interface only
