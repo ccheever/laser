@@ -62,6 +62,13 @@ fn state_vectors() {
     ] {
         write(0, &v, journal::write(&plan, SlotsId(0), &v));
     }
+    let mut nested = Value::Unit;
+    for depth in 1..=65 {
+        nested = Value::list(vec![nested]);
+        if depth >= 64 {
+            write(0, &nested, journal::write(&plan, SlotsId(0), &nested));
+        }
+    }
     for (i, v) in Verdict::ALL.iter().copied().enumerate() {
         let mut turns = Vec::new();
         let mut a = Arrival::try_from(i as f64).unwrap();
@@ -203,9 +210,15 @@ fn state_vectors() {
     ] {
         cases.push(A::Core(CoreVerdict::Refused(RefusalCause::Fault(fault))));
     }
+    let short_start = cases.len();
+    for c in ['\r', '\n', '\t', '\0', '"', '\\', 'x', '\u{c}', '\u{e}'] {
+        cases.push(A::NonFiniteValue {
+            name: format!("a{c}b"),
+        });
+    }
     for (i, error) in cases.into_iter().enumerate() {
         let f = fault::project(&error, Some(&plan));
-        let id = (i != 21).then_some(ActionsId(0));
+        let id = (i != 21 && i < short_start).then_some(ActionsId(0));
         let (reason, v) = ReasonRow::delivery(id, error);
         let key = reason.key::<0>();
         let windows = reason.key::<65536>();
@@ -261,6 +274,32 @@ fn state_vectors() {
     assert_eq!(engine.post_at(Event::Back, 1.), Verdict::Queued);
     assert_eq!(engine.restore_posted(batch), Err(Verdict::OutOfOrder));
     engine.take_posted().unwrap();
+    // Observe floor and verdict separately. Stale time takes precedence
+    // over exhausted queue capacity even when only the last row raises it.
+    for (n, at) in [
+        (15, 8f64),
+        (15, 15.),
+        (16, 8.),
+        (16, 15.),
+        (16, 16.),
+        (16, 17.),
+    ] {
+        for i in 1..=n {
+            assert_eq!(engine.post_at(Event::Back, i as f64), Verdict::Queued);
+        }
+        let floor = engine.clock_floor();
+        let v = engine.post_at(Event::Back, at);
+        writeln!(
+            out,
+            "queue_floor\t{n}\t{}\t{}\t{}\t{}",
+            at.to_bits(),
+            floor.to_bits(),
+            v as u32,
+            engine.posted_len()
+        )
+        .unwrap();
+        engine.take_posted().unwrap();
+    }
     for i in 0..=8 {
         let mut log = TurnLog::default();
         log.forgotten = 3;
