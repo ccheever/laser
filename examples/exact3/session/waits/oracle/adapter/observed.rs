@@ -32,24 +32,27 @@ pub fn paths(bytes: &[u8], names: &[String]) -> Result<Vec<String>, String> {
 }
 
 struct ObservedScope {
-    slots: Vec<Value>,
-    derives: Vec<Option<Rc<[Step]>>>,
-    routes: Option<Routes>,
+    slots: Vec<u32>,
+    bodies: Vec<u32>,
+    route: u32,
+    values: Vec<Value>,
+    steps: Vec<Rc<[Step]>>,
+    routes: Vec<Routes>,
 }
 impl Scope for ObservedScope {
     fn routes(&self) -> Option<&Routes> {
-        self.routes.as_ref()
+        self.routes.get(self.route.checked_sub(1)? as usize)
     }
     fn slot(&mut self, slot: SlotsId, pc: usize) -> Result<Value, Trap> {
-        let id = k::ses_wait_scope(slot.0, width(self.slots.len()), false, false).unwrap();
-        self.slots
+        let id = k::ses_wait_loan(slot.0, &self.slots).unwrap();
+        self.values
             .get(id as usize)
             .cloned()
             .ok_or(Trap::Malformed { pc })
     }
     fn executable(&self, id: u32) -> Option<Rc<[Step]>> {
-        let id = k::ses_wait_scope(id, width(self.derives.len()), false, false).unwrap();
-        self.derives.get(id as usize).cloned().flatten()
+        let id = k::ses_wait_loan(id, &self.bodies).unwrap();
+        self.steps.get(id.checked_sub(1)? as usize).cloned()
     }
     fn cut(&self, region: Option<u32>) -> Option<u16> {
         k::ses_wait_scope(0, 0, true, region.is_some())
@@ -88,9 +91,12 @@ pub fn observed(
         row.unsettled = fresh != 0;
     }
     let mut scope = ObservedScope {
-        slots: vec![],
-        derives: vec![],
-        routes: None,
+        slots: vec![0; bindings.len()],
+        bodies: vec![0; p.derives.len()],
+        route: 0,
+        values: vec![Value::Unit],
+        steps: vec![],
+        routes: vec![],
     };
     let mut lowered = vec![];
     let table = derives(&p);
@@ -107,23 +113,34 @@ pub fn observed(
         let ix = request as u32 as usize;
         match request >> 32 {
             0 => return Ok(results),
-            1 => scope.slots.push(Value::Unit),
+            1 => (),
             2 => {
-                let ty = p.slots[scope.slots.len()].ty;
+                let ty = p.slots[step as usize].ty;
                 let v = persist::decode_observed(&p, ty, &values[ix], |_| {}).ok_or_else(|| {
                     text(|dst| k::ses_wait_decode_error(paths[ix].as_bytes(), dst)).unwrap_err()
                 })?;
-                scope.slots.push(v);
+                scope.values.push(v);
             }
             3 => {
                 let steps = exact_core_eval::lower(p.code(p.derives[ix].body))
                     .ok()
                     .map(Rc::from);
                 lowered.push(steps.is_some() as u8);
-                scope.derives.push(steps);
+                scope.steps.extend(steps);
             }
-            4 => scope.routes = Some(Routes::new(&p)?),
+            4 => scope.routes.push(Routes::new(&p)?),
             5 => {
+                if ix == 0 {
+                    scope.route = k::ses_wait_handles(
+                        &bindings,
+                        &lowered,
+                        p.router.is_some(),
+                        &mut scope.slots,
+                        &mut scope.bodies,
+                    )
+                    .unwrap();
+                    assert_ne!(scope.route, u32::MAX);
+                }
                 let name = &names[ix];
                 let (id, _) =
                     output(|dst| k::ses_wait_execute(&table, name.as_bytes(), &lowered, dst))?;

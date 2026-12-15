@@ -16,3 +16,33 @@ pub fn ses_wait_next(step: u64, bindings: Slice[u32], derives, names: u32, route
 	if i<as_u64(names): return 0x500000000+i
 	if i==as_u64(names): return 0
 	return 0x600000000
+
+// A zero slot points at Unit. A zero derive is unavailable. Positive
+// entries borrow one-based rows in the evaluator's two dense value pools.
+// Do not expose a scope before every lowering and route call has returned.
+@export_abi
+pub fn ses_wait_handles(bindings: Slice[u32], lowered: Slice[u8], router: bool, edit slots: Slice[u32], edit bodies: Slice[u32]) -> u32:
+	if slots.len!=bindings.len or bodies.len!=lowered.len: return SES_WAIT_MISSING
+	var live: u32=0
+	for i in 0..<bindings.len:
+		if bindings[i]==SES_WAIT_MISSING:
+			slots[i]=0
+		else:
+			live+=1
+			slots[i]=live
+	live=0
+	for i in 0..<lowered.len:
+		if lowered[i]>1: return SES_WAIT_MISSING
+		if lowered[i]==0:
+			bodies[i]=0
+		else:
+			live+=1
+			bodies[i]=live
+	if router: return 1
+	return 0
+
+@export_abi
+pub fn ses_wait_loan(index: u32, table: Slice[u32]) -> u32:
+	let at=ses_wait_scope(index:, count: table.len, cut: false, region: false)
+	if at==SES_WAIT_MISSING: return SES_WAIT_MISSING
+	return table[at]

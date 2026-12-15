@@ -248,3 +248,28 @@ pub fn test_ses_freeze() -> bool:
 	let triple=b"\x10\x00\x00\x00\x11\x00\x00\x00\x12\x00\x00\x00\x13\x00\x00\x00abc"
 	let three=ses_wait_freeze(plan: b"p", schema: b"", paths: SES_EDGE_EMPTY, names: triple, expression: b"", edit dst: dst.as_mut_slice())
 	return three.expression==24
+
+pub fn test_ses_compact_scope() -> bool:
+	var bindings: FixedArray[u32,4]=fixed_new()
+	var flags: FixedArray[u8,3]=fixed_new()
+	var slots: FixedArray[u32,4]=fixed_new()
+	var bodies: FixedArray[u32,3]=fixed_new()
+	bindings[0]=SES_WAIT_MISSING
+	bindings[1]=0
+	bindings[2]=SES_WAIT_MISSING
+	bindings[3]=0
+	flags[0]=1
+	flags[2]=1
+	slots[0]=77
+	bodies[1]=77
+	if ses_wait_handles(bindings: bindings.as_slice(), lowered: flags.as_slice(), router: true, edit slots: slots.as_mut_slice(), edit bodies: bodies.as_mut_slice())!=1: return false
+	if slots[0]!=0 or slots[1]!=1 or slots[2]!=0 or slots[3]!=2: return false
+	if bodies[0]!=1 or bodies[1]!=0 or bodies[2]!=2: return false
+	if ses_wait_loan(index: 1, table: bodies.as_slice())!=0: return false
+	if ses_wait_loan(index: 2, table: bodies.as_slice())!=2: return false
+	if ses_wait_loan(index: 3, table: bodies.as_slice())!=4294967295: return false
+	if ses_wait_handles(bindings: bindings.as_slice(), lowered: flags.as_slice(), router: false, edit slots: slots.as_mut_slice(), edit bodies: bodies.as_mut_slice())!=0: return false
+	if ses_wait_handles(bindings: bindings.as_slice(), lowered: flags.as_slice(), router: false, edit slots: slots.as_mut_slice().take_mut(3), edit bodies: bodies.as_mut_slice())!=4294967295: return false
+	if ses_wait_handles(bindings: bindings.as_slice(), lowered: flags.as_slice(), router: false, edit slots: slots.as_mut_slice(), edit bodies: bodies.as_mut_slice().take_mut(2))!=4294967295: return false
+	flags[2]=2
+	return ses_wait_handles(bindings: bindings.as_slice(), lowered: flags.as_slice(), router: true, edit slots: slots.as_mut_slice(), edit bodies: bodies.as_mut_slice())==4294967295
