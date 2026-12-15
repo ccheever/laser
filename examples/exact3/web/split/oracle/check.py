@@ -33,7 +33,9 @@ def stage_k():
         assert p.read_bytes()==(parent.parent/'base/snapshot'/p.parent.name/p.name).read_bytes()
         shutil.copyfile(p,work/p.name)
     code = '\n'.join(p.read_text() for p in sorted(Path('.').glob('*.lsrk')))
-    src = work/'websplit.lsrk'
+    lines=code.splitlines()
+    code='\n'.join(sorted(set(x for x in lines if x.startswith('from '))))+'\n'+'\n'.join(x for x in lines if not x.startswith('from '))
+    src = work/'websplit.lsrk' 
     src.write_text(code)
     return src
 
@@ -87,6 +89,23 @@ def main():
         a,t=map(int,re.search(r'LEAN (\d+)/(\d+)',log).groups())
         stage[target]=dict(approved=a,residual=t-a)
     stage=ev['rung2']=dict(commands=[])
+    if mode=='bench':
+        import resource
+        run('rustc','--edition=2021','-O','oracle/bench.rs','-L',work,'-lstatic=websplit','-o',work/'bench',
+            env=dict(env,BINDINGS=str(work/'websplit.rs'),REFERENCE=str(work/'reference.rs')))
+        import os as system
+        with (work/'samples').open('w') as log:
+            proc=subprocess.Popen([work/'bench'],stdout=log)
+            _,status,rss=system.wait4(proc.pid,0)
+            proc.returncode=system.waitstatus_to_exitcode(status)
+            assert not proc.returncode
+        data=(work/'samples').read_text().splitlines()
+        assert len(data)==14
+        sample=dict(columns=['library','bytes','rust_ns','k_ns'],batch=10000,rows=data,
+                    peak_rss_bytes=rss.ru_maxrss*(1 if sys.platform=='darwin' else 1024),host=ev['host'])
+        print(sample)
+        Path('baseline.json').write_text(json.dumps(sample,indent=2)+'\n')
+        return
     replay(src)
     stage['wasm']=int(run('node','oracle/wasm.mjs',work/'websplit.wasm'))
 

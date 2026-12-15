@@ -11,3 +11,9 @@ Benchmark rule set before measuring: alternate order on paired batches of
 10,000 runtime assemblies. Include allocation and comparison against the
 same expected bytes, measure elapsed ns and process peak RSS, and keep the
 raw pairs. The host and allocator overlap, so RSS is a baseline only.
+
+The runtime-only benchmark produced 14 pairs in baseline.json. Every K
+batch was slower. K includes zeroing the output and rechecking UTF-8 on
+conversion to String. Peak process RSS was 1,998,848 bytes. The host was
+under heavy load and even the Rust batches differed by over 60 times.
+This does not support a performance claim.
