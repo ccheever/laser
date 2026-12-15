@@ -234,6 +234,8 @@
 ["artifact_path",[47,255],[47,254,47,195,169],"/�/é"]
 ["artifact_path",[97,98,99],[],""]
 ["artifact_path",[],[],""]
+["artifact_repeat",65535,{"bytes":65535,"path":"target/diagnostic-artifact","revision":"sha256:6e1bebca6a8229364a162a72ef064826c4cd7457bf54f190ef782bd9deff3e42"}]
+["artifact_repeat",65536,{"bytes":65536,"path":"target/diagnostic-artifact","revision":"sha256:bf718b6f653bebc184e1479f1935b8da974d701b893afcf49e701f3e2f9f9c5a"}]
 ["io",50,"[null,null,{}]","[\"cli.host-unsupported\",\"the M0 Apple build runs on ios; use exact build ios hello\"]"]
 ["io",50,"[\"macos\",\"bad\",{}]","[\"cli.host-unsupported\",\"the M0 Apple build runs on ios; use exact build ios hello\"]"]
 ["io",50,"[\"ios\",\"world\",{}]","[\"cli.unexpected-argument\",\"the M0 Apple build target is hello, not world; use exact build ios hello\"]"]

@@ -53,7 +53,7 @@ def survey(files=()):
             elif decoder:
                 tests+="\n"+(root/"oracle/decode_tests.lsrk").read_text()
             else:
-                tests+="\n"+(root/"oracle/misuse.lsrk").read_text()+probes()
+                tests+="\n"+"\n".join((root/"oracle"/n).read_text() for n in ("misuse.lsrk","run_tests.lsrk"))+probes()
             (root/"assertions.txt").write_text(tests)
             identity=hashlib.sha256()
             for name in ["order","oracle/mutate.py","oracle/wasm.js","oracle/join.py",
@@ -63,7 +63,7 @@ def survey(files=()):
             for file in reversed(group):
                 output = work/(file+"-"+identity.hexdigest()+".tsv")
                 if not output.exists():
-                    command = 'if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh"; fi; python3 -B oracle/mutate.py trial'
+                    command = 'python3 -B oracle/mutate.py trial'
                     status = subprocess.call(["kmutate",file,"--root",".","--run",command,"--out",str(output),
                            "--jobs","2","--seed","1","--max","12"],cwd=root)
                     if status>1 or not output.is_file(): raise RuntimeError(file)

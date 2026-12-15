@@ -11,7 +11,7 @@ def probes():
         (62,[0],["git",["rev-parse","HEAD"]]),
         (63,[0],"artifact path missing"),
         (64,["missing"],"cannot start cargo: missing; install the pinned toolchain"),
-        (65,["missing","oops"],"qualification wrote no envelope: missing; oops"),
+        (65,["missing"],["qualification wrote no envelope: missing; ",2]),
         (66,["exit status: 6"],"input-check refused the optimized host inputs (exit status: 6)"),
         (67,["check","denied"],"run check: denied; rerun prebuild host"),
         (68,["artifact","missing"],"read artifact artifact: missing"),
@@ -43,10 +43,20 @@ def probes():
         (52,[{"findings":[],"artifacts":[{"path":"out"},{}]},None],["artifacts",["out",None],None,None,"The Apple simulator qualification ran.",[]]),
         (52,[{"findings":[]},"exit status: 1"],["artifacts",[],"simulator test exited exit status: 1 without findings; inspect its test output"]),
         (52,[{"findings":[{}],"result":123},"exit status: 1"],["artifacts",[],None,123,"The Apple simulator qualification ran.",[{}]]),
-        (42,["/bin/kill",["-TERM","1"],"exit status: 1","","Operation not permitted",None,False],[4,"/bin/kill -TERM 1 refused (exit status: 1):\n\nOperation not permitted"]),
-        (42,["/bin/kill",["-TERM","2147483646"],"exit status: 1","","No such process",None,False],[0,""]),
-        (42,["/bin/kill",["-TERM","3"],"exit status: 0","","",None,True],[0,""]),
+    ]
+    # terminate: the refusal text of kill(1) may arrive on either stream,
+    # and a near miss stays a refusal.
+    kills = [
+        (["/bin/kill",["-TERM","1"],"exit status: 1","","Operation not permitted",None,False],[4,"/bin/kill -TERM 1 refused (exit status: 1):\n\nOperation not permitted"]),
+        (["/bin/kill",["-TERM","2147483646"],"exit status: 1","","No such process",None,False],[0,""]),
+        (["/bin/kill",["-TERM","5"],"exit status: 1","kill: No such process\n","",None,False],[0,""]),
+        (["/bin/kill",["-TERM","6"],"exit status: 1","","No such proces",None,False],[4,"/bin/kill -TERM 6 refused (exit status: 1):\n\nNo such proces"]),
+        (["/bin/kill",["-TERM","3"],"exit status: 0","","",None,True],[0,""]),
+        (["/bin/kill",["-TERM","3"],"exit status: 0","No such process","",None,True],[0,""]),
+        (["/bin/kill",["-TERM","4"],"","","","No such process (os error 3)",False],[3,"cannot start /bin/kill: No such process (os error 3); install the pinned toolchain and the Xcode SDK"]),
     ]
     def lit(v):
         return "b"+json.dumps(json.dumps(v,separators=(",",":")))
-    return "".join(f"\npub fn test_at_request_{i}() -> bool:\n\tfacets fuel\n\treturn at_diagnostics_expect(m: {m}, s: {lit(s)}, want: {lit(w)})\n" for i,(m,s,w) in enumerate(rows))
+    from check import run_case
+    killed="".join(f"\npub fn test_at_kill_{i}() -> bool:\n\tfacets fuel\n"+run_case(42,a,w) for i,(a,w) in enumerate(kills))
+    return killed+"".join(f"\npub fn test_at_request_{i}() -> bool:\n\tfacets fuel\n\treturn at_diagnostics_expect(m: {m}, s: {lit(s)}, want: {lit(w)})\n" for i,(m,s,w) in enumerate(rows))

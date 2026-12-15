@@ -53,10 +53,10 @@ fn at_diagnostics_host(mode: u32, b: Slice[u8], t: Slice[u32], a,other: u32, edi
 		p=at_diagnostics_inner(b:, t:, a:, p:, edit d:)
 		p=op_write(edit dst: d, p:, s: b"; install the pinned toolchain")
 	else if mode==65:
-		p=op_write(edit dst: d, p:, s: b"qualification wrote no envelope: ")
+		// Segments as in at_run: the child's stderr stays with the host.
+		p=op_write(edit dst: d, p: 0, s: b"[\"qualification wrote no envelope: ")
 		p=at_diagnostics_inner(b:, t:, a:, p:, edit d:)
-		p=op_write(edit dst: d, p:, s: b"; ")
-		p=at_diagnostics_inner(b:, t:, a: other, p:, edit d:)
+		return op_write(edit dst: d, p:, s: b"; \",2]")
 	else if mode==66:
 		p=op_write(edit dst: d, p:, s: b"input-check refused the optimized host inputs (")
 		p=at_diagnostics_inner(b:, t:, a:, p:, edit d:)

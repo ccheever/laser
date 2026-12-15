@@ -1,0 +1,149 @@
+
+// Replay of the child-process replies. Each case assembles the segment
+// reply as the adapter does, with each stream as one piece, and compares
+// the rank and message with what the unmodified Rust returned.
+
+fn at_run_text(b: Slice[u8], lo,hi: u32, edit d: Slice[u8], p: u32) -> u32:
+	facets fuel
+	var q=p
+	var next=lo
+	for i in lo..<hi:
+		if i<next or q==OP_BAD: continue
+		next=i+1
+		var x=as_u32(b[i])
+		if x==92:
+			let e=b[i+1]
+			next=i+2
+			x=as_u32(e)
+			if e==110: x=10
+			else if e==116: x=9
+			else if e==114: x=13
+			else if e==98: x=8
+			else if e==102: x=12
+			else if e==117:
+				x=op_hex4(s: b, p: i+2)
+				next=i+6
+		if q>=d.len or x>255:
+			q=OP_BAD
+			continue
+		d[q]=as_u8(x)
+		q+=1
+	return q
+
+fn at_run_stream(text: Slice[u8], code: u32, edit d: Slice[u8], p: u32) -> u32:
+	if code!=3: return op_write(edit dst: d, p:, s: text)
+	let front=at_trim_count(s: text, back: false)
+	if front==OP_BAD: return OP_BAD
+	if front==text.len: return p
+	let back=at_trim_count(s: text, back: true)
+	return op_copy(edit dst: d, p:, s: text, lo: front, hi: text.len-back)
+
+fn at_run_replay(m: u32, s,stdout_text,stderr_text: Slice[u8], rank: u32, want: Slice[u8]) -> bool:
+	facets fuel
+	var buf: FixedArray[u8,512]=fixed_new()
+	var t: FixedArray[u32,2052]=fixed_new()
+	var seen: FixedArray[u32,516]=fixed_new()
+	var reply: FixedArray[u8,512]=fixed_new()
+	let n=at_diagnostics(mode: m, s:, edit buf: buf.as_mut_slice(), edit t: t.as_mut_slice(), edit seen: seen.as_mut_slice(), edit dst: reply.as_mut_slice())
+	if n==0 or n==OP_BAD: return false
+	var rb: FixedArray[u8,512]=fixed_new()
+	var rt: FixedArray[u32,512]=fixed_new()
+	if op_parse(s: reply.as_slice().take(n), edit buf: rb.as_mut_slice(), edit t: rt.as_mut_slice())==0: return false
+	let b=rb.as_slice()
+	let r=rt.as_slice()
+	let code=op_nth(t: r, a: 4, i: 0)
+	let list=op_nth(t: r, a: 4, i: 1)
+	if code==0 or list==0 or b[r[list]]!=91 or r[code+1]-r[code]!=1: return false
+	var got=as_u32(b[r[code]])-48
+	var msg: FixedArray[u8,1024]=fixed_new()
+	var p: u32=0
+	var j=list+4
+	for step in list..<r[list+2]:
+		if j>=r[list+2] or p==OP_BAD: break
+		if b[r[j]]==34: p=at_run_text(b:, lo: r[j]+1, hi: r[j+1]-1, edit d: msg.as_mut_slice(), p:)
+		else if op_is(b:, t: r, a: j, key: b"2"): p=op_write(edit dst: msg.as_mut_slice(), p:, s: stderr_text)
+		else if op_is(b:, t: r, a: j, key: b"1"): p=at_run_stream(text: stdout_text, code: 1, edit d: msg.as_mut_slice(), p:)
+		else if op_is(b:, t: r, a: j, key: b"3"): p=at_run_stream(text: stdout_text, code: 3, edit d: msg.as_mut_slice(), p:)
+		else: return false
+		j=r[j+2]
+	if p==OP_BAD: return false
+	if got==5:
+		got=at_gone(at_gone_step(state: 0, s: msg.as_slice().take(p)))
+		if got==0: p=0
+	return got==rank and p==want.len and base_compare(a: msg.as_slice().take(p), b: want)==0
+
+// Both sides of every guard of the piece functions.
+pub fn test_at_lossy_cut_bounds() -> bool:
+	if at_lossy_cut(raw: b"", end: true)!=0 or at_lossy_cut(raw: b"\x80", end: true)!=1: return false
+	if at_lossy_cut(raw: b"abc", end: false)!=OP_BAD: return false
+	if at_lossy_cut(raw: b"abcd", end: false)!=3: return false
+	if at_lossy_cut(raw: b"ab\xc3\xa9", end: false)!=2: return false
+	if at_lossy_cut(raw: b"a\xe2\x82\xac", end: false)!=1: return false
+	if at_lossy_cut(raw: b"\xf0\x9f\x9a\x80", end: false)!=4: return false
+	if at_lossy_cut(raw: b"\xf0\x9f\x9a\x80x", end: false)!=4: return false
+	if at_lossy_cut(raw: b"\x80\x80\x80\x80\x80", end: false)!=5: return false
+	if at_lossy_cut(raw: b"\x80\x41\x80\x80\x80", end: false)!=5: return false
+	if at_lossy_cut(raw: b"\x7f\xbf\xbf\xbf", end: false)!=4: return false
+	return at_lossy_cut(raw: b"\xc0\xff\xbf\x80", end: false)==1
+
+pub fn test_at_lossy_cut_pieces() -> bool:
+	facets fuel
+	// Every cut of an awkward stream decodes as the whole: E2 82 then AC
+	// across a piece boundary is one scalar, F4 90 is two maximal prefixes.
+	let raw=b"\xe2\x82\xac\xf4\x90x\xc3\x28\xe0\x80\xf0\x9f\x9a\x80\xed\xa0\x80\x7f"
+	var whole: FixedArray[u8,64]=fixed_new()
+	let n=at_lossy(raw:, edit d: whole.as_mut_slice())
+	if n==OP_BAD: return false
+	for size in 4..<raw.len:
+		var d: FixedArray[u8,64]=fixed_new()
+		var p: u32=0
+		var at: u32=0
+		for step in 0..<raw.len:
+			if at>=raw.len: break
+			var window=raw.len-at
+			if window>size: window=size
+			let cut=at_lossy_cut(raw: raw.tail(at).take(window), end: at+window==raw.len)
+			if cut==0 or cut==OP_BAD: return false
+			let k=at_lossy(raw: raw.tail(at).take(cut), edit d: d.as_mut_slice().tail_mut(p))
+			if k==OP_BAD: return false
+			p+=k
+			at+=cut
+		if p!=n or base_compare(a: d.as_slice().take(p), b: whole.as_slice().take(n))!=0: return false
+	return true
+
+pub fn test_at_trim_count_bounds() -> bool:
+	if at_trim_count(s: b"", back: false)!=0 or at_trim_count(s: b"", back: true)!=0: return false
+	if at_trim_count(s: b" \t", back: false)!=2 or at_trim_count(s: b" \t", back: true)!=2: return false
+	if at_trim_count(s: b" a ", back: false)!=1 or at_trim_count(s: b" a ", back: true)!=1: return false
+	if at_trim_count(s: b"a", back: false)!=0 or at_trim_count(s: b"a", back: true)!=0: return false
+	if at_trim_count(s: b"\xe3\x80\x80x\xc2\x85\n", back: false)!=3: return false
+	if at_trim_count(s: b"\xe3\x80\x80x\xc2\x85\n", back: true)!=3: return false
+	if at_trim_count(s: b"\xe2\x80\x8bx", back: false)!=0: return false
+	if at_trim_count(s: b"x\xe2\x80\x8b", back: true)!=0: return false
+	if at_trim_count(s: b"ab", back: true)!=0 or at_trim_count(s: b" ab", back: false)!=1: return false
+	return at_trim_count(s: b"\xff", back: false)==OP_BAD
+
+pub fn test_at_gone_bounds() -> bool:
+	if at_gone_step(state: 16, s: b"")!=OP_BAD or at_gone_step(state: 15, s: b"")!=15: return false
+	if at_gone_step(state: 0, s: b"No such process")!=15: return false
+	if at_gone_step(state: 0, s: b"No such proces")!=14: return false
+	if at_gone_step(state: 0, s: b"NNo such process.")!=15: return false
+	if at_gone_step(state: 0, s: b"No such processes")!=15: return false
+	if at_gone_step(state: 0, s: b"No such pNo such process")!=15: return false
+	if at_gone_step(state: 0, s: b"No suchprocess")!=0: return false
+	if at_gone_step(state: 0, s: b"no such process")!=0: return false
+	if at_gone_step(state: 0, s: b"N")!=1 or at_gone_step(state: 1, s: b"N")!=1 or at_gone_step(state: 2, s: b"x")!=0: return false
+	if at_gone_step(state: 7, s: b" process")!=15 or at_gone_step(state: 14, s: b"s")!=15: return false
+	if at_gone_step(state: 14, s: b"x")!=0 or at_gone_step(state: 15, s: b"x")!=15: return false
+	if at_gone(15)!=0 or at_gone(14)!=4 or at_gone(16)!=4: return false
+	return at_gone(0)==4
+
+pub fn test_at_decode_credit_bounds() -> bool:
+	var d: FixedArray[u8,80]=fixed_new()
+	if at_decode_credit(size: 0, edit d: d.as_mut_slice())!=1: return false
+	if at_decode_credit(size: 1073741822, edit d: d.as_mut_slice())!=1: return false
+	let refusal=b"qualification envelope exceeds the 1073741822-byte decode limit"
+	if at_decode_credit(size: 1073741823, edit d: d.as_mut_slice())!=refusal.len: return false
+	if base_compare(a: d.as_slice().take(refusal.len), b: refusal)!=0: return false
+	if at_decode_credit(size: 18446744073709551615, edit d: d.as_mut_slice())!=refusal.len: return false
+	return at_decode_credit(size: 1073741823, edit d: d.as_mut_slice().take_mut(refusal.len-1))==OP_BAD

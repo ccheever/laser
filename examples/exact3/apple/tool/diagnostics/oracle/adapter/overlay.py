@@ -23,7 +23,7 @@ def install():
     lib=lib.replace("use sha2::{Digest, Sha256};","").replace("use exact_diag::ids;","")
     shared = lib[lib.index("pub const SUITE:"):lib.index("/// Failed qualification")]
     lib = lib[:lib.index("pub fn root()")] + shared + lib[lib.index("#[cfg(test)]"):]
-    for module in ("bridge","wire","effects","cli","process","outcome","requests"):
+    for module in ("bridge","wire","pieces","effects","cli","process","outcome","requests"):
         lib += "\n" + (base/(module+".rs")).read_text()
     (src/"lib.rs").write_text(lib)
     main = (reference/"main.rs").read_text()
@@ -32,11 +32,34 @@ def install():
         path = m+"_tests.rs"
         assert (src/path).read_bytes()==(reference/path).read_bytes()
 
-def test(package,flags,log,library=work,bindings=work/"abi/diagnostics.rs"):
+TRACE = """
+    if let Some(path) = std::env::var_os("DIAG_TRACE") {
+        use std::io::Write;
+        let thread = std::thread::current();
+        let line = format!("{}\\tNAME{}\\n", thread.name().unwrap_or("main"), MODE);
+        std::fs::OpenOptions::new().create(true).append(true).open(path).unwrap().write_all(line.as_bytes()).unwrap();
+    }"""
+
+def traced():
+    """The generated bindings, each entry first appending its name (and the
+    mode of at_diagnostics) with the calling test's thread to DIAG_TRACE."""
+    text=(work/"abi/diagnostics.rs").read_text()
+    def inject(m):
+        mode='format!(":{}", mode)' if m[3].startswith("mode: u32") else 'String::new()'
+        return m[1]+TRACE.replace("NAME",m[2]).replace("MODE",mode)
+    out,n=re.subn(r"(pub fn (at_\w+)\(([^\n]*)\) -> Result<\w+, LaserError> \{)",inject,text)
+    assert n==text.count("pub fn at_")
+    (work/"traced.rs").write_text(out)
+    return work/"traced.rs"
+
+def test(package,flags,log,library=work,bindings=work/"abi/diagnostics.rs",trace=None):
     cmd = ["cargo","test","--offline","--locked","-p",package,*flags]
     env = dict(os.environ,DIAG_PROBE_ONLY="1",DIAG_ROOT=str(library),DIAG_BINDINGS=str(bindings))
-    if os.environ.get("LANE_ROOT"):
-        env["TMPDIR"] = str(Path(os.environ["LANE_ROOT"])/"scratch")
+    # Unix sockets need a path shorter than SUN_LEN; check.sh saves the caller's.
+    env["TMPDIR"] = os.environ.get("DIAG_SHORT_TMPDIR") or str(work)
+    if trace:
+        Path(trace).unlink(missing_ok=True)
+        env["DIAG_TRACE"] = str(trace)
     env.setdefault("CARGO_HOME",str(Path.home()/".cargo"))
     env.setdefault("RUSTUP_HOME",str(Path.home()/".rustup"))
     (work/"home").mkdir(exist_ok=True)
@@ -70,8 +93,9 @@ def integrate():
             if not sys.platform=="darwin" and "raised_open_file_limit" in name:
                 continue
             names.append(prefix+name)
-    return [test("exact-apple-tool",["--lib","--","--exact",*names,"--test-threads=1"],"failure-tests.log"),
-            test("exact-apple-tool",["--bin","exact-apple-tool","--","--test-threads=1"],"binary.log"),
+    calls = traced()
+    return [test("exact-apple-tool",["--lib","--","--exact",*names,"--test-threads=1"],"failure-tests.log",bindings=calls,trace=work/"trace-lib.tsv"),
+            test("exact-apple-tool",["--bin","exact-apple-tool","--","--test-threads=1"],"binary.log",bindings=calls,trace=work/"trace-bin.tsv"),
             test("exact-session-ios",["--lib","--","pool::tests::","exchange_tests::","--test-threads=1"],"pool.log"),
             test("exact-macos",["--no-fail-fast","--","--test-threads=1"],"fullmac.log"),
             test("exact-apple-tool",["--lib","--","--test-threads=1"],"fulltool.log")]
