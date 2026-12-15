@@ -32,7 +32,7 @@ pin = os.environ.get("COMPILER_PIN") or sp.check_output(
 rustc = sp.check_output(["rustc", "--version"], text=True).strip()
 assert rustc.startswith("rustc 1.100.1 "), rustc
 commands = []
-modules = ["text", "vector", "number", "order", "table", "codec", "json", "digest", "radix", "cursor", "checksum", "pull", "ignore", "merge"]
+modules = ["text", "vector", "number", "order", "table", "codec", "json", "digest", "radix", "cursor", "checksum", "pull", "ignore", "merge", "ascii"]
 report = {
     "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
     "compiler_pin": pin, "compiler_sha256": hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest(),
@@ -119,7 +119,7 @@ def check(name):
         info["fields_sha256"] = sha(fields.read_text())
         deps = fields.read_text().replace("pub record ", "record ") + "\n"
     inputs = {"json": ["text", "number", "radix", "pull"],
-              "pull": ["text", "radix"], "ignore": ["radix"]}
+              "pull": ["text", "radix"], "ignore": ["radix"], "ascii": ["radix"]}
     if name in inputs:
         for dep in inputs[name]:
             path = Path(dep + ".lsrk")

@@ -1,3 +1,4 @@
+from "ascii.lsrk" import base_ascii_byte, base_ascii_eq, base_percent, base_percent_custom, base_percent_decode
 from "merge.lsrk" import base_merge, base_binary_search
 from "ignore.lsrk" import base_ignore, base_skip_field
 from "pull.lsrk" import base_pull, base_read_number
@@ -18,6 +19,10 @@ from "digest.lsrk" import base_sha256, base_sha512, base_sha384, crypto_digest
 pub fn test_base_imports() -> bool:
 	facets no_gc, fuel
 	var tmp: FixedArray[u8, 128]=fixed_new()
+	if base_ascii_byte(c: 65, upper: false)!=97 or not base_ascii_eq(a: b"X", b: b"x"): return false
+	if base_percent(s: b"+", set: 2, edit dst: tmp.as_mut_slice())!=3: return false
+	if base_percent_decode(s: b"%2B", edit dst: tmp.as_mut_slice())!=1 or tmp[0]!=43: return false
+	if base_percent_custom(s: b"", mask: b"", edit dst: tmp.as_mut_slice())!=-2: return false
 	var letters: FixedArray[u32, 3]=fixed_new()
 	if base_char_case(x: 223, upper: true, edit dst: letters.as_mut_slice())!=2: return false
 	if not base_alphabetic(65) or not base_control(0) or not base_uppercase(65): return false

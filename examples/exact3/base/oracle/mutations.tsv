@@ -102,3 +102,12 @@ merge	p.len<n or work.len<n	p.len<n and work.len<n
 merge	width<n-lo	width+1<n-lo
 merge	lo=mid+1	lo=hi
 merge	return -1-as_i64(lo)	return -2-as_i64(lo)
+ascii	c>=97	c>97
+ascii	c<=90	c<90
+ascii	a.len!=b.len	a.len==b.len
+ascii	if mask.len!=16	if mask.len==16
+ascii	b>=128	b>128
+ascii	dst.len-j<3	dst.len-j<=3
+ascii	set>=13	set>13
+ascii	a<16 and b<16	a<16 or b<16
+ascii	a*16+b	a*15+b
