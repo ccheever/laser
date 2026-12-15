@@ -1,0 +1,25 @@
+file	line	class	was	became	result
+serve_js_context.lsrk	22	1	rows.push(item)	true	refused
+serve_js_context.lsrk	22	1	rows.push(item)	false	refused
+serve_js_context.lsrk	23	3	0xffffffff	0x100000000	refused
+serve_js_context.lsrk	23	3	0xffffffff	0xfffffffe	refused
+serve_js_context.lsrk	28	1	i!=0	false	refused
+serve_js_context.lsrk	28	1	!=	==	refused
+serve_js_context.lsrk	28	3	0	1	refused
+serve_js_context.lsrk	29	3	1	0	refused
+serve_js_context.lsrk	29	3	1	2	refused
+serve_js_context.lsrk	31	1	r.owner==owner and r.token==token	false	refused
+serve_js_context.lsrk	31	1	==	!=	refused
+serve_js_context.lsrk	31	1	r.owner==owner and r.token==token	true	refused
+serve_js_context.lsrk	31	1	and	or	refused
+serve_js_context.lsrk	31	1	==	!=	refused
+serve_js_context.lsrk	32	3	0xffffffff	0xfffffffe	refused
+serve_js_context.lsrk	32	3	0xffffffff	0x100000000	refused
+serve_js_context.lsrk	35	1	<	<=	SURVIVED
+serve_js_context.lsrk	37	1	r.owner!=item.owner or r.token!=item.token	true	refused
+serve_js_context.lsrk	37	1	false	true	refused
+serve_js_context.lsrk	37	1	!=	==	refused
+serve_js_context.lsrk	37	1	or	and	refused
+serve_js_context.lsrk	37	1	r.owner!=item.owner or r.token!=item.token	false	refused
+serve_js_context.lsrk	37	1	!=	==	refused
+serve_js_context.lsrk	39	1	true	false	refused

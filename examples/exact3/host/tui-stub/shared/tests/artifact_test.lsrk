@@ -1,0 +1,26 @@
+from "text.lsrk" import TuiText, tui_text_copy
+from "artifact.lsrk" import TuiArtifact, tui_artifact_create, tui_artifact_find, tui_artifact_edit
+
+pub fn test_tui_artifact() -> bool:
+	facets fuel
+	var bytes: Arena[u8]=arena_new(5)
+	var spans: Arena[TuiText]=arena_new(0)
+	var rows: Arena[TuiArtifact]=arena_new(0)
+	if tui_artifact_find(rows:,epoch: 0)!=0xffffffff: return false
+	if tui_artifact_create(edit bytes:,edit spans:,edit rows:,epoch: 8,mask: 1,plan: b"\xff",ibc: b"skip")!=0: return false
+	if tui_artifact_find(rows:,epoch: 8)!=0 or rows.at(0).ibc!=0xffffffff: return false
+	if tui_artifact_create(edit bytes:,edit spans:,edit rows:,epoch: 8,mask: 2,plan: b"skip",ibc: b"")!=1: return false
+	if rows.at(1).plan!=0xffffffff or rows.at(1).ibc!=1 or spans.at(1).role!=1: return false
+	if tui_artifact_find(rows:,epoch: 8)!=1 or tui_artifact_find(rows:,epoch: 1)!=0xffffffff: return false
+	if tui_artifact_edit(edit bytes:,edit spans:,edit rows:,slot: 2,epoch: 8,bytecode: true,raw: b""): return false
+	if tui_artifact_edit(edit bytes:,edit spans:,edit rows:,slot: 1,epoch: 7,bytecode: true,raw: b""): return false
+	if not tui_artifact_edit(edit bytes:,edit spans:,edit rows:,slot: 1,epoch: 8,bytecode: false,raw: b"x"): return false
+	if rows.at(1).plan!=2 or rows.at(1).mask!=3 or spans.at(2).role!=0: return false
+	if not tui_artifact_edit(edit bytes:,edit spans:,edit rows:,slot: 0,epoch: 8,bytecode: true,raw: b"abc"): return false
+	if rows.at(0).ibc!=3 or rows.at(0).mask!=3 or spans.at(3).role!=1: return false
+	if tui_artifact_edit(edit bytes:,edit spans:,edit rows:,slot: 0,epoch: 8,bytecode: true,raw: b"d"): return false
+	if tui_artifact_create(edit bytes:,edit spans:,edit rows:,epoch: 9,mask: 3,plan: b"x",ibc: b"")!=0xffffffff: return false
+	if tui_artifact_create(edit bytes:,edit spans:,edit rows:,epoch: 9,mask: 2,plan: b"",ibc: b"x")!=0xffffffff: return false
+	var dst: FixedArray[u8, 3]=fixed_new()
+	if not tui_text_copy(row: spans.at(rows.at(0).ibc),bytes:,edit dst: dst.as_mut_slice()): return false
+	return rows.len==2 and dst.as_slice().eq_at(0,b"abc") and bytes.at(0)==255
