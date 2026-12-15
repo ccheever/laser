@@ -283,3 +283,9 @@ fn test_canvas_private_curve_quarters() -> bool:
 	if canvas_ellipse(a: a.as_slice(),edit dst: dst.as_mut_slice())!=16: return false
 	a[6]=f64_from_bits(0x400921fb547a25f9)
 	return canvas_ellipse(a: a.as_slice(),edit dst: dst.as_mut_slice())==23
+
+@export_abi
+fn test_canvas_private_pattern_id() -> bool:
+	facets no_gc, fuel
+	if canvas_next_id(0xfffffffe)!=0xffffffff: return false
+	return canvas_next_id(0xffffffff)==0x100000000

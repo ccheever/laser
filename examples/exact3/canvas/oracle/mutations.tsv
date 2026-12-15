@@ -86,3 +86,4 @@ image-resume	next[0]=used	next[0]=0
 seal	as_u64(operands)*8+8>canvas_SEAL_BYTES	as_u64(operands)*8+8>=canvas_SEAL_BYTES
 pattern	b"repeat-x")==0: return 1	b"repeat-x")==0: return 2
 gradient	if a[5]<0.0: return 3	if a[5]<0.0: return 2
+c_wrap	return as_u64(id)+1	return as_u64(as_u32(as_u64(id)+1))
