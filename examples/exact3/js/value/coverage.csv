@@ -1,12 +1,12 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-js/value/src/declared.rs,96,src,partial,0,index.lsrk,Pointer and source projection pending
+js/value/src/declared.rs,96,src,partial,0,index.lsrk,Pointer and GraphQL helpers. Source projection pending
 js/value/src/decode.rs,507,src,partial,0,decode.lsrk,Rows pending. K decodes through the tree
-js/value/src/json.rs,619,src,partial,0,store.lsrk number.lsrk,Tree parser and writer done. Accessors and shape conversion pending
+js/value/src/json.rs,619,src,partial,0,store.lsrk number.lsrk json.lsrk encode.lsrk,Common tree. Native serde representation and independent clone pending
 js/value/src/lib.rs,449,src,partial,0,plan.lsrk decode.lsrk,Native conversions and structural equality pending
 js/value/src/parse.rs,648,src,complete,0,parse.lsrk decimal.lsrk store.lsrk,Iterative parser with full error locations
 js/value/src/slab.rs,714,src,untouched,0,,
-js/value/tests/it/decode.rs,424,test,untouched,0,,Harvest in progress
-js/value/tests/it/json.rs,562,test,untouched,0,,Harvest in progress
+js/value/tests/it/decode.rs,424,test,replayed,0,oracle/replay.lsrk,Full native vector replay
+js/value/tests/it/json.rs,562,test,replayed,0,oracle/access.lsrk oracle/replay.lsrk,Full native vector replay. Wide Pilot pending
 js/value/tests/it/main.rs,7,test,untouched,0,,Harvest in progress
 js/value/tests/it/rows.rs,354,test,untouched,0,,Harvest in progress
 js/value/tests/it/slab.rs,381,test,untouched,0,,Harvest in progress

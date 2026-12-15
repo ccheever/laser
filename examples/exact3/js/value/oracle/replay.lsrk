@@ -6,7 +6,9 @@ fn jv_observe(op: u32, a, b: Slice[u8], edit buf: Arena[u8]) -> bool:
 	if op==2: return jv_json_to(s: a, edit buf:)
 	if op==3: return jv_num_text(edit buf:, tag: as_u32(a[0]), bits: jv_read(s: b, at: 0, width: 8))
 	if op==4 or op==5: return jv_decode_text(spec: a, s: b, envelope: op==5, lazy: false, projection: false, edit dst: buf)
+	if op==6: return jv_encode(spec: a, s: b, edit buf:)
 	if op==10: return jv_plan(s: a, query: b, edit buf:)
+	if op==11 or op==16: return jv_access(s: a, path: b, pointer: op==16, edit buf:)
 	return false
 
 @export_abi
