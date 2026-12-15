@@ -16,23 +16,23 @@ in progress between successful combined runs. The latest merge includes
 [motion](motion/coverage.csv), [World](world/coverage.csv),
 [pose](pose/coverage.csv), [tree](tree/coverage.csv),
 [content](content/coverage.csv), [reads](reads/coverage.csv),
-[looks](looks/coverage.csv), [queue](queue/coverage.csv) and
-[views](views/coverage.csv). Frames, History, Saves and Archives
-have planning ledgers. Tools and Integration have yet to land.
+[looks](looks/coverage.csv), [queue](queue/coverage.csv),
+[frames](frames/coverage.csv), [history](history/coverage.csv),
+[views](views/coverage.csv), [saves](saves/coverage.csv) and
+[archives](archives/coverage.csv). Tools and Integration have yet to land.
 The [lead receipt](evidence.json) gives
 the integrated scope for each of the three complete base files and
 the roll projections of World. [The World receipt](world/evidence.json)
 covers additional partial implementations and replayed transactions.
 Each source row counts the entire original file once, including any
-unported methods. The thirteen individual receipts and the base rows
-give 14 complete files, 33 partial files, 37 replayed tests and 82
-untouched files. Delivery, Pages, World, Looks, Queue and Views use
-378c10b8. The other seven use dc92ac9b. These are historical
-receipts while checks on 2f0700f0 run. The highest rungs from zero
-through three contain 82, 4, 41 and 39 files respectively. Pages
-lowered its eleven integrated claims after failures in both suite
-profiles. See [the merge notes](LEAD-NOTES.md#merge-57ddbe47c). The last combined
-receipt covers seven earlier groups and must be read at its own pin.
+unported methods. The seventeen individual receipts and the base rows
+give 18 complete files, 40 partial files, 49 replayed tests and 59
+untouched files. Eleven group receipts use 378c10b8. The other six
+use dc92ac9b. These are historical receipts while checks on 2f0700f0
+run. The highest rungs from zero through three contain 59, 14, 48
+and 45 files respectively. Motion lowered all six of its claims to
+rung 1. See [the merge notes](LEAD-NOTES.md#merge-9a723f226).
+The last combined receipt covers seven earlier groups at its own pin.
 
 The [frozen shared declarations](types.lsrk) and [base join](base/join)
 are ready for other writers. The base implementation covers
@@ -924,17 +924,22 @@ rolls independently. The following steps cover the finished base slice.
    copy and run core and Drift tests. The adapter checks Rust test source
    identity. Finally run the Wasm library on every vector.
 
-The 1,192 lines of oracle/base code and 695 lines of oracle/adapter
+The 1,194 lines of oracle/base code and 695 lines of oracle/adapter
 code are scaffolding, excluded from Rust coverage. Of the latter, 509
 lines are Rust forwarding code and 186 prepare and run the overlay.
-Another 189 lines in oracle/build.sh, oracle/diagnose.py, oracle/imports.py
-and oracle/join.py probe record support, assemble the crate and map
-compiler errors to their source files. The 126 lines in oracle/ledger.py
-validate group coverage against the receipts after a combined run
-and print a new aggregate CSV for review. During a run, pass --groups
+Another 203 lines in oracle/build.sh, oracle/diagnose.py, oracle/imports.py,
+oracle/paths.py and oracle/join.py probe record support, assemble the crate and map
+compiler errors to their source files. The 141 lines in oracle/ledger.py
+validate group coverage against receipts and print a new aggregate CSV.
+The combined check emits coverage.csv in its output directory. The root
+copy is a generated snapshot for the full crate inventory. Both the
+join and ledger work without it. Each group maintains its own rows.
+During a run, pass --groups
 to report individual receipts. The command identifies each group
 awaiting a matching aggregate receipt and prints its compiler pin to
-standard error. Exact3 must match throughout. During the rollout, this individual summary accepts
+standard error. Exact3 must match throughout. During the rollout,
+this individual summary accepts
 the last combined pin, Update 2 (378c10b8) and the current pin. A
-combined result still requires an exact compiler and receipt match. These counts exclude retained vectors,
+combined result still requires an exact compiler and receipt match.
+These counts exclude retained vectors,
 two CSV timing files, the root check.sh and generated build output.

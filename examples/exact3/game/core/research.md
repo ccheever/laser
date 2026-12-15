@@ -582,3 +582,15 @@ The first 8,903-address consumer also built on Wasm with 118 of 161
 sites approved. Its calls to gc_draw now return a record across
 files. The full crate still needs a join for 32 other layouts and
 sums. See [the build instructions](PLAN.md#native-imports-and-portable-builds).
+
+[observed] Merge 9a723f226 replaced the two stale Tree composition
+callers. On 2f0700f0 the 143-source join verified with Lean on both
+targets, approving 4,875 of 8,973 sites on each. There are 17 group
+checks. The aggregate derives its counts from the plan and the
+authoritative group rows. Removing coverage.csv from a scratch copy
+reproduced both the combined source and the 166 rows byte for byte.
+Archives calls its second rung differential. Its receipt records
+three tests, 32 recorded observations, 177 Wasm prefix cases and
+four mutations. The initial ledger reader rejected that alternate
+key. The new reader checks all four counts and the replay command.
+Motion's six claims now use rung 1. The combined check is pending.
