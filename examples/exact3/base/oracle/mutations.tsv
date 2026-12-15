@@ -132,3 +132,6 @@ pull	x<=57343	x<57343
 json	y>57343	y>57342
 digest	for j in 0..<8:	for j in 0..<4:
 digest	w[15]=total<<3	w[15]=(total<<3)&0xffffffff
+codec	if s[i*2]==43: a=0	if s[i*2]==43: a=16
+radix	if s[at]==43: first=1	if s[at]==43: first=0
+radix	if at<s.len and s[at]==43	if at<s.len and s[at]==44

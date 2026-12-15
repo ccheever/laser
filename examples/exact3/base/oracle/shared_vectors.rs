@@ -84,6 +84,7 @@ fn tokens() {
         b"\"\"" as &[u8],
         br#""a\u0000\n\"\/""#,
         br#""\ud83d\ude00""#,
+        br#""\u+123""#,
         br#""\ud800\udfff""#,
         br#""\udbff\udfff""#,
         br#""\ud800\ue000""#,

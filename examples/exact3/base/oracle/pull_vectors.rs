@@ -69,6 +69,7 @@ fn ignored_vectors() {
     let deep = format!("{}null{}", "[".repeat(140), "]".repeat(140));
     for (i, s) in [
         b"1e400" as &[u8],
+        br#""\u+abc""#,
         b"\"\\ud800\"",
         b"\"\xff\"",
         b"\"\\u00xx\"",

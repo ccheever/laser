@@ -1,6 +1,6 @@
 from "fields.lsrk" import BaseJsonStep
 from "text.lsrk" import base_validate, base_scalar, base_encode_scalar
-from "radix.lsrk" import base_hex4
+from "radix.lsrk" import base_hex4_strict
 from "number.lsrk" import base_display
 from "pull.lsrk" import base_read_number, base_pull
 
@@ -22,12 +22,12 @@ fn base_unit(s: Slice[u8], at: u32) -> u64:
 	var end=at+2
 	var x=b
 	if b==117:
-		x=base_hex4(s:, at: end)
+		x=base_hex4_strict(s:, at: end)
 		if x>65535 or (x>=56320 and x<=57343): return 0
 		end+=4
 		if x>=55296 and x<56320:
 			if s.len-end<6 or s[end]!=92 or s[end+1]!=117: return 0
-			let y=base_hex4(s:, at: end+2)
+			let y=base_hex4_strict(s:, at: end+2)
 			if y<56320 or y>57343: return 0
 			x=65536+(x-55296)*1024+(y-56320)
 			end+=6

@@ -11,3 +11,17 @@ pub fn test_base_radix() -> bool:
 pub fn test_base_radix_exact() -> bool:
 	var dst: FixedArray[u8, 1]=fixed_new()
 	return base_padded(x: 0, hex: false, upper: false, width: 1, at: 0, edit dst: dst.as_mut_slice())==1
+
+@export_abi
+pub fn test_base_hex_plus() -> bool:
+	if base_hex4(s: b"+000", at: 0)!=0: return false
+	if base_hex4(s: b"#+aF1", at: 1)!=2801: return false
+	if base_hex4(s: b"+00", at: 0)!=65536: return false
+	if base_hex4(s: b"0+00", at: 0)!=65536: return false
+	return base_hex4(s: b"++00", at: 0)==65536
+
+@export_abi
+pub fn test_base_strict_hex() -> bool:
+	if base_hex4_strict(s: b"+000", at: 0)!=65536: return false
+	if base_hex4_strict(s: b"1", at: 1)!=65536: return false
+	return base_hex4_strict(s: b"_0000", at: 1)==0

@@ -165,6 +165,7 @@ fn syntax_cases() -> Vec<Vec<u8>> {
         b" \r\n ",
         b"[",
         b"{",
+        br#""\u+000""#,
         br#""\udfff""#,
         br#""\ue000""#,
         b"[1,",

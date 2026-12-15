@@ -43,7 +43,6 @@ fn main() {
         let s = i.to_le_bytes();
         let val = std::str::from_utf8(&s)
             .ok()
-            .filter(|s| s.bytes().all(|x| x.is_ascii_hexdigit()))
             .and_then(|s| u8::from_str_radix(s, 16).ok());
         let mut buf = [0];
         let n = base_unhex(&s, &mut buf).unwrap();
