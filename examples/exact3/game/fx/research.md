@@ -359,17 +359,19 @@ current control returns the invalid-clock status there and zero values
 elsewhere. It runs the whole suite and requires that the emitter
 history test fails. The harness restores both generated modules.
 
-The repeated-pivot and streaming boundary probes in probe_audit.lsrk
-were extended after the first sweep. Each recheck reconstructs the
-exact edit from the seed and source, checks file, line, original bytes
-and replacement against the report, and reruns the control and mutant.
-Of 520 mutations, 499 initially failed the command. The new probes
-rejected 12 more when all 21 survivors were rerun. Two of the 511
-refusals were inner timeouts. Disabling the pivot stack's first child
-selection prevents progress and changing the owner rollback condition
-keeps it popping from an empty arena. See oracle/sweeps,
-oracle/rechecked.tsv and mutation-survivors.tsv for all nine equivalent
-outputs and the original edits.
+Update 4 used the expanded probes from the start. Of 520 seed-1
+mutations, 509 failed without a timeout, two hung and nine returned
+the same answers. No outer kmutate timeout occurred. I reconstructed
+the two hangs separately and verified both 20-second inner timeouts.
+Disabling the pivot stack’s first child selection at admission.lsrk
+line 46 prevents progress. Changing the owner rollback condition at
+owner.lsrk line 18 keeps it popping from an empty arena.
+
+Each survivor recheck reconstructed the edit from the seed and source,
+verified the file, line, original bytes and replacement, and reran
+the control and mutant. All nine results reproduced. The raw edits and
+explanations are in oracle/sweeps, oracle/rechecked.tsv and
+mutation-survivors.tsv. types.lsrk has a header-only report.
 
 ## Clean archive verification on 9d7587d8
 

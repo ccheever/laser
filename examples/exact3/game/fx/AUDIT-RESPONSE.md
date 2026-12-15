@@ -19,6 +19,14 @@ All 129 targeted Wasm mutations returned false. The archive passed
 The separate neutral-binding run failed 81 of 102 as expected.
 Every archived crate file retained its hash and modification time.
 
+The current oracle/sweeps reports cover all 14 implementation files,
+including types.lsrk with no eligible edit. All 14 controls passed.
+Of 520 mutations, 509 failed without timing out and two hit the inner
+20-second test timeout. I reproduced both hangs separately at
+admission.lsrk line 46 and owner.lsrk line 18. No outer kmutate
+timeout occurred. The nine remaining edits reproduced in the recheck.
+mutation-survivors.tsv explains each by file, line and column.
+
 ## G2. Sort edits accepted by laser test
 
 oracle/vectors.rs runs Rust admit at a slot budget of 25, using a
