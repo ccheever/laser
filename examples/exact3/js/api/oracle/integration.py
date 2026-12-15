@@ -49,3 +49,5 @@ if short=='ja':
     result=run('cargo','run','--offline','--locked','--release','--config','profile.release.lto=false','-p',pkg,'--example','session',cwd=dest)
     assert result.strip()=='session passed'
     e['owner_traces']=1
+    run("python3","oracle/mutate.py","limited")
+    e["owner_traces"]+=1
