@@ -591,6 +591,7 @@ pub fn test_single_slot() -> bool:
 
 pub fn test_empty_field() -> bool:
 	return ph_field(s: b"{\"\":7}", start: 0, key: b"")==4
+
 pub fn test_one_photo() -> bool:
 	var s: FixedArray[u64,6]=fixed_new()
 	var dst: FixedArray[u8,32]=fixed_new()
