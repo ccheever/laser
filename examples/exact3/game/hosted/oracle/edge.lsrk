@@ -55,11 +55,11 @@ pub fn test_hw_occupancy() -> bool:
 fn hw_decode_test(bytes: Slice[u8]) -> u32:
 	facets fuel
 	var w: FixedArray[u64, 38]=fixed_new()
-	var span: FixedArray[u32, 2]=fixed_new()
+	var span: FixedArray[u64, 2]=fixed_new()
 	var step: u32=0
 	for attempt in 0..<12:
 		if step>=11: return step
-		step=hw_load(edit w: w.as_mut_slice(), bytes:, now: 100, edit span: span.as_mut_slice(), step:, reading: false)
+		step=hw_read_test(edit w: w.as_mut_slice(), bytes:, now: 100, edit span: span.as_mut_slice(), step:, reading: false)
 	return step
 
 pub fn test_hw_sections() -> bool:
@@ -75,8 +75,8 @@ pub fn test_hw_sections() -> bool:
 	if hw_size(a: 4294967296, b: 0, c: 0, d: 0)!=0 or hw_size(a: 0, b: 4294967296, c: 0, d: 0)!=0: return false
 	if hw_size(a: 0, b: 0, c: 4294967296, d: 0)!=0 or hw_size(a: 0, b: 0, c: 0, d: 4294967296)!=0: return false
 	var data: FixedArray[u8, 54]=fixed_new()
-	if hw_write(w: w.as_slice(), at: 9, sim: b"abc", settings: b"de", queue: b"x", record: b"{}1234", edit dst: data.as_mut_slice())!=0: return false
-	if hw_write(w: w.as_slice(), at: 9, sim: b"abc", settings: b"de", queue: b"x", record: b"{}12", edit dst: data.as_mut_slice())!=53: return false
+	if hw_assemble_test(w: w.as_slice(), at: 9, sim: b"abc", settings: b"de", queue: b"x", record: b"{}1234", edit dst: data.as_mut_slice())!=0: return false
+	if hw_assemble_test(w: w.as_slice(), at: 9, sim: b"abc", settings: b"de", queue: b"x", record: b"{}12", edit dst: data.as_mut_slice())!=53: return false
 	if data[9]!=5 or data[17]!=7 or data[25]!=3 or data[26]!=1: return false
 	if data[27]!=3 or data[31]!=97 or data[34]!=2 or data[38]!=100 or data[40]!=1 or data[44]!=120 or data[45]!=4 or data[52]!=50: return false
 	for i in 0..<54:
@@ -101,9 +101,11 @@ pub fn test_hw_sections() -> bool:
 
 pub fn test_hw_load_order() -> bool:
 	var w: FixedArray[u64, 38]=fixed_new()
-	var span: FixedArray[u32, 2]=fixed_new()
-	if hw_load(edit w: w.as_mut_slice(), bytes: b"", now: 0, edit span: span.as_mut_slice(), step: 7, reading: true)!=8: return false
-	if hw_load(edit w: w.as_mut_slice(), bytes: b"", now: 0, edit span: span.as_mut_slice(), step: 8, reading: true)!=11: return false
+	var span: FixedArray[u64, 2]=fixed_new()
+	for i in 5..<7:
+		if hw_read_test(edit w: w.as_mut_slice(), bytes: b"", now: 0, edit span: span.as_mut_slice(), step: i, reading: false)!=i+1: return false
+	if hw_read_test(edit w: w.as_mut_slice(), bytes: b"", now: 0, edit span: span.as_mut_slice(), step: 7, reading: true)!=8: return false
+	if hw_read_test(edit w: w.as_mut_slice(), bytes: b"", now: 0, edit span: span.as_mut_slice(), step: 8, reading: true)!=11: return false
 	w[6]=1
-	if hw_load(edit w: w.as_mut_slice(), bytes: b"", now: 0, edit span: span.as_mut_slice(), step: 7, reading: false)!=9: return false
-	return hw_load(edit w: w.as_mut_slice(), bytes: b"", now: 0, edit span: span.as_mut_slice(), step: 9, reading: false)==11
+	if hw_read_test(edit w: w.as_mut_slice(), bytes: b"", now: 0, edit span: span.as_mut_slice(), step: 7, reading: false)!=9: return false
+	return hw_read_test(edit w: w.as_mut_slice(), bytes: b"", now: 0, edit span: span.as_mut_slice(), step: 9, reading: false)==11

@@ -15,7 +15,7 @@ from fast import suite
 from harvest import collect
 from integrate import prepare
 from join import join
-from mutate import survey
+from mutate import survey, targeted
 
 P = pathlib.Path
 env = os.environ
@@ -114,7 +114,7 @@ def main():
     mode = sys.argv[1] if len(sys.argv) > 1 else 'check'
     assert mode in ('check', 'k', 'bench', 'mutations')
     if mode == 'mutations':
-        print(survey(work))
+        print(survey(work), targeted(work))
         return
     (work/'hosted.lsrk').write_text(join())
     if mode != 'bench':
@@ -134,6 +134,8 @@ def main():
     assert sites and int(sites[1]) + int(sites[3]) == int(sites[2])
     lean = dict(commands=commands[-2:], mode=verify['verification_mode'], ok=verify['ok'],
                 approved=int(sites[1]), total=int(sites[2]), residual=int(sites[3]))
+    assert verify['lean_certify_ok'] and verify['lean_approved_sites'] == lean['approved']
+    assert verify['lean_total_sites'] == lean['total']
     print(lean, flush=True)
     if mode == 'bench':
         from benchmark import bench
@@ -144,8 +146,10 @@ def main():
     native = integrated(trace)
     native['reference_trace_command'] = trace_command
     mutations = survey(work)
+    fixed = targeted(work)
     result = dict(rust=env['EXACT3_PIN'], compiler=env['K_PIN'], rustc=version, host=platform.platform(),
-                  rung1=lean, rung2=dict(parity=parity, vectors=answers, mutations=mutations),
+                  rung1=lean, rung2=dict(parity=parity, vectors=answers, mutations=mutations,
+                    targeted_command='./oracle/fault.sh --file $WORK/<case>/focused.lsrk', targeted=fixed),
                   rung3=native)
     P('evidence.json').write_text(json.dumps(result, indent=2)+'\n')
 

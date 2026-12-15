@@ -1,8 +1,8 @@
 use super::*;
 use exact_game_host::MAX_RECORD_BYTES;
 use exact_game_session::{
-    core::{data::Shape, Data, Publication},
     PublicationReader,
+    core::{Data, Publication, data::Shape},
 };
 pub struct Field(&'static str, Shape);
 impl Field {
@@ -151,46 +151,67 @@ impl Publications {
     ) -> Result<RecordAnswer, Refusal> {
         let Values { state, rows, data } = &mut self.values;
         let arrived = s.arrived();
-        if state[3] != 0 && arrived {
+        let requests = hw_sync(state, rows, arrived).unwrap();
+        if requests & 1 != 0 {
             s.read(|sim| {
-                for i in (0..rows.len()).step_by(12) {
-                    if rows[i + 5] != 0 {
-                        let exists = sim
-                            .looks()
-                            .has_publication(self.fields[rows[i + 2] as usize].0);
-                        hw_retain(state, rows, i as u32, exists).unwrap();
-                    }
+                let mut i = hw_retained(rows, 0).unwrap();
+                while i != u32::MAX {
+                    let exists = sim
+                        .looks()
+                        .has_publication(self.fields[rows[i as usize + 2] as usize].0);
+                    hw_retain(state, rows, i, exists).unwrap();
+                    i = hw_retained(rows, i / 12 + 1).unwrap();
                 }
             })
             .map_err(sr)?;
         }
         let mut refused = Vec::new();
-        if !rows.is_empty() {
+        if requests & 2 != 0 {
             let mut scratch = vec![];
-            s.take_publications(&mut self.reader,&mut |c|{
-    let name=c.name();
-    let i=hw_find(rows,&self.keys,name.as_bytes()).unwrap();
-    match hw_change(rows,i,c.value().is_some() as u32,0,0).unwrap(){
-     0=>return,
-     1=>{refused.push(Refusal(format!("{name} has no plain form; publish a record of named plain fields")));return},
-     _=>()
-    }
-    let value=c.value().unwrap();
-    if let Some(why)=value.refusal(){
-     hw_change(rows,i,2,0,0).unwrap();
-     refused.push(Refusal(format!("{name}.{} exceeds its plain value bound; shorten or correct the value",why.0)));return
-    }
-    let shape=&self.fields[rows[i as usize+2] as usize].1;
-    scratch.resize(MAX_RECORD_BYTES,0u8);
-    let mut stack=vec![0;shape.words.len()];
-    let n=hw_plain(&shape.words,&shape.names,value.bytes(),&mut stack,&mut scratch).unwrap();
-    if n==u32::MAX{
-     hw_change(rows,i,2,0,0).unwrap();
-     refused.push(Refusal(format!("{name} cannot be represented as bounded JSON; shorten or correct the value")));return
-    }
-    hw_change(rows,i,3,data.len() as u32,n).unwrap();
-    data.extend(&scratch[..n as usize]);
-   }).map_err(sr)?;
+            s.take_publications(&mut self.reader, &mut |c| {
+                let name = c.name();
+                let i = hw_find(rows, &self.keys, name.as_bytes()).unwrap();
+                match hw_change(rows, i, c.value().is_some() as u32, 0, 0).unwrap() {
+                    0 => return,
+                    1 => {
+                        refused.push(Refusal(format!(
+                            "{name} has no plain form; publish a record of named plain fields"
+                        )));
+                        return;
+                    }
+                    _ => (),
+                }
+                let value = c.value().unwrap();
+                if let Some(why) = value.refusal() {
+                    hw_change(rows, i, 2, 0, 0).unwrap();
+                    refused.push(Refusal(format!(
+                        "{name}.{} exceeds its plain value bound; shorten or correct the value",
+                        why.0
+                    )));
+                    return;
+                }
+                let shape = &self.fields[rows[i as usize + 2] as usize].1;
+                scratch.resize(MAX_RECORD_BYTES, 0u8);
+                let mut stack = vec![0; shape.words.len()];
+                let n = hw_plain(
+                    &shape.words,
+                    &shape.names,
+                    value.bytes(),
+                    &mut stack,
+                    &mut scratch,
+                )
+                .unwrap();
+                if n == u32::MAX {
+                    hw_change(rows, i, 2, 0, 0).unwrap();
+                    refused.push(Refusal(format!(
+                        "{name} cannot be represented as bounded JSON; shorten or correct the value"
+                    )));
+                    return;
+                }
+                hw_change(rows, i, 3, data.len() as u32, n).unwrap();
+                data.extend(&scratch[..n as usize]);
+            })
+            .map_err(sr)?;
         }
         let mut errors = vec![0; self.fields.len()];
         let n = hw_poll(state, rows, data, &mut errors, arrived).unwrap();
@@ -200,10 +221,12 @@ impl Publications {
                 self.fields[id as usize].0
             )));
         }
-        let mut next = vec![0; data.len()];
-        let used = hw_compact(rows, data, &mut next).unwrap();
-        next.truncate(used as usize);
-        *data = next;
+        let live = hw_live_bytes(rows).unwrap() as usize;
+        if live != data.len() {
+            let mut next = vec![0; live];
+            assert_eq!(hw_compact(rows, data, &mut next).unwrap() as usize, live);
+            *data = next;
+        }
         let mut staged = *state;
         let sequence = match hw_publish(&mut staged, false).unwrap() {
             0 => None,

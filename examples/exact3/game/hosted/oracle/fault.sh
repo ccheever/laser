@@ -8,4 +8,5 @@ if [[ "$(uname)" == Darwin ]]; then
         if [[ -d "$sdk" ]]; then export SDKROOT="$sdk"; break; fi
     done
 fi
+if [[ "$1" == --file ]]; then exec "$LASER" test "$2"; fi
 exec python3 -B oracle/fast.py "$@"

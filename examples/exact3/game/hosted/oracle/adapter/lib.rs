@@ -13,23 +13,23 @@ mod publications;
 pub use exact_game_host;
 use exact_game_host::{
     AudioPull, Event, Failed, Format, Frame, FrameAnswer, FrameClock, HostTime, Input, InputQueue,
-    Level, Made, Message, Next, Origin, RecordAnswer, Refusal, RegisterBundle, RenderScale, Reply,
-    ViewFacts, WallTime, World, WorldHaptic, PAUSE_HIDDEN, PAUSE_INTERRUPTED,
+    Level, Made, Message, Next, Origin, PAUSE_HIDDEN, PAUSE_INTERRUPTED, RecordAnswer, Refusal,
+    RegisterBundle, RenderScale, Reply, ViewFacts, WallTime, World, WorldHaptic,
 };
 use exact_game_render_core::ShaderKeys;
 pub use exact_game_session::DeviceEvent;
 use exact_game_session::{
-    core::{data, Inbound, InputEvent, InputKind, Insets, Player, Sim, ViewId},
     Pad, Session,
+    core::{Inbound, InputEvent, InputKind, Insets, Player, Sim, ViewId, data},
 };
 use exact_gpu_device::{Command, Handle, PresentTarget, Presentation, ReplyBody, Texture};
 #[cfg(all(feature = "dev-observer", debug_assertions))]
 pub use observer::WorkCounters;
 #[cfg(feature = "dev-observer")]
-pub use observer::{FrameTimingLog, FrameTimingSample, TickSample, MAX_TIMING_SAMPLES};
+pub use observer::{FrameTimingLog, FrameTimingSample, MAX_TIMING_SAMPLES, TickSample};
 pub use publications::Field;
-use std::{cell::Cell, num::NonZeroU32, sync::Arc};
 pub use slots::{ABSENCE_TOPIC, POST_TOPIC, VIEW};
+use std::{cell::Cell, num::NonZeroU32, sync::Arc};
 pub type Post = fn(Origin, &str) -> Result<Inbound, Refusal>;
 
 pub type Absence = fn(u64) -> Inbound;
@@ -381,12 +381,16 @@ impl HostedWorld {
         let mut p = [0; 5];
         let op = hw_view(&self.w, &a, &self.facts, &mut p, internal).unwrap();
         let px = [p[0], p[1]];
-        match op{
-   3=>return Ok(px),
-   4=>return Err(err("bind the device before attaching a view")),
-   5=>return Err(err("supply finite positive view extents and scale, 1 to 8192 pixels per side and nonnegative insets")),
-   _=>()
-  }
+        match op {
+            3 => return Ok(px),
+            4 => return Err(err("bind the device before attaching a view")),
+            5 => {
+                return Err(err(
+                    "supply finite positive view extents and scale, 1 to 8192 pixels per side and nonnegative insets",
+                ));
+            }
+            _ => (),
+        }
         let life = if internal {
             self.life
         } else {
@@ -434,21 +438,56 @@ impl World<DeviceEvent> for HostedWorld {
                 step,
             )
             .unwrap();
-            match step{
-    0=>return Ok(()),
-    1=>if !hw_pin(self.bundle.as_ref().unwrap(),&self.pin).unwrap(){return Err(err("shader bundle SHA-256 mismatch; rebake or load the matching bundle"))},
-    2=>decoded=Some(ShaderKeys::decode(self.bundle.as_ref().unwrap()).map_err(Refusal)?),
-    3=>prepared=Some(self.session.prepare_shader_keys(decoded.as_ref().unwrap().0.clone()).map_err(Refusal)?),
-    4=>register(decoded.as_ref().unwrap().1).map_err(Refusal)?,
-    5=>self.session.commit_shader_keys(prepared.take().unwrap()),
-    6=>self.session.rebuild_for(g,format).map_err(Refusal)?,
-    7=>self.session.set_target_format(format).map_err(Refusal)?,
-    8=>self.overlay.as_mut().unwrap().on_shaders(format,g,decoded.as_ref().map(|p|&p.0))?,
-    10=>return Err(err("unsupported target format; supply RGBA8 or BGRA8 unorm")),
-    11=>return Err(err("the target format is the mount's for its lifetime; mount a new world for another")),
-    12=>return Err(err("recover the device before binding its shader generation")),
-    _=>return Err(err("shader bundle SHA-256 is pinned, but no shader bundle was supplied"))
-   }
+            match step {
+                0 => return Ok(()),
+                1 => {
+                    if !hw_pin(self.bundle.as_ref().unwrap(), &self.pin).unwrap() {
+                        return Err(err(
+                            "shader bundle SHA-256 mismatch; rebake or load the matching bundle",
+                        ));
+                    }
+                }
+                2 => {
+                    decoded =
+                        Some(ShaderKeys::decode(self.bundle.as_ref().unwrap()).map_err(Refusal)?)
+                }
+                3 => {
+                    prepared = Some(
+                        self.session
+                            .prepare_shader_keys(decoded.as_ref().unwrap().0.clone())
+                            .map_err(Refusal)?,
+                    )
+                }
+                4 => register(decoded.as_ref().unwrap().1).map_err(Refusal)?,
+                5 => self.session.commit_shader_keys(prepared.take().unwrap()),
+                6 => self.session.rebuild_for(g, format).map_err(Refusal)?,
+                7 => self.session.set_target_format(format).map_err(Refusal)?,
+                8 => self.overlay.as_mut().unwrap().on_shaders(
+                    format,
+                    g,
+                    decoded.as_ref().map(|p| &p.0),
+                )?,
+                10 => {
+                    return Err(err(
+                        "unsupported target format; supply RGBA8 or BGRA8 unorm",
+                    ));
+                }
+                11 => {
+                    return Err(err(
+                        "the target format is the mount's for its lifetime; mount a new world for another",
+                    ));
+                }
+                12 => {
+                    return Err(err(
+                        "recover the device before binding its shader generation",
+                    ));
+                }
+                _ => {
+                    return Err(err(
+                        "shader bundle SHA-256 is pinned, but no shader bundle was supplied",
+                    ));
+                }
+            }
         }
     }
     fn view(&mut self, v: ViewFacts) -> Result<[u32; 2], Refusal> {

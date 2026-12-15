@@ -236,3 +236,29 @@ pub fn hw_snapshot(edit state: Slice[u64], edit rows: Slice[u32], keys, src: Sli
 			state[3]=1
 		at=base_skip_ws(s: src, at: as_u32(stop))
 	return false
+
+// A restored record remains provisional until the simulation arrives.
+// Request bit 0 checks retained names, bit 1 drains the session reader.
+@export_abi
+pub fn hw_sync(state: Slice[u64], rows: Slice[u32], arrived: bool) -> u32:
+	var mask: u32=0
+	if state[3]!=0 and arrived: mask=1
+	if rows.len!=0: mask=mask|2
+	return mask
+
+@export_abi
+pub fn hw_retained(rows: Slice[u32], start: u32) -> u32:
+	for j in start..<rows.len/HW_ROW:
+		let i=j*HW_ROW
+		if rows[i+5]!=0: return i
+	return HW_BAD
+
+// The host provides exactly this much relocation storage. No relocation
+// is needed when the entire current allocation is still live.
+@export_abi
+pub fn hw_live_bytes(rows: Slice[u32]) -> u64:
+	var total: u64=0
+	for j in 0..<rows.len/HW_ROW:
+		let i=j*HW_ROW
+		total+=as_u64(rows[i+5])+as_u64(rows[i+7])
+	return total

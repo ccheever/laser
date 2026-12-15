@@ -86,14 +86,14 @@ def probes(rows):
         elif op=='save':
             mark,now,initial,restored=args
             add('var buf: FixedArray[u8, 43]=fixed_new()')
-            add('var span: FixedArray[u32, 2]=fixed_new()')
+            add('var span: FixedArray[u64, 2]=fixed_new()')
             for k,(stamp,header) in enumerate([(mark,initial),(now,restored)]):
-                add(f'if hw_write(w: w.as_slice(), at: {stamp}, sim: b"", settings: b"", queue: b"", record: b"", edit dst: buf.as_mut_slice())!=43: return false')
+                add(f'if hw_assemble_test(w: w.as_slice(), at: {stamp}, sim: b"", settings: b"", queue: b"", record: b"", edit dst: buf.as_mut_slice())!=43: return false')
                 add(f'if not gh_eq(a: buf.as_slice(), b: {literal(header+"00"*16)}): return false')
                 if not k:
                     add('for i in 0..<5:')
-                    add(f'\tif hw_load(edit w: w.as_mut_slice(), bytes: buf.as_slice(), now: {now}, edit span: span.as_mut_slice(), step: i, reading: false)!=i+1: return false')
-                    add('\tif i<4 and (span[0]!=31+4*i or span[1]!=31+4*i): return false')
+                    add(f'\tif hw_read_test(edit w: w.as_mut_slice(), bytes: buf.as_slice(), now: {now}, edit span: span.as_mut_slice(), step: i, reading: false)!=i+1: return false')
+                    add('\tif i<4 and (span[0]!=as_u64(31+4*i) or span[1]!=as_u64(31+4*i)): return false')
             add('return true')
         else:raise ValueError(row)
     return '\n'.join(out)+'\n'
