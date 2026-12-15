@@ -1,0 +1,12 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+cli/governs/src/answer.rs,308,src,untouched,0,,pending
+cli/governs/src/checks.rs,453,src,untouched,0,,pending
+cli/governs/src/cite.rs,157,src,untouched,0,,pending
+cli/governs/src/cli.rs,456,src,untouched,0,,pending
+cli/governs/src/copied.rs,235,src,untouched,0,,pending
+cli/governs/src/discover.rs,551,src,untouched,0,,pending
+cli/governs/src/lib.rs,20,src,untouched,0,,pending
+cli/governs/src/record.rs,710,src,untouched,0,,pending
+cli/governs/src/tree.rs,303,src,untouched,0,,pending
+cli/governs/tests/pieces.rs,574,test,untouched,0,,pending
+cli/governs/tests/record.rs,175,test,untouched,0,,pending
