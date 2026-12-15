@@ -245,3 +245,20 @@ alter an active test.
 production user of GDReader and its vendored codec and shape. Each of the
 29 source files joined once. Both target builds approved 834/1,468
 sites and retained 634 checks. The group checks run in manifest order.
+
+[observed] The a4758abd group checks passed for delivery, schema,
+pages, events, motion, World and pose. The pages and pose scripts log
+a negative run after their clean one. Those are intentional mutations.
+The World [observations](world/NOTES.md) give the refusal, rollback,
+scratch and resource coverage. The seven-path receipt matched 4,206
+events per arm and rejected 89 edits. The base suite runs separately.
+
+[observed] The following production build adds the dense example and
+the a4758abd store operations. It joins 36 sources with no Rust tree,
+approving 1,013/1,748 sites per target. Native emission reported 732
+checks and Lean left 735 residual. Use the verification JSON for site
+counts. See [the snapshot](world/vendor/game/SNAPSHOT) for game/store
+and game/math. World implements the missing game/store column row hash
+and root locally in dense/digest.lsrk using the published game/data
+SipHash. It implements the game/core save digest only for the closed
+Twins schema. No generic save coverage follows from that example.
