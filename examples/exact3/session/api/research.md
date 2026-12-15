@@ -10,9 +10,9 @@ performs stream calls and maps error values to and from io::Error.
 
 ## Typed data and display
 
-The join uses base snapshot 004 for UTF-8, numeric conversion, JSON,
-escaping and Value order. All vendored sources used for the API are
-unchanged copies from e1c90be60. We strip imports from the temporary join
+The join uses base snapshot 006 for UTF-8, numeric conversion, JSON,
+escaping and Value order. The other joined dependencies are unchanged
+copies from e1c90be60. We strip imports from the temporary join
 only. Private records with mutable views, record arguments and Wasm
 compilation still need the join. Importing integer-only fields by name
 would leave those dependencies. The directory and layout graph examples
@@ -66,10 +66,10 @@ on every possible noncanonical input, error string or allocation failure.
 
 ## Verification
 
-The runner reharvests 205 answers from the pinned Rust implementation.
+The runner reharvests 236 answers from the pinned Rust implementation.
 The generated source must match oracle/vectors.lsrk before replay.
-Eleven private K checks exercise behavior invisible at the Rust interface.
-The installed adapter reproduced all 205 answers and passed the original
+Seventeen private K checks exercise behavior invisible at the Rust interface.
+The installed adapter reproduced all 236 answers and passed the original
 reply-limit test and the 14 engine tests. The engine is an actual
 consumer through the exact-session re-export. The K build has no Rust
 source dependency. See evidence.json for the commands and counts.
@@ -82,8 +82,11 @@ in record.rs. Their names are in coverage.csv. In particular a public
 consumer can deserialize those types without calling the K library.
 The K checks and canonical result are exercised through the installed
 send and receive functions. Rust retains generic visitor dispatch,
-error details and decoding of input that the Value parser rejects.
-For example a typed reader can skip a deeply nested unknown field.
+error details and decoding outside the K schema. For objects rejected
+by the Value parser, sa_validate_record asks the root schema which
+keys are unknown. Only their values use base_skip_field and the caller's
+scratch loan. Known fields retain the strict reader. The adapter can
+still invoke Rust for foreign or nested cases that both readers reject.
 The installed probe compares a 500-level skipped field, missing and
 duplicate members, bad syntax and wrong field types. It compares
 WriteZero, a partial write following Interrupted, flush failure and
@@ -99,7 +102,11 @@ escapes, line breaks, invalid and nested documents, duplicate keys,
 and numbers outside the finite range. The fixed oracle separately
 uses the full 16 MiB boundary. Among these generated cases 469,367
 checkpoint strings parsed and 623,117 input frames yielded a Value.
-The display and projection inputs are serialized typed records. There
+Each iteration also compares a positional record and a raw escaped Why
+subject. Rust accepted 278,892 positional values and rejected 721,108.
+The generated large-map comparisons use 5,000, 10,000 and 20,000 sorted
+keys with a repeated escaped key. The turn display and projection inputs
+are serialized typed records. There
 is no arbitrary-input equivalence claim for those two internal functions.
 The generator compares each result and reports the first divergence.
 These paths do no platform transcendental math.
@@ -164,11 +171,11 @@ checkpoint pairs. The Rust comparator is the pinned function compiled at
 opt-level 3. The K arm includes the generated slice call, a 37-byte
 vector and UTF-8 conversion. Each of nine pairs checks the sum of all
 output bytes and alternates execution order. The median took
-45.870 ms in Rust and 22.047 ms in K. The median paired change was
--49.3%, ranging from -77.1% to -41.3%. Both single-arm processes
-peaked at 1,536 KiB RSS. These process high-water marks
+13.261 ms in Rust and 7.623 ms in K. The median paired change was
+-43.8%, ranging from -50.2% to -32.3%.
+Peak RSS was 1,536 KiB in Rust and 2,304 KiB in K. These process high-water marks
 include runtime and executable pages. See oracle/bench.csv for raw samples.
-An earlier shared-machine run had substantially lower absolute times.
+Measurements on this shared machine varied across runs.
 Neither this noisy microbenchmark nor the correctness runs establish
 production parity. Full transport timings and heap profiles are missing.
 
@@ -182,3 +189,12 @@ pin. With both adapters it again produced 265 passes, the same eight
 failures and 17 ignored tests. Five need playwright-core, two fail on
 ambiguous selection and one expects three notes tests where four ran.
 This suite remains a failed check. The lane blockers file has both outputs.
+
+## Independent audit follow-up
+
+AUDIT-RESPONSE.md describes the regressions, remaining partial scope
+and replay commands. oracle/review237.tsv records the last sample for
+each implementation file. oracle/initial237.tsv preserves superseded
+samples, including the faults that led to new checks. A refusal in a
+kmutate sample can include a compile error. Each directed mutation in
+oracle/mutations.tsv must produce a positive failed-test count.
