@@ -1,0 +1,34 @@
+kmutate: lowering.lsrk: 1915 possible faults, trying 8; unchanged copy passed in 20 s
+kmutate: lowering.lsrk: 8 seeded, 2 refused, 0 timed out, 6 SURVIVED
+  SURVIVED lowering.lsrk:85  `tag==11` -> `false`   if tag==11: row.bound=x.bound
+  SURVIVED lowering.lsrk:214  `==` -> `!=`   if frame.checks==0: return -1
+  SURVIVED lowering.lsrk:273  `op==0 and ((bits>>52)&2047)==2047` -> `false`   if op==0 and ((bits>>52)&2047)==2047: return -4
+  SURVIVED lowering.lsrk:309  `!=` -> `==`   if row.tag==7 and a!=0: arity=1
+  SURVIVED lowering.lsrk:332  `second.data>=count` -> `false`   if second.data>=count: return -3
+  SURVIVED lowering.lsrk:376  `imported<0` -> `false`   if imported<0: return imported
+kmutate: lower_reasons.lsrk: 808 possible faults, trying 8; unchanged copy passed in 11 s
+kmutate: lower_reasons.lsrk: 8 seeded, 4 refused, 0 timed out, 4 SURVIVED
+  SURVIVED lower_reasons.lsrk:34  `status==-12` -> `false`   if status==-12: return web_lower_put(edit dst:, pos: 0, s: b"StoreSlot lowering (write inside a conditional ar
+  SURVIVED lower_reasons.lsrk:65  `status==-155` -> `false`   if status==-155: return web_lower_put(edit dst:, pos: 0, s: b"RetryResource lowering")
+  SURVIVED lower_reasons.lsrk:192  `<` -> `<=`   if n<0: return n
+  SURVIVED lower_reasons.lsrk:199  `>` -> `>=`   if op>60: return -3
+kmutate: lower_fold.lsrk: 137 possible faults, trying 8; unchanged copy passed in 9 s
+kmutate: lower_fold.lsrk: 8 seeded, 6 refused, 0 timed out, 2 SURVIVED
+  SURVIVED lower_fold.lsrk:7  `result.len<2` -> `false`   if result.len<2: return -1
+  SURVIVED lower_fold.lsrk:10  `or` -> `and`   if a!=1 or f==4: return 0
+kmutate: lower_walk.lsrk: 110 possible faults, trying 8; unchanged copy passed in 17 s
+kmutate: lower_walk.lsrk: 8 seeded, 3 refused, 0 timed out, 5 SURVIVED
+  SURVIVED lower_walk.lsrk:19  `mode>2 or rows.len%7!=0 or pages.len%3!=0` -> `false`   if mode>2 or rows.len%7!=0 or pages.len%3!=0: return -3
+  SURVIVED lower_walk.lsrk:28  `<` -> `<=`   if n<0: return n
+  SURVIVED lower_walk.lsrk:28  `n<0` -> `false`   if n<0: return n
+  SURVIVED lower_walk.lsrk:32  `==` -> `!=`   if mode==1:
+  SURVIVED lower_walk.lsrk:32  `mode==1` -> `true`   if mode==1:
+kmutate: expr_alternatives.lsrk: 293 possible faults, trying 40; unchanged copy passed in 4 s
+kmutate: expr_alternatives.lsrk: 40 seeded, 35 refused, 0 timed out, 5 SURVIVED
+  SURVIVED expr_alternatives.lsrk:47  `nodes.len%4!=0` -> `false`   if nodes.len%4!=0: return -3
+  SURVIVED expr_alternatives.lsrk:49  `events.len!=0` -> `false`   if events.len!=0: events[0]=0
+  SURVIVED expr_alternatives.lsrk:59  `>=` -> `>`   if index>=nodes.len/4: return -3
+  SURVIVED expr_alternatives.lsrk:111  `false` -> `true`   if not stack.push(root): return false
+  SURVIVED expr_alternatives.lsrk:129  `!=` -> `==`   if known!=0: return known
+kmutate: lowering.lsrk: 1915 possible faults, trying 8; unchanged copy passed in 22 s
+kmutate: lowering.lsrk: 8 seeded, 8 refused, 0 timed out, 0 SURVIVED
