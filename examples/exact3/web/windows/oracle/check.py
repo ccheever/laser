@@ -111,13 +111,26 @@ if mode=='replay':
 run("python3","../../base/refresh.py","vendor/base")
 build()
 stage=log['rung2']
+stage['wasm_replay']=json.loads(run('node','oracle/wasm.mjs',work/'windows.wasm'))
+snapshot('height.json',(Path(env['RUST_TREE'])/'web/tests/fixtures/height-drag-overdamped.json').read_text())
 cold()
 if mode=='bench': sys.exit()
 runtime()
 body=assemble()+tests()
 replay(body)
-mut=work/'mutant.lsrk'
-mut.write_text(body.replace('return visible+1','return visible'))
-assert json.loads(run(laser,'test',mut,'--json',reject=True))['failed']
-stage['mutations_refused']=1
-Path('evidence.json').write_text(json.dumps(log,indent=2)+'\n')
+from seeds import mutations
+stage['seeds']=mutations(body,work,run,laser)
+stage['mutations_refused']=len(stage['seeds'])
+out=Path('evidence.json')
+def publish():
+    out.write_text(json.dumps(log,indent=2)+'\n')
+publish()
+if mode=='check':
+    from integrate import integrate
+    try:
+        integrate(work,log['rung3'],full=True)
+    finally:
+        publish()
+    status=log['rung3']
+    if any(isinstance(v,dict) and v.get('exit') for v in status.values()) or status['missing_dispatch'] or status['published'].get('differences'):
+        sys.exit(1)

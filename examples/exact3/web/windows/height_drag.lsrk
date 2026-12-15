@@ -133,3 +133,42 @@ pub fn web_height_spring(k,d,m: f64, edit info: Slice[u64], edit dst: Slice[u8])
 	p=num_bytes(edit dst:, pos: p, s: b" 100%,1 100%)")
 	if p>as_u64(dst.len): return -1
 	return as_i64(p)
+
+// CSS name admission. Projection supplies its set of printed styles.
+// Tint follows the projection's current ink spelling.
+@export_abi
+pub fn web_height_property(selector: u32, printed: bool) -> i32:
+	if selector==21: return 2
+	if selector==23 or selector==27 or selector==29 or selector>30: return 0
+	if selector==30 or printed: return 1
+	return 0
+
+@export_abi
+pub fn web_height_validate(written, numeric: bool, rows: Slice[u64]) -> i64:
+	facets fuel
+	if rows.len%6!=0: return -3
+	if not written or not numeric: return 9
+	let total=rows.len/6
+	for i in 0..<total:
+		let at=i*6
+		if web_height_property(selector: as_u32(rows[at]), printed: rows[at+1]!=0)==0: return web_windows_height_error(site: i, code: 10)
+		if rows[at+2]==0: continue
+		let c=MotionSpringConfig(stiffness: f64_from_bits(rows[at+3]), damping: f64_from_bits(rows[at+4]), mass: f64_from_bits(rows[at+5]))
+		let duration=motion_spring_config_settle_time(c:, a: 1.0, v: 0.0)
+		if web_windows_segments(c:, duration:)>8192: return web_windows_height_error(site: i, code: 11)
+	return 0
+
+// Motion returns the offending span in original byte coordinates.
+// Format the inner error before composing the diagnostic at the site.
+@export_abi
+pub fn web_height_parse_error(code: u32, text: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(text)!=as_u64(text.len): return -2
+	var message=motion_parse_error_fmt(code:, text:, fun: b"", edit dst:)
+	if code>=101 and code<=127: message=motion_transition_error_fmt(code: code-100, field: b"", edit dst:)
+	if code==10: message=motion_parse_error_fmt(code: 6, text:, fun: b"cubic-bezier", edit dst:)
+	if code==11: message=motion_parse_error_fmt(code: 6, text:, fun: b"steps", edit dst:)
+	if code==12: message=motion_parse_error_fmt(code: 6, text:, fun: b"linear", edit dst:)
+	if code==13: message=motion_parse_error_fmt(code: 6, text:, fun: b"-exact-spring", edit dst:)
+	if message.status!=0: return -1
+	return as_i64(message.end)

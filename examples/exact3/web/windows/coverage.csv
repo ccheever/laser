@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/grouped.rs,807,src,partial,1,grouped.lsrk sheet.lsrk bytes.lsrk,Emits sheets and row marks and reduces visibility runs. Rust resolves expressions and neutral bytecode
-web/src/height_drag.rs,394,src,partial,1,height_drag.lsrk height_style.lsrk vendor/motion/springs/spring.lsrk,Drag target policy and spring curves. Rust resolves transitions and diagnostics
-web/src/list_window.rs,1461,src,partial,2,cold.lsrk pitch.lsrk restore.lsrk selection.lsrk runtime.lsrk lazy_runtime.lsrk,Cold count compared. Selection and JS also implemented. Restore and pitch linked. Rust extracts plan
-web/src/list_window_lazy.rs,597,src,partial,1,lazy.lsrk lazy_runtime.lsrk runtime.lsrk,Lazy scripts replayed. Plan extraction remains Rust
-web/src/reach.rs,284,src,partial,1,reach.lsrk reach_runtime.lsrk bytes.lsrk vendor/base/number.lsrk vendor/base/fields.lsrk,Margin and runtime compared. Linked plan admission. Rust supplies binding rows
-web/tests/grouped_list.rs,660,test,untouched,0,,
-web/tests/height_drag.rs,170,test,untouched,0,,
+web/src/grouped.rs,807,src,partial,2,grouped.lsrk neutral.lsrk sheet.lsrk bytes.lsrk,Neutral bytecode and range remaps plus CSS and run checks. Rust holds plan edits and gathers ordered expression and visibility facts
+web/src/height_drag.rs,394,src,partial,2,height_drag.lsrk height_style.lsrk vendor/motion/springs/spring.lsrk,Target resolution and CSS and spring samples. Rust enumerates finite choices and caches projection data
+web/src/list_window.rs,1461,src,partial,2,cold.lsrk pitch.lsrk restore.lsrk selection.lsrk runtime.lsrk,Cold counts plus selection and route restoration and JS compared. Rust indexes and traverses plan and decodes styles
+web/src/list_window_lazy.rs,597,src,partial,2,lazy.lsrk lazy_runtime.lsrk runtime.lsrk,Classification and lazy scripts. Rust gathers page ownership and descendant facts
+web/src/reach.rs,284,src,complete,2,reach.lsrk reach_runtime.lsrk bytes.lsrk vendor/base/number.lsrk vendor/base/fields.lsrk,All decisions and bytes in K. Adapter converts Rust enum and plan rows
+web/tests/grouped_list.rs,660,test,replayed,1,oracle/integrate.py oracle/products.json oracle/sheets.json,All six cases including ignored publication linked. Ten sheets replayed on all engines
+web/tests/height_drag.rs,170,test,replayed,1,oracle/integrate.py oracle/height.json oracle/replay.py,Admission inputs linked. The separate motion fixture replays all 24 samples on K
 web/tests/keyed-stack.rs,205,test,untouched,0,,Ignored stock fixture fails before publication. See oracle/failures/keyed-stack.txt
-web/tests/support/reach.rs,347,test,untouched,0,,
+web/tests/support/reach.rs,347,test,partial,0,oracle/integrate.py oracle/runtime.tsv,All seven Rust tests passed. Size-only ratchet mutation does not enter K

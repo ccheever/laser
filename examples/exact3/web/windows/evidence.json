@@ -10,35 +10,46 @@
       "$LASER build $TMPDIR/windows.lsrk --release --lean --target=wasm32 -o $TMPDIR/windows.wasm"
     ],
     "native64": {
-      "approved": 2022,
-      "sites": 2627,
-      "residual": 605
+      "approved": 2445,
+      "sites": 3107,
+      "residual": 662
     },
     "wasm32": {
-      "approved": 2022,
-      "sites": 2627,
-      "residual": 605
+      "approved": 2445,
+      "sites": 3107,
+      "residual": 662
     }
   },
   "rung2": {
     "commands": [
+      "node oracle/wasm.mjs $TMPDIR/windows.wasm",
       "rustc --edition=2021 -O oracle/cold.rs -L $TMPDIR -lstatic=windows -o $TMPDIR/cold",
       "$TMPDIR/cold",
       "rustc --edition=2021 -O oracle/compare.rs -L $TMPDIR -lstatic=windows -o $TMPDIR/compare",
       "$TMPDIR/compare",
       "$TMPDIR/compare fuzz",
       "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
-      "$LASER test $TMPDIR/mutant.lsrk --json"
+      "$LASER test $TMPDIR/mutant0.lsrk --json --pilot-fuel 200000000",
+      "$LASER test $TMPDIR/mutant1.lsrk --json --pilot-fuel 200000000"
     ],
+    "wasm_replay": {
+      "cold": 68,
+      "reach": 24,
+      "window": 9,
+      "sample": 24
+    },
     "seeded_margin_inputs": 1000000,
     "cold_vectors": 68,
     "m": 27,
     "w": 9,
+    "s": 20,
+    "t": 28,
     "r": 24,
     "sheets": 10,
+    "spring_samples": 24,
     "replay": {
       "ok": true,
-      "passed": 71,
+      "passed": 152,
       "failed": 0,
       "pilot_fuel": 200000000,
       "fuel_exhausted": 0,
@@ -49,9 +60,182 @@
       ],
       "failures": []
     },
-    "mutations_refused": 1
+    "seeds": {
+      "cold": {
+        "before": "return visible+1",
+        "after": "return visible",
+        "witness": "test_web_cold"
+      },
+      "margin": {
+        "before": "if n==2: return 0",
+        "after": "if n==1: return 0",
+        "witness": "test_web_windows_m_1"
+      },
+      "reach": {
+        "before": "if retire:",
+        "after": "if not retire:",
+        "witness": "test_web_windows_r_84"
+      },
+      "pitch": {
+        "before": "var estimate=f64_to_bits(32.0)",
+        "after": "var estimate=f64_to_bits(31.0)",
+        "witness": "test_web_windows_pitch"
+      },
+      "rows": {
+        "before": "const windowLists=new WeakMap();",
+        "after": "const windowLists=new Map();",
+        "witness": "test_web_windows_w_27"
+      },
+      "selection": {
+        "before": "mask=mask|128",
+        "after": "mask=mask|64",
+        "witness": "test_web_windows_s_36"
+      },
+      "restore": {
+        "before": "b\"Math.abs(node.scrollTop-y)>=1\"",
+        "after": "b\"Math.abs(node.scrollTop-y)>1\"",
+        "witness": "test_web_windows_t_57"
+      },
+      "lazy": {
+        "before": "if arm==root: return result",
+        "after": "if arm==root: return -1",
+        "witness": "test_web_windows_lazy"
+      },
+      "grouped": {
+        "before": "s: b\"inset-grouped\")",
+        "after": "s: b\"inset\")",
+        "witness": "test_web_sheet_inset_grouped_true"
+      },
+      "symbol": {
+        "before": "if sized: return 0",
+        "after": "if sized: return 1",
+        "witness": "test_web_windows_symbols"
+      },
+      "drag": {
+        "before": "if snapshot: return web_windows_height_error",
+        "after": "if not snapshot: return web_windows_height_error",
+        "witness": "test_web_windows_height"
+      },
+      "sample": {
+        "before": "return sample.displacement",
+        "after": "return sample.velocity",
+        "witness": "test_web_windows_sample_0"
+      },
+      "neutral": {
+        "before": "if kind==3 and n==2",
+        "after": "if kind==2 and n==2",
+        "witness": "test_web_windows_neutral"
+      },
+      "transition": {
+        "before": "s: b\"--exact-height-choice:d\"",
+        "after": "s: b\"--exact-height-choice:f\"",
+        "witness": "test_web_windows_height_css"
+      },
+      "lazy_script": {
+        "before": "const windowKeyCache=new WeakMap();",
+        "after": "const windowKeyCache=new Map();",
+        "witness": "test_web_windows_w_31"
+      }
+    },
+    "mutations_refused": 15
   },
   "rung3": {
-    "status": "pending"
+    "web": {
+      "passed": 21,
+      "failed": 0,
+      "ignored": 1,
+      "exit": 0,
+      "command": "python3 -B ../oracle/offline.py cargo test --manifest-path $TMPDIR/linked/Cargo.toml --offline --locked --no-fail-fast -p exact-static-web --lib --test events --test grouped_list --test height_drag --test keyed-stack -- list_window:: reach:: height_drag overdamped_height grouped_list visible_display list_free_release",
+      "observed": {
+        "window": 17,
+        "pitch": 72,
+        "classify": 45,
+        "reach_admit": 1146,
+        "height": 121,
+        "restore": 5,
+        "fields": 10,
+        "reach": 18,
+        "neutral": 872,
+        "runs": 90,
+        "row": 523,
+        "sheet": 26,
+        "drag_error": 6
+      }
+    },
+    "published": {
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "exit": 0,
+      "command": "python3 -B ../oracle/offline.py cargo test --manifest-path $TMPDIR/linked/Cargo.toml --offline --locked --no-fail-fast -p exact-static-web --test grouped_list -- --ignored",
+      "observed": {
+        "neutral": 2724,
+        "height": 174,
+        "runs": 144,
+        "row": 1676,
+        "sheet": 80,
+        "reach_admit": 1364,
+        "restore": 4
+      },
+      "matching_files": 195,
+      "differences": []
+    },
+    "keyed": {
+      "passed": 0,
+      "failed": 1,
+      "ignored": 0,
+      "exit": 101,
+      "command": "python3 -B ../oracle/offline.py cargo test --manifest-path $TMPDIR/linked/Cargo.toml --offline --locked --no-fail-fast -p exact-static-web --test keyed-stack -- --ignored",
+      "observed": {},
+      "failures": [
+        "test publish_keyed_stack_cases ... FAILED",
+        "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "error: test failed, to rerun pass `-p exact-static-web --test keyed-stack`",
+        "error: 1 target failed:"
+      ]
+    },
+    "painted": {
+      "passed": 53,
+      "failed": 1,
+      "ignored": 1,
+      "exit": 101,
+      "command": "python3 -B ../oracle/offline.py cargo test --manifest-path $TMPDIR/linked/Cargo.toml --offline --locked --no-fail-fast -p exact-painted",
+      "observed": {},
+      "failures": [
+        "test display_lists_draw_exact2s_pixels ... FAILED",
+        "test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s",
+        "error: test failed, to rerun pass `-p exact-painted --test pixels`",
+        "error: 1 target failed:"
+      ]
+    },
+    "dependent": {
+      "passed": 85,
+      "failed": 6,
+      "ignored": 21,
+      "exit": 101,
+      "command": "python3 -B ../oracle/offline.py cargo test --manifest-path $TMPDIR/linked/Cargo.toml --offline --locked --no-fail-fast -p exact-web-routes-check",
+      "observed": {
+        "height": 752,
+        "reach_admit": 5026,
+        "pitch": 4,
+        "classify": 4,
+        "restore": 49
+      },
+      "failures": [
+        "test awaited::seeded_routes_awaited_stale_missing_and_wrong_reason ... FAILED",
+        "test declared_split::declared_split_byte_record ... FAILED",
+        "test keyboard::seeded_keyboard_hostless_comparison ... FAILED",
+        "error: Failed to start server. Is port 0 in use?",
+        "test reference_server_refuses_the_seeded_root_fallback ... FAILED",
+        "test routes_publication_awaits_named_lowering ... FAILED",
+        "test tabs::routes_tabs_script_cost ... FAILED",
+        "error: Cannot find module 'rolldown/parseAst' from '$TMPDIR/linked/web/tests/routes/declared-split-bytes.mjs'",
+        "test result: FAILED. 85 passed; 6 failed; 21 ignored; 0 measured; 0 filtered out; finished in 102.65s",
+        "error: test failed, to rerun pass `-p exact-web-routes-check --test routes`",
+        "error: 1 target failed:"
+      ]
+    },
+    "missing_dispatch": [],
+    "status": "partial before transition parser switch"
   }
 }

@@ -59,6 +59,7 @@ pub fn test_web_windows_symbols() -> bool:
 	facets fuel
 	if web_grouped_symbol_mark(source: b"symbol:sf/sf/checkmark",marked: true,sized: true)!=2: return false
 	if web_grouped_symbol_mark(source: b"symbol:sf/person",marked: true,sized: false)!=1: return false
+	if web_grouped_symbol_mark(source: b"symbol:sf/person",marked: true,sized: true)!=0: return false
 	if web_grouped_symbol_mark(source: b"symbol:",marked: false,sized: false)!=0: return false
 	if web_grouped_symbol_mark(source: b"symbol:",marked: true,sized: false)!=1: return false
 	if web_grouped_symbol_mark(source: b"symbol",marked: true,sized: false)!=0: return false
@@ -75,9 +76,58 @@ pub fn test_web_windows_group_program() -> bool:
 	facets fuel
 	var program: FixedArray[u32, 6]=fixed_new()
 	program[0]=1
+	program[1]=7
 	if web_grouped_runs(program.as_slice())!= -2: return false
 	program[1]=6
 	if web_grouped_runs(program.as_slice())!= -1: return false
 	program[2]=2
 	program[3]=4
 	return web_grouped_runs(program.as_slice())== -1
+
+pub fn test_web_windows_excess_segments() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 256]=fixed_new()
+	let size=web_height_message(code: 11, detail: b"height", edit dst: dst.as_mut_slice())
+	return size>0 and dst.as_slice().eq_at(0,b"Height drag transition spring on height exceeds 8192 CSS segments. Use a slower spring.")
+
+pub fn test_web_windows_neutral() -> bool:
+	facets fuel
+	var ops: FixedArray[u32, 6]=fixed_new()
+	ops[1]=2
+	ops[3]=5
+	ops[4]=40
+	var marks: FixedArray[u8, 2]=fixed_new()
+	if web_grouped_operands(ops: ops.as_slice(), edit marks: marks.as_mut_slice())!=0 or marks[0]!=2: return false
+	var draft: FixedArray[u8, 64]=fixed_new()
+	var values: FixedArray[u64, 4]=fixed_new()
+	if web_grouped_metric(name: b"-exact-grouped-section-top", edit bits: values.as_mut_slice(), edit dst: draft.as_mut_slice())!=0: return false
+	if values[0]!=1 or values[1]!=f64_to_bits(24.0): return false
+	let n=web_grouped_neutral(original: b"\x02\x00\x00\x00\x00(", ops: ops.as_slice(),values: values.as_slice(),edit dst: draft.as_mut_slice())
+	if n!=10 or not draft.as_slice().eq_at(0,b"\x00\x00\x00\x00\x00\x00\x008@("): return false
+	values[0]=3
+	return web_grouped_neutral(original: b"\x02\x00\x00\x00\x00(", ops: ops.as_slice(),values: values.as_slice(),edit dst: draft.as_mut_slice())== -2
+
+pub fn test_web_windows_height_css() -> bool:
+	facets fuel
+	var draft: FixedArray[u8, 100]=fixed_new()
+	let n=web_transition_css(property: b"height",duration: f64_to_bits(0.12),easing: b"ease",delay: 0,comma: false,edit dst: draft.as_mut_slice())
+	if n!=20 or not draft.as_slice().eq_at(0,b"height 0.12s ease 0s"): return false
+	let size=web_height_choice_declaration(choice: 2,held: b"height 0s",edit dst: draft.as_mut_slice())
+	return size>0 and draft.as_slice().eq_at(0,b"--exact-height-choice:d2;--exact-height-hold:height 0s;")
+
+pub fn test_web_windows_summary() -> bool:
+	if web_window_summary(b"\x07")!=1: return false
+	if web_window_summary(b"\x02\x04")!=6: return false
+	return web_window_summary(b"\x01\x06")==7
+
+pub fn test_web_windows_transition_input() -> bool:
+	facets fuel
+	var rows: FixedArray[f64, 200]=fixed_new()
+	var meta: FixedArray[u32, 4]=fixed_new()
+	let code=motion_transitions_parse(s: b"height 120ms ease",edit dst: rows.as_mut_slice(),edit meta: meta.as_mut_slice())
+	if code!=0 or meta[2]!=1 or rows[0]!=4.0 or rows[1]!=0.12: return false
+	var data: FixedArray[u64, 6]=fixed_new()
+	if web_height_validate(written: true, numeric: true, rows: data.as_slice())!=10: return false
+	data[0]=21
+	if web_height_validate(written: true, numeric: true, rows: data.as_slice())!=0: return false
+	return web_height_property(selector: 29, printed: true)==0 and web_height_property(selector: 30,printed: false)==1

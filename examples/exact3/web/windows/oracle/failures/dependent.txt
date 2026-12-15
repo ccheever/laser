@@ -12,18 +12,26 @@ warning: unused import: `NodeType`
 4 | use exact_kernel_style::{NodeType, PropId};
   |                          ^^^^^^^^
 
-warning: unused imports: `ColorValue` and `roles`
-  --> web/src/grouped.rs:10:9
+warning: unused imports: `ColorValue`, `Column`, `generated::MetricValue`, `roles`, and `self`
+  --> web/src/grouped.rs:6:5
    |
+ 6 |     generated::MetricValue,
+   |     ^^^^^^^^^^^^^^^^^^^^^^
+ 7 |     style::{
+ 8 |         metrics::{self, Column},
+   |                   ^^^^  ^^^^^^
+ 9 |         relative::{self, Unit},
 10 |         roles,
    |         ^^^^^
 11 |     },
 12 |     ColorValue, NodeType, PropId, StyleId,
    |     ^^^^^^^^^^
 
-warning: unused import: `fmt::Write`
-  --> web/src/grouped.rs:19:5
+warning: unused imports: `HashSet` and `fmt::Write`
+  --> web/src/grouped.rs:18:48
    |
+18 |     collections::{BTreeMap, BTreeSet, HashMap, HashSet},
+   |                                                ^^^^^^^
 19 |     fmt::Write,
    |     ^^^^^^^^^^
 
@@ -32,6 +40,12 @@ warning: unused import: `BindingKind`
   |
 5 | use exact_plan::{BindingKind, EventKind, NodesId, Opcode};
   |                  ^^^^^^^^^^^
+
+warning: unused import: `fmt::Write`
+ --> web/src/height_drag.rs:7:34
+  |
+7 | use std::{collections::BTreeMap, fmt::Write};
+  |                                  ^^^^^^^^^^
 
 warning: associated items `start_only`, `uniform`, and `nonzero` are never used
   --> web/src/reach.rs:41:19
@@ -59,28 +73,16 @@ warning: method `estimated` is never used
 329 |     pub(crate) fn estimated(self)->bool{k::web_window_estimated(self.mask()).unwrap()}
     |                   ^^^^^^^^^
 
-warning: constant `LOOK_PAST` is never used
-  --> web/src/grouped.rs:25:7
-   |
-25 | const LOOK_PAST: usize = 2;
-   |       ^^^^^^^^^
-
-warning: function `length_metric` is never used
-   --> web/src/grouped.rs:225:4
-    |
-225 | fn length_metric(name: &str) -> String {
-    |    ^^^^^^^^^^^^^
-
-warning: `exact-static-web` (lib) generated 9 warnings (run `cargo fix --lib -p exact-static-web` to apply 5 suggestions)
+warning: `exact-static-web` (lib) generated 8 warnings (run `cargo fix --lib -p exact-static-web` to apply 6 suggestions)
    Compiling exact-web-routes-check v0.1.0 ($TMPDIR/linked/web/tests/routes)
-    Finished `test` profile [unoptimized] target(s) in 11.59s
+    Finished `test` profile [unoptimized] target(s) in 12.03s
      Running check.rs ($CARGO_TARGET_DIR/debug/build/exact-web-routes-check/96fbeb30f645d60d/out/routes-96fbeb30f645d60d)
 
 running 112 tests
 test awaited::seeded_routes_awaited_stale_missing_and_wrong_reason ... FAILED
 test declared_split::declared_split_byte_record ... FAILED
 test keyboard::seeded_keyboard_hostless_comparison ... FAILED
-{"hostless":1,"frames":2,"ms":11.08940899999999}
+{"hostless":1,"frames":2,"ms":41.84390499999995}
 bun test v1.3.12 (700fc117)
 
 web/tests/routes-publication.test.mjs:
@@ -93,19 +95,19 @@ web/tests/routes-publication.test.mjs:
                  ^
 error: Failed to start server. Is port 0 in use?
       at emitError (node:events:51:13)
-(fail) routes table serves pattern documents and refuses a root fallback [6.00ms]
-(pass) route commands refuse unexpected, passing, reference and harness failures [19.00ms]
+(fail) routes table serves pattern documents and refuses a root fallback [637.00ms]
+(pass) route commands refuse unexpected, passing, reference and harness failures [26.00ms]
 
 web/tests/saves-recorder.test.mjs:
-(pass) saves slow recorder waits for the server event [4.00ms]
-(pass) a counted seed refuses an absent or duplicate hook [1.00ms]
+(pass) saves slow recorder waits for the server event [6.00ms]
+(pass) a counted seed refuses an absent or duplicate hook
 
  3 pass
  1 fail
  5 expect() calls
-Ran 4 tests across 2 files. [219.00ms]
+Ran 4 tests across 2 files. [1.98s]
 test reference_server_refuses_the_seeded_root_fallback ... FAILED
-{"hostless":2,"frames":4,"ms":15.573664}
+{"hostless":2,"frames":4,"ms":16.827525}
 hostless seed refused: back-does-not-cancel
 hostless seed refused: double-back
 hostless seed refused: entry-on-load
@@ -122,27 +124,24 @@ hostless seed refused: redo-visit
 hostless seed refused: refused-address
 hostless seed refused: stateless-script
 hostless runner seed refused: skip-launch (counter-back)
-{"hostless":71,"frames":236,"ms":1589.699575}
-test routes_history_blocking ... FAILED
+{"hostless":71,"frames":236,"ms":937.385182}
 hostless seed refused: entry-on-load
 hostless seed refused: notes-back-request
 hostless seed refused: notes-drop-refresh
 hostless seed refused: notes-late-save
 hostless seed refused: notes-wrong-id
 hostless runner seed refused: skip-launch (newest-save)
-{"hostless":9,"frames":72,"ms":335.70311799999945}
+{"hostless":9,"frames":72,"ms":2770.287255}
 hostless runner seed refused: skip-launch (placeholder-before-reply)
-{"hostless":1,"frames":2,"ms":32.594108999999996}
+{"hostless":1,"frames":2,"ms":40.671730000000025}
 test routes_publication_awaits_named_lowering ... FAILED
-{"hostless":1,"frames":3,"ms":21.697734000000004}
-test seeded_url_lowering_compares_every_engine_url_row ... FAILED
+{"hostless":1,"frames":3,"ms":38.41838199999998}
 hostless seed refused: drops-stack
 hostless seed refused: resurrects-state
 hostless seed refused: survives-visit
 hostless seed refused: wrong-tab
 hostless development seed refused: fallback-initializes, checkpoint 5: value; "", expected "restored"
 hostless seed refused: fallback-initializes
-test tabs::routes_tabs_script_cost ... FAILED
 hostless development seed refused: redo-initializes, checkpoint 4: value; "", expected "typed"
 hostless seed refused: redo-initializes
 hostless development seed refused: reload-initializes, checkpoint 3: value; "", expected "fresh"
@@ -150,13 +149,14 @@ hostless seed refused: reload-initializes
 hostless development seed refused: reload-keeps-root, checkpoint 4: count; "1", expected "0"
 hostless seed refused: reload-keeps-root
 hostless runner seed refused: skip-launch (cold-/products/a)
-{"hostless":17,"frames":61,"ms":893.002487}
+{"hostless":17,"frames":61,"ms":1989.2579240000002}
+test tabs::routes_tabs_script_cost ... FAILED
 
 failures:
 
 ---- awaited::seeded_routes_awaited_stale_missing_and_wrong_reason stdout ----
 
-thread 'awaited::seeded_routes_awaited_stale_missing_and_wrong_reason' (1854199) panicked at web/tests/routes/awaited.rs:12:85:
+thread 'awaited::seeded_routes_awaited_stale_missing_and_wrong_reason' (1958417) panicked at web/tests/routes/awaited.rs:12:85:
 missing record for known key regions/DQZvoESu1TZiCLyQdLNhKqjpyve5Eezi-cfgNqmYCGM.js; run its recorder
 missing record for known key regions/HghsoehJZL6xul-u4nRhSBFn1WKBao-5gfixZfVBHrg.js; run its recorder
 missing record for known key regions/_NkeReez6ZPC3amEM18P0_C7YD3BiUYSEkaXI_ok3zM.js; run its recorder
@@ -180,7 +180,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- declared_split::declared_split_byte_record stdout ----
 
-thread 'declared_split::declared_split_byte_record' (1854507) panicked at web/tests/routes/declared_split.rs:114:5:
+thread 'declared_split::declared_split_byte_record' (1958984) panicked at web/tests/routes/declared_split.rs:114:5:
 error: Cannot find module 'rolldown/parseAst' from '$TMPDIR/linked/web/tests/routes/declared-split-bytes.mjs'
 
 Bun v1.3.12 (Linux x64)
@@ -188,24 +188,19 @@ Bun v1.3.12 (Linux x64)
 
 ---- keyboard::seeded_keyboard_hostless_comparison stdout ----
 
-thread 'keyboard::seeded_keyboard_hostless_comparison' (1855490) panicked at web/tests/routes/keyboard.rs:193:13:
+thread 'keyboard::seeded_keyboard_hostless_comparison' (1960447) panicked at web/tests/routes/keyboard.rs:193:13:
 seed not-focusable needs "{tag:'button',key:'n2'+k,attrs:{type:\"button\","
 
 ---- reference_server_refuses_the_seeded_root_fallback stdout ----
 
-thread 'reference_server_refuses_the_seeded_root_fallback' (1856893) panicked at web/tests/routes/check.rs:551:5:
+thread 'reference_server_refuses_the_seeded_root_fallback' (1962841) panicked at web/tests/routes/check.rs:551:5:
 assertion failed: std::process::Command::new("bun").args(["test",
                             "web/tests/routes-publication.test.mjs",
                             "web/tests/saves-recorder.test.mjs"]).current_dir(generate::root()).status().unwrap().success()
 
----- routes_history_blocking stdout ----
-
-thread 'routes_history_blocking' (1857179) panicked at web/tests/routes/check.rs:945:6:
-called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
-
 ---- routes_publication_awaits_named_lowering stdout ----
 
-thread 'routes_publication_awaits_named_lowering' (1860247) panicked at web/tests/routes/awaited.rs:12:85:
+thread 'routes_publication_awaits_named_lowering' (1966220) panicked at web/tests/routes/awaited.rs:12:85:
 missing record for known key regions/DQZvoESu1TZiCLyQdLNhKqjpyve5Eezi-cfgNqmYCGM.js; run its recorder
 missing record for known key regions/HghsoehJZL6xul-u4nRhSBFn1WKBao-5gfixZfVBHrg.js; run its recorder
 missing record for known key regions/_NkeReez6ZPC3amEM18P0_C7YD3BiUYSEkaXI_ok3zM.js; run its recorder
@@ -226,20 +221,11 @@ record for unknown key regions/w5BBXT84wEEsZunkaNjCY7-6BR_CXcybJdT4wd1U0Sc.js; r
 "regions/iU4ng8GKAr1KSpmVIHt1KUjDkfFI0Zwfqr0qbxxo_QQ.js" brotli: 5594; record what the growth buys beside its ceiling
 "routes/1.html" raw: 9228; record what the growth buys beside its ceiling
 
----- seeded_url_lowering_compares_every_engine_url_row stdout ----
-URL plus seed refused at 12 applicable rows
-URL plus seed refused at 0 applicable rows
-URL plus seed refused at 0 applicable rows
-URL plus seed refused at 0 applicable rows
-
-thread 'seeded_url_lowering_compares_every_engine_url_row' (1860344) panicked at web/tests/routes/check.rs:696:6:
-called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
-
 ---- tabs::routes_tabs_script_cost stdout ----
 tabs release script: 624 raw, 354 Brotli; documents: [{"brotli":891,"file":"404.html","raw":3491},{"brotli":883,"file":"cart/index.html","raw":3351},{"brotli":881,"file":"index.html","raw":3351},{"brotli":8908,"file":"regions/bOR1PxQATGK1Mrem_BbMssE-iaKRSOIKOjAx1CrUcRg.js","raw":31413},{"brotli":4921,"file":"regions/oCueegI0vgUdHcD7YSgnZIfL0xXHnAAdvcTCt1AUtCw.js","raw":14672},{"brotli":4073,"file":"regions/yZ2HAMu3VcxD9-OxG3UcDHgEq8WU4TdyRZRpsESSfCU.js","raw":12485},{"brotli":133,"file":"routes.json","raw":444},{"brotli":886,"file":"routes/1.html","raw":3471},{"brotli":3553,"file":"routes/2.html","raw":11169},{"brotli":883,"file":"search/index.html","raw":3355}]
 routes source: 5944 lines
 
-thread 'tabs::routes_tabs_script_cost' (1861652) panicked at web/tests/routes/tabs.rs:415:5:
+thread 'tabs::routes_tabs_script_cost' (1969130) panicked at web/tests/routes/tabs.rs:415:5:
 assertion failed: source <= limits["routes_source"]["lines"].as_integer().unwrap() as usize
 
 
@@ -248,12 +234,10 @@ failures:
     declared_split::declared_split_byte_record
     keyboard::seeded_keyboard_hostless_comparison
     reference_server_refuses_the_seeded_root_fallback
-    routes_history_blocking
     routes_publication_awaits_named_lowering
-    seeded_url_lowering_compares_every_engine_url_row
     tabs::routes_tabs_script_cost
 
-test result: FAILED. 83 passed; 8 failed; 21 ignored; 0 measured; 0 filtered out; finished in 60.56s
+test result: FAILED. 85 passed; 6 failed; 21 ignored; 0 measured; 0 filtered out; finished in 102.65s
 
 error: test failed, to rerun pass `-p exact-web-routes-check --test routes`
 error: 1 target failed:

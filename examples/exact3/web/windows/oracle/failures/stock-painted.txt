@@ -1,0 +1,18 @@
+---- display_lists_draw_exact2s_pixels stdout ----
+awaited round-clip@1x: 160 pixels differ; a clip has no radii, and a rounded scroller clips its content at its rounded padding edge
+awaited round-clip@2x: 572 pixels differ; a clip has no radii, and a rounded scroller clips its content at its rounded padding edge
+awaited dashed@1x: 240 pixels differ; paint has no border style, so a dashed border is drawn solid
+awaited dashed@2x: 928 pixels differ; paint has no border style, so a dashed border is drawn solid
+
+thread 'display_lists_draw_exact2s_pixels' (2006474) panicked at painted/tests/pixels.rs:280:5:
+hidden@1x holds; remove its AWAITED entry
+hidden@2x holds; remove its AWAITED entry
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    display_lists_draw_exact2s_pixels
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 3 filtered out; finished in 1.98s
+
+error: test failed, to rerun pass `-p exact-painted --test pixels`
