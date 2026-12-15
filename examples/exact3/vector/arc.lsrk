@@ -9,11 +9,9 @@ fn svg_angle(ux,uy,vx,vy: f64) -> f64:
 	return a
 
 fn svg_tangent(e: SvgEllipse,t: f64) -> SvgTangent:
-	let sc=svg_sincos(t)
-	let sn=sc.s
-	let cs=sc.c
-	let s=sn.h
-	let c=cs.h
+	let sc=base_m_sincos(t)
+	let s=sc.y
+	let c=sc.x
 	let x=e.cx+e.rx*c*e.c-e.ry*s*e.s
 	let y=e.cy+e.rx*c*e.s+e.ry*s*e.c
 	return SvgTangent(x:,y:,dx: -e.rx*s*e.c-e.ry*c*e.s,dy: -e.rx*s*e.s+e.ry*c*e.c)
@@ -29,11 +27,9 @@ fn svg_arc(edit stage: FixedArray[u32,35],first: u32,x1,y1: f32,args: FixedArray
 	if rx==0.0 or ry==0.0:
 		let line=svg_store(edit rows: stage.as_mut_slice(),i: first*7,v: svg_simple(kind: 2,x: x2,y: y2))
 		return first+1
-	let angle=svg_sincos(f32_to_f64(args[2])*SVG_RADIANS)
-	let sn=angle.s
-	let cs=angle.c
-	let s=sn.h
-	let c=cs.h
+	let angle=base_m_sincos(f32_to_f64(args[2])*SVG_RADIANS)
+	let s=angle.y
+	let c=angle.x
 	let ax=f32_to_f64(x1)
 	let ay=f32_to_f64(y1)
 	let bx=f32_to_f64(x2)
@@ -76,7 +72,7 @@ fn svg_arc(edit stage: FixedArray[u32,35],first: u32,x1,y1: f32,args: FixedArray
 	if size>2.0: count=3
 	if size>3.0: count=4
 	let step=delta/u32_to_f64(count)
-	let k=4.0/3.0*svg_tan(step/4.0)
+	let k=4.0/3.0*base_m_tan(step/4.0)
 	var a=svg_tangent(e:,t:)
 	for i in 0..<count:
 		t=t+step
