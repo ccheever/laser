@@ -35,6 +35,10 @@ def prepare(root,rust,work):
     for bit,suffix in enumerate(['element_scroll','field_commands','window_commands','host_commands','set_scheme','open_window']):
         pred=body(pred,'plan_uses_'+suffix,f'crate::bridge::command(p,{1<<bit})')
     pred=pred[:pred.index('fn window_command')]+pred[pred.index('/// Only a bare focus'):]
+    pred=body(pred,'plan_uses_native_tab_bar','crate::bridge::nodes(p)&1!=0')
+    pred=body(pred,'plan_uses_standalone_translate','crate::bridge::nodes(p)&2!=0')
+    pred=body(pred,'refresh_sites','crate::bridge::refresh(p).into_iter()')
+    pred=pred[:pred.index('fn dataset_has_unconditional_gesture')]+pred[pred.index('/// Whether `p` declares any non-'): ]
     (src/'predicates.rs').write_text(pred)
     paint=(base/'paint_values.rs').read_text()
     for bit,suffix in enumerate(['box_shadow','gradient','translate','animations']):
@@ -46,6 +50,7 @@ def prepare(root,rust,work):
     (src/'paint_values.rs').write_text(paint)
     native=body((base/'native.rs').read_text(),'clipboard_writer','crate::bridge::clipboard(plan,manifest)')
     native=body(native,'clipboard_admission_link','crate::bridge::clipboard_link(plan)')
+    native=body(native,'body_links','crate::bridge::bodies(p,session,development)')
     (src/'native.rs').write_text(native)
     fonts=(base/'fonts.rs').read_text()
     counts='p.faces.len() as u32,p.families.len() as u32,p.stacks.len() as u32'
@@ -101,6 +106,8 @@ def integrate(root,rust,work,run,evidence):
     run(3,'rustc','--edition=2021','--crate-type=rlib','--crate-name=cl_abi','-O','abi/cl.rs',
         '-Lnative=abi','-lstatic=cl','-o','abi/libcl_abi.rlib')
     os.environ.update(CL_ABI=str(abi),RUSTC_WORKSPACE_WRAPPER=str(root/'oracle/adapter/compiler.py'))
+    run(3,'cargo','test','--offline','--locked','-p','exact-core-link','--no-run',
+        cwd=dest,fixture_probe=True,scope='full mixed workspace')
     def suite(pkg,args):
         log=run(3,'cargo','test','--offline','--locked','--no-fail-fast','-p',pkg,
                 *args,cwd=dest,scope='mixed adapter, no whole-crate bypass')

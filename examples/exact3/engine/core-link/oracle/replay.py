@@ -55,6 +55,29 @@ def case(row):
         ends=array(lines,'ends',[0]*(sid+1)+[len(name)])
         check(f'cl_scan_commands(ends: {ends}, text: {literal(name)}, code: {literal(code)})',sum(1<<i for i,x in enumerate(flags) if x))
         check(f'cl_command(name: {literal(name)}, argc: {argc})',sum(1<<i for i,x in enumerate(flags) if x))
+    elif op=='bodies':
+        rows,pool,session,dev,result=args
+        spans=array(lines,'rows',rows)
+        expected=next(iter(result.values())).encode()
+        lines.extend([f'var order: FixedArray[u32, {max(1,len(rows)//2)}]=fixed_new()',
+                      f'var steps: FixedArray[u64, {max(1,2*len(pool))}]=fixed_new()',
+                      f'var dst: FixedArray[u8, {max(1024,len(expected))}]=fixed_new()'])
+        expr=f'cl_body_links(rows: {spans},pool: {literal(pool)},session: {flag(session)},development: {flag(dev)}, edit order: order.as_mut_slice(),edit steps: steps.as_mut_slice(), edit dst: dst.as_mut_slice()'
+        check(expr+'.take_mut(10))',2<<32)
+        check(expr+')',len(expected)+((1<<32) if 'Err' in result else 0))
+        lines.append(f'return dst.as_slice().eq_at(0,{literal(expected)})')
+        return lines
+    elif op=='nodes':
+        tabs,nodes,events,rows,ends,pool,flags,sites=args
+        n=array(lines,'nodes',nodes)
+        a=array(lines,'rows',rows)
+        e=array(lines,'ends',ends)
+        lines.extend(['let pool='+literal(pool),f'var marks: FixedArray[u32, {len(nodes)//7}]=fixed_new()', 'var sites: FixedArray[u32, 64]=fixed_new()'])
+        check(f'cl_nodes(tabs: {literal(tabs)}, nodes: {n}, rows: {a}, ends: {e}, pool:, edit marks: marks.as_mut_slice())',int(flags[0])+2*flags[1])
+        lines.append(f'let count=cl_refresh(nodes: {n}, rows: {a}, pool:, events: {literal(events)}, edit sites: sites.as_mut_slice())')
+        check('count',len(sites)//3)
+        check('(count!=0)',flags[2])
+        for i,x in enumerate(sites): check(f'sites[{i}]',x)
     elif op=='product':
         facts,data,mask,answer=args
         fields=array(lines,'facts',facts)
@@ -159,7 +182,7 @@ def case(row):
 def replay(root,only=None):
     tests=[]
     for line in (root/'oracle/vectors.jsonl').read_text().splitlines():
-        groups={'press.lsrk':['layers'],'scan.lsrk':['layers','command'],'product.lsrk':['product'],'cli.lsrk':['cli'],'math.lsrk':['math','combine'],'style.lsrk':['placement'],'box_values.lsrk':['units'],'grid.lsrk':['tracks'],'predicates.lsrk':['images','features','tags'],'tier2.lsrk':['tier','dictionary'],
+        groups={'bodies.lsrk':['bodies'],'nodes.lsrk':['nodes'],'press.lsrk':['layers'],'scan.lsrk':['layers','command'],'product.lsrk':['product'],'cli.lsrk':['cli'],'math.lsrk':['math','combine'],'style.lsrk':['placement'],'box_values.lsrk':['units'],'grid.lsrk':['tracks'],'predicates.lsrk':['images','features','tags'],'tier2.lsrk':['tier','dictionary'],
                 'fonts.lsrk':['features','font','tags'],'development.lsrk':['dev'],'links.lsrk':['layout'],'native.lsrk':['grant','clipboard'],'commands.lsrk':['command'],'paint_values.lsrk':['layers']}
         if only in groups and json.loads(line)[0] not in groups[only]: continue
         body='\n\t'.join(case(json.loads(line)))

@@ -59,3 +59,42 @@ pub fn test_cl_scan_truncated() -> bool:
 	var ends: FixedArray[u32, 2]=fixed_new()
 	if cl_scan_commands(ends: ends.as_slice(),text: b"",code: b"\x23")!=CP_DISPLAY_NONE: return false
 	return cl_scan_commands(ends: ends.as_slice(),text: b"",code: b"\xff") == CP_DISPLAY_NONE
+
+@export_abi
+pub fn test_cl_nodes_bad_spans() -> bool:
+	facets fuel
+	var ends: FixedArray[u32, 3]=fixed_new()
+	let word=b"\x02\x00\x00\x00\x00\x28"
+	ends[1]=3
+	if cl_node_flag(id: 21,code: word,ends: ends.as_slice().take(1),pool: b"tab")!=CP_DISPLAY_NONE: return false
+	if cl_node_flag(id: 21,code: word,ends: ends.as_slice(),pool: b"tab")!=2: return false
+	if cl_node_flag(id: 21,code: word,ends: ends.as_slice(),pool: b"ta")!=CP_DISPLAY_NONE: return false
+	ends[1]=0
+	if cl_node_flag(id: 21,code: word,ends: ends.as_slice(),pool: b"tab")!=0: return false
+	ends[1]=13
+	ends[2]=14
+	let code=b"\x02\x00\x00\x00\x00\x02\x01\x00\x00\x00\x2e\x01\x00\x00\x00\x28"
+	return not cl_gesture(code:,ends: ends.as_slice(),pool: b"exact-gesturEx")
+
+@export_abi
+pub fn test_cl_press_full() -> bool:
+	facets fuel
+	var rows: FixedArray[u32, 3]=fixed_new()
+	rows[0]=65748
+	var ends: FixedArray[u32, 1]=fixed_new()
+	var ids: FixedArray[u32, 1]=fixed_new()
+	return cl_press(rows: rows.as_slice(), ends: ends.as_slice(), pool: b"",edit ids: ids.as_mut_slice().take_mut(0))==CP_DISPLAY_NONE
+
+@export_abi
+pub fn test_cl_nodes_invalid_gesture() -> bool:
+	facets fuel
+	var ends: FixedArray[u32, 3]=fixed_new()
+	ends[1]=13
+	ends[2]=14
+	let pool=b"exact-gesturex"
+	let bad_key=b"\x02\x02\x00\x00\x00\x02\x01\x00\x00\x00\x2e\x01\x00\x00\x00\x28"
+	let bad_value=b"\x02\x00\x00\x00\x00\x02\x02\x00\x00\x00\x2e\x01\x00\x00\x00\x28"
+	if cl_gesture(code: bad_key,ends: ends.as_slice(),pool:): return false
+	if cl_gesture(code: bad_value,ends: ends.as_slice(),pool:): return false
+	if cl_node_flag(id: 65596,code: b"\x03\x28",ends: ends.as_slice(),pool:)!=0: return false
+	return cl_node_flag(id: 65596,code: b"\x06\x00\x00\x00\x00\x28",ends: ends.as_slice(),pool:)==16
