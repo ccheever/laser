@@ -1,4 +1,4 @@
-// Fixed result words carry the complete diagnostic on failure. Two
+// Fixed result words carry the complete diagnostic on failure. Three
 // measured lengths request scratch before a retry. The flat payload
 // is published only on success and contains no serialized plan.
 fn plan_adapter_result(e: PlanError, edit result: Slice[u64]) -> u32:
@@ -21,21 +21,37 @@ fn plan_adapter_span(at, len: u32) -> u64:
 	return as_u64(at)|(as_u64(len)<<32)
 
 @export_abi
-pub fn plan_adapter_decode(data: Slice[u8], low, high: u64, mode: u32, entry: Slice[u8], lent: bool, edit scratch: Slice[u32], edit result, edit payload: Slice[u64]) -> u32:
+pub fn plan_adapter_decode(data: Slice[u8], low, high: u64, mode: u32, entry: Slice[u8], lent: bool, edit scratch: Slice[u32], edit result, edit payload: Slice[u64], edit storage: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if result.len<24+PLAN_TABLE_COUNT*3: return PLAN_INVALID
 	result[9]=0
 	result[10]=0
+	result[11]=0
 	var tables: Arena[PlanTable]=arena_new(0)
 	var spans: Arena[PlanText]=arena_new(0)
 	var cells: Arena[u64]=arena_new(0)
 	var view=plan_codec_view()
 	let admitted=PlanMask(low:, high:)
-	let e=plan_decode_admitted(data:, admitted:, mode:, entry:, lent:, edit view:, edit spans:, edit tables:, edit cells:, edit scratch:)
+	var session=PlanSession(last: 0)
+	var pool=plan_strings_new(edit session:)
+	var labels: Arena[u8]=arena_new(0)
+	var text: Arena[u8]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var code: Arena[u8]=arena_new(0)
+	var e=plan_semantics_ok()
+	if lent:
+		e=plan_decode_static(data:, admitted:, mode:, entry:, edit view:, edit pool:, edit spans:, edit tables:, edit cells:, edit scratch:)
+	else:
+		e=plan_decode(data:, admitted:, mode:, entry:, edit view:, edit pool:, edit spans:, edit tables:, edit cells:, edit labels:, edit text:, edit bytes:, edit code:, edit scratch:)
 	if e.tag!=0: return plan_adapter_result(e:, edit result:)
+	if pool.count!=spans.len: return PLAN_INVALID
 	let needed=as_u64(spans.len)+as_u64(cells.len)
-	if needed>as_u64(payload.len):
+	var size: u64=0
+	if not lent:
+		size=as_u64(labels.len)+as_u64(code.len)+as_u64(bytes.len)+as_u64(text.len)+as_u64(spans.len)*4
+	if needed>as_u64(payload.len) or size>as_u64(storage.len):
 		result[10]=needed
+		result[11]=size
 		return PLAN_CAPACITY
 	let h=view.header
 	result[11]=h.kernel_schema_digest
@@ -51,11 +67,31 @@ pub fn plan_adapter_decode(data: Slice[u8], low, high: u64, mode: u32, entry: Sl
 	result[21]=plan_adapter_span(at: view.bytes.offset, len: view.bytes.len)
 	result[22]=as_u64(spans.len)
 	result[23]=0
-	if spans.len!=0:
+	if lent and spans.len!=0:
 		let start=spans.at(0).offset-4
 		let last=spans.at(spans.len-1)
 		result[23]=plan_adapter_span(at: start, len: last.offset+last.len-start)
 		for i in 0..<spans.len: payload[i]=as_u64(spans.at(i).offset-start)
+	if not lent:
+		// Rust's carrier expects each text preceded by its length.
+		// Adapt the accepted K stores without rereading the input.
+		for i in 0..<labels.len: storage[i]=labels.at(i)
+		var cursor=labels.len
+		result[20]=plan_adapter_span(at: cursor, len: code.len)
+		for i in 0..<code.len: storage[cursor+i]=code.at(i)
+		cursor+=code.len
+		result[21]=plan_adapter_span(at: cursor, len: bytes.len)
+		for i in 0..<bytes.len: storage[cursor+i]=bytes.at(i)
+		cursor+=bytes.len
+		let start=cursor
+		for i in 0..<spans.len:
+			let s=spans.at(i)
+			for j in 0..<4: storage[cursor+j]=as_u8(s.len>>(j*8))
+			cursor+=4
+			payload[i]=as_u64(cursor-start)
+			for j in 0..<s.len: storage[cursor+j]=text.at(s.offset+j)
+			cursor+=s.len
+		result[23]=plan_adapter_span(at: start, len: cursor-start)
 	for i in 0..<cells.len: payload[spans.len+i]=cells.at(i)
 	for id in 0..<tables.len:
 		let t=tables.at(id)

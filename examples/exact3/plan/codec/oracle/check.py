@@ -110,11 +110,13 @@ def replay(name,body,mutations):
     file=name+'.lsrk'
     (work/file).write_text(body)
     run(2,laser,'test',file,'--target=native64','--json')
+    passed=evidence['rungs']['2'][-1]['passed']
     for fault,old,new in mutations:
         assert body.count(old)==1,old
         (work/(fault+'.lsrk')).write_text(body.replace(old,new))
         run(2,laser,'test',fault+'.lsrk','--target=native64','--json',refuse=True)
         evidence['rungs']['2'][-1]['mutation']=[old,new]
+    return passed
 
 def ids():
     output=run(2,'cargo','build','--release','--offline','--locked','-p','exact-plan','--message-format=json',cwd=rust)
@@ -143,7 +145,12 @@ def ids():
         ('name_offset','name.offset+i','name.offset+i+1'),
         ('unknown_name','let unknown=b"unknown"','let unknown=b"Unknown"'),
         ('digest','pos: 5+12*id','pos: 4+12*id')])
-    evidence['lookup_vectors']=256
+    replay('mask',code+(oracle/'mask.lsrk').read_text(),[
+        ('mask_limit','if id>=128: return mask','if id>128: return mask'),
+        ('mask_empty','mask.low==0 and mask.high','mask.low!=0 and mask.high'),
+        ('unknown_exact','dst.len>=unknown.len','dst.len>unknown.len'),
+        ('presence','id!=PLAN_NONE or (index<present.len','id==PLAN_NONE or (index<present.len')])
+    evidence['lookup_vectors']=len(vectors.splitlines())-8
     return ['--extern','exact_plan='+str(libs['libexact_plan']),*flags]
 
 def exercise(flags):
@@ -163,9 +170,23 @@ def exercise(flags):
     assert list(counts)==names
     evidence['generated']=counts
 
+def suite(rung,output):
+    rows=re.findall(r'test result: ok\. (\d+) passed; 0 failed; (\d+) ignored',output)
+    passed=sum(int(x) for x,_ in rows)
+    ignored=sum(int(y) for _,y in rows)
+    cases=sorted(re.findall(r'^test (.+?) \.\.\. (ok|ignored)\b',output,re.M))
+    assert passed and len(cases)==passed+ignored,(len(cases),passed,ignored)
+    evidence['rungs'][str(rung)][-1].update(passed=passed,ignored=ignored)
+    return cases
+
+def stock():
+    output=run(2,'cargo','test','--offline','--locked','--release','-p','exact-plan','--','--show-output',cwd=rust)
+    (work/'stock.log').write_text(output)
+    return suite(2,output)
+
 def runtime(flags):
     from replay import read,prepare,structures,validations,lifetime,options
-    run(2,'cargo','test','--offline','--locked','--release','-p','exact-plan','--no-run',cwd=rust)
+    original=stock()
     run(2,'python3',plan/'oracle/format_inputs.py','codec')
     inputs=work/'format-inputs'
     report=json.loads((inputs/'report.json').read_text())
@@ -184,13 +205,15 @@ def runtime(flags):
     actual=run(2,'./probe')
     (work/'observed.txt').write_text(actual)
     assert actual==(work/'expected.txt').read_text()
-    evidence['native']=dict(calls=len(rows),accepted=64,refused=1996,
+    accepted=sum(line.startswith('0 ') for line in actual.splitlines())
+    assert accepted==sum(not row[-1] for row in rows)
+    evidence['native']=dict(calls=len(rows),accepted=accepted,refused=len(rows)-accepted,
                             input_sha256=hashlib.sha256((work/'probes.bin').read_bytes()).hexdigest(),
                             output_sha256=hashlib.sha256(actual.encode()).hexdigest())
     exercise(flags)
     run(2,laser,'test','wire.lsrk','--target=native64','--json')
     assert evidence['rungs']['2'][-1]['passed']==348
-    evidence['three_arm_calls']=2059
+    evidence['three_arm_calls']=sum(len(raw)<=1_000_000 for *_,raw,error in rows)
     replay('short',(work/'short.lsrk').read_text(),[
         ('digest_check','if expected!=actual:', 'if expected==actual:'),
         ('unknown_bool','(tag==6 or tag==12) and value','(tag==6 or tag==13) and value'),
@@ -209,21 +232,25 @@ def runtime(flags):
     structure=structures(inputs,work/'extra')
     replay('structure',structure,[
         ('stable_tie','return cmp<0\n\n// Max-heap','return cmp<0 or (cmp==0 and a<b)\n\n// Max-heap'),
+        ('rank_credit','not order.push(i): return false','not order.push(i): return true'),
+        ('overlap','tag==10 and starts.len!=0','tag==10 and starts.len==0'),
         ('rank','ranks[order.at(i)]=i','ranks[order.at(i)]=0'),
         ('design','marks[index]=1','marks[index]=0'),
         ('patch','dst[start+pos+j]=as_u8(rank','dst[start+pos+j]=as_u8((rank+1)')])
-    evidence['structure_calls']=26
-    replay('validation',validations(inputs,json.loads((work/'format.json').read_text()),work/'extra'),[
+    evidence['structure_calls']=structure.count('pub fn test_plan_structure_')
+    evidence['validation_calls']=replay('validation',validations(inputs,json.loads((work/'format.json').read_text()),work/'extra'),[
+        ('force_unsettled','if d.unsettled: dst[p+3]=1','if true: dst[p+3]=1'),
         ('ignore_header','header.router>=slots','header.router>PLAN_NONE'),
         ('unchecked_code','if error.tag!=0: return plan_code_error_at(code: error, table: id','if error.tag==0: return plan_code_error_at(code: error, table: id')])
-    evidence['validation_calls']=44
-    replay('options',options(work/'extra',json.loads((work/'format.json').read_text())),[
+    evidence['typed_options']=replay('options',options(work/'extra',json.loads((work/'format.json').read_text())),[
         ('sentinel','index<present.len and present[index]!=0','index<present.len and present[index]==0')])
     replay('lifetime',lifetime(rows),[
         ('stale_loan','s: header.surface, base: text.len)','s: header.surface, base: text.len+1)'),
         ('pool_key','pool.id==0 or pool.count!=0: return plan_error(tag: PLAN_INVALID','pool.id==1 or pool.count!=0: return plan_error(tag: PLAN_INVALID')])
 
-def integrated():
+    return original
+
+def integrated(original):
     from source import source
     adapter=oracle/'adapter'
     entry='\n'.join((adapter/(name+'.lsrk')).read_text() for name in ['encode','decode','catalog'])
@@ -238,29 +265,28 @@ def integrated():
     for package,args in [('exact-plan',['--release']),('contract-lower',['--test','attr_cuts'])]:
         output=run(3,'cargo','test','--offline','--locked','-p',package,*args,'--','--show-output',cwd=work/'overlay')
         (work/(package+'.log')).write_text(output)
-        rows=re.findall(r'test result: ok\. (\d+) passed; 0 failed; (\d+) ignored',output)
-        passed=sum(int(x) for x,_ in rows)
-        ignored=sum(int(y) for _,y in rows)
+        cases=suite(3,output)
+        if package=='exact-plan':
+            assert cases==original, 'test name or ignore status changed'
+        result=evidence['rungs']['3'][-1]
         calls={name:output.count(f'K plan {name} returned') for name in ['image','decode','validation']}
         assert calls['image'] and (package!='exact-plan' or all(calls.values())),(package,calls)
-        assert passed and len(re.findall(r'^test .+ \.\.\. (?:ok|ignored)\b',output,re.M))==passed+ignored
-        evidence['rungs']['3'][-1].update(passed=passed,ignored=ignored,observed=calls)
-        print(package,passed,ignored,calls,flush=True)
+        result.update(observed=calls)
+        print(package,result['passed'],result['ignored'],calls,flush=True)
 
 if sys.argv[1:]!=["emit"]:
     rust=Path(env["RUST_TREE"])
     evidence.update(compiler_sha256=initial,compiler_pin=env["K_PIN"],exact3_pin=env["EXACT3_PIN"],rustc=env["PLAN_TOOLCHAIN"])
 if sys.argv[1:]==['integration']:
     run(2,'cargo','build','--release','--offline','--locked','-p','exact-plan',cwd=rust)
-    integrated()
+    integrated(stock())
     (work/'integration.json').write_text(json.dumps(evidence,indent=2)+'\n')
     sys.exit(0)
 descriptors()
 if sys.argv[1:]==['emit']:
     sys.exit(0)
-runtime(ids())
-integrated()
-evidence['files']['plan/build/codec.rs']=2
+integrated(runtime(ids()))
+evidence['files']['plan/build/codec.rs']=3
 assert initial==compiler_digest(), 'compiler changed during check'
 assert evidence['compiler_pin']==(Path(env['KPORT'])/'compiler-pin').read_text().strip()
 evidence['ok']=True

@@ -8,10 +8,18 @@ fn main() {
     assert_eq!(count, table_id::COUNT);
     assert_eq!(constants[0], u64::from(exact_plan::MAX_TABLE_ROWS));
     assert_eq!(constants[1], u64::from(exact_plan::HEADER_EXT_FEATURES));
-    assert_eq!(constants[2], u64::from(exact_plan::HEADER_COMPILER_IDENTITY));
+    assert_eq!(
+        constants[2],
+        u64::from(exact_plan::HEADER_COMPILER_IDENTITY)
+    );
     for (pair, mask) in constants[3..].chunks_exact(2).zip([
-        table_id::BASE_MASK, table_id::COMPONENT_MASK, table_id::FRAMES_MASK,
-        table_id::PAGINATED_MASK, table_id::CORE_MASK, table_id::OPTIONAL_MASK, table_id::ALL_MASK,
+        table_id::BASE_MASK,
+        table_id::COMPONENT_MASK,
+        table_id::FRAMES_MASK,
+        table_id::PAGINATED_MASK,
+        table_id::CORE_MASK,
+        table_id::OPTIONAL_MASK,
+        table_id::ALL_MASK,
     ]) {
         assert_eq!(u128::from(pair[0]) | (u128::from(pair[1]) << 64), mask);
     }
@@ -19,7 +27,10 @@ fn main() {
         let mut buf = [0; 255];
         let n = ffi::plan_table_name(id.into(), &mut buf).unwrap() as usize;
         assert_eq!(&buf[..n], table_id::name(id).as_bytes());
-        assert_eq!(ffi::plan_codec_table_digest(id.into()).unwrap(), table_id::table_digest(id));
+        assert_eq!(
+            ffi::plan_codec_table_digest(id.into()).unwrap(),
+            table_id::table_digest(id)
+        );
     }
     let mut p = PlanBuilder::new(1, 2).finish().unwrap();
     p.strings.push("wire");
@@ -27,6 +38,7 @@ fn main() {
     let mut scratch = [0; 256];
     let mut result = [0; 24 + 3 * table_id::COUNT];
     let mut cells = [0; 256];
+    let mut owned = [0; 2048];
     let encoded = p.encode();
     let code = plan_codec_k::ffi::plan_adapter_decode(
         &encoded,
@@ -38,10 +50,16 @@ fn main() {
         &mut scratch,
         &mut result,
         &mut cells,
+        &mut owned,
     )
     .unwrap();
     assert_eq!(code, 0);
     assert_eq!(result[11], p.kernel_schema_digest);
+    let pool = codec_k::span(&owned, result[23]);
+    for (s, &offset) in p.strings.iter().zip(&cells) {
+        let start = offset as usize;
+        assert_eq!(&pool[start..start + s.len()], s.as_bytes());
+    }
     let (flags, pairs) = codec_k::masks(&p);
     let mask = u128::from(flags[0]) | (u128::from(flags[1]) << 64);
     assert_eq!(mask, p.populated_tables_mask());

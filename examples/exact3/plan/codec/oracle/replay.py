@@ -205,7 +205,7 @@ def validations(inputs,schema,extra):
     rows=list(observations(inputs,12))
     assert len(rows)==40
     rows.extend(observations(extra,12))
-    assert len(rows)==44
+    assert len(rows)==46
     for i,(raw,out,error) in enumerate(rows):
         assert not out
         tag,words=expected(schema,raw,error.decode())
@@ -224,7 +224,7 @@ def structures(inputs,extra):
     rows=list(observations(inputs,13))
     assert len(rows)==16
     rows.extend(observations(extra,13))
-    assert len(rows)==26
+    assert len(rows)==31
     for count,(raw,expected,error) in enumerate(rows):
         assert not error
         body+=f"""

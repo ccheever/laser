@@ -106,7 +106,11 @@ storage. It measures scratch and output capacity before the caller
 retries. Rust reconstructs only the accepted carrier types or a
 matching PlanError. Its generated field mapper uses the public
 IconPathId accessor. Static nodes and bindings borrow the input.
-Ordinary decoding copies from the validated positions.
+Ordinary decoding uses plan_decode. The output holds copies of the
+K-owned labels, text, data and code after candidate publication. Static
+decoding uses plan_decode_static and returns loan offsets. The Cargo
+gate compares the names and ignore status of all exact-plan tests
+between the unmodified build and the scratch substitution.
 
 Run `codec/check.sh integration` for the Cargo substitution and the
 early-return checks alone. The main command reruns both after the
@@ -123,6 +127,6 @@ f=codec/header.lsrk
 kmutate "$f" --root . --run "python3 -B codec/oracle/fault.py $f" --timeout 150
 ```
 
-The oracle has 1,489 lines of source and an 11-line launcher. The
-adapter has 483 Rust, 170 Python and 185 K lines. Generated bindings
+The oracle has 1,667 lines of source and an 11-line launcher. The
+adapter has 572 Rust, 170 Python and 221 K lines. Generated bindings
 and field projections are scratch outputs. No adapter counts as a port.

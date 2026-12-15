@@ -41,7 +41,7 @@ inputs=vectors/'format-inputs'
 extra=vectors/'extra'
 if name in ('layout','tables'):
     from lookups import tests
-    body=join('types schema/wire generated/constants codec/layout codec/tables')+tests((oracle/'ids.txt').read_text())
+    body=join('types schema/wire generated/constants codec/layout codec/tables')+tests((oracle/'ids.txt').read_text())+(oracle/'mask.lsrk').read_text()
 elif name in ('rank','structure'):
     body=structures(inputs,extra)
 elif name=='validate':

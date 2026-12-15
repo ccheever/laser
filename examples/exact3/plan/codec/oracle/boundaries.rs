@@ -157,9 +157,34 @@ fn main() {
             output.write_all(&part).unwrap();
         }
     }
+    // A settled self-reference does not participate in unsettled order.
+    let mut b = exact_plan::builder::PlanBuilder::new(0, 0);
+    let ty = b.primitive(exact_plan::TypeKind::String);
+    let mut asm = exact_plan::asm::Asm::new();
+    asm.load_derive(exact_plan::DerivesId(0));
+    let body = b.code(asm);
+    let id = b.derive("self", ty, body);
+    assert_eq!(id.0, 0);
+    let mut p = b.finish().unwrap();
+    for flag in [false, true] {
+        p.derives[0].unsettled = flag;
+        let result = p.validate();
+        assert_eq!(result.is_err(), flag);
+        let err = result.err().map(|e| format!("{e:?}")).unwrap_or_default();
+        output.write_all(&[12]).unwrap();
+        output.write_all(&0u128.to_le_bytes()).unwrap();
+        for part in [p.encode(), Vec::new(), err.into_bytes()] {
+            output
+                .write_all(&(part.len() as u32).to_le_bytes())
+                .unwrap();
+            output.write_all(&part).unwrap();
+        }
+    }
     // A forged typed reference has a presence bit even where the wire
     // uses the same four bytes for None. Keep it through validation.
-    let mut p = exact_plan::builder::PlanBuilder::new(1, 2).finish().unwrap();
+    let mut p = exact_plan::builder::PlanBuilder::new(1, 2)
+        .finish()
+        .unwrap();
     p.stack_members.push(exact_plan::StackMembersRow {
         kind: exact_plan::StackMemberKind::Serif,
         family: Some(exact_plan::FamiliesId(u32::MAX)),
@@ -191,7 +216,9 @@ fn main() {
         output.write_all(&[14]).unwrap();
         output.write_all(&0u128.to_le_bytes()).unwrap();
         for part in [base.clone(), fields, format!("{error:?}").into_bytes()] {
-            output.write_all(&(part.len() as u32).to_le_bytes()).unwrap();
+            output
+                .write_all(&(part.len() as u32).to_le_bytes())
+                .unwrap();
             output.write_all(&part).unwrap();
         }
     }
