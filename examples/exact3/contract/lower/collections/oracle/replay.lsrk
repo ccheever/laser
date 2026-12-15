@@ -141,7 +141,7 @@ fn cl_col_test_paths(text, fields: Slice[u8], expected: u32) -> bool:
   var s: FixedArray[u32,32]=fixed_new()
   var keys: FixedArray[u32,64]=fixed_new()
   var idx: FixedArray[u32,10]=fixed_new()
-  var order: FixedArray[u32,8]=fixed_new()
+  var order: FixedArray[u32,16]=fixed_new()
   let size=cl_col_unpack(encoded: fields, edit dst: s.as_mut_slice())
   return cl_col_paths(text:, fields: s.as_slice().take(size), edit keys: keys.as_mut_slice(), edit idx: idx.as_mut_slice(), edit order: order.as_mut_slice())==expected
 
@@ -212,7 +212,7 @@ pub fn test_cl_col_source() -> bool:
   var field: FixedArray[u32,4]=fixed_new()
   var keys: FixedArray[u32,2]=fixed_new()
   var idx: FixedArray[u32,2]=fixed_new()
-  var order: FixedArray[u32,1]=fixed_new()
+  var order: FixedArray[u32,2]=fixed_new()
   field[1]=1
   field[2]=1
   if cl_col_paths(text: b"/", fields: field.as_slice(), edit keys: keys.as_mut_slice().take_mut(1), edit idx: idx.as_mut_slice(), edit order: order.as_mut_slice())!=CL_NONE: return false
@@ -248,6 +248,14 @@ pub fn test_cl_col_schema_failure() -> bool:
   e[1]=2
   if cl_col_mapping(fields: f.as_slice(), paths: e.as_slice(), second: 12, edit map: d.as_mut_slice())!=0: return false
   if d[0]!=1 or d[1]!=0 or d[2]!=CL_NONE: return false
+  f[0]=0
+  f[1]=1
+  var dup: FixedArray[u32,4]=fixed_new()
+  dup[1]=1
+  dup[3]=3
+  if cl_col_mapping(fields: f.as_slice(), paths: dup.as_slice(), second: CL_NONE, edit map: d.as_mut_slice().take_mut(4))!=CL_NONE: return false
+  if cl_col_mapping(fields: f.as_slice(), paths: dup.as_slice(), second: CL_NONE, edit map: d.as_mut_slice().take_mut(5))!=0: return false
+  if d[0]!=CL_NONE or d[1]!=1 or d[3]!=0: return false
   if cl_col_arguments(op: 1, fields: 2, key: 1, args: e.as_slice(), edit dst: d.as_mut_slice(), edit work: work.as_mut_slice())!=1: return false
   if d[0]!=0 or work[3]!=1: return false
   e[1]=0
@@ -289,6 +297,15 @@ pub fn test_cl_col_flow_boundaries() -> bool:
   attrs[2]=1
   attrs[4]=12
   attrs[7]=22
+  attrs[8]=9
+  if cl_col_axis(attrs: attrs.as_slice(), row: false)!=0x200000008: return false
+  attrs[11]=1
+  if cl_col_axis(attrs: attrs.as_slice(), row: false)!=0: return false
+  attrs[8]=11
+  if cl_col_axis(attrs: attrs.as_slice(), row: true)!=0x200000009: return false
+  attrs[11]=4
+  if cl_col_axis(attrs: attrs.as_slice(), row: true)!=0: return false
+  attrs[11]=0
   attrs[8]=12
   if cl_col_nested(attrs: attrs.as_slice(), inner: false)!=3: return false
   if cl_col_nested(attrs: attrs.as_slice(), inner: true)!=1: return false

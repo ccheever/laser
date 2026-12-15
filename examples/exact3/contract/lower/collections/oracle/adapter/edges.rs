@@ -30,7 +30,7 @@ fn theme_and_flow() {
 fn served_fields() {
     assert!(k::cl_origin_serves(b"items", b"items").unwrap());
     assert_eq!(k::cl_col_served(0, 0, 1, &[], &[]).unwrap(), 1);
-    assert_eq!(k::cl_col_mapping(&[3], &[7, 1], 3, &mut [0; 2]).unwrap(), 1);
+    assert_eq!(k::cl_col_mapping(&[3], &[7, 1], 3, &mut [0; 3]).unwrap(), 1);
     assert_eq!(
         k::cl_col_paths(b"", &[1], &mut [], &mut [], &mut []).unwrap(),
         u32::MAX

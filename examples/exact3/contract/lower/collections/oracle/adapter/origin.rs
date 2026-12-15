@@ -356,6 +356,7 @@ fn served_part(plan: &Plan, shape: TypesId, d: &CollectionDecl) -> Result<Served
         }
         _ => unreachable!(),
     }
+    let mut symbols = Symbols::default();
     let schema = plan.type_(shape).fields;
     let fields: Vec<_> = schema
         .iter()
@@ -367,7 +368,7 @@ fn served_part(plan: &Plan, shape: TypesId, d: &CollectionDecl) -> Result<Served
         .flat_map(|p| [symbols.id(&p.field), p.pointer.len() as u32])
         .collect();
     let second = d.second_key.as_ref().map_or(NONE, |(n, _)| symbols.id(n));
-    let mut map = vec![0; fields.len() + 1];
+    let mut map = vec![0; 2 * fields.len() + 1];
     let status = k::cl_col_mapping(&fields, &paths, second, &mut map).unwrap();
     if status != 0 {
         let path = &d.field_paths[((status - 1) / 2) as usize];
@@ -416,14 +417,14 @@ fn served_part(plan: &Plan, shape: TypesId, d: &CollectionDecl) -> Result<Served
             &meta,
             &mut vec![0; pool.len() + n],
             &mut vec![0; n + 1],
-            &mut vec![0; n],
+            &mut vec![0; 2 * n],
         )
         .unwrap();
         if invalid != 0 {
             let field = plan.str(plan.field(FieldsId(schema.start + invalid - 1)).name);
             let at = d
                 .field_paths
-                .get(map[invalid as usize] as usize)
+                .get(map[n + invalid as usize] as usize)
                 .map_or(d.span, |p| p.pointer_span);
             return err(
                 "lower-collection-field-path",
