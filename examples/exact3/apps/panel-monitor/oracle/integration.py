@@ -27,3 +27,12 @@ data['frame_bytes']=(work/'k.ppm').stat().st_size
 for code,args in failures.items():
     assert cli_failure('./monitor_app',args)==messages[code]
 data['cli_refusals']=len(failures)
+# Include the platform error from writing to a directory.
+args=['--frame','.']
+message=cli_failure(original_bin,args)
+assert cli_failure('./monitor_app',args)==message
+data['cli_refusals']+=1
+reject('panel_main','monitor_app','--frame','omitted.ppm',artifact=work/'omitted.ppm')
+for entry,args in [('panel_cli_error',['--frame']),('panel_main_text',['--frame','.'])]:
+    reference=subprocess.run([original_bin,*args],cwd=work,capture_output=True,text=True,env=env)
+    reject(entry,'monitor_app',*args,expected=(reference.returncode,reference.stdout,reference.stderr))

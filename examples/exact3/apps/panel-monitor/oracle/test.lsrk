@@ -78,3 +78,22 @@ pub fn test_panel_build_failure() -> bool:
 	if (c&255)!=5 or base_compare(a: b.as_slice().take(c>>8), b: b"OUT_DIR")!=0: return false
 	let d=panel_build(step: 4, ok: false, edit dst: b.as_mut_slice())
 	return (d&255)==5 and base_compare(a: b.as_slice().take(d>>8), b: b"write panel.plan: ")==0
+
+pub fn test_panel_main_completions() -> bool:
+	var b: FixedArray[u8, 48]=fixed_new()
+	for i in 1..<9:
+		if panel_main(step: i, ok: false, arg: b"", file: false, linux_host: false)!=11: return false
+	if panel_main(step: 6, ok: true, arg: b"", file: true, linux_host: false)!=0: return false
+	if panel_main(step: 8, ok: true, arg: b"", file: false, linux_host: true)!=0: return false
+	if panel_main(step: 4, ok: true, arg: b"--fram", file: true, linux_host: false)!=10: return false
+	if panel_main(step: 4, ok: true, arg: b"--frame!", file: true, linux_host: true)!=7: return false
+	if panel_main(step: 4, ok: true, arg: b"--flame", file: true, linux_host: true)!=7: return false
+	if panel_cli_error(code: 8, edit dst: b.as_mut_slice())!=0: return false
+	let a=panel_main_text(step: 12, path: b"", detail: b"", edit dst: b.as_mut_slice())
+	if a!=1 or b[0]!=47: return false
+	let c=panel_main_text(step: 18, path: b"", detail: b"", edit dst: b.as_mut_slice())
+	if base_compare(a: b.as_slice().take(c), b: b"panel-monitor")!=0: return false
+	let d=panel_main_text(step: 1, path: b"", detail: b"bad", edit dst: b.as_mut_slice())
+	if base_compare(a: b.as_slice().take(d), b: b"panel.plan does not decode: bad")!=0: return false
+	let e=panel_main_text(step: 6, path: b"out", detail: b"denied", edit dst: b.as_mut_slice())
+	return base_compare(a: b.as_slice().take(e), b: b"out: denied")==0
