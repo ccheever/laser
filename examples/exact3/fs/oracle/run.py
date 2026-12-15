@@ -6,6 +6,7 @@ from pathlib import Path
 import platform
 import re
 import shlex
+import shutil
 import subprocess as sp
 import sys
 import tempfile
@@ -111,7 +112,19 @@ def bypass():
     case="seeded_two_sessions_have_isolated_fs_roots"
     failure=run(s/"skipped","--exact",case,reject=True,timeout=30)
     assert f"test {case} ... FAILED" in failure, failure
-    phase["bypass"]={"entries":count,"failed_test":case}
+    win=(rust/"fs/src/windows_path.rs").read_text()
+    unit=s/"windows_tests.rs"
+    unit.write_text(win[win.index("#[cfg(test)]"):win.index("#[derive(Clone, Debug)]")])
+    os.environ["WIN_CASES"]=str(unit)
+    os.environ["K_BINDINGS"]=str(fake)
+    try:
+        compile_rs("oracle/adapter/windows.rs","win_skipped","--test","-Aunused_variables",deps=())
+    finally:
+        os.environ["K_BINDINGS"]=str(real)
+    windows=run(s/"win_skipped",reject=True)
+    failed=re.findall(r"^test ([\w:]+) \.\.\. FAILED$",windows,re.M)
+    assert len(failed)==unit.read_text().count("#[test]")>0
+    phase["bypass"]={"entries":count,"failed_test":case,"windows_failed":sorted(failed)}
     print("Bypass rejected",count,case,flush=True)
 
 
@@ -132,16 +145,14 @@ def generated():
                deps=("exact_fs","tempfile","serde_json"))
     result=run(s/"generated").strip()
     print(result,flush=True)
-    seed,count=map(int,result.split()[1::2])
+    seed,count=map(int,result.splitlines()[-1].split()[1::2])
+    phase["growth"]= [dict(zip(("entries","insert_ns","take_ns","drain_ns","guard_ns","height"),map(int,row.split()[1:]))) for row in result.splitlines() if row.startswith("growth ")]
+    assert phase["growth"]
     assert count>=1_000_000
     phase["generated"]={"seed":seed,"cases_per_entry":count}
 
 
 def integrate():
-    if platform.system() != "Linux":
-        phase["skipped"] = "Linux host adapter requires procfs and Linux syscalls"
-        print(phase["skipped"], flush=True)
-        return
     # Keep Rust value layouts and names, excluding all reference functions.
     specs = {"lib":"FsError", "fs":"ResultLimits FsOp FsResult Stat FsContext",
              "documents":"DocumentAccess DocumentErrorKind DocumentError",
@@ -247,6 +258,7 @@ def check():
         native()
         print(report["audit"])
         return
+    report["release_lto"]=os.environ["CARGO_PROFILE_RELEASE_LTO"]
     report["rustc"] = run("rustc", "--version", cwd=rust).strip()
     stock = run("cargo", "test", "--offline", "--locked", "--release", "-p", "exact-fs",
                 "--message-format=json", cwd=rust)
@@ -271,8 +283,7 @@ def check():
     if sys.argv[1:] == ["generated"]:
         native()
         generated()
-        if platform.system()=="Linux":
-            bypass()
+        bypass()
         return
     if sys.argv[1:] == ["adapter"]:
         native()
@@ -280,7 +291,7 @@ def check():
         return
     if sys.argv[1:] == ["bench"]:
         native()
-        compile_rs("oracle/bench.rs", "bench", "--cfg", "bench", "-Lnative="+str(s), "-lstatic=efs")
+        compile_rs("oracle/bench.rs", "bench", "--cfg", "bench", "-Lnative="+str(s), "-lstatic=efs",deps=("exact_fs","libc"))
         print(run(s/"bench"), end="")
         return
     phase = steps["rung2"]
@@ -321,7 +332,7 @@ def check():
         if label=="publish before sync":
             selected+=re.search(r"(?m)^pub fn test_efs_private_cleanup.*\n(?:  .*\n)+",helpers)[0]
         # Pin the function when several declarations contain a snippet.
-        scope = {"publish before sync":"efs_atomic","atomic rollback":"efs_atomic",
+        scope = {"unknown app":"efs_app_error","publish before sync":"efs_atomic","atomic rollback":"efs_atomic",
                  "regular source":"efs_create_step","guest redaction":"efs_guest",
                  "IO context":"efs_from_io","extension":"efs_extend","grant diagnostic":"efs_line_error","document atomic":"efs_doc_atomic"}
         if label in scope:
@@ -345,6 +356,8 @@ def check():
     results = Path(os.environ["CARGO_TARGET_DIR"]) / "fs-sweep" / "summary.json"
     phase["kmutate"] = json.loads(results.read_text())
     print("kmutate", phase["kmutate"], flush=True)
+    run("python3","-B","oracle/entry.py")
+    phase["entry_bypass"]=json.loads((results.parent/"entries.json").read_text())
     for target, key in [("native64","rung1"), ("wasm32","wasm")]:
         phase = steps[key]
         proof = json.loads(run(laser,"verify",s/"efs.lsrk","--target="+target,"--lean","--json"))
@@ -355,6 +368,10 @@ def check():
         if key == "rung1":
             native()
         else:
+            if platform.system()=="Darwin" and not shutil.which("wasm-ld"):
+                phase["skipped"]="Wasm link and Node execution require wasm-ld"
+                print(phase["skipped"],flush=True)
+                continue
             sysroot = Path(run("rustc","--print","sysroot",cwd=rust).strip())
             report["RUST_SYSROOT"]=str(sysroot)
             rt = next((sysroot/"lib/rustlib/wasm32-unknown-unknown/lib").glob("libcompiler_builtins-*.rlib"))

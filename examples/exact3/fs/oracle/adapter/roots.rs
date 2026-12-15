@@ -86,7 +86,7 @@ impl FsRoots {
             let info = if at.1.is_empty() {
                 at.0.metadata()?
             } else {
-                std::fs::symlink_metadata(at.entry())?
+                std::fs::symlink_metadata(at.entry()?)?
             };
             if efs_locate_next(1, kind(&info), 0).unwrap() != 2 {
                 return Err(io::Error::from_raw_os_error(libc::ELOOP).into());
@@ -183,13 +183,13 @@ impl Table {
                 return at as usize;
             }
             let used = self.rows[1] as usize;
-            if self.rows[0] as usize == (self.rows.len()-3)/7 {
+            if self.rows[0] as usize == (self.rows.len() - 3) / 7 {
                 let cap = self.rows[0].max(1) as usize * 2;
                 self.rows.resize(3 + 7 * cap, 0);
             }
             let need = used + role.len() + text.len();
             if need > self.bytes.len() {
-                self.bytes.resize(need.max(self.bytes.len()*2), 0);
+                self.bytes.resize(need.max(self.bytes.len() * 2), 0);
             }
         }
     }

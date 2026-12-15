@@ -104,7 +104,7 @@ pub(crate) fn reach(
                 todo.drain(..end);
             }
             Err(e) => {
-                let entry = PathBuf::from(format!("/proc/self/fd/{}", dir.as_raw_fd())).join(part);
+                let entry = directory_path(&dir)?.join(part);
                 let target = std::fs::read_link(&entry);
                 let bytes = target
                     .as_ref()
