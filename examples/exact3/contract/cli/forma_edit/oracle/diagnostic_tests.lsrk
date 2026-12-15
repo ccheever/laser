@@ -35,5 +35,5 @@ pub fn test_cli_fe_bound_unknown() -> bool:
 	pair[0]=40
 	pair[1]=48
 	if not cli_fe_hint(data:,ours: pair.as_slice(),key: 0,msg: 23): return false
-	pair[1]=40
+	pair[1]=0
 	return not cli_fe_hint(data:,ours: pair.as_slice(),key: 0,msg: 23)

@@ -81,3 +81,13 @@ driver callback returning a real ordered diagnostic batch from the
 same source IDs as the compiled edit, plus checked style rows and
 lowering results. The current records store the results of those calls.
 They cannot compile or judge the authored bindings.
+
+### forma_ops.rs
+
+The typed app loan now also supplies the vendored resolver, declaration
+index and fold selector. The real ParamToken defaults, identities,
+package designs and icons stay pinned while the K code resolves a
+spelling. Please supply handles for per-file joined designs and icons,
+folded entries, range and vocabulary diagnostics, and relocation spans.
+The published AppParams fields only identify these lists. Rust still
+performs the design fold and validates the resulting values.

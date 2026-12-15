@@ -53,7 +53,9 @@ def stage_lower(directory):
         ('foundation/bytes','CL_NONE cl_text cl_same cl_put'),
         ('params/params','CL_PARAMS_PREFIX cl_params_file_hash cl_params_after'),
         ('params/text','ClParamsPair cl_params_pair'),
-        ('params/index','cl_params_bucket cl_params_insert'),
+        ('types','ClRange'),
+        ('params/resolve','cl_params_binding cl_params_is_identity cl_params_bindings cl_params_identity_end cl_params_next_owner cl_params_ambiguous cl_params_resolve'),
+        ('params/index','cl_params_bucket cl_params_insert cl_params_resolver_new cl_params_resolver_resolve'),
         ('params/shown','cl_params_shown_new cl_params_shown_text cl_params_folds')]:
         text=(root/(file+'.lsrk')).read_text()
         for name in names.split():
