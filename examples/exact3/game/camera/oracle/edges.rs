@@ -880,3 +880,190 @@ pub fn thresholds() {
     }
     std::panic::set_hook(old)
 }
+
+// A caller can supply a Camera without ever calling Camera::new on this lens.
+#[derive(Clone, Copy)]
+struct FixedRig(Shot);
+impl Rig for FixedRig {
+    fn step(&mut self, _: &Read, _: &RigTick) -> Shot {
+        self.0
+    }
+    fn reframe(&self, _: &Read, _: &RigTick) -> Option<Camera> {
+        Some(self.0.camera)
+    }
+    fn cut(&mut self) {}
+    fn clone_rig(&self) -> Box<dyn Rig> {
+        Box::new(*self)
+    }
+}
+fn at_x(x: f32) -> Shot {
+    let pose = Pose {
+        translation: Vec3::new(x, 0., 0.),
+        ..Pose::IDENTITY
+    };
+    Shot::new(Camera::new(pose, Lens::orthographic(10.)), false, false)
+}
+#[derive(Clone)]
+struct CountRig(f32, u32);
+impl Rig for CountRig {
+    fn step(&mut self, _: &Read, _: &RigTick) -> Shot {
+        self.1 += 1;
+        at_x(self.0 + self.1 as f32)
+    }
+    fn cut(&mut self) {}
+    fn clone_rig(&self) -> Box<dyn Rig> {
+        Box::new(self.clone())
+    }
+}
+
+pub fn audit() {
+    let mut sim = Sim::new::<Stage>(StageArgs { scripted: false }, 7, Identity::default()).unwrap();
+    let hero = hero_of(&sim.world());
+    let old = std::panic::take_hook();
+    std::panic::set_hook(Box::new(|_| {}));
+    let b = f32::to_bits;
+    // F1. The lens shift and a clamp extent are both invalid.
+    println!();
+    let lens = Lens::orthographic(1e38);
+    let bounds = Bounds::new(Vec2::new(-1e38, -1e38), Vec2::new(1e38, 1e38));
+    let mut huge = view(0);
+    huge.size = Size {
+        width: 1e38,
+        height: 1e-38,
+    };
+    huge.safe = Rect {
+        x: f32::MAX,
+        y: 0.,
+        width: f32::MAX,
+        height: 1.,
+    };
+    let position = sim.world().get::<WorldPose>(hero).unwrap().0.translation;
+    let a = args(huge);
+    new(1, lens);
+    set(16, &[b(-1e38), b(-1e38), b(1e38), b(1e38)]);
+    row(1, &a, 10, 0, &[]);
+    rejected(
+        1,
+        &[&a[..], &v(position)].concat(),
+        153,
+        &[153, 153, b(f32::INFINITY)],
+        "shift.x=inf",
+        || {
+            Follow::new(hero, lens)
+                .bounds(bounds)
+                .step(&sim.world(), &huge)
+        },
+    );
+
+    let at = view(0);
+    let a = args(at);
+    let mut bad = at_x(0.);
+    bad.camera.lens = Lens::orthographic(-5.);
+    let child = [&a[..], &shot(bad)].concat();
+    let invalid = [150, 150, b(-5.)];
+    // F2. Framed::step copies a shot, while Framed::project validates it.
+    println!();
+    let mut blend = Blend::of(FixedRig(bad));
+    set(5, &[7]);
+    row(1, &a, 32, 0, &[]);
+    answer(1, &child, blend.step(&sim.world(), &at));
+    row(2, &a, 27, 0, &[]);
+    rejected(2, &child, 150, &invalid, "height=-5", || {
+        blend.reframe(&sim.world(), &at)
+    });
+    println!();
+    set(5, &[5]);
+    row(1, &a, 16, 3, &[0]);
+    answer(1, &child, Blend::of(FixedRig(bad)).step(&sim.world(), &at));
+    println!();
+    set(5, &[4, 1]);
+    row(1, &a, 16, 3, &[0]);
+    row(1, &child, 14, 0, &[]);
+    answer(
+        1,
+        &[&a[..], &[0]].concat(),
+        Shake::new::<Trauma>(FixedRig(bad), hero, |_| 0., 1).step(&sim.world(), &at),
+    );
+    println!();
+    set(5, &[6, 1]);
+    row(1, &a, 15, 0, &[]);
+    row(1, &[&a[..], &[0]].concat(), 16, 3, &[0]);
+    answer(
+        1,
+        &child,
+        Director::new(vec![Box::new(FixedRig(bad))], |_| 0).step(&sim.world(), &at),
+    );
+    // Active shake and interpolation construct new cameras and must still refuse.
+    println!();
+    set(5, &[4, 1]);
+    row(1, &a, 16, 3, &[0]);
+    row(1, &child, 14, 0, &[]);
+    rejected(
+        1,
+        &[&a[..], &[b(1.)]].concat(),
+        150,
+        &invalid,
+        "height=-5",
+        || Shake::new::<Trauma>(FixedRig(bad), hero, |_| 1., 1).step(&sim.world(), &at),
+    );
+    set(5, &[5, 2, 0, 1]);
+    row(1, &a, 16, 3, &[0]);
+    row(1, &child, 16, 3, &[1]);
+    rejected(1, &child, 150, &invalid, "height=-5", || {
+        Blend::between(FixedRig(bad), FixedRig(bad), 2, Curve::Linear).step(&sim.world(), &at)
+    });
+    std::panic::set_hook(old);
+
+    // F3. The inactive source is replaced with the last published camera.
+    println!();
+    let mut d = Director::new(
+        vec![Box::new(CountRig(0., 0)), Box::new(CountRig(100., 0))],
+        mode_of,
+    )
+    .blend(10, Curve::Linear)
+    .seeded(CameraFault::DirectorSkipsInactive);
+    set(5, &[6, 2]);
+    set(30, &[10, 0]);
+    set(8, &[20]);
+    for (n, choice) in [0u8, 1, 1, 1].into_iter().enumerate() {
+        sim.edit(|w| w.require_mut::<Mode>(hero).0 = choice);
+        let at = view(n as u64);
+        let a = args(at);
+        row(1, &a, 15, 0, &[]);
+        let pick = [&a[..], &[u32::from(choice)]].concat();
+        if n < 2 {
+            row(1, &pick, 16, 3, &[0]);
+            row(
+                1,
+                &[&a[..], &shot(at_x(n as f32 + 1.))].concat(),
+                16,
+                3,
+                &[1],
+            );
+        } else {
+            row(1, &pick, 16, 3, &[1]);
+        }
+        let result = d.step(&sim.world(), &at);
+        answer(1, &[&a[..], &shot(at_x(n as f32 + 101.))].concat(), result);
+    }
+    // F4. Both increments that reach MAX and increments at MAX must finish.
+    println!();
+    for elapsed in [u32::MAX - 2, u32::MAX - 1, u32::MAX] {
+        let from = at_x(1.);
+        let to = at_x(11.);
+        let mut r = Blend::between(FixedRig(from), FixedRig(to), u32::MAX, Curve::Step);
+        set(5, &[5, u32::MAX, 4, 1]);
+        r.elapse_to(elapsed);
+        set(29, &[elapsed]);
+        row(1, &a, 16, 3, &[0]);
+        row(1, &[&a[..], &shot(to)].concat(), 16, 3, &[1]);
+        let result = r.step(&sim.world(), &at);
+        row(
+            1,
+            &[&a[..], &shot(from)].concat(),
+            if r.is_blending() { 0 } else { 19 },
+            183,
+            &shot(result),
+        );
+    }
+}
