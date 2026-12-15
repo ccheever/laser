@@ -218,8 +218,9 @@ no timeouts. It exhausted select (10) and dependency (5) and tried 40
 each in board, schedule, worker and text. The first board and schedule
 runs spanned a compiler change and were repeated in the Git archive.
 The other four used a detached copy with the same implementation,
-joiner, order and replay vectors. The command runs the joined program
-in the mutated copy. [The final rows](oracle/kmutate.tsv) record the
+joiner, order and replay vectors. The final Update 5 sweep repeated all six in the
+Git archive. Every sampled change and disposition matched the previous
+sweep. The command runs the joined program in the mutated copy. [The final rows](oracle/kmutate.tsv) record the
 actual changes. The original 12-per-file sample and its retest remain
 separate historical data. Undetected faults outside the sample remain
 possible.
