@@ -317,3 +317,17 @@ members ledger request remains satisfied and there is no new shared
 declaration request. Cursor consumers can use cs_p_name_policy for
 non-consuming dotted and platform lookahead, and cs_p_read_key to
 commit the name and position after a successful lookahead.
+
+## Fourteenth merge at f871cbfb9
+
+Decl and view have delivered all nine of their assigned paths each,
+with current-pin evidence. Marked both done. The tree and expression
+changes require no new shared declaration. The members ledger is still
+separate. Reviewed all six group notes.
+
+### Expression evidence
+
+Accepted the new scratch report location. The aggregate collector
+now reads the printed work directory for expr, decl and view inside
+each group's isolated target, verifies both pins and records the
+report hash. Each group maintains its own committed snapshot.
