@@ -5,7 +5,7 @@ header='mod k {include!(env!("K_ABI"));}\n'
 if Path('owner.lsrk').exists():
     owner={'ja':'JaSession','jc':'JcSession'}[short]
     src=work/'bridge.lsrk'
-    src.write_text(code+'\n'+Path('owner.lsrk').read_text())
+    src.write_text(host_code+'\n'+Path('owner.lsrk').read_text())
     e['bridge_sha256']=sha(src.read_bytes())
     run(laser,'build',src,'--lean','--release','--owner',owner,'--emit-abi',work,
         '--static-lib',work/'libbridge.a')

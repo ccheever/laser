@@ -140,5 +140,21 @@ for row in Path('oracle/mutations.tsv').read_text().splitlines():
     e['rejected'].append(row)
     print('refused',old,flush=True)
 assert e['rejected']
+host_code=code
+if short=='ja':
+    host_code+='\n'+'\n'.join(Path(f).read_text() for f in Path("oracle/host_modules").read_text().split())
+    host=work/'ja_plan.lsrk'
+    host.write_text(host_code)
+    e['native_plan']=proof(host,'native64')
+    vectors=vectors.replace('ja_decode(', 'ja_plan_decode(')
+    result=test(host_code)
+    assert result['ok'] and result['passed']==e['tests'] and result['arms']==stats['arms']
+    e['native_plan'].update(tests=result['passed'],arms=result['arms'])
+    for row in Path('oracle/host_mutations.tsv').read_text().splitlines():
+        old,new=row.split('\t')
+        assert old in host_code
+        assert test(host_code.replace(old,new,1),True)['failed'],row
+        e['rejected'].append(row)
+        print('refused',old,flush=True)
 if Path('oracle/adapter/install.py').exists(): exec(Path(__file__).with_name('integration.py').read_text())
 Path('evidence.json').write_text(json.dumps(e,indent=2)+'\n')
