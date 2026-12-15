@@ -561,3 +561,16 @@ source check required grouping the native imports before declarations.
 The combined entry already grouped them. The 549c1a092f joined check
 passed 968 cases on all four arms, including the updated archive and
 carrier cases. Native and wasm32 also ran the typed probes.
+
+## Ranked path adoption
+
+In authored.rs the adapter now gives ses_sources_path_add the rank and
+insertion mode from ses_sources_accept. The indexed spelling replaces a
+Rust path vector. ses_sources_path_rank resolves names by path. The
+adapter borrows a Path only at the API boundary. It retains graph
+discovery, parser spans and typed identity assembly. The row stays
+partial. Rerunning the adapter with a fixed zero result for one shift
+was inconclusive because the correct answer was also zero. Substituting
+a distinct answer after each K call now distinguishes all 23 calls,
+as does skipping each one. The independent suite matched 245 vectors,
+250 cases on every arm and rejected all 45 targeted mutations.

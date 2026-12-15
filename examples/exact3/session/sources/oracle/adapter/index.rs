@@ -2,7 +2,9 @@ use ses_bindings as k;
 
 #[derive(Clone, Debug)]
 struct Index {
-    paths: Vec<PathBuf>,
+    index: k::SesSourceIndex,
+    paths: Vec<k::SesSourcePath>,
+    path_bytes: Vec<u8>,
     rows: Vec<u32>,
     bytes: Vec<u8>,
 }
@@ -10,7 +12,9 @@ struct Index {
 impl Index {
     fn new() -> Self {
         Self {
+            index: Default::default(),
             paths: vec![],
+            path_bytes: vec![],
             rows: vec![0; 2],
             bytes: vec![],
         }
@@ -39,19 +43,46 @@ impl Index {
             }
         };
         let rank = (p - 2) / 7;
-        if count == self.rows[0] {
-            Some(std::mem::replace(&mut self.paths[rank], path))
-        } else {
-            self.paths.insert(rank, path);
-            None
-        }
+        let replacing = count == self.rows[0];
+        let previous = replacing.then(|| self.path_at(rank).to_owned());
+        let key = path.as_os_str().as_encoded_bytes();
+        self.paths.resize(self.rows[0] as usize, Default::default());
+        self.path_bytes
+            .resize(self.index.used as usize + key.len(), 0);
+        assert!(k::ses_sources_path_add(
+            &mut self.index,
+            &mut self.paths,
+            &mut self.path_bytes,
+            rank.try_into().unwrap(),
+            replacing,
+            key
+        )
+        .unwrap());
+        previous
+    }
+    fn path_rank(&self, path: &Path) -> Option<usize> {
+        let id = k::ses_sources_path_rank(
+            self.index,
+            &self.paths,
+            &self.path_bytes,
+            path.as_os_str().as_encoded_bytes(),
+        )
+        .unwrap();
+        id.checked_sub(1).map(|id| id as usize)
+    }
+    fn path_at(&self, rank: usize) -> &Path {
+        use std::os::unix::ffi::OsStrExt;
+        let r = self.paths[rank];
+        Path::new(std::ffi::OsStr::from_bytes(
+            &self.path_bytes[r.start as usize..(r.start + r.size) as usize],
+        ))
     }
     fn lookup(&self, name: &str) -> Option<usize> {
         let row = k::ses_sources_find(&self.rows, &self.bytes, name.as_bytes()).unwrap();
         (row != 0).then_some(row as usize)
     }
     fn path(&self, name: &str) -> Option<&Path> {
-        Some(&self.paths[(self.lookup(name)? - 2) / 7])
+        Some(self.path_at((self.lookup(name)? - 2) / 7))
     }
     fn name(&self, rank: usize) -> &str {
         let row = 2 + 7 * rank;
@@ -78,7 +109,7 @@ impl Index {
             }
             let rank = (cursor as usize - 2) / 7;
             let name = self.name(rank);
-            Some((name, self.paths[rank].as_path(), self.text(name)))
+            Some((name, self.path_at(rank), self.text(name)))
         })
     }
     fn digest(&self, only: bool) -> String {
@@ -142,7 +173,8 @@ impl Index {
 
 impl Sources {
     pub fn check_files_except(&self, edited: Option<&str>) -> Result<(), String> {
-        for (rank, path) in self.index.paths.iter().enumerate() {
+        for rank in 0..self.index.index.count as usize {
+            let path = self.index.path_at(rank);
             let name = self.index.name(rank);
             self.index
                 .check(name, path, edited, self.design.as_deref())?;

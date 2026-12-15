@@ -1,6 +1,6 @@
 seam	kind	rows waiting	lines waiting	state
 SourcePath	storage	session/src/authored.rs,session/src/edit.rs,session/src/edit_component.rs,session/src/edit_stage.rs,session/src/paint_requests.rs	3134	adopted
-Sources	object	session/src/authored.rs,session/src/edit.rs	2129	published
+Sources	object	session/src/authored.rs,session/src/edit.rs	2129	adopted
 SourceFiles	map	session/src/edit.rs,session/src/edit_component.rs	1959	open
 Compiled	object	session/src/edit.rs,session/src/edit_component.rs	1959	open
 Targets	storage	session/src/edit.rs,session/src/edit_component.rs	1959	open
