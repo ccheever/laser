@@ -236,3 +236,20 @@ runs. One million generated queries compared the same projected
 catalog with the pinned Rust closure operation. All six named changes
 failed a comparison. The adapter passed the three original tests and
 the contract. Thirteen early returns failed the contract.
+
+## Price sweep rerun
+
+The [new automatic sweep](oracle/budget-kmutate.tsv) exited 1 with the
+following counts after the zero-price and private tree additions.
+
+```
+budget.lsrk: 352 seeded, 343 refused, 0 timed out, 9 SURVIVED
+```
+
+All nine have equivalence arguments in mutation-survivors.tsv. In
+particular, processing an even left endpoint twice cannot change a
+maximum. Changing the parity test in a sum tree would be a different
+matter. The tree here only stores the greatest active index. The partial
+budget source row now has differential coverage for active events,
+top-five order and median. Path and copy projections, command consistency,
+workspace sum and final diagnostics still run in Rust.

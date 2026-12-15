@@ -62,7 +62,7 @@ kmutate "$FILE" --root . --run 'bash check.sh fault' --max 500 --jobs 2 --timeou
 
 Scaffolding outside the K port totals 856 Rust lines of capture and
 measurement, 169 lines of adapters and their local contracts, 20 lines
-of query contract, 756 Python lines, 295 JavaScript lines and 43 Bash
+of query contract, 757 Python lines, 295 JavaScript lines and 43 Bash
 lines. Shared projection code is included once in measurement.
 Generated ABI declarations and unmodified tests are excluded.
 

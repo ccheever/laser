@@ -141,6 +141,7 @@ def main():
             print(evidence['comparison'],flush=True)
             assert paths[3:]==[Path('budget.lsrk'),Path('rank.lsrk'),Path('closure.lsrk')]
             evidence['prior_sweep'] = faults.ledger(paths[:3])
+            evidence['price_sweep'] = faults.ledger(paths[3:4],'price-fault','budget-')
             evidence['rank_sweep'] = faults.ledger(paths[4:5],'rank-fault','rank-')
             evidence['graph_sweep'] = faults.ledger(paths[5:6],'graph-fault','graph-')
             evidence['graph_faults'] = graph.faults(run,laser,path,paths[5].read_text())

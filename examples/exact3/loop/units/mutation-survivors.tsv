@@ -17,3 +17,12 @@ rank.lsrk	53	1	0	The stopping index is unchanged for even lengths. For odd lengt
 rank.lsrk	68	>	>=	When the length is exactly five the cap writes five back unchanged.
 rank.lsrk	68	5	4	The changed comparison caps a length of five to five. All other lengths take the same branch.
 closure.lsrk	32	1	2	Only zero denotes unseen. A nonzero mark always skips repeated discovery and emits the same package slot.
+budget.lsrk	27	1	0	The scratch ranges shift left together and remain disjoint. Only the first sorted slot can overlap a future rank field. That slot is consumed before any rank write. The tree is cleared afterwards.
+budget.lsrk	32	<	<=	An extra width equal to n copies one sorted run to the other buffer. The returned offset selects that copy.
+budget.lsrk	37	>	>=	Assigning mid to n on equality leaves its value unchanged.
+budget.lsrk	38	>	>=	Assigning high to n on equality leaves its value unchanged.
+budget.lsrk	70	1	0	Starting at first compares the group head with itself. This always succeeds once before the same remaining members are tested.
+budget.lsrk	90	>	>=	On equality the candidates have the same numeric value.
+budget.lsrk	100	(a&1)!=0	true	For even a the extra maximum includes a node already in the range. Incrementing an even index before the shift gives the same parent. A duplicate cannot change a maximum.
+budget.lsrk	100	&	|	OR with one makes the low bit test unconditional. For even a the extra node is in range and the parent index is unchanged. For odd a the branch already ran.
+budget.lsrk	102	1	2	The increment runs only at odd a. The next operation halves a with truncation so adding one or two reaches the same parent.
