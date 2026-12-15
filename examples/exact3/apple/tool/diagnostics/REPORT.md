@@ -36,11 +36,14 @@ original test files matched the pin byte for byte in both workspaces.
   were raw decoding, field transfer, app parsing, command errors,
   dispatch, terminal output, lossy UTF-8 and compiler Display and Debug.
 * The targeted controls caught 29 original faults and eight format
-  or schema changes. The scalar survey samples 12 changes per
-  handwritten file. See research.md for past survivors and timeouts.
+  or schema changes. The scalar survey rejected 180 of 180 sampled
+  faults across 15 implementation files, with no timeouts. See
+  research.md for past survivors.
 * The eight paired classification samples each covered 1,048,576
   calls. Rust took 0.873 ms and K took 1.157 ms at the median.
   Combined peak RSS was 4,915,200 bytes. See oracle/pairs.csv.
+* The repository check passed the budgets, 22 cap tests, issue format
+  and validation of 2,030 references.
 
 ## Integrated checks
 
@@ -75,7 +78,9 @@ The full Apple library passed 424 tests, failed one and ignored 43.
 These counts include the nine selected library tests. The failing
 test was ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result.
 The isolated unmodified Rust control and K overlay both exited 101
-and reported the same finding.
+and reported the same finding. The default checker wrote evidence.json
+and exited 1. Both additional Cargo commands wrote their results and
+also exited 1.
 
     Swift has 23066 lines, ceiling 23000; reduce its source
 

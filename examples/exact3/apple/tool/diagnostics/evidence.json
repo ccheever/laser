@@ -3,20 +3,41 @@
     "Windows build host enforcement (cfg windows)",
     "ignored simulator qualification (requires a live simulator)"
   ],
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_sha256": "1bff589d0720bbdf68855dd2b97c1c200fdb3faf87c6a57653c72b2fe196cb16",
+  "archive_sha256": "89fd45286ac9237e8d49bc71301a5619be54e1f04937f394f3d885fd5b6ad7cd",
+  "bindings_sha256": "f8499d0921326775b37ef686736bff4f1e7906869581b97969ea29ead8fe353c",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung1": {
     "command": "laser build diagnostics.lsrk --lean --release --static-lib libdiag.a --emit-abi abi",
-    "approved": 1171,
-    "residual": 494
+    "approved": 1831,
+    "residual": 947
   },
   "rung2": {
     "reference": "cargo run --offline --locked -p exact-apple-tool --example diagnostic_reference",
     "command": "laser test tests.lsrk",
-    "vectors": 240,
-    "passed": 301,
+    "vectors": 626,
+    "passed": 864,
+    "records": "cargo run --offline --locked -p exact-apple-tool --example diagnostic_loans",
+    "labels": {
+      "command": "laser test label_cases.lsrk",
+      "passed": 6,
+      "reference": "cargo run --offline --locked -p exact-apple-tool --example diagnostic_labels",
+      "mutation": "if carried: return true",
+      "failed_assertions": 3
+    },
+    "codec_mutations": {
+      "syntax": 1,
+      "position": 25,
+      "required": 28,
+      "variant": 26,
+      "class": 1,
+      "action": 4,
+      "record": 4,
+      "escape": 4
+    },
     "arms": [
       "optimized",
       "sanitizer",
@@ -26,6 +47,8 @@
     "generated": {
       "command": "./check.sh generated",
       "matched": {
+        "decoder": 1000000,
+        "wire": 1000000,
         "app": 1000000,
         "command": 1000000,
         "dispatch": 1000000,
@@ -37,10 +60,10 @@
     },
     "wasm": {
       "command": "laser build portable.lsrk --release --lean --target=wasm32 -o portable.wasm",
-      "approved": 2389,
-      "residual": 512,
-      "replay": "node oracle/wasm.js portable.wasm 301",
-      "passed": 301
+      "approved": 3953,
+      "residual": 1357,
+      "replay": "node oracle/wasm.js portable.wasm 864",
+      "passed": 864
     },
     "mutations": {
       "classification": 3,
@@ -77,37 +100,28 @@
       "command": "python3 -B oracle/mutate.py",
       "seed": 1,
       "refused": {
-        "class.lsrk": 12,
-        "failure.lsrk": 12,
-        "outcome.lsrk": 12,
-        "command.lsrk": 12,
-        "process.lsrk": 12,
-        "requests.lsrk": 12,
-        "host.lsrk": 12,
-        "api.lsrk": 12,
-        "compile.lsrk": 12,
-        "payload.lsrk": 12,
+        "cli.lsrk": 12,
         "effects.lsrk": 12,
-        "cli.lsrk": 12
+        "payload.lsrk": 12,
+        "compile.lsrk": 12,
+        "api.lsrk": 12,
+        "host.lsrk": 12,
+        "requests.lsrk": 12,
+        "process.lsrk": 12,
+        "command.lsrk": 12,
+        "outcome.lsrk": 12,
+        "failure.lsrk": 12,
+        "class.lsrk": 12,
+        "decode.lsrk": 12,
+        "schema.lsrk": 12,
+        "wire.lsrk": 12
       }
     }
   },
   "decoder_control": {
     "command": "cargo run --offline --locked -p exact-apple-tool --example qualification_control",
-    "observations": [
-      [
-        "{\"findings\":[{}]}",
-        "missing field `id`"
-      ],
-      [
-        "{\"findings\":42}",
-        "invalid type: integer `42`, expected a sequence"
-      ],
-      [
-        "{\"findings\":[}",
-        "expected value at line 1 column 14"
-      ]
-    ]
+    "vectors": 382,
+    "refused": 364
   },
   "rung3": {
     "claimed": false,
@@ -122,7 +136,7 @@
       "failures": [
         "test ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result ... FAILED"
       ],
-      "summary": "\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 467 filtered out; finished in 0.02s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n",
+      "summary": "\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 467 filtered out; finished in 0.05s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n",
       "refusal": "Swift has 23066 lines, ceiling 23000; reduce its source"
     },
     "streams": {
@@ -181,10 +195,26 @@
         "failures": [
           "test ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result ... FAILED"
         ],
-        "summary": "\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 424 passed; 1 failed; 43 ignored; 0 measured; 0 filtered out; finished in 184.81s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n",
+        "summary": "\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 424 passed; 1 failed; 43 ignored; 0 measured; 0 filtered out; finished in 210.75s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n",
         "refusal": "Swift has 23066 lines, ceiling 23000; reduce its source"
       }
     ],
+    "labels": {
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --exact tests::plain_label_styles_agree_in_per_app_and_stamped_hosts --nocapture",
+      "status": 0,
+      "suites": 1,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "filtered": 467,
+      "completed": {
+        "style_requests": 6,
+        "presentation_flags": 6,
+        "stamp_answers": 6,
+        "style_rows": 6
+      },
+      "join": "import sys; sys.path.insert(0,\"oracle\"); import combined; combined.build([\"controls\",\"diagnostics\",\"selection\"])"
+    },
     "probe": {
       "command": "cargo build --offline --locked -p exact-apple-tool --example diag_probe --message-format=json",
       "refused": [
@@ -203,7 +233,10 @@
         "at_failure_list",
         "at_effect_step",
         "at_cli_args",
-        "at_cli_read"
+        "at_cli_read",
+        "at_qualification_decode",
+        "at_diagnostics_encode",
+        "at_diagnostics_unpack"
       ]
     },
     "signal": "Checked TERM arguments then used signal zero for refusal tests"

@@ -423,3 +423,16 @@ integration.json and baseline.json. The stale build advice, three
 missing fixture anchors and two unresolved Swift references join
 the library Swift ceiling as confirmed upstream failures. No test or
 product source was changed to accommodate them.
+
+The final run under a stable compiler refused all 180 scalar samples
+and all 37 targeted diagnostics changes. The separate label decision
+failed three assertions. The Unicode data line is checked by exact
+regeneration. Of the 382 raw inputs, 364 had to produce a specific
+refusal. The 19 adapter controls and 33 paired CLI runs passed. The
+library and isolated reference control each retained the Swift finding
+and the checker returned 1 after writing evidence.json.
+
+The lane environment supplied the update 5 compiler and Lean checker.
+At the last fetch, origin/port/exact3 was 0b618a2e6. Compiler commit
+91ed8193 was still on origin/compiler-next. I used the supplied tools
+and left the checkout's compiler sources alone.
