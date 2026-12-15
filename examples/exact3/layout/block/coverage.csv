@@ -12,7 +12,7 @@ layout/block/src/button_scope.rs,223,src,untouched,0,,controls group. Rust owns 
 layout/block/src/clamp.rs,517,src,untouched,0,,controls group. Rust owns the file.
 layout/block/src/content_alignment.rs,184,src,untouched,0,,alignment group. Rust owns the file.
 layout/block/src/flow.rs,965,src,untouched,0,,flow group. Rust owns the file.
-layout/block/src/geometry.rs,687,src,partial,2,geometry/geometry.lsrk,K margins and style predicates. Rust metrics and frame operations.
+layout/block/src/geometry.rs,687,src,partial,2,geometry/geometry.lsrk geometry/resolution.lsrk geometry/metrics.lsrk geometry/style_input.lsrk,K margins and predicates and sizing with 10289 distinct inputs. Rust still owns frame operations.
 layout/block/src/inline.rs,1204,src,untouched,0,,inline group. Rust owns the file.
 layout/block/src/inline_cache.rs,308,src,untouched,0,,shaping group. Rust owns the file.
 layout/block/src/lib.rs,1469,src,untouched,0,,frame group. Rust owns the file.

@@ -20,6 +20,16 @@ def digest(name):
     return hashlib.sha256(Path(name).read_bytes()).hexdigest()
 
 
+cow = json.loads(Path('cow/counts.json').read_text())
+cow_tests = re.search(r'(\d+)/(\d+) passed', Path('cow/tests.log').read_text())
+assert cow_tests and cow_tests[1] == cow_tests[2] == '14'
+assert cow == dict(worlds=41, snapshots=150, small_worlds=12, small_snapshots=48)
+assert '3 passed; 0 failed' in Path('cow/rust.log').read_text()
+for log in ('native-replay', 'wasm'):
+    assert 'matched the full copy trace' in Path('cow', log+'.log').read_text()
+cow_edits = [line.split()[1] for line in Path('cow/mutations.log').read_text().splitlines()
+             if line.startswith('rejected ')]
+assert len(set(cow_edits)) == len(cow_edits) == 20
 dense = json.loads(Path('dense/counts.json').read_text())
 dense_tests = re.search(r'(\d+)/(\d+) passed', Path('dense/dense-tests.log').read_text())
 assert dense_tests and dense_tests[1] == dense_tests[2] == '16'
@@ -56,6 +66,7 @@ lend_mutations = [line.split()[1] for line in Path('lend-mutants.log').read_text
 assert len(set(lend_mutations)) == len(lend_mutations) >= 12
 mutations += [f'lending_{name}' for name in lend_mutations]
 mutations += [f'resource_{name}' for name in res_mutations]
+mutations += [f'cow_{name}' for name in cow_edits]
 mutations += [f'dense_{name}' for name in dense_edits]
 tests = re.search(r'(\d+)/(\d+) passed', Path('tests.log').read_text())
 assert tests and tests[1] == tests[2]
@@ -71,9 +82,10 @@ evidence = {
               'commands': ['laser verify library.lsrk --lean --target={native64,wasm32} --json',
                            'laser build library.lsrk --lean --release --target=native64 --emit-abi abi --static-lib libworld.a',
                            'laser build library.lsrk --lean --release --target=wasm32 -o library.wasm']},
-        '2': {'files': ['game/core/src/world.rs', 'game/core/src/staged.rs', 'game/core/tests/staged.rs', 'game/core/tests/boundary.rs', 'game/core/tests/lending.rs', 'game/core/src/scratch.rs', 'game/core/src/resources.rs', 'game/core/examples/dense_digest.rs', 'game/core/tests/dense/twins.rs'],
-              'scope': 'empty bundles and Transform staging, leaf removal, breaks, scratch loans and proof comparison, Counter resource transactions, clock, capability boundaries, Value lending and the dense digest example',
-              'partial': ['game/core/src/world.rs', 'game/core/src/staged.rs', 'game/core/src/scratch.rs', 'game/core/src/resources.rs', 'game/core/tests/dense/twins.rs'],
+        '2': {'files': ['game/core/src/world.rs', 'game/core/src/staged.rs', 'game/core/tests/staged.rs', 'game/core/tests/boundary.rs', 'game/core/tests/lending.rs', 'game/core/src/scratch.rs', 'game/core/src/resources.rs', 'game/core/examples/dense_digest.rs', 'game/core/tests/dense/twins.rs', 'game/core/tests/cow_paging_020.rs'],
+              'scope': 'empty bundles and Transform staging, leaf removal, breaks, scratch loans and proof comparison, Counter resource transactions, clock, capability boundaries, Value lending, a copy-on-write Hot column and the dense digest example',
+              'partial': ['game/core/src/world.rs', 'game/core/src/staged.rs', 'game/core/src/scratch.rs', 'game/core/src/resources.rs', 'game/core/tests/dense/twins.rs', 'game/core/tests/cow_paging_020.rs'],
+              'copy': cow, 'copy_sha256': digest('cow/cow.bin'),
               'dense': dense, 'dense_sha256': digest('dense/dense.txt'),
               'dense_mutations_wasm': len(dense_edits),
               'scratch_events': loan_events, 'scratch_vectors_sha256': digest('loans.bin'),
@@ -81,13 +93,15 @@ evidence = {
               'scratch_traces': loans, 'staging_events': sum(sum(row.values()) for row in traces.values()),
               'resource_events': resources, 'resource_vectors_sha256': digest('resources.bin'),
               'lending_traversals': lending, 'lending_vectors_sha256': digest('lending.bin'),
-              'events_per_arm': sum(dense['three_arm'].values()) + sum(lending.values()) + sum(resources.values()) + loan_events + sum(sum(row.values()) for row in traces.values()),
+              'events_per_arm': cow['small_snapshots'] + sum(dense['three_arm'].values()) + sum(lending.values()) + sum(resources.values()) + loan_events + sum(sum(row.values()) for row in traces.values()),
               'staging_cases': len(traces)-1, 'boundary_cases': 3, 'lending_cases': 3, 'seeded_worlds': traces['seeded']['0'],
               'counts_by_operation': traces, 'vectors_sha256': digest('staging.bin'),
               'arms': ['native-O3', 'ASan/UBSan with forced checks', 'Pilot', 'wasm32'],
-              'native_tests': int(tests[1]) + int(res_tests[1]) + int(lend_tests[1]) + int(dense_tests[1]), 'mutations_rejected': len(mutations),
+              'native_tests': int(cow_tests[1]) + int(tests[1]) + int(res_tests[1]) + int(lend_tests[1]) + int(dense_tests[1]), 'mutations_rejected': len(mutations),
               'mutations_survived': 0, 'rejected': mutations,
               'commands': ['bash oracle/record.sh $out', 'bash oracle/dense/check.sh $out',
+                           'bash oracle/cow/check.sh $out', 'laser test tests.lsrk --target=native64 (cow)',
+                           './native', 'node oracle/cow/wasm.mjs', 'python3 oracle/cow/mutate.py',
                            'laser test dense_tests.lsrk --target=native64',
                            './run-dense', 'node oracle/dense/wasm.mjs', 'python3 oracle/dense/mutate.py', 'bash oracle/scratch/record.sh $out',
                            'python3 oracle/scratch/vectors.py', 'bash oracle/resources/record.sh $out',
