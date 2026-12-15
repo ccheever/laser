@@ -3,7 +3,26 @@
 extern crate alloc;
 include!("adapter/index.rs");
 
+include!("observer.rs");
+
 fn main() {
+    let expected: Vec<_> = include_str!("vectors.tsv").lines()
+        .filter(|s| s.starts_with("trace\tobserver\t52\t"))
+        .map(|s| {
+            let row: Vec<_> = s.split('\t').collect();
+            (row[5].parse::<u64>().unwrap(), row[7].parse::<u64>().unwrap())
+        })
+        .collect();
+    assert!(!expected.is_empty());
+    assert_eq!(observe_indices(), expected);
+    let before = work::entries();
+    let other = std::thread::spawn(|| {
+        assert_eq!(work::entries(), 0);
+        observe_indices()
+    });
+    assert_eq!(other.join().unwrap(), expected);
+    assert_eq!(work::entries(), before);
+    println!("{} observer samples matched", expected.len() * 2);
     println!("{} error displays matched", replay_errors());
     let mut index = SizeIndex::new(f64::MAX).unwrap();
     index.replace_keys(vec![Rc::from("one")], None).unwrap();

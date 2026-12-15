@@ -1182,3 +1182,16 @@ three-write scalar actions and the previous ticket and guard changes.
 The joined build passed all ten stages with 5,800 of 11,434 sites
 certified. The projected scope and result containers still cross
 the adapter. The Rust evaluator handles unsupported bodies.
+
+## Work observed across multiple indices
+
+The test adapter now keeps only a thread-local native handle. Op 52
+adds the charge in K to a dedicated owner's entries field. The first
+two pushes need no reads. The prepend, search and prefix then cost
+24, three and one entries. A charge of 4,294,967,295 and a second
+search leave 4,294,967,330 entries. A second thread starts at zero
+and repeats the same nine observations without changing the first.
+All 18 matched. All four targeted mutations were detected, including
+a changed guard that charged a live index. The index trace passed
+35/35 natively and under wasm32, and the eleven-group build passed
+all ten stages with 5,802 of 11,437 sites certified.

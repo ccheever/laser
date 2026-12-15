@@ -187,3 +187,10 @@ EDITS.update({
     'pins_account': ('s.entries+=1\n\treturn as_u64(cp_index_lookup', 's.entries+=0\n\treturn as_u64(cp_index_lookup'),
     'pins_visits': ('\n\tmsg[8]=s.visits\n\tmsg[9]=s.entries', '\n\tmsg[8]=0\n\tmsg[9]=s.entries'),
 })
+
+EDITS.update({
+    'observer_replace': ('s.entries+=msg[0]', 's.entries=msg[0]'),
+    'observer_input': ('s.entries+=msg[0]', 's.entries+=msg[1]'),
+    'observer_reply': ('msg[0]=s.entries\n\t\treturn 0', 'msg[0]=s.visits\n\t\treturn 0'),
+})
+EDITS['observer_guard'] = ('if s.base!=0: return 8\n\t\ts.entries+=msg[0]', 'if s.base==0: return 8\n\t\ts.entries+=msg[0]')

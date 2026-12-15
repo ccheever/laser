@@ -31,8 +31,8 @@
         "command": "$LASER verify trace.lsrk --lean",
         "cwd": "$BUILD",
         "exit": 0,
-        "lean_approved": 615,
-        "lean_residual": 614
+        "lean_approved": 620,
+        "lean_residual": 615
       },
       {
         "command": "$LASER build idx.lsrk --release --lean --owner CpSizeIndex --emit-abi abi --static-lib abi/libcpindex.a",
@@ -43,8 +43,8 @@
         "command": "$LASER build trace.lsrk --release --lean --target=wasm32 -o trace.wasm",
         "cwd": "$BUILD",
         "exit": 0,
-        "lean_approved": 615,
-        "lean_residual": 614
+        "lean_approved": 620,
+        "lean_residual": 615
       }
     ],
     "2": [
@@ -81,22 +81,22 @@
         "command": "$LASER test trace.lsrk",
         "cwd": "$BUILD",
         "exit": 0,
-        "operations": 2171,
-        "traces": 29,
+        "operations": 2180,
+        "traces": 30,
         "private": 5,
-        "passed": 34,
-        "tests": 34
+        "passed": 35,
+        "tests": 35
       },
       {
-        "command": "node $PORT/oracle/wasm.js trace.wasm --suite trace.lsrk 34",
+        "command": "node $PORT/oracle/wasm.js trace.wasm --suite trace.lsrk 35",
         "cwd": "$BUILD",
         "exit": 0,
         "target": "wasm32",
-        "operations": 2171,
-        "traces": 29,
+        "operations": 2180,
+        "traces": 30,
         "private": 5,
-        "passed": 34,
-        "tests": 34
+        "passed": 35,
+        "tests": 35
       },
       {
         "command": "env OUT_DIR=$BUILD/abi rustc --cfg test --edition=2024 -Adead_code $PORT/oracle/anchor_probe.rs -Lnative=abi -lstatic=cpindex -o anchor_probe",
@@ -107,6 +107,7 @@
         "command": "./anchor_probe",
         "cwd": "$BUILD",
         "exit": 0,
+        "observer_samples": 18,
         "error_displays": 9,
         "cases": 2,
         "membership": 187,

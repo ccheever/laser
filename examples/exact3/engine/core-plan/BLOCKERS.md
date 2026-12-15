@@ -101,9 +101,10 @@ pub fn cp_count(n: u64) -> u64:
 `counter.lsrk: K line 1: expected fn or pub fn`.
 Separate owners have separate counters. An explicit observation context
 shared by multiple owner calls would permit test-only aggregation in K.
-K computes per-call counts in message word 9. The Rust test adapter
-accumulates this word in its thread-local observer. This leaves work.rs
-partial, including the distinct clone and slice accounting.
+K computes per-call counts in message word 9. Op 52 now accumulates
+these charges in a dedicated K owner. Rust only binds the handle to
+the test thread. Both threads in the native probe matched the Rust
+counter. Remaining gaps include work on some rejected operations.
 
 ## Friction
 

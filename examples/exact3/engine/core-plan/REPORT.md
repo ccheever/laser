@@ -10,7 +10,7 @@ and mutable arena loans still require a join. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead owns index
-and session, 1,650 and 2,087 production K lines respectively. All twenty
+and session, 1,657 and 2,087 production K lines respectively. All twenty
 other groups can start from the published interfaces and linked slices.
 Nine collaborator directories have landed through 74a884c05. The
 lead answered their notes without changing the shared layout. All
@@ -30,7 +30,7 @@ Run `python3 -B oracle/ledger.py --all` for all physical counts at the pin.
 The Rust line totals include the unported portions of every partial
 file. The K index owns its tree, keys, generations, edit journal,
 window calculations, previews, anchors and work counts. The caller can interleave sparse preview loans over a
-read-only tree. Native handles now support those same loans. Test-only accounting across owners, some other
+read-only tree. Native handles now support those same loans. Some
 refusal charges and allocation refusal parity remain open.
 The session owner stores clocks, attachments, modal order, command
 and journal queues, host frames and dense or sparse root tables. K can stage direct
@@ -46,16 +46,16 @@ layout turns still use Rust. See the two group READMEs.
 |---|---|---|
 | Lists group evidence | 823/823 on native and wasm32 | 16,190 replies over 815 plans, 173/176 mutations caught and three reported equivalent |
 | Index scalars | 1/1 and Node | 54 Rust vectors |
-| Index owner | 34/34 native and wasm32 | 2,171 operations in 29 traces plus five private tests |
-| Native index surface | 187 membership operations, 505 measurement and geometry calls, 12 preview edits, two refused replacements and nine error displays matched | Original indexed, splice, resize and anchor observations |
+| Index owner | 35/35 native and wasm32 | 2,180 operations in 30 traces plus five private tests |
+| Native index surface | 18 thread samples, 187 membership operations, 505 measurement and geometry calls, 12 preview edits, two refused replacements and nine error displays matched | Original indexed, splice, resize and anchor observations |
 | Session owner | 238/238 native and wasm32 | 3,738 operations in 193 traces plus 45 private tests |
 | Session portable subset | Node passed | 225 launch and modal cases |
 | Native session adapter | 3,738/3,738 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and scalar actions |
 | Joined graph | 10/10 | Eleven groups through op 82 on base 006 with the upstream static site archive |
 | Repository gate | Passed | 22/22 budget tests, issue checks and 1,978 references in 299 LLP documents |
 
-Lean certified 615/1,229 sites on the index trace, 2,249/3,298 on the
-session trace and 5,800/11,434 on the joined helpers. Focused replay evidence is separate from the
+Lean certified 620/1,235 sites on the index trace, 2,249/3,298 on the
+session trace and 5,802/11,437 on the joined helpers. Focused replay evidence is separate from the
 older full evidence. Seven targeted mutations for replacement and
 splice work and four more for the end buffers and resize failed as expected. All ten preview mutations and eight measurement and splice mutations were detected. All eleven
 targeted end, rollback and visit mutations were detected. All five error formatting mutations, seven resource visibility changes, six page failure changes and two journal rollback changes were caught. The earlier 1,059-call command slice
@@ -206,7 +206,7 @@ The clocks and native groups have since supplied corrections in
 9a723f226. The clock replay now passes. The original census still fails. The lead is
 integrating the remaining group work as it lands.
 The K session uses one local core Constraints conversion. Persistent
-wasm32 owner handles and a shared test-thread observer remain unavailable.
+wasm32 owner handles remain unavailable. A separate K observer now aggregates work per thread.
 
 The second combined process started before the action reader landed
 and its final build reported LSR0102 for ce_instruction and CE_BAD.
@@ -344,3 +344,9 @@ passed 238/238. The first fixture triggered analyze-read-after-assign,
 the K buffer name out triggered LSR0002 and the inline replay copy
 failed Lean cutpoint checking. See session/research.md and BLOCKERS.md
 for the fixes. The 16:54 UTC merge remained at 74a884c05.
+
+Work across owners now accumulates in K. Index replay passed 35/35
+on native and wasm32 and matched all 18 observations on two threads.
+All four counter mutations were detected. The joined build passed
+all ten stages. Free disk space recovered to 18 GB before any new
+cleanup. The full run resumed with the bytecode mutations.

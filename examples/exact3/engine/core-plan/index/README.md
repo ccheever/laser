@@ -239,3 +239,11 @@ UTF-8 return 8. Both refusals leave the last range loan readable.
 The test harness uses private frame 51 with the first string length
 and concatenated bytes. The native entry borrows two slices so the
 host can preserve their separate lifetimes and avoid concatenation.
+
+## Cumulative work
+
+The test host creates one CpSizeIndex handle per thread for op 52.
+Leave this handle without a tree. Word 0 supplies the charge from
+a completed index call and receives the new u64 total. Supply zero
+to sample without incrementing. Attempting to charge an initialized
+tree returns 8. The observer never reports work of its own.

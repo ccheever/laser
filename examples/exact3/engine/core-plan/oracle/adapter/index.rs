@@ -11,12 +11,31 @@ mod native {
 
 #[cfg(test)]
 pub(crate) mod work {
-    std::thread_local!(static READS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) });
+    use super::native::host::Session;
+    use core::cell::RefCell;
+
+    std::thread_local! {
+        static OBSERVER: RefCell<Session> = {
+            let mut session = Session::new(1).unwrap();
+            session.create(0).unwrap();
+            RefCell::new(session)
+        };
+    }
+
+    fn observe(n: u64) -> u64 {
+        OBSERVER.with(|owner| {
+            let mut msg = super::word(n);
+            let result = owner.borrow_mut().send(0, 52, &[], &[], &mut msg).unwrap();
+            assert_eq!(result, 0);
+            msg[0]
+        })
+    }
+
     pub(crate) fn count(n: u64) {
-        READS.with(|v| v.set(v.get() + n));
+        observe(n);
     }
     pub(crate) fn entries() -> u64 {
-        READS.with(|v| v.get())
+        observe(0)
     }
 }
 

@@ -534,7 +534,13 @@ fn edge_trace(height: f64, names: &[&str], method: &str) {
     t.step(11, names[1], &[]);
 }
 
+include!("observer.rs");
+
 pub fn traces() {
+    let observer = Trace { label: "observer".into(), idx: SizeIndex::new(1.).unwrap() };
+    for (delta, total) in observe_indices() {
+        observer.record(52, "", &[], &[delta], Ok(vec![total]));
+    }
     let mut mapped = Trace::new("indexed", 2.25);
     mapped.indexed(&["雪", "", "ab", "d"], &[1, 3, 0, 2]);
     mapped.measure(0, 3.75);
