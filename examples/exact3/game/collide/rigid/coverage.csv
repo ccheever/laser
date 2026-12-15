@@ -1,12 +1,12 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/collide/rigid/examples/source_digest.rs,8,example,complete,3,digest.lsrk,native digest line compared byte for byte with Cargo example
 game/collide/rigid/examples/source_digest_wasm.rs,10,example,complete,3,digest.lsrk,Node executes generated wasm ABI and compares digest with Rust
-game/collide/rigid/src/cells.rs,206,src,complete,3,cells.lsrk,inclusive count and split - charged sorted union with cursor loans
-game/collide/rigid/src/exact.rs,167,src,complete,3,exact.lsrk types.lsrk,checked two-limb arithmetic and exact order
-game/collide/rigid/src/heights.rs,656,src,complete,3,heights.lsrk journal.lsrk revision.lsrk window.lsrk limits.lsrk,sample requests and edits - span and facet geometry - caller supplies PagedMap slots
+game/collide/rigid/src/cells.rs,206,src,partial,2,cells.lsrk,inclusive count and split - charged sorted union with cursor loans - audit pending quadratic union
+game/collide/rigid/src/exact.rs,167,src,partial,2,exact.lsrk types.lsrk,checked two-limb arithmetic and exact order - audit pending overflowing dyadic comparison
+game/collide/rigid/src/heights.rs,656,src,partial,2,heights.lsrk journal.lsrk revision.lsrk window.lsrk limits.lsrk,sample requests and edits - span and facet geometry - caller supplies PagedMap slots - audit pending NaN receipt span
 game/collide/rigid/src/lib.rs,416,src,complete,3,lib.lsrk errors.lsrk revision.lsrk limits.lsrk,charges and fault masks - errors and publication protocol
 game/collide/rigid/src/motion.rs,295,src,complete,3,motion.lsrk types.lsrk,binding and frame validation - placement and conservative reach
-game/collide/rigid/src/part.rs,517,src,complete,3,part.lsrk tiles.lsrk heights.lsrk,features and adjacency - outlines and contacts - moved classification
+game/collide/rigid/src/part.rs,517,src,partial,2,part.lsrk tiles.lsrk heights.lsrk,features and adjacency - outlines and contacts - moved classification - audit pending NaN bounds
 game/collide/rigid/src/patch.rs,122,src,complete,3,patch.lsrk types.lsrk,plane and fallback keys
 game/collide/rigid/src/round.rs,51,src,complete,3,round.lsrk,canonical rounding and conservative bounds
 game/collide/rigid/src/tally.rs,40,src,complete,3,tally.lsrk,wrapping location and value mix
