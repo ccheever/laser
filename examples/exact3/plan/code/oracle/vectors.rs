@@ -2,6 +2,7 @@ use exact_plan::{bytecode::*, Opcode, Stdlib};
 use std::fs::write;
 
 fn main() {
+    vector_cases();
     // Includes the entire stdlib_tables_and_transitive_walk_agree roster.
     let mut rows = Vec::new();
     for b in 0..=255u8 {
@@ -21,4 +22,119 @@ fn main() {
         }
     }
     write("ops.bin", ops).unwrap();
+}
+
+use exact_plan::{asm::{Arg,Asm},bytes::Reader, Code,CodeError,Operand};
+#[allow(unused_imports)]
+mod fixtures {
+    include!(env!("PLAN_FIXTURES"));
+    pub fn plan()->Plan { sample() }
+}
+fn words(dst:&mut Vec<u8>, data:&[u32]) {
+    for n in data { dst.extend(n.to_le_bytes()); }
+}
+
+fn error(result:Result<(),CodeError>)->[u32;4] {
+    use CodeError::*;
+    match result {
+        Ok(())=>[0;4],
+        Err(Empty)=>[1,0,0,0],
+        Err(Truncated{pc})=>[2,pc as _,0,0],
+        Err(UnknownOpcode{pc,byte})=>[3,pc as _,0,byte as _],
+        Err(NonFinite{pc})=>[4,pc as _,0,0],
+        Err(BadIndex{pc,table,index})=>[5,pc as _,match table {
+            "types"=>0,"slots"=>6,"derives"=>7,"resources"=>8,
+            "mutations"=>9,"resource_pages"=>59,"strings"=>60,_=>panic!("{table}")
+        },index],
+        Err(BadEnum{pc,name:"Stdlib",value})=>[6,pc as _,env!("STDLIB_INDEX").parse().unwrap(),value as _],
+        Err(NoReturn)=>[7,0,0,0],
+        Err(BadJump{pc,target})=>[8,pc as _,0,target],
+        v=>panic!("{v:?}")
+    }
+}
+fn vector_cases(){
+    let mut p=fixtures::plan();
+    let mut cases=vec![
+        vec![],vec![4],vec![250,40],vec![6,7,0,0,0,40],vec![6,1,0,0,0,40],vec![33,63,40],vec![33,62,40],vec![29,0,0,0,0,40],
+        vec![29,7,0,0,0,0,0,0,0,0,0,0,240,63,40],vec![29,5,0,0,0,40],
+        vec![4,48,12,0,0,0,4,29,12,0,0,0,40],vec![4,48,12,0,0,0,4,29,13,0,0,0,40,40],
+        vec![29,11,0,0,0,4,49,12,0,0,0,4,40],vec![29,12,0,0,0,4,49,12,0,0,0,4,40],
+        vec![4,48,13,0,0,0,4,48,14,0,0,0,4,4,40],vec![41,255,0,0,0],
+        vec![0,0,0,0,0,0,0,240,127,40],vec![33,255,40],vec![54,0,0,0,0,40],
+    ];
+    let mut forward=Asm::new();
+    let l=forward.label();let e=forward.label();
+    forward.bool(false).jump_if_false(l).number(1.0).jump(e).place(l).number(2.0).place(e);
+    write("forward.bin",forward.finish()).unwrap();
+    let mut seed=0x1c220975u32;
+    let mut next=||{seed=seed.wrapping_mul(1664525).wrapping_add(1013904223); seed};
+    let mut emit=vec![];
+    for op in Opcode::ALL {
+        let mut args=vec![];
+        let mut row=vec![op as u8,op.operands().len() as u8];
+        for &o in op.operands() {
+            let x=next();
+            let (kind,bits,arg)=match o {
+                Operand::U8=>(1,x as u8 as u64,Arg::U8(x as _)),
+                Operand::U16=>(2,x as u16 as u64,Arg::U16(x as _)),
+                Operand::U32=>(3,x as u64,Arg::U32(x)),
+                Operand::F64=>(4,1f64.to_bits(),Arg::F64(1.0)),
+                Operand::Str=>(5,x as u64,Arg::Str(exact_plan::StrId(x))),
+                Operand::Enum(_)=>(6,x as u8 as u64,Arg::Enum(x as _)),
+                Operand::Idx(_)=>(7,x as u64,Arg::Idx(x)),
+            };
+            args.push(arg);row.push(kind);row.extend(bits.to_le_bytes());
+        }
+        let mut a=Asm::new();a.op(op,&args);
+        let bytes=a.finish();
+        row.push(bytes.len() as u8);row.extend(&bytes);emit.extend(row);
+        for end in 1..=bytes.len(){cases.push(bytes[..end].to_vec());}
+    }
+    write("emit.bin",emit).unwrap();
+    cases.push(p.code.to_vec());
+    for _ in 0..160 {
+        let n=next()%20;
+        let mut v:Vec<_>=(0..n).map(|_|(next()>>24) as u8).collect();
+        if !v.is_empty(){ v[0]=(next()%61) as u8; }
+        cases.push(v);
+    }
+    let mut lengths=[0;61];
+    lengths[0]=p.types.len() as u32;
+    lengths[6]=p.slots.len() as u32;
+    lengths[7]=p.derives.len() as u32;
+    lengths[8]=p.resources.len() as u32;
+    lengths[9]=p.mutations.len() as u32;
+    lengths[60]=p.strings.len() as u32;
+    let mut checks=vec![];
+    words(&mut checks,&lengths);
+    let mut steps=vec![];
+    for body in cases {
+        let mut r=Reader::new(&body);
+        loop {
+            let at=r.position();
+            let d=decode(&mut r);
+            words(&mut steps,&[body.len() as u32,at as _,r.position() as _]);
+            steps.extend(&body);
+            match d {
+                Ok(ins)=>{
+                    steps.push(ins.op as u8);
+                    for x in ins.args { steps.extend(x.to_le_bytes()); }
+                    steps.extend(ins.number.to_bits().to_le_bytes());
+                }
+                Err(e)=>{assert_eq!(e.pc,at);steps.push(255);break}
+            }
+            if r.is_empty(){break}
+        }
+        p.code=body.into();
+        let len=p.code.len() as u32;
+        words(&mut checks,&[len,0,len]);checks.extend(p.code.as_ref());
+        words(&mut checks,&error(p.check_code(Code{offset:0,len})));
+    }
+    p.code=vec![4,40,40].into();
+    for (offset,len) in [(u32::MAX,1),(3,1),(4,0),(1,2)] {
+        words(&mut checks,&[3,offset,len]);checks.extend(p.code.as_ref());
+        words(&mut checks,&error(p.check_code(Code{offset,len})));
+    }
+    write("steps.bin",steps).unwrap();
+    write("checks.bin",checks).unwrap();
 }
