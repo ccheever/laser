@@ -60,6 +60,8 @@ fn diagnostics(s: &str, dst: &mut Vec<u8>) {
     }
 }
 fn main() {
+    resolve_calls();
+    margin_values();
     arguments();
     declarations();
     expectations();
@@ -665,4 +667,117 @@ fn arguments() {
     }
     std::fs::write("after_else.bin", out).unwrap();
     println!("{} else vectors", cases.len());
+}
+
+fn margin_values() {
+    let mut out = vec![];
+    let mut count = 0;
+    let mut multi = 0;
+    for sep in ["\n", "\r\n"] {
+        for attr in ["margin", "margin-top", "margin-bottom"] {
+            for value in [
+                "-8",
+                "- 40",
+                "0",
+                "1e-3",
+                "\"β\"",
+                "(1 + 2)",
+                "(1 +\n      2)",
+                "(\n      1 +\n      2\n    )",
+                "[1,\n     2]",
+                "get(a,\n        b)",
+            ] {
+                let s = format!("component App\n  view\n    text \"£\" {attr}={value} width=8\n")
+                    .replace('\n', sep);
+                let ranges = parser::margin_capture(&s);
+                let public = contract_syntax::parse_source_partial_raw(&s, 47);
+                let f = match public {
+                    Ok(f) => f,
+                    Err(p) => *p.file.unwrap_or_else(|| panic!("{s:?} {:?}", p.errors)),
+                };
+                assert_eq!(ranges.len(), 1, "{s:?}");
+                let (owner, start, end) = ranges[0];
+                let key = contract_syntax::Span::at(
+                    owner.line,
+                    owner.col,
+                    owner.end_col,
+                    owner.source_id,
+                );
+                let (span, value) = &f.names.margin_values[&key];
+                text(&mut out, &s);
+                arg_span(&mut out, start);
+                arg_span(&mut out, end);
+                spans(&mut out, *span);
+                text(&mut out, value);
+                count += 1;
+                multi += usize::from(start.line != end.line);
+            }
+        }
+    }
+    assert!(multi > 0);
+    std::fs::write("margins.bin", out).unwrap();
+    println!("{count} margin vectors, {multi} multiline");
+    let mut out = vec![];
+    for word in ["if", "for", "when", "IF", "iffy", ""] {
+        let (err, (start, end, replacement)) = parser::retired_capture(word);
+        assert_eq!(err.id, "syntax-view-keyword");
+        text(&mut out, word);
+        text(&mut out, &err.message);
+        arg_span(&mut out, err.span);
+        arg_span(&mut out, start);
+        arg_span(&mut out, end);
+        text(&mut out, &replacement);
+    }
+    std::fs::write("retired.bin", out).unwrap();
+    println!("6 retired view vectors");
+}
+
+fn resolve_calls() {
+    let mut out = vec![];
+    let mut count = 0;
+    for name in ["trim", "length", "lengths", "startsWith"] {
+        for flags in 0..32 {
+            let method = flags & 16 != 0;
+            let in_block = flags & 8 != 0;
+            let host = flags & 4 != 0;
+            let hidden = flags & 2 != 0;
+            let declared = flags & 1 != 0;
+            let (errors, deferred, edits) =
+                parser::resolve_capture(name, declared, hidden, host, in_block, method);
+            assert!(errors.len() + deferred.len() <= 1);
+            let (mode, message) = if let Some(e) = errors.first() {
+                let mode = match e.id {
+                    "syntax-method-form" => 1,
+                    "syntax-method-shadowed" => 2,
+                    id => panic!("{id}"),
+                };
+                (mode, e.message.as_str())
+            } else if let Some(d) = deferred.first() {
+                assert_eq!(d.name, name);
+                assert_eq!(d.in_block, in_block);
+                assert_eq!(
+                    d.error.id,
+                    if d.if_action {
+                        "syntax-method-shadowed"
+                    } else {
+                        "syntax-method-form"
+                    }
+                );
+                (if d.if_action { 4 } else { 3 }, d.error.message.as_str())
+            } else {
+                (0, "")
+            };
+            if !edits.is_empty() {
+                assert_eq!(edits, ["first", "second"]);
+            }
+            text(&mut out, name);
+            put(&mut out, flags);
+            put(&mut out, mode);
+            put(&mut out, edits.len());
+            text(&mut out, message);
+            count += 1;
+        }
+    }
+    std::fs::write("resolve.bin", out).unwrap();
+    println!("{count} resolution vectors");
 }

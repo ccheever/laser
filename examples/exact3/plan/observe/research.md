@@ -108,3 +108,38 @@ Both paths reuse a 128-byte String. K additionally uses a 128-byte
 buffer and the wrapper and quote body have 48 and 112 byte frames.
 The run excludes plan packing. Profile the extra validation and copy
 before measuring the whole path. Keep Rust.
+
+## Clean checkout audit
+
+[observed] A missing type in the Rust plan panics, even with empty
+input. A missing schema row previously looked like a short workspace,
+so the adapter could keep retrying. K now signals invalid plan rows
+separately. The adapter panics only on that signal in the read path.
+Observed inputs over the byte budget stop before type lookup or the
+examined callback. Three additional tests covered both precedence
+orders and the schema case on stock Rust and the adapter. Both passed
+all three. The bridge checks sizes before building the u32 columns.
+The infallible Rust quote and encode signatures still require a panic
+on an unrepresentable output. These tests do not establish behavior
+for arbitrary corrupt Plans. Projecting malformed string references
+can still fail in the Plan accessor.
+
+[observed] All 39 files in archive 8389c110f retained the same hashes.
+Both targets built without RUST_TREE. On macOS arm64, all 128 tests
+passed under optimized native, forced checks with sanitizers, Pilot
+and wasm32. Lean approved 886 sites and retained 629 checks on each
+target. The trace entered 13 of 13 local K functions. Seven targeted
+edits failed. The new kmutate sample initially accepted 10 of 86
+changes. Boundary vectors and tests for invalid references and
+workspace precedence left only the identical true token. The current
+TSVs describe this new sample. All three crate tests passed. The
+dependent again passed 98, failed four and ignored ten. Stock Rust
+failed the same tests. The gate exited nonzero. Linux was unavailable.
+
+[observed] The 15 paired quote rounds measured 41.56 ns per call
+for Rust and 115.11 ns for K. The paired median change was +168.21%
+with inclusive quartiles +139.97% and +206.88%. Rust repeat quartiles
+were −2.31% and +1.85%, with larger outliers on this shared host.
+The reusable 128-byte output, extra 128-byte K staging and 48 and
+112 byte stack frames were unchanged. This remains a regression.
+Retain Rust pending profiling and integrated comparisons.

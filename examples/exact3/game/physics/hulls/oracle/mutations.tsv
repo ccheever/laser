@@ -10,3 +10,5 @@ epsilon	HU_EPS: f64=1.0e-12	HU_EPS: f64=1.0e-14
 order	swap=l>r	swap=l<r
 counts	work[0]+1	work[0]+2
 seal	if prism: return 8	if prism: return 6
+signed-zero	base_fabs(f64_to_bits(v))	f64_to_bits(v)
+square-root	base_sqrt(f64_to_bits(v))	f64_to_bits(v)

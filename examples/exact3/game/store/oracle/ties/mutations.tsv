@@ -5,7 +5,7 @@ tie_bytes	dst[j]=text.at(key.first+j)	dst[j]=text.at(j)
 tie_party	if second: entity=item.other	if not second: entity=item.other
 tie_length	as_u64(item.key.count)	as_u64(item.key.first)
 tie_limit	ties.len>=limit	ties.len>limit
-tie_taken	while ties.len>0:	while ties.len>1:
+tie_taken	for i in 0..<pending:	for i in 1..<pending:
 charge_reset	counts[i]=0	counts[i]=1
 charge_snapshot	dst[i]=counts.at(i)	dst[i]=counts.at(0)
 charge_limit	if gs_charge_overflows(old:, n:): return false	if gs_charge_overflows(old:, n:): return true

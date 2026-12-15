@@ -83,3 +83,8 @@ pub fn gd_extent_after(first, end, start, span: i64, maximum: u32) -> GdLine:
 	if low>0 and high<GD_COORD_MIN+low: return refusal
 	if high-low>as_i64(maximum): return refusal
 	return GdLine(tag: 1, value: high)
+
+@export_abi
+pub fn gd_item_range(start,span,first: i64) -> GdRange:
+	let offset=as_u32(start-first)
+	return GdRange(start: offset, end: offset+as_u32(span))

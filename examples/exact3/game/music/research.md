@@ -79,3 +79,22 @@ cases. Native Lean approval stayed at 422 of 499 and Wasm at 455 of
 536. The driver now uses the system archiver. Explicit encoder credit
 and the boundary tests stay in place. No music case was listed in the
 coordinator's silent-findings report.
+
+## Independent mutation sample
+
+The sample covered all ten top-level implementation and declaration
+files, excluding the two pure test files. With seed 1 and a maximum
+of three faults per file, kmutate found 27 candidates to try. The
+record definitions had no applicable change. The full captured replay
+refused 14. Seven additional private tests refused another 11.
+The two remaining changes and equivalence arguments are recorded in
+mutation-survivors.tsv. The sample is separate from the 11 deliberate
+mutations in the main gate.
+
+The added checks distinguish an exact 40-byte destination from 39,
+reject short mono blocks before publication, and verify that a command
+due at the next tick stays queued. Two renders at a fractional frame
+rate must advance the clock. Further cases cover gain limits, a
+truncated feed, a partly valid PCM tag and the last residual below the
+large-angle rounding threshold. The 9-case boundary run repeats two
+owned-encoder checks, giving 23 distinct cases with the main 16.

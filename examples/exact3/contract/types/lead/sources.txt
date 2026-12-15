@@ -9,3 +9,4 @@ literals.lsrk
 shadows.lsrk
 strings.lsrk
 placeholder.lsrk
+records.lsrk

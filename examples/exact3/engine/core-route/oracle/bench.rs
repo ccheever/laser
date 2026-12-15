@@ -7,7 +7,7 @@ fn sample(p: &exact_plan::Plan, k: bool) -> u128 {
     for _ in 0..2000 {
         let raw = black_box("/products?category=a%2bb");
         let result = if k {
-            let plan = wire::Wire::plan(black_box(p));
+            let plan = wire::Wire::plan(black_box(p)).unwrap();
             let mut a = vec![0; plan.0.len() + 4096 + raw.len() * 16];
             let s = port::cr_canonical(&plan.0, raw.as_bytes(), 0, b"", &mut a).unwrap() as usize;
             assert_eq!((a[1], a[2]), (0, 0));

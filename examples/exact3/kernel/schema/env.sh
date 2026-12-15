@@ -26,3 +26,8 @@ sc_deps=()
 for folder in "$CARGO_TARGET_DIR"/release/build/exact-num/*/out; do
   sc_deps+=(-L "$folder")
 done
+
+sc_check_header() {
+  printf '#include "schema.h"\n' | clang -std=c11 -fsyntax-only -x c -I "$S/native" -
+  echo "C11 header passed"
+}

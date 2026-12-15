@@ -75,7 +75,7 @@ def overlay(src):
     code=code[:code.index('fn write_line(')]+code[code.index('pub(crate) fn joined'):]
     code=code[:code.index('impl Status {')]+code[code.index('/// One line and what'):]
     from adapter.report import report
-    p.write_text(report(code,body)+'\n'+Path('oracle/frame.rs').read_text().replace('exact_game_scenario::','crate::'))
+    p.write_text(report(code,body)+'\n'+(here/'frame.rs').read_text())
     p=src/'drive.rs'
     code=p.read_text()
     code=body(code,'pub fn named(name:', '''

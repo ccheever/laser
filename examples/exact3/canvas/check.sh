@@ -62,19 +62,7 @@ for target in native64 wasm32; do
   python3 -c 'import json,sys; j=json.load(open(sys.argv[1]));print(sys.argv[1],j["lean_approved_sites"],j["lean_total_sites"])' "$work/$target.json"
 done
 "$LASER" build "$k" --release --lean --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o "$work/test.wasm"
-node - "$work/test.wasm" <<'JS' | tee "$work/wasm.log"
-const e=new WebAssembly.Instance(new WebAssembly.Module(require("fs").readFileSync(process.argv[2]))).exports
-const p=e.memory.grow(1)*65536
-let n=0
-for(const [name,f] of Object.entries(e))if(name.startsWith("laser_test_")){
-  const b=new Uint8Array(e.memory.buffer)
-  b[p]=0
-  if(f(p)!==0||b[p]!==1)throw Error(name)
-  n++
-}
-if(!n)throw Error("missing tests")
-console.log(n,"Wasm tests")
-JS
+node "$src/oracle/run-wasm.cjs" "$work/test.wasm" | tee "$work/wasm.log"
 fi
 abi=$(mktemp -d "$work/abi.XXXXXX")
 "$LASER" build "$k" --release --lean --target=native64 --emit-abi "$abi" --static-lib "$abi/libport.a" > "$work/build.log"

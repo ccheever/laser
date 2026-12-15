@@ -1,0 +1,133 @@
+// Read serials from the raw stream. Several private tests intentionally
+// exercise the last two assignable values, whose float encodings are NaNs.
+fn motion_hold_word(b: Slice[u8], i: u32) -> u64:
+	return b.read_u64_le(i*8)
+
+fn motion_hold_accepts(status: u32, now,at,expected,actual: f64) -> bool:
+	var code=status
+	if code==4: code=motion_hold_time(now:, at:)
+	if code!=motion_anim_index(expected): return false
+	if code==4: return actual==at
+	return actual==now
+
+fn motion_hold_single(r: Slice[f64], b: Slice[u8]) -> bool:
+	let p=motion_anim_index(r[2])
+	let input=motion_anim_value(s: r, at: 5)
+	let status=motion_engine_begin_hold(observed: r[0]!=0.0, supplied: r[1]!=0.0, p:, v: input, now: r[3], at: r[4])
+	if not motion_hold_accepts(status:, now: r[3], at: r[4], expected: r[10], actual: r[11]): return false
+	if status!=4: return true
+	let prior=motion_anim_value(s: r, at: 22)
+	let sample=motion_anim_value(s: r, at: 17)
+	var shown=prior
+	if r[15]!=0.0 and r[14]==0.0: shown=sample
+	if r[16]!=0.0: shown=motion_anim_value(s: r, at: 27)
+	let value=motion_hold_value(supplied: r[1]!=0.0, sample: r[14]!=0.0 and r[15]!=0.0 and r[16]==0.0, input:, curve: sample, presented: shown)
+	let start=motion_hold_begin(node: motion_hold_word(b:, i: 13), p:, serial: motion_hold_word(b:, i: 12), value:)
+	if not motion_engine_same(a: start.value, b: motion_anim_value(s: r, at: 32)): return false
+	if motion_hold_token_serial(start.token)!=motion_hold_word(b:, i: 37): return false
+	if motion_hold_token_node(start.token)!=motion_hold_word(b:, i: 38): return false
+	return motion_hold_token_property(start.token)==motion_anim_index(r[39])
+
+fn motion_hold_result(start: MotionHoldStart, i: u32, r: Slice[f64], b: Slice[u8]) -> bool:
+	if not motion_engine_same(a: start.value, b: motion_anim_value(s: r, at: i)): return false
+	if start.token.node!=motion_hold_word(b:, i: i+5) or start.token.property!=motion_anim_index(r[i+6]): return false
+	return start.token.serial==motion_hold_word(b:, i: i+7)
+
+fn motion_hold_both(r: Slice[f64], b: Slice[u8]) -> bool:
+	let x=motion_anim_value(s: r, at: 4)
+	let y=motion_anim_value(s: r, at: 9)
+	var status=motion_engine_begin_transform_hold(translation: r[0]!=0.0, scale: r[1]!=0.0, now: r[2], at: r[3], x:, y:)
+	let before=motion_hold_word(b:, i: 17)
+	let after=motion_hold_word(b:, i: 18)
+	if status==4:
+		let reserve=motion_hold_reserve(serial: before, count: 2)
+		if reserve.next!=after: return false
+		if reserve.status!=0: status=5
+	else if before!=after: return false
+	if not motion_hold_accepts(status:, now: r[2], at: r[3], expected: r[14], actual: r[15]): return false
+	if status!=4: return true
+	let pair=motion_hold_pair(node: motion_hold_word(b:, i: 16), serial: before, x:, y:)
+	if not motion_hold_result(start: motion_transform_hold_translate(pair), i: 19, r:, b:): return false
+	return motion_hold_result(start: motion_transform_hold_scale(pair), i: 27, r:, b:)
+
+fn motion_hold_release(r: Slice[f64]) -> bool:
+	let supplied=motion_anim_value(s: r, at: 32)
+	let velocity=motion_hold_velocity(release: r[9]!=0.0, v: supplied)
+	let status=motion_engine_update_hold(live: r[0]!=0.0, p: motion_anim_index(r[1]), v: velocity)
+	if not motion_hold_accepts(status:, now: r[2], at: r[3], expected: r[10], actual: r[11]): return false
+	if r[10]!=4.0: return true
+	let choice=motion_engine_end_hold_with_fallback(still: r[5]!=0.0, starts: r[6]!=0.0, fallback: r[7]!=0.0)
+	var row: FixedArray[f64,30]=fixed_new()
+	let mask=motion_engine_end_hold(declared: choice!=0, frame: r[8]!=0.0, now: r[3], shown: r[4], s: r.tail(17).take(64), stops: r.tail(111), edit dst: row.as_mut_slice())
+	let runs=(mask&MOTION_ENGINE_RUN)!=0
+	if runs!=(r[12]!=0.0) or ((mask&MOTION_ENGINE_INDEX)!=0)!=(r[13]!=0.0): return false
+	if ((mask&MOTION_ENGINE_PEND)!=0)!=(r[14]!=0.0): return false
+	if ((mask&MOTION_ENGINE_DIRTY)!=0)!=(r[15]!=0.0) or r[16]!=0.0: return false
+	var n=5
+	if runs: n=30
+	for i in 0..<n:
+		if f64_to_bits(row[i])!=f64_to_bits(r[81+i]): return false
+	return true
+
+fn motion_hold_event(op: u8, r: Slice[f64], b: Slice[u8]) -> bool:
+	if op==0:
+		let prior=motion_hold_word(b:, i: 0)
+		let res=motion_hold_reserve(serial: prior, count: motion_hold_word(b:, i: 1))
+		return res.expected==prior and res.next==motion_hold_word(b:, i: 2) and (res.status==0)==(r[3]!=0.0)
+	if op==1:
+		let kind=motion_anim_index(r[0])
+		let current=motion_hold_word(b:, i: 1)
+		let serial=motion_hold_word(b:, i: 2)
+		if motion_engine_has_hold(kind:, current:, serial:)!=(r[4]!=0.0): return false
+		if motion_engine_owns_return(kind:, current:, serial:, running: r[3]!=0.0)!=(r[5]!=0.0): return false
+		return motion_engine_is_held(kind)==(r[6]!=0.0)
+	if op==2: return motion_hold_single(r:, b:)
+	if op==3: return motion_hold_both(r:, b:)
+	if op==4:
+		let status=motion_engine_update_hold(live: r[0]!=0.0, p: motion_anim_index(r[1]), v: motion_anim_value(s: r, at: 4))
+		if r[9]==4.0 and r[11]==0.0: return false
+		return motion_hold_accepts(status:, now: r[2], at: r[3], expected: r[9], actual: r[10])
+	if op==5:
+		let status=motion_engine_update_transform_hold(first: r[0]!=0.0, second: r[1]!=0.0, x: motion_anim_value(s: r, at: 4), y: motion_anim_value(s: r, at: 9))
+		if r[14]==4.0 and (r[16]==0.0 or r[17]==0.0): return false
+		return motion_hold_accepts(status:, now: r[2], at: r[3], expected: r[14], actual: r[15])
+	if op==6: return motion_engine_track_hold(live: r[0]!=0.0, at: r[1], shown: motion_anim_value(s: r, at: 2))==(r[7]!=0.0)
+	if op==7: return motion_engine_hold_velocity(live: r[0]!=0.0, at: r[1])==(r[2]!=0.0)
+	if op==8: return motion_hold_release(r)
+	return false
+
+@export_abi
+fn motion_hold_diff() -> u32:
+	facets no_gc, fuel
+	let data=MOTION_ENGINE_HOLD_VECTORS
+	var fields: FixedArray[f64,255]=fixed_new()
+	var pos=0
+	var line=0
+	while pos<data.len:
+		line+=1
+		let op=data[pos]
+		let n=as_u32(data[pos+1])
+		pos+=2
+		for i in 0..<n:
+			fields[i]=f64_from_bits(data.read_u64_le(pos+8*i))
+		if not motion_hold_event(op:, r: fields.as_slice().take(n), b: data.tail(pos).take(8*n)): return line
+		pos+=8*n
+	return 0
+
+@export_abi
+pub fn test_motion_engine_hold() -> bool:
+	facets no_gc, fuel
+	return motion_hold_diff()==0
+
+@export_abi
+pub fn test_motion_hold_storage() -> bool:
+	var ids: FixedArray[u64,2]=fixed_new()
+	ids[0]=1
+	ids[1]=4
+	if not motion_hold_retain(serial: 4, held: ids.as_slice()): return false
+	if motion_hold_retain(serial: 3, held: ids.as_slice()): return false
+	if motion_hold_writes(true)!=(16|32|512|2048|8192|16384|524288): return false
+	if motion_hold_writes(false)!=(16|512): return false
+	if motion_engine_end_hold_with_fallback(still: false, starts: true, fallback: true)!=1: return false
+	let v=motion_hold_velocity(release: false, v: motion_value_scalar(1.0))
+	return v.x==0.0

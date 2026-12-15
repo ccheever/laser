@@ -1,0 +1,361 @@
+file	line	class	was	became	first_result	followup	source
+bytes.lsrk	10	1	s.len!=value.len	true	refused		if s.len!=value.len: return false
+bytes.lsrk	10	1	s.len!=value.len	false	refused		if s.len!=value.len: return false
+bytes.lsrk	11	1	<	<=	refused		for i in 0..<s.len:
+bytes.lsrk	14	1	<=	<	refused		if a>=65 and a<=90: a+=32
+bytes.lsrk	14	1	a>=65 and a<=90	false	refused		if a>=65 and a<=90: a+=32
+bytes.lsrk	14	1	a>=65 and a<=90	true	refused		if a>=65 and a<=90: a+=32
+bytes.lsrk	14	1	>=	>	refused		if a>=65 and a<=90: a+=32
+bytes.lsrk	15	1	<=	<	refused		if b>=65 and b<=90: b+=32
+bytes.lsrk	15	1	and	or	refused		if b>=65 and b<=90: b+=32
+bytes.lsrk	15	1	>=	>	refused		if b>=65 and b<=90: b+=32
+bytes.lsrk	15	1	b>=65 and b<=90	false	refused		if b>=65 and b<=90: b+=32
+bytes.lsrk	16	1	!=	==	refused		if a!=b: return false
+bytes.lsrk	16	1	false	true	refused		if a!=b: return false
+bytes.lsrk	17	1	true	false	refused		return true
+bytes.lsrk	21	1	<	<=	refused		for i in start..<s.len:
+bytes.lsrk	22	1	s[i]==c	true	refused		if s[i]==c: return i
+bytes.lsrk	26	1	<=	<	refused		return (c>=65 and c<=90) or (c>=97 and c<=122)
+bytes.lsrk	26	1	or	and	refused		return (c>=65 and c<=90) or (c>=97 and c<=122)
+bytes.lsrk	26	1	<=	<	refused		return (c>=65 and c<=90) or (c>=97 and c<=122)
+bytes.lsrk	29	1	>=	>	refused		return id_alpha(c) or (c>=48 and c<=57)
+bytes.lsrk	29	1	and	or	refused		return id_alpha(c) or (c>=48 and c<=57)
+bytes.lsrk	29	1	or	and	refused		return id_alpha(c) or (c>=48 and c<=57)
+bytes.lsrk	33	1	>	>=	refused		if p>d.len or s.len>d.len-p: return 0
+bytes.lsrk	33	1	or	and	refused		if p>d.len or s.len>d.len-p: return 0
+bytes.lsrk	34	1	<	<=	refused		for i in 0..<s.len:
+bytes.lsrk	39	1	<	<=	refused		for i in 0..<4:
+bytes.lsrk	45	1	false	true	SURVIVED	retested	let n=base_digits(bits: x, is_signed: false, edit dst: d.tail_mut(p))
+bytes.lsrk	46	1	n<0	true	refused		if n<0: return 0
+bytes.lsrk	46	1	n<0	false	refused		if n<0: return 0
+bytes.lsrk	46	1	<	<=	SURVIVED	equivalent	if n<0: return 0
+bytes.lsrk	52	1	n<0	true	refused		if n<0: return 0
+bytes.lsrk	58	1	<	<=	refused		for i in 0..<s.len:
+bytes.lsrk	60	1	==	!=	refused		if id_alnum(c) or c==42 or c==45 or c==46 or c==95:
+bytes.lsrk	60	1	==	!=	refused		if id_alnum(c) or c==42 or c==45 or c==46 or c==95:
+bytes.lsrk	60	1	id_alnum(c) or c==42 or c==45 or c==46 or c==95	true	refused		if id_alnum(c) or c==42 or c==45 or c==46 or c==95:
+bytes.lsrk	60	1	==	!=	refused		if id_alnum(c) or c==42 or c==45 or c==46 or c==95:
+bytes.lsrk	60	1	or	and	refused		if id_alnum(c) or c==42 or c==45 or c==46 or c==95:
+bytes.lsrk	60	1	id_alnum(c) or c==42 or c==45 or c==46 or c==95	false	refused		if id_alnum(c) or c==42 or c==45 or c==46 or c==95:
+bytes.lsrk	60	1	or	and	refused		if id_alnum(c) or c==42 or c==45 or c==46 or c==95:
+bytes.lsrk	62	1	c==32	true	refused		else if c==32:
+challenge.lsrk	4	1	<	<=	refused		if src.len!=32 or dst.len<43: return false
+challenge.lsrk	4	1	src.len!=32 or dst.len<43	false	refused		if src.len!=32 or dst.len<43: return false
+challenge.lsrk	4	1	false	true	refused		if src.len!=32 or dst.len<43: return false
+challenge.lsrk	4	1	src.len!=32 or dst.len<43	true	refused		if src.len!=32 or dst.len<43: return false
+challenge.lsrk	4	1	or	and	refused		if src.len!=32 or dst.len<43: return false
+challenge.lsrk	4	1	!=	==	refused		if src.len!=32 or dst.len<43: return false
+challenge.lsrk	4	3	43	44	refused		if src.len!=32 or dst.len<43: return false
+challenge.lsrk	4	3	32	31	refused		if src.len!=32 or dst.len<43: return false
+challenge.lsrk	5	3	44	45	SURVIVED	equivalent	var tmp: FixedArray[u8, 44]=fixed_new()
+challenge.lsrk	5	3	44	43	refused		var tmp: FixedArray[u8, 44]=fixed_new()
+challenge.lsrk	6	1	false	true	SURVIVED	equivalent	if base_encode64(s: src, edit dst: tmp.as_mut_slice())!=44: return false
+challenge.lsrk	6	1	base_encode64(s: src, edit dst: tmp.as_mut_slice())!=44	true	refused		if base_encode64(s: src, edit dst: tmp.as_mut_slice())!=44: return false
+challenge.lsrk	6	1	base_encode64(s: src, edit dst: tmp.as_mut_slice())!=44	false	refused		if base_encode64(s: src, edit dst: tmp.as_mut_slice())!=44: return false
+challenge.lsrk	6	1	!=	==	refused		if base_encode64(s: src, edit dst: tmp.as_mut_slice())!=44: return false
+challenge.lsrk	6	3	44	43	refused		if base_encode64(s: src, edit dst: tmp.as_mut_slice())!=44: return false
+challenge.lsrk	6	3	44	45	refused		if base_encode64(s: src, edit dst: tmp.as_mut_slice())!=44: return false
+challenge.lsrk	7	1	<	<=	refused		for i in 0..<43:
+challenge.lsrk	7	3	43	42	refused		for i in 0..<43:
+challenge.lsrk	7	3	43	44	refused		for i in 0..<43:
+challenge.lsrk	9	1	==	!=	refused		if c==43: c=45
+challenge.lsrk	9	1	c==43	true	refused		if c==43: c=45
+challenge.lsrk	9	1	c==43	false	refused		if c==43: c=45
+challenge.lsrk	9	3	45	46	refused		if c==43: c=45
+challenge.lsrk	9	3	43	42	refused		if c==43: c=45
+challenge.lsrk	9	3	45	44	refused		if c==43: c=45
+challenge.lsrk	10	1	c==47	false	refused		if c==47: c=95
+challenge.lsrk	10	1	==	!=	refused		if c==47: c=95
+challenge.lsrk	10	1	c==47	true	refused		if c==47: c=95
+challenge.lsrk	10	3	47	46	refused		if c==47: c=95
+challenge.lsrk	10	3	47	48	refused		if c==47: c=95
+challenge.lsrk	10	3	95	96	refused		if c==47: c=95
+challenge.lsrk	10	3	95	94	refused		if c==47: c=95
+challenge.lsrk	12	1	true	false	refused		return true
+challenge.lsrk	16	3	32	31	refused		var digest: FixedArray[u8, 32]=fixed_new()
+challenge.lsrk	17	1	base_sha256(s: verifier, edit dst: digest.as_mut_slice())!=32	true	refused		if base_sha256(s: verifier, edit dst: digest.as_mut_slice())!=32: return false
+challenge.lsrk	17	1	base_sha256(s: verifier, edit dst: digest.as_mut_slice())!=32	false	refused		if base_sha256(s: verifier, edit dst: digest.as_mut_slice())!=32: return false
+challenge.lsrk	17	1	false	true	SURVIVED	equivalent	if base_sha256(s: verifier, edit dst: digest.as_mut_slice())!=32: return false
+challenge.lsrk	17	1	!=	==	refused		if base_sha256(s: verifier, edit dst: digest.as_mut_slice())!=32: return false
+challenge.lsrk	17	3	32	33	refused		if base_sha256(s: verifier, edit dst: digest.as_mut_slice())!=32: return false
+challenge.lsrk	17	3	32	31	refused		if base_sha256(s: verifier, edit dst: digest.as_mut_slice())!=32: return false
+cli.lsrk	6	1	base_validate(arg)!=as_u64(arg.len)	true	refused		if base_validate(arg)!=as_u64(arg.len): return 5
+cli.lsrk	6	1	!=	==	refused		if base_validate(arg)!=as_u64(arg.len): return 5
+cli.lsrk	6	1	base_validate(arg)!=as_u64(arg.len)	false	SURVIVED	retested	if base_validate(arg)!=as_u64(arg.len): return 5
+cli.lsrk	7	1	done	false	refused		if done:
+cli.lsrk	7	1	done	true	refused		if done:
+cli.lsrk	8	1	state[0]!=0	false	refused		if state[0]!=0: return 3
+cli.lsrk	10	1	state[0]==1	false	refused		if state[0]==1:
+cli.lsrk	10	1	state[0]==1	true	refused		if state[0]==1:
+cli.lsrk	10	1	==	!=	refused		if state[0]==1:
+cli.lsrk	12	1	>	>=	refused		if base_integer(s: arg, is_signed: false, edit dst: num.as_mut_slice())!=0 or num[0]>65535: return 4
+cli.lsrk	12	1	false	true	SURVIVED	retested	if base_integer(s: arg, is_signed: false, edit dst: num.as_mut_slice())!=0 or num[0]>65535: return 4
+cli.lsrk	12	1	base_integer(s: arg, is_signed: false, edit dst: num.as_mut_slice())!=0 or num[0]>65535	false	refused		if base_integer(s: arg, is_signed: false, edit dst: num.as_mut_slice())!=0 or num[0]>65535: return 4
+cli.lsrk	12	1	base_integer(s: arg, is_signed: false, edit dst: num.as_mut_slice())!=0 or num[0]>65535	true	refused		if base_integer(s: arg, is_signed: false, edit dst: num.as_mut_slice())!=0 or num[0]>65535: return 4
+cli.lsrk	12	1	or	and	refused		if base_integer(s: arg, is_signed: false, edit dst: num.as_mut_slice())!=0 or num[0]>65535: return 4
+cli.lsrk	16	1	state[0]==2	true	refused		if state[0]==2:
+cli.lsrk	16	1	state[0]==2	false	refused		if state[0]==2:
+cli.lsrk	16	1	==	!=	refused		if state[0]==2:
+cli.lsrk	19	1	"id_equal(s: arg, value: b""--port"")"	false	refused		"if id_equal(s: arg, value: b""--port""):"
+cli.lsrk	19	1	"id_equal(s: arg, value: b""--port"")"	true	refused		"if id_equal(s: arg, value: b""--port""):"
+cli.lsrk	21	1	"id_equal(s: arg, value: b""--account"")"	true	refused		"else if id_equal(s: arg, value: b""--account""):"
+cli.lsrk	21	1	"id_equal(s: arg, value: b""--account"")"	false	refused		"else if id_equal(s: arg, value: b""--account""):"
+cli.lsrk	23	1	"id_equal(s: arg, value: b""--wrong-state"")"	false	refused		"else if id_equal(s: arg, value: b""--wrong-state""):"
+cli.lsrk	27	1	"id_equal(s: arg, value: b""--access-denied"")"	false	refused		"else if id_equal(s: arg, value: b""--access-denied""):"
+cli.lsrk	27	1	"id_equal(s: arg, value: b""--access-denied"")"	true	refused		"else if id_equal(s: arg, value: b""--access-denied""):"
+cli.lsrk	29	1	"id_equal(s: arg, value: b""--http-500-token"")"	false	refused		"else if id_equal(s: arg, value: b""--http-500-token""):"
+cli.lsrk	29	1	"id_equal(s: arg, value: b""--http-500-token"")"	true	refused		"else if id_equal(s: arg, value: b""--http-500-token""):"
+cli.lsrk	31	1	"id_equal(s: arg, value: b""--malformed-token-json"")"	false	refused		"else if id_equal(s: arg, value: b""--malformed-token-json""):"
+cli.lsrk	33	1	"id_equal(s: arg, value: b""--expired-token"")"	true	refused		"else if id_equal(s: arg, value: b""--expired-token""):"
+cli.lsrk	33	1	"id_equal(s: arg, value: b""--expired-token"")"	false	refused		"else if id_equal(s: arg, value: b""--expired-token""):"
+cli.lsrk	41	1	==	!=	refused		if reason==3:
+cli.lsrk	41	1	reason==3	true	refused		if reason==3:
+cli.lsrk	41	1	reason==3	false	refused		if reason==3:
+cli.lsrk	42	1	==	!=	refused		"if pending==1: return id_put(edit d: dst, p: 0, s: b""--port requires a value"")"
+cli.lsrk	42	1	pending==1	false	refused		"if pending==1: return id_put(edit d: dst, p: 0, s: b""--port requires a value"")"
+cli.lsrk	42	1	pending==1	true	refused		"if pending==1: return id_put(edit d: dst, p: 0, s: b""--port requires a value"")"
+cli.lsrk	44	1	reason==4	true	refused		"if reason==4: return id_put(edit d: dst, p: 0, s: b""invalid --port"")"
+cli.lsrk	44	1	reason==4	false	refused		"if reason==4: return id_put(edit d: dst, p: 0, s: b""invalid --port"")"
+cli.lsrk	46	1	==	!=	refused		if p==0: return 0
+cli.lsrk	46	1	p==0	true	refused		if p==0: return 0
+cli.lsrk	46	1	p==0	false	refused		if p==0: return 0
+fields.lsrk	7	1	i<s.len	false	refused		while i<s.len:
+fields.lsrk	11	1	>=	>	refused		else if c==37 and s.len-i>=3:
+fields.lsrk	14	1	a<16 and b<16	true	refused		if a<16 and b<16:
+fields.lsrk	14	1	<	<=	SURVIVED	retested	if a<16 and b<16:
+fields.lsrk	22	1	<	<=	refused		while i<n:
+fields.lsrk	22	1	i<n	false	refused		while i<n:
+fields.lsrk	26	1	(u>>32)==0	false	timeout	nontermination	if (u>>32)==0: break
+fields.lsrk	30	1	<	<=	refused		for j in i..<end:
+fields.lsrk	40	1	<	<=	refused		if s.len>id_max or buf.len<s.len*3 or ix.len<3*((s.len+1)/2)+1: return 0
+fields.lsrk	40	1	s.len>id_max or buf.len<s.len*3 or ix.len<3*((s.len+1)/2)+1	true	refused		if s.len>id_max or buf.len<s.len*3 or ix.len<3*((s.len+1)/2)+1: return 0
+fields.lsrk	40	1	or	and	refused		if s.len>id_max or buf.len<s.len*3 or ix.len<3*((s.len+1)/2)+1: return 0
+fields.lsrk	44	1	<	<=	SURVIVED	equivalent	while a<s.len:
+fields.lsrk	44	1	a<s.len	false	refused		while a<s.len:
+fields.lsrk	46	1	==	!=	refused		if stop==a:
+fields.lsrk	52	1	<	<=	refused		if eq<stop: end=id_decode(s: s.tail(eq+1).take(stop-eq-1), edit outbuf: buf, at: mid)
+fields.lsrk	52	1	eq<stop	true	refused		if eq<stop: end=id_decode(s: s.tail(eq+1).take(stop-eq-1), edit outbuf: buf, at: mid)
+fields.lsrk	54	1	j>1	false	refused		while j>1:
+fields.lsrk	57	1	cmp==0	true	refused		if cmp==0: return 0
+fields.lsrk	57	1	==	!=	refused		if cmp==0: return 0
+fields.lsrk	77	1	i<ix[0]	false	refused		while i<ix[0]:
+fields.lsrk	79	1	and	or	SURVIVED	retested	if ix[i+1]-start==key.len and id_equal(s: buf.tail(start).take(key.len), value: key): return i+1
+fields.lsrk	86	1	and	or	SURVIVED	retested	return ix[i+1]-ix[i]==want.len and id_equal(s: buf.tail(ix[i]).take(want.len), value: want)
+fields.lsrk	86	1	==	!=	refused		return ix[i+1]-ix[i]==want.len and id_equal(s: buf.tail(ix[i]).take(want.len), value: want)
+fields.lsrk	90	1	false	true	refused		if s.len!=43: return false
+fields.lsrk	90	1	!=	==	refused		if s.len!=43: return false
+fields.lsrk	90	1	s.len!=43	true	refused		if s.len!=43: return false
+fields.lsrk	93	1	x==64 or (i==42 and x%4!=0)	false	refused		if x==64 or (i==42 and x%4!=0): return false
+fields.lsrk	93	1	and	or	refused		if x==64 or (i==42 and x%4!=0): return false
+fields.lsrk	93	1	==	!=	refused		if x==64 or (i==42 and x%4!=0): return false
+fields.lsrk	93	1	or	and	refused		if x==64 or (i==42 and x%4!=0): return false
+fields.lsrk	93	1	!=	==	refused		if x==64 or (i==42 and x%4!=0): return false
+fields.lsrk	98	1	s.len<43 or s.len>128	false	refused		if s.len<43 or s.len>128: return false
+fields.lsrk	98	1	s.len<43 or s.len>128	true	refused		if s.len<43 or s.len>128: return false
+fields.lsrk	99	1	<	<=	refused		for i in 0..<s.len:
+fields.lsrk	101	1	false	true	refused		if not id_alnum(c) and c!=45 and c!=46 and c!=95 and c!=126: return false
+fields.lsrk	101	1	not	(removed)	refused		if not id_alnum(c) and c!=45 and c!=46 and c!=95 and c!=126: return false
+fields.lsrk	101	1	not id_alnum(c) and c!=45 and c!=46 and c!=95 and c!=126	false	refused		if not id_alnum(c) and c!=45 and c!=46 and c!=95 and c!=126: return false
+fields.lsrk	101	1	and	or	refused		if not id_alnum(c) and c!=45 and c!=46 and c!=95 and c!=126: return false
+fields.lsrk	101	1	not id_alnum(c) and c!=45 and c!=46 and c!=95 and c!=126	true	refused		if not id_alnum(c) and c!=45 and c!=46 and c!=95 and c!=126: return false
+fields.lsrk	101	1	and	or	refused		if not id_alnum(c) and c!=45 and c!=46 and c!=95 and c!=126: return false
+protocol.lsrk	10	1	code==4	true	refused		"if code==4: return id_put(edit d: outbuf, p:, s: b""\x22invalid_token\x22"")"
+protocol.lsrk	12	1	==	!=	refused		"if code==6: return id_put(edit d: outbuf, p:, s: b""\x22server_error\x22"")"
+protocol.lsrk	55	1	random.len<32	true	refused		if random.len<32: return id_error(edit m:, edit outbuf:, code: 6)
+protocol.lsrk	68	1	!=	==	refused		if (flags&2)!=0:
+protocol.lsrk	78	1	"not id_is(buf:, ix:, key: b""response_type"", want: b""code"") or not id_is(buf:, ix:, key: b""code_challenge_method"", want: b""S256"")"	false	refused		"if not id_is(buf:, ix:, key: b""response_type"", want: b""code"") or not id_is(buf:, ix:, key: b""code_challenge_method"", want: b""S256""): return id_error(edit m:, edit outbuf:, code: 1)"
+protocol.lsrk	87	1	==	!=	refused		if client.len==0 or state.len==0 or not id_valid_challenge(challenge): return id_error(edit m:, edit outbuf:, code: 1)
+protocol.lsrk	87	1	or	and	refused		if client.len==0 or state.len==0 or not id_valid_challenge(challenge): return id_error(edit m:, edit outbuf:, code: 1)
+protocol.lsrk	92	1	or	and	refused		if account_ix!=ix.len-2 or (flags&4)!=0:
+protocol.lsrk	150	1	<	<=	refused		if status.len<3: return 0
+protocol.lsrk	161	1	rotate	true	refused		if rotate:
+protocol.lsrk	165	1	or	and	refused		if status.len<3 or (status.len>3 and status[3]>=128 and status[3]<192):
+protocol.lsrk	175	1	(flags&1024)!=0	true	refused		if (flags&1024)!=0:
+protocol.lsrk	188	1	==	!=	refused		if at==as_u32(m[5]): return id_error(edit m:, edit outbuf:, code: 2)
+protocol.lsrk	189	1	client_ix!=ix.len-2 and not id_same(d:, row: at, i: 1, s: client)	true	refused		if client_ix!=ix.len-2 and not id_same(d:, row: at, i: 1, s: client): return id_error(edit m:, edit outbuf:, code: 2)
+protocol.lsrk	191	1	"not id_is(buf:, ix:, key: b""grant_type"", want: b""authorization_code"")"	false	refused		"if not id_is(buf:, ix:, key: b""grant_type"", want: b""authorization_code""): return id_error(edit m:, edit outbuf:, code: 3)"
+protocol.lsrk	191	1	not	(removed)	refused		"if not id_is(buf:, ix:, key: b""grant_type"", want: b""authorization_code""): return id_error(edit m:, edit outbuf:, code: 3)"
+protocol.lsrk	191	1	"not id_is(buf:, ix:, key: b""grant_type"", want: b""authorization_code"")"	true	refused		"if not id_is(buf:, ix:, key: b""grant_type"", want: b""authorization_code""): return id_error(edit m:, edit outbuf:, code: 3)"
+protocol.lsrk	195	1	at==as_u32(m[5]) or id_deadline(d:, row: at)<=now	true	refused		if at==as_u32(m[5]) or id_deadline(d:, row: at)<=now: return id_error(edit m:, edit outbuf:, code: 2)
+protocol.lsrk	195	1	==	!=	refused		if at==as_u32(m[5]) or id_deadline(d:, row: at)<=now: return id_error(edit m:, edit outbuf:, code: 2)
+protocol.lsrk	195	1	at==as_u32(m[5]) or id_deadline(d:, row: at)<=now	false	refused		if at==as_u32(m[5]) or id_deadline(d:, row: at)<=now: return id_error(edit m:, edit outbuf:, code: 2)
+protocol.lsrk	198	1	not rotate	false	refused		if not rotate:
+protocol.lsrk	198	1	not	(removed)	refused		if not rotate:
+protocol.lsrk	200	1	not id_redeem(d: saved.take(n), client:, buf:, ix:)	false	refused		if not id_redeem(d: saved.take(n), client:, buf:, ix:): return id_error(edit m:, edit outbuf:, code: 2)
+protocol.lsrk	201	1	(flags&8)!=0	false	refused		if (flags&8)!=0: return id_error(edit m:, edit outbuf:, code: 6)
+protocol.lsrk	201	1	!=	==	refused		if (flags&8)!=0: return id_error(edit m:, edit outbuf:, code: 6)
+protocol.lsrk	206	1	random.len<64	true	refused		if random.len<64: return id_error(edit m:, edit outbuf:, code: 6)
+protocol.lsrk	207	1	rotate	true	SURVIVED	retested	if rotate:
+protocol.lsrk	214	1	"get and id_equal(s: path, value: b""/api/me"")"	false	refused		"if get and id_equal(s: path, value: b""/api/me""):"
+protocol.lsrk	214	1	and	or	refused		"if get and id_equal(s: path, value: b""/api/me""):"
+protocol.lsrk	217	1	==	!=	refused		if (flags&128)!=0 or at==as_u32(m[5]) or id_deadline(d:, row: at)<=now: return id_error(edit m:, edit outbuf:, code: 4)
+protocol.lsrk	225	1	and	or	refused		"if get and id_equal(s: path, value: b""/oauth/authorize""):"
+protocol.lsrk	245	1	<	<=	refused		if m.len<20 or cfg.len<5 or target.len>id_max or form.len>id_max: return -2
+protocol.lsrk	246	1	base_validate(method)!=as_u64(method.len) or base_validate(target)!=as_u64(target.len)	false	refused		if base_validate(method)!=as_u64(method.len) or base_validate(target)!=as_u64(target.len): return -2
+protocol.lsrk	250	1	as_u64(saved.len)<id_space(m:, cfg:, method:, target:, form:, body:, which: 2)	true	refused		if as_u64(saved.len)<id_space(m:, cfg:, method:, target:, form:, body:, which: 2): return -1
+protocol.lsrk	261	1	"id_equal(s: method, value: b""GET"") and id_equal(s: path, value: b""/fixture/log"")"	true	refused		"if id_equal(s: method, value: b""GET"") and id_equal(s: path, value: b""/fixture/log""): return as_i64(id_log(m:, edit outbuf:))"
+protocol.lsrk	265	1	>	>=	SURVIVED	equivalent	if longest>m[17]: m[17]=longest
+protocol.lsrk	266	1	not direct	false	refused		if not direct:
+protocol.lsrk	268	1	"not id_insert(edit m:, edit d:, kind: 4, until: status_code, key: method, client: path, subject: b"""", uri: b"""", challenge: b"""")"	true	refused		"if not id_insert(edit m:, edit d:, kind: 4, until: status_code, key: method, client: path, subject: b"""", uri: b"""", challenge: b""""): return -1"
+protocol.lsrk	276	1	<	<=	refused		if as_u64(dst.len)<m[5]: return -1
+protocol.lsrk	291	1	kind!=1 and kind!=3	true	refused		if kind!=1 and kind!=3: return false
+redirect.lsrk	9	1	and	or	refused		else if s.len-p>=3 and s[p]==37 and s[p+1]==50 and (s[p+2]==69 or s[p+2]==101):
+redirect.lsrk	9	1	==	!=	refused		else if s.len-p>=3 and s[p]==37 and s[p+1]==50 and (s[p+2]==69 or s[p+2]==101):
+redirect.lsrk	25	1	mode!=0 and (c==32 or c==34 or c==60 or c==62)	true	refused		if mode!=0 and (c==32 or c==34 or c==60 or c==62): escape=true
+redirect.lsrk	28	1	escape	false	refused		if escape:
+redirect.lsrk	40	1	s.len==0 or s[0]!=47	false	refused		if s.len==0 or s[0]!=47: return id_escape(s:, mode: 0, start: base, edit dst:)
+redirect.lsrk	48	1	p>base	false	refused		while p>base:
+redirect.lsrk	51	1	or	and	refused		if count==0 or end==s.len:
+redirect.lsrk	56	1	and	or	refused		if not authority and p-base>=2 and dst[base+1]==47:
+redirect.lsrk	70	1	==	!=	refused		if end==start or end-start>3: return false
+redirect.lsrk	71	1	end-start>1 and s[start]==48	false	refused		if end-start>1 and s[start]==48: return false
+redirect.lsrk	74	1	s[j]<48 or s[j]>57	false	refused		if s[j]<48 or s[j]>57: return false
+redirect.lsrk	86	1	s.len<4 or s[0]!=91 or s[s.len-1]!=93	true	refused		if s.len<4 or s[0]!=91 or s[s.len-1]!=93: return 0
+redirect.lsrk	102	1	digit>15 or p-a>=4	false	refused		if digit>15 or p-a>=4: return 0
+redirect.lsrk	105	1	==	!=	refused		if p<end and s[p]==46:
+redirect.lsrk	111	1	p==end	false	refused		if p==end: break
+redirect.lsrk	113	1	==	!=	refused		if p==end: return 0
+redirect.lsrk	122	1	<	<=	refused		for j in 0..<n-gap:
+redirect.lsrk	145	1	i>=at and i<at+best	true	refused		if i>=at and i<at+best: continue
+redirect.lsrk	145	1	i>=at and i<at+best	false	refused		if i>=at and i<at+best: continue
+redirect.lsrk	146	1	i!=0 and i!=at+best	false	refused		if i!=0 and i!=at+best:
+redirect.lsrk	152	1	digit!=0 or started or j==3	true	refused		if digit!=0 or started or j==3:
+redirect.lsrk	161	1	x==133 or x==160 or x==5760 or (x>=8192 and x<=8202)	false	refused		if x==133 or x==160 or x==5760 or (x>=8192 and x<=8202): return true
+redirect.lsrk	161	1	==	!=	refused		if x==133 or x==160 or x==5760 or (x>=8192 and x<=8202): return true
+redirect.lsrk	161	1	and	or	refused		if x==133 or x==160 or x==5760 or (x>=8192 and x<=8202): return true
+redirect.lsrk	172	1	false	true	refused		return false
+redirect.lsrk	184	1	or	and	refused		"if id_equal(s: name, value: b""iss"") or id_equal(s: name, value: b""error""): return true"
+redirect.lsrk	194	1	or	and	refused		if last==0 or uri[last]<128 or uri[last]>=192: break
+redirect.lsrk	198	1	colon==uri.len or not id_alpha(uri[0])	false	SURVIVED	retested	if colon==uri.len or not id_alpha(uri[0]): return 0
+redirect.lsrk	201	1	==	!=	refused		if c<32 or c==127 or c==92 or c==35: return 0
+redirect.lsrk	212	1	<	<=	refused		if query<uri.len and id_reserved(uri.tail(query+1)): return 0
+redirect.lsrk	216	1	and	or	refused		if c>=65 and c<=90: c+=32
+redirect.lsrk	227	1	or	and	refused		if http or (user!=start and (user!=start+1 or uri[start]!=58)): return 0
+redirect.lsrk	238	1	==	!=	refused		if c==93:
+redirect.lsrk	246	1	and	or	refused		"if http and not id_ci(s: host, value: b""localhost"") and not id_equal(s: host, value: b""127.0.0.1"") and not id_equal(s: host, value: b""[::1]""): return 0"
+redirect.lsrk	251	1	==	!=	refused		if p==0: return 0
+redirect.lsrk	255	1	c>=65 and c<=90	true	refused		if c>=65 and c<=90: c+=32
+redirect.lsrk	264	1	c<48 or c>57	true	refused		if c<48 or c>57: return 0
+redirect.lsrk	266	1	number>65535	false	refused		if number>65535: return 0
+redirect.lsrk	299	1	==	!=	refused		"if choice==0: p=id_put(edit d:, p:, s: b""account=alice\x22>Sign in as alice</a></p>"")"
+redirect.lsrk	301	1	==	!=	refused		"if choice==2: p=id_put(edit d:, p:, s: b""account=deny\x22>Deny</a></p>"")"
+service.lsrk	4	1	event==0	true	refused		if event==0:
+service.lsrk	4	1	event==0	false	refused		if event==0:
+service.lsrk	6	1	event==1	true	refused		else if event==1:
+service.lsrk	7	1	==	!=	refused		if state[0]==0: return 0xffffffffffffffff
+service.lsrk	7	1	state[0]==0	true	refused		if state[0]==0: return 0xffffffffffffffff
+service.lsrk	11	1	event==2	false	refused		else if event==2:
+service.lsrk	11	1	event==2	true	refused		else if event==2:
+service.lsrk	12	1	==	!=	refused		if state[2]==after: return 0
+service.lsrk	13	1	state[1]>0	true	refused		if state[1]>0: state[1]-=1
+service.lsrk	13	1	state[1]>0	false	refused		if state[1]>0: state[1]-=1
+service.lsrk	13	1	>	>=	refused		if state[1]>0: state[1]-=1
+service.lsrk	15	1	==	!=	refused		else if event==3:
+service.lsrk	15	1	event==3	false	refused		else if event==3:
+service.lsrk	23	1	phase==0	true	refused		if phase==0: return 1
+service.lsrk	24	1	==	!=	refused		if phase==1 or phase==2:
+service.lsrk	24	1	phase==1 or phase==2	true	refused		if phase==1 or phase==2:
+service.lsrk	25	1	!=	==	refused		if result!=0: return 0
+service.lsrk	27	1	phase==3	false	refused		if phase==3:
+service.lsrk	27	1	==	!=	refused		if phase==3:
+service.lsrk	28	1	result!=0	false	refused		if result!=0: return 0
+service.lsrk	30	1	==	!=	refused		if phase==4:
+service.lsrk	30	1	phase==4	true	refused		if phase==4:
+service.lsrk	30	1	phase==4	false	refused		if phase==4:
+service.lsrk	31	1	!=	==	refused		if result!=0: return 3
+service.lsrk	31	1	result!=0	true	refused		if result!=0: return 3
+service.lsrk	31	1	result!=0	false	refused		if result!=0: return 3
+service.lsrk	33	1	==	!=	refused		if phase==5:
+service.lsrk	34	1	!=	==	refused		if result!=0: return 8
+service.lsrk	34	1	result!=0	true	refused		if result!=0: return 8
+service.lsrk	36	1	phase==6	true	refused		if phase==6:
+service.lsrk	37	1	result==1	false	refused		if result==1: return 7
+service.lsrk	39	1	phase==7 or phase==8	false	refused		if phase==7 or phase==8: return 3
+service.lsrk	40	1	and	or	refused		if phase>=9 and phase<13: return phase+1
+service.lsrk	40	1	<	<=	refused		if phase>=9 and phase<13: return phase+1
+service.lsrk	40	1	phase>=9 and phase<13	true	refused		if phase>=9 and phase<13: return phase+1
+service.lsrk	45	1	port>65535 or dst.len<24	false	refused		if port>65535 or dst.len<24: return 0
+service.lsrk	45	1	<	<=	refused		if port>65535 or dst.len<24: return 0
+service.lsrk	57	1	has_status	false	refused		if has_status: f=f|512
+service.lsrk	57	1	has_status	true	refused		if has_status: f=f|512
+service.lsrk	58	1	has_body	true	refused		if has_body: f=f|1024
+store.lsrk	23	1	kind>=3	true	refused		if kind>=3: return false
+store.lsrk	26	1	other>=3	true	refused		if other>=3: return true
+store.lsrk	28	1	until!=deadline	false	SURVIVED	retested	if until!=deadline: return until<deadline
+store.lsrk	28	1	until!=deadline	true	refused		if until!=deadline: return until<deadline
+store.lsrk	29	1	!=	==	refused		if kind!=other: return kind<other
+store.lsrk	29	1	kind!=other	true	refused		if kind!=other: return kind<other
+store.lsrk	35	1	>	>=	refused		if size+m[5]>as_u64(d.len): return false
+store.lsrk	35	1	size+m[5]>as_u64(d.len)	false	refused		if size+m[5]>as_u64(d.len): return false
+store.lsrk	40	1	at<end	false	refused		while at<end:
+store.lsrk	72	1	p<end	false	refused		while p<end:
+store.lsrk	88	1	kind==3 or kind==4	false	refused		if kind==3 or kind==4: break
+store.lsrk	88	1	kind==3 or kind==4	true	refused		if kind==3 or kind==4: break
+store.lsrk	93	1	not scan	true	refused		else if not scan:
+store.lsrk	96	1	kept>0	true	SURVIVED	equivalent	if kept>0:
+store.lsrk	96	1	>	>=	SURVIVED	equivalent	if kept>0:
+store.lsrk	104	1	event==0	true	refused		if event==0: return m[2]
+store.lsrk	104	1	event==0	false	refused		if event==0: return m[2]
+store.lsrk	108	1	==	!=	refused		if kind==2 and event==1:
+store.lsrk	108	1	==	!=	refused		if kind==2 and event==1:
+store.lsrk	110	1	==	!=	refused		if kind==3 and event==2:
+store.lsrk	110	1	kind==3 and event==2	false	refused		if kind==3 and event==2:
+store.lsrk	110	1	kind==3 and event==2	true	refused		if kind==3 and event==2:
+store.lsrk	120	1	<	<=	SURVIVED	retested	if p>cfg.len or cfg.len-p<5 or cfg.len-p-5<value.len: return 0
+store.lsrk	121	1	!=	==	refused		if base_validate(value)!=as_u64(value.len): return 0
+store.lsrk	129	1	<	<=	refused		while p<cfg.len:
+store.lsrk	131	1	cfg[p]==tag	true	refused		if cfg[p]==tag:
+store.lsrk	133	1	tag==4	true	refused		if tag==4:
+store.lsrk	133	1	==	!=	refused		if tag==4:
+store.lsrk	134	1	id_ci(s: cfg.tail(p+5).take(n), value:)	false	refused		if id_ci(s: cfg.tail(p+5).take(n), value:): return p+1
+store.lsrk	142	1	true	false	refused		"if id_equal(s:, value: b""alice"") or id_equal(s:, value: b""bob""): return true"
+store.lsrk	142	1	or	and	refused		"if id_equal(s:, value: b""alice"") or id_equal(s:, value: b""bob""): return true"
+store.lsrk	143	1	!=	==	refused		return id_match(cfg:, tag: 3, value: s, any: false)!=0
+store.lsrk	147	1	m.len<20 or cfg.len<5	false	refused		if m.len<20 or cfg.len<5: return false
+store.lsrk	147	1	false	true	refused		if m.len<20 or cfg.len<5: return false
+store.lsrk	149	1	!=	==	refused		if p!=0 and not id_account(cfg:, s: cfg.tail(p+4).take(cfg.read_u32_le(p))): return false
+store.lsrk	149	1	p!=0 and not id_account(cfg:, s: cfg.tail(p+4).take(cfg.read_u32_le(p)))	false	refused		if p!=0 and not id_account(cfg:, s: cfg.tail(p+4).take(cfg.read_u32_le(p))): return false
+store.lsrk	149	1	p!=0 and not id_account(cfg:, s: cfg.tail(p+4).take(cfg.read_u32_le(p)))	true	refused		if p!=0 and not id_account(cfg:, s: cfg.tail(p+4).take(cfg.read_u32_le(p))): return false
+store.lsrk	154	1	!=	==	refused		if (defaults&1)!=0: m[6]=60000000000
+store.lsrk	155	1	!=	==	refused		if (defaults&2)!=0: m[7]=3600
+store.lsrk	155	1	(defaults&2)!=0	true	refused		if (defaults&2)!=0: m[7]=3600
+wire.lsrk	24	1	end==0	true	refused		if end==0: start=p
+wire.lsrk	32	1	and	or	refused		while p<end and (s[p]==13 or s[p]==10):
+wire.lsrk	32	1	p<end and (s[p]==13 or s[p]==10)	false	refused		while p<end and (s[p]==13 or s[p]==10):
+wire.lsrk	35	1	false	true	refused		if p>=end or s[p]!=10: return false
+wire.lsrk	40	1	or	and	SURVIVED	retested	if p==method or p>=end or s[p]!=32: return false
+wire.lsrk	45	1	!=	==	refused		while p<end and s[p]>32 and s[p]!=127:
+wire.lsrk	47	1	false	true	refused		if p==target or end-p<10 or s[p]!=32: return false
+wire.lsrk	47	1	!=	==	refused		if p==target or end-p<10 or s[p]!=32: return false
+wire.lsrk	47	1	p==target or end-p<10 or s[p]!=32	false	refused		if p==target or end-p<10 or s[p]!=32: return false
+wire.lsrk	48	1	!=	==	refused		if base_validate(s.tail(target).take(p-target))!=as_u64(p-target): return false
+wire.lsrk	52	1	not	(removed)	refused		"if not s.eq_at(p,b""HTTP/1.1"") and not s.eq_at(p,b""HTTP/1.0""): return false"
+wire.lsrk	55	1	p>=end or s[p]!=10	false	refused		if p>=end or s[p]!=10: return false
+wire.lsrk	55	1	!=	==	refused		if p>=end or s[p]!=10: return false
+wire.lsrk	68	1	s[p]==13	true	refused		if s[p]==13: return p+1<end and s[p+1]==10
+wire.lsrk	69	1	s[p]==10	true	refused		if s[p]==10: return true
+wire.lsrk	69	1	==	!=	refused		if s[p]==10: return true
+wire.lsrk	75	1	or	and	refused		if p==start or p==end or s[p]!=58: return false
+wire.lsrk	75	1	false	true	refused		if p==start or p==end or s[p]!=58: return false
+wire.lsrk	75	1	!=	==	refused		if p==start or p==end or s[p]!=58: return false
+wire.lsrk	75	1	==	!=	refused		if p==start or p==end or s[p]!=58: return false
+wire.lsrk	81	1	and	or	refused		while p<end and s[p]!=13 and s[p]!=10:
+wire.lsrk	82	1	==	!=	refused		if (s[p]<32 and s[p]!=9) or s[p]==127: return false
+wire.lsrk	82	1	(s[p]<32 and s[p]!=9) or s[p]==127	true	refused		if (s[p]<32 and s[p]!=9) or s[p]==127: return false
+wire.lsrk	87	1	p==end	true	refused		if p==end: return false
+wire.lsrk	93	1	"id_ci(s: name, value: b""content-length"")"	false	refused		"if id_ci(s: name, value: b""content-length""):"
+wire.lsrk	98	1	true	false	refused		length=true
+wire.lsrk	100	1	"not auth and id_ci(s: name, value: b""authorization"")"	false	refused		"if not auth and id_ci(s: name, value: b""authorization""):"
+wire.lsrk	100	1	"not auth and id_ci(s: name, value: b""authorization"")"	true	refused		"if not auth and id_ci(s: name, value: b""authorization""):"
+wire.lsrk	102	1	>=	>	SURVIVED	equivalent	"if value.len>=7 and value.eq_at(0,b""Bearer "") and base_validate(value)==as_u64(value.len):"
+wire.lsrk	102	1	and	or	refused		"if value.len>=7 and value.eq_at(0,b""Bearer "") and base_validate(value)==as_u64(value.len):"
+wire.lsrk	105	1	"not kind and id_ci(s: name, value: b""content-type"")"	false	refused		"if not kind and id_ci(s: name, value: b""content-type""):"
+wire.lsrk	115	1	or	and	refused		if not timeouts or spans.len<10: return -2
+wire.lsrk	120	1	and	or	refused		if s[i]==10 and s[i-1]==13 and s[i-2]==10 and s[i-3]==13:
+wire.lsrk	120	1	and	or	refused		if s[i]==10 and s[i-1]==13 and s[i-2]==10 and s[i-3]==13:
+wire.lsrk	120	1	s[i]==10 and s[i-1]==13 and s[i-2]==10 and s[i-3]==13	true	refused		if s[i]==10 and s[i-1]==13 and s[i-2]==10 and s[i-3]==13:
+wire.lsrk	124	1	end==0	true	refused		if end==0:
+wire.lsrk	125	1	eof or s.len>=id_max	false	refused		if eof or s.len>=id_max: return -1
+wire.lsrk	130	1	eof	true	refused		if eof: return -1
+wire.lsrk	142	1	==	!=	refused		else if code==302:
+wire.lsrk	142	1	code==302	false	refused		else if code==302:

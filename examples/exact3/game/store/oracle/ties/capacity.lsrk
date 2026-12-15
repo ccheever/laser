@@ -14,3 +14,16 @@ pub fn test_gs_short_count_storage() -> bool:
 	var data: FixedArray[u64, 39]=fixed_new()
 	if gs_charge(edit counts: data.as_mut_slice(), count: 2, n: 7): return false
 	return data.at(0)==0
+
+pub fn test_gs_missing_headers() -> bool:
+	var notes: FixedArray[u32, 7]=fixed_new()
+	var bytes: FixedArray[u32, 1]=fixed_new()
+	var data: FixedArray[u64, 1]=fixed_new()
+	let who=GsEntity(index: 1, generation: 2)
+	let tie=GsTie(at: 0, winner: who, other: who, key: GsSpan(first: 0, count: 0))
+	if gs_count_push(edit counts: data.as_mut_slice().take_mut(0)): return false
+	if gs_key_push(edit text: bytes.as_mut_slice().take_mut(0), byte: 1): return false
+	if gs_key_push(edit text: bytes.as_mut_slice(), byte: 1): return false
+	if gs_note_push(edit ties: notes.as_mut_slice().take_mut(0), tie:): return false
+	if gs_note_push(edit ties: notes.as_mut_slice(), tie:): return false
+	return notes.at(0)==0 and bytes.at(0)==0 and data.at(0)==0

@@ -270,3 +270,34 @@ pub fn test_ce_route_codec() -> bool:
 	let json=rtJson(root:, edit h: h.as_mut_slice())
 	if json==0 or not rtIs(a: json, s: b"{\x22a\x22:[\x22b\\u0008\x22]}", h: h.as_slice()): return false
 	return rtParse(src: b"[0, ", edit h: h.as_mut_slice())==0
+
+pub fn test_ce_marker_search() -> bool:
+	var markers: FixedArray[u32, 4]=fixed_new()
+	markers[1]=1
+	markers[2]=1
+	markers[3]=3
+	let m=markers.as_slice()
+	if ce_marker_index(markers: m, pc: 1)!=2 or ce_marker_index(markers: m, pc: 2)!=CE_BAD: return false
+	if ce_marker_index(markers: m, pc: 0)!=0 or ce_marker_index(markers: m, pc: 4)!=CE_BAD: return false
+	if ce_marker_bits(32765)!=0x7ffe0000 or ce_marker_bits(32766)!=0x7fff0000: return false
+	if ce_marker_bits(4294967294)!=0x7fff0000: return false
+	var steps: FixedArray[u64, 6]=fixed_new()
+	steps[0]=0x300000003
+	steps[2]=0x200000004
+	steps[4]=0x100000028
+	if ce_mark_steps(edit steps: steps.as_mut_slice(), wire: b"", markers: m)!=0: return false
+	if steps[0]!=0x300040003 or steps[2]!=0x200000004 or steps[4]!=0x100030028: return false
+	steps[0]=3
+	steps[2]=0x100000025
+	steps[4]=0x300000028
+	if ce_mark_steps(edit steps: steps.as_mut_slice(), wire: b"\x03\x25", markers: m)!=0: return false
+	return steps[0]==0x80010003 and steps[2]==0x100030025 and steps[4]==0x300040028
+
+pub fn test_ce_link_diagnostics() -> bool:
+	var steps: FixedArray[u64, 2]=fixed_new()
+	var dst: FixedArray[u8, 64]=fixed_new()
+	if ce_linked_body(s: b"\x21\x19", edit steps: steps.as_mut_slice(), edit dst: dst.as_mut_slice())!=0x100000008: return false
+	if not ce_match(s: dst.as_slice(), t: b"stdlib.t", i: 0): return false
+	let jump=b"invalid jump target 1"
+	let n=ce_linked_body(s: b"\x1d\x01\x00\x00\x00", edit steps: steps.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return n==(0x100000000+as_u64(jump.len)) and ce_match(s: dst.as_slice(), t: jump, i: 0)

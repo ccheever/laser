@@ -38,7 +38,17 @@ if len(sys.argv)==1 or sys.argv[1]=='full':
     fmt=blob(Path('fixture/plan/tables/format.json').read_bytes())
     kern=blob(Path('fixture/kernel/tables/schema.json').read_bytes())
     expected=blob(b''.join((Path('case-0')/f).read_bytes() for f in ['account_collection.rs','paged_collection.rs','collection.rs']))
-    print(f'''pub fn test_plan_env_full() -> bool:
+    print(f'''pub fn test_plan_env_short_ends() -> bool:
+	facets no_gc, fuel
+	var ends: FixedArray[u32, 2]=fixed_new()
+	ends[0]=91
+	ends[1]=92
+	var dst: Arena[u8]=arena_new(0)
+	if not dst.push(77): return false
+	if plan_collection_schema(data: {data}, regions: 3, edit dst:, edit ends: ends.as_mut_slice()): return false
+	return ends[0]==91 and ends[1]==92 and dst.len==1 and dst.at(0)==77
+
+pub fn test_plan_env_full() -> bool:
 	facets no_gc, fuel
 	var ends: FixedArray[u32, 3]=fixed_new()
 	var dst: FixedArray[u8, 16384]=fixed_new()

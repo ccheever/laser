@@ -11,3 +11,19 @@ pub fn gt_kept(texture: u64,wait: bool,edit kept: Slice[u64]) -> bool:
 @export_abi
 pub fn gt_picture(mode: u64,flags: u32) -> bool:
 	return mode!=0 and (flags&64)==0
+
+// Each reply acknowledges the previous request. Frames are resolved
+// only after all writes. An unchecked cell bypasses pending pictures.
+// Requests 1 = cells, 2 = frames, 3 = resolve pictures, 0 = finished.
+@export_abi
+pub fn gt_sync(mode: u64,flags,completed: u32,ok: bool) -> u32:
+	if not ok: return 0
+	if completed==0:
+		if gt_picture(mode:,flags:): return 2
+		return 1
+	if completed==2: return 3
+	return 0
+
+@export_abi
+pub fn gt_unchecked(flags: u32) -> u32:
+	return flags|64
