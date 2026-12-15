@@ -170,7 +170,10 @@ fn ks_build_schema(s: Slice[u8], edit image: Slice[u8], edit refs: Slice[u32], e
 	facets fuel
 	if image.len==0: return -1
 	image[0]=0
-	let end=sc_compile(s:, edit dst: image, edit refs:)
+	var end=sc_compile(s:, edit dst: image, edit refs:)
+	if end==0 and ks_skip_unknown(s:,edit stack: colors,edit key: image,edit dst: scratch):
+		image[0]=0
+		end=sc_compile(s: scratch.take(s.len),edit dst: image,edit refs:)
 	if end==0 or image[1]!=123: return -1
 	if not ks_input_metadata(image): return -1
 	let version=ks_input_field(image:, node: 1, name: b"schemaVersion")

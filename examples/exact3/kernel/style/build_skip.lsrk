@@ -1,0 +1,87 @@
+// The schema image compiler retains every field. Serde skips unknown
+// members of open structs without charging the Value recursion budget.
+// Use the shared iterative skipper when an ignored value prevents the
+// full image from being built. Keep typed members and names unchanged.
+const KS_SCHEMA_ROOT_KEYS: Slice[u8]=b"nodeTypes opcodes props styles enums schemaVersion ariaRoles symbols symbolAliases symbolGlyphs materials buttonStyles colors textStyleBodies textStyles lengths lengthRamps metrics scale controls roles"
+const KS_SCHEMA_STYLE_KEYS: Slice[u8]=b"hosts bit field codec admitsAuto refusesPercent layout text inherited default keywords ends rare cold separate capability"
+
+// 0 skips this value, 1 preserves it, 2..7 descend into a typed object.
+// An extra 8 marks a list of these objects.
+fn ks_skip_kind(parent: u32, key: Slice[u8]) -> u32:
+	if parent==2:
+		let slot=sc_word_index(list: KS_SCHEMA_ROOT_KEYS,s: key)
+		if slot==SC_NONE: return 0
+		if slot<2: return 11
+		if slot==2: return 12
+		if slot==3: return 13
+		if slot==4: return 6
+	else if parent==3:
+		if sc_word_index(list: b"id name",s: key)==SC_NONE: return 0
+	else if parent==4:
+		if sc_word_index(list: b"image_hint id name kind measure styleable",s: key)==SC_NONE: return 0
+	else if parent==5:
+		let slot=sc_word_index(list: KS_SCHEMA_STYLE_KEYS,s: key)
+		if slot==SC_NONE: return 0
+		if slot==0: return 16
+	else if parent==6: return 7
+	else if parent==7:
+		if sc_word_index(list: b"values default refused",s: key)==SC_NONE: return 0
+	else if parent==8:
+		if sc_word_index(list: b"host on fidelity why",s: key)==SC_NONE: return 0
+	return 1
+
+fn ks_skip_unknown(s: Slice[u8],edit stack: Slice[u8],edit key: Slice[u8],edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if s.len>dst.len or not sc_utf8(s): return false
+	let end=base_ignore(s:,start: 0,edit stack:)
+	if end<0 or base_skip_ws(s:,at: as_u32(end))!=s.len: return false
+	var p=base_skip_ws(s:,at: 0)
+	if p==s.len or s[p]!=123: return false
+	for i in 0..<s.len:
+		dst[i]=s[i]
+	// Only the typed path is stacked here. Its longest chain is
+	// Schema, styles, StyleRow, hosts, StyleHostRow.
+	var path: FixedArray[u32,5]=fixed_new()
+	path[0]=2
+	var depth: u32=1
+	var changed=false
+	p+=1
+	while depth!=0:
+		p=base_skip_ws(s:,at: p)
+		if p==s.len: return false
+		if s[p]==125 or s[p]==93:
+			depth-=1
+			p+=1
+			continue
+		if s[p]==44:
+			p+=1
+			continue
+		let parent=path[depth-1]
+		var kind: u32=0
+		if parent>8:
+			kind=parent-8
+		else:
+			if s[p]!=34: return false
+			let word=sc_json_string(s:,start: p+1,edit dst: key,at: 0)
+			if word.a==0: return false
+			kind=ks_skip_kind(parent:,key: key.take(word.b))
+			let colon=base_skip_ws(s:,at: word.a)
+			if colon==s.len: return false
+			p=base_skip_ws(s:,at: colon+1)
+			if p==s.len: return false
+		if kind>1 and ((kind>8 and s[p]==91) or (kind<=8 and s[p]==123)):
+			if depth==5: return false
+			path[depth]=kind
+			depth+=1
+			p+=1
+		else:
+			let limit=base_ignore(s:,start: p,edit stack:)
+			if limit<0: return false
+			let next=as_u32(limit)
+			if kind==0:
+				dst[p]=48
+				for i in p+1..<next:
+					dst[i]=32
+				changed=true
+			p=next
+	return changed

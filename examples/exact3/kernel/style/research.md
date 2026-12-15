@@ -809,3 +809,20 @@ The remaining 15 groups have published interfaces and no landed
 directories here. The generated methods need their typed row operations,
 storage lifetimes and relative values. Full diagnostic and grammar
 coverage still needs the reexports and unported CSS parsers.
+
+## Update 3 and the environment group
+
+[observed] At 2f0700f0 direct imports in the provider and consumer
+allow typed arguments and results in both backends. A first probe
+still asserted `built["modules"]==3` and raised AssertionError after
+adding the echo module. Four modules now exercise all 125 shared
+records. Sibling staging is still needed for parent-relative paths.
+
+[observed] See environment/research.md for the two failed checks and
+their corrections. The generated parser comparisons cover 15 entries
+and separately one million raw schemas. In the first passing standalone
+run the schema example accepted 165,718 and refused 834,282. Skipping
+each reachable binding individually distinguished 64 entries. This
+extends the previous differential controls to the actual adapter paths.
+The iterator in build_skip.lsrk uses base 005 for unknown values. The
+63/64 ignored-member boundary in the earlier probe now matches.
