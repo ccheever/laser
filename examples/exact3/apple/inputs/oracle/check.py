@@ -130,6 +130,7 @@ def main():
     if mode in ('full','integrate'):
         diff['linked_rust']=linked.compare(run,tree,root)
         flags,libs=linked.libraries(run,tree,'exact-apple-inputs')
+        diff['module_transitions']=owned.leases(tree,root,flags,libs,run)
         diff['canvas']=canvas.compare(run,tree,root,flags,libs)
         diff['generated']=fixture.compare(tree,root,run,flags,libs)
         stage='3'

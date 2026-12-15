@@ -7,20 +7,16 @@ def patch(dst):
     with (dst/'lib.rs').open('a') as lib: lib.write('mod session_k;\n')
     p=dst/'worker_modules.rs'
     s=p.read_text().replace("live: BTreeMap<u64, (CapabilityInfo, bool)>,",
-        "state:[u32;2], live:Vec<u64>, tracking:Vec<u64>, stamps:Vec<Option<CapabilityInfo>>,")
+        "state:[u32;2], live:Vec<u64>, tracking:Vec<u64>, stamps:Vec<crate::k::EaCapabilityInfo>,")
     a=s.index('let live = &mut meta.appkit.modules.live;')
     b=s.index('        let capability = WorkerCapability',a)
     s=s[:a]+"""let p=&mut meta.appkit.modules;
             let (id,finish)=match answer {Answer::Sample(i)=>(i,false),Answer::Finish(i)=>(i,true)};
-            let mut slot=[0];
-            if !crate::k::ai_answer(&mut p.state,&mut p.live,id,finish,body.is_some(),&mut slot).unwrap(){
-                return false
-            }
-            let stamp=&mut p.stamps[usize::try_from(slot[0]).unwrap()];
-            if finish {stamp.take().unwrap()} else {stamp.as_ref().unwrap().clone()}
+            let Some(info)=reply_stamp(p,id,finish,body.is_some()) else {return false};
+            info
         };
 """+s[b:]
-    p.write_text(s)
+    p.write_text(s+Path('oracle/adapter/stamps.rs').read_text())
     p=dst/'worker_mac.rs'
     s=p.read_text()
     s=s.replace('BTreeMap<u32, (f64, f64)>','InputRows')

@@ -2,7 +2,8 @@
 from pathlib import Path
 import re,shutil,tempfile
 
-graphs={'carrier': ([], ['ai_retire'], 'carrier'),
+graphs={'leases': ([], ['EaCapabilityInfo','ai_live','ai_erase','ai_modules','ai_answer'], 'leases'),
+        'carrier': ([], ['ai_retire'], 'carrier'),
         'errors': ([], [], 'errors'),
         'collections': (['rows','maps'], ['ai_edit'], 'rows'),
         'names': (['types'], ['ai_projection'], 'names')}
@@ -26,7 +27,7 @@ def stage(work,body=None,only=None):
         if body is None:
             context=''.join(Path(n).read_text()+'\n' for n in Path('order').read_text().splitlines())
             for dep in deps:
-                declarations.append(re.search(r'^(?:@export_abi\n)?(?:pub )?(?:fn|const) '+dep+r'\b.*\n(?:\t.*\n)*',context,re.M)[0])
+                declarations.append(re.search(r'^(?:@export_abi\n)?(?:pub )?(?:fn|const|record) '+dep+r'\b.*\n(?:\t.*\n)*',context,re.M)[0])
     return '\n'.join(imports+declarations+[body or ''])
 
 def replay(name,root,laser,run):
@@ -84,4 +85,21 @@ def routes(tree,root,run):
         root/'routes.rs','-L',root,'-lstatic=inputs','-o',root/'routes')
     count=int(run(root/'routes'))
     assert count>=50000
+    return count
+
+def leases(tree,root,flags,libs,run):
+    from adapter.install import install
+    installed=install(tree,root)
+    for label,directory in [('stock',tree/'apple/inputs'),('mixed',installed)]:
+        source=(directory/'worker_modules.rs').read_text()
+        a=source.index('#[derive(Default)]\npub(super) struct Projection')
+        b=source.index('#[derive(Clone, Copy, Debug)]',a)
+        defs=source[a:b]
+        if label=='mixed': defs+=Path('oracle/adapter/stamps.rs').read_text()
+        (root/(label+'_leases.rs')).write_text(defs)
+    shutil.copyfile('oracle/leases.rs',root/'leases.rs')
+    run('rustc','--edition=2021','-O',*flags,'--extern','exact_engine_api='+libs['exact_engine_api'],
+        root/'leases.rs','-L',root,'-lstatic=inputs','-o',root/'leases')
+    count=int(run(root/'leases'))
+    assert count>=100000
     return count
