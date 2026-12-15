@@ -1,6 +1,7 @@
 use exact_macos::MacosAppConfig;
 include!("names.rs");
 include!("emit.rs");
+include!("links.rs");
 include!("private.rs");
 
 fn hex(bytes: &[u8]) -> String {
@@ -9,6 +10,7 @@ fn hex(bytes: &[u8]) -> String {
 
 fn main() {
     let dir = std::env::args().nth(1).unwrap();
+    links();
     emit_cases(&mut std::fs::File::create("emit.tsv").unwrap());
     for slug in names(Path::new(&dir)) {
         let config = MacosAppConfig::defaults_for(&slug);

@@ -22,3 +22,8 @@ fn mac_contains(names, value: Slice[u8]) -> bool:
 		if size==value.len and names.eq_at(at,value): return true
 		at+=size
 	return false
+
+fn mac_start(n: u64, size: u32) -> u32:
+	facets no_gc
+	if n>=as_u64(size): return size
+	return as_u32(n)

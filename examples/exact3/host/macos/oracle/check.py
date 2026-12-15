@@ -47,13 +47,13 @@ def oracle():
                 if name.endswith(('.rlib', '.dylib', '.so')):
                     libs[row['target']['name']] = Path(name)
                     dirs.add(Path(name).parent)
-    for file in ('names.rs', 'emit.rs', 'harvest.rs'):
-        shutil.copyfile(Path('oracle', file), work / file)
+    for file in ('names.rs', 'emit.rs', 'harvest.rs', 'links.rs', 'vary.rs', 'adapter/flags.rs'):
+        shutil.copyfile(Path('oracle', file), work / Path(file).name)
     private = ['calls','reader','native_views','launch','updates']
     (work/'private.rs').write_text(''.join(
         f'#[path={json.dumps(str(rust / "host/macos/src" / (m+".rs")))}] mod {m};\n'
         for m in private))
-    args = ['rustc', '--edition=2021', 'harvest.rs', '-o', 'harvest']
+    args = ['rustc', '--edition=2021', 'harvest.rs', '-o', 'harvest', '-Lnative=.', '-lstatic=mac']
     for lib in ['contract','exact_apple_tool','exact_core_plan','exact_js_ts_build','exact_plan',
                 'exact_schema','exact_pkg_webview','serde_json']:
         args += ['--extern', f'{lib}={libs[lib]}']
@@ -62,6 +62,14 @@ def oracle():
         args += ['-L', f'dependency={path}']
     run(*args)
     output = run('./harvest', rust / 'host/macos')
+    for file in [*work.glob('case*.*'), work/'links.tsv']:
+        path = Path('oracle') / file.name
+        if 'record' in sys.argv:
+            path.write_bytes(file.read_bytes())
+        assert file.read_bytes() == path.read_bytes()
+    if 'native' in sys.argv:
+        print('native differential', (work/'link_count').read_text())
+        return 0
     target = Path('oracle/names.tsv')
     if 'record' in sys.argv:
         target.write_text(output)
@@ -78,13 +86,13 @@ def oracle():
 def source():
     paths = Path('order').read_text().split()
     if 'KMUTATE_ROOT' in env:
-        return '\n'.join(Path(p).read_text() for p in paths)
+        return '\n'.join(Path(p).read_text().replace('from "fields.lsrk" import base_Decimal, base_Width','') for p in paths)
     latest = max(Path('../../base/snapshot').glob('[0-9]*'))
     for path in Path('vendor/base').glob('*.lsrk'):
         if path.read_bytes() != (latest / path.name).read_bytes():
             raise ValueError(f'stale vendor file {path}')
         print(path, 'base', latest.name)
-    return '\n'.join(Path(p).read_text() for p in paths)
+    return '\n'.join(Path(p).read_text().replace('from "fields.lsrk" import base_Decimal, base_Width','') for p in paths)
 
 
 def build(code):
@@ -122,6 +130,7 @@ def main():
             raise SystemExit(1)
         return
     count = oracle()
+    if "native" in sys.argv: return
     result = replay(code)
     assert result['passed'] >= count
     mutations = {}
@@ -130,7 +139,7 @@ def main():
         mutations[original] = replay(code.replace(original, change), True)['failed']
     evidence = dict(rust=env['EXACT3_PIN'], compiler=env['LASER_PIN'], rustc=run('rustc', '--version').strip(),
                     host=platform.platform(), commands=commands, rung1=lean,
-                    rung2=dict(generated=generated, names=count, replay=result, refused=mutations,
+                    rung2=dict(native_links=int((work/'link_count').read_text()), generated=generated, names=count, replay=result, refused=mutations,
                                emitter_cases=len(Path('oracle/emit.tsv').read_text().splitlines()),
                                sweeps={p.stem: len(p.read_text().splitlines())-1
                                        for p in sorted(Path("oracle").glob("*-mutations.tsv"))}),

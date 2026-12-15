@@ -8,8 +8,8 @@ from replay import tests
 
 name = sys.argv[1]
 cases = []
-for case in tests():
-    if name == 'bytes' and 'test_mac_' in case and 'name_case' not in case:
+for case in tests(core=True):
+    if name == 'bytes' and 'test_mac_' in case and 'name_case' not in case and 'test_mac_links' not in case:
         cases.append(case)
     elif f'test_mac_{name}_' in case or (name == 'launch' and 'test_mac_valid_' in case):
         cases.append(case)

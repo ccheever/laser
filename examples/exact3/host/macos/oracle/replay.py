@@ -5,7 +5,7 @@ def literal(data):
     return 'b"' + ''.join(f'\\x{b:02x}' for b in data) + '"'
 
 
-def tests():
+def tests(core=False):
     yield '''
 fn mac_name_case(s, expected: Slice[u8]) -> bool:
 	facets fuel
@@ -69,4 +69,56 @@ pub fn test_mac_invalid_utf8() -> bool:
 	if need!={len(value)}: return false
 	let n={call}edit dst: buf.as_mut_slice())
 	return n==need and buf.as_slice().eq_at(0,{literal(value)})
+'''
+    yield '''
+pub fn test_mac_valid_truncated() -> bool:
+	facets fuel
+	if mac_launch_valid(b"\\x01\\x00\\x00"): return false
+	if mac_launch_valid(b"\\x02\\x00\\x00\\x00a"): return false
+	if mac_launch_valid(b"\\xff\\xff\\xff\\xff"): return false
+	if mac_contains(names: b"\\x01",value: b""): return false
+	if mac_contains(names: b"\\x01\\x00\\x00\\x00",value: b""): return false
+	if not mac_contains(names: b"\\x00\\x00\\x00\\x00",value: b""): return false
+	return true
+'''
+    for row in Path('oracle/emit.tsv').read_text().splitlines():
+        name, valid, data, _, value = row.split('\t')
+        if name == 'launch' and bytes.fromhex(data).endswith(b'apple'):
+            expected = bytes.fromhex(value)
+            end = expected.index(b'AppleLaunch.self')
+            yield f'''pub fn test_mac_valid_boundary() -> bool:
+	facets fuel
+	var buf: FixedArray[u8, {end}]=fixed_new()
+	let n=mac_launch(names: {literal(bytes.fromhex(data))}, edit dst: buf.as_mut_slice())
+	return n=={len(expected)} and buf.as_slice().eq_at(0,{literal(expected[:end])})
+'''
+    yield '''
+pub fn test_mac_bytes_limits() -> bool:
+	facets fuel
+	var buf: FixedArray[u8,3]=fixed_new()
+	if mac_start(n:4294967297, size:3)!=3: return false
+	if mac_start(n:2, size:3)!=2: return false
+	if mac_append(edit dst:buf.as_mut_slice(), n:1, value:b"XYZ")!=4: return false
+	if buf[1]!=0: return false
+	if mac_append(edit dst:buf.as_mut_slice(), n:1, value:b"XY")!=3: return false
+	return buf.as_slice().eq_at(1,b"XY")
+'''
+    if not core: yield from link_cases()
+
+def link_cases():
+    for index in [0,1]:
+        prefix = Path(f'oracle/case{index}')
+        flags = literal(prefix.with_suffix('.bits').read_bytes())
+        weights = prefix.with_suffix('.weights').read_bytes()
+        assign = ''.join(f'\tw[{i//4}]={int.from_bytes(weights[i:i+4],"little")}\n'
+                         for i in range(0,len(weights),4))
+        for header, extension in [('true','.h'),('false','.swift')]:
+            data = prefix.with_suffix(extension).read_bytes()
+            args = f'header:{header}, flags:{flags}, weights:w.as_slice(), names:b"", sources:b"", delivery:false, ibex:{str(index==1).lower()}'
+            yield f'''pub fn test_mac_links_{index}_{header}() -> bool:
+	facets fuel
+	var buf: FixedArray[u8,{len(data)}]=fixed_new()
+	var w: FixedArray[u32,{len(weights)//4}]=fixed_new()
+{assign}	let n=mac_links({args}, edit dst:buf.as_mut_slice())
+	return n=={len(data)} and buf.as_slice().eq_at(0,{literal(data)})
 '''

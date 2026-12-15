@@ -6,3 +6,13 @@ native_views.lsrk
 reader.lsrk
 calls.lsrk
 launch.lsrk
+vendor/base/fields.lsrk
+vendor/base/number.lsrk
+weights.lsrk
+select.lsrk
+links_optional.lsrk
+links_desktop.lsrk
+captured.lsrk
+links.lsrk
+validate.lsrk
+workspace.lsrk

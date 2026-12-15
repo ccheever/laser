@@ -1,5 +1,5 @@
 #[allow(unused_imports)]
-mod k {
+pub(crate) mod k {
     include!("mac.rs");
 }
 
@@ -30,41 +30,25 @@ fn pack(names: &[String]) -> Vec<u8> {
     data
 }
 
-pub(crate) fn hooks(delivery: bool, ibex: bool) -> String {
-    render(|buf| k::mac_updates(delivery, ibex, buf))
-}
-
-pub(crate) fn native_views(s: &SelectedPlan, h: &mut String, swift: &mut String) {
-    let part = |header| render(|buf| k::mac_native_views(header, s.archive_plan.app_modules,
-        s.worker_engine, s.native_views, buf));
-    h.push_str(&part(true));
-    swift.push_str(&part(false));
-}
-
-pub(crate) fn reader(s: &SelectedPlan, h: &mut String, swift: &mut String) {
-    let part = |header| render(|buf| k::mac_reader(header, s.webview, s.worker_engine, buf));
-    h.push_str(&part(true));
-    swift.push_str(&part(false));
-}
-
-pub(crate) fn calls(s: &SelectedPlan, h: &mut String, swift: &mut String) {
-    let a = &s.archive_plan;
-    let sources = pack(&a.mac_store_sources);
-    let part = |header| render(|buf| k::mac_calls(header, s.worker_engine, a.mac_store.is_some(),
-        a.ibex_carrier, s.workspace, a.app_modules, &sources, buf));
-    h.push_str(&part(true));
-    swift.push_str(&part(false));
-}
-
-pub(crate) fn launch(names: &[String], swift: &mut String) {
-    let names = pack(names);
-    swift.push_str(&render(|buf| k::mac_launch(&names, buf)));
-}
-
 pub(crate) fn validate_launch(names: &[String]) -> Result<(), String> {
     if k::mac_launch_valid(&pack(names)).unwrap() {
         Ok(())
     } else {
         Err("launch must list distinct module names matching [a-z][a-z0-9]*".into())
     }
+}
+
+include!("flags.rs");
+
+pub fn emit_links(s: &SelectedPlan) -> (String, String) {
+    emit_with_updates(s, false, s.archive_plan.ibex_carrier)
+}
+
+pub(crate) fn emit_with_updates(s: &SelectedPlan, delivery: bool, ibex: bool) -> (String, String) {
+    let bits = flags(s);
+    let names = pack(&s.launch);
+    let sources = pack(&s.archive_plan.mac_store_sources);
+    let part = |header| render(|buf| k::mac_links(header, &bits, &s.worker_font_weights,
+        &names, &sources, delivery, ibex, buf));
+    (part(true), part(false))
 }

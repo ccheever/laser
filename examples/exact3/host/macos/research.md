@@ -50,3 +50,25 @@ reader.lsrk with the Mac script policy applied. These inputs are constant
 at this pin. Any replacement must still match the unmodified emitters.
 No host file is opened by K during generation. Repeated sizing and copying
 are extra costs, especially for Swift. Timing above covers names only.
+
+## Whole link generation
+
+The joined K sources emit the two files from immutable selected-plan facts.
+The projection order lives in oracle/adapter/flags.rs. All 257 native pairs
+matched the linked reference byte for byte, including the all-on and
+all-off plans and a seeded mixture with computed and literal font weights.
+Two representative pairs also replay on every K arm. The compact native
+mutation screen compares lengths and FNV checksums of those same 514
+outputs. The normal oracle always compares full bytes before recording a
+checksum. The random flags stress combinations beyond admitted plans.
+They cannot measure whether plan selection itself is correct.
+
+Local stand-ins include the Apple tool captured clock and shown bindings,
+header fragments, clipboard and carrier declarations, scene flag constants,
+web policy, schema and contract constants, and static Swift source fragments
+included by the pinned emitters. These are fixed in K at this pin. The build
+uses no Rust source to recover them. Number formatting is from base 006.
+The projected archive piece and the input object graphs are still Rust.
+A native scroll precondition failed even on the stock test binary. An early
+CLI run hit a Unix socket path limit under the nested target directory.
+Use the shorter scratch parent for subprocess temporary directories.

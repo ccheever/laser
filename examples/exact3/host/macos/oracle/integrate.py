@@ -14,7 +14,9 @@ def replace(path, start, end, text):
 
 
 def overlay(rust, work):
-    root = work / 'exact'
+    root = work.parent / 'integration-tree'
+    if root.exists():
+        shutil.rmtree(root)
     shutil.copytree(rust, root, symlinks=True, ignore=shutil.ignore_patterns('.git', 'target'))
     crate = root / 'host/macos'
     src = crate / 'src'
@@ -25,21 +27,29 @@ def overlay(rust, work):
             '    pub fn executable_name(&self) -> String {\n        crate::adapter::executable(&self.name)')
     with (src / 'lib.rs').open('a') as f:
         print('\nmod adapter;', file=f)
-    replace(src / 'links.rs', '#[path = "updates.rs"]', 'use crate::build',
-            'use crate::adapter as updates;\n')
-    (src / 'native_views.rs').write_text('pub(crate) use crate::adapter::native_views as emit;\n')
+    shutil.copyfile('oracle/adapter/flags.rs', src / 'flags.rs')
+    replace(src / 'lib.rs', 'mod links_desktop;', 'pub mod package;', '')
+    (src / 'links.rs').write_text(
+        'pub use crate::adapter::emit_links;\\n'
+        'pub(crate) use crate::adapter::emit_with_updates;\\n'
+        'pub(crate) const IMAGE_PIXELS: &str = include_str!("../../../apple/image-pipeline/ImagePixels.swift");\\n')
     for name in ('reader', 'calls', 'launch'):
         path = src / (name+'.rs')
-        path.write_text(path.read_text().split('pub(crate) fn emit(')[0] +
-                        f'pub(crate) use crate::adapter::{name} as emit;\n')
+        path.write_text(path.read_text().split('pub(crate) fn emit(')[0])
     replace(src / 'launch.rs', 'pub(crate) fn validate(', 'pub(crate) fn sources(',
-            'pub(crate) use crate::adapter::validate_launch as validate;\n')
+            'pub(crate) use crate::adapter::validate_launch as validate;\\n')
+    replace(src / 'select.rs', '    pub(crate) fn collects_menu_rows(', '\\n}\\n',
+            '    pub fn segmented_controls(&self) -> bool {\\n'
+            '        crate::adapter::k::mac_segments(self.tab_strips, self.radio_strips).unwrap()\\n    }')
+    replace(src / 'select.rs', '    let worker_engine = config.worker_engine', '    let listens =',
+            '    let worker_engine = crate::adapter::k::mac_worker(config.worker_engine, release, scroll, '
+            'no_std, virtual_lists, config.workspace.is_some()).unwrap();\\n')
     return root
 
 
 def integration(rust, work, scratch):
     tree = overlay(rust, work)
-    env = dict(os.environ, MAC_K_DIR=str(work), CARGO_NET_OFFLINE='true', RUST_TEST_THREADS='2')
+    env = dict(os.environ, MAC_K_DIR=str(work), TMPDIR=str(Path(os.environ['CARGO_TARGET_DIR']).parent), CARGO_NET_OFFLINE='true', RUST_TEST_THREADS='2')
     results = {}
     for package in ['exact-macos', 'exact-cli']:
         args = ['cargo', 'test', '--offline', '--locked', '--no-fail-fast', '-p', package]
@@ -54,7 +64,9 @@ def integration(rust, work, scratch):
             record[field] = sum(int(c[i]) for c in counts)
         if result.returncode:
             record['failures'] = re.findall(r'^test (.+) \.\.\. FAILED$', text, re.M)
-            record['tail'] = text[-1800:].replace(str(tree), '$OVERLAY').replace(str(scratch), '$SCRATCH')
+            record['diagnostics'] = [line.replace(str(tree), '$OVERLAY').replace(str(scratch), '$SCRATCH')
+                                     for line in text.splitlines() if 'Precondition failed:' in line
+                                     or line.startswith(('error:', 'error[', 'assertion failed:'))][:40]
         print(record, flush=True)
         results[package] = record
     return results
