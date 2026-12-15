@@ -17,6 +17,9 @@ pub fn web_draw_can_share_data(draw,world,motion,media,share: bool) -> bool:
 @export_abi
 pub fn web_draw_admits(names,name: Slice[u8],node: u8,has: bool) -> i64:
 	if node!=10 or not has: return -1
+	return web_draw_name_slot(names:,name:)
+
+fn web_draw_name_slot(names,name: Slice[u8]) -> i64:
 	if not web_draw_text(name): return -2
 	let drawings=WebDrawings(by_name: 0,carrier: 0)
 	var pos=drawings.by_name

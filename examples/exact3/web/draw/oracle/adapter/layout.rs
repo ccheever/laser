@@ -35,7 +35,7 @@ impl Layout {
     pub fn from_contract(entry: &Path, name: &str) -> Result<Self, String> {
         let (plan, map) = contract::compile_path_mapped_with_omissions(entry, false)
             .map_err(|errors| contract::format_compile_errors(&errors))?;
-        Self::selected(&plan, &map, |n| n == name)?
+        Self::selected(&plan, &map, [name])?
             .pop()
             .map(|(_, v)| v)
             .ok_or_else(|| selected_text(name.as_bytes(), entry.to_string_lossy().as_bytes(), 4, 0))
@@ -43,31 +43,26 @@ impl Layout {
     pub fn rust(&self) -> String {
         text(result(|info, dst| k::web_layout_rust(&self.raw, info, dst)).0)
     }
-    pub(crate) fn selected(
+    pub(crate) fn selected<'a>(
         plan: &Plan,
         map: &SourceMap,
-        selected: impl Fn(&str) -> bool,
+        selected: impl IntoIterator<Item = &'a str>,
     ) -> Result<Vec<(String, Self)>, String> {
+        let mut chosen = Vec::new();
+        for name in selected {
+            wire::bytes(&mut chosen, name.as_bytes());
+        }
         let mut input = Vec::new();
         for (i, surface) in plan.surfaces.iter().enumerate() {
             let name = plan.str(surface.name);
-            if !selected(name) {
-                continue;
-            }
             wire::bytes(&mut input, name.as_bytes());
             let signature = map.surface_signature(SurfacesId(i as u32));
-            input.push(
-                if surface.mode == SurfaceArgsMode::Named && surface.args.len != 0 {
-                    1
-                } else if signature.is_none() {
-                    2
-                } else {
-                    0
-                },
-            );
+            input.push((surface.mode == SurfaceArgsMode::Named) as u8);
+            input.extend(surface.args.len.to_le_bytes());
+            input.push(signature.is_some() as u8);
             wire::bytes(&mut input, &wire::wire(signature.unwrap_or_default()));
         }
-        let (data, meta) = result(|info, dst| k::web_draw_select_calls(&input, info, dst));
+        let (data, meta) = result(|info, dst| k::web_draw_select_calls(&input, &chosen, info, dst));
         if meta[0] != 0 {
             return Err(text(data));
         }

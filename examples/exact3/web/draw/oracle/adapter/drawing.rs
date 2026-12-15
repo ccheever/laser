@@ -135,7 +135,7 @@ impl Drawings {
         };
         step("", "", 0, manifest.is_object() as u32, 0)?;
         let rows = manifest.as_object().unwrap();
-        let layouts = Layout::selected(plan, map, |n| rows.contains_key(n))?;
+        let layouts = Layout::selected(plan, map, rows.keys().map(String::as_str))?;
         let mut data = Vec::new();
         for (slot, (name, layout)) in layouts.into_iter().enumerate() {
             let name = name.as_str();
@@ -229,9 +229,10 @@ impl Drawings {
         let mut route = Plan::new(plan);
         route.facts.route_arms = Some(crate::regions::selection(plan, runner));
         route.nodes.iter().any(|node| {
+            let slot = self.slot(plan, &node);
             k::web_draw_on_route(
-                self.slot(plan, &node),
-                crate::regions::included(&route, node.parent, node.arm),
+                slot,
+                slot >= 0 && crate::regions::included(&route, node.parent, node.arm),
             )
             .unwrap()
         })

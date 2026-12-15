@@ -71,16 +71,18 @@ pub fn test_web_draw_request_order() -> bool:
 pub fn test_web_draw_select() -> bool:
 	var dst: FixedArray[u8,100]=fixed_new()
 	var info: FixedArray[u32,1]=fixed_new()
-	let row=b"\x01\x00\x00\x00b\x00\x01\x00\x00\x00\x00"
+	let chosen=b"\x01\x00\x00\x00a\x01\x00\x00\x00b"
+	let row=b"\x01\x00\x00\x00b\x00\x00\x00\x00\x00\x01\x01\x00\x00\x00\x00"
 	let expected=b"\x01\x00\x00\x00a\x01\x00\x00\x00\x01\x01\x00\x00\x00b\x01\x00\x00\x00\x00"
 	var data: Arena[u8]=arena_new(0)
+	if not web_draw_put(edit buf: data,s: b"\x01\x00\x00\x00c\x01\x01\x00\x00\x00\x00\x00\x00\x00\x00"): return false
 	if not web_draw_put(edit buf: data,s: row): return false
 	if not web_draw_put(edit buf: data,s: row): return false
-	if not web_draw_put(edit buf: data,s: b"\x01\x00\x00\x00a\x00\x01\x00\x00\x00\x01"): return false
-	let n=web_draw_select_calls(s: data.as_slice(),edit info: info.as_mut_slice(),edit dst: dst.as_mut_slice())
-	if n!=20 or info[0]!=0 or not dst.as_slice().eq_at(0,expected): return false
-	if not web_draw_put(edit buf: data,s: b"\x01\x00\x00\x00b\x00\x01\x00\x00\x00\x01"): return false
-	let m=web_draw_select_calls(s: data.as_slice(),edit info: info.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if not web_draw_put(edit buf: data,s: b"\x01\x00\x00\x00a\x00\x00\x00\x00\x00\x01\x01\x00\x00\x00\x01"): return false
+	let n=web_draw_select_calls(s: data.as_slice(),chosen:,edit info: info.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if n!=20 or info[0]!=0 or not web_draw_matches(s: dst.as_slice(),at: 0,word: expected): return false
+	if not web_draw_put(edit buf: data,s: b"\x01\x00\x00\x00b\x00\x00\x00\x00\x00\x01\x01\x00\x00\x00\x01"): return false
+	let m=web_draw_select_calls(s: data.as_slice(),chosen:,edit info: info.as_mut_slice(),edit dst: dst.as_mut_slice())
 	return m>0 and info[0]==5 and dst.as_slice().eq_at(0,b"Drawer b: argument 1: call type string, first call type number")
 
 pub fn test_web_draw_unknown_global() -> bool:
@@ -168,7 +170,7 @@ pub fn test_web_draw_invalid_selection() -> bool:
 	var dst: FixedArray[u8,100]=fixed_new()
 	var info: FixedArray[u32,1]=fixed_new()
 	let row=b"\x01\x00\x00\x00x\x03\x01\x00\x00\x00\x00"
-	return web_draw_select_calls(s: row,edit info: info.as_mut_slice(),edit dst: dst.as_mut_slice())==-3
+	return web_draw_select_calls(s: row,chosen: b"",edit info: info.as_mut_slice(),edit dst: dst.as_mut_slice())==-3
 
 pub fn test_web_draw_effect_before_path() -> bool:
 	var job: FixedArray[u64,4]=fixed_new()
@@ -190,3 +192,14 @@ pub fn test_web_draw_needle() -> bool:
 	if web_draw_equal(a: b"same length",b: b"same lengt!"): return false
 	if web_draw_admits(names: b"\x01\x00\x00\x00a",name: b"b",node: 10,has: true)!=-1: return false
 	return web_draw_matches(s: bytes,at: 4,word: bytes.take(0))
+
+pub fn test_web_draw_named_args() -> bool:
+	var dst: FixedArray[u8,100]=fixed_new()
+	var info: FixedArray[u32,1]=fixed_new()
+	let chosen=b"\x01\x00\x00\x00x"
+	let named=b"\x01\x00\x00\x00x\x01\x01\x00\x00\x00\x00\x00\x00\x00\x00"
+	let missing=b"\x01\x00\x00\x00x\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	if web_draw_select_calls(s: named,chosen:,edit info: info.as_mut_slice(),edit dst: dst.as_mut_slice())<=0: return false
+	if info[0]!=5 or not dst.as_slice().eq_at(0,b"Drawer x: use positional surface arguments"): return false
+	if web_draw_select_calls(s: missing,chosen:,edit info: info.as_mut_slice(),edit dst: dst.as_mut_slice())<=0: return false
+	return info[0]==5 and dst.as_slice().eq_at(0,b"Drawer x: missing a checked Contract signature")
