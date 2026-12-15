@@ -9,8 +9,8 @@ rust = Path(os.environ.get("RUST_TREE", ".")).resolve()
 pin = here/"oracle/compiler-pin"
 def digest():
     return hashlib.sha256(Path(laser).read_bytes()).hexdigest()
-evidence = dict(exact3="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-                laser=os.environ.get("K_PIN",pin.read_text().strip()), host=platform.platform(), commands=[])
+evidence = dict(exact3=os.environ.get("EXACT3_PIN"),
+                laser=os.environ.get("K_PIN") or os.environ.get("LASER_PIN"), host=platform.platform(), commands=[])
 
 def run(*args, cwd=out, fail=False):
     cmd = list(map(str,args))
@@ -50,7 +50,6 @@ def harvest():
     run("rustc",*args,out/"lengths.rs","-o",out/"lengths",cwd=rust)
     raw+=run("./lengths")
     (out/"answers.txt").write_text(raw)
-    if "record" in sys.argv: Path("oracle/answers.txt").write_text(raw)
     assert raw==Path("oracle/answers.txt").read_text()
     return raw
 
@@ -136,9 +135,12 @@ def check():
         return
     Path(out/"tree.lsrk").write_text(src)
     evidence["compiler_sha256"]=digest()
-    evidence["compiler_commit"]=os.environ.get("K_PIN",os.environ.get("LASER_PIN",pin.read_text().strip()))
+    evidence["compiler_commit"]=evidence["laser"]
     assert pin.read_text().strip()==evidence["compiler_commit"]==evidence["laser"]
+    if "KPORT" in os.environ:
+        assert (Path(os.environ["KPORT"])/"compiler-pin").read_text().strip()==evidence["compiler_commit"]
     if not "build" in sys.argv:
+        assert evidence["exact3"]=="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
         evidence["rustc"]=run("rustc","--version",cwd=rust).strip()
         assert evidence["rustc"].startswith("rustc 1.100.1 ")
     evidence["rung1"]={}
