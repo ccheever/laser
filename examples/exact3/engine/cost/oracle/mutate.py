@@ -44,7 +44,7 @@ mutations=[
  ('same','not frames or','not frames and'),
  ('font','factor: f32=0.8','factor: f32=0.7'),
  ('font','f64(trunc+1)','f64(trunc+2)'),
- ('font','u32_to_f64(text.len)','u32_to_f64(count)'),
+ ('font','u32_to_f64(bytes)','u32_to_f64(count)'),
  ('styled','offer==2: w=', 'offer==1: w='),
  ('summary','dst[column*3+2]=minimum','dst[column*3+2]=0'),
  ('summary','value.ns+%pairs','value.ns-%pairs'),
