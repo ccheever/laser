@@ -6,7 +6,9 @@
 **Author:** Codex
 **Date:** 2026-12-15
 
-## Names
+## First checkpoint and original measurements
+
+### Names
 
 [observed] The initial checkpoint implements the two case conversions in
 names.lsrk. The base 006 Unicode tables supply per-scalar expansion.
@@ -87,7 +89,7 @@ An outside failure or recheck is still handled by the CLI in Rust.
 The caller drops the output on refusal and never retains arena views.
 No syntax change is needed for either pass.
 
-## Results at 335a4d45
+## Before the ownership pass at 335a4d45
 
 [observed] Both Lean builds approved 1,090 of 1,710 sites. The remaining
 620 checks stay in the program. All 500 tests agreed across the three
@@ -137,7 +139,7 @@ buffer in Rust as a control. Profile the full command separately once
 the producer and effect interfaces exist. No change to K syntax or
 guarantees is proposed.
 
-## Integration decision
+## Earlier integration decision
 
 [observed] The two completed Cargo invocations have identical multisets
 of printed (test name, outcome) pairs. Each reported 1,813 passes, 82
@@ -153,3 +155,93 @@ It cannot establish equivalence for unrun cases or for Rust-owned state.
 Coverage stays at rung 2 for partial source rows and the Rust output
 fixture. The remaining three test files still depend on the sibling
 types, compiler and edit paths described in BLOCKERS.md.
+
+## Update 6 ownership pass
+
+[observed] The unchanged check on 335a4d45 produced the earlier 500
+passes before the move. The conversion module now owns the selected
+token rows. It reads the checked folding, applies Forma export spellings
+and the parameter exception, selects standalone colours, compacts the
+axis and token fields in a byte arena and calls the chosen writer.
+Rust still provides the checked values and vocabulary lookups. In
+particular Length, Type and Shadow conversion in outside remains Rust.
+No floating-point parameter crosses a new K interface. The generated
+cases do not establish numeric or formatting parity for those values.
+
+[observed] The CSS path now starts at raw text. The imported Forma
+reader strips comments and supplies a tape of declarations and depth
+errors. K builds field and block indexes and a source-ordered row list.
+CliFeWinner has one public declaration. cli_fe_consider mutates both
+the list and a linear-probing table across the sibling boundary. It
+compares keys after a hash collision and replaces each scheme on an
+equal or stronger rank. The caller supplies initialized scratch words.
+Subsequent compiler retries still depend on the unavailable overlay
+and parameter providers. No claim covers all the command's storage.
+
+[observed] The two source readers use a K heap of indexes, including the
+text tie-break. K selects directory actions, the default source name and
+the size refusal. K also writes command payloads for baseline replacement
+and returns pinned eviction indexes. Rust supplies filesystem observations,
+open handles and the export digest. The temporary and final names and
+gitignore contents come from K. The five-byte count encoding in wire.lsrk
+keeps integer fields out of the adapter's decimal formatter. It uses
+little-endian groups of seven bits in a UTF-8 packet.
+
+### Evidence and limitations
+
+[observed] Native and Wasm each discharged 1,497 of 2,418 checks for
+conversion and 1,532 of 2,382 for declarations. Both retained runtime
+checks. Native O3, ASan/UBSan and Pilot agreed on 745 conversion tests
+and the two formerly missing Plan inputs. The second emitter is copied
+from the sibling emit group. It is linked in isolation to avoid duplicate
+entry points. Compilation of the original apps to Plans still uses Rust.
+The Wasm runner compared 818 answers for conversion only.
+
+[observed] The optimized comparisons cover 2,224,128 Unicode inputs
+across the two mappings and one million inputs for each of twelve
+operations. The new four are raw CSS read, pair ordering, directory
+action and checked-name admission. See oracle/million.rs for the bounded
+grammar, including the depth, prelude and value boundaries. The CSS
+answer uses extracted original parser and cascade bodies. The other
+comparisons use Rust tuple sort, path extension predicates and extracted
+spelling and admission code. Directory actions are a model of the
+filesystem predicates. The tests of the actual crate and captured
+fixtures are separate. These sweeps do not exercise every producer,
+allocator failure or diagnostic. With all 33 conversion entries muted,
+589 of the main cases failed. Muting both declaration entries caused
+both Plan cases to fail.
+
+### Paired measurements after the move
+
+[observed] The table supersedes the previous timings. See samples.txt
+for all 15 pairs per workload, each followed by a second Rust control.
+The two name tests use the previous 87-word protocol. Cascade uses 40
+passes over five small sheets per arm. It includes packing the same
+ordered result on both paths, initial allocation and any K retries.
+All five answers are checked before timing. The reference is optimized
+rustc -O on the pinned bodies. The harness omits the full command,
+compiler retries and the final conversion of the wire answer back to
+CLI structs. Rust could skip serialization in production. This is a
+comparison of the boundary in this experiment. Neither a shipping
+whole-crate comparison nor a speedup follows from it.
+
+| Workload | Rust median ms | K median ms | Paired K/Rust (95% interval) | Control/Rust (95% interval) | Capacity sum Rust/K | Largest Rust/K |
+|---|---:|---:|---|---|---|---|
+| camel | 2.703 | 3.753 | 1.360 (1.348 to 1.392) | 0.999 (0.997 to 1.000) | 1600/4731 | 64/153 |
+| screaming | 4.107 | 6.384 | 1.547 (1.536 to 1.576) | 0.999 (0.691 to 1.004) | 1720/4731 | 64/153 |
+| cascade | 0.344 | 1.186 | 3.776 (3.331 to 4.185) | 0.989 (0.958 to 1.060) | 784/1536 | 556/512 |
+
+[observed] Capacities are bytes per corpus pass. For N bytes of CSS
+the binding also lends 28(N+1) initialized bytes each call. This
+excludes the K text, tape, fields, hash slots and 24-byte winner rows,
+and Rust's temporary structures. No peak RSS was measured. The ratios
+are medians of pairs, so dividing the two time columns can differ.
+The bootstrap quantifies within-run dispersion only.
+
+[inferred] Retain Rust on all three. Profile the copies from the CSS
+tape into the second field buffer and repeated initialization of scratch.
+A useful next trial reads spans directly and reuses loans on both arms.
+A typed mutable arena view would remove a host scratch allocation. The
+existing borrowed-word interface works, and no syntax change is required.
+The adoption decision needs a separate integrated comparison, ownership
+and passing tests. No language change is proposed in this pass.

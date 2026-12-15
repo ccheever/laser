@@ -12,3 +12,7 @@ It does not show a language defect.
 The separate arena.lsrk file demonstrates the actual LSR1005 compiler
 limitation without external dependencies. A per-pass helper already avoids
 it. It blocks no lines.
+
+words.lsrk tests whether a mutable view of Arena[u32] can be lent to
+the upstream CSS reader. With 335a4d45 laser check reports LSR0107.
+The adapter currently lends initialized scratch words at that boundary.

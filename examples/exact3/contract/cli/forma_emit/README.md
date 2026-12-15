@@ -41,15 +41,14 @@ These are outputs of cli_forma_gen_rust, with no separate state.
 All four run entries parse argv. The returned IDs point into a borrowed
 argument list. Status 0 publishes four IDs, with 0xffffffff for absent
 flags. Status 1 requests help and 2 requests usage. No command holds a
-loan across an effect. The actual command, diagnostic and write sequence
-is still Rust. cli_export and cli_plan_alone are future entries.
+loan across an effect. Rust still runs the surrounding commands, prints diagnostics and performs file calls. cli_export and cli_plan_alone are future entries.
 
 | Input from the host | K result | Still in Rust |
 |---|---|---|
-| Checked, selected names, kinds, axes and outside values | Five complete file bodies and ordered binding errors | Design lookup, checking, export filtering, tuple evaluation, role and value conversion, path choice and writes |
-| Design path, digest, regular entries with times, budget | Adjacent directory, validated filename, newest-first IDs, retention and next budget | DTCG, digest extraction, metadata, pinning, read, rename and cleanup order |
-| Request tags, kind, prefix and borrowed operation fields | Marks eligibility, header and prefix diagnostics, operation JSON | Value decoding, file sorting, baseline recognition, plan execution, isolated dispatch and enclosing response |
-| CSS text fragments, scopes, prior source and selected tokens | Importance, scope, value, removed block and rendered block with line number | Declaration parser, cascade, marker path, compiler recheck, retries and writes |
+| Checked names, export lines, host tags, fallback pairs, axes and outside values | Export visibility, colour choice, five file bodies and ordered binding errors | Design lookup, checking, folded-value and vocabulary providers, non-colour conversion, path choice and writes |
+| Design path, digest, regular entries with times, budget | Adjacent directory, validated filename, newest-first IDs, replacement requests, pinned eviction and next budget | DTCG, digest extraction, metadata and file calls, directory checks and read loop |
+| Request tags, kind, prefix and borrowed operation fields | Marks eligibility, header and prefix diagnostics, sorted sources, entry decisions, operation JSON | Value decoding, directory I/O, baseline recognition, plan execution, isolated dispatch and enclosing response |
+| Raw stylesheet, prior source and selected tokens | Parsing, ranked declarations, tokens, refusals, removed block and rendered block with line number | Marker path, compiler recheck, retries and writes |
 
 The private packet starts with a little-endian u32 field count and two
 operation words, followed by absolute u32 field ends, then the concatenated
@@ -57,7 +56,7 @@ bytes. See oracle/adapter for the individual shapes. K validates the spans
 and text. Baseline entries instead use a biased 96-bit timestamp followed
 by the original OS name. Writers can touch scratch before reporting failure.
 Only successful prefixes are consumed. Admission owns its temporary byte
-and end-offset arenas, and the CSS value parser owns its compacted buffer.
+and end-offset arenas, and the CSS reader owns the compacted text and winner table.
 The generated native binding and the Unix adapter are trial scaffolding.
 
 ## Reproduction
@@ -83,16 +82,36 @@ disposable emit-tree workspace and logs.
 
 The imports file precedes the fragments listed in order. The base 006
 snapshot, Forma core name and Lower source files are copied unchanged
-under vendor. oracle/deps.py stages the definitions reachable from
-whole_var. The adapter is applied only to the disposable workspace.
+under vendor alongside the Forma export spelling and CSS parser. oracle/deps.py stages reachable definitions. The adapter is applied only to the disposable workspace.
 The reference capture compiles private CLI modules there with test
 functions appended. The CLI tests themselves stay unchanged.
 
-## Scaffolding size
+## Checking the boundary
 
-The Rust oracle has 670 lines in oracle/*.rs. The adapter has 386 lines in
-oracle/adapter/*.rs including the two in-function fragments. The remaining
-641 lines are scripts, staging and K misuse tests, including check.sh and
-the adapter installation code in stage.py. These counts exclude generated
-bindings, fixtures, raw logs, vendor and the 1,204 implementation lines.
-No harness code counts toward the source coverage totals.
+The oracle captures the private generation, export, Op, CSS and plan
+interfaces plus both generation fixtures that call contract types.
+The last two use the sibling emitter under vendor/emit in a separate
+build. Run `./check.sh types` for those two fixtures and their bypass.
+Run `./check.sh guards` to test the private projection and table guards
+and reproduce the individual mutations. Set FE_SAMPLE=2 to repeat the
+new two-fault samples with `./oracle/audit.sh projection` and so on.
+The complete check includes the targeted regressions. The rotating
+kmutate sample is separate.
+
+After the adapted suite the driver copies the installed CLI into a
+scratch Rust test target. It enumerates every direct binding named by
+those four modules and fe.rs. Each must have a matching test. Muting the
+binding for that test must change its outcome. A clean control and the
+full set of expected named failures are required. This checks the
+adapter calls independently of the stock suite's existing failures.
+
+The helper counts below exclude generated bindings, captured data,
+unchanged vendored dependencies and the Rust retained in the disposable
+workspace. None counts as ported source.
+
+| Scaffolding | Lines |
+|---|---:|
+| Rust capture, comparison and benchmark code in oracle/*.rs | 1,099 |
+| Rust fragments in oracle/adapter/*.rs, including capture-only views | 533 |
+| Group Python, shell, Wasm runner and K test helpers in oracle plus check.sh | 992 |
+| Additional vendored Plan view in vendor/emit/oracle/adapter/view.rs | 88 |

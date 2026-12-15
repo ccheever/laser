@@ -26,7 +26,7 @@ The reduction above reproduces with the current pin:
 
 ## Integration and missing providers
 
-After merging port/exact3 at 7ed7c602a the CLI driver, Forma design
+At integration commit b6a8643bd the CLI driver, Forma design
 lookup/server and params of an app have no K entry points in their
 coverage tables. The Forma export and DTCG tables still have no K
 implementations of dtcg, reimport_against, or pen::import_with.
@@ -65,7 +65,37 @@ complete or replayed. They include work already running in K.
 - src/forma_export.rs calls exact_forma::export::dtcg. The generator consumes a checked folding. K has no provider for the DTCG payload or its design digest.
 - tests/it/forma_motion.rs calls contract::forma_uses::motion_sites. The motion fixtures need the app parameter index and compiler. None calls this group’s conversion functions.
 
+The staged adapter retains 177 original lines in forma_gen.rs, 314 in
+forma_import_css.rs, 394 in forma_import.rs and 259 in forma_export.rs.
+These are line matches against the pin with Python SequenceMatcher and
+autojunk disabled. They include comments, braces, declarations, I/O and
+in-file tests, so they cannot be attributed entirely to missing providers.
+The two untouched fixtures retain all 1,125 and 306 lines respectively.
+
 The arena example under repro still gets LSR1005. It blocks zero lines.
 The command-level compiler and Forma APIs above are owned elsewhere.
 No machine-dependent feature or language extension would provide their
 semantics. The CLI lead has the required interfaces in NOTES.md.
+
+### Friction on Update 6
+
+The temporary declaration tables in forma_import_css.rs need a mutable
+word slice at the existing Exchange interface. In repro/words.lsrk the
+desired `let view=words.as_mut_slice()` on Arena[u32] produces
+
+```
+[LSR0107] Error line 4:2 (99..128): unknown Arena method `as_mut_slice`
+```
+
+A byte arena can supply its view. For words, the adapter lends four
+initialized arrays and K fills and reads them. The two K files share
+CliFeWinner directly, with borrowed arenas for the ordered rows and hash
+slots. All source ordering and baseline heaps use indexed K arenas.
+This is a storage cost and holds back zero lines.
+
+The first combined tape reader failed the full Lean build with
+`cli_fe_blocks (function 83) failed Lean cutpoint check, cli_fe_cascade
+(function 84) failed Lean cutpoint check`. I wanted to consume the fields
+inside the outer scan. Separating the field walk into cli_fe_offsets,
+the table build into cli_fe_table and the retry into cli_fe_parse_sheet
+kept all runtime guards and passed the gate.
