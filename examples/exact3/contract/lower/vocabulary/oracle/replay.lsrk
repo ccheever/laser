@@ -1,0 +1,57 @@
+fn cl_vocab_test_colors(prop, value, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var spans: FixedArray[u32,4]=fixed_new()
+  var message: FixedArray[u8,256]=fixed_new()
+  let status=cl_part_colors_check_part_colors(property: prop, name: prop, literal: true, value:, edit spans: spans.as_mut_slice(), edit message: message.as_mut_slice())
+  if expected.len>0 and expected[0]==33:
+    return as_u32(status)==3 and as_u32(status>>32)==expected.len-1 and message.as_slice().eq_at(0,expected.tail(1))
+  if status>2: return false
+  var p: u32=0
+  let n=as_u32(status)
+  for i in 0..<n:
+    let a=spans[i*2]
+    let b=spans[i*2+1]
+    if a>b or b>value.len or b-a>=expected.len-p: return false
+    if not expected.eq_at(p,value.tail(a).take(b-a)): return false
+    p+=b-a
+    if expected[p]!=0: return false
+    p+=1
+  return p==expected.len
+
+fn cl_vocab_test_write(kind, row, slot: u32, input, expected: Slice[u8], missing: bool) -> bool:
+  facets no_gc, fuel
+  var buffer: FixedArray[u8,32768]=fixed_new()
+  let dst=buffer.as_mut_slice()
+  var n: u32=0
+  if kind==0: n=cl_vocab_tags(edit dst:)
+  if kind==1: n=cl_vocab_attrs(edit dst:)
+  if kind==2: n=cl_vocab_renamed(edit dst:)
+  if kind==3: n=cl_vocab_html_tags(edit dst:)
+  if kind==4: n=cl_editor_grammar_generate_textmate_grammar(edit dst:)
+  if kind==5: n=cl_editor_grammar_generate_treesitter_grammar(edit dst:)
+  if kind==6: n=cl_vocab_default(row:, edit dst:)
+  if kind==7: n=cl_vocab_codec(row:, edit dst:)
+  if kind==8: n=cl_vocab_authored_names(row:, edit dst:)
+  if kind==9: n=cl_vocab_style_hosts(row:, index: slot, edit dst:)
+  if kind==10: n=cl_vocab_color_roles(css: row==1, edit dst:)
+  if kind==11: n=cl_vocab_compile_field(index: row, field: slot, edit dst:)
+  if kind==12: n=cl_vocab_tag_note(name: input, edit dst:)
+  if kind==13: n=cl_vocab_collection_edge_refusal(event: input, edit dst:)
+  if kind==14: n=cl_vocab_screen_lock_note(name: input, edit dst:)
+  if kind==15: n=cl_vocab_accepts(prop: row, edit dst:)
+  if missing: return n==CL_NONE
+  return n==expected.len and dst.eq_at(0,expected)
+
+pub fn test_cl_vocabulary_private() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,64]=fixed_new()
+  var spans: FixedArray[u32,4]=fixed_new()
+  let res=cl_part_colors_check_part_colors(property: b"color", name: b"x", literal: false, value: b"", edit spans: spans.as_mut_slice(), edit message: buf.as_mut_slice())
+  if as_u32(res)!=3 or as_u32(res>>32)!=43: return false
+  if not buf.as_slice().eq_at(0,b"x takes a literal color or Forma color token"): return false
+  if cl_part_colors_components(property: b"color", value: b"\xff", edit spans: spans.as_mut_slice())!=CL_NONE: return false
+  if cl_part_colors_components(property: b"color", value: b"", edit spans: spans.as_mut_slice().take_mut(3))!=CL_NONE: return false
+  if cl_vocab_compile_field(index: 3, field: 0, edit dst: buf.as_mut_slice())!=CL_NONE: return false
+  if cl_vocab_compile_field(index: 0, field: 4, edit dst: buf.as_mut_slice())!=CL_NONE: return false
+  if cl_vocab_collection_edge_refusal(event: b"x", edit dst: buf.as_mut_slice())!=CL_NONE: return false
+  return cl_editor_grammar_generate_textmate_grammar(edit dst: buf.as_mut_slice())==CL_NONE
