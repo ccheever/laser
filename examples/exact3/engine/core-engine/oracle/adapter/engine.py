@@ -79,6 +79,8 @@ def install(package):
     src = splice(src, '    let Some(rows) = held_rows else {', '\n}\n',
                  Path('oracle/adapter/pairs.rs').read_text().rstrip())
     src = replace(src, 'mod journal;', 'mod journal;\nmod ce_route;\nmod ce_image;')
+    (path.parent / 'ce_image_transport.rs').write_bytes(
+        Path('vendor/plan/values/oracle/adapter/transport.rs').read_bytes())
     (path.parent / 'ce_image.rs').write_text(
         '#[cfg(exact_core_no_std)]\nuse crate::no_std_prelude::*;\n' +
         Path('oracle/adapter/image.rs').read_text() + '\n' +

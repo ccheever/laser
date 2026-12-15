@@ -101,11 +101,15 @@ def saved_image(shared=''):
         add(text, first[0])
     units.append(join(*('vendor/plan/values/' + s for s in
                         ('slots', 'scalar', 'page', 'fields', 'shared', 'text', 'value', 'shape'))))
-    for name, anchor in (('writer', 'fn plan_writer_rollback('),
-                         ('values/encode', 'fn plan_values_wire_tag(')):
-        text = join('vendor/plan/' + name)
-        start = text.index(anchor)
-        add(text[start:text.index('\n\n', start)], anchor)
+    # Use the plan's postorder transport for the boot store. Leave out
+    # its unrelated JSON, debug and schema query operations.
+    writer = join('vendor/plan/writer')
+    add(writer[:writer.index('fn plan_reader_string(')], 'fn plan_writer_len(')
+    encode = join('vendor/plan/values/encode')
+    units.append(encode[:encode.index('record PlanValuesPair:')])
+    bridge = join('vendor/plan/values/bridge')
+    units.append(bridge[:bridge.index('fn plan_values_schema(')])
+    units.append(bridge[bridge.index('// One postorder event'):])
     data = 'vendor/engine/core-data/'
     lib = join(data + 'lib')
     units.append(next(line for line in lib.splitlines() if line.startswith('const CD_NONE:')))

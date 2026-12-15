@@ -1086,3 +1086,19 @@ that run counts. The replacement full check started at bc72548b7.
 At bc72548b7 npm run check exited zero with 22 of 22 tests,
 issue format checks and 2,089 references across 310 LLP documents
 and 47,011 files. There were no reference errors or unchecked links.
+
+## Saved-value transport after 7838fc7e9
+
+A scratch probe first exited 101 at saved.rs:38 on
+`assertion failed: Items::ptr_eq(a, b)`. I had assumed the decoder
+would share the first two equal records. Both the Rust and K decoders
+start caching on the 64th eligible object. The revised probe compares
+object and string identities against stock Rust for adjacent rows and
+includes 70 repeated records at 14, 15, 24 and 25 text bytes.
+
+The first K test used out for a local buffer name and failed with
+`[LSR0002] expected binding name; found out`. Renamed it dst.
+The revised native comparison matched 1,000,000 typed values,
+1,000,369 image inputs and 101,982 encoded images. Plan K now owns
+both value codecs. The Rust session still holds typed objects and
+the sorted map.

@@ -1396,3 +1396,25 @@ Their payloads occupy 262,139 and 262,045 bytes before plan framing.
 The full image has count two. A third entry leaves both the count
 and bytes unchanged. The stock and adapted encoders now agree on
 101,982 outputs including that boundary.
+
+## Saved values at the boot boundary
+
+[observed] The first dirty take borrowed Rust Value::to_bytes.
+The current adapter instead uses the vendored plan transport. The
+Rust bridge visits a typed value in postorder. The plan importer
+builds the slot and cell arenas. The plan writer emits canonical
+bytes, with a second loan when the first is too small. On boot
+the core-data decoder already admitted each value. The plan decoder
+reads that range again to supply typed events and sharing identities
+to the Rust session. Both passes use K. Integrating a K boot store
+could remove the second decode.
+
+[observed] The pinned Rust and K decoders begin caching eligible
+objects at number 64. The first two equal records each have their
+own allocation. Four runs of 70 equal records compare every adjacent
+pair for shared records and shared strings. The texts span the
+inline limit at 14 and the sharing limit at 24 bytes. A separate
+million values at seed a2ea15b0 exercise both directions, including
+signed zero, nonfinite refusal, nested options and repeating rows.
+The adapter matched the stock image checks on 1,000,369 inputs and
+101,982 outputs using these codecs.

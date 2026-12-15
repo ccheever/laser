@@ -75,3 +75,19 @@ fn ce_image_reserve(pos: u32, name, tag, modified, value: u64) -> u32:
 	let end=as_u64(pos)+42+name+tag+modified+value
 	if end>CD_KEPT_IMAGE_BYTES: return pos
 	return as_u32(end)
+
+// Import the host's typed value in plan postorder. Canonical encoding,
+// including the choice of wire tag for text and options, belongs to plan.
+// Return the exact loan size. A short loan is left untouched.
+@export_abi
+fn ce_image_value(input: Slice[u8], edit output: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var slots: Arena[PlanValuesSlot]=arena_new(0)
+	var cells: Arena[PlanValue]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	let v=plan_values_import(edit slots:,edit cells:,data:input)
+	if plan_value_tag(v)==255: return CD_NONE
+	if not plan_value_to_bytes(slots:,cells:,v:,edit dst:bytes): return CD_NONE
+	let size=bytes.len
+	let copied=plan_writer_into_vec(edit dst:bytes,edit result:output)
+	return size

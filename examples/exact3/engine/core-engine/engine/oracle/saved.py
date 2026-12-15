@@ -7,13 +7,14 @@ from stack import driver
 
 def compare(c):
     os.environ['CE_BINDINGS'] = str(c.abi / 'lifecycle.rs')
+    shutil.copy('vendor/plan/values/oracle/adapter/transport.rs', c.scratch / 'ce_image_transport.rs')
     shutil.copy('oracle/adapter/image.rs', c.scratch / 'image_adapter.rs')
     shutil.copy('vendor/engine/core-data/oracle/adapter/tables.rs', c.scratch / 'image_tables.rs')
     src = c.scratch / 'saved.rs'
     shutil.copy('engine/oracle/image.rs', src)
-    total, valid = map(int, driver(c, src, ['-O', '-L', c.abi, '-lstatic=lifecycle']).split())
-    assert total > 1000000 and 0 < valid < total
-    return dict(seed='ce1a9e31', cases=total, accepted=valid, refused=total-valid, encoded=valid+21)
+    total, valid, values = map(int, driver(c, src, ['-O', '-L', c.abi, '-lstatic=lifecycle']).split())
+    assert values == 1000000 and total > 1000000 and 0 < valid < total
+    return dict(seed='ce1a9e31', cases=total, accepted=valid, refused=total-valid, encoded=valid+21, value_cases=values, value_seed="a2ea15b0")
 
 
 def tests():
@@ -44,6 +45,9 @@ def tests():
 
 def mutations():
     return [
+        ('typed value refusal', 'if plan_value_tag(v)==255: return CD_NONE', 'if plan_value_tag(v)==255: return 0'),
+        ('typed value size', 'let size=bytes.len', 'let size=bytes.len+1'),
+        ('typed value copy', 'let copied=plan_writer_into_vec(edit dst:bytes,edit result:output)', 'let copied=plan_writer_into_vec(edit dst:bytes,edit result:output.take_mut(0))'),
         ('account capacity', 'if account>65535: return 0', 'if account>=65535: return 0'),
         ('account header', 'size=10+as_u32(account)', 'size=8+as_u32(account)'),
         ('entry counter', 'as_u64(size-2)<<32', 'as_u64(size-1)<<32'),
