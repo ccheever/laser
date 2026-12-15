@@ -66,3 +66,17 @@ def clip_fragments(crate):
     methods=h[h.index('    fn acquire_clip('):h.index('    fn upsert_record(')]
     sample=re.search(r'let clip_b = (\[.*?\]);',(crate/'tests/screen_hud.rs').read_text())[1]
     return "impl Clips {"+methods.replace("Records<'_>","MockRecords")+"}\nfn fixture_clip()->[f32;4]{"+sample+"}\n"
+
+def generation_fragments(crate,oracle):
+    s=(crate/'src/particles.rs').read_text()
+    record=s[s.index('if fresh\n'):s.index('out.set(',s.index('if fresh\n'))].split('{')[0][3:]
+    write=s.split('if fresh || previous')[1].split('{')[0]
+    return """
+use exact_game_fx::{Generation,Tick};
+fn stock_update(fresh:bool,record:Option<Old>,words:[u32;2],sort:u64,by_y:bool)->bool{
+"""+record.replace('look.order_y','by_y')+"""
+}
+fn stock_write(fresh:bool,previous:[[u8;48];1],at:usize,bytes:[u8;48])->bool{
+fresh || previous"""+write+"""
+}
+"""+(oracle/'adapter/generation.rs').read_text().split('fn particle_bytes')[0]+(oracle/'generation.rs').read_text()

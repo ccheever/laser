@@ -82,3 +82,17 @@ def patch(src):
             old.map(|b|&b[..]).unwrap_or_default(),&bytes).unwrap();''')
     replace('sync','self.slots\n            .iter()\n            .flat_map','    }\n}', '''
         self.slots.iter().fold(0,|h,(_,bytes)|crate::g2::g2_cache_hash(h,bytes).unwrap())''')
+    from pathlib import Path
+    particles=src/'particles.rs'
+    text=particles.read_text()
+    text=text.replace('fresh || previous[at] != bytes','crate::g2::g2_particle_write(fresh,&previous[at],&bytes).unwrap()')
+    text=text.replace('fresh || part != &held.bytes[at * 48..at * 48 + 48]','crate::g2::g2_particle_write(fresh,&held.bytes[at*48..at*48+48],part).unwrap()')
+    text=text.replace('let bytes = checked(look.payload(&held.owner, ring));','let bytes=particle_bytes(&look,&held.owner,ring);')
+    particles.write_text(text+'\n'+Path(__file__).with_name('generation.rs').read_text())
+    replace('particles','let end = checked(look.deadline','let ring = held.history','''
+        scope.deadline=Some(Tick(crate::g2::g2_particle_deadline(scope.deadline.map_or(0,|d|d.0),
+            &generation_words(&look,None),effect.longest).unwrap()));''')
+    replace('particles','if fresh\n                    || record.is_none_or','out.set(','''
+        let (old_key,old)=record.map_or((0,[0;2]),|r|(r.sort,r.words));
+        if crate::g2::g2_particle_update(fresh,record.is_some(),look.order_y,old_key,sort,
+            old[0],words[0],old[1],words[1]).unwrap(){''')

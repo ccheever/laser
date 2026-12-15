@@ -29,3 +29,28 @@ pub fn g2_defaults(edit settings: Slice[u32]) -> bool:
 	settings[1]=16384
 	settings[2]=65536
 	return true
+
+// The provider accepts the 19-word Generation view. It distinguishes
+// an explicit zero seed, a missing end and a zero-length history.
+@export_abi
+pub fn g2_particle_bytes(g: Slice[u32], a, b: u32, key: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	return fx_look(g:, a:, b:, key:, edit dst:)
+
+@export_abi
+pub fn g2_particle_deadline(previous: u64, g: Slice[u32], longest: u32) -> u64:
+	if g.len<19: return previous
+	let end=fx_deadline(g:, longest:)
+	if end>previous: return end
+	return previous
+
+@export_abi
+pub fn g2_particle_write(fresh: bool, prior, bytes: Slice[u8]) -> bool:
+	if fresh or prior.len!=48 or bytes.len!=48: return true
+	for i in 0..<48:
+		if prior[i]!=bytes[i]: return true
+	return false
+
+@export_abi
+pub fn g2_particle_update(fresh, present, by_y: bool, old_key, key: u64, old_base, base, old_meta, meta: u32) -> bool:
+	return fresh or not present or old_base!=base or old_meta!=meta or (not by_y and old_key!=key)

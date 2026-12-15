@@ -116,3 +116,22 @@ The trace runs the original methods against a recording allocator,
 compares every key and count before and after release, and distinguishes
 signed zero. The initial parallax adapter changed signed-zero equality.
 It now projects the original typed pairs on each call, at allocation cost.
+
+## Provider refresh
+
+At the second local merge (e39cb8471), the machine pin file and
+COMPILER.md update 2 identified 378c10b8. The exported K_PIN still
+named dc92ac9b. Prefer the coordinator's pin file and include a binary
+digest and Rust version. The provider join selects functions from base
+004, math and FX. FX supplies the generation density, owner seed,
+payload and saturating deadline. The admission in game/2d charges
+already grouped rows with sticky failure and reports remaining credit.
+It is separate from sorting an FX candidate permutation. The
+render-core storage snapshot adds dirty ranges and mirrors, still no
+producer or allocation token API. Record imports do not remove the
+joined test and Wasm drivers.
+
+[observed] A mutant always publishing replacement index zero survived
+the first custom table test. The successful fixture used '?' as its
+first sorted entry. Keep that case and also select 'V', last in the
+sorted table, so the same mutation must fail.

@@ -13,8 +13,11 @@ laser=os.environ['LASER']
 mode=sys.argv[1]
 assert mode in ('check','build','bench','quick')
 commands=[]
-evidence=dict(exact3=os.environ.get('EXACT3_PIN','fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f'),
-              compiler=os.environ.get('K_PIN','dc92ac9bdf9c69cb80b57c2959c232341494323a'),
+pin=Path(os.environ.get('KPORT','.'))/'compiler-pin'
+evidence=dict(compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
+              rustc=subprocess.check_output(['rustc','--version'],text=True).strip(),
+              exact3=os.environ.get('EXACT3_PIN','fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f'),
+              compiler=pin.read_text().strip() if pin.exists() else os.environ.get('K_PIN','378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe'),
               host=platform.platform(),commands=commands,rungs={})
 def run(*args,cwd=work,negative=False):
     cmd=list(map(str,args))
@@ -34,11 +37,12 @@ names=(root/'modules').read_text().split()
 def join(paths):
     return '\n'.join(p.read_text() for p in paths)
 # Retain the unedited provider. Include just the UTF-8 functions in the join.
-base=(root/'vendor/base/003/text.lsrk').read_text()
+base=(root/'vendor/base/004/text.lsrk').read_text()
 utf8=base[base.index('pub fn base_scalar'):base.index('// Case data')]
 math=(root/'vendor/game/math/scalar.lsrk').read_text()
 scalar=math[:math.index('fn gm_signed')]+math[math.index('pub fn gm_sqrt'):math.index('// Round the magnitude')]
-src=utf8+scalar+join([root/(m+'.lsrk') for m in names])
+from providers import dependencies
+src=utf8+scalar+dependencies(root)+join([root/(m+'.lsrk') for m in names])
 (work/'g2.lsrk').write_text(src)
 def build():
     out=run(laser,'build','g2.lsrk','--lean','--release','--emit-abi','abi','--static-lib','libg2.a')
@@ -78,10 +82,11 @@ def harvest():
     modules+=f'fn pending_counts()->[usize;2]{{{counts}}}\n'
     inventory=(crate/'tests/inventory.rs').read_text()
     modules+='use exact_game_core::math;\n'+inventory[inventory.index('fn sample('):inventory.index('#[derive')]
-    from physics import fragments, record_fragments, clip_fragments
+    from physics import fragments, record_fragments, clip_fragments, generation_fragments
     modules+=fragments(crate)+(oracle/'physics.rs').read_text()
     modules+=record_fragments(crate)+(oracle/"records.rs").read_text()
     modules+=clip_fragments(crate)+(oracle/"clips.rs").read_text()
+    modules+=generation_fragments(crate,oracle)
     shutil.copytree(crate/'src',work/'src')
     with (work/'src/layers.rs').open('a') as f:
         f.write('\n'+(oracle/'layers.rs').read_text())

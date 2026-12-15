@@ -1,6 +1,6 @@
 fn set_cases(){
     let mut sets:Vec<_>=invalid_sets().into_iter().map(|(s,_)|s).collect();
-    for mode in 0..15{
+    for mode in 0..16{
         let mut s=custom_set();
         s.glyphs.reverse();
         match mode{
@@ -10,7 +10,7 @@ fn set_cases(){
             7=>s.kerning[0].1=f32::NAN,8=>s.kerning.push(s.kerning[0]),
             9=>s.kerning.push((('A','B'),0.)),10=>s.kerning.push((('0','B'),0.)),
             11=>s.replacement='~',12=>s.glyphs[0].advance=-0.,
-            13=>s.kerning.push((('V','A'),0.)),_=>()
+            14=>s.replacement='V',13=>s.kerning.push((('V','A'),0.)),_=>()
         }
         sets.push(s);
     }
