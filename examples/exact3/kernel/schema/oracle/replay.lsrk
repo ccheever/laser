@@ -280,3 +280,62 @@ fn test_sc_short_symbol() -> bool:
 	if missing!=SC_NONE or short!=4294967294: return false
 	let n=sc_symbol(s:b"back",platform:0,op:7,edit dst:buf.as_mut_slice())
 	return n==4 and sc_eq(a:buf.as_slice(),b:b"back")
+
+@export_abi
+fn test_sc_invalid_tree() -> bool:
+	var ends: FixedArray[u32,4]=fixed_new()
+	var facts: FixedArray[u32,4]=fixed_new()
+	var dst: FixedArray[u32,22]=fixed_new()
+	ends[0]=4
+	ends[1]=3
+	ends[2]=2
+	ends[3]=4
+	facts[1]=64
+	facts[2]=1
+	if sc_span_valid(ends:ends.as_slice(),i:2,last:4): return false
+	if sc_header(f:facts.as_slice(),ends:ends.as_slice(),root:0,platform:false,filtered:false,edit dst:dst.as_mut_slice())!=2: return false
+	ends[2]=4
+	if sc_tree(ends:ends.as_slice(),root:0): return false
+	ends[2]=3
+	if not sc_tree(ends:ends.as_slice(),root:0): return false
+	if sc_header(f:facts.as_slice(),ends:ends.as_slice(),root:0,platform:false,filtered:false,edit dst:dst.as_mut_slice().tail_mut(1))!=2: return false
+	ends[0]=5
+	if sc_tree(ends:ends.as_slice(),root:0) or sc_tree(ends:ends.as_slice(),root:4): return false
+	ends[0]=0
+	return not sc_tree(ends:ends.as_slice(),root:0)
+
+@export_abi
+fn test_sc_duplicate_id() -> bool:
+	var slots: FixedArray[u32,2]=fixed_new()
+	if not sc_insert_name(edit ends:slots.as_mut_slice(),id:1,p:12): return false
+	if sc_insert_name(edit ends:slots.as_mut_slice(),id:1,p:13): return false
+	if sc_insert_name(edit ends:slots.as_mut_slice(),id:2,p:1) or sc_insert_name(edit ends:slots.as_mut_slice(),id:0,p:0): return false
+	return slots[0]==0 and slots[1]==12
+
+@export_abi
+fn test_sc_short_alert() -> bool:
+	var ends: FixedArray[u32,1]=fixed_new()
+	var buf: FixedArray[u8,3]=fixed_new()
+	let err = ~as_u64(0)-1
+	if sc_alert_text(label:b"long",lines:b"",ends:ends.as_slice().take(0),edit dst:buf.as_mut_slice())!=err: return false
+	ends[0]=4
+	if sc_alert_text(label:b"",lines:b"long",ends:ends.as_slice(),edit dst:buf.as_mut_slice())!=err: return false
+	if sc_alert_text(label:b"",lines:b"bad",ends:ends.as_slice(),edit dst:buf.as_mut_slice())!=err: return false
+	ends[0]=3
+	return sc_alert_text(label:b"",lines:b"fit",ends:ends.as_slice(),edit dst:buf.as_mut_slice())==0x00000003ffffffff
+
+@export_abi
+fn test_sc_buffers() -> bool:
+	var b: FixedArray[u8,1]=fixed_new()
+	var w: FixedArray[u32,1]=fixed_new()
+	let short=SC_SHORT
+	if sc_byte(edit dst:b.as_mut_slice(),pos:1,c:0)!=short: return false
+	if sc_copy(edit dst:b.as_mut_slice(),pos:0,s:b"ab")!=short: return false
+	if sc_copy(edit dst:b.as_mut_slice(),pos:short,s:b"")!=short: return false
+	if sc_output(p:0,edit dst:b.as_mut_slice())!=SC_NONE: return false
+	if sc_time_format(index:0,edit dst:b.as_mut_slice())!=short: return false
+	if sc_shown(hyphens:0,s:b"\xc2\xad",edit dst:b.as_mut_slice())!=short: return false
+	if sc_icon_form(sf:b"",view:b"",d:b"",svg:b"",even:false,edit dst:b.as_mut_slice())!=short: return false
+	if sc_unpack(code:0,edit dst:w.as_mut_slice()): return false
+	if sc_at(s:b"ab",i:1)!=98 or sc_at(s:b"ab",i:2)!=0: return false
+	return true
