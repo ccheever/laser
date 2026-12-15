@@ -168,3 +168,36 @@ pub fn test_g2_layer_edges() -> bool:
 	if g2_layer_region(layer: 0, count: 1, aw: 1, ah: 1, x: 0, y: 0, w: 1, h: 1, linear: 0, flip: 0, edit words: words.as_mut_slice())!=1: return false
 	if g2_layer_shader(src: b"ab", hook: false, edit dst: prefix.as_mut_slice())!=2: return false
 	return prefix[0]==97
+
+@export_abi
+pub fn test_g2_zero_advance() -> bool:
+	var a: FixedArray[u32, 7]=fixed_new()
+	if g2_digit(size: 0x41000000, advance: 0, glyph: 0, col: 0, count: 1, left: 0, metrics: 0, edit info: a.as_mut_slice())!=0: return false
+	return a[5]==0 and a[6]==0
+
+@export_abi
+pub fn test_g2_bad_refusal() -> bool:
+	var raw: FixedArray[u64, 7]=fixed_new()
+	var dst: FixedArray[u64, 14]=fixed_new()
+	dst[0]=55
+	if g2_refuse(id: 38, raw: raw.as_slice().take(0), edit dst: dst.as_mut_slice())!=0: return false
+	if g2_refuse(id: 6, raw: raw.as_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if g2_refuse(id: 6, raw: raw.as_slice().take(5), edit dst: dst.as_mut_slice())!=0: return false
+	if g2_refuse(id: 6, raw: raw.as_slice().take(6), edit dst: dst.as_mut_slice().take_mut(11))!=0: return false
+	if g2_refuse(id: 0, raw: raw.as_slice().take(1), edit dst: dst.as_mut_slice())!=0: return false
+	return dst[0]==55
+
+@export_abi
+pub fn test_g2_shader_windows() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 2]=fixed_new()
+	if g2_patch_from(op: 1, offset: 0xffffffff, src: b"x", edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	if g2_emit(at: 0xfffffffe, part: b"xy", edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	if g2_emit(at: 1, part: b"xy", edit dst: dst.as_mut_slice())!=3: return false
+	if dst[1]!=0: return false
+	if g2_emit(at: 0, part: b"xy", edit dst: dst.as_mut_slice())!=2: return false
+	if dst[1]!=121: return false
+	if g2_patch(op: 1, src: b"ab@", edit dst: dst.as_mut_slice())!=3: return false
+	if g2_patch(op: 5, src: b"no marker", edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	if not g2_matches(src: b"xxuv", start: 2, pattern: b"uv"): return false
+	return not g2_matches(src: b"xxu", start: 2, pattern: b"uv")

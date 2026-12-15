@@ -9,3 +9,8 @@ pixel.lsrk	35	>>	<<	The input is a boolean word 0 or 1. At shift zero the operat
 layers.lsrk	4	or	and	When only width or height is zero the function now multiplies by zero and returns zero anyway. The count guards are unchanged.	45
 particle_report.lsrk	11	>	>=	The only difference is phase 1.0 which the preceding guard already sends to zero.
 particle_report.lsrk	11	0x3f800000	0x3f7fffff	The added bit pattern is phase 1.0 which returns on the preceding line.
+numbers.lsrk	14	0	1	Only dy is equivalent. Subtracting the minimum f32 subnormal from 7.0 rounds to 7.0 before subtracting glyph height. The x offset and pen y are tested at zero advance.	120
+numbers.lsrk	22	>>	<<	Baseline and glyph height both equal 7. The initial Y is positive zero for every finite scale. Both shifts truncate to zero in the low 32 bits before the optional metrics adjustment.
+sync.lsrk	30	>	>=	At 0xffffff the branch assigns the value already there.
+sync.lsrk	31	<	<=	At 0xff000000 the branch assigns the value already there.
+refusal.lsrk	5	id==0	false	The schema for id zero is empty. All later ids are distinct and the default also returns zero. The code lookup still produces E0217.

@@ -104,10 +104,10 @@ fn g2_matches(src: Slice[u8], start: u32, pattern: Slice[u8]) -> bool:
 	return true
 
 // 1 text, 2 pixel, 3 snapped pixel, 4 cutout, 5..9 depth seeds.
-@export_abi
-pub fn g2_patch(op: u32, src: Slice[u8], edit dst: Slice[u8]) -> u32:
+// The cursor may already be saturated after emitting an expansion.
+fn g2_patch_from(op, offset: u32, src: Slice[u8], edit dst: Slice[u8]) -> u32:
 	facets fuel
-	var at: u32=0
+	var at=offset
 	var end: u32=0
 	for i in 0..<src.len:
 		if i<end: continue
@@ -187,3 +187,8 @@ pub fn g2_assembly(cutout: bool, depth: u32) -> u32:
 		if cutout: return plan|(depth<<24)
 		return plan|(depth<<16)
 	return plan
+
+@export_abi
+pub fn g2_patch(op: u32, src: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	return g2_patch_from(op:, offset: 0, src:, edit dst:)
