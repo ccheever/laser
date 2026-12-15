@@ -821,6 +821,21 @@ class boundary. The adapter supplies the separate disabled-look
 service and reconstructs syntax values and spans. See coverage.csv
 for the remaining Rust and evidence.json for each replay snapshot.
 
+`cl_styles_state_choose` receives preorder triples of kind, variable
+offset and variable length. K stores the subtree end and unset bit in
+a local arena of ClStateShape records. The path, inherited bindings
+and command stream use private u32 arenas. Each call releases these
+arenas on return. Pass false for snapshot and an empty work slice to
+receive just the result. A high word of 1 reports the command count,
+2 the diagnostic byte count and 3 the exact required command count
+for retry. The plan stays unchanged on errors and short output.
+An all-ones result indicates invalid input or storage failure.
+
+The optional snapshot returns four words per expression in preorder.
+The first two are the exclusive subtree end and unset flag. The last
+two are reserved and zeroed. This form retains the old short-plan
+reply of CL_NONE and rejects an undersized work slice.
+
 `cl_styles_state_slots` takes the successful prefix plan, the number
 of source expressions and a writable u32 per command. Zero means
 an invalid command, source, tree shape or short buffer. Otherwise

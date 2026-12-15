@@ -1374,3 +1374,19 @@ The test-only module is added after all stock tests. The isolated
 executable linked to the styles archive passed all 750 inputs and four
 deeper chains that force buffer growth. This does not count as a new
 run through the aggregate adapter.
+
+Compiler 335a4d45 runs the state traversal with private K arenas.
+Reverse subtree order supports a single pass over both arms. The
+binding stack for captured matches and path for missing base rows
+grow independently. Only the complete prefix program is copied into
+the adapter's result slice. A short slice now returns the exact size
+without modifying any word of the plan.
+
+The first 51 native and Wasm tests passed at 954/1,063 portable sites.
+After adding both a short and an exact loan to each successful choice,
+the 51 native tests passed and the Wasm gate failed at 201/1,080 in
+cl_styles_test_state_choose. Moving the input load to its own helper
+passed all 51 on both targets at 962/1,084. The 750 Rust choices,
+four private controls and 44 seeded faults are recorded in arena335.
+The fault pass found 41 witnesses in the first 48 cases and three
+in the following 192. The full joined adapter has yet to use this ABI.

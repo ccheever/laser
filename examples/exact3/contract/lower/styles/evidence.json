@@ -6665,5 +6665,249 @@
         "./choice"
       ]
     }
+  },
+  "arena335": {
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "compiler_sha256": "3e9bb2f90da658b4b05873084183f03fc5a8df51c62a91e55829ec83c96195a9",
+    "checker_sha256": "c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea",
+    "source_sha256": "d864687ddc3f55146de4f00d4ee1a781c9736cbcbcc096aed7f7f9eb75675182",
+    "suite_sha256": "663bc3bd192fed3907c3bfa028d896300b34d54293ac3a0d1945b1370e606144",
+    "vectors_sha256": "86989f4b0cf7fb27a8b92fa412fd70c956463403c0a3986102fd4aaf27540e57",
+    "scope": "Isolated state_choose.lsrk with byte and name helpers, 750 choices, four private controls",
+    "commands": [
+      "laser test suite.lsrk",
+      "laser build portable.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-export laser_test_* (one per test)",
+      "node styles/oracle/wasm.js 51",
+      "oracle/faults.py exercise with state_choose seeds in declaration order, numbered locally, laser test mutant.lsrk"
+    ],
+    "tests": 51,
+    "wasm_tests": 51,
+    "wasm_approved": 962,
+    "wasm_residual": 122,
+    "mutations_refused": 44,
+    "indices": [
+      588,
+      589,
+      590,
+      591,
+      592,
+      593,
+      594,
+      595,
+      596,
+      597,
+      598,
+      599,
+      600,
+      601,
+      602,
+      603,
+      604,
+      605,
+      606,
+      607,
+      844,
+      845,
+      846,
+      847,
+      848,
+      849,
+      850,
+      851,
+      852,
+      853,
+      854,
+      855,
+      856,
+      857,
+      858,
+      859,
+      860,
+      861,
+      862,
+      863,
+      864,
+      865,
+      866,
+      867
+    ],
+    "witnesses": [
+      {
+        "test": "test_cl_styles_seed0_state_choose_0",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed1_state_choose_capacity",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed2_state_choose_capacity",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed3_state_exchange",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed4_state_choose_0",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed5_state_choose_32",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed6_state_choose_32",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed7_state_choose_0",
+        "first_input": 48
+      },
+      {
+        "test": "test_cl_styles_seed8_state_choose_32",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed9_state_choose_16",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed10_state_choose_32",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed11_state_choose_32",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed12_state_choose_16",
+        "first_input": 48
+      },
+      {
+        "test": "test_cl_styles_seed13_state_choose_capacity",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed14_state_choose_32",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed15_state_exchange",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed16_state_choose_capacity",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed17_state_exchange",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed18_state_exchange",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed19_state_choose_0",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed20_state_slots",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed21_state_slot_bounds",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed22_state_slot_bounds",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed23_state_slot_bounds",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed24_state_slot_bounds",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed25_state_slots",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed26_state_slots",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed27_state_slots",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed28_state_slots",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed29_state_slots",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed30_state_slots",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed31_state_slots",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed32_state_choose_capacity",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed33_state_exchange",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed34_state_choose_capacity",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed35_state_choose_capacity",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed36_state_choose_capacity",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed37_state_choose_0",
+        "first_input": 48
+      },
+      {
+        "test": "test_cl_styles_seed38_state_choose_capacity",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed39_state_choose_capacity",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed40_state_choose_capacity",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed41_state_exchange",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed42_state_exchange",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed43_state_choose_32",
+        "first_input": 0
+      }
+    ]
   }
 }

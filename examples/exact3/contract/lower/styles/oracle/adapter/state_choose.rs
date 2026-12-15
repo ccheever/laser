@@ -46,8 +46,7 @@ pub(crate) fn choose(
     span: Span,
 ) -> Result<Expr, LowerError> {
     let (refs, nodes, text, reads) = state_inputs(&value, &under);
-    let mut work = vec![0; 4 * refs.len()];
-    let mut plan = vec![0; 4 * refs.len() + 3];
+    let mut plan = vec![0; refs.len() + 3];
     let mut message = [0u8; 256];
     loop {
         let reply = cl_ffi::cl_styles_state_choose(
@@ -55,14 +54,15 @@ pub(crate) fn choose(
             &text,
             &reads,
             matches!(&under, Expr::None(_)),
-            &mut work,
+            false,
+            &mut [],
             &mut plan,
             &mut message,
         )
         .unwrap();
         crate::tags::record("state_choose");
-        if reply == u64::from(u32::MAX) {
-            let next = plan.len().saturating_mul(2).min(u32::MAX as usize);
+        if reply >> 32 == 3 {
+            let next = reply as u32 as usize;
             assert!(next > plan.len());
             plan.resize(next, 0);
             continue;
