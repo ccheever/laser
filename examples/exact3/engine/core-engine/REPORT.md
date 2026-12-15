@@ -803,3 +803,17 @@ the private tree. All lead vendor files outside base still match.
 Base 006 is current. The aggregate ledger adds one partial source
 and four replayed tests from viewport. The new combined check is
 pending. The full run beginning at a1c13045c predates viewport.
+
+## Joined check at e92266aa2
+
+The 111-input row pair run passed the 258 tests per native arm and
+Wasm and refused 139 changes. Joined execution matched the 551 rows
+and passed the worker (41) and library (90 with four ignored). Stock
+and integrated contract tests stopped at E0063. This joined run exited
+1, as recorded in evidence.json. Regenerating the external fixture
+in the scratch overlay yielded 327 passes and six ignored. The live
+indexed and unindexed comparison in the scroll and full-list swap
+case passed there. The row-pair benchmark was ignored. The later
+121-input build including viewport at 4c72576e7 returned 9,671
+approvals and 8,242 residuals per target. The integration step for
+that build is still pending.
