@@ -103,6 +103,12 @@ scanner survived the first sample. Two new inputs end at the last
 digit of `node: 9` and at the space in `header: `. All eight sampled
 changes to classes.lsrk then failed their replays, including this one.
 
+The final 19 mutation reports contain 449 sampled changes. The tests
+refuse 440. The other nine are equivalent for the reasons recorded
+in mutation-survivors.tsv. None timed out. The repeat of classes.lsrk
+and the complete native, sanitizer, Pilot and Wasm replays use the
+new scanner inputs.
+
 ## Rerun scope
 
 The compiler advanced from update 3 to update 4 during this audit.
