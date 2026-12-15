@@ -7,12 +7,12 @@ generation, turn number or timestamp can be zero.
 
 | Rust item | K counterpart | Owns or borrows |
 | --- | --- | --- |
-| ShareRequest, HostCommand, PendingHostCommand | CeShareRequest, CeHostCommand | Window retains ordered targets and payloads including refused shares until input resolves them and publication hands them off. |
-| RevealPosition, RevealTarget | CeRevealPosition, CeRevealTarget | Command owns alignment or offset and element or row. |
+| ShareRequest, HostCommand, PendingHostCommand | CeShareRequest, CeHostCommand, ce_state_share, ce_state_command | Window retains ordered targets and payloads including refused shares until input resolves them and publication hands them off. |
+| RevealPosition, RevealTarget | CeRevealPosition, CeRevealTarget, ce_state_reveal, ce_state_target | Command owns alignment or offset and element or row. |
 | BoxedEnv, WindowState, new, sibling | CeBoxedEnv, CeWindowState, ce_window_new, ce_window_sibling | Window owns settings and empty outbound queues. A sibling copies settings and shares the app. |
 | layout_env, preferences, font_points, fold, split_geometry, split_geometry_at | ce_layout_env, ce_preferences, ce_font_points, ce_fold, ce_split_geometry, ce_split_geometry_at | Borrow window and immutable environment. |
 | KeptStore, InspectionState, TestState | CeKeptStore, CeInspectionState, CeStateTest | Empty maps and counters transfer to data, inspection and tests. |
-| HostConfig, new, sibling, session_inputs | CeHostConfig, ce_host_new, ce_host_sibling, ce_session_inputs | Host owns facts and measurement handles. Siblings start with fresh image and driver state. |
+| HostConfig, new, sibling, session_inputs | CeHostConfig, ce_host_new, ce_host_sibling, ce_session_inputs, ce_state_hook_begin, ce_state_hook_finish | Host owns facts and measurement handles. Siblings start with fresh image and driver state. |
 | TurnLog, next_index, since, forget, reason, refusal, action_refusal, resize_refusal | CeTurnLog, ce_next_index, ce_since, ce_forget, ce_reason, ce_log_refusal, ce_log_action_refusal, ce_log_resize_refusal | Log owns turn and reason rows until prefix release. The newest turn survives. |
 | ClockState, ClockArm, ClockMode, PostedOrder | CeClockState, CeClockArm, mode and order in declaration order | Engine retains one live source, serial, pending source and samples. |
 | PublicationState, new, delta_allowed, is_active_modal_slot, slot_inert, slot_disabled, pending_projection | CePublicationState, ce_publication_new, ce_delta_allowed, ce_is_active_modal_slot, ce_slot_inert, ce_slot_disabled, ce_pending_projection | Publication owns the scene, numbers and retained projections. Checks borrow a single reader. |
@@ -26,7 +26,7 @@ generation, turn number or timestamp can be zero.
 | post_at, post_shown_at | ce_post_at, ce_post_shown_at | Queue owns admitted events. Shown authority belongs to input. |
 | replay_event, replay_clock_step | ce_replay_event, ce_replay_clock_step | Queue and clock owner gate dispatch to engine and data. |
 | retire, commit_arrival, owner, lease, clamp_clock | ce_retire_clock_arm, ce_commit_arrival, ce_clock_owner, ce_clock_lease, ce_clamp_clock | Clock owns monotone commit floor and wake serial. |
-| Other private CoreEngine clock methods | ce_ followed by Rust method name | Clock sequences sampling, wake checks and settlement. Data owns schedule advancement and due work. |
+| Other private CoreEngine clock methods | ce_ followed by Rust method name, with ce_state_arm_change, ce_state_bind_clock, ce_state_read_begin and ce_state_read_complete at the ABI | Clock sequences sampling, wake checks and settlement. Data owns schedule advancement and due work. |
 
 Run `./check.sh` with the environment in [PORTING](../../../PORTING.md).
 The baseline workload is clamping live clock readings, alternating optimized
@@ -46,7 +46,9 @@ reads only this directory and the lead's `types.lsrk`.
 | `./check.sh differential` | Also reharvest the vectors with locked offline Cargo. Write the result in the scratch directory. |
 | `./check.sh` | Run the differential checks, compile the stock contract test, install the adapter in scratch and test the worker and engine. Write evidence.json. A blocked rung 3 returns nonzero. |
 | `./check.sh mutations` | Audit another 40 faults per source with kmutate and require a reason for every survivor. |
-| `./check.sh combined` | Check native record imports and wrapped FIFO transfer, then build all landed groups on both targets. |
+| `./check.sh combined` | Try the unmodified lead graph. Current manifest failures are recorded in NOTES.md. |
+| `./check.sh combined --vendors` | Use the diagnostic dependency selection, test native record imports and FIFO wraparound, and build both targets. |
+| `./check.sh ring-worker` | After the combined build, link its archive to the lead FIFO and state adapters in a separate scratch copy and test the worker. |
 | `./check.sh bench` | Print paired optimized clamp times, including a repeated Rust control. |
 
 Cargo runs in a disposable copy below `$CARGO_TARGET_DIR/ce-state`.
@@ -71,30 +73,53 @@ That diagnostic cannot qualify the group for rung 3.
 * The log preflights storage for both release lists, compacts the turn
   and diagnostic handles and advances the watermark as one operation.
   Readers borrow the suffix or look up the retained reason by turn.
-  The new window and host records retain immutable settings. Counters and
-  pending commands start empty. The driver, app registration, scene
-  tables, stacked projection and storage pools remain external. Rust
-  still constructs the live session and owns the Rust API containers.
+  K materializes window and host rows in shared declaration order. A
+  sibling retains settings and app registration, starts with empty
+  queues, and releases the copied image and driver grants. In the adapter,
+  Rust maps returned grants to typed API objects. Ordered commands are
+  triples of tag, target and payload. A structured payload references an
+  eight-word row. A refused share has payload zero and keeps its position.
+  The input and publication groups own resolution and delivery.
+* A session row selects the host measure and driver, optional environment
+  and preferences. The callback protocol keeps serial, epoch, operation
+  and handle until completion. Only the matching reply spends the request.
+  AppKit measurement rounds the width using the K libm implementation.
+  Tier-two installation lends the session to the selected external hook.
+  The Linux runs test those transitions directly, without an Apple host.
+* K selects no change, updates or a full delta. Reader properties, held
+  nodes and visit entries are borrowed rows. K parses navigation keys,
+  decides whether to follow the parent and requests a stacking check
+  when a structural edit has a prior projection. The publication owner
+  supplies the resulting stacking list.
 * The clock stores ingress and observation as complemented IEEE bits in
   transfer rows. Zero means absent. A packet holds three header words,
-  sixteen ten-word events and sixteen three-word fence entries. The
-  lifecycle ring owns FIFO slots. State owns transfer order, relative
-  fence keys and epoch checks. Empty the source once on transfer.
-  Discard a refused carrier and release its payloads through their owner.
-  The adapter still retains Rust events, invokes clocks and drives
-  sessions, authentication fence synchronization and scheduled work.
-* K chooses the verdict, retry, optional router detail, key and lazy
-  message. The adapter lends plan names and typed trap rows. It still
-  obtains the external Debug payloads for Event and Core and interns
-  static keys. The development router owns the actual detail string.
+  sixteen ten-word events and sixteen three-word fence entries. Lifecycle
+  owns FIFO slots. State owns transfer order, relative fence keys and
+  epoch checks. Restore consumes a refused carrier. K selects a clock
+  source and sampling policy and matches the completion to its request.
+  The driver lends event payloads, calls the clock and invokes external
+  session, authentication and due-work operations as directed.
+* K chooses the refusal verdict, retry, router detail, key and message.
+  The adapter lends plan names and typed event, core fault and trap rows.
+  K renders the nested variants. The pinned Rust oracle generates the
+  Unicode Debug intervals in `support/escapes.lsrk`. The check compares
+  the committed bytes and evaluates all 1,112,064 scalars against Rust.
+  The development router owns the detail text. Rust interns static keys.
 
-There are 902 implementation lines in the four K modules. The dependency
-selection in `support/prerequisites.lsrk` is checked against unchanged
-vendor files by the joiner. Scaffolding totals 958 lines of harness code
-(433 Rust), 814 adapter lines (466 Rust) and 560 lines of K tests. These
-counts exclude generated bindings, data, vendor code and the shell entry
-point. Only paths in coverage.csv contribute to the port total.
+## Reproduction details
 
-The plain combined check reports missing dependencies from sibling groups
-at integration revision 95645d51d. `./check.sh combined --vendors` is a
-separate diagnostic that reads their local vendor snapshots. See NOTES.md.
+The default check requires Rust 1.100.1. The standalone build uses the
+checked dependency selection in `support/prerequisites.lsrk`. K source
+builds do not need a Rust checkout. The reference supplies original Rust
+inputs and answers only during differential checks. A NaN result matches
+by class, irrespective of sign or payload. Other floating results match
+bit for bit, including signed zero. Raw input and passthrough bits keep
+their full payload. Scaled measurements compare to libm 0.2.16 and
+separately record platform differences in evidence.json.
+
+The four implementation modules contain 1,369 K lines. The harness has
+1,207 lines (603 Rust), the adapter has 1,482 lines (994 Rust), and
+K tests have 871 lines. Counts exclude the shell entry point, generated
+bindings, vendor copies, support tables and reproductions. Coverage
+counts only the four Rust source paths. The unmodified engine contract
+and four Lean reference cases remain blocked as recorded in BLOCKERS.md.

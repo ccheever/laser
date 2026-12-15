@@ -10,5 +10,6 @@ export CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_DEV_DEBUG=0 LEAN_NUM_THREADS=2 R
 mkdir -p "$TMPDIR/bin"
 export PATH="$TMPDIR/bin:$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n 's/^host: //p')/bin/gcc-ld:$PATH"
 ln -sfn "$(command -v wasm-ld)" "$TMPDIR/bin/wasm-ld-$(clang -dumpversion | cut -d. -f1)"
+if [[ ${1:-} == ring-worker ]]; then exec python3 -Bu oracle/ring_worker.py; fi
 if [[ ${1:-} == combined ]]; then exec python3 -Bu oracle/combined_check.py "${@:2}"; fi
 exec python3 -Bu oracle/check.py "$@"
