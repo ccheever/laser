@@ -91,3 +91,21 @@ shape encoding, 209 decoding fixtures and the million generated streams.
 The direct native comparison checks all successful payloads by reencoding
 and comparing the cluster indices. The original Cargo adapter still
 projects only K sealing. No codec integration credit is claimed.
+
+## Whole seal check
+
+The full check on the expanded mesh library verified 449 sites and
+retained 431 runtime checks on each target. The 100-table comparison,
+303 three-arm tests, 57 targeted faults, native adapter bypass and
+one million generated cases are recorded in evidence.json. The latest
+integration.json identifies that same K source and the projection.
+The original test inputs are unmodified. The two ignored slide families,
+the ignored hull law and the fixture writer remain outside this check.
+
+The query mutation campaign took longer than the single-seed tests.
+One edit changed the end condition to include the node after the tree.
+With a zeroed spare slot, a malformed skip can repeat an earlier node.
+Six deliberately altered traversals timed out and are separate from
+the 30 prompt refusals. Four others require exact-touch and widened
+box cases. The early run was interrupted and the second used a
+45-second per-fault deadline.

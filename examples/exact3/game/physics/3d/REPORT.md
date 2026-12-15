@@ -8,11 +8,11 @@ The files are under laser/examples/exact3/game/physics/3d.
 |---|---:|---:|
 | 2, complete source | 2 | 367 |
 | 2, replayed tests | 3 | 555 |
-| 1, partial mesh source | 1 | 1,155 |
+| 1, partial mesh and convex source | 4 | 2,186 |
 | 3 or 4 | 0 | 0 |
 | 1, replayed mesh seal tests | 1 | 115 |
 | Mesh tests under evaluation | 5 | 2,626 |
-| Assigned to other groups | 99 | 30,668 |
+| Convex test files and unclaimed groups | 96 | 29,637 |
 | Total | 111 | 35,486 |
 
 The 14 groups in GROUPS.tsv are in dependency order. The partition check
@@ -71,15 +71,24 @@ and compressor before rung 3 can pass. The fixtures were left untouched.
 See rotation/evidence.json for failed outputs and commands, research.md for the
 limits of the samples and BLOCKERS.md in the lane root for reproducers.
 
-## Lead follow-up
+## Current group status
 
-Rotation is done at group scope. Mesh is lead and the other 12 groups
-are open. The current joined rotation and mesh library builds on native
-and Wasm with 427 approved sites and 327 residual checks on each.
-The mesh seal adapter passed 29 selected unit tests, including ignored
-cases, and 10 integration tests with four ignored. The initial residual
-mutation survived the 85-table check. An added cancellation case catches
-it. The larger set has 90 tables and 74 feature probes. Query, contact
-and codec work remains. The combined development check passed, including 22 targeted mesh
-mutations and the early adapter return. The broader mutation survey
-identified extra coplanarity boundaries to test.
+The revised steer assigns open groups to this lane in dependency order.
+Rotation is done at group scope. Mesh and convex are lead. Eleven groups
+remain open. No additional group directory was present at the last merge.
+
+The joined rotation and mesh build on native and Wasm has 682 approved
+sites and 431 residual checks on each. The [mesh evidence](mesh/evidence.json)
+has 100 native and Wasm tables, 84 sets of feature probes and 303
+three-arm tests including 210 codec checks. All 57 targeted edits and
+the adapter bypass were refused. The generator agreed on 1,000,000
+streams, including 332,864 valid meshes. The seal adapter passed 29
+selected unit tests and 10 integration cases with four ignored. The
+broader query mutation audit found four survivors and six timeouts.
+Additional boundary probes and a bounded walk are in progress.
+
+Convex sealing, clipping, contact reduction, segment queries and capsule
+pairs have 310 cases. Directed hull edges are ordered in K. Contact axes,
+hull-against-capsule handling, save support and integration are being
+extended. Mesh contact and sweep callbacks still depend on clipping,
+geometry and terrain. No whole-group convex or mesh pass is claimed.
