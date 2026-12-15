@@ -1,0 +1,67 @@
+"""Install only production replacements in a disposable copy of the Metal crate."""
+from pathlib import Path
+
+fragments = Path(__file__).parent/"adapter"
+
+
+def replace(path, old, new, copies=1):
+    text = path.read_text()
+    assert text.count(old)==copies, (path,old)
+    path.write_text(text.replace(old,new))
+
+
+def body(path, start, end, snippet):
+    text = path.read_text()
+    assert text.count(start)==1, (path,start)
+    a = text.index(start)
+    b = text.index(end,a)
+    path.write_text(text[:a]+(fragments/snippet).read_text()+"\n"+text[b:])
+
+
+def overlay(tree):
+    src = tree/"metal/src"
+    ffi = src/"ffi.rs"
+    encode,compute = src/"ffi/encode.rs",src/"ffi/compute.rs"
+    bindings = ["limits"]
+    for name in bindings:
+        with ffi.open("a") as stream:
+            stream.write(f'\n#[allow(dead_code, unused_imports)]\nmod gm_{name} {{\n'
+                         f'    include!(concat!(env!("GM_WORK"), "/abi/native_{name}.rs"));\n}}\n')
+    replace(encode,"assert!(offset <= len && bytes.len() <= len - offset);",
+            "assert!(gm_limits::gm_native_span(len as u64, offset as u64, bytes.len() as u64).unwrap());")
+    replace(encode, "assert!(i < 8);","assert!(gm_limits::gm_native_color(i as u64).unwrap());")
+    replace(compute,"assert!(len <= buffer.length());",
+            "assert!(gm_limits::gm_native_span(buffer.length() as u64, 0, len as u64).unwrap());")
+    for file,count in [(compute,2),(encode,1)]:
+        replace(file,"assert!(bytes > 0 && bytes <= 4096);",
+                "assert!(gm_limits::gm_native_inline(bytes as u64).unwrap());",count)
+    body(encode,"pub(crate) fn read(","macro_rules! color_slots", "read.rs")
+    body(compute,"pub(crate) fn private_buffer(","pub(crate) fn compute_set_buffer(", "scratch.rs")
+
+
+def bypass(tree,cargo,run):
+    src = tree/"metal/src/ffi"
+    cases = [
+        ("encode.rs","    let mut job = [0; 5];","    return Ok(Vec::new());",
+         "parity","texture_upload_spans_two_staging_runs_with_padding"),
+        ("compute.rs","    let limit = device.maxBufferLength() as u64;",
+         '    return Err("skipped allocation".into());',
+         "indexed_indirect","steady_indexed_indirect_frames_make_zero_allocations"),
+    ]
+    saved = {}
+    names = []
+    try:
+        args = ["--no-fail-fast"]
+        for file,anchor,skip,suite,name in cases:
+            path=src/file
+            saved.setdefault(path,path.read_text())
+            replace(path,anchor,skip+"\n"+anchor)
+            args += ["--test",suite]
+            names.append(name)
+        out=run(cargo(tree,*args,"--",*names),"native-bypass.log",expected_failure=True)
+        for name in names:
+            assert name+" ... FAILED" in out, name
+        return names
+    finally:
+        for path,text in saved.items():
+            path.write_text(text)

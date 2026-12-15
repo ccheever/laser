@@ -16,3 +16,11 @@ against 271 observations with seven targeted faults rejected. The
 host still handles map lifetime and pointer access. This fixture
 establishes byte selection and admission, with no evidence about actual
 GPU synchronization until the integrated run.
+
+The joined library now drives the map of padded rows and choice of
+private allocation in the disposable GPU workspace. The unmodified
+Metal and painter suites passed 247 and 60 tests respectively. Two
+negative controls return before the first read request or first scratch
+request. They reproduced failures in
+`texture_upload_spans_two_staging_runs_with_padding` and
+`steady_indexed_indirect_frames_make_zero_allocations` respectively.

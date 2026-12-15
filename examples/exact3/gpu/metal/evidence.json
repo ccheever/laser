@@ -7,7 +7,8 @@
   },
   "joined": {
     "order": [
-      "reports"
+      "reports",
+      "native"
     ],
     "modules": [
       "ticks",
@@ -16,10 +17,11 @@
       "memory",
       "sampling",
       "counter",
-      "probe"
+      "probe",
+      "native_limits"
     ],
-    "approved": 79,
-    "residual": 108,
+    "approved": 84,
+    "residual": 123,
     "schema": {
       "records": 50,
       "fields": 261,
@@ -38,7 +40,12 @@
       "pilot"
     ]
   },
-  "group_checks": {},
+  "group_checks": {
+    "native": {
+      "exit": 0,
+      "evidence_sha256": "ae6d0eb71ce5c13b5e79d54cbdc67362e4a96362dd0d64eed505f3dc97ef0e4d"
+    }
+  },
   "vendor_blobs": 41,
   "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
@@ -48,6 +55,10 @@
     "arm64"
   ],
   "commands": [
+    {
+      "command": "cd $GM_WORK/groups/native && bash ./check.sh",
+      "exit": 0
+    },
     {
       "command": "$LASER build $GM_WORK/sampling.lsrk --release --lean --emit-abi $GM_WORK/abi --static-lib $GM_WORK/libgm_sampling.a",
       "exit": 0
@@ -217,6 +228,10 @@
       "exit": 101
     },
     {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --no-fail-fast --test parity --test indexed_indirect -- texture_upload_spans_two_staging_runs_with_padding steady_indexed_indirect_frames_make_zero_allocations",
+      "exit": 101
+    },
+    {
       "command": "rustc --version",
       "exit": 0
     }
@@ -314,7 +329,9 @@
       "timestamp_tick_conversion_rejects_error_value_and_degenerate_calibration",
       "seeded_metal_timestamp_queries_emit_some_nanos_and_survive_recovery",
       "indexed_indirect_with_timestamps_keeps_pass_time_and_skips_clamp_encoder",
-      "probe: indexed_indirect_with_timestamps_keeps_pass_time_and_skips_clamp_encoder"
+      "probe: indexed_indirect_with_timestamps_keeps_pass_time_and_skips_clamp_encoder",
+      "texture_upload_spans_two_staging_runs_with_padding",
+      "steady_indexed_indirect_frames_make_zero_allocations"
     ]
   }
 }
