@@ -466,3 +466,13 @@ The snapshot includes unrelated facilities such as Base64 decoding and
 parsing decimal text. The survivor table identifies changes in helpers
 that no Intl operation can call. Those arguments apply only to this
 crate's interface.
+
+The [per-file counts and source hashes](oracle/mutation-counts.tsv)
+cover 24 files at seed 1. Every unmodified copy passed. Local changes
+account for 695 rejections and 25 survivors out of 720. The copied
+modules account for 36 rejections and 84 survivors out of 120. No
+mutation timed out. Among the 109 [survivor explanations](mutation-survivors.tsv),
+82 concern base functions outside the transitive calls of the Intl
+implementation, adapter and tests. The remaining 27 document equivalent
+results for the changed operation. The sweep exits nonzero when any
+change survives. The main check separately tests the 90 targeted faults.
