@@ -1007,3 +1007,18 @@ The 256 results compare the effect trace, journal payload, forgotten
 index, clock callback and return value. The K replay checks action order.
 The adapter supplies typed Rust loans. The real arm and journal use the
 state group's implementations in the aggregate overlay.
+
+## Short-circuit binding reads
+
+[observed] The packed ce_stack_bindings client above still copied
+every descriptor before the first K test. The live client now lends
+one descriptor in response to ce_stack_query. The cursor holds the
+absolute ordinal plus four as a u64 so the protocol fits even the last
+binding in a u32-length table. The packed client uses the same predicate.
+
+The trace wraps the real plan in a reader recording each binding lookup.
+Both methods receive that reader in the probe. For 85 declarations from
+the opacity fixtures, the original and the adapter read the same 111
+binding IDs in order, skipping 156 further lookups. The list view
+sentinel made no binding reads. The old temporary descriptor buffer
+is gone. Rust retains the live plan and supplies the requested rows.

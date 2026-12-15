@@ -485,3 +485,13 @@ library tests with four ignored and 159 other engine tests with two
 ignored. Both contract compilations reported E0063. The group exited 1
 and the root continued to native. Unexpected exceptions in the root
 runner now retain the error text in evidence.json before rethrowing.
+
+The earlier index with `while lo!=hi` also had 38 refusals, one
+600-second timeout and one equivalent survivor out of 40. Changing
+`!=` to `==` caused the timeout. The new bounded loop is being
+checked separately.
+
+The binding cursor matched all 85 declarations and list-view sentinels.
+It performed the same 111 binding reads as stock, avoiding 156 lookups
+previously used to prepare the descriptor array. The expanded stacking
+suite passed 73 tests on the three native arms.
