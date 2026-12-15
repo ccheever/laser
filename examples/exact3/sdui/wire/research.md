@@ -10,3 +10,9 @@ The Wasm CLI needs the laser_ symbol and a separate build without --emit-abi.
 Baseline plan before measurement: compare repeated release calls on shared
 seeded bytes, alternate order, retain elapsed times and process peak RSS,
 require identical results. A timing sample cannot establish replacement parity.
+
+K expands the significand into 32 decimal digits to cover the binary64
+cap above u64. No heap is needed for display. The first 10,360 format
+comparisons passed including subnormal and percent overflow. K requires
+decimal spelling for exponent literals on this pin. The fixed format and
+hash tests passed on three arms and Wasm with 88/123 Lean sites approved.

@@ -11,6 +11,7 @@ fn random(x: &mut u64) -> u64 {
     *x
 }
 fn main() {
+    formats();
     let mut x = 0x1210;
     let mut buf = vec![];
     for _ in 0..=1024 {
@@ -18,4 +19,17 @@ fn main() {
         buf.push(random(&mut x) as u8);
     }
     println!("1025 skeleton ids");
+}
+
+fn formats() {
+    let mut x=0x5d01;
+    let mut b=[0;64];
+    for v in [0.,-0.,f64::NAN,f64::INFINITY,1e30,1e-6,1e21,0.065,2528.272,400000.,f64::MAX,f64::from_bits(1)].into_iter().chain((0..1024).map(|_| f64::from_bits(random(&mut x)))) {
+        for t in 0..10 {
+            let expected=format_number(v,NumFmt::from_tag(t).unwrap());
+            let n=k::sw_print(v.to_bits(),t.into(),&mut b).unwrap();
+            assert_eq!(expected.as_bytes(),&b[..n as usize],"{v} fmt {t}");
+        }
+    }
+    println!("10360 numeric formats");
 }

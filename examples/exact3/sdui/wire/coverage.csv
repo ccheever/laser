@@ -2,10 +2,10 @@ rust_path,rust_lines,status,k_paths,evidence,notes
 sdui/wire/src/cells.rs,1159,untouched,,,Rust owns implementation
 sdui/wire/src/codec.rs,1212,partial,codec.lsrk,oracle/main.rs,Rust owns frame codec
 sdui/wire/src/codec_encode.rs,461,untouched,,,Rust owns implementation
-sdui/wire/src/format.rs,195,untouched,,,Rust owns implementation
+sdui/wire/src/format.rs,195,complete,base.lsrk names.lsrk format.lsrk,test_sw_format and oracle formats,10 formats and canonical bits
 sdui/wire/src/lib.rs,49,untouched,,,Rust owns implementation
 sdui/wire/src/math_layout.rs,838,untouched,,,Rust owns implementation
 sdui/wire/src/stream.rs,328,untouched,,,Rust owns implementation
 sdui/wire/src/style_preset.rs,264,untouched,,,Rust owns implementation
-sdui/wire/src/vocab.rs,282,untouched,,,Rust owns implementation
+sdui/wire/src/vocab.rs,282,partial,names.lsrk,test_sw_format,Rust owns JSON and event framing
 sdui/wire/tests/sdui_wire.rs,804,partial,tests.lsrk,test_sw_skeleton_id,Rust owns remaining assertions
