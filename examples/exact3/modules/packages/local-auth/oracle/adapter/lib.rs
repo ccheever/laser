@@ -205,8 +205,10 @@ impl<E: AuthEvaluator, B: OsCredentialBackend> LocalAuthService<E, B> {
 fn store_error(e: SecretStoreError) -> LocalAuthError {
     LocalAuthError::SecretUnavailable(e.to_string())
 }
-fn caps_json(bio: &str, can: bool) -> serde_json::Value {
-    json!({(text(23)):bio,(text(24)):can})
+fn caps_json(input: &str, flag: bool) -> serde_json::Value {
+    let mut wire = vec![0; input.len() * 6 + 64];
+    let n = k::la_reply(input.as_bytes(), flag, &mut wire).unwrap();
+    serde_json::from_slice(&wire[..n as usize]).unwrap()
 }
 impl L1Reducer for LocalAuthReducer {
     fn initial_state(&self) -> ReducerState {

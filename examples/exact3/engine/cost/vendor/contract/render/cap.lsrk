@@ -1,0 +1,117 @@
+from "shared.lsrk" import CliDiagnosticKey, CliRange
+from "text.lsrk" import base_validate, base_compare
+
+const CLI_MAX_DIAGNOSTICS: u32=20
+const CLI_ABSENT: u32=4294967295
+
+fn cli_key(rows: Slice[u32], i: u32) -> CliDiagnosticKey:
+	let b=i*9
+	return CliDiagnosticKey(id_start: rows[b], id_end: rows[b+1], file_start: rows[b+2], file_end: rows[b+3], source_id: rows[b+4], line: rows[b+5], col: rows[b+6], message_start: rows[b+7], message_end: rows[b+8])
+
+fn cli_key_text(buf: Slice[u8], lo, hi: u32) -> bool:
+	facets no_gc, fuel
+	if hi<lo or hi>buf.len: return false
+	return base_validate(buf.tail(lo).take(hi-lo))==as_u64(hi-lo)
+
+fn cli_valid_key(buf: Slice[u8], k: CliDiagnosticKey) -> bool:
+	facets no_gc, fuel
+	if not cli_key_text(buf:, lo: k.id_start, hi: k.id_end): return false
+	if not cli_key_text(buf:, lo: k.message_start, hi: k.message_end): return false
+	if k.file_start==CLI_ABSENT: return k.file_end==CLI_ABSENT
+	return k.file_start<=k.file_end and k.file_end<=buf.len
+
+// Unix Path equality preserves an initial dot and the root component,
+// skipping repeated separators, trailing slashes and internal dot segments.
+fn cli_component(path: Slice[u8], cursor: u32) -> CliRange:
+	facets no_gc, fuel
+	var at=cursor
+	while at<path.len:
+		if path[at]==47:
+			at+=1
+			continue
+		let lo=at
+		while at<path.len and path[at]!=47:
+			at+=1
+		if lo!=0 and at-lo==1 and path[lo]==46: continue
+		return CliRange(start: lo, end: at)
+	return CliRange(start: at, end: at)
+
+fn cli_path_equal(a, b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let root_a=a.len!=0 and a[0]==47
+	let root_b=b.len!=0 and b[0]==47
+	if root_a!=root_b: return false
+	var x: u32=0
+	var y: u32=0
+	while x<a.len or y<b.len:
+		let left=cli_component(path: a, cursor: x)
+		let right=cli_component(path: b, cursor: y)
+		let n=left.end-left.start
+		if n!=right.end-right.start: return false
+		if n==0: return true
+		if base_compare(a: a.tail(left.start).take(n), b: b.tail(right.start).take(n))!=0: return false
+		x=left.end
+		y=right.end
+	return true
+
+fn cli_same_key(buf: Slice[u8], a, b: CliDiagnosticKey) -> bool:
+	facets no_gc, fuel
+	if a.source_id!=b.source_id or a.line!=b.line or a.col!=b.col: return false
+	let id=a.id_end-a.id_start
+	if id!=b.id_end-b.id_start: return false
+	if base_compare(a: buf.tail(a.id_start).take(id), b: buf.tail(b.id_start).take(id))!=0: return false
+	let n=a.message_end-a.message_start
+	if n!=b.message_end-b.message_start: return false
+	if base_compare(a: buf.tail(a.message_start).take(n), b: buf.tail(b.message_start).take(n))!=0: return false
+	if a.file_start==CLI_ABSENT or b.file_start==CLI_ABSENT: return a.file_start==b.file_start
+	return cli_path_equal(a: buf.tail(a.file_start).take(a.file_end-a.file_start), b: buf.tail(b.file_start).take(b.file_end-b.file_start))
+
+fn cli_exempt(id: Slice[u8]) -> bool:
+	return (id.len==9 and id.eq_at(0,b"type-hole")) or (id.len==25 and id.eq_at(0,b"analyze-read-after-assign"))
+
+// The hash only selects a bucket. Compare the full path and strings on
+// collision. Offsets and raw path spellings are not part of the hash.
+fn cli_bucket(buf: Slice[u8], k: CliDiagnosticKey) -> u32:
+	facets no_gc, fuel
+	var h=k.source_id*%16777619
+	h=(h^k.line)*%16777619
+	h=(h^k.col)*%16777619
+	let id_end=k.id_end
+	for i in k.id_start..<id_end:
+		h=(h^as_u32(buf[i]))*%16777619
+	let end=k.message_end
+	for i in k.message_start..<end:
+		h=(h^as_u32(buf[i]))*%16777619
+	return h
+
+// A selected index moves the original error with its related locations.
+// Duplicate rejection precedes the cap, and exemptions also spend a slot.
+@export_abi
+pub fn cli_cap_diagnostics(buf: Slice[u8], rows: Slice[u32], edit slots: Slice[u32], edit selected: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if rows.len%9!=0: return -2
+	let count=rows.len/9
+	if slots.len<count: return -1
+	for i in 0..<slots.len:
+		slots[i]=0
+	var kept: u32=0
+	for i in 0..<count:
+		let key=cli_key(rows:, i:)
+		if not cli_valid_key(buf:, k: key): return -2
+		let id=buf.tail(key.id_start).take(key.id_end-key.id_start)
+		if kept>=CLI_MAX_DIAGNOSTICS and not cli_exempt(id): continue
+		var slot=cli_bucket(buf:, k: key)%slots.len
+		var seen=false
+		while slots[slot]!=0:
+			let prior=cli_key(rows:, i: slots[slot]-1)
+			if cli_same_key(buf:, a: prior, b: key):
+				seen=true
+				break
+			slot+=1
+			if slot==slots.len: slot=0
+		if seen: continue
+		if kept>=selected.len: return -1
+		slots[slot]=i+1
+		selected[kept]=i
+		kept+=1
+	return as_i64(kept)

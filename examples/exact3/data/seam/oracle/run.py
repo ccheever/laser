@@ -6,6 +6,7 @@ stock = d/"stock"
 laser = os.environ["LASER"]
 pin = (Path(os.environ["KPORT"])/"compiler-pin").read_text().strip()
 assert pin=="dc92ac9bdf9c69cb80b57c2959c232341494323a"
+binary=hashlib.sha256(Path(laser).read_bytes()).hexdigest()
 bench = sys.argv[1:] == ["bench"]
 evidence = Path("evidence.json")
 if not bench:
@@ -21,7 +22,7 @@ def run(*args, bad=False):
     return p.stdout
 
 def rust(name, *extra):
-    run("rustc","--edition=2021","-O","-Clto=thin","-Ccodegen-units=1","-Cpanic=abort","-L",f"dependency={target}/deps",
+    run("rustc","--edition=2021","-O","-Clto=thin","-Ccodegen-units=1","-Cpanic=abort",*search,
         "--extern",f"exact_data_seam={target}/libexact_data_seam.rlib",
         "--extern","serde_json="+artifacts["serde_json"],
         "--extern","exact_plan="+artifacts["exact_plan"],
@@ -35,9 +36,22 @@ target = Path(os.environ["CARGO_TARGET_DIR"])/"release"
 messages=run("cargo","build","--message-format=json","--offline","--locked","--manifest-path",stock/"Cargo.toml","--release","-p","exact-data-seam")
 artifacts={j["target"]["name"]:j["filenames"][0] for j in map(json.loads,messages.splitlines())
            if j.get("reason")=="compiler-artifact" and j["profile"]["opt_level"]=="3"}
+directories = sorted({str(Path(f).parent) for j in map(json.loads,messages.splitlines())
+                      for f in j.get("filenames",[]) if f.endswith((".rlib",".dylib",".so"))})
+search=[flag for directory in directories for flag in ("-L","dependency="+directory)]
 order = Path("order").read_text().split()
 files = {name: re.sub(r"(?m)^from .* import .*","",Path(name+".lsrk").read_text()) for name in order}
-source = "\n".join(files.values())
+# Snapshot 003's private codec byte helper shares a name with the
+# public radix scalar helper. Give only the private name module scope.
+files["vendor/base/codec"]=files["vendor/base/codec"].replace("base_nibble","seam_codec_nibble")
+def checked_join(parts):
+    code="\n".join(parts)
+    names=re.findall(r"(?m)^(?:pub )?(?:fn|record|sum|const) (\w+)",code)
+    assert len(set(names))==len(names),[k for k in set(names) if names.count(k)>1]
+    missing=set(re.findall(r"\b((?:seam|base|jv|gr|num|plan|canvas)_\w+)\(",code))-set(names)
+    assert not missing,missing
+    return code
+source = checked_join(files.values())
 lib = d/"seam.lsrk"
 lib.write_text(source)
 run(laser,"build",lib,"--release","--lean","--emit-abi",d/"abi","--static-lib",d/"libseam.a")
@@ -58,7 +72,7 @@ fixture.prepare(d)
 rust("vectors")
 vectors=run(d/"vectors")
 Path("oracle/vectors.txt").write_text(vectors)
-native_lines=[x for x in vectors.splitlines() if x.startswith(("seam_test_declared(", "seam_test_projection(", "seam_test_pointer("))]
+native_lines=[x for x in vectors.splitlines() if x.startswith(("seam_test_untyped(", "seam_test_declared(", "seam_test_projection(", "seam_test_pointer("))]
 lines=[x for x in vectors.splitlines() if x not in native_lines]
 source+="\n"+Path("oracle/tests.lsrk").read_text()
 def render(lines):
@@ -71,7 +85,7 @@ tests=render(lines)
 replay=d/"replay.lsrk"
 replay.write_text(source+tests)
 native_files={name:Path(name+".lsrk").read_text() for name in Path("order-native").read_text().split()}
-native_source="\n".join(files.values())+"\n"+"\n".join(native_files.values())
+native_source=checked_join([*files.values(),*native_files.values()])
 host=d/"host.lsrk"
 host.write_text(native_source)
 native_replay=d/"native_replay.lsrk"
@@ -101,9 +115,11 @@ print("Integration",len(bindings),integrated_counts)
 import mutate
 refused=mutate.check(d,files,lines,render,run,laser,native_files,native_lines)
 print("Mutations refused",len(refused))
+assert pin==(Path(os.environ["KPORT"])/"compiler-pin").read_text().strip()
+assert binary==hashlib.sha256(Path(laser).read_bytes()).hexdigest()
 data=dict(exact3="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
     compiler=pin,
-    binary_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
+    binary_sha256=binary, rustc=run("rustc","-V").strip(), aggregate_vectors=len(vectors.splitlines()),
     host=platform.platform(),reference=counts,commands=log,
     k_sha256=hashlib.sha256(source.encode()).hexdigest(),
     hosted_sha256=hashlib.sha256(native_source.encode()).hexdigest(),

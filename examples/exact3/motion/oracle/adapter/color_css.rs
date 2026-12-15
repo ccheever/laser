@@ -5,7 +5,7 @@ use std::sync::atomic::{AtomicU32, Ordering};
 // DECLARATIONS
 
 static LINKS: AtomicU32 = AtomicU32::new(0);
-pub(super) fn links() -> u32 {
+pub(crate) fn links() -> u32 {
     LINKS.load(Ordering::Acquire)
 }
 

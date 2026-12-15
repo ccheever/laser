@@ -80,7 +80,7 @@ frame layout. No benchmark isolates the cost of translating that layout.
 
 ## Paired baseline and joined build
 
-[observed] The [final paired sample](clock-final.csv) used the same
+[observed] The [dc92ac9b paired sample](clock-final.csv) used the same
 Rust Waiting simulation and 42 thresholds at tick 201 for both arms.
 The release binary alternated execution order. Each arm counted 90,000
 true values in 420,000 calls over nine rounds. Median round times were
@@ -96,3 +96,59 @@ including all five reads files. The native64 and wasm32 builds each
 approved 857 of 1,453 Lean sites and kept 596 checks. The group check
 uses the smaller join described above so that this receipt remains
 independent of changes in the other groups.
+
+[observed] The recorder-only receipt before moving the access phase into
+K covered 33 three-arm tests and 78 rejected mutations. The unmodified
+core ran 887 tests with 19 ignored. Drift ran 16. The two assigned ignored
+measurements were run separately, bringing the reads fixtures to 26 cases.
+The second pass checks the expanded interface and supersedes this receipt.
+
+## Integrated evidence
+
+[observed] The final K code runs 34 tests on the three native arms.
+All 83 mutations failed named tests. The mutation script exercises one
+recording batch and all private tests per mutation and rejects any edit
+that merely fails to compile. It caught the exact-spill case on the rerun.
+The initial debug text mutation matched both a production string and a
+test string. Restricting the edit to the binding made it unambiguous.
+
+[observed] All 887 active core tests passed, including 74 doctests. The
+default run ignored 19. All 16 Drift tests passed. A second filtered
+run of the unchanged assigned tests matched all 113 lines of normalized
+stock output including owner diagnostics, refusal text, counters and
+order. It covers 24 active tests and lists two measurements. Full-size
+games and fault seeds run through the native adapter. The three-arm
+recording batches compare the observable read operations using small
+loans. They do not execute general Rust games in Pilot or Wasm. The
+private tests add misuse, cancellation, retry and capacity checks to
+the Rust observations. Each script builds only under its scratch directory.
+
+## Compiler change during verification
+
+[observed] The first release run with access ordering in K ended after
+the compiler changed from dc92ac9b to 378c10b8. Its final output was
+
+```
+  File "oracle/run.py", line 141, in <module>
+    assert compiler == pin('compiler', digest(laser))
+AssertionError
+```
+
+The check retained the previous receipt. I started a fresh build and
+replay on 378c10b8 with rustc 1.100.1. The group and full joins kept the
+same Lean counts. The small record import probe still failed with
+`public record fields require a fixed-width integer` for a boolean
+and `--target requires a standalone K or Beam source file` on wasm32.
+
+[observed] The [378c10b8 paired sample](clock-378c10b8.csv) has medians
+of 936,426 ns for Rust and 1,164,057 ns for K including the binding.
+Across nine pairs the median increase was 24.44%. The same count of
+90,000 held for both arms each round. Peak RSS was 2,304 KiB.
+
+[observed] A separate scratch probe of the adapter linked the generated
+native binding with its actual enum conversion, apply and lookup code.
+Starting with zero through 96 distinct rows, I repeated them in reverse,
+then appended and reduced four deadlines to 19. I also looked up the first
+match in two concatenated runs of IDs from zero through the starting size.
+All 97 lengths passed, crossing the eight-dependency and 32-ID windows.
+This spot check is outside the automated test counts.

@@ -68,8 +68,11 @@ def loans():
     code='\n'.join((src.parent/(name+'.lsrk')).read_text() for name in parts)
     (work/'loans.lsrk').write_text(code)
     run(2,laser,'test','loans.lsrk','--target=native64','--json')
-    assert proof['rungs']['2'][-1]['passed']==3
+    assert proof['rungs']['2'][-1]['passed']==4
     for name,old,new,test in [
+        ('empty_offset','text.offset=r.pos','text.offset=r.pos-1','empty'),
+        ('empty_prefix','if not dst.push(0) or not dst.push(0) or',
+                        'if not dst.push(1) or not dst.push(0) or','empty'),
         ('owned','if not text.lent or text.offset','if text.offset','loans'),
         ('site_tag','as_u32(site.operation)>=PLAN_ENV_OPERATIONS','as_u32(site.operation)>PLAN_ENV_OPERATIONS','loans'),
         ('page_restore','text: item.query_param): return plan_writer_rollback(edit dst:, mark:)',

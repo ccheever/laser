@@ -103,7 +103,7 @@ when the compiler executable, K source and generated shard bytes match.
 
 ## Scaffolding outside coverage
 
-The harness under `oracle/` excluding `adapter/` is 2,659 lines, including
+The harness under `oracle/` excluding `adapter/` is 2,661 lines, including
 the benchmark, runner helpers, mutations and K vector decoder. The Rust
 adapter is 263 lines. The top-level check.sh adds 51 lines.
 

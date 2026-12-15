@@ -80,10 +80,13 @@ def stock():
             if f.endswith(".dylib"): paths.add(str(Path(f).parent))
             if f.endswith('.rlib'): names[item['target']['name']]=f; paths.add(str(Path(f).parent))
     return ['-Cpanic=abort','-Clto=thin']+['-Ldependency='+p for p in sorted(paths)]+[x for n,f in names.items() if n.startswith('exact_') for x in ['--extern',n+'='+f]]
+import integrate
+if 'cost' in sys.argv:
+    print(integrate.cost_inputs(d,rust,rel,pkg,run))
+    sys.exit()
 deps=stock()
 def compile_rs(name,extra=[]):
     run('rustc','--edition=2021','-O',here/f'oracle/{name}.rs',*deps,*extra,'-o',d/name,cwd=rust)
-import integrate
 def bench():
     integrate.link(d,run)
     run('rustc','--edition=2021','-O','--crate-type=rlib',d/'port.rs','-Lnative='+str(d),'-lstatic=port','--out-dir',d,cwd=rust)
@@ -138,5 +141,6 @@ run('cargo','run','--offline','--locked','--release','-p',pkg,'--example','http_
 shutil.copyfile('oracle/probe.rs',w/rel/'examples/k_http_decoder_size.rs')
 run('cargo','run','--offline','--locked','--release','-p',pkg,'--example','k_http_decoder_size',cwd=w)
 evidence['examples']=2
+evidence['cost_comparisons']=integrate.cost_inputs(d,rust,rel,pkg,run)
 Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 assert all(r.get('passed') and not r['failed'] and not r['errors'] for r in evidence['rung3'].values())

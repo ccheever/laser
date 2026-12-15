@@ -782,7 +782,7 @@ the four embedded pool cases through the pinned source file because its
 decoder has crate visibility. The other drivers link the release crate.
 Temporary streams and K test literals stay in scratch. Their hashes are
 in evidence.json. Run `./check.sh bench` separately for paired entry
-timings. Scaffolding totals 2,144 lines of oracle and gate code outside
+timings. Scaffolding totals 2,164 lines of oracle and gate code outside
 the adapter, plus 10 in check.sh. oracle/adapter/ has 464 Rust, 220 K
 and 40 Python lines. Counts exclude raw samples and generated bindings.
 These files earn no port coverage.
@@ -865,7 +865,7 @@ for dependency status, reader imports and shared type decisions.
 The lead vendors base snapshot 002. Include text.lsrk before reader.lsrk.
 
 
-The envelope group has 697 additional oracle lines, four launcher lines and a 39-line
+The envelope group has 720 additional oracle lines, four launcher lines and a 39-line
 Rust build-script I/O adapter. Its K generator runs in the root gate
 before compiling exact-plan. The check compares all three emitted
 files with the stock build and verifies that the crate and dependent
@@ -880,7 +880,12 @@ pinned release oracle, then runs the ordinary assertions from query,
 list_maxima and format with calls to Plan::decode and its variants
 recorded in scratch. The three invalid check_code ranges are included.
 The full gate also runs the unmodified stock and adapter suites.
-Use the report.json in format-inputs/ to check counts and digests.
+The gate checks report.json and the declaration block digest against
+[the pinned fixture hashes](oracle/fixture_hashes.json). It also runs
+the two originally ignored symbol assertions in unstripped Rust test
+executables before and after the lead substitutions. The upstream
+damaged-tail allocation assertion fails independently on stock Rust.
+See [research.md](research.md) for its output.
 
 Each per-test .bin concatenates records until EOF. Read one mode byte,
 a little-endian u128, then three byte strings each preceded by a
@@ -890,7 +895,7 @@ Mode 4 checks code on a plan with the offset and length in bits 0 to
 31 and 32 to 63. The strings are original input, canonical re-encoding
 on successful decode and the Rust Debug error on refusal. A successful
 code check has empty output and error. An empty file means the test
-made no captured calls. The link inspection is a separate ignored test.
+made no captured calls. The link inspection runs separately.
 The harvest gives no test-file credit until all cases run against K.
 
 The same command captures 116 launch sets and eight GraphQL predicates
@@ -918,8 +923,8 @@ The block replay uses the original successful envelope bytes from
 modes 7 through 10. It checks every name, declaration and optional
 served suffix as a unit. The driver takes digest classification from
 the pinned Rust output. Equal blocks share one test literal with a
-repeat count. Admission, magic, body validation and the ignored link
-and damaged-tail cases remain separate work.
+repeat count. Admission, magic, body validation, linkage of the K
+decoder and the damaged-tail case remain separate work.
 
 Additional format modes record 3,430 calls. All 32 ordinary format
 tests now contribute observations.
