@@ -32,3 +32,9 @@ pub fn test_aim_pack_boundary() -> bool:
 	var buf: FixedArray[u8,3]=fixed_new()
 	let n=aim_emit(edit dst: buf.as_mut_slice(),pos: 1,bytes: b"abc")
 	return n==4 and buf[0]==0 and buf[1]==97 and buf[2]==98
+
+pub fn test_aim_full_line() -> bool:
+	var tiny: Arena[u8]=arena_new(1)
+	if aim_lines(src: b"xy",edit buf: tiny): return false
+	if tiny.len!=1 or tiny[0]!=120: return false
+	return aim_result(4294967296)==8589934592

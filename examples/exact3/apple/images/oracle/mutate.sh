@@ -9,7 +9,7 @@ fi
 for file in "$@"; do
   export AIM_MODE=replay
   limit=40
-  if [ "$file" = build.lsrk ]; then export AIM_MODE=generation; limit=10000; fi
+  if [ "$file" = build.lsrk ] || [ "$file" = export.lsrk ]; then export AIM_MODE=generation; limit=10000; fi
   if [ "$file" = owner.lsrk ]; then export AIM_MODE=owner; fi
   status=0
   case "$file" in

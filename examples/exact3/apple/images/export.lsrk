@@ -50,8 +50,11 @@ fn aim_rewrite(text: Slice[u8], edit dst: Slice[u8]) -> u64:
 		if text[i]!=10: continue
 		if i-start>=decl.len and text.eq_at(start,decl):
 			let at=start+decl.len
-			var end=at
-			while end<i and text[end]!=40: end+=1
+			var end=i
+			for j in at..<i:
+				if text[j]==40:
+					end=j
+					break
 			let name=text.tail(at).take(end-at)
 			for j in 0..<names.len:
 				let old=names.at(j)
