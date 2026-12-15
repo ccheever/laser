@@ -1,0 +1,65 @@
+"""Check the effect of a changed K answer through one real adapter per row."""
+import os,re,subprocess
+from native import prepare
+
+# Each probe runs unchanged against both archives. Each fault changes one
+# observable output without trapping or changing the generated ABI.
+CASES = {
+    'store': ('aw_equal','return gh_eq(a:, b:)', 'return not gh_eq(a:, b:)',
+              'assert_eq!(equal(b"alpha", b"alpha"), !changed); assert_eq!(equal(b"alpha", b"alphb"), changed);'),
+    'clocks': ('aw_event','ns: q)', 'ns: q^1)',
+               'assert_eq!(AppleClocks::new().event_time(1.5).0,1_500_000_000+u64::from(changed));'),
+    'host': ('aw_output','wake: tag==1 or tag==3','wake: tag==3',
+             '''let seen=AtomicBool::new(false);
+    Status::default().output(Output::RecordReady,&||seen.store(true,Ordering::SeqCst));
+    assert_eq!(seen.load(Ordering::SeqCst),!changed);'''),
+    'rendered': ('aw_anchor_equal','a.depth==b.depth','a.depth!=b.depth',
+                 '''let a=WorldAnchor{id:1,screen_x:2.,screen_y:3.,depth:0.5,visible:true};
+    assert_eq!(aw_changed(&[a],&[a]),changed);'''),
+    'ffi': ('aw_hid','usage>=4 and usage<=49','usage>=5 and usage<=49',
+            'assert_eq!(hid_usage_to_w3c_code(4),if changed {None} else {Some("KeyA")});'),
+    'hosted': ('aw_origin','data: b"wake"','data: b"waKe"',
+               r'''assert_eq!(with_origin("{}",Origin::Wake),if changed {r#"{"_origin":"waKe"}"#} else {r#"{"_origin":"wake"}"#});'''),
+    'lib': ('aw_view','if n>8192: n=8192','if n>8192: n=8191',
+            'assert_eq!(view_facts_with_safe([9000,10],1.,[0.;4]).points[0],if changed {8191.} else {8192.});'),
+}
+
+def challenge(tree,work,run):
+    variant=work/'changed'
+    variant.mkdir(exist_ok=True)
+    text=(work/'world.lsrk').read_text()
+    for name,old,new,_ in CASES.values():
+        assert text.count(old)==1,(name,old)
+        text=text.replace(old,new)
+    (variant/'world.lsrk').write_text(text)
+    run(os.environ['LASER'],'build','world.lsrk','--release','--lean','--emit-abi','abi',
+        '--static-lib','libworld.a',cwd=variant)
+    outcomes={}
+    failed=[]
+    for label,archive in [('normal',work),('changed',variant)]:
+        dst=tree('integrated')
+        prepare(dst,archive)
+        for module,(_,_,_,body) in CASES.items():
+            path=dst/f'apple/world/src/{module}.rs'
+            with path.open('a') as out:
+                out.write('''
+#[cfg(test)]
+#[test]
+fn aw_result_'''+module+'''() {
+    let changed=std::env::var("AW_RESULT_ARM").unwrap()=="changed";
+    '''+body+'\n}\n')
+        os.environ['AW_RESULT_ARM']=label
+        try:
+            log=run('cargo','test','--offline','--locked','-p','exact-apple-world','--lib',
+                    'aw_result_','--','--test-threads=1',cwd=dst/'game')
+        except subprocess.CalledProcessError as err:
+            failed.append(label)
+            log=err.output+'\n'+err.stderr
+        finally:
+            del os.environ['AW_RESULT_ARM']
+        (work/('adapter-'+label+'.log')).write_text(log)
+        passed=sorted(re.findall(r'^test (?:\w+::)*aw_result_(\w+) \.\.\. ok$',log,re.M))
+        outcomes[label]=passed
+        print('adapter results',label,passed,flush=True)
+    return dict(probes={k:v[0] for k,v in CASES.items()},observed=outcomes,
+                failed=failed,ok=not failed and all(rows==sorted(CASES) for rows in outcomes.values()))

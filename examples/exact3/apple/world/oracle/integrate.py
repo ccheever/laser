@@ -24,6 +24,8 @@ def skipped(src):
 from pathlib import Path
 
 def exercise(tree,work,run):
+    from influence import challenge
+    controls=challenge(tree,work,run)
     dst=tree('integrated')
     prepare(dst,work)
     results={}
@@ -66,6 +68,9 @@ def exercise(tree,work,run):
             named_threads=len(calls),no_direct_call=sorted(set(tests+failed)-calls.keys()),
             calls={key:sorted(calls[key]) for key in sorted(calls)},
             diagnostics=[line.replace(str(work),'$WORK') for line in log.splitlines() if 'panicked at' in line or line.startswith(('M3:', 'M4:', 'assertion', '  left:', ' right:', 'error:','error['))])
+    apple=results['exact-apple-world']
+    apple['adapter_results']=controls
+    apple['ok']=apple['ok'] and controls['ok']
     return results
 
 def baseline(work,run):
