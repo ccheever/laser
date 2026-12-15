@@ -44,7 +44,7 @@ seeds.update({
     "reload_identity": ("keys[i*2+kind]","keys[i*2]"),
     "paint_scroll": ("cur.col-t.col<limit", "cur.col-t.col<=limit"),
     "paint_cursor": ("cx=limit-1", "cx=limit"),
-    "paint_hit": ("py>=rect[5]", "py>rect[5]"),
+    "paint_hit": ("py>=rect[5] and px", "py>rect[5] and px"),
     "paint_mask": ("if secure:", "if not secure:"),
     "paint_inner": ("if left>zero:", "if left<zero:"),
     "paint_vertical": ("if up:", "if not up:"),
