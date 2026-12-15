@@ -281,8 +281,11 @@ allow the entire decode in one call. The return value counts tuples.
 For tuple i the three words at 3i are the start and exclusive end
 in the UTF-8 name buffer and the argument count. The order, duplicates
 and empty names are all preserved. Discard both buffers after -1 for
-a short loan or -2 for invalid input. Invalid input diagnostic wording
-is still a separate Rust responsibility.
+a short loan or -2 for invalid input. For diagnostics call
+at_selection_drawer_error with the same input, the desired prefix,
+one scratch byte per input byte and a destination. A positive result
+counts all written bytes including the prefix. Zero means the parse
+succeeded. On -1 discard both buffers and retry with more room.
 
 ### Canvas admission
 
@@ -338,8 +341,8 @@ state or event. Take state[1] bytes of output for each request.
 
 Reply 1 for success and 2 for failure with the error bytes. A subprocess
 that ran but failed uses 3 with raw stderr. Retain stdout through the
-parse and all buffer retries. Only the parser error suffix still comes
-from serde_json. The worker and subprocess handles never enter K.
+parse and all buffer retries. On operation 9 pass the bytes to at_selection_drawer_error
+as the prefix. The worker and subprocess handles never enter K.
 
 For at_selection_canvas supply the contiguous refusal text and exclusive
 u32 ends, the optional single refusal bytes and a separate presence bit.

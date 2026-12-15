@@ -314,8 +314,10 @@ requests. The roster decoder uses base 006. The selector uses the
 carrier's K roster search and the kernel style Debug string writer.
 The GPU fallback wording is a pinned scene table literal pending an
 upstream K query. The probe substitutes recorded results only at the
-worker boundary. Parser error text and live worker operation remain
-outside these counts. See selection/research.md for the comparison
+worker boundary. The latest comparison checks parser error text too.
+K reuses the base 006 token reader and number writer, the core-link
+syntax messages and kernel style string formatting. No live worker
+was built. See selection/research.md for the comparison
 method, the empty-name ID correction and the two build failures.
 
 ## First group integration

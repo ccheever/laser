@@ -81,3 +81,7 @@ handles.lsrk
 ../vendor/engine/core_plan/display/selection.lsrk
 rulings.lsrk
 hints.lsrk
+../vendor/base/pull.lsrk
+../vendor/base/number.lsrk
+../vendor/engine/core_link/manifest.lsrk
+roster_error.lsrk

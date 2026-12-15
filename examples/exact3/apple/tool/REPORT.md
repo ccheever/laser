@@ -47,7 +47,7 @@ and 220 negative results. A synthetic Boolean initially used the numeric
 operand width and caused the oracle to report Malformed at pc 2.
 Separate Boolean and numeric inputs now exercise both widths.
 
-Compiler 9d7587d8 passed the 104-source build, controls, shared imports,
+Compiler 9d7587d8 passed the 108-source build, controls, shared imports,
 targeted selection replays and joined library checks below. The latest complete
 sweep on this compiler covered the 61-source archive. It passed 1,628
 selection replays per arm, rejected all nine directed mutations and
@@ -60,7 +60,7 @@ and E0422 for KindRefusal. The helper now includes the harvested type. The gener
 then passed alongside 1,623 vectors and five private checks. The 84-source
 results add 106 vector and promotion cases, 192 box transform cases and
 106 drawer rosters. K matched all 26 accepted results and 80 rejections.
-The comparison excludes the text of the parser errors. A further 94
+The initial comparison excluded the text of parser errors. A further 94
 Canvas inputs exercised the roster request and the typed result. Of these,
 41 requested the worker and six emitted GPU warnings. Another 24 cases
 checked the drawing worker's request order and target. Twelve included
@@ -79,15 +79,21 @@ stamp requests and emitted 1,380 ordered style, pan and handle refusals.
 The first adapter probe looked for three Rust helper names at the ABI.
 The corrected probe checks the actual K entry points. The
 worker and drawing sweeps rejected all 106 and 172 changes respectively.
+The initial roster decoder detected 212 of 228 changes. A single
+visitor now handles decoded tuples and diagnostic retries. All 106
+payloads matched the reference including the full error bytes. The
+generated helper first failed with E0425 for Plan. Importing the
+harvested plan type fixed it. The rerun matched another 2,197 payloads,
+including the prefix and byte position of all 2,163 errors.
 
 * All 97 shared declarations and their 646 fields passed across modules
-  on three native arms and Wasm. The 104-file joined archive had 3,175
-  approved and 1,806 residual Lean sites. In that overlay, 125
+  on three native arms and Wasm. The 108-file joined archive had 3,443
+  approved and 1,960 residual Lean sites. In that overlay, 125
   Apple tool tests passed with 6 ignored and 13 macOS library tests
   passed with 1 ignored. The filters cover selection and Swift hooks.
 * Selection passed 3,520 differential vectors and five private checks
-  on each native arm and Wasm. Lean approved 1416 with 1373 residual in the
-  library and 60,524 with 5,557 residual in the Wasm tests. All 85 adapter
+  on each native arm and Wasm. Lean approved 1683 with 1528 residual in the
+  library and 61,215 with 5,712 residual in the Wasm tests. All 86 adapter
   bypasses were rejected. Four role queries agreed on a million generated
   expressions. The 378 style cases each exercise eleven queries. The standalone
   style sweep rejected all 271 changes. The grid sweep rejected 45 of 48
@@ -168,7 +174,7 @@ the complete sweep in selection/evidence.json.
   product and tier rules and emits the final style list in order.
   The date-picker timezone case runs Swift alone. The other two test
   files depend on simulator XCTest or Swift with a live device.
-* A rejected roster still gets its detailed diagnostic suffix from serde_json.
+* The application and resident Canvas entry wrappers remain in Rust.
   The carrier build is an upstream operation. No live worker build is claimed. The scene
   catalogue uses a documented local K mapping pending its upstream port.
   SVG lowering still supplies accepted roots from Rust. K computes their

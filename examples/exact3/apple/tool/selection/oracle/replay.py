@@ -52,7 +52,10 @@ def source():
     parts.append(selected(text, "BASE_PAGES BASE_FLAGS base_flags base_whitespace"))
     parts.append(text[text.index("pub fn base_scalar"):text.index("// Case data")])
     parts.append(selected(text, "base_emit base_encode_scalar"))
-    parts.append(selected((vendor / "base/json.lsrk").read_text(), "base_space base_unit"))
+    for base in ["json", "number", "pull"]:
+        path = vendor / f"base/{base}.lsrk"
+        body = declarations(path, path.read_text())
+        parts.append("\n".join(line for line in body.splitlines() if not line.startswith('from "')))
     parts.extend([(vendor / "base/fields.lsrk").read_text(),
                   (vendor / "base/cursor.lsrk").read_text().split("\n", 1)[1],
                   (vendor / "base/radix.lsrk").read_text()])

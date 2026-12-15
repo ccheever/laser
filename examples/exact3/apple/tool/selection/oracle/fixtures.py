@@ -196,6 +196,7 @@ def draw_inputs(app, examples, probe=False):
         faults=[
             ("    let v=crate::at_views::project(plan);","canvas_selection","Ok(out)"),
             ("    let mut state=[0;2];","canvas_fetch",'Err("bypassed".to_string())'),
+            ("                let mut diagnostic=vec![0;value.len()+128];","drawer_error",'Err("bypassed".to_string())'),
             ("                names.resize(reply.len(),0);","drawer_roster",'Err("bypassed".to_string())'),
             ("    let mut bytes=Vec::new();","canvas","Ok(Vec::new())")]
         for mark,entry,answer in faults:

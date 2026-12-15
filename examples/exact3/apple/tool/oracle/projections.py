@@ -24,8 +24,12 @@ def declarations(path, source):
         return selected(source, "ls_put")
     if name.endswith("vendor/modules/packages/local-server/query.lsrk"):
         return selected(source, "ls_lossy")
+    if name.endswith("vendor/engine/core_link/manifest.lsrk"):
+        return selected(source, "cl_json_error")
+    if name.endswith("vendor/base/number.lsrk"):
+        return selected(source, "base_format_width base_multiply base_shift base_magnitude base_subtract base_halve base_digits base_scale10 base_upper base_shortest base_render base_display")
     if name.endswith("vendor/base/json.lsrk"):
-        return selected(source, "base_space base_unit")
+        return selected(source, "base_space base_unit base_unquote")
     if name.endswith("vendor/engine/core_plan/native/tables.lsrk"):
         return selected(source, "CP_NATIVE_NONE cp_presentation_hears_pan cp_presentation_selects")
     if name.endswith("vendor/engine/core_plan/native/nodes.lsrk"):

@@ -654,3 +654,24 @@ CSS filters in Rust.
 The 104-source archive passed 3,525 replays per target, all 85 bypass
 checks and the 125 Apple tool and 13 macOS tests. The preceding
 103-source merge check also passed the diagnostics and symbols checks.
+
+## Drawer decoder and diagnostic retries
+
+The first tuple decoder detected 212 of 228 automatic changes. Its
+separate syntax checks did not expose diagnostic changes. The replacement
+uses a single typed visitor over base 006 pull tokens. A failing decode
+discards partial pairs. A second pass writes the exact type or syntax
+error, counting byte columns and handling the tuple visitor's early
+end after its second field. The syntax wording comes from the vendored
+core-link manifest. Short outputs publish nothing.
+
+The native and Wasm comparison now checks the 26 accepted and 80 rejected
+payloads including their diagnostic bytes. The native matrix also checks
+empty and nonempty prefixes, canary bytes and insufficient room. A second
+Rust harness varied partial tokens and delimiters including invalid UTF-8.
+The first build failed with E0425 after a harvested property query referred
+to Plan. Adding the existing exact_plan import let all 2,197 cases run.
+All 34 successes and 2,163 errors matched. The 108-source archive passed
+3,525 replays per arm, all 86 bypass checks and 125 Apple tool and 13
+macOS cases. The original application and resident wrappers still dispatch
+the selection call in this run.

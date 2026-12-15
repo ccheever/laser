@@ -42,12 +42,12 @@ def verify():
         instrumented = re.sub(r"(let st = unsafe \{ laser_(at_selection_\w+)\(.*?;)",
                               lambda m: m[1] + ' eprintln!("K ' + m[2] + '");', generated)
         (scratch / "at_bridge.rs").write_text(instrumented)
-        # Keep the Rust error text as a fixture label only. Accepted and
-        # rejected payloads and every pair below come from the K decoder.
         roster = (parent / "roster.rs").read_text()
-        roster = roster.replace("let rows = out.ok()", "let rows = drawer_roster(bytes)")
+        start = roster.index("    let out = serde_json::from_slice")
+        end = roster.index(".map(|rows| rows.into_iter()",start)
+        roster = roster[:start] + "    let error = drawer_error(bytes);\n    let rows = drawer_roster(bytes)" + roster[end:]
         (scratch / "at_roster.in").write_text((parent / "adapter/roster.rs").read_text() + roster)
-        names = ["selection_drawer_roster", "selection_canvas_selection", "selection_canvas_fetch", "selection_canvas"]
+        names = ["selection_drawer_roster", "selection_drawer_error", "selection_canvas_selection", "selection_canvas_fetch", "selection_canvas"]
         for unit in ["fields", "queries", "canvas"]:
             src = (parent / f"adapter/{unit}.rs").read_text()
             if unit == "queries":

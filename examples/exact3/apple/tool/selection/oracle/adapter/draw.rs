@@ -83,10 +83,14 @@ fn at_draw_fetch(mut host: impl FnMut(i64,&[u8])->(u32,Vec<u8>))->AtDrawReply {
             }
             6..=8=>return Err(std::str::from_utf8(value).unwrap().to_owned()),
             9=>{
-                // Diagnostic wording is the last serde_json dependency.
-                // K has already rejected this payload.
-                let error=serde_json::from_slice::<Vec<(String,usize)>>(&reply).unwrap_err();
-                return Err(format!("{}{error}",std::str::from_utf8(value).unwrap()))
+                let mut diagnostic=vec![0;value.len()+128];
+                loop {
+                    let n=crate::at_bridge::at_selection_drawer_error(&reply,value,&mut names,&mut diagnostic).unwrap();
+                    if n<0 { diagnostic.resize(diagnostic.len().checked_mul(2).unwrap(),0);continue }
+                    assert!(n>0);
+                    diagnostic.truncate(n as usize);
+                    return Err(String::from_utf8(diagnostic).unwrap())
+                }
             }
             _=>panic!("invalid roster transition {op}"),
         }

@@ -53,8 +53,9 @@ Swift registry request separate. The drawer probe at_selection_app_drawers_reque
 manifest path on demand. The at_selection_check_canvas_colour writer
 returns the complete refusal or a negative capacity requirement.
 at_selection_drawer_roster decodes worker stdout and publishes triples
-of name start, exclusive end and 64-bit arity. Its invalid-input status
-does not yet supply the exact serde diagnostic.
+of name start, exclusive end and 64-bit arity. On invalid input pass the same bytes
+and the worker error prefix to at_selection_drawer_error for the complete
+diagnostic.
 at_selection_canvas_selection requests the roster after admission and
 returns the four typed result streams described in selection/README.md.
 The live adapter also uses at_selection_drawing_worker for target selection,
