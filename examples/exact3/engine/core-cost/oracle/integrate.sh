@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 set -euo pipefail
-if [[ -f ${LANE_ROOT:-.}/lane-env.sh ]]; then source "$LANE_ROOT/lane-env.sh"; fi
 w=$CC_WORK
 cargo rustc --offline --locked --release --manifest-path oracle/domain/Cargo.toml -- -L "native=$w"
 "$CARGO_TARGET_DIR/release/cc-domain" | tee "$w/domain"

@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 set -eu
-if [[ -f ${LANE_ROOT:-.}/lane-env.sh ]]; then source "$LANE_ROOT/lane-env.sh"; fi
 w="$CC_WORK"
 export RUSTC_WRAPPER="$PWD/oracle/link.sh"
 export CC_EVENTS="$w/$1.events"
