@@ -34,3 +34,23 @@ pub fn test_cli_fe_at_reserve_limit() -> bool:
 	if not cli_fe_fits(at: 0xfffffffb, bytes: 1): return false
 	if cli_fe_fits(at: 0xfffffffc, bytes: 1): return false
 	return cli_fe_fits(at: 0, bytes: 1073741823) and not cli_fe_fits(at: 0, bytes: 1073741824)
+
+pub fn test_cli_fe_invalid_css() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,4]=fixed_new()
+	if cli_fe_importance(s: b"\xff", edit dst: dst.as_mut_slice())!=-2: return false
+	return cli_fe_css_value(s: b"\xff", edit dst: dst.as_mut_slice())==-2
+
+pub fn test_cli_fe_marker_arity() -> bool:
+	facets fuel
+	// A valid packet of three empty strings. Removal takes exactly two.
+	let data=b"\x03\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x18\x00\x00\x00\x18\x00\x00\x00\x18\x00\x00\x00"
+	var dst: FixedArray[u8,4]=fixed_new()
+	return cli_fe_valid(data) and cli_fe_without(s: data, edit dst: dst.as_mut_slice())==-2
+
+pub fn test_cli_fe_plan_encoding() -> bool:
+	facets fuel
+	// Both field lengths fit but the kind is ill-formed UTF-8.
+	let data=b"\x02\x00\x00\x00\x03\x00\x00\x00\x00\x00\x00\x00\x15\x00\x00\x00\x19\x00\x00\x00\xff\x01\x00\x00\x01"
+	var dst: FixedArray[u8,4]=fixed_new()
+	return cli_plan(s: data, edit dst: dst.as_mut_slice())==-2

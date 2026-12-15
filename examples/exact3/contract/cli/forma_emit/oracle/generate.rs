@@ -20,7 +20,8 @@ fn capture_fe_generate() {
     let mut f = exact_forma::check(
         "forma t\n\ntheme\n  a = #111\n  b = #222\n  c = #333\n",
         &contract_lower::forma_vocab(),
-    ).unwrap();
+    )
+    .unwrap();
     for names in [
         ["param.h.User.id", "param.x.User.id", "User-id"],
         ["__proto__", "42", "2abc"],
@@ -32,8 +33,16 @@ fn capture_fe_generate() {
             token.name = name.into();
         }
         let data = packet(&f, "design.forma");
-        rows.push(("admitted", data.clone(), admitted(&f).err().unwrap_or_default()));
-        rows.push(("forma_gen_typescript", data.clone(), typescript(&f, "design.forma")));
+        rows.push((
+            "admitted",
+            data.clone(),
+            admitted(&f).err().unwrap_or_default(),
+        ));
+        rows.push((
+            "forma_gen_typescript",
+            data.clone(),
+            typescript(&f, "design.forma"),
+        ));
         rows.push(("swift", data, swift(&f, "design.forma")));
     }
     crate::fe::save("generate.json", rows);

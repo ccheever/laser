@@ -35,3 +35,64 @@ design, evaluator, vocabulary and import results for the duration of a call.
 
 The golden Rust fixture also exposes BRAND, SURFACE_CARD and CANVAS_TEXT.
 These are outputs of cli_forma_gen_rust, with no separate state.
+
+## Implemented boundary
+
+All four run entries parse argv. The returned IDs point into a borrowed
+argument list. Status 0 publishes four IDs, with 0xffffffff for absent
+flags. Status 1 requests help and 2 requests usage. No command holds a
+loan across an effect. The actual command, diagnostic and write sequence
+is still Rust. cli_export and cli_plan_alone are future entries.
+
+| Input from the host | K result | Still in Rust |
+|---|---|---|
+| Checked, selected names, kinds, axes and outside values | Five complete file bodies and ordered binding errors | Design lookup, checking, export filtering, tuple evaluation, role and value conversion, path choice and writes |
+| Design path, digest, regular entries with times, budget | Adjacent directory, validated filename, newest-first IDs, retention and next budget | DTCG, digest extraction, metadata, pinning, read, rename and cleanup order |
+| Request tags, kind, prefix and borrowed operation fields | Marks eligibility, header and prefix diagnostics, operation JSON | Value decoding, file sorting, baseline recognition, plan execution, isolated dispatch and enclosing response |
+| CSS text fragments, scopes, prior source and selected tokens | Importance, scope, value, removed block and rendered block with line number | Declaration parser, cascade, marker path, compiler recheck, retries and writes |
+
+The private packet starts with a little-endian u32 field count and two
+operation words, followed by absolute u32 field ends, then the concatenated
+bytes. See oracle/adapter for the individual shapes. K validates the spans
+and text. Baseline entries instead use a biased 96-bit timestamp followed
+by the original OS name. Writers can touch scratch before reporting failure.
+Only successful prefixes are consumed. Admission owns its temporary byte
+and end-offset arenas, and the CSS value parser owns its compacted buffer.
+The generated native binding and the Unix adapter are trial scaffolding.
+
+## Reproduction
+
+Source the lane environment before running these commands. Elsewhere set
+LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR, RUST_TREE,
+LASER_PIN and EXACT3_PIN, with the pinned Rust toolchain and offline Cargo
+dependencies. Use a dedicated target directory. Its parent holds the
+disposable emit-tree workspace and logs.
+
+- `./check.sh` builds native and Wasm with Lean, compares the reference
+  sweeps and replays, seeds faults, runs the stock suite, checks fresh
+  Rust captures against committed vectors, then runs the same suite over K.
+  It writes evidence.json and returns failure if either suite fails.
+- `./check.sh local` runs the above through the seeded faults, saving
+  local.json under the target's forma_emit directory. `./check.sh replay`
+  needs only committed K and vectors. No Rust source generates the K.
+- `./oracle/audit.sh` samples additional faults in each implementation
+  file. It reports surviving changes even for equivalent programs listed
+  in mutation-survivors.tsv.
+- `./check.sh bench` prints paired optimized timings, output capacities
+  and bootstrap intervals. `python3 oracle/bench.py` summarizes samples.txt.
+
+The imports file precedes the fragments listed in order. The base 006
+snapshot, Forma core name and Lower source files are copied unchanged
+under vendor. oracle/deps.py stages the definitions reachable from
+whole_var. The adapter is applied only to the disposable workspace.
+The reference capture compiles private CLI modules there with test
+functions appended. The CLI tests themselves stay unchanged.
+
+## Scaffolding size
+
+The Rust oracle has 670 lines in oracle/*.rs. The adapter has 386 lines in
+oracle/adapter/*.rs including the two in-function fragments. The remaining
+641 lines are scripts, staging and K misuse tests, including check.sh and
+the adapter installation code in stage.py. These counts exclude generated
+bindings, fixtures, raw logs, vendor and the 1,204 implementation lines.
+No harness code counts toward the source coverage totals.

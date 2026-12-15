@@ -86,3 +86,70 @@ inserts the generated block and gives the evaluator the first token line.
 An outside failure or recheck is still handled by the CLI in Rust.
 The caller drops the output on refusal and never retains arena views.
 No syntax change is needed for either pass.
+
+## Results at 335a4d45
+
+[observed] Both Lean builds approved 1,090 of 1,710 sites. The remaining
+620 checks stay in the program. All 500 tests agreed across the three
+native, sanitizer and Pilot arms. Node checked 578 Wasm answers. The
+optimized native sweeps compared 1,112,064 inputs per name mapping and
+one million per parser (four argv variants, path, importance, value and
+scope). The argv sweep uses extracted flag parsing bodies with usage
+printing removed and an explicit result in place of continuing into the
+command. It does not check I/O. The five in-crate capture tests, the Rust
+golden and the unmodified CLI tests provide separate evidence.
+
+[observed] Replacing all 27 entries at once caused 402 failures. Four
+individual name changes and five boundary changes each caused at least
+one named refusal. The additional kmutate samples under oracle/audit are
+historical runs across checkpoints. Of 85 sampled changes, kmutate
+classified 75 as refused. That includes the CSS bound at line 10, where
+the intentionally nonterminating native arms were stopped manually after
+the test stalled. Treat it as one timeout and 74 automatic refusals.
+Of ten survivors, four are equivalent under the documented invariants.
+The others exposed missing digit endpoints, arena reservation equality,
+invalid CSS text, marker arity and plan encoding. Each is now refused by
+an individual regression. A previous short JSON quote survivor also has
+a regression and passed the writer resample. The original running shell
+read a changed audit script after its last table and reported a syntax
+error. Its tables are intact. The committed runner limits CPU time and
+supports a single module argument. Sampling leaves unsampled branches
+open to review.
+
+[observed] Output capacity in bytes is the sum of the final vector
+capacities over one 87-word pass and the largest single capacity.
+This excludes transient allocations, allocator headers, stack, RSS
+and the cost of integrating the entire CLI. Raw samples are in
+samples.txt. oracle/bench.py resamples each set of 15 ratios 10,000
+times with seed 0xc0ffee and takes ranks 250 and 9750.
+
+| Name | Rust median ms | K median ms | K/Rust (95% interval) | Rust control/Rust | Capacity sum Rust/K | Largest Rust/K |
+|---|---:|---:|---|---|---|---|
+| camel | 2.735 | 4.919 | 1.450 (1.426 to 1.737) | 0.996 (0.842 to 1.192) | 1600/4731 | 64/153 |
+| screaming | 5.713 | 8.409 | 1.503 (0.933 to 3.005) | 1.000 (0.692 to 1.286) | 1720/4731 | 64/153 |
+
+[inferred] The first mapping regresses. The second is unresolved on
+this busy host. Keep Rust for both. The extracted reference uses the
+shipping Rust function bodies with rustc -O. Crate-wide optimization
+and whole-command allocation are unmeasured. Try an ASCII fast path
+and reuse a bounded output buffer, measuring the equivalent reused
+buffer in Rust as a control. Profile the full command separately once
+the producer and effect interfaces exist. No change to K syntax or
+guarantees is proposed.
+
+## Integration decision
+
+[observed] The two completed Cargo invocations have identical multisets
+of printed (test name, outcome) pairs. Each reported 1,813 passes, 82
+failures and one ignored case, including 19 passes for exact-agent-mcp.
+The it process aborted during stack_depth, leaving later cases unknown.
+Running the grouped icon test alone reproduced the same assertion on
+both binaries. See oracle/stock-failures.txt, oracle/adapted-failures.txt
+and the two icon traces. A repeat of the five plan mutations refused all
+five, including the previously missed encoding check.
+
+[inferred] This rules out additional observed failures for this run.
+It cannot establish equivalence for unrun cases or for Rust-owned state.
+Coverage stays at rung 2 for partial source rows and the Rust output
+fixture. The remaining three test files still depend on the sibling
+types, compiler and edit paths described in BLOCKERS.md.

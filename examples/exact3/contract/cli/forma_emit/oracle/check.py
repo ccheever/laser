@@ -6,7 +6,7 @@ import json,os,platform,shlex,shutil,re,subprocess,sys
 root=Path.cwd()
 env=os.environ
 target=Path(env['CARGO_TARGET_DIR']).resolve()
-work=target/('fe_mutations' if 'KMUTATE_ROOT' in env else 'forma_emit')
+work=target/(env.get('FE_MUTATION_WORK','fe_mutations') if 'KMUTATE_ROOT' in env else 'forma_emit')
 work.mkdir(exist_ok=True,parents=True)
 env['TMPDIR']=str(work)
 laser=env['LASER']
@@ -18,11 +18,11 @@ def pin(key,var):
 report=dict(host=platform.platform(),compiler_pin=pin('compiler-pin','LASER_PIN'),
             exact3_pin=pin('exact3-pin','EXACT3_PIN'),rustc_version=subprocess.check_output(['rustc','--version'],text=True).strip(),
             rungs={'1':[],'2':[],'3':[]})
-def run(rung,cmd,mutant=False):
+def run(rung,cmd,mutant=False,cwd=work):
     args=list(map(str,cmd))
     label=shlex.join(args).replace(laser,'$LASER').replace(str(root),'$GROUP').replace(str(stage.tree),'$TREE').replace(str(rust),'$RUST_TREE')
     print(label,flush=True)
-    result=subprocess.run(args,cwd=work,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+    result=subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     out=result.stdout
     rec=dict(command=label,exit=result.returncode)
     report['rungs'][str(rung)].append(rec)
@@ -94,6 +94,8 @@ if mode==['bench']:
     out=run(2,['./names','bench'])
     print(out)
     Path('samples.txt').write_text(out)
+    import bench
+    bench.summarize(Path('samples.txt'))
     sys.exit()
 names=run(2,['./names'])
 assert names==Path('oracle/names.txt').read_text()
@@ -121,12 +123,28 @@ bad,count=re.subn(r'(?m)^pub fn cli_.*?:\n(?:\tfacets [^\n]+\n)?',bypass,src)
 out=run(2,[laser,'test','mutant.lsrk'],True)
 report['bypassed_entries']=count
 report['rejected_cases']=out.count('FAIL test_cli_')
-for before,after in [('x==45','x==44'),('lower and base_uppercase(x)','false and base_uppercase(x)')]:
+for before,after in [('x==45','x==44'),('x>=48','x>48'),('x<=57','x<57'),('lower and base_uppercase(x)','false and base_uppercase(x)')]:
     assert before in src
     body=Path('imports').read_text().split(', base_validate')[0]+'\n'+Path('names.lsrk').read_text()
     (work/'fault.lsrk').write_text(body.replace(before,after,1)+replay())
     run(2,[laser,'test','fault.lsrk'],True)
     report['rungs']['2'][-1]['fault']=[before,after]
+# Re-seed the individual boundary faults that a previous sample missed.
+for file,before,after,case in [
+    ('admit', 'bytes<=(0xffffffff-at)/4', 'bytes<(0xffffffff-at)/4', 'at_reserve_limit'),
+    ('writer', 'if n<0: return n', 'if false: return n', 'quote_refusal'),
+    ('css', 'if base_validate(s)!=as_u64(s.len)', 'if false', 'invalid_css'),
+    ('plan', 'if not cli_fe_valid(s) or s.read_u32_le(0)<2', 'if false', 'plan_encoding'),
+    ('markers', 'if not cli_fe_valid(s) or s.read_u32_le(0)!=2',
+        'if not cli_fe_valid(s) and s.read_u32_le(0)!=2', 'marker_arity'),
+]:
+    body=Path(file+'.lsrk').read_text()
+    assert before in body and src.count(body)==1
+    altered=src.replace(body,body.replace(before,after,1))
+    (work/'boundary.lsrk').write_text(altered+Path('oracle/misuse.lsrk').read_text())
+    out=run(2,[laser,'test','boundary.lsrk'],True)
+    assert 'FAIL test_cli_fe_'+case in out
+    report['rungs']['2'][-1].update(file=file,fault=[before,after],case=case)
 if mode==['local']:
     (work/'local.json').write_text(json.dumps(report,indent=2))
     sys.exit()
@@ -135,8 +153,10 @@ stage.prepare()
 stage.reference()
 integration.suite(report,'stock')
 stage.capture()
-result=run(2,['cargo','test','--offline','--locked','--manifest-path',stage.tree/'Cargo.toml','-p','contract','--test','fe_oracle','capture_fe_','--','--test-threads=1'])
-assert result.count('capture_fe_')==len(vectors.groups)
+result=run(2,['cargo','test','--offline','--locked','-p','contract','--test','fe_oracle','capture_fe_','--','--test-threads=1'],cwd=stage.tree)
+count=len(re.findall(r'^test .*capture_fe_.* \.\.\. ok$',result,re.M))
+assert count==len(vectors.groups)
+report['rungs']['2'][-1].update(passed=count)
 vectors.encode(work,root,False)
 stage.install()
 integration.suite(report,'adapted')

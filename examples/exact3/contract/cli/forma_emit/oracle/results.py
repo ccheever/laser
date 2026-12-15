@@ -6,7 +6,7 @@ def suite(text):
     counts={k:sum(status==k for _,status in tests) for k in ('ok','FAILED','ignored')}
     aborts=re.findall(r'^.*(?:overflowed its stack|fatal runtime error|signal: \d+).*$' ,text,re.M)
     groups={}
-    for prefix in ['forma_gen','forma_icons','forma_motion','forma_export','forma_import','forma_import_css']:
+    for prefix in ['forma_cli','forma_gen','forma_icons','forma_motion','forma_export','forma_import','forma_import_css']:
         cases=[status for t,status in tests if t.startswith(prefix+'::')]
         groups[prefix]={k:cases.count(k) for k in ('ok','FAILED','ignored')}
     errors=re.findall(r'^error: test failed, to rerun pass .+$',text,re.M)

@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+import.lsrk	14	1	i!=start	true	refused	22	if i!=start:
+import.lsrk	59	1	true	false	refused	13	p=cli_fe_write(edit dst:, p:, s:, i: 0, quote: true)
+import.lsrk	71	1	>	>=	SURVIVED	11	if c<48 or c>57 or count>0x0fffffff: return -2
+import.lsrk	73	1	count>(n-i-4)/2	true	refused	20	if count>(n-i-4)/2: return -2
+import.lsrk	130	1	tag==9 and n==2	false	refused	16	if tag==9 and n==2:

@@ -6,12 +6,23 @@ command=['cargo','test','--offline','--locked','--no-fail-fast','-p','contract',
 def record(report, label, output, code):
     clean=output.replace(str(stage.target.parent),'$SCRATCH')
     counts=results.suite(clean)
+    # The stack overflow can discard the it runner's assertion report.
+    icon='forma_icons::a_grouped_row_carries_an_svg_only_icon'
+    match=re.search(r'Running tests/it/main\.rs \((.*?)\)',output)
+    if icon in counts['failures'] and match:
+        binary=stage.tree/match[1]
+        cmd=[str(binary), icon, '--exact', '--nocapture']
+        result=subprocess.run(cmd,cwd=stage.tree/stage.cli, text=True,
+                              stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+        counts['isolated']=dict(command=shlex.join([match[1],*cmd[1:]]),exit=result.returncode)
+        trace=result.stdout.replace(str(stage.target.parent),'$SCRATCH')
+        Path('oracle/'+label+'-icon.txt').write_text(trace.strip()+'\n')
     dependent=clean.partition('Running unittests src/lib.rs (target/debug/build/exact-agent-mcp/')[2]
     counts['dependent']=results.suite(dependent)['tests']
     counts.update(suite=label,command=shlex.join(command),exit=code)
     report['rungs']['3'].append(counts)
     print(label,counts['tests'],counts['errors'])
-    if code:
+    if code or counts['errors'] or counts['aborts'] or counts['tests']['FAILED']:
         report.setdefault('failed_steps',[]).append(label)
     if label=='adapted':
         stock=report['rungs']['3'][0]['failures']
@@ -20,7 +31,10 @@ def record(report, label, output, code):
     # Keep the first lines of each failing trace. Whole logs stay in scratch.
     fragments=[]
     for part in re.split('(?m)(?=^---- .* stdout ----$)',clean)[1:]:
-        fragments.append(part.split('\n\nfailures:')[0][:700].rstrip())
+        trace=part.split('\n\nfailures:')[0]
+        panic=trace.find("thread '")
+        if panic>200: trace=trace.splitlines()[0]+'\n...\n'+trace[panic:]
+        fragments.append(trace[:700].rstrip())
     fragments.extend(t for t in clean.splitlines() if 'overflowed its stack' in t or t.startswith('error:'))
     Path('oracle/'+label+'-failures.txt').write_text('\n\n'.join(fragments)+'\n')
 

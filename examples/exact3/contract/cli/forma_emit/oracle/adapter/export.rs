@@ -17,5 +17,8 @@ fn kept_files(dir: &Path) -> Vec<(PathBuf, std::time::SystemTime)> {
     let data = entries(&all);
     let mut ids = vec![0; all.len()];
     let count = usize::try_from(ffi::cli_kept(&data, &mut ids).unwrap()).unwrap();
-    ids[..count].iter().map(|&i| all[i as usize].clone()).collect()
+    ids[..count]
+        .iter()
+        .map(|&i| all[i as usize].clone())
+        .collect()
 }
