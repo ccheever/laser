@@ -68,3 +68,13 @@ def generated(work,run):
     run('rustc','--edition=2021','-O',file,'-L',work,'-lstatic=controls','-o',work/'generated',
         env=dict(os.environ,BINDINGS=str(work/'controls.rs')))
     return json.loads(run(work/'generated'))
+
+def writers(work,rust,run):
+    reference(work,rust,run)
+    source=(work/'reference.rs').read_text().split('fn main()')[0]
+    source+=routine(Path('oracle/adapter/hooks.rs').read_text(),'written')
+    source+=Path('oracle/writers_bench.rs').read_text()
+    src=work/'writers.rs'
+    src.write_text(source)
+    run('rustc','--edition=2021','-O',src,'-L',work,'-lstatic=controls','-o',work/'writers')
+    return work/'writers'

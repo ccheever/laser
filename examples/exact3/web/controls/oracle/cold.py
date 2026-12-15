@@ -13,6 +13,14 @@ def reference(work,rust,run):
     body=new[new.index('ops.iter().any'):new.index(' {\n                continue;',new.index('ops.iter().any'))]
     absent=routine(admission[admission.index('fn pure_s0'):],'absent')
     unmatched=absent[absent.index('match (region.kind, val)'):absent.index(';\n                            if unmatched')]
+    # Compare diagnostic tags against the original enum declaration order.
+    diag=(rust/'diag/src/lib.rs').read_text()
+    def ordinal(ty):
+        variants=re.search('pub enum '+ty+r' \{([^}]+)\}',diag)[1]
+        names=re.findall(r'(?m)^    (\w+),',variants)
+        field=re.search('exact_diag::'+ty+'::(\w+)',(rust/'web/src/control/needs.rs').read_text())[1]
+        return names.index(field)
+    assert ordinal('Class')+(ordinal('Severity')<<8)==int(Path('oracle/level.tsv').read_text())
     source='#![allow(dead_code)]\n'
     for name,table in [('Opcode','opcodes'),('Stdlib','stdlib')]:
         names=[v['name'] for v in schema[table]]
@@ -28,7 +36,8 @@ def reference(work,rust,run):
     return run(work/'cold')
 
 def tests():
-    cases=[]
+    level=int(Path("oracle/level.tsv").read_text())
+    cases=[f"pub fn test_web_controls_severity() -> bool:\n\treturn web_control_level()=={level}\n"]
     for i,line in enumerate(Path('oracle/cold.tsv').read_text().splitlines()):
         op,*parts,answer=line.split()
         names={'initial':'routed resources router owned persist','unmatched':'region value arm',
