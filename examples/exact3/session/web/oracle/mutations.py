@@ -1,5 +1,7 @@
 def mutations():
     return [
+        ('rebase','if action==3: return 8','if action==3: return 10'),
+        ('orphan offer','if not issued: return 0','if issued: return 0'),
         ('optional reload URL','if has_url:', 'if not has_url:'),
         ('decimal offer','edit dst:,x: id)', 'edit dst:,x: 0)'),
         ('receipt length','value.len!=64','value.len!=63'),

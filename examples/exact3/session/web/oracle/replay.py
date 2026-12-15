@@ -226,3 +226,21 @@ def command_cases(rows):
     for k in (0,8):
         checks.append(f'sw_command(kind: {k},flag: false,id: 0,name: b"",revision: b"",url: b"",has_url: false,edit dst: dst.as_mut_slice()) != -2')
     return group('commands',checks,['var dst: FixedArray[u8,256]=fixed_new()'])
+
+def adopt_cases():
+    checks=[]
+    for action,ops in enumerate([[12],[1,5,6,10,11],[2,5,7,10,11],[3,4,5,7,8,9,10,11],[]]):
+        transitions=dict(zip([0]+ops,ops+[0]))
+        for last in range(14):
+            checks.append(f'sw_adopt(action: {action},last: {last})!={transitions.get(last,0)}')
+    for i in range(4,8):
+        for j in range(4,8):
+            checks.append(f'sw_attach(request: {i},answer: {j})!={flag(i==j and i in [5,6])}')
+    for bits in range(16):
+        held,offering,opened,ok=[bool(bits & 1<<i) for i in range(4)]
+        if not opened:
+            op=0 if not offering else 1 if not ok else 2 if not held else 0
+            checks.append(f'sw_cleanup(issued: {flag(offering)},ok: {flag(ok)},held: {flag(held)})!={op}')
+        op=(0 if offering else 1) if held else (2 if opened and ok else 0)
+        checks.append(f'sw_after(held: {flag(held)},offering: {flag(offering)},opened: {flag(opened)},ok: {flag(ok)})!={op}')
+    return group('adopt',checks)

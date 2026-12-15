@@ -19,19 +19,23 @@ def session(src,here):
     change('if self.opened {','if self.tick(6,0,self.at)==2 {')
     change('            self.opened = true;','')
     change('            self.opened = false;','            assert_eq!(self.tick(7,0,self.at),1);')
-    change('        if !accept {\n            return self.refuse_offer(id);','''        let tag=match prepared{Prepared::Source{..}=>1,Prepared::Design{..}=>2,Prepared::Reopen{..}=>3};
-        let action=k::sw_decide(tag,accept).unwrap();
-        assert_eq!(self.tick(if action==0 {4}else{3},id,at),id);
-        if action==0 {
-            return self.refuse_offer(id);''')
-    change('        match prepared {','        match (action,prepared) {')
-    change('            Prepared::Source {\n                checked,','            (1,Prepared::Source {\n                checked,')
-    change('                shift,\n            } => {','                shift,\n            }) => {')
-    change('            Prepared::Design { file, checked } => {','            (2,Prepared::Design { file, checked }) => {')
-    change('            Prepared::Reopen {\n                next,','            (3,Prepared::Reopen {\n                next,')
-    change('                publication,\n            } => {','                publication,\n            }) => {')
-    change('                baseline = Some(publication);\n            }','                baseline = Some(publication);\n            }\n            _=>unreachable!()')
-    change('        self.at = at;\n        self.refresh_revision();','        self.at = self.live();\n        self.refresh_revision();')
+    span('        if !accept {\n            return self.refuse_offer(id);','\n    }\n\n    fn refused(', (here/'adopt.rs').read_text())
+    span('            if matches!(\n                (record, &answer.result),', '                let action=k::sw_offer', '''            let answer_kind=match &answer.result{Ok(Answered::StyleSet(_))=>5,Ok(Answered::TokenSet(_))=>6,_=>0};
+            if k::sw_attach(sw_kind(record),answer_kind).unwrap(){
+''')
+    change('        let mut answer = match (offer_id, received) {\n            (Some(id), Err(error)) => {','''        let mut answer=match k::sw_cleanup(offer_id.is_some(),received.is_ok(),self.offer.is_some()).unwrap(){
+            1 => {
+                let id=offer_id.unwrap();
+                let error=received.unwrap_err();''')
+    change('            (Some(id), Ok(answer)) if self.offer.is_none() => {','''            2 => {
+                let id=offer_id.unwrap();
+                let answer=received.unwrap();''')
+    change('            (_, result) => result?,','            _=>received?,')
+    span('        if self.offer.is_some() {\n            if !offering {','            if self.tick(6,0,self.at)==2 {','''        let next=k::sw_after(self.offer.is_some(),offering,sw_kind(record)==1,answer.result.is_ok()).unwrap();
+        if next==1 {
+            if let Some(at)=self.decide(true)?{answer.edit_reloaded(at);}
+        }else if next==2 {
+''')
     change('        self.at = at;\n        Ok(Some(at))','        self.record_position(at);\n        Ok(Some(at))')
     change('            self.at = frame.at;','            self.record_position(frame.at);')
     change('            if frame.at != offer.at {','            if k::sw_position(true,frame.at==offer.at,true).unwrap()==1 {')
