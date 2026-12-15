@@ -139,6 +139,8 @@ def audit(code):
 
 
 def build(code):
+    import snapshots
+    evidence["base"] = snapshots.verify()
     evidence['unique_symbols']=audit(code)
     path = scratch/'fields.lsrk'
     path.write_text(code)
