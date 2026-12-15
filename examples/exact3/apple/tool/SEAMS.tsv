@@ -20,7 +20,7 @@ catalogue_inputs::Kind	payload	apple/tool/src/build/catalogue_inputs.rs	1487	pub
 catalogue_inputs::ArchiveInputs	payload	apple/tool/src/build/catalogue_inputs.rs	1487	published
 catalogue_inputs::FileState	payload	apple/tool/src/build/catalogue_inputs.rs	1487	published
 catalogue_inputs::Settings	payload	apple/tool/src/build/catalogue_inputs.rs	1487	published
-catalogue_inputs::Dispatcher	payload	apple/tool/src/build/catalogue_inputs.rs	1487	open
+catalogue_inputs::Dispatcher	payload	apple/tool/src/build/catalogue_inputs.rs	1487	published
 catalogue_inputs::Inputs::packages	map	apple/tool/src/build/catalogue_inputs.rs	1487	open
 catalogue_inputs::Inputs::covered	map	apple/tool/src/build/catalogue_inputs.rs	1487	open
 catalogue_inputs::Inputs::targets	map	apple/tool/src/build/catalogue_inputs.rs	1487	open

@@ -39,3 +39,4 @@ stream.lsrk
 ../shared/archive_inputs.lsrk
 ../shared/file_state.lsrk
 ../shared/settings.lsrk
+../shared/dispatcher.lsrk

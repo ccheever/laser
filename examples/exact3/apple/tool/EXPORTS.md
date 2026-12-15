@@ -194,3 +194,7 @@ result, including after a successful rename.
 ## Discovery settings
 
 `shared/settings.lsrk` uses the frozen `AtSettings(hash, bypass, wrapper, sysroot, host)` layout. `at_settings_new` starts with an unresolved hash, `at_settings_bypass` retains the first reason, `at_settings_publish` stores a copy with the final digest and `at_settings_find` searches by digest handle. Slot zero is valid throughout.
+
+## Compiler loader dispatcher
+
+`shared/dispatcher.lsrk` exports `AtDispatcher(target, executable, parent)`, `at_dispatcher_new`, `at_dispatcher_executable`, `at_dispatcher_publish`, `at_dispatcher_find` and `at_dispatcher_options`. Missing handles use MAX. Loader bits 1, 2, 4 and 8 indicate a dispatcher, its executable parent, a configured target and HOME respectively.

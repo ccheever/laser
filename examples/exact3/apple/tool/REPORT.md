@@ -1099,3 +1099,7 @@ Published `catalogue_inputs::FileState` for the same 1,487-line catalogue_inputs
 ## Discovery settings
 
 Published `catalogue_inputs::Settings` for the same 1,487-line catalogue_inputs.rs row. 1 cases per target, 35 mutations refused. The combined `./check.sh targets` joined 374 files on native and wasm32, with 13936 Lean approvals and 7813 residuals on each. Five joined Wasm calls passed. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.
+
+## Compiler loader dispatcher
+
+Published `catalogue_inputs::Dispatcher` for the same 1,487-line catalogue_inputs.rs row. 1 cases per target, 56 mutations refused. The combined `./check.sh targets` joined 375 files on native and wasm32, with 13938 Lean approvals and 7813 residuals on each. Five joined Wasm calls passed. A target-only case now rejects the original flag mutation from 4 to 5. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.
