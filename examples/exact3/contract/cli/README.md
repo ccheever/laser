@@ -2,7 +2,10 @@
 
 This experimental port targets Exact3 fa6a2bcc. Shipping Rust remains
 the reference. Each group has its own coverage.csv with one row per assigned file.
-The root check compares all tables against the pinned tree. [PLAN](PLAN.md) defines ownership, lifetimes,
+The root check compares every table against the pinned tree. A whole
+table can count physical lines or include each final empty line. The
+crate totals include that line, matching the assignment. The evidence
+lists any tables using physical line counts. [PLAN](PLAN.md) defines ownership, lifetimes,
 failure and the group interfaces. See [GROUPS](GROUPS.tsv) for writers.
 
 ## Current implementation
@@ -90,9 +93,9 @@ The table counts harness source lines separately from ported code.
 
 | Directory | Oracle | Adapter |
 |---|---:|---:|
-| Root and render | 1,481 | 231 |
+| Root and render | 1,497 | 231 |
 | Paths | 4,304 | 1,622 |
-| Agent | 2,134 | 792 |
+| Agent | 2,152 | 792 |
 | Grants | 2,128 | 501 |
 
 These counts exclude launch scripts, vectors, vendored sources and

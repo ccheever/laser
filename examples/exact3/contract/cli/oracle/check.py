@@ -97,14 +97,29 @@ def save():
 def inventory():
     rows = []
     groups = list(csv.DictReader((repo / 'GROUPS.tsv').open(), delimiter='\t'))
+    expected = {}
+    physical = {}
+    for path in (rust / 'contract/cli').rglob('*.rs'):
+        name = path.relative_to(rust).as_posix()
+        data = path.read_bytes()
+        expected[name] = data.count(b'\n') + 1
+        physical[name] = expected[name] - int(not data or data.endswith(b'\n'))
+    # Some group lanes report physical lines. The assignment counts the
+    # final empty line too. Validate every table in its own convention
+    # before aggregating with the assignment's line numbers.
+    physical_groups = []
+    counts = {}
     for group in groups:
         table = repo / group['group'] / 'coverage.csv'
         local = list(csv.DictReader(table.open()))
         assert sorted(row['rust_path'] for row in local) == sorted(group['paths'].split(',')), table
+        reported = {r['rust_path']: int(r['rust_lines']) for r in local}
+        pinned = {name: expected[name] for name in reported}
+        if reported != pinned:
+            assert reported == {name: physical[name] for name in reported}, table
+            physical_groups.append(group['group'])
+        counts.update(pinned)
         rows.extend(local)
-    expected = {p.relative_to(rust).as_posix(): p.read_bytes().count(b'\n')+1
-                for p in (rust / 'contract/cli').rglob('*.rs')}
-    counts = {r['rust_path']: int(r['rust_lines']) for r in rows}
     assert expected == counts and len(rows) == len(counts) == 372
     writers = set()
     assigned = []
@@ -114,7 +129,8 @@ def inventory():
         writers.add(group['group'])
         assigned.extend(group['paths'].split(','))
     assert sorted(assigned) == sorted(expected)
-    evidence['inventory'] = dict(files=len(rows), lines=sum(counts.values()), groups=len(groups))
+    evidence['inventory'] = dict(files=len(rows), lines=sum(counts.values()), groups=len(groups),
+                                 physical_line_tables=physical_groups)
 
 
 def prepare():
