@@ -128,10 +128,24 @@ if mode not in ('replay','integrate'):
 if mode!='integrate':
     if mode!='replay':
         generated_counts=generated(work,Path(env['RUST_TREE']),abi,args,run)
-    replay=run(laser,'test',test,'--pilot-fuel','200000000',log='parity')
-    print(replay[-260:],flush=True)
-    passed,count=map(int,re.search(r'(\d+)/(\d+) passed',replay).groups())
-    assert passed==count and count>=len(names) and '3-arm parity' in replay
+    flags=['--pilot-fuel','200000000','--native-timeout-ms','3600000','--json']
+    def completed(raw,path):
+        data=json.loads(raw)
+        assert data['test_report_version']==2 and data['entry_errors']==0
+        assert data['arms']==['native-o3','native-asan-ubsan','pilot']
+        assert len(data['entries'])==1 and not data['fuel_exhausted']
+        entry=data['entries'][0]
+        assert Path(entry['path']).resolve()==path and entry['status']=='complete'
+        results={r['name']:r['status'] for r in entry['tests']}
+        assert set(names)<=results.keys()
+        assert len(results)==len(entry['tests'])==data['passed']+data['failed']
+        assert set(results.values())<={'passed','failed'}
+        assert sum(v=='failed' for v in results.values())==data['failed']
+        return data,results
+    data,results=completed(run(laser,'test',test,*flags,log='parity'),test)
+    passed=data['passed']
+    assert data['ok'] and not data['failed'] and passed==len(results)
+    print('three-arm parity',passed,flush=True)
     if mode=='replay':
         sys.exit(0)
     suite=work/'suite.lsrk'
@@ -156,10 +170,13 @@ if mode!='integrate':
         assert original in changed and before in original
         changed=changed.replace(original,original.replace(before,after,1))
     mutant.write_text(changed+'\n'+cases)
-    bad=sp.run([laser,'test',mutant,'--pilot-fuel','200000000'],stdout=sp.PIPE,stderr=sp.STDOUT,text=True)
+    bad=sp.run([laser,'test',mutant,*flags],stdout=sp.PIPE,stderr=sp.STDOUT,text=True)
     (work/'mutants.log').write_text(bad.stdout)
-    for tag in ['word','colors','treesitter','default','hosts','bindings','scan','motion']:
-        assert bad.returncode and 'FAIL test_cl_vocabulary_'+tag in bad.stdout,bad.stdout[-600:]
+    failures,changed_tests=completed(bad.stdout,mutant)
+    assert bad.returncode==1 and not failures['ok'] and failures['failed']>0
+    assert changed_tests.keys()==results.keys()
+    for tag in ['word,'colors','treesitter','default','hosts','bindings','scan','motion']:
+        assert any(name.startswith('test_cl_vocabulary_'+tag) and value=='failed' for name,value in changed_tests.items()),tag
     report=dict(**initial,laser_version=version,base=group_files,
                 modules={p:hashlib.sha256((work/p).read_bytes()).hexdigest()
                          for p in ['types.lsrk','occurrences.lsrk','bindings.lsrk']},
@@ -171,12 +188,12 @@ if mode!='integrate':
                            approved=approved,residual=total-approved),
                 rung2=dict(commands=['cargo build --release --offline --locked -p contract-lower',
                                      'rustc -O oracle/scan.rs','rustc -O oracle/generated.rs',
-                                     'rustc -O oracle/reference.rs','laser test parity.lsrk --pilot-fuel 200000000',
+                                     'rustc -O oracle/reference.rs','laser test parity.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json',
                                      'laser build suite.lsrk --release --lean --target=wasm32',
-                                     'node oracle/wasm.js','laser test mutated.lsrk --pilot-fuel 200000000'],
+                                     'node oracle/wasm.js','laser test mutated.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json'],
                            declarations=len(declarations(constants)),passed=passed,vectors=len(raw.splitlines()),
                            generated=generated_counts,wasm=wasm_pass,wasm_approved=wap,wasm_residual=wtotal-wap,mutations=seeds,
-                           failed_mutant_groups=bad.stdout.count('FAIL test_cl_vocabulary_')),
+                           failed_mutant_groups=failures['failed'],arms=data['arms'],test_report_version=data['test_report_version']),
                 rung3=None)
     require_unchanged(initial,mode)
     publish(report)
