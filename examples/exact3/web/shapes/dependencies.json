@@ -1,0 +1,138 @@
+{
+  "commands": [
+    "rustc --version",
+    "$LASER build $TMPDIR/shapes.lsrk --release --lean --static-lib $TMPDIR/libshapes.a --emit-abi $TMPDIR",
+    "$LASER build $TMPDIR/shapes.lsrk --release --lean --target=wasm32 -o $TMPDIR/shapes.wasm",
+    "node oracle/wasm.mjs $TMPDIR/shapes.wasm",
+    "$LASER build $TMPDIR/together/webjoined.lsrk --release --lean --static-lib $TMPDIR/together/libtogether.a --emit-abi $TMPDIR/together",
+    "rustc --edition=2021 -O --crate-type=rlib --crate-name shapes_bridge -L native=$TMPDIR/together -l static=together $TMPDIR/probe.rs -o $TMPDIR/libshapes_bridge.rlib",
+    "python3 -B oracle/adapter/install.py",
+    "rustc --edition=2021 -O --crate-type=rlib --crate-name shapes_markdown $TMPDIR/markdown-adapter/markdown/src/lib.rs -o $TMPDIR/libshapes_markdown.rlib",
+    "rustc --edition=2021 -O $TMPDIR/declare.rs -o $TMPDIR/declare",
+    "$TMPDIR/declare",
+    "rustc --edition=2021 -O $TMPDIR/edges.rs -o $TMPDIR/edges",
+    "$TMPDIR/edges",
+    "rustc --edition=2021 -O $TMPDIR/boundaries.rs -o $TMPDIR/boundaries",
+    "$TMPDIR/boundaries",
+    "$LASER build $TMPDIR/together/webjoined.lsrk --release --lean --static-lib $TMPDIR/together/libtogether.a --emit-abi $TMPDIR/together",
+    "$LASER build $TMPDIR/together/webjoined.lsrk --release --lean --target=wasm32 -o $TMPDIR/together/together.wasm",
+    "node oracle/wasm.mjs $TMPDIR/together/together.wasm",
+    "rustc --edition=2021 -O $TMPDIR/together/combined.rs -L $TMPDIR/together -lstatic=together -o $TMPDIR/together/combined",
+    "rustc --edition=2021 -O $TMPDIR/together/styles.rs -L $TMPDIR/together -lstatic=together -o $TMPDIR/together/styles",
+    "$TMPDIR/together/styles",
+    "rustc --edition=2021 -O $TMPDIR/together/url_test.rs -L $TMPDIR/together -lstatic=together -o $TMPDIR/together/url_test",
+    "$TMPDIR/together/url_test",
+    "rustc --edition=2021 -O $TMPDIR/together/url_test.rs -L $TMPDIR/together -lstatic=together -o $TMPDIR/together/url_test",
+    "$TMPDIR/together/url_test",
+    "rustc --edition=2021 -O $TMPDIR/together/styles.rs -L $TMPDIR/together -lstatic=together -o $TMPDIR/together/skipped",
+    "$TMPDIR/together/skipped",
+    "$TMPDIR/together/combined",
+    "rustc --edition=2021 -O --crate-type=rlib --crate-name shapes_bridge -L native=$TMPDIR/together -l static=together $TMPDIR/together/adapter.rs -o $TMPDIR/libshapes_bridge.rlib",
+    "python3 -B oracle/adapter/install.py",
+    "rustc --edition=2021 -O --crate-type=rlib --crate-name shapes_markdown $TMPDIR/markdown-adapter/markdown/src/lib.rs -o $TMPDIR/libshapes_markdown.rlib"
+  ],
+  "declarations_scanned": 68,
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "native64": {
+    "approved": 1192,
+    "residual": 631
+  },
+  "wasm32": {
+    "approved": 1192,
+    "residual": 631
+  },
+  "wasm_vectors": 4044,
+  "oracle": {
+    "0": {
+      "passed": 21,
+      "failed": 0,
+      "ignored": 0,
+      "exit": 0,
+      "cmd": "cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/stock-tree/Cargo.toml -p exact-static-web --lib -- shapes::tests:: component_factories::tests:: shapes_extra_"
+    },
+    "1": {
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0,
+      "exit": 0,
+      "cmd": "cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/stock-tree/Cargo.toml -p exact-static-web --test root-markup --test row-markup"
+    }
+  },
+  "generated": {
+    "seed": "5eeda171",
+    "per_entry": 1000000,
+    "invalid_utf8": 743092,
+    "entries": [
+      "Markdown",
+      "HTML",
+      "keyed HTML",
+      "links",
+      "rows",
+      "data",
+      "hooks",
+      "UTF-8",
+      "row projection",
+      "href scheme",
+      "activation"
+    ]
+  },
+  "observed": {
+    "component_factories::shapes_extra_factory_args": 37,
+    "component_factories::tests::hello_stays_zero_js_with_component_factories_enabled": 2,
+    "component_factories::tests::slice_b_framed_components_and_curve_d_emit_linear_web_factories": 16596,
+    "component_factories::tests::web_component_factories_obey_w10_linear_js_and_hoisting_ratchets": 1944,
+    "markup::row::shapes_extra_authored": 576,
+    "markup::row::shapes_extra_bake": 779,
+    "markup::row::shapes_extra_live_property": 14,
+    "markup::row::shapes_extra_tables": 2,
+    "markup::shapes_extra_attributes": 5,
+    "markup::shapes_extra_content_vectors": 50,
+    "markup::shapes_extra_links": 118,
+    "resource::view_arms::shapes_extra_arm_vectors": 756,
+    "shapes::shapes_extra_column": 703,
+    "shapes::shapes_extra_view_state": 69,
+    "shapes::tests::only_explicit_columns_with_matching_operations_and_constant_arguments_share": 7,
+    "shapes::tests::seeded_shared_cache_requires_once_per_selected_signature": 30,
+    "shapes::tests::seeded_shared_inputs_repaint_when_the_site_and_key_stay_fixed": 7,
+    "shapes::tests::seeded_shared_table_follows_the_guard_and_precedes_activation": 319,
+    "shapes::tests::seeded_visit_derive_ownership_controls_shape_admission": 2,
+    "shapes::tests::shared_environment_layout_keeps_keyed_lists_on_ordinary_rows": 738,
+    "control_needs_includes_source_location_tag_and_test_id": 8,
+    "constant_markdown_lowers_to_existing_rows": 31,
+    "fixed_markdown_keeps_its_formatting_on_an_interactive_page": 60,
+    "seeded_mutable_markdown_refuses_before_publication": 32,
+    "row_markdown_names_a_component_derive": 28,
+    "row_markdown_names_the_condition_that_refuses_publication": 286,
+    "row_markdown_refuses_other_row_content": 112,
+    "row_markdown_requires_a_row_key_field": 28
+  },
+  "calls": 23339,
+  "joined": {
+    "wasm": 4044,
+    "ratchets": 90,
+    "style_ids": 302,
+    "style_printers": 906,
+    "style_bypass_refused": true,
+    "url_bypass_refused": true
+  },
+  "joined_source_sha256": "e261aabb87a04b31f24d44d8498361ca36b6771a03adbd73b9fdab3d70695949",
+  "assigned": {
+    "0": {
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0,
+      "exit": 0,
+      "cmd": "cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/workspace/Cargo.toml -p exact-static-web --lib -- shapes::tests:: component_factories::tests::"
+    },
+    "1": {
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0,
+      "exit": 0,
+      "cmd": "cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/workspace/Cargo.toml -p exact-static-web --test root-markup --test row-markup"
+    }
+  }
+}

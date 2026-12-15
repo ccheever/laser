@@ -1,8 +1,8 @@
-from "routingproviders.lsrk" import web_route_codec_emit
+from "routingproviders.lsrk" import web_mutation_emit
 
-// Even the full-table cache miss must ask the routespec owner for JS.
-// The parameter names here are provisional until the export lands.
+// The stateful path needs an activation draft before K can append modal
+// and navigation helpers. The handle layout here is provisional.
 @export_abi
-pub fn web_routing_probe_codec(plan: u32, edit dst: Slice[u8]) -> i64:
+pub fn web_routing_probe_activation(plan, page, census: u32, edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
-	return web_route_codec_emit(plan: plan, edit dst: dst)
+	return web_mutation_emit(plan: plan, page: page, census: census, edit dst: dst)

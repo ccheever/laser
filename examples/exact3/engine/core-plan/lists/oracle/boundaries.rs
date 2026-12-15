@@ -67,6 +67,46 @@ fn list_boundaries() {
         PropId::Virtualized as u16,
         Bool(true),
     );
+    // Two windows share a reachable arm. Each seed has a different owner.
+    let nested = r#"component App:
+  state rows = range(2)
+  view:
+    list virtualized=true height=200:
+      for i in rows key=i:
+        list virtualized=true height=80:
+          for j in rows key=j:
+            view height=20
+"#;
+    let nested = Plan::decode(&contract::compile(nested).unwrap().encode()).unwrap();
+    let mut filled = BTreeSet::new();
+    let owners = window_arms(&nested, false, &mut filled);
+    assert_eq!(owners, vec![Some(NodesId(0)), Some(NodesId(1))]);
+    check(&nested);
+    let mut eager = nested.clone();
+    eager.nodes.to_mut()[1].bindings = Default::default();
+    assert_eq!(
+        window_arms(&eager, false, &mut filled),
+        vec![Some(NodesId(0)); 2]
+    );
+    check(&eager);
+
+    // Keep the compiled handler while changing the owning list to eager.
+    for event in ["reachstart", "reachend"] {
+        let doc = src
+            .replace(
+                "  view:\n",
+                "  state edges = 0\n  action reached:\n    edges = edges + 1\n  view:\n",
+            )
+            .replace(
+                "virtualized=true",
+                &format!("virtualized=true {event}=reached"),
+            );
+        let mut plan = Plan::decode(&contract::compile(&doc).unwrap().encode()).unwrap();
+        assert_eq!(plan.node(NodesId(port as u32)).handlers.len, 1);
+        check(&plan);
+        plan.nodes.to_mut()[port].bindings = Default::default();
+        check(&plan);
+    }
     for n in [0., 1., 1.5, 64., 65., -1., f64::INFINITY, f64::NAN] {
         let mut p = window.clone();
         push_binding(

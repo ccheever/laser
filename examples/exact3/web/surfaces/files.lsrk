@@ -1,0 +1,76 @@
+// Each current entry has a path span followed by a content span. Earlier
+// bytes remain live while a region snapshot or a rename references them.
+record WebSurfacesDraft:
+	used: u32
+	count: u32
+
+fn web_surfaces_lookup(heap: Slice[u8], table: Slice[u32], count: u32, path: Slice[u8]) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=count
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let key=web_surfaces_row(rows: table, index: 2*mid)
+		if base_compare(a: heap.tail(key.start).take(key.count), b: path)<0: lo=mid+1
+		else: hi=mid
+	return lo
+
+fn web_surfaces_exists(heap: Slice[u8], table: Slice[u32], count, slot: u32, path: Slice[u8]) -> bool:
+	if slot>=count: return false
+	let key=web_surfaces_row(rows: table, index: 2*slot)
+	return web_surfaces_equal(a: heap.tail(key.start).take(key.count), b: path)
+
+fn web_surfaces_remove(edit table: Slice[u32], edit draft: WebSurfacesDraft, slot: u32) -> bool:
+	facets fuel
+	if slot>=draft.count: return false
+	draft.count-=1
+	let limit=draft.count*4
+	for j in slot*4..<limit: table[j]=table[j+4]
+	return true
+
+fn web_surfaces_insert(edit heap: Slice[u8], edit table: Slice[u32], edit draft: WebSurfacesDraft, path, data: Slice[u8]) -> bool:
+	facets fuel
+	let count=draft.count
+	let slot=web_surfaces_lookup(heap:, table:, count:, path:)
+	var n=draft.used
+	let p=slot*4
+	if not web_surfaces_exists(heap:, table:, count:, slot:, path:):
+		if count>=table.len/4: return false
+		var j=count*4
+		while j>p:
+			j-=1
+			table[j+4]=table[j]
+		table[p]=n
+		table[p+1]=path.len
+		if not web_surfaces_put(edit dst: heap, edit at: n, text: path): return false
+		draft.count+=1
+	table[p+2]=n
+	table[p+3]=data.len
+	if not web_surfaces_put(edit dst: heap, edit at: n, text: data): return false
+	draft.used=n
+	return true
+
+fn web_surfaces_update(edit heap: Slice[u8], edit table: Slice[u32], edit draft: WebSurfacesDraft, slot: u32, data: Slice[u8]) -> bool:
+	var n=draft.used
+	table[slot*4+2]=n
+	table[slot*4+3]=data.len
+	if not web_surfaces_put(edit dst: heap, edit at: n, text: data): return false
+	draft.used=n
+	return true
+
+fn web_surfaces_prepare(store: Slice[u8], rows: Slice[u32], files: u32, edit heap: Slice[u8], edit table: Slice[u32], edit draft: WebSurfacesDraft) -> i64:
+	facets fuel
+	if rows.len%2!=0 or files>rows.len/4: return -3
+	for j in 0..<rows.len/2:
+		let item=web_surfaces_row(rows:, index: j)
+		if item.start>store.len or item.count>store.len-item.start: return -3
+		if j<files*2 and j%2==1: continue
+		if base_validate(store.tail(item.start).take(item.count))!=as_u64(item.count): return -2
+		if j>files*2:
+			let previous=web_surfaces_row(rows:, index: j-1)
+			if web_surfaces_compare(store:, a: previous, b: item)>=0: return -3
+	for i in 0..<files:
+		let key=web_surfaces_row(rows:, index: i*2)
+		let bytes=web_surfaces_row(rows:, index: i*2+1)
+		if not web_surfaces_insert(edit heap:, edit table:, edit draft:, path: store.tail(key.start).take(key.count), data: store.tail(bytes.start).take(bytes.count)): return -1
+	return 0

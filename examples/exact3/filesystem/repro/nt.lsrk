@@ -1,0 +1,2 @@
+pub fn nt_status(status: u32) -> u32:
+	return RtlNtStatusToDosError(status)

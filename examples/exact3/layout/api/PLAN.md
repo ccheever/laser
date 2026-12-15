@@ -60,7 +60,7 @@ implement K logic. Product tests and cross-group cases run once their services j
 
 Join `shared.lsrk` first, then the production files in group order, then the requested
 tests. Append the lead's projection.lsrk, boundary.lsrk, observation.lsrk, work.lsrk,
-journal.lsrk, roots.lsrk and shaping.lsrk after txn and before the tests
+journal.lsrk, roots.lsrk, shaping.lsrk and cold.lsrk after txn and before the tests
 in the full production join. It uses the completed service manifests
 without any adapter source. Use one translation unit until record imports
 preserve identity. Prefix types
@@ -173,8 +173,9 @@ private implementation and test types inside their own group. All exchange
 records and sums are in shared.lsrk. Start with this file once, followed by
 vendor/layout/unit/lib.lsrk and vendor/base/table.lsrk once each and the group sources in the order above.
 Read these sources through oracle/run.py's source function. The lead
-uses core/product.lsrk for lu_product until the unit snapshot supports
-the LLVM 22 Wasm backend. Keep the published file byte-for-byte intact.
+keeps core/product.lsrk for lu_product in this unit snapshot. Update 5
+also links the raw snapshot under LLVM 22. Review the substitution at
+the next unit refresh. Keep the published file byte-for-byte intact.
 A group must never modify or duplicate another group's sources. The lead runs
 the combined check. Use the same seven columns as the root CSV. The
 coordinator takes the strongest claim for each path from all CSVs.
@@ -204,7 +205,7 @@ LEAD-NOTES.md for automatic discovery. The full `./check.sh` additionally
 uses RUST_TREE, runs each group's check from a scratch copy of its directory, verifies both
 combined targets, probes every shared declaration and runs the lead gate.
 
-On compiler 9d7587d8, 39 of 137 declarations build across modules on
+On compilers 9d7587d8 and 91ed8193, 39 of 137 declarations build across modules on
 both targets. The caller and reader import the same record and pass it
 through a function boundary. The 36 integer records now join LaTabSize,
 LaFontMetrics and LaDeterministicShaper. Flat f32 and f64 exports

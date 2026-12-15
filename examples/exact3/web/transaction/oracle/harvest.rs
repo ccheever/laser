@@ -56,6 +56,22 @@ fn sample(f: fn(u32, &[u8]) -> u64, s: &[u8]) -> u128 {
 }
 fn main() {
     let mode = std::env::args().nth(1).unwrap();
+    if mode == "patch" {
+        for line in include_str!(env!("PATCH")).lines() {
+            let f: Vec<_> = line.split('\t').collect();
+            let answer = wire_cold_patch(
+                f[0].into(),
+                f[1] == "1",
+                f[2] == "1",
+                f[3],
+                f[4],
+                f[5],
+                f[6],
+            );
+            println!("{line}\t{}", answer.unwrap_or_else(|s| format!("!{s}")));
+        }
+        return;
+    }
     if mode == "bench" {
         let s = "<script>(()=>{const r=0;})();</script>".repeat(100);
         let b = s.as_bytes();

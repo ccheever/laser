@@ -13,13 +13,35 @@ struct Cursor<'a> {
     words: &'a [u64],
     text: &'a [u8],
 }
+trait Sink {
+    fn word(&mut self, value: u64);
+    fn bytes(&mut self, value: &[u8]);
+}
+impl Sink for Tape {
+    fn word(&mut self, value: u64) {
+        self.words.push(value);
+    }
+    fn bytes(&mut self, value: &[u8]) {
+        self.text.extend_from_slice(value);
+    }
+}
+#[derive(Default)]
+struct Measure(u64, u64);
+impl Sink for Measure {
+    fn word(&mut self, _: u64) {
+        self.0 += 1;
+    }
+    fn bytes(&mut self, value: &[u8]) {
+        self.1 += value.len() as u64;
+    }
+}
 trait Value: Sized {
-    fn put(&self, t: &mut Tape);
+    fn put(&self, t: &mut impl Sink);
     fn get(c: &mut Cursor<'_>) -> Self;
 }
 impl Value for u64 {
-    fn put(&self, t: &mut Tape) {
-        t.words.push(*self);
+    fn put(&self, t: &mut impl Sink) {
+        t.word(*self);
     }
     fn get(c: &mut Cursor<'_>) -> Self {
         let (x, rest) = c.words.split_first().unwrap();
@@ -28,7 +50,7 @@ impl Value for u64 {
     }
 }
 impl Value for u16 {
-    fn put(&self, t: &mut Tape) {
+    fn put(&self, t: &mut impl Sink) {
         u64::from(*self).put(t);
     }
     fn get(c: &mut Cursor<'_>) -> Self {
@@ -36,9 +58,9 @@ impl Value for u16 {
     }
 }
 impl Value for String {
-    fn put(&self, t: &mut Tape) {
+    fn put(&self, t: &mut impl Sink) {
         (self.len() as u64).put(t);
-        t.text.extend(self.as_bytes());
+        t.bytes(self.as_bytes());
     }
     fn get(c: &mut Cursor<'_>) -> Self {
         let len = u64::get(c) as usize;
@@ -48,7 +70,7 @@ impl Value for String {
     }
 }
 impl<T: Value> Value for Vec<T> {
-    fn put(&self, t: &mut Tape) {
+    fn put(&self, t: &mut impl Sink) {
         (self.len() as u64).put(t);
         for x in self {
             x.put(t);
@@ -59,7 +81,7 @@ impl<T: Value> Value for Vec<T> {
     }
 }
 impl<T: Value> Value for Option<T> {
-    fn put(&self, t: &mut Tape) {
+    fn put(&self, t: &mut impl Sink) {
         u64::from(self.is_some()).put(t);
         if let Some(x) = self {
             x.put(t);
@@ -73,7 +95,7 @@ impl<T: Value> Value for Option<T> {
 macro_rules! row {
     ($ty:ty, $($f:ident),+) => {
         impl Value for $ty {
-            fn put(&self,t:&mut Tape) { $(self.$f.put(t);)+ }
+            fn put(&self,t:&mut impl Sink) { $(self.$f.put(t);)+ }
             fn get(c:&mut Cursor<'_>) -> Self { Self { $($f: Value::get(c)),+ } }
         }
     }
@@ -81,10 +103,10 @@ macro_rules! row {
 macro_rules! choices {
     ($ty:ty, $($tag:literal $v:ident $( { $($f:ident),+ } )? $(($inner:ident))?),+) => {
         impl Value for $ty {
-            fn put(&self,t:&mut Tape) {
+            fn put(&self,t:&mut impl Sink) {
                 match self {
                     $(Self::$v $( { $($f),+ } )? $(($inner))? => {
-                        t.words.push($tag);
+                        t.word($tag);
                         $($($f.put(t);)+)?
                         $($inner.put(t);)?
                     }),+
@@ -133,6 +155,19 @@ row!(st::Preview, url, seen);
 choices!(st::Seen, 0 Texts{test_id,texts}, 1 Style{test_id,property,value});
 
 impl Tape {
+    pub fn measure(e: &Abandoned) -> (u64, u64) {
+        let mut size = Measure::default();
+        e.capability.put(&mut size);
+        e.why.put(&mut size);
+        (size.0 + 2, size.1)
+    }
+    pub fn header(e: &Abandoned, present: bool, seq: u64) -> Self {
+        let mut t = Self::default();
+        e.capability.put(&mut t);
+        u64::from(present).put(&mut t);
+        seq.put(&mut t);
+        t
+    }
     pub fn from_entry(e: &Abandoned, seq: u64) -> Self {
         let mut t = Self::default();
         e.capability.put(&mut t);

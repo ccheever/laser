@@ -160,3 +160,49 @@ pub fn test_la_txn_review_layout_then_measure() -> bool:
 	if la_txn_review_answer(edit state: r.as_mut_slice(), root: false, kind: 0, box_answer: true, old: 7, fresh: 8, serial: 9, equal: true, children: false, inside: false, refusal: 0)!=1: return false
 	if la_txn_review_answer(edit state: r.as_mut_slice(), root: false, kind: 1, box_answer: true, old: 4, fresh: 4, serial: 0, equal: true, children: false, inside: false, refusal: 0)!=LA_TXN_DIFF: return false
 	return r[3]==1 and r[4]==7 and r[5]==8 and r[6]==9
+
+// An unchanged layout ID still requires a diff if a descendant was
+// patched. A measurement by itself never supplies a layout to diff.
+pub fn test_la_txn_patch_inside() -> bool:
+	facets fuel
+	for i in 0..<8:
+		var row: FixedArray[u64, 14]=fixed_new()
+		let inside=(i&1)!=0
+		let layout=(i&2)!=0
+		let more=(i&4)!=0
+		let count=1+la_tree_bit(more)
+		if la_txn_review_begin(edit state: row.as_mut_slice(), questions: count, root: false)!=1: return false
+		var kind: u32=1
+		if layout: kind=0
+		var op=la_txn_review_answer(edit state: row.as_mut_slice(), root: false, kind:, box_answer: true, old: 19, fresh: 19, serial: 7, equal: true, children: true, inside:, refusal: 0)
+		if more:
+			if op!=1 or row[11]!=0: return false
+			op=la_txn_review_answer(edit state: row.as_mut_slice(), root: false, kind: 2, box_answer: false, old: 0, fresh: 0, serial: 0, equal: true, children: true, inside:, refusal: 0)
+		if layout and inside:
+			if op!=2 or row[4]!=19 or row[5]!=19 or row[6]!=7: return false
+		else:
+			if op!=3: return false
+		if row[1]!=count or row[2]!=as_u64(op) or row[9]!=1 or row[11]!=1: return false
+	return true
+
+pub fn test_la_txn_named_roots() -> bool:
+	facets fuel
+	var keys: FixedArray[u64, 4]=fixed_new()
+	keys[0]=0x100000002
+	keys[1]=0x200000001
+	keys[2]=keys[0]
+	keys[3]=0xffffffffffffffff
+	if la_txn_find_root(keys: keys.as_slice().take(0), index: 1, generation: 2)!=0: return false
+	if la_txn_find_root(keys: keys.as_slice(), index: 1, generation: 2)!=0 or la_txn_find_root(keys: keys.as_slice(), index: 2, generation: 1)!=1: return false
+	if la_txn_find_root(keys: keys.as_slice(), index: 1, generation: 1)!=4 or la_txn_find_root(keys: keys.as_slice(), index: 2, generation: 2)!=4: return false
+	return la_txn_find_root(keys: keys.as_slice(), index: 0xffffffff, generation: 0xffffffff)==3
+
+pub fn test_la_txn_release_phase() -> bool:
+	var q=la_layout_job_txn_revalidate_roots(key: LaNodeKey(index: 0, generation: 0), root: false, questions: 2, inside: false)
+	q.answered=1
+	if la_txn_release_answer(edit q:) or q.answered!=1 or q.action!=LA_TXN_ASK: return false
+	q.action=LA_TXN_RELEASE
+	q.after=LA_TXN_REFUSE
+	if not la_txn_release_answer(edit q:) or q.answered!=0 or q.action!=LA_TXN_REFUSE: return false
+	q.action=LA_TXN_RELEASE
+	return not la_txn_release_answer(edit q:) and q.answered==0 and q.action==LA_TXN_RELEASE

@@ -1,5 +1,5 @@
 {
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "rung1": {
@@ -10,7 +10,9 @@
       "$LASER verify $TMPDIR/timers.lsrk --target=wasm32 --lean --json",
       "$LASER build $TMPDIR/timers.lsrk --release --lean --target=wasm32 -o $TMPDIR/timers.wasm"
     ],
-    "sha256": "b3f948fe7682f2e68b6bab66e6f0f9d92bcffbfdfb443a716d37ebc7173c0589",
+    "base": "$HOME/k-port/lanes/web-g-timers/laser/examples/exact3/web/timers/vendor/base: 3 files match 006, copied 0",
+    "declarations": 56,
+    "sha256": "e50077ddc98e1a7fe8a1fe005d6757570321c71f29a9d09831aa52319556dc34",
     "native64": {
       "approved": 423,
       "residual": 140,
@@ -44,44 +46,44 @@
   ],
   "rust_k_ns": [
     [
-      5445383,
-      65369090
+      10647970,
+      101086846
     ],
     [
-      5681917,
-      78127890
+      5382885,
+      90672486
     ],
     [
-      5717405,
-      67765869
+      5358640,
+      75482712
     ],
     [
-      5585998,
-      100383293
+      6009474,
+      78822575
     ],
     [
-      5787817,
-      87051646
+      6652104,
+      92628014
     ],
     [
-      5444171,
-      84832030
+      4073503,
+      71350448
     ],
     [
-      5514162,
-      83033628
+      4076949,
+      64862504
     ],
     [
-      5401921,
-      80244251
+      4075156,
+      68092490
     ],
     [
-      5303076,
-      76253764
+      4310338,
+      75110241
     ],
     [
-      3265472,
-      67272501
+      4468726,
+      73836996
     ]
   ],
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"

@@ -1,3 +1,4 @@
+import re
 import os, sys, json, shutil, subprocess, shlex, platform, hashlib
 from pathlib import Path
 
@@ -23,33 +24,90 @@ def literal(h):
 def tests(lines):
     for i,line in enumerate(lines):
         op,a,b,n,s = line.split('\t')
-        assert op=='parts'
+        name,*p=op.split()
+        a,b=literal(a),literal(b)
+        audit='true' if name.startswith('audit') else 'false'
+        name=name.replace('audit','')
+        if name=='parts':
+            call=f'web_hooks_parts(template: {a}, pairs: {b}'
+        elif name=='owned':
+            call=f'web_hooks_owned(s: {a}, audit: {audit}'
+        elif name=='payload':
+            call=f'web_hooks_payload(index: {p[0]}, body: {a}, audit: {audit}'
+        elif name=='literal':
+            call=f'web_hooks_literal(tag: {p[0]}, opt: {audit}'
+        elif name=='remove':
+            call=f'web_hooks_remove(retire: {a}'
+        elif name=='runtime':
+            call=f'''web_hooks_runtime(flags: {p[0]}, press: b"node._press(e)", input: b"in;", mount: b"", attrs: b"", row: b"", inert: b"inert;", click: b"click;", retire: {a}, after: b""'''
+        elif name=='rows':
+            call=f'web_hooks_rows(f: {p[0]}, reader: {p[1]}, part: {p[2]}, retire: {a}'
+        elif name=='control':
+            call=f'web_control_emit(op: {p[0]}, f: {p[1]}, mode: {p[2]}, a: {a}, b: {b}, ids: ids.as_slice()'
+        else:
+            raise ValueError(name)
+        setup = '\tvar ids: FixedArray[u32,2]=fixed_new()\n\tids[1]=42\n' if name=='control' else ''
         yield f'''pub fn test_web_hooks_{i}() -> bool:
 	facets no_gc, fuel
-	var d: FixedArray[u8, 256]=fixed_new()
-	let n=web_hooks_parts(template: {literal(a)}, pairs: {literal(b)}, edit dst: d.as_mut_slice())
+	var d: FixedArray[u8, {max(1,int(n))}]=fixed_new()
+{setup}	let n={call}, edit {'d' if name=='rows' else 'dst'}: d.as_mut_slice())
 	return n=={n} and d.as_slice().eq_at(0, {literal(s if int(n)>=0 else '')})
 '''
 
+def harvest(src):
+    control=(src/'control.rs').read_text()
+    def section(start,end):
+        i=control.index(start)
+        return control[i:control.index(end,i)]
+    def fields(name):
+        return re.findall(r'\b(\w+): bool', section('struct '+name+' {','\n}'))
+    def init(name):
+        return ','.join(f'{key}: mask & (1u64<<{i})!=0' for i,key in enumerate(fields(name)))
+    raw=section('pub(crate) const COLD_MODELS','pub(crate) fn retain_focus')
+    raw+='#[derive(Clone,Copy)]'+section('pub(crate) struct ColdControls','    pub fn bind_action')
+    raw+=section('    pub fn activation(self)','pub(crate) fn row_kind')
+    raw+=section('pub(crate) struct Hooks','pub(crate) fn activate')
+    raw+='impl Hooks {\n'+section('    fn range_paint','    /// The hooks')
+    raw+=section('    pub(crate) fn boot_turn','fn compact_parts')
+    for mod in ('ordinary','text'):
+        raw+=f'#[path="{src}/control/{mod}.rs"] mod {mod};\n'
+    raw+=section('fn compact_parts','#[cfg(test)]')
+    facts=(src/'control/facts.rs').read_text()
+    raw+='\nmod facts {use super::*;\n'+facts[facts.index('pub(super) fn tested'):facts.index('impl ColdControls')]+facts[facts.index('impl Hooks {'):]+'}\n'
+    raw+=f'''
+fn cold(mask:u64)->ColdControls {{ ColdControls {{ {init('ColdControls')} }} }}
+fn hot(mask:u64)->Hooks {{ Hooks {{ {init('Hooks')}, reader:None, text_node:None, gesture_targets:String::new(),gesture_keys:String::new() }} }}
+'''
+    raw=raw.replace('include_str!("','include_str!("'+str(src)+'/')
+    projection=(src/'projection.rs').read_text()
+    start=projection.index('pub(crate) fn escape(')
+    raw+='\nmod projection {\n'+projection[start:projection.index('\n}',start)+2]+'\n}\n'
+    (tmp/'control.rs').write_text(raw)
+    return fields
+
 def reference():
     src=Path(env['RUST_TREE'])/'web/src'
+    harvest(src)
     raw=(src/'events.rs').read_text()
     start=raw.index('pub(crate) fn replace_once(')
     (tmp/'replace.rs').write_text(raw[start:raw.index('\n}',start)+2])
     run('rustc','--edition=2024','-O','oracle/reference.rs','-o',tmp/'ref')
-    return run(tmp/'ref')
+    normal=run(tmp/'ref')
+    run('env','EXACT_CONTROL_AUDIT=1','rustc','--edition=2024','-O','oracle/reference.rs','-o',tmp/'audit')
+    return normal+''.join('audit'+line+'\n' for line in run(tmp/'audit').splitlines() if line.split()[0] in ('payload','literal','owned') or line.startswith(('control 8 ', 'control 9 ')))
 
 def replay(body, cases):
     file=tmp/'replay.lsrk'
     file.write_text(body+'\n'+cases)
     return json.loads(run(laser,'test',file,'--json'))
 
-shutil.copy('vendor/base/006/text.lsrk',tmp)
-if Path('../types.lsrk').exists():
-    shutil.copy('../types.lsrk',tmp)
-body='\n'.join(p.read_text() for p in sorted(Path('.').glob('*.lsrk')))
+from join import join
+body=join(tmp)
 file=tmp/'hooks.lsrk'
 file.write_text(body)
+if mode==['harvest']:
+    (tmp/'new.tsv').write_text(reference())
+    sys.exit()
 lines=Path('oracle/vectors.tsv').read_text().splitlines()
 cases='\n'.join(tests(lines))
 if mode==['replay']:
@@ -71,7 +129,7 @@ print(result,flush=True)
 assert result['ok']
 mutant=body.replace('if found==buf.len: return -4','if found==buf.len: return 0')
 assert mutant!=body
-(tmp/'mutant.lsrk').write_text(mutant+'\n'+cases)
+(tmp/'mutant.lsrk').write_text(mutant+'\n'+'\n'.join(tests([x for x in lines if x.startswith('parts')])))
 failed=json.loads(run(laser,'test',tmp/'mutant.lsrk','--json',reject=True))
 assert failed['failures']
 e['rung2']=dict(commands=commands,vectors=len(lines),tests=result,mutations_refused=1)

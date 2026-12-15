@@ -1,6 +1,6 @@
 {
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "failures": [],
   "rung1": {
@@ -11,16 +11,18 @@
       "$LASER verify $TMPDIR/websources.lsrk --target=wasm32 --lean --json"
     ],
     "native64": {
-      "approved": 4,
-      "residual": 0
+      "approved": 96,
+      "residual": 57
     },
     "wasm32": {
-      "approved": 4,
-      "residual": 0
+      "approved": 96,
+      "residual": 57
     }
   },
   "rung2": {
     "commands": [
+      "rustc --edition=2021 -O $TMPDIR/pages.rs -o $TMPDIR/pages",
+      "$TMPDIR/pages",
       "rustc --version",
       "rustc --edition=2021 -O $TMPDIR/reference.rs -o $TMPDIR/reference",
       "$TMPDIR/reference",
@@ -29,8 +31,9 @@
       "$LASER test $TMPDIR/replay.lsrk --json",
       "$LASER test $TMPDIR/replay.lsrk --json"
     ],
+    "page_vectors": 56,
     "carrier_vectors": 8,
-    "passed": 10,
+    "passed": 66,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
