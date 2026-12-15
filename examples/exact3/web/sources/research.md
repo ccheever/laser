@@ -1,78 +1,122 @@
-# Source emission experiments
+# Source emission and pagination
 
-The carrier oracle compiles the pinned enum and function verbatim in isolation.
-All eight tags are distinguishable at input. The sole refused tag also exercises
-the exact error writer with a one-byte-short destination. There is no heap state.
-This reference is weaker than linking the whole crate, so the row stays at
-rung 1. A full Cargo build is running separately. The carrier measurement
-compares a rotating workload through the generated ABI.
+| | |
+|---|---|
+| Type | Research, local extension of LLP 0042 |
+| Status | Draft |
+| Systems | Laser K, Exact3 static web |
+| Author | Codex, sources group |
+| Date | 2026-12-15 |
 
-## Page runtime
+## Decision and experiment
 
-[observed] On the update 5 compiler, the first 66 checks passed on all
-three arms. The isolated Rust oracle exercises both app choices and both
-keyed branches. It checks output bytes, but grouped error checks cannot
-distinguish one missing anchor from another. Page gate order and projection
-checks still need an integrated caller. WebSpan imports directly. The
-runtime is committed K data. The writer mutates a private caller allocation
-and can require more than the final byte count for an intermediate edit.
+Keep shipping Rust. The question for this trial is whether a K writer can
+preserve exact source requests, decoding, turn recovery and pagination while
+the Rust publisher owns a plan. The evidence is [the replay and integration
+log](evidence.json), [paired samples](baseline.json) and [coverage](coverage.csv).
+Only the two assigned production files and seven assigned test files are in
+scope. The lane brief bars agents and reviewers. Astra 6.3, Fable and Neon
+seats remain open. All conclusions here are the author's.
 
-[inferred] Keep explicit scratch and negative statuses as in LLP 0037.
-Measure page helper production by alternating app and HTTP with an
-identical heap-owned result on both sides, checking bytes before timing.
-Use 11 paired samples in alternating order and report the median and
-second to tenth sorted differences. Retain Rust for inconclusive results.
-No new language feature proposed. The lane brief precludes the independent
-Astra, Fable and Neon reviews.
+## What moved
 
-[observed] The first page baseline used 12,288 bytes of K destination
-capacity per returned String. Rust returned capacities of 7,976 for HTTP
-and 8,952 for modules, excluding temporary formatting allocations. The
-first median K minus Rust was -1,146,750 ns per 1,000 calls. The Rust
-repeat shows large outliers. This covers no plan traversal or dispatch.
-The separate carrier ABI still costs more at the median. Retain Rust.
+[Observed] Carrier admission and its error take one tag and a borrowed
+destination. The early oracle extracted the Rust function and enum.
+A later Cargo harness compiled a test child alongside the original source
+owner. It captured 37 distinct fixture cases, including 15 recovery turns,
+11 requests, six decoders, two helper choices, two pointer selections and
+one scalar gate template. A fixed linear congruential sequence starting
+at 0x8134792e varies late, reuse and missing-hook inputs. The eight tags
+and 56 isolated page cases include exact error bytes. Whole-crate linkage
+exercises the real route and publication owners in the assigned tests.
+Only the 101 serialized vectors run on every K execution arm. The live
+Cargo inputs run through the native ABI. They are a larger, separate sample.
 
-## Requests, decoding and recovery
+[Observed] Validation and escaping use the unchanged base 006 snapshots
+and a local web_sources_quote pass for inline script contexts. Replace
+the latter with resource_quote when the resource owner publishes it.
+The bytecode reader and page projector use unchanged files from the plan
+port. oracle/plan.py selects a private declaration closure for a second
+library. The web join needs neither a second plan definition nor a Rust
+transcription of the browser scripts.
 
-[observed] The scalar and keyed gate writers use a caller-owned private
-draft, then the sibling platform and mutation producers take their turns.
-The recovery writer preserves refresh ownership, rescheduling, binding
-cache refusal and kept frame handling. The first linked run of the gate
-and recovery code passed 41 library tests. A missing ABI search path
-stopped the integration executables. Adding the library search path also
-allowed the decoder experiment to reach Bun. Two joined-index cases then
-failed at browser selection. See the current evidence for reruns.
+[Observed] Source writers keep a private byte prefix. The adapter retries
+capacity failures with larger storage. Intermediate edits can exceed final
+length. A refusal publishes no draft. Decode records list-bound usage in
+a separate mark. A trap aborts the job. No live handle, deferred request
+or suspended borrow remains. The decoder uses 65 frames, the encoder 66
+including a virtual argument record. The type queue marks nodes on entry.
+Repeated minimum selection takes quadratic comparisons for wide records.
+Projection sorting compares the rendered JavaScript, so field 10 precedes
+field 2 in the unbounded case. Rewriting viewport references validates
+all operand addresses and mappings before the first edit.
 
-[observed] The JSON and text modules and their import closure are unchanged
-base 006. A local inline quote pass stands in for resources. The decoder
-uses 65 frames, the encoder 66 including a virtual argument record. The
-writer keeps only indices across transitions. Sorting by repeated minimum
-selection costs quadratic comparisons on wide records. A nested brace scan
-failed the Lean cutpoint check. Moving the search to web_sources_close
-restored certification without removing the missing-brace error.
+[Observed] The Rust bridge still owns table marshalling, stage sequencing,
+some argument and slot searches, plan updates, storage growth and calls
+to other groups. Active expressions, mutation guards, engine order, plan
+analysis placeholders and census updates still run in Rust. There is no
+combined K plan or census for the resource assembly path. The adapter
+bypasses the original source functions. Its remaining decisions preclude
+a complete source claim.
 
-[inferred] The explicit stack makes the depth test and path rollback
-visible, at the cost of more state than the recursive Rust source. A
-library helper for scanning delimiters suffices. No language change is
-proposed. The carrier and helper samples measure neither full shape walks
-nor the value of caching immutable plan tables. No adoption claim.
+## Misses and friction
 
-## Plan and value boundaries
+[Observed] The initial seed-19 sample accepted seven changes. A reversed
+section ending at byte zero, an out-of-range child, an empty body, an
+unknown diagnostic, the keyed origin, a duplicate projection and keyed
+failure logging now have tests. All seven original samples failed on
+rerun. Of 15 units, two contain only constants. The original facts sample
+changed a range token and its refusal alone is weak evidence. The normal
+check also changes the failure-observer bits. This is sampling. Full
+coverage of every predicate, poisoned plan and compound failure remains
+unproven.
 
-[observed] The native gate and reply trial passed the 41 source module
-tests and 44 integration tests after setting CHROME to an installed headless
-shell. A child module compiled against the original crate captured 37
-distinct fixture results, including seeded failure hooks. The 56 isolated
-page rows now check exact errors. Node executed those rows and the eight
-carrier tags on wasm32.
+[Observed] Separate edit markers are needed for two mutable slices.
+A nested missing-brace scan failed Lean's cutpoint check. Moving the scan
+into web_sources_close restored verification and preserved the failure
+path. Constants in the join must remain private. Duplicate definitions and
+unused imports were caught during assembly. Frozen WebSpan imports worked.
+The two-target verify reports 941 approved sites and 237 residual checks
+for web sources per target. The plan closure adds 88 approved and 48
+residual per target. Runtime checks remain enabled.
 
-[observed] The state writer accepts decoded instruction facts. The adapter
-still unpacks the plan, translates expressions, collects the table facts
-and applies the viewport map. The resource provider has no integrated
-plan owner yet. K traverses rich types with a bounded queue and emits
-nested values using an explicit remaining-child stack. A trap loses the
-private draft. There are no outstanding handles.
+[Inferred] An explicit stack gives useful path rollback and bounded depth
+at the cost of a larger state description than recursive Rust. The current
+forms suffice. A library scan helper and a shared read-only plan view are
+worth trying before a language change. No new syntax or language sub-RFC
+is proposed.
 
-[inferred] A borrowed immutable plan view could avoid copying type and
-field columns on each decode. Use existing scalar and slice interfaces
-until the integrated cost is measured. Keep the Rust path.
+## Baseline and uncertainty
+
+[Observed] Two isolated workloads use rustc -O and release native K on
+the same machine. Carrier rotates through all eight tags 800,000 times.
+The second workload alternates the two page helpers 1,000 times and
+returns owned UTF-8 strings. Each checks the answers before timing and
+checks the batch total. The carrier order alternates and the page order
+rotates with a second Rust control. The table gives medians of 11 batches
+and the second through tenth ordered paired differences, in nanoseconds.
+The interval is descriptive on this shared host.
+
+| Batch | Rust | K | Median K minus Rust | Paired range |
+|---|---:|---:|---:|---:|
+| Carrier | 426,250 | 830,333 | +442,416 | +272,500 to +628,083 |
+| Page helpers | 1,892,250 | 512,667 | −1,379,583 | −2,027,042 to −1,090,959 |
+
+[Observed] The Rust page control median was 1,883,458 ns. Its paired
+differences from the first Rust run ranged from −445,042 to +348,834 ns
+under the same rule. Neither carrier path allocates heap memory. The
+page benchmark reserves 12,288 bytes in K's caller, then transfers that
+buffer. The Rust result capacities were 7,976 and 8,952 bytes before
+accounting for temporary formatting allocations. The integrated bridge
+also allocates plan columns and separate scratch, retries and copies
+results. These figures establish buffer costs only. Peak resident memory
+and whole-publication costs are unresolved.
+
+[Inferred] Scalar crossing costs are visible even with no heap allocation.
+The page experiment compares preassembled K bytes with the pinned
+formatter. A Rust implementation caching those same bytes could narrow
+the difference. These isolated results cannot establish integrated
+parity. Profile the whole publisher separately once a shared generation
+can lend its tables without per-call copying. Include the shipping
+publisher and an equivalent Rust writer, pair plan setup, publication,
+diagnostics and teardown, and retain Rust on regression or uncertainty.
