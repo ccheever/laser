@@ -58,3 +58,4 @@ The VM or platform supplies the actual completion.
 | wake_callback.lsrk | TuiWakeCallbackRow | tui_wake_callback_create, tui_wake_callback_find, tui_wake_callback_edit, tui_wake_callback_request | Pipe, Channel |
 | reload_result.lsrk | TuiReloadResultRow | tui_reload_result_create, tui_reload_result_find, tui_reload_result_edit | TuiResult |
 | reload_status.lsrk | TuiReloadStatusRow | tui_reload_status_create, tui_reload_status_find, tui_reload_status_edit | TuiStatus |
+| worker_reload_event.lsrk | TuiWorkerReloadEventRow | tui_worker_reload_event_create, tui_worker_reload_event_find, tui_worker_reload_event_edit | TuiEvent |
