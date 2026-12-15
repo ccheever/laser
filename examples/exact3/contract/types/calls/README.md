@@ -49,3 +49,16 @@ These line counts exclude generated bindings and the parent runner.
 | Python | 359 |
 | K private probes | 17 |
 | Shell | 24 |
+
+## Function and action calls
+
+K handles dispatch, spelling, capture tables, ranges and quoted
+alternatives, argument windows, the first conflicting scalar and
+the order of type refinements. The ABI lends the current scope and
+function roster through typed projections. The installer retains
+the inline Rust test and the public constant and bindings record.
+An observation-only copy records the branches reached in `infer_call`
+and the scope operations in `each_call`. Both application arms
+compile without those observers and compare ordinary results,
+including final action parameter tables. The case count therefore
+differs between the direct replay and application runs.

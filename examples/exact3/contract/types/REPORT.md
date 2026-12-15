@@ -754,3 +754,41 @@ release, ASan/UBSan and Pilot, including the new capacity probes.
 The partial dispatch build approved 586 sites and retained 698
 checks. Rust still runs action and full call inference in this
 checkpoint.
+
+The first inference overlay failed after 44 passing unit tests.
+`scope_tests::derive_dependencies_exclude_call_heads_and_local_bindings`
+reported `ca.rs:8:74: called Result::unwrap() on an Err value:
+BoundsTrap`. The parameter scanner compared three-byte delimiters
+with one or two bytes left. Each compare now checks the remaining
+length first.
+The new Wasm run found `error vector 4899`, 51 bytes instead
+of 34. The observer assigned the local action `go` the parameter
+of the standard router function named `go`. The observer now records
+the action's actual bool parameter, binder and enum note. The
+underlying Rust verdict is unchanged.
+The guarded delimiter scanner passed 4,961 observations, all 78
+type and two analyzer tests and detected 13 missing exports.
+The parameters audit had one Wasm timeout and no survivors.
+Names had six survivors. With the starter vocabulary `fo` has
+several possible completions. The first short-name probe therefore
+missed the minimum length check. The next probe uses `zx` with
+a single eligible completion. The binding overlay passed the
+Rust suites but its extra application probe found `range start
+index 1 out of range for slice of length 0` in ca_bind.rs:88.
+An empty curried window can start beyond the slice. K now omits
+that window before lending the arguments.
+
+The new application run detected 16 suppressions in 5,030
+observations. Four invocation mutations survived at the last
+alternative, range policy, deferred lookup and binding suffix.
+The second name and invocation replay rejected every remaining
+unexplained change. Three equivalent changes have recorded reasons,
+including a checked proof by enumeration of disjoint standard and
+status spelling neighborhoods. The first alias retry also found
+that the prefix failure guard propagates the same short-write
+sentinel without the guard.
+
+The refinement overlay passed 78 type tests and two analyzer
+tests. Wasm matched 6,481 observations and the adapter detected
+all 18 suppressions in 5,135 application observations. The K
+build approved 684 sites with 807 residual checks.

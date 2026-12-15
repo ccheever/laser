@@ -264,3 +264,227 @@ impl Tape {
         x
     }
 }
+pub fn invocation(name: &str, args: &[Expr], sc: &Scope, sh: &Shapes) -> [u32; 13] {
+    let user = sh.fns.get(name);
+    let (r, t) = sc.lookup(name).map_or((0, 12), |(r, t)| {
+        (
+            match binding(r) {
+                0 => 3,
+                id => id,
+            },
+            tag(t),
+        )
+    });
+    let f = Stdlib::from_name(name);
+    [
+        user.is_some() as u32,
+        crate::strings::is_text_call(name, sc) as u32,
+        crate::records::is_record_call(name, sh) as u32,
+        u32::MAX,
+        u32::MAX,
+        r,
+        t,
+        f.is_some() as u32,
+        f.is_some_and(crate::lists::is_list_op) as u32,
+        args.len() as u32,
+        user.map_or(0, |v| v.0.len()) as u32,
+        f.map_or(0, |v| v.min_arity()) as u32,
+        f.map_or(0, |v| v.params().len()) as u32,
+    ]
+}
+pub fn spec_arg(i: usize, arg: &Expr) -> [u32; 2] {
+    [
+        i as u32,
+        match arg {
+            Expr::Str(..) => 1,
+            Expr::Number(..) => 2,
+            _ => 0,
+        },
+    ]
+}
+pub fn style(args: &[Expr]) -> &str {
+    match args.get(1) {
+        Some(Expr::Str(s, _)) => s,
+        _ => "",
+    }
+}
+use contract_syntax::Stmt;
+impl Tape {
+    pub fn values(mode: u32, cmd: &str, items: &[&Expr], sc: &Scope, sh: &Shapes) -> Self {
+        let mut x = Self::default();
+        let lookup = |name: &str| {
+            sc.lookup(name)
+                .map_or((0, 12), |(r, t)| (binding(r), tag(t)))
+        };
+        let (r, t) = lookup(cmd);
+        x.p.extend([mode, r, t, items.len() as u32]);
+        for e in items {
+            let (kind, n, route) = match e {
+                Expr::Ident(n, _) => (1, n.as_str(), false),
+                Expr::Call(n, args, _) => {
+                    (2, n.as_str(), crate::routes::value_call(n, args, sc, sh))
+                }
+                _ => (0, "", false),
+            };
+            let (r, t) = lookup(n);
+            let [a, b] = x.word(n);
+            x.p.extend([
+                kind,
+                r,
+                t,
+                sh.fns.contains_key(n) as u32,
+                route as u32,
+                a,
+                b,
+                u32::MAX,
+            ])
+        }
+        x
+    }
+    pub fn statement<'a>(s: &'a Stmt, sc: &Scope, sh: &Shapes) -> (Self, Vec<&'a Expr>) {
+        let (mode, key, exprs): (u32, &str, &[Expr]) = match s {
+            Stmt::Let { expr, .. }
+            | Stmt::Assign { expr, .. }
+            | Stmt::If { cond: expr, .. }
+            | Stmt::Match { subject: expr, .. }
+            | Stmt::MatchArms { subject: expr, .. } => (2, "", std::slice::from_ref(expr)),
+            Stmt::Command { name, args, .. } => (1, name, args),
+            Stmt::Send { args, .. } => (2, "", args),
+            Stmt::Call { args, .. } => (3, "", args),
+            _ => (3, "", &[]),
+        };
+        let v = exprs.iter().flat_map(Expr::walk).collect::<Vec<_>>();
+        (Self::values(mode, key, &v, sc, sh), v)
+    }
+    pub fn inferred(&mut self, i: usize, t: &Ty) {
+        let index = 11 + 8 * i;
+        assert_eq!(self.p[index], u32::MAX);
+        self.p[index] = self.p.len() as u32;
+        spine(t, &mut self.p)
+    }
+}
+pub fn binding_rows(
+    stmt: &Stmt,
+    lifted: bool,
+    ci: Option<usize>,
+    captures: usize,
+    types: usize,
+    inner: usize,
+) -> [u32; 13] {
+    let Stmt::Call {
+        binding,
+        authored,
+        curried,
+        args,
+        ..
+    } = stmt
+    else {
+        return [2; 13];
+    };
+    [
+        1,
+        lifted as u32,
+        binding.is_some() as u32,
+        binding.map_or(0, |s| s.line),
+        ci.is_some() as u32,
+        captures as u32,
+        types as u32,
+        *authored as u32,
+        *curried as u32,
+        args.len() as u32,
+        1,
+        inner as u32,
+        0,
+    ]
+}
+pub fn prop_rows(params: Option<&[Ty]>, n: usize) -> [u32; 13] {
+    [
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        params.map_or(0, |v| v.len()) as u32,
+        n as u32,
+        0,
+        n as u32,
+        params.is_some() as u32,
+        0,
+        0,
+    ]
+}
+pub fn kind(s: &Stmt) -> u32 {
+    match s {
+        Stmt::Let { .. } => 1,
+        Stmt::Assign { .. } => 2,
+        Stmt::Command { .. } => 3,
+        Stmt::Call { .. } => 4,
+        Stmt::Send { .. } => 5,
+        Stmt::More { .. } => 6,
+        Stmt::Retry { .. } => 7,
+        Stmt::Refresh { .. } => 8,
+        Stmt::If { .. } => 9,
+        Stmt::Match { .. } => 10,
+        Stmt::MatchArms { .. } => 11,
+    }
+}
+pub fn flow<'a>(body: &'a [Stmt], sh: &Shapes) -> (Vec<u32>, Vec<&'a Stmt>) {
+    let mut items = body.iter().collect::<Vec<_>>();
+    let mut data = Vec::new();
+    let mut spans = Vec::new();
+    let mut i = 0;
+    while i < items.len() {
+        let s = items[i];
+        let first = spans.len();
+        let mut add = |b: &'a [Stmt]| {
+            let a = items.len() as u32;
+            items.extend(b);
+            spans.extend([a, items.len() as u32])
+        };
+        match s {
+            Stmt::If {
+                then, otherwise, ..
+            } => {
+                add(then);
+                add(otherwise)
+            }
+            Stmt::Match { some, none, .. } => {
+                add(&some.1);
+                add(none)
+            }
+            Stmt::MatchArms { arms, .. } => {
+                for arm in arms {
+                    add(&arm.body)
+                }
+            }
+            Stmt::Call { body, .. } => add(body),
+            _ => {}
+        }
+        data.push((
+            kind(s),
+            first,
+            (spans.len() - first) / 2,
+            sh.named_origin_add(s.span()),
+        ));
+        i += 1
+    }
+    let mut p = vec![body.len() as u32, items.len() as u32];
+    let base = 2 + 4 * items.len();
+    for (k, j, n, w) in data {
+        p.extend([k, (base + j) as u32, n as u32, w as u32])
+    }
+    p.extend(spans);
+    (p, items)
+}
+pub fn eligibility(t: &Ty, pt: &Ty, action: bool, written: bool) -> [u32; 6] {
+    let _ = t;
+    [
+        1,
+        action as u32,
+        pt.contains_enum() as u32,
+        written as u32,
+        pt.contains_list_maximum() as u32,
+        u32::MAX,
+    ]
+}

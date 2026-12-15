@@ -23,6 +23,9 @@ def compare(ctx,oracle,tree):
     args=[x for lib in ctx.REFERENCE[1:] for x in ("--extern",ctx.external(lib.replace("-","_")))]
     for folder,name in [(work/"reference","before"),(src,"after")]:
         for path in oracle.glob("*.rs"):shutil.copy(path,folder)
+        if name=="before":
+            shutil.copy(ctx.src/"calls.rs",folder)
+            with (folder/"calls.rs").open("a") as stream:stream.write('\ninclude!("ca_probes.rs");\n')
         path=folder/"lib.rs"
         code=path.read_text().removesuffix("\nmod harvest;\nfn main(){harvest::run();}\n")
         path.write_text(code+"\nmod harvest;\n\nfn main(){harvest::run();}\n")

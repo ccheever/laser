@@ -15,7 +15,10 @@ def install(src,group,original_src):
                  'use contract_syntax::Component;\ninclude!("../ca_sequences.rs");\n')
     p=src/"calls.rs"
     s=p.read_text()
-    p.write_text(s[:s.index("pub(super) fn capture_count")]+
+    p.write_text(s[:s.index("#[inline(never)]")]+
+                 'include!("ca_invoke.rs");\n'+
+                 s[s.index("pub(crate) const CAPTURE"):s.index("pub(super) fn capture_count")]+
                  'include!("ca_names.rs");\n'+
-                 s[s.index("fn action_head"):s.index("fn different_scalar_kinds")]+
-                 s[s.index("#[test]"):s.index("pub(super) fn unquoted_token")].rstrip().rsplit("\n}",1)[0]+"\n}\n")
+                 'include!("ca_bind.rs");\n'+
+                 s[s.index("#[test]"):s.index("/// A call\x27s own arguments")]+
+                 'include!("ca_refine.rs");\n')

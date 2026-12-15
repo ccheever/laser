@@ -165,6 +165,7 @@ pub fn run() {
             }
         }
     }
+    more();
     unknown()
 }
 fn unknown() {
@@ -242,5 +243,26 @@ fn unknown() {
             };
             record("unknown", &x.p, name, &x.a, "", "", k, e.message.as_bytes())
         }
+    }
+}
+
+fn more() {
+    let mut s = Shapes::default();
+    let sc = Scope::default();
+    s.routes = Some(crate::routes::table(&contract_syntax::RoutesDecl {
+        slot: "nav".into(),
+        fields: vec![],
+        rows: vec![],
+        redirects: vec![],
+        span: site(1),
+    }));
+    for name in ["foo", "foa", "fob", "foc", "pahtX", "exact", "zxy"] {
+        s.fns.insert(name.into(), (vec![], Ty::Unit));
+    }
+    let x = Tape::unknown(&sc, &s);
+    for name in ["fo", "foo", "paht", "zx"] {
+        let e = unknown_function(name, &sc, &s, site(1));
+        assert_eq!(e.id, "type-unknown-function");
+        record("unknown", &x.p, name, &x.a, "", "", 3, e.message.as_bytes());
     }
 }

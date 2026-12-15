@@ -34,7 +34,7 @@ fn ct_ca_choices(spec: Slice[u8],edit dst: Slice[u8]) -> u64:
 	var pos: u32=0
 	var i: u32=0
 	while i<=spec.len:
-		if i==spec.len or spec.eq_at(i,b" | "):
+		if i==spec.len or (spec.len-i>=3 and spec.eq_at(i,b" | ")):
 			if start<i and spec[start]==34:
 				if pos!=0: pos=ct_ag_put(edit dst:,pos:,s: b" | ")
 				pos=ct_ag_put(edit dst:,pos:,s: spec.tail(start).take(i-start))
@@ -50,9 +50,9 @@ pub fn ct_calls_spec(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit ds
 	var at: u32=0
 	if quoted:
 		for i in 0..<b.len:
-			if b.eq_at(i,b" | "): at=i+3
+			if b.len-i>=3 and b.eq_at(i,b" | "): at=i+3
 	for j in at..<b.len:
-		if not b.eq_at(j,b"..="): continue
+		if b.len-j<3 or not b.eq_at(j,b"..="): continue
 		if not quoted: return ct_ca_range(spec: b,at:,split: j,op: 2,edit dst:)
 		if ct_ag_eq(a:,b: b"formatNumber") and p[0]==2:
 			if ct_ag_eq(a: c,b: b"decimal"):

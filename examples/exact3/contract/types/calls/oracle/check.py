@@ -33,11 +33,14 @@ def harvest():
     src=work/"reference"
     shutil.copytree(ctx.src,src)
     for path in oracle.glob("*.rs"):shutil.copy(path,src)
+    import observe
+    observe.instrument(src)
+    observe.refinement(src)
     with (src/"calls.rs").open("a") as f:f.write('\ninclude!("ca_probes.rs");\n')
     with (src/"lib.rs").open("a") as stream:
         stream.write("\nmod harvest;\nfn main(){harvest::run();}\n")
     args=[x for lib in ctx.REFERENCE[1:] for x in ("--extern",ctx.external(lib.replace("-","_")))]
-    ctx.run("rustc","--edition=2021","-O","-Clto=thin","-Cpanic=abort",src/"lib.rs",
+    ctx.run("rustc","--edition=2021","-O","-Clto=thin","-Cpanic=abort","--cfg","record_vectors",src/"lib.rs",
             *ctx.dependencies(),*args,"-o",work/"harvest",cwd=ctx.rust)
     return ctx.run("./harvest")
 
@@ -171,6 +174,8 @@ def main():
     mode=sys.argv[1:]
     if mode!=['harvest']:code=source()
     if mode==["mutant"]:return direct_mutation(code)
+    import neighbors
+    report["edit_neighborhoods"]=neighbors.check(base,group)
     if mode==["bench"]:
         import bench
         build(code)
