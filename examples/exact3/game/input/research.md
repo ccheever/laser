@@ -64,7 +64,7 @@ The dependent exact-game-arena-shooter passed 46 tests, with its
 opt-in tick timing ignored by Cargo. The unmodified conditional
 delivery test passed separately in both stock and adapter builds.
 
-## Final comparison
+## Comparison before the independent audit
 
 [observed] [The gate](evidence.json) at dc92ac9b recorded 2,828 calls,
 278 histories and 173 distinct traces, including eight deterministic
@@ -170,3 +170,23 @@ come from the environment. Checked a native library build without
 RUST_TREE and tested the new wait4 wrapper on a small Linux child.
 The earlier paired observations predate the repairs. No new benchmark
 or macOS run is claimed.
+
+## Clean rerun after the audit
+
+[observed] Exported the committed crate at 7b10c830 into an empty
+directory and ran its check.sh from the parent with fresh Cargo and
+Laser caches, explicit tool and tree paths, and lane variables unset.
+[The new evidence](evidence.json) supersedes the earlier counts.
+The recorder collected 2,965 calls in 324 histories. All 212 distinct
+traces and 13 K tests passed under all three native test arms and
+as 225 Wasm tests in Node. The check rejected 54/54 substitutions
+and matched 100,012 scalar results bitwise. The native library had
+957 approved sites and 1,052 residuals. The Wasm replay had 1,327
+approved and 1,173 residual. Both targets verified with Lean.
+
+[observed] Stock and adapter each passed 88 debug, 43 release, one
+conditional, two surface, three normal delivery and three seeded
+delivery cases. The dependent passed 46 with one opt-in timing
+ignored. The K-only build also passed with fresh directories and
+RUST_TREE unset. Its joined source matched the gate's input byte for
+byte. No equivalent macOS host was available for this rerun.

@@ -99,3 +99,14 @@ conditional delivery test runs unchanged. [Surface probes](oracle/surface.rs)
 also exercise the runtime wrappers and constants. The separate
 Fragment fault still has its own tests. No dynamic eq_at calls were
 introduced.
+
+## Evidence for re-audit
+
+[The clean rerun](evidence.json) used an export of 7b10c830 on Linux
+x86-64 with empty output directories. The native three-arm run and
+Wasm each passed 225/225. All 54 mutations were refused. Stock and
+adapter each passed 88 debug, 43 release, one conditional and eight
+additional checks. The dependent passed 46 and ignored one timing
+test. The standalone build with no Exact3 tree configured produced
+the same joined K source. All fourteen rows remain at rung 3 pending
+independent review.
