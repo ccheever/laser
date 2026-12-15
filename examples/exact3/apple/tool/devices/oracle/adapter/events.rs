@@ -21,7 +21,7 @@ impl Events {
             .unwrap();
             d.truncate(code as u32 as usize);
             match code >> 32 {
-                0 => return Ok(Seen::App(serde_json::from_slice(&d).unwrap(), pid[0])),
+                0 => return Ok(Seen::App(native_value(&d)?, pid[0])),
                 1 => return Ok(Seen::Refusal(String::from_utf8(d).unwrap())),
                 2 => return Ok(Seen::SystemAlert(String::from_utf8(d).unwrap())),
                 3 => continue,

@@ -38,8 +38,21 @@ def install(rust, tree):
         let mut child=tool_command("xcrun").args(command_args(&d,n)?)
 '''
     original += s[s.index("            .stdout(Stdio::piped())",s.index("    pub fn events(")):s.index("        let until = Instant::now() + Duration::from_secs(15)")]+"        wait_for_filter(events)\n    }\n}\n"
+    original=original.replace("Mutex<Vec<PathBuf>>", "Mutex<Vec<u8>>")
+    original=original.replace("let selection = pin.validate(&simctl(INVENTORY_ARGS)?)?;", """let mut d=[0;128];
+        let n=device_ffi::at_inventory_args(&mut d).unwrap();
+        let selection=pin.validate(&simctl(&command_args(&d,n)?)?)?;
+        let (name,len)=operation(11,"",session,pin);
+        let name=String::from_utf8(name[..len as usize].to_vec()).unwrap();""").replace('name: format!("exact3-{session}"),','name,')
+    original=original[:original.index("let raw = simctl(")]+"""let (buf,n)=operation(0,"","",pin);
+                let raw=simctl(&command_args(&buf,n)?)?;
+                pin.booted_bytes(raw.as_bytes(), &id)?;
+                """+original[original.index("id\n            }\n            None"):]
     s=s[:s.index("/// Delete a device")]+original
-    for name in ("lifecycle", "pids", "commands", "leases"):
+    s=s.replace("Clone, Copy, serde::Deserialize","Clone, Copy")
+    for name,value in re.findall(r'const at_devices_(runtime|type): Slice\[u8\]=b(".*")',Path("pin.lsrk").read_text()):
+        s=s.replace("DEVICE_"+name.upper(),value)
+    for name in ("value", "lifecycle", "pids", "commands", "leases"):
         s += (adapter/(name+".rs")).read_text()
     (tool/"src/simulator.rs").write_text(s)
 
@@ -69,10 +82,10 @@ def check(work, tree, rust, full, stock=None):
         from traces import traces
         expected=json.loads(Path("oracle/traces.json").read_text())
         for name,src,environ in (("stock",stock,os.environ.copy()),("linked",tree,env)):
-            actual=traces(work,src,environ)
+            actual,refused=traces(work,src,environ)
             diff=[k for k in sorted(expected.keys()|actual.keys()) if expected.get(k)!=actual.get(k)]
             item=dict(command="cargo build --offline --locked -p exact-apple-tool --example device_trace",
-                      run="oracle/traces.py",target=name,status=int(bool(diff)),failed=len(diff),
+                      run="oracle/traces.py",bypasses=refused,target=name,status=int(bool(diff)),failed=len(diff),
                       passed=len(actual)-len(diff),failures=diff,calls=sum(len(v["calls"]) for v in actual.values()))
             print(item,flush=True)
             results.append(item)

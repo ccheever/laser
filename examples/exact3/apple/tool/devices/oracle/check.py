@@ -58,6 +58,9 @@ def workspace(tree=tree):
 
 def join():
     for path in Path("vendor/base").glob("*.lsrk"):
+        snapshot=Path("../../../base/snapshot/006")/path.name
+        if Path("../types.lsrk").exists() and snapshot.read_bytes()!=path.read_bytes():
+            raise ValueError(f"vendor drift from base 006 in {path.name}")
         shutil.copyfile(path, work / path.name)
     shared = Path("../types.lsrk")
     if not shared.exists(): shared=Path("types.lsrk")
@@ -107,12 +110,17 @@ def test(source, tests, refusal=False):
 
 
 def main():
-    if mode and mode[0] not in ("build","harvest","integration","full","differential","bench","replay","mutant"):
+    if mode and mode[0] not in ("generated","build","harvest","integration","full","differential","bench","replay","mutant"):
         raise SystemExit("unrecognized mode")
     source = join()
     (work / "devices.lsrk").write_text(source)
     if mode not in (["replay"], ["mutant"]):
         lean = build(["devices.lsrk", "--lean", "--release", "--static-lib", "libdevices.a", "--emit-abi", "abi"])
+    if mode==["generated"]:
+        from generate import generated
+        workspace()
+        generated(work,tree,run)
+        return
     if mode == ["bench"]:
         from bench import measure
         print(json.dumps(measure(work, rust, run)))
@@ -162,6 +170,8 @@ def main():
     record["rung2"].update(cases=dict(Counter(row[0] for row in rows)),state_tests=count-len(rows),
                            mutations="./check.sh differential",baseline="oracle/baseline.json")
     if not mode:
+        from generate import generated
+        record["rung2"]["generated"]=generated(work,tree,run)
         from audit import audit
         from integration import check as linked
         record["rung2"]["survey"]=audit(reuse=True)

@@ -1,3 +1,17 @@
+fn operation(op: u64, id: &str, name: &str, pin: SimulatorPin<'_>) -> (Vec<u8>, u32) {
+    let mut d = vec![0; id.len() + name.len() + pin.device_type.len() + pin.runtime.len() + 128];
+    let n = device_ffi::at_simulator_operation(
+        op,
+        id.as_bytes(),
+        name.as_bytes(),
+        pin.runtime.as_bytes(),
+        pin.device_type.as_bytes(),
+        &mut d,
+    )
+    .unwrap();
+    (d, n)
+}
+
 pub fn dispose(id: &str) -> Result<()> {
     let mut job = [0; 27];
     job[17] = 1;
@@ -20,12 +34,13 @@ pub fn dispose(id: &str) -> Result<()> {
         }
         done = job[9..13].to_vec();
         done.resize(8, 0);
-        let (verb, slot) = match job[2] {
-            6 => ("shutdown", &mut shutdown),
-            7 => ("delete", &mut deletion),
+        let slot = match job[2] {
+            6 => &mut shutdown,
+            7 => &mut deletion,
             _ => unreachable!(),
         };
-        *slot = simctl(&[verb, id]).err();
+        let (buf, n) = operation(job[2], id, "", pin());
+        *slot = simctl(&command_args(&buf, n)?).err();
         done[5] = slot.is_some().into();
     }
 }
@@ -78,11 +93,8 @@ impl Simulator {
 
     pub fn restart(&mut self) -> Result<()> {
         let mut job = self.live_job();
-        job[22] = self
-            .bundles
-            .get_mut()
-            .unwrap_or_else(|e| e.into_inner())
-            .len() as u64;
+        let store = self.bundles.get_mut().unwrap_or_else(|e| e.into_inner());
+        job[22] = device_ffi::at_simulator_stored(store, u32::MAX).unwrap();
         assert_eq!(device_ffi::at_simulator_restart(&mut job).unwrap(), 0);
         self.drive(job, false)
     }
@@ -102,33 +114,26 @@ impl Simulator {
             let mut done = [0; 8];
             done[..4].copy_from_slice(&job[9..13]);
             let mut answer = String::new();
+            let (buf, n) = operation(job[2], &self.id, &self.name, self.pin);
+            let args = if n == 0 {
+                vec![]
+            } else {
+                command_args(&buf, n)?
+            };
             let result = match job[2] {
-                1 => simctl(&["create", &self.name, self.pin.device_type, self.pin.runtime]).map(
-                    |id| {
-                        self.id = id;
-                        done[6] = (!self.id.is_empty()).into();
-                        if announce {
-                            eprintln!("created {} ({})", self.name, self.id);
-                        }
-                    },
-                ),
-                2 => simctl(&["boot", &self.id]).map(drop),
-                3 => simctl_with_limit(
-                    &["bootstatus", &self.id, "-b"],
-                    Duration::from_secs(job[15]),
-                )
-                .map(drop),
-                4 => simctl(&[
-                    "spawn",
-                    &self.id,
-                    "launchctl",
-                    "print",
-                    "system/com.apple.SpringBoard",
-                ])
-                .map(|s| answer = s),
+                1 => simctl(&args).map(|id| {
+                    self.id = id;
+                    done[6] = (!self.id.is_empty()).into();
+                    if announce {
+                        eprintln!("created {} ({})", self.name, self.id);
+                    }
+                }),
+                2 => simctl(&args).map(drop),
+                3 => simctl_with_limit(&args, Duration::from_secs(job[15])).map(drop),
+                4 => simctl(&args).map(|s| answer = s),
                 5 => Ok(std::thread::sleep(Duration::from_nanos(job[15]))),
-                6 | 10 => simctl(&["shutdown", &self.id]).map(drop),
-                7 => simctl(&["delete", &self.id]).map(|_| {
+                6 | 10 => simctl(&args).map(drop),
+                7 => simctl(&args).map(|_| {
                     eprintln!("deleted {} ({})", self.name, self.id);
                     self.id.clear();
                 }),
@@ -136,7 +141,14 @@ impl Simulator {
                     .bundles
                     .get_mut()
                     .map_err(|_| Failure::from("simulator bundle list was interrupted"))
-                    .map(|paths| paths[job[13] as usize].clone())
+                    .map(|store| {
+                        let r = device_ffi::at_simulator_stored(store, job[13].try_into().unwrap())
+                            .unwrap();
+                        let start = (r >> 32) as usize;
+                        PathBuf::from(
+                            std::str::from_utf8(&store[start..start + r as u32 as usize]).unwrap(),
+                        )
+                    })
                     .and_then(|path| self.install_bundle(&path)),
                 9 => crate::terminate(self.pids[job[13] as usize]),
                 _ => unreachable!(),

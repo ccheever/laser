@@ -108,7 +108,7 @@ pub fn leases(root: &std::path::Path) -> std::result::Result<Vec<Value>, String>
             }
             3 => fs::read(&path)
                 .map_err(|e| e.to_string())
-                .and_then(|v| serde_json::from_slice(&v).map_err(|e| e.to_string()))
+                .and_then(|v| native_value(&v))
                 .map(|v| leases.push(v)),
             _ => unreachable!(),
         };

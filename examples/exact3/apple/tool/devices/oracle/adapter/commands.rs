@@ -102,7 +102,7 @@ impl Simulator {
             );
             if job[8] != 0 {
                 return match job[4] {
-                    0 => serde_json::from_slice(&bytes).map_err(|e| e.to_string().into()),
+                    0 => native_value(&bytes).map_err(Into::into),
                     1 => Err(Failure::finding(
                         format!("PID {pid} wrote no {name} within 30 s; inspect its simulator log"),
                         SUITE,
@@ -142,23 +142,16 @@ impl Simulator {
             .bundles
             .lock()
             .map_err(|_| "simulator bundle list was interrupted")?;
-        let normalized = |p: &std::path::Path| {
-            p.components()
-                .collect::<PathBuf>()
-                .into_os_string()
-                .into_encoded_bytes()
-        };
-        let mut paths = Vec::new();
-        for path in bundles.iter() {
-            let data = normalized(path);
-            paths.extend_from_slice(&u32::try_from(data.len()).unwrap().to_le_bytes());
-            paths.extend_from_slice(&data);
+        let path = product.bundle.as_os_str().as_encoded_bytes();
+        let used = bundles.len();
+        bundles.resize(used + 4 + path.len(), 0);
+        let n = device_ffi::at_simulator_remember(&mut bundles, used.try_into().unwrap(), path)
+            .unwrap();
+        if n == u32::MAX {
+            bundles.truncate(used);
+            return Err("simulator bundle storage refused".into());
         }
-        let index =
-            device_ffi::at_simulator_bundle(&paths, &normalized(&product.bundle)).unwrap() as usize;
-        if index == bundles.len() {
-            bundles.push(product.bundle.clone());
-        }
+        bundles.truncate(n as usize);
         Ok(())
     }
 }
@@ -180,7 +173,7 @@ fn wait_for_filter(events: Events) -> Result<Events> {
             _ => {
                 return Err(Failure::environment(
                     "the simulator's log stream did not start filtering within 15 s",
-                ))
+                ));
             }
         }
     }

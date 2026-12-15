@@ -20,6 +20,10 @@ if verb=="list":
         rows=[dict(udid=id, name="iPhone",state="Booted" if id=="held" else "Shutdown",
                    deviceTypeIdentifier=os.environ["DEVICE_TYPE"]) for id in ("held","human")]
         print(json.dumps({"devices":{os.environ["RUNTIME_ID"]:rows}}))
+elif verb=="get_app_container" and case=="start":
+    print(os.environ["TMPDIR"])
+elif verb=="launch":
+    print("app: 321" if case=="pure" else "invalid pid")
 elif verb=="create":
     if case=="no-create": sys.exit(3)
     print("fixture-"+str(nth))

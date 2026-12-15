@@ -147,6 +147,15 @@ pub fn launch_interactive(
     publication: &Publication,
     url: &str,
 ) -> Result<Option<u32>> {
+    launch_product(sim, publication, url)
+}
+
+#[doc(hidden)]
+pub fn launch_product(
+    sim: &HumanSimulator,
+    publication: &crate::build::Product,
+    url: &str,
+) -> Result<Option<u32>> {
     let bundle = publication
         .bundle
         .to_str()

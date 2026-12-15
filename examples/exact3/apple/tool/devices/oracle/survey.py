@@ -29,7 +29,7 @@ def survey(work, tests, paths):
         for path in paths:
             log=work/(path+".tsv")
             command='if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh"; fi; python3 -B oracle/survey.py'
-            p=subprocess.run(["kmutate",path,"--run",command,"--root",".","--max","4","--jobs","1",
+            p=subprocess.run(["kmutate",path,"--run",command,"--root",".","--max","4","--timeout","30","--jobs","1",
                               "--seed","1","--out",str(log)],cwd=clone)
             if p.returncode>1: raise RuntimeError(path)
             rows=list(csv.DictReader(log.read_text().splitlines(),delimiter="\t",quoting=csv.QUOTE_NONE))
