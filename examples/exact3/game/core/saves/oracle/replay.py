@@ -32,3 +32,11 @@ if __name__ == '__main__':
     if group in ('all','routes','adopt'):
         from routes import routes
         routes()
+    if group in ('all','write'):
+        from writers import write
+        write(literal)
+    if group in ('all','digest'):
+        from writers import digest
+        digest(literal)
+    if group in ('all','plan'):
+        print(Path(__file__).with_name('plan_tests.lsrk').read_text())

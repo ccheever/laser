@@ -33,3 +33,23 @@ from routes import routes, adopt
 for name, rewrite in [('migration', routes), ('adopt', adopt)]:
     path = 'save/'+name+'.rs'
     (src/path).write_text(rewrite((stock/path).read_text()))
+from routes import replace
+s=replace(s,'fn digest(scratch:', 'fn settle_queued(', '')
+s=replace(s,'    fn digest(&self,','    /// A digest of what determines', (here/'write.rs').read_text())
+a=s.index('        self.whole();',s.index('pub(crate) fn save_retained'))
+b=s.index('\n    }',a)
+s=s[:a]+(here/'retained.rs').read_text()+s[b:]
+(src/'save.rs').write_text(s)
+from plan import plan, admission
+m = src/'save/migration.rs'
+m.write_text(plan(m.read_text()))
+(src/'save.rs').write_text(admission(s))
+s=(src/'save.rs').read_text()
+s=replace(s,'        let (pending, moves, anchors) = Pending::read','        Ok(SaveHeader {','''
+        Pending::read(p.input,p.version)?;
+        input_gate(p.input,p.tick,p.version,capsule)?;
+''')
+s=replace(s,'        pending.delivery_checked()?;','        let resources = match schema.registration.content_ops','''
+        input_gate(p.input,p.tick,p.version,false)?;
+''')
+(src/'save.rs').write_text(s+(here/'input.rs').read_text())

@@ -44,3 +44,14 @@ fn gc_saves_case(src: Slice[u8], code: u32, meta: Slice[u8]) -> bool:
 	if not got.eq_at(0, meta): return false
 	if p.resources==0: return p.order==0
 	return p.order==as_u64(p.resources-1)
+
+pub fn test_gc_saves_legacy_input() -> bool:
+	var scratch: FixedArray[u8, 33]=fixed_new()
+	var event: FixedArray[u8, 25]=fixed_new()
+	event[4]=1
+	let malformed=gc_saves_input(src: event.as_slice().take(7), tick: 0, version: 3, capsule: false, delivery: false, slots: false, edit scratch: scratch.as_mut_slice())
+	if malformed!=1: return false
+	let full=gc_saves_input(src: event.as_slice(), tick: 0, version: 3, capsule: false, delivery: false, slots: false, edit scratch: scratch.as_mut_slice().take_mut(32))
+	if full!=9: return false
+	let past=gc_saves_input(src: event.as_slice(), tick: 1, version: 3, capsule: false, delivery: false, slots: false, edit scratch: scratch.as_mut_slice())
+	return past==11

@@ -12,3 +12,5 @@ for name in ['save_loading', 'save_evolution_017']:
                          r'\1crate::capture(\2)\3', body)
     assert hits == body.count('Sim::load'), (hits, body.count('Sim::load'))
     Path(name+'.rs').write_text(body)
+with Path('save_loading.rs').open('a') as f:
+    f.write('\n#[test] fn project_made(){crate::project(&made());}\n')

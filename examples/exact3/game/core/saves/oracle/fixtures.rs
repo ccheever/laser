@@ -58,6 +58,7 @@ fn extra() {
     let bytes=sim.save();
     capture(&bytes);
     capture(&sim.save_uncompressed());
+    project(&sim);
     let mut ends=Vec::new();
     for end in 0..bytes.len() {
         let err=Sim::inspect(&bytes[..end]).unwrap_err();
@@ -102,8 +103,93 @@ fn extra() {
             for tag in [1,2,3] {
                 let mut b=w.as_bytes().to_vec();
                 b[57]=tag;
+                if tag==2 {capture(&b[..83]);}
                 capture(&b);
             }
+        }
+    }
+}
+
+fn hex(src:&[u8])->String {
+    src.iter().map(|b|format!("{b:02x}")).collect()
+}
+
+fn project(sim:&Sim) {
+    use exact_game_core::data::{Reader,Shape};
+    let raw=sim.save_uncompressed();
+    let r=&mut Reader::new(&raw);
+    r.take(40).unwrap();
+    Shape::decode(r).unwrap();
+    let shape=&raw[40..r.position()];
+    let mut ids=Vec::new();
+    let mut shapes=Writer::new();
+    let mut content=false;
+    let mut columns=0;
+    for group in 0..2 {
+        let n=r.count().unwrap();
+        if group==0 {columns=n;}
+        for _ in 0..n {
+            let id=r.u64().unwrap();
+            let kind=r.u8().unwrap();
+            let digest=if kind==1 {
+                content=true;
+                r.u64().unwrap()
+            } else {
+                let p=r.position();
+                Shape::decode(r).unwrap();
+                shapes.bytes(&raw[p..r.position()]);
+                0
+            };
+            ids.extend([id,u64::from(kind),digest]);
+        }
+    }
+    let tick=r.u64().unwrap();
+    let seed=r.u64().unwrap();
+    let args=r.bytes().unwrap();
+    let sealed=if content {r.bytes().unwrap()} else {&[]};
+    let alloc=r.bytes().unwrap();
+    let mut values=Writer::new();
+    for triple in ids.chunks_exact(3) {
+        let body=r.bytes().unwrap();
+        if triple[1]!=1 {values.bytes(body);}
+    }
+    let input=r.bytes().unwrap();
+    let messages=r.bytes().unwrap();
+    let cues=r.bytes().unwrap();
+    let digest=r.u64().unwrap();
+    let _=r.count().unwrap();
+    let caps=r.rest();
+    let h=Sim::inspect(&raw).unwrap();
+    let mut f=std::fs::OpenOptions::new().append(true).create(true).open("write.tsv").unwrap();
+    for compress in [true,false] {
+        let expected=if compress {sim.save()} else {raw.clone()};
+        let meta=format!("{} {} {} {tick} {seed} {columns} {digest} {compress}",h.identity.logic,h.identity.content,h.description.tick_rate);
+        let keys=ids.iter().map(|x|x.to_string()).collect::<Vec<_>>().join(" ");
+        let data=[shape,args,sealed,alloc,shapes.as_bytes(),values.as_bytes(),input,messages,cues,caps,&expected].map(hex);
+        writeln!(f,"{meta}\t{keys}\t{}",data.join("\t")).unwrap();
+    }
+}
+
+#[test]
+fn digest_cases() {
+    use exact_game_core::data::Hasher;
+    let mut f=std::fs::File::create("digest.tsv").unwrap();
+    let inner=|data:&[u8]| {let mut h=Hasher::new();h.bytes(data);h.finish()};
+    for tick in [0u64,1,7,0xdeadbeef,u64::MAX] {
+        for covers in [false,true] {
+            let mut h=Hasher::new();
+            for w in [tick,60,8,Sim::describe::<exact_game_drift::Drift>().chance] {h.u64(w);}
+            h.bytes(b"abc");
+            for w in [2,3,7,8,0] {h.u64(w);}
+            h.u64(inner(b"pending"));
+            h.bytes(b"mv");
+            if covers {h.u64(inner(b"out"));h.u64(inner(b"fx"));}
+            h.u64(42);
+            h.u64(12);
+            h.u64(8);
+            h.str("abc");
+            h.u64(inner(b"state"));
+            writeln!(f,"{tick} {covers} {}",h.finish()).unwrap();
         }
     }
 }

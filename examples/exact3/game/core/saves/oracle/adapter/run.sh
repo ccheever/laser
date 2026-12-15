@@ -1,6 +1,10 @@
 #!/bin/bash
 set -euo pipefail
+adapter=$(cd "$(dirname "$0")" && pwd -P)
 out=$1
+if [[ -x "$HOME/.bun-1.4.5/bin/bun" ]]; then export PATH="$HOME/.bun-1.4.5/bin:$PATH"; fi
+bun --version > "$out/bun-version"
+export TMPDIR="$out"
 export SAVES_ABI="$out/abi/saves.rs" CARGO_TARGET_DIR="$out/integrated-target" CARGO_PROFILE_DEV_DEBUG=0
 export CARGO_ENCODED_RUSTFLAGS="-L$out" CARGO_ENCODED_RUSTDOCFLAGS="-L$out"
 python3 "$(dirname "$0")/overlay.py" "$out"
@@ -12,3 +16,6 @@ for package in exact-game-core exact-game-save-check; do
     }
     grep '^test result:' "$out/$package.log"
 done
+cp "$adapter/../routes.rs" core/examples/saves_adoption.rs
+cargo run --offline --locked --quiet -p exact-game-core --example saves_adoption > "$out/adoption.tsv"
+cmp "$out/adoption.tsv" "$out/routes.tsv"
