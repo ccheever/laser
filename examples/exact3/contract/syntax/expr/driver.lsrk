@@ -1,0 +1,183 @@
+fn cs_ex_step(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stk: Slice[u32], edit side: Slice[u32], edit events: Slice[u32], edit msg: Slice[u8], edit f: CsExFrame, child: u32) -> u32:
+  if f.state==CS_EX_BEGIN: return cs_p_unary(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stk:, edit side:, edit events:, edit msg:, edit f:)
+  if f.state==CS_EX_POST: return cs_p_postfix(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stk:, edit side:, edit events:, edit msg:, edit f:)
+  if f.state==CS_EX_INFIX: return cs_p_binary(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stk:, edit side:, edit events:, edit msg:, edit f:)
+  if f.state<=CS_EX_ELSE: return cs_ex_reduce(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stk:, edit side:, edit events:, edit msg:, edit f:, child:)
+  if f.state<=CS_EX_FIELD: return cs_ex_items(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stk:, edit side:, edit events:, edit msg:, edit f:, child:)
+  if f.state<=CS_EX_ARROW: return cs_ex_arguments(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stk:, edit side:, edit events:, edit msg:, edit f:, child:)
+  if f.state<=CS_EX_BODY: return cs_ex_match(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stk:, edit side:, edit events:, edit msg:, edit f:, child:)
+  return cs_p_template(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stk:, edit side:, edit events:, edit msg:, edit f:, child:)
+
+// Child calls save a continuation just above the parent's pending
+// items. Precedence recursion is uncharged. Groups and unary operators
+// spend one level each and refund it before the parent resumes.
+fn cs_p_expr(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stk: Slice[u32], edit side: Slice[u32], edit events: Slice[u32], edit msg: Slice[u8]) -> CsResult:
+  facets no_gc, fuel
+  let base=x.top
+  let depth=p.depth
+  let origin=cs_ex_token_span(tokens:, i: p.pos)
+  var f=cs_ex_frame(start: p.pos, prec: 0)
+  f.floor=base
+  var child=CS_NONE
+  let _=cs_p_nest(edit p:, edit x:, edit msg:, at: origin)
+  while x.status==0:
+    if f.state==CS_EX_DONE:
+      if f.prec==0 or f.prec==9: p.depth=p.depth-1
+      child=f.left
+      if x.top==base: return CsResult(status: 0, value: child)
+      f=cs_ex_resume(edit x:, edit stk:)
+      continue
+    let req=cs_ex_step(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stk:, edit side:, edit events:, edit msg:, edit f:, child:)
+    if x.status!=0: break
+    if req==CS_EX_AGAIN: continue
+    var prec=req
+    if f.state==CS_EX_NEG: prec=9
+    if prec==0 or prec==9:
+      let at=cs_ex_token_span(tokens:, i: p.pos)
+      if not cs_p_nest(edit p:, edit x:, edit msg:, at:): break
+    if not cs_ex_suspend(edit x:, edit stk:, f:): break
+    f=cs_ex_frame(start: p.pos, prec:)
+    f.floor=x.top
+  while true:
+    if f.saved!=CS_NONE:
+      let _=cs_ex_restore(edit p:, edit x:, edit f:)
+    if f.state==CS_EX_PART:
+      p.expression_ranges=f.occ
+      if x.status!=118:
+        x.logs=f.logs
+        p.names=f.names
+      let _=cs_ex_end_fragment(edit p:, edit f:)
+    x.top=f.floor
+    if x.top<=base: break
+    f=cs_ex_resume(edit x:, edit stk:)
+  x.top=base
+  p.depth=depth
+  return CsResult(status: x.status, value: p.pos)
+
+fn cs_p_parse_duration_expr(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stk: Slice[u32], edit side: Slice[u32], edit events: Slice[u32], edit msg: Slice[u8]) -> CsResult:
+  let t=cs_p_peek(p:, tokens:)
+  if t.kind==CS_T_UNIT:
+    let _=cs_p_next(edit p:, tokens:)
+    var bits=t.bits
+    if t.unit_id==2: bits=f64_to_bits(f64_from_bits(bits)*1000.0)
+    else if t.unit_id!=1:
+      let n=cs_bytes(edit dst: msg, pos: 0, src: b"timer duration expected milliseconds (`ms`) or seconds (`s`), not `")
+      let end=cs_p_unit_text(id: t.unit_id, edit dst: msg, pos: n)
+      let _=cs_ex_fail(edit x:, code: 119, at: t.span, n: cs_bytes(edit dst: msg, pos: end, src: b"`"))
+      return CsResult(status: x.status, value: p.pos)
+    let id=cs_ex_number(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, bits:, at: t.span)
+    return CsResult(status: x.status, value: id)
+  let r=cs_p_expr(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stk:, edit side:, edit events:, edit msg:)
+  if r.status==0 and cs_ex_tag(rows:, id: r.value)==0 and cs_ex_is(tokens:, text:, i: p.pos, word: b"%"):
+    var at=cs_ex_site(rows:, cells:, id: r.value)
+    let next=cs_ex_token_span(tokens:, i: p.pos)
+    if at.line==next.line and at.end_col==next.col:
+      at.end_col=next.end_col
+      let _=cs_ex_error(edit x:, edit msg:, code: 119, at:, why: b"timer duration expected milliseconds (`ms`) or seconds (`s`), not `%`")
+      return CsResult(status: x.status, value: p.pos)
+  return r
+
+@export_abi
+pub fn cs_ex_parse(mode: u32, tokens: Slice[u32], text: Slice[u8], edit state: Slice[u32], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stk: Slice[u32], edit side: Slice[u32], edit events: Slice[u32], edit msg: Slice[u8]) -> CsResult:
+  if state.len<22 or state[0]>=state[1] or state[1]>tokens.len/11 or tokens[(state[1]-1)*11]!=CS_T_EOF: return CsResult(status: CS_EX_FULL, value: 0)
+  var p=cs_p_init(state[1])
+  p.pos=state[0]
+  p.depth=state[2]
+  p.last=state[3]
+  p.opt_seq=state[4]
+  p.expression_ranges=state[5]
+  p.stop_before_strict_eq=state[6]!=0
+  if state[7]!=0: p.cst=0
+  var x=cs_ex_new()
+  var r=CsResult(status: 0, value: CS_NONE)
+  if mode==1: r=cs_p_parse_match_pattern(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stk:, edit msg:, arm: cs_ex_token_span(tokens:, i: state[8]))
+  else if mode==2: r=cs_p_id_type(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit msg:, at: cs_ex_token_span(tokens:, i: state[8]))
+  else if mode==3: r=cs_p_parse_duration_expr(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stk:, edit side:, edit events:, edit msg:)
+  else if mode==4: r=cs_p_arrow_params(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stk:, edit msg:, pairs: true)
+  else if mode==5:
+    let a=cs_p_arrow_params(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stk:, edit msg:, pairs: false)
+    if a.status==0:
+      let b=cs_p_expr(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stk:, edit side:, edit events:, edit msg:)
+      if b.status==0:
+        r.value=cs_p_arrow(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit side:, edit msg:, start: state[0], params: a.value, body: b.value)
+    r.status=x.status
+  else: r=cs_p_expr(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stk:, edit side:, edit events:, edit msg:)
+  let tree=x.tree
+  let doc=tree.doc
+  let bad=x.error
+  state[0]=p.pos
+  state[2]=p.depth
+  state[3]=p.last
+  state[4]=p.opt_seq
+  state[5]=p.expression_ranges
+  state[7]=p.cst
+  state[9]=x.logs
+  state[10]=bad.line
+  state[11]=bad.col
+  state[12]=bad.end_col
+  state[13]=bad.source_id
+  state[14]=x.size
+  state[15]=x.work
+  state[16]=doc.rows
+  state[17]=doc.cells
+  state[18]=tree.ranges
+  state[19]=doc.edges
+  state[20]=doc.bytes
+  return r
+
+@export_abi
+pub fn cs_ex_edits(tokens: Slice[u32], text: Slice[u8], start, end, count: u32, edit edits: Slice[u32], edit dst: Slice[u8]) -> u32:
+  var p=cs_p_init(tokens.len/11)
+  p.pos=end
+  let t=cs_token_at(tokens:, idx: start)
+  let rest=text.tail(t.text.start)
+  let result=cs_p_method_edits(p:, tokens:, text:, start:, name: rest.take(t.text.end-t.text.start), count:, edit edits:, edit dst:)
+  if result.status!=0: return CS_NONE
+  return result.value
+
+@export_abi
+pub fn cs_ex_bound(depth, below: u32, nest: bool, edit msg: Slice[u8]) -> CsResult:
+  var p=cs_p_init(0)
+  p.depth=depth
+  var x=cs_ex_new()
+  let at=cs_span_point(line: 0, col: 0)
+  if nest:
+    let _=cs_p_nest(edit p:, edit x:, edit msg:, at:)
+  else:
+    let _=cs_p_built(edit p:, edit x:, edit msg:, below: below, at:)
+  return CsResult(status: x.size, value: p.last)
+
+@export_abi
+pub fn cs_ex_format(bits: u64, edit dst: Slice[u8]) -> u32:
+  return cs_p_format_unit_number(bits:, edit dst:)
+
+// For a node allocated by another production, return the occurrence
+// and its replacement range without borrowing an external tree row.
+@export_abi
+pub fn cs_ex_occurrence(prior, count, start, end: u32, edit range: Slice[u32]) -> u32:
+  if prior>count or start>=end or range.len<2: return 0
+  range[0]=start
+  range[1]=end-1
+  if prior!=0: return prior
+  if count==CS_NONE: return 0
+  return count+1
+
+@export_abi
+pub fn cs_ex_suffix(tokens: Slice[u32], text: Slice[u8], pos: u32, bits: u64, line, col, end_col: u32, edit dst: Slice[u8]) -> u32:
+  if pos>=tokens.len/11: return CS_NONE
+  var p=cs_p_init(tokens.len/11)
+  p.pos=pos
+  var x=cs_ex_new()
+  var rows: FixedArray[u32, 16]=fixed_new()
+  var cells: FixedArray[u64, 20]=fixed_new()
+  var kinds: FixedArray[u8, 2]=fixed_new()
+  var ranges: FixedArray[u32, 4]=fixed_new()
+  var edges: FixedArray[u32, 1]=fixed_new()
+  let at=CsSpan(line:, col:, end_col:, source_id: 0, expression: 0)
+  let id=cs_ex_number(edit x:, edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice(), bits:, at:)
+  let r=cs_p_apply_physical_unit(edit p:, tokens:, text:, edit x:, edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice(), edit buf: dst, id:)
+  if r.status!=0: return CS_NONE
+  if r.value==id: return 0
+  let tree=x.tree
+  let doc=tree.doc
+  return doc.bytes
