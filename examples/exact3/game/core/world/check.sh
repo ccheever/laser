@@ -1,5 +1,9 @@
 #!/bin/bash
 set -euo pipefail
+# The unmodified game registration test checks its Bun version.
+if [[ -x ${HOME:-}/.bun-1.4.5/bin/bun ]]; then
+    export PATH="$HOME/.bun-1.4.5/bin:$PATH"
+fi
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 : "${CARGO_TARGET_DIR:?}" "${LASER_CACHE_DIR:?}" "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${RUST_TREE:?}"
 mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"
@@ -12,8 +16,8 @@ cd "$out"
 pin() {
     if [[ -n ${KPORT:-} && -f $KPORT/compiler-pin ]]; then
         cat "$KPORT/compiler-pin"
-    elif [[ -n ${COMPILER_PIN:-} ]]; then
-        printf '%s\n' "$COMPILER_PIN"
+    elif [[ -n ${K_PIN:-${LASER_PIN:-${COMPILER_PIN:-}}} ]]; then
+        printf '%s\n' "${K_PIN:-${LASER_PIN:-$COMPILER_PIN}}"
     else
         printf 'binary-sha256-%s\n' "$(sha256sum "$LASER" | cut -d' ' -f1)"
     fi

@@ -37,10 +37,13 @@ allowed = {checks['compiler_pin']}
 if args.groups:
     # While an update is rolling out, compare each independently recorded
     # group against either the last combined pin or the current pin.
-    if 'KPORT' in os.environ:
+    if 'KPORT' in os.environ and (Path(os.environ['KPORT']) / 'compiler-pin').is_file():
         allowed.add((Path(os.environ['KPORT']) / 'compiler-pin').read_text().strip())
-    elif os.environ.get('COMPILER_PIN'):
-        allowed.add(os.environ['COMPILER_PIN'])
+    else:
+        for key in ('K_PIN', 'LASER_PIN', 'COMPILER_PIN'):
+            if os.environ.get(key):
+                allowed.add(os.environ[key])
+                break
 receipts = checks['joined'].get('group_receipts', {})
 for plan in read(g / 'GROUPS.tsv', '\t'):
     group = plan['group']

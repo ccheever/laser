@@ -856,8 +856,9 @@ Set CARGO_TARGET_DIR and LASER_CACHE_DIR to writable build directories.
 The production build needs Python, Clang and wasm-ld and reads no Rust
 tree. Full checks also need RUST_TREE pointing to the Exact3 checkout,
 its offline Cargo dependencies, the workspace toolchain, Node and the
-pinned Bun 1.4.5 on PATH. The coordinator supplies KPORT with both pins.
-Outside that environment set COMPILER_PIN and EXACT3_PIN. Without a
+pinned Bun 1.4.5 on PATH or under ~/.bun-1.4.5/bin. The coordinator
+supplies KPORT with both pins. Outside that environment set K_PIN
+(or LASER_PIN or COMPILER_PIN) and EXACT3_PIN. Without a
 compiler revision the evidence records the binary digest.
 
 ```bash
@@ -901,7 +902,7 @@ The 1,179 lines of oracle/base code and 412 lines of oracle/adapter
 code are scaffolding, excluded from Rust coverage. Of the latter, 294
 lines are Rust forwarding code and 118 prepare and run the overlay.
 Another 154 lines in oracle/build.sh, oracle/imports.py and oracle/join.py
-probe record support and assemble the crate. The 104 lines in oracle/ledger.py
+probe record support and assemble the crate. The 107 lines in oracle/ledger.py
 validate group coverage against the receipts after a combined run
 and print a new aggregate CSV for review. During a run, pass --groups
 to report individual receipts. The command identifies each group
