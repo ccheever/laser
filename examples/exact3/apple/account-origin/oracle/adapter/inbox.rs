@@ -1,6 +1,7 @@
 #[derive(Default)]
 struct Queue {
     state: [u64; 2],
+    rows: Vec<u64>,
     payloads: Vec<Completion>,
 }
 pub(crate) struct Inbox {
@@ -25,17 +26,31 @@ impl Inbox {
     }
     pub(crate) fn push(&self, completion: Completion) {
         {
+            let (kind, id) = match &completion {
+                Completion::Authorized(..) => (1, 0),
+                Completion::Exchanged(id, ..) => (2, *id),
+                Completion::Refreshed(id, ..) => (3, *id),
+                Completion::Answered(id, ..) => (4, *id),
+                Completion::Unsent(id) => (5, *id),
+            };
             let mut q = self.lock();
-            q.payloads.push(completion);
-            crate::k::ao_inbox(&mut q.state, 2).unwrap();
+            let Queue {
+                state,
+                rows,
+                payloads,
+            } = &mut *q;
+            rows.resize(rows.len() + 2, 0);
+            let slot = crate::k::ao_land(state, rows, kind, id).unwrap();
+            assert_eq!(slot as usize, payloads.len() + 1);
+            payloads.push(completion);
         }
         self.wake();
     }
-    pub(crate) fn take(&self) -> Vec<Completion> {
+    pub(crate) fn take(&self) -> (Vec<u64>, Vec<Completion>) {
         let mut q = self.lock();
         let n = crate::k::ao_inbox(&mut q.state, 3).unwrap();
         assert_eq!(n as usize, q.payloads.len());
-        std::mem::take(&mut q.payloads)
+        (std::mem::take(&mut q.rows), std::mem::take(&mut q.payloads))
     }
     pub(crate) fn wake(&self) {
         (self.wake)()

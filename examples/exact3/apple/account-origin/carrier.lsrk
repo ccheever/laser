@@ -78,3 +78,20 @@ pub fn ao_token_result(response: bool,status: u32) -> u32:
 @export_abi
 pub fn ao_timeout() -> u64:
 	return 60
+
+// Each two-word row owns a typed payload slot until the pump takes
+// the batch. The low byte is its variant. Bit 8 requests retirement,
+// bit 9 requests delivery. The second word holds the flight id.
+@export_abi
+pub fn ao_land(edit state: Slice[u64],edit rows: Slice[u64],kind: u32,id: u64) -> u64:
+	facets no_gc
+	let slot=state[1]
+	if slot>=as_u64(rows.len/2): return 0
+	let at=as_u32(slot)*2
+	var flags: u64=768
+	if kind==1: flags=512
+	if kind==5: flags=256
+	rows[at]=flags|as_u64(kind)
+	rows[at+1]=id
+	let _=ao_inbox(edit state:,op: 2)
+	return slot+1

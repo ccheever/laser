@@ -5,27 +5,29 @@ fn pump_door(&mut self) -> bool {
     for &op in &ops[..n] {
         match op {
             1 => {
-                for completion in self.inbox.take() {
-                    match &completion {
-                        Completion::Authorized(..) => {}
-                        Completion::Exchanged(id, ..)
-                        | Completion::Refreshed(id, ..)
-                        | Completion::Answered(id, ..)
-                        | Completion::Unsent(id) => {
-                            self.retire(*id, false);
-                        }
+                let (rows, payloads) = self.inbox.take();
+                for (row, completion) in rows.chunks_exact(2).zip(payloads) {
+                    if row[0] & 256 != 0 {
+                        self.retire(row[1], false);
+                    }
+                    if row[0] & 512 == 0 {
+                        continue;
                     }
                     let door = self.door.as_mut().unwrap();
-                    let verdict = match completion {
-                        Completion::Authorized(ticket, callback) => {
+                    let verdict = match (row[0] & 255, completion) {
+                        (1, Completion::Authorized(ticket, callback)) => {
                             door.authorized(&ticket, callback)
                         }
-                        Completion::Exchanged(_, ticket, done) => door.exchanged(&ticket, done),
-                        Completion::Refreshed(_, ticket, done) => door.refreshed(&ticket, done),
-                        Completion::Answered(_, capability, reply) => {
+                        (2, Completion::Exchanged(_, ticket, done)) => {
+                            door.exchanged(&ticket, done)
+                        }
+                        (3, Completion::Refreshed(_, ticket, done)) => {
+                            door.refreshed(&ticket, done)
+                        }
+                        (4, Completion::Answered(_, capability, reply)) => {
                             door.deliver(&capability, reply)
                         }
-                        Completion::Unsent(_) => continue,
+                        _ => unreachable!(),
                     };
                     k::ao_verdict_stale(&mut self.frame, verdict == Verdict::StaleGeneration)
                         .unwrap();
