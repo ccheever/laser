@@ -18,10 +18,6 @@ impl Store {
         self.0.extend_from_slice(s);
         [start, index(s.len())]
     }
-    fn get(&self, range: &[u32]) -> &[u8] {
-        let start = range[0] as usize;
-        &self.0[start..][..range[1] as usize]
-    }
 }
 
 fn metadata(src: &[u8], dependencies: bool) -> (usize, Vec<u8>, Vec<u32>) {
@@ -65,45 +61,49 @@ impl Syntax {
             x.resources.push(tag);
             x.resources.extend(x.data.add(name.as_bytes()));
         }
-        let mut stack = vec![];
-        for a in file.components.iter().flat_map(|c| &c.actions) {
-            stack.extend(a.body.iter().rev());
-            while let Some(stmt) = stack.pop() {
-                let (tag, name, span, arg) = match stmt {
-                    Stmt::Command { name, args, span } => (2, name.as_str(), *span, args.first()),
-                    Stmt::Send { source, span, .. } => (1, source.as_str(), *span, None),
-                    other => {
-                        match other {
-                            Stmt::If {
-                                then, otherwise, ..
-                            } => {
-                                stack.extend(otherwise.iter().rev());
-                                stack.extend(then.iter().rev());
-                            }
-                            Stmt::Match { some, none, .. } => {
-                                stack.extend(none.iter().rev());
-                                stack.extend(some.1.iter().rev());
-                            }
-                            Stmt::MatchArms { arms, .. } => {
-                                for arm in arms.iter().rev() {
-                                    stack.extend(arm.body.iter().rev());
-                                }
-                            }
-                            Stmt::Call { body, .. } => stack.extend(body.iter().rev()),
-                            _ => {}
-                        }
-                        (0, "", Span::at(0, 0, 0, 0), None)
-                    }
-                };
-                x.spans.push(span);
-                x.statements.push(tag);
-                x.statements.extend(x.data.add(name.as_bytes()));
-                x.statements.extend(match arg {
-                    Some(Expr::Str(s, _)) => [1, index(s.len())],
-                    Some(_) => [2, 0],
-                    None => [0, 0],
-                });
+        // A breadth-first wire image. The K walk orders the observations.
+        let mut stmts: Vec<&Stmt> = file
+            .components
+            .iter()
+            .flat_map(|c| &c.actions)
+            .flat_map(|a| &a.body)
+            .collect();
+        let roots = index(stmts.len());
+        let mut ends = Vec::new();
+        while ends.len() < stmts.len() {
+            match stmts[ends.len()] {
+                Stmt::If {
+                    then, otherwise, ..
+                } => {
+                    stmts.extend(then);
+                    stmts.extend(otherwise);
+                }
+                Stmt::Match { some, none, .. } => {
+                    stmts.extend(&some.1);
+                    stmts.extend(none);
+                }
+                Stmt::MatchArms { arms, .. } => stmts.extend(arms.iter().flat_map(|arm| &arm.body)),
+                Stmt::Call { body, .. } => stmts.extend(body),
+                _ => {}
             }
+            ends.push(index(stmts.len()));
+        }
+        let mut order = vec![0; stmts.len()];
+        let length = cli_k::cli_grant_walk(roots, &ends, &mut order).unwrap();
+        for &id in &order[..usize::try_from(length).unwrap()] {
+            let (tag, name, span, arg) = match stmts[id as usize] {
+                Stmt::Command { name, args, span } => (2, name.as_str(), *span, args.first()),
+                Stmt::Send { source, span, .. } => (1, source.as_str(), *span, None),
+                _ => (0, "", Span::at(0, 0, 0, 0), None),
+            };
+            x.spans.push(span);
+            x.statements.push(tag);
+            x.statements.extend(x.data.add(name.as_bytes()));
+            x.statements.extend(match arg {
+                Some(Expr::Str(s, _)) => [1, index(s.len())],
+                Some(_) => [2, 0],
+                None => [0, 0],
+            });
         }
         x
     }
@@ -231,7 +231,7 @@ pub fn kept_names(root: &Path) -> Vec<String> {
         ts,
         &mut spec,
         &mut names,
-        &mut vec![0; n],
+        &mut [0; 7],
         &mut vec![0; n],
         &mut vec![0; n],
         &mut vec![0; n],
@@ -246,7 +246,7 @@ pub fn kept_names(root: &Path) -> Vec<String> {
 
 pub(crate) fn check(file: &File, root: &Path, strings: Option<&Strings>) -> Vec<CompileError> {
     let mut io = Files::default();
-    let mut stack = Vec::new();
+    let mut handles = std::collections::BTreeMap::new();
     let mut path = root.to_owned();
     let mut name = Vec::new();
     let mut syntax = Syntax::default();
@@ -266,10 +266,15 @@ pub(crate) fn check(file: &File, root: &Path, strings: Option<&Strings>) -> Vec<
                 std::fs::read(root.join("package.json")).map_or(0, |s| metadata(&s, true).0 as u64)
             }
             8 => {
-                stack.push(std::fs::read_dir(&path).ok());
+                handles.insert(io.state[1], std::fs::read_dir(&path).ok());
                 0
             }
-            9 => match stack.last_mut().unwrap().as_mut().and_then(Iterator::next) {
+            9 => match handles
+                .get_mut(&io.state[1])
+                .unwrap()
+                .as_mut()
+                .and_then(Iterator::next)
+            {
                 None => 0,
                 Some(Err(_)) => 2,
                 Some(Ok(entry)) => {
@@ -285,11 +290,11 @@ pub(crate) fn check(file: &File, root: &Path, strings: Option<&Strings>) -> Vec<
                 0
             }
             12 => {
-                stack.pop();
+                handles.remove(&(io.state[1] + 1));
                 0
             }
             13 => {
-                stack.clear();
+                handles.clear();
                 io.order.resize(io.files.len(), 0);
                 let n = cli_k::cli_grant_order(&io.names.0, &io.paths, &mut io.order).unwrap();
                 assert_eq!(n as usize, io.files.len());
@@ -331,75 +336,54 @@ pub(crate) fn check(file: &File, root: &Path, strings: Option<&Strings>) -> Vec<
             strings.unwrap().base.as_str()
         }
     };
-    let valid = schedule[0] != u32::MAX;
-    let mut out = vec![];
+    schedule.truncate(usize::try_from(n).unwrap());
+    syntax.spans.push(Span::at(io.state[8], 0, 0, 0));
     let mut keys = vec![0; src.text.len() * 2];
-    for r in schedule[1..usize::try_from(n).unwrap()].chunks_exact(3) {
-        let (kind, p, q) = (r[0], r[1] as usize, r[2] as usize);
-        let mut lines = &[][..];
-        let mut path = None;
-        let (call, span, id): (&[u8], Span, &str) = match kind {
-            1 => (b"exactMIDI()", syntax.spans[p - 1], "grant-device-missing"),
-            2 => {
-                let at = (p - 1 - syntax.resources.len() / 5) * 5;
-                (
-                    syntax.data.get(&syntax.statements[at + 1..]),
-                    syntax.spans[p - 1],
-                    "grant-device-missing",
-                )
-            }
-            3..=5 => {
-                path = Some(io.files[q].clone().into_boxed_path());
-                (b"", Span::at(r[1], 0, 0, 0), "grant-missing")
-            }
-            6 => {
-                let m = &syntax.modules[q..];
-                lines = &syntax.lines[m[6] as usize..m[7] as usize];
-                (
-                    syntax.data.get(&m[4..]),
-                    syntax.spans[p - 1],
-                    "grant-missing",
-                )
-            }
-            _ => unreachable!(),
-        };
-        let mut dst = vec![0; 768];
-        let len = loop {
-            let n = cli_k::cli_grant_warning(
-                kind,
-                call,
-                &syntax.data.0,
-                base.as_bytes(),
-                &src.text,
-                lines,
-                &syntax.table,
-                &src.lits,
-                io.state[9] != 0,
-                valid,
-                &mut keys,
-                &mut dst,
-            )
-            .unwrap();
-            if n == -5 {
-                let _ = strings.unwrap().base_table();
-                unreachable!()
-            }
-            if n != -1 {
-                break usize::try_from(n).unwrap();
-            }
-            dst.resize(dst.len() * 2, 0);
-        };
-        if len > 0 {
-            dst.truncate(len);
-            out.push(CompileError {
-                pass: "warning",
-                id: id.into(),
-                message: String::from_utf8(dst).unwrap(),
-                span,
-                file: path,
-                related: Box::new([]),
-            });
+    let mut messages = vec![0; 768];
+    let mut rows = vec![0; schedule.len() / 3 * 8];
+    let count = loop {
+        let n = cli_k::cli_grant_publish(
+            &syntax.data.0,
+            base.as_bytes(),
+            &src.text,
+            &syntax.statements,
+            &syntax.modules,
+            &syntax.lines,
+            &syntax.table,
+            &src.lits,
+            &schedule,
+            index(syntax.resources.len() / 5),
+            index(io.files.len()),
+            io.state[9] != 0,
+            &mut keys,
+            &mut messages,
+            &mut rows,
+        )
+        .unwrap();
+        if n == -5 {
+            let _ = strings.unwrap().base_table();
+            unreachable!()
         }
-    }
-    out
+        if n != -1 {
+            break usize::try_from(n).unwrap();
+        }
+        messages.resize(messages.len() * 2, 0);
+    };
+    rows[..count * 8]
+        .chunks_exact(8)
+        .map(|r| {
+            let at = r[2] as usize * 8;
+            let start = rows[at + 6] as usize;
+            let bytes = &messages[start..][..rows[at + 7] as usize];
+            assert_eq!(r[5], 0);
+            CompileError {
+                pass: ["warning"][r[0] as usize],
+                id: ["grant-device-missing", "grant-missing"][r[1] as usize].into(),
+                message: String::from_utf8(bytes.to_vec()).unwrap(),
+                span: syntax.spans[r[3] as usize],
+                file: (r[4] != u32::MAX).then(|| io.files[r[4] as usize].clone().into_boxed_path()),
+                related: Box::new([]),
+            }
+        })
+        .collect()
 }

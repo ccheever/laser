@@ -82,6 +82,7 @@ pub fn run(){
     walk_cases();
     source_cases();
     discover_cases();
+    ordinary_cases();
 }
 
 // Read-only observation of the original private fields in a scratch build.
@@ -301,5 +302,42 @@ fn discover_cases(){
         v(&mut row,bound.min);v(&mut row,bound.max);
         crate::mesh_windows::discover_for_k(first,second,low,path,seen,&mut row);
         emit("discover",row);
+    }
+}
+
+fn ordinary_cases(){
+    use step::Walk;
+    let mesh=grid();
+    let empty=Geometry{kind:Kind::Empty,centre:V::ZERO,axes:mesh.axes};
+    let cube=Geometry{kind:Kind::Box(V::ONE),centre:V::ZERO,axes:mesh.axes};
+    let bound=Aabb{min:-V::ONE,max:V::ONE};
+    let mut walk=();
+    for (i,a) in [(0,empty.clone()),(2,cube.clone()),(4,mesh.clone())]{
+        for (j,b) in [(0,empty.clone()),(2,cube.clone()),(4,mesh.clone())]{
+            let first=proxy(a.clone(),bound,7);
+            let second=proxy(b,bound,9);
+            let pair=Pair{low:first.id,high:second.id};
+            let index=Derived::default();
+            for enabled in [false,true]{
+                for at in [(0usize,0usize),(3,5),(usize::MAX,17),(29,usize::MAX)]{
+                    let mut row=vec![6,i,j,enabled as u32];
+                    let wide=|row:&mut Vec<u32>,n:usize|row.extend([n as u32,((n as u64)>>32) as u32]);
+                    wide(&mut row,at.0);wide(&mut row,at.1);
+                    let mut it=walk.active(pair,&first,&second,0.,enabled);
+                    let parts=it.by_ref().take(17).collect::<Vec<_>>();
+                    row.push(parts.len() as u32);
+                    for (u,v) in parts{row.extend([u as u32,v as u32]);}
+                    row.push(it.next().is_none() as u32);
+                    drop(it);
+                    let cold=walk.cold(&index,pair,at,0.);
+                    row.push(cold.is_some() as u32);
+                    let (x,y)=cold.unwrap_or_default();
+                    wide(&mut row,x);wide(&mut row,y);
+                    walk.record(&[(9,bound)]);
+                    row.push(match walk.rediscovered(pair,&index,0.,&[]){None=>0,Some(false)=>1,Some(true)=>2});
+                    emit("ordinary",row);
+                }
+            }
+        }
     }
 }

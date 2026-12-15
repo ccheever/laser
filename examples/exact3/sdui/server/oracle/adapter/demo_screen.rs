@@ -96,7 +96,6 @@ impl DemoFrames {
             data: stream_bytes,
         } = self;
         let mut slots = BTreeMap::new();
-        let mut initial_values = BTreeMap::new();
         let string = |word: u64| {
             let at = word as u32 as usize;
             std::str::from_utf8(&pool[at..at + (word >> 32) as usize])
@@ -106,7 +105,6 @@ impl DemoFrames {
         for (i, pair) in named.chunks_exact(2).take(meta[5] as usize).enumerate() {
             if pair[0] != u64::MAX {
                 slots.insert(string(pair[0]), i as u16);
-                initial_values.insert(i as u16, ScalarValue::Str(string(pair[1])));
             }
         }
         let mut budget = exact_engine_wire::DecodeBudget::first_party_remote().track();
@@ -127,7 +125,7 @@ impl DemoFrames {
             stream_bytes,
             nodes,
             slots,
-            initial_values,
+            seed: (pool, named[..2 * meta[5] as usize].to_vec()),
         }
     }
 }

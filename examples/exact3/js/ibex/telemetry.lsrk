@@ -1,0 +1,27 @@
+// Private to one engine. The native caller persists this K record between
+// VM events. Counters intentionally use checked addition as in Rust tests.
+pub record IbxMeter:
+	captures: u64
+	resets: u64
+	fallbacks: u64
+	reused: u64
+	pumps: u64
+	fuel: u64
+	charged: u64
+
+@export_abi
+pub fn ibx_meter(prior: IbxMeter, event: u32, a,b: u64) -> IbxMeter:
+	var after=prior
+	if event==1: after.captures=after.captures+1
+	if event==2:
+		after.resets=after.resets+1
+		after.reused=1
+	if event==3:
+		after.fallbacks=after.fallbacks+1
+		after.reused=0
+	if event==4: after.pumps=0
+	if event==5: after.pumps=a
+	if event==6:
+		after.fuel=a
+		after.charged=b
+	return after

@@ -89,6 +89,33 @@ the files, interns the catalog and computes artifact keys.
 The two stock failures in units/oracle/stock-failures.log are present
 before K. They are separate from group integration failures.
 
+### Seam: unit catalog (published)
+
+Import `from "unit_catalog.lsrk" import LoCatalogUnit, LoCatalogPackage,
+LoCatalogCopy` and the functions you call, plus `from "types.lsrk" import
+LoSpan`. Stage shared/unit_catalog.lsrk beside types.lsrk. EXPORTS.md
+lists the contract. The functions replace this Rust:
+
+| K | Rust it replaces |
+|---|---|
+| lo_catalog_load, lo_catalog_unit_add | `Units::units: Vec<Unit>`, `packages: BTreeMap<String, Package>` and `copy_rows` storage, the pushes in read_declarations and the default rows of load_with |
+| lo_catalog_find | `units.units.iter().position(\|u\| u.id == id)` and the by-name maps of census and table tests |
+| lo_catalog_package | `packages.get(name)` and `contains_key` |
+| lo_catalog_set_gate, lo_catalog_set_platform, lo_catalog_set_flags | direct writes such as `units.units[i].platform = Some(Platform::Linux)` and `u.quiet \|= u.gate()` |
+| lo_catalog_gate, lo_catalog_price, lo_catalog_hourly_host | Unit::gate, Unit::price, Unit::hourly_host |
+| lo_catalog_command_compare | Unit::command as a HashMap key and the command order of the price sweep |
+| lo_catalog_store | none: the host keeps the projection that K wrote |
+
+Rows waiting: loop/src/units.rs, loop/src/units/budget.rs and the four
+catalog test files. None is freed by the catalog alone: units.rs also
+waits on the owner map, timing controls, table load and artifact keys,
+and the test files on dispatch, gate and checks. budget.rs is the row
+carried first. Its other Rust work is group glue (path cases, copy costs
+and report order) rather than another seam, so a K report over the
+catalog completes it. Downstream groups that read Unit (trace, replay,
+defects, dispatch, receipts, checks, gate) should take rows from the
+catalog rather than declare their own unit record.
+
 ## Compiler update 4
 
 An imported LoJob passed by value works. Both Slice[LoJob] and

@@ -1,0 +1,75 @@
+from "text.lsrk" import base_compare, base_scalar, base_whitespace
+from "number.lsrk" import base_digits
+
+// The atomic owner uses this inside the host atomic update. Zero means no claim.
+// Request 0 observes supersession without changing the state.
+@export_abi
+pub fn ses_paint_publish(before, request: u8) -> u8:
+	if request==0:
+		if before==1: return 1
+		return 0
+	if before!=0 or request>2: return 0
+	return request
+
+fn ses_jobs_copy(edit dst: Slice[u8], pos: u32, part: Slice[u8]) -> u32:
+	facets fuel
+	for i in 0..<part.len: dst[pos+i]=part[i]
+	return pos+part.len
+
+fn ses_paint_value(value: Slice[u8]) -> bool:
+	facets fuel
+	var i: u32=0
+	var visible=false
+	while i<value.len:
+		let next=base_scalar(s: value, at: i)
+		let code=as_u32(next)
+		if code==0xffffffff or code==10 or code==13: return false
+		if not base_whitespace(code): visible=true
+		i=as_u32(next>>32)
+	return visible
+
+// 0 barrier, 1 style, 2 resolve on the retained design, 3 read and resolve.
+// guard is the presence of a precondition on a direct style edit.
+@export_abi
+pub fn ses_paint_offer(row: Slice[u32], bytes: Slice[u8], host: Slice[u8], token, guard, valid, live, cached: bool, value: Slice[u8]) -> u32:
+	if host.len<3 or not host.eq_at(0,b"web"): return 0
+	if host.len>3 and host[3]!=35: return 0
+	if not token:
+		if guard or not valid: return 0
+		return 1
+	if not ses_paint_value(value): return 0
+	if not cached or not live or row.len<7 or row[0]!=3: return 3
+	if row[1]!=host.len or bytes.len<host.len or not bytes.eq_at(0,host): return 3
+	return 2
+
+// Kind 1 has no test id, 2 carries one (possibly empty), 3 is a path
+// and a resolved source span. Key bytes have three separate boundaries.
+@export_abi
+pub fn ses_paint_record(edit row: Slice[u32], edit bytes: Slice[u8], host: Slice[u8], kind: u32, key, property: Slice[u8], line, col, end: u32) -> i32:
+	if kind==0 or kind>3: return -2
+	let need=as_u64(host.len)+as_u64(key.len)+as_u64(property.len)
+	if need>4294967295: return -2
+	if row.len<7 or need>as_u64(bytes.len): return -1
+	var same=row[0]==kind and row[1]==host.len and row[2]==key.len and row[3]==property.len
+	if same:
+		same=row[4]==line and row[5]==col and row[6]==end
+	if same:
+		same=bytes.eq_at(0,host) and bytes.eq_at(host.len,key) and bytes.eq_at(host.len+key.len,property)
+	let a=ses_jobs_copy(edit dst: bytes, pos: 0, part: host)
+	let b=ses_jobs_copy(edit dst: bytes, pos: a, part: key)
+	let _=ses_jobs_copy(edit dst: bytes, pos: b, part: property)
+	row[0]=kind
+	row[1]=host.len
+	row[2]=key.len
+	row[3]=property.len
+	row[4]=line
+	row[5]=col
+	row[6]=end
+	if same: return 2
+	return 1
+
+@export_abi
+pub fn ses_paint_barrier(edit row: Slice[u32]) -> bool:
+	if row.len<7: return false
+	row[0]=0
+	return true

@@ -74,3 +74,17 @@ messages	b" visibility expression failed: "	b" expression failed: "	message_0
 hub	dir[row+4-side]=dir[link]	dir[row+4-side]=0	directory_3
 request	dst.len<51	dst.len<=51	integrity_0
 request	b"sha256-"	b"sha257-"	integrity_1
+messages	status>=60 and status<=69	status>60 and status<=69	patchmsg_0
+messages	status>=60 and status<=69	status>=60 and status<69	patchmsg_9
+messages	b"unknown calc '"	b"unknown cell '"	patchmsg_4
+messages	b"preserve the original	b"Preserve the original	patchmsg_6
+request	path and x==92	path and x==91	siteindex_0
+request	if cmp<0:	if cmp>0:	siteindex_1
+request	body.len>b.len-used-key.len	body.len>=b.len-used-key.len	siteindex_0
+request	if (dir.len-2)/2==count:	if (dir.len-2)/2!=count:	siteindex_2
+request	row.body	row.key	siteindex_3
+messages	if status==71:	if status==72:	stylemsg_1
+messages	b"unknown style key '"	b"incorrect style key '"	stylemsg_0
+messages	if status==76: return ss_msg_put	if status==75: return ss_msg_put	stylemsg_6
+messages	b"invalid formula in '"	b"wrong formula in '"	seriesmsg_0
+messages	b"invalid formula for calc '"	b"bad formula for calc '"	seriesmsg_1

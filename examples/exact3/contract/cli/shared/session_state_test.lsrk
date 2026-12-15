@@ -1,0 +1,78 @@
+from "shared.lsrk" import CliCompileSession, CliCompileCx, CliActivePolicy, CliWorkspacePolicy
+from "context.lsrk" import CliOverlay, CliDesignOverlay, cli_context_empty, cli_contract_text, cli_design_text, cli_advance_design_text
+from "session_state.lsrk" import cli_session_new, cli_session_policy, cli_session_contract, cli_session_clear, cli_session_design, cli_session_enter, cli_session_leave
+
+pub fn test_cli_session_entry() -> bool:
+	facets no_gc, fuel
+	var policies: Arena[CliWorkspacePolicy]=arena_new(0)
+	var active: Arena[CliActivePolicy]=arena_new(0)
+	var session=cli_session_new(store: 2,cache: 5)
+	var cx=cli_context_empty(0)
+	if session.observed_paths!=4294967295 or session.design_overlay!=4294967295 or session.retained!=4294967295: return false
+	if not cli_session_enter(session:, policies:, edit active:, edit cx:): return false
+	if cx.cache!=5 or cx.policy!=4294967295 or active.len!=0: return false
+	if cli_session_policy(edit session:,policy: 0)!=4294967295: return false
+	if cli_session_enter(session:, policies:, edit active:, edit cx:): return false
+	if cx.policy!=4294967295 or active.len!=0: return false
+	if not policies.push(CliWorkspacePolicy(root: 3, max_file_bytes: 4096, max_total_read_bytes: 65536)): return false
+	session.observed_paths=6
+	session.retained=18
+	if cli_session_leave(edit session:, cx:): return false
+	for i in 0..<2:
+		if not cli_session_enter(session:, policies:, edit active:, edit cx:): return false
+		if cx.observed_paths!=6 or cx.contract_overlays!=2 or cx.cache!=5 or cx.policy!=i: return false
+		if cx.retention!=4294967295 or cx.verification_entry!=4294967295 or cx.diagnostic_sources!=4294967295: return false
+		var policy=active.at(i)
+		if policy.root!=3 or policy.max_file_bytes!=4096 or policy.max_total_read_bytes!=65536 or policy.total_read_bytes!=0: return false
+		policy.total_read_bytes=478
+		active[i]=policy
+		if not cli_session_leave(edit session:, cx:): return false
+	if cli_session_policy(edit session:,policy: 1)!=0: return false
+	if cli_session_enter(session:, policies:, edit active:, edit cx:): return false
+	return session.retained==18 and active.len==2 and active.at(0).total_read_bytes==478
+
+pub fn test_cli_session_publish() -> bool:
+	facets no_gc, fuel
+	var policies: Arena[CliWorkspacePolicy]=arena_new(0)
+	var active: Arena[CliActivePolicy]=arena_new(0)
+	var designs: Arena[CliDesignOverlay]=arena_new(0)
+	var overlays: Arena[CliOverlay]=arena_new(0)
+	var session=cli_session_new(store: 4,cache: 9)
+	var cx=cli_context_empty(1)
+	if not cli_session_contract(edit overlays:,session:,raw: 3,key: 5,text: 17): return false
+	if not cli_session_design(edit designs:,edit session:,key: 6,text: 11): return false
+	if not cli_session_enter(session:,policies:,edit active:,edit cx:): return false
+	if cli_contract_text(overlays:,cx:,key: 5,raw: 7)!=17: return false
+	if cli_contract_text(overlays:,cx:,key: 2,raw: 3)!=17: return false
+	if cli_design_text(designs,cx,6)!=11: return false
+	if not cli_advance_design_text(edit designs:,edit cx:,key: 6,text: 12): return false
+	if session.design_overlay!=0 or cx.design_overlay!=1: return false
+	var other=cx
+	other.cache=8
+	if cli_session_leave(edit session:,cx: other): return false
+	if session.design_overlay!=0: return false
+	if not cli_session_leave(edit session:,cx:): return false
+	if session.design_overlay!=1: return false
+	if cli_session_clear(edit session:,fresh: 5)!=4: return false
+	if cli_session_leave(edit session:,cx:): return false
+	if not cli_session_enter(session:,policies:,edit active:,edit cx:): return false
+	if cli_contract_text(overlays:,cx:,key: 5,raw: 3)!=4294967295: return false
+	if cli_design_text(designs,cx,6)!=12: return false
+	if cli_session_design(edit designs:,edit session:,key: 4294967295,text: 7): return false
+	if cli_session_design(edit designs:,edit session:,key: 7,text: 4294967295): return false
+	if session.design_overlay!=1: return false
+	if not cli_session_design(edit designs:,edit session:,key: 4294967295,text: 4294967295): return false
+	return session.design_overlay==4294967295 and designs.len==2
+
+pub fn test_cli_session_budget() -> bool:
+	facets no_gc, fuel
+	var policies: Arena[CliWorkspacePolicy]=arena_new(0)
+	var active: Arena[CliActivePolicy]=arena_new(1)
+	var designs: Arena[CliDesignOverlay]=arena_new(1)
+	var session=cli_session_new(store: 2,cache: 1)
+	var cx=cli_context_empty(3)
+	if not policies.push(CliWorkspacePolicy(root: 4,max_file_bytes: 10,max_total_read_bytes: 20)): return false
+	if cli_session_policy(edit session:,policy: 0)!=4294967295: return false
+	if cli_session_enter(session:, policies:, edit active:, edit cx:): return false
+	if cli_session_design(edit designs:,edit session:,key: 1,text: 8): return false
+	return active.len==0 and cx.contract_overlays==3 and session.design_overlay==4294967295

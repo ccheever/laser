@@ -379,3 +379,12 @@ validation against the K byte boundary. It includes ABI overhead and
 does not isolate the cost of validation. The shared host and small fixed
 corpus limit generalization. No integrated parity or peak memory claim
 follows. Keep Rust and profile a batched lookup and plan packing separately.
+
+[observed] The linked publisher called the writers 54,138 times. All
+43 failing web tests also failed on the pinned stock build. All five
+route failures reproduced there too. The first diagnostics and locations
+match after temporary path normalization. The measured K-only replay
+repeated after integration moved from snapshot 006 to 007. The five
+archives and Wasm bytes matched. AUDIT-RESPONSE.md gives the input
+pins and the limits of this comparison. The current evidence supports
+rung 2 and further experiments only.

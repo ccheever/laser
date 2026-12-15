@@ -1,18 +1,29 @@
-        fn words(k: &ReframeKey) -> [u64; 13] {
-            let (size, safe, scale, revision, settings, _) = k;
-            #[cfg(debug_assertions)]
-            let proof = [settings.prove_present, settings.prove_scratch];
-            #[cfg(not(debug_assertions))]
-            let proof = [false; 2];
-            [
-                size.width.to_bits() as u64, size.height.to_bits() as u64,
-                safe.x.to_bits() as u64, safe.y.to_bits() as u64,
-                safe.width.to_bits() as u64, safe.height.to_bits() as u64,
-                scale.to_bits() as u64, revision.0, settings.reduced_motion as u64,
-                settings.increased_contrast as u64, settings.dark as u64,
-                proof[0] as u64, proof[1] as u64,
-            ]
-        }
-        let same_key = same_tick && !collapsed && rig.reframe_key().as_ref().is_some_and(|prior| {
-            crate::kv::gc_views_reframe_equal(&words(prior), &words(&key), prior.5 == key.5).unwrap()
-        });
+        use crate::kv::{GcTick, GcSize, GcRect, GcSettings, GcRigTick};
+        let s=at.settings;
+        #[cfg(debug_assertions)]
+        let (prove_present,prove_scratch)=(s.prove_present,s.prove_scratch);
+        #[cfg(not(debug_assertions))]
+        let (prove_present,prove_scratch)=(false,false);
+        let input=GcRigTick {
+            tick:GcTick{value:at.tick.0},
+            size:GcSize{width:at.size.width,height:at.size.height},
+            safe:GcRect{x:at.safe.x,y:at.safe.y,width:at.safe.width,height:at.safe.height},
+            settings:GcSettings{reduced_motion:s.reduced_motion,increased_contrast:s.increased_contrast,
+                dark:s.dark,prove_present,prove_scratch},
+        };
+        let mut clock=self.kept.clock;
+        let mut key=self.kept.key;
+        let action=crate::kv::gc_views_live_project(&mut clock,&mut key,&input,self.scale,
+            read.revision().0,self.kept.key_anchor==self.anchor_revision,self.kept.shot.is_some()).unwrap();
+        let held=|shot:Shot| Shot {moving:shot.moving && !clock.collapsed,..shot};
+        let rig=self.kept.rig.as_mut()?;
+        let mut shot=match action {
+            0=>return None,
+            2=>{
+                self.kept.clock=clock;
+                self.kept.key=key;
+                self.kept.key_anchor=self.anchor_revision.clone();
+                return self.kept.shot.map(held);
+            }
+            3=>rig.reframe_shot(read,&at,self.kept.shot?),
+            1=>{

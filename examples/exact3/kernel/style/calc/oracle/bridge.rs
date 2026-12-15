@@ -57,7 +57,7 @@ fn pair(n: &Node, env: Option<&Env>) -> [u64; 2] {
     [code, bits]
 }
 
-fn flattened(n: &Node, env: Option<&Env>) -> Vec<u64> {
+pub(crate) fn flattened(n: &Node, env: Option<&Env>) -> Vec<u64> {
     fn append(n: &Node, env: Option<&Env>, v: &mut Vec<u64>) {
         v.extend(pair(n, env));
         for child in n.children() {

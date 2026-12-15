@@ -1,0 +1,41 @@
+fn ce_projection_map_call(edit m: Slice[u64], op,key,g: u32, value: u64, code: u32) -> bool:
+	facets fuel
+	var r: FixedArray[u64,2]=fixed_new()
+	let status=ce_projection_intrinsic(edit map: m, op:, node: key, generation: g, dimensions: value, edit result: r.as_mut_slice())
+	if status!=code: return false
+	if code!=0 or op==1 or op==4: return true
+	if op!=3 and as_u32(r[0])!=key: return false
+	return as_u32(r[0]>>32)==g and r[1]==value
+
+@export_abi
+pub fn test_ce_projection_map() -> bool:
+	var storage: FixedArray[u64,7]=fixed_new()
+	let m=storage.as_mut_slice()
+	if not ce_projection_map_call(edit m:, op: 0, key: 1, g: 0, value: 0, code: 5): return false
+	if not ce_projection_map_call(edit m:, op: 1, key: 9, g: 0, value: 1, code: 0): return false
+	if not ce_projection_map_call(edit m:, op: 1, key: 5, g: 1, value: 2, code: 0): return false
+	if not ce_projection_map_call(edit m:, op: 1, key: 0, g: 2, value: 3, code: 0): return false
+	if not ce_projection_map_call(edit m:, op: 1, key: 8, g: 4, value: 4, code: 1): return false
+	if not ce_projection_map_call(edit m:, op: 1, key: 5, g: 7, value: 4, code: 0): return false
+	if not ce_projection_map_call(edit m:, op: 0, key: 5, g: 7, value: 4, code: 0): return false
+	if not ce_projection_map_call(edit m:, op: 3, key: 2, g: 0, value: 1, code: 0): return false
+	if not ce_projection_map_call(edit m:, op: 3, key: 3, g: 0, value: 0, code: 5): return false
+	if not ce_projection_map_call(edit m:, op: 2, key: 0, g: 2, value: 3, code: 0): return false
+	if not ce_projection_map_call(edit m:, op: 3, key: 0, g: 7, value: 4, code: 0): return false
+	if not ce_projection_map_call(edit m:, op: 0, key: 9, g: 0, value: 1, code: 0): return false
+	if not ce_projection_map_call(edit m:, op: 4, key: 0, g: 0, value: 0, code: 0): return false
+	return m[0]==0
+
+@export_abi
+pub fn test_ce_projection_map_bounds() -> bool:
+	var m: FixedArray[u64,3]=fixed_new()
+	var r: FixedArray[u64,2]=fixed_new()
+	if ce_projection_intrinsic(edit map: m.as_mut_slice().take_mut(0), op: 1, node: 1, generation: 0, dimensions: 2, edit result: r.as_mut_slice())!=1: return false
+	if ce_projection_intrinsic(edit map: m.as_mut_slice(), op: 0, node: 1, generation: 0, dimensions: 2, edit result: r.as_mut_slice().take_mut(1))!=1: return false
+	if ce_projection_intrinsic(edit map: m.as_mut_slice(), op: 5, node: 1, generation: 0, dimensions: 2, edit result: r.as_mut_slice())!=2: return false
+	m[0]=2
+	if ce_projection_intrinsic(edit map: m.as_mut_slice(), op: 0, node: 1, generation: 0, dimensions: 2, edit result: r.as_mut_slice())!=2: return false
+	m[0]=0
+	if not ce_projection_map_call(edit m: m.as_mut_slice(), op: 0, key: 0, g: 0, value: 0, code: 5): return false
+	if not ce_projection_map_call(edit m: m.as_mut_slice(), op: 1, key: 0, g: 1, value: 5, code: 0): return false
+	return ce_projection_map_call(edit m: m.as_mut_slice(), op: 0, key: 1, g: 0, value: 0, code: 5)

@@ -51,6 +51,21 @@ def tests(raw):
         elif tag in ('counts','prune'):
             a,b,want=map(words,row)
             check=f'cl_components_test_graph(prune: {str(tag=="prune").lower()}, a: {a}, b: {b}, want: {want})'
+        elif tag=='literal':
+            a,b,c,d=row
+            check=f'(cl_components_literal(mode: {a}, flags: {b}, family: {c})=={d})'
+        elif tag=='key':
+            a,b,c,d=row
+            check=f'cl_components_test_key(code: {a}, line: {b}, col: {c}, want: {lit(d)})'
+        elif tag=='call':
+            a,b,c,d,e,f=row
+            check=f'cl_components_test_call(a: {words(a)}, b: {words(b)}, props: {c}, args: {d}, framed: {e}, frame: {f})'
+        elif tag=='context':
+            t,a,b,w=row
+            check=f'cl_components_test_context(text: {lit(t)}, a: {words(a)}, b: {words(b)}, want: {words(w)})'
+        elif tag=='derive':
+            a,b,c,d,w=map(words,row)
+            check=f'cl_components_test_derive(a: {a}, b: {b}, c: {c}, d: {d}, want: {w})'
         elif tag=='style':
             vals=', '.join(k+': '+words(v) for k,v in zip('abcde',row[:5]))
             check=f'cl_components_test_style({vals}, numeric: {str(row[5]=="1").lower()})'
@@ -78,10 +93,18 @@ def tests(raw):
         checks[tag].append(f'  if not {check}: return false\n')
     text=(root/'replay.lsrk').read_text()
     text+='\n'+(root/'arrays.lsrk').read_text()
+    if 'derive' in checks: text+='\n'+(root/'derive.lsrk').read_text()
+    if 'context' in checks: text+='\n'+(root/'context.lsrk').read_text()
+    if 'call' in checks: text+='\n'+(root/'calls.lsrk').read_text()
+    if 'key' in checks: text+='\n'+(root/'regions.lsrk').read_text()
+    if 'literal' in checks: text+='\n'+(root/'policy.lsrk').read_text()
     if 'style' in checks: text+='\n'+(root/'style.lsrk').read_text()
     if 'view' in checks: text+='\n'+(root/'view.lsrk').read_text()
     if 'instances' in checks: text+='\n'+(root/'project.lsrk').read_text()
     if 'reads' in checks: text+='\n'+(root/'sharing.lsrk').read_text()
+    if 'name' in checks and 'admit' in checks:
+        for name in ('catalog','directory','preparation','registry','vertices'):
+            text+='\n'+(root/(name+'.lsrk')).read_text()
     for tag,lines in checks.items():
         for i in range(0,len(lines),8):
             text+=f'\npub fn test_cl_components_{tag}_{i}() -> bool:\n  facets no_gc, fuel\n'
@@ -95,7 +118,8 @@ def lean(log):
 def main(mode):
     compiler=digest(Path(shutil.which(laser)).read_bytes())
     body='\n'.join(join.joined(group/f) for f in (group/'sources.txt').read_text().split())
-    source=join.import_records(join.library()+'\n'+body)
+    from folds import dependency
+    source=join.import_records(dependency(parent,join)+'\n'+body)
     shutil.copyfile(parent/'types.lsrk',work/'types.lsrk')
     (work/'components.lsrk').write_text(source)
     native=['build','components.lsrk','--release','--lean','--static-lib','libcomponents.a','--emit-abi','abi']
@@ -150,5 +174,16 @@ def main(mode):
         joined_sha256=digest(source.encode()),vectors_sha256=digest(raw),
         rung1=dict(commands=['laser '+' '.join(native),'laser '+' '.join(wasm)+' --wasm-export laser_test_cl_components_*'],native=proof,wasm=wp),
         rung2=dict(commands=[' '.join(cargo)+' --lib components_oracle','laser test suite.lsrk','node oracle/wasm.js '+str(n),'laser test mutant.lsrk'],passed=n,wasm=n,cases=counts,mutations_refused=len(mutations),refused=mutations))
+    from ledger import rows
+    # Snapshot pins describe recorded mutation runs independently of the
+    # compiler executing the current replay.
+    broad={}
+    for file in (group/'sources.txt').read_text().split():
+        table=root/'mutations'/Path(file).with_suffix('.tsv')
+        results=collections.Counter(r['result'] for r in rows(table))
+        broad[file]=dict(pin='335a4d4504eec71fe52b2eec6c4cfcbad0c7b039',
+            source_sha256=digest((group/file).read_bytes()),table_sha256=digest(table.read_bytes()),
+            tried=sum(results.values()),refused=results['refused'],equivalent=results['SURVIVED'])
+    ev['rung2']['sweeps']=broad
     (group/'evidence.json').write_text(json.dumps(ev,indent=2)+'\n')
 if __name__=='__main__': main(sys.argv[1] if len(sys.argv)>1 else 'full')

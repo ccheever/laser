@@ -1,0 +1,4 @@
+file	line	class	was	became	result	seconds	source
+shared/cases.lsrk	16	1	>	>=	refused	2	if row.name_first>names.len or key.len>names.len-row.name_first: continue
+shared/cases.lsrk	22	1	same	true	refused	2	if same: return i
+shared/cases.lsrk	26	1	index>=rows.len or root>=nodes	true	refused	2	if index>=rows.len or root>=nodes: return false

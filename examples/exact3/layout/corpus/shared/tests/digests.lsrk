@@ -1,0 +1,22 @@
+from "shared.lsrk" import LcFrame
+from "frames.lsrk" import lc_frame_new
+from "digests.lsrk" import lc_control_digest_kind, lc_digest_project, lc_digest_consistent
+
+pub fn test_lc_digest_choices() -> bool:
+	facets fuel
+	if lc_control_digest_kind(family: b"paragraph-line-edges")!=1 or lc_control_digest_kind(family: b"places-at-text-edges")!=1: return false
+	if lc_control_digest_kind(family: b"paragraph-line-edgeX")!=0 or lc_control_digest_kind(family: b"inline-repairs")!=0: return false
+	var frame=lc_frame_new(true)
+	var tape: FixedArray[i32,8]=fixed_new()
+	tape[2]=64
+	if not lc_digest_project(edit row: frame, mask: true, words: tape.as_slice(), zero: 9) or frame.piece_count!=0: return false
+	frame.flags=9
+	frame.piece_count=2
+	if not lc_digest_project(edit row: frame, mask: false, words: tape.as_slice(), zero: 9) or frame.piece_count!=2: return false
+	if lc_digest_project(edit row: frame, mask: true, words: tape.as_slice(), zero: 0): return false
+	if lc_digest_project(edit row: frame, mask: true, words: tape.as_slice(), zero: 5): return false
+	if not lc_digest_project(edit row: frame, mask: true, words: tape.as_slice(), zero: 4): return false
+	if frame.piece_first!=4 or frame.piece_count!=1: return false
+	if lc_digest_consistent(expected: b"a", actual: b"a", unpublished: 0, matched: false): return false
+	if not lc_digest_consistent(expected: b"a", actual: b"b", unpublished: 0, matched: false): return false
+	return lc_digest_consistent(expected: b"a", actual: b"a", unpublished: 1, matched: false)

@@ -81,6 +81,7 @@ fn main() {
         let expected = Transitions::parse(&text).map_err(|e| e.to_string());
         let observed = parse_transition(&text);
         assert_eq!(observed, expected, "seeded input {i}: {text:?}");
+        if let Ok(t)=&expected { assert_eq!(&decode_transitions(&encode_transitions(t)),t); }
         accepted += expected.is_ok() as usize;
     }
     let mut curves = 0;

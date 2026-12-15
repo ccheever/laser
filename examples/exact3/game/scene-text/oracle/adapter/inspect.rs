@@ -4,24 +4,53 @@ fn subpath(path: &str, name: &str, index: i64) -> String {
     buf.truncate(n.try_into().unwrap());
     String::from_utf8(buf).unwrap()
 }
-pub(crate) fn values(desc: &Desc, files: &[(String, String)]) -> String {
-    let mut out = vec![];
-    let near = Near::new(0, Seeds::default());
-    for (file, role, ty, key, v) in trees(files) {
-        if let Ok((node, qualified)) = desc.tool(role, &ty, &near) {
-            visit(
-                desc,
-                node,
-                "",
-                &v,
-                &subpath(&ty, &key, -1),
-                (role as u32, qualified, &key),
-                &files[file].0,
-                &files[file].1,
-                &mut out,
-            );
+fn scan(desc: &Desc, files: [&[(String, String)]; 2], compare: bool, data: &mut [Vec<u8>; 2]) -> bool {
+    let mut job = st_k::StScan::default();
+    let mut rows = Vec::new();
+    let mut near = Near::new(0, Seeds::default());
+    let mut found = None;
+    let mut checked = Checked::default();
+    let mut ok = true;
+    loop {
+        let op = st_k::st_scan(&mut job, compare, rows.len().try_into().unwrap(), ok).unwrap();
+        let side = job.side as usize;
+        let row = job.row as usize;
+        match op {
+            1 => {
+                near = Near::new(0, Seeds::default());
+                rows = trees(files[side]);
+            }
+            2 => {
+                let (_, role, ty, _, _) = &rows[row];
+                found = desc.tool(*role, ty, &near).ok();
+                ok = found.is_some();
+            }
+            3 => {
+                let (file, role, ty, key, v) = &rows[row];
+                let (node, qualified) = found.take().unwrap();
+                let source = &files[side][*file];
+                visit(desc, node, "", v, &subpath(ty, key, -1), (*role as u32, qualified, key),
+                      &source.0, &source.1, &mut data[side]);
+            }
+            4 => {
+                let (node, _) = found.take().unwrap();
+                let mut ctx = Ctx::new(desc, Err("no parameters"), &near);
+                ctx.tables = true;
+                checked = Checked::default();
+                ctx.value(node, "", &rows[row].4, &mut String::new(), &mut checked);
+                ok = ctx.faults.is_empty();
+            }
+            5 => project(&mut data[side], &rows[row].2, &rows[row].3, &checked),
+            6 => return true,
+            7 => return false,
+            _ => unreachable!(),
         }
     }
+}
+pub(crate) fn values(desc: &Desc, files: &[(String, String)]) -> String {
+    let mut data = [vec![], vec![]];
+    assert!(scan(desc, [files, &[]], false, &mut data));
+    let [mut out, _] = data;
     let mut end = [0; 2];
     let n = st_k::st_projection(
         &[],
@@ -190,29 +219,7 @@ fn project(dst: &mut Vec<u8>, ty: &str, key: &str, v: &Checked) {
     }
 }
 pub(crate) fn same(desc: &Desc, before: &[(String, String)], after: &[(String, String)]) -> bool {
-    let read = |files: &[(String, String)]| -> Option<Vec<u8>> {
-        let mut data = vec![];
-        let near = Near::new(0, Seeds::default());
-        for (_, role, ty, key, v) in trees(files) {
-            let (node, _) = desc.tool(role, &ty, &near).ok()?;
-            let mut ctx = Ctx::new(desc, Err("no parameters"), &near);
-            let mut out = Checked::default();
-            ctx.tables = true;
-            ctx.value(node, "", &v, &mut String::new(), &mut out);
-            if !ctx.faults.is_empty() {
-                return None;
-            }
-            project(&mut data, &ty, &key, &out);
-        }
-        Some(data)
-    };
-    let a = read(before);
-    let b = a.as_ref().and_then(|_| read(after));
-    st_k::st_same(
-        a.as_deref().unwrap_or_default(),
-        b.as_deref().unwrap_or_default(),
-        a.is_some(),
-        b.is_some(),
-    )
-    .unwrap()
+    let mut data = [vec![], vec![]];
+    let valid = scan(desc, [before, after], true, &mut data);
+    st_k::st_same(&data[0], &data[1], valid, valid).unwrap()
 }

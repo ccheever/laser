@@ -82,7 +82,7 @@ variant	variant_scan	b"@custom-variant"	b"@custom-varianx"
 variant	dark_tag	word: b"dark"	word: b"lite"
 variant	variant_open	open==123	open==91
 variant	recognized_default	if forma_tknown(s: tmp.take(n)): return 0	if false: return 0
-variant	variant_name	if a+4<s.len and forma_name_rest(s[a+4])	if false
+variant	variant_name	if a+4<s.len and forma_name_rest(s[a+4])	if a+4<s.len and not forma_name_rest(s[a+4])
 targets	target_root	b":root"	b":main"
 targets	target_dark_attribute	b"[data-theme=dark]"	b"[data-theme=lite]"
 targets	target_class	b".theme-"	b".other-"
@@ -166,14 +166,14 @@ shadow	inline_read	work[a+3]=1	work[a+3]=2
 shadow	dependent_read	work[reader+3]=2	work[reader+3]=1
 shadow	defers_dark	work[a+4]=1	work[a+4]=0
 shadow	named_colour	b"colour"	b"unknown"
-shadow	absent_key	if id==0: return 0	if id==0: return 1
+shadow	absent_key	if live==0: return 0	if live==0: return 1
 cascade	named_root	if work[a+4]!=0: return 1	if work[a+4]!=0: return 3
 cascade	dark_entry	if (flags&4)!=0: return 2	if (flags&4)!=0: return 1
 cascade	unnamed_key	b"unnamed"	b"unknown"
 cascade	inline_redefinition	its utilities read its value	its utilities expand it
 cascade	typed_redefinition	if tag==8: op=2	if tag==8: op=1
 cascade	namespace_refusal	a namespace reset outside	a reset outside
-cascade	sheet_order	s.read_u32_le(row+16)<at	s.read_u32_le(row+16)<=at
+cascade	sheet_order	s.read_u32_le(row+16)<at	s.read_u32_le(row+16)>at
 cascade	shadowing	which no token can follow	which is not followed
 owners	value_redefined	if redefined!=0: return FORMA_SHORT	if redefined!=0: return 0
 owners	mapped_substitute	if c!=0 and forma_twfind	if false and c!=0 and forma_twfind
@@ -208,3 +208,13 @@ expand	leading_space	if c==40 or forma_white(c)	if c==40
 expand	written_chain	past 16"	past 17"
 expand	expand_work	if memo.len<71 or	if memo.len<72 or
 expand	substitution_tag	take(size-4),tag: 1	take(size-4),tag: 0
+compose	type_join_limit	if s.read_u32_le(head)==2 and forma_twpast(size)	if false
+memo	cache_depth	return 71+16*(id-1)+depth	return 71+16*(id-1)+0
+memo	error_cache	if at==FORMA_SHORT: return at	if true: return at
+settlement	source_prefix	return forma_origins_span(s:)	return 0
+settlement	source_directory	if at==0: return false	if at!=0: return false
+settlement	origin_directory_root	let root=forma_write(edit dst: pkt,pos: 84,v: book.start)	let root=forma_write(edit dst: pkt,pos: 84,v: 0)
+settlement	source_why	mask[i]=as_u8(flag)	mask[i]=0
+settlement	source_substitution	let b=forma_write(edit dst:,pos: a,v: 1)	let b=forma_write(edit dst:,pos: a,v: 0)
+settlement	source_kept	kept+=1	kept+=2
+settlement	source_capacity	n>(tab.len-3)/7	n>=(tab.len-3)/7

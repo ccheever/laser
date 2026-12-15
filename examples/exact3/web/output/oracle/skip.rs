@@ -28,5 +28,16 @@ fn main() {
     assert_eq!(web_check_document_assets(b"aa",&[1,2],1,false,&mut [0;2]).unwrap(),1);
     assert_eq!(web_output_conflict(2,b"x",b"X",&mut dst).unwrap(),34);
     assert_eq!(web_output_inventory(b"aba",&[1,2,3],1,&mut [0;4],&mut [0;2]).unwrap(),2);
+    assert_eq!(web_output_error(6,false,b"a",b"x",&mut dst).unwrap(),26);
+    assert_eq!(web_output_digest(1,1,b"a",b"h",&mut dst).unwrap(),1);
+    assert_eq!(web_output_result(b"", &[], &[], &[],0,false,0,0,&mut dst).unwrap(),12);
+    assert_eq!(web_output_summary(2,&mut dst).unwrap(),13);
+    assert_eq!(web_output_step(0,0,false,0,&mut [0;4],&mut [0;1]).unwrap(),1);
+    assert_eq!(web_output_collect(b"a",&[1],&[0],&[7],0,&mut [0]).unwrap(),1);
+    assert_eq!(web_output_codec_error(true,false,b"x",&mut dst).unwrap(),26);
+    assert_eq!(web_output_delivery_order(b"", &[], &mut [0;2]).unwrap(),2);
+    assert_eq!(web_output_delivery_entry(0,b"",b"",b"{}",&mut [0],&mut key,&mut dst).unwrap(),2);
+    assert_eq!(web_output_delivery_error(false,false,b"x",&mut dst).unwrap(),24);
+    assert_eq!(web_output_agent_packet(b"a",&[1],false,b"{}",&mut [0;2],&mut dst).unwrap(),30);
     assert_eq!(web_output_write(1,b"",false,false,false,&[],&mut [0;8]).unwrap(),3);
 }

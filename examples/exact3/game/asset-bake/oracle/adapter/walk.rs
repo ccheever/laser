@@ -45,11 +45,11 @@ fn walk(dir:&Path,prefix:&str,out:&mut Vec<(String,Vec<u8>)>,seeds:Seeds)->Resul
             5=>std::fs::read(&path).map(|v|bytes=v),
             6=>{it=None;Ok(())}
             8=>{out.push((std::mem::take(&mut rel),std::mem::take(&mut bytes)));Ok(())}
-            253=>return Err(format!("{}: directory exceeds portable address range",dir.display())),
-            254=>return Err(format!("{}: seeded directory entry error",dir.display())),
+            253=>return Err(issue(dir,"",4)),
+            254=>return Err(issue(dir,"",3)),
             255=>return Err(error),
             _=>unreachable!(),
         };
-        if let Err(e)=result{status=1;error=format!("{}: {e}",path.display());}
+        if let Err(e)=result{status=1;error=issue(&path,&e.to_string(),1);}
     }
 }

@@ -1,0 +1,105 @@
+from "shared.lsrk" import CliBakeFrame
+
+// Each binding belongs to a distinct map ID (slots, code or values).
+// Use a new map for each invocation, even for the same component.
+pub record CliBakeBinding:
+	store: u32
+	key: u32
+	value: u32
+
+pub record CliComponentArgument:
+	frame: u32
+	code: u32
+	value: u32
+
+pub fn cli_binding_get(bindings: Arena[CliBakeBinding], store, key: u32) -> u32:
+	facets no_gc, fuel
+	for i in 0..<bindings.len:
+		let row=bindings.at(i)
+		if row.store==store and row.key==key: return row.value
+	return 4294967295
+
+pub fn cli_binding_set(edit bindings: Arena[CliBakeBinding], store, key, value: u32) -> bool:
+	facets no_gc, fuel
+	requires value!=4294967295
+	let row=CliBakeBinding(store: store,key: key,value: value)
+	for i in 0..<bindings.len:
+		let old=bindings.at(i)
+		if old.store==store and old.key==key:
+			bindings[i]=row
+			return true
+	return bindings.push(row)
+
+fn cli_frames_undo(edit cells: Arena[u64], first: u32) -> bool:
+	facets no_gc, fuel
+	let end=cells.len
+	for i in first..<end:
+		cells.pop()
+	return false
+
+// Payload order is exactly kind 10 in shared.lsrk. Only the row index
+// is wide. A failed append cannot expose a partial frame.
+pub fn cli_bake_push(edit frames: Arena[CliBakeFrame], edit cells: Arena[u64], tag: u32, payload: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	var count: u32=2
+	if tag==1: count=4
+	if tag==2: count=3
+	if tag==3: count=6
+	if tag>3 or payload.len!=count: return false
+	let first=cells.len
+	for i in 0..<count:
+		if (tag!=1 or i!=2) and payload[i]>4294967295: return false
+	for i in 0..<count:
+		if not cells.push(payload[i]): return cli_frames_undo(edit cells:,first:)
+	if not frames.push(CliBakeFrame(tag: tag,first: first,count: count)): return cli_frames_undo(edit cells:,first:)
+	return true
+
+// The live prefix can be shorter than the physical stack while an
+// argument is evaluated in the calling frame.
+pub fn cli_bake_owner_slot(frames: Arena[CliBakeFrame], cells: Arena[u64], bindings: Arena[CliBakeBinding], live, key: u32) -> u32:
+	facets no_gc, fuel
+	requires live<=frames.len
+	var n=live
+	while n>0:
+		n-=1
+		let f=frames.at(n)
+		let store=as_u32(cells.at(f.first+f.count-1))
+		let hit=cli_binding_get(bindings:,store:,key:)
+		if hit!=4294967295: return hit
+	return 4294967295
+
+pub fn cli_bake_component_arg(frames: Arena[CliBakeFrame], cells: Arena[u64], bindings: Arena[CliBakeBinding], live, key: u32) -> CliComponentArgument:
+	facets no_gc, fuel
+	requires live<=frames.len
+	var n=live
+	while n>0:
+		n-=1
+		let f=frames.at(n)
+		if f.tag!=3: continue
+		let code=cli_binding_get(bindings:,store: as_u32(cells.at(f.first+3)),key:)
+		if code==4294967295: continue
+		let value=cli_binding_get(bindings:,store: as_u32(cells.at(f.first+4)),key:)
+		return CliComponentArgument(frame: n,code: code,value: value)
+	return CliComponentArgument(frame: 4294967295,code: 4294967295,value: 4294967295)
+
+pub fn cli_bake_cut(frames: Arena[CliBakeFrame], cells: Arena[u64], live, region: u32) -> u32:
+	facets no_gc, fuel
+	requires live<=frames.len
+	for depth in 0..<live:
+		if depth>65535: return 4294967295
+		let f=frames.at(live-1-depth)
+		var at=f.first
+		if f.tag==3: at+=1
+		if region!=4294967295 and cells.at(at)==as_u64(region): return depth
+	if region==4294967295 and live<=65535: return live
+	return 4294967295
+
+pub fn cli_bake_pop(edit frames: Arena[CliBakeFrame], edit cells: Arena[u64]) -> bool:
+	facets no_gc, fuel
+	if frames.len==0: return false
+	let f=frames.at(frames.len-1)
+	if f.first>=cells.len or f.count!=cells.len-f.first: return false
+	for i in 0..<f.count:
+		cells.pop()
+	frames.pop()
+	return true

@@ -1,0 +1,21 @@
+{
+  "browser": "cached 1.65.2",
+  "commands": [
+    "cargo build --offline --locked -p exact-cli --bins",
+    "cargo test --offline --locked --no-fail-fast -p exact-session"
+  ],
+  "exact-session": {
+    "passed": 0,
+    "failed": 0,
+    "ignored": 0,
+    "cases_failed": [],
+    "exit": 101,
+    "fault_cases": [],
+    "driver_cases": [],
+    "edit_cases": [],
+    "archive_cases": [],
+    "pinned_cases": [],
+    "output": "rde/2aa566bde22c7964/out/libserde-2aa566bde22c7964.rlib\" \"/home/ccheever/k-port/lanes/session-lead/scratch/target/debug/build/exact-plan/5fb661e3c2b3d49b/out/libexact_plan-5fb661e3c2b3d49b.rlib\" \"/home/ccheever/k-port/lanes/session-lead/scratch/target/debug/build/form_urlencoded/5184c333f28ebcf3/out/libform_urlencoded-5184c333f28ebcf3.rlib\" \"/home/ccheever/k-port/lanes/session-lead/scratch/target/debug/build/percent-encoding/1e6f07d153b261b6/out/libpercent_encoding-1e6f07d153b261b6.rlib\" \"/home/ccheever/k-port/lanes/session-lead/scratch/target/debug/build/triomphe/c0f6a77507146bb2/out/libtriomphe-c0f6a77507146bb2.rlib\" \"/home/ccheever/k-port/lanes/session-lead/scratch/target/debug/build/arcstr/8d22996222f1368f/out/libarcstr-8d22996222f1368f.rlib\" \"/home/ccheever/k-port/lanes/session-lead/scratch/target/debug/build/exact-num/8a18b3733d5f3e43/out/libexact_num-8a18b3733d5f3e43.rlib\" \"$TARGET/debug/build/serde_json/1f314f6f785e16ff/out/libserde_json-1f314f6f785e16ff.rlib\" \"/home/ccheever/k-port/lanes/session-lead/scratch/target/debug/build/memchr/98680cb01d2f96cb/out/libmemchr-98680cb01d2f96cb.rlib\" \"/home/ccheever/k-port/lanes/session-lead/scratch/target/debug/build/itoa/d096df9791dd496c/out/libitoa-d096df9791dd496c.rlib\" \"/home/ccheever/k-port/lanes/session-lead/scratch/target/debug/build/zmij/1ca2ff3514ee8c58/out/libzmij-1ca2ff3514ee8c58.rlib\" \"/home/ccheever/k-port/lanes/session-lead/scratch/target/debug/build/serde_core/8d1afab046f5772e/out/libserde_core-8d1afab046f5772e.rlib\" \"<sysroot>/lib/rustlib/x86_64-unknown-linux-gnu/lib/{libstd-*,libpanic_unwind-*,libobject-*,libmemchr-*,libaddr2line-*,libgimli-*,libcfg_if-*,librustc_demangle-*,libstd_detect-*,libhashbrown-*,librustc_std_workspace_alloc-*,libminiz_oxide-*,libadler2-*,libunwind-*,liblibc-*,librustc_std_workspace_core-*,liballoc-*,libcore-*,libcompiler_builtins-*}.rlib\" \"-Wl,-Bdynamic\" \"-lgcc_s\" \"-lutil\" \"-lrt\" \"-lpthread\" \"-lm\" \"-ldl\" \"-lc\" \"-L\" \"/home/ccheever/k-port/lanes/session-lead/scratch/target/debug/build/exact-session/7572f0fc1b2f1459/out/rustcB1Xy7n/raw-dylibs\" \"-B<sysroot>/lib/rustlib/x86_64-unknown-linux-gnu/bin/gcc-ld\" \"-fuse-ld=lld\" \"-Wl,--eh-frame-hdr\" \"-Wl,-z,noexecstack\" \"-L\" \"/home/ccheever/k-port/lanes/session-lead/scratch/target/debug/build/ibex-bc/ce812c7d9904b232/out\" \"-L\" \"/home/ccheever/k-port/lanes/session-lead/scratch/target/debug/build/ibex-seam/8eb2d9f29d6cf572/out\" \"-L\" \"/home/ccheever/k-port/lanes/session-lead/scratch/target/debug/build/ibex-vm/4278237785048a9a/out\" \"-L\" \"/home/ccheever/k-port/lanes/session-lead/scratch/target/debug/build/brotlic-sys/c1789f0b54c68e0a/out\" \"-L\" \"/home/ccheever/k-port/lanes/session-lead/scratch/target/debug/build/ring/bc184dd860bcf524/out\" \"-L\" \"/home/ccheever/k-port/lanes/session-lead/scratch/target/debug/build/libsqlite3-sys/38ee7a2f56945940/out\" \"-L\" \"<sysroot>/lib/rustlib/x86_64-unknown-linux-gnu/lib\" \"-o\" \"/home/ccheever/k-port/lanes/session-lead/scratch/target/debug/build/exact-session/7572f0fc1b2f1459/out/build_why-7572f0fc1b2f1459\" \"-Wl,--gc-sections\" \"-pie\" \"-Wl,-z,relro,-z,now\" \"-Wl,--strip-debug\" \"-nodefaultlibs\"\n  = note: some arguments are omitted. use `--verbose` to show all linker arguments\n  = note: collect2: fatal error: ld terminated with signal 7 [Bus error], core dumped\n          compilation terminated.\n          \n\nerror: could not compile `exact-session` (test \"build_why\") due to 1 previous error\nwarning: build failed, waiting for other jobs to finish...\n"
+  },
+  "ok": false
+}

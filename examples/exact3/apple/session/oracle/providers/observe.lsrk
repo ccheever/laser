@@ -1,0 +1,32 @@
+// Preferences::load receives the plan's list-of-strings slot. Exercise
+// the actual UTF-8 values and wrong-shape input in settings/tests.rs.
+@export_abi
+pub fn test_apple_observe_list() -> bool:
+	facets fuel
+	var rows: FixedArray[u32,9]=fixed_new()
+	var stack: FixedArray[u32,3]=fixed_new()
+	var data: FixedArray[u8,64]=fixed_new()
+	var text: FixedArray[u8,32]=fixed_new()
+	var types: FixedArray[u32,14]=fixed_new()
+	var meta: FixedArray[u32,1]=fixed_new()
+	rows[0]=5
+	rows[1]=2
+	rows[3]=2
+	rows[5]=4
+	rows[6]=2
+	rows[7]=4
+	rows[8]=3
+	let n=obs_encode(rows: rows.as_slice(), text: b"\xf0\x9f\x8c\xb1day", edit stack: stack.as_mut_slice(), edit dst: data.as_mut_slice())
+	let want=b"[\"\xf0\x9f\x8c\xb1\",\"day\"]"
+	if n!=14 or not data.as_slice().eq_at(0,want): return false
+	if not apple_session_persist(size: as_u64(OBS_PERSIST_LIMIT)) or apple_session_persist(size: as_u64(OBS_PERSIST_LIMIT)+1): return false
+	types[0]=5
+	types[1]=1
+	types[4]=2
+	types[7]=2
+	var decoded: FixedArray[u32,9]=fixed_new()
+	if obs_decode(s: want, root: 0, observed: false, types: types.as_slice(), fields: types.as_slice().take(0), names: b"", edit rows: decoded.as_mut_slice(), edit text: text.as_mut_slice(), edit meta: meta.as_mut_slice())!=9: return false
+	for i in 0..<9:
+		if rows[i]!=decoded[i]: return false
+	if not text.as_slice().eq_at(0,b"\xf0\x9f\x8c\xb1day"): return false
+	return obs_decode(s: b"false", root: 0, observed: false, types: types.as_slice(), fields: types.as_slice().take(0), names: b"", edit rows: decoded.as_mut_slice(), edit text: text.as_mut_slice(), edit meta: meta.as_mut_slice())==0

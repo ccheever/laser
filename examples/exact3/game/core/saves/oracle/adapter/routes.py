@@ -86,4 +86,6 @@ fn chain_ids(r: crate::ks::GcSavesRoute) -> (Identity,Identity) {
 
 
 def adopt(s):
-    return s[:s.index('impl AdoptOutcome')] + Path(__file__).with_name('adoption.rs').read_text()
+    root=Path(__file__).parent
+    body=(root/'adoption.rs').read_text().replace('// DECLARATION_LOAN',(root/'declaration.rs').read_text())
+    return s[:s.index('impl AdoptOutcome')] + body

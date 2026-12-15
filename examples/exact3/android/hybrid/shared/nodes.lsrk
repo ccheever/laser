@@ -1,0 +1,76 @@
+// One retained bank per set. Word zero is the count, followed by
+// increasing unsigned IDs. Scratch for a union never aliases the bank.
+pub record AhNodeSet:
+	count: u32
+
+pub fn ah_nodes_create(edit bank: Slice[u32]) -> AhNodeSet:
+	requires bank.len>0
+	bank[0]=0
+	return AhNodeSet(count:0)
+
+pub fn ah_nodes_find(s: AhNodeSet,bank: Slice[u32],id: u32) -> u32:
+	facets fuel
+	requires s.count<bank.len
+	var lo: u32=0
+	var hi=s.count
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if bank[1+mid]<id: lo=mid+1
+		else: hi=mid
+	if lo<s.count and bank[lo+1]==id: return lo+1
+	return 0
+
+// Read the previous set and the ordered event permutation. Output
+// the union first and the old IDs second, for the delta encoder.
+pub fn ah_nodes_merge(s: AhNodeSet,bank,keys,order: Slice[u32],edit dst: Slice[u32]) -> u32:
+	facets fuel
+	requires s.count<bank.len
+	requires keys.len<=order.len
+	var old: u32=0
+	var i: u32=0
+	var n: u32=0
+	if dst.len<s.count: return 0xffffffff
+	while old<s.count or i<keys.len:
+		var id: u32=0
+		if i<keys.len:
+			if order[i]>=keys.len: return 0xffffffff
+			id=keys[order[i]]
+		if old<s.count and (i==keys.len or bank[old+1]<id):
+			id=bank[old+1]
+			old+=1
+		else:
+			i+=1
+		if n>0 and dst[n-1]==id: continue
+		if n>0 and dst[n-1]>id: return 0xffffffff
+		if n>=dst.len-s.count: return 0xffffffff
+		dst[n]=id
+		n+=1
+	for j in 0..<s.count: dst[n+j]=bank[j+1]
+	return n
+
+fn ah_nodes_member(bits: u32) -> bool:
+	return (bits&1)!=0
+
+// Establish the whole output size and ordering before the first edit.
+// Live IDs with a zero flag disappear on this commit, including reset.
+fn ah_nodes_replace(edit s: AhNodeSet,edit bank: Slice[u32],ids,flags: Slice[u32],accept: fn(u32) -> bool) -> bool:
+	facets fuel
+	if ids.len!=flags.len: return false
+	var count: u32=0
+	for i in 0..<ids.len:
+		if i>0 and ids[i-1]>=ids[i]: return false
+		if accept(flags[i]): count+=1
+	if count>=bank.len: return false
+	var at: u32=0
+	for i in 0..<ids.len:
+		if accept(flags[i]):
+			at+=1
+			bank[at]=ids[i]
+	bank[0]=count
+	s.count=count
+	return true
+
+pub fn ah_nodes_commit(edit s: AhNodeSet,edit bank: Slice[u32],ids,flags: Slice[u32]) -> bool:
+	facets fuel
+	requires s.count<bank.len
+	return ah_nodes_replace(edit s:,edit bank:,ids:,flags:,accept:ah_nodes_member)

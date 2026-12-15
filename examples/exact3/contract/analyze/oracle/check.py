@@ -52,7 +52,7 @@ expected={
     "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
     "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
 }
-assert snap=='006' and {p.name for p in base.glob('*.lsrk')}==set(expected)
+assert snap=='007' and {p.name for p in base.glob('*.lsrk')}==set(expected)
 if published.exists():
     assert snap==max(p.name for p in published.iterdir() if p.is_dir() and p.name.isdigit()), 'refresh vendor/base'
 for name,digest in expected.items():
@@ -98,7 +98,7 @@ for t in ['native64','wasm32']:
     msg=run(1,laser,'verify','ca.lsrk','--lean','--target='+t,log='verify-'+t)
     n,total=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',msg).groups())
     one[t]=dict(approved=n,residual=total-n)
-    if n<3232 or total-n>1229:
+    if n<3241 or total-n>1229:
         save()
         raise SystemExit(f'{t} Lean regression: {n} approved and {total-n} residual')
 build=[laser,'build','ca.lsrk','--release','--lean']
@@ -114,6 +114,8 @@ two['loan_probes']=sum(op!='10' for op,x,y in cases)*3
 two['wasm']=len(cases)
 def literal(v):
     return 'b"'+''.join('\\x%02x'%b for b in bytes.fromhex(v))+'"'
+from provider import consumer
+two['shared_analysis']=consumer(root, d, laser, cases, literal, run)
 extra_tests=private()
 with (d/'tests.lsrk').open('w') as f:
     f.write(src)

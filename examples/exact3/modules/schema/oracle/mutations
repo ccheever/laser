@@ -221,3 +221,5 @@ materialize	if tag>=50 and tag<=54:	if tag>=50 and tag<54:
 materialize	if kind==48:	if kind==47:
 materialize	single: false, edit dst: bits.as_mut_slice()	single: true, edit dst: bits.as_mut_slice()
 materialize	(tag==30 and col==4)	(tag==30 and col==3)
+add_sources	if shape==42: return schema_lease_replace	if shape==41: return schema_lease_replace
+declaration	let literals=s[9]==7	let literals=false

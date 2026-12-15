@@ -4,7 +4,7 @@ from pathlib import Path
 projections=("broad","bodies","geometry","mesh","convex")
 faults={"closest_normal":"None","source_normal":"None","source_patch":'Err(StepError::Invalid("triangle area"))',"local_xz":"[[0.;2];2]"}
 
-faults.update(extras="()",rediscovered="Some(false)",feature="0",source_contact="Patch::default()",record="()",ordered_parts="Vec::new()",in_window="false",all_parts=None,cold=None)
+faults.update(extras="()",rediscovered="Some(false)",feature="0",source_contact="Patch::default()",record="()",ordered_parts="Vec::new()",in_window="false",all_parts=None,cold=None,ordinary_active=None,ordinary_cold=None,ordinary_next=None,ordinary_discovery=None)
 
 def install(src,skip=False):
     spec=spec_from_file_location("bp_provider","broad/oracle/project.py")
@@ -20,7 +20,15 @@ def install(src,skip=False):
                 if marker not in data:continue
                 at=data.index("{",data.index(marker))+1
                 data=data[:at]+'if std::env::var("P3_FAULT").as_deref()==Ok("'+label+'"){return '+reply+';}'+data[at:]
-            if name=="walk":data=data.replace("let rows=", 'let active=active && std::env::var("P3_FAULT").as_deref()!=Ok("all_parts");let rows=')
+            if name=="walk":
+                for label,marker,reply in [
+                    ("all_parts","    let mut cursor=",'    let active=active && std::env::var("P3_FAULT").as_deref()!=Ok("all_parts");'),
+                    ("ordinary_active","        all_parts(a,b,plan.full_product)",'        let mut plan=plan;if std::env::var("P3_FAULT").as_deref()==Ok("ordinary_active"){plan.full_product=false;}'),
+                    ("ordinary_cold","        walk_result(group_bridge::p3_walk_cold",'        if std::env::var("P3_FAULT").as_deref()==Ok("ordinary_cold"){return None;}'),
+                    ("ordinary_discovery","        match group_bridge::p3_walk_rediscovered",'        if std::env::var("P3_FAULT").as_deref()==Ok("ordinary_discovery"){return Some(false);}'),
+                    ("ordinary_next","    item.present.then_some",'    if std::env::var("P3_FAULT").as_deref()==Ok("ordinary_next"){return None;}')]:
+                    assert data.count(marker)==1,label
+                    data=data.replace(marker,reply+"\n"+marker)
         return data
     d=src/"geometry"
     p=d/"source_mesh.rs"
@@ -32,9 +40,11 @@ def install(src,skip=False):
 
     p=src/"part_walk.rs"
     s=p.read_text()
-    p.write_text(s[:s.index("pub(crate) fn all_parts(")]+body("walk"))
+    p.write_text(s[:s.index("impl Walk for ()")]+body("walk"))
     p=src/"mesh_windows.rs"
     s=p.read_text()
+    s=s.replace("if self.digest != Some(d.shape_digest) {","if group_bridge::p3_walk_plan(true,self.digest!=Some(d.shape_digest),self.indexed,false,0).unwrap().load_grids {")
+    s=s.replace("super::step::all_parts(a, b, active && !indexed)", "super::step::all_parts(a,b,group_bridge::p3_walk_plan(true,false,self.indexed,active,indexed as u32).unwrap().full_product)")
     a=s.index("    fn record(")
     s=s[:a]+body("paths")+s[s.index("impl<I: Index> Fields<I> {",a):]
     s=s.replace("    paths: Vec<(u32, Aabb)>,","    paths: Vec<u32>,").replace("    extra: Vec<ManifoldKey>,","    extra: Vec<u64>,")

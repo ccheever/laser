@@ -1,0 +1,87 @@
+// Disabled and missed jobs call the selected operation exactly once.
+// A cache hit reuses the saved line list. Only a successful miss writes.
+pub record DtMemo:
+	request: u32
+	result: u32
+	phase: u32
+	cache: u32
+
+fn dt_memo_reuse(cached: u32) -> bool:
+	return cached!=0xffffffff
+
+fn dt_memo_disabled(cached: u32) -> bool:
+	return false
+
+fn dt_memo_once(module_id: u32, enabled: bool, cached: u32, accept: fn(u32) -> bool) -> DtMemo:
+	if accept(cached):
+		return DtMemo(request: 0xffffffff, result: cached, phase: 2, cache: 0)
+	if enabled: return DtMemo(request: module_id, result: 0xffffffff, phase: 1, cache: 1)
+	return DtMemo(request: module_id, result: 0xffffffff, phase: 1, cache: 0)
+
+pub fn dt_memo_start(module_id: u32, enabled: bool, cached: u32) -> DtMemo:
+	if enabled: return dt_memo_once(module_id:, enabled:, cached:, accept: dt_memo_reuse)
+	return dt_memo_once(module_id:, enabled:, cached:, accept: dt_memo_disabled)
+
+pub fn dt_memo_finish(edit state: DtMemo, success: bool, result: u32) -> bool:
+	requires state.phase<=3
+	if state.phase!=1: return false
+	state.result=result
+	state.request=0xffffffff
+	state.phase=2
+	if not success:
+		state.phase=3
+		state.cache=0
+	return true
+
+// Store the request until the selected job completes. IDs point to the
+// input case list and the interned job label. Only Lean builds first.
+pub record DtCommandJob:
+	tag: u32
+	cases: u32
+	label: u32
+	batch: u64
+	strict: u32
+	build_first: u32
+	script_errors: u32
+	expectation_errors: u32
+
+sum DtCommandKind:
+	Expansion
+	Lean
+	Lowering
+
+fn dt_job_scripts(script_errors: u32, expectation_errors: u32) -> bool:
+	return script_errors==0
+
+fn dt_job_corpus(script_errors: u32, expectation_errors: u32) -> bool:
+	return script_errors==0 and expectation_errors==0
+
+fn dt_job_checked(job: DtCommandJob, passed: bool, accept: fn(script_errors: u32, expectation_errors: u32) -> bool) -> bool:
+	return passed and accept(script_errors: job.script_errors, expectation_errors: job.expectation_errors)
+
+fn dt_job_dispatch(job: DtCommandJob, passed: bool, kind: DtCommandKind) -> bool:
+	match kind:
+		DtCommandKind.Expansion: return dt_job_checked(job:, passed:, accept: dt_job_scripts)
+		DtCommandKind.Lean: return dt_job_checked(job:, passed:, accept: dt_job_corpus)
+		DtCommandKind.Lowering: return dt_job_checked(job:, passed:, accept: dt_job_scripts)
+
+pub fn dt_expansion_job_finish(job: DtCommandJob, passed: bool) -> bool:
+	if job.tag!=0: return false
+	return dt_job_dispatch(job:, passed:, kind: DtCommandKind.Expansion)
+
+pub fn dt_expansion_job_start(cases: u32, label: u32, batch: u64, errors: u32) -> DtCommandJob:
+	return DtCommandJob(tag: 0, cases:, label:, batch: batch, strict: 0, build_first: 0, script_errors: errors, expectation_errors: 0)
+
+pub fn dt_lean_job_finish(job: DtCommandJob, passed: bool) -> bool:
+	if job.tag!=1: return false
+	return dt_job_dispatch(job:, passed:, kind: DtCommandKind.Lean)
+
+pub fn dt_lean_job_start(cases: u32, label: u32, expectations: u32, errors: u32) -> DtCommandJob:
+	return DtCommandJob(tag: 1, cases:, label:, batch: 64, strict: 0, build_first: 1, script_errors: errors, expectation_errors: expectations)
+
+pub fn dt_lowering_job_finish(job: DtCommandJob, passed: bool) -> bool:
+	if job.tag!=2: return false
+	return dt_job_dispatch(job:, passed:, kind: DtCommandKind.Lowering)
+
+pub fn dt_lowering_job_start(cases: u32, label: u32, errors: u32) -> DtCommandJob:
+	return DtCommandJob(tag: 2, cases:, label:, batch: 16, strict: 1, build_first: 0, script_errors: errors, expectation_errors: 0)

@@ -1,0 +1,57 @@
+from "types.lsrk" import G3Progress
+from "playing_slots.lsrk" import G3PlayingSlots, g3_playing_new, g3_playing_publish, g3_playing_find, g3_animation_lower
+
+@export_abi
+pub fn test_g3_playing_prefix() -> bool:
+	facets fuel
+	var s=g3_playing_new()
+	var rows: FixedArray[u64,6]=fixed_new()
+	rows[0]=0
+	rows[1]=7
+	rows[2]=200
+	rows[3]=4294967295
+	rows[4]=100
+	rows[5]=99
+	if s.active!=0 or s.scopes!=0 or s.words!=0: return false
+	if g3_playing_find(state: s, rows: rows.as_slice(), slot: 0): return false
+	let change=G3Progress(status: 0, detail: 1, completed: 4, remaining: 3)
+	if not g3_playing_publish(edit state: s, next: change, capacity: 4, words: 6): return false
+	if s.active!=4 or s.scopes!=3 or s.words!=6: return false
+	if not g3_playing_find(state: s, rows: rows.as_slice(), slot: 0): return false
+	if not g3_playing_find(state: s, rows: rows.as_slice(), slot: 7): return false
+	if not g3_playing_find(state: s, rows: rows.as_slice(), slot: 0xffffffff): return false
+	if g3_playing_find(state: s, rows: rows.as_slice(), slot: 100): return false
+	if g3_playing_find(state: s, rows: rows.as_slice(), slot: 6): return false
+	let remove=G3Progress(status: 0, detail: 2, completed: 2, remaining: 1)
+	if not g3_playing_publish(edit state: s, next: remove, capacity: 6, words: 7): return false
+	return not g3_playing_find(state: s, rows: rows.as_slice(), slot: 200) and s.words==2
+
+@export_abi
+pub fn test_g3_playing_refusal() -> bool:
+	var s=G3PlayingSlots(active: 1, scopes: 1, words: 2)
+	let change=G3Progress(status: 0, detail: 1, completed: 4, remaining: 3)
+	if g3_playing_publish(edit state: s, next: change, capacity: 3, words: 6): return false
+	if g3_playing_publish(edit state: s, next: change, capacity: 4, words: 5): return false
+	let stale=G3Progress(status: 2, detail: 0, completed: 0, remaining: 0)
+	if g3_playing_publish(edit state: s, next: stale, capacity: 4, words: 6): return false
+	let huge=G3Progress(status: 0, detail: 0, completed: 4294967296, remaining: 0)
+	if g3_playing_publish(edit state: s, next: huge, capacity: 4, words: 6): return false
+	let wide=G3Progress(status: 0, detail: 0, completed: 0, remaining: 4294967296)
+	if g3_playing_publish(edit state: s, next: wide, capacity: 4, words: 6): return false
+	return s.active==1 and s.scopes==1 and s.words==2
+
+@export_abi
+pub fn test_g3_playing_stride() -> bool:
+	facets fuel
+	var rows: FixedArray[u64,6]=fixed_new()
+	rows[0]=10
+	rows[1]=5
+	rows[2]=16
+	rows[3]=9
+	rows[4]=300
+	rows[5]=1
+	if g3_animation_lower(rows: rows.as_slice(), n: 4, stride: 2, key: 10)!=0xffffffff: return false
+	if g3_animation_lower(rows: rows.as_slice(), n: 3, stride: 2, key: 10)!=0: return false
+	if g3_animation_lower(rows: rows.as_slice(), n: 3, stride: 2, key: 16)!=1: return false
+	if g3_animation_lower(rows: rows.as_slice(), n: 3, stride: 2, key: 17)!=2: return false
+	return g3_animation_lower(rows: rows.as_slice(), n: 3, stride: 2, key: 301)==3

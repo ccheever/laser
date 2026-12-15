@@ -1,0 +1,21 @@
+pub fn test_web_lower_verify_escape() -> bool:
+	facets fuel
+	let value=b"\x00\x01\x09\x0a\x0d\x1b\x7f\xc2\x80\xcc\x81\xe2\x80\x8b\xf0\x9f\x99\x82\x22\x5c'"
+	let expected=b"\"\\0\\u{1}\\t\\n\\r\\u{1b}\\u{7f}\\u{80}\\u{301}\\u{200b}\xf0\x9f\x99\x82\\\"\\\\'\""
+	var dst: FixedArray[u8,128]=fixed_new()
+	if web_lower_debug_string(s: value, pos: 0, edit dst: dst.as_mut_slice())!=as_i64(expected.len): return false
+	if not dst.as_slice().eq_at(0,expected): return false
+	if web_lower_debug_string(s: value, pos: 0, edit dst: dst.as_mut_slice().take_mut(expected.len-1))!=-1: return false
+	return web_lower_debug_string(s: b"\xff", pos: 0, edit dst: dst.as_mut_slice())==-2
+
+pub fn test_web_lower_verify_closed() -> bool:
+	facets fuel
+	var spans: FixedArray[u32,4]=fixed_new()
+	spans[1]=1
+	spans[2]=1
+	spans[3]=1
+	var dst: FixedArray[u8,64]=fixed_new()
+	let want=b"fail-closed unknown: unvalidated web bodies [\"a\", \"b\"]"
+	if web_lower_verify_header(artifact: b"x", actual: b"x", recipe: b"", expected: b"", closed: true, text: b"ab", unknown: spans.as_slice(), edit dst: dst.as_mut_slice())!=as_i64(want.len): return false
+	if not dst.as_slice().eq_at(0,want): return false
+	return web_lower_verify_header(artifact: b"x", actual: b"x", recipe: b"", expected: b"", closed: false, text: b"ab", unknown: spans.as_slice(), edit dst: dst.as_mut_slice())==0

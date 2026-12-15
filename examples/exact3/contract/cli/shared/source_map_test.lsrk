@@ -1,0 +1,41 @@
+from "shared.lsrk" import CliSourceMap
+from "source_map.lsrk" import CliNameSource, cli_map_create, cli_map_find, cli_map_commands, cli_map_relocate
+
+pub fn test_cli_map_commands() -> bool:
+	facets no_gc, fuel
+	var names: Arena[CliNameSource]=arena_new(0)
+	var calls: Arena[u32]=arena_new(0)
+	if not names.push(CliNameSource(generated: 4,authored: 5)): return false
+	if not names.push(CliNameSource(generated: 3,authored: 4)): return false
+	if not calls.push(4) or not calls.push(4) or not calls.push(3) or not calls.push(7): return false
+	if not cli_map_commands(edit calls:,sources: names,first: 1): return false
+	if not cli_map_commands(edit calls:,sources: names,first: 4): return false
+	return calls.at(0)==4 and calls.at(1)==5 and calls.at(2)==4 and calls.at(3)==7
+
+pub fn test_cli_map_snapshots() -> bool:
+	facets no_gc, fuel
+	var maps: Arena[CliSourceMap]=arena_new(0)
+	let top: u32=4294967294
+	let none: u32=4294967295
+	if cli_map_find(maps:,sites: 0,graph: 0)!=none: return false
+	for i in 0..<4:
+		var w: u32=0
+		var a: u32=0
+		var t: u32=0
+		if i==1: w=1
+		if i==2: a=none
+		if i==3: t=1
+		if not cli_map_create(edit maps:,sites: top,sources: top,snapshot: top,graph: top,streams: 4,collection: 6,widgets: w,activities: a,watch: t,notfound: i==1): return false
+		let row=maps.at(i)
+		if row.sites!=top or row.sources!=top or row.graph_base!=top or row.event_streams!=4 or row.collection!=6: return false
+		if (row.wrote_notfound==1)!=(i==1) or (row.wrote_notfound==0)==(i==1): return false
+		if (i==0 and row.snapshot_input!=none) or (i>0 and row.snapshot_input!=top): return false
+	if cli_map_create(edit maps:,sites: 4,sources: 1,snapshot: none,graph: 10,streams: 4,collection: 6,widgets: 1,activities: 0,watch: 0,notfound: false): return false
+	if maps.len!=4 or cli_map_find(maps:,sites: top,graph: top)!=0: return false
+	if cli_map_find(maps:,sites: 1,graph: top)!=none or cli_map_find(maps:,sites: top,graph: 1)!=none: return false
+	if cli_map_relocate(edit maps:,index: 1,expected: top,relocated: 0,success: false): return false
+	if cli_map_relocate(edit maps:,index: 1,expected: top,relocated: none,success: true): return false
+	if cli_map_relocate(edit maps:,index: 1,expected: 0,relocated: 5,success: true): return false
+	if not cli_map_relocate(edit maps:,index: 1,expected: top,relocated: 0,success: true): return false
+	if not cli_map_relocate(edit maps:,index: 2,expected: top,relocated: top,success: true): return false
+	return maps.at(0).sources==top and maps.at(1).sources==0 and maps.at(1).graph_base==top and maps.at(1).snapshot_input==top

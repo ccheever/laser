@@ -1,0 +1,16 @@
+digest 9443c0fe5144d2fe
+round 0 churn 30063888 refuse 1501754 poison 7469112
+round 1 churn 28423836 refuse 1323717 poison 9978148
+round 2 churn 27451006 refuse 1209055 poison 7213498
+round 3 churn 26618837 refuse 1175635 poison 6898796
+round 4 churn 27631036 refuse 1290287 poison 7433288
+round 5 churn 27382964 refuse 1482525 poison 7018836
+round 6 churn 28216775 refuse 1528785 poison 8020469
+round 7 churn 34248439 refuse 1766732 poison 13531431
+round 8 churn 33574357 refuse 1556487 poison 12714505
+round 9 churn 35533808 refuse 1679612 poison 12463338
+round 10 churn 34714239 refuse 1184348 poison 7156212
+round 11 churn 26938226 refuse 1185139 poison 7006347
+round 12 churn 26868592 refuse 1199089 poison 7196002
+round 13 churn 28880041 refuse 1161333 poison 7272146
+round 14 churn 27877747 refuse 1181223 poison 7139988

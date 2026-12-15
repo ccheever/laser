@@ -34,7 +34,8 @@ pub fn la_txn_undo_program(tag: u64, parent,observed,root: bool) -> u64:
 
 // An eviction has already finished uncounting its live ancestors.
 @export_abi
-pub fn la_txn_evict_program() -> u64:
+pub fn la_txn_evict_program(patched: bool) -> u64:
+	if not patched: return 0x07060504
 	return 0x1007060504
 
 // Selection of sibling list for wide-order credit. 1 current parent,

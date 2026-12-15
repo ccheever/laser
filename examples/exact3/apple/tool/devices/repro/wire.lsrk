@@ -1,0 +1,4 @@
+// A server that received no requests cannot establish cancellation.
+pub fn test_repro_wire() -> bool:
+	facets fuel
+	return not at_devices_wire(s: b"[]", received: 0, aborted: 0)

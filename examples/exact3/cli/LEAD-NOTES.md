@@ -77,3 +77,41 @@ No new group directory or request was present at b6a8643bd in the
 12:12 Pacific check. The lead claimed release in 62ed2f9d1 and kept
 all published path assignments. Dev, feedback, launch and process
 are still open.
+
+## admission
+
+Import `XcliAdmissionContext`, `xcli_context`, `xcli_context_bind`,
+`xcli_context_find` and `xcli_context_call` from
+`shared/admission_context.lsrk` as the sibling `admission_context.lsrk`.
+The join stages the original file. Keep the Plan, SourceMap and cwd
+loans at the foreign boundary. Use `xcli_admit_style` for the suffix
+and full node number, then `xcli_context` in place of the missing vs
+refusal branch and key dispatch in ranges_for_key. Bind with
+`xcli_admit_lookup` and use find for node bindings. Use call in place
+of the two call_sites closures. An explicitly listed empty set suppresses
+key search for missing constructs, while a refusal searches by key.
+
+Import `xcli_authored_find` from `shared/admission_ranges.lsrk`
+as the sibling `admission_ranges.lsrk`. It replaces the compiled_sources
+BTreeMap and the authored span set in mapped_ranges and ranges_for_key.
+The caller supplies provider ordinals in load order and receives point
+and text ordinals. Preserve the ordered mode for tool names and
+translation calls. See `admission/context.lsrk` for the joined consumer.
+
+The consumer in admission/context.lsrk removes the context dependency from `cli/src/ops/check_admit.rs`
+(426) and `cli/src/ops/check.rs` (417). The consumer passed
+264 whole-plan cases and eight skip or replacement checks. See the
+focused results in admission/context-comparison.json. The group still
+owns callback collection in check.rs.
+
+## release
+
+Use the same sibling `shared/admission_context.lsrk` through the
+admission group. Feed the mapped plan and source loans and the actual
+target host to its query. For `refusal_ranges` use missing=false.
+Use the same source and range storage through `xcli_admit_ranges`. It
+calls `xcli_authored_find` in `shared/admission_ranges.lsrk`.
+Do not recreate the clipboard predicate or rebuild an index of authored
+sites in release. This removes one dependency from
+`cli/src/ops/release.rs` (1,156). Its packaging and provider seams
+remain separate.

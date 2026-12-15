@@ -130,7 +130,9 @@ run('rustc','--edition=2024',oracle/'replay.rs','-L','.','-l','static=term','-o'
 native = run('./replay','plans.txt','generated.txt',log='replay')
 sites = int(native.splitlines()[-1].split()[0])
 wasm = run('node',oracle/'wasm.js','term.wasm',oracle/'limits.txt','plans.txt','generated.txt',log='wasm-replay')
-assert wasm.strip()==f'{sites} Wasm sites'
+wasm_match = re.fullmatch(r'(\d+) Wasm sites, (\d+) capacity refusals retried',wasm.strip())
+assert wasm_match and int(wasm_match[1])==sites, wasm
+retried = int(wasm_match[2])
 # R8: K's trunc, floor, ceil and fmod (base/libm 006) against the libm
 # crate 0.2.16 on edge pairs and a million seeded pairs. Differences of
 # the platform library from libm are recorded, never used as expected.
@@ -163,7 +165,7 @@ env['TMPDIR'] = str(work)
 commands.append('python3 -B term/oracle/mutate.py $K_WORK/mutations (kmutate --max 40 --jobs 3 --seed 1254 per file; survivors rerun under cargo test -p contract-lower)')
 ev['rung2'] = dict(commands=commands[:],targeted_refusals=targeted,generated=generated,libm=math_rows,
                    generated_sample=len(sample.splitlines()),limits=len(limits.splitlines()),plans=len(raw.splitlines()),
-                   sites_per_native_and_wasm=sites,three_arm_tests=count,
+                   sites_per_native_and_wasm=sites,wasm_capacity_refusals_retried=retried,three_arm_tests=count,
                    three_arm_plans=count-len(limits.splitlines())-(oracle/'private.lsrk').read_text().count('pub fn test_'),
                    mutations=rows,seeded=sum(sum(c.values()) for c in rows.values()),
                    refused=sum(v for c in rows.values() for k,v in c.items() if k not in ('SURVIVED','equivalent')),

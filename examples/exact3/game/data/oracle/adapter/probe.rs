@@ -236,6 +236,26 @@ fn main() {
         }
     );
     println!("{}", DecodeError::End { at: usize::MAX });
+    // Names along caller paths, through options deeper than the wire
+    // limit, repeated items, variants and past a leaf.
+    let mut named = rec.clone();
+    named.fields[0].name = "first";
+    let mut deep = Shape::Record(named.clone());
+    for _ in 0..70 {
+        deep = Shape::Option(Box::new(deep));
+    }
+    let tag = named.fields[0].tag;
+    let listed = Shape::Seq(Box::new(Shape::Record(named.clone())), Cap::NONE);
+    for (s, path) in [
+        (&deep, vec![tag]),
+        (&deep, vec![tag, 9, tag]),
+        (&listed, vec![0, tag]),
+        (&Tagged::shape(), vec![5, 7]),
+        (&Tagged::shape(), vec![6, 7]),
+        (&Shape::U8, vec![]),
+    ] {
+        println!("path {:?} {}", path, s.path_names(&path));
+    }
     std::panic::set_hook(Box::new(|_| {}));
     let p = std::panic::catch_unwind(|| Writer::new().len(limit + 1)).unwrap_err();
     println!("{}", p.downcast_ref::<String>().unwrap());

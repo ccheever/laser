@@ -18,6 +18,7 @@ run 0 python3 ../../base/refresh.py vendor/base/006
 run 0 bash oracle/harvest.sh
 run 1 bash oracle/build.sh
 run 1 bash oracle/full.sh
+run 1 bash oracle/base_case.sh
 run 0 python3 oracle/parts.py harvest
 run 2 "$LASER" test "$S/partv.lsrk"
 run 2 python3 oracle/mutate.py "$S/partv.lsrk" oracle/parts.tsv
@@ -49,6 +50,10 @@ run 2 python3 oracle/mutate.py "$S/replay.lsrk" oracle/mutations.tsv
 run 1 rustc -O --edition=2021 oracle/native.rs -L "$S" -l static=rd -o "$S/replay"
 run 1 "$S/replay" "$S/harvest/reader.bin"
 run 3 bash oracle/adapter/run.sh
+# The native writer's own tests as the dependent that reaches the native reader (finding 4).
+run 3 bash oracle/adapter/host.sh
+# R9: each route answered wrongly by K must fail the integrated tests.
+run 3 bash oracle/adapter/r9.sh
 bash oracle/seedcheck.sh
 run 3 bash oracle/adapter/hourly.sh
 run 1 bash oracle/hourly.sh

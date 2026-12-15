@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+shared/archive/xtc_archive.lsrk	13	1	or	and	refused	1	if width!=64 or offset>bytes.len or width>bytes.len-offset: return false
+shared/archive/xtc_archive.lsrk	13	1	!=	==	refused	1	if width!=64 or offset>bytes.len or width>bytes.len-offset: return false
+shared/archive/xtc_archive.lsrk	27	1	!=	==	refused	1	if row.length==0 or row.data!=0 or row.files!=0: return false
+shared/archive/xtc_archive.lsrk	27	1	==	!=	refused	1	if row.length==0 or row.data!=0 or row.files!=0: return false
+shared/archive/xtc_archive.lsrk	33	1	and	or	refused	1	requires data>0 and files>0
+shared/archive/xtc_archive.lsrk	35	1	row.data!=data or row.files!=files	false	refused	1	if row.data!=data or row.files!=files: return false

@@ -8,8 +8,12 @@
         loop{
             match ab_bridge::ab_bind_cells(bytes,&names,&offsets,&mut slots,&mut cells,&mut state).unwrap(){
                 0=>break,
-                1=>return Err("invalid baked picture".into()),
-                2=>return Err(format!("frame {} ({}): missing baked rectangle",state[0],self.frames[state[0]as usize].name)),
+                1=>return Err(sprite_reason(27,"",&[0;14])),
+                2=>{
+                    let mut detail=[0;14];
+                    detail[3]=state[0];
+                    return Err(sprite_reason(28,&self.frames[state[0]as usize].name,&detail));
+                }
                 254=>slots.resize(state[0]as usize,0),
                 _=>unreachable!(),
             }

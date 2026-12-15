@@ -1,0 +1,5 @@
+// Smallest lower_checked request with an optional navigation result.
+// The owner needs to return an Entry handle and fill error/forward bits.
+from "types.lsrk" import WebExprScope
+fn web_lower_repro_navigation(scope: WebExprScope, code: u32, edit facts: Slice[u32]) -> u32:
+	return web_expr_lower_checked(scope:, code:, edit facts:)

@@ -1,30 +1,26 @@
 """Count unfiltered Cargo summaries separately from libtest children."""
-from collections import Counter
 import re
 
 
 def totals(stdout):
-    rows=re.findall(
-        r"^test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored; "
-        r"\d+ measured; (\d+) filtered out;", stdout,re.M)
-    full=[row for row in rows if row[-1]=="0"]
-    children=[row for row in rows if row[-1]!="0"]
-    keys=("passed","failed","ignored")
-    def sum_rows(group):
-        return {key:sum(int(row[i]) for row in group) for i,key in enumerate(keys)}
+    # A child can print between a parent's name and the end of its line.
+    # Use the failure list immediately before each summary for names.
+    summary = (r"^test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored; "
+               r"\d+ measured; (\d+) filtered out;")
+    rows = re.findall(summary, stdout, re.M)
+    lists = re.findall(r"^failures:\n((?:[ \t]+[^\n]+\n)+)\n" + summary, stdout, re.M)
 
-    result=sum_rows(full)
-    failed=re.compile(r"^test (.*?) \.\.\. FAILED$",re.M)
-    names=Counter(failed.findall(stdout))
-    if children:
-        # A passing child may print directly. A failing child's libtest
-        # output is also captured in the parent failure diagnostics.
-        child=sum_rows(children)
-        blocks=re.findall(r"\nfailures:\n.*?test result: FAILED[^\n]*",stdout,re.S)
-        child["cases_failed"]=sorted(failed.findall("\n".join(blocks)))
-        assert child["failed"]==len(child["cases_failed"])
-        names.subtract(child["cases_failed"])
-        result["nested"]=child
-    result["cases_failed"]=sorted(names.elements())
-    assert result["failed"]==len(result["cases_failed"])
+    def collect(nested):
+        group = [r for r in rows if (r[-1] != "0") == nested]
+        keys = ("passed", "failed", "ignored")
+        result = {k: sum(int(r[i]) for r in group) for i, k in enumerate(keys)}
+        names = [name.strip() for row in lists if (row[-1] != "0") == nested
+                 for name in row[0].splitlines()]
+        assert result["failed"] == len(names)
+        result["cases_failed"] = sorted(names)
+        return result
+
+    result = collect(False)
+    if any(row[-1] != "0" for row in rows):
+        result["nested"] = collect(True)
     return result
