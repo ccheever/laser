@@ -220,3 +220,34 @@ time was 6,112,607 ns for Rust and 5,331,228 ns for K, with a median
 peak of 21,045,248 bytes in each process. The same workload has moved
 substantially between samples on the shared host. The baseline is local
 to that operation and is insufficient to infer step throughput.
+
+## Body assembly
+
+The mass observer found a signed-zero difference in the initial native
+projection. Writing inertia or centre components through a helper for
+canonical world rows erased a negative zero. The mass adapter now
+copies the components directly. For the motion projection, a target
+that is equal after rigid pose validation is absent. A differing endpoint
+may still have zero instantaneous angular rate. This is why the
+endpoint-movement flag stays separate from the spin in the frame.
+
+Two mistakes in the first body corpus survived targeted changes.
+Replacing the component mask for diagonal locks with a normalized
+cross product still worked for unit axes. A diagonal of two values
+near 1e-30 makes the product disappear. The component mask still
+keeps both axes. Conversely, in the matrix with diagonal (1,1,1)
+and yz equal to one, the xy minor is nonsingular but the full matrix
+is singular. The z coordinate is coupled to y. Solving just the xy
+block would silently release that oblique lock. The new cases cover
+all three permutations and a negative determinant.
+
+The initial triangle shadow survey timed out after 600 seconds when a
+mutant visited the node after the cluster end. The test now lends the
+exact sealed node store. That change makes the read past its end fail
+immediately. Additional near-corner fixtures and a rotated-frame search
+target the other surviving branches. To find the rounding cases, compare
+the original query with an extra projected segment axis and then with
+the node screen removed. Start from an orthogonal frame rotated around
+all three axes, and move a small box far along its normal. The stored
+binary32 components, re-observed by Rust, capture the resulting error in
+the projection even though the exact arithmetic tests are redundant.

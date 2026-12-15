@@ -1,0 +1,98 @@
+// Each input row contains a frame, pose, sensor flag, start and count.
+// The range borrows a sealed hull or mesh. The scratch owner lends ten
+// words per input and can recycle them immediately after publication.
+fn p3_part_frame(rows: Slice[u32], i: u32) -> P3ConvexFrame:
+	return P3ConvexFrame(tag: rows[i], radius: pc_f(src: rows, i: i+1), half: pc_vec(src: rows, i: i+2), centre: pc_vec(src: rows, i: i+5), x: pc_vec(src: rows, i: i+8), y: pc_vec(src: rows, i: i+11), z: pc_vec(src: rows, i: i+14))
+
+fn p3_mass_scale(reach: f32) -> i32:
+	facets fuel
+	if not (reach>0.0 and gm_finite(reach)): return 0
+	let power=gm_floor(gm_log2(reach))
+	if power>60.0: return -60
+	if power< -60.0: return 60
+	return 0-%f64_to_i32_sat(f32_to_f64(power))
+
+fn p3_unscale(x: f32, exponent: i32) -> f32:
+	let factor=f64_from_bits(as_u64(as_u32(exponent+%1023))<<52)
+	return f64_to_f32(f32_to_f64(x)*factor)
+
+fn p3_part_moment(rows, stores: Slice[u32], i: u32, scale: f32) -> P3GeoMoment:
+	facets fuel
+	let frame=p3_part_frame(rows:, i:)
+	let store=stores.tail(rows[i+28]).take(rows[i+29])
+	var m=p3_geo_mass(frame:, s: store, scale:)
+	if not m.present: return m
+	let t=gm_v3_scale(a: pc_vec(src: rows, i: i+17), k: scale)
+	let q=pc_quat(src: rows, i: i+20)
+	let at=GMPose(t:, q:, s: pc_vec(src: rows, i: i+24))
+	m.value.centre=gm_transform(p: at, point: m.value.centre)
+	m.value.inertia=p3_world_inv_inertia(q:, local: m.value.inertia)
+	return m
+
+fn p3_save_solid(edit tmp: Slice[u32], i: u32, m: P3VolumeMoment) -> u32:
+	tmp[i]=f32_to_bits(m.volume)
+	let j=p3_convex_store(edit dst: tmp, at: i+1, v: m.centre)
+	let s=m.inertia
+	let k=p3_convex_store(edit dst: tmp, at: j, v: GMV3(x: s.xx, y: s.yy, z: s.zz))
+	return p3_convex_store(edit dst: tmp, at: k, v: GMV3(x: s.xy, y: s.xz, z: s.yz))
+
+fn p3_sum_inertia(tmp: Slice[u32], count: u32, centre: GMV3) -> P3Sym:
+	facets fuel
+	var total=p3_zero_inertia()
+	for j in 0..<count:
+		let i=j*10
+		let volume=pc_f(src: tmp, i:)
+		let shift=gm_v3_sub(a: pc_vec(src: tmp, i: i+1), b: centre)
+		let x=shift.x
+		let y=shift.y
+		let z=shift.z
+		let d=P3Sym(xx: y*y+z*z, yy: x*x+z*z, zz: x*x+y*y, xy: -x*y, xz: -x*z, yz: -y*z)
+		let a=pc_vec(src: tmp, i: i+4)
+		let b=pc_vec(src: tmp, i: i+7)
+		let local=P3Sym(xx: a.x, yy: a.y, zz: a.z, xy: b.x, xz: b.y, yz: b.z)
+		let sum=p3_geo_plus(a: local, b: p3_geo_scale(m: d, k: volume))
+		total=p3_geo_plus(a: total, b: sum)
+	return total
+
+@export_abi
+fn p3_automatic_mass(rows, stores: Slice[u32], density: f32, edit tmp: Slice[u32]) -> P3MassResult:
+	facets fuel
+	let empty=P3Mass(centre: gm_v3_zero(), inv_mass: 0.0, inverse: p3_zero_inertia())
+	let n=rows.len/30
+	if rows.len%30!=0 or n>tmp.len/10: return P3MassResult(status: 18, value: empty)
+	var reach: f32=0.0
+	for j in 0..<n:
+		let i=j*30
+		let s=stores.tail(rows[i+28]).take(rows[i+29])
+		let size=p3_geo_size(frame: p3_part_frame(rows:, i:), s:, centre: gm_v3_zero())
+		let distance=gm_v3_length(pc_vec(src: rows, i: i+17))+size.total
+		reach=gm_max(a: reach, b: distance)
+	let k=p3_mass_scale(reach)
+	let scale=p3_unscale(x: 1.0, exponent: k)
+	var volume: f32=0.0
+	var weighted=gm_v3_zero()
+	var count: u32=0
+	for j in 0..<n:
+		let i=j*30
+		if rows[i+27]!=0: continue
+		let solid=p3_part_moment(rows:, stores:, i:, scale:)
+		if not solid.present: continue
+		let m=solid.value
+		let end=p3_save_solid(edit tmp:, i: count*10, m:)
+		count=count+1
+		volume=volume+m.volume
+		weighted=p3_convex_along(a: weighted, d: m.centre, t: m.volume)
+	if count==0: return P3MassResult(status: 0, value: empty)
+	let centre=gm_v3_div(a: weighted, k: volume)
+	let inertia=p3_sum_inertia(tmp:, count:, centre:)
+	let mass=p3_unscale(x: density*volume, exponent: -3*%k)
+	if not gm_finite(mass) or not (mass>0.0): return P3MassResult(status: 11, value: empty)
+	let r=p3_invert(p3_geo_scale(m: inertia, k: density))
+	if r.status!=0: return P3MassResult(status: r.status, value: empty)
+	let a=r.value
+	let e=5*%k
+	let inverse=P3Sym(xx: p3_unscale(x: a.xx, exponent: e), yy: p3_unscale(x: a.yy, exponent: e), zz: p3_unscale(x: a.zz, exponent: e), xy: p3_unscale(x: a.xy, exponent: e), xz: p3_unscale(x: a.xz, exponent: e), yz: p3_unscale(x: a.yz, exponent: e))
+	if not p3_finite_sym(inverse): return P3MassResult(status: 12, value: empty)
+	let local=gm_v3_div(a: centre, k: scale)
+	if not gm_finite3(local): return P3MassResult(status: 1, value: empty)
+	return P3MassResult(status: 0, value: P3Mass(centre: p3_canonical_vec(local), inv_mass: 1.0/mass, inverse:))

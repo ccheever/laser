@@ -38,6 +38,9 @@ def sample(adapter=None,skip=False):
     module=(harness/"module").read_text().split("/")[0].split(".")[0]
     with (src/"lib.rs").open("a") as f:
         f.write('\npub fn run_observer() { '+module+'::observe_for_k() }\n')
+    if name=="bodies":
+        authored=src/"authored.rs"
+        authored.write_text(authored.read_text().replace("fn invert(","pub(super) fn invert("))
     if name=="geometry":
         queries=src/"geometry/query_shapes.rs"
         queries.write_text(queries.read_text().replace("    fn query_core(","    pub(super) fn query_core("))
@@ -109,7 +112,7 @@ def wasm(code,negative=False):
 
 def check():
     from collections import Counter
-    assert sys.argv[2:] in ([],["audit"],["cases"])
+    assert sys.argv[2:] in ([],["audit"],["cases"],["verify"])
     probe=(harness/"replay.lsrk").read_text()
     if name=="packs":
         helper=Path("rows/oracle/replay.lsrk").read_text()
@@ -146,6 +149,10 @@ def check():
         assert j["ok"] and j["lean_certify_ok"]
         n=j["lean_approved_sites"]
         evidence[target]=dict(approved=n,residual=j["lean_total_sites"]-n)
+    if sys.argv[2:]==["verify"]:
+        evidence["mode"]="verify"
+        (group/"evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+        return
     run(laser,"build",name+".lsrk","--release","--lean","--emit-abi","abi")
     run("clang","-std=c11","-O3","-ffp-contract=off","-c",f"abi/{name}.c","-o","group.o")
     run("ar","rcs","libgroup.a","group.o")
