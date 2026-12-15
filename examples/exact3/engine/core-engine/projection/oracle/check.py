@@ -58,7 +58,10 @@ def order_tests():
     return tests
 
 def source():
-    return '\n'.join(P(f).read_text() for f in P('join.list').read_text().splitlines())
+    return join(P('join.list').read_text().splitlines())
+
+def join(files):
+    return '\n'.join(line for f in files for line in P(f).read_text().splitlines() if not line.startswith('from "'))
 
 def build(text, report):
     path = work/'projection.lsrk'
@@ -138,6 +141,10 @@ def walk_tests():
     return text
 
 def suites():
+    yield 'gaps',join(['vendor/base/007/text.lsrk','order.lsrk','structure.lsrk','candidate.lsrk','gaps.lsrk']),P('oracle/gaps_test.lsrk').read_text(),{
+        'heavy':('weights[i]=1+as_u64(came)','weights[i]=1'),
+        'gap':('a!=before or b!=after','a!=before and b!=after'),
+        'event':('if created[part+j]==0','if created[part+j]!=0')}
     yield 'candidate',P('vendor/base/007/text.lsrk').read_text()+'\n'+P('candidate.lsrk').read_text(),P('oracle/candidate_test.lsrk').read_text(),{
         'menu':('dst[i]=58','dst[i]=59'),
         'changed':('a==b or ((a|b)', 'a!=b or ((a|b)'),
@@ -173,6 +180,8 @@ def generate():
     b=pub.index('                insert(sides, exact_scene::MenuCommand',a)
     original='fn original_spec(menu_placement:&str,key_shortcuts:&str,title:&str)->String{'+pub[a:b]+'spec}'
     generated=P('oracle/generated.rs').read_text()+P('oracle/candidate.rs').read_text()+original
+    private=(src/'publication/structure.rs').read_text()
+    generated+='\n'+private[private.index('fn heaviest_increasing('):]+'\n'+P('oracle/gaps.rs').read_text()
     (work/'generated.rs').write_text(generated)
 
 def main():
@@ -207,7 +216,9 @@ def main():
     build(source(),report['rungs'][1])
     generate()
     run('rustc','--edition=2021','-Awarnings','-O','generated.rs','-L','abi','-lstatic=projection','-o','generated',cwd=work)
-    count=int(run('./generated',cwd=work))
+    count,structural=map(int,run('./generated',cwd=work).split())
+    assert structural>0
+    report['generated_reorders']=structural
     assert count>=1000000
     report['byte_ranges_per_entry']=count
     report['vectors']={name:len(rows(name)) for name in ['order','flags','image','splice','change','walk']}

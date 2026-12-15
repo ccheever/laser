@@ -50,5 +50,5 @@ fn main() {
         projection_candidate(i as usize,i as u32 ^ 0x6a44,data);
         count+=1;
     }
-    println!("{count}");
+    println!("{count} {}",check_gaps());
 }

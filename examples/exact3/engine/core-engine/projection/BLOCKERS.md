@@ -123,3 +123,27 @@ publication.lsrk: K line 4: public record fields require a fixed-width integer, 
 The 1,497 lines are held back from whole-file credit. They include
 implemented portions. This diagnostic concerns direct borrowing.
 Neither this nor the other repros rules out an integration based on IDs.
+
+### publication/structure.rs (1,372 assigned lines)
+
+The missing capability is one move of a fresh row arena into the held
+scene owner on acceptance. Built::install transfers spliced items and
+their typed side stores, including nested payloads that keep their
+storage. Caller edits in K are possible within one call. Returning a
+borrowed arena for the next owner is rejected. The suggested consuming
+parameter spelling also fails at the K parser. These two files isolate
+the distinction at 335a4d45. Run laser check from repro/.
+
+```text
+check structure.lsrk: FAILED (2.81 ms, 1 diags, 0/0 checks deleted)
+  [LSR1012] Error line 3:2 (132..143): cannot move caller-owned parameter `rows`
+    hint: Declare the parameter `move` to take ownership.
+structure_move.lsrk: K line 2: expected parameter or edit parameter
+```
+
+The K planner owns the candidate order and sends ranges and indices
+back to the existing published table owner. Host code still gathers
+the live mounts and applies transfers, staged numbers and typed native
+updates. A shared K owner accepting pool handles could close this gap
+without arena-valued exports. Its absence holds the entire row below
+complete, including the algorithms already ported.

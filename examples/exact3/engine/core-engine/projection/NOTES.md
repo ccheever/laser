@@ -32,3 +32,9 @@ width_bits, height_bits, children_offset and children_count (all u32)
 and one checked handle to its child pool. Other groups should borrow
 by handle until revision acknowledgement. The local candidate uses
 indices and stores the frame bits in a private CeProjectionEdit.
+
+For structural acceptance we also need an atomic consume operation on
+the same table owner. Given the previous generation, handles for moved
+items and fresh side stores and the repair plan, install once or leave
+the previous generation live on refusal. Releasing an unaccepted
+candidate must preserve all borrowed items.
