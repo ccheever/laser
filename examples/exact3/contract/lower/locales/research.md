@@ -229,3 +229,29 @@ All ten strings batches passed the isolated Wasm replay. I stopped
 the earlier archive check during format generation to retest the new
 source. That interruption produced `Broken pipe` and
 `Rust -6, adapter -15` in the old log.
+
+## Archive and benchmark
+
+After the integration merge at a8d1f0efe the archive was extracted from
+the repository root with `git archive HEAD` piped to tar. All group
+files were hashed first. The Linux x86-64 runs had LANE and LANE_ROOT
+unset. With RUST_TREE unset too, the native static library and a 717,329
+byte freestanding Wasm module built, and 145 tests passed on optimized
+native, ASan/UBSan and Pilot. The foundation join uses the lead's
+standalone library helper. The aggregate can apply import_records to
+that body without a second copy of the types. The group has no shared
+record imports of its own. I did not run on macOS arm64.
+
+The [audit samples](oracle/bench-audit.csv) each accepted 120,000 of
+240,000 calls. The eight paired runs gave medians of 2.760 ms for K
+and 2.716 ms for Rust. The ranges overlap and scheduling noise is
+large. The portable child resource measurement reported 10,752 KiB
+peak RSS. It can include process startup before exec, so it is not
+directly comparable with the earlier time utility measurement.
+
+Repacking the pinned CLDR to stdout matched the committed K bytes.
+The 1,110 keys have at most 11 bytes and three components. All 1,132
+patches contain entries. None of the 60 language-region keys in the
+ICU data uses a zero region or zz. These facts delimit the equivalence
+arguments for edits to formats.lsrk and direction.lsrk. The other
+survivors and the exact changed conditions are in mutation-survivors.tsv.
