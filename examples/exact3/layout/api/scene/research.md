@@ -117,3 +117,28 @@ timed out at 60 seconds. A full table without the requested key would
 also loop on invalid backing. The owner now detects a complete revolution
 and refuses the request. The private test passes an occupied one-slot
 table. The production caller still supplies zeroed storage.
+
+| Implementation | Initial refusals out of 40 on the final source | Additional refusals on retest | Equivalent |
+|---|---:|---:|---:|
+| Canonical tables | 25 | 14 | 1 |
+| Byte codecs | 33 | 7 | 0 |
+| Interim | 25 | 11 | 4 |
+| Walk and apply | 35 | 5 | 0 |
+| Receipt | 30 | 7 | 3 |
+| Total | 148 | 44 | 8 |
+
+These are 200 sampled sites, including the revised receipt file. The
+first receipt probe before bounding the loop is excluded. Its output
+was `40 seeded, 25 refused, 1 timed out, 14 SURVIVED`. For the table,
+receipt was rescanned in full after extending the focused tests.
+For walk, interim and canonical tables the accepted edits were replayed
+against their new tests, including both candidate locations where the
+same operator occurs twice. The seven byte edits now run as seeded
+mutations of the ordinary replay. The 66 ordinary seeds overlap the
+supplemental sample. Do not add these counts together.
+
+The eight equivalent changes are listed in mutation-survivors.tsv.
+The file also retains explanations for the earlier receipt sample
+where the selection changed with the new loop guard. A mutation that
+only disables an optimization can preserve values and charges but
+increase runtime. The sample does not establish fault completeness.
