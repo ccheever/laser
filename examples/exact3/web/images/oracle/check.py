@@ -111,6 +111,9 @@ def replay(src):
     print(result,flush=True)
 def main():
     global stage
+    if mode=='docs':
+        from integration import retry_docs
+        return retry_docs(work,clean)
     if mode in ('evidence','differential'):
         from audit_results import assemble
         return assemble(work,mode=='evidence')

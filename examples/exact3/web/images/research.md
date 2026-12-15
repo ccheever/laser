@@ -155,3 +155,15 @@ Lean certify gate failed on `cutpoint` (3 residual site(s)): cutpoint.web_assets
 
 I extracted web_images_seen so the collector still owns the scan and
 the diagnostic disappears without changing the order of the sources.
+## Unmodified dependent
+
+The final exact-session-verify run passed 114 tests, failed six, and
+ignored 16. The passing protocol and web witness reached collection,
+dimensions, URLs, media and policy through K (six calls). Four failures
+concern Notes source or expected counts, including nine held and one
+unknown where the test expected eight and two. The other failures are
+the unlisted ACCOUNT_SOURCES static in engine/core-link and a retired
+Boolean operator in a Contract fixture. Rustdoc also reported E0463 on
+two dependencies after the nested CLI build. See the [failure output](oracle/failures/exact-session-verify.txt).
+The logs keep the failed assertions and omit repeated successful test
+lines and dependency compiler warnings. Full logs stay in scratch.

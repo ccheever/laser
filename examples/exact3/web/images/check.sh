@@ -16,5 +16,6 @@ python3 -B oracle/check.py seeds
 python3 -B oracle/check.py differential
 result=0
 python3 -B oracle/check.py full || result=$?
+python3 -B oracle/check.py docs || result=$?
 python3 -B oracle/check.py evidence
 exit "$result"

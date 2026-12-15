@@ -95,5 +95,26 @@ def run_suites(work,run,stage,clean,full):
             dst=Path('oracle/failures',name+'.txt')
             dst.parent.mkdir(exist_ok=True)
             dst.write_text(clean(text).rstrip()+'\n')
+            from failures import compact
+            compact(name)
     stage['failed_suites']=failures
     if failures: raise RuntimeError('Integration failures '+str(failures))
+
+def retry_docs(work,clean):
+    """Retry rustdoc after any nested CLI build has finished changing artifacts."""
+    results={}
+    runner=[sys.executable,'-B','../oracle/offline.py'] if sys.platform.startswith('linux') else []
+    for package in ('exact-static-web','exact-session-verify'):
+        raw=(work/(package+'.log')).read_text(errors='replace')
+        if 'error: doctest failed' not in raw or 'error[E0463]' not in raw: continue
+        cmd=runner+['cargo','test','--offline','--locked','--manifest-path',str(work/'checkout/Cargo.toml'),'-p',package,'--doc']
+        label=clean(shlex.join(cmd))
+        print(label,flush=True)
+        result=subprocess.run(cmd,capture_output=True,text=True,env=dict(os.environ,IMAGE_WORK=str(work)))
+        output=clean(result.stderr+result.stdout)
+        name='doc-retry-'+package+'.txt'
+        Path('oracle/failures',name).write_text('\n'.join(x.rstrip() for x in output.rstrip().splitlines())+'\n')
+        results[package]=dict(command=label,exit=result.returncode,output='oracle/failures/'+name)
+        print(output[-380:],flush=True)
+    (work/'doc-retry.json').write_text(json.dumps(results,indent=2)+'\n')
+    if any(v['exit'] for v in results.values()): raise RuntimeError('rustdoc retry failed')
