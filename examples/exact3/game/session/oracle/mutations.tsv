@@ -14,7 +14,7 @@ carry	if a<ax and b>=bx: return true	if a<ax and b>=bx: return false
 take-pair	rows[j]==rows[j+2]: return 2	rows[j]==rows[j+2]: return 1
 anchor	anchored!=0 and latest_only==0	anchored==0 and latest_only==0
 latest	latest_only==0	latest_only!=0
-resize	v=v+0.5	v=v+0.0
+resize	v=v+half_pixel	v=v+0.0
 limit	x>GS_MOST	x>=GS_MOST
 level	level>1000: return GS_VOLUME_ERROR	level>=1000: return GS_VOLUME_ERROR
 order	rows[2*mid]<bus	rows[2*mid]<=bus

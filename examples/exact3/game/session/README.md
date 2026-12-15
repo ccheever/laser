@@ -26,7 +26,7 @@ Shelf owns upload progress and layer budget.
 |---|---|
 | `BOUND` | `GS_BOUND` |
 | `Arrive` | `GsArrive` |
-| `supported_encodings` | `gs_supported_encodings` |
+| `supported_encodings` | `gs_encodings` |
 | `Session::shelve` | `gs_shelve` |
 | `Session::wanted` | `gs_wanted` |
 | `Session::record` | `gs_record` |
@@ -172,7 +172,7 @@ Origin retains typed arguments. Session charges simulation time.
 | `Session::rebuild_for` | `gs_rebuild_for` |
 | `Session::save_whole` | `gs_save_whole` |
 | `Session::discard_confirmed` | `gs_discard_confirmed` |
-| `Session::advance_timed` | `gs_advance_timed` |
+| `Session::advance_timed` | `gs_advance + gs_complete` |
 
 ### src/hosted.rs
 
@@ -199,7 +199,7 @@ Session retains the world, renderer, origin, pending commands and poison guard.
 
 | Rust | K |
 |---|---|
-| `refusal` | `Gsrefusal` |
+| `refusal` | `refusal.lsrk` |
 | `CAP` | `GS_CAP` |
 | `MOST` | `GS_MOST` |
 | `Seat` | `GsSeat` |
@@ -238,7 +238,7 @@ Session retains the world, renderer, origin, pending commands and poison guard.
 | `Session::reader` | `gs_reader` |
 | `Session::take` | `gs_take` |
 | `Session::seed_delivery` | `gs_seed_delivery` |
-| `Session::hold` | `gs_hold` |
+| `Session::hold` | `gs_hold_delivery` |
 | `Session::rewind` | `gs_rewind` |
 | `Session::confirm` | `gs_confirm` |
 
@@ -364,89 +364,89 @@ Caller selects development faults.
 
 | Rust | K |
 |---|---|
-| `Seed` | `GsSeed` |
-| `Seed::ArrivingInputPolls` | `GsSeed.ArrivingInputPolls` |
-| `Seed::FutureInputRests` | `GsSeed.FutureInputRests` |
-| `Seed::FutureInputDraws` | `GsSeed.FutureInputDraws` |
-| `Seed::ForeignContact` | `GsSeed.ForeignContact` |
-| `Seed::OldSizeRule` | `GsSeed.OldSizeRule` |
-| `Seed::Truncates` | `GsSeed.Truncates` |
-| `Seed::TargetInPoints` | `GsSeed.TargetInPoints` |
-| `Seed::ResizeIgnoresScale` | `GsSeed.ResizeIgnoresScale` |
-| `Seed::IdentityDropped` | `GsSeed.IdentityDropped` |
-| `Seed::LoadAnyIdentity` | `GsSeed.LoadAnyIdentity` |
-| `Seed::LoadStartsOver` | `GsSeed.LoadStartsOver` |
-| `Seed::WallPhase` | `GsSeed.WallPhase` |
-| `Seed::ClearsPoison` | `GsSeed.ClearsPoison` |
-| `Seed::ReadsGoBack` | `GsSeed.ReadsGoBack` |
-| `Seed::CapsTheSum` | `GsSeed.CapsTheSum` |
-| `Seed::RestKeepsTime` | `GsSeed.RestKeepsTime` |
-| `Seed::SumOverflows` | `GsSeed.SumOverflows` |
-| `Seed::DefaultIdentity` | `GsSeed.DefaultIdentity` |
-| `Seed::ResizeRemakes` | `GsSeed.ResizeRemakes` |
-| `Seed::Unguarded` | `GsSeed.Unguarded` |
-| `Seed::TimeTruncated` | `GsSeed.TimeTruncated` |
-| `Seed::LateBind` | `GsSeed.LateBind` |
-| `Seed::StampLate` | `GsSeed.StampLate` |
-| `Seed::FocusKeepsHeld` | `GsSeed.FocusKeepsHeld` |
-| `Seed::ActionOwnedTwice` | `GsSeed.ActionOwnedTwice` |
-| `Seed::ActionsUnheld` | `GsSeed.ActionsUnheld` |
-| `Seed::ResumeKeepsActions` | `GsSeed.ResumeKeepsActions` |
-| `Seed::PointerRoundsAway` | `GsSeed.PointerRoundsAway` |
-| `Seed::RayUpsideDown` | `GsSeed.RayUpsideDown` |
-| `Seed::ContactKeepsPress` | `GsSeed.ContactKeepsPress` |
-| `Seed::PadOnKeys` | `GsSeed.PadOnKeys` |
-| `Seed::LeaveForgets` | `GsSeed.LeaveForgets` |
-| `Seed::RebindDropsReleases` | `GsSeed.RebindDropsReleases` |
-| `Seed::ResumeAdmits` | `GsSeed.ResumeAdmits` |
-| `Seed::LoadKeepsDevices` | `GsSeed.LoadKeepsDevices` |
-| `Seed::RebuildForgetsHeld` | `GsSeed.RebuildForgetsHeld` |
-| `Seed::HubScansAll` | `GsSeed.HubScansAll` |
-| `Seed::RawAllocates` | `GsSeed.RawAllocates` |
-| `Seed::ContactResumedAsRead` | `GsSeed.ContactResumedAsRead` |
-| `Seed::PadButtonsNotHeld` | `GsSeed.PadButtonsNotHeld` |
-| `Seed::PadAxesNotHeld` | `GsSeed.PadAxesNotHeld` |
-| `Seed::LeftPadHeld` | `GsSeed.LeftPadHeld` |
-| `Seed::PadsResumedOnePlayer` | `GsSeed.PadsResumedOnePlayer` |
-| `Seed::RebindKeepsAxes` | `GsSeed.RebindKeepsAxes` |
-| `Seed::ResumeDataUnchecked` | `GsSeed.ResumeDataUnchecked` |
-| `Seed::ResumeIgnoresBindings` | `GsSeed.ResumeIgnoresBindings` |
-| `Seed::RestoreCallsNobody` | `GsSeed.RestoreCallsNobody` |
-| `Seed::ReconcilePresses` | `GsSeed.ReconcilePresses` |
-| `Seed::ReconcileSkipsAxes` | `GsSeed.ReconcileSkipsAxes` |
-| `Seed::ReconcileSkipsContacts` | `GsSeed.ReconcileSkipsContacts` |
-| `Seed::InstalledSettled` | `GsSeed.InstalledSettled` |
-| `Seed::LiveResumeDoesNothing` | `GsSeed.LiveResumeDoesNothing` |
-| `Seed::LiveResumeAtTick` | `GsSeed.LiveResumeAtTick` |
-| `Seed::OnePointer` | `GsSeed.OnePointer` |
-| `Seed::DigestUnchecked` | `GsSeed.DigestUnchecked` |
-| `Seed::ShowsArriving` | `GsSeed.ShowsArriving` |
-| `Seed::LayersNotReplayed` | `GsSeed.LayersNotReplayed` |
-| `Seed::OpensAtCopy` | `GsSeed.OpensAtCopy` |
-| `Seed::ChecksEachStep` | `GsSeed.ChecksEachStep` |
-| `Seed::RebuildLeavesGateOpen` | `GsSeed.RebuildLeavesGateOpen` |
-| `Seed::TapeOncePerAdvance` | `GsSeed.TapeOncePerAdvance` |
-| `Seed::CoalesceOnlyTaped` | `GsSeed.CoalesceOnlyTaped` |
-| `Seed::FlushEveryContact` | `GsSeed.FlushEveryContact` |
-| `Seed::HoldLatestOnly` | `GsSeed.HoldLatestOnly` |
-| `Seed::CommitWhilePaused` | `GsSeed.CommitWhilePaused` |
-| `Seed::TapeBeforeDetach` | `GsSeed.TapeBeforeDetach` |
-| `Seed::UntapeDropsHeld` | `GsSeed.UntapeDropsHeld` |
-| `Seed::SupplyReconciles` | `GsSeed.SupplyReconciles` |
-| `Seed::DetachDropsLog` | `GsSeed.DetachDropsLog` |
-| `Seed::SaveDropsHeld` | `GsSeed.SaveDropsHeld` |
-| `Seed::SaveFlushesHeld` | `GsSeed.SaveFlushesHeld` |
-| `Seed::SupplyKeepsHeld` | `GsSeed.SupplyKeepsHeld` |
-| `Seed::RefusedMoveDropped` | `GsSeed.RefusedMoveDropped` |
-| `Seed::PresentEachTick` | `GsSeed.PresentEachTick` |
-| `Seed::LateLitUnchecked` | `GsSeed.LateLitUnchecked` |
-| `Seed::ArrivingTicks` | `GsSeed.ArrivingTicks` |
-| `Seed::ArrivesUnguarded` | `GsSeed.ArrivesUnguarded` |
-| `Seed::BoundIgnored` | `GsSeed.BoundIgnored` |
-| `Seed::ShelfBoundDefault` | `GsSeed.ShelfBoundDefault` |
-| `Seed::TimedViewsSettled` | `GsSeed.TimedViewsSettled` |
-| `Seed::TimedClockSettled` | `GsSeed.TimedClockSettled` |
-| `Seed::RebuildCommitsFirst` | `GsSeed.RebuildCommitsFirst` |
+| `Seed` | u32 tag in seed.lsrk |
+| `Seed::ArrivingInputPolls` | `GS_SEED_ARRIVING_INPUT_POLLS` |
+| `Seed::FutureInputRests` | `GS_SEED_FUTURE_INPUT_RESTS` |
+| `Seed::FutureInputDraws` | `GS_SEED_FUTURE_INPUT_DRAWS` |
+| `Seed::ForeignContact` | `GS_SEED_FOREIGN_CONTACT` |
+| `Seed::OldSizeRule` | `GS_SEED_OLD_SIZE_RULE` |
+| `Seed::Truncates` | `GS_SEED_TRUNCATES` |
+| `Seed::TargetInPoints` | `GS_SEED_TARGET_IN_POINTS` |
+| `Seed::ResizeIgnoresScale` | `GS_SEED_RESIZE_IGNORES_SCALE` |
+| `Seed::IdentityDropped` | `GS_SEED_IDENTITY_DROPPED` |
+| `Seed::LoadAnyIdentity` | `GS_SEED_LOAD_ANY_IDENTITY` |
+| `Seed::LoadStartsOver` | `GS_SEED_LOAD_STARTS_OVER` |
+| `Seed::WallPhase` | `GS_SEED_WALL_PHASE` |
+| `Seed::ClearsPoison` | `GS_SEED_CLEARS_POISON` |
+| `Seed::ReadsGoBack` | `GS_SEED_READS_GO_BACK` |
+| `Seed::CapsTheSum` | `GS_SEED_CAPS_THE_SUM` |
+| `Seed::RestKeepsTime` | `GS_SEED_REST_KEEPS_TIME` |
+| `Seed::SumOverflows` | `GS_SEED_SUM_OVERFLOWS` |
+| `Seed::DefaultIdentity` | `GS_SEED_DEFAULT_IDENTITY` |
+| `Seed::ResizeRemakes` | `GS_SEED_RESIZE_REMAKES` |
+| `Seed::Unguarded` | `GS_SEED_UNGUARDED` |
+| `Seed::TimeTruncated` | `GS_SEED_TIME_TRUNCATED` |
+| `Seed::LateBind` | `GS_SEED_LATE_BIND` |
+| `Seed::StampLate` | `GS_SEED_STAMP_LATE` |
+| `Seed::FocusKeepsHeld` | `GS_SEED_FOCUS_KEEPS_HELD` |
+| `Seed::ActionOwnedTwice` | `GS_SEED_ACTION_OWNED_TWICE` |
+| `Seed::ActionsUnheld` | `GS_SEED_ACTIONS_UNHELD` |
+| `Seed::ResumeKeepsActions` | `GS_SEED_RESUME_KEEPS_ACTIONS` |
+| `Seed::PointerRoundsAway` | `GS_SEED_POINTER_ROUNDS_AWAY` |
+| `Seed::RayUpsideDown` | `GS_SEED_RAY_UPSIDE_DOWN` |
+| `Seed::ContactKeepsPress` | `GS_SEED_CONTACT_KEEPS_PRESS` |
+| `Seed::PadOnKeys` | `GS_SEED_PAD_ON_KEYS` |
+| `Seed::LeaveForgets` | `GS_SEED_LEAVE_FORGETS` |
+| `Seed::RebindDropsReleases` | `GS_SEED_REBIND_DROPS_RELEASES` |
+| `Seed::ResumeAdmits` | `GS_SEED_RESUME_ADMITS` |
+| `Seed::LoadKeepsDevices` | `GS_SEED_LOAD_KEEPS_DEVICES` |
+| `Seed::RebuildForgetsHeld` | `GS_SEED_REBUILD_FORGETS_HELD` |
+| `Seed::HubScansAll` | `GS_SEED_HUB_SCANS_ALL` |
+| `Seed::RawAllocates` | `GS_SEED_RAW_ALLOCATES` |
+| `Seed::ContactResumedAsRead` | `GS_SEED_CONTACT_RESUMED_AS_READ` |
+| `Seed::PadButtonsNotHeld` | `GS_SEED_PAD_BUTTONS_NOT_HELD` |
+| `Seed::PadAxesNotHeld` | `GS_SEED_PAD_AXES_NOT_HELD` |
+| `Seed::LeftPadHeld` | `GS_SEED_LEFT_PAD_HELD` |
+| `Seed::PadsResumedOnePlayer` | `GS_SEED_PADS_RESUMED_ONE_PLAYER` |
+| `Seed::RebindKeepsAxes` | `GS_SEED_REBIND_KEEPS_AXES` |
+| `Seed::ResumeDataUnchecked` | `GS_SEED_RESUME_DATA_UNCHECKED` |
+| `Seed::ResumeIgnoresBindings` | `GS_SEED_RESUME_IGNORES_BINDINGS` |
+| `Seed::RestoreCallsNobody` | `GS_SEED_RESTORE_CALLS_NOBODY` |
+| `Seed::ReconcilePresses` | `GS_SEED_RECONCILE_PRESSES` |
+| `Seed::ReconcileSkipsAxes` | `GS_SEED_RECONCILE_SKIPS_AXES` |
+| `Seed::ReconcileSkipsContacts` | `GS_SEED_RECONCILE_SKIPS_CONTACTS` |
+| `Seed::InstalledSettled` | `GS_SEED_INSTALLED_SETTLED` |
+| `Seed::LiveResumeDoesNothing` | `GS_SEED_LIVE_RESUME_DOES_NOTHING` |
+| `Seed::LiveResumeAtTick` | `GS_SEED_LIVE_RESUME_AT_TICK` |
+| `Seed::OnePointer` | `GS_SEED_ONE_POINTER` |
+| `Seed::DigestUnchecked` | `GS_SEED_DIGEST_UNCHECKED` |
+| `Seed::ShowsArriving` | `GS_SEED_SHOWS_ARRIVING` |
+| `Seed::LayersNotReplayed` | `GS_SEED_LAYERS_NOT_REPLAYED` |
+| `Seed::OpensAtCopy` | `GS_SEED_OPENS_AT_COPY` |
+| `Seed::ChecksEachStep` | `GS_SEED_CHECKS_EACH_STEP` |
+| `Seed::RebuildLeavesGateOpen` | `GS_SEED_REBUILD_LEAVES_GATE_OPEN` |
+| `Seed::TapeOncePerAdvance` | `GS_SEED_TAPE_ONCE_PER_ADVANCE` |
+| `Seed::CoalesceOnlyTaped` | `GS_SEED_COALESCE_ONLY_TAPED` |
+| `Seed::FlushEveryContact` | `GS_SEED_FLUSH_EVERY_CONTACT` |
+| `Seed::HoldLatestOnly` | `GS_SEED_HOLD_LATEST_ONLY` |
+| `Seed::CommitWhilePaused` | `GS_SEED_COMMIT_WHILE_PAUSED` |
+| `Seed::TapeBeforeDetach` | `GS_SEED_TAPE_BEFORE_DETACH` |
+| `Seed::UntapeDropsHeld` | `GS_SEED_UNTAPE_DROPS_HELD` |
+| `Seed::SupplyReconciles` | `GS_SEED_SUPPLY_RECONCILES` |
+| `Seed::DetachDropsLog` | `GS_SEED_DETACH_DROPS_LOG` |
+| `Seed::SaveDropsHeld` | `GS_SEED_SAVE_DROPS_HELD` |
+| `Seed::SaveFlushesHeld` | `GS_SEED_SAVE_FLUSHES_HELD` |
+| `Seed::SupplyKeepsHeld` | `GS_SEED_SUPPLY_KEEPS_HELD` |
+| `Seed::RefusedMoveDropped` | `GS_SEED_REFUSED_MOVE_DROPPED` |
+| `Seed::PresentEachTick` | `GS_SEED_PRESENT_EACH_TICK` |
+| `Seed::LateLitUnchecked` | `GS_SEED_LATE_LIT_UNCHECKED` |
+| `Seed::ArrivingTicks` | `GS_SEED_ARRIVING_TICKS` |
+| `Seed::ArrivesUnguarded` | `GS_SEED_ARRIVES_UNGUARDED` |
+| `Seed::BoundIgnored` | `GS_SEED_BOUND_IGNORED` |
+| `Seed::ShelfBoundDefault` | `GS_SEED_SHELF_BOUND_DEFAULT` |
+| `Seed::TimedViewsSettled` | `GS_SEED_TIMED_VIEWS_SETTLED` |
+| `Seed::TimedClockSettled` | `GS_SEED_TIMED_CLOCK_SETTLED` |
+| `Seed::RebuildCommitsFirst` | `GS_SEED_REBUILD_COMMITS_FIRST` |
 
 ### src/settings.rs
 
@@ -461,9 +461,9 @@ Player owns bindings and sorted volumes outside saves.
 | `PlayerSettings::new` | `gs_player_settings_new` |
 | `PlayerSettings::bindings` | `gs_player_settings_bindings` |
 | `PlayerSettings::volumes` | `gs_player_settings_volumes` |
-| `PlayerSettings::set_volume` | `gs_player_settings_set_volume` |
-| `PlayerSettings::encode` | `gs_player_settings_encode` |
-| `PlayerSettings::decode` | `gs_player_settings_decode` |
+| `PlayerSettings::set_volume` | `gs_set_volume` |
+| `PlayerSettings::encode` | `gs_encode_settings` |
+| `PlayerSettings::decode` | `gs_settings_header + gs_decode_volumes` |
 | `Session::restore_settings` | `gs_restore_settings` |
 | `Session::restore_volumes` | `gs_restore_volumes` |
 | `Session::volumes` | `gs_volumes` |
@@ -486,6 +486,8 @@ Session owns the tape until detached.
 | `Session::untape` | `gs_untape` |
 
 ### src/views.rs
+
+The private sealed::Sealed bound restricts the storage tag to indexed or single.
 
 Session owns slots, targets and the dirty index.
 
@@ -524,22 +526,56 @@ Session owns slots, targets and the dirty index.
 | refusal::{binding_row, bindings_refusal, wheel_unavailable} | gs_refusal_binding_row, gs_bindings_refusal, gs_refusal_wheel_unavailable |
 | ScenePicture | GsScenePicture |
 | scene_start, scene_focus, scene_key, scene_advance, scene_present, scene_close | AppKit host owns FFI handles and invokes gs_scene_* |
-| elapsed_level main | gs_elapsed_level owns the elapsed time script |
+| elapsed_level main | gs_tick and gs_pending, with the host running the script |
 
+## What runs
 
-## Clock integration
+The [ledger](coverage.csv) names the boundary in each file. Full coverage
+of three source files means the clock, publication work counters and the
+debug seed vocabulary. Other K functions are components of mixed operations.
 
-`./check.sh build` builds the K library without a Rust checkout. The full
-check compiles the reference with Cargo offline and locked. Its test caller
-logs each operation through a transparent clock proxy. Only the import and
-doc comment syntax in that temporary caller differ. The original tests run
-again unchanged in a fresh scratch copy with the generated K bindings in an
-external rlib. The session crate keeps its unsafe code ban. The clock adapter
-converts duration and panic results, and maps development seeds to K tags.
-Only this module is replaced in the first slice. `./check.sh bench` runs
-the matched reading benchmark. See [research](research.md) for limitations.
+| Runtime path | K owner | Remaining host or provider work |
+|---|---|---|
+| Time and stepping | GsClock owns all credit. gs_advance and gs_complete order arrival, follow, settle, tape or sync, withdrawal and delivery. gs_live_due samples the clock. | Host supplies wall time and effect results. Rust keeps the world, tape, producer and panic boundary. |
+| Devices | K input owns Hub, bindings and control dispatch in the overlay. Session K owns resume validation, connection decisions, rounding, sums, products and wheel steps. | Rust stores event payloads, leases expansion storage, buckets sources and passes events to the world. |
+| Contacts and tape | gs_hold and gs_take_moves choose the exact edit range. gs_queue, gs_commit and gs_retry select the admission path. | Sim owns its private event vector. The adapter projects keys, applies the splice and runs callbacks. |
+| Settings | K validates the envelope, keeps the last volume per bus in sorted order and emits wire bytes. K input parses and formats binding text in integration. | Rust materializes the public values and restores live devices. |
+| Readers | K owns delivery retention, partitioning, loss, acknowledgement, history changes, value equality and work counters. | Rust owns Rc lifetime checks, reader storage, payloads, names and Looks callbacks. |
+| Views and frames | K validates pixel sizes and insets, plans sparse dirty removal, checks generation and format, chooses compression and arrival gates, clips and paints a packed depth plane. | Rust keeps handles, target retirement, producer calls, sorting, the colour map and final serialization. |
+| Origin and reload | gs_split_blob checks trailer length. gs_kept and gs_reconcile select releases. gs_refusal joins a native code and sentence. | Sim owns inspection, typed save, adoption and fork. Rust constructs typed errors. |
+| Examples | gs_pending, gs_tick, gs_key and gs_walk own eligible time, level messages and actor updates. | Host supplies Game resources, AppKit pointers, event log, replay and presentation. |
 
-The first harness contains 69 lines of trace capture, 48 benchmark lines,
-115 Python driver lines, 35 K replay lines and 30 Wasm runner lines.
-The adapter is 43 Rust lines plus 22 Python overlay lines. All counts exclude
-generated bindings and vectors. None count toward production coverage.
+The caller must lend disjoint storage for each edit and keep the private
+record layouts intact. The host owns lifetime and release of borrowed lists.
+Sizes and positions are u32. Credit, serials, packed pairs and byte costs use
+u64. One completion consumes a step request. Reentering during a callback
+violates the loan. The public Rust session retains its poison guard.
+
+## Checks and excluded scaffolding
+
+* Run `./check.sh build` for a Rust-source-free build of the joined K session
+  and input libraries. The session also builds for wasm32.
+* Run `./check.sh` from a clean checkout with the environment above, Cargo,
+  rustc, Python 3 and Node. It checks the pinned Rust vectors, executes
+  optimized, forced sanitizer and Pilot replays, runs the clock traces on
+  Wasm, then checks the session and hosted tests in a fresh overlay.
+  The original session tests are byte-compared before running. The elapsed
+  example runs on both workspaces. Evidence is in [evidence.json](evidence.json)
+  and [private guard results](oracle/guards.json), keyed by source digest.
+  The guard suite covers invalid requests and short buffers unavailable
+  through the safe Rust API. Run it separately with `./check.sh guards`.
+* Run `./check.sh bench` for paired raw clock, contact, pixel, wheel and
+  settings samples. See [research](research.md) for comparator limits.
+
+The Rust sources stay outside the Laser checkout. The vendored sources
+come from ff3c572c6, including base snapshot 004 and base libm remainder.
+The source list in `join` selects the session dependencies. The input library
+has its own `modules` list. Other vendored provider code is a snapshot for
+integration work. The generated bindings live only under the build target.
+
+Excluded from port counts are 1,609 Rust, 501 Python, 156 K and 30 JavaScript
+lines directly under oracle, 397 Rust and 214 Python lines in oracle/adapter,
+seven shell lines in check.sh and the input provider's 686 Rust and 52 Python
+adapter lines. Counts use splitlines and exclude raw vectors, generated
+bindings, mutation tables and output. The mixed overlay leaves unported
+bodies intact. Passing that suite alone does not earn a test replay row.

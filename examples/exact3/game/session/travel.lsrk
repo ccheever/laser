@@ -55,53 +55,8 @@ fn gs_tie(p: GsPair) -> i32:
 	if value-floor==0.5: return 1
 	return 0
 
-// Binary64 remainder from the shared K workarounds.
 fn gs_rem(x, y: f64) -> f64:
-	facets fuel
-	var ux=f64_to_bits(x)
-	var uy=f64_to_bits(y)
-	var ex=as_i32((ux>>52)&0x7ff)
-	var ey=as_i32((uy>>52)&0x7ff)
-	let sign=ux&0x8000000000000000
-	// y is zero or NaN, or x is infinite or NaN.
-	if (uy<<1)==0 or (uy<<1)>0xffe0000000000000 or ex==0x7ff: return f64_from_bits(0x7ff8000000000000)
-	if (ux<<1)<=(uy<<1):
-		if (ux<<1)==(uy<<1): return f64_from_bits(sign)
-		return x
-	if ex==0:
-		var i=ux<<12
-		while (i>>63)==0:
-			ex=ex-1
-			i=i<<1
-		ux=ux<<as_u64(1-ex)
-	else:
-		ux=(ux&0x000fffffffffffff)|0x0010000000000000
-	if ey==0:
-		var j=uy<<12
-		while (j>>63)==0:
-			ey=ey-1
-			j=j<<1
-		uy=uy<<as_u64(1-ey)
-	else:
-		uy=(uy&0x000fffffffffffff)|0x0010000000000000
-	while ex>ey:
-		let d=ux-%uy
-		if (d>>63)==0:
-			if d==0: return f64_from_bits(sign)
-			ux=d
-		ux=ux<<1
-		ex=ex-1
-	let last=ux-%uy
-	if (last>>63)==0:
-		if last==0: return f64_from_bits(sign)
-		ux=last
-	while (ux>>52)==0:
-		ux=ux<<1
-		ex=ex-1
-	if ex>0: ux=(ux-%0x0010000000000000)|(as_u64(ex)<<52)
-	else: ux=ux>>as_u64(1-ex)
-	return f64_from_bits(ux|sign)
-
+	return f64_from_bits(base_fmod(x: f64_to_bits(x), y: f64_to_bits(y)))
 
 @export_abi
 pub fn gs_sum_part(terms: Slice[f64], low: bool) -> f64:

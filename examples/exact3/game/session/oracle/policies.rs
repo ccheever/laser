@@ -1,148 +1,386 @@
-use exact_game_session::{Session,Seed,BOUND,supported_encodings};
-use exact_game_core::{Player,Insets,PointerPhase,InputEvent,InputKind};
-use exact_gpu_device::{Capabilities,Format};
+use exact_game_core::{InputEvent, InputKind, Insets, Player, PointerPhase};
+use exact_game_session::{supported_encodings, Seed, Session, BOUND};
+use exact_gpu_device::{Capabilities, Format};
 use std::io::Write;
-type Refusal=u32;
+type Refusal = u32;
 mod refusal {
-    pub fn registration(_: &str)->u32{1}
-    pub fn stale_generation()->u32{2}
-    pub fn load_error(e:exact_game_core::LoadError)->exact_game_core::LoadError{e}
-    pub fn load_failed(_:exact_game_core::LoadError)->u32{3}
+    pub fn registration(_: &str) -> u32 {
+        1
+    }
+    pub fn stale_generation() -> u32 {
+        2
+    }
+    pub fn load_error(e: exact_game_core::LoadError) -> exact_game_core::LoadError {
+        e
+    }
+    pub fn load_failed(_: exact_game_core::LoadError) -> u32 {
+        3
+    }
 }
-fn supplied(b:&[u8])->Result<(exact_game_core::Content,(),()),u32>{
-    let _=b;
-    Ok((Default::default(),(),()))
+fn supplied(b: &[u8]) -> Result<(exact_game_core::Content, (), ()), u32> {
+    let _ = b;
+    Ok((Default::default(), (), ()))
 }
-struct ViewIndex{dirty:Vec<usize>,dirty_at:Vec<Option<usize>>,dirty_visits:usize}
-struct Keys{renderer:Option<()>,record_selections:bool}
-struct Gate{written:bool,bound:u32}
-impl Gate{fn writing(&self)->bool{self.written}}
+struct ViewIndex {
+    dirty: Vec<usize>,
+    dirty_at: Vec<Option<usize>>,
+    dirty_visits: usize,
+}
+struct Keys {
+    renderer: Option<()>,
+    record_selections: bool,
+}
+struct Gate {
+    written: bool,
+    bound: u32,
+}
+impl Gate {
+    fn writing(&self) -> bool {
+        self.written
+    }
+}
 #[derive(Default)]
-struct World{generation:u32,pending:Vec<u32>,seed:Option<Seed>,arriving:bool,arrive:Option<()>,taped:Option<()>,supplied:bool,paused:bool}
-impl World{
-    fn seeded(&self,s:Seed)->bool{self.seed==Some(s)}
-    fn sim_mut(&mut self)->&mut Self{self}
-    fn is_paused(&self)->bool{self.paused}
+struct World {
+    generation: u32,
+    pending: Vec<u32>,
+    seed: Option<Seed>,
+    arriving: bool,
+    arrive: Option<()>,
+    taped: Option<()>,
+    supplied: bool,
+    paused: bool,
 }
-struct Move{phase:PointerPhase}
+impl World {
+    fn seeded(&self, s: Seed) -> bool {
+        self.seed == Some(s)
+    }
+    fn sim_mut(&mut self) -> &mut Self {
+        self
+    }
+    fn is_paused(&self) -> bool {
+        self.paused
+    }
+}
+struct Move {
+    phase: PointerPhase,
+}
 struct Work;
-impl Work{fn new_lifetime(&mut self){}}
-struct History{history:Option<u32>,epoch:u64,reset:u64,work:Work,snapshot:bool}
+impl Work {
+    fn new_lifetime(&mut self) {}
+}
+struct History {
+    history: Option<u32>,
+    epoch: u64,
+    reset: u64,
+    work: Work,
+    snapshot: bool,
+}
 struct Sim(u64);
-impl Sim{
-    fn lifetime(&self)->&u32{&3}
-    fn looks(&self)->&Self{self}
-    fn reset_serial(&self)->u64{self.0}
+impl Sim {
+    fn lifetime(&self) -> &u32 {
+        &3
+    }
+    fn looks(&self) -> &Self {
+        self
+    }
+    fn reset_serial(&self) -> u64 {
+        self.0
+    }
 }
-struct Value(u64,&'static str);
-impl Value{
-    fn born(&self)->u64{self.0}
-    fn bytes(&self)->&[u8]{self.1.as_bytes()}
+struct Value(u64, &'static str);
+impl Value {
+    fn born(&self) -> u64 {
+        self.0
+    }
+    fn bytes(&self) -> &[u8] {
+        self.1.as_bytes()
+    }
 }
-struct Rect{rect:[f32;4],tint:[u8;4],depth:f32}
+struct Rect {
+    rect: [f32; 4],
+    tint: [u8; 4],
+    depth: f32,
+}
 include!("decisions.rs");
-fn hex(b:&[u8])->String{format!("x{}",b.iter().map(|x|format!("{x:02x}")).collect::<String>())}
-pub fn record(w:&mut impl Write){
-    let mut s=Session::new(1,1);
-    for (i,&seed) in SEEDS.iter().enumerate(){
-        s.seed=Some(seed);
-        for j in [i,(i+1)%SEEDS.len()]{
-            writeln!(w,"check seeded {} {i} {j} true",s.seeded(SEEDS[j])).unwrap();
+fn hex(b: &[u8]) -> String {
+    format!(
+        "x{}",
+        b.iter().map(|x| format!("{x:02x}")).collect::<String>()
+    )
+}
+pub fn record(w: &mut impl Write) {
+    let mut s = Session::new(1, 1);
+    for (i, &seed) in SEEDS.iter().enumerate() {
+        s.seed = Some(seed);
+        for j in [i, (i + 1) % SEEDS.len()] {
+            writeln!(w, "check seeded {} {i} {j} true", s.seeded(SEEDS[j])).unwrap();
         }
     }
-    s.seed=None;
-    for &x in &[0.,-0.,0.5,-0.5,f32::INFINITY,f32::NAN,f32::MAX]{
-        for i in 0..4{
-            let mut v=[1.;4];v[i]=x;
-            let [top,right,bottom,left]=v;
-            let ok=validate_safe_area(Insets{top,right,bottom,left}).is_ok();
-            writeln!(w,"check safe {ok} f:{} f:{} f:{} f:{}",top.to_bits(),right.to_bits(),bottom.to_bits(),left.to_bits()).unwrap();
+    s.seed = None;
+    for &x in &[0., -0., 0.5, -0.5, f32::INFINITY, f32::NAN, f32::MAX] {
+        for i in 0..4 {
+            let mut v = [1.; 4];
+            v[i] = x;
+            let [top, right, bottom, left] = v;
+            let ok = validate_safe_area(Insets {
+                top,
+                right,
+                bottom,
+                left,
+            })
+            .is_ok();
+            writeln!(
+                w,
+                "check safe {ok} f:{} f:{} f:{} f:{}",
+                top.to_bits(),
+                right.to_bits(),
+                bottom.to_bits(),
+                left.to_bits()
+            )
+            .unwrap();
         }
     }
-    for slots in [vec![],vec![0],vec![3],vec![1,2],vec![2,3],vec![3,1,0],vec![0,2,1,3]]{
-        for at in 0..4{
-            let mut v=ViewIndex{dirty:slots.clone(),dirty_at:vec![None;4],dirty_visits:0};
-            for (i,&j) in slots.iter().enumerate(){v.dirty_at[j]=Some(i)}
-            let pos=v.dirty_at[at].map_or(0,|x|x+1);
-            let end=v.dirty_at[3].map_or(0,|x|x+1);
-            let n=slots.len();let tail=*slots.last().unwrap_or(&0);
-            v.remove_dirty(at,3);
-            let drop=if n!=v.dirty.len(){pos}else{0};
-            let fill=if drop>0&&drop<=v.dirty.len(){drop}else{0};
-            let moved=v.dirty.iter().position(|&x|x==at).map_or(0,|x|x+1);
-            writeln!(w,"dirty {at} 3 {pos} {end} {n} {tail} {drop} {fill} {moved} {}",v.dirty_visits).unwrap();
+    for slots in [
+        vec![],
+        vec![0],
+        vec![3],
+        vec![1, 2],
+        vec![2, 3],
+        vec![3, 1, 0],
+        vec![0, 2, 1, 3],
+    ] {
+        for at in 0..4 {
+            let mut v = ViewIndex {
+                dirty: slots.clone(),
+                dirty_at: vec![None; 4],
+                dirty_visits: 0,
+            };
+            for (i, &j) in slots.iter().enumerate() {
+                v.dirty_at[j] = Some(i)
+            }
+            let pos = v.dirty_at[at].map_or(0, |x| x + 1);
+            let end = v.dirty_at[3].map_or(0, |x| x + 1);
+            let n = slots.len();
+            let tail = *slots.last().unwrap_or(&0);
+            v.remove_dirty(at, 3);
+            let drop = if n != v.dirty.len() { pos } else { 0 };
+            let fill = if drop > 0 && drop <= v.dirty.len() {
+                drop
+            } else {
+                0
+            };
+            let moved = v.dirty.iter().position(|&x| x == at).map_or(0, |x| x + 1);
+            writeln!(
+                w,
+                "dirty {at} 3 {pos} {end} {n} {tail} {drop} {fill} {moved} {}",
+                v.dirty_visits
+            )
+            .unwrap();
         }
     }
-    for b in [vec![],vec![9],vec![0,0,0,0],vec![4,5,6,2,0,0,0],vec![9,2,0,0,0],vec![255;8]]{
-        writeln!(w,"splitblob {} {}",hex(&b),split_supplied_blob(&b).map_or(1u64<<32,|p|p.0.len() as u64)).unwrap();
+    for b in [
+        vec![],
+        vec![9],
+        vec![0, 0, 0, 0],
+        vec![4, 5, 6, 2, 0, 0, 0],
+        vec![9, 2, 0, 0, 0],
+        vec![255; 8],
+    ] {
+        writeln!(
+            w,
+            "splitblob {} {}",
+            hex(&b),
+            split_supplied_blob(&b).map_or(1u64 << 32, |p| p.0.len() as u64)
+        )
+        .unwrap();
     }
-    for c in [0,32,64,96,255,128]{writeln!(w,"check encodings {} {c}",supported_encodings(Capabilities(c)).bits()).unwrap();}
-    for f in [Format::Rgba8Unorm,Format::Bgra8Unorm,Format::Rgba8UnormSrgb,Format::Depth32Float]{
-        writeln!(w,"check supported {} {}",supported(f).is_ok(),f as u32).unwrap();
+    for c in [0, 32, 64, 96, 255, 128] {
+        writeln!(
+            w,
+            "check encodings {} {c}",
+            supported_encodings(Capabilities(c)).bits()
+        )
+        .unwrap();
     }
-    for a in [false,true]{
-        let mut keys=Keys{renderer:a.then_some(()),record_selections:false};
-        writeln!(w,"check keys {} {a} true",keys.record_shader_selections().is_ok()).unwrap();
-        for n in [0,17,u32::MAX]{
-            writeln!(w,"check bound {} {n} {a}",bound(Gate{bound:n,written:false},a)).unwrap();
-            let mut world=World{generation:17,pending:vec![1],seed:a.then_some(Seed::RebuildCommitsFirst),..Default::default()};
-            writeln!(w,"check rebuild {} 17 {n} {a}",rebuild(&mut world,n).map_or(0,|early|if early{2}else{1})).unwrap();
+    for f in [
+        Format::Rgba8Unorm,
+        Format::Bgra8Unorm,
+        Format::Rgba8UnormSrgb,
+        Format::Depth32Float,
+    ] {
+        writeln!(w, "check supported {} {}", supported(f).is_ok(), f as u32).unwrap();
+    }
+    for a in [false, true] {
+        let mut keys = Keys {
+            renderer: a.then_some(()),
+            record_selections: false,
+        };
+        writeln!(
+            w,
+            "check keys {} {a} true",
+            keys.record_shader_selections().is_ok()
+        )
+        .unwrap();
+        for n in [0, 17, u32::MAX] {
+            writeln!(
+                w,
+                "check bound {} {n} {a}",
+                bound(
+                    Gate {
+                        bound: n,
+                        written: false
+                    },
+                    a
+                )
+            )
+            .unwrap();
+            let mut world = World {
+                generation: 17,
+                pending: vec![1],
+                seed: a.then_some(Seed::RebuildCommitsFirst),
+                ..Default::default()
+            };
+            writeln!(
+                w,
+                "check rebuild {} 17 {n} {a}",
+                rebuild(&mut world, n).map_or(0, |early| if early { 2 } else { 1 })
+            )
+            .unwrap();
         }
-        for b in [false,true]{
-            let mut world=World{seed:b.then_some(Seed::RefusedMoveDropped),..Default::default()};
-            writeln!(w,"check retry {} {a} {b}",world.retry(if a{Err(())}else{Ok(())})).unwrap();
-            world.seed=b.then_some(Seed::CommitWhilePaused);world.paused=a;
-            writeln!(w,"check commit {} {a} {b}",world.commit()).unwrap();
-            let mut h=History{history:Some(if a{1}else{3}),epoch:u64::MAX,reset:3,work:Work,snapshot:false};
-            let reset=3+b as u64;
-            writeln!(w,"check history {} {} 3 {reset} {a}",h.history(&Sim(reset)),u64::MAX).unwrap();
-            for c in [false,true]{
-                let gate=|written|Gate{written,bound:0};
-                writeln!(w,"check open {} {a} {b} {c}",open(gate(a),gate(b),c)).unwrap();
-                world.seed=c.then_some(Seed::RebuildLeavesGateOpen);world.arriving=a;world.arrive=b.then_some(());
+        for b in [false, true] {
+            let mut world = World {
+                seed: b.then_some(Seed::RefusedMoveDropped),
+                ..Default::default()
+            };
+            writeln!(
+                w,
+                "check retry {} {a} {b}",
+                world.retry(if a { Err(()) } else { Ok(()) })
+            )
+            .unwrap();
+            world.seed = b.then_some(Seed::CommitWhilePaused);
+            world.paused = a;
+            writeln!(w, "check commit {} {a} {b}", world.commit()).unwrap();
+            let mut h = History {
+                history: Some(if a { 1 } else { 3 }),
+                epoch: u64::MAX,
+                reset: 3,
+                work: Work,
+                snapshot: false,
+            };
+            let reset = 3 + b as u64;
+            writeln!(
+                w,
+                "check history {} {} 3 {reset} {a}",
+                h.history(&Sim(reset)),
+                u64::MAX
+            )
+            .unwrap();
+            for c in [false, true] {
+                let gate = |written| Gate { written, bound: 0 };
+                writeln!(w, "check open {} {a} {b} {c}", open(gate(a), gate(b), c)).unwrap();
+                world.seed = c.then_some(Seed::RebuildLeavesGateOpen);
+                world.arriving = a;
+                world.arrive = b.then_some(());
                 reopen(&mut world);
-                writeln!(w,"check reopen {} {a} {b} {c}",world.arriving).unwrap();
-                for seed in [None,Some(Seed::CoalesceOnlyTaped),Some(Seed::FlushEveryContact)]{
-                    for supplied in [true,false]{
-                        world.seed=seed;world.supplied=supplied;world.taped=c.then_some(());
-                        let m=Move{phase:if a{PointerPhase::Move}else{PointerPhase::Down}};
-                        writeln!(w,"check queue {} {a} {b} {c} {} {supplied} {}",world.queue(m,b),world.seeded(Seed::CoalesceOnlyTaped),world.seeded(Seed::FlushEveryContact)).unwrap();
+                writeln!(w, "check reopen {} {a} {b} {c}", world.arriving).unwrap();
+                for seed in [
+                    None,
+                    Some(Seed::CoalesceOnlyTaped),
+                    Some(Seed::FlushEveryContact),
+                ] {
+                    for supplied in [true, false] {
+                        world.seed = seed;
+                        world.supplied = supplied;
+                        world.taped = c.then_some(());
+                        let m = Move {
+                            phase: if a {
+                                PointerPhase::Move
+                            } else {
+                                PointerPhase::Down
+                            },
+                        };
+                        writeln!(
+                            w,
+                            "check queue {} {a} {b} {c} {} {supplied} {}",
+                            world.queue(m, b),
+                            world.seeded(Seed::CoalesceOnlyTaped),
+                            world.seeded(Seed::FlushEveryContact)
+                        )
+                        .unwrap();
                     }
                 }
             }
         }
-        for (birth,text) in [(5,"abc"),(7,"abc"),(5,"abd"),(5,"a")]{
-            writeln!(w,"check changed {} {a} 5 {birth} b:abc b:{text}",changed(a,Value(5,"abc"),Value(birth,text))).unwrap();
+        for (birth, text) in [(5, "abc"), (7, "abc"), (5, "abd"), (5, "a")] {
+            writeln!(
+                w,
+                "check changed {} {a} 5 {birth} b:abc b:{text}",
+                changed(a, Value(5, "abc"), Value(birth, text))
+            )
+            .unwrap();
         }
     }
-    for (player,name) in [(0,"jump"),(1,"jump"),(0,"jumps"),(0,"jumpx"),(0,"jamp")]{
-        let mut e=super::sample(1,1,0,0);
-        let held=[(Player(player),name.to_string())];
-        let cancel=reconcile(e.clone(),&held);
-        e.kind=InputKind::Pressed("jump".into());
-        let release=reconcile(e.clone(),&held);
-        writeln!(w,"check kept {} 0 {player} b:jump b:{name}",release==0).unwrap();
-        writeln!(w,"check reconcile {release} 1 {}",release==0).unwrap();
-        e.kind=InputKind::Axis("jump".into(),[1.;2]);
-        writeln!(w,"check reconcile {} 2 false",reconcile(e,&held)).unwrap();
-        writeln!(w,"check reconcile {cancel} 3 false").unwrap();
+    for (player, name) in [
+        (0, "jump"),
+        (1, "jump"),
+        (0, "jumps"),
+        (0, "jumpx"),
+        (0, "jamp"),
+    ] {
+        let mut e = super::sample(1, 1, 0, 0);
+        let held = [(Player(player), name.to_string())];
+        let cancel = reconcile(e.clone(), &held);
+        e.kind = InputKind::Pressed("jump".into());
+        let release = reconcile(e.clone(), &held);
+        writeln!(w, "check kept {} 0 {player} b:jump b:{name}", release == 0).unwrap();
+        writeln!(w, "check reconcile {release} 1 {}", release == 0).unwrap();
+        e.kind = InputKind::Axis("jump".into(), [1.; 2]);
+        writeln!(w, "check reconcile {} 2 false", reconcile(e, &held)).unwrap();
+        writeln!(w, "check reconcile {cancel} 3 false").unwrap();
     }
-    for points in [[-1.,1.],[8193.,1.]]{
-        let e=s.pixels(points,1.).unwrap_err();
-        let (code,sentence)=(hex(e.code().as_bytes()),hex(e.to_string().as_bytes()));
-        writeln!(w,"refusal {code} {sentence} {}",hex(String::from(e).as_bytes())).unwrap();
+    for points in [[-1., 1.], [8193., 1.]] {
+        let e = s.pixels(points, 1.).unwrap_err();
+        let (code, sentence) = (hex(e.code().as_bytes()), hex(e.to_string().as_bytes()));
+        writeln!(
+            w,
+            "refusal {code} {sentence} {}",
+            hex(String::from(e).as_bytes())
+        )
+        .unwrap();
     }
-    for rows in [vec![([-1.,0.5,2.5,4.],1.,3)],vec![([0.,0.,4.,3.],1.,5),([0.51,0.5,3.6,2.5],1.,7),([1.,0.,4.,3.],0.9,8)],
-        vec![([3.,3.,0.,0.],0.,9),([1.,1.,2.,2.],-1.,9)],vec![([0.,0.,1.,1.],0.,0x12345678)]]{
-        let mut plane=vec![([0;4],0.);12];
-        write!(w,"paint").unwrap();
-        for (rect,depth,tint) in rows{
-            let p=Rect{rect,depth,tint:u32::to_le_bytes(tint)};
-            let length=paint(4,3,&p,&mut plane);
-            for v in rect{write!(w," {}",v.to_bits()).unwrap();}
-            write!(w," {} {tint} {}",depth.to_bits(),length.to_bits()).unwrap();
+    for rows in [
+        vec![([-1., 0.5, 2.5, 4.], 1., 3)],
+        vec![
+            ([0., 0., 4., 3.], 1., 5),
+            ([0.51, 0.5, 3.6, 2.5], 1., 7),
+            ([1., 0., 4., 3.], 0.9, 8),
+        ],
+        vec![([3., 3., 0., 0.], 0., 9), ([1., 1., 2., 2.], -1., 9)],
+        vec![([0., 0., 1., 1.], 0., 0x12345678)],
+    ] {
+        let mut plane = vec![([0; 4], 0.); 12];
+        write!(w, "paint").unwrap();
+        for (rect, depth, tint) in rows {
+            let p = Rect {
+                rect,
+                depth,
+                tint: u32::to_le_bytes(tint),
+            };
+            let length = paint(4, 3, &p, &mut plane);
+            for v in rect {
+                write!(w, " {}", v.to_bits()).unwrap();
+            }
+            write!(w, " {} {tint} {}", depth.to_bits(), length.to_bits()).unwrap();
         }
-        for (rgba,depth) in plane{write!(w," {}",u32::from_le_bytes(rgba) as u64|((depth.to_bits() as u64)<<32)).unwrap();}
+        for (rgba, depth) in plane {
+            write!(
+                w,
+                " {}",
+                u32::from_le_bytes(rgba) as u64 | ((depth.to_bits() as u64) << 32)
+            )
+            .unwrap();
+        }
         writeln!(w).unwrap();
     }
 }

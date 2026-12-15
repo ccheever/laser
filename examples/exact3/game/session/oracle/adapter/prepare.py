@@ -3,9 +3,8 @@ from pathlib import Path
 import shutil, sys
 
 root, dest = map(Path, sys.argv[1:])
-for tree in ['game','gpu','apple','android']:
-    shutil.copytree(root/tree,dest/tree,symlinks=True)
-shutil.copyfile(root/'rust-toolchain.toml',dest/'rust-toolchain.toml')
+# The input provider has already constructed the disposable workspace.
+assert (dest/'game/input/src/k.rs').is_file()
 src=dest/'game/session/src'
 def replace(file,old,new):
     path=src/file
