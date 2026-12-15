@@ -102,7 +102,8 @@ pub fn web_settings_read(m: Slice[u32], data: Slice[u8], edit dst: Slice[u8]) ->
 			if m[k+1]==0 or (m[k+1]>=15 and key.eq_at(0,b"exact:settings:")): bad=true
 		if not found or bad:
 			let n=web_history_add(edit dst:, pos: 0, s: b"web_settings.slots.")
-			let p=web_history_text(m:, at:, data:, edit dst:, pos: n, mode: 0)
+			let label=data.tail(m[at])
+			let p=web_history_add(edit dst:, pos: n, s: label.take(m[at+1]))
 			if not found: return web_history_add(edit dst:, pos: p, s: b" must name a root state declared persist")
 			return web_history_add(edit dst:, pos: p, s: b".from needs a named legacy key outside the stable settings namespace")
 		at+=3+2*m[at+2]

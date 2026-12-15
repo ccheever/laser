@@ -18,7 +18,7 @@ Input{m:indices.iter().map(|&i|i as u32).collect(),data:plan_digest12(plan).into
 // @web_keep wire_runtime
 let mut args=Input::new(&[0,routed as u32,(!plan.resource_pages.is_empty()) as u32]);
 args.m.extend(indices.iter().map(|&i|i as u32));
-args.data=plan_digest12(plan).into_bytes();
+args.data=if indices.is_empty(){vec![0;12]}else{plan_digest12(plan).into_bytes()};
 args.data.extend(runtime.as_bytes());
 let result=args.string(ffi::web_keep_wire,"keep_wire");
 args.data.truncate(12);
@@ -84,3 +84,45 @@ let flags=Input::tab(plan).bytes(ffi::web_tab_select,"tab_select");
 Selection{enabled:flags[0]!=0,authored:flags.iter().skip(1).enumerate().filter_map(|(i,&b)|(b!=0).then_some(i as u32)).collect()}
 // @route_split style_for
 Input::style(plan,embed).string(ffi::web_split_style,"split_style")
+// @route_fragments fragment_href
+let mut bytes=Input{m:vec![],data:source.as_bytes().to_vec()}.bytes(ffi::web_fragment_href,"fragment_href");
+let status=bytes.remove(0);
+let text=String::from_utf8(bytes).unwrap();
+if status==0 {Ok(text)}else{Err(text)}
+// @web_settings read
+let Some(raw)=manifest.get("web_settings") else{return Ok(None)};
+let mut settings:Self=serde_json::from_value(raw.clone()).map_err(|why|format!("web_settings: {why}"))?;
+if raw.get("namespace").is_none(){settings.namespace=manifest["app"]["id"].as_str().unwrap_or_default().to_owned();}
+let mut input=Input::default();
+input.text(&settings.namespace);
+input.m.push(plan.slots.len() as u32);
+for slot in &plan.slots {
+    input.m.push(slot.persist as u32|((slot.owner.is_some() as u32)<<1));
+    input.text(plan.str(slot.name));
+}
+for (name,slot) in &settings.slots {
+    input.text(name);
+    input.m.push(slot.from.len() as u32);
+    for source in &slot.from {input.text(&source.key);}
+}
+let message=input.string(ffi::web_settings_read,"settings_read");
+if message.is_empty(){Ok(Some(settings))}else{Err(message)}
+// @route_split pane
+Input::split_site(plan,site).bytes(ffi::web_split_site,"pane")[0]!=0
+// @route_split is_placeholder
+Input::split_site(plan,site).bytes(ffi::web_split_site,"placeholder")[1]!=0
+// @route_split modal
+Input::split_site(plan,site).bytes(ffi::web_split_site,"modal")[2]!=0
+// @route_split owns_modal_presentation
+Input::split_site(plan,site).bytes(ffi::web_split_site,"owns_modal_presentation")[3]!=0
+// @route_split owns_property
+let row=Input::split_site(plan,site).bytes(ffi::web_split_site,"owns_property");
+match property {
+    PropId::NavigationSplit=>row[4]!=0,
+    PropId::NavigationPresentation=>row[5]!=0,
+    _=>false,
+}
+// @route_split width
+let row=Input::split_site(plan,site).bytes(ffi::web_split_site,"split_width");
+let bits=u64::from_le_bytes(row[6..].try_into().unwrap());
+(bits!=0).then(||f64::from_bits(bits))

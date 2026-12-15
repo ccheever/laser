@@ -2,7 +2,14 @@
 @export_abi
 pub fn web_fragment_href(m: Slice[u32], data: Slice[u8], edit dst: Slice[u8]) -> i64:
 	if m.len!=0: return -3
-	return web_wrap_fragment_href(source: data, edit dst:)
+	if dst.len==0: return -1
+	var n=web_wrap_fragment_href(source: data, edit dst: dst.tail_mut(1))
+	dst[0]=0
+	if n== -10:
+		dst[0]=1
+		n=web_sanitize_hook_error(edit dst: dst.tail_mut(1))
+	if n<0: return n
+	return n+1
 
 // An expression is a DAG of unions. 0 is clean, 1 is raw. A leaf points
 // to a slot or derive body. A backward walk from the output visits only

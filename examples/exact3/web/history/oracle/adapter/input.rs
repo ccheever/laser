@@ -224,3 +224,15 @@ impl Input {
         a
     }
 }
+impl Input {
+    pub fn split_site(plan:&crate::plan::Plan,site:usize)->Self{
+        use crate::projection::props;
+        use exact_kernel_style::PropId::*;
+        let mut input=Self::new(&[props::has_prop(plan,site,NavigationKey) as u32,
+            props::has_prop(plan,site,NavigationBack) as u32,props::has_prop(plan,site,NavigationPresentation) as u32]);
+        for prop in [NavigationSplit,NavigationPresentation] {
+            input.text(props::binding(plan,site,prop).and_then(|b|crate::routes::split::literal_value(plan,b.expr)).unwrap_or_default());
+        }
+        input
+    }
+}

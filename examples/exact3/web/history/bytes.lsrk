@@ -1,9 +1,10 @@
+from "number.lsrk" import base_display, base_float
 from "ascii.lsrk" import base_ascii_eq
 from "json.lsrk" import base_quote
-from "sanitize.lsrk" import web_escape_inline_script, web_wrap_fragment_href
+from "sanitize.lsrk" import web_escape_inline_script, web_wrap_fragment_href, web_sanitize_hook_error
 from "digest.lsrk" import base_sha256
 from "radix.lsrk" import base_hex_digit, base_padded
-from "text.lsrk" import base_validate, base_find, base_compare, base_scalar, base_alphanumeric
+from "text.lsrk" import base_validate, base_find, base_compare, base_scalar, base_alphanumeric, base_whitespace
 
 // The first refusal sticks until the caller discards the draft.
 fn web_history_add(edit dst: Slice[u8], pos: i64, s: Slice[u8]) -> i64:

@@ -4,7 +4,9 @@ fn sample_persist() {
     let test=include_str!("../tests/static_data_pages.rs");
     let source=test.split_once("&persist_app,\n        \"app.contract\",\n        r#\"").unwrap().1.split_once("\"#,").unwrap().0;
     let bounded=source.replace("string[]","string[7]");
-    for source in [source,&bounded] {
+    let variants=source.replace("  action toggle:", r#"  state mode: enum<"idle", "busy"> = "idle" persist
+  action toggle:"#);
+    for source in [source,&bounded,&variants] {
     let raw=contract::compile(source).unwrap();
     let plan=Plan::new(&raw);
     let census=crate::census::Census::default();

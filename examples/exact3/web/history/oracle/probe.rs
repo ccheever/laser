@@ -34,20 +34,53 @@ mod history_probe {
             }
             Input::new(&[authored as u32]).record("tab_install",crate::tab_keys::idempotent_inline_install(authored).as_bytes());
         }
-        let mut href=Input::default();
-        href.data=b"x;function routeHref(r){return r}".to_vec();
-        href.record("fragment_href",fragments::fragment_href(std::str::from_utf8(&href.data).unwrap()).unwrap().as_bytes());
+        for s in ["x;function routeHref(r){return r}","","function routeHref(function routeHref("] {
+            let href=Input{m:vec![],data:s.as_bytes().to_vec()};
+            let value=fragments::fragment_href(s);
+            let mut bytes=vec![value.is_err() as u8];
+            bytes.extend(value.unwrap_or_else(|s|s).bytes());
+            href.record("fragment_href",&bytes);
+        }
         let test=include_str!("../tests/multi_window_1212.rs");
         let window=test.split_once("let with_window = r#\"").unwrap().1.split_once("\"#;").unwrap().0;
         let plan=contract::compile(window).unwrap();
         sample(&Plan::new(&plan));
-        for value in [r#""/ok""#,r#""/a#title""#,"label","encodeURIComponent(label)",r#"label == "x" ? "allowed" : "no""#] {
+        for value in [r#""/ok""#,r#""/a#title""#,"label","encodeURIComponent(label)",r#"label == "x" ? "allowed" : "no""#,r##"label == "x" ? "#allowed" : "no""##] {
             let source=format!("component App:\n  state label = \"plain\"\n  action show:\n    label = \"#now\"\n  view:\n    column:\n      text ({value})\n      button(\"Show\", press=show)\n");
             let raw=contract::compile(&source).unwrap();
             let plan=Plan::new(&raw);
             for row in plan.bindings.iter() {
                 Input::fragments(&plan,row.expr).record("fragment_link",&[fragments::fragment_link(&plan,row.expr) as u8]);
             }
+        }
+        let tabs=include_str!("../tests/routes/tab_stops.rs");
+        for name in ["ROUTED","LIVE","LATE","FIXED_ROLES"] {
+            let raw=tabs.split_once(&format!("const {name}: &str = r#\"")).unwrap().1.split_once("\"#;").unwrap().0;
+            sample_tabs(&Plan::new(&contract::compile(raw).unwrap()));
+        }
+        let authored=tabs.split_once("fn authored(").unwrap().1;
+        let mut parts=authored.split("r#\"").skip(1);
+        let mut src=parts.next().unwrap().split_once("\"#").unwrap().0.to_owned();
+        sample_tabs(&Plan::new(&contract::compile(&src).unwrap()));
+        src.push_str(parts.next().unwrap().split_once("\"#").unwrap().0);
+        sample_tabs(&Plan::new(&contract::compile(&src).unwrap()));
+        for header in ["", "  header \"X-Test\" \"yes\"","  header \"Authorization\" \"x\"","  header \"Cookie\" \"y\""] {
+            let src=format!(r#"type Note = {{ title: string }}
+source allNotes() -> Note[]:
+  url "https://notes.example/notes"
+{header}
+component App:
+  resource list = allNotes() as shape Note[] else empty() keep
+  view:
+    text "Hello"
+"#);
+            if header.contains("Cookie") {assert!(contract::compile(&src).unwrap_err().to_string().contains("Cookie"));continue;}
+            let raw=contract::compile(&src).unwrap();
+            let plan=Plan::new(&raw);
+            let census=crate::census::Census::default();
+            let mut mask=vec![0;plan.resources.len()];
+            for i in crate::web_keep::eligible_indices(&plan,&census) {mask[i]=1;}
+            Input::keep(&plan,&census).record("keep_indices",&mask);
         }
         sample_persist();
         for label in ["link_window_app","split_app","source"] {
@@ -120,13 +153,25 @@ mod history_probe {
         }
     }
     // PERSIST
-    fn sample(plan:&Plan) {
-        kept::sample_kept(plan);
+    fn sample_tabs(plan:&Plan) {
         let selection=crate::tab_keys::select(plan);
         let input=Input::tab(plan);
         let mut flags=vec![selection.enabled as u8];
         flags.extend((0..input.m.len()/3).map(|i|selection.authored.contains(&(i as u32)) as u8));
         input.record("tab_select",&flags);
+    }
+    fn sample(plan:&Plan) {
+        use exact_kernel_style::PropId;
+        for i in 0..plan.nodes.len() {
+            let mut flags=vec![split::pane(plan,i) as u8,split::is_placeholder(plan,i) as u8,
+                split::modal(plan,i) as u8,split::owns_modal_presentation(plan,i) as u8,
+                split::owns_property(plan,i,PropId::NavigationSplit) as u8,
+                split::owns_property(plan,i,PropId::NavigationPresentation) as u8];
+            flags.extend(split::width(plan,i).unwrap_or(0.).to_le_bytes());
+            Input::split_site(plan,i).record("split_site",&flags);
+        }
+        kept::sample_kept(plan);
+        sample_tabs(plan);
         let plain=crate::census::Census::default();
         let flags=[crate::web_persist::has_persisted_slots(plan) as u8];
         Input::persisted(plan,&plain,&[]).record("persist_slots",&flags);

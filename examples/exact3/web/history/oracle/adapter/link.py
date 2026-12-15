@@ -14,11 +14,11 @@ def install(work, rust, run):
         file=mod+'.rs'
         text=changed.get(file,(original/file).read_text())
         start=text.index('{',text.index('fn '+name+'('))+1
-        end=text.index('\n}',start)
+        end=text.index('\n    }' if mod=='web_settings' else '\n}',start)
         changed[file]=text[:start]+'\nuse crate::{history_input::Input,history_ffi::ffi};\n'+body+text[end:]
     for f,text in changed.items():
         (src/f).write_text(text)
-    (src/'web_settings.rs').write_text((original/'web_settings.rs').read_text()+'\n'+Path('oracle/adapter/settings.rs').read_text())
+    (src/'web_settings.rs').write_text(changed['web_settings.rs']+'\n'+Path('oracle/adapter/settings.rs').read_text())
     with (src/'route_scroll.rs').open('a') as f: f.write('\n'+Path('oracle/adapter/scroll.rs').read_text())
     glue='\n'.join(Path('oracle/adapter',s+'.rs').read_text() for s in ['input','forward'])
     (src/'lib.rs').write_text((original/'lib.rs').read_text()+'\nextern crate history_ffi;\nmod history_input {\n'+glue+'\n}\n')
