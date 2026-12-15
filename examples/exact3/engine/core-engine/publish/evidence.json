@@ -345,7 +345,7 @@
         "passed": 0,
         "failed": 0,
         "ignored": 0,
-        "failure": "error[E0063]: missing field `clipboard` in initializer of `Links`\n --> engine/core-engine/tests/../../core-link/tests/fixtures/body.expr:1:1\n  |\n1 | exact_core_plan::Links {\n  | ^^^^^^^^^^^^^^^^^^^^^^ missing `clipboard`\n\nerror: could not compile `exact-core-engine` (test \"contract\") due to 1 previous error\nwarning: build failed, waiting for other jobs to finish...\nwarning: unused import: `super::*`\n --> engine/core-engine/src/routing_tests/local_drag.rs:1:5\n  |\n"
+        "failure": "error[E0063]: missing field `clipboard` in initializer of `Links`\n --> engine/core-engine/tests/../../core-link/tests/fixtures/body.expr:1:1\n  |\n1 | exact_core_plan::Links {\n  | ^^^^^^^^^^^^^^^^^^^^^^ missing `clipboard`\n\nerror: could not compile `exact-core-engine` (test \"contract\") due to 1 previous error\nwarning: build failed, waiting for other jobs to finish...\nwarning: method `is_held` is never used\n  --> engine/core-engine/src/covered.rs:78:12\n   |\n"
       },
       "library": {
         "command": "cargo test --offline --locked -p exact-core-engine --lib",
