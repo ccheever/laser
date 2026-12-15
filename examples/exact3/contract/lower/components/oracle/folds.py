@@ -15,5 +15,5 @@ def dependency(parent, join):
     modules+=['vendor/base/libm/remainder','tags/validation']
     modules+=['styles/'+p for p in ['fold_link','fold_budget','fold_math','fold_values','fold_scope','fold']]
     modules+=['transforms/tree','transforms/a11y_merge']
-    return helpers+'\n'+join.library(extra=['number','table'])+'\n'+'\n'.join(
+    return helpers+'\n'+join.library(extra=['number'])+'\n'+'\n'.join(
         join.joined(parent/(module+'.lsrk')).expandtabs(2) for module in modules)

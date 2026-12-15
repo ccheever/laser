@@ -293,6 +293,35 @@ fn main() {
 // The input word and case number reproduce the whole projection.
 fn rows(i: u32, r: u32) {
     let ids = [r % 5, i % 5, (r >> 8) % 5, r % 5, (i >> 3) % 5, 0, 4];
+    let mut refs = [NONE; 6];
+    let tree = [0, 0, 0, 0, 1, 1, ids[0], 1, 1, 1, ids[0], 1];
+    let hidden = ids[0] == ids[1];
+    let derives = i % 2 == 1;
+    let n = cl_components_visits(i.into(), &tree, &ids[1..2], derives, &mut refs).unwrap();
+    assert_eq!(n, if hidden && !derives { 1 } else { 2 });
+    assert_eq!(
+        &refs[..3],
+        &[ids[0], if hidden && derives { NONE } else { 0 }, 0]
+    );
+    if n == 2 {
+        assert_eq!(&refs[3..], &[ids[0], 0, 0]);
+    }
+    let input: Vec<_> = ids.iter().flat_map(|&id| [id, r, i]).collect();
+    let mut sites = [NONE; 21];
+    assert_eq!(
+        cl_components_places(i.into(), r % 5, &input, &mut [0; 28], &mut sites).unwrap(),
+        0
+    );
+    let mut places = Vec::new();
+    for (&id, row) in ids.iter().zip(sites.chunks_exact(3)) {
+        if !places.contains(&id) {
+            places.push(id);
+        }
+        assert_eq!(
+            row,
+            &[places.iter().position(|&x| x == id).unwrap() as u32, r, i]
+        );
+    }
     let split = (r % 8) as usize;
     let mut starts = [NONE; 6];
     let mut order = [NONE; 7];

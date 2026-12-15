@@ -7,6 +7,19 @@ directory. It uses cl_ffi::ffi for the generated bindings.
 
 ## For the lead
 
+### Published services
+
+For components.rs, visits.lsrk imports ClOccurrence and ClExpansionOwner.
+K resolves operand binders during each specialized view and derive walk
+and indexes repeated places before choosing definitions. Each call owns
+one private generation. The index still needs a checked equivalent of
+contract_syntax::inline::expand_selective_sites that returns expanded
+bodies, body_instances, instance parents, original owners and thunks for
+the selected sites. A place index cannot produce these syntax trees.
+Entry also needs the per-definition mapping set and Plan transaction
+described below to persist the specialized body across builder calls.
+
+
 No frozen record change requested. Entry must keep the checked type and
 syntax generations alive for each request. Supply selective expansion,
 resolved class rows and family stacks, scope and expression equality,

@@ -3,6 +3,8 @@ import re
 
 # Function, old source, replacement, test, optional replay helper.
 seeds=[
+    ('visits','if hidden and not derives','if hidden and derives','visit_tree',''),
+    ('places','sites[p]=head','sites[p]=i','place_rows',''),
     ('vertices','flags=flags|8','flags=flags|4','vertex_inputs',''),
     ('type_ids','ids[i]=j','ids[i]=i','type_runs',''),
     ('sharing_alias','if not equal','if equal','registry_routes',''),

@@ -48,6 +48,11 @@ fn main(){
     let mut type_ids=[0;3];
     assert_eq!(cl_components_type_ids(&[3,4,3],&[1,2,3],&mut type_ids).unwrap(),0);
     assert_eq!(type_ids,[0,1,0]);
+    let mut refs=[99;3];
+    assert_eq!(cl_components_visits(1,&[0,1,6,0],&[],false,&mut refs).unwrap(),1);
+    assert_eq!(refs,[6,0,0]);
+    assert_eq!(cl_components_places(1,4,&[8,3,1],&mut [0;4],&mut refs).unwrap(),0);
+    assert_eq!(refs,[0,3,1]);
     let vertices=[1,1,3,1];
     assert_eq!(cl_components_counts(&vertices,&[1],&mut d).unwrap(),0);
     assert_eq!(d[1],1);
