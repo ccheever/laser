@@ -1,0 +1,10 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+layout/api/src/job_tree.rs,30,src,untouched,0,,Rust owns the file.
+layout/api/src/style.rs,1430,src,untouched,0,shared.lsrk,tree group. Shared declarations only. Rust owns behavior.
+layout/api/src/style/admission.rs,1111,src,untouched,0,,Rust owns the file.
+layout/api/src/style/children.rs,151,src,untouched,0,,Rust owns the file.
+layout/api/src/style/order.rs,394,src,untouched,0,,Rust owns the file.
+layout/api/src/style/state.rs,36,src,untouched,0,,Rust owns the file.
+layout/api/src/style/tests.rs,536,test,untouched,0,,Rust owns the file.
+layout/api/src/style/tree.rs,164,src,untouched,0,,Rust owns the file.
+layout/api/src/style/undo.rs,999,src,untouched,0,,Rust owns the file.
