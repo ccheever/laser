@@ -15,8 +15,8 @@ A short loan may contain unpublished bytes. No retry is needed at the
 tested upper bound of max(name length, 8).
 
 [Six raw pairs](bench.json) alternate process order. 470,000 calls per
-sample emitted 3,595,000 bytes. Median Rust and K times were 27.43 ms and
-35.16 ms. Median process peak RSS was 2,899,968 and 2,859,008 bytes.
+sample emitted 3,595,000 bytes. Median Rust and K times were 45.33 ms and
+56.47 ms. Median process peak RSS was 2,932,736 and 2,908,160 bytes.
 That includes runtime and fixture storage. It cannot isolate allocations.
 K was slower in this run. The samples are noisy, lack a same-language
 control and do not measure a complete build. Keep the shipping path.
@@ -187,3 +187,21 @@ scratch directory removed those failures. The original Swift resting
 offset precondition and the CLI fixture message disagreement persist.
 The failing assertions, counts and reference commands are retained in
 the evidence. Neither the pinned Rust tree nor its tests were edited.
+
+## Native host probes
+
+[Separate host evidence](host-evidence.json) records the same K IR hash.
+The native adapter and unmodified launch walker returned identical paths
+or error strings on 18 directory states. These include missing components,
+hidden and mis-cased extensions, symlinks, non-regular Swift entries,
+UTF-8 sorting and reversed manifest order. This volume rejected creation
+of an invalid UTF-8 filename with OS error 92. That case runs at the
+completion boundary only. It has no filesystem comparison on this host.
+
+For streaming, SHAKE256 generates a deterministic byte stream. Python
+hashlib supplies independent SHA-256 answers. All 118 combinations of
+input length and read size matched. The largest input was 1,048,577
+bytes. These supplement the Rust digest and three-arm padding cases.
+They do not test a counter carry above four GiB. The benchmark was
+renewed with 9d7587d8 after the compiler update. Both implementations
+ran on a shared machine under load.

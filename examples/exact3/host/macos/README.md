@@ -81,10 +81,11 @@ driver uses the installed macOS 26 Command Line Tools SDK if available.
 | `./check.sh build` | Release static library, bindings, IR hash and Lean counts |
 | `./check.sh replay` | Committed vectors and protocol tests on native optimized, sanitizer and Pilot builds |
 | `./check.sh differential` | Reharvest from locked, offline Rust, compare fixtures, run generated inputs, replay and two deliberate faults |
+| `./check.sh host` | Compare launch directories with the stock source walker and streaming digests with hashlib in host-evidence.json |
 | `./check.sh bench` | Six alternating process pairs measuring executable names in bench.json |
 | `./check.sh integrate` | Both unmodified suites in a disposable Rust copy with K-backed bodies |
 | `./check.sh sweeps` | Resample each local K implementation in scratch. Equivalent survivors also cause nonzero exit |
-| `./check.sh` | Differential, two reference failure probes and both integrated suites. Writes evidence.json and integration.json and fails if either integrated suite fails |
+| `./check.sh` | Native host probes, differential, two reference failure probes and both integrated suites. Writes evidence.json and integration.json and fails if either integrated suite fails |
 
 The normal command reports the recorded mutation sample separately from
 the deliberate faults it reruns. [Mutation notes](mutation-survivors.tsv)
@@ -97,8 +98,8 @@ The 200 dedicated tests include one Linux-only case. Six more cases
 live in implementation files. Cargo runs or ignores 205 cases on macOS.
 
 Scaffolding counts are physical source lines. There are 549 Rust adapter
-lines plus 216 in the shared table projector, 553 Rust harness lines,
-956 Python lines including the overlay, 62 shell lines and 300 K protocol
+lines plus 216 in the shared table projector, 639 Rust harness lines,
+984 Python lines including the overlay, 62 shell lines and 300 K protocol
 test lines. None are counted as ported. Generated ABI bindings, fixtures
 and vendored dependencies are excluded from the implementation count.
 This native host targets macOS. The Rust crate has no wasm32 host.

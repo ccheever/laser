@@ -165,6 +165,10 @@ def main():
     if 'build' in sys.argv:
         print(lean)
         return
+    if 'host' in sys.argv or len(sys.argv)==1:
+        from host_cases import host_cases
+        host_cases(work,rust,lean)
+        if 'host' in sys.argv: return
     generated = bench(run, rust, work, 'bench' in sys.argv)
     if 'bench' in sys.argv:
         return

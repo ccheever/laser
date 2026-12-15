@@ -1,0 +1,10 @@
+{
+  "command": "./check.sh host",
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "ir_hash": "20b71ff519046a47224c1813a59fbf9196388f44d08f279f884d8089cc373d19",
+  "launch": 18,
+  "invalid_path_protocol": 1,
+  "stream": 118,
+  "max_bytes": 1048577
+}
