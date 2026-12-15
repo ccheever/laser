@@ -350,7 +350,7 @@ The generated inputs include every byte, invalid UTF-8, varied
 alignment, newlines, extreme lengths, replacements and all metadata
 tags. Invalid UTF-8 is compared against Rust's boundary validator.
 Rust Text::new itself receives only valid str inputs. The K
-implementations and vectors are also exercised on Wasm. The two
+implementations and vectors are also exercised on Wasm. These
 million-input loops run on native only.
 
 [observed] The generated ABI observer runs after the raw native call.
@@ -361,15 +361,15 @@ mechanism. A successful observation alone does not validate semantics.
 The trace and the unmodified Rust tests provide separate evidence of
 the real call paths, while the direct differential probes check values.
 
-[observed] The [latest module samples](oracle/steer-sweep.tsv) contain
+[observed] The [previous module samples](oracle/steer-sweep.tsv) contain
 840 edits. The 27 survivors led to [24 named test failures](oracle/steer-recheck.tsv)
 on retest, counting all ambiguous positions and excluding justified
 equivalences. The first-kern fixture distinguishes absence from the NUL
 character and observes signed zero. The new HUD fixture distinguishes
 a short write window, malformed UTF-8 and a bad alignment. The changed
 outer HUD test at line 101 can enter a final iteration with no progress.
-The 45-second timeout for that edit remains a timeout. No completed
-implementation has an unresolved timeout in this sample.
+That sample recorded a 45-second timeout. The clean checkout study
+below separates the two comparisons and resolves the timeout.
 
 [observed] The [third paired run](oracle/paired.csv) on the new compiler
 measured −1.61% for the checked K sort call, with a paired bootstrap
@@ -380,3 +380,51 @@ Rust sort call. This is evidence about one isolated comparison.
 Repeated staging, renderer calls, allocator traffic and code size
 can dominate it. A whole-frame baseline and a separate profile of the
 integrated owners remain necessary before adoption. Keep Rust.
+
+## Clean checkout and runtime evidence
+
+[observed] The initial full check ran on the update 3 compiler before
+changing the gate. It exercised 219 primary tests and 80 captured tests.
+The first full repository archive then ran 238 primary and 81 captured
+tests after adding HUD and pixel cases. An inventory of modes, file
+digests and symbolic link targets before and after that check matched
+across 26,757 entries. The build-only pass explicitly removed RUST_TREE.
+The adapter and command logs live outside the archive. Source generation
+from Exact3 is restricted to the oracle and scratch overlay.
+
+[observed] Merely calling a generated binding in isolation could leave
+a bypass in production code undetected. The new control calls each of
+162 bindings, then runs the driver once per binding with only that
+entry returning early. It checks the exact missing index. A second
+check uses traces of real test threads. For example, removing the
+particle byte call from a scratch trace failed the lantern frame test.
+Removing the column calculation failed the right-aligned number test,
+even though registration, shader and record traffic remained. The
+mixed suites have 39 explicit sets of required calls. The other rows
+use their common operation or the separate delivery configuration.
+The trace describes post-call visits. It cannot prove that an adapter
+uses every returned bit. Rust answer comparisons, negative controls
+and mutation tests supply different evidence.
+
+[observed] The reference distinguishes an empty atlas, division by
+zero, multiplication overflow and a grid that does not divide the
+image. At exactly 2^62 pixels the four-byte product overflows before
+the grid check on a 64-bit host. A pixel read beginning precisely at
+the end of a 16-byte image reports the end index 20. A read beginning
+at 20 reports the start index 20. The new tags let the adapter preserve
+both messages. The million pixel comparisons cover 4,096 seeded images
+and 256 reads per image. Some reads revisit cells in smaller grids.
+The explicit failure vectors exercise invalid cells separately.
+
+[observed] The HUD scanner now requires progress after each line. Its
+previously timing-out mutation on the byte cursor fails on empty text.
+The second comparison on the same line is redundant because reaching
+256 glyphs returns immediately. The audit also distinguished DEL from
+the final printable glyph by replaying tilde, DEL and U+0080 with all
+three alignments. Fixed vectors run on both native and Wasm.
+
+[observed] The [archive sort sample](oracle/order-audit.csv) gave
+−1.26% for K versus optimized Rust, with a 95% paired bootstrap
+interval of −1.69% to −0.99%. The Rust repeat gave −0.06% with
+interval −0.22% to +0.17%. Inlining is suppressed for the Rust call.
+These measurements cannot establish full renderer parity.
