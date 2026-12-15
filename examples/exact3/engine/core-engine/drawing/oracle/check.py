@@ -1,6 +1,8 @@
 """Drawing differential, with all generated sources in the Cargo scratch area."""
 import hashlib
+import bridge
 import motion
+import values
 import csv
 import records
 import flight
@@ -34,7 +36,7 @@ def run(cmd, cwd=root, fail=False):
     return p.stdout
 
 
-def capture():
+def stock_args():
     cmd = ["cargo","test","--target-dir",str(work/"stock"),"--config",'profile.dev.package."*".opt-level=0',"--no-run","--offline","--locked","-p","exact-core-engine",
            *features,"--lib","--test","motion_press_keyframes","--message-format=json"]
     messages = run(cmd,rust)
@@ -49,12 +51,17 @@ def capture():
                 paths.add(Path(file).parent)
                 if file.endswith(".rlib"):
                     libs[row["target"]["name"]] = Path(file)
-    args = ["rustc","--edition=2021","--cfg",'feature="canvas-draw"',*os.environ["RUSTFLAGS"].split(),"-Awarnings"]
+    args = ["rustc","--edition=2021","--cfg","test","--cfg",'feature="canvas-draw"',*os.environ["RUSTFLAGS"].split(),"-Awarnings"]
     for path in sorted(paths):
         args += ["-L",str(path)]
     for name in ["exact_plan","exact_core_engine","exact_engine_api","exact_scene",
                  "contract","exact_core_plan","exact_canvas","exact_core_link"]:
         args += ["--extern", f"{name}={libs[name]}"]
+    return cmd,args
+
+
+def capture():
+    cmd,args=stock_args()
     exe = work / "capture"
     driver=work/"capture.rs"
     parts=[f'#[path="{rust}/engine/core-engine/src/draw_resources.rs"] mod draw_resources;']
@@ -63,6 +70,17 @@ def capture():
     driver.write_text("\n".join(parts))
     run([*args,driver,"-o",exe])
     result = run([exe])
+    os.environ["CE_DRAW_TRANSPORT"]=str(root/"vendor/plan/values/transport.rs")
+    run([*args,"oracle/values.rs","-o",work/"values"])
+    values_text=run([work/"values"])
+    if mode=="capture":
+        Path("oracle/values.txt").write_text(values_text)
+    assert values_text==Path("oracle/values.txt").read_text()
+    probes="".join(line+"\n" for line in result.splitlines() if line.startswith("probe "))
+    result="".join(line+"\n" for line in result.splitlines() if not line.startswith("probe "))
+    if mode=="capture":
+        Path("oracle/probes.txt").write_text(probes)
+    assert probes==Path("oracle/probes.txt").read_text()
     lines=result.splitlines()
     motion="\n".join(r for r in lines if r.startswith("motion "))+"\n"
     result="\n".join(r for r in lines if not r.startswith("motion "))+"\n"
@@ -130,10 +148,31 @@ def resources():
     return "\n".join(lines)+"\n\treturn true\n"
 
 
+def probes():
+    body="""pub fn test_ce_drawing_probes() -> bool:
+	var edges: FixedArray[u32,3]=fixed_new()
+	var book: FixedArray[u64,4]=fixed_new()
+	var result: FixedArray[u64,3]=fixed_new()
+	edges[0]=1
+	edges[1]=1
+	edges[2]=1
+	book[1]=1
+	book[2]=1
+	var prior: u64=0
+"""
+    for row in Path("oracle/probes.txt").read_text().splitlines():
+        _,again,bypass,stamp,block,reads=row.split()
+        body+=f"""	if ce_drawing_probe(edges:edges.as_slice(), book:book.as_slice(), drawer:1,again:{again},bypass:{bypass},prior:,edit result:result.as_mut_slice())!=0: return false
+	if result[0]!={stamp} or result[1]!={block} or result[2]!={reads}: return false
+	prior=result[2]
+"""
+    return body+"\treturn prior==6\n"
+
+
 def test():
     rows=Path("oracle/vectors.txt").read_text().splitlines()
     extra=[r for r in rows if r.split()[0] not in ("new","select","resource","clock","flight","whole")]
-    body = source.read_text()+"\n"+replay()+resources()+records.records(extra)+flight.flight(rows)
+    body = source.read_text()+"\n"+probes()+replay()+resources()+records.records(extra)+flight.flight(rows)
     for path in sorted(Path("oracle").glob("draw*_tests.lsrk"))+[Path("oracle/inputs_tests.lsrk")]:
         body+="\n"+path.read_text()
     driver = work/"replay.lsrk"
@@ -163,6 +202,8 @@ def test():
                ("if not current: return 6","if not current: return 5")]
     faults += [("if paired and dark:", "if paired or dark:"),("if size<word.len:","if size<=word.len:"),
                ("name.len==10","name.len==9"),("0x42800000","0x42000000")]
+    faults += [("if bypass: result[1]=0","if not bypass: result[1]=0"),
+               ("reads+=scratch[2]","reads+=0"),("return words*2+2","return words*2+1")]
     for old,new in faults:
         assert old in body, old
         driver.write_text(body.replace(old,new))
@@ -195,10 +236,10 @@ def sweeps():
         return tuple(row[c] for c in ("file","line","was","became"))
     known={key(row) for row in read(Path("mutation-survivors.tsv"))}
     totals={}
-    for file in Path("join.list").read_text().splitlines():
+    for file in Path("join.list").read_text().splitlines()+["oracle/adapter/values.lsrk"]:
         lines=Path(file).read_text().splitlines()
-        rows=read(Path("oracle/sweeps")/Path(file).with_suffix(".tsv"))
-        assert len(rows)==40
+        rows=read(Path("oracle/sweeps")/Path(file).with_suffix(".tsv").name)
+        assert len(rows)==40 or (file=="oracle/adapter/values.lsrk" and rows)
         for row in rows:
             assert row["file"]==file and row["source"]==lines[int(row["line"])-1].strip(),row
             if row["result"]=="SURVIVED":
@@ -207,12 +248,14 @@ def sweeps():
                 assert row["result"]=="refused",row
         totals[file]=dict(sample=len(rows),refused=sum(row["result"]=="refused" for row in rows))
     assert not known
-    return dict(command="./oracle/mutate.sh draw_resources draw_records drawing inputs",seed=1,results=totals)
+    return dict(command="./oracle/mutate.sh draw_resources draw_controls draw_records drawing inputs oracle/adapter/values",seed=1,compiler=report["compiler"],results=totals)
 
 
 def integrate():
     report["rungs"].pop("3",None)
     report["dependencies"]=integrated.dependencies(work,abi,run,laser,deps.select())
+    differential=report["rungs"].get(2,report["rungs"].get("2"))
+    differential["bridge"]=bridge.replay(work,abi,stock_args()[1],run)
     report["rungs"][3]=integrated.check(rust,work,abi,features)
     Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
     if not report["rungs"][3]["passed"] or not report["rungs"][3]["bypass_refused"]:
@@ -221,6 +264,8 @@ def integrate():
 
 def main():
     source.write_text("\n".join(Path(p).read_text() for p in Path("join.list").read_text().splitlines()))
+    if mode=="bridge":
+        return print(bridge.replay(work,abi,stock_args()[1],run))
     if mode=="integrate":
         snapshot=json.loads(Path("evidence.json").read_text())
         assert snapshot["source"]==hashlib.sha256(source.read_bytes()).hexdigest()
@@ -234,8 +279,11 @@ def main():
         capture()
     test()
     if mode!="test":
-        report["rungs"][2]["motion"]=motion.replay(work,deps.select(),run,laser)
+        report["rungs"][2]["motion"]=motion.replay(work,deps.select("motion"),run,laser)
         assert report["rungs"][2]["motion"]["passed"]==7
+        report["rungs"][2]["values"]=values.replay(work,deps.select("values"),run,laser)
+        assert report["rungs"][2]["values"]["passed"]==10
+        report["rungs"][2]["probes"]=len(Path("oracle/probes.txt").read_text().splitlines())
         report["rungs"][2]["saved_sweeps"]=sweeps()
         Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
         if mode=="check": integrate()

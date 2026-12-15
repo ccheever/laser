@@ -49,3 +49,21 @@ component App
         println!("resource {op} {t} {stamp} {index} {mask}");
     }
 }
+
+fn probes() {
+    let plan = fixture();
+    let mut resource = draw_resources::Resources::new(&plan, &["chart"]);
+    resource.issued(1, "r");
+    for again in [false, true] {
+        for bypass in [false, true] {
+            resource.seed_resource_reads = again;
+            resource.seed_bypass = bypass;
+            let (stamp, block) = resource.status("chart");
+            println!(
+                "probe {again} {bypass} {stamp} {} {}",
+                u32::from(block.is_some()),
+                resource.reads.get()
+            );
+        }
+    }
+}

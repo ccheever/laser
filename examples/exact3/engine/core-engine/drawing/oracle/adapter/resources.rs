@@ -12,6 +12,18 @@ pub(super) struct Resources {
     edges: Vec<u32>,
     book: Vec<u64>,
     tickets: Vec<u64>,
+    #[cfg(test)]
+    pub(super) reads: std::cell::Cell<u64>,
+    #[cfg(test)]
+    pub(super) seed_bypass: bool,
+    #[cfg(test)]
+    pub(super) seed_resource_reads: bool,
+}
+
+fn grant(n: u32) -> usize {
+    std::num::NonZeroU32::new(n)
+        .expect("Canvas table exhausted")
+        .get() as usize
 }
 
 impl Resources {
@@ -29,8 +41,14 @@ impl Resources {
         let mut order = vec![0; ends.len()];
         assert_eq!(k::ce_drawing_names(&pool, &ends, &mut order).unwrap(), 0);
         let mut owner = Self {
-            book: vec![0; 1 + order[0] as usize * 3],
+            book: vec![0; grant(k::ce_drawing_book_size(order[0]).unwrap())],
             tickets: vec![],
+            #[cfg(test)]
+            reads: Default::default(),
+            #[cfg(test)]
+            seed_bypass: false,
+            #[cfg(test)]
+            seed_resource_reads: false,
             edges: vec![0],
             pool,
             ends,
@@ -57,9 +75,16 @@ impl Resources {
             loop {
                 match k::ce_drawing_reads(&mut owner.edges, name, &names).unwrap() {
                     0 => break,
-                    1 => owner
-                        .edges
-                        .resize(owner.edges.len() + 2 * names.len().max(1), 0),
+                    1 => owner.edges.resize(
+                        grant(
+                            k::ce_drawing_edge_size(
+                                owner.edges.len().try_into().unwrap(),
+                                names.len().try_into().unwrap(),
+                            )
+                            .unwrap(),
+                        ),
+                        0,
+                    ),
                     _ => panic!("invalid Canvas read loan"),
                 }
             }
@@ -74,7 +99,12 @@ impl Resources {
                 .unwrap()
             {
                 0 => return,
-                1 => self.tickets.resize(self.tickets.len() * 2 + 2, 0),
+                1 => self.tickets.resize(
+                    grant(
+                        k::ce_drawing_ticket_size(self.tickets.len().try_into().unwrap()).unwrap(),
+                    ),
+                    0,
+                ),
                 5 => panic!("Canvas resource stamps exhausted"),
                 _ => panic!("invalid Canvas resource loan"),
             }
@@ -90,6 +120,24 @@ impl Resources {
 
     pub(super) fn status(&self, drawer: &str) -> (u64, u32) {
         let mut result = [0; 3];
+        #[cfg(test)]
+        {
+            assert_eq!(
+                k::ce_drawing_probe(
+                    &self.edges,
+                    &self.book,
+                    self.id(drawer),
+                    self.seed_resource_reads,
+                    self.seed_bypass,
+                    self.reads.get(),
+                    &mut result
+                )
+                .unwrap(),
+                0
+            );
+            self.reads.set(result[2]);
+        }
+        #[cfg(not(test))]
         assert_eq!(
             k::ce_drawing_status(&self.edges, &self.book, self.id(drawer), &mut result).unwrap(),
             0

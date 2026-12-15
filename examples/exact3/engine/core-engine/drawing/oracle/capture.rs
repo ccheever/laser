@@ -102,6 +102,7 @@ fn main() {
     }
     constructors(&plan);
     resource_cases();
+    probes();
     record_cases();
     publications(&plan);
     motions();

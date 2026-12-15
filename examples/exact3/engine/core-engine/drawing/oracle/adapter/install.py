@@ -52,6 +52,7 @@ def body(text,name,replacement,indent="    "):
 def install(rust,work,abi):
     tree=work/"integrated"
     os.environ["CE_DRAW_ABI"]=str(abi)
+    os.environ["CE_DRAW_TRANSPORT"]=str(here.parents[1]/"vendor/plan/values/transport.rs")
     os.environ["CE_DRAW_COLUMNS"]=str(here.parents[1]/"vendor/engine/core-plan/bytecode/tables.rs")
     if not tree.exists():
         shutil.copytree(rust,tree,symlinks=True,ignore=shutil.ignore_patterns(".git","target",".lake"))
@@ -68,14 +69,7 @@ def install(rust,work,abi):
     a=code.index("        if core.view.scene.session()")
     b=code.index("        #[cfg(exact_app_calls)]",a)
     code=code[:a]+(here/"new.rs").read_text()+code[b:]
-    build=Path("engine/core-engine/build.rs")
-    config=(rust/build).read_text().replace("fn main() {",'fn main() {\n    println!("cargo:rustc-cfg=exact_canvas_field_events");')
-    if (tree/build).read_text()!=config: (tree/build).write_text(config)
-    original=(rust/"scene/build.rs").read_text()
-    scene=tree/"scene/build.rs"
-    updated=original.replace('fn main() {','fn main() {\n    println!("cargo:rustc-cfg=exact_apple_canvas");')
-    if scene.read_text()!=updated:
-        scene.write_text(updated)
+    canvas_cfg(rust,tree)
     shutil.copyfile(here/"records.rs",dst/"draw_records.rs")
     code=code.replace("self.draws.counts","self.draws.counts()").replace("self.draws.visits","self.draws.visits()")
     code=code.replace("self.draws.seed_scan = true","self.draws.seed()")
@@ -93,8 +87,19 @@ def install(rust,work,abi):
 '''+code[b:]
     code=code.replace("press_opacity_active, press_scale_active, ","")
     (tree/path).write_text(code+(here/"motion.rs").read_text())
+    return tree
+
+
+def canvas_cfg(rust,tree):
+    build=Path("engine/core-engine/build.rs")
+    config=(rust/build).read_text().replace("fn main() {",'fn main() {\n    println!("cargo:rustc-cfg=exact_canvas_field_events");')
+    if (tree/build).read_text()!=config: (tree/build).write_text(config)
+    original=(rust/"scene/build.rs").read_text()
+    scene=tree/"scene/build.rs"
+    updated=original.replace('fn main() {','fn main() {\n    println!("cargo:rustc-cfg=exact_apple_canvas");')
+    if scene.read_text()!=updated:
+        scene.write_text(updated)
     # Select the dependent's Canvas tests without enabling that private
     # cfg on unrelated packages.
     assert not (rust/"apple/build.rs").exists()
     (tree/"apple/build.rs").write_text('fn main(){ if cfg!(feature="canvas-draw"){ println!("cargo:rustc-cfg=exact_apple_canvas"); println!("cargo:rustc-cfg=exact_canvas_field_events"); }}\n')
-    return tree

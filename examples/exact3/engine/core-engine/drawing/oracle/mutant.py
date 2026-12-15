@@ -13,7 +13,14 @@ with tempfile.TemporaryDirectory(dir=os.environ["CARGO_TARGET_DIR"]) as output:
     check.work=Path(output)
     rows=Path("oracle/vectors.txt").read_text().splitlines()
     extra=[r for r in rows if r.split()[0] not in ("new","select","resource","clock","flight","whole")]
-    if name=="draw_resources":
+    if name=="oracle/adapter/values":
+        driver=check.work/"mutant.lsrk"
+        driver.write_text(check.deps.select("values",audit=False)+"\n"+check.values.cases())
+        print(check.run([check.laser,"test",driver]))
+        raise SystemExit(0)
+    if name=="draw_controls":
+        tests=check.probes()
+    elif name=="draw_resources":
         tests=check.resources()
     elif name=="draw_records":
         tests=check.records.records(extra)
@@ -25,5 +32,6 @@ with tempfile.TemporaryDirectory(dir=os.environ["CARGO_TARGET_DIR"]) as output:
     if private.exists():
         tests+="\n"+private.read_text()
     driver=check.work/"mutant.lsrk"
-    driver.write_text(Path(name+".lsrk").read_text()+"\n"+tests)
+    prelude=Path("draw_resources.lsrk").read_text()+"\n" if name=="draw_controls" else ""
+    driver.write_text(prelude+Path(name+".lsrk").read_text()+"\n"+tests)
     print(check.run([check.laser,"test",driver]))

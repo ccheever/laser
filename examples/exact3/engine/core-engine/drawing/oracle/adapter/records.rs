@@ -8,7 +8,7 @@ use exact_plan::Value;
 
 pub(super) type CanvasKey = (u32, u32);
 
-#[derive(Clone, PartialEq)]
+#[derive(Clone)]
 pub(super) struct SurfaceInputs {
     pub(super) node: u32,
     pub(super) name: String,
@@ -16,10 +16,53 @@ pub(super) struct SurfaceInputs {
     pub(super) values: Vec<Value>,
 }
 
+mod transport {
+    extern crate alloc;
+    include!(env!("CE_DRAW_TRANSPORT"));
+}
+
+struct Packed {
+    name: String,
+    names: Vec<String>,
+    header: Vec<u8>,
+    arguments: Vec<u8>,
+}
+impl Packed {
+    fn new(raw: SurfaceInputs) -> Self {
+        let mut header = vec![
+            Value::Number(f64::from(raw.node)),
+            Value::from(raw.name.as_str()),
+        ];
+        header.extend(raw.names.iter().map(|s| Value::from(s.as_str())));
+        Self {
+            name: raw.name,
+            names: raw.names,
+            header: transport::items(&header),
+            arguments: transport::items(&raw.values),
+        }
+    }
+    fn same(&self, other: &Self) -> bool {
+        let same =
+            |a: &[u8], b: &[u8]| match draw_deps::ce_drawing_values(a, b, true, &mut []).unwrap() {
+                0 => false,
+                1 => true,
+                _ => panic!("invalid Plan value loan"),
+            };
+        same(&self.header, &other.header) && same(&self.arguments, &other.arguments)
+    }
+    fn bytes(&self) -> Vec<u8> {
+        let mut out = vec![0; self.arguments.len()];
+        let n = draw_deps::ce_drawing_values(&self.arguments, &[], false, &mut out).unwrap();
+        assert!(n as usize <= out.len());
+        out.truncate(n as usize);
+        out
+    }
+}
+
 // Payload lifetimes follow slot grants in q. Only the API has the
 // typed values and opaque construction stamps.
 struct Payload {
-    inputs: SurfaceInputs,
+    inputs: Packed,
     list: Option<DrawList>,
     failure: Option<DrawFailure>,
     gradients: Vec<u32>,
@@ -152,7 +195,8 @@ impl DrawRecords {
         }
         for (pair, inputs) in live {
             let old = self.slot(pair);
-            let same = old != 0 && self.payload(old).inputs == inputs;
+            let inputs = Packed::new(inputs);
+            let same = old != 0 && self.payload(old).inputs.same(&inputs);
             let slot = loop {
                 let slot =
                     k::ce_drawing_observe(&mut self.q, key(pair), now.to_bits(), same).unwrap();
@@ -275,7 +319,7 @@ impl DrawRecords {
                 identity,
                 surface: inputs.name.clone(),
                 names: inputs.names.clone(),
-                args: Value::list(inputs.values.clone()).to_bytes(),
+                args: inputs.bytes(),
                 content: content(r),
                 environment: DrawEnvironment {
                     current_color: (r[21] & (1 << 32) != 0).then(|| (r[21] as u32).to_be_bytes()),
