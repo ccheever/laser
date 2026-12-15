@@ -59,3 +59,10 @@ Source allocation metering excludes the observer. The origin observer
 records calls either side of the Rust tests' mutations, with the original
 port's response as the reference. The 1,440-case run observed 237 commits,
 124 committed sets and 126 missing-key refusals.
+
+[observed] The first revised check passed all 31 laser tests, 17 Wasm
+tests and ten mutations. Lean approved 896/1622 sites on both targets.
+The harness stores one little-endian operation byte, three u32 words
+(input length, error, answer length) and both payloads. Equal stateless
+vectors can share one replay. Generated fixture inputs and actual replay
+counts are separate fields in evidence.json.

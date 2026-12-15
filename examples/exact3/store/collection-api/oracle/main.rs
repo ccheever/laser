@@ -1,3 +1,4 @@
+mod bench;
 mod ports;
 mod source;
 include!(concat!(env!("S"), "/native/collection.rs"));
@@ -12,6 +13,7 @@ fn rng(seed: &mut u64) -> u32 {
 }
 
 fn main() {
+    if std::env::args().nth(1).as_deref()==Some("bench") { return bench::run(); }
     let mut seed = 0x7d529acab78c87c3;
     for i in 0..10000 {
         let mut pick = || match rng(&mut seed) % 8 {

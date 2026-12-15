@@ -17,6 +17,15 @@ seeds = [
     ("v<=r.written", "v<r.written"),
 ]
 for i, (old, new) in enumerate(seeds):
+    if i<3:
+        paths="types lib wire records remedy ports_tests"
+    elif i<5:
+        paths="types number number_tests"
+    elif i==5:
+        paths="lib digest"
+    else:
+        paths="types lib evolution evolution_tests"
+    src="\n".join(Path(x+".lsrk").read_text() for x in paths.split())
     assert src.count(old) == 1, old
     path = s / "mutant.lsrk"
     path.write_text(src.replace(old,new))
