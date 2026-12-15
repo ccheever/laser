@@ -1,0 +1,100 @@
+{
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rungs": {
+    "1": [
+      {
+        "command": "/home/ccheever/k-port/tools/laser/target/release/laser verify page.lsrk --lean --json",
+        "cwd": "scratch/analysis",
+        "exit": 0,
+        "approved": 56,
+        "sites": 74,
+        "residual": 18
+      },
+      {
+        "command": "/home/ccheever/k-port/tools/laser/target/release/laser build page.lsrk --release --lean --static-lib libpage.a --emit-abi pageabi",
+        "cwd": "scratch/analysis",
+        "exit": 0
+      },
+      {
+        "command": "/home/ccheever/k-port/tools/laser/target/release/laser build page.lsrk --target=wasm32 --release --lean -o page.wasm",
+        "cwd": "scratch/analysis",
+        "exit": 0
+      }
+    ],
+    "2": [
+      {
+        "command": "cargo build --offline --locked --release -p exact-plan-analysis --message-format=json",
+        "cwd": "rust",
+        "exit": 0
+      },
+      {
+        "command": "/home/ccheever/.rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/bin/rustc --edition=2021 -Copt-level=3 -Cpanic=abort -Clto=fat $LANE_ROOT/laser/examples/exact3/plan/analysis/oracle/main.rs -Ldependency=$LANE_ROOT/scratch/target/release -Ldependency=$LANE_ROOT/scratch/target/release/build/arcstr/d69638ae06f23070/out -Ldependency=$LANE_ROOT/scratch/target/release/build/block-buffer/0060a63918e6722c/out -Ldependency=$LANE_ROOT/scratch/target/release/build/cfg-if/bf911b2e3e54e42a/out -Ldependency=$LANE_ROOT/scratch/target/release/build/cpufeatures/f5d1cf423c720f13/out -Ldependency=$LANE_ROOT/scratch/target/release/build/crypto-common/9db0796252916eff/out -Ldependency=$LANE_ROOT/scratch/target/release/build/digest/0003a18424047cde/out -Ldependency=$LANE_ROOT/scratch/target/release/build/displaydoc/3f2a141f24c15b9c/out -Ldependency=$LANE_ROOT/scratch/target/release/build/exact-canvas/da4ba6b44f7d6669/out -Ldependency=$LANE_ROOT/scratch/target/release/build/exact-color/45004764b7aa6d54/out -Ldependency=$LANE_ROOT/scratch/target/release/build/exact-data-seam/393e57c00dbf76dd/out -Ldependency=$LANE_ROOT/scratch/target/release/build/exact-grants/fabb4b5c4e26b101/out -Ldependency=$LANE_ROOT/scratch/target/release/build/exact-js-value/74b881b883d0093c/out -Ldependency=$LANE_ROOT/scratch/target/release/build/exact-motion/e65148f3247e63c0/out -Ldependency=$LANE_ROOT/scratch/target/release/build/exact-num/993a75cf3d76d363/out -Ldependency=$LANE_ROOT/scratch/target/release/build/exact-plan/f8d6b8fc98ae228c/out -Ldependency=$LANE_ROOT/scratch/target/release/build/form_urlencoded/18d191ee1a49886b/out -Ldependency=$LANE_ROOT/scratch/target/release/build/generic-array/89b79b8408d12a04/out -Ldependency=$LANE_ROOT/scratch/target/release/build/icu_collections/8e07c61dc9ca182e/out -Ldependency=$LANE_ROOT/scratch/target/release/build/icu_locale_core/a3d152bab1fbd47e/out -Ldependency=$LANE_ROOT/scratch/target/release/build/icu_normalizer/45f9ab4c8d47fc20/out -Ldependency=$LANE_ROOT/scratch/target/release/build/icu_normalizer_data/c644fae1246789bb/out -Ldependency=$LANE_ROOT/scratch/target/release/build/icu_properties/1620d156ce8945ed/out -Ldependency=$LANE_ROOT/scratch/target/release/build/icu_properties_data/6469f6c1d0b20025/out -Ldependency=$LANE_ROOT/scratch/target/release/build/icu_provider/a014478a07fb1b7b/out -Ldependency=$LANE_ROOT/scratch/target/release/build/idna/ef38f1b98edc6840/out -Ldependency=$LANE_ROOT/scratch/target/release/build/idna_adapter/aa8f87e86d7746c8/out -Ldependency=$LANE_ROOT/scratch/target/release/build/itoa/b73f12c9e8909226/out -Ldependency=$LANE_ROOT/scratch/target/release/build/libm/e36caa39e88558e4/out -Ldependency=$LANE_ROOT/scratch/target/release/build/litemap/a4ef20445727e472/out -Ldependency=$LANE_ROOT/scratch/target/release/build/memchr/b919310e51b5c7a0/out -Ldependency=$LANE_ROOT/scratch/target/release/build/percent-encoding/cc83a5407a8d284b/out -Ldependency=$LANE_ROOT/scratch/target/release/build/potential_utf/7ef3abfd0522c638/out -Ldependency=$LANE_ROOT/scratch/target/release/build/proc-macro2/2cde21c167b78fbf/out -Ldependency=$LANE_ROOT/scratch/target/release/build/quote/8151e8344c48c701/out -Ldependency=$LANE_ROOT/scratch/target/release/build/serde/19875f54ebc123b1/out -Ldependency=$LANE_ROOT/scratch/target/release/build/serde_core/f669e2df231ad393/out -Ldependency=$LANE_ROOT/scratch/target/release/build/serde_derive/f4beb49bd05cdd8b/out -Ldependency=$LANE_ROOT/scratch/target/release/build/serde_json/2a0950534bb1f8af/out -Ldependency=$LANE_ROOT/scratch/target/release/build/sha2/f0a11ceb1f87a5ce/out -Ldependency=$LANE_ROOT/scratch/target/release/build/smallvec/158981a9a5b7c90d/out -Ldependency=$LANE_ROOT/scratch/target/release/build/stable_deref_trait/1a189879a8ff7921/out -Ldependency=$LANE_ROOT/scratch/target/release/build/syn/4a167e90202fc559/out -Ldependency=$LANE_ROOT/scratch/target/release/build/synstructure/36b2e65aee089d19/out -Ldependency=$LANE_ROOT/scratch/target/release/build/tinystr/601cf889152e5bc6/out -Ldependency=$LANE_ROOT/scratch/target/release/build/triomphe/b5ca1b5f4efa0bd7/out -Ldependency=$LANE_ROOT/scratch/target/release/build/typenum/39e1fb58ee8c5d0f/out -Ldependency=$LANE_ROOT/scratch/target/release/build/unicode-ident/38e86bbf69ccf8ba/out -Ldependency=$LANE_ROOT/scratch/target/release/build/url/52190ec440b6c8f1/out -Ldependency=$LANE_ROOT/scratch/target/release/build/utf8_iter/44d4a1dcb53ec547/out -Ldependency=$LANE_ROOT/scratch/target/release/build/utf_types/6c7d8f926d89f19f/out -Ldependency=$LANE_ROOT/scratch/target/release/build/version_check/bbae97a250608710/out -Ldependency=$LANE_ROOT/scratch/target/release/build/writeable/d19b68655ac0ffc8/out -Ldependency=$LANE_ROOT/scratch/target/release/build/yoke-derive/8886f59604ba7310/out -Ldependency=$LANE_ROOT/scratch/target/release/build/yoke/251f6e5c3e816b12/out -Ldependency=$LANE_ROOT/scratch/target/release/build/zerofrom-derive/cdadd72917e11e2b/out -Ldependency=$LANE_ROOT/scratch/target/release/build/zerofrom/fc7ed7eadd4cf2a9/out -Ldependency=$LANE_ROOT/scratch/target/release/build/zerotrie/d58ba997cf8fa78e/out -Ldependency=$LANE_ROOT/scratch/target/release/build/zerovec-derive/375f08a36a0e1ba3/out -Ldependency=$LANE_ROOT/scratch/target/release/build/zerovec/ae15dcf53a445852/out -Ldependency=$LANE_ROOT/scratch/target/release/build/zmij/6940b10f8c68717f/out --extern=exact_plan_analysis=$LANE_ROOT/scratch/target/release/libexact_plan_analysis.rlib --extern=exact_plan=$LANE_ROOT/scratch/target/release/build/exact-plan/f8d6b8fc98ae228c/out/libexact_plan-f8d6b8fc98ae228c.rlib --extern=exact_js_value=$LANE_ROOT/scratch/target/release/build/exact-js-value/74b881b883d0093c/out/libexact_js_value-74b881b883d0093c.rlib --extern=serde_json=$LANE_ROOT/scratch/target/release/build/serde_json/2a0950534bb1f8af/out/libserde_json-2a0950534bb1f8af.rlib -o main",
+        "cwd": "scratch/analysis",
+        "exit": 0
+      },
+      {
+        "command": "./main",
+        "cwd": "scratch/analysis",
+        "exit": 0
+      },
+      {
+        "command": "node $LANE_ROOT/laser/examples/exact3/plan/analysis/oracle/wasm.js page",
+        "cwd": "scratch/analysis",
+        "exit": 0
+      },
+      {
+        "command": "/home/ccheever/k-port/tools/laser/target/release/laser test page_test.lsrk --json",
+        "cwd": "scratch/analysis",
+        "exit": 0,
+        "passed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "command": "/home/ccheever/k-port/tools/laser/target/release/laser test fault_page0.lsrk",
+        "cwd": "scratch/analysis",
+        "exit": 1,
+        "rejected": "page"
+      },
+      {
+        "command": "/home/ccheever/k-port/tools/laser/target/release/laser test fault_page1.lsrk",
+        "cwd": "scratch/analysis",
+        "exit": 1,
+        "rejected": "page"
+      },
+      {
+        "command": "/home/ccheever/k-port/tools/laser/target/release/laser test fault_page2.lsrk",
+        "cwd": "scratch/analysis",
+        "exit": 1,
+        "rejected": "page"
+      },
+      {
+        "command": "/home/ccheever/k-port/tools/laser/target/release/laser test fault_page3.lsrk",
+        "cwd": "scratch/analysis",
+        "exit": 1,
+        "rejected": "page"
+      },
+      {
+        "command": "/home/ccheever/k-port/tools/laser/target/release/laser test fault_page4.lsrk",
+        "cwd": "scratch/analysis",
+        "exit": 1,
+        "rejected": "page"
+      }
+    ],
+    "3": []
+  },
+  "modules": {
+    "page": {
+      "vectors": 6570,
+      "sha256": "68b247db851f02d7aefa9072245d5d4d8c6d403c6c96da5ba33f8d104aa00c50",
+      "mutations": 5,
+      "wasm": 6570
+    }
+  },
+  "ok": true
+}

@@ -1,0 +1,14 @@
+fn actor_many(edit m: Slice[u64], edit q: Slice[u64], count: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<count:
+		q[0]=1
+		q[1]=as_u64(i)+1
+		q[8]=q[1]+200
+		q[9]=q[1]+100
+		q[10]=1
+		q[11]=7
+		q[12]=42
+		q[13]=8
+		q[14]=4096
+		if actor_door(edit m:, edit q:, account: b"acct-1", key: b"acct-1", payload: b"")!=0: return false
+	return true

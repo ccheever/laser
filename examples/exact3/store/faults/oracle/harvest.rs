@@ -6,8 +6,9 @@ fn main(){
         println!();
     }
     let mut seed=0u64;
-    for i in 0..64 {
-        let count=if i<6 {2}else{i%13};
+    for i in 0..128 {
+        if i>=64 {seed=(i-64) as u64;}
+        let count=if i>=64 {8}else if i<6 {2}else{i%13};
         let mut out=Vec::new();
         for step in generated(seed,count){
             let (kind,d,edits)=match step{

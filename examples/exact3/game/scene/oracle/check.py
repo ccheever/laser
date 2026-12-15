@@ -79,6 +79,14 @@ for target in ("native64","wasm32"):
     lean[target] = dict(approved=j["lean_approved_sites"],residual=j["lean_total_sites"]-j["lean_approved_sites"])
 run(laser,"build",k,"--lean","--release","--target=wasm32","-o","library.wasm")
 evidence["rungs"][1]=lean
+# Private leaf operations have no public entry. Copy them verbatim for probes.
+leaves=[]
+for file,name in [("spawn","is_path"),("tables","distance")]:
+    code=(game/crate/"src"/(file+".rs")).read_text()
+    a=code.index("fn "+name+"(")
+    leaves.append(code[a:code.index("\n}",a)+2])
+(out/"leaves.rs").write_text("\n".join(leaves))
+os.environ["LEAVES"]=str(out/"leaves.rs")
 rustc("vectors.rs","record")
 vectors = run(out/"record",cwd=game).stdout
 (here/"oracle/vectors.txt").write_text(vectors)

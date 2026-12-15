@@ -32,3 +32,22 @@
 		else:
 			cells[i]=word
 		return true
+
+	// Restore visibility separately from IDs. A return to 0..0 on both
+	// axes can have live sticky cells, unlike a newly opened owner.
+	fn restore_map(r0, r1, c0, c1, count: u32) -> bool:
+		facets no_gc, fuel
+		if core_window_bounds(total_rows: state.total_rows, total_cols: state.total_cols, sticky_rows: state.sticky_rows, sticky_cols: state.sticky_cols, r0:, r1:, c0:, c1:)!=0: return false
+		let height=core_axis_length(sticky: state.sticky_rows, lo: r0, hi: r1)
+		let width=core_axis_length(sticky: state.sticky_cols, lo: c0, hi: c1)
+		if count==0 and r0==0 and r1==0 and c0==0 and c1==0: return true
+		if as_u64(count)!=as_u64(height)*as_u64(width): return false
+		if not core_window_reserve(edit words: cells, count:): return false
+		state.r0=r0
+		state.r1=r1
+		state.c0=c0
+		state.c1=c1
+		state.height=height
+		state.width=width
+		state.count=count
+		return true

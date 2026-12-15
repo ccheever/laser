@@ -69,6 +69,7 @@ fn doc_unquote(s: Slice[u8],start: u32,edit dst: Slice[u8]) -> u32:
 
 fn doc_field(s: Slice[u8],obj: u32,key: Slice[u8]) -> u32:
   facets no_gc, fuel
+  if obj<s.len and s[obj]==91: return doc_pos(s:,obj:,key:)
   if obj>=s.len or s[obj]!=123: return DOC_BAD
   var p=doc_ws(s:,start: obj+1)
   var found=DOC_BAD
@@ -128,6 +129,7 @@ pub fn doc_decode(s: Slice[u8],edit row: Slice[u64],edit text: Slice[u8]) -> boo
   row[5]=as_u64(n)
   row[6]=0
   let id=doc_field(s:,obj: 0,key: b"identity")
+  if id>=s.len or s[id]!=123: return false
   var obj=doc_field(s:,obj: id,key: b"Posix")
   if obj!=DOC_BAD:
     row[2]=0
@@ -204,3 +206,22 @@ pub fn doc_policy(tag: u32,excluded: bool,edit dst: Slice[u8]) -> u32:
   p=doc_put(edit dst:,p:,s: b",\"exclude_from_icloud_backup\":")
   p=doc_bool(edit dst:,p:,v: excluded)
   return doc_put(edit dst:,p:,s: b"}")
+
+@export_abi
+pub fn doc_parse_policy(s: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not doc_text(s) or doc_scan(s)!=0: return DOC_BAD
+  let obj=doc_ws(s:,start: 0)
+  let at=doc_field(s:,obj:,key: b"ios_protection")
+  let excluded=doc_flag(s:,at: doc_field(s:,obj:,key: b"exclude_from_icloud_backup"))
+  if excluded>1: return DOC_BAD
+  var buf: FixedArray[u8,48]=fixed_new()
+  let n=doc_unquote(s:,start: at,edit dst: buf.as_mut_slice())
+  if n>48: return DOC_BAD
+  let label=buf.as_slice().take(n)
+  let bit=as_u32(excluded)*4
+  if base_compare(a: label,b: b"complete")==0: return bit
+  if base_compare(a: label,b: b"complete-unless-open")==0: return bit+1
+  if base_compare(a: label,b: b"complete-until-first-user-authentication")==0: return bit+2
+  if base_compare(a: label,b: b"none")==0: return bit+3
+  return DOC_BAD

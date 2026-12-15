@@ -1,0 +1,23 @@
+required>as_u64(limit)	required>=as_u64(limit)	charge_test
+stride>((~as_u64(0))-used)/count: return 1	stride>((~as_u64(0))-used)/count: return 2	charge_test
+if x==PC_ZERO: return PC_ZERO	if x==PC_ZERO: return x	9
+if first<PC_ZERO: sign=-PC_ONE	if first>PC_ZERO: sign=-PC_ONE	4
+let b=h*omega*a	let b=h*omega	16
+if swept: return -cap	if swept: return bound	18
+bucket>=end	bucket>end	8
+return gm_axis(axis:, angle:)	return gm_identity()	7
+PC_HALF*curve*dt*dt	PC_HALF*curve*dt	19
+dst[6]=4	dst[6]=3	20
+as_u64(rows)*%192	as_u64(rows)*%191	21
+dst[11]=30	dst[11]=29	22
+if src[15]==0	if src[15]==1	23
+hz>max_hz	hz>=max_hz	24
+if relaxed>n	if relaxed<n	24
+if src[27]==0	if src[27]==1	24
+pc_mask(a>=b), a: x	pc_mask(b>a), a: x	44
+pc_mask(a<=b), a: x	pc_mask(b<a), a: x	45
+a: y, b: PC_F_ONE	a: y, b: PC_F_ZERO	46
+(m&a)|((~m)&b)	(m&b)|((~m)&a)	43
+bound*scale+f32_from_bits(0x00800000)	bound*scale	51
+if op==30: return f32_to_bits(a+b)	if op==30: return f32_to_bits(a-b)	30
+if op==40: return x&y	if op==40: return x|y	40

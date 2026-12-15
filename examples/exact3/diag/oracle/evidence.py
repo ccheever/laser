@@ -22,7 +22,8 @@ def suites(name):
     log = read(name)
     counts = re.findall(r'^test result: \S+ (\d+) passed; (\d+) failed;', log, re.M)
     assert counts, log[-500:]
-    return dict(passed=sum(int(p) for p, _ in counts),
+    return dict(suites=[dict(passed=int(p), failed=int(f)) for p, f in counts if int(p)+int(f)],
+                passed=sum(int(p) for p, _ in counts),
                 failed=sum(int(f) for _, f in counts),
                 failures=re.findall(r'^test (.*?) \.\.\. FAILED$', log, re.M))
 
@@ -33,8 +34,11 @@ def sites(approved, total):
 
 build = load('build.json')
 assert build['ok'] and build['verification_mode'] == 'lean4'
+verified = {}
 for target in ['native64', 'wasm32']:
     v = load(target+'.json')
+    verified[target] = dict(approved=v['lean_approved_sites'], total=v['lean_total_sites'],
+                            residual=v['lean_total_sites']-v['lean_approved_sites'])
     assert v['ok'] and v['certify_ok'] and v['verification_mode'] == 'lean4'
 wasm = re.search(r'LEAN\s+(\d+)/(\d+)', read('wasm-build.log'), re.I)
 test = load('replay.log')
@@ -53,7 +57,7 @@ data = dict(compiler_pin=os.environ['COMPILER_PIN'], exact3_pin=os.environ['EXAC
     '1': dict(commands=['laser build port.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libport.a --json',
                          'laser verify port.lsrk --lean --target={native64,wasm32} --json',
                          'laser build replay.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152 -o port.wasm'],
-              targets_verified=2, native_port=sites(build['lean_approved'], build['lean_total']),
+              targets_verified=2, verified_port=verified, native_port=sites(build['lean_approved'], build['lean_total']),
               wasm_replay=sites(*map(int, wasm.groups()))),
     '2': dict(commands=['(cd oracle && bash rust.sh)', 'bash oracle/harvest.sh', 'python3 oracle/join.py "$s"',
                          'laser test replay.lsrk --target=native64 --json', 'python3 oracle/mutate.py "$s"',
