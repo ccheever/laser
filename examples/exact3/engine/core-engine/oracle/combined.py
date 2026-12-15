@@ -165,7 +165,7 @@ def stage_references(root):
     # paths. Preserve their directory layout outside the writable crates.
     snapshots = Path(os.environ.get("CE_BASE_SNAPSHOTS", "../../base/snapshot")).resolve()
     exact3 = snapshots.parents[1]
-    for name in ("base", "route", "kernel/schema"):
+    for name in ("base", "route", "kernel/schema", "location"):
         shutil.copytree(exact3 / name, root / name,
                         ignore=shutil.ignore_patterns(".git", "__pycache__", "target"))
     return root / "base/snapshot"

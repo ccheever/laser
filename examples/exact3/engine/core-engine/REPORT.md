@@ -1146,3 +1146,26 @@ plan codecs passed both targets with 10,797 Lean approvals and
 6,772 residual checks each. The viewport oracle changed. Its new
 checks require a separate run. See LEAD-NOTES.md for the two
 group decisions and outstanding downstream vendor refreshes.
+
+Windows at bc72548b7 passed 144 tests per native arm and Wasm,
+38 targeted changes and 282 of 286 sampled changes with four
+documented equivalents. The worker passed 41 and the selected
+engine suites passed 248 with six ignored. The stock and adapted
+contracts failed with E0063. The group exited 1.
+
+## Staging correction and compiler 335a4d4504
+
+The bc72548b7 full check exposed a missing scratch reference in
+native/oracle/audit.py. It exited 1 on
+`FileNotFoundError: [Errno 2] No such file or directory: '../../../location/store.lsrk'`.
+The lead now stages location alongside base, route and kernel/schema
+at both levels. Running native's inventory again through both copies
+passed five paths, four base files, thirteen dependencies and four
+Unicode tables. No native group edit was needed.
+
+The compiler changed at 19:45 UTC while the earlier checks were
+still running. I stopped the 01ef04130 standalone engine check
+during lifecycle mutations (exit 143). The three-arm 61-test result
+preceded the change. There is no full mutation count from this run.
+The lead now checks the pin and binary before each mutation so a
+compiler change stops stale runs earlier.
