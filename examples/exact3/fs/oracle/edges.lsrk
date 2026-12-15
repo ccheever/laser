@@ -22,3 +22,28 @@ pub fn test_efs_private_app_loans() -> bool:
 	if efs_platform(unix: true,windows: false,document: false,edit detail: dst.as_mut_slice())!=1: return false
 	if efs_platform(unix: false,windows: true,document: false,edit detail: dst.as_mut_slice())!=2: return false
 	return efs_fallback(item: 19,edit detail: dst.as_mut_slice())==8
+
+pub fn test_efs_private_create_bounds() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,47]=fixed_new()
+	let random=b"0123456789abcdef"
+	if efs_temp(random:,staged: false,edit dst: dst.as_mut_slice())!=39: return false
+	if not gr_eq(a: dst.as_slice().take(39),b: b".exact-30313233343536373839616263646566"): return false
+	if efs_temp(random:,staged: true,edit dst: dst.as_mut_slice())!=47: return false
+	if not gr_eq(a: dst.as_slice().tail(39),b: b".partial"): return false
+	if efs_temp(random: b"bad",staged: true,edit dst: dst.as_mut_slice())!=gr_NONE: return false
+	var state: FixedArray[u32,4]=fixed_new()
+	if efs_atomic(edit state: state.as_mut_slice(),staged: false,exclusive: false,event: 0,err: 0)!=2: return false
+	state[0]=1
+	if efs_atomic(edit state: state.as_mut_slice(),staged: true,exclusive: false,event: 1,err: 2)!=2: return false
+	if efs_atomic(edit state: state.as_mut_slice(),staged: true,exclusive: false,event: 2,err: 2)!=15: return false
+	return state[1]==2
+
+pub fn test_efs_private_create_misuse() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u32,4]=fixed_new()
+	if efs_create_step(op: 5,count: 2,cursor: 2,event: 2,err: 0,kind: 0)!=0: return false
+	if efs_create_step(op: 2,count: 1,cursor: 0,event: 0,err: 0,kind: 0)!=108: return false
+	if efs_create_io(edit state: state.as_mut_slice(),path: b"a",op: 1,event: 2,err: 0,kind: 0)!=199: return false
+	if efs_create_io(edit state: state.as_mut_slice(),path: b"..",op: 1,event: 0,err: 0,kind: 0)!=106: return false
+	return efs_create_io(edit state: state.as_mut_slice(),path: b"",op: 1,event: 0,err: 0,kind: 0)==109
