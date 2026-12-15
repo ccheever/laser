@@ -8,10 +8,10 @@ Animation was reserved at 09:01, sockets at 09:59 and maps at 10:31.
 
 | Highest rung reached | Files | Rust lines | Scope |
 |---|---:|---:|---|
-| Awaiting evidence | 40 | 11,177 | 9 sources, 28 tests and three examples |
+| Awaiting evidence | 40 | 11,177 | 9 sources (3,322), 28 test files (7,775), 3 examples (80) |
 | 1 only | 0 | 0 | No rows only at this rung |
-| 2 only | 15 | 3,947 | Cluster slack, the model setup example, 12 socket files and part of model_draw |
-| 3, integrated | 87 | 22,249 | 28 sources (8,438), 56 test files (13,730) and three examples (81). Includes the partial animation_states test file. |
+| 2 only | 8 | 2,278 | 4 sources (1,640), 2 test files (614), 2 examples (24) |
+| 3, integrated | 94 | 23,918 | 28 sources (8,438), 63 test files (15,399), 3 examples (81). Includes the partial animation_states test file. |
 | 4 | 0 | 0 | Reserved for the coordinator |
 
 ## Carried-light frames and socket shader
@@ -1041,3 +1041,18 @@ override mask. Its selector now includes the UV assignment unique to
 the model vertex. Both targets had 191 approvals and 74 residual
 checks. The complete 13,397-byte output matches the pinned Rust
 material_text body and three shader inputs.
+
+## Joined socket construction and motion
+
+The 10:17 run finished at 10:39 with 276 replay batches and 849
+directed faults detected across nine groups. The joined library had
+3,875 approvals and 2,862 residual checks per target. All 309 early
+returns were refused. The original release suites passed 232 3D and
+five sky cases with 31 ignored. All 32 socket cases reached K in the
+separate scene run, including ignored tests. This receipt precedes
+the complete list, projection, shader and carried-light frame work.
+
+The debug material overlay passed 19 tests. Sixteen used the K shader.
+Two sampling cases use GPU commands directly and the compressed
+sampling case was selected by a substring. Those three supplied no
+model shader evidence.

@@ -185,7 +185,7 @@ Sockets currently adds 393.
 Maps currently adds 42.
 The root, sun, cluster, effects, geometry, visibility, models, animation, sockets and maps oracles outside the adapters contain 7,531
 Rust, 2,543 Python, 4,437 K and 14 JavaScript lines. The adapters contain
-5,576 Rust and 1,251 Python lines including templates and observers.
+5,600 Rust and 1,287 Python lines including templates and observers.
 The ten shell drivers have 80 lines. Scaffolding,
 generated bindings, data and unchanged provider copies are excluded
 from ported totals.
