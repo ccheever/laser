@@ -34,7 +34,7 @@ in scratch. The check compares their bytes and records a SHA-256 per
 document in oracle/documents.sha256. It replaces the SVG bodies only in
 the copy, checks the original three inline test modules are intact, then
 runs exact-svg-file and contract-lower. The nonzero mutation exit is
-required. Each named edited test must fail. Scaffolding comprises 1686
+required. Each named edited test must fail. Scaffolding comprises 1,695
 harness lines and 790 adapter lines, excluding generated bindings, the
 shell entry point, vectors and the original Rust public types and tests.
 

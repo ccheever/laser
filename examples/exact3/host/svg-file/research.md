@@ -178,3 +178,10 @@ and all 30 SVG and 205 contract-lower tests passed with K. The
 seeded comparison matched on one million cases. All ten public
 adapter probes passed with both implementations and failed when
 their respective methods returned before calling K.
+
+Extracting svg_text_run changed the population of possible edits.
+A second lower.lsrk sample in oracle/km/after rejected 35/40 with
+no timeout. Two existing tests gained assertions for the fallback
+tag diagnostic, every conditional type, mask presence and the first
+eligible element id. The same 40 edits in oracle/km/final were all
+rejected. The original 406-edit sample is unchanged.
