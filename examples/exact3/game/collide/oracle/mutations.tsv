@@ -41,3 +41,8 @@ co_at(v: lo,i:)-pad	co_at(v: lo,i:)+pad
 if a!=a or b>a: return b	if b>a: return b
 if a!=a or b<a: return b	if b<a: return b
 if m!=m or m==0.0	if m==0.0
+u>=0.0 and u<=1.0	u>0.0 and u<=1.0
+v>=0.0 and v<=1.0	v>=0.0 and v<1.0
+if t>0.0 and t<1.0: return t	if t>0.0 and t<=1.0: return t
+return m>h or m< -h	return m>=h or m< -h
+if qa>0.0: star	if false: star

@@ -243,3 +243,29 @@ fn co_witness_case(seed: u32,bytes: Slice[u8]) -> bool:
 		if f64_to_bits(co_at(v: d.n,i:))!=bytes.read_u64_le(336+i*8): return false
 		if f64_to_bits(co_at(v: r.n,i:))!=bytes.read_u64_le(360+i*8): return false
 	return f64_to_bits(n.d)==bytes.read_u64_le(320) and f64_to_bits(d.d)==bytes.read_u64_le(328) and f64_to_bits(r.d)==bytes.read_u64_le(384)
+
+pub fn test_co_breaks() -> bool:
+	if not co_on_both(u: 0.0,v: 1.0) or not co_on_both(u: 1.0,v: 0.0): return false
+	if co_on_both(u: -0.1,v: 0.5) or co_on_both(u: 0.5,v: 1.1): return false
+	if co_cut(bound: 1.0,x: 0.0,d: 1.0)!= -1.0 or co_cut(bound: 1.0,x: 1.0,d: 0.0)!= -1.0: return false
+	if co_cut(bound: 1.0,x: 1.0,d: 2.0)!= -1.0 or co_cut(bound: 1.0,x: 0.0,d: 2.0)!=0.5: return false
+	if co_exterior(m: 2.0,h: 2.0) or co_exterior(m: -2.0,h: 2.0): return false
+	return co_exterior(m: 2.1,h: 2.0) and co_exterior(m: -2.1,h: 2.0)
+
+pub fn test_co_interior_and_edges() -> bool:
+	var a: FixedArray[u64,17]=fixed_new()
+	if not co_shape(i: 2,x: 0,edit row: a.as_mut_slice()): return false
+	let box1=co_unpack(a.as_slice()).core
+	let p=CoW(x: f64_from_bits(0x8000000000000000),y: 0.5,z: 0.0)
+	if f64_to_bits(co_on_box(p:,c: box1).x)!=0x8000000000000000: return false
+	// The closest point to (1,1,0) is at t=0.1 in the second example, inside a single interval.
+	let n=co_segment_box(p: CoW(x: 2.0,y: 4.0,z: 0.0),q: CoW(x: 4.0,y: 2.0,z: 0.0),c: box1)
+	if n.a.x!=3.0 or n.a.y!=3.0: return false
+	let k=co_segment_box(p: CoW(x: 2.0,y: 5.0,z: 0.0),q: CoW(x: 5.0,y: 4.0,z: 0.0),c: box1)
+	if k.a.x!=2.3 or k.a.y!=4.9: return false
+	var small=box1
+	small.p=CoW(x: 3.0,y: 0.0,z: 0.0)
+	small.half=CoW(x: 0.5,y: 0.25,z: 0.25)
+	let ab=co_near(a: box1,b: small,seeds: 0)
+	let ba=co_near(a: small,b: box1,seeds: 0)
+	return ab.d==1.5 and ba.d==1.5 and ab.a.x==1.0 and ba.a.x==2.5
