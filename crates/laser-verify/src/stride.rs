@@ -42,6 +42,9 @@ impl FnWitnessBuilder<'_> {
             return None;
         }
         let terms = match op {
+            // @ref LLP 0043.015.003#after-a-successful-assignment — truncated
+            // remainder of a bounded unsigned source lies below the divisor.
+            BinOp::Rem => return Some(LinIneq::from_terms([(dst, 1)], d - 1)),
             BinOp::Div => [(dst, d), (src, -1)],
             BinOp::Mul => [(dst, 1), (src, -d)],
             _ => return None,

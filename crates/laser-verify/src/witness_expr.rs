@@ -212,6 +212,25 @@ impl<'a> FnWitnessBuilder<'a> {
         }
     }
 
+    // @ref LLP 0043.015.002#one-check-site — keep the cast in CheckIR.
+    // Only the sum obligation may use this bounded source as its value.
+    fn sum_operand(&self, hyps: &[LinIneq], e: &PureExpr) -> Option<LinExprLocal> {
+        if let PureExpr::Cast {
+            expr,
+            to: ScalarTy::U64,
+            sign_ext_bits: 0,
+            ..
+        } = e
+        {
+            if matches!(**expr, PureExpr::Local(_, Ty::Scalar(ScalarTy::U32), _))
+                && self.expr_value_fits_ty(hyps, ScalarTy::U32, expr)
+            {
+                return self.linearize_exact(expr);
+            }
+        }
+        self.linearize_exact(e)
+    }
+
     /// Mirrors `Checker.lean`'s `exprValueFitsTy hyps dstTy e` exactly so `apply_assign_hyps`
     /// and `slice_tail`/`slice_take` track identical hypotheses to the Lean checker!
     pub(crate) fn expr_value_fits_ty(&self, hyps: &[LinIneq], dst_ty: ScalarTy, e: &PureExpr) -> bool {
@@ -414,7 +433,17 @@ impl<'a> FnWitnessBuilder<'a> {
                         None
                     };
                     if matches!(op, BinOp::Add | BinOp::Sub) || product.is_some() {
-                        if let (Some(s), Some((tlo, thi))) = (product.or_else(|| self.linearize_exact(e)), st.bounds()) {
+                        let value = product.or_else(|| {
+                            if *op == BinOp::Add && st == ScalarTy::U64 {
+                                Some(
+                                    self.sum_operand(hyps, lhs)?
+                                        .add(&self.sum_operand(hyps, rhs)?),
+                                )
+                            } else {
+                                self.linearize_exact(e)
+                            }
+                        });
+                        if let (Some(s), Some((tlo, thi))) = (value, st.bounds()) {
                             let g_lo = LinExprLocal::mk_le(&LinExprLocal { terms: vec![], c: tlo }, &s, 0);
                             let g_hi = LinExprLocal::mk_le(&s, &LinExprLocal { terms: vec![], c: thi }, 0);
                             let p1 = extract_proof_cert(hyps, &g_lo);

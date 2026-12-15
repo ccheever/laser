@@ -270,6 +270,19 @@ def checkScaledProduct (hyps : List LinIneq) (ty : ScalarTy) (a b : LinExpr)
       checkCert hyps (mkLe p { terms := [], c := ty.maxVal } 0) hi
   | _, _ => false
 
+-- @ref LLP 0043.015.002#one-check-site — look through one widening
+-- only where the current hypotheses bound the value before conversion.
+def sumOperand (hyps : List LinIneq) (ty : ScalarTy) (e : CExpr) : Option LinExpr :=
+  match ty, e with
+  | .u64, .cast (.var x .u32) .u64 =>
+      if exprValueFitsTy hyps .u32 (.var x .u32) then linearizeExact (.var x .u32) else none
+  | _, _ => linearizeExact e
+
+def siteOperand (hyps : List LinIneq) (op : BinOp) (ty : ScalarTy) (e : CExpr) : Option LinExpr :=
+  match op with
+  | .add => sumOperand hyps ty e
+  | _ => linearizeExact e
+
 /-- Check arithmetic expression sites (returning newly approved `SiteId`s). -/
 def checkExprSites (hyps : List LinIneq) (w : FnWitness) : CExpr → List SiteId
   | .lit _ _ | .var _ _ | .opaque _ => []
@@ -286,7 +299,7 @@ def checkExprSites (hyps : List LinIneq) (w : FnWitness) : CExpr → List SiteId
       | _, _, _ => sub
   | .bin siteOpt op l r ty =>
       let sub := checkExprSites hyps w l ++ checkExprSites hyps w r
-      match siteOpt, op, linearizeExact l, linearizeExact r with
+      match siteOpt, op, siteOperand hyps op ty l, siteOperand hyps op ty r with
       | some sid, .add, some a, some b =>
           let s := LinExpr.add a b
           match lookupSiteCerts w sid with
@@ -355,6 +368,8 @@ def strideHyps (hyps : List LinIneq) (dst : VarId) (ty : ScalarTy) (rhs : CExpr)
         match op with
         | .div => [{ terms := [(dst, d), (src, -1)], rhs := 0 }]
         | .mul => [{ terms := [(dst, 1), (src, -d)], rhs := 0 }]
+        -- @ref LLP 0043.015.003#after-a-successful-assignment — normal path only.
+        | .rem => [{ terms := [(dst, 1)], rhs := d - 1 }]
         | _ => []
       else []
   | _, _ => []

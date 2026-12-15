@@ -68,9 +68,10 @@ theorem checkExprSites_bin_mem (hyps : List LinIneq) (w : FnWitness)
         rcases List.mem_append.mp hx with h1 | h2
         · exact Or.inr (Or.inl h1)
         · exact Or.inr (Or.inr h2)
+      generalize siteOperand hyps op ty l = a, siteOperand hyps op ty r = b at hs
       cases op
       case add | sub =>
-        cases hL : linearizeExact l <;> cases hR : linearizeExact r <;> simp only [hL, hR] at hs
+        cases a <;> cases b <;> simp only [] at hs
         · exact hSubOnly s hs
         · exact hSubOnly s hs
         · exact hSubOnly s hs
@@ -88,7 +89,7 @@ theorem checkExprSites_bin_mem (hyps : List LinIneq) (w : FnWitness)
                       · exact hPush s hs
                       · exact hSubOnly s hs
       case mul =>
-        cases hL : linearizeExact l <;> cases hR : linearizeExact r <;> simp only [hL, hR] at hs
+        cases a <;> cases b <;> simp only [] at hs
         · exact hSubOnly s hs
         · exact hSubOnly s hs
         · exact hSubOnly s hs
@@ -96,19 +97,19 @@ theorem checkExprSites_bin_mem (hyps : List LinIneq) (w : FnWitness)
           · exact hPush s hs
           · exact hSubOnly s hs
       case div | rem =>
-        cases hR : linearizeExact r with
-        | none => simp only [hR] at hs; exact hSubOnly s hs
+        cases b with
+        | none => simp only [] at hs; exact hSubOnly s hs
         | some _ =>
             cases hSg : ty.isSigned with
-            | true => simp only [hR, hSg] at hs; exact hSubOnly s hs
+            | true => simp only [hSg] at hs; exact hSubOnly s hs
             | false =>
                 cases hC : lookupSiteCerts w s0 with
-                | nil => simp only [hR, hSg, hC] at hs; exact hSubOnly s hs
+                | nil => simp only [hSg, hC] at hs; exact hSubOnly s hs
                 | cons p1 r1 =>
                     cases r1 with
-                    | cons _ _ => simp only [hR, hSg, hC] at hs; exact hSubOnly s hs
+                    | cons _ _ => simp only [hSg, hC] at hs; exact hSubOnly s hs
                     | nil =>
-                        simp only [hR, hSg, hC] at hs
+                        simp only [hSg, hC] at hs
                         split at hs
                         · exact hPush s hs
                         · exact hSubOnly s hs
