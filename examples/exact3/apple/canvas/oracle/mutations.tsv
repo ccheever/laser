@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+replay.lsrk	9	1	>	>=	refused	1	if op!=4 and op!=10 and op!=12 and op!=14 and (op<40 or op>45) and op!=50 and op!=51 and (op<53 or op>55): return 1
+replay.lsrk	9	1	and	or	refused	1	if op!=4 and op!=10 and op!=12 and op!=14 and (op<40 or op>45) and op!=50 and op!=51 and (op<53 or op>55): return 1
+replay.lsrk	23	1	not	(removed)	refused	1	if not apple_canvas_finite(c/det) or not apple_canvas_finite(a/det): return 3
+replay.lsrk	25	1	or	and	refused	1	if op==10 or op==12:
+replay.lsrk	30	1	>	>=	refused	1	if alpha<0.0 or alpha>1.0: return 4
+replay.lsrk	47	1	==	!=	refused	1	return b==32 or b==9 or b==10 or b==13
+replay.lsrk	47	1	==	!=	refused	1	return b==32 or b==9 or b==10 or b==13
+replay.lsrk	57	1	>	>=	refused	1	while end>0 and s[end-1]==10: end-=1
+replay.lsrk	59	1	"more and end==s.len and end>=2 and s.eq_at(end-2,b""\xc2\xad"")"	true	refused	1	"if more and end==s.len and end>=2 and s.eq_at(end-2,b""\xc2\xad""): return 1"
+replay.lsrk	64	1	start<end and apple_canvas_space(s[start])	false	refused	1	while start<end and apple_canvas_space(s[start]): start+=1
+replay.lsrk	67	1	"end-start>=2 and s.eq_at(end-2,b""\xc2\xad"")"	false	refused	1	"if end-start>=2 and s.eq_at(end-2,b""\xc2\xad""): end-=2"
+replay.lsrk	76	1	or	and	refused	1	if verdict==2 or verdict==3: return 1

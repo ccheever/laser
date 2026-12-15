@@ -73,6 +73,8 @@ fn pa_segments(s: Slice[u8], edit d: Slice[u8]) -> u32:
 		var p=pa_add(edit d:, p: 0, s: b"\x01segments: gap ")
 		p=pa_float(edit d:, p:, v: gap)
 		return pa_add(edit d:, p:, s: b" is not a non-negative length")
+	let cells=as_u64(cols)*as_u64(rows)
+	if not pa_fits(cells): return PA_LIMIT
 	if cols==1 and rows==1: return pa_byte(edit d:, p: 0, v: 0)
 	let bx=u32_to_f64(cols-1)*gap
 	let by=u32_to_f64(rows-1)*gap
@@ -85,7 +87,8 @@ fn pa_segments(s: Slice[u8], edit d: Slice[u8]) -> u32:
 		p=pa_add(edit d:, p:, s: b" \xc3\x97 ")
 		p=pa_float(edit d:, p:, v: height)
 		return pa_byte(edit d:, p:, v: 41)
-	if d.len==0 or as_u64(cols)*as_u64(rows)>as_u64((d.len-1)/32): return PA_FULL
+	if cells>134217727: return PA_LIMIT
+	if d.len==0 or cells>as_u64((d.len-1)/32): return PA_FULL
 	let dx=(width-bx)/u32_to_f64(cols)
 	let dy=(height-by)/u32_to_f64(rows)
 	var pos=pa_byte(edit d:, p: 0, v: 0)

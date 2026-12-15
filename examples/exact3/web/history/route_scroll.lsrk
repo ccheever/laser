@@ -1,0 +1,428 @@
+@export_abi
+pub fn web_scroll_selector(m: Slice[u32], data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if m.len<2 or m.len%2!=0 or m[1]>1 or data.len!=0: return -3
+	return web_history_selector(m:, literal: m[1]==1, edit dst:)
+
+fn web_history_selector(m: Slice[u32], literal: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var n: i64=0
+	if literal: n=web_history_add(edit dst:, pos: n, s: b":is(")
+	let count=m.len/2
+	for i in 1..<count:
+		let id=m[i*2]
+		if id>=m[0] or m[i*2+1]>1: return -3
+		if i>1: n=web_history_add(edit dst:, pos: n, s: b",")
+		if id==0 or as_u64(id)*10>=as_u64(m[0]):
+			n=web_history_add(edit dst:, pos: n, s: b"[data-k^=n")
+			n=web_history_number(edit dst:, pos: n, x: id)
+			n=web_history_add(edit dst:, pos: n, s: b"]")
+		else:
+			n=web_history_add(edit dst:, pos: n, s: b"[data-k=n")
+			n=web_history_number(edit dst:, pos: n, x: id)
+			n=web_history_add(edit dst:, pos: n, s: b"],[data-k^=\"n")
+			n=web_history_number(edit dst:, pos: n, x: id)
+			n=web_history_add(edit dst:, pos: n, s: b"[\"]")
+		if m[i*2+1]==1:
+			n=web_history_add(edit dst:, pos: n, s: b",[data-k^=m")
+			n=web_history_number(edit dst:, pos: n, x: id)
+			n=web_history_add(edit dst:, pos: n, s: b"-]")
+	if literal: n=web_history_add(edit dst:, pos: n, s: b"):not([hidden],[inert],:scope :is([hidden],[inert]) *)")
+	return n
+// Session flags are retained, task, carry, private, rows, document,
+// split, columns, SVG pane, expanded, tx split, shared paths, followed
+// by selector input. data contains the optional private-path pattern.
+@export_abi
+pub fn web_route_scroll_emit(m: Slice[u32], data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if m.len<14 or m.len%2!=0: return -3
+	if base_validate(data)!=as_u64(data.len): return -2
+	let retained=m[0]==1
+	let task=m[1]==1
+	let split=m[6]==1
+	let columns=m[7]==1
+	let carry=split and task and m[2]==1
+	let paths=m[3]==1 and data.len!=0
+	let any_scroll=m.len>14
+	var n: i64=0
+	if paths:
+		n=web_history_add(edit dst:, pos: n, s: b"const pathFields=['focus','focusVisit','focusFrame','scroll'],privateKey=")
+		n=web_history_add(edit dst:, pos: n, s: data)
+		n=web_history_add(edit dst:, pos: n, s: b";function publicPath(path){\n  return !path.some(key=>privateKey.test(key));\n}\nconst captures=new Map();\n/*continuation{*/if(regionState.depart?.paths)captures.set(regionState.depart.key,regionState.depart.paths);/*}else{*//*}continuation*/\nfunction savePaths(fields){\n  const key=historyEntry().key,prior=captures.get(key);\n  captures.set(key,{...prior,...fields});\n  const {focus")
+		if any_scroll:
+			n=web_history_add(edit dst:, pos: n, s: b",scroll")
+		n=web_history_add(edit dst:, pos: n, s: b"}=fields;\n  if(focus&&!publicPath(focus))fields={...fields,focus:[],focusVisit:null,focusFrame:null};\n  ")
+		if any_scroll:
+			n=web_history_add(edit dst:, pos: n, s: b"if(scroll)fields.scroll={...scroll,nodes:scroll.nodes.filter(([path])=>publicPath(path))};")
+		n=web_history_add(edit dst:, pos: n, s: b"\n  try{writeRecord(fields);}catch(error){\n    if(prior)captures.set(key,prior);else captures.delete(key);\n    throw error;\n  }\n}\nconst entryPaths=()=>Object.assign(Object.create(current()),captures.get(historyEntry().key));\n")
+	n=web_history_add(edit dst:, pos: n, s: b"/*tabs{*/function routeShape(value){return Object.defineProperties(value,{stack:{get(){return routeTab(this.tabs,this.tab)?.[1]||[];},set(v){routeTab(this.tabs,this.tab)[1]=v;},enumerable:true},0:{get(){return this.tab;}},1:{get(){return this.tabs;}},2:{get(){return this.next;}}});}\nconst routeTabIndex=Object.create(null);for(let i=0,n=0;i<routeRows.length;i++)if(!routeRows[i].notfound&&routeRows[i].parent===null)routeTabIndex[routeRows[i].name]=n++;\nconst routeTab=(t,k)=>{const i=routeTabIndex[k];return i!==undefined&&t[i]?.[0]===k?t[i]:t.find(x=>x[0]===k);};\n/*}else{*/const routeRoot=/*fallback.root*/;/*}tabs*/\nconst routeTop=()=>nav.stack.at(-1);/*split-push{*/let routeSplitPush=false;/*}else{*//*}split-push*//*id-queries{*/const routeQ=(u,k)=>{const q=u.indexOf('?');if(q<0)return null;for(const p of u.slice(q+1).split('&')){const i=p.indexOf('=');if(i>=0&&urlDecode(p.slice(0,i))===k)return urlDecode(p.slice(i+1));}return null;};/*}else{*//*}id-queries*/\nfunction routeMove(op,live,raw,d,arrival){\n  /*split-push{*/routeSplitPush=false;/*}else{*//*}split-push*//*continuation{*//*}else{*/")
+	if any_scroll:
+		n=web_history_add(edit dst:, pos: n, s: b"d||(fresh=0);")
+	n=web_history_add(edit dst:, pos: n, s: b"/*}continuation*/routeCapture();\n  const out=/*tabs{*/routeShape({tabs:live.tabs.map(t=>[...t]),tab:live.tab,next:live.next})/*}else{*/{...live}/*}tabs*/;\n  /*saved-router{*/out.next=Math.max(live.next,nav.next);/*}else{*//*}saved-router*/\n  const mint=(row,url/*visit-params{*/,params/*}else{*//*}visit-params*//*tabs{*/,tab=out.tab/*}else{*//*}tabs*/,frag=''/*redo{*/,id=out.next++/*}else{*//*}redo*/)=>[/*redo{*/id/*}else{*/out.next++/*}redo*/,row.name,url,/*tabs{*/tab/*}else{*/routeRoot.name/*}tabs*/,/*path-params{*/paramNames.map(n=>params?.[n]||'')/*}else{*/[]/*}path-params*/,frag];\n  /*redo{*/if(arrival){\n    /*other-tabs{*/const tab=routeTab(out.tabs,arrival.tab);if(tab)out.tab=tab[0];/*}else{*//*}other-tabs*/\n    const saved=arrival.stack,stack=out.stack,top=saved.at(-1),id=top?.[0],index=stack.findLastIndex(e=>e[0]===id);\n    if(index>=0&&stack[index][2]===raw){out.stack=stack.slice(0,index+1);return out;}\n    if(id!=null&&index<0&&saved.length===stack.length+1&&current().scope===routeScope&&top[2]===raw\n      &&stack.every((e,i)=>{const v=saved[i];return v?.[0]===e[0]&&v?.[2]===e[2];})\n      /*other-tabs{*/&&!out.tabs.some(([,rows])=>rows.some(visit=>visit[0]===id))/*}else{*//*}other-tabs*/)\n      {d??=routeURL(raw);out.stack=[...stack,mint(d.row,d.url/*visit-params{*/,d.params/*}else{*//*}visit-params*//*tabs{*/,out.tab/*}else{*//*}tabs*/,d.fragment||'',id)];out.next=Math.max(out.next,id+1);/*owner-kept{*/keptLoad(id);/*}else{*//*}owner-kept*/return out;}\n    /*split-push{*/if(id!=null&&index<0&&saved.length===stack.length&&stack.length>1&&current().scope===routeScope&&top[2]===raw\n      &&stack.slice(0,-1).every((e,i)=>{const v=saved[i];return v?.[0]===e[0]&&v?.[2]===e[2];})\n      /*other-tabs{*/&&!out.tabs.some(([,rows])=>rows.some(visit=>visit[0]===id))/*}else{*//*}other-tabs*/)\n      {d??=routeURL(raw);out.stack=[...stack.slice(0,-1),mint(d.row,d.url/*visit-params{*/,d.params/*}else{*//*}visit-params*//*tabs{*/,out.tab/*}else{*//*}tabs*/,d.fragment||'',id)];out.next=Math.max(out.next,id+1);/*owner-kept{*/keptLoad(id);/*}else{*//*}owner-kept*/return out;}/*}else{*//*}split-push*/\n  }\n  /*}else{*/if(arrival){\n    const id=arrival.stack.at(-1)?.[0],index=out.stack.findLastIndex(e=>e[0]===id&&e[2]===raw);\n    if(index>=0){out.stack=out.stack.slice(0,index+1);return out;}\n    /*split-push{*/const saved=arrival.stack,stack=out.stack;if(id!=null&&saved.length===stack.length&&stack.length>1&&saved.at(-1)?.[2]===raw&&stack.slice(0,-1).every((e,i)=>saved[i]?.[0]===e[0]&&saved[i]?.[2]===e[2])){d??=routeURL(raw);out.stack=[...stack.slice(0,-1),mint(d.row,d.url/*visit-params{*/,d.params/*}else{*//*}visit-params*//*tabs{*/,out.tab/*}else{*//*}tabs*/,d.fragment||'')];return out;}/*}else{*//*}split-push*/\n  }/*}redo*/\n  /*tabs{*/\n  /*select{*/if(op==='select'){const tab=routeTab(out.tabs,raw);if(!tab)throw Error('select needs a declared tab');if(out.tab===raw)tab[1]=tab[1].slice(0,1);out.tab=raw;/*guards{*/const curTop=tab[1].at(-1);if(curTop&&typeof routeAdmit==='function'){const cd=routeURL(curTop[2]+(curTop[5]?'#'+curTop[5]:''),true),adm=routeAdmit(cd);if(adm.redirected)return routeMove('open',out,adm.url+(adm.fragment?'#'+adm.fragment:''),adm);}/*}else{*//*}guards*/return out;}/*}else{*//*}select*/\n  /*back{*/if(op==='back'){out.stack=out.stack.slice(0,Math.max(1,out.stack.length-1));return out;}/*}else{*//*}back*/\n  /*}else{*//*}tabs*//*modal{*/if(op==='dismiss'){let cut=Math.max(1,out.stack.length-1);for(let i=out.stack.length-1;i>0;i--){const pr=routeRows.find(r=>r.name===out.stack[i][1])?.presentation;if(pr==='sheet'||pr==='fullscreen'||(pr==='modalOnCompact'&&(typeof routeSplitWidth==='function'?routeSplitWidth():(typeof r!=='undefined'&&r.clientWidth>0?r.clientWidth:(typeof matchMedia==='function'&&matchMedia('(max-width:599px)').matches?0:1024)))<600)){cut=i;break;}}out.stack=out.stack.slice(0,cut);return out;}/*}else{*//*}modal*/d??=routeURL(raw);/*guards{*/if(typeof routeAdmit==='function'){const adm=routeAdmit(d);if(adm.redirected){d=adm;if(op==='push')op='open';}}/*}else{*//*}guards*/\n  /*tabs{*//*reset{*/if(op==='reset'){out.tabs=[];/*auth-fence{*/routeFenceBump(d.url);/*}else{*//*}auth-fence*/}/*}else{*//*}reset*//*}else{*//*reset{*/if(op==='reset'){out.stack=[];/*auth-fence{*/routeFenceBump(d.url);/*}else{*//*}auth-fence*/}/*}else{*//*}reset*//*}tabs*/\n  /*tabs{*/if(!out.tabs.length)for(const row of routeRows.filter(r=>!r.notfound&&r.parent===null)){/*visit-params{*/const selected=d.row===row;/*}else{*/const url=d.row===row?d.url:routePathname(row);/*}visit-params*/out.tabs.push([row.name,[mint(row,/*visit-params{*/selected?d.url:routePathname(row),selected?d.params:null/*}else{*/url/*}visit-params*/,row.name,d.row===row?d.fragment||'':'')]]);}/*}else{*//*}tabs*/\n  /*other-tabs{*/let/*}else{*/const/*}other-tabs*/ stack=out.stack,found=op==='go'?stack.findLastIndex(e=>e[2]===d.url):-1;\n  /*other-tabs{*/if(op==='go'&&found<0){const tab=out.tabs.find(t=>t[1].at(-1)?.[2]===d.url);if(tab){out.tab=tab[0];if(!d.fragment)return out;stack=tab[1];found=stack.length-1;}}/*}else{*//*}other-tabs*/\n  if(op==='open'/*empty-stack{*/||!stack.length/*}else{*//*}empty-stack*//*reset{*/||op==='reset'/*}else{*//*}reset*/){\n    const chain=/*tab-contexts{*/d.ctx?[d,d.ctx]:/*}else{*//*}tab-contexts*/[d];\n    /*tab-contexts{*/if(!d.ctx)/*}else{*//*}tab-contexts*/for(let row=/*fallback{*/d.row.notfound?/*}else{*//*}fallback*/\n      /*tabs{*//*fallback{*//*fallback.root*/:/*}else{*//*}fallback*/\n      /*}else{*//*fallback{*/routeRoot:/*}else{*//*}fallback*//*}tabs*/routeRows[d.row.parent];row;row=routeRows[row.parent])\n      /*ancestor{*/{const anc=routeAncestor(row,d.params);if(anc)chain.push(anc);}/*}else{*/chain.push({row,/*visit-params{*/params:Object.create(null),/*}else{*//*}visit-params*/url:routePathname(row)});/*}ancestor*/\n    /*tabs{*/chain.reverse();if(op==='open'/*reset{*/||op==='reset'/*}else{*//*}reset*/)out.tab=chain[0].row.name;const previous=out.stack;/*}else{*//*}tabs*/\n    out.stack=chain/*tabs{*//*}else{*/.reverse()/*}tabs*/.map(({row,/*visit-params{*/params,/*}else{*//*}visit-params*/url,fragment},i)=>\n      /*tabs{*/previous/*}else{*/stack/*}tabs*/[i]?.[2]===url?/*tabs{*/previous/*}else{*/stack/*}tabs*/[i]:mint(row,url/*visit-params{*/,params/*}else{*//*}visit-params*//*tabs{*/,out.tab/*}else{*//*}tabs*/,fragment||''));\n    /*split-push{*/if(op==='open'&&out.stack.length>1&&out.stack.length===/*tabs{*/previous/*}else{*/stack/*}tabs*/.length&&/*tabs{*/previous/*}else{*/stack/*}tabs*/.at(-1)?.[0]!==out.stack.at(-1)?.[0])routeSplitPush=true;/*}else{*//*}split-push*/\n  }\n  /*replace{*/else if(op==='replace'){\n    const last=stack.length-1,old=stack[last];\n    if(last===0&&old[1]!==d.row.name)throw Error('replace cannot change the root route');\n    const np=/*path-params{*/paramNames.map(n=>d.params[n]||'')/*}else{*/[]/*}path-params*/;\n    const same=old[1]===d.row.name&&np.every((v,i)=>v===old[4][i])/*id-queries{*/&&(!d.row.idQ||d.row.idQ.every(([k,def])=>(routeQ(old[2],k)??def)===(routeQ(d.url,k)??def)))/*}else{*//*}id-queries*/;\n    out.stack=stack.slice();out.stack[last]=[same?old[0]:out.next++,d.row.name,d.url,old[3],np,d.fragment||''];\n  }/*}else{*//*}replace*/\n  else if(found>=0){out.stack=stack.slice(0,found+1);const f=d.fragment||'';if((found===stack.length-1||f)&&out.stack[found][5]!==f)out.stack[found]=[...out.stack[found].slice(0,5),f];}\n  else if(stack.at(-1)[2]!==d.url)/*owner-kept{*/{\n    const visit=mint(d.row,d.url/*visit-params{*/,d.params/*}else{*//*}visit-params*//*tabs{*/,out.tab/*}else{*//*}tabs*/,d.fragment||''),saved=arrival?.stack.at(-1);\n    if(saved?.[2]===raw&&current().scope===routeScope)keptLoad(visit[0],saved[0]);\n    out.stack=[...stack,visit];\n  }/*}else{*/out.stack=[...stack,mint(d.row,d.url/*visit-params{*/,d.params/*}else{*//*}visit-params*//*tabs{*/,out.tab/*}else{*//*}tabs*/,d.fragment||'')];/*}owner-kept*/\n  return out;}\n/*ancestor{*/function routeAncestor(row,leaf){\n  const params=Object.create(null);\n  const url='/'+(row.spell||row.parts).map(p=>{\n    if(!p.startsWith(':'))return p;\n    const name=p.slice(1);\n    return urlEncode(params[name]=leaf[name]);\n  }).join('/');\n  if(row.parts.some(p=>p.startsWith(':'))){try{if(routeURL(url).row!==row)return null;}catch{return null;}}\n  return {row,params,url};\n}/*}else{*//*}ancestor*/\n/*development{*/let routeEntry;/*}else{*//*}development*/\n/*tabs{*/let nav=routeShape({tabs:[],tab:'',next:0});/*}else{*/let nav={stack:[],next:0};/*}tabs*/\nlet published,traversing,publishing=0/*native-pop{*/,entry,pending;const requests=new Map()/*}else{*//*}native-pop*/;\nlet record,writing")
+	if any_scroll:
+		n=web_history_add(edit dst:, pos: n, s: b",foreign")
+	n=web_history_add(edit dst:, pos: n, s: b"/*continuation{*//*}else{*/")
+	if any_scroll:
+		n=web_history_add(edit dst:, pos: n, s: b",fresh={}")
+	n=web_history_add(edit dst:, pos: n, s: b"/*}continuation*/;\nconst navigation=/*embed{*/routeNavApi/*}else{*/globalThis.navigation||{currentEntry:{key:'0',index:0,getState:()=>history.state},entries(){return[this.currentEntry]},updateCurrentEntry(o){history.replaceState(o.state,'')},addEventListener(t,f){t=='currententrychange'&&addEventListener('popstate',()=>f({navigationType:'traverse'}))},removeEventListener(){},traverseTo(){}}/*}embed*/;const historyEntry=()=>navigation.currentEntry,current=()=>record??=readRecord();\nfunction readRecord(){\n  const state=/*continuation{*/!published&&regionState.depart?regionState.depart.record:historyEntry().getState()/*}else{*/historyEntry().getState()/*}continuation*/;\n  if(!state)return /*continuation{*/{}/*}else{*/")
+	if any_scroll:
+		n=web_history_add(edit dst:, pos: n, s: b"state===void 0&&fresh||{}")
+	else:
+		n=web_history_add(edit dst:, pos: n, s: b"{}")
+	n=web_history_add(edit dst:, pos: n, s: b"/*}continuation*/;\n  if(typeof state.scope==='string'&&state.scope.startsWith(scopeKey))return state;\n  ")
+	if any_scroll:
+		n=web_history_add(edit dst:, pos: n, s: b"if(!published&&!location.hash)foreign=true;")
+	n=web_history_add(edit dst:, pos: n, s: b"\n  const {scope,router,visitState,focus,focusVisit,focusFrame,scroll,kept,...host}=state;\n  return host;\n}\n/*auth-fence{*/const routeAfKey='exact:af:/*app.key*/',routeTabNonce=Math.random().toString(36).slice(2);\nconst routeAfNum=s=>{const n=Number(s);return Number.isSafeInteger(n)&&n>=0?n:-1;};\nfunction routeAfRead(){let raw=null;try{raw=localStorage.getItem(routeAfKey);}catch{}if(!raw)try{raw=sessionStorage.getItem(routeAfKey);}catch{}if(!raw)return null;try{const p=JSON.parse(raw);if(p&&routeAfNum(p.g)>=0)return p;}catch{}const n=routeAfNum(raw);return n>=0?{g:String(n),n:'',u:'/'}:null;}\nlet routeAuthGen=routeAfRead()?.g||'0',routeFenceBusy=false;\nfunction routeAfOpenBc(){try{const c=new BroadcastChannel(routeAfKey);c.unref?.();c.onmessage=e=>{const d=e.data;if(d&&d.n!==routeTabNonce)routeFenceSync(d.g,d.u,false);};return c;}catch{return null;}}\nlet routeAfBc=routeAfOpenBc();\nfunction routeFenceBump(url){const cur=Math.max(0,routeAfNum(routeAuthGen));routeAuthGen=String(Math.max(cur+1,Date.now()));if(typeof routeSettled!=='undefined')routeSettled.clear();const payload={g:routeAuthGen,n:routeTabNonce,u:url||'/'};const raw=JSON.stringify(payload);try{localStorage.setItem(routeAfKey,raw);}catch{try{sessionStorage.setItem(routeAfKey,raw);}catch{}}try{routeAfBc?.postMessage(payload);}catch{}}\nfunction routeFenceSync(gen,url,cleared){const cur=Math.max(0,routeAfNum(routeAuthGen)),ng=cleared?Math.max(cur+1,Date.now()):routeAfNum(gen);if(ng<0||(!cleared&&ng<=cur))return;routeAuthGen=String(ng);if(typeof routeSettled!=='undefined')routeSettled.clear();if(!published||routeFenceBusy)return;let safeUrl='/';if(typeof url==='string'&&url){try{safeUrl=routeURL(url,true).url;}catch{safeUrl='/';}}const top=routeTop();if(typeof routeAdmit==='function'&&top&&!cleared){try{const curD=routeURL(top[2],true),adm=routeAdmit(curD);if(!adm.redirected&&!adm.held&&(!nav.tabs||nav.tabs.every(t=>t[1].every(e=>{const a=routeAdmit(routeURL(e[2],true));return !a.redirected&&!a.held;}))))return;}catch{}}routeFenceBusy=true;try{turn(()=>{nav=routeMove('open',typeof routeShape==='function'?routeShape({tabs:[],tab:'',next:nav.next}):{stack:[],next:nav.next},safeUrl);});}catch{}finally{routeFenceBusy=false;}}\nfunction routeFencePoll(){const rec=routeAfRead();if(!rec&&routeAuthGen!=='0'){routeFenceSync(null,'/',true);return;}if(rec&&rec.n!==routeTabNonce&&routeAfNum(rec.g)>routeAfNum(routeAuthGen))routeFenceSync(rec.g,rec.u,false);}\nif(typeof addEventListener==='function'){addEventListener('pagehide',()=>{try{routeAfBc?.close();}catch{}routeAfBc=null;});addEventListener('pageshow',e=>{if(e.persisted){if(!routeAfBc)routeAfBc=routeAfOpenBc();routeFencePoll();}});addEventListener('storage',e=>{if(e.key===null){routeFenceSync(null,'/',true);return;}if(e.key===routeAfKey){if(e.newValue===null)routeFenceSync(null,'/',true);else try{const d=JSON.parse(e.newValue);if(d&&d.n!==routeTabNonce)routeFenceSync(d.g,d.u,false);}catch{routeFenceSync(null,'/',true);}}});if(typeof document!=='undefined')document.addEventListener?.('visibilitychange',()=>{if(!document.hidden)routeFencePoll();});}/*}else{*//*}auth-fence*/\nfunction writeRecord(fields){\n  const old=published?record=readRecord():current(),state={/*startup{*/scope:routeScope,router:published,/*}else{*//*cold-continuation{*/scope:routeScope,/*}else{*//*}cold-continuation*//*}startup*/...old,...fields/*auth-fence{*/,authGen:routeAuthGen/*}else{*//*}auth-fence*/};\n  /*owner-kept{*//*startup{*/state.kept??=keptCopy();/*}else{*//*}startup*//*}else{*//*}owner-kept*/\n  /*owner-kept{*//*}else{*/delete state.kept;/*}owner-kept*/delete state.visitState;\n  writing=true;\n  try{navigation.updateCurrentEntry({state});if(record===old)record=state;}finally{writing=false;}\n}\n/*startup{*/let routeScope;const routeAddress=/*embed{*/routeEmbedAddress/*}else{*/()=>location.pathname+location.search/*}embed*/;/*}else{*/const start=current(),routeScope=start.scope||scopeKey+crypto.randomUUID(),routeAddress=/*embed{*/routeEmbedAddress/*}else{*/()=>location.pathname+location.search/*}embed*/;/*}startup*/\nfunction stamp(url,push){\n  /*continuation{*/const arrival=traversing===true&&url?current():null;/*}else{*//*}continuation*/\n  if(url){/*embed{*/routeEmbedStamp(url,push);/*}else{*/history[push?'pushState':'replaceState'](null,'',/*startup{*//*continuation{*/url+(!published||traversing===true?location.hash:'')/*}else{*/published?url:url+location.hash/*}continuation*//*}else{*//*continuation{*/url+(traversing===true?location.hash:'')/*}else{*/published?url:url+location.hash/*}continuation*//*}startup*/);/*}embed*/record=null;}\n  else if(routeTop()[2]!==routeAddress())return;\n  /*stamp-skip{*/if(!url&&published&&current().router===nav/*owner-kept{*/&&!keptVersion/*}else{*//*}owner-kept*/)return;\n  /*}else{*//*}stamp-skip*//*owner-kept{*/const router=nav,version=keptVersion,kept=keptCopy();/*}else{*//*}owner-kept*/\n  writeRecord({/*continuation{*/...arrival,/*}else{*//*}continuation*/scope:routeScope,router:nav/*owner-kept{*/,kept/*}else{*//*}owner-kept*/});\n  /*owner-kept{*/if(keptVersion===version){\n    keptVersion=0;\n    if(nav===router)for(const id in keptRows){\n      /*kept-prune{*/$work.keptExamined=($work.keptExamined||0)+1;/*}else{*//*}kept-prune*/\n      if(!(id in kept))delete keptRows[id];\n    }\n  }/*}else{*//*}owner-kept*/\n  /*development{*/routeRetire(nav);\n  /*}else{*//*}development*/}\n/*startup{*/function routeOpen(){const start=current();routeScope=start.scope||scopeKey+crypto.randomUUID();/*}else{*//*}startup*/try{\n  /*continuation{*/const captured=start===regionState.depart?.record;\n  if(captured)start.router={...start.router};\n  /*}else{*//*}continuation*/const d=routeURL(/*continuation{*/regionState.entry||location.pathname+location.search/*}else{*/routeAddress()/*}continuation*/,true),router=start.router;\n  /*development{*/routeEntry={status:d.row.notfound?404:200,url:d.url};/*}else{*//*}development*/\n  const I=Number.isSafeInteger,Q=new Set();\n  if(/*continuation{*/(captured?router.stack.at(-1)[2]===d.url:/*}else{*//*}continuation*/router&&I(router.next)&&router.next>=0&&router.next<9007199254740991&&(/*tabs{*/Array.isArray(router.tabs)&&router.tabs.map(t=>t?.[1])/*}else{*/Array.isArray(router.stack)&&[router.stack]/*}tabs*/||[]).every(s=>Array.isArray(s)&&s.length&&s.every(e=>Array.isArray(e)&&I(e[0])&&e[0]>=0&&e[0]<router.next&&!Q.has(e[0])&&Q.add(e[0])))&&Q.size&&/*tabs{*/routeTab(router.tabs,router.tab)?.[1]?.at(-1)?.[2]===d.url/*}else{*/router.stack.at(-1)?.[2]===d.url/*}tabs*//*continuation{*/)/*}else{*//*}continuation*//*auth-fence{*/&&typeof start.authGen==='string'&&start.authGen===routeAuthGen/*}else{*//*}auth-fence*/)nav=/*tabs{*/routeShape(router)/*}else{*/router/*}tabs*/;\n  /*redo{*/if(start.scope){\n    const at=historyEntry().index;\n    for(const entry of navigation.entries()){\n      const state=entry.index===at?start:entry.getState();\n      /*fixed-root{*/const next=state?.router?.next;if(state?.scope===routeScope&&next>nav.next)nav.next=next;\n      /*}else{*/if(state?.scope===routeScope&&state.router?.next>nav.next){nav.next=state.router.next;}/*}fixed-root*/\n    }\n  }\n  /*}else{*//*}redo*/if(!nav.stack.length)nav=routeMove('open',nav,d.url,d);\n}catch(refusal){\n  /*development{*/r.routeCheck={entry:{status:refusal.reason==='UnknownRoute'?404:400,refusal}};/*}else{*//*}development*/\n  /*continuation{*/throw refusal;/*}else{*/r.textContent=JSON.stringify(refusal);return/*startup{*/ true/*}else{*//*}startup*/;/*}continuation*/\n}\n/*development{*//*startup{*/r.routeCheck.entry=routeEntry;/*}else{*//*}startup*//*}else{*//*}development*/\n/*owner-kept{*//*startup{*/keptOpen(start);/*}else{*//*}startup*//*}else{*//*}owner-kept*/\n/*startup{*/}/*}else{*//*}startup*/\nfunction routeFocus(){/*embed{*/const a=doc.activeElement;if(a&&r.contains(a))a.blur();/*}else{*/document.activeElement?.blur();/*}embed*/}\nfunction routePath(node){const path=[];for(;node&&node!==r;node=node.parentElement){if(!node.dataset?.k)return [];path.unshift(node.dataset.k);}return path;}\nfunction routeNode(path/*frame-record{*/,visit,frame/*}else{*//*}frame-record*/")
+	if split and any_scroll:
+		n=web_history_add(edit dst:, pos: n, s: b",skipHidden")
+	if retained or m[11]==1:
+		n=web_history_add(edit dst:, pos: n, s: b",index")
+	n=web_history_add(edit dst:, pos: n, s: b"){let node=r;for(let key of path||[]){/*visit-frame{*/if(frame!==null&&visit!==undefined&&visit!==routeTop()[0]){const match=/^(n\\d+)(\\[.*\\])$/.exec(key);if(match){const pairs=JSON.parse(match[2]),pair=pairs.find(p=>p[0]===frame&&p[1]===visit+':0');if(pair)pair[1]=routeTop()[0]+':0';key=match[1]+JSON.stringify(pairs);}}/*}else{*//*}visit-frame*/")
+	if retained or m[11]==1:
+		n=web_history_add(edit dst:, pos: n, s: b"if(node&&index){const keys=index.get(node)||new Map(Array.from(node.children,n=>[n.dataset.k,n]).reverse());index.set(node,keys);node=keys.get(key);}else ")
+	n=web_history_add(edit dst:, pos: n, s: b"node=node&&Array.from(node.children).find(n=>n.dataset.k===key);")
+	if split and any_scroll:
+		n=web_history_add(edit dst:, pos: n, s: b"if(skipHidden&&node&&(node===skipHidden||(!routeSplitShown||node!==routeSplitPane")
+		if columns:
+			n=web_history_add(edit dst:, pos: n, s: b"&&!routeSplitPanes.includes(node)")
+		n=web_history_add(edit dst:, pos: n, s: b")&&node.dataset.routeTop==='false'))return false;")
+	n=web_history_add(edit dst:, pos: n, s: b"}return path?.length?node:null;}\n/*visit-frame{*/function routeOwner(node){for(;node&&node!==r;node=node.parentElement){const frame=node.getAttribute('data-route-frame');if(frame)return JSON.parse(frame).at(-1)?.[0]??null;}return null;}/*}else{*//*frame-record{*/const routeOwner=()=>null;/*}else{*//*}frame-record*//*}visit-frame*/\nconst routeVisible=node=>node&&!node.disabled&&!node.closest('[inert],[hidden],[aria-hidden=true]')&&node.getClientRects().length&&getComputedStyle(node).visibility==='visible';\nfunction routeCapture(/*startup{*/event/*}else{*//*}startup*/){/*startup{*/if(adoption&&event){if(!event.destination.sameDocument&&event.downloadRequest===null)adoption=event.signal;return;}/*}else{*//*}startup*/if(!published||traversing||publishing/*native-pop{*/||pending/*}else{*//*}native-pop*/||routeAddress()!==routeTop()[2])return;\nconst node=document.activeElement,focus=routePath(node);")
+	if any_scroll:
+		n=web_history_add(edit dst:, pos: n, s: b"let fields=focus.length?{focus,focusVisit:routeTop()[0],focusFrame:/*frame-record{*/routeOwner(node)/*}else{*/null/*}frame-record*/}:null;")
+		if m[4]==1:
+			n=web_history_add(edit dst:, pos: n, s: b"const key=historyEntry().key;if(routeScrollWaiting!==key){")
+		else:
+			n=web_history_add(edit dst:, pos: n, s: b"if(routeScrollWaiting!==historyEntry().key)")
+		n=web_history_add(edit dst:, pos: n, s: b"(fields??={}).scroll={visit:routeTop()[0],window:[scrollX,scrollY],nodes:Array.from(routeScrollers(),n=>")
+		if m[4]==1:
+			n=web_history_add(edit dst:, pos: n, s: b"{const s=windowLists.get(n),a=s?.leading;if(a!==void 0)s.heights.leading=a&&[key,...a];return [routePath(n),n.scrollLeft,n.scrollTop,/*frame-record{*/routeOwner(n)/*}else{*/null/*}frame-record*/];}")
+		else:
+			n=web_history_add(edit dst:, pos: n, s: b"[routePath(n),n.scrollLeft,n.scrollTop,/*frame-record{*/routeOwner(n)/*}else{*/null/*}frame-record*/]")
+		n=web_history_add(edit dst:, pos: n, s: b")};")
+		if m[4]==1:
+			n=web_history_add(edit dst:, pos: n, s: b"}")
+		n=web_history_add(edit dst:, pos: n, s: b"if(fields)")
+		if paths:
+			n=web_history_add(edit dst:, pos: n, s: b"savePaths")
+		else:
+			n=web_history_add(edit dst:, pos: n, s: b"writeRecord")
+		n=web_history_add(edit dst:, pos: n, s: b"(fields);")
+	else:
+		n=web_history_add(edit dst:, pos: n, s: b"if(focus.length)")
+		if paths:
+			n=web_history_add(edit dst:, pos: n, s: b"savePaths")
+		else:
+			n=web_history_add(edit dst:, pos: n, s: b"writeRecord")
+		n=web_history_add(edit dst:, pos: n, s: b"({focus,focusVisit:routeTop()[0],focusFrame:/*frame-record{*/routeOwner(node)/*}else{*/null/*}frame-record*/});")
+	n=web_history_add(edit dst:, pos: n, s: b"}\nfunction routeHeading(node=r,within=false){if(")
+	if split:
+		n=web_history_add(edit dst:, pos: n, s: b"node.matches('[data-route-top=false]')||")
+	n=web_history_add(edit dst:, pos: n, s: b"node.inert||node.hidden)return;within||=!!node.getAttribute('data-route-frame');if(within&&(/^h[1-6]$/i.test(node.tagName)||node.getAttribute('role')==='heading'))return routeVisible(node)?node:null;for(const child of node.children){const heading=routeHeading(child,within);if(heading)return heading;}}\nfunction routeRestore(record=")
+	if paths:
+		n=web_history_add(edit dst:, pos: n, s: b"entryPaths")
+	else:
+		n=web_history_add(edit dst:, pos: n, s: b"current")
+	n=web_history_add(edit dst:, pos: n, s: b"()/*continuation{*/")
+	if any_scroll:
+		n=web_history_add(edit dst:, pos: n, s: b",sameVisit")
+	n=web_history_add(edit dst:, pos: n, s: b"/*}else{*//*}continuation*/){let node=routeNode(record.focus/*frame-record{*/,record.focusVisit,record.focusFrame/*}else{*//*}frame-record*/);if(!routeVisible(node)){node=routeHeading()||routeHeading(r,true);if(node)node.setAttribute('tabindex','-1');}node?.focus({preventScroll:true});")
+	if any_scroll:
+		n=web_history_add(edit dst:, pos: n, s: b"routeScrollRestore(/*continuation{*/sameVisit?'same':/*}else{*//*}continuation*/true);")
+	if retained:
+		n=web_history_add(edit dst:, pos: n, s: b"routeScrollConfirm(false,routeTop());")
+	n=web_history_add(edit dst:, pos: n, s: b"}\n")
+	if any_scroll:
+		let literal=not split and not retained
+		if literal: n=web_history_add(edit dst:, pos: n, s: b"const routeScrollQuery='")
+		else: n=web_history_add(edit dst:, pos: n, s: b"const scrollers='")
+		if n<0: return n
+		let wrote=web_history_selector(m: m.tail(12), literal:, edit dst: dst.tail_mut(as_u32(n)))
+		if wrote<0: return wrote
+		n=web_history_add(edit dst:, pos: n+wrote, s: b"';")
+		n=web_history_add(edit dst:, pos: n, s: b"\nlet routeScrollEpoch=0,routeScrollWaiting=null;")
+		if split:
+			n=web_history_add(edit dst:, pos: n, s: b"let routeScrollPreserved,scrollOutside")
+			if carry:
+				n=web_history_add(edit dst:, pos: n, s: b",routeScrollKeep")
+			n=web_history_add(edit dst:, pos: n, s: b";")
+		n=web_history_add(edit dst:, pos: n, s: b"const routeScrollObserver=new MutationObserver(()=>{if(routeScrollWaiting===historyEntry().key)routeScrollRestore(true);});\n")
+		if split:
+			n=web_history_add(edit dst:, pos: n, s: b"function routeScrollFinishList(pane){\n  if(routeScrollWaiting!==historyEntry().key)return;\n  if(scrollOutside)routeScrollPreserved=pane;\n  else ")
+			if task:
+				n=web_history_add(edit dst:, pos: n, s: b"scrollCancel")
+			else:
+				n=web_history_add(edit dst:, pos: n, s: b"routeScrollCancel")
+			n=web_history_add(edit dst:, pos: n, s: b"();\n}\nfunction routeScrollResize(publish){\n  const earlier=routeScrollObserver.takeRecords();\n  try{publish();}finally{\n    routeScrollObserver.takeRecords();\n    if(earlier.length&&routeScrollWaiting===historyEntry().key)routeScrollRestore(true);\n  }\n}")
+		n=web_history_add(edit dst:, pos: n, s: b"\nfunction routeScrollers(")
+		if split:
+			n=web_history_add(edit dst:, pos: n, s: b"skip")
+		n=web_history_add(edit dst:, pos: n, s: b"){\n  ")
+		if split:
+			n=web_history_add(edit dst:, pos: n, s: b"if(r.inert||r.hidden)return[];\n  const pane=n=>CSS.escape(n.dataset.k),blocked='[hidden],[inert]:not([data-route-top=false]),[data-route-top=false]'+\n    ")
+			if columns:
+				n=web_history_add(edit dst:, pos: n, s: b"(routeSplitPanes.length?routeSplitPanes:routeSplitShown&&routeSplitPane?[routeSplitPane]:[]).map(n=>':not([data-k='+pane(n)+'])').join('')")
+			else:
+				n=web_history_add(edit dst:, pos: n, s: b"(routeSplitShown?':not([data-k='+pane(routeSplitPane)+'])':'')")
+			n=web_history_add(edit dst:, pos: n, s: b"+\n    (skip?.isConnected?', [data-k='+pane(skip)+']':'');\n  ")
+		else:
+			n=web_history_add(edit dst:, pos: n, s: b"if(r.inert||r.hidden)return[];")
+		n=web_history_add(edit dst:, pos: n, s: b"\n  ")
+		if m[8]==1:
+			n=web_history_add(edit dst:, pos: n, s: b"const nodes=")
+		else:
+			n=web_history_add(edit dst:, pos: n, s: b"return ")
+		n=web_history_add(edit dst:, pos: n, s: b"r.querySelectorAll(")
+		if split:
+			n=web_history_add(edit dst:, pos: n, s: b"':is('+scrollers+'):not('+blocked+',:scope :is('+blocked+') *)'")
+		else:
+			if retained:
+				n=web_history_add(edit dst:, pos: n, s: b"':is('+scrollers+'):not([hidden],[inert],:scope :is([hidden],[inert]) *)'")
+			else:
+				n=web_history_add(edit dst:, pos: n, s: b"routeScrollQuery")
+		n=web_history_add(edit dst:, pos: n, s: b");\n  ")
+		if m[8]==1:
+			n=web_history_add(edit dst:, pos: n, s: b"return Array.from(nodes).filter(node=>{for(;node!==r;node=node.parentElement)if(node instanceof SVGElement&&node.inert")
+			if split:
+				n=web_history_add(edit dst:, pos: n, s: b"&&node.dataset.routeTop!=='false'")
+			n=web_history_add(edit dst:, pos: n, s: b")return false;return true;});")
+		n=web_history_add(edit dst:, pos: n, s: b"\n}\nfunction routeScrollRestore(restore")
+		if task:
+			n=web_history_add(edit dst:, pos: n, s: b",task")
+		if carry:
+			n=web_history_add(edit dst:, pos: n, s: b",skip=routeScrollKeep")
+		n=web_history_add(edit dst:, pos: n, s: b"){/*startup{*/if(startupScroll!==undefined&&(!current().scroll||startupScroll))return;/*}else{*//*}startup*/")
+		if carry:
+			n=web_history_add(edit dst:, pos: n, s: b"routeScrollKeep=0;")
+		if retained:
+			n=web_history_add(edit dst:, pos: n, s: b"const selection=routeScrollSelection;")
+			if not (task):
+				n=web_history_add(edit dst:, pos: n, s: b"routeScrollSelection=undefined;")
+		if task:
+			n=web_history_add(edit dst:, pos: n, s: b"if(!task){")
+		if retained:
+			n=web_history_add(edit dst:, pos: n, s: b"routeScrollSelection=undefined;")
+		n=web_history_add(edit dst:, pos: n, s: b"routeScrollObserver.disconnect();if(!restore)routeScrollWaiting=null;/*native-pop{*/entry=historyEntry();/*}else{*//*}native-pop*/")
+		if task:
+			n=web_history_add(edit dst:, pos: n, s: b"}")
+		n=web_history_add(edit dst:, pos: n, s: b"const epoch=")
+		if task:
+			n=web_history_add(edit dst:, pos: n, s: b"task||")
+		n=web_history_add(edit dst:, pos: n, s: b"++routeScrollEpoch,/*native-pop{*//*}else{*/key=")
+		if task:
+			n=web_history_add(edit dst:, pos: n, s: b"task||")
+		n=web_history_add(edit dst:, pos: n, s: b"historyEntry().key,/*}native-pop*/saved=restore?")
+		if paths:
+			n=web_history_add(edit dst:, pos: n, s: b"entryPaths")
+		else:
+			n=web_history_add(edit dst:, pos: n, s: b"current")
+		n=web_history_add(edit dst:, pos: n, s: b"().scroll:null;/*continuation{*/if(restore==='same'&&!saved){routeScrollWaiting=null;return;}/*}else{*//*}continuation*/")
+		if split:
+			if carry:
+				n=web_history_add(edit dst:, pos: n, s: b"skip||=")
+			else:
+				n=web_history_add(edit dst:, pos: n, s: b"const skip=")
+			n=web_history_add(edit dst:, pos: n, s: b"restore?(routeScrollWaiting===historyEntry().key?routeScrollPreserved:routeSplitRetained):routeSplitPane?.dataset.routeTop==='false'?routeSplitPane:undefined;")
+		n=web_history_add(edit dst:, pos: n, s: b"\n")
+		if task:
+			n=web_history_add(edit dst:, pos: n, s: b"(task?apply=>apply():requestAnimationFrame)")
+		else:
+			n=web_history_add(edit dst:, pos: n, s: b"requestAnimationFrame")
+		n=web_history_add(edit dst:, pos: n, s: b"(()=>{if(")
+		if task:
+			n=web_history_add(edit dst:, pos: n, s: b"!task&&(")
+		n=web_history_add(edit dst:, pos: n, s: b"epoch!==routeScrollEpoch||/*native-pop{*/entry.key/*}else{*/key/*}native-pop*/!==historyEntry().key||!r.isConnected")
+		if task:
+			n=web_history_add(edit dst:, pos: n, s: b")")
+		n=web_history_add(edit dst:, pos: n, s: b")return;let waiting")
+		if not (task):
+			n=web_history_add(edit dst:, pos: n, s: b"=false")
+		if split:
+			n=web_history_add(edit dst:, pos: n, s: b",outside=false;\nconst listPath=saved?.nodes?.length&&routeSplitShown?routePath(routeSplitPane):null;\nconst waitAt=path=>{waiting=true;outside||=!listPath?.length||!listPath.every((key,i)=>key===path[i]);};\n")
+		else:
+			n=web_history_add(edit dst:, pos: n, s: b";")
+		n=web_history_add(edit dst:, pos: n, s: b"for(const node of ")
+		if retained:
+			n=web_history_add(edit dst:, pos: n, s: b"selection&&!restore?routeScrollReset(selection")
+			if split:
+				n=web_history_add(edit dst:, pos: n, s: b",skip")
+			n=web_history_add(edit dst:, pos: n, s: b"):")
+		n=web_history_add(edit dst:, pos: n, s: b"routeScrollers(")
+		if split:
+			n=web_history_add(edit dst:, pos: n, s: b"skip")
+		n=web_history_add(edit dst:, pos: n, s: b")){node.scrollLeft=0;node.scrollTop=0;}")
+		if retained or m[11]==1:
+			n=web_history_add(edit dst:, pos: n, s: b"const index=saved&&new Map();")
+		if m[5]==1:
+			n=web_history_add(edit dst:, pos: n, s: b"const [left,recorded]=saved?.window||[0,0];let top=recorded;")
+		n=web_history_add(edit dst:, pos: n, s: b"for(")
+		if m[4]==1:
+			n=web_history_add(edit dst:, pos: n, s: b"let")
+		else:
+			n=web_history_add(edit dst:, pos: n, s: b"const")
+		n=web_history_add(edit dst:, pos: n, s: b" [path,x,y/*frame-record{*/,frame/*}else{*//*}frame-record*/]of saved?.nodes||[]){const node=routeNode(path/*frame-record{*/,saved.visit,frame/*}else{*//*}frame-record*/")
+		if split:
+			n=web_history_add(edit dst:, pos: n, s: b",skip||true")
+		if retained or m[11]==1:
+			n=web_history_add(edit dst:, pos: n, s: b",index")
+		n=web_history_add(edit dst:, pos: n, s: b");")
+		if split:
+			n=web_history_add(edit dst:, pos: n, s: b"if(node===false)continue;")
+		n=web_history_add(edit dst:, pos: n, s: b"if(routeVisible(node)){")
+		if m[5]==1:
+			n=web_history_add(edit dst:, pos: n, s: b"const list=windowLists.get(node);if(list?.port===node){const next=windowRestore(list,/*native-pop{*/entry.key/*}else{*/key/*}native-pop*/,y);if(next===undefined)")
+			if split:
+				n=web_history_add(edit dst:, pos: n, s: b"waitAt(path)")
+			else:
+				n=web_history_add(edit dst:, pos: n, s: b"waiting=true")
+			n=web_history_add(edit dst:, pos: n, s: b";else y=next;}else if(top===recorded)top=windowRestore(list,/*native-pop{*/entry.key/*}else{*/key/*}native-pop*/,top);")
+		else:
+			if m[4]==1:
+				n=web_history_add(edit dst:, pos: n, s: b"const next=windowRestore(windowLists.get(node),/*native-pop{*/entry.key/*}else{*/key/*}native-pop*/,y);if(next===undefined)")
+				if split:
+					n=web_history_add(edit dst:, pos: n, s: b"waitAt(path)")
+				else:
+					n=web_history_add(edit dst:, pos: n, s: b"waiting=true")
+				n=web_history_add(edit dst:, pos: n, s: b";else y=next;")
+		n=web_history_add(edit dst:, pos: n, s: b"node.scrollLeft=x;node.scrollTop=y;if(node.scrollLeft!==x||")
+		if m[4]==1:
+			n=web_history_add(edit dst:, pos: n, s: b"Math.abs(node.scrollTop-y)>=1")
+		else:
+			n=web_history_add(edit dst:, pos: n, s: b"node.scrollTop!==y")
+		n=web_history_add(edit dst:, pos: n, s: b")")
+		if split:
+			n=web_history_add(edit dst:, pos: n, s: b"waitAt(path)")
+		else:
+			n=web_history_add(edit dst:, pos: n, s: b"waiting=true")
+		n=web_history_add(edit dst:, pos: n, s: b";}else ")
+		if split:
+			n=web_history_add(edit dst:, pos: n, s: b"waitAt(path)")
+		else:
+			n=web_history_add(edit dst:, pos: n, s: b"waiting=true")
+		n=web_history_add(edit dst:, pos: n, s: b";}")
+		if m[5]==1:
+			n=web_history_add(edit dst:, pos: n, s: b"if(top===undefined){top=recorded;waiting=")
+			if split:
+				n=web_history_add(edit dst:, pos: n, s: b"outside=")
+			n=web_history_add(edit dst:, pos: n, s: b"true;}")
+		else:
+			n=web_history_add(edit dst:, pos: n, s: b"const [left,top]=saved?.window||[0,0];")
+		n=web_history_add(edit dst:, pos: n, s: b"if(")
+		if task:
+			n=web_history_add(edit dst:, pos: n, s: b"task||")
+		n=web_history_add(edit dst:, pos: n, s: b"(saved||!restore)&&(scrollX!==left||scrollY!==top))scrollTo({left,top,behavior:'instant'});")
+		if task:
+			n=web_history_add(edit dst:, pos: n, s: b"if(task)return;")
+		n=web_history_add(edit dst:, pos: n, s: b"if(saved&&(scrollX!==")
+		if m[5]==1:
+			n=web_history_add(edit dst:, pos: n, s: b"left||Math.abs(scrollY-top)>=1")
+		else:
+			if task:
+				n=web_history_add(edit dst:, pos: n, s: b"left||scrollY!==top")
+			else:
+				n=web_history_add(edit dst:, pos: n, s: b"saved.window[0]||scrollY!==saved.window[1]")
+		n=web_history_add(edit dst:, pos: n, s: b"))")
+		if split:
+			n=web_history_add(edit dst:, pos: n, s: b"waiting=outside=true")
+		else:
+			n=web_history_add(edit dst:, pos: n, s: b"waiting=true")
+		n=web_history_add(edit dst:, pos: n, s: b";")
+		if split:
+			n=web_history_add(edit dst:, pos: n, s: b"scrollOutside=outside;routeScrollPreserved=waiting?skip:undefined;")
+		n=web_history_add(edit dst:, pos: n, s: b"routeScrollWaiting=waiting?/*native-pop{*/entry.key/*}else{*/key/*}native-pop*/:null;if(waiting)routeScrollObserver.observe(r,{subtree:true,childList:true,attributes:true,characterData:true});});}\nfunction ")
+		if task:
+			n=web_history_add(edit dst:, pos: n, s: b"scrollCancel")
+		else:
+			n=web_history_add(edit dst:, pos: n, s: b"routeScrollCancel")
+		n=web_history_add(edit dst:, pos: n, s: b"(){routeScrollWaiting=null;")
+		if split:
+			n=web_history_add(edit dst:, pos: n, s: b"routeScrollPreserved=undefined;scrollOutside=false;")
+		n=web_history_add(edit dst:, pos: n, s: b"routeScrollEpoch++;routeScrollObserver.disconnect();}\naddEventListener('wheel',")
+		if task:
+			n=web_history_add(edit dst:, pos: n, s: b"scrollCancel")
+		else:
+			n=web_history_add(edit dst:, pos: n, s: b"routeScrollCancel")
+		n=web_history_add(edit dst:, pos: n, s: b",{passive:true});addEventListener('touchmove',")
+		if task:
+			n=web_history_add(edit dst:, pos: n, s: b"scrollCancel")
+		else:
+			n=web_history_add(edit dst:, pos: n, s: b"routeScrollCancel")
+		n=web_history_add(edit dst:, pos: n, s: b",{passive:true});\nr.addEventListener('load',()=>{if(routeScrollWaiting)routeScrollRestore(true);},true);\n")
+	if retained:
+		n=web_history_add(edit dst:, pos: n, s: b"const routeScrollFrames=new WeakMap(),routeScrollMounts=new WeakMap(),routeScrollActive=new Map();\nlet routeScrollMount=0,routeScrollSelection;\nfunction routeScrollAdd(node){\n  if(Element.prototype.matches.call(node,scrollers))routeScrollMounts.set(node,++routeScrollMount);\n}\nfunction routeScrollConfirm(tabChanged,visit){\n  const previous=routeScrollActive.get(nav.tab);\n  routeScrollSelection=tabChanged&&previous?.visit===visit?previous:undefined;\n  if(!previous||previous.visit!==visit||previous.mount!==routeScrollMount)routeScrollActive.set(nav.tab,{visit,mount:routeScrollMount});\n}\nfunction* routeScrollReset(selection")
+		if split:
+			n=web_history_add(edit dst:, pos: n, s: b",skip")
+		n=web_history_add(edit dst:, pos: n, s: b"){\n  for(const node of routeScrollers(")
+		if split:
+			n=web_history_add(edit dst:, pos: n, s: b"skip")
+		n=web_history_add(edit dst:, pos: n, s: b")){\n    let owner;\n    for(let parent=node;parent&&parent!==r;parent=parent.parentElement){\n      owner=routeScrollFrames.get(parent);\n      if(owner!==undefined)break;\n    }\n    if(owner!==selection.visit[0]||!(routeScrollMounts.get(node)<=selection.mount))yield node;\n  }\n}\n")
+	n=web_history_add(edit dst:, pos: n, s: b"function routeArrive(visit){\n  /*native-pop{*/entry/*}else{*/const entry/*}native-pop*/=historyEntry();\n  requestAnimationFrame(()=>{\n    const active=/*embed{*/r.getRootNode()/*}else{*/document/*}embed*/.activeElement;\n    if(routeTop()!==visit||historyEntry()!==/*native-pop{*/entry/*}else{*/entry/*}native-pop*/||active?.isConnected&&!active.matches('body,[inert],[inert] */*arrival.cover*/')/*arrival.overlay*/)return;\n    const pane=/*arrival.pane*/;\n    const heading=pane?.querySelector(':scope>header :is(h1,h2,h3,h4,h5,h6,[role=heading])');\n    const node=routeVisible(heading)?heading:pane;\n    if(routeVisible(node)){\n      if(!node.hasAttribute('tabindex'))node.tabIndex=-1;\n      node.focus({preventScroll:true});\n    }\n  });\n}\n/*continuation{*//*}else{*/navigation.addEventListener('navigate',routeCapture);/*}continuation*/\n/*native-pop{*/function routeTarget([id,,path]){\n  const at=historyEntry().index,url=location.origin+path;\n  return navigation.entries().findLast(e=>{\n    const state=e.index<at&&e.url?.split('#',1)[0]===url&&(e.getState());\n    return state?.scope===routeScope&&state.router?.stack.at(-1)[0]===id;\n  });\n}/*}else{*//*}native-pop*/\nfunction routeCommit(){publishing++;try{if(publishing>1)return;\n  /*saved-router{*/if(published&&nav.next<published.next){const next=published.next;nav=/*tabs{*/routeShape({tabs:nav.tabs,tab:nav.tab,next})/*}else{*/{...nav,next}/*}tabs*/;}/*}else{*//*}saved-router*/\n  if(published&&published.stack.at(-1)!==routeTop()&&(traversing===true||nav.stack.length<published.stack.length/*tabs{*/&&nav.tab===published.tab/*}else{*//*}tabs*//*route.blur*/))routeFocus();const old=published?.stack||[],now=nav.stack,top=now.at(-1),prev=old.at(-1),url=top[2]/*continuation{*//*}else{*/")
+	if any_scroll:
+		n=web_history_add(edit dst:, pos: n, s: b",place=published||current()!==fresh")
+	n=web_history_add(edit dst:, pos: n, s: b"/*}continuation*/;\n  const /*tabs{*/tabChanged=published?.tab!==nav.tab,/*}else{*//*}tabs*/changed=/*tabs{*/tabChanged||/*}else{*//*}tabs*/prev?.[0]!==top[0]||prev?.[2]!==url;\n  /*native-pop{*/const target=!traversing&&/*tabs{*/!tabChanged&&/*}else{*//*}tabs*/changed&&now.length<old.length&&(pending||routeTarget(top));\n  if(target||pending&&!traversing&&!changed&&prev===top){\n    if(!pending)routePop(target);\n  }else /*}else{*//*}native-pop*/{/*continuation{*/\n    if(traversing==='install')traversing='stamp';\n    /*}else{*//*}continuation*/stamp(\n    (changed/*native-pop{*/||pending&&prev!==top/*}else{*//*}native-pop*//*continuation{*/||traversing===true/*}else{*//*}continuation*/)&&(published&&!traversing||routeAddress()!==url)&&url,\n    published&&!traversing&&/*tabs{*/(tabChanged||/*}else{*//*}tabs*//*stack-prefix{*/(now.length>old.length&&old.every((e,i)=>e[0]===now[i][0])/*split-push{*/||routeSplitPush/*}else{*//*}split-push*/)/*}else{*/(old.length<now.length/*split-push{*/||routeSplitPush/*}else{*//*}split-push*/)/*}stack-prefix*//*tabs{*/)/*}else{*//*}tabs*/);/*split-push{*/routeSplitPush=false;/*}else{*//*}split-push*//*native-pop{*/pending=null;/*}else{*//*}native-pop*/}\n/*continuation{*/if(traversing==='stamp'){\n  traversing='install';\n  patch(r,prepared);\n}/*}else{*//*}continuation*/\n  ")
+	if retained:
+		n=web_history_add(edit dst:, pos: n, s: b"/*native-pop{*/if(!target)/*}else{*//*}native-pop*/routeScrollConfirm(tabChanged,top);")
+	if any_scroll:
+		if task:
+			if columns:
+				n=web_history_add(edit dst:, pos: n, s: b"if(changed/*native-pop{*/&&!target/*}else{*//*}native-pop*/){")
+				if carry:
+					n=web_history_add(edit dst:, pos: n, s: b"routeScrollKeep=traversing!==true&&now.length<old.length")
+					if m[9]==1:
+						n=web_history_add(edit dst:, pos: n, s: b"&&!tabChanged")
+					n=web_history_add(edit dst:, pos: n, s: b"&&old[0][0]===now[0][0]&&old[0][2]===now[0][2]&&routeSplitShown&&routeSplitRetained;")
+				n=web_history_add(edit dst:, pos: n, s: b"if(published&&traversing!==true&&r.isConnected")
+				if carry:
+					n=web_history_add(edit dst:, pos: n, s: b"&&!routeScrollKeep")
+				else:
+					if split:
+						n=web_history_add(edit dst:, pos: n, s: b"&&!(routeSplitRetained&&now.length<old.length")
+						if m[9]==1:
+							n=web_history_add(edit dst:, pos: n, s: b"&&!tabChanged")
+						n=web_history_add(edit dst:, pos: n, s: b")")
+				n=web_history_add(edit dst:, pos: n, s: b"){routeScrollRestore(false,true);}if(!traversing/*continuation{*//*}else{*/&&place/*}continuation*/)routeScrollRestore(!published&&!foreign);}")
+			else:
+				n=web_history_add(edit dst:, pos: n, s: b"if(changed/*native-pop{*/&&!target/*}else{*//*}native-pop*/){")
+				if carry:
+					n=web_history_add(edit dst:, pos: n, s: b"routeScrollKeep=traversing!==true&&now.length<old.length")
+					if m[9]==1:
+						n=web_history_add(edit dst:, pos: n, s: b"&&!tabChanged")
+					n=web_history_add(edit dst:, pos: n, s: b"&&old[0][0]===now[0][0]&&old[0][2]===now[0][2]&&matchMedia(routeSplitMedia.media).matches&&routeSplitRetained;")
+				n=web_history_add(edit dst:, pos: n, s: b"if(published&&traversing!==true&&r.isConnected")
+				if carry:
+					n=web_history_add(edit dst:, pos: n, s: b"&&!routeScrollKeep")
+				else:
+					if split:
+						n=web_history_add(edit dst:, pos: n, s: b"&&!(routeSplitRetained&&now.length<old.length")
+						if m[9]==1:
+							n=web_history_add(edit dst:, pos: n, s: b"&&!tabChanged")
+						n=web_history_add(edit dst:, pos: n, s: b")")
+				n=web_history_add(edit dst:, pos: n, s: b"){routeScrollRestore(false,true);}if(!traversing/*continuation{*//*}else{*/&&place/*}continuation*/)routeScrollRestore(!published&&!foreign);}")
+		else:
+			n=web_history_add(edit dst:, pos: n, s: b"if(changed&&!traversing/*native-pop{*/&&!target/*}else{*//*}native-pop*//*continuation{*//*}else{*/&&place/*}continuation*/)routeScrollRestore(!published&&!foreign);")
+	else:
+		n=web_history_add(edit dst:, pos: n, s: b"if(published&&changed&&!traversing/*native-pop{*/&&!target/*}else{*//*}native-pop*/)scrollTo({left:0,top:0,behavior:'instant'});")
+	n=web_history_add(edit dst:, pos: n, s: b"if(published&&changed&&/*tabs{*//*tab-focus{*/!tabChanged&&traversing!==true&&/*}else{*/traversing!==true&&(tabChanged||/*}tab-focus*//*}else{*/traversing!==true&&/*}tabs*/now.length>=old.length&&(prev[0]!==top[0]||prev[2].split('?')[0]!==url.split('?')[0])/*tabs{*//*tab-focus{*//*}else{*/)/*}tab-focus*//*}else{*//*}tabs*/)routeArrive(top);\npublished=nav;}finally{publishing--;}\n}\n/*route-delivery{*//*route-gates{*/function routeGates(){\n  /*platform-gates{*/platformReplay();/*}else{*//*}platform-gates*/\n  /*gate-sweep{*/let passes=0,changed;do{changed=false;/*}else{*//*}gate-sweep*/\n  for(const [index,row]of resources.entries()){\n    /*world-gates{*/if(row.world)continue;/*}else{*//*}world-gates*/\n    /*platform-gates{*/if(row.platform){\n      /*gate-sweep{*/const before=row.enabled;/*}else{*//*}gate-sweep*/\n      platformGate(row,forced.has(index));\n      /*gate-sweep{*/if(before!==row.enabled||forced.has(index))changed=true;/*}else{*//*}gate-sweep*/\n      continue;\n    }/*}else{*//*}platform-gates*/\n    /*page-gates{*/if(row.pageLimit||row.inputs){\n      const moved=row.pageLimit?pageGate(row,index):pageScalarGate(row,index,forced.delete(index));\n      /*gate-sweep{*/if(moved)changed=true;/*}else{*//*}gate-sweep*/\n      continue;\n    }/*}else{*//*}page-gates*/\n    if(forced.has(index))row.force=true;\n    const enabled=row.gate(),identity=enabled?JSON.stringify(row.request()):null;\n    /*gate-sweep{*/if(enabled!==row.enabled||enabled&&(identity!==row.identity||row.force))changed=true;/*}else{*//*}gate-sweep*/\n    if(!enabled){row.pending=false;row.failed=false;row.failure=null;row.active=null;}\n    else if(identity!==row.identity||row.force){\n      row.pending=true;row.failed=false;row.failure=null;\n      row.active={resource:index,request:row.request(),forced:!!row.force||row.enabled===false};\n      row.force=false;\n    }\n    row.identity=identity;row.enabled=enabled;\n  }\n  forced.clear();\n  /*gate-sweep{*/if(changed&&++passes>resources.length)throw Error('resource gate cycle');}while(changed);/*}else{*//*}gate-sweep*/\n}/*}else{*/function routeGates(){forced.clear();}/*}route-gates*//*}else{*//*}route-delivery*/\n/*native-pop{*/function routePop({key}){\n  const request=pending={key,visit:routeTop()};requests.set(key,request);\n  const release=()=>{if(pending===request)pending=null;if(requests.get(key)===request)requests.delete(key);};\n  try{\n    const result=navigation.traverseTo(key);\n    if(result?.committed)result.committed.catch(release);else release();\n    (result?.finished??result)?.catch?.(()=>{});\n  }catch{release();}\n}/*}else{*//*}native-pop*/\n/*continuation{*/regionListen(navigation,'currententrychange',/*}else{*/navigation.addEventListener('currententrychange',/*}continuation*/({navigationType/*native-pop{*/,from/*}else{*//*}native-pop*/})=>{\n  if(writing){writing=false;return;}\n  ")
+	if paths:
+		n=web_history_add(edit dst:, pos: n, s: b"const prior=record;")
+	n=web_history_add(edit dst:, pos: n, s: b"\n  record=null;\n  /*startup{*/if(adoption)return;/*}else{*//*}startup*/\n")
+	if paths:
+		n=web_history_add(edit dst:, pos: n, s: b"if(!navigationType||navigationType==='replace'){\n    const key=historyEntry().key;\n    if(captures.has(key)&&(!navigationType||!prior||\n      pathFields.some(k=>JSON.stringify(prior[k])!==JSON.stringify(current()[k]))))captures.delete(key);\n  }\n")
+	n=web_history_add(edit dst:, pos: n, s: b"  if(navigationType!=='traverse'){\n    /*native-pop{*/if(!publishing&&navigationType)pending=null;/*}else{*//*}native-pop*/\n    return;\n  }\n/*continuation{*/  ")
+	if any_scroll:
+		n=web_history_add(edit dst:, pos: n, s: b"let previous;")
+	n=web_history_add(edit dst:, pos: n, s: b"\n/*}else{*//*}continuation*/  /*native-pop{*/const key=historyEntry().key,request=requests.get(key),active=request===pending;\n  if(request){\n    requests.delete(key);if(active)pending=null;\n    const top=routeTop(),target=active&&top!==request.visit&&routeTarget(top);\n    if(target){routePop(target);return;}\n    const url=top[2]!==routeAddress()&&top[2];\n    if(url&&!active){\n      publishing++;\n      try{stamp(url,/*tabs{*/nav.tabs.some(([,stack])=>stack.some(e=>e===request.visit))/*}else{*/nav.stack.some(e=>e===request.visit)/*}tabs*/);}\n      finally{publishing--;}\n      if(from===entry)entry=historyEntry();\n      return;\n    }\n    stamp(url);\n  }else/*}else{*//*}native-pop*/{/*native-pop{*/requests.clear();pending=null;/*}else{*//*}native-pop*/\n/*continuation{*/    ")
+	if any_scroll:
+		n=web_history_add(edit dst:, pos: n, s: b"previous=routeTop();")
+	n=web_history_add(edit dst:, pos: n, s: b"\n/*}else{*//*}continuation*/    ")
+	if m[10]==1:
+		n=web_history_add(edit dst:, pos: n, s: b"const txRaw=routeAddress(),txTarget=routeURL(txRaw).row.name;\n    const txCommit=()=>{traversing=true;try{turn(()=>{nav=routeMove('go',nav,routeAddress(),undefined,current().router);});}finally{traversing=false;}routeRestore();};\n    if(regionViews.has(txTarget)){txCommit();}else{const txSeq=++regionNavSeq;regionLoad(txTarget).then(()=>{if(txSeq===regionNavSeq&&!hidden)txCommit();},()=>{if(txSeq===regionNavSeq&&!hidden)location.reload();});}return;")
+	else:
+		n=web_history_add(edit dst:, pos: n, s: b"traversing=true;/*auth-fence{*/let fenced=false;/*}else{*//*}auth-fence*/\n    try{turn(()=>{\n      /*auth-fence{*/const curRec=current();fenced=typeof curRec.authGen!=='string'||curRec.authGen!==routeAuthGen;if(fenced){nav=routeMove('open',typeof routeShape==='function'?routeShape({tabs:[],tab:'',next:nav.next}):{stack:[],next:nav.next},routeAddress());return;}/*}else{*//*}auth-fence*//*continuation{*/const raw=routeAddress(),arrival=current().router,d=arrival?.stack?.at(-1)?.[2]===raw?undefined:routeURL(raw,true);\n      nav=routeMove('go',nav,d?.url??raw,d,d?.redirected?undefined:arrival);\n      /*}else{*/nav=routeMove('go',nav,routeAddress(),undefined,current().router);/*}continuation*/\n    });}finally{traversing=false;}\n    /*auth-fence{*/if(fenced)return;/*}else{*//*}auth-fence*/")
+	n=web_history_add(edit dst:, pos: n, s: b"\n  }\n  routeRestore(/*continuation{*/")
+	if any_scroll:
+		n=web_history_add(edit dst:, pos: n, s: b"undefined,previous===routeTop()")
+	n=web_history_add(edit dst:, pos: n, s: b"/*}else{*//*}continuation*/);\n});\naddEventListener('pageshow',({persisted})=>{\n  if(persisted){record=null;/*startup{*/if(adoption)return;/*}else{*//*}startup*//*native-pop{*/pending=null;requests.clear();/*}else{*//*}native-pop*//*auth-fence{*/routeFencePoll();/*}else{*//*}auth-fence*/")
+	if any_scroll:
+		n=web_history_add(edit dst:, pos: n, s: b"routeScrollRestore(true);")
+	n=web_history_add(edit dst:, pos: n, s: b"}\n});\n")
+	return n

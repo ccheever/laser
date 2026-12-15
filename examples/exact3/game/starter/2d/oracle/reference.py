@@ -14,10 +14,14 @@ os.execv(cargo,[cargo,'build','--offline','--locked',*sys.argv[2:]])
     wrapper.chmod(0o755)
     original=env['PATH']
     env['PATH']=str(tools)+os.pathsep+original
+    # Bun omits passing test names when it detects an agent harness, and
+    # the name is how this driver proves the filter selected the real case.
+    quiet={k:env.pop(k) for k in ('CLAUDECODE','AGENT','REPL_ID') if k in env}
     try:
         output=run('bun','test','./dev/tests/loop.test.mjs','-t','real compiled Rust game',cwd=game)
     finally:
         env['PATH']=original
+        env.update(quiet)
     if not re.search(r'\b1 pass\b',output) or 'exact-game-starter-2d' not in output:
         raise RuntimeError(output[-2000:])
     evidence['commands'][-1].update(passed=1,failed=0,case='real compiled Rust game (live O14 reload, witness, restart, and back)')

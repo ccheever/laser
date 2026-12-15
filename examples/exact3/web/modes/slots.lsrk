@@ -1,0 +1,37 @@
+// Query each ancestor at most once per census. 255 is unexamined,
+// 0 absent, 1 plain, 2 constant theme and 3 varying theme.
+@export_abi
+pub fn web_modes_pending(site, pin, scheme, included: u32, parents: Slice[u32], colors: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if (pin==0 and scheme==0) or included==0: return KH_NO
+	var at=parents[site]
+	while at!=KH_NO:
+		if colors[at]==255: return at
+		at=parents[at]
+	return KH_NO
+
+// Both inputs are increasing distinct tuple numbers. Coalesce shared slots.
+@export_abi
+pub fn web_modes_union(old, fresh: Slice[u32], edit dst: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	var a: u32=0
+	var b: u32=0
+	var n: u32=0
+	while a<old.len or b<fresh.len:
+		if n==dst.len: return -1
+		if b==fresh.len or (a<old.len and old[a]<fresh[b]):
+			dst[n]=old[a]
+			a+=1
+		else:
+			if a<old.len and old[a]==fresh[b]: a+=1
+			dst[n]=fresh[b]
+			b+=1
+		n+=1
+	return as_i64(n)
+
+@export_abi
+pub fn web_modes_color_error(edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var p: i64=0
+	web_modes_put(edit dst:, edit p:, s:b"expected a colour declaration")
+	return p

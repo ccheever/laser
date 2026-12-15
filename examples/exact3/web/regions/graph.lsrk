@@ -1,0 +1,112 @@
+// Parent and enclosing-arm references are optional handles (index + 1).
+// Nodes have two columns: parent and arm. Arms have three columns:
+// enclosing arm, baked, and selected (2 means no known selection).
+// The bounded walk also rejects a cycle in imported facts.
+@export_abi
+pub fn web_regions_included(nodes, arms: Slice[u32], parent, arm: u32) -> i32:
+	facets no_gc, fuel
+	if nodes.len%2!=0 or arms.len%3!=0: return -3
+	var p=parent
+	var a=arm
+	for i in 0..<nodes.len/2+1:
+		for j in 0..<arms.len/3:
+			if a==0: break
+			if a>arms.len/3: return -3
+			let k=(a-1)*3
+			if arms[k+1]>1 or arms[k+2]>2: return -3
+			if arms[k+1]==0 or arms[k+2]==0: return 0
+			a=arms[k]
+		if a!=0: return -3
+		if p==0: return 1
+		if p>nodes.len/2: return -3
+		let k=(p-1)*2
+		p=nodes[k]
+		a=nodes[k+1]
+	return -3
+
+// False gates wait for a writer. Unknown and true gates begin live.
+// Each five-word timer is (known false, read offset/count, write offset/count).
+// Iterate to a fixed point and publish in plan order, not discovery order.
+@export_abi
+pub fn web_regions_timers(slots: u32, initial, edges, timers: Slice[u32], edit dst: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if timers.len%5!=0: return -3
+	var writers: Arena[u8]=arena_new(0)
+	var live: Arena[u8]=arena_new(0)
+	for i in 0..<slots:
+		if not writers.push(0): return -1
+	for i in 0..<initial.len:
+		if initial[i]>=slots: return -3
+		writers[initial[i]]=1
+	for i in 0..<edges.len:
+		if edges[i]>=slots: return -3
+	let count=timers.len/5
+	for i in 0..<count:
+		let p=i*5
+		if timers[p]>1: return -3
+		for j in 0..<2:
+			let k=p+1+j*2
+			if timers[k]>edges.len or timers[k+1]>edges.len-timers[k]: return -3
+		if not live.push(0): return -1
+	for round in 0..<count:
+		var changed=false
+		for i in 0..<count:
+			if live.at(i)!=0: continue
+			let p=i*5
+			var enabled=timers[p]==0
+			for j in 0..<timers[p+2]:
+				if writers.at(edges[timers[p+1]+j])!=0:
+					enabled=true
+					break
+			if not enabled: continue
+			for j in 0..<timers[p+4]:
+				writers[edges[timers[p+3]+j]]=1
+			live[i]=1
+			changed=true
+		if not changed: break
+	var n: u32=0
+	for i in 0..<count:
+		if live.at(i)!=0:
+			if n==dst.len: return -1
+			dst[n]=i
+			n+=1
+	return as_i64(n)
+
+@export_abi
+pub fn web_regions_guards(kinds: Slice[u8], edit dst: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	var pos: u32=0
+	for pass in 0..<2:
+		for i in 0..<kinds.len:
+			let kind=kinds[i]
+			if kind>3: return -3
+			if kind==0 or (pass==0 and kind!=1) or (pass==1 and kind==1): continue
+			if pos==dst.len: return -1
+			dst[pos]=i
+			pos+=1
+	return as_i64(pos)
+
+@export_abi
+pub fn web_regions_own(guarded, stack, needs: bool) -> bool:
+	return not guarded and not stack and not needs
+
+@export_abi
+pub fn web_regions_continues(stack, needs: bool, scalar: u32) -> bool:
+	return stack or needs or scalar!=1
+
+@export_abi
+pub fn web_regions_can_defer(input: bool, router: u32, ops: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	let flags=web_regions_router(router:, ops:)
+	return input and flags>=0 and (flags&2)==0
+
+@export_abi
+pub fn web_regions_handlers(events: Slice[u8], cold: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var n: u32=0
+	for i in 0..<events.len:
+		if cold and events[i]==13: continue
+		if n==dst.len: return -1
+		dst[n]=events[i]
+		n+=1
+	return as_i64(n)

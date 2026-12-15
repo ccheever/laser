@@ -1,0 +1,279 @@
+// Exercise omission and comma placement independently of PRJ1. PRJ1
+// does not transport nonfinite numbers or the numeric presence mask.
+fn sh_json_optional_fields() -> bool:
+	var node: FixedArray[u64,29]=fixed_new()
+	for i in 0..<29:
+		node[i]=SH_ABSENT
+	node[0]=0
+	node[2]=1
+	node[5]=sh_span(b"text")
+	node[6]=0
+	node[7]=0
+	node[10]=0x7ff0000000000000
+	node[11]=1
+	node[20]=4
+	node[21]=3
+	node[25]=0
+	node[28]=1
+	var dst: FixedArray[u8,512]=fixed_new()
+	var c=sw_io()
+	sh_json_node(a: node.as_slice(),data: b"text",edit b: dst.as_mut_slice(),edit c:)
+	let want=b"{\"boolValue\":true,\"chart\":{\"mark\":4,\"seriesIdx\":3},\"nodeIdx\":0,\"parentIdx\":null,\"slot\":1,\"tag\":\"text\"}"
+	return c.err==0 and c.p==want.len and dst.as_slice().eq_at(0,want)
+
+// Distinguish a runtime needle from a same-length mismatch and a prefix.
+fn sh_compiler_edges(url,candidate: Slice[u8]) -> bool:
+	if sh_restore(local: 7,digest: 7,pinned: true,has_url: true,url:,candidate:)!=0: return false
+	if sh_restore(local: 7,digest: 7,pinned: true,has_url: true,url:,candidate: b"a\x00d")!=1: return false
+	if sh_restore(local: 7,digest: 7,pinned: true,has_url: true,url:,candidate: candidate.take(2))!=1: return false
+	var buf: FixedArray[u64,8]=fixed_new()
+	let sd=b"SDV1\x00\x00\x80?\x00\x00\x80?\x06\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	if sh_sdv_decode(b: sd,edit rows: buf.as_mut_slice())!=0: return false
+	if sh_sdv_decode(b: b"SDV2abcdefghijklmn",edit rows: buf.as_mut_slice())!=4: return false
+	if sh_prj_decode(b: b"PRJ1abcdefghijklmnopqrstu",edit t: buf.as_mut_slice())!=2: return false
+	if sh_prj_decode(b: b"PRJ2abcdefghijklmnopqrstu",edit t: buf.as_mut_slice())!=4: return false
+	// Check the same f32 literals used for bar width and pie labels.
+	let x=f32_from_bits(0x3f800000)
+	let bar: f32=0.72
+	let pie: f32=0.65
+	return f32_to_bits(x*bar)==0x3f3851ec and f32_to_bits(x*pie)==0x3f266666 and f32_to_bits(sh_offset(0x3f800000))==0x41100000
+
+pub fn test_sh_private_boundaries() -> bool:
+	if not sh_ledger_header_edges(): return false
+	if not sh_rejection_edges(): return false
+	if not sh_staging_edges(): return false
+	if not sh_handle_edges(): return false
+	if not sh_mount_faults(): return false
+	if not sh_completion_edges(): return false
+	if not sh_refusal_order(): return false
+	if not sh_extent_edges(): return false
+	if not sh_json_leading(): return false
+	if not sh_prj_revision_edges(): return false
+	if not sh_chart_guards(): return false
+	if not sh_compiler_edges(url: b"a\x00c",candidate: b"a\x00c"): return false
+	if not sh_json_optional_fields(): return false
+	// The limit applies even if a caller lends more room and no run
+	// triggers the loop's incremental capacity check.
+	var b: FixedArray[u8,65554]=fixed_new()
+	var v: FixedArray[u8,65536]=fixed_new()
+	var none: FixedArray[u64,1]=fixed_new()
+	v[0]=4
+	v[6]=248
+	v[7]=255
+	if vector_validate_runtime_wire(v.as_slice())!=0: return false
+	if sh_sdv_encode(w: 1,h: 1,wire: v.as_slice(),text: b"",rows: none.as_slice().take(0),edit b: b.as_mut_slice())!=5: return false
+	// Invalid vector takes precedence over a truncated DGL1 run.
+	let spec=b"DGL1\x00\x00\x80\x3f\x00\x00\x80\x3f\x01\x00"
+	if sh_diagram(wire: b"\x00\x00\x00\x00\x00\x00",spec:,present: true,edit b: b.as_mut_slice())!=3: return false
+	return sh_diagram(wire: b"",spec:,present: true,edit b: b.as_mut_slice())==4
+
+fn sh_chart_guards() -> bool:
+	var b: FixedArray[u8,512]=fixed_new()
+	var c=sw_io()
+	sh_coord(edit b: b.as_mut_slice(),edit c:,bits: 0xff800000)
+	sh_coord(edit b: b.as_mut_slice(),edit c:,bits: 0x2b000000)
+	sh_coord(edit b: b.as_mut_slice(),edit c:,bits: 0x3e000000)
+	sh_coord(edit b: b.as_mut_slice(),edit c:,bits: 0x3ec00000)
+	if not b.as_slice().eq_at(0,b"-inf0.000.120.38"): return false
+	var r: FixedArray[u32,128]=fixed_new()
+	let _=sh_wedge(edit r: r.as_mut_slice(),start: 6,i: 0,cx: 0.0,cy: 0.0,radius: 1.0,angle: 0.0,sweep: 1.5707963267948966)
+	if r[25]!=4: return false
+	let _=sh_wedge(edit r: r.as_mut_slice(),start: 6,i: 0,cx: 0.0,cy: 0.0,radius: 1.0,angle: 0.0,sweep: 8.0)
+	if r[25]!=7: return false
+	var raw: FixedArray[u64,4]=fixed_new()
+	raw[1]=0x8000000000000000
+	raw[3]=f64_to_bits(1.0e-12)
+	let d=sh_domain(mark: 1,raw: raw.as_slice(),vw: 10.0,vh: 15.0)
+	if f64_to_bits(d.ymin)!=raw[1] or d.dy!=1.0e-12: return false
+	let error=b"accessible label is 65536 bytes (limit 65535); shorten the svg aria-label to at most 65,535 UTF-8 bytes"
+	if sh_chart_error(status: 0x1000000000005,edit b: b.as_mut_slice())!=error.len or not b.as_slice().eq_at(0,error): return false
+	var name: FixedArray[u8,65517]=fixed_new()
+	var m: FixedArray[u64,18]=fixed_new()
+	var t: FixedArray[u64,14]=fixed_new()
+	var v: FixedArray[u8,65536]=fixed_new()
+	return sh_lower_chart(mark: 0,series: 0,name: name.as_slice(),raw: raw.as_slice(),fmt: 0,vw: 10.0,vh: 15.0,edit m: m.as_mut_slice(),edit t: t.as_mut_slice(),edit b: b.as_mut_slice(),edit wire: v.as_mut_slice())==15
+
+// The profile span must be checked even on a revision hit. For a hit
+// there is no previous buffer to consult and no node payload to emit.
+fn sh_prj_revision_edges() -> bool:
+	var cur: FixedArray[u64,33]=fixed_new()
+	var dst: FixedArray[u8,25]=fixed_new()
+	cur[1]=sw_span(p: 1,n: 11)
+	cur[3]=7
+	if sh_prj_encode(cur: cur.as_slice(),old: cur.as_slice().take(0),data: b"first_party",since: 7,edit b: dst.as_mut_slice())!=3: return false
+	cur[1]=sw_span(p: 0,n: 11)
+	let status=sh_prj_encode(cur: cur.as_slice(),old: cur.as_slice().take(0),data: b"first_party",since: 7,edit b: dst.as_mut_slice())
+	return status==0x1900000000 and dst[5]==2 and dst[6]==1 and dst[23]==0 and dst[24]==0
+
+// Optional properties can precede the first mandatory node key. Exercise
+// each leading position with no action or earlier optional field present.
+fn sh_json_leading() -> bool:
+	var node: FixedArray[u64,29]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	for test in 0..<4:
+		for i in 0..<29:
+			node[i]=SH_ABSENT
+		node[0]=0
+		node[2]=1
+		node[5]=sh_span(b"x")
+		node[6]=0
+		node[7]=0
+		node[25]=0
+		node[28]=0
+		if test==0: node[13]=node[5]
+		if test==1: node[24]=9
+		if test==2:
+			node[18]=node[5]
+			node[19]=0
+		if test==3:
+			node[28]=4
+			node[16]=0x3ff0000000000000
+		var c=sw_io()
+		sh_json_node(a: node.as_slice(),data: b"x",edit b: dst.as_mut_slice(),edit c:)
+		if c.err!=0: return false
+		if test==0 and not dst.as_slice().eq_at(0,b"{\"ariaLabel\":\"x\","): return false
+		if test==1 and not dst.as_slice().eq_at(0,b"{\"chartIndex\":9,"): return false
+		if test==2 and not dst.as_slice().eq_at(0,b"{\"island\":{\"component\":\"x\",\"slot\":\"\"},"): return false
+		if test==3 and not dst.as_slice().eq_at(0,b"{\"max\":1"): return false
+	return true
+
+fn sh_extent_edges() -> bool:
+	if sh_extent(offset: 0,extra: 0)!=0: return false
+	if sh_extent(offset: 0,extra: 0xffffffff)!=0: return false
+	if sh_extent(offset: 0,extra: 0x100000000)!=5: return false
+	if sh_extent(offset: 0xffffffff,extra: 0)!=0: return false
+	if sh_extent(offset: 0xffffffff,extra: 1)!=5: return false
+	if sh_extent(offset: 0x100000000,extra: 0)!=5: return false
+	if sh_extent(offset: 7,extra: 0xfffffff8)!=0: return false
+	if sh_extent(offset: 7,extra: 0xfffffff9)!=5: return false
+	if sh_extent(offset: 0xffffffffffffffff,extra: 1)!=5: return false
+	return sh_extent(offset: 1,extra: 0xffffffffffffffff)==5
+
+// Pair competing failures. A size refusal precedes graph lookup, the
+// gesture check precedes missing graph, and a missing action wins first.
+fn sh_refusal_order() -> bool:
+	if sh_edit_guard(size: 1025,exists: true,emit: false,gesture: false,graph: false)!=5: return false
+	if sh_edit_guard(size: 1024,exists: true,emit: false,gesture: false,graph: false)!=4: return false
+	if sh_edit_guard(size: 0,exists: false,emit: true,gesture: false,graph: true)!=4: return false
+	if sh_edit_guard(size: 0,exists: true,emit: true,gesture: false,graph: false)!=1: return false
+	if sh_edit_guard(size: 0,exists: true,emit: true,gesture: true,graph: false)!=4: return false
+	if sh_edit_guard(size: 0,exists: true,emit: true,gesture: true,graph: true)!=0: return false
+	// An unknown skeleton precedes the patch budget. Even duplicate
+	// sequence numbers cannot bypass that budget.
+	if sh_delta_gate(has: false,current: 1,expected: 1,seq: 2,last: 2,count: 65)!=4: return false
+	if sh_delta_gate(has: true,current: 1,expected: 2,seq: 2,last: 2,count: 65)!=4: return false
+	if sh_delta_gate(has: true,current: 1,expected: 1,seq: 2,last: 2,count: 65)!=5: return false
+	if sh_delta_gate(has: true,current: 1,expected: 1,seq: 2,last: 2,count: 64)!=17: return false
+	if sh_delta_gate(has: true,current: 1,expected: 1,seq: 3,last: 2,count: 64)!=0: return false
+	// On an undersized destination, size takes precedence over null.
+	if sh_copy(n: 2,capacity: 1,null_dst: true,event: false)!=-5: return false
+	if sh_copy(n: 2,capacity: 2,null_dst: true,event: false)!=-1: return false
+	if sh_copy(n: 2,capacity: 2,null_dst: false,event: false)!=0: return false
+	if sh_copy(n: 2,capacity: 2,null_dst: true,event: true)!=-5: return false
+	if sh_copy(n: 2,capacity: 2,null_dst: false,event: true)!=0: return false
+	if sh_copy(n: 0x100000000,capacity: 0xffffffff,null_dst: false,event: false)!=-5: return false
+	if sh_tally(0xfffffffe)!=0xfffffffe or sh_tally(0xffffffff)!=0xffffffff: return false
+	if sh_profile(occupied: true,actual: 1,want: 1)!=-2: return false
+	if sh_profile(occupied: false,actual: 2,want: 1)!=-2: return false
+	if sh_profile(occupied: false,actual: 1,want: 1)!=0: return false
+	return sh_profile(occupied: false,actual: 0,want: 1)==0
+
+fn sh_completion_edges() -> bool:
+	var seq: FixedArray[u64,1]=fixed_new()
+	if sh_ledger_step(done: 2,ok: false,edit state: seq.as_mut_slice())!=9: return false
+	if sh_ledger_step(done: 6,ok: true,edit state: seq.as_mut_slice())!=7: return false
+	if sh_ledger_step(done: 7,ok: false,edit state: seq.as_mut_slice())!=0: return false
+	if sh_ledger_step(done: 8,ok: true,edit state: seq.as_mut_slice())!=9: return false
+	if sh_ack(done: 1,ok: true,bless: true,pending: true)!=2: return false
+	if sh_ack(done: 3,ok: true,bless: true,pending: true)!=4: return false
+	if sh_ack(done: 3,ok: true,bless: false,pending: true)!=5: return false
+	if sh_ack(done: 4,ok: true,bless: true,pending: false)!=5: return false
+	if sh_ack(done: 5,ok: true,bless: true,pending: false)!=0: return false
+	if sh_ack(done: 5,ok: true,bless: true,pending: true)!=6: return false
+	if sh_ack(done: 6,ok: true,bless: true,pending: true)!=0: return false
+	if sh_release(done: 0,snapshot: true,live: false)!=2: return false
+	return sh_release(done: 0,snapshot: false,live: false)==2
+
+fn sh_ledger_header_edges() -> bool:
+	var rows: FixedArray[u64,4]=fixed_new()
+	let image=b"X3QP\x01\x01\x00\x00\x00abcdefghijklmnop\x03\x01"
+	if sh_ledger_read(b: image,edit t: rows.as_mut_slice())!=1: return false
+	if rows[0]!=0x6867666564636261 or rows[1]!=0x706f6e6d6c6b6a69 or rows[2]!=3 or rows[3]!=1: return false
+	for i in 0..<image.len:
+		if sh_ledger_read(b: image.take(i),edit t: rows.as_mut_slice())!=0: return false
+	if sh_ledger_read(b: b"Y3QP\x01\x01\x00\x00\x00abcdefghijklmnop\x03\x01",edit t: rows.as_mut_slice())!=0: return false
+	if sh_ledger_read(b: b"X3QP\x02\x01\x00\x00\x00abcdefghijklmnop\x03\x01",edit t: rows.as_mut_slice())!=0: return false
+	var short: FixedArray[u64,3]=fixed_new()
+	return sh_ledger_read(b: image,edit t: short.as_mut_slice())==0
+
+fn sh_mount_faults() -> bool:
+	var job: FixedArray[u32,2]=fixed_new()
+	if sh_mount(done: 4,rc: 13,remount: false,same: false,prior: false,edit job: job.as_mut_slice())!=12: return false
+	if job[0]!=4 or job[1]!=13: return false
+	if sh_mount(done: 10,rc: 4,remount: false,same: false,prior: false,edit job: job.as_mut_slice())!=12: return false
+	if job[0]!=10 or job[1]!=5: return false
+	if sh_mount(done: 10,rc: 4,remount: true,same: true,prior: true,edit job: job.as_mut_slice())!=12: return false
+	return job[0]==10 and job[1]==4
+
+fn sh_handle_edges() -> bool:
+	var keys: FixedArray[u32,4]=fixed_new()
+	if sh_index(id: 0,n: 0,op: 0,edit keys: keys.as_mut_slice())!=0: return false
+	if sh_index(id: 0,n: 0,op: 1,edit keys: keys.as_mut_slice())!=0x200000000: return false
+	if sh_index(id: 0xffffffff,n: 1,op: 1,edit keys: keys.as_mut_slice())!=0x200000001: return false
+	if sh_index(id: 0,n: 2,op: 1,edit keys: keys.as_mut_slice())!=0x100000000: return false
+	if sh_lookup(id: 1,n: 2,keys: keys.as_slice())!=0xffffffff: return false
+	if sh_index(id: 1,n: 2,op: 2,edit keys: keys.as_mut_slice())!=0: return false
+	if keys[0]!=0 or keys[1]!=0xffffffff: return false
+	if sh_unmount(done: 4,registered: false,ok: true,last: false)!=0: return false
+	if sh_unmount(done: 5,registered: true,ok: true,last: true)!=0: return false
+	if sh_unmount(done: 3,registered: true,ok: false,last: true)!=9: return false
+	if sh_install(done: 2,rc: 1,existing: true,quarantine: true)!=-2: return false
+	if sh_install(done: 1,rc: 4,existing: false,quarantine: true)!=-4: return false
+	if sh_install(done: 1,rc: 0,existing: false,quarantine: false)!=3: return false
+	if sh_select(idx: 0xffffffff,widgets: 0x100000000,remotes: 0)!=1: return false
+	var state: FixedArray[u64,6]=fixed_new()
+	if sh_sheet(op: 0,large: true,height: 800.0,edit state: state.as_mut_slice())!=0 or state[2]!=0: return false
+	return sh_sheet(op: 1,large: false,height: 0.0,edit state: state.as_mut_slice())==0 and state[2]==1
+
+// Rejection is sticky through the rejected generation. A newer finite
+// stream may clear it at completion, never at its opening frame.
+fn sh_rejection_edges() -> bool:
+	var short: FixedArray[u64,8]=fixed_new()
+	if sh_stream(op: 1,id: 5,epoch: 1,edit s: short.as_mut_slice())!=5: return false
+	var stream: FixedArray[u64,9]=fixed_new()
+	stream[3]=1
+	stream[4]=5
+	if sh_stream(op: 1,id: 5,epoch: 1,edit s: stream.as_mut_slice())!=0 or stream[3]!=1: return false
+	if sh_stream(op: 4,id: 5,epoch: 0,edit s: stream.as_mut_slice())!=1: return false
+	if sh_stream(op: 1,id: 6,epoch: 1,edit s: stream.as_mut_slice())!=0 or stream[3]!=0: return false
+	var names: FixedArray[u64,1]=fixed_new()
+	names[0]=sh_span(b"go")
+	if sh_dispatch(found: false,digest: 7,local: 8,action: b"go",allowed: b"go",names: names.as_slice())!=4: return false
+	if sh_dispatch(found: true,digest: 8,local: 8,action: b"no",allowed: b"go",names: names.as_slice())!=1: return false
+	if sh_dispatch(found: true,digest: 8,local: 8,action: b"g",allowed: b"go",names: names.as_slice())!=1: return false
+	if sh_dispatch(found: true,digest: 8,local: 8,action: b"go",allowed: b"go",names: names.as_slice())!=0: return false
+	var w: FixedArray[u64,15]=fixed_new()
+	w[11]=1
+	w[12]=3
+	w[13]=8
+	if sh_frame(mode: 1,op: 1,gen: 4,id: 8,arg: 0,count: 0,edit s: w.as_mut_slice())!=20 or w[11]!=1: return false
+	if sh_frame(mode: 1,op: 5,gen: 3,id: 0,arg: 0,count: 0,edit s: w.as_mut_slice())!=28 or w[11]!=1: return false
+	if sh_frame(mode: 0,op: 1,gen: 4,id: 8,arg: 0,count: 0,edit s: w.as_mut_slice())!=20: return false
+	return w[11]==0
+
+fn sh_staging_edges() -> bool:
+	var w: FixedArray[u64,15]=fixed_new()
+	w[0]=1
+	w[1]=2
+	w[2]=7
+	w[5]=19
+	w[7]=1
+	w[8]=3
+	if sh_frame(mode: 1,op: 2,gen: 4,id: 2,arg: 6,count: 0,edit s: w.as_mut_slice())!=4 or w[7]!=1: return false
+	if sh_frame(mode: 2,op: 4,gen: 4,id: 2,arg: 0,count: 0,edit s: w.as_mut_slice())!=4 or w[7]!=0: return false
+	if sh_frame(mode: 2,op: 4,gen: 4,id: 2,arg: 0,count: 0,edit s: w.as_mut_slice())!=20: return false
+	if sh_advance(mode: 2,changed: false,edit s: w.as_mut_slice())!=28: return false
+	if w[4]!=0 or w[5]!=19 or w[14]!=1: return false
+	if sh_advance(mode: 1,changed: false,edit s: w.as_mut_slice())!=20 or w[4]!=0: return false
+	if sh_frame(mode: 1,op: 2,gen: 4,id: 2,arg: 7,count: 0,edit s: w.as_mut_slice())!=21: return false
+	return w[4]==1 and w[2]==7

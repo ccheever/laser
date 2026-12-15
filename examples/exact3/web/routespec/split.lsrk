@@ -1,0 +1,30 @@
+from "text.lsrk" import base_validate
+from "types.lsrk" import WebSpan
+
+// The empty segment after the last slash is significant. Only "/" itself
+// and a fallback have no parts. Return byte offsets into the borrowed text.
+fn web_routespec_segment(s: Slice[u8], start: u32, delim: u8) -> WebSpan:
+	facets no_gc, fuel
+	var pos=start
+	while pos<s.len and s[pos]!=delim: pos+=1
+	return WebSpan(start:, count: pos-start)
+
+@export_abi
+pub fn web_routespec_split(pattern: Slice[u8], fallback: u8, edit spans: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if base_validate(pattern)!=as_u64(pattern.len): return -2
+	if fallback>1: return -3
+	if fallback==1 or (pattern.len==1 and pattern[0]==47): return 0
+	var start: u32=0
+	while start<pattern.len and pattern[start]==47: start+=1
+	var n: u32=0
+	while true:
+		if spans.len-n<2: return -1
+		let part=web_routespec_segment(s: pattern, start:, delim: 47)
+		spans[n]=start
+		spans[n+1]=part.count
+		n+=2
+		start+=part.count
+		if start==pattern.len: break
+		start+=1
+	return as_i64(n/2)

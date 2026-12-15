@@ -1,0 +1,130 @@
+from pathlib import Path
+
+def change(body, module, before, after, count=1):
+    source=(Path('catalog')/(module+'.lsrk')).read_text().rstrip()
+    assert body.count(source)==1, module
+    assert source.count(before)==count,(module,before,source.count(before))
+    return body.replace(source,source.replace(before,after))
+
+
+def mutations(run,body,tests):
+    seeds=[
+        ('tool','x22exact\\x22,\\x22verbs','x22wrong\\x22,\\x22verbs',0),
+        ('count','let verbs=g.read_u32_le(g.read_u32_le(4))','let verbs=g.read_u32_le(g.read_u32_le(4))+1',1),
+        ('version text',' diagnostic ids)',' ids)',0),
+        ('top','else: size=xcli_top(data: g, edit dst: text)','else: size=0',2),
+        ('selected','size=xcli_verb(data: g, row: op, edit dst: text)','size=xcli_top(data: g, edit dst: text)',4),
+        ('absent','else: xcli_p_b(edit d: dst, edit p:, s: b"null")','else: xcli_p_b(edit d: dst, edit p:, s: b"true")',3),
+        ('unknown','let at=xcli_target_at(line:, target:)','let at: u32=1',56),
+        ('short','if size>as_u64(text.len): return -1','if size<as_u64(text.len): return -1',2),
+    ]
+    results=[]
+    for name,before,after,case in seeds:
+        module="version" if case<2 else "help"
+        test='pub fn test_xcli_catalog_'+tests.split('pub fn test_xcli_catalog_')[case+1]
+        result=run.replay(change(body,module,before,after),test,True)
+        assert result['failed']==1 and not result['passed']
+        results.append(name)
+        print('Refused',name,flush=True)
+    return results
+
+
+def schema_mutations(run,body,oracle):
+    from schema_cases import inputs,outputs
+    import json
+    request=inputs(oracle)
+    result=outputs(oracle)
+    rows=list(map(json.loads,(oracle/'input.jsonl').read_text().splitlines()))
+    limits=next(i for i,row in enumerate(rows) if 'maximum' in str(row))
+    alternatives=list(map(json.loads,(oracle/'output.jsonl').read_text().splitlines()))
+    refused=next(i for i,row in enumerate(alternatives) if len(row['properties']['result']['anyOf'])==3)
+    changed=[
+        ('draft','2020-12/schema','2020-10/schema',False,0),
+        ('bounds','bits: xcli_p_wide(g:, i: arg.bounds+8)','bits: xcli_p_wide(g:, i: arg.bounds)',False,limits),
+        ('verb title','b": output\\x22"','b": out\\x22"',True,0),
+        ('refused result','if op.refused!=0:', 'if op.refused==0 and op.refused!=0:',True,refused),
+        ('nested draft','op:, root: false, edit d:', 'op:, root: true, edit d:',True,0),
+    ]
+    results=[]
+    for label,before,after,is_output,index in changed:
+        prefix='pub fn test_xcli_'+('output_' if is_output else 'input_')
+        parts=(result if is_output else request).split(prefix)
+        test=parts[0]+prefix+parts[index+1]
+        if label=='bounds':
+            prefix='\t'*4+'xcli_p_decimal(edit d:, edit p:, '
+            before,after='\n'+prefix+before,'\n'+prefix+after
+        if label=='draft':
+            before='b"\\x22$schema\\x22:\\x22https://json-schema.org/draft/'+before
+            after=before.replace('2020-12','2020-10')
+        module="output" if is_output and label!="verb title" else "input"
+        assert run.replay(change(body,module,before,after),test,True)['failed']==1
+        results.append(label)
+        print('Refused',label,flush=True)
+    return results
+
+
+def ops_mutations(run,body,oracle):
+    from operations import operations
+    prefix='pub fn test_xcli_ops_'
+    split=operations(oracle).split(prefix)
+    seeds=[
+        ('selected op','if row==0: row=xcli_elem(data: g, list:, i:)', 'row=xcli_elem(data: g, list:, i:)',2),
+        ('width','var width: u32=4','var width: u32=3',3),
+        ('engine','s: b"engine")\n\t\t\tchars=6','s: b"engine")\n\t\t\tchars=5',0),
+        ('row fields','kind: 4, edit d: dst','kind: 5, edit d: dst',1),
+        ('budget','bits: xcli_p_wide(g:, i: budget+4)','bits: xcli_p_wide(g:, i: budget)',1),
+        ('unknown op','if selected==0: return xcli_c_unknown','if selected!=0: return xcli_c_unknown',53),
+    ]
+    labels=[]
+    for label,before,after,index in seeds:
+        test=split[0]+prefix+split[index+1]
+        count=2 if label=='selected op' else 1
+        assert run.replay(change(body,'operations',before,after,count),test,True)['failed']==1
+        labels.append(label)
+        print('Refused',label,flush=True)
+    return labels
+
+
+def explain_mutations(run,body,oracle):
+    from explain import explanations
+    prefix='pub fn test_xcli_explain_'
+    split=explanations(oracle).split(prefix)
+    seeds=[
+        ('class width','chars: dg_len(class), width: 11','chars: dg_len(class), width: 10',0),
+        ('file order','tree: input, edit tmp:','tree: repaired, edit tmp:',1),
+        ('rule text','a: t[entry+12], edit d:','a: t[entry+10], edit d:',1),
+        ('diagnostic text','raw:, repaired:, page: false','raw:, repaired:, page: true',1),
+        ('unknown id','s: b"an id from the diagnostic table"','s: b"a diagnostic"',63),
+        ('replace id','if i==at: xcli_p_s(edit d:, edit p:, s: name)','if i!=at: xcli_p_s(edit d:, edit p:, s: name)',62),
+    ]
+    labels=[]
+    for label,before,after,index in seeds:
+        test=split[0]+prefix+split[index+1]
+        assert run.replay(change(body,'explain',before,after),test,True)['failed']==1
+        labels.append(label)
+        print('Refused',label,flush=True)
+    return labels
+
+
+def build_mutations(run,body,oracle):
+    from tables import tables
+    prefix='pub fn test_xcli_build_'
+    split=tables(oracle).split(prefix)
+    seeds=[
+        ('global requirement','if json and strict and help: return true','if strict and help: return true','need'),
+        ('duplicate operation','stop: row, i: verb','stop: 0, i: verb','minimum'),
+        ('integer interval','i: lo))<=as_i64','i: lo))>=as_i64','reverse'),
+        ('schema object','b[as_u32(pair)]==123','b[as_u32(pair)]==91','array'),
+        ('non unix','if not unix and e[h+7]>=20','if unix and e[h+7]>=20','other'),
+        ('side effect','b"SideEffect::"','b"Effect::"','minimum'),
+        ('argument bounds','b", range: Some(("','b", range: Some("','edges'),
+    ]
+    import json
+    cases=[row[0] for row in json.loads((oracle/'tables.json').read_text())]
+    labels=[]
+    for label,before,after,case in seeds:
+        test=split[0]+prefix+split[cases.index(case)+1]
+        assert run.replay(change(body,'build',before,after),test,True)['failed']==1
+        labels.append(label)
+        print('Refused',label,flush=True)
+    return labels

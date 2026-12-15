@@ -1,0 +1,11 @@
+Running unittests src/lib.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/a13a3b63122dd84e/out/exact_static_web-a13a3b63122dd84e)
+failures:
+
+failures:
+    observe::probes::mode_probe
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 572 filtered out; finished in 0.08s
+
+error: test failed, to rerun pass `-p exact-static-web --lib`
+error: 1 target failed:
+    `-p exact-static-web --lib`

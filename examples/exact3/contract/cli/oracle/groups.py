@@ -11,6 +11,9 @@ if sys.argv[1:] == ['bench']:
 if sys.argv[1:]:
     raise SystemExit('usage: ./check.sh [bench]')
 
+# Only these groups share the cli_k library. Other groups run their
+# own complete checks, including independent integration when present.
+adapters = ('render','paths','agent','grants')
 results = {}
 failed = []
 for group in groups:
@@ -19,7 +22,7 @@ for group in groups:
     if not check.is_file():
         continue
     command = ['./'+str(check)]
-    if name in ('render','paths','agent','grants'):
+    if name in adapters:
         command.append('--group')
     status = subprocess.call(command)
     evidence = check.with_name('evidence.json')
@@ -28,14 +31,19 @@ for group in groups:
         failed.append(name)
 render = json.loads(Path('render/evidence.json').read_text())
 index = {k: render[k] for k in ('host', 'exact3_pin', 'compiler_pin', 'rustc_version', 'inventory')}
-integrated = [name for name in ('render','paths','agent','grants') if name in results]
+integrated = [name for name in adapters if name in results]
 # Retain audit failures but still compare suites if every library built.
 def ready(group):
-    report = json.loads((Path(group)/'evidence.json').read_text())
+    path = Path(group)/'evidence.json'
+    if not path.is_file():
+        return False
+    report = json.loads(path.read_text())
     errors = report.get('failed_steps', [])
     return bool(errors) and all(e.startswith('audit_') for e in errors)
 
-if all(ready(group) for group in failed):
+# A separate group's failure remains in failed_groups and fails the
+# root command. It does not prevent testing the combined adapter.
+if all(ready(group) for group in failed if group in integrated):
     import os
     command = ['python3','-u','oracle/check.py','--suites',','.join(integrated)]
     status = subprocess.call(command)

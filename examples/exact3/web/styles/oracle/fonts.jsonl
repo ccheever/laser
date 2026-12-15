@@ -1,0 +1,6 @@
+["snow 雪<\\\"","/assets/a.woff2","/assets/a.woff2",false,400,400,1000,1000,false,{"Err":"Place the local font /assets/a.woff2 under assets/"}]
+["snow 雪<\\\"","/assets/a.woff2","/assets/x.woff2",true,400,400,1000,1000,false,{"Ok":"@font-face{font-family:\"snow 雪\\3c \\\\\\\"\";src:url(\"/assets/x.woff2\");font-weight:400;font-stretch:100%;font-style:normal;font-display:swap}"}]
+["snow 雪<\\\"","/assets/a.woff2","/assets/a.woff2",false,10,950,125,1799,true,{"Err":"Place the local font /assets/a.woff2 under assets/"}]
+["snow 雪<\\\"","/assets/a.woff2","/assets/x.woff2",true,10,950,125,1799,true,{"Ok":"@font-face{font-family:\"snow 雪\\3c \\\\\\\"\";src:url(\"/assets/x.woff2\");font-weight:10 950;font-stretch:12.5% 179.9%;font-style:italic;font-display:swap}"}]
+["snow 雪<\\\"","/assets/a.woff2","/assets/a.woff2",false,100,400,995,995,true,{"Err":"Place the local font /assets/a.woff2 under assets/"}]
+["snow 雪<\\\"","/assets/a.woff2","/assets/x.woff2",true,100,400,995,995,true,{"Ok":"@font-face{font-family:\"snow 雪\\3c \\\\\\\"\";src:url(\"/assets/x.woff2\");font-weight:100 400;font-stretch:99.5%;font-style:italic;font-display:swap}"}]

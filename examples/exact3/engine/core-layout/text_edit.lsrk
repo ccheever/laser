@@ -154,7 +154,7 @@ pub fn cl_edit_poll(value, previous: Slice[u8], has_previous, pending, copying, 
 // 1 requests default grid measurement, 2 starts a summary, 3 retires
 // pending scratch. A zero result means there is no work.
 @export_abi
-pub fn cl_text_work(mode, bytes, entries: u32, present, grid: bool) -> bool:
+pub fn cl_text_work(mode: u32, bytes: u64, entries: u32, present, grid: bool) -> bool:
 	if mode==0: return bytes!=0
 	if not present: return false
 	if mode==1: return entries!=0 and grid

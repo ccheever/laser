@@ -1,0 +1,105 @@
+fn sw_test_holder_step(step, size: u64, sync: Slice[u8], fault, slot: u32, trace: Slice[u8], ok: bool, after: u64, calls, bytes: u64) -> bool:
+	facets no_gc, fuel
+	var c: FixedArray[u64,6]=fixed_new()
+	c[1]=step
+	c[2]=3
+	var wrote: u64=0
+	var seen: u32=0
+	var failed=false
+	var live=true
+	var yielded=false
+	for i in 0..<18:
+		let op=sw_holder_drive(edit s: c.as_mut_slice(), building: false, publication: true, paused: false, pending: size>wrote, wrote:, files: sync.len)
+		if op==0 or op==7:
+			yielded=true
+			break
+		if op==3:
+			if seen>=trace.len or trace[seen]!=250: return false
+			seen+=1
+			if fault==9:
+				failed=true
+				break
+			if size!=0:
+				if seen>=trace.len or trace[seen]!=109: return false
+				seen+=1
+				if fault==1:
+					failed=true
+					break
+				wrote=sw_hold_take(length: size, room: 524288, value: true)
+		else if op==6:
+			if seen>=trace.len or trace[seen]!=sync[as_u32(c[5])-1]: return false
+			seen+=1
+			if fault==2:
+				failed=true
+				break
+		else if op==8:
+			live=false
+			if seen>=trace.len or as_u32(trace[seen])!=201-slot: return false
+			seen+=1
+			if fault==1:
+				failed=true
+				break
+			if seen>=trace.len or as_u32(trace[seen])!=211-slot: return false
+			seen+=1
+			if fault==8: failed=true
+			else: c[3]+=4096
+			break
+		else if op!=4 and op!=5: return false
+	if sw_holder_abort(failed:, live:, keep: false): live=false
+	if seen!=trace.len or failed==ok or bytes!=c[3]: return false
+	if live: return yielded and after==c[1] and calls==c[2]
+	return after==3 and calls==0
+
+fn sw_test_holder_root(dirty, late, dead: Slice[u8], frozen: bool, fault, slot: u32, trace: Slice[u8], ok: bool, after: u32, written: u64, staged: bool, left: u32, finished: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var c: FixedArray[u64,5]=fixed_new()
+	c[2]=as_u64(slot)
+	c[4]=1
+	var seen: u32=0
+	var failed=false
+	var remain=dirty.len
+	var current=slot
+	var released: u32=0
+	var ended: u32=0
+	var done=false
+	for i in 0..<20:
+		let op=sw_holder_root(edit s: c.as_mut_slice(), dirty: dirty.len, late: late.len, dead: dead.len, retired: frozen)
+		if op==0:
+			done=true
+			break
+		if op==1 or op==6:
+			if seen>=trace.len: return false
+			let at=as_u32(c[1])-1
+			if op==1:
+				if dirty[at]!=trace[seen]: return false
+			else:
+				if late[at]!=trace[seen]: return false
+			seen+=1
+			if fault==2:
+				failed=true
+				break
+		else if op==2: remain=0
+		else if op==3: continue
+		else if op==4 or op==5:
+			var code: u64=200
+			if op==5: code=210
+			if seen>=trace.len or as_u64(trace[seen])!=code+c[2]: return false
+			seen+=1
+			if (op==4 and fault==1) or (op==5 and fault==8):
+				failed=true
+				break
+		else if op==7: current=as_u32(c[2])
+		else if op==8:
+			released+=1
+			if c[1]!=as_u64(released): return false
+		else if op==9:
+			if released!=dead.len: return false
+			if frozen:
+				if finished.len==0 or finished[0]!=2: return false
+				ended+=1
+			if sa_compare(a: finished.tail(ended), b: dead)!=0: return false
+			ended+=dead.len
+		else: return false
+	if not failed and not done: return false
+	if seen!=trace.len or failed==ok or ended!=finished.len: return false
+	return current==after and c[3]==written and (c[4]!=0)==staged and remain==left
