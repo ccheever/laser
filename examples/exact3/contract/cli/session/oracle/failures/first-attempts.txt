@@ -1,0 +1,8 @@
+Adapter before isolation
+test stack_depth::deep_whens_fit_a_small_stack ...
+thread '<unknown>' (1027560839) has overflowed its stack
+fatal runtime error: stack overflow, aborting
+error: test failed, to rerun pass `-p contract --test it`
+
+Binding bypass before negative key assertion
+AssertionError: ('cli_missing_file_key', CompletedProcess(args=['./bypass', 'cli_missing_file_key'], returncode=0, stdout='', stderr=''))

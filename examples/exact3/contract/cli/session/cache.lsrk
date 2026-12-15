@@ -1,0 +1,133 @@
+const CLI_MAX_CACHE_ENTRIES: u32=1024
+const CLI_CACHE_INVALID: u32=4294967294
+const CLI_CACHE_BUSY: u32=4294967293
+
+// stats holds six counters in schema order followed by the shared tick.
+// A table starts with live count, spill high-water mark, traversal tick,
+// pending kind + 1 and the pending key. Each row then holds a path ID,
+// four digest words and the last access tick. A row is also a lease slot.
+pub fn cli_session_cache_stats(stats: Slice[u64]) -> CliCacheStats:
+	requires stats.len==7
+	return CliCacheStats(file_hits: stats[0], file_misses: stats[1], design_hits: stats[2], design_misses: stats[3], data_hits: stats[4], data_misses: stats[5])
+
+@export_abi
+pub fn cli_session_cache_reset_stats(edit stats: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if stats.len!=7: return false
+	for i in 0..<6: stats[i]=0
+	return true
+
+@export_abi
+pub fn cli_session_cache_clear(edit table: Slice[u64]) -> bool:
+	if table.len<9: return false
+	table[0]=0
+	table[1]=0
+	table[2]=0
+	table[3]=0
+	return true
+
+@export_abi
+pub fn cli_file_load(edit table: Slice[u64], stats: Slice[u64]) -> bool:
+	if stats.len!=7 or table.len<9 or table[3]!=0: return false
+	table[1]=0
+	table[2]=stats[6]
+	return true
+
+fn cli_cache_matches(table: Slice[u64], row: u32) -> bool:
+	for i in 0..<5:
+		if table[row+i]!=table[4+i]: return false
+	return true
+
+fn cli_cache_touch(edit stats: Slice[u64], edit table: Slice[u64], slot: u32) -> u32:
+	stats[6]=stats[6]+%1
+	table[14+slot*6]=stats[6]
+	return slot
+
+// Result is the destination in the low twelve bits, plus one-based
+// swap slot in bits 12..23. Bit 24 retires the lease sent to the spill.
+// A promotion reuses its own hole, including at full capacity.
+fn cli_cache_publish(edit stats: Slice[u64], edit table: Slice[u64], limit, kind, promote: u32) -> u32:
+	facets no_gc, fuel
+	var slot=as_u32(table[0])
+	var action: u32=0
+	if slot==limit:
+		slot=0
+		for i in 1..<limit:
+			if table[14+i*6]<table[14+slot*6]: slot=i
+		if kind==0:
+			let old=9+slot*6
+			var swap=promote
+			if table[old+5]<=table[2]:
+				if swap==CLI_SESSION_NONE:
+					if table[1]>=as_u64(limit): return CLI_CACHE_BUSY
+					swap=limit+as_u32(table[1])
+					table[1]+=1
+				for i in 0..<6: table[9+swap*6+i]=table[old+i]
+			else if swap!=CLI_SESSION_NONE:
+				table[9+swap*6]=4294967296
+				action=16777216
+			if swap!=CLI_SESSION_NONE: action+=(swap+1)*4096
+	else:
+		table[0]+=1
+	for i in 0..<5: table[9+slot*6+i]=table[4+i]
+	table[3]=0
+	let _=cli_cache_touch(edit stats:, edit table:, slot:)
+	return action+slot
+
+// The caller lends one private table per kind. A miss is charged before
+// returning to the parser. Failure/cancellation discards just the pending key.
+fn cli_cache_probe(edit stats: Slice[u64], edit table: Slice[u64], limit, kind, path: u32, src: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if kind>2 or limit==0 or limit>CLI_MAX_CACHE_ENTRIES or stats.len!=7: return CLI_CACHE_BUSY
+	var rows=limit
+	if kind==0: rows+=limit
+	if table.len<9+rows*6 or table[3]!=0 or table[0]>as_u64(limit) or table[1]>as_u64(limit): return CLI_CACHE_BUSY
+	var hash: FixedArray[u8, 32]=fixed_new()
+	let _=base_sha256(s: src, edit dst: hash.as_mut_slice())
+	table[4]=as_u64(path)
+	if kind==1: table[4]=0
+	for i in 0..<4:
+		var word: u64=0
+		for j in 0..<8: word=(word<<8)|as_u64(hash[i*8+j])
+		table[5+i]=word
+	let counter=kind*2
+	for i in 0..<as_u32(table[0]):
+		if cli_cache_matches(table:, row: 9+i*6):
+			stats[counter]+=1
+			return cli_cache_touch(edit stats:, edit table:, slot: i)
+	if kind==0:
+		for i in 0..<as_u32(table[1]):
+			let slot=limit+i
+			if cli_cache_matches(table:, row: 9+slot*6):
+				stats[counter]+=1
+				return cli_cache_publish(edit stats:, edit table:, limit:, kind:, promote: slot)
+	stats[counter+1]+=1
+	if base_validate(src)!=as_u64(src.len): return CLI_CACHE_INVALID
+	table[3]=as_u64(kind)+1
+	return CLI_SESSION_NONE
+
+fn cli_cache_settle(edit stats: Slice[u64], edit table: Slice[u64], limit: u32, clean: bool) -> u32:
+	if stats.len!=7 or limit==0 or limit>CLI_MAX_CACHE_ENTRIES or table.len<9+limit*6: return CLI_CACHE_BUSY
+	if table[3]==0 or table[3]>3 or table[0]>as_u64(limit): return CLI_CACHE_BUSY
+	if not clean:
+		table[3]=0
+		return CLI_SESSION_NONE
+	let kind=as_u32(table[3])-1
+	if kind==0 and table.len<9+limit*12: return CLI_CACHE_BUSY
+	return cli_cache_publish(edit stats:, edit table:, limit:, kind:, promote: CLI_SESSION_NONE)
+
+@export_abi
+pub fn cli_parse_unit(edit stats: Slice[u64], edit table: Slice[u64], path: u32, src: Slice[u8]) -> u32:
+	return cli_cache_probe(edit stats:, edit table:, limit: CLI_MAX_CACHE_ENTRIES, kind: 0, path:, src:)
+
+@export_abi
+pub fn cli_session_cache_parse_design(edit stats: Slice[u64], edit table: Slice[u64], src: Slice[u8]) -> u32:
+	return cli_cache_probe(edit stats:, edit table:, limit: CLI_MAX_CACHE_ENTRIES, kind: 1, path: 0, src:)
+
+@export_abi
+pub fn cli_intern_data_bytes(edit stats: Slice[u64], edit table: Slice[u64], path: u32, src: Slice[u8]) -> u32:
+	return cli_cache_probe(edit stats:, edit table:, limit: CLI_MAX_CACHE_ENTRIES, kind: 2, path:, src:)
+
+@export_abi
+pub fn cli_session_cache_complete(edit stats: Slice[u64], edit table: Slice[u64], clean: bool) -> u32:
+	return cli_cache_settle(edit stats:, edit table:, limit: CLI_MAX_CACHE_ENTRIES, clean:)

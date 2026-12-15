@@ -1,0 +1,51 @@
+// Unix Path compares components. Only an initial "." survives. A root
+// sorts before CurDir, ParentDir and normal names. Keep non-UTF8 bytes.
+fn cli_session_part(path: Slice[u8], pos: u32) -> CliRange:
+	facets no_gc, fuel
+	if pos==0 and path.len!=0 and path[0]==47: return CliRange(start: 0, end: 1)
+	var at=pos
+	while at<path.len:
+		if path[at]==47:
+			at+=1
+			continue
+		let first=at
+		while at<path.len and path[at]!=47: at+=1
+		if first!=0 and at-first==1 and path[first]==46: continue
+		return CliRange(start: first, end: at)
+	return CliRange(start: at, end: at)
+
+fn cli_session_part_kind(part: Slice[u8]) -> u32:
+	if part.len==0: return 0
+	if part.len==1 and part[0]==47: return 1
+	if part.len==1 and part[0]==46: return 2
+	if part.len==2 and part.eq_at(0,b".."): return 3
+	return 4
+
+@export_abi
+pub fn cli_session_path_order(a, b: Slice[u8]) -> i32:
+	facets no_gc, fuel
+	var left: u32=0
+	var right: u32=0
+	while left<a.len or right<b.len:
+		let x=cli_session_part(path: a, pos: left)
+		let y=cli_session_part(path: b, pos: right)
+		let p=a.tail(x.start).take(x.end-x.start)
+		let q=b.tail(y.start).take(y.end-y.start)
+		let u=cli_session_part_kind(p)
+		let v=cli_session_part_kind(q)
+		if u<v: return -1
+		if u>v: return 1
+		let order=base_compare(a: p, b: q)
+		if order!=0: return order
+		left=x.end
+		right=y.end
+	return 0
+
+fn cli_session_id_order(blob: Slice[u8], offsets: Slice[u32], a, b: u32) -> i32:
+	if offsets.len==0:
+		if a<b: return -1
+		if a>b: return 1
+		return 0
+	let x=offsets[a]
+	let y=offsets[b]
+	return cli_session_path_order(a: blob.tail(x).take(offsets[a+1]-x), b: blob.tail(y).take(offsets[b+1]-y))

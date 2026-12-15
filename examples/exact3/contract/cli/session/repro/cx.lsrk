@@ -1,0 +1,4 @@
+// ResolveInputs.contract_overlays borrows this Rust alias.
+// ContractOverlays = BTreeMap<PathBuf, Arc<str>>
+pub record CliResolverLoan:
+	overlays: ContractOverlays

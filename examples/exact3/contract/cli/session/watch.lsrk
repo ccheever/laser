@@ -1,0 +1,44 @@
+// Observations form a stack of suffixes. The ID array is compacted at
+// every close. The byte ranges stay live until the outer frame closes.
+@export_abi
+pub fn cli_watch_begin(edit s: CliStore) -> CliRange:
+	if s.generation==CLI_SESSION_NONE: return CliRange(start: CLI_SESSION_NONE, end: 0)
+	s.generation+=1
+	return CliRange(start: s.edges, end: s.generation)
+
+@export_abi
+pub fn cli_watch_append(edit s: CliStore, edit ids: Slice[u32], edit ends: Slice[u32], edit bytes: Slice[u8], path: Slice[u8]) -> CliResult:
+	facets no_gc, fuel
+	var r=CliResult(status: 0, value: 0, progress: 0, remaining: 0)
+	if s.generation==0: return r
+	r.status=7
+	let total=as_u64(s.bytes)+as_u64(path.len)
+	if total>4294967295 or s.rows>4294967293: return r
+	r.status=2
+	r.value=s.rows+2
+	r.remaining=as_u32(total)
+	if s.edges>=ids.len or r.value>ends.len or r.remaining>bytes.len: return r
+	let used=cli_compile_session_record_input_lookup(edit paths: ids, used: s.edges, path: s.rows, active: true)
+	ends[s.rows]=s.bytes
+	for i in 0..<path.len: bytes[s.bytes+i]=path[i]
+	s.edges=used
+	s.rows+=1
+	s.bytes=as_u32(total)
+	ends[s.rows]=s.bytes
+	r.status=0
+	r.progress=1
+	r.remaining=bytes.len-s.bytes
+	return r
+
+@export_abi
+pub fn cli_watch_end(edit s: CliStore, frame: CliRange, edit ids: Slice[u32], ends: Slice[u32], bytes: Slice[u8]) -> u32:
+	if s.generation==0 or frame.end!=s.generation: return CLI_SESSION_NONE
+	let end=cli_session_observe_paths(edit paths: ids, start: frame.start, used: s.edges, blob: bytes, offsets: ends)
+	if end==CLI_SESSION_NONE: return end
+	s.generation-=1
+	s.edges=end
+	if s.generation==0:
+		s.edges=0
+		s.rows=0
+		s.bytes=0
+	return end

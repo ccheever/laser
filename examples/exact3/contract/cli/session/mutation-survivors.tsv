@@ -1,0 +1,11 @@
+file	line	was	became	reason
+observe.lsrk	34	2	3	Both pivots stay in the half-open search interval and shrink it strictly. The lower bound is identical.
+session.lsrk	73	n==CLI_SESSION_NONE	false	Failure is sticky. The sentinel exceeds every loan count. Subsequent setter calls return it before writing.
+cache_paths.lsrk	15	live[id]!=0	false	The same ID selects the same immutable byte range. A second comparison cannot change its result.
+cache_paths.lsrk	36	<	<=	At most rows IDs are pinned in rows+1 bytes. If id reaches rows then every lower ID is pinned and live[rows] is zero.
+cache_paths.lsrk	48	path.len<width	true	Only equality is added. The shrink distance is zero and each suffix byte is assigned to itself.
+overlays.lsrk	40	old!=end	true	An extra copy with identical source and destination leaves all bytes unchanged.
+overlays.lsrk	53	true	false	Both callers discard the private writer's result. The edited slices and store are identical.
+overlay_rows.lsrk	6	2	1	The sole caller reserves two new ranges per insertion before shifting. The weaker requirement has the same result on every permitted loan.
+overlay_rows.lsrk	12	true	false	The writer discards this sibling helper's return. All shifted rows are identical.
+cache_loan.lsrk	25	and	or	The first and only expression calls cli_cache_acquire_at with the identical requires. A short loan still returns a contract violation before edits.

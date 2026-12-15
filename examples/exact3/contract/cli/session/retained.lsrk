@@ -1,0 +1,103 @@
+// File IDs name structural values with just design and package_designs
+// cleared. A strings ID is also interned by value, including absence.
+// Stop IDs 0, 1 and 2 mean BeforeView, FirstRefusal and RetentionOnly.
+pub fn cli_retention_new(offered, stop, capture, paths: u32) -> CliRetentionState:
+	return CliRetentionState(offered:, keep: 1, kept: CLI_SESSION_NONE, reused: 0, stale: 0, paths:, stop:, offered_scan: CLI_SESSION_NONE, capture:)
+
+pub fn cli_retention_build(offered, capture, paths: u32) -> CliRetentionState:
+	return cli_retention_new(offered:, stop: 2, capture:, paths:)
+
+pub fn cli_retention_build_in(edit cx: CliCompileCx, state: u32) -> u32:
+	let old=cx.retention
+	cx.retention=state
+	return old
+
+pub fn cli_check_path_reusing(offered, stop, capture, paths: u32) -> CliRetentionState:
+	requires stop<=1
+	return cli_retention_new(offered:, stop:, capture:, paths:)
+
+pub fn cli_check_path_reusing_in(edit cx: CliCompileCx, state: u32) -> u32:
+	return cli_retention_build_in(edit cx:, state:)
+
+@export_abi
+pub fn cli_retention_surfaces(stop: u32) -> bool:
+	return stop==1
+
+@export_abi
+pub fn cli_retention_matches(parses, mapped_equal, strings_equal, cleared_equal: bool) -> bool:
+	return parses and mapped_equal and strings_equal and cleared_equal
+
+pub fn cli_retention_reuse(edit state: CliRetentionState, offer: CliKept, file, strings: u32, mapped: u8, parses: bool) -> bool:
+	if state.offered==CLI_SESSION_NONE: return false
+	if not cli_retention_matches(parses:, mapped_equal: offer.mapped==mapped, strings_equal: offer.strings==strings, cleared_equal: offer.file==file): return false
+	state.offered=CLI_SESSION_NONE
+	state.reused=1
+	state.offered_scan=offer.scan
+	return true
+
+pub fn cli_retention_keep(edit state: CliRetentionState, kept: u32) -> bool:
+	if state.keep==0: return false
+	state.kept=kept
+	return true
+
+pub fn cli_retention_keep_paths(edit state: CliRetentionState, paths: u32) -> bool:
+	if state.keep==0: return false
+	state.paths=paths
+	return true
+
+@export_abi
+pub fn cli_retention_verify(edit state: CliRetentionState, types_equal, expanded_equal: bool) -> bool:
+	if types_equal and expanded_equal: return true
+	state.stale=1
+	state.offered_scan=CLI_SESSION_NONE
+	return false
+
+pub fn cli_retention_refused_fresh(edit state: CliRetentionState) -> bool:
+	state.stale=1
+	return true
+
+pub fn cli_retention_finish(state: CliRetentionState, retention, candidates, rows, left: u32) -> CliRetained:
+	return CliRetained(retention:, candidates:, kept: state.kept, reused: state.reused, stale: state.stale, rows:, paths: state.paths, left:)
+
+pub fn cli_retention_check(state: CliRetentionState, errors: Slice[u32]) -> CliCheck:
+	var first=CLI_SESSION_NONE
+	if errors.len!=0: first=errors[0]
+	return CliCheck(first:, reused: state.reused)
+
+@export_abi
+pub fn cli_retention_returned(reused: bool, offered, kept: u32) -> u32:
+	if reused: return kept
+	return offered
+
+pub fn cli_verifying(environment_value: u32) -> bool:
+	return environment_value!=CLI_SESSION_NONE
+
+// Request each foreign Forma parse in file order. A failed completion
+// leaves the offer in place. Return NONE only after the last success.
+@export_abi
+pub fn cli_retention_next(s: CliRetentionState, count, done: u32, accepted: bool) -> u32:
+	if s.offered==CLI_SESSION_NONE or not accepted or done>count: return CLI_CACHE_INVALID
+	if done==count: return CLI_SESSION_NONE
+	return done
+
+// The checker still owns the private projection of Shapes. Its bytes
+// are compared here before expanding the verdict into stale state.
+@export_abi
+pub fn cli_retention_verify_bytes(edit state: CliRetentionState, fresh, reused: Slice[u8], expanded_equal: bool) -> bool:
+	return cli_retention_verify(edit state:, types_equal: base_compare(a: fresh, b: reused)==0, expanded_equal:)
+
+// Capture in source ID order without observation sorting or deduplication.
+@export_abi
+pub fn cli_retention_paths(edit state: CliRetentionState, edit storage: CliStore) -> bool:
+	if not cli_retention_keep_paths(edit state:, paths: 0): return false
+	storage.rows=0
+	storage.edges=0
+	storage.bytes=0
+	storage.generation=1
+	return true
+
+@export_abi
+pub fn cli_retention_result(s: CliRetentionState, count: u32) -> CliCheck:
+	var errors: FixedArray[u32, 1]=fixed_new()
+	if count==0: return cli_retention_check(state: s, errors: errors.as_slice().take(0))
+	return cli_retention_check(state: s, errors: errors.as_slice())

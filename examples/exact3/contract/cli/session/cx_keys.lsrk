@@ -1,0 +1,61 @@
+// kind 0 contract, 1 absent leaf only, 2 design. Phase is the last
+// operation (0 to begin). OS answers are 0 success, 1 absent, 2 other.
+// The parent reply remains live across the is_dir completion.
+fn cli_cx_output(value: u32, name: Slice[u8], edit dst: Slice[u8]) -> CliResult:
+	facets no_gc, fuel
+	var r=CliResult(status: 2, value:, progress: 0, remaining: name.len)
+	if dst.len<name.len: return r
+	for i in 0..<name.len: dst[i]=name[i]
+	r.status=4
+	if value==0: r.status=0
+	r.progress=name.len
+	r.remaining=0
+	return r
+
+fn cli_cx_fallback(kind: u32, raw: Slice[u8], edit dst: Slice[u8]) -> CliResult:
+	if kind==1: return CliResult(status: 1, value: 0, progress: 0, remaining: 0)
+	return cli_cx_output(value: 0, name: raw, edit dst:)
+
+@export_abi
+pub fn cli_cx_key_step(kind, phase, answer: u32, raw, reply: Slice[u8], edit dst: Slice[u8]) -> CliResult:
+	facets no_gc, fuel
+	let bad=CliResult(status: 6, value: 0, progress: 0, remaining: 0)
+	if kind>2 or phase>4 or answer>2: return bad
+	if phase==0:
+		if kind==1: return cli_cx_output(value: 2, name: raw, edit dst:)
+		return cli_cx_output(value: 1, name: raw, edit dst:)
+	if phase==1:
+		if kind==1: return bad
+		if answer==0: return cli_cx_output(value: 0, name: reply, edit dst:)
+		if kind==0:
+			if answer==1: return cli_cx_output(value: 2, name: raw, edit dst:)
+			return cli_cx_fallback(kind:, raw:, edit dst:)
+	if phase==2:
+		if kind==2: return bad
+		if answer!=1: return cli_cx_fallback(kind:, raw:, edit dst:)
+	if phase>=3:
+		if phase==4 and kind==2: return bad
+		if answer!=0: return cli_cx_fallback(kind:, raw:, edit dst:)
+		if phase==3 and kind!=2: return cli_cx_output(value: 4, name: reply, edit dst:)
+	let end=cli_end(path: raw, stop: raw.len)
+	var start=end
+	while start>0 and raw[start-1]!=47: start-=1
+	let name=raw.tail(start).take(end-start)
+	if name.len==0 or (name.len==1 and name[0]==46) or (name.len==2 and name.eq_at(0,b"..")):
+		return cli_cx_fallback(kind:, raw:, edit dst:)
+	if phase<3:
+		let stop=cli_parent(path: raw)
+		if stop==0 and kind!=2: return cli_cx_output(value: 3, name: b".", edit dst:)
+		return cli_cx_output(value: 3, name: raw.take(stop), edit dst:)
+	var total=as_u64(reply.len)+as_u64(name.len)
+	let slash=reply.len>0 and reply[reply.len-1]!=47
+	if slash: total+=1
+	if total>4294967295: return CliResult(status: 7, value: 0, progress: 0, remaining: 0)
+	if total>as_u64(dst.len): return CliResult(status: 2, value: 0, progress: 0, remaining: as_u32(total))
+	for i in 0..<reply.len: dst[i]=reply[i]
+	var n=reply.len
+	if slash:
+		dst[n]=47
+		n+=1
+	for i in 0..<name.len: dst[n+i]=name[i]
+	return CliResult(status: 0, value: 0, progress: as_u32(total), remaining: 0)

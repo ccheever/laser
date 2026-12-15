@@ -1,0 +1,97 @@
+// Canonicalization succeeded (0), failed with NotFound (1), or failed
+// otherwise (2). A missing leaf and a dangling link are different outcomes.
+// The workspace supplies the raw ID and the canonical-parent join, if any.
+@export_abi
+pub fn cli_missing_file_key(absent, parent_dir: bool, joined: u32) -> u32:
+	if absent and parent_dir: return joined
+	return CLI_SESSION_NONE
+
+@export_abi
+pub fn cli_contract_key(raw, canonical, error, joined: u32, absent, parent_dir: bool) -> u32:
+	if error==0: return canonical
+	if error==1:
+		let key=cli_missing_file_key(absent:, parent_dir:, joined:)
+		if key!=CLI_SESSION_NONE: return key
+	return raw
+
+@export_abi
+pub fn cli_design_key(raw, canonical, joined: u32) -> u32:
+	if canonical!=CLI_SESSION_NONE: return canonical
+	if joined!=CLI_SESSION_NONE: return joined
+	return raw
+
+pub fn cli_cx_empty() -> CliCompileCx:
+	let n=CLI_SESSION_NONE
+	return CliCompileCx(contract_overlays: n, design_overlay: n, policy: n, cache: n, retention: n, verification_entry: n, observed_paths: n, diagnostic_sources: n)
+
+pub fn cli_cx_policy_root(cx: CliCompileCx, root: u32) -> u32:
+	if cx.policy==CLI_SESSION_NONE: return CLI_SESSION_NONE
+	return root
+
+pub fn cli_cx_is_verification_edit(cx: CliCompileCx, app: u32) -> bool:
+	return app!=CLI_SESSION_NONE and cx.verification_entry==app
+
+// Ordered pairs store immutable lease IDs. Search from the newest
+// overlay so an attempt may loan a shadow suffix and drop it on return.
+@export_abi
+pub fn cli_cx_overlay_index(entries: Slice[u32], count, key: u32) -> u32:
+	facets no_gc, fuel
+	if count>entries.len/2: return CLI_SESSION_NONE
+	var i=count
+	while i>0:
+		i-=1
+		if entries[i*2]==key: return i
+	return CLI_SESSION_NONE
+
+@export_abi
+pub fn cli_cx_held_contract_text(entries: Slice[u32], count, key: u32) -> u32:
+	let i=cli_cx_overlay_index(entries:, count:, key:)
+	if i==CLI_SESSION_NONE: return i
+	return entries[i*2+1]
+
+@export_abi
+pub fn cli_cx_contract_text(entries: Slice[u32], count, raw, key: u32) -> u32:
+	let found=cli_cx_held_contract_text(entries:, count:, key:)
+	if found!=CLI_SESSION_NONE: return found
+	return cli_cx_held_contract_text(entries:, count:, key: raw)
+
+@export_abi
+pub fn cli_cx_has_design_overlay(design: Slice[u32], key: u32) -> bool:
+	return design.len==2 and key!=CLI_SESSION_NONE and design[0]==key
+
+@export_abi
+pub fn cli_cx_design_text(design: Slice[u32], key: u32) -> u32:
+	if not cli_cx_has_design_overlay(design:, key:): return CLI_SESSION_NONE
+	return design[1]
+
+@export_abi
+pub fn cli_cx_advance_design_text(edit design: Slice[u32], key, text: u32) -> bool:
+	if not cli_cx_has_design_overlay(design:, key:) or text==CLI_SESSION_NONE: return false
+	design[1]=text
+	return true
+
+// A cache-less compilation yields directly to the parser. The uncached
+// data path still rejects malformed UTF-8 before publishing any text.
+const CLI_CX_UNCACHED: u32=4294967292
+
+pub fn cli_cx_try_parse_cached(cx: CliCompileCx, edit stats: Slice[u64], edit table: Slice[u64], path: u32, src: Slice[u8]) -> u32:
+	if cx.cache==CLI_SESSION_NONE: return CLI_CX_UNCACHED
+	return cli_parse_unit(edit stats:, edit table:, path:, src:)
+
+pub fn cli_cx_intern_cached_data_bytes(cx: CliCompileCx, edit stats: Slice[u64], edit table: Slice[u64], path: u32, src: Slice[u8]) -> u32:
+	if cx.cache!=CLI_SESSION_NONE: return cli_intern_data_bytes(edit stats:, edit table:, path:, src:)
+	if base_validate(src)!=as_u64(src.len): return CLI_CACHE_INVALID
+	return CLI_CX_UNCACHED
+
+// The resolver mutates its own map. Borrow its current ordered key
+// bytes for the duration of one lookup, returning the foreign value row.
+@export_abi
+pub fn cli_cx_loan_index(ends: Slice[u32], bytes, raw, canonical: Slice[u8]) -> u32:
+	requires ends.len>0
+	facets no_gc, fuel
+	var fallback=CLI_SESSION_NONE
+	for i in 0..<ends.len-1:
+		let name=bytes.tail(ends[i]).take(ends[i+1]-ends[i])
+		if cli_session_path_order(a: name, b: canonical)==0: return i
+		if cli_session_path_order(a: name, b: raw)==0: fallback=i
+	return fallback

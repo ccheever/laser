@@ -1,0 +1,53 @@
+// Keep paths in one packed byte loan. Cache and spill rows pin their
+// numeric ID. A miss can reuse the lowest unpinned span. The extra ID
+// is for a pending key before K knows whether the parse will succeed.
+const CLI_PATH_GROW: u32=4294967291
+
+fn cli_cache_find_path(table: Slice[u64], limit: u32, path, pool: Slice[u8], ends: Slice[u32], edit live: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	for section in 0..<2:
+		let n=as_u32(table[section])
+		for i in 0..<n:
+			let key=table[9+6*(section*limit+i)]
+			if section==1 and key==4294967296: continue
+			if key>=as_u64(ends.len-1): return CLI_CACHE_BUSY
+			let id=as_u32(key)
+			if live[id]!=0: continue
+			live[id]=1
+			let start=ends[id]
+			let old=pool.tail(start).take(ends[id+1]-start)
+			if cli_session_path_order(a: path, b: old)==0: return id
+	return CLI_SESSION_NONE
+
+@export_abi
+pub fn cli_cache_path(table: Slice[u64], limit: u32, files: bool, path: Slice[u8], edit pool: Slice[u8], edit ends: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if limit==0 or limit>CLI_MAX_CACHE_ENTRIES or table.len<9: return CLI_CACHE_BUSY
+	var rows=limit
+	if files: rows+=limit
+	if table.len<9+6*rows or table[0]>as_u64(limit) or table[1]>as_u64(rows-limit) or table[3]!=0: return CLI_CACHE_BUSY
+	if ends.len!=rows+2 or ends[0]!=0 or ends[rows+1]>pool.len: return CLI_CACHE_BUSY
+	for i in 0..<rows+1:
+		if ends[i]>ends[i+1]: return CLI_CACHE_BUSY
+	var live: FixedArray[u8, 2049]=fixed_new()
+	let found=cli_cache_find_path(table:, limit:, path:, pool:, ends:, edit live: live.as_mut_slice())
+	if found!=CLI_SESSION_NONE: return found
+	var id: u32=0
+	while id<rows and live[id]!=0: id+=1
+	let first=ends[id]
+	let last=ends[id+1]
+	let used=ends[rows+1]
+	let width=last-first
+	if path.len>pool.len-(used-width): return CLI_PATH_GROW
+	if path.len>width:
+		let extra=path.len-width
+		var pos=used
+		while pos>last:
+			pos-=1
+			pool[pos+extra]=pool[pos]
+	else if path.len<width:
+		let shrink=width-path.len
+		for i in 0..<used-last: pool[last+i-shrink]=pool[last+i]
+	for i in 0..<path.len: pool[first+i]=path[i]
+	for i in 0..<rows+1-id: ends[id+1+i]=ends[id+1+i]-width+path.len
+	return id

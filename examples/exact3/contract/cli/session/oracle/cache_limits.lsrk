@@ -1,0 +1,143 @@
+// Exercise both sides of the capacity threshold with small loans. The
+// integration fixture repeats this at the real bound with 1,025 screens.
+fn cli_test_put(edit t: Slice[u64], edit s: Slice[u64], path: u32) -> u32:
+	let action=cli_cache_probe(edit stats: s, edit table: t, limit: 2, kind: 0, path:, src: b"x")
+	if action!=CLI_SESSION_NONE: return action
+	return cli_cache_settle(edit stats: s, edit table: t, limit: 2, clean: true)
+
+pub fn test_cli_session_spill() -> bool:
+	var t: FixedArray[u64, 33]=fixed_new()
+	var s: FixedArray[u64, 7]=fixed_new()
+	if cli_test_put(edit t: t.as_mut_slice(), edit s: s.as_mut_slice(), path: 1)!=0: return false
+	if cli_test_put(edit t: t.as_mut_slice(), edit s: s.as_mut_slice(), path: 2)!=1: return false
+	// A hit changes the victim. The old tick equals the next load's
+	// threshold when its entry is eventually displaced.
+	if cli_test_put(edit t: t.as_mut_slice(), edit s: s.as_mut_slice(), path: 1)!=0: return false
+	if not cli_file_load(edit table: t.as_mut_slice(), stats: s.as_slice()): return false
+	if cli_test_put(edit t: t.as_mut_slice(), edit s: s.as_mut_slice(), path: 3)!=12289: return false
+	if cli_test_put(edit t: t.as_mut_slice(), edit s: s.as_mut_slice(), path: 2)!=12288: return false
+	if cli_test_put(edit t: t.as_mut_slice(), edit s: s.as_mut_slice(), path: 1)!=16789505: return false
+	if s[0]!=3 or s[1]!=3 or s[6]!=6 or t[9]!=2 or t[15]!=1 or t[21]!=4294967296: return false
+	if cli_test_put(edit t: t.as_mut_slice(), edit s: s.as_mut_slice(), path: 3)!=0: return false
+	if not cli_file_load(edit table: t.as_mut_slice(), stats: s.as_slice()): return false
+	if cli_test_put(edit t: t.as_mut_slice(), edit s: s.as_mut_slice(), path: 4)!=12289: return false
+	if cli_test_put(edit t: t.as_mut_slice(), edit s: s.as_mut_slice(), path: 5)!=16384: return false
+	if t[1]!=2 or t[21]!=1 or t[27]!=3: return false
+	if cli_test_put(edit t: t.as_mut_slice(), edit s: s.as_mut_slice(), path: 3)!=16793601: return false
+	if not cli_session_cache_clear(edit table: t.as_mut_slice()): return false
+	if t[0]!=0 or t[1]!=0 or t[2]!=0 or s[6]!=10 or s[0]!=4 or s[1]!=6: return false
+	if not cli_session_cache_reset_stats(edit stats: s.as_mut_slice()): return false
+	let stats=cli_session_cache_stats(s.as_slice())
+	return stats.file_hits==0 and stats.file_misses==0 and s[6]==10
+
+pub fn test_cli_session_cache_refusal() -> bool:
+	var t: FixedArray[u64, 21]=fixed_new()
+	var s: FixedArray[u64, 7]=fixed_new()
+	if cli_parse_unit(edit stats: s.as_mut_slice(), edit table: t.as_mut_slice(), path: 0, src: b"")!=CLI_CACHE_BUSY: return false
+	if cli_cache_settle(edit stats: s.as_mut_slice(), edit table: t.as_mut_slice(), limit: 1, clean: true)!=CLI_CACHE_BUSY: return false
+	if cli_cache_probe(edit stats: s.as_mut_slice(), edit table: t.as_mut_slice(), limit: 1, kind: 2, path: 1, src: b"\xff")!=CLI_CACHE_INVALID: return false
+	if s[5]!=1 or t[3]!=0 or s[6]!=0: return false
+	if cli_cache_probe(edit stats: s.as_mut_slice(), edit table: t.as_mut_slice(), limit: 1, kind: 2, path: 1, src: b"")!=CLI_SESSION_NONE: return false
+	if cli_cache_probe(edit stats: s.as_mut_slice(), edit table: t.as_mut_slice(), limit: 1, kind: 2, path: 2, src: b"")!=CLI_CACHE_BUSY: return false
+	if cli_file_load(edit table: t.as_mut_slice(), stats: s.as_slice()): return false
+	if cli_cache_settle(edit stats: s.as_mut_slice(), edit table: t.as_mut_slice(), limit: 1, clean: false)!=CLI_SESSION_NONE: return false
+	if s[5]!=2 or s[6]!=0 or t[0]!=0 or t[3]!=0: return false
+	s[6]=18446744073709551615
+	if cli_cache_probe(edit stats: s.as_mut_slice(), edit table: t.as_mut_slice(), limit: 1, kind: 1, path: 2, src: b"abc")!=CLI_SESSION_NONE: return false
+	if cli_cache_settle(edit stats: s.as_mut_slice(), edit table: t.as_mut_slice(), limit: 1, clean: true)!=0: return false
+	if s[6]!=0 or t[9]!=0 or t[10]!=0xba7816bf8f01cfea or t[11]!=0x414140de5dae2223 or t[12]!=0xb00361a396177a9c or t[13]!=0xb410ff61f20015ad: return false
+	if cli_cache_probe(edit stats: s.as_mut_slice(), edit table: t.as_mut_slice(), limit: 1, kind: 1, path: 3, src: b"abc")!=0: return false
+	return s[2]==1 and s[3]==1 and s[4]==0 and s[5]==2 and s[6]==1
+
+pub fn test_cli_cache_boundary_widths() -> bool:
+	var header: FixedArray[u64, 9]=fixed_new()
+	var short: FixedArray[u64, 8]=fixed_new()
+	var s: FixedArray[u64, 7]=fixed_new()
+	var t: FixedArray[u64, 15]=fixed_new()
+	if not cli_session_cache_clear(edit table: header.as_mut_slice()): return false
+	if cli_session_cache_clear(edit table: short.as_mut_slice()): return false
+	if cli_file_load(edit table: short.as_mut_slice(), stats: s.as_slice()): return false
+	if not cli_file_load(edit table: header.as_mut_slice(), stats: s.as_slice()): return false
+	if cli_cache_probe(edit stats: s.as_mut_slice(), edit table: t.as_mut_slice(), limit: 1, kind: 0, path: 0, src: b"")!=CLI_CACHE_BUSY: return false
+	if cli_cache_probe(edit stats: s.as_mut_slice(), edit table: t.as_mut_slice(), limit: 1, kind: 3, path: 0, src: b"")!=CLI_CACHE_BUSY: return false
+	if cli_cache_probe(edit stats: s.as_mut_slice(), edit table: t.as_mut_slice(), limit: 0, kind: 1, path: 0, src: b"")!=CLI_CACHE_BUSY: return false
+	t[3]=1
+	if cli_cache_settle(edit stats: s.as_mut_slice(), edit table: t.as_mut_slice(), limit: 1, clean: true)!=CLI_CACHE_BUSY: return false
+	t[3]=0
+	for i in 0..<2:
+		if cli_cache_probe(edit stats: s.as_mut_slice(), edit table: t.as_mut_slice(), limit: 1, kind: 2, path: i, src: b"x")!=CLI_SESSION_NONE: return false
+		if cli_cache_settle(edit stats: s.as_mut_slice(), edit table: t.as_mut_slice(), limit: 1, clean: true)!=0: return false
+		t[2]=s[6]
+	if t[9]!=1 or s[5]!=2: return false
+	var full: FixedArray[u64, 21]=fixed_new()
+	full[0]=1
+	full[1]=1
+	full[3]=1
+	if cli_cache_settle(edit stats: s.as_mut_slice(), edit table: full.as_mut_slice(), limit: 1, clean: true)!=CLI_CACHE_BUSY: return false
+	return full[3]==1 and full[1]==1 and s[6]==2
+
+pub fn test_cli_cache_production_size() -> bool:
+	var s: FixedArray[u64, 7]=fixed_new()
+	var files: FixedArray[u64, 12297]=fixed_new()
+	if CLI_MAX_CACHE_ENTRIES!=1024: return false
+	if cli_parse_unit(edit stats: s.as_mut_slice(), edit table: files.as_mut_slice(), path: 1, src: b"x")!=CLI_SESSION_NONE: return false
+	if cli_session_cache_complete(edit stats: s.as_mut_slice(), edit table: files.as_mut_slice(), clean: true)!=0: return false
+	if cli_parse_unit(edit stats: s.as_mut_slice(), edit table: files.as_mut_slice(), path: 1, src: b"x")!=0: return false
+	if not cli_session_cache_clear(edit table: files.as_mut_slice()): return false
+	if cli_intern_data_bytes(edit stats: s.as_mut_slice(), edit table: files.as_mut_slice(), path: 2, src: b"\x80")!=CLI_CACHE_INVALID: return false
+	if cli_session_cache_parse_design(edit stats: s.as_mut_slice(), edit table: files.as_mut_slice(), src: b"")!=CLI_SESSION_NONE: return false
+	return cli_session_cache_complete(edit stats: s.as_mut_slice(), edit table: files.as_mut_slice(), clean: false)==CLI_SESSION_NONE
+
+pub fn test_cli_cache_paths() -> bool:
+	var table: FixedArray[u64, 33]=fixed_new()
+	var ends: FixedArray[u32, 6]=fixed_new()
+	var pool: FixedArray[u8, 12]=fixed_new()
+	if cli_cache_path(table: table.as_slice(), limit: 2, files: true, path: b"a/./b", edit pool: pool.as_mut_slice(), edit ends: ends.as_mut_slice())!=0: return false
+	table[0]=1
+	if cli_cache_path(table: table.as_slice(), limit: 2, files: true, path: b"a/b", edit pool: pool.as_mut_slice(), edit ends: ends.as_mut_slice())!=0: return false
+	if cli_cache_path(table: table.as_slice(), limit: 2, files: true, path: b"../z", edit pool: pool.as_mut_slice(), edit ends: ends.as_mut_slice())!=1: return false
+	table[0]=2
+	table[15]=1
+	if cli_cache_path(table: table.as_slice(), limit: 2, files: true, path: b"1234", edit pool: pool.as_mut_slice(), edit ends: ends.as_mut_slice())!=CLI_PATH_GROW: return false
+	if ends[5]!=9 or not pool.as_slice().eq_at(0,b"a/./b../z"): return false
+	table[0]=0
+	table[1]=2
+	table[21]=4294967296
+	table[27]=1
+	if cli_cache_path(table: table.as_slice(), limit: 2, files: true, path: b"../z/", edit pool: pool.as_mut_slice(), edit ends: ends.as_mut_slice())!=1: return false
+	if cli_cache_path(table: table.as_slice(), limit: 2, files: true, path: b"x", edit pool: pool.as_mut_slice(), edit ends: ends.as_mut_slice())!=0: return false
+	if ends[1]!=1 or ends[5]!=5 or not pool.as_slice().eq_at(0,b"x../z"): return false
+	if cli_cache_path(table: table.as_slice(), limit: 2, files: true, path: b"longer", edit pool: pool.as_mut_slice(), edit ends: ends.as_mut_slice())!=0: return false
+	if ends[1]!=6 or ends[5]!=10 or not pool.as_slice().eq_at(0,b"longer../z"): return false
+	table[27]=5
+	if cli_cache_path(table: table.as_slice(), limit: 2, files: true, path: b"a", edit pool: pool.as_mut_slice(), edit ends: ends.as_mut_slice())!=CLI_CACHE_BUSY: return false
+	ends[2]=0
+	table[1]=0
+	return cli_cache_path(table: table.as_slice(), limit: 2, files: true, path: b"a", edit pool: pool.as_mut_slice(), edit ends: ends.as_mut_slice())==CLI_CACHE_BUSY
+
+pub fn test_cli_cache_path_boundaries() -> bool:
+	var table: FixedArray[u64, 6153]=fixed_new()
+	var ends: FixedArray[u32, 1026]=fixed_new()
+	var pair: FixedArray[u32, 2]=fixed_new()
+	var small: FixedArray[u32, 3]=fixed_new()
+	var buf: FixedArray[u8, 1]=fixed_new()
+	if cli_cache_path(table: table.as_slice(), limit: 0, files: false, path: b"a", edit pool: buf.as_mut_slice(), edit ends: pair.as_mut_slice())!=CLI_CACHE_BUSY: return false
+	if cli_cache_path(table: table.as_slice(), limit: 1024, files: false, path: b"a", edit pool: buf.as_mut_slice(), edit ends: ends.as_mut_slice())!=0: return false
+	if ends[1025]!=1 or buf[0]!=97: return false
+	if cli_cache_path(table: table.as_slice().take(14), limit: 1, files: false, path: b"", edit pool: buf.as_mut_slice(), edit ends: small.as_mut_slice())!=CLI_CACHE_BUSY: return false
+	small[0]=1
+	small[1]=1
+	small[2]=1
+	if cli_cache_path(table: table.as_slice(), limit: 1, files: false, path: b"", edit pool: buf.as_mut_slice(), edit ends: small.as_mut_slice())!=CLI_CACHE_BUSY: return false
+	small[0]=0
+	small[2]=2
+	if cli_cache_path(table: table.as_slice(), limit: 1, files: false, path: b"", edit pool: buf.as_mut_slice(), edit ends: small.as_mut_slice())!=CLI_CACHE_BUSY: return false
+	small[2]=1
+	table[0]=2
+	if cli_cache_path(table: table.as_slice(), limit: 1, files: false, path: b"", edit pool: buf.as_mut_slice(), edit ends: small.as_mut_slice())!=CLI_CACHE_BUSY: return false
+	table[0]=0
+	table[1]=1
+	if cli_cache_path(table: table.as_slice(), limit: 1, files: false, path: b"", edit pool: buf.as_mut_slice(), edit ends: small.as_mut_slice())!=CLI_CACHE_BUSY: return false
+	table[1]=0
+	table[3]=1
+	return cli_cache_path(table: table.as_slice(), limit: 1, files: false, path: b"", edit pool: buf.as_mut_slice(), edit ends: small.as_mut_slice())==CLI_CACHE_BUSY
