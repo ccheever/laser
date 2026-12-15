@@ -42,3 +42,22 @@ pub fn test_ibx_empty_at_depth_limit() -> bool:
 	if ibx_list(frame.as_slice())!=0: return false
 	if ibx_add(a: 18446744073709551614, b: 1)!=18446744073709551615: return false
 	return ibx_add(a: 18446744073709551614, b: 2)==18446744073709551615
+
+@export_abi
+pub fn test_ibx_guest_reader() -> bool:
+	if not ibx_count_ok(67108864,67108864) or ibx_count_ok(67108865,67108865): return false
+	if ibx_count_ok(1,0) or not ibx_count_ok(0,0): return false
+	if not ibx_count_ok(7,4294967296): return false
+	if not ibx_number_ok(0x7fefffffffffffff) or not ibx_number_ok(0x8000000000000000): return false
+	return not ibx_number_ok(0x7ff0000000000000) and not ibx_number_ok(0xfff8000000000001)
+
+@export_abi
+pub fn test_ibx_wire_caps_and_prefix() -> bool:
+	facets no_gc, fuel
+	var exact: FixedArray[u8,20]=fixed_new()
+	if ibx_list(b"")!=1 or ibx_list(b"\x03")!=2: return false
+	if ibx_room(used: 4,cap: 4,limit: 8,extra: 1)!=8: return false
+	if ibx_room(used: 4,cap: 4,limit: 9,extra: 1)!=8: return false
+	if ibx_room(used: 4,cap: 4,limit: 7,extra: 1)!=7: return false
+	if ibx_index(index: 18446744073709551615,edit buf: exact.as_mut_slice())!=0: return false
+	return exact.as_slice().eq_at(0,b"18446744073709551615")

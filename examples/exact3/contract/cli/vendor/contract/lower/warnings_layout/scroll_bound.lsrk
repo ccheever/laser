@@ -210,9 +210,11 @@ fn cl_wl_bound(d: Slice[u8], i: u32, r: Arena[u32], parent: ClWlParent, scroll: 
     if run==0: run=CL_NONE
   return ClWlParent(column:, definite:, bounded:, positioned: route or cl_wl_word_is(d:, i: pos, s: b"relative|absolute|fixed|sticky", mode: 1), nav:, run:, named: parent.column and auto_min)
 
-fn cl_wl_flag(d: Slice[u8], i, target: u32, edit o: Slice[u8], start: u32) -> u32:
+fn cl_wl_flag(d: Slice[u8], i, target: u32, edit seen: Arena[ClWlKey], edit o: Slice[u8], start: u32) -> u32:
   facets no_gc, fuel
-  if cl_wl_seen(d:, i:, code: 4, o:, p: start): return start
+  let duplicate=cl_wl_mark(d:, i: i, name: 0, code: 4, edit seen:)
+  if duplicate==CL_NONE: return CL_NONE
+  if duplicate!=0: return start
   var p=cl_wl_begin(d:, i:, code: 4, edit o:, p: start)
   p=cl_wl_put(edit o:, p:, s: b"this `")
   p=cl_wl_name(d:, i: i, edit o:, p:)
@@ -230,6 +232,7 @@ fn cl_wl_flag(d: Slice[u8], i, target: u32, edit o: Slice[u8], start: u32) -> u3
 
 fn cl_warnings_scroll_bound(d: Slice[u8], edit o: Slice[u8]) -> u32:
   facets no_gc, fuel
+  var seen: Arena[ClWlKey]=arena_new(0)
   var states: Arena[ClWlParent]=arena_new(0)
   var r: Arena[u32]=arena_new(0)
   if not states.push(cl_wl_parent(true)): return CL_NONE
@@ -251,7 +254,7 @@ fn cl_warnings_scroll_bound(d: Slice[u8], edit o: Slice[u8]) -> u32:
         if scroll==2 and flex.grow==2 and flex.shrink and flex.content and parent.run!=0 and parent.run!=CL_NONE and cl_wl_passes(d:, r:, wrapper: false):
           for j in parent.run..<i:
             if cl_wl_kind(d:, i: j)==1 and cl_wl_end(d:, i: j)>i and states.at(j).named:
-              p=cl_wl_flag(d:, i: j, target: i, edit o:, start: p)
+              p=cl_wl_flag(d:, i: j, target: i, edit seen:, edit o:, start: p)
               if p==CL_NONE: return p
         next=cl_wl_bound(d:, i:, r:, parent:, scroll:, flex:)
     if not states.push(next): return CL_NONE

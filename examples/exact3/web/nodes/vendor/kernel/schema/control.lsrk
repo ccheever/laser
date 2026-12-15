@@ -1,0 +1,20 @@
+// ControlKind ordinals in declaration order. Empty attributes have the
+// same classification as absent ones.
+@export_abi
+fn sc_control(node: u32, kind, role: Slice[u8], has_value: bool) -> u32:
+	if node!=8 or not sc_utf8(kind) or not sc_utf8(role): return SC_NONE
+	if sc_eq(a:kind,b:b"button"): return 9
+	if sc_eq(a:kind,b:b"progress"): return 10+sc_flag(on:has_value,mask:1)
+	if sc_eq(a:kind,b:b"file"): return 3
+	if sc_eq(a:kind,b:b"select"): return 4
+	if sc_eq(a:kind,b:b"range"): return 5
+	if sc_eq(a:kind,b:b"date"): return 6
+	if sc_eq(a:kind,b:b"time"): return 7
+	if sc_eq(a:kind,b:b"datetime-local"): return 8
+	if sc_eq(a:kind,b:b"radio"): return 2
+	if sc_eq(a:role,b:b"switch"): return 1
+	return 0
+
+@export_abi
+fn test_sc_control() -> bool:
+	return sc_control(node:8,kind:b"progress",role:b"switch",has_value:true)==11 and sc_control(node:8,kind:b"other",role:b"switch",has_value:false)==1

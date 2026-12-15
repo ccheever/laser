@@ -51,6 +51,9 @@ la_attempt(reason: b"",outcome: 0,count: 0)==13
 la_attempt(reason: b"\x20\x20",outcome: 0,count: 0)==13
 la_attempt(reason: b"\x09",outcome: 0,count: 0)==13
 la_attempt(reason: b"\xe3\x80\x80",outcome: 0,count: 0)==13
+la_increment(0)==1
+la_increment(18446744073709551614)==18446744073709551615
+la_increment(18446744073709551615)==0
 la_reduce(call: true,name: b"authenticate")==2
 la_reduce(call: true,name: b"canAuthenticate")==1
 la_reduce(call: true,name: b"x")==0

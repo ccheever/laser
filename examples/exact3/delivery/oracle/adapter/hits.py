@@ -1,5 +1,6 @@
 """Generate typed forwarding functions beside the original ABI bindings."""
-import csv,re
+import csv,re,sys
+from dependence import NAMES
 from pathlib import Path
 
 
@@ -9,15 +10,20 @@ def bindings(work,modules):
         source=work/(module+".rs")
         code+=f'#[link(name="{module}",kind="static")] unsafe extern "C" {{}}\n'
         code+=f'pub mod {module} {{ mod abi {{ include!("{source}"); }} pub use abi::LaserError;\n'
-        for name,params,result in re.findall(r"^pub fn ((?:del_|trust_)\w+)\(([^)]*)\) -> (Result<[^\n]*?>) \{",source.read_text(),re.M):
+        for name,params,result in re.findall(r"^pub fn ((?:del_|trust_|base_)\w+)\(([^)]*)\) -> (Result<[^\n]*?>) \{",source.read_text(),re.M):
             args=",".join(arg.split(":")[0] for arg in params.split(","))
-            code+=f'pub fn {name}({params}) -> {result} {{ let r=abi::{name}({args}); super::observed("{name}"); r }}\n'
+            reply=f'r.map(|v|super::flip("{name}",v))' if name in NAMES else "r"
+            code+=f'pub fn {name}({params}) -> {result} {{ let r=abi::{name}({args}); super::observed("{name}"); {reply} }}\n'
         code+='}\n'
     return code
 
 
 def cases(log):
-    return set(re.findall(r"^test ([\w:]+)(?: - should panic)? \.\.\. ok$",log,re.M))
+    names=re.findall(r"^test ([\w:]+)(?: - should panic)? \.\.\. ok$",log,re.M)
+    totals=re.findall(r"^test result: ok. (\d+) passed; 0 failed; \d+ ignored; 0 measured; 0 filtered out;",log,re.M)
+    assert totals and len(names)==sum(map(int,totals)),("incomplete test log",len(names),totals)
+    assert len(set(names))==len(names),"duplicate test names"
+    return set(names)
 
 
 class MissingCall(AssertionError):
@@ -56,6 +62,10 @@ def compare(work,rust,baseline,result):
     assert sum(s["observed"] for s in counts.values())>0
     # The only second package selected by the runner is exact-apple-delivery.
     dependent={name:hits.get(name,[]) for name in sorted(tests.keys()-delivery)}
+    external={}
+    swift="seeded_swift_host_mutations_are_refused"
+    if sys.platform=="darwin" and swift in dependent:
+        external[swift]=dict(passed=True,reason="Swift subprocess mutation driver",observed=dependent.pop(swift))
     if not dependent or not all(dependent.values()):
         raise MissingCall(("exact-apple-delivery",dependent))
     # Compare the union over cases present on this platform. Test scheduling
@@ -79,4 +89,4 @@ def compare(work,rust,baseline,result):
             rejected.append(symbol)
     assert set(rejected)==required
     (work/"cases.tsv").write_text("\n".join(out)+"\n")
-    return counts,rejected,dependent
+    return counts,rejected,dependent,external

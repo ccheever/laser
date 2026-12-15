@@ -9,6 +9,31 @@ fn main() {
     writers();
     reducer(&fixtures);
     tracker();
+    for input in [
+        vec!["a/b", "a\0\x05b"],
+        vec!["a/b", "a\0\x01"],
+        vec![
+            "b", "a\0", "a//b", "a", "a/b", "", ".", "a/./b", "../x", "/x", "a\0\x05b",
+        ],
+        vec![
+            "aa", "a", "a/aa", "a\0", "a/b", "a\0\x01", "a\0\x05b", "a//b", "a\0\0",
+        ],
+    ] {
+        let mut t = ClipboardTempTracker::default();
+        let mut states = Vec::new();
+        for (i, key) in input.iter().enumerate() {
+            t.track((*key).into(), (i as u64 + 1) * 100);
+            states.push(t.paths());
+        }
+        println!("{}", json!(["path", input, states]));
+    }
+    for kind in [b"abc1", b"a1cd", b"IE\0D", b"abcZ", b"abcz"] {
+        let mut img = b"\x89PNG\r\n\x1a\n".to_vec();
+        img.extend(chunk(b"IHDR", &[0; 13]));
+        img.extend(chunk(kind, &[]));
+        img.extend(chunk(b"IEND", &[]));
+        png(&img);
+    }
     host::run();
     for marker in ["one", "two", "three", "x", "p", "r", "A", "B"] {
         let mut bytes = b"\x89PNG\r\n\x1a\n".to_vec();
@@ -150,16 +175,33 @@ fn markup(fixtures: &Value) {
         );
         println!("{}", json!(["html", text, clean, state.session["text"]]));
     };
+    html("&#x10FFFF0;|&#11141110;|&#x10fffe0;|&#X10FFFF;");
+    html("&#x10ffff;|&#1114111;|&#x110000;|&#1114112;|&#11141119;");
     for v in fixtures["html"].as_array().unwrap() {
         html(v["input"].as_str().unwrap());
     }
     for s in ["", "<", "</", "a<?xml?>b<!-- ok -->c", "a<a HreF = ' HTTP://a b '/>t", "<a href href=https://abc>hi", "<a href=mailto:>a</a>", "<a href=HTTP://>a", "<a href='\u{7f}https://\tq\n\u{1f} '>", "<b>\0&#0;&#1114111;&#x110000;&#xD800;&#xDFFF;&#xD7FF;&#57344;&#X1F951; &amp;&gt;&lt;&quot;&apos;&#99999999999999;&#X;&#;</b>", "<p>a<br><hr>b</p><p>c</p>", "<title>xxx</titler>a</TITLE />b", "<noscript></noscript", "<a href='oops", "<a href=", "<b>_</b> <p>x\n</p><div>y", "<b>Fish &amp; chips</b>","<p onclick=\"x()\">Safe<script>evil()</script></p>","<b onclick=x>b</b>","<b>old</b>", "<img src=x onerror=alert(1)>","<p onclick=\"x()\">p</p>","<a href=\"java&#x73;cript:x\">x</a>","<a href='javascript:alert(1)'>x</a>"]{html(s)}
-    for entity in ["&apos;", "&amp;", "&lt;", "&gt;", "&quot;", "&apos", "&amp", "&lt", "&gt", "&quot"] { html(entity) }
+    for entity in [
+        "&apos;", "&amp;", "&lt;", "&gt;", "&quot;", "&apos", "&amp", "&lt", "&gt", "&quot",
+    ] {
+        html(entity)
+    }
     html("<p>a</p>between<b>bold</b>tail");
     for depth in [MAX_DEPTH - 1, MAX_DEPTH, MAX_DEPTH + 1, MAX_DEPTH + 10] {
         html(&("<b>".repeat(depth) + "x"));
     }
-    for raw in ["x<P>y</P>z", "x<span>y</span>z", "x<DIV>y</DIV>z", "<a href='https:/'>x", "<a href='https://'>y", "<a href='http:/'>x", "<a href='mailto'>x", "<a href='hTtP://'>x", "&#x0;&#1;&#x10ffff;&#x110000;", "<script></SCRIPT><p>b</p>"] {
+    for raw in [
+        "x<P>y</P>z",
+        "x<span>y</span>z",
+        "x<DIV>y</DIV>z",
+        "<a href='https:/'>x",
+        "<a href='https://'>y",
+        "<a href='http:/'>x",
+        "<a href='mailto'>x",
+        "<a href='hTtP://'>x",
+        "&#x0;&#1;&#x10ffff;&#x110000;",
+        "<script></SCRIPT><p>b</p>",
+    ] {
         html(raw);
     }
     for tag in ALLOWED_TAGS.iter().chain(DROP_BODY_TAGS) {

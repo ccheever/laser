@@ -1,0 +1,11 @@
+file	entry	occurrence	variant	runner
+lib.rs	wp_next	0	ret	@suite
+lib.rs	wp_start	0	ret	@suite
+lib.rs	wp_seed	0	ret	@suite
+lib.rs	wp_size	0	ret	@suite
+lib.rs	wp_fits	0	ret	@suite
+lib.rs	wp_write	0	ret	@suite
+lib.rs	wp_write	0	out	@suite
+lib.rs	wp_live	0	ret	@suite
+lib.rs	wp_arrived	0	ret	@suite
+lib.rs	wp_facts	0	ret	@suite

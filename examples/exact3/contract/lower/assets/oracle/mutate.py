@@ -58,7 +58,7 @@ for x in sys.argv[1:] or inputs:
     command=stage(x)
     result=work/(x+'.tsv')
     result.unlink(missing_ok=True)
-    cmd=['kmutate',x,'--root','.', '--jobs',os.getenv('ASSET_JOBS','1'),'--max',os.getenv('ASSET_MUTATIONS','6'),'--seed','1','--out',str(work/(x+'.tsv')),'--run',command]
+    cmd=['kmutate',x,'--root','.', '--jobs',os.getenv('ASSET_JOBS','1'),'--max',os.getenv('ASSET_MUTATIONS','6'),'--seed',os.getenv('ASSET_SEED','2'),'--out',str(work/(x+'.tsv')),'--run',command]
     p=subprocess.run(cmd,cwd=root,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     (work/(x+'.log')).write_text(p.stdout)
     print(x,p.returncode,p.stdout[-480:],flush=True)

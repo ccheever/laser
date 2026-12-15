@@ -1,0 +1,139 @@
+// Opcode tags follow exact_plan::Opcode. The bytecode reader provides
+// the first operand and expression owner disposition of each instruction.
+pub fn web_sources_constant(code: Slice[u8]) -> bool:
+	facets fuel
+	for i in 0..<code.len:
+		let op=code[i]
+		if op<=5 or (op>=12 and op<=14) or (op>=37 and op<=40): continue
+		return false
+	return true
+
+pub fn web_sources_delayed(owner, late: bool, code: Slice[u8]) -> bool:
+	return (owner or late) and not web_sources_constant(code)
+
+pub fn web_sources_state(index, router: u32, owner, late, persist: bool, code, flags: Slice[u8], args: Slice[u32]) -> i64:
+	facets fuel
+	if owner and persist: return -81
+	if index==4294967295: return -82
+	if code.len!=args.len or code.len!=flags.len: return -3
+	for i in 0..<code.len:
+		let op=code[i]
+		let arg=args[i]
+		let mode=flags[i]
+		var allowed=(mode&1)!=0
+		if op==6:
+			// Bit 3 reports a missing operand row. A missing router
+			// and a forged maximum slot id must never compare equal.
+			if (mode&8)!=0 and (late or owner): return -3
+			allowed=((late or owner) and (mode&4)!=0) or arg<index or (router!=4294967295 and router==arg)
+			if not allowed and (mode&8)!=0: return -3
+		else if op==8:
+			allowed=late or owner
+			if not allowed and (mode&8)!=0: return -3
+		else if op==10 or op==11 or op==47:
+			allowed=owner
+		else if op==34 or op==35 or op==41 or op==42 or op==44 or op==46 or op==51 or op==52:
+			allowed=false
+		else if op==33:
+			allowed=(mode&3)!=0
+		if not allowed: return as_i64(i)+1
+	return 0
+
+pub fn web_sources_initial(name, operand: Slice[u8], op: u8, edit dst: Slice[u8]) -> i64:
+	if not web_sources_valid(name) or not web_sources_valid(operand): return -2
+	var n=web_sources_put(edit dst:, n: 0, s: b"source state initializer `")
+	n=web_sources_put(edit dst:, n:, s: name)
+	if op==6:
+		n=web_sources_put(edit dst:, n:, s: b"` reads state `")
+	else if op==8:
+		n=web_sources_put(edit dst:, n:, s: b"` reads source `")
+	else:
+		n=web_sources_put(edit dst:, n:, s: b"` uses ")
+	n=web_sources_put(edit dst:, n:, s: operand)
+	if op==6 or op==8: n=web_sources_put(edit dst:, n:, s: b"`")
+	return web_sources_put(edit dst:, n:, s: b" before its input is available; read earlier state, route inputs, or a resource in an activated component")
+
+pub fn web_sources_root_initializers(indices: Slice[u32], values: Slice[u8], offsets: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not web_sources_table(data: values, offsets:): return -2
+	if indices.len!=offsets.len-1: return -3
+	if indices.len==0: return 0
+	var n=web_sources_put(edit dst:, n: 0, s: b"let initialized=false;function initialize(){if(!initialized){")
+	for i in 0..<indices.len:
+		n=web_sources_put(edit dst:, n:, s: b"s")
+		n=web_sources_number(edit dst:, n:, x: indices[i])
+		n=web_sources_put(edit dst:, n:, s: b"=")
+		n=web_sources_put(edit dst:, n:, s: values.take(offsets[i+1]).tail(offsets[i]))
+		n=web_sources_put(edit dst:, n:, s: b";")
+		if n<0: return n
+	return web_sources_put(edit dst:, n:, s: b"initialized=true;}}")
+
+pub fn web_sources_arguments(pages, routes, keyed, changing: bool, values: Slice[u8], offsets: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not pages and not routes and not keyed and changing: return -78
+	if not web_sources_table(data: values, offsets:): return -2
+	var n: i64=0
+	for i in 1..<offsets.len:
+		if i>1: n=web_sources_put(edit dst:, n:, s: b",")
+		n=web_sources_put(edit dst:, n:, s: values.take(offsets[i]).tail(offsets[i-1]))
+		if n<0: return n
+	return n
+
+// Flattened preorder values use the Rust declaration tags. A list or
+// record carries its length. Each Option carries zero or one child.
+pub fn web_sources_value(tags: Slice[u8], payload: Slice[u64], text: Slice[u8], offsets: Slice[u32], edit dst: Slice[u8], edit remaining: Slice[u32]) -> i64:
+	facets fuel
+	if tags.len!=payload.len or tags.len==0: return -3
+	if not web_sources_table(data: text, offsets:): return -2
+	var depth: u32=0
+	var n: i64=0
+	var complete=false
+	for i in 0..<tags.len:
+		if complete: return -3
+		let tag=tags[i]
+		let v=payload[i]
+		if tag==0:
+			if ((v>>52)&2047)==2047: return -79
+			let size=base_display(bits: v, single: false, json: true, edit dst: dst.tail_mut(as_u32(n)))
+			if size<0: return size
+			n+=size
+		else if tag==1:
+			if v>1: return -3
+			if v==1:
+				n=web_sources_put(edit dst:, n:, s: b"true")
+			else:
+				n=web_sources_put(edit dst:, n:, s: b"false")
+		else if tag==2 or tag==3:
+			if v>=as_u64(offsets.len-1): return -3
+			let id=as_u32(v)
+			n=web_sources_quote(edit dst:, n:, s: text.take(offsets[id+1]).tail(offsets[id]))
+		else if tag==4:
+			n=web_sources_put(edit dst:, n:, s: b"undefined")
+		else if tag==5:
+			if v>1: return -3
+			if v==1: continue
+			n=web_sources_put(edit dst:, n:, s: b"null")
+		else if tag==6 or tag==7:
+			if v>as_u64(tags.len-i-1): return -3
+			n=web_sources_put(edit dst:, n:, s: b"[")
+			if n<0: return n
+			if v>0:
+				if depth>=remaining.len: return -1
+				remaining[depth]=as_u32(v)
+				depth+=1
+				continue
+			n=web_sources_put(edit dst:, n:, s: b"]")
+		else:
+			return -80
+		while depth>0:
+			let left=remaining[depth-1]-1
+			remaining[depth-1]=left
+			if left>0:
+				n=web_sources_put(edit dst:, n:, s: b",")
+				break
+			n=web_sources_put(edit dst:, n:, s: b"]")
+			depth-=1
+		if n<0: return n
+		complete=depth==0
+	if not complete: return -3
+	return n

@@ -11,7 +11,7 @@ heads=list(re.finditer(r"(?m)^(?:@export_abi\n)?(?:pub )?(?:fn|record|sum|const)
 units={h[1]:source[h.start():heads[i+1].start() if i+1<len(heads) else len(source)] for i,h in enumerate(heads)}
 assert len(units)==len(heads)
 needed=set()
-exports=['cs_decl_clause','cs_decl_parse','cs_decl_query']
+exports=['cs_decl_clause','cs_decl_parse','cs_decl_step','cs_decl_query']
 todo=exports.copy()
 while todo:
     name=todo.pop()

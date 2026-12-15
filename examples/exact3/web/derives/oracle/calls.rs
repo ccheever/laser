@@ -26,7 +26,10 @@ impl Scope {
     fn shift(&self) -> u32 {
         2
     }
-    fn values(&self, _: &Plan) -> Vec<String> {
+    fn values(&self, p: &Plan) -> Vec<String> {
+        if let Some(t) = &p.text {
+            return vec![t.clone()];
+        }
         vec!["v".into(), "i".into()]
     }
 }
@@ -38,6 +41,7 @@ struct Row {
     name: usize,
 }
 struct Plan {
+    text: Option<String>,
     derives: Vec<Row>,
     slots: Vec<Row>,
     resource_pages: Vec<()>,
@@ -107,8 +111,8 @@ mod expr {
     pub fn capture_thunk(_: &super::Plan, _: &super::Row) -> bool {
         false
     }
-    pub fn lower(_: &super::Plan, _: usize, _: &super::Scope) -> Result<String, String> {
-        Ok("v".into())
+    pub fn lower(p: &super::Plan, _: usize, _: &super::Scope) -> Result<String, String> {
+        Ok(p.text.clone().unwrap_or_else(|| "v".into()))
     }
 }
 mod resource {
@@ -138,6 +142,10 @@ fn emit(op: &str, id: u32, flags: u32, text: &str) {
     println!("{op}\t{id}\t{flags}\t{bytes}");
 }
 fn main() {
+    #[cfg(writers)]
+    if std::env::args().nth(1).as_deref() == Some("generated") {
+        return generated();
+    }
     for base in [0, 1, 3, 7] {
         for extra in [0, 16, 32, 64, 96] {
             run(base + extra, 12);
@@ -146,7 +154,7 @@ fn main() {
     run(8, 0);
     run(128, 0);
 }
-fn run(flags: u32, id: u32) {
+fn reference(flags: u32, id: u32, text: Option<String>) -> (String, Option<String>) {
     let owner = (flags & 1 != 0).then_some(0);
     let row = Row {
         owner,
@@ -156,9 +164,10 @@ fn run(flags: u32, id: u32) {
     };
     let mut tx_constant_derives = BTreeMap::new();
     if flags & 8 != 0 {
-        tx_constant_derives.insert(id, "v".into());
+        tx_constant_derives.insert(id, text.clone().unwrap_or_else(|| "v".into()));
     }
     let p = Plan {
+        text,
         flags,
         derives: vec![row.clone(); 13],
         slots: vec![
@@ -179,13 +188,18 @@ fn run(flags: u32, id: u32) {
     };
     let value = call(&p, id, &Scope::default()).unwrap();
     assert_eq!(value, call(&p, id, &Scope::default()).unwrap());
+    (value, p.facts.derive_functions.into_inner().remove(&id))
+}
+
+fn run(flags: u32, id: u32) {
+    let (value, definition) = reference(flags, id, None);
     emit(
         "call",
         id,
         if flags == 128 { 16 } else { flags & 15 },
         &value,
     );
-    if let Some(def) = p.facts.derive_functions.borrow().get(&id) {
+    if let Some(def) = definition.as_ref() {
         emit("definition", id, flags, def);
     };
 }

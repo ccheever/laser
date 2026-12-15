@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+drafts.lsrk	11	1	and	or	SURVIVED	30	if literal and (dynamic or needs): return 6
+drafts.lsrk	18	1	literal	true	SURVIVED	45	if literal: return 7
+drafts.lsrk	19	1	not stack or not press	false	SURVIVED	49	if not stack or not press:
+drafts.lsrk	20	1	and	or	SURVIVED	30	if query and exact: return 4
+drafts.lsrk	26	1	and	or	SURVIVED	47	return joined and not covered and not dynamic and not split
+drafts.lsrk	39	1	route>=samples.len	false	SURVIVED	46	if route>=samples.len: return -3
+drafts.lsrk	39	1	>=	>	SURVIVED	32	if route>=samples.len: return -3
+drafts.lsrk	63	1	not web_regions_put(edit dst:, edit pos:, s: b",")	true	refused	37	if not web_regions_put(edit dst:, edit pos:, s: b","): return -1
+drafts.lsrk	80	1	or	and	refused	42	if literal and (dynamic or needs!=0): return 6
+drafts.lsrk	111	1	!=	==	refused	46	if offsets.len==0 or offsets[0]!=0 or offsets[offsets.len-1]!=store.len: return -3
+drafts.lsrk	113	1	<	<=	refused	1	for i in 0..<table.len: table[i]=0
+drafts.lsrk	114	1	<	<=	refused	2	for i in 1..<offsets.len:

@@ -80,10 +80,6 @@ fn fetch_word(s, word: Slice[u8], edit r: FetchWork) -> bool:
 		if s[r.at-1]!=word[i]: return false
 	return true
 
-// core-http uses the base 002 name for this helper.
-fn base_quad(s: Slice[u8], at: u32) -> u32:
-	return base_hex4_strict(s:, at:)
-
 // Feed the shared token reader. A failing byte can flush a pending run.
 // Charge the entire emitted chunk before publishing any part of it.
 fn fetch_text(s: Slice[u8], edit r: FetchWork, edit b: Slice[u8], limit: u32, charge: bool) -> u32:

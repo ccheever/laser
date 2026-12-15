@@ -12,7 +12,13 @@ pub fn agent_seed(value: Option<String>) -> Result<f64, String> {
     if n <= u32::MAX as u64 {
         Ok(n as f64)
     } else {
-        Err(format!("{}{:?}", super::message(52), value.unwrap()))
+        let input = value.unwrap();
+        // One ASCII control byte expands to at most six bytes.
+        let mut bytes = vec![0; input.len() * 6 + 96];
+        let len = k::os_seed_message(input.as_bytes(), &mut bytes).unwrap();
+        assert_ne!(len, u32::MAX);
+        bytes.truncate(len as usize);
+        Err(String::from_utf8(bytes).unwrap())
     }
 }
 fn locale(s: &str, fallback: bool) -> String {

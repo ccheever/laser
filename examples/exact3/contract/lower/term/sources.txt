@@ -1,3 +1,5 @@
+vendor/base/libm/integral.lsrk
+vendor/base/libm/remainder.lsrk
 limit.lsrk
 tables.lsrk
 graph.lsrk

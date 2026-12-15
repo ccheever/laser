@@ -1,0 +1,159 @@
+
+fn web_sources_cmp(names: Slice[u8], offsets: Slice[u32], a, b: u32) -> i32:
+	return base_compare(a: names.take(offsets[a+1]).tail(offsets[a]), b: names.take(offsets[b+1]).tail(offsets[b]))
+
+// Next member in stable byte order, retaining its original argument index.
+fn web_sources_next(names: Slice[u8], offsets: Slice[u32], first, count, prev: u32) -> u32:
+	facets fuel
+	var best: u32=4294967295
+	for j in 0..<count:
+		let i=first+j
+		if prev!=4294967295:
+			let cmp=web_sources_cmp(names:, offsets:, a: i, b: prev)
+			if cmp<0 or (cmp==0 and i<=prev): continue
+		if best==4294967295 or web_sources_cmp(names:, offsets:, a: i, b: best)<0: best=i
+	return best
+
+fn web_sources_member(key: Slice[u8], edit tmp: Slice[u8], edit dst: Slice[u8], pos: i64) -> i64:
+	let len=base_quote(s: key, edit dst: tmp)
+	if len<0: return len
+	let end=web_sources_put(edit dst: tmp, n: len, s: b":")
+	if end<0: return end
+	let n=web_sources_quote(edit dst:, n: pos, s: tmp.take(as_u32(end)))
+	return web_sources_put(edit dst:, n:, s: b"+")
+
+// Frame zero is the ordered parameter record. The list callback creates a
+// fresh v. Record children append an index to the parent's expression.
+fn web_sources_encode(rows, fields, offsets: Slice[u32], names: Slice[u8], params: u32, edit expr: Slice[u8], edit tmp: Slice[u8], edit dst: Slice[u8], pos: i64) -> i64:
+	facets fuel
+	var stack: FixedArray[u32,66]=fixed_new()
+	var step: FixedArray[u32,66]=fixed_new()
+	var prior: FixedArray[u32,66]=fixed_new()
+	var start: FixedArray[u32,66]=fixed_new()
+	var end: FixedArray[u32,66]=fixed_new()
+	var d: u32=0
+	if web_sources_put(edit dst: expr, n: 0, s: b"args")<0: return -1
+	end[0]=4
+	var n=pos
+	while true:
+		if n<0: return n
+		var kind: u32=6
+		var count=params
+		var first=fields.len-params
+		var elem: u32=4294967295
+		if d>0:
+			let at=stack[d]*5
+			kind=rows[at]
+			elem=rows[at+1]
+			first=rows[at+2]
+			count=rows[at+3]
+		let j=step[d]
+		let a=start[d]
+		let b=end[d]
+		if kind<=2:
+			if kind==0: n=web_sources_put(edit dst:, n:, s: b"$jsonNumber(")
+			if kind==1: n=web_sources_put(edit dst:, n:, s: b"String(")
+			if kind==2: n=web_sources_put(edit dst:, n:, s: b"JSON.stringify(")
+			n=web_sources_put(edit dst:, n:, s: expr.take(b).tail(a))
+			n=web_sources_put(edit dst:, n:, s: b")")
+		else if kind==3:
+			return -60
+		else if kind==4 or kind==5:
+			if j==0:
+				if kind==4:
+					if elem==4294967295: return -61
+					if rows[elem*5]==4: return -65
+					n=web_sources_put(edit dst:, n:, s: b"(")
+				else:
+					if elem==4294967295: return -63
+					n=web_sources_put(edit dst:, n:, s: b"'['+")
+				n=web_sources_put(edit dst:, n:, s: expr.take(b).tail(a))
+				if d==65: return -66
+				step[d]=1
+				d+=1
+				stack[d]=elem
+				step[d]=0
+				if kind==4:
+					n=web_sources_put(edit dst:, n:, s: b"==null?'null':")
+					start[d]=a
+					end[d]=b
+				else:
+					n=web_sources_put(edit dst:, n:, s: b".map(v=>")
+					if b>=expr.len: return -1
+					expr[b]=118
+					start[d]=b
+					end[d]=b+1
+				continue
+			if kind==4:
+				n=web_sources_put(edit dst:, n:, s: b")")
+			else:
+				n=web_sources_put(edit dst:, n:, s: b").join(',')+']'")
+		else:
+			if j==0:
+				prior[d]=4294967295
+				n=web_sources_put(edit dst:, n:, s: b"'{'+")
+				if count==0: n=web_sources_put(edit dst:, n:, s: b"''")
+			if j<count:
+				if d==65: return -66
+				if j>0: n=web_sources_put(edit dst:, n:, s: b"+','+")
+				let i=web_sources_next(names:, offsets:, first:, count:, prev: prior[d])
+				if i==4294967295: return -3
+				n=web_sources_member(key: names.take(offsets[i+1]).tail(offsets[i]), edit tmp:, edit dst:, pos: n)
+				var size=web_sources_put(edit dst: expr, n: as_i64(b), s: b"[")
+				size=web_sources_number(edit dst: expr, n: size, x: i-first)
+				size=web_sources_put(edit dst: expr, n: size, s: b"]")
+				if size<0: return size
+				prior[d]=i
+				step[d]=j+1
+				d+=1
+				stack[d]=fields[i]
+				start[d]=a
+				end[d]=as_u32(size)
+				step[d]=0
+				continue
+			n=web_sources_put(edit dst:, n:, s: b"+'}'")
+		if d==0: return n
+		d-=1
+	return -3
+
+fn web_sources_close(text: Slice[u8], start: u32) -> u32:
+	facets fuel
+	var i=start
+	while i<text.len:
+		if text[i]==125: return i
+		i+=1
+	return text.len
+
+fn web_sources_template(text, names: Slice[u8], offsets: Slice[u32], params: u32, url: bool, edit dst: Slice[u8], pos: i64) -> i64:
+	facets fuel
+	var n=pos
+	var i: u32=0
+	var start: u32=0
+	let first=offsets.len-1-params
+	while i<text.len:
+		if text[i]!=123:
+			i+=1
+			continue
+		n=web_sources_quote(edit dst:, n:, s: text.take(i).tail(start))
+		i+=1
+		let at=i
+		i=web_sources_close(text:, start: at)
+		if i==text.len: return -68
+		let name=text.take(i).tail(at)
+		if name.len>=7 and name.eq_at(0,b"secret:"): return -70
+		var found=false
+		for j in 0..<params:
+			let index=first+j
+			if web_sources_same(s: name, word: names.take(offsets[index+1]).tail(offsets[index])):
+				found=true
+				if url:
+					n=web_sources_put(edit dst:, n:, s: b"+$encode(args[")
+				else:
+					n=web_sources_put(edit dst:, n:, s: b"+String(args[")
+				n=web_sources_number(edit dst:, n:, x: j)
+				n=web_sources_put(edit dst:, n:, s: b"])+")
+				break
+		if not found: return -69
+		i+=1
+		start=i
+	return web_sources_quote(edit dst:, n:, s: text.tail(start))

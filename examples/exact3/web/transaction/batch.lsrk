@@ -1,0 +1,142 @@
+// Freeze all inputs before formatting. Presence of any eligible keep
+// resource requires the encoded plan, requested only after selection.
+@export_abi
+pub fn web_transaction_keep_requested(rows: Slice[u32], data: Slice[u8]) -> i64:
+	facets fuel
+	if rows.len<2 or rows[1]>(rows.len-2)/3: return -3
+	var kept: Arena[u8]=arena_new(0)
+	for i in 0..<rows[1]:
+		if not kept.push(0): return -1
+	let status=web_keep_indices(m: rows, data:, edit dst: kept.as_mut_slice())
+	if status<0: return status
+	for i in 0..<kept.len:
+		if kept[i]!=0: return 1
+	return 0
+
+fn web_transaction_kept(plan: Slice[u8], edit prefix: Slice[u8]) -> i64:
+	facets fuel
+	if plan.len==0: return 0
+	if prefix.len<15: return -1
+	var none: FixedArray[u32,1]=fixed_new()
+	var n: u32=0
+	if not web_transaction_append(edit dst: prefix, edit used: n, part: b"exact:kept:v1:"): return -1
+	let available=prefix.len-n-1
+	let length=web_keep_digest(m: none.as_slice().take(0), data: plan, edit dst: prefix.tail_mut(n).take_mut(available))
+	if length!=12: return -1
+	prefix[n+12]=58
+	return as_i64(n+13)
+
+// The cache is private to one attempt. A nonempty compiled payload
+// occupies 105 bytes for path and SRI followed by the actual script.
+// A zero length is a negative cache entry. Never publish on refusal.
+fn web_transaction_gather(docs: Slice[u8], ends: Slice[u32], resources: bool, edit tmp: Slice[u8], edit ids: Arena[u32], edit hashes: Arena[u8], edit info: Slice[u32]) -> i64:
+	facets fuel
+	var start: u32=0
+	for i in 0..<ends.len:
+		let stop=ends[i]
+		if stop<start or stop>docs.len: return -3
+		var hash: FixedArray[u8,32]=fixed_new()
+		var row: FixedArray[u32,3]=fixed_new()
+		let result_code=web_transaction_analyze(html: docs.tail(start).take(stop-start), resources:, edit hash: hash.as_mut_slice(), edit info: row.as_mut_slice(), edit tmp:)
+		start=stop
+		if result_code==0 or result_code==-2: continue
+		if result_code<0: return result_code
+		if not ids.push(i): return -1
+		for j in 0..<32:
+			if not hashes.push(hash[j]): return -1
+		for j in 0..<3:
+			info[(ids.len-1)*3+j]=row[j]
+	if start!=docs.len: return -3
+	return as_i64(ids.len)
+
+fn web_transaction_batch_build(raw, kept: Slice[u8], startup, ext, routed: bool, edit tmp: Slice[u8]) -> i64:
+	facets fuel
+	if tmp.len<105: return -1
+	var path: FixedArray[u8,54]=fixed_new()
+	var sri: FixedArray[u8,51]=fixed_new()
+	let length=web_transaction_build_wrap_payload(raw:, kept:, startup:, external: ext, routed:, parameterize: true, edit dst: tmp.tail_mut(105), edit path: path.as_mut_slice(), edit sri: sri.as_mut_slice())
+	if ext:
+		for j in 0..<54: tmp[j]=path[j]
+		for j in 0..<51: tmp[54+j]=sri[j]
+	return length
+
+fn web_transaction_batch_fresh(i: u32, external, tmp, key: Slice[u8], edit starts: Arena[u32], edit sizes: Arena[u32]) -> bool:
+	facets fuel
+	for j in 0..<i:
+		if external[j]!=0 and sizes[j]!=0 and tmp.eq_at(starts[j],key): return false
+	return true
+
+fn web_transaction_batch_write(id, i, owner, size, a, b: u32, ext: bool, html, tmp, external: Slice[u8], edit starts: Arena[u32], edit sizes: Arena[u32], edit rows: Slice[u32], edit dst: Slice[u8], edit used: u32) -> i64:
+	facets fuel
+	let pos=starts[owner]
+	var path_len: u32=0
+	var sri_len: u32=0
+	if ext:
+		path_len=54
+		sri_len=51
+	let key=tmp.tail(pos).take(path_len)
+	let payload=tmp.tail(pos+105).take(size)
+	let length=web_transaction_wrap_document(html:, payload:, path: key, sri: tmp.tail(pos+54).take(sri_len), first: a, end: b, parameterize: true, edit dst: dst.tail_mut(used))
+	if length<0: return length
+	let at: u32=0
+	rows[at]=id
+	rows[at+1]=used
+	rows[at+2]=as_u32(length)
+	rows[at+3]=0
+	used+=as_u32(length)
+	let fresh=ext and owner==i and web_transaction_batch_fresh(i:, external:, tmp:, key:, edit starts:, edit sizes:)
+	if fresh:
+		if not web_transaction_append(edit dst:, edit used:, part: key): return -1
+		if not web_transaction_append(edit dst:, edit used:, part: payload): return -1
+		rows[at+3]=size
+	return 0
+
+// One row per accepted document in input order. Row words are the
+// input index, HTML start, HTML length and optional JS length. For a
+// positive JS length the HTML is followed by a 54-byte key and JS.
+// A second candidate producing the same boot key emits no second file.
+@export_abi
+pub fn web_transaction_lazy_batch(docs: Slice[u8], ends: Slice[u32], resources, routed: bool, plan: Slice[u8], edit info: Slice[u32], edit leaders: Slice[u32], edit rows: Slice[u32], edit dst: Slice[u8], edit tmp: Slice[u8]) -> i64:
+	facets fuel
+	var ids: Arena[u32]=arena_new(0)
+	var hashes: Arena[u8]=arena_new(0)
+	if ends.len>info.len/3 or ends.len>leaders.len: return -1
+	let count=web_transaction_gather(docs:, ends:, resources:, edit tmp:, edit ids:, edit hashes:, edit info:)
+	if count<=0: return count
+	if ids.len>rows.len/4: return -1
+	var external: Arena[u8]=arena_new(0)
+	var starts: Arena[u32]=arena_new(0)
+	var sizes: Arena[u32]=arena_new(0)
+	for i in 0..<ids.len:
+		if not external.push(0): return -1
+		if not starts.push(0) or not sizes.push(0): return -1
+	let grouped=web_transaction_maybe_wrap_documents(hashes: hashes.as_slice(), info: info.take(ids.len*3), edit leaders:, edit external: external.as_mut_slice())
+	if grouped!=count: return -3
+	var prefix: FixedArray[u8,27]=fixed_new()
+	let keep=web_transaction_kept(plan:, edit prefix: prefix.as_mut_slice())
+	if keep<0: return keep
+	var cursor: u32=0
+	var used: u32=0
+	var written: u32=0
+	for i in 0..<ids.len:
+		let id=ids[i]
+		var start: u32=0
+		if id!=0: start=ends[id-1]
+		let html=docs.tail(start).take(ends[id]-start)
+		let a=info[i*3]
+		let b=info[i*3+1]
+		let owner=leaders[i]
+		let ext=external[i]!=0
+		if owner==i:
+			let length=web_transaction_batch_build(raw: html.tail(a).take(b-a), kept: prefix.as_slice().take(as_u32(keep)), startup: info[i*3+2]!=0, ext:, routed:, edit tmp: tmp.tail_mut(cursor))
+			if length<0: return length
+			if length==0: continue
+			starts[i]=cursor
+			sizes[i]=as_u32(length)
+			cursor+=105+as_u32(length)
+		let size=sizes[owner]
+		if size==0: continue
+		let status=web_transaction_batch_write(id:, i:, owner:, size:, a:, b:, ext:, html:, tmp:, external: external.as_slice(), edit starts:, edit sizes:, edit rows: rows.tail_mut(written*4), edit dst:, edit used:)
+		if status!=0: return status
+		written+=1
+	return as_i64(written)

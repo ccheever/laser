@@ -1,0 +1,117 @@
+// Borrow the plan decoder's opcode and first operand in alternating
+// u64 words. A gate is valid only for the exact two-instruction shape.
+@export_abi
+pub fn web_transaction_timer_slot(action, gate: Slice[u64], slots: u32) -> i64:
+	facets fuel
+	if gate.len!=4 or gate[0]!=6 or gate[2]!=40 or gate[1]>=as_u64(slots): return -1
+	if action.len%2!=0: return -1
+	for i in 0..<action.len/2:
+		if action[i*2]==33 and action[i*2+1]==0: return -1
+	return as_i64(gate[1])
+
+@export_abi
+pub fn web_transaction_timer_cold_off(init: Slice[u64]) -> bool:
+	return init.len==4 and init[0]==1 and init[1]==0 and init[2]==40
+
+@export_abi
+pub fn web_transaction_non_link(action: Slice[u64], writes: Slice[u32], router: u32) -> bool:
+	facets fuel
+	if action.len%2!=0: return false
+	for i in 0..<writes.len:
+		if writes[i]==router: return false
+	for i in 0..<action.len/2:
+		let op=action[i*2]
+		let arg=action[i*2+1]
+		if op==34 and (arg&4294967295)==as_u64(router): return false
+		let verb=arg&255
+		if op==33 and verb>=8 and verb<=14: return false
+	return true
+
+fn web_transaction_effect(call: u64) -> bool:
+	let id=call&255
+	return id==0 or id==19 or id==31 or id==32 or (id>=42 and id<=44) or (id>=59 and id<=61)
+
+// Zero is impure, one is pure, two requires a route-name projection
+// proof on the original instruction streams. Constant derives have a
+// different local-load rule from static row expressions.
+@export_abi
+pub fn web_transaction_expr_pure_static(ops: Slice[u64], constant, local_item, selected, has_router: bool, router: u32) -> u32:
+	facets fuel
+	if ops.len%2!=0: return 0
+	var result_code: u32=1
+	for i in 0..<ops.len/2:
+		let op=ops[i*2]
+		let arg=ops[i*2+1]
+		if op==6:
+			if constant or not selected or not has_router or arg!=as_u64(router): return 0
+			result_code=2
+		if op==8 or (op>=42 and op<=45) or (op>=50 and op<=60): return 0
+		if constant:
+			if op==9 or op==10 or op==11: return 0
+		else if not local_item and (op==10 or op==11 or op==47): return 0
+		if op==33 and web_transaction_effect(arg): return 0
+	return result_code
+
+// Each body has an exclusive word end. Body zero is the requested
+// expression. Derive d lives at d+1. The work list marks bodies on entry
+// so a diamond or a cycle visits each one at most once.
+@export_abi
+pub fn web_transaction_route_name(ops: Slice[u64], ends: Slice[u32], router: u64) -> i32:
+	facets fuel
+	if ends.len==0 or ends[ends.len-1]!=ops.len: return -3
+	var seen: Arena[u8]=arena_new(0)
+	var pending: Arena[u32]=arena_new(0)
+	var prev: u32=0
+	for i in 0..<ends.len:
+		if ends[i]<prev or ends[i]%2!=0: return -3
+		prev=ends[i]
+		if not seen.push(0): return -1
+	if not pending.push(0): return -1
+	var cursor: u32=0
+	while cursor<pending.len:
+		let body=pending[cursor]
+		cursor+=1
+		let end=ends[body]
+		var i: u32=0
+		if body!=0: i=ends[body-1]
+		while i<end:
+			let op=ops[i]
+			let arg=ops[i+1]
+			i+=2
+			if op==6 and arg==router:
+				if end-i<4 or ops[i]!=33 or ops[i+1]!=16 or ops[i+2]!=12 or ops[i+3]!=1: return 0
+				i+=4
+			if op==7:
+				if arg>=as_u64(ends.len-1): return -3
+				let d=as_u32(arg)+1
+				let a=ends[d-1]
+				if i<end and ops[i]==12 and ops[i+1]==1 and ends[d]-a>=6:
+					if ops[a]==6 and ops[a+1]==router and ops[a+2]==33 and ops[a+3]==16 and ops[a+4]==40: continue
+				if seen[d]==0:
+					seen[d]=1
+					if not pending.push(d): return -1
+	return 1
+
+// One active walk shares visited bodies. Preserve its ordering by
+// returning the next roots in discovery order for a fresh batch.
+// Zero in pairs means unresolved. Every resolved send sets a fetch bit.
+@export_abi
+pub fn web_transaction_route_mutations(sends, names: Slice[u32], edit mutations: Slice[u8], edit fetches: Slice[u8], edit pairs: Slice[u32], edit pending: Slice[u32]) -> i64:
+	facets fuel
+	if sends.len%2!=0: return -3
+	if pairs.len<mutations.len or fetches.len<names.len or pending.len<mutations.len: return -1
+	for i in 0..<sends.len/2:
+		if sends[2*i]>=mutations.len: return -3
+	var n: u32=0
+	for i in 0..<sends.len/2:
+		let m=sends[2*i]
+		for j in 0..<names.len:
+			if names[j]==sends[2*i+1]:
+				fetches[j]=1
+				pairs[m]=j+1
+				break
+		if mutations[m]==0:
+			mutations[m]=1
+			pending[n]=m
+			n+=1
+	return as_i64(n)

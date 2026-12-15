@@ -1,0 +1,42 @@
+// Hash count limits, Str and Shared guards a kmutate fault survived.
+// The Rust hasher cannot reach a count near 2^64; K keeps its count and
+// returns the state unchanged there, and refuses non-UTF-8 text.
+@export_abi
+pub fn test_gd_km_sip_count_limits() -> bool:
+	var v=gd_hasher()
+	v.count=18446744073709551612
+	let w=gd_word(v:, word: 1, rounds: 1)
+	if w.count!=v.count: return false
+	v.count=18446744073709551607
+	if gd_word(v:, word: 1, rounds: 1).count!=18446744073709551615: return false
+	v.count=18446744073709551614
+	let same=gd_hash_raw(v:, data: b"abcd", rounds: 1)
+	if same.count!=v.count or same.a!=v.a or same.tail!=v.tail: return false
+	let one=gd_hash_raw(v:, data: b"a", rounds: 1)
+	if one.count!=18446744073709551615: return false
+	let start=gd_hasher()
+	let bad=gd_hash_str(v: start, data: b"\xff", rounds: 1)
+	if bad.count!=0 or bad.a!=start.a: return false
+	return gd_hash_str(v: start, data: b"a", rounds: 1).count==9
+
+@export_abi
+pub fn test_gd_km_fixed_str_limits() -> bool:
+	var dst: FixedArray[u8, 255]=fixed_new()
+	let fits=gd_fixed_str(edit dst: dst.as_mut_slice(), src: b"a")
+	if fits.code!=0 or fits.pos!=1 or dst.at(0)!=97: return false
+	var wide: FixedArray[u8, 256]=fixed_new()
+	let over=gd_fixed_str(edit dst: wide.as_mut_slice(), src: b"a")
+	if over.code!=6 or over.at!=256 or over.why!=1: return false
+	let text=gd_fixed_str(edit dst: dst.as_mut_slice(), src: b"\xc3")
+	return text.code==2 and text.why==4 and dst.at(0)==97
+
+@export_abi
+pub fn test_gd_km_shared_slots() -> bool:
+	var pool: FixedArray[u64, 6]=fixed_new()
+	let a=gd_shared(edit pool: pool.as_mut_slice(), value: 11)
+	let b=gd_shared(edit pool: pool.as_mut_slice(), value: 12)
+	if a==0 or b==0 or as_u32(a)==as_u32(b) or pool.at(2)!=11 or pool.at(5)!=12: return false
+	if gd_shared(edit pool: pool.as_mut_slice(), value: 13)!=0: return false
+	if not gd_release(edit pool: pool.as_mut_slice(), token: a): return false
+	if gd_release(edit pool: pool.as_mut_slice(), token: a) or pool.at(0)!=0: return false
+	return gd_release(edit pool: pool.as_mut_slice(), token: b) and pool.at(3)==0

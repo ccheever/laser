@@ -1,6 +1,6 @@
 {
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "passed": false,
   "groups_checked": false,
   "replay": true,
@@ -56,7 +56,10 @@
       "core/slots.lsrk",
       "core/retire.lsrk",
       "core/loans.lsrk",
+      "core/accepted.lsrk",
+      "core/counters.lsrk",
       "core/map.lsrk",
+      "core/owners.lsrk",
       "lengths/vendor/base/005/libm/selection.lsrk",
       "lengths/vendor/base/005/libm/integral.lsrk",
       "lengths/vendor/base/005/libm/fused.lsrk",
@@ -156,14 +159,14 @@
     ],
     "targets": {
       "native64": {
-        "approved": 7493,
-        "total": 13045,
-        "residual": 5552
+        "approved": 7554,
+        "total": 13143,
+        "residual": 5589
       },
       "wasm32": {
-        "approved": 7493,
-        "total": 13045,
-        "residual": 5552
+        "approved": 7554,
+        "total": 13143,
+        "residual": 5589
       }
     },
     "base": {
@@ -194,8 +197,8 @@
           "006"
         ],
         "text/vendor/base/text.lsrk": [
-          "001",
-          "002"
+          "005",
+          "006"
         ],
         "tree/vendor/base/002/text.lsrk": [
           "001",
@@ -233,26 +236,26 @@
         },
         "2": {
           "partial": {
-            "files": 3,
-            "lines": 2878
+            "files": 5,
+            "lines": 3918
           },
           "replayed": {
-            "files": 2,
-            "lines": 674
+            "files": 3,
+            "lines": 907
           }
         },
         "3": {
           "complete": {
-            "files": 38,
-            "lines": 13400
+            "files": 36,
+            "lines": 12360
           },
           "partial": {
             "files": 7,
             "lines": 6115
           },
           "replayed": {
-            "files": 9,
-            "lines": 2296
+            "files": 8,
+            "lines": 2063
           }
         }
       },
@@ -362,8 +365,8 @@
           3
         ],
         "layout/api/src/lines.rs": [
-          "complete",
-          3
+          "partial",
+          2
         ],
         "layout/api/src/pages.rs": [
           "partial",
@@ -398,8 +401,8 @@
           3
         ],
         "layout/api/src/shaper.rs": [
-          "complete",
-          3
+          "partial",
+          2
         ],
         "layout/api/src/space.rs": [
           "complete",
@@ -475,7 +478,7 @@
         ],
         "layout/api/tests/line_records.rs": [
           "replayed",
-          3
+          2
         ],
         "layout/api/tests/paid_by_use.rs": [
           "replayed",
@@ -504,21 +507,35 @@
       }
     },
     "failed_groups": [],
-    "symbols": 2604,
-    "sha256": "d958a5631ee88e69de20f024c94c59a65c0596445211d0f006dee69be4bf3c31",
+    "symbols": 2627,
+    "sha256": "e276e361d2367e76d1de96870ef9da3bf5949c5c6fb25dd71bb6ff5b0fd7a89e",
+    "record_module": {
+      "path": "fields.lsrk",
+      "records": 130,
+      "sha256": "3bcc622d443397b2b94882a2d0dceed10be8b280ad045f7da8e2447eaa8094e3"
+    },
     "commands": [
       "laser verify combined.lsrk --target={native64,wasm32} --lean --json",
       "laser build combined.lsrk --target=native64 --release --lean --static-lib libcombined.a --json",
       "laser build combined.lsrk --target=wasm32 --release --lean -o combined.wasm --json",
       "node oracle/product.mjs combined.wasm",
+      "node oracle/accepted.mjs combined.wasm typed.bin",
       "laser test peers.lsrk --target=native64 --json"
     ],
+    "accepted_roots": {
+      "calls": 29,
+      "row_bytes": 12,
+      "counter_calls": 14,
+      "stock_rows": 1914,
+      "owner_rows": 294,
+      "sha256": "645058da35087609948f1ee3f43ff47b4f3e49089496a78c703a24e5b1d68891"
+    },
     "unit_product": "core/product.lsrk",
     "wasm": {
       "products": 66112,
       "imports": 0,
-      "exports": 1777,
-      "bytes": 815970,
+      "exports": 310,
+      "bytes": 368803,
       "clang_flags": [
         "-mbulk-memory"
       ]
@@ -538,7 +555,7 @@
     }
   },
   "joined_passed": true,
-  "source_revision": "92d1e740119fa9004377eda8ea5542d24143ef01",
+  "source_revision": "597d769896ee7e689d04fcab819e71a271cb143d",
   "host": {
     "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
     "machine": "x86_64",

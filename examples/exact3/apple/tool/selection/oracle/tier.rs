@@ -14,7 +14,7 @@ fn tier_record(p:&Plan, accepted:Option<&[u32]>) {
     if accepted.is_none() && p.nodes.len() < 60 { glyph_record(p); }
     let (rows,pool)=views::display(p);
     let (parents,boundaries)=views::vector_edges(p);
-    let roots=accepted.map(|a|a.to_vec()).unwrap_or_else(||views::lowered(p));
+    let roots=accepted.map(|a|a.to_vec()).unwrap_or_else(||svg_roots(p));
     let (mask,promotions,needs)=if accepted.is_some() {
         let mask=at_stamp::walk(p,&roots);
         let v=exact_core_plan::tier2_text_promotions(p,&mask);
@@ -32,6 +32,7 @@ fn tier_record(p:&Plan, accepted:Option<&[u32]>) {
 fn tier_cases(bound:&Plan) {
     use exact_plan::{BindingsRow,NodesId,Code};
     include!("at_tier_inputs.in");
+    svg_cases();
     for app in ["hello","notes","caltrain","tier2-text","shop"] {
         let plan=contract::compile_path(&exact_apple_tool::root().join(format!("apps/{app}/app.contract"))).unwrap();
         tier_record(&plan,None);

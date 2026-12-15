@@ -14,14 +14,21 @@ package=root/'engine/core-engine'
 src=package/'src'
 for name in ['state.rs','clock_arm.rs']:
     shutil.copyfile(rust/'engine/core-engine/src'/name,src/name)
+# The lead installs product before state. Leave product on Rust here
+# while presenting the same import and dependency slots to state().
+lib=src/'lib.rs'
+original='use viewport::{after, layout_refusal, release_room, sample};'
+assert lib.read_text().count(original)==1
+lib.write_text(lib.read_text().replace(original,
+    'use viewport::{after, layout_refusal, release_room};\nuse viewport::sample;'))
+manifest=package/'Cargo.toml'
+manifest.write_bytes((rust/'engine/core-engine/Cargo.toml').read_bytes())
 # Apply the lead's exact carrier and grant transforms to fresh copies.
 subprocess.run([sys.executable,'-B','-c',
     'import sys;sys.path.insert(0,"oracle");from adapter.groups import state;'
     'from pathlib import Path;state(Path(sys.argv[1]))',str(src)],cwd='..',check=True)
-manifest=package/'Cargo.toml'
-manifest.write_text(manifest.read_text().replace('state-k={path="state-k"}',
-    'ce-bindings={package="state-k",path="state-k"}'))
-lib=src/'lib.rs'
+manifest.write_text(manifest.read_text().replace('[dependencies]',
+    '[dependencies]\nce-bindings={package="state-k",path="state-k"}',1))
 code=lib.read_text()
 for needle,replacement in [('use alloc::collections::VecDeque;',Path('../oracle/adapter/queue.rs').read_text()),
         ('queue: VecDeque<QueuedInput>', 'queue: InputQueue'), ('queue: VecDeque::new()', 'queue: InputQueue::new()')]:

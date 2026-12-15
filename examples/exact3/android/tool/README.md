@@ -41,7 +41,7 @@ Inputs are borrowed synchronously. Indices are u32 and byte counts are u64. Text
 * K orders APK inspection, chooses all inspection arguments, checks Android manifest attributes and signing reports, sorts export diagnostics and implements selected symbol policies and vector record aliases. Rust retains the full hybrid scan, decoded plan, IBC verification, canonical bake, external tools and portions of the diagnostics.
 * K selects build stages, SDK and Gradle probes, delivery requests, product text and command dispatch. It generates the base Activity and manifest, invokes the vendored manifest merger, reads ledger tables, checks ceilings, digests provider bytes, quotes Kotlin literals and checks certain resource and pin rules. Rust retains the host handles, temporary directory lifetime, subprocesses, bootstrap verification, receipt storage and provider graph. Embedded Python still inspects archives.
 * The test fixture uses the shared experimental Ed25519 signer on the public seed in the original tests. It constructs the signed root and escaped bootstrap document in K. The signer is variable-time and restricted to public test inputs. Production bootstrap verification is still Rust.
-* K borrows caller arrays. The caller drops them after the call or keeps backing storage across a pending effect. Working arrays may be dirty on failure. Treat only the status, associated error details and explicitly reported output prefix as published. Validated string offsets refer to the documented input or output buffer. A u32 length limit applies to each slice. Oversized or exhausted inputs have no end-to-end compatibility claim.
+* K borrows caller arrays. The caller drops them after the call or keeps backing storage across a pending effect. Working arrays may be dirty on failure. Treat only the status, associated error details and explicitly reported output prefix as published. Validated string offsets refer to the documented input or output buffer. A u32 length limit applies to each slice. APK measurement is exempt: past 4 GiB the adapter lends K the payload below the central directory and the directory itself, both bounded by ZIP32 offsets, and K measures them (`at_footer`, `at_measure_parts`). Text checks (`attribute`, `launchable`, `native_extraction`, `no_driver`, `exports`) on text of 4 GiB or more still panic where Rust answers; `coverage.csv` names this remainder and keeps `verify.rs` partial.
 
 ## Reproduce
 
@@ -54,26 +54,19 @@ Export LASER, LASER_LEAN_CHECK, K_PIN, EXACT3_PIN, CARGO_TARGET_DIR, LASER_CACHE
 | `./check.sh local` | Replay committed cases under laser test. |
 | `./check.sh mutant` | Isolated replay suitable for kmutate in a copy of the crate. |
 | `./check.sh compare` | Check both native Rust oracles against K and the committed vectors. Print the measured generator counts. |
+| `./check.sh wiring` | Stage the mixed crate, run the unmodified Cargo suite with each K entry traced, require every K entry the staged adapter names to be called or listed in `oracle/rung3-unreached.tsv`, and require the suite to fail when each called entry alone is skipped. The full command runs this after the mixed suite. |
 | `./check.sh controls` | Run the extra native early-return checks in isolation. The full command also runs these after the original million-input comparisons. |
 | `./check.sh bench` | Print raw paired world-stem samples and record elapsed nanoseconds and process peak RSS in oracle/bench.json. |
-| `./check.sh sdk` | After the full check, run the two normally ignored aapt2 library tests in both recorded binaries. Requires ANDROID_HOME with build-tools 37.0.0 and platform 36 and JAVA_HOME with javap and javac. Writes oracle/sdk.json. |
+| `./check.sh sdk` | After the full check, run the normally ignored tests that need only the SDK and a JDK (two aapt2 library tests and the Reference APK build with module manifests) in both recorded binaries, trace the K entries they reach in the staged binaries, and require each listed unreached entry they reach to fail them when skipped. Requires ANDROID_HOME with build-tools 37.0.0 and platform 36 and JAVA_HOME with javap and javac. Writes oracle/sdk.json. |
 
 The full command exits 1 after recording the two failing Cargo runs. Both hit `probe_schedule::ignored_probes_are_scheduled`. The loop definition appends feature flags to a command the Rust fixture expects to end immediately after its package name. Raw logs stay under CARGO_TARGET_DIR/android-tool. No check edits a test to accommodate this failure.
 
 The public oracle links the original Cargo library. Private comparisons compile extracted bodies and test constructors with increased visibility in scratch. The overlay preserves test files and replaces selected implementations at run time. See [research](research.md) for limitations, the [paired samples](oracle/bench.json) and the [surviving mutations](mutation-survivors.tsv).
 
-## Focused mutation checks
+## Mutation sweep
 
-For each row in the table use `kmutate FILE --root . --run 'python3 -B oracle/sample.py GROUP'`. Run inside the same environment as the full check. The driver reads the joined program and committed inputs in the copy, builds a Lean-checked Wasm module and runs the tests with Node. The signed fixture also probes the last byte needed for the JSON suffix. The archived reports are under [oracle/mutations/full](oracle/mutations/full/).
+Every implementation file is swept with no sample limit: `kmutate FILE --root . --max 100000 --run 'python3 -B oracle/sample.py GROUP'` in a frozen copy of this directory. The driver joins the K in the copy with the committed vectors and K tests, builds Lean-checked wasm32 and runs every test with Node. Groups: `verify`, `manifest` and `symbols` for those files, `gradle` for `native_views/gradle.lsrk`, `fixture` for `delivery_fixture.lsrk`, and the file stem for every other file. Reports are in [oracle/mutations/sweep](oracle/mutations/sweep/). Each survivor is listed in [mutation-survivors.tsv](mutation-survivors.tsv) with why the changed program is the same program, or with the test outside the replay that refuses it.
 
-| FILE | GROUP |
-|---|---|
-| activity.lsrk | activity |
-| native_views/gradle.lsrk | gradle |
-| delivery_fixture.lsrk | fixture |
-| verify.lsrk | verify |
-| manifest.lsrk | manifest |
-| symbols.lsrk | symbols |
-| tool.lsrk | tool |
+The committed corpus includes table vectors (`oracle/zip.rs`, `oracle/texts.rs`): a fixture APK and ELF with each byte near a ZIP or ELF structure flipped twelve ways, and the aapt2 tree, badging dump, apksigner report and symbol listings with each of a set of snippets inserted at every offset. Each record holds Rust's answers, and one K test replays a chunk of records (`tv_*` in `oracle/verify.lsrk`).
 
 The 1,691 local K implementation lines exclude all 469 vendored sources. The harness adds 2,252 Rust lines, 553 Python lines, 350 K test lines, 13 JavaScript lines and seven shell lines. Adapter scaffolding adds 1,058 Rust lines and 176 Python lines. Generated code stays in the configured scratch directory.

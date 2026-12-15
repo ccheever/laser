@@ -101,7 +101,11 @@ fn cd_poll_value(row: CdPoll, types, fields: Slice[u32], names: Slice[u8], edit 
 		if cd_eq(a: name, b: b"interrupted"):
 			if not cd_bool(edit dst:, edit w:, kind:, value: false): return cd_write_failure(w)
 			continue
-		if cd_eq(a: name, b: b"samples") and (kind!=5 or types[ty*6+2]==CD_NONE): return 0
+		if cd_eq(a: name, b: b"samples"):
+			if kind!=5 or types[ty*6+2]==CD_NONE: return 0
+			if not ce_byte(edit dst:, edit w:, b: 6): return cd_write_failure(w)
+			if not ce_word(edit dst:, edit w:, u: 0): return cd_write_failure(w)
+			continue
 		var value=0.0
 		if cd_eq(a: name, b: b"timestamp"):
 			value=f64_from_bits(row.timestamp)
@@ -110,7 +114,7 @@ fn cd_poll_value(row: CdPoll, types, fields: Slice[u32], names: Slice[u8], edit 
 		else if cd_eq(a: name, b: b"sequence"):
 			value=cd_unsigned(row.seq)
 		else if not cd_eq(a: name, b: b"dropped"):
-			let n=cd_decode_tree(s: b"", tree: empty, types:, fields:, names:, root: ty, absent: true, strict: false, overlay: CD_NONE, offset: w.pos, edit dst:)
+			let n=cd_decode_tree(s: b"", tree: empty, types:, fields:, names:, root: ty, absent: true, strict: false, conform: true, overlay: CD_NONE, offset: w.pos, edit dst:)
 			if n==0 or n==CE_SPACE: return n
 			w.pos=n
 			continue

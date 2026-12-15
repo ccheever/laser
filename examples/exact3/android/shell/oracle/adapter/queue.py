@@ -50,4 +50,18 @@ def patch(data,adapter,replace):
     for idx,pat in enumerate(['Input::Pointer(sample)','Input::Key(sample)','Input::PadButton(mut sample)','Input::PadAxis(mut sample)','Input::PadRemoved { device, at_ns }'],1):
         part=part.replace('            '+pat+' ',f'            ({idx},{pat}) ')
     part=part.replace('Input::Cancel { at_ns } if self.held_pointers != 0 =>','(6|7,Input::Cancel { at_ns }) =>').replace('if fresh {','if action==7 {')
-    return data[:i]+part+data[j:]
+    data=data[:i]+part+data[j:]
+    data=data.replace('pointers: [Option<PointerSample>; POINTER_IDS],','contacts: Contacts,')
+    data=data.replace('    held_pointers: usize,','').replace('    last_removal_ns: u64,','')
+    data=data.replace('self.pointers = [None; POINTER_IDS];','self.contacts.reset();')
+    data=data.replace('self.held_pointers = 0;', '').replace('self.held_pointers += 1;', '').replace('self.held_pointers -= 1;', '')
+    data=data.replace('u32::try_from(self.held_pointers).unwrap()', 'self.contacts.held()')
+    data=data.replace('self.last_removal_ns = at_ns;', 'self.contacts.removed(at_ns);')
+    data=data.replace('self.last_removal_ns', 'self.contacts.0[1]')
+    data=data.replace('self.pointers[id] = Some(sample);', 'self.contacts.write(id, sample);')
+    data=data.replace('self.pointers[id] = None;', 'self.contacts.end(id);')
+    data=data.replace('self.pointers[id]', 'self.contacts.read(id)')
+    # Preserve the deliberate linear scan used by the original cost test.
+    data=data.replace('inputs\n                .pointers\n                .iter()', '(0..POINTER_IDS).map(|i|inputs.contacts.read(i))')
+    data=data.replace('.and_then(|(_, held)| *held)', '.and_then(|(_, held)| held)')
+    return data+'\n' +(adapter/'pointers.rs').read_text()

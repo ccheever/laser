@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/scenario/examples/scenario_drive_wasm.rs,53,example,complete,3,example.lsrk,"K initializes and increments Count, encodes the fixture and exports byte lookup. Core supplies resource registration and borrowing."
-game/scenario/src/drive.rs,301,src,complete,3,drive.lsrk plan.lsrk,"K owns Drive framing, windowed decoding, offsets, refusals, planning, histories and execution order. Rust supplies storage, Sim, nested InputEvent and game argument codecs, and the original public Data traits."
-game/scenario/src/feedback.rs,191,src,complete,3,feedback.lsrk,"K allocates cause slots, stores indexed rows, orders channels and resolves UTF-8 wildcard policies. Host supplies opaque Ord comparisons and backing."
+game/scenario/src/drive.rs,301,src,partial,2,drive.lsrk plan.lsrk,"K plans ticks and pin prefixes, encodes Drive::encode, decodes both scenario entry points and schedules histories. Rust retains derived Data for Drive, DriveInput, DrivePin and DriveHash, generic schema evolution, nested core event codecs, backing and Sim."
+game/scenario/src/feedback.rs,191,src,complete,3,feedback.lsrk,"K owns AVL search, insertion, rotations, response buckets, channel masks, policy and Debug names and order. Rust lends typed event and bucket storage, Cause comparisons and the caller’s Debug formatter."
 game/scenario/src/lib.rs,43,src,untouched,0,,"Rust module declarations, cfg gates and reexports only. Still requires the Rust facade."
 game/scenario/src/program.rs,61,src,complete,3,program.lsrk,"K parses modes and owns request order, progress, diagnostic composition and exit status. Rust supplies OS strings, paths, file and console IO, underlying errors and game effects."
 game/scenario/src/report.rs,447,src,partial,2,report.lsrk,"K owns header and row storage, atomic publication, counts, verdict, journal tick, rendering and platform evidence. Public mutable typed collections remain in Rust."

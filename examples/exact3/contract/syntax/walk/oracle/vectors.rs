@@ -45,12 +45,16 @@ fn id<T>(refs: &std::collections::BTreeMap<u32, &T>, needle: &T) -> u32 {
         .unwrap()
         .0
 }
+// One unused list and row first, so no projected tree uses ID 0 and an
+// index scaled by a wrong factor reads a different entry.
+fn pad(p: &mut Shared) {
+    p.d.list(vec![]);
+    p.d.row(0, 0, &[]);
+}
 fn view(ns: &[Node]) {
-    let mut p = Shared {
-        deep: true,
-        ..Default::default()
-    };
-    let root = p.nodes(ns);
+    let mut p = Shared::default();
+    pad(&mut p);
+    let root = p.deep_nodes(ns);
     head(&p);
     query(
         5,
@@ -87,11 +91,9 @@ fn view(ns: &[Node]) {
     println!();
 }
 fn expr(e: &Expr) {
-    let mut p = Shared {
-        deep: true,
-        ..Default::default()
-    };
-    let root = p.rootexpr(e);
+    let mut p = Shared::default();
+    pad(&mut p);
+    let root = p.deep_expr(e);
     head(&p);
     query(6, root, false, e.walk().map(|v| id(&p.exprs, v)).collect());
     for (&i, &child) in &p.exprs {
