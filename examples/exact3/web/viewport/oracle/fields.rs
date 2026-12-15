@@ -25,6 +25,18 @@ fn main() {
         names.push(s);
     }
     if std::env::args().len() == 1 {
+        // Keep the paired timing corpus stable. Exercise both sides of
+        // every exact length guard in the differential replay.
+        for name in names[..6].to_vec() {
+            names.push(name[..name.len()-1].to_vec());
+            for suffix in [b's', b' ', 0, 255] {
+                let mut longer=name.clone();
+                longer.push(suffix);
+                names.push(longer);
+            }
+        }
+        names.push(b" devicePosture".to_vec());
+        names.push(b"device\xc3Posture".to_vec());
         for s in names {
             println!("{}\t{}", s.iter().map(|b| format!("{b:02x}")).collect::<String>(), reference(&s));
         }

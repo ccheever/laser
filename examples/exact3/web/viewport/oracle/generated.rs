@@ -10,7 +10,12 @@ fn main(){
     for i in 0..1_000_000u32{
         seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
         let mut bytes=fields[(seed%6) as usize].as_bytes().to_vec();
-        if seed&7!=0 {
+        if i==0 {
+            bytes=b"devicePosture".repeat(5000);
+        } else if i%5==0 {
+            bytes.push((seed>>24) as u8);
+            if i%19==0 {bytes.extend_from_slice(fields[(i%6) as usize].as_bytes());}
+        } else if seed&7!=0 {
             let j=(seed>>8) as usize%bytes.len();
             bytes[j]=i as u8;
             if seed&16!=0{bytes.truncate(j+1)}
