@@ -206,3 +206,12 @@ on the same band-index workload give Rust 6.227 ms and K 10.191 ms.
 The median paired increase was 63.1%, range 49.7% to 80.6%. Rust control
 pairs ranged from -0.9% to +13.4%. Median process RSS was 2,768,896
 bytes for Rust and 2,736,128 for K. These supersede the initial baseline.
+
+The lead added a local length resolver in geometry/resolution.lsrk for
+the missing API resolve_length, stretch, calc and signed sides. It uses
+the API percentage and aspect ratio code and Lu arithmetic unchanged.
+A bounded iterative stack evaluates the reference's 64-node prefix trees.
+The scratch API exposes authored percentage words, aspect components and
+a borrowed calc table. No private state is inferred from Rust memory.
+The initial Wasm check matched 10,249 distinct sizing cases, including
+seed 0x9e5124. This alone does not raise coverage.
