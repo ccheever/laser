@@ -1,0 +1,153 @@
+{
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "landed": [
+    "embed",
+    "chunks",
+    "sanitize",
+    "facts",
+    "images",
+    "styles",
+    "draw",
+    "records",
+    "modes",
+    "edits"
+  ],
+  "checks": {
+    "inventory": 0,
+    "interfaces": 0,
+    "joined": 0
+  },
+  "joined": {
+    "sources": [
+      "records/vendor/diag/record.lsrk",
+      "records/vendor/diag/text.lsrk",
+      "records/vendor/diag/types.lsrk",
+      "records/vendor/host/writer.lsrk",
+      "records/vendor/op/envelope.lsrk",
+      "records/vendor/op/records.lsrk",
+      "sanitize/vendor/base/ascii.lsrk",
+      "chunks/vendor/base/codec.lsrk",
+      "edits/vendor/base/fields.lsrk",
+      "edits/vendor/base/radix.lsrk",
+      "edits/vendor/base/number.lsrk",
+      "edits/vendor/syntax/shared.lsrk",
+      "edits/vendor/syntax/lex/grammar_table.lsrk",
+      "edits/vendor/syntax/lex/text.lsrk",
+      "edits/vendor/syntax/lex/lib.lsrk",
+      "edits/vendor/syntax/lex/lex_raw.lsrk",
+      "edits/vendor/syntax/lex/literals.lsrk",
+      "edits/vendor/syntax/lex/rows.lsrk",
+      "edits/vendor/syntax/lex/cook.lsrk",
+      "edits/vendor/syntax/lex/lexer.lsrk",
+      "sanitize/vendor/contract/shared.lsrk",
+      "sanitize/vendor/contract/url.lsrk",
+      "embed/route_embed.lsrk",
+      "embed/windows.lsrk",
+      "chunks/chunk_api.lsrk",
+      "chunks/chunk_documents.lsrk",
+      "chunks/chunk_policy.lsrk",
+      "sanitize/sanitize.lsrk",
+      "facts/vendor/base/006/text.lsrk",
+      "facts/vendor/plan/types.lsrk",
+      "facts/vendor/plan/entry.lsrk",
+      "facts/vendor/plan/reader.lsrk",
+      "facts/vendor/plan/writer.lsrk",
+      "facts/vendor/plan/code/layout.lsrk",
+      "facts/vendor/plan/code/decode.lsrk",
+      "facts/vendor/plan/values/slots.lsrk",
+      "facts/vendor/plan/values/scalar.lsrk",
+      "facts/vendor/plan/values/shared.lsrk",
+      "facts/vendor/plan/values/text.lsrk",
+      "facts/vendor/plan/values/value.lsrk",
+      "facts/baked_arms.lsrk",
+      "facts/plan.lsrk",
+      "facts/vendor/base/006/pull.lsrk",
+      "facts/vendor/base/006/json.lsrk",
+      "facts/list_maximum.lsrk",
+      "images/imports.lsrk",
+      "images/bytes.lsrk",
+      "images/img_dims.lsrk",
+      "images/paths.lsrk",
+      "images/media.lsrk",
+      "styles/escape.lsrk",
+      "draw/bytes.lsrk",
+      "draw/turn.lsrk",
+      "draw/form.lsrk",
+      "draw/layout.lsrk",
+      "draw/writers.lsrk",
+      "draw/signature.lsrk",
+      "draw/difference.lsrk",
+      "records/build_record.lsrk",
+      "records/diagnostic.lsrk",
+      "records/names.lsrk",
+      "records/paths.lsrk",
+      "records/ranges.lsrk",
+      "records/writer.lsrk",
+      "modes/bytes.lsrk",
+      "edits/paint_ranges.lsrk"
+    ],
+    "sha256": {
+      "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+      "types.lsrk": "c82d3a0e6779e812da2435a622b517ecb7e20b72a37228e659cbd14056fe8f6a",
+      "webjoined.lsrk": "be47189f87334d103aa8713edc3896f9301f3fc6b04bef24b5a1fd5481f90c27"
+    },
+    "native64": {
+      "approved": 3061,
+      "residual": 1690
+    },
+    "wasm32": {
+      "approved": 3061,
+      "residual": 1690
+    },
+    "embed": {
+      "calls": 189,
+      "bytes": 435077
+    },
+    "public_functions": {
+      "embed": 10,
+      "chunks": 9,
+      "sanitize": 16,
+      "facts": 23,
+      "images": 18,
+      "styles": 1,
+      "draw": 5,
+      "records": 15,
+      "modes": 1,
+      "edits": 1
+    }
+  },
+  "failures": [],
+  "coverage": [
+    {
+      "rung": 0,
+      "status": "untouched",
+      "files": 325,
+      "lines": 144443
+    },
+    {
+      "rung": 1,
+      "status": "complete",
+      "files": 6,
+      "lines": 1742
+    },
+    {
+      "rung": 1,
+      "status": "partial",
+      "files": 2,
+      "lines": 1552
+    },
+    {
+      "rung": 2,
+      "status": "complete",
+      "files": 1,
+      "lines": 106
+    },
+    {
+      "rung": 2,
+      "status": "partial",
+      "files": 8,
+      "lines": 3398
+    }
+  ]
+}

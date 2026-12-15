@@ -108,3 +108,51 @@ pub fn test_gd_life_edges() -> bool:
 	if gd_apply(edit life: life, event: 0, width: 1, height: 1, scale: 0x7f800000)!=5: return false
 	if life.bits!=0: return false
 	return gd_apply(edit life: life, event: 0, width: 1, height: 1, scale: 0x7f7fffff)==0
+
+pub fn test_gd_inspect_edges() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u32, 1024]=fixed_new()
+	if not gd_init(edit w: w.as_mut_slice(), generation: 1, caps: 0): return false
+	let h=gd_handle(edit w: w.as_mut_slice(), index: 7, generation: 1)
+	let badh=gd_handle(edit w: w.as_mut_slice(), index: 99, generation: 1)
+	let v2=gd_alloc(edit w: w.as_mut_slice(), n: 6)
+	w[v2]=39
+	w[v2+1]=h
+	w[v2+2]=badh
+	w[v2+3]=0
+	w[v2+4]=1
+	if not gd_import(edit w: w.as_mut_slice(), kind: 2, key: 9, value: v2, aux: 1): return false
+	if gd_prepare(edit w: w.as_mut_slice(), native: true, runs: true, web: false)!=0: return false
+	w[60]=999
+	if gd_inspect(edit w: w.as_mut_slice(), op: 2, key: 9, generation: 1)!=39 or w[60]!=999: return false
+	w[15]=0
+	w[23]=v2
+	w[25]=0
+	if gd_inspect(edit w: w.as_mut_slice(), op: 8, key: 9, generation: 1)!=113: return false
+	w[23]=0
+	w[25]=v2
+	if gd_inspect(edit w: w.as_mut_slice(), op: 8, key: 9, generation: 1)!=113: return false
+	w[21]=0
+	if gd_inspect(edit w: w.as_mut_slice(), op: 0, key: 9, generation: 1)!=113: return false
+	w[21]=1
+	w[45]=0
+	if gd_inspect(edit w: w.as_mut_slice(), op: 0, key: 9, generation: 1)!=113: return false
+	w[45]=1
+	if not gd_cancel(edit w: w.as_mut_slice()): return false
+	var dst: FixedArray[u8, 96]=fixed_new()
+	let p=gd_alloc(edit w: w.as_mut_slice(), n: 16)
+	w[1]=p
+	w[p]=p+2
+	w[p+2]=2
+	w[p+4]=p+6
+	w[p+6]=12
+	w[p+7]=h
+	if gd_prepare(edit w: w.as_mut_slice(), native: true, runs: false, web: false)!=0: return false
+	w[16]=1
+	let saved_top=w[0]
+	w[0]=1022
+	if gd_preflight_error(edit w: w.as_mut_slice(), msg: b"error", edit dst: dst.as_mut_slice())!=0: return false
+	w[0]=saved_top
+	let noncreate=b"unknown IndirectFirstInstance handle 7; x"
+	let m=gd_preflight_error(edit w: w.as_mut_slice(), msg: noncreate, edit dst: dst.as_mut_slice())
+	return m==noncreate.len and gd_equal(a: dst.as_slice(), b: noncreate, n: m) and w[45]==0

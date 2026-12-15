@@ -5,6 +5,8 @@ work=Path(os.environ['TMPDIR'])
 ref=work/'reference'
 host=ref/'sdui/host'
 src=host/'src'
+for example in ['sh_record','sh_compare','sh_bench']:
+    (host/'examples'/(example+'.rs')).unlink(missing_ok=True)
 original=Path(os.environ['RUST_TREE'])/'sdui/host'
 adapter=Path(__file__).parent
 shutil.copytree(original/'src',src,dirs_exist_ok=True)
@@ -49,7 +51,7 @@ replace(project,'hash_series_points','''
     k::sh_series(&raw,points.is_some()).unwrap()
 ''')
 # The API returns &'static str. Resolve a K spelling to a Rust static of the same value.
-tags=re.findall(r'NodeKind::\w+ => ("[^"]+"),',(original/'src/scene_project.rs').read_text())
+tags=['"'+t+'"' for t in re.search(r'SH_TAGS: Slice\[u8\]=b"([^"]+)"',Path('scene_project.lsrk').read_text())[1].strip('|').split('|')]
 replace(project,'semantic_tag','''
     let mut bytes=[0;32];
     let n=k::sh_tag(kind as u32,&mut bytes).unwrap();
@@ -72,16 +74,6 @@ replace('runtime','bump_revision','*counter=crate::k::sh_revision(*counter).unwr
 replace('runtime','acknowledge_and_bless','self.drive_ack(Some((message_id,widget_hash)))')
 replace('runtime','acknowledge_committed_revision','self.drive_ack(None)')
 replace('runtime','set_string_cell','self.set_cell(host,cell_idx,ScalarValue::Str(value.to_owned()))')
-transform('runtime','        if let ScalarValue::Str(s) = &value','        let prev_graph_state','''
-        let size=if let ScalarValue::Str(s)=&value {s.len()}else{0};
-        crate::bridge::error(crate::k::sh_edit_guard(size as _,true,false,false,self.graph.is_some()).unwrap())?;
-        let graph=self.graph.as_mut().unwrap();''','pub fn set_cell')
-transform('runtime','        let action = self','        let prev_graph_state','''
-        let a=self.nodes.get(node_idx).map(|x|&x.action);
-        let emit=matches!(a,Some(NodeAction::Local{emit:Some(_),..}));
-        crate::bridge::error(crate::k::sh_edit_guard(0,a.is_some(),emit,user_gesture,self.graph.is_some()).unwrap())?;
-        let action=a.unwrap().clone();
-        let graph=self.graph.as_mut().unwrap();''','pub fn press_node')
 remote='remote_runtime'
 with open(src/'remote_runtime.rs','a') as f:
     f.write('\n'+(adapter/'remote.rs').read_text())
@@ -95,16 +87,56 @@ transform(remote,'        if snap.envelope_digest','        let mut budget','''
         crate::bridge::error(crate::k::sh_restore(self.local_envelope_digest,snap.envelope_digest,
             self.canonical_url.is_some(),snap.canonical_url.is_some(),self.canonical_url.as_deref().unwrap_or("").as_bytes(),
             snap.canonical_url.as_deref().unwrap_or("").as_bytes()).unwrap())?;''')
-for func,end,op,result in [
-    ('feed_stream_bytes_with_rev','let mut dec =',5,'self.visible_texts()'),
-    ('feed_push_chunk_detailed','let decoded =',4,'()'),
-    ('apply_decoded_frame','match frame {',5,'(self.visible_texts(),false)')]:
-    transform(remote,'        if self.rejected_stream_gen == Some(stream_id)', '        '+end,
-              '        if !self.stream_op('+str(op)+',stream_id,0)? {return Ok('+result+');}', 'fn '+func+'(')
-transform(remote,'        if !self.has_skeleton','        for (slot_idx, _)','''
-        let rc=crate::k::sh_delta_gate(self.has_skeleton,self.skeleton_id,skeleton_id,seq,self.last_seq,patches.len() as _).unwrap();
-        if rc==17 {return Ok((self.visible_texts(),false));}
-        crate::bridge::error(rc)?;''','fn apply_live_slot_delta')
+replace(remote,'feed_stream_bytes_with_rev','''
+    if !self.stream_op(5,stream_id,0)? {return Ok(self.visible_texts());}
+    let mut dec=StreamDecoder::new(Profile::FirstParty);
+    let frames=dec.push(stream_bytes)?;
+    dec.finish()?;
+    self.replay_frames(1,session,arenas,stream_id,frames,&mut 0,&mut next_rev)?;
+    Ok(self.visible_texts())
+''')
+replace(remote,'feed_push_chunk_detailed','''
+    *out_applied=0; *out_keepalives=0;
+    if !self.stream_op(4,stream_id,0)? {return Ok(());}
+    let d=self.push_decoder.push(chunk)?;
+    *out_keepalives=d.keepalives;
+    self.replay_frames(2,session,arenas,stream_id,d.frames,out_applied,&mut next_rev)
+''')
+replace(remote,'deliver_frame_with_rev','''
+    let frame=decode_x3rs(frame_bytes,&mut DecodeBudget::first_party_remote().track())?;
+    if self.stream_op(5,stream_id,0)? {
+        self.replay_frames(0,session,arenas,stream_id,vec![(frame,frame_bytes.to_vec())],&mut 0,&mut next_rev)?;
+    }
+    Ok(self.visible_texts())
+''')
+transform(remote,'    fn apply_live_slot_delta(', '    pub fn invoke_server_action(', '')
+transform(remote,'        if skeleton_id != snap.skeleton_id','        Ok(texts)','''
+        let mut w=self.cursor_words();
+        bridge::error(k::sh_snapshot(skeleton_id,snap.skeleton_id,&mut w).unwrap())?;
+        for &slot_idx in snap.slot_values.keys(){validate_patchable_slot(&nodes,slot_idx)?;}
+        w[2]=version as _; w[3]=snap.last_seq;
+        let c=StagedColdSync{stream_id:0,skeleton_id,skeleton_version:version,nodes,
+            skeleton_bytes:snap.skeleton_bytes.clone(),style_presets:decode_optional_spt1(&style_ir)?,
+            slot_values:snap.slot_values.clone(),last_seq:snap.last_seq};
+        self.publish(session,arenas,self.next_local_revision(),c,&w)?;
+        let texts=self.projected.visible_texts();''')
+replace(remote,'node_display_text','child(idx,node,slot_values)')
+replace(remote,'reconcile_islands_pure',(adapter/'islands.rs').read_text())
+replace(remote,'set_island_local_state','''
+    let row=self.island_index(component_id,slot_name).ok_or(WireError::InvalidTag)?;
+    self.islands.values_mut().nth(row).unwrap().local_state.insert(key.into(),value);
+    Ok(())
+''')
+replace(remote,'resume_cursor','''
+    let c=self.committed();
+    (c[0]!=0,c[1],c[2],c[3])
+''')
+replace(remote,'save_keep_snapshot','''
+    let c=self.committed();
+    KeepSnapshot{envelope_digest:c[4],canonical_url:self.canonical_url.clone(),skeleton_id:c[2],
+        skeleton_bytes:self.skeleton_bytes.clone(),last_seq:c[3],slot_values:self.slot_values.clone()}
+''')
+transform(remote,'                local_rev = local_rev.wrapping_add(1);','                local_rev\n','                local_rev=k::sh_revision(local_rev).unwrap();')
 replace('ffi','wire_err_code','crate::k::sh_wire_error(err as u32+1).unwrap()')
 transform('ffi','        let height = if viewport_height_px','        Box::into_raw','        let height=crate::k::sh_viewport(viewport_height_px).unwrap();')
 path=src/'ffi.rs'
@@ -140,11 +172,84 @@ transform('ffi','        if h.remotes.contains_key','        if let Some(existin
 ''','fn exact_sdui_mount_x3wd_widget(')
 transform(project,'fn project_action(','pub fn commit_projected_scene(', (adapter/'nodes.rs').read_text())
 replace(project,'commit_projected_scene',(adapter/'commit.rs').read_text())
-replace('runtime','lower_charts','''
-    let graph=self.graph.as_ref().ok_or(WireError::InvalidTag)?;
-    crate::scene_project::charts(&self.nodes,graph,&self.style_presets)?.into_iter().filter_map(|n|n.chart)
-        .map(|c|lower_chart(ChartMark::from_u8(c.mark).ok_or(WireError::InvalidTag)?,c.series_idx,
-              graph.series_name(c.series_idx).unwrap_or("series"),
-              graph.series_points(c.series_idx).ok_or(WireError::InvalidTag)?,c.fmt,viewport_w,viewport_h)
-              .map_err(|_|WireError::BudgetExceeded)).collect()
+replace('runtime','lower_charts',(adapter/'charts.rs').read_text())
+with open(src/'runtime.rs','a') as f:
+    f.write('\n'+(adapter/'widget.rs').read_text())
+replace('runtime','mount_skeleton_frame','self.install(host,self.message_id,self.widget_hash,frame_bytes,quota,None).map(Result::unwrap)')
+replace('runtime','remount_preserving','self.install(host,message_id,widget_hash,frame_bytes,quota,Some(fallback))')
+replace('runtime','evict_saving_snapshot','self.release(host,true)')
+transform('runtime','        let _ =','        Ok(WidgetStepOutcome','        self.release(host,false);','fn enter_fallback(')
+replace('runtime','press_node','self.edit(host,None,node_idx,user_gesture)')
+replace('runtime','set_cell','self.edit(host,Some((cell_idx,value)),0,false)')
+transform('ffi','        Ok(self\n            .remotes','    }','''
+        self.remotes.insert(arena_id,RemoteRegion::new(SubArenaId(arena_id),digest,comps,actions));
+        Ok(self.remotes.get_mut(&arena_id).unwrap())''','fn ensure_remote(')
+transform('ffi','        let sub_id = SubArenaId(arena_id);','    })','        h.unmount(arena_id)','fn exact_sdui_unmount_arena(')
+transform('ffi','        let detent = if large_detent','        SDUI_OK','        h.artifact_ctl.set(Some(id),large_detent);')
+s=path.read_text().replace('ArtifactSessionController::new(viewport_height_px, [])','Sheet::new(viewport_height_px)')
+s=s.replace('artifact_ctl: ArtifactSessionController','artifact_ctl: Sheet')
+s=s.replace('h.artifact_ctl.dismiss_sheet();','h.artifact_ctl.set(None,false);')
+# The session allowed_actions set is shared by registrations and outbound dispatch.
+s=s.replace('h.artifact_ctl.allowed_actions.insert(name.to_owned());','')
+s=s.replace('BTreeMap<u32, ','Handles<').replace('BTreeMap::new()','Handles::new()')
+s=s.replace('applied > 0 && remote.revision != prev_rev','k::sh_changed(prev_rev,remote.revision,applied as _).unwrap()')
+s=re.sub(r'([.\w]+) != prev_rev',r'k::sh_changed(prev_rev,\1,1).unwrap()',s)
+s=re.sub(r'u32::try_from\((applied|keepalives)\).unwrap_or\(u32::MAX\)',r'k::sh_tally(\1 as _).unwrap()',s)
+path.write_text(s+'\n'+(adapter/'ffi.rs').read_text())
+transform('runtime','    pub fn new(session_id:', '    /// Construct a `WidgetHost` backed', '''
+    pub fn new(session_id:u64)->Self {Self::start(session_id,None)}
 ''')
+replace('runtime','with_poison_ledger','Self::start(session_id,Some(ledger))')
+binding=src/'k.rs'
+def observe(m):
+    return m[0]+'\n    crate::k::observed("'+m[1]+'");'
+text,count=re.subn(r'(?ms)^pub fn (sh_\w+)\(.*?LaserError::from_status\(st\)\?;',observe,binding.read_text())
+def skip(m):
+    return m[0]+'\n    if crate::k::skip("'+m[1]+'"){return Err(LaserError::Fail(8711));}'
+text,guards=re.subn(r'(?m)^pub fn (sh_\w+)\([^\n]+\{',skip,text)
+assert count==guards>0,(count,guards)
+binding.write_text(text+'\n'+(adapter/'trace.rs').read_text())
+
+runtime=src/'runtime.rs'
+s=runtime.read_text().replace("state: WidgetRenderState::Streaming,", "state: render(0,0,0,0),")
+s=s.replace("reason: &str,", "state: WidgetRenderState,")
+a=s.index("        self.state = WidgetRenderState::FallbackQuarantined")
+b=s.index("        self.release(host,false);",a)
+reason=re.search(r'SH_QUARANTINE: Slice\[u8\]=b("[^"]+")',Path("runtime.lsrk").read_text())[1]
+runtime.write_text(s[:a]+"        self.state=state;\n"+s[b:]+"\nconst QUARANTINE:&str="+reason+";\n")
+s=path.read_text().replace("BTreeSet<String>", "Registry").replace("BTreeSet::new()", "Registry::default()")
+for prop,flag in [('registered_components','false'),('allowed_actions','true')]:
+    start=s.index(f'        h.{prop}.insert(')
+    end=s.index('        SDUI_OK',start)
+    s=s[:start]+f'        h.register({flag},name);\n'+s[end:]
+    s=s.replace(f'self.{prop}.clone()',f'self.{prop}.names()')
+path.write_text(s)
+transform('ffi','        if let Some(existing) = h.widgets','    })','        h.mount(arena_id,message_id,widget_hash,frame,fallback)','fn exact_sdui_mount_x3wd_widget(')
+transform('ffi','        let prev = self.projected_scenes','    }\n\n    fn ensure_remote','''
+        let mut prev=None;
+        let mut done=0;
+        let has=self.projected_scenes.contains_key(&arena_id);
+        loop {
+            done=k::sh_history(done,has).unwrap();
+            match done {
+                1=>prev=Some(self.projected_scenes.remove(&arena_id).unwrap().0),
+                2=>self.projected_scenes.insert(arena_id,(scene.clone(),prev.take())),
+                3=>self.last_arena_id=Some(arena_id),
+                _=>break
+            }
+        }''')
+transform('ffi','        let node = h','        let bytes = match crate::leaf_scene','''
+        let widget=h.widgets.get(&arena_id);
+        let remote=h.remotes.get(&arena_id);
+        let node=match k::sh_select(node_idx as _,widget.map_or(0,|v|v.nodes.len() as _),remote.map_or(0,|v|v.nodes.len() as _)).unwrap(){
+            1=>&widget.unwrap().nodes[node_idx as usize],
+            2=>&remote.unwrap().nodes[node_idx as usize],
+            _=>return SDUI_ERR_INVALID_ARG
+        };''','fn exact_sdui_copy_arena_leaf_scene(')
+transform('ffi','        let Some(inst) = remote.islands','            Some(ScalarValue::Number(v))','''
+        let Some(row)=remote.island_index(comp,slot) else{return SDUI_ERR_INVALID_DATA};
+        let inst=remote.islands.values().nth(row).unwrap();
+        let mut data=vec![];
+        let keys:Vec<_>=inst.local_state.keys().flat_map(|s|[crate::bridge::put(&mut data,s.as_bytes()),0]).collect();
+        let pos=k::sh_find(&data,&keys,key.as_bytes(),b"").unwrap();
+        match pos.checked_sub(1).and_then(|i|inst.local_state.values().nth(i as usize)) {''')

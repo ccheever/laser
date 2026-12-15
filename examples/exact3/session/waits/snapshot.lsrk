@@ -1,0 +1,57 @@
+from "types.lsrk" import SesRequest, SesCompletion, SesObservation
+
+// Each one-shot compilation has its own identity. The session lends the
+// directory as resource 1, and the request names a file relative to it.
+// Keep the ticket until the matching completion is consumed or cancelled.
+@export_abi
+pub fn ses_wait_read(session, epoch: u64, edit ticket: Slice[u64], edit path: Slice[u8]) -> SesRequest:
+	if ticket.len!=3 or path.len<12 or session==0 or ticket[0]!=0:
+		return SesRequest(session: 0, epoch: 0, serial: 0, op: 0, resource: 0, payload: 0, capacity: 0)
+	let n=ses_wait_write(edit dst: path, pos: 0, text: b"app.contract")
+	ticket[0]=session
+	ticket[1]=epoch
+	ticket[2]=1
+	return SesRequest(session:, epoch:, serial: 1, op: 1, resource: 1, payload: as_u32(n), capacity: 4294967295)
+
+// Return the host error verbatim, or admit the complete source. A stale
+// completion must leave the real request pending. No short loan retries
+// the read. An error payload is a UTF-8 diagnostic from the file system.
+@export_abi
+pub fn ses_wait_receive(done: SesCompletion, edit ticket: Slice[u64], data: Slice[u8]) -> u32:
+	if ticket.len!=3 or ticket[0]==0 or ticket[2]==0: return 2
+	if done.session!=ticket[0] or done.epoch!=ticket[1] or done.serial!=ticket[2]: return 2
+	if done.resource!=1 or done.payload!=0: return 2
+	ticket[2]=0
+	if done.count!=as_u64(data.len): return 2
+	if done.status==4: return 4
+	if done.status!=0 and done.status!=5: return 2
+	if not ses_wait_valid(data): return 2
+	return done.status
+
+// Selection of the State payload happens before any evaluation. An
+// unsuccessful answer cannot start a second observation.
+@export_abi
+pub fn ses_wait_dispatch(state, failed: bool) -> bool:
+	return state and not failed
+
+// Store the whole immutable candidate in one byte region. Return offsets
+// only after all loans fit. The five fields run to the next start or end.
+// All tables carry their own terminal offset, including an empty list.
+@export_abi
+pub fn ses_wait_freeze(plan, schema, paths, names, expression: Slice[u8], edit dst: Slice[u8]) -> SesObservation:
+	let absent=SesObservation(plan: 0, schema: 0, paths: 0, names: 0, expression: 0)
+	if plan.len==0 or not ses_wait_valid(schema) or not ses_wait_valid(expression): return absent
+	if ses_wait_table(paths)==SES_WAIT_MISSING: return absent
+	let count=ses_wait_table(names)
+	if count!=1 and count!=3: return absent
+	let b=as_u64(plan.len)
+	let c=b+as_u64(schema.len)
+	let d=c+as_u64(paths.len)
+	let e=d+as_u64(names.len)
+	if e+as_u64(expression.len)>as_u64(dst.len): return absent
+	let _=ses_wait_write(edit dst:, pos: 0, text: plan)
+	let _=ses_wait_write(edit dst:, pos: b, text: schema)
+	let _=ses_wait_write(edit dst:, pos: c, text: paths)
+	let _=ses_wait_write(edit dst:, pos: d, text: names)
+	let _=ses_wait_write(edit dst:, pos: e, text: expression)
+	return SesObservation(plan: 0, schema: as_u32(b), paths: as_u32(c), names: as_u32(d), expression: as_u32(e))

@@ -2,10 +2,10 @@
 
 ## Other groups
 
-The lead owns the contract, values, sun, clusters and effects. No implementation of
-geometry, sky, visibility, atlas, models, maps,
+The lead owns the contract, values, sun, clusters, effects and geometry. No implementation of
+sky, visibility, atlas, models, maps,
 animation, sockets or producer was present at the last merge. Those
-9 groups have 101 paths and 28,007 Rust lines. Their assignments are
+8 groups have 94 paths and 25,327 Rust lines. Their assignments are
 fixed in GROUPS.tsv. The mixed test workspace still executes their
 original bodies. No whole-crate claim is made.
 
@@ -203,3 +203,36 @@ short-loan checks, six admission lanes and 17 independent sample rows
 in effects/oracle/glow.lsrk in one test with shared arrays. Separate
 tests prove with the same data. A diagnostic identifying the failed
 loop obligation would help keep the original shared setup.
+
+### Geometry replay loops
+
+The Wasm test reported `suite.test_g3_heights ... Lean cutpoint check
+failed` for the mesh loop plus the sample and digest loops. Extracting
+just the mesh body left the same failure in g3_test_height_row. The
+reproducer is a variable-length loop making completion calls on a
+writable sample slice followed by two independent digest loops in the
+same function, as in geometry/oracle/height.lsrk before splitting.
+Using a helper for sampling and another for both digest loops preserves
+the comparisons. A local diagnostic naming the proof obligation would
+make it easier to keep the three passes next to one another.
+
+### A lathe with two inner passes
+
+Lean reported `suite.g3_shape_lathe ... Lean cutpoint check failed.
+Function not proved. See loops on K lines 2442, 2450, 2455.` A
+profile loop that writes a ring of vertices and then its triangle
+indices into separate loans reproduced this. Moving the two inner
+loops into g3_profile_band and returning both counts made the same
+operations verify. The original loop would be simpler to write if
+the gate could handle two sequential nested loops with separate
+cursors or name the invariant it needs.
+
+The ribbon replay also reported `suite.g3_test_ribbon_row ... Lean
+cutpoint check failed. Function not proved. See loops on K lines 3606,
+3623.` Moving only the scratch initialization into g3_test_poison
+left the same diagnostic at the input copy loop on line 3612. The
+reproducer is a dynamic trip count copying coordinates to a fixed
+array, a series of short-loan calls and a second loop dirtying the
+frame scratch. Using g3_test_path for the first loop as well allowed
+both passes to verify. The requested form keeps those two loops in
+the one test beside the status checks.

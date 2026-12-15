@@ -5,7 +5,7 @@ import subprocess
 import sys
 
 root = Path(__file__).resolve().parents[1]
-modules = ('contacts', 'wire', 'state', 'development', 'commands')
+modules = tuple(Path(f).stem for f in (root/'join').read_text().splitlines()) + ('commands',)
 
 
 def rows(path):

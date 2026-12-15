@@ -1073,3 +1073,28 @@ SVG comparison, which also tracks the single-precision square
 root against the system result. The temporary crate keeps the
 two command carriers distinct. See svg/research.md for scope
 and the additional comparisons on path prefixes and points.
+
+[observed] The combined root check on 9d7587d8 compared
+20,340 fixed records and 72,000,000 generated inputs across entries.
+All 850 tests passed on native O3, forced ASan with UBSan,
+Pilot and Node Wasm. The check rejected 566 seeded changes
+and distinguished all 172 skipped binding calls.
+The stock and integrated builds each passed 153 style tests
+and 30 SVG tests. Native had 4,410 approved and 1,826 residual
+sites. Wasm had 4,410 approved and 1,826 residual sites.
+
+### Effects
+
+The [effects results](effects/research.md) include a signed-zero
+width counterexample and the corresponding fix. The color
+protocol compares every requested slice on successful and failed
+parses. Wide color publication and scoped reference lookup are
+still external to that protocol. The shared schema rotation
+provider and the existing SVG lexical and cell-width helpers
+supply their decisions without new local copies.
+
+[observed] The build through SVG reached K in five cases in
+grammar_and_recursion.rs. The font-stretch case did not reach K
+until the effects dispatch landed. An isolated run of every case
+after 33d225c5b passed and rejected a binding skip in each case.
+The root check now records the trace and the skip per case.

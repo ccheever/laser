@@ -35,6 +35,21 @@ def calls(directory):
         hits.setdefault(thread,set()).update(names.split())
     return {key:sorted(value) for key,value in sorted(hits.items())}
 
+def check_calls(pkg,tests,hits):
+    active={t.removesuffix(' - should panic') for t,status in tests if status=='ok'}
+    direct=active.intersection(hits)
+    if pkg=='exact-apple-inputs':
+        # These two tests construct Loaded directly. Neither calls this crate.
+        bypass={'tests::suspension_carrier::'+prefix+'_keeps_a_suspended_reply_until_resume'
+                for prefix in ('transport','captured_carrier')}
+        assert active-direct==active.intersection(bypass),sorted(active-direct)
+        required=set(Path('oracle/required-calls').read_text().split())
+        seen={fn for names in hits.values() for fn in names}
+        assert not required-seen,sorted(required-seen)
+    else:
+        assert direct,'no dependent test called the input library'
+    return len(direct)
+
 def integrated(run,tree,root):
     src=install(tree,root)
     env=os.environ
@@ -108,7 +123,8 @@ def integrated(run,tree,root):
         log.cleanup()
         a,b=sorted(stock[pkg].pop('tests')),sorted(mixed[pkg].pop('tests'))
         assert len(a)==sum(stock[pkg].values()) and a==b,(set(a)^set(b),stock,mixed)
-        print(pkg,stock[pkg],len(set(t for t,_ in a)&set(hits[pkg])),'test threads called K',flush=True)
+        count=check_calls(pkg,a,hits[pkg])
+        print(pkg,stock[pkg],count,'test threads called K',flush=True)
         assert stock[pkg]==mixed[pkg] and hits[pkg],(stock,mixed,hits)
     return dict(stock=stock,mixed=mixed,dependent=vectors,called=hits,forced_refusal=fail_case,
                 with_worker_k=combined,worker_ops=opcodes,scope='partial body replacement only')

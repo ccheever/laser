@@ -1,0 +1,89 @@
+from "text.lsrk" import base_find
+
+fn web_windows_restore_part(edit dst: Slice[u8], pos: i64, part: u32, keep, document, split, task: bool) -> i64:
+	facets fuel
+	var p=pos
+	if part==0:
+		if keep: return web_windows_put(edit dst:, p:, s: b"let")
+		return web_windows_put(edit dst:, p:, s: b"const")
+	if part==1:
+		if not document and not keep: return p
+		if document: p=web_windows_put(edit dst:, p:, s: b"const list=windowLists.get(node);if(list?.port===node){const next=windowRestore(list,")
+		else: p=web_windows_put(edit dst:, p:, s: b"const next=windowRestore(windowLists.get(node),")
+		p=web_windows_put(edit dst:, p:, s: b"/*native-pop{*/entry.key/*}else{*/key/*}native-pop*/,y);if(next===undefined)")
+		if split: p=web_windows_put(edit dst:, p:, s: b"waitAt(path)")
+		else: p=web_windows_put(edit dst:, p:, s: b"waiting=true")
+		p=web_windows_put(edit dst:, p:, s: b";else y=next;")
+		if document: p=web_windows_put(edit dst:, p:, s: b"}else if(top===recorded)top=windowRestore(list,/*native-pop{*/entry.key/*}else{*/key/*}native-pop*/,top);")
+		return p
+	if part==2:
+		if keep: return web_windows_put(edit dst:, p:, s: b"Math.abs(node.scrollTop-y)>=1")
+		return web_windows_put(edit dst:, p:, s: b"node.scrollTop!==y")
+	if part==3:
+		if document: return web_windows_put(edit dst:, p:, s: b"const [left,recorded]=saved?.window||[0,0];let top=recorded;")
+		return p
+	if part==4:
+		if not document: return web_windows_put(edit dst:, p:, s: b"const [left,top]=saved?.window||[0,0];")
+		if split: return web_windows_put(edit dst:, p:, s: b"if(top===undefined){top=recorded;waiting=outside=true;}")
+		return web_windows_put(edit dst:, p:, s: b"if(top===undefined){top=recorded;waiting=true;}")
+	if document: return web_windows_put(edit dst:, p:, s: b"left||Math.abs(scrollY-top)>=1")
+	if task: return web_windows_put(edit dst:, p:, s: b"left||scrollY!==top")
+	return web_windows_put(edit dst:, p:, s: b"saved.window[0]||scrollY!==saved.window[1]")
+
+fn web_windows_hook(s, name: Slice[u8], part: u32, edit spans: Slice[u32]) -> bool:
+	facets fuel
+	let offset=base_find(s:, needle: name, start: 0)
+	if offset<0: return false
+	let end=as_u32(offset)+name.len
+	if base_find(s:, needle: name, start: end)>=0: return false
+	spans[part]=as_u32(offset)
+	spans[part+6]=end
+	return true
+
+// Check in Rust's diagnostic order, then merge the spans in document
+// order. None of the six substitutions introduces another control hook.
+@export_abi
+pub fn web_window_route_restore(s: Slice[u8], opts: u32, edit detail: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(s)!=as_u64(s.len): return -2
+	if detail.len==0: return -1
+	var spans: FixedArray[u32, 12]=fixed_new()
+	detail[0]=0
+	if not web_windows_hook(s:, name: b"/*control.scroll-binding*/", part: 0, edit spans: spans.as_mut_slice()): return -3
+	detail[0]=1
+	if not web_windows_hook(s:, name: b"/*control.restore-row*/", part: 1, edit spans: spans.as_mut_slice()): return -3
+	detail[0]=2
+	if not web_windows_hook(s:, name: b"/*control.element-reached*/", part: 2, edit spans: spans.as_mut_slice()): return -3
+	detail[0]=3
+	if not web_windows_hook(s:, name: b"/*control.window-before*/", part: 3, edit spans: spans.as_mut_slice()): return -3
+	detail[0]=4
+	if not web_windows_hook(s:, name: b"/*control.window-after*/", part: 4, edit spans: spans.as_mut_slice()): return -3
+	detail[0]=5
+	if not web_windows_hook(s:, name: b"/*control.window-reached*/", part: 5, edit spans: spans.as_mut_slice()): return -3
+	var start: u32=0
+	var p: i64=0
+	for i in 0..<6:
+		var at=s.len
+		var part: u32=0
+		for j in 0..<6:
+			if spans[j]>=start and spans[j]<at:
+				part=j
+				at=spans[j]
+		if at==s.len: return -3
+		p=web_windows_put(edit dst:, p:, s: s.tail(start).take(at-start))
+		p=web_windows_restore_part(edit dst:, pos: p, part:, keep: (opts&1)!=0, document: (opts&2)!=0, split: (opts&4)!=0, task: (opts&8)!=0)
+		start=spans[part+6]
+	return web_windows_put(edit dst:, p:, s: s.tail(start))
+
+@export_abi
+pub fn web_window_route_error(part: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if part>5: return -3
+	var p=web_windows_put(edit dst:, p: 0, s: b"event attachment needs exactly one \"/*control.")
+	if part==0: p=web_windows_put(edit dst:, p:, s: b"scroll-binding")
+	if part==1: p=web_windows_put(edit dst:, p:, s: b"restore-row")
+	if part==2: p=web_windows_put(edit dst:, p:, s: b"element-reached")
+	if part==3: p=web_windows_put(edit dst:, p:, s: b"window-before")
+	if part==4: p=web_windows_put(edit dst:, p:, s: b"window-after")
+	if part==5: p=web_windows_put(edit dst:, p:, s: b"window-reached")
+	return web_windows_put(edit dst:, p:, s: b"*/\" hook; restore the DOM attachment seam")

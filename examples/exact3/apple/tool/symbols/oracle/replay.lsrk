@@ -1,9 +1,39 @@
+fn at_symbols_invoke(op: u32, s: Slice[u8], x, y: u64, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var n: i64=-1
+	if op==1: n=at_ledger_v0(symbol: s,edit dst:)
+	if op==2: n=at_ledger_of_link_map(s:,total: x,edit dst:)
+	if op==3: n=at_ledger_live_symbols(s:,edit dst:)
+	if op==4: n=at_ledger_group(s:,edit dst:)
+	if op==5: n=at_ledger_components(s:,edit dst:)
+	if op==6: n=at_ledger_executable_bytes(s:,edit dst:)
+	if op==7: n=at_ledger_check(s:,executable: x,bundle: y,edit dst:)
+	if op==8: n=at_ledger_forbidden(s:,edit dst:)
+	if op>=9 and op<=12: n=at_ledger_render(s:,mode: op-9,edit dst:)
+	if op==13: n=at_ledger_constants(which: as_u32(x),edit dst:)
+	if op==14 or op==15:
+		var cur=AtSymbolsCursor(pos: 0,ok: true)
+		let a=at_symbols_take(s:,edit cur:)
+		let args=s.tail(a.start).take(a.length)
+		let log=s.tail(cur.pos)
+		if op==14: n=at_ledger_bundle(s: args,log:,generation: x,edit dst:)
+		else: n=at_ledger_product_link_map(s: args,log:,generation: x,edit dst:)
+	return n
+
 fn at_symbols_replay(op: u32, s: Slice[u8], x, y: u64, expected: Slice[u8]) -> bool:
 	facets fuel
 	var bytes: Arena[u8]=arena_new(0)
-	for i in 0..<expected.len:
-		if not bytes.push(0): return false
-	var n: i64=-1
-	if op==1: n=at_ledger_v0(symbol: s,edit dst: bytes.as_mut_slice())
+	if expected.len!=0:
+		for i in 1..<expected.len:
+			if not bytes.push(165): return false
+		let short=at_symbols_invoke(op:,s:,x:,y:,edit dst: bytes.as_mut_slice())
+		if short!= -as_i64(expected.len): return false
+		for i in 0..<bytes.len:
+			if bytes.at(i)!=165: return false
+		if not bytes.push(165): return false
+	let n=at_symbols_invoke(op:,s:,x:,y:,edit dst: bytes.as_mut_slice())
 	if n!=as_i64(expected.len): return false
-	return at_symbols_eq(a: bytes.as_slice(),b: expected)
+	// Keep the oracle independent of the production comparison helpers.
+	for i in 0..<expected.len:
+		if bytes.at(i)!=expected[i]: return false
+	return true

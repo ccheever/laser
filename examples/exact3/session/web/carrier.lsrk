@@ -121,3 +121,56 @@ pub fn sw_close(drop_host, closed, expected: bool, last: u32, ok: bool) -> u32:
 		if not ok: return 8
 		return 5
 	return 0
+
+// A candidate lends exactly one slot until exchange completes. Replay
+// has no slot, and the inverse slot has a splice but no claim callback.
+record SwCandidate:
+	tag: u32
+	slot: u32
+	checked: bool
+
+fn sw_candidate(tag: u32, checked: bool) -> SwCandidate:
+	if tag==0 or tag>3: return SwCandidate(tag:, slot: 0, checked: false)
+	return SwCandidate(tag:, slot: 1, checked:)
+
+pub fn sw_offering(tag: u32, checked: bool) -> bool:
+	let c=sw_candidate(tag:, checked:)
+	return c.slot!=0 and c.checked
+
+// Request 1 source claim, 2 design claim, 3 write, 4 flush, 5 read.
+// Refused claims return 6 without writing. A failed write or flush
+// returns 7 without reading. 8 is a bad candidate or completion.
+pub fn sw_transport(tag, last: u32, ok: bool) -> u32:
+	let c=sw_candidate(tag:, checked: false)
+	if c.tag>3: return 8
+	if last==0:
+		if c.tag==1: return 1
+		if c.tag==2: return 2
+		return 3
+	if last==1 or last==2:
+		if last!=c.tag: return 8
+		if not ok: return 6
+		return 3
+	if last==3 or last==4:
+		if not ok: return 7
+		return last+1
+	return 8
+
+// Locate at a place (1) or in the whole design (2). Completion tags
+// distinguish a diagnostic with a span, a missing target, and other
+// refusals. Compilation runs only on a completed lookup.
+pub fn sw_locate(placed: bool, last, result: u32, timed: bool) -> u32:
+	if last==0:
+		if placed: return 1
+		return 2
+	if last==1 or last==2:
+		if result==1: return 3
+		if result==2: return 4
+		if result!=0: return 5
+		if timed: return 6
+		return 7
+	if last==6: return 7
+	if last==7:
+		if result!=0: return 8
+		return 9
+	return 10

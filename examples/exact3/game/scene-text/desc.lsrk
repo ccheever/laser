@@ -76,3 +76,71 @@ pub fn st_names(names, paths: Slice[u32]) -> u32:
 	for i in 0..<paths.len:
 		if paths[i]>ST_TYPE_PATH: mask=mask&1
 	return mask
+
+// Capacities are one past their actual bound. Zero means unbounded.
+// Result 2 requests both child nodes. Comparing IDs precedes unwrapping
+// hints because distinct indices with equal scalar content stay distinct.
+@export_abi
+pub fn st_fit(same: bool, param, place: u32, a, b: u64) -> u32:
+	if same: return 1
+	if param!=place: return 0
+	if param==1 or param==2:
+		if b!=0 and (a==0 or a>b): return 0
+		if param==1: return 1
+		return 2
+	if param==3 and a==b: return 2
+	if param==4: return 2
+	return 0
+
+fn st_leaf_name(k: u64, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	if k==0: return st_emit(edit dst:, edit n:, s: b"bool")
+	if k==1: return st_emit(edit dst:, edit n:, s: b"u8")
+	if k==2: return st_emit(edit dst:, edit n:, s: b"u16")
+	if k==3: return st_emit(edit dst:, edit n:, s: b"u32")
+	if k==4: return st_emit(edit dst:, edit n:, s: b"u64")
+	if k==5: return st_emit(edit dst:, edit n:, s: b"i8")
+	if k==6: return st_emit(edit dst:, edit n:, s: b"i16")
+	if k==7: return st_emit(edit dst:, edit n:, s: b"i32")
+	if k==8: return st_emit(edit dst:, edit n:, s: b"i64")
+	if k==9: return st_emit(edit dst:, edit n:, s: b"f32")
+	return st_emit(edit dst:, edit n:, s: b"f64")
+
+// Render from the leaf back through its containing type. Transparent
+// hints have no spelling. Text is a child spelling or a declared name.
+@export_abi
+pub fn st_type(tag: u32, bound: u64, text: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var n: u32=0
+	if base_validate(text)!=as_u64(text.len) or tag>6: return -2
+	if tag==0:
+		if bound>10: return -2
+		if not st_leaf_name(k: bound, edit dst:, edit n:): return -1
+		return as_i64(n)
+	if tag==1:
+		if bound==0:
+			if not st_emit(edit dst:, edit n:, s: b"String"): return -1
+			return as_i64(n)
+		if not st_emit(edit dst:, edit n:, s: b"Str<"): return -1
+	else if tag==2:
+		if bound==0:
+			if not st_emit(edit dst:, edit n:, s: b"Vec<"): return -1
+		else:
+			if not st_emit(edit dst:, edit n:, s: b"Seq<"): return -1
+	else if tag==3:
+		if not st_emit(edit dst:, edit n:, s: b"["): return -1
+	else if tag==4:
+		if not st_emit(edit dst:, edit n:, s: b"Option<"): return -1
+	if tag!=1 and not st_emit(edit dst:, edit n:, s: text): return -1
+	if tag>=5: return as_i64(n)
+	if tag==3:
+		if not st_emit(edit dst:, edit n:, s: b"; "): return -1
+		if not st_emit_number(edit dst:, edit n:, x: bound): return -1
+		if not st_emit(edit dst:, edit n:, s: b"]"): return -1
+		return as_i64(n)
+	if tag<=2 and bound!=0:
+		if tag==2:
+			if not st_emit(edit dst:, edit n:, s: b", "): return -1
+		if not st_emit_number(edit dst:, edit n:, x: bound-1): return -1
+	if not st_emit(edit dst:, edit n:, s: b">"): return -1
+	return as_i64(n)
