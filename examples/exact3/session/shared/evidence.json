@@ -2,6 +2,7 @@
   "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "inputs": {
     "compiled.lsrk": "e15e16bd7fd305aa766777d1e19c9b5b238807f8f9e9e3af188efefc9be11f4a",
+    "slots.lsrk": "5bb933f33fde09bf8ca4aebc92c0aa58f4315bfbc196693add482b29bd0cbb6d",
     "source_files.lsrk": "6a435d1a99fe5fd351bebca125ed3ee7bd0c326d78d74e8dd7c4745f0c201fbd",
     "source_index.lsrk": "761858deb7e23c18044544f718488cee572baa15672406501e06e7b92ee14179",
     "source_path.lsrk": "2efd233454c781d3ef17a4df1ce39c853d55f346823522c48225c61ed75b1e28",
@@ -24,13 +25,13 @@
     "ses_probe_rank",
     "ses_probe_index_contract"
   ],
-  "passed": 8,
+  "passed": 9,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "consumer": "5790b5ae8dbe35d6debcaeea4b30b9845295c3f937e9331d43d720c05d0c21ed",
+  "consumer": "3afbae034745d0dbb95f5b9a8acd1b99c4294520500541f030e3f6d22c4f21f2",
   "native64": {
     "approved": 27,
     "residual": 5
@@ -39,5 +40,5 @@
     "approved": 27,
     "residual": 5
   },
-  "wasm": 8
+  "wasm": 9
 }

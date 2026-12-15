@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+shared/slots.lsrk	12	1	not enumeration and (written or not literal)	false	refused	1	if not enumeration and (written or not literal): return false
+shared/slots.lsrk	19	1	domain.len==0 or domain[domain.len-1].slot!=slot or size>capacity-start	true	refused	1	if domain.len==0 or domain[domain.len-1].slot!=slot or size>capacity-start: return false
+shared/slots.lsrk	27	1	row.slot!=slot	true	refused	1	if row.slot!=slot: continue
+shared/slots.lsrk	28	1	!=	==	refused	1	if row.header!=0:
+shared/slots.lsrk	31	1	false	true	refused	1	if row.start>text.len or row.size>text.len-row.start: return false
+shared/slots.lsrk	31	1	row.start>text.len or row.size>text.len-row.start	true	refused	1	if row.start>text.len or row.size>text.len-row.start: return false
+shared/slots.lsrk	31	1	row.start>text.len or row.size>text.len-row.start	false	refused	1	if row.start>text.len or row.size>text.len-row.start: return false
+shared/slots.lsrk	32	1	==	!=	refused	1	if row.size==id.len and text.eq_at(row.start,id): return false

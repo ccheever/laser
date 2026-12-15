@@ -89,3 +89,12 @@ order. ses_targets_next walks either computed (0) or literal (1) rows
 with a one-based cursor and zero for end. ses_targets_only returns
 a positive ticket for a single literal, zero for no sites, -1 for
 multiple literals or -2 for an unresolved computed site.
+
+## Test ID domains
+
+Import SesSlotText(slot, header, start, size) from `shared/slots.lsrk`.
+ses_slot_begin admits a resolved nonlate, nonpersistent enum or
+an unwritten literal slot. ses_slot_value adds a checked byte range
+to the current domain. Complete every domain before querying.
+ses_slot_excludes tests all values against an ID. An absent domain
+or invalid extent cannot exclude a match.

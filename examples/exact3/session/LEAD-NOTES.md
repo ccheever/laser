@@ -359,3 +359,12 @@ shared/targets.lsrk for the two Targets buckets. Append a candidate
 after ID matching and exclusion, preserving traversal order. Report
 all literal locations for ambiguity. A single literal plus a possible
 computed match is unresolved. The two span handles are distinct.
+
+## editing
+
+For IdSlots in edit.rs and edit_component.rs import SesSlotText,
+ses_slot_begin, ses_slot_value and ses_slot_excludes from
+shared/slots.lsrk. Pass declared only for a matched state in a reached
+file. Supply the entire enum or the single string initializer before
+running excludes_id. Discard an unfinished domain on failed allocation.
+Use the Plan provider for writes and bytecode.
