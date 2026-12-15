@@ -1,0 +1,15 @@
+[
+ ["origin.len<4","origin.len<=4"],
+ ["c!=43","c!=44"],
+ ["if path.len==0: return 1","if path.len==0: return 2"],
+ ["part.length==2 and path.eq_at","part.length==3 and path.eq_at"],
+ ["if reply[4]>job[19]:","if reply[4]>=job[19]:"],
+ ["if used>limit:","if used>=limit:"],
+ ["job[6]=29","job[6]=25"],
+ ["if op==8 and err==4:","if op==8 and err==2:"],
+ ["reply[0]!=job[1]","reply[0]==job[1]"],
+ ["if cmp<0: return","if cmp>0: return"],
+ ["if r<0:","if r>0:"],
+ ["elapsed>3600","elapsed>=3600"],
+ ["return a.volume==b.volume and a.number==b.number","return a.volume==b.volume or a.number==b.number"]
+]

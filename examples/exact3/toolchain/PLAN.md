@@ -2,7 +2,7 @@
 
 [GROUPS.tsv](GROUPS.tsv) assigns the 46 Rust files (25,967 physical lines
 at fa6a2bcc). One writer owns each named subdirectory, its own order file,
-oracle, coverage rows and reports. The lead owns payload/, the aggregate
+oracle, coverage rows and reports. The lead owns payload/, storage/, the aggregate
 files here, oracle/, vendor/ and the integration build. Leave api/ to
 exact-toolchain-api. Merge group coverage by Rust path only after rerunning
 the checks. No credit for an interface, a vendor copy or an overlay.

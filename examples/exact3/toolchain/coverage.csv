@@ -1,47 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-toolchain/src/app_exchange.rs,427,src,untouched,0,,Assigned to client
-toolchain/src/backup.rs,289,src,untouched,0,,Assigned to publish
-toolchain/src/cache.rs,385,src,partial,1,storage/cache.lsrk storage/confined.lsrk,"Unix lock, key and stamp comparisons, stage spelling and age. Marker codec and installation pending."
-toolchain/src/cache_update.rs,230,src,untouched,0,,Assigned to client
-toolchain/src/cache_windows.rs,130,src,partial,1,storage/cache.lsrk,"K converts file ticks, NT calls unported."
+toolchain/src/cache.rs,385,src,partial,2,storage/cache.lsrk storage/confined.lsrk,"Unix lock, key and stamp comparisons, stage spelling and age. Marker codec and installation pending."
+toolchain/src/cache_windows.rs,130,src,partial,2,storage/cache.lsrk,"K converts file ticks, NT calls unported."
 toolchain/src/cache_windows_tests.rs,162,test,untouched,0,,Assigned to storage
-toolchain/src/catalog.rs,1194,src,untouched,0,,Assigned to catalog
-toolchain/src/catalog_anchor_tests.rs,46,test,untouched,0,,Assigned to catalog
-toolchain/src/catalog_tests.rs,661,test,untouched,0,,Assigned to catalog
-toolchain/src/fetch.rs,332,src,untouched,0,,Assigned to transport
-toolchain/src/fetch_tests.rs,64,test,untouched,0,,Assigned to transport
-toolchain/src/http.rs,510,src,untouched,0,,Assigned to transport
-toolchain/src/ledger.rs,95,src,untouched,0,,Assigned to publish
-toolchain/src/ledger_tests.rs,11,test,untouched,0,,Assigned to publish
-toolchain/src/lib.rs,674,src,untouched,0,,Assigned to archive
-toolchain/src/local.rs,583,src,partial,1,storage/local.lsrk storage/confined.lsrk,"K owns confined reads, limits and identity primitives. OS calls and physical backing in driver. Resolution and checked records pending."
+toolchain/src/local.rs,583,src,partial,2,storage/local.lsrk storage/confined.lsrk,"K owns confined reads, limits and identity primitives. OS calls and physical backing in driver. Resolution and checked records pending."
 toolchain/src/local_windows.rs,142,src,untouched,0,,Assigned to storage
-toolchain/src/main.rs,281,src,untouched,0,,Assigned to archive
-toolchain/src/origin.rs,88,src,untouched,0,,Assigned to publish
-toolchain/src/parts.rs,150,src,untouched,0,,Assigned to archive
 toolchain/src/payload.rs,1008,src,partial,2,types.lsrk payload/policy.lsrk payload/words.lsrk payload/macho.lsrk payload/apple.lsrk payload/pe.lsrk payload/elf.lsrk payload/paths.lsrk payload/verify.lsrk payload/message.lsrk payload/walk.lsrk payload/diagnostic.lsrk,"K owns policy, validation, Unix mode checks, sorted traversal and diagnostics. Rust performs OS calls and backs u32 loans. Windows driver and larger loans unverified."
 toolchain/src/payload_tests.rs,718,test,untouched,0,,8 of 9 cases reached K via overlay. The archive limit case calls the compressor in archive/lib.rs only.
-toolchain/src/publish.rs,1234,src,untouched,0,,Assigned to publish
-toolchain/src/publish_main.rs,15,src,untouched,0,,Assigned to publish
-toolchain/src/publish_tests.rs,1276,test,untouched,0,,Assigned to publish
-toolchain/src/qualification.rs,671,src,untouched,0,,Assigned to publish
-toolchain/src/release.rs,443,src,untouched,0,,Assigned to transport
-toolchain/src/trust_bridge.rs,459,src,untouched,0,,Assigned to client
-toolchain/src/trust_ledger.rs,200,src,untouched,0,,Assigned to publish
-toolchain/src/trust_publish.rs,1487,src,untouched,0,,Assigned to signing
-toolchain/src/trust_publish_floor.rs,1475,src,untouched,0,,Assigned to origin
-toolchain/src/trust_publish_install.rs,539,src,untouched,0,,Assigned to origin
-toolchain/src/trust_publish_origin.rs,1211,src,untouched,0,,Assigned to origin
-toolchain/src/trust_publish_origin_tests.rs,608,test,untouched,0,,Assigned to origin
-toolchain/src/trust_state.rs,119,src,untouched,0,,Assigned to client
-toolchain/src/update.rs,423,src,untouched,0,,Assigned to client
-toolchain/tests/archive.rs,1089,test,untouched,0,,Assigned to archive
-toolchain/tests/confined_and_http.rs,1494,test,untouched,0,,Assigned to client
 toolchain/tests/support/junction.rs,11,test,untouched,0,,Assigned to storage
-toolchain/tests/support/lookup.rs,26,test,untouched,0,,Assigned to archive
-toolchain/tests/targets.rs,422,test,untouched,0,,Assigned to archive
-toolchain/tests/trust_confined_paths.rs,183,test,untouched,0,,Assigned to client
-toolchain/tests/trust_r38_edges.rs,1344,test,untouched,0,,Assigned to rotation
-toolchain/tests/trust_recovery_edges.rs,1370,test,untouched,0,,Assigned to origin
-toolchain/tests/trust_rotation_crash.rs,1407,test,untouched,0,,Assigned to rotation
 toolchain/tests/windows_cache.rs,281,test,untouched,0,,Assigned to storage

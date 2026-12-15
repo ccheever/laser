@@ -1,0 +1,95 @@
+fn xtc_storage_trial(input, tape: Slice[u8], tag, count, published: u64) -> bool:
+	facets no_gc, fuel
+	var j: FixedArray[u64, 32]=fixed_new()
+	var r: FixedArray[u64, 8]=fixed_new()
+	var b: FixedArray[u8, 65]=fixed_new()
+	var cap: u32=0
+	var action: u32=0
+	var cursor: u32=0
+	while true:
+		let op=xtc_storage_step(action:, input:, edit job: j.as_mut_slice(), edit bytes: b.as_mut_slice().take_mut(cap), reply: r.as_slice())
+		if op==0: break
+		if op==255 or cursor>=tape.len: return false
+		let row=tape.tail(cursor)
+		if as_u64(op)!=j[0] or j[12]!=0: return false
+		for i in 0..<9:
+			var index=i
+			if i>=3: index=i+1
+			if i>=6: index=i+2
+			if i==8: index=14
+			if j[index]!=as_u64(row.read_u32_le(i*4)): return false
+		r[0]=j[1]
+		for i in 0..<4:
+			r[1+i]=as_u64(row.read_u32_le(36+i*4))
+		if op==1:
+			if j[14]>65: return false
+			cap=as_u32(j[14])
+		action=1
+		cursor+=52
+	if j[15]!=tag or j[11]!=count or j[12]!=published: return false
+	if j[22]!=0 or j[23]!=0 or j[27]!=0: return false
+	if tag==0 and j[10]!=0: return false
+	if tag!=0 and j[10]!=1: return false
+	return cursor==tape.len
+
+fn xtc_storage_row(input: Slice[u8], action: u32, edit j: Slice[u64], r: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var b: FixedArray[u8, 9]=fixed_new()
+	return xtc_storage_step(action:, input:, edit job: j, edit bytes: b.as_mut_slice(), reply: r)
+
+fn xtc_storage_cancel(which: u32) -> bool:
+	facets no_gc, fuel
+	var j: FixedArray[u64, 32]=fixed_new()
+	var r: FixedArray[u64, 8]=fixed_new()
+	let input=b"\x00\x04\x00\x00\x00\x00\x00\x00\x00a/b"
+	if xtc_storage_row(input:, action: 0, edit j: j.as_mut_slice(), r: r.as_slice())!=2: return false
+	if xtc_storage_row(input:, action: 1, edit j: j.as_mut_slice(), r: r.as_slice())!=255: return false
+	if j[1]!=1 or j[0]!=2: return false
+	r[0]=1
+	r[1]=11
+	if xtc_storage_row(input:, action: 1, edit j: j.as_mut_slice(), r: r.as_slice())!=4: return false
+	r[0]=2
+	r[3]=0x8000
+	if xtc_storage_row(input:, action: 1, edit j: j.as_mut_slice(), r: r.as_slice())!=5: return false
+	r[0]=3
+	r[1]=22
+	if xtc_storage_row(input:, action: 1, edit j: j.as_mut_slice(), r: r.as_slice())!=6: return false
+	r[0]=4
+	r[4]=4
+	if xtc_storage_row(input:, action: 1, edit j: j.as_mut_slice(), r: r.as_slice())!=8: return false
+	r[0]=5
+	r[2]=4
+	if xtc_storage_row(input:, action: 1, edit j: j.as_mut_slice(), r: r.as_slice())!=8: return false
+	if j[1]!=6 or j[9]!=5 or j[8]!=0: return false
+	r[0]=6
+	r[2]=0
+	r[1]=5
+	var action: u32=1
+	if which==99: action=2
+	if which==11: r[2]=5
+	if xtc_storage_row(input:, action:, edit j: j.as_mut_slice(), r: r.as_slice())!=3: return false
+	if j[2]!=22 or j[12]!=0: return false
+	if xtc_storage_row(input:, action: 2, edit j: j.as_mut_slice(), r: r.as_slice())!=3: return false
+	r[0]=7
+	r[2]=0
+	if xtc_storage_row(input:, action: 1, edit j: j.as_mut_slice(), r: r.as_slice())!=3: return false
+	if j[2]!=11: return false
+	r[0]=8
+	if xtc_storage_row(input:, action: 1, edit j: j.as_mut_slice(), r: r.as_slice())!=0: return false
+	return j[12]==0 and j[15]==as_u64(which) and j[2]==0
+
+pub fn test_xtc_storage_private() -> bool:
+	facets no_gc, fuel
+	if not xtc_storage_cancel(99) or not xtc_storage_cancel(7) or not xtc_storage_cancel(11): return false
+	if xtc_cache_stale(b".hash.1.0.stage",3600,true): return false
+	if not xtc_cache_stale(b".hash.1.0.stage",3601,true): return false
+	if xtc_cache_stale(b".hash.1.0.stage",3601,false): return false
+	if xtc_cache_stale(b"other.stage",3601,true) or xtc_cache_stale(b".stage2",3601,true): return false
+	if xtc_cache_mode(true)!=493 or xtc_cache_mode(false)!=420: return false
+	if not xtc_local_confirm(expected: false, dev: 0, ino: 0, present: false, volume: 0, number: 0, held: false): return false
+	if xtc_local_confirm(expected: false, dev: 0, ino: 0, present: true, volume: 0, number: 0, held: true): return false
+	if xtc_local_confirm(expected: true, dev: 1, ino: 2, present: true, volume: 1, number: 3, held: false): return false
+	if not xtc_local_confirm(expected: true, dev: 1, ino: 2, present: true, volume: 1, number: 2, held: true): return false
+	var dst: FixedArray[u8, 32]=fixed_new()
+	if xtc_cache_stage_name(hash: b"abc", pid: 39, attempt: 12, edit dst: dst.as_mut_slice())!=16: return false
+	return dst.as_slice().eq_at(0,b".abc.39.12.stage")

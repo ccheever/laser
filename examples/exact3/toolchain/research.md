@@ -196,3 +196,20 @@ remaining failure was the same pinned diagnostic mismatch. The
 dependent recorded 0 payload calls. The full launcher correctly
 returned a failure, with the successful differential results retained
 in [evidence.json](evidence.json). No file earns rung 3.
+
+## Storage and the combined build
+
+The runner checks each vendored base file against the published snapshots.
+Both direct and transitive copies now match 006. The two-module probe
+passed all 26 declarations by value, checking every field at both calls.
+See PLAN.md for the boundary and the lane blockers for negative probes.
+The linked runner preserves failing group and Cargo outcomes separately.
+
+In the first storage replay Lean approved 266 sites and left 128 checked.
+The 133 vectors and one cleanup test passed all three arms and Wasm. The
+first mutation run found a misspelled edit target in the seed list. After
+correcting the target the same replay refused all 13 edits. Native reads
+compare the complete Rust result, while their stored request traces are
+observations of K, useful for regression testing only. There is no Windows
+host result. K owns the time conversion of the reference timestamp helper
+on synthetic tick counts. Rust still owns the NT calls and marker serde.

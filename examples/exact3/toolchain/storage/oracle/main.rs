@@ -1,3 +1,4 @@
+mod extra;
 use exact_toolchain::{local, Refusal, Result};
 use serde_json::json;
 use std::{fs, os::unix::fs::symlink, path::Path};
@@ -6,6 +7,7 @@ mod driver;
 #[allow(dead_code, unused_imports)]
 mod xtc;
 fn main() {
+    extra::emit();
     let dir = Path::new("read-tree");
     if dir.exists() {
         fs::remove_dir_all(dir).unwrap();

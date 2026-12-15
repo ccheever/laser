@@ -29,3 +29,21 @@ Op 255 rejects an invalid call. On terminal op zero, inspect words 10
 through 12 for status, count and publication. Word 15 selects the
 diagnostic. Slot 27 transfers the published descriptor when present.
 Missing optional files do not publish. The root is never closed by K.
+
+## Evidence and limits
+
+Run `./storage/check.sh` with the same environment as the root check.
+It builds the production modules on their own, compares native results
+against the pinned library and replays 133 vectors plus a cleanup test
+with three K builds and Wasm. The 58 confined operations compare full
+results, including the bytes and refusal text, on the live filesystem.
+Replay checks the observed sequence of K requests against the stored
+trace. It does not provide an independent oracle for the syscall order.
+The other vectors cover 15 schemes, 49 ordered sets of cache names and
+11 conversions of Windows timestamps. The latter two use the exact
+private function bodies extracted from the reference into scratch.
+The harness also refuses 13 K edits in Wasm.
+
+The native overlay runs only on Unix. Path resolution, Windows handles,
+marker coding, hashing and installation still need K bodies. The two
+Windows test files and their junction helper have no execution credit.
