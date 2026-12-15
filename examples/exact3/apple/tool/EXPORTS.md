@@ -214,3 +214,7 @@ result, including after a successful rename.
 ## Snapshot file map
 
 `shared/snapshot_files.lsrk` combines `AtWatchedInput` and `AtFileState` in two job-owned arenas. `at_snapshot_capture` retains only the first visit, including absence. `at_snapshot_observation` returns 0 for known absence, 12 or 16 for a present observation, −1 for a missing key or invalid state slot and −2 for a short buffer.
+
+## Library directory snapshots
+
+`shared/library_directories.lsrk` exports `AtLibraryDirectory(path, files)`, `at_library_directory_new`, `at_library_directory_capture`, `at_library_directory_find` and `at_library_directory_same`. A replacement updates the directory slot and leaves earlier loans valid. Empty directories have a present zero-length range. An empty filename fails capture.
