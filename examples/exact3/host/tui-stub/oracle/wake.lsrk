@@ -1,0 +1,12 @@
+fn tui_wake_case(edit op: u64, expected, arg: u32, reply: i64) -> bool:
+	if as_u32(op)!=expected or as_u32(op>>32)!=arg: return false
+	op=tui_wake(op: expected, reply:, mask: 2048)
+	return true
+
+pub fn test_tui_wake_retire() -> bool:
+	let r=tui_wake(op: 13, reply: 1, mask: 0)
+	if r!=14 or tui_wake(op: as_u32(r), reply: 0, mask: 0)!=15: return false
+	if tui_wake(op: 15, reply: 0, mask: 0)!=0: return false
+	if tui_wake(op: 13, reply: 0, mask: 0)!=0: return false
+	if tui_wake(op: 99, reply: 0, mask: 0)!=10: return false
+	return tui_wake_fd(17)==17 and tui_wake_fd(0)==0

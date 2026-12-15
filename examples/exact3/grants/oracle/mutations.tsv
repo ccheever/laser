@@ -103,3 +103,6 @@ unicode	if ace:	if false:	parse
 resolve	if not gr_eq(a: imp,b: b"app"): j[importer+10]	if false: j[importer+10]	resolve
 json	if comma: return gr_syntax(s:,at: p,code: 1,edit doc:)	if false: return gr_syntax(s:,at: p,code: 1,edit doc:)	policy
 origin	start==scan_start+1 and end==s.len	start==scan_start+1	origin
+subsumes	if b[end-1]==46: end-=1	if false: end-=1	single
+diff	whole: v==0,	whole: false,	package
+presence	return id>=1 and id<=3	return id>=2 and id<=3	biometry

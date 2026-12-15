@@ -1,3 +1,4 @@
+import artifacts
 from pathlib import Path
 import re
 
@@ -14,7 +15,7 @@ def cases(s,r,target,run):
     (s/"exgl_fixtures.rs").write_text(src.replace("#[test]",""))
     run("rustc","--edition=2024","-O","oracle/exgl.rs","--extern",
         "exact_gpu_painter="+str(target/"release/libexact_gpu_painter.rlib"),"-L",
-        "dependency="+str(next((target/"release").rglob("libexact_gpu_device*.rlib")).parent),"-o",s/"exgl_oracle")
+        "dependency="+str(artifacts.device().parent),"-o",s/"exgl_oracle")
     vectors=run(s/"exgl_oracle")
     Path("oracle/exgl.txt").write_text(vectors)
     tests=generate(vectors)
@@ -22,7 +23,7 @@ def cases(s,r,target,run):
 
 def check(s,r,target,run,test,e,laser):
     tests=cases(s,r,target,run)
-    base=Path('vendor/base/004/text.lsrk').read_text()
+    base=Path('vendor/base/006/text.lsrk').read_text()
     glyph=Path("glyph.lsrk").read_text()
     src=base+"\n"+glyph
     k=s/"exgl.lsrk"
@@ -35,6 +36,7 @@ def check(s,r,target,run,test,e,laser):
     body=src+"\n"+Path("oracle/exgl_replay.lsrk").read_text()
     test(body+"\n".join(tests),"test_exgl")
     seeds=[("src.len<12","src.len<13"),("version==3","version==2"),
+        ("end>text","end>=text"),
         ("base_validate(utf)!=","base_validate(utf)=="),("start>end","start<=end"),
         ("x: doc[1]|","x: 2|"),("n: 2)\n\t\t\t\tfor i","n: 1)\n\t\t\t\tfor i")]
     for j,(old,new) in enumerate(seeds):

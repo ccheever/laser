@@ -41,3 +41,27 @@ pub fn test_ce_fields_digest_and_range() -> bool:
 	if ce_fields_public_path(b"a/..") or ce_fields_public_path(b"../b"): return false
 	if not ce_fields_public_path(b"a/xx") or not ce_fields_public_path(b"xx/b"): return false
 	return not ce_fields_digest(data:b"abc",expected:b"00000000000000000000000000000000")
+
+@export_abi
+pub fn test_ce_fields_site_order_and_limits() -> bool:
+	var data: FixedArray[u8,70]=fixed_new()
+	var index: FixedArray[u32,3]=fixed_new()
+	var files: FixedArray[u32,2]=fixed_new()
+	var result: FixedArray[u32,4]=fixed_new()
+	data[1]=9
+	data[10]=8
+	index[1]=0
+	index[2]=9
+	if ce_fields_index(data:data.as_slice(),count:2,edit index:index.as_mut_slice())!=0: return false
+	if index[0]!=2 or index[1]!=9 or index[2]!=0: return false
+	index[0]=1
+	index[1]=0
+	if ce_site_node(data:data.as_slice().take(69),index:index.as_slice(),decl:8,edit files:files.as_mut_slice(),edit result:result.as_mut_slice())!=2: return false
+	data[9]=1
+	data[10]=0
+	files[0]=2
+	if ce_site_sources(data:data.as_slice(),files:files.as_slice(),file:0)!=0: return false
+	files[0]=0
+	if ce_site_sources(data:data.as_slice(),files:files.as_slice(),file:0)!=0: return false
+	files[0]=1
+	return ce_site_sources(data:data.as_slice(),files:files.as_slice(),file:0)==55834574849

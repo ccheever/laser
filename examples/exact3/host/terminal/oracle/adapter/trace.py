@@ -10,7 +10,11 @@ def trace(bindings, work):
     def insert(m):
         return ('''
     if std::env::var_os("TERM_SKIP").as_deref()==Some(std::ffi::OsStr::new("FUNCTION")) {
-        std::fs::write(std::env::var_os("TERM_SKIPPED").unwrap(), "FUNCTION").unwrap();
+        // Mark the first bypass in this test process, including hot per-cell calls.
+        static MARK: std::sync::Once = std::sync::Once::new();
+        MARK.call_once(|| {
+            std::fs::write(std::env::var_os("TERM_SKIPPED").unwrap(), "FUNCTION").unwrap();
+        });
         return Ok(Default::default());
     }
     ''' +m[0]+'''

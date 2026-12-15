@@ -32,10 +32,10 @@ def instrument(stock):
     sub(171,'!s.stopping','let settled=!s.stopping')
     insert(178,';s.log_step(&[22],0,settled as _,0);settled')
     insert(347-1,'s.log_step(&[18],32,0,0);')
-    insert(555,'s.log_step(&[17,pending.len() as _],17,0,0);')
-    insert(558,'s.log_step(&[17,pending.len() as _],20,0,0);')
+    insert(555,'s.log_step(&[17,u64::try_from(pending.len()).unwrap()],17,0,0);')
+    insert(558,'s.log_step(&[17,u64::try_from(pending.len()).unwrap()],20,0,0);')
     for key, text in [
-        ('let published = std::mem::take(&mut s.published);','s.log_step(&[23],0,published.notifications.len() as _,published.revision_through);'),
+        ('let published = std::mem::take(&mut s.published);','s.log_step(&[23],0,u64::try_from(published.notifications.len()).unwrap(),published.revision_through);'),
         ('let revision = std::mem::replace(&mut s.published.revision, Ok(None));','s.log_step(&[24],0,0,0);'),
     ]:
         insert(next(i+1 for i,line in enumerate(lines) if line.strip()==key),text)
@@ -46,11 +46,11 @@ def instrument(stock):
     for n in (652,664):
         lines[n-1]='{let mut s=self.mailbox.shared.state.lock().unwrap();s.stopping=true;s.log_step(&[29],0,0,0);}'
     n=next(i+1 for i,l in enumerate(lines) if 's.push(Call::Deliver' in l)
-    insert(n,'s.log_step(&[17,pending.len() as u64+1],35,s.next,0);')
-    insert(n+2,'s.log_step(&[17,pending.len() as u64],0,0,0);')
+    insert(n,'s.log_step(&[17,u64::try_from(pending.len()).unwrap()+1],35,s.next,0);')
+    insert(n+2,'s.log_step(&[17,u64::try_from(pending.len()).unwrap()],0,0,0);')
     sub(690,'if through','let take=if through')
     insert(700,';s.log_step(&[19],0,take.is_some() as _,take.unwrap_or(0));take')
-    insert(719,'''let mut input=[20,match revision {Ok(None)=>0,Ok(Some(_))=>1,Err(_)=>2},work.len() as u64,cancelled.len() as u64,host_output as u64,
+    insert(719,'''let mut input=[20,match revision {Ok(None)=>0,Ok(Some(_))=>1,Err(_)=>2},u64::try_from(work.len()).unwrap(),u64::try_from(cancelled.len()).unwrap(),host_output as u64,
         match &notification {Some(Notification::Verdict{verdict,..})=>*verdict as u64,_=>0}];
         let note=match &notification {None=>0, Some(Notification::Opened{..})=>2,_=>1};
         if tests::quiet_delay(s.seed,notification.as_ref()){input[5]=0;}

@@ -1,0 +1,15 @@
+// Request 0 keeps the incoming handle, 1 creates, 2 borrows, 3 releases.
+// Readiness is the completion of the engine lookup. A failed lookup must
+// not allocate a cursor or discard its remembered identifiers.
+@export_abi
+pub fn apple_cursor_request(live, ready, release: bool) -> u32:
+	if release:
+		if live: return 3
+		return 0
+	if not ready: return 0
+	if live: return 2
+	return 1
+
+@export_abi
+pub fn apple_cursor_since(incarnation: u64) -> bool:
+	return incarnation!=0

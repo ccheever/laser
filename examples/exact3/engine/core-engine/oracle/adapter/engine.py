@@ -17,7 +17,7 @@ def lifecycle(path):
     src = replace(path.read_text(), 'use alloc::collections::{BTreeSet, VecDeque};',
                   'use ce_bindings as k;')
     src = splice(src, '    activity: SessionActivity,', 'impl<E> Lifecycle<E>', '''
-    queue: [u32; 68],
+    queue: [u64; 68],
     log: Vec<u64>,
     cursor: u32,
     records: Vec<SessionRecord>,
@@ -56,22 +56,8 @@ def lifecycle(path):
     }
 
 ''')
-    src = splice(src, '                if firing.step.is_some_and', '            }\n        }\n        result', '''
-                loop {
-                    let need = k::ce_lifecycle_spend(
-                        &mut self.spent_wakes,
-                        firing.arm.owner,
-                        firing.step.is_some_and(|step| step.scheduled_ms.is_some()),
-                        turn.verdict == Verdict::Accepted,
-                        turn.verdict == Verdict::CommitRefused,
-                    ).unwrap();
-                    match need {
-                        0 => break,
-                        u32::MAX => panic!("invalid wake store"),
-                        n => self.spent_wakes.resize(n as usize, 0),
-                    }
-                }
-''')
+    src = splice(src, '    fn drive<T>(&mut self,', '    fn wake_verdict(',
+                 Path('oracle/adapter/clock.rs').read_text() + '\n')
     src = splice(src, '        if verdict == Verdict::OwnerGone', '            Verdict::Consumed', '''
         if k::ce_lifecycle_consumed(&self.spent_wakes, owner.unwrap_or_default(),
             owner.is_some(), verdict == Verdict::OwnerGone).unwrap() {
@@ -97,6 +83,12 @@ def install(package):
                  '    /// Set the display grid', Path('oracle/adapter/measure.rs').read_text())
     from . import product
     src = product.install(src, replace, splice)
+    src = splice(src, '    fn record_with_arrival(', '\n}\n',
+                 Path('oracle/adapter/turn.rs').read_text())
+    src = splice(src, '    fn forget_turns(', '    fn retire_step(',
+                 Path('oracle/adapter/forget.rs').read_text() + '\n')
+    src = splice(src, '    fn live_clock(', '    fn deadline(',
+                 Path('oracle/adapter/live.rs').read_text() + '\n')
     src = splice(src, '    fn retire_step(&mut self) -> bool {', '\n}\n\nimpl<const EDITS:', '''
     fn retire_step(&mut self) -> bool {
         let mut prior = 0;

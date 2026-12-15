@@ -48,6 +48,16 @@ fn intl_length(src: Slice[u8], edit c: IntlCursor) -> u32:
 		return 0
 	return as_u32(n)
 
+// A sequence count is a 64-bit Postcard usize. Each element consumes
+// at least one byte, so an oversized count must fail within the slice.
+// Walk that prefix to preserve the first element error before EOF.
+// Byte spans and builder counts still require a representable length.
+fn intl_sequence(src: Slice[u8], edit c: IntlCursor) -> u32:
+	facets no_gc, fuel
+	let n=intl_var(src:, edit c:, narrow: false)
+	if n>4294967295: return INTL_NONE
+	return as_u32(n)
+
 fn intl_span(src: Slice[u8], edit c: IntlCursor, text: bool) -> u32:
 	facets no_gc, fuel
 	let n=intl_length(src:, edit c:)
@@ -72,6 +82,10 @@ fn intl_entry(src: Slice[u8], edit c: IntlCursor) -> IntlEntry:
 
 fn intl_marker(src: Slice[u8], edit c: IntlCursor) -> IntlMarker:
 	facets no_gc, fuel
+	return intl_read_marker(src:, edit c:, decoding: false)
+
+fn intl_read_marker(src: Slice[u8], edit c: IntlCursor, decoding: bool) -> IntlMarker:
+	facets no_gc, fuel
 	var hash: u32=0
 	for j in 0..<4:
 		let b=intl_byte(src:, edit c:)
@@ -82,7 +96,11 @@ fn intl_marker(src: Slice[u8], edit c: IntlCursor) -> IntlMarker:
 	if has==1: checksum=intl_var(src:, edit c:, narrow: false)
 	let singleton=intl_byte(src:, edit c:)
 	if singleton>1: c.err=4
-	let count=intl_length(src:, edit c:)
+	var count: u32=0
+	if decoding:
+		count=intl_sequence(src:, edit c:)
+	else:
+		count=intl_length(src:, edit c:)
 	return IntlMarker(hash:, flags: has|(singleton<<1), checksum:, count:)
 
 // First call with an empty destination to size, then fill the index.
@@ -94,18 +112,18 @@ pub fn intl_decode(src: Slice[u8], edit index: Slice[u32]) -> i64:
 	certify no_alloc
 	if src.len<8 or base_compare(a: src.take(8), b: INTL_MAGIC)!=0: return -1
 	var c=IntlCursor(at: 8, err: 0)
-	let payloads=intl_length(src:, edit c:)
+	let payloads=intl_sequence(src:, edit c:)
 	for i in 0..<payloads:
 		if i+%2<index.len: index[i+2]=c.at
 		let offset=intl_span(src:, edit c:, text: false)
 		if c.err!=0: return 0-as_i64(c.err)
-	let markers=intl_length(src:, edit c:)
+	let markers=intl_sequence(src:, edit c:)
 	if c.err!=0: return 0-as_i64(c.err)
 	let capacity=as_u64(payloads)+as_u64(markers)+2
 	var count: u32=0
 	for i in 0..<markers:
 		let start=c.at
-		let marker=intl_marker(src:, edit c:)
+		let marker=intl_read_marker(src:, edit c:, decoding: true)
 		if c.err!=0: return 0-as_i64(c.err)
 		let entries=marker.count
 		for j in 0..<entries:

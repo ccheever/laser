@@ -228,39 +228,6 @@
 
 [observed] The [tracker baseline before sibling imports](oracle/baseline-before-imports.json) matched in all nine rounds. Median ns per drag were 126.90 stock, 127.65 duplicate control and 204.77 K. Paired median change was +65.22%, with ranks 3 and 7 at +51.95% and +69.71%. The control changed by −2.93% with those ranks at −11.66% and +4.75%. Peak process RSS medians remained 2,113,536 bytes stock and control, 1,998,848 bytes K. K held 392 inline bytes and the stock Vec header held 24 bytes plus a separate allocation.
 
-## Final evidence on the pinned compiler
-
-[observed] [Machine evidence](evidence.json) supports all 39 source rows and 27 Rust test rows through rung 3. Residual Lean sites retain runtime checks. All combined build tests use the complete join. The [negative builds](oracle/isolated.py) retain each replay's statically reachable functions, with unmodified controls.
-
-The run used `./check.sh` on macOS-27.0.1-arm64-arm-64bit with rustc 1.100.1 (20ddd0171 2026-11-25). The compiler pin is `2f0700f0c59dbe568fb89bcc0548a577065dcede`. The Rust pin is `fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f`. The library digest is `30897a663d6ee6ab1915a7cc2485aced3969c3736cf7f0d02b6b71d0e55adb2f`.
-
-| Check | Observed |
-| --- | --- |
-| Library join | 76 sources and 48 root aliases |
-| Native Lean | 5,716 approved and 4,039 residual sites |
-| Wasm32 library Lean | 5,716 approved and 4,039 residual sites |
-| Wasm32 replay Lean | 7,191 approved and 5,617 residual sites |
-| Differential | 89,384 records across 29 captures |
-| Combined replay | 51 tests on each of optimized native, ASan/UBSan, Pilot and Node wasm32 |
-| Wasm32 product probes | 1,024 |
-| Focused negative tests | 29 clean controls and 615 refused mutations, 0 reused receipts |
-| Original suites | 273 motion and 13 web-motion tests in each of stock and integrated builds |
-| Generated text | 21,000,000 comparisons on 1,000,000 inputs per entry |
-| Adapter omissions | 37 rejected module faults across 423 binding functions, 273 tests passed without the fault |
-
-[observed] The 5,272 gesture math triples matched pinned libm. Platform calls on this host differed as follows. The last column is included in the difference count.
-
-| Operation | Differing results | Largest finite gap in ULP | Differences involving nonfinite results |
-| --- | ---: | ---: | ---: |
-| sin | 167 | 1 | 0 |
-| cos | 214 | 1 | 0 |
-| hypot | 291 | 1 | 4 |
-| tan | 1,689 | 2 | 0 |
-
-[observed] The assignment uses newline-delimited fields including the terminal empty field for its source line convention. The ledger matches all 66 supplied counts. A separate scan resolved the K names, variant payloads and grouped fields for the 996 public interface rows. The 27 Rust test files compare byte for byte with the oracle in the integrated workspace. The full stock workspace requires a Git dependency outside this package closure. The four-package test workspace preserves the original packages, tests, profile and libm version.
-
-[inferred] The strongest evidence is for this host and this test surface. The omission check establishes that the motion suite reaches every exported module. It cannot certify every possible adapter path or replace a review of storage and failure ownership. The nine compile-time Rust methods require runtime calls in the adapter. Consumers that need const evaluation remain outside the integration result. Extremely close gesture thresholds can depend on the platform-level differences above. Allocation failure in host backing storage can abort the process. The K tracker was slower in the measured workload. No independent review or shipping change is claimed.
-
 ## Motion group publication and imports
 
 [observed] [The manifest](GROUPS.tsv) consolidates the original eighteen assignments into twelve groups of 1,272 to 4,505 lines. All 66 paths had already reached rung 3 before publication. The first merge incorporated compiler 2f0700f0 and the shared porting guidance. It brought no separate motion group directory or request.
@@ -279,8 +246,66 @@ The run used `./check.sh` on macOS-27.0.1-arm64-arm-64bit with rustc 1.100.1 (20
 
 [observed] The [first combined run](oracle/imports-superseded.log) was stopped during the older negative suite to pick up these changes. A symbol scan also showed that the integration check would miss MotionHoldToken by reading only motion.lsrk. Scanning both generated files resolved all 48 aliases against 1,618 declarations. No original Rust module, interface or group ownership changed.
 
-[observed] The [nine-round tracker run with sibling imports](baseline.json) matched both output words on every iteration of the paired measurement. Median time per drag was 155.90 ns for stock Rust, 131.87 ns for the duplicate Rust control and 249.43 ns through K. The median paired change was +86.19% for K and +8.29% for the control. Ranks three and seven ranged from +59.39% to +113.46% for K and from −7.09% to +38.22% for the control. Process peak RSS medians were 2,113,536 bytes for both Rust builds and 1,998,848 bytes for K. The Rust tracker header occupied 24 bytes before its allocation. K stored the ring inline in 392 bytes.
+[observed] The [nine-round tracker run before moving the groups](oracle/baseline-before-groups.json) matched both output words on every iteration of the paired measurement. Median time per drag was 155.90 ns for stock Rust, 131.87 ns for the duplicate Rust control and 249.43 ns through K. The median paired change was +86.19% for K and +8.29% for the control. Ranks three and seven ranged from +59.39% to +113.46% for K and from −7.09% to +38.22% for the control. Process peak RSS medians were 2,113,536 bytes for both Rust builds and 1,998,848 bytes for K. The Rust tracker header occupied 24 bytes before its allocation. K stored the ring inline in 392 bytes.
 
 [inferred] Shared machine load makes these timings noisy. This is a baseline for the seven-sample drag including adapter calls. It does not isolate the cost of imports or predict the rest of the engine.
 
 [observed] The [second sample](oracle/kmutate.tsv) used the same command, seed and two-fault budget across all 41 files. All unchanged copies passed. All 80 seeded changes were refused, with no timeouts. The edit to engine_first_frame.lsrk changed its two sampled positions. The permanent suite includes the original mixed-zero comparison explicitly. No surviving fault was set aside as equivalent.
+
+## Group audit follow-up
+
+[observed] The stale-base survey named the original snapshot 001 copy of motion text. The copy in this branch already matched 005. Recopying every vendored base file from snapshot 006 changed no implementation bytes. The [base check](oracle/base.py) prints every matching version, requires the newest one and also checks the digest inventory. A first edit to the index accidentally replaced the digits 005 inside a digest. The new guard reported `AssertionError: libm/remainder.lsrk`. Restricting the edit to the version and commit fields restored the published digest.
+
+[observed] The [first binding control](oracle/omission-control.log) failed because an existing Cargo executable did not contain the new trace. It linked a previous external library from the same path. The build now includes a hash of the archive and generated bindings in its Cargo flags. The clean motion suite reached 311 of 423 bindings checked, and returning early at each reached binding broke the suite. The original suite alone left 112 bindings unexercised. The [required names](oracle/required-bindings.txt) keep a bypass from reducing the set unnoticed. This measurement concerns the motion suite and does not assign calls from private K tests to the Rust suite.
+
+[observed] No adapter derives a serializer or deserializer. The grammar comparison checks public errors along with successful results. The run now takes the number of grammar operations from the generator, the velocity test inventory from the compiled harness and the wide product count from the Node loop. Rust vectors and the integrated suites still have to match in full.
+
+[observed] [Additional comparisons](oracle/adapter_probes.py) routed 14 public observers through the adapter, reproducing 42,542 records and exercising 39 more bindings. The [edge probe](oracle/adapter_edges.rs) added 299 matched observations and reached another 55 bindings. It drives all 256 step discriminants, private parser calls, signed transitions, timeline binding and gesture failure paths. With 255 recognizers registered, adding two returned the original limit error and rolled back the first insertion. The next single registration succeeded with the same identifier in both runs. The first combined probe [failed to resolve Path](oracle/omission-path.log). Moving Cargo artifact resolution to [one module](oracle/cargo_reports.py) with its imports fixed the failure.
+
+[observed] The two added probes account for all 94 remaining adapter references. Each of the 405 bindings with a call site failed when disabled individually. The other 18 generated bindings have no call in the assembled Rust source. Evidence lists the names in each category. The probes are separate from the counts for the unmodified suites.
+
+[observed] All twelve groups had already reached rung 3 when the follow-up arrived. No group changed state or exchanged paths. The sources moved to their published directories in dependency order. Every move retained the same hash of the joined K library. The root ledger now has only its header. [Each group](README.md#group-ledgers) owns its rows and a check script. Running the root check validates all groups and builds the dependency closure once. In an isolated copy, duplicate ownership, a missing row, a forward dependency, a missing group script and an altered base file each failed. A simulated failed build invalidated all twelve group reports.
+
+[observed] The first move of the animation group stopped with `FileNotFoundError: [Errno 2] No such file or directory: 'animation_tests.lsrk' -> 'animation/animation_tests.lsrk'`. Its Rust test module lives in src. Using the ledger kind instead of its directory kept it a Rust test. Repeating the sampled mutation audit from the new paths selected the same 80 faults. All were refused.
+
+## Final evidence on the pinned compiler
+
+[observed] [Machine evidence](evidence.json) supports all 39 source rows and 27 Rust test rows through rung 3. Residual Lean sites retain runtime checks. All combined build tests use the complete join. The [negative builds](oracle/isolated.py) retain each replay's statically reachable functions, with unmodified controls.
+
+The run used `./check.sh` on macOS-27.0.1-arm64-arm-64bit with rustc 1.100.1 (20ddd0171 2026-11-25). The compiler pin is `2f0700f0c59dbe568fb89bcc0548a577065dcede`. The Rust pin is `fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f`. The SHA-256 digest of the 76 input files joined in order is `2c39fc720538fcc84e1898ec6d3f1791f9775ae6e81548ea87d88bb8a9e3c7a8`. The two generated modules have separate digests in evidence.json.
+
+| Check | Observed |
+| --- | --- |
+| Group coverage | 12 groups and 66 paths, all done at rung 3 |
+| Library | 76 input files, 48 root aliases, two generated modules |
+| Declaration probes | 492 checks across two targets, 43 round trips on each native arm |
+| Native library Lean | 5,716 approved and 4,039 residual sites |
+| Wasm32 library Lean | 5,716 approved and 4,039 residual sites |
+| Wasm32 replay Lean | 7,193 approved and 5,617 residual sites |
+| Differential | 89,453 records across 29 captures |
+| Combined replay | 51 tests on each of optimized native, ASan/UBSan, Pilot and Node wasm32 |
+| Wasm32 product probes | 1,024 |
+| Focused negative tests | 29 clean controls and 626 refused mutations, 0 reused receipts |
+| Additional sampled audit | 41 clean controls and 80 refused mutations, 0 survivors or timeouts |
+| Original suites | 273 motion and 13 web-motion tests in each of stock and integrated builds |
+| Generated text | 21,000,000 comparisons on 1,000,000 inputs per entry |
+| Adapter comparisons | 42,542 records through public observers and 299 additional observations |
+| Adapter omissions | 37 modules and 405 referenced functions rejected individually, 273 clean controls |
+| Other bindings | 18 of the 423 generated functions inspected have no call site in the Rust adapter |
+
+[observed] A second run used `./foundation/check.sh resume` from a clean archive of 2e1538c81 including the published snapshots. It used RUST_TREE and the regular compiler environment. The only previous test results supplied to the checker were content-addressed mutation receipts. It reused all 626 after checking the input and tool digests. The 12 group reports, generated module hashes, declaration checks, Lean counts, reference records, failed mutations, wasm results, stock and integrated suites and adapter checks agree with the fresh run. Both runs used the same macOS arm64 host.
+
+[observed] The [nine-round drag benchmark](baseline.json) matched every checksum. Median time per drag was 122.74 ns in stock Rust, 126.74 ns for its duplicate control and 213.33 ns through K. The paired median increases were 73.81% for K and 4.32% for the control. Ranks three and seven were +55.85% and +91.30% for K and +2.50% and +9.38% for the control. Median process peak RSS was 2,097,152 bytes for stock, 2,113,536 for the duplicate and 1,982,464 for K. The K tracker occupied 392 inline bytes. The Rust header occupied 24 bytes plus a separate allocation. The workload includes the adapter and the host was shared.
+
+[observed] The 5,272 gesture math triples matched pinned libm. Platform calls on this host differed as follows. The last column is included in the difference count.
+
+| Operation | Differing results | Largest finite gap in ULP | Differences involving nonfinite results |
+| --- | ---: | ---: | ---: |
+| sin | 167 | 1 | 0 |
+| cos | 214 | 1 | 0 |
+| hypot | 291 | 1 | 4 |
+| tan | 1,689 | 2 | 0 |
+
+[observed] The assignment uses newline-delimited fields including the terminal empty field for its source line convention. The ledger matches all 66 supplied counts. A separate scan resolved the K names, variant payloads and grouped fields for the 996 public interface rows. The 27 Rust test files compare byte for byte with the oracle in the integrated workspace. The full stock workspace requires a Git dependency outside this package closure. The four-package test workspace preserves the original packages, tests, profile and libm version.
+
+[inferred] The strongest evidence is for this host and this test surface. The clean suite reaches all 37 modules in the fault inventory. The supplemental probes extend it to all referenced binding functions. This cannot certify every possible adapter path or replace a review of storage and failure ownership. The nine compile-time Rust methods require runtime calls in the adapter. Consumers that need const evaluation remain outside the integration result. Extremely close gesture thresholds can depend on the platform-level differences above. Allocation failure in host backing storage can abort the process. The K tracker was slower in the measured workload. No independent review or shipping change is claimed.

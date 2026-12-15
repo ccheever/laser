@@ -1,0 +1,15 @@
+// A registration session is restricted to its renderer. Device generation
+// and target format are never made available to the shelving callback.
+@export_abi
+pub fn rc_adding_new(next: u32, renderer: u64) -> RcAdding:
+	return RcAdding(session: next,epoch: renderer)
+
+@export_abi
+pub fn rc_adding_capabilities(lease: RcAdding, renderer: u64, bits: u32) -> u64:
+	if lease.epoch!=renderer: return 0x100000000
+	return as_u64(bits)
+
+@export_abi
+pub fn rc_adding_add(lease: RcAdding, renderer: u64, synced: bool) -> u64:
+	if lease.epoch!=renderer or synced: return 0x100000000
+	return as_u64(lease.session)

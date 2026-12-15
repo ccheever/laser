@@ -63,3 +63,16 @@ fn plan_schema_lookup(s: Slice[u8], ends: Slice[u32], arr: u32, name: Slice[u8])
 fn plan_schema_list(s: Slice[u8], ends: Slice[u32], key: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	return plan_schema_get(s:, ends:, obj: 0, key:)
+
+@export_abi
+pub fn plan_schema_icon_path(table, field: Slice[u8]) -> bool:
+	facets no_gc
+	return base_compare(a: table, b: b"icons")==0 and base_compare(a: field, b: b"path")==0
+
+@export_abi
+pub fn plan_schema_row_width(tags: Slice[u8]) -> u64:
+	facets no_gc
+	var n: u64=0
+	for i in 0..<tags.len:
+		n+=as_u64(plan_schema_width(as_u32(tags[i])))
+	return n

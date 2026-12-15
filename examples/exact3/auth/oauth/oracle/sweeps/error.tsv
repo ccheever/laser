@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+error.lsrk	32	1	tag==4 and metadata	true	refused	1	if tag==4 and metadata: return OA_CorruptSession
+error.lsrk	41	1	>=	>	SURVIVED	1	if e>=65536: return e==65965 or e>=66036
+error.lsrk	42	1	or	and	refused	1	return (e>=3 and e<=16) or e==19 or e==20 or e==23
+error.lsrk	42	1	or	and	refused	1	return (e>=3 and e<=16) or e==19 or e==20 or e==23
+error.lsrk	53	1	tag==OA_InvalidConfig	true	refused	1	if tag==OA_InvalidConfig: n=gr_put(edit dst:,p: 0,s: b"invalid_config")
+error.lsrk	54	1	tag==OA_CorruptSession	false	refused	1	if tag==OA_CorruptSession: n=gr_put(edit dst:,p: 0,s: b"corrupt_session")
+error.lsrk	56	1	==	!=	refused	1	if tag==OA_Storage: n=gr_put(edit dst:,p: 0,s: b"storage")
+error.lsrk	57	1	==	!=	refused	1	if tag==OA_StorageUnavailable: n=gr_put(edit dst:,p: 0,s: b"storage_unavailable")
+error.lsrk	58	1	==	!=	refused	1	if tag==OA_StorageBusy: n=gr_put(edit dst:,p: 0,s: b"storage_busy")
+error.lsrk	62	1	tag==OA_RandomUnavailable	true	refused	1	if tag==OA_RandomUnavailable: n=gr_put(edit dst:,p: 0,s: b"random_unavailable")
+error.lsrk	63	1	==	!=	refused	1	if tag==OA_SignInInProgress: n=gr_put(edit dst:,p: 0,s: b"sign_in_in_progress")
+error.lsrk	64	1	==	!=	refused	1	if tag==OA_NoPendingSignIn: n=gr_put(edit dst:,p: 0,s: b"no_pending_sign_in")
+error.lsrk	68	1	tag==OA_StateMismatch	false	refused	1	if tag==OA_StateMismatch: n=gr_put(edit dst:,p: 0,s: b"state_mismatch")
+error.lsrk	69	1	tag==OA_IssuerMismatch	false	refused	1	if tag==OA_IssuerMismatch: n=gr_put(edit dst:,p: 0,s: b"issuer_mismatch")
+error.lsrk	70	1	tag==OA_AccessDenied	false	refused	1	if tag==OA_AccessDenied: n=gr_put(edit dst:,p: 0,s: b"access_denied")
+error.lsrk	72	1	tag==OA_TokenTransport	true	refused	2	if tag==OA_TokenTransport: n=gr_put(edit dst:,p: 0,s: b"token_transport")
+error.lsrk	75	1	tag==OA_ExpiredToken	false	refused	1	if tag==OA_ExpiredToken: n=gr_put(edit dst:,p: 0,s: b"expired_token")
+error.lsrk	75	1	==	!=	refused	1	if tag==OA_ExpiredToken: n=gr_put(edit dst:,p: 0,s: b"expired_token")
+error.lsrk	79	1	==	!=	refused	1	if n==0: return 0
+error.lsrk	81	1	display	false	refused	1	if display:
+error.lsrk	82	1	==	!=	refused	1	if tag==OA_TokenHttp:
+error.lsrk	82	1	tag==OA_TokenHttp	true	refused	1	if tag==OA_TokenHttp:
+error.lsrk	90	1	==	!=	refused	1	if tag==OA_InvalidConfig: end=gr_put(edit dst:,p:,s: help)
+error.lsrk	90	1	tag==OA_InvalidConfig	true	refused	1	if tag==OA_InvalidConfig: end=gr_put(edit dst:,p:,s: help)
+error.lsrk	91	1	==	!=	refused	1	if tag==OA_CorruptSession: end=gr_put(edit dst:,p:,s: b"Restore valid session metadata before using the account.")
+error.lsrk	93	1	tag==OA_Storage	true	refused	1	if tag==OA_Storage: end=gr_put(edit dst:,p:,s: b"Check credential storage and try again.")
+error.lsrk	93	1	==	!=	refused	1	if tag==OA_Storage: end=gr_put(edit dst:,p:,s: b"Check credential storage and try again.")
+error.lsrk	94	1	tag==OA_StorageUnavailable	false	refused	1	if tag==OA_StorageUnavailable: end=gr_put(edit dst:,p:,s: b"Make the credential store available and try again.")
+error.lsrk	94	1	tag==OA_StorageUnavailable	true	refused	1	if tag==OA_StorageUnavailable: end=gr_put(edit dst:,p:,s: b"Make the credential store available and try again.")
+error.lsrk	96	1	==	!=	refused	1	if tag==OA_StorageIndeterminate: end=gr_put(edit dst:,p:,s: b"Reload the account to confirm the credential commit before retrying.")
+error.lsrk	97	1	tag==OA_CredentialRecovery	false	refused	1	if tag==OA_CredentialRecovery: end=gr_put(edit dst:,p:,s: b"Use the issuing OAuth client and original access_secret binding, or sign out with the original access_secret binding.")
+error.lsrk	100	1	tag==OA_SignInInProgress	false	refused	1	if tag==OA_SignInInProgress: end=gr_put(edit dst:,p:,s: b"Finish the open sign-in first.")
+error.lsrk	100	1	tag==OA_SignInInProgress	true	refused	1	if tag==OA_SignInInProgress: end=gr_put(edit dst:,p:,s: b"Finish the open sign-in first.")
+error.lsrk	101	1	tag==OA_NoPendingSignIn	false	refused	1	if tag==OA_NoPendingSignIn: end=gr_put(edit dst:,p:,s: b"Start a new sign-in.")
+error.lsrk	102	1	tag==OA_StaleSignIn	true	refused	1	if tag==OA_StaleSignIn: end=gr_put(edit dst:,p:,s: b"Finish the current sign-in.")
+error.lsrk	108	1	tag==OA_AuthorizationRefused	false	refused	1	if tag==OA_AuthorizationRefused: end=gr_put(edit dst:,p:,s: b"Check the authorization server configuration and try again.")
+error.lsrk	111	1	not	(removed)	refused	1	if tag==OA_TokenHttp and not oa_again(e): end=gr_put(edit dst:,p:,s: b"Check the token endpoint and start a new sign-in.")
+error.lsrk	112	1	tag==OA_InvalidTokenResponse	true	refused	1	if tag==OA_InvalidTokenResponse: end=gr_put(edit dst:,p:,s: b"Configure the token endpoint to return a bearer credential and its account identity.")
+error.lsrk	113	1	==	!=	refused	1	if tag==OA_ExpiredToken: end=gr_put(edit dst:,p:,s: b"Sign in again to obtain an unexpired credential.")
+error.lsrk	116	1	==	!=	refused	1	if tag==OA_InvalidGrant: end=gr_put(edit dst:,p:,s: b"Sign in again: the provider refused the grant.")

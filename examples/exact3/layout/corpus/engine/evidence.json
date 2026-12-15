@@ -1,0 +1,129 @@
+{
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_sha256": "9cf6a88367c8ae30ac6d550b7c27e0221569ddacc95478686a6989a577bac197",
+  "source_sha256": "a2556da1e981541693f3f3b9bb37c09341d633290267232503e4e3ccfea7ef27",
+  "records": 1093,
+  "commands": [
+    "cargo test --no-run --bin exact-layout-corpus --release --locked --offline -p exact-layout-corpus --message-format=json",
+    "rustc $TMPDIR/engine_vectors-src/corpus/src/probe.rs --cfg test --edition=2024 -Awarnings -O -Clto=thin -L dependency=$CARGO_TARGET_DIR/release/build/block-buffer/c8aa81f479170f78/out -L dependency=$CARGO_TARGET_DIR/release/build/cfg-if/25f556624600c58a/out -L dependency=$CARGO_TARGET_DIR/release/build/cpufeatures/45382c5b98f846be/out -L dependency=$CARGO_TARGET_DIR/release/build/crypto-common/1cef7c1f7e6666b2/out -L dependency=$CARGO_TARGET_DIR/release/build/digest/bac7ab6c92df9dd5/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-layout/9a99540e8d8e539c/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-layout-block/59606c2ebeff88dd/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-layout-columns/08b84c04f591a935/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-layout-flex/f6af0135efff890d/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-layout-grid/94e0aec70c084218/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/c3a33306acd817ad/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-text/cf4d6e522f8d2bdf/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-text-balance/d2744c4cbc97cc23/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-text-tables/f88cd0edd519236f/out -L dependency=$CARGO_TARGET_DIR/release/build/foldhash/a5321194642b1867/out -L dependency=$CARGO_TARGET_DIR/release/build/generic-array/0b6cb1dfe05592ac/out -L dependency=$CARGO_TARGET_DIR/release/build/hashbrown/2f3599479e33ea55/out -L dependency=$CARGO_TARGET_DIR/release/build/itoa/fe353c8d31272459/out -L dependency=$CARGO_TARGET_DIR/release/build/libc/9d4ae7f53e226637/out -L dependency=$CARGO_TARGET_DIR/release/build/memchr/fcd4112265cd1d11/out -L dependency=$CARGO_TARGET_DIR/release/build/serde_core/a6824e85c8184c26/out -L dependency=$CARGO_TARGET_DIR/release/build/serde_json/223592f098bbfc4c/out -L dependency=$CARGO_TARGET_DIR/release/build/sha2/0c2a2f5423b2e445/out -L dependency=$CARGO_TARGET_DIR/release/build/typenum/fb45370b37f5e131/out -L dependency=$CARGO_TARGET_DIR/release/build/version_check/4902ca3d525390fc/out -L dependency=$CARGO_TARGET_DIR/release/build/zmij/0efd358014760404/out --extern exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/9a99540e8d8e539c/out/libexact_layout-9a99540e8d8e539c.rlib --extern exact_layout_block=$CARGO_TARGET_DIR/release/build/exact-layout-block/59606c2ebeff88dd/out/libexact_layout_block-59606c2ebeff88dd.rlib --extern exact_layout_columns=$CARGO_TARGET_DIR/release/build/exact-layout-columns/08b84c04f591a935/out/libexact_layout_columns-08b84c04f591a935.rlib --extern exact_layout_flex=$CARGO_TARGET_DIR/release/build/exact-layout-flex/f6af0135efff890d/out/libexact_layout_flex-f6af0135efff890d.rlib --extern exact_layout_grid=$CARGO_TARGET_DIR/release/build/exact-layout-grid/94e0aec70c084218/out/libexact_layout_grid-94e0aec70c084218.rlib --extern exact_text=$CARGO_TARGET_DIR/release/build/exact-text/cf4d6e522f8d2bdf/out/libexact_text-cf4d6e522f8d2bdf.rlib --extern exact_text_balance=$CARGO_TARGET_DIR/release/build/exact-text-balance/d2744c4cbc97cc23/out/libexact_text_balance-d2744c4cbc97cc23.rlib --extern serde_json=$CARGO_TARGET_DIR/release/build/serde_json/223592f098bbfc4c/out/libserde_json-223592f098bbfc4c.rlib --extern sha2=$CARGO_TARGET_DIR/release/build/sha2/0c2a2f5423b2e445/out/libsha2-0c2a2f5423b2e445.rlib -o $TMPDIR/engine_vectors",
+    "$TMPDIR/engine_vectors",
+    "rustc --version",
+    "laser test $TMPDIR/replay.lsrk --json",
+    "laser build $TMPDIR/engine.lsrk --release --lean --static-lib $TMPDIR/native/libengine.a --emit-abi $TMPDIR/native --json",
+    "laser build $TMPDIR/wasmcheck.lsrk --release --lean --target=wasm32 -o $TMPDIR/wasmcheck.wasm --json",
+    "node oracle/wasm.js $TMPDIR/wasmcheck.wasm",
+    "cargo test --no-run --bin exact-layout-corpus --release --locked --offline -p exact-layout-corpus --message-format=json",
+    "rustc $TMPDIR/engine_native-src/corpus/src/probe.rs --cfg test --edition=2024 -Awarnings -O -Clto=thin -L dependency=$CARGO_TARGET_DIR/release/build/block-buffer/c8aa81f479170f78/out -L dependency=$CARGO_TARGET_DIR/release/build/cfg-if/25f556624600c58a/out -L dependency=$CARGO_TARGET_DIR/release/build/cpufeatures/45382c5b98f846be/out -L dependency=$CARGO_TARGET_DIR/release/build/crypto-common/1cef7c1f7e6666b2/out -L dependency=$CARGO_TARGET_DIR/release/build/digest/bac7ab6c92df9dd5/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-layout/9a99540e8d8e539c/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-layout-block/59606c2ebeff88dd/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-layout-columns/08b84c04f591a935/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-layout-flex/f6af0135efff890d/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-layout-grid/94e0aec70c084218/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/c3a33306acd817ad/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-text/cf4d6e522f8d2bdf/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-text-balance/d2744c4cbc97cc23/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-text-tables/f88cd0edd519236f/out -L dependency=$CARGO_TARGET_DIR/release/build/foldhash/a5321194642b1867/out -L dependency=$CARGO_TARGET_DIR/release/build/generic-array/0b6cb1dfe05592ac/out -L dependency=$CARGO_TARGET_DIR/release/build/hashbrown/2f3599479e33ea55/out -L dependency=$CARGO_TARGET_DIR/release/build/itoa/fe353c8d31272459/out -L dependency=$CARGO_TARGET_DIR/release/build/libc/9d4ae7f53e226637/out -L dependency=$CARGO_TARGET_DIR/release/build/memchr/fcd4112265cd1d11/out -L dependency=$CARGO_TARGET_DIR/release/build/serde_core/a6824e85c8184c26/out -L dependency=$CARGO_TARGET_DIR/release/build/serde_json/223592f098bbfc4c/out -L dependency=$CARGO_TARGET_DIR/release/build/sha2/0c2a2f5423b2e445/out -L dependency=$CARGO_TARGET_DIR/release/build/typenum/fb45370b37f5e131/out -L dependency=$CARGO_TARGET_DIR/release/build/version_check/4902ca3d525390fc/out -L dependency=$CARGO_TARGET_DIR/release/build/zmij/0efd358014760404/out --extern exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/9a99540e8d8e539c/out/libexact_layout-9a99540e8d8e539c.rlib --extern exact_layout_block=$CARGO_TARGET_DIR/release/build/exact-layout-block/59606c2ebeff88dd/out/libexact_layout_block-59606c2ebeff88dd.rlib --extern exact_layout_columns=$CARGO_TARGET_DIR/release/build/exact-layout-columns/08b84c04f591a935/out/libexact_layout_columns-08b84c04f591a935.rlib --extern exact_layout_flex=$CARGO_TARGET_DIR/release/build/exact-layout-flex/f6af0135efff890d/out/libexact_layout_flex-f6af0135efff890d.rlib --extern exact_layout_grid=$CARGO_TARGET_DIR/release/build/exact-layout-grid/94e0aec70c084218/out/libexact_layout_grid-94e0aec70c084218.rlib --extern exact_text=$CARGO_TARGET_DIR/release/build/exact-text/cf4d6e522f8d2bdf/out/libexact_text-cf4d6e522f8d2bdf.rlib --extern exact_text_balance=$CARGO_TARGET_DIR/release/build/exact-text-balance/d2744c4cbc97cc23/out/libexact_text_balance-d2744c4cbc97cc23.rlib --extern serde_json=$CARGO_TARGET_DIR/release/build/serde_json/223592f098bbfc4c/out/libserde_json-223592f098bbfc4c.rlib --extern sha2=$CARGO_TARGET_DIR/release/build/sha2/0c2a2f5423b2e445/out/libsha2-0c2a2f5423b2e445.rlib -Lnative=$TMPDIR -lstatic=engine -o $TMPDIR/engine_native",
+    "$TMPDIR/engine_native",
+    "$TMPDIR/engine_native skip",
+    "laser test $TMPDIR/replay.lsrk --json",
+    "laser test $TMPDIR/replay.lsrk --json",
+    "laser test $TMPDIR/replay.lsrk --json",
+    "laser test $TMPDIR/replay.lsrk --json",
+    "laser test $TMPDIR/replay.lsrk --json",
+    "laser test $TMPDIR/replay.lsrk --json",
+    "laser test $TMPDIR/replay.lsrk --json",
+    "laser test $TMPDIR/replay.lsrk --json",
+    "laser test $TMPDIR/replay.lsrk --json",
+    "laser test $TMPDIR/replay.lsrk --json",
+    "laser test $TMPDIR/replay.lsrk --json",
+    "laser test $TMPDIR/replay.lsrk --json"
+  ],
+  "rung": 2,
+  "replay": {
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 1099,
+    "failed": 0
+  },
+  "native": {
+    "approved": 409,
+    "total": 764,
+    "residual": 355
+  },
+  "wasm32": {
+    "approved": 1613,
+    "total": 1999,
+    "residual": 386
+  },
+  "wasm_tests": 1099,
+  "differential": {
+    "candidates_valid_invalid": [
+      928576,
+      71424
+    ],
+    "holds_false_true": [
+      962099,
+      37901
+    ],
+    "project_bypass_refused": true
+  },
+  "mutations": {
+    "ascent": {
+      "was": "0.8*size",
+      "became": "0.75*size",
+      "failed": 1
+    },
+    "legacy gap": {
+      "was": "if c==9:",
+      "became": "if c==17:",
+      "failed": 13
+    },
+    "glyph tie": {
+      "was": "if exp<120",
+      "became": "if exp<121",
+      "failed": 10
+    },
+    "membership": {
+      "was": "if inside or rendered: return 2",
+      "became": "if inside and rendered: return 2",
+      "failed": 1
+    },
+    "rounding": {
+      "was": "units+%32",
+      "became": "units+%31",
+      "failed": 237
+    },
+    "reverse": {
+      "was": "if low<0: start=low",
+      "became": "if low<0: start=0",
+      "failed": 20
+    },
+    "budget": {
+      "was": "state[0]==0",
+      "became": "state[0]==1",
+      "failed": 1
+    },
+    "gap": {
+      "was": "return -6",
+      "became": "return -4",
+      "failed": 10
+    },
+    "inline": {
+      "was": "dst[f]+=8",
+      "became": "dst[f]+=4",
+      "failed": 16
+    },
+    "content": {
+      "was": "e[p+9]+%e[p+13]",
+      "became": "e[p+9]+%e[p+12]",
+      "failed": 4
+    },
+    "controls": {
+      "was": "x==1564",
+      "became": "x==1565",
+      "failed": 6
+    },
+    "taken": {
+      "was": "x==173",
+      "became": "x==174",
+      "failed": 1
+    }
+  }
+}

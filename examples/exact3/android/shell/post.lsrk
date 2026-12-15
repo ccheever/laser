@@ -52,8 +52,8 @@ pub fn ash_post(edit q: Slice[u64], op: u32, arg, stamp: u64, rearm: bool) -> u3
 	return 4
 
 @export_abi
-pub fn ash_occupied(q: Slice[u64]) -> u32:
-	return as_u32(q[1]+q[2])
+pub fn ash_occupied(q: Slice[u64]) -> u64:
+	return q[1]+q[2]
 
 @export_abi
 pub fn ash_slot(start: u64, i, capacity: u32) -> u32:
@@ -95,6 +95,8 @@ pub fn ash_return_stamp(edit q: Slice[u64], i: u32, stamp: u64) -> u32:
 @export_abi
 pub fn ash_post_grow(q: Slice[u64], returned: u64) -> u64:
 	if q[3]!=0: return 0
+	// The eight header words share the u32 slice length with the ring.
+	if returned>0xfffffff7-q[1]: return 0xffffffffffffffff
 	let size=q[1]+returned
 	if size<=as_u64(q.len-8): return 0
 	return size

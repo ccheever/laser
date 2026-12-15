@@ -1,16 +1,10 @@
-// Material names are the pinned schema's BackgroundMaterial vocabulary.
+// Match the spelling column of the validated schema image. The other
+// columns include platform variants and cannot authorize a material.
 fn ce_material(s: Slice[u8]) -> bool:
-	if s.len==0: return false
-	let words=b"ultra-thin thin material thick chrome ultra-thin-light thin-light material-light thick-light chrome-light ultra-thin-dark thin-dark material-dark thick-dark chrome-dark regular prominent light extra-light dark glass glass-clear titlebar selection menu popover sidebar header-view sheet window-background hud-window full-screen-ui tool-tip content-background under-window-background under-page-background "
-	var start: u32=0
-	for i in 0..<words.len:
-		if words[i]==32:
-			if i-start==s.len and sc_eq(a:words.tail(start).take(s.len),b:s): return true
-			start=i+1
-	return false
+	return sc_locate(rows:sc_group(b"materials"),key:s,col:0)!=SC_NONE
 
-// Scan::literal on previously validated expression bytes. The exact widths
-// include the return opcode. A list view has no declaration in the plan.
+// The plan owns instruction widths and literal classification. A list
+// view has no declaration in the plan.
 @export_abi
 fn ce_can_change(declaration: u32, style: bool, id: u32, code: Slice[u8]) -> bool:
 	if declaration==4294967295: return false
@@ -18,11 +12,8 @@ fn ce_can_change(declaration: u32, style: bool, id: u32, code: Slice[u8]) -> boo
 		if id!=23 and id!=31 and id!=35 and id!=48 and id!=86 and id!=60 and id!=61: return false
 	else:
 		if id!=33 and id!=1 and id!=15 and id!=217 and id!=54 and id!=5 and id!=45: return false
-	if code.len==0 or code[code.len-1]!=40: return true
-	if code[0]==0 and code.len==10: return false
-	if code[0]==1 and code.len==3: return false
-	if code[0]==2 and code.len==6: return false
-	return true
+	var literal: FixedArray[u64,3]=fixed_new()
+	return cp_literal(code:,edit dst:literal.as_mut_slice())!=0
 
 // Flags in order: relative, sticky, z, opacity, translate, scale, tint,
 // button policy, present popover. Display is the core's discriminant.
@@ -50,97 +41,13 @@ fn ce_stack_read(kind, mode, display, parent: u32, z: i32, opacity: u32, image, 
 	if policy and not authored: flags=flags|4
 	return ce_stack_pack(flags:,z:height)
 
-// Sorted key/value words follow the live count. Both the projection and
-// the retained input index use this store. Generation is part of the key.
-fn ce_lower(rows: Slice[u64], id: u64) -> u32:
-	facets no_gc, fuel
-	var lo: u32=0
-	var hi=as_u32(rows[0])
-	while lo<hi:
-		let mid=lo+(hi-lo)/2
-		if rows[1+2*mid]<id:
-			lo=mid+1
-		else:
-			hi=mid
-	return lo
-
-fn ce_valid(rows: Slice[u64]) -> bool:
-	return rows.len!=0 and rows[0]<=as_u64((rows.len-1)/2)
-
-@export_abi
-fn ce_stack_count(rows: Slice[u64]) -> u32:
-	if not ce_valid(rows): return SC_NONE
-	return as_u32(rows[0])
-
-@export_abi
-fn ce_stack_get(rows: Slice[u64], id: u64) -> u64:
-	facets no_gc, fuel
-	if not ce_valid(rows): return 18446744073709551615
-	let p=ce_lower(rows:,id:)
-	if p==as_u32(rows[0]) or rows[1+2*p]!=id: return 18446744073709551615
-	return rows[2+2*p]
-
-// A positive result requests a new word capacity. Leave every live
-// word untouched on refusal. Zero commits. SC_NONE is bad storage.
-@export_abi
-fn ce_stack_put(edit rows: Slice[u64], id, value: u64, erase: bool) -> u32:
-	facets no_gc, fuel
-	if rows.len==0: return 9
-	if not ce_valid(rows): return SC_NONE
-	let n=as_u32(rows[0])
-	let p=ce_lower(rows:,id:)
-	if p<n and rows[1+2*p]==id:
-		if erase:
-			for i in p..<n:
-				if i+1==n: break
-				rows[1+2*i]=rows[3+2*i]
-				rows[2+2*i]=rows[4+2*i]
-			rows[0]=as_u64(n-1)
-		else:
-			rows[2+2*p]=value
-		return 0
-	if erase: return 0
-	if n>=(rows.len-1)/2:
-		if n>=2147483646: return SC_NONE
-		if n>=1073741821: return 4294967293
-		return n*4+9
-	var cursor=n
-	while cursor>p:
-		let at=1+2*cursor
-		rows[at]=rows[at-2]
-		rows[at+1]=rows[at-1]
-		cursor-=1
-	rows[1+2*p]=id
-	rows[2+2*p]=value
-	rows[0]=as_u64(n+1)
-	return 0
-
-@export_abi
-fn ce_stack_clone(rows: Slice[u64], edit dst: Slice[u64]) -> u32:
-	facets no_gc, fuel
-	if not ce_valid(rows): return SC_NONE
-	let n=as_u32(rows[0])
-	let end=1+n*2
-	if dst.len<end: return SC_NONE
-	for i in 0..<end: dst[i]=rows[i]
-	return n
-
-@export_abi
-fn ce_stack_equal(a,b: Slice[u64]) -> bool:
-	facets fuel
-	if not ce_valid(a) or not ce_valid(b) or a[0]!=b[0]: return false
-	let end=1+2*as_u32(a[0])
-	for i in 1..<end:
-		if a[i]!=b[i]: return false
-	return true
-
 // Nodes are preorder pairs (node, cumulative children). Only the candidate
 // is mutable. Resolve each sibling group in reverse parent order so all
 // escaping potentials are final. Publish one prefix of triples after success.
 @export_abi
 fn ce_stack_publish(edit rows: Slice[u64], nodes, children: Slice[u32], edit flags: Slice[u32], edit mask: Slice[u8], edit dst: Slice[u64]) -> u32:
 	facets no_gc, fuel
-	if not ce_valid(rows) or nodes.len%2!=0: return SC_NONE
+	if not ce_stacking_valid(rows) or nodes.len%2!=0: return SC_NONE
 	if flags.len<children.len or mask.len<children.len or dst.len/3<children.len: return SC_NONE
 	var end=children.len
 	var count: u32=0
@@ -195,3 +102,21 @@ fn ce_written(before: u64, size: u32, op: u32) -> u64:
 @export_abi
 fn ce_declaration(declaration: u32) -> bool:
 	return declaration!=4294967295
+
+// A declaration lends triples of little-endian words. The first is a
+// property id with bit 16 set for styles. The rest select an expression
+// from the unchanged plan code pool. Stop at the first possible change.
+@export_abi
+fn ce_stack_bindings(declaration: u32, bindings, code: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not ce_declaration(declaration): return 0
+	if bindings.len%12!=0: return SC_NONE
+	let count=bindings.len/12
+	for i in 0..<count:
+		let at=12*i
+		let field=bindings.read_u32_le(at)
+		let start=bindings.read_u32_le(at+4)
+		let size=bindings.read_u32_le(at+8)
+		if field>131071 or start>code.len or size>code.len-start: return SC_NONE
+		if ce_can_change(declaration:,style:field>=65536,id:field&65535,code:code.tail(start).take(size)): return 1
+	return 0

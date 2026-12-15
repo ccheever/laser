@@ -136,10 +136,9 @@ pub fn pc_project(src, planes, inv: Slice[u64], edit s: Slice[u64], edit best: S
 		if planes[5*%i]>=as_u64(n) or planes[5*%i+%1]>=as_u64(n): return 2
 		s[i]=0
 	for i in 0..<src.len: best[i]=src[i]
-	var remaining=~as_u64(0)
-	if p<64: remaining=as_u64(1)<<p
+	var remaining=pc_projection_rounds(p)
 	var used: u32=0
-	while remaining>0:
+	while pc_projection_pending(remaining):
 		remaining=remaining-%1
 		let enter=pc_enter(used:, stride:, planes:, best:, s:)
 		if enter==p: return 0
@@ -184,3 +183,10 @@ pub fn pc_clamp_speed(carried, clamped: bool) -> u32:
 	if carried: return 1
 	if clamped: return 2
 	return 0
+
+fn pc_projection_rounds(p: u32) -> u64:
+	if p<64: return as_u64(1)<<p
+	return ~as_u64(0)
+
+fn pc_projection_pending(remaining: u64) -> bool:
+	return remaining>0

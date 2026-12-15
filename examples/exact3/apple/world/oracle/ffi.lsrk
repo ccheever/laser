@@ -1,0 +1,38 @@
+fn aw_hid_case(usage: u32, expected: Slice[u8]) -> bool:
+	facets fuel
+	let span=aw_hid(usage)
+	return span.end-span.start==expected.len and AW_NAMES.eq_at(span.start, expected)
+
+fn aw_view_case(w, h, scale, x, y, norm, px, py: u32) -> bool:
+	let v=aw_view(width: w, height: h, scale: f32_from_bits(scale), top: 47.0, right: 0.0, bottom: 34.0, left: -2.0)
+	let p=aw_layer(v)
+	if v.top!=47.0 or v.right!=0.0 or v.bottom!=34.0 or v.left!=0.0: return false
+	if f32_to_bits(v.x)!=x or f32_to_bits(v.y)!=y or f32_to_bits(v.scale)!=norm: return false
+	return p.width==px and p.height==py
+
+pub fn test_aw_admission() -> bool:
+	facets fuel
+	for i in 0..<256:
+		let code=as_u8(i)
+		if aw_button(code)!=(i<17): return false
+		if aw_axis(axis: code, value: 0.0)!=(i<6): return false
+		if aw_axis(axis: code, value: f32_from_bits(0x7fc00000)): return false
+		if i<3:
+			if aw_phase(code)!=code: return false
+		else:
+			if aw_phase(code)!=3: return false
+	for i in 0..<8:
+		if aw_wants(ready: (i&1)!=0, bound: (i&2)!=0, ended: (i&4)!=0)!=(i==3): return false
+		if aw_pause(visible_message: (i&1)!=0, value: (i&2)!=0)!=((i&1)!=((i>>1)&1)): return false
+	if not aw_fits(size: 65536, capacity: 65536): return false
+	if aw_fits(size: 65537, capacity: 65537) or aw_fits(size: 2, capacity: 1): return false
+	if aw_drain(count: 5, capacity: 2)!=2 or aw_drain(count: 2, capacity: 5)!=2: return false
+	if aw_valid(b"\xc0\x80") or not aw_valid(b"\x00"): return false
+	if aw_open(b" \t\xe3\x80\x80") or aw_open(b"\xff") or not aw_open(b" a"): return false
+	return true
+
+pub fn test_aw_audio_loans() -> bool:
+	if aw_planar(left: 0, right: 128, frames: 1) or aw_planar(left: 128, right: 0, frames: 1): return false
+	if aw_planar(left: 20, right: 20, frames: 1) or aw_planar(left: 20, right: 24, frames: 0): return false
+	if aw_planar(left: 16, right: 31, frames: 4) or aw_planar(left: 31, right: 16, frames: 4): return false
+	return aw_planar(left: 16, right: 32, frames: 4) and aw_planar(left: 32, right: 16, frames: 4)

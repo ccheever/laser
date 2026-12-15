@@ -1,0 +1,47 @@
+from "traits.lsrk" import ah_fields_pack_traits
+
+// Temporary projection until exact-scene exposes Snapshot::row<FieldHints>.
+// The lender supplies rows in node order, eleven words each. A missing
+// node is distinct from a row whose trait words are all zero.
+fn ah_fields_row(rows: Slice[u32], node: u32) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=rows.len/11
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let at=mid*11
+		if rows[at]==node: return at
+		if rows[at]<node:
+			lo=mid+1
+		else:
+			hi=mid
+	return rows.len
+
+// Delta owns the common rotation when that provider lands.
+fn ah_fields_argb(rgba: u32) -> u32:
+	return ((rgba&255)<<24)|(rgba>>8)
+
+// Return one or nine bytes. Negative results preserve the full destination.
+@export_abi
+pub fn ah_fields_encode_field_hints(rows: Slice[u32], node: u32, native, dark, seed_drop, dynamic: bool, argb: u32, edit dst: Slice[u8]) -> i32:
+	if rows.len%11!=0: return -2
+	if dst.len==0: return -1
+	var at=rows.len
+	if native and not seed_drop: at=ah_fields_row(rows:, node:)
+	if at==rows.len:
+		dst[0]=0
+		return 1
+	if dst.len<9: return -1
+	let coloured=rows[at+8]!=0
+	let word=ah_fields_pack_traits(capitalization: rows[at+1], keyboard: rows[at+2], returnkey: rows[at+3], content: rows[at+4], correction_off: rows[at+5]!=0, spelling_off: rows[at+6]!=0, secure: rows[at+7]!=0, placeholder_coloured: coloured)
+	var color: u32=0xff64748b
+	if dark: color=0xff94a3b8
+	if dynamic: color=argb
+	if coloured:
+		var rgba=rows[at+9]
+		if dark: rgba=rows[at+10]
+		color=ah_fields_argb(rgba)
+	dst[0]=1
+	let _=scene_put32(edit dst:, i: 1, v: word)
+	let _=scene_put32(edit dst:, i: 5, v: color)
+	return 9

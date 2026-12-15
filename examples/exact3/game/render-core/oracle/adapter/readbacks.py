@@ -35,6 +35,7 @@ def test(arm, package, programs, filters, count):
     out.mkdir(exist_ok=True)
     env.update(COUNTED_FIXTURE=str(out),PARTICLE_RECORD=str(out),CARGO_NET_OFFLINE='true')
     if root == overlay:
+        env['CARGO_TARGET_DIR'] = str(work/'adapter-target')
         for name in ['RUSTFLAGS','RUSTDOCFLAGS']:
             env[name] = env.get(name,'')+' -L'+str(target/'rc-ffi')
     args = ['cargo','test','--offline','--locked','-p',package]

@@ -9,7 +9,7 @@ def fixture(pkg):
             shutil.copy(pkg/'src'/name,module/name)
     source=(pkg/'src/lib.rs').read_text()
     source=source.replace('#[cfg(test)]\nuse exact_store_memory','use exact_store_memory')
-    source=source.replace('../tests/',str(pkg/'tests')+'/')
+    source=source.replace('../tests/','../../../tests/')
     tests=(pkg/'src/tests.rs').read_text()
     probe=(here/'oracle/defects.rs').read_text()
     (module/'mod.rs').write_text(source+'\npub mod harvest {\n'+tests+'\n'+probe+'\n}\n')

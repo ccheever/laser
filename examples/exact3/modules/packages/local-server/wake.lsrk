@@ -7,7 +7,8 @@ pub fn ls_pair(phase: u32, tcp, failed, same: bool) -> u32:
 		if tcp: return 2
 		return 1
 	if phase==1 or phase==7: return 8
-	if phase==6 and not same: return 6
+	if phase==6 and not same: return 10
+	if phase==10: return 6
 	if phase==8: return 0
 	return phase+1
 
@@ -24,4 +25,31 @@ pub fn ls_poll(failed, interrupted, windows, listener, wake: bool) -> u32:
 pub fn ls_signal(phase: u32, byte: bool) -> u32:
 	if phase==0 and byte: return 1
 	if phase<=1: return 2
+	return 0
+
+// Platform codes come from the host. The choice of pair and the
+// refusal text belong to this module, even on hosts without a poller.
+@export_abi
+pub fn ls_backend(unix, windows: bool) -> u32:
+	if unix: return 1
+	if windows: return 2
+	return 3
+
+@export_abi
+pub fn ls_unavailable(edit dst: Slice[u8]) -> u32:
+	facets fuel
+	return ls_put(edit dst:, at: 0, data: b"no readiness wait (poll or WSAPoll) on this target")
+
+// The rendezvous is bound to IPv4 localhost. Compare both components
+// of the actual peer before accepting a socket as the receiving end.
+@export_abi
+pub fn ls_peer(our_ip, our_port, peer_ip, peer_port: u32) -> bool:
+	return our_ip==peer_ip and our_port==peer_port
+
+// Argument for the current effect. 0 polls indefinitely, 1 writes
+// one byte, 2 binds IPv4 loopback on an ephemeral port.
+@export_abi
+pub fn ls_wake_arg(op: u32) -> i32:
+	if op==0: return -1
+	if op==1: return 1
 	return 0

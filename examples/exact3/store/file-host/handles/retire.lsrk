@@ -1,0 +1,19 @@
+// Only a completed directory barrier carries unlinks. Return bit 0 for
+// a barrier before removing the next name and bit 1 for a barrier just
+// after its removal. The latter is owed even if the list was empty.
+@export_abi
+pub fn fh_retire(count: u64, held: u64, size: u64, fifth: bool, synced: bool) -> u32:
+	var limit: u64=4
+	var cap: u64=16777216
+	if fifth:
+		limit=5
+		cap=18446744073709551615
+	var plan: u32=0
+	if count!=0 and (count>=limit or held+%size>cap): plan=1
+	if size>16777216 or synced: plan+=2
+	return plan
+
+@export_abi
+pub fn fh_retired_log(allocated: u64, physical: u64) -> u64:
+	if allocated>physical: return allocated
+	return physical

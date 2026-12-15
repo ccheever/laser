@@ -1,0 +1,14 @@
+fn gn_prepare_case(lost, attached, read, expired, held: bool, pace, get, calls, status: u32) -> bool:
+	var trace: u32=0
+	var step: u32=0
+	var reply: u32=0
+	for i in 0..<8:
+		step=gn_prepare(request: step,reply:,lost: lost or (step==6 and get==3),read:,expired:)
+		if step>=10: return step==status and trace==calls
+		trace=trace*10+step
+		reply=0
+		if step==1 and attached: reply=1
+		if step==3 and held: reply=1
+		if step==4: reply=pace
+		if step==6: reply=get
+	return false

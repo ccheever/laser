@@ -60,8 +60,8 @@ done
 This native check joins the implementation, loads the committed vectors
 and uses a C driver to call K. The full check also runs three-arm replay
 and requires the fixed negative tests to compile and fail as expected.
-[The fault ledger](oracle/faults.tsv) maps each initial survivor to a
-test or to [the equivalence notes](mutation-survivors.tsv).
+[The first ledger](oracle/faults.tsv) and [the audit ledger](oracle/audit-faults.tsv)
+map each initial survivor to a test or to [the equivalence notes](mutation-survivors.tsv).
 
 ## Interface and ownership
 
@@ -113,7 +113,7 @@ sample evaluation, refusal and rollback run in K. The private dash test
 double uses a host mutex for synchronization around its K counter.
 
 There are 2,097 lines of local engine K. Scaffolding consists of 728 lines
-under oracle/adapter and 2,853 lines in check.sh, oracle/math/main.rs and the
+under oracle/adapter and 2,880 lines in check.sh, oracle/math/main.rs and the
 top-level oracle Rust, Python, JS and K sources, including the two compiler
 reproducers. The generated K table in tables/debug.lsrk is separate.
 Counts exclude vectors, mutation data, generated bindings, vendored code
