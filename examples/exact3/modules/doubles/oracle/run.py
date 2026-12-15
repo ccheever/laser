@@ -89,10 +89,12 @@ if not bench:
         harvest(crate,examples)
     vectors = canonical(cargo('run','--quiet','-p',name,'--example','vectors'))
     (oracle/'vectors.txt').write_text(vectors)
+    differential=vectors.count('pub fn test_')
+    vectors+=canonical((oracle/'private.lsrk').read_text())
     count = vectors.count('pub fn test_')
     assert count>0
     report['source_sha256'] = sha(body)
-    two = report['rung2'] = dict(vectors=count,sha256=sha(vectors),commands=[],refused=[])
+    two = report['rung2'] = dict(vectors=differential,private=count-differential,sha256=sha(vectors),commands=[],refused=[])
     commands = two['commands']
     test = d/'replay.lsrk'
     test.write_text(body+'\n'+vectors)
