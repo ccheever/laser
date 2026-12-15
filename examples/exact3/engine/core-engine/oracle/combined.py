@@ -115,6 +115,7 @@ def assemble(groups, order):
         append('fields/oracle/join.py (shared providers)', body.splitlines())
     append('vendor/engine/core-plan/bytecode/scan.lsrk (with providers)',
            join.bytecode('\n'.join(chunks)).splitlines())
+    append('vendor/engine/core-plan/sites/panels.lsrk (cp_tabs)', join.tabs.splitlines())
     add(Path('types.lsrk'))
     for path in production:
         add(path)

@@ -326,7 +326,19 @@ fn test_ce_product_loans() -> bool:
 	if ce_product_tabs(routes:false,selected:0,properties:0,bit:8,scanned:true,tabs:8)!=0: return false
 	if ce_product_tabs(routes:true,selected:8,properties:0,bit:8,scanned:false,tabs:0)!=1: return false
 	if ce_product_tabs(routes:true,selected:8,properties:8,bit:8,scanned:false,tabs:0)!=0: return false
-	return ce_plan_tabs(flags:b"\x00\x01",bit:8)==8
+	var head: FixedArray[u32,26]=fixed_new()
+	if ce_plan_tabs(edit plan:head.as_mut_slice().take_mut(25))!=SC_NONE: return false
+	if ce_plan_tabs(edit plan:head.as_mut_slice())!=0: return false
+	if head[19]!=26 or head[24]!=SC_NONE: return false
+	for i in 0..<11:
+		if head[2*i]!=0 or head[2*i+1]!=26: return false
+	return ce_test_tabs(b"\x00\x01")==8192
+
+fn ce_test_tabs(flags: Slice[u8]) -> u32:
+	facets fuel
+	var plan: FixedArray[u32,32]=fixed_new()
+	for i in 0..<flags.len: plan[26+i]=as_u32(flags[i])
+	return ce_plan_tabs(edit plan:plan.as_mut_slice().take_mut(26+flags.len))
 
 @export_abi
 fn test_ce_session_growth() -> bool:

@@ -8,14 +8,16 @@ fn ce_product(width, height, font: u32) -> u32:
 	if font>0x4a4ccccc: return 2
 	return 0
 
-// Core-plan panels::tabs observes only the tab flag in each route.
-// The slice is a borrow of one plan epoch in declaration order.
+// A zeroed sites header followed by one word per route. Never write
+// through the borrowed plan. Only the route table is projected here.
 @export_abi
-fn ce_plan_tabs(flags: Slice[u8], bit: u32) -> u32:
+fn ce_plan_tabs(edit plan: Slice[u32]) -> u32:
 	facets no_gc, fuel
-	for i in 0..<flags.len:
-		if flags[i]!=0: return bit
-	return 0
+	if plan.len<26: return SC_NONE
+	for i in 0..<11: plan[2*i+1]=26
+	plan[18]=plan.len-26
+	plan[24]=SC_NONE
+	return cp_tabs(plan)
 
 // Ask the plan for tabs only after admitting the document and creating
 // its scene. A plan with no selected router can never require a tab.

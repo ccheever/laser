@@ -9,8 +9,9 @@ def install(text, replace, splice):
     text = replace(text, 'const QUEUE_BOUND: usize = 16;', '''const QUEUE_BOUND: usize = 16;
 
 fn ce_plan_tabs(plan: &exact_plan::Plan) -> u32 {
-    let flags: Vec<u8> = plan.routes.iter().map(|r| r.tab as u8).collect();
-    ce_bindings::ce_plan_tabs(&flags, exact_core_plan::TABS).unwrap()
+    let mut image = vec![0u32; 26];
+    image.extend(plan.routes.iter().map(|r| r.tab as u32));
+    ce_bindings::ce_plan_tabs(&mut image).unwrap()
 }''')
     text = splice(text, '        let sample = sample(host.viewport)', '        Self::build_shell(', '''
         let v = host.viewport;

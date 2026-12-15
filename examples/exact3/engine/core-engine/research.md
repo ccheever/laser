@@ -608,3 +608,16 @@ The narrower provider closure accounts for the changed site counts,
 200 approved and 167 residual on each target. The two removed provider
 tests remain covered by stacking. The joined and mutation runs are
 tracked separately.
+
+## Plan tab flags at 9a723f226
+
+[observed] The sites group supplies cp_tabs. The lead copies its
+panels.lsrk verbatim and selects that one function from the copy for
+both builds. A projected sites image costs 104 header bytes plus four
+bytes per route. The engine writes the header into the scratch loan.
+The caller supplies the tab booleans. The earlier ce_plan_tabs scan
+and its configurable return bit are gone. The provider owns both.
+The comparison ran all 307 inputs on three arms and Wasm, 17 tests
+each. Changing the route count, result bit, missing-link refusal, route
+condition or scan request failed a value test. Both targets have 204
+approved sites and 173 residuals in this engine build.

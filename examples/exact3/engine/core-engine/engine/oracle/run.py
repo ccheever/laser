@@ -11,7 +11,7 @@ from sides import literal
 from stack import boolean, driver
 
 base = Path('engine/oracle')
-source = join.base + join.join('paint/index', 'windows/bounds', *('engine/'+Path(name).stem for name in Path('engine/join.list').read_text().splitlines()))
+source = join.base + join.tabs + join.join('paint/index', 'windows/bounds', *('engine/'+Path(name).stem for name in Path('engine/join.list').read_text().splitlines()))
 
 
 def harvest():
@@ -39,7 +39,7 @@ def suite(text):
             select, mask, bit, flags, error = args
             assert error in (None, 'routes.tab: regenerate the product links with its tabs')
             tests += (f'\tif ce_product_tabs(routes:true,selected:{select},properties:{mask},bit:{bit},scanned:true,'
-                      f'tabs:ce_plan_tabs(flags:{literal(bytes(flags))},bit:{bit}))!={2 if error else 0}: return false\n')
+                      f'tabs:ce_test_tabs(flags:{literal(bytes(flags))}))!={2 if error else 0}: return false\n')
         elif kind == 'admit':
             width, height, font, expected = args
             samples.append((width, height, font, expected))
@@ -92,6 +92,8 @@ def mutations():
         ('session payload', 'log[start+2+i]=payload[i]', 'log[start+2+i]=payload[0]'),
         ('session short loan', 'if end>log.len:', 'if end>=log.len:'),
         ('session growth', 'return log.len*2', 'return log.len*3'),
+        ('tab descriptor', 'plan[18]=plan.len-26', 'plan[18]=0'),
+        ('tab bit', 'if p[p[19]+i]==1: return 8192', 'if p[p[19]+i]==1: return 4096'),
         ('missing links', 'if tabs!=0: return 2', 'if tabs!=0: return 0'),
         ('unlinked routes', 'if not routes or (selected', 'if routes or (selected'),
         ('inspect plan', 'if not scanned: return 1', 'if not scanned: return 2'),

@@ -95,7 +95,9 @@ sixteen accepted samples already occupy the queue.
 
 ce_product checks dimension representability before choosing the font
 error. The bridge constructs the opaque Rust constraints for accepted
-samples. ce_plan_tabs reads route flags in declaration order. The shell
+samples. For ce_plan_tabs lend 26 zeroed u32 words followed by the
+plan's route flags in declaration order. K writes the sites header and
+calls cp_tabs from core-plan. The loan expires after this query. The shell
 asks ce_product_tabs whether to inspect the plan, then whether to refuse
 a product missing its tab links. ce_product_loans selects the location
 check, delta folding, original viewport and reply retention. The session,

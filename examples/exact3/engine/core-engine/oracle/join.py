@@ -25,6 +25,11 @@ def bytecode(shared=''):
                       join('vendor/engine/core-plan/bytecode/scan')])
 
 
+# The other panel queries require the full binding and node tables.
+panels = join('vendor/engine/core-plan/sites/panels')
+tabs = panels[panels.index('pub fn cp_tabs('):panels.index('fn cp_sites_deferred(')]
+
+
 base = join('vendor/kernel/schema/types', 'vendor/base/004/text', 'vendor/kernel/schema/common')
 number = join('vendor/base/004/number').removeprefix(
     'from "fields.lsrk" import base_Decimal, base_Width\n')
