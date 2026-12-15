@@ -33,12 +33,14 @@ mode = sys.argv[1:]
 evidence = dict(host=platform.platform(), compiler_pin=env["K_PIN"], rungs={})
 
 
-def run(*args, cwd=work, reject=False):
+def run(*args, cwd=work, reject=False, capture_status=False):
     label = " ".join(map(str, args)).replace(laser, "$LASER").replace(str(work), "$WORK").replace(str(root), ".")
     print(label, flush=True)
     result = subprocess.run(args, cwd=cwd, text=True, capture_output=True)
     log = result.stdout + result.stderr
     (work / "last.log").write_text(log)
+    if capture_status:
+        return result.returncode, log
     if reject:
         if result.returncode and '"failed"' in result.stdout:
             report = json.loads(result.stdout)
@@ -234,7 +236,15 @@ elif mode in ([], ["record"]):
         evidence.update(source_sha256=hashlib.sha256(source().encode()).hexdigest(),
                         vectors_sha256=hashlib.sha256(data.encode()).hexdigest())
         (work / "differential.json").write_text(json.dumps(evidence, indent=2) + "\n")
-        evidence["rungs"][3] = integrate(work, tree, crate, oracle, source(), cargo, data, run)
+        results = integrate(work, tree, crate, oracle, source(), cargo, data, run)
+        passed = all(results[k]["status"] == 0 for k in ("crate", "dependent", "stock"))
+        if passed:
+            evidence["rungs"][3] = results
+        else:
+            evidence["integration_attempt"] = results
         (root / "evidence.json").write_text(json.dumps(evidence, indent=2) + "\n")
+        subprocess.run([sys.executable, oracle / "bypass.py"], check=True)
+        if not passed:
+            sys.exit("Rust tests failed. See evidence.json and the stock, crate and dependent logs.")
 else:
     sys.exit("usage: check.sh [build|record|replay|discover|bench]")

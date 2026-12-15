@@ -98,3 +98,33 @@ A hand-seeded path edit initially printed
 The mutator replaced both copies of the filename, including the assertion.
 It now requires exactly one match in production and replaces only that first
 occurrence in the join. The assertion retains the original filename.
+
+## Session checks at the Exact3 pin
+
+The first full adapter run reported `error: 24 targets failed:` with
+213 passed, 230 failed and 73 ignored. One common error was
+`path must be shorter than SUN_LEN`. Web launches also reported
+`Cannot find module` for `node_modules/playwright-core`. With the browser
+selected by CHROME and a private short temporary directory for test
+executables, origin_session passed 16 tests and style_selection passed
+11 with 9 ignored. The subsequent full session run still failed 11 tests
+across six targets. It passed 432 with 73 ignored. These counts exclude
+filtered child runs of the same test binaries.
+
+Several failures have direct evidence in the pinned source.
+
+* session/src/test_driver_tests.rs line 734 expects three tests. The Notes
+  test file has declarations at lines 1, 7, 14 and 22.
+* session/tests/support/walk.rs line 349 asks for an unmounted view at
+  app.contract line 80. In apps/notes that line now injects a list.
+* The checked Notes record mounts sites 2 and 3 on line 16. The emitted
+  record mounts sites 4 and 5. The recorded handler location is 48:3 and
+  the emitted location is 56:3. Three injected record faults encounter the
+  whole-record mismatch before the expected checks.
+* The emitted verify.incomplete finding includes a bounded list suggestion
+  absent from the checked diagnostic.
+
+The other observations are an ambiguous badge, an unselectable badge and
+a wait for module-failed. The badge fixtures construct CoreEngine directly.
+The module test uses the plain app fixture. None of the assertions, app
+files, diagnostic records or expected counts were edited.

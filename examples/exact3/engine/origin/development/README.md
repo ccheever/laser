@@ -32,7 +32,11 @@ Set `RUST_TREE` to the Exact3 checkout and use the pinned environment with
 Cargo dependencies, Python 3, Clang, Node and kmutate available. It rebuilds
 a private workspace under the target directory, leaving the reference
 untouched. It compares freshly harvested TSV with the checked-in oracle
-before accepting the replay and writing `evidence.json`.
+before accepting the replay. It runs the full default session suite on stock
+Rust, replaces the development library, rebuilds the CLI and runs the
+crate and session tests through K. It writes `evidence.json` and exits
+nonzero if either suite fails. Failed integration attempts remain separate
+from passed rungs. See [research](research.md) for the pinned suite failures.
 
 * `./check.sh build` builds K alone on both targets.
 * `./check.sh replay` runs committed vectors on all three Laser test arms.
@@ -55,14 +59,17 @@ The following scaffolding earns no port coverage.
 | Rust capture | 278 |
 | Adapter and link script | 243 + 7 |
 | K protocol tests | 102 |
-| Python check and integration drivers | 240 + 80 |
+| Python check and integration drivers | 250 + 104 |
+| Python adapter fault injection | 44 |
 | Shell and Node launchers | 4 + 13 |
 | Rust and Python benchmark | 38 + 37 |
 | Captured TSV and targeted edits | 59 + 23 |
 
 The driver derives the Rust request constants from the K declarations and
 uses compiler-generated FFI wrappers. It records which wrappers completed
-after native calls. The overlay replaces the entire library source and
+after native calls. As a negative control, [bypass.py](oracle/bypass.py)
+supplies the correct next request in Rust for each public entry in turn.
+The oracle must still match and the corresponding native call must disappear. The overlay replaces the entire library source and
 builds the session CLI in the same private tree. The unmodified Rust tests
 still exercise real filesystem, compiler, engine, collection and style calls.
 The direct session mismatch case remains an origin test in that suite.
@@ -72,6 +79,18 @@ Rust outside the harness and adapter is in the pinned dependencies.
 The default run also needs the Rust wasm32-unknown-unknown standard library
 for the session CLI and the platform tools used by the Exact3 session suite.
 Session tests create short Unix socket paths in the system temporary
-directory. The lane uses a private mount for those paths via Cargo's
-target runner. All generated files, including candidate records and detailed
-logs, live under `CARGO_TARGET_DIR/origin_development`.
+directory. For the web tests set `CHROME` to a local browser executable when
+Playwright is absent. On Linux the following optional Cargo runner confines
+the session tests to loopback and gives them a private short socket path.
+
+```sh
+private="$CARGO_TARGET_DIR/session-private"
+mkdir -p "$private/home"
+export CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER="bwrap --bind / / --dev-bind /dev /dev --proc /proc --unshare-net --bind $private /tmp --setenv TMPDIR /tmp --setenv HOME /tmp/home --"
+./check.sh
+```
+
+The runner needs the checkout, browser and target directories to remain
+visible outside the private mount. The build runs outside that mount.
+Find stock.log, crate.log, dependent.log and oracle.log under
+`CARGO_TARGET_DIR/origin_development` after the check.
