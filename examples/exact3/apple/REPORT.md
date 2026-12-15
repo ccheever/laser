@@ -31,7 +31,8 @@ The five remaining unfinished files depend directly on Swift, platform
 resources or provider types. [NEEDS.md](NEEDS.md) lists provider
 ownership and [LEAD-NOTES.md](LEAD-NOTES.md) gives the group imports.
 
-Fourteen shared-client tests passed on each backend. All 120 new
+Fourteen shared-client tests passed on each backend, both independently
+and with all ten modules imported together. All 120 new
 mutation trials refused the edit. The native comparison matched the
 original Rust methods on 6,561 turn histories, 25 window intent pairs
 and 132 wake lifetimes. The K modules are ready for group adoption.

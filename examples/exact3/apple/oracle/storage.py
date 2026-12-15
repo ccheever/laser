@@ -1,6 +1,32 @@
 """Compare the K owners with unmodified functions from the pinned Rust sources."""
-import os, shutil, subprocess
+import json, os, shutil, subprocess, sys
 from pathlib import Path
+
+def together(root, folder):
+    # Compile all public modules as siblings. Coalesce only the import
+    # lists of the test clients. Never concatenate implementation sources.
+    types, imports, bodies = set(), [], []
+    for path in sorted((root/'shared').glob('*.lsrk')):
+        shutil.copyfile(path, folder/path.name)
+        for line in (root/'oracle/shared'/path.name).read_text().splitlines():
+            if line.startswith('from "types.lsrk" import '):
+                types.update(line.split(' import ')[1].split(', '))
+            elif line.startswith('from '):
+                imports.append(line)
+            else:
+                bodies.append(line)
+    code = ['from "types.lsrk" import '+', '.join(sorted(types)), *imports, *bodies]
+    (folder/'all.lsrk').write_text('\n'.join(code)+'\n')
+    env = dict(os.environ)
+    if sys.platform == 'darwin': env['CCC_OVERRIDE_OPTIONS']='x-fuse-ld=lld'
+    laser = os.environ['LASER']
+    result = json.loads(subprocess.check_output([laser,'test','all.lsrk','--json'],env=env,cwd=folder))
+    assert result['ok'] and result['passed']==sum(s.startswith('pub fn test_apple_') for s in bodies)>0
+    subprocess.run([laser,'build','all.lsrk','--target=wasm32','--release','--lean','-o','all.wasm'],
+                   cwd=folder, check=True)
+    n = int(subprocess.check_output(['node',root/'oracle/wasm.js','all.wasm'],cwd=folder))
+    assert n==result['passed']
+    return dict(imports=len(imports), frozen_types=len(types), native=result['passed'], wasm=n)
 
 def check(root, folder):
     folder.mkdir(parents=True, exist_ok=True)
@@ -28,7 +54,9 @@ def check(root, folder):
                     '-Lnative=.','-lstatic=storage','-o','compare'],cwd=folder,check=True)
     counts = subprocess.check_output(['./compare'], cwd=folder, text=True).split()
     assert counts == ['6561','25','132']
-    return dict(zip(('turn_traces','window_intents','wake_lifetimes'),map(int,counts)))
+    record = dict(zip(('turn_traces','window_intents','wake_lifetimes'),map(int,counts)))
+    record['joined_clients'] = together(root, folder)
+    return record
 
 if __name__ == '__main__':
     print(check(Path.cwd(), Path(os.environ['CARGO_TARGET_DIR'])/'apple-shared'/'storage'))

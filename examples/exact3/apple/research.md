@@ -370,7 +370,13 @@ test now forces failure of the row append before publication.
 
 Each shared module has its own consumer. Native, sanitizer and Pilot
 replays use laser test. A separate release build runs the same tests
-in Node Wasm. The final sample covers 12 edits per shared implementation
+in Node Wasm. The joint run combined the test import lists and left all
+ten modules unchanged. It used 20 frozen declarations and repeated all
+14 tests on each backend. The joint Wasm build approved 85 of 140 Lean
+sites. Its 55 remaining sites keep their runtime checks. These are the
+same cases as the individual clients.
+
+The final sample covers 12 edits per shared implementation
 at seed 1. All 120 were refused. The [recorded results](oracle/shared)
 include the pin and hashes of each module, types, fixture and harness.
 The gesture input check covers the original join, sources, vectors,

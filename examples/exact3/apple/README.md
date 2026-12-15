@@ -28,8 +28,9 @@ The other group adapters still need to adopt these interfaces.
 
 Run `python3 -B oracle/seams.py` with the lane environment for just the
 shared clients. Each runs in native O3, ASan/UBSan, Pilot and Wasm.
-The root build includes these tests. The full check also compares the
-turn, intent and wake traces with Rust. After editing a shared K module
+The root build includes these tests. The full check repeats them with
+all ten modules imported together and compares the turn, intent and
+wake traces with Rust. After editing a shared K module
 run `python3 -B oracle/seams.py mutate windows`, substituting its stem.
 The check verifies saved sample inputs by SHA-256. Unchanged gesture
 samples retain their original compiler pin. All other gesture checks
@@ -222,7 +223,7 @@ reference. No installed Rust file is edited.
   to the walk selection. See [research.md](research.md) for raw results,
   accuracy limits, ownership and compiler issues.
 
-The root harness comprises 1,638 Python lines, 306 Rust vector lines,
+The root harness comprises 1,666 Python lines, 306 Rust vector lines,
 30 Rust catalogue comparison lines, 67 Rust storage comparison lines,
 58 Rust generator lines, seven shared vector helper lines, 47 benchmark
 lines, 251 Rust adapter and projection lines, 93 private K test lines,

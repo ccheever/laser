@@ -90,10 +90,23 @@ catalogues distinct from the image schema.
 
 See SEAMS.tsv and shared/waiting.tsv for every affected path. Copy the named
 shared module and the frozen types.lsrk unchanged into the same scratch
-directory as the importing K file. Import each type directly from types.lsrk.
+directory as the importing K file. Import each frozen type from types.lsrk.
+Import each added row directly from its defining module.
 Keep the arenas with the caller. A returned index is valid until the next
 edit. A published interface is ready to import. Coverage stays partial until
 the caller and its Rust comparison use it.
+
+| Group | Modules in shared/ |
+| --- | --- |
+| calls | calls, hooks, revisions, sessions, wakes |
+| canvas | frames, hooks, labels, revisions, sessions, wakes |
+| gestures | hooks, reorder |
+| lead | hooks, revisions |
+| session | calls, exchanges, frames, hooks, labels, reorder, revisions, sessions, wakes, windows |
+| snapshot | hooks, reorder, revisions |
+| text | hooks, labels, revisions, sessions |
+| window | hooks, labels, revisions, sessions, wakes, windows |
+| contracts | No shared type change. The tests inspect source directly. |
 
 ### Session, window, calls, text and canvas
 
@@ -120,7 +133,7 @@ shim maps handles to the host operations. It must copy borrowed bytes during
 the call. Visit remains operation 310. A failed reply consumes a matching
 request.
 
-### Lead, session, snapshot, window and canvas
+### Lead, session, snapshot, window, canvas, calls and text
 
 Import AppleRevision and AppleHeld with apple_shared_revision_lend,
 apple_shared_revision_find, apple_shared_revision_live,
@@ -163,7 +176,7 @@ app handle import AppleApp and apple_shared_app_open, apple_shared_app_retain
 and apple_shared_app_release from windows.lsrk. Count one app hold per
 attached window. Release operation 2 frees the last plan handle.
 
-### Canvas, session and window
+### Canvas and session
 
 Import AppleFrame, AppleRowInfo, AppleDrawCommand and AppleDrawing from
 types.lsrk. Import AppleFrameRow, apple_shared_frame_begin,
