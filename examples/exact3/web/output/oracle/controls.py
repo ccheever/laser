@@ -15,7 +15,7 @@ def failed(text):
             entries[name[1],key]=body.strip()
     return entries
 
-def control(stock,work,selection):
+def control(stock,work,selection,suffix=""):
     command=['cargo','test','--offline','--locked','--no-fail-fast','-p','exact-static-web']
     for target in sorted({t for t,_ in selection}): command+=['--test',target]
     command+=['--','--test-threads=1','--exact',*sorted({k for _,k in selection})]
@@ -23,7 +23,7 @@ def control(stock,work,selection):
             if sys.platform=='darwin' else ['python3',str(Path('oracle/offline.py').resolve())])
     env=dict(os.environ,PATH=cargo_path(work),CARGO_NET_OFFLINE='true',CARGO_PROFILE_TEST_DEBUG='0',
              NODE_OPTIONS='--require="'+str(Path('oracle/tempdir.cjs').resolve())+'"')
-    logfile=work/'controls.log'
+    logfile=work/('controls'+suffix+'.log')
     with logfile.open('w') as log:
         code=subprocess.run(prefix+command,cwd=stock,env=env,stdout=log,stderr=subprocess.STDOUT).returncode
     text=logfile.read_text(errors='replace')
@@ -34,10 +34,10 @@ def control(stock,work,selection):
         result[state]=['/'.join(key) for key,body in selection.items() if
                        ('missing' if key not in actual else 'same' if body==actual[key] else 'different')==state]
     print(result)
-    Path('oracle/stock-controls.json').write_text(json.dumps(result,indent=2)+'\n')
+    Path('oracle/stock-controls'+suffix+'.json').write_text(json.dumps(result,indent=2)+'\n')
     text=text.replace(str(stock),'$STOCK').replace(str(work),'$TMPDIR')
     text=text.replace(os.environ['CARGO_TARGET_DIR'],'$CARGO_TARGET_DIR').replace(str(Path.home()),'$HOME')
-    Path('oracle/stock-controls.txt').write_text('\n'.join(s.rstrip() for s in text.splitlines()).strip()+'\n')
+    Path('oracle/stock-controls'+suffix+'.txt').write_text('\n'.join(s.rstrip() for s in text.splitlines()).strip()+'\n')
 
 if __name__=='__main__':
     stock,source=map(Path,sys.argv[1:3])

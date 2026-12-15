@@ -58,7 +58,13 @@
   ],
   "stock_controls": [
     "oracle/stock-authored-data.txt",
-    "oracle/stock-counter.txt"
+    "oracle/stock-counter.txt",
+    "oracle/stock-controls.json",
+    "oracle/stock-controls.txt",
+    "oracle/stock-controls-2.json",
+    "oracle/stock-controls-2.txt",
+    "oracle/stock-controls-3.json",
+    "oracle/stock-controls-3.txt"
   ],
   "retry": {
     "outputs": [
