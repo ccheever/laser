@@ -97,3 +97,14 @@ for bad in [nested, nested|dict(counterexample=replay|dict(session=2)),
         emit(r)
         emit(r|dict(claims=r['claims'][1:]))
 emit(dict(op='walk',value=walk(roots=['\u2028\u0085'])))
+for field in ('depth','deepest'):
+    for width in (2**32-1,2**32,2**64-1):
+        emit(dict(op='walk',value=walk(**{field:width})))
+        emit(receipt('h',w=walk(**{field:width})))
+for name in names:
+    emit(dict(op='evidence',value=dict(kind='checked',walk=dict(validator=name))))
+for degraded in [[],['fallback']]:
+    emit(dict(op='walk',value=walk('exact-state',exact_degraded=degraded),display=True))
+emit(dict(op='walk',value=walk(roots=['\x01\b\f\r\t\n"\\'])))
+emit(dict(op='claim',value=dict(fact='custom',detail='',verdict='unknown',obligation='x',assuming=['b']),display=True))
+emit(dict(op='game',app='g',pin='d',legs=[dict(arch='a',digest=None,reason=None)]))

@@ -5,7 +5,7 @@ fn k_call(data: &[u8]) -> String {
     loop {
         let mut bytes = vec![0; cap];
         let n =
-            bindings::PREFIX_run(data, &mut vec![0; cap], &mut vec![0; cap], &mut bytes).unwrap();
+            bindings::cv_value(data, &mut vec![0; cap], &mut vec![0; cap], &mut bytes).unwrap();
         assert_ne!(
             n,
             0,

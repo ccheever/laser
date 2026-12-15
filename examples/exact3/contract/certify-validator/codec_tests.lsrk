@@ -13,3 +13,121 @@ pub fn test_cv_codec() -> bool:
 	if cv_parse(t: b"[1,]", edit s: s.as_mut_slice())!=0: return false
 	if cv_parse(t: b"\"\\udc00\"", edit s: s.as_mut_slice())!=0: return false
 	return cv_parse(t: b"\"\xc0\x80\"", edit s: s.as_mut_slice())==0
+
+// Invalid byte sequences and incomplete tokens cannot pass through a Rust str.
+pub fn test_cv_syntax() -> bool:
+	facets no_gc, fuel
+	var cells: FixedArray[u32, 96]=fixed_new()
+	if cv_parse(t: b"\"\xed\xa0\x80\"", edit s: cells.as_mut_slice())!=0: return false
+	if cv_parse(t: b"\"\xe0\x9f\xbf\"", edit s: cells.as_mut_slice())!=0: return false
+	if cv_parse(t: b"\"\xf0\x8f\xbf\xbf\"", edit s: cells.as_mut_slice())!=0: return false
+	if cv_parse(t: b"\"\xf4\x90\x80\x80\"", edit s: cells.as_mut_slice())!=0: return false
+	if cv_parse(t: b"\"\xf5\x80\x80\x80\"", edit s: cells.as_mut_slice())!=0: return false
+	if cv_parse(t: b"\"\xe1\"", edit s: cells.as_mut_slice())!=0: return false
+	if cv_parse(t: b"\"\xc2\x7f\"", edit s: cells.as_mut_slice())!=0: return false
+	if cv_parse(t: b"\"\xe2\x80\xc0\"", edit s: cells.as_mut_slice())!=0: return false
+	if cv_parse(t: b"\"\xff\"", edit s: cells.as_mut_slice())!=0: return false
+	if cv_parse(t: b"01", edit s: cells.as_mut_slice())!=0: return false
+	if cv_parse(t: b"1e+", edit s: cells.as_mut_slice())!=0: return false
+	if cv_parse(t: b"-", edit s: cells.as_mut_slice())!=0: return false
+	if cv_parse(t: b"1.", edit s: cells.as_mut_slice())!=0: return false
+	if cv_parse(t: b"0x", edit s: cells.as_mut_slice())!=0: return false
+	if cv_parse(t: b"null 1", edit s: cells.as_mut_slice())!=0: return false
+	if cv_parse(t: b"{\"a\",1}", edit s: cells.as_mut_slice())!=0: return false
+	if cv_parse(t: b"{\"a\":}", edit s: cells.as_mut_slice())!=0: return false
+	if cv_parse(t: b"[0,]", edit s: cells.as_mut_slice())!=0: return false
+	if cv_parse(t: b"[0 1]", edit s: cells.as_mut_slice())!=0: return false
+	if cv_parse(t: b"[\"", edit s: cells.as_mut_slice())!=0: return false
+	if cv_parse(t: b"trux", edit s: cells.as_mut_slice())!=0: return false
+	if cv_parse(t: b"fal", edit s: cells.as_mut_slice())!=0: return false
+	if cv_parse(t: b"\x0c", edit s: cells.as_mut_slice())!=0: return false
+	if cv_parse(t: b"\"\x1f\"", edit s: cells.as_mut_slice())!=0: return false
+	if cv_parse(t: b"\"\\q\"", edit s: cells.as_mut_slice())!=0: return false
+	if cv_parse(t: b"\"\\u00z0\"", edit s: cells.as_mut_slice())!=0: return false
+	if cv_parse(t: b"{1:1}", edit s: cells.as_mut_slice())!=0: return false
+	if cv_parse(t: b"{]", edit s: cells.as_mut_slice())!=0: return false
+	if cv_parse(t: b"", edit s: cells.as_mut_slice())!=0: return false
+	if cv_parse(t: b" ", edit s: cells.as_mut_slice())!=0: return false
+	if cv_parse(t: b" \x09\x0d\x0a[-12.0e+3,0E-1,false,true,null,{},[]] ", edit s: cells.as_mut_slice())!=5: return false
+	if cv_parse(t: b"\"\xc2\x80\xe0\xa0\x80\xed\x9f\xbf\xf4\x8f\xbf\xbf\"", edit s: cells.as_mut_slice())!=5: return false
+	if cv_parse(t: b"\"\\/\\b\\r\\t\\f\\u00Af\\uD800\\uDC00\"", edit s: cells.as_mut_slice())!=5: return false
+	return true
+
+// The public request format admits misuse that Rust's types exclude.
+fn cv_refused(t: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var cells: FixedArray[u32, 768]=fixed_new()
+	var tmp: FixedArray[u8, 4096]=fixed_new()
+	var dst: FixedArray[u8, 32]=fixed_new()
+	return cv_run(t:, edit s: cells.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit d: dst.as_mut_slice())==0
+
+pub fn test_cv_parser_edges() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u32, 32]=fixed_new()
+	if cv_parse(t: b"\"\\", edit s: s.as_mut_slice())!=0: return false
+	if cv_parse(t: b"\"\\udbff\\udfff\"", edit s: s.as_mut_slice())!=5: return false
+	if cv_parse(t: b"\"\"", edit s: s.as_mut_slice())!=5: return false
+	var shortbuf: FixedArray[u32, 13]=fixed_new()
+	if cv_parse(t: b"\"\\u0000\"", edit s: shortbuf.as_mut_slice())!=1: return false
+	if cv_parse(t: b"[true,null]", edit s: s.as_mut_slice())!=5: return false
+	if cv_same(s: s.as_slice(), a: 10, b: 15): return false
+	var buf: FixedArray[u8, 8]=fixed_new()
+	var w=cv_Writer(n: 0, escape: false)
+	if not cv_json(edit d: buf.as_mut_slice(), edit w:, s: s.as_slice(), a: 0): return false
+	if w.n!=4 or buf.at(0)!=110: return false
+	w.n=0
+	if cv_parse(t: b"[]", edit s: s.as_mut_slice())!=5: return false
+	if not cv_json(edit d: buf.as_mut_slice(), edit w:, s: s.as_slice(), a: 5): return false
+	if w.n!=2 or buf.at(1)!=93: return false
+	if cv_parse(t: b"256", edit s: s.as_mut_slice())!=5: return false
+	if cv_uint(s: s.as_slice(), a: 5, limit: 255): return false
+	if cv_parse(t: b"255", edit s: s.as_mut_slice())!=5: return false
+	return cv_uint(s: s.as_slice(), a: 5, limit: 255)
+
+// Nested type mismatches can survive equality of the outer container.
+pub fn test_cv_nested_types() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u32, 48]=fixed_new()
+	if cv_parse(t: b"[[true],[null]]", edit s: s.as_mut_slice())!=5: return false
+	if cv_same(s: s.as_slice(), a: 10, b: 20): return false
+	if cv_parse(t: b"[1]", edit s: s.as_mut_slice())!=5: return false
+	if cv_strings(s: s.as_slice(), a: 5): return false
+	if not cv_uint(s: s.as_slice(), a: 10, limit: 1): return false
+	var empty: FixedArray[u32, 1]=fixed_new()
+	var tmp: FixedArray[u8, 1]=fixed_new()
+	var dst: FixedArray[u8, 1]=fixed_new()
+	return cv_run(t: b"\xff", edit s: empty.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit d: dst.as_mut_slice())==0
+
+pub fn test_cv_tree_boundaries() -> bool:
+	facets no_gc, fuel
+	var cells: FixedArray[u32, 96]=fixed_new()
+	let a=cv_parse(t: b"{\"a\":0,\"b\":1}", edit s: cells.as_mut_slice())
+	if a!=5: return false
+	var d: FixedArray[u8, 64]=fixed_new()
+	var w=cv_Writer(n: 0, escape: false)
+	if not cv_json(edit d: d.as_mut_slice(), edit w:, s: cells.as_slice(), a: a): return false
+	if d.at(6)!=44: return false
+	w.n=0
+	let b=cv_parse(t: b"{}", edit s: cells.as_mut_slice())
+	if not cv_json(edit d: d.as_mut_slice(), edit w:, s: cells.as_slice(), a: b): return false
+	if d.at(1)!=125: return false
+	let c=cv_parse(t: b"[\"a\",\"b\"]", edit s: cells.as_mut_slice())
+	w.n=0
+	if not cv_join(edit d: d.as_mut_slice(), edit w:, s: cells.as_slice(), a: c, sep: b","): return false
+	if w.n!=3 or d.at(1)!=44: return false
+	if not cv_text(edit d: d.as_mut_slice(), edit w:, s: cells.as_slice(), a: 10): return false
+	if not cv_dec(edit d: d.as_mut_slice(), edit w:, v: 10): return false
+	var exact: FixedArray[u32, 10]=fixed_new()
+	if cv_parse(t: b"[]", edit s: exact.as_mut_slice())!=5: return false
+	if cv_match(s: exact.as_slice(), a: 5, pos: 0, t: b"x"): return false
+	let q=cv_floor(x: cv_neg(cv_small(2)), divisor: cv_small(2))
+	return not q.bad and q.lo==~as_u64(0)
+
+pub fn test_cv_step_failure() -> bool:
+	facets no_gc, fuel
+	var cells: FixedArray[u32, 512]=fixed_new()
+	var d: FixedArray[u8, 64]=fixed_new()
+	var w=cv_Writer(n: 0, escape: false)
+	let a=cv_parse(t: b"{\"ir_digest\":\"i\",\"claim_digest\":\"c\",\"step_limit\":1,\"root\":{\"SafeArith\":[[],{\"FrameOnlyWrites\":{\"allowed\":[],\"writes\":[]}}]}}", edit s: cells.as_mut_slice())
+	if a!=5: return false
+	return not cv_validate(edit d: d.as_mut_slice(), edit w:, edit s: cells.as_mut_slice())
