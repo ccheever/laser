@@ -468,3 +468,14 @@ edit.lsrk sample now forces the removal-journal capacity guard true.
 The selected sites, replacement expressions and results are in
 oracle/audit.tsv. Only this sample was run. The deterministic seeds
 in the main gate are a separate set.
+
+The e97040390 rerun passed, with matching manifests of all 30,220
+archived files before and after the two commands. The recorded result
+has 156 main and ten boundary cases, one repeated, and no missing
+function entries. The K library passed the stock release suites with
+112 and 67 cases. The negative link rejected all 58 bypasses and the
+ten panic comparisons matched. The reference answers and generated
+function-entry ledger also matched the earlier diagnostic run.
+The combined build in the d60235e72 archive used the same production
+inputs and produced a Wasm module with no imports. See REPORT.md for
+the native and Wasm counts. Only Linux x86-64 was available here.
