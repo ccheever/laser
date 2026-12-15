@@ -35,6 +35,7 @@ def suite(run, workspace, package, integrated=False, hourly=False, only_engine=F
     assert rows
     names = sorted(re.findall(r"^test (\S+) \.\.\. (ok|ignored)", log, re.M))
     assert len(names) == sum(sum(map(int, row)) for row in rows)
+    assert not any("te_record_" in name or "te_witness_native" in name for name,_ in names)
     if integrated:
         baseline = (scratch / "stock" / f"{package}{suffix}.log").read_text()
         assert names == sorted(re.findall(r"^test (\S+) \.\.\. (ok|ignored)", baseline, re.M))

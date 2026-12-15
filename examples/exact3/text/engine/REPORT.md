@@ -7,10 +7,10 @@ Shipping Rust stays in place.
 
 | Rung | Source files | Source lines | Test files | Test lines |
 |---|---:|---:|---:|---:|
-| 0 | 3 | 813 | 3 | 873 |
+| 0 | 1 | 31 | 1 | 90 |
 | 1 | 0 | 0 | 0 | 0 |
 | 2 | 0 | 0 | 1 | 230 |
-| 3 | 21 | 11874 | 9 | 3177 |
+| 3 | 23 | 12656 | 11 | 3960 |
 | 4 | 0 | 0 | 0 | 0 |
 | Total | 24 | 12687 | 13 | 4280 |
 
@@ -26,8 +26,7 @@ Shipping Rust stays in place.
 | [paint](paint/evidence.json) | 833 | 13 | 13 | 16 |
 | [selection](selection/evidence.json) | 7384 | 37 | 37 | 16 |
 | [walk](walk/evidence.json) | 1084 | 10 | 10 | 15 |
-
-Next groups in order are edit.
+| [edit](edit/evidence.json) | 2033 | 19 | 19 | 16 |
 
 Each group runs in isolation. The combined check links their K bodies
 together. The [research log](research.md) keeps the earlier comparisons
@@ -43,8 +42,8 @@ Each group has a disjoint coverage table. Paths omit text/engine/.
 |---|---|---|---:|---|---:|
 | `src/bidi.rs` | bidi | src | 1015 | partial | 3 |
 | `src/bidi/sequence.rs` | bidi | src | 172 | partial | 3 |
-| `src/edit.rs` | edit | src | 602 | untouched | 0 |
-| `src/edit/source.rs` | edit | src | 180 | untouched | 0 |
+| `src/edit.rs` | edit | src | 602 | partial | 3 |
+| `src/edit/source.rs` | edit | src | 180 | partial | 3 |
 | `src/grapheme.rs` | core | src | 119 | complete | 3 |
 | `src/itemize.rs` | itemize | src | 811 | partial | 3 |
 | `src/itemize/fallback_tests.rs` | itemize | test | 410 | replayed | 3 |
@@ -71,10 +70,10 @@ Each group has a disjoint coverage table. Paths omit text/engine/.
 | `src/work.rs` | core | src | 202 | partial | 3 |
 | `tests/collapse_normal.rs` | flow | test | 66 | replayed | 3 |
 | `tests/css_text_and_shaping.rs` | selection | test | 866 | partial | 3 |
-| `tests/inline_edits.rs` | edit | test | 338 | untouched | 0 |
+| `tests/inline_edits.rs` | edit | test | 338 | partial | 3 |
 | `tests/place_rule.rs` | selection | test | 212 | partial | 3 |
 | `tests/prepared_footprint.rs` | prepare | test | 226 | replayed | 3 |
-| `tests/streaming_edits.rs` | edit | test | 445 | untouched | 0 |
+| `tests/streaming_edits.rs` | edit | test | 445 | replayed | 3 |
 | `tests/support/mod.rs` | core | test | 90 | untouched | 0 |
 | `tests/unicode_conformance.rs` | core | test | 230 | partial | 2 |
 | `tests/walk_and_tight.rs` | walk | test | 645 | replayed | 3 |

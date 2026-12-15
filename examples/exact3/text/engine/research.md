@@ -743,3 +743,31 @@ itemization, preparation, painting a prepared paragraph, minimum
 content selection and glyphless walking. Each has its own caller and
 includes lower-level K work it invokes. They overlap and their deltas
 cannot be summed.
+
+## Editing experiment
+
+The splice first searches the contiguous marker run at the insertion
+point. A strictly larger nesting depth wins, preserving the earliest
+equal depth. It then emits the left and right passes around the
+inherited insertion. Output marker handles index the old source.
+The adapter projects the new owner only after success. Two passes
+cost more reads but keep marker order stable without relocating
+payloads. The input costs 32 bytes per piece, the output reserves
+64 per piece plus one 32-byte insertion. Rust can reuse its original
+markers. A future K owner should retain the handles and allocate
+typed marker rows once for the life of the editable paragraph.
+
+K also clips window ranges, rejects stale epochs before checking the
+receipt byte boundaries, handles signed shift overflow and grows the
+reflow window. The 2,033 recordings cover 365 splice and clip cases
+and 1,668 admission, offset and convergence cases. The initial six
+failed batches came from growing the window before computing its
+initial lookahead in the replay. After correcting that ordering both
+standalone bindings matched every row. All ten sampled changes were
+refused. The host still owns the cache and final splice of lines.
+
+The caller benchmark includes 32 edits of a two-style paragraph,
+cycling among appends, replacements, deletions and prefix changes.
+The output comparison includes the text, epoch and every line of
+the final paragraph. Only the combined measurement can quantify
+the effect of reusing the prepared artifacts across these edits.

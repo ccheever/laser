@@ -444,3 +444,27 @@ the request and loan cases in oracle/limits to reproduce the callback
 and retained-borrow errors. These block replacing the public Rust
 walker directly. The numeric solver itself runs without storing any
 visitor or viewing a Rust object.
+
+## Editing
+
+The styled source retains a UTF-8 String, typed inline markers and
+shared Rc<Prepared> lines. Run edit/check.sh for the generated box
+edits, streaming replacements and failure vectors. Compile
+oracle/limits/loan.lsrk to reproduce the error from retaining a
+borrowed source in a pending job. oracle/limits/request.lsrk reproduces
+the missing callback type used by apply_in_environment for exclusions,
+balancing and face selection. Rust still owns restart checkpoints,
+joined suffix publication, reclamation and staged rollback on a host
+failure. The K splice has distinct input and output buffers, so a
+refusal leaves the input intact. A single ABI slice has u32 length.
+Very large source or marker arrays beyond that ABI range are outside
+the comparison. The tests cover checked 64-bit offset arithmetic.
+
+The first replay declared a local named out and got LSR0002. It now
+uses dest. The first splice loop had a nested for with several
+continue paths. Lean refused its cutpoint and callers. Splitting
+the per-piece choice into te_piece_part fixed verification. I would
+like the diagnostic to name the failing loop edge and its obligations.
+The first edit run also reported six failing batches. Native trace
+comparison isolated 100 wrong expectations for window growth in the
+replay. It now first requests the initial three lines of lookahead.
