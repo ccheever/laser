@@ -653,3 +653,23 @@ LLVM tool exited zero and found 35,976 and 36,057 symbols, also without
 a boot_inner match. These results leave runner identity unresolved.
 The release builds target the simulator but launch no device. Neither
 live observation ran. See clock-archive.json for the two failures.
+
+## Initial whole check on 335a4d45
+
+The 4,604-case tree finished with four reported failures. See
+joined-update6-initial.json. Diagnostics reached the 23,066-line Swift
+ceiling failure. Symbols reported “RuntimeError: stale evidence
+mutations.json”. The earlier clock probe treated the disabled adapter's
+assertion as an unexpected failure at at_clock_1/app.contract, with
+left false and right true. The later probe requires that exact failure
+and all 108 bypasses were rejected on the argument build.
+
+The first eleven selection files refused 1,046 of 1,051 changes.
+Four Canvas survivors are documented. Line 76 of links.lsrk accepted
+an unconditional scan of collection write arguments on ordinary plans.
+The sweep stopped on that undocumented survivor. Added a nonempty
+write argument containing format and geometry calls to the 47 ordinary
+typed projections. The reference answer must remain unchanged in each.
+The new native comparison passed without the edit and returned 1
+with the edit. All eight directed name and recipe changes separately
+returned 1 on the 4,671-case build.

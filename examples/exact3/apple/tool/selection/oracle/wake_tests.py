@@ -28,6 +28,17 @@ def typed_lines(i,r,literal):
                   f"\tif {call}11))!=0 or result[11]!=79: return false"])
     for j,val in enumerate(r["typed_answer"]):
         lines.append(f"\tif result[{j}]!={val}: return false")
+    if not r["collection"]:
+        # Even a nonempty loan of write arguments is inert on an
+        # ordinary product. Append independent format and geometry calls.
+        tail = len(r["code"]) // 2
+        other = literal(r["code"]+"211d211f")
+        lines.extend(["\tvar unused: FixedArray[u32, 2]=fixed_new()",
+                      f"\tunused[0]={tail}", "\tunused[1]=4"])
+        ordinary = call.replace("pool:,", "pool: "+other+",").replace("sites:,", "sites: unused.as_slice(),")
+        lines.append(f"\tif {ordinary}11))!=0 or result[11]!=79: return false")
+        for j,val in enumerate(r["typed_answer"]):
+            lines.append(f"\tif result[{j}]!={val}: return false")
     return "\n".join(lines+["\treturn true\n"])
 
 
@@ -57,6 +68,13 @@ def typed_comparison(r):
           f"typed_rows,names,headers,parts,sites,{int(bool(r['collection']))},(LaserMutSliceU32){{result,")
     lines.append("if("+call+"10},&id)||id!=2||result[0]!=99)return 1;")
     lines.append("if("+call+"11},&id)||id||result[11]!=79||memcmp(result,answer,sizeof(answer)))return 1;")
+    if not r["collection"]:
+        tail = len(r["code"]) // 2
+        extra = c_bytes(bytes.fromhex(r["code"]+"211d211f"))
+        lines.extend([f"static const uint32_t unused[]={{{tail},4}};",
+                      f"LaserSliceU8 other={{(const uint8_t*){extra},{tail+4}}};"])
+        ordinary = call.replace(",code,", ",other,").replace(",sites,", ",(LaserSliceU32){unused,2},")
+        lines.append("if("+ordinary+"11},&id)||id||result[11]!=79||memcmp(result,answer,sizeof(answer)))return 1;")
     return lines+["}"]
 
 

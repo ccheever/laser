@@ -7049,6 +7049,13 @@
         "survived": 0,
         "source_sha256": "1ebb4221562ad76221682eccc8e489d3f80ab27846e6d03a2249296e2bf5cf8c",
         "entries_sha256": "b9fd131342d16b1c6999212bc44515d445c374878cd03c33e0fe820fbd4ff84b"
+      },
+      "links.lsrk": {
+        "attempted": 290,
+        "refused": 289,
+        "survived": 1,
+        "source_sha256": "18dae566b5c9e1873a07cd2cb86394bd023a31ccb18fba737b2fecc3db692130",
+        "entries_sha256": "1e61cc8045e65f47589a30c8200b4886a8b5ad4d11fa06b0e1a951d309b35656"
       }
     },
     "directed": {
@@ -7062,10 +7069,9 @@
       "field": 13,
       "node": 206
     },
-    "scope": "First ten completed selection files only. Frozen 4,604-assertion run. All four Canvas survivors match mutation-survivors.tsv.",
-    "invocation": "./check.sh",
-    "native": 4604,
-    "wasm": 4604
+    "scope": "Earlier Update 6 snapshot. First eleven complete sweeps. Stopped at an undocumented survivor in links.lsrk.",
+    "failure": "selection/links.lsrk:76 origin -> true SURVIVED",
+    "followup": "New ordinary-plan cases append an unused write argument. Original matrix passed and the previously accepted mutant exited 1."
   },
   "targeted_paint_limit": {
     "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
@@ -7416,6 +7422,16 @@
     "source_sha256": {
       "origin.lsrk": "aec1a4530206689cda8e79a9b182819db2a459332bf386fa1c06c4c7f39e2ba8",
       "wire_registry.lsrk": "7f75653c712609a7971479638c1f44e8d6b54f757fc97b95a050a9eceeef3d97"
+    },
+    "name_mutations_refused": {
+      "exact_origin_links_create_flat": 1,
+      "exact_origin_links_create_projected": 1,
+      "exact_origin_links_create_notebook": 1,
+      "projected-order": 1,
+      "notebook-write-stamps": 1,
+      "requests_account": 1,
+      "list_seek": 1,
+      "selected!=count": 1
     }
   }
 }
