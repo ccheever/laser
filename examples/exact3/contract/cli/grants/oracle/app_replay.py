@@ -56,7 +56,7 @@ fn cli_result_pairs(data: Slice[u8], spans: Slice[u32], buf: Slice[u8]) -> bool:
 	return p==data.len
 '''
 tests={}
-for name in ['metadata','kept','uses','warnings','files','schedule']:
+for name in ['metadata','kept','uses','warnings','files','schedule','publish_warnings']:
     src=Path(name+'_test.in').read_text()
     i=src.index('\n')
     tests[name]=[src[:i]+'\n'+(pairs if name in ['kept','metadata'] else unpack)+src[i:]]
@@ -100,6 +100,7 @@ for row in Path('apps.tsv').read_text().splitlines():
         data,parts=handles('',lines.split(',') if lines else [])
         data,table=handles(data,[key] if key else [])
         test('warnings',f'cli_warn_case(kind: {code}, call: {lit(call)}, data: {lit(data)}, parts: {parts}, table: {table}, text: {lit(bytes.fromhex(text))}, ts: {truth(ts)}, message: {lit(bytes.fromhex(msg))})')
+        test('publish_warnings',f'cli_publish_case(kind: {code}, data: {lit(data+call)}, call_at: {len(data)}, parts: {parts}, table: {table}, text: {lit(bytes.fromhex(text))}, ts: {truth(ts)}, message: {lit(bytes.fromhex(msg))})')
     else:
         raise AssertionError(kind)
 
