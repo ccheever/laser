@@ -1,7 +1,7 @@
 # Source ceilings in Laser K
 
 Experimental port of exact-piece-table at fa6a2bcc. The shipping crate remains the oracle.
-The table defines the intended interface. See coverage.csv for implementation status.
+The table maps public items to their implementation. See coverage.csv for implementation status.
 
 | Rust item | K counterpart | Ownership and result |
 |---|---|---|
@@ -13,12 +13,43 @@ The table defines the intended interface. See coverage.csv for implementation st
 | revision_transition, revision_transition_retiring | pt_revision, pt_retiring | Read old then new, own row storage and ordered checks, take a message and optional retired set |
 | Revision, checked_ceilings, failures, source_owner | PtRevision, checked rows, failure stream, pt_owner | K owns the new index, longest prefix lookup and ordered failures through the query batch |
 
-K allocates, charges and drops scratch at call scope. The caller supplies immutable input and bounded result space and discards unpublished bytes on failure. A short buffer can be retried. All names use pt or Pt except the required test_ prefix. See LLP 0041#parallel-handoff.
+## Boundary
 
-Run from this crate directory in Bash. The oracle scripts isolate unchanged copies of the pinned crate under scratch to avoid resolving unrelated workspace Git packages. Cargo metadata prunes the lock, then the scripts check the pins and use locked offline release builds. oracle/check.rs only compares outputs through generated bindings.
+The public calls are `pt_counted`, `pt_lines` and `pt_run`. The last takes
+one operation (0 ceiling, 1 validate, 2 ceilings, 3 transition, 4 revision),
+borrowed byte strings and three exclusive slices for nodes, pooled text and
+output. K checks UTF-8, suballocates the first two slices and owns their cursors
+for the call. It uses 16 u64 words per node and u32 byte offsets. The host
+owns backing storage, chooses capacities, discards scratch after the call and
+publishes only the returned prefix. All ones requests a retry with more space.
+Otherwise the low 32 bits give the length and bit 32 marks a diagnostic.
+A trap discards unpublished work with unknown charge. See LLP 0041.
+
+Limits are sorted NUL-terminated path and decimal pairs. Operation 4 accepts
+NUL-separated retired paths and queries, and emits failures, checked limits
+and owner answers separated by byte 1. Byte 1 means no owner in the final
+section. Inside a path, bytes 0, 1 and 2 become byte 2 followed by the corresponding
+ASCII digit. The Rust adapter keeps the original request for later owner queries and reruns the K
+batch. It marshals an existing toml::Table to text for the single-row call.
+K parses text itself. See research.md for remaining TOML differences.
+
+## Reproduction
+
+Run in this directory on the lane Mac. The scripts put generated vectors,
+joined K, compiler bindings and disposable Rust workspaces in scratch.
 
 ```bash
 source /Users/ccheever/k-port/lanes/small-a/lane-env.sh
-(cd oracle && bash rust.sh)
-bash oracle/run.sh
+bash check.sh
+bash check.sh bench
 ```
+
+The default command writes evidence.json and returns the integration exit
+code. The stock and adapted exact-governs repository checks both have three
+failures at this pin. `bash check.sh loop` reruns the additional exact-loop
+experiment after a normal build. It is a separate, long-running investigation.
+The bench command prints one paired source-count workload.
+
+The 809 lines in check.sh and oracle's top-level files and the 154 lines
+in oracle/adapter are scaffolding. None count toward coverage. The original
+six Rust tests also have K versions from before the replay rule changed.

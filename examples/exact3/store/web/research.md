@@ -26,3 +26,86 @@ the brief's final empty field. Both were corrected.
 No extra dependency port or base helper was needed. The joined module
 uses fixed-width lengths and byte counts following LLP 0041.004. Lean
 counts include both vendors. They cover checked sites, not CRC results.
+
+## Headers, entries and projections
+
+[observed] On compiler dc92ac9b the joined module verified on both
+targets. Vectors now include the eight LATER pairs from checks/headers.rs,
+cuts through the checksum, wrong identity and kind, six admission inputs,
+empty and deleted values, overlong and reserved keys, dirty padding and
+both manifest log orders. Private helpers use the original format.rs
+and format/native.rs via scratch links. Public operations use the locked
+crate. The 16-table Castagnoli update consumes one 16 KiB work area per
+active builder, with scalar tails. No separate performance claim.
+The compiler's integer field imports cannot transport SwSlot with its
+nested references, boolean fields or the signatures of the providers.
+
+## Slot selection and integration
+
+[observed] The native root and head fixtures come directly from
+heads_tests.rs and tests/native_parts/layout.rs. The differential checks
+exercise all six named tests in those files, including the three defective
+read rules, a damaged root and resealed count 137. Added cases cover
+tie rejection, missing durable generations, equal-end classes, maximum
+counters, unhydrated list references and two files for two segments.
+The ABI exposes a seven-word decision and optionally all decoded slots.
+An ordinary failure leaves output private. K checks the slot before
+trusting the nested layout, preflights inline counts and emits the
+little-endian fields and both sums. The list provider supplies sorted
+overflow numbers. Cases with arbitrary malformed hydrated trees remain
+outside the contract.
+
+[observed] A combined sw_read_layout missed a Lean cutpoint. Moving
+the three output regions into two helpers after the length tests
+fixed verification. The narrow import trial cannot replace this join.
+An unrelated probe for a CRC intrinsic exposed silent zero emission for
+an undeclared call. The replay now checks bare calls against declarations
+and the four builtins used here. Both issues are recorded in lane
+BLOCKERS.md. No compiler files changed.
+
+[observed] The integrated test overlay is a copy in scratch. The
+adapter replaces selected bodies before Cargo compiles either target.
+It allocates ABI loans and Rust result vectors, maps reason strings and
+projects fields. The original directory and jobs still run. The same
+350 web and 106 web-host checks passed before and after the first
+codec substitution. The 141 ignored cases include hourly workloads.
+These comparisons cannot certify the full store or production speed.
+
+## Slicing and manifest recovery
+
+[observed] The test join now checks 2,408 length and alignment pairs and
+two 1 MiB inputs, the three-part update and the byte meter. The large
+vectors generate the same seeded bytes in 1 KiB chunks. The native
+Rust tests also issue contiguous loans. The architecture detection
+check still uses Rust. On this x86-64 host IEEE CRC uses eight tables.
+The [new samples](oracle/bench-eight.txt) put K at median 4.13 ms
+(4.11–4.15), Rust at 4.04 ms (4.01–4.13) and Rust repeats at
+4.01–4.05 ms. The combined peak stayed at 10,752 KiB. Only the CRC
+workload changed implementation. This says little about end to end I/O.
+
+[observed] The private manifest oracle now uses the original source
+and the four format-1 fixture pairs. Checks compare requests, read
+lengths, refusal causes, generation, run order and the full emitted
+slot. Cases include failing either length or read, bad padding, repeated
+generations, absent slots, future headers and reserved counts. A private
+test submits an old token and a wrong reply length. In the first join
+Rust reported `could not find write_span in the crate root` and K
+reported `[LSR0105] binary operands have different integer types u64 and u32`.
+Reexporting the original macro and widening the absent index repaired
+the harness. All 331 cases passed on three arms and Wasm, 63 source
+edits were refused and 506 of 830 sites approved on each target.
+
+## Frames and certification
+
+[observed] The open path now distinguishes losing a truncate of dirty
+bytes from failing to certify the final length. For the former, NoSpace
+is an open failure during repair. For the latter the verified prefix
+is available without a writer. The differential tests compare both
+requests and final fields. The new page and frame vectors include
+counter exhaustion, an unsealed short unit, page splits inside prefix,
+payload and trailer, a record spanning three units, and seeded byte
+strings. The processor test now passes the feature bit to K to select
+the IEEE form. No AArch64 instruction was executed on this machine.
+455 checks passed on three arms and Wasm, 82 source edits rejected.
+Both targets approved 611 sites of 963. The integrated suites passed
+456 tests with 141 ignored, including all three active allocation tests.

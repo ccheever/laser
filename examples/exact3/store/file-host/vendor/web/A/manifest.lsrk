@@ -1,0 +1,65 @@
+// Format 1 projection exposed by native/mod.rs. The engine's stricter
+// recovery reader lives in the journal group.
+fn sw_finish_manifest(edit dst: Slice[u8], frozen, live: u32, first, epoch: u64, next: u32) -> bool:
+	facets no_gc, fuel
+	let e=sw_put64(edit dst:, pos: 24, n: epoch)
+	let f=sa_word(edit dst:, pos: e, n: next)
+	let clear=sw_clear(edit dst:, pos: f, end: SW_MAX_BYTES)
+	var at: u32=44
+	if frozen!=0: at=sa_word(edit dst:, pos: at, n: frozen)
+	if live!=0: at=sa_word(edit dst:, pos: at, n: live)
+	let count=sa_word(edit dst:, pos: 40, n: (at-44)/4)
+	let end=sw_put64(edit dst:, pos: at, n: first)
+	let sealed=sw_seal(edit dst:, end:, enclosing: false)
+	return true
+
+@export_abi
+pub fn sw_manifest_with(b: Slice[u8], frozen, live: u32, first, epoch: u64, next: u32, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if b.len!=SW_MAX_BYTES or dst.len<SW_MAX_BYTES: return false
+	if b.read_u32_le(36)!=0: return false
+	let p=sa_copy(edit dst:, pos: 0, src: b.take(24))
+	return sw_finish_manifest(edit dst:, frozen:, live:, first:, epoch:, next:)
+
+@export_abi
+pub fn sw_manifest_logs(b: Slice[u8], frozen, live: u32, first: u64, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if b.len!=SW_MAX_BYTES: return false
+	return sw_manifest_with(b:, frozen:, live:, first:, epoch: sw_u64_at(b:, pos: 24), next: b.read_u32_le(32), edit dst:)
+
+@export_abi
+pub fn sw_manifest_shown(generation, epoch: u64, next, frozen, live: u32, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if dst.len<SW_MAX_BYTES: return false
+	let head=sw_header(kind: 1, edit dst:)
+	let p=sw_put64(edit dst:, pos: 16, n: generation)
+	return sw_finish_manifest(edit dst:, frozen:, live:, first: 1, epoch:, next:)
+
+// generation, first, next, frozen, live, count and the run numbers
+@export_abi
+pub fn sw_manifest_files(b: Slice[u8], edit fields: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if b.len!=SW_MAX_BYTES: return SW_MANIFEST_INVALID
+	let kind=sw_version_kind(b:, version: 1)
+	if kind>255: return kind
+	if kind!=1: return SW_MANIFEST_INVALID
+	let count=b.read_u32_le(36)
+	if count>SW_MAX_RUNS: return SW_MANIFEST_INVALID
+	let pos=40+count*16
+	let logs=b.read_u32_le(pos)
+	if logs>2: return SW_MANIFEST_INVALID
+	let end=pos+12+logs*4
+	if b.read_u32_le(end)!=sw_checksum(prior: 0, bytes: b.take(end)): return SW_MANIFEST_INVALID
+	if not sw_zero(b:, pos: end+4, end: SW_MAX_BYTES): return SW_MANIFEST_INVALID
+	if fields.len<6+count: return SW_NONE
+	fields[0]=sw_u64_at(b:, pos: 16)
+	fields[1]=sw_u64_at(b:, pos: end-8)
+	fields[2]=as_u64(b.read_u32_le(32))
+	fields[3]=0
+	fields[4]=0
+	for i in 0..<logs:
+		fields[5-logs+i]=as_u64(b.read_u32_le(pos+4+i*4))
+	fields[5]=as_u64(count)
+	for i in 0..<count:
+		fields[6+i]=as_u64(b.read_u32_le(40+i*16))
+	return 0

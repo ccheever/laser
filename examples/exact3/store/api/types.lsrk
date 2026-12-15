@@ -27,4 +27,3 @@ record SaRow:
 	value: u32
 	next: u32
 	deleted: bool
-

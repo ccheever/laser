@@ -15,4 +15,3 @@ record SfAction:
 	to: u64
 	error: u64
 	failed: bool
-

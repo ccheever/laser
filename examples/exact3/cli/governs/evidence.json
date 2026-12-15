@@ -1,6 +1,6 @@
 {
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "af0e038d40604495d1dd9d5f1d0fccee0baa4487",
+  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "commands": [
     {
@@ -50,14 +50,82 @@
     {
       "cmd": "/home/ccheever/k-port/tools/laser/target/release/laser test $LANE_ROOT/scratch/replay.lsrk --json",
       "exit": 1
+    },
+    {
+      "cmd": "/home/ccheever/k-port/tools/laser/target/release/laser build $LANE_ROOT/scratch/all.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/abi --static-lib $LANE_ROOT/scratch/liball.a",
+      "exit": 0
+    },
+    {
+      "cmd": "/home/ccheever/k-port/tools/laser/target/release/laser verify $LANE_ROOT/scratch/all.lsrk --lean --json",
+      "exit": 0
+    },
+    {
+      "cmd": "/home/ccheever/k-port/tools/laser/target/release/laser test $LANE_ROOT/scratch/replay.lsrk --json",
+      "exit": 0
+    },
+    {
+      "cmd": "/home/ccheever/k-port/tools/laser/target/release/laser test $LANE_ROOT/scratch/replay.lsrk --json",
+      "exit": 1
+    },
+    {
+      "cmd": "/home/ccheever/k-port/tools/laser/target/release/laser test $LANE_ROOT/scratch/replay.lsrk --json",
+      "exit": 1
+    },
+    {
+      "cmd": "/home/ccheever/k-port/tools/laser/target/release/laser test $LANE_ROOT/scratch/replay.lsrk --json",
+      "exit": 1
+    },
+    {
+      "cmd": "/home/ccheever/k-port/tools/laser/target/release/laser test $LANE_ROOT/scratch/replay.lsrk --json",
+      "exit": 1
+    },
+    {
+      "cmd": "/home/ccheever/k-port/tools/laser/target/release/laser test $LANE_ROOT/scratch/replay.lsrk --json",
+      "exit": 1
+    },
+    {
+      "cmd": "/home/ccheever/k-port/tools/laser/target/release/laser test $LANE_ROOT/scratch/replay.lsrk --json",
+      "exit": 1
+    },
+    {
+      "cmd": "/home/ccheever/k-port/tools/laser/target/release/laser test $LANE_ROOT/scratch/replay.lsrk --json",
+      "exit": 1
+    },
+    {
+      "cmd": "laser build all.lsrk --release --lean --emit-abi abi --static-lib liball.a",
+      "exit": 0
+    },
+    {
+      "cmd": "python3 oracle/adapter/build.py",
+      "exit": 0
+    },
+    {
+      "cmd": "cargo test --offline --locked -p exact-governs --lib",
+      "exit": 0
+    },
+    {
+      "cmd": "cargo test --offline --locked --no-fail-fast -p exact-governs",
+      "exit": 101
+    },
+    {
+      "cmd": "cargo test --offline --locked --no-fail-fast -p exact-cli --test render --test fixtures",
+      "exit": 101
+    },
+    {
+      "cmd": "laser build all.lsrk --release --lean --target=wasm32 -o all.wasm --json",
+      "exit": 0
     }
   ],
   "rung1": {
     "approved": 48,
-    "residual": 25
+    "residual": 25,
+    "joined": {
+      "approved": 2656,
+      "residual": 1228
+    }
   },
   "rung2": {
-    "vectors": 48,
+    "vectors": 74,
     "result": {
       "ok": true,
       "passed": 1,
@@ -67,7 +135,7 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "elapsed_ms": 398.162
+      "elapsed_ms": 380.499
     },
     "mutations": [
       [
@@ -93,7 +161,62 @@
       [
         "dst[n]=start",
         "dst[n]=end"
+      ],
+      [
+        "record",
+        "seen=seen|bit",
+        "seen=0"
+      ],
+      [
+        "record",
+        "if not gv_path_ok",
+        "if gv_path_ok"
+      ],
+      [
+        "record",
+        "if code!=3",
+        "if code!=1"
+      ],
+      [
+        "record",
+        "if old!=0: parent=0",
+        "if old==0: parent=0"
+      ],
+      [
+        "record",
+        "if other==0: let",
+        "if other!=0: let"
+      ],
+      [
+        "record",
+        "if dir: n-=1",
+        "if dir: n-=0"
+      ],
+      [
+        "record",
+        "if t[stub+2]!=0",
+        "if t[stub+2]==0"
       ]
-    ]
+    ],
+    "joined": {
+      "ok": true,
+      "passed": 26,
+      "failed": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "elapsed_ms": 3128.393
+    }
+  },
+  "initial_compiler": "af0e038d40604495d1dd9d5f1d0fccee0baa4487",
+  "adapter_unit": 20,
+  "integration": {
+    "pieces_passed": 18,
+    "record_passed": 1,
+    "record_failed": 3,
+    "render_passed": 5,
+    "fixtures_failed": 1
   }
 }

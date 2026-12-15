@@ -1,0 +1,61 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "rungs": {
+    "1": {
+      "command": "bash oracle/run.sh",
+      "native64": {
+        "approved": 897,
+        "residual": 368
+      },
+      "wasm32": {
+        "approved": 1287,
+        "residual": 374
+      }
+    },
+    "2": {
+      "replay": {
+        "command": "bash oracle/run.sh",
+        "three_arm_passed": 372,
+        "wasm_passed": 370,
+        "vectors": 553,
+        "differential": [
+          "111 distinct verifier calls",
+          "9620 origins passed",
+          "192 Ed25519 comparisons, 72 hash comparisons passed",
+          "1620 parser comparisons passed",
+          "61 direct and trait comparisons, 215 ordered verifier requests"
+        ]
+      },
+      "command": "bash oracle/mutate.sh",
+      "mutations_refused": 32
+    },
+    "3": {
+      "command": "bash oracle/integrate.sh",
+      "crate": "exact-trust",
+      "crate_passed": 6,
+      "dependent": "exact-delivery",
+      "dependent_passed": 109,
+      "ignored": 1
+    }
+  },
+  "reference": {
+    "command": "bash ../data/crypto/oracle/reference.sh",
+    "passed": 10,
+    "ignored": 0
+  },
+  "replay": {
+    "command": "bash oracle/run.sh",
+    "three_arm_passed": 372,
+    "wasm_passed": 370,
+    "vectors": 553,
+    "differential": [
+      "111 distinct verifier calls",
+      "9620 origins passed",
+      "192 Ed25519 comparisons, 72 hash comparisons passed",
+      "1620 parser comparisons passed",
+      "61 direct and trait comparisons, 215 ordered verifier requests"
+    ]
+  }
+}

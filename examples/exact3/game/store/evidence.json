@@ -4,13 +4,22 @@
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "command": "./check.sh",
   "failures": [],
-  "source_sha256": "d558ed1af0b4d6cf9a564c9e95476fcfa3f2fa00bb4a48dc6bc4e41c83188cb8",
+  "source_sha256": "ac36c59d395277139b0b9eab3168b83d5e44919576ebf686fa4e706d473be3ce",
   "rung2": {
     "vectors": {
-      "rounded": 281
+      "rounded": 281,
+      "counter": 39,
+      "fault": 77,
+      "present_tags": 43,
+      "present": 15,
+      "entity": 45,
+      "list": 5,
+      "stats": 95,
+      "distance": 20,
+      "walk": 136
     },
-    "sha256": "542ecf2ab5f919a044b355f87082cc5724159f5568ed5a190d8abde6916d17de",
-    "tests": 1,
+    "sha256": "3f02634b8913da02b065b1d8b3a436a739fff737fe3f06fbc87d56e75f25ac4c",
+    "tests": 10,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -19,23 +28,130 @@
     "rejected": [
       "refuse_nan",
       "round_toward_zero",
-      "negative_order"
+      "negative_order",
+      "counter_overflow",
+      "counter_snapshot",
+      "counter_read",
+      "counter_reset",
+      "fault_privilege",
+      "fault_high",
+      "mode_copy",
+      "present_default",
+      "present_equality",
+      "present_tag",
+      "occupancy",
+      "amplification",
+      "projection",
+      "saturation",
+      "rounding",
+      "entity_order",
+      "entity_short",
+      "entity_display",
+      "entity_shape",
+      "list_lookup",
+      "list_overflow",
+      "finite",
+      "distance_axes",
+      "permutation",
+      "winner",
+      "tied_winner",
+      "runner_up"
     ]
   },
   "rung1": {
     "native64": {
-      "approved": 0,
-      "residual": 0,
-      "functions": 1
+      "approved": 155,
+      "residual": 44,
+      "functions": 74
     },
     "wasm32": {
-      "approved": 0,
-      "residual": 0,
-      "functions": 1
+      "approved": 155,
+      "residual": 44,
+      "functions": 74
     }
   },
-  "wasm_tests": 1,
-  "rung3": "pending",
+  "wasm_tests": 10,
+  "page": {
+    "vectors_sha256": "c1556ff45a36cddd5b99c4ed135394eabaf20b7bf5f52e56bca209bcf505af5c",
+    "rejected": [
+      "slab_retain",
+      "slab_release",
+      "slab_shared",
+      "slab_reuse",
+      "slab_limit",
+      "slab_drain",
+      "slab_drop_pending",
+      "slab_reserve",
+      "slab_capacity"
+    ],
+    "traces": 4,
+    "operations": 360,
+    "tests": 7,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "source_sha256": "9c5655d50d53731b4e9b8c85f98dd914958206a1f4d37d42d81255c73c3bdca5",
+    "native": {
+      "approved": 19,
+      "residual": 6
+    },
+    "wasm32": {
+      "approved": 51,
+      "residual": 31,
+      "functions": 15,
+      "blocked": "$LASER build $LANE_ROOT/scratch/store-check/page-tests.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/store-check/page.wasm\nwasm32 clang failed (exit status: 1):\n<stdin>:1672:44: error: unknown type name 'LaserArena'\n 1672 | uint32_t laser_gs_page_alloc(uint32_t l_0, LaserArena * l_1, uint32_t * l_2, uint32_t * l_3, uint32_t * l_4, uint64_t *out_ret);\n      |                                            ^"
+    }
+  },
+  "holds": {
+    "vectors_sha256": "bd1c04fdc220333deb5f807b8eb6a7b386c3e314d88ca6f963c54843d739a453",
+    "rejected": [
+      "hold_conflict",
+      "hold_reads",
+      "hold_disjoint",
+      "hold_term",
+      "hold_fallback",
+      "hold_retire",
+      "hold_writer",
+      "hold_lending",
+      "hold_rollback",
+      "hold_pending"
+    ],
+    "pairs": 288,
+    "tests": 5,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "source_sha256": "52c13277e19ff70e57f03c3f3ac76737ab226d6b089e1d33bbee5981e03ad241",
+    "native": {
+      "approved": 27,
+      "residual": 10
+    },
+    "wasm32": {
+      "approved": 79,
+      "residual": 14,
+      "functions": 15,
+      "blocked": "$LASER build $LANE_ROOT/scratch/store-check/holds-tests.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/store-check/holds.wasm\nwasm32 clang failed (exit status: 1):\n<stdin>:1676:40: error: unknown type name 'LaserArena'\n 1676 | uint32_t laser_gs_shape_disjoint(const LaserArena * l_0, GsShape l_1, GsShape l_2, bool *out_ret);\n      |                                        ^"
+    }
+  },
+  "rung3": {
+    "scope": "Base operations, page slots and hold decisions. Other Rust bodies still linked.",
+    "tests": {
+      "store": {
+        "passed": 370,
+        "ignored": 5,
+        "failed": 0
+      },
+      "core": {
+        "passed": 887,
+        "ignored": 19,
+        "failed": 0
+      }
+    }
+  },
   "commands": {
     "oracle": [
       "cargo run --manifest-path oracle/Cargo.toml --locked --offline --quiet --bin store-vectors"
@@ -44,7 +160,34 @@
       "$LASER test $LANE_ROOT/scratch/store-check/replay.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-check/refuse_nan.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-check/round_toward_zero.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/store-check/negative_order.lsrk --json"
+      "$LASER test $LANE_ROOT/scratch/store-check/negative_order.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/counter_overflow.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/counter_snapshot.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/counter_read.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/counter_reset.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/fault_privilege.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/fault_high.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/mode_copy.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/present_default.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/present_equality.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/present_tag.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/occupancy.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/amplification.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/projection.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/saturation.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/rounding.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/entity_order.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/entity_short.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/entity_display.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/entity_shape.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/list_lookup.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/list_overflow.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/finite.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/distance_axes.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/permutation.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/winner.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/tied_winner.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/runner_up.lsrk --json"
     ],
     "rung1": [
       "$LASER verify $LANE_ROOT/scratch/store-check/store.lsrk --target=native64 --lean --json",
@@ -54,6 +197,40 @@
     "wasm32": [
       "$LASER build $LANE_ROOT/scratch/store-check/replay.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/store-check/replay.wasm",
       "node oracle/wasm.js $LANE_ROOT/scratch/store-check/replay.wasm"
+    ],
+    "page": [
+      "$LASER test $LANE_ROOT/scratch/store-check/page-tests.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/slab_retain.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/slab_release.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/slab_shared.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/slab_reuse.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/slab_limit.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/slab_drain.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/slab_drop_pending.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/slab_reserve.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/slab_capacity.lsrk --json",
+      "$LASER build $LANE_ROOT/scratch/store-check/slab.lsrk --owner GsSlab --release --lean --emit-abi $LANE_ROOT/scratch/store-check/owner --static-lib $LANE_ROOT/scratch/store-check/libslab.a --json",
+      "$LASER verify $LANE_ROOT/scratch/store-check/page-tests.lsrk --target=wasm32 --lean --json",
+      "$LASER build $LANE_ROOT/scratch/store-check/page-tests.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/store-check/page.wasm"
+    ],
+    "holds": [
+      "$LASER test $LANE_ROOT/scratch/store-check/holds-tests.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/hold_conflict.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/hold_reads.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/hold_disjoint.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/hold_term.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/hold_fallback.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/hold_retire.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/hold_writer.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/hold_lending.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/hold_rollback.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/hold_pending.lsrk --json",
+      "$LASER build $LANE_ROOT/scratch/store-check/holds.lsrk --owner GsHolds --release --lean --emit-abi $LANE_ROOT/scratch/store-check/loans --static-lib $LANE_ROOT/scratch/store-check/libholds.a --json",
+      "$LASER verify $LANE_ROOT/scratch/store-check/holds-tests.lsrk --target=wasm32 --lean --json",
+      "$LASER build $LANE_ROOT/scratch/store-check/holds-tests.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/store-check/holds.wasm"
+    ],
+    "rung3": [
+      "cd $LANE_ROOT/scratch/store-overlay/game && cargo test --locked --offline -p exact-game-store -p exact-game-core"
     ]
   }
 }

@@ -95,3 +95,21 @@ fn test_scene_roles_and_input() -> bool:
 	if scene_authored(value: b"listitem", images: false)!=40: return false
 	if scene_authored(value: b"IMG", images: true)!=6: return false
 	return scene_authored(value: b"IMG", images: false)==4294967295
+
+// The caller requests the diagnostic only after an unknown-role result.
+// No bytes become visible on short storage or invalid UTF-8.
+@export_abi
+fn scene_role_error(value: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not scene_utf8(value): return -2
+	let prefix=b"role `"
+	let suffix=b"` is not in scene/tables/scene.json; add it there"
+	let n=as_u64(prefix.len)+as_u64(value.len)+as_u64(suffix.len)
+	if n>as_u64(dst.len): return -1
+	for i in 0..<prefix.len:
+		dst[i]=prefix[i]
+	for i in 0..<value.len:
+		dst[prefix.len+i]=value[i]
+	for i in 0..<suffix.len:
+		dst[prefix.len+value.len+i]=suffix[i]
+	return as_i64(n)

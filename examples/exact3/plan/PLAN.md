@@ -23,10 +23,12 @@ u32s. K type privacy applies at the joined module boundary.
 
 ## Build and state
 
-Join sources into **one** scratch .lsrk in the order below. K sibling
-imports do not carry records. Begin with types.lsrk then the lead's
-entry.lsrk, reader.lsrk, writer.lsrk and pool.lsrk. Add only the group
-dependencies needed, with constructors before callers. Put tests last.
+Join sources into **one** scratch .lsrk in the order below. Native
+imports at dc92ac9b cover flat integer records. The shared types include
+nested records and booleans. Begin with types.lsrk then the lead's
+entry.lsrk, reader.lsrk, writer.lsrk, debug.lsrk and pool.lsrk.
+Add only the group dependencies needed, with constructors before
+callers. Put tests last.
 Every declaration starts with Plan, PLAN_ or plan_ (test_plan_ for the
 test runner). Private helpers include the group name. Use explicit
 arguments for every store. No module-level mutable state.
@@ -125,3 +127,24 @@ sentinels, work counters, malformed tails and retry after capacity
 refusal. Report unsupported paths with a standalone compiler probe.
 The pinned freestanding Wasm backend lacks Arena support. Keep the
 slice-only portion independently buildable. No Rust fallback.
+
+## Native imports at dc92ac9b
+
+Keep the original single-file layouts as the only editable definitions.
+For native builds run oracle/records.py on the assembled scratch source.
+It checks each record independently, then builds a provider with all
+48 accepted flat integer declarations and a consumer that constructs
+every one. It writes fields.lsrk with public visibility and imported.lsrk
+with the same declarations removed and a direct import of the names in
+use. No reordering, widening or renaming of fields. Build the latter
+with `laser build imported.lsrk --release --lean --static-lib libimported.a`.
+The argument of records.py is the path to the joined .lsrk file.
+The aggregate check also builds the standalone join for comparison.
+
+A group using only the eligible records locally can import just those
+names from fields.lsrk, as demonstrated with values/page.lsrk. Keep
+functions that pass or return records in the same consumer. Keep private
+and nested records, boolean fields and sums together. Wasm and three-arm
+tests use the standalone join. Place vendor/base/text.lsrk from snapshot
+002 before reader.lsrk and include each other base module only once.
+Nested Exact3 crates such as plan/observe have their own owners and gates.

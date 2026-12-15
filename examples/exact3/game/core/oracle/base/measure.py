@@ -21,7 +21,7 @@ def measure(task):
             times, peaks = {}, {}
             for arm in arms:
                 proc = subprocess.run(
-                    ["/usr/bin/time", "-f", "%M", "./oracle", task, arm],
+                    ["time", "-f", "%M", "./oracle", task, arm],
                     capture_output=True, text=True, check=True)
                 ns, checksum = proc.stdout.split()
                 check = check or checksum
