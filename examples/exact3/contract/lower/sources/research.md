@@ -27,3 +27,12 @@ back to the required HashMap type. 22 oracle cases include every split
 of duplicate, empty and Unicode names. The group vendors Ct shared and URL
 from contract/types and base 004 table unchanged. Foundation provides the
 other base imports. Use one copy of each on assembly.
+
+## Request text
+
+The first 137 vectors include every inline fetch test input. The private
+Rust helpers are compiled verbatim. Public calls link contract-lower.
+The K template scan validates the entire line before emitting its first
+secret. Statement projection retains lexical order and span identity.
+A preliminary kmutate invocation could not run the bash source builtin
+under sh (exit 127). The runner now invokes bash explicitly.

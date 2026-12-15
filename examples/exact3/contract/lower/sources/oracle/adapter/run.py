@@ -9,9 +9,16 @@ if overlay.exists():
     shutil.rmtree(overlay)
 shutil.copytree(tree,overlay,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
 lower=overlay/'contract/lower/src'
+with (lower/'lib.rs').open('a') as f:
+    f.write('\nmod pack;\n')
 for f in here.glob('*.rs'):
     code=f.read_text()
     original=lower/f.name
+    if f.stem=='fetches':
+        s=original.read_text()
+        for start,end in [('fn expressions(', '/// Whether `name`'), ('pub fn header_secrets(', '/// A kept secret'),('pub fn send_using(', 'impl crate::Lowerer'),('fn pointer_ok(', '#[cfg(test)]')]:
+            s=s[:s.index(start)]+s[s.index(end,s.index(start)):]
+        code=s[:s.index('#[cfg(test)]')]+code
     if original.exists() and '#[cfg(test)]' in original.read_text():
         s=original.read_text()
         code+='\n'+s[s.index('#[cfg(test)]'):]
