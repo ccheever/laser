@@ -140,6 +140,11 @@ fn cases(mut emit: impl FnMut(u32, String)) {
     for val in ["1e+3", "1e-3", "1e", "1e+", "1e-", "[1,]", "{1:0}", "[0]"] {
         emit(4, format!(r#"{{"extra":{val},{fields}}}"#));
     }
+    for depth in [125, 126, 127] {
+        let prefix = r#"["token","t","#.repeat(depth);
+        let suffix = ",[]]".repeat(depth);
+        emit(2, format!(r#"{prefix}["default","css"]{suffix}"#));
+    }
     for depth in [123, 124, 125, 126, 127] {
         for (open, close) in [("[", "]"), (r#"{"x":"#, "}")] {
             let extra = format!("{}0{}", open.repeat(depth), close.repeat(depth));

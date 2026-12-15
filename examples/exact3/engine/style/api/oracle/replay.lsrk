@@ -1,7 +1,7 @@
 fn style_vector(root: u32, s: Slice[u8], ok: bool, expected: Slice[u8]) -> bool:
 	var buf: FixedArray[u8, 4096]=fixed_new()
 	var t: FixedArray[u32, 16388]=fixed_new()
-	var dst: FixedArray[u8, 4096]=fixed_new()
+	var dst: FixedArray[u8, 8192]=fixed_new()
 	let n=style_codec(root:, s:, edit buf: buf.as_mut_slice(), edit t: t.as_mut_slice(), edit dst: dst.as_mut_slice())
 	if not ok: return n==0
 	if n!=expected.len: return false

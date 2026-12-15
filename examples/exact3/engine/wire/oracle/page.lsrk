@@ -77,3 +77,18 @@ pub fn test_wire_invalid_fields() -> bool:
 	if wire_fields(edit dst: dst.as_mut_slice(), at: 0, s: b"[\"f: u64\"]", start: 0, env: false, phase: 0)!=8192: return false
 	if wire_fields(edit dst: dst.as_mut_slice(), at: 0, s: b"[\"f:u64!\"]", start: 0, env: false, phase: 0)!=8192: return false
 	return wire_render(s: b"\n[envelope]fields=[]\n[enum]", js: true, edit dst: dst.as_mut_slice())==0
+
+pub fn test_wire_table_delimiters() -> bool:
+	var buf: FixedArray[u8, 32]=fixed_new()
+	if wire_normalize(s: b"[x]", edit buf: buf.as_mut_slice())!=4 or buf[0]!=10: return false
+	if wire_normalize(s: b"x=3\n[\n", edit buf: buf.as_mut_slice())!=6: return false
+	if wire_normalize(s: b"x=1,[\n", edit buf: buf.as_mut_slice())!=6: return false
+	return not wire_equal(s: b"u64x", w: WireSpan(lo: 0, hi: 4), name: b"u64")
+
+pub fn test_wire_projection_edges() -> bool:
+	var buf: FixedArray[u8, 128]=fixed_new()
+	if wire_paths(s: b"", edit dst: buf.as_mut_slice())!=0: return false
+	if wire_paths(s: b"x=1\n", edit dst: buf.as_mut_slice())!=4: return false
+	if wire_project(s: b"protocol.version=\n", edit dst: buf.as_mut_slice())!=0: return false
+	let n=wire_project(s: b"enum-X=[]\n", edit dst: buf.as_mut_slice())
+	return n==wire_project(s: b"", edit dst: buf.as_mut_slice())
