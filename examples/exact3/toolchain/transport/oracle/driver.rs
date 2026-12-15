@@ -518,3 +518,86 @@ pub(crate) fn sync_after_replace(directory: &std::fs::File, object: &str) -> Res
         _ => unreachable!(),
     }
 }
+
+pub(crate) fn archives<F>(
+    commit: &str,
+    usage: Option<crate::Use>,
+    pins: &[(&str, &str, u64)],
+    mut fetch: impl FnMut(&str, u64) -> Result<Vec<u8>>,
+    mut unpack: impl FnMut(&[u8], &str) -> Result<(crate::Manifest, F)>,
+    mut accept: impl FnMut(String, Vec<u8>, F) -> Result<()>,
+) -> Result<()> {
+    let mode = usage.map_or(7, |u| u as u32);
+    let n = u32::try_from(pins.len() - 1).unwrap();
+    let mut j = [0; 8];
+    let mut bytes = None;
+    let mut held = None;
+    let mut failure = None;
+    let mut op = xtc::xtc_release_archives_step(0, mode, n, &[], &[], &mut j, &[]).unwrap();
+    loop {
+        let (name, hash, count) = pins[j[3] as usize];
+        let mut reply = [j[1], 0, 0, 0];
+        let mut expected: &[u8] = &[];
+        let mut actual: &[u8] = &[];
+        match op {
+            0 => {
+                return match j[2] {
+                    0 => Ok(()),
+                    1 => {
+                        let e: Refusal = failure.take().unwrap();
+                        Err(Refusal::new(e.code, stage_reason(8, hash, &e.reason)))
+                    }
+                    2 => Err(Refusal::new(
+                        "toolchain.manifest-mismatch",
+                        stage_reason(9, name, ""),
+                    )),
+                    3 => Err(failure.take().unwrap()),
+                    _ => unreachable!(),
+                }
+            }
+            1 => expected = name.as_bytes(),
+            2 => match fetch(hash, count) {
+                Ok(v) => bytes = Some(v),
+                Err(e) => {
+                    failure = Some(e);
+                    reply[1] = 1;
+                }
+            },
+            3 => match unpack(bytes.as_ref().unwrap(), hash) {
+                Ok(pair) => held = Some(pair),
+                Err(e) => {
+                    failure = Some(e);
+                    reply[1] = 1;
+                }
+            },
+            4 => {
+                let m = &held.as_ref().unwrap().0;
+                reply[1] = m.component as u64;
+                reply[2] = m.parts.len() as u64;
+                expected = commit.as_bytes();
+                actual = m.commit.as_bytes();
+            }
+            5 => {
+                let (part, want, size) = pins[j[4] as usize];
+                expected = want.as_bytes();
+                reply[2] = size;
+                match held.as_ref().unwrap().0.parts.get(part) {
+                    Some(p) => {
+                        actual = p.sha256.as_bytes();
+                        reply[3] = p.archive_bytes;
+                    }
+                    None => reply[1] = 1,
+                }
+            }
+            6 => {
+                let (_, files) = held.take().unwrap();
+                if let Err(e) = accept(hash.to_owned(), bytes.take().unwrap(), files) {
+                    reply[1] = 1;
+                    failure = Some(e);
+                }
+            }
+            _ => panic!("invalid archive request {op}"),
+        }
+        op = xtc::xtc_release_archives_step(1, mode, n, expected, actual, &mut j, &reply).unwrap();
+    }
+}

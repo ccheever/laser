@@ -27,3 +27,8 @@ def extract(tree,work):
     clock=fetch[fetch.index('    fn expired('):fetch.index('\n}',fetch.index('    fn expired('))]
     get=fetch[fetch.index('    fn get('):fetch.index('\n}',fetch.index('    fn get('))]
     (work/'clock_reference.rs').write_text("impl Deadline {\n"+clock+"\n}\nimpl Download<'_>{\n"+get+"\n}\n")
+    import re
+    structs=release[release.index('struct Archive {'):release.index('pub fn read(')]
+    structs=re.sub(r'(?m)^\s*#\[(?:derive|serde)[^\n]*\n','\n',structs)
+    methods=release[release.index('    fn archives('):release.index('\n}',release.index('    fn archives('))]
+    (work/'archive_reference.rs').write_text(structs+'impl CommitRecord {\n'+methods+'\n}\n')

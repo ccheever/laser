@@ -42,7 +42,7 @@ from reference import extract
 def harvest():
     tree=Path(os.environ['RUST_TREE']).resolve()
     extract(tree,work)
-    for name in ('main.rs','driver.rs','clock.rs','generated.rs','Cargo.lock'):
+    for name in ('main.rs','driver.rs','archives.rs','clock.rs','generated.rs','Cargo.lock'):
         shutil.copyfile(oracle/name,work/name)
     (work/'Cargo.toml').write_text((oracle/'Cargo.toml').read_text().replace('reference/',str(tree)+'/'))
     report['rustc']=run(2,['rustc','--version']).strip()

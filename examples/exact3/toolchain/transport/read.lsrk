@@ -70,6 +70,10 @@ pub fn xtc_release_read_reason(tag,limit: u64, kind, error: Slice[u8], edit dst:
 		return xtc_wire_add(edit dst:,p: at,s: b" bytes")
 	if tag==7: return xtc_wire_add(edit dst:,p: 0,s: b"failed to write whole buffer")
 	var p=xtc_wire_add(edit dst:,p: 0,s: kind)
+	if tag==8:
+		p=xtc_wire_add(edit dst:,p:,s: b".tar.gz: ")
+		return xtc_wire_add(edit dst:,p:,s: error)
+	if tag==9: return xtc_wire_add(edit dst:,p:,s: b" disagrees with the commit record")
 	if tag==6:
 		p=xtc_wire_add(edit dst:,p:,s: b" was replaced but its directory could not be synced: ")
 		p=xtc_wire_add(edit dst:,p:,s: error)

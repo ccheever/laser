@@ -111,4 +111,4 @@ credit.
 |---|---:|---:|
 | oracle | 1,935 | 367 |
 | storage/oracle | 2,949 | 1,274 |
-| transport/oracle | 1,658 | 595 |
+| transport/oracle | 1,947 | 683 |

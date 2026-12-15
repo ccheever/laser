@@ -535,3 +535,23 @@ terminal-state test. All six sampled edits to stage.lsrk then failed.
 The 364 fixed replays, private suite and nine million generated cases
 passed. The gate refused 79 targeted changes. Lean approved 2,246 sites
 and retained 1,191.
+
+## Verified archives
+
+K orders the fetch, unpack and accept effects and compares the full
+core manifest to every recorded part. The driver lends borrowed views
+of the published record and the extracted manifest. It retains bytes
+and unpacked files until transfer or failure. The archive group's
+unpack operation is still Rust. Until its parts_for interface arrives,
+xtc_release_wants in transport/archives.lsrk is a local stand-in for
+toolchain/src/parts.rs. It uses the existing API ordinals.
+
+The 25 scripted comparisons extract verify_selected_archives and
+check_manifest from the pin. They compare callback order and every
+error field. They exercise all seven use modes, all 11 part names and
+a core-only record. A mutation issued an extra pin request beyond the
+last entry. The first simulated response accepted it. The replay now
+checks each requested index before responding and counts all checks
+before publication. All six sampled changes to archives.lsrk failed
+on the rerun. The 389 fixed comparisons and 95 targeted edits passed
+their gates. Lean approved 2,291 sites and retained 1,198.

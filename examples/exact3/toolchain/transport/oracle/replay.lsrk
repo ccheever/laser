@@ -326,3 +326,85 @@ fn xtc_stage_guards() -> bool:
 	if xtc_release_stage(action: 1,directory: false,size: 4,edit job: j.as_mut_slice(),reply: r.as_slice())!=0: return false
 	if xtc_release_stage(action: 1,directory: false,size: 4,edit job: j.as_mut_slice(),reply: r.as_slice())!=255: return false
 	return j[2]==99 and j[5]==0
+
+fn xtc_pin_name(i: u64, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if i==0: return xtc_wire_add(edit dst:,p: 0,s: b"core")
+	if i==1: return xtc_wire_add(edit dst:,p: 0,s: b"android-host")
+	if i==2: return xtc_wire_add(edit dst:,p: 0,s: b"browser")
+	if i==3: return xtc_wire_add(edit dst:,p: 0,s: b"debug-symbols")
+	if i==4: return xtc_wire_add(edit dst:,p: 0,s: b"game-engine")
+	if i==5: return xtc_wire_add(edit dst:,p: 0,s: b"ios-dev-host")
+	if i==6: return xtc_wire_add(edit dst:,p: 0,s: b"ios-host")
+	if i==7: return xtc_wire_add(edit dst:,p: 0,s: b"ios-sim-host")
+	if i==8: return xtc_wire_add(edit dst:,p: 0,s: b"javascript")
+	if i==9: return xtc_wire_add(edit dst:,p: 0,s: b"managed-rust")
+	if i==10: return xtc_wire_add(edit dst:,p: 0,s: b"web-bake")
+	if i==11: return xtc_wire_add(edit dst:,p: 0,s: b"web-motion")
+	return 0
+
+fn xtc_archives_trial(usage, parts: u32, at, fault: u64, tape: Slice[u8], tag: u64, text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var j: FixedArray[u64, 8]=fixed_new()
+	var r: FixedArray[u64, 4]=fixed_new()
+	var name: FixedArray[u8, 64]=fixed_new()
+	var actual: FixedArray[u8, 4]=fixed_new()
+	let ids: Slice[u8]=b"\x00\x08\x02\x0b\x09\x06\x05\x07\x01\x0a\x04\x03"
+	var p: u32=0
+	var checked: u64=0
+	var action: u32=0
+	var n: u32=0
+	var m: u32=0
+	for tick in 0..<96:
+		let op=xtc_release_archives_step(action:,usage:,parts:,expected: name.as_slice().take(n),actual: actual.as_slice().take(m),edit job: j.as_mut_slice(),reply: r.as_slice())
+		let i=j[3]
+		if op==0:
+			if j[2]!=tag or p!=tape.len: return false
+			if tag==0 or tag==3: return true
+			var dst: FixedArray[u8, 128]=fixed_new()
+			n=as_u32(xtc_pin_name(i:,edit dst: name.as_mut_slice()))
+			if tag==1:
+				for k in 0..<63:
+					name[k]=48
+				name[63]=base_hex_digit(n: as_u32(i),upper: false)
+				n=64
+			let len=xtc_release_read_reason(tag: tag+7,limit: 0,kind: name.as_slice().take(n),error: b"failed",edit dst: dst.as_mut_slice())
+			return len==as_u64(text.len) and dst.as_slice().eq_at(0,text)
+		if op>6 or i>as_u64(parts): return false
+		action=1
+		n=0
+		m=0
+		r[0]=j[1]
+		r[1]=0
+		r[2]=0
+		r[3]=0
+		var code: u64=0
+		if i==at: code=fault
+		if op==1:
+			n=as_u32(xtc_pin_name(i:,edit dst: name.as_mut_slice()))
+		else if op==4 or op==5:
+			name[0]=97
+			actual[0]=97
+			n=1
+			m=1
+			if op==4:
+				r[1]=as_u64(ids[as_u32(i)])
+				r[2]=as_u64(parts)
+				if code==3: actual[0]=98
+				if code==4: r[1]+=1
+				if code==5: r[2]-=1
+			else:
+				checked+=1
+				if i!=0 or j[4]!=checked or checked>as_u64(parts): return false
+				r[2]=100+j[4]
+				r[3]=r[2]
+				if j[4]==as_u64(parts):
+					if code==6: r[3]+=1
+					if code==7: actual[0]=98
+					if code==8: r[1]=1
+		else:
+			if op==6 and i==0 and checked!=as_u64(parts): return false
+			if p>=tape.len or as_u64(tape[p])!=as_u64(op)*16+i: return false
+			p+=1
+			if (op==2 and code==1) or (op==3 and code==2) or (op==6 and code==9): r[1]=1
+	return false

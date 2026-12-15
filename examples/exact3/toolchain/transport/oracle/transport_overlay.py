@@ -13,6 +13,11 @@ def install_transport(base,replace):
         Ok(Self{commit:row.commit,tree:row.tree,version:row.version,target:row.target,
             core:archive(row.core),parts:row.parts.into_iter()
                 .map(|(name,v)|(name,archive(v))).collect()})""",
+        'verify_selected_archives':"""    let pins=self.archives().map(|(name,a)|(name,a.hash.as_str(),a.archive_bytes)).collect::<Vec<_>>();
+        crate::xtc_transport::archives(&self.commit,usage,&pins,fetch,
+            |bytes,hash|unpack(bytes,hash,&self.target),
+            |hash,bytes,files|accept(VerifiedArchive {hash,bytes,#[cfg(unix)] files}))""",
+        'check_manifest':'    unreachable!("checked by the archive job")',
         'staged_file':'crate::xtc_transport::staged_file(directory,bytes,mode)',
         'sync_after_replace':'crate::xtc_transport::sync_after_replace(directory,object)',
         'verify_head':'observe("verify", "head", 1); crate::xtc_transport::verify_head(bytes,key)',

@@ -29,7 +29,7 @@ not accept a partial body.
 
 ## Evidence boundary
 
-364 fixed comparisons and a private protocol suite run in the native
+389 fixed comparisons and a private protocol suite run in the native
 optimized, native sanitizer, Pilot and Wasm builds. The generated check
 runs a million cases each for labels, URLs, timeout settings, two
 release hex decoders, commit names, HTTP response headers, release heads and commit records. The
@@ -127,3 +127,24 @@ The live Unix oracle checks bytes, mode and drop cleanup. Failed
 creation includes a random six-character suffix in each error. The
 harness checks the suffix grammar and compares the full stable
 prefix, code and remedy. A borrowed socket supplies the failed sync.
+
+## Archive verification
+
+xtc_release_archives_step receives the API usage ordinal or 7 for all
+archives. It borrows the core and up to eleven sorted public part
+rows. Start with eight zeroed words. Word 3 selects a row, word 4 a
+pin to compare. Op 1 reads a part name. Ops 2 and 3 invoke the fetch
+and unpack callbacks. Op 4 requests manifest commit, component and
+part count. Op 5 compares one core pin's presence, digest and size.
+Only op 6 transfers bytes and extracted files to the accept callback.
+Completion tag 1 names a fetch or unpack error with the archive hash,
+2 is a manifest mismatch and 3 preserves the accept callback's full
+error. Terminal success is tag zero. Canceling drops held outputs.
+
+The oracle extracts the pinned selection and manifest methods. The
+fixtures mock fetch, unpack and accept, including errors from each.
+The native comparison checks the actual callback sequence and all
+refusal fields. Replay also validates every requested pin index.
+Unpacking in the integrated workspace is still the Rust archive
+group's responsibility. The small local usage table in archives.lsrk
+is temporary until that group publishes its parts_for interface.
