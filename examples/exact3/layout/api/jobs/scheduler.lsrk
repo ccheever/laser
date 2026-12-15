@@ -241,3 +241,64 @@ fn la_job_frame_pop(edit job: LaLayoutJob, edit stack: Slice[u64], provisional: 
 fn la_layout_job_drain_releases(limit, retired: u32) -> u32:
 	if retired>=limit: return 0
 	return limit-retired
+
+// Drive a turn through callbacks without holding a tree loan. Words
+// are batch left, applying, edit credits left, and first removed index.
+// Begin once, invoke each edit once, then retire at most one page of
+// removed keys. Only the last page evicts stale column records.
+fn la_job_turn(edit state: Slice[u32], action, reply: u32) -> u32:
+	if action==0:
+		state[2]=la_job_batch_size(state[0])
+		if state[0]!=0 and state[1]==0:
+			state[1]=1
+			return 1
+	if action<=2:
+		if action==2 and reply==0:
+			state[0]=0
+			state[2]=0
+		if state[2]!=0:
+			state[2]=state[2]-1
+			state[0]=state[0]-1
+			return 2
+		return 3
+	if action==3:
+		state[3]=reply-la_job_batch_size(reply)
+		if reply!=0: return 4
+	if state[0]!=0 or state[3]!=0: return 5
+	state[1]=0
+	return 6
+
+// One work retirement charge. Actions are discard the posting, one
+// result, one frame, the diff, or the answer and root together.
+fn la_job_retire_work(posting, shaping, frame, diff: bool) -> u32:
+	if posting: return 1
+	if shaping: return 2
+	if frame: return 3
+	if diff: return 4
+	return 5
+
+fn la_job_answer_route(layout, boxed, provisional: bool) -> u32:
+	if layout!=boxed: return 0
+	if layout:
+		if provisional: return 2
+		return 1
+	if provisional: return 4
+	return 3
+
+// Batch root is absent for the final write flush. A yielded page must
+// leave the root or held receipt untouched, including on extra credit.
+fn la_job_batch_result(applied, root: bool) -> u32:
+	if not applied: return 0
+	if root: return 1
+	return 2
+
+fn la_job_select_factory(solver: u32, configured, answered: bool) -> u32:
+	if configured:
+		if answered: return 9
+		return 8
+	return solver
+
+fn la_job_frame_capacity(depth: u32) -> u32:
+	if depth>=0xffffffff/10: return 0
+	if depth>=0xffffffff/20: return 0xffffffff/10
+	return depth*2+1

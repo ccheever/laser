@@ -287,3 +287,48 @@ pub fn la_jobs_warm(mode: u32, same_space, same_epoch: bool) -> bool:
 
 pub fn la_jobs_inline_allowed(recording, record_tx, declined: bool) -> bool:
 	return la_cold_inline_allowed(recording:, record_tx:, declined:)
+
+pub fn la_jobs_turn(edit state: Slice[u32], action, reply: u32) -> u32:
+	return la_job_turn(edit state:, action:, reply:)
+
+pub fn la_jobs_retire_work(posting, shaping, frame, diff: bool) -> u32:
+	return la_job_retire_work(posting:, shaping:, frame:, diff:)
+
+pub fn la_jobs_answer_route(layout, boxed, provisional: bool) -> u32:
+	return la_job_answer_route(layout:, boxed:, provisional:)
+
+pub fn la_jobs_batch_result(applied, root: bool) -> u32:
+	return la_job_batch_result(applied:, root:)
+
+pub fn la_jobs_factory(solver: u32, configured, answered: bool) -> u32:
+	return la_job_select_factory(solver:, configured:, answered:)
+
+pub fn la_jobs_admit(present, root, unread, sideways: bool) -> u32:
+	return la_job_admit(present:, root:, unread:, sideways:, subtree: 0)
+
+pub fn la_jobs_stack_room(depth: u32) -> u32:
+	return la_job_frame_capacity(depth)
+
+pub fn la_jobs_push(edit stack: Slice[u64], edit depth: Slice[u32], fields: Slice[u32], epoch, serial: u64, provisional: bool, revision: u64) -> u32:
+	var j=la_layout_job_new(session: 0, generation: 0, tree: 0, arena: 0)
+	j.depth=depth[0]
+	let f=LaJobFrame(node: LaNodeKey(index: fields[0], generation: fields[1]), solver: fields[2], handle: j.depth, kind: fields[3], space: fields[4], epoch:, serial:, provisional: LaOptionalRevision(present: provisional, value: revision), shaping: LaSpan(start: 0, count: fields[5]))
+	if not la_job_frame_push(edit job: j, edit stack:, f:): return 0
+	depth[0]=j.depth
+	return f.handle+1
+
+pub fn la_jobs_top(stack: Slice[u64], depth: u32) -> u32:
+	if depth==0: return 0
+	var j=la_layout_job_new(session: 0, generation: 0, tree: 0, arena: 0)
+	j.depth=depth
+	return la_job_frame_top(job: j, stack:).handle+1
+
+pub fn la_jobs_pop(edit stack: Slice[u64], edit depth: Slice[u32]) -> u32:
+	if depth[0]==0: return 0
+	var j=la_layout_job_new(session: 0, generation: 0, tree: 0, arena: 0)
+	j.depth=depth[0]
+	let handle=la_job_frame_top(job: j, stack:).handle
+	// The finish path supplies a revision separately, after publication.
+	let _=la_job_frame_pop(edit job: j, edit stack:, provisional: LaOptionalRevision(present: false, value: 0))
+	depth[0]=j.depth
+	return handle+1
