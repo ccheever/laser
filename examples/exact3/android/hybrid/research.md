@@ -919,3 +919,20 @@ default command and audit mode always run every group. A local
 check computed matching digests twice for each of the 13 groups,
 changed an imported frame function and observed a different key,
 and confirmed that corrupted results were rejected.
+
+### Diagnostic integration across the compiler rollout
+
+All 14 groups passed the combined check with the shared message
+writer. Every group ran afresh. The joined adapter passed 178
+tests with 12 ignored and the alternate tab suite passed 12 with
+one ignored. The writer passed seven tests on all three arms
+and wasm32, one million native comparisons and 125 of 133 edits.
+No additional path changed status or rung.
+
+The run began on compiler 335a4d45 and the machine switched to
+3214567e before it finished. The process retained the original
+environment. This establishes integration across the rollout
+but cannot supply a consistent pin for Lean totals. The mixed
+receipts were excluded from the published evidence. A new
+combined run with the next store includes the writer again
+and recomputes all groups under the new pin.
