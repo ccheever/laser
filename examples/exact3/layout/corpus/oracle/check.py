@@ -170,7 +170,7 @@ def wasm(path):
 
 def builds():
     from group import production
-    lib=layout()+join(SOURCES)+'\n'+production('styles')
+    lib=layout()+join(SOURCES)+'\n'+production('styles')+'\n'+production('generator')
     path=OUT/'corpus.lsrk'
     path.write_text(lib)
     owner=layout()+join(['frames/measurements.lsrk'])

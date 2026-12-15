@@ -1,7 +1,7 @@
 # Layout corpus lead report
 
 The coordinator assigned the remaining open groups to the lead, one at
-a time in dependency order. Frames, inline and styles have differential
+a time in dependency order. Frames, inline, styles and generator have differential
 coverage. Remaining groups will be taken after the preceding merge and
 root check. The upstream corpus failure prevents rung 3.
 The record declarations were frozen in 5f1f9f83f before the plan in
@@ -9,20 +9,29 @@ The record declarations were frozen in 5f1f9f83f before the plan in
 
 | Highest rung | Files | Rust lines | Scope |
 |---|---:|---:|---|
-| 0 | 83 | 25,033 | 76 sources and 7 test files pending |
+| 0 | 79 | 22,615 | 72 sources and 7 test files pending |
 | 1 | 0 | 0 | No files held at build only |
-| 2 | 19 | 4,909 | 4 frames, 2 styles and 13 inline, including 7 partial files |
+| 2 | 23 | 7,327 | 4 frames, 2 styles, 4 generator and 13 inline, including 8 partial files |
 | 3 or 4 | 0 | 0 | No integrated or independent-review credit |
 | Total | 102 | 29,942 | Every path assigned once |
 
-The 12 complete implementations cover 1,971 source lines. Seven partial
-files contain 2,938 lines. See coverage.csv, styles/coverage.csv and
+The 15 complete implementations cover 3,519 source lines. Eight partial
+files contain 3,808 lines. See coverage.csv, styles/coverage.csv and
 inline/coverage.csv. The lead
 vendors the needed layout/api and base 006 files unchanged. The local
 overflow projection remains until the styles writer supplies computed
 style. The combined check runs each landed group and a joined native
 and Wasm build. It exercises 28 shared records with 159 fields in a
 separate sibling-import probe.
+
+## Generator
+
+All 19,000 seeded documents across 19 families agree with the reference,
+including property order, track and text bytes, child depths, strata and
+refusal keys. The root adapter replaces generate(seed). The generator's own
+test compares the reconstructed Node as well as the output tape and rejects a
+bypass. The ledger still provides the shape strings used for variety.
+See generator/coverage.csv and generator/evidence.json.
 
 ## Styles and generated readers
 
@@ -110,7 +119,7 @@ at handoff.
 2. The live probe reports `error: Set EXACT_CORPUS_CHROME to the pinned browser`.
    No browser was installed. Stored digests and local child traces do not
    establish live Chrome parity.
-3. Thirteen groups remain. Captures and engine still supply Rust frame
+3. Twelve groups remain. Captures and engine still supply Rust frame
    parsing and seeded reads. The live external layout job, solver and style trees still use
    Rust. This limits inline.rs, paragraph_edges.rs, seeds.rs,
    paragraph_runs.rs and text_properties.rs. Keep the inline reservation

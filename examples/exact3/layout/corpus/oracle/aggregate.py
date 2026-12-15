@@ -9,6 +9,7 @@ import subprocess
 import sys
 from check import COMMANDS, OUT, SOURCES, build, join, layout, wasm
 from records import probe
+from vendor import check_base
 
 
 def candidates(folder):
@@ -61,7 +62,7 @@ def main():
     mode=sys.argv[1:] or ['full']
     groups=list(csv.DictReader(Path('GROUPS.tsv').read_text().splitlines(),delimiter='\t'))
     evidence={'compiler_pin':os.environ['K_PIN'],'exact3_pin':os.environ['EXACT3_PIN'],
-              'groups':{},'checks':{},'mode':mode}
+              'groups':{},'checks':{},'mode':mode,'base':check_base()}
     errors=[]
     paths=[]
     unique=set()

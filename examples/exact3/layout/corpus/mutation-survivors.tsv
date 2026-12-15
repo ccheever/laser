@@ -2,3 +2,4 @@ file	line	was	became	reason
 frames/geometry.lsrk	110	true	false	The only caller of lc_geometry_first ignores its Boolean. Both branches return immediately after lc_geometry_rects writes the difference and increments work. The published LcComparison is identical.
 frames/ranges.lsrk	60	index>=9500	index>9500	Only index 9500 can differ. The alternative computes i=6500 and asks for corpus 14. That invalid corpus returns u64::MAX and the added remainder is zero, preserving the end sentinel.
 styles/reduce.lsrk	35	t==0	false	All quantity Auto and Maximum None rows carry a=0. The magnitude check on the first candidate therefore breaks at i=0 even if this fast path is removed. No alternative is published for either program.
+generator/legacy.lsrk	161	false	true	The only caller of lcg_template discards this Boolean. On this branch the allocator has set w[1] and lcg_publish returns -1 independently of that Boolean. No output can be published.

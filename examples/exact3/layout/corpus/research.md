@@ -194,3 +194,16 @@ expected name, the missing digest must fail at the second field. This
 was corrected and the complete run passed. The Rust string comparisons
 use str::lines, split on tab and BTreeSet differences. The JSON comparisons
 use the same serde_json types as the reference, only in the oracle.
+
+## Generator and dependency checks
+
+The generation adapter now passes all 19,000 Node equality checks. All
+84 counts for the three variety keys in 14 corpora and two sets agree
+with Rust. The test compares refusal precedence on additional synthetic
+trees. All 233 tests passed on three arms and in Wasm. Ten faults and the
+adapter bypass failed. The integrated release result is tracked separately.
+
+The 05:07 read of WORKAROUNDS.md added R13. The integration scan had listed
+old number, pull and radix files for corpus. Every one of the eight local
+copies already matches snapshot 006, including those three. oracle/vendor.py
+now prints every matching snapshot and rejects missing or stale copies.

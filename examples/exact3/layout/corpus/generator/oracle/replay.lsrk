@@ -1,0 +1,48 @@
+fn lcg_check(seed: u64, f, minimum: u32, label, expected: Slice[u8], refusal: i32) -> bool:
+	facets fuel
+	var w: FixedArray[i32, 4096]=fixed_new()
+	var dst: FixedArray[i32, 2048]=fixed_new()
+	var name: FixedArray[u8, 128]=fixed_new()
+	if lc_generate_family(seed)!=f or lc_generate_minimum(f)!=minimum: return false
+	if lc_generate_stratum(seed:, edit dst: name.as_mut_slice())!=as_i64(label.len) or not name.as_slice().eq_at(0, label): return false
+	let n=lc_generate_generate(seed:, edit w: w.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if n!=as_i64(expected.len/4): return false
+	for j in 0..<expected.len/4:
+		if dst[j]!=as_i32(expected.read_u32_le(4*j)): return false
+	return lc_generate_probe_refusal(data: dst.as_slice().take(as_u32(n)), edit stack: w.as_mut_slice())==refusal
+
+pub fn test_lc_generate_limits() -> bool:
+	facets fuel
+	var w: FixedArray[i32, 16]=fixed_new()
+	var dst: FixedArray[i32, 1]=fixed_new()
+	if lc_generate_generate(seed: 19000, edit w: w.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	if lc_generate_generate(seed: 13001, edit w: w.as_mut_slice(), edit dst: dst.as_mut_slice())!=-1: return false
+	return lc_generate_generate(seed: 0, edit w: dst.as_mut_slice(), edit dst: w.as_mut_slice())==-1
+
+pub fn test_lc_rejected_arena() -> bool:
+	facets fuel
+	var w: FixedArray[i32, 64]=fixed_new()
+	w[0]=16
+	let root=lcg_node(edit w: w.as_mut_slice())
+	let leaf=lcg_node(edit w: w.as_mut_slice())
+	let p=lcg_put(edit w: w.as_mut_slice(), id: leaf, key: 5, t: 1, a: 50)
+	let _=lcg_alloc(edit w: w.as_mut_slice(), n: 65)
+	if lcg_attach(edit w: w.as_mut_slice(), parent: root, child: leaf): return false
+	let _=lcg_put(edit w: w.as_mut_slice(), id: leaf, key: 5, t: 1, a: 30)
+	return w[p+3]==50 and w[root+6]==0 and w[leaf+9]==0
+
+fn lcg_check_probe(data: Slice[u8], result: i32) -> bool:
+	facets fuel
+	var words: FixedArray[i32, 256]=fixed_new()
+	var stack: FixedArray[i32, 256]=fixed_new()
+	for i in 0..<data.len/4: words[i]=as_i32(data.read_u32_le(4*i))
+	return lc_generate_probe_refusal(data: words.as_slice().take(data.len/4), edit stack: stack.as_mut_slice())==result
+
+fn lcg_check_variety(f: u32, reason, keys, ends: Slice[u8], expected: i64) -> bool:
+	facets fuel
+	var buf: FixedArray[u8, 32]=fixed_new()
+	if lc_generate_refusal(f:, edit dst: buf.as_mut_slice())!=as_i64(reason.len) or not buf.as_slice().eq_at(0, reason): return false
+	var offsets: FixedArray[u32, 5]=fixed_new()
+	var slots: FixedArray[u64, 10]=fixed_new()
+	for i in 0..<5: offsets[i]=ends.read_u32_le(i*4)
+	return lc_generate_variety(keys:, ends: offsets.as_slice(), edit slots: slots.as_mut_slice())==expected
