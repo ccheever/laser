@@ -5,6 +5,14 @@ mod schema {
 }
 mod original {
     include!(env!("SOURCE"));
+    pub fn custom(
+        schema: &exact_collection_api::Descriptor<'_>,
+        bytes: &[u8],
+    ) -> crate::queue::Applied<Answer> {
+        Source::open(crate::store())
+            .unwrap()
+            .apply_with_schema(schema, 17, bytes, false, &mut false)
+    }
 }
 mod original_view {
     include!(env!("VIEW"));
@@ -14,8 +22,17 @@ mod k {
 }
 #[path = "adapter/queue.rs"]
 mod queue;
-#[path = "adapter/source.rs"]
-mod source;
+mod source {
+    include!("adapter/source.rs");
+    pub fn custom(
+        schema: &exact_collection_api::Descriptor<'_>,
+        bytes: &[u8],
+    ) -> crate::queue::Applied<Answer> {
+        Source::open(crate::store())
+            .unwrap()
+            .apply_with_schema(schema, 17, bytes, false, &mut false)
+    }
+}
 #[path = "adapter/view.rs"]
 mod view;
 use exact_collection_api::*;
@@ -310,7 +327,46 @@ fn direct_reads(compare: bool) {
     assert_eq!(failed, 0, "direct read mismatches");
 }
 
+fn descriptor_case() {
+    let c = &schema::SCHEMA.collections[0];
+    let collections = [Collection {
+        id: c.id,
+        holding: Holding::Windowed,
+        shape: c.shape,
+        version: c.version,
+        fields: &c.fields[..1],
+        primary: c.primary,
+        order: c.order,
+        prefix_len: 0,
+    }];
+    let schema = Descriptor {
+        collections: &collections,
+        sources: schema::SCHEMA.sources,
+    };
+    schema.validate().unwrap();
+    let mut bytes = Vec::new();
+    frame(
+        Batch {
+            source: 1,
+            seq: 1,
+            state: SourceState::Keep,
+            durability: Durability::Strict,
+            deltas: vec![Delta {
+                collection: 1,
+                edit: DeltaEdit::Remove(vec![Value::Unsigned(1)]),
+            }],
+        },
+        &mut bytes,
+    );
+    assert_eq!(
+        applied(original::custom(&schema, &bytes)),
+        applied(source::custom(&schema, &bytes)),
+        "one unsigned field"
+    );
+}
+
 fn main() {
+    descriptor_case();
     match std::env::args().nth(1).as_deref() {
         Some("--read-vectors") => return direct_reads(false),
         Some("--direct") => return direct_reads(true),
