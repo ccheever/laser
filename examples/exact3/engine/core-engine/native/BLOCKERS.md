@@ -28,11 +28,13 @@ own core-link generator in scratch. That result cannot qualify for rung 3.
 
 ## Integration scope
 
-The projection owner must lend a live property reader and native side
-storage for a complete K engine. The native group operates on checked
-slices. Its test bridge stores the typed Rust values behind the K index
-and materializes rows in the foreign scene. Those responsibilities
-keep native.rs partial. See native/NOTES.md in the group for the layout.
+The live reader, scene storage and carried effects belong to other
+groups. K in native owns the retained payloads, edits and action order.
+The adapter lends primitive buffers, transfers scene records and calls
+the surrounding engine. No line in the 1,439-line native.rs remains
+blocked by a K capability. The unmodified package gate affects all
+2,317 assigned lines. The fixture and oracle failures occur in Rust
+before the adapter is installed. No K file would reproduce E0063.
 
 ## Friction
 
@@ -58,6 +60,40 @@ per level throughout the file`. The native join now uses five tab-indented
 location excerpts. I wanted the compiler to accept each dependency's
 own indentation. The lead's older common.lsrk still conflates a short
 output with absence. See NOTES.md for the coordinated schema update.
+
+### Nested replay loop on Wasm
+
+The navigation child-order check for native.rs initially gathered and
+compared children inside a single per-row loop. I wanted to use
+`for j in 0..<n: previous[j]=r[e[r[i+5]+j]]` and compare the resolved
+offsets in the same function. The full test build reported
+
+```text
+error: wasm32 Lean certify gate failed (2376/4166 sites Lean-certified)
+```
+
+The [reduced case](repro/child_order.lsrk) uses the actual packet and
+storage functions. Run these commands in the group directory with the
+check environment. The negative case is separate from both builds.
+
+```sh
+export TMPDIR="$CARGO_TARGET_DIR/native"
+mkdir -p "$TMPDIR"
+PYTHONPATH=oracle python3 -B - <<'PYTHON'
+from join import P,join,os
+files = 'vendor/base/text vendor/schema/types vendor/schema/common ../types packet retained payload repro/child_order'
+(P(os.environ['TMPDIR'])/'child_order.lsrk').write_text(join(files.split()))
+PYTHON
+"$LASER" verify "$TMPDIR/child_order.lsrk" --target=wasm32 --lean
+```
+
+```text
+child_order.ce_native_order_repro (function 50), declared on K line 1128: Lean cutpoint check failed. Function not proved.
+```
+
+Passing start and length into ce_native_check_children and checking the
+result with ce_native_check_order works on both targets. This holds
+back zero lines. See oracle/payload_tests.lsrk for the passing form.
 
 ## Rust oracle target
 
@@ -115,41 +151,52 @@ test result: FAILED. 10 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out;
 ## Combined source
 
 The native group and the lead's paint and engine sources compile together.
-Across all landed groups at 95645d51d, laser verify --target=native64
---lean reports the same 32 distinct messages with or without native.
-No other group was edited. The independent failures were
+The separate fields join passes too. Across the landed groups at d45a2a5d3,
+`laser verify --target=native64 --lean --json` reports the same 41 distinct
+diagnostics with and without native. I compared the sets of message
+strings after assembling both manifests with the lead's combined.py.
+No other group was edited.
 
 ```text
-argument `rows` of `ce_valid`: expected `Slice[u64]`, found `Slice[u8]`
+argument `id` of `ce_lower`: expected `u64`, found `MutSlice[u64]`
+argument `rows` of `ce_lower`: expected `Slice[u64]`, found `Slice[u8]`
+integer literal 9223372036854775808 does not fit `u32`
+named argument `s:` does not match parameter `rows` of `ce_lower` (possible swapped arguments!)
+named argument `steps:` does not match parameter `id` of `ce_lower` (possible swapped arguments!)
+parameter mode mismatch for `id` of `ce_lower`: passed `InOut`, expected `In`
+unknown K function `base_floor`
 unknown K function `base_fnv64`
+unknown K function `base_quote`
+unknown K function `base_round`
 unknown K function `base_sha256`
-unknown K function `ce_byte`
-unknown K function `ce_chain`
-unknown K function `ce_constraint`
-unknown K function `ce_debug_string`
-unknown K function `ce_put`
-unknown K function `ce_uint`
-unknown K function `ce_untyped`
-unknown K function `ce_writer`
-unknown K function `ea_check_construction`
-unknown K function `ea_reading`
-unknown K function `route_hinge`
-unknown identifier `CE_BAD`
-unknown identifier `CE_SPACE`
-unknown identifier `CE_UNCHANGED`
-unknown identifier `EA_ACCEPTED`
-unknown identifier `EA_APP_REFUSED`
-unknown identifier `EA_COMMIT_REFUSED`
-unknown identifier `EA_DELAYED`
-unknown identifier `EA_DROPPED`
-unknown identifier `EA_ENDED`
-unknown identifier `EA_OUT_OF_ORDER`
-unknown identifier `EA_OWNER_GONE`
-unknown identifier `EA_QUEUED`
-unknown identifier `EA_QUEUE_FULL`
-unknown identifier `EA_REPLY_REFUSED`
-unknown identifier `EA_WRONG_SESSION`
-unknown type `CeWriter`
-unknown type `EaConstruction`
-unknown type `EaReplyEpoch`
+unknown K function `ce_instruction`
+unknown K function `md_blocks`
+unknown K function `md_figures`
+unknown K function `md_flatten`
+unknown K function `md_init`
+unknown K function `md_style`
+unknown K function `num_format`
+unknown K function `num_parse_f64`
+unknown K function `pa_bool`
+unknown K function `pa_byte`
+unknown K function `pa_eq`
+unknown K function `pa_field`
+unknown K function `pa_find`
+unknown K function `pa_number`
+unknown K function `pa_string`
+unknown K function `pa_value_bytes`
+unknown K function `pa_word`
+unknown K function `pa_zero`
+unknown K function `sc_image_edges`
+unknown K function `sc_unpack`
+unknown K function `scene_effect_wire`
+unknown K function `scene_finite`
+unknown K function `scene_put32`
+unknown K function `stdlib_iso_day`
+unknown identifier `MD_ERR`
+unknown identifier `MD_NP`
+unknown identifier `MD_PIECE`
+unknown identifier `MD_PS`
+unknown identifier `PA_FULL`
+unknown identifier `STDLIB_INVALID`
 ```
