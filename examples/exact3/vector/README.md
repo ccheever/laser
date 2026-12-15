@@ -81,7 +81,12 @@ maps to a K record visitor, with UTF-8 and variant tags owned by the encoder.
 
 ## Replay
 
-Run `./check.sh` here after sourcing the lane environment. It builds
+Run `./check.sh` here with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
+CARGO_TARGET_DIR and RUST_TREE set. Point RUST_TREE at Exact3 fa6a2bcc.
+Set COMPILER_PIN outside the lane to record the compiler commit, otherwise
+the script records the executable hash. The lane environment supplies
+both pins and tree locations. Use `./check.sh build` for native and
+Wasm libraries without the Rust tree. It builds
 the pinned crate offline and harvests Rust vectors into scratch. The joined
 test module includes the vendored base snapshot, local files in sorted order,
 replay helpers and generated tests. Each Rust answer is compared on all

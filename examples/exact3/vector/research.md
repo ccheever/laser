@@ -8,7 +8,7 @@ reported `invalid linker name in argument '-fuse-ld=lld'` and then
 for the versioned Wasm linker. The script supplies that alias under scratch.
 
 Baseline rule chosen before measurement. Compare repeated matched calls on
-resident input, alternating optimized implementations, retaining all samples
+resident input, one optimized pair, retaining both samples
 and checking output. Report process peak RSS and elapsed time without a
 production parity claim. No host callbacks in this comparison.
 The direct dash test matched 7168 inputs. Lean approved 14 of 14 sites on both widths. Baseline workload is validating one encoded path with dashes. Direct u32_to_f32 failed with pilot=Err("Trap(Unsupported(\"binary operand type mismatch\"))") and both native arms returned false. Explicit widening through f64 fixed it.
@@ -19,7 +19,7 @@ The vendored base text snapshot is identified by its original commit
 in vendor/base/snapshot. It replaces local UTF-8 validation. Its Unicode
 tables increase the Wasm size, and its two tests contribute to the totals.
 The harvest includes only operations listed in evidence.json. Rust test
-helpers run against the stock implementation. No integration claim.
+helpers run against the stock implementation. This initial run predates the integration adapter.
 Harness bring-up failures included `expected item after doc comment`,
 `cannot find struct, variant or union type Row`, `use of undeclared type Dynamic`
 and `requires panic strategy abort`. Trimming at a declaration boundary,
@@ -83,3 +83,13 @@ An intermediate template build reported "LSR0002 expected parameter
 name" for out. The parameter is now dest. An in-progress check failed
 with "unexpected EOF while looking for matching" when its shell script
 changed under it. The complete rerun uses the new script.
+
+The initial px mutation matched an earlier vendored SVG length helper
+after the join order changed. All 111 tests passed that mutant. The
+new mutation identifies the full suffix condition in vector_length.
+The rerun rejected all 30 mutations on the 1,189-vector version.
+New code uses the private Rust geometry method unchanged in a probe
+with the same length and property maps. The method was extracted via
+declaration boundaries. An initial K build reported “vector_shape
+mutates points” because the wire decoder used that name already.
+The new entry point is vector_lower_shape.
