@@ -23,3 +23,5 @@ probe('failure',[
 probe('slices',['var m: FixedArray[u64, 3]=fixed_new()']+[
     f'if sc_maintenance(edit p: m.as_mut_slice(), op: {a}, reclaim: {b}, owed: {str(c).lower()})!={d}: return false'
     for a,b,c,d in [(0,0,False,1),(1,12,False,2),(2,0,True,3),(3,11,False,2),(2,0,True,3),(3,12,False,4),(1,0,False,2),(2,0,False,3),(3,0,False,0)]])
+probe('output',['if not sc_output_test(): return false'])
+probe('visitor_refusals',['if not sc_visitor_refusals(): return false'])

@@ -1,0 +1,28 @@
+fn sw_test_list_members(keys: Slice[u32], file, width: u32) -> bool:
+	facets no_gc, fuel
+	var c: FixedArray[u32,5]=fixed_new()
+	let count=(keys.len+width-1)/width
+	var answer: u32=0
+	for i in 0..<40:
+		let op=sw_list_seek(edit c: c.as_mut_slice(), pages: count, file:, answer:)
+		if op==0: return false
+		if op==4: return true
+		if op==1: answer=keys[c[3]*width]
+		if op==2:
+			answer=keys.len-c[4]*width
+			if answer>width: answer=width
+		if op==3: answer=keys[c[4]*width+c[3]]
+	return false
+
+fn sw_test_levels(level, entries: u32, order: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var c: FixedArray[u32,3]=fixed_new()
+	c[0]=level
+	var seen: u32=0
+	for i in 0..<16:
+		let op=sw_list_descend(edit c: c.as_mut_slice(), pages: 1, entries:)
+		if op==0: return seen==order.len
+		if op==1:
+			if seen>=order.len or as_u32(order[seen])+1!=c[2]: return false
+			seen+=1
+	return false

@@ -1,0 +1,67 @@
+"""Compare opt-in callbacks and every source name with the reference."""
+def sizes(r):
+    p=r["wake_rows"]
+    n=len(p)+len(r["code"])//2
+    return n,2*n+8,1+(p[20]-p[19])//4
+
+def test_lines(i,r,literal):
+    work,values,cap=sizes(r)
+    lines=[f"pub fn test_at_selection_{i}() -> bool:", "\tfacets fuel"]
+    for k in ("names","nodes","bindings","code","spans","text"):
+        lines.append(f"\tlet {k}={literal(r[k])}")
+    for k in ("wake_rows","derives"):
+        size=len(r[k])
+        blob=b"".join(n.to_bytes(4,"little") for n in r[k])
+        lines.extend([f"\tvar {k}: FixedArray[u32, {max(1,size)}]=fixed_new()",
+            f"\tif not at_test_words(raw: {literal(blob.hex())}, edit words: {k}.as_mut_slice()): return false"])
+    lines.append(f"\tif at_selection_clock(p: wake_rows.as_slice(), text: names, pool: code)!={str(r['clock']).lower()}: return false")
+    if r["app_sources"] is not None:
+        lines.append(f"\tvar dst: FixedArray[u64, {cap+1}]=fixed_new()")
+        call="at_selection_app_sources(p: wake_rows.as_slice(), text: names, edit dst: "
+        lines.extend([f"\tvar short: FixedArray[u64, {max(1,cap-1)}]=fixed_new()",
+                      "\tshort[0]=77",f"\tdst[{cap}]=88"])
+        if cap>1:
+            lines.append(f"\tif {call}short.as_mut_slice())!=-{cap} or short[0]!=77: return false")
+        n=len(r["app_sources"])
+        lines.extend([f"\tif {call}dst.as_mut_slice())!={n}: return false",
+                      f"\tif dst[0]!={n} or dst[{cap}]!=88: return false"])
+        for j,name in enumerate(r["app_sources"]):
+            lines.append(f"\tif not at_selection_string_matches(spans:, text:, id: as_u32(dst[{j+1}]), word: {literal(name.encode().hex())}, fold: false): return false")
+    lines.extend([f"\tvar work: FixedArray[u32, {work}]=fixed_new()",
+        f"\tvar values: FixedArray[u64, {values}]=fixed_new()",
+        f"\tlet rows=derives.as_slice().take({len(r['derives'])})",
+        "\twake_rows[52]=19", "\twake_rows[55]=53"])
+    call="at_selection_press_haptics(nodes:, bindings:, derives: rows, pool: code, spans:, text:, names:, edit p: wake_rows.as_mut_slice(), edit work: work.as_mut_slice(), edit values: values.as_mut_slice())"
+    lines.extend([f"\tif {call}!={int(r['haptics'])}: return false",
+                  "\treturn wake_rows[52]==19 and wake_rows[55]==53\n"])
+    return "\n".join(lines)
+
+def comparison(r):
+    work,values,cap=sizes(r)
+    def lit(v):
+        return '"'+''.join('\\x'+v[j:j+2] for j in range(0,len(v),2))+'"'
+    lines=["{"]
+    for k in ("names","nodes","bindings","code","spans","text"):
+        lines.append(f'LaserSliceU8 {k}={{(const uint8_t*){lit(r[k])},{len(r[k])//2}}};')
+    for k in ("wake_rows","derives"):
+        words=",".join(f"{i}u" for i in r[k]) or "0"
+        lines.extend([f"static uint32_t {k}_buf[]={{{words}}};",
+                      f"LaserSliceU32 {k}={{{k}_buf,{len(r[k])}}};"])
+    lines.append(f"if(laser_at_selection_clock(wake_rows,names,code,&got)||got!={int(r['clock'])})return 1;")
+    if r["app_sources"] is not None:
+        lines.append(f"uint64_t dst[{cap+1}]={{77}};dst[{cap}]=99;int64_t n;")
+        call="laser_at_selection_app_sources(wake_rows,names,(LaserMutSliceU64){dst,"
+        n=len(r["app_sources"])
+        lines.extend([f"if({call}{cap-1}}},&n)||n!=-{cap}||dst[0]!=77)return 1;",
+                      f"if({call}{cap}}},&n)||n!={n}||dst[0]!={n}||dst[{cap}]!=99)return 1;"])
+        for j,name in enumerate(r["app_sources"]):
+            lines.extend([f"{{uint32_t a,len;uint64_t x=dst[{j+1}];if(x>=spans.len/8)return 1;",
+                          "memcpy(&a,spans.ptr+x*8,4);memcpy(&len,spans.ptr+x*8+4,4);",
+                          f"if(len!={len(name.encode())}||memcmp(text.ptr+a,{lit(name.encode().hex())},len))return 1;}}"])
+    lines.extend([f"uint32_t w[{work}];uint64_t vals[{values}];",
+                  "LaserMutSliceU32 p={wake_rows_buf,wake_rows.len};",
+                  "for(int j=52;j<56;j++)p.ptr[j]=11+j;"])
+    call="laser_at_selection_press_haptics(nodes,bindings,derives,code,spans,text,names,p,"
+    for nw,nv,result in [(0,values,2),(work,0,2),(work,values,int(r["haptics"]))]:
+        lines.append(f"if({call}(LaserMutSliceU32){{w,{nw}}},(LaserMutSliceU64){{vals,{nv}}},&id)||id!={result})return 1;")
+    return lines+["for(int j=52;j<56;j++)if(p.ptr[j]!=11+j)return 1;","}"]

@@ -10,6 +10,13 @@ fn txn_runtime_observations() {
             1,1,tree,SolverRegistry::new(|_,_|unreachable!()));
         let id=job.intern_calc_value(CalcExpression {px:9.5,..Default::default()}.into());
         println!("TXN value {} {}",id.0,job.tree.calc.get(id).px.to_bits());
+        for fraction in [f64::NEG_INFINITY,f64::INFINITY] {
+            for _ in 0..2 {
+                let id=job.intern_calc(CalcExpression {px:10.,fraction,..Default::default()});
+                let stored=job.tree.calc.get(id);
+                println!("TXN infinite {} {} {}",id.0,stored.px.is_nan(),stored.fraction.to_bits());
+            }
+        }
         job.begin_txn();
         let mut style=BoxStyle::default();
         job.txn_set_style(root,style.clone());
@@ -21,6 +28,21 @@ fn txn_runtime_observations() {
             job.tree.style(root).display as u32,job.tree.has_measured_leaf(root));
         let n=job.rollback_txn(&mut Budget::new(2)).unwrap();
         println!("TXN restored {n} {} {}",job.tree.style(root).display as u32,job.tree.has_measured_leaf(root));
+    }
+    {
+        let mut tree=SimpleTree::default();
+        let root=tree.insert(None,BoxStyle::default());
+        let mut job=LayoutReleases::default().into_job(1,1,tree,
+            SolverRegistry::new(|_,_|Err(LayoutRefusal::UnlinkedSolver("txn failure"))));
+        job.begin_txn();
+        let slices=LayoutCheckpoints::default();
+        let roots=[(root,ConstraintSpace::default(),Solver::Block)];
+        let mut task=job.txn_revalidate_roots(&roots,&slices);
+        let result=slices.run_to_completion(task.as_mut(),&mut Budget::new(100));
+        drop(task);
+        let error=result.unwrap_err();
+        println!("TXN review {error:?} {}",job.state.txn.validating);
+        while job.rollback_txn(&mut Budget::new(1)).is_none() {}
     }
     let mut tree = SimpleTree::default();
     let root = tree.insert(None, BoxStyle::default());

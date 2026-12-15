@@ -67,6 +67,9 @@ edits = [
     ('cl_native_check_command','fields.len%2!=0 or nodes.len%3!=0','fields.len%2!=0 and nodes.len%3!=0','command_space'),
     ('cl_native_check_command','nodes.len%3!=0 or attrs.len%2!=0','nodes.len%3!=0 and attrs.len%2!=0','command_space'),
     ('cl_tx_what','r<=218','r<218','optical'),
+    ('cl_tx_scalar','if ty[0]==7:', 'if false:', 'admission'),
+    ('cl_native_prop_step','if schema or cl_tx_scalar(ty):','if cl_tx_scalar(ty):','admission'),
+    ('cl_native_binding_error','as its package declares it','as its module declares it','admission'),
 ]
 
 # Two edits intentionally allow checked u32 arithmetic to overflow.

@@ -6,7 +6,7 @@ type Completion = Result<(u64, u64), u32>;
 fn drive(
     job: u32,
     arg: u64,
-    mut host: impl FnMut(u32, u32, u32) -> Completion,
+    mut host: impl FnMut(u32, u64, u64) -> Completion,
 ) -> Result<u64, u32> {
     static OWNER: AtomicU64 = AtomicU64::new(1);
     let token = OWNER.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
@@ -14,8 +14,8 @@ fn drive(
     let mut request = k::ce_windows_begin(&mut f, token, job, arg).unwrap();
     while request != 0 {
         assert_ne!(request, 255);
-        let (serial, epoch, handle) = (f[0], f[1], f[3] as u32);
-        let (status, value, other) = match host(request, handle, f[4] as u32) {
+        let (serial, epoch, handle) = (f[0], f[1], f[3]);
+        let (status, value, other) = match host(request, handle, f[4]) {
             Ok((v, n)) => (0, v, n),
             Err(s) => (s, 0, 0),
         };

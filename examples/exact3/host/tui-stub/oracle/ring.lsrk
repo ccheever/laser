@@ -1,0 +1,35 @@
+fn tui_ring_case(edit state: Slice[u32], edit ids: Slice[u64], action, capacity: u32, generation: u64, present: bool, top: u64, rollback: bool, popped: bool) -> bool:
+	let r=tui_ring(edit state:, action:, capacity:)
+	if action==0:
+		if r!=as_u64(capacity) and r!=2: return false
+	else:
+		let slot=as_u32(r)
+		let old=as_u32(r>>32)
+		if old!=0xffffffff:
+			if old>=ids.len or ids[old]==0: return false
+			ids[old]=0
+		if action==2:
+			if slot>=ids.len or ids[slot]!=0: return false
+			ids[slot]=generation
+		if action==3:
+			if (slot!=0xffffffff)!=popped: return false
+			if popped and (slot>=ids.len or ids[slot]!=top): return false
+	let index=as_u32(tui_ring(edit state:, action: 1, capacity: 0))
+	if (index!=0xffffffff)!=present: return false
+	if present and (index>=ids.len or ids[index]!=top): return false
+	return tui_ring(edit state:, action: 4, capacity: 0)==as_u64(as_u32(rollback))
+
+pub fn test_tui_ring_bad_state() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	if tui_ring(edit state: a.as_mut_slice().take_mut(2), action: 0, capacity: 2)!=TUI_EMPTY: return false
+	a[2]=1
+	if tui_ring(edit state: a.as_mut_slice(), action: 2, capacity: 0)!=TUI_EMPTY: return false
+	a[2]=2
+	a[0]=2
+	if tui_ring(edit state: a.as_mut_slice(), action: 2, capacity: 0)!=TUI_EMPTY: return false
+	a[0]=1
+	a[1]=3
+	if tui_ring(edit state: a.as_mut_slice(), action: 2, capacity: 0)!=TUI_EMPTY: return false
+	a[1]=1
+	if tui_ring(edit state: a.as_mut_slice(), action: 5, capacity: 0)!=TUI_EMPTY: return false
+	return tui_ring(edit state: a.as_mut_slice(), action: 3, capacity: 0)==TUI_EMPTY and a[1]==1

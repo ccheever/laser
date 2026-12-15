@@ -56,8 +56,8 @@ def cases():
     yield case(39,[65536,0,1],NONE,b'a')
     yield case(39,[65535,0,4],18,b'prop',dst=b'prop.unknown-65535')
     yield case(39,[0,1,5],11,b'stylewidth',dst=b'style.width')
-    yield case(40,[2,2,1,1,68,1,15,2],1)
-    yield case(40,[2,2,1,1,68,1,15,2,1,68,0,15,2],0)
+    yield case(40,[2,2,1,1,1,68,1,15,2],1)
+    yield case(40,[2,2,1,1,1,68,1,15,2,1,68,0,15,2],0)
     yield case(41,[1])
     yield case(41,[1,36,1,0],0)
     yield case(41,[1,37,0,1],3)
@@ -104,8 +104,8 @@ def cases():
         yield case(56,[mask,mask,0,2,0,0,1,1,2]+root+leaf,2-count,words=[count,0][:2-count])
     yield case(56,[0,0,0,2,0,0,1,1,2]+root+leaf[:7]+[1,0],1,words=[0])
     yield case(56,[0,0,0,2,0,0,1,1,2]+root+leaf[:8]+[1,1,10,49,0,0,0,0,0,0,0],2,words=[0,0])
-    yield case(57,[1,1,1,1,68,1],1)
-    yield case(57,[0,1,1,1,68,1],0)
+    yield case(57,[1,1,1,1,1,68,1],1)
+    yield case(57,[0,1,1,1,1,68,1],0)
     yield case(58,[1,24],1)
     yield case(58,[1,25],0)
     yield case(210,[1,1,2,2,0,0,0,0,NONE,0,0,0,0,NONE,2,1,1,1,1,1,0,1,1,1,0,NONE,1,2,10,0,40,0,0,26,0],NONE-1)
@@ -256,7 +256,7 @@ def cases():
     for bad in [[65536,0,0],[0,2,0],[0,0,1],[1,0]]:
         yield case(39,bad)
     for parent,kind in [(3,1),(2,0),(2,2)]:
-        yield case(40,[2,parent,kind,1,68,1,15,2],0)
+        yield case(40,[2,parent,kind,1,1,68,1,15,2],0)
     # Only the slot needs space for this alternate. A final empty
     # expression must not hide a missed retry while building readiness.
     yield case(410,pending[:-3]+[1,0,0,39,0],NONE-1,words=[12,0,0,0,2,0,0,0,0,0])
@@ -349,3 +349,41 @@ def cases():
     # a disabled choice cannot cause a refusal through a themed keyword.
     yield case(46,[1]+panel[1:10]+[2]+panel[11:],0)
     yield case(46,panel[:10]+[2]+panel[11:]+[0],0)
+    # Shared ranges project one visit per node, even with one backing binding.
+    shared = [0,2,0]+[1,0,1,1,92,0,0]*2
+    yield case(401,shared,6,words=[0,92,348,1,92,348])
+    yield case(401,shared,NONE,words=[0,92,348])
+
+    # Both the callback request and result need a present parent.
+    for button in [0,NONE]:
+        for present in [0,1,2]:
+            expected = present if present<2 else NONE
+            request = [button,button,1,present,1,68,1]
+            yield case(57,request,expected)
+            yield case(40,request+[15,2],expected)
+    for row in [[1,68,0],[0,68,1],[1,67,1]]:
+        yield case(57,[2,2,1,1]+row,0)
+    yield case(40,[2,2,1])
+    yield case(40,[2,2,1,1],0)
+    yield case(40,[2,2,1,1,1])
+    yield case(57,[2,2,1,1,1,68])
+    yield case(57,[2,2,1,1,1,68,1,1])
+    yield case(57,[2,2,0,1,1,68,1],0)
+    for depth in (127,128,129):
+        a=[0,0,0,depth+1,0,0,1,depth,0]
+        for i in range(depth+1):
+            a.extend([i-1 if i else NONE,0,0,0,int(i<depth),0,0,0,0])
+        words=[0] if depth<=128 else [0,2]
+        yield case(56,a,len(words),words=words)
+    for limit,pos,size,ok in [(NONE,NONE,1,0),(NONE,NONE-1,2,0),
+                             (NONE,NONE,0,1),(NONE,NONE-1,1,1),(NONE-1,NONE,0,0),
+                             (NONE,1,NONE,0),(NONE,0,NONE,1),(0,0,0,1)]:
+        yield case(309,[limit,pos,size],ok)
+    # Overlong request, exact catalogue boundaries, and empty second span.
+    yield case(58,[1,24,0])
+    yield case(58,[1])
+    yield case(59,[1,65535,0,0,0],19,dst=b'style.unknown-65535')
+    yield case(59,[1,1,0,1,0],6,dst=b'style.')
+    yield case(59,[0,0,1,0,1],6,b'x',dst=b'prop.x')
+    for row in [[0,0,2,0,0],[0,0,0,2,0],[0,0,0,0,1],[2,0,0,0,0],[1,65536,0,0,0]]:
+        yield case(59,row)

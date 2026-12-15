@@ -6,6 +6,7 @@ fn col_in_values(edit h: Slice[u64],meta: Slice[u64],bytes: Slice[u8],edit curso
 	var i=cursor[0]
 	var pos=cursor[1]
 	if i>=meta.len: return ca_fail(edit h:,code: CA_LENGTH)
+	if meta[i]>4294967295: return ca_fail(edit h:,code: CA_LENGTH)
 	let n=as_u32(meta[i])
 	i+=1
 	if n>(meta.len-i)/2: return ca_fail(edit h:,code: CA_LENGTH)
@@ -60,6 +61,7 @@ fn col_primary_inputs(edit h: Slice[u64],meta: Slice[u64],bytes: Slice[u8],only_
 	if meta.len-i<3 or at[1]!=bytes.len: return ca_fail(edit h:,code: CA_LENGTH)
 	h[root+3]=meta[i]
 	h[root+4]=meta[i+1]
+	if meta[i+2]>4294967295: return ca_fail(edit h:,code: CA_LENGTH)
 	let count=as_u32(meta[i+2])
 	if count>(meta.len-i-3)/4 or meta.len-i-3!=4*count: return ca_fail(edit h:,code: CA_LENGTH)
 	let sums=ca_vec(edit h:,n: count)
@@ -135,4 +137,58 @@ fn col_primary_append(src: Slice[u8],marked: bool,edit h: Slice[u64]) -> u32:
 	h[root+3]=generation
 	h[root+4]=stamp
 	h[5]=as_u64(root)
+	return 0
+
+// A Located value for a retained row, or the identity of a live ticket.
+// The nonce lives in the book header and is compared separately.
+fn col_frame_position(meta: Slice[u64],bytes: Slice[u8],edit h: Slice[u64],edit cur: Slice[u32]) -> u32:
+	let order=col_in_values(edit h:,meta:,bytes:,edit cursor: cur)
+	if order==0: return 0
+	let key=col_in_values(edit h:,meta:,bytes:,edit cursor: cur)
+	if key==0: return 0
+	return ca_pair(edit h:,a: as_u64(order),b: as_u64(key))
+
+@export_abi
+pub fn col_frame(meta: Slice[u64],bytes: Slice[u8],ticket: bool,edit h: Slice[u64],edit dst: Slice[u8]) -> u32:
+	if not ca_init(edit h:): return CA_FULL
+	var cur: FixedArray[u32,2]=fixed_new()
+	var w=CaWriter(pos: 0,error: 0)
+	if ticket:
+		if meta.len<4: return CA_LENGTH
+		if meta[1]>4294967295 or meta[2]>4294967295: return CA_LENGTH
+		cur[0]=4
+		let prefix=col_in_values(edit h:,meta:,bytes:,edit cursor: cur.as_mut_slice())
+		if prefix==0: return as_u32(h[1])
+		let span=ca_alloc(edit h:,n: 3)
+		if span==0: return CA_FULL
+		h[span]=as_u64(prefix)
+		for i in 0..<2:
+			if cur[0]>=meta.len: return CA_LENGTH
+			let tag=meta[cur[0]]
+			if tag>3: return CA_TAG
+			cur[0]+=1
+			var pos: u32=0
+			if tag==1 or tag==2:
+				pos=col_frame_position(meta:,bytes:,edit h:,edit cur: cur.as_mut_slice())
+				if pos==0: return as_u32(h[1])
+			let cut=ca_pair(edit h:,a: tag,b: as_u64(pos))
+			if cut==0: return CA_FULL
+			h[span+1+i]=as_u64(cut)
+		if not ca_write_int(edit dst:,edit w:,v: meta[0],width: 8): return w.error
+		if not ca_write_int(edit dst:,edit w:,v: meta[1],width: 4): return w.error
+		if not ca_write_int(edit dst:,edit w:,v: meta[2],width: 4): return w.error
+		if not ca_write_span(h:,edit dst:,edit w:,v: as_u64(span)): return w.error
+		if not ca_write_int(edit dst:,edit w:,v: meta[3],width: 8): return w.error
+	else:
+		if meta.len==0 or meta[0]>4294967295: return CA_LENGTH
+		cur[0]=1
+		let key=col_in_values(edit h:,meta:,bytes:,edit cursor: cur.as_mut_slice())
+		if key==0: return as_u32(h[1])
+		let pos=col_frame_position(meta:,bytes:,edit h:,edit cur: cur.as_mut_slice())
+		if pos==0: return as_u32(h[1])
+		if not ca_write_int(edit dst:,edit w:,v: meta[0],width: 4): return w.error
+		if not ca_write_key(h:,edit dst:,edit w:,v: as_u64(key)): return w.error
+		if not ca_write_position(h:,edit dst:,edit w:,v: as_u64(pos)): return w.error
+	if cur[0]!=meta.len or cur[1]!=bytes.len: return CA_LENGTH
+	h[6]=as_u64(w.pos)
 	return 0

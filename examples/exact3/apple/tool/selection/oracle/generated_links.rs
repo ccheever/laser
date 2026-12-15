@@ -112,3 +112,64 @@ fn generated_links(mut p: exact_plan::Plan) -> (usize, usize) {
     }
     (consultations, checked)
 }
+
+// Repeated, reordered and unknown rows all occur. Header length,
+// raw error text and both success strings are independent comparisons.
+fn generated_registry() -> (usize,usize) {
+    let mut random = Random(0x0172_6567_6973_7472);
+    let mut valid = 0;
+    let mut refusals = 0;
+    let mut words = Vec::new();
+    let mut keys = Vec::new();
+    let mut ends = Vec::new();
+    let mut dst = Vec::new();
+    let invalid = ["", "Requests", "list_SEEK", "keyframe", "unknown name", "☃", "lists\0"];
+    for turn in 0..1_000_000 {
+        let seed = random.0;
+        let kind = random.index(4);
+        let clock = random.index(256) as u8;
+        let account = random.index(2)==1;
+        let borders = random.index(2)==1;
+        let accessible = random.index(2)==1;
+        let variant = if kind==0 { Registry::Ordinary } else {
+            Registry::Origin { collection: [OriginCollection::Flat,OriginCollection::Projected,
+                                OriginCollection::Notebook][kind-1], clock, account }
+        };
+        words.clear();
+        ends.clear();
+        keys.clear();
+        for _ in 0..random.index(18) {
+            let name = if random.index(23)==0 {
+                invalid[random.index(invalid.len())]
+            } else {
+                NAMES[random.index(NAMES.len())]
+            };
+            words.push(name);
+            keys.extend_from_slice(name.as_bytes());
+            ends.push(keys.len() as u32);
+        }
+        let want = emit_registry(&words, accessible, variant, borders);
+        let emit = |out: &mut [u8]| k::at_selection_emit_registry(
+            &ends,&keys,accessible,kind as u32,clock,account,borders,out).unwrap();
+        let need = usize::try_from(-emit(&mut [])).unwrap();
+        dst.resize(need+1,88);
+        dst[need]=88;
+        assert_eq!(emit(&mut dst[..need]),need as i64);
+        assert_eq!(dst[need],88);
+        let header = u32::from_le_bytes(dst[..4].try_into().unwrap()) as usize;
+        match want {
+            Ok((c,swift)) => {
+                valid+=1;
+                assert_eq!(c.len(),header,"turn={turn} seed={seed:#x}");
+                assert_eq!(&dst[4..4+header], c.as_bytes(),"turn={turn} seed={seed:#x}");
+                assert_eq!(&dst[4+header..need],swift.as_bytes(),"turn={turn} seed={seed:#x}");
+            }
+            Err(e) => {
+                refusals+=1;
+                assert_eq!(header,0);
+                assert_eq!(&dst[4..need],e.to_string().as_bytes(),"turn={turn} seed={seed:#x}");
+            }
+        }
+    }
+    (valid,refusals)
+}

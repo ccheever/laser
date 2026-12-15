@@ -1,41 +1,41 @@
 file	line	class	was	became	result	source
-attachments.lsrk	10	1	done==3	false	refused	if done==3: return 0
-attachments.lsrk	10	1	done==3	true	refused	if done==3: return 0
-attachments.lsrk	10	1	==	!=	refused	if done==3: return 0
 attachments.lsrk	11	1	op==0	true	refused	if op==0:
-attachments.lsrk	11	1	==	!=	refused	if op==0:
-attachments.lsrk	12	1	==	!=	refused	if not web or done==2: return 4
-attachments.lsrk	12	1	not	(removed)	refused	if not web or done==2: return 4
+attachments.lsrk	11	1	op==0	false	refused	if op==0:
 attachments.lsrk	12	1	or	and	refused	if not web or done==2: return 4
+attachments.lsrk	12	1	==	!=	refused	if not web or done==2: return 4
+attachments.lsrk	12	1	not web or done==2	false	refused	if not web or done==2: return 4
 attachments.lsrk	12	1	not web or done==2	true	refused	if not web or done==2: return 4
 attachments.lsrk	13	1	==	!=	refused	if done==0: return 1
-attachments.lsrk	13	1	done==0	false	refused	if done==0: return 1
+attachments.lsrk	15	1	==	!=	refused	if op==1:
 attachments.lsrk	15	1	op==1	true	refused	if op==1:
 attachments.lsrk	15	1	op==1	false	refused	if op==1:
+attachments.lsrk	16	1	done==2	false	refused	if done==2: return 8
 attachments.lsrk	16	1	==	!=	refused	if done==2: return 8
-attachments.lsrk	16	1	done==2	true	refused	if done==2: return 8
-attachments.lsrk	18	1	web	false	refused	if web: return 32
 attachments.lsrk	18	1	web	true	refused	if web: return 32
-attachments.lsrk	26	1	stop<=dst.len	true	refused	if stop<=dst.len:
-attachments.lsrk	26	1	stop<=dst.len	false	refused	if stop<=dst.len:
 attachments.lsrk	26	1	<=	<	refused	if stop<=dst.len:
-attachments.lsrk	34	1	<=	<	refused	if at+n<=dst.len:
-attachments.lsrk	34	1	at+n<=dst.len	false	refused	if at+n<=dst.len:
+attachments.lsrk	26	1	stop<=dst.len	false	refused	if stop<=dst.len:
+attachments.lsrk	26	1	stop<=dst.len	true	refused	if stop<=dst.len:
+attachments.lsrk	27	1	<	<=	refused	for i in 0..<s.len: dst[at+i]=s[i]
+attachments.lsrk	34	1	at+n<=dst.len	true	refused	if at+n<=dst.len:
 attachments.lsrk	35	1	<	<=	refused	for i in 0..<n: dst[at+i]=digits[i]
-attachments.lsrk	41	1	code==1	false	refused	if code==1: return wg_append(edit dst:, at: 0, s: b"surface busy; fix: poll staged submissions before changing attachments")
-attachments.lsrk	41	1	code==1	true	refused	if code==1: return wg_append(edit dst:, at: 0, s: b"surface busy; fix: poll staged submissions before changing attachments")
-attachments.lsrk	42	1	code==4	true	refused	if code==4:
-attachments.lsrk	42	1	code==4	false	refused	if code==4:
-attachments.lsrk	43	1	!=	==	refused	if base_validate(name)!=as_u64(name.len): return 0
-attachments.lsrk	49	1	code==2	false	refused	if code==2: return wg_append(edit dst:, at: first, s: b" is not attached; fix: attach it first")
-attachments.lsrk	49	1	code==2	true	refused	if code==2: return wg_append(edit dst:, at: first, s: b" is not attached; fix: attach it first")
-attachments.lsrk	55	1	!=	==	refused	if base_validate(format)!=as_u64(format.len) or base_validate(space)!=as_u64(space.len) or base_validate(mode)!=as_u64(mode.len): return 0
-attachments.lsrk	55	1	or	and	refused	if base_validate(format)!=as_u64(format.len) or base_validate(space)!=as_u64(space.len) or base_validate(mode)!=as_u64(mode.len): return 0
-attachments.lsrk	55	1	!=	==	refused	if base_validate(format)!=as_u64(format.len) or base_validate(space)!=as_u64(space.len) or base_validate(mode)!=as_u64(mode.len): return 0
-attachments.lsrk	55	1	base_validate(format)!=as_u64(format.len) or base_validate(space)!=as_u64(space.len) or base_validate(mode)!=as_u64(mode.len)	false	refused	if base_validate(format)!=as_u64(format.len) or base_validate(space)!=as_u64(space.len) or base_validate(mode)!=as_u64(mode.len): return 0
-attachments.lsrk	55	1	!=	==	refused	if base_validate(format)!=as_u64(format.len) or base_validate(space)!=as_u64(space.len) or base_validate(mode)!=as_u64(mode.len): return 0
-attachments.lsrk	55	1	or	and	refused	if base_validate(format)!=as_u64(format.len) or base_validate(space)!=as_u64(space.len) or base_validate(mode)!=as_u64(mode.len): return 0
-attachments.lsrk	57	1	space.len!=4 or not space.eq_at(0,b"Auto")	false	refused	if space.len!=4 or not space.eq_at(0,b"Auto"):
-attachments.lsrk	57	1	not	(removed)	refused	if space.len!=4 or not space.eq_at(0,b"Auto"):
-attachments.lsrk	57	1	or	and	refused	if space.len!=4 or not space.eq_at(0,b"Auto"):
-attachments.lsrk	57	1	space.len!=4 or not space.eq_at(0,b"Auto")	true	refused	if space.len!=4 or not space.eq_at(0,b"Auto"):
+attachments.lsrk	42	1	==	!=	refused	if code==6: return wg_append(edit dst:, at: 0, s: b"canvas size refused; fix: use positive dimensions within device limits")
+attachments.lsrk	42	1	code==6	true	refused	if code==6: return wg_append(edit dst:, at: 0, s: b"canvas size refused; fix: use positive dimensions within device limits")
+attachments.lsrk	42	1	code==6	false	refused	if code==6: return wg_append(edit dst:, at: 0, s: b"canvas size refused; fix: use positive dimensions within device limits")
+attachments.lsrk	43	1	==	!=	refused	if code==5 or code==7:
+attachments.lsrk	43	1	code==5 or code==7	false	refused	if code==5 or code==7:
+attachments.lsrk	44	1	base_validate(name)!=as_u64(name.len)	false	refused	if base_validate(name)!=as_u64(name.len): return 0
+attachments.lsrk	45	1	==	!=	refused	if code==5:
+attachments.lsrk	45	1	code==5	false	refused	if code==5:
+attachments.lsrk	52	1	==	!=	refused	if code==4:
+attachments.lsrk	52	1	code==4	true	refused	if code==4:
+attachments.lsrk	53	1	base_validate(name)!=as_u64(name.len)	true	refused	if base_validate(name)!=as_u64(name.len): return 0
+attachments.lsrk	53	1	base_validate(name)!=as_u64(name.len)	false	refused	if base_validate(name)!=as_u64(name.len): return 0
+attachments.lsrk	59	1	==	!=	refused	if code==2: return wg_append(edit dst:, at: first, s: b" is not attached; fix: attach it first")
+attachments.lsrk	65	1	!=	==	refused	if base_validate(format)!=as_u64(format.len) or base_validate(space)!=as_u64(space.len) or base_validate(mode)!=as_u64(mode.len): return 0
+attachments.lsrk	65	1	base_validate(format)!=as_u64(format.len) or base_validate(space)!=as_u64(space.len) or base_validate(mode)!=as_u64(mode.len)	false	refused	if base_validate(format)!=as_u64(format.len) or base_validate(space)!=as_u64(space.len) or base_validate(mode)!=as_u64(mode.len): return 0
+attachments.lsrk	65	1	or	and	refused	if base_validate(format)!=as_u64(format.len) or base_validate(space)!=as_u64(space.len) or base_validate(mode)!=as_u64(mode.len): return 0
+attachments.lsrk	65	1	or	and	refused	if base_validate(format)!=as_u64(format.len) or base_validate(space)!=as_u64(space.len) or base_validate(mode)!=as_u64(mode.len): return 0
+attachments.lsrk	65	1	base_validate(format)!=as_u64(format.len) or base_validate(space)!=as_u64(space.len) or base_validate(mode)!=as_u64(mode.len)	true	refused	if base_validate(format)!=as_u64(format.len) or base_validate(space)!=as_u64(space.len) or base_validate(mode)!=as_u64(mode.len): return 0
+attachments.lsrk	67	1	!=	==	refused	if space.len!=4 or not space.eq_at(0,b"Auto"):
+attachments.lsrk	67	1	space.len!=4 or not space.eq_at(0,b"Auto")	true	refused	if space.len!=4 or not space.eq_at(0,b"Auto"):
+attachments.lsrk	67	1	not	(removed)	refused	if space.len!=4 or not space.eq_at(0,b"Auto"):

@@ -111,7 +111,7 @@ impl Default for State {
 }
 impl State {
     fn slot(&self, i: u32) -> usize {
-        ash::ash_slot(self.q[7], i, self.slots.len() as u32).unwrap() as usize
+        ash::ash_slot(self.q[7], i, u32::try_from(self.slots.len()).unwrap()).unwrap() as usize
     }
     fn notify(&self) -> Option<Arc<dyn Fn() + Send + Sync>> {
         self.wake.clone().filter(|_| self.q[5] != 0)
@@ -146,7 +146,7 @@ impl PostInbox {
     pub fn close(&self) {
         let mut g = acquire(&self.state, None).unwrap();
         assert_eq!(ash::ash_post(&mut g.q, 1, 0, 0, false).unwrap(), 0);
-        for i in 0..g.q[6] as u32 {
+        for i in 0..u32::try_from(g.q[6]).unwrap() {
             let slot = g.slot(i);
             g.slots[slot] = None;
         }
@@ -171,7 +171,7 @@ impl PostInbox {
                 "finish_batch must complete before next take_batch"
             );
         }
-        for i in 0..g.q[6] as u32 {
+        for i in 0..u32::try_from(g.q[6]).unwrap() {
             let slot = g.slot(i);
             out.push((g.q[8 + slot], g.slots[slot].take().unwrap()));
         }
@@ -179,7 +179,9 @@ impl PostInbox {
     pub fn finish_batch(&self, unsent: Vec<(u64, Box<str>)>, rearm_wake: bool) {
         let mut g = acquire(&self.state, None).unwrap();
         let n = unsent.len() as u64;
-        let growth = ash::ash_post_grow(&g.q, n).unwrap() as usize;
+        let growth = ash::ash_post_grow(&g.q, n).unwrap();
+        assert_ne!(growth, u64::MAX, "returned posts exceed the K slice length");
+        let growth = usize::try_from(growth).unwrap();
         if growth != 0 {
             let head = g.q[0] as usize;
             g.slots.rotate_left(head);
@@ -189,7 +191,7 @@ impl PostInbox {
             g.q[0] = 0;
         }
         let status = ash::ash_post(&mut g.q, 4, n, 0, rearm_wake).unwrap();
-        for (i, (stamp, text)) in (0..g.q[6] as u32).zip(unsent) {
+        for (i, (stamp, text)) in (0..u32::try_from(g.q[6]).unwrap()).zip(unsent) {
             let slot = ash::ash_return_stamp(&mut g.q, i, stamp).unwrap() as usize;
             g.slots[slot] = Some(text);
         }

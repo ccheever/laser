@@ -112,3 +112,89 @@ The first Rust isolation scaffold missed Copy on Phase (E0508). Matching
 the source derive fixed it. In an early link probe, indexing libraries by
 name dropped distinct versions of objc2 and rustc reported E0463. Passing
 all Cargo artifact directories fixed the probe.
+
+## Store, restore and examples
+
+Open walks missing ancestors, requests each creation in reverse, and
+requests the parent barriers before cleanup under lock. The directory
+trace uses a normalized count after Rust checks one barrier per parent.
+The blob oracle includes missing files, malformed names, the skipped
+flush fault and failed directory opens. K keeps the first error across
+unlock. An unsuccessful unlock after put never undoes a published blob.
+The filenames are lent as fixed 65-byte slots. K orders the index array
+by binary insertion. This costs quadratic moves on large directories.
+The actual test tree and original Rust library run in separate roots.
+
+The example fixtures supply Drift's seed and Wharf's dimensions. K
+owns initial options, the Wharf binding table, the bundle result and
+pin comparison using gpu/manifest bytes and hash, and editor image and
+resize decisions. The platform gates in three wrappers have weak
+evidence. Rust cfg still determines what a binary can link. No Linux
+Vulkan device or interactive editor has been exercised. The macOS
+admission and prepare oracle uses the original functions and a scripted
+device. The conditional executor types in screens.rs are platform
+surface. Image equality does not prove the application presentation path.
+
+The restore harness runs the actual restore body with fault-injecting
+session, settings and store operations. Its trace checks when malformed
+content gets deleted and when the session is remade. No generated game
+registration code is considered ported.
+
+## Event dispatch and reload
+
+The event oracle injects the original World::apply into a host with
+recording display and input operations. The state mask distinguishes
+coverage, minimization, suspension and close. Output flags request
+effects after the new state has been stored. The test checks ordering
+only through recorded effects and final flags. Side effects in a failed
+callback still need the complete session. K chooses the wait class and
+whether to acquire again after input has invalidated a held texture.
+
+The reload field readers are deliberately narrower than a JSON decoder.
+The pin uses the first matching quoted key, prefix booleans, a restricted
+decimal grammar and backslash fallback. For example, an exponent after a
+float does not belong to the parsed prefix. Both JSON writers use six
+bytes for escaped backspace and form feed. A standard JSON codec would
+change these answers. K validates the extracted string and charges the
+exact escaped output length. Input lines and game actions remain Rust
+strings. The typed session operations, transactional adopt and automatic
+flush still execute in Rust. The mask tests do not establish wire
+compatibility for a complete reload session.
+
+## Build observations
+
+All joins follow modules and oracle/replay.py. Vendored base/fields and
+the duration record have one declaration each. Cross-file record imports
+help share declarations but cannot provide a callable object or the
+generic game operations. One joined translation unit supplies the
+private helpers and a single generated Rust ABI. The crate needs no
+Rust source for its K build. A build of the wasm32 library proves code
+generation only. No wasm host implements the executor callbacks.
+
+## Shared updates and mutation findings
+
+The initial trials used base 005. The current code vendors fields,
+number, text, codec and checksum unchanged from 006. It also carries
+game/durable/name, game/input/control and gpu/manifest bytes and hash
+from the integrated branch at f871cbfb9. The new base_unhex accepts a
+leading plus on a two-byte pair. This matches script arguments. Reload
+still checks each nibble first, and a durable name decoded with such a
+plus necessarily contains a control byte. The source grammar rejects
+that name. No forked shared types are used.
+
+The initial sampled faults missed RebuildSkipped in command parsing,
+a final stored PNG block of exactly 65,535 bytes, the metric half-bin,
+and a false literal at the end of a reload field. The test now records
+all debug seed names, exercises the final block helper, adds an exact
+rounding case, and supplies unclosed object prefixes that end at the
+last field byte. The pacing timeout motivated a bounded deadline loop.
+The mutation reports keep the original misses. The default check also
+plants the corresponding faults. These are sampled faults. This is
+not an exhaustive mutation audit.
+
+The host frame inspector accumulates direct counts with two u64 limbs.
+It excludes indirect spans and counts an inverted span as empty. The
+fixture and the two altered draws in held.rs contribute records. The
+capture state machine decides whether to run another script line, serve,
+advance, wait, reacquire after loss, report, return a picture or refuse.
+A consumer forces a single tick. The driver keeps Frame and Drawn values.

@@ -1,0 +1,26 @@
+fn tui_shape_case(kind, mask: u32, names: Slice[u8]) -> bool:
+	facets fuel
+	var buf: FixedArray[u8, 24]=fixed_new()
+	var pos: u32=0
+	let cap=tui_capacity(kind)
+	for i in 0..<cap:
+		let field=tui_shape(kind:, mask:, cursor: i, edit dst: buf.as_mut_slice())
+		if field==0: continue
+		let n=as_u32(field)
+		if n==0 or n>buf.len or as_u32(field>>32)==0: return false
+		if pos!=0:
+			if pos>=names.len or names[pos]!=44: return false
+			pos+=1
+		if n>names.len-pos or not names.eq_at(pos,buf.as_slice().take(n)): return false
+		pos+=n
+		if tui_shape(kind:, mask:, cursor: i, edit dst: buf.as_mut_slice().take_mut(n))!=field: return false
+		if tui_shape(kind:, mask:, cursor: i, edit dst: buf.as_mut_slice().take_mut(n-1))!=0xffffffffffffffff: return false
+	return pos==names.len and tui_shape(kind:, mask:, cursor: cap, edit dst: buf.as_mut_slice())==0xffffffffffffffff
+
+pub fn test_tui_shape_unknown() -> bool:
+	facets fuel
+	var buf: FixedArray[u8, 16]=fixed_new()
+	buf[0]=33
+	if tui_capacity(5)!=0 or tui_shape(kind: 5,mask: 0,cursor: 0,edit dst: buf.as_mut_slice())!=0xffffffffffffffff: return false
+	if tui_shape(kind: 2,mask: 0,cursor: 0,edit dst: buf.as_mut_slice())!=0: return false
+	return buf[0]==33

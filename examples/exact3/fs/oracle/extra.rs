@@ -94,6 +94,7 @@ fn main() {
         .is_err()
     );
     assert!(!other.join("x").exists());
+    host_edges(dir.path());
 }
 
 fn direct(dir: &std::path::Path) {
@@ -179,4 +180,62 @@ fn nested(dir: &std::path::Path) {
         perform(None, FsOp::ReadFile, &input, None, None).unwrap()
     );
     std::fs::remove_file(input).unwrap();
+}
+
+fn host_edges(dir: &std::path::Path) {
+    use std::sync::Arc;
+    for e in [
+        std::io::Error::from_raw_os_error(13),
+        std::io::Error::other("custom"),
+    ] {
+        let copy = copy_io_error(&e);
+        println!("copy {:?} {:?} {}", copy.kind(), copy.raw_os_error(), copy);
+    }
+    let file = Arc::new(std::fs::File::open(dir).unwrap());
+    let docs =
+        move |_: &str, _| DocumentLease::directory(file.clone(), "docfile".into(), Arc::new(()));
+    let g = GrantSet::parse("fs.write doc:/1").unwrap();
+    for payload in [b"old", b"new"] {
+        let result = run_document(
+            &g,
+            Some(&docs),
+            FsOp::AtomicWriteFile,
+            "doc:/1/entry",
+            Some(payload),
+        );
+        println!("doc atomic {result:?}");
+        assert_eq!(std::fs::read(dir.join("docfile")).unwrap(), payload);
+    }
+    let link = dir.join("alias");
+    std::os::unix::fs::symlink("elsewhere", &link).unwrap();
+    let g = GrantSet::parse(&format!("fs.read {}", link.display())).unwrap();
+    let name = link.join("docfile");
+    let result = open_read(&g, None, None, name.to_str().unwrap()).unwrap_err();
+    println!(
+        "link owner refusal {}",
+        matches!(result, FsError::PermissionDenied(_))
+    );
+    for (root, alias) in [
+        (dir.join("confined"), link.clone()),
+        (link.clone(), link.clone()),
+        (dir.join("confined"), dir.join("docfile")),
+        (dir.join("confined"), dir.join("missing")),
+    ] {
+        let mut roots = FsRoots {
+            known_folder: Some(Arc::new(move |_| Ok(alias.clone().into()))),
+            ..Default::default()
+        };
+        let _guard = roots
+            .guard_known_folders(&GrantSet::none(), &[], &[root])
+            .unwrap();
+        let found = roots.known_folder.as_ref().unwrap()("desktop");
+        println!(
+            "guard alias {:?}",
+            found.map(|f| f.path == dir.join("elsewhere")).map_err(|e| (
+                e.kind(),
+                e.raw_os_error(),
+                e.to_string().replace(dir.to_str().unwrap(), "<root>")
+            ))
+        );
+    }
 }

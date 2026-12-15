@@ -168,9 +168,23 @@ def wasm(path):
     return build(path,'--target=wasm32','-o',path.with_suffix('.wasm'))
 
 
+def integrated_code(groups):
+    # A group can be verified alone with all its dependencies. In the
+    # single translation unit, include each identical source exactly once.
+    paths=list(map(Path,SOURCES))
+    for name in groups:
+        manifest=Path(name,'join.txt')
+        for line in manifest.read_text().splitlines():
+            rel=line.split('#',1)[0].strip()
+            if rel: paths.append(manifest.parent/rel)
+    distinct={}
+    for path in paths:
+        distinct.setdefault(hashlib.sha256(path.read_bytes()).digest(),path)
+    return layout()+join(distinct.values())
+
+
 def builds():
-    from group import production
-    lib=layout()+join(SOURCES)+'\n'+production('styles')
+    lib=integrated_code(['styles','generator','engine','captures'])
     path=OUT/'corpus.lsrk'
     path.write_text(lib)
     owner=layout()+join(['frames/measurements.lsrk'])

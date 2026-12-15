@@ -70,7 +70,7 @@ pub fn ea_fields_complete(schema, seen: u32) -> bool:
 	if schema==EA_FAILURE_SCHEMA: return seen>0 and seen<16 and (seen&(seen-1))==0
 	return seen==(1<<n)-1
 
-// base_accept has already validated grammar and all input boundaries.
+// base_ignore or base_accept has validated the document grammar.
 fn ea_json_end(s: Slice[u8], start: u32) -> u32:
 	facets no_gc, fuel
 	var depth: u32=0
@@ -115,7 +115,19 @@ fn ea_unquote(s: Slice[u8], edit dst: Slice[u8]) -> i64:
 // offsets even for nested unknown members so a later key cannot alias one.
 fn ea_json_fields(schema: u32, s: Slice[u8], edit ranges: Slice[u32]) -> bool:
 	facets no_gc, fuel
-	if not base_accept(s): return false
+	var stack: FixedArray[u8,1]=fixed_new()
+	return ea_fields_in(schema:, s:, edit ranges:, edit stack: stack.as_mut_slice())
+
+fn ea_fields_in(schema: u32, s: Slice[u8], edit ranges: Slice[u32], edit stack: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	// Arrival uses serde's untagged Content and materializes all values.
+	// The three derived structs instead deserialize unknown fields as
+	// IgnoredAny. Check syntax, then decode only recognized members.
+	if schema==EA_TIME_SCHEMA or schema==EA_FAILURE_SCHEMA:
+		if not base_accept(s): return false
+	else:
+		let end=base_ignore(s:, start: 0, edit stack:)
+		if end<0 or base_space(s:, start: as_u32(end))!=s.len: return false
 	let count=ea_field_count(schema)
 	if ranges.len<count*2: return false
 	var key: FixedArray[u8,16]=fixed_new()
@@ -134,6 +146,7 @@ fn ea_json_fields(schema: u32, s: Slice[u8], edit ranges: Slice[u32]) -> bool:
 			if item>=count: return false
 		else:
 			let end=ea_json_end(s:, start: at)
+			if not base_accept(s.take(end).tail(at)): return false
 			let size=ea_unquote(s: s.take(end).tail(at), edit dst: key.as_mut_slice())
 			field=255
 			if size>=0: field=ea_field_index(schema:, name: key.as_slice().take(as_u32(size)))

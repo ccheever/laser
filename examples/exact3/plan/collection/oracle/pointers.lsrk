@@ -1,0 +1,60 @@
+pub fn test_plan_collection_pointers() -> bool:
+	facets no_gc, fuel
+	let data=PLAN_POINTER_TRACE
+	var r=plan_sticky_new(plan_reader_new())
+	var tokens: Arena[PlanText]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	let n=plan_reader_u32(edit r:, data:)
+	if n!=228: return false
+	for i in 0..<n:
+		let path=plan_reader_str(edit r:, data:)
+		let p=data.tail(path.offset).take(path.len)
+		let graph=plan_reader_u8(edit r:, data:)
+		if plan_collection_served_graphql_pointer(p)!=(graph!=0): return false
+		let count=plan_reader_u32(edit r:, data:)
+		let before=tokens.len
+		let mark=bytes.len
+		let start=plan_collection_parse_field_pointer(p:, edit spans: tokens, edit owned: bytes)
+		if count==PLAN_NONE:
+			if start!=PLAN_NONE or tokens.len!=before or bytes.len!=mark: return false
+		else:
+			if start!=before or tokens.len-before!=count: return false
+			for j in 0..<count:
+				let expected=plan_reader_str(edit r:, data:)
+				let got=tokens.at(start+j)
+				if got.len!=expected.len or got.lent: return false
+				for k in 0..<expected.len:
+					if data[expected.offset+k]!=bytes.at(got.offset+k): return false
+	let len=plan_reader_u32(edit r:, data:)
+	let part=plan_reader_bytes(edit r:, data:, n: as_u64(len))
+	let wire=data.tail(part.offset).take(part.len)
+	var view=plan_codec_view()
+	var names: Arena[PlanText]=arena_new(0)
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	let e=plan_codec_read(data: wire, admitted: plan_schema_all_mask(), mode: PLAN_CODEC_GUI, entry: b"", lent: true, edit view:, edit spans: names, edit tables:, edit cells:)
+	if e.tag!=0: return false
+	var ptrs: Arena[PlanText]=arena_new(0)
+	for id in 0..<2:
+		let shape=plan_reader_u32(edit r:, data:)
+		let cases=plan_reader_u32(edit r:, data:)
+		if cases!=157: return false
+		for i in 0..<cases:
+			let count=plan_reader_u32(edit r:, data:)
+			let range=PlanRange(start: ptrs.len, len: count)
+			for j in 0..<count:
+				let pointer=plan_env_take(edit r:, data:)
+				if not ptrs.push(pointer): return false
+			let expected=plan_reader_u32(edit r:, data:)
+			let got=plan_collection_invalid_field_pointer(tables:, cells:, data: wire, names:, text: wire, shape:, pointers: ptrs, range:, source: data)
+			if got!=expected: return false
+	return not plan_sticky_failed(r) and plan_reader_is_empty(r:, data:)
+
+pub fn test_plan_collection_bad_utf8() -> bool:
+	facets no_gc, fuel
+	var tokens: Arena[PlanText]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	let bad=b"/a/\xc0\x80"
+	if plan_collection_served_graphql_pointer(bad): return false
+	if plan_collection_parse_field_pointer(p: bad, edit spans: tokens, edit owned: bytes)!=PLAN_NONE: return false
+	return tokens.len==0 and bytes.len==0

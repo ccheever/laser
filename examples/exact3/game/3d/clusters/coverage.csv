@@ -1,19 +1,19 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/3d/examples/clusters_wasm.rs,39,example,untouched,0,,Awaiting local light implementation
-game/3d/src/clusters.rs,406,src,partial,2,projection.lsrk grid.lsrk,Light packing and projection plus grid membership and nearest. Integrated replay pending
-game/3d/src/lamps.rs,422,src,partial,1,lamps.lsrk,Constructors and list IDs plus hook choice and atomic validation with cone and colour packing. Retained ownership pending
+game/3d/examples/clusters_wasm.rs,39,example,partial,0,page.lsrk,Frame encoding and CPU requests in K. Stock room supplies renderer handles. Combined receipt pending
+game/3d/src/clusters.rs,406,src,complete,3,projection.lsrk grid.lsrk,Light rows and projection plus retained grid updates and stable nearest selection. All 3524 development frames replayed in stock Rust
+game/3d/src/lamps.rs,422,src,partial,1,lamps.lsrk index.lsrk frame.lsrk manager.lsrk,K owns admission index pose views report shader and counters. Rust binds renderer loans and executes requests. Combined rerun pending
 game/3d/src/lamps/illuminance.rs,59,src,complete,3,illuminance.lsrk,Distance window and incidence with cosine and needle cone interpolation
-game/3d/src/lamps/tests.rs,142,test,untouched,0,,Awaiting local light implementation
-game/3d/tests/cluster_bounds.rs,143,test,untouched,0,,Awaiting local light implementation
-game/3d/tests/cluster_measure.rs,33,test,untouched,0,,Awaiting local light implementation
-game/3d/tests/cluster_picture.rs,111,test,untouched,0,,Awaiting local light implementation
-game/3d/tests/cluster_pixels.rs,222,test,untouched,0,,Awaiting local light implementation
-game/3d/tests/cluster_rank.rs,104,test,untouched,0,,Awaiting local light implementation
-game/3d/tests/cluster_reference.rs,159,test,untouched,0,,Awaiting local light implementation
-game/3d/tests/cluster_revision.rs,143,test,untouched,0,,Awaiting local light implementation
-game/3d/tests/cluster_slack.rs,218,test,untouched,0,,Awaiting local light implementation
-game/3d/tests/cluster_slices.rs,139,test,untouched,0,,Awaiting local light implementation
-game/3d/tests/clusters.rs,236,test,untouched,0,,Awaiting local light implementation
+game/3d/src/lamps/tests.rs,142,test,untouched,0,,Eight cases passed in a separate debug run. Awaiting combined receipt
+game/3d/tests/cluster_bounds.rs,143,test,replayed,3,projection.lsrk grid.lsrk,All 4 development cases entered the K grid. Captured writes and work counts matched Rust
+game/3d/tests/cluster_measure.rs,33,test,untouched,0,,Ignored by default. Separate replay passed and awaits combined receipt
+game/3d/tests/cluster_picture.rs,111,test,untouched,0,,Ignored by default. Separate replay passed and awaits combined receipt
+game/3d/tests/cluster_pixels.rs,222,test,replayed,3,projection.lsrk grid.lsrk,All 8 development cases entered the K grid. Captured writes and work counts matched Rust
+game/3d/tests/cluster_rank.rs,104,test,replayed,3,projection.lsrk grid.lsrk,All 3 development cases entered the K grid. Captured writes and work counts matched Rust
+game/3d/tests/cluster_reference.rs,159,test,replayed,3,projection.lsrk grid.lsrk,All 3 development cases entered the K grid. Captured writes and work counts matched Rust
+game/3d/tests/cluster_revision.rs,143,test,untouched,0,,Six grid calls. The negative-range refusal still needed K admission in the combined run
+game/3d/tests/cluster_slack.rs,218,test,untouched,0,,One live grid test plus 185 light cases in Wasm. Awaiting combined receipt
+game/3d/tests/cluster_slices.rs,139,test,replayed,3,projection.lsrk grid.lsrk,All 3 development cases entered the K grid. Captured writes and work counts matched Rust
+game/3d/tests/clusters.rs,236,test,replayed,3,projection.lsrk grid.lsrk,All 10 development cases entered the K grid. Captured writes and work counts matched Rust
 game/3d/tests/grid_scene/buffers.rs,61,test,untouched,0,,Awaiting local light implementation
 game/3d/tests/grid_scene/mod.rs,209,test,untouched,0,,Awaiting local light implementation
 game/3d/tests/grid_scene/record.rs,25,test,untouched,0,,Awaiting local light implementation
