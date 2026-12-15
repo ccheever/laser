@@ -13,6 +13,7 @@
       "eo_descriptor",
       "eo_elapsed",
       "eo_envelope",
+      "eo_field_number",
       "eo_launch",
       "eo_layout",
       "eo_position",
@@ -20,11 +21,14 @@
       "eo_resources",
       "eo_row",
       "eo_run",
+      "eo_set_places",
       "eo_shape_id",
       "eo_signed",
       "eo_store_cursor",
       "eo_unbits",
-      "eo_wall"
+      "eo_wall",
+      "eo_window",
+      "eo_write"
     ]
   },
   "unmodified": {
@@ -41,7 +45,7 @@
       "the_ordinary_core_refuses_a_collection_envelope"
     ]
   },
-  "successful_call_traces": 187,
+  "successful_call_traces": 191,
   "fixtures": {
     "notebook-origin-host": "Ok(Texts([\"a\"]))\n",
     "notebook-projected-host": "Ok(Texts([\"a\"]))\n",
@@ -58,20 +62,20 @@
   "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rung1": {
-    "approved": 390,
-    "sites": 615,
-    "residual": 225,
-    "sha256": "4f047e2f87a4f79b91816bf7ef3f4cb2cdbfd2f546ef51dfa96d52bc0f968f0a",
+    "approved": 450,
+    "sites": 722,
+    "residual": 272,
+    "sha256": "96cc13cee34ec8817ef7b2a3a9bd0f7f391e2e5ae6fc32aeb65bac916e540293",
     "wasm_tests": {
-      "approved": 3507,
-      "sites": 4350,
-      "residual": 843,
-      "tests": 518
+      "approved": 3586,
+      "sites": 4476,
+      "residual": 890,
+      "tests": 520
     },
     "wasm": {
-      "approved": 390,
-      "sites": 615,
-      "residual": 225
+      "approved": 450,
+      "sites": 722,
+      "residual": 272
     }
   },
   "rung2": {
@@ -83,7 +87,7 @@
       "dependent": 5,
       "ignored": 2
     },
-    "passed": 518,
+    "passed": 520,
     "mutations": [
       [
         "place+1",
@@ -331,12 +335,22 @@
       "engine/origin/src/styled.rs"
     ],
     "supplement": [
+      "ORACLE development [] false 19",
+      "ORACLE normalized 16373 16383",
+      "ORACLE normalized 16374 16384",
+      "ORACLE normalized 16375 16385",
+      "ORACLE normalized 65536 65546",
       "ORACLE notebook 0 false false false",
       "ORACLE projected 0 false false true",
       "ORACLE flat 0 false false false",
       "ORACLE mapped 0 false false false",
       "ORACLE paged 0 false false false",
-      "ORACLE recovery Accepted 0"
+      "ORACLE both field overflows refused",
+      "ORACLE recovery Accepted 0",
+      "ORACLE styled 23 24 \"Truncated { needed: 4, available: 0 }\""
+    ],
+    "native": [
+      "ORACLE native 0 0 0 0 Err(StaleGeneration) Idle"
     ],
     "skipped_call_failures": {
       "eo_account": [
@@ -408,8 +422,8 @@
         "development_tests::reply_tests::an_equal_http_reply_wakes_the_projection"
       ],
       "eo_field_number": [
-        "origin",
-        "origin_collection_delivery_refuses_another_session"
+        "eo_endpoints",
+        "origin_limits"
       ],
       "eo_first": [
         "exact_engine_origin",
@@ -741,6 +755,17 @@
       }
     },
     {
+      "command": "cargo test --offline --locked -p exact-engine-origin --all-features --test eo_endpoints -- --test-threads=1 --show-output --exact origin_native",
+      "exit": 0,
+      "cwd": "$WORK/mirror",
+      "environment": {
+        "CARGO_TARGET_DIR": "$WORK/native",
+        "EO_OUT": "$WORK",
+        "EO_TRACE": "$WORK/supplement-trace",
+        "RUSTFLAGS": "--cfg exact_native --cfg exact_typography --cfg exact_canvas_images"
+      }
+    },
+    {
       "command": "$LASER test cases.lsrk",
       "exit": 0,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
@@ -1059,6 +1084,17 @@
         "CARGO_TARGET_DIR": "$WORK/integration",
         "EO_OUT": "$WORK",
         "EO_TRACE": "$WORK/supplement-trace"
+      }
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-engine-origin --all-features --test eo_endpoints -- --test-threads=1 --show-output --exact origin_native",
+      "exit": 0,
+      "cwd": "$WORK/mirror",
+      "environment": {
+        "CARGO_TARGET_DIR": "$WORK/native",
+        "EO_OUT": "$WORK",
+        "EO_TRACE": "$WORK/supplement-trace",
+        "RUSTFLAGS": "--cfg exact_native --cfg exact_typography --cfg exact_canvas_images"
       }
     },
     {

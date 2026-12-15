@@ -6,22 +6,22 @@
     "fetch": {
       "sites": [
         [
-          2058,
-          3922,
-          1864
+          2005,
+          3941,
+          1936
         ]
       ],
-      "sha256": "8e93ae93a326665ec3ba664d4166cb031072252f439d4d1fb7f049f7fd5349a7"
+      "sha256": "08ac7a84e4a19c4409078042cd945b7f0b1f0edbb574a6e238afaff08481710a"
     },
     "diagnose": {
       "sites": [
         [
-          562,
-          957,
-          395
+          1031,
+          1723,
+          692
         ]
       ],
-      "sha256": "35358bff86a6d29ee7736a2bd0a5d8a83505f7d0376e60eafc3ca8c9aee02030"
+      "sha256": "e4c32e6d27aaae9a40bee73ac777f8d64f3f05aed42e217dec3a4d68e6651865"
     },
     "state": {
       "sites": [],
@@ -59,10 +59,10 @@
     }
   },
   "library": {
-    "approved": 390,
-    "sites": 615,
-    "residual": 225,
-    "sha256": "4f047e2f87a4f79b91816bf7ef3f4cb2cdbfd2f546ef51dfa96d52bc0f968f0a"
+    "approved": 450,
+    "sites": 722,
+    "residual": 272,
+    "sha256": "96cc13cee34ec8817ef7b2a3a9bd0f7f391e2e5ae6fc32aeb65bac916e540293"
   },
   "cases": {
     "passed": 182,
@@ -94,6 +94,21 @@
     "mapped-served-host": "[\"one\", \"two\"]\n",
     "paged-served-host": "[\"first\", \"second\"]\n"
   },
+  "supplement": [
+    "ORACLE development [] false 19",
+    "ORACLE normalized 16373 16383",
+    "ORACLE normalized 16374 16384",
+    "ORACLE normalized 16375 16385",
+    "ORACLE normalized 65536 65546",
+    "ORACLE notebook 0 false false false",
+    "ORACLE projected 0 false false true",
+    "ORACLE flat 0 false false false",
+    "ORACLE mapped 0 false false false",
+    "ORACLE paged 0 false false false",
+    "ORACLE both field overflows refused",
+    "ORACLE recovery Accepted 0",
+    "ORACLE styled 23 24 \"Truncated { needed: 4, available: 0 }\""
+  ],
   "ignored": {
     "passed": 2,
     "cases": [
@@ -172,8 +187,8 @@
       "development_tests::reply_tests::an_equal_http_reply_wakes_the_projection"
     ],
     "eo_field_number": [
-      "origin",
-      "origin_collection_delivery_refuses_another_session"
+      "eo_endpoints",
+      "origin_limits"
     ],
     "eo_first": [
       "exact_engine_origin",
