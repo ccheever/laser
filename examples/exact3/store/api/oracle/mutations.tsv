@@ -17,3 +17,4 @@ projection	req.op>=SA_GET	req.op>SA_GET
 admission	decision>SA_COMMIT	decision>=SA_COMMIT
 owner-cap	cap=SA_MAX_BATCH_BYTES	cap=SA_MAX_BATCH_BYTES-1
 owner-value	y>4294967295: return SA_BATCH	y>4294967296: return SA_BATCH
+large-copy	pos: v, src: bytes)	pos: v, src: bytes.take(bytes.len%65536))
