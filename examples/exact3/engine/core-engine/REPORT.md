@@ -851,3 +851,13 @@ lock. The prior check passed the fields comparison, then failed on
 the known E0063. Native is running. The 3094322dc measurement sample
 reported 38 refused, two timed out after 600 seconds each and zero
 survivors. Neither timeout counts as a rejection.
+
+## Native at a1c13045c
+
+The native group run passed 139 K tests per native arm, 81 library
+tests, 41 worker tests and 14 native-view tests. The default contract
+fixture hit E0063. The native stock oracle passed 12 tests and failed
+three in mirror.rs:176:35. Regenerating the external fixture gave
+279 passes, two ignored and the same three failures. See BLOCKERS.md
+and the native section in LEAD-NOTES.md. No Rust pin change was made.
+The full run beginning at 1d6071480 has started its state check.
