@@ -6,12 +6,22 @@ fn gr_check_digest(row: Slice[u8]) -> bool:
 
 fn gr_check_chain(row: Slice[u8]) -> bool:
 	let h=gr_chain(previous: row.read_u64_le(0), tick: row.read_u64_le(8), frames: row.tail(40), hashed: true, hash: row.read_u64_le(16), has_emitted: true, emitted: row.read_u64_le(24))
-	return h==row.read_u64_le(32)
+	let expected=row.read_u64_le(32)
+	let initial=gr_validation(start: 0, end: 2, every: 1, bounded: true)
+	let good=gr_folded(state: initial, value: h, expected:, boundary: true, rewrite: false, stopped: false)
+	let bad=gr_folded(state: initial, value: h, expected: ~expected, boundary: true, rewrite: false, stopped: false)
+	let write=gr_folded(state: initial, value: h, expected: 0, boundary: true, rewrite: true, stopped: false)
+	return good.code==0 and bad.code==923 and write.write==expected and good.chain==expected
 
 fn gr_check_event(row: Slice[u8]) -> bool:
 	var r=gd_reader()
 	let result=gr_event(edit r:, data: row.tail(2), contacts: false)
-	return result==0 and r.pos==row.len-2 and r.tag==row.read_u16_le(0)
+	if result!=0 or r.pos!=row.len-2 or r.tag!=row.read_u16_le(0): return false
+	let f=gr_frame_view(tick: r.ty, ordinal: 5, kind: row.read_u32_le(11), player: row[10], first: 0, count: 1)
+	var dst: FixedArray[u8, 1024]=fixed_new()
+	let n=gr_frame_bytes(edit dst: dst.as_mut_slice(), ordinal: f.ordinal, count: f.count, events: row.tail(2))
+	let data=dst.as_slice()
+	return n==row.len+10 and f.tag==r.tag and data.read_u64_le(0)==5 and data.read_u32_le(8)==1 and gd_match(src: data, pat: row.tail(2), at: 12)
 
 fn gr_check_search(row: Slice[u8]) -> bool:
 	var q=gr_search(start: 0, end: row.read_u64_le(0), every: row.read_u64_le(16), version: 1, other_start: 0, other_end: row.read_u64_le(8), other_every: row.read_u64_le(24), other_version: 1)
@@ -385,3 +395,42 @@ fn gr_check_cursor(row: Slice[u8]) -> bool:
 	if q.code!=row.read_u32_le(16): return false
 	if q.request!=3: return q.code==962 and row.read_u64_le(32)==seen
 	return q.next==row.read_u64_le(24) and q.since==row.read_u64_le(32)
+
+fn gr_check_schema(row: Slice[u8]) -> bool:
+	var dst: FixedArray[u8, 4096]=fixed_new()
+	let n=row.read_u32_le(0)
+	let args=row.tail(4)
+	let nc=args.read_u32_le(n)
+	let m=args.read_u32_le(n+4)
+	let cols=args.tail(n+8)
+	let nr=cols.read_u32_le(m)
+	let k=cols.read_u32_le(m+4)
+	let res=cols.tail(m+8)
+	let ni=res.read_u32_le(k)
+	let ids=res.tail(k+4)
+	let expected=ids.tail(ni*8)
+	let size=gr_schema(edit dst: dst.as_mut_slice(), args: args.take(n), columns: cols.take(m), resources: res.take(k), content: ids.take(ni*8), nc:, nr:, ni:)
+	return size==expected.len and gd_match(src: dst.as_slice(), pat: expected, at: 0)
+
+fn gr_check_lookup(row: Slice[u8]) -> bool:
+	let end=row.read_u64_le(0)
+	let every=row.read_u64_le(8)
+	let count=row.read_u32_le(16)
+	var state=gr_validation(start: 0, end:, every:, bounded: true)
+	var ticks: FixedArray[u64, 32]=fixed_new()
+	for i in 0..<count:
+		let at=24+40*i
+		let tick=row.read_u64_le(at)
+		ticks[i]=tick
+		state=gr_validate_record(state:, tick:, every:, frames: row[at+8]!=0, hashed: row[at+16]!=0, emitted: row[at+24]!=0, chain: row.read_u64_le(at+32))
+	let keys=ticks.as_slice()
+	if not gr_ordered(keys.take(count)): return false
+	if gr_validate_end(state:, end:, every:, pending: keys.take(0))!=0: return false
+	let n=as_u32(end)+1
+	for i in 0..<n:
+		var q=gr_lookup(count)
+		for step in 0..<33:
+			if q.more==0: break
+			q=gr_lookup_answer(state: q, wanted: as_u64(i), found: ticks[q.index])
+		if q.index!=row.read_u32_le(24+count*40+i*8): return false
+	return true

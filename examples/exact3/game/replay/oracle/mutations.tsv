@@ -59,3 +59,8 @@ cursor	state.request==1 and not stale_fault	state.request==2 and not stale_fault
 field	if fields[at-1]==0	if fields[at-1]!=0
 noted	if q.code==0 and kind==4 and note	if q.code==0 and kind==4 and not note
 supply	if index<counts[i]	if index<=counts[i]
+schema	if ni==0: return e	if ni==0: return d
+lookup	q.low=q.index+1	q.low=q.index
+lookup	if hashed: q.anchors=state.anchors+1	if hashed: q.anchors=state.anchors+2
+chain	q.code=923	q.code=922
+event	bits: ordinal)	bits: ordinal+1)

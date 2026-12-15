@@ -311,3 +311,14 @@ the cutpoints. wasm-ld then reported "undefined symbol: __multi3" for
 the test's checked product. The test loop already bounds its index by
 (end-start)/spacing, so the product fits. With the wrapping spelling the
 full 46 batches passed under Node as well as the three native arms.
+
+### Capsule
+
+K now selects frame names and tags, encodes FrameData around core events,
+assembles schema sections, handles sparse binary lookup, checks order and
+interval coverage, and controls verification and rewriting of chain facts.
+The bridge still owns the collection of Rust capsule objects, including
+the original bytes and saved simulations. A mutation dropping resource
+entries survived the first schema vector because Still had none. The
+legacy fixture game adds a nonempty resource section and refuses that
+same mutation. The five sparse probes cover gaps and missing endpoints.

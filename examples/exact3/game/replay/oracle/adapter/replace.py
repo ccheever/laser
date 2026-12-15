@@ -56,27 +56,11 @@ def apply(src):
             }
         }
 ''')
-    region('capsule','            let valid = crate::events','                return Err(refusal::invalid_frame', '''            if grbindings::ffi::gr_frame_validate(self.tick().0,self.tag() as u32,e.at.0,
-                crate::events::category(e) as u32).unwrap()!=0 {
-''')
-    region('capsule','        if h.hash_every == 0','        if self.records.windows', '''        match grbindings::ffi::gr_tick_range(h.start_tick.0,h.end_tick.0,h.hash_every).unwrap(){
-            915=>return Err(refusal::tick_range()),
-            916 if !crate::fault!(_options,IgnoreFoldBound)=>return Err(refusal::hash_ceiling()),
-            _=>{}
-        }
-''')
-    region('capsule','            let interval = (r.tick','        if self.pending.iter()', '''            if grbindings::ffi::gr_interval_facts(h.start_tick.0,r.tick.0,h.hash_every,
-                !r.frames.is_empty(),r.hash.is_some(),r.emitted.is_some(),r.chain).unwrap()!=0 {
-                return Err(refusal::interval_facts());
-            }
-            anchors+=u64::from(r.hash.is_some());
-        }
-''')
     region('codec','                        23 if r.hash.is_none()', '                        256..=511 =>', '''                        23=>r.hash=Some(data::decode(&p.bytes).map_err(malformed)?),
                         24=>r.emitted=Some(data::decode(&p.bytes).map_err(malformed)?),
                         25=>r.chain=data::decode(&p.bytes).map_err(malformed)?,
 ''')
-    region("capsule","use exact_game_data::{Data, Hasher, Writer};","use std::fmt;", "use exact_game_data::Writer;\n")
+    region("capsule","use exact_game_data::{Data, Hasher, Writer};","use std::fmt;", "use exact_game_data::{Data,Writer};\nuse grbindings::ffi as k;\n")
     def swap(module,old,new):
         path=src/(module+'.rs')
         data=path.read_text()
@@ -183,6 +167,10 @@ def apply(src):
         'if grbindings::ffi::gr_claim_start(sim.tick().0,!sim.holding().is_empty()).unwrap()!=0 {')
     def shim(name):
         return (type(src)('oracle/adapter')/(name+'.rs')).read_text()+'\n'
+    region('capsule','    pub(crate) fn tag(', '/// The longest interval', '}\n')
+    region('capsule','pub(crate) fn schema(', 'pub(crate) fn shapes(', shim('frame'))
+    capsule=src/'capsule.rs'
+    capsule.write_text(capsule.read_text().split('    pub(crate) fn record(')[0]+'}\n'+shim('capsule'))
     region('text','pub(crate) fn hex','fn parse<',shim('text'))
     region('text','    match len > MAX_CAPSULE_BYTES','\n}', '''    match grbindings::ffi::gr_text_room(w.as_bytes().len() as u64,payload as u64).unwrap(){
         0=>Ok(()),

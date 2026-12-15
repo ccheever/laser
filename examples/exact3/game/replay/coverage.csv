@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/replay/examples/replay_wasm.rs,96,example,complete,2,types.lsrk wasm.lsrk,K drives all nine exports. Host supplies fixture and Replay effects
-game/replay/src/capsule.rs,339,src,partial,2,capsule.lsrk,Digest and record chain. Interval and range checks. Rust owns records
+game/replay/src/capsule.rs,339,src,partial,2,capsule.lsrk,K lookup and frame wire and schema and ordered validation and folds. Rust owns capsule graph
 game/replay/src/cause.rs,186,src,complete,2,types.lsrk cause.lsrk,K selects rows and arguments and child conversions. Rust transports external enum fields and Display
 game/replay/src/codec.rs,390,src,partial,2,codec.lsrk,Part grammar and envelope. Rust materializes fields and saves
 game/replay/src/events.rs,463,src,partial,2,events.lsrk,Shared core wire walk and replay category. Metadata and text pending
