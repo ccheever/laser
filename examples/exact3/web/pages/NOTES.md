@@ -19,8 +19,9 @@ graphs are separate scratch libraries for the Rust experiment.
   facts. A header holds optional resource, mutation and URL handles
   followed by start and end of the sorted slot read range. Expression 0
   is the root. Slot i has initializer i+1 and a mutation handle plus
-  owner, persisted, written and router bits. The private K frame arena and cycle marks live for one proof.
-  Supply only the headers, reads, slots and location flag. The low result word is the stop code described in
+  owner, persisted, written and router bits. The private K frame arena and
+  cycle marks live for one proof. Supply only the headers, reads, slots
+  and location flag. The low result word is the stop code described in
   native_route.lsrk and the high word is its payload index.
 
 The linked harness now uses web_records_refusal and routespec's
@@ -33,6 +34,9 @@ the scratch build. The group has no new shared record requests.
 * web_pages_segments reads @static and the borrowed pages_args value.
   A nonnegative return publishes that many packed spans (length above
   offset). -1 means too little scratch and -2 means no usable list.
+* web_pages_prepend takes the canonical old array, packed URLs, the first
+  index, cold and independent flags and the output buffer. K regenerates
+  each consecutive filename and emits the entire prefix in reverse.
 * web_pages_frontier owns a five-word queue cursor. A return of 1
   asks for a boot at state[1], 2 asks for admission at state[2], and
   0 ends the walk. Echo state[4] on completion. The engine provider

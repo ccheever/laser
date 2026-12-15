@@ -31,7 +31,7 @@ omit the common `web_pages_` prefix unless they start with `web_` or
 | helper, patch_end, simple_patch | web_head_emit, patch_end, patch | K holds the helper bytes, chooses the patch and requires one hook. Rust supplies the resource-quoted title and maps the static patch string. |
 | DEFAULT_LIMIT, MAX_LIMIT, parse_closure_limit | WEB_PAGES_DEFAULT, WEB_PAGES_MAX, limit | K validates and narrows. Rust retains constants for the crate interface. |
 | KnownUrls, new, with_limit | known, entry, admit, overflow | Rust allocates bytes and offsets and supplies initial exclusion flags. K checks membership and credit and commits the bytes, sentinel and concrete count together. |
-| populate_cold_urls, entry_documents, cold_documents | populate, query_free, frontier, cold, enumerate, admit, file, path_head, row, prepend | K schedules boots and admissions, checks dependencies, strips fragments, orders targets and writes the reverse prefix. Rust performs boots, traverses views, validates addresses and owns typed documents. |
+| populate_cold_urls, entry_documents, cold_documents | populate, query_free, frontier, cold, enumerate, admit, file, path_head, row, prepend | K schedules boots and admissions, checks dependencies, strips fragments, orders targets and writes the reverse prefix directly from URL spans. Rust performs boots, traverses views, validates addresses and owns typed documents. |
 | apply_statuses | statuses, status_map | K matches file keys to status indexes, skips redirects and selects the 404 entry. Rust edits and serializes serde_json::Value rows. |
 
 | Rust item in native_route | K operation | State and outstanding work |
@@ -82,23 +82,23 @@ unset. Full Cargo runs disable networking, including loopback.
 
 ## Scaffolding
 
-The six top-level K files total 967 lines. Excluded from that total are
+The six top-level K files total 975 lines. Excluded from that total are
 the vendored modules, generated bindings, fixtures, vectors, logs and
 all of the following handwritten test and bridge code.
 
 | Location | Lines |
 |---|---:|
-| oracle/adapter Rust | 1,153 |
+| oracle/adapter Rust | 1,157 |
 | oracle/adapter installer and embedded templates | 148 |
 | oracle Rust drivers and observer fragments | 483 |
 | oracle Python drivers | 920 |
-| oracle private K tests | 426 |
+| oracle private K tests | 432 |
 | Node Wasm runner | 15 |
 | check.sh and mutation script | 19 |
-| repro K and Python | 23 and 14 |
+| repro K and Python | 29 and 14 |
 
 The assembled scratch head, native_route, static_pages and pages_bridge
-files contain 1,867 Rust lines including 285 original module-test lines.
+files contain 1,871 Rust lines including 285 original module-test lines.
 That count overlaps the adapter above and includes retained source
 intervals named in the installer. The records and routespec bridges add 288
 and 166 lines respectively. The isolated location experiment uses the

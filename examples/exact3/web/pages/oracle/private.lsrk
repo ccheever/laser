@@ -38,6 +38,8 @@ pub fn test_web_pages_redirect() -> bool:
 	if web_pages_redirect(pattern: b"/abc", edit dst: buf.as_mut_slice().take_mut(9))!= -1: return false
 	if web_pages_redirect(pattern: b"\xff", edit dst: buf.as_mut_slice())!= -2: return false
 	if web_pages_host(present: true, value: b"exact-path")!=1: return false
+	if web_pages_host(present: true, value: b"\xff")!= -2: return false
+	if web_pages_host(present: false, value: b"\xff")!=0: return false
 	if web_pages_host(present: true, value: b"patterns")!=0: return false
 	if web_pages_host(present: true, value: b"")!= -3: return false
 	return web_pages_host(present: false, value: b"")==0
