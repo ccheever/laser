@@ -1,5 +1,5 @@
 from "shared.lsrk" import DtSize
-from "generator.lsrk" import dt_size_row_add, dt_size_row_find, dt_size_row_set, dt_size_row_default, DtGenState, dt_gen_row_add, dt_gen_row_find, dt_gen_row_set, DtGenTy, dt_gen_ty_add, dt_gen_ty_find, dt_gen_ty_set, dt_gen_ty_persistable, dt_gen_ty_needs_list, DtGenEnv, dt_gen_env_add, dt_gen_env_find, dt_gen_env_set, DtGenFn, dt_gen_fn_add, dt_gen_fn_find, dt_gen_fn_set, DtGenShape, dt_gen_shape_add, dt_gen_shape_find, dt_gen_shape_set, DtGenAction, dt_gen_action_add, dt_gen_action_find, dt_gen_action_set, DtGenRoot, dt_gen_root_add, dt_gen_root_find, dt_gen_root_set, DtGenTargets, dt_gen_targets_add, dt_gen_targets_find, dt_gen_targets_set, DtGenWrites, dt_gen_writes_add, dt_gen_writes_find, dt_gen_writes_set, DtGenSends, dt_gen_sends_add, dt_gen_sends_find, dt_gen_sends_set, DtGenWriteSet, dt_gen_write_set_put, dt_gen_write_set_find
+from "generator.lsrk" import dt_size_row_add, dt_size_row_find, dt_size_row_set, dt_size_row_default, DtGenState, dt_gen_row_add, dt_gen_row_find, dt_gen_row_set, DtGenTy, dt_gen_ty_add, dt_gen_ty_find, dt_gen_ty_set, dt_gen_ty_persistable, dt_gen_ty_needs_list, DtGenEnv, dt_gen_env_add, dt_gen_env_find, dt_gen_env_set, DtGenFn, dt_gen_fn_add, dt_gen_fn_find, dt_gen_fn_set, DtGenShape, dt_gen_shape_add, dt_gen_shape_find, dt_gen_shape_set, DtGenAction, dt_gen_action_add, dt_gen_action_find, dt_gen_action_set, DtGenRoot, dt_gen_root_add, dt_gen_root_find, dt_gen_root_set, DtGenTargets, dt_gen_targets_add, dt_gen_targets_find, dt_gen_targets_set, DtGenWrites, dt_gen_writes_add, dt_gen_writes_find, dt_gen_writes_set, DtGenSends, dt_gen_sends_add, dt_gen_sends_find, dt_gen_sends_set, DtGenWriteSet, dt_gen_write_set_put, dt_gen_write_set_find, DtGenMutation, dt_gen_mutation_add, dt_gen_mutation_find, dt_gen_mutation_set
 
 pub fn test_dt_size_row_rows() -> u32:
 	facets no_gc, fuel
@@ -299,4 +299,28 @@ pub fn test_dt_gen_write_set_rows() -> u32:
 	if dt_gen_write_set_put(edit rows:, value: item, limit: 2)!=1 or rows.len!=2: return 7
 	if rows.at(1).slots!=item.slots: return 8
 
+	return 0
+
+pub fn test_dt_gen_mutation_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtGenMutation]=arena_new(0)
+	let item=DtGenMutation(name: 5, source: 6, args: 7, queue: 1)
+	if dt_gen_mutation_find(rows:, name: item.name, start: 0)!=0xffffffff: return 1
+	if dt_gen_mutation_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_gen_mutation_add(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.name=103
+	if dt_gen_mutation_add(edit rows:, value: other, limit: 2)!=1: return 4
+	if dt_gen_mutation_find(rows:, name: item.name, start: 1)!=0xffffffff: return 5
+	if dt_gen_mutation_find(rows:, name: other.name, start: 0)!=1: return 6
+	if dt_gen_mutation_add(edit rows:, value: other, limit: 2)!=0xffffffff or rows.len!=2: return 7
+	if not dt_gen_mutation_set(edit rows:, id: 1, value: item): return 8
+	if dt_gen_mutation_find(rows:, name: item.name, start: 1)!=1: return 9
+	if dt_gen_mutation_find(rows:, name: item.name, start: 0)!=0: return 10
+	if rows.at(1).args!=item.args: return 11
+
+	var bad0=item
+	bad0.queue=2
+	if dt_gen_mutation_add(edit rows:, value: bad0, limit: 3)!=0xffffffff: return 30
+	if dt_gen_mutation_set(edit rows:, id: 0, value: bad0): return 31
 	return 0

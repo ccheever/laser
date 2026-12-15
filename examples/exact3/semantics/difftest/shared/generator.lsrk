@@ -366,3 +366,32 @@ pub fn dt_gen_write_set_put(edit rows: Arena[DtGenWriteSet], value: DtGenWriteSe
 		rows[count-j]=prev
 	rows[at]=value
 	return at
+
+// gen::Mutation. Keep the slot, source name, argument types and queue permission.
+pub record DtGenMutation:
+	name: u32
+	source: u32
+	args: u32
+	queue: u8
+
+pub fn dt_gen_mutation_find(rows: Arena[DtGenMutation], name: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.name==name: return i
+	return 0xffffffff
+
+pub fn dt_gen_mutation_add(edit rows: Arena[DtGenMutation], value: DtGenMutation, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	if value.queue>1: return 0xffffffff
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_gen_mutation_set(edit rows: Arena[DtGenMutation], id: u32, value: DtGenMutation) -> bool:
+	requires id<rows.len
+	if value.queue>1: return false
+	rows[id]=value
+	return true
