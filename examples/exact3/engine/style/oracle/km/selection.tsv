@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+selection.lsrk	5	1	state.len<3	false	SURVIVED	5	if state.len<3: return 9
+selection.lsrk	6	1	state[0]==0	true	refused	5	if state[0]==0:
+selection.lsrk	8	1	!=	==	refused	5	if result!=0:
+selection.lsrk	9	1	!=	==	refused	5	if result!=1 or not (number>=0.0 and number<u32_to_f64(count)): return 3
+selection.lsrk	9	1	and	or	SURVIVED	5	if result!=1 or not (number>=0.0 and number<u32_to_f64(count)): return 3
+selection.lsrk	9	1	result!=1 or not (number>=0.0 and number<u32_to_f64(count))	true	refused	6	if result!=1 or not (number>=0.0 and number<u32_to_f64(count)): return 3
+selection.lsrk	9	1	not	(removed)	refused	6	if result!=1 or not (number>=0.0 and number<u32_to_f64(count)): return 3
+selection.lsrk	11	1	u32_to_f64(winner)!=number	true	refused	5	if u32_to_f64(winner)!=number: return 3
+selection.lsrk	17	1	!=	==	refused	6	if result!=2 and result!=3: return 5
+selection.lsrk	23	1	==	!=	refused	6	if state[0]==1:
+selection.lsrk	26	1	state[2]<=state[1]	false	refused	6	else if state[2]<=state[1]:
+selection.lsrk	32	1	<	<=	refused	7	if state[2]<inputs: return 2
+selection.lsrk	32	1	state[2]<inputs	false	refused	5	if state[2]<inputs: return 2
+selection.lsrk	37	1	or	and	SURVIVED	6	if a==0 or b[t[a]]!=91 or t[a+2]!=a+12 or pair.len<2: return false
+selection.lsrk	37	1	!=	==	refused	7	if a==0 or b[t[a]]!=91 or t[a+2]!=a+12 or pair.len<2: return false
+selection.lsrk	37	1	a==0 or b[t[a]]!=91 or t[a+2]!=a+12 or pair.len<2	false	SURVIVED	6	if a==0 or b[t[a]]!=91 or t[a+2]!=a+12 or pair.len<2: return false
+selection.lsrk	37	1	!=	==	refused	6	if a==0 or b[t[a]]!=91 or t[a+2]!=a+12 or pair.len<2: return false
+selection.lsrk	40	1	>	>=	SURVIVED	6	if offset>4294967295 or size>4294967295: return false
+selection.lsrk	50	1	==	!=	refused	4	if op==7 and arg<seen.len and seen[arg]==0:
+selection.lsrk	50	1	==	!=	refused	7	if op==7 and arg<seen.len and seen[arg]==0:
+selection.lsrk	55	1	==	!=	refused	5	if op==8 or op==43 or op==45 or op==50 or op==53 or (op>=56 and op<=60): return 2
+selection.lsrk	55	1	==	!=	refused	6	if op==8 or op==43 or op==45 or op==50 or op==53 or (op>=56 and op<=60): return 2
+selection.lsrk	56	1	==	!=	refused	5	if op==44 or op==51 or op==52: return 3
+selection.lsrk	56	1	==	!=	refused	6	if op==44 or op==51 or op==52: return 3
+selection.lsrk	56	1	==	!=	refused	7	if op==44 or op==51 or op==52: return 3
+selection.lsrk	77	1	cmp==0	true	refused	5	if cmp==0:
+selection.lsrk	99	1	state.len<9	true	refused	5	if state.len<9: return 9
+selection.lsrk	99	1	state.len<9	false	SURVIVED	6	if state.len<9: return 9
+selection.lsrk	100	1	==	!=	refused	4	if event==10:
+selection.lsrk	100	1	event==10	true	refused	6	if event==10:
+selection.lsrk	101	1	false	true	refused	6	let row=es_lookup(b:, t:, key:, token: false)
+selection.lsrk	102	1	row==0	true	refused	5	if row==0: return 10
+selection.lsrk	108	1	event==13	false	refused	6	if event==13:
+selection.lsrk	112	1	!=	==	refused	5	if event!=2 and event!=3: return 8
+selection.lsrk	112	1	event!=2 and event!=3	false	refused	5	if event!=2 and event!=3: return 8
+selection.lsrk	114	1	==	!=	refused	5	if state[7]==0: return 11+event
+selection.lsrk	122	1	event!=11	true	refused	4	if event!=11:
+selection.lsrk	125	1	==	!=	refused	7	if action==1:
+selection.lsrk	127	1	action==2	false	refused	6	else if action==2:
+selection.lsrk	131	1	and	or	SURVIVED	6	if name!=0 and b[t[name]]==34: state[7]=name

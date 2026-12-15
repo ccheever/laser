@@ -3,13 +3,13 @@ import shutil,re,os
 def copy_workspace(rust,w,run):
     # The output directory may itself sit inside the reference checkout.
     if w.exists(): return
-    if os.uname().sysname=='Darwin' and rust not in w.parents and not (rust/'target').exists():
-        run('cp','-cR',rust,w)
-    else:
-        shutil.copytree(rust,w,symlinks=True,ignore=shutil.ignore_patterns('target','.git'))
+    def ignore(root, names):
+        return [name for name in names if name in ('target','.git')
+                or (Path(root)/name).resolve()==Path(os.environ['CARGO_TARGET_DIR'])]
+    shutil.copytree(rust,w,symlinks=True,ignore=ignore)
 def link(d,run):
-    run('clang','-O3','-std=c11','-ffp-contract=off','-fstack-usage','-c',d/'port.c','-o',d/'port.o')
-    run('llvm-ar','rcsD',d/'libport.a',d/'port.o')
+    run('clang','-O3','-fPIC','-std=c11','-ffp-contract=off','-fstack-usage','-c',d/'port.c','-o',d/'port.o')
+    run(os.environ.get('AR','ar'),'rcs',d/'libport.a',d/'port.o')
 def integrate(d,rust,rel,pkg,dependent,run):
     w=d/'workspace'
     copy_workspace(rust,w,run)
@@ -54,5 +54,5 @@ def cost_inputs(d,rust,rel,pkg,run):
         finally:
             companion.unlink()
     assert answers[0]==answers[1], 'cost input counter divergence'
-    Path('oracle/cost_vectors.txt').write_text('\n'.join(answers[0])+'\n')
+    assert Path('oracle/cost_vectors.txt').read_text()=='\n'.join(answers[0])+'\n', 'counter vectors changed'
     return len(answers[0])

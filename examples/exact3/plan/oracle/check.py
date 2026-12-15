@@ -8,6 +8,7 @@ from pathlib import Path
 import platform
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -25,6 +26,30 @@ evidence = dict(exact3_pin=(pins/'exact3-pin').read_text().strip(),
                 host=platform.platform(), rustc=env['PLAN_TOOLCHAIN'], rungs={str(i): [] for i in range(1, 4)},
                 files={}, ok=False)
 receipt = src/'evidence.json'
+
+def tool_digest():
+    return hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest()
+
+def input_digest():
+    # A merge may land while a long writer replay is running. Do not
+    # associate its new coverage ledger with tests from the older sources.
+    digest = hashlib.sha256()
+    folders = ['oracle','generated','vendor',*groups.landed()]
+    paths = list(src.glob('*.lsrk'))+[src/'check.sh',src/'coverage.csv']
+    for folder in folders:
+        paths.extend(p for p in (src/folder).rglob('*') if p.is_file()
+                     and p.name!='evidence.json' and p.suffix not in ('.md','.pyc'))
+    for path in sorted(paths):
+        digest.update(str(path.relative_to(src)).encode()+b'\0')
+        digest.update(hashlib.sha256(path.read_bytes()).digest())
+    return digest.hexdigest()
+
+def publish(path, text):
+    with tempfile.NamedTemporaryFile('w',dir=path.parent,delete=False) as f:
+        f.write(text)
+    candidate=Path(f.name)
+    candidate.chmod(0o644)
+    candidate.replace(path)
 
 def run(rung, *cmd, cwd=work, output=None):
     cmd = list(map(str, cmd))
@@ -180,6 +205,7 @@ def combined():
     return results
 
 def fixtures():
+    pinned=json.loads((oracle/'fixture_hashes.json').read_text())
     run(0,'python3',oracle/'format_inputs.py',output='format-inputs.log')
     rows=json.loads((work/'format-inputs/report.json').read_text())
     for name,accepted,refused in [('query',3,9),('list_maxima',5,3),('format',32,1900),
@@ -200,7 +226,6 @@ def fixtures():
     blocks=json.loads(report)
     assert blocks['total']==251 and blocks['distinct']==32
     assert blocks['counts']==dict(DIGEST=235,ORIGIN_ORDER_DIGEST=3,SERVED_DIGEST=9,SERVED_EXTENDED_DIGEST=4)
-    pinned=json.loads((oracle/'fixture_hashes.json').read_text())
     assert pinned['exact3_pin']==evidence['exact3_pin']
     assert rows.keys()==pinned['fixtures'].keys()
     for group in pinned['fixtures']:
@@ -219,6 +244,8 @@ def fixtures():
     assert evidence['rungs']['2'][-1]['passed']==blocks['distinct']
 
 def main():
+    initial=input_digest()
+    evidence['compiler_sha256']=tool_digest()
     results=combined()
     run(2,'bash',oracle/'harvest.sh',work,output='harvest.log')
     evidence['vectors_sha256'] = {p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(work.glob('*.bin'))}
@@ -274,8 +301,9 @@ def main():
         generated.append(dict(name=name,bytes=actual[0].stat().st_size,
                               sha256=hashlib.sha256(actual[0].read_bytes()).hexdigest()))
     evidence['adapter']['generated']=generated
-    groups.aggregate(results,evidence['files'])
-    with (src/'coverage.csv').open() as f:
+    staged = work/'coverage.csv'
+    groups.aggregate(results,evidence['files'],staged)
+    with staged.open() as f:
         rows = list(csv.DictReader(f))
     assert len({r['rust_path'] for r in rows}) == len(rows) == 41
     for row in rows:
@@ -283,18 +311,35 @@ def main():
         assert len((rust/path).read_bytes().split(b'\n')) == int(row['rust_lines'])
         assert int(row['rung']) == evidence['files'].get(path, 0), path
     assert evidence['compiler_pin'] == (pins/'compiler-pin').read_text().strip(), 'Compiler changed during run'
+    assert tool_digest()==evidence['compiler_sha256'], 'Compiler binary changed during run'
+    assert initial==input_digest(), 'Sources changed during run'
+    publish(src/'coverage.csv',staged.read_text())
+    publish(src/'envelopes/evidence.json',json.dumps(results['envelopes']['evidence'],indent=2)+'\n')
     evidence['ok'] = True
 
 if sys.argv[1:] == ['bench']:
     bench()
-elif sys.argv[1:] == ['fixtures']:
+elif sys.argv[1:] == ['damaged']:
+    sys.exit(subprocess.call([sys.executable,oracle/'damaged.py'],cwd=work))
+elif sys.argv[1:] in (['fixtures'], ['builder']):
+    # The probes link the top-level release rlib explicitly. Cargo test
+    # alone can leave it absent in a clean target directory.
+    run(0,'cargo','build','--offline','--locked','--release','-p','exact-plan',cwd=rust)
     run(0,'cargo','test','--offline','--locked','--release','-p','exact-plan','--no-run',cwd=rust)
-    fixtures()
-    print(evidence['fixture_harvest'])
+    if sys.argv[1]=='builder':
+        print(run(0,'python3',oracle/'format_inputs.py','builder',output='builder-inputs.log'))
+    else:
+        fixtures()
+        print(evidence['fixture_harvest'])
 elif len(sys.argv) == 1:
     try:
         main()
     finally:
-        receipt.write_text(json.dumps(evidence,indent=2)+'\n')
+        report=json.dumps(evidence,indent=2)+'\n'
+        (work/'evidence.json').write_text(report)
+        if evidence['ok']:
+            publish(receipt,report)
+        else:
+            print('Failed run retained in',work/'evidence.json',flush=True)
 else:
-    raise SystemExit('usage: ./check.sh [bench|build|fixtures]')
+    raise SystemExit('usage: ./check.sh [bench|build|fixtures|builder|damaged]')

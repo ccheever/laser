@@ -13,9 +13,7 @@ fn gh_copy(edit b: Slice[u8], pos: u32, src: Slice[u8]) -> unit:
 fn gh_eq(a, b: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	if a.len!=b.len: return false
-	for i in 0..<a.len:
-		if a[i]!=b[i]: return false
-	return true
+	return a.eq_at(0, b)
 
 fn gh_utf8(s: Slice[u8]) -> bool:
 	facets no_gc

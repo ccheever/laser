@@ -30,6 +30,8 @@ pub fn vectors() {
         keepers: 1,
     };
     let cat = catalogue::write(2, [0, 0], &[entry], &[]);
+    crate::picture::kept::<false>(cat.clone(), digest, image.clone());
+    crate::picture::kept::<true>(cat.clone(), digest, image.clone());
     println!("pub fn test_asset_bytes() -> bool:\n\tvar image: FixedArray[u8,{}]=fixed_new()\n\tvar cat: FixedArray[u8,{}]=fixed_new()",image.len(),cat.len());
     println!(
         "\tif gt_pixels(edit dst: image.as_mut_slice())!={}: return false",

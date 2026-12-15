@@ -301,3 +301,25 @@ After refreshing layout/graph the join failed with
 la_graph_grow_queue had left its new public export annotation behind.
 Selecting the entire declaration boundary fixed the join without edits
 to the vendor files.
+
+## Flow limitations
+
+The native item store has byte, row, open-box and UTF-16 tables plus
+the real layout drain. The current typed Rust API still returns borrowed
+str, slices, iterators and cloned payloads. The adapter retains those
+Rust projections and the typed open stack. Full replacement needs the
+typed consumers of the other groups. The layout publication experiment
+transfers normalized bytes to the unmodified layout/api/text paragraph
+implementation. The integrated result still uses Rust ShapeParagraph
+and compact optional side tables. No group requests were open at
+ff3c572c6.
+
+The first flow test run let the leading-only collapse mutation pass. A
+supplementary-width mutation also survived when the scalar ended the
+paragraph. Both now have distinguishing vectors. The combined suite
+then reported `AssertionError: normal_end` after items added a second
+UTF-8 check. Matching the full original guard restored the mutation.
+The first items staging attempt reported `ValueError: substring not
+found` on the append tail expression. The exact Rust syntax fixed it.
+Additional sampled mutation survivors and their disposition are in
+[research.md](research.md#mutation-sampling).

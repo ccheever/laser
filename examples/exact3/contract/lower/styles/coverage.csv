@@ -1,0 +1,9 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/lower/src/atoms.rs,265,src,partial,2,fields.lsrk,Field admission and scheme only. Rust owns declarations and bindings.
+contract/lower/src/atoms/style.rs,346,src,partial,2,words.lsrk,Unicode word ranges only. Rust owns units and paint.
+contract/lower/src/class.rs,437,src,partial,2,class.lsrk,Default axes only. Rust owns class lookup and row merging.
+contract/lower/src/decorations.rs,161,src,partial,2,fields.lsrk,Field admission only. Rust owns declarations and bindings.
+contract/lower/src/keyframes.rs,532,src,untouched,0,,styles
+contract/lower/src/shorthands.rs,1190,src,partial,2,words.lsrk shorthands.lsrk,"Row IDs, words, longhand names and trim admission. Rust owns expression and value expansion."
+contract/lower/src/states.rs,807,src,partial,1,states.lsrk,"Paint admission, refusals and state row names. Rust owns selection, folds and press scaling."
+contract/lower/src/type_tokens.rs,322,src,untouched,0,,styles

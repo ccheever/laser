@@ -10,3 +10,78 @@ pub fn test_cl_assets_short_axes() -> bool:
   var v: FixedArray[u32,3]=fixed_new()
   v[0]=27
   return cl_font_axes_read(s: b"", edit pairs: v.as_mut_slice())==4 and v[0]==27
+
+fn cl_assets_wav(s: Slice[u8], frames,rate,channels: u32, why,digest: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var info: FixedArray[u32,3]=fixed_new()
+  var dst: FixedArray[u8,128]=fixed_new()
+  let n=cl_declare_sounds(s:,edit wav: info.as_mut_slice(),edit dst: dst.as_mut_slice())
+  let text=dst.as_slice()
+  if n!=0: return n==why.len and text.eq_at(0,why)
+  return why.len==0 and info[0]==frames and info[1]==rate and info[2]==channels and digest.len==64 and text.eq_at(0,digest)
+
+fn cl_assets_path(s: Slice[u8], outside: bool, path: u32, why: Slice[u8], portable: bool) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,512]=fixed_new()
+  let n=cl_bundled_refusal(what: b"image source",s:,edit dst: dst.as_mut_slice())
+  let text=dst.as_slice()
+  if outside!=(cl_bundled_outside(s)!=0) or n!=why.len or not text.eq_at(0,why): return false
+  return path==cl_bundled_svg_path(s) and portable==plan_is_portable_asset_path(s)
+
+fn cl_assets_raster(s: Slice[u8], yes: bool) -> bool:
+  return cl_bundled_raster(s)==yes
+
+fn cl_assets_hint(name: Slice[u8], id: u32) -> bool:
+  facets no_gc, fuel
+  return as_u32(cl_images_hint(name))==id
+
+fn cl_assets_tag(tag,name,why: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var names: FixedArray[u8,64]=fixed_new()
+  var ends: FixedArray[u32,2]=fixed_new()
+  var dst: FixedArray[u8,128]=fixed_new()
+  var work: FixedArray[u32,3]=fixed_new()
+  ends[0]=cl_put(edit dst: names.as_mut_slice(),pos: 0,part: b"class")
+  ends[1]=cl_put(edit dst: names.as_mut_slice(),pos: 5,part: name)
+  let all=names.as_slice()
+  let i=cl_images_check_tag(tag:,names: all.take(ends[1]),ends: ends.as_slice(),edit work: work.as_mut_slice(),edit dst: dst.as_mut_slice())
+  let text=dst.as_slice()
+  if why.len==0 and i!=0: return false
+  if why.len!=0 and i!=2: return false
+  if cl_same(a: tag,b: b"image"):
+    if work[0]!=0: return false
+  else if work[0]!=2 or work[1]>6:
+    return false
+  return work[2]==why.len and text.eq_at(0,why)
+
+fn cl_assets_value(prop,allowed,raw,expr,why: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var ends: FixedArray[u32,4]=fixed_new()
+  var dst: FixedArray[u8,256]=fixed_new()
+  let count=raw.len/4
+  for i in 0..<count: ends[i]=raw.read_u32_le(i*4)
+  let rows=ends.as_slice()
+  let n=cl_images_check_value(prop:,allowed:,ends: rows.take(count),expr:,edit dst: dst.as_mut_slice())
+  let text=dst.as_slice()
+  return n==why.len and text.eq_at(0,why)
+
+fn cl_assets_color(s,raw,want: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var attrs: FixedArray[u32,24]=fixed_new()
+  var result: FixedArray[u32,16]=fixed_new()
+  let count=raw.len/4
+  for i in 0..<count: attrs[i]=raw.read_u32_le(i*4)
+  let rows=attrs.as_slice()
+  let n=cl_declare_color_profiles(text: s,attrs: rows.take(count),edit result: result.as_mut_slice())
+  let size=want.len/4
+  if n!=size-2: return false
+  for j in 0..<size:
+    if result[j]!=want.read_u32_le(j*4): return false
+  return true
+
+fn cl_assets_colorerr(attr: Slice[u8], missing: bool, why: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,384]=fixed_new()
+  let n=cl_color_profile_error(profile: b"--brand",attr:,missing:,edit dst: dst.as_mut_slice())
+  let text=dst.as_slice()
+  return n==why.len and text.eq_at(0,why)

@@ -1,0 +1,29 @@
+file	line	class	was	became	result	seconds	source
+buffer.lsrk	111	1	not	(removed)	refused	5	if not (x>v_idp_zero): return 0
+buffer.lsrk	122	1	>=	>	refused	8	if r<=v_idp_zero or b<=v_idp_zero or l>=idp_float(width) or t>=idp_float(height): return 1
+buffer.lsrk	124	1	true	false	refused	6	let y=idp_edge(x: t-v_idp_half, limit: height, ceil: true)
+buffer.lsrk	163	1	==	!=	refused	6	if extent==2:
+descriptors.lsrk	63	1	op==10	false	refused	5	if op==10:
+descriptors.lsrk	68	1	==	!=	refused	5	if op==11:
+descriptors.lsrk	92	1	op==15	false	refused	5	if op==15:
+descriptors.lsrk	193	1	==	!=	refused	5	if op==32:
+encoding.lsrk	26	1	==	!=	refused	5	if e.tag==4:
+encoding.lsrk	29	1	==	!=	refused	7	if e.tag==6 or e.tag==9: e.length=producer_size
+encoding.lsrk	29	1	e.tag==6 or e.tag==9	true	refused	6	if e.tag==6 or e.tag==9: e.length=producer_size
+encoding.lsrk	50	1	size.status==3	false	refused	7	if size.status==3:
+geometry.lsrk	77	1	or	and	refused	6	if e0<v_idp_zero or e1<v_idp_zero or e2<v_idp_zero: continue
+geometry.lsrk	77	1	<	<=	refused	6	if e0<v_idp_zero or e1<v_idp_zero or e2<v_idp_zero: continue
+geometry.lsrk	84	1	!=	==	refused	6	if mask.cutoff!=0:
+geometry.lsrk	90	1	as_u32(alpha.at(ty*mask.w+tx))<mask.cutoff	true	refused	7	if as_u32(alpha.at(ty*mask.w+tx))<mask.cutoff: continue
+gpu_frame.lsrk	25	1	n==0 or n>as_u64(dst.len)	true	refused	6	if n==0 or n>as_u64(dst.len): return 0
+gpu_frame.lsrk	29	1	!=	==	refused	6	if draws>as_u64(draws_end-16) or frame.read_u64_le(draws_end)!=as_u64(payload): return 0
+gpu_frame.lsrk	68	1	<	<=	refused	0	for i in 0..<16:
+gpu_frame.lsrk	106	1	masked	true	refused	8	if masked:
+scene.lsrk	3	1	==	!=	refused	7	if width==0 or height==0: return IdpError(tag: 11, a: as_u64(width), b: as_u64(height), c: 0, d: 0, offset: 0, length: 0)
+scene.lsrk	45	1	==	!=	refused	6	if rows.at(i+11)==0: view=base+%5
+scene.lsrk	72	1	!=	==	refused	7	if shader.len!=0 and shader.len!=32: return 0
+scene.lsrk	102	1	idp_owner_at(rows:, keys:, i: slot, kind:, a:, b:, key:)	true	refused	6	if idp_owner_at(rows:, keys:, i: slot, kind:, a:, b:, key:):
+table.lsrk	5	1	or	and	refused	5	if base==0 or capacity==0: return 0x100000000
+table.lsrk	32	1	!=	==	refused	6	if ranges.at(at+4)!=producer.len: continue
+table.lsrk	53	1	<	<=	refused	0	for j in 0..<n:
+table.lsrk	130	1	matched	true	refused	9	if matched: return IdpPredicate(request: 2, slot: previous.slot)

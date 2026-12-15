@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+build.lsrk	30	1	and	or	SURVIVED	7	if end<s.len and end>start and s[end-1]==13: stop-=1
+build.lsrk	35	1	and	or	refused	0	while j<stop and s[j]!=32 and s[j]!=123: j+=1
+build.lsrk	38	1	end==s.len	true	refused	7	if end==s.len: break
+build.lsrk	52	1	state==10	true	refused	7	if state==10: return 12
+build.lsrk	58	1	==	!=	refused	7	if name.len>0 and name[0]==46: return 0
+build.lsrk	58	1	and	or	SURVIVED	7	if name.len>0 and name[0]==46: return 0
+build.lsrk	59	1	and	or	SURVIVED	7	if name.len==6 and name.eq_at(0,b"target"): return 0
+build.lsrk	59	1	==	!=	refused	7	if name.len==6 and name.eq_at(0,b"target"): return 0
+build.lsrk	60	1	==	!=	SURVIVED	8	if kind==1 and cycle: return 0
+build.lsrk	68	1	state.len<9 or tail.len<64 or digest.len<32	true	refused	6	if state.len<9 or tail.len<64 or digest.len<32: return false
+build.lsrk	68	1	<	<=	refused	7	if state.len<9 or tail.len<64 or digest.len<32: return false
+build.lsrk	70	1	op==0	false	refused	6	if op==0:
+build.lsrk	79	1	<	<=	refused	0	for j in 0..<at:
+build.lsrk	81	1	op==2	true	refused	7	if op==2:
+build.lsrk	98	1	at==64	true	refused	8	if at==64:
+build.lsrk	105	1	at==64	false	refused	7	if at==64:
+build.lsrk	105	1	==	!=	refused	7	if at==64:
+build.lsrk	119	1	stage==0	true	refused	6	if stage==0: return 1
+build.lsrk	120	1	stage<=2 and not success	false	refused	7	if stage<=2 and not success: return 7
+build.lsrk	121	1	and	or	refused	7	if stage==3 and not success: return 8
+build.lsrk	121	1	stage==3 and not success	true	refused	7	if stage==3 and not success: return 8
+build.lsrk	122	1	not	(removed)	refused	8	if stage==5 and not success: return 9
+build.lsrk	122	1	and	or	refused	7	if stage==5 and not success: return 9
+build.lsrk	130	1	i==1	true	refused	7	if i==1: return style_write(edit dst:, p: 0, s: b"Cargo.lock")
+build.lsrk	132	1	i==3	true	SURVIVED	6	if i==3: return style_write(edit dst:, p: 0, s: b"config")
+build.lsrk	132	1	i==3	false	SURVIVED	6	if i==3: return style_write(edit dst:, p: 0, s: b"config")
+build.lsrk	133	1	i==4	true	SURVIVED	6	if i==4: return style_write(edit dst:, p: 0, s: b"config.toml")
+build.lsrk	140	1	i==0	false	SURVIVED	6	if i==0: return style_write(edit dst:, p: 0, s: b"cargo")
+build.lsrk	140	1	==	!=	refused	7	if i==0: return style_write(edit dst:, p: 0, s: b"cargo")
+build.lsrk	143	1	==	!=	refused	6	if i==3: return style_write(edit dst:, p: 0, s: b"--quiet")
+build.lsrk	149	1	not drawing	true	refused	7	if not drawing: n+=2
+build.lsrk	149	1	not drawing	false	refused	7	if not drawing: n+=2
+build.lsrk	150	1	==	!=	refused	6	if n==7: return style_write(edit dst:, p: 0, s: b"--manifest-path")
+build.lsrk	151	1	==	!=	refused	8	if n==8: return 1
+build.lsrk	152	1	==	!=	refused	7	if n==9: return style_write(edit dst:, p: 0, s: b"--target-dir")
+build.lsrk	153	1	==	!=	refused	6	if n==10: return 2
+build.lsrk	155	1	==	!=	SURVIVED	6	if n==12: return 4
+build.lsrk	162	1	error==0	true	refused	7	if error==0: return 1
+build.lsrk	163	1	error==1 or error==2	true	refused	6	if error==1 or error==2: return 0
+build.lsrk	163	1	==	!=	refused	6	if error==1 or error==2: return 0

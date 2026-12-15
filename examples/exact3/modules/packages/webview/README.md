@@ -58,40 +58,59 @@ does not replace a Swift, Kotlin or browser implementation.
 
 ## Verification
 
-Run in this directory with the lane environment sourced. For a standalone
-checkout set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR and
-RUST_TREE. Supply the exact compiler and reference revisions in LASER_PIN
-and EXACT3_PIN or supply KPORT with compiler-pin and exact3-pin files.
-Use the reference toolchain 1.100.1. All writes to the copied workspace
-and compiler output go under CARGO_TARGET_DIR or LASER_CACHE_DIR.
+Run from this directory with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR
+and CARGO_TARGET_DIR set. The full check and benchmark take RUST_TREE
+and RUSTUP_TOOLCHAIN=1.100.1. Use absolute paths in the environment so
+the copies under the build directory use the same tools. For a compiler
+or Exact3 snapshot outside Git, supply LASER_PIN or EXACT3_PIN, or a
+KPORT directory with compiler-pin and exact3-pin. For Git builds the
+runner resolves the revision with git rev-parse at the binary or source
+tree. It records the executable hash and actual rustc version.
 
-* `./check.sh` rebuilds K, harvests and replays Rust vectors, runs the
-  three Laser arms, checks each targeted mutation against its named
-  vector, verifies both targets with Lean, executes the Wasm tests in Node
-  and tests both Cargo packages. It writes `evidence.json`. The scratch
-  copy contains all three adapter modules instead of their originals.
-  The original test sources stay byte-identical.
-* `./check.sh bench` samples four iOS resource decisions per batch using
-  optimized builds. Seven alternating pairs record elapsed nanoseconds
-  and peak process RSS in `oracle/baseline.json` on Linux.
-* `./check.sh survey` runs the slower separate kmutate survey with seed
-  1, up to 40 edits per local source, in scratch. It requires kmutate on
-  PATH. Each single edit runs the committed vectors and private checks
-  in a Lean-checked native development build. The command checks any
-  survivors against `mutation-survivors.tsv` and records counts in
-  `oracle/survey.json`.
+All generated files below go under `$CARGO_TARGET_DIR/wv`. The files
+in this checkout are recorded results. Validation leaves them unchanged.
+Each command needs its own build directory if run concurrently with
+another copy of the same command.
 
-Scaffolding totals 1,826 lines in check.sh and the oracle harness
-(Rust, Python, JS and private K), plus 1,343 lines in the three Rust
-adapter modules. These figures exclude generated bindings, vendored
-helpers, mutation data, recorded vectors and reports. The ten local
-implementation files total 933 lines of K.
+* `./check.sh` compares fresh answers from the original Rust package
+  against `oracle/vectors.txt` before testing. It runs optimized native,
+  ASan/UBSan and Pilot, checks targeted mutations, verifies native64 and
+  wasm32 with Lean and executes Wasm in Node. For the integration replay
+  a generated binding logs each native call after it returns. The harness
+  requires every direct WebView binding to be called. K invokes wv_css
+  inside wv_style. It then restores uninstrumented bindings for both Cargo
+  suites. The copied crate uses all three adapter modules in place of
+  the original implementations. The runner records commands, counts, pins, hashes and
+  observed entry points in `evidence.json`.
+* `env -u RUST_TREE ./check.sh k` uses only the K sources, committed
+  answers and private K tests. The Rust toolchain can supply the Wasm
+  linker if wasm-ld is absent. Output goes to `standalone/evidence.json`.
+* `./check.sh bench` times seven alternating pairs of 100,000 batches
+  of four iOS resource decisions per arm. It writes `timing/baseline.json`.
+  Peak RSS comes from GNU time on Linux and BSD time on macOS. Both
+  report fields are in bytes after conversion. TIME_BIN can name the tool.
+* `./check.sh survey` runs kmutate from PATH with seed 1 and up to 40
+  edits per local K file. Each isolated copy replays the committed
+  answers and private tests in a Lean-checked native development build.
+  The survivor set must match `mutation-survivors.tsv`. Per-file tables
+  and `survey.json` are under `survey/`. WV_SHELL_ENV optionally names a
+  shell environment file for child shells.
 
-The adapter retains the original Rust types, constants, trait signatures
-and derives. Rust projects typed values into frames, including compact
-JSON supplied by serde_json. The compact scanner and edits belong to K.
-Only pass state previously published by K, complete typed frames and
-nonaliasing output space. Sessions and individual buffers must fit u32.
-Rebuilding a session can copy its entire image on one update. Borrowed
-Rust projections and the old image can coexist with the new image.
-Storage exhaustion in the Rust allocator is outside the K retry contract.
+The harness and check.sh total 2,091 lines (Rust, Python, JS, private K
+and shell). The three Rust adapter modules add 1,361 lines. These counts
+exclude generated bindings, vendored helpers, mutation data, recorded
+vectors and reports. The ten local implementation files total 948 lines
+of K. Only original Rust lines count toward coverage.
+
+The adapter retains Rust types, constants, trait signatures and derives.
+Rust projects typed values into frames, including compact JSON supplied
+by serde_json. K scans and edits the projected JSON. Pass previously
+published state, complete typed frames and disjoint output space.
+The frame format reserves u32::MAX. K checks requested loan sizes before
+allocation and the generated ABI checks incoming slice lengths. The
+signed Android result reserves a bit for errors, limiting a nonce to
+2,147,483,623 bytes. Private tests check these boundaries via scalar
+counts without allocating gigabytes. Rebuilding a session can copy its
+entire image on one update. Borrowed Rust projections and the old image
+can coexist with the new image. Rust allocator exhaustion is outside the
+retry contract.

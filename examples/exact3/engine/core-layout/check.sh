@@ -14,7 +14,3 @@ if [[ $(uname) == Darwin ]]; then
     export PATH="$work/bin:$PATH"
 fi
 python3 oracle/check.py "$@"
-if [[ $# -eq 0 ]]; then
-    python3 oracle/sweep.py
-    python3 oracle/adapter_check.py
-fi

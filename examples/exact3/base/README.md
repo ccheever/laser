@@ -1,22 +1,24 @@
 # Shared Exact3 foundations
 
-Use [snapshot 004](snapshot/004/INDEX.md) for the thirteen executable
-base modules. Start with [JSON.md](JSON.md) for the pull reader,
+Use [snapshot 005](snapshot/005/INDEX.md) for 17 executable base
+modules, [scalar math](libm/README.md) and [TOML](toml/README.md). Start with [JSON.md](JSON.md) for the pull reader,
 writers and serde derives. [ADOPT.md](ADOPT.md) gives exact replacement
 calls and compatibility limits. [DUPLICATES.md](DUPLICATES.md) ranks
 local copies and [EXTERNAL.md](EXTERNAL.md) tracks external dependencies
 at the earlier survey pin.
 
-Snapshots [003](snapshot/003/INDEX.md), [002](snapshot/002/INDEX.md)
+Snapshots [004](snapshot/004/INDEX.md), [003](snapshot/003/INDEX.md), [002](snapshot/002/INDEX.md)
 and [001](snapshot/001/INDEX.md) remain unchanged. Copy each needed file
 and its dependencies from one snapshot to vendor/base/ and record the
 number. Include fields.lsrk with number, vector, cursor or json. Pull
-needs text and radix. Ignore needs radix. JSON needs pull, text, radix,
+needs text and radix. Ignore and ascii need radix. JSON needs pull, text, radix,
 number and fields. Imports resolve relative to the same directory.
 
-The libm and TOML directories on the integration branch at a4758abd
-contain plans and coverage tables. Their implementations and checks
-are pending and are outside this snapshot.
+For libm join all twelve files in lexical order and retain the license.
+For TOML copy position and reader beside fields, number and text from
+005. This dependency list supersedes the older vendor list in the TOML
+README. Compile sizes separately with an explicit target. The other
+base modules use sibling imports.
 
 Experimental portable K. Import public functions from sibling files, e.g.
 `from "text.lsrk" import base_compare`. The interface table omits
@@ -28,9 +30,15 @@ and measurements. There are no assigned Exact3 source files.
 
 | File | Rust counterpart | K interface and owner | Evidence |
 |---|---|---|---|
-| text | slice cmp, windows, split, ASCII case, str::from_utf8, chars, Unicode case | compare, find, split, ascii, validate, scalar, case, encode_scalar, whitespace. Caller owns offsets, buffers and cursor | 4,096 comparisons, 4,096 byte traces, all Unicode scalars |
+| text | slice cmp, windows, split, ASCII case, str::from_utf8, chars, Unicode 18 predicates, char and string case | alphabetic, numeric, alphanumeric, control, uppercase, lowercase, char_case, compare, find, split, ascii, validate, scalar, case, encode_scalar, whitespace. Caller owns offsets, buffers and cursor | 4,096 comparisons, 4,096 byte traces, 131,328 UTF-8 combinations, 170 additional edges, every scalar |
 | number | u64/i64/f32/f64 FromStr, Display | integer, digits, float, display. K owns scratch, caller keeps bits | 24,000 traces, oracle/number.rs |
 | order | sort_by_key, partition_point | sort32, sort64, sort_signed, lower32, lower64, lower_signed. K writes stable permutation, keys stay put | 3,000 sorts and 9,000 searches |
+| merge | slice::sort_by and binary_search_by | merge, binary_search. Caller supplies keys, direction, permutation and scratch | 4,016 permutations, 20,080 searches |
+| ascii | percent-encoding 2.3.2, u8 case, eq_ignore_ascii_case | percent, percent_custom, percent_decode, ascii_byte, ascii_eq. Caller owns buffers and any custom mask | 13 sets, 65,536 pairs, 26,624 encodings |
+| narrow | TryFrom, checked_mul and checked_add | to_u8, to_u16, to_u32, signed_u32, to_i32, extent. No storage | 100,000 trials |
+| sizes | usize and u32::try_from | usize_u32, fits_usize. No storage | 10 native edges plus both target widths |
+| [libm](libm/README.md) | libm 0.2.16 and Rust methods | 76 raw-word entries, no allocation | [34,489 vectors](snapshot/005/libm/evidence.json) |
+| [TOML](toml/README.md) | toml 1.2.3 | toml, toml_get, toml_position. Caller owns text and event words | [1,234 documents](snapshot/005/toml/evidence.json), [005 replay](snapshot/005/toml/replay.json) |
 | table | HashMap get, insert, remove | map64, map_bytes, bit. K owns probing and mutation in zeroed caller slots, byte keys reference an immutable blob | 20,000 commands and 16,384 bit operations, oracle/table.rs |
 | vector | Vec push, extend, pop, truncate | bytes, records. K owns Arena growth and drop during a command batch, caller keeps snapshot | 64,000 operations, native only |
 | codec | LowerHex, from_str_radix, base64 STANDARD | hex, unhex, encode64, decode64. K checks capacity and syntax | 4,096 traces and all hex pairs |
@@ -54,18 +62,24 @@ See [research](research.md) for timing and verification scope. No adoption decis
 Run `./check.sh` here with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR and
 CARGO_TARGET_DIR supplied by the environment. Put LLVM 22 tools,
 wasm-ld, rustc, Cargo, Python 3 and Node on PATH. No Exact3 Rust source
-is read. Cargo uses --offline --locked. The default compiler pin in the
-runner is dc92ac9b. Set COMPILER_PIN for a different compiler. The runner
-also records the binary SHA-256.
+is read. Set RUSTUP_TOOLCHAIN=1.100.1. Cargo runs offline and locked.
+The runner reads the compiler commit from its checkout and records
+the binary SHA-256. For a detached binary supply its matching commit
+in COMPILER_PIN. The published run used 378c10b8.
 
 The full command regenerates evidence.json. The Rust vector producer
 reads the tests from the installed serde_json 1.0.157 source found by
 cargo metadata. It supplies answers to the three K arms and Wasm.
 The larger native oracle checks exact bytes, refusals and state using
-generated bindings. The import test calls all 51 public functions.
+generated bindings. The consumer imports all 71 sibling functions.
+The two standalone usize functions have explicit-target tests.
 A single module, e.g. `./check.sh pull`, or `./check.sh bulk` writes
 `$CARGO_TARGET_DIR/base-check/partial.json`. Each run gets a fresh
-directory under base-check. `./check.sh bench` runs compare256.
+directory under base-check. `./check.sh allchars` runs only the full
+scalar sweep. Use `./check.sh bench` for compare256 and
+`./check.sh bench-merge` for the stable permutation benchmark.
+See [supplementary checks](CHECKS.md) for the libm, TOML, Unicode
+database and kmutate reruns.
 
 For the additional upstream Rust test suites, set SERDE_TEST_CARGO_HOME
 to the Cargo home containing **the crate’s own locked dev dependencies**.
@@ -78,11 +92,11 @@ for scope and known compiler failures.
 
 | Scaffolding excluding manifests and generated data | Lines |
 | --- | ---: |
-| Rust oracle, generators and derive probes | 2,486 |
-| Three-arm K regression cases | 179 |
-| Bulk replay helpers | 48 |
-| Import consumer | 86 |
-| Python runner and audit, Node runner, shell entry | 280 + 45 + 11 + 5 |
+| Rust oracle, generators and measurement tools | 3,009 |
+| Three-arm K regression cases | 368 |
+| Bulk, Unicode and fault replay helpers, TOML cases | 116 |
+| Import consumer | 103 |
+| Python runners and audits, Node runner, shell entry | 748 + 11 + 5 |
 | Rust integration adapter | 0 |
 
 ## Text
@@ -95,7 +109,51 @@ sigma and expansions. true selects uppercase. Writers return length or
 prefix only on success. validate returns the valid byte count in the low
 word and error length (zero for truncation) above. scalar returns a code
 point and next index, or low word 0xffffffff and error length above.
-The two embedded case tables come from oracle/unicode.rs on rustc 1.97.
+At EOF, scalar reports the same sentinel as a truncated scalar. Check
+the byte position first when iterating. All four tables come from
+oracle/unicode.rs on rustc 1.100.1. The seven character predicates
+return false outside the Unicode scalar range. uppercase and lowercase
+test case. char_case writes up to three u32 scalar values in Rust order
+and returns the count, -1 for insufficient space or -2 for invalid
+input. On refusal it leaves the destination untouched. Character
+mapping has no context. For a string use case for final sigma.
+
+## ASCII and percent escapes
+
+Use text.ascii for in-place conversion, ascii_byte for one byte and
+ascii_eq for case-insensitive equality. High bytes compare unchanged.
+percent writes upper-case hex escapes. percent_custom takes an exact
+16-byte ASCII mask with byte index c >> 3 and bit c & 7. Every high
+byte is always escaped. Decode with percent_decode. It accepts arbitrary
+bytes, leaves plus unchanged and keeps malformed escapes literal.
+All three byte writers return the length or -1 for a short destination.
+A bad set number or mask length returns -2. Publish only on success.
+
+| Set | Encoded ASCII |
+| --- | --- |
+| 0 | Empty |
+| 1 | CONTROLS |
+| 2 | NON_ALPHANUMERIC |
+| 3 | Everything outside letters, digits and `-._~` |
+| 4 | Fragment |
+| 5, 6 | Query, special query |
+| 7, 8 | Path, user info |
+| 9, 10 | Path segment, special path segment |
+| 11, 12 | Component, form percent-encode set |
+
+The [Rust definitions](oracle/ascii_sets.rs) use percent-encoding
+2.3.2. Sets 4–10 follow the pinned url 2.5.9 definitions. Form encoding
+also requires a separate space-to-plus rule.
+
+## Checked sizes
+
+to_u8, to_u16 and to_u32 take a u64. signed_u32 and to_i32 take
+an i64. All return i64, with -1 for a refused unsigned destination
+or -2147483649 for a refused i32. extent takes a u64 count and u32
+stride and prefix. Both the count and prefix + count × stride must
+fit u32. sizes.lsrk provides usize_u32 and fits_usize in standalone
+K with --target=native64 or --target=wasm32. fits_usize takes u64.
+Always check the original length before casting or constructing a slice.
 
 ## Number
 
@@ -114,7 +172,20 @@ writes on insufficient length. lower returns the first sorted position
 with key >= the query, or keys.len. Supply the matching permutation.
 A short or encountered invalid index returns -1. The signed variants
 take u64 storage holding i64 bits and compare as i64 with an i64 query.
-See the signed slice reproducer in the lane BLOCKERS.md.
+These signatures predate direct signed slice support.
+
+merge accepts a u64 key per item, an order tag and disjoint u32 arrays
+p and work of at least keys.len elements each. Tags 0 and 1 select
+ascending and descending unsigned order. Tags 2 and 3 interpret the
+same bits as signed and select ascending and descending. Invalid tags
+or short arrays return false before writes. On success read p in order
+for stable original positions. Work is scratch. Complexity is O(n log n)
+in the worst case and O(n) for an already ordered sequence.
+
+binary_search consumes that permutation with the same tag. It returns
+the last equal position on this Rust pin or -1 minus the insertion
+point. The refusal -4294967297 covers bad tags, short permutations
+and invalid indices on the search path. It trusts order and uniqueness.
 
 ## Table
 

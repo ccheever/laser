@@ -1,0 +1,108 @@
+fn ce_snapshot_check_paths(sites, frames: Slice[u32], n, limit: u32, expected, paths: Slice[u8]) -> bool:
+	facets fuel
+	var cursor: u32=0
+	var i: u32=0
+	while i<n:
+		let p=i*5
+		for j in 0..<5:
+			if j!=2 and sites[p+j]!=expected.read_u32_le((p+j)*4): return false
+		var frame=sites[p+2]
+		var depth: u32=0
+		while frame!=0:
+			if frame>limit: return false
+			let link=(frame-1)*7
+			let tag=frames[link]
+			if frames[link+1]>=frame: return false
+			frame=frames[link+1]
+			if tag==3: continue
+			if cursor+12>paths.len: return false
+			if paths.read_u32_le(cursor+4)!=frames[link+2]: return false
+			if paths.read_u32_le(cursor)==0:
+				if tag!=1: return false
+			else:
+				if tag==1 or paths.read_u32_le(cursor+8)!=frames[link+3]: return false
+			cursor+=12
+			depth+=1
+		if depth!=expected.read_u32_le((p+2)*4): return false
+		i+=1
+	return cursor==paths.len
+
+fn ce_snapshot_replay_builder(d, r, sub, expected, paths: Slice[u8], list, region: u32, pairs: Slice[u8]) -> bool:
+	facets fuel
+	var dir: FixedArray[u32,128]=fixed_new()
+	var rows: FixedArray[u32,512]=fixed_new()
+	var subjects: FixedArray[u32,256]=fixed_new()
+	var stack: FixedArray[u32,512]=fixed_new()
+	var sites: FixedArray[u32,1024]=fixed_new()
+	var frames: FixedArray[u32,1024]=fixed_new()
+	var progress: FixedArray[u32,4]=fixed_new()
+	let nd=ce_snapshot_load(data: d, edit dst: dir.as_mut_slice())
+	let nr=ce_snapshot_load(data: r, edit dst: rows.as_mut_slice())
+	let ns=ce_snapshot_load(data: sub, edit dst: subjects.as_mut_slice())
+	let status=ce_snapshot_build_roots(directory: dir.as_slice().take(nd), rows: rows.as_slice().take(nr), subjects: subjects.as_slice().take(ns), edit stack: stack.as_mut_slice(), edit sites: sites.as_mut_slice(), edit frames: frames.as_mut_slice(), edit progress: progress.as_mut_slice())
+	if status!=0 or progress[0]*20!=expected.len or progress[2]*2!=ns: return false
+	let n=progress[0]
+	if not ce_snapshot_check_paths(sites: sites.as_slice(), frames: frames.as_slice(), n:, limit: progress[1], expected:, paths:): return false
+	if n==5 and ns==2 and subjects[0]==5 and subjects[1]==2:
+		if sites[7]==0 or sites[7]!=sites[12] or sites[7]==sites[17] or sites[17]!=sites[22]: return false
+	if list!=0:
+		var got: FixedArray[u32,64]=fixed_new()
+		let count=ce_snapshot_collection_rows(sites: sites.as_slice().take(n*5), frames: frames.as_slice().take(progress[1]*7), parent: list, region:, edit pairs: got.as_mut_slice())
+		if count!=as_i64(pairs.len/8): return false
+		return ce_snapshot_equal(got: got.as_slice(), want: pairs)
+	return true
+
+pub fn test_ce_snapshot_arms() -> bool:
+	if ce_snapshot_arm(tag: 1, subject: 1)!=0 or ce_snapshot_arm(tag: 1, subject: 6)!=1: return false
+	if ce_snapshot_arm(tag: 2, subject: 3)!=0 or ce_snapshot_arm(tag: 2, subject: 4)!=1: return false
+	if ce_snapshot_arm(tag: 2, subject: 1)!=4294967295 or ce_snapshot_arm(tag: 1, subject: 0)!=4294967295: return false
+	return ce_snapshot_list_cap(31)==31 and ce_snapshot_list_cap(32)==32 and ce_snapshot_list_cap(33)==32
+
+pub fn test_ce_snapshot_component_slots() -> bool:
+	var d: FixedArray[u32,5]=fixed_new()
+	var rows: FixedArray[u32,18]=fixed_new()
+	var sub: FixedArray[u32,2]=fixed_new()
+	var stack: FixedArray[u32,40]=fixed_new()
+	var sites: FixedArray[u32,5]=fixed_new()
+	var frames: FixedArray[u32,7]=fixed_new()
+	var progress: FixedArray[u32,4]=fixed_new()
+	d[1]=1
+	d[2]=1
+	d[3]=2
+	d[4]=3
+	rows[0]=4
+	rows[2]=2
+	rows[4]=7
+	rows[5]=3
+	rows[6]=5
+	rows[10]=7
+	let directory=d.as_slice()
+	if ce_snapshot_push(edit stack: stack.as_mut_slice(), at: 0, directory: directory.take(1), bucket: 0, parent: 0, frame: 0)!=2: return false
+	if ce_snapshot_push(edit stack: stack.as_mut_slice(), at: 31, directory:, bucket: 0, parent: 0, frame: 0)!=1: return false
+	if ce_snapshot_push(edit stack: stack.as_mut_slice(), at: 0, directory:, bucket: 4, parent: 0, frame: 0)!=2: return false
+	if ce_snapshot_push(edit stack: stack.as_mut_slice(), at: 0, directory:, bucket: 4294967295, parent: 0, frame: 0)!=2: return false
+	let ok=ce_snapshot_build_roots(directory:, rows: rows.as_slice(), subjects: sub.as_slice(), edit stack: stack.as_mut_slice(), edit sites: sites.as_mut_slice(), edit frames: frames.as_mut_slice(), edit progress: progress.as_mut_slice())
+	if ok!=0 or progress[0]!=1 or progress[1]!=1 or sites[2]!=0: return false
+	rows[0]=1
+	rows[2]=4294967295
+	rows[3]=2
+	sub[0]=2
+	return ce_snapshot_build_roots(directory:, rows: rows.as_slice(), subjects: sub.as_slice(), edit stack: stack.as_mut_slice(), edit sites: sites.as_mut_slice(), edit frames: frames.as_mut_slice(), edit progress: progress.as_mut_slice())==2
+
+pub fn test_ce_snapshot_row_capacity() -> bool:
+	var rows: FixedArray[u32,6]=fixed_new()
+	var dir: FixedArray[u32,3]=fixed_new()
+	var subjects: FixedArray[u32,2]=fixed_new()
+	var stack: FixedArray[u32,20]=fixed_new()
+	var sites: FixedArray[u32,5]=fixed_new()
+	var frames: FixedArray[u32,7]=fixed_new()
+	var progress: FixedArray[u32,4]=fixed_new()
+	dir[1]=1
+	dir[2]=1
+	rows[0]=3
+	rows[2]=1
+	rows[3]=1
+	subjects[0]=5
+	subjects[1]=2
+	let result=ce_snapshot_build_roots(directory: dir.as_slice(), rows: rows.as_slice(), subjects: subjects.as_slice(), edit stack: stack.as_mut_slice(), edit sites: sites.as_mut_slice(), edit frames: frames.as_mut_slice(), edit progress: progress.as_mut_slice())
+	return result==1 and progress[0]==0 and progress[1]==1 and progress[2]==1

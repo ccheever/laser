@@ -1,72 +1,36 @@
 # exact-text lead
 
-The first group is implemented and integrated. Shipping Rust remains.
-PLAN.md and all 78 public records were frozen in c1cabae9. Commit
-65336acd maps the public surface. The local integration branch was
-merged through a4758abd. No other engine group was present at that
-revision. No file from another group's assignment was taken over.
+At ff3c572c6 the lead owns core and flow. Nine fixed groups cover all
+37 files and 16,967 Rust lines. The other seven groups have no delivered
+module in this checkout. All can start with the published declarations.
+Shipping Rust remains in place.
 
-## Scope
-
-| Highest rung | Source files | Source lines | Test files | Test lines |
+| Rung | Source files | Source lines | Test files | Test lines |
 |---|---:|---:|---:|---:|
-| 0 | 21 | 12028 | 12 | 4050 |
+| 0 | 19 | 10896 | 11 | 3984 |
 | 1 | 0 | 0 | 0 | 0 |
 | 2 | 0 | 0 | 1 | 230 |
-| 3 | 3 | 659 | 0 | 0 |
+| 3 | 5 | 1791 | 1 | 66 |
 | 4 | 0 | 0 | 0 | 0 |
 | Total | 24 | 12687 | 13 | 4280 |
 
-The lines are the original files' sizes. Only grapheme and linebreak
-are complete (457 lines). Work is partial. K owns the charge logic,
-page arithmetic, table operations, an ID-list owner and the decision
-to release a list inline or queue it. Rust still holds arbitrary typed
-payloads, iterators, futures and the live queue for Rust destructors.
-The Unicode test file has partial differential coverage. Its bidi
-inputs need the bidi group and the four full-data tests need the
-external pinned Unicode 18 files. The host shaper fixture has no
-independent tests. lib.rs remains the Rust module root until the
-other groups join.
+Two source files are complete. Work, items and whitespace have partial
+integrated evidence. The two normal-collapse tests are replayed. The
+Unicode conformance file has only subset evidence. Test helpers and
+lib.rs depend on the remaining groups. See [coverage](coverage.csv).
 
-## Verification
+The latest full check used K 378c10b8 and rustc 1.100.1. Core passed
+1,927 vector cases and 47 tests per arm. Flow passed 724 cases and 200
+tests per arm. The suites refused 64 and 44 seeded changes respectively.
+The paired Rust runs passed 81 normal engine tests, three additional
+release tests, three balance and twelve typeset tests. Four external
+Unicode suites remain unavailable. Native imports passed for all 78
+records and 380 fields, including a linked aggregate check. The old
+arena-budget and system archive problems are resolved.
 
-The check recorded 1,918 inputs. All ten vector digests matched the
-clean run. All 45 tests passed in each of native O3, native ASan/UBSan
-and Pilot. All 64 seeded mutations were refused. Node ran 15 Wasm
-tests. The native harness checked 120 list traces and ten cancellations
-plus 1,602 scan recordings and eight cancellations. These recordings
-are already included in the 1,918. The unmodified Rust suites passed
-on both sides by name and status, with 81 default engine, three
-additional release, three balance and twelve typeset cases. Four
-full-data Unicode tests remain unavailable.
-
-Lean approved 249 sites with 171 residual in the main unit and 43 with
-19 residual in retirement on both targets. Native scan, paged work and
-sibling units approved 299, 41 and 2 with 180, 27 and 2 residual.
-The repository check passed 22 budget tests and checked issue format
-and LLP references. All 32 K vendor files matched the integration tree.
-
-## Findings and limits
-
-The tiny arena probe failed on both native arms. Pilot refused the fifth
-u32 in 16 bytes. Native code accepted it. Explicit capacity checks and
-a separate 1,024-byte spill test cover the production paths. The paged
-backend rejected a ROM slice call, so the Unicode session uses an
-ordinary native arena. Imports of record-valued functions require
-joining sources. The broader layout build reported four counterexamples
-with or without the engine. The required FIFO functions verified without
-counterexamples. See [blockers and reproductions](BLOCKERS.md).
-
-[Benchmarks](bench.json) cover 16 workloads with 21 pairs each.
-The final 271-paragraph run produced the same 2,194 lines, with
-median paired time 19.92 percent higher and peak live requested heap
-317,644 bytes against Rust's 292,348. The 5th and 17th ordered changes
-were +4.64 and +39.63 percent. The earlier run had +28.40 percent at
-the median. There is no adoption recommendation. See [research](research.md)
-for host costs, all earlier evidence and the limitations of timing on
-this shared machine. The brief left Astra 6.3, Fable and Neon unavailable.
-
-The remaining join depends on the flow, bidi, CSS, itemization, shaping,
-preparation, pieces, paint, selection, walk and edit writers. Keep
-the per-file coverage in [coverage.csv](coverage.csv) and integrate
-in the order in [PLAN.md](PLAN.md). No stand-in dependencies remain.
+The index and layout publication checks are in progress. The timing
+and memory regressions are detailed in [research](research.md).
+The remaining typed payloads, generic drop and queue ownership, explicit
+target joins, missing groups, Unicode inputs and review constraints
+are tracked in [BLOCKERS.md](BLOCKERS.md). The brief prohibits the
+three independent reviewers. No review credit or adoption is claimed.

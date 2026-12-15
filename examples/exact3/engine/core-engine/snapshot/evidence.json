@@ -4,7 +4,7 @@
   "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "source_sha256": "6a236afa4e5ce195974e8ec74b9302526dfe2d8bf303b4bedb4386e6e1ce9dd7",
-  "vectors": 7,
+  "vectors": 104,
   "rungs": {
     "1": {
       "commands": [
@@ -20,6 +20,76 @@
           "approved": 38,
           "residual": 38
         }
+      },
+      "code": {
+        "native64": {
+          "approved": 102,
+          "residual": 48
+        },
+        "wasm32": {
+          "approved": 102,
+          "residual": 48
+        }
+      },
+      "helpers": {
+        "native64": {
+          "approved": 333,
+          "residual": 189
+        },
+        "wasm32": {
+          "approved": 333,
+          "residual": 189
+        }
+      },
+      "viewport": {
+        "native64": {
+          "approved": 175,
+          "residual": 88
+        },
+        "wasm32": {
+          "approved": 175,
+          "residual": 88
+        }
+      },
+      "builder": {
+        "native64": {
+          "approved": 98,
+          "residual": 111
+        },
+        "wasm32": {
+          "approved": 98,
+          "residual": 111
+        }
+      },
+      "harness": {
+        "native64": {
+          "approved": 26,
+          "residual": 5
+        },
+        "wasm32": {
+          "approved": 26,
+          "residual": 5
+        }
+      },
+      "snapshot": {
+        "native64": {
+          "approved": 110,
+          "residual": 54
+        },
+        "wasm32": {
+          "approved": 110,
+          "residual": 54
+        }
+      },
+      "joined": {
+        "native64": {
+          "approved": 879,
+          "residual": 529
+        },
+        "wasm32": {
+          "approved": 879,
+          "residual": 529
+        }
       }
     },
     "2": {
@@ -32,13 +102,69 @@
         "stock/harvest"
       ],
       "index": {
-        "passed": 9,
-        "wasm": 9,
+        "passed": 10,
+        "wasm": 10,
         "refused": [
           "stable ties",
           "first each"
         ]
-      }
+      },
+      "code": {
+        "passed": 39,
+        "wasm": 39,
+        "refused": [
+          "constant derives",
+          "find shape",
+          "first hit"
+        ]
+      },
+      "helpers": {
+        "passed": 29,
+        "wasm": 29,
+        "refused": [
+          "row keys",
+          "negative zero",
+          "placeholders"
+        ]
+      },
+      "viewport": {
+        "passed": 11,
+        "wasm": 11,
+        "refused": [
+          "initial",
+          "accessibility",
+          "segments"
+        ]
+      },
+      "builder": {
+        "passed": 8,
+        "wasm": 8,
+        "refused": [
+          "view parent",
+          "list cap",
+          "match arm"
+        ]
+      },
+      "harness": {
+        "passed": 11,
+        "wasm": 11,
+        "refused": [
+          "ended session",
+          "queue stall"
+        ]
+      },
+      "snapshot": {
+        "passed": 13,
+        "wasm": 13,
+        "refused": [
+          "tracking",
+          "modes",
+          "pairing"
+        ]
+      },
+      "total": 121,
+      "wasm_total": 121,
+      "mutations_refused": 19
     }
   }
 }

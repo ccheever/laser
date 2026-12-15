@@ -2,6 +2,13 @@ use exact_core::{window2d::Window2D, CoreFault};
 use std::io::{BufWriter, Write};
 
 include!(env!("FIXTURES"));
+#[cfg(debug_assertions)]
+include!(env!("PRIVATE_PAGES"));
+#[cfg(debug_assertions)]
+#[allow(dead_code)]
+mod journal;
+#[cfg(debug_assertions)]
+mod pages;
 mod slots;
 mod values;
 
@@ -49,6 +56,8 @@ mod window;
 fn main() {
     values::table();
     slots::session();
+    #[cfg(debug_assertions)]
+    pages::snapshot();
     if cfg!(debug_assertions) {
         return;
     }

@@ -70,3 +70,34 @@ fn test_core_column_directory_edges() -> bool:
 	for i in 2..<1026:
 		if not directory.push(0): return false
 	return core_pages_get(directory:, slot: 65536)==65536 and core_pages_get(directory:, slot: 65537)==65536
+
+fn test_core_page_rows() -> bool:
+	facets no_gc, fuel
+	var directory: Arena[u32]=arena_new(0)
+	var cells: Arena[CoreColumnCell]=arena_new(0)
+	let data=CORE_VEC_PAGES
+	var p: u32=0
+	var seen: u32=0
+	while p<data.len:
+		let op=data.read_u32_le(p)
+		let id=CoreSlotId(slot: data.read_u32_le(p+4), generation: data.read_u32_le(p+8))
+		var status: u32=0
+		if op==1: status=core_paged_column_insert(edit directory:, edit cells:, id:, value: data.read_u64_le(p+20))
+		if op==2: status=core_pages_discard_page(edit directory:, edit cells:, slot: id.slot)
+		if status!=data.read_u32_le(p+12): return false
+		let n=data.read_u32_le(p+16)
+		p+=28
+		var next: u32=0
+		for i in 0..<n:
+			let slot=core_pages_next(directory:, start: next)
+			if slot!=data.read_u32_le(p): return false
+			let index=core_pages_get(directory:, slot:)
+			if index==CORE_NO_SLOT: return false
+			let cell=cells.at(index)
+			if cell.present!=(data.read_u32_le(p+4)!=0): return false
+			if cell.generation!=data.read_u32_le(p+8) or cell.value!=data.read_u64_le(p+12): return false
+			next=slot+1
+			p+=20
+		if core_pages_next(directory:, start: next)!=CORE_NO_SLOT: return false
+		seen+=n
+	return p==data.len and seen==1344
