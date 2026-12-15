@@ -1,5 +1,5 @@
 include!(concat!(env!("S"), "/abi/gm.rs"));
-fn main() {
+pub fn main() {
     let data = std::fs::read(concat!(env!("S"), "/vectors")).unwrap();
     let mut s = &data[..];
     let mut count = 0;
