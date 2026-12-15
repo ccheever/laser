@@ -102,3 +102,33 @@ pub fn web_events_ink_finish(answers: Slice[u8], edit excluded: Slice[u32]) -> i
 		else if value>2: return -3
 		else: ink=value
 	return (as_i64(n)<<1)|as_i64(ink)
+
+// The regions provider returns ordered pairs including a possible
+// sparse-guard marker outside the region table. Merge constant When
+// decisions in key order. A local decision wins on an equal key.
+@export_abi
+pub fn web_events_overlay(snapshot: Slice[u32], answers: Slice[u8], edit pairs: Slice[u32]) -> i64:
+	facets fuel
+	if snapshot.len%2!=0: return -3
+	var at: u32=0
+	var n: u32=0
+	var i: u32=0
+	while i<answers.len or at<snapshot.len:
+		var id=i
+		var value: u32=0
+		if at<snapshot.len and (i==answers.len or snapshot[at]<i):
+			id=snapshot[at]
+			value=snapshot[at+1]
+			at+=2
+		else:
+			let answer=as_u32(answers[i])
+			i+=1
+			if answer==0: continue
+			value=web_events_when(kind: 0, answer:)
+			if value>1: continue
+			if at<snapshot.len and snapshot[at]==id: at+=2
+		if pairs.len-n<2: return -1
+		pairs[n]=id
+		pairs[n+1]=value
+		n+=2
+	return as_i64(n)

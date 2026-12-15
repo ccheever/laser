@@ -225,6 +225,26 @@ pub fn web_commands_call(op, argc, scoped, ordered: u32, name, a, b, c, d: Slice
 	return pos
 
 // Each op row has opcode, operand, command tag and module membership.
+// The active owner supplies command tags. All three consumers use
+// the same traversal and a statically selected K predicate.
+fn web_events_any_command(tags: Slice[u32], accept: fn(u32) -> bool) -> bool:
+	facets fuel
+	for i in 0..<tags.len:
+		if accept(tags[i]): return true
+	return false
+
+fn web_events_shows(tag: u32) -> bool:
+	return tag==6
+
+fn web_events_propagation(tag: u32) -> bool:
+	return tag==13 or tag==14
+
+@export_abi
+pub fn web_commands_wants(tags: Slice[u32], key: u32) -> bool:
+	facets fuel
+	if key==0: return web_events_any_command(tags, web_events_shows)
+	return web_events_any_command(tags, web_events_propagation)
+
 // Defer rows are paired by handler so unrelated navigation cannot
 // force a dialog into the ordered transaction path.
 @export_abi
@@ -242,8 +262,7 @@ pub fn web_commands_selection(events: Slice[u8], deferred, ops, sync: Slice[u32]
 			flags=flags|web_commands_select(tag: 16, worlds: 0, module_cmd: 0)
 		if op==35:
 			flags=flags|web_commands_select(tag: ops[at+2], worlds:, module_cmd: ops[at+3])
-	for i in 0..<sync.len:
-		if web_commands_activation(sync[i]): return flags|32768
+	if web_events_any_command(sync, web_commands_activation): return flags|32768
 	return flags
 
 @export_abi

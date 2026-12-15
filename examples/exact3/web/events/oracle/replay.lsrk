@@ -918,3 +918,74 @@ pub fn test_web_events_policy_raw_numbers() -> bool:
 	row[0]=2
 	if web_events_policy_number(tag: 2, text: b"\xff\xff\x00\x00\x00\x00\x00\x00")!=65535: return false
 	return web_events_policy_number(tag: 2, text: b"\x00\x00\x01\x00\x00\x00\x00\x00")==65536
+
+pub fn test_web_events_focus_stream() -> bool:
+	facets fuel
+	if web_focus_query(phase: 0, present: 0, name: b"", id: b"")!=1: return false
+	if web_focus_query(phase: 0, present: 1, name: b"x", id: b"x")!=2: return false
+	if web_focus_query(phase: 1, present: 1, name: b"x", id: b"x")!=2: return false
+	if web_focus_query(phase: 1, present: 1, name: b"y", id: b"x")!=0: return false
+	var path: FixedArray[u32,3]=fixed_new()
+	path[0]=91
+	path[1]=2
+	path[2]=3
+	let bad=web_focus_step(origin: path.as_slice().take(1), arms: path.as_slice(), state: 0)
+	if web_focus_result(bad)!=2: return false
+	let first=web_focus_step(origin: path.as_slice(), arms: path.as_slice(), state: 0)
+	if first!=22 or web_focus_result(first)!=0: return false
+	let second=web_focus_step(origin: path.as_slice(), arms: path.as_slice(), state: first)
+	if second!=26 or web_focus_result(second)!=1: return false
+	if web_focus_step(origin: path.as_slice(), arms: path.as_slice(), state: second)!=second: return false
+	if web_focus_step(origin: path.as_slice(), arms: path.as_slice().take(0), state: first)!=first: return false
+	return web_focus_result(3)==1 and web_focus_result(1)==0 and web_focus_result(0)==0
+
+pub fn test_web_events_overlay() -> bool:
+	facets fuel
+	var base: FixedArray[u32,8]=fixed_new()
+	base[1]=1
+	base[2]=1
+	base[3]=1
+	base[4]=3
+	base[5]=0
+	base[6]=0xffffffff
+	var dst: FixedArray[u32,10]=fixed_new()
+	if web_events_overlay(snapshot: base.as_slice().take(1), answers: b"", edit pairs: dst.as_mut_slice())!=-3: return false
+	if web_events_overlay(snapshot: base.as_slice().take(0), answers: b"", edit pairs: dst.as_mut_slice())!=0: return false
+	let answers=b"\x00\x02\x01\x03\x00"
+	if web_events_overlay(snapshot: base.as_slice(), answers:, edit pairs: dst.as_mut_slice().take_mut(9))!=-1: return false
+	if web_events_overlay(snapshot: base.as_slice(), answers:, edit pairs: dst.as_mut_slice())!=10: return false
+	if dst[0]!=0 or dst[1]!=1 or dst[2]!=1 or dst[3]!=0: return false
+	if dst[4]!=2 or dst[5]!=1 or dst[6]!=3 or dst[7]!=0: return false
+	if dst[8]!=0xffffffff or dst[9]!=0: return false
+	if web_events_overlay(snapshot: base.as_slice().take(0), answers: b"\x02", edit pairs: dst.as_mut_slice())!=2: return false
+	return dst[0]==0 and dst[1]==0
+
+pub fn test_web_events_arity() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,73]=fixed_new()
+	if web_events_arity_error(edit dst: dst.as_mut_slice().take_mut(72))!=-1: return false
+	if web_events_arity_error(edit dst: dst.as_mut_slice())!=73: return false
+	return dst.as_slice().eq_at(0,b"event parameters need the carried value or record supported by their kind")
+
+pub fn test_web_events_pan_site() -> bool:
+	facets fuel
+	if web_events_pan_site(local: b"\x22", answer: 0)!=0: return false
+	if web_events_pan_site(local: b"\x27", answer: 0)!=2: return false
+	if web_events_pan_site(local: b"\x27", answer: 1)!=1: return false
+	return web_events_pan_site(local: b"\x27", answer: 2)==0
+
+pub fn test_web_events_command_queries() -> bool:
+	facets fuel
+	var tags: FixedArray[u32,3]=fixed_new()
+	tags[0]=7
+	tags[1]=6
+	tags[2]=13
+	if web_commands_wants(tags: tags.as_slice().take(0), key: 1): return false
+	if web_commands_wants(tags: tags.as_slice().take(1), key: 0): return false
+	if not web_commands_wants(tags: tags.as_slice().take(2), key: 0): return false
+	if web_commands_wants(tags: tags.as_slice().take(2), key: 1): return false
+	if not web_commands_wants(tags: tags.as_slice(), key: 1): return false
+	tags[2]=14
+	if not web_commands_wants(tags: tags.as_slice(), key: 1): return false
+	tags[2]=15
+	return not web_commands_wants(tags: tags.as_slice(), key: 1)

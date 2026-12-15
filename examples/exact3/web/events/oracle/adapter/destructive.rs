@@ -61,7 +61,7 @@ pub(crate) fn live(
     let mut step = 0;
     let mut blocked = false;
     let mut selected = Plan::new(plan);
-    let mut arms = loop {
+    let snapshot = loop {
         step = k::web_events_route_request(
             plan.facts.development as u32,
             plan.router.is_some() as u32,
@@ -92,21 +92,28 @@ pub(crate) fn live(
             _ => unreachable!(),
         };
     };
+    let base: Vec<_> = snapshot
+        .into_iter()
+        .flat_map(|(id, arm)| [id, u32::try_from(arm).unwrap()])
+        .collect();
+    let mut answers = vec![0; plan.regions.len()];
     for (i, r) in plan.regions.iter().enumerate() {
-        let mut value = k::web_events_when(r.kind as u32, 0).unwrap();
-        if value == 2 {
+        if k::web_events_when(r.kind as u32, 0).unwrap() == 2 {
             let scope = super::site_scope(&selected, r.parent, r.arm);
-            let answer = match crate::expr::constant(&selected, r.subject, &scope) {
-                Some(exact_plan::Value::Bool(b)) => 1 + b as u32,
+            answers[i] = match crate::expr::constant(&selected, r.subject, &scope) {
+                Some(exact_plan::Value::Bool(b)) => 1 + b as u8,
                 _ => 3,
             };
-            value = k::web_events_when(r.kind as u32, answer).unwrap();
-        }
-        if value < 2 {
-            arms.insert(i as u32, value as usize);
         }
     }
-    selected.facts.route_arms = Some(arms);
+    let mut pairs = vec![0; base.len() + 2 * answers.len()];
+    let n = usize::try_from(k::web_events_overlay(&base, &answers, &mut pairs).unwrap()).unwrap();
+    selected.facts.route_arms = Some(
+        pairs[..n]
+            .chunks_exact(2)
+            .map(|r| (r[0], r[1] as usize))
+            .collect(),
+    );
     let plan = &selected;
     let mut answers = vec![0; plan.nodes.len()];
     let mut ink = 0;
