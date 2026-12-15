@@ -57,8 +57,9 @@ pub fn test_labi_snapshot_edges() -> bool:
 	w=LabiWriter(pos: 0,index: 0,error: 0)
 	if labi_snapshot(edit w:,edit dst: dst.as_mut_slice(),f: f.as_slice(),b: b"\xffb"): return false
 	if w.error!=57: return false
-	w.index=0
-	w.pos=0
+	// A fresh writer: an out-of-range entry name is refused by the guard
+	// itself, not by an error left over from the previous call.
+	w=LabiWriter(pos: 0,index: 0,error: 0)
 	f[3]=labi_span(start: 2,size: 1)
 	if labi_snapshot(edit w:,edit dst: dst.as_mut_slice(),f: f.as_slice(),b: b"ab"): return false
 	if w.error!=57: return false
@@ -335,3 +336,17 @@ pub fn test_labi_writer_and_field_edges() -> bool:
 	let after_g_ok=b"\x0c\x00\x00\x00\x03\x00\x00\x00\x00\x06\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
 	let ag99=labi_decode(mode: 0,b: after_g_ok,keys: keys.as_slice(),names: b"",edit fields: small.as_mut_slice())
 	return (ag99>>32)==99 and (as_u32(ag99)&2147483648)==0
+
+// read.lsrk:90 Rust reads every call name before it asks the data source
+// for grants. A bad first name of two refuses without the grants bit; the
+// same call with valid names and a cut snapshot count carries it.
+pub fn test_labi_names_before_grants() -> bool:
+	facets no_gc, fuel
+	var keys: FixedArray[u64, 1]=fixed_new()
+	var fields: FixedArray[u64, 32]=fixed_new()
+	let bad=b"\x0c\x00\x00\x00\x03\x01\x00\x00\x00s\x06\x00\x00\x00\x00\x00\x02\x00\x00\x00\x01\x00\x00\x00\xff\x01\x00\x00\x00a\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	let d=labi_decode(mode: 0,b: bad,keys: keys.as_slice(),names: b"",edit fields: fields.as_mut_slice())
+	if (d>>32)!=as_u64(PLAN_BAD_UTF8) or (as_u32(d)&2147483648)!=0: return false
+	let cut=b"\x0c\x00\x00\x00\x03\x01\x00\x00\x00s\x06\x00\x00\x00\x00\x00\x02\x00\x00\x00\x01\x00\x00\x00k\x01\x00\x00\x00a\x00\x00"
+	let c=labi_decode(mode: 0,b: cut,keys: keys.as_slice(),names: b"",edit fields: fields.as_mut_slice())
+	return (c>>32)==as_u64(PLAN_TRUNCATED) and (as_u32(c)&2147483648)!=0

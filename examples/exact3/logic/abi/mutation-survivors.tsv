@@ -1,9 +1,20 @@
 file	line	was	became	reason
 read.lsrk	9	false	true	Every caller discards labi_emit's bool return (let _=labi_emit(...)); error state lives in r.error.
-read.lsrk	90	r.error!=0	false	Early-exit optimization in labi_count-bounded loop; labi_num, labi_read_span and labi_emit are no-ops once r.error!=0 and line 107 returns r.error==0.
+read.lsrk	90	r.error!=0	false	Early exit in the labi_count-bounded loop: labi_num, labi_read_span and labi_emit are no-ops once r.error!=0, and line 107 returns r.error==0 (false). The mutation to `return true` is refused by test_labi_names_before_grants.
 dispatch.lsrk	55	r.error!=0	false	Early-exit optimization in labi_count-bounded loop; labi_num and labi_emit are no-ops once r.error!=0 and line 62 returns r.error==0.
 dispatch.lsrk	71	r.error!=0	false	Early-exit optimization in labi_count-bounded loop; once r.error!=0 all reader helpers are no-ops, labi_num returns 0 (tag<=1, answered==0) and line 90 returns r.error==0.
 dispatch.lsrk	172	r.error!=0	false	Early-exit optimization in labi_count-bounded loop; once r.error!=0 all reader helpers are no-ops, labi_num returns 0 (op==0, flag==0, tag==0), labi_value skips while r.error==0, and labi_result returns r.error==0.
 decode.lsrk	10	r.error!=0	false	Only reachable when b.len==4 with a valid version: labi_num sets r.error=PLAN_TRUNCATED (1) and returns op==0. Every mode 0..=6 then returns false with r.error, r.pos, r.x, r.y and r.count unchanged, because labi_emit, labi_num and labi_read_span are no-ops once r.error!=0 and labi_fail never overwrites a set error.
 session.lsrk	12	mark!=0	true	When mark==0, output.len==data.len; the compaction loop writes output.at(i) back to output[i] unchanged and the trailing pop loop runs 0 times.
 owner.lsrk	11	33554432	33554433	labi_publish rejects data.len>LABI_MAX (16 MiB) at line 5, so output.len never exceeds 16 MiB before a call and mark+data.len never exceeds 2*LABI_MAX=33554432.
+read.lsrk	13	true	false	labi_emit's bool return is discarded by every caller (let _=labi_emit(...)); the slot write and r.count increment happen before the return.
+read.lsrk	52	65	66	The pending stack is only indexed by depth, and depth never exceeds PLAN_MAX_VALUE_DEPTH (64) because the push at line 74 refuses at that depth. One more unused slot changes nothing.
+read.lsrk	53	0	1	pending[1] starts at 0 (fixed_new zeroes), so the first iteration only pops to depth 0 (line 58) and continues; the walk then proceeds exactly as from depth 0 with no byte read.
+read.lsrk	62	r.error!=0	false	Once labi_num fails, the tag is 0: the tag==0 branch's labi_num is a no-op returning 0, no other branch runs, and the while r.error==0 condition ends the loop with the same r.error, r.pos, r.x and r.y.
+read.lsrk	131	9	8	labi_http is reached only with tag 1, 6, 9, 10 or 11 (line 210 after the wrapper tags are rewritten), so tag>=8 and tag>=9 select the same set.
+read.lsrk	149	r.error!=0	false	Early exit in the protocol loop: once r.error!=0, labi_read_span and labi_emit are no-ops and line 152 returns false with the same reader state.
+read.lsrk	168	r.error!=0	false	With an error set, cursor and origin are in-range spans (labi_read_span checks counts before advancing), labi_poll only reads them, labi_fail never overwrites a set error and the emits are no-ops; the function returns false with the same reader state.
+read.lsrk	210	11	12	Tag 12 never reaches line 210: the cache wrapper at line 201 replaces it with the inner tag (1, 6, 9 or 10), and the held, prefetch and preload wrappers run before it.
+read.lsrk	217	2	1	Tag 1 returns through labi_http at line 211 and never reaches line 217.
+read.lsrk	228	16	15	Line 227 refuses every tag except 7, 8, 16 and 17 before line 228, so tag>=15 and tag>=16 select the same set.
+snapshot.lsrk	35	1	0	Kind 1 adds a UTF-8 check to the name. Only a visible name is sent, and a visible name equals a grant (or exact.presence. plus a grant) whose bytes labi_sequence already checked as UTF-8 at line 19, so the check cannot fail.

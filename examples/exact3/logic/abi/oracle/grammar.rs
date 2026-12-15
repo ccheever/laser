@@ -6,7 +6,8 @@ use exact_data_seam::{
     Overlaid, Store, Target, Write,
 };
 use exact_plan::{bytes::Writer, Value};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
+use std::rc::Rc;
 use std::collections::{hash_map::DefaultHasher, HashSet};
 use std::hash::Hasher;
 
@@ -437,9 +438,12 @@ impl Gen {
 
 // Make the callback arguments observable in the published bytes. Debug
 // representations preserve signed zeros and treat NaNs as a single class.
-struct Source;
+// Counts grants() calls: Rust asks for them only after a call's names
+// decode, so each side's count is part of the compared result.
+struct Source(Rc<Cell<u64>>);
 impl DataSource for Source {
     fn grants(&self) -> &str {
+        self.0.set(self.0.get() + 1);
         "secret.keep a"
     }
     fn query(&mut self, source: &str, args: &[Value]) -> Result<Value, DataError> {
@@ -593,7 +597,11 @@ pub fn run() {
         });
     }));
     for (mode, name) in DECODERS.iter().enumerate() {
-        let (mut a, mut b) = (reference::Session::new(Source), port::Session::new(Source));
+        let (grants_a, grants_b) = (Rc::new(Cell::new(0)), Rc::new(Cell::new(0)));
+        let (mut a, mut b) = (
+            reference::Session::new(Source(grants_a.clone())),
+            port::Session::new(Source(grants_b.clone())),
+        );
         let (mut rs, mut ks) = (
             reference::draw::Recorders::default(),
             port::draw::Recorders::default(),
@@ -667,6 +675,7 @@ pub fn run() {
             };
             if mode >= 5 {
                 assert_eq!(a.output(), b.output());
+                assert_eq!(grants_a.get(), grants_b.get(), "grants() observations");
             }
             if i == 513 {
                 assert!(!success);
