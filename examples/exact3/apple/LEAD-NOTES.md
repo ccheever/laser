@@ -57,3 +57,11 @@ The independent gesture run used the original snapshot producer for
 the two native visitor tests and the image consumer. The lead owns the
 additional check pairing the snapshot adapter with the gesture and
 motion libraries. Leave the gesture ledger with its current writer.
+
+The first independent replay in this lane failed while linking arm 1
+with ld64.lld. The Xcode SDK's libm.tbd and libSystem.tbd both reported
+`4:20: error: unknown target` for arm64e.x1-macos. The aggregate driver
+now supplies `CCC_OVERRIDE_OPTIONS=x-fuse-ld=lld` to the gesture check
+on Darwin so Clang uses Apple ld. Please use the same environment for
+the standalone `laser test` invocation on Darwin if your launcher does
+not already supply it. Keep all three native and interpreter arms.
