@@ -1,29 +1,47 @@
 {
+  "successful_call_traces": 184,
+  "fixtures": {
+    "notebook-origin-host": "Ok(Texts([\"a\"]))\n",
+    "notebook-projected-host": "Ok(Texts([\"a\"]))\n",
+    "notebook-origin-styled-host": "Ok(Texts([\"a\"]))\n",
+    "notebook-origin-styled-seed": "Ok(Texts([\"a\"]))\n",
+    "notebook-origin-session": "Ok(Texts([\"a\"]))\n[] / 8\nAccepted\nStaleGeneration\n",
+    "notebook-origin-session-seed": "Ok(Texts([\"a\"]))\n[] / 8\nAccepted\nStaleGeneration\n",
+    "flat-served-host": "[\"first\", \"second\"]\n",
+    "mapped-served-host": "[\"one\", \"two\"]\n",
+    "paged-served-host": "[\"first\", \"second\"]\n"
+  },
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rung1": {
-    "approved": 202,
-    "sites": 344,
-    "residual": 142,
-    "sha256": "e3cd1528b4bd70cb02c4e8b5fa354b958b3ead39a7b2a0a8ddcffa49f5c23764",
+    "approved": 360,
+    "sites": 556,
+    "residual": 196,
+    "sha256": "896fbdb46c110e8e0b20e605ae10d5605f14b02592902a2903bfe71dcb94911e",
+    "wasm_tests": {
+      "approved": 3129,
+      "sites": 3912,
+      "residual": 783,
+      "tests": 499
+    },
     "wasm": {
-      "approved": 202,
-      "sites": 344,
-      "residual": 142
+      "approved": 360,
+      "sites": 556,
+      "residual": 196
     }
   },
   "rung2": {
     "vectors": 294,
-    "events": 2653,
-    "unique": 119,
+    "events": 74998,
+    "unique": 474,
     "observer": {
-      "origin": 177,
+      "origin": 179,
       "dependent": 5,
       "ignored": 2
     },
-    "passed": 122,
+    "passed": 499,
     "mutations": [
       [
         "place+1",
@@ -68,6 +86,126 @@
       [
         "dst[x+1]=1",
         "dst[x+1]=2"
+      ],
+      [
+        "owner!=1",
+        "owner==1"
+      ],
+      [
+        "counter!=log[p+2]",
+        "counter==log[p+2]"
+      ],
+      [
+        "if not fits:",
+        "if fits:"
+      ],
+      [
+        "state[6]!=0: return 2",
+        "state[6]==0: return 2"
+      ],
+      [
+        "if value==1: return 1",
+        "if value==2: return 1"
+      ],
+      [
+        "ids[i]==slot",
+        "ids[i]!=slot"
+      ],
+      [
+        "pairs[i*2+1]==size",
+        "pairs[i*2+1]!=size"
+      ],
+      [
+        "checked<sites",
+        "checked>sites"
+      ],
+      [
+        "if op==1 or op==2",
+        "if op==1 and op==2"
+      ],
+      [
+        "status<300",
+        "status<=300"
+      ],
+      [
+        "n>9007199254740991",
+        "n>=9007199254740991"
+      ],
+      [
+        "state[8]+=value",
+        "state[8]+=1"
+      ],
+      [
+        "if paged: state[4]=0",
+        "if not paged: state[4]=0"
+      ],
+      [
+        "version!=1",
+        "version!=2"
+      ],
+      [
+        "tag==2 or tag==3",
+        "tag==2 and tag==3"
+      ],
+      [
+        "code[5]=40",
+        "code[5]=41"
+      ],
+      [
+        "if offer==2",
+        "if offer==3"
+      ],
+      [
+        "dst[at+i]=text[i]",
+        "dst[at+i]=text[0]"
+      ],
+      [
+        "pair[0]=ticket",
+        "pair[0]=0"
+      ],
+      [
+        "if accepted: return 4",
+        "if accepted: return 6"
+      ],
+      [
+        "return scroll and",
+        "return scroll or"
+      ],
+      [
+        "sample>=0.0",
+        "sample>0.0"
+      ],
+      [
+        "log.eq_at(p,token)",
+        "not log.eq_at(p,token)"
+      ],
+      [
+        "ops[i*2]==33",
+        "ops[i*2]==32"
+      ],
+      [
+        "b\"exactTime\"",
+        "b\"exacttime\""
+      ],
+      [
+        "elapsed: elapsed or wake",
+        "elapsed: elapsed and wake"
+      ],
+      [
+        "elem==shape",
+        "elem!=shape"
+      ],
+      [
+        "c=c+32",
+        "c=c+31"
+      ],
+      [
+        "built==session",
+        "built!=session"
+      ],
+      [
+        "dynamic or not configured",
+        "dynamic and not configured"
       ]
     ]
   },
@@ -75,6 +213,10 @@
     "origin": 177,
     "dependent": 5,
     "ignored": 2
+  },
+  "ignored": {
+    "passed": 2,
+    "ORIGIN_MODEL_SEED": 7
   },
   "rung3": null,
   "commands": [
@@ -103,63 +245,267 @@
       "exit": 0
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$WORK/integration/debug/examples/notebook-origin-host $WORK/notebook",
+      "exit": 0
+    },
+    {
+      "command": "$WORK/integration/debug/examples/notebook-projected-host $WORK/projected",
+      "exit": 0
+    },
+    {
+      "command": "$WORK/integration/debug/examples/notebook-origin-styled-host $WORK/notebook",
+      "exit": 0
+    },
+    {
+      "command": "$WORK/integration/debug/examples/notebook-origin-styled-seed $WORK/notebook",
+      "exit": 0
+    },
+    {
+      "command": "$WORK/integration/debug/examples/notebook-origin-session $WORK/notebook $WORK/reply-body",
+      "exit": 0
+    },
+    {
+      "command": "$WORK/integration/debug/examples/notebook-origin-session-seed $WORK/notebook $WORK/reply-body",
+      "exit": 0
+    },
+    {
+      "command": "$WORK/integration/debug/examples/flat-served-host $WORK/flat",
+      "exit": 0
+    },
+    {
+      "command": "$WORK/integration/debug/examples/mapped-served-host $WORK/mapped",
+      "exit": 0
+    },
+    {
+      "command": "$WORK/integration/debug/examples/paged-served-host $WORK/paged",
       "exit": 0
     },
     {
       "command": "$LASER test cases.lsrk",
-      "exit": 1
+      "exit": 0
     },
     {
-      "command": "$LASER test cases.lsrk",
-      "exit": 1
+      "command": "$LASER build cases.lsrk --target=wasm32 --release --lean -o cases.wasm",
+      "exit": 0
     },
     {
-      "command": "$LASER test cases.lsrk",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test cases.lsrk",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test cases.lsrk",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test cases.lsrk",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test cases.lsrk",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test cases.lsrk",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test cases.lsrk",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test cases.lsrk",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test cases.lsrk",
-      "exit": 1
+      "command": "node ./oracle/wasm.js cases.wasm",
+      "exit": 0
     },
     {
       "command": "$LASER build origin.lsrk --target=wasm32 --release --lean -o origin.wasm",
       "exit": 0
     },
     {
-      "command": "rustc --edition=2021 --crate-name eo_k --crate-type rlib -O -L native=. -l static=origin abi/origin.rs -o libeo_k.rlib",
+      "command": "$LASER test cases.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "rustc --edition=2021 --crate-name eo_k --crate-type rlib -O -L native=. -l static=origin calls.rs -o libeo_k.rlib",
       "exit": 0
     },
     {
       "command": "cargo test --offline --locked -p exact-engine-origin -p exact-engine-origin-development --all-features -- --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "$WORK/integration/debug/examples/notebook-origin-host $WORK/notebook",
+      "exit": 0
+    },
+    {
+      "command": "$WORK/integration/debug/examples/notebook-projected-host $WORK/projected",
+      "exit": 0
+    },
+    {
+      "command": "$WORK/integration/debug/examples/notebook-origin-styled-host $WORK/notebook",
+      "exit": 0
+    },
+    {
+      "command": "$WORK/integration/debug/examples/notebook-origin-styled-seed $WORK/notebook",
+      "exit": 0
+    },
+    {
+      "command": "$WORK/integration/debug/examples/notebook-origin-session $WORK/notebook $WORK/reply-body",
+      "exit": 0
+    },
+    {
+      "command": "$WORK/integration/debug/examples/notebook-origin-session-seed $WORK/notebook $WORK/reply-body",
+      "exit": 0
+    },
+    {
+      "command": "$WORK/integration/debug/examples/flat-served-host $WORK/flat",
+      "exit": 0
+    },
+    {
+      "command": "$WORK/integration/debug/examples/mapped-served-host $WORK/mapped",
+      "exit": 0
+    },
+    {
+      "command": "$WORK/integration/debug/examples/paged-served-host $WORK/paged",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-engine-origin -p exact-engine-origin-development --all-features --test origin_model -- --ignored --test-threads=1",
       "exit": 0
     }
   ]

@@ -17,7 +17,7 @@ def suite(run,stage,name):
     print(name,passed-dependent,dependent)
     return dict(origin=passed-dependent,dependent=dependent,ignored=sum(int(b) for a,b in counts))
 
-def harvest(run,extend=False):
+def harvest(run):
     observe.observe()
     path=Path(os.environ['TMPDIR'])/'observations'
     path.write_text('')
@@ -27,11 +27,6 @@ def harvest(run,extend=False):
     data=''.join(line+'\n' for line in sorted(set(rows)))
     actual=path.with_suffix('.txt')
     actual.write_text(data)
-    if extend:
-        before=set(Path('oracle/observed.txt').read_text().splitlines())
-        assert before.issubset(rows)
-        assert {l.split()[0] for l in set(rows)-before} <= {'bound','header','identity','column','clocks'}
-        Path('oracle/observed.txt').write_text(data)
     assert data==Path('oracle/observed.txt').read_text(),f'trace changed: {actual}'
     return result,len(rows),expected
 

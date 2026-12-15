@@ -3,6 +3,7 @@ pub fn test_eo_startup_guards() -> bool:
 	if eo_bound(list: false, has_elem: true, elem: 7, shape: 7): return false
 	if eo_bound(list: true, has_elem: false, elem: 0, shape: 0): return false
 	if eo_bound(list: true, has_elem: true, elem: 7, shape: 8): return false
+	if not eo_prohibited(b"AUTHORIZATION") or not eo_prohibited(b"authorization"): return false
 	if not eo_prohibited(b"aUtHoRiZaTiOn") or eo_prohibited(b"authorization "): return false
 	if eo_prohibited(b"authorizatiom") or eo_prohibited(b"@uthorization"): return false
 	if eo_matches(session: 1, built: 2): return false

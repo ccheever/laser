@@ -16,7 +16,10 @@ def run(*args, cwd=work, bad=False, overrides=None):
     p = subprocess.run(args, env=dict(options, **(overrides or {})), cwd=cwd, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     if args[0]=='rustc' and '-o' in args:
         cmd=re.sub(r'(-Ldependency=\S+ )+',r'[Cargo artifact search paths] ',cmd)
-    commands.append({'command':cmd,'exit':p.returncode})
+    invocation={'command':cmd,'exit':p.returncode}
+    if cwd!=work: invocation['cwd']='$RUST_TREE' if cwd==tree else '$WORK/mirror'
+    if args[:2]==(laser,'test'): invocation['CCC_OVERRIDE_OPTIONS']='x-fuse-ld=lld'
+    commands.append(invocation)
     if (p.returncode!=0)!=bad:
         print(cmd,p.stdout[-3000:])
         raise RuntimeError(cmd)
@@ -62,6 +65,10 @@ def wasm_tests(want):
     count=int(run('node',Path('oracle/wasm.js').resolve(),'cases.wasm'))
     assert count==want
     return dict(approved=approved,sites=n,residual=n-approved,tests=count)
+if mode=='mutate':
+    import audit
+    audit.audit(work/'mutations')
+    sys.exit()
 if mode=='replay':
     passed=replay(src,cases(vectors.read_text())+generate(trace)+private)
     print(passed,wasm_tests(passed))
@@ -98,8 +105,10 @@ data=rust('reference')
 if vectors.exists(): assert vectors.read_text()==data
 else: vectors.write_text(data)
 import suite
-control,events,expected=suite.harvest(run,mode=='extend')
-trace=Path('oracle/observed.txt').read_text()
+reference=run('cargo','test','--offline','--locked','-p','exact-engine-origin','-p',
+              'exact-engine-origin-development','--all-features','--','--test-threads=1',cwd=tree)
+(work/'unmodified.log').write_text(reference)
+control,events,expected=suite.harvest(run)
 tests=cases(data)+generate(trace)+private
 passed=replay(src,tests)
 lean['wasm_tests']=wasm_tests(passed)
@@ -111,11 +120,15 @@ integrated=suite.integrate(run)
 assert dict(integrated,origin=integrated["origin"]+2)==control
 assert expected==suite.fixtures(run)
 ignored=suite.ignored(run)
-import reach
+import reach, confirm
 reach_log=reach.report(work)
 Path('oracle/reach.tsv').write_text(reach_log)
-evidence=dict(successful_call_traces=len(reach_log.splitlines())-1,fixtures=expected,host=platform.platform(),rustc=rustc,compiler=env['LASER_PIN'],exact3=env['EXACT3_PIN'],
+comparison=confirm.verify(work,reference,reach_log)
+evidence=dict(unmodified=comparison,successful_call_traces=len(reach_log.splitlines())-1,fixtures=expected,host=platform.platform(),rustc=rustc,compiler=env['LASER_PIN'],exact3=env['EXACT3_PIN'],
               rung1=lean,rung2=dict(vectors=len(data.splitlines()),events=events,unique=len(trace.splitlines()),observer=control,passed=passed,mutations=mutations),
               mixed_integration=integrated,ignored=ignored,rung3=None,commands=commands)
+if mode=='all':
+    import audit
+    audit.audit(work/'mutations')
 Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 print(lean,passed)
