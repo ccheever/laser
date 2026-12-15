@@ -68,3 +68,26 @@ pub fn test_efs_private_cleanup() -> bool:
 	if not efs_atomic_case(staged: true,abandon: false,fail_at: 11,err: 9,published: true,ok: false): return false
 	var state: FixedArray[u32,4]=fixed_new()
 	return efs_atomic(edit state: state.as_mut_slice(),staged: true,exclusive: false,event: 7,err: 0)==16
+
+// Admission and request replay from the actual seeded Rust invocations.
+// Host effects are checked separately by the native fixture replay.
+fn efs_seeded_case(op: u32,path,to: Slice[u8],has: bool,context,rights,other: u32,limit: u64,direct: bool,data: Slice[u8],tag: u32,payload: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let status=efs_dispatch(op:,path:,to:,has:,context:,rights:,other:,limit:,direct:)
+	if tag==101 or tag==104 or tag==106: return status==tag-100
+	if status!=0: return false
+	let first=efs_step(op:,event: 0,err: 0,kind: 0)
+	if tag==112:
+		return first==1 and efs_limit(limit)<16
+	if tag==105: return first==12 and efs_timeout(data)==30
+	if tag==109: return first==1 or first==2 or first==13
+	if op==17: return first==12 and efs_timeout(data)==0 and payload.len>0
+	if op==18: return first==13 and tag==0
+	if op==14: return first==1 and efs_mode(data)==493
+	if op==16: return first==1 and efs_algorithm(data)*2==payload.len
+	if op==0: return first==1 and tag==1 and as_u64(payload.len)<=efs_limit(limit)
+	if op==9: return first==1 and has and (other&2)!=0
+	if op==7: return first==1 and tag==3 and efs_mode(payload)==493
+	if op==3: return first==10 and tag==0
+	if op==1: return first==2 and tag==0
+	return false

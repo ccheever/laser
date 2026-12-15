@@ -104,3 +104,17 @@ is in the lane BLOCKERS.md. An early mutation selection printed
 "redefinition of 'laser_test_efs_private_cleanup'". The harness now
 excludes test functions from its helper closure. Compiler errors do
 not count as refused mutations.
+
+## Observing seeded operations
+
+[observed] Compiled the pinned seeded.rs again against a recording
+facade over the reference. Its serial run emits 27 actual calls, including
+the loop over four escape attempts. Each captures the operation, source,
+destination, flags, permission answers, envelope, input, result category
+and byte, text or mode payload in oracle/seeded.txt. K replays admission
+and initial requests. This does not model effects on a real disk in
+Pilot. The Linux adapter run checks the physical fixtures. The remaining
+static Rust source case still exercises no filesystem API. After extending
+the private helper file a mutation compile failed with "redefinition of
+'laser_efs_seeded_case'". Selecting exactly the private test body fixed
+the runner. 347 checks passed with 39 mutations rejected.

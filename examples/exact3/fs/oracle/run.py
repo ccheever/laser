@@ -43,6 +43,21 @@ def native():
         "--static-lib", s/"libefs.a")
 
 
+def harvest():
+    observer = s/"libobserver.rlib"
+    compile_rs("oracle/harvest.rs",observer,"--crate-type=rlib","--crate-name","observer")
+    compile_rs(rust/"fs/tests/seeded.rs","observed","--test","--extern","exact_fs="+str(observer),
+               deps=("exact_grants","tempfile"))
+    records = s/"seeded.txt"
+    records.unlink(missing_ok=True)
+    stats = run(s/"observed","--test-threads=1",env=dict(os.environ,EFS_RECORD=str(records)))
+    assert "7 passed" in stats
+    lines = records.read_text().splitlines()
+    phase["observed_calls"] = len(lines)
+    return "".join(f"pub fn test_efs_seed_{i}() -> bool:\n\tfacets no_gc, fuel\n\treturn efs_seeded_case({line})\n"
+                   for i,line in enumerate(lines))
+
+
 def integrate():
     # Keep Rust value layouts and names, excluding all reference functions.
     specs = {"lib":"FsError", "fs":"ResultLimits FsOp FsResult Stat FsContext",
@@ -75,7 +90,7 @@ def integrate():
                "-Lnative="+str(s),"-lstatic=efs",deps=("exact_grants","tempfile"))
     other = run(s/"adapter_vectors")
     (s/"adapter.txt").write_text(other)
-    assert other == Path("oracle/vectors.txt").read_text(), "mismatched adapter transcript"
+    assert other == Path("oracle/vectors.txt").read_text().split("pub fn test_efs_seed_")[0], "mismatched adapter transcript"
     win=(rust/"fs/src/windows_path.rs").read_text()
     unit=s/"windows_tests.rs"
     unit.write_text(win[win.index("#[cfg(test)]"):win.index("#[derive(Clone, Debug)]")])
@@ -140,10 +155,12 @@ def check():
         return
     phase = steps["rung2"]
     compile_rs("oracle/vectors.rs", "vectors")
-    vectors = run(s/"vectors")
+    vectors = run(s/"vectors")+harvest()
     helpers = Path("oracle/trace.lsrk").read_text().expandtabs(2)
     body += "\n"+helpers
-    Path("oracle/vectors.txt").write_text(vectors)
+    prefix,rest = vectors.split("pub fn test_efs_seed_0",1)
+    Path("oracle/vectors.txt").write_text(prefix)
+    Path("oracle/seeded.txt").write_text("pub fn test_efs_seed_0"+rest)
     phase["vectors"] = vectors.count("pub fn test_efs_")
     replay = s/"replay.lsrk"
     replay.write_text(body+"\n"+vectors.expandtabs(2))
@@ -161,7 +178,7 @@ def check():
         assert cases, suite
         selected = "".join(cases).expandtabs(2)
         if label=="publish before sync":
-            selected+=helpers[helpers.index("pub fn test_efs_private"):]
+            selected+=re.search(r"(?m)^pub fn test_efs_private.*\n(?:  .*\n)+",helpers)[0]
         mutant.write_text(focused(body.replace(old,new,1),selected))
         result = json.loads(run(laser,"test",mutant,"--json",reject=True))
         assert result["failed"], label

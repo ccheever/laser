@@ -34,3 +34,6 @@ denied	denial text	b"denied: "	b"denied "
 message	IO context	b": "	b":-"
 general	finite module ops	if row.mask==128 or gr_eq	if row.mask==128 and gr_eq
 general	method permission	if method!=0: n.mask	if method==7: n.mask
+seed	dispatch lock	if op==17: return 12	if op==17: return 13
+seed	dispatch read	if op==0 or op==7 or op==9	if op==7 or op==9
+seed	lock timeout	if dst[0]>600000	if dst[0]>10

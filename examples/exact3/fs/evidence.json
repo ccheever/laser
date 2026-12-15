@@ -21,6 +21,9 @@
     "commands": [
       "rustc --edition=2021 -O $LANE_ROOT/laser/examples/exact3/fs/oracle/vectors.rs -Ldependency=$LANE_ROOT/scratch/deps --extern exact_fs=$LANE_ROOT/scratch/target/release/build/exact-fs/148cb8d8b85fde77/out/libexact_fs-148cb8d8b85fde77.rlib --extern exact_grants=$LANE_ROOT/scratch/target/release/build/exact-grants/5d05ed88cc438915/out/libexact_grants-5d05ed88cc438915.rlib --extern tempfile=$LANE_ROOT/scratch/target/release/build/tempfile/2ad627456e0395e7/out/libtempfile-2ad627456e0395e7.rlib -o $LANE_ROOT/scratch/vectors",
       "$LANE_ROOT/scratch/vectors",
+      "rustc --edition=2021 -O $LANE_ROOT/laser/examples/exact3/fs/oracle/harvest.rs -Ldependency=$LANE_ROOT/scratch/deps --extern exact_fs=$LANE_ROOT/scratch/target/release/build/exact-fs/148cb8d8b85fde77/out/libexact_fs-148cb8d8b85fde77.rlib --extern exact_grants=$LANE_ROOT/scratch/target/release/build/exact-grants/5d05ed88cc438915/out/libexact_grants-5d05ed88cc438915.rlib --extern tempfile=$LANE_ROOT/scratch/target/release/build/tempfile/2ad627456e0395e7/out/libtempfile-2ad627456e0395e7.rlib --crate-type=rlib --crate-name observer -o $LANE_ROOT/scratch/libobserver.rlib",
+      "rustc --edition=2021 -O $LANE_ROOT/rust/fs/tests/seeded.rs -Ldependency=$LANE_ROOT/scratch/deps --extern exact_grants=$LANE_ROOT/scratch/target/release/build/exact-grants/5d05ed88cc438915/out/libexact_grants-5d05ed88cc438915.rlib --extern tempfile=$LANE_ROOT/scratch/target/release/build/tempfile/2ad627456e0395e7/out/libtempfile-2ad627456e0395e7.rlib --test --extern exact_fs=$LANE_ROOT/scratch/libobserver.rlib -o $LANE_ROOT/scratch/observed",
+      "$LANE_ROOT/scratch/observed --test-threads=1",
       "$LASER test $LANE_ROOT/scratch/replay.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/mutant0.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/mutant1.lsrk --json",
@@ -42,8 +45,8 @@
       "$LASER test $LANE_ROOT/scratch/mutant17.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/mutant18.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/mutant19.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/mutant20.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/mutant21.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant20.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/mutant22.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/mutant23.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/mutant24.lsrk --json",
@@ -57,15 +60,19 @@
       "$LASER test $LANE_ROOT/scratch/mutant32.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/mutant33.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/mutant34.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/mutant35.lsrk --json"
+      "$LASER test $LANE_ROOT/scratch/mutant35.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant36.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant37.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant38.lsrk --json"
     ],
-    "vectors": 319,
+    "observed_calls": 27,
+    "vectors": 346,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 320,
+    "passed": 347,
     "refused": [
       "operation mask",
       "second operand",
@@ -102,7 +109,10 @@
       "denial text",
       "IO context",
       "finite module ops",
-      "method permission"
+      "method permission",
+      "dispatch lock",
+      "dispatch read",
+      "lock timeout"
     ]
   },
   "wasm": {
@@ -114,7 +124,7 @@
     ],
     "approved": 1007,
     "residual": 483,
-    "passed": 320
+    "passed": 347
   },
   "integration": {
     "commands": [
