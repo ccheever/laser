@@ -491,3 +491,17 @@ The parent uses base 006 including base_flags, BASE_FLAGS and
 BASE_PAGES. Each run generates new bindings. The 57 exports can
 stay in the current order. Keep the generation and capacity rules
 from your notes for future consumers. No schema change is needed.
+
+## Through 74a884c05
+
+### lists
+
+The joined build resolves num_is_css_number from native and NumPoints
+from clocks. The lead supplies base_integer and base_read_decimal once
+from snapshot 006 for both links and lists. Keep core_basis_points and
+num_roundtrip_basis_points in your manifest. The shared types stay fixed.
+The group adapter remains the current source of facts for cp_lists_query.
+Future consumers should use op 8 for arms and sorted definitions, op 9
+for reasons and sites, and op 10 for the cell program. I preserved the
+three equivalent mutation reports in the parent collector. The pinned
+census failure remains visible.

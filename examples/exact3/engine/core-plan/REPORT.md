@@ -12,18 +12,18 @@ and mutable arena loans still require a join. See BLOCKERS.md.
 All 115 paths remain in their original groups. The lead owns index
 and session, 1,650 and 1,925 production K lines respectively. All twenty
 other groups can start from the published interfaces and linked slices.
-Nine collaborator directories have landed through 49a000de2. The
+Nine collaborator directories have landed through 74a884c05. The
 lead answered their notes without changing the shared layout. All
 434 vendored K files match upstream. The lead uses base 006. Ten
 group dependency files still match older snapshots. See LEAD-NOTES.md.
 
 | Highest rung | Files | Physical Rust lines | Status |
 |---|---:|---:|---|
-| 0 | 76 | 39,943 | All untouched including 42 tests |
+| 0 | 74 | 38,739 | All untouched including 42 tests |
 | 1 | 0 | 0 | Display restored after audit |
-| 2 | 39 | 17,455 | 27 complete, 11 partial, one replayed test file |
+| 2 | 41 | 18,659 | 29 complete, 11 partial, one replayed test file |
 | 3 or 4 | 0 | 0 | No integrated or audit credit |
-| Total | 115 | 57,398 | 27 complete files |
+| Total | 115 | 57,398 | 29 complete files |
 
 The brief counts a trailing empty split on every file, 57,513 lines.
 Run `python3 -B oracle/ledger.py --all` for all physical counts at the pin.
@@ -44,7 +44,7 @@ layout turns still use Rust. See the two group READMEs.
 
 | Check | Result | Scope |
 |---|---|---|
-| Lists margins | 2/2 on native and wasm32 | 96 vectors, 1,000,000 generated comparisons and one mutation caught |
+| Lists group evidence | 823/823 on native and wasm32 | 16,190 replies over 815 plans, 173/176 mutations caught and three reported equivalent |
 | Index scalars | 1/1 and Node | 54 Rust vectors |
 | Index owner | 34/34 native and wasm32 | 2,171 operations in 29 traces plus five private tests |
 | Native index surface | 187 membership operations, 505 measurement and geometry calls, 12 preview edits, two refused replacements and nine error displays matched | Original indexed, splice, resize and anchor observations |
@@ -55,7 +55,7 @@ layout turns still use Rust. See the two group READMEs.
 | Repository gate | Passed | 22/22 budget tests, issue checks and 1,841 references in 299 LLP documents |
 
 Lean certified 615/1,229 sites on the index trace, 2,109/3,098 on the
-session trace and 5,238/10,349 on the joined helpers. Focused replay evidence is separate from the
+session trace and 5,754/11,341 on the joined helpers. Focused replay evidence is separate from the
 older full evidence. Seven targeted mutations for replacement and
 splice work and four more for the end buffers and resize failed as expected. All ten preview mutations and eight measurement and splice mutations were detected. All eleven
 targeted end, rollback and visit mutations were detected. All five error formatting mutations, seven resource visibility changes, six page failure changes and two journal rollback changes were caught. The earlier 1,059-call command slice
@@ -293,3 +293,10 @@ were caught. The new overlay matched 3,206 operations and passed
 routes 5/5, state 2/2, regions 34/34, page 1/1 and design 1/1.
 Four cost phases passed and one was ignored. The readings were
 153,318 bytes and 81,681,964 bytes. The joined graph passed 10/10.
+
+
+The lists evidence at 74a884c05 records 457 plan passes and one
+census failure in each of stock and adapted runs. Both cost runs
+passed 25 and ignored six. See lists/mutation-survivors.tsv for
+three changes equivalent on the validated domain. The lead's prior
+margin-only run passed 2/2 on both targets and caught its one mutation.

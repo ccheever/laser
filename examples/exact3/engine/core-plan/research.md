@@ -1126,3 +1126,15 @@ selected declaration matches verbatim. The ten stages passed on
 eleven groups. Session replay passed 223/223 on both targets and the
 adapter observed all 3,206 operations. Two new sets of a million
 generated page and source comparisons matched the reference.
+
+## Lists through 74a884c05
+
+The original 006 declarations and the existing shared providers
+sufficed. The integrated helper graph verified 5,754 of 11,341
+sites and all ten joined checks passed. The aggregate collector
+checked all eleven evidence formats and preserves each lists
+mutation batch's file and equivalent count. There are 173 detected
+changes and three equivalents among 176 samples. The lists results
+raise two more files to rung 2. Three refreshed plan kernel helpers
+match the new upstream sources. All 434 K dependencies and both
+regions adapter files compare byte for byte.
