@@ -46,3 +46,4 @@ beside each source shows exact call labels and imports.
 | `script::Event` | [cases](shared/cases.lsrk) | `DtEvent` | `dt_event_row_` | add, find, set | Select Tap, Type, Clock, TestClock, Land or InputLand in Rust order. Keep clock bits unchanged. |
 | `gen::Size` | [generator](shared/generator.lsrk) | `DtSize` | `dt_size_row_` | add, find, set, default | Store the five generator bounds and scheduling flag. Use the original defaults. |
 | `Vec<PathBuf>` | [ordered](shared/ordered.lsrk) | `DtPaths` | `dt_paths_` | new, push, find, next | Preserve path bytes and duplicates. Traverse a copy to retain the original list. |
+| `script::Scripted` | [cases](shared/cases.lsrk) | `DtScripted` | `dt_scripted_row_` | add, find, set | Associate one program with interleaved authored items and delivery progress. |

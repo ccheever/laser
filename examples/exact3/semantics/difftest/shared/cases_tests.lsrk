@@ -1,5 +1,5 @@
-from "shared.lsrk" import DtCase, DtEvent
-from "cases.lsrk" import dt_case_add, dt_case_find, dt_case_events, dt_case_variant, dt_event_row_add, dt_event_row_find, dt_event_row_set
+from "shared.lsrk" import DtCase, DtEvent, DtScripted
+from "cases.lsrk" import dt_case_add, dt_case_find, dt_case_events, dt_case_variant, dt_event_row_add, dt_event_row_find, dt_event_row_set, dt_scripted_row_add, dt_scripted_row_find, dt_scripted_row_set
 
 pub fn test_dt_cases() -> u32:
 	facets no_gc, fuel
@@ -53,4 +53,24 @@ pub fn test_dt_event_row_rows() -> u32:
 	bad0.tag=6
 	if dt_event_row_add(edit rows:, value: bad0, limit: 3)!=0xffffffff: return 30
 	if dt_event_row_set(edit rows:, id: 0, value: bad0): return 31
+	return 0
+
+pub fn test_dt_scripted_row_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtScripted]=arena_new(0)
+	let item=DtScripted(case_id: 5, items: 6, delivery: 7)
+	if dt_scripted_row_find(rows:, case_id: item.case_id, start: 0)!=0xffffffff: return 1
+	if dt_scripted_row_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_scripted_row_add(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.case_id=103
+	if dt_scripted_row_add(edit rows:, value: other, limit: 2)!=1: return 4
+	if dt_scripted_row_find(rows:, case_id: item.case_id, start: 1)!=0xffffffff: return 5
+	if dt_scripted_row_find(rows:, case_id: other.case_id, start: 0)!=1: return 6
+	if dt_scripted_row_add(edit rows:, value: other, limit: 2)!=0xffffffff or rows.len!=2: return 7
+	if not dt_scripted_row_set(edit rows:, id: 1, value: item): return 8
+	if dt_scripted_row_find(rows:, case_id: item.case_id, start: 1)!=1: return 9
+	if dt_scripted_row_find(rows:, case_id: item.case_id, start: 0)!=0: return 10
+	if rows.at(1).delivery!=item.delivery: return 11
+
 	return 0

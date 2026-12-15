@@ -1,4 +1,4 @@
-from "shared.lsrk" import DtCase, DtEvent
+from "shared.lsrk" import DtCase, DtEvent, DtScripted
 
 // Indices remain stable while this case arena lives. Names are interned.
 // Equal names are allowed. Search from a supplied offset to see variants.
@@ -58,5 +58,26 @@ pub fn dt_event_row_add(edit rows: Arena[DtEvent], value: DtEvent, limit: u32) -
 pub fn dt_event_row_set(edit rows: Arena[DtEvent], id: u32, value: DtEvent) -> bool:
 	requires id<rows.len
 	if value.tag>=6: return false
+	rows[id]=value
+	return true
+
+// script::Scripted. Associate one program with interleaved authored items and delivery progress.
+pub fn dt_scripted_row_find(rows: Arena[DtScripted], case_id: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.case_id==case_id: return i
+	return 0xffffffff
+
+pub fn dt_scripted_row_add(edit rows: Arena[DtScripted], value: DtScripted, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_scripted_row_set(edit rows: Arena[DtScripted], id: u32, value: DtScripted) -> bool:
+	requires id<rows.len
 	rows[id]=value
 	return true
