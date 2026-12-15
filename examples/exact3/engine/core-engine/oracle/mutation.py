@@ -30,7 +30,7 @@ def source(group):
         return linear.source_code() + linear.channel_cases(words)
     if group in ('inset', 'linear'):
         return join.inset + check.inset_cases(Path('oracle/inset.tsv').read_text().splitlines())
-    if group in ('border', 'diagnostics'):
+    if group in ('border', 'diagnostics', 'ancestry', 'decimal'):
         paint.replay(case, join.paint, Path('oracle/paint.jsonl').read_text())
         palette.replay(case, join.paint, Path('oracle/palette.jsonl').read_text())
         return join.paint + '\n'.join(case.parts)
@@ -40,7 +40,7 @@ def source(group):
     if group in ('packing', 'index', 'stacking', 'stacking_absent'):
         stack.replay(case, join.stack, Path('oracle/stack.jsonl').read_text())
         return join.stack + '\n'.join(case.parts)
-    if group in ('lib', 'lifecycle', 'session', 'queue', 'launch', 'run', 'revision', 'product', 'measure'):
+    if group in ('lib', 'lifecycle', 'session', 'queue', 'launch', 'run', 'revision', 'product', 'measure', 'clock', 'turn'):
         sys.path.insert(0, 'engine/oracle')
         import run
         return run.source + run.suite(Path('engine/oracle/cases.jsonl').read_text())
