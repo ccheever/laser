@@ -11,6 +11,8 @@ fn cl_values_test_guard(name: Slice[u8], row, kind: u32, text: Slice[u8], bits: 
     if kind==1:
       for phase in 0..<4:
         r=cl_values_style_text(name:, rows:, v: text, phase:, measure: false, written: true, metric: false, edit dst: dst.as_mut_slice())
+        if (r>>32)==12:
+          r=cl_values_style_error(action: 4, name:, rows:, text:, literal: b"", reason:, clause: b"", edit dst: dst.as_mut_slice())
         if r!=0: break
     if r==0:
       r=cl_values_style_literal(name:, rows:, text:, kind:, bits:, root: true, ty: 1, label: b"string", edit value: num.as_mut_slice(), edit dst: dst.as_mut_slice())
@@ -51,3 +53,14 @@ pub fn test_cl_values_style_requests() -> bool:
   var tasks: FixedArray[u8,5]=fixed_new()
   if not cl_values_style_tasks(syntax: 6, rows: b"\xfc", kinds: b"\x07\x01\x09\x01", edit tasks: tasks.as_mut_slice()): return false
   return tasks[0]==0 and tasks[1]==25 and tasks[2]==0 and tasks[3]==57
+
+// The foreign caller can supply a bad diagnostic opcode. Clearing
+// replies must all be true, and an earlier offending arm still wins.
+pub fn test_cl_values_diagnostic_requests() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,512]=fixed_new()
+  if cl_values_style_error(action: 7, name: b"x", rows: b"", text: b"", literal: b"", reason: b"", clause: b"", edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_values_arm_error(name: b"x", found: false, string: true, clears: b"\x01\x01", edit dst: dst.as_mut_slice())!=0: return false
+  let mixed=cl_values_arm_error(name: b"x", found: false, string: true, clears: b"\x01\x00", edit dst: dst.as_mut_slice())
+  if (mixed>>32)!=2: return false
+  return cl_values_arm_error(name: b"x", found: true, string: false, clears: b"\x01", edit dst: dst.as_mut_slice())==mixed

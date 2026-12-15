@@ -71,9 +71,11 @@ done
 bash oracle/link.sh probe
 "$S/probe" | tee "$S/probe.log" || fail=1
 bash oracle/link.sh fuzz_declared
-"$S/fuzz_declared" 1000000 | tee "$S/fuzz-declared.log" || fail=1
+# One million generated cases for each of the nine declared entry points.
+"$S/fuzz_declared" 9000000 | tee "$S/fuzz-declared.log" || fail=1
 bash oracle/link.sh fuzz_url
-"$S/fuzz_url" 1000000 200000 | tee "$S/fuzz-url.log" || fail=1
+# One million for each URL function, wire read, stored restore and table slot.
+"$S/fuzz_url" 11000000 2000000 13000000 | tee "$S/fuzz-url.log" || fail=1
 python3 oracle/three.py "${1:-focused}" | tee "$S/three.log" || fail=1
 # At most two URL workers alongside a single mutation build or Cargo's two jobs.
 url_pid=

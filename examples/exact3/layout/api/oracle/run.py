@@ -50,10 +50,18 @@ def run(*args, capture=False, cwd=API, env=None):
 
 
 def rust(work=RUST, *opts, env=None, library='exact_layout', edition=2024):
-    # Only the rlibs linked directly with rustc need standalone objects.
-    # Cargo's own release examples must retain the workspace LTO profile.
+    # Consumers link with plain rustc or -Clto=thin. Emit native objects
+    # and keep their bitcode. Leave Cargo's own test profile alone and
+    # preserve the target-specific --extern flags of the adapters.
     env = dict(os.environ if env is None else env)
     env.setdefault("CARGO_PROFILE_RELEASE_LTO", "false")
+    bitcode = "-Cembed-bitcode=yes"
+    if "CARGO_ENCODED_RUSTFLAGS" in env:
+        env["CARGO_ENCODED_RUSTFLAGS"] = (env["CARGO_ENCODED_RUSTFLAGS"] + "\x1f" + bitcode).lstrip("\x1f")
+    elif "RUSTFLAGS" in env:
+        env["RUSTFLAGS"] = (env["RUSTFLAGS"] + " " + bitcode).strip()
+    else:
+        opts = (*opts, "--config", f'target."cfg(all())".rustflags=["{bitcode}"]')
     artifacts = run("cargo", "build", "--release", "--offline", "--locked",
                     "-p", "exact-layout", "--message-format=json", *opts, cwd=work, capture=True, env=env)
     libs = {a["target"]["name"]: Path(f) for a in map(json.loads, artifacts.splitlines())

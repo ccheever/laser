@@ -24,3 +24,25 @@ During the switch to 91ed8193 and its new checker the aborted check logged
 Lean certify gate failed on `number` (237 residual site(s)): base_scale10 (function 2) failed Lean cutpoint check, base_exact (function 7) failed Lean cutpoint check, base_decimal_slow (function 8) failed Lean cutpoint check, base
 Lean certify gate failed on `webjoined` (6744 residual site(s)): base_m_f_sin_cos failed certify no_trap, base_scale10 (function 90) failed Lean cutpoint check, base_exact (function 95) failed Lean cutpoint check, base_decimal_slo
 The interrupted mutation pass stopped after four results.
+
+After merging 513a16a27, the vendor identity check stopped the join.
+oracle/markdown.py, source(), assert text==(root/(name+'.lsrk')).read_text(), AssertionError
+Updated both Markdown sources byte for byte and added stream to the join.
+
+Full check on 91ed8193 before adding test_web_shapes_orphan_prefix
+ValueError: Audit results do not match mutation-survivors.tsv. See audit.json
+Mutation audit failed. See mutations.log and audit.json.
+The initial audit JSON records the surviving writer.lsrk:42 change.
+The supplemental rerun on the same edits rejected it in both positions.
+
+The first post-merge focused link shared a Cargo target with the stock
+failure controls. Its generated comparison and Wasm checks passed.
+error[E0463]: can't find crate for `shapes_bridge`
+error[E0463]: can't find crate for `shapes_markdown`
+Both files existed. The stock control and staged workspace use different
+web build scripts. Rerun after stock has finished.
+The isolated retry also failed with E0463. The cached build script stdout
+contained only the stock Markdown and live_reader inputs. The staged
+manifest now gives the adapter a separate build-shapes.rs. Its output
+contains the adapter search path and both archives. A recursive diff of
+the restored stock web directory against the reference was empty.

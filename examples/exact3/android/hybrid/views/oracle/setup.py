@@ -1,0 +1,65 @@
+TARGETS=["--lib","--test","native_views","--test","defect_control_writer_parity"]
+WASM_TEST_FLAGS=["--wasm-ld-arg=-zstack-size=524288"]
+NAMES={"split_payload":"split","decode_native_views_tail":"decode","live_native_view_payload":"payload",
+       "rev_touches_native_view_paths":"touches","collect_native_view_flag_updates":"collect",
+       "record_native_view_path_flags":"record","encode_native_views_tail":"encode"}
+
+def module(pkg,name,file):
+    (pkg/f"src/ah_nv_{name}.rs").write_text(file.read_text())
+    with (pkg/"src/lib.rs").open("a") as out:
+        out.write(f"\nmod ah_nv_{name};\n")
+
+def extra(pkg,oracle):
+    with (pkg/"src/native_views_tests.rs").open("a") as out:
+        out.write("\n"+(oracle/"paths.rs").read_text())
+    with (pkg/"src/native_views.rs").open("a") as out:
+        out.write("\n"+(oracle/"boundaries.rs").read_text())
+
+def prepare(pkg,oracle):
+    module(pkg,"loan",oracle/"adapter/loan.rs")
+    module(pkg,"answers",oracle/"answers.rs")
+    p=pkg/"src/native_views.rs"
+    s=p.read_text()
+    for name,alias in NAMES.items():
+        assert s.count("fn "+name)==1
+        s=s.replace("fn "+name,"fn original_"+alias)
+    p.write_text(s+"\n"+(oracle/"trace.rs").read_text())
+    extra(pkg,oracle)
+    return TARGETS
+
+def trace_counts(work):
+    p=work/"trace.txt"
+    rows=p.read_text().splitlines()
+    unique=sorted(set(rows))
+    p.write_text("\n".join(unique)+"\n")
+    return dict(observed=len(rows),unique=len(unique))
+
+def install(pkg,oracle):
+    module(pkg,"loan",oracle/"adapter/loan.rs")
+    p=pkg/"src/native_views.rs"
+    s=p.read_text()
+    p.write_text(s[:s.index("/// Split a")]+(oracle/"adapter/views.rs").read_text()+"\n"+s[s.index("#[cfg(test)]"):])
+    return {
+        "ah_jni_ExactNativeViewHost_nativeCapability":("0","exact_android","ah_view_boundary"),
+        "ah_nv_split":("0","exact_android","ah_view_boundary"),
+        "ah_native_views_decode_native_views_tail":("0","native_views","native_view_mounts_updates"),
+        "ah_nv_payload":("false","exact_android","payload_only_retirement"),
+        "ah_nv_touches":("false","exact_android","rev_touches_native"),
+        "ah_nv_paths":("0","exact_android","ah_view_paths_remember_cover"),
+        "ah_nv_encode":("0","native_views","native_view_mounts_updates"),
+    }
+
+CHANGES=[
+    ("0x45584e56","0x45584e57"),
+    ("if i+1==s.len: return as_u64(i)","if i+1==s.len: return 0"),
+    ("s[4]>1","s[4]>=1"),
+    ("if keys[order[i]]==keys[order[i-1]]","if keys[order[i]]!=keys[order[i-1]]"),
+    ("if p!=s.len: return 0","if p>s.len: return 0"),
+    ("if x[p+6]!=0: return 5","if x[p+6]!=0: return 7"),
+    ("if j==n or (work[j]&8)!=0","if j==n or (work[j]&8)==0"),
+    ("if x[7]!=0 or x[8]!=0","if x[7]==0 or x[8]!=0"),
+    ("if force:","if not force:"),
+    ("dst[at]=123","dst[at]=125"),
+    ("if work[i]==4: remove+=1","if work[i]==4: remove+=2"),
+    ("if whole: dst[4]=1","if whole: dst[4]=0"),
+]

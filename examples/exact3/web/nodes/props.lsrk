@@ -62,7 +62,14 @@ pub fn web_nodes_url(raw: Slice[u8], sink: u32) -> u32:
 	if sink==1 and raw.len>=7 and raw.eq_at(0,b"symbol:"): return 8
 	var empty: FixedArray[u32,1]=fixed_new()
 	var scratch: FixedArray[u8,1]=fixed_new()
-	return as_u32(ct_admit_url_scheme(raw:, sink:, custom: b"", ends: empty.as_slice().take(0), edit dst: scratch.as_mut_slice())>>32)
+	let status=as_u32(ct_admit_url_scheme(raw:, sink:, custom: b"", ends: empty.as_slice().take(0), edit dst: scratch.as_mut_slice())>>32)
+	if status!=7: return status
+	// Only denied scheme spellings need more room. Retry once with a
+	// private buffer large enough for any normalized scheme in this URL.
+	var scheme: Arena[u8]=arena_new(raw.len)
+	for i in 0..<raw.len:
+		if not scheme.push(0): return 7
+	return as_u32(ct_admit_url_scheme(raw:, sink:, custom: b"", ends: empty.as_slice().take(0), edit dst: scheme.as_mut_slice())>>32)
 
 // The caller supplies typed scalar text and the mounted ID byte store.
 // A number is already in the scalar printer's canonical spelling.
@@ -73,7 +80,9 @@ pub fn web_props_print(id, ns, ty: u32, tag, value, ids: Slice[u8], ends: Slice[
 	if not web_nodes_known(id) or ns>1 or ty>2: return -3
 	let base=id*15
 	let d=WEB_NODES_PROP[base]
-	if id==WEB_NODES_P_DATASET: return -3
+	if id==WEB_NODES_P_DATASET:
+		if ty!=0: return -3
+		return web_nodes_dataset(s: value, edit dst:)
 	if d==7 or d==8: return 0
 	let frame=ns==0 and web_nodes_in(tags: b"iframe exact-preview", tag:) and (id==WEB_NODES_P_SRC or id==WEB_NODES_P_SANDBOX)
 	var printer=WEB_NODES_PROP[base+1]

@@ -208,3 +208,27 @@ fn gm_drawn(runs: Slice[u64], n: u32, id, current: u64) -> u64:
 			hi=mid
 	if lo==0: return current
 	return runs[2*lo-1]
+
+// Query words: low, exclusive high, fallback surface, requested start,
+// requested pair count. One probe halves a wide range. Finish with the
+// ordinary partition-point search once the remaining loan fits a page.
+@export_abi
+pub fn gm_lookup(edit q: Slice[u64], runs: Slice[u64], id: u64) -> bool:
+	facets no_gc, fuel
+	if q[4]!=0:
+		if q[1]-q[0]<=64:
+			q[2]=gm_drawn(runs:, n: as_u32(q[4]), id:, current: q[2])
+			return true
+		if runs[0]<=id:
+			q[0]=q[3]+1
+			q[2]=runs[1]
+		else:
+			q[1]=q[3]
+	let left=q[1]-q[0]
+	if left==0: return true
+	q[3]=q[0]
+	q[4]=left
+	if left>64:
+		q[3]+=left/2
+		q[4]=1
+	return false

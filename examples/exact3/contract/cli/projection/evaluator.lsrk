@@ -38,7 +38,7 @@ record CliLiteralCall:
 	visible: u32
 	locals: u32
 	scope: u32
-	level: u32
+	level: u64
 	calls: u32
 
 fn cli_literal_prefix(frames: Arena[CliUseFrame], n, region: u32, caller: bool) -> u32:
@@ -64,7 +64,7 @@ fn cli_literal_eval(p: Slice[u32], bytes: Slice[u8], call, offset, length: u32, 
 	var start: u32=0
 	var visible=frames.len
 	var scope=visible
-	var level: u32=0
+	var level: u64=0
 	var calls: u32=0
 	var locals=limit
 	var arg: FixedArray[u32,4]=fixed_new()
@@ -75,7 +75,7 @@ fn cli_literal_eval(p: Slice[u32], bytes: Slice[u8], call, offset, length: u32, 
 		let id=as_u32(operand)
 		let op=as_u32(head)&255
 		f.op=op
-		f.pc=as_u32(head>>32)
+		f.pc=head>>32
 		f.next+=1
 		var value=CE_BAD
 		if op==40:
@@ -210,7 +210,7 @@ pub fn cli_resolved_node_literal_value(p: Slice[u32], bytes: Slice[u8], view: Sl
 	if value==CE_BAD: return 0
 	let last=ce_end(s: h, at: value)
 	if last==CE_BAD: return 0
-	return (as_u64(last-value)<<32)|as_u64(value)
+	return cli_literal_publish(edit h:, first: value, last:)
 
 @export_abi
 pub fn cli_resolved_node_test_id(p: Slice[u32], bytes: Slice[u8], view: Slice[u32], edit steps: Slice[u64], edit mem: Slice[u32], edit h: Slice[u8]) -> u64:
@@ -223,3 +223,21 @@ pub fn cli_resolved_node_test_id(p: Slice[u32], bytes: Slice[u8], view: Slice[u3
 	if value==0 or value==0xffffffffffffffff: return value
 	if h[as_u32(value)]!=2: return 0
 	return value
+
+// Rewrite only the published value. The interpreter uses opcode tags
+// internally, while exact_plan::Value uses canonical data-pool tags.
+fn cli_literal_publish(edit h: Slice[u8], first, last: u32) -> u64:
+	facets fuel
+	var pos=first
+	while pos<last:
+		let tag=h[pos]
+		if tag==3: h[pos]=4
+		if tag==4: h[pos]=3
+		if tag==13: h[pos]=7
+		if tag==14: h[pos]=6
+		pos+=1
+		if tag==0: pos+=8
+		if tag==1: pos+=1
+		if tag==2: pos+=4+h.read_u32_le(pos)
+		if tag==13 or tag==14: pos+=4
+	return (as_u64(last-first)<<32)|as_u64(first)
