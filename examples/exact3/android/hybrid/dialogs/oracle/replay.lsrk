@@ -355,3 +355,13 @@ pub fn test_ah_dialog_writer_short() -> bool:
 	x[3]=1
 	x[35]=2
 	return ah_dg_walk(x:x.as_slice(),root:1,data:b"",pos:0,edit work:work.as_mut_slice(),edit dst:buf.as_mut_slice())==AH_DG_SHORT
+
+@export_abi
+pub fn test_ah_dialog_two_action_buffer() -> bool:
+	facets fuel
+	var x: FixedArray[u32,44]=fixed_new()
+	var work: FixedArray[u32,4]=fixed_new()
+	work[2]=18
+	work[3]=18
+	var buf: FixedArray[u8,14]=fixed_new()
+	return ah_dg_actions(x:x.as_slice(),data:b"",work:work.as_slice(),n:2,count:2,start:0,edit dst:buf.as_mut_slice())==AH_DG_SHORT

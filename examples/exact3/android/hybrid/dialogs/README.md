@@ -59,7 +59,7 @@ and engine calls. The reference instrumentation and generated-input
 checks use 420 Rust lines. The setup has 89 Python lines and the group
 launcher has ten shell lines. Generated bindings and the common check
 driver are excluded.
-The replay and its additional boundary checks use 357 K lines.
+The replay and its additional boundary checks use 367 K lines.
 The close notification gate tests the current scene generation
 and inertness before issuing an event. The session still performs
 the notification and synchronization after closing the stack.
