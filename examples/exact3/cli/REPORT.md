@@ -36,7 +36,10 @@ The compiler changed at 11:44 Pacific. Three ongoing runs with mixed
 pins were stopped and retained as scratch/combined12.log through
 combined14.log. The fresh comparison started at 11:50. The shared
 record trial passed all 13 cases with edits and borrowed arenas.
-The module study uses 335a4d45. Earlier figures below use Update 5. This section uses the last completed
+The independent Update 6 run with RUST_TREE unset passed 1,851
+tests on each of the three arms, 13 shared layout cases and 26,957
+Wasm calls. Both joined builds approved 4,841 and retained 2,795
+checks. See k-only.json. The module study uses 335a4d45. Earlier figures below use Update 5. This section uses the last completed
 comparisons for each component. The compiler changed during one run
 at 09:18 Pacific. That run was discarded. The unchanged decimal
 module initially failed Lean with the new compiler during installation.
@@ -212,6 +215,13 @@ byte-identical to the originals. All 200 named outcomes agreed.
 
        left: String("incomplete (hostless): 9 held, 0 false, 1 unknown")
        right: "incomplete (hostless): 8 held, 0 false, 2 unknown"
+
+The 12:00 Pacific comparison linked the editor input and overlays as
+well as the decoder and formatter. The library was built before the
+compiler switched, on 91ed8193, with 4,329 approved and 2,615 residual.
+This run matched all 200 named outcomes, including the three failures
+above. See evidence.json and scratch/adapter11. The full driver exited
+1. It does not count as an Update 6 comparison.
 
 At 11:25 Pacific, after adding the typed decoder and formatter,
 stock passed 166 and failed one. The adapter passed 165 and failed two.
