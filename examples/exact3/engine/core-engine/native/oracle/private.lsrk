@@ -68,3 +68,25 @@ fn test_ce_native_pool_comparison() -> bool:
 	if ce_native_word(pool:pool.take(12),h:9,s:needle): return false
 	if ce_native_word(pool:,h:17,s:needle): return false
 	return not ce_native_same(pool:,a:9,b:2) and ce_native_same(pool:,a:9,b:9)
+
+@export_abi
+fn test_ce_native_alert_part() -> bool:
+	var r: FixedArray[u32,96]=fixed_new()
+	var dst: FixedArray[u32,96]=fixed_new()
+	var stack: FixedArray[u32,6]=fixed_new()
+	var e: FixedArray[u32,1]=fixed_new()
+	let pool=b"xx\x05\x00\x00\x00title\x05\x00\x00\x00Title"
+	r[32]=10
+	r[35]=10
+	r[36]=1
+	r[38]=1
+	r[39]=1
+	r[64]=20
+	r[67]=20
+	r[68]=2
+	r[85]=2
+	e[0]=64
+	if ce_native_dialog_publish(r:r.as_slice(),e:e.as_slice(),pool:,mode:1,edit stack:stack.as_mut_slice(),edit dst:dst.as_mut_slice())!=0: return false
+	if dst[67]!=10 or dst[68]!=1: return false
+	r[85]=11
+	return ce_native_dialog_publish(r:r.as_slice(),e:e.as_slice(),pool:,mode:1,edit stack:stack.as_mut_slice(),edit dst:dst.as_mut_slice())==0xb00000009

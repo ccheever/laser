@@ -200,6 +200,8 @@ fn test_ce_native_payload() -> bool:
 	if scene[39]!=6 or scene[33]!=64 or scene[38]!=1 or buf[6]!=98: return false
 	if ce_native_resolve_edges(r:scene.as_slice(),edit edges:children.as_mut_slice())!=0 or children[0]!=64: return false
 	children[0]=8
+	if ce_native_resolve_edges(r:scene.as_slice(),edit edges:children.as_mut_slice())!=0 or children[0]!=0: return false
+	scene[64]=5
 	if ce_native_resolve_edges(r:scene.as_slice(),edit edges:children.as_mut_slice())!=2: return false
 	if ce_native_pack(op:1,node:5,row:src.as_slice(),pool:input,old:child.as_slice(),children:child.as_slice().take(0),edit dst:row.as_mut_slice(),edit bytes:bytes.as_mut_slice(),edit edges:edges.as_mut_slice())!=0 or row[31]!=0: return false
 	src[13]=9
@@ -252,3 +254,117 @@ fn test_ce_native_action_order() -> bool:
 	if ce_native_present(select:0,flags:0,depth:0,photo:false,dataset:b"",style:style.as_slice(),effects:effects.as_slice(),light:empty,dark:empty,edit dst:row.as_mut_slice().take_mut(93),edit buf:buf.as_mut_slice())!=1: return false
 	if ce_native_present(select:0,flags:0,depth:0,photo:false,dataset:b"",style:style.as_slice(),effects:effects.as_slice(),light:empty,dark:empty,edit dst:row.as_mut_slice(),edit buf:buf.as_mut_slice())!=0: return false
 	return row[85]==1 and row[86]==0 and row[87]==0 and row[88]==4 and row[89]==0 and row[90]==6 and row[91]==0 and row[92]==8 and row[93]==9
+
+@export_abi
+fn test_ce_native_removed_child() -> bool:
+	var rows: FixedArray[u32,96]=fixed_new()
+	var edges: FixedArray[u32,3]=fixed_new()
+	rows[32]=10
+	rows[38]=1
+	edges[0]=99
+	if ce_native_resolve_edges(r:rows.as_slice().take(64),edit edges:edges.as_mut_slice().take_mut(1))!=0 or edges[0]!=0: return false
+	if not ce_native_validate_rows(r:rows.as_slice().take(64),e:edges.as_slice().take(1),navigation:true): return false
+	if ce_native_validate(r:rows.as_slice().take(64),e:edges.as_slice().take(1)): return false
+	rows[64]=20
+	rows[38]=3
+	edges[0]=9
+	edges[1]=20
+	edges[2]=99
+	if ce_native_resolve_edges(r:rows.as_slice(),edit edges:edges.as_mut_slice())!=0: return false
+	return edges[0]==0 and edges[1]==64 and edges[2]==0
+
+@export_abi
+fn test_ce_native_lift_limits() -> bool:
+	let pool=b"xx\x01\x00\x00\x00x"
+	var a: FixedArray[u32,10]=fixed_new()
+	var row: FixedArray[u32,14]=fixed_new()
+	var buf: FixedArray[u8,1]=fixed_new()
+	a[0]=1
+	a[1]=2
+	for i in 0..<5:
+		var bits: u32=0
+		if i==1: bits=0x80000000
+		if i==2: bits=1
+		if i==3: bits=0x80000001
+		if i==4: bits=0x7f800000
+		if ce_native_publish_drag_offer(a:a.as_slice(),pool:,handlers:a.as_slice().take(0),inset:0.0,radius:f32_from_bits(bits),edit dst:row.as_mut_slice(),edit buf:buf.as_mut_slice())!=0: return false
+		if row[0]!=1 or row[9]!=sc_flag(on:i<3,mask:1): return false
+		if i<3 and row[11]!=bits: return false
+	return true
+
+@export_abi
+fn test_ce_native_axis_sign() -> bool:
+	var style: FixedArray[u32,11]=fixed_new()
+	var row: FixedArray[u32,94]=fixed_new()
+	style[0]=4
+	style[7]=0x3fc00000
+	for i in 0..<4:
+		if i==1: style[6]=0x80000000
+		if i==2: style[6]=1
+		if i==3: style[6]=0x80000001
+		if not ce_native_gesture(style:style.as_slice(),depth:1,edit dst:row.as_mut_slice()): return false
+		if row[0]!=4: return false
+		if i==3:
+			if row[4]!=0xbfc00000: return false
+		else if row[4]!=0x3fc00000: return false
+	return true
+
+@export_abi
+fn test_ce_native_field_tokens() -> bool:
+	let pool=b"xx\x05\x00\x00\x00words\x04\x00\x00\x00send\x01\x00\x00\x00?\x03\x00\x00\x00tel"
+	var a: FixedArray[u32,20]=fixed_new()
+	var row: FixedArray[u32,16]=fixed_new()
+	a[1]=4
+	a[9]=1
+	a[11]=2
+	a[12]=24
+	a[13]=11
+	if ce_native_field(a:a.as_slice(),pool:,edit dst:row.as_mut_slice())!=0 or row[1]!=2 or row[2]!=4 or row[3]!=5: return false
+	for j in 11..<14:
+		let before=a[j]
+		a[j]=19
+		if ce_native_field(a:a.as_slice(),pool:,edit dst:row.as_mut_slice())!=j-8: return false
+		a[j]=before
+	a[14]=19
+	if ce_native_field(a:a.as_slice(),pool:,edit dst:row.as_mut_slice())!=7 or row[1]!=0 or row[2]!=1: return false
+	a[14]=24
+	return ce_native_field(a:a.as_slice(),pool:,edit dst:row.as_mut_slice())==0 and row[4]==36
+
+@export_abi
+fn test_ce_native_lines() -> bool:
+	let pool=b"xx\x04\x00\x00\x00a\nb\n\x03\x00\x00\x00a\nb\x03\x00\x00\x00a\rb"
+	return ce_native_lines(pool:,h:2)==2 and ce_native_lines(pool:,h:10)==2 and ce_native_lines(pool:,h:17)==1 and ce_native_lines(pool:,h:0)==0
+
+@export_abi
+fn test_ce_native_entry_links() -> bool:
+	let pool=b"xx\x01\x00\x00\x00x"
+	var a: FixedArray[u32,32]=fixed_new()
+	var entry: FixedArray[u32,32]=fixed_new()
+	var r: FixedArray[u32,64]=fixed_new()
+	if ce_native_delta(r:r.as_slice().take(63),pool:,next:a.as_slice(),menus:true)!=2: return false
+	if ce_native_delta(r:r.as_slice(),pool:,next:a.as_slice(),menus:true)!=1: return false
+	a[8]=2
+	a[12]=1
+	if ce_dialog_entry(a:a.as_slice(),pool:,links:0,edit entry:entry.as_mut_slice())!=0 or entry[24]!=0: return false
+	if ce_dialog_entry(a:a.as_slice(),pool:,links:2,edit entry:entry.as_mut_slice())!=0 or entry[24]!=2: return false
+	a[15]=2
+	return ce_dialog_entry(a:a.as_slice(),pool:,links:0,edit entry:entry.as_mut_slice())==0 and entry[24]==2
+
+@export_abi
+fn test_ce_native_zero_width() -> bool:
+	var style: FixedArray[u32,11]=fixed_new()
+	var effects: FixedArray[u32,10]=fixed_new()
+	var row: FixedArray[u32,94]=fixed_new()
+	var buf: FixedArray[u8,1]=fixed_new()
+	style[0]=4
+	style[4]=1
+	style[7]=0x3f800000
+	effects[3]=1
+	effects[5]=0x3f800000
+	effects[6]=0x3f800000
+	for i in 0..<3:
+		if i==1: effects[4]=1
+		if i==2: effects[5]=0
+		if ce_native_present(select:0,flags:0,depth:1,photo:false,dataset:b"",style:style.as_slice(),effects:effects.as_slice(),light:effects.as_slice(),dark:effects.as_slice(),edit dst:row.as_mut_slice(),edit buf:buf.as_mut_slice())!=0: return false
+		if row[0]!=0 or row[4]!=0 or row[13]!=sc_flag(on:i==1,mask:1): return false
+	return true
