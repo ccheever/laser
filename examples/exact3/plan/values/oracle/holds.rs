@@ -31,14 +31,16 @@ fn main() {
             let y = Items::from(vec![Value::Unit; m]);
             for v in [&x, &y] {
                 let mut transport = Vec::new();
-                for _ in v { transport.extend(4u32.to_le_bytes()); }
+                for _ in v {
+                    transport.extend(4u32.to_le_bytes());
+                }
                 transport.extend(6u32.to_le_bytes());
                 transport.extend((v.len() as u32).to_le_bytes());
                 part(&mut d, &transport);
                 d.extend((v.len() as u32).to_le_bytes());
             }
             d.push(Items::ptr_eq(&x, &y) as u8);
-            d.push(if x == y {1} else {2});
+            d.push(if x == y { 1 } else { 2 });
             let z = x.clone();
             d.extend((Items::strong_count(&x) as u64).to_le_bytes());
             d.push((x.addr() == z.addr()) as u8);

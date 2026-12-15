@@ -136,7 +136,7 @@ arenas when the session ends.
 
 ## What the integration proves
 
-Page and mismatch are complete for this pin. Rust still presents the
+All four source rows now have native K implementations for this pin. Rust still presents the
 public Page struct and its constants. K computes the page operations,
 debug text and mismatch result. The constants have separate Rust
 vectors. The shared store now runs through a persistent native owner.
@@ -149,12 +149,17 @@ vectors. The shared store now runs through a persistent native owner.
   this cache. The K count alone answers strong_count and K decides
   release. The adapter forwards format and hash output to the supplied
   Rust Formatter or Hasher. Neither ArcStr nor ThinArc is used.
-* In value.rs, K owns the wire codec, sharing decisions, comparison,
-  inline identity, type checks, field lookup and presentation. Rust
-  retains the public enum, Rc, conversions, carrier constructors and
-  projections. The adapter walks Rust inputs in postorder independently
-  of the wire codec. On decode it rebuilds the Rust carriers by K handle.
-  Rust callers do not hold K arena references between operations.
+* In value.rs, the public enum, its pattern macro, the None constant
+  and the original tests remain in Rust. K selects the active payload,
+  representation, length, constructor and identity, and owns the
+  wire codec, type checks, equality and presentation. The adapter
+  translates the resulting tags and indices into the public Rust
+  variants, including the Rc required by Option. It keeps a
+  lifetime-bound Rust view for Rust consumers. A postorder transport
+  independent of the wire codec carries inputs. On decode the adapter
+  reuses Rust projections by K handle. No original method body remains.
+  The dependent test prints a marker after a successful K projection.
+  The driver requires the marker in the dependent test output.
 
 The transport assumes Rust inputs fit u32 lengths. Recursive Rust
 marshalling and the temporary copies are costs of this experiment.
@@ -170,9 +175,12 @@ Python 3, Node and an archiver supporting deterministic archives. The
 driver rebuilds the Rust oracle offline, checks its bytes against the
 committed gzip files, replays all three K builds and rejects seeded faults.
 It verifies and builds with Lean, runs the page Wasm module and links
-the imported native library into a scratch copy of exact-plan for both
-Rust suites. It writes evidence.json. Run `./check.sh bench` for page
+the standalone native owner library into a scratch copy of exact-plan
+for both Rust suites. The imported build is checked separately. It writes evidence.json. Run `./check.sh bench` for page
 background, list round trip and first mismatch paired samples.
+After a successful check run `./check.sh ownerbench` to time publishing,
+cloning, reading and dropping a shared string both with the generated
+owner directly and with the tested Rust projection adapter.
 
 Scaffolding is excluded from coverage. Physical lines counted with wc
 include 684 Rust lines for harvesting and benchmarks, 407 K replay and

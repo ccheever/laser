@@ -10,7 +10,7 @@ methods = set("as_mut_slice as_slice at clear fill pop push read_u32_le tail tak
 
 def audit(text, wasm=False):
     body = re.sub(r'b"(?:[^"\\]|\\.)*"|//[^\n]*', ' ', text)
-    defs = re.findall(r'(?m)^(?:pub )?(?:fn|const|record|sum|owner)\s+(\w+)', body)
+    defs = re.findall(r'(?m)^\t?(?:pub )?(?:fn|const|record|sum|owner)\s+(\w+)', body)
     names = Counter(defs)
     repeats = [k for k, n in names.items() if n > 1]
     assert not repeats, repeats

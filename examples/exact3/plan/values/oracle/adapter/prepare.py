@@ -31,13 +31,12 @@ fn page_bridge() {
     def between(a,b):
         return original[original.index(a):original.index(b)]
     # Preserve inline test modules byte for byte. Retain the ABI types,
-    # constructors and borrowed projections for Rust clients.
+    # and the public pattern macro. Every production impl is replaced.
     (src/'tx.rs').write_text(Path(__file__).with_name('transport.rs').read_text().replace('use exact_plan::','use crate::'))
     path.write_text(
         original[:original.index('/// The derived text')].replace('FieldsRange, ', '').replace('TypeKind, ', '')
         +'#[path="tx.rs"] pub(crate) mod tx;\n'
-        +between('impl From<&str> for Value','    /// Check a value against').replace(
-            'text_hash(s.as_str()) | 1', 'k::plan_values_inline_abi(s.as_str().as_bytes(), &mut [0;14]).unwrap()')+'}\n'
+        +Path(__file__).with_name('variants.rs').read_text()
         +Path(__file__).with_name('value.rs').read_text()
         +between('#[cfg(test)]\nmod debug_tests', '/// Format a finite number')
         +original[original.index('#[test]\nfn a_value_is_sixteen_bytes'):])
@@ -116,6 +115,18 @@ fn shared_bridge(){
     let mut map=std::collections::HashMap::new();
     map.insert(a,1);
     assert_eq!(map.get("abc"),Some(&1));
+    let long=Value::str("a shared string");
+    let held=long.to_shared_str().unwrap();
+    assert_eq!(long.str_identity(),Some(held.addr() as u64));
+    assert_eq!(long.str_strong_count(),Some(2));
+    assert_eq!(Value::default(),Value::Unit);
+    assert_eq!(Value::Bool(false).as_bool(),Some(false));
+    assert_eq!(Value::Unit.as_bool(),None);
+    assert_eq!(Value::Unit.as_number(),None);
+    assert_eq!(Value::Unit.to_shared_str(),None);
+    assert_eq!(Value::Number(-0.).as_number().unwrap().to_bits(),(-0f64).to_bits());
+    let v=Value::some(Value::list(vec![long]));
+    assert_eq!(Value::from_bytes(&v.to_bytes()).unwrap(),v);
     assert_eq!(format!("{x:?}"),"[Unit]");
     assert_eq!(format!("{:?}",Str::from("abc")),r#""abc""#);
     assert!(format!("{:?}",Page::default()).starts_with("Page { hidden: false,"));
