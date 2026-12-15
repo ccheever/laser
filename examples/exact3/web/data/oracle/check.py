@@ -113,7 +113,9 @@ def replay():
 def harvest():
     run('python3','-B','oracle/harvest.py')
     results.vectors(work,stage,mode=='harvest')
-    stage['list_diagnostics']=int(run('python3','-B','oracle/limits.py'))
+    run('python3','-B','oracle/limits.py')
+    run('python3','-B','oracle/bypass.py')
+    results.native(work,stage)
 
 
 def audit():
