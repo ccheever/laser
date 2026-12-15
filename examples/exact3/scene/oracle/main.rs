@@ -12,6 +12,7 @@ mod reorder;
 mod grid;
 mod catalogue;
 mod producer;
+mod index;
 mod generated;
 fn main() {
     if std::env::args().nth(1).as_deref()==Some("bench") { return bench(); }
@@ -19,6 +20,7 @@ fn main() {
     grid::run();
     catalogue::run();
     generated::run();
+    index::run();
     run_trace();
     let mut seed = 41;
     let mut pairs=0;
