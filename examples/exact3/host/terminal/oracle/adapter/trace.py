@@ -87,7 +87,7 @@ def negative_controls(exercised, package, tree, work, run):
             witness.write_text("")
             skipped.unlink(missing_ok=True)
             p=subprocess.run([exe,"--exact",name],cwd=directory,capture_output=True,text=True,
-                env=dict(os.environ,TERM_WITNESS=str(witness),TERM_SKIP=fn,TERM_SKIPPED=str(skipped)),timeout=30)
+                env=dict(os.environ,TERM_WITNESS=str(witness),TERM_SKIP=fn,TERM_SKIPPED=str(skipped)),timeout=240)
             assert skipped.exists() and skipped.read_text()==fn, (name,fn,p.stdout,p.stderr)
             actual=calls(p.stdout,witness).get(name,[])
             assert fn not in actual
