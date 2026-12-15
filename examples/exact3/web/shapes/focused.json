@@ -1,0 +1,16 @@
+{
+  "0": {
+    "passed": 9,
+    "failed": 0,
+    "ignored": 0,
+    "exit": 0,
+    "cmd": "cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/workspace/Cargo.toml -p exact-static-web --lib -- shapes::tests:: component_factories::tests::"
+  },
+  "1": {
+    "passed": 8,
+    "failed": 0,
+    "ignored": 0,
+    "exit": 0,
+    "cmd": "cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/workspace/Cargo.toml -p exact-static-web --test root-markup --test row-markup"
+  }
+}

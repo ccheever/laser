@@ -160,7 +160,9 @@ fn grammar(seed: &mut u32) {
             }
             Err(msg) => {
                 rejected += 1;
-                status < 0 && document::ERRORS[(-status) as usize] == msg
+                let mut buffer = [0; 64];
+                let size = gp_exgl::gp_exgl_error((-status) as u32, &mut buffer).unwrap();
+                status < 0 && buffer.get(..size as usize) == Some(msg.as_bytes())
             }
         };
         assert!(ok, "EXGL decode case {i} status {status}, input {bytes:x?}");

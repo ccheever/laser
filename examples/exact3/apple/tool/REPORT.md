@@ -20,13 +20,37 @@ is partial at rung 2. Counting the full file length does not imply all its code 
 moved. The lead has 17 paths and 5,775 lines across two tables. The
 other 257 paths and 111,891 lines are assigned to 32 open groups, 13
 ready to start. The first diagnostics and symbols slices have landed.
-Counting their coverage, the crate has 260 paths at rung 0, two at rung 1
-and 12 at rung 2. All six cases of image_hit_selection_tests.rs and both
+With the expanded diagnostics and symbols ledgers at 74a884c05,
+the crate has 255 paths and 113,122 lines at rung 0. The 19 paths at
+rung 2 cover 4,544 lines, including eight complete files, nine replayed
+test files and two partial files. No other rung has a claim. All six cases of image_hit_selection_tests.rs and both
 cases of registry_selection_tests.rs are replayed. Both account tests
 and the six border inputs ran through K in the joined archive. All six
 suspension inputs were replayed with the baseline failure below.
 
 ## Checks
+
+Merge 74a884c05 built all 136 production sources with 5,115 of
+8,111 check sites approved. Diagnostics reports the same Swift ratchet
+failure in its Rust control and linked suite. The latter passed 424,
+failed one and ignored 43. It checks the TERM arguments and uses
+signal zero to query permissions and existence in the process test.
+The earlier lead run excluded that test. Neither run establishes rung 3.
+
+The next coordinated run inherited macOS 26 in a Swift navigation test
+that uses a macOS 27 override. It passed 127 macOS cases, failed one
+and ignored 77. navigation_insets.rs:60 reported “method does not
+override any method from its superclass” for beginDraggingSession.
+The same test executable passed with SDKROOT unset. With SDKROOT
+unset the diagnostics native replay instead failed in ld64.lld on
+arm64e.x1. The root checker now clears the compatibility override for
+Cargo test executables on this host while keeping it for Laser.
+
+The scratch runner for targeted comparisons printed the current test
+results but reused an earlier JSON summary. A direct comparison with
+the printed records matched all fields in both summaries for each of
+18 runs from box through origins. The runner now writes and checks
+fresh summaries on each run.
 
 The first four-group join failed at line 3029 with “mixed indentation”.
 The scratch join now converts leading pairs of spaces to tabs. The
@@ -42,15 +66,16 @@ joined library filters passed in that run. The full rerun of
 ./check.sh joined passed all four groups on 103 sources. That run passed 3,219 selection replays
 on each target, detected all 84 bypasses and passed the 125 and 13
 library cases. The later merge check in merge-check.json includes the
-Canvas entry wrappers. All four groups passed on 108 sources with
-3,525 selection replays per target and 87 detected bypasses. Both
+Canvas entry wrappers, presentation policies and diagnostic retries.
+All four groups passed on 117 sources with 3,737 selection replays
+per target and 89 detected bypasses. Both
 library filters again passed 125 and 13 tests.
 The later native catalogue check adds 306 inputs, with 86 positive
 and 220 negative results. A synthetic Boolean initially used the numeric
 operand width and caused the oracle to report Malformed at pc 2.
 Separate Boolean and numeric inputs now exercise both widths.
 
-Compiler 9d7587d8 passed the 111-source build, controls, shared imports,
+Compiler 9d7587d8 passed the 146-source build, controls, shared imports,
 targeted selection replays and joined library checks below. The latest complete
 sweep on this compiler covered the 64-source archive. It passed 1,734
 selection replays per arm, rejected all nine directed mutations and
@@ -79,6 +104,13 @@ diagnostics in order. A separate pan sweep rejected 94 of 95 changes.
 The remaining change failed after a new 32-byte boundary test.
 For 70 plans in four product and tier combinations, K issued 4,016
 stamp requests and emitted 1,380 ordered style, pan and handle refusals.
+The new transform cases exposed a mismatch for a malformed byte
+after a completed NativeProps. K now submits the successfully decoded
+prefix to the gesture evaluator, preserving the earlier result. The
+expanded set has 212 transform cases and 115 rosters. The old transform
+sweep left 20 of 249 changes undetected. The new tuple visitor left 14
+of 193. Two old mask expressions have changed. Of the other 32, the
+expanded comparison detected 11. The other 21 were retained for the separate review below.
 The first adapter probe looked for three Rust helper names at the ABI.
 The corrected probe checks the actual K entry points. The
 worker and drawing sweeps rejected all 106 and 172 changes respectively.
@@ -94,20 +126,59 @@ selection cases were rejected. The first scratch script requested a
 missing source fragment for the fifth change. The corrected script
 repeated all five and required each to compile before comparison.
 The repository checks also passed on the decoder commit.
-K now classifies all 4,016 style requests, matching 2,842 positive
+The initial drawer sweep rejected 330 of 353 changes. The diagnostic
+writer rejected 154 of 192. The expanded suite now includes 138 Canvas
+selections with 65 roster requests and 40 colour refusals, 123 raw
+rosters with every shorter diagnostic length and 213 transform cases.
+The earlier sweep counts have not been applied to these new cases.
+Reapplying 87 previously missed changes to the expanded comparison
+produced 37 value mismatches. Of the remaining 50, the survivor table
+gives the reasons for 48 equivalent changes. The two others failed
+after adding a skipped instruction before a decoding error and a
+successful roster diagnostic with an empty scratch buffer. Both
+changed programs compiled and returned 1. The unchanged program
+returned 0. With the 214th transform case, all 3,759 replays on
+each target passed. The 136-source archive passed all four filters
+with 125 tool cases, 13 macOS cases, 13 account-origin cases and one
+plain-label test covering six style inputs.
+Seven collection fixtures crossed with all three archive modes added
+21 comparisons. The first harvest assumed every envelope would decode.
+The mapped fixture instead reported ProductLinks. The corrected harvest
+records five successes, that refusal and the paged FormatDigestMismatch.
+It uses the development reader separately to check all seven plans.
+The first joined comparison failed with E0425 for at_origin_recipe in
+the extracted registry constructor. Including the linked helper fixed it.
+The account_origin_tests filename initially matched zero tests. Using
+build::account_origin::tests:: passed all 13 original tests through the
+same archive in addition to the two main filters.
+The standalone origin sweep rejected 111 of 116 mutations. The
+remaining five preserve every constructor mask and length byte.
+The filter and presentation expansion passed 3,804 cases per target,
+94 bypasses and four Rust filters (125, 13, 13 and 1). The first adapter
+install raised ValueError while looking for a Rust foreground_blur
+definition. Appending the new helper separately fixed it. The expanded
+suite has 335 catalogue cases and 5,432 style requests.
+The first classifier covered 4,016 style requests, matching 2,842 positive
 answers including 398 outside the basic UIKit catalogue. The joined
 probe called the classifier 560 times. The initial build reported
 a missing return type and then read-only slice writes. Explicit helper
 return types and an edit qualifier per mutable loan fixed both errors.
+The wider run included 5,336 style requests. K parsed 620 accepted
+presentation bindings and matched 72 planar rotations. The first
+projection stopped at an internal blank line and gave LSR0105 in the
+two decimal inverse functions. Keeping complete declarations fixed it.
+The enlarged native C comparison exceeded the Mac stack and exited
+139. Splitting it into a function per style case fixed that at the
+default stack size. The full replays then passed on native and Wasm.
 
 * All 97 shared declarations and their 646 fields passed across modules
-  on three native arms and Wasm. The 111-file joined archive had 3,559
-  approved and 2,110 residual Lean sites. In that overlay, 125
+  on three native arms and Wasm. The 146-file joined archive had 5,209
+  approved and 3,077 residual Lean sites. In that overlay, 125
   Apple tool tests passed with 6 ignored and 13 macOS library tests
   passed with 1 ignored. The filters cover selection and Swift hooks.
-* Selection passed 3,520 differential vectors and five private checks
-  on each native arm and Wasm. Lean approved 1799 with 1678 residual in the
-  library and 60,239 with 8,697 residual in the Wasm tests. All 88 adapter
+* Selection passed 3,799 differential vectors and five private checks
+  on each native arm and Wasm. Lean approved 2409 with 2220 residual in the
+  library and 65,250 with 13,035 residual in the Wasm tests. All 94 adapter
   bypasses were rejected. Four role queries agreed on a million generated
   expressions. The 378 style cases each exercise eleven queries. The standalone
   style sweep rejected all 271 changes. The grid sweep rejected 45 of 48
@@ -185,8 +256,8 @@ the complete sweep in selection/evidence.json.
   all original assertions.
 * Both pan inputs reach K, including the product-specific conflict check.
   K classifies UIKit styles and emits the list in product and tier order.
-  The Rust providers still supply catalogue flags, presentation policy,
-  theme classification and the Web metric value.
+  K now owns presentation policy. The upstream providers still supply
+  catalogue flags, theme classification and the Web metric value.
   The date-picker timezone case runs Swift alone. The other two test
   files depend on simulator XCTest or Swift with a live device.
 * K dispatches both Canvas entry paths. The carrier build is an upstream operation. No live worker build is claimed. The scene

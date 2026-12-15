@@ -41,6 +41,7 @@ for target in ['native64', 'wasm32']:
                             residual=v['lean_total_sites']-v['lean_approved_sites'])
     assert v['ok'] and v['certify_ok'] and v['verification_mode'] == 'lean4'
 wasm = re.search(r'LEAN\s+(\d+)/(\d+)', read('wasm-build.log'), re.I)
+port_wasm = re.search(r'LEAN\s+(\d+)/(\d+)', read('wasm-port.log'), re.I)
 test = load('replay.log')
 assert test['ok'] and not test['failed'] and len(test['arms']) == 3
 count = int(read('wasm.log').split()[0])
@@ -56,12 +57,13 @@ data = dict(rustc=os.environ['RUSTC_VERSION'], compiler_pin=os.environ['COMPILER
             host=platform.platform(), command='bash check.sh', rungs={
     '1': dict(commands=['laser build port.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libport.a --json',
                          'laser verify port.lsrk --lean --target={native64,wasm32} --json',
-                         'laser build replay.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152 -o port.wasm'],
+                         'laser build port.lsrk --lean --release --target=wasm32 -o port.wasm',
+                         'laser build wasm_replay.lsrk --lean --release --target=wasm32 -o replay.wasm'],
               targets_verified=2, verified_port=verified, native_port=sites(build['lean_approved'], build['lean_total']),
-              wasm_replay=sites(*map(int, wasm.groups()))),
+              wasm_port=sites(*map(int, port_wasm.groups())), wasm_replay=sites(*map(int, wasm.groups()))),
     '2': dict(commands=['(cd oracle && bash rust.sh)', 'bash oracle/harvest.sh', 'python3 oracle/join.py "$s"',
                          'laser test replay.lsrk --target=native64 --json', 'python3 oracle/mutate.py "$s"',
-                         'bash oracle/run.sh', 'node oracle/wasm.js port.wasm'],
+                         'bash oracle/run.sh', 'node oracle/wasm.js replay.wasm'],
               reference=suites('reference.log'), vectors=len(read('vectors').splitlines()),
               passed=test['passed'], arms=test['arms'], wasm_passed=count,
               additional_native=read('native.log').splitlines(), refused=len(mutations),

@@ -87,6 +87,8 @@ def main():
     stage=report['rung2']={'commands':[]}
     replay=work/'replay.lsrk'
     cases=list(tests())
+    for file in sorted(P('oracle').glob('*.lsrk')):
+        cases.extend('pub fn test_web_'+t for t in file.read_text().split('pub fn test_web_')[1:])
     replay.write_text(body+'\n'+'\n'.join(cases))
     result=json.loads(run(laser,'test',replay,'--json','--pilot-fuel','200000000'))
     assert result['ok'] and result['passed']==len(cases) and result['arms']==['native-o3','native-asan-ubsan','pilot']
@@ -94,7 +96,7 @@ def main():
     print(result,flush=True)
     if mode=='replay': return
     bad=work/'fault.lsrk'
-    bad.write_text(replay.read_text().replace('hit!=n','hit==n',1))
+    bad.write_text(body.replace('hit!=n','hit==n',1)+'\n'+cases[3])
     assert not json.loads(run(laser,'test',bad,'--json','--pilot-fuel','200000000',reject=True))['ok']
     stage['mutations_refused']=1
 

@@ -17,6 +17,9 @@ fn mg_replay(s: MgSpec, base,prior,err: u32, hash: u64, src,tri,paint: Slice[u32
 	w[1]=prior
 	let code=mg_emit(s:,edit state: w.as_mut_slice(),src:,tri:,colours: paint,edit v:,edit t:,narrow: false)
 	if err!=0 and err<70: return code==err and w[2]==err and w[0]==base and w[1]==prior
+	if err==70:
+		if code!=0 or w[1]!=0 or tri.len!=0: return false
+		return mg_finish(edit state: w.as_mut_slice(),v:,t: tri)==err
 	if code!=0 or w[0]!=base+v.len/7 or w[1]!=prior+t.len: return false
 	if err==0 and mg_hash(words: t,start: mg_hash(words: v,start: 14695981039346656037))!=hash: return false
 	for i in 0..<t.len: t[i]=t[i]-base

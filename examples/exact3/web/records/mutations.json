@@ -2,17 +2,31 @@
   "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "command": "python3 -B oracle/sweep.py",
   "totals": {
-    "seeded": 432,
-    "refused": 424,
-    "survived": 8,
+    "seeded": 592,
+    "refused": 581,
+    "survived": 11,
     "timeout": 0
   },
   "files": {
-    "build_record.lsrk": {
-      "source_sha256": "8ebad3cff00b49304a6e7e20ad226abfb52557c894a198442e4de637a68a42db",
+    "build_fields.lsrk": {
+      "source_sha256": "f2ecb3e12d589f17b8a6099be5c957cb6fd1411a3ab83f02ea997b25aab6a94f",
       "seeded": 40,
-      "refused": 40,
-      "survived": 0,
+      "refused": 39,
+      "survived": 1,
+      "timeout": 0
+    },
+    "build_record.lsrk": {
+      "source_sha256": "41e4b5c6b3627d4734c7bf53b835196a58ee4e077913cd2d9c299a9dca117dcc",
+      "seeded": 40,
+      "refused": 39,
+      "survived": 1,
+      "timeout": 0
+    },
+    "carrier.lsrk": {
+      "source_sha256": "4c283417409a6b21dcc1a60da874d3336e2190210f535b893f88bed2e57ce351",
+      "seeded": 40,
+      "refused": 39,
+      "survived": 1,
       "timeout": 0
     },
     "diagnostic.lsrk": {
@@ -20,6 +34,13 @@
       "seeded": 40,
       "refused": 37,
       "survived": 3,
+      "timeout": 0
+    },
+    "effects.lsrk": {
+      "source_sha256": "ba8ebd56c21fe3e4f1aca6f890686a051061a51699967f6735e2f302d1a7ffb4",
+      "seeded": 40,
+      "refused": 40,
+      "survived": 0,
       "timeout": 0
     },
     "input_error.lsrk": {
@@ -51,7 +72,7 @@
       "timeout": 0
     },
     "provenance.lsrk": {
-      "source_sha256": "eb74ea76192a7860c09e0aecb2307dd42b62dbf5b57cd909962d45ba368924cf",
+      "source_sha256": "6831dc90c620b9aadf63650cc8333049f69ec9ec064740dc96ef1383d12f3148",
       "seeded": 40,
       "refused": 40,
       "survived": 0,
@@ -65,7 +86,7 @@
       "timeout": 0
     },
     "reader.lsrk": {
-      "source_sha256": "301858c0997d635797913349acecdb041338c5ba6af4f835eed6718561e4a7fc",
+      "source_sha256": "a3ad755d5c883fd6fc7b999a60af0dd212afd885c81f5c42a5bab794f8d3f42c",
       "seeded": 40,
       "refused": 40,
       "survived": 0,
@@ -76,6 +97,13 @@
       "seeded": 40,
       "refused": 38,
       "survived": 2,
+      "timeout": 0
+    },
+    "sources.lsrk": {
+      "source_sha256": "b4011aa2806e1b79c8b470c5435e4a97d6ae82f673b70a44fb7f75b634f20066",
+      "seeded": 40,
+      "refused": 40,
+      "survived": 0,
       "timeout": 0
     },
     "stage.lsrk": {

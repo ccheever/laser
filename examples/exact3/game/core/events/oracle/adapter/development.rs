@@ -25,6 +25,13 @@ pub fn capsule_input(event: &InputEvent) -> Result<(), Fragment> {
         _ => unreachable!(),
     }
 }
+// The release wasm32 build carries only the code, as the original does.
+// No stage of the check builds the Rust crate for wasm32.
+#[cfg(all(target_arch = "wasm32", not(debug_assertions)))]
+fn reason(_: u32, name: &'static str) -> Fragment {
+    Fragment::delivery(name, vec![])
+}
+#[cfg(not(all(target_arch = "wasm32", not(debug_assertions))))]
 fn reason(code: u32, name: &'static str) -> Fragment {
     let mut buf = [0; 128];
     let len = k::gc_development_reason(code, DELIVERY, &mut buf).unwrap() as usize;

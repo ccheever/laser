@@ -310,3 +310,11 @@ pub fn test_fs_resume_edges() -> bool:
 	if fs_due(offsets: a,order: b,start: 2,step: 1)!=0xffffffff: return false
 	if fs_due(offsets: a,order: a,start: 0,step: 1)!=0xffffffff: return false
 	return fs_due(offsets: a,order: b.take(0),start: 0,step: 1)==0xffffffff
+
+fn fs_header_case(png: Slice[u8],code: u32,value: u64) -> bool:
+	var save: FixedArray[u8,1]=fixed_new()
+	let r=fs_decode(src: png,check: true,logic: 11,content: 22,edit dst: save.as_mut_slice())
+	if r.code!=code: return false
+	if code==8: return r.content==value and r.logic==11
+	if code==2: return r.size==0
+	return r.size==value and r.tick==5 and (value==0 or save[0]==1)

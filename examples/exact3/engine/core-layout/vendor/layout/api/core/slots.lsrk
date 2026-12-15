@@ -50,20 +50,27 @@ fn la_pages_contains_key(meta, pool: Slice[u64], key: LaPageKey) -> bool:
 
 // A growth request is a minimum total number of u64 words. Reserve space
 // for the page descriptor, a potential split and the dense directory before
-// mutating anything. A conservative request may also fit a recycled block.
+// mutating anything. Slots are allocated before the dense chunk. Both
+// may draw from the same free list. Ring demotion supplies its own chunk.
 fn la_pg_preflight(meta, pool: Slice[u64], key: LaPageKey, page, order: u32) -> u64:
 	facets no_gc
 	if meta.len<LA_PG_HEADER: return LA_PAGE_MORE_INDEX|as_u64(LA_PG_HEADER+8)
-	var need: u64=0
+	var chunk=false
 	if page==0:
 		let next=as_u64(LA_PG_HEADER)+((meta[LA_PG_PAGES]+1)<<3)
 		if next>0xffffffff: return LA_PAGE_LIMIT
 		if next>as_u64(meta.len): return LA_PAGE_MORE_INDEX|next
-		if la_pg_needs_chunk(meta:, key:): need=256
+		chunk=la_pg_needs_chunk(meta:, key:) and (key.lo>>16)!=meta[LA_PG_BASE]+64
+	var spare=as_u32(meta[LA_PG_FREE+8])
+	var need: u64=0
 	if page==0 or (meta[page+2]>>32)<as_u64(order):
-		if meta[LA_PG_FREE+order]==0: need=need+as_u64(la_pg_capacity(order))
+		if meta[LA_PG_FREE+order]==0:
+			need=as_u64(la_pg_capacity(order))
 		else:
-			if order==8 and need!=0: need=need+256
+			if order==8 and chunk:
+				if spare>=pool.len: return LA_PAGE_MORE_SLOTS|as_u64(la_pg_top(meta))
+				spare=as_u32(pool[spare])
+	if chunk and spare==0: need=need+256
 	let end=as_u64(la_pg_top(meta))+need
 	if end>0xffffffff: return LA_PAGE_LIMIT
 	if end>as_u64(pool.len): return LA_PAGE_MORE_SLOTS|end

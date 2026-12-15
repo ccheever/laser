@@ -30,30 +30,12 @@ error[E0063]: missing field `clipboard` in initializer of `Links`
 error: could not compile `exact-core-link` (example "product_style") due to 1 previous error
 ```
 
-## Group boundaries
+## Resolved group boundaries
 
-At 9a723f226, sites and native both supplied SC_NONE and sc_flag.
-At aa1a78cb3, neither includes them. The lead script still expects
-two copies. Calling joined(groups()) in oracle/combined.py stops at
-line 117.
-
-```text
-ValueError: not enough values to unpack (expected 1, got 0)
-```
-
-With those two symbols supplied once, the next conflict was
-a duplicate decimal type.
-
-```text
-ValueError: base_Decimal defined in both vendor/base/004/fields.lsrk and links/vendor/base/004/fields.lsrk
-```
-
-In scratch, using one pair of schema helpers and the current links and
-display manifests as the sole sources of their declarations produced
-a ten-group library source that passed laser check with zero diagnostics.
-The five-group check of index, catalogue, bytecode, clocks and session
-passed unchanged. The lead owns the combined build. See NOTES.md for
-the diagnostic recipe.
+The shared build at aa1a78cb3 lacked SC_NONE and sc_flag and supplied
+two decimal readers. The lead resolved the conflicts. At 74a884c05
+the unmodified join of all eleven landed groups including catalogue
+passed laser check with zero diagnostics.
 
 ## Scope of the block
 
@@ -72,8 +54,8 @@ and 100 plans. The reference census walks real app directories
 independently of target selection. Do not edit the tests or suppress
 this failure. The direct dependent exact-core-cost can run normally.
 
-The former schema-generation gap is resolved by generator.lsrk and
-the base 005 JSON reader. File reads and Cargo's output remain host
+The former schema-generation gap is resolved by admission.lsrk,
+generator.lsrk and the base 006 JSON reader. File reads and Cargo's output remain host
 operations. Changed kernel ids and new Plan field types require the
 same coordinated schema and consumer changes as in the original build.
 
@@ -111,7 +93,7 @@ pub record Key:
 ```
 
 ```text
-borrows.lsrk: K line 2: public record fields require a fixed-width integer
+borrows.lsrk: K line 2: public record fields require a fixed-width integer, f32 or f64
 ```
 
 Use a pair of u32 offsets and lengths into the inspection pool. Pass
