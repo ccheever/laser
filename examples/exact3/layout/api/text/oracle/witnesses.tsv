@@ -67,3 +67,4 @@ lines.lsrk	128	state.lines==0xffffffff	false	line_overflow
 lines.lsrk	201	<	<=	contract_glyph
 lines.lsrk	209	<	<=	contract_text
 lines.lsrk	216	<	<=	contract_atomic
+paragraph.lsrk	140	need>slots[id+2]	need>=slots[id+2]	exact_fit_cache

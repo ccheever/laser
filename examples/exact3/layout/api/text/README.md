@@ -232,7 +232,7 @@ test instrumentation and do not enter the benchmark.
 | Adapter installer and suite runner | 192 |
 | Python gate, replay generator and mutations | 447 |
 | K ABI bridges | 418 |
-| K differential helpers and graph tests | 951 |
+| K differential helpers and graph tests | 962 |
 | Node Wasm replay and mutation checks | 101 |
 
 The counts exclude generated bindings, vectors, the shell entry point,

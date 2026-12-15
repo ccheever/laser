@@ -363,3 +363,14 @@ pub fn test_la_text_line_overflow() -> bool:
 	var left: u32=2
 	if la_lines_hash_add_part(edit state:, data: row.as_slice(), at: 0, edit left:): return false
 	return left==2 and state.lines==0xffffffff
+
+// A formerly equivalent exact-fit change now discards the dense prefix
+// hint. Filling the last reserved byte must leave that hint intact.
+pub fn test_la_text_exact_fit_cache() -> bool:
+	var slots: FixedArray[u32, 6]=fixed_new()
+	var bytes: FixedArray[u8, 1]=fixed_new()
+	let a=la_shape_paragraph_with_capacity(edit slots: slots.as_mut_slice(), limit: 1, capacity: 1)
+	if not a.ok or slots[5]!=2: return false
+	var p=a.value
+	if not la_shape_paragraph_push(edit slots: slots.as_mut_slice(), edit store: bytes.as_mut_slice(), edit p:, ch: 65): return false
+	return slots[5]==2 and bytes[0]==65 and p.text.count==1

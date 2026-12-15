@@ -171,11 +171,13 @@ range operator on line 86 to ..<= failed to compile with
 The [changed paths](oracle/witnesses.tsv) replay all 23 distinguishable
 survivors with fresh Wasm instances. They also cover both possible
 equality operators on the inactive extension line, M3, M10, G and the
-41 earlier regression witnesses. For three accessor preconditions the
+41 earlier regression witnesses. After adding the dense-prefix cache,
+treating an exact fit as an extension would erase the hint. A further
+witness now rejects that previously equivalent change. For three accessor preconditions the
 original must return a contract violation and the mutant must actually
 read the next record. Other paths require an original success followed
 by a changed answer or a trap. The [equivalences](mutation-survivors.tsv)
-include three from earlier searches. This is a sample of possible edits.
+include two from earlier searches. This is a sample of possible edits.
 
 The paragraph allocator uses a cached contiguous end for sequential
 allocations. Its fragmented path orders occupied slots in an Arena
