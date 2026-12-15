@@ -181,3 +181,31 @@ The repository check passed. A whole-branch git diff --check flags
 `new blank line at EOF` in the unchanged vendored color files common,
 mix, named, syntax, transfer and write. The local diff excluding vendor
 passes. The upstream files remain byte identical.
+
+## Artifact inspection
+
+The optimized static library has two undefined symbols according to
+`nm --undefined-only`, memcpy and memset. WebAssembly.Module.imports
+returns an empty array for the K binary. There are 39 m_ functions.
+The K module is 182,754 bytes and the reference is 702,734 bytes.
+This size comparison includes the functionality gaps described above.
+
+The two-file record import probe exited 2 with
+`public record fields require a fixed-width integer`. Both explicit
+targets reported `--target requires a standalone K or Beam source file`
+for that probe. The lane blockers file contains the reproducer.
+
+## Integrated checkpoint
+
+The full check refused all 53 seeded edits. The 21 codec changes failed
+three-arm replay. The 32 state and boundary changes compiled independently
+with Lean and failed Rust comparisons in Wasm. There were no survivors.
+The stock suite, trace producer and linked K adapter each ran the same
+13 tests. The dependent ran one unmodified test with 22 expectations
+against the K module. This supports rung 3 for the exercised paths.
+The dependency failures above remain open.
+
+The initial line-count audit using splitlines failed on abi.rs at 533
+versus the assigned 534. The brief counts the trailing empty field in
+each file. Splitting on newline verifies all four assigned counts and
+the 1,831-line total. Implementation and scaffolding sizes use wc -l.
