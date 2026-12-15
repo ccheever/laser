@@ -25,3 +25,11 @@ pub fn test_gp_short_stroke() -> bool:
 	if gp_patch(ps:,t:,edit left:,edit pts: tiny,edit cs:): return false
 	if not gp_patch(ps:,t:,edit left:,edit pts:,edit cs:): return false
 	return pts.len==3 and pts.at(0).x==gp_zero
+
+pub fn test_gp_empty_contour() -> bool:
+	facets no_gc, fuel
+	var src: FixedArray[u32,12]=fixed_new()
+	var dst: FixedArray[u32,1]=fixed_new()
+	var credit: FixedArray[u64,1]=fixed_new()
+	src[6]=0x3f800000
+	return gp_stroke(src: src.as_slice(),edit credit: credit.as_mut_slice(),edit dst: dst.as_mut_slice())==0
