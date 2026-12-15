@@ -15,8 +15,7 @@ import subprocess
 import sys
 
 root = Path.cwd()
-initial_cargo_target = Path(os.environ["CARGO_TARGET_DIR"]).resolve()
-target_dir = Path(os.environ.get("FORMA_CRATE_TARGET", initial_cargo_target)).resolve()
+target_dir = Path(os.environ.get("FORMA_CRATE_TARGET", os.environ["CARGO_TARGET_DIR"])).resolve()
 work = target_dir / "forma-check"
 rust = Path(os.environ["RUST_TREE"]).resolve()
 laser = os.environ["LASER"]
@@ -112,10 +111,7 @@ def workspace(name):
 
 
 def cargo(folder, action, *args, env=None):
-    # An individual runner can select a private Cargo directory after
-    # importing this module. Its probes also look for binaries there.
-    selected = Path(os.environ["CARGO_TARGET_DIR"]).resolve()
-    target = target_dir if selected == initial_cargo_target else selected
+    target = target_dir
     if folder.name == "integrated":
         target = target / "integrated"
     return run("cargo", action, "--offline", "--locked", "--release", "--target-dir", target, *args, cwd=folder,
