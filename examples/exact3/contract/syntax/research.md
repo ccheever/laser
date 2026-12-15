@@ -1039,3 +1039,24 @@ K coordinate words as input to Rust debug_struct. In scratch/lib-final
 all 168 integrations passed. All 64 coordinate pairs, 48 typed event
 selections and 110 type displays now match the unmodified crate.
 The earlier mismatch is in scratch/lib-only/hex-failed.log.
+
+## Fourteenth merge and public reports
+
+The new decl and view ledgers each supply nine complete files with
+current-pin group reports. The tree ledger moved ast.rs, controls.rs,
+spelling.rs and ast/vnext.rs to differential evidence. Those rows
+remain complete at rung 2. On the lead inventory convention the
+combined 93 paths include 45 complete at rung 3, four complete at
+rung 2, four partial and 40 untouched. Each group's own tests run
+in isolation. A complete row does not establish an integrated file
+parser or whole-crate equivalence.
+
+The 105-source graph and standalone files from 61f82607a approved
+6,624 of 10,509 sites, 3,885 residual. The imported graph matched
+115 native and Wasm traces. Eleven joint tests passed and 29
+assembly mutations were rejected. Collector change 042cc9b33
+was applied to that run's scratch driver to read the new group
+reports. A path test accepted the three new report locations
+and rejected all three source-tree paths. The preceding view
+run passed 15 and 3,891 parity checks, 224 Wasm extents and
+3,886 Wasm requests, plus 168 integrated tests.

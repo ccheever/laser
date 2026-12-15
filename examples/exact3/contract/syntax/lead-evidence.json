@@ -1,13 +1,13 @@
 {
-  "scope": "Thirteenth merge aggregate builds, native and Wasm replay and joint tests. Independent group results identify their own snapshots. Full combined run pending.",
+  "scope": "Fourteenth merge aggregate builds, native and Wasm replay and joint tests. Independent group results identify their own snapshots. Full combined run pending.",
   "upstream": "aa1a78cb3",
   "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "aggregate": {
-    "revision": "28f8fff1d",
+    "revision": "61f82607a",
     "command": "./check.sh",
-    "standalone_sha256": "8e066e6f8abc9e7a38f3df412baee46e30434b67d630e0be99ea2838d0cb4351",
+    "standalone_sha256": "21578b560ecaeddf73c06f81a1397d7e9b4d15479d62660c548ad135b11c3be6",
     "sources": [
       "vendor/base/fields.lsrk",
       "vendor/base/text.lsrk",
@@ -116,9 +116,9 @@
       "cursor/assembly.lsrk"
     ],
     "graph": {
-      "approved": 6498,
-      "sites": 10337,
-      "residual": 3839,
+      "approved": 6624,
+      "sites": 10509,
+      "residual": 3885,
       "imports": [
         "CsRange",
         "CsSpan",
@@ -133,7 +133,7 @@
         "CsWalk"
       ],
       "sha256": {
-        "graph.lsrk": "42d3d9207eea441f49fb527d222741deee9f8f5768382e40336e7d762a58869f",
+        "graph.lsrk": "333fa6a154055eef24ea0eb6a73f6760b59afe887131bc9788173a1833e6165e",
         "syntax_fields.lsrk": "1009cdb5d614e93102463f5bcdb3674e614e6e76df9ed8858924b1ede32a36e9"
       },
       "commands": [
@@ -143,7 +143,7 @@
       ]
     },
     "tests": 11,
-    "assembly_sha256": "e92a550303f271792c026ada9dbc1afcd3f22bc7bd626210773e0630814f47a7",
+    "assembly_sha256": "2a5e28ebed070742b218c765bb5b525714d69b4689fea7de9e870a035b38185b",
     "mutations": [
       "fold_span rejected",
       "fold_retry rejected",
@@ -179,7 +179,8 @@
       "44 Wasm statement rows, 69 refusals, 2 control requests",
       "115 native statement traces matched"
     ],
-    "trace_sha256": "5bd71f7cc458c3d8f4ac77b9a809377ff440c8f5d174d746cc61d762c7cd8920"
+    "trace_sha256": "5bd71f7cc458c3d8f4ac77b9a809377ff440c8f5d174d746cc61d762c7cd8920",
+    "collector_revision": "042cc9b33"
   },
   "groups": {
     "tree": {
@@ -562,6 +563,21 @@
         "Semantic mutations refused 34 of 34",
         "Evidence 2103 three-arm tests, 18 faults rejected, 168 integrated tests"
       ]
+    },
+    "view": {
+      "revision": "aea779b74",
+      "command": "cd view && ./check.sh",
+      "log_sha256": "119bdaf991a5e9072fef53a6457d328e385fb45d3a3e5c013bcaed818e11b2a7",
+      "exit": 0,
+      "integrations": 168,
+      "observations": [
+        "3-arm parity test tests.lsrk: 15/15 passed (Native -O3 == ASan/UBSan == Pilot) in 821.59 ms",
+        "   13142 stock.out",
+        "7737 additional raw answers matched",
+        "224 wasm extents passed",
+        "3886 wasm requests passed",
+        "3-arm parity test requests.lsrk: 3891/3891 passed (Native -O3 == ASan/UBSan == Pilot) in 46022.72 ms"
+      ]
     }
   },
   "statements": {
@@ -875,5 +891,20 @@
       "38 Wasm spelling cases, 74 numbers, 60 margins, 6 retired views, 36 method edits matched",
       "266 Wasm public CST queries matched"
     ]
+  },
+  "public_operations": {
+    "revision": "2596fdf98",
+    "scope": "Isolated native lex adapter with public operation comparisons and unmodified integration tests.",
+    "commands": [
+      "source oracle/adapter/test.sh",
+      "source oracle/adapter/compare.sh"
+    ],
+    "ffi_sha256": "61bce8c8b53cd407a6402d9a16fc7f3e5e2a3ff799afaa3b7371aec2840e3e80",
+    "type_vectors_sha256": "72e1084c067cf874093ee9689cf1f63e63162bae46abba0548a43e43247d8374",
+    "projections_sha256": "67edb460a3b4ed9edbc567dac44cf3309b2e39a3494cb192fe1e4fb97a51a7b8",
+    "integrations": 168,
+    "coordinate_pairs": 64,
+    "typed_events": 48,
+    "type_displays": 110
   }
 }
