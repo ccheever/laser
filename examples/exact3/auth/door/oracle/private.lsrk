@@ -724,3 +724,32 @@ pub fn test_ad_partition_open() -> bool:
 	if ad_stage_action(event: 2, stage: 2, ok: true, present: false)!=4: return false
 	if ad_stage_action(event: 3, stage: 0, ok: true, present: false)!=0: return false
 	return ad_stage_action(event: 3, stage: 0, ok: false, present: true)==0
+
+pub fn test_ad_sweep_cursor() -> bool:
+	var s: FixedArray[u64, 4]=fixed_new()
+	var short: FixedArray[u64, 3]=fixed_new()
+	if ad_sweep(edit state: short.as_mut_slice(), event: 0, empty: true, turn: 1, generation: 2, count: 0)!=0: return false
+	if ad_sweep(edit state: s.as_mut_slice(), event: 0, empty: true, turn: 1, generation: 2, count: 0)!=1: return false
+	if ad_sweep(edit state: s.as_mut_slice(), event: 0, empty: false, turn: 3, generation: 4, count: 0)!=1: return false
+	if s[0]!=1 or s[1]!=2: return false
+	if ad_sweep(edit state: s.as_mut_slice(), event: 1, empty: false, turn: 1, generation: 2, count: 0)!=1: return false
+	if ad_sweep(edit state: s.as_mut_slice(), event: 1, empty: false, turn: 4, generation: 5, count: 0)!=2: return false
+	if s[0]!=4 or s[1]!=5: return false
+	if ad_sweep(edit state: s.as_mut_slice(), event: 2, empty: false, turn: 0, generation: 0, count: 2)!=2: return false
+	for i in 0..<3:
+		let action=ad_sweep(edit state: s.as_mut_slice(), event: 3, empty: false, turn: 0, generation: 0, count: 0)
+		if i<2 and action!=3: return false
+		if i==2 and action!=1: return false
+	if s[2]!=0 or s[3]!=2: return false
+	return ad_sweep(edit state: s.as_mut_slice(), event: 4, empty: false, turn: 0, generation: 0, count: 0)==0
+
+pub fn test_ad_worker_lifetime() -> bool:
+	var f: FixedArray[u64, 6]=fixed_new()
+	var small: FixedArray[u64, 5]=fixed_new()
+	if ad_detach(edit flight: small.as_mut_slice(), alive: false, retiring: false)!=32: return false
+	if ad_issue(edit flight: f.as_mut_slice(), hi: 1, lo: 2, revision: 3, turn: 4)!=1: return false
+	if ad_detach(edit flight: f.as_mut_slice(), alive: true, retiring: false)!=0 or f[1]!=1: return false
+	if ad_detach(edit flight: f.as_mut_slice(), alive: true, retiring: true)!=31 or f[1]!=0: return false
+	if ad_issue(edit flight: f.as_mut_slice(), hi: 1, lo: 2, revision: 3, turn: 4)!=2: return false
+	if ad_detach(edit flight: f.as_mut_slice(), alive: false, retiring: false)!=1 or f[1]!=0: return false
+	return ad_detach(edit flight: f.as_mut_slice(), alive: false, retiring: true)==31 and f[0]==2

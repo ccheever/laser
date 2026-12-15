@@ -62,7 +62,7 @@ struct Parked {
 pub(crate) struct Refreshes {
     parked: Vec<Parked>,
 
-    sorted: (u64, u64),
+    sweep: [u64; 4],
     steps: Vec<RefreshWork>,
 
     out: Option<Weak<()>>,
@@ -71,9 +71,6 @@ pub(crate) struct Refreshes {
     joined: Option<Instant>,
 
     landed: Option<Refreshing>,
-
-    #[cfg(debug_assertions)]
-    visits: u64,
 }
 
 impl Refreshes {
@@ -89,18 +86,43 @@ impl Refreshes {
     }
 
     pub(crate) fn detach(&mut self) {
-        self.parked.clear();
-        self.steps.clear();
-        assert!(ad_bindings::ad_finish(&mut self.flight).unwrap());
-        self.out = None;
-        self.joined = None;
-        self.landed = None;
+        self.release_worker(false, true);
     }
 
-    fn visit(&mut self) {
-        #[cfg(debug_assertions)]
-        {
-            self.visits += 1;
+    fn release_worker(&mut self, alive: bool, retiring: bool) {
+        let mask = ad_bindings::ad_detach(&mut self.flight, alive, retiring).unwrap();
+        assert!(mask < 32);
+        if mask & 1 != 0 {
+            self.out = None
+        }
+        if mask & 2 != 0 {
+            self.parked.clear()
+        }
+        if mask & 4 != 0 {
+            self.steps.clear()
+        }
+        if mask & 8 != 0 {
+            self.joined = None
+        }
+        if mask & 16 != 0 {
+            self.landed = None
+        }
+    }
+
+    fn snapshot(&mut self) -> std::vec::IntoIter<Parked> {
+        mem::take(&mut self.parked).into_iter()
+    }
+    fn next_slot(&mut self, slots: &mut std::vec::IntoIter<Parked>) -> Option<Parked> {
+        // An engine call can re-enter the door. Resume the outer snapshot
+        // using its own remaining length after any nested drain.
+        assert_eq!(
+            ad_bindings::ad_sweep(&mut self.sweep, 2, false, 0, 0, slots.len() as u64).unwrap(),
+            2
+        );
+        match ad_bindings::ad_sweep(&mut self.sweep, 3, false, 0, 0, 0).unwrap() {
+            1 => None,
+            3 => Some(slots.next().unwrap()),
+            _ => unreachable!(),
         }
     }
 }
@@ -286,8 +308,8 @@ impl<B: LeasedBackend + 'static, D: StoreDirectory + 'static> AccountDoor<'_, B,
             .try_update(SeqCst, SeqCst, |v| Some(ad_bindings::ad_cancel(v).unwrap()))
             .unwrap();
         if ask(1, was, false) == 2 {
-            for parked in mem::take(&mut self.refresh.parked) {
-                self.refresh.visit();
+            let mut slots = self.refresh.snapshot();
+            while let Some(parked) = self.refresh.next_slot(&mut slots) {
                 if ask(2, was, Arc::ptr_eq(&parked.state, &resend.state)) == 3 {
                     crate::shared::enqueue(&mut self.refresh.parked, parked);
                 }
@@ -350,9 +372,19 @@ impl<B: LeasedBackend + 'static, D: StoreDirectory + 'static> AccountDoor<'_, B,
             capability,
             work: (*resend.work).clone(),
         };
-        if self.refresh.parked.is_empty() {
-            self.refresh.sorted = (self.controller.turn(), self.generation());
-        }
+        let generation = self.generation();
+        assert_eq!(
+            ad_bindings::ad_sweep(
+                &mut self.refresh.sweep,
+                0,
+                self.refresh.parked.is_empty(),
+                self.controller.turn(),
+                generation,
+                0
+            )
+            .unwrap(),
+            1
+        );
         match ad_bindings::ad_parked(PARKED, true, true, turn, self.controller.turn()).unwrap() == 2
         {
             true => {
@@ -390,10 +422,7 @@ impl<B: LeasedBackend + 'static, D: StoreDirectory + 'static> AccountDoor<'_, B,
             .out
             .as_ref()
             .is_some_and(|a| a.strong_count() > 0);
-        if !alive {
-            self.refresh.out = None;
-            assert!(ad_bindings::ad_finish(&mut self.refresh.flight).unwrap());
-        }
+        self.refresh.release_worker(alive, false);
         let waiting = self
             .refresh
             .joined
@@ -460,14 +489,11 @@ impl<B: LeasedBackend + 'static, D: StoreDirectory + 'static> AccountDoor<'_, B,
 
     fn sort_parked(&mut self) {
         let now = (self.controller.turn(), self.generation());
-        if !ad_bindings::ad_sort(self.refresh.sorted.0, self.refresh.sorted.1, now.0, now.1)
-            .unwrap()
-        {
+        if ad_bindings::ad_sweep(&mut self.refresh.sweep, 1, false, now.0, now.1, 0).unwrap() == 1 {
             return;
         }
-        self.refresh.sorted = now;
-        for parked in mem::take(&mut self.refresh.parked) {
-            self.refresh.visit();
+        let mut slots = self.refresh.snapshot();
+        while let Some(parked) = self.refresh.next_slot(&mut slots) {
             let capability = &parked.work.capability;
 
             let state = parked.state.load(SeqCst);
@@ -491,8 +517,8 @@ impl<B: LeasedBackend + 'static, D: StoreDirectory + 'static> AccountDoor<'_, B,
     fn fail_parked(&mut self, failed: Option<(&RefreshTicket, AuthError)>) {
         let retryable = failed.is_some_and(|(_, error)| retryable(error));
         let under = failed.map(|(ticket, _)| (ticket.revision, ticket.turn));
-        for parked in mem::take(&mut self.refresh.parked) {
-            self.refresh.visit();
+        let mut slots = self.refresh.snapshot();
+        while let Some(parked) = self.refresh.next_slot(&mut slots) {
             let (rev, turn) = under.unwrap_or_default();
             if !ad_bindings::ad_fail_parked(
                 under.is_some(),
@@ -524,6 +550,6 @@ impl<B: LeasedBackend + 'static, D: StoreDirectory + 'static> AccountDoor<'_, B,
 
     #[cfg(debug_assertions)]
     pub fn parked_visits(&self) -> u64 {
-        self.refresh.visits
+        self.refresh.sweep[3]
     }
 }
