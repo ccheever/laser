@@ -24,6 +24,9 @@ pub fn test_cleanup() -> bool:
 	return se_style(edit state: state.as_mut_slice(), step: 2, staged: true, ok: true)==90
 
 pub fn test_ownership() -> bool:
+	if se_copy(step: 2, missing: false, original: false, changed: false, absolute: false)!=4: return false
+	if se_copy(step: 2, missing: false, original: true, changed: false, absolute: false)!=3: return false
+	if se_copy(step: 3, missing: false, original: true, changed: false, absolute: false)!=4: return false
 	if se_copy(step: 0, missing: true, original: true, changed: true, absolute: true)!=5: return false
 	if se_copy(step: 0, missing: false, original: true, changed: true, absolute: false)!=6: return false
 	if se_copy(step: 2, missing: false, original: true, changed: false, absolute: true)!=7: return false

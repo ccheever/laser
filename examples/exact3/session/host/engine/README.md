@@ -50,7 +50,7 @@ for remaining policy. No shipping Rust has been removed.
 Scaffolding includes 62 Rust oracle and trace lines, 102 generated-input
 lines, 67 probe lines, 32 benchmark lines, 347 Python runner, observation
 and trace lines, 22 replay lines, 11 Wasm driver lines, 1,191 adapter
-lines including the installer and 264 private K test lines.
+lines including the installer and 267 private K test lines.
 The optional combined runner adds 83 Python lines.
 
 The immutable launch capture stores contract bytes in the first entry,

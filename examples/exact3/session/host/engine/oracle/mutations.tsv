@@ -38,3 +38,4 @@ r==SE_INVALID or bytes>4294967294	false
 rows[2]>4294967294: return SE_INVALID	false: return SE_INVALID
 return tag==21	return tag==20
 count==SE_INVALID or previous>count	false
+if step==2 and original:	if step==2 or original:
