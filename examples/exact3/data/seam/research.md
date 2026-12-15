@@ -474,3 +474,18 @@ as positional Plan JSON. Fourteen Rust outputs include the two zeros,
 nonfinite values, the shortest subnormal and large integers. The replay
 also distinguishes escaped form feed, high surrogates with bad low halves,
 truncated output and duplicate names following a nested container.
+
+### Template reexports and snapshot 005
+
+The hosted join now calls js/value's pointer and GraphQL implementations
+through a seam ABI. The pointer result is a preorder node id. The facade
+keeps a list of borrowed values in the same order while the call runs,
+so even two equal subtrees have distinct return addresses. A GraphQL
+error publishes two lengths and concatenated message and code bytes.
+Plan numeric conversion mode is irrelevant to the identity of a finite
+JSON value selected by path. The parser itself still needs native Arena.
+The portable template writer and encoder consume flat events and loans.
+
+After the merge at d45a2a5d3 all vendor K copies were refreshed, keeping
+base at snapshot 005. The first integration with these copies matched
+1,764 vectors through 196 substitutions and passed all 94 main checks.

@@ -15,8 +15,7 @@ def install(replace):
         for n in names{bytes.extend(n.as_bytes());ends.push(bytes.len() as u32)}
         text(args.get(seam_k::seam_fetch_template_argument(&bytes,&ends,name.as_bytes()).unwrap() as usize)?)''')
     replace("fetch_template","text",'''let mut tape=vec![];
-        crate::wire::wire_value(&mut tape,value,false);
-        if matches!(value,Value::Option(_)){tape=vec![0]}
+        match value {Value::Option(_)=>tape.push(9),_=>crate::wire::wire_value(&mut tape,value,false)}
         crate::wire::write_tape(&tape,3).map(|x|x.0)''')
     replace("fetch_template","request_json_into",'''let mut tape=vec![];
         crate::wire::tape(&mut tape,json);
