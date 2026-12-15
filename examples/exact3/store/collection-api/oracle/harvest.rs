@@ -311,6 +311,7 @@ fn main() {
     ordered_vectors::run();
     apart::cases();
     apart_vectors::run();
+    apart_vectors::layouts();
     FILE.with_borrow_mut(|f| f.flush().unwrap());
 }
 
