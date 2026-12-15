@@ -88,3 +88,14 @@ pub fn test_g2_describe_window() -> bool:
 	var words: FixedArray[u32, 6]=fixed_new()
 	if g2_describe(producer: b"sprites", debug: false, key: 0, meta: 0, edit data: words.as_mut_slice().take_mut(5)): return false
 	return g2_describe(producer: b"sprites", debug: false, key: 0, meta: 0, edit data: words.as_mut_slice())
+
+@export_abi
+pub fn test_g2_untouched_spare_clip() -> bool:
+	facets fuel
+	var table: FixedArray[u32, 5]=fixed_new()
+	var rect: FixedArray[u32, 4]=fixed_new()
+	// A released row can leave its old refcount in the reserved space.
+	table[4]=1
+	rect[0]=42
+	let r=g2_clip_acquire(edit table: table.as_mut_slice(), count: 0, prior: rect.as_slice().take(0), rect: rect.as_slice())
+	return r==0x400000000 and table[0]==42 and table[4]==1

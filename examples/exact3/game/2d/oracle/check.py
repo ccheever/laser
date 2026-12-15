@@ -270,5 +270,5 @@ if mode=='check':
     evidence['unoptimized_wasm']=dict(tests=count,stack_bytes=1048576)
     shutil.copy(oracle/'mutations.tsv',work)
     evidence['files']={filename:hashlib.sha256((work/filename).read_bytes()).hexdigest()
-                       for filename in ('vectors.txt','captured.txt','visits.tsv','mutations.tsv')}
+                       for filename in ('vectors.txt','captured.txt','visits.tsv','sites.tsv','mutations.tsv')}
     (work/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

@@ -103,7 +103,7 @@ def integrate(run,work,target,tree):
     bypassed=int(run('./bypass'))
     assert bypassed==expected
     digest=hashlib.sha256((work/'libg2.a').read_bytes()).hexdigest()
-    native='g2_'+digest[:16]
+    native='g2_'+hashlib.sha256(bytes.fromhex(digest)+(work/'observed.rs').read_bytes()).hexdigest()[:16]
     deps=target/'g2-ffi'
     deps.mkdir(exist_ok=True)
     rlib=deps/f'lib{native}.rlib'
@@ -142,6 +142,8 @@ def integrate(run,work,target,tree):
     host=capabilities(run,overlay/'game',tree,work)
     skip=arguments(host)
     print("Running 2d and tiles in",overlay,flush=True)
+    (work/'sites').mkdir()
+    os.environ['G2_SITES']=str(work/'sites')
     log=run('cargo','test','--offline','--locked','--no-fail-fast','-p','exact-game-2d','-p','exact-game-tiles',
             '--','--test-threads=2',*skip,cwd=overlay/'game')
     counts={p:dict(passed=0,ignored=0) for p in ('exact_game_2d','exact_game_tiles')}
@@ -162,6 +164,7 @@ def integrate(run,work,target,tree):
     expected=sum(c['ignored'] for c in counts.values())
     measured=sum(int(n) for n in re.findall(r'test result: ok. (\d+) passed; 0 failed',timing))
     assert measured==expected>0,(measured,expected)
+    del os.environ['G2_SITES']
     from .arrival import arrival
     visits=collect(work,log,timing)
     observed,probes,stdout=arrival(run,work,overlay,native)
