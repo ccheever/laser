@@ -123,6 +123,7 @@ not free the rest of a source file.
 | PropertyRequest | property_request.lsrk | tui_property_request | wire.rs, surface_js.rs |
 | CapturedLogs | captured_logs.lsrk | tui_captured_logs | surface_js.rs |
 | SurfaceJsContext | surface_js_context.lsrk | tui_surface_js_context | surface_js.rs |
+| SurfaceListener | surface_listener.lsrk | tui_surface_listener | surface_js.rs |
 
 ### serve
 
@@ -175,6 +176,7 @@ not free the rest of a source file.
 | ReloadHook | reload_hook.lsrk | tui_reload_hook | worker.rs |
 | TimerHooks | timer_hooks.lsrk | tui_timer_hooks | worker.rs |
 | SurfaceJsContext | surface_js_context.lsrk | tui_surface_js_context | worker.rs |
+| SurfaceListener | surface_listener.lsrk | tui_surface_listener | worker.rs |
 
 ### driver
 

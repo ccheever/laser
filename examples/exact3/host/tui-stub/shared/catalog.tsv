@@ -24,3 +24,4 @@ ServeEvent	serve_event	TuiServeEventRow
 UpgradeConfig	upgrade_config	TuiUpgradeConfigRow
 WsOutbound	ws_outbound	TuiWsOutboundRow
 SurfaceJsContext	surface_js_context	TuiSurfaceJsContextRow
+SurfaceListener	surface_listener	TuiSurfaceListenerRow
