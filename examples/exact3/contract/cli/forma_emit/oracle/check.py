@@ -131,6 +131,8 @@ report['sweep']=run(2,['./names','sweep']).strip()
 sweep.build(work)
 run(2,['rustc','--edition=2021','-O','sweep.rs','-L','.','-lstatic=emit'])
 assert run(2,['./sweep'])==Path('oracle/arguments.txt').read_text()
+assert run(2,['./sweep','seams'])==Path('oracle/seams.txt').read_text()
+report['seam_sweep']=run(2,['./sweep','seam-sweep']).strip()
 report['parser_sweep']=run(2,['./sweep','sweep']).strip()
 run(1,[laser,'build','emit.lsrk','--target=wasm32','--release','--lean'])
 if shutil.which('node'):
@@ -180,6 +182,8 @@ if mode==['local']:
     (work/'local.json').write_text(json.dumps(report,indent=2))
     sys.exit()
 if mode not in (['check'],['strict']): raise SystemExit('expected check, strict, replay, local or bench')
+import gate_test
+gate_test.check()
 stage.prepare()
 stage.reference()
 integration.suite(report,'stock')

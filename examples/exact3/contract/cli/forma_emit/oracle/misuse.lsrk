@@ -95,3 +95,34 @@ pub fn test_cli_fe_source_steps() -> bool:
 	if cli_fe_source_step(kind: 2, used: 0, name: b".json")!=0: return false
 	if cli_fe_source_step(kind: 2, used: 0, name: b"aXjson")!=0: return false
 	return cli_fe_source_step(kind: 3, used: 10, name: b"a.jsx")==0
+
+pub fn test_cli_fe_entry_bounds() -> bool:
+	facets fuel
+	var ids: FixedArray[u32,1]=fixed_new()
+	// Header ends at 16. A timestamp uses 12 bytes, before any name.
+	if cli_kept(s: b"\x01\x00\x00\x0000000000\x0f\x00\x00\x00", edit ids: ids.as_mut_slice())!=-2: return false
+	if cli_kept(s: b"\x01\x00\x00\x0000000000\x1b\x00\x00\x0012345678901", edit ids: ids.as_mut_slice())!=-2: return false
+	if cli_kept(s: b"\x01\x00\x00\x0000000000\x1c\x00\x00\x00123456789012", edit ids: ids.as_mut_slice())!=0: return false
+	return cli_kept(s: b"\x01\x00\x00\x0000000000\x1d\x00\x00\x00123456789012", edit ids: ids.as_mut_slice())==-2
+
+pub fn test_cli_fe_app_bounds() -> bool:
+	facets fuel
+	var answer: FixedArray[u8,11]=fixed_new()
+	if cli_fe_gen_design(s: b"", edit dst: answer.as_mut_slice())!=-2: return false
+	if cli_fe_gen_design(s: b"\x00\x00\x00\x00\x00\x00\x00\x00", edit dst: answer.as_mut_slice())!=-2: return false
+	var buf: FixedArray[u8,48]=fixed_new()
+	if cli_fe_gen_design(s: buf.as_slice().take(47), edit dst: answer.as_mut_slice())!=-2: return false
+	for i in 0..<10:
+		cli_fe_u32(edit dst: buf.as_mut_slice(),at: 8+4*i,value: 0xffffffff)
+		if cli_fe_gen_design(s: buf.as_slice(), edit dst: answer.as_mut_slice())!=-2: return false
+		cli_fe_u32(edit dst: buf.as_mut_slice(),at: 8+4*i,value: 0)
+	if cli_fe_gen_design(s: buf.as_slice(), edit dst: answer.as_mut_slice())!=1 or answer[0]!=69: return false
+	buf[4]=32
+	if cli_fe_gen_design(s: buf.as_slice(), edit dst: answer.as_mut_slice())!=-2: return false
+	buf[4]=31
+	buf[12]=4
+	if cli_fe_gen_design(s: buf.as_slice(), edit dst: answer.as_mut_slice())!=-2: return false
+	buf[12]=3
+	if cli_fe_gen_design(s: buf.as_slice(), edit dst: answer.as_mut_slice())!=1 or answer[0]!=82: return false
+	buf[40]=2
+	return cli_fe_gen_design(s: buf.as_slice(), edit dst: answer.as_mut_slice())==-2

@@ -49,6 +49,12 @@ fn args(words: &[&str], capture: bool) {
 }
 
 fn main() {
+    if let Some(mode) = std::env::args().nth(1) {
+        if mode=="seams" || mode=="seam-sweep" {
+            path_cases(mode=="seams");
+            return;
+        }
+    }
     if std::env::args().nth(1).is_none() {
         for words in [
             vec![],

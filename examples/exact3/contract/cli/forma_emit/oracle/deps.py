@@ -1,7 +1,12 @@
 from pathlib import Path
-import shutil
+import os,shutil
 
 def stage(work):
+    peer=Path(os.environ.get('FE_SHARED','..')).resolve()
+    for module in ['shared.lsrk','shared/app_params.lsrk']:
+        dest=work/Path(module).name
+        dest.unlink(missing_ok=True)
+        os.link(peer/module,dest)
     shutil.copyfile('vendor/name.lsrk',work/'name.lsrk')
     lower=Path('vendor/lower')
     shutil.copyfile(lower/'types.lsrk',work/'types.lsrk')

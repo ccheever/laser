@@ -6,3 +6,5 @@ from "radix.lsrk" import base_padded
 from "spelling.lsrk" import forma_exports_names
 from "cascade_rows.lsrk" import CliFeWinner, cli_fe_consider
 from "exchange.lsrk" import forma_strip_comments, forma_css_read
+from "shared.lsrk" import CliAppParams, CliShownIndex
+from "app_params.lsrk" import CliAppParamEntry, cli_app_params_find, cli_app_params_set

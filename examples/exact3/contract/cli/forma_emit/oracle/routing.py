@@ -7,6 +7,8 @@ import stage
 # green when its binding is muted. Require one named failure per test.
 tests = {
     'forma_gen': {
+        'fe_gen_design': '''let path=PathBuf::from("a.forma");
+        assert_eq!(gen_path(&Default::default(),Some(path.clone()),Path::new("."),Path::new("."),Path::new("app.contract")),Some(path));''',
         'fe_selected': '''
         let checked=exact_forma::check("forma t\\n\\ntheme\\n  example = #123456\\n",&contract_lower::forma_vocab()).unwrap();
         assert!(rust(&checked,"app.forma").contains("EXAMPLE"));''',

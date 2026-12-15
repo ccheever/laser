@@ -42,6 +42,10 @@ def build(work):
         span(gen,'let mut refused = Vec::new();','pub fn run(args:'),
         (stage.root/'cascade_bench.rs').read_text(),
         (stage.root/'million.rs').read_text()])
+    seams=(stage.root/'seams.rs').read_text()
+    seams=seams.replace('/*GEN_PATH*/',span(gen,'design.or_else(|| {',' else {'))
+    seams=seams.replace('/*GEN_READ*/',span(gen,'.or_else(|e| match path.exists()', '.map_err(|e| vec!'))
+    text.append(seams)
     (work/'original.rs').write_text('\n'.join(text))
     shutil.copyfile(stage.adapter/'packet.rs',work/'packet.rs')
     shutil.copyfile(stage.root/'sweep.rs',work/'sweep.rs')

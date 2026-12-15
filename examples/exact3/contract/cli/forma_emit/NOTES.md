@@ -1,5 +1,20 @@
 ## For the lead
 
+### Published parameter table
+
+Generation imports CliAppParams and CliShownIndex from shared.lsrk and
+CliAppParamEntry with cli_app_params_set and cli_app_params_find from
+shared/app_params.lsrk. The lookup now owns both missing-design decisions.
+The remaining dependency is a loader returning the path ID, status
+0 through 3 and live IDs for tokens, library, identities, files, paths,
+packages and package roots, plus the inline bit. Reserve 0 for empty
+lists. The Rust params_of result collapses absent into empty and
+unreadable into failed. We preserve those results at the host boundary.
+The loader still has to expose the original statuses and make the
+token and package leases available to laid, check_design and located.
+The map cannot produce the checked values or vocabulary by itself.
+
+
 The initial inventory counts an extra line per file. The group records wc -l
 as in BRIEF.md (3,830 total). The binary declares these modules privately.
 No change to shared.lsrk requested.
