@@ -1,8 +1,10 @@
 //! @ref LLP 0041.004#conversions — use ordinary preconditions for
 //! narrowing so Pilot, native code and the verifier see the same guard.
 use crate::elaborate::{FnElab, FnSigInfo};
+use crate::loan_ends::Groups;
 use crate::*;
 use laser_syntax::{BinOp, CallArg, ParamMode, Span};
+use std::collections::BTreeMap;
 
 impl FnElab<'_, '_> {
     pub(crate) fn size_conversion(
@@ -147,6 +149,7 @@ fn narrowing(id: FnId, name: &str, from: ScalarTy, to: ScalarTy, span: Span) -> 
 pub(crate) fn order_functions(
     functions: &mut Vec<IrFunction>,
     helpers: &mut Vec<IrFunction>,
+    loan_groups: &mut BTreeMap<FnId, Groups>,
     expanded: bool,
 ) {
     if !expanded && helpers.is_empty() {
@@ -158,6 +161,11 @@ pub(crate) fn order_functions(
     let mut positions = vec![FnId(0); functions.len()];
     for (index, f) in functions.iter().enumerate() {
         positions[f.id.0 as usize] = FnId(index as u32);
+    }
+    // @ref LLP 0043.027.000#function-order — source groups and call
+    // operands use the same old IDs. Move each once, including cycles.
+    for (id, groups) in std::mem::take(loan_groups) {
+        loan_groups.insert(positions[id.0 as usize], groups);
     }
     for (index, f) in functions.iter_mut().enumerate() {
         f.id = FnId(index as u32);

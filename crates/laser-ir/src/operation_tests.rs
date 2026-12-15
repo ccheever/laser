@@ -228,3 +228,101 @@ fn run(src:Slice[u32],edit dst:Slice[u32]) -> u32:
     }
     assert!(compact::lower(&src.replace("visit(src:,edit dst:", "visit(src:,dst:")).is_err());
 }
+
+// @ref LLP 0043.027.000#function-order — a different function with the
+// same binder IDs and suffix length must not split the call at v[0].
+#[test]
+fn source_groups_follow_function_ids() {
+    let collision = r#"pub fn test_conflict()->bool:
+  var a:FixedArray[u8,2]=fixed_new()
+  let v=a.as_slice()
+  let n=use_both(v[0],bump(edit x:a.as_mut_slice()))
+  return n
+fn donor()->bool:
+  var a:FixedArray[u8,2]=fixed_new()
+  let v=a.as_slice()
+  let v0:u32=0
+  let v1:u32=1
+  let v2:u32=2
+  let v3:u32=3
+  let v4:u32=4
+  return true
+fn bump(edit x:Slice[u8])->bool:
+  x[0]=1
+  return true
+fn use_both(x:u8, ok:bool)->bool:
+  return x==0 and ok
+fn narrow(x:u64)->usize:
+  return usize_from_u64(x)
+"#;
+    let reordered = r#"pub fn test_live()->bool:
+  var a:FixedArray[u8,2]=fixed_new()
+  let v=a.as_mut_slice()
+  v[0]=2
+  a[1]=4
+  return apply(a[1],four) and a[0]==2
+fn apply(x:u8,op:fn(u8)->bool)->bool:
+  return op(x)
+fn four(x:u8)->bool:
+  return x==4
+"#;
+    let ordinary = r#"pub fn test_live()->bool:
+  var a:FixedArray[u8,2]=fixed_new()
+  let v=a.as_mut_slice()
+  v[0]=2
+  a[1]=4
+  return a[0]==2
+fn narrow(x:u64)->usize:
+  return usize_from_u64(x)
+"#;
+    let separated = collision.replace(
+        "  let n=use_both(v[0],",
+        "  let x=v[0]\n  let n=use_both(x,",
+    );
+    for width in [PointerWidth::W32, PointerWidth::W64] {
+        let check = |s: &str| {
+            let beam = compact::lower(s).unwrap();
+            elaborate_k("group", &beam, &[], Some(width)).0
+        };
+        let mixed = reordered.replace("  return op(x)", "  let ok=op(x)\n  return ok");
+        let (caller, helpers) = mixed.split_once("fn apply").unwrap();
+        for extra in [
+            String::new(),
+            mixed.clone(),
+            format!("fn apply{helpers}{caller}"),
+        ] {
+            let bad = check(&format!("{collision}{extra}"));
+            assert!(
+                bad.diagnostics.iter().any(|d| d.code == "LSR1003"
+                    && bad.source[d.span.start as usize..d.span.end as usize]
+                        .contains("as_mut_slice")),
+                "{:?}",
+                bad.diagnostics
+            );
+            let good = check(&format!("{separated}{extra}"));
+            assert!(!good.has_errors(), "{:?}", good.diagnostics);
+        }
+        let instance = reordered.replace(
+            "  return op(x)",
+            "  var dst:FixedArray[u8,2]=fixed_new()\n  let w=dst.as_mut_slice()\n  w[0]=x\n  return op(dst[0])",
+        );
+        let joined = format!("{ordinary}{}", instance.replace("test_live", "test_op"));
+        let dup = check(&format!("{joined}{ordinary}"));
+        assert!(
+            dup.diagnostics
+                .iter()
+                .any(|d| d.message.contains("duplicate function"))
+        );
+        assert_eq!(
+            dup.functions
+                .iter()
+                .filter(|f| f.name == "test_live")
+                .count(),
+            1
+        );
+        for source in [ordinary, reordered, &separated, &joined] {
+            let m = check(source);
+            assert!(!m.has_errors(), "{source}\n{:?}", m.diagnostics);
+        }
+    }
+}

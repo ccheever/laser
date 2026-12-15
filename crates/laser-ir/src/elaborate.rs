@@ -634,7 +634,12 @@ impl<'a> Elaborator<'a> {
         if expanded {
             self.finish_instances(&mut functions);
         }
-        crate::sizes::order_functions(&mut functions, &mut self.conversions, expanded);
+        crate::sizes::order_functions(
+            &mut functions,
+            &mut self.conversions,
+            &mut self.loan_groups,
+            expanded,
+        );
         IrModule {
             closed_calls: self.k_imports,
             pointer_width: self.target.filter(|_| self.uses_size),
