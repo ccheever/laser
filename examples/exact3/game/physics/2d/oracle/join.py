@@ -7,6 +7,11 @@ def join(contacts=True,plan=False,admit=False):
     if not contacts:
         files=[p for p in files if p.name not in ('hull.lsrk','sweep.lsrk')]
     local='\n'.join(p.read_text() for p in files)
+    # Optional test builds omit the contact, scheduling or admission
+    # types. The scalar body cell follows those groups and is always live.
+    marker='\n// FixedArray cells require flat numeric fields.'
+    local,cell=local.split(marker)
+    local+=marker+cell if admit else ''
     if admit:
         local+='\n'+Path('body/admit.lsrk').read_text()
     else:
@@ -17,6 +22,7 @@ def join(contacts=True,plan=False,admit=False):
         local=local.split('\n// Solver row scheduling.')[0]
     if not contacts:
         local=local.split('\n// Convex part and the optional adjacency')[0]
+    if not admit:local+=marker+cell
     parts={}
     game=['math/types','math/scalar','math/vector','math/turn','math/power','collide/rigid/part','physics/core/admission','physics/core/types','physics/core/math','physics/core/wide','physics/core/batches','physics/core/boundary']
     for name in ['game/'+g for g in game]+['base/libm/'+g for g in ['elementary','single','logarithm']]:

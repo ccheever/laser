@@ -124,7 +124,7 @@ op==3 and relax and soft	(op==3 and relax) or soft	targets	16 17 19 20
 old.row.coeff.bias_rate>zero	old.row.coeff.bias_rate>=zero	targets	14 20
 if old.key.a!=targets.low: a=1	if old.key.a==targets.low: a=1	window	0 6 8
 if old.key.b!=targets.low: b=1	if old.key.b==targets.low: b=1	window	0 2 6
-if shared: pair.a=pair.b	if false: pair.a=pair.b	window	16
+if shared: pair.a=pair.b	if false: pair.a=pair.b	update	372
 if shared:	if false:	window	14 15 17
 else if op==5:	else if op==6:	window	5 11 17
 d>=zero or d!=d	false	update	382 383 384
