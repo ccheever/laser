@@ -130,3 +130,37 @@ notifier. Its log shows `http fetch GET 200 https://registry.npmjs.org/npm`.
 This automatic metadata request violated the offline lane restriction.
 No package was installed. The reproduction command explicitly disables
 the notifier and runs offline.
+
+## Single benchmark run
+
+[observed] On macOS arm64, `./check.sh bench` produced these raw
+samples. Each row covers 512 repetitions of the 12 inputs in
+[bench.rs](oracle/bench.rs). Rust used the release package with
+ThinLTO. K used the generated native ABI and clang -O3 with contraction
+off. Both sides reused the output buffer and hashed every output byte.
+
+```text
+parse_f64_then_push_js,values,rust_ns,k_ns,checksum
+0,6144,38459334,4489250,2c61e0a30af29f41
+1,6144,37229916,4506875,2c61e0a30af29f41
+2,6144,36850125,5280667,2c61e0a30af29f41
+3,6144,38850042,5216750,2c61e0a30af29f41
+use_k=false values=12 allocations=537 peak_bytes=6280
+use_k=true values=12 allocations=0 peak_bytes=0
+```
+
+[observed] K was faster on this list. The workload includes unusual
+values that exercise Rust's reparse and long fixed digit paths.
+The allocator pass counts requests to Rust's System wrapper, including
+replacement before release. It excludes the reusable output buffers.
+K uses fixed arrays and no heap calls. Clang reports individual static
+frames of 2,128 bytes for num_shortest, 496 for num_high, 640 for
+num_exact and 608 for num_decimal_slow. This is neither a peak stack
+measurement nor a process memory comparison. The shared machine,
+small fixed mix, boundary costs and different algorithms limit the
+comparison. This run only establishes a baseline. Keep shipping Rust.
+
+[observed] The final check rejected 36 source mutations. Both normal
+and forced builds matched the binary stream on native64 and Wasm32.
+The standalone Wasm library matched 20,000 Node strings. The source
+and test coverage rows all reach rung 3. See [evidence](evidence.json).
