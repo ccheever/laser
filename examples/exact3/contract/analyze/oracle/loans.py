@@ -15,8 +15,9 @@ def suite():
         def add(parent,t,s,*children):
             start=len(data)
             at.append(start)
-            text=s.encode()
-            data.extend(struct.pack('<B6I',255 if t=='FILE' else tags[t],parent,0,0,1,len(text),1))
+            s,span,line,col=s if isinstance(s,tuple) else (s,0,1,1)
+            text=s if isinstance(s,bytes) else s.encode()
+            data.extend(struct.pack('<B6I',255 if t=='FILE' else tags[t],parent,0,span,line,len(text),col))
             data.extend(text)
             for child in children:add(start,*child)
             struct.pack_into('<I',data,start+5,len(data))
@@ -387,7 +388,7 @@ def suite():
         if not ca_begin(x:, W!): return false
         if ca_expr_reads(x:, c: @1, a: @4, stmt: @5, expr: @6, W!, D!, start: 0, pos: 0)!=0: return false
         return w[x.len]==x.len+12 and w[4]==@3 and w[5]==0
-    ''','100',1024)
+    ''','12',1024)
     case('stale_frames',[('ROOT','',('DERIVE','d',('NUMBER','2')),('ACTION','run',('LET','a',('IDENT','d'))))],'''
         if not ca_begin(x:, W!): return false
         w[5]=@2
@@ -450,4 +451,69 @@ def suite():
         let n=ca_capabilities(x:, W!, D!, pos: 0)
         return n>0 and n<480 and d.as_slice().eq_at(35,b"task")
     ''','16',480)
+    case('two_ambient_edges',[('ROOT','',('ACTION','go')),('COMPONENT','App',('PROVIDE','cb',('IDENT','go')),('PROVIDE','other',('IDENT','go')),('VIEW','',('USE','Child'))),('COMPONENT','Child',('INJECT','other'),('INJECT','cb'),('VIEW','')),('TYPE','Child',('PROP','action'),('PROP','action'))],'''
+        if ca_arity(x:, W!, D!, pos: 0)!=0: return false
+        return w[1]==w[0]+10
+    ''','0',256)
+    case('second_edge_fails',[('ROOT','App',('ACTION','go')),('COMPONENT','App',('VIEW','',('USE','Child',('ATTR','a',('IDENT','go')),('ATTR','b',('IDENT','go'))))),('COMPONENT','Child',('PROP','a'),('PROP','b'),('VIEW','',('ELT','button',('ATTR','pan',('IDENT','b'))))),('TYPE','Child',('PROP','action'),('PROP','action')),('TYPE','App',('ACTION',''))],'''
+        let n=ca_arity(x:, W!, D!, pos: 0)
+        return n>0 and n<512
+    ''','0',512)
+    case('local_declaration',[('COMPONENT','A',('PROP',('cb',73,1,4)),('ATTR','pan'),('ATTR','press'))],'''
+        w[0]=3
+        if not ca_create(W!, c: @1, key: @2, decl: @2): return false
+        w[2]=20
+        if ca_require(x:, W!, id: 3, low: 0, high: 0, r: 0, l: @4, ld: @4, h: @4, hd: @4, edge: 0, D!, pos: 0)!=0: return false
+        let n=ca_require(x:, W!, id: 3, low: 2, high: 2, r: 0, l: @3, ld: @3, h: @3, hd: @3, edge: 0, D!, pos: 0)
+        if n==0 or n>512: return false
+        let first=ca_skip_string(d: d.as_slice(), pos: 0, limit: n)
+        let rest=ca_skip_string(d: d.as_slice(), pos: first+4, limit: n)
+        return d.as_slice().read_u32_le(rest+1)==73
+    ''',44,512)
+    case('stop_at_first_component',[('COMPONENT','A',('TASK','tick')),('ROOT','A')],'''
+        if ca_compute_footprints(x:, c: @3, W!, D!)!=CA_FULL: return false
+        return w[12]==4
+    ''','64',1)
+    case('stop_before_clock',[('ROOT','A',('ACTION','go',('ASSIGN','n')))],'''
+        if ca_compute_footprints(x:, c: @1, W!, D!)!=CA_FULL: return false
+        return w[15]==1
+    ''','64',16)
+    case('stop_before_frame',[('ROOT','A',('ACTION','go',('ASSIGN','n')),('STATE','n',('NUMBER','1'))),('SLOT','',('ROOT','')),('PROPERTY','',('EXPR',''),('EXPR','')),('PROPERTY','',('AFTER','go'),('ONLY',''))],'''
+        if ca_check_suggestions(x:, c: @1, W!, D!)!=CA_FULL: return false
+        return w[15]==0
+    ''','320',1)
+    case('unrelated_clock',[('ROOT','',('TASK','tick',('TIMER','go'),('GATE','',('IDENT','n'))),('ACTION','go',('ASSIGN','n')))],'''
+        if ca_gates(x:, c: @1, W!, D!, pos: 0)!=0: return false
+        return w[@5]==0
+    ''','0',64)
+    case('queue_preserves_guard',[('MUTATION','x',('QUEUE','')),('ACTION','go',('IF','',eq(1),('ARM','',('SEND','x'))))],'''
+        if ca_sends(x:, c: 1, both: false, W!, D!, start: 0)!=0: return false
+        return w[w[x.len+1]]!=0
+    ''','100',32)
+    case('merge_write_guards',[('MUTATION','m'),('ACTION','go',('IF','',eq(1),('ARM','',('SEND','m'),('IF','',eq(2),('ARM','',('ASSIGN','x')),('ARM','')),('LET','a'))))],'''
+        if ca_sends(x:, c: 1, both: true, W!, D!, start: 0)!=0: return false
+        let head=w[w[x.len+1]+1]
+        return head!=0 and w[head+2]==0
+    ''','200',64)
+    case('ordered_locations',[('COMPONENT','App',('VIEW','',('ELT','button',('ATTR',('aria-keyshortcuts',1,5,2),('STR','Meta+j'))),('ELT','button',('ATTR',('aria-keyshortcuts',2,3,9),('STR','Meta+k')))))],'''
+        let n=ca_shortcuts(x:, op: 15, W!, D!)
+        return n>0 and n<2048 and w[3]==@7 and w[4]==@4
+    ''','0',2048)
+    case('unmapped_shortcut',[('COMPONENT','App',('VIEW','',shortcut('UnknownKey'))),('ALLOW','Game',('ARG','Digit0'),('ARG','Digit\x00'))],'''
+        return ca_shortcuts(x:, op: 16, W!, D!)==0
+    ''','0',512)
+    case('boolean_is_not_a_lexeme',[('VALUE','\0')],'''
+        if ca_same_lit(x:, a: 5, b: @1): return false
+        return not ca_same_lit(x:, a: @1, b: 6)
+    ''')
+    case('no_implicit_timer',[('APP','app',('TIMER','timers')),('ROOT','',('ACTION','timers',('PARAM','x')))],'''
+        if not ca_facts(x:, c: @3, W!): return false
+        return w[@5+21]==0
+    ''','64')
+    # Before publishing an origin the dependency rejects malformed UTF-8
+    # with a tag and zero message bytes, even at the end of a loan.
+    case('origin_invalid_utf8',[('STR',b'\xff')],'''
+        if ca_http(x:, i: @1, D!, pos: 1)!=1: return false
+        return ca_normal(x:, i: @1, D!, pos: 1)==1
+    ''',0,1)
     return ''.join(result)

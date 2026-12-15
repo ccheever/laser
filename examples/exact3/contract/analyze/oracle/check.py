@@ -14,7 +14,7 @@ if not only_k and not os.environ.get("RUST_TREE"):
 def capture(*args):
     return subprocess.check_output(args,text=True).strip()
 compiler_root=os.environ.get('LASER_SOURCE', Path(shutil.which(laser) or laser).resolve().parent)
-version=capture("git","-C",compiler_root,"rev-parse","HEAD")
+version=os.environ.get('K_PIN') or os.environ.get('LASER_PIN') or capture("git","-C",compiler_root,"rev-parse","HEAD")
 report=dict(compiler=version,rust=os.environ.get('EXACT3_PIN'),host=platform.platform(),
             rustc=capture('rustc','--version') if not only_k else None,
             mode=mode[0], rungs={k:dict(commands=[]) for k in [1,2,3]})
