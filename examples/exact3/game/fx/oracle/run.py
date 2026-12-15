@@ -34,6 +34,14 @@ def compile_rs(name,*extra):
         *[a for n in ('fx','math','core') for a in ('--extern',f'exact_game_{n}={libs[n]}')],
         root/f'oracle/{name}.rs',*extra,'-o',work/name,cwd=game)
 section=report['rung1']={}
+snapshots=sorted((root/'../../base/snapshot').glob('[0-9][0-9][0-9]'))
+assert snapshots, 'missing base snapshots'
+for file in sorted(Path('vendor/base').rglob('*.lsrk')):
+    relative=file.relative_to('vendor/base')
+    matches=[d.name for d in snapshots if (d/relative).is_file() and (d/relative).read_bytes()==file.read_bytes()]
+    print(file, 'matches base', matches, file=sys.stderr,flush=True)
+    assert snapshots[-1].name in matches, f'{file} differs from newest base {snapshots[-1].name}'
+    section.setdefault('base',{})[str(relative)]=matches[-1]
 order=Path('order').read_text().splitlines()
 def join(paths):
     return '\n'.join(((work if f.startswith('part') and f[4].isdigit() else root)/f).read_text() for f in paths)
