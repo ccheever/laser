@@ -14,9 +14,9 @@ All 115 paths remain in their original groups. The lead owns index
 and session, 1,770 and 3,489 production K lines respectively.
 The shared modules contain another 518 production lines. All twenty
 other groups can start from the published interfaces and linked slices.
-Nine collaborator directories have landed through 549c1a092f. The
+Nine collaborator directories have landed through 3dfd1fda9d. The
 lead answered their notes without changing the shared layout. All
-467 vendored K files and three bridge files match upstream. All
+488 vendored K files and three bridge files match upstream. All
 50 group base copies match snapshot 007. See LEAD-NOTES.md.
 
 | Highest rung | Files | Physical Rust lines | Status |
@@ -43,7 +43,7 @@ The full evaluator, arbitrary values, hooks, inspection, mounted graph, resource
 layout turns still use Rust. See the two group READMEs.
 
 ## Checks
-The index replay and session checks through op 128 used 335a4d45.
+The index replay and session checks through op 136 used 335a4d45.
 The schema exchange also passed on 335a4d45. The clock comparison
 and clock faults ran before both compiler changes.
 
@@ -53,8 +53,8 @@ and clock faults ran before both compiler changes.
 | Index scalars | 1/1 and Node | 54 Rust vectors |
 | Index owner | 40/40 native and wasm32 | 2,490 operations in 35 traces plus five private tests |
 | Native index surface | seven fingerprints, 18 thread samples, 187 membership operations, 505 measurement and geometry calls, 12 preview edits, two refused replacements and nine error displays matched | Original indexed, splice, resize and anchor observations |
-| Session owner | 398/398 native and wasm32 | 9,384 operations in 319 traces, 78 private tests and one provider test |
-| Session portable subset | Node passed | 292 portable cases through admission |
+| Session owner | 400/400 native and wasm32 | 9,892 operations in 320 traces, 79 private tests and one provider test |
+| Session portable subset | Node passed | 293 portable cases before the timer store split |
 | Native session adapter | 9,892/9,892 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and scalar actions |
 | Joined graph | 30/30 | Eleven groups through op 136 on base 007 with the upstream static site archive |
 | Repository gate | Passed | 22/22 budget tests, issue checks and 2,233 references in 328 LLP documents |
@@ -1183,7 +1183,7 @@ passed 22/22, issue format and 2,233 references in 328 LLP files
 across 54,221 files.
 
 The dispatch sweep caught 9/10. Changing the first table opcode
-from 129 to 128 is equivalent, as documented in the survivor ledger.
+from 129 to 128 had no effect on that version. This dispatch was replaced by the two-owner gate.
 The plan run passed 457 tests and failed only the original census.
 Every outcome and the candidate bytes matched stock. The 23:08 UTC
 merge was current. Additional typed turn, instance and template
@@ -1221,3 +1221,30 @@ now checks whether the session is mounted and requests the private
 store with reply 137. The native session never allocates a timer
 store for a plan without timers. Release follows the last session
 loan. The mounted and full cost reruns are in progress.
+
+### Timer cost recovery and dependency refresh
+
+The two-owner path passed all 25 cost tests with six ignored,
+the two component tests, kept order and the allocation test. It
+matched 9,892/9,892 mounted calls. All five original control runs
+passed and 15/15 injected faults failed in their intended tests.
+The adapted plan suite and stock had the same 457 passes and the
+same census failure, with identical candidate bytes. The two-owner
+joined build passed 31/31 steps. The new session/timer_gate.lsrk
+sweep caught 16/16 including both endpoints. The old dispatch and
+its equivalent mutation are gone.
+
+Native passed 400/400. The first wasm32 run stopped at the
+cp_session_replay cutpoint with 6,743 of 9,706 sites certified.
+I moved admission, image and evaluator probes into a small loan
+dispatcher and ran both targets again. Both passed 400/400 and
+wasm32 certified 7,080 of 9,706 sites. The checked-in replay
+evidence at this step records the earlier single-owner full
+harvest. The two-owner counts here are from the direct replay.
+The initial shared table sweep caught 342/406 with three timeouts
+and 61 survivors. Follow-up tests are in progress.
+
+The 23:23 UTC merge brought no new group changes. Compiler update
+6 remains current. All 488 provider modules and three bridge files
+match their owners, including the new core style and plan table
+interfaces. The live loan requirements remain in NEEDS.md.

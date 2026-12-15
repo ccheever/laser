@@ -26,4 +26,3 @@ session/mount.lsrk	53	facts index 1 to 2	Neither header index 1 nor 2 enters the
 session/mount.lsrk	53	facts count 1 to 0	The binding count in facts[1] is used only for region offsets. This query reads the count from the node at offset 6.
 session/mount.lsrk	53	facts count 1 to 2	The binding count in facts[1] is used only for region offsets. This query reads the count from the node at offset 6.
 shared/run.lsrk	41	initial request 0 to 1	cp_run_start assigns request on every branch before returning it.
-session/timer_table.lsrk	39	129 to 128	Opcode 128 is a replay-only evaluator probe routed before the owner. Both owner routes return 8 for 128 without any edits, including before mount and with an empty timer table.

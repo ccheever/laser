@@ -23,3 +23,11 @@ evaluation primitives, viewport projection and static region sites.
 These requests concern the remaining live ownership and call
 boundaries. `RootSettings`, `Admitted` and `PlanRef` belong to this
 crate. Host implementations of RootSettings remain arbitrary callers.
+
+The 3dfd1fda9d provider refresh includes exact-core's
+`shared/style.lsrk` for computed style rows, `session/turn.lsrk`
+for turn gates and `demand/bindings.lsrk` for ordering and staging.
+It also includes exact-plan's `shared/records.lsrk` and
+`shared/rows.lsrk` for decoded or lent schema tables. These are in
+`vendor/`. Live turn, graph and full plan lifetimes in the rows
+above still cross the host boundary.
