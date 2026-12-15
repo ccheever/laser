@@ -12,3 +12,4 @@ reader
 signer
 receipt_install
 trustledger
+durable

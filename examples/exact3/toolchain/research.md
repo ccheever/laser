@@ -2124,3 +2124,22 @@ their checks on 3214567e. Linked build and Wasm replay still pass
 the Rust Complete through restamp. This interface is published only.
 The full harness and saved report review now also require separate
 two-target evidence for every published but unadopted module.
+
+### Ledger durability
+
+Rank 25 covers ledger.rs and publish.rs, 1,329 overlapping lines.
+The two producer paths now request separate ordered operations.
+The permit passes by move and is consumed once before head exposure.
+The K row is private to the locked transaction, not a serialized
+credential. One million comparisons with the pinned settle and
+append bodies checked all sync locations, private stage mode, bytes
+and failures. The publish harvest passed 24 million comparisons,
+the native and Wasm replays passed 1,282 cases, and all twelve
+sampled edits failed. The shared probe rejected four malformed
+contracts. The linked build on 3214567e approved 6,478 sites with
+3,107 residual. All seven stock and overlay rotation tests passed.
+
+The Update 7 test invocation audit found one named K entry per command
+in the ten groups, the shared probes and the root. Each requires a
+successful process and checks its test count. There is no multi-file
+command that used to skip a later file.

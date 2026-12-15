@@ -769,3 +769,16 @@ In src/cache_update.rs retain all three loans alongside each restamp
 path until xtc_client_step requests operation 4 or releases the row.
 The current Rust drain takes a cache::Complete. Do not detach the
 K row from its buffers while changing that signature.
+
+## Durability before head publication
+
+### publish
+
+Import XtcDurable, xtc_durable_new, xtc_durable_finish and xtc_durable_take
+from shared/durable/xtc_durable.lsrk. In src/ledger.rs the append path
+requests stage, persist and sync through xtc_publish_durable. In
+src/publish.rs Signer::settle requests each sync through the same
+operation. Both return the state words. Move the result to expose
+and consume it before observing a head write. A failed sync issues
+no permit. Storage of the borrowed signed heads still needs the API
+owner. Do not expose the state words to an untrusted caller.

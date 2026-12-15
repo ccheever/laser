@@ -382,3 +382,14 @@ alive and immutable. `xtc_complete_find(row, buf, stamps, order, name)`
 returns a one-based stamp slot or zero. The index must contain at
 least row.count entries and buf must contain row.used bytes. Run
 `./shared/complete/check.sh` including the unchanged base text module.
+
+## shared/durable/xtc_durable.lsrk
+
+`xtc_durable_new(append)` returns an XtcDurable for one of two paths.
+Settle syncs the file, records directory and home in order. Append
+stages a private file, persists it and syncs home. Feed the outstanding
+code and success flag to `xtc_durable_finish(edit row, op, ok)`.
+`xtc_durable_take(edit row)` consumes a completed permit once. Both
+functions require pending in 1 through 9. Operations 1 to 3 settle,
+4 to 6 append, 7 is ready, 8 failed and 9 consumed. Keep the row private
+to the locked signer. Run `./shared/durable/check.sh`.

@@ -77,3 +77,9 @@ publish/trustledger.lsrk	16	1	>	>=	refused	4	if job[0]>8 or (not commit and job[
 publish/trustledger.lsrk	17	1	!=	==	refused	5	if job[1]!=row.floor or job[2]!=row.raw or job[3]!=0: return 255
 publish/trustledger.lsrk	20	1	xtc_trustledger_finish(edit row:,op: job[0],reply:)==255	true	refused	0	if xtc_trustledger_finish(edit row:,op: job[0],reply:)==255: return 255
 publish/trustledger.lsrk	20	1	==	!=	refused	4	if xtc_trustledger_finish(edit row:,op: job[0],reply:)==255: return 255
+publish/durable.lsrk	11	1	reply==0	true	refused	4	if reply==0:
+publish/durable.lsrk	13	1	reply==3	false	refused	4	else if reply==3:
+publish/durable.lsrk	18	1	>	>=	refused	4	if op<row.pending or op>row.pending+2: return 255
+publish/durable.lsrk	19	1	reply>2	false	refused	4	if reply>2: return 255
+publish/durable.lsrk	21	1	==	!=	refused	5	let _=xtc_durable_finish(edit row:,op:,ok: reply==1)
+publish/durable.lsrk	25	1	row.pending==4	true	refused	4	if row.pending==4: token[2]=384

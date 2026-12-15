@@ -49,6 +49,7 @@ fn xtc_test_publish_main(unix,success: bool,code: u32,expected: Slice[u8]) -> bo
 pub fn test_xtc_publish_private() -> bool:
 	facets no_gc, fuel
 	if not xtc_trustledger_private(): return false
+	if not xtc_durable_private(): return false
 	if not xtc_receipt_install_private(): return false
 	if not xtc_publish_private_signer(): return false
 	if not xtc_publish_private_reader(): return false
@@ -442,4 +443,39 @@ fn xtc_trustledger_private() -> bool:
 					if not commit and (job[1]!=1 or job[2]!=2): return false
 				else if next!=op+1: return false
 			if xtc_trust_step(commit:,present:,reply: 1,edit job: job.as_mut_slice().take_mut(5))!=255: return false
+	return true
+
+fn xtc_durable_private() -> bool:
+	facets no_gc, fuel
+	var token: FixedArray[u32,4]=fixed_new()
+	if xtc_publish_durable(append: true,reply: 0,edit token: token.as_mut_slice())!=255: return false
+	for arm in 0..<2:
+		for fault in 0..<4:
+			let append=arm==1
+			token[0]=0
+			token[1]=0
+			token[2]=0
+			token[3]=123
+			let first=arm*3+1
+			if xtc_publish_durable(append:,reply: 0,edit token: token.as_mut_slice().take_mut(3))!=first: return false
+			for i in 0..<3:
+				let op=first+i
+				if token[0]!=op or token[1]!=0: return false
+				if op==4 and token[2]!=384: return false
+				if op!=4 and token[2]!=0: return false
+				if xtc_publish_durable(append:,reply: 3,edit token: token.as_mut_slice().take_mut(3))!=255: return false
+				if xtc_publish_durable(append: not append,reply: 1,edit token: token.as_mut_slice().take_mut(3))!=255: return false
+				if xtc_publish_durable(append:,reply: 4,edit token: token.as_mut_slice().take_mut(3))!=255: return false
+				var reply: u32=1
+				if i==fault: reply=2
+				let result=xtc_publish_durable(append:,reply:,edit token: token.as_mut_slice().take_mut(3))
+				if i==fault:
+					if result!=8 or token[1]!=op: return false
+					break
+				if result!=token[0]: return false
+			if fault==3:
+				if token[0]!=7: return false
+				if xtc_publish_durable(append:,reply: 3,edit token: token.as_mut_slice().take_mut(3))!=9: return false
+			if xtc_publish_durable(append:,reply: 3,edit token: token.as_mut_slice().take_mut(3))!=255: return false
+			if token[3]!=123: return false
 	return true

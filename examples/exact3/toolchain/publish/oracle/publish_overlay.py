@@ -28,6 +28,12 @@ def install_publish(base,replace):
     let rows = catalog::derive_rows(&heads, |h| {
         crate::xtc_publish::record_of(&h.record_sha256, &current_hash, current_record, || signer.record(h))
 '''+s[j:]
+    driver=Path(__file__).with_name('durable_driver.rs').read_text()
+    s=s.replace('struct Durable;', 'use exact_toolchain::release::sync_after_replace;\n'+driver)
+    s=s.replace('    observe("write", "head", head.len());','    _row.consume();\n    observe("write", "head", head.len());')
+    assert s.count('_row.consume();')==1
+    j=s.index('    fn settle(&self,')
+    s=s[:j]+replace(s[j:],'settle','        Durable::settle(file,&self.records,self.path.parent().expect("the ledger has a directory"))')
     i=s.index('fn load_signer(')
     s=replace(s,'load_signer','    xtc_load_signer(key_dir,key)')
     s=s[:i]+Path(__file__).with_name('signer_driver.rs').read_text()+'\n'+s[i:]
@@ -53,6 +59,9 @@ def install_publish(base,replace):
     file.write_text(s[:i]+'    let action=xtc_publish::action(args);\n    match (action,args) {'+arms+s[j:])
     file=src/'ledger.rs'
     s=file.read_text()
+    i=s.index('        staged_file(parent, &self.bytes')
+    j=s.index('\n    }',i)
+    s=s[:i]+'        Durable::append(parent,&self.bytes,path,home)'+s[j:]
     i=s.index('        for line in bytes.split_inclusive')
     j=s.index('            heads.push(head);',i)
     s=s[:i]+'''        let mut rest=bytes.as_slice();
