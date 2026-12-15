@@ -12,6 +12,8 @@ import linear
 import join
 import sides
 import paint
+import stack
+import shutil
 from adapter.run import integrated
 
 scratch = Path(os.environ["TMPDIR"])
@@ -141,11 +143,22 @@ def inset(source):
     assert entry["wasm"] == len(rows) and entry["native_comparisons"] == 33554432
 
 
+def sibling():
+    stage = scratch / "sibling"
+    stage.mkdir(exist_ok=True)
+    for f in ("types.lsrk", "paint/packing.lsrk", "oracle/import_test.lsrk"):
+        shutil.copy(f, stage)
+    output = run(laser, "test", stage / "import_test.lsrk")
+    assert "1/1 passed" in output and "3-arm parity" in output
+    report["sibling"] = dict(command="laser test import_test.lsrk", tests=1)
+    print(output.strip(), flush=True)
+
+
 def main(bench):
     source_check()
     assert linear.table() == Path("paint/linear.lsrk").read_text()
     source = "\n".join(Path(f"paint/{part}.lsrk").read_text() for part in ["linear", "inset"])
-    build("paint", join.paint)
+    build("paint", join.engine)
     rust_build()
     if bench:
         print(run(scratch / "inset", "bench"), end="")
@@ -154,11 +167,21 @@ def main(bench):
     paint.test(sys.modules[__name__], join.paint)
     build("sides", join.sides)
     sides.test(sys.modules[__name__], join.sides)
+    sibling()
+    stack.test(sys.modules[__name__], join.stack)
+    report["differential_passed"] = True
+    if sys.argv[1:] == ["differential"]:
+        report["passed"] = True
+        return
     integrated(sys.modules[__name__])
-    report["passed"] = True
+    report["passed"] = report["rungs"][3]["passed"]
+    if not report["passed"]:
+        raise SystemExit("Rung 3 blocked. See evidence.json for the stock Rust error and separate diagnostic.")
 
 
 if __name__ == "__main__":
+    if sys.argv[1:] not in ([], ["differential"], ["bench"]):
+        raise SystemExit("usage: ./check.sh [differential|bench]")
     bench = sys.argv[1:] == ["bench"]
     try:
         main(bench)

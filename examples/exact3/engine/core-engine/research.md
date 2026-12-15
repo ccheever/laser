@@ -99,3 +99,42 @@ from the development match in border.rs. The latter recognizes only
 background_color and text_color at this pin. The bridge has no external
 platform callbacks. The first inset-only adapter diagnostic passed 326
 engine tests with six ignored after fixture regeneration.
+
+## Stacking
+
+[observed] The reference driver links the stock crate's Cargo artifacts.
+It includes the original private stacking modules and appends observers
+in scratch. Two opacity fixtures and the eight and 64 extra rows from
+work_tests supply declarations. Inputs::read is observed at the root
+with both button settings. The no-std unit implementation is called
+independently in the same driver. It always has an empty map. Each of
+the ten operations has a separate seeded mutation. This checks the
+behavior of the module without running a no-std product.
+
+[observed] For retained edits the oracle reports the generation-qualified
+lookup, equality after cloning, count, emptiness and cumulative writes
+after each operation. In 32 seeded scene projections it records the
+whole paint-order map and charge. The replay compares by node ID and
+compares every signed rank, isolated bit and policy bit. Scratch order
+is reverse parent order. The receiver's scene map defines enumeration.
+
+[observed] Retained inputs and candidates use a sorted K index. A word
+count and two u64 words per live row cost 8 + 16n bytes before spare
+capacity. A full insertion returns the requested capacity, preserving
+the live prefix for retry. A clone copies the prefix. Search is logarithmic
+and insertion can move a linear suffix. A reverse-order workload can
+therefore cost quadratic time. Projection also borrows eight bytes per
+parent and 33 bytes per child for IDs, flags, mask and output triples.
+A failed projection discards the candidate. A successful one transfers
+its returned prefix and releases scratch. No raw address is retained.
+
+[observed] The adapter still owns Vec backing and the shared debug Rc.
+Core-plan supplies declaration and reader lookups, core supplies layout
+and properties, and scene accepts the result rows. The K projection
+uses the unchanged schema node and paint_order helpers. Local ce_material
+and ce_can_change stand in for the schema vocabulary and the core-plan
+literal predicate on validated plan bytes. The local role bounds, label
+IDs and diagnostic style IDs are pin-specific. ce_stack_read has private
+tests for z clamps, authored and policy interactions, invalid UTF-8 and
+out-of-flow controls. Only opacity and button root reads have independent
+vectors. That is insufficient to claim the entire reader path.

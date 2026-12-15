@@ -13,12 +13,12 @@
           "laser build paint.lsrk --lean --target=wasm32 --release -o paint.wasm"
         ],
         "native64": {
-          "approved": 189,
-          "residual": 87
+          "approved": 298,
+          "residual": 179
         },
         "wasm32": {
-          "approved": 189,
-          "residual": 87
+          "approved": 298,
+          "residual": 179
         }
       },
       "sides": {
@@ -124,9 +124,68 @@
         "synthetic_catalogues": 22,
         "full_catalogue_flag_combinations": 8,
         "full_catalogue_output_bytes": 7683
+      },
+      "stack": {
+        "commands": [
+          "laser test stack_test.lsrk",
+          "repeat for each source mutation",
+          "cargo test --offline --locked -p exact-core-engine --lib --no-run --message-format=json then rustc ce_stack.rs"
+        ],
+        "tests": 40,
+        "arms": [
+          "Native -O3",
+          "forced ASan/UBSan",
+          "Pilot"
+        ],
+        "refused": [
+          "opacity binding",
+          "property binding",
+          "view sentinel",
+          "constant number",
+          "relative lower bound",
+          "item upper bound",
+          "dialog",
+          "material",
+          "image",
+          "opacity threshold",
+          "flex effect",
+          "storage growth",
+          "sorted lookup",
+          "replacement",
+          "removal",
+          "copy charge",
+          "write charge",
+          "publish charge",
+          "potential propagation",
+          "rank",
+          "policy",
+          "ce_absent_can_change",
+          "ce_absent_read",
+          "ce_absent_effect",
+          "ce_absent_visit",
+          "ce_absent_publish",
+          "ce_absent_new",
+          "ce_absent_insert",
+          "ce_absent_remove",
+          "ce_absent_get",
+          "ce_absent_empty"
+        ],
+        "vectors": 130,
+        "kinds": {
+          "absent": 4,
+          "bindings": 85,
+          "read": 8,
+          "retained": 1,
+          "tree": 32
+        }
       }
     }
   },
   "source_sha256": "579d3f9fa765317c1731ea69e321018d612f4702db58ff56cf3e490d8a3993e3",
-  "files": 116
+  "files": 116,
+  "sibling": {
+    "command": "laser test import_test.lsrk",
+    "tests": 1
+  },
+  "differential_passed": true
 }

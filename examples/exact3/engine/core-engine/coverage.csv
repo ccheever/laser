@@ -59,8 +59,8 @@ engine/core-engine/src/routing_tests/heading.rs,100,src,untouched,0,,routes
 engine/core-engine/src/routing_tests/local_drag.rs,183,src,untouched,0,,input
 engine/core-engine/src/seed_tests.rs,120,test,untouched,0,,publish
 engine/core-engine/src/sites.rs,192,src,untouched,0,,fields
-engine/core-engine/src/stacking.rs,240,src,untouched,0,,paint
-engine/core-engine/src/stacking_absent.rs,55,src,untouched,0,,paint
+engine/core-engine/src/stacking.rs,240,src,partial,2,paint/packing.lsrk paint/stacking.lsrk,Sorted slots and candidate projection in K. Rust supplies plan and reader facts plus storage and shared debug counter
+engine/core-engine/src/stacking_absent.rs,55,src,complete,2,paint/stacking_absent.lsrk,All ten unit operations replayed. Product admission is in sites.rs
 engine/core-engine/src/state.rs,622,src,untouched,0,,state
 engine/core-engine/src/style_snapshot/builder.rs,489,src,untouched,0,,snapshot
 engine/core-engine/src/style_snapshot/harness.rs,264,src,untouched,0,,snapshot
