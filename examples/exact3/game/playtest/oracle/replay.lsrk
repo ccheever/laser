@@ -870,3 +870,13 @@ pub fn test_pt_protocol_batch_precedence() -> bool:
 	if pt_trial_batch_open(src: b"{\"steps\":[],\"observe\":[\"state\"]}",edit frame: f.as_mut_slice())!=2 or f[5]!=0: return false
 	if pt_trial_batch_open(src: b"{\"steps\":[],\"observe\":[\"events\"]}",edit frame: f.as_mut_slice())!=2: return false
 	return f[5]==1
+
+@export_abi
+pub fn test_pt_stream_short_loans() -> bool:
+	var dst: FixedArray[u8,3]=fixed_new()
+	if pt_decode64(src: b"QUJD",edit dst: dst.as_mut_slice().tail_mut(3))!=-1: return false
+	if pt_decode64(src: b"QUJD",edit dst: dst.as_mut_slice().tail_mut(2))!=-1: return false
+	if pt_decode64(src: b"QUJD",edit dst: dst.as_mut_slice().tail_mut(1))!=-1: return false
+	if pt_decode64(src: b"QUJD",edit dst: dst.as_mut_slice())!=3: return false
+	if pt_io(previous: 0,line: 1,success: true,bytes: b"\xff",edit dst: dst.as_mut_slice())!=6: return false
+	return pt_equal(a: dst.as_slice(),b: b"ABC")
