@@ -41,23 +41,34 @@ def signature(i):
 
 def dispatch():
     code=['include!(env!("BINDINGS"));','const NAMES: &[&str]=&'+json.dumps(names)+';']
-    for method in ['reference','kernel']:
+    if mode=='volume':code.append('mod checked {include!(env!("CHECKED"));}')
+    for method in ['reference','kernel','platform_math']+(['forced'] if mode=='volume' else []):
         code.append(f'fn {method}(id:usize,a:Words)->u64 {{match id {{')
         for i in enabled:
             f,labels,w=signature(i)
             args=[f'a[{j}] as u{w}' for j in range(len(labels))]
             if f=='powi': args[1]='a[1] as i32'
             if f=='sincos': args[1]='a[1]&1!=0'
-            if method=='kernel':
+            if method in ('kernel','forced'):
                 call=f'ffi::base_{names[i]}({",".join(args)}).unwrap() as u64'
+                if method=='forced':call='checked::'+call
             else:
                 params=[f'f{w}::from_bits({a})' if ' as u' in a else a for a in args]
                 if f=='sincos': params.pop()
-                call=rows[i]['rust_path']+'('+','.join(params)+')'
+                call=rows[i]['rust_path'].removeprefix('std::')+'('+','.join(params)+')'
                 if f=='sincos': call='{let (s,c)='+call+';if a[1]&1!=0{c}else{s}}'
-                call+='.to_bits() as u64'
+                if method=='platform_math':
+                    if f=='sincos':
+                        call='{let(s,c)='+params[0]+'.sin_cos();if a[1]&1!=0{c}else{s}}'
+                    elif not rows[i]['rust_path'].startswith('std'):
+                        symbol=names[i].replace('roundeven','rint')
+                        ty='f'+str(w)
+                        sig=','.join(label+':'+ty for label in labels)
+                        call='{extern "C" {fn '+symbol+'('+sig+')->'+ty+';}unsafe{'+symbol+'('+','.join(params)+')}}'
+                call+='.to_bits() as u64' 
             code.append(f'{i}=>{call},')
         code.append('_=>unreachable!()}}')
+    if mode!='volume':code.append('fn forced(_:usize,_:Words)->u64 { unreachable!() }')
     (work/'calls.rs').write_text('\n'.join(code))
 
 def build():
@@ -75,9 +86,46 @@ def build():
     run('ar','rcs',work/'libscalar.a',work/'scalar.o')
     dispatch()
     os.environ.update(CALLS=str(work/'calls.rs'),BINDINGS=str(work/'scalar.rs'))
-    run('cargo','rustc','--manifest-path','oracle/Cargo.toml','--release','--offline','--locked','--','-L'+str(work),'-lstatic=scalar')
+    extra=[]
+    if mode=='volume':
+        d=work/'forced'
+        d.mkdir()
+        run(laser,'build',src,'--release','--lean','--force-all-checks','--symbol-prefix','checked_','--emit-abi',d)
+        os.environ['CHECKED']=str(d/'scalar.rs')
+        opts=['-fsanitize=address,undefined','-fno-sanitize-recover=all','-ffp-contract=off','-fno-fast-math']
+        run('clang',*opts,'-O2','-c',d/'scalar.c','-o',d/'scalar.o')
+        run('ar','rcs',work/'libforced.a',d/'scalar.o')
+        extra=['-lstatic=forced','-Clinker=clang','-Clink-arg=-fsanitize=address,undefined']
+        if platform.system()=='Darwin':
+            lib=Path(run('clang','-print-resource-dir').strip())/'lib/darwin'
+            extra.extend(['-L'+str(lib),'-ldylib=clang_rt.asan_osx_dynamic','-Clink-arg=-Wl,-rpath,'+str(lib)])
+        batch=work/'batch.lsrk'
+        code=[source]
+        for i in enabled:
+            f,labels,w=signature(i)
+            args=[]
+            for j,label in enumerate(labels):
+                val=f'data[off+%{j}]'
+                if w==32:val='as_u32('+val+')'
+                if label=='cosine':val='('+val+'&1)!=0'
+                if label=='n':val='as_i32('+val+')'
+                args.append(label+': '+val)
+            code.append(f"""@export_abi
+pub fn batch_{names[i]}(data: Slice[u64]) -> u32:
+	facets fuel
+	let n=data.len/4
+	for i in 0..<n:
+		let off=i*%4
+		let answer=base_{names[i]}({', '.join(args)})
+		if as_u64(answer)!=data[off+%3]: return i+%1
+	return 0
+""")
+        batch.write_text('\n'.join(code))
+        run(laser,'build',batch,'--release','--lean','--target=wasm32','-o',work/'batch.wasm')
+    run('cargo','rustc' ,'--manifest-path','oracle/Cargo.toml','--release','--offline','--locked','--','-L'+str(work),'-lstatic=scalar',*extra)
+    shutil.copy2(target/'release/scalar-oracle',binary)
 
-binary=target/'release/scalar-oracle'
+binary=work/'driver'
 def vectors(i):
     name=names[i]
     f,labels,w=signature(i)
@@ -111,7 +159,13 @@ def replay(i):
     run('node','oracle/wasm.js',work/'cases.wasm')
     mutation=next(line.split('|') for line in Path('oracle/mutations.txt').read_text().splitlines() if line.startswith(name+'|'))
     _,old,new=mutation
-    assert source.count(old)==1
+    old=old.replace(r'\x7c','|')
+    new=new.replace(r'\x7c','|')
+    old+='\n'
+    new+='\n'
+    if old not in source:
+        old,new=old.rstrip(),new.rstrip()
+    assert source.count(old)==1,(name,old,source.count(old))
     src.write_text(source.replace(old,new)+'\n'+tests)
     bad=run(laser,'test',src,fail=True)
     assert 'test_base_'+name in bad,bad[:500]
@@ -120,10 +174,22 @@ def replay(i):
 
 print(work,flush=True)
 build()
-if mode=='bench':
+if mode in ('volume','platform'):
+    count=sys.argv[2] if len(sys.argv)>2 else '200000000'
+    for i in enabled:
+        name=names[i]
+        if len(sys.argv)>3 and name not in sys.argv[3:]:continue
+        if mode=='platform':
+            print(run(binary,mode,name,count),end='',flush=True)
+            continue
+        with sp.Popen([binary,mode,name,count],stdout=sp.PIPE) as proc:
+            print(run('node','oracle/stream.js',work/'batch.wasm',name,count,stdin=proc.stdout),flush=True)
+        assert proc.returncode==0
+elif mode=='bench':
     print(run(binary,'bench','hypot',"262144"))
 elif mode=='sample':
     for i in enabled:
+        sp.run([binary,'edges',names[i]])
         p=sp.run([binary,'compare',names[i],sys.argv[2]])
 else:
     commands=[]

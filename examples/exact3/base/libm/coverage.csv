@@ -3,26 +3,26 @@ libm::hypot,72,function,complete,2,roots.lsrk,src/math/hypot.rs
 libm::hypotf,41,function,complete,2,roots.lsrk,src/math/hypotf.rs
 libm::sqrt,51,function,complete,2,roots.lsrk,src/math/sqrt.rs
 libm::sqrtf,51,function,complete,2,roots.lsrk,src/math/sqrt.rs
-libm::cbrt,219,function,complete,2,cube.lsrk,src/math/cbrt.rs
+libm::cbrt,219,function,complete,2,cube.lsrk fused.lsrk,src/math/cbrt.rs
 libm::cbrtf,73,function,complete,2,cube.lsrk,src/math/cbrtf.rs
 libm::fma,171,function,complete,2,fused.lsrk,src/math/fma.rs
 libm::fmaf,171,function,complete,2,fused.lsrk,src/math/fma.rs
-libm::fabs,116,function,untouched,0,,src/math/fabs.rs
-libm::fabsf,116,function,untouched,0,,src/math/fabs.rs
-libm::copysign,96,function,untouched,0,,src/math/copysign.rs
-libm::copysignf,96,function,untouched,0,,src/math/copysign.rs
-libm::trunc,53,function,untouched,0,,src/math/trunc.rs
-libm::truncf,53,function,untouched,0,,src/math/trunc.rs
-libm::floor,46,function,untouched,0,,src/math/floor.rs
-libm::floorf,46,function,untouched,0,,src/math/floor.rs
-libm::ceil,46,function,untouched,0,,src/math/ceil.rs
-libm::ceilf,46,function,untouched,0,,src/math/ceil.rs
-libm::round,25,function,untouched,0,,src/math/round.rs
-libm::roundf,25,function,untouched,0,,src/math/round.rs
-libm::roundeven,36,function,untouched,0,,src/math/roundeven.rs
-libm::roundevenf,36,function,untouched,0,,src/math/roundeven.rs
-libm::fmod,25,function,untouched,0,,src/math/fmod.rs
-libm::fmodf,25,function,untouched,0,,src/math/fmod.rs
+libm::fabs,116,function,complete,0,integral.lsrk,src/math/fabs.rs
+libm::fabsf,116,function,complete,0,integral.lsrk,src/math/fabs.rs
+libm::copysign,96,function,complete,0,integral.lsrk,src/math/copysign.rs
+libm::copysignf,96,function,complete,0,integral.lsrk,src/math/copysign.rs
+libm::trunc,53,function,complete,0,integral.lsrk,src/math/trunc.rs
+libm::truncf,53,function,complete,0,integral.lsrk,src/math/trunc.rs
+libm::floor,46,function,complete,0,integral.lsrk,src/math/floor.rs
+libm::floorf,46,function,complete,0,integral.lsrk,src/math/floor.rs
+libm::ceil,46,function,complete,0,integral.lsrk,src/math/ceil.rs
+libm::ceilf,46,function,complete,0,integral.lsrk,src/math/ceil.rs
+libm::round,25,function,complete,0,integral.lsrk,src/math/round.rs
+libm::roundf,25,function,complete,0,integral.lsrk,src/math/round.rs
+libm::roundeven,36,function,complete,0,integral.lsrk,src/math/roundeven.rs
+libm::roundevenf,36,function,complete,0,integral.lsrk,src/math/roundeven.rs
+libm::fmod,25,function,complete,0,remainder.lsrk,src/math/fmod.rs
+libm::fmodf,25,function,complete,0,remainder.lsrk,src/math/fmod.rs
 libm::exp,156,function,untouched,0,,src/math/exp.rs
 libm::expf,103,function,untouched,0,,src/math/expf.rs
 libm::expm1,142,function,untouched,0,,src/math/expm1.rs
@@ -55,15 +55,15 @@ libm::atan,180,function,untouched,0,,src/math/atan.rs
 libm::atanf,108,function,untouched,0,,src/math/atanf.rs
 libm::atan2,131,function,untouched,0,,src/math/atan2.rs
 libm::atan2f,90,function,untouched,0,,src/math/atan2f.rs
-std::f64::rem_euclid,0,function,untouched,0,,std method
-std::f32::rem_euclid,0,function,untouched,0,,std method
-std::f64::fract,0,function,untouched,0,,std method
-std::f32::fract,0,function,untouched,0,,std method
-std::f64::signum,0,function,untouched,0,,std method
-std::f32::signum,0,function,untouched,0,,std method
-std::f64::powi,0,function,untouched,0,,std method
-std::f32::powi,0,function,untouched,0,,std method
-std::f64::to_degrees,0,function,untouched,0,,std method
-std::f32::to_degrees,0,function,untouched,0,,std method
-std::f64::to_radians,0,function,untouched,0,,std method
-std::f32::to_radians,0,function,untouched,0,,std method
+std::f64::rem_euclid,0,function,complete,0,remainder.lsrk,std method
+std::f32::rem_euclid,0,function,complete,0,remainder.lsrk,std method
+std::f64::fract,0,function,complete,0,integral.lsrk,std method
+std::f32::fract,0,function,complete,0,integral.lsrk,std method
+std::f64::signum,0,function,complete,0,integral.lsrk,std method
+std::f32::signum,0,function,complete,0,integral.lsrk,std method
+std::f64::powi,0,function,complete,0,integral.lsrk,std method
+std::f32::powi,0,function,complete,0,integral.lsrk,std method
+std::f64::to_degrees,0,function,complete,0,integral.lsrk,std method
+std::f32::to_degrees,0,function,complete,0,integral.lsrk,std method
+std::f64::to_radians,0,function,complete,0,integral.lsrk,std method
+std::f32::to_radians,0,function,complete,0,integral.lsrk,std method

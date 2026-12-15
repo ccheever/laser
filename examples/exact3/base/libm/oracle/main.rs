@@ -75,9 +75,42 @@ fn main() {
     let n:usize=args.get(3).map(|x|x.parse().unwrap()).unwrap_or(0);
     let mut seed=0x12480016;
     match args[1].as_str() {
+        "edges" => cases(single,|a|{
+            let want=reference(id,a); let got=kernel(id,a);
+            if got!=want {println!("{} {a:x?} {want:x} != {got:x}",NAMES[id]);}
+        }),
         "vectors" => cases(single,|a|{
             println!("{} {} {} {}",a[0],a[1],a[2],reference(id,a));
         }),
+        "platform" | "volume" => {
+            use std::io::Write;
+            let stream=args[1]=="volume";
+            let mut buf=std::io::BufWriter::with_capacity(1<<20,std::io::stdout().lock());
+            let mut differences=0u64;
+            let mut numerical=0u64;
+            let mut first=None;
+            for i in 0..n {
+                let a=sample(&mut seed,single,i);
+                let want=reference(id,a);
+                if stream {
+                    for got in [kernel(id,a),forced(id,a)] {
+                        assert_eq!(want,got,"{} {a:x?} {want:x} != {got:x}",NAMES[id]);
+                    }
+                    for v in [a[0],a[1],a[2],want] {buf.write_all(&v.to_le_bytes()).unwrap();}
+                }
+                let got=platform_math(id,a);
+                if got!=want {
+                    differences+=1;
+                    let nan=|b:u64|if single{f32::from_bits(b as u32).is_nan()}else{f64::from_bits(b).is_nan()};
+                    if !nan(got)||!nan(want) {numerical+=1;}
+                    if first.is_none(){first=Some((a,want,got));}
+                }
+            }
+            buf.flush().unwrap();
+            drop(buf);
+            let report=format!("{} {n} {differences} {numerical} {first:x?}",NAMES[id]);
+            if stream {eprintln!("{report}");} else {println!("{report}");}
+        }
         "bench" => {
             let input: Vec<_>=(0..n).map(|i|sample(&mut seed,single,i)).collect();
             for i in 0..9 {

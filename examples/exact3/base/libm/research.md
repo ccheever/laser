@@ -34,3 +34,11 @@ ARM NaN selection. The default Rust oracle uses hardware FMADD. sqrt
 uses K's corresponding scalar instruction. The native hypot comparison
 used 2,080,768 bytes peak RSS including the generator and both routines
 for 200 million pairs (zero differences). This excludes compiler memory.
+
+## Integral operations and remainder
+
+The first million seeded native words per function passed. A separate
+edge set found a signaling NaN in powi with exponent one. Returning x
+directly there preserves its bits. Both fmod widths implement libm's
+significand reduction using bounded u64 shifts in place of the Rust
+wide division optimization. The Wasm runtime needs no fmod import.
