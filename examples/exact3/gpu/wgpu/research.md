@@ -272,11 +272,13 @@ above. A completion identifies a tested path. The full crate remains
 below rung 3.
 
 [Raw release samples](oracle/bench.csv) cover one million masks in each
-of eleven alternating pairs. Median elapsed time was 315,208 ns in Rust
-and 788,250 ns in K. K took longer in every pair. The median paired
-difference was 471,376 ns, ranging from 395,125 to 488,209 ns.
+of eleven alternating pairs. Median elapsed time was 926,459 ns in Rust
+and 804,542 ns in K. K took longer in nine of eleven pairs. The median
+paired difference (K minus Rust) was 365,584 ns and the range was
+−4,606,750 to 1,904,374 ns. The independent medians reverse that
+ordering on this busy host. The eleven checksums agree.
 [Separate process measurements](oracle/memory.json) include the test
-runtime and show 6,881,280 bytes peak RSS for Rust and 6,914,048 for K.
+runtime and show 6,930,432 bytes peak RSS for Rust and 6,897,664 for K.
 Neither scalar kernel allocates. The shared host and cross-language call
 cost limit interpretation. This workload does not measure GPU throughput.
 
