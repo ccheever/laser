@@ -58,7 +58,7 @@ rank with the unmodified library and records the platform difference in
 the evidence. The 65th bit of the fixed-point sum is the unsigned carry.
 A two-word table header counts devices and bookings. Pairs are sorted
 by K and only a new device can request more storage. The host lends
-and grows the array and still owns shared lifetimes and the move chain.
+and grows the array and still owns shared settled-prefix lifetimes.
 One of 16 sampled input faults accepted an exactly full new pair. An
 exact-size loan probe closed that gap. The first adapter compile caught
 a u32 to usize conversion in spare. The adapter now widens explicitly.
@@ -95,8 +95,8 @@ not qualify that shared ownership as a K implementation.
 
 K indexes the latest and farthest move banks directly and rewires
 both directions on replacement or merge. Rust lends the 131 link
-words, keeps sample payloads and the shared settled prefix, and drives
-multi-sample planning. The oracle includes the original Moves code
+words, keeps sample payloads and the shared settled prefix, and lends
+the separate K batch planner up to 32 actions. The oracle includes the original Moves code
 and checks newest-first order after each operation. A short first
 window build missed the Posted import still used in a closure signature
 and by private queue tests. Restoring it fixed compilation.
@@ -145,3 +145,55 @@ with “cannot find macro boundary in this scope” in the unmodified
 handler tests. The macro is needed in test builds too. The host macro
 keeps the registration signatures in Rust. Its public table and hash
 are materialized from K in scratch.
+
+## Evidence and limitations
+
+The stock host sweep used Cargo offline and locked. The original run
+without a complete JDK printed “set JAVA_HOME to a JDK 17 or newer”.
+The shell unit binary passed 185 and failed one. Boundary passed five
+and failed 21. The dependent android_host binary passed 35 and failed
+nine. With an installed JDK, the stock shell binaries passed 186, 26
+and 30. The dependent binaries passed 19, 44, 3, 4 and 10. Zero-test
+binaries are excluded from those totals.
+
+The final corpus has 17 generated groups and 17 private groups.
+Private inputs cover misuse, completion ordering, malformed loans and
+fault injection. It is a sample. Mixed Cargo execution also exercises
+the original test cases, including their work counters and callbacks.
+That does not produce standalone differential vectors for every private
+case or schedule. No test file receives full replay credit.
+
+The default gate injects 73 directed faults. The sampled ledger covers
+180 kmutate changes across 13 local implementation files, including
+the equivalent thermal comparison. The two sets can overlap. Do not
+add them together as distinct faults. Earlier samples missed invalid
+windows, empty work, loss suppression across a gain, malformed inset
+loans and an invalid new contact. Additional probes distinguish those
+cases. A directed fault also exposed a one-word-short key loan.
+Changing the capacity guard from >= to > survived until a three-word
+loan exercised the exact bound. The final focused run refused all
+five contact and four plan changes. The ledger predates the added
+short-loan assertion. The default gate checks recorded source lines
+and outcomes. The audit mode regenerates the capped samples.
+
+[Repeated benchmark](oracle/bench-repeat.csv) used the wider library.
+Checksums still match on nine pairs. One Rust run took 11.53 ms and
+its noise control took 8.94 ms. K ranged from 0.80 to 9.90 ms. These
+shared-host measurements show substantial variation. Neither the
+microbenchmark nor the mixed integration measures whole-crate heap
+usage, copying, throughput or tail latency. The window table is fixed,
+but the input and lifecycle loans may increase per-snapshot bytes.
+
+Local helpers include sorted signed token lookup, key triples, pad
+mask accounting, two-bank move links and the carry-bit distance
+comparison. There is no workspace dependency to vendor. The base
+files are unchanged. Rust still supplies ArcSwap, mutexes, channels,
+the host callback objects, Java and NDK interaction and OS operations.
+A second host is needed before certifying clock reads, registration
+or diagnostic cleanup against the native platform.
+
+The Unix integration fixture for a full stderr pipe runs on macOS,
+including the child that deliberately blocks on an inline write.
+It exercises the holder deadline on this host. The separate internal
+Linux tests for the actual writer, descriptor replacement and SIGPIPE
+remain excluded.

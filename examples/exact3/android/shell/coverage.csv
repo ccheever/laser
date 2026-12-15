@@ -31,6 +31,6 @@ android/shell/src/post.rs,369,src,partial,2,post.lsrk,K controls rings and credi
 android/shell/src/view.rs,66,src,complete,2,view.lsrk,K owns all validation and projection. Mixed integration passed shell.
 android/shell/tests/boundary.rs,200,test,partial,2,boundary.lsrk,Native declarations and hash compared. Java source checks stay in the JVM suite.
 android/shell/tests/crossing.rs,843,test,partial,2,view.lsrk lifecycle.lsrk,View and focus vectors. Host schedules window races.
-android/shell/tests/diagnostics/mod.rs,98,test,untouched,0,,Linux subprocess and saturated stderr fixture. No Darwin execution.
+android/shell/tests/diagnostics/mod.rs,98,test,untouched,0,,Unix saturated stderr subprocess runs in mixed tests. No standalone subprocess replay or native Linux writer.
 android/shell/tests/jvm/jdk.rs,100,test,untouched,0,,JDK and libjvm discovery support for the host fixture.
 android/shell/tests/jvm/mod.rs,633,test,untouched,0,,JVM compilation and Activity fixture. Java and JNI calls stay on the host.

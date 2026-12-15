@@ -274,6 +274,9 @@ pub fn test_ash_thermal() -> bool:
 	return ash_thermal(phase: 3, attempt: 0, closed: false, status: 7, changed: false, supplied: false, accepted: true)==0
 
 pub fn test_ash_capacity() -> bool:
+	var short: FixedArray[i32, 3]=fixed_new()
+	if ash_press(edit t: short.as_mut_slice(), device: 1, scan: 0, code: 1, phase: 0, repeats: 0, spare: 2)!=0: return false
+	if short[0]!=0 or short[1]!=0 or short[2]!=0: return false
 	var t: FixedArray[i32, 4]=fixed_new()
 	if ash_press(edit t: t.as_mut_slice(), device: 1, scan: 0, code: 1, phase: 0, repeats: 0, spare: 2)!=1: return false
 	if ash_press(edit t: t.as_mut_slice(), device: 2, scan: 1, code: 1, phase: 0, repeats: 0, spare: 2)!=0: return false
