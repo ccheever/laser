@@ -54,6 +54,15 @@ fn append(p: &mut Plan, bytes: &[u8]) -> Code {
 pub fn cases() {
     let mut p=contract::compile("component App:\n  action copy:\n    copyText(\"hi\")\n  view:\n    button \"Copy\" press=copy\n").unwrap();
     case(&p);
+    let other = contract::compile_path(std::path::Path::new(concat!(
+        env!("RUST_TREE"),
+        "/contract/cli/tests/fixtures/standard_modules/clipboard.contract"
+    )))
+    .unwrap();
+    assert!(!other.modules.is_empty());
+    case(&other);
+    let mixed=contract::compile("component App:\n  action copy:\n    copyText(\"hi\")\n    focus()\n  view:\n    button \"Copy\" press=copy\n").unwrap();
+    case(&mixed);
     for name in [
         "copyText",
         "close",
