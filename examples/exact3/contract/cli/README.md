@@ -7,9 +7,10 @@ failure and the group interfaces. See [GROUPS](GROUPS.tsv) for writers.
 
 ## Current implementation
 
-The lead owns render and has taken paths. K implements the two source files
-`src/excerpt.rs` and `src/diff.rs`. All other production paths still
-use Rust. The 149 public record declarations in [shared.lsrk](shared.lsrk)
+The lead owns render and [paths](paths/README.md). K implements the
+render sources and SDK checkout discovery. Partial work includes workspace
+budgets, directory walks, path normalization and package exports. Other
+production paths still use Rust. The 149 public record declarations in [shared.lsrk](shared.lsrk)
 are interface commitments. They do not establish coverage. The K build
 uses only committed K sources, including [base snapshot 006](vendor/base/).
 The full CLI still requires Rust, its dependencies and a Unix host.

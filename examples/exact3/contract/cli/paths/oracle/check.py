@@ -149,6 +149,10 @@ def check_policy():
     run(2,'replay_policy',[laser,'test','workspace_policy_test.lsrk'])
     assert evidence['rungs']['2'][-1]['passed']==(work/'workspace_policy_test.lsrk').read_text().count('pub fn test_cli_')
     rustc('policy_cases','policy_sweep','--cfg','sweep','-A','dead_code','-L','native=.','-l','static=workspace_policy',deps=deps)
+    run(2,'control_lexical',['./policy_sweep','control'])
+    text = run(2,'bypass_lexical',['./policy_sweep','lexical'],exits=(7,))
+    assert text.strip()=='mismatch lexical'
+    evidence['rungs']['2'][-1]['refused']=True
     text = run(2,'generated_policy',['./policy_sweep'])
     match = re.search(r'seed (\w+) policy (\d+) errors (\d+) canonicalize (\d+) invalid (\d+)',text)
     assert match and int(match[2])>=1_000_000 and all(int(v)>0 for v in match.groups()[2:])
@@ -190,23 +194,68 @@ def check_virtual():
                                     truncated=int(match[4]),malformed=int(match[5]))
 
 
+def check_exports():
+    for name in ['exports.rs','exports.tsv','exports_test.in','export_replay.py']:
+        shutil.copyfile(oracle / name, work / name)
+    deps = ('serde_json',)
+    rustc('exports','export_vectors','-A','dead_code',deps=deps)
+    rows = run(2,'export_answers',['./export_vectors'])
+    assert rows==(oracle/'exports.tsv').read_text() and rows, 'changed export vectors'
+    evidence['rungs']['2'][-1]['cases'] = len(rows.splitlines())
+    run(2,'generate_exports',['python3','export_replay.py'])
+    run(2,'replay_exports',[laser,'test','exports_test.lsrk'])
+    assert evidence['rungs']['2'][-1]['passed']==(work/'exports_test.lsrk').read_text().count('pub fn test_cli_')
+    rustc('exports','export_sweep','--cfg','sweep','-L','native=.','-l','static=exports',deps=deps)
+    run(2,'control_exports',['./export_sweep','control'])
+    for name in ('export','entry','package_entry','package_subpath','namespace'):
+        text = run(2,'bypass_'+name,['./export_sweep',name],exits=(7,))
+        assert text.strip()=='mismatch '+name
+        evidence['rungs']['2'][-1]['refused']=True
+    text = run(2,'generated_exports',['./export_sweep'])
+    match = re.search(r'seed (\w+) documents (\d+) values (\d+) missing (\d+) errors (\d+)',text)
+    assert match and int(match[3])>=1_000_000 and all(int(v)>0 for v in match.groups()[2:])
+    evidence['rungs']['2'][-1].update(seed=match[1],cases=int(match[2]),values=int(match[3]),
+                                    missing=int(match[4]),malformed=int(match[5]))
+
+
+def integrate():
+    # A standalone group check uses the same full-suite runner as the
+    # aggregate and installs only the paths modules.
+    result = subprocess.run(['python3','-u','oracle/check.py','--suites','paths'],cwd=repo.parent)
+    if result.returncode:
+        failures.append('integration')
+    path = target/'contract-check/suites.json'
+    data = json.loads(path.read_text())
+    assert data['integration_groups']==['paths'] and data['compiler_pin']==evidence['compiler_pin']
+    evidence['rungs']['3']=data['rungs']['3']
+    for k in ('integration_groups','integration_delta','integration_tmpdir','integration_target'):
+        if k in data:
+            evidence[k]=data[k]
+
+
 def main():
     version = run(2,'rustc',['rustc','--version'],cwd=rust).strip()
     evidence['rustc_version']=version
     assert version.split()[1]==re.search(r'channel = "([^"]+)"',(rust/'rust-toolchain.toml').read_text())[1]
-    for path in [repo.parent/'vendor/base/text.lsrk',repo.parent/'shared.lsrk',*repo.glob('*.lsrk')]:
+    for path in [repo.parent/'shared.lsrk',*repo.glob('*.lsrk'),
+                 *(repo.parent / 'vendor/base' / (n+'.lsrk') for n in ('fields','number','text','radix','json','pull'))]:
         shutil.copyfile(path, work/path.name)
     run(2,'cargo',['cargo','build','--offline','--locked','--release','-p','contract','--lib',
                    '--message-format=json'],cwd=rust)
-    for module in ('root','workspace_policy','read','walk'):
+    for module in ('root','workspace_policy','read','walk','exports'):
         run(1,'verify_'+module,[laser,'verify',module+'.lsrk','--lean'])
         run(1,'build_'+module,[laser,'build',module+'.lsrk','--release','--lean','--emit-abi','abi',
                                '--static-lib','lib'+module+'.a'])
     check_root()
     check_policy()
     check_virtual()
-    for module in ('root','workspace_policy','read','walk'):
+    check_exports()
+    for module in ('root','workspace_policy','read','walk','exports'):
         audit(module)
+    if not sys.argv[1:]:
+        integrate()
+    elif sys.argv[1:]!=['--group']:
+        raise SystemExit('usage: ./check.sh')
 
 
 try:

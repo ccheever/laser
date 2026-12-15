@@ -1,6 +1,7 @@
 """Install render adapters on a fresh copy. Leave the pinned tree intact."""
 from pathlib import Path
 import hashlib
+import runpy
 import os
 import shutil
 import subprocess
@@ -10,7 +11,9 @@ work = Path.cwd()
 tree = work / 'tree'
 source = Path(os.environ['RUST_TREE']).resolve()
 adapters = Path(__file__).resolve().parent
-modules = ('excerpt', 'cap', 'diff')
+groups = sys.argv[2].split(',') if len(sys.argv)>2 else ['render']
+modules = ('excerpt', 'cap', 'diff') if 'render' in groups else ()
+path_adapter = adapters.parents[1] / 'paths/oracle/adapter'
 
 
 def stock():
@@ -29,20 +32,35 @@ def stock():
     if (work / 'test-target').exists():
         (work / 'test-target').rename(tree / 'target')
     # Restoring reference files with old mtimes can reuse an adapted build.
-    for module in ('excerpt.rs', 'diff.rs'):
+    for module in ('excerpt.rs', 'diff.rs', 'root.rs', 'workspace_policy.rs', 'resolve.rs'):
         (tree / 'contract/cli/src' / module).touch()
 
 
 def install():
-    shutil.copyfile(adapters / 'link.rs', work / 'link.rs')
+    bindings = (adapters / 'link.rs').read_text() if 'render' in groups else ''
+    libraries = list(modules)
+    if 'paths' in groups:
+        paths = runpy.run_path(str(path_adapter / 'install.py'))
+        artifacts = work.parent / 'cli-paths'
+        (work / 'abi').mkdir(exist_ok=True)
+        for module in paths['modules']:
+            libraries.append(module)
+            for name in ('lib'+module+'.a', 'abi/'+module+'.rs'):
+                shutil.copyfile(artifacts/name, work/name)
+        bindings += (path_adapter / 'link.rs').read_text()
+    (work / 'link.rs').write_text(bindings)
     args = ['rustc', '--edition=2024', '--crate-name', 'cli_k', '--crate-type', 'rlib',
             '-O', str(work / 'link.rs'), '-L', 'native='+str(work),
             '-o', str(work / 'libcli_k.rlib')]
-    for module in modules:
+    for module in libraries:
         args += ['-l', 'static='+module]
     subprocess.run(args, cwd=tree, check=True)
     # Force Cargo to notice a changed native archive on repeat runs.
     digest = hashlib.sha256((work / 'libcli_k.rlib').read_bytes()).hexdigest()
+    if 'paths' in groups:
+        paths['install'](tree,source,digest)
+    if 'render' not in groups:
+        return
     for module in ('excerpt.rs', 'diff.rs'):
         dest = tree / 'contract/cli/src' / module
         original = (source / 'contract/cli/src' / module).read_bytes()

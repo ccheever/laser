@@ -103,6 +103,14 @@ mod bindings;
 #[cfg(sweep)]
 fn main() {
     use bindings::*;
+    if std::env::args().nth(1).is_some() {
+        let path = Path::new("x/../y");
+        if lexical_fault::lexical(path) != resolve_ref::lexical(path) {
+            println!("mismatch lexical");
+            std::process::exit(7)
+        }
+        return;
+    }
     let mut seed = 0xa723f544u64;
     let mut next = |n: usize| {
         seed ^= seed << 13;
@@ -160,6 +168,11 @@ fn main() {
         dst.resize(bytes.len().max(80), 0);
         tmp.resize(bytes.len(), 0);
         let expected = resolve_ref::lexical(Path::new(OsStr::from_bytes(&bytes)));
+        assert_eq!(
+            lexical::lexical(Path::new(OsStr::from_bytes(&bytes))).as_os_str(),
+            expected.as_os_str(),
+            "adapter {i} {bytes:?}"
+        );
         let n = cli_lexical(&bytes, &mut dst[..bytes.len()]).unwrap();
         assert_eq!(
             n,
@@ -245,4 +258,17 @@ fn main() {
     println!(
         "seed a723f544 policy {total} errors {errors} canonicalize {outside} invalid {invalid}"
     );
+}
+
+#[cfg(sweep)]
+extern crate self as cli_k;
+#[cfg(sweep)]
+use bindings::cli_lexical;
+#[cfg(sweep)]
+mod lexical;
+#[cfg(sweep)]
+mod lexical_fault;
+#[cfg(sweep)]
+fn skip(name: &str) -> bool {
+    std::env::args().nth(1).as_deref() == Some(name)
 }

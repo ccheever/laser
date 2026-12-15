@@ -58,6 +58,11 @@ for i,(mode,status,phase,active,pinned,path,canon,reply,credit,answer,used) in e
     (6,0,1,1,0,b'x',b'/other',b'',4,13,3), (6,0,8,0,0,b'x',b'',b'\xff',4,16,3),
     (7,0,0,1,0,b'/w/x',b'',b'abc',3,17,6),(7,0,0,1,0,b'/w/x',b'',b'abc',2,13,3),
     (7,0,0,1,0,b'/w/x',b'',b'',0,17,3),(7,0,0,0,0,b'/x',b'',b'a',0,17,3),
+    (8,0,3,0,0,b'',b'',b'',0,18,3), (8,0,3,0,0,b'.',b'',b'',0,18,3),
+    (8,0,3,0,0,b'..',b'',b'',0,12,3), (8,0,3,0,0,b'\xff',b'',b'',0,-2,3),
+    (8,0,3,0,0,b'a/b',b'',b'',0,4,3), (5,0,3,1,0,b'/w/y',b'',b'',0,7,3),
+    (6,0,1,1,0,b'x',b'/w/y',b'',0,3,3), (5,0,0,1,0,b'/w/y',b'',b'',7,3,3),
+    (5,0,0,0,0,b'/s/y',b'',b'',2,3,3),
 ]):
     args=[mode,status,phase,str(bool(active)).lower(),str(bool(pinned)).lower(),literal(path),literal(canon),literal(reply),credit,answer,used]
     keys='mode status phase active pinned raw canon reply remaining answer used'.split()

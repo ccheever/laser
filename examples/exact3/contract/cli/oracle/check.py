@@ -41,7 +41,9 @@ evidence = dict(exact3_pin=pin('exact3-pin', 'EXACT3_PIN', rust),
                 host=platform.platform(), rungs={'1': [], '2': [], '3': []})
 failures = []
 bench = sys.argv[1:] == ['bench']
-if not bench and sys.argv[1:]:
+group_only = sys.argv[1:] == ['--group']
+suites = sys.argv[1:] and sys.argv[1]=='--suites'
+if not bench and not group_only and not suites and sys.argv[1:]:
     raise SystemExit('usage: ./check.sh [bench]')
 
 
@@ -86,7 +88,10 @@ def run(rung, name, args, cwd=work, mutant=False, audit=False, bypass=None):
 
 def save():
     evidence['failed_steps'] = list(failures)
-    (repo / 'render/evidence.json').write_text(json.dumps(evidence, indent=2)+'\n')
+    destination = repo / 'render/evidence.json'
+    if suites:
+        destination = work / 'suites.json'
+    destination.write_text(json.dumps(evidence, indent=2)+'\n')
 
 
 def inventory():
@@ -342,7 +347,8 @@ def summarize(text):
     return dict(zip(('passed', 'failed', 'ignored'), total)), failures
 
 
-def integrate():
+def integrate(groups='render'):
+    evidence['integration_groups'] = groups.split(',')
     # The gallery tests use 'target' as a path component to distinguish
     # a build cache from a source directory. Keep their fixtures outside it.
     fixtures = target.parent / 'contract-fixtures'
@@ -357,7 +363,7 @@ def integrate():
                '-p', 'contract', '-p', 'exact-agent-mcp', '--', '--test-threads=2']
     failed = {}
     for stage, name in [('stock', 'reference_suite'), ('install', 'adapter_suite')]:
-        run(3, stage, ['python3', helper, stage])
+        run(3, stage, ['python3', helper, stage, groups])
         if stage in failures:
             break
         if stage == 'install':
@@ -377,6 +383,8 @@ def integrate():
         entry['fmt_direct'] = len(re.findall(r'^test fmt::\w+ \.\.\. ok$', output, re.M))
         entry['unsaved_direct'] = len(re.findall(r'^test unsaved::\w+ \.\.\. ok$', output, re.M))
         entry['fmt_unsaved'] = len(re.findall(r'^test (?:fmt|unsaved)::.* \.\.\. ok$', output, re.M))
+        for module in ('sdk_root', 'asset_paths', 'resolve'):
+            entry[module] = len(re.findall(r'^test '+module+r'::.* \.\.\. ok$',output,re.M))
         if entry['render'] != 5:
             failures.append('missing render tests in '+name)
         entry['failures'] = failed[stage] + dep
@@ -392,6 +400,9 @@ def integrate():
 
 def main():
     inventory()
+    if suites:
+        integrate(sys.argv[2])
+        return
     prepare()
     run(2, 'rust', ['cargo', 'build', '--offline', '--locked', '--release', '-p', 'contract', '--lib', '--message-format=json'], rust)
     harvest()
@@ -411,7 +422,7 @@ def main():
     wasm()
     mutate()
     audit()
-    if not any(k.startswith("build_") for k in failures):
+    if not group_only and not any(k.startswith("build_") for k in failures):
         integrate()
 
 

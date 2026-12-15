@@ -427,3 +427,27 @@ passed 84/84. The synthetic host sweep agreed on a million operations
 per entry, including 952,157 read errors and 417,079 truncated walks.
 These results exercise the CLI policy. The dependency itself still runs
 in Rust in the real host comparison.
+
+### SDK and workspace audit follow-up
+
+The new allocation and protocol cases cover exact input loans, directory
+frame growth, replay after termination, empty subdirectories, non-UTF-8
+components, and heap order on an unsorted set. A first scratch test for
+an active read resumed with a zeroed active flag and failed. Initializing
+the flag as in a real read corrected that fixture. The second audit kept
+three read and four walk mutants. One read mutation lost the guard on
+malformed UTF-8 before conversion to a length. I added a check that a
+rejected request has no published relative path length. Equivalences are
+in paths/mutation-survivors.tsv.
+
+The six original exports-map cases and 136 further boundary cases matched
+across the three K builds, with one additional protocol test. The native
+reader matched 1,315,315 JSON inputs including 315,315 refusals. The
+Value adapter matched one million parsed inputs for each operation and
+caught five separate bypasses. The pull reader, radix, number and JSON
+sources are the unchanged root modules of base snapshot 006.
+
+A scratch metadata-only Rust invocation with a hand-selected search path
+failed before the suite. It lacked included reference files, libc and a
+consistent set of serde artifacts. Only Cargo builds with the original
+lockfile are used for integration evidence.

@@ -61,3 +61,47 @@ fn cli_walk_trace(limit, depth, entries: u64, fault, terminal: i32, root: Slice[
 			if fault==5: status=1
 		if code==4 and fault==4: status=1
 	return false
+
+fn cli_walk_case(phase, seen, max_entries, limit: u64, status: u32, start, name: Slice[u8], capacity: u32, answer: i32, grow: u64) -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64, 10]=fixed_new()
+	var frames: FixedArray[u32, 4]=fixed_new()
+	var prefix: FixedArray[u8, 4]=fixed_new()
+	var data: FixedArray[u8, 32]=fixed_new()
+	var rows: FixedArray[u32, 2]=fixed_new()
+	state[0]=phase
+	state[2]=seen
+	if phase==5: state[5]=5
+	let code=cli_walk_contract_dir(status:, start:, name:, limit:, max_depth: 2, max_entries:, edit state: state.as_mut_slice(), edit frames: frames.as_mut_slice(), edit prefix: prefix.as_mut_slice(), edit data: data.as_mut_slice(), edit rows: rows.as_mut_slice().take_mut(capacity))
+	return code==answer and state[9]==grow
+
+pub fn test_cli_walk_boundary() -> bool:
+	facets no_gc, fuel
+	if not cli_walk_case(phase: 6, seen: 1, max_entries: 5, limit: 3, status: 0, start: b"", name: b"", capacity: 2, answer: -2, grow: 0): return false
+	if not cli_walk_case(phase: 5, seen: 1, max_entries: 5, limit: 3, status: 0, start: b"", name: b"", capacity: 2, answer: -2, grow: 0): return false
+	if not cli_walk_case(phase: 0, seen: 0, max_entries: 5, limit: 3, status: 0, start: b"large", name: b"", capacity: 2, answer: -1, grow: 2): return false
+	if not cli_walk_case(phase: 2, seen: 5, max_entries: 5, limit: 3, status: 0, start: b"", name: b"x", capacity: 2, answer: 6, grow: 0): return false
+	if not cli_walk_case(phase: 2, seen: 1, max_entries: 5, limit: 0, status: 0, start: b"", name: b"x", capacity: 2, answer: 6, grow: 0): return false
+	if not cli_walk_case(phase: 3, seen: 1, max_entries: 5, limit: 3, status: 2, start: b"", name: b"x.contract", capacity: 0, answer: -1, grow: 4): return false
+	if not cli_walk_case(phase: 4, seen: 1, max_entries: 5, limit: 3, status: 0, start: b"", name: b"dir", capacity: 2, answer: 1, grow: 0): return false
+	return cli_walk_case(phase: 0, seen: 0, max_entries: 5, limit: 0, status: 0, start: b"", name: b"", capacity: 2, answer: 6, grow: 0)
+
+pub fn test_cli_walk_order() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64, 10]=fixed_new()
+	var frames: FixedArray[u32, 4]=fixed_new()
+	var prefix: FixedArray[u8, 4]=fixed_new()
+	var data: FixedArray[u8, 6]=fixed_new()
+	var rows: FixedArray[u32, 12]=fixed_new()
+	state[0]=2
+	state[3]=6
+	state[6]=6
+	let packed=b"fbdace"
+	for i in 0..<6:
+		rows[i*2]=i
+		rows[i*2+1]=i+1
+		data[i]=packed[i]
+	if cli_walk_contract_dir(status: 1, start: b"", name: b"", limit: 6, max_depth: 3, max_entries: 6, edit state: state.as_mut_slice(), edit frames: frames.as_mut_slice(), edit prefix: prefix.as_mut_slice(), edit data: data.as_mut_slice(), edit rows: rows.as_mut_slice())!=6: return false
+	for i in 0..<6:
+		if as_u32(data[rows[i*2]])!=97+i: return false
+	return true

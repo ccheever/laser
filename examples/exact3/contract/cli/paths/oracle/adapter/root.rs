@@ -1,3 +1,4 @@
+//! SDK checkout discovery through K host requests.
 use std::ffi::{OsStr, OsString};
 use std::os::unix::ffi::{OsStrExt, OsStringExt};
 use std::path::{Path, PathBuf};
@@ -6,12 +7,14 @@ use std::sync::OnceLock;
 // Process-lifetime backing for K's publish-once request.
 static ROOT: OnceLock<PathBuf> = OnceLock::new();
 
+/// Borrow the published SDK checkout or the compiled library fallback.
 pub fn sdk_root() -> &'static Path {
     let root = ROOT.get().map(PathBuf::as_path);
     let fallback = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."));
     [Some(fallback), root][cli_k::cli_sdk_root(root.is_some()).unwrap() as usize].unwrap()
 }
 
+/// Find and publish the executable checkout, returning K’s refusal on failure.
 pub fn find_for_executable() -> Result<(), String> {
     let mut state = [0; 5];
     let mut path = Vec::new();

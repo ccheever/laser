@@ -1,12 +1,16 @@
+//! Workspace containment, bounded reads and diagnostics through K.
 use exact_filesystem::Directory;
 use std::io;
 use std::os::unix::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 
+/// Default limit for one file.
 pub const DEFAULT_MAX_FILE_BYTES: usize = 16_384;
+/// Default cumulative byte limit.
 pub const DEFAULT_MAX_TOTAL_READ_BYTES: usize = 262_144;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+/// Root and byte budgets for one workspace.
 pub struct WorkspacePolicy {
     root: PathBuf,
     max_file_bytes: usize,
@@ -207,6 +211,7 @@ impl WorkspacePolicy {
         )
         .unwrap() as usize
     }
+    /// Verify a workspace root and retain its canonical path.
     pub fn new(
         root: impl AsRef<Path>,
         max_file_bytes: usize,
@@ -228,15 +233,19 @@ impl WorkspacePolicy {
             max_total_read_bytes,
         })
     }
+    /// Borrow the canonical workspace path.
     pub fn root(&self) -> &Path {
         [self.root.as_path()][self.field(0)]
     }
+    /// Return the per-file byte limit.
     pub fn max_file_bytes(&self) -> usize {
         self.field(1)
     }
+    /// Return the cumulative byte limit.
     pub fn max_total_read_bytes(&self) -> usize {
         self.field(2)
     }
+    /// Resolve existing and virtual names relative to the workspace root.
     pub fn resolve_relative_path(&self, raw: &str) -> io::Result<(PathBuf, String)> {
         let r = io_result(drive(
             1,
@@ -250,6 +259,7 @@ impl WorkspacePolicy {
         ))?;
         Ok((r.full, r.relative))
     }
+    /// Read a bounded UTF-8 workspace file through retained handles.
     pub fn read_relative_file(
         &self,
         raw: &str,
@@ -267,6 +277,7 @@ impl WorkspacePolicy {
         ))?;
         Ok((r.full, r.relative, String::from_utf8(r.data).unwrap()))
     }
+    /// Normalize a diagnostic path to a relative display path.
     pub fn normalize_path_str(&self, raw: &str) -> Option<String> {
         let mut dst = vec![0; raw.len()];
         let query = |mode, s: &[u8], dst: &mut [u8]| {
@@ -284,6 +295,7 @@ impl WorkspacePolicy {
         dst.truncate(usize::try_from(n).unwrap());
         Some(String::from_utf8(dst).unwrap())
     }
+    /// Replace embedded root paths in a diagnostic message.
     pub fn scrub_message(&self, message: &str) -> String {
         let mut tmp = vec![0; message.len()];
         let mut dst = vec![0; message.len()];
@@ -353,6 +365,7 @@ pub(crate) fn diagnostic_source(
 }
 
 impl WorkspacePolicy {
+    /// List sorted Contract files with entry, depth and result limits.
     pub fn list_contract_files(
         &self,
         subdir: Option<&str>,

@@ -87,3 +87,22 @@ pub fn fixture(root:&str)->WorkspacePolicy{
 }
 '''
     Path(name+'.rs').write_text(body)
+
+# These functions have no crate dependencies except serde_json. Use the
+# original bodies for public, private and inline package-entry vectors.
+Path('export_reference.rs').write_text(resolve[resolve.index('pub(crate) fn package_entry('):
+    resolve.index('#[cfg(test)]')]+'''
+pub fn sub(exports:&serde_json::Value, sub:&str)->Option<String>{entry(exports,sub)}
+''')
+
+resolve_adapter = (Path(__file__).parent / 'adapter/resolve.rs').read_text().replace('\nfn entry(', '\npub(crate) fn entry(')
+Path('resolve_adapter.rs').write_text(resolve_adapter)
+for entry in ('package_entry','package_subpath','namespace','entry','export'):
+    pos = resolve_adapter.index('{',resolve_adapter.index('fn '+entry))+1
+    resolve_adapter = resolve_adapter[:pos]+'if crate::skip("'+entry+'"){return Default::default();}'+resolve_adapter[pos:]
+Path('resolve_fault.rs').write_text(resolve_adapter)
+
+lexical = 'use std::path::{Path,PathBuf};\n'+(Path(__file__).parent / 'adapter/lexical.rs').read_text()
+Path('lexical.rs').write_text(lexical)
+pos = lexical.index('{',lexical.index('fn lexical('))+1
+Path('lexical_fault.rs').write_text(lexical[:pos]+'if crate::skip("lexical"){return PathBuf::new();}'+lexical[pos:])

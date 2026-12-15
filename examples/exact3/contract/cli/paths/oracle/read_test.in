@@ -32,11 +32,15 @@ fn cli_charge(mode, status: u32, phase: u64, active, pinned: bool, raw, canon, r
 	var relative: FixedArray[u8, 80]=fixed_new()
 	var output: FixedArray[u8, 80]=fixed_new()
 	state[0]=phase
+	if active: state[6]=1
+	if mode==5 and phase==3: state[1]=2
 	state[4]=3
 	let code=cli_workspace_read(mode:, status:, active:, pinned:, root: b"/w", supplied: b"/s", raw:, canon:, reply:, file_limit: 7, total_limit: remaining+3, used: 3, requested: 5, edit state: state.as_mut_slice(), edit relative: relative.as_mut_slice(), edit output: output.as_mut_slice())
 	if code!=answer or state[4]!=used: return false
+	if answer==-2 and state[5]!=0: return false
 	if phase==0 and code==3:
-		if state[3]!=remaining: return false
+		if active and state[3]!=remaining: return false
+		if not active and state[3]!=5: return false
 		if pinned or not active: return output.as_slice().eq_at(0,b"/s")
 		return output.as_slice().eq_at(0,b"/w")
 	return true
@@ -48,3 +52,16 @@ pub fn test_cli_limits() -> bool:
 	if cli_policy_limits(field: 3,file: 7,total: 8)!=0: return false
 	if cli_policy_limits(field: 4,file: 0,total: 0)!=16384: return false
 	return cli_policy_limits(field: 5,file: 0,total: 0)==262144
+
+pub fn test_cli_canonical_root() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64, 7]=fixed_new()
+	var relative: FixedArray[u8, 80]=fixed_new()
+	var output: FixedArray[u8, 96]=fixed_new()
+	state[0]=1
+	if cli_workspace_read(mode: 6, status: 0, active: true, pinned: false, root: b"/", supplied: b"", raw: b"link", canon: b"/f", reply: b"", file_limit: 12, total_limit: 40, used: 0, requested: 0, edit state: state.as_mut_slice(), edit relative: relative.as_mut_slice(), edit output: output.as_mut_slice())!=3: return false
+	if state[1]!=0 or state[2]!=1 or output[0]!=47: return false
+	state[0]=0
+	let raw=b"01234567890123456789012345678901234567890123456789012345678901234567890123456789"
+	if cli_workspace_read(mode: 2, status: 0, active: false, pinned: false, root: b"/", supplied: b"", raw:, canon: b"", reply: b"", file_limit: 12, total_limit: 40, used: 0, requested: 7, edit state: state.as_mut_slice(), edit relative: relative.as_mut_slice(), edit output: output.as_mut_slice())!=3: return false
+	return state[5]==80 and state[3]==7
