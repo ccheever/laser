@@ -43,7 +43,8 @@ Only the compact replay and private tests run on all three K builds.
 
 The final integration pass removes every instrumented copy. Original
 hosted tests pass with debug observer (46), shipping release (38) and
-release observer (44). These counts overlap. The release contract checks
+release observer (44). These counts overlap. The union matches all 47 distinct test function
+names in the five pinned files. The release contract checks
 the presence or absence of observer instrumentation. The full Drift test
 selection passes 16 cases and the Greybox gamepad target passes three.
 The latter exercises real pad delivery. Other dependents were outside this
@@ -117,8 +118,9 @@ The survey runs kmutate on all seven implementation files with seed 731
 and ten samples per file. The command first checks an unchanged copy.
 For each fault the harness runs tests whose transitive K declarations
 reach that change. If no test reaches it, the full suite runs. Additional
-fixed mutations must produce an actual three-arm test failure. These
-samples do not exhaust all branches or all combinations of effects.
+fixed mutations must produce an actual three-arm test failure. The final
+run rejected all 70 sampled faults and all 24 fixed faults. None timed
+out. These samples do not exhaust all branches or all combinations of effects.
 
 Early survivors exposed missing checks for observer probes on a hit,
 maximum lengths in each save section, skipped settings, invalid raw UTF-8,

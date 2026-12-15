@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/hosted/src/envelope.rs,114,src,partial,1,envelope.lsrk,Integrated locally; awaiting combined evidence
-game/hosted/src/lib.rs,1063,src,partial,1,world.lsrk frame.lsrk types.lsrk,Integrated locally; awaiting combined evidence
-game/hosted/src/observer.rs,373,src,partial,1,observer.lsrk,Integrated locally; awaiting combined evidence
-game/hosted/src/publications.rs,370,src,partial,1,publications.lsrk plain.lsrk,Integrated locally; awaiting combined evidence
-game/hosted/tests/contract.rs,671,test,replayed,1,oracle/adapter,Unmodified cases exercised with native K; combined run pending
-game/hosted/tests/mounted.rs,818,test,replayed,1,oracle/adapter,Unmodified cases exercised with native K; combined run pending
-game/hosted/tests/render_scale.rs,150,test,replayed,1,oracle/adapter,Unmodified cases exercised with native K; combined run pending
-game/hosted/tests/state.rs,1214,test,replayed,1,oracle/adapter,Unmodified cases exercised with native K; combined run pending
-game/hosted/tests/tape_and_timing.rs,156,test,replayed,1,oracle/adapter,Unmodified cases exercised with native K; combined run pending
+game/hosted/src/envelope.rs,114,src,complete,3,envelope.lsrk,K plans 64-bit offsets and capture and restore requests. Host copies payloads and calls decoders.
+game/hosted/src/lib.rs,1063,src,complete,3,world.lsrk frame.lsrk types.lsrk,K drives world slots and effect requests. Host owns session handles and callbacks.
+game/hosted/src/observer.rs,373,src,complete,3,observer.lsrk,K directs named ticks and tape and timing. Host retains the borrowed typed deque.
+game/hosted/src/publications.rs,370,src,complete,3,publications.lsrk plain.lsrk,K owns shape traversal and raw JSON and sorted accepted and waiting spans. Host lends buffers.
+game/hosted/tests/contract.rs,671,test,replayed,3,world.lsrk frame.lsrk observer.lsrk,14 distinct unmodified native cases across the three profiles
+game/hosted/tests/mounted.rs,818,test,replayed,3,world.lsrk frame.lsrk observer.lsrk envelope.lsrk,9 distinct unmodified native cases across the three profiles
+game/hosted/tests/render_scale.rs,150,test,replayed,3,world.lsrk frame.lsrk,3 distinct unmodified native cases across the three profiles
+game/hosted/tests/state.rs,1214,test,replayed,3,envelope.lsrk world.lsrk frame.lsrk publications.lsrk plain.lsrk,19 distinct unmodified native cases across the three profiles
+game/hosted/tests/tape_and_timing.rs,156,test,replayed,3,observer.lsrk frame.lsrk,2 distinct unmodified native cases across the three profiles

@@ -108,6 +108,25 @@ def integrated(trace):
     return result
 
 
+def audit_cases():
+    """Every pinned test must have an actual passing result in at least one profile."""
+    ran = set()
+    for profile in ('debug_observer', 'release', 'release_observer'):
+        output = (work/(profile+'.log')).read_text()
+        for name in re.findall(r'test (.+?) \.\.\. ok', output):
+            ran.add(name.split('::')[-1])
+    by_file = {}
+    expected = set()
+    for src in sorted((P(env['RUST_TREE'])/'game/hosted/tests').glob('*.rs')):
+        text = src.read_text()
+        cases = set(re.findall(r'#\[test\]\s+fn (\w+)', text))
+        assert len(cases) == text.count('#[test]') and cases.isdisjoint(expected)
+        by_file[src.name] = len(cases)
+        expected.update(cases)
+    assert expected and expected == ran, (expected - ran, ran - expected)
+    return by_file
+
+
 def main():
     mode = sys.argv[1] if len(sys.argv) > 1 else 'check'
     assert mode in ('check', 'k', 'bench', 'mutations')
@@ -143,6 +162,7 @@ def main():
     answers, trace, trace_command = original()
     native = integrated(trace)
     native['reference_trace_command'] = trace_command
+    native['unique_tests_by_file'] = audit_cases()
     mutations = survey(work)
     fixed = targeted(work)
     result = dict(rust=env['EXACT3_PIN'], compiler=env['K_PIN'], rustc=version, host=platform.platform(),
