@@ -32,6 +32,7 @@ fn svg_quad(cx,cy,qx,qy,x,y: f32) -> SvgSeg:
 
 @export_abi
 fn svg_transformed(rows: Slice[u32],n: u32,m: SvgAffine,edit dst: Slice[u32]) -> u32:
+	certify no_alloc
 	if n>rows.len/7: return SVG_BAD
 	if n>dst.len/7: return SVG_FULL
 	for j in 0..<n:
@@ -53,6 +54,7 @@ fn svg_transformed(rows: Slice[u32],n: u32,m: SvgAffine,edit dst: Slice[u32]) ->
 
 @export_abi
 fn svg_polyline(points: Slice[u32],n: u32,close: bool,edit dst: Slice[u32]) -> u32:
+	certify no_alloc
 	if n>points.len/2: return SVG_BAD
 	var count=n
 	if close and n!=0: count+=1

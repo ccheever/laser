@@ -45,6 +45,7 @@ fn svg_format_fn(t: SvgTransform,edit dst: Slice[u8],pos: u32) -> u32:
 
 @export_abi
 fn svg_css(rows: Slice[u32],n: u32,edit dst: Slice[u8]) -> u32:
+	certify no_alloc
 	if n>rows.len/7: return SVG_BAD
 	if n==0: return svg_put(edit dst:,pos: 0,text: b"none")
 	var p: u32=0

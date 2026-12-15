@@ -28,3 +28,13 @@ length|length=right[depth*8]+length|length=right[depth*8]-length
 transformed|v.x1=a.x|v.x1=a.y
 capacity|result.full=true|result.full=false
 utf8|if not num_utf8(s): return SVG_BAD|if false: return SVG_BAD
+pack|as_u32(r)<<24|as_u32(r)<<23
+length_unit|return svg_argument(s:,mode: 1)|return svg_argument(s:,mode: 0)
+identity|return m.a==SVG_ONE|return m.a!=SVG_ONE
+affine|m.a*x+m.c*y+m.e|m.a*x+m.c*y-m.e
+style|return svg_lookup(table: SVG_STYLES,id:)|return SVG_BAD
+element|id!=SVG_NODE_Svg and|id==SVG_NODE_Svg and
+skew|svg_tan(f32_to_f64(t.x)*SVG_RADIANS)|svg_tan(f32_to_f64(t.y)*SVG_RADIANS)
+finite|return m.ok and svg_valid(m.a)|return not m.ok and svg_valid(m.a)
+authored|cmds[at]=v|cmds[at]=cmd
+extrema|if disc<0.0: return none|if disc>=0.0: return none

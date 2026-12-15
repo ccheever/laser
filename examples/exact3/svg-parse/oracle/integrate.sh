@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-source /home/ccheever/k-port/lanes/svg-parse/lane-env.sh
+source "$(dirname "$0")/../../../../../lane-env.sh"
 set -euo pipefail
 export D="$LANE_ROOT/scratch" R="$LANE_ROOT/rust" TMPDIR="$LANE_ROOT/scratch"
 cd "$LANE_ROOT/laser/examples/exact3/svg-parse"

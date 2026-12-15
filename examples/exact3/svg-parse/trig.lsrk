@@ -32,7 +32,6 @@ fn svg_divide(a,b: SvgDD) -> SvgDD:
 	let rem=svg_add(a:,b: svg_product(a: svg_dd(-q),b:))
 	return svg_sum(a: q,b: rem.h/b.h)
 
-
 // 256 fractional bits of 2/pi, least significant word first.
 // The largest argument comes from f32 degrees converted to radians.
 fn svg_limb(i: u32) -> u64:
@@ -78,7 +77,6 @@ fn svg_reduce(v: f64) -> SvgReduced:
 		q=(q+1)&3
 	let frac=svg_sum(a: h,b: i64_to_f64(as_i64(lo))*scale*scale)
 	return SvgReduced(q:,x: svg_product(a: frac,b: SvgDD(h: 1.5707963267948966,l: 6.123233995736766e-17)))
-
 
 fn svg_sincos(v: f64) -> SvgTrig:
 	if not svg_finite(v):
@@ -135,6 +133,7 @@ fn svg_acos(x: f64) -> f64:
 
 @export_abi
 fn svg_rotate(deg: f32) -> SvgAffine:
+	certify no_alloc
 	let t=svg_sincos(f32_to_f64(deg)*SVG_RADIANS)
 	let s=t.s
 	let c=t.c

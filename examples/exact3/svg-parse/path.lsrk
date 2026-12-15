@@ -37,6 +37,7 @@ fn svg_lex(s: Slice[u8],edit i: u32,flag: bool) -> SvgNumber:
 @export_abi
 fn svg_parse_points(s: Slice[u8],edit points: Slice[u32]) -> u32:
 	facets fuel
+	certify no_alloc
 	if not num_utf8(s): return SVG_BAD
 	var i: u32=0
 	var n: u32=0
@@ -59,7 +60,6 @@ fn svg_arity(v: u32) -> u32:
 	if v==65: return 7
 	if v==90: return 0
 	return SVG_BAD
-
 
 fn svg_absolute(edit a: FixedArray[f32,7],v,n: u32,x,y: f32) -> bool:
 	if v==65:
@@ -129,12 +129,12 @@ fn svg_draw(edit c: SvgCursor,v,n: u32,a: FixedArray[f32,7],edit stage: FixedArr
 	let wrote=svg_store(edit rows: stage.as_mut_slice(),i: first*7,v: seg)
 	return first+1
 
-
 // A completed command may have zero segments (duplicate close or
 // coincident arc). Its end still appears in the marker stream.
 @export_abi
 fn svg_parse_d(s: Slice[u8],edit rows: Slice[u32],edit cmds: Slice[u32]) -> SvgPath:
 	facets fuel
+	certify no_alloc
 	var result=SvgPath(segments: 0,commands: 0,whole: false,full: false)
 	if not num_utf8(s): return result
 	var c=SvgCursor(x: 0.0,y: 0.0,sx: 0.0,sy: 0.0,px: 0.0,py: 0.0,ctrl: 0,open: false)

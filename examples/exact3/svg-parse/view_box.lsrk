@@ -3,6 +3,7 @@ fn svg_no_box() -> SvgBox:
 
 @export_abi
 fn svg_parse_view_box(s: Slice[u8]) -> SvgBox:
+	certify no_alloc
 	if not num_utf8(s): return svg_no_box()
 	var p: u32=0
 	var values: FixedArray[f32,4]=fixed_new()
@@ -23,6 +24,7 @@ fn svg_contains(s,word: Slice[u8]) -> bool:
 
 @export_abi
 fn svg_view_box_transform(v: SvgBox,s: Slice[u8],width,height: f32) -> SvgAffine:
+	certify no_alloc
 	if not num_utf8(s): return svg_no_matrix()
 	if not v.ok: return svg_identity()
 	if v.width<=SVG_ZERO or v.height<=SVG_ZERO: return svg_no_matrix()

@@ -159,10 +159,11 @@ fn view(s: &str, preserve: &str) -> String {
         }
     }
     format!(
-        "box(s: {},preserve: {},ok: {},data: {})",
+        "box(s: {},preserve: {},ok: {},identity: {},data: {})",
         bytes(s.as_bytes()),
         bytes(preserve.as_bytes()),
         b.is_some(),
+        m.is_some_and(r::is_identity),
         words(&data)
     )
 }
@@ -243,6 +244,18 @@ fn main() {
             harvested += 1;
         }
     }
+    assert_eq!(harvested, 35);
+    for s in ["1px", " 2px ", "1%", "-0", "1.25e-4", "1e400"] {
+        let v = r::transform::parse_length(s);
+        cases.push(format!(
+            "scalar(s: {},valid: {},value: {},packed: {})",
+            bytes(s.as_bytes()),
+            v.is_some(),
+            v.map_or(0, bits),
+            r::color::pack_rgba(12, 34, 56, 78)
+        ));
+    }
+    cases.push(path("M0 0 C0 3 2 -3 2 0", true));
     let mut ids = vec![];
     for (n, p, b) in [
         (

@@ -7,8 +7,6 @@ fn svg_angle(ux,uy,vx,vy: f64) -> f64:
 	if ux*vy-uy*vx<0.0: return -a
 	return a
 
-
-
 fn svg_tangent(e: SvgEllipse,t: f64) -> SvgTangent:
 	let sc=svg_sincos(t)
 	let sn=sc.s

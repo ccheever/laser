@@ -16,7 +16,7 @@ fn svg_matrix_bytes(m: SvgAffine,data: Slice[u8]) -> bool:
 	if f32_to_bits(m.c)!=data.read_u32_le(8) or f32_to_bits(m.d)!=data.read_u32_le(12): return false
 	return f32_to_bits(m.e)==data.read_u32_le(16) and f32_to_bits(m.f)==data.read_u32_le(20)
 
-fn svg_replay_box(s,preserve: Slice[u8],ok: bool,data: Slice[u8]) -> bool:
+fn svg_replay_box(s,preserve: Slice[u8],ok,identity: bool,data: Slice[u8]) -> bool:
 	let v=svg_parse_view_box(s)
 	if v.ok!=ok: return false
 	var at: u32=0
@@ -25,6 +25,7 @@ fn svg_replay_box(s,preserve: Slice[u8],ok: bool,data: Slice[u8]) -> bool:
 		at=16
 	let m=svg_view_box_transform(v:,s: preserve,width: 48.0,height: 48.0)
 	if not svg_matrix_bytes(m:,data: data.tail(at)): return false
+	if m.ok and svg_is_identity(m)!=identity: return false
 	if not m.ok: return true
 	return svg_matrix_bytes(m: svg_invert(m),data: data.tail(at+24))
 
@@ -87,3 +88,8 @@ fn svg_replay_ids(n,p,b,node,prop,style: u32,element: bool,tag: Slice[u8]) -> bo
 	var dst: FixedArray[u8,16]=fixed_new()
 	let count=svg_tag(id: n,edit dst: dst.as_mut_slice())
 	return svg_element(n)==element and count==tag.len and svg_equal(s: dst.as_slice(),i: 0,word: tag)
+
+fn svg_replay_scalar(s: Slice[u8],valid: bool,value,packed: u32) -> bool:
+	let n=svg_parse_length(s)
+	if n.ok!=valid or (valid and f32_to_bits(n.value)!=value): return false
+	return svg_pack_rgba(r: 12,g: 34,b: 56,a: 78)==packed

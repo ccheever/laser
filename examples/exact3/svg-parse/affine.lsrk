@@ -14,19 +14,23 @@ fn svg_no_matrix() -> SvgAffine:
 
 @export_abi
 fn svg_is_identity(m: SvgAffine) -> bool:
+	certify no_alloc
 	return m.a==SVG_ONE and m.b==SVG_ZERO and m.c==SVG_ZERO and m.d==SVG_ONE and m.e==SVG_ZERO and m.f==SVG_ZERO
 
 @export_abi
 fn svg_apply(m: SvgAffine,x,y: f32) -> SvgPoint:
+	certify no_alloc
 	return SvgPoint(x: m.a*x+m.c*y+m.e,y: m.b*x+m.d*y+m.f)
 
 @export_abi
 fn svg_mul(a,b: SvgAffine) -> SvgAffine:
+	certify no_alloc
 	let t=svg_apply(m: a,x: b.e,y: b.f)
 	return SvgAffine(a: a.a*b.a+a.c*b.b,b: a.b*b.a+a.d*b.b,c: a.a*b.c+a.c*b.d,d: a.b*b.c+a.d*b.d,e: t.x,f: t.y,ok: true)
 
 @export_abi
 fn svg_invert(m: SvgAffine) -> SvgAffine:
+	certify no_alloc
 	let det=m.a*m.d-m.b*m.c
 	let eps: f32=1.0e-12
 	if not svg_valid(det) or (det<eps and det> -eps): return svg_no_matrix()
@@ -35,6 +39,7 @@ fn svg_invert(m: SvgAffine) -> SvgAffine:
 
 @export_abi
 fn svg_translate(x,y: f32) -> SvgAffine:
+	certify no_alloc
 	var m=svg_identity()
 	m.e=x
 	m.f=y
@@ -42,11 +47,11 @@ fn svg_translate(x,y: f32) -> SvgAffine:
 
 @export_abi
 fn svg_scale(x,y: f32) -> SvgAffine:
+	certify no_alloc
 	var m=svg_identity()
 	m.a=x
 	m.d=y
 	return m
-
 
 fn svg_invalid() -> SvgNumber:
 	return SvgNumber(value: 0.0,ok: false)

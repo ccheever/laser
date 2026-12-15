@@ -34,6 +34,7 @@ fn svg_include(edit b: SvgExtent,p: SvgCurve,t: f64) -> bool:
 
 @export_abi
 fn svg_bounds(rows: Slice[u32],n: u32) -> SvgBox:
+	certify no_alloc
 	if n>rows.len/7: return svg_no_box()
 	var b=SvgExtent(left: 0.0,top: 0.0,right: 0.0,bottom: 0.0,ok: false)
 	var x=0.0
@@ -113,6 +114,7 @@ fn svg_cubic_length(curve: SvgCurve) -> f64:
 
 @export_abi
 fn svg_length(rows: Slice[u32],n: u32) -> f64:
+	certify no_alloc
 	if n>rows.len/7: return f64_from_bits(0x7ff8000000000000)
 	var total=0.0
 	var x=0.0
