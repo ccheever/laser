@@ -35,10 +35,10 @@ scope.lsrk	18	1	>	>=	refused	3	if stop<pos or stop>paths.len: return 0
 scope.lsrk	47	1	or	and	refused	3	"if at_ci_equal(a: s,b: b""tests"") or at_ci_equal(a: s,b: b""benches"") or at_ci_equal(a: s,b: b""target""): return 0"
 scope.lsrk	56	1	!=	==	refused	3	if dev.len!=edges.len or root>=ends.len: return 0
 scope.lsrk	77	1	top<pending.len	true	refused	2	if top<pending.len:
-config.lsrk	11	1	at==0 or events[at]!=14	false	refused	11	if at==0 or events[at]!=14: return false
-config.lsrk	21	1	!=	==	refused	5	while node!=0:
-config.lsrk	40	1	==	!=	refused	8	if mode==2:
-config.lsrk	62	1	"at_ci_get(events:,text:,parent: build,key: b""rustc-workspace-wrapper"")!=0"	true	refused	6	"if at_ci_get(events:,text:,parent: build,key: b""rustc-workspace-wrapper"")!=0: return 1"
+config.lsrk	25	1	"mode==2 and not at_ci_prefix(a: data,b: b""build.rustflags="")"	false	refused	9	"if mode==2 and not at_ci_prefix(a: data,b: b""build.rustflags=""): return 0"
+config.lsrk	33	1	==	!=	refused	5	if mode==2:
+config.lsrk	42	1	release	false	refused	5	if release:
+config.lsrk	51	1	!=	==	refused	5	"if at_ci_get(events:,text:,parent: build,key: b""build-dir"")!=0: return 5"
 stream.lsrk	7	1	!=	==	refused	2	if size.len!=1 or words.len!=8 or pending.len!=64: return false
 stream.lsrk	13	1	old>0x1fff_ffff_ffff_ffff-add	false	refused	3	if old>0x1fff_ffff_ffff_ffff-add: return false
 stream.lsrk	22	1	<	<=	refused	2	if at<prefix:

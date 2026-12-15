@@ -46,8 +46,8 @@
   },
   "config": {
     "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "sha256": "f156ccf85ed2e4d9be644228569e1fe8acf7d38168014504ccadbb65ff29715f",
-    "rows": "6002844fabe00568dfc8f87d187d7c8e1ac01f985d7baa8be102029ccdebd4df"
+    "sha256": "c437c6089c464070a26e3ed684248386fd3260877e1a1130dd178c608110c053",
+    "rows": "bfa8cf876dee4f3a4cfda51cbff5b40ffa5a9b3edebd0945de8072a6f5a2ed2e"
   },
   "stream": {
     "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
