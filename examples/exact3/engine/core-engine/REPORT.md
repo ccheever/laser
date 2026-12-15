@@ -8,7 +8,7 @@ Merge 95645d51d brought state, windows, fields, native and snapshot.
 Merge d45a2a5d3 updated all five groups.
 The requests in NOTES.md need no changes to the shared declarations. Neither lead group is marked done.
 
-## Coverage by highest rung at aa1a78cb3
+## Coverage by highest rung at f871cbfb9
 
 | Rung | Files | Rust lines | Scope |
 | --- | ---: | ---: | --- |
@@ -24,6 +24,11 @@ one coverage row per path, including the lead's engine subdirectory.
 The root coverage.csv contains the four paint paths. Partial counts
 include lines still implemented in Rust. Thirteen group directories
 remain absent.
+
+The merge at f871cbfb9 updated native without changing aggregate
+coverage. The common schema now provides SC_SHORT without a native
+exception. Nine older base files remain in group trees. No lead-owned
+copy differs from 006. The native epoch decision is in LEAD-NOTES.md.
 
 ## Lead comparisons and integration before the 006 refresh
 

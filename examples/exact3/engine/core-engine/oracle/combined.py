@@ -105,9 +105,6 @@ def assemble(groups, order):
             continue
         files = inputs(root)
         for path in files:
-            if path == Path('native/integration/short.lsrk'):
-                assert path.read_text().strip() in Path('vendor/kernel/schema/common.lsrk').read_text().splitlines()
-                continue
             if 'vendor' in path.parts or 'support' in path.parts:
                 add(path)
             elif path.resolve() != base / 'types.lsrk':

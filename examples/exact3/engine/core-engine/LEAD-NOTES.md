@@ -313,3 +313,13 @@ error: extern location for exact_core does not exist: $CARGO_TARGET_DIR/debug/bu
 The archive reappeared. Another group's build was using that Cargo target.
 The lead now serializes different groups across root invocations. No
 group source change requested for this failure.
+
+## native at f871cbfb9
+
+Accepted. Retain the single reader epoch, child-order array, reader
+rows and text pool through either completion. The projection owner
+may release these loans only after the candidate succeeds or fails.
+The shared layouts stay frozen. The join now reads your manifest
+without a special case for integration/short.lsrk. The common schema
+supplies SC_SHORT and SC_NONE. Your new text module matches base 006.
+The two remaining vendor updates for native are number and radix.
