@@ -73,7 +73,7 @@ default is the published snapshot directory in the checkout.
   the same scratch overlay as the default check. Run them in sequence.
   It also replays the additional stock test through the adapter and
   compares every emitted row with the committed Rust answers.
-* `./check.sh recheck carried effects projection publication sites`
+* `./check.sh recheck carried effects publication sites`
   replays each matching occurrence of a surviving replacement from
   oracle/mutations. It writes separate *.retest.tsv files. Use
   `kmutate sites.lsrk --root . --run './check.sh quick sites'` to sample
@@ -90,8 +90,8 @@ material test module in scratch. It uses the original boot fixture,
 session, plan, scene and private Rust bodies to record 42 more answers.
 These rows include shadow and animation wires, press activity, retained
 strings, command actions and site facts. They also run in the K-only
-replay. The extra test in oracle/probes.rs compares four weakly exercised
-entries with their original bodies. Test instrumentation records a
+replay. The probes in oracle/probes.rs check navigation edits and compare
+four weakly exercised entries with their original bodies. Test instrumentation records a
 binding only after its native return passes the status check. The same
 Cargo executable runs with early returns enabled in all bindings. A
 second control supplies correct Rust answers for the extra comparisons.
@@ -170,6 +170,8 @@ and independent paragraph cuts. Complete paragraphs can release
 scratch before the next loan. A possible fence, table or reference
 stops the cut search. The generator also uses 64-byte windows so
 the Rust comparison reaches these branches on short examples.
+The limits check covers five large inputs, five short window cases
+and the 39,304 triples formed from 34 paragraph fragments.
 
 The ABI can represent at most u32::MAX elements per slice. Structured
 input starts at 4,096 + 51 times the byte length + 16 times the LF
@@ -180,12 +182,12 @@ the reader's u32 workspace or on allocation failure. See oracle/markdown_limits.
 
 ## Storage and source counts
 
-The nine implementation files contain 1,534 lines of K. The
+The nine implementation files contain 1,791 lines of K. The
 Markdown table is part of the vendored reader. Vendor code, tests and
 bindings are excluded from the implementation count.
 
-* The oracle has 3,497 lines (1,775 Rust, 1,118 Python, 589 K, 15 JS).
-* The adapter has 1,285 lines (526 Rust, 759 Python).
+* The oracle has 3,850 lines (1,888 Rust, 1,135 Python, 812 K, 15 JS).
+* The adapter has 1,613 lines (809 Rust, 804 Python).
 * The shell check driver has 25 lines.
 
 See research.md for working storage and REPORT.md for measured results.
