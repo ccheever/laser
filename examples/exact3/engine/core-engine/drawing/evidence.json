@@ -297,8 +297,8 @@
           "tests::c_revision_outlives_its_session_until_release",
           "tests::exact_session_text_accepts_null_empty_utf8_buffer_and_rejects_null_nonempty",
           "tests::a_url_in_a_registered_scheme_opens_its_location_cold_and_warm",
-          "tests::fixed_session_forgets_finished_turns",
           "tests::fixed_session_forgets_through_inspection_and_fixtures",
+          "tests::fixed_session_forgets_finished_turns",
           "tests::fixed_session_keeps_turns_when_requested",
           "tests::refused_change_recovers_whole_and_a_dropped_refusal_stalls",
           "tests::refused_drive_open_reports_once_then_quiet_take_has_no_apply_error",
@@ -307,9 +307,9 @@
           "tests::styled_selected_with_lists_registry_emits_row_pairs_while_without_lists_emits_none",
           "tests::the_registrys_core_selection_publishes_deterministically",
           "tests::two_sessions_have_independent_owned_snapshots",
+          "tests::notes_fixture_carrier_delivers_without_a_swift_url",
           "tests::unknown_location_names_its_fix_and_changes_no_revision",
-          "tests::withheld_acknowledgement_keeps_the_shown_revision_during_two_updates",
-          "tests::notes_fixture_carrier_delivers_without_a_swift_url"
+          "tests::withheld_acknowledgement_keeps_the_shown_revision_during_two_updates"
         ],
         "diagnostics": [
           "a canvas is refused and nothing is applied",
@@ -344,13 +344,13 @@
   "source": "8faacbf1454939ddacc4188c04907304b1ee2145c9cca41026fce25f62b51f73",
   "dependencies": {
     "native64": {
-      "approved": 540,
-      "residual": 544,
+      "approved": 541,
+      "residual": 543,
       "command": "laser build deps.lsrk --lean --release --target=native64"
     },
     "wasm32": {
-      "approved": 540,
-      "residual": 544,
+      "approved": 541,
+      "residual": 543,
       "command": "laser build deps.lsrk --lean --release --target=wasm32"
     }
   }
