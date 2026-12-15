@@ -101,3 +101,8 @@ sandbox_edges	if status!=0: return status	if false: return status
 sandbox_edges	max_bytes: 16384, max_rules: 64	max_bytes: 16385, max_rules: 64
 sandbox_edges	max_bytes: 16384, max_rules: 64	max_bytes: 16383, max_rules: 64
 sandbox_edges	max_bytes: 16384, max_rules: 64	max_bytes: 16384, max_rules: 65
+workspace	if n<=1: return true	if n<1: return true
+workspace	return n<=0x7fffffff	return n<0x7fffffff
+workspace	if not core_style_sort(edit entries: order): return false	if not core_style_sort(edit entries: order): return true
+workspace	if not core_style_sort(edit entries: inverse): return false	if not core_style_sort(edit entries: inverse): return true
+workspace	key: core_sir_rank(input.at(i)), ordinal: i)): return false	key: core_sir_rank(input.at(i)), ordinal: i)): return true

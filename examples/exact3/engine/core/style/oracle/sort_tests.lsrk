@@ -89,3 +89,24 @@ pub fn test_core_style_abi() -> bool:
 	if core_sir_parse_value(tag: 31, body: raw.as_slice().tail(1).take(9), edit dst: dst.as_mut_slice())!=0: return false
 	if core_sir_parse_value(tag: 31, body: raw.as_slice().tail(1), edit dst: dst.as_mut_slice())!=11: return false
 	return dst[0]==31 and dst[1]==7 and dst[2]==0 and dst[3]==0xc0316000
+
+pub fn test_core_style_workspace() -> bool:
+	facets no_gc, fuel
+	if not core_style_double_fits(2147483647) or core_style_double_fits(2147483648): return false
+	var one: Arena[CoreStyleIndex]=arena_new(16)
+	if not one.push(CoreStyleIndex(key: 0, ordinal: 1)) or not core_style_sort(edit entries: one): return false
+	var input: Arena[CoreStyleRule]=arena_new(0)
+	var rows: Arena[CoreStyleRule]=arena_new(0)
+	var subs: Arena[CoreStyleSubscription]=arena_new(0)
+	var r=core_sir_blank()
+	r.flags=1
+	r.property=1
+	r.value=core_style_word(tag: 3, a: 0)
+	if not input.push(r) or not input.push(r): return false
+	if core_style_compile_rows(input:, edit rules: rows, edit subs:, order_bytes: 1, inverse_bytes: 0): return false
+	if core_style_compile_rows(input:, edit rules: rows, edit subs:, order_bytes: 48, inverse_bytes: 0): return false
+	if rows.len!=0 or subs.len!=0: return false
+	if core_style_compile_rows(input:, edit rules: rows, edit subs:, order_bytes: 0, inverse_bytes: 48): return false
+	if rows.len!=2 or subs.len!=0: return false
+	if core_style_compile_rows(input:, edit rules: rows, edit subs:, order_bytes: 0, inverse_bytes: 1): return false
+	return rows.len==3 and subs.len==0

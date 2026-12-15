@@ -39,3 +39,5 @@ style/wire.lsrk	47	flags>15	false	The final rule check rejects flags above 15 as
 style/wire.lsrk	130	code>2 and (code<65536 or code>131071)	false	Validation requires exactly one subscription for every set selector bit. All expected keys are distinct and in range. An out-of-range key necessarily displaces a required key.
 style/wire.lsrk	131	(i!=0 and previous>=sub) or as_u32(sub)>=count	false	There are exactly as many keys as distinct required pairs. Finding all of them by binary search implies a sorted index by induction on the two search halves. A duplicate or out-of-range ordinal leaves a required pair absent.
 style/encode.lsrk	33	pos>dst.len	pos>=dst.len	Every rule is at least 12 bytes. At equality the original second guard already refuses the write.
+style/sort.lsrk	31	mid>n	mid>=n	The extra assignment sets mid to its existing value n.
+style/sort.lsrk	33	end>n	end>=n	The extra assignment sets end to its existing value n.
