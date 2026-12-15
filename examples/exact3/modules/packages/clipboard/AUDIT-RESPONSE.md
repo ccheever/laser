@@ -115,3 +115,24 @@ An inherited macOS 27.2 SDK reproduced the linker failure. The launcher
 checks whether ld64.lld can read the inherited SDK and tries installed
 Command Line Tools SDKs if needed. On this host the probe selected 26.5.
 Neither the checkout nor the system SDK selection is modified by the check.
+
+## Verification
+
+The [full run](evidence.json) used compiler 91ed8193 and the pinned
+Rust 1.100.1 toolchain. All 316 vectors and 27 private cases passed on
+native O3, ASan/UBSan, Pilot and wasm32. Lean approved 644 sites and
+kept 400 checks. The [independent sample](oracle/kmutate.tsv) covered
+all 17 local files, refused 494 of 502 edits and left eight equivalent
+changes with no timeout. Manual A9 is separate from these 502 edits.
+
+All 33 package tests passed on stock Rust, on K and with JNI enabled.
+Both registry runs passed 42 and ignored 23. The instrumented run found
+a failing test for each of the 47 bypasses. Separately substituting each
+stock Rust fallback into the installed adapter failed the audit with
+an accepted bypass on the checksum or projected-text test. Both original
+Rust test sources and caller-owned dependencies stayed unchanged.
+
+The [coverage inventory](coverage.csv) claims integrated rung 3.
+The coordinator owns independent review. The macOS host exercises JNI
+dispatch through the VM request. A live JVM, Swift client and Linux host
+were outside this run.

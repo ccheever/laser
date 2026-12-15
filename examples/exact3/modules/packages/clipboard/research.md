@@ -377,3 +377,28 @@ The separate owner probe now gives an explicit diagnostic that wasm Arena,
 Pool and Handle values stay inside a call. Native code exposes a C entry
 with no Rust Arena binding. The package uses caller slices and ordinary
 K growth requests. This leaves zero package lines blocked.
+
+## Integrated result on Update 5
+
+The [full check](evidence.json) used K 91ed8193, Rust 1.100.1 and Exact3
+fa6a2bcc. The join produced 151 distinct names. Lean approved 644 sites
+and retained 400 runtime checks. All 316 stock vectors and 27 private
+tests passed on four execution modes. The stock and adapter vector
+streams matched byte for byte. All 50 named faults failed tests.
+The independent 17-file sample refused 494 of 502 changes. The other
+eight are equivalent. The separately tested manual trim change is also
+listed in the survivor table.
+
+The six generated comparisons each ran one million cases. The public
+driver repeated HTML, invalid UTF-8 and PNG through the byte, C and VM
+dispatch paths and checked one million valid and one million malformed
+serial writes. The three package runs passed 33 cases each. Both registry
+runs passed 42 and ignored 23. Thirty-two original cases directly called
+K. The Rust-only detector supplied four strings for the K replay. The
+instrumented comparison ran 11 extra probes and found a failing test for
+all 47 bypasses. Tests exercise requests up to the JVM boundary. No live
+Android VM, Swift client, Linux host or 4 GiB loan was exercised.
+
+Seven complete implementation files cover 1,867 physical Rust lines.
+Three replayed test files cover 1,404 lines. All ten rows reach rung 3.
+Independent review remains with the coordinator.

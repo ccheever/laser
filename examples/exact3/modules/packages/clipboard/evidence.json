@@ -1,8 +1,8 @@
 {
-  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
-  "compiler_sha256": "9cf6a88367c8ae30ac6d550b7c27e0221569ddacc95478686a6989a577bac197",
+  "compiler_sha256": "0e3e8a66f602ff4505e4b0c4a5fb251c782fcf764300cdffd516efd8b5a578ee",
   "rung1": {
     "commands": [
       "rustc --version",
@@ -10,11 +10,18 @@
       "$LASER verify clipboard.lsrk --lean --json",
       "$LASER build clipboard.lsrk --target=wasm32 --lean --release -o clipboard.wasm"
     ],
-    "joined_names": 139,
-    "source_sha256": "209412a0e0fcc7de0e7a0d0c36ad6df6ee571d6344f0f3c926b8deea48571166",
+    "base_snapshot": {
+      "vendor/base/ascii.lsrk": "006",
+      "vendor/base/checksum.lsrk": "006",
+      "vendor/base/pull.lsrk": "006",
+      "vendor/base/radix.lsrk": "006",
+      "vendor/base/text.lsrk": "006"
+    },
+    "joined_names": 151,
+    "source_sha256": "72188f0542d7eccc44fefba8601b75fd16f975bb03d045eb6a7c24c6a394c23c",
     "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-    "approved": 579,
-    "residual": 319
+    "approved": 644,
+    "residual": 400
   },
   "rung2": {
     "commands": [
@@ -68,30 +75,34 @@
       "$LASER test mutant.lsrk --json",
       "$LASER test mutant.lsrk --json",
       "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
       "cargo rustc --offline --locked -p exact-pkg-clipboard --release --example generated -- -Lnative=$WORK -lstatic=clipboard",
       "$CARGO_TARGET_DIR/release/examples/generated"
     ],
-    "vectors": 305,
-    "private": 26,
-    "vectors_sha256": "462d9cdfa66d3b5fb27fe02e7a66b8b862ebe15e5953b69fbf10f8b032a4f1e3",
+    "vectors": 316,
+    "private": 27,
+    "vectors_sha256": "594d90f877db00fdf82616869b2e4e63934298c8deaaa84056992574e2fbf340",
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 331,
+    "passed": 343,
     "refused": {
       "castagnoli: false": 20,
-      "size>chunk.len-12": 20,
+      "size>chunk.len-12": 22,
       "chunk[4]<=90": 3,
-      "p==8 and not": 18,
+      "p==8 and not": 20,
       "0x500000000": 2,
       "@exact/clipboard": 1,
       "size<=CLIP_LIMIT": 1,
       "ClipboardText": 1,
       "depth>=CLIP_DEPTH": 2,
       "if not safe: return true": 27,
-      "v>0x10ffff": 2,
+      "v>0x10ffff": 4,
       "tag.href==0": 11,
       "n>0 and dst[n-1]!=10": 31,
       "b\"<!--\"": 1,
@@ -101,8 +112,12 @@
       "text or size==0": 1,
       "index==11": 3,
       "not input and size!=0": 2,
-      "rows[at+1]<=time": 3,
-      "rows[at+1]=time": 1,
+      "expiry<=time": 3,
+      "rows[at+4]=as_u32(time&0xffffffff)": 1,
+      "rows[3]-=1": 2,
+      "if x.kind==4:": 5,
+      "if v<0x110000:": 2,
+      "for j in 4..<8:": 1,
       "if op<=1: return op": 6,
       "if not array: return 6": 2,
       "\\x22session\\x22": 1,
@@ -128,11 +143,17 @@
       "if slot!=0: dst[slot]+=1": 2,
       "if numbers[i]>255: return 6": 2
     },
-    "wasm_passed": 331,
+    "wasm_passed": 343,
     "generated": {
       "crc": 1000000,
       "html": 1000000,
       "invalid_utf8": 1000000,
+      "path_order": [
+        416108,
+        12602,
+        571290
+      ],
+      "path_pairs": 1000000,
       "plain": 1000000,
       "png": 1000000,
       "png_accepted": 280885,
@@ -143,8 +164,8 @@
       "command": "python3 -B oracle/mutate.py",
       "seed": 1,
       "max_per_file": 40,
-      "refused": 496,
-      "equivalent": 6,
+      "refused": 494,
+      "equivalent": 8,
       "seeded": 502,
       "files": [
         "apple_writer.lsrk",
@@ -170,6 +191,9 @@
   "rung3": {
     "commands": [
       "cargo test --offline --locked -p exact-pkg-clipboard --lib -- --test-threads=1",
+      "cargo test --offline --locked -p exact-module-registry",
+      "cargo run --offline --locked -p exact-pkg-clipboard --release -q --example tracker",
+      "cargo run --offline --locked -p exact-pkg-clipboard --release -q --example tracker",
       "cargo test --offline --locked -p exact-pkg-clipboard -- --test-threads=1",
       "cargo test --offline --locked -p exact-module-registry",
       "cargo run --offline --locked -p exact-pkg-clipboard -q --example vectors",
@@ -242,200 +266,327 @@
       "passed": 42,
       "ignored": 23
     },
-    "adapter_vectors": 305,
+    "dependent_stock": {
+      "passed": 42,
+      "ignored": 23
+    },
+    "dependent_cases": [
+      "an_app_that_reaches_no_slice_gains_nothing_on_android",
+      "an_export_pdf_reply_carrying_a_byte_length_object_is_refused",
+      "betapkg_slice3_hostless_digests_parity_codegen_and_honest_declared_only_gate",
+      "class_headers_read_supertypes_after_a_multiline_constructor",
+      "clipboard_l0_l1_real_agree",
+      "device_l0_l1_real_agree",
+      "every_beta_slice_is_served_or_refused_on_android_as_declared",
+      "every_cell_is_declared_only_until_a_signed_baked_receipt_exists",
+      "every_linker_map_format_reads_live_symbols_and_the_fixture",
+      "every_package_build_declares_each_type_and_interface_once",
+      "every_single_slice_file_declares_exactly_what_its_slice_reaches_and_owns",
+      "exporter_refuses_a_destination_argument",
+      "impl_digests_are_deterministic_and_cover_every_input",
+      "keyboard_l0_l1_real_agree",
+      "local_server_l0_l1_real_agree",
+      "local_server_web_cell_is_a_declared_refusal",
+      "no_adapter_declares_process_wide_mutable_state",
+      "schema_digests_are_deterministic_and_change_with_the_slice",
+      "seeded_android_defects_are_each_refused",
+      "seeded_digest_without_lockfile_misses_a_dependency_change",
+      "seeded_divergent_real_stream_item_is_refused",
+      "seeded_extra_real_call_breaks_parity",
+      "seeded_missing_and_extra_declarations_are_refused",
+      "seeded_types_in_every_slice_file_are_refused_in_every_package",
+      "seeded_unfiltered_single_slice_files_are_refused_by_the_p9_check",
+      "seeded_unknown_map_format_is_an_error_not_an_empty_read",
+      "seeded_web_local_auth_reports_declared_refusal_and_impl_mutation_changes_digest",
+      "seeds::every_seed_names_a_probe_and_the_tables_hold_their_counts",
+      "slice_one_cells_follow_the_locked_beta_roster",
+      "stream_items_agree_across_l0_l1_real",
+      "swift6_slice3_adapters_typecheck_against_live_generated_protocols_with_warnings_as_errors",
+      "tests::declaration_drift_detects_bounds_stream_items_windows_and_view_fields",
+      "tests::e10_third_party_sdk_embed_closure_and_active_prewarm_deferral",
+      "tests::e13_app_local_composition_drive_scoped_secrets_and_live_swift6_interface",
+      "tests::e14_beta_13_capability_app_per_artifact_containment_and_toolchain_manifest",
+      "tests::exported_declarations_match_all_13_schemas_without_drift",
+      "tests::full_beta_13_package_roster_validates_generates_and_builds_pure_host_support_table",
+      "tests::optional_answer_uses_the_doors_null_or_bare_value_shape",
+      "tests::seeded_declaration_drift_refuses_mutated_operation_result",
+      "tests::seeded_rfc_properties_release_scan_and_l1_serialized_vs_native_overhead",
+      "tests::unknown_declaration_entry_refuses_before_writing",
+      "unknown_and_repeated_slice_names_are_refused_for_every_package"
+    ],
+    "tracker": {
+      "descending_median_ns": {
+        "stock": {
+          "1000": 103125,
+          "2000": 221750,
+          "3000": 805250,
+          "6000": 2074875
+        },
+        "adapter": {
+          "1000": 235417,
+          "2000": 681209,
+          "3000": 767166,
+          "6000": 2526334
+        }
+      },
+      "samples": 5,
+      "mixed_steps": 8192,
+      "trace_sha256": "b03961f705bc8175140d97e8f3d1467d44cf22edc226b0a18ad023ef5570e43d"
+    },
+    "adapter_vectors": 316,
     "jni_feature_host_tests": 33,
     "skip_audit": {
       "command": "python3 -B oracle/boundary.py",
       "refused": {
         "clip_admit": {
           "case": "native_tests::a_replaced_generation_hands_the_pasteboard_to_the_current_copy",
-          "reason": "assertion"
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_apple": {
           "case": "apple_writer_tests::a_serial_writer_needs_a_grant_a_foreground_session_and_a_matching_reply",
-          "reason": "missing completion"
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_apple_target": {
-          "case": "apple_writer_tests::a_serial_writer_needs_a_grant_a_foreground_session_and_a_matching_reply",
-          "reason": "missing completion"
+          "case": "apple_writer::both_targets",
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_arg": {
-          "case": "native_tests::png_door_arguments_carry_none_of_the_bytes",
-          "reason": "missing completion"
+          "case": "native_tests::a_replaced_generation_hands_the_pasteboard_to_the_current_copy",
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_begin": {
-          "case": "apple_writer_tests::a_serial_writer_needs_a_grant_a_foreground_session_and_a_matching_reply",
-          "reason": "missing completion"
+          "case": "writer::closing_cancels_pending",
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_bridge": {
           "case": "ffi::bridge_requests",
-          "reason": "assertion"
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_buffer": {
           "case": "tests::c_abi_refuses_null_arguments_and_names_every_status",
-          "reason": "assertion"
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_check_numbers": {
           "case": "ffi::oversized_number_precedence",
-          "reason": "missing completion"
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_close_writer": {
-          "case": "apple_writer_tests::a_serial_writer_needs_a_grant_a_foreground_session_and_a_matching_reply",
-          "reason": "missing completion"
+          "case": "writer::closing_cancels_pending",
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_code": {
           "case": "native_tests::write_png_runs_through_the_door_and_spills_a_sanitized_file",
-          "reason": "assertion"
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_count": {
           "case": "native_tests::a_replaced_generation_hands_the_pasteboard_to_the_current_copy",
-          "reason": "assertion"
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_crc": {
-          "case": "native_tests::png_door_arguments_carry_none_of_the_bytes",
-          "reason": "missing completion"
+          "case": "ffi::checksum",
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_declaration": {
           "case": "tests::read_text_returns_clipboard_text_record_shape",
-          "reason": "assertion"
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_destroy": {
           "case": "native_tests::write_png_is_refused_without_grant_foreground_or_session_and_on_spill_failure",
-          "reason": "assertion"
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_edge": {
-          "case": "native_tests::a_replaced_generation_hands_the_pasteboard_to_the_current_copy",
-          "reason": "assertion"
+          "case": "native::projected_text",
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_exception": {
           "case": "ffi::bridge_requests",
-          "reason": "assertion"
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_filename": {
           "case": "native_tests::a_borrowed_png_over_the_cap_is_refused_before_it_is_copied",
-          "reason": "missing completion"
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_finish": {
           "case": "apple_writer_tests::a_serial_writer_needs_a_grant_a_foreground_session_and_a_matching_reply",
-          "reason": "missing completion"
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_grow": {
           "case": "tests::deep_nesting_is_capped_and_closed",
-          "reason": "assertion"
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_host": {
           "case": "native_tests::a_replaced_generation_hands_the_pasteboard_to_the_current_copy",
-          "reason": "assertion"
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_html": {
-          "case": "tests::deep_nesting_is_capped_and_closed",
-          "reason": "assertion"
+          "case": "ffi::exact_html_loan",
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_identity": {
           "case": "native_tests::a_replaced_generation_hands_the_pasteboard_to_the_current_copy",
-          "reason": "assertion"
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_initial": {
           "case": "tests::reducer_reads_only_the_current_clipboard_item",
-          "reason": "assertion"
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_limit": {
-          "case": "tests::html_sanitizer_refuses_input_over_the_cap",
-          "reason": "missing completion"
+          "case": "ffi::exact_html_loan",
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_message": {
           "case": "native_tests::a_replaced_generation_hands_the_pasteboard_to_the_current_copy",
-          "reason": "assertion"
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_op": {
           "case": "tests::reducer_reads_only_the_current_clipboard_item",
-          "reason": "assertion"
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_packet": {
           "case": "native_tests::a_replaced_generation_hands_the_pasteboard_to_the_current_copy",
-          "reason": "assertion"
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_paths": {
-          "case": "native_tests::write_png_is_refused_without_grant_foreground_or_session_and_on_spill_failure",
-          "reason": "missing completion"
+          "case": "tracker_retention",
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_plain": {
-          "case": "native_tests::queued_calls_wait_for_the_lease_and_run_when_woken",
-          "reason": "assertion"
+          "case": "native::projected_text",
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_png": {
           "case": "ffi::bridge_requests",
-          "reason": "assertion"
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_publish": {
           "case": "tests::reducer_reads_only_the_current_clipboard_item",
-          "reason": "assertion"
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_queue": {
           "case": "native_tests::a_replaced_generation_hands_the_pasteboard_to_the_current_copy",
-          "reason": "assertion"
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_reduce": {
           "case": "tests::reducer_reads_only_the_current_clipboard_item",
-          "reason": "assertion"
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_reserve": {
-          "case": "tests::deep_nesting_is_capped_and_closed",
-          "reason": "missing completion"
+          "case": "ffi::exact_html_loan",
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_scenario": {
           "case": "native_tests::native_host_matches_l0_and_l1_traces_on_the_canonical_scenario",
-          "reason": "assertion"
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_scenario_result": {
           "case": "native_tests::native_host_matches_l0_and_l1_traces_on_the_canonical_scenario",
-          "reason": "missing completion"
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_schema": {
           "case": "tests::read_text_returns_clipboard_text_record_shape",
-          "reason": "assertion"
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_session": {
-          "case": "native_tests::a_replaced_generation_hands_the_pasteboard_to_the_current_copy",
-          "reason": "missing completion"
+          "case": "native::generated_session",
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_spill": {
           "case": "native_tests::write_png_is_refused_without_grant_foreground_or_session_and_on_spill_failure",
-          "reason": "assertion"
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_status": {
           "case": "ffi::bridge_requests",
-          "reason": "assertion"
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_text_action": {
           "case": "tests::reducer_reads_only_the_current_clipboard_item",
-          "reason": "missing completion"
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_tracker": {
-          "case": "native_tests::write_png_is_refused_without_grant_foreground_or_session_and_on_spill_failure",
-          "reason": "missing completion"
+          "case": "tracker_retention",
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_transfer": {
-          "case": "native_tests::a_late_wake_cannot_overwrite_a_newer_copy",
-          "reason": "missing completion"
+          "case": "native::retained_results",
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_utf8_window": {
           "case": "ffi::invalid_utf8_precedes_the_cap",
-          "reason": "assertion"
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_visible": {
-          "case": "native_tests::a_replaced_generation_hands_the_pasteboard_to_the_current_copy",
-          "reason": "missing completion"
+          "case": "native::projected_text",
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_wake": {
           "case": "native_tests::a_replaced_generation_hands_the_pasteboard_to_the_current_copy",
-          "reason": "missing completion"
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_writer_open": {
-          "case": "apple_writer_tests::a_serial_writer_needs_a_grant_a_foreground_session_and_a_matching_reply",
-          "reason": "assertion"
+          "case": "writer::closing_cancels_pending",
+          "reason": "test failure",
+          "exit": 101
         }
       },
+      "rust_fallback_controls": {
+        "clip_crc": {
+          "case": "ffi::checksum",
+          "exit": 0,
+          "accepted_bypass": true
+        },
+        "clip_plain": {
+          "case": "native::projected_text",
+          "exit": 0,
+          "accepted_bypass": true
+        }
+      },
+      "scope": "every invocation",
       "original_cases_calling_k": [
         "apple_writer_tests::a_serial_writer_needs_a_grant_a_foreground_session_and_a_matching_reply",
         "native_tests::a_borrowed_png_over_the_cap_is_refused_before_it_is_copied",
@@ -487,7 +638,7 @@
           "clip_destroy": 6,
           "clip_edge": 2,
           "clip_filename": 1,
-          "clip_grow": 1,
+          "clip_grow": 4,
           "clip_host": 5,
           "clip_identity": 1,
           "clip_limit": 1,
@@ -498,7 +649,7 @@
           "clip_schema": 2,
           "clip_session": 2,
           "clip_spill": 7,
-          "clip_tracker": 4,
+          "clip_tracker": 7,
           "clip_transfer": 3,
           "clip_wake": 1
         },
@@ -528,7 +679,7 @@
           "clip_destroy": 6,
           "clip_edge": 2,
           "clip_filename": 1,
-          "clip_grow": 1,
+          "clip_grow": 4,
           "clip_host": 5,
           "clip_identity": 1,
           "clip_limit": 1,
@@ -539,7 +690,7 @@
           "clip_schema": 1,
           "clip_session": 1,
           "clip_spill": 7,
-          "clip_tracker": 4,
+          "clip_tracker": 7,
           "clip_transfer": 3,
           "clip_wake": 1
         },
@@ -551,7 +702,7 @@
           "clip_destroy": 6,
           "clip_edge": 2,
           "clip_filename": 1,
-          "clip_grow": 1,
+          "clip_grow": 4,
           "clip_host": 9,
           "clip_identity": 2,
           "clip_limit": 1,
@@ -562,7 +713,7 @@
           "clip_schema": 1,
           "clip_session": 1,
           "clip_spill": 7,
-          "clip_tracker": 5,
+          "clip_tracker": 8,
           "clip_transfer": 4,
           "clip_visible": 1,
           "clip_wake": 2
@@ -590,7 +741,7 @@
           "clip_declaration": 4,
           "clip_destroy": 6,
           "clip_edge": 4,
-          "clip_grow": 1,
+          "clip_grow": 3,
           "clip_host": 13,
           "clip_html": 1,
           "clip_identity": 3,
@@ -608,7 +759,7 @@
           "clip_schema": 3,
           "clip_session": 1,
           "clip_text_action": 3,
-          "clip_tracker": 2,
+          "clip_tracker": 4,
           "clip_transfer": 5,
           "clip_visible": 1,
           "clip_wake": 3
@@ -622,7 +773,7 @@
           "clip_destroy": 6,
           "clip_edge": 5,
           "clip_filename": 1,
-          "clip_grow": 1,
+          "clip_grow": 4,
           "clip_host": 30,
           "clip_html": 1,
           "clip_identity": 7,
@@ -636,7 +787,7 @@
           "clip_session": 1,
           "clip_spill": 7,
           "clip_status": 2,
-          "clip_tracker": 4,
+          "clip_tracker": 7,
           "clip_transfer": 9,
           "clip_visible": 4,
           "clip_wake": 7
@@ -649,7 +800,7 @@
           "clip_declaration": 1,
           "clip_destroy": 6,
           "clip_edge": 2,
-          "clip_grow": 2,
+          "clip_grow": 4,
           "clip_host": 9,
           "clip_identity": 3,
           "clip_message": 11,
@@ -658,7 +809,7 @@
           "clip_queue": 2,
           "clip_schema": 1,
           "clip_session": 1,
-          "clip_tracker": 2,
+          "clip_tracker": 4,
           "clip_transfer": 4,
           "clip_visible": 2,
           "clip_wake": 2
@@ -674,7 +825,7 @@
           "clip_declaration": 1,
           "clip_destroy": 6,
           "clip_edge": 3,
-          "clip_grow": 4,
+          "clip_grow": 6,
           "clip_host": 9,
           "clip_html": 1,
           "clip_identity": 2,
@@ -686,7 +837,7 @@
           "clip_reserve": 1,
           "clip_schema": 1,
           "clip_session": 1,
-          "clip_tracker": 2,
+          "clip_tracker": 4,
           "clip_transfer": 2,
           "clip_visible": 3,
           "clip_wake": 7
@@ -696,12 +847,12 @@
           "clip_arg": 2,
           "clip_declaration": 3,
           "clip_edge": 2,
-          "clip_grow": 1,
+          "clip_grow": 3,
           "clip_identity": 2,
           "clip_message": 2,
           "clip_schema": 3,
           "clip_session": 1,
-          "clip_tracker": 2
+          "clip_tracker": 4
         },
         "native_tests::seeded_copy_before_the_length_check_is_refused": {
           "clip_admit": 1,
@@ -734,7 +885,7 @@
           "clip_declaration": 2,
           "clip_edge": 2,
           "clip_filename": 2,
-          "clip_grow": 2,
+          "clip_grow": 8,
           "clip_host": 10,
           "clip_identity": 2,
           "clip_limit": 3,
@@ -744,7 +895,7 @@
           "clip_png": 3,
           "clip_schema": 2,
           "clip_spill": 14,
-          "clip_tracker": 4,
+          "clip_tracker": 10,
           "clip_transfer": 2,
           "clip_wake": 2
         },
@@ -759,7 +910,7 @@
           "clip_destroy": 6,
           "clip_edge": 2,
           "clip_filename": 1,
-          "clip_grow": 1,
+          "clip_grow": 4,
           "clip_host": 9,
           "clip_identity": 2,
           "clip_limit": 1,
@@ -770,7 +921,7 @@
           "clip_schema": 1,
           "clip_session": 1,
           "clip_spill": 7,
-          "clip_tracker": 4,
+          "clip_tracker": 7,
           "clip_transfer": 4,
           "clip_visible": 1,
           "clip_wake": 2
@@ -781,14 +932,14 @@
           "clip_declaration": 2,
           "clip_destroy": 12,
           "clip_edge": 4,
-          "clip_grow": 2,
+          "clip_grow": 6,
           "clip_host": 16,
           "clip_identity": 5,
           "clip_message": 5,
           "clip_packet": 4,
           "clip_schema": 2,
           "clip_session": 2,
-          "clip_tracker": 4,
+          "clip_tracker": 8,
           "clip_transfer": 8,
           "clip_visible": 2,
           "clip_wake": 4
@@ -801,7 +952,7 @@
           "clip_destroy": 24,
           "clip_edge": 8,
           "clip_filename": 5,
-          "clip_grow": 4,
+          "clip_grow": 16,
           "clip_host": 20,
           "clip_identity": 4,
           "clip_limit": 8,
@@ -812,7 +963,7 @@
           "clip_schema": 4,
           "clip_session": 2,
           "clip_spill": 29,
-          "clip_tracker": 16,
+          "clip_tracker": 28,
           "clip_transfer": 12,
           "clip_wake": 4
         },
@@ -823,7 +974,7 @@
           "clip_declaration": 2,
           "clip_destroy": 6,
           "clip_edge": 1,
-          "clip_grow": 1,
+          "clip_grow": 3,
           "clip_host": 5,
           "clip_identity": 4,
           "clip_limit": 1,
@@ -834,7 +985,7 @@
           "clip_schema": 2,
           "clip_session": 1,
           "clip_spill": 2,
-          "clip_tracker": 2,
+          "clip_tracker": 4,
           "clip_transfer": 3,
           "clip_wake": 1
         },
@@ -847,7 +998,7 @@
           "clip_destroy": 6,
           "clip_edge": 3,
           "clip_filename": 2,
-          "clip_grow": 2,
+          "clip_grow": 5,
           "clip_host": 14,
           "clip_identity": 3,
           "clip_limit": 4,
@@ -859,7 +1010,7 @@
           "clip_session": 1,
           "clip_spill": 14,
           "clip_status": 2,
-          "clip_tracker": 8,
+          "clip_tracker": 12,
           "clip_transfer": 5,
           "clip_wake": 3
         },
@@ -929,8 +1080,8 @@
           "clip_schema": 1
         },
         "tests::seeded_temp_file_tracker_removes_files_on_ttl_and_destroy": {
-          "clip_grow": 2,
-          "clip_tracker": 8
+          "clip_grow": 5,
+          "clip_tracker": 12
         },
         "tests::seeded_unsafe_markup_is_refused_by_the_markup_check": {},
         "tests::seeded_wrong_vector_expectations_are_refused": {
@@ -954,12 +1105,48 @@
           "clip_reserve": 1,
           "clip_status": 1
         },
+        "ffi::oversized_number_precedence": {
+          "clip_check_numbers": 4
+        },
         "ffi::invalid_utf8_precedes_the_cap": {
           "clip_limit": 2,
           "clip_utf8_window": 4
         },
-        "ffi::oversized_number_precedence": {
-          "clip_check_numbers": 4
+        "ffi::exact_html_loan": {
+          "clip_html": 1,
+          "clip_limit": 1,
+          "clip_reserve": 1
+        },
+        "ffi::checksum": {
+          "clip_crc": 1
+        },
+        "apple_writer::both_targets": {
+          "clip_apple_target": 2
+        },
+        "writer::closing_cancels_pending": {
+          "clip_begin": 3,
+          "clip_close_writer": 3,
+          "clip_finish": 1,
+          "clip_limit": 3,
+          "clip_writer_open": 2
+        },
+        "native::generated_session": {
+          "clip_session": 1
+        },
+        "native::retained_results": {
+          "clip_session": 1,
+          "clip_transfer": 6
+        },
+        "native::projected_text": {
+          "clip_edge": 1,
+          "clip_plain": 1,
+          "clip_session": 1,
+          "clip_visible": 1
+        },
+        "tracker_retention": {
+          "clip_grow": 15,
+          "clip_paths": 2,
+          "clip_tracker": 53266
         }
       },
       "original_controls_without_calls": [
@@ -968,8 +1155,16 @@
       "markup_inputs_replayed": 4,
       "additional_probes": [
         "ffi::bridge_requests",
+        "ffi::oversized_number_precedence",
         "ffi::invalid_utf8_precedes_the_cap",
-        "ffi::oversized_number_precedence"
+        "ffi::exact_html_loan",
+        "ffi::checksum",
+        "apple_writer::both_targets",
+        "writer::closing_cancels_pending",
+        "native::generated_session",
+        "native::retained_results",
+        "native::projected_text",
+        "tracker_retention"
       ]
     },
     "byte_c_and_vm_dispatch": {
