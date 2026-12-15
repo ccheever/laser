@@ -819,3 +819,14 @@ core-engine/stock under CARGO_TARGET_DIR for the pinned --lib --no-run
 command. The engine, stack and paint drivers use its artifact list.
 The joined adapter has its own cache with a lock held across package
 checks. A two-process probe verified exclusive entry.
+
+## Development colour warnings
+
+The development bridge formerly iterated each node's bindings, qualified
+each string with a scalar K call and accumulated warnings itself. The
+new cursor walks borrowed node spans and binding words in K. Each request
+lends just the referenced interned string. A rejected colour continues
+from the following binding without another lookup of the previous string.
+The bridge retains the typed vector and maps the CSS property tags.
+The cursor cases exercise empty nodes, a shared range, two warnings in
+one node, a skipped non-style binding and a nonmatching word.
