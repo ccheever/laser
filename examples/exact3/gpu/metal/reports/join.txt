@@ -1,1 +1,3 @@
 ticks.lsrk
+duration.lsrk
+feedback.lsrk

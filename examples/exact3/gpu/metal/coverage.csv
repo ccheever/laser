@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-gpu/metal/src/feedback.rs,183,src,untouched,0,,Rust receipt book
-gpu/metal/src/ffi/presentation_tests.rs,150,test,untouched,0,,Six feedback traces
+gpu/metal/src/feedback.rs,183,src,complete,2,reports/feedback.lsrk reports/duration.lsrk,K owns receipt slots and publication. Host supplies clock and mutex.
+gpu/metal/src/ffi/presentation_tests.rs,150,test,replayed,2,oracle/feedback_replay.lsrk,All six private feedback sequences including 600 presentations and expiry.
 gpu/metal/src/ffi/timestamps.rs,81,src,untouched,0,,Metal counter calls
 gpu/metal/src/memory.rs,71,src,untouched,0,,Development resource accounting
 gpu/metal/src/tests.rs,751,test,untouched,0,,Six tick inputs replayed. Other device cases pending.

@@ -1,0 +1,4 @@
+file	line	was	became	reason
+reports/ticks.lsrk	12	<=	<	Equal samples have delta zero and every admitted scale is finite positive. Both paths return zero.
+reports/ticks.lsrk	15	>=	>	At 2^64 the high-half saturating cast plus the top bit produces the same MAX sentinel.
+reports/ticks.lsrk	15	nanos>=18446744073709551616.0	false	For every value at least 2^64 the signed high-half conversion saturates to i64 MAX and setting bit 63 yields None.

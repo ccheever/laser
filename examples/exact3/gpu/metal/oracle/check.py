@@ -52,6 +52,9 @@ def cargo(tree, *args):
 def harvest():
     tree = workspace("oracle")
     add_module(tree, "gm_oracle", "oracle/harvest.rs")
+    shutil.copyfile("oracle/feedback.rs", tree / "metal/src/gm_feedback.rs")
+    with (tree / "metal/src/gm_oracle.rs").open("a") as f:
+        f.write('\n#[path = "gm_feedback.rs"] mod observations;\n')
     # Add the workspace's existing libm resolution to the test dependencies only.
     manifest = tree / "metal/Cargo.toml"
     manifest.write_text(manifest.read_text().replace("[dev-dependencies]", '[dev-dependencies]\nlibm = "=0.2.16"'))
@@ -60,7 +63,7 @@ def harvest():
     lock.write_text(prefix + 'name = "exact-gpu-metal"' + suffix.replace(' "objc2",', ' "libm",\n "objc2",', 1))
     result = run(cargo(tree, "--lib", "gm_oracle::", "--", "--nocapture"), "harvest.log")
     assert "test gm_oracle::ticks ... ok" in result
-    for name in ["ticks.tsv"]:
+    for name in ["ticks.tsv", "duration.tsv", "feedback.tsv"]:
         if mode == "record":
             shutil.copyfile(S / name, Path("oracle", name))
         assert (S / name).read_bytes() == Path("oracle", name).read_bytes(), name
@@ -77,24 +80,19 @@ def stage():
 
 
 def build(files):
-    text = run([laser, "build", S / files[-1], "--release", "--lean", "--emit-abi", S / "abi",
-                "--static-lib", S / "libgm.a"], "lean.log")
-    print(text.splitlines()[0], file=sys.stderr)
-    approved, total = map(int, re.search(r"LEAN (\d+)/(\d+)", text).groups())
-    return dict(approved=approved, residual=total-approved)
+    result = {}
+    for name in ("ticks","feedback"):
+        text = run([laser, "build", S / (name+".lsrk"), "--release", "--lean", "--emit-abi", S / "abi",
+                    "--static-lib", S / f"libgm_{name}.a"], name+"-lean.log")
+        print(text.splitlines()[0], file=sys.stderr)
+        approved, total = map(int, re.search(r"LEAN (\d+)/(\d+)", text).groups())
+        result[name] = dict(approved=approved, residual=total-approved)
+    return result
 
 
 def replay_source():
-    rows = Path("oracle/ticks.tsv").read_text().splitlines()
-    body = ['from "ticks.lsrk" import gm_convert_ticks']
-    for i in range(0, len(rows), 16):
-        body += [f"pub fn test_gm_ticks_{i}() -> bool:"]
-        for row in rows[i:i+16]:
-            a,b,c,d,e,f,ans = map(int, row.split())
-            body += [f"\tif gm_convert_ticks(start: {a}, end: {b}, cpu0: {c}, gpu0: {d}, cpu1: {e}, gpu1: {f})!={ans}: return false"]
-        body += ["\treturn true"]
-    (S / "replay.lsrk").write_text("\n".join(body) + "\n")
-    return dict(ticks=len(rows))
+    from replay import generate
+    return generate(S / "replay.lsrk", os.getenv("GM_FOCUS", "") if mode == "replay" else "")
 
 
 def test(fault=False):
@@ -115,6 +113,12 @@ def mutations():
         ("ticks", "now.cpu<=base.cpu", "now.cpu<base.cpu"),
         ("ticks", "end-start", "end-%start+%1"),
         ("ticks", "nanos>=18446744073709551616.0", "nanos>=9223372036854775808.0"),
+        ("duration", "remainder>half", "remainder>=half"),
+        ("feedback", "row.answer!=3", "row.answer==3"),
+        ("feedback", "row.committed=1", "row.committed=0"),
+        ("feedback", "now-row.since<GM_WAIT", "now-row.since<=GM_WAIT"),
+        ("feedback", "book[1]=book[1]+1", "book[1]=book[1]+0"),
+        ("feedback", "if row.key==key and row.committed==0:\n\t\t\treturn gm_feedback_remove", "if false:\n\t\t\treturn gm_feedback_remove"),
     ]:
         path = S / (file + ".lsrk")
         text = path.read_text()

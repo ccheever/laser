@@ -24,3 +24,22 @@ include the Cargo test harness and code for both paths in each process.
 This measures a small scalar ABI path, with no isolation of boundary cost.
 K was slower. Keep shipping Rust. The subsequent mutation audit added
 three more input tuples for zero GPU delta, end-sentinel and near-MAX.
+
+## Presentation receipts
+
+A zero-initialized 38-word loan is sufficient for the device's four
+committed receipts and one encoding. Only K assigns keys, reserves, moves
+or removes slots, attaches IDs, tests pending status and publishes replies.
+A callback before commitment retains its place among answers. A stale key
+cannot satisfy a later submission, including ID reuse across generations.
+The host uses a weak callback, a mutex, a monotonic time reading and an Arc
+to protect the loan. A forgotten callback does not retain the session.
+
+The private Rust harness drove all six presentation sequences, two boundary
+traces and eight seeded traces. It recorded replies, pending queries,
+capacity and evictions after each of 3,129 events. It also observed 296
+binary64 input payloads through the callback. K multiplies the significand
+by a billion using two limbs and rounds ties to even, matching Rust Duration.
+A floating multiply could lose the side of the tie. The differential cannot
+establish the behavior of racing native callbacks. Test the lock and weak
+reference bridge through the unchanged suite as well.

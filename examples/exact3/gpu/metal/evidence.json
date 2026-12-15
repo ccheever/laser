@@ -8,7 +8,11 @@
   ],
   "commands": [
     {
-      "command": "$LASER build $GM_WORK/ticks.lsrk --release --lean --emit-abi $GM_WORK/abi --static-lib $GM_WORK/libgm.a",
+      "command": "$LASER build $GM_WORK/ticks.lsrk --release --lean --emit-abi $GM_WORK/abi --static-lib $GM_WORK/libgm_ticks.a",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $GM_WORK/feedback.lsrk --release --lean --emit-abi $GM_WORK/abi --static-lib $GM_WORK/libgm_feedback.a",
       "exit": 0
     },
     {
@@ -32,23 +36,56 @@
       "exit": 1
     },
     {
+      "command": "$LASER test $GM_WORK/replay.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $GM_WORK/replay.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $GM_WORK/replay.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $GM_WORK/replay.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $GM_WORK/replay.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $GM_WORK/replay.lsrk --json",
+      "exit": 1
+    },
+    {
       "command": "rustc --version",
       "exit": 0
     }
   ],
   "rung1": {
-    "approved": 17,
-    "residual": 2
+    "ticks": {
+      "approved": 17,
+      "residual": 2
+    },
+    "feedback": {
+      "approved": 34,
+      "residual": 47
+    }
   },
   "rung2": {
     "oracle": {
-      "tests": 1,
+      "tests": 3,
       "platform_round_differences": 0
     },
     "vectors": {
-      "ticks": 276
+      "ticks": 276,
+      "duration": 296,
+      "feedback_traces": 16,
+      "feedback_events": 3129
     },
-    "tests": 18,
+    "tests": 48,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -57,7 +94,13 @@
     "refused": {
       "ticks: now.cpu<=base.cpu -> now.cpu<base.cpu": 1,
       "ticks: end-start -> end-%start+%1": 1,
-      "ticks: nanos>=18446744073709551616.0 -> nanos>=9223372036854775808.0": 13
+      "ticks: nanos>=18446744073709551616.0 -> nanos>=9223372036854775808.0": 13,
+      "duration: remainder>half -> remainder>=half": 2,
+      "feedback: row.answer!=3 -> row.answer==3": 14,
+      "feedback: row.committed=1 -> row.committed=0": 17,
+      "feedback: now-row.since<GM_WAIT -> now-row.since<=GM_WAIT": 2,
+      "feedback: book[1]=book[1]+1 -> book[1]=book[1]+0": 9,
+      "feedback: if row.key==key and row.committed==0:\n\t\t\treturn gm_feedback_remove -> if false:\n\t\t\treturn gm_feedback_remove": 10
     }
   },
   "rung3": "pending"
