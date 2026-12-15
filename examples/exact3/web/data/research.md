@@ -329,3 +329,29 @@ The new registry sample changed a private comparison for equal names
 from zero to one. Its only use is a negative test inside the lower-bound
 search, and equality is decided at the returned position with a separate
 length and byte comparison. Hence no behavior changes.
+
+For the 335a4d45 run the phases in README.md ran separately. The
+reference used a separate Cargo target to avoid disturbing the linked
+build. The app-data and authored-data inputs failed the same way on
+stock Rust. The same 13 regular app-data cases passed. The three
+Caltrain home inputs, all eight requested optional fixtures and all
+seven dependent tests passed. No claim covers the remaining ignored
+tests. The npm gate exceeded 60 seconds twice. All four separate commands
+passed. See oracle/failures/gate-335a.txt, gate-335a-retry.txt and
+oracle/gate-parts.txt.
+
+The integration runner starts the four targets containing the mechanism
+matrix alongside the other batches. Each test executable uses one test
+thread. The two invocations have separate logs and serialize the stage
+report. Some browser and dimension tests start a second filtered runner.
+Only the outer final summary per executable counts. Each test filter,
+export and dependent result has its own row. Adding the filters to the
+library and target totals would count overlapping cases twice.
+
+
+The completed integration ran all 86 Cargo integration targets, the
+library and doc test. The mechanism matrix passed for 73 mechanisms
+and 2,628 pairs. Its batch failed seven other tests in mode_pins.
+The final counts in REPORT.md exclude duplicate filters, nested runners
+and separate exports. The 52 failures keep the integrated check red.
+The reference comparison is limited to the three failures in scope.
