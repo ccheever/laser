@@ -15,7 +15,9 @@ adapter=compile_probe('adapter-probe','integrated.jsonl')
 normal=run(adapter)
 assert normal.returncode==0 and normal.stdout==reference.stdout,(normal.stderr,normal.stdout,reference.stdout)
 results={}
-for call in json.loads((s/'entries.json').read_text()):
+entries=json.loads((s/'entries.json').read_text())
+assert entries==Path('oracle/adapter/entries.txt').read_text().splitlines(),entries
+for call in entries:
     altered=run(adapter,call)
     different=altered.stdout!=reference.stdout
     results[call]='failed' if altered.returncode else ('mismatch' if different else 'survived')

@@ -19,3 +19,44 @@ pub fn test_web_chunks_tag_boundaries() -> bool:
 	if not web_chunks_prefix(s: b"<!--", prefix: b"<!--"): return false
 	if web_chunks_hash_token(edit dst: dst.as_mut_slice().take_mut(52), edit pos:, digest: b"47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU="): return false
 	return pos==9
+
+fn web_chunks_bad_row(rows: Slice[u32], flag: u8) -> bool:
+	var dst: FixedArray[u8,1]=fixed_new()
+	var info: FixedArray[u32,3]=fixed_new()
+	var index: FixedArray[u32,3]=fixed_new()
+	return web_policies(store: b"", rows:, verified: flag, wasm: 0, edit dst: dst.as_mut_slice(), edit index: index.as_mut_slice(), edit info: info.as_mut_slice())==-3
+
+pub fn test_web_chunks_bad_document() -> bool:
+	var rows: FixedArray[u32,9]=fixed_new()
+	if not web_chunks_bad_row(rows: rows.as_slice().take(8), flag: 0): return false
+	if not web_chunks_bad_row(rows: rows.as_slice(), flag: 2): return false
+	rows[4]=2
+	if not web_chunks_bad_row(rows: rows.as_slice(), flag: 0): return false
+	rows[4]=1
+	rows[5]=1
+	if not web_chunks_bad_row(rows: rows.as_slice(), flag: 0): return false
+	rows[5]=0
+	rows[6]=1
+	if not web_chunks_bad_row(rows: rows.as_slice(), flag: 0): return false
+	rows[6]=0
+	rows[8]=1
+	return web_chunks_bad_row(rows: rows.as_slice(), flag: 0)
+
+pub fn test_web_chunks_byte_windows() -> bool:
+	let bytes=b"prepost"
+	let first=bytes.take(3)
+	let other=bytes.tail(3).take(3)
+	if web_chunks_equal(a: first, b: other): return false
+	if web_chunks_prefix(s: bytes, prefix: other): return false
+	if web_chunks_prefix(s: first, prefix: bytes): return false
+	return web_chunks_prefix(s: bytes, prefix: first) and web_chunks_equal(a: first, b: b"pre")
+
+pub fn test_web_chunks_missing_file() -> bool:
+	var rows: FixedArray[u32,18]=fixed_new()
+	var dst: FixedArray[u8,1]=fixed_new()
+	var info: FixedArray[u32,3]=fixed_new()
+	var index: FixedArray[u32,6]=fixed_new()
+	rows[13]=3
+	if web_policies(store: b"", rows: rows.as_slice(), verified: 0, wasm: 0, edit dst: dst.as_mut_slice(), edit index: index.as_mut_slice(), edit info: info.as_mut_slice())!=-4: return false
+	if info[0]!=0: return false
+	return web_policies(store: b"", rows: rows.as_slice().tail(9), verified: 0, wasm: 0, edit dst: dst.as_mut_slice(), edit index: index.as_mut_slice(), edit info: info.as_mut_slice())==-13

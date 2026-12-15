@@ -20,3 +20,22 @@ The inventory labels four nested r4_tests files as src. They compile
 only under cfg(test) on the parent explore_tests module. Preserve the
 inventory kind. A replayed status here describes the Rust cases only.
 The reference history generator and oracle remain in Rust.
+
+## Checks
+
+Run `./check.sh` in this directory. The shared runner records the Rust
+fragments in oracle/adapter/cases.py, replaces them in a scratch copy,
+and checks the file-host and SQLite suites. Read coverage.csv for the
+scope of each claim. The other groups retain their Rust implementations
+during this check.
+
+* Lean approved 3 sites and retained 9 checks.
+* All three arms replayed 525 fixed and seeded vectors and 282 distinct observations. The generated comparison ran 3,000,000 inputs.
+* The check rejected 29 targeted changes and 6 skipped calls.
+* The independent kmutate sweep rejected 40 of 40 changes.
+* File-host passed 1007 tests and SQLite passed 56.
+  Together they skipped 124 by default.
+
+## For the lead
+
+No change to the frozen shared declarations.

@@ -24,18 +24,22 @@ def declarations(path, source):
         return selected(source, "ls_put")
     if name.endswith("vendor/modules/packages/local-server/query.lsrk"):
         return selected(source, "ls_lossy")
+    if name.endswith("vendor/engine/core_link/manifest.lsrk"):
+        return selected(source, "cl_json_error")
+    if name.endswith("vendor/base/number.lsrk"):
+        return selected(source, "base_format_width base_multiply base_shift base_magnitude base_subtract base_halve base_digits base_scale10 base_upper base_shortest base_render base_display")
     if name.endswith("vendor/base/json.lsrk"):
-        return selected(source, "base_space base_unit")
+        return selected(source, "base_space base_unit base_unquote")
     if name.endswith("vendor/engine/core_plan/native/tables.lsrk"):
-        return selected(source, "cp_presentation_hears_pan cp_presentation_selects")
+        return selected(source, "CP_NATIVE_NONE cp_presentation_hears_pan cp_presentation_selects")
     if name.endswith("vendor/engine/core_plan/native/nodes.lsrk"):
-        return selected(source, "cp_presentation_has_gesture")
+        return selected(source, "cp_presentation_scale_origin cp_presentation_has_gesture cp_native_nodes_valid cp_native_hears cp_native_drag cp_presentation_invalid_handles")
     if name.endswith("vendor/engine/core_link/paint_values.lsrk"):
         return selected(source, "cl_trim cl_active cl_layers")
     if name.endswith("vendor/apple/stamp/vendor/plan/kernel-helpers/schema.lsrk"):
-        return selected(source, "KH_PropId_Dataset KH_StyleId_Rotate KH_StyleId_LayoutTransition")
+        return selected(source, "KH_PropId_Id KH_PropId_Dataset KH_PropId_ReorderFor KH_PropId_HeightDragFor KH_PropId_TransformDragFor KH_StyleId_CornerShape KH_StyleId_RotateAxis KH_StyleId_BackgroundImage KH_StyleId_Rotate KH_StyleId_LayoutTransition")
     if name.endswith("vendor/apple/stamp/gesture.lsrk"):
-        return selected(source, "ast_dataset")
+        return selected(source, "ast_dataset ast_presentation")
     if name.endswith("vendor/kernel/schema/common.lsrk"):
         return "\n".join((source.splitlines()[0],
             source[source.index("fn sc_eq("):source.index("fn sc_lower(")],
@@ -46,11 +50,13 @@ def declarations(path, source):
     if name.endswith("vendor/engine/core_plan/sites/clock.lsrk"):
         return source.splitlines()[0]
     if name.endswith("vendor/engine/core_plan/sites/facts.lsrk"):
-        return selected(source, "CP_SITES_TAG CP_SITES_WORDS cp_sites_word cp_sites_enclosing_row cp_sites_last cp_sites_literal") + source[source.index("fn cp_sites_node("):source.index("fn cp_sites_span(")]
+        return selected(source, "CP_SITES_STYLE CP_SITES_TAG CP_SITES_WORDS cp_sites_component cp_sites_word cp_sites_enclosing_row cp_sites_last cp_sites_literal") + source[source.index("fn cp_sites_node("):source.index("fn cp_sites_span(")]
     if name.endswith("vendor/engine/core_plan/sites/sites.lsrk"):
         return source[:source.index("fn cp_sites_native_paragraph(")] + selected(source, "cp_site_section_header")
+    if name.endswith("vendor/engine/core_plan/display/selection.lsrk"):
+        return selected(source, "cp_display_label cp_selection_binding cp_display_passive cp_uses_text_selection cp_plain_text_style cp_selectable_text cp_selectable_group")
     if name.endswith("vendor/engine/core_plan/display/common.lsrk"):
-        return selected(source, "CP_DISPLAY_NONE cp_display_fits cp_display_append cp_display_text cp_display_equal cp_display_direct")
+        return selected(source, "CP_DISPLAY_NONE cp_display_flag cp_display_fits cp_display_append cp_display_text cp_display_equal cp_display_direct")
     if name.endswith("vendor/engine/core_plan/display/diagnostic.lsrk"):
         return "@export_abi\n" + selected(source, "cp_display_dictionary")
     if name.endswith("vendor/engine/core_link/predicates.lsrk"):
@@ -60,8 +66,12 @@ def declarations(path, source):
     if name.endswith("vendor/scene/walk_stub.lsrk"):
         return (source[source.index("const SCENE_ROLES:"):source.index("// str::trim")] +
                 source[source.index("fn scene_equal_word("):source.index("// 0..N are roles")])
+    if name.endswith("vendor/apple/stamp/lib.lsrk"):
+        return selected(source, "ast_eq")
+    if name.endswith("vendor/engine/core_plan/sites/visibility.lsrk"):
+        return selected(source, "cp_visibility_declaration cp_hidden_label cp_visibility_carried")
     if name.endswith("vendor/apple/stamp/classify.lsrk"):
-        return source[source.index("@export_abi\npub fn ast_heading("):source.index("@export_abi\npub fn ast_row_default(")] + selected(source, "ast_sites ast_descendant")
+        return source[source.index("@export_abi\npub fn ast_heading("):source.index("@export_abi\npub fn ast_row_default(")] + selected(source, "ast_sites ast_descendant ast_row_default ast_carried ast_trim")
     if name.endswith("vendor/engine/core_plan/types.lsrk"):
         return selected(source,
             "CpInstruction CpLiteral CpTier2Promotion")

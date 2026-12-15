@@ -24,10 +24,13 @@ def pack(rows):
     return b''.join(struct.pack('<4I',len(b),1,1,77)+b for b in rows)
 def limits():
     resource.setrlimit(resource.RLIMIT_CORE,(0,0))
-    # Darwin does not enforce RLIMIT_AS like Linux. Apply the data segment
-    # cap there and bound a known non-advancing decoration by time as well.
-    kind=resource.RLIMIT_DATA if sys.platform=="darwin" else resource.RLIMIT_AS
-    resource.setrlimit(kind,(96*1024**2,96*1024**2))
+    # Darwin can reject even a lowered RLIMIT_DATA before exec.
+    # The per-case timeout below bounds its non-advancing reference.
+    if sys.platform.startswith("linux"):
+        cap=96*1024**2
+        soft,hard=resource.getrlimit(resource.RLIMIT_AS)
+        if hard!=resource.RLIM_INFINITY: cap=min(cap,hard)
+        resource.setrlimit(resource.RLIMIT_AS,(cap,hard))
 def drive(exe,file,seconds):
     return subprocess.run(['./'+exe,file],preexec_fn=limits,capture_output=True,timeout=seconds)
 

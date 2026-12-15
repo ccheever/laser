@@ -1,0 +1,68 @@
+// All PIDs below are synthetic. No real host executes a signal.
+fn lo_process_trial_reap(limit: Slice[u8], ps: Slice[u8], expected: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var state: FixedArray[u64,48]=fixed_new()
+	var buf: FixedArray[u8,512]=fixed_new()
+	var response: FixedArray[u64,6]=fixed_new()
+	let s=state.as_mut_slice()
+	let b=buf.as_mut_slice()
+	let r=response.as_mut_slice()
+	var op=lo_process_step(action: 0, operation: 3, input: limit, edit state: s, edit bytes: b, reply: r)
+	var n: u32=0
+	while op!=0:
+		if n>=expected.len or s[4]!=as_u64(expected[n]): return 1
+		if s[1]!=as_u64(n)+1: return 2
+		n+=1
+		r[0]=s[1]
+		r[2]=0
+		r[3]=s[2]
+		r[4]=s[3]
+		r[5]=0
+		let pos=as_u32(s[9])
+		let p=s[4]
+		if p==60:
+			let files=b"\x01\x00\x00\x000\x01\x00\x00\x00x\x02\x00\x00\x0042"
+			r[5]=as_u64(lo_process_put(edit dst: b, at: pos, src: files)-pos)
+		if p==61:
+			if s[8]!=2 or not b.eq_at(as_u32(s[7]),b"42"): return 3
+			r[5]=as_u64(lo_process_put(edit dst: b, at: pos, src: b" token \x09 now \x0aignored")-pos)
+		if p==63 and n>5: r[2]=1
+		if p==64: r[5]=as_u64(lo_process_put(edit dst: b, at: pos, src: ps)-pos)
+		if p==66 and (s[5]!=42 or op!=15): return 4
+		if p==69 and s[6]!=5: return 5
+		op=lo_process_step(action: 1, operation: 3, input: limit, edit state: s, edit bytes: b, reply: r)
+	if n!=expected.len: return 6
+	if s[15]==68:
+		let text=b"cleanup-failed: process groups [42] remained alive after 0s; reservation cannot be reused"
+		if s[12]!=as_u64(text.len) or not b.eq_at(as_u32(s[9]),text): return 7
+		return 68
+	return as_u32(s[15])
+
+pub fn test_lo_process_reaper() -> u32:
+	facets no_gc, fuel
+	let limit=b"\x05\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	let zero=b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	if lo_process_trial_reap(limit:, ps: b"now unrelated", expected: b"<=>?@C")!=0: return 1
+	if lo_process_trial_reap(limit:, ps: b"old token", expected: b"<=>?@C")!=0: return 2
+	if lo_process_trial_reap(limit:, ps: b"now token", expected: b"<=>?@ABDE?C")!=0: return 3
+	if lo_process_trial_reap(limit: zero, ps: b"now token", expected: b"<=>?@AD")!=68: return 4
+	if lo_process_trial_reap(limit:, ps: b"", expected: b"<=>?@ABDE?C")!=0: return 5
+	return 0
+
+pub fn test_lo_process_bad_records() -> bool:
+	facets no_gc, fuel
+	if lo_process_record(ps: b"live", meta: b"stale\x09now\x0a\xff")!=2: return false
+	var state: FixedArray[u64,48]=fixed_new()
+	var buf: FixedArray[u8,16]=fixed_new()
+	state[21]=5
+	buf[0]=2
+	let op=lo_process_next_name(edit s: state.as_mut_slice(), edit b: buf.as_mut_slice())
+	return op==0 and state[15]==60
+
+pub fn test_lo_process_last_whole_second() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64,48]=fixed_new()
+	var bytes: FixedArray[u8,8]=fixed_new()
+	var reply: FixedArray[u64,6]=fixed_new()
+	let op=lo_process_step(action: 0, operation: 3, input: b"\x09\xfa\x82\x4b\x04\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", edit state: state.as_mut_slice(), edit bytes: bytes.as_mut_slice(), reply: reply.as_slice())
+	return op==7 and state[20]==18446744073000000000

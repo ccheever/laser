@@ -1,0 +1,131 @@
+// The service boundary is explicit. A request contains the exact
+// constraints to use. Re-enter with the result in the response slots.
+// A returned child id remains borrowed until K chooses retain or release.
+fn fx_i_done(edit q: Slice[u32], a,base: u32) -> void:
+	let top=fx_p_sub(x: fx_s_or(x: q[19+a], alt: as_u32(LU_MAX)), y: q[11+a])
+	q[37]=base
+	q[39]=fx_s_clamp(v: base, low: q[38], high: top)
+	q[40]=q[39]
+	q[0]=1
+
+fn fx_i_natural_leaf(d: Slice[u32], a: u32, edit q: Slice[u32]) -> void:
+	let known=d[40]!=FX_OPT_NONE
+	if a==1 and not known and d[79]==0 and (d[75]&1)==0: return
+	var w=FX_OPT_NONE
+	var h=FX_OPT_NONE
+	if known:
+		if a==0: h=as_u32(fx_s_content(v: d[40], edge: d[11]))
+		else: w=as_u32(fx_s_content(v: d[40], edge: d[10]))
+	if d[99]==0:
+		q[0]=5
+		q[1]=w
+		q[2]=h
+		return
+	let edge=d[10+a]
+	var base=d[101]
+	var low=d[100]
+	var offset: u32=102
+	if a==0:
+		q[53]=low
+		q[56]=h
+	else:
+		if not known and (d[75]&1)!=0:
+			let offer=fx_i_offer(it: d, axis: 0, width: d[73])
+			let max=fx_p_add(x: d[101], y: d[10])
+			let min=fx_p_add(x: d[100], y: d[10])
+			let fit=fx_larger(a: fx_smaller(a: as_i32(offer), b: as_i32(max)), b: as_i32(min))
+			q[41]=fx_i_bound(it: d, axis: 0, v: as_u32(fit))
+			w=as_u32(fx_s_content(v: q[41], edge: d[10]))
+			if as_i32(w)<as_i32(d[101]):
+				if d[115]==0:
+					q[0]=6
+					q[1]=w
+					q[2]=FX_OPT_NONE
+					return
+				offset=116
+		base=d[offset]
+		low=base
+	q[26]=d[25]|16
+	q[54]=d[101]
+	if w!=FX_OPT_NONE:
+		q[26]=d[25]|32
+		q[54]=w
+	q[55]=d[offset]
+	q[57]=d[offset+1]
+	q[58]=d[offset+2]
+	if d[89]!=0: q[38]=fx_i_suggestion(it: d, a:, value: lu_add(a: as_i32(low), b: as_i32(edge)))
+	fx_i_done(edit q:, a:, base:)
+
+fn fx_i_attach(d: Slice[u32], edit it: Slice[u32]) -> void:
+	for j in 0..<10: it[42+j]=d[j]
+	it[24]=d[10]
+	it[29]=d[12]
+	it[30]=d[13]
+	it[31]=d[14]
+
+fn fx_i_natural_child(d: Slice[u32], a: u32, edit q: Slice[u32]) -> void:
+	let b=1-a
+	let grow=f32_from_bits(d[32])>0.0
+	if a==0 and d[91]==LA_DISPLAY_BLOCK:
+		if d[98]==2:
+			q[0]=8
+			return
+		if d[98]!=0:
+			q[26]=d[25]&127
+			fx_i_done(edit q:, a:, base: 0)
+			return
+	if a==0 and grow and d[89]==0:
+		if d[91]!=LA_DISPLAY_FLEX: return
+		if d[99]==0:
+			q[0]=3
+			return
+		fx_i_done(edit q:, a:, base: as_u32(fx_s_content(v: d[100], edge: d[10])))
+		return
+	if grow or (fx_has(mask: d[76], axis: a) and d[96+a]!=0): return
+	if d[92]!=0 or (d[93]!=0 and d[94]==0) or d[95]!=0: return
+	let stretch=(d[25]&1)!=0
+	if stretch and not fx_has(mask: d[76], axis: b) and d[96+b]!=0: return
+	if d[99]==0:
+		q[1]=0
+		q[2]=0
+		q[3]=0
+		if d[40]!=FX_OPT_NONE:
+			q[1]=1
+			q[2]=d[40]
+		else if fx_has(mask: d[75], axis: b):
+			if b==0 and not stretch and d[91]==LA_DISPLAY_BLOCK: return
+			q[1]=2
+			q[2]=fx_i_offer(it: d, axis: b, width: d[73+b])
+			q[3]=as_u32(b==0)
+		q[0]=4
+		return
+	if d[111]==0 or (a==1 and d[110]==LA_HEIGHT_PROOF_UNPROVED):
+		q[0]=7
+		return
+	fx_i_attach(d: d.tail(100), edit it: q.tail_mut(1))
+	fx_i_done(edit q:, a:, base: as_u32(fx_s_content(v: d[100+a], edge: d[10+a])))
+
+@export_abi
+fn fx_i_natural(d: Slice[u32], edit q: Slice[u32]) -> void:
+	facets no_gc, fuel
+	requires d.len>=119 and q.len>=61
+	q[0]=0
+	let a=d[61]
+	if a>1: return
+	for j in 0..<60: q[1+j]=d[j]
+	let child=(d[25]&8)!=0
+	let leaf=(d[25]&4)!=0
+	if d[88]!=FX_OPT_NONE:
+		let specified=d[20+a]!=FX_OPT_NONE and as_i32(d[88])>=fx_s_content(v: d[20+a], edge: d[10+a])
+		if d[89]!=0 and (child or leaf) and not specified:
+			if d[99]==0:
+				q[0]=2
+				return
+			q[38]=d[100]
+		fx_i_done(edit q:, a:, base: d[88])
+	else if d[90]!=0: fx_i_done(edit q:, a:, base: d[37])
+	else if child or leaf:
+		q[30]=d[29]|1
+		if child: fx_i_natural_child(d:, a:, edit q:)
+		else: fx_i_natural_leaf(d:, a:, edit q:)
+	else: fx_i_done(edit q:, a:, base: 0)

@@ -1,0 +1,16 @@
+file	line	class	was	became	result	seconds	source
+access.lsrk	62	1	!=	==	refused	15	if cl_wl_kind(d:, i: i)!=32: return 0
+container.lsrk	50	1	<	<=	refused	0	for i in 1..<n:
+dispatch.lsrk	9	1	op==4	true	refused	102	if op==4: return cl_warnings_scroll_bound(d:, edit o:)
+fixed_beside.lsrk	66	1	and	or	refused	14	if cl_wl_is(d:, i: i, s: b"list") or (cl_wl_is(d:, i: i, s: b"scroll") and not cl_wl_word_is(d:, i: overflow, s: b"hidden", mode: 0)):
+geometry.lsrk	53	1	==	!=	refused	23	if cl_wl_kind(d:, i: test)==31 and not tests.push(test): return CL_NONE
+line_height.lsrk	23	1	!=	==	refused	16	if number.status!=0: return CL_NONE
+own_list.lsrk	17	1	true	false	refused	22	if cl_wl_kind(d:, i: i)==32: return true
+reads.lsrk	90	1	and	or	refused	54	if x.kind==33 and y.kind==33: return cl_wl_boolean(false)
+rows.lsrk	107	1	==	!=	refused	20	if p==CL_NONE: return p
+scroll_bound.lsrk	199	1	or	and	refused	17	let bounded=definite or cap==1 or (cap==2 and parent.definite)
+text_width.lsrk	83	1	limit>0.0 and cl_wl_x(d:, i: bound)!=0	true	refused	17	if limit>0.0 and cl_wl_x(d:, i: bound)!=0: return bound
+transform.lsrk	207	1	or	and	refused	39	if not frame.known or frame.count>1: repeated=true
+transform_drag.lsrk	201	1	==	!=	refused	44	let rooted=j==0
+tree.lsrk	50	1	!=	==	refused	46	if d.len<48 or cl_wl_kind(d:, i: 0)!=0: return false
+width.lsrk	37	1	false	true	refused	19	if not cl_wl_pad(s:, index: 0): return false

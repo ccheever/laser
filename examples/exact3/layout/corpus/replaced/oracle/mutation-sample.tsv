@@ -1,0 +1,17 @@
+file	line	class	was	became	result	seconds	source
+replaced/cyclic_leaf.lsrk	4	1	<	<=	refused	7	if index>=48 or row.len<4: return false
+replaced/cyclic_leaf.lsrk	11	1	true	false	refused	6	return true
+replaced/cyclic_minimum.lsrk	19	1	==	!=	refused	7	if p[0]==1:
+replaced/cyclic_minimum.lsrk	24	1	p[0]==2	true	refused	7	if p[0]==2:
+replaced/cyclic_preferred.lsrk	4	1	>=	>	refused	7	if index>=24 or row.len<3: return false
+replaced/cyclic_preferred.lsrk	8	1	true	false	refused	6	return true
+replaced/positioned_ratio.lsrk	35	1	==	!=	refused	7	if p[2]==1 or p[2]==3:
+replaced/positioned_ratio.lsrk	47	1	==	!=	refused	11	if p[2]==7:
+replaced/ratio_controls.lsrk	11	1	(index/4)%3==2	true	refused	7	if (index/4)%3==2: row[2]=7
+replaced/ratio_controls.lsrk	59	1	kind==8	true	refused	7	if kind==8: size=lcr_auto(index:, edit dst: row.as_mut_slice())
+replaced/ratio_minimum.lsrk	10	1	==	!=	refused	7	if (index/3)%3==2: row[3]=13
+replaced/ratio_minimum.lsrk	25	1	p[0]==0	false	refused	7	if p[0]==0:
+replaced/replaced.lsrk	62	1	<	<=	refused	7	if index>=2 or row.len<1: return false
+replaced/replaced.lsrk	163	1	q[0]==3	true	refused	7	if q[0]==3:
+replaced/svg_default.lsrk	26	1	p[2]>=2	true	refused	7	if p[2]>=2:
+replaced/svg_default.lsrk	29	1	>=	>	refused	7	if p[2]>=6: limit=163
