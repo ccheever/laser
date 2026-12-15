@@ -95,7 +95,8 @@ fn typeset_coverage(v: Slice[u32], l, first, end, number, n: u32, edit work: Sli
 		let ch=v[i+5]
 		let kind=v[i+3]
 		let alone=typeset_alone(kind:, c: ch)
-		if v[i+4]==0xffffffff and (i>=blank or (ch==32 and i==leading)): return typeset_at(code: 26, number:, a: 0)
+		if v[i+4]==0xffffffff and (i>=blank or (ch==32 and i==leading)):
+			return typeset_at(code: 28, number:, a: (i-4)/6)
 		let trailing=i>=blank and v[i+4]<=2
 		let removed=ch==32 and (i<leading or trailing)
 		let either=i<leading and v[1]!=0

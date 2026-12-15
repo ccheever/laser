@@ -40,9 +40,9 @@ models a finite-height float, offers the full width below it, and fails
 at 1,024 callbacks. This does not establish termination when no segment
 ever fits. The additional 512 paragraph trials compared 141 refusals,
 1,849 first-line or rewound results, 575 exclusion calls and 734 law
-results including edits to glyphs. The fixtures include 351 law calls.
-K passed all eight tests on three arms and Wasm. On each target Lean
-approved 261 of 570 production sites. The remaining 309 keep runtime
+results including edits to glyphs. The fixtures include 357 law calls.
+K passed all twelve tests on three arms and Wasm. On each target Lean
+approved 263 of 573 production sites. The remaining 310 keep runtime
 checks. Packed indices and variable arithmetic account for many of them.
 
 The audit found quadratic time on reversed runs. Both sorts now use
