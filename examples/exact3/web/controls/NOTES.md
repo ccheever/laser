@@ -37,9 +37,9 @@ out of the top-level web source enumeration.
 
 ### Combined assembly
 
-The merge of 74a884c05 resolved the earlier json.lsrk ambiguity. The
-lead assembler now succeeds for embed, events and controls. It stops on
-the full set even with controls removed. For records, please include
-just one copy of dg_boundary when joining records/linked/private.lsrk
-and records/vendor/diag/record.lsrk. The control group needs neither
-definition directly. No shared type change is required.
+The lead assembler accepts embed, events and controls. At 0b618a2e6
+the all-group join stops with duplicate NumWidth in
+edits/vendor/num/records.lsrk and modes/vendor/modes_join.lsrk.
+Both definitions have the same ten fields. Please use a single copy
+in the shared numeric dependency. Removing controls from the group
+list reproduces the error. No shared type change is requested.

@@ -333,3 +333,21 @@ I compared the roster, each raw module and the eight-line wasm test
 driver with that Git revision. The check now verifies the raw hashes
 and still compares the embedded base files with the numbered snapshot.
 The evaluator changes at 0b618a2e6 are outside this measurement.
+
+## Compiler transition and joined build
+
+[observed] During the transition at 09:17 Pacific the wide and short
+mutation runs refused their unchanged copies. A direct rerun with
+the new compiler and previous checker reported a cutpoint failure
+in web_controls_description. One verify attempt reported the missing
+checker during replacement. With the 09:19 checker the same source
+passed its 5,405 wasm comparisons without an edit. I discarded samples
+spanning the replacement. The first runs also exposed missing tests
+of table ends, first causes, trigger marks, binding and reader guards,
+spent ancestor budgets, note spans and the initial quote offset.
+
+[observed] The 0b618a2e6 merge added event functions. On 91ed8193,
+joining controls, embed and events passed the listener, embed and
+controls checks. All-group assembly failed with duplicate NumWidth,
+including in a run that excluded controls. The two copies in edits
+and modes use the same fields. See NOTES.md.
