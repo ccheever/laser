@@ -8,6 +8,18 @@ def install(src):
     s=path.read_text()
     s=s[:s.index('fn material_text(')]+(here/'material.rs').read_text()+s[s.index('pub(super) fn report('):]
     s=s.replace('#[cfg(any(not(exact_baked_shaders), test))]\nuse exact_game_core::data::{self, Replaced};','')
+    for moving in (False,True):
+        start=s.index('pub(super) mod animated {') if moving else 0
+        a=s.index('assert!(',s.index('let mut s = a.assets.0.borrow_mut();',start))
+        end=s.index('pub(in crate::producer::models) fn draw' if moving else 'pub(super) fn draw',a)
+        motion=s[s.index('let motion = a.motion.motion();',a):s.index('for kind in 0..4',a)] if moving else 'let mut pipeline=|p|r.pipeline(p);'
+        body=(here/'register.rs').read_text().replace('MOTION',motion).replace('MOVING',str(moving).lower())
+        body=body.replace('SOCKETS','a.motion.animation().borrow().sockets()' if moving else 'false')
+        body=body.replace('SELECTION','r.records_selection()' if moving else 'false')
+        body=body.replace('SHAPES','' if moving else 'solids.shape_order.models(&mut s,r);')
+        s=s[:a]+body+s[end:]
+    a=s.index('    for (i, &count)',s.index('fn register_pools('))
+    s=s[:a]+(here/'pools.rs').read_text()+s[s.index('\n}',a)+2:]
     path.write_text(s)
     return ['model_draw.rs']
 

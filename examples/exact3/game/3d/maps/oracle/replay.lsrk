@@ -29,3 +29,73 @@ pub fn test_g3_map_bounds() -> bool:
 	if g3_map_vertices(src: b"\nfn lit_det@vertex\nfn lit_vertex", used: 0, edit dst: dst.as_mut_slice(), edit a: a.as_mut_slice(), edit c: c.as_mut_slice())!=GD_NONE: return false
 	if g3_map_vertices(src: b"\nfn lit_det", used: 0, edit dst: dst.as_mut_slice(), edit a: a.as_mut_slice(), edit c: c.as_mut_slice())!=GD_NONE: return false
 	return g3_map_vertices(src: b"@vertex\nfn lit_vertex", used: 0, edit dst: dst.as_mut_slice(), edit a: a.as_mut_slice(), edit c: c.as_mut_slice())==GD_NONE
+
+@export_abi
+pub fn test_g3_draw_registration() -> bool:
+	facets fuel
+	var at: FixedArray[u32,6]=fixed_new()
+	for i in 0..<4:
+		let b=G3_MAP_REGISTER.tail(796*i)
+		let shadows=i%2==1
+		let sockets=i>=2
+		if not g3_model_draw_table(shadows:, edit at: at.as_mut_slice()): return false
+		for j in 0..<6:
+			if at[j]!=b.read_u32_le(4*j): return false
+		let n=b.read_u32_le(24)
+		for step in 0..<n:
+			let q=g3_model_draw_register(shadows:, sockets:, step:)
+			let x=28+step*16
+			if q.serial!=as_u64(step) or q.op!=b.read_u32_le(x) or q.target!=b.read_u32_le(x+4): return false
+			if q.first!=b.read_u32_le(x+8) or q.count!=b.read_u32_le(x+12): return false
+		if g3_model_draw_register(shadows:, sockets:, step: n).op!=0: return false
+	return true
+
+@export_abi
+pub fn test_g3_draw_placeholders() -> bool:
+	facets fuel
+	var v: FixedArray[u32,216]=fixed_new()
+	var ix: FixedArray[u32,72]=fixed_new()
+	for i in 0..<216: v[i]=198
+	if not g3_model_draw_cube(edit vertices: v.as_mut_slice(), edit indices: ix.as_mut_slice()): return false
+	for i in 0..<216:
+		if v[i]!=G3_MAP_CUBE.read_u32_le(4*i): return false
+	for j in 0..<72:
+		if ix[j]!=G3_MAP_CUBE.read_u32_le(864+4*j): return false
+	return true
+
+@export_abi
+pub fn test_g3_draw_pools() -> bool:
+	facets fuel
+	for t in 0..<8:
+		let b=G3_MAP_POOLS.tail(t*208)
+		for i in 0..<8:
+			let q=g3_model_draw_pool(i:, layers: t%2, enc: t/2, anisotropy: 7)
+			let j=i*20
+			if q.serial!=as_u64(b.read_u32_le(j)) or q.generation!=b.read_u32_le(j+4): return false
+			if q.target!=b.read_u32_le(j+8) or q.first!=b.read_u32_le(j+12) or q.count!=b.read_u32_le(j+16): return false
+			if i>=6:
+				if q.op!=3: return false
+			else:
+				if q.offset!=as_u64(b.read_u32_le(160+8*i)) or q.op!=2-t%2: return false
+	return true
+
+@export_abi
+pub fn test_g3_draw_begin() -> bool:
+	facets fuel
+	for i in 0..<16:
+		let q=g3_model_draw_begin(registered: i>=8, moving: (i&4)!=0, selection: (i&2)!=0, sockets: i%2!=0)
+		if i>=8:
+			if q!=GD_NONE: return false
+		else if i<6:
+			if q!=0: return false
+		else if q!=i-5: return false
+	let cap=g3_model_draw_capacity(vertices: 125, indices: 0x7fffffff, parts: 44)
+	if cap.op!=1 or cap.first!=125 or cap.count!=0xfffffffe or cap.target!=44: return false
+	if g3_model_draw_capacity(vertices: 1, indices: 0x80000000, parts: 2).op!=0: return false
+	if g3_model_draw_pool(i: 8, layers: 1, enc: 0, anisotropy: 4).op!=0: return false
+	if g3_model_draw_pool(i: 0, layers: 257, enc: 0, anisotropy: 4).op!=0: return false
+	var tiny: FixedArray[u32,5]=fixed_new()
+	var small: FixedArray[u32,71]=fixed_new()
+	if g3_model_draw_table(shadows: false, edit at: tiny.as_mut_slice()): return false
+	if g3_model_draw_cube(edit vertices: tiny.as_mut_slice(), edit indices: small.as_mut_slice()): return false
+	return true

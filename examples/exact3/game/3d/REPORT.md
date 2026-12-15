@@ -1056,3 +1056,21 @@ The debug material overlay passed 19 tests. Sixteen used the K shader.
 Two sampling cases use GPU commands directly and the compressed
 sampling case was selected by a substring. Those three supplied no
 model shader evidence.
+
+## Model pipeline registration
+
+At 10:45 the isolated gate passed six batches and detected 53 edits.
+The native and wasm builds each recorded 321 approvals and 143
+residual checks. All 340 native early returns failed as required.
+The captured registrar used the original animated registration loops
+with shadow and socket options independently toggled. Its pipeline
+order, slots and flags matched. The six layer arrays and two samplers
+matched across eight encoding and layer combinations. The 216 words
+of cube data and 72 indices matched in both windings.
+
+All 19 selected native cases passed at 10:49. The same 16 shader
+cases reached the new registration calls and 12 requested capacity
+for a model. The first standalone compilation caught a read-only
+second slice. A replay-only call to the white block provider also
+fell outside the production dependency closure. White bytes remain
+covered by models, with the array choice and format covered here.
