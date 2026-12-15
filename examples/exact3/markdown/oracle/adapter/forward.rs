@@ -150,13 +150,6 @@ impl<'a> Read<'a> {
             poster: self.text(),
         }
     }
-    fn strings(&mut self) -> Vec<String> {
-        let mut v = vec![];
-        while !self.eat(";") {
-            v.push(self.text())
-        }
-        v
-    }
     fn role(&mut self) -> AtomRole {
         match self.n() {
             0 => AtomRole::Button,
@@ -390,40 +383,51 @@ fn segs(s: &str, n: usize, op: u32) -> Vec<Segment<'_>> {
     let result = call(op, s, Range::caret(n.try_into().unwrap_or(u32::MAX)), "");
     let mut d = Read(&result);
     let mut v = vec![];
-    let borrow = |x: String| {
-        let i = s.find(&x).unwrap();
-        &s[i..i + x.len()]
+    let borrow = |d: &mut Read| {
+        let start = d.n() as usize;
+        &s[start..start + d.n() as usize]
+    };
+    let target = |d: &mut Read| {
+        if d.eat("4294967295:") {
+            Cow::Owned(d.text())
+        } else {
+            Cow::Borrowed(borrow(d))
+        }
     };
     while !d.0.is_empty() {
         v.push(match d.take(1) {
-            "T" => Segment::Text(borrow(d.text())),
+            "T" => Segment::Text(borrow(&mut d)),
             "I" => Segment::Image {
-                caption: borrow(d.text()),
-                src: Cow::Owned(d.text()),
+                caption: borrow(&mut d),
+                src: target(&mut d),
             },
             "V" => Segment::Video {
-                caption: borrow(d.text()),
-                src: Cow::Owned(d.text()),
+                caption: borrow(&mut d),
+                src: target(&mut d),
             },
             "E" => Segment::Embed {
-                caption: borrow(d.text()),
+                caption: borrow(&mut d),
                 embed: d.embed(),
             },
             "A" => {
                 let mut rows = vec![];
                 while !d.eat(";") {
-                    rows.push(d.strings().into_iter().map(borrow).collect())
+                    let mut row = vec![];
+                    while !d.eat(";") {
+                        row.push(borrow(&mut d))
+                    }
+                    rows.push(row)
                 }
                 Segment::Table { rows }
             }
             "F" => Segment::Fence {
-                lang: borrow(d.text()),
-                body: borrow(d.text()),
+                lang: borrow(&mut d),
+                body: borrow(&mut d),
                 closed: d.n() != 0,
             },
             "W" => Segment::Widget {
-                kind: borrow(d.text()),
-                body: borrow(d.text()),
+                kind: borrow(&mut d),
+                body: borrow(&mut d),
                 closed: d.n() != 0,
             },
             _ => unreachable!(),
@@ -616,7 +620,7 @@ pub mod wire {
         configured(8, s, r, a)
     }
     pub fn edit(s: &str, r: Range, n: &str, a: &str) -> String {
-        call(9, s, r, &format!("{n}\0{a}"))
+        call(9, s, r, &format!("{}:{n}{a}", n.len()))
     }
     pub fn styled(v: &Styled) -> String {
         use ParagraphKind as P;

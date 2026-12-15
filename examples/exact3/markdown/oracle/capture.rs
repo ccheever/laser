@@ -159,6 +159,17 @@ fn segments_with_fences(s: &str, n: usize) -> Vec<Segment<'_>> {
     segs(s, n, true)
 }
 fn segs(s: &str, n: usize, split: bool) -> Vec<Segment<'_>> {
+    let borrow = |o: &mut String, x: &str| {
+        val(
+            o,
+            if x.is_empty() {
+                0
+            } else {
+                x.as_ptr() as usize - s.as_ptr() as usize
+            },
+        );
+        val(o, x.len());
+    };
     let v = if split {
         stock::segments_with_fences(s, n)
     } else {
@@ -169,7 +180,7 @@ fn segs(s: &str, n: usize, split: bool) -> Vec<Segment<'_>> {
         match x {
             Segment::Text(t) => {
                 o.push('T');
-                txt(&mut o, t)
+                borrow(&mut o, t)
             }
             Segment::Image { caption, src } | Segment::Video { caption, src } => {
                 o.push(if matches!(x, Segment::Image { .. }) {
@@ -177,19 +188,25 @@ fn segs(s: &str, n: usize, split: bool) -> Vec<Segment<'_>> {
                 } else {
                     'V'
                 });
-                txt(&mut o, caption);
-                txt(&mut o, src)
+                borrow(&mut o, caption);
+                match src {
+                    std::borrow::Cow::Borrowed(x) => borrow(&mut o, x),
+                    std::borrow::Cow::Owned(x) => {
+                        val(&mut o, u32::MAX);
+                        txt(&mut o, x)
+                    }
+                }
             }
             Segment::Embed { caption, embed } => {
                 o.push('E');
-                txt(&mut o, caption);
+                borrow(&mut o, caption);
                 put_embed(&mut o, embed)
             }
             Segment::Table { rows } => {
                 o.push('A');
                 for row in rows {
                     for t in row {
-                        txt(&mut o, t)
+                        borrow(&mut o, t)
                     }
                     o.push(';')
                 }
@@ -206,8 +223,8 @@ fn segs(s: &str, n: usize, split: bool) -> Vec<Segment<'_>> {
                 } else {
                     'W'
                 });
-                txt(&mut o, lang);
-                txt(&mut o, body);
+                borrow(&mut o, lang);
+                borrow(&mut o, body);
                 val(&mut o, *closed as u8)
             }
         }
@@ -328,7 +345,14 @@ mod wire {
     }
     pub fn edit(s: &str, r: Range, n: &str, a: &str) -> String {
         let o = stock::wire::edit(s, r, n, a);
-        log_case(9, s, r, &format!("{n}\0{a}"), &Atoms::default(), &o);
+        log_case(
+            9,
+            s,
+            r,
+            &format!("{}:{n}{a}", n.len()),
+            &Atoms::default(),
+            &o,
+        );
         o
     }
 }
@@ -532,5 +556,24 @@ fn value_boundaries() {
         r#"[{"name":"x","prefix":"@"},]"#,
     ] {
         parse(k, "[]");
+    }
+}
+
+#[test]
+fn segment_borrows() {
+    for s in [
+        "aaa\n\n~~~widget json\naaa\n~~~\n\naaa",
+        "![aaa](aaa)\n\n![aaa](<a\\(b\\)>)\n\n![aaa](aaa)",
+        "| a | a |\n|---|---|\n| a | a |",
+    ] {
+        segments(s, 1);
+        segments_with_fences(s, 0);
+    }
+}
+
+#[test]
+fn literal_command_inputs() {
+    for n in ["bold\0link", "link", "heading", "toggleTask", "outdent"] {
+        wire::edit("  - [ ] a", Range::new(8, 9), n, "a\0b");
     }
 }
