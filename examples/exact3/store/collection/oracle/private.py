@@ -39,3 +39,5 @@ use super::vector;
     (ex/'private.inc').write_text(text+open('oracle/private.rs').read()+code+decision)
     changes=open('oracle/diff.rs').read().replace('/*diff*/',section('window/change','pub(super) fn diff')).replace('/*packet*/',open('oracle/adapter/packet.rs').read())
     with (ex/'private.inc').open('a') as f: f.write(changes)
+    (ex/'tickets.inc').write_text(section('tickets','use crate::coverage','#[cfg(test)]')+open('oracle/tickets.rs').read())
+    (ex/'covers.inc').write_text('impl SpanKeys {'+section('coverage','    pub(crate) fn covers','fn prefix_key'))

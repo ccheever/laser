@@ -30,9 +30,11 @@ mod jobs {
 }
 mod coverage {
     pub(crate) use super::private::split_version;
+    pub(crate) use super::{spans::Spans, SpanKeys};
 }
 fn main() {
     commands();
+    tickets::cases();
     private::changes();
     private::more();
     private::decisions();
@@ -200,7 +202,7 @@ fn start(prior: Option<cp::Checkpoint>, next: &mut cp::Checkpoint, ack: bool) ->
 }
 
 #[derive(Clone)]
-struct SpanKeys {
+pub(crate) struct SpanKeys {
     prefix: Vec<u8>,
     lo: Vec<u8>,
     hi: Vec<u8>,
@@ -425,4 +427,11 @@ fn commands() {
             }
         }
     }
+}
+fn invariant(s: &str) -> ! {
+    panic!("{s}")
+}
+include!("covers.inc");
+mod tickets {
+    include!("tickets.inc");
 }

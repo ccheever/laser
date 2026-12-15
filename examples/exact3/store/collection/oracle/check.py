@@ -38,8 +38,14 @@ def literal(b):
     return 'b"'+''.join('\\x%02x'%v for v in b)+'"'
 
 ex=workspace(stock)
-src='\n'.join(Path(f+'.lsrk').read_text() for f in 'vendor/base/002/digest vendor/collection-api/lib vendor/collection-api/digest storage layout checkpoint vendor/base/002/text coverage window_run origin_records served_page space job engine reclaim window window_read window_origin origin pages window_change'.split())
+src='\n'.join(Path(f+'.lsrk').read_text() for f in 'vendor/base/003/digest vendor/collection-api/lib vendor/collection-api/digest storage layout checkpoint vendor/base/003/text vendor/base/003/radix coverage window_run origin_records served_page space job engine reclaim window window_read window_origin origin pages window_change tickets'.split())
 module=s/'col.lsrk'
+def check_names(code):
+    names=re.findall(r'^(?:pub )?(?:fn|const|record|owner|sum) (\w+)',code,re.M)
+    assert len(names)==len(set(names)),[name for name in names if names.count(name)>1]
+    helpers=set(re.findall(r'\b((?:col|base|ca)_\w+)\(', code))
+    assert not helpers-set(names),helpers-set(names)
+check_names(src)
 module.write_text(src)
 run(laser,'build',module,'--release','--lean','--target=native64','--emit-abi',s/'native','--static-lib',s/'native/libcol.a',log='native.log')
 if sys.argv[1:]==['bench']:
@@ -56,6 +62,7 @@ for target in ['native64','wasm32']:
     lean[target]=dict(approved=a,residual=j['lean_total_sites']-a,functions=j['total_fns'])
 spans=Path('types.lsrk').read_text()+Path('bytes.lsrk').read_text()+Path('spans.lsrk').read_text()
 owner=s/'spans.lsrk'
+check_names(spans)
 owner.write_text(spans)
 run(laser,'build',owner,'--owner','ColSpans','--release','--lean','--emit-abi',s/'native','--static-lib',s/'native/libspans.a')
 j=json.loads(run(laser,'verify',owner,'--lean','--json'))
@@ -64,6 +71,7 @@ a=j['lean_approved_sites']
 lean['spans_native']=dict(approved=a,residual=j['lean_total_sites']-a,functions=j['total_fns'])
 writes='\n'.join(Path(f+'.lsrk').read_text() for f in 'vendor/api/types vendor/api/utf8 vendor/api/bytes vendor/api/api types bytes point'.split())
 wsrc=s/'writes.lsrk'
+check_names(writes)
 wsrc.write_text(writes)
 run(laser,'build',wsrc,'--owner','ColWrites','--release','--lean','--emit-abi',s/'native','--static-lib',s/'native/libwrites.a')
 j=json.loads(run(laser,'verify',wsrc,'--lean','--json'))
@@ -119,6 +127,7 @@ pub fn test_col_{name}() -> bool:
 	return at==data.len
 '''
 replay=s/'replay.lsrk'
+check_names(src+test)
 replay.write_text(src+test)
 run(laser,'test',replay,'--target=native64',log='test.log')
 print((s/'test.log').read_text()[-400:])
@@ -137,12 +146,19 @@ seeds.extend([('version>=generation or displaced','version>generation or displac
 seeds.extend([('if seq<=head:', 'if seq<head:'),('if needs_strict and not strict','if needs_strict and strict'),('if completion==1 or owed','if completion==1 and owed'),('if completion==2: flags','if completion==1: flags'),('complete or steps==9','complete and steps==9'),('if reply==1 and not pressured','if reply==1 and pressured'),('if plan[0]!=0 or','if plan[0]==0 or'),('if prefix>plan[4]', 'if prefix<plan[4]'),('if found[0]>version','if found[0]>=version')])
 seeds.extend([('repaired or base==prior','repaired and base==prior'),('if superseded and not refresh','if superseded and refresh'),('return a>0 and b>0','return a>=0 and b>0'),('dst[family.len]=0','dst[family.len]=1'),('count>=limit: return false','count>limit: return false'),('id!=bound: return 1','id==bound: return 1'),('at: 16)==counter','at: 16)!=counter'),('count<1 or count>8','count<1 or count>7'),('a: at,b: hi)<0','a: at,b: hi)<=0'),('stamp<=capture and','stamp<capture and')])
 seeds.extend([('tag: 1,index: j','tag: 2,index: j'),('tag: u32=2','tag: u32=1'),('tag=3','tag=2'),('tag: 4,index: i','tag: 1,index: i')])
+seeds.extend([('if count>=64: return 2','if count>=63: return 2'),('nonce+=1','nonce+=2'),
+    ('before: not forward','before: forward'),('a: start,b: hi)<0','a: start,b: hi)<=0'),
+    ('at: i+16)!=grant','at: i+16)==grant'),('at: i+16)==which','at: i+16)!=which'),
+    ('if stamp<=col_u64(src: data,at: p+4)','if stamp>=col_u64(src: data,at: p+4)'),
+    ('if newer!=0: return newer>capture','if newer!=0: return newer>=capture'),
+    ('at: p+4)>col_ticket_oldest','at: p+4)>=col_ticket_oldest'),
+    ('if stamp>col_ticket_oldest','if stamp<col_ticket_oldest')])
 # Compile independent copies of the changed definitions and their callers
 # together. Each copy must fail its own named test on the real vectors.
 targets=('key key key key read start start start start start start rank declaration digest '
     'cover cover trim trim shape origin paged paged bounds space slice slice slice '
     'job job job job delivery delivery committed committed reclaim reclaim reclaim reclaim cut '
-    'credit credit near projection projection origin_edit origin_edit origin_edit page_rules page_rules diff diff diff diff').split()
+    'credit credit near projection projection origin_edit origin_edit origin_edit page_rules page_rules diff diff diff diff').split()+['ticket']*10
 assert len(targets)==len(seeds)
 decls=list(re.finditer(r'^(?:@export_abi\n)?(?:(?:pub )?fn |const )(\w+)',src+test,re.M))
 blocks={m[1]:(src+test)[m.start():decls[i+1].start() if i+1<len(decls) else None] for i,m in enumerate(decls)}

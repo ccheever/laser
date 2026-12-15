@@ -142,3 +142,26 @@ fixture. 35 pairs compare the full edit order and row references.
 2,783 vectors, 63 mutations, 313 + 16 integrated passes. The first
 combined build confused two helpers named col_change and reported
 an output mode error on a job decoder call. Renamed the edit writer.
+
+### Ticket history and dependency refresh
+
+The live grant list, retirement journal, capture limit, global nonce,
+binary-searched stamp index, cancellation and publication are K.
+The private history test exercises the K index using test-only snapshots.
+Five Rust traces include maximum stamp retention, cancellation order,
+overlap, grant mismatch, clear, protection boundaries and the 65th ticket.
+The replay uses a fixed identical token for the common ticket payload
+and sends nonce and grant separately. Integrated tests use actual Wire.
+Retirements are scanned per live ticket and pruning may visit all stamps.
+The original tree can prune a short prefix more cheaply. Debug visits
+count logical probes, not key comparisons or scans during compaction.
+
+The combined Wasm harness initially failed with
+`wasm32 Lean certify gate failed (1037/1787 sites Lean-certified)`.
+Verification named col_case_ticket and its caller. A separate one-command
+function passed without a weaker check. 2,788 vectors, 73 rejected mutations,
+313 + 16 integrated passes. All collection-api sources were refreshed from
+the coordinator merge and base moved to 003 text, digest and radix.
+The joined builds now check for duplicate declarations and absent helper
+definitions. Native record imports cannot replace joins containing arena
+functions or the single-file portable build.

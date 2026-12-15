@@ -205,3 +205,4 @@ path="lib.rs"
     change=p/'window/change.rs'
     change.write_text(change.read_text().split('pub(super) fn diff')[0]+
         Path('oracle/adapter/packet.rs').read_text()+Path('oracle/adapter/diff.rs').read_text())
+    shutil.copyfile('oracle/adapter/tickets.rs',p/'tickets.rs')
