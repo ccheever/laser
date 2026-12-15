@@ -6,3 +6,5 @@ shapes.lsrk	r[3] r[4] r[5] zero stores redirected within 3..5	All three header w
 remote_runtime.lsrk	id>s[2] to id>=s[2]	The extra assignment leaves the closed generation identical.
 json.lsrk	23 n<0 to n<=0	For finite values base_display returns a nonempty numeral or -1. Zero bytes cannot be a successful number.
 json.lsrk	115 c.p!=start to true	The required nodeIdx and parentIdx precede placeholder. On a short buffer the sticky error prevents all further writes.
+chart.lsrk	200 d.h<radius to <=	The dimensions are positive finite and on equality the replacement writes exactly the old radius.
+chart.lsrk	209 y<=0.0 to <0.0	For either signed zero the positive denominator gives a zero sweep. The following sweep cutoff skips it with no side effects.
