@@ -47,6 +47,8 @@ p.write_text(code[:lo]+"""
 """+code[hi:])
 from adapter.rows import overlay as overlay_rows
 overlay_rows(src)
+from adapter.owed import overlay as overlay_owed
+overlay_owed(src)
 for f in (ws/"game/physics").rglob("*.rs"):
     if "tests" in f.parts or f.name.endswith("_tests.rs"):
         assert f.read_bytes()==(original/f.relative_to(ws)).read_bytes()

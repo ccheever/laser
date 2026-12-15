@@ -183,3 +183,30 @@ fn pc_retain_test(keys: Slice[u8], d, id, budget: u32, expected: u64) -> bool:
 	for i in 0..<n: x[i]=as_u64(keys.read_u32_le(i*4))
 	let src=x.as_slice()
 	return pc_retain(keys: src.take(n), distance: d, collider: as_u64(id), budget:)==expected
+
+fn pc_owed_test(src: Slice[u8], code, at, pos: u32, saved: Slice[u8], header: u32, retained: u64) -> bool:
+	facets no_gc, fuel
+	var ids: FixedArray[u32, 16]=fixed_new()
+	var buf: FixedArray[u8, 80]=fixed_new()
+	let o=pc_read_saved(src:, edit ids: ids.as_mut_slice())
+	if o.code!=code or o.at!=at or o.pos!=pos: return false
+	if o.code!=0: return true
+	if pc_retained(header:, edited: o.edited, targeted: o.targeted)!=retained: return false
+	let raw=ids.as_slice()
+	let rest=raw.tail(o.edited)
+	let n=pc_save(fresh: o.fresh, edited: raw.take(o.edited), targeted: rest.take(o.targeted), edit dst: buf.as_mut_slice())
+	if n!=saved.len: return false
+	for i in 0..<n:
+		if buf[i]!=saved[i]: return false
+	return true
+
+fn pc_work_test(amount, a, b, reset: u64) -> bool:
+	var x=pc_work_empty()
+	var y=pc_work_empty()
+	var z=x
+	z.active_gathers+=amount
+	if not pc_work_bump(debug: true, value: z, edit cell: x): return false
+	let first=pc_work_take(debug: true, edit cell: x)
+	let other=pc_work_take(debug: true, edit cell: y)
+	let last=pc_work_take(debug: true, edit cell: x)
+	return first.active_gathers==a and other.active_gathers==b and last.active_gathers==reset

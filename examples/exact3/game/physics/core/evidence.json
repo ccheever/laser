@@ -324,6 +324,31 @@
       "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
     },
     {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
       "command": "python3 /Users/ccheever/k-port/lanes/game-physics-core/laser/examples/exact3/game/physics/core/oracle/traces.py",
       "exit": 0,
       "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
@@ -334,20 +359,20 @@
       "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
     }
   ],
-  "source_sha256": "039264dc13d7055bd77b02e6b861af79db0ff5eab4ba0c488e9f3d590746366c",
+  "source_sha256": "5a0d24e213efd04dd13f37380a94004605fc282c558b78da7c982de63fcd9692",
   "native64": {
-    "lean_total_sites": 904,
-    "lean_approved_sites": 635,
-    "residual": 269
+    "lean_total_sites": 942,
+    "lean_approved_sites": 662,
+    "residual": 280
   },
   "wasm32": {
-    "lean_total_sites": 904,
-    "lean_approved_sites": 635,
-    "residual": 269
+    "lean_total_sites": 942,
+    "lean_approved_sites": 662,
+    "residual": 280
   },
-  "vectors": 1764,
-  "three_arm_passed": 1764,
-  "wasm_passed": 1764,
+  "vectors": 1842,
+  "three_arm_passed": 1842,
+  "wasm_passed": 1842,
   "mutations": [
     [
       "required>as_u64(limit)",
@@ -666,6 +691,36 @@
       "if lo>budget:",
       "retain_test",
       13
+    ],
+    [
+      "if debug: cell=value",
+      "if not debug: cell=value",
+      "work_test",
+      1
+    ],
+    [
+      "if r.code==0: r.code=4",
+      "if r.code==0: r.code=3",
+      "owed_test",
+      2
+    ],
+    [
+      "if i>=result.edited: off=9",
+      "if i>result.edited: off=9",
+      "owed_test",
+      4
+    ],
+    [
+      "if fresh: dst[0]=1",
+      "if fresh: dst[0]=0",
+      "owed_test",
+      4
+    ],
+    [
+      "as_u64(header)+%4",
+      "as_u64(header)+%8",
+      "owed_test",
+      4
     ]
   ],
   "integration": {

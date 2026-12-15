@@ -12,3 +12,8 @@ boundary.lsrk
 state.lsrk
 query/geometry.lsrk
 query/request.lsrk
+vendor/game/data/types.lsrk
+vendor/game/data/text.lsrk
+vendor/game/data/codec.lsrk
+work.lsrk
+owed.lsrk

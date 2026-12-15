@@ -105,3 +105,19 @@ record PcQuery:
 	max_distance: f32
 	shape: u32
 	pose: GMPose
+
+record PcOwed:
+	fresh: bool
+	edited: u32
+	targeted: u32
+	pos: u32
+	code: u32
+	at: u32
+
+record PcBoundary:
+	initialised: bool
+	reopened: bool
+	invalidate: bool
+	reopen: bool
+	owe: bool
+	clear: bool

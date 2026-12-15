@@ -113,3 +113,13 @@ and distances, planar flattening, boxes of dimension 0 through 3, bounds
 and final hits. Thirty-five list operations cover budgets including zero,
 signed zeros and tied hits. Mutating the slack initially touched an
 unrelated equal literal. The final mutation anchors the expression.
+
+### Edit debts and sessions
+The vendored game/data reader, count checks and canonical writer are
+joined by dependency. The K preflight records exactly how much the
+Rust reader consumed, including its cursor on failure. Truncated counts
+and partial u32s differ. One empty checkpoint costs zero even though
+retained() includes the supplied native header. Owed vectors cover 77
+valid or malformed prefixes and trailing data. Session counters use
+exclusive K record updates across the optional debug callback. Boundary
+actions remain dependent on World and the tier's mark reader.

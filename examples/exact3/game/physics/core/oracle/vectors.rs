@@ -1,3 +1,4 @@
+mod owed;
 mod request;
 mod geometry;
 mod rows;
@@ -21,7 +22,7 @@ include!(concat!(env!("S"),"/fixtures.rs"));
 fn main(){
     math_cases();
     geometry::cases();request::cases();
-    rows::cases();
+    rows::cases();owed::cases();
     wide::cases();
     batches();
     lanes_cases();
