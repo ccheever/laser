@@ -2,23 +2,63 @@
   "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
-  "failures": [],
+  "failures": [
+    "Integrated suite incomplete or failing. See rung3."
+  ],
   "rung1": {
     "commands": [
       "rustc --version",
       "python3 ../../base/refresh.py vendor/base",
-      "$LASER verify $TMPDIR/webdata.lsrk --target=native64 --lean --json",
-      "$LASER build $TMPDIR/webdata.lsrk --release --lean --static-lib $TMPDIR/libwebdata.a --emit-abi $TMPDIR",
-      "$LASER verify $TMPDIR/webdata.lsrk --target=wasm32 --lean --json",
-      "$LASER build $TMPDIR/webdata.lsrk --release --lean --target=wasm32 -o $TMPDIR/webdata.wasm"
+      "$LASER verify $TMPDIR/production/webdata.lsrk --target=native64 --lean --json",
+      "$LASER build $TMPDIR/production/webdata.lsrk --release --lean --static-lib $TMPDIR/libwebdata.a --emit-abi $TMPDIR",
+      "$LASER verify $TMPDIR/production/webdata.lsrk --target=wasm32 --lean --json",
+      "$LASER build $TMPDIR/production/webdata.lsrk --release --lean --target=wasm32 -o $TMPDIR/webdata.wasm"
     ],
+    "sources": [
+      "facts/vendor/base/006/text.lsrk",
+      "facts/vendor/plan/types.lsrk",
+      "facts/vendor/plan/entry.lsrk",
+      "facts/vendor/plan/reader.lsrk",
+      "facts/vendor/plan/writer.lsrk",
+      "facts/vendor/plan/code/layout.lsrk",
+      "facts/vendor/plan/code/decode.lsrk",
+      "facts/vendor/plan/values/slots.lsrk",
+      "facts/vendor/plan/values/scalar.lsrk",
+      "facts/vendor/plan/values/shared.lsrk",
+      "facts/vendor/plan/values/text.lsrk",
+      "facts/vendor/plan/values/value.lsrk",
+      "facts/baked_arms.lsrk",
+      "data/vendor/base/fields.lsrk",
+      "data/vendor/base/radix.lsrk",
+      "data/vendor/base/number.lsrk",
+      "data/vendor/base/pull.lsrk",
+      "data/vendor/base/json.lsrk",
+      "data/vendor/plan/sources.lsrk",
+      "data/count.lsrk",
+      "data/entry.lsrk",
+      "data/evaluate.lsrk",
+      "data/fold.lsrk",
+      "data/types_check.lsrk",
+      "data/protocol.lsrk",
+      "data/esm.lsrk",
+      "data/wire.lsrk",
+      "data/runtime.lsrk",
+      "data/arguments.lsrk",
+      "data/assets.lsrk",
+      "data/selection.lsrk"
+    ],
+    "sha256": {
+      "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+      "types.lsrk": "c82d3a0e6779e812da2435a622b517ecb7e20b72a37228e659cbd14056fe8f6a",
+      "webjoined.lsrk": "6ababd3ae52a40e85de984751dafd368ee3829b7458261fd81323660e078fe8d"
+    },
     "native64": {
-      "approved": 83,
-      "residual": 64
+      "approved": 1445,
+      "residual": 757
     },
     "wasm32": {
-      "approved": 83,
-      "residual": 64
+      "approved": 1445,
+      "residual": 757
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -27,25 +67,1127 @@
       "rustc --edition=2021 -O oracle/count.rs -o $TMPDIR/oracle -L $TMPDIR -lstatic=webdata",
       "$TMPDIR/oracle",
       "$TMPDIR/oracle fuzz",
-      "$LASER test $TMPDIR/replay.lsrk --json",
-      "$LASER test $TMPDIR/replay.lsrk --json",
-      "$LASER test $TMPDIR/replay.lsrk --json",
-      "$LASER test $TMPDIR/replay.lsrk --json",
-      "$LASER test $TMPDIR/replay.lsrk --json"
+      "$LASER test $TMPDIR/production/replay.lsrk --json",
+      "$LASER build $TMPDIR/production/replay.lsrk --release --lean --target=wasm32 -o $TMPDIR/replay.wasm",
+      "node oracle/wasm.mjs $TMPDIR/replay.wasm 197",
+      "$LASER test $TMPDIR/fault.lsrk --json",
+      "$LASER test $TMPDIR/fault.lsrk --json",
+      "$LASER test $TMPDIR/fault.lsrk --json",
+      "$LASER test $TMPDIR/fault.lsrk --json",
+      "python3 -B oracle/harvest.py",
+      "python3 -B oracle/audit.py"
     ],
     "count_vectors": 46,
     "generated_per_count_function": 1000000,
-    "passed": 47,
+    "passed": 197,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
+    "wasm32": {
+      "passed": 197,
+      "bytes": 350022
+    },
     "refused": [
       "canonical",
       "max unit",
       "unit visits",
       "query limit"
-    ]
+    ],
+    "harvest": {
+      "entry.jsonl": 11,
+      "esm.jsonl": 92,
+      "args.jsonl": 27
+    },
+    "mutations": {
+      "arguments.lsrk": {
+        "command": "kmutate arguments.lsrk --root . --seed 1 --max 8 --timeout 100 --run 'python3 -B oracle/mutate.py arguments.lsrk' --out '$TMPDIR/audit/arguments.tsv'",
+        "exit": 0,
+        "attempts": 8,
+        "rows": [
+          {
+            "file": "arguments.lsrk",
+            "line": "16",
+            "class": "1",
+            "was": "index==PLAN_NONE",
+            "became": "true",
+            "result": "refused",
+            "seconds": "14",
+            "source": "if index==PLAN_NONE: return web_data_emit(edit dst:, at:, part: b\"v\")"
+          },
+          {
+            "file": "arguments.lsrk",
+            "line": "29",
+            "class": "1",
+            "was": "index>=types.len/3",
+            "became": "false",
+            "result": "refused",
+            "seconds": "22",
+            "source": "if index>=types.len/3: return 3"
+          },
+          {
+            "file": "arguments.lsrk",
+            "line": "32",
+            "class": "1",
+            "was": "copy",
+            "became": "false",
+            "result": "refused",
+            "seconds": "6",
+            "source": "if copy: return 0"
+          },
+          {
+            "file": "arguments.lsrk",
+            "line": "35",
+            "class": "1",
+            "was": "and",
+            "became": "or",
+            "result": "refused",
+            "seconds": "25",
+            "source": "if tag!=1 and tag!=2: return 3"
+          },
+          {
+            "file": "arguments.lsrk",
+            "line": "73",
+            "class": "1",
+            "was": "tag==3",
+            "became": "false",
+            "result": "refused",
+            "seconds": "6",
+            "source": "if tag==3:"
+          },
+          {
+            "file": "arguments.lsrk",
+            "line": "100",
+            "class": "1",
+            "was": "tag==1",
+            "became": "false",
+            "result": "refused",
+            "seconds": "19",
+            "source": "if tag==1:"
+          },
+          {
+            "file": "arguments.lsrk",
+            "line": "107",
+            "class": "1",
+            "was": "tag!=0",
+            "became": "false",
+            "result": "refused",
+            "seconds": "5",
+            "source": "if tag!=0:"
+          },
+          {
+            "file": "arguments.lsrk",
+            "line": "122",
+            "class": "1",
+            "was": "tag==1",
+            "became": "false",
+            "result": "refused",
+            "seconds": "11",
+            "source": "if tag==1: p=web_data_emit(edit dst:, at: p, part: b\"(v=>v==null?null:\")"
+          }
+        ]
+      },
+      "assets.lsrk": {
+        "command": "kmutate assets.lsrk --root . --seed 1 --max 8 --timeout 100 --run 'python3 -B oracle/mutate.py assets.lsrk' --out '$TMPDIR/audit/assets.tsv'",
+        "exit": 0,
+        "attempts": 8,
+        "rows": [
+          {
+            "file": "assets.lsrk",
+            "line": "9",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "refused",
+            "seconds": "17",
+            "source": "if hash.len<12: return -1"
+          },
+          {
+            "file": "assets.lsrk",
+            "line": "14",
+            "class": "1",
+            "was": "n>store.len-at",
+            "became": "true",
+            "result": "refused",
+            "seconds": "6",
+            "source": "if n>store.len-at: return -3"
+          },
+          {
+            "file": "assets.lsrk",
+            "line": "18",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "refused",
+            "seconds": "1",
+            "source": "for j in 0..<8:"
+          },
+          {
+            "file": "assets.lsrk",
+            "line": "20",
+            "class": "1",
+            "was": "not bytes.push(as_u8(as_u64(n)>>shift))",
+            "became": "false",
+            "result": "refused",
+            "seconds": "8",
+            "source": "if not bytes.push(as_u8(as_u64(n)>>shift)): return -1"
+          },
+          {
+            "file": "assets.lsrk",
+            "line": "21",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "refused",
+            "seconds": "0",
+            "source": "for j in 0..<n:"
+          },
+          {
+            "file": "assets.lsrk",
+            "line": "24",
+            "class": "1",
+            "was": "!=",
+            "became": "==",
+            "result": "refused",
+            "seconds": "9",
+            "source": "if at!=store.len: return -3"
+          },
+          {
+            "file": "assets.lsrk",
+            "line": "38",
+            "class": "1",
+            "was": "not ((b>=48 and b<=57) or (b>=97 and b<=102))",
+            "became": "false",
+            "result": "refused",
+            "seconds": "4",
+            "source": "if not ((b>=48 and b<=57) or (b>=97 and b<=102)): return -3"
+          },
+          {
+            "file": "assets.lsrk",
+            "line": "38",
+            "class": "1",
+            "was": "<=",
+            "became": "<",
+            "result": "refused",
+            "seconds": "16",
+            "source": "if not ((b>=48 and b<=57) or (b>=97 and b<=102)): return -3"
+          }
+        ]
+      },
+      "count.lsrk": {
+        "command": "kmutate count.lsrk --root . --seed 1 --max 8 --timeout 100 --run 'python3 -B oracle/mutate.py count.lsrk' --out '$TMPDIR/audit/count.tsv'",
+        "exit": 0,
+        "attempts": 8,
+        "rows": [
+          {
+            "file": "count.lsrk",
+            "line": "34",
+            "class": "1",
+            "was": "end<=at or end-at<=suffix.len",
+            "became": "true",
+            "result": "refused",
+            "seconds": "4",
+            "source": "if end<=at or end-at<=suffix.len: return -1"
+          },
+          {
+            "file": "count.lsrk",
+            "line": "52",
+            "class": "1",
+            "was": "unit>65535",
+            "became": "true",
+            "result": "refused",
+            "seconds": "3",
+            "source": "if unit>65535: return 0xffffffffffffffff"
+          },
+          {
+            "file": "count.lsrk",
+            "line": "56",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "refused",
+            "seconds": "17",
+            "source": "while at<text.len:"
+          },
+          {
+            "file": "count.lsrk",
+            "line": "63",
+            "class": "1",
+            "was": "==",
+            "became": "!=",
+            "result": "refused",
+            "seconds": "6",
+            "source": "if ch==unit: matches+=1"
+          },
+          {
+            "file": "count.lsrk",
+            "line": "67",
+            "class": "1",
+            "was": "unit==55296+(pair>>10) or unit==56320+(pair&1023)",
+            "became": "true",
+            "result": "refused",
+            "seconds": "12",
+            "source": "if unit==55296+(pair>>10) or unit==56320+(pair&1023): matches+=1"
+          },
+          {
+            "file": "count.lsrk",
+            "line": "74",
+            "class": "1",
+            "was": "actual.len!=expected.len or not expected.eq_at(0,actual)",
+            "became": "true",
+            "result": "refused",
+            "seconds": "4",
+            "source": "if actual.len!=expected.len or not expected.eq_at(0,actual): return 1"
+          },
+          {
+            "file": "count.lsrk",
+            "line": "74",
+            "class": "1",
+            "was": "!=",
+            "became": "==",
+            "result": "refused",
+            "seconds": "4",
+            "source": "if actual.len!=expected.len or not expected.eq_at(0,actual): return 1"
+          },
+          {
+            "file": "count.lsrk",
+            "line": "74",
+            "class": "1",
+            "was": "actual.len!=expected.len or not expected.eq_at(0,actual)",
+            "became": "false",
+            "result": "refused",
+            "seconds": "7",
+            "source": "if actual.len!=expected.len or not expected.eq_at(0,actual): return 1"
+          }
+        ]
+      },
+      "entry.lsrk": {
+        "command": "kmutate entry.lsrk --root . --seed 1 --max 8 --timeout 100 --run 'python3 -B oracle/mutate.py entry.lsrk' --out '$TMPDIR/audit/entry.tsv'",
+        "exit": 0,
+        "attempts": 8,
+        "rows": [
+          {
+            "file": "entry.lsrk",
+            "line": "15",
+            "class": "1",
+            "was": "not",
+            "became": "(removed)",
+            "result": "refused",
+            "seconds": "12",
+            "source": "return not fetch and not module and base_validate(name)==as_u64(name.len) and not plan_host_owned_source(name)"
+          },
+          {
+            "file": "entry.lsrk",
+            "line": "53",
+            "class": "1",
+            "was": "or",
+            "became": "and",
+            "result": "refused",
+            "seconds": "3",
+            "source": "return index==0 or index==60 or index==25 or index==31 or index==32 or index==59 or (index>=42 and index<=44)"
+          },
+          {
+            "file": "entry.lsrk",
+            "line": "76",
+            "class": "1",
+            "was": "false",
+            "became": "true",
+            "result": "refused",
+            "seconds": "16",
+            "source": "if start>inputs.len/2 or count>inputs.len/2-start: return false"
+          },
+          {
+            "file": "entry.lsrk",
+            "line": "87",
+            "class": "1",
+            "was": "not web_data_inputs(resources:, inputs:, index: root, initial: false, edit todo:)",
+            "became": "true",
+            "result": "refused",
+            "seconds": "4",
+            "source": "if not web_data_inputs(resources:, inputs:, index: root, initial: false, edit todo:): return 3"
+          },
+          {
+            "file": "entry.lsrk",
+            "line": "98",
+            "class": "1",
+            "was": "duplicate",
+            "became": "false",
+            "result": "refused",
+            "seconds": "11",
+            "source": "if duplicate: continue"
+          },
+          {
+            "file": "entry.lsrk",
+            "line": "118",
+            "class": "1",
+            "was": "derives[index*3]!=0",
+            "became": "true",
+            "result": "refused",
+            "seconds": "4",
+            "source": "if derives[index*3]!=0: return 0"
+          },
+          {
+            "file": "entry.lsrk",
+            "line": "125",
+            "class": "1",
+            "was": "not",
+            "became": "(removed)",
+            "result": "refused",
+            "seconds": "23",
+            "source": "if not web_data_inputs(resources:, inputs:, index:, initial: body.initial, edit todo:): return 3"
+          },
+          {
+            "file": "entry.lsrk",
+            "line": "151",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "refused",
+            "seconds": "0",
+            "source": "for i in 0..<mutations.len:"
+          }
+        ]
+      },
+      "esm.lsrk": {
+        "command": "kmutate esm.lsrk --root . --seed 1 --max 8 --timeout 100 --run 'python3 -B oracle/mutate.py esm.lsrk' --out '$TMPDIR/audit/esm.tsv'",
+        "exit": 1,
+        "attempts": 8,
+        "rows": [
+          {
+            "file": "esm.lsrk",
+            "line": "7",
+            "class": "1",
+            "was": "true",
+            "became": "false",
+            "result": "refused",
+            "seconds": "10",
+            "source": "if base_validate(name)!=as_u64(name.len): return true"
+          },
+          {
+            "file": "esm.lsrk",
+            "line": "7",
+            "class": "1",
+            "was": "!=",
+            "became": "==",
+            "result": "refused",
+            "seconds": "20",
+            "source": "if base_validate(name)!=as_u64(name.len): return true"
+          },
+          {
+            "file": "esm.lsrk",
+            "line": "29",
+            "class": "1",
+            "was": "a.start!=b.start",
+            "became": "false",
+            "result": "refused",
+            "seconds": "14",
+            "source": "if a.start!=b.start: return a.start<b.start"
+          },
+          {
+            "file": "esm.lsrk",
+            "line": "29",
+            "class": "1",
+            "was": "!=",
+            "became": "==",
+            "result": "refused",
+            "seconds": "8",
+            "source": "if a.start!=b.start: return a.start<b.start"
+          },
+          {
+            "file": "esm.lsrk",
+            "line": "30",
+            "class": "1",
+            "was": "!=",
+            "became": "==",
+            "result": "refused",
+            "seconds": "18",
+            "source": "if a.end!=b.end: return a.end>b.end"
+          },
+          {
+            "file": "esm.lsrk",
+            "line": "48",
+            "class": "1",
+            "was": ">=",
+            "became": ">",
+            "result": "refused",
+            "seconds": "4",
+            "source": "if at>=text.len: return at==text.len"
+          },
+          {
+            "file": "esm.lsrk",
+            "line": "71",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "SURVIVED",
+            "seconds": "29",
+            "source": "while end>1:",
+            "reason": "With end equal to one the additional iteration swaps heap element zero with itself and the sift with end zero has no children. No effect on order or output."
+          },
+          {
+            "file": "esm.lsrk",
+            "line": "88",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "refused",
+            "seconds": "7",
+            "source": "if e.count>dst.len-pos: return -1"
+          }
+        ]
+      },
+      "evaluate.lsrk": {
+        "command": "kmutate evaluate.lsrk --root . --seed 1 --max 8 --timeout 100 --run 'python3 -B oracle/mutate.py evaluate.lsrk' --out '$TMPDIR/audit/evaluate.tsv'",
+        "exit": 0,
+        "attempts": 8,
+        "rows": [
+          {
+            "file": "evaluate.lsrk",
+            "line": "16",
+            "class": "1",
+            "was": "!=",
+            "became": "==",
+            "result": "refused",
+            "seconds": "22",
+            "source": "if args.len<5 or args[0]!=6: return -3"
+          },
+          {
+            "file": "evaluate.lsrk",
+            "line": "35",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "refused",
+            "seconds": "6",
+            "source": "while pos<cache.len:"
+          },
+          {
+            "file": "evaluate.lsrk",
+            "line": "36",
+            "class": "1",
+            "was": "cache.len-pos<4",
+            "became": "true",
+            "result": "refused",
+            "seconds": "5",
+            "source": "if cache.len-pos<4: return -3"
+          },
+          {
+            "file": "evaluate.lsrk",
+            "line": "41",
+            "class": "1",
+            "was": "and",
+            "became": "or",
+            "result": "refused",
+            "seconds": "8",
+            "source": "if n==request.len and cache.eq_at(pos,request): return ordinal"
+          },
+          {
+            "file": "evaluate.lsrk",
+            "line": "74",
+            "class": "1",
+            "was": "tag==0",
+            "became": "false",
+            "result": "refused",
+            "seconds": "8",
+            "source": "if tag==0: continue"
+          },
+          {
+            "file": "evaluate.lsrk",
+            "line": "81",
+            "class": "1",
+            "was": "!=",
+            "became": "==",
+            "result": "refused",
+            "seconds": "12",
+            "source": "if orders.len-pos<5 or orders[pos]!=6 or orders.read_u32_le(pos+1)!=n: return 1"
+          },
+          {
+            "file": "evaluate.lsrk",
+            "line": "87",
+            "class": "1",
+            "was": "or",
+            "became": "and",
+            "result": "refused",
+            "seconds": "9",
+            "source": "if off>names.len or len>names.len-off: return 3"
+          },
+          {
+            "file": "evaluate.lsrk",
+            "line": "90",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "refused",
+            "seconds": "15",
+            "source": "if len>orders.len-pos or not orders.eq_at(pos,names.tail(off).take(len)): return 1"
+          }
+        ]
+      },
+      "fold.lsrk": {
+        "command": "kmutate fold.lsrk --root . --seed 1 --max 8 --timeout 100 --run 'python3 -B oracle/mutate.py fold.lsrk' --out '$TMPDIR/audit/fold.tsv'",
+        "exit": 0,
+        "attempts": 8,
+        "rows": [
+          {
+            "file": "fold.lsrk",
+            "line": "6",
+            "class": "1",
+            "was": "!=",
+            "became": "==",
+            "result": "refused",
+            "seconds": "2",
+            "source": "if answers.len!=selected.len or positions.len!=selected.len or reads.len%3!=0: return 2"
+          },
+          {
+            "file": "fold.lsrk",
+            "line": "6",
+            "class": "1",
+            "was": "or",
+            "became": "and",
+            "result": "refused",
+            "seconds": "5",
+            "source": "if answers.len!=selected.len or positions.len!=selected.len or reads.len%3!=0: return 2"
+          },
+          {
+            "file": "fold.lsrk",
+            "line": "6",
+            "class": "1",
+            "was": "!=",
+            "became": "==",
+            "result": "refused",
+            "seconds": "6",
+            "source": "if answers.len!=selected.len or positions.len!=selected.len or reads.len%3!=0: return 2"
+          },
+          {
+            "file": "fold.lsrk",
+            "line": "19",
+            "class": "1",
+            "was": "pc>code.len or code.len-pc<5 or index>=positions.len",
+            "became": "false",
+            "result": "refused",
+            "seconds": "3",
+            "source": "if pc>code.len or code.len-pc<5 or index>=positions.len: return 2"
+          },
+          {
+            "file": "fold.lsrk",
+            "line": "20",
+            "class": "1",
+            "was": "as_u32(code[pc])!=op or not web_data_resource_op(code[pc]) or code.read_u32_le(pc+1)!=index",
+            "became": "true",
+            "result": "refused",
+            "seconds": "8",
+            "source": "if as_u32(code[pc])!=op or not web_data_resource_op(code[pc]) or code.read_u32_le(pc+1)!=index: return 2"
+          },
+          {
+            "file": "fold.lsrk",
+            "line": "22",
+            "class": "1",
+            "was": "==",
+            "became": "!=",
+            "result": "refused",
+            "seconds": "4",
+            "source": "if id==PLAN_NONE:"
+          },
+          {
+            "file": "fold.lsrk",
+            "line": "26",
+            "class": "1",
+            "was": "failure==PLAN_NONE",
+            "became": "false",
+            "result": "refused",
+            "seconds": "3",
+            "source": "if failure==PLAN_NONE: return 3"
+          },
+          {
+            "file": "fold.lsrk",
+            "line": "31",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "refused",
+            "seconds": "9",
+            "source": "for j in 0..<4:"
+          }
+        ]
+      },
+      "protocol.lsrk": {
+        "command": "kmutate protocol.lsrk --root . --seed 1 --max 8 --timeout 100 --run 'python3 -B oracle/mutate.py protocol.lsrk' --out '$TMPDIR/audit/protocol.tsv'",
+        "exit": 0,
+        "attempts": 8,
+        "rows": [
+          {
+            "file": "protocol.lsrk",
+            "line": "14",
+            "class": "1",
+            "was": "and",
+            "became": "or",
+            "result": "refused",
+            "seconds": "3",
+            "source": "if id.len==18 and id.eq_at(0,b\"web.rust-bake-tool\"): return 2"
+          },
+          {
+            "file": "protocol.lsrk",
+            "line": "26",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "refused",
+            "seconds": "5",
+            "source": "while at<s.len:"
+          },
+          {
+            "file": "protocol.lsrk",
+            "line": "28",
+            "class": "1",
+            "was": "and",
+            "became": "or",
+            "result": "refused",
+            "seconds": "14",
+            "source": "if b!=32 and b!=9 and b!=10 and b!=13: break"
+          },
+          {
+            "file": "protocol.lsrk",
+            "line": "45",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "refused",
+            "seconds": "4",
+            "source": "if digest.len<64: return 6"
+          },
+          {
+            "file": "protocol.lsrk",
+            "line": "45",
+            "class": "1",
+            "was": "digest.len<64",
+            "became": "false",
+            "result": "refused",
+            "seconds": "2",
+            "source": "if digest.len<64: return 6"
+          },
+          {
+            "file": "protocol.lsrk",
+            "line": "50",
+            "class": "1",
+            "was": "==",
+            "became": "!=",
+            "result": "refused",
+            "seconds": "4",
+            "source": "if len==-1: return 6"
+          },
+          {
+            "file": "protocol.lsrk",
+            "line": "51",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "refused",
+            "seconds": "2",
+            "source": "if len<0 or web_data_space(s: line, start: next[0])!=line.len: return 4"
+          },
+          {
+            "file": "protocol.lsrk",
+            "line": "55",
+            "class": "1",
+            "was": "<=",
+            "became": "<",
+            "result": "refused",
+            "seconds": "2",
+            "source": "if not ((c>=48 and c<=57) or (c>=65 and c<=70) or (c>=97 and c<=102)): return 5"
+          }
+        ]
+      },
+      "runtime.lsrk": {
+        "command": "kmutate runtime.lsrk --root . --seed 1 --max 8 --timeout 100 --run 'python3 -B oracle/mutate.py runtime.lsrk' --out '$TMPDIR/audit/runtime.tsv'",
+        "exit": 1,
+        "attempts": 8,
+        "rows": [
+          {
+            "file": "runtime.lsrk",
+            "line": "4",
+            "class": "1",
+            "was": "at<0",
+            "became": "false",
+            "result": "refused",
+            "seconds": "4",
+            "source": "if at<0: return at"
+          },
+          {
+            "file": "runtime.lsrk",
+            "line": "17",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "SURVIVED",
+            "seconds": "3",
+            "source": "if pos<0: return pos",
+            "reason": "The initial quote writes at least one byte. Every successful escape advances the offset and every failure makes it negative. Zero cannot reach this comparison."
+          },
+          {
+            "file": "runtime.lsrk",
+            "line": "22",
+            "class": "1",
+            "was": "c==62 and i>=2 and text[i-1]==45 and text[i-2]==45",
+            "became": "false",
+            "result": "refused",
+            "seconds": "18",
+            "source": "else if c==62 and i>=2 and text[i-1]==45 and text[i-2]==45: pos=web_data_emit(edit dst:, at: pos, part: b\"\\\\u003e\")"
+          },
+          {
+            "file": "runtime.lsrk",
+            "line": "39",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "refused",
+            "seconds": "4",
+            "source": "if start>store.len or len>store.len-start: return -3"
+          },
+          {
+            "file": "runtime.lsrk",
+            "line": "42",
+            "class": "1",
+            "was": "==",
+            "became": "!=",
+            "result": "refused",
+            "seconds": "9",
+            "source": "if i%3==1: p=web_data_emit(edit dst:, at: p, part: b\"]:(...a)=>$modHost.call(\")"
+          },
+          {
+            "file": "runtime.lsrk",
+            "line": "44",
+            "class": "1",
+            "was": "==",
+            "became": "!=",
+            "result": "refused",
+            "seconds": "4",
+            "source": "if i%3==2: p=web_data_emit(edit dst:, at: p, part: b\",a).then(answer)\")"
+          },
+          {
+            "file": "runtime.lsrk",
+            "line": "71",
+            "class": "1",
+            "was": "not web_data_enabled(path: path.len, exports:)",
+            "became": "false",
+            "result": "refused",
+            "seconds": "4",
+            "source": "if not web_data_enabled(path: path.len, exports:): return 0"
+          },
+          {
+            "file": "runtime.lsrk",
+            "line": "134",
+            "class": "1",
+            "was": "keyed",
+            "became": "false",
+            "result": "refused",
+            "seconds": "11",
+            "source": "if keyed: p=web_data_emit(edit dst:, at: p, part: b\"familyRows(resources[row.family]);\")"
+          }
+        ]
+      },
+      "selection.lsrk": {
+        "command": "kmutate selection.lsrk --root . --seed 1 --max 8 --timeout 100 --run 'python3 -B oracle/mutate.py selection.lsrk' --out '$TMPDIR/audit/selection.tsv'",
+        "exit": 0,
+        "attempts": 8,
+        "rows": [
+          {
+            "file": "selection.lsrk",
+            "line": "12",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "refused",
+            "seconds": "1",
+            "source": "if start>store.len or count>store.len-start: return -3"
+          },
+          {
+            "file": "selection.lsrk",
+            "line": "12",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "refused",
+            "seconds": "6",
+            "source": "if start>store.len or count>store.len-start: return -3"
+          },
+          {
+            "file": "selection.lsrk",
+            "line": "13",
+            "class": "1",
+            "was": "!=",
+            "became": "==",
+            "result": "refused",
+            "seconds": "2",
+            "source": "if base_validate(store.tail(start).take(count))!=as_u64(count): return -2"
+          },
+          {
+            "file": "selection.lsrk",
+            "line": "13",
+            "class": "1",
+            "was": "base_validate(store.tail(start).take(count))!=as_u64(count)",
+            "became": "true",
+            "result": "refused",
+            "seconds": "1",
+            "source": "if base_validate(store.tail(start).take(count))!=as_u64(count): return -2"
+          },
+          {
+            "file": "selection.lsrk",
+            "line": "36",
+            "class": "1",
+            "was": "status!=0",
+            "became": "false",
+            "result": "refused",
+            "seconds": "2",
+            "source": "if status!=0: return status"
+          },
+          {
+            "file": "selection.lsrk",
+            "line": "40",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "refused",
+            "seconds": "0",
+            "source": "for i in 0..<n:"
+          },
+          {
+            "file": "selection.lsrk",
+            "line": "50",
+            "class": "1",
+            "was": "!=",
+            "became": "==",
+            "result": "refused",
+            "seconds": "1",
+            "source": "if status!=0: return status"
+          },
+          {
+            "file": "selection.lsrk",
+            "line": "51",
+            "class": "1",
+            "was": "exports>names.len",
+            "became": "false",
+            "result": "refused",
+            "seconds": "2",
+            "source": "if exports>names.len: return -3"
+          }
+        ]
+      },
+      "types_check.lsrk": {
+        "command": "kmutate types_check.lsrk --root . --seed 1 --max 8 --timeout 100 --run 'python3 -B oracle/mutate.py types_check.lsrk' --out '$TMPDIR/audit/types_check.tsv'",
+        "exit": 0,
+        "attempts": 8,
+        "rows": [
+          {
+            "file": "types_check.lsrk",
+            "line": "17",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "refused",
+            "seconds": "10",
+            "source": "if path.len>dst.len: return -1"
+          },
+          {
+            "file": "types_check.lsrk",
+            "line": "33",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "refused",
+            "seconds": "3",
+            "source": "while row<line and base<text.len:"
+          },
+          {
+            "file": "types_check.lsrk",
+            "line": "45",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "refused",
+            "seconds": "1",
+            "source": "if next>stop: break"
+          },
+          {
+            "file": "types_check.lsrk",
+            "line": "46",
+            "class": "1",
+            "was": "==",
+            "became": "!=",
+            "result": "refused",
+            "seconds": "5",
+            "source": "if text[at]==10:"
+          },
+          {
+            "file": "types_check.lsrk",
+            "line": "59",
+            "class": "1",
+            "was": "base_validate(suffix)!=as_u64(suffix.len)",
+            "became": "false",
+            "result": "refused",
+            "seconds": "1",
+            "source": "if base_validate(suffix)!=as_u64(suffix.len): return -2"
+          },
+          {
+            "file": "types_check.lsrk",
+            "line": "60",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "refused",
+            "seconds": "2",
+            "source": "if prefix.len>dst.len or suffix.len>dst.len-prefix.len: return -1"
+          },
+          {
+            "file": "types_check.lsrk",
+            "line": "60",
+            "class": "1",
+            "was": "or",
+            "became": "and",
+            "result": "refused",
+            "seconds": "1",
+            "source": "if prefix.len>dst.len or suffix.len>dst.len-prefix.len: return -1"
+          },
+          {
+            "file": "types_check.lsrk",
+            "line": "69",
+            "class": "1",
+            "was": "or",
+            "became": "and",
+            "result": "refused",
+            "seconds": "1",
+            "source": "if status==2 or status==4: return web_data_message(prefix: b\"\", suffix: reason, edit dst:)"
+          }
+        ]
+      },
+      "wire.lsrk": {
+        "command": "kmutate wire.lsrk --root . --seed 1 --max 8 --timeout 100 --run 'python3 -B oracle/mutate.py wire.lsrk' --out '$TMPDIR/audit/wire.tsv'",
+        "exit": 0,
+        "attempts": 8,
+        "rows": [
+          {
+            "file": "wire.lsrk",
+            "line": "8",
+            "class": "1",
+            "was": "<=",
+            "became": "<",
+            "result": "refused",
+            "seconds": "5",
+            "source": "while start<=n:"
+          },
+          {
+            "file": "wire.lsrk",
+            "line": "15",
+            "class": "1",
+            "was": "and",
+            "became": "or",
+            "result": "refused",
+            "seconds": "16",
+            "source": "if required!=0 and base_find(s: dst.take(n), needle: anchor, start: end)>=0: return -3"
+          },
+          {
+            "file": "wire.lsrk",
+            "line": "15",
+            "class": "1",
+            "was": "!=",
+            "became": "==",
+            "result": "refused",
+            "seconds": "6",
+            "source": "if required!=0 and base_find(s: dst.take(n), needle: anchor, start: end)>=0: return -3"
+          },
+          {
+            "file": "wire.lsrk",
+            "line": "39",
+            "class": "1",
+            "was": "repeat",
+            "became": "false",
+            "result": "refused",
+            "seconds": "3",
+            "source": "if repeat:"
+          },
+          {
+            "file": "wire.lsrk",
+            "line": "51",
+            "class": "1",
+            "was": "not",
+            "became": "(removed)",
+            "result": "refused",
+            "seconds": "3",
+            "source": "if n<0 or not enabled or not delivery: return n"
+          },
+          {
+            "file": "wire.lsrk",
+            "line": "62",
+            "class": "1",
+            "was": "base_find(s: runtime, needle: b\"r.entries||r.platform\", start: 0)>=0",
+            "became": "false",
+            "result": "refused",
+            "seconds": "5",
+            "source": "if base_find(s: runtime, needle: b\"r.entries||r.platform\", start: 0)>=0:"
+          },
+          {
+            "file": "wire.lsrk",
+            "line": "69",
+            "class": "1",
+            "was": "false",
+            "became": "true",
+            "result": "refused",
+            "seconds": "12",
+            "source": "n=web_data_hook(edit dst:, size: n, anchor: b\"forced.clear();}\", replacement: b\"appEsmSync();forced.clear();}\", required: 0, every: false)"
+          },
+          {
+            "file": "wire.lsrk",
+            "line": "72",
+            "class": "1",
+            "was": "false",
+            "became": "true",
+            "result": "refused",
+            "seconds": "3",
+            "source": "n=web_data_hook(edit dst:, size: n, anchor: b\"function release(){\", replacement: b\"function release(){appEsmRelease();\", required: 1, every: false)"
+          }
+        ]
+      }
+    },
+    "mutation_counts": {
+      "refused": 94,
+      "equivalent": 2,
+      "unresolved": 0
+    }
+  },
+  "rung3": {
+    "commands": [
+      "rustc --edition=2021 -O --crate-type=rlib --crate-name web_data_adapter -L native=$TMPDIR -l static=webdata $TMPDIR/webdata.rs -o $TMPDIR/libweb_data_adapter.rlib",
+      "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --lib -- app_data::",
+      "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test caltrain-home -- home_data::",
+      "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test authored_data"
+    ],
+    "internet_sockets_disabled": true,
+    "complete": false,
+    "app-data": {
+      "exit": 101,
+      "passed": 13,
+      "failed": 1,
+      "ignored": 7,
+      "output": "oracle/failures/app-data.txt"
+    },
+    "home-data": {
+      "exit": 0,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    "authored-data": {
+      "exit": 101,
+      "passed": 12,
+      "failed": 2,
+      "ignored": 1,
+      "output": "oracle/failures/authored-data.txt"
+    }
+  },
+  "reference": {
+    "command": "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test authored_data -- snapshot_constant_data_preserves_delivery every_browser_fixture_script_parses_without_a_browser",
+    "exit": 101,
+    "output": "oracle/failures/reference-authored.txt",
+    "same_observed_snapshot": true
   }
 }

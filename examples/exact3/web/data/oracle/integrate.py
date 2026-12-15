@@ -17,8 +17,12 @@ def install(work,rust,run):
     web=tree/'web'
     run('rustc','--edition=2021','-O','--crate-type=rlib','--crate-name','web_data_adapter',
         '-L','native='+str(work),'-l','static=webdata',work/'webdata.rs','-o',work/'libweb_data_adapter.rlib')
-    p=web/'build.rs'
-    p.write_text(p.read_text().replace('fn main() {','''fn main() {
+    # Give the adapter build script its own Cargo identity. A stock build
+    # can otherwise reuse the same cached link directives in a shared target.
+    p=web/'Cargo.toml'
+    p.write_text(p.read_text().replace('[package]', '[package]\nbuild = "adapter_build.rs"',1))
+    p=web/'adapter_build.rs'
+    p.write_text((web/'build.rs').read_text().replace('fn main() {','''fn main() {
     println!("cargo:rustc-link-search={}",env!("WEB_LIB_DIR"));
     println!("cargo:rerun-if-changed={}/libweb_data_adapter.rlib",env!("WEB_LIB_DIR"));'''))
     p=web/'src/lib.rs'

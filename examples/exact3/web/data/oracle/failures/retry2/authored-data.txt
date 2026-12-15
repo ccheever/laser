@@ -1,0 +1,9 @@
+   Compiling exact-static-web v0.1.0 ($TMPDIR/linked/web)
+error[E0463]: can't find crate for `web_data_adapter`
+  --> web/src/lib.rs:17:1
+   |
+17 | extern crate web_data_adapter;
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ can't find crate
+
+For more information about this error, try `rustc --explain E0463`.
+error: could not compile `exact-static-web` (lib) due to 1 previous error

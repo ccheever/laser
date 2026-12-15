@@ -4,6 +4,8 @@ from pathlib import Path
 work=Path(os.environ['TMPDIR'])/'audit'
 work.mkdir(exist_ok=True)
 env=dict(os.environ,WEB_SHARED=str(Path('..').resolve()),TMPDIR=str(work))
+standalone='--standalone' in sys.argv
+if standalone: sys.argv.remove('--standalone')
 report=json.loads((work/'audit.json').read_text()) if sys.argv[1:] and (work/'audit.json').exists() else {}
 for name in sorted(Path('.').glob('*.lsrk')):
     if sys.argv[1:] and str(name) not in sys.argv[1:]: continue
@@ -22,3 +24,10 @@ for name in sorted(Path('.').glob('*.lsrk')):
             exit=p.returncode,attempts=len(rows),rows=rows)
         print(name,len(rows),[row.get('result') for row in rows],flush=True)
     (work/'audit.json').write_text(json.dumps(report,indent=2)+'\n')
+
+if standalone:
+    import results
+    verify={'rung2':{},'failures':[]}
+    results.audit(work.parent,verify,sys.argv[1:])
+    print(verify['rung2']['mutation_counts'],verify['failures'])
+    sys.exit(1 if verify['failures'] else 0)

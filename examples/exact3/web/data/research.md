@@ -99,3 +99,29 @@ the visited set must distinguish initializer reads from direct reads.
 The explicit upper bound follows from two modes per input, slot or derive
 span. Mutating the duplicate check now terminates with a refusal on the
 cycle test instead of growing the work queue without limit.
+
+The final 197 tests comprise 176 Rust rows and 21 private tests. All
+passed under optimized native, ASan and UBSan, Pilot and Node wasm32.
+The Lean run approved 1,445 sites on each target and retained 757
+runtime checks, including shared dependencies. Of 96 sampled mutations,
+94 were rejected. The remaining comparisons have equivalence arguments
+in mutation-survivors.tsv. The four dedicated Count mutations also failed
+their tests. Passing this sample does not establish file-wide parity.
+
+The original Rust crate reproduces two authored-data failures. The
+reference and adapted build observed the same provenance digest beginning
+e9c94f4f, where the fixture expects 2cdb808e. The other failure requires
+rolldown/parseAst. The local TypeScript alias test fails in both builds
+for missing bin/esbuild. No snapshots or tool versions were changed.
+
+A monolithic cargo test began compiling over 90 binaries, each of the
+first three measuring 161 to 175 MiB. The older adapter run was stopped
+during that compile. The clean runner now stages four targets at a time.
+Running the original and linked trees against one Cargo target also
+exposed stale build-script link settings (E0463). The scratch manifest
+now selects a separately named adapter build script. The original Rust
+copy is checked after the linked run. Earlier failed build and command
+outputs remain in oracle/failures/retry and retry2. One retry erroneously
+placed a fixture label in the package argument. The corrected command
+appears in suite.py. The manifest and build script changes are confined
+to the scratch copy.

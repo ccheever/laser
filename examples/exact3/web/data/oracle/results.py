@@ -13,7 +13,7 @@ def vectors(work,stage,rewrite=False):
         stage['harvest'][name]=len(actual.splitlines())
 
 
-def audit(work,report):
+def audit(work,report,files=None):
     stage=report['rung2']
     results=json.loads((work/'audit/audit.json').read_text())
     stage['mutations']=results
@@ -21,6 +21,7 @@ def audit(work,report):
     stage['mutation_counts']=counts={'refused':0,'equivalent':0,'unresolved':0}
     for path in sorted(Path('.').glob('*.lsrk')):
         name=str(path)
+        if files and name not in files: continue
         info=results.get(name,{})
         if info.get('attempts')!=8:
             report['failures'].append('Missing mutation run for '+name)
@@ -52,6 +53,10 @@ def collect(work):
         report['failures'].append('Integrated suite incomplete or failing. See rung3.')
     if (work/'reference.json').exists():
         report['reference']=json.loads((work/'reference.json').read_text())
+        def lines(name):
+            return [line for line in Path('oracle/failures',name+'.txt').read_text().splitlines() if line.startswith('  left: ')]
+        a,b=lines('authored-data'),lines('reference-authored')
+        report['reference']['same_observed_snapshot']=bool(a) and a==b
     Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
     print(stage['mutation_counts'],report['failures'])
     return not report['failures']

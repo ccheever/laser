@@ -4,8 +4,12 @@ from pathlib import Path
 import integrate
 
 
-def suite(work,rust,run,clean,stage,full=True):
-    tree=integrate.install(work,rust,run)
+def suite(work,rust,run,clean,stage,full=True,resume=False):
+    if resume:
+        stage.update(json.loads((work/'suite.json').read_text()))
+        tree=work/'linked'
+    else:
+        tree=integrate.install(work,rust,run)
     for name in ['src/app_data_tests.rs','src/app_data_publication_tests.rs','tests/caltrain-home/home_data.rs','tests/authored_data.rs']:
         assert (tree/'web'/name).read_bytes()==(rust/'web'/name).read_bytes()
     settings=dict(os.environ,WEB_LIB_DIR=str(work),TMPDIR=str(work),RUST_TEST_THREADS='1',
@@ -18,6 +22,10 @@ def suite(work,rust,run,clean,stage,full=True):
     stage['complete']=False
 
     def execute(label,package,*args,**extra):
+        if resume and label in stage and label!='rust-fixtures':
+            return
+        if resume and label=='rust-fixtures' and stage.get(label,{}).get('exit')==0:
+            return
         command=offline+['cargo','test','--locked','--offline','--no-fail-fast','-p',package,*args]
         label_cmd=clean(shlex.join(command)).replace(str(Path('..').resolve()),'$WEB')
         stage['commands'].append(label_cmd)
@@ -59,7 +67,7 @@ def suite(work,rust,run,clean,stage,full=True):
                 EXACT_AUTHORED_DATA_OUT=str(tmp/'authored'))
         binary=Path(os.environ['CARGO_TARGET_DIR'])/'debug/exact-web-bake'
         if binary.exists():
-            execute('rust-fixtures','authored-fixtures','web-library','--lib','--','--ignored',
+            execute('rust-fixtures','exact-static-web','--lib','--','--ignored',
                     'app_data::tests::publication::rust_app_data_',
                     'app_data::tests::publication::seeded_rust_app_data_',
                     EXACT_WEB_BAKE=str(binary),EXACT_APP_DATA_PRODUCT=str(tmp/'rust'))
@@ -98,6 +106,6 @@ if __name__=='__main__':
     def run(*args):
         stage['commands'].append(clean(shlex.join(list(map(str,args)))))
         subprocess.run(args,check=True)
-    ok=suite(work,Path(os.environ['RUST_TREE']),run,clean,stage,'--scope' not in sys.argv)
+    ok=suite(work,Path(os.environ['RUST_TREE']),run,clean,stage,'--scope' not in sys.argv,'--resume' in sys.argv)
     (work/'suite.json').write_text(json.dumps(stage,indent=2)+'\n')
     sys.exit(0 if ok else 1)
