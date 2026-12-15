@@ -109,3 +109,19 @@ Its first wide integer overlapped the second operand's header, and
 the work cursor also allowed an allocation inside the operands. The
 test now verifies that it has exactly 2^53 and 1 in disjoint storage
 before exercising the guard. The changed program fails that test.
+
+## Differential and integration results
+
+The single-pin gate matched 174 Rust vectors in Wasm and native code.
+All 209 tests passed under optimized native code, ASan/UBSan and Pilot.
+The 35 K tests include the private arithmetic and allocation checks.
+The release replay refused all 25 explicit mutations and checked 1,740
+short workspaces. The Rust adapter passed all three original tests and
+all 159 public transcripts. The remaining 15 vectors use the private
+solver and the standalone dependency entry.
+
+The only direct dependent, exact-session-verify, reported 114 passed,
+6 failed and 16 ignored through K. The stock control gave the same
+counts, failing tests and panic messages after removing process IDs
+and the optional Rust backtrace hint. Both runs keep the full suite.
+The gate exits nonzero and the four coverage rows remain at rung 2.
