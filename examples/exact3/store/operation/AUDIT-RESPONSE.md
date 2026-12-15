@@ -66,8 +66,8 @@ Before the change, a stack limit of 13 emitted a constant of 13 and
 the thirteenth push trapped at index 12. All nine oversized-limit
 tests failed against that generator. op_capacity now checks each
 limit before emission. oracle/table.py increases each independently
-and requires refusal. Disabling the capacity check must fail nine
-tests. The K generator emits tags, limits, widths, digest and adapter
+and requires refusal. Disabling the capacity check now fails all nine and the added
+unknown-limit test. The K generator emits tags, limits, widths, digest and adapter
 enums. The reader and writer are specialized K code. General reader
 and writer generation remains outside this port.
 
@@ -99,7 +99,7 @@ The rename timing covers optimized decode and dry run on one row.
 It excludes string staging and callback replay. It cannot establish
 service-level parity. Shipping Rust stays in place.
 
-## Clean rerun
+## Round 1 clean rerun
 
 A full check from a Git archive with a new Cargo target and Laser
 cache, two workers and no lane variables exited 0. Its 115 batches,
@@ -108,3 +108,24 @@ and 19 dependent tests matched the lane run. The two evidence objects
 were equal. Worker completion order affected only JSON key order.
 Sorting the mutation maps and regenerating evidence from each run's
 logs produced byte-identical files.
+
+## Round 2
+
+The independent rerun agreed on every coverage row and found no wrong
+answer in the original implementation. The assigned line counts include
+the final line in each file, following the assignment. The five runtime
+files, partial build script and eight replayed tests stay at rung 3.
+
+| Finding | Change and regression check |
+| --- | --- |
+| N1 | oracle/audit.rs constructs eight rows with eight changed fields each, a receipt of 32 ones and zero row and field budgets. Rust reports ReceiptDrifted with Changed, 8 and 64 and clears the changes. The K fixture checks those counts and the denial. n1_drift lets the budgets overwrite the denial. |
+| N2 | The raw writer encodes a single Key with absent code 9, one declared code and arity zero. The Rust refusal is Code at instruction 0. The K check expects 0x108 from both checked copy and rebuild. n2_code reverses the checks. |
+| N3 | The read-only and writing variants use eight slots on collection 1, then eight distinct collections in descending order. Both footprint lists, the counts and digest are compared with Rust. n3_unique drops the duplicate check. |
+| N4 | test_op_request_retry resumes op_call after a key reply with Bool bits 2, a one-byte range starting at the pool end and an unknown type. Each returns 20. A valid Bool, empty end range and Int pass validation. n4_reply removes the check. |
+| N5 | oracle/tools.py checks the configured compiler revision against the deployment pin where available. It hashes LASER and LASER_LEAN_CHECK and runs the Rust tree's rustc --version before building and again before publishing. Mismatches abort. Cargo JSON selects this build's library and generated declarations. No baked-in compiler revision remains. |
+| N6 | Both helpers borrow mutable slices. The wasm runner reserves one page above the initial module memory for the instance's lifetime. Every generated form test reuses the same 24,900 bytes. The evidence check counts loans and rejects a wasm source containing the former array. Native and Pilot use zero-argument test wrappers with local storage. |
+
+The four named mutations are mandatory focused rejections in check.sh.
+oracle/cases.py emits both wrapper styles from the same answers. The
+gate compares regenerated native vectors and schema vectors against the
+committed K files before accepting the corresponding test results.
