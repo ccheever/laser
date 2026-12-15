@@ -109,7 +109,7 @@ excluded.
 | Directory | K | Rust oracle | Rust adapter | Python including installer | K replay | Node |
 |---|---:|---:|---:|---:|---:|---:|
 | lead | 308 | 0 | 0 | 714 | 0 | 0 |
-| checks | 680 | 932 | 472 | 536 | 197 | 15 |
+| checks | 680 | 932 | 472 | 539 | 197 | 15 |
 | sources | 441 | 773 | 466 | 390 | 222 | 0 |
 | editing | 259 | 435 | 290 | 301 | 186 | 0 |
 

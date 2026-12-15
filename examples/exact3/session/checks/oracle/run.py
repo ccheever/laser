@@ -145,8 +145,6 @@ def main():
         stock_ok=integrated(run,tree,dest,report.setdefault(phase,{}),stock=True)
         phase="rung3"
         ok=integrated(run,tree,dest,report.setdefault(phase,{}))
-        from counts import normalize
-        normalize(report)
         for package in ("exact-session","exact-session-verify"):
             if package in report[phase] and package in report["stock"]:
                 a=Counter(report["stock"][package]["cases_failed"])

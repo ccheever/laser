@@ -119,9 +119,12 @@ include the original failures. A shorter TMPDIR and explicit offline
 CLI prebuild allowed both complete suites to run. The
 [intermediate overlay](checks/oracle/short-path-run.json) and
 [stock control](checks/oracle/stock.json) retain the next failures.
-One Notes subprocess prints a libtest summary into its parent's
-failure output. Exclude that filtered child from unfiltered totals and
-record its summary separately. The [latest run](checks/evidence.json)
+The named-host Notes subprocess prints a libtest summary into its
+parent's failure output. The origin_session child for the relative
+app also prints a passing summary directly to stdout. Counting just
+the nested failures previously included an extra pass. The parser
+now separates every filtered summary before totaling the unfiltered
+suites. See checks/oracle/test_counts.py. The [latest run](checks/evidence.json)
 includes the commands, full failure lists and differences. See
 [blockers](BLOCKERS.md) for integration and Lean details.
 
@@ -291,8 +294,8 @@ it in the private control. The same link remains present for the
 adapted tests. No package was installed. Five web fixtures now pass
 on both paths. At 74a884c05 the joined adapter covers the 31 edit tests,
 six archive tests, four fault tests and pinned source test. The tests
-run unfiltered with the two packages. The comparison excludes a second
-summary for a filtered child of the failing named-host test. Both runs
+run unfiltered with the two packages. The comparison excludes the filtered
+origin_session and named-host subprocess totals. Both runs
 report 11 top-level session failures and six verifier failures with
 empty set differences.
 
