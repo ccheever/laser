@@ -43,7 +43,7 @@ def read_runs(table):
     return bytes(encoded)
 
 
-def tests(data, limit=1536):
+def tests(data, limit=1536, standalone=12000):
     full=partial=total=replayed=0
     groups=[]
     batch=[]
@@ -81,6 +81,17 @@ def tests(data, limit=1536):
                 full+=1
                 replayed+=n
                 continue
+        # A longer owner gets its own test and fuel allowance. Keep
+        # unrelated owners in small batches to limit Pilot slice copies.
+        if limit<n<=standalone:
+            if batch:
+                groups.append(batch)
+                batch=[]
+                size=0
+            groups.append([table])
+            full+=1
+            replayed+=n
+            continue
         if n>limit:
             partial+=1
         else:
@@ -103,6 +114,6 @@ def tests(data, limit=1536):
         generated.append(f'fn test_la_directory_{i}() -> u32:\n\tfacets no_gc, fuel\n\tvar m: FixedArray[u64, {meta}]=fixed_new()\n\tvar slots: FixedArray[u64, {pool}]=fixed_new()\n\treturn la_pages_replay(edit meta: m.as_mut_slice(), edit pool: slots.as_mut_slice(), data: b"{literal}")\n')
     info={"tables":full+partial,"operations":total,"three_arm_operations":replayed,
           "three_arm_complete_tables":full,"three_arm_prefixes":partial,
-          "prefix_limit":limit,"three_arm_batches":len(groups)}
+          "prefix_limit":limit,"standalone_limit":standalone,"three_arm_batches":len(groups)}
     print("directory",info,flush=True)
     return "\n".join(generated),info

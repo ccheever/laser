@@ -1147,7 +1147,7 @@ paired samples and writes CARGO_TARGET_DIR/layout-api/samples.csv. See [research
 | oracle/probe.lsrk, replay.lsrk, peers.lsrk, check.mjs | 533 |
 | oracle/adapter sources | 1100 |
 | oracle/bench.rs, bench.py, bench.lsrk | 172 |
-| oracle/storage sources | 1299 |
+| oracle/storage sources | 1310 |
 | core/tests.lsrk | 317 |
 
 Generated bindings, vectors and CSV samples are data or build outputs.

@@ -451,3 +451,15 @@ test_la_map_refused_unlink_keeps_bucket and only 17/18 tests passed.
 Probe the head before modifying the bucket. With the extra lookup all
 18 tests passed and the caller could retry with the original loan. This
 adds a second bucket probe on chain head removal. Its cost is unmeasured.
+
+## Longer Pilot histories
+
+Thirteen independent page owners between 2,050 and 11,888 commands
+passed in full with their own fuel allowances. The focused test ran
+65,613 operations in 400.884 seconds on the shared machine. This adds
+45,645 operations beyond the original prefixes. Keep the shorter 1,536
+batch limit when packing several owners into one test. The resulting
+generator produces 130 batches with 1,617 entire histories and 14
+prefixes, 603,774 operations in total. The larger direct replays still
+process all 1,753,581 commands. Do not claim full Pilot coverage for
+the directory.

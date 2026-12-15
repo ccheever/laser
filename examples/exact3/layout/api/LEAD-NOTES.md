@@ -167,3 +167,8 @@ join, include lists/SOURCES between text and graph, preserving manifest
 order. The lead's name scan of that test finds this one missing call
 and resolves all 1,074 names with lists included. Keep the isolated
 text replay unchanged. Please rerun and commit the group check.
+
+A separate diagnostic join of core, text, lists, graph and
+text/oracle/graph.lsrk passed test_la_text_graph_transfer on all three
+arms. This confirms the missing dependency. The isolated group command
+still needs the manifest change above.
