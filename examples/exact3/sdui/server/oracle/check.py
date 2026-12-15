@@ -49,22 +49,22 @@ def extract(a,b):
 (work/"example.rs").write_text(extract("fn parse_query(","fn read_request(")+extract("fn request_host_name(","fn handle_app_client(")+"fn site_file(path:&str)->&str {"+extract("let rel = match path","if let Some(bytes) = ctx.site_files")+"rel}\n")
 os.environ["EXAMPLE"]=str(work/"example.rs")
 evidence["rustc"]=run("rustc","--version").strip()
-artifacts=run("cargo","build","--manifest-path",rust/"Cargo.toml","--offline","--locked","--release","--message-format=json")
+agent=(rust/"tests/agent_eval.rs").read_text()
+fixtures=re.findall(r'r##"(?:theme\n|component )[\s\S]*?"##',agent)
+assert len(fixtures)==6,len(fixtures)
+(work/"contract.rs").write_text("["+ ",".join(fixtures)+"]")
+os.environ.update(CONTRACT_CASES=str(work/"contract.rs"),ORACLE_WORK=str(work))
+artifacts=run("cargo","build","--manifest-path",rust/"Cargo.toml","--offline","--locked","--release","-p","contract","-p","exact-sdui-server","--lib","--message-format=json")
 deps=[]
 for item in map(json.loads,artifacts.splitlines()):
     for path in item.get("filenames",[]):
         if path.endswith((".rlib",".so",".dylib")):
             flag="-Ldependency="+str(Path(path).parent)
             if flag not in deps: deps.append(flag)
-            if path.endswith(".rlib") and item["target"]["name"] in ["exact_sdui_server","exact_sdui_wire","serde_json","exact_vector","exact_engine_wire"]:
+            if path.endswith(".rlib") and item["target"]["name"] in ["exact_sdui_server","exact_sdui_wire","serde_json","exact_vector","exact_engine_wire","contract","exact_plan"]:
                 if any(x.startswith(item["target"]["name"]+"=") for x in deps): continue
                 deps+=["--extern",item["target"]["name"]+"="+path]
 os.environ.update(WIDGETS=str(rust/"tests/widgets.rs"),CTX=str(work/"ctx.lsrk"))
-vectors=rustc("vectors")
-vectors=(work/"ctx.lsrk").read_text()+vectors
-saved=Path("oracle/vectors.txt")
-if "record" in sys.argv: saved.write_text(vectors)
-assert saved.read_text()==vectors, "reference drift"
 src=work/"server.lsrk"
 modules=Path("order").read_text().split()
 def join():
@@ -84,6 +84,11 @@ if "bench" in sys.argv:
     print("process peak KiB",rss)
     Path("oracle/memory.json").write_text(json.dumps(rss)+"\n")
     sys.exit()
+vectors=rustc("vectors")
+vectors=(work/"ctx.lsrk").read_text()+vectors
+saved=Path("oracle/vectors.txt")
+if "record" in sys.argv: saved.write_text(vectors)
+assert saved.read_text()==vectors, "reference drift"
 for target in ["native64","wasm32"]:
     v=json.loads(run(laser,"verify",src,"--lean","--target="+target,"--json"))
     assert v["ok"] and v["lean_certify_ok"]
@@ -116,6 +121,6 @@ for i in range(0,len(table),20):
 logs=run("python3","-B","oracle/adapter/run.py",abi)
 passed=[int(x) for x in re.findall(r"test result: ok. (\d+) passed",logs)]
 assert sum(passed)==40,logs
-evidence["rung3"].update(server_tests=sum(passed),per_target=passed,adapter="partial",command="cargo test --offline --locked -p exact-sdui-server --no-fail-fast")
+evidence["rung3"].update(calls=json.loads((abi/"calls.json").read_text()),server_tests=sum(passed),per_target=passed,adapter="partial",command="cargo test --offline --locked -p exact-sdui-server --no-fail-fast")
 print("server integration",sum(passed),flush=True)
 Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")

@@ -66,3 +66,65 @@ pub fn ss_push_publish_delta(frame: Slice[u8],id,seq,active,latest: u64,attached
 @export_abi
 pub fn ss_push_delivery(queued: u32,disconnected: bool) -> bool:
 	return not disconnected and queued<SS_MAX_SUBSCRIBER_QUEUE
+
+// Copy replay handles in sequence order. The history stays live until
+// replacement. 65 requests a checkpoint, 66 rejects invalid storage.
+@export_abi
+pub fn ss_push_replay(ring: Slice[u64],epoch,client_epoch,client_id,last: u64,present: u32,edit selected: Slice[u64]) -> u32:
+	if ring.len<132 or ring[0]>=64 or ring[1]>64: return 66
+	let n=as_u32(ring[1])
+	let start=(64+as_u32(ring[0])-n)%64
+	var history: FixedArray[u64,64]=fixed_new()
+	for j in 0..<n:
+		history[j]=ring[4+2*((start+j)%64)]
+	let skip=ss_push_resume(epoch:,id: ring[3],latest: ring[2],client_epoch:,client_id:,last:,present:,history: history.as_slice().take(n))
+	if skip==65: return 65
+	if selected.len<n-skip: return 66
+	for i in skip..<n:
+		selected[i-skip]=ring[5+2*((start+i)%64)]
+	return n-skip
+
+// The caller supplies the chronological writes of unattached publishers.
+// sorted holds a dense index for each u16 slot, zero for no override.
+// Replacing the caller's table is safe only after successful publication.
+@export_abi
+pub fn ss_push_overrides(s: Slice[u8],writes: Slice[u64],edit sorted: Slice[u32],edit live: Slice[u64]) -> u32:
+	if sorted.len<65536 or writes.len%3!=0: return 0xffffffff
+	for i in 0..<65536:
+		sorted[i]=0
+	let count=writes.len/3
+	for i in 0..<count:
+		let at=i*3
+		if writes[at]>65535 or writes[at+1]>2: return 0xffffffff
+		if writes[at+1]==2 and not sw_utf8(b: s,s: writes[at+2]): return 0xffffffff
+		sorted[as_u32(writes[at])]=at+1
+	var n: u32=0
+	for j in 0..<65536:
+		if sorted[j]==0: continue
+		if live.len-n<3: return 0xffffffff
+		let k=sorted[j]-1
+		for h in 0..<3:
+			live[n+h]=writes[k+h]
+		n+=3
+	return n
+
+@export_abi
+pub fn ss_push_checkpoint(id,latest: u64,s: Slice[u8],live: Slice[u64],edit dst: Slice[u8]) -> u64:
+	if live.len%3!=0 or live.len>196608: return 4
+	var chunks=(live.len+191)/192
+	if chunks==0 and latest!=0: chunks=1
+	var seq: u64=1
+	if latest>=as_u64(chunks) and chunks!=0: seq=latest-as_u64(chunks)+1
+	var c=sw_io()
+	var buf: FixedArray[u8,67584]=fixed_new()
+	for j in 0..<chunks:
+		let at=j*192
+		var n=live.len-at
+		if n>192: n=192
+		if seq>latest: seq=latest
+		let r=ss_screen_builder_try_encode_slot_delta(id:,seq:,s:,patches: live.tail(at).take(n),edit dst: buf.as_mut_slice())
+		if as_u32(r)==0:
+			let _=sw_stream_frame(edit b: dst,edit c:,src: buf.as_slice(),s: sw_span(p: 0,n: as_u32(r>>32)))
+			if c.err!=0: return 5
+		if seq<latest: seq+=1
+	return as_u64(c.p)<<32

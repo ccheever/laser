@@ -191,3 +191,41 @@ The resulting run passed 423 server vectors on all four runtimes and
 five extra dependency tests on the three laser test arms. 85 mutations
 failed, 40 original server tests passed under partial replacement, and
 both Lean targets had 2798 approved and 1844 residual.
+
+## Contract and push
+
+Six agent_eval.rs contracts are compiled by the reference contract
+compiler. A borrowed Plan projection carries raw code, ids, order and
+bindings into K. It stands in for direct Plan access until the full K
+reader is available. K assigns arms, roots, sibling order, slots, styles
+and handlers. One complete sealed skeleton and five refusal codes agree.
+The adapter uses codes in place of full TemplateError messages. The
+initial harness link reported E0433 for contract. Adding its build and
+using .iter() on the node column resolved that and E0277.
+
+The demo manifest, template, cold and warm stream choices now execute in
+K. The push adapter retains locks, subscriber delivery, blocking queues,
+epoch entropy and opaque frame backing storage. K indexes history, selects
+frames, orders last writes by slot and batches a cold checkpoint. Four
+demo and three checkpoint cases brought the replay to 436 server cases.
+The epoch mutation escaped at u64::MAX because wrapping plus one and plus
+two both normalize to one. Batch 80 reported 6 passed and 19 failed.
+Adding the ordinary collision at 41 refused the same mutation. All nine
+cases from mutation 94 onward failed in the targeted rerun.
+
+Current URL timing on Rust 1.100.1 ranged from 17.82 to 28.46 ms for K,
+9.67 to 20.43 ms for Rust and 9.66 to 20.28 ms for the control. Process
+peaks were 2508 KiB and 2528 KiB respectively. The earlier figures above
+precede the toolchain change. Raw files hold the latest run.
+
+## Capability extraction
+
+The projection for EnvelopeManifest carries node wire ids, theme strings,
+type rows, component names and raw fields, and action names and parameters.
+K owns case folding via a table of 38 lowercase node names, stable sorted
+insertion, set membership, prefix stripping, nested type rendering, schema
+hashes and output layout. The local names stand in for kernel/schema's
+SC_ROM, which is absent from the vendored build sources. No Rust tree is
+read to construct this table at build time. Six full generated SDK and
+digest comparisons passed on the three arms. The replay initially failed
+with LSR0010 over sizes>>32==0. Parenthesizing the shift fixed it.

@@ -83,3 +83,26 @@ lower	t[at+3]=fallback	t[at+3]=65535	tree_2
 lower	t[at+2]=digest	t[at+2]=0	tree_1
 lower	t[1]=hash	t[1]=0	tree_0
 lower	t[0]=7	t[0]=3	tree_0
+contract_screen	if island: continue	if not island: continue	plan_4
+contract_screen	if p[a+7]!=0: return 3	if p[a+7]!=0: return 4	plan_2
+contract_screen	if action==SS_NONE: return 5	if action==SS_NONE: return 4	plan_3
+contract_screen	if hint==SS_NONE: return 6	if hint==SS_NONE: return 4	plan_5
+contract_screen	x<=12.0: return ss_append	x<=10.0: return ss_append	plan_1
+contract_screen	if id==6: row[9]	if id==6: row[10]	plan_1
+contract_screen	t: b"_slot"	t: b"_lost"	plan_1
+contract_screen	if tag!=6 and tag!=7	if tag!=6 or tag!=7	plan_1
+push	previous+%1	previous+%2	ring_0
+push	let start=(64+as_u32(ring[0])-n)%64	let start=(65+as_u32(ring[0])-n)%64	ring_0
+push	sorted[as_u32(writes[at])]=at+1	sorted[as_u32(writes[at])]=0	override_0
+push	latest-as_u64(chunks)+1	latest-as_u64(chunks)	override_1
+demo_screen	m[20]=0x534455490001	m[20]=0x534455490002	showcase_0
+demo_screen	b"Hide Unknown Component"	b"Show Unknown Component"	showcase_1
+demo_screen	if next==0: next=1	if next==0: next=2	showcase_1
+demo_screen	if full: next=1	if full: next=2	showcase_2
+demo_screen	if not full or revision!=1	if full or revision!=1	showcase_3
+capabilities	index: key,edit pool:	index: 0,edit pool:	caps_0
+capabilities	n+=stride	n+=1	caps_0
+capabilities	t: b"COMP:"	t: b"CAMP:"	caps_0
+capabilities	skip=sw_len(key)+2	skip=sw_len(key)+1	caps_0
+capabilities	58+(i%2)	58+(i%1)	caps_0
+capabilities	if order>0: break	if order<0: break	caps_0
