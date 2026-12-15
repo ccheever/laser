@@ -24,6 +24,28 @@
       "approved": 8,
       "residual": 7
     },
+    "payload": {
+      "commands": [
+        "laser test main.lsrk --json",
+        "laser build main.lsrk --release --lean --target=wasm32 -o run.wasm --json",
+        "node wasm.js run.wasm"
+      ],
+      "inputs": [
+        "shared/text.lsrk",
+        "shared/artifact.lsrk",
+        "build/payload.lsrk",
+        "build/oracle/payload_test.lsrk"
+      ],
+      "per_arm": 2,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "wasm": 2,
+      "approved": 52,
+      "residual": 23
+    },
     "helpers": {
       "commands": [
         "laser test main.lsrk --json",

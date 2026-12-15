@@ -88,6 +88,10 @@
       "exit": 0
     },
     {
+      "command": "laser test $TMPDIR/combined.lsrk --json",
+      "exit": 0
+    },
+    {
       "command": "laser build $TMPDIR/combined.lsrk --release --lean --target=wasm32 -o $TMPDIR/combined.wasm",
       "exit": 0
     },
@@ -773,7 +777,9 @@
     "residual": 503
   },
   "groups": {
-    "joint_wasm": 6,
+    "joint_wasm": 78,
+    "joint_native": 78,
+    "siblings": 61,
     "order": [
       "reload",
       "surface",
@@ -825,8 +831,8 @@
         }
       }
     },
-    "approved": 1512,
-    "residual": 574
+    "approved": 1517,
+    "residual": 587
   },
   "shared": {
     "text": {
@@ -848,6 +854,28 @@
       "wasm": 2,
       "approved": 8,
       "residual": 7
+    },
+    "payload": {
+      "commands": [
+        "laser test main.lsrk --json",
+        "laser build main.lsrk --release --lean --target=wasm32 -o run.wasm --json",
+        "node wasm.js run.wasm"
+      ],
+      "inputs": [
+        "shared/text.lsrk",
+        "shared/artifact.lsrk",
+        "build/payload.lsrk",
+        "build/oracle/payload_test.lsrk"
+      ],
+      "per_arm": 2,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "wasm": 2,
+      "approved": 52,
+      "residual": 23
     },
     "helpers": {
       "commands": [
@@ -917,7 +945,10 @@
       "observations": 88,
       "fixed": 64,
       "generated": 1000000,
+      "bundles": 1000000,
+      "kernel_payloads": 1000000,
       "calls": [
+        "tui_build_payload",
         "tui_helper_literal",
         "tui_helper_next",
         "tui_helper_view",
@@ -927,6 +958,10 @@
         "tui_surface_mount"
       ],
       "controls": [
+        {
+          "command": "TUI_BYPASS=tui_build_payload $CARGO_TARGET_DIR/debug/examples/helper_probe",
+          "exit": 101
+        },
         {
           "command": "TUI_BYPASS=tui_helper_literal $CARGO_TARGET_DIR/debug/examples/helper_probe",
           "exit": 101
@@ -956,6 +991,10 @@
           "exit": 101
         },
         {
+          "command": "TUI_SUBSTITUTE=tui_build_payload $CARGO_TARGET_DIR/debug/examples/helper_probe",
+          "exit": 101
+        },
+        {
           "command": "TUI_SUBSTITUTE=tui_helper_literal $CARGO_TARGET_DIR/debug/examples/helper_probe",
           "exit": 101
         },
@@ -981,6 +1020,16 @@
         },
         {
           "command": "TUI_SUBSTITUTE=tui_surface_mount $CARGO_TARGET_DIR/debug/examples/helper_probe",
+          "exit": 101
+        }
+      ],
+      "wake_replacements": [
+        {
+          "command": "TUI_SUBSTITUTE=tui_wake $CARGO_TARGET_DIR/debug/examples/harvest </dev/null",
+          "exit": 101
+        },
+        {
+          "command": "TUI_SUBSTITUTE=tui_wake_fd $CARGO_TARGET_DIR/debug/examples/harvest </dev/null",
           "exit": 101
         }
       ]
@@ -1076,6 +1125,7 @@
         "tui_admit",
         "tui_args",
         "tui_build_frame",
+        "tui_build_payload",
         "tui_build_watch",
         "tui_capacity",
         "tui_diagnostic",
@@ -1120,6 +1170,7 @@
         "tui_build_embed",
         "tui_build_frame",
         "tui_build_options",
+        "tui_build_payload",
         "tui_build_watch",
         "tui_capacity",
         "tui_diagnostic",

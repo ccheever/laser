@@ -5,6 +5,22 @@ import subprocess
 import audit
 
 
+def wake_controls(tmp, target):
+    # Replacing the returned descriptor with zero must leave a live FD for
+    # BorrowedFd. Supply a blocking /dev/null as FD 0 in a private child.
+    exe = target / "debug/examples/harvest"
+    controls = []
+    for name in ("tui_wake", "tui_wake_fd"):
+        audit.start(tmp)
+        p = subprocess.run([exe], env=dict(os.environ, TUI_SUBSTITUTE=name),
+                           stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=30)
+        assert (tmp / "calls/substituted").read_text() == name
+        assert name in audit.observe(tmp) and p.returncode and "panicked" in p.stderr, (name, p.stderr)
+        controls.append(dict(command=f"TUI_SUBSTITUTE={name} $CARGO_TARGET_DIR/debug/examples/harvest </dev/null",
+                             exit=p.returncode))
+    return controls
+
+
 def helpers(tmp, target, cargo, run):
     cargo("check", "--features", "net", "--lib")
     cargo("rustc", "--example", "helper_probe", "--", "-Copt-level=3")
@@ -29,4 +45,5 @@ def helpers(tmp, target, cargo, run):
             assert p.returncode or p.stdout!=expected,(mode,name,"comparison accepted a replacement")
             controls.append(dict(command=f"{mode}={name} $CARGO_TARGET_DIR/debug/examples/helper_probe",
                                  exit=p.returncode))
-    return dict(observations=cases,fixed=fixed,generated=n,bundles=n,kernel_payloads=n,calls=sorted(seen),controls=controls)
+    return dict(observations=cases,fixed=fixed,generated=n,bundles=n,kernel_payloads=n,calls=sorted(seen),
+                controls=controls, wake_replacements=wake_controls(tmp, target))

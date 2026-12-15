@@ -42,3 +42,14 @@ Roles in text and artifact rows are local. Artifact mask bit 1 denotes
 plan bytes and bit 2 bytecode. A present empty span is distinct from
 an absent one. An artifact edit appends a new byte range and changes
 only that side of the row. Earlier copies remain valid until reset.
+
+## Import order
+
+Run ../check.sh prefixes to repeat each cumulative set of shared imports
+in publication order. The first graph uses text alone. Each following
+graph adds the next catalog entry and retains every previous test.
+The command records the input digests and case counts in prefixes.json.
+The policy uses the text layout and is exercised by the joined helper
+tests. The crate check builds the final graph with the seven groups,
+then replays every sibling test separately. The cumulative cases and
+the isolated runs duplicate tests from the final graph.
