@@ -31,7 +31,13 @@ motion=(tests.parent/'src/motion.rs').read_text()
 Path(os.environ['S'],'wrap.rs').write_text(extract_item(motion,motion.index('fn wrap_angle(')))
 
 school=(tests.parent/'src/school.rs').read_text()
-Path(os.environ['S'],'coincident.rs').write_text(extract_item(school,school.index('fn coincident_dir(')).replace('return p.project(p.dir(angle) * sign);','unreachable!();'))
+# Compile the original private helpers together, including both planar paths.
+lib=(tests.parent/'src/lib.rs').read_text()
+plane=extract_item(lib,lib.index('enum Plane {'))
+methods='\n'.join(extract_item(motion,motion.index('fn '+f+'(')) for f in ['project','dir'])
+coincidence=extract_item(school,school.index('fn coincident_dir('))
+Path(os.environ['S'],'coincident.rs').write_text(
+    '#[derive(Copy,Clone)] '+plane+'\nimpl Plane {\n'+methods+'\n}\n'+coincidence)
 
 decl=(Path(os.environ['RUST_TREE'])/'game'/Path.cwd().name/'src/refusal.rs').read_text()
 records=sorted(re.findall(r'^    (\w+)\((.*?)\) = "E0(\d+)":',decl,re.M))

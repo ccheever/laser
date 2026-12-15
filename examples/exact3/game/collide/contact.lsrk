@@ -40,3 +40,19 @@ pub fn co_contacts(edit rows: MutSlice[u64],sort,by_phase: bool) -> u32:
 		if rows[j-3]==rows[j] and rows[j-2]==rows[j+1] and rows[j-1]==rows[j+2]: return i+1
 		if not sort and co_later(a: rows[j-3],b: rows[j-2],phase: rows[j-1],c: rows[j],d: rows[j+1],next: rows[j+2],by_phase: false): return i+1
 	return 0
+
+// A row has two Entity values (index then generation) and a u32 Phase.
+// Use one row of storage at a time. The host owns the Reader migration plan.
+@export_abi
+pub fn co_contact_bytes(low,high: u64,phase: u32,edit dst: MutSlice[u8]) -> u32:
+	if phase>1: return GD_NONE
+	if dst.len<20: return 20
+	let a=gd_put(edit dst:,at: 0,kind: 3,bits: low>>32)
+	let b=gd_put(edit dst:,at: a,kind: 3,bits: low)
+	let c=gd_put(edit dst:,at: b,kind: 3,bits: high>>32)
+	let d=gd_put(edit dst:,at: c,kind: 3,bits: high)
+	return gd_put(edit dst:,at: d,kind: 3,bits: as_u64(phase))
+
+@export_abi
+pub fn co_contact_header(count: u64,edit dst: MutSlice[u8]) -> u32:
+	return gd_len(edit dst:,at: 0,size: count)

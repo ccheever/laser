@@ -25,8 +25,8 @@ pub fn st_direct(a: Slice[u32],r0,r1: u64,edit dst: MutSlice[u32]) -> u32:
 	let slow=f32_from_bits(a[14])
 	let ticks=a[15]
 	let fault=a[20]
-	var p=a[19]
-	if fault==2: p=0
+	let config=st_limits(speed: a[16],rate: a[17],hz: a[18],plane: a[19],fault:)
+	let p=config.effective
 	let l=StLimits(speed: f32_from_bits(a[16]),rate: f32_from_bits(a[17]),plane: p,dt: f32_from_bits(st_limits_dt(a[18])),fault:)
 	let op=a[21]
 	var s=st_still(q:,p:)

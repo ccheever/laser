@@ -2,10 +2,10 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/steer/examples/steer_digest.rs,10,example,complete,3,digest.lsrk oracle/adapter,"K supplies the run request, hashes each tick and formats the 19 output bytes. Rust runs the typed test fixture and writes stdout."
 game/steer/examples/steer_digest_wasm.rs,11,example,complete,3,digest.lsrk types.lsrk oracle/adapter,K supplies the simulation request and hashes raw steer words every tick. The wasm host opens the Rust fixture and exposes the digest.
 game/steer/src/behaviours.rs,434,src,complete,3,behaviours.lsrk dispatch.lsrk blend.lsrk types.lsrk,"K orders validation, roll requests, lazy waypoint reads and candidate reductions. Rust supplies requested inputs and delivers typed statuses."
-game/steer/src/lib.rs,234,src,partial,3,lib.lsrk,Limits validation and tick duration. Rust retains value types and builders
+game/steer/src/lib.rs,234,src,partial,3,lib.lsrk types.lsrk dispatch.lsrk,"K builds and checks raw limits, execution plane and duration. Public compile-time Rust builders must still work in const contexts."
 game/steer/src/motion.rs,347,src,complete,3,motion.lsrk lib.lsrk refusal.lsrk dispatch.lsrk blend.lsrk,"K owns motion, projection, validation order and status. Rust marshals the selected diagnostic and value types."
 game/steer/src/refusal.rs,78,src,partial,3,refusal.lsrk oracle/adapter,K selects delivery codes and checks argument counts at runtime. Rust constructs typed panic objects and renders debug messages. Wire vectors are differential.
-game/steer/src/school.rs,403,src,partial,3,school.lsrk vendor/base/002/order.lsrk,"K selects and orders neighbours and reduces movement. Rust retains scratch, spatial query and pose leases"
+game/steer/src/school.rs,403,src,partial,3,school.lsrk types.lsrk vendor/base/002/order.lsrk,"K plans rule validation, spatial exclusion, scratch retention, pose generations and selection. Typed WorldPose iteration, View and const rule construction remain Rust."
 game/steer/tests/allocations.rs,187,test,replayed,3,school.lsrk,Original warmed school calls cross K
 game/steer/tests/common/script.rs,254,test,replayed,3,dispatch.lsrk school.lsrk,Native pinned digest script reaches K movement each tick
 game/steer/tests/delivery_refusals.rs,217,test,replayed,3,refusal.lsrk oracle/adapter oracle/vectors.rs,"All gated tests plus direct receipt and tagged payload replays. Rust inspects Any and K distinguishes missing, shared and wrong-type payloads."

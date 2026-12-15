@@ -36,15 +36,14 @@ fn co_len(v: CoW) -> f64:
 	return f64_sqrt(co_dot(a: v,b: v))
 
 fn co_abs(x: f64) -> f64:
-	if x<0.0: return -x
-	return x+0.0
+	return f64_from_bits(f64_to_bits(x)&0x7fffffffffffffff)
 
 fn co_max(a,b: f64) -> f64:
-	if b>a: return b
+	if a!=a or b>a: return b
 	return a
 
 fn co_min(a,b: f64) -> f64:
-	if b<a: return b
+	if a!=a or b<a: return b
 	return a
 
 fn co_clamp(x,lo,hi: f64) -> f64:
@@ -57,7 +56,7 @@ fn co_most(v: CoW) -> f64:
 
 fn co_unit(v: CoW) -> CoW:
 	let big=co_most(v)
-	if big==0.0 or big>1.7976931348623157e308: return co_zero()
+	if big!=big or big==0.0 or big>1.7976931348623157e308: return co_zero()
 	let s=co_mul(v:,k: 1.0/big)
 	return co_mul(v: s,k: 1.0/co_len(s))
 
@@ -116,7 +115,7 @@ pub fn co_wide(op: u32,src: Slice[u64],index: u64,edit dst: MutSlice[u64]) -> bo
 	if op==7: return co_write(edit dst:,at: 0,v: co_low(a:,b:))
 	if op==8:
 		let m=co_most(a)
-		if m==0.0 or m>1.7976931348623157e308: return false
+		if m!=m or m==0.0 or m>1.7976931348623157e308: return false
 		return co_write(edit dst:,at: 0,v: co_unit(a))
 	if op==9: return co_write(edit dst:,at: 0,v: co_across(a))
 	if op==10: return co_write(edit dst:,at: 0,v: co_add(a:,b:))

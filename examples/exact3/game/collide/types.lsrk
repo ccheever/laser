@@ -50,3 +50,8 @@ record CoWindow:
 	width: u64
 	slot: u64
 	next: u64
+
+record CoCell:
+	code: u32
+	x: i32
+	z: i32

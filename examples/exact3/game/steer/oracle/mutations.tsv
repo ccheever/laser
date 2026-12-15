@@ -29,4 +29,7 @@ index: cur+1	index: cur
 if n==0: return 352	if n==0: return 0
 word: previous,rounds: 1	word: previous,rounds: 2
 ticks: 600	ticks: 599
-dst[i+2]=87+d	dst[i+2]=86+d
+dst[i+2]=87+%d	dst[i+2]=86+d
+fault==2: effective=0	fault==2: effective=plane
+or fault==22: plan.lists	or fault==23: plan.lists
+stored==required	stored!=required

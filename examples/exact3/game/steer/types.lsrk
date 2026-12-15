@@ -27,3 +27,23 @@ record StWaypoint:
 record StDemo:
 	seed: u64
 	ticks: u32
+
+record StConfig:
+	code: u32
+	speed: u32
+	rate: u32
+	hz: u32
+	plane: u32
+	effective: u32
+	fault: u32
+
+record StSchoolPlan:
+	code: u32
+	exclude: u32
+	k: u64
+	lists: u64
+	reset: u32
+	keep: u32
+	scan: u32
+	check_all: u32
+	in_order: u32
