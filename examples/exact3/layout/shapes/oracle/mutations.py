@@ -4,6 +4,8 @@ import subprocess
 import os
 
 edits = [
+    ("NEW-M4 active edge upper bound", "e.y+e.dy<=mid", "e.y+e.dy<mid"),
+    ("NEW-M2 crossing upper endpoint", "y>=f.y+f.dy", "y>f.y+f.dy"),
     ("B1 touching clip", "if a>=b: return 0", "if a>b: return 0"),
     ("B2 inset band", "top>=hi+margin or bottom<=y-margin", "top>hi+margin or bottom<y-margin"),
     ("S1 inset sides", "left: left-a,right: left+w+b", "left: left-b,right: left+w+a"),

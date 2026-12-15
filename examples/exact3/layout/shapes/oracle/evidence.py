@@ -54,15 +54,16 @@ first = {"commands": commands, "builds": len(builds),
 batches = json.loads(read("vectors.json"))
 cases = sum(b["count"] for b in batches)
 vectors = (d / "cases.jsonl").read_bytes()
-assert cases == len(vectors.splitlines()) == 44469
+assert cases == len(vectors.splitlines()) == 44472
 assert vectors.splitlines()[48:56] == Path("oracle/polygons.jsonl").read_bytes().splitlines()
+assert vectors.splitlines()[59:62] == Path("oracle/horizontal.jsonl").read_bytes().splitlines()
 assert set(Path("oracle/boundaries.jsonl").read_bytes().splitlines()) <= set(vectors.splitlines())
 fixtures = {name: int(n) for name, n in re.findall(r"^fixture (\w+) (\d+)$", read("harvest.log"), re.M)}
 assert len(fixtures) == 7 and sum(fixtures.values()) == 32
 tests = json.loads(read("tests.json"))
 assert tests["ok"] and tests["passed"] == read("shapes.lsrk").count("fn test_sh_") and tests["failed"] == 0
 mutations = re.findall(r"^rejected (.+)$", read("mutations.log"), re.M)
-assert len(mutations) >= 72 and f"{len(mutations)} of {len(mutations)} rejected []" in read("mutations.log")
+assert len(mutations) >= 76 and f"{len(mutations)} of {len(mutations)} rejected []" in read("mutations.log")
 reference = cargo("reference")
 assert reference["passed"] == 7 and not reference["ignored"]
 second = {
