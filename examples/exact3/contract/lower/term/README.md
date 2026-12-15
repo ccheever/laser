@@ -95,5 +95,5 @@ hooks. No production termination body from the Rust tree runs there.
 
 The 2,345 production K lines exclude all scaffolding. The adapter has
 699 lines (411 in bridge.rs, 288 in plan.rs). The remaining harness has
-1,023 lines including check.sh, the two K test helpers, Python, JavaScript
+1,024 lines including check.sh, the two K test helpers, Python, JavaScript
 and Rust sources. Counts use wc -l and omit data and generated bindings.

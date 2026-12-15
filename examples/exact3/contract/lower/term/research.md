@@ -137,3 +137,49 @@ the traced integrated copy the minimum was 34,073,098 instructions,
 still above 33,762,858. That process never entered the termination
 adapter. Cause unresolved. No ceilings, assertions or source fixtures
 were changed. The broader CLI suite is not a passing dependent gate.
+
+## Integration scope
+
+The passing integrated gate builds an isolated copy with the six
+production Rust implementations removed. It preserves the test files
+byte for byte. All 205 default contract-lower tests passed, including
+the schema gate, eight pass tests and the remedy integration test.
+The three ignored operand-width cases passed separately. The schema
+decision inventory in tests.rs compares the Rust test's own table list
+to format.json and never invokes a production function. The separate
+code-column test consumes K's table and field labels and rejects an
+extra timer callback. The adapter exposes test-only seeds and carries
+the input replacement in the warning test back to K.
+
+The real dependent exact-engine-origin passed 177 default tests, with
+two session generators ignored. This includes paths through the adapted
+lowering crate. A one-shot marker inside Pass::analyze showed that
+engine-origin did not request termination. The lowerer and the CLI
+termination_coverage target both entered the pass. All 12 cases of that
+CLI target passed. This direct consumer evidence complements the full
+engine-origin suite. The result is scoped to this group and the tested
+adapter. It does not certify the rest of the multi-group port.
+
+At d2870c951 the default aggregate had eight diagnostics, including
+unknown base_float, base_map_bytes, plan_is_portable_asset_path and
+sha256_digest. A scratch assembly including the four modules identified
+in NOTES.md passed laser check with zero diagnostics. The native import
+update does not eliminate this group's join because calls pass ClScope
+and other records and Wasm uses the single module.
+
+I repeated the five failing non-cost CLI targets with EXACT_ROOT set
+in the traced integration. The same five failed. The 110 CLI library
+unit tests passed together and in isolation. Their isolated trace
+confirmed a call through the termination adapter, independently of
+the 12 termination_coverage cases. Both suites are in the group gate.
+
+The 65-file scratch join passed Lean verification (2,937 certified,
+2,544 residual) and built an optimized static library on 378c10b8.
+Only the independent term build contributes to evidence.json.
+
+The `it` target printed, among others,
+`test color_scheme::a_bound_normal_follows_the_surrounding_scheme ... FAILED`
+before the stack overflow. No complete pass count is available for
+that aborted target. Two unused imports in the harvested constructor
+fragment produce rustc warnings (PropId and BindingKind). They come
+from copying the Rust setup verbatim.

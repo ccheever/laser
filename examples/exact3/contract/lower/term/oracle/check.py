@@ -105,13 +105,14 @@ def cargo(label,name,*options, ignored=False):
                *(['--ignored','--test-threads=1'] if ignored else ['--test-threads=2']),cwd=repo,log=label)
     counts = re.findall(r'test result: ok\. (\d+) passed; 0 failed; (\d+) ignored;',output)
     assert counts and sum(int(p) for p,i in counts)>0
-    if label in ('lower','cli'):
+    if label in ('lower','cli','cli_lib'):
         assert marker.exists()
     return dict(passed=sum(int(p) for p,i in counts),ignored=sum(int(i) for p,i in counts),invoked_pass=marker.exists())
 
 ev['rung3'] = dict(commands=commands,lower=cargo('lower','contract-lower'),
     wide=cargo('wide','contract-lower','--test','operand_limits',ignored=True),
     dependent=cargo('origin','exact-engine-origin'),
+    cli_library=cargo('cli_lib','contract','--lib'),
     cli_termination=cargo('cli','contract','--test','termination_coverage'))
 print(ev['rung3'])
 (src/'evidence.json').write_text(json.dumps(ev,indent=2)+'\n')
