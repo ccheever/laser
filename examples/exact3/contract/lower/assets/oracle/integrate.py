@@ -1,6 +1,6 @@
 """Build generated FFI as a sibling rlib so lower keeps forbid(unsafe_code)."""
 from pathlib import Path
-import os, re, shutil
+import os, re, runpy, shutil
 
 def stage(tree,work,oracle):
     copy=work/'workspace'
@@ -22,8 +22,23 @@ def stage(tree,work,oracle):
     with (package/'Cargo.toml').open('a') as f:
         f.write('\n[dependencies.asset-ffi]\npath="../../asset-ffi"\n')
     lock=(tree/'Cargo.lock').read_text()
-    pos=lock.index('dependencies = [',lock.index('name = "contract-lower"'))+len('dependencies = [')
-    lock=lock[:pos]+'\n "asset-ffi",'+lock[pos:]
+    # Use the SVG provider's own runtime bridge with the common archive.
+    svg=copy/'host/svg-file'
+    shutil.rmtree(svg)
+    shutil.copytree(tree/'host/svg-file',svg)
+    (work/'svg.rs').write_text('pub use asset_ffi::ffi;\n')
+    previous=Path.cwd()
+    try:
+        os.chdir(oracle.parent/'vendor/svg')
+        runpy.run_path('oracle/integrate.py')['adapt'](svg,work)
+    finally:
+        os.chdir(previous)
+    (svg/'build.rs').unlink()
+    with (svg/'Cargo.toml').open('a') as f:
+        f.write('\n[dependencies.asset-ffi]\npath="../../asset-ffi"\n')
+    for crate in ['contract-lower','exact-svg-file']:
+        pos=lock.index('dependencies = [',lock.index(f'name = "{crate}"'))+len('dependencies = [')
+        lock=lock[:pos]+'\n "asset-ffi",'+lock[pos:]
     (copy/'Cargo.lock').write_text(lock+'\n[[package]]\nname = "asset-ffi"\nversion = "0.0.1"\n')
     for shim in sorted((oracle/'adapter').glob('*.rs')):
         key=shim.stem

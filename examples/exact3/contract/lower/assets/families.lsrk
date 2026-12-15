@@ -32,8 +32,8 @@ fn cl_assets_contains(s: Slice[u8], c: u8) -> bool:
 pub fn cl_font_uses(s: Slice[u8], token: bool, edit dst: Slice[u8], edit ends: Slice[u32]) -> u32:
   facets no_gc, fuel
   if not cl_text(s) or ends.len==0: return CL_NONE
-  let start=svg_trim(s:,i: 0)
-  let trimmed=s.take(svg_end(s:,i: start)).tail(start)
+  let bounds=cl_assets_trim(s:,a: 0,b: s.len)
+  let trimmed=s.take(as_u32(bounds)).tail(as_u32(bounds>>32))
   if not token:
     if trimmed.len==0 or svg_ci(s: trimmed,t: b"inherit") or svg_ci(s: trimmed,t: b"unset"): return 0
     if cl_assets_contains(s:,c: 92): return cl_assets_family_error(code: 1,name: s,edit dst:,edit ends:)
