@@ -3,7 +3,7 @@
 Experimental work at the pinned Exact3 revision. [PLAN.md](PLAN.md) describes
 the lifetime of every shared store. [GROUPS.tsv](GROUPS.tsv) assigns the
 47 files. Root [coverage.csv](coverage.csv) covers the seven lead files.
-The other eight writers own their rows in their directories. Shipping Rust
+The other eight groups own their rows in their directories. Shipping Rust
 stays in place. A planned name below does not imply implementation.
 
 ## Interface
@@ -45,7 +45,7 @@ the same entries. The Rust tests retain their original symbols.
 |---|---|---|
 | `src/links` — `core`, `into_raw`, `take`, `select_requests` | `apple_links_create`, `apple_links_transfer`, `apple_links_transfer`, `apple_links_select` | Exclusive registry |
 | `src/links` — `select_account_requests`, `configure`, `select_lists`, `select_seek` | `apple_links_select`, `apple_links_configure`, `apple_links_select`, `apple_links_select` | Exclusive registry |
-| `src/links` — `check_session_bytes`, `check_origin_plan`, `exact_links_border_grid`, `exact_links_create` | `apple_links_session`, `apple_links_origin`, `apple_links_grid`, `apple_links_create` | Exclusive registry |
+| `src/links` — `check_session_bytes`, `check_origin_plan`, `exact_links_border_grid`, `exact_links_create` | `apple_links_session / apple_admit`, `apple_links_scan / apple_links_origin`, `apple_links_grid`, `apple_links_create` | Exclusive registry |
 | `src/links` — `exact_links_create_deferred` | `apple_links_create` | Exclusive registry |
 | `src/accessibility` — `exact_links_accessibility_walk`, `exact_links_accessibility_receipts`, `exact_links_accessibility_row_pairs` | `apple_accessibility`, `apple_accessibility`, `apple_accessibility` | Exclusive registry |
 | `src/identifiers` — `read_test_identifiers`, `read`, `exact_identifier_cursor_free`, `exact_session_identifiers` | `apple_identifier_visit / apple_identifier_finish`, `apple_identifier_read`, `apple_identifier_cursor_free`, `apple_session_identifiers` | Cursor |
@@ -127,10 +127,58 @@ the same entries. The Rust tests retain their original symbols.
 | `src/mac_markdown` — `exact_mac_markdown`, `exact_mac_markdown_free` | `apple_mac_markdown`, `apple_mac_markdown_free` | Session loader |
 | `src/no_std_rt` — `rust_eh_personality` | `apple_no_std_rt_rust_eh_personality` | Platform runtime |
 
+## Implemented lead boundary
+
+The native AppleNames owner holds the slot index, name bytes, current
+marks, retirement cursor and optional epoch. The host supplies one
+exclusive handle and an engine availability result. apple_cursor_request
+chooses create, borrow, keep or release. apple_cursor_since determines
+whether to ask for a delta. A visit suppresses, publishes, removes or
+reports exhaustion before a write becomes visible. On a completed turn,
+call finish until zero. A nonzero value is one plus the slot to remove.
+Incarnation zero clears the previous epoch. No pointer into an arena is
+lent to a callback.
+
+The C registry stores the projected flags, grid and callback handles.
+K decides selection, installation and configuration order. Request 16
+asks the caller to run the account classifier once. The wire decoder
+requests scratch before publishing a verdict. The host lends that
+scratch and formats the external PlanError carried in K's result words.
+The link catalogue comes from K at adapter build time, as the Rust
+export names are constants. The required row filters run at replay time.
+The host supplies individual engine operations, scene pointer and count
+loans, callback invocation and C allocation. Nothing here replaces the
+other eight groups' engine, snapshot or platform code.
+
 ## Running the lead checks
 
 Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR, K_PIN,
-EXACT3_PIN and RUST_TREE. Use the pinned Rust toolchain and an offline
-Cargo cache. Run `./check.sh` for evidence, `./check.sh build` for the
-K library alone or `./check.sh bench` for paired timings. The first slice
-uses 41 Rust oracle lines, 47 benchmark lines and no adapter yet.
+EXACT3_PIN and RUST_TREE. Use the pinned Rust toolchain, offline Cargo
+cache, Python 3.10 or later and Node. Keep CARGO_TARGET_DIR outside the
+reference. No installed Rust file is edited.
+
+* `./check.sh build` builds the three native libraries with Lean without
+  consulting the Rust tree.
+* `./check.sh differential` regenerates and compares the Rust answers,
+  runs three-arm replay, exercises the persistent native owner, runs
+  the portable Wasm tests in Node, seeds source faults, compares a
+  million wire inputs and challenges the adapter one call at a time.
+* `./check.sh` also runs the full stock and adapted default Cargo suites
+  for exact-apple-session and exact-apple-origin. It writes
+  [evidence.json](evidence.json) and exits nonzero on failure. At the
+  pin, two Swift source-contract tests fail in both trees. The full log
+  files are stock.log and adapted.log under CARGO_TARGET_DIR/apple-check.
+* `./check.sh mutate` reruns the slower kmutate sample, seed 1, at most
+  40 faults per implementation. Add a file stem to select just one.
+  The sample and its resolutions are in [mutations.tsv](oracle/mutations.tsv)
+  and [mutation-survivors.tsv](mutation-survivors.tsv).
+* `./check.sh bench` prints nine alternating pairs for one million calls
+  to the walk selection. See [research.md](research.md) for raw results,
+  accuracy limits, ownership and compiler issues.
+
+Scaffolding at this revision comprises 306 Rust vector lines, 58 generator
+lines, 47 benchmark lines, 251 Rust adapter and projection lines, 93 K
+private test lines, 712 Python harness lines, 11 Node lines and 8 shell
+lines. The adapter also uses the plan provider's error projection and
+field-name generator. Generated ABI bindings and test sources stay in
+scratch. None of the scaffolding counts as ported Rust.

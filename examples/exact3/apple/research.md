@@ -77,3 +77,48 @@ predict the cursor, decoder, actual rendering or startup cost.
 First standalone benchmark attempts exposed a release panic strategy
 mismatch and bitcode that the linker could not read. Matching panic=abort
 and thin LTO fixed the build. There is no shipping replacement claim.
+
+## Correctness and misses
+
+The Rust example records 351 rows. The 37 turns form one stateful test.
+The input traces carry prior stamps, ordered visits, cumulative publication
+counts and exact updates. Other rows cover complete catalogue enumeration,
+grid bit patterns, origin refusal order, a full scene and a removal,
+and admission with and without seek. Byte inputs include invalid magic,
+truncations and empty data. The seeded generator splices two compiled
+layouts, truncates pools, corrupts fields and headers, inserts arbitrary
+octets and retains valid inputs. It compared the public stock result and
+full error text against the K-backed boundary on one million inputs.
+The generated comparison is native. Fixed wire vectors compare status
+and error tag on every arm. No claim of exhaustive plan grammar coverage.
+
+[Mutation sample](oracle/mutations.tsv) records the original result for
+each selected fault. The first cursor run missed a changed initial
+retirement index. Adding a slot and immediately retiring it caught that
+fault. The links runs needed both the seek diagnostic and a non-list-only
+scan. The reruns refused all selected faults in those files. For admission
+six faults survived the initial public inputs and failed the added
+short-loan, private alias and bytecode tests. The normal check replays
+all six in one generated source under distinct names. The seven remaining
+equivalences are explained individually in the survivor file. Timings
+in the TSV are whole seconds on the shared host. The sample covers a
+subset of possible faults.
+
+An initial attempt at the one-short test mixed shift and comparison
+precedence and then lost mutability through take. Parenthesizing the
+shift and lending an exact nine-word array fixed both. On macOS the
+driver's lld failed to read the SDK's arm64e.x1 stub. The test runner
+uses the system linker there. Wasm compilation of an arena emitted C
+with an undeclared LaserArena. The comparison therefore runs only the
+arena-free subset in Node. The full suite still runs under native O3,
+forced checks with ASan/UBSan and Pilot.
+
+The unchanged roles tests use the real registry but assert opening and
+scene output, so they cannot alone catch an ignored accessibility bit.
+The independent vector check does. The Swift reader exercises the real
+C header and row loans. Row request and release are checked in K, and
+native tests observe typed counts and addresses. The private dispatch
+order checks protect configuration and release where suppressing a call
+can leave output unchanged. Bypass probes compare callbacks into K as
+well as answers. Process exit counts as a rejected bypass only after
+the real adapter succeeds on the same inputs.
