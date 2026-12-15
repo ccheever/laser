@@ -1,3 +1,11 @@
+fn gcx_frame_limit(frames: u32) -> u32:
+	if frames>65535: return 65535
+	return frames
+
+fn gcx_people_limit(characters: u32) -> u32:
+	if characters>64: return 64
+	return characters
+
 // The indexed provider takes one directory and key loan for each entry.
 // All three entries name clip zero in the same verified model.
 @export_abi
@@ -23,10 +31,8 @@ pub fn gcx_record_frames(record_bytes: Slice[u8], frames, characters, blended: u
 	meta[8]=0x3e4ccccd
 	var n: u32=1
 	if blended!=0: n=3
-	var limit=frames
-	if limit>65535: limit=65535
-	var people=characters
-	if people>64: people=64
+	let limit=gcx_frame_limit(frames)
+	let people=gcx_people_limit(characters)
 	var poses: FixedArray[u32, 640]=fixed_new()
 	var work: FixedArray[u64, 3]=fixed_new()
 	var sum: u64=0
