@@ -242,3 +242,22 @@ adapter explicitly supplies the missing declaration and K checks both
 the count and progress condition. This special case does not solve
 arbitrary custom declarations. The audit response records why Outbox
 remains partial.
+
+## Update 3 measurements on Apple silicon
+
+The Darwin arm64 run used Laser 2f0700f0 and rustc 1.100.1. Lean
+approved 498 of 831 sites for the production join on each target,
+leaving 333 runtime checks. The final replay join has 739 of 1,133
+approved and 394 residual. All 59 delivery and 24 base tests passed
+optimized native, forced ASan/UBSan and Pilot. The 59 delivery tests
+and 19 portable base tests passed Wasm. The Rust-free production and
+171-source aggregate builds both passed on native64 and Wasm.
+
+The [raw pairs](oracle/bench.csv) again use eight fresh histories of
+8,000 cues per timed sample. K now returns individual row projections
+to the adapter. Counts, digest and checksum matched in every pair.
+Median process peak RSS was 4,624 KiB Rust and 4,528 KiB K. Median
+elapsed time was 11.06 ms Rust and 6.63 ms K. The median paired change
+was −38.83%, with a range of −60.70% to −13.64%. Repeating Rust in
+the same pair gave changes from −41.55% to +88.19%. Another verification
+was active on the shared machine. This is a workload baseline only.
