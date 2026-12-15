@@ -15,6 +15,7 @@ include!("adapter/facts.rs");
 include!("adapter/fields.rs");
 include!("adapter/publish.rs");
 include!("adapter/validate.rs");
+include!("adapter/analysis.rs");
 include!("adapter/fold.rs");
 
 fn hex(bytes: &[u8]) -> String {
@@ -79,6 +80,10 @@ fn main() {
                 assert_eq!(hex(&bytes),args[2]);
                 assert_eq!(canonical_artifact_digest(&files),args[3]);
                 assert_eq!(sha256_hex(&bytes),args[3]);
+            }
+            "reuse" => {
+                let words:Vec<_>=args[3].split(',').filter(|v|!v.is_empty()).map(|v|v.parse().unwrap()).collect();
+                assert_eq!(reuse(&words,num(1) as u32),num(2)!=0);
             }
             _ => continue,
         }
@@ -153,6 +158,22 @@ fn main() {
             });
         assert_eq!(why.err().unwrap_or_default(),decode(args[2].strip_suffix(".").unwrap()));
         count+=1;
+    }
+    assert!(capture(true,true,"@argument:x"));
+    assert!(!capture(true,false,"@argument:x"));
+    assert_eq!(constant_flags(2),7);
+    assert_eq!(id_flags(6),9);
+    assert!(navigation(true,0,Some(true)));
+    assert!(!navigation(true,0,None));
+    assert_eq!(choice_bits(0,1,2,0,true),3);
+    for line in include_str!("vectors.extra").lines().filter(|x|x.starts_with("hint ")) {
+        let args:Vec<_>=line.split(' ').collect();
+        let dec=|s:&str|decode(s.strip_suffix(".").unwrap());
+        let (a,b)=(dec(args[1]),dec(args[2]));
+        let n=a.len() as u32;
+        let rows=[0,0,0,n,0,0,n,b.len() as u32,1,2,0,0];
+        assert_eq!(hint_delta(&rows,3,&(a+&b)),args[3].split(',').map(dec).collect::<Vec<_>>());
+        count+=1
     }
     println!("{count}");
 }

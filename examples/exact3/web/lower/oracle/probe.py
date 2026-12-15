@@ -15,7 +15,7 @@ def probe(work,rust):
     bindings=tree/'observed.rs'
     data=(work/'weblower.rs').read_text()
     names=set()
-    for file in ['calls','helpers','files','reasons','fold','closure','facts','fields','publish','validate']:
+    for file in ['calls','helpers','files','reasons','fold','closure','facts','fields','publish','validate','analysis']:
         names.update(re.findall(r'lower_abi::(\w+)', (adapter/(file+'.rs')).read_text()))
     for name in sorted(names):
         fault=f'if std::env::var("SKIP_LOWER").as_deref()==Ok("{name}") {{ eprintln!("skipped {name}"); return Err(LaserError::OverflowTrap); }}'
@@ -28,9 +28,9 @@ def probe(work,rust):
           'oracle/probe.rs','-L',str(work),'-lstatic=weblower','-o',str(binary)]
     subprocess.run(args,env=env,check=True)
     checked=int(subprocess.check_output([binary],cwd=tree))
-    assert checked==sum(row.split()[0] in ('source','call','defs','concat','file')
+    assert checked==sum(row.split()[0] in ('source','call','defs','concat','file','reuse')
                         for row in Path('oracle/vectors.txt').read_text().splitlines())+sum(
-                            row.startswith(('reasons ','fold ','field ','publish ','validation ')) for row in Path('oracle/vectors.extra').read_text().splitlines())
+                            row.startswith(('reasons ','fold ','field ','publish ','validation ','hint ')) for row in Path('oracle/vectors.extra').read_text().splitlines())
     for name in sorted(names):
         p=subprocess.run([binary],cwd=tree,env=dict(env,SKIP_LOWER=name),capture_output=True,text=True)
         assert p.returncode==91 and f'skipped {name}' in p.stderr,name

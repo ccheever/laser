@@ -12,3 +12,6 @@ fn expansion(nodes:&mut [u32],roots:&[u32],spans:&[u32],text:&str)->(usize,Vec<u
     events.truncate(1+events[0] as usize);
     (usize::try_from(count).unwrap(),tape,events)
 }
+fn choice_bits(printed:u32,yes:u32,no:u32,taken:u32,bounded:bool)->u32 {
+    lower_abi::web_lower_choice(printed,yes,no,taken,bounded).unwrap()
+}

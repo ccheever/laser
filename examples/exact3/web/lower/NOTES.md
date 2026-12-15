@@ -74,3 +74,8 @@ For general alternatives please provide web_expr_fold_value over the
 expression owner's Value table (including List and Record). For the
 unary case in repro/expr_alternatives.lsrk the inputs are a Stdlib
 ordinal and one Value handle. The output is a Value handle or zero.
+
+Analysis also needs web_expr_lower_checked(scope: WebExprScope, code:
+u32, edit facts: Slice[u32]) returning a lowered Entry handle. The
+facts are error count and forwards (absent, false, true). The navigation
+request carries the root id and a mutable hint delta.

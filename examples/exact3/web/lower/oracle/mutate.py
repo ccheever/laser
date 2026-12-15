@@ -51,7 +51,7 @@ def test_source(target):
         'lower_stage': ['stage_branch'],
         'finite_visit': ['visit_'],
         'alternative_values': ['alt_'],
-        'expr_analysis': ['reuse'],
+        'expr_analysis': ['reuse','hint_literal'],
         'expr_alternatives': ['lift','evidence','schedule_'],
         'witness_build': ['witness_records','witness_action'],
         'witness': ['sha','bytes','digest','witness_priority'],

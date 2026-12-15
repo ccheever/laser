@@ -36,20 +36,33 @@ def patch(tree,rust):
         (adapter/'facts.rs').read_text()+(adapter/'derive.rs').read_text()+
         f[f.index('/// Unfold a lazy'):])
     a=read('expr_analysis.rs')
-    a=a[:a.index('    derive.unsettled')]+'''    lower_abi::web_lower_capture_thunk(derive.unsettled, crate::active::numeric(plan,derive.ty),
-        plan.str(derive.name).as_bytes()).unwrap()
+    a=a[:a.index('    derive.unsettled')]+'''    capture(derive.unsettled,crate::active::numeric(plan,derive.ty),plan.str(derive.name))
 '''+a[a.index('}\n\n/// Each region'):]
+    a=a.replace('    *plan.facts.indexed.get_or_init(|| {','')
+    a=a[:a.index('        crate::active::walk')]+'''        crate::lowering::reduce(plan,bindings.chain(regions).chain(handlers),1,"").0!=0
+}
+
+'''+a[a.index('pub(super) struct Navigation'):]
+    a=a[:a.index('    result.is_ok()')]+'''    navigation(result.is_ok(),errors.len(),navigation.forwards)
+}
+
+'''+(adapter/'analysis.rs').read_text()+(adapter/'hints.rs').read_text()+a[a.index('// Function arguments'):]
+    a=a.replace('    navigation(result.is_ok()', '    self::navigation(result.is_ok()')
     a=a[:a.index('    let (mut depth')]+'''    let rows:Vec<u32>=ops.iter().flat_map(|i| [i.pc as u32,i.op as u32,i.args[0] as u32]).collect();
-    lower_abi::web_lower_reused(&rows,id as u32).unwrap()
+    reuse(&rows,id as u32)
 }
 
 '''+a[a.index('pub(crate) fn constant'):]
+    a=a[:a.index('    let mut scope = scope.clone();')]+'''    let scope=scope_with(scope,constant_flags);
+'''+a[a.index('    let lowered = lower_checked'):]
+    a=a[:a.index('    let mut scope = scope.clone();')]+'''    let scope=scope_with(scope,id_flags);
+'''+a[a.index('    lower_checked(plan, code, &scope, None'):]
     (src/'expr_analysis.rs').write_text(a)
     a=read('expr_alternatives.rs')
     a=a[:a.index('    if bounded')]+'''    let (condition,yes,no)=&choice;
     let pack=|v:Evidence| v.leaves as u32 | ((v.literal as u32)<<8);
-    let bits=lower_abi::web_lower_choice(pack(printed.credential),pack(yes.credential),pack(no.credential),
-        condition.taken.map_or(0,|x|1+x as u32), bounded).unwrap();
+    let bits=choice_bits(pack(printed.credential),pack(yes.credential),pack(no.credential),
+        condition.taken.map_or(0,|x|1+x as u32), bounded);
     printed.credential=Evidence{leaves:bits as u8,literal:bits&256!=0};
 '''+a[a.index('    if !printed.credential.exceeded()'):]
     a=a[:a.index('pub(crate) fn matches(')]+(adapter/'fields.rs').read_text()+(adapter/'matches.rs').read_text()+a[a.index('fn beyond_limit'):]
