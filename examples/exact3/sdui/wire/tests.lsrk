@@ -47,3 +47,31 @@ pub fn test_sw_style() -> bool:
 		let p=sw_unpack((i%8)|(((i/8)%7)<<4)|((i/56)<<8))
 		if sw_intern(edit entries: d.as_mut_slice(), preset: p)!=i: return false
 	return sw_intern(edit entries: d.as_mut_slice(), preset: v)==0x105
+
+pub fn test_sw_events() -> bool:
+	var a: FixedArray[u64, 9]=fixed_new()
+	a[0]=sw_span(p: 0, n: 6)
+	a[2]=f64_to_bits(250000.0)
+	a[3]=sw_span(p: 6, n: 2)
+	a[4]=1
+	a[5]=1
+	a[6]=sw_span(p: 8, n: 5)
+	a[7]=2
+	a[8]=sw_span(p: 13, n: 5)
+	let data=b"amountoklabelcaf\xc3\xa9"
+	let json=b"{\x22amount\x22:250000,\x22ok\x22:true,\x22label\x22:\x22caf\xc3\xa9\x22}"
+	let action=b"act\x00name"
+	var buf: FixedArray[u8, 128]=fixed_new()
+	let c=sw_event_json(src: data, fields: a.as_slice(), edit b: buf.as_mut_slice())
+	if c.err!=0 or c.p!=json.len or not sw_eq(b: buf.as_slice(), p: 0, text: json): return false
+	var raw: FixedArray[u8, 128]=fixed_new()
+	let frame=sw_event_encode(action:, payload: json, edit b: raw.as_mut_slice())
+	if frame.err!=0: return false
+	var pair: FixedArray[u64, 2]=fixed_new()
+	let r=raw.as_slice()
+	if sw_event_decode(b: r.take(frame.p), edit pair: pair.as_mut_slice())!=0: return false
+	if sw_len(pair[0])!=action.len or sw_len(pair[1])!=json.len: return false
+	if not sw_eq(b: r, p: as_u32(pair[0]), text: action) or not sw_eq(b: r, p: as_u32(pair[1]), text: json): return false
+	a[3]=a[0]
+	let dup=sw_event_json(src: data, fields: a.as_slice(), edit b: buf.as_mut_slice())
+	return dup.err==4 and not sw_utf8(b: b"\xed\xa0\x80", s: sw_span(p: 0, n: 3))

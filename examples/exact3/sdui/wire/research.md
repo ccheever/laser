@@ -17,3 +17,10 @@ comparisons passed including subnormal and percent overflow. K requires
 decimal spelling for exponent literals on this pin. The fixed format and
 hash tests passed on three arms and Wasm with 88/123 Lean sites approved.
 The style table stores a live length and up to 64 words. 8,192 table and unpack comparisons passed. The K test also filled all entries and checked refusal. The caller must discard scratch words on decode failure.
+
+The decimal example supplied the limb multiply and borrow idioms. K
+uses a new shortest-output algorithm with separate midpoint margins.
+1,036 JSON numbers and 512 event traces plus four payload bounds matched.
+The first build failed with “function 49 failed Lean cutpoint check,
+function 50 failed Lean cutpoint check”. Moving the record field loop
+bound into a local fixed both. No verification bypass was used.
