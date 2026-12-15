@@ -106,3 +106,4 @@ The VM or platform supplies the actual completion.
 | kernel_vm_state.lsrk | TuiKernelVmStateRow | tui_kernel_vm_state_create, tui_kernel_vm_state_find, tui_kernel_vm_state_edit | vm, function, source_root, source_capacity, result_root, result_capacity |
 | budget_guard.lsrk | TuiBudgetGuardRow | tui_budget_guard_create, tui_budget_guard_find, tui_budget_guard_edit | counter, bytes, released |
 | surface_bytes.lsrk | TuiSurfaceBytesRow | tui_surface_bytes_create, tui_surface_bytes_find, tui_surface_bytes_edit | data, size, format, stride |
+| build_opts.lsrk | TuiBuildOptsRow | tui_build_opts_create, tui_build_opts_find, tui_build_opts_edit | dev, dev_args, contract, ts, output, mode, profile, target, bundler, stub, embeds, dts, snapshot, gzip, minify, no_lockdown, debounce, auto_reload, overlay, watch, extra_paths, kernels |

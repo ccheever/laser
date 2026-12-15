@@ -173,6 +173,7 @@ not free the rest of a source file.
 | ExportNames | export_names.lsrk | tui_export_names | supervisor.rs, bin/exact_tui_build.rs |
 | CompiledTs | compiled_ts.lsrk | tui_compiled_ts | supervisor.rs |
 | DigestCache | digest_cache.lsrk | tui_digest_cache | supervisor.rs |
+| BuildOpts | build_opts.lsrk | tui_build_opts | bin/exact_tui_build.rs |
 
 ### worker
 

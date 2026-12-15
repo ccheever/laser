@@ -56,7 +56,7 @@ KernelActorCmd	payload	host/tui-stub/src/kernel_override.rs	893	published
 KernelVmState	object	host/tui-stub/src/kernel_override.rs	893	published
 BudgetGuard	object	host/tui-stub/src/serve_js/net_rt.rs	871	published
 SurfaceBytes	payload	host/tui-stub/src/surface_js.rs	766	published
-BuildOpts	object	host/tui-stub/src/bin/exact_tui_build.rs	633	open
+BuildOpts	object	host/tui-stub/src/bin/exact_tui_build.rs	633	published
 ReloadSocketBuffers	storage	host/tui-stub/src/ipc.rs	563	open
 WireDiag	payload	host/tui-stub/src/ipc.rs	563	open
 WireHeader	object	host/tui-stub/src/ipc.rs	563	open
