@@ -27,6 +27,73 @@ fn document(id: u32, mode: u32, bytes: &[u8]) -> Result<String, String> {
     }
 }
 
+// K's events name every member and order every value. The serializer
+// only lays the values out (compact, pretty, or as a Value).
+fn events(json: &[u8]) -> Result<Vec<u8>, String> {
+    let cap = u32::try_from(json.len()).map_err(|_| "input exceeds K slice limit")?;
+    let mut dst = vec![0; (cap as usize).saturating_mul(2).saturating_add(64).min(u32::MAX as usize)];
+    loop {
+        match ffi::st_events(json, &mut dst).map_err(|e| format!("{e:?}"))? {
+            -1 if dst.len() < u32::MAX as usize => dst.resize((dst.len() * 2).min(u32::MAX as usize), 0),
+            n if n < 0 => return Err("invalid K serialization events".into()),
+            n => {
+                dst.truncate(n as usize);
+                return Ok(dst);
+            }
+        }
+    }
+}
+fn word(b: &[u8], at: usize) -> usize {
+    u32::from_le_bytes(b[at..at + 4].try_into().unwrap()) as usize
+}
+// The bytes of one event and its children.
+fn extent(b: &[u8]) -> usize {
+    match b[0] {
+        1 | 2 => 9 + word(b, 5),
+        3 => 5 + word(b, 1),
+        4 => 9,
+        _ => 1,
+    }
+}
+struct Event<'a>(&'a [u8]);
+impl Serialize for Event<'_> {
+    fn serialize<S: serde::Serializer>(&self, out: S) -> Result<S::Ok, S::Error> {
+        use serde::ser::{Error, SerializeMap, SerializeSeq};
+        let b = self.0;
+        match b[0] {
+            1 | 2 => {
+                let mut rest = &b[9..9 + word(b, 5)];
+                let mut next = || {
+                    let size = extent(rest);
+                    let (head, tail) = rest.split_at(size);
+                    rest = tail;
+                    Event(head)
+                };
+                if b[0] == 1 {
+                    let mut map = out.serialize_map(Some(word(b, 1)))?;
+                    for _ in 0..word(b, 1) {
+                        let key = next();
+                        map.serialize_entry(&key, &next())?;
+                    }
+                    map.end()
+                } else {
+                    let mut seq = out.serialize_seq(Some(word(b, 1)))?;
+                    for _ in 0..word(b, 1) {
+                        seq.serialize_element(&next())?;
+                    }
+                    seq.end()
+                }
+            }
+            3 => out.serialize_str(std::str::from_utf8(&b[5..5 + word(b, 1)]).map_err(S::Error::custom)?),
+            4 => out.serialize_u64(u64::from_le_bytes(b[1..9].try_into().unwrap())),
+            5 => out.serialize_bool(true),
+            6 => out.serialize_bool(false),
+            7 => out.serialize_unit(),
+            _ => Err(S::Error::custom("unknown K serialization event")),
+        }
+    }
+}
+
 trait Slots: Sized {
     fn slots(&self) -> Value;
     fn lift(v: &Value) -> Option<Self>;
@@ -75,9 +142,8 @@ macro_rules! bridge {
                 use serde::ser::Error;
                 let bytes = serde_json::to_vec(&self.slots()).map_err(S::Error::custom)?;
                 let text = document($id, 1, &bytes).map_err(S::Error::custom)?;
-                RawValue::from_string(text)
-                    .map_err(S::Error::custom)?
-                    .serialize(out)
+                let events = events(text.as_bytes()).map_err(S::Error::custom)?;
+                Event(&events).serialize(out)
             }
         }
         impl<'de> Deserialize<'de> for $ty {

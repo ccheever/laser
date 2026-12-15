@@ -99,7 +99,8 @@ def main(e):
     assert len(data)==516*total
     e["rung2"]={
         "commands":[
-            "cargo build --release --offline --locked -p exact-layout --message-format=json",
+            "CARGO_PROFILE_RELEASE_LTO=false cargo build --release --offline --locked -p exact-layout --message-format=json "
+            "--config 'target.\"cfg(all())\".rustflags=[\"-Cembed-bitcode=yes\"]'",
             "rustc --edition=2024 -Copt-level=3 -Cpanic=abort -Ccodegen-units=1 --extern exact_layout=<rlib> oracle/check.rs -o make",
             "LA_QUERIES=lookups.txt ./make cases.bin inputs.txt",
             "laser test replay.lsrk --target=native64 --json",

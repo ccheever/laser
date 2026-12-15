@@ -2,11 +2,13 @@ use crate::bake::BakedSession;
 fn words(a: impl IntoIterator<Item = u32>) -> Vec<u8> {
     a.into_iter().flat_map(u32::to_le_bytes).collect()
 }
-pub fn forest(r: &BakedSession, count: usize) -> Vec<u8> {
-    let n = u32::try_from(count).unwrap();
+pub fn forest(r: &BakedSession, ids: impl Iterator<Item = u32>) -> Vec<u8> {
+    let mut ids: Vec<_> = ids.collect();
+    ids.sort_unstable();
+    let n = u32::try_from(ids.len()).unwrap();
     let mut rows = vec![n];
     let mut edges = vec![];
-    for id in 0..=n {
+    for id in std::iter::once(0).chain(ids) {
         let list = if id == 0 {
             Some(r.roots())
         } else {
@@ -20,6 +22,9 @@ pub fn forest(r: &BakedSession, count: usize) -> Vec<u8> {
             edges.extend(children);
         } else {
             rows.extend([u32::MAX, 0]);
+        }
+        if id != 0 {
+            rows.push(id);
         }
     }
     words(rows.into_iter().chain(edges))

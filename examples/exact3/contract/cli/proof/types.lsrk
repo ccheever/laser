@@ -1,0 +1,62 @@
+// Negative cursors carry an unpublished failure through a whole term.
+fn cli_proof_put(pos: i64, text: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if pos<0: return pos
+	let end=pos+as_i64(text.len)
+	if end>4294967295: return -3
+	if end>as_i64(dst.len): return -1
+	let start=as_u32(pos)
+	for i in 0..<text.len:
+		dst[start+i]=text[i]
+	return end
+
+fn cli_proof_quote(pos: i64, text: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if pos<0: return pos
+	let n=cli_string(s: text, edit dst: dst.tail_mut(as_u32(pos)))
+	if n<0: return n
+	return pos+n
+
+// contract/types CtTy fields in declaration order. Text IDs index
+// start,length pairs in names. Only Option and List recurse for Lean.
+// A path longer than the type table necessarily revisits a constructor.
+@export_abi
+pub fn cli_ty(root: u32, types, names: Slice[u32], text: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if types.len%4!=0 or names.len%2!=0: return -2
+	let count=types.len/4
+	var id=root
+	var pos: i64=0
+	for depth in 0..<count:
+		if id>=count: return -2
+		let row=id*4
+		let tag=types[row]
+		let first=types[row+1]
+		let aux=types[row+3]
+		if tag==7 or tag==8:
+			if tag==7: pos=cli_proof_put(pos:, text: b"(.option ", edit dst:)
+			else: pos=cli_proof_put(pos:, text: b"(.list ", edit dst:)
+			id=first
+			continue
+		if tag==1 and aux>1: return -2
+		if tag==3 or (tag==1 and aux==1):
+			pos=cli_proof_put(pos:, text: b".number", edit dst:)
+		else if tag==4 or tag==0 or tag==1:
+			pos=cli_proof_put(pos:, text: b".string", edit dst:)
+		else if tag==5:
+			pos=cli_proof_put(pos:, text: b".bool", edit dst:)
+		else if tag==6:
+			pos=cli_proof_put(pos:, text: b".unit", edit dst:)
+		else if tag==2 or tag==10:
+			if first>=names.len/2: return -2
+			let start=names[first*2]
+			let n=names[(first*2)+1]
+			if start>text.len or n>text.len-start: return -2
+			pos=cli_proof_put(pos:, text: b"(.record ", edit dst:)
+			pos=cli_proof_quote(pos:, text: text.tail(start).take(n), edit dst:)
+			pos=cli_proof_put(pos:, text: b")", edit dst:)
+		else if tag==9 or tag==11 or tag==12:
+			pos=cli_proof_put(pos:, text: b".unknown", edit dst:)
+		else: return -2
+		for j in 0..<depth:
+			pos=cli_proof_put(pos:, text: b")", edit dst:)
+		return pos
+	return -2

@@ -1,0 +1,148 @@
+// The reply selector checks its raw first segment, including escapes.
+@export_abi
+pub fn plan_collection_served_graphql_pointer(path: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if path.len<2 or path[0]!=47 or not plan_utf8(data: path, offset: 0, len: path.len): return false
+	var end: u32=1
+	var numeric=true
+	while end<path.len and path[end]!=47:
+		if path[end]<48 or path[end]>57: numeric=false
+		end+=1
+	return not numeric and base_compare(a: path.tail(1).take(end-1), b: b"errors")!=0
+
+// Each completed token has its own span, including empty tokens. A
+// token has no terminator, so embedded zero bytes remain ordinary text.
+fn plan_collection_tokens(p: Slice[u8], edit spans: Arena[PlanText], edit owned: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	if p.len==0 or p[0]!=47 or not plan_utf8(data: p, offset: 0, len: p.len): return false
+	var i: u32=1
+	for depth in 0..<PLAN_FIELD_POINTER_DEPTH:
+		let offset=owned.len
+		while i<p.len and p[i]!=47:
+			var c=p[i]
+			i+=1
+			if c==126:
+				if i==p.len: return false
+				if p[i]==49: c=47
+				else if p[i]!=48: return false
+				i+=1
+			if not owned.push(c): return false
+		if not spans.push(PlanText(offset:, len: owned.len-offset, lent: false)): return false
+		if i==p.len: return true
+		i+=1
+	return false
+
+fn plan_collection_parse_field_pointer(p: Slice[u8], edit spans: Arena[PlanText], edit owned: Arena[u8]) -> u32:
+	facets no_gc, fuel
+	let count=spans.len
+	let mark=owned.len
+	if plan_collection_tokens(p:, edit spans:, edit owned:): return count
+	let _=plan_strings_undo(edit spans:, edit owned:, count:, mark:)
+	return PLAN_NONE
+
+// Low byte is the carrier. Bit eight indicates a served optional field.
+fn plan_collection_row_field(types: PlanTable, cells: Arena[u64], data: Slice[u8], ty: u32, served: bool) -> u32:
+	facets no_gc, fuel
+	if ty>=types.rows: return PLAN_NONE
+	let row=plan_types_read(t: types, cells:, data:, id: ty)
+	if row.kind.wire<=2: return as_u32(row.kind.wire)
+	if not served or row.kind.wire!=4 or row.elem>=types.rows: return PLAN_NONE
+	let inner=plan_types_read(t: types, cells:, data:, id: row.elem)
+	if inner.kind.wire>2: return PLAN_NONE
+	return 256+as_u32(inner.kind.wire)
+
+// Use -2 for a proper prefix of the right path, 2 for the reverse.
+// A slash decoded from ~1 cannot introduce a new token boundary.
+fn plan_collection_path_cmp(a, b: PlanRange, tokens: Arena[PlanText], bytes: Arena[u8]) -> i32:
+	facets no_gc, fuel
+	for i in 0..<a.len:
+		if i>=b.len: return 2
+		let l=tokens.at(a.start+i)
+		let r=tokens.at(b.start+i)
+		for j in 0..<l.len:
+			if j>=r.len: return 1
+			let x=bytes.at(l.offset+j)
+			let y=bytes.at(r.offset+j)
+			if x<y: return -1
+			if x>y: return 1
+		if l.len<r.len: return -1
+	if a.len<b.len: return -2
+	return 0
+
+// Stable bottom-up merge. An earlier field of the same kind at the
+// same path must stay first when testing the next adjacent pair.
+fn plan_collection_path_conflict(paths: Arena[PlanRange], tokens: Arena[PlanText], bytes: Arena[u8], kinds: Arena[u32], pointers: Arena[PlanText], first: u32) -> u32:
+	facets no_gc, fuel
+	let n=paths.len
+	var order: Arena[u32]=arena_new(0)
+	var temp: Arena[u32]=arena_new(0)
+	for i in 0..<n:
+		if not order.push(i) or not temp.push(i): return i
+	var width: u32=1
+	while width<n:
+		var low: u32=0
+		while low<n:
+			var mid=n
+			if width<n-low: mid=low+width
+			var high=n
+			if width<n-mid: high=mid+width
+			var left=low
+			var right=mid
+			for i in low..<high:
+				var take=right==high
+				if not take and left<mid:
+					let x=paths.at(order.at(left))
+					let y=paths.at(order.at(right))
+					take=plan_collection_path_cmp(a: x, b: y, tokens:, bytes:)<=0
+				if take:
+					temp[i]=order.at(left)
+					left+=1
+				else:
+					temp[i]=order.at(right)
+					right+=1
+			low=high
+		for i in 0..<n:
+			order[i]=temp.at(i)
+		if width>n/2: break
+		width+=width
+	for i in 1..<n:
+		let x=order.at(i-1)
+		let y=order.at(i)
+		let cmp=plan_collection_path_cmp(a: paths.at(x), b: paths.at(y), tokens:, bytes:)
+		if cmp==-2 or (cmp==0 and kinds.at(x)!=kinds.at(y)):
+			if pointers.at(first+y).len==0: return x
+			return y
+	return PLAN_NONE
+
+// An empty pointer denotes one literal name, even if it contains '/'. The
+// pointers, pooled strings and table rows may have three different stores.
+fn plan_collection_invalid_field_pointer(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], names: Arena[PlanText], text: Slice[u8], shape: u32, pointers: Arena[PlanText], range: PlanRange, source: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let types=tables.at(PLAN_TABLE_TYPES)
+	let fields=tables.at(PLAN_TABLE_FIELDS)
+	if shape>=types.rows: return PLAN_NONE
+	let selected=plan_types_read(t: types, cells:, data:, id: shape).fields
+	var paths: Arena[PlanRange]=arena_new(0)
+	var tokens: Arena[PlanText]=arena_new(0)
+	var owned: Arena[u8]=arena_new(0)
+	var kinds: Arena[u32]=arena_new(0)
+	for i in 0..<selected.len:
+		if i>=range.len: break
+		if range.start>pointers.len or i>=pointers.len-range.start: return i
+		if selected.start>fields.rows or i>=fields.rows-selected.start: return PLAN_NONE
+		let field=plan_fields_read(t: fields, cells:, data:, id: selected.start+i)
+		let ptr=pointers.at(range.start+i)
+		let start=tokens.len
+		if ptr.len==0:
+			if field.name.index>=names.len: return PLAN_NONE
+			let name=names.at(field.name.index)
+			let copy=plan_codec_copy_text(data: text, s: name, edit dst: owned)
+			if copy.len==PLAN_NONE or not tokens.push(copy): return i
+		else:
+			if ptr.offset>source.len or ptr.len>source.len-ptr.offset: return i
+			let p=source.tail(ptr.offset).take(ptr.len)
+			if plan_collection_parse_field_pointer(p:, edit spans: tokens, edit owned:)==PLAN_NONE: return i
+		let kind=plan_collection_row_field(types:, cells:, data:, ty: field.ty, served: true)
+		if kind==PLAN_NONE: return PLAN_NONE
+		if not kinds.push(kind&255) or not paths.push(PlanRange(start:, len: tokens.len-start)): return i
+	return plan_collection_path_conflict(paths:, tokens:, bytes: owned, kinds:, pointers:, first: range.start)
