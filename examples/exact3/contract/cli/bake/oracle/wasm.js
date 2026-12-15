@@ -248,6 +248,16 @@ function words(...values) {
   values.forEach((v,i)=>b.writeUInt32LE(v,4*i))
   return b
 }
+// The kernel clamps Env lengths before lending them. Supply the raw
+// boundary bit patterns directly to exercise the consumer's fallback.
+for(const bits of [0x7f7fffff,0x7f800000,0x7f800001,0x7fc00000,0xff800000]){
+  pos=start+8
+  const a=slice(words(8,bits,0)),d=slice(Buffer.alloc(20,0xaa))
+  assert.equal(w.laser_cli_layout_dimension(a,d,start),0)
+  assert.equal(data.getBigInt64(start,true),20n)
+  const expected=bits===0x7f7fffff?words(4,bits,0,0,0):Buffer.alloc(20)
+  assert.deepEqual(Buffer.from(w.memory.buffer,d+8,20),expected)
+}
 const loanFrames=words(2,0,1,5,32,1)
 const loanScope=words(6,1,1,3,0,0,1,1,0,1)
 const loanRead=Buffer.from([9,1,1,1,1,1,0,0,0,65,0,0,0,0,1,0,0,0,66])
