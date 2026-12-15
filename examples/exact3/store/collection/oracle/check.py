@@ -41,10 +41,11 @@ from pathlib import Path
 api_dir=Path('vendor/collection-api')
 def join_wire():
     apart=(api_dir/'apart.lsrk').read_text()
-    return '\n'.join((api_dir/(name+'.lsrk')).read_text() for name in ['types','lib','wire','records'])+'\n'+apart[apart.index('fn ca_encode_apart('):apart.index('fn ca_apart_position(')]
-
+    origin=(api_dir/'origin.lsrk').read_text()
+    clone=origin[origin.index('fn ca_clone_row('):origin.index('fn ca_row_bytes(')]
+    return '\n'.join((api_dir/(name+'.lsrk')).read_text() for name in ['types','lib','wire','records','store','schema','descriptor'])+'\n'+clone+apart[apart.index('fn ca_encode_apart('):apart.index('fn ca_same(')]+apart[apart.index('fn ca_summary('):apart.index('fn ca_push(')]+apart[apart.index('fn ca_apart_value('):apart.index('fn ca_complete(')]
 ex=workspace(stock)
-src=join_wire()+'\n'+'\n'.join(Path(f+'.lsrk').read_text() for f in 'vendor/base/003/digest vendor/collection-api/digest storage layout checkpoint vendor/base/003/text vendor/base/003/radix coverage window_run origin_records served_page space job engine reclaim window window_read window_origin origin pages window_change tickets probe_rows probe_store probe_drive probe_output primary'.split())
+src=join_wire()+'\n'+'\n'.join(Path(f+'.lsrk').read_text() for f in 'vendor/base/003/digest vendor/collection-api/digest storage layout checkpoint vendor/base/003/text vendor/base/003/radix coverage window_run origin_records served_page space job engine reclaim window window_read window_origin origin pages window_change tickets probe_rows probe_store probe_drive probe_output primary positions'.split())
 module=s/'col.lsrk'
 def check_names(code):
     names=re.findall(r'^(?:pub )?(?:fn|const|record|owner|sum) (\w+)',code,re.M)
@@ -164,12 +165,27 @@ seeds.extend([('if pages: return 480','if pages: return 481'),('id%2==0): return
 seeds.extend([('view[0]=target','view[0]=old'),('return physical.len-5','return physical.len-6'),('state[8]=1001','state[8]=1000'),('if space==active or space==target','if space!=active or space!=target'),('state[9]=1','state[9]=0'),('span[0]=at+4','span[0]=at+3')])
 seeds.extend([('if only_row: return ca_write_row','if not only_row: return ca_write_row'),('if tag>6 or (tag','if tag>5 or (tag'),('if h[sums]==0:','if h[sums]!=0:'),('v: h[root+3],width: 8','v: h[root+4],width: 8'),('if src[0]!=1 and (src[0]!=2','if src[0]!=1 and (src[0]!=3'),('h[root+4]=stamp','h[root+4]=generation'),('if r.pos!=src.len: return CA_TRAILING','if r.pos!=src.len: return CA_LENGTH')])
 seeds.extend([('if more: state[2]=1','if more: state[2]=0'),('return active!=0 or staging!=0','return active!=0 and staging!=0')])
+seeds.extend([('hi[n-1]=hi[n-1]+1','hi[n-1]=hi[n-1]+2'),
+    ('if after.len<prefix.len','if after.len<=prefix.len'),
+    ('if next!=255-zero','if next==255-zero'),('if desc: flip=255','if desc: flip=0'),
+    ('if kind==2:\n\t\t\tpayload=payload^CA_SIGN','if kind==1:\n\t\t\tpayload=payload^CA_SIGN'),
+    ('if src[end]!=1','if src[end]==1'),('if src[end]==0: return 3','if src[end]==0: return 4'),
+    ('id:,family: 1,ordered: false,edit dst:)','id:,family: 3,ordered: false,edit dst:)'),
+    ('at: n+size,value: generation','at: n+size,value: 0'),
+    ('if h[as_u32(h[root+1])]!=h[c]','if h[as_u32(h[root+1])]==h[c]'),
+    ('if not ca_fill_row(edit h:', 'if ca_fill_row(edit h:'),
+    ('if marked[i]!=0: return i','if marked[i]==0: return i'),
+    ('return length==0','return length!=0'),('host_failure or not outer_failed','host_failure and not outer_failed'),
+    ('if found: return col_version','if not found: return col_version')])
+seeds.extend([('count==0 or h[as_u32(h[c+5])]','count!=0 or h[as_u32(h[c+5])]'),
+    ('h[7]+=as_u64(n)','h[7]+=as_u64(n)+1')])
+seeds.extend([('limit=1020','limit=1024'),('limit: room)\n\tif part==0 or','limit: room+1)\n\tif part==0 or')])
 # Compile independent copies of the changed definitions and their callers
 # together. Each copy must fail its own named test on the real vectors.
 targets=('key key key key read start start start start start start rank declaration digest '
     'cover cover trim trim shape origin paged paged bounds space slice slice slice '
     'job job job job delivery delivery committed committed reclaim reclaim reclaim reclaim cut '
-    'credit credit near projection projection origin_edit origin_edit origin_edit page_rules page_rules diff diff diff diff').split()+['ticket']*10+['probe_row']*6+['probe_drive']*3+['probe_counts']*4+['visible']*2+['space_scan']*4+['primary']*4+['decode']*3+['start']*2
+    'credit credit near projection projection origin_edit origin_edit origin_edit page_rules page_rules diff diff diff diff').split()+['ticket']*10+['probe_row']*6+['probe_drive']*3+['probe_counts']*4+['visible']*2+['space_scan']*4+['primary']*4+['decode']*3+['start']*2+['range','range','locator','cut_read','cut_read','locator','cut_read','keys','keys','checked','checked','checked','visit','visit','head','keys','keys','width','width']
 assert len(targets)==len(seeds)
 decls=list(re.finditer(r'^(?:@export_abi\n)?(?:(?:pub )?fn |const )(\w+)',src+test,re.M))
 blocks={m[1]:(src+test)[m.start():decls[i+1].start() if i+1<len(decls) else None] for i,m in enumerate(decls)}

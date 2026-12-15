@@ -205,3 +205,21 @@ The first integrated build failed paged_retention with
 The adapter held three copies while materializing a row. Releasing
 the owned store reply before translating the verified heap restored
 the two-body maximum. The unmodified positive and seeded tests passed.
+
+### Keys, visits and checked records
+
+The original typed-key adapter eagerly encoded an entire loan. The first
+container_cost run showed `left: 1054632 right: 0` for a 1 MiB key
+and `left: [(9, 2914), (13, 5182)] right: [(0, 0), (13, 3382)]`
+for compound removal. K now takes one borrowed component at a time,
+uses bounded staging, and rewinds each temporary allocation. Only the
+final key is copied out. Both allocation tests passed unchanged.
+The replay includes marked and unmarked escaped width boundaries, mixed
+orders, decoded cuts, raw primary suffixes and range failures. It checks
+the stored identity collection and projected position. The identity key
+is intentionally not compared separately because the oracle does not.
+
+The expanded replay failed with `wasm32 Lean certify gate failed
+(2249/4396 sites Lean-certified)`. Verifying the module joined to the
+replay helpers without generated vector literals isolated col_case_keys.
+I split the streaming comparison from the two batch projections.
