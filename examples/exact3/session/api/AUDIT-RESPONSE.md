@@ -92,5 +92,7 @@ oracle/review237.tsv. The timeout is recorded separately.
 Run ./check.sh build with RUST_TREE unset, then set it to the pin for
 ./check.sh. README.md lists the environment. The installed adapter
 matched 236 Rust answers, the original reply-limit test and all 14
-engine tests. evidence.json records the independent commands and counts.
+engine tests. All 253 tests passed on native -O3, ASan/UBSan, Pilot
+and Wasm. Each of the 49 directed mutations failed at least one test.
+evidence.json records the local commands and counts.
 The combined installation is checked by ../host/engine/check.sh pair.
