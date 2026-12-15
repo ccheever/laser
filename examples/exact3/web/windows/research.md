@@ -394,3 +394,30 @@ and duplicate positive controls. The harness checks the strings for
 drift against the original test and fixture. Both stock and linked
 Rust stop at the same assertion before a publication can start.
 This is evidence of the block only. No keyed case counts as replayed.
+
+## Update 7
+
+[observed] The lane fast-forwarded to e8e8008207 during the linked
+run. Both native code and Wasm differ from the build on 335a4d45.
+I stopped the superseded run during the mechanism matrix after
+31 targets, kept the scratch logs and started a new full integration
+on 3214567e. The previous unmodified-adapter run of 88 targets on
+335a4d45 is in af103cebcd. No partial batch totals are pooled.
+
+[observed] Lean approvals rose from 4,610 to 4,613 of 5,852 sites
+on both targets. Replay has one assembled file per invocation. The
+version 2 check now requires exactly that entry, complete, with all
+tests accounted for. An invalidated run cannot kill a mutant. All
+267 tests passed on all three engines. Each of the 29 named changes
+and 82 individual early returns was detected. The per-file kmutate
+samples were run on 335a4d45. Their implementation inputs have not
+changed since sampling and Update 7 permits reuse on this pin.
+
+[observed] In the joint probes on 549c1a092f and compiler 335a4d45
+the 42-group module assembled but the images import resolved to the
+contract lower vendor. A 38-group probe has the same failure. Removing
+nodes alone from that probe leaves projection without webnodes.lsrk.
+Removing both verifies on both targets after the peer resolver adds
+history. The older six-group probe also lacks edits. See NOTES.md and
+oracle/failures/join.json. These are independent of the windows-only
+build and the linked tests.

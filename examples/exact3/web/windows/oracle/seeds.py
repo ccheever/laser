@@ -43,7 +43,8 @@ def mutations(src,work,run,laser):
             mutant=mutant.replace(needle,bad,1)
         path=work/f'mutant{i}.lsrk'
         path.write_text(mutant)
-        report=json.loads(run(laser,'test',path,'--json','--pilot-fuel','200000000',reject=True))
+        report=json.loads(run(laser,'test',path,'--native-timeout-ms','3600000','--json','--pilot-fuel','200000000',reject=True))
+        complete(report,path)
         assert not report['fuel_exhausted']
         failures=[f['test'] for f in report['failures'] if f['pilot']=='Ok(0)' and
             f['native-o3'].endswith(' 0 0') and f['native-asan-ubsan'].endswith(' 0 0')]
@@ -54,3 +55,13 @@ def mutations(src,work,run,laser):
             assert hits,(name,failures)
             found[name]={'before':needle,'after':bad,'witness':hits[0]}
     return found
+
+def complete(report,path):
+    """A rejected or invalidated test file cannot witness any result."""
+    assert report['test_report_version']==2 and not report['entry_errors']
+    entry,=report['entries']
+    assert entry['path']==str(path) and entry['status']=='complete',entry
+    tests=entry['tests']
+    assert tests and len(tests)==report['passed']+report['failed']
+    assert all(t['status'] in ('passed','failed') for t in tests)
+    assert report['passed']==sum(t['status']=='passed' for t in tests)

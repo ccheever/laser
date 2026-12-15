@@ -141,8 +141,11 @@ def tests():
 def replay(body):
     path=work/'replay.lsrk'
     path.write_text(body)
-    data=json.loads(run(laser,'test',path,'--pilot-fuel','200000000','--json'))
+    data=json.loads(run(laser,'test',path,'--native-timeout-ms','3600000','--pilot-fuel','200000000','--json'))
     assert data['ok'] and data['passed'] and len(data['arms'])==3,data
+    from seeds import complete
+    complete(data,path)
+    data['entries'][0]['path']='$TMPDIR/replay.lsrk'
     data.pop('elapsed_ms',None)
     stage['replay']=data
 

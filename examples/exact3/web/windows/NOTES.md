@@ -33,3 +33,27 @@ code and scope, and a plan-owned cache for the window and drag rows.
 See index.lsrk, pitch.lsrk, lazy.lsrk, height_drag.lsrk and grouped.lsrk
 for current wire layouts. Each invocation currently gets one immutable
 plan generation with u32::MAX as the absent raw plan index in index.lsrk.
+
+## Update 6 check against 549c1a092f
+
+All 42 groups now assemble. Both targets fail verification on an
+images import. nodes/bytes.lsrk imports web_assets_url_for from
+images.lsrk. Staging picks images/vendor/contract/lower/assets/images.lsrk
+which calls cl_text and cl_same. The desired definition is in
+images/paths.lsrk. Please resolve the module alias in the shared
+assembler or have nodes use the corresponding staged source.
+
+I verified the combined module containing windows with Lean on
+native64 and wasm32. Use GROUPS.tsv order excluding styles, css,
+modules, history, nodes and projection. The peer resolver reintroduces
+history, giving 37 groups and 571 source entries. Each target has
+36,422 approved sites of 52,545. The larger selection without nodes
+still needs webnodes.lsrk for projection. A separate six-group probe
+now needs edits for web_part_rule and web_edits_part. The exact
+diagnostics are in oracle/failures/join.json.
+
+WindowIndex and the scratch plan hold destinations for K-owned
+WebWindowsLink, WebWindowsEntry, WebWindowsTarget and WebWindowsWord
+rows. No changes to the shared records are requested. The outstanding
+provider requests are scoped typed style values, display and transition
+alternatives and the typed page view and its captured reads.
