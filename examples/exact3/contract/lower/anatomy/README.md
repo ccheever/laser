@@ -216,3 +216,15 @@ three scratch words per nesting level, including the outer function.
 Results are 0 for accepted, 1 for a literal, 2 for a short stack and
 5 for invalid input. The caller still supplies the theme generation,
 splits shorthands and selects expression leaves.
+
+## Mutation records
+
+The first reach run on 91ed8193 refused 40 of 40 changes. See
+oracle/reach-mutations.tsv. The file and its reach inputs are unchanged.
+The other 16 files use a smaller sample on 335a4d45. Run
+`python3 -B oracle/focused.py --max 2 $(sed 's/\.lsrk$//' sources.txt | grep -v '^reach$')`
+to test those files against their selected families. The 32 rows
+in oracle/focused-mutations.tsv record the final trials. Each file
+also had to pass unchanged before the mutations. These samples do
+not exhaust the possible faults. The default check separately
+requires a mismatch in every family in oracle/faults.py.

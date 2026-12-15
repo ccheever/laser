@@ -201,3 +201,12 @@ and eight callers. Splitting the ordered owner and line comparisons
 into separate traversals preserved the successful-mark witness checks
 and the one-word-short retries. The Wasm preflight then built. The
 declaration range fault was refused after adding the short-pool case.
+
+The final focused mutation run refused both sampled changes per
+file across the 16 newer files. These checks test a narrower set of
+families per file to control cost. This leaves unknown sensitivity to
+other changes, especially invalid projected inputs. Reach has its
+separate earlier 40-trial record. The first expanded replay passed
+239/239 and the driver still emitted "test count mismatch". Importing
+the kernel schema brought in test_sc_rows and test_sc_unicode. The
+driver now requires both and includes them in the Wasm exports.
