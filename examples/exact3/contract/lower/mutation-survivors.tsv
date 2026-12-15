@@ -12,3 +12,7 @@ tags/spelling.lsrk	79	n+1<name.len or n>name.len+1	false	cl_spelling_edit rechec
 tags/tree.lsrk	26	and	or	Across all 31 fixed styles in the tag ROM, id 23 and the eight bytes absolute coincide only on dialog. All 31 have eight readable bytes from p+2 in the table. Either swapped conjunction selects the same sole row.
 tags/valued.lsrk	102	n==CL_NONE or n==0	false	The local buffer is 256 bytes. Every kind-zero descriptor has one kind byte plus at most 255 bytes of rows. Selection here guarantees a valid descriptor, so a failed or empty copy is unreachable.
 tags/roles.lsrk	25	>	>=	A 64-byte token cannot be concrete or abstract or a one-edit suggestion. The longest of all 144 concrete and abstract ASCII keys is 19 bytes. Lowercasing preserves byte length.
+styles/class.lsrk	8	0	1	Both node kinds 0 and 6 are valid and do not trigger any of the four value-dependent overrides. The unused second slot never enters an opaque projection.
+styles/class.lsrk	9	256	255	No descriptor expands past 255 rows. See test_cl_styles_axis_descriptors for the full attribute and style inventories.
+styles/class.lsrk	9	256	257	The extra slot cannot be read. The loop visits exactly the count from cl_tags_rows.
+styles/class.lsrk	15	n==CL_NONE	false	Validated attribute keys, a valid expression and complete descriptor rows fit in 255 slots. Unlisted properties return zero. Keep the guard for future tables.

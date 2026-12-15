@@ -137,3 +137,10 @@ The template and scheme replay killed 15 targeted changes including the
 survivor from the first fields audit. The first words audit refused 39
 of 40. The unchecked UTF-8 case now has two explicit malformed inputs
 and its own seeded change.
+
+All four survivors from the independent 35-case class audit concern
+the private expression placeholder or spare capacity. The axis descriptor
+probe compares both placeholders and both storage sizes on the full
+attribute and style inventories. The ledger is in mutation-survivors.tsv
+at the crate root. The additional malformed input test killed the UTF-8
+guard removal in the previous words audit.
