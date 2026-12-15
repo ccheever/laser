@@ -16,7 +16,14 @@ fields, ranks hits, limits the index, recognizes blocks, builds marks,
 outline records and links, and emits error pages. Binding loop limits before
 a loop proved more reliable than reading a slice element in the range.
 
-The absent terminal interface stays in Rust. The adapter performs directory and file calls, normalizes path components,
+K now issues directory open, next, stat, read, close, publish and
+discard requests. A read failure yields an empty body in a scan and
+an error page on a direct read. Acquiring the cache before a failed
+explicit read could leave a stale snapshot. A private test checks
+the order, including cancellation. K writes the four-word sort rows
+and selects cache hits and fallback probes for links.
+
+The generated terminal interface stays in Rust. The adapter performs directory and file calls, normalizes path components,
 retains scanned Entry storage, handles symlinks, assembles segment loans
 and marshals plan values. K assigns cache slots by exact component bytes,
 selects the current file and neighbors, and emits index and page records.
