@@ -6,7 +6,7 @@
       "--root",
       ".",
       "--run",
-      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py types.lsrk",
+      "if [ -n \"$PC_ENV\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py types.lsrk",
       "--seed",
       "1",
       "--max",
@@ -16,7 +16,7 @@
       "--timeout",
       "60",
       "--out",
-      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/types.tsv"
+      "$S/mutation-audit/types.tsv"
     ],
     "exit": 0,
     "output": "kmutate: types.lsrk: 0 possible faults, trying 0; unchanged copy passed in 0 s\nkmutate: types.lsrk: 0 seeded, 0 refused, 0 timed out, 0 SURVIVED\n",
@@ -29,7 +29,7 @@
       "--root",
       ".",
       "--run",
-      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py math.lsrk",
+      "if [ -n \"$PC_ENV\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py math.lsrk",
       "--seed",
       "1",
       "--max",
@@ -39,7 +39,7 @@
       "--timeout",
       "60",
       "--out",
-      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/math.tsv"
+      "$S/mutation-audit/math.tsv"
     ],
     "exit": 0,
     "output": "kmutate: math.lsrk: 383 possible faults, trying 4; unchanged copy passed in 1 s\nkmutate: math.lsrk: 4 seeded, 4 refused, 0 timed out, 0 SURVIVED\n",
@@ -93,7 +93,7 @@
       "--root",
       ".",
       "--run",
-      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py admission.lsrk",
+      "if [ -n \"$PC_ENV\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py admission.lsrk",
       "--seed",
       "1",
       "--max",
@@ -103,7 +103,7 @@
       "--timeout",
       "60",
       "--out",
-      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/admission.tsv"
+      "$S/mutation-audit/admission.tsv"
     ],
     "exit": 1,
     "output": "kmutate: admission.lsrk: 338 possible faults, trying 4; unchanged copy passed in 0 s\nkmutate: admission.lsrk: 4 seeded, 3 refused, 0 timed out, 1 SURVIVED\n  SURVIVED admission.lsrk:133  `op==24` -> `true`   if op==24: return pc_physics_config_validate(src:, edit dst:)\n",
@@ -157,7 +157,7 @@
       "--root",
       ".",
       "--run",
-      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py lanes.lsrk",
+      "if [ -n \"$PC_ENV\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py lanes.lsrk",
       "--seed",
       "1",
       "--max",
@@ -167,7 +167,7 @@
       "--timeout",
       "60",
       "--out",
-      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/lanes.tsv"
+      "$S/mutation-audit/lanes.tsv"
     ],
     "exit": 0,
     "output": "kmutate: lanes.lsrk: 174 possible faults, trying 4; unchanged copy passed in 1 s\nkmutate: lanes.lsrk: 4 seeded, 4 refused, 0 timed out, 0 SURVIVED\n",
@@ -221,7 +221,7 @@
       "--root",
       ".",
       "--run",
-      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py batches.lsrk",
+      "if [ -n \"$PC_ENV\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py batches.lsrk",
       "--seed",
       "1",
       "--max",
@@ -231,7 +231,7 @@
       "--timeout",
       "60",
       "--out",
-      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/batches.tsv"
+      "$S/mutation-audit/batches.tsv"
     ],
     "exit": 1,
     "output": "kmutate: batches.lsrk: 160 possible faults, trying 4; unchanged copy passed in 0 s\nkmutate: batches.lsrk: 4 seeded, 3 refused, 0 timed out, 1 SURVIVED\n  SURVIVED batches.lsrk:66  `a>=bodies` -> `false`   if a>=bodies: return 1\n",
@@ -285,7 +285,7 @@
       "--root",
       ".",
       "--run",
-      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py wide.lsrk",
+      "if [ -n \"$PC_ENV\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py wide.lsrk",
       "--seed",
       "1",
       "--max",
@@ -295,7 +295,7 @@
       "--timeout",
       "60",
       "--out",
-      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/wide.tsv"
+      "$S/mutation-audit/wide.tsv"
     ],
     "exit": 0,
     "output": "kmutate: wide.lsrk: 149 possible faults, trying 4; unchanged copy passed in 1 s\nkmutate: wide.lsrk: 4 seeded, 4 refused, 0 timed out, 0 SURVIVED\n",
@@ -349,7 +349,7 @@
       "--root",
       ".",
       "--run",
-      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py boundary.lsrk",
+      "if [ -n \"$PC_ENV\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py boundary.lsrk",
       "--seed",
       "1",
       "--max",
@@ -359,7 +359,7 @@
       "--timeout",
       "60",
       "--out",
-      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/boundary.tsv"
+      "$S/mutation-audit/boundary.tsv"
     ],
     "exit": 1,
     "output": "kmutate: boundary.lsrk: 214 possible faults, trying 4; unchanged copy passed in 1 s\nkmutate: boundary.lsrk: 4 seeded, 3 refused, 0 timed out, 1 SURVIVED\n  SURVIVED boundary.lsrk:46  `src.len!=0` -> `false`   if src.len!=0: i=src[j]\n",
@@ -413,7 +413,7 @@
       "--root",
       ".",
       "--run",
-      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py state.lsrk",
+      "if [ -n \"$PC_ENV\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py state.lsrk",
       "--seed",
       "1",
       "--max",
@@ -423,7 +423,7 @@
       "--timeout",
       "60",
       "--out",
-      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/state.tsv"
+      "$S/mutation-audit/state.tsv"
     ],
     "exit": 0,
     "output": "kmutate: state.lsrk: 269 possible faults, trying 4; unchanged copy passed in 0 s\nkmutate: state.lsrk: 4 seeded, 4 refused, 0 timed out, 0 SURVIVED\n",
@@ -477,7 +477,7 @@
       "--root",
       ".",
       "--run",
-      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py query/geometry.lsrk",
+      "if [ -n \"$PC_ENV\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py query/geometry.lsrk",
       "--seed",
       "1",
       "--max",
@@ -487,7 +487,7 @@
       "--timeout",
       "60",
       "--out",
-      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/geometry.tsv"
+      "$S/mutation-audit/geometry.tsv"
     ],
     "exit": 1,
     "output": "kmutate: query/geometry.lsrk: 573 possible faults, trying 4; unchanged copy passed in 1 s\nkmutate: query/geometry.lsrk: 4 seeded, 2 refused, 0 timed out, 2 SURVIVED\n  SURVIVED query/geometry.lsrk:371  `>=` -> `>`   if row.squared>=0.0: s.best=pc_hit(s:, t:, a: row.a, b: row.b, normal:)\n  SURVIVED query/geometry.lsrk:384  `==` -> `!=`   if a[2]==1 and f64_from_bits(a[0])==0.0: point=pc_vertex(hull: a, i: 0)\n",
@@ -541,7 +541,7 @@
       "--root",
       ".",
       "--run",
-      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py query/request.lsrk",
+      "if [ -n \"$PC_ENV\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py query/request.lsrk",
       "--seed",
       "1",
       "--max",
@@ -551,7 +551,7 @@
       "--timeout",
       "60",
       "--out",
-      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/request.tsv"
+      "$S/mutation-audit/request.tsv"
     ],
     "exit": 0,
     "output": "kmutate: query/request.lsrk: 313 possible faults, trying 4; unchanged copy passed in 1 s\nkmutate: query/request.lsrk: 4 seeded, 4 refused, 0 timed out, 0 SURVIVED\n",
@@ -605,7 +605,7 @@
       "--root",
       ".",
       "--run",
-      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py work.lsrk",
+      "if [ -n \"$PC_ENV\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py work.lsrk",
       "--seed",
       "1",
       "--max",
@@ -615,7 +615,7 @@
       "--timeout",
       "60",
       "--out",
-      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/work.tsv"
+      "$S/mutation-audit/work.tsv"
     ],
     "exit": 1,
     "output": "kmutate: work.lsrk: 10 possible faults, trying 4; unchanged copy passed in 0 s\nkmutate: work.lsrk: 4 seeded, 2 refused, 0 timed out, 2 SURVIVED\n  SURVIVED work.lsrk:6  `debug` -> `true`   if debug: cell=value\n  SURVIVED work.lsrk:12  `debug` -> `true`   if debug: return prior\n",
@@ -669,7 +669,7 @@
       "--root",
       ".",
       "--run",
-      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py owed.lsrk",
+      "if [ -n \"$PC_ENV\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py owed.lsrk",
       "--seed",
       "1",
       "--max",
@@ -679,7 +679,7 @@
       "--timeout",
       "60",
       "--out",
-      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/owed.tsv"
+      "$S/mutation-audit/owed.tsv"
     ],
     "exit": 1,
     "output": "kmutate: owed.lsrk: 193 possible faults, trying 4; unchanged copy passed in 1 s\nkmutate: owed.lsrk: 4 seeded, 1 refused, 0 timed out, 3 SURVIVED\n  SURVIVED owed.lsrk:63  `and` -> `or`   if not fresh and edited==0 and targeted==0: return 0\n  SURVIVED owed.lsrk:63  `==` -> `!=`   if not fresh and edited==0 and targeted==0: return 0\n  SURVIVED owed.lsrk:74  `false` -> `true`   r.initialised=false\n",
@@ -733,7 +733,7 @@
       "--root",
       ".",
       "--run",
-      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py tier_sweep_paths_clamp.lsrk",
+      "if [ -n \"$PC_ENV\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py tier_sweep_paths_clamp.lsrk",
       "--seed",
       "1",
       "--max",
@@ -743,7 +743,7 @@
       "--timeout",
       "60",
       "--out",
-      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/tier_sweep_paths_clamp.tsv"
+      "$S/mutation-audit/tier_sweep_paths_clamp.tsv"
     ],
     "exit": 0,
     "output": "kmutate: tier_sweep_paths_clamp.lsrk: 394 possible faults, trying 4; unchanged copy passed in 1 s\nkmutate: tier_sweep_paths_clamp.lsrk: 4 seeded, 4 refused, 0 timed out, 0 SURVIVED\n",
@@ -797,7 +797,7 @@
       "--root",
       ".",
       "--run",
-      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py tier_sweep_paths.lsrk",
+      "if [ -n \"$PC_ENV\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py tier_sweep_paths.lsrk",
       "--seed",
       "1",
       "--max",
@@ -807,7 +807,7 @@
       "--timeout",
       "60",
       "--out",
-      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/tier_sweep_paths.tsv"
+      "$S/mutation-audit/tier_sweep_paths.tsv"
     ],
     "exit": 1,
     "output": "kmutate: tier_sweep_paths.lsrk: 240 possible faults, trying 4; unchanged copy passed in 1 s\nkmutate: tier_sweep_paths.lsrk: 4 seeded, 2 refused, 0 timed out, 2 SURVIVED\n  SURVIVED tier_sweep_paths.lsrk:113  `>=` -> `>`   if dir>=zero: return pc_norm_zero(pc_lower(x))\n  SURVIVED tier_sweep_paths.lsrk:139  `or` -> `and`   if lo!=start or start<=r.at or r.carried: left=pc_place(r:, normal:, time: lo)\n",
@@ -861,7 +861,7 @@
       "--root",
       ".",
       "--run",
-      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py tier_query.lsrk",
+      "if [ -n \"$PC_ENV\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py tier_query.lsrk",
       "--seed",
       "1",
       "--max",
@@ -871,7 +871,7 @@
       "--timeout",
       "60",
       "--out",
-      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/tier_query.tsv"
+      "$S/mutation-audit/tier_query.tsv"
     ],
     "exit": 1,
     "output": "kmutate: tier_query.lsrk: 25 possible faults, trying 4; unchanged copy passed in 1 s\nkmutate: tier_query.lsrk: 4 seeded, 0 refused, 0 timed out, 4 SURVIVED\n  SURVIVED tier_query.lsrk:5  `and` -> `or`   return not full and not reopened and since\n  SURVIVED tier_query.lsrk:11  `not` -> `(removed)`   return not edited and not outlying\n  SURVIVED tier_query.lsrk:11  `and` -> `or`   return not edited and not outlying\n  SURVIVED tier_query.lsrk:18  `or` -> `and`   return not found or travel<best\n",
@@ -925,7 +925,7 @@
       "--root",
       ".",
       "--run",
-      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py schema.lsrk",
+      "if [ -n \"$PC_ENV\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py schema.lsrk",
       "--seed",
       "1",
       "--max",
@@ -935,7 +935,7 @@
       "--timeout",
       "60",
       "--out",
-      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/schema.tsv"
+      "$S/mutation-audit/schema.tsv"
     ],
     "exit": 0,
     "output": "kmutate: schema.lsrk: 649 possible faults, trying 4; unchanged copy passed in 1 s\nkmutate: schema.lsrk: 4 seeded, 4 refused, 0 timed out, 0 SURVIVED\n",
@@ -989,7 +989,7 @@
       "--root",
       ".",
       "--run",
-      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py tier_inputs.lsrk",
+      "if [ -n \"$PC_ENV\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py tier_inputs.lsrk",
       "--seed",
       "1",
       "--max",
@@ -999,7 +999,7 @@
       "--timeout",
       "60",
       "--out",
-      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/tier_inputs.tsv"
+      "$S/mutation-audit/tier_inputs.tsv"
     ],
     "exit": 1,
     "output": "kmutate: tier_inputs.lsrk: 74 possible faults, trying 4; unchanged copy passed in 1 s\nkmutate: tier_inputs.lsrk: 4 seeded, 2 refused, 0 timed out, 2 SURVIVED\n  SURVIVED tier_inputs.lsrk:11  `or` -> `and`   if not gm_finite(q.x) or not gm_finite(q.y) or not gm_finite(q.z) or not gm_finite(q.w): return false\n  SURVIVED tier_inputs.lsrk:19  `==` -> `!=`   let mass=row==PC_ROW_MASSPROPS2D or row==PC_ROW_MASSPROPS3D\n",
@@ -1053,7 +1053,7 @@
       "--root",
       ".",
       "--run",
-      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py authoring.lsrk",
+      "if [ -n \"$PC_ENV\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py authoring.lsrk",
       "--seed",
       "1",
       "--max",
@@ -1063,7 +1063,7 @@
       "--timeout",
       "60",
       "--out",
-      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/authoring.tsv"
+      "$S/mutation-audit/authoring.tsv"
     ],
     "exit": 0,
     "output": "kmutate: authoring.lsrk: 25 possible faults, trying 4; unchanged copy passed in 1 s\nkmutate: authoring.lsrk: 4 seeded, 4 refused, 0 timed out, 0 SURVIVED\n",
@@ -1117,7 +1117,7 @@
       "--root",
       ".",
       "--run",
-      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py tier_authoring.lsrk",
+      "if [ -n \"$PC_ENV\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py tier_authoring.lsrk",
       "--seed",
       "1",
       "--max",
@@ -1127,7 +1127,7 @@
       "--timeout",
       "60",
       "--out",
-      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/tier_authoring.tsv"
+      "$S/mutation-audit/tier_authoring.tsv"
     ],
     "exit": 1,
     "output": "kmutate: tier_authoring.lsrk: 98 possible faults, trying 4; unchanged copy passed in 1 s\nkmutate: tier_authoring.lsrk: 4 seeded, 0 refused, 0 timed out, 4 SURVIVED\n  SURVIVED tier_authoring.lsrk:18  `>=` -> `>`   return gm_finite(friction) and friction>=zero and restitution>=zero and restitution<=one\n  SURVIVED tier_authoring.lsrk:22  `and` -> `or`   return gm_finite(density) and density>zero\n  SURVIVED tier_authoring.lsrk:39  `not` -> `(removed)`   if not gm_finite(arm): return 2\n  SURVIVED tier_authoring.lsrk:56  `force` -> `false`   if force: commands=commands|8\n",
@@ -1181,7 +1181,7 @@
       "--root",
       ".",
       "--run",
-      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py tier_kinematic.lsrk",
+      "if [ -n \"$PC_ENV\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py tier_kinematic.lsrk",
       "--seed",
       "1",
       "--max",
@@ -1191,7 +1191,7 @@
       "--timeout",
       "60",
       "--out",
-      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/tier_kinematic.tsv"
+      "$S/mutation-audit/tier_kinematic.tsv"
     ],
     "exit": 1,
     "output": "kmutate: tier_kinematic.lsrk: 145 possible faults, trying 4; unchanged copy passed in 1 s\nkmutate: tier_kinematic.lsrk: 4 seeded, 1 refused, 0 timed out, 3 SURVIVED\n  SURVIVED tier_kinematic.lsrk:5  `!=` -> `==`   return not present or active!=1 or not gm_pose_eq(a: old, b: next)\n  SURVIVED tier_kinematic.lsrk:23  `<` -> `<=`   for i in 0..<keys.len:\n  SURVIVED tier_kinematic.lsrk:35  `>` -> `>=`   if n>dst.len/8 or n>tmp.len/8: return 0xffffffff\n",
@@ -1245,7 +1245,7 @@
       "--root",
       ".",
       "--run",
-      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py registration.lsrk",
+      "if [ -n \"$PC_ENV\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py registration.lsrk",
       "--seed",
       "1",
       "--max",
@@ -1255,7 +1255,7 @@
       "--timeout",
       "60",
       "--out",
-      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/registration.tsv"
+      "$S/mutation-audit/registration.tsv"
     ],
     "exit": 0,
     "output": "kmutate: registration.lsrk: 243 possible faults, trying 4; unchanged copy passed in 0 s\nkmutate: registration.lsrk: 4 seeded, 4 refused, 0 timed out, 0 SURVIVED\n",
@@ -1309,7 +1309,7 @@
       "--root",
       ".",
       "--run",
-      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py profile.lsrk",
+      "if [ -n \"$PC_ENV\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py profile.lsrk",
       "--seed",
       "1",
       "--max",
@@ -1319,7 +1319,7 @@
       "--timeout",
       "60",
       "--out",
-      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/profile.tsv"
+      "$S/mutation-audit/profile.tsv"
     ],
     "exit": 1,
     "output": "kmutate: profile.lsrk: 384 possible faults, trying 4; unchanged copy passed in 0 s\nkmutate: profile.lsrk: 4 seeded, 3 refused, 0 timed out, 1 SURVIVED\n  SURVIVED profile.lsrk:83  `points>=5 or supporting>=5 or data.len<115` -> `false`   if points>=5 or supporting>=5 or data.len<115: return false\n",
@@ -1373,7 +1373,7 @@
       "--root",
       ".",
       "--run",
-      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py cold.lsrk",
+      "if [ -n \"$PC_ENV\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py cold.lsrk",
       "--seed",
       "1",
       "--max",
@@ -1383,7 +1383,7 @@
       "--timeout",
       "60",
       "--out",
-      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/cold.tsv"
+      "$S/mutation-audit/cold.tsv"
     ],
     "exit": 1,
     "output": "kmutate: cold.lsrk: 170 possible faults, trying 4; unchanged copy passed in 0 s\nkmutate: cold.lsrk: 4 seeded, 3 refused, 0 timed out, 1 SURVIVED\n  SURVIVED cold.lsrk:55  `!=` -> `==`   if i<rows and columns!=0 and j>=columns:\n",
@@ -1437,7 +1437,7 @@
       "--root",
       ".",
       "--run",
-      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py held.lsrk",
+      "if [ -n \"$PC_ENV\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py held.lsrk",
       "--seed",
       "1",
       "--max",
@@ -1447,7 +1447,7 @@
       "--timeout",
       "60",
       "--out",
-      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/held.tsv"
+      "$S/mutation-audit/held.tsv"
     ],
     "exit": 1,
     "output": "kmutate: held.lsrk: 260 possible faults, trying 4; unchanged copy passed in 0 s\nkmutate: held.lsrk: 4 seeded, 2 refused, 0 timed out, 2 SURVIVED\n  SURVIVED held.lsrk:79  `not` -> `(removed)`   if not gm_finite3(x) or not gm_finite3(y): return 1\n  SURVIVED held.lsrk:96  `==` -> `!=`   if planes[at]==peer and pc_f(src: planes, i: at+%1)==n.x and pc_f(src: planes, i: at+%2)==n.y and pc_f(src: pl\n",
@@ -1501,7 +1501,7 @@
       "--root",
       ".",
       "--run",
-      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 oracle/mutant.py turning.lsrk",
+      "if [ -n \"$PC_ENV\" ]; then . \"$PC_ENV\"; fi; python3 oracle/mutant.py turning.lsrk",
       "--seed",
       "1",
       "--max",
@@ -1511,7 +1511,7 @@
       "--timeout",
       "60",
       "--out",
-      "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/turning.tsv"
+      "$S/mutation-audit/turning.tsv"
     ],
     "exit": 1,
     "output": "kmutate: turning.lsrk: 214 possible faults, trying 4; unchanged copy passed in 0 s\nkmutate: turning.lsrk: 4 seeded, 1 refused, 0 timed out, 3 SURVIVED\n  SURVIVED turning.lsrk:101  `>=` -> `>`   if r.room>=c.error or c.clock==c.first:\n  SURVIVED turning.lsrk:112  `gm_q_dot(a: goal, b: placed)<zero` -> `false`   if gm_q_dot(a: goal, b: placed)<zero: sign=-1.0\n  SURVIVED turning.lsrk:133  `==` -> `!=`   return ((a|b)&127)==PC_SWEPT\n",

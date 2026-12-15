@@ -73,7 +73,9 @@ fallback or redaction. mcp_process consumes process completions,
 including failures, and selects the next action through output or exit.
 
 Rust supplies storage loans, typed handle lifetimes, borrowed views,
-I/O and serde_json transport for typed host values. The overlay retains
+I/O and typed host values. mcp_encode writes those values through the
+base JSON port. base_pull and base_unquote supply the typed events for
+borrowed views, effect requests and error messages. The overlay retains
 public constants, declarations, derives and the borrowed as_policy
 conversion from the pin. The shipping session, server, tool and
 executable bodies are absent from that overlay.
@@ -102,6 +104,9 @@ math calls or NaN-valued outputs.
   frozen vectors, runs three-arm and Wasm replays and negative tests,
   and exercises the disposable Cargo overlay. A separate diagnostic
   build checks entry into every MCP function using the generated C.
+  The seeded differential checks a million inputs apiece for JSON-RPC,
+  stdio, CLI, context and cursor handling. Two deliberate adapter bypasses
+  must fail Cargo integration tests. See [audit response](AUDIT-RESPONSE.md).
   The check prints its evidence path under `$CARGO_TARGET_DIR/mcp`.
   [Committed evidence](evidence.json) is a snapshot of a successful run.
   The check leaves that file and the rest of the checkout untouched.
@@ -127,10 +132,10 @@ python3 -B oracle/recheck.py oracle/mutations.tsv
 [Trials](oracle/mutations.tsv) retain the first result, time in seconds
 and disposition after tests. The recheck repeats the initially accepted
 edits, skipping [equivalent changes](mutation-survivors.tsv). The ordinary
-gate runs the added tests on all arms and has its own 36 negative tests.
+gate runs the added tests on all arms and has its own 38 negative tests.
 
-Scaffolding excluded from coverage includes 1,022 Rust lines under
-oracle/adapter, 1,820 lines of other Rust, Python, K, C and JavaScript in
+Scaffolding excluded from coverage includes 1,133 Rust lines under
+oracle/adapter, 2,408 lines of other Rust, Python, K, C and JavaScript in
 oracle, plus 827 Rust lines and a 97-line Python overlay vendored from
 operation. Generated bindings and copied declarations are build output.
 See [research](research.md) for coverage limits and the timing method.

@@ -540,7 +540,7 @@ input tables and packs style, keyword, number and color columns for
 `ks_generate`. `ks_build_space` specifies the host buffers. Temporary
 offsets live only during a build. The provider limits its retained tree to
 64 levels. For open structs, build_skip.lsrk uses the unmodified
-base 005 iterative skipper to discard unknown values before retry.
+base 006 iterative skipper to discard unknown values before retry.
 The pull reader in build_value.lsrk checks the retained scale and
 default values against the document depth budget before compacting
 containers whose contents the generator ignores. Malformed input produces a
@@ -661,3 +661,30 @@ the example reached. A successful process with unchanged output
 fails the audit unless another example distinguishes the same fault.
 The check requires every forwarded entry to be distinguished.
 The benchmark uses the original bindings.
+
+The [environment](environment/README.md), [shapes](shapes/README.md)
+and [timelines](timelines/README.md) groups document the active subset of each inventory entry. Their local
+checks also invoke both stock and integrated Cargo suites. The shapes
+oracle redirects only the math calls in the relevant original functions
+to the libm reference during harvesting. Its platform comparisons are
+in the setup section of the evidence. The unmodified sources are
+restored before the stock suites run.
+
+
+The [timeline interface](timelines/NOTES.md) maps the planned
+per-type names above to the current mode argument and word layout.
+Six declarations share ks_timeline_parse and ks_timeline_css.
+The seventh mode recovers a stored anonymous value. The K range
+resolver issues one request per named edge. Rust still publishes
+the link cell, owns public strings and invokes the resolver.
+
+For a bounded parallel run set KS_FAULT_JOBS=2. The default runs
+one fault at a time. Both paths require the same positive controls,
+three-arm refusal of each fault and the same skipped-call checks.
+
+The [color group](colors/README.md) owns the legacy and wide
+parsers, component and CSS conversion, profile selection, mark
+bits, table commands, counters and sweep plan. The
+[entry points](colors/NOTES.md) use the same provider declarations
+as shapes. The Rust host still retains its string and slot maps,
+locks and thread scopes.

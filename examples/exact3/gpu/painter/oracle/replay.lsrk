@@ -63,7 +63,10 @@ fn gp_replay(mode: u32,src: Slice[u32],credit,left: u64,answer: Slice[u8],refuse
 	if mode==6 or mode==7:
 		let path=src.tail(2)
 		let sigma=f32_from_bits(src[1])
-		if mode==6: return gp_blur_samples(src: path,sigma:,w: src[0],h: src[0])==left
+		if mode==6:
+			var count: u64=0
+			let ok=gp_blur_samples(src: path,sigma:,w: src[0],h: src[0],edit count:)
+			return ok!=refused and (refused or count==left)
 		size=gp_blur(src: path,rule: 0,sigma:,w: src[0],h: src[0],debug: false,edit dst: dst.as_mut_slice())
 	if mode==4 or mode==5:
 		let first=src.take(src[0])

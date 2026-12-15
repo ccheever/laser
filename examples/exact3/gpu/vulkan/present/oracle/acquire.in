@@ -1,0 +1,50 @@
+use ash::vk;
+use std::{cell::RefCell,rc::Rc};
+type Trace=Rc<RefCell<Vec<(u64,u64)>>>;
+mod ffi {
+    use super::*;
+    pub struct Context{pub fail:u64,pub trace:Trace}
+    impl Context{
+        pub fn call(&self,op:u64,slot:u64)->Result<(),vk::Result>{
+            self.trace.borrow_mut().push((op,slot));
+            if self.fail==op{Err(vk::Result::ERROR_DEVICE_LOST)}else{Ok(())}
+        }
+        pub fn wait_wsi(&self,slot:u64)->Result<(),vk::Result>{self.call(1,slot)}
+        pub fn reset_wsi(&self,slot:u64)->Result<(),vk::Result>{self.call(2,slot)}
+        pub fn acquire(&self,_:&mut (),f:&mut Fence)->Result<(u32,bool),vk::Result>{
+            self.call(3,f.raw)?;Ok((2,true))
+        }
+    }
+}
+struct Fence{raw:u64}
+struct Slot{last:u64,acquired:bool,fence:Fence,semaphore:()}
+struct Swapchain{pending:Option<(usize,u32)>,slots:Vec<Slot>,chain:Rc<ffi::Context>}
+#[test]
+fn acquire_sequences(){
+    for last in [[4,4,4],[3,4,4],[2,3,4],[4,3,2],[4,4,3]]{
+        for pending in [None,Some((2,1))]{for used in [false,true]{for fail in 0..=3{
+            let cx=Rc::new(ffi::Context{fail,trace:Default::default()});
+            let slots=last.iter().enumerate().map(|(i,&n)|Slot{last:n,acquired:used,fence:Fence{raw:i as u64},semaphore:()}).collect();
+            let mut chain=Swapchain{pending,slots,chain:cx.clone()};
+            let answer=std::panic::catch_unwind(std::panic::AssertUnwindSafe(||chain.acquire(&cx,3)));
+            let mut q=[3,pending.is_some() as u64,pending.map_or(0,|p|p.0 as u64),pending.map_or(0,|p|p.1 as u64),
+                last[0],last[1],last[2],used as u64,used as u64,used as u64,0,0,0,2,1,0];
+            let calls=cx.trace.borrow();
+            for step in 0..=calls.len(){
+                let mut out=q;
+                if q[10]==2 && q[12]==0{out[7+q[2] as usize]=0;}
+                let code=if let Some(&(op,index))=calls.get(step){
+                    out[2]=index;out[10]=op;op as u32
+                }else if let Ok(ref result)=answer{
+                    out[10]=0;
+                    for (i,slot) in chain.slots.iter().enumerate(){out[7+i]=slot.acquired as u64;}
+                    if let Ok((slot,image,sub))=*result{
+                        out[1]=1;out[2]=slot as u64;out[3]=image as u64;out[15]=sub as u64;0
+                    }else{5}
+                }else{4};
+                let (_,next)=compare!(gv_present_acquire,q,out,code);
+                q=next;q[11]=q[10];q[12]=(q[10]==fail && fail!=0) as u64;
+            }
+        }}}
+    }
+}

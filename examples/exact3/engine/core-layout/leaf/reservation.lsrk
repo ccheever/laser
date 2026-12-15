@@ -90,3 +90,129 @@ pub fn cl_reservation_write(store: Slice[u8], slot, generation, kind, flags, op:
 	let suffix=kept-at
 	for i in 0..<suffix: dest[at+add+i]=store[at+old+i]
 	return receipt
+
+// Live store: a compressed binary radix tree ordered by (slot, generation).
+// Nodes are three words. Header = root, free list, last allocated index.
+// Tag 0..63 is a branching bit with two child indices. Tag 64 is a
+// leaf with the key and a same-index Rc hold in the caller's loan.
+// Tag 65 links free nodes. No operation copies other strings.
+fn cl_res_key(slot, generation: u32) -> u64:
+	return (as_u64(slot)<<32)|as_u64(generation)
+
+fn cl_res_descend(tree: Slice[u32], key: u64) -> u32:
+	facets fuel
+	if tree.len==0: return 0
+	if tree.len<3 or tree[2]>=tree.len/3: return 4294967295
+	var id=tree[0]
+	if id==0: return 0
+	var limit: u32=64
+	for i in 0..<65:
+		if id==0 or id>tree[2]: return 4294967295
+		let pos=id*3
+		let bit=tree[pos]
+		if bit==64: return id
+		if bit>=limit: return 4294967295
+		limit=bit
+		id=tree[pos+1+(as_u32(key>>bit)&1)]
+	return 4294967295
+
+@export_abi
+pub fn cl_res_find(tree: Slice[u32], slot, generation: u32) -> u32:
+	facets fuel
+	let id=cl_res_descend(tree:, key: cl_res_key(slot:, generation:))
+	if id==0 or id==4294967295: return id
+	if tree[3*id+1]!=slot or tree[3*id+2]!=generation: return 0
+	return id
+
+fn cl_res_take(edit tree: Slice[u32]) -> u32:
+	let free=tree[1]
+	if free==0:
+		tree[2]=tree[2]+1
+		return tree[2]
+	tree[1]=tree[3*free+1]
+	return free
+
+fn cl_res_drop(edit tree: Slice[u32], id: u32) -> void:
+	tree[id*3]=65
+	tree[id*3+1]=tree[1]
+	tree[1]=id
+
+// Return the hold index to set or release. Zero is a missing deletion.
+// A short loan (MAX-1) or corrupt path (MAX) never publishes a new root.
+@export_abi
+pub fn cl_res_index(edit tree: Slice[u32], slot, generation: u32, remove: bool) -> u32:
+	facets fuel
+	let key=cl_res_key(slot:, generation:)
+	let leaf=cl_res_descend(tree:, key:)
+	if leaf==4294967295: return leaf
+	var split: u32=64
+	if leaf!=0:
+		let old=cl_res_key(slot: tree[leaf*3+1], generation: tree[leaf*3+2])
+		if old!=key: split=63-clz64(old^key)
+		else if not remove: return leaf
+	if remove and (split!=64 or leaf==0): return 0
+	var link: u32=0
+	var parent_link: u32=0
+	var sibling: u32=0
+	if leaf!=0:
+		for i in 0..<64:
+			let pos=tree[link]*3
+			let bit=tree[pos]
+			if bit==64 or (not remove and bit<split): break
+			let side=as_u32(key>>bit)&1
+			parent_link=link
+			link=pos+1+side
+			sibling=tree[pos+2-side]
+	if remove:
+		if link!=0:
+			let parent=tree[parent_link]
+			if sibling==0 or sibling>tree[2] or sibling==leaf: return 4294967295
+			tree[parent_link]=sibling
+			let _=cl_res_drop(edit tree:, id: parent)
+		else: tree[0]=0
+		let _=cl_res_drop(edit tree:, id: leaf)
+		return leaf
+	if tree.len<3: return 4294967294
+	var need: u32=1
+	if leaf!=0: need=2
+	var available=tree[1]
+	for j in 0..<2:
+		if available==0 or need==0: break
+		if available>tree[2] or tree[3*available]!=65: return 4294967295
+		let more=tree[3*available+1]
+		if more==available: return 4294967295
+		available=more
+		need-=1
+	if need>tree.len/3-1-tree[2]: return 4294967294
+	let id=cl_res_take(edit tree:)
+	tree[3*id]=64
+	tree[3*id+1]=slot
+	tree[3*id+2]=generation
+	if leaf==0: tree[0]=id
+	else:
+		let branch=cl_res_take(edit tree:)
+		let side=as_u32(key>>split)&1
+		tree[3*branch]=split
+		tree[3*branch+1+side]=id
+		tree[3*branch+2-side]=tree[link]
+		tree[link]=branch
+	return id
+
+// Compare only the text borrowed from the matching leaf. The adapter
+// captures the first snapshot before applying the returned action.
+@export_abi
+pub fn cl_res_change(kind, flags, op: u32, exists: bool, old, text: Slice[u8]) -> u32:
+	facets fuel
+	if op>2 or (op!=2 and text.len!=0): return 5
+	if op!=0 and (flags&128)==0: return 0
+	if base_validate(text)!=as_u64(text.len): return 5
+	var action: u32=1
+	if op==0:
+		if not exists: return 0
+	else:
+		var same=not exists and op==1
+		if exists and op==2 and old.len==text.len: same=old.eq_at(0,text)
+		action=cl_reserve_action(kind:, select_enabled: (flags&1)!=0, content_sized: (flags&2)!=0, equal: same, caption: (flags&4)!=0, has_key: (flags&8)!=0, tier2: (flags&16)!=0)
+		if action==0 or action==4: return action
+	if (flags&96)==32: return action|16
+	return action

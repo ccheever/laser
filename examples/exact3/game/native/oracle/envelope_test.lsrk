@@ -1,0 +1,5 @@
+pub fn test_gn_ends_short() -> bool:
+	var a: FixedArray[u32, 2]=fixed_new()
+	var bytes: FixedArray[u8, 25]=fixed_new()
+	let n=gn_envelope(save: b"", prefs: b"", edit dst: bytes.as_mut_slice())
+	return n==25 and gn_parts(bytes: bytes.as_slice(), edit ends: a.as_mut_slice())==3 and a[0]==0

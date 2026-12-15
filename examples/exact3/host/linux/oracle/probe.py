@@ -6,9 +6,14 @@ import re
 import sys
 
 groups={
+    'host':('session','host_boundaries host_choices pass_limit session_requests publication session turn pictures paint_limits'),
+    'paint':('progress','paint_boundaries geometry paint_order walk faces paint_limits session_requests'),
+    'answer':('reply','mail once reply_bounds'),
+    'bdf':('atlas','compile bdf_refusal bdf_edges build_edges'),
+    'typing':('edit','edits device stroke tab'),
     'pointer':('hit','contact release pointer_edges'),
-    'frame':('draw inner ppm colour snap contains','frame_bounds'),
-    'font':('glyph scale width wrap','font_bounds'),
+    'frame':('guard draw inner ppm colour snap contains','frame_bounds collapsed decimal frame_extra short_rows'),
+    'font':('glyph scale width wrap','font_bounds widest measure_limits'),
     'keymap':('key','keymap_bounds'),
     'keys':('bit held chord name','key_bounds'),
     'remote':('remote','remote_bounds'),

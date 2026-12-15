@@ -87,6 +87,7 @@ pub fn lx_wrap(s: Slice[u8], limit, mode: u32, edit dst: Slice[u8]) -> u64:
       if not base_whitespace(c): mark=step
       i=as_u32(next>>32)
       if preserve and b==32: break
+    if i==start: return 0xffffffffffffffff
     var space: u32=0
     if pos!=line and not preserve: space=lx_glyph(c: 32, row: LX_LINE)
     var joined=ink
@@ -133,9 +134,12 @@ pub fn lx_measure(s: Slice[u8], size, offer, width, mode: u32, edit work: Slice[
   while i<n:
     if work[i]==10: lines+=1
     i+=1
-  metrics[0]=as_u32(result>>32)*%scale
-  metrics[1]=lines*%LX_LINE*%scale
-  metrics[2]=LX_ASCENT*%scale
+  // The reference multiplies in u32 before converting pixels to f32.
+  let maximum: u32=0xffffffff
+  if as_u32(result>>32)>maximum/scale or lines>maximum/LX_LINE/scale: return false
+  metrics[0]=as_u32(result>>32)*scale
+  metrics[1]=lines*LX_LINE*scale
+  metrics[2]=LX_ASCENT*scale
   return true
 
 @export_abi

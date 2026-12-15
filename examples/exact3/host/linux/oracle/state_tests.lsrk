@@ -166,7 +166,7 @@ pub fn test_lx_frame_bounds() -> bool:
   var b: FixedArray[u8,41]=fixed_new()
   if lx_pixels_needed(w: 0xffffffff,h: 2)!=8589934590 or lx_ppm_room(4)!=41: return false
   if lx_scaled_count(n: 1,scale: 65536)!=4294967296: return false
-  if lx_scaled_count(n: 1,scale: 65535)!=4294836225 or lx_scaled_count(n: 0,scale: 65536)!=0: return false
+  if lx_scaled_count(n: 1,scale: 65535)!=4294836225 or lx_scaled_count(n: 0,scale: 65536)!=4294967296: return false
   if not lx_frame_bounds(w: 4,h: 3,edit dst: a.as_mut_slice().take_mut(4)) or a[2]!=4 or a[3]!=3: return false
   if lx_frame_bounds(w: 4,h: 3,edit dst: a.as_mut_slice().take_mut(3)): return false
   s[2]=4
@@ -188,7 +188,7 @@ pub fn test_lx_frame_bounds() -> bool:
   if lx_picture(edit pixels: dst.as_mut_slice(),w: 4,h: 3,s: s.as_slice().take(32),image: c.as_slice(),pw: 2,ph: 2): return false
   if not lx_picture(edit pixels: dst.as_mut_slice(),w: 4,h: 3,s: s.as_slice(),image: c.as_slice().take(0),pw: 0,ph: 1): return false
   if lx_new(edit pixels: dst.as_mut_slice(),w: 4,h: 4,ground: 1): return false
-  if lx_pixel(pixels: c.as_slice(),w: 4,h: 2,x: 0,y: 1)!=0: return false
+  if lx_pixel(pixels: c.as_slice(),w: 4,h: 2,x: 0,y: 1)!=8589934592: return false
   if lx_ppm(pixels: c.as_slice(),w: 4,h: 1,edit dst: b.as_mut_slice().take_mut(40))!=0: return false
   if lx_ppm(pixels: c.as_slice(),w: 4,h: 1,edit dst: b.as_mut_slice())==0: return false
   c[0]=1
@@ -200,6 +200,7 @@ pub fn test_lx_frame_bounds() -> bool:
 
 pub fn test_lx_pointer_edges() -> bool:
   facets fuel
+  if lx_aim(target: 4294967296,disabled: false,takes: true)!=4294967296: return false
   var state: FixedArray[u64,10]=fixed_new()
   var reply: FixedArray[u64,2]=fixed_new()
   if lx_contact_boot(edit state: state.as_mut_slice().take_mut(9)): return false
@@ -237,6 +238,7 @@ pub fn test_lx_release() -> bool:
   var reply: FixedArray[u64,2]=fixed_new()
   for cancel in 0..<3:
     if lx_pointer(edit state: state.as_mut_slice(),event: 0,id: 0,x: 0.0,y: 0.0,hit: 5,edit reply: reply.as_mut_slice())!=2: return false
+    if lx_pointer(edit state: state.as_mut_slice(),event: 10,id: -1,x: 15.0,y: 0.0,hit: 0,edit reply: reply.as_mut_slice())!=0: return false
     if cancel==1:
       if lx_pointer(edit state: state.as_mut_slice(),event: 2,id: 0,x: 0.0,y: 0.0,hit: 5,edit reply: reply.as_mut_slice())!=0: return false
     var hit: u64=5
@@ -246,6 +248,7 @@ pub fn test_lx_release() -> bool:
     if lx_pointer(edit state: state.as_mut_slice(),event: 1,id: 0,x: 0.0,y: 0.0,hit: 5,edit reply: reply.as_mut_slice())!=0: return false
     if lx_pointer(edit state: state.as_mut_slice(),event: 3,id: -1,x: 3.0,y: 3.0,hit: 4,edit reply: reply.as_mut_slice())!=0: return false
     if lx_pointer(edit state: state.as_mut_slice(),event: 3,id: 2,x: 1.0,y: 2.0,hit: 6,edit reply: reply.as_mut_slice())!=0: return false
+    if lx_pointer(edit state: state.as_mut_slice(),event: 10,id: -1,x: 15.0,y: 0.0,hit: 0,edit reply: reply.as_mut_slice())!=0: return false
     if cancel==1:
       if lx_pointer(edit state: state.as_mut_slice(),event: 6,id: 2,x: 1.0,y: 2.0,hit: 6,edit reply: reply.as_mut_slice())!=0: return false
     let tap=lx_pointer(edit state: state.as_mut_slice(),event: 5,id: -1,x: 0.0,y: 0.0,hit: 0,edit reply: reply.as_mut_slice())
@@ -259,3 +262,438 @@ fn lx_test_edit(before,name,after: Slice[u8]) -> bool:
   let n=lx_edit(text: before,name:,edit dst: bytes.as_mut_slice())
   if n==0xffffffff: return lx_eq(s: before,word: after)
   return n==after.len and bytes.as_slice().eq_at(0,after)
+
+pub fn test_lx_device() -> bool:
+  var s: FixedArray[u64,13]=fixed_new()
+  var codes: FixedArray[u32,3]=fixed_new()
+  codes[0]=42
+  codes[1]=54
+  codes[2]=30
+  if not lx_device(edit state: s.as_mut_slice(),pad: true): return false
+  if not lx_reset_keys(edit state: s.as_mut_slice(),codes: codes.as_slice()): return false
+  if lx_key_event(edit state: s.as_mut_slice(),code: 42,down: false,repeated: false)!=2: return false
+  if not lx_pad(s.as_slice()): return false
+  if not lx_device(edit state: s.as_mut_slice(),pad: false) or lx_pad(s.as_slice()): return false
+  if lx_key_event(edit state: s.as_mut_slice(),code: 30,down: true,repeated: true)!=258: return false
+  if lx_key_event(edit state: s.as_mut_slice(),code: 160,down: true,repeated: false)!=2: return false
+  if lx_key_event(edit state: s.as_mut_slice(),code: 54,down: false,repeated: false)!=0: return false
+  return lx_edit_room(1)==5 and lx_button_action(matched: true,enabled: true,repeated: true)==1 and lx_button_action(matched: false,enabled: true,repeated: false)==0 and lx_button_action(matched: true,enabled: true,repeated: false)==2 and lx_button_action(matched: true,enabled: false,repeated: false)==1
+
+fn lx_test_op(name: Slice[u8],mask: u32) -> u32:
+  return lx_stroke(name:,mask:,repeated: false,heard: false,modal: false,field: false,focused: true)
+
+pub fn test_lx_stroke() -> bool:
+  if lx_shortcut(name: b"X",mask: 4,field: true) or not lx_shortcut(name: b"X",mask: 0,field: false): return false
+  if not lx_shortcut(name: b"Escape",mask: 0,field: true) or not lx_shortcut(name: b"X",mask: 8,field: true): return false
+  if lx_test_op(name: b"Tab",mask: 1)!=2 or lx_test_op(name: b"Tab",mask: 4)!=1: return false
+  if lx_test_op(name: b"BrowserBack",mask: 0)!=3 or lx_test_op(name: b"ArrowLeft",mask: 4)!=3 or lx_test_op(name: b"ArrowLeft",mask: 6)!=1: return false
+  if lx_test_op(name: b"Enter",mask: 0)!=5 or lx_test_op(name: b" ",mask: 0)!=5 or lx_test_op(name: b" ",mask: 2)!=1: return false
+  if lx_test_op(name: b"Shift",mask: 0)!=0 or lx_test_op(name: b"Control",mask: 0)!=0 or lx_test_op(name: b"Alt",mask: 0)!=0 or lx_test_op(name: b"Meta",mask: 0)!=0: return false
+  if lx_test_op(name: b"ArrowDown",mask: 0)!=6 or lx_test_op(name: b"ArrowUp",mask: 0)!=7 or lx_test_op(name: b"PageDown",mask: 0)!=8 or lx_test_op(name: b"PageUp",mask: 0)!=9 or lx_test_op(name: b"End",mask: 0)!=10 or lx_test_op(name: b"Home",mask: 0)!=11: return false
+  if lx_test_op(name: b"End",mask: 1)!=1 or lx_test_op(name: b"Escape",mask: 0)!=1 or lx_test_op(name: b"X",mask: 0)!=1: return false
+  if lx_stroke(name: b"Enter",mask: 0,repeated: true,heard: false,modal: false,field: false,focused: true)!=1: return false
+  if lx_stroke(name: b"Enter",mask: 0,repeated: false,heard: false,modal: false,field: false,focused: false)!=1: return false
+  if lx_stroke(name: b"Enter",mask: 0,repeated: false,heard: false,modal: false,field: true,focused: true)!=4: return false
+  if lx_stroke(name: b"X",mask: 0,repeated: false,heard: true,modal: false,field: false,focused: false)!=0: return false
+  if lx_stroke(name: b"Escape",mask: 0,repeated: false,heard: false,modal: true,field: true,focused: true)!=3: return false
+  if lx_stroke(name: b"Escape",mask: 0,repeated: true,heard: false,modal: true,field: true,focused: true)!=1: return false
+  return lx_page(op: 6,port: 60.0)==18.0 and lx_page(op: 7,port: 60.0)== -18.0 and lx_page(op: 8,port: 60.0)==42.0 and lx_page(op: 9,port: 60.0)== -42.0 and lx_page(op: 8,port: 12.0)==18.0 and f32_to_bits(lx_page(op: 10,port: 12.0))==0x7f800000 and f32_to_bits(lx_page(op: 11,port: 12.0))==0xff800000
+
+pub fn test_lx_tab() -> bool:
+  facets fuel
+  var order: FixedArray[u32,3]=fixed_new()
+  var stops: FixedArray[u32,2]=fixed_new()
+  order[0]=2
+  order[1]=1
+  stops[1]=2
+  if lx_tab(order: order.as_slice(),stops: stops.as_slice(),focus: 0,back: false)!=4294967298: return false
+  if lx_tab(order: order.as_slice(),stops: stops.as_slice(),focus: 0,back: true)!=4294967296: return false
+  if lx_tab(order: order.as_slice(),stops: stops.as_slice(),focus: 4294967297,back: true)!=4294967298: return false
+  if lx_tab(order: order.as_slice(),stops: stops.as_slice(),focus: 4294967297,back: false)!=4294967296: return false
+  if lx_tab(order: order.as_slice(),stops: stops.as_slice(),focus: 4294967296,back: false)!=4294967298: return false
+  if lx_tab(order: order.as_slice(),stops: stops.as_slice(),focus: 4294967298,back: true)!=4294967296: return false
+  return lx_tab(order: order.as_slice(),stops: stops.as_slice().take(0),focus: 4294967296,back: true)==0
+
+pub fn test_lx_mail() -> bool:
+  var q: FixedArray[u64,2]=fixed_new()
+  if lx_mail_slot(edit cursor: q.as_mut_slice(),append: true,capacity: 0)!=0: return false
+  if lx_mail_slot(edit cursor: q.as_mut_slice(),append: true,capacity: 2)!=1: return false
+  if lx_mail_slot(edit cursor: q.as_mut_slice(),append: true,capacity: 2)!=2: return false
+  if lx_mail_slot(edit cursor: q.as_mut_slice(),append: true,capacity: 2)!=0: return false
+  if lx_mail_slot(edit cursor: q.as_mut_slice(),append: false,capacity: 2)!=1: return false
+  if lx_mail_slot(edit cursor: q.as_mut_slice(),append: true,capacity: 3)!=0: return false
+  if lx_mail_slot(edit cursor: q.as_mut_slice(),append: false,capacity: 2)!=2: return false
+  if lx_mail_slot(edit cursor: q.as_mut_slice(),append: false,capacity: 2)!=0: return false
+  if lx_mail_slot(edit cursor: q.as_mut_slice(),append: true,capacity: 1)!=1: return false
+  var msg: FixedArray[u8,50]=fixed_new()
+  if lx_abandoned(edit dst: msg.as_mut_slice().take_mut(49))!=50 or msg[0]!=0: return false
+  if lx_abandoned(edit dst: msg.as_mut_slice())!=50 or not msg.as_slice().eq_at(0,LX_ABANDONED): return false
+  for i in 0..<5:
+    if lx_notify(phase: i,present: true)!=i+1: return false
+  return lx_notify(phase: 3,present: false)==5 and lx_notify(phase: 5,present: true)==0
+
+pub fn test_lx_widest() -> bool:
+  facets fuel
+  var buf: FixedArray[u8,32]=fixed_new()
+  let soft=lx_wrap(s: b"aaaa i a",limit: 0,mode: 0,edit dst: buf.as_mut_slice())
+  if as_u32(soft>>32)!=lx_width(b"aaaa"): return false
+  let first=lx_wrap(s: b"aaaa\na\ni",limit: 0,mode: 2,edit dst: buf.as_mut_slice())
+  if as_u32(first>>32)!=lx_width(b"aaaa"): return false
+  let last=lx_wrap(s: b"a\naaaa",limit: 0,mode: 2,edit dst: buf.as_mut_slice())
+  if as_u32(last>>32)!=lx_width(b"aaaa"): return false
+  var metrics: FixedArray[u32,3]=fixed_new()
+  if not lx_measure(s: b"aaa aaa",size: 0x41800000,offer: 2,width: 0,mode: 0,edit work: buf.as_mut_slice(),edit metrics: metrics.as_mut_slice()): return false
+  return metrics[1]==18 and metrics[0]==lx_width(b"aaa aaa")
+
+pub fn test_lx_collapsed() -> bool:
+  facets fuel
+  var s: FixedArray[i32,33]=fixed_new()
+  s[2]=6
+  s[3]=6
+  s[6]=5
+  s[7]=5
+  s[15]=6
+  s[18]=6
+  s[19]=6
+  var c: FixedArray[u32,4]=fixed_new()
+  c[3]=0x123456ff
+  var pixels: FixedArray[u32,36]=fixed_new()
+  if not lx_raster(edit pixels: pixels.as_mut_slice(),w: 6,h: 6,op: 1,s: s.as_slice(),colours: c.as_slice()): return false
+  return pixels[0]==0xff123456 and pixels[5]==0 and pixels[35]==0xff123456
+
+pub fn test_lx_decimal() -> bool:
+  facets fuel
+  var b: FixedArray[u8,29]=fixed_new()
+  var pixels: FixedArray[u32,1]=fixed_new()
+  let n=lx_ppm(pixels: pixels.as_slice().take(0),w: 16,h: 31,edit dst: b.as_mut_slice())
+  return n==13 and b.as_slice().eq_at(0,b"P6\n16 31\n255\n")
+
+pub fn test_lx_turn() -> bool:
+  if lx_turn(done: 0,idle: true,calls: true,mail: true,work: true,commands: true)!=1: return false
+  if lx_turn(done: 1,idle: false,calls: false,mail: false,work: false,commands: false)!=1: return false
+  if lx_turn(done: 1,idle: true,calls: false,mail: false,work: false,commands: false)!=2: return false
+  if lx_turn(done: 2,idle: true,calls: true,mail: true,work: true,commands: true)!=3: return false
+  if lx_turn(done: 3,idle: true,calls: false,mail: true,work: true,commands: true)!=4: return false
+  if lx_turn(done: 4,idle: true,calls: false,mail: true,work: true,commands: true)!=5: return false
+  if lx_turn(done: 5,idle: true,calls: false,mail: false,work: true,commands: true)!=6: return false
+  if lx_turn(done: 6,idle: true,calls: false,mail: false,work: false,commands: true)!=7: return false
+  if lx_turn(done: 4,idle: true,calls: false,mail: false,work: false,commands: false)!=8: return false
+  return lx_turn(done: 8,idle: true,calls: false,mail: false,work: false,commands: false)==0
+
+pub fn test_lx_walk() -> bool:
+  facets fuel
+  var stack: FixedArray[u32,3]=fixed_new()
+  var kids: FixedArray[u32,2]=fixed_new()
+  kids[0]=7
+  if lx_label_next(stack: stack.as_slice(),depth: 0)!=0: return false
+  if lx_label_push(edit stack: stack.as_mut_slice(),depth: 3,children: kids.as_slice())!=0xffffffff: return false
+  if lx_label_push(edit stack: stack.as_mut_slice(),depth: 1,children: kids.as_slice())!=2: return false
+  if lx_label_next(stack: stack.as_slice(),depth: 2)!=4294967303: return false
+  if lx_label_next(stack: stack.as_slice(),depth: 1)!=4294967296: return false
+  if lx_walk(order: kids.as_slice(),pos: 0,focused: true)!=4294967303: return false
+  if lx_walk(order: kids.as_slice(),pos: 2,focused: true)!=8589934592: return false
+  if lx_walk(order: kids.as_slice(),pos: 2,focused: false)!=0: return false
+  var bytes: FixedArray[u8,3]=fixed_new()
+  let cursor=lx_label_part(cursor: 0,text: b"",edit dst: bytes.as_mut_slice())
+  if lx_label_part(cursor:,text: b"abc",edit dst: bytes.as_mut_slice())!=0xffffffffffffffff: return false
+  if lx_label_part(cursor:,text: b"ab",edit dst: bytes.as_mut_slice())!=4294967299: return false
+  return bytes.as_slice().eq_at(0,b" ab")
+
+pub fn test_lx_compile() -> bool:
+  facets fuel
+  var table: FixedArray[u32,17]=fixed_new()
+  var output: FixedArray[u8,192]=fixed_new()
+  let src=b"FONT_ASCENT 1\nFONT_DESCENT 1\nBBX 1 1 0 0\nENCODING 66\nDWIDTH 4\nBITMAP\n8\nENDCHAR\nENCODING 65\nDWIDTH 3\nBITMAP\n4\nENDCHAR"
+  let expected=b"pub const ASCENT: u32 = 1;\npub const LINE: u32 = 2;\npub const FIRST: u32 = 65;\npub static GLYPHS: [(u8, [u16; 2]); 2] = [\n    (3, [16384, 0]),\n    (4, [32768, 0]),\n];\n"
+  if lx_compile_font(src:,edit table: table.as_mut_slice().take_mut(16),edit dst: output.as_mut_slice())!=4294967313: return false
+  if lx_compile_font(src:,edit table: table.as_mut_slice(),edit dst: output.as_mut_slice().take_mut(0))!=8589934592+as_u64(expected.len): return false
+  if lx_compile_font(src:,edit table: table.as_mut_slice(),edit dst: output.as_mut_slice().take_mut(expected.len))!=as_u64(expected.len): return false
+  if not output.as_slice().eq_at(0,expected): return false
+  if lx_bdf_bits(s: b"+a",x: 0)!=2560 or lx_bdf_bits(s: b"+",x: 0)!=65536: return false
+  if lx_build_step(done: 0,success: true,result: 0)!=1: return false
+  if lx_build_step(done: 2,success: false,result: 0)!=102: return false
+  if lx_build_step(done: 3,success: true,result: 0)!=6: return false
+  if lx_build_step(done: 3,success: true,result: 4294967296)!=4: return false
+  if lx_build_step(done: 3,success: true,result: 8589934592)!=5: return false
+  if lx_build_step(done: 3,success: true,result: 12884901888)!=203: return false
+  if lx_build_step(done: 6,success: true,result: 0)!=7: return false
+  return lx_build_step(done: 7,success: false,result: 0)==107
+
+pub fn test_lx_bdf_edges() -> bool:
+  facets fuel
+  if lx_bdf_num(line: b"  ",at: 0)!=0 or lx_bdf_num(line: b"2147483647",at: 0)!=45097156607: return false
+  if lx_bdf_bits(s: b"0",x: 16)!=65536 or lx_bdf_bits(s: b"000000000",x: 0)!=65536: return false
+  var dst: FixedArray[u8,1]=fixed_new()
+  if lx_bdf(src: b"\n",edit dst: dst.as_mut_slice())!=1: return false
+  var t: FixedArray[u32,18]=fixed_new()
+  if lx_bdf_scan(src: b"ENDCHAR",panel: false,edit table: t.as_mut_slice().take_mut(8))!=4294967305: return false
+  if lx_bdf_scan(src: b"FONT_ASCENT 1\nBITMAP\nZ",panel: false,edit table: t.as_mut_slice())!=25769803779: return false
+  if lx_bdf_scan(src: b"FONT_ASCENT 1\nBBX 17 1 0 0\nBITMAP\nF",panel: false,edit table: t.as_mut_slice())!=30064771076: return false
+  if lx_bdf_scan(src: b"ENCODING 0\nENDCHAR\nENCODING 2\nENDCHAR",panel: false,edit table: t.as_mut_slice())!=38654705669: return false
+  t[10]=17
+  if lx_bdf_scan(src: b"FONT_ASCENT 1\nBITMAP\nF\nF\nENDCHAR",panel: false,edit table: t.as_mut_slice())!=0: return false
+  return t[10]==17
+
+// Compound fixtures use Unit children. Walk them through the same cursor
+// as the native adapter and compare the entire stock byte stream.
+fn lx_test_reply(kind: u32,payload: u64,text,expected: Slice[u8]) -> bool:
+  facets fuel
+  var b: FixedArray[u8,64]=fixed_new()
+  var stack: FixedArray[u64,1]=fixed_new()
+  let info=lx_reply(kind:,payload:,text:,edit dst: b.as_mut_slice())
+  if info==0xffffffffffffffff: return false
+  var at=as_u32(info)
+  let children=as_u32(info>>32)
+  var next=lx_reply_next(edit cursors: stack.as_mut_slice(),depth: 0,children:)
+  var i: u32=0
+  while next!=0:
+    if next!=4294967296+as_u64(i) or at>=64: return false
+    b[at]=3
+    at+=1
+    i+=1
+    next=lx_reply_next(edit cursors: stack.as_mut_slice(),depth: 1,children: 0)
+  return at==expected.len and b.as_slice().eq_at(0,expected)
+
+pub fn test_lx_reply_bounds() -> bool:
+  facets fuel
+  var bad: FixedArray[u64,2]=fixed_new()
+  bad[0]=2
+  bad[1]=1
+  if lx_mail_slot(edit cursor: bad.as_mut_slice(),append: false,capacity: 2)!=0: return false
+  bad[0]=0
+  if lx_mail_slot(edit cursor: bad.as_mut_slice(),append: false,capacity: 0)!=0: return false
+  var b: FixedArray[u8,5]=fixed_new()
+  var s: FixedArray[u64,2]=fixed_new()
+  if lx_reply(kind: 8,payload: 0,text: b"",edit dst: b.as_mut_slice())!=0xffffffffffffffff: return false
+  if lx_reply(kind: 1,payload: 2,text: b"",edit dst: b.as_mut_slice())!=0xffffffffffffffff: return false
+  if lx_reply(kind: 2,payload: 0,text: b"\xff",edit dst: b.as_mut_slice())!=0xffffffffffffffff: return false
+  if lx_reply(kind: 2,payload: 0,text: b"a",edit dst: b.as_mut_slice())!=6: return false
+  if lx_reply(kind: 6,payload: 4294967296,text: b"",edit dst: b.as_mut_slice())!=0xffffffffffffffff: return false
+  if lx_reply(kind: 6,payload: 0xffffffff,text: b"",edit dst: b.as_mut_slice())!=0xffffffff00000005: return false
+  if b[0]!=6 or b[4]!=255: return false
+  if lx_reply_next(edit cursors: s.as_mut_slice(),depth: 3,children: 0)!=0xffffffffffffffff: return false
+  if lx_reply_next(edit cursors: s.as_mut_slice(),depth: 0,children: 2)!=4294967296: return false
+  if lx_reply_next(edit cursors: s.as_mut_slice(),depth: 1,children: 1)!=8589934592: return false
+  if lx_reply_next(edit cursors: s.as_mut_slice(),depth: 2,children: 1)!=0xffffffffffffffff: return false
+  if lx_reply_next(edit cursors: s.as_mut_slice(),depth: 2,children: 0)!=4294967297: return false
+  return lx_reply_next(edit cursors: s.as_mut_slice(),depth: 1,children: 0)==0
+
+pub fn test_lx_faces() -> bool:
+  facets fuel
+  var r: FixedArray[i32,4]=fixed_new()
+  r[2]=40
+  r[3]=20
+  var d: FixedArray[i32,9]=fixed_new()
+  if lx_face(role: 1,rect: r.as_slice(),ink: 0,alpha: 255,empty: true,caret: true,valued: false,value: 0,width: 30,edit dest: d.as_mut_slice())!=3: return false
+  if d[1]!=4 or d[5]!=4 or d[8]!=16 or as_u32(d[3])!=LX_DISABLED_INK: return false
+  if lx_face(role: 0,rect: r.as_slice(),ink: 0,alpha: 255,empty: false,caret: false,valued: false,value: 0,width: 30,edit dest: d.as_mut_slice())!=1: return false
+  if d[0]!=3 or d[1]!=5 or d[2]!=1: return false
+  if lx_face(role: 2,rect: r.as_slice(),ink: 0,alpha: 255,empty: false,caret: false,valued: true,value: 500000,width: 0,edit dest: d.as_mut_slice())!=2: return false
+  if d[7]!=18 or d[8]!=16: return false
+  if lx_paragraph(font: false,heading: true,size: 0,title: 0x42000000,w: 21)!=8589934602: return false
+  let pos=lx_line_position(s: b"a \xc2\xa0",x: 0,y: 0,w: 40,scale: 1,index: 1,alignment: 2)
+  return as_u32(pos)==40-lx_width(b"a") and as_u32(pos>>32)==18
+
+pub fn test_lx_pictures() -> bool:
+  facets fuel
+  var ends: FixedArray[u32,6]=fixed_new()
+  ends[1]=1
+  ends[2]=3
+  ends[3]=4
+  ends[4]=5
+  ends[5]=5
+  var ids: FixedArray[u32,5]=fixed_new()
+  let bytes=b"zabaa"
+  if lx_sources(bytes:,ends: ends.as_slice(),edit ids: ids.as_mut_slice())!=4: return false
+  if ids[0]!=4 or ids[2]!=1 or ids[3]!=0: return false
+  if not lx_keep_picture(bytes:,ends: ends.as_slice(),ids: ids.as_slice().take(4),key: b"z"): return false
+  if not lx_keep_picture(bytes:,ends: ends.as_slice(),ids: ids.as_slice().take(4),key: b""): return false
+  if lx_keep_picture(bytes:,ends: ends.as_slice(),ids: ids.as_slice().take(4),key: b"abc"): return false
+  ends[2]=0
+  return lx_sources(bytes:,ends: ends.as_slice(),edit ids: ids.as_mut_slice())==0xffffffff
+
+pub fn test_lx_host_choices() -> bool:
+  facets fuel
+  var s: FixedArray[u64,13]=fixed_new()
+  if not lx_boot(edit state: s.as_mut_slice(),w: 0,h: 0): return false
+  if lx_consumed(state: s.as_slice(),include_prevented: true): return false
+  if not lx_flags(edit state: s.as_mut_slice(),command: 1): return false
+  if not lx_consumed(state: s.as_slice(),include_prevented: true) or lx_consumed(state: s.as_slice(),include_prevented: false): return false
+  if not lx_flags(edit state: s.as_mut_slice(),command: 0) or lx_consumed(state: s.as_slice(),include_prevented: true): return false
+  if not lx_flags(edit state: s.as_mut_slice(),command: 2) or not lx_consumed(state: s.as_slice(),include_prevented: false): return false
+  if lx_field(typed: true,published: true,held: true)!=1 or lx_field(typed: false,published: true,held: true)!=2: return false
+  if lx_field(typed: false,published: false,held: true)!=3 or lx_field(typed: false,published: false,held: false)!=0: return false
+  if not lx_declares(chords: b"  F1\tEnter ",key: b"Enter",mask: 0): return false
+  if lx_declares(chords: b"\xff Enter",key: b"Enter",mask: 0) or lx_declares(chords: b"F1\rF2",key: b"F3",mask: 0): return false
+  if lx_shortcut_allowed(key: b"Enter",mask: 0,button: true) or lx_shortcut_allowed(key: b" ",mask: 0,button: true): return false
+  if not lx_shortcut_allowed(key: b"X",mask: 0,button: true) or not lx_shortcut_allowed(key: b" ",mask: 0,button: false): return false
+  if lx_stop(disabled: false,focusable: true,editable: false,negative: false,include_keys: false,has_key: true): return false
+  if not lx_stop(disabled: false,focusable: false,editable: true,negative: false,include_keys: true,has_key: true): return false
+  if lx_stop(disabled: true,focusable: true,editable: true,negative: false,include_keys: true,has_key: false): return false
+  if lx_stop(disabled: false,focusable: true,editable: false,negative: true,include_keys: false,has_key: false): return false
+  return lx_stop(disabled: false,focusable: true,editable: false,negative: false,include_keys: false,has_key: false)
+
+pub fn test_lx_paint_limits() -> bool:
+  let zero: f32=0.0
+  let one: f32=1.0
+  let two: f32=2.0
+  let three: f32=3.0
+  let four: f32=4.0
+  if lx_reveal(top: two,height: one,port_top: one,port: two,offset: two)!=one: return false
+  if lx_reveal(top: three,height: two,port_top: one,port: two,offset: one)!=two: return false
+  if lx_reveal(top: three,height: one,port_top: one,port: two,offset: one)!=one: return false
+  if lx_paint_offset(offset: two,port: four,content: four)!=zero: return false
+  if lx_paint_offset(offset: zero-one,port: two,content: four)!=zero: return false
+  if lx_paint_offset(offset: three,port: two,content: four)!=two: return false
+  if lx_paint_offset(offset: one,port: two,content: four)!=one: return false
+  if lx_round_edge(0xbf000000)!= -1 or lx_round_edge(0x3f000000)!=1: return false
+  if lx_visible_node(covered: true,in_dialog: true,dialog: false): return false
+  if lx_visible_node(covered: false,in_dialog: false,dialog: true): return false
+  return lx_visible_node(covered: false,in_dialog: true,dialog: true) and lx_visible_node(covered: false,in_dialog: false,dialog: false)
+
+pub fn test_lx_host_boundaries() -> bool:
+  facets fuel
+  let one: f32=1.0
+  let two: f32=2.0
+  let four: f32=4.0
+  if lx_reveal(top: two,height: one,port_top: one,port: four,offset: one)!=one: return false
+  if lx_strike(tag: 3,repeat: true,focused: false,editable: false,escape: false,modal: false)!=1: return false
+  var s: FixedArray[u64,13]=fixed_new()
+  var receipt: FixedArray[u64,1]=fixed_new()
+  if not lx_boot(edit state: s.as_mut_slice(),w: 1,h: 1): return false
+  if lx_focus_by(edit state: s.as_mut_slice(),node: 8589934592,source: 0): return false
+  if lx_focus_by(edit state: s.as_mut_slice(),node: 0,source: 4): return false
+  if not lx_focus_by(edit state: s.as_mut_slice(),node: 8589934591,source: 3): return false
+  if not lx_focus_by(edit state: s.as_mut_slice(),node: 4294967296,source: 1): return false
+  if lx_present(edit state: s.as_mut_slice(),edit receipt: receipt.as_mut_slice())!=0: return false
+  if not lx_show_focus(edit state: s.as_mut_slice()) or not lx_stale(s.as_slice()): return false
+  if lx_present(edit state: s.as_mut_slice(),edit receipt: receipt.as_mut_slice())!=0: return false
+  if not lx_show_focus(edit state: s.as_mut_slice()) or lx_stale(s.as_slice()): return false
+  for i in 0..<4:
+    if not lx_changed(edit state: s.as_mut_slice(),posted: true): return false
+    if lx_finish_pass(edit state: s.as_mut_slice(),index: 63,calls: i==0,work: i==1,commands: i==2,mail: i==3)!=2: return false
+    if s[LX_POST]!=1: return false
+    if lx_finish_pass(edit state: s.as_mut_slice(),index: 63,calls: false,work: false,commands: false,mail: false)!=2: return false
+    if s[LX_POST]!=0: return false
+  var ids: FixedArray[u32,1]=fixed_new()
+  var ends: FixedArray[u32,2]=fixed_new()
+  ends[1]=2
+  if lx_keep_picture(bytes: b"a",ends: ends.as_slice(),ids: ids.as_slice(),key: b"a"): return false
+  ids[0]=1
+  return not lx_keep_picture(bytes: b"a",ends: ends.as_slice(),ids: ids.as_slice(),key: b"")
+
+pub fn test_lx_paint_boundaries() -> bool:
+  facets fuel
+  if lx_paint_actions(role: true,text: true,delegated: false,reachable: false,inert: false,scrolls: false)!=1: return false
+  if lx_paint_actions(role: false,text: true,delegated: false,reachable: false,inert: false,scrolls: false)!=10: return false
+  var bytes: FixedArray[u8,2]=fixed_new()
+  if lx_display(value: b"ab",placeholder: b"",secure: false,edit dst: bytes.as_mut_slice())!=2: return false
+  if not bytes.as_slice().eq_at(0,b"ab"): return false
+  var stack: FixedArray[u32,1]=fixed_new()
+  stack[0]=0xffffffff
+  if lx_label_next(stack: stack.as_slice(),depth: 1)!=8589934591: return false
+  if lx_label_next(stack: stack.as_slice(),depth: 2)!=0: return false
+  var ranks: FixedArray[u64,2]=fixed_new()
+  if lx_children(ranks: ranks.as_slice(),edit order: stack.as_mut_slice()): return false
+  var r: FixedArray[i32,4]=fixed_new()
+  r[2]=20
+  r[3]=18
+  var d: FixedArray[i32,9]=fixed_new()
+  if lx_face(role: 3,rect: r.as_slice(),ink: 1,alpha: 255,empty: false,caret: true,valued: true,value: 0,width: 0,edit dest: d.as_mut_slice())!=0xffffffff: return false
+  if lx_face(role: 1,rect: r.as_slice().take(3),ink: 1,alpha: 255,empty: false,caret: true,valued: true,value: 0,width: 0,edit dest: d.as_mut_slice())!=0xffffffff: return false
+  if lx_face(role: 1,rect: r.as_slice(),ink: 1,alpha: 255,empty: false,caret: true,valued: true,value: 0,width: 0,edit dest: d.as_mut_slice().take_mut(8))!=0xffffffff: return false
+  if lx_face(role: 1,rect: r.as_slice(),ink: 1,alpha: 255,empty: false,caret: true,valued: false,value: 0,width: 20,edit dest: d.as_mut_slice())!=3: return false
+  if d[1]!= -6 or d[3]!=1 or d[5]!=15: return false
+  if lx_caret(left: 4,width: 12,end: 21,caret: false)!=4: return false
+  return lx_paragraph(font: false,heading: false,size: 0,title: 0x42000000,w: 21)==4294967317
+
+pub fn test_lx_measure_limits() -> bool:
+  facets fuel
+  var buf: FixedArray[u8,64]=fixed_new()
+  var m: FixedArray[u32,3]=fixed_new()
+  if not lx_measure(s: b"",size: 0x4f000000,offer: 2,width: 0,mode: 0,edit work: buf.as_mut_slice(),edit metrics: m.as_mut_slice()): return false
+  if m[1]!=2415919104 or m[2]!=1744830464: return false
+  if lx_measure(s: b"\n",size: 0x4f000000,offer: 2,width: 0,mode: 2,edit work: buf.as_mut_slice(),edit metrics: m.as_mut_slice()): return false
+  if lx_measure(s: b"aaaaaaaaaaaaaaaa",size: 0x4f000000,offer: 2,width: 0,mode: 0,edit work: buf.as_mut_slice(),edit metrics: m.as_mut_slice()): return false
+  if lx_measure(s: b"",size: 0x7f7fffff,offer: 2,width: 0,mode: 0,edit work: buf.as_mut_slice(),edit metrics: m.as_mut_slice()): return false
+  if lx_wrap_room(2147483647)!=4294967295 or lx_wrap_room(2147483648)!=4294967297: return false
+  if lx_edit_room(4294967291)!=4294967295 or lx_edit_room(4294967292)!=4294967296: return false
+  return lx_ppm_room(1431655755)==4294967294 and lx_ppm_room(1431655756)==4294967297
+
+pub fn test_lx_frame_extra() -> bool:
+  facets fuel
+  if not lx_fits_edge(2147483647) or lx_fits_edge(2147483648): return false
+  if not lx_fits_edge(-2147483648) or lx_fits_edge(-2147483649): return false
+  if lx_contains_status(l: 1,t: 2,w: 3,h: 4,x: 1,y: 2)!=1: return false
+  if lx_contains_status(l: 1,t: 2,w: 3,h: 4,x: 1,y: 6)!=0: return false
+  var s: FixedArray[i32,33]=fixed_new()
+  var d: FixedArray[i32,4]=fixed_new()
+  // An overflowing negative endpoint narrows to MAX. The remaining
+  // intersection arithmetic would then succeed, masking the lost guard.
+  s[0]=as_i32(0x80000000)
+  s[2]= -1
+  s[6]=1
+  if lx_rect(s: s.as_slice(),inset: false,edit dst: d.as_mut_slice()): return false
+  s[0]=2147483647
+  s[2]=1
+  s[4]=1
+  s[6]=1
+  if lx_rect(s: s.as_slice(),inset: false,edit dst: d.as_mut_slice()): return false
+  s[0]=2147483646
+  if not lx_rect(s: s.as_slice(),inset: false,edit dst: d.as_mut_slice()): return false
+  s[4]=2147483647
+  if lx_rect(s: s.as_slice(),inset: false,edit dst: d.as_mut_slice()): return false
+  s[0]=0
+  s[2]=0
+  var px: FixedArray[u32,100]=fixed_new()
+  var c: FixedArray[u32,4]=fixed_new()
+  if not lx_picture(edit pixels: px.as_mut_slice(),w: 10,h: 10,s: s.as_slice(),image: c.as_slice(),pw: 2,ph: 2): return false
+  s[2]=10
+  s[3]=10
+  for i in 4..<12:
+    s[i]=5
+  for i in 12..<16:
+    s[i]=1
+  s[18]=10
+  s[19]=10
+  c[3]=0x123456ff
+  if not lx_raster(edit pixels: px.as_mut_slice(),w: 10,h: 10,op: 1,s: s.as_slice(),colours: c.as_slice()): return false
+  return px[11]==0xff123456 and px[13]==0
+
+pub fn test_lx_build_edges() -> bool:
+  facets fuel
+  var t: FixedArray[u32,35]=fixed_new()
+  if lx_build_step(done: 7,success: true,result: 0)!=0: return false
+  if lx_build_step(done: 6,success: false,result: 0)!=106: return false
+  if lx_build_step(done: 3,success: false,result: 4294967296)!=103: return false
+  if lx_bdf_scan(src: b"FONT_ASCENT 18\nDWIDTH 255\nBITMAP\nENDCHAR",panel: true,edit table: t.as_mut_slice())!=38654705669: return false
+  if lx_bdf_scan(src: b"FONT_ASCENT 18\nDWIDTH 256\nBITMAP\nENDCHAR",panel: true,edit table: t.as_mut_slice())!=38654705668: return false
+  if lx_bdf_scan(src: b"FONT_ASCENT 17\nDWIDTH 1\nBITMAP\nENDCHAR",panel: true,edit table: t.as_mut_slice())!=38654705668: return false
+  if lx_bdf_scan(src: b"BBX ? 1 0 0",panel: false,edit table: t.as_mut_slice())!=17179869185: return false
+  if lx_bdf_scan(src: b"BBX 1 ? 0 0",panel: false,edit table: t.as_mut_slice())!=17179869185: return false
+  if lx_bdf_scan(src: b"BBX 1 1 ? 0",panel: false,edit table: t.as_mut_slice())!=17179869185: return false
+  if lx_bdf_scan(src: b"BBX 1 1 0 ?",panel: false,edit table: t.as_mut_slice())!=17179869185: return false
+  if lx_bdf_scan(src: b"FONT_ASCENT 1\nBBX 16 1 0 0\nBITMAP\nFFFF\nENDCHAR",panel: false,edit table: t.as_mut_slice())!=0: return false
+  return t[8]==65535
+
+pub fn test_lx_short_rows() -> bool:
+  facets fuel
+  var s: FixedArray[i32,33]=fixed_new()
+  var p: FixedArray[u32,1]=fixed_new()
+  var c: FixedArray[u32,4]=fixed_new()
+  s[2]=2
+  s[3]=1
+  s[18]=2
+  s[19]=1
+  if not lx_raster(edit pixels: p.as_mut_slice(),w: 2,h: 1,op: 0,s: s.as_slice(),colours: c.as_slice()): return false
+  if lx_raster(edit pixels: p.as_mut_slice(),w: 2,h: 1,op: 2,s: s.as_slice(),colours: c.as_slice()): return false
+  if not lx_picture(edit pixels: p.as_mut_slice(),w: 2,h: 1,s: s.as_slice(),image: c.as_slice(),pw: 2,ph: 2): return false
+  c[0]=0x123456ff
+  c[1]=0x112233ff
+  if lx_raster(edit pixels: p.as_mut_slice(),w: 2,h: 1,op: 0,s: s.as_slice(),colours: c.as_slice()): return false
+  if p[0]!=0: return false
+  if lx_picture(edit pixels: p.as_mut_slice(),w: 2,h: 1,s: s.as_slice(),image: c.as_slice(),pw: 2,ph: 2): return false
+  if p[0]!=0xff123456: return false
+  s[18]=1
+  if not lx_raster(edit pixels: p.as_mut_slice(),w: 2,h: 1,op: 2,s: s.as_slice(),colours: c.as_slice()): return false
+  return p[0]==0xffedcba9

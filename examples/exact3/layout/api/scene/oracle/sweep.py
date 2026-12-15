@@ -16,18 +16,18 @@ def scan(out, prod):
     assert prod.endswith(suffix)
     prefix = out / "producers.lsrk"
     prefix.write_text(prod[:-len(suffix)])
-    env = dict(os.environ, SCENE_PREFIX=str(prefix))
+    env = dict(os.environ, SCENE_PREFIX=str(prefix), SCENE_BASE=str(out/"scene.lsrk"))
     with open("mutation-survivors.tsv") as f:
         documented = Counter(map(key, csv.DictReader(f, delimiter="\t")))
     accepted = Counter()
     for file in files:
         command = f"python3 -B oracle/fault.py {file.stem}"
-        if "LANE_ROOT" in env:
+        if "LANE_ROOT" in env and (Path(env["LANE_ROOT"])/"lane-env.sh").is_file():
             command = '. "$LANE_ROOT/lane-env.sh"; ' + command
         report = out / (file.stem + ".tsv")
         report.unlink(missing_ok=True)
         result = subprocess.run(["kmutate", file, "--root", ".", "--seed", "1",
-            "--max", "40", "--run", command, "--out", report], env=env)
+            "--max", "40", "--jobs", env.get("SCENE_MUTATION_JOBS","1"), "--run", command, "--out", report], env=env)
         if not report.exists():
             result.check_returncode()
         with report.open() as f:

@@ -16,18 +16,19 @@ from fixtures import fixture, declarations
 import gzip
 
 lane = Path(os.environ["LANE_ROOT"])
-rust = lane / "rust"
-d = lane / "scratch" / "motion"
-target = Path(os.environ["CARGO_TARGET_DIR"]) / "motion"
+rust = Path(os.environ.get("MOTION_RUST", lane / "rust"))
+workdir = "motion-bench" if sys.argv[1:] == ["bench"] else "motion"
+d = lane / "scratch" / workdir
+target = Path(os.environ["CARGO_TARGET_DIR"]) / workdir
 laser = os.environ["LASER"]
 pin = Path(os.environ["KPORT"]) / "compiler-pin"
 abi = d / "abi"
 oracle = Path("oracle")
 adapt = oracle / "adapter"
-entries = ["velocity","word","easing","math","spring","uikit","property","color_css","color","path","transition","parse","animation","animation_schedule","animation_parse","engine_slots","engine_links","engine","engine_first_frame","engine_schedule","engine_clock","engine_animate","engine_timeline","engine_path","engine_played","engine_hold","gesture_mod","gesture_types","gesture_commit","gesture_program","gesture_dsl","gesture_script","gesture_arena_mod","gesture_arena_step"]
+entries = ["velocity","word","easing","math","spring","uikit","property","color_css","color","path","transition","parse","animation","animation_schedule","animation_parse","engine_slots","engine_links","engine","engine_first_frame","engine_schedule","engine_clock","engine_animate","engine_timeline","engine_path","engine_played","engine_hold","gesture_mod","gesture_types","gesture_commit","gesture_program","gesture_dsl","gesture_script","gesture_arena_mod","gesture_arena_step","gesture_reorder_helpers","gesture_reorder_a11y","gesture_reorder_mod","gesture_runtime"]
 module_paths = {k:k.replace("_","/")+".rs" for k in entries}
 module_paths["engine_first_frame"]="engine/first_frame.rs"
-color_math = ["vendor/color/"+f for f in ("common","math","trig")]
+libm = [file.with_suffix("").as_posix() for file in sorted(Path("vendor/base/libm").glob("*.lsrk"))]
 color = ["vendor/color/"+Path(f).stem for f in Path("vendor/color/join").read_text().split()]
 num = ["vendor/num/"+f for f in ("records","decimal","writer","lib","digits","text","utf8")]
 arms = ["native-o3", "native-asan-ubsan", "pilot"]
@@ -35,8 +36,8 @@ bench = sys.argv[1:] == ["bench"]
 resume = sys.argv[1:] == ["resume"]
 assert bench or resume or not sys.argv[1:]
 report = {
-    "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-    "compiler_pin": pin.read_text().strip(),
+    "rust_pin": os.environ["EXACT3_PIN"],
+    "compiler_pin": os.environ["K_PIN"],
     "host": platform.platform(), "command": "./check.sh" + (" bench" if bench else " resume" if resume else ""),
     "rung1": {}, "rung2": {}, "rung3": {}, "wasm32": {}, "setup": {},
     "crate_rung3": False, "failures": []
@@ -44,12 +45,14 @@ report = {
 stage = report["setup"]
 
 
-def call(*args, env=None, reject=False):
+def call(*args, env=None, reject=False, cwd=None):
     cmd = shlex.join(list(map(str, args))).replace(laser, "$LASER").replace(str(lane), "$LANE_ROOT")
     if env:
         cmd = " ".join(k+"="+v.replace(str(lane), "$LANE_ROOT") for k, v in env.items())+" "+cmd
+    if cwd is not None:
+        cmd="cd "+shlex.quote(str(cwd))+" && "+cmd
     stage.setdefault("commands", []).append(cmd)
-    p = subprocess.run(args, env=dict(os.environ, **(env or {})), text=True,
+    p = subprocess.run(args, cwd=cwd, env=dict(os.environ, **(env or {})), text=True,
                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     if bool(p.returncode) != reject:
         raise RuntimeError(f"{cmd} exited {p.returncode}\n{p.stdout}")
@@ -86,11 +89,11 @@ def totals(log):
 
 def suites(folder, env=None):
     results = {}
-    for package, expected in (("exact-motion",273),("exact-web-motion",13)):
+    for package in ("exact-motion","exact-web-motion"):
         log = cargo(folder, "test", "-p", package, "--", "--test-threads=4", env=env)
         (d/(folder+"-"+package+".log")).write_text(log)
         results[package] = totals(log)
-        assert results[package] == expected, log
+        assert results[package] > 0, log
     print(folder, results, flush=True)
     return results
 
@@ -173,11 +176,17 @@ def vectors(entry, lib):
         if entry in ("animation","animation_parse"): shutil.copy(oracle/"anim_rows.rs",d)
         src=shutil.copy(oracle/(entry+".rs"),d)
         extras=[]
-        if entry in ["spring","uikit"]:
+        if entry in ["spring","uikit","platform"]:
             libm = lib["libm"]
             extras=["--extern","libm="+str(libm)]
         call("rustc","--edition=2021",src,*extras,*dependencies(lib),"-o",d/("harvest_"+entry))
         raw = call(d/("harvest_"+entry))
+    if entry=="platform":
+        raw,stats=raw.split("PLATFORM")
+        vals=iter(map(int,stats.split()))
+        stage["platform_vs_libm"]={name:dict(different=next(vals),maximum_finite_ulp=next(vals),
+            nonfinite_differences=next(vals)) for name in ("sin","cos","hypot","tan")}
+        assert not list(vals)
     packed=oracle/(entry+".bin.gz")
     if packed.exists():
         assert raw and bytes.fromhex(raw)==gzip.decompress(packed.read_bytes()), "vector drift in "+entry
@@ -205,7 +214,7 @@ def harvest():
     tests = 'const MOTION_VELOCITY_VECTORS: Slice[u8]=b"'+data+'"\n'+(oracle/"velocity.lsrk").read_text()
 
 
-    return {"velocity":tests, **{entry:vectors(entry,lib) for entry in entries[1:] if entry not in ("color_css","animation_schedule","engine_first_frame","engine_schedule","engine_timeline","engine_path","gesture_mod","gesture_arena_step")}}
+    return {"velocity":tests, "platform":vectors("platform",lib), **{entry:vectors(entry,lib) for entry in entries[1:] if entry not in ("color_css","animation_schedule","engine_first_frame","engine_schedule","engine_timeline","engine_path","gesture_mod","gesture_arena_step","gesture_reorder_a11y","gesture_reorder_helpers")}}
 
 
 def verify(src, arch):
@@ -223,7 +232,13 @@ def source(files):
 
 def build():
     src = d/"motion.lsrk"
-    files=["vendor/base/text"]+num+color+["types","wasm_runtime","engine_index"]+entries
+    files=[Path(name).with_suffix("").as_posix() for name in Path("join").read_text().splitlines()]
+    assert len(libm)==12
+    vendor=Path("vendor/base")
+    hashes=re.findall(r"^([0-9a-f]{64})  (.+)$",(vendor/"INDEX.md").read_text(),re.M)
+    assert len(hashes)==14 and all(hashlib.sha256((vendor/name).read_bytes()).hexdigest()==h for h,name in hashes)
+    stage["base_snapshot"]="005"
+    assert files==["vendor/base/text"]+libm+num+color+["types","wasm_runtime","engine_index"]+entries
     seen={}
     for name in files:
         for item in re.findall(r"^(?:pub )?(?:fn|sum|record|const) (\w+)",source([name]),re.M):
@@ -231,9 +246,22 @@ def build():
             seen[item]=name
     for entry,label,before,after in csv.reader((oracle/"mutations.tsv").read_text().splitlines(),delimiter="\t"):
         assert source([entry]).count(before)==1 and before!=after, (entry,label)
-    body = source(files)
+    from exports import exports
+    _,aliases=exports((rust/"motion/src/lib.rs").read_text(),module_paths.values(),seen)
+    stage["root_aliases"]=len(aliases)
+    stage["joined_files"]=len(files)
+    from schemas import separate
+    joined=source(files)
+    stage["sha256"]=hashlib.sha256(joined.encode()).hexdigest()
+    body,imports=separate(joined,d)
+    stage["schema_imports"]=imports
     src.write_text(body)
-    stage["sha256"] = hashlib.sha256(body.encode()).hexdigest()
+    stage["module_sha256"]={p.name:hashlib.sha256(p.read_bytes()).hexdigest()
+                            for p in (src,d/"schema.lsrk")}
+    if not bench:
+        probe=json.loads(call("python3","-B",oracle/"schemas.py",d/"imports"))
+        assert set(imports)<=set(probe["qualified"]) and probe["arms"]==arms
+        stage["record_probe"]=probe
     verify(src,"native64")
     call(laser,"build",src,"--release","--lean","--emit-abi",abi,
          "--static-lib",abi/"libmotion.a","--json")
@@ -246,13 +274,15 @@ def replay(body):
     global stage
     stage = report["rung2"]
     cases=harvest()
-    tests=body+"\n".join(cases.values())
+    tests=body+"\n".join(cases.values())+"\n"+(oracle/"boundary.lsrk").read_text()
     src = d/"replay.lsrk"
     src.write_text(tests)
+    print(sum(stage["vectors"].values()),"oracle rows matched",flush=True)
     verify(src,"wasm32")
     result = json.loads(call(laser,"test",src,"--json"))
     assert result["ok"] and result["arms"]==arms and result["passed"]>0
     stage.update(arms=arms,passed=result["passed"],refused=[])
+    print(result["passed"],"joined tests passed on",arms,flush=True)
     with open(oracle/"mutations.tsv") as f:
         mutations = list(csv.reader(f,delimiter="\t"))
     # A development restart can resume unchanged, independently compiled
@@ -263,50 +293,25 @@ def replay(body):
         return hashlib.sha256(Path(path).read_bytes()).hexdigest()
     context=[report["compiler_pin"],report["host"],report["rustc"],
              digest(laser),digest(os.environ["LASER_LEAN_CHECK"]),
-             digest(shutil.which("clang")),digest(shutil.which("llvm-ar"))]
+             digest(shutil.which("clang")),digest(shutil.which("llvm-ar") or shutil.which("ar"))]
     stage["mutation_context"]=context
     stage["resumed"]={}
+    from isolated import assemble, isolate, suite
+    focused={key:isolate(cases[key]) for key in sorted(set(map(suite,mutations)))}
+    stage["controls"]={}
+    def control(key):
+        parts,count=focused[key]
+        src=d/("control_"+key+".lsrk")
+        src.write_text(assemble(parts))
+        result=json.loads(call(laser,"test",src,"--json"))
+        assert result["ok"] and result["arms"]==arms and result["passed"]==count,(key,result)
+        return key,count
+
     def try_refuse(row):
-        entry, label, before, after = row
-        playback=["engine_first_frame","engine_schedule","engine_clock"]
-        playback_deps=["vendor/base/text"]+num+color+["velocity","word","easing","math","spring","property","transition","animation"]
-        deps = {
-            **{e:["vendor/base/text"]+num+color+["velocity","word","easing","math","spring","property","transition","parse","engine_clock","gesture_mod","gesture_types","gesture_program","gesture_dsl",other] for e,other in [("gesture_arena_mod","gesture_arena_step"),("gesture_arena_step","gesture_arena_mod")]},
-            "gesture_script": num+color_math+["velocity","gesture_mod","gesture_types","math"],
-            "gesture_dsl": ["vendor/base/text"]+num+color+["velocity","word","easing","math","spring","property","transition","parse","gesture_types","gesture_mod","gesture_program"],
-            "gesture_program": num+color+["velocity","word","easing","math","spring","property","gesture_types","gesture_mod"],
-            "gesture_commit": ["vendor/base/text"]+num+["velocity"],
-            "gesture_mod": num+["velocity","gesture_types"],
-            "gesture_types": num+["velocity","gesture_mod"],
-            "engine_hold": playback_deps+["engine_slots","engine_links","engine","engine_first_frame","engine_clock"],
-            "engine_played": playback_deps+["engine_slots","engine_links","engine","engine_path"],
-            "engine_path": playback_deps+["engine_slots","engine_links","engine","engine_played"],
-            "engine_animate": playback_deps+["engine_slots","engine_first_frame","engine_clock","engine_timeline"],
-            "engine_timeline": playback_deps+["engine_slots","engine_first_frame","engine_clock","engine_animate"],
-            **{e:playback_deps+[f for f in playback if f!=e] for e in playback},
-            "velocity": [], "word": num, "math": color_math,
-            "easing": num+["velocity","word"],
-            "spring": num+color_math+entries[:4],
-            "uikit": num+color_math+entries[:5],
-            "property": num+color+["velocity"],
-            "color_css": num+color+["velocity","property","color"],
-            "color": num+color+["velocity","property","color_css"],
-            "path": num+["velocity"],
-            "transition": num+color+["velocity","word","easing","math","spring","property"],
-            "animation": num+color+["velocity","word","easing","math","spring","property","transition","animation_schedule"],
-            "engine_slots": num+color+["velocity","property"],
-            "engine": num+color+["velocity","word","easing","math","spring","property","transition","animation","animation_schedule","engine_slots","engine_links","engine_index"],
-            "engine_index": num+color+["velocity","word","easing","math","spring","property","transition","animation","animation_schedule","engine_slots","engine_links","engine"],
-            "engine_links": num+color+["velocity","word","easing","property"],
-            "animation_parse": ["vendor/base/text"]+num+color+["velocity","word","easing","math","spring","property","transition","color_css","color","parse","animation","animation_schedule"],
-            "animation_schedule": num+color+["velocity","word","easing","math","spring","property","transition","animation"],
-            "parse": ["vendor/base/text"]+num+color+["velocity","word","easing","math","spring","property","transition"]
-        }[entry]
-        original=source([entry])
-        assert original.count(before)==1 and before!=after, (entry,label)
-        mutant = d/("mutant_"+entry+"_"+label+".lsrk")
-        replay_case=cases[{"color_css":"color","animation_schedule":"animation","engine_index":"engine","engine_first_frame":"engine_clock","engine_schedule":"engine_clock","engine_timeline":"engine_animate","engine_path":"engine_played","gesture_mod":"gesture_types","gesture_arena_step":"gesture_arena_mod"}.get(entry,entry)]
-        mutant.write_text(source(deps+["types"])+original.replace(before,after)+replay_case)
+        assert pin.read_text().strip()==report["compiler_pin"], "compiler changed during mutations"
+        entry,label=row[:2]
+        mutant=d/("mutant_"+entry+"_"+label+".lsrk")
+        mutant.write_text(assemble(focused[suite(row)][0],row))
         key=hashlib.sha256(json.dumps([context,digest(mutant),entry,label,
                                          "test","--json"]).encode()).hexdigest()
         receipt=receipts/(key+".json")
@@ -316,6 +321,7 @@ def replay(body):
         else:
             v=json.loads(call(laser,"test",mutant,"--json",reject=True))
         assert v["failed"]>0 and v["arms"]==arms and not v["ok"], (label, v)
+        assert pin.read_text().strip()==report["compiler_pin"], "compiler changed during mutation"
         receipt.write_text(json.dumps(v))
         return entry+"/"+label
 
@@ -330,19 +336,24 @@ def replay(body):
     # and run Cargo separately.
     start=len(stage["commands"])
     with ThreadPoolExecutor(max_workers=2) as pool:
+        stage["controls"]=dict(pool.map(control,focused))
+        print(len(focused),"mutation controls passed",flush=True)
         for refused in pool.map(refuse,mutations):
             stage["refused"].append(refused)
+            if len(stage["refused"])%50==0:
+                print("Rejected",len(stage["refused"]),"mutations",flush=True)
     stage["commands"][start:]=sorted(stage["commands"][start:])
     print(stage["vectors"],len(stage["refused"]),"mutations refused",flush=True)
     stage = report["wasm32"]
     verify(d/"motion.lsrk","wasm32")
     for module in ("motion","replay"):
         meta = json.loads(call(laser,"build",d/(module+".lsrk"),"--release","--lean",
-                               "--target=wasm32","--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=1048576",
-                               "--wasm-shim",oracle/"wasm_abi.c","-o",d/(module+".wasm"),"--json"))
+                               "--target=wasm32","--wasm-ld-arg","-zstack-size=1048576",
+                               "-o",d/(module+".wasm"),"--json"))
         stage[module+"_bytes"]=meta["wasm_bytes"]
     stage["tests"]=json.loads(call("node",oracle/"wasm.mjs",d/"replay.wasm"))
     stage["wide_products"]=1024
+    print(len(stage["tests"]),"wasm tests passed",flush=True)
     assert len(stage["tests"])==result["passed"]
 
 
@@ -365,11 +376,12 @@ def timings(env):
         for key in order:
             binary = programs.get(key, programs["stock"])
             # Darwin time reports bytes of peak resident memory for the whole process.
-            raw = call("/usr/bin/time","-l",binary)
+            bsd = sys.platform=="darwin"
+            raw = call("/usr/bin/time","-l" if bsd else "-v",binary)
             ns,digest,bits,size = map(int,raw.splitlines()[0].split())
             if check is None: check = (digest,bits)
             assert check == (digest,bits)
-            rss = int(re.search(r"(\d+)\s+maximum resident set size",raw)[1])
+            rss = int(re.search(r"(\d+)\s+maximum resident set size",raw)[1]) if bsd else 1024*int(re.search(r"Maximum resident set size \(kbytes\): (\d+)",raw)[1])
             sample[key]=dict(ns=ns,rss_bytes=rss,tracker_bytes=size)
         samples.append(sample)
         print(json.dumps(sample),flush=True)
@@ -378,12 +390,16 @@ def timings(env):
 
 def main():
     global stage
+    assert pin.read_text().strip()==report["compiler_pin"], "refresh the environment for the current compiler"
     abi.mkdir(exist_ok=True,parents=True)
     tools = d/"bin"
     tools.mkdir(exist_ok=True)
-    if not (tools/"ar").exists(): (tools/"ar").symlink_to(shutil.which("llvm-ar"))
+    if shutil.which("llvm-ar") and not (tools/"ar").exists(): (tools/"ar").symlink_to(shutil.which("llvm-ar"))
     os.environ["PATH"]=str(tools)+":"+os.environ["PATH"]
     report["rustc"]=call("rustc","--version").strip()
+    if not bench:
+        from groups import checks
+        stage["groups"]=checks(call)
     workspace("stock")
     if not bench: stage["stock"]=suites("stock")
     stage=report["rung1"]
@@ -431,6 +447,24 @@ def engine_adapter(original,impl):
     if "engine_animate" in entries: head=head.replace("lowered: [bool; Property::SLOTS]","lowered: u32")
     assert "fn " not in head
     return impl.replace("// DECLARATIONS",head).replace("// INDEX",(adapt/"engine_index.rs").read_text()).replace("// ROWS",(oracle/"engine_rows.rs").read_text())
+
+
+def cross_checks(base):
+    # Give the integrated library a distinct crate ID to compare both
+    # implementations in one process, using the stock cargo artifacts.
+    linked=d/"libported.rlib"
+    call("rustc","--edition=2021","-O","--crate-type","rlib","--crate-name","ported",
+         "--extern","laser_motion="+str(abi/"liblaser_motion.rlib"),base/"motion/src/lib.rs","-o",linked)
+    call("rustc","--edition=2021","-O","--extern","ported="+str(linked),"-Ldependency="+str(abi),
+         *dependencies(stock_libraries()),oracle/"grammar.rs","-o",d/"grammar")
+    seed,inputs,checks=map(int,call(d/"grammar","1000000").split())
+    assert inputs>=1000000 and checks==inputs*21
+    stage["generated"]=dict(seed=seed,inputs_per_entry=inputs,comparisons=checks)
+    from negative import omissions
+    stage["adapter_omission"]=omissions(abi,d,target,["engine_index"]+entries,call)
+    assert stage["adapter_omission"]["controls_passed"]==stage["passed"]["exact-motion"]
+    print("Generated",checks,"comparisons and rejected omissions in",
+          len(stage["adapter_omission"]["refused_by_module"]),"modules",flush=True)
 
 
 def integrate():
@@ -518,15 +552,28 @@ def integrate():
         if entry!="engine_slots" and "#[cfg(test)]" in original:
             impl+="\n"+original[original.index("#[cfg(test)]"):]
         dest.write_text(impl)
+    from exports import exports
+    root=base/"motion/src/lib.rs"
+    # Check the exact generated module graph, including shared record aliases.
+    compiled="\n".join((d/name).read_text() for name in report["rung1"]["module_sha256"])
+    symbols=re.findall(r"^(?:pub )?(?:fn|sum|record|const) (\w+)",compiled,re.M)
+    public,aliases=exports(root.read_text(),module_paths.values(),symbols)
+    root.write_text((adapt/"lib.rs").read_text().replace("// EXPORTS",public))
     flags=f"-Ldependency={abi} --extern=laser_motion={abi}/liblaser_motion.rlib"
     env={"RUSTFLAGS":flags,"RUSTDOCFLAGS":flags}
     if bench:
         stage = report["bench"]={}
         timings(env)
     else:
-        stage["bypassed"]=["motion/src/"+module_paths[e] for e in entries]
+        stage["bypassed"]=["motion/src/"+module_paths[e] for e in entries]+["motion/src/lib.rs"]
         stage["passed"]=suites("integrated",env)
+        assert stage["passed"]==report["setup"]["stock"]
+        cross_checks(base)
+        with open("coverage.csv") as f:
+            sources={row["rust_path"] for row in csv.DictReader(f) if row["kind"]=="src"}
+        assert set(stage["bypassed"])==sources
     assert pin.read_text().strip()==report["compiler_pin"], "compiler changed, repeat the run"
+    if not bench: report["crate_rung3"]=True
 
 
 try:

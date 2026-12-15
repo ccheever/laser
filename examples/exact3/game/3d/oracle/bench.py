@@ -1,13 +1,13 @@
 import json, os, platform, shutil, statistics, subprocess
 
-def measure(run,work,oracle,src):
+def measure(run,work,oracle,src,flags=(),workload="lit.wgsl"):
     shutil.copy(src/'text.rs',work)
     shutil.copy(src/'lit.wgsl',work)
     shutil.copy(oracle/'bench.rs',work)
     run('rustc','--edition=2021','-O','--crate-type=rlib','--crate-name','g3_native',
         'abi/g3.rs','-Lnative=.','-lstatic=g3','-o','libg3_native.rlib')
     run('rustc','--edition=2021','-O','-C','overflow-checks=yes','-C','codegen-units=1',
-        '--extern','k=libg3_native.rlib','bench.rs','-o','bench')
+        *flags,'--extern','k=libg3_native.rlib','bench.rs','-o','bench')
     raw=run('./bench')
     print(raw,end='')
     samples=[list(map(int,row.split(','))) for row in raw.splitlines()[2:]]
@@ -20,7 +20,7 @@ def measure(run,work,oracle,src):
         proc.returncode=os.waitstatus_to_exitcode(rc)
         assert proc.returncode==0
         rss[label]=usage.ru_maxrss*(1 if platform.system()=='Darwin' else 1024)
-    summary=dict(workload='lit.wgsl',host=platform.platform(),rustc=run('rustc','--version').strip(),
+    summary=dict(workload=workload,host=platform.platform(),rustc=run('rustc','--version').strip(),
                  compiler=os.environ.get('K_PIN') or os.environ['LASER_PIN'],exact3=os.environ['EXACT3_PIN'],
                  peak_rss_bytes=rss,median_ns=[statistics.median(r[i] for r in samples) for i in range(1,5)],
                  paired_change_pct=[diffs[i] for i in (2,5,8)],

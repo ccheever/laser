@@ -31,6 +31,7 @@ fi
 (source oracle/stock.sh)
 (source oracle/harvest.sh) > "$S/harvest.log"
 gzip -dc oracle/vectors.gz | cmp - "$S/vectors"
+cmp oracle/witness.lsrk "$S/witness.lsrk"
 for script in replay packets traces large lexemes oversize pages limit retained; do
     python3 "oracle/$script.py"
 done
@@ -40,6 +41,7 @@ python3 oracle/suites.py "$@"
 python3 oracle/owner.py
 (source oracle/check.sh) 2>&1 | tee "$S/build.log"
 PYTHONPATH=oracle python3 -c 'from suites import mutation_runs; mutation_runs()' "$@"
+python3 oracle/audit.py "$@"
 (source oracle/adapter/run.sh)
 if [[ -f "${KPORT:-}/compiler-pin" ]]; then test "$CA_PIN" = "$(cat "$KPORT/compiler-pin")"; fi
 python3 oracle/evidence.py

@@ -25,10 +25,9 @@ conversion and call overhead, and work on the shared machine was noisy.
 ## Interner
 
 For each domain a K allocator reuses sorted holes. Two linked indexes
-and a 64-way recent cache use the full key on collision, adapting the
+and a 32-way recent cache use the full key on collision, adapting the
 mixer and lookup scheme in examples/layout_graph.lsrk. The directory
-example's reserve-before-publish rule still applies. The fixed bucket
-count trades expected lookup cost at scale for simplicity. The snapshot
+example's reserve-before-publish rule still applies. The original fixed bucket count caused long searches. The audit revision grows both indexes together. The snapshot
 002 map does not manage dual indexes, owned keys or refcounts. Break
 tokens cost eight bytes per byte here. The stable Rust typed view of an
 interned value is materialized on demand for reference-returning methods.
@@ -46,8 +45,9 @@ tail. The first 285-operation trace and two private tests passed all
 three Laser arms. The optional table keeps generation in the key. K
 copies the full payload, including track vectors, checkpoints and item
 storage, to avoid borrowed data across calls. A Rust projection keeps
-the original Rc for the public interface. This makes installation
-linear in the snapshot size. These checks do not establish P9 code
+the original Rc for the public interface only after K checks every
+decoded value. Installation and readback cost time proportional to
+the snapshot payload, including the item buffer. These checks do not establish P9 code
 size or constant-time append through the integration boundary.
 
 ## Children and graph ownership
@@ -96,7 +96,7 @@ preserve the correct buffer, handle provenance and pin lifetime.
 
 The K helpers local to this group are the variable-size free list in
 store.lsrk, chunk copy and cancellation, hash mixing, the two interner
-indexes, recent slots and the lane snapshot list. They need no external
+indexes, recent slots and the lane snapshot index. They need no external
 hashbrown or libm calls. Layout-unit arithmetic comes from the lead's
 vendor copy. No unlanded Exact3 dependency is substituted.
 
@@ -141,7 +141,7 @@ could ever fit a u32-indexed buffer before asking the caller to grow it.
 The largest admissible payload has 4,294,967,092 words. A scalar test
 checks both sides of this limit. No allocation that large was attempted.
 
-## Independent fault seeds
+## Earlier fault seeds
 
 Each of the four implementation files was sampled with kmutate's default
 40 edits and seed 1. A copied group used the lead's original definitions
@@ -153,7 +153,7 @@ The new cases check exact hole reuse, copy refusal and retry, dropping
 shared lanes, malformed snapshot spans, high rectangle words, short
 interner loans, token hash tails, edge credit and reader lifetimes.
 
-The [per-edit results](oracle/kmutate.tsv) show 154 refusals out of
+The original sample showed 154 refusals out of
 160, with no timeouts reported by kmutate. A native loop that consumes
 the CPU limit also causes the check command to fail. Six equivalent
 changes survived, five in store and one in child_list. The
@@ -161,7 +161,7 @@ changes survived, five in store and one in child_list. The
 space edits from earlier samples. These tests sample the fault space.
 They do not prove exhaustive coverage of all operators.
 
-## Final macOS results
+## Pre-audit macOS results
 
 The three-module adapter passed all 112 API release tests, 65 grid
 release tests and six debug publication tests. The adapted generator
@@ -180,7 +180,7 @@ of seven pairs. Individual Rust times ranged from 3.18 to 13.75 ms.
 This shared-host baseline does not separate conversion, ABI or scheduler
 cost. Shipping Rust remains the reference.
 
-The lead's ledger failure occurs before the build. To isolate linking
+The lead's earlier ledger failure occurred before the build. To isolate linking
 from metadata, I used assignments and production from oracle/groups.py,
 prepended the lead's SOURCES, checked the names and built the same
 ordered source with verify and build on both widths. The 94-source join
@@ -200,3 +200,48 @@ This keeps the original Cargo test and doctest commands intact.
 After the fix, the full check and a warm adapter rerun each passed
 the 112 API, 65 grid and six debug tests, completed rustdoc and matched
 all seven streams byte for byte.
+
+## Independent audit on 2f0700f0
+
+The prior 106-test replay missed an inline cursor trap and the Rust
+adapter emitted the wrong lane Debug string. It also returned the
+caller's Rc without decoding K's snapshot. The first two failures
+reproduced before the fixes. A subsequent value-correct implementation
+failed a pointer equality assertion. See [the response](AUDIT-RESPONSE.md)
+for the inputs, changes and checks. The comparison now includes an eighth
+stream from the public edge cases and a private handoff probe. It runs
+the same generator with one K binding skipped at a time. Early returns
+must produce different bytes or fail execution.
+
+The first seed-23 samples accepted seven store, 15 child, 13 lane and
+one space edit. I added tests for split links, large unsigned size
+arithmetic, short output and event loans, the ninth child chunk, empty
+tables, malformed checkpoint and directory spans, same-length truncation
+with a shared tail and the pretty formatter. The allocator now exposes
+its size predicate for scalar boundary tests. A second child sample
+still accepted changing `and` to `or` in the detach credit calculation.
+A five-event loan for a second holder now catches the unnecessary pin.
+
+The [new samples](oracle/kmutate.tsv) cover 55 edits per file. Store
+refused 51, space 54, lanes and child_list 55 each. The five survivors
+are equivalent on valid loans. Four alter allocator conditions. One
+returns a miss early when a loan contains exactly the interner header
+and cannot contain a payload. [The reasoning](mutation-survivors.tsv)
+also records the auditor's M9 and three earlier equivalent changes.
+The samples had no reported timeouts. A refusal can include a trap or
+CPU-limit exit. The separate focused gate requires failed tests in the
+Laser JSON result for each edit.
+
+The new indexes avoid a fixed load limit and a full table scan on each
+lane lookup. Equal hashes still share chains and the backing loans keep
+their high-water capacity. K releases grown bucket arrays to its internal
+allocator when empty. Rust's typed projection map releases entries on
+final decrement. The normalization benchmark does not measure these
+storage changes. Its elapsed times include conversions and foreign calls.
+
+The [seven new pairs](oracle/audit_samples.csv) at compiler 2f0700f0
+gave median elapsed times of 8.93 ms for K, 4.03 ms for Rust and
+4.32 ms for the repeated Rust control. K was slower in six pairs.
+Median process high water was 2,416 KiB for K and 2,400 KiB for Rust.
+The first Rust sample took 20.73 ms. Shared-host variance rules out
+inferring a compiler speed change from the older results.

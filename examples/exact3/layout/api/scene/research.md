@@ -140,24 +140,19 @@ same operator occurs twice. The seven byte edits now run as seeded
 mutations of the ordinary replay. The 66 ordinary seeds overlap the
 supplemental sample. Do not add these counts together.
 
-The eight equivalent changes are listed in mutation-survivors.tsv.
-The file also retains explanations for the earlier receipt sample
-where the selection changed with the new loop guard. A mutation that
+The eight equivalent changes applied to that earlier source. The
+current ledger tracks the rerun after the compiler and source changes. A mutation that
 only disables an optimization can preserve values and charges but
 increase runtime. The sample does not establish fault completeness.
 
-## Integrated result
+## Archive checks before the aa1a78cb3 merge
 
-The full scene gate on 2f0700f0 and Rust 1.100.1 passed native64 and
-wasm32 verification and release builds. Each target retained 1,886
-runtime checks with 2,129 of 4,015 sites approved. The K run passed
-195 vector tests and 14 private tests on optimized native, ASan/UBSan
-and Pilot. The Wasm replay matched 188 vectors. The 66 deliberate faults
-were rejected on all three builds. The Rust overlay passed all 112
-exact-layout tests and all 67 exact-layout-flex tests, including the
-normally ignored cases. See [evidence.json](evidence.json) for the source
-hashes and commands. The supplemental fault study and constructor timing
-above predate the final compiler update.
+After bounding the patch probe, the native64 and wasm32 builds with
+RUST_TREE unset each passed Lean with 2,181 of 4,099 checks approved.
+A SHA-256 manifest of all 26,602 files in the clean archive was unchanged
+after the build. The separate combined gate joined 106 sources defining
+2,454 symbols. Lean approved 6,720 of 11,721 sites per target. The
+739,984-byte Wasm module had 1,646 exports and no imports.
 
 ## Independent caller and refusal cases
 
@@ -199,3 +194,86 @@ packed input are checked against the remaining words before conversion.
 The public Rust sizes and ordinals on the wire remain u64. The ABI still
 limits individual loans to u32 elements. These tests use small buffers
 with impossible counts and do not allocate multi-gigabyte inputs.
+
+## Patch insertion and collection boundaries
+
+A preliminary run on the new pin replaced `if j==start` with `if false`
+in the occupied single-slot probe and spun in both native builds. I
+stopped the two native mutants by PID and interrupted the obsolete walk
+sample with SIGTERM. Neither counts toward the new sample. The revised
+probe makes at most one revolution using a loop bounded by table capacity.
+A partial input triple or output slot now fails before any write.
+
+The revised receipt sweep initially reported `40 seeded, 36 refused, 0
+timed out, 4 SURVIVED`. The new caller compares a root with a reparented
+visit in both directions. A cold traversal with 128 children crosses the
+chunk boundary on the last operation and must resume without reinitializing.
+The unchanged 16-test receipt selection passed, and both matching parent
+operators and the two initialization edits were rejected on replay.
+The fourth edit bypasses the equal-parent shortcut and falls back to the
+same charged visit. The focused runner retains every selected test that
+can reach the changed function. It runs the whole selection for unchanged
+copies and when it cannot identify any affected test.
+
+## Compiler update 3 mutation results
+
+The sweep used seed 1 and 40 sites per production file. The last two
+files were also run separately so their initial results were available
+while the sequential driver was still working. Each count below uses
+one sample per file. Replays ran the unchanged selection before applying
+each surviving edit in scratch. For ambiguous operators the replay tried
+each matching location.
+
+| File | Initial rejections | Additional rejections on replay | Equivalent |
+|---|---:|---:|---:|
+| receipt.lsrk | 36 | 3 | 1 |
+| walk.lsrk | 35 | 5 | 0 |
+| interim.lsrk | 36 | 1 | 3 |
+| canonical_bytes.lsrk | 37 | 3 | 0 |
+| canonical.lsrk | 39 | 1 | 0 |
+| Total | 183 | 13 | 4 |
+
+There were no timeouts in these samples. The walk tests now distinguish
+an absent insert target from an absent update target, reject a removed
+key before updating it and check exact capacity. A vacant ID must fail
+before the index changes. The interim test asks for work after the last
+installation. An empty break-token payload can start in the last two
+header words. The byte checks verify minimum header lengths, untouched
+output after a short tree header and the absence and presence of a static
+position rectangle. [Four edits](mutation-survivors.tsv) preserve the
+result. They change a shortcut or one side of a pair of strict overflow
+comparisons. The results describe the sampled faults only.
+
+## Merged providers
+
+At 8bececa37 the shared mark reserve helper changed the joined source.
+The standalone scene library built in a new archive with RUST_TREE unset
+for native64 and wasm32. SHA-256 manifests agreed for 30,218 files before
+and after. Lean approved 2,182 of 4,100 sites on each target with 1,918
+residual checks. The combined build joined 107 sources defining 2,485
+symbols. Lean approved 6,828 of 11,859 sites per target. The 754,318-byte
+Wasm module had 1,671 exports and no imports. All 61 layout API paths
+occurred once across the group ledgers, including these seven.
+
+The full gate used a fresh Cargo target and `git archive` of 3eaeef543.
+The same 30,218-file comparison passed. The runner wrote its evidence in
+scratch. The joined digest, all five source files, adapter and oracle
+matched the working copy before the report was committed. On Linux
+x86-64, rustc 1.100.1 and compiler 2f0700f0, all 195 vector tests and
+27 private tests passed native optimization, ASan/UBSan and Pilot. The
+standalone Wasm runner matched all 188 inputs. All 66 seeded faults were
+rejected on each K test build. The Cargo overlay passed 112 exact-layout
+and 67 exact-layout-flex tests with no ignored or failed tests. The
+[evidence](evidence.json) includes the host, compiler, Rust version,
+digests, rejection payloads and skipped calls. The Apple host branch
+has not been run on this machine.
+
+The first sequential driver started before the new regression tests
+and ledger were complete. Its final `assert not accepted - documented`
+failed on earlier survivors. A fresh `SCENE_MUTATION_JOBS=4 ./check.sh mutate`
+in the archive of 3eaeef543 passed with the same joined source digest as
+the full gate. All five unchanged copies passed. The driver rejected 39
+receipt, 40 walk, 37 interim, 40 byte and 40 canonical mutations in one
+run. There were no timeouts. The four remaining edits matched the ledger
+exactly, including the duplicate comparison on line 77. All 30,218 file
+hashes remained unchanged after this run as well.

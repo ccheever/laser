@@ -1,0 +1,2 @@
+fn gc_looks_decode[T](bytes: Slice[u8]) -> T:
+	return T.decode(bytes)

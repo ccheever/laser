@@ -1,0 +1,57 @@
+normal	residual!=0.0	residual==0.0
+finite	not gm_finite(p.z)	false
+index	z>=n	z>n
+nonmanifold	end-i>2	end-i>3
+winding	s[at+a]==s[at+b]	s[at+a]!=s[at+b]
+axis	span.y>span.z	span.y<span.z
+nodes	i+size*2-1	i+size*2
+plane	gm_abs(d)<=m.plane_eps	gm_abs(d)<0.0
+interior	flags|(8<<j)	flags|(4<<j)
+clusters	dst[tri]=k	dst[tri]=k+1
+support	k>=0.0	k<0.0
+concave	>1.0e-5: return true	<1.0e-5: return true
+holds	v>=tol*gm_v3_length(d)	v<tol*gm_v3_length(d)
+admission	nb==0xffffffff or p3_mesh_supports	nb!=0xffffffff or p3_mesh_supports
+no-residual	if residual!=0.0:	if false:
+empty-header	if src.len<2: return 7	if src.len<=2: return 7
+finite-x	not gm_finite(p.x) or	not gm_finite(p.x) and
+finite-y	not gm_finite(p.y) or	not gm_finite(p.y) and
+index-x	x>=n or y>=n	x>n or y>=n
+index-y	x>=n or y>=n	x>=n or y>n
+merge-stop	while i<sorted:	while i<=sorted:
+bucket-stop	while end<sorted:	while end<=sorted:
+cluster-normal	gm_v3_dot(a: n, b: normal)<threshold	false
+cluster-distance	not (gm_abs(d)<=m.plane_eps)	false
+cluster-return	not (gm_abs(d)<=m.plane_eps): return false	not (gm_abs(d)<=m.plane_eps): return true
+cluster-equal	gm_abs(d)<=m.plane_eps	gm_abs(d)<m.plane_eps
+saved-id	tri>=m.triangles.count	false
+ordinal-never	j==6 or (s[m.interior.start+tri]&(1<<j))!=0	false
+ordinal-face	j==6 or	j!=6 or
+ordinal-bit	(s[m.interior.start+tri]&(1<<j))!=0	(s[m.interior.start+tri]&(1<<j))==0
+ordinal-always	j==6 or (s[m.interior.start+tri]&(1<<j))!=0	true
+gap	gap< -pad	gap> -pad
+band	(gap+pad)/closing	(gap-pad)/closing
+strip	if a==b:	if a!=b:
+crease	if enter>state.entry:	if enter<state.entry:
+arrival	if not hit.arrived or t<hit.arrival:	if hit.arrived or t<hit.arrival:
+vertex	offset: 2, n:, travel: state.travel	offset: 0, n:, travel: state.travel
+query-hi	c-r-slack>hi	c-r-slack<hi
+query-lo	c+r+slack<lo	c+r+slack>lo
+query-node	node=s[at+6]	node=m.nodes.count
+shared-vertex	id==s[at] or id==s[at+1] or id==s[at+2]	false
+shared-early	id==s[at] or id==s[at+1]	id==s[at] and id==s[at+1]
+shared-late	id==s[at+1] or id==s[at+2]	id==s[at+1] and id==s[at+2]
+angle-limit	>1.0e-5: return true	>=1.0e-5: return true
+support-limit	<=tolerance): return false	<tolerance): return false
+closest	cost<best	cost>best
+clamp-lo	if t<0.0: t=0.0	if t<0.0: t=1.0
+clamp-hi	if t>1.0: t=1.0	if t>1.0: t=0.0
+intersection-edge	other_lo.x<=hi.x	other_lo.x<hi.x
+schema-id	exact.physics.tri_mesh_3d	exact.physics.tri_mesh_3x
+schema-tag	count: 0, tag: 1, end: 72	count: 0, tag: 2, end: 72
+decode-at	r.pos=at	r.pos=0
+decode-count	packed[list]=count	packed[list]=count+1
+decode-word	packed[pos]=as_u32(word)	packed[pos]=0
+decode-error	why: 0x5033	why: 0x5034
+encode-indices	m.triangles.start+j]))	m.triangles.start]))
+encode-room	as_u64(nt))>as_u64(dst.len)	as_u64(nt))>=as_u64(dst.len)

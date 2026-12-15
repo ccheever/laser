@@ -18,8 +18,8 @@ impl Loan {
 }
 impl Parser<'_> {
     pub(super) fn parse_grouped_use_names(&mut self, span: Span) -> R<Vec<UseName>> {
-        let mut l = Loan::new(self);
-        let (s, k) = l.step(self, 9);
+        let mut l = Loan::new(self)?;
+        let (s, k) = l.step(self, 9)?;
         if l.f[11] != NONE {
             self.names.names.insert(span, l.span(self, l.f[11]));
         }
@@ -37,7 +37,7 @@ impl Parser<'_> {
             .collect())
     }
     pub(super) fn parse_source_target(&mut self, owner: Span) -> R<String> {
-        let mut l = Loan::new(self);
+        let mut l = Loan::new(self)?;
         if let Some(v) = self.names.vnext() {
             for ((api, ep), alias) in &v.api_aliases {
                 l.key(api);
@@ -45,7 +45,7 @@ impl Parser<'_> {
                 l.key(alias)
             }
         }
-        let (s, k) = l.step(self, 10);
+        let (s, k) = l.step(self, 10)?;
         if l.f[11] != NONE {
             self.names.sources.insert(owner, l.span(self, l.f[11]));
         }
@@ -55,11 +55,11 @@ impl Parser<'_> {
         Ok(l.output())
     }
     pub(super) fn parse_app_decl(&mut self) -> R<()> {
-        let mut l = Loan::new(self);
+        let mut l = Loan::new(self)?;
         if let Some(a) = self.names.vnext().and_then(|v| v.app.as_ref()) {
             l.previous(a.span)
         }
-        let (s, k) = l.step(self, 11);
+        let (s, k) = l.step(self, 11)?;
         if s != 0 {
             return Err(l.error(self, s, k, &[], None));
         }
@@ -87,10 +87,10 @@ impl Parser<'_> {
         Ok(())
     }
     pub(super) fn parse_chrome_member(&mut self, comp: &str) -> R<()> {
-        let mut l = Loan::new(self);
+        let mut l = Loan::new(self)?;
         let mut values = vec![];
         loop {
-            let (s, k) = l.step(self, 12);
+            let (s, k) = l.step(self, 12)?;
             match s {
                 0 => break,
                 101 => values.push(Some(if k == 2 {
@@ -113,10 +113,10 @@ impl Parser<'_> {
         Ok(())
     }
     pub(super) fn parse_query_member(&mut self) -> R<Binding> {
-        let mut l = Loan::new(self);
+        let mut l = Loan::new(self)?;
         let mut values = [None, None];
         loop {
-            let (s, k) = l.step(self, 13);
+            let (s, k) = l.step(self, 13)?;
             match s {
                 0 => {
                     return Ok(Binding {
@@ -157,11 +157,11 @@ impl Parser<'_> {
         }
     }
     pub(super) fn parse_fragment_member(&mut self, comp: &str) -> R<()> {
-        let mut l = Loan::new(self);
+        let mut l = Loan::new(self)?;
         let mut types = vec![];
         let mut body = vec![];
         let count = loop {
-            let (s, k) = l.step(self, 14);
+            let (s, k) = l.step(self, 14)?;
             match s {
                 0 => break k,
                 108 => types.push(self.type_expr()?),
@@ -192,7 +192,7 @@ impl Parser<'_> {
         Ok(())
     }
     pub(super) fn parse_data_decl(&mut self) -> R<()> {
-        let mut l = Loan::new(self);
+        let mut l = Loan::new(self)?;
         let mut ty = None;
         let mut inline_expr = None;
         if let Some(v) = self.names.vnext() {
@@ -203,7 +203,7 @@ impl Parser<'_> {
             }
         }
         let path = loop {
-            let (s, k) = l.step(self, 15);
+            let (s, k) = l.step(self, 15)?;
             match s {
                 108 => ty = Some(self.type_expr()?),
                 109 => {

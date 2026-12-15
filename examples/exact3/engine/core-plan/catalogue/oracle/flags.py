@@ -1,6 +1,6 @@
 """Ask the original build script about every combination of its seven switches."""
 import os, re, subprocess
-import matrix
+import matrix, fixtures
 
 def flags(tree,work,items,evidence,run):
     program=matrix.emit(work,run) if run else None
@@ -36,4 +36,4 @@ def flags(tree,work,items,evidence,run):
     evidence["rungs"]["2"].append(dict(command="OUT_DIR=<scratch> build_script_build (oracle/flags.py)",combinations=len(records),switches=switches,exit=0))
     if program:
         evidence["rungs"]["2"].append(dict(command="./matrix <mask> false false false (oracle/matrix.py)",combinations=len(records),tables=10,ordered_rows=rows,keys_only=["SUPPORT","LIST_SUPPORT","UNREAD"],exit=0))
-    return "".join(records)
+    return "".join(records)+fixtures.harvest(build,work,env)

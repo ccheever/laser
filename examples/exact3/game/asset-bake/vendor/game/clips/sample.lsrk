@@ -1,0 +1,21 @@
+@export_abi
+pub fn gcx_sample(length, tick: u32, phase: f32) -> u64:
+	let end=as_u64(length)<<16
+	let pos=(as_u64(tick)<<16)+gcx_fraction(phase)
+	if pos>end: return end
+	return pos
+
+@export_abi
+pub fn gcx_distance(start, now: u64, phase: f32, rate: i32) -> GcxWide:
+	if now<start: return GcxWide(lo: 0, hi: 0)
+	let speed=gcx_speed(rate)
+	let sub=(gcx_fraction(phase)*%speed)>>16
+	return gcx_add(a: gcx_product(a: now-start, b: speed), b: sub)
+
+@export_abi
+pub fn gcx_cursor(length: u32, start, now: u64, phase: f32, rate: i32, mode: u32) -> GcxRun:
+	let end=as_u64(length)<<16
+	var pos: u64=0
+	if rate<0: pos=end
+	let d=gcx_distance(start:, now:, phase:, rate:)
+	return gcx_after(pos:, end:, mode:, ahead: rate>=0, back: false, crossed: false, lo: d.lo, hi: d.hi)

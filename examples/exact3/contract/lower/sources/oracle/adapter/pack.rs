@@ -8,15 +8,16 @@ pub(crate) struct Pack {
 }
 impl Pack {
     pub fn text(&mut self, s: &str) -> [u32; 2] {
-        let start = u32::try_from(self.data.len()).unwrap();
+        let start = count(self.data.len());
+        count(self.data.len().checked_add(s.len()).unwrap());
         self.data.extend_from_slice(s.as_bytes());
-        [start, u32::try_from(s.len()).unwrap()]
+        [start, count(s.len())]
     }
     pub fn lines(&mut self, decl: &SourceDecl) {
         for line in &decl.lines {
             let [at, n] = self.text(&line.key);
             self.rows
-                .extend([at, n, line.span.line, line.words.len() as u32]);
+                .extend([at, n, line.span.line, crate::pack::count(line.words.len())]);
             for i in 0..4 {
                 let (kind, value) = match line.words.get(i) {
                     None => (0, ""),
@@ -105,8 +106,15 @@ impl Pack {
                 _ => (0, "", 0),
             };
             let [c, d] = self.text(name);
-            self.rows
-                .extend([a, b, tag, c, d, bits as u32, (bits >> 32) as u32]);
+            self.rows.extend([
+                a,
+                b,
+                tag,
+                c,
+                d,
+                u32::try_from(bits & 0xffff_ffff).unwrap(),
+                u32::try_from(bits >> 32).unwrap(),
+            ]);
         }
     }
 }
@@ -120,9 +128,9 @@ impl Pack {
         let mut actions = vec![];
         for a in &root.actions {
             actions.extend(self.text(&a.name));
-            actions.push(self.spans.len() as u32);
+            actions.push(crate::pack::count(self.spans.len()));
             self.statements(&a.body);
-            actions.push(self.spans.len() as u32);
+            actions.push(crate::pack::count(self.spans.len()));
         }
         let body = std::mem::replace(&mut self.rows, actions);
         let x = self.rows.len();
@@ -150,10 +158,10 @@ impl Pack {
                 let a = self.text(&t.action.0);
                 self.rows.extend(r);
                 self.rows.extend(a);
-                self.rows.extend([t.consequence as u32, i as u32]);
+                self.rows.extend([t.consequence as u32, count(i)]);
             }
         }
-        [x as u32, y as u32, z as u32, end as u32]
+        [count(x), count(y), count(z), count(end)]
     }
 }
 impl Pack {
@@ -167,12 +175,11 @@ impl Pack {
         }
     }
 }
-pub fn reached(name: &str) {
-    if let Some(dir) = std::env::var_os("CL_SOURCE_TRACE") {
-        let path = std::path::Path::new(&dir).join(name);
-        let _ = std::fs::OpenOptions::new()
-            .create_new(true)
-            .write(true)
-            .open(path);
-    }
+
+pub(crate) fn try_count(n: usize) -> Option<u32> {
+    u32::try_from(n).ok().filter(|v| *v != u32::MAX)
+}
+
+pub(crate) fn count(n: usize) -> u32 {
+    try_count(n).expect("source table exceeds K count range")
 }

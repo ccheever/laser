@@ -3,7 +3,7 @@ import os,re,subprocess
 from pathlib import Path
 
 def probe(work,record,stage):
-    log=(work/'integrated.log').read_text()
+    log=(work/'integrated.log').read_text()+(work/'integrated-endpoints.log').read_text()
     binaries={}
     for path in re.findall(r'^\s*Running .*? \((.*)\)$',log,re.M):
         exe=Path(path)

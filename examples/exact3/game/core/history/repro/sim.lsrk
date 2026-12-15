@@ -1,0 +1,4 @@
+// The set of operations is closed. Their game-supplied bodies are open.
+// This signature models the erased tick slot for one registered game.
+fn drive_game(world, args: u64, tick: fn(u64, u64) -> bool) -> bool:
+	return tick(world, args)

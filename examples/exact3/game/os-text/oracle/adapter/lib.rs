@@ -15,7 +15,15 @@ use std::sync::Arc;
 pub const MAX_MEMO_GLYPHS: usize = 512;
 
 fn shape(text: &str, raw: &[u8], size: f32, color: u32, deco: u8) -> Vec<u32> {
-    let mut w = vec![0; k::got_shape_space(text.as_bytes(), raw).unwrap() as usize];
+    // Oversized host packets cannot satisfy the EXSL size contract.
+    let raw = if u32::try_from(raw.len()).is_ok() {
+        raw
+    } else {
+        &[]
+    };
+    let words = k::got_shape_space(text.as_bytes(), raw).expect("line byte length");
+    assert_ne!(words, 0, "shaped line exceeds the u32 ABI");
+    let mut w = vec![0; words as usize];
     let used = k::got_shape(
         text.as_bytes(),
         raw,
@@ -190,8 +198,15 @@ impl OsGlyphEngine {
         let mut doc = [0; 5];
         loop {
             let item = lines.get(doc[0] as usize);
-            let bytes = item.map_or(0, |t| t.0.len() as u32);
-            if !k::got_doc_next(&mut doc, lines.len() as u32, bytes).unwrap() {
+            let bytes = item.map_or(0, |t| u32::try_from(t.0.len()).expect("line byte length"));
+            if !k::got_doc_next(
+                &mut doc,
+                u32::try_from(lines.len()).expect("line count"),
+                bytes,
+            )
+            .unwrap()
+            {
+                assert!(item.is_none(), "document source exceeds the u32 ABI");
                 break;
             }
             let &(text, size, bold, color, deco) = item.unwrap();
@@ -263,6 +278,7 @@ impl GlyphRasterizer for OsGlyphEngine {
                 .map(decode::encode_rasterized_glyph),
             _ => unreachable!(),
         }
+        .filter(|bytes| u32::try_from(bytes.len()).is_ok())
         .unwrap_or_default();
         loop {
             let need = k::got_store(

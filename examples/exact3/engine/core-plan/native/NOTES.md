@@ -1,39 +1,30 @@
 ## For the lead
 
-No schema change. Use join.txt. vendor/join0.lsrk and vendor/join1.lsrk
-project reachable vendor declarations excluding the existing lead providers
-for base text and decimals, num records and writer. The executable path
-collision in the default check was fixed in 62b976780. Do not include
-the private test sources in the combined library.
+Use join.txt unchanged with the frozen schema. At aa1a78cb3 the sites
+projection provides only sc_node and sc_computed and explicitly expects
+SC_NONE and sc_flag from native. Both are now supplied by native's
+vendor/native0.lsrk. The old paths vendor/join0.lsrk and vendor/join1.lsrk
+are retired. The special case in oracle/combined.py for the former path
+can be removed. It expects two matches in sites, which now has neither.
+The standalone projection check also covers the new filenames.
 
-At 9a723f226 the sites schema supplies SC_NONE and sc_flag. Native's
-join projection now omits both identical declarations. Its standalone
-build still takes them from its own schema snapshot. The Rust census
-also fails unmodified here. The default check keeps the failing exit.
+At that revision the shared join next stops with
 
-The join at 9a723f226 has a second issue. The links manifest now
-starts with vendor/float.lsrk and the display manifest starts with
-common.lsrk. Neither includes the former providers. Please insert the
-following existing fragments once in oracle/combined.py before the group
-loop. Strip the import of fields from number and omit its base_float
-export. The latter is already supplied by links/vendor/float.lsrk.
+    ValueError: base_Decimal defined in both vendor/base/004/fields.lsrk and links/vendor/base/004/fields.lsrk
 
-* vendor/base/004/fields.lsrk
-* vendor/base/004/number.lsrk
-* vendor/base/004/radix.lsrk
-* vendor/plan/code/layout.lsrk
+Both groups now supply their own providers in join.txt. In shared
+oracle/combined.py remove the two consecutive blocks starting at
+`if "display" in landed` and `if "links" in landed` inside joined().
+Keep the following base text block. Links includes fields and number,
+including base_float. Display includes layout and radix. With only
+these two blocks removed in a scratch copy, the ten-group source passed
+`laser check` on 2f0700f0 with zero diagnostics and 2,021 of 7,060
+checks deleted. This was a source check. No owner link is claimed.
 
-The missing names are base_read_decimal (links and native), base_padded
-(display), and PLAN_CODE_LAYOUT (display). Standalone native has its own
-base definitions. No edits to the shared files were made here.
-
-I confirmed this exact combination in scratch. With the four provider
-files and the duplicate base_float omitted, the ten-group source passed
-`laser check` with 0 diagnostics and 1,780 of 6,550 checks deleted on
-2f0700f0. This was a source check, without the owner link or Lean proof.
-
-The lead's read-only ledger check reports “coverage.csv differs from
-the pin or group ledgers”. The parent CSV still lists the initial scan
-and untouched policies. Please regenerate the crate CSV after pulling
-the group's coverage.csv. I verified the two physical counts (798 and
-524) and all referenced group paths against the pin.
+The executable collision was fixed in 62b976780. The full command now
+compares the two default suites and preserves a failure in the stock
+census. The group CSV contains only the two assigned rows. The parent
+copy at aa1a78cb3 still reports both as partial at rung 1. Please sync
+the aggregate from this group's CSV. To follow WORKAROUNDS.md R6, keep
+the generated aggregate separate from the per-owner coverage.csv files
+so a recursive coverage scan counts each source only once.

@@ -1,0 +1,43 @@
+// Offset checks use subtraction only after admitting the start. The host
+// treats a refused internal range as the original Rust assertion failure.
+@export_abi
+pub fn gm_native_span(capacity, start, bytes: u64) -> bool:
+	return start<=capacity and bytes<=capacity-start
+
+@export_abi
+pub fn gm_native_inline(bytes: u64) -> bool:
+	return bytes>0 and bytes<=4096
+
+@export_abi
+pub fn gm_native_color(slot: u64) -> bool:
+	return slot<8
+
+// One read owns [next offset, pitch, row width, remaining rows, output bytes].
+// The division bounds both products, even when the row width is zero.
+@export_abi
+pub fn gm_native_rows(edit job: Slice[u64], capacity, row, pitch, height: u64) -> bool:
+	if pitch==0 or row>pitch or height>capacity/pitch: return false
+	job[0]=0
+	job[1]=pitch
+	job[2]=row
+	job[3]=height
+	job[4]=height*row
+	return true
+
+@export_abi
+pub fn gm_native_next_row(edit job: Slice[u64], edit span: Slice[u64]) -> bool:
+	if job[3]==0: return false
+	span[0]=job[0]
+	span[1]=job[2]
+	job[0]=job[0]+job[1]
+	job[3]=job[3]-1
+	return true
+
+// Query a maximum, request one allocation, then return its result.
+// 0 publish, 1 too large, 2 allocate, 3 missing native object.
+@export_abi
+pub fn gm_native_scratch(bytes, limit: u64, attempted, present: bool) -> u32:
+	if bytes>limit: return 1
+	if not attempted: return 2
+	if not present: return 3
+	return 0

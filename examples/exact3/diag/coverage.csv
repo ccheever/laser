@@ -1,13 +1,13 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-diag/build.rs,196,build,partial,2,build.lsrk refusal.lsrk trees.lsrk ingest.lsrk emit.lsrk walk.lsrk vendor/toml/reader.lsrk,K orders row and fixture checks and emits declarations. TOML and serde error details differ
+diag/build.rs,196,build,partial,2,build.lsrk refusal.lsrk trees.lsrk ingest.lsrk emit.lsrk walk.lsrk vendor/toml/reader.lsrk,Rust enumerates and reads files and writes generated source. K lacks full TOML and serde error details.
 diag/fixtures/governs.malformed/input/src/lib.rs,1,fixture,complete,3,catalog.lsrk fixture.lsrk,Comment-only bytes in original fixture archive
 diag/fixtures/governs.ungoverned/input/src/lib.rs,1,fixture,complete,3,catalog.lsrk fixture.lsrk,Comment-only bytes in original fixture archive
 diag/fixtures/governs.unknown-llp/input/src/layout.rs,1,fixture,complete,3,catalog.lsrk fixture.lsrk,Comment-only bytes in original fixture archive
 diag/fixtures/governs.unknown-llp/input/src/lib.rs,1,fixture,complete,3,catalog.lsrk fixture.lsrk,Comment-only bytes in original fixture archive
 diag/src/apply.rs,228,src,complete,3,apply.lsrk bridge.lsrk,Ordered requests and completions. Group and single-file checks in K
-diag/src/catalog.rs,133,src,complete,3,catalog.lsrk build.lsrk data.lsrk,All pinned entries plus caller metadata and malformed record fallback
-diag/src/lib.rs,302,src,complete,3,json.lsrk parse.lsrk pool.lsrk record.lsrk bridge.lsrk types.lsrk api_dg.lsrk data.lsrk,JSON and builders including explicit Id. Rust adapter retains derived traits for transport
-diag/src/render.rs,147,src,complete,3,render.lsrk,Three render cases and nested diagnostic rendering
+diag/src/catalog.rs,133,src,partial,1,catalog.lsrk build.lsrk data.lsrk,DG-2 DG-4. CRLF in rendered records and lossy UTF-8 boundary under review.
+diag/src/lib.rs,302,src,partial,1,json.lsrk parse.lsrk pool.lsrk record.lsrk bridge.lsrk types.lsrk api_dg.lsrk data.lsrk,DG-1 DG-3 DG-4. Rust derives encode and decode Class Severity Range Related HostFact Applicability Fix Action FileEdit Replacement Diagnostic. Depth limit pending.
+diag/src/render.rs,147,src,partial,1,render.lsrk,DG-3. In-memory rendering currently hits the JSON depth limit.
 diag/src/revision.rs,26,src,complete,3,vendor/base/digest.lsrk revision.lsrk,Empty digest and 1000 inputs
 diag/tests/fixtures.rs,141,test,replayed,3,catalog.lsrk fixture.lsrk,All 61 entries and machine repairs
 diag/tests/reference.rs,17,test,replayed,3,catalog.lsrk,Full committed reference output

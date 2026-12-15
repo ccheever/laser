@@ -405,6 +405,7 @@ pub fn cp_paint_publish_inline_translate(ordinal,kind: u32, text: Slice[u8], sta
 			else:
 				if not cp_paint_valid_op(ops: data, id: 0): return 1
 				if data[0]!=8 or data[1]!=field: return 1
+				if (field==15 and data[2]!=8) or (field!=15 and data[2]!=2): return 1
 				x=data[3]
 				y=data[4]
 		if status==3:
@@ -492,12 +493,7 @@ pub fn cp_paint_lifetime(edit handles: Slice[u32], generation, action: u32) -> u
 
 fn cp_paint_payload(kind: u32, payload: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	if kind==3:
-		if payload.len<12 or payload.len>36 or payload.len%12!=0: return false
-		let n=payload.len/12
-		for i in 0..<n:
-			if payload.read_u32_le(i*12+8)>255: return false
-		return true
+	if kind==3: return payload.len%12==0
 	if kind==4: return cp_shadow_list_layers(payload)!=CP_PAINT_MISSING
 	if kind==7: return cp_anim_list_entries(payload)!=CP_PAINT_MISSING
 	if kind!=5 or payload.len<17: return false
@@ -684,3 +680,37 @@ pub fn cp_paint_translate_warning(view: u32, edit text: Slice[u8]) -> u32:
 		text[prefix.len+i]=decimal[digits-1-i]
 	if cp_paint_copy(src: suffix, edit dst: text, at: prefix.len+digits)!=0: return 0
 	return end
+
+// A reader only asks core for properties used by the selected declaration.
+// High word is width, low word is the ordinal. Fixed rows need no read.
+@export_abi
+pub fn cp_paint_property_request(rows: Slice[u32], index: u32) -> u64:
+	if rows.len<4 or index>=rows[0] or index>=(rows.len-4)/6: return 0
+	let at=4+6*index
+	let kind=rows[at+2]
+	if kind==0 or kind>4 or rows[at+1]>65535: return 0
+	var width: u64=1
+	if kind==4 and rows[at+3]!=15: width=2
+	return (width<<32)|as_u64(rows[at+1])
+
+// Host updates try inline translation only for an open binding of that
+// exact declaration. BoundStyle already carries its own binding id.
+@export_abi
+pub fn cp_paint_inline_binding(registry: Slice[u32], node, ordinal: u32) -> u32:
+	facets no_gc, fuel
+	if cp_paint_inline_field(ordinal)==CP_PAINT_MISSING: return CP_PAINT_MISSING
+	if registry.len==0 or registry[0]>(registry.len-1)/5: return CP_PAINT_MISSING
+	let n=registry[0]
+	for i in 0..<n:
+		let at=1+5*i
+		if registry[at]==node and registry[at+1]==ordinal: return registry[at+3]
+	return CP_PAINT_MISSING
+
+// Bound choices may have no corresponding mounted plan at publication.
+@export_abi
+pub fn cp_paint_dispatch(host,closed,mounted: bool, ordinal: u32) -> u32:
+	if not host or ordinal>65535: return 0
+	if closed: return 1
+	if not mounted: return 0
+	if cp_paint_inline_field(ordinal)!=CP_PAINT_MISSING: return 3
+	return 2

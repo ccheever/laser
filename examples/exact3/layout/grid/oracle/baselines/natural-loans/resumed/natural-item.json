@@ -1,0 +1,24 @@
+{
+  "workload": "natural-item",
+  "pairs": 15,
+  "k_change_percent": [
+    236.36,
+    238.52,
+    241.45
+  ],
+  "rust_control_change_percent": [
+    -1.49,
+    0.0,
+    0.0
+  ],
+  "rust_rss_bytes": [
+    2850816,
+    2818048,
+    2834432
+  ],
+  "k_rss_bytes": [
+    2818048,
+    2834432,
+    2834432
+  ]
+}

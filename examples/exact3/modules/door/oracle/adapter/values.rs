@@ -133,7 +133,7 @@ impl Store {
                         s.as_bytes(),
                         self.text(self.get(i, 1)).as_bytes(),
                         self.text(self.get(i, 2)).as_bytes(),
-                        self.get(i, 3) as u32,
+                        u32::try_from(self.get(i, 3)).unwrap(),
                     )
                     .unwrap();
                     self.call(122, &[self.get(i, 0), 2, symbol, ok as u64]);

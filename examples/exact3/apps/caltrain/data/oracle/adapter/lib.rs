@@ -1,3 +1,5 @@
+mod limits;
+use limits::width;
 mod k {
     include!(env!("APP_BINDINGS"));
 }
@@ -30,7 +32,7 @@ pub mod map {
         ctx: &Context2d,
         frame: &Frame,
     ) -> Result<bool, DrawError> {
-        let mut b = vec![0; surface.len() + 512];
+        let mut b = vec![0; width(surface.len() + 512) as usize];
         let n = k::ct_draw(
             surface.as_bytes(),
             &inputs(args),
@@ -98,7 +100,7 @@ impl DataSource for Caltrain {
     }
     fn query(&mut self, src: &str, args: &[Value]) -> Result<Value, DataError> {
         let a = inputs(args);
-        let mut b = vec![0; 8192 + src.len() + a.len()];
+        let mut b = vec![0; width(8192 + src.len() + a.len()) as usize];
         let n = k::ct_query(src.as_bytes(), &a, &mut b).unwrap() as usize;
         let mut view = &b[..n];
         if view[0] < 8 {

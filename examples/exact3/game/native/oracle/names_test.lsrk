@@ -1,0 +1,7 @@
+pub fn test_gn_name_space() -> bool:
+	var dst: FixedArray[u8, 7]=fixed_new()
+	if gn_file_name(name: b"x", edit dst: dst.as_mut_slice().take_mut(6))!=0: return false
+	if gn_file_name(name: b"x", edit dst: dst.as_mut_slice())!=7: return false
+	if gn_logical_name(file: b"blob-61", edit dst: dst.as_mut_slice().take_mut(0))!=0: return false
+	if gn_reload_decode(s: b"61", edit dst: dst.as_mut_slice().take_mut(0))!=258: return false
+	return gn_file_name(name: b"\xff", edit dst: dst.as_mut_slice())==0

@@ -126,7 +126,7 @@ EDITS.update({
     "pending_match": ("if roots.at(pos).id==id:", "if roots.at(pos).id!=id:"),
     "pending_read": ("msg[1]=roots.at(pos).pending", "msg[1]=roots.at(0).pending"),
     "pending_write": ("if pos<n: roots[pos]=next", "if pos<n: roots[0]=next"),
-    "pending_clear": ("if op==32:\n\t\twhile roots.len>0:", "if op==32:\n\t\twhile roots.len>1:"),
+    "pending_clear": ("if op==32: row.has_pending=false", "if op==32: row.has_pending=true"),
     "pending_full": ("if not roots.push(next): return 6", "if not roots.push(next): return 0"),
 })
 
@@ -146,4 +146,46 @@ EDITS.update({
     "timer_page": ("msg[at]=as_u64(index)", "msg[at]=n"),
     "timer_gate": ("let gate=(raw&256)!=0", "let gate=false"),
     "timer_flags": ("let flags=raw&255", "let flags=0"),
+})
+
+EDITS.update({
+    "change_present": ("s.has_change=msg[0]!=0", "s.has_change=true"),
+    "change_bits": ("s.change=msg[1]", "s.change=0"),
+    "change_read": ("msg[1]=s.change", "msg[1]=s.clock"),
+    "change_inherit": ("inherited: s.has_change", "inherited: false"),
+    "change_key": ("bits=facts[at+1]", "bits=0"),
+    "change_malformed": ("if facts.len%2!=0:", "if facts.len%2>1:"),
+})
+
+EDITS.update({
+    "site_action": ("next.last_pc=(msg[1]<<32)|msg[2]", "next.last_pc=msg[2]"),
+    "site_update": ("next.has_pc=true", "next.has_pc=false"),
+    "site_overwrite": ("next.last_pc=(msg[1]<<32)|msg[2]", "if next.last_pc==0: next.last_pc=(msg[1]<<32)|msg[2]"),
+    "site_clear": ("else: row.has_pc=false", "else: row.has_pc=true"),
+    "site_compact": ("if row.has_pc or row.has_pending:", "if row.has_pc and row.has_pending:"),
+    "site_index": ("msg[2]=roots.at(pos).candidate", "msg[2]=as_u64(pos)"),
+    "site_max": ("if msg[1]>0xffffffff or msg[2]>0xffffffff:", "if msg[1]>0xffffffff:"),
+    "site_dense": ("row.last_pc=0xffffffffffffffff", "row.last_pc=0"),
+})
+
+EDITS.update({
+    "reset_next": ("if next<=previous: return false", "if next<previous: return false"),
+    "reset_visit": ("if visits[i]<previous: return false", "if visits[i]<=previous: return false"),
+    "reset_tab": ("if visits[i]<previous: return false", "if visits[0]<previous: return false"),
+    "reset_clear": ("s.did_reset=false", "s.did_reset=true"),
+    "reset_publish": ("else: s.did_reset=msg[0]!=0", "else: s.did_reset=false"),
+    "dialog_policy": ("if not s.validate_dialogs: return 0", "if s.validate_dialogs: return 0"),
+    "dialog_empty": ("close and arity>0", "close and arity>=0"),
+    "dialog_bad": ("if arity==0 or target==1: return 17", "if arity==0: return 17"),
+    "dialog_query": ("if target==0: msg[0]=1", "if target==0: msg[0]=0"),
+})
+
+EDITS.update({
+    "batch_end": ("if offset!=names.len: return 8", "if offset>names.len: return 8"),
+    "batch_utf8": ("if base_validate(name)!=as_u64(size): return 8", "if size>names.len: return 8"),
+    "batch_step": ("start+=width\n\t\ti+=argc", "start+=0\n\t\ti+=argc"),
+    "batch_new": ("if msg[0]==1: at=rows.len", "if msg[0]==0: at=rows.len"),
+    "batch_take": ("msg[1+i]=as_u64(taken.at(i))", "msg[1+i]=as_u64(i)"),
+    "batch_keep": ("msg[1+count+i]=as_u64(kept.at(i))", "msg[1+count+i]=as_u64(i)"),
+    "batch_capacity": ("if order and positions.len>=msg.len:", "if order and positions.len>msg.len:"),
 })

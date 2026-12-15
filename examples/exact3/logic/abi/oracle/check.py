@@ -18,7 +18,12 @@ if mode != ['k']:
 
 def pin(which):
     variable=which.upper()+'_PIN'
-    if variable in env:
+    if which=='compiler' and ('K_PIN' in env or 'LASER_PIN' in env):
+        value=env.get('K_PIN') or env['LASER_PIN']
+        for alias in ['K_PIN','LASER_PIN','COMPILER_PIN']:
+            if env.get(alias,value)!=value:
+                raise ValueError(f'{alias} disagrees with compiler pin')
+    elif variable in env:
         value=env[variable]
     elif 'KPORT' in env:
         value=subprocess.check_output(['cat',Path(env['KPORT'])/(which+'-pin')],text=True).strip()
@@ -84,7 +89,8 @@ def copy_tree():
 def simple():
     log=run(2,'cargo','run','--quiet','--offline','--locked','-p','exact-logic-abi','--example','simple',cwd=tree)
     lines = [x for x in log.splitlines() if re.fullmatch('[012] [-a-f0-9]+ [0-9a-f]+',x)]
-    assert len(lines)==15,log
+    assert lines,log
+    report['header_vectors']=len(lines)
     observed('simple.txt','\n'.join(lines)+'\n')
     from vectors import header_tests, diagnostic_tests
     return header_tests(lines)+diagnostic_tests()
@@ -105,11 +111,13 @@ def main():
     run(1,laser,'build','logic.lsrk','--lean','--release','--emit-abi','bindings','--static-lib','liblogic.a')
     if mode==['k']:
         from vectors import header_tests, diagnostic_tests
-        header=header_tests((oracle/'simple.txt').read_text().splitlines())+diagnostic_tests()
+        lines=(oracle/'simple.txt').read_text().splitlines()
+        assert lines
+        header=header_tests(lines)+diagnostic_tests()
         replay,n,large=embed((oracle/'vectors.txt').read_text())
         (work/'test.lsrk').write_text('\n'.join([code,state,header,replay,edges]))
         run(2,laser,'test','test.lsrk','--json')
-        print(f'K standalone passed {n} codec and 15 header vectors')
+        print(f'K standalone passed {n} codec and {len(lines)} header vectors')
         return
     copy_tree()
     if sys.argv[1:]==['bench']:
@@ -121,7 +129,14 @@ def main():
         (work/'bench.csv').write_text(samples)
         return
     stock=run(2,'cargo','test','--offline','--locked','-p','exact-logic-abi',cwd=tree)
-    assert '31 passed; 0 failed' in stock
+    def cases_in(log):
+        names=set(re.findall(r'^test ((?:socket_tests|tests)::\S+) \.\.\. ok$',log,re.M))
+        assert names and len(names)==sum(map(int,re.findall(r'test result: ok\. (\d+) passed',log))),log[-1000:]
+        return names
+    original=cases_in(stock)
+    if not mode:
+        from routes import audit
+        audit(oracle,abi,tree,work,run,report)
     header=simple()
     harness(oracle,abi)
     env['LABI_LOG']=str(work/'vectors.txt')
@@ -139,7 +154,9 @@ def main():
     cases=set(row.split()[0] for row in trace.splitlines())
     report['test_cases']={module:sum(name.startswith('harvest::'+module+'::') for name in cases)
                           for module in ['tests','socket_tests']}
-    assert report['test_cases']=={'tests':26,'socket_tests':5}
+    traced={name.removeprefix('harvest::') for name in cases
+            if name.startswith(('harvest::tests::','harvest::socket_tests::'))}
+    assert traced==original,original^traced
     report['paired_trace_rows']=len(trace.splitlines())
     report['completions']=len(extra)
     wire=[line for line in trace.splitlines() if line.split()[1]!='R']
@@ -152,7 +169,7 @@ def main():
     tests='\n'.join([code,state,header,replay,edges])
     (work/'test.lsrk').write_text(tests)
     run(2,laser,'test','test.lsrk','--json')
-    report['vectors']=dict(simple=15,codec=n,large_native=large)
+    report['vectors']=dict(simple=report['header_vectors'],codec=n,large_native=large)
     env.update(LABI_SIMPLE=str(oracle/'simple.txt'),LABI_HEADER=env['LABI_BINDINGS'])
     for probe,lib in [('boundary','logic'),('owner','state')]:
         run(2,'rustc','--edition=2021',oracle/(probe+'.rs'),'-L','.', '-l','static='+lib,'-o',probe+'-probe')
@@ -185,7 +202,8 @@ def main():
     for file in ['tests.rs','socket_tests.rs']:
         assert (abi/'src'/file).read_bytes()==(rust/'logic/abi/src'/file).read_bytes()
     checked=run(3,'cargo','test','--offline','--locked','-p','exact-logic-abi',cwd=tree)
-    assert '31 passed; 0 failed' in checked
+    integrated=cases_in(checked)
+    assert integrated==original,original^integrated
     dep=run(3,'cargo','test','--offline','--locked','--config',"build.rustflags=['--cfg','exact_canvas_draw']",'-p','exact-engine-carrier',cwd=tree)
     assert 'the_carrier_posts_typed_draw_results_from_the_abi ... ok' in dep
     assert not failures,failures

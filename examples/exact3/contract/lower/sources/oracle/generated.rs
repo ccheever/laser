@@ -160,7 +160,65 @@ fn request(d: &contract_syntax::SourceDecl) {
         }
     }
 }
+// Index the K descriptors that actually arise from the Rust request cases.
+// Replay on the three CLI arms checks every message, ID and location.
+fn request_coverage() {
+    fn bytes(hex: &str) -> Vec<u8> {
+        hex.as_bytes()
+            .chunks_exact(2)
+            .map(|p| u8::from_str_radix(as_text(p), 16).unwrap())
+            .collect()
+    }
+    fn words(hex: &str) -> Vec<u32> {
+        bytes(hex)
+            .chunks_exact(4)
+            .map(|v| u32::from_le_bytes(v.try_into().unwrap()))
+            .collect()
+    }
+    let mut codes = std::collections::BTreeSet::new();
+    let mut orders = std::collections::BTreeSet::new();
+    for line in include_str!("vectors.log").lines() {
+        let v: Vec<_> = line.split('\t').collect();
+        if v[0] != "packet" || v[2] != "6" {
+            continue;
+        }
+        let data = bytes(v[1]);
+        let rows = words(v[3]);
+        let args = words(v[4]);
+        let (lines, params) = rows.split_at(args[0] as usize);
+        let mut errors = vec![0; 4 * (8 + 2 * (lines.len() / 16))];
+        let count = k::cl_sources_check(
+            &data,
+            lines,
+            params,
+            args[1] != 0,
+            &mut vec![0; data.len() + 256],
+            &mut vec![0; 16 + lines.len() / 16],
+            &mut errors,
+        )
+        .unwrap();
+        assert_eq!(count, words(v[5])[0], "{line}");
+        let reasons: Vec<_> = errors
+            .chunks_exact(4)
+            .take(count as usize)
+            .map(|e| e[0])
+            .collect();
+        codes.extend(reasons.iter().copied());
+        if reasons.len() > 1 {
+            orders.insert(reasons);
+        }
+    }
+    assert_eq!(codes, (1..=38).collect());
+    println!("request reasons {codes:?}");
+    println!("request orders {orders:?}");
+}
+
 fn main() {
+    request_coverage();
+    let sentinel = usize::try_from(u32::MAX).unwrap();
+    assert_eq!(pack::try_count(sentinel - 1), Some(u32::MAX - 1));
+    assert_eq!(pack::try_count(sentinel), None);
+    assert_eq!(pack::try_count(sentinel + 1), None);
     // These frame sizes exceed the small Wasm harness stack. Use the
     // generated native entry and the pinned Rust conversion boundary.
     for argc in [65534u32, 65535, 65536, 65537] {
@@ -266,7 +324,11 @@ fn main() {
             Err(v) => (1, v),
         };
         assert_eq!(got >> 32, tag, "{url:?}");
-        assert_eq!(as_text(&bytes[..got as u32 as usize]), text, "{url:?}");
+        assert_eq!(
+            as_text(&bytes[..(got & 0xffff_ffff) as usize]),
+            text,
+            "{url:?}"
+        );
         let doc = rng.compose(
             &["query ", "{", "mutation ", "", "\u{feff}", "#"],
             &[
@@ -353,7 +415,7 @@ fn main() {
                 continue;
             }
             let mut span = d.span;
-            span.line += d.lines.len() as u32 + 1;
+            span.line += crate::pack::count(d.lines.len()) + 1;
             d.lines.push(SourceLine {
                 key: key.into(),
                 span,

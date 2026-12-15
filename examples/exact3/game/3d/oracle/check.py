@@ -8,11 +8,14 @@ work = Path(tempfile.mkdtemp(prefix='game3d_', dir=target))
 os.environ['TMPDIR'] = str(work)
 laser = os.environ['LASER']
 mode = (sys.argv[1:] or ['check'])[0]
-sun=mode.startswith('sun-')
-if sun:
-    mode=mode[4:]
+focus=next((g for g in ('sun','clusters') if mode.startswith(g+'-')),None)
+if focus:
+    mode=mode[len(focus)+1:]
     sys.path.insert(0,str(root))
-    from sun.oracle import driver
+    if focus=='sun':
+        from sun.oracle import driver
+    else:
+        from clusters.oracle import driver
 import groups
 tree = Path(os.environ.get('RUST_TREE') or os.environ.get('EXACT3_BASE','rust')).resolve()
 src = tree/'game/3d/src'
@@ -24,7 +27,7 @@ def run(*args, cwd=work, refuse=False, binary=False, merged=False):
     cmd = list(map(str,args))
     short = ' '.join(cmd)
     for a,b in [(laser,'$LASER'),(str(work),'$WORK'),(str(tree),'$RUST_TREE'),
-                (str(target),'$CARGO_TARGET_DIR'),(str(root),'$CRATE')]:
+                (str(root),'$CRATE'),(str(target),'$CARGO_TARGET_DIR')]:
         short = short.replace(a,b)
     log = work/f'run{len(info["commands"])}.log'
     p = subprocess.run(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT if merged else subprocess.PIPE,
@@ -45,9 +48,16 @@ def harvest():
     flags=['-Ldependency='+d for d in sorted({str(Path(f).parent) for f in libs.values()})]
     for name in ['exact_game_3d','exact_game_core']:
         flags.extend(['--extern',name+'='+libs[name]])
-    if sun:
+    if focus in (None,'clusters'):
+        flags.extend(['--extern','exact_game_render_core='+libs['exact_game_render_core']])
+    if focus:
         driver.harvest(run,work,src,flags,mode=='harvest')
         return flags
+    if mode=='check':
+        ref=(src/'cascade.rs').read_text()
+        (work/'original.rs').write_text(ref[ref.index('pub(crate) fn fit('):]+'\nfn original_sweep(_: &mut Vec<u8>) {}\n')
+        for name in ['fit.rs','trace.rs']:shutil.copy(root/'sun/oracle'/name,work)
+        run('rustc','--edition=2021','-O','-C','overflow-checks=yes',*flags,'trace.rs','-o','trace')
     fixture=re.search(r'const SOURCE: &str = .*?;', (src/'text/tests.rs').read_text())[0]
     (work/'fixtures.rs').write_text(f'#[path="{src}/text.rs"] mod text;\n'+fixture+'\n')
     cases=(src/'finishes_tests.rs').read_text()
@@ -76,6 +86,17 @@ def harvest():
         assert bytes.fromhex(path.read_text())==raw, key+' Rust oracle drift'
     return flags
 
+def generated(flags):
+    for name in ('generated.rs','wire.rs'): shutil.copy(oracle/name,work)
+    fault=(src/'shadow_quality.rs').read_text()
+    (work/'fault.rs').write_text(fault[fault.index('pub(crate) fn apply_high_shadow_fault'):fault.index('/// Deterministic CPU')])
+    run('rustc','--edition=2021','-O','-C','overflow-checks=yes',*flags,
+        '--extern','k=libg3_native.rlib','generated.rs','-o','generated')
+    rows,valid,utf8,missing=map(int,run('./generated').split())
+    assert rows>=1_000_000 and 0<valid<rows and utf8>0 and missing>0
+    return dict(seed='d6195e33c1f2450b',inputs_per_call=rows,wire_ok=valid,invalid_utf8=utf8,
+                missing_anchor=missing,entries=['keep','kept','shader','shader_baked','decode','skip','sun_fault'])
+
 def literal(name,data):
     return 'const '+name+': Slice[u8]=b"'+''.join('\\x%02x'%b for b in data)+'"\n'
 
@@ -100,11 +121,11 @@ def join():
     code=util+'\n'+Path('types.lsrk').read_text()
     for path in Path('values/sources.order').read_text().split():
         code+='\n'+re.sub('(?m)^from .*\n','',(Path('values')/path).read_text())
-    code=groups.compose(code,info,{'sun'} if sun else None)
+    code=groups.compose(code,info,{focus} if focus else None)
     names=re.findall(r'(?m)^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)',code)
     assert len(names)==len(set(names)), 'duplicate joined declaration'
     (work/'g3.lsrk').write_text(code)
-    if sun:
+    if focus:
         tests=driver.cases(info,literal)
         (work/'suite.lsrk').write_text(code+'\n'+tests)
         return code,tests
@@ -148,7 +169,7 @@ def replay(code,tests):
     r['wasm']=wasm(tests)
     edits=[
         ('dst[as_u32(n)]=10','dst[as_u32(n)]=13'),
-        ('if baked: return 0','if not baked: return 0'),
+        ('if baked: return 0\n\treturn g3_kept','if not baked: return 0\n\treturn g3_kept'),
         ('roughness: 0x3f000000','roughness: 0x3f000001'),
         ('v.mask=v.mask|128','v.mask=v.mask|64'),
         ('gd_fnv1a(b"ModelLook")','gd_fnv1a(b"modelLook")'),
@@ -169,9 +190,9 @@ def replay(code,tests):
         ('w[0]=w[0]|','w[0]=w[0]&'),
         ('if n>dst.len: return 0\n\tvar w','if n>=dst.len: return 0\n\tvar w'),
     ]
-    if sun: edits=driver.mutations
+    if focus: edits=driver.mutations
     for i,(old,new) in enumerate(edits):
-        assert code.count(old)==1
+        assert code.count(old)==1,(old,code.count(old))
         (work/'bad.lsrk').write_text(code.replace(old,new)+'\n'+tests)
         bad=run(laser,'test','bad.lsrk','--json',refuse=True)
         info['commands'][-1]['mutation']=[old,new]
@@ -180,11 +201,11 @@ def replay(code,tests):
 
 if mode not in ('build','replay','check','harvest','integrate','bench'):
     sys.exit('usage: check.sh [build|replay|harvest|integrate|bench]')
-if mode=='check' and not sun:
+if mode=='check' and not focus:
     groups.checks(run,info)
 if mode in ('harvest','check'):
     from schema import audit
-    if not sun: info['handoff']=audit(tree,work,run,laser)
+    if not focus: info['handoff']=audit(tree,work,run,laser)
     flags=harvest()
 code,tests=join()
 if mode=='replay':
@@ -193,16 +214,30 @@ if mode=='replay':
     sys.exit()
 verify()
 from modules import modules
-if not sun: info['module_graph']=modules(work,run,laser,code)
+if not focus: info['module_graph']=modules(work,run,laser,code)
 if mode=='build': sys.exit()
 if mode=='bench':
     from bench import measure
-    measure(run,work,oracle,src)
+    if focus=='sun':
+        measure(run,work,driver.base,src,harvest(),'three high-quality shifted cascades')
+    else:
+        measure(run,work,oracle,src)
     sys.exit()
 if mode!='integrate': replay(code,tests)
-if not sun and mode in ('integrate','check'):
+if focus=='sun' and mode=='check':
+    info['rungs'][2]['generated_cameras']=driver.cameras(run,work,flags)
+if not focus and mode in ('integrate','check'):
+    if str(root) not in sys.path: sys.path.insert(0,str(root))
+    from clusters.oracle.driver import grid_reference
+    if mode=='integrate': flags=harvest()
+    grid_reference(run,work,src,flags,False)
     from adapter.overlay import integrate
     info['rungs'][3]=integrate(run,work,tree)
+    if mode=='check':
+        info['rungs'][3]['live_fits']=int(run('./trace','sun-trace.bin'))
+        info['rungs'][2]['generated']=generated(flags)
+        from bypass import exercise
+        info['rungs'][3]['early_returns_refused']=exercise(run,work,src,flags)
 if mode=='check':
-    Path('sun/evidence.json' if sun else 'evidence.json').write_text(json.dumps(info,indent=2)+'\n')
+    Path(f'{focus}/evidence.json' if focus else 'evidence.json').write_text(json.dumps(info,indent=2)+'\n')
 print(info['rungs'])

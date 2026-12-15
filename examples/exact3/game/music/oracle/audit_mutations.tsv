@@ -1,0 +1,5 @@
+stream.lsrk	if cursor>=total:	if cursor>total:	test_music_seek_exact_end
+stream.lsrk	else if present and count==room:	else if present and count>room:	test_music_credit_at_block_end
+layers.lsrk	if level<minimum:	if level<=minimum:	test_music_evict_first_minimum
+exm1.lsrk	if predictor>32767: predictor=32767	if predictor>32766: predictor=32766	test_music_ima_clip
+schedule.lsrk	if g>=one: return 65536	if g>=one: return 65535	test_music_gain_limits

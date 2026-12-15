@@ -7,7 +7,7 @@ fn origin(url: &str) -> Result<String, String> {
 fn grant(url: &str, serving: bool) -> Result<String, String> {
     let mut dst = vec![0; url.len() + 256];
     let r = cl_ffi::cl_sources_grant(url.as_bytes(), serving, &mut dst).unwrap();
-    let value = String::from_utf8(dst[..r as u32 as usize].to_vec()).unwrap();
+    let value = String::from_utf8(dst[..(r & 0xffff_ffff) as usize].to_vec()).unwrap();
     match r >> 32 {
         0 => Ok(value),
         1 => Err(value),
@@ -23,7 +23,7 @@ fn expressions(s: &str) -> Result<Vec<&str>, String> {
     let mut dst = vec![0; s.len()];
     let r = cl_ffi::cl_sources_expressions(s.as_bytes(), &mut dst).unwrap();
     match r >> 32 {
-        0 => Ok(dst[..r as u32 as usize]
+        0 => Ok(dst[..(r & 0xffff_ffff) as usize]
             .chunks_exact(2)
             .map(|p| &s[p[0] as usize..(p[0] + p[1]) as usize])
             .collect()),
@@ -60,19 +60,25 @@ pub fn send_using(body: &[Stmt], name: &str, commands: bool) -> Option<Span> {
 }
 
 fn diagnostic(reason: u32) -> &'static str {
-    match reason {
-        21 => "lower-collection-next-parallel",
-        27 => "source-remote-https",
-        29 | 31 => "lower-collection-max-pages",
-        30 => "lower-collection-next-method",
-        32 => "lower-collection-next-pointer",
-        33 => "lower-collection-next-overlap",
-        34 | 35 => "lower-collection-next-query",
-        36 => "lower-collection-next-offset",
-        37 => "lower-collection-next",
-        1..=20 | 22..=26 | 28 | 38 => "source-line",
-        _ => unreachable!(),
-    }
+    // LowerError borrows a static ID. Intern the K output in the Rust ABI's vocabulary.
+    const IDS: &[&str] = &[
+        "lower-collection-next-parallel",
+        "source-remote-https",
+        "lower-collection-max-pages",
+        "lower-collection-next-method",
+        "lower-collection-next-pointer",
+        "lower-collection-next-overlap",
+        "lower-collection-next-query",
+        "lower-collection-next-offset",
+        "lower-collection-next",
+        "source-line",
+    ];
+    let mut dst = [0; 64];
+    let n = cl_ffi::cl_sources_request_id(reason, &mut dst).unwrap();
+    IDS.iter()
+        .copied()
+        .find(|id| id.as_bytes() == &dst[..n as usize])
+        .unwrap()
 }
 pub(crate) fn check(decl: &SourceDecl, params: &[Ty]) -> Result<Fetch, Vec<LowerError>> {
     let mut p = Pack::default();
@@ -93,7 +99,6 @@ pub(crate) fn check(decl: &SourceDecl, params: &[Ty]) -> Result<Fetch, Vec<Lower
         &mut errors,
     )
     .unwrap();
-    crate::pack::reached("fetches");
     if count != 0 {
         let mut msg = vec![0; 512 + 2 * p.data.len() + decl.name.len() + 4 * params.len()];
         return Err(errors[..count as usize * 4]
@@ -138,7 +143,7 @@ pub(crate) fn check(decl: &SourceDecl, params: &[Ty]) -> Result<Fetch, Vec<Lower
     }
     let paging = (row[9] != 0).then(|| {
         Paging::new(
-            row[10] as u16,
+            row[10].try_into().unwrap(),
             (row[9] == 2).then(|| (word(row[11], 1), word(row[11], 3))),
         )
     });
@@ -174,10 +179,22 @@ impl crate::Lowerer<'_> {
                     .resolve(t)
                     .map_err(|e| fail(e.id, e.message, e.span))
             };
+            let typed: Vec<_> = decl
+                .params
+                .iter()
+                .map(|p| u8::from(p.ty.is_some()))
+                .collect();
+            let missing = cl_ffi::cl_sources_untyped(&typed).unwrap();
             let parsed = decl
                 .params
                 .iter()
-                .map(|p| resolve(p.ty.as_ref().unwrap()))
+                .enumerate()
+                .map(|(i, p)| {
+                    if i == missing as usize {
+                        panic!("a source's parameter is typed");
+                    }
+                    resolve(p.ty.as_ref().unwrap())
+                })
                 .collect::<Result<Vec<_>, _>>();
             let (params, shape) = match (parsed, resolve(&decl.shape)) {
                 (Ok(p), Ok(t)) => (p, t),
@@ -251,9 +268,9 @@ impl crate::Lowerer<'_> {
                 true,
                 fetch.paging.is_some(),
                 serves,
-                single.map_or(u32::MAX, |i| i as u32),
-                used.len() as u32,
-                params.len() as u32,
+                single.map_or(u32::MAX, crate::pack::count),
+                crate::pack::count(used.len()),
+                crate::pack::count(params.len()),
                 &pairs,
                 answers == &shape,
                 &mut attach,
@@ -307,7 +324,7 @@ fn link_error(reason: u32, name: &str, declared: &[&Ty], used: &[&Ty]) -> String
         name.as_bytes(),
         &p.data,
         &p.rows,
-        declared.len() as u32 * 2,
+        crate::pack::count(declared.len().checked_mul(2).unwrap()),
         &mut dst,
     )
     .unwrap();

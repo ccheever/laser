@@ -1,0 +1,19 @@
+0 1200042
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: laser_test_motion_runtime
+
+0 !== 1
+
+    at file:///Users/ccheever/k-port/lanes/motion-lead/laser/examples/exact3/motion/oracle/wasm.mjs:12:10 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 0,
+  expected: 1,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v26.9.0

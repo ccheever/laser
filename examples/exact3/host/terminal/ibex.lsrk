@@ -7,3 +7,32 @@ pub fn term_ibex_finish(edit faults: Slice[u64],status: u32,retired: bool) -> u3
 	faults[0]=faults[0]+1
 	if status==2 and retired: return 2
 	return 1
+
+// Host requests 1 call, 2 decode, 3 construct replacement. Terminal
+// results 4 return value, 5 keep fault and 6 install then return fault.
+@export_abi
+pub fn term_ibex_next(edit faults: Slice[u64],done: u32,ok,retired: bool) -> u32:
+	if faults.len!=1 or done>3: return 0
+	if done==0: return 1
+	if done==3:
+		if ok: return 6
+		return 5
+	if done==1:
+		if ok: return 2
+		let action=term_ibex_finish(edit faults:,status: 2,retired:)
+		if action==2: return 3
+		return 5
+	if ok: return 4
+	let failure=term_ibex_finish(edit faults:,status: 1,retired: false)
+	return 4+failure
+
+@export_abi
+pub fn term_ibex_message(init: bool,error: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if base_validate(error)!=as_u64(error.len): return 0xffffffff
+	var n: u32=0
+	if init:
+		n=term_copy(edit dst:,p: 0,s: b"init ibex3: ")
+	else:
+		n=term_copy(edit dst:,p: 0,s: b"malformed reply: ")
+	return term_copy(edit dst:,p: n,s: error)

@@ -110,6 +110,16 @@ fn queries() {
         ("stations", vec![loc(0., 181.)]),
         ("stations", vec![loc(37.3947, -122.0763)]),
         ("nearest", vec![zero()]),
+        ("nearest", vec![U, U]),
+        ("nearest", vec![loc(90.00001, 0.), N(-1.)]),
+        ("nearest", vec![loc(-90.00001, 0.), N(0.)]),
+        ("nearest", vec![loc(0., -180.00001), N(9.)]),
+        ("nearest", vec![loc(0., 180.00001), N(10.)]),
+        ("station", vec![s("unknown"), U]),
+        ("board", vec![U, U, U]),
+        ("board", vec![s("unknown"), s("east"), U]),
+        ("board", vec![s("unknown"), s("east"), N(day)]),
+        ("search", vec![U, U]),
         // The San Francisco and 22nd Street distances tie at this coordinate.
         // Asking for all nine stations exposes a reversal of their stable order.
         ("nearest", vec![loc(16.505399501226634, -180.), N(9.)]),
