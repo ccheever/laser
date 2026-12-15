@@ -51,6 +51,12 @@ reads only this directory and the lead's `types.lsrk`.
 | `./check.sh ring-worker` | After the combined build, link its archive to the lead FIFO and state adapters in a separate scratch copy and test the worker. |
 | `./check.sh bench` | Print paired optimized clamp times, including a repeated Rust control. |
 
+With only the shared environment, the check uses EXACT3_BASE unless
+RUST_TREE is set. If CARGO_TARGET_DIR is absent it creates and prints a
+temporary directory. Use the same CARGO_TARGET_DIR for the combined
+and ring-worker commands. The default Laser cache lives below that
+directory when LASER_CACHE_DIR is absent.
+
 Cargo runs in a disposable copy below `$CARGO_TARGET_DIR/ce-state`.
 The oracle adds a private test module and a libm dev dependency. The
 stock build restores the manifest, library and all four original modules.
@@ -75,7 +81,7 @@ That diagnostic cannot qualify the group for rung 3.
   Readers borrow the suffix or look up the retained reason by turn.
   K materializes window and host rows in shared declaration order. A
   sibling retains settings and app registration, starts with empty
-  queues, and releases the copied image and driver grants. In the adapter,
+  queues, and omits image and driver grants. In the adapter,
   Rust maps returned grants to typed API objects. Ordered commands are
   triples of tag, target and payload. A structured payload references an
   eight-word row. A refused share has payload zero and keeps its position.

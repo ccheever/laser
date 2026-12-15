@@ -26,6 +26,7 @@ Keep the names `CeEvalSpan` and `ce_state_utf8` for evaluator internals.
   when making it unconditional. See `oracle/adapter/patch.py` in this
   group. Keep the lead grant transforms and the `state_k` to `ce_bindings`
   substitution.
-* The root inventory is an aggregate. Use `oracle/inventory.py` from
-  the lead to replace earlier claims on our four paths. Count each path
-  once across the port. This group's counts use newline bytes as assigned.
+* The lead's coverage.csv still repeats our four rows at rung 1.
+  Please keep them only in state/coverage.csv under R6. Use a separate
+  aggregate for `oracle/inventory.py` and count each path once. This
+  group's counts use newline bytes as assigned.

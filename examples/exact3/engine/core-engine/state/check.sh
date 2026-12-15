@@ -2,7 +2,15 @@
 if [[ -n ${LANE_ROOT:-} && -f $LANE_ROOT/lane-env.sh ]]; then source "$LANE_ROOT/lane-env.sh"; fi
 set -euo pipefail
 cd "$(dirname "$0")"
-: "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${CARGO_TARGET_DIR:?}" "${LASER_CACHE_DIR:?}"
+: "${LASER:?}" "${LASER_LEAN_CHECK:?}"
+if [[ -z ${CARGO_TARGET_DIR:-} ]]; then
+    CARGO_TARGET_DIR="$(mktemp -d "${TMPDIR:-/tmp}/ce-state.XXXXXXXX")"
+    export CARGO_TARGET_DIR
+    printf 'Using CARGO_TARGET_DIR=%s\n' "$CARGO_TARGET_DIR" >&2
+fi
+export LASER_CACHE_DIR="${LASER_CACHE_DIR:-$CARGO_TARGET_DIR/laser-cache}"
+export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}"
+mkdir -p "$LASER_CACHE_DIR"
 export TMPDIR="$CARGO_TARGET_DIR/ce-state"
 if [[ -z ${RUST_TREE:-} && -n ${LANE_ROOT:-} ]]; then export RUST_TREE="$LANE_ROOT/rust"; fi
 export RUST_TREE="${RUST_TREE:-${EXACT3_BASE:-.}}"
