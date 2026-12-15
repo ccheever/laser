@@ -122,18 +122,21 @@ establish a speed advantage. Startup is excluded from elapsed
 time and included in RSS. The ABI, allocation and shared host load
 matter at this scale. This result measures only one small method.
 
-[Observed] Across ten implementation files kmutate attempted 465 of
-1,700 possible changes. It rejected 435 initially. Nine of the 30
-survivors are equivalent. Twenty targeted comparisons cover the first
-17 behavior changes and alternate operator positions. Two of these
-needed both node zero as a first owner and a malformed intermediate
-end offset whose last offset still consumed the table. The last four
-exposed incomplete tests for a zero-length key and class at exact
-capacity and an odd-length span table with two otherwise valid handles.
-On the second sweep all 16 delta faults were refused.
-The first nine sweeps use compiler 9d7587d8. The typed emission sweep,
-38 explicit mutations, complete vector comparison and baseline use
-91ed8193 and its updated Lean checker.
+[Observed] On compiler 91ed8193 the 11 kmutate sweeps attempted 481
+of 1,955 possible changes. All 317 census and 20 common edits ran,
+plus 16 sampled edits for each of the other nine files. The comparison
+rejected 472 edits. The nine equivalents match the documented signatures
+including multiplicities. Twenty targeted rechecks cover old misses and
+alternate operator positions. The generated ABI control ran all 41
+entries and returned early at each one in turn. All 41 omissions failed
+the post-call count. These are call-presence tests with default arguments,
+separate from comparisons of returned values on the real inputs.
+
+[Observed] The merge of 7ed7c602af added web_records_path_end to the
+sibling names module during integration. No declarations used here
+changed. Rebuilding the group's K sources after the merge gave the
+same SHA-256 and Lean counts. The ongoing Cargo integration uses the
+original archive from the start of this run.
 
 ## Integrated experiment
 
