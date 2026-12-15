@@ -969,3 +969,18 @@ pub fn test_pt_request_reader_edges() -> bool:
 	for op in 1..<14:
 		if pt_changed_command(op)!=(op>1 and op<7): return false
 	return true
+
+@export_abi
+pub fn test_pt_lease_transitions() -> bool:
+	var a: FixedArray[u8,80]=fixed_new()
+	var b: FixedArray[u8,80]=fixed_new()
+	var ptr: FixedArray[u8,25]=fixed_new()
+	var slots: FixedArray[u64,2]=fixed_new()
+	if pt_schedule(kind: 8,player: 0,at: 0,hold: 0,limit: 0,x: 0,y: 0,pointers: 0,actions: 0,edit dst: slots.as_mut_slice())!=9: return false
+	if pt_schedule(kind: 4,player: 0,at: 0,hold: 0,limit: 0,x: 0,y: 0,pointers: 0,actions: 0,edit dst: slots.as_mut_slice().tail_mut(1))!=9: return false
+	if not pt_put(edit dst: a.as_mut_slice(),p: 0,x: 5): return false
+	if pt_input(s: b"",op: 5,player: 1,id: b"",data: ptr.as_slice(),edit dst: a.as_mut_slice())!=31 or a[30]!=0: return false
+	if pt_input(s: b"",op: 1,player: 1,id: b"x",data: b"a",edit dst: a.as_mut_slice())!=14: return false
+	if pt_input(s: a.as_slice().take(14),op: 1,player: 1,id: b"x",data: b"a",edit dst: b.as_mut_slice())!=14: return false
+	if pt_input(s: b.as_slice().take(14),op: 2,player: 1,id: b"x",data: b"a",edit dst: a.as_mut_slice())!=7 or a[0]!=4: return false
+	return pt_input(s: a.as_slice().take(7),op: 0,player: 1,id: b"x",data: b"",edit dst: b.as_mut_slice())==7
