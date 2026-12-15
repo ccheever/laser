@@ -31,3 +31,20 @@ pub fn test_dg_single_errors() -> bool:
 	t[19]=32
 	if not dg_metadata(t: t.as_slice(), b: b"", list: 16, edit w:, edit dst: dst.as_mut_slice()): return false
 	return w.pos==29
+
+pub fn test_dg_repair_refusal() -> bool:
+	facets no_gc, fuel
+	var t: FixedArray[u64,1024]=fixed_new()
+	var b: FixedArray[u8,1024]=fixed_new()
+	var dst: FixedArray[u8,1024]=fixed_new()
+	var p=dg_state()
+	var w=dg_writer()
+	let input=b"\x01\x00\x00\x00x\x00\x00\x00\x00"
+	let bad=b"\x01\x00\x00\x00y\x00\x00\x00\x00"
+	if dg_repair(edit t: t.as_mut_slice(), b: b.as_slice(), root: 16, input:, repaired: bad, commands: b"", edit w:, edit dst: dst.as_mut_slice()): return false
+	if dg_repair(edit t: t.as_mut_slice(), b: b.as_slice(), root: 16, input:, repaired: b"", commands: b"", edit w:, edit dst: dst.as_mut_slice()): return false
+	let s=b"[{\"file\":\"x\",\"revision\":\"sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\"replacements\":[{\"start\":0,\"end\":0,\"text\":\"A\"}]}]"
+	let root=dg_parse(edit p:, edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), s:, code: 26)
+	if root==0 or not dg_group(edit t: t.as_mut_slice(), b: b.as_slice(), head: root, files: root): return false
+	if dg_repair(edit t: t.as_mut_slice(), b: b.as_slice(), root:, input:, repaired: input, commands: b"", edit w:, edit dst: dst.as_mut_slice()): return false
+	return w.pos>0 and dst[0]==80
