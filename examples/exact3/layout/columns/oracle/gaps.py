@@ -9,13 +9,15 @@ def capture(run, s, rust, opts):
     if src.exists():
         shutil.rmtree(src)
     shutil.copytree(rust/'layout/columns/src', src)
+    with (src/'cut.rs').open('a') as f:
+        f.write('\n'+Path('oracle/pushed.rs').read_text())
     with (src/'lib.rs').open('a') as f:
         f.write('\n'+Path('oracle/gaps.rs').read_text())
     run(2, 'rustc', *opts, src/'lib.rs', '-o', s/'gap_oracle', cwd=rust)
-    wide = int(run(2, s/'gap_oracle', s/'gaps.bin'))
+    wide, pushed = map(int, run(2, s/'gap_oracle', s/'gaps.bin').split())
     data = (s/'gaps.bin').read_bytes()
-    assert data and len(data) % 24 == 0 and wide
-    return data, wide
+    assert data and len(data) % 24 == 0 and wide and pushed
+    return data, wide, pushed
 
 
 def groups(data):
@@ -29,7 +31,7 @@ def groups(data):
 
 
 def gap_test(run, s, rust, opts, laser, body):
-    data, wide = capture(run, s, rust, opts)
+    data, wide, pushed = capture(run, s, rust, opts)
     assert data == lzma.open('oracle/gaps.xz').read()
     (s/'gaps.lsrk').write_text(body+'\n'+groups(data))
-    return run(2, laser, 'test', 'gaps.lsrk', '--json'), len(data)//24, wide
+    return run(2, laser, 'test', 'gaps.lsrk', '--json'), len(data)//24, wide, pushed

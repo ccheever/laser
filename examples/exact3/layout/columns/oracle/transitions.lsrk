@@ -304,6 +304,17 @@ fn test_lc_pushed_before_resume() -> bool:
 	f.h=20
 	boxes[1]=f
 	if lc_child(boxes:,edit pieces:,opened:,cut:,edit visit:,edit stack:,id: 1,index: 0)!=103: return false
+	// The cut ends at 220. Only a box starting strictly before it crosses.
+	f.y=219
+	boxes[1]=f
+	if lc_child(boxes:,edit pieces:,opened:,cut:,edit visit:,edit stack:,id: 1,index: 0)!=103: return false
+	f.y=220
+	boxes[1]=f
+	if lc_child(boxes:,edit pieces:,opened:,cut:,edit visit:,edit stack:,id: 1,index: 0)!=0: return false
+	f.y=221
+	boxes[1]=f
+	if lc_child(boxes:,edit pieces:,opened:,cut:,edit visit:,edit stack:,id: 1,index: 0)!=0: return false
+	f.y=201
 	f.avoid=true
 	boxes[1]=f
 	if lc_child(boxes:,edit pieces:,opened:,cut:,edit visit:,edit stack:,id: 1,index: 0)!=0: return false
@@ -314,3 +325,27 @@ fn test_lc_pushed_before_resume() -> bool:
 	cut.purpose=4
 	cut.stop=LcCandidate(at: lc_break(node: stop,ordinal: 1,forced: true),pos: 201,fit: 201,appeal: 3)
 	return lc_child(boxes:,edit pieces:,opened:,cut:,edit visit:,edit stack:,id: 1,index: 0)==0 and pieces.len==0
+
+fn test_lc_auto_fill_one_pixel() -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[i32,80]=fixed_new()
+	var frame=lc_load_frame(d.as_slice())
+	var boxes: Arena[LcBox]=arena_new(0)
+	var runs: Arena[LcRun]=arena_new(0)
+	var root=lc_load_box(d.as_slice())
+	root.n=1
+	root.first=1
+	root.auto_fill=true
+	var child=lc_load_box(d.as_slice())
+	child.display=1
+	if not boxes.push(root) or not boxes.push(child): return false
+	frame.maximum=62
+	// A subpixel natural height stays subpixel despite the cap.
+	for i in 0..<3:
+		child.h=63+as_i32(i)
+		boxes[1]=child
+		if lc_balance_begin(boxes:,edit frame:,edit runs:)!=0: return false
+		if i==0 and frame.block!=63: return false
+		if i>0 and frame.block!=64: return false
+	frame.maximum=66
+	return lc_balance_begin(boxes:,edit frame:,edit runs:)==0 and frame.block==65

@@ -53,5 +53,5 @@ fn main() {
         assert_eq!(gap.sum(1), expected, "{text}");
         wide += 1;
     }
-    println!("{wide}");
+    println!("{wide} {}", cut::check_pushed());
 }

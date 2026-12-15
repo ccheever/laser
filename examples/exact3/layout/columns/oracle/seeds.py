@@ -26,6 +26,8 @@ SEEDS.update({
     'startup': ('if state==0 and intrinsic: return 2', 'if state==0 and intrinsic: return 1'),
 })
 SEEDS.update({
+    'pushed_top_at_end': ('top<cut.end and bottom>cut.end and not (f.columns and f.avoid)',
+                          'top<=cut.end and bottom>cut.end and not (f.columns and f.avoid)'),
     'earlier_pushed': ('if cut.purpose!=0:\n\t\t\tlet error=lc_check_sides',
                        'if cut.purpose!=0 and not earlier:\n\t\t\tlet error=lc_check_sides'),
     'unspecified_width': ('var widest=large', 'var widest=lc_max(x: large,y: width)'),
