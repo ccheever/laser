@@ -19,8 +19,8 @@ toolchain/src/local_windows.rs,142,src,untouched,0,,Assigned to storage
 toolchain/src/main.rs,281,src,untouched,0,,Assigned to archive
 toolchain/src/origin.rs,88,src,untouched,0,,Assigned to publish
 toolchain/src/parts.rs,150,src,untouched,0,,Assigned to archive
-toolchain/src/payload.rs,1008,src,partial,1,payload/words.lsrk payload/macho.lsrk payload/apple.lsrk payload/pe.lsrk payload/verify.lsrk payload/message.lsrk,"Mach-O, BSD and Windows image verification. ELF and directory traversal remain Rust. Expanded mutations pending."
-toolchain/src/payload_tests.rs,718,test,untouched,0,,"Replayed Mach-O, BSD and PE fixtures, pending full pack cases."
+toolchain/src/payload.rs,1008,src,partial,1,payload/words.lsrk payload/macho.lsrk payload/apple.lsrk payload/pe.lsrk payload/elf.lsrk payload/verify.lsrk payload/message.lsrk,All binary parsers and diagnostics. Directory walk and extended mutations outstanding.
+toolchain/src/payload_tests.rs,718,test,untouched,0,,Binary fixture subset. Pack and directory cases outstanding.
 toolchain/src/publish.rs,1234,src,untouched,0,,Assigned to publish
 toolchain/src/publish_main.rs,15,src,untouched,0,,Assigned to publish
 toolchain/src/publish_tests.rs,1276,test,untouched,0,,Assigned to publish

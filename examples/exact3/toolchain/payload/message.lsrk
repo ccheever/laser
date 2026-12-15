@@ -42,6 +42,52 @@ fn xtc_debug(edit dst: Slice[u8], at: u64, s: Slice[u8]) -> u64:
 
 fn xtc_reason(tag: u32, data: Slice[u8], d: Slice[u64], edit dst: Slice[u8], at: u64) -> u64:
 	facets no_gc, fuel
+	if tag==40: return xtc_put(edit dst:, at:, s: b"not an ELF64 little-endian binary")
+	if tag==41:
+		var p=xtc_put(edit dst:, at:, s: b"unexpected ELF64 header (type=")
+		p=xtc_num(edit dst:, at: p, x: d[0], width: 0)
+		p=xtc_put(edit dst:, at: p, s: b", machine=")
+		p=xtc_num(edit dst:, at: p, x: d[1], width: 0)
+		p=xtc_put(edit dst:, at: p, s: b", phnum=")
+		p=xtc_num(edit dst:, at: p, x: d[2], width: 0)
+		return xtc_put(edit dst:, at: p, s: b")")
+	if tag==42: return xtc_put(edit dst:, at:, s: b"program header table exceeds file bounds")
+	if tag==43:
+		let p=xtc_put(edit dst:, at:, s: b"program header #")
+		let n=xtc_num(edit dst:, at: p, x: d[0], width: 0)
+		return xtc_put(edit dst:, at: n, s: b" exceeds file bounds")
+	if tag>=44 and tag<=46:
+		var p=xtc_put(edit dst:, at:, s: b"PT_LOAD #")
+		p=xtc_num(edit dst:, at: p, x: d[0], width: 0)
+		if tag==44: return xtc_put(edit dst:, at: p, s: b" has invalid memory bounds")
+		if tag==46:
+			p=xtc_put(edit dst:, at: p, s: b" has invalid alignment ")
+			return xtc_num(edit dst:, at: p, x: d[1], width: 0)
+		p=xtc_put(edit dst:, at: p, s: b" alignment ")
+		p=xtc_num(edit dst:, at: p, x: d[1], width: 0)
+		return xtc_put(edit dst:, at: p, s: b" fails 16 KiB requirement")
+	if tag==47: return xtc_put(edit dst:, at:, s: b"ELF64 binary declares multiple PT_DYNAMIC program headers")
+	if tag==48: return xtc_put(edit dst:, at:, s: b"PT_DYNAMIC has invalid size")
+	if tag==49: return xtc_put(edit dst:, at:, s: b"ELF64 binary has no PT_LOAD segments")
+	if tag==51: return xtc_put(edit dst:, at:, s: b"PT_DYNAMIC is not terminated by DT_NULL")
+	if tag==52: return xtc_put(edit dst:, at:, s: b"DT_STRTAB is missing")
+	if tag==53: return xtc_put(edit dst:, at:, s: b"DT_STRSZ is missing")
+	if tag==54: return xtc_put(edit dst:, at:, s: b"DT_STRTAB does not map into any PT_LOAD file range")
+	if tag==55: return xtc_put(edit dst:, at:, s: b"DT_STRTAB + DT_STRSZ exceeds PT_LOAD file range")
+	if tag==57: return xtc_put(edit dst:, at:, s: b"dynamic string offset out of bounds")
+	if tag==58: return xtc_put(edit dst:, at:, s: b"unterminated dynamic string")
+	if tag==59: return xtc_put(edit dst:, at:, s: b"non-UTF-8 dynamic string")
+	if tag==60: return xtc_put(edit dst:, at:, s: b"Android shared library lacks PT_DYNAMIC segment")
+	if tag==61: return xtc_put(edit dst:, at:, s: b"Android shared object carries forbidden DT_RPATH or DT_RUNPATH")
+	if tag==62 or tag==64:
+		var p=at
+		if tag==62:
+			p=xtc_put(edit dst:, at:, s: b"Android shared object links disallowed DT_NEEDED '")
+		else:
+			p=xtc_put(edit dst:, at:, s: b"Linux executable carries host DT_RUNPATH entry '")
+		p=xtc_put(edit dst:, at: p, s: data.tail(as_u32(d[2])).take(as_u32(d[3])))
+		return xtc_put(edit dst:, at: p, s: b"'")
+	if tag==63: return xtc_put(edit dst:, at:, s: b"Linux executable carries forbidden deprecated DT_RPATH")
 	if tag==13: return xtc_put(edit dst:, at:, s: b"truncated fat Mach-O header")
 	if tag==14:
 		let p=xtc_put(edit dst:, at:, s: b"invalid universal Mach-O slice count ")
@@ -101,6 +147,14 @@ fn xtc_reason(tag: u32, data: Slice[u8], d: Slice[u64], edit dst: Slice[u8], at:
 
 fn xtc_fix(kind, tag: u32, edit dst: Slice[u8], at: u64) -> u64:
 	facets no_gc, fuel
+	if tag==60: return xtc_put(edit dst:, at:, s: b"relink the Android shared object with NDK clang")
+	if tag==61: return xtc_put(edit dst:, at:, s: b"strip RPATH/RUNPATH linker flags when building Android libraries")
+	if tag==62: return xtc_put(edit dst:, at:, s: b"link only public Android NDK libraries or statically link the dependency")
+	if tag==63: return xtc_put(edit dst:, at:, s: b"relink without -Wl,-rpath or use $ORIGIN-rooted DT_RUNPATH")
+	if tag==64: return xtc_put(edit dst:, at:, s: b"relink so DT_RUNPATH contains only $ORIGIN or standard system paths")
+	if tag>=51: return xtc_put(edit dst:, at:, s: b"relink without forbidden DT_RPATH/DT_RUNPATH or non-public libraries")
+	if tag==45: return xtc_put(edit dst:, at:, s: b"relink with -Wl,-z,max-page-size=16384")
+	if tag>=40: return xtc_put(edit dst:, at:, s: b"rebuild the ELF64 binary for the target architecture and linker flags")
 	if tag>=30:
 		if kind==4: return xtc_put(edit dst:, at:, s: b"rebuild the library as an x86_64 Windows DLL")
 		return xtc_put(edit dst:, at:, s: b"rebuild the executable as an x86_64 Windows PE32+ binary")

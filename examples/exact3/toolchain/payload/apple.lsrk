@@ -1,6 +1,6 @@
 from "text.lsrk" import base_validate, base_scalar, base_whitespace
 from "number.lsrk" import base_integer
-from "types.lsrk" import XtcSpan
+from "types.lsrk" import XtcSpan, XtcLoad
 
 // The Rust header fields are Unicode strings. Validate before trimming.
 // Raw names trim only on the right. Extended names trim NUL and space.

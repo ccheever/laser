@@ -3,7 +3,7 @@
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "compiler_sha256": "79921ce49b5c4f49e1c34d1657cb51aab43f911d1ba3a3fa7d0744c29be13b6e",
-  "source_sha256": "1f654ac2b7211ce232751e8828a0e0e6c7e580141e6865ff93f5bce518bca46a",
+  "source_sha256": "e05f71ed9032abcd83e5a84953cda3762161ec7358c353cfd113873f0c997523",
   "rungs": {
     "1": {
       "commands": [
@@ -20,8 +20,8 @@
           "exit": 0
         }
       ],
-      "approved": 393,
-      "residual": 269
+      "approved": 503,
+      "residual": 321
     },
     "2": {
       "commands": [
@@ -76,10 +76,10 @@
           "expected": "test refusal"
         }
       ],
-      "vectors": 288,
-      "sha256": "7e6f412e3cea42922725c33a3fff0634c30f620095edc9fc5f4c6831efa95214",
-      "three_arm": 288,
-      "wasm32": 288,
+      "vectors": 459,
+      "sha256": "7e42df7e48586e1479fb667e37934bc4e57d96cb2f06710d869ced681149633f",
+      "three_arm": 459,
+      "wasm32": 459,
       "mutations_refused": 6
     },
     "3": {

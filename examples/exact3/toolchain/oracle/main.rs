@@ -97,6 +97,57 @@ mod fixtures {
             b[at..at+n].copy_from_slice(&value.to_le_bytes()[..n]);
             emit(3,"bin/exact.exe",&b);
         }
+        let android=build_elf64(3,183,16384,true,&["libc.so"],None,None);
+        let linux=build_elf64(3,62,4096,true,&["libc.so.6"],None,Some("$ORIGIN/../lib:/usr/lib"));
+        emit(0,"bin/exact",&linux);
+        for run in ["/tmp/build/target/release","/lib:/lib64:/usr/lib:/usr/lib64:$ORIGIN:$ORIGIN/::",":/û:/lib","$ORIGINx","",":"] {
+            emit(0,"bin/exact",&build_elf64(3,62,4096,true,&["libc.so.6"],None,Some(run)));
+        }
+        emit(0,"bin/exact",&build_elf64(3,62,4096,true,&["libc.so.6"],Some("$ORIGIN"),None));
+        emit(5,"libexact.so",&build_elf64(3,183,16384,true,&["libc.so","libnativewindow.so"],None,None));
+        emit(5,"libexact.so",&build_elf64(3,183,16384,true,&["libc.so","libfoo.so"],None,None));
+        emit(5,"libexact.so",&build_elf64(3,183,16384,true,&["libc.so"],None,Some("$ORIGIN")));
+        emit(5,"libexact.so",&build_elf64(3,183,16384,true,&["libc.so"],Some("/usr/lib"),None));
+        for name in ["c","m","dl","log","android","vulkan","GLESv2","GLESv3","EGL","OpenSLES","aaudio","mediandk","jnigraphics","z","camera2ndk","nativewindow","other"] {
+            emit(5,"lib.so",&build_elf64(3,183,16384,true,&[&format!("lib{name}.so")],None,None));
+        }
+        for alignment in [0,1,2,3,4096,16383,16384,24576,32768,1<<63,u64::MAX] {
+            let b=build_elf64(3,183,alignment,true,&["libc.so"],None,None);
+            emit(5,"libexact.so",&b);
+            emit(1,"bin/exact",&b);
+        }
+        for typ in [1,2,3,4] {
+            for dynamic in [false,true] {
+                let b=build_elf64(typ,183,16384,dynamic,&[],None,None);
+                emit(5,"libexact.so",&b);
+                emit(1,"bin/exact",&b);
+            }
+        }
+        for n in [0,7,63,64,175,176,android.len()-1] {emit(5,"lib.so",&android[..n])}
+        let dy=u64::from_le_bytes(android[128..136].try_into().unwrap()) as usize;
+        for (at,v,width) in [(0,0u64,1),(18,62,2),(20,0,4),(32,u64::MAX,8),(54,55,2),(56,0,2),(56,65535,2),(64,0,4),
+             (72,1,8),(80,u64::MAX,8),(80,4096,8),(96,u64::MAX,8),(104,1,8),(120,0,4),(128,u64::MAX,8),
+             (152,0,8),(152,15,8),(152,17,8),(152,16,8),(177,255,1),(dy+8,10,8),(dy+8,9,8),
+             (dy+8,u64::MAX,8),(dy+16,4,8),(dy+24,u64::MAX,8),(dy+32,11,8),(dy+40,u64::MAX,8),
+             (dy+40,8,8),(dy+48,1,8),(dy,15,8),(dy,0,8)] {
+            let mut b=android.clone();
+            b[at..at+width].copy_from_slice(&v.to_le_bytes()[..width]);
+            emit(5,"libhello.so",&b);
+        }
+        let mut dup=android.clone();
+        dup[64..120].copy_from_slice(&android[120..176]);
+        emit(1,"bin/exact",&dup);
+        let mut earlier=build_elf64(3,183,16384,true,&["no.so","x"],None,Some("/bad"));
+        earlier[183]=255;
+        emit(5,"lib.so",&earlier);
+        let mut seed2=0x41e7233u32;
+        for i in 0..64 {
+            seed2=seed2.wrapping_mul(1664525).wrapping_add(1013904223);
+            let mut b=if i%2==0 {android.clone()} else {linux.clone()};
+            let at=seed2 as usize%b.len();
+            b[at]^=1<<((seed2>>17)&7);
+            emit(if i%2==0 {5} else {0},"random",&b);
+        }
         let mut seed = 0x50ef68a5u32;
         for i in 0..32 {
             seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);

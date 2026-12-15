@@ -39,3 +39,15 @@ native shared XtcSpan import works without a second declaration. Base 005
 supplies integer parsing, UTF-8, whitespace and formatting. The API's
 unchanged Unicode escape table is joined for debug printing. No platform
 loader is called. DLL answers come through Rust's directory API.
+
+## ELF
+
+K checks ELF64 program headers, resolves dynamic tables through the first
+covering load, then validates every needed string before runpaths. It
+remembers a policy error while continuing to look for a higher priority
+string error. A second header scan replaces a growable load vector.
+Separating the two string passes also restored Lean certification after
+a nested loop failed. The native graph approved 503 sites and retained
+321. All 459 vectors passed the three arms and Wasm, including bad table
+extents, conflicting policies and malformed strings. The integrated host
+and extended mutations remain to be checked.
