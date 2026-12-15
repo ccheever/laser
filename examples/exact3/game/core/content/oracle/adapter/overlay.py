@@ -1,14 +1,16 @@
 """Create a detached Cargo workspace. Only replace production bodies in scope."""
 from pathlib import Path
-import os, shutil
+import os, shutil, tempfile
 group=Path(os.environ['GROUP'])
 reference=Path(os.environ['RUST_TREE'])
 root=Path.cwd()/'integrated'
 if not root.exists():
     shutil.copytree(reference,root,symlinks=True)
-else:
-    shutil.copytree(reference/"game/core/src",root/"game/core/src",dirs_exist_ok=True)
-src=root/'game/core/src'
+# Regenerate from stock even on a retry. Only publish files whose bytes
+# changed, so the Cargo preparatory build can reuse unchanged artifacts.
+stage=tempfile.TemporaryDirectory(dir=Path.cwd())
+src=Path(stage.name)/'src'
+shutil.copytree(reference/"game/core/src", src)
 here=group/'oracle/adapter'
 for file in ['pack.rs','command_value.rs']:
     shutil.copyfile(here/file,src/'authoring'/file)
@@ -226,7 +228,7 @@ def observe(match):
     return match[1]+'\n    super::observe_content_call("'+match[2]+'");'
 bindings=re.sub(r'^(pub fn (gc_\w+)\(.*\{)$', observe, abi.read_text(), flags=re.M)
 assert 'observe_content_call("gc_content_hash")' in bindings
-(abi.parent/"traced.rs").write_text(bindings+r'''
+(src.parent/"traced.rs").write_text(bindings+r'''
 fn observe_content_call(name: &'static str) {
     use std::io::Write;
     thread_local! { static SEEN: std::cell::Cell<bool> = const {std::cell::Cell::new(false)}; }
@@ -242,3 +244,53 @@ fn observe_content_call(name: &'static str) {
     }
 }
 ''')
+
+# K writes the initializer descriptor. In a dynamic Rust registration the
+# hook index is the position in the typed closure table, and the world
+# slot is still unknown. A closed K game supplies its actual codec instead.
+replace('content.rs','        self.content.push(R::ID);','        self.content_ops = Some(ContentOps',"""
+        let mut plan=[0;6];
+        let hook=u64::try_from(self.initialisers.len()).unwrap();
+        let ok=if supplied {
+            k::gc_registration_supplied(&mut plan,R::ID,u32::MAX,u32::MAX,hook)
+        } else {
+            k::gc_registration_computed(&mut plan,R::ID,u32::MAX,u32::MAX,0,hook)
+        }.unwrap();
+        assert!(ok);
+        self.content.push(plan[0]);
+        if plan[2]!=0 {self.supplied_ops=Some(supplied_ops());}
+        self.initialisers.insert(plan[5] as usize,Initialiser {
+            id:plan[0], supplied:plan[2]!=0, make,
+        });
+""")
+sub('content.rs','        self.supplied_ops = Some(supplied_ops());\n        self.initialiser::<R>(', '        self.initialiser::<R>(')
+sub('content.rs','pub fn supplied<R: Resource>(\n        mut self,','pub fn supplied<R: Resource>(\n        self,')
+replace('content.rs','                let args = args.downcast_ref::<A>()','                #[cfg(debug_assertions)]',"""
+                let argument=args.downcast_ref::<A>();
+                if k::gc_content_gate(true,false,false,false,false,argument.is_some(),false).unwrap()!=0 {
+                    return Err(wrong_args(R::ID,schema.name(R::ID).expect("registered content")));
+                }
+                let args=argument.unwrap();
+""")
+replace('content.rs','                let source = source.ok_or_else','                let mut r = Reader::new(&bytes);',"""
+                let bytes=source.zip(digest).and_then(|(s,d)|s.0.borrow().get(&d).map(Rc::<[u8]>::from));
+                match k::gc_content_gate(true,true,source.is_some(),digest.is_some(),bytes.is_some(),true,false).unwrap(){
+                    490=>return Err(source_required(R::ID,name)),
+                    491=>return Err(start_required(R::ID,name)),
+                    492=>return Err(missing(R::ID,name,digest.unwrap())),
+                    _=>{}
+                }
+                let digest=digest.unwrap();
+                let bytes=bytes.unwrap();
+""")
+
+
+def publish(file, out):
+    if not out.is_file() or file.read_bytes()!=out.read_bytes():
+        file.replace(out)
+
+publish(src.parent/"traced.rs",abi.parent/"traced.rs")
+for file in src.rglob("*.rs"):
+    if file.is_file():
+        publish(file, root/"game/core/src"/file.relative_to(src))
+stage.cleanup()

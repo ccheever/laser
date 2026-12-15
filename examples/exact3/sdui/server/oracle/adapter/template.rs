@@ -106,25 +106,42 @@ impl ScreenSession {
         if r == 0 {
             return Ok(None);
         }
-        let (code,message,fix)=match r as u32{
-            0=>{let mut compact=vec![0;self.pool.len()];
-let n=ffi::ss_session_compact(&self.pool,self.base,&mut self.state,&mut compact).unwrap();
-assert_ne!(n,u32::MAX);
-compact.truncate(n as usize);self.pool=compact;dst.truncate(aux);return Ok(Some(dst))},
-            1=>{
-                let name=updates[aux].0;
-                ("UNKNOWN_SLOT",format!("unknown slot '{name}' on screen '{}'",self.compiled.screen_id),
-                 format_did_you_mean(suggest_closest(name,self.compiled.slots.keys().map(String::as_str))))
+        match r as u32 {
+            0 => {
+                let mut compact = vec![0; self.pool.len()];
+                let n =
+                    ffi::ss_session_compact(&self.pool, self.base, &mut self.state, &mut compact)
+                        .unwrap();
+                assert_ne!(n, u32::MAX);
+                compact.truncate(n as usize);
+                self.pool = compact;
+                dst.truncate(aux);
+                Ok(Some(dst))
             }
-            2=>{
-                let (name,ScalarValue::Str(s))=&updates[aux] else { unreachable!() };
-                ("STRING_TOO_LONG",format!("slot '{name}' value length {} exceeds MAX_STRING_BYTES ({MAX_STRING_BYTES})",s.len()),Some(format!("truncate UTF-8 value to <= {MAX_STRING_BYTES} bytes")))
+            1 => {
+                let name = updates[aux].0;
+                let hint = format_did_you_mean(suggest_closest(
+                    name,
+                    self.compiled.slots.keys().map(String::as_str),
+                ));
+                Err(template_error(
+                    6,
+                    0,
+                    name,
+                    &self.compiled.screen_id,
+                    hint.as_deref().unwrap_or(""),
+                ))
             }
-            3=>("TOO_MANY_PATCHES",format!("update touches {aux} distinct slots, exceeding MAX_SLOT_DELTA_PATCHES ({MAX_SLOT_DELTA_PATCHES})"),Some(format!("split updates into batches of at most {MAX_SLOT_DELTA_PATCHES} distinct slots"))),
-            4=>("SEQ_OVERFLOW","screen session sequence reached u64::MAX".into(),Some("mint a fresh ScreenSession / channel epoch".into())),
-            _=>("WIRE_LIMIT","SlotDelta failed checked wire encoding: BudgetExceeded".into(),Some("ensure all slot patches obey wire byte and patch ceilings".into()))
-        };
-        Err(TemplateError { code, message, fix })
+            2 => {
+                let (name, ScalarValue::Str(s)) = &updates[aux] else {
+                    unreachable!()
+                };
+                Err(template_error(7, s.len() as u32, name, "", ""))
+            }
+            3 => Err(template_error(8, aux as u32, "", "", "")),
+            4 => Err(template_error(9, 0, "", "", "")),
+            _ => Err(template_error(10, 5, "", "", "")),
+        }
     }
     pub fn checkpoint_deltas(&self) -> Result<Vec<Vec<u8>>, TemplateError> {
         let mut bytes = vec![0; self.state.len() * 270 + 32];
@@ -136,11 +153,7 @@ compact.truncate(n as usize);self.pool=compact;dst.truncate(aux);return Ok(Some(
         )
         .unwrap();
         if status as u32 != 0 {
-            return Err(TemplateError {
-                code: "WIRE_LIMIT",
-                message: "checkpoint chunk failed encoding: BudgetExceeded".into(),
-                fix: None,
-            });
+            return Err(template_error(12, status as u32, "", "", ""));
         }
         let mut output = vec![];
         let mut data = &bytes[..(status >> 32) as usize];

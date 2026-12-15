@@ -1,0 +1,23 @@
+// One counter per Work field. Ordinary refusal retains attempted visits.
+fn cl_col_work(edit work: Slice[u64], slot, amount: u32) -> bool:
+  if work.len!=9 or slot>=9: return false
+  let n=as_u64(amount)
+  if work[slot]>0xffffffffffffffff-n: return false
+  work[slot]=work[slot]+n
+  return true
+
+@export_abi
+pub fn cl_col_descriptor_bound(work: Slice[u64], controls: u32) -> bool:
+  let n=as_u64(controls)
+  let adds=(n+2)/3
+  let puts=(n+1)/3
+  let sets=n/3
+  if work.len!=9: return false
+  if work[0]!=1 or work[1]!=4 or work[2]!=n: return false
+  if work[3]!=((adds*%3)+(puts*%4))+(sets*%6): return false
+  if work[4]!=3+(n*%2) or work[5]!=n: return false
+  return work[6]==1 and work[7]==n and work[8]==1
+
+@export_abi
+pub fn cl_col_admission_bound(visits, controls: u32) -> bool:
+  return as_u64(visits)<=(as_u64(controls)*%3)

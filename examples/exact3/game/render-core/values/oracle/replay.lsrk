@@ -1,0 +1,213 @@
+fn rc_words_equal(a,b: u32) -> bool:
+	if a==b: return true
+	return (a&0x7fffffff)>0x7f800000 and (b&0x7fffffff)>0x7f800000
+
+fn rc_replay_camera(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var req: FixedArray[u32,39]=fixed_new()
+	var mixed: FixedArray[u32,15]=fixed_new()
+	var m: FixedArray[u32,26]=fixed_new()
+	var pos: u32=0
+	while pos<v.len:
+		let row=v.tail(pos)
+		if row.len<320: return false
+		for i in 0..<39:
+			req[i]=row.read_u32_le(i*4)
+		if rc_camera_at(src: req.as_slice(),edit mixed: mixed.as_mut_slice())!=0: return false
+		for i in 0..<15:
+			if not rc_words_equal(a: mixed[i],b: row.read_u32_le(156+4*i)): return false
+		if rc_view_build(src: req.as_slice(),edit m: m.as_mut_slice())!=0: return false
+		for i in 0..<26:
+			let expected=row.read_u32_le(216+4*i)
+			if i>=16 and i<22 and m[i]!=expected: return false
+			if not rc_words_equal(a: m[i],b: expected): return false
+		pos+=320
+	return true
+
+fn rc_replay_point(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u32,26]=fixed_new()
+	var q: FixedArray[u32,9]=fixed_new()
+	var d: FixedArray[u32,6]=fixed_new()
+	var pos: u32=0
+	while pos<v.len:
+		let row=v.tail(pos)
+		if row.len<168: return false
+		for i in 0..<26:
+			m[i]=row.read_u32_le(4*i)
+		for i in 0..<9:
+			q[i]=row.read_u32_le(104+4*i)
+		let code=rc_view_project(m: m.as_slice(),query: q.as_slice(),edit dst: d.as_mut_slice())
+		if code!=row.read_u32_le(140): return false
+		if code==0:
+			for i in 0..<6:
+				if i>=3 and q[8]==0: break
+				if not rc_words_equal(a: d[i],b: row.read_u32_le(144+4*i)): return false
+		pos+=168
+	return true
+
+fn rc_replay_bad_lens(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var req: FixedArray[u32,39]=fixed_new()
+	var m: FixedArray[u32,26]=fixed_new()
+	var pos: u32=0
+	while pos<v.len:
+		let row=v.tail(pos)
+		if row.len<160: return false
+		for i in 0..<39:
+			req[i]=row.read_u32_le(i*4)
+		if rc_view_build(src: req.as_slice(),edit m: m.as_mut_slice())!=row.read_u32_le(156): return false
+		pos+=160
+	return true
+
+pub fn test_rc_view_guards() -> bool:
+	facets no_gc, fuel
+	var req: FixedArray[u32,39]=fixed_new()
+	var m: FixedArray[u32,26]=fixed_new()
+	var d: FixedArray[u32,6]=fixed_new()
+	let zero: f32=0.0
+	let p=GMV3(x: zero,y: zero,z: zero)
+	req[11]=0x3f800000
+	req[26]=0x3f800000
+	req[31]=1
+	req[32]=1
+	if rc_lens_error(c: req.as_slice().take(14))!=1: return false
+	req[10]=2
+	if rc_lens_error(c: req.as_slice())!=1: return false
+	req[10]=0
+	if rc_camera_at(src: req.as_slice().take(30),edit mixed: m.as_mut_slice())!=1: return false
+	if rc_camera_at(src: req.as_slice(),edit mixed: m.as_mut_slice().take_mut(14))!=1: return false
+	if rc_view_build(src: req.as_slice().take(38),edit m: m.as_mut_slice())!=1: return false
+	if rc_view_build(src: req.as_slice(),edit m: m.as_mut_slice().take_mut(25))!=1: return false
+	if rc_view_project(m: m.as_slice().take(25),query: req.as_slice(),edit dst: d.as_mut_slice())!=2: return false
+	if rc_view_project(m: m.as_slice(),query: req.as_slice().take(8),edit dst: d.as_mut_slice())!=2: return false
+	if rc_view_project(m: m.as_slice(),query: req.as_slice(),edit dst: d.as_mut_slice().take_mut(5))!=2: return false
+	m[12]=0x3f800000
+	if rc_clip(m: m.as_slice().take(16),p:,r: 0)==zero: return false
+	if rc_clip(m: m.as_slice().take(15),p:,r: 0)!=zero: return false
+	if rc_clip(m: m.as_slice(),p:,r: 4)!=zero: return false
+	req[11]=0
+	req[30]=0
+	req[38]=4
+	if rc_view_build(src: req.as_slice(),edit m: m.as_mut_slice())!=0: return false
+	req[11]=0x3f800000
+	req[13]=0x80000000
+	req[30]=0x3f800000
+	req[38]=3
+	if rc_view_build(src: req.as_slice(),edit m: m.as_mut_slice())!=0 or m[12]!=0x80000000: return false
+	req[38]=1
+	req[10]=1
+	req[12]=0x3f800000
+	req[13]=0x3f800000
+	if rc_view_build(src: req.as_slice(),edit m: m.as_mut_slice())!=0: return false
+	return m[8]==0 and m[12]==0x3f800000
+
+fn rc_replay_place(v: Slice[u8]) -> bool:
+	if rc_place_id()!=v.read_u64_le(0) or rc_place_list()!=v.read_u64_le(8): return false
+	return rc_place_index()==v.read_u32_le(16) and rc_place_class()==v.read_u32_le(20)
+
+fn rc_replay_tag(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var pos: u32=0
+	while pos<v.len:
+		let r=v.tail(pos)
+		let i=r.read_u32_le(0)
+		if i!=r.read_u32_le(4): return false
+		let lo=r.read_u64_le(8)
+		let hi=r.read_u64_le(16)
+		if rc_fault_bit(tag: i,word: 0)!=lo or rc_fault_bit(tag: i,word: 1)!=hi: return false
+		if not rc_fault_active(lo:,hi:,tag: i,enabled: true): return false
+		if rc_fault_active(lo:,hi:,tag: i,enabled: false): return false
+		if rc_fault_active(lo: hi,hi: lo,tag: i,enabled: true): return false
+		pos+=24
+	return rc_fault_bit(tag: 125,word: 1)==0 and rc_fault_bit(tag: 126,word: 1)==0
+
+fn rc_check_part(v: Slice[u8], pos, tag: u32, bits: u64, bytes: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,24]=fixed_new()
+	let result=rc_receipt_part(tag:,bits:,bytes:,edit dst: dst.as_mut_slice())
+	let n=as_u32(result)
+	let boundary=as_u32(result>>32)
+	if n==0 or n>24: return 0xffffffff
+	if tag==3 or tag==6:
+		if boundary!=5: return 0xffffffff
+	else:
+		if boundary!=0: return 0xffffffff
+	for i in 0..<n:
+		if pos>v.len or i>=v.len/4-pos: return 0xffffffff
+		if as_u32(dst[i])!=v.read_u32_le(4*(pos+i)): return 0xffffffff
+	if rc_receipt_part(tag:,bits:,bytes:,edit dst: dst.as_mut_slice().take_mut(n-1))!=0: return 0xffffffff
+	if rc_receipt_part(tag:,bits:,bytes:,edit dst: dst.as_mut_slice().take_mut(n))!=result: return 0xffffffff
+	return pos+n
+
+fn rc_replay_receipt(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var p=rc_check_part(v:,pos: 0,tag: 0,bits: 0,bytes: b"E0200")
+	p=rc_check_part(v:,pos: p,tag: 1,bits: 0xffffffffffffffff,bytes: b"")
+	p=rc_check_part(v:,pos: p,tag: 2,bits: 0x3dcccccd,bytes: b"")
+	p=rc_check_part(v:,pos: p,tag: 3,bits: 0,bytes: b"\xce\xbb")
+	p=rc_check_part(v:,pos: p,tag: 3,bits: 0,bytes: b"ok")
+	p=rc_check_part(v:,pos: p,tag: 4,bits: 0xfffffffffffffff9,bytes: b"")
+	p=rc_check_part(v:,pos: p,tag: 5,bits: 0,bytes: b"E0151")
+	p=rc_check_part(v:,pos: p,tag: 1,bits: 99,bytes: b"")
+	p=rc_check_part(v:,pos: p,tag: 1,bits: 5,bytes: b"")
+	p=rc_check_part(v:,pos: p,tag: 6,bits: 0,bytes: b"\x01\x03")
+	return p==v.len/4
+
+fn rc_replay_equal(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var left: FixedArray[u32,10]=fixed_new()
+	var right: FixedArray[u32,10]=fixed_new()
+	var pos: u32=0
+	while pos<v.len:
+		let r=v.tail(pos)
+		for i in 0..<10:
+			left[i]=r.read_u32_le(4*i)
+			right[i]=r.read_u32_le(40+4*i)
+		if rc_place_equal(a: left.as_slice(),b: right.as_slice())!=(r.read_u32_le(80)==1): return false
+		pos+=84
+	if rc_place_equal(a: left.as_slice().take(9),b: right.as_slice()): return false
+	return not rc_place_equal(a: left.as_slice(),b: right.as_slice().take(9))
+
+fn rc_replay_names(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var name: FixedArray[u8,9]=fixed_new()
+	var pos: u32=0
+	while pos<v.len:
+		let r=v.tail(pos)
+		let k=r.read_u32_le(0)
+		let n=rc_refusal_name(sampled: k>1,tag: k&1,edit dst: name.as_mut_slice())
+		if n!=r.read_u32_le(4) or n>9: return false
+		for i in 0..<n:
+			if as_u32(name[i])!=r.read_u32_le(8+i*4): return false
+		pos+=44
+	return rc_refusal_name(sampled: true,tag: 2,edit dst: name.as_mut_slice())==0xffffffff
+
+fn rc_replay_formats(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var name: FixedArray[u8,9]=fixed_new()
+	var pos: u32=0
+	while pos<v.len:
+		let r=v.tail(pos)
+		let tag=r.read_u32_le(0)
+		if tag!=r.read_u32_le(4): return false
+		let n=rc_layout(tag:,edit dst: name.as_mut_slice())
+		if n!=r.read_u32_le(8) or n>9: return false
+		for i in 0..<n:
+			if as_u32(name[i])!=r.read_u32_le(12+i*4): return false
+		pos+=48
+	return rc_layout(tag: 6,edit dst: name.as_mut_slice())==0xffffffff
+
+fn rc_replay_flip(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u32,16]=fixed_new()
+	var p: u32=0
+	while p<v.len:
+		let row=v.tail(p)
+		for i in 0..<16:
+			m[i]=row.read_u32_le(4*i)
+		if not rc_mirrored(edit m: m.as_mut_slice(),flip: row.read_u32_le(64)!=0): return false
+		for i in 0..<16:
+			if not rc_words_equal(a: m[i],b: row.read_u32_le(68+4*i)): return false
+		p+=132
+	return not rc_mirrored(edit m: m.as_mut_slice().take_mut(15),flip: true)

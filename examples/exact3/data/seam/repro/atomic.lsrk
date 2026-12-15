@@ -1,0 +1,2 @@
+pub fn seam_report(edit fact: AtomicU32,state: u32) -> u32:
+	return fact.swap(state)

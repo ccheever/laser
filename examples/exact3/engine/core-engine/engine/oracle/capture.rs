@@ -76,6 +76,32 @@ fn main() {
         .unwrap()
         .0;
     let plan = contract::compile(source).unwrap();
+    // Check admission before capacity, including the first disallowed
+    // dimension, both signed zeros, and the last representable body font.
+    let mut samples = Lifecycle::select(CoreEngine::new(&plan, 8, host(320., 240.)).unwrap());
+    let mut probe = |width: u32, height: u32, font: u32| {
+        let v = samples.post_viewport(Viewport {
+            width: f32::from_bits(width),
+            height: f32::from_bits(height),
+            font: f32::from_bits(font),
+        });
+        println!("{}", json!(["admit", width, height, font, verdict(v)]));
+    };
+    let one = 1f32.to_bits();
+    for word in [0, 0x80000000, 1, 0x3bffffff, 0x3c000000, 0x4bffffff,
+                 0x4c000000, 0x7f800000, 0x7fc00001, 0xff800000] {
+        probe(word, one, one);
+        probe(one, word, one);
+    }
+    for word in [0, 0x80000000, 1, one, 0x4a4ccccc, 0x4a4ccccd,
+                 0x7f800000, 0x7fc00001, 0xbf800000] {
+        probe(one, one, word);
+    }
+    for _ in 0..17 {
+        probe(one, one, one);
+    }
+    probe(0, one, one);
+    probe(one, one, 0);
     let mut revisions = CoreEngine::new(&plan, 9, host(320., 240.)).unwrap();
     for (opened, flight) in [(false, false), (true, false), (true, true)] {
         if opened && !flight {

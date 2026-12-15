@@ -1,0 +1,351 @@
+//! @ref LLP 0041#counted-loop-expressions — the author need not spell
+//! out an intermediate let just to use a counted loop.
+use super::{LASER, Trial};
+
+const ENDS: &str = r#"fn set_end(edit n: u32) -> u32:
+  n=1
+  return 5
+
+fn limit(n: u32) -> u32:
+  return n
+
+@export_abi
+pub fn last(n: u64, lo, hi: u32) -> u32:
+  facets fuel
+  var x: u32=0
+  var count: u32=2
+  for i in 0..<limit(2):
+    x=x+%1
+  for i in 0..<as_u32(n):
+    x=x+%1
+  for i in 0..<hi/2:
+    x=x+%1
+  for i in 0..<hi-%lo:
+    x=x+%1
+  for i in 0..<count:
+    count=0
+    x=x+%1
+  count=4
+  for i in count..<set_end(edit n: count):
+    x=x+%1
+  return x+%count
+
+pub fn test_once() -> bool:
+  return last(n: 3, lo: 1, hi: 4)==14
+"#;
+
+#[test]
+fn capture_both_bounds_once_in_source_order() {
+    let t = Trial::new("bounds");
+    t.build(ENDS, true);
+    let report = t.run(LASER, &["test", "decision.lsrk", "--json"], true);
+    assert!(report.contains("\"passed\":1"), "{report}");
+    t.run(
+        LASER,
+        &[
+            "build",
+            "decision.lsrk",
+            "--lean",
+            "--target=wasm32",
+            "-o",
+            "d.wasm",
+        ],
+        true,
+    );
+}
+
+#[test]
+fn cancellation_in_a_range_fact_survives_until_the_arena_edit() {
+    let t = Trial::new("drain");
+    let src = r#"@export_abi
+pub fn drain(n: u32) -> u32:
+  facets no_gc, fuel
+  var pending: Arena[u32]=arena_new(0)
+  if not pending.push(n): return 0
+  var x: u32=0
+  while pending.len>0:
+    let item=pending.at(pending.len-1)
+    let _=pending.pop()
+    x=x+%item
+  return x
+pub fn test_last() -> bool:
+  return drain(7)==7
+"#;
+    t.build(src, true);
+    let report = t.run(
+        LASER,
+        &["verify", "decision.lsrk", "--lean", "--json"],
+        true,
+    );
+    assert!(
+        report.contains("\"lean_approved_sites\":3") && report.contains("\"lean_total_sites\":3"),
+        "{report}"
+    );
+    t.run(LASER, &["test", "decision.lsrk", "--json"], true);
+    let bad = src
+        .replace("pending.len-1", "pending.len-2")
+        .replace("  var pending", "  certify no_trap\n  var pending");
+    assert!(t.build(&bad, false).contains("failed certify no_trap"));
+}
+
+#[test]
+fn checked_size_is_bounded_only_after_successful_addition() {
+    let t = Trial::new("plus");
+    let src = r#"@export_abi
+pub fn sum(count: u32) -> f64:
+  var data: FixedArray[f64,20]=fixed_new()
+  let size=count+1
+  for j in 0..<size:
+    data[j]=1.0
+  var total=0.0
+  for j in 0..<size:
+    total=total+data[count-j]
+  return total
+"#;
+    t.build(src, true);
+    let r = t.run(
+        LASER,
+        &["verify", "decision.lsrk", "--lean", "--json"],
+        true,
+    );
+    assert!(
+        r.contains("arith_overflow") && r.contains("bounds_check"),
+        "{r}"
+    );
+    let bad = src.replace("  var data", "  certify no_trap\n  var data");
+    assert!(t.build(&bad, false).contains("failed certify no_trap"));
+    t.write(
+        "caller.rs",
+        r#"mod decision;
+fn main() {
+    assert_eq!(decision::sum(19), Ok(20.0));
+    assert!(decision::sum(20).is_err());
+    assert!(decision::sum(u32::MAX).is_err());
+}"#,
+    );
+    t.run(
+        "rustc",
+        &[
+            "--edition=2024",
+            "caller.rs",
+            "-Lnative=.",
+            "-lstatic=decision",
+        ],
+        true,
+    );
+    t.run("./caller", &[], true);
+}
+
+#[test]
+fn name_the_loop_and_separate_caller_from_callee_on_both_targets() {
+    let t = Trial::new("lines");
+    let mut src =
+        "fn limit(n: u32) -> u32:\n  return n\n\nfn walk(n: u32) -> u32:\n  facets fuel\n"
+            .to_owned();
+    for i in 0..34 {
+        src.push_str(&format!("  let pad{i}: u32={i}\n"));
+    }
+    src.push_str(
+        "  var t: u32=0
+  for i in 0..<limit(n):
+    t=t+%1
+  return t
+
+@export_abi
+pub fn caller(n: u32) -> u32:
+  return walk(n)
+",
+    );
+    t.write("decision.lsrk", &src);
+    for target in ["--target=native64", "--target=wasm32"] {
+        let msg = t.run(LASER, &["build", "decision.lsrk", "--lean", target], false);
+        for expected in [
+            "decision.walk (function 1)",
+            "declared on K line 4",
+            "loop on K line 41",
+            "decision.caller (function 2)",
+            "Calls walk, whose cutpoint check also failed",
+        ] {
+            assert!(msg.contains(expected), "{expected} missing in {msg}");
+        }
+    }
+}
+
+#[test]
+fn editing_a_container_changes_later_accesses_but_not_the_trip_count() {
+    let t = Trial::new("extent");
+    let src = r#"@export_abi
+pub fn visit(grow: bool) -> u32:
+  facets fuel
+  var rows: Arena[u32]=arena_new(128)
+  if not rows.fill(2,5): return 0
+  var sum: u32=0
+  for i in 0..<rows.len:
+    sum=sum+%rows[i]
+    if grow:
+      if not rows.push(3): return 0
+    else:
+      rows.clear()
+      if not rows.push(9): return 0
+  return sum
+
+pub fn test_two() -> bool:
+  return visit(true)==10
+"#;
+    t.build(src, true);
+    t.run(LASER, &["test", "decision.lsrk", "--json"], true);
+    t.write(
+        "caller.rs",
+        r#"mod decision;
+fn main() {
+    assert_eq!(decision::visit(true), Ok(10));
+    assert!(decision::visit(false).is_err());
+}"#,
+    );
+    t.run(
+        "rustc",
+        &[
+            "--edition=2024",
+            "caller.rs",
+            "-Lnative=.",
+            "-lstatic=decision",
+        ],
+        true,
+    );
+    t.run("./caller", &[], true);
+    let bad = src.replace("visit(true)", "visit(false)");
+    t.write("decision.lsrk", &bad);
+    let log = t.run(LASER, &["test", "decision.lsrk", "--json"], false);
+    assert!(log.contains("\"passed\":0"), "{log}");
+}
+
+// @ref LLP 0034.007#arena-loop-bounds — the hint must never waive a
+// cutpoint failure or establish a bound after an edit.
+#[test]
+fn k_points_out_editable_counted_bounds_without_trusting_them() {
+    let t = Trial::new("counted-arena");
+    let verify = |text: &str, code: i32| {
+        t.write("tokens.lsrk", text);
+        t.run(
+            LASER,
+            &["verify", "tokens.lsrk", "--lean", "--json"],
+            code == 0,
+        )
+    };
+    let source = include_str!("../../../../examples/break_tokens.lsrk");
+    let direct = source.replace(
+        "let count=tokens.len\n\tfor i in 0..<count:",
+        "for i in 0..<tokens.len:",
+    );
+    let hint = "passes edit tokens to link.";
+    assert!(!verify(&direct, 0).contains(hint));
+    let padding = (0..35)
+        .map(|i| format!("let pad{i}: u32={i}\n\t"))
+        .collect::<String>();
+    let crowded = direct.replace(
+        "for i in 0..<tokens.len:",
+        &(padding + "for i in 0..<tokens.len:"),
+    );
+    let msg = verify(&crowded, 1);
+    assert!(msg.contains("LEAN_CUTPOINT_FAIL"));
+    assert_eq!(msg.matches(hint).count(), 1);
+    assert!(msg.contains("let count=tokens.len"));
+    assert!(msg.contains("if the arena can shrink"));
+    assert!(!verify(source, 0).contains(hint));
+
+    let shrinking = "fn shrink(edit tokens: Arena[u32]) -> bool:
+  facets no_gc
+  return tokens.pop()
+
+pub fn walk(edit tokens: Arena[u32]) -> u32:
+  facets no_gc, fuel
+  certify no_trap
+  let count=tokens.len
+  var n: u32=0
+  for i in 0..<count:
+    let removed=shrink(edit tokens:)
+    n=tokens.at(i)
+  return n
+";
+    let implicit = shrinking
+        .replace("  let count=tokens.len\n", "")
+        .replace("0..<count:", "0..<tokens.len:");
+    for source in [shrinking, &implicit] {
+        let msg = verify(source, 1);
+        assert!(
+            msg.contains("bounds_check") && !msg.contains("LEAN_CUTPOINT_FAIL"),
+            "{msg}"
+        );
+        assert!(!msg.contains("Try binding let"));
+    }
+}
+
+// @ref LLP 0041#invariants-on-dynamic-loops
+const GUARDED: &str = r#"fn available(i,n: u32) -> bool:
+  return i<n
+
+pub fn scan(a: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var i:u32=0
+  while available(i:, n:a.len) and a[i]==0:
+    // Both clauses belong to the loop even after a comment.
+    invariant i<=a.len
+    invariant i<2
+    i+=1
+    continue
+  return i
+
+pub fn test_loop() -> bool:
+  return scan(b"")==0 and scan(b"\0\0")==2 and scan(b"\0\0x")==2
+"#;
+
+#[test]
+fn indexed_while_checks_each_entered_iteration_after_its_guard() {
+    let t = Trial::new("loop-clauses");
+    t.write("app.lsrk", GUARDED);
+    let good = t.run(LASER, &["test", "app.lsrk", "--json"], true);
+    assert!(good.contains("\"passed\":1"), "{good}");
+    let bad = GUARDED.replace("i<2", "i<1");
+    t.write("app.lsrk", &bad);
+    let failed = t.run(LASER, &["test", "app.lsrk"], false);
+    assert!(failed.contains("invariant"), "{failed}");
+    let bad_entry = GUARDED.replace("i<2", "i>0");
+    t.write("app.lsrk", &bad_entry);
+    let log = t.run(LASER, &["verify", "app.lsrk", "--lean"], true);
+    assert!(log.contains("loop invariant not proved on entry"), "{log}");
+    t.write(
+        "app.lsrk",
+        &bad_entry.replace("available(i:, n:a.len) and a[i]==0", "a[i]==0"),
+    );
+    let log = t.run(LASER, &["verify", "app.lsrk", "--lean"], true);
+    assert!(log.contains("loop invariant not proved on entry"), "{log}");
+}
+
+#[test]
+fn misplaced_and_ill_typed_clauses_are_diagnosed() {
+    let t = Trial::new("invalid-clauses");
+    for (body, reason) in [
+        ("invariant depht<12", "LSR0102"),
+        ("invariant i", "LSR0105"),
+        ("invariant not i", "LSR0105"),
+        ("invariant true and i", "LSR0105"),
+        ("i+=1\n    invariant i<2", "start of a loop"),
+    ] {
+        t.write("app.lsrk", &GUARDED.replace("invariant i<2", body));
+        let log = t.run(LASER, &["check", "app.lsrk"], false);
+        assert!(log.contains(reason), "{body}: {log}");
+    }
+    for (clause, reason) in [
+        ("requires n", "LSR0105"),
+        ("requires nn>1", "LSR0102"),
+        ("ensures results>=0", "LSR0102"),
+        ("ensures result", "LSR0105"),
+    ] {
+        t.write(
+            "app.lsrk",
+            &format!("pub fn f(n:u32) -> u32:\n  {clause}\n  return n\n"),
+        );
+        let log = t.run(LASER, &["check", "app.lsrk"], false);
+        assert!(log.contains(reason), "{clause}: {log}");
+    }
+}
