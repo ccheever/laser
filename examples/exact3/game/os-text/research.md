@@ -4,7 +4,7 @@ The first slice compared EXOG length admission with the painter bitmap returned 
 
 ## Whole session
 
-The expanded replay compares the raw fields and encoder output, every ASCII code and premultiplied pixel, shaped glyph spans, run breaks and flags, retry outcomes and cache traces. The 512-entry eviction test starts at a private full state. The original overlap test checks nested calls through the shim. The K retry protocol carries capacity and retry state, including zero and oversize responses. The initial Rust shim kept a retry flag. The revised browser loop resumes got_web with a lock result and import lengths. K tracks private ownership, capacity, phase and attempt count. The engine holds a tagged binding and returns slots for the host to release and install. The private Apple route is exercised with a platform tag only. The synchronous bridge has no cancellation method. Base snapshot 002 supplies base_scalar and base_validate unchanged. Painter records cross as packed words and text as UTF-8. The bridge uses the Rust painter and host API for the types that carry these values.
+The expanded replay compares the raw fields and encoder output, every ASCII code and premultiplied pixel, shaped glyph spans, run breaks and flags, retry outcomes and cache traces. The 512-entry eviction test starts at a private full state. The original overlap test checks nested calls through the shim. The K retry protocol carries capacity and retry state, including zero and oversize responses. The initial Rust shim kept a retry flag. The revised browser loop resumes got_web with a lock result and import lengths. K tracks private ownership, capacity, phase and attempt count. The engine holds a tagged binding and returns slots for the host to release and install. The private Apple route is exercised with a platform tag only. The synchronous bridge has no cancellation method. Base snapshot 006 supplies base_scalar and base_validate unchanged. Painter records cross as packed words and text as UTF-8. The bridge uses the Rust painter and host API for the types that carry these values.
 
 The host owns mutex acquisition, overlapping scratch loans, OS handles, native imports and returned Rust values. K retains no pointer into those. On a miss it charges once, returns a backend request, validates the completed packet and reserves a span. An insufficient byte store returns the required capacity before the entry becomes visible. Caching the complete packet adds decoding on hits. Retaining high-water storage after eviction trades memory for fewer allocations. Apple-only font and Metal behavior was not exercised. Platform bindings are excluded under the host rule in PORTING.md.
 
@@ -13,7 +13,7 @@ Chronobounce could not obtain a wgpu device. Its failure at render_end_to_end.rs
 
 ## Added cases and limits
 
-The packet size probe compares the Rust decoder at 4,095, 4,096 and 4,097 zero glyphs. K replays the length decision on those counts and extents. The regular packets cover full field validation. Four banner runs include the two fallback lines from os_glyphs.rs plus an empty line and a final letter. The harness compares all source spans, separators and origin heights with ordinary, NaN, negative and zero line gaps. A truncated EXSL reply must fall back. The malformed-bridge vector uses the stock fallback output for the text. A mutant trusting the reply traps in all three arms. Private state tests cover capacity retry without publication, the counter ceiling, cache reset and scratch contention. The unmodified nested bridge test runs against the adapter.
+The packet size probe compares the Rust decoder at 4,095, 4,096 and 4,097 zero glyphs. K replays the length decision on those counts and extents. The regular packets cover full field validation. Five banner runs cover the two fallback lines from os_glyphs.rs, an empty line, a final letter, and a document whose first line is empty. The harness compares all source spans, separators and origin heights with ordinary, NaN, negative and zero line gaps. A truncated EXSL reply must fall back. The malformed-bridge vector uses the stock fallback output for the text. A mutant trusting the reply traps in all three arms. Private state tests cover capacity retry without publication, the counter ceiling, cache reset and scratch contention. The unmodified nested bridge test runs against the adapter.
 
 The fixed 5 by 7 glyph bytes are committed as K data. The build never reads Rust to construct the font or shader inputs. The host supplies storage for decoded Rust records and names. The header, spans and ten-word glyph rows are K data. Real platform handles, dynamic bridge calls, Mutex acquisition and the two cfg-gated Apple tests remain outside portable coverage. Both the benchmark and the tests include host storage allocation. The K raster benchmark lends 1,024 zeroed bytes even when a smaller bitmap is returned, which costs extra for letters.
 
@@ -39,12 +39,12 @@ The workload is 20,000 alternating letter and badge rasterizations, summing all 
 
 | Engine | Median ms | Range ms | Peak RSS range KiB |
 |---|---:|---:|---:|
-| Rust | 46.23 | 23.83–54.32 | 10752–10752 |
-| K | 67.08 | 39.86–96.09 | 10752–11520 |
+| Rust | 39.44 | 24.42–48.48 | 9984–10752 |
+| K | 62.86 | 32.76–91.54 | 9984–11520 |
 
 ## Recorded checks
 
-[Evidence](evidence.json) records 322 Rust comparisons in 8 groups. Optimized native, forced sanitizer checks and Pilot agreed. Node passed all 8 WebAssembly groups. The suite rejected 46 source mutations. Lean approved 195 sites with 211 residual sites on each target, including the joined providers. Residual sites retain runtime checks. All four native tests passed. Stock and overlay Chronobounce both passed five tests and failed one. The separate Vector Swarm probe is excluded from rung counts.
+[Evidence](evidence.json) records 323 Rust comparisons in 8 groups. Optimized native, forced sanitizer checks and Pilot agreed. Node passed all 8 WebAssembly groups. The suite rejected 47 source mutations. Lean approved 215 sites with 223 residual sites on each target, including the joined providers. Residual sites retain runtime checks. All four native tests passed. Stock and overlay Chronobounce both passed five tests and failed one. The separate Vector Swarm probe is excluded from rung counts.
 
 ## Generated comparisons
 
