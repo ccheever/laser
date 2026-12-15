@@ -14,9 +14,13 @@ fn emit(kind: &str, data: &[u8], answer: &[u8]) {
 use exact_canvas::list::*;
 include!(env!("CASES"));
 fn scan(b: &[u8]) {
+    structural(b, &[]);
     emit("scan", b, &[draws_text(b) as u8]);
 }
 fn main() {
+    values();
+    lists();
+    seam();
     exact_canvas::color::link_wide();
     for (_, lists) in rust_lists(include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
@@ -58,3 +62,169 @@ fn main() {
         scan(&bytes);
     }
 }
+fn structural(b: &[u8], initial: &[u32]) {
+    let mut ids = initial.to_vec();
+    let result = check(b, &mut ids);
+    let mut answer = vec![initial.len() as u8];
+    for id in initial {
+        answer.extend(id.to_le_bytes());
+    }
+    let count = match result {
+        Ok(n) => n as u32,
+        Err(e) => {
+            let s = e.0;
+            let category = if s.starts_with("shorter") {
+                1
+            } else if s.starts_with("not a canvas") {
+                2
+            } else if s.starts_with("version") {
+                3
+            } else if s.starts_with("record at") {
+                4
+            } else if s.starts_with("unknown opcode") {
+                5
+            } else if s.contains("operands at byte") {
+                6
+            } else if s.contains("is truncated") {
+                7
+            } else if s.contains("no id") {
+                8
+            } else if s.contains("before it was created") {
+                9
+            } else if s.contains("non-finite operand") {
+                10
+            } else if s.contains(" operands") {
+                11
+            } else {
+                12
+            };
+            0x80000000 | category
+        }
+    };
+    answer.extend(count.to_le_bytes());
+    for id in ids {
+        answer.extend(id.to_le_bytes());
+    }
+    emit("list", b, &answer);
+}
+fn lists() {
+    let bad_cases = include!(env!("BAD_CASES"));
+    for (ops, seed_ids) in bad_cases {
+        let mut w = Writer::new();
+        for (op, args) in *ops {
+            w.op(*op, args);
+        }
+        structural(&w.finish(), seed_ids);
+    }
+    let mut w = Writer::new();
+    w.op(Op::FillGradient, &[7.]);
+    structural(&w.finish(), &[]);
+    let mut w = Writer::new();
+    w.op(Op::LinearGradient, &[7., 0., 0., 1., 1.]);
+    w.op(Op::FillGradient, &[7.]);
+    let bytes = w.finish();
+    for i in 0..=bytes.len() {
+        structural(&bytes[..i], &[]);
+    }
+    let mut bytes = Writer::new().finish();
+    bytes.extend(41u32.to_le_bytes());
+    bytes.extend(3u32.to_le_bytes());
+    structural(&bytes, &[]);
+    for code in 0..90 {
+        if let Some(op) = Op::from_code(code) {
+            let mut w = Writer::new();
+            w.op(op, &vec![1.; op.arity().unwrap_or(0)]);
+            let data = w.finish();
+            structural(&data, &[1]);
+            emit("write", &data[8..], &data);
+        }
+    }
+}
+fn blob(a: &mut Vec<u8>, b: &[u8]) {
+    a.extend((b.len() as u32).to_le_bytes());
+    a.extend(b);
+}
+fn seam() {
+    use exact_canvas::seam::*;
+    let mut inputs = vec![
+        r#"{"lists":["RUMyRAEAAAA="],"frame":true,"error":"TypeError: \"x\" é é","notes":[]}"#
+            .to_owned(),
+        r#"{"lists":[],"frame":false,"error":null,"notes":["n"]}"#.to_owned(),
+    ];
+    for error in [
+        "😀",
+        r"\ud83d\ud83d",
+        r"\ud83d\u0001 tail",
+        r"\ud83dA",
+        r"\ud83d\ude00",
+        r"\t\n\r\f\b\\",
+    ] {
+        inputs.push(format!(
+            r#"{{"lists":[],"frame":false,"error":"{error}","notes":[]}}"#
+        ));
+    }
+    for s in [
+        "{}junk",
+        "",
+        "[]",
+        "{",
+        "{ \"frame\":}",
+        "{\"f\":1}",
+        r#"{"error":"\u0"}"#,
+        r#"{"error":"\uXXXX"}"#,
+        r#"{"notes":["a" "b"]}"#,
+        r#"{"notes":["a"],"notes":["b","😀"]}"#,
+        r#"{"lists":["!"]}"#,
+        r#"{"error":"oops"#,
+        r#"{"error":"a\"#,
+        r#"{"frame":false!"#,
+        r#"{"lists":["TQ==","YWI","AAECAw=="],"error":"OK"}"#,
+    ] {
+        inputs.push(s.to_owned());
+    }
+    let mut seed = 75431u32;
+    for _ in 0..40 {
+        seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        inputs.push(format!(
+            r#"{{"error":"\u{:04x}","notes":["{}"]}}"#,
+            seed & 65535,
+            seed
+        ));
+    }
+    for s in inputs {
+        let mut a = vec![];
+        match reply(&s) {
+            Err(e) => {
+                a.push(1);
+                a.extend(e.as_bytes());
+            }
+            Ok(r) => {
+                a.push(0);
+                a.push(r.frame as u8);
+                if let Some(e) = r.error {
+                    blob(&mut a, e.as_bytes())
+                } else {
+                    a.extend(u32::MAX.to_le_bytes());
+                }
+                a.extend((r.lists.len() as u32).to_le_bytes());
+                for list in r.lists {
+                    blob(&mut a, &list);
+                }
+                a.extend((r.notes.len() as u32).to_le_bytes());
+                for note in r.notes {
+                    blob(&mut a, note.as_bytes());
+                }
+            }
+        }
+        emit("reply", s.as_bytes(), &a);
+    }
+    for s in [
+        "", "YWI", "A", "AA", "==", "A=B=C=D", "AAECAw==", "/+/+", "!", "é",
+    ] {
+        let a = base64_decode(s)
+            .map(|b| [vec![0], b].concat())
+            .unwrap_or_else(|e| [vec![1], e.into_bytes()].concat());
+        emit("base64", s.as_bytes(), &a);
+    }
+}
+include!("values.rs");

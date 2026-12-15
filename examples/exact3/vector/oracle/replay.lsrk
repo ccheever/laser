@@ -9,3 +9,10 @@ fn vector_replay_wire(s,want: Slice[u8]) -> bool:
 	let size=vector_try_encode(r: tape.as_slice().take(as_u32(answer>>32)),edit dst: wire.as_mut_slice())
 	if size!=(as_u64(want.len-1)<<32): return false
 	return base_compare(a: wire.as_slice().take(want.len-1),b: want.tail(1))==0
+
+fn vector_replay_seed(s,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,4096]=fixed_new()
+	let n=vector_rewrite(s: s.tail(1),seed: as_u32(s[0]),edit dst: dst.as_mut_slice())
+	if n!=as_i64(want.len): return false
+	return base_compare(a: dst.as_slice().take(want.len),b: want)==0

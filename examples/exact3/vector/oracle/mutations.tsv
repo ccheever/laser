@@ -7,3 +7,6 @@ node-count	u32=256	u32=257
 finite	<0x7f800000	<=0x7f800000
 trailing	c.pos!=s.len	c.pos>s.len
 encoding	v: parent,n: 2	v: 0,n: 2
+sweep	digit==4 and seed==0	digit==3 and seed==0
+relative	seed==1 and lower!=122	seed==0 and lower!=122
+close	seed!=2 or lower!=122	seed!=1 or lower!=122

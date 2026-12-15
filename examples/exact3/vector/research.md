@@ -12,3 +12,16 @@ resident input, alternating optimized implementations, retaining all samples
 and checking output. Report process peak RSS and elapsed time without a
 production parity claim. No host callbacks in this comparison.
 The direct dash test matched 7168 inputs. Lean approved 14 of 14 sites on both widths. Baseline workload is validating one encoded path with dashes. Direct u32_to_f32 failed with pilot=Err("Trap(Unsupported(\"binary operand type mismatch\"))") and both native arms returned false. Explicit widening through f64 fixed it.
+
+## Vector replay
+
+The vendored base text snapshot is identified by its original commit
+in vendor/base/snapshot. It replaces local UTF-8 validation. Its Unicode
+tables increase the Wasm size, and its two tests contribute to the totals.
+The harvest includes only operations listed in evidence.json. Rust test
+helpers run against the stock implementation. No integration claim.
+Harness bring-up failures included `expected item after doc comment`,
+`cannot find struct, variant or union type Row`, `use of undeclared type Dynamic`
+and `requires panic strategy abort`. Trimming at a declaration boundary,
+importing the two types and matching the release panic strategy fixed them.
+The path mutation helper now replays 162 Rust results. The test-only K rewrite walks UTF-8 bytes and locates arc flags even without a separator. All three mutation variants were detected.
