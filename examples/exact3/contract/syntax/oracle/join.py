@@ -125,16 +125,16 @@ print(len(definitions),"unique declarations,",len(calls),"resolved cs_ names")
 (out/"joined.json").write_text(json.dumps([str(p.relative_to(src)) for p in files]))
 print("Joined",len(files),"sources in",", ".join(landed))
 
-# Compiler 2f0700f0 supports an imported record on both targets. Keep
+# Compiler 335a4d45 supports an imported record on both targets. Keep
 # the single-file form for mutation and standalone tests, which cut out
 # individual declarations and need local access to the full schema.
 def graph(code):
     fields = {}
+    types = {}
     def move(match):
         name,body=match.groups()
-        types=re.findall(r'^  \w+: (\w+)',body,re.M)
-        if not types or set(types)-{"u8","u32","u64","i32","i64"}:
-            return match[0]
+        types[name]=set(re.findall(r'^  \w+: (\w+)',body,re.M))
+        assert types[name],name
         fields[name]="pub "+match[0]
         return ""
     # Only the lead's numbered schema can be split this way. Preserve
@@ -144,7 +144,13 @@ def graph(code):
     assert code.count(schema)==1 and fields
     body=code.replace(schema,local)
     tokens=set(re.findall(r'\b\w+\b',re.sub(r'b"(?:[^"\\]|\\.)*"|//[^\n]*','',body)))
-    used=[name for name in fields if name in tokens]
+    # A nested type must be imported from its own defining module too.
+    needed=tokens & fields.keys()
+    while True:
+        extra={t for name in needed for t in types[name] if t in fields}-needed
+        if not extra: break
+        needed.update(extra)
+    used=[name for name in fields if name in needed]
     assert used
     (out/"syntax_fields.lsrk").write_text("\n".join(fields.values()))
     header='from "syntax_fields.lsrk" import '+', '.join(used)+'\n'

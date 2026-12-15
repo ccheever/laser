@@ -1,5 +1,6 @@
 """Use the clock-limit test's original component and delta sequence."""
 from pathlib import Path
+import os
 import json
 import re
 import shutil
@@ -7,6 +8,147 @@ import shutil
 
 def fixtures(rust, work):
     src = rust / "engine/core-plan"
+    work_tests = (src / "src/state_work_tests.rs").read_text()
+    case = work_tests.split("fn property_publication_visits_only_the_changed_binding() {",1)[1]
+    build = case[:case.index("        let plan = compile(&source);")]
+    (work / "publication_case.rs").write_text("{" + build + """
+        let plan=contract::compile(&source).unwrap();
+        run(&plan,0,&[Value::str("after")]);
+    }
+}""")
+    # Keep both pending-failure filters and the live position in their
+    # original order. Integer tokens stand in for the borrowed payloads.
+    original = (Path(os.environ["RUST_TREE"])/"engine/core-plan/src/state/settlement.rs").read_text()
+    def condition(prefix):
+        return original.split(prefix,1)[1].split(" {\n",1)[0].strip()
+    prepare = condition("if reads_changed || !locals")
+    assert prepare==".is_empty() || windows.is_some()"
+    prepare = "reads_changed || !locals"+prepare
+    render = "reads_changed || !outer"+condition("if reads_changed || !outer")
+    page = original.split("page_append: if ",1)[1].split("Some(append::appended)",1)[0].strip().removesuffix("{").strip()
+    page = page.replace("const { DATA && SELECT & crate::PAGINATED != 0 }", "(data && select & exact_core_plan::PAGINATED != 0)").replace("self.plan.resource_pages","pages")
+    member = condition("member_questions: if ").replace("DATA","data")
+    (work / "region_reference.rs").write_text("""
+fn gate(select:u32,data:bool,reads_changed:bool,local:bool,available:bool,page:bool,ask:bool) -> u32 {
+    let locals=&[();1][..local as usize];
+    let windows=(select & exact_core_plan::WINDOWS != 0 && available).then_some(());
+    let pages=&[();1][..page as usize];
+    let questions=&[();1][..ask as usize];
+    if """ + prepare + """ {
+        1 + 2 * (""" + page + """) as u32 + 4 * (""" + member + """) as u32
+    } else {0}
+}
+fn render(reads_changed:bool,written:bool,rows:bool,program:bool) -> u32 {
+    let outer=&[();1][..written as usize];
+    if """ + render + """ {
+        match (rows.then_some(()),program.then_some(())) { (Some(_),Some(_))=>1,_=>2 }
+    } else {0}
+}
+""")
+    # Retain short circuiting and count the query into the real turn.
+    # The independent oracle uses a Cell in place of that callback.
+    timer = original.split("let timer_updates = if ",1)[1].split("\n            {",1)[0]
+    timer = timer.replace("const { SELECT & crate::TIMERS != 0 }","(select & exact_core_plan::TIMERS != 0)")
+    work_gate = original.split("let work = if ",1)[1].split(" {\n",1)[0].replace("DATA", "data")
+    styles = original.split("let needs_pane_styles = ",1)[1].split(";",1)[0].replace("self.plan.","plan.")
+    effects = original.split("let effects = ",1)[1].split(".then(",1)[0].strip()
+    (work / "effects_reference.rs").write_text("""
+struct State {
+    timers: Vec<()>,
+    split_saved_styles: Styles,
+}
+struct Styles {
+    modal_bounds: Vec<()>,
+    saved: Vec<()>,
+    overwritten: bool,
+}
+impl Styles {
+    fn any_saved_pane_overwritten(&self, turn:&std::cell::Cell<u64>) -> bool {
+        turn.set(turn.get()+1);
+        self.overwritten
+    }
+}
+struct SplitPlan { route_splits: Vec<()> }
+fn reference(select:u32, data:bool, input:&[u64]) -> (u64,u64,u64,u64) {
+    let count = |n:usize| vec![();input[n] as usize];
+    let flag = |n:usize| (input[n]!=0).then_some(());
+    let state = State { timers:count(0), split_saved_styles:Styles {
+        modal_bounds: count(6), saved: count(7), overwritten: input[8]!=0,
+    }};
+    let questions=count(1);
+    let mutation_changes=flag(2);
+    let plan=SplitPlan { route_splits:count(3) };
+    let staged_router=flag(4);
+    let demands=count(5);
+    let commands=count(9);
+    let timer_updates=count(10);
+    let live_times=flag(11);
+    let turn=&std::cell::Cell::new(0);
+    let gate="""+timer+""";
+    let skip="""+work_gate+""";
+    let apply="""+styles+""";
+    let allocate="""+effects+""";
+    (gate as u64+2*(!skip) as u64, turn.get(), apply as u64, allocate as u64)
+}
+""")
+    filters = original.split("                let owed = data\n")[1:]
+    assert len(filters)==2
+    resources, members = [block[:block.index("});")+3].replace(".pending_failures()", "")
+                          .replace("crate::WorkTarget", "WorkTarget") for block in filters]
+    page = original[original.index("                    if SELECT & crate::PAGINATED", original.index("owed.chain(live)")):]
+    page = page[:page.index("let mut scope")].replace("crate::PAGINATED", "PAGINATED").replace(
+        "self\n                            .plan","plan").replace("SELECT","select")
+    (work / "reply_order.rs").write_text("""
+fn reference(plan:&Plan, select:u32, input:&[(WorkTarget,u64,usize)], has:bool) -> Vec<u64> {
+    let (data, tail)=input.split_at(input.len()-has as usize);
+    let mut result=Vec::new();
+    let owed = data
+""" + resources + """
+    let live=tail.first().and_then(|&(target,_,pos)|match target {
+        WorkTarget::Resource(r)=>Some((r,Err::<(),usize>(pos),true)),
+        _=>None,
+    });
+    for (resource, answer, is_live) in owed.chain(live) {
+        let kind:u64 =
+""" + page + """
+            3
+        } else if is_live { 2 } else { 1 };
+        result.push((kind<<32) | answer.unwrap_err() as u64);
+    }
+    let owed = data
+""" + members + """
+    let member_reply=tail.first().and_then(|&(target,_,pos)|match target {
+        WorkTarget::Member{family,id}=>Some((family,id,Err::<(),usize>(pos))),
+        _=>None,
+    });
+    for (_,_,answer) in owed.chain(member_reply) {
+        result.push((4<<32)|answer.unwrap_err() as u64);
+    }
+    result
+}
+""")
+    shutil.copy(Path(__file__).with_name("adapter") / "answer_pages.rs",work)
+    route_input=(src/"src/tests.rs").read_text().split('let route_src = r#"',1)[1].split('"#;',1)[0]
+    (work / "urls.contract").write_text(route_input)
+    shutil.copy(Path(__file__).resolve().parents[2] / "vendor/engine/core-route/oracle/adapter/wire.rs", work)
+    settle=(src/"src/state/settlement.rs").read_text()
+    if "port::window_url" in settle:
+        (work / "url_reference.rs").write_text("""
+{
+    if !exact_core_plan::Session::cp_window_check(plan, routes, name, &mut commands[0].1, reset, guards)? {
+        commands.clear();
+    }
+}
+""")
+    else:
+        start=settle.index("            if let Some(routes) = state.routes.as_ref()",settle.index("// Pre-commit"))
+        validation=settle[start:settle.index("            let clock =",start)].replace("state.routes.as_ref()", "routes")
+        start=settle.index('            if did_reset && !self.plan.route_guards.is_empty() {\n                commands.retain')
+        filtering=settle[start:settle.index("            turn_did_reset =",start)].replace("did_reset && !self.plan.route_guards.is_empty()", "reset && guards")
+        (work / "url_reference.rs").write_text("{\n"+validation+filtering+"}\n")
+    link = (rust / "engine/core-link/tests/components.rs").read_text()
+    framed = link.split("fn slice_b_framed_components_execute_natively_and_match_inline_parity()", 1)[1]
+    (work / "forward.contract").write_text(framed.split('let app_src = r#"', 1)[1].split('"#;', 1)[0])
     clock = (src / "tests/state.rs").read_text().split("fn the_clock_limit_holds_with_and_without_state()",1)[1]
     declared, = re.findall(r'("component App(?:\\.|[^"\\])*")', clock)
     (work / "state.contract").write_text(json.loads(declared))
@@ -44,7 +186,6 @@ def fixtures(rust, work):
     (work / "chain.rs").write_text(chain + "\n")
     # Exercise the actual guard prefix independently of the lowered
     # evaluator. Even in the overlay, take this oracle from the pin.
-    import os
     # Extract the pinned disposition policy without constructing an
     # artificial ticket or modifying the product's private interface.
     settlement = (Path(os.environ["RUST_TREE"]) / "engine/core-plan/src/state/settlement.rs").read_text()
@@ -414,9 +555,11 @@ fn after_guard(body:&[u8], router_slot_idx:Option<u32>, hold_slot_idx:Option<u32
 }
 """
     (work / "setting_test.rs").write_text(settings)
-    for name in ["harvest.rs", "queues.rs", "turns.rs", "live.rs", "site.rs", "canonical.rs", "components.rs", "visits.rs", "order.rs", "parameters.rs", "pages.rs", "gates.rs", "intents.rs", "reads.rs", "settings.rs", "viewport_cases.rs", "viewport.rs", "mount.rs", "boot_order.rs", "parent.rs", "marked.rs"]:
+    for name in ["harvest.rs", "queues.rs", "turns.rs", "live.rs", "site.rs", "canonical.rs", "components.rs", "visits.rs", "order.rs", "parameters.rs", "pages.rs", "gates.rs", "intents.rs", "reads.rs", "settings.rs", "viewport_cases.rs", "viewport.rs", "mount.rs", "boot_order.rs", "parent.rs", "marked.rs", "forward_cases.rs", "changes.rs", "urls.rs", "answers.rs", "effects.rs","agenda.rs","region_work.rs","values.rs"]:
         shutil.copy(Path(__file__).with_name(name), work)
     shutil.copy(Path(__file__).with_name("adapter") / "params.rs", work)
+    shutil.copy(Path(__file__).with_name("adapter") / "forward.rs", work)
+    shutil.copy(Path(__file__).with_name("adapter") / "written.rs", work)
     shutil.copy(Path(__file__).with_name("adapter") / "number_pages.rs", work)
     shutil.copy(Path(__file__).with_name("adapter") / "window.rs", work)
 
@@ -455,6 +598,8 @@ def generated(run, rust, work):
     scan += code[code.index("#[derive(Clone, Copy, Debug)]\npub(crate) enum Value"):code.index("/// Rank settled roots")]
     (work / "scan.rs").write_text(scan)
     shutil.copy(Path(__file__).with_name("generate.rs"), work)
+    for name in ("action_generate.rs", "command_generate.rs", "call_generate.rs"):
+        shutil.copy(Path(__file__).with_name(name), work)
     run(2, "rustc", "--edition=2024", "-Copt-level=2", *flags, work / "generate.rs",
         "-L", work / "abi", "-lstatic=session", "-o", work / "generate", cwd=rust)
     return list(map(int, run(2, "./generate").split()))

@@ -1,0 +1,328 @@
+file	line	class	was	became	result	seconds	source
+definition.lsrk	6	1	or	and	refused	1	if info.len<5 or words.len<6 or ends.len<paths.len: return 0xffffffffffffffff
+definition.lsrk	6	1	<	<=	refused	1	if info.len<5 or words.len<6 or ends.len<paths.len: return 0xffffffffffffffff
+definition.lsrk	6	1	info.len<5 or words.len<6 or ends.len<paths.len	false	refused	1	if info.len<5 or words.len<6 or ends.len<paths.len: return 0xffffffffffffffff
+definition.lsrk	6	1	<	<=	refused	1	if info.len<5 or words.len<6 or ends.len<paths.len: return 0xffffffffffffffff
+definition.lsrk	6	1	info.len<5 or words.len<6 or ends.len<paths.len	true	refused	1	if info.len<5 or words.len<6 or ends.len<paths.len: return 0xffffffffffffffff
+definition.lsrk	6	1	or	and	refused	1	if info.len<5 or words.len<6 or ends.len<paths.len: return 0xffffffffffffffff
+definition.lsrk	6	1	<	<=	refused	1	if info.len<5 or words.len<6 or ends.len<paths.len: return 0xffffffffffffffff
+definition.lsrk	6	3	5	6	refused	1	if info.len<5 or words.len<6 or ends.len<paths.len: return 0xffffffffffffffff
+definition.lsrk	6	3	6	7	refused	1	if info.len<5 or words.len<6 or ends.len<paths.len: return 0xffffffffffffffff
+definition.lsrk	6	3	5	4	refused	1	if info.len<5 or words.len<6 or ends.len<paths.len: return 0xffffffffffffffff
+definition.lsrk	6	3	0xffffffffffffffff	0xfffffffffffffffe	refused	1	if info.len<5 or words.len<6 or ends.len<paths.len: return 0xffffffffffffffff
+definition.lsrk	6	3	6	5	refused	1	if info.len<5 or words.len<6 or ends.len<paths.len: return 0xffffffffffffffff
+definition.lsrk	6	3	0xffffffffffffffff	0x10000000000000000	refused	0	if info.len<5 or words.len<6 or ends.len<paths.len: return 0xffffffffffffffff
+definition.lsrk	7	3	0	1	refused	1	let flags=info[0]
+definition.lsrk	8	2	&	|	refused	1	let gate=lo_units_gate(setting: as_u32(flags&3))
+definition.lsrk	8	3	3	4	refused	1	let gate=lo_units_gate(setting: as_u32(flags&3))
+definition.lsrk	8	3	3	2	SURVIVED	1	let gate=lo_units_gate(setting: as_u32(flags&3))
+definition.lsrk	9	1	not lo_units_definition_readings(flags:, measured: info[2], readings:)	true	refused	1	if not lo_units_definition_readings(flags:, measured: info[2], readings:): return 1
+definition.lsrk	9	1	not	(removed)	refused	1	if not lo_units_definition_readings(flags:, measured: info[2], readings:): return 1
+definition.lsrk	9	1	not lo_units_definition_readings(flags:, measured: info[2], readings:)	false	refused	1	if not lo_units_definition_readings(flags:, measured: info[2], readings:): return 1
+definition.lsrk	9	3	1	2	refused	1	if not lo_units_definition_readings(flags:, measured: info[2], readings:): return 1
+definition.lsrk	9	3	2	1	refused	1	if not lo_units_definition_readings(flags:, measured: info[2], readings:): return 1
+definition.lsrk	9	3	1	0	refused	1	if not lo_units_definition_readings(flags:, measured: info[2], readings:): return 1
+definition.lsrk	9	3	2	3	refused	1	if not lo_units_definition_readings(flags:, measured: info[2], readings:): return 1
+definition.lsrk	10	1	<	<=	refused	0	for i in 0..<paths.len:
+definition.lsrk	12	2	>>	<<	refused	1	let end=lo_units_path_end(path: text.tail(as_u32(key>>32)).take(as_u32(key)))
+definition.lsrk	12	3	32	31	refused	1	let end=lo_units_path_end(path: text.tail(as_u32(key>>32)).take(as_u32(key)))
+definition.lsrk	12	3	32	33	refused	1	let end=lo_units_path_end(path: text.tail(as_u32(key>>32)).take(as_u32(key)))
+definition.lsrk	13	1	end==0	true	refused	1	if end==0: return ((as_u64(i)+1)<<32)|2
+definition.lsrk	13	1	end==0	false	refused	1	if end==0: return ((as_u64(i)+1)<<32)|2
+definition.lsrk	13	1	==	!=	refused	1	if end==0: return ((as_u64(i)+1)<<32)|2
+definition.lsrk	13	2	+	-	refused	1	if end==0: return ((as_u64(i)+1)<<32)|2
+definition.lsrk	13	2	|	&	refused	1	if end==0: return ((as_u64(i)+1)<<32)|2
+definition.lsrk	13	2	<<	>>	refused	1	if end==0: return ((as_u64(i)+1)<<32)|2
+definition.lsrk	13	3	32	31	refused	1	if end==0: return ((as_u64(i)+1)<<32)|2
+definition.lsrk	13	3	0	1	refused	1	if end==0: return ((as_u64(i)+1)<<32)|2
+definition.lsrk	13	3	1	2	refused	1	if end==0: return ((as_u64(i)+1)<<32)|2
+definition.lsrk	13	3	2	3	refused	1	if end==0: return ((as_u64(i)+1)<<32)|2
+definition.lsrk	13	3	1	0	refused	1	if end==0: return ((as_u64(i)+1)<<32)|2
+definition.lsrk	13	3	2	1	refused	1	if end==0: return ((as_u64(i)+1)<<32)|2
+definition.lsrk	13	3	32	33	refused	1	if end==0: return ((as_u64(i)+1)<<32)|2
+definition.lsrk	15	3	0xffffffffffffffff	0x10000000000000000	refused	0	let absent: u64=0xffffffffffffffff
+definition.lsrk	15	3	0xffffffffffffffff	0xfffffffffffffffe	refused	1	let absent: u64=0xffffffffffffffff
+definition.lsrk	16	1	!=	==	refused	1	let prepare=(flags&32768)!=0
+definition.lsrk	16	2	&	|	refused	1	let prepare=(flags&32768)!=0
+definition.lsrk	16	3	32768	32769	refused	1	let prepare=(flags&32768)!=0
+definition.lsrk	16	3	0	1	refused	1	let prepare=(flags&32768)!=0
+definition.lsrk	16	3	32768	32767	refused	1	let prepare=(flags&32768)!=0
+definition.lsrk	17	1	!=	==	refused	1	let builds=(flags&65536)!=0
+definition.lsrk	17	2	&	|	refused	1	let builds=(flags&65536)!=0
+definition.lsrk	17	3	65536	65537	refused	1	let builds=(flags&65536)!=0
+definition.lsrk	17	3	0	1	refused	1	let builds=(flags&65536)!=0
+definition.lsrk	17	3	65536	65535	refused	1	let builds=(flags&65536)!=0
+definition.lsrk	18	1	!=	==	refused	1	let build_prepare=words[2]!=absent
+definition.lsrk	18	3	2	3	refused	1	let build_prepare=words[2]!=absent
+definition.lsrk	18	3	2	1	refused	1	let build_prepare=words[2]!=absent
+definition.lsrk	19	1	words[1]!=absent	false	refused	1	if words[1]!=absent:
+definition.lsrk	19	1	!=	==	refused	1	if words[1]!=absent:
+definition.lsrk	19	1	words[1]!=absent	true	refused	1	if words[1]!=absent:
+definition.lsrk	19	3	1	0	refused	1	if words[1]!=absent:
+definition.lsrk	19	3	1	2	refused	1	if words[1]!=absent:
+definition.lsrk	20	2	>>	<<	refused	1	let tool=text.tail(as_u32(words[1]>>32)).take(as_u32(words[1]))
+definition.lsrk	20	3	32	31	refused	1	let tool=text.tail(as_u32(words[1]>>32)).take(as_u32(words[1]))
+definition.lsrk	20	3	1	2	refused	1	let tool=text.tail(as_u32(words[1]>>32)).take(as_u32(words[1]))
+definition.lsrk	20	3	1	0	refused	1	let tool=text.tail(as_u32(words[1]>>32)).take(as_u32(words[1]))
+definition.lsrk	20	3	32	33	refused	1	let tool=text.tail(as_u32(words[1]>>32)).take(as_u32(words[1]))
+definition.lsrk	20	3	1	0	refused	1	let tool=text.tail(as_u32(words[1]>>32)).take(as_u32(words[1]))
+definition.lsrk	20	3	1	2	refused	1	let tool=text.tail(as_u32(words[1]>>32)).take(as_u32(words[1]))
+definition.lsrk	21	1	not	(removed)	refused	1	if not lo_units_prefix(text: tool, word: b"cargo build "): return 3
+definition.lsrk	21	1	not lo_units_prefix(text: tool, word: b"cargo build ")	false	refused	1	if not lo_units_prefix(text: tool, word: b"cargo build "): return 3
+definition.lsrk	21	1	not lo_units_prefix(text: tool, word: b"cargo build ")	true	refused	1	if not lo_units_prefix(text: tool, word: b"cargo build "): return 3
+definition.lsrk	21	3	3	2	refused	1	if not lo_units_prefix(text: tool, word: b"cargo build "): return 3
+definition.lsrk	21	3	3	4	refused	1	if not lo_units_prefix(text: tool, word: b"cargo build "): return 3
+definition.lsrk	22	1	or	and	refused	1	if (flags&8192)==0 or build_prepare or gate: return 3
+definition.lsrk	22	1	(flags&8192)==0 or build_prepare or gate	true	refused	1	if (flags&8192)==0 or build_prepare or gate: return 3
+definition.lsrk	22	1	or	and	refused	1	if (flags&8192)==0 or build_prepare or gate: return 3
+definition.lsrk	22	1	==	!=	refused	1	if (flags&8192)==0 or build_prepare or gate: return 3
+definition.lsrk	22	1	(flags&8192)==0 or build_prepare or gate	false	refused	1	if (flags&8192)==0 or build_prepare or gate: return 3
+definition.lsrk	22	2	&	|	refused	1	if (flags&8192)==0 or build_prepare or gate: return 3
+definition.lsrk	22	3	3	4	refused	1	if (flags&8192)==0 or build_prepare or gate: return 3
+definition.lsrk	22	3	0	1	refused	1	if (flags&8192)==0 or build_prepare or gate: return 3
+definition.lsrk	22	3	8192	8191	refused	1	if (flags&8192)==0 or build_prepare or gate: return 3
+definition.lsrk	22	3	8192	8193	refused	1	if (flags&8192)==0 or build_prepare or gate: return 3
+definition.lsrk	22	3	3	2	refused	1	if (flags&8192)==0 or build_prepare or gate: return 3
+definition.lsrk	23	1	not builds and (flags&4096)==0	true	refused	1	if not builds and (flags&4096)==0: return 3
+definition.lsrk	23	1	and	or	refused	1	if not builds and (flags&4096)==0: return 3
+definition.lsrk	23	1	==	!=	refused	1	if not builds and (flags&4096)==0: return 3
+definition.lsrk	23	1	not builds and (flags&4096)==0	false	refused	1	if not builds and (flags&4096)==0: return 3
+definition.lsrk	23	1	not	(removed)	refused	1	if not builds and (flags&4096)==0: return 3
+definition.lsrk	23	2	&	|	refused	1	if not builds and (flags&4096)==0: return 3
+definition.lsrk	23	3	3	2	refused	1	if not builds and (flags&4096)==0: return 3
+definition.lsrk	23	3	0	1	refused	1	if not builds and (flags&4096)==0: return 3
+definition.lsrk	23	3	3	4	refused	1	if not builds and (flags&4096)==0: return 3
+definition.lsrk	23	3	4096	4095	refused	1	if not builds and (flags&4096)==0: return 3
+definition.lsrk	23	3	4096	4097	refused	1	if not builds and (flags&4096)==0: return 3
+definition.lsrk	24	1	and	or	refused	1	if prepare and build_prepare: return 4
+definition.lsrk	24	1	prepare and build_prepare	false	refused	1	if prepare and build_prepare: return 4
+definition.lsrk	24	1	prepare and build_prepare	true	refused	1	if prepare and build_prepare: return 4
+definition.lsrk	24	3	4	5	refused	1	if prepare and build_prepare: return 4
+definition.lsrk	24	3	4	3	refused	1	if prepare and build_prepare: return 4
+definition.lsrk	25	1	!=	==	refused	1	if (flags&256)!=0 and (info[3]==0 or info[3]>=0x7ff0000000000000): return 5
+definition.lsrk	25	1	(flags&256)!=0 and (info[3]==0 or info[3]>=0x7ff0000000000000)	true	refused	1	if (flags&256)!=0 and (info[3]==0 or info[3]>=0x7ff0000000000000): return 5
+definition.lsrk	25	1	and	or	refused	1	if (flags&256)!=0 and (info[3]==0 or info[3]>=0x7ff0000000000000): return 5
+definition.lsrk	25	1	or	and	refused	1	if (flags&256)!=0 and (info[3]==0 or info[3]>=0x7ff0000000000000): return 5
+definition.lsrk	25	1	(flags&256)!=0 and (info[3]==0 or info[3]>=0x7ff0000000000000)	false	refused	1	if (flags&256)!=0 and (info[3]==0 or info[3]>=0x7ff0000000000000): return 5
+definition.lsrk	25	1	>=	>	refused	1	if (flags&256)!=0 and (info[3]==0 or info[3]>=0x7ff0000000000000): return 5
+definition.lsrk	25	1	==	!=	refused	1	if (flags&256)!=0 and (info[3]==0 or info[3]>=0x7ff0000000000000): return 5
+definition.lsrk	25	2	&	|	refused	1	if (flags&256)!=0 and (info[3]==0 or info[3]>=0x7ff0000000000000): return 5
+definition.lsrk	25	3	3	2	refused	1	if (flags&256)!=0 and (info[3]==0 or info[3]>=0x7ff0000000000000): return 5
+definition.lsrk	25	3	0	1	refused	1	if (flags&256)!=0 and (info[3]==0 or info[3]>=0x7ff0000000000000): return 5
+definition.lsrk	25	3	0	1	refused	1	if (flags&256)!=0 and (info[3]==0 or info[3]>=0x7ff0000000000000): return 5
+definition.lsrk	25	3	0x7ff0000000000000	0x7ff0000000000001	refused	1	if (flags&256)!=0 and (info[3]==0 or info[3]>=0x7ff0000000000000): return 5
+definition.lsrk	25	3	3	4	refused	1	if (flags&256)!=0 and (info[3]==0 or info[3]>=0x7ff0000000000000): return 5
+definition.lsrk	25	3	256	255	refused	1	if (flags&256)!=0 and (info[3]==0 or info[3]>=0x7ff0000000000000): return 5
+definition.lsrk	25	3	3	2	refused	1	if (flags&256)!=0 and (info[3]==0 or info[3]>=0x7ff0000000000000): return 5
+definition.lsrk	25	3	256	257	refused	1	if (flags&256)!=0 and (info[3]==0 or info[3]>=0x7ff0000000000000): return 5
+definition.lsrk	25	3	3	4	refused	1	if (flags&256)!=0 and (info[3]==0 or info[3]>=0x7ff0000000000000): return 5
+definition.lsrk	25	3	5	6	refused	1	if (flags&256)!=0 and (info[3]==0 or info[3]>=0x7ff0000000000000): return 5
+definition.lsrk	25	3	0x7ff0000000000000	0x7fefffffffffffff	refused	1	if (flags&256)!=0 and (info[3]==0 or info[3]>=0x7ff0000000000000): return 5
+definition.lsrk	25	3	5	4	refused	1	if (flags&256)!=0 and (info[3]==0 or info[3]>=0x7ff0000000000000): return 5
+definition.lsrk	26	1	build_prepare	true	refused	1	if build_prepare:
+definition.lsrk	26	1	build_prepare	false	refused	1	if build_prepare:
+definition.lsrk	27	1	lo_units_definition_blank(key: words[2], text:) or not builds or gate	true	refused	1	if lo_units_definition_blank(key: words[2], text:) or not builds or gate: return 6
+definition.lsrk	27	1	not	(removed)	refused	1	if lo_units_definition_blank(key: words[2], text:) or not builds or gate: return 6
+definition.lsrk	27	1	lo_units_definition_blank(key: words[2], text:) or not builds or gate	false	refused	1	if lo_units_definition_blank(key: words[2], text:) or not builds or gate: return 6
+definition.lsrk	27	1	or	and	refused	1	if lo_units_definition_blank(key: words[2], text:) or not builds or gate: return 6
+definition.lsrk	27	1	or	and	refused	1	if lo_units_definition_blank(key: words[2], text:) or not builds or gate: return 6
+definition.lsrk	27	3	2	1	refused	1	if lo_units_definition_blank(key: words[2], text:) or not builds or gate: return 6
+definition.lsrk	27	3	2	3	refused	1	if lo_units_definition_blank(key: words[2], text:) or not builds or gate: return 6
+definition.lsrk	27	3	6	5	refused	1	if lo_units_definition_blank(key: words[2], text:) or not builds or gate: return 6
+definition.lsrk	27	3	6	7	refused	1	if lo_units_definition_blank(key: words[2], text:) or not builds or gate: return 6
+definition.lsrk	28	1	==	!=	refused	1	if (flags&16)!=0 and (gate or prepare or (flags&16384)==0): return 7
+definition.lsrk	28	1	or	and	refused	1	if (flags&16)!=0 and (gate or prepare or (flags&16384)==0): return 7
+definition.lsrk	28	1	(flags&16)!=0 and (gate or prepare or (flags&16384)==0)	false	refused	1	if (flags&16)!=0 and (gate or prepare or (flags&16384)==0): return 7
+definition.lsrk	28	1	(flags&16)!=0 and (gate or prepare or (flags&16384)==0)	true	refused	1	if (flags&16)!=0 and (gate or prepare or (flags&16384)==0): return 7
+definition.lsrk	28	1	or	and	refused	1	if (flags&16)!=0 and (gate or prepare or (flags&16384)==0): return 7
+definition.lsrk	28	1	!=	==	refused	1	if (flags&16)!=0 and (gate or prepare or (flags&16384)==0): return 7
+definition.lsrk	28	1	and	or	refused	1	if (flags&16)!=0 and (gate or prepare or (flags&16384)==0): return 7
+definition.lsrk	28	2	&	|	refused	1	if (flags&16)!=0 and (gate or prepare or (flags&16384)==0): return 7
+definition.lsrk	28	2	&	|	refused	1	if (flags&16)!=0 and (gate or prepare or (flags&16384)==0): return 7
+definition.lsrk	28	3	16	17	refused	1	if (flags&16)!=0 and (gate or prepare or (flags&16384)==0): return 7
+definition.lsrk	28	3	7	8	refused	1	if (flags&16)!=0 and (gate or prepare or (flags&16384)==0): return 7
+definition.lsrk	28	3	7	6	refused	1	if (flags&16)!=0 and (gate or prepare or (flags&16384)==0): return 7
+definition.lsrk	28	3	0	1	refused	1	if (flags&16)!=0 and (gate or prepare or (flags&16384)==0): return 7
+definition.lsrk	28	3	16384	16385	refused	1	if (flags&16)!=0 and (gate or prepare or (flags&16384)==0): return 7
+definition.lsrk	28	3	0	1	refused	1	if (flags&16)!=0 and (gate or prepare or (flags&16384)==0): return 7
+definition.lsrk	28	3	16384	16383	refused	1	if (flags&16)!=0 and (gate or prepare or (flags&16384)==0): return 7
+definition.lsrk	28	3	16	15	refused	1	if (flags&16)!=0 and (gate or prepare or (flags&16384)==0): return 7
+definition.lsrk	29	1	(flags&2048)!=0	true	refused	1	if (flags&2048)!=0:
+definition.lsrk	29	1	!=	==	refused	1	if (flags&2048)!=0:
+definition.lsrk	29	1	(flags&2048)!=0	false	refused	1	if (flags&2048)!=0:
+definition.lsrk	29	2	&	|	refused	1	if (flags&2048)!=0:
+definition.lsrk	29	3	2048	2049	refused	1	if (flags&2048)!=0:
+definition.lsrk	29	3	0	1	refused	1	if (flags&2048)!=0:
+definition.lsrk	29	3	2048	2047	refused	1	if (flags&2048)!=0:
+definition.lsrk	30	2	>>	<<	refused	1	let check=text.tail(as_u32(words[0]>>32)).take(as_u32(words[0]))
+definition.lsrk	30	3	0	1	refused	1	let check=text.tail(as_u32(words[0]>>32)).take(as_u32(words[0]))
+definition.lsrk	30	3	0	1	refused	1	let check=text.tail(as_u32(words[0]>>32)).take(as_u32(words[0]))
+definition.lsrk	30	3	32	31	refused	1	let check=text.tail(as_u32(words[0]>>32)).take(as_u32(words[0]))
+definition.lsrk	30	3	32	33	refused	1	let check=text.tail(as_u32(words[0]>>32)).take(as_u32(words[0]))
+definition.lsrk	31	1	or	and	refused	1	if gate or not lo_units_equal(text: check, word: b"cargo fmt --all -- --check"): return 8
+definition.lsrk	31	1	gate or not lo_units_equal(text: check, word: b"cargo fmt --all -- --check")	true	refused	1	if gate or not lo_units_equal(text: check, word: b"cargo fmt --all -- --check"): return 8
+definition.lsrk	31	1	gate or not lo_units_equal(text: check, word: b"cargo fmt --all -- --check")	false	refused	1	if gate or not lo_units_equal(text: check, word: b"cargo fmt --all -- --check"): return 8
+definition.lsrk	31	1	not	(removed)	refused	1	if gate or not lo_units_equal(text: check, word: b"cargo fmt --all -- --check"): return 8
+definition.lsrk	31	3	8	9	refused	1	if gate or not lo_units_equal(text: check, word: b"cargo fmt --all -- --check"): return 8
+definition.lsrk	31	3	8	7	refused	1	if gate or not lo_units_equal(text: check, word: b"cargo fmt --all -- --check"): return 8
+definition.lsrk	32	1	<	<=	refused	0	for i in 0..<exclusive.len:
+definition.lsrk	33	1	lo_units_definition_blank(key: exclusive[i], text:)	false	refused	1	if lo_units_definition_blank(key: exclusive[i], text:): return 9
+definition.lsrk	33	1	lo_units_definition_blank(key: exclusive[i], text:)	true	refused	1	if lo_units_definition_blank(key: exclusive[i], text:): return 9
+definition.lsrk	33	3	9	10	refused	1	if lo_units_definition_blank(key: exclusive[i], text:): return 9
+definition.lsrk	33	3	9	8	refused	1	if lo_units_definition_blank(key: exclusive[i], text:): return 9
+definition.lsrk	34	1	lo_units_definition_blank(key: words[0], text:)	false	refused	1	if lo_units_definition_blank(key: words[0], text:): return 10
+definition.lsrk	34	1	lo_units_definition_blank(key: words[0], text:)	true	refused	1	if lo_units_definition_blank(key: words[0], text:): return 10
+definition.lsrk	34	3	10	9	refused	1	if lo_units_definition_blank(key: words[0], text:): return 10
+definition.lsrk	34	3	0	1	refused	1	if lo_units_definition_blank(key: words[0], text:): return 10
+definition.lsrk	34	3	10	11	refused	1	if lo_units_definition_blank(key: words[0], text:): return 10
+definition.lsrk	35	1	gate	true	refused	1	if gate:
+definition.lsrk	35	1	gate	false	refused	1	if gate:
+definition.lsrk	36	1	(flags&4)==0	false	refused	1	if (flags&4)==0:
+definition.lsrk	36	1	==	!=	refused	1	if (flags&4)==0:
+definition.lsrk	36	1	(flags&4)==0	true	refused	1	if (flags&4)==0:
+definition.lsrk	36	2	&	|	refused	1	if (flags&4)==0:
+definition.lsrk	36	3	4	3	refused	1	if (flags&4)==0:
+definition.lsrk	36	3	0	1	refused	1	if (flags&4)==0:
+definition.lsrk	36	3	4	5	SURVIVED	1	if (flags&4)==0:
+definition.lsrk	37	1	==	!=	refused	1	if (flags&512)==0 or info[1]==0 or info[1]>60000: return 11
+definition.lsrk	37	1	==	!=	refused	1	if (flags&512)==0 or info[1]==0 or info[1]>60000: return 11
+definition.lsrk	37	1	>	>=	refused	1	if (flags&512)==0 or info[1]==0 or info[1]>60000: return 11
+definition.lsrk	37	1	(flags&512)==0 or info[1]==0 or info[1]>60000	false	refused	1	if (flags&512)==0 or info[1]==0 or info[1]>60000: return 11
+definition.lsrk	37	1	or	and	refused	1	if (flags&512)==0 or info[1]==0 or info[1]>60000: return 11
+definition.lsrk	37	1	or	and	refused	1	if (flags&512)==0 or info[1]==0 or info[1]>60000: return 11
+definition.lsrk	37	1	(flags&512)==0 or info[1]==0 or info[1]>60000	true	refused	1	if (flags&512)==0 or info[1]==0 or info[1]>60000: return 11
+definition.lsrk	37	2	&	|	SURVIVED	1	if (flags&512)==0 or info[1]==0 or info[1]>60000: return 11
+definition.lsrk	37	3	60000	60001	refused	1	if (flags&512)==0 or info[1]==0 or info[1]>60000: return 11
+definition.lsrk	37	3	512	511	SURVIVED	1	if (flags&512)==0 or info[1]==0 or info[1]>60000: return 11
+definition.lsrk	37	3	60000	59999	refused	1	if (flags&512)==0 or info[1]==0 or info[1]>60000: return 11
+definition.lsrk	37	3	1	0	refused	1	if (flags&512)==0 or info[1]==0 or info[1]>60000: return 11
+definition.lsrk	37	3	0	1	refused	1	if (flags&512)==0 or info[1]==0 or info[1]>60000: return 11
+definition.lsrk	37	3	1	2	refused	1	if (flags&512)==0 or info[1]==0 or info[1]>60000: return 11
+definition.lsrk	37	3	0	1	SURVIVED	1	if (flags&512)==0 or info[1]==0 or info[1]>60000: return 11
+definition.lsrk	37	3	11	12	refused	1	if (flags&512)==0 or info[1]==0 or info[1]>60000: return 11
+definition.lsrk	37	3	512	513	SURVIVED	1	if (flags&512)==0 or info[1]==0 or info[1]>60000: return 11
+definition.lsrk	37	3	1	0	refused	1	if (flags&512)==0 or info[1]==0 or info[1]>60000: return 11
+definition.lsrk	37	3	11	10	refused	1	if (flags&512)==0 or info[1]==0 or info[1]>60000: return 11
+definition.lsrk	37	3	1	2	refused	1	if (flags&512)==0 or info[1]==0 or info[1]>60000: return 11
+definition.lsrk	38	1	(flags&1024)==0	false	refused	1	if (flags&1024)==0: return 12
+definition.lsrk	38	1	==	!=	refused	1	if (flags&1024)==0: return 12
+definition.lsrk	38	1	(flags&1024)==0	true	refused	1	if (flags&1024)==0: return 12
+definition.lsrk	38	2	&	|	refused	1	if (flags&1024)==0: return 12
+definition.lsrk	38	3	0	1	refused	1	if (flags&1024)==0: return 12
+definition.lsrk	38	3	1024	1023	refused	1	if (flags&1024)==0: return 12
+definition.lsrk	38	3	12	11	refused	1	if (flags&1024)==0: return 12
+definition.lsrk	38	3	12	13	refused	1	if (flags&1024)==0: return 12
+definition.lsrk	38	3	1024	1025	SURVIVED	1	if (flags&1024)==0: return 12
+definition.lsrk	39	1	!=	==	refused	1	if (flags&8)!=0 or (flags&128)!=0: return 13
+definition.lsrk	39	1	!=	==	refused	1	if (flags&8)!=0 or (flags&128)!=0: return 13
+definition.lsrk	39	1	(flags&8)!=0 or (flags&128)!=0	false	refused	1	if (flags&8)!=0 or (flags&128)!=0: return 13
+definition.lsrk	39	1	(flags&8)!=0 or (flags&128)!=0	true	refused	1	if (flags&8)!=0 or (flags&128)!=0: return 13
+definition.lsrk	39	1	or	and	refused	1	if (flags&8)!=0 or (flags&128)!=0: return 13
+definition.lsrk	39	2	&	|	refused	1	if (flags&8)!=0 or (flags&128)!=0: return 13
+definition.lsrk	39	2	&	|	refused	1	if (flags&8)!=0 or (flags&128)!=0: return 13
+definition.lsrk	39	3	0	1	refused	1	if (flags&8)!=0 or (flags&128)!=0: return 13
+definition.lsrk	39	3	13	14	refused	1	if (flags&8)!=0 or (flags&128)!=0: return 13
+definition.lsrk	39	3	13	12	refused	1	if (flags&8)!=0 or (flags&128)!=0: return 13
+definition.lsrk	39	3	8	9	SURVIVED	1	if (flags&8)!=0 or (flags&128)!=0: return 13
+definition.lsrk	39	3	0	1	refused	1	if (flags&8)!=0 or (flags&128)!=0: return 13
+definition.lsrk	39	3	8	7	refused	1	if (flags&8)!=0 or (flags&128)!=0: return 13
+definition.lsrk	39	3	128	127	refused	1	if (flags&8)!=0 or (flags&128)!=0: return 13
+definition.lsrk	39	3	128	129	SURVIVED	1	if (flags&8)!=0 or (flags&128)!=0: return 13
+definition.lsrk	40	1	!=	==	refused	1	if words[3]!=absent: return 14
+definition.lsrk	40	1	words[3]!=absent	false	refused	1	if words[3]!=absent: return 14
+definition.lsrk	40	1	words[3]!=absent	true	refused	1	if words[3]!=absent: return 14
+definition.lsrk	40	3	14	13	refused	1	if words[3]!=absent: return 14
+definition.lsrk	40	3	3	4	SURVIVED	1	if words[3]!=absent: return 14
+definition.lsrk	40	3	14	15	refused	1	if words[3]!=absent: return 14
+definition.lsrk	40	3	3	2	refused	1	if words[3]!=absent: return 14
+definition.lsrk	41	1	!=	==	refused	1	if (flags&32)!=0: return 15
+definition.lsrk	41	1	(flags&32)!=0	false	refused	1	if (flags&32)!=0: return 15
+definition.lsrk	41	1	(flags&32)!=0	true	refused	1	if (flags&32)!=0: return 15
+definition.lsrk	41	2	&	|	refused	1	if (flags&32)!=0: return 15
+definition.lsrk	41	3	32	31	refused	1	if (flags&32)!=0: return 15
+definition.lsrk	41	3	32	33	SURVIVED	1	if (flags&32)!=0: return 15
+definition.lsrk	41	3	0	1	refused	1	if (flags&32)!=0: return 15
+definition.lsrk	41	3	15	14	refused	1	if (flags&32)!=0: return 15
+definition.lsrk	41	3	15	16	refused	1	if (flags&32)!=0: return 15
+definition.lsrk	42	1	words[3]!=absent	true	refused	1	if words[3]!=absent:
+definition.lsrk	42	1	!=	==	refused	1	if words[3]!=absent:
+definition.lsrk	42	1	words[3]!=absent	false	refused	1	if words[3]!=absent:
+definition.lsrk	42	3	3	4	SURVIVED	1	if words[3]!=absent:
+definition.lsrk	42	3	3	2	refused	1	if words[3]!=absent:
+definition.lsrk	43	1	lo_units_definition_blank(key: words[3], text:) or lo_units_definition_blank(key: words[4], text:)	false	refused	1	if lo_units_definition_blank(key: words[3], text:) or lo_units_definition_blank(key: words[4], text:): return 16
+definition.lsrk	43	1	lo_units_definition_blank(key: words[3], text:) or lo_units_definition_blank(key: words[4], text:)	true	refused	1	if lo_units_definition_blank(key: words[3], text:) or lo_units_definition_blank(key: words[4], text:): return 16
+definition.lsrk	43	1	or	and	refused	1	if lo_units_definition_blank(key: words[3], text:) or lo_units_definition_blank(key: words[4], text:): return 16
+definition.lsrk	43	3	3	2	refused	1	if lo_units_definition_blank(key: words[3], text:) or lo_units_definition_blank(key: words[4], text:): return 16
+definition.lsrk	43	3	16	15	refused	1	if lo_units_definition_blank(key: words[3], text:) or lo_units_definition_blank(key: words[4], text:): return 16
+definition.lsrk	43	3	3	4	refused	1	if lo_units_definition_blank(key: words[3], text:) or lo_units_definition_blank(key: words[4], text:): return 16
+definition.lsrk	43	3	4	3	refused	1	if lo_units_definition_blank(key: words[3], text:) or lo_units_definition_blank(key: words[4], text:): return 16
+definition.lsrk	43	3	4	5	refused	1	if lo_units_definition_blank(key: words[3], text:) or lo_units_definition_blank(key: words[4], text:): return 16
+definition.lsrk	43	3	16	17	refused	1	if lo_units_definition_blank(key: words[3], text:) or lo_units_definition_blank(key: words[4], text:): return 16
+definition.lsrk	44	1	and	or	refused	1	if words[5]!=absent and not lo_units_definition_line(key: words[5], text:): return 17
+definition.lsrk	44	1	!=	==	refused	1	if words[5]!=absent and not lo_units_definition_line(key: words[5], text:): return 17
+definition.lsrk	44	1	words[5]!=absent and not lo_units_definition_line(key: words[5], text:)	true	refused	1	if words[5]!=absent and not lo_units_definition_line(key: words[5], text:): return 17
+definition.lsrk	44	1	words[5]!=absent and not lo_units_definition_line(key: words[5], text:)	false	refused	1	if words[5]!=absent and not lo_units_definition_line(key: words[5], text:): return 17
+definition.lsrk	44	1	not	(removed)	refused	1	if words[5]!=absent and not lo_units_definition_line(key: words[5], text:): return 17
+definition.lsrk	44	3	17	16	refused	1	if words[5]!=absent and not lo_units_definition_line(key: words[5], text:): return 17
+definition.lsrk	44	3	5	6	refused	1	if words[5]!=absent and not lo_units_definition_line(key: words[5], text:): return 17
+definition.lsrk	44	3	5	4	refused	1	if words[5]!=absent and not lo_units_definition_line(key: words[5], text:): return 17
+definition.lsrk	44	3	5	6	refused	1	if words[5]!=absent and not lo_units_definition_line(key: words[5], text:): return 17
+definition.lsrk	44	3	17	18	refused	1	if words[5]!=absent and not lo_units_definition_line(key: words[5], text:): return 17
+definition.lsrk	44	3	5	4	refused	1	if words[5]!=absent and not lo_units_definition_line(key: words[5], text:): return 17
+definition.lsrk	45	1	<	<=	refused	0	for i in 0..<requires.len:
+definition.lsrk	46	1	lo_units_definition_blank(key: requires[i], text:)	true	refused	1	if lo_units_definition_blank(key: requires[i], text:): return 18
+definition.lsrk	46	1	lo_units_definition_blank(key: requires[i], text:)	false	refused	1	if lo_units_definition_blank(key: requires[i], text:): return 18
+definition.lsrk	46	3	18	19	refused	1	if lo_units_definition_blank(key: requires[i], text:): return 18
+definition.lsrk	46	3	18	17	refused	1	if lo_units_definition_blank(key: requires[i], text:): return 18
+definition.lsrk	47	1	>	>=	refused	1	if (flags&128)!=0 and (info[4]==0 or info[4]>255): return 19
+definition.lsrk	47	1	==	!=	refused	1	if (flags&128)!=0 and (info[4]==0 or info[4]>255): return 19
+definition.lsrk	47	1	and	or	refused	1	if (flags&128)!=0 and (info[4]==0 or info[4]>255): return 19
+definition.lsrk	47	1	(flags&128)!=0 and (info[4]==0 or info[4]>255)	false	refused	1	if (flags&128)!=0 and (info[4]==0 or info[4]>255): return 19
+definition.lsrk	47	1	(flags&128)!=0 and (info[4]==0 or info[4]>255)	true	refused	1	if (flags&128)!=0 and (info[4]==0 or info[4]>255): return 19
+definition.lsrk	47	1	!=	==	refused	1	if (flags&128)!=0 and (info[4]==0 or info[4]>255): return 19
+definition.lsrk	47	1	or	and	refused	1	if (flags&128)!=0 and (info[4]==0 or info[4]>255): return 19
+definition.lsrk	47	2	&	|	refused	1	if (flags&128)!=0 and (info[4]==0 or info[4]>255): return 19
+definition.lsrk	47	3	4	3	refused	1	if (flags&128)!=0 and (info[4]==0 or info[4]>255): return 19
+definition.lsrk	47	3	255	254	refused	1	if (flags&128)!=0 and (info[4]==0 or info[4]>255): return 19
+definition.lsrk	47	3	19	20	refused	1	if (flags&128)!=0 and (info[4]==0 or info[4]>255): return 19
+definition.lsrk	47	3	128	129	refused	1	if (flags&128)!=0 and (info[4]==0 or info[4]>255): return 19
+definition.lsrk	47	3	255	256	refused	1	if (flags&128)!=0 and (info[4]==0 or info[4]>255): return 19
+definition.lsrk	47	3	4	5	refused	1	if (flags&128)!=0 and (info[4]==0 or info[4]>255): return 19
+definition.lsrk	47	3	0	1	refused	1	if (flags&128)!=0 and (info[4]==0 or info[4]>255): return 19
+definition.lsrk	47	3	128	127	refused	1	if (flags&128)!=0 and (info[4]==0 or info[4]>255): return 19
+definition.lsrk	47	3	0	1	refused	1	if (flags&128)!=0 and (info[4]==0 or info[4]>255): return 19
+definition.lsrk	47	3	19	18	refused	1	if (flags&128)!=0 and (info[4]==0 or info[4]>255): return 19
+definition.lsrk	47	3	4	5	refused	1	if (flags&128)!=0 and (info[4]==0 or info[4]>255): return 19
+definition.lsrk	47	3	4	3	refused	1	if (flags&128)!=0 and (info[4]==0 or info[4]>255): return 19
+definition.lsrk	48	1	==	!=	refused	1	if (flags&3)==0: return 20
+definition.lsrk	48	1	(flags&3)==0	false	refused	1	if (flags&3)==0: return 20
+definition.lsrk	48	1	(flags&3)==0	true	refused	1	if (flags&3)==0: return 20
+definition.lsrk	48	2	&	|	refused	1	if (flags&3)==0: return 20
+definition.lsrk	48	3	3	4	refused	1	if (flags&3)==0: return 20
+definition.lsrk	48	3	0	1	refused	1	if (flags&3)==0: return 20
+definition.lsrk	48	3	20	21	refused	1	if (flags&3)==0: return 20
+definition.lsrk	48	3	20	19	refused	1	if (flags&3)==0: return 20
+definition.lsrk	48	3	3	2	refused	1	if (flags&3)==0: return 20
+definition.lsrk	49	1	(flags&131072)==0	true	refused	1	if (flags&131072)==0:
+definition.lsrk	49	1	==	!=	refused	1	if (flags&131072)==0:
+definition.lsrk	49	1	(flags&131072)==0	false	refused	1	if (flags&131072)==0:
+definition.lsrk	49	2	&	|	refused	1	if (flags&131072)==0:
+definition.lsrk	49	3	131072	131071	refused	1	if (flags&131072)==0:
+definition.lsrk	49	3	131072	131073	refused	1	if (flags&131072)==0:
+definition.lsrk	49	3	0	1	refused	1	if (flags&131072)==0:
+definition.lsrk	50	1	paths.len==0	true	refused	1	if paths.len==0: return 21
+definition.lsrk	50	1	paths.len==0	false	refused	1	if paths.len==0: return 21
+definition.lsrk	50	1	==	!=	refused	1	if paths.len==0: return 21
+definition.lsrk	50	3	21	20	refused	1	if paths.len==0: return 21
+definition.lsrk	50	3	0	1	refused	1	if paths.len==0: return 21
+definition.lsrk	50	3	21	22	refused	1	if paths.len==0: return 21
+definition.lsrk	51	1	(flags&64)!=0	true	refused	1	if (flags&64)!=0: return 22
+definition.lsrk	51	1	!=	==	refused	1	if (flags&64)!=0: return 22
+definition.lsrk	51	1	(flags&64)!=0	false	refused	1	if (flags&64)!=0: return 22
+definition.lsrk	51	2	&	|	refused	1	if (flags&64)!=0: return 22
+definition.lsrk	51	3	22	21	refused	1	if (flags&64)!=0: return 22
+definition.lsrk	51	3	0	1	refused	1	if (flags&64)!=0: return 22
+definition.lsrk	51	3	22	23	refused	1	if (flags&64)!=0: return 22
+definition.lsrk	51	3	64	63	refused	1	if (flags&64)!=0: return 22
+definition.lsrk	51	3	64	65	refused	1	if (flags&64)!=0: return 22
+definition.lsrk	52	3	0	1	refused	1	return 0

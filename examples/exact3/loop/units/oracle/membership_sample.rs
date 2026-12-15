@@ -27,6 +27,17 @@ fn lo_workspace_samples() -> Vec<(Scope, Vec<String>, Option<PathBuf>)> {
             2 => vec![game(), gpu()],
             3 => vec![gpu(), game(), mixed()],
             4 => vec![mixed(), game()],
+            6 => vec![workspace(
+                "game/Cargo.toml",
+                &[
+                    ("game/0000000000000/Cargo.toml", "other"),
+                    ("game/a/Cargo.toml", "a"),
+                ],
+            )],
+            7 => vec![workspace(
+                "game/Cargo.toml",
+                &[("game/000000000000000000000/Cargo.toml", "other")],
+            )],
             _ => vec![workspace("game/Cargo.toml", &[])],
         };
         cases.push((
@@ -38,6 +49,16 @@ fn lo_workspace_samples() -> Vec<(Scope, Vec<String>, Option<PathBuf>)> {
             canon.map(PathBuf::from),
         ));
     };
+    for package in ["a", "other"] {
+        for layout in [6, 7] {
+            add(
+                "/r",
+                &format!("--manifest-path game/a/Cargo.toml -p {package}"),
+                Some("/r/game/a/Cargo.toml"),
+                layout,
+            );
+        }
+    }
     for root in ["/", "/r", "/tmp/d"] {
         for arg in [
             "",

@@ -1,0 +1,146 @@
+fn loc_query_key(a: Slice[u32], row: u32, k: u32) -> bool:
+  facets no_gc, fuel
+  return loc_has(a: a, xs: loc_defs(a: a, row: row), k: k) and not loc_captures(a: a, row: row, name: k)
+
+// Each derived row points at its context. Validate the catalogue once per request.
+fn loc_patterns(edit a: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if a[18]!=0: return a[18]
+  let patterns=loc_list(edit a: a)
+  var e=loc_head(a: a, xs: a[5])
+  while e!=0 and not loc_failed(a):
+    let row=loc_val(a: a, e: e)
+    let _=loc_push(edit a: a, xs: patterns, k: loc_pattern(a: a, row: row), v: row)
+    var c=loc_head(a: a, xs: loc_contexts(a: a, row: row))
+    while c!=0:
+      let ctx=loc_row(a: a, name: loc_key(a: a, e: c))
+      var param=loc_head(a: a, xs: loc_defs(a: a, row: ctx))
+      while param!=0:
+        let k=loc_key(a: a, e: param)
+        if loc_query_key(a: a, row: ctx, k: k) and loc_query_key(a: a, row: row, k: k):
+          let pair=loc_concat(edit a: a, s: loc_concat(edit a: a, s: loc_rname(a: a, row: ctx), t: loc_lit(edit a: a, b: b" and ")), t: loc_rname(a: a, row: row))
+          return loc_refuse(edit a: a, code: 1, detail: loc_concat(edit a: a, s: pair, t: loc_lit(edit a: a, b: b" share a query key")), fix: b"give context and resource query parameters distinct names for nested paths")
+        param=loc_next(a: a, e: param)
+      let path=loc_concat(edit a: a, s: loc_pattern(a: a, row: ctx), t: loc_pattern(a: a, row: row))
+      let derived=loc_alloc(edit a: a, n: 13)
+      let _=loc_set(edit a: a, p: derived, i: 0, v: loc_rname(a: a, row: row))
+      let _=loc_set(edit a: a, p: derived, i: 1, v: path)
+      let _=loc_set(edit a: a, p: derived, i: 10, v: loc_pattern_parts(edit a: a, s: path))
+      let _=loc_insert(edit a: a, xs: patterns, k: path, v: derived, tag: ctx, sorted: false)
+      c=loc_next(a: a, e: c)
+    e=loc_next(a: a, e: e)
+  var x=loc_head(a: a, xs: patterns)
+  while x!=0:
+    var y=loc_head(a: a, xs: patterns)
+    while y!=x:
+      if loc_intersects(a: a, x: loc_val(a: a, e: x), y: loc_val(a: a, e: y), typed: false):
+        let msg=loc_concat(edit a: a, s: loc_concat(edit a: a, s: loc_key(a: a, e: x), t: loc_lit(edit a: a, b: b" overlaps ")), t: loc_key(a: a, e: y))
+        return loc_refuse(edit a: a, code: 1, detail: msg, fix: b"choose disjoint ordinary and context-prefixed route patterns")
+      y=loc_next(a: a, e: y)
+    x=loc_next(a: a, e: x)
+  a[18]=patterns
+  return patterns
+
+fn loc_nested_match(a: Slice[u32], pattern: u32, segs: u32) -> bool:
+  facets no_gc, fuel
+  if loc_count(a: a, xs: loc_segments(a: a, row: pattern))!=loc_count(a: a, xs: segs): return false
+  var p=loc_head(a: a, xs: loc_segments(a: a, row: pattern))
+  var s=loc_head(a: a, xs: segs)
+  while p!=0:
+    if loc_cap(a: a, part: p)!=0:
+      if loc_len(a: a, s: loc_key(a: a, e: s))==0: return false
+    else:
+      if not loc_eq(a: a, s: loc_key(a: a, e: p), t: loc_key(a: a, e: s)): return false
+    p=loc_next(a: a, e: p)
+    s=loc_next(a: a, e: s)
+  return true
+
+fn loc_route_path(edit a: Slice[u32], path: u32) -> u32:
+  facets no_gc, fuel
+  let patterns=loc_patterns(edit a: a)
+  if loc_failed(a): return 0
+  if not loc_path_valid(a: a, path: path): return loc_error(edit a: a, code: 2, detail: b"nested path", fix: b"use an origin-relative route path")
+  let segs=loc_path_segments(edit a: a, path: path)
+  if loc_failed(a): return 0
+  var e=loc_head(a: a, xs: patterns)
+  while e!=0:
+    if loc_nested_match(a: a, pattern: loc_val(a: a, e: e), segs: segs): return e
+    e=loc_next(a: a, e: e)
+  return loc_refuse(edit a: a, code: 5, detail: path, fix: b"use a declared ordinary or context-prefixed path")
+
+fn loc_nested_read(edit a: Slice[u32], s: u32) -> u32:
+  facets no_gc, fuel
+  let w=loc_read(edit a: a, s: s)
+  if loc_failed(a): return 0
+  if loc_get(a: a, p: w, i: 2)!=0: return loc_error(edit a: a, code: 2, detail: b"context query", fix: b"put context in the nested path for this candidate")
+  let path=loc_get(a: a, p: w, i: 0)
+  let pattern=loc_route_path(edit a: a, path: path)
+  if loc_failed(a): return 0
+  let ctx=loc_tag(a: a, e: pattern)
+  if ctx==0: return w
+  let own=loc_list(edit a: a)
+  let shared=loc_list(edit a: a)
+  var e=loc_head(a: a, xs: loc_get(a: a, p: w, i: 1))
+  while e!=0:
+    if loc_query_key(a: a, row: ctx, k: loc_key(a: a, e: e)):
+      let _=loc_put(edit a: a, xs: shared, k: loc_key(a: a, e: e), v: loc_val(a: a, e: e), tag: 0)
+    else:
+      let _=loc_put(edit a: a, xs: own, k: loc_key(a: a, e: e), v: loc_val(a: a, e: e), tag: 0)
+    e=loc_next(a: a, e: e)
+  var i: u32=0
+  let bound90=loc_count(a: a, xs: loc_segments(a: a, row: ctx))
+  for j in 0..<bound90:
+    i=loc_find(a: a, s: path, start: i+1, c: 47)
+  var prefix=loc_sub(edit a: a, s: path, i: 0, end: i)
+  if i==0: prefix=loc_lit(edit a: a, b: b"/")
+  let url=loc_join_query(edit a: a, path: prefix, query: shared)
+  let checked=loc_decode_destination(edit a: a, w: loc_wire(edit a: a, path: prefix, query: shared))
+  if loc_failed(a): return 0
+  let _=loc_set(edit a: a, p: w, i: 0, v: loc_sub(edit a: a, s: path, i: i, end: loc_len(a: a, s: path)))
+  let _=loc_set(edit a: a, p: w, i: 1, v: own)
+  let _=loc_set(edit a: a, p: w, i: 2, v: url)
+  return w
+
+fn loc_nested_write(edit a: Slice[u32], w: u32) -> u32:
+  facets no_gc, fuel
+  if loc_patterns(edit a: a)==0: return 0
+  let c=loc_get(a: a, p: w, i: 2)
+  if c!=0:
+    let pair=loc_split_query(edit a: a, s: c, keep: 0)
+    if loc_failed(a): return 0
+    let _=loc_set(edit a: a, p: w, i: 0, v: loc_concat(edit a: a, s: loc_get(a: a, p: pair, i: 0), t: loc_get(a: a, p: w, i: 0)))
+    let _=loc_set(edit a: a, p: w, i: 2, v: 0)
+    var e=loc_head(a: a, xs: loc_get(a: a, p: pair, i: 1))
+    while e!=0:
+      if loc_put(edit a: a, xs: loc_get(a: a, p: w, i: 1), k: loc_key(a: a, e: e), v: loc_val(a: a, e: e), tag: 0)==0:
+        return loc_refuse(edit a: a, code: 7, detail: loc_key(a: a, e: e), fix: b"give each nested query key one route owner")
+      e=loc_next(a: a, e: e)
+  return loc_write(edit a: a, w: w)
+
+fn loc_name(edit a: Slice[u32], codec: u32) -> u32:
+  facets no_gc, fuel
+  if codec==40: return loc_lit(edit a: a, b: b"nested")
+  if codec==41: return loc_lit(edit a: a, b: b"prefix")
+  if codec==42: return loc_lit(edit a: a, b: b"grouped")
+  return loc_lit(edit a: a, b: b"query")
+
+fn loc_extra_forms(codec: u32) -> u32:
+  facets no_gc, fuel
+  if codec==41 or codec==42: return 1
+  return 0
+
+fn loc_read_wire(edit a: Slice[u32], s: u32) -> u32:
+  facets no_gc, fuel
+  if a[17]==50: return loc_reply(edit a: a, kind: 1, arg: s)
+  if a[17]==40: return loc_nested_read(edit a: a, s: s)
+  if a[17]==41: return loc_prefix_read(edit a: a, s: s)
+  if a[17]==42: return loc_grouped_read(edit a: a, s: s)
+  return loc_read(edit a: a, s: s)
+
+fn loc_write_wire(edit a: Slice[u32], w: u32) -> u32:
+  facets no_gc, fuel
+  if a[17]==50: return loc_reply(edit a: a, kind: 2, arg: w)
+  if a[17]==40: return loc_nested_write(edit a: a, w: w)
+  if a[17]==41: return loc_prefix_write(edit a: a, w: w)
+  if a[17]==42: return loc_grouped_write(edit a: a, w: w)
+  return loc_write(edit a: a, w: w)

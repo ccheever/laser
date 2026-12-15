@@ -4,7 +4,7 @@ import re
 
 external = set("""
 base_encode64 gr_search gr_search_at gr_answer gr_refusal
-idp_size idp_validate idp_pick idp_rasterize_geometry_id
+idp_index idp_size idp_validate idp_pick idp_rasterize_geometry_id
 """.split())
 
 def joined(extra=()):
@@ -33,3 +33,30 @@ def joined(extra=()):
             active.add(name)
             roots.update(set(re.findall(r'\b\w+\b',result[name])) & result.keys() - active)
     return ''.join(v for k,v in result.items() if k in active)
+
+def verify_vendor():
+    """Check all local copies, with a frozen digest list for isolated crate copies."""
+    import hashlib
+    rows = Path("oracle/vendor.tsv").read_text().splitlines()
+    manifest = {Path(p):(version, digest) for p, version, digest in
+                (line.split("\t") for line in rows)}
+    files = {f for f in Path("vendor").rglob("*") if f.is_file()}
+    assert files and files==set(manifest) and len(rows)==len(files)
+    snapshots = sorted(Path("../../base/snapshot").glob("[0-9][0-9][0-9]"))
+    matched = {}
+    for f, (version,digest) in manifest.items():
+        data = f.read_bytes()
+        assert hashlib.sha256(data).hexdigest()==digest, f"edited vendor file {f}"
+        dep = f.parts[1]
+        relative = f.relative_to(Path("vendor")/dep)
+        if dep=="base":
+            choices = [d.name for d in snapshots if (d/relative).is_file()
+                       and (d/relative).read_bytes()==data]
+            if snapshots:
+                assert choices and version==choices[-1]==snapshots[-1].name, (f, choices, version)
+            matched[str(relative)] = version
+            print(f"{f} = base snapshot {version}",flush=True)
+        elif snapshots:
+            assert (Path("..")/dep/relative).read_bytes()==data, f"stale game dependency {f}"
+    return dict(base=matched,files=len(files),published_sources=bool(snapshots),
+                manifest_sha256=hashlib.sha256(Path("oracle/vendor.tsv").read_bytes()).hexdigest())

@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+bytes.lsrk	16	1	not	(removed)	refused	73	if not web_projection_put(edit dst:, edit pos:, data: WEB_PROJECTION_RESET): return -1
+bytes.lsrk	27	1	==	!=	refused	61	else if ch==62:
+bytes.lsrk	31	1	ch==39	true	refused	65	else if ch==39:
+bytes.lsrk	32	1	not web_projection_put(edit dst:, edit pos:, data: b"&#39;")	true	refused	82	if not web_projection_put(edit dst:, edit pos:, data: b"&#39;"): return false
+bytes.lsrk	43	1	not web_projection_quote(edit dst:, edit pos:, text:)	true	refused	77	if not web_projection_quote(edit dst:, edit pos:, text:): return -1
+bytes.lsrk	49	1	href.len==0 or href[0]!=47	true	refused	62	if href.len==0 or href[0]!=47: return 0
+bytes.lsrk	49	1	or	and	refused	71	if href.len==0 or href[0]!=47: return 0
+bytes.lsrk	57	1	!=	==	refused	83	if base_validate(href)!=as_u64(href.len): return -2

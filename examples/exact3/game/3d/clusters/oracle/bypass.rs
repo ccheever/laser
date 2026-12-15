@@ -28,6 +28,7 @@ fn check_lights() {
 }
 
 fn check_grid() {
+    assert_eq!(k::g3_cluster_loss(&[],false,&mut []).unwrap(),u32::MAX);
     let read = |bytes: &[u8]| {
         bytes
             .chunks_exact(4)

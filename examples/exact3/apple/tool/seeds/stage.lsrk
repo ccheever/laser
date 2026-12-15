@@ -1,0 +1,217 @@
+from "types.lsrk" import AtSpan
+
+// Unix Path::file_name skips trailing separators and CurDir, never ParentDir.
+fn at_seeds_component(path: Slice[u8], end: u32) -> AtSpan:
+	facets fuel
+	var p=end
+	while p>0:
+		if path[p-1]==47:
+			p-=1
+			continue
+		let stop=p
+		while p>0 and path[p-1]!=47:
+			p-=1
+		if stop-p==1 and path[p]==46: continue
+		if stop-p==2 and path.eq_at(p,b".."): break
+		return AtSpan(start: p, length: stop-p)
+	return AtSpan(start: 0, length: 0)
+
+fn at_seeds_apple(path: Slice[u8], leaf: AtSpan) -> bool:
+	let parent=at_seeds_component(path:, end: leaf.start)
+	if parent.length!=5 or not path.eq_at(parent.start,b"swift"): return false
+	let root=at_seeds_component(path:, end: parent.start)
+	return root.length==5 and path.eq_at(root.start,b"apple")
+
+fn at_seeds_registered(name: Slice[u8]) -> bool:
+	facets fuel
+	let data=at_seeds_table
+	var p=at_seeds_checked(data)
+	let count=data.read_u32_le(8)
+	for i in 0..<count:
+		if at_seeds_equal(data:, at: p, s: name): return true
+		let row=at_seeds_patch(data:, pos: p)
+		p=at_seeds_end(data:, at: row.replace)
+	return false
+
+// AtJob, then AtRequest, then read length, output length, directory length,
+// path length, write cursor, mkdir cursor and the saved mkdir error.
+fn at_seeds_request(edit job: Slice[u64], phase, op, handle, arg, offset, count, flags: u64) -> i64:
+	job[1]+=1
+	job[2]=phase
+	job[3]=op
+	job[9]=job[0]
+	job[10]=job[1]
+	job[11]=op
+	job[12]=handle
+	job[13]=arg
+	job[14]=offset
+	job[15]=count
+	job[16]=flags
+	return as_i64(op)
+
+fn at_seeds_need(edit job: Slice[u64], phase, arg, size: u64) -> i64:
+	if size>4294967295: return -5
+	return at_seeds_request(edit job:, phase:, op: 1, handle: 0, arg:, offset: 0, count: size, flags: 0)
+
+fn at_seeds_close(edit job: Slice[u64], phase: u64) -> i64:
+	return at_seeds_request(edit job:, phase:, op: 3, handle: 1, arg: 0, offset: 0, count: 0, flags: 0)
+
+fn at_seeds_finish(edit job: Slice[u64], published: bool) -> i64:
+	job[2]=0
+	job[6]+=1
+	job[7]-=1
+	job[8]=as_u64(published)
+	return 0
+
+fn at_seeds_read(edit job: Slice[u64], capacity: u32) -> i64:
+	let n=job[17]
+	if n>=as_u64(capacity): return at_seeds_need(edit job:, phase: 2, arg: 1, size: n+32768)
+	return at_seeds_request(edit job:, phase: 3, op: 8, handle: 1, arg: 1, offset: n, count: as_u64(capacity)-n, flags: 0)
+
+fn at_seeds_write(edit job: Slice[u64]) -> i64:
+	if job[21]==job[18]: return at_seeds_close(edit job:, phase: 10)
+	return at_seeds_request(edit job:, phase: 9, op: 12, handle: 1, arg: 2, offset: job[21], count: job[18]-job[21], flags: 0)
+
+fn at_seeds_create(edit job: Slice[u64]) -> i64:
+	if job[22]==0:
+		return at_seeds_request(edit job:, phase: 8, op: 2, handle: 1, arg: 3, offset: 0, count: job[20], flags: 1)
+	return at_seeds_request(edit job:, phase: 6, op: 6, handle: 0, arg: 3, offset: 0, count: job[22], flags: 0)
+
+fn at_seeds_parent(s: Slice[u8], end: u32) -> u32:
+	facets fuel
+	var i=end
+	while i>0 and s[i-1]==47:
+		i-=1
+	while i>0 and s[i-1]!=47:
+		i-=1
+	while i>1 and s[i-1]==47:
+		i-=1
+	return i
+
+fn at_seeds_created(edit job: Slice[u64], target: Slice[u8]) -> i64:
+	facets fuel
+	if job[22]==job[19]:
+		job[22]=0
+	else:
+		var p=as_u32(job[22])
+		let end=as_u32(job[19])
+		while p<end and target[p]==47:
+			p+=1
+		while p<end and target[p]!=47:
+			p+=1
+		job[22]=as_u64(p)
+	return at_seeds_create(edit job:)
+
+fn at_seeds_prepare(name, dir, clean, seed: Slice[u8], only, dev: bool, edit job: Slice[u64], edit bytes: Slice[u8], edit target: Slice[u8]) -> i64:
+	if not at_seeds_text(clean): return -6
+	let n=at_apply_to_source(file: name, source: clean, seed:, only:, edit dst: bytes)
+	if n==at_seeds_bad: return -5
+	if n<0: return at_seeds_need(edit job:, phase: 5, arg: 2, size: as_u64(-n))
+	if n>=at_seeds_error:
+		job[18]=as_u64(n-at_seeds_error)
+		return -2
+	if n==as_i64(clean.len) and bytes.eq_at(0,clean): return at_seeds_finish(edit job:, published: false)
+	job[18]=as_u64(n)
+	var p=at_seeds_put(edit dst: target, at: 0, s: dir)
+	if dir.len>0 and dir[dir.len-1]!=47: p=at_seeds_put(edit dst: target, at: p, s: b"/")
+	if dev:
+		p=at_seeds_put(edit dst: target, at: p, s: b"seeded_swift")
+		job[19]=p
+		p=at_seeds_put(edit dst: target, at: p, s: b"/")
+	else:
+		job[19]=as_u64(dir.len)
+	p=at_seeds_put(edit dst: target, at: p, s: name)
+	if p>as_u64(target.len): return at_seeds_need(edit job:, phase: 5, arg: 3, size: p)
+	job[20]=p
+	job[21]=0
+	job[22]=job[19]
+	return at_seeds_create(edit job:)
+
+// A loan is opaque between calls. Validate a completion before consuming it.
+// Phase 11 releases a handle on the first failure or cancellation.
+fn at_seeds_step(mode: u32, path, dir, clean, seed: Slice[u8], only: bool, done: Slice[u64], edit job: Slice[u64], edit bytes: Slice[u8], edit target: Slice[u8]) -> i64:
+	if job.len<24: return -5
+	let phase=job[2]
+	let leaf=at_seeds_component(path:, end: path.len)
+	let name=path.tail(leaf.start).take(leaf.length)
+	if phase==0:
+		if job[5]!=0: return -3
+		if job[7]==0 or mode==3: return 0
+		job[8]=0
+		if leaf.length==0 or (mode!=0 and not at_seeds_apple(path:, leaf:)) or not at_seeds_registered(name):
+			return at_seeds_finish(edit job:, published: false)
+		job[17]=0
+		return at_seeds_request(edit job:, phase: 1, op: 2, handle: 1, arg: 0, offset: 0, count: as_u64(path.len), flags: 0)
+	if done.len!=8 or done[0]!=job[0] or done[1]!=job[1] or done[2]!=job[3] or done[3]!=job[12]: return -4
+	let n=done[4]
+	let err=done[5]
+	if (phase==3 or phase==9) and err==0 and (n>job[15] or done[7]!=n): return -4
+	job[3]=0
+	if phase==11: return -as_i64(job[4])
+	if phase==10: return at_seeds_finish(edit job:, published: true)
+	if job[5]!=0:
+		job[4]=3
+		if ((phase==1 or phase==8) and err==0) or phase==2 or phase==3 or phase==9:
+			return at_seeds_close(edit job:, phase: 11)
+		return -3
+	if phase==6:
+		if err==0: return at_seeds_created(edit job:, target:)
+		if err==2:
+			let parent=at_seeds_parent(s: target, end: as_u32(job[22]))
+			if parent==0 or as_u64(parent)>=job[22]: return -1
+			job[22]=as_u64(parent)
+			return at_seeds_create(edit job:)
+		job[23]=err
+		return at_seeds_request(edit job:, phase: 7, op: 4, handle: 0, arg: 3, offset: 0, count: job[22], flags: 0)
+	if phase==7:
+		if err!=0 or n==0: return -1
+		return at_seeds_created(edit job:, target:)
+	if phase==3 or phase==9:
+		if err!=0 and err!=4:
+			job[4]=1
+			return at_seeds_close(edit job:, phase: 11)
+		if phase==3:
+			if err==0 and n==0: return at_seeds_close(edit job:, phase: 4)
+			if err==0: job[17]+=n
+			return at_seeds_read(edit job:, capacity: clean.len)
+		if err==0 and n==0:
+			job[4]=7
+			return at_seeds_close(edit job:, phase: 11)
+		if err==0: job[21]+=n
+		return at_seeds_write(edit job:)
+	if err!=0 and phase!=4:
+		if phase==2:
+			job[4]=1
+			return at_seeds_close(edit job:, phase: 11)
+		return -1
+	if phase==1 or phase==2: return at_seeds_read(edit job:, capacity: clean.len)
+	if phase==8: return at_seeds_write(edit job:)
+	if (phase==4 or phase==5) and job[17]<=as_u64(clean.len):
+		return at_seeds_prepare(name:, dir:, clean: clean.take(as_u32(job[17])), seed:, only:, dev: mode==2, edit job:, edit bytes:, edit target:)
+	return -5
+
+@export_abi
+pub fn at_stage_file(path, dir, clean, seed: Slice[u8], only: bool, done: Slice[u64], edit job: Slice[u64], edit bytes: Slice[u8], edit target: Slice[u8]) -> i64:
+	return at_seeds_step(mode: 0, path:, dir:, clean:, seed:, only:, done:, edit job:, edit bytes:, edit target:)
+
+@export_abi
+pub fn at_stage_sources(path, dir, clean, seed: Slice[u8], only: bool, done: Slice[u64], edit job: Slice[u64], edit bytes: Slice[u8], edit target: Slice[u8]) -> i64:
+	return at_seeds_step(mode: 1, path:, dir:, clean:, seed:, only:, done:, edit job:, edit bytes:, edit target:)
+
+@export_abi
+pub fn at_stage_development_sources(development: bool, path, dir, clean: Slice[u8], done: Slice[u64], edit job: Slice[u64], edit bytes: Slice[u8], edit target: Slice[u8]) -> i64:
+	var mode: u32=3
+	if development: mode=2
+	return at_seeds_step(mode:, path:, dir:, clean:, seed: b"", only: false, done:, edit job:, edit bytes:, edit target:)
+
+// OS failures retain the host's original error. Anchor failures already
+// carry bytes. All other terminal diagnostics belong to the K protocol.
+@export_abi
+pub fn at_seed_failure_text(status: i64, edit dst: Slice[u8]) -> i64:
+	if status== -6: return at_seeds_emit(emit: true, data: b"stream did not contain valid UTF-8", edit dst:)
+	if status== -7: return at_seeds_emit(emit: true, data: b"failed to write whole buffer", edit dst:)
+	if status==at_seeds_bad: return at_seeds_emit(emit: true, data: b"invalid seed frame", edit dst:)
+	if status== -3: return at_seeds_emit(emit: true, data: b"K stage refused -3", edit dst:)
+	if status== -4: return at_seeds_emit(emit: true, data: b"K stage refused -4", edit dst:)
+	if status== -5: return at_seeds_emit(emit: true, data: b"K stage refused -5", edit dst:)
+	return 0

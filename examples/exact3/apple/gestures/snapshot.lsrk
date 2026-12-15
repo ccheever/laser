@@ -21,6 +21,7 @@ fn apple_gesture_reply(r: AppleRequest, c: AppleCompletion) -> AppleProgress:
 
 @export_abi
 pub fn apple_gesture_complete(edit q: Slice[u64], op: u32, session,generation,ticket: u64, status: i32) -> i32:
+	if q.len<6: return -1
 	let r=apple_gesture_pending(q)
 	let c=AppleCompletion(operation: op, session:, generation:, ticket:, status:, handle: r.handle, count: as_u64(r.len))
 	let p=apple_gesture_reply(r:, c:)
@@ -95,3 +96,14 @@ pub fn apple_gesture_reorder_sync_snapshot(rows: Slice[u32], mounted: bool, edit
 			order[size*2+1]=0
 			size+=1
 	return as_i64(size)
+
+// Stage the loan before the visitor returns. A malformed string is
+// discarded. The upper half names the group length, including a zero
+// length when a multibyte split preserves the whole ID.
+@export_abi
+pub fn apple_gesture_stage_text(text: Slice[u8], id_len: u32, edit storage: Slice[u8]) -> u64:
+	let split=apple_gesture_split(text:, id_len:)
+	if split<0 or storage.len<text.len: return 0xffffffffffffffff
+	for i in 0..<text.len: storage[i]=text[i]
+	let start=as_u32(split)
+	return (as_u64(text.len-start)<<32)|as_u64(start)

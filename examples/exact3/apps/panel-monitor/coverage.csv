@@ -4,4 +4,4 @@ apps/panel-monitor/src/flipper.rs,140,src,complete,2,flipper.lsrk lib.lsrk,K own
 apps/panel-monitor/src/lib.rs,148,src,complete,2,lib.lsrk,K owns reads and completions and field order and history. Rust performs file I/O and Value projection.
 apps/panel-monitor/src/main.rs,35,src,complete,2,main.lsrk,K directs CLI requests and errors. Rust runs Linux host and frame I/O. Live display untested.
 apps/panel-monitor/tests/flipper.rs,47,test,replayed,2,flipper.lsrk,Original socket test plus captured requests and refusals
-apps/panel-monitor/tests/monitor.rs,135,test,replayed,2,lib.lsrk flipper.lsrk,Six original tests plus exact stats and full pixel digests
+apps/panel-monitor/tests/monitor.rs,135,test,replayed,2,lib.lsrk flipper.lsrk,Six original tests plus duplicate memory keys and CPU line starts and full pixel digests

@@ -1,5 +1,15 @@
 ## For the lead
 
+**Audit fix, 2026-12-15: refresh vendored copies of sanitize.lsrk.**
+The audit response changed the bodies of `web_escape_inline_script`,
+`web_escape_inline_style`, `web_wrap_fragment_href`, the SVG and MathML
+admits and their helpers, and added the `*_part` and `*_head` exports.
+No existing signature or result changed. `regions/vendor/sanitize/sanitize.lsrk`
+and `history/vendor/web/sanitize.lsrk` are older copies, so the joined
+build will report them as conflicting declarations until they are
+replaced with `sanitize/sanitize.lsrk` unchanged. The imports are the
+same five as before.
+
 No shared changes requested. The escapers use (raw: Slice[u8], edit dst:
 Slice[u8]) -> i64. The attribute check uses (attr: Slice[u8], value:
 Slice[u8]) -> i64. See README for the status codes.

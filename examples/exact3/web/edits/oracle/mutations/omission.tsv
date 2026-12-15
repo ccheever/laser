@@ -1,29 +1,29 @@
 file	line	class	was	became	result	seconds	source
 omission.lsrk	5	1	not web_edits_eq(a: applying, b: b"app.contract")	false	refused	2	if not web_edits_eq(a: applying, b: b"app.contract"): return false
-omission.lsrk	6	1	not web_edits_eq(a: declaration, b: b"app.forma")	false	refused	3	if not web_edits_eq(a: declaration, b: b"app.forma"): return false
-omission.lsrk	7	1	false	true	refused	2	if not web_edits_eq(a: alias, b: b"app.forma"): return false
-omission.lsrk	30	1	==	!=	refused	16	else if s[i]==44 and depth==0:
-omission.lsrk	78	1	true	false	refused	6	return true
-omission.lsrk	88	1	not found.push(0)	false	refused	6	if not found.push(0): return false
-omission.lsrk	88	1	not	(removed)	refused	6	if not found.push(0): return false
+omission.lsrk	6	1	not web_edits_eq(a: declaration, b: b"app.forma")	false	refused	2	if not web_edits_eq(a: declaration, b: b"app.forma"): return false
+omission.lsrk	7	1	false	true	refused	4	if not web_edits_eq(a: alias, b: b"app.forma"): return false
+omission.lsrk	30	1	==	!=	refused	11	else if s[i]==44 and depth==0:
+omission.lsrk	78	1	true	false	refused	7	return true
+omission.lsrk	88	1	not found.push(0)	false	refused	7	if not found.push(0): return false
+omission.lsrk	88	1	not	(removed)	refused	7	if not found.push(0): return false
 omission.lsrk	89	1	not web_edits_select_themes(q:, b:, names:, readers:, edit mask:, edit found:)	false	refused	4	if not web_edits_select_themes(q:, b:, names:, readers:, edit mask:, edit found:): return false
-omission.lsrk	110	1	old<end	true	refused	6	if old<end:
-omission.lsrk	113	1	or	and	refused	6	if p[i]==1 and (p[i+1]==192 or p[i+1]==211): return 22
-omission.lsrk	117	1	or	and	refused	8	if accepted>=n or readers[accepted*3]!=site: return 22
+omission.lsrk	110	1	old<end	true	refused	7	if old<end:
+omission.lsrk	113	1	or	and	refused	8	if p[i]==1 and (p[i+1]==192 or p[i+1]==211): return 22
+omission.lsrk	117	1	or	and	refused	7	if accepted>=n or readers[accepted*3]!=site: return 22
 omission.lsrk	118	1	!=	==	refused	7	if q[j+1]!=75 or not web_paint_eligible(kind: q[j], id: q[j+1], written: q[j+2]!=0): return 22
-omission.lsrk	123	1	not web_edits_requested(names:, readers:, i: accepted*3, text: b, word: token)	true	refused	8	if not web_edits_requested(names:, readers:, i: accepted*3, text: b, word: token): return 22
-omission.lsrk	129	1	old!=end	true	refused	7	if old!=end: return 22
-omission.lsrk	135	1	not	(removed)	refused	6	if not web_edits_pool(p:, data: a) or not web_edits_pool(p: q, data: b) or not web_edits_utf(names): return 99
-omission.lsrk	135	1	not web_edits_pool(p:, data: a) or not web_edits_pool(p: q, data: b) or not web_edits_utf(names)	false	refused	5	if not web_edits_pool(p:, data: a) or not web_edits_pool(p: q, data: b) or not web_edits_utf(names): return 99
-omission.lsrk	147	1	accepted!=n or matched!=p[2]	true	refused	12	if accepted!=n or matched!=p[2]: return 22
+omission.lsrk	123	1	not web_edits_requested(names:, readers:, i: accepted*3, text: b, word: token)	true	refused	7	if not web_edits_requested(names:, readers:, i: accepted*3, text: b, word: token): return 22
+omission.lsrk	129	1	old!=end	true	refused	8	if old!=end: return 22
+omission.lsrk	135	1	not	(removed)	refused	8	if not web_edits_pool(p:, data: a) or not web_edits_pool(p: q, data: b) or not web_edits_utf(names): return 99
+omission.lsrk	135	1	not web_edits_pool(p:, data: a) or not web_edits_pool(p: q, data: b) or not web_edits_utf(names)	false	refused	6	if not web_edits_pool(p:, data: a) or not web_edits_pool(p: q, data: b) or not web_edits_utf(names): return 99
+omission.lsrk	147	1	accepted!=n or matched!=p[2]	true	refused	8	if accepted!=n or matched!=p[2]: return 22
 omission.lsrk	167	1	not	(removed)	refused	7	if name.len!=rows[k+2] or not web_edits_at(data:, start:, word: name): continue
-omission.lsrk	192	1	slot==5	false	refused	7	else if slot==5:
-omission.lsrk	201	1	slot==8	false	refused	6	else if slot==8: n=web_edits_put(edit dst: key, at: 0, s: b"site")
-omission.lsrk	205	1	<=	<	refused	7	else if slot>=10 and slot<=13:
-omission.lsrk	206	1	!=	==	refused	6	if slot!=13: parent=as_i64(slot)-5
+omission.lsrk	192	1	slot==5	false	refused	6	else if slot==5:
+omission.lsrk	201	1	slot==8	false	refused	7	else if slot==8: n=web_edits_put(edit dst: key, at: 0, s: b"site")
+omission.lsrk	205	1	<=	<	refused	8	else if slot>=10 and slot<=13:
+omission.lsrk	206	1	!=	==	refused	7	if slot!=13: parent=as_i64(slot)-5
 omission.lsrk	216	1	slot==19	true	refused	7	else if slot==19:
-omission.lsrk	219	1	==	!=	refused	9	else if slot==20: n=web_edits_put(edit dst: key, at: 0, s: b"selections")
-omission.lsrk	228	1	or	and	refused	3	if tags.len!=21 or numbers.len!=21 or pair.len!=2: return -1
+omission.lsrk	219	1	==	!=	refused	7	else if slot==20: n=web_edits_put(edit dst: key, at: 0, s: b"selections")
+omission.lsrk	228	1	or	and	refused	2	if tags.len!=21 or numbers.len!=21 or pair.len!=2: return -1
 omission.lsrk	231	1	tags[i]!=3	true	refused	2	if tags[i]!=3: return 1
 omission.lsrk	233	1	tags[i]!=2	false	refused	2	if tags[i]!=2: return 1
 omission.lsrk	235	1	not web_paint_direct(applying:, declaration:, alias:, file:, lo: numbers[14], hi: numbers[15], start: numbers[16], end: numbers[17], present: 63, selected: tags[20]!=0)	true	refused	2	if not web_paint_direct(applying:, declaration:, alias:, file:, lo: numbers[14], hi: numbers[15], start: numbers[16], end: numbers[17], present: 63, selected: tags[20]!=0): return 1
@@ -31,11 +31,11 @@ omission.lsrk	245	1	or	and	refused	2	if state.len!=6 or readers.len%3!=0 or adde
 omission.lsrk	248	1	cursor>n	true	refused	2	if cursor>n: return 99
 omission.lsrk	261	1	!=	==	refused	2	if state[0]!=2: return 99
 omission.lsrk	262	1	(flags&1)==0	true	refused	2	if (flags&1)==0: return 24
-omission.lsrk	282	1	==	!=	refused	1	if slot==0:
+omission.lsrk	282	1	==	!=	refused	2	if slot==0:
 omission.lsrk	295	1	slot==4	false	refused	2	if slot==4: return web_edits_put(edit dst: key, at: 0, s: b"route_projections")
-omission.lsrk	296	1	==	!=	refused	3	if slot==5: return web_edits_put(edit dst: key, at: 0, s: b"scratch_html")
-omission.lsrk	298	1	slot==7	false	refused	2	if slot==7: return web_edits_put(edit dst: key, at: 0, s: b"sites")
-omission.lsrk	307	1	previous or omitted	false	refused	2	if previous or omitted: flag=1
+omission.lsrk	296	1	==	!=	refused	2	if slot==5: return web_edits_put(edit dst: key, at: 0, s: b"scratch_html")
+omission.lsrk	298	1	slot==7	false	refused	1	if slot==7: return web_edits_put(edit dst: key, at: 0, s: b"sites")
+omission.lsrk	307	1	previous or omitted	false	refused	4	if previous or omitted: flag=1
 omission.lsrk	309	1	or	and	refused	2	if not omitted or not web_edits_utf(name) or not web_edits_utf(token): return -2
 omission.lsrk	310	1	or	and	refused	2	if row.len!=5 or name.len>data.len or token.len>data.len-name.len: return -1
 omission.lsrk	310	1	>	>=	refused	2	if row.len!=5 or name.len>data.len or token.len>data.len-name.len: return -1

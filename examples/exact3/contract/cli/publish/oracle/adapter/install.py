@@ -1,11 +1,13 @@
+from .trace import instrument, traced
 import hashlib, os, shutil, subprocess
 from pathlib import Path
 
 def install(root,work,tree,rust,run):
     adapters=root/'oracle/adapter'
+    traced(root,work)
     lib=work/'libcli_k.rlib'
     link=['-L','native=.', '-l','static=publisher']
-    run(3,'bindings',['rustc','--edition=2024','--crate-name','cli_k','--crate-type','rlib','-O','abi/publisher.rs',*link,'-o',lib])
+    run(3,'bindings',['rustc','--edition=2024','--crate-name','cli_k','--crate-type','rlib','-O','traced.rs',*link,'-o',lib])
     shutil.copyfile(adapters/'path.rs',work/'path.rs')
     run(3,'path_constant',['rustc','--edition=2024','-O','path.rs',*link,'-o','path'])
     run(3,'emit_constant',['./path'])
@@ -18,7 +20,10 @@ def install(root,work,tree,rust,run):
         tests=ref[ref.index('#[cfg(test)]\nmod tests {'):] if '#[cfg(test)]\nmod tests {' in ref else ''
         code=path.read_text()
         if module=='publication': code+=host_publication(ref)
-        (tree/rel).write_text(code+'\n// '+hashlib.sha256(lib.read_bytes()).hexdigest()+'\n'+tests)
+        if module=='surface':
+            shape=ref[ref.index('pub(super) fn shape('):ref.index('#[cfg(test)]')]
+            code+='\n'+shape.replace('pub(super) fn shape(', 'fn wide_shape(')
+        (tree/rel).write_text(instrument(module,code)+'\n// '+hashlib.sha256(lib.read_bytes()).hexdigest()+'\n'+tests)
     os.environ.update(CLI_WORK=str(work),RUSTC_WRAPPER=str(root.parent/'oracle/adapter/compiler.py'),
         RUSTDOCFLAGS='-L dependency='+str(work)+' --extern cli_k='+str(lib))
 

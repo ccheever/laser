@@ -194,3 +194,28 @@ pub fn test_db_wire_comparisons() -> bool:
   if db_same(s:, a: 0, b: 5): return false
   if db_eq(a: b"x", b: b"xy"): return false
   return db_eq(a: b"AZ", b: b"az") and db_lower(97)==97
+
+pub fn test_db_reverse_wakes() -> bool:
+  var ids: FixedArray[u64, 129]=fixed_new()
+  var times: FixedArray[u64, 129]=fixed_new()
+  var dst: FixedArray[u32, 129]=fixed_new()
+  for i in 0..<129:
+    ids[i]=as_u64(129-i)
+    times[i]=ids[i]/3
+  if db_due(ids: ids.as_slice(), times: times.as_slice(), now: 43, edit dst: dst.as_mut_slice())!=129: return false
+  for i in 0..<129:
+    if dst[i]!=128-i: return false
+  if db_due(ids: ids.as_slice(), times: times.as_slice(), now: 0, edit dst: dst.as_mut_slice())!=2: return false
+  return dst[0]==128 and dst[1]==127
+
+pub fn test_db_due_heap_build() -> bool:
+  var ids: FixedArray[u64, 6]=fixed_new()
+  var times: FixedArray[u64, 6]=fixed_new()
+  var dst: FixedArray[u32, 6]=fixed_new()
+  for i in 0..<6:
+    ids[i]=as_u64(i)
+    times[i]=as_u64(i/2)
+  if db_due(ids: ids.as_slice(), times: times.as_slice(), now: 3, edit dst: dst.as_mut_slice())!=6: return false
+  for i in 0..<6:
+    if dst[i]!=i: return false
+  return db_bounded_reorder_schedules(n: 6, bound: 0, checked: true, edit dst: dst.as_mut_slice())==-1

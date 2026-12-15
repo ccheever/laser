@@ -1,0 +1,31 @@
+{
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "arm64",
+  "archive_sha256": "cf187ce1be4b62d44ad45d3a4bee81f74d61d780ee3f586cf3b4bae49ff4a423",
+  "command": [
+    "cargo",
+    "test",
+    "--jobs",
+    "1",
+    "--offline",
+    "--locked",
+    "--no-fail-fast",
+    "-p",
+    "exact-game-3d",
+    "-p",
+    "exact-game-sky",
+    "--",
+    "--test-threads=2"
+  ],
+  "exit": 101,
+  "programs": 8,
+  "passed": 354,
+  "failed": [
+    "every_test_file_is_registered"
+  ],
+  "ignored": 44,
+  "filtered": 0,
+  "producer_cases": 293,
+  "diagnostic": "error: Bun 1.4.2 is older than the pinned Bun 1.4.5; fix: install it from game/GUIDE.md under \u201cPinned Bun\u201d, then run this command again"
+}

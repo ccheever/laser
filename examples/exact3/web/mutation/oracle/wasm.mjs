@@ -2,10 +2,11 @@ import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import assert from 'node:assert/strict'
 const {instance:{exports:k}}=await WebAssembly.instantiate(readFileSync(process.argv[2]))
-const rows=JSON.parse(gunzipSync(readFileSync('oracle/fixtures.json.gz')))
+const rows=['fixtures','matrix'].flatMap(name=>JSON.parse(gunzipSync(readFileSync('oracle/'+name+'.json.gz'))))
 const base=Number(k.__heap_base.value)
 const result=base+96
 for (const [op,flags,strings,answer] of rows) {
+  if(op==='inspector')flags.length=0
   const data=strings.map(x=>Buffer.from(x))
   const want=Buffer.from(answer.Ok??answer.Err)
   const size=512+Math.max(want.length,...data.map(x=>x.length))

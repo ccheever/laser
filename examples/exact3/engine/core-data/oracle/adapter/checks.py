@@ -8,6 +8,7 @@ def append(src, file, probe):
 
 def edge_cases(run,work,src):
     append(src,'lib.rs','audit')
+    append(src,'lib.rs','second')
     append(src,'members/sweeps.rs','local')
     log=run('cargo','test','--offline','--locked','-p','exact-core-data','--lib',
             'cd_audit_','--','--nocapture','--test-threads=1',cwd=work)
@@ -19,6 +20,7 @@ def edge_cases(run,work,src):
 def original_checks(run,work,crate,reference,scratch):
     src=crate/'src'
     try:
+        paths(run,work,src)
         append(src,'lib.rs','charges_probe')
         run('cargo','test','--offline','--locked','-p','exact-core-data','--lib','cd_trace_charge_clone',cwd=work)
         edges=edge_cases(run,work,src)
@@ -31,6 +33,7 @@ def original_checks(run,work,crate,reference,scratch):
         append(src,'lib.rs','adapter/tables')
         append(src,'lib.rs','adapter/project')
         append(src,'lib.rs','generated')
+        append(src,'lib.rs','wide')
         append(src,'pages/projection/tests.rs','generated_pages')
         log=run('cargo','test','--offline','--locked','--release','-p','exact-core-data',
                 '--lib','cd_generated_','--','--nocapture','--test-threads=1',cwd=work)
@@ -38,7 +41,11 @@ def original_checks(run,work,crate,reference,scratch):
                re.findall(r'GENERATED (\w+) (\d+) (\d+)',log)}
         assert set(stats)==set('object validate surface activities modules conforms image validator extract policy derive landing finite arguments collect literal selector delivery'.split()),stats
         assert all(r['inputs']>=1_000_000 and 0<r['accepted']<r['inputs'] for r in stats.values())
-        return dict(generated=stats,audit_edges=edges)
+        pairs=[dict(zip(('keys','bytes','round','rust_ns','k_ns'),map(int,row))) for row in
+               re.findall(r'CD_WIDE (\d+) (\d+) (\d+) (\d+) (\d+)',log)]
+        assert [(p['keys'],p['round']) for p in pairs]==[(n,i) for n in [2000,20000] for i in range(9)]
+        assert pairs[-1]['bytes']==277781
+        return dict(generated=stats,audit_edges=edges,wide_objects=pairs)
     finally:
         (crate/'build.rs').unlink(missing_ok=True)
         shutil.copytree(reference/'src',src,dirs_exist_ok=True)
@@ -53,6 +60,14 @@ def instrument(program,owner=False):
                 f'eprintln!("CD_SKIPPED {name}"); return Err({err}); }}'
                 f' eprintln!("CD_ENTER {name}");')
     pattern=r'(pub fn r#(\w+)\([^\n]+\{)' if owner else r'(pub fn (cd_\w+)\([^\n]+\{)'
+    if not owner:
+        for name,change in ALTER.items():
+            start=program.index('pub fn '+name+'(')
+            end=program.index('\n}',start)
+            at=program.index('    Ok(out_ret)',start,end)
+            fault=(f'    if std::env::var("CD_ALTER_ENTRY").as_deref()==Ok("{name}") {{'
+                   f'eprintln!("CD_ALTERED {name}"); {change} }}\n')
+            program=program[:at]+fault+program[at:]
     return re.sub(pattern,trace,program)
 
 def test_executable(run,work,package):
@@ -72,3 +87,31 @@ def forbid_skips(run,names,command,killed):
         result=run('env','CD_SKIP_ENTRY='+name,*command,reject=True)
         assert 'CD_SKIPPED '+name in result and 'CD_ENTER '+name not in result,(name,result[-500:])
         killed.append(name)
+
+# Change a successful K answer, keeping the wrapper status successful.
+# Probe the real Rust callers independently of the direct ABI controls.
+ALTER = {
+    **{name: 'out_ret = !out_ret;' for name in (
+        'cd_account_cache','cd_conclude','cd_fetch_uses_secret','cd_finite','cd_within_steps')},
+    'cd_account_seal': "dst[0] = b'!';",
+    'cd_cell': 'out_ret ^= 1;',
+    'cd_work_kind': 'out_ret = 0;',
+    'cd_landing': 'out_ret = u64::MAX;',
+}
+
+def paths(run,work,src):
+    for file,probe in [('lib.rs','path_book'),('mutations.rs','path_mutations'),
+                       ('pages/projection.rs','path_projection')]:
+        append(src,file,probe)
+    log=run('cargo','test','--offline','--locked','-p','exact-core-data','--lib',
+            'cd_path_','--','--nocapture','--test-threads=1',cwd=work)
+    for name in ("book", "projection", "mutations"):
+        assert "cd_path_"+name in log,log[-500:]
+    return sorted(set(re.findall(r'CD_ENTER (\w+)',log)))
+
+def check_answers(run,exe,seen):
+    assert ALTER.keys()<=set(seen),ALTER.keys()-set(seen)
+    for name in sorted(ALTER):
+        log=run('env','CD_ALTER_ENTRY='+name,exe,'cd_path_','--nocapture','--test-threads=1',reject=True)
+        assert 'CD_ALTERED '+name in log and 'assertion' in log,(name,log[-500:])
+    return sorted(ALTER)

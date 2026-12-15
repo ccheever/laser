@@ -28,15 +28,15 @@ def check(api,here,out,laser,run):
     sys.path.insert(0,str(api/"oracle"))
     old=os.environ["TMPDIR"]
     try:
-        from groups import assignments, inventory, names, production, SOURCES
+        from groups import assignments, inventory, names, production, SOURCES, SESSION, read_source
         groups=assignments()
         files=list(SOURCES)
         for name in groups:
             if name!="core":
                 files.extend(production(name))
-        files.extend(["projection.lsrk","boundary.lsrk"])
+        files.extend(SESSION)
         symbols=names(files)
-        src="\n".join(Path(p).read_text() for p in files)
+        src="\n".join(read_source(p) for p in files)
         assert len(set(files))==len(files)
         assert all("jobs/"+p in files for p in (here/"SOURCES").read_text().split())
         scope=inventory()

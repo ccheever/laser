@@ -70,4 +70,18 @@ def pointer(code,read,swapped,capture):
         a=code.index('    for (id, value) in baked')
         b=code.index('\n}',a)+2
         code=code[:a]+read('bake.rs')+code[b:]
+        data+=read('choices.rs')
+        code=code.replace('derives: [Vec<Option<Value>>; 3],','derives: DeriveStore,')
+        code=code.replace('derives: std::array::from_fn(|_| Vec::new()),','derives: DeriveStore::new(plan.derives.len()),')
+        code=code.replace('fn read(&self, code: Code) -> Option<Choices>', 'fn read_encoded(&self, code: Code) -> Option<[Vec<u8>;3]>')
+        code=re.sub(r'let derives=self.derives\[0\].*?;', 'let derives=self.derives.ready.as_slice();',code)
+        a=code.index('    for row in &plan.derives {')
+        b=code.index('    let mut replacements',a)
+        code=code[:a]+"""
+    for (id,row) in plan.derives.iter().enumerate() {
+        let choices=row.owner.is_none().then(||inputs.read_encoded(row.body)).flatten();
+        inputs.derives.push(id,choices);
+    }
+"""+code[b:]
+        code=code.replace('let [baked, ..] = inputs.derives;', 'let baked=(0..plan.derives.len()).map(|i|inputs.derives.get(i,0).and_then(decode)).collect::<Vec<_>>();')
     return code+'\n'+data

@@ -1,0 +1,91 @@
+Refusal { code: "E0364", arguments: [] }
+Refusal { code: "E0365", arguments: [] }
+Refusal { code: "E0360", arguments: [Text("look_rotation")] }
+Refusal { code: "E0360", arguments: [Text("bounds")] }
+Refusal { code: "E0366", arguments: [] }
+Refusal { code: "E0360", arguments: [Text("follow offset")] }
+Refusal { code: "E0363", arguments: [Text("follow rotation")] }
+Refusal { code: "E0360", arguments: [Text("follow rotation")] }
+Refusal { code: "E0368", arguments: [] }
+Refusal { code: "E0361", arguments: [Text("follow half_life")] }
+Refusal { code: "E0361", arguments: [Text("look_ahead")] }
+Refusal { code: "E0360", arguments: [Text("look_rotation")] }
+Refusal { code: "E0360", arguments: [Text("bounds")] }
+Refusal { code: "E0360", arguments: [Text("follow offset")] }
+Refusal { code: "E0360", arguments: [Text("look_rotation")] }
+Refusal { code: "E0368", arguments: [] }
+Refusal { code: "E0361", arguments: [Text("look_ahead")] }
+Refusal { code: "E0369", arguments: [] }
+Refusal { code: "E0367", arguments: [] }
+Refusal { code: "E0367", arguments: [] }
+Refusal { code: "E0369", arguments: [] }
+Refusal { code: "E0367", arguments: [] }
+Refusal { code: "E0360", arguments: [Text("orbit pivot_offset")] }
+Refusal { code: "E0361", arguments: [Text("orbit aim_half_life")] }
+Refusal { code: "E0362", arguments: [Text("orbit distance"), Float(0)] }
+Refusal { code: "E0360", arguments: [Text("pitch_limits")] }
+Refusal { code: "E0375", arguments: [] }
+Refusal { code: "E0375", arguments: [] }
+Refusal { code: "E0375", arguments: [] }
+Refusal { code: "E0360", arguments: [Text("pitch_limits")] }
+Refusal { code: "E0361", arguments: [Text("orbit distance half-life")] }
+Refusal { code: "E0376", arguments: [] }
+Refusal { code: "E0361", arguments: [Text("orbit distance half-life")] }
+Refusal { code: "E0361", arguments: [Text("frame half_life")] }
+Refusal { code: "E0372", arguments: [] }
+Refusal { code: "E0362", arguments: [Text("frame min"), Float(0)] }
+Refusal { code: "E0362", arguments: [Text("frame max"), Float(3212836864)] }
+Refusal { code: "E0373", arguments: [] }
+Refusal { code: "E0362", arguments: [Text("frame min"), Float(0)] }
+Refusal { code: "E0363", arguments: [Text("frame rotation")] }
+Refusal { code: "E0372", arguments: [] }
+Refusal { code: "E0361", arguments: [Text("shake max_translation")] }
+Refusal { code: "E0361", arguments: [Text("shake max_rotation")] }
+Refusal { code: "E0362", arguments: [Text("shake frequency"), Float(0)] }
+Refusal { code: "E0377", arguments: [] }
+Refusal { code: "E0362", arguments: [Text("shake frequency"), Float(2139095040)] }
+Refusal { code: "E0370", arguments: [] }
+Refusal { code: "E0371", arguments: [Unsigned(1), Unsigned(1)] }
+Refusal { code: "E0371", arguments: [Unsigned(4294967296), Unsigned(1)] }
+lens height=0: use a finite height > 0
+lens near=0: use a finite near > 0
+Refusal { code: "E0361", arguments: [Text("follow half_life")] }
+Refusal { code: "E0361", arguments: [Text("look_ahead")] }
+Refusal { code: "E0366", arguments: [] }
+Refusal { code: "E0367", arguments: [] }
+Refusal { code: "E0367", arguments: [] }
+Refusal { code: "E0376", arguments: [] }
+Refusal { code: "E0362", arguments: [Text("frame max"), Float(0)] }
+Refusal { code: "E0373", arguments: [] }
+Refusal { code: "E0361", arguments: [Text("shake max_translation")] }
+Refusal { code: "E0361", arguments: [Text("shake max_rotation")] }
+Refusal { code: "E0361", arguments: [Text("shake max_translation")] }
+Refusal { code: "E0361", arguments: [Text("shake max_rotation")] }
+Refusal { code: "E0360", arguments: [Text("Clearance::clear")] }
+Refusal { code: "E0360", arguments: [Text("aim angles")] }
+lens fov_y=0: use a finite fov_y in (0, pi)
+lens height=-1: use a finite height > 0
+lens fov_y=3.1415927: use a finite fov_y in (0, pi)
+lens near=-1: use a finite near > 0
+Refusal { code: "E0360", arguments: [Text("the camera framing these points (frame points nearer the origin)")] }
+lens height=NaN: use a finite height > 0
+lens shift.x=inf: use a finite shift.x offset
+lens shift.y=-inf: use a finite shift.y offset
+min > max, or either was NaN. min = NaN, max = 0.5
+min > max, or either was NaN. min = NaN, max = 0.5
+min > max, or either was NaN. min = 0.5, max = NaN
+min > max, or either was NaN. min = 0.5, max = NaN
+Refusal { code: "E0361", arguments: [Text("view size")] }
+Refusal { code: "E0360", arguments: [Text("safe rect")] }
+Refusal { code: "E0361", arguments: [Text("safe rect")] }
+Refusal { code: "E0361", arguments: [Text("view size")] }
+Refusal { code: "E0360", arguments: [Text("safe rect")] }
+Refusal { code: "E0361", arguments: [Text("safe rect")] }
+Refusal { code: "E0360", arguments: [Text("frame rotation")] }
+lens shift.x=inf: use a finite shift.x offset
+lens height=-5: use a finite height > 0
+lens height=-5: use a finite height > 0
+lens height=-5: use a finite height > 0
+lens height=-5: use a finite height > 0
+lens height=-5: use a finite height > 0
+lens height=-5: use a finite height > 0
