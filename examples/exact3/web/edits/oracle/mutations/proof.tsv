@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-proof.lsrk	30	1	at!=as_u64(p[11])	true	refused	8	if at!=as_u64(p[11]): return false
-proof.lsrk	33	1	not web_edits_utf(data.tail(p[1]))	true	refused	7	if not web_edits_utf(data.tail(p[1])): return false
-proof.lsrk	37	1	>	>=	refused	10	if word.start<p[1] or word.start>data.len or word.count>data.len-word.start: return false
-proof.lsrk	37	1	or	and	refused	9	if word.start<p[1] or word.start>data.len or word.count>data.len-word.start: return false
-proof.lsrk	43	1	false	true	refused	9	if p[k+6]>p[12] or p[k+7]>(p[12]-p[k+6])/2: return false
-proof.lsrk	47	1	p[ix]>data.len or p[ix+1]>data.len-p[ix]	false	refused	9	if p[ix]>data.len or p[ix+1]>data.len-p[ix]: return false
-proof.lsrk	51	1	false	true	refused	9	if p[k]>bindings or p[k+1]>bindings-p[k]: return false
-proof.lsrk	55	1	>=	>	refused	7	if p[k]>=strings or p[k+1]>=strings or p[k+2]>=strings: return false
-proof.lsrk	67	1	false	true	refused	8	if not web_edits_match(a:, x: web_edits_string(p:, id: i), b:, y: web_edits_string(p: q, id: i)): return false
+proof.lsrk	30	1	at!=as_u64(p[11])	true	refused	7	if at!=as_u64(p[11]): return false
+proof.lsrk	33	1	not web_edits_utf(data.tail(p[1]))	true	refused	9	if not web_edits_utf(data.tail(p[1])): return false
+proof.lsrk	37	1	>	>=	refused	9	if word.start<p[1] or word.start>data.len or word.count>data.len-word.start: return false
+proof.lsrk	37	1	or	and	refused	8	if word.start<p[1] or word.start>data.len or word.count>data.len-word.start: return false
+proof.lsrk	43	1	false	true	refused	11	if p[k+6]>p[12] or p[k+7]>(p[12]-p[k+6])/2: return false
+proof.lsrk	47	1	p[ix]>data.len or p[ix+1]>data.len-p[ix]	false	refused	8	if p[ix]>data.len or p[ix+1]>data.len-p[ix]: return false
+proof.lsrk	51	1	false	true	refused	8	if p[k]>bindings or p[k+1]>bindings-p[k]: return false
+proof.lsrk	55	1	>=	>	refused	9	if p[k]>=strings or p[k+1]>=strings or p[k+2]>=strings: return false
+proof.lsrk	67	1	false	true	refused	9	if not web_edits_match(a:, x: web_edits_string(p:, id: i), b:, y: web_edits_string(p: q, id: i)): return false
 proof.lsrk	74	1	x>p[1] or y>q[1] or n>p[1]-x or n>q[1]-y	true	refused	7	if x>p[1] or y>q[1] or n>p[1]-x or n>q[1]-y: return false
 proof.lsrk	101	1	true	false	refused	9	return true
-proof.lsrk	123	1	>=	>	refused	8	if index>=p[0]: return false
-proof.lsrk	124	1	kind==3	true	refused	6	if kind==3: return p[17+index*3]!=0
+proof.lsrk	123	1	>=	>	refused	7	if index>=p[0]: return false
+proof.lsrk	124	1	kind==3	true	refused	7	if kind==3: return p[17+index*3]!=0
 proof.lsrk	132	1	not	(removed)	refused	7	if not web_paint_eligible(kind: p[i], id:, written: p[i+2]!=0): return false
 proof.lsrk	137	1	>=	>	refused	7	return tag==1 and x>=0.0 and x<=1.0
 proof.lsrk	145	1	!=	==	refused	8	if p[4]!=q[4] or p[5]!=q[5] or p[6]!=0 or q[6]!=0: return false
 proof.lsrk	145	1	or	and	refused	8	if p[4]!=q[4] or p[5]!=q[5] or p[6]!=0 or q[6]!=0: return false
 proof.lsrk	159	1	role.count!=0 or next.count!=0	true	refused	7	if role.count!=0 or next.count!=0: return false
-proof.lsrk	172	1	p[i+5]==2	true	refused	6	if p[i+5]==2: return 2
-proof.lsrk	174	1	false	true	refused	6	var relevant=false
-proof.lsrk	180	1	and	or	refused	8	if (p[k+3]==0 and p[i+5]==0) or (p[k+3]==3 and p[i+1]!=57): continue
-proof.lsrk	196	1	<	<=	refused	1	for t in 0..<n:
-proof.lsrk	205	1	not	(removed)	refused	8	if not web_edits_pool(p:, data: a) or not web_edits_pool(p: q, data: b): return 99
+proof.lsrk	172	1	p[i+5]==2	true	refused	8	if p[i+5]==2: return 2
+proof.lsrk	174	1	false	true	refused	7	var relevant=false
+proof.lsrk	180	1	and	or	refused	7	if (p[k+3]==0 and p[i+5]==0) or (p[k+3]==3 and p[i+1]!=57): continue
+proof.lsrk	196	1	<	<=	refused	0	for t in 0..<n:
+proof.lsrk	205	1	not	(removed)	refused	6	if not web_edits_pool(p:, data: a) or not web_edits_pool(p: q, data: b): return 99
 proof.lsrk	207	1	or	and	refused	7	if changes.len!=p[2] or mask.len!=p[4]: return 99
 proof.lsrk	220	1	not web_edits_literal_binding(p:, data: a, i:)	false	refused	7	if not web_edits_literal_binding(p:, data: a, i:): return 14
 proof.lsrk	280	1	<	<=	refused	0	for i in 0..<n:
-proof.lsrk	282	1	false	true	refused	7	if start>data.len or words[i*2+1]>data.len-start: return false
+proof.lsrk	282	1	false	true	refused	6	if start>data.len or words[i*2+1]>data.len-start: return false
 proof.lsrk	303	1	left	false	refused	5	if left:
-proof.lsrk	319	1	not	(removed)	refused	6	if not web_edits_utf(data): return -2
+proof.lsrk	319	1	not	(removed)	refused	7	if not web_edits_utf(data): return -2
 proof.lsrk	320	1	!=	==	refused	7	if words.len%2!=0 or order.len!=words.len/2 or tmp.len<order.len or split>order.len: return -3
 proof.lsrk	331	1	i<order.len	false	refused	6	while i<order.len:
-proof.lsrk	334	1	(id<split)!=(j<split)	true	refused	6	if (id<split)!=(j<split): both=true
+proof.lsrk	334	1	(id<split)!=(j<split)	true	refused	7	if (id<split)!=(j<split): both=true
 proof.lsrk	360	1	!=	==	refused	7	if mask.len!=q[4] or p[3]!=q[3]: return -3
 proof.lsrk	362	1	<	<=	refused	1	for t in 0..<mask.len:
-proof.lsrk	365	1	not	(removed)	refused	6	if not web_edits_op(edit ops:, edit used:, tag: 2, row: i, owner: 0): return -1
-proof.lsrk	365	1	not web_edits_op(edit ops:, edit used:, tag: 2, row: i, owner: 0)	true	refused	8	if not web_edits_op(edit ops:, edit used:, tag: 2, row: i, owner: 0): return -1
-proof.lsrk	368	1	not web_edits_op(edit ops:, edit used:, tag: 3, row: i, owner: 0)	true	refused	6	if not web_edits_op(edit ops:, edit used:, tag: 3, row: i, owner: 0): return -1
+proof.lsrk	365	1	not	(removed)	refused	7	if not web_edits_op(edit ops:, edit used:, tag: 2, row: i, owner: 0): return -1
+proof.lsrk	365	1	not web_edits_op(edit ops:, edit used:, tag: 2, row: i, owner: 0)	true	refused	7	if not web_edits_op(edit ops:, edit used:, tag: 2, row: i, owner: 0): return -1
+proof.lsrk	368	1	not web_edits_op(edit ops:, edit used:, tag: 3, row: i, owner: 0)	true	refused	7	if not web_edits_op(edit ops:, edit used:, tag: 3, row: i, owner: 0): return -1
 proof.lsrk	371	1	mask.len!=p[4] or p[2]!=q[2]	false	refused	7	if mask.len!=p[4] or p[2]!=q[2]: return -3
-proof.lsrk	395	1	insert	true	refused	6	if insert: return 22
-proof.lsrk	397	1	remaining==WEB_EDITS_NONE	true	refused	8	if remaining==WEB_EDITS_NONE: return WEB_EDITS_NONE
+proof.lsrk	395	1	insert	true	refused	7	if insert: return 22
+proof.lsrk	397	1	remaining==WEB_EDITS_NONE	true	refused	6	if remaining==WEB_EDITS_NONE: return WEB_EDITS_NONE

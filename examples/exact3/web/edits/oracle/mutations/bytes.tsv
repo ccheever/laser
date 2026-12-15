@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-bytes.lsrk	4	1	or	and	refused	19	if start>data.len or word.len>data.len-start: return false
+bytes.lsrk	4	1	or	and	refused	20	if start>data.len or word.len>data.len-start: return false
 bytes.lsrk	4	1	start>data.len or word.len>data.len-start	false	refused	17	if start>data.len or word.len>data.len-start: return false
-bytes.lsrk	4	1	>	>=	refused	16	if start>data.len or word.len>data.len-start: return false
-bytes.lsrk	4	1	false	true	refused	19	if start>data.len or word.len>data.len-start: return false
-bytes.lsrk	4	1	start>data.len or word.len>data.len-start	true	refused	19	if start>data.len or word.len>data.len-start: return false
-bytes.lsrk	4	1	>	>=	refused	21	if start>data.len or word.len>data.len-start: return false
-bytes.lsrk	4	2	-	+	refused	19	if start>data.len or word.len>data.len-start: return false
+bytes.lsrk	4	1	>	>=	refused	19	if start>data.len or word.len>data.len-start: return false
+bytes.lsrk	4	1	false	true	refused	17	if start>data.len or word.len>data.len-start: return false
+bytes.lsrk	4	1	start>data.len or word.len>data.len-start	true	refused	17	if start>data.len or word.len>data.len-start: return false
+bytes.lsrk	4	1	>	>=	refused	20	if start>data.len or word.len>data.len-start: return false
+bytes.lsrk	4	2	-	+	refused	18	if start>data.len or word.len>data.len-start: return false
 bytes.lsrk	8	1	and	or	refused	13	return a.len==b.len and web_edits_at(data: a, start: 0, word: b)
-bytes.lsrk	8	1	==	!=	refused	11	return a.len==b.len and web_edits_at(data: a, start: 0, word: b)
-bytes.lsrk	8	3	0	1	refused	13	return a.len==b.len and web_edits_at(data: a, start: 0, word: b)
-bytes.lsrk	11	1	==	!=	refused	18	return base_validate(s)==as_u64(s.len)
-bytes.lsrk	17	3	0	1	refused	11	var i: u32=0
-bytes.lsrk	18	1	i<s.len	false	refused	13	while i<s.len:
-bytes.lsrk	18	1	<	<=	refused	13	while i<s.len:
-bytes.lsrk	20	1	c.size==0	false	refused	222	if c.size==0: return WebSpan(start: 0, count: 0)
-bytes.lsrk	20	1	==	!=	refused	11	if c.size==0: return WebSpan(start: 0, count: 0)
-bytes.lsrk	20	1	c.size==0	true	refused	12	if c.size==0: return WebSpan(start: 0, count: 0)
+bytes.lsrk	8	1	==	!=	refused	13	return a.len==b.len and web_edits_at(data: a, start: 0, word: b)
+bytes.lsrk	8	3	0	1	refused	14	return a.len==b.len and web_edits_at(data: a, start: 0, word: b)
+bytes.lsrk	11	1	==	!=	refused	20	return base_validate(s)==as_u64(s.len)
+bytes.lsrk	17	3	0	1	refused	12	var i: u32=0
+bytes.lsrk	18	1	i<s.len	false	refused	11	while i<s.len:
+bytes.lsrk	18	1	<	<=	refused	12	while i<s.len:
+bytes.lsrk	20	1	c.size==0	false	refused	229	if c.size==0: return WebSpan(start: 0, count: 0)
+bytes.lsrk	20	1	==	!=	refused	13	if c.size==0: return WebSpan(start: 0, count: 0)
+bytes.lsrk	20	1	c.size==0	true	refused	13	if c.size==0: return WebSpan(start: 0, count: 0)
 bytes.lsrk	20	3	0	1	refused	12	if c.size==0: return WebSpan(start: 0, count: 0)
-bytes.lsrk	20	3	0	1	refused	11	if c.size==0: return WebSpan(start: 0, count: 0)
-bytes.lsrk	20	3	0	1	refused	11	if c.size==0: return WebSpan(start: 0, count: 0)
+bytes.lsrk	20	3	0	1	refused	12	if c.size==0: return WebSpan(start: 0, count: 0)
+bytes.lsrk	20	3	0	1	refused	12	if c.size==0: return WebSpan(start: 0, count: 0)
 bytes.lsrk	21	1	not	(removed)	refused	12	if not base_whitespace(c.code):
-bytes.lsrk	21	1	not base_whitespace(c.code)	false	refused	12	if not base_whitespace(c.code):
+bytes.lsrk	21	1	not base_whitespace(c.code)	false	refused	13	if not base_whitespace(c.code):
 bytes.lsrk	21	1	not base_whitespace(c.code)	true	refused	12	if not base_whitespace(c.code):
-bytes.lsrk	22	1	start==s.len	false	refused	11	if start==s.len: start=i
-bytes.lsrk	22	1	start==s.len	true	refused	12	if start==s.len: start=i
+bytes.lsrk	22	1	start==s.len	false	refused	13	if start==s.len: start=i
+bytes.lsrk	22	1	start==s.len	true	refused	14	if start==s.len: start=i
 bytes.lsrk	22	1	==	!=	refused	13	if start==s.len: start=i
-bytes.lsrk	23	2	+	-	refused	13	end=i+c.size
+bytes.lsrk	23	2	+	-	refused	12	end=i+c.size
 bytes.lsrk	25	2	-	+	refused	12	return WebSpan(start:, count: end-start)
-bytes.lsrk	30	1	at<0 or at+as_i64(s.len)>as_i64(dst.len)	true	refused	10	if at<0 or at+as_i64(s.len)>as_i64(dst.len): return -1
-bytes.lsrk	30	1	<	<=	refused	11	if at<0 or at+as_i64(s.len)>as_i64(dst.len): return -1
+bytes.lsrk	30	1	at<0 or at+as_i64(s.len)>as_i64(dst.len)	true	refused	13	if at<0 or at+as_i64(s.len)>as_i64(dst.len): return -1
+bytes.lsrk	30	1	<	<=	refused	12	if at<0 or at+as_i64(s.len)>as_i64(dst.len): return -1
 bytes.lsrk	30	1	at<0 or at+as_i64(s.len)>as_i64(dst.len)	false	refused	12	if at<0 or at+as_i64(s.len)>as_i64(dst.len): return -1
-bytes.lsrk	30	1	>	>=	refused	10	if at<0 or at+as_i64(s.len)>as_i64(dst.len): return -1
+bytes.lsrk	30	1	>	>=	refused	12	if at<0 or at+as_i64(s.len)>as_i64(dst.len): return -1
 bytes.lsrk	30	1	or	and	refused	12	if at<0 or at+as_i64(s.len)>as_i64(dst.len): return -1
-bytes.lsrk	30	2	+	-	refused	13	if at<0 or at+as_i64(s.len)>as_i64(dst.len): return -1
+bytes.lsrk	30	2	+	-	refused	11	if at<0 or at+as_i64(s.len)>as_i64(dst.len): return -1
 bytes.lsrk	30	2	-	+	refused	1	if at<0 or at+as_i64(s.len)>as_i64(dst.len): return -1
-bytes.lsrk	30	3	1	0	refused	11	if at<0 or at+as_i64(s.len)>as_i64(dst.len): return -1
-bytes.lsrk	30	3	0	1	refused	10	if at<0 or at+as_i64(s.len)>as_i64(dst.len): return -1
+bytes.lsrk	30	3	1	0	refused	12	if at<0 or at+as_i64(s.len)>as_i64(dst.len): return -1
+bytes.lsrk	30	3	0	1	refused	11	if at<0 or at+as_i64(s.len)>as_i64(dst.len): return -1
 bytes.lsrk	32	1	<	<=	refused	1	for i in 0..<s.len:
-bytes.lsrk	33	2	+	-	refused	13	dst[base+i]=s[i]
-bytes.lsrk	34	2	+	-	refused	10	return at+as_i64(s.len)
+bytes.lsrk	33	2	+	-	refused	11	dst[base+i]=s[i]
+bytes.lsrk	34	2	+	-	refused	11	return at+as_i64(s.len)

@@ -4,6 +4,24 @@ The audit reviewed 513a16a27. It found no Rust/K result difference
 in its differential runs. It did find an exported K policy with no
 direct test, an ambiguous integration exit and a wasm size difference.
 
+## Verification on Update 5
+
+A single `./check.sh` invocation exited 0 on a clean Git export of
+e3c670bf9 with the lane variables unset and the Cargo caches reused.
+The committed [evidence](evidence.json) comes from that invocation.
+All 228 tests passed on the three Laser test arms and wasm32. The
+replay file measured 530,797 bytes. All 284 Rust vectors and five
+million generated comparisons matched. Of 280 sampled mutations, 278
+were refused and two were equivalent. All 13 separate semantic seeds
+and 13 adapter bypasses were detected.
+
+The 13 scoped tests passed. Linked web reported 1,034 passes and 50
+failures. The routes dependent reported 85 passes and six failures.
+All 56 failures reproduced on stock Rust with matching diagnostics.
+That gives a passing regression check and a failed strict verdict.
+The four source rows remain at rung 2. The five Rust test rows remain
+at rung 0. The separate `./check.sh build` passed with RUST_TREE unset.
+
 ## M2 — token policy in web_edits_render
 
 I changed only the render function's token expectation from 3 to 1 in a
