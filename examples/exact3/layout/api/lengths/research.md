@@ -107,7 +107,7 @@ The two forced exponent branches ran for 47 and 48 seconds with a
 45-second limit on the Node child. Count these as bounded execution
 checks. The [six original survivors](mutation-survivors.tsv) change comparisons
 at ties where the result is unchanged. This exploration samples faults.
-The separate release gate requires explicit vector disagreements for
+The original release gate required explicit vector disagreements for
 81 selected mutations and failing private tests for six more.
 
 ## Harness and integration
@@ -141,8 +141,8 @@ the optimized crate and K pays one generated ABI call per item. The
 checksum covers both whole words and the fraction bits. All nine pairs
 returned 6202113608735214722.
 
-Median elapsed time was 5.198 ms in Rust and 27.784 ms in K. The median
-of paired K/Rust ratios was 5.20. Both median peak RSS values were
+With compiler update 3, median elapsed time was 2.600 ms in Rust and
+13.576 ms in K. The median of paired K/Rust ratios was 4.75. Both median peak RSS values were
 1,968 KiB from wait4, converting Darwin bytes to KiB. Process RSS cannot
 isolate stack use. Neither timed loop allocates heap storage. Two-word
 division and the ABI are plausible costs. The sample is noisy on this
@@ -166,3 +166,48 @@ and `Gate exceeded its 60-second budget.` All four commands passed
 individually. Caps inspected seven categories, all 22 regression tests
 passed, issue format passed, and ref-check validated 271 LLP documents
 and 1,522 references with zero errors or unchecked entries.
+
+
+## Audit follow-up on update 3
+
+The independent Linux audit found no mismatch but demonstrated that the
+old script could report a different machine-wide compiler revision.
+The gate now records K_PIN or LASER_PIN, hashes the selected binary and
+rejects changes during execution. See [the response](AUDIT-RESPONSE.md)
+for the parser generator and error comparisons. A negative control changed
+the magnitude limit of the decimal exponent from 2147483648 to 2147483647
+in a scratch K build. The new sweep stopped with
+`assertion left == right failed` at seed `62e0423d71caa915`, case 5.
+The changed K returned exponent error 1. Rust returned precision error 3.
+The sweep printed the full string, which is longer than 256 bytes.
+
+The fresh [seed 3 sample](oracle/kmutate.tsv) retested the same 196
+changes after adding three stock arithmetic vectors and strengthening the
+private tests. Four faults changed from accepted to refused. The two
+forced exponent branches took 46 seconds each with the 45-second Node
+limit. The six remaining changes are comparisons at ties with identical
+effects. The survivor ledger includes prior sampling and the auditor's
+M17. In a separate Wasm check, eight and seven host iterations both
+matched all 2,123 vectors. Six gave `mismatch 1658` on the host request.
+
+| File | Trials | Initially refused | Refused after additions | Equivalent |
+|---|---:|---:|---:|---:|
+| calculation | 40 | 38 | 40 | 0 |
+| percentage | 40 | 35 | 36 | 4 |
+| positioned | 36 | 36 | 36 | 0 |
+| resolve | 40 | 38 | 39 | 1 |
+| style_forms | 40 | 39 | 39 | 1 |
+
+The first bypass probe resolved the lead's module of the same name
+and raised `TypeError: check() takes 1 positional argument but 4 were given`.
+An explicit Python package now fixes the lookup to the local adapter.
+The intact control matched the stock fraction bits `c028b0a3d70a3d71`.
+Skipping either binding produced all zero bits. No fault hook was added
+to the adapter used by the Rust test suites.
+
+The lead's `./check.sh joined` at aa1a78cb3 passed without Rust. It
+found 2,485 declarations and certified 6,822 of 11,857 sites on each
+target. The Wasm module had no imports. Optimized native, ASan/UBSan
+and Pilot agreed on 1,024 host cases, 480 forwarding cases, 205
+projection pairs and 20 private session tests. The combined production
+join now includes the lead's four session modules after txn.
