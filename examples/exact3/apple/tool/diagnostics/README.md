@@ -66,6 +66,13 @@ OS handle. Child owners still construct products, run device commands
 and provide their results. Rust retains OS resources, public type
 storage and output streams. No credit here covers the child jobs.
 
+Artifact display follows Unix Path component matching. For example,
+removing the root `/a/b` from `/a/./b//c//d/.` leaves `c//d`. A failed
+match preserves the original bytes, then display replaces invalid
+UTF-8. The caller lends a display buffer, 71 bytes for the revision
+and one u64 for the size. Discard both byte windows on 0xffffffff.
+Only a successful call publishes the size.
+
 The simulator accepts raw bytes through `at_qualification_decode`.
 It runs the base 006 JSON reader, orders keys and collapses duplicate
 names before visiting the findings. Schema checks include positional
@@ -145,8 +152,8 @@ signal zero for the kernel permission and existence probes. This keeps
 the tests from signaling unrelated processes. The separate continuation
 tests exercise the original TERM text. No successful live TERM is claimed.
 
-The 1,657 production K lines include one generated data line and exclude
-vendor code. The oracle outside the adapter has 2,528 lines (1,365 Rust,
-740 Python, 410 K test and 13 JavaScript). The adapter and probes
-add 1,548 lines (1,341 Rust and 207 Python). The shell driver has 23 lines.
+The 1,688 production K lines include one generated data line and exclude
+vendor code. The oracle outside the adapter has 2,713 lines (1,510 Rust,
+751 Python, 439 K test and 13 JavaScript). The adapter and probes
+add 1,557 lines (1,349 Rust and 208 Python). The shell driver has 23 lines.
 Counts exclude JSONL data, timings and generated bindings.

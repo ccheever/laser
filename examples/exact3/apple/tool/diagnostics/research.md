@@ -436,3 +436,43 @@ The lane environment supplied the update 5 compiler and Lean checker.
 At the last fetch, origin/port/exact3 was 0b618a2e6. Compiler commit
 91ed8193 was still on origin/compiler-next. I used the supplied tools
 and left the checkout's compiler sources alone.
+
+## Component matching and compiler audit
+
+The previous raw-prefix check missed equivalent component spellings.
+For root `/a/b` and path `/a//b/xy`, the earlier K returned the whole
+path where Rust returned `xy`. An 18-case scratch comparison now agrees
+on all cases. A pair of indices walks each loan once. A leading root
+and leading current directory are significant. Repeated separators and
+interior dots are skipped when matching. The remainder retains its
+interior spelling and a failed match returns the untouched path. K
+performs lossy UTF-8 conversion only after choosing the displayed bytes.
+
+The Rust harness now records 27 more fixed path cases. The file probe
+also opens the real artifact through a redundant component. The
+seeded generator in oracle/path_generated.rs compares a million Unix
+paths apiece for artifact display, root and Swift cache. Its reference
+uses the same standard library path operations as the pinned source.
+These comparisons exclude canonicalization and disk reads. Real file
+cases exercise the public API separately. Eight original artifact
+sizes still check metadata and SHA-256. The buffer tests cover short
+and exact display, digest and file size loans, including invalid UTF-8.
+
+A scan of the joined production and test programs found 233 and 1,130
+distinct declarations respectively, with no duplicate names. Both
+production eq_at calls and all 258 in the test build take literals.
+Variable byte comparisons use base_compare over bounded slices. Neither
+program uses f32 or Slice[i64]. The largest sum of explicit integer
+FixedArray backing in one function was 2,048 bytes in production and
+28,525 in the replay. These are source estimates. The default-stack
+Wasm run checked every replay. The pinned compiler also checks missing
+callees during the joined build.
+
+The first process.lsrk sample accepted a fault that removed the
+17-cell command job guard. The new test submits 16 and 17 cells, checks
+for an unsolicited completion and tries 7, 9 and 8 cells against the
+same request. Rejected completions must leave the job pending.
+All six assigned paths occur once across the coverage tables. All
+seven base files match snapshot 006. The five operation files and the
+diagnostic revision file match their published owners. Only the test
+probe uses serde conversions in the adapter directory.
