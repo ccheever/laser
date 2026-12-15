@@ -72,3 +72,37 @@ pub fn test_fetch_missing_link_parts() -> bool:
 	h.at=0
 	if fetch_header(s: b"<a>; rel=next", base: b"", offset: 0, edit h:, edit buf: buf.as_mut_slice(), edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=5: return false
 	return fetch_join(base: b"http://a/", ref: b"ab:", edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())==4
+
+// Equal-length origins, valueless parameters before a comma, a missing
+// comma, an invalid first URL and an origin longer than its slice.
+@export_abi
+pub fn test_fetch_link_edges() -> bool:
+	var spans: FixedArray[u32,4]=fixed_new()
+	var t: FixedArray[u32,4]=fixed_new()
+	var clean: FixedArray[u8,4096]=fixed_new()
+	var normalized: FixedArray[u8,4096]=fixed_new()
+	var buf: FixedArray[u8,4096]=fixed_new()
+	var base: FixedArray[u8,4096]=fixed_new()
+	var dst: FixedArray[u8,4096]=fixed_new()
+	spans[1]=4
+	spans[2]=4
+	spans[3]=31
+	if fetch_link(first: b"https://a.example/", current: b"https://a.example/", data: b"Link<https://b.example/n>; rel=next", spans: spans.as_slice(), repeat: false, edit buf: buf.as_mut_slice(), edit base: base.as_mut_slice(), edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice(), edit t: t.as_mut_slice())!=4: return false
+	if t[2]!=17 or t[3]!=17 or not buf.as_slice().eq_at(0,b"https://a.example") or not dst.as_slice().eq_at(0,b"https://b.example"): return false
+	t[0]=0
+	t[1]=0
+	spans[3]=58
+	if fetch_link(first: b"https://a.example/", current: b"https://a.example/", data: b"Link<https://a.example/x>; foo,<https://a.example/y>; rel=next", spans: spans.as_slice(), repeat: false, edit buf: buf.as_mut_slice(), edit base: base.as_mut_slice(), edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice(), edit t: t.as_mut_slice())!=6: return false
+	if t[2]!=19 or not dst.as_slice().eq_at(0,b"https://a.example/y"): return false
+	t[0]=0
+	t[1]=0
+	spans[3]=53
+	if fetch_link(first: b"https://a.example/", current: b"https://a.example/", data: b"Link<https://a.example/x>; rel=next <https://a.example/y>", spans: spans.as_slice(), repeat: false, edit buf: buf.as_mut_slice(), edit base: base.as_mut_slice(), edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice(), edit t: t.as_mut_slice())!=1: return false
+	t[0]=0
+	t[1]=0
+	spans[3]=31
+	if fetch_link(first: b"nota", current: b"https://a.example/", data: b"Link<https://a.example/x>; rel=next", spans: spans.as_slice(), repeat: false, edit buf: buf.as_mut_slice(), edit base: base.as_mut_slice(), edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice(), edit t: t.as_mut_slice())!=5: return false
+	t[0]=0
+	t[1]=0
+	spans[3]=14
+	return fetch_link(first: b"https://\xc3\xa9.com/", current: b"https://\xc3\xa9.com/", data: b"Link</n>; rel=next", spans: spans.as_slice(), repeat: false, edit buf: buf.as_mut_slice(), edit base: base.as_mut_slice(), edit clean: clean.as_mut_slice().take_mut(15), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice(), edit t: t.as_mut_slice())==7

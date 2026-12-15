@@ -171,3 +171,15 @@ pub fn test_fetch_url_paths() -> bool:
 	if fetch_parse(s: b"https://x?a'`#'`", base:, edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=21 or not dst.as_slice().eq_at(0,b"https://x/?a%27`#'%60"): return false
 	if fetch_parse(s: b"https://x/{}^`", base:, edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=22 or not dst.as_slice().eq_at(0,b"https://x/%7B%7D%5E%60"): return false
 	return fetch_parse(s: b"https://x#a#b", base:, edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())==14 and dst.as_slice().eq_at(0,b"https://x/#a#b")
+
+// A host or path that does not fit its output is refused or asks for room;
+// nothing is written past the end.
+@export_abi
+pub fn test_fetch_url_edges() -> bool:
+	var normalized: FixedArray[u8,16]=fixed_new()
+	var dst: FixedArray[u8,16]=fixed_new()
+	if fetch_address(s: b"abc", edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(2))!=0: return false
+	if fetch_address(s: b"abc", edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(3))!=3: return false
+	dst[0]=47
+	if fetch_segments(s: b"a/b", edit dst: dst.as_mut_slice().take_mut(2), at: 1, root: 0)!=FETCH_NONE: return false
+	return fetch_segments(s: b"a/b", edit dst: dst.as_mut_slice(), at: 1, root: 0)==4 and dst.as_slice().eq_at(0,b"/a/b")

@@ -45,6 +45,9 @@ impl Cases {
         }
     }
     fn link(&mut self, p: &Plan, t: TypesId, base: &str, header: &str) {
+        self.link_from(p, t, base, base, header)
+    }
+    fn link_from(&mut self, p: &Plan, t: TypesId, first: &str, base: &str, header: &str) {
         let paging = Paging::new(50, None);
         let headers = [("Link".to_owned(), header.to_owned())];
         macro_rules! result {
@@ -57,13 +60,13 @@ impl Cases {
                     $m::PageReply {
                         body: br#"{"data":[{"id":1}]}"#,
                         headers: &headers,
-                        first_url: base,
+                        first_url: first,
                         current_url: base,
                     },
                 )
             };
         }
-        self.compare((base, header), result!(reference), result!(candidate));
+        self.compare((first, base, header), result!(reference), result!(candidate));
     }
 }
 fn main() {
@@ -240,6 +243,18 @@ fn main() {
         "https://example.com/a/1:b",
         r#"<//>; rel=next; anchor="1:b""#,
     );
+    // Equal-length origins, a valueless parameter before a comma, a missing
+    // comma and an invalid first URL.
+    for (first, header) in [
+        ("https://a.example/", "<https://b.example/n>; rel=next"),
+        ("https://a.example/", "<https://a.example/x>; foo,<https://a.example/y>; rel=next"),
+        ("https://a.example/", "<https://a.example/x>; rel=next <https://a.example/y>"),
+        ("nota", "<https://a.example/x>; rel=next"),
+        ("https://é.com/", "</n>; rel=next"),
+    ] {
+        let current = if first == "nota" { "https://a.example/" } else { first };
+        c.link_from(&p, list, first, current, header);
+    }
     let long = format!("https://{}com/", "㍿.".repeat(50));
     for url in [
         "https://\\a\tb",
