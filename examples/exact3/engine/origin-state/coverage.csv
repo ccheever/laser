@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/origin-state/src/answers.rs,705,src,partial,1,window.lsrk,Validation and base repair only
-engine/origin-state/src/capture.rs,492,src,untouched,0,,Rust
+engine/origin-state/src/answers.rs,705,src,complete,1,answers.lsrk window.lsrk,Admission and base repair and settlement
+engine/origin-state/src/capture.rs,492,src,complete,1,capture.lsrk messages.lsrk,Evaluator and live bytes supplied by caller
 engine/origin-state/src/fold.rs,482,src,complete,1,fold.lsrk heap.lsrk,Key and projected runs with Set caching
-engine/origin-state/src/fold_tests.rs,779,test,untouched,0,,Rust
-engine/origin-state/src/lib.rs,1248,src,partial,1,lib.lsrk types.lsrk,Queue and viewport only
+engine/origin-state/src/fold_tests.rs,779,test,replayed,1,oracle/replay.lsrk,Private Rust fixture adapter and fold vectors
+engine/origin-state/src/lib.rs,1248,src,complete,1,lib.lsrk turn.lsrk types.lsrk owner.lsrk bridge.lsrk,Queue journal owner and publication
 engine/origin-state/src/paged.rs,385,src,complete,1,paged.lsrk,Page index and transitions
-engine/origin-state/src/time.rs,381,src,partial,2,time.lsrk,WallTime validation only
+engine/origin-state/src/time.rs,381,src,complete,1,time.lsrk bridge.lsrk,Host supplies env reads TLS and unwind guard
