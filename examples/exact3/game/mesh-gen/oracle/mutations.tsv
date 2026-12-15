@@ -1,1 +1,20 @@
 quantization	=255.0	=254.0
+box	id: 5), b: mg_corner(s:, q:, id: 1)	id: 4), b: mg_corner(s:, q:, id: 1)
+gable	a: lf,b: rf	a: rf,b: lf
+arch	pi*(one-mg_f(i)/mg_f(s.n))	pi*(mg_f(i)/mg_f(s.n))
+frustum	s.a-s.b	s.a+s.b
+cap	b: a,c: b)	b: b,c: a)
+wire	four*s.a*f	four*s.b*f
+transport	gm_atan2(y: sine,x: cosine)	gm_atan2(y: cosine,x: sine)
+foliage	*%1664525	*%1664523
+gradient	dir.x*d	dir.z*d
+shape	x*y+127	x*y+1
+grid	v[at+6]=colours[i]	v[at+6]=0
+indices	tri[i]>=count	tri[i]>count
+capacity	nv>4000000: return mg_denied(40+s.kind)	nv>=4000000: return mg_denied(40+s.kind)
+prior	nt>12000000: return mg_denied(50+s.kind)	nt>=12000000: return mg_denied(50+s.kind)
+refusal	if state[2]==0:	if state[2]!=0:
+empty	if n==0 or m==0	if n==1 or m==1
+normal	code: 72	code: 71
+area	code: 74	code: 72
+finish	code: 73	code: 74
