@@ -39,7 +39,7 @@ fn gmsh_copy(raw: Slice[u8], edit dst: Slice[u32], at, count: u32) -> u32:
 
 fn gmsh_one(raw: Slice[u8], edit s: Slice[u32], edit models: Slice[u32], edit p: Slice[u32], edit geometry: Slice[u8], edit indices: Slice[u32], id, start: u32) -> u32:
 	facets no_gc, fuel
-	var desc: FixedArray[u32,4]=fixed_new()
+	var desc: FixedArray[u32,12]=fixed_new()
 	var args: FixedArray[u64,2]=fixed_new()
 	var i=start
 	let v=raw.read_u32_le(i)
@@ -64,16 +64,18 @@ fn gmsh_build(raw: Slice[u8], edit s: Slice[u32], edit models: Slice[u32], edit 
 	facets no_gc, fuel
 	var geometry: FixedArray[u8,320]=fixed_new()
 	var indices: FixedArray[u32,30]=fixed_new()
-	var desc: FixedArray[u32,4]=fixed_new()
+	var desc: FixedArray[u32,12]=fixed_new()
 	var args: FixedArray[u64,2]=fixed_new()
 	var i: u32=0
 	let init=gmsh_init(edit s:)
 	if gmsh_register(edit s:, edit descriptor: desc.as_mut_slice()): return 0
+	if desc[8]!=7 or desc[9]!=0: return 0
 	for id in 0..<3:
 		i=gmsh_one(raw:, edit s:, edit models:, edit p:, edit geometry: geometry.as_mut_slice(), edit indices: indices.as_mut_slice(), id:, start: i)
 		if i==0: return 0
 	if not gmsh_register(edit s:, edit descriptor: desc.as_mut_slice()): return 0
 	if desc[0]!=48 or desc[1]!=0 or s[6]!=5 or s[4]!=20 or s[5]!=30: return 0
+	if desc[8]!=8 or desc[9]!=9 or desc[10]!=11: return 0
 	if geometry[319]!=255 or indices[29]!=3: return 0
 	return i
 
@@ -188,3 +190,50 @@ fn replay_gmsh_producer(d: Slice[u8]) -> bool:
 		old=d.read_u32_le(i)<<16
 		i+=n
 	return i==d.len
+
+// The final packed model, maximum instance index and the depth pipeline
+// selection are easier to inspect before the renderer groups draw calls.
+fn gmsh_edges() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u32,7]=fixed_new()
+	var args: FixedArray[u64,2]=fixed_new()
+	var models: FixedArray[u32,8]=fixed_new()
+	var parts: FixedArray[u32,25]=fixed_new()
+	var cmd: FixedArray[u32,5]=fixed_new()
+	var batch: FixedArray[u64,5]=fixed_new()
+	let cleared=gmsh_init(edit s: state.as_mut_slice())
+	models[7]=1
+	if gmsh_key(model: 65535, part: 255)!=0xffffff00000000: return false
+	let record_key=gmsh_record(s: state.as_slice(), models: models.as_slice(), edit p: parts.as_mut_slice(), model: 1, part: 0, index: 0xffffffff, look: 0, edit cmd: cmd.as_mut_slice())
+	if record_key!=0x100ffffffff or cmd[4]!=1: return false
+	let each=gmsh_inject(edit s: state.as_mut_slice(), fault: 1)
+	let second=gmsh_record(s: state.as_slice(), models: models.as_slice(), edit p: parts.as_mut_slice(), model: 1, part: 0, index: 0, look: 0, edit cmd: cmd.as_mut_slice())
+	if cmd[4]!=2: return false
+	if gmsh_draw(s: state.as_slice(), models: models.as_slice(), p: parts.as_slice(), model: 1, part: 0, depth: true, edit batch: batch.as_mut_slice())!=1: return false
+	if batch[0]!=second or batch[1]!=0x10100000000: return false
+	let all=gmsh_inject(edit s: state.as_mut_slice(), fault: 0)
+	let role=gmsh_draw(s: state.as_slice(), models: models.as_slice(), p: parts.as_slice(), model: 1, part: 0, depth: false, edit batch: batch.as_mut_slice())
+	if batch[1]!=0x20000000000: return false
+	let ignore=gmsh_inject(edit s: state.as_mut_slice(), fault: 4)
+	if gmsh_limit(count: 65536, faults: state[1], edit args: args.as_mut_slice())!=0: return false
+	if gmsh_change(models: models.as_slice(), old: 65536, model: 2, show: true, edit counts: cmd.as_mut_slice()): return false
+	if not gmsh_change(models: models.as_slice(), old: 65536, model: 2, show: false, edit counts: cmd.as_mut_slice()): return false
+	return cmd[0]==1 and cmd[1]==0
+
+fn replay_gmsh_shader(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,2048]=fixed_new()
+	let n=gmsh_shader(edit dst: dst.as_mut_slice())
+	if n!=data.len: return false
+	for i in 0..<n:
+		if dst[i]!=data[i]: return false
+	var s: FixedArray[u32,7]=fixed_new()
+	var cmd: FixedArray[u32,12]=fixed_new()
+	let linear=gmsh_linear(edit s: s.as_mut_slice())
+	s[5]=3
+	if not gmsh_register(edit s: s.as_mut_slice(), edit descriptor: cmd.as_mut_slice()): return false
+	for j in 0..<6:
+		if cmd[j+2]!=j+1: return false
+	var why: FixedArray[u32,1]=fixed_new()
+	if gmsh_model(registered: s[2]!=0, vertices: 0, indices: cmd.as_slice(), ranges: cmd.as_slice(), edit reason: why.as_mut_slice())!=1: return false
+	return gmsh_edges() and cmd[9]==10 and cmd[10]==11 and cmd[11]==0

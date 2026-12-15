@@ -85,40 +85,12 @@ const VERTEX: [VertexFormat; 2] = [VertexFormat::Float32x3, VertexFormat::Unorm8
 const MATERIAL: usize = 48;
 
 #[cfg(not(exact_baked_shaders))]
-const WGSL: &str = r#"struct MeshMaterial {
-    translation: vec3f,
-    tint: u32,
-    rotation: vec4f,
-    scale: vec3f,
-    unused: u32,
+fn shader() -> String {
+    let len = k::gmsh_shader(&mut []).unwrap() as usize;
+    let mut bytes = vec![0; len];
+    k::gmsh_shader(&mut bytes).unwrap();
+    String::from_utf8(bytes).unwrap()
 }
-@group(1) @binding(0) var<storage, read> mesh_materials: array<MeshMaterial>;
-
-struct MeshOut {
-    @builtin(position) position: vec4f,
-    @location(0) colour: vec4f,
-}
-
-@vertex
-fn mesh_vertex(@location(0) at: vec3f, @location(1) colour: vec4f,
-    @builtin(instance_index) instance: u32) -> MeshOut {
-    let record = exact_record(instance);
-    let material = mesh_materials[record.payload];
-    var part: ExactPose;
-    part.translation = material.translation;
-    part.rotation = material.rotation;
-    part.scale = material.scale;
-    var out: MeshOut;
-    out.position = exact_clip(exact_world(exact_pose(record.pose), exact_world(part, at)));
-    out.colour = colour * unpack4x8unorm(material.tint) * unpack4x8unorm(record.word0);
-    return out;
-}
-
-@fragment
-fn mesh_fragment(in: MeshOut) -> @location(0) vec4f {
-    return in.colour;
-}
-"#;
 
 mod k {
     include!(env!("PORT_ABI"));
@@ -261,27 +233,32 @@ impl Meshes {
 }
 impl Producer for Meshes {
     fn register(&mut self, r: &mut Registrar<'_>) {
-        let mut desc = [0; 2];
-        let ok = k::gmsh_register(&mut self.state, &mut desc).unwrap();
-        r.name("meshes");
-        r.look::<Mesh>();
-        r.look::<PartTint>();
-        exact_game_render_core::shader_baked_or!(r, WGSL);
-        r.shader_part(1, &[]);
-        r.payload(desc[0] as usize);
-        assert!(
-            ok,
-            "a `Meshes` producer has no model: give it one (`Meshes::model`) before it is added"
-        );
-        let g = r.geometry(&VERTEX, self.vertices.clone(), Some(self.indices.clone()));
-        let c = Pipeline::new(Role::Color, "mesh_vertex", &VERTEX).fragment("mesh_fragment");
-        let c = if desc[1] == 1 {
-            r.scene_pipeline(c)
-        } else {
-            r.pipeline(c)
-        };
-        let d = r.pipeline(Pipeline::new(Role::DepthOnly, "mesh_vertex", &VERTEX));
-        self.drawn = Some(([c, d], g));
+        let mut desc = [0; 12];
+        k::gmsh_register(&mut self.state, &mut desc).unwrap();
+        let mut geometry = None;
+        let mut colour = None;
+        for op in &desc[2..] {
+            match op {
+                0 => break,
+                1 => r.name("meshes"),
+                2 => r.look::<Mesh>(),
+                3 => r.look::<PartTint>(),
+                4 => exact_game_render_core::shader_baked_or!(r, shader()),
+                5 => r.shader_part(1, &[]),
+                6 => r.payload(desc[0] as usize),
+                7 => panic!("a `Meshes` producer has no model: give it one (`Meshes::model`) before it is added"),
+                8 => geometry = Some(r.geometry(&VERTEX, self.vertices.clone(), Some(self.indices.clone()))),
+                9 | 10 => {
+                    let pipeline = Pipeline::new(Role::Color, "mesh_vertex", &VERTEX).fragment("mesh_fragment");
+                    colour = Some(if *op == 10 {r.scene_pipeline(pipeline)} else {r.pipeline(pipeline)});
+                },
+                11 => {
+                    let depth = r.pipeline(Pipeline::new(Role::DepthOnly, "mesh_vertex", &VERTEX));
+                    self.drawn = Some(([colour.unwrap(), depth], geometry.unwrap()));
+                },
+                _ => unreachable!(),
+            }
+        }
     }
     fn sync(&mut self, changes: &Changes<'_>, out: &mut Records<'_>) {
         let scope = out.view().map_or(u64::MAX, |v| u64::from(v.0));
