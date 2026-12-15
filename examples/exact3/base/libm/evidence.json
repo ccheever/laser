@@ -678,11 +678,16 @@
       "cargo test --manifest-path $WORK/adapter/Cargo.toml --offline --locked --doc",
       "cargo test --manifest-path $WORK/adapter/Cargo.toml --offline --locked --test public",
       "cargo generate-lockfile --offline --manifest-path $WORK/dependent/Cargo.toml",
-      "cargo test --manifest-path $WORK/dependent/Cargo.toml --offline --locked -p exact-color"
+      "cargo test --manifest-path $WORK/dependent/Cargo.toml --offline --locked -p exact-color",
+      "cargo generate-lockfile --offline --manifest-path $WORK/game/Cargo.toml",
+      "cargo test --manifest-path $WORK/game/Cargo.toml --offline --locked -p exact-game-math",
+      "cargo test --manifest-path $WORK/game/Cargo.toml --offline --locked --release -p exact-game-math --test bits -- --ignored --exact sqrt_all_bit_patterns"
     ],
     "libm": 115,
     "libm_doctests": 1,
     "exact_color": 22,
+    "exact_game_math": 18,
+    "game_sqrt_patterns": 4294967296,
     "public_adapter": {
       "entries": 60,
       "calls": 44588

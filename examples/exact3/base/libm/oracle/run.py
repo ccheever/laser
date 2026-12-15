@@ -3,8 +3,8 @@ from pathlib import Path
 
 root = Path.cwd()
 mode = sys.argv[1] if len(sys.argv)>1 else 'check'
-tree = Path(os.environ.get('RUST_TREE','.'))
-target = Path(os.environ['CARGO_TARGET_DIR'])
+tree = Path(os.environ.get('RUST_TREE','.')).resolve()
+target = Path(os.environ['CARGO_TARGET_DIR']).resolve()
 target.mkdir(parents=True, exist_ok=True)
 work = Path(tempfile.mkdtemp(dir=target.parent,prefix='scalar_'))
 os.environ['TMPDIR']=str(work)
@@ -16,7 +16,10 @@ if platform.system()=="Darwin":
 laser = os.environ.get('LASER','laser')
 pin = os.environ.get('LASER_PIN')
 if mode!='platform':
-    if not pin:pin=(Path(os.environ['KPORT'])/'compiler-pin').read_text().strip()
+    if not pin and 'KPORT' in os.environ:
+        pin=(Path(os.environ['KPORT'])/'compiler-pin').read_text().strip()
+    if not pin:
+        pin='dc92ac9bdf9c69cb80b57c2959c232341494323a'  # Required checkout pin
     assert 'name = "libm"\nversion = "0.2.16"' in (tree/'Cargo.lock').read_text()
 if (target.parent/'fetch/registry').exists():
     os.environ.setdefault('LIBM_TEST_HOME',str(target.parent/'fetch'))
@@ -161,8 +164,10 @@ def integration():
     tests=overlay.test(run,dest,False)
     public=overlay.public_calls(run,dest,work,names,rows,signature)
     color=overlay.dependent(run,work,tree)
-    assert tests==115 and color>=22
-    evidence['rung3']=dict(commands=commands,libm=tests,libm_doctests=1,exact_color=color,public_adapter=public)
+    game=overlay.game(run,work,tree)
+    exhaustive=overlay.exhaustive_sqrt(run,work)
+    assert tests==115 and color>=22 and game>=18
+    evidence['rung3']=dict(commands=commands,libm=tests,libm_doctests=1,exact_color=color,exact_game_math=game,game_sqrt_patterns=exhaustive,public_adapter=public)
     print(evidence['rung3'],flush=True)
 
 if mode=='integrate':
@@ -201,4 +206,6 @@ else:
     for j in range(0,len(enabled),12):
         replay(enabled[j:j+12],names,signature,source,run,work,binary,laser,evidence['rung2'])
     integration()
+    assert all(evidence['rung2'][n]['refused'] and evidence['rung2'][n]['wasm'] for n in names)
+    assert all(r['status']=='complete' and r['rung']==('3' if r['rust_path'].startswith('libm::') else '2') for r in rows)
     Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

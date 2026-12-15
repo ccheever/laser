@@ -135,3 +135,42 @@ fn replay_{name}() {{
     (dest/'public.log').write_text(output)
     assert f'test result: ok. {len(tests)} passed' in output
     return dict(entries=len(tests),calls=calls)
+
+
+def game(run, work, tree):
+    """The game crate's own sqrt tests compare hardware with libm::sqrtf."""
+    d = work/'game'
+    d.mkdir()
+    shutil.copytree(tree/'game/math', d/'math')
+    data = json.dumps(str((tree/'game/data').resolve()))
+    (d/'Cargo.toml').write_text(f"""[workspace]
+members = ["math"]
+resolver = "2"
+[workspace.package]
+edition = "2021"
+version = "0.1.0"
+license = "MIT"
+[workspace.dependencies]
+exact-game-data = {{ path = {data} }}
+libm = {{ path = "../adapter" }}
+[profile.dev]
+opt-level = 1
+""")
+    run('cargo','generate-lockfile','--offline','--manifest-path',d/'Cargo.toml')
+    assert 'registry+' not in (d/'Cargo.lock').read_text()
+    output = run('cargo','test','--manifest-path',d/'Cargo.toml','--offline','--locked',
+                 '-p','exact-game-math',env=dict(os.environ,RUSTFLAGS='-Lnative='+str(work)))
+    (d/'result.log').write_text(output)
+    assert 'sqrt_edges_and_seeded_million ... ok' in output
+    return sum(map(int,re.findall(r'test result: ok. (\d+) passed',output)))
+
+
+def exhaustive_sqrt(run, work):
+    d = work/'game'
+    output = run('cargo','test','--manifest-path',d/'Cargo.toml','--offline','--locked',
+                 '--release','-p','exact-game-math','--test','bits','--',
+                 '--ignored','--exact','sqrt_all_bit_patterns',
+                 env=dict(os.environ,RUSTFLAGS='-Lnative='+str(work)))
+    (d/'exhaustive.log').write_text(output)
+    assert 'sqrt_all_bit_patterns ... ok' in output
+    return 1 << 32
