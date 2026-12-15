@@ -547,7 +547,7 @@ path="lib.rs"
     run.write_text(run.read_text().replace('!lease.coverage','lease.h[10]==0'))
     change.write_text(change.read_text().replace('fn starts(', 'pub(super) fn starts('))
     reader=p/'window/read.rs'
-    reader.write_text(reader.read_text().split("impl<'a, 'schema, S: Store>")[0]+Path('oracle/adapter/reader.rs').read_text())
+    reader.write_text(reader.read_text().replace('cut_family: Vec<u8>,', 'cut_family: Vec<u8>, info: Vec<u32>,').split("impl<'a, 'schema, S: Store>")[0]+Path('oracle/adapter/reader.rs').read_text())
     segment('window/run','impl Held {','/// A settled answer', '')
     segment('window/run','impl View {','fn trim(',Path('oracle/adapter/run.rs').read_text())
     path=p/'served_page.rs'
@@ -624,3 +624,64 @@ path="lib.rs"
         let key=vec![Value::Text(String::from_utf8(dst[..n as usize].to_vec()).unwrap())];
         Demand{collection:h[0],prefix:vec![],anchor:Anchor::At(Located{identity:Identity{collection:h[0],key:key.clone()},position:Position{order:key.clone(),key}}),before:h[1],after:h[2],velocity_rows_per_second:0.}''')
     replace(probe/'store.rs','name','crate::rows::name(3,self as u32)')
+    path=probe/'store.rs'
+    code=Path('oracle/adapter/probe_store.rs').read_text().split('// body ')
+    path.write_text(path.read_text().replace('measured: Cell<bool>','trace: Cell<[u32;3]>').replace('measured: Cell::default()','trace: Cell::default()')+code[0])
+    for block in code[1:]:
+        replace(path,*block.split('\n',1))
+    path=probe/'output.rs'
+    path.write_text(path.read_text().replace('use crate::{workload::count_io, FileIo};','use crate::FileIo;\nfn count_io(total:&mut FileIo,item:FileIo){crate::store::sum(total,item,true,false)}'))
+    src=path.read_text()
+    path.write_text(src[:src.index('impl Label {')]+src[src.index('#[derive(Default)]'):src.index("struct BatchFields")]+src[src.index('pub(super) fn ns'):src.index('pub(super) fn event')]+Path('oracle/adapter/probe_output.rs').read_text())
+    rows.write_text(rows.read_text()+'''
+impl Version{
+    pub(super) fn project(v:[u64;3])->Self{
+        Self{number:v[0],body:v[1]as u32,extra:v[2]as usize}
+    }
+}
+''')
+    program=Path('oracle/adapter/probe_drive.rs').read_text().split('// body ')
+    bodies=dict(b.split('\n',1) for b in program[1:])
+    drive.write_text(drive.read_text().replace('workload::{self, count_io},',''))
+    segment('../probe/drive','struct History {','fn measured<',program[0])
+    segment('../probe/drive','let arrival = if period.is_zero()','        let started = Instant::now();',bodies.pop('wait'))
+    for name,body in bodies.items():
+        replace(drive,name,body)
+    segment('../probe/drive','let ids = first..label.rows.min','    let rows = ids.len();','''let mut h=[0;4];
+        assert_eq!(k::col_probe_read(label.rows as u32,6,&mut h).unwrap(),4);
+        let ids=first..h[3]as usize;
+''')
+    segment('../probe/drive','label.line(\n        out,\n        "hole",','    let mut totals = Totals::default();','''let fields=render(25,&[hole_ns,rows as u64],&[&hole.given.to_string(),&Traffic(io).to_string(),&asked.to_string()]);
+    label.line(out,"hole",format_args!("{fields}"))?;
+''')
+    segment('../probe/drive','label.line(\n        out,\n        "reclaim",','\n}', '''let fields=render(26,&[ns,rows as u64,slices],&[&totals.given.to_string(),&Traffic(totals.io).to_string(),&asked.to_string()]);
+    label.line(out,"reclaim",format_args!("{fields}"))''')
+    segment('../probe/drive','if seq.is_multiple_of(10) {','        [DeltaEdit::Replace', 'durability(k::col_probe_strict(seq).unwrap()),\n')
+    segment('../probe/drive','let chunk = label.shape.chunk(true);','        let elapsed = page_started.elapsed();','''let mut h=[0;5];
+    let started=Instant::now();
+    while k::col_probe_fill(&mut h,label.rows as u32,label.shape as u32,true).unwrap()==3{
+        let(first,end)=(h[1]as usize,h[2]as usize);
+        let page_started=Instant::now();
+        let commit=page(&mut engine,label.shape,first..end,label.rows,h[0]);
+''')
+    segment('../probe/drive','assert_eq!(resumed.head,','        let row = engine.lookup','''let mut keys=[0;3];
+    assert!(k::col_probe_reopen(resumed.head,pages.len()as u64,label.rows as u32,&resumed.tokens,&mut keys).unwrap());
+    for id in keys.map(|k|k as usize){
+''')
+    segment('../probe/drive','let batch = index + 1;','    output::calls(label, out, "first-sync-barrier"','''let mut pair=[0;2];
+        assert!(k::col_probe_call(0,index as u64,&mut pair).unwrap());
+        let batch=pair[0];
+        let fields=render(27,&[batch,*rows as u64,output::ns(*time)],&[&commit.given.to_string(),&Traffic(commit.totals().1).to_string()]);
+        label.line(out,"first-sync-page",format_args!("{fields}"))?;
+        output::calls(label,out,"first-sync-service",batch as usize,started,0,commit)?;
+        let fields=render(28,&[batch],&[&output::event(started,background)]);
+        label.line(out,"first-sync-between-service",format_args!("{fields}"))?;
+    }
+''')
+    segment('../probe/drive','label.line(\n        out,\n        "first-sync-summary",','\n}', '''let fields=render(29,&[pages.len()as u64,ns],&[&totals.given.to_string(),&Traffic(totals.io).to_string()]);
+    label.line(out,"first-sync-summary",format_args!("{fields}"))''')
+    drive.write_text(drive.read_text()
+        .replace('assert_eq!(ticket.captured_seq, seq - 1);','assert!(k::col_probe_capture(seq,ticket.captured_seq).unwrap());')
+        .replace('assert_eq!((ack.seq, ack.counts.inserted as usize), (seq, size));','assert!(k::col_probe_check(0,size as u32,ack.counts.inserted,0,seq,ack.seq).unwrap());')
+        .replace('if args == ["--help"] {','if !k::col_probe_launch(args.len()as u32,args.first().map_or(&[][..],|s|s.as_bytes())).unwrap(){')
+        .replace('output::ns(started.elapsed() + (started - arrival))','k::col_probe_elapsed(output::ns(arrival-origin),output::ns(origin.elapsed())).unwrap()'))

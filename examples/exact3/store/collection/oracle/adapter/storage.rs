@@ -1,10 +1,10 @@
 fn checked_value(
+    info: &[u32],
     collection: &Collection<'_>,
     key: &[u8],
     value: Option<Vec<u8>>,
     mut fields: Option<&mut exact_collection_api::Values>,
 ) -> Result<Option<PrimaryRecord>, Refusal> {
-    let info = spec(collection);
     let marked = marker(collection).is_some();
     let mut heap = vec![0; 192 + info.len() * 2 + value.as_ref().map_or(0, |v| v.len() / 8)];
     let mut part = None;
@@ -54,14 +54,23 @@ pub(crate) fn read_row(
     values: &mut exact_collection_api::Values,
 ) -> Result<Option<PrimaryRecord>, Refusal> {
     let first = values.next().ok_or(Refusal::DamagedStore)?;
-    checked_value(collection, key, first, Some(values))
+    checked_value(&spec(collection), collection, key, first, Some(values))
+}
+pub(crate) fn read_projected(
+    info: &[u32],
+    collection: &Collection<'_>,
+    key: &[u8],
+    values: &mut exact_collection_api::Values,
+) -> Result<Option<PrimaryRecord>, Refusal> {
+    let first = values.next().ok_or(Refusal::DamagedStore)?;
+    checked_value(info, collection, key, first, Some(values))
 }
 pub(crate) fn read_primary(
     collection: &Collection<'_>,
     key: &[u8],
     value: Option<Vec<u8>>,
 ) -> Result<Option<PrimaryRecord>, Refusal> {
-    checked_value(collection, key, value, None)
+    checked_value(&spec(collection), collection, key, value, None)
 }
 pub(crate) fn read_head(value: Option<Vec<u8>>) -> Result<u64, Refusal> {
     let mut seq = [0];
@@ -79,7 +88,9 @@ pub(crate) fn primary_from_position(
     collection: &Collection<'_>,
     position: &[u8],
 ) -> Result<Vec<u8>, Refusal> {
-    let info = spec(collection);
+    projected_key(&spec(collection), position)
+}
+pub(crate) fn projected_key(info: &[u32], position: &[u8]) -> Result<Vec<u8>, Refusal> {
     let mut h = vec![0; 64 + info.len() * 3];
     let mut dst = vec![0; position.len() + 7];
     let n = col_boundary::col_position_parts(&info, position, true, &mut h, &mut dst).unwrap();

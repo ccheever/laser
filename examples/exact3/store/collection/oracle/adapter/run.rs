@@ -6,12 +6,27 @@ fn open(e: &Edge) -> bool {
 fn forward(d: &Demand) -> bool {
     k::col_run_forward(d.velocity_rows_per_second.to_bits()).unwrap()
 }
+#[derive(Default)]
+pub(super) struct HeldBuffer {
+    loan: RecordLoan,
+    heap: Vec<u64>,
+    bytes: Vec<u8>,
+}
 impl Held {
-    pub fn new(key: Vec<u8>, record: PrimaryRecord, buffer: &mut Vec<u8>) -> Result<Self, Refusal> {
-        let l = RecordLoan::primary(&record);
-        let mut h = vec![0; 128 + 4 * l.meta.len() + l.bytes.len() / 8];
+    pub fn new(
+        key: Vec<u8>,
+        record: PrimaryRecord,
+        scratch: &mut HeldBuffer,
+    ) -> Result<Self, Refusal> {
+        let HeldBuffer {
+            loan: l,
+            heap: h,
+            bytes: buffer,
+        } = scratch;
+        l.load(&record);
+        h.resize(128 + 4 * l.meta.len() + l.bytes.len() / 8, 0);
         buffer.resize(64 + l.meta.len() * 8 + l.bytes.len(), 0);
-        let n = k::col_held_size(&l.meta, &l.bytes, &mut h, buffer).unwrap();
+        let n = k::col_held_size(&l.meta, &l.bytes, h, buffer).unwrap();
         if n == 0 {
             return Err(Refusal::DamagedStore);
         }

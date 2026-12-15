@@ -25,6 +25,7 @@ impl<'a, 'schema, S: Store> Reader<'a, 'schema, S> {
         }
         Ok(Self {
             engine,
+            info: spec(collection),
             collection,
             prefix: &demand.prefix,
             cut_family: cut_prefix(collection.id, &keys.prefix),
@@ -50,7 +51,7 @@ impl<'a, 'schema, S: Store> Reader<'a, 'schema, S> {
         let position = self.position(&record.position)?;
         Ok(Some((
             position,
-            Arc::new(Held::new(key, record, &mut Vec::new())?),
+            Arc::new(Held::new(key, record, &mut Default::default())?),
         )))
     }
     pub fn position(&self, p: &Position) -> Result<Vec<u8>, Refusal> {
@@ -196,13 +197,13 @@ impl<'a, 'schema, S: Store> Reader<'a, 'schema, S> {
         if records.is_empty() {
             return Ok(vec![]);
         }
-        let info = spec(self.collection);
+        let info = &self.info;
         let mut h = vec![0; 1024 + info.len() * 4];
         let mut field = [0; 1032];
         let mut keys = vec![];
         for key in records {
             keys.push(key.to_vec());
-            let n = k::col_notice_field(&info, key, &mut h, &mut field).unwrap();
+            let n = k::col_notice_field(info, key, &mut h, &mut field).unwrap();
             if n != 0 {
                 keys.push(field[..n as usize].to_vec())
             }
@@ -221,7 +222,7 @@ impl<'a, 'schema, S: Store> Reader<'a, 'schema, S> {
         value: &[u8],
         fields: &[Option<Vec<u8>>],
     ) -> Result<Option<PrimaryRecord>, Refusal> {
-        let info = spec(self.collection);
+        let info = &self.info;
         let field = fields.first().and_then(Option::as_deref);
         let mut old = RecordLoan::default();
         if field.is_none() && !fields.is_empty() {
@@ -253,7 +254,7 @@ impl<'a, 'schema, S: Store> Reader<'a, 'schema, S> {
         ];
         loop {
             match k::col_patch_complete(
-                &info,
+                info,
                 value,
                 field.unwrap_or_default(),
                 field.is_some(),
@@ -295,12 +296,15 @@ impl<'a, 'schema, S: Store> Reader<'a, 'schema, S> {
         let mut fetched = self.read_rows(&missing)?.into_iter();
         let low = self.cut(&lease.view.low.cut)?;
         let high = self.cut(&lease.view.high.cut)?;
-        let mut buf = vec![];
+        let mut buf = Default::default();
         for (key, action, ready) in choices {
             let record = match action {
                 1 => continue,
                 2 => ready.unwrap(),
-                3 => read_row(self.collection, key, &mut fetched)?.ok_or(Refusal::DamagedStore)?,
+                3 => {
+                    crate::storage::read_projected(&self.info, self.collection, key, &mut fetched)?
+                        .ok_or(Refusal::DamagedStore)?
+                }
                 _ => unreachable!(),
             };
             if starts(&record.position.order, self.prefix) {
@@ -323,16 +327,17 @@ impl<'a, 'schema, S: Store> Reader<'a, 'schema, S> {
             if k::col_gather_keep(held.is_some(), held.map_or(0, |r| r.generation), g).unwrap() {
                 continue;
             }
-            let key = primary_from_position(self.collection, &pos)?;
+            let key = crate::storage::projected_key(&self.info, &pos)?;
             missing.push((pos, g, key))
         }
         let mut values = self
             .read_rows(&missing.iter().map(|v| v.2.as_slice()).collect::<Vec<_>>())?
             .into_iter();
-        let mut buf = vec![];
+        let mut buf = Default::default();
         for (pos, g, key) in missing {
             let record =
-                read_row(self.collection, &key, &mut values)?.ok_or(Refusal::DamagedStore)?;
+                crate::storage::read_projected(&self.info, self.collection, &key, &mut values)?
+                    .ok_or(Refusal::DamagedStore)?;
             if !k::col_gather_check(
                 g,
                 record.generation,

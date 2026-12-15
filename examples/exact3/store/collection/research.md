@@ -512,3 +512,45 @@ rows the combined run reached 5,516 vectors, 473 deliberate faults,
 665 enabled Rust tests. These numbers exclude 63 ignored tests across
 the four suites. The portable implementation had 3,097 approved and
 2,930 residual sites on each target. Residual checks remain enabled.
+
+## Probe worker, report and driver
+
+The oracle links a scratch file-host example to the same worker and
+driver as the pinned tests. It uses the original request and count_io
+helpers. The published file-host K has no equivalent of these test
+helpers. The two local implementations in probe_store.lsrk fold the
+entries and counters. They are separate from the backend, which stays
+on the host. The base 005 number slice is base_integer up to base_digits.
+The fault runner originally omitted that definition and failed on the
+unchanged copy. The audit now removes any prior result before each run.
+
+The first Wasm link failed with `undefined symbol: __multi3`.
+Two 32-bit halves preserve exact checked products for an arrival
+deadline. Nanoseconds use a power-of-two scale on the high half.
+The bound for a percentile is 100 times a u32 length. Tests now cover
+u64::MAX, overflow in both halves, addition carry and empty output.
+An initial as_u64(4294967296) failed LSR0105 because its operand must
+fit a u32. The scale has an explicit u64 annotation instead.
+
+## Extra release tests
+
+The first ignored allocation_bounds failed at container_cost.rs:470.
+The map needed 15,872 allocations for 128 edits against 13,696. Reserving
+every schema to its exact length reduced this to 12,800, but the positive
+control failed at line 495 with 12,928 and the window used 51,983
+against 48,200. A short initial schema buffer, row reservation, stack
+storage with heap spill for the point projection and reuse of reader
+descriptors and held-row workspaces passed both unmodified tests.
+Intermediate failures were 13,824 and 13,952 in the point case and
+55,519 in the window case. The passing release run gave 13,696 map
+allocations and 46,051 window allocations at each size. The seeded
+fault was refused at 13,824 at both sizes. This is sensitive to Rust's
+allocator and collection growth rules.
+
+The ignored generated_window_hourly and generated_window_moved_anchor_regression
+both failed window_schedules.rs:641, "settled window anchor", on Credit.
+Stock Rust at the pin gave exactly the same answers on both seeds.
+Seed 106 step 59 returned new-27 at 348.75, expected None.
+Seed 135 step 47 returned new-7 at 0.25, expected 0256 at 256.
+Neither test nor oracle has been adjusted. The failures prevent a green
+all-ignored run. Enabled window cases pass on the previous evidence.

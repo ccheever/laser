@@ -61,7 +61,9 @@ def join_wire():
     layout+=apart[apart.index('fn ca_stored('):apart.index('fn ca_encode_apart(')]+apart[apart.index('fn ca_same('):apart.index('fn ca_apart_value(')]
     return '\n'.join((api_dir/(name+'.lsrk')).read_text() for name in ['types','lib','wire','records','store','schema','descriptor'])+'\n'+clone+apart[apart.index('fn ca_encode_apart('):apart.index('fn ca_same(')]+apart[apart.index('fn ca_summary('):apart.index('fn ca_push(')]+apart[apart.index('fn ca_apart_value('):]+layout
 ex=workspace(stock)
-src=join_wire()+'\n'+'\n'.join(Path(f+'.lsrk').read_text() for f in 'vendor/base/005/digest vendor/collection-api/digest storage layout checkpoint vendor/base/005/text vendor/base/005/radix coverage window_run origin_records served_page space job engine reclaim window window_read window_origin origin pages window_change tickets probe_rows probe_store probe_drive probe_output primary positions point_apply'.split())
+number=Path('vendor/base/005/number.lsrk').read_text()
+integer=number[number.index('@export_abi\npub fn base_integer'):number.index('@export_abi\npub fn base_digits')]
+src=join_wire()+'\n'+integer+'\n'.join(Path(f+'.lsrk').read_text() for f in 'vendor/base/005/digest vendor/collection-api/digest storage layout checkpoint vendor/base/005/text vendor/base/005/radix coverage window_run origin_records served_page space job engine reclaim window window_read window_origin origin pages window_change tickets probe_rows probe_store probe_drive probe_output primary positions point_apply'.split())
 # Snapshot 005 digest uses two spaces. Joined K permits a single style.
 src=re.sub(r'^(?:  )+',lambda m:'\t'*(len(m[0])//2),src,flags=re.M)
 module=s/'col.lsrk'
@@ -110,13 +112,24 @@ shutil.copyfile("oracle/engine_cases.rs",ex/"engine_cases.inc")
 from private import generate
 generate(ex)
 vectors=run('cargo','run','--offline','--locked','--quiet','-p','exact-collection','--example','harvest',cwd=stock,log='harvest.log')
+host=stock/'store/file-host'
+shutil.copyfile('oracle/worker.rs',host/'examples/worker.rs')
+fixture=(stock/'store/collection/probe/tests.rs').read_text().split('fn a_reply_names_calls_from_before_its_apply() {',1)[1].split('    let records = lines(&out);',1)[0]
+(host/'examples/output_case.inc').write_text(Path('oracle/output_case.rs').read_text().replace('/*fixture*/',fixture))
+drive=(stock/'store/collection/probe/drive.rs').read_text()
+fill=drive[drive.index('for (i, first) in (0..rows)'):drive.index('            let input = batch(')]
+age=drive[drive.index('for (width, count, mode) in'):drive.index('                apply(engine, &self.input(')]
+(host/'examples/drive_case.inc').write_text(Path('oracle/drive_case.rs').read_text().replace('/*fill*/','let mut seq=0;'+fill.replace('self.seq','seq')).replace('/*age*/',age))
+with (host/'Cargo.toml').open('a') as manifest:
+    manifest.write('\n[[example]]\nname="worker"\npath="examples/worker.rs"\n')
+vectors+=run('cargo','run','--offline','--locked','--quiet','-p','exact-store-file-host','--features','profile-reads','--example','worker',cwd=stock,log='worker.log')
 Path('oracle/vectors.txt').write_text(vectors)
 from collections import defaultdict
 cases=defaultdict(list)
 for line in vectors.splitlines():
     name,raw=line.split()
     cases[name].append(bytes.fromhex(raw))
-test=Path('oracle/replay.lsrk').read_text()+Path('oracle/page.lsrk').read_text()+Path('oracle/point_apply.lsrk').read_text()+Path('oracle/batch.lsrk').read_text()+Path('oracle/marks.lsrk').read_text()+Path('oracle/reap.lsrk').read_text()+Path('oracle/notice.lsrk').read_text()+Path('oracle/lease.lsrk').read_text()+Path('oracle/reader.lsrk').read_text()+Path('oracle/run.lsrk').read_text()+Path('oracle/engine.lsrk').read_text()+Path('oracle/page_ops.lsrk').read_text()+Path('oracle/limits.lsrk').read_text()
+test=Path('oracle/replay.lsrk').read_text()+Path('oracle/page.lsrk').read_text()+Path('oracle/point_apply.lsrk').read_text()+Path('oracle/batch.lsrk').read_text()+Path('oracle/marks.lsrk').read_text()+Path('oracle/reap.lsrk').read_text()+Path('oracle/notice.lsrk').read_text()+Path('oracle/lease.lsrk').read_text()+Path('oracle/reader.lsrk').read_text()+Path('oracle/run.lsrk').read_text()+Path('oracle/engine.lsrk').read_text()+Path('oracle/worker.lsrk').read_text()+Path('oracle/page_ops.lsrk').read_text()+Path('oracle/limits.lsrk').read_text()
 rows=cases['write']
 trace=b''.join(bytes([len(row)])+row for row in rows)
 wtest=Path('oracle/writes.lsrk').read_text().replace('TRACE',literal(trace)).replace('COUNT',str(len(rows)))
@@ -180,7 +193,7 @@ seeds.extend([('if count>=64: return 2','if count>=63: return 2'),('nonce+=1','n
     ('if newer!=0: return newer>capture','if newer!=0: return newer>=capture'),
     ('at: p+4)>col_ticket_oldest','at: p+4)>=col_ticket_oldest'),
     ('if stamp>col_ticket_oldest','if stamp<col_ticket_oldest')])
-seeds.extend([('if pages: return 480','if pages: return 481'),('id%2==0): return 100','id%2==1): return 100'),('state[2]=id%16+1','state[2]=id%16+2'),('upper: false,width: 8','upper: false,width: 9'),('pattern%127','pattern%126'),('if end==rows: code','if end!=rows: code'),('i)*%7919','i)*%7920'),('if cursor==0 or dst.len<8','if cursor==1 or dst.len<8'),('seconds*%1000000000','seconds*%1000000001'),('key[6]==6: counts','key[6]!=6: counts'),('asked[1]+ranges','asked[1]+keys'),('totals[i]+given[i]','totals[i]+given[0]'),('worker[i]<=arrival','worker[i]<arrival')])
+seeds.extend([('if pages: return 480','if pages: return 481'),('id%2==0): return 100','id%2==1): return 100'),('state[2]=id%16+1','state[2]=id%16+2'),('upper: false,width: 8','upper: false,width: 9'),('pattern%127','pattern%126'),('if end==rows: code','if end!=rows: code'),('i)*%7919','i)*%7920'),('if cursor==0 or dst.len<8','if cursor==1 or dst.len<8'),('(seconds&4294967295)*%1000000000','(seconds&4294967295)*%1000000001'),('key[6]==6: counts','key[6]!=6: counts'),('asked[1]+ranges','asked[1]+keys'),('totals[i]+given[i]','totals[i]+given[0]'),('worker[i]<=arrival','worker[i]<arrival')])
 seeds.extend([('view[0]=target','view[0]=old'),('return physical.len-5','return physical.len-6'),('state[8]=1001','state[8]=1000'),('if space==active or space==target','if space!=active or space!=target'),('state[9]=1','state[9]=0'),('span[0]=at+4','span[0]=at+3')])
 seeds.extend([('if only_row: return ca_write_row','if not only_row: return ca_write_row'),('if tag>6 or (tag','if tag>5 or (tag'),('if h[sums]==0:','if h[sums]!=0:'),('v: h[root+3],width: 8','v: h[root+4],width: 8'),('if src[0]!=1 and (src[0]!=2','if src[0]!=1 and (src[0]!=3'),('h[root+4]=stamp','h[root+4]=generation'),('if r.pos!=src.len: return CA_TRAILING','if r.pos!=src.len: return CA_LENGTH')])
 seeds.extend([('if more: state[2]=1','if more: state[2]=0'),('return active!=0 or staging!=0','return active!=0 and staging!=0')])
@@ -565,6 +578,106 @@ seeds.extend([
     ('width>4294967296 or header.len<3', 'width>=4294967296 or header.len<3'),
     ('header[2]=as_u32(width-1)', 'header[2]=as_u32(width-1)+%1'),
     ('return col_probe_text(id: first,edit dst:)', 'return col_probe_text(id: first+1,edit dst:)')])
+seeds.extend([
+    ('h[1]=4\n\th[6]=as_u64(trace)', 'h[1]=5\n\th[6]=as_u64(trace)'),
+    ('let size=key+value+8', 'let size=key+value+9'),
+    ('h[1]+=size\n\th[2]+=1', 'h[1]+=size\n\th[2]+=2'),
+    ('h[4]+=h[6]', 'h[4]+=0'),
+    ('completion==1 and h[3]<65536', 'completion==2 and h[3]<65536'),
+    ('else if completion==0:\n\t\th[0]=2', 'else if completion!=0:\n\t\th[0]=2'),
+    ('if h[0]==4: h[5]=as_u64(completion)', 'if h[0]==4: h[5]=0'),
+    ('if offer and not commit: return true', 'if offer and commit: return true'),
+    ('for i in 0..<10: total[i]+=sample[i]', 'for i in 0..<9: total[i]+=sample[i]'),
+    ('h[3]<65536:', 'h[3]<=65536:'),
+    ('bytes<=65536 and entries<=32', 'bytes<65536 and entries<=32'),
+    ('and entries<=32', 'and entries<32'),
+    ('if small: return 5', 'if small: return 3'),
+    ('if reply: return 4\n\t\treturn 2', 'if reply: return 2\n\t\treturn 2'),
+    ('if step==0: return 1\n\tif step==1:\n\t\tif reply', 'if step==0: return 2\n\tif step==1:\n\t\tif reply'),
+    ('if reply: return 1\n\treturn 4', 'if reply: return 4\n\treturn 4'),
+    ('if state[0]!=0: return 3', 'if state[0]==0: return 3'),
+    ('if success: state[1]=state[0]', 'if not success: state[1]=state[0]'),
+    ('if state[1]!=0:\n\t\t\tstate[1]=0', 'if state[1]!=0:\n\t\t\tstate[1]=1'),
+    ('if state[2]!=0:\n\t\t\tstate[2]=0', 'if state[2]!=0:\n\t\t\tstate[2]=1'),
+    ('return success or panicking', 'return success and panicking')])
+seeds.extend([
+    ('if c==35:\n\t\t\tif arg>=numbers.len', 'if c==36:\n\t\t\tif arg>=numbers.len'),
+    ('if numbers[arg]!=0:', 'if numbers[arg]==0:'),
+    ('value)!=as_u64(size) or not col_copy', 'value)==as_u64(size) or not col_copy'),
+    ('return gets+ranges', 'return gets+ranges+1'),
+    ('field_puts', 'field_putx'),
+    ('first_worker_call', 'first_worker_calx'),
+    ('isolated-#-summary', 'isolated-#-summarx'),
+    ('isolated-#-schedule', 'isolated-#-schedula'),
+    ('before_batch', 'befora_batch'),
+    ('between_io', 'between_ix'),
+    ('barriers', 'barrierx'),
+    ('store_calls', 'store_calxs'),
+    ('v[2]=v[1]-v[3]', 'v[2]=v[1]+v[3]'),
+    ('v[8]=v[7]-v[6]', 'v[8]=v[7]+v[6]'),
+    ('v[3]=v[9]', 'v[3]=0'),
+    ('state[2]=state[0]+1', 'state[2]=state[0]+2'),
+    ('state[3]=as_u64(ends.len)', 'state[3]=as_u64(ends.len)+1'),
+    ('if rank==1: pct=95', 'if rank==1: pct=94'),
+    ('if rank==2: pct=99', 'if rank==2: pct=98'),
+    ('pct*%as_u64(times.len)-1', 'pct*%as_u64(times.len)-0'),
+    ('times[j]==times[i] and j<i', 'times[j]==times[i] and j>i'),
+    ('return batch+1==next', 'return batch==next'),
+    ('pair[1]=offset+pair[0]', 'pair[1]=offset+1'),
+    ('v[3]+=elapsed', 'v[3]+=1'),
+    ('v[5]+=1\n\telse if kind==3', 'v[5]+=2\n\telse if kind==3'),
+    ('if v[1]<v[3] or v[7]<v[6]', 'if v[1]<v[3] and v[7]<v[6]')])
+seeds.extend([
+    ('if argc<7: return 1', 'if argc<=7: return 1'),
+    ('if layout==CA_NONE: return 2', 'if layout==CA_NONE: return 3'),
+    ('if backend==CA_NONE: return 3', 'if backend==CA_NONE: return 2'),
+    ('if shape==CA_NONE: return 4', 'if shape==CA_NONE: return 5'),
+    ('h.tail_mut(3))!=0: return 5', 'h.tail_mut(3))==0: return 5'),
+    ('h[4]=24000', 'h[4]=24001'),
+    ('argc==7 and col_eq(a: word,b: b"read")', 'argc==8 and col_eq(a: word,b: b"read")'),
+    ('h[6]=4\n\t\t\treturn 0', 'h[6]=3\n\t\t\treturn 0'),
+    ('argc<10 or argc>11', 'argc<10 or argc>=11'),
+    ('if kind==CA_NONE: return 8', 'if kind==CA_NONE: return 7'),
+    ('h[6]==0 and col_eq(a: word,b: b"1")', 'h[6]!=0 and col_eq(a: word,b: b"1")'),
+    ('h[6]==0 and col_eq(a: word,b: b"10")', 'h[6]!=0 and col_eq(a: word,b: b"10")'),
+    ('if h[8]==0: h[9]=300', 'if h[8]!=0: h[9]=300'),
+    ('h[9]<1 or h[9]>300', 'h[9]<1 or h[9]>=300'),
+    ('h[8]=50', 'h[8]=51'),
+    ('if argc==10:', 'if argc!=10:'),
+    ('if i==0:\n\t\t\tif versions[0]', 'if i==1:\n\t\t\tif versions[0]'),
+    ('id=as_u32(col_probe_id(index: as_u64(index)', 'id=as_u32(col_probe_id(index: as_u64(index)+1'),
+    ('if kind<4 and not col_probe_edit', 'if kind<2 and not col_probe_edit'),
+    ('value[j]=versions[at+j]', 'value[j]=versions[at]'),
+    ('value[i]=versions[3*id+1+i]', 'value[i]=versions[3*id+1]'),
+    ('if i>=2200:', 'if i>2200:'),
+    ('state[1]=i-2200', 'state[1]=i-2199'),
+    ('else if i>=200:', 'else if i>200:'),
+    ('state[1]=i-200', 'state[1]=i-199'),
+    ('if h[2]>=as_u64(rows): return 0', 'if h[2]>as_u64(rows): return 0'),
+    ('h[3]=as_u64(h[4]%10==0)', 'h[3]=as_u64(h[4]%10==1)'),
+    ('if h[2]>as_u64(rows): h[2]=as_u64(rows)', 'if h[2]>as_u64(rows): h[2]=as_u64(rows)-1'),
+    ('return argc!=1 or not col_eq', 'return argc==1 or not col_eq'),
+    ('if i>=2300 or state.len', 'if i>2300 or state.len'),
+    ('if kind==3: return edited==0', 'if kind==3: return edited!=0'),
+    ('return edited==expected and identical==0', 'return edited!=expected and identical==0'),
+    ('if count>=1000000: return 2', 'if count>1000000: return 2'),
+    ('if more: return 5', 'if not more: return 5'),
+    ('if now<arrival and more: return 2', 'if now<=arrival and more: return 2'),
+    ('let arrival=high+%(al*%bl)', 'let arrival=high+%(al+%bl)'),
+    ('return ended-arrival', 'return ended+arrival'),
+    ('let first=rows/2-1', 'let first=rows/2'),
+    ('if step>=3: h[1]=100', 'if step>3: h[1]=100'),
+    ('if rows-first>1000: h[3]=first+1000', 'if rows-first>1000: h[3]=first+1001'),
+    ('if state[0]==0 and not same: return 1', 'if state[0]!=0 and not same: return 1'),
+    ('if col_u64(src: tokens,at: 0)!=as_u64(rows)', 'if col_u64(src: tokens,at: 0)==as_u64(rows)'),
+    ('keys[1]=rows/2', 'keys[1]=rows/3'),
+    ('return seq!=0 and seq-1==captured', 'return seq!=0 and seq==captured'),
+    ('return seq%10==0', 'return seq%10!=0'),
+    ('h[1]+=elapsed', 'h[1]+=1')])
+seeds += [('if ah!=0 and bh!=0: return 0','if ah==0 and bh!=0: return 0'),
+          ('if cross>4294967295: return 0','if cross>=4294967295: return 0'),
+          ('if arrival<high: return 0','if arrival>high: return 0'),
+          ('let hi=(seconds>>32)', 'let hi=(seconds>>31)')]
 # Compile independent copies of the changed definitions and their callers
 # together. Each copy must fail its own named test on the real vectors.
 targets=('key key key key read start start start start start start rank declaration digest '
@@ -585,6 +698,10 @@ targets+=['held_bytes']*2+['run_reuse']*7+['run_sizes']*10+['run_limits']*15
 targets+=['run_limits']*2
 targets+=['engine_resume']*3+['engine_find']*6+['engine_state']*2+['engine_limits']*21
 targets+=['probe_tag']*6+['probe_schema']*2+['probe_demand']*3
+targets+=['worker']*9+['worker_limits']*12
+targets+=['print']*12+['service']*5+['ranks']*4+['output_limits']*5
+targets+=['cli']*16+['versions']*5+['age']*4+['fill']*3+['drive_limits']*18
+targets+=['drive_limits']*3+['output_limits']
 assert len(targets)==len(seeds)
 for before,_ in seeds: assert src.count(before)==1,before
 decls=list(re.finditer(r'^(?:@export_abi\n)?(?:(?:pub )?fn |const |record |sum )(\w+)',src+test,re.M))
@@ -650,10 +767,17 @@ run('cargo','test','--offline','--locked','-p','exact-store-file-host','--featur
 file_counts=re.findall(r'test result: ok. (\d+) passed; 0 failed; (\d+) ignored;', (s/'file-host.log').read_text())
 assert len(file_counts)==2,file_counts
 def results(pair): return dict(passed=int(pair[0]),ignored=int(pair[1]))
+run('cargo','test','--offline','--locked','-p','exact-store-file-host','--features','profile-reads','--test','native_collection','mark_maintenance::',cwd=root,log='native-marks.log')
+marks=re.findall(r'test result: ok. (\d+) passed; 0 failed; (\d+) ignored;', (s/'native-marks.log').read_text())
+assert len(marks)==1,marks
+help_text=run('cargo','run','--offline','--locked','--quiet','-p','exact-store-file-host','--features','profile-reads','--example','collection-probe','--','--help',cwd=root,log='cli.log')
+assert help_text.startswith('usage: collection-probe ')
+from cases import declarations
+cases_run=declarations(rust_tree,[s/'integrated.log',s/'file-host.log',s/'native-marks.log'])
 assert compiler()==start
 evidence=dict(compiler_pin=start,rust_pin=revision('exact3-pin',rust_tree),rustc=rustc,
     host=platform.platform(),rungs={1:dict(commands=r1,lean=lean),
     2:dict(commands=r2,by_case={k:len(v) for k,v in cases.items()},three_arm_tests=int(re.search(r'(\d+)/\d+ passed',parity)[1]),
         writes_tests=1,spans_tests=1,wasm_tests=wasm,vectors=len(vectors.splitlines()),sha256=hashlib.sha256(vectors.encode()).hexdigest(),mutations=len(seeds)+len(span_seeds)+len(wseeds)),
-    3:dict(commands=commands,origin_cases=published,collection=totals([*range(8),11]),collection_host=totals([8,9,10,12]),file_host=results(file_counts[0]),probe=results(file_counts[1]),scope="partial K replacements in oracle/adapter")})
+    3:dict(commands=commands,origin_cases=published,collection=totals([*range(8),11]),collection_host=totals([8,9,10,12]),file_host=results(file_counts[0]),probe=results(file_counts[1]),native_marks=results(marks[0]),cli_help=True,declared_tests=cases_run,scope="K collection and probe over typed Rust adapters and host callbacks")})
 Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
