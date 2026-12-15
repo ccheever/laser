@@ -274,3 +274,45 @@ and all of its callers into a unique namespace per fault. Unchanged
 callees are shared. Every seed must have a failing test with its own
 prefix. A compile failure or an unrelated test failure cannot satisfy
 that condition.
+
+The shared grammar passed nine frame sequences, then all 834 comparisons
+and four private tests passed on Native, ASan/UBSan and Pilot. Cargo
+matched all 834 results through the native library. It passed 9 unchanged
+unit tests plus 18 and 3 tests in apple-stamp. The initial repository
+gate found a malformed LLP target in the overlay script. Selecting the
+closing enum delimiter without embedding the Exact3 reference fixed it.
+At 059ea378c the new check passed all seven budget categories, 22/22
+caps tests, the issue format and 1,539 references across 21,986 files.
+The vendored Motion color files retain their original blank lines at EOF,
+so git diff --check against the preceding commit warns about whitespace
+in six unmodified copies.
+
+## Timing and memory
+
+Both baseline-initial.csv and baseline.csv contain nine warm paired
+samples for 10,000 calls over the same mixed grant policy. Initial median
+times were 5.650 ms Rust and 6.777 ms K. After the shared updates the
+medians were 34.862 ms Rust and 99.727 ms K. The second run was heavily
+contended, with the Rust samples alone ranging from 12 to 98 ms. These
+are observed regressions in elapsed time. The measurements do not
+isolate the effects of scheduling, compiler changes or new dependencies.
+The checksum was 693318451200000 every time. Rust requested 1,860,000
+bytes per sample and no Rust allocator requests occurred during the
+K calls. The counter excludes stack, native library storage and RSS.
+
+## Remaining limits
+
+The adapter packs native typed plans and uses Plan::encode for input
+to structure. It calls each_unit or each_code to enumerate source
+ranges. Only validated plans, representable byte lengths and synchronous
+callbacks are in scope. Rust still owns the public types, their storage,
+and access to scoped state. Some const methods therefore become runtime
+calls in the adapter. The host can keep a shared theme or animation
+handle after a K call returns. These handles, typed patch setters and
+kernel thread guards are the principal reasons the bridge and decoration
+rows stay partial. Motion's default process link state, complex color
+grammars, untested diagnostics on non-object style tables, ordering of
+multiple setter errors, allocation failure and very large plans remain
+weak evidence. Nothing in the apple-stamp results establishes complete
+runtime coverage of the helpers. That is why the linked vector program
+runs the same calls through the adapter.

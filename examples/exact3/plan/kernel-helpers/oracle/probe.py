@@ -12,7 +12,7 @@ tags={
     'layout':'structure', 'lib':'panel', 'paint':'paint syntax', 'props':'prop',
     'roles':'color role paint', 'schema':'scan binding panel', 'structure':'structure',
     'styles':'mode style unset', 'theme':'theme edits paint role', 'uses':'grant scan units',
-    'wake':'wake', 'writer':'encode json paint', 'types':'head panel scan',
+    'wake':'wake', 'writer':'decode encode json paint value', 'types':'head panel scan',
 }
 parts=tags[Path(sys.argv[1]).stem].split()
 rows=[s.split('\t') for f in Path('oracle').rglob('vectors.tsv') for s in f.read_text().splitlines() if s.split('\t')[0] in parts]

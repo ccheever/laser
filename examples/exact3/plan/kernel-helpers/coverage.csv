@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 plan/kernel-helpers/src/activation.rs,92,src,complete,3,activation.lsrk wake.lsrk vendor/analysis/viewport_reads.lsrk,Tool doors and runtime retention and shared media projection.
-plan/kernel-helpers/src/bridge.rs,1038,src,partial,3,bridge.lsrk fonts.lsrk props.lsrk styles.lsrk theme.lsrk keyframes.lsrk paint.lsrk vendor/motion/animation_parse.lsrk,Kernel patch handles and contextual paint remain external. Motion K parser under verification.
+plan/kernel-helpers/src/bridge.rs,1038,src,partial,3,bridge.lsrk fonts.lsrk props.lsrk styles.lsrk theme.lsrk keyframes.lsrk paint.lsrk vendor/motion/animation_parse.lsrk,Kernel patch handles and contextual paint remain external. K Motion parser with default color links.
 plan/kernel-helpers/src/decorations.rs,328,src,partial,3,decorations.lsrk roles.lsrk writer.lsrk paint.lsrk,Kernel style patches and contextual colors remain external. Exact syntax messages checked on 13 cases.
 plan/kernel-helpers/src/design.rs,305,src,complete,3,design.lsrk debug.lsrk layout.lsrk structure.lsrk,K remaps the encoded plan and owns debug escaping and hashes and batch wire data.
 plan/kernel-helpers/src/head.rs,336,src,complete,3,head.lsrk types.lsrk,Replayed callbacks and integrated fields. Private covered mode has no public caller.
