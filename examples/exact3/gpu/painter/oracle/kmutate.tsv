@@ -853,6 +853,46 @@ raster.lsrk	381	1	not cs.push(gp_Contour(start: mark, end: pts.len, closed:))	fa
 raster.lsrk	382	1	true	false	refused	3	return true
 raster.lsrk	398	1	==	!=	refused	1	if bytes.len==0: return 255
 raster.lsrk	412	1	or	and	refused	2	if sy!=y or sx>x: return 0
+refusal.lsrk	7	1	>	>=	refused	1	if n>dst.len: return n
+refusal.lsrk	7	1	n>dst.len	false	refused	1	if n>dst.len: return n
+refusal.lsrk	8	1	<	<=	refused	0	for i in 0..<prefix.len:
+refusal.lsrk	10	1	<	<=	refused	0	for i in 0..<suffix.len:
+refusal.lsrk	17	1	code==3	true	refused	0	if code==3:
+refusal.lsrk	19	1	code==4	false	refused	1	if code==4:
+refusal.lsrk	23	1	==	!=	refused	1	if op==8: return gp_render_reason(prefix: b"SourceIn",suffix:,edit dst:)
+refusal.lsrk	23	1	op==8	false	refused	0	if op==8: return gp_render_reason(prefix: b"SourceIn",suffix:,edit dst:)
+refusal.lsrk	24	1	==	!=	refused	1	if op==9: return gp_render_reason(prefix: b"SourceOut",suffix:,edit dst:)
+refusal.lsrk	24	1	op==9	false	refused	1	if op==9: return gp_render_reason(prefix: b"SourceOut",suffix:,edit dst:)
+refusal.lsrk	24	1	op==9	true	refused	1	if op==9: return gp_render_reason(prefix: b"SourceOut",suffix:,edit dst:)
+refusal.lsrk	25	1	==	!=	refused	1	if op==10: return gp_render_reason(prefix: b"DestinationIn",suffix:,edit dst:)
+refusal.lsrk	25	1	op==10	true	refused	1	if op==10: return gp_render_reason(prefix: b"DestinationIn",suffix:,edit dst:)
+refusal.lsrk	26	1	==	!=	refused	1	if op==11: return gp_render_reason(prefix: b"DestinationAtop",suffix:,edit dst:)
+refusal.lsrk	26	1	op==11	false	refused	1	if op==11: return gp_render_reason(prefix: b"DestinationAtop",suffix:,edit dst:)
+refusal.lsrk	27	1	op==12	true	refused	1	if op==12: return gp_render_reason(prefix: b"Multiply",suffix:,edit dst:)
+refusal.lsrk	28	1	op==13	true	refused	1	if op==13: return gp_render_reason(prefix: b"Overlay",suffix:,edit dst:)
+refusal.lsrk	28	1	op==13	false	refused	1	if op==13: return gp_render_reason(prefix: b"Overlay",suffix:,edit dst:)
+refusal.lsrk	28	1	==	!=	refused	1	if op==13: return gp_render_reason(prefix: b"Overlay",suffix:,edit dst:)
+refusal.lsrk	29	1	op==14	false	refused	1	if op==14: return gp_render_reason(prefix: b"Darken",suffix:,edit dst:)
+refusal.lsrk	30	1	op==15	true	refused	1	if op==15: return gp_render_reason(prefix: b"Lighten",suffix:,edit dst:)
+refusal.lsrk	30	1	==	!=	refused	1	if op==15: return gp_render_reason(prefix: b"Lighten",suffix:,edit dst:)
+refusal.lsrk	30	1	op==15	false	refused	1	if op==15: return gp_render_reason(prefix: b"Lighten",suffix:,edit dst:)
+refusal.lsrk	31	1	==	!=	refused	1	if op==16: return gp_render_reason(prefix: b"ColorDodge",suffix:,edit dst:)
+refusal.lsrk	31	1	op==16	false	refused	1	if op==16: return gp_render_reason(prefix: b"ColorDodge",suffix:,edit dst:)
+refusal.lsrk	32	1	==	!=	refused	0	if op==17: return gp_render_reason(prefix: b"ColorBurn",suffix:,edit dst:)
+refusal.lsrk	32	1	op==17	false	refused	1	if op==17: return gp_render_reason(prefix: b"ColorBurn",suffix:,edit dst:)
+refusal.lsrk	33	1	==	!=	refused	1	if op==18: return gp_render_reason(prefix: b"HardLight",suffix:,edit dst:)
+refusal.lsrk	33	1	op==18	true	refused	1	if op==18: return gp_render_reason(prefix: b"HardLight",suffix:,edit dst:)
+refusal.lsrk	34	1	op==19	true	refused	1	if op==19: return gp_render_reason(prefix: b"SoftLight",suffix:,edit dst:)
+refusal.lsrk	35	1	op==20	false	refused	1	if op==20: return gp_render_reason(prefix: b"Difference",suffix:,edit dst:)
+refusal.lsrk	35	1	op==20	true	refused	1	if op==20: return gp_render_reason(prefix: b"Difference",suffix:,edit dst:)
+refusal.lsrk	36	1	op==21	false	refused	1	if op==21: return gp_render_reason(prefix: b"Exclusion",suffix:,edit dst:)
+refusal.lsrk	37	1	==	!=	refused	1	if op==22: return gp_render_reason(prefix: b"Hue",suffix:,edit dst:)
+refusal.lsrk	37	1	op==22	true	refused	0	if op==22: return gp_render_reason(prefix: b"Hue",suffix:,edit dst:)
+refusal.lsrk	39	1	==	!=	refused	1	if op==24: return gp_render_reason(prefix: b"Color",suffix:,edit dst:)
+refusal.lsrk	39	1	op==24	false	refused	1	if op==24: return gp_render_reason(prefix: b"Color",suffix:,edit dst:)
+refusal.lsrk	39	1	op==24	true	refused	1	if op==24: return gp_render_reason(prefix: b"Color",suffix:,edit dst:)
+refusal.lsrk	40	1	==	!=	refused	1	if op==25: return gp_render_reason(prefix: b"Luminosity",suffix:,edit dst:)
+refusal.lsrk	40	1	op==25	true	refused	1	if op==25: return gp_render_reason(prefix: b"Luminosity",suffix:,edit dst:)
 resources.lsrk	1	3	1048576	1048575	refused	1	const gp_MIB: u32=1048576
 resources.lsrk	1	3	1048576	1048577	refused	1	const gp_MIB: u32=1048576
 resources.lsrk	2	3	69	70	refused	1	const gp_HANDLE_STRIDE: u32=69
