@@ -127,7 +127,10 @@ def replay():
             body=shape(v,lit)+f'return cli_surface_shape(source: {lit(src)},literal: {str(literal).lower()},shaped: {str(shaped).lower()},valid: {str(valid).lower()},used: {str(used).lower()})=={want}'
         elif kind=='catalog':
             doc,ans,msg=v
-            body=f'var ids: FixedArray[u32, {len(doc.encode())//32+1}]=fixed_new()\n\treturn cli_reach_catalog(doc: {lit(doc)},edit ids: ids.as_mut_slice())=={ans}'
+            body=f'var ids: FixedArray[u32, {len(doc.encode())//32+1}]=fixed_new()\n\tlet code=cli_reach_catalog(doc: {lit(doc)},edit ids: ids.as_mut_slice())\n\t'
+            if msg:
+                body+=f'var dst: FixedArray[u8, 1024]=fixed_new()\n\treturn code=={ans} and cli_reach_catalog_error(code:,file: b"items.json",doc: {lit(doc)},edit dst: dst.as_mut_slice())=={len(msg.encode())} and dst.as_slice().eq_at(0,{lit(msg)})'
+            else: body+='return code==0'
         elif kind=='face':
             name,desc,sig,face,kinds,want=v
             body='var info: FixedArray[u32, 2]=fixed_new()\n\tvar dst: FixedArray[u8, 256]=fixed_new()\n\t'
@@ -138,7 +141,7 @@ def replay():
                 errors={'intents-tool':-3,'intents-door':-4,'intents-destroys-door':-5,'intents-web-description':-6,'intents-web-name':-7,
                         'type` may only':-8,'entity kind':-9,'only a string':-10,"a face's parameter":-11,'names parameter':-12,'returns':-13}
                 code=next(n for k,n in errors.items() if k in want)
-                body+=f'return n=={code}'
+                body+=f'return n=={code} and cli_reach_error(code: n,name: {lit(name)},sig: {lit(sig)},face: {lit(face)},info: info.as_slice(),edit dst: dst.as_mut_slice())=={len(want.encode())} and dst.as_slice().eq_at(0,{lit(want)})'
         elif kind=='default':
             body=f'var buf: FixedArray[u8, {len(v[0])}]=fixed_new()\n\tif cli_surface_newer_rust(edit dst: buf.as_mut_slice())!={len(v[0])}: return false\n\treturn buf.as_slice().eq_at(0,{lit(v[0])})'
         else: raise ValueError(kind)

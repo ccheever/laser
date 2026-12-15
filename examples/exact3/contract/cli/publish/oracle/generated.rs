@@ -49,7 +49,10 @@ fn main() {
         let mut info=[0;2];
         let got=k::cli_reach_face(name.as_bytes(),desc.as_bytes(),sig.to_string().as_bytes(),face.to_string().as_bytes(),kinds.to_string().as_bytes(),&mut info,&mut dst).unwrap();
         match want {
-            Ok(doors)=>{assert!(got>=0,"face {i} {sig} {face} {got}");assert_eq!(&dst[..got as usize],doors.as_bytes(),"face {i} {sig} {face}")},
+            Ok(doors)=>{assert!(got>=0,"face {i} {sig} {face} {got}");assert_eq!(&dst[..got as usize],doors.as_bytes(),"face {i} {sig} {face}");
+                let n=k::cli_reach_doors(&dst[..got as usize],&mut tape).unwrap();
+                let observed:Vec<_>=tape[..n as usize].iter().map(|&tag|DOORS[tag as usize-1]).collect();
+                assert_eq!(json!(observed).to_string(),doors);},
             Err((id,msg))=>{
                 let code=match id{
                     "intents-door"=>-4,"intents-destroys-door"=>-5,"intents-web-description"=>-6,
@@ -59,6 +62,8 @@ fn main() {
                     _ if msg.contains("returns")=>-13,_=>panic!("{msg}")
                 };
                 assert_eq!(got,code,"face {i} {sig} {face} {msg}");
+                let n=k::cli_reach_error(got,name.as_bytes(),sig.to_string().as_bytes(),face.to_string().as_bytes(),&info,&mut dst).unwrap();
+                assert_eq!(&dst[..n as usize],format!("{id}: {msg}").as_bytes(),"face error {i}");
                 rejected[1]+=1;
             }
         }

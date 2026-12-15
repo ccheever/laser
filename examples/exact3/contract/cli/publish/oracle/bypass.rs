@@ -23,6 +23,10 @@ fn main() {
     assert_eq!(k::cli_from_manifest(true,b"a",b"b",false,true,true,true).unwrap(),2);
     assert!(k::cli_reach_navigation(0,1,b"navigate").unwrap());
     assert_eq!(k::cli_reach_extension(b"purchases").unwrap(),3);
+    assert_eq!(k::cli_reach_next(&mut [0;4],true,b"",b"",b"{}",false,&[]).unwrap(),1);
+    assert_eq!(k::cli_reach_doors(br#"["web"]"#,&mut tape).unwrap(),1);
+    assert!(k::cli_reach_error(-3,b"x",b"",b"",&info,&mut dst).unwrap()>0);
+    assert!(k::cli_reach_catalog_error(-2,b"file",b"{}",&mut dst).unwrap()>0);
     assert_eq!(k::cli_reach_catalog(b"[null]",&mut tape).unwrap(),1);
     assert_eq!(k::cli_reach_face(b"add",b"add",br#"{"parameters":[]}"#,b"{}",b"{}",&mut info,&mut dst).unwrap(),25);
     assert_eq!(k::cli_reach_substitute(3,b"null",b"[]",&mut tmp,&mut tape,&mut dst).unwrap(),14);

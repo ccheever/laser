@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/cli/src/publication.rs,574,src,partial,2,publication.lsrk json_view.lsrk,K orders install and cleanup and checks ownership. Rust decodes Artifact journals and manages canonical locks and recovery.
-contract/cli/src/reach.rs,246,src,partial,2,reach.lsrk json_view.lsrk,K checks app identity and navigation and validates catalogs and tool faces. Rust sequences auth and hatches and applies plan updates.
+contract/cli/src/reach.rs,246,src,partial,2,reach.lsrk json_view.lsrk,K directs manifest callbacks and substitutions and emits catalog and face errors. Host projects tool rows and commits Plan updates. Full suite red.
 contract/cli/src/surface.rs,183,src,partial,2,surface.lsrk scan.lsrk json_view.lsrk,K directs reads and traversal and decodes maps and orders lint checks. Host supplies Plan projections and native containers. Full suite red.
 contract/cli/tests/it/launch_identity.rs,147,test,untouched,0,,22 Rust inputs captured. K compile_warned and lowering unavailable.
 contract/cli/tests/it/plan_surface.rs,105,test,untouched,0,,8 Rust inputs captured. Missing K driver and command prevent full replay.

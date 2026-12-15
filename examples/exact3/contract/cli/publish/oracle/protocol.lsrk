@@ -292,3 +292,36 @@ pub fn test_cli_publish_file_policy() -> bool:
 	if cli_surface_resource(step: 0,ok: false,source: b"other",resource: b"",literal: b"",value: b"",edit dst: d.as_mut_slice())!=0: return false
 	if cli_surface_resource(step: 4,ok: true,source: b"exactSurface",resource: b"",literal: b"a",value: b"b",edit dst: d.as_mut_slice())!=4: return false
 	return cli_surface_resource(step: 2,ok: false,source: b"exactSurface",resource: b"",literal: b"",value: b"",edit dst: d.as_mut_slice().take_mut(1))==-1
+
+pub fn test_cli_publish_reach_sequence() -> bool:
+	var state: FixedArray[u32, 4]=fixed_new()
+	var ext: FixedArray[u32, 4]=fixed_new()
+	ext[0]=3
+	ext[1]=1
+	ext[3]=1
+	let doc=b"{\"intents\":{},\"purchases\":{\"catalog\":\"a\"},\"shortcuts\":[1]}"
+	let calls=b"134556789"
+	for j in 0..<calls.len:
+		let op=cli_reach_next(edit state: state.as_mut_slice(),declared: true,current: b"",id: b"x",doc:,nav: true,extensions: ext.as_slice())
+		if op!=as_u32(calls[j])-48: return false
+		if op==5 and (state[1]!=2 and state[1]!=4 or not doc.eq_at(state[2],b"[1]") or state[3]!=state[2]+3): return false
+		if op==6 and not doc.eq_at(state[2],b"\"a\""): return false
+		if op==7 and state[1]!=1: return false
+	return true
+
+pub fn test_cli_publish_reach_stops() -> bool:
+	var state: FixedArray[u32, 4]=fixed_new()
+	var ext: FixedArray[u32, 1]=fixed_new()
+	if cli_reach_next(edit state: state.as_mut_slice(),declared: false,current: b"a",id: b"b",doc: b"{}",nav: false,extensions: ext.as_slice())!=2: return false
+	if cli_reach_next(edit state: state.as_mut_slice(),declared: false,current: b"a",id: b"b",doc: b"{}",nav: false,extensions: ext.as_slice())!=0: return false
+	if cli_reach_next(edit state: state.as_mut_slice(),declared: true,current: b"a",id: b"b",doc: b"{}",nav: false,extensions: ext.as_slice())!=10: return false
+	for i in 0..<3:
+		state[0]=4
+		ext[0]=i
+		let op=cli_reach_next(edit state: state.as_mut_slice(),declared: true,current: b"",id: b"b",doc: b"{\"purchases\":{\"catalog\":null},\"shortcuts\":[]}",nav: false,extensions: ext.as_slice())
+		if i==0 and op!=13: return false
+		if i>0 and op!=10+i: return false
+	state[0]=4
+	var msg: FixedArray[u8, 64]=fixed_new()
+	if cli_reach_catalog_error(code: -3,file: b"abc",doc: b"bad",edit dst: msg.as_mut_slice())!=29: return false
+	return cli_reach_next(edit state: state.as_mut_slice(),declared: true,current: b"",id: b"b",doc: b"{}",nav: true,extensions: ext.as_slice())==9
