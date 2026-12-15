@@ -478,3 +478,21 @@ both mesh:: and round2_mesh:: for a substring filter. It ran all
 eleven successfully while the check expected the first six. The
 corrected call uses the exact names from each suite group and
 continues to require both the full name list and real device output.
+
+## Diagnostic text and positive tests
+
+After the exact mesh rerun, the binding audit stopped with
+`AssertionError: ['rc_layout', 'rc_refusal_name']`. The traces
+came only from tests expecting panics. An unexpected early return
+could also satisfy those tests. The direct probe now checks the
+length and every byte of six layout names and four refusal names
+against the Rust rows. Its first run reported `left: 5, right: 67`
+because the reader skipped a length word absent from the values
+format. Reading the tag first fixed the probe. Every runtime call
+referenced in the overlay has a positive test or a direct probe.
+The direct set also checks the K constant used to generate SCHEDULE.
+
+The ledger audit before publishing frame evidence stopped at
+`assert set(joined['group_checks']) == set(groups) - {'schedule'}`.
+That evidence was still for the previous pass integration. The
+audit requires one combined run with all groups present.

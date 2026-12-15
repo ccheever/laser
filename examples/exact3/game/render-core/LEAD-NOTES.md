@@ -69,3 +69,10 @@ check artifacts, an oracle, raw timings and research notes. The root
 check compiles the unmodified test programs against the combined
 library in a scratch target. The base text provider matches snapshot
 006. No private patch was applied to a provider.
+
+## Integration at f871cbfb9
+
+The new manifest hash, Vulkan and checksum files and mesh model
+are in vendor unchanged. All 64 vendor files match their providers.
+The selected sections produced the same joined K source and static
+archive as the preceding frame build. No group changed hands.

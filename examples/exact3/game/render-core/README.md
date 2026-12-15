@@ -135,6 +135,10 @@ A trace then records successful calls in unmodified test binaries.
 Fresh processes return early at individual entries and must fail.
 See [the required entry witnesses](oracle/adapter/required.tsv).
 The combined evidence records group cases and the archive identity.
+The [binding probe](oracle/adapter/direct.rs) checks entries without
+an original positive witness and the constant constructor. It runs
+once for the answers and once per suppressed call. These checks
+are counted separately from the original suites.
 
 Use `python3 oracle/audit.py` from this directory to check the
 committed ledgers, evidence, per-site mutation counts and survivor
@@ -154,7 +158,7 @@ copies and generated build outputs earn no ownership credit.
 
 | Group | Rust oracle and bench | Adapter | K replay | Other drivers |
 |---|---:|---:|---:|---:|
-| root | 935 | 1,073 | 247 | 1,263 |
+| root | 935 | 1,102 | 247 | 1,263 |
 | values | 234 | 189 | 213 | 10 |
 | keys | 340 | 158 | 197 | 57 |
 | storage | 470 | 1,293 | 1,065 | 468 |
@@ -167,7 +171,7 @@ copies and generated build outputs earn no ownership credit.
 | sync | 159 | 93 | 88 | 57 |
 | passes | 232 | 154 | 102 | 56 |
 | frame | 201 | 139 | 93 | 53 |
-| Total | 4,422 | 4,100 | 2,738 | 2,360 |
+| Total | 4,422 | 4,129 | 2,738 | 2,360 |
 
 ## Public interface contract
 
