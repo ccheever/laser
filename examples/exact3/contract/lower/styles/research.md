@@ -1206,3 +1206,5 @@ comparison fail independently. This is a subset of the adapter surface.
 The separate run with the ascending-order assertion passed 74
 focused cases and 2,326 full tests on native, sanitizer and Pilot.
 Both runs use the registry library and the same Rust answer file.
+All 2,326 tests also passed on Wasm with 42,052 of 45,825
+sites approved. There were 3,773 residual checks.
