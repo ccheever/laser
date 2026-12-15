@@ -195,3 +195,54 @@ fxwrite	prior[i]!=bytes[i]	prior[i]!=bytes[i] and i!=47
 fxwrite	fresh or not present	fresh or present
 fxwrite	old_base!=base	false
 fxwrite	not by_y and old_key	by_y and old_key
+report	kind==11 or kind==12 or (kind==13	kind==11 or kind==10 or (kind==13
+report	if ch==0: return false	if ch==1: return false
+report	else if kind==8:	else if kind==7:
+report	if blend==3: blend=2	if blend==3: blend=1
+report	data[2]=meta>>16	data[2]=meta>>15
+report	data[5]=as_u32(order	data[5]=as_u32(key
+report	(meta&15)!=10 or data.len	(meta&15)!=11 or data.len
+report	data[1]=(counts>>8)	data[1]=(counts>>16)
+report	(meta&128)!=0	(meta&128)==0
+report	kind>=14: return 0	kind>14: return 0
+report	((a*b*2+255)/510)	((a*b*2)/510)
+report	-x*a+ox	-x*a-ox
+report	(one-y)*b+oy	(one-y)*b-oy
+report	let hy=y+ox	let hy=y+oy
+report	dst[6]=p.read_u32_le(44)	dst[6]=p.read_u32_le(40)
+example	dst[1]=120	dst[1]=88
+example	dst[18]=10	dst[18]=13
+example	return g2_text_layout_digest()	return as_u64(1)
+packet	bytes.len!=dst.len-4	bytes.len==dst.len-4
+packet	as_u8(bytes.len>>(i*8))	as_u8(bytes.len>>(i*7))
+packet	dst[i+4]=bytes[i]	dst[i+4]=0
+hudlayout	advance=six*unit	advance=five*unit
+hudlayout	columns=columns+1	columns=columns+0
+hudlayout	start=start-width*half	start=start-width
+hudlayout	if align==2: start=start-width	if align==2: start=start+width
+hudlayout	g2_float(line)*height	g2_float(line)+height
+hudlayout	if ch==32: continue	if ch==33: continue
+hudlayout	ascii: u32=31	ascii: u32=30
+hudlayout	if count==256: return count	if count==255: return count
+inline	text.len>128: return 280	text.len>=128: return 280
+inline	bytes[i]=text[i]	bytes[i]=0
+inline	bytes[i]=as_u8(0)	bytes[i]=255
+predicate	if hook:	if not hook:
+predicate	if particle_only:	if not particle_only:
+predicate	end=i+14	end=i+13
+install	kind==2 and not regions	kind==2 and regions
+install	kind!=1 and world	kind==1 and world
+install	bytes[132+i]	bytes[131+i]
+install	bytes[136+i]	bytes[135+i]
+install	in 0..<192: bytes[i]=0	in 0..<191: bytes[i]=0
+wait	if next and not ready	if next or not ready
+wait	count==1: return actions|12	count==2: return actions|12
+wait	if removed: actions=1	if removed: actions=0
+encode	w>0xffffffff-x	w>=0xffffffff-x
+encode	h>0xffffffff-y	h>=0xffffffff-y
+view	if seed: depth=z	if seed: depth=x
+view	if snap: snapping=1	if snap: snapping=0
+shader	plan: u32=0x0b0a	plan: u32=0x0a0b
+shader	plan=plan|0x40000	plan=plan|0x50000
+layout	if py<top: top=py	if true: top=py
+layout	if left<prev or	if left<=prev or

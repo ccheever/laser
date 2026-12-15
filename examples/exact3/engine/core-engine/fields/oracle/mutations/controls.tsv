@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+controls.lsrk	23	1	!=	==	refused	4	if v!=v: return fallback
+controls.lsrk	28	1	bounds.len<3	false	refused	6	if bounds.len<3: return 1
+controls.lsrk	84	1	state.len<2 or row.len<5	false	refused	8	if state.len<2 or row.len<5: return 1
+controls.lsrk	97	1	kind==date_id or kind==time_id	false	refused	5	if kind==date_id or kind==time_id:
+controls.lsrk	124	1	v!=v	false	refused	5	if v!=v: v=lo+span/2.0

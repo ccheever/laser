@@ -1,10 +1,14 @@
 from join import join
+from runtime import coverage
 from pathlib import Path
 import re, json, os, platform, subprocess, sys, hashlib
-d, rust = Path(os.environ["TMPDIR"]), Path(os.environ["RUST_TREE"])
+d = Path(os.environ["TMPDIR"])
 
 target = Path(os.environ["CARGO_TARGET_DIR"])
 laser = os.environ["LASER"]
+cc = os.environ.get("CC", "clang")
+ar = os.environ.get("AR", "ar")
+stack_flags = ["-fstack-usage"] if platform.system()=="Linux" else []
 bench = sys.argv[1:] == ["bench"]
 def run(*args, cwd=None, refuse=False):
     p = subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
@@ -26,8 +30,8 @@ def library(name, paths):
     prefix=["--symbol-prefix","launch_"] if name=="launch" else []
     b=json.loads(run(laser,"build",src,*prefix,"--release","--lean","--target=native64","--emit-abi",d,"--json"))
     w=json.loads(run(laser,"build",src,"--release","--lean","--target=wasm32","-o",d/f"{name}.wasm","--json"))
-    run("clang","-std=c11","-O3","-ffp-contract=off","-fstack-usage","-c",d/f"{name}.c","-o",d/f"{name}.o")
-    run("llvm-ar","rcsD",d/f"lib{name}.a",d/f"{name}.o")
+    run(cc,"-std=c11","-O3","-ffp-contract=off",*stack_flags,"-c",d/f"{name}.c","-o",d/f"{name}.o")
+    run(ar,"rcs",d/f"lib{name}.a",d/f"{name}.o")
     return {target:dict(approved=i["lean_approved"],residual=i["lean_total"]-i["lean_approved"],source_sha256=hashlib.sha256(source.encode()).hexdigest()) for target,i in (("native64",b),("wasm32",w))}
 pending=[]
 def challenge(name,base,tests,mutations):
@@ -56,9 +60,11 @@ if not bench: paths_lib=library("launch",Path("launch_modules").read_text().spli
 if sys.argv[1:]==["build"]:
     print(lib,paths_lib)
     sys.exit()
+rust = Path(os.environ["RUST_TREE"])
 run("cargo","build","--offline","--locked","--release","-p","exact-loader","--lib",cwd=rust)
 if bench:
-    build_rs("bench","-L",f"native={d}","-lstatic=loader")
+    run(cc,"-std=c11","-O2","-c","oracle/peak.c","-o",d/"peak.o")
+    build_rs("bench","-L",f"native={d}","-lstatic=loader",f"-Clink-arg={d}/peak.o")
     print(run(d/"bench"))
     sys.exit()
 build_rs("vectors")
@@ -68,16 +74,31 @@ launch,body=scenarios.split("// MAIN\n")
 launch=Path("oracle/expected.lsrk").read_text()+launch.split("// LAUNCH\n")[1]
 tests+=Path("oracle/leases.lsrk").read_text()+Path("oracle/traffic.lsrk").read_text()+body+Path("oracle/history.lsrk").read_text()
 (d/"vectors.lsrk").write_text(tests)
-ev={"exact3":os.environ["EXACT3_PIN"],
-    "laser":run("cat",Path(os.environ["KPORT"])/"compiler-pin").strip() if "KPORT" in os.environ else os.environ["K_PIN"],
+def commit(repo, variable, pin_file=None):
+    if pin_file and pin_file.is_file():
+        value = run("cat",pin_file).strip()
+    elif (repo/".git").exists():
+        value = run("git","rev-parse","HEAD",cwd=repo).strip()
+    else:
+        value = os.environ[variable]
+    if not re.fullmatch("[0-9a-f]{40}",value):
+        raise ValueError(f"Invalid {variable} commit")
+    return value
+
+compiler_pin = os.environ.get("LASER_PIN_FILE")
+if not compiler_pin and "KPORT" in os.environ:
+    compiler_pin = Path(os.environ["KPORT"])/"compiler-pin"
+ev={"exact3":commit(rust,"EXACT3_PIN"),
+    "laser":commit(Path(laser).resolve().parent.parent.parent,"K_PIN",
+                   Path(compiler_pin) if compiler_pin else None),
     "rustc":run("rustc","--version").strip(),
     "compiler_sha256":hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
     "host":platform.platform(),
     "rung1":{"commands":["laser build loader.lsrk --release --lean --target=native64 --emit-abi TMPDIR --json",
                          "laser build launch.lsrk --symbol-prefix launch_ --release --lean --target=native64 --emit-abi TMPDIR --json",
                          "laser build NAME.lsrk --release --lean --target=wasm32 -o NAME.wasm --json",
-                         "clang -std=c11 -O3 -ffp-contract=off -fstack-usage -c NAME.c -o NAME.o",
-                         "llvm-ar rcsD libNAME.a NAME.o"],
+                         " ".join(["CC -std=c11 -O3 -ffp-contract=off",*stack_flags,"-c NAME.c -o NAME.o"]),
+                         "AR rcs libNAME.a NAME.o"],
              "loader":lib,"launch":paths_lib}}
 ev["rung2"]={
     "commands":["cargo build --offline --locked --release -p exact-loader --lib",
@@ -156,6 +177,16 @@ ev["rung3"]={"commands":["python3 oracle/harvest.py stock","python3 oracle/works
              "stock":reference,"integrated":actual,
              "matching_trace_files":len(stock),"observations":sum(v[0] for v in stock.values()),
              "only_test_marker":[k for k,v in stock.items() if not v[0]]}
+bodies=coverage(d/"integrated/entries.log")
+missed={p:v["missed"] for p,v in bodies.items() if v["missed"]}
+print("K body entries",sum(len(v["called"]) for v in bodies.values()),"missing",missed)
+ev["rung3"]["functions"]=bodies
+assert not missed, missed
+answers=(d/"stock/refusals.log").read_bytes()
+assert answers==(d/"integrated/refusals.log").read_bytes()
+assert len(answers.splitlines())==29
+ev["rung3"]["refusals"]={"count":len(answers.splitlines()),"sha256":hashlib.sha256(answers).hexdigest()}
 for task in pending:
     challenge(*task)
-Path("evidence.json").write_text(json.dumps(ev,indent=2)+"\n")
+(d/"evidence.json").write_text(json.dumps(ev,indent=2)+"\n")
+print("Evidence",d/"evidence.json")

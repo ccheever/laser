@@ -293,6 +293,7 @@ fn intl_leap_pattern(data, digits: Slice[u8], month, label, width: u32, edit dst
 		begin+=as_u32(row)+1
 		end=p+as_u32(row>>32)
 	let n=intl_pattern(pattern: data.tail(begin).take(end-begin), value:, sign: b"", double: false, edit dst: dst.tail_mut(w.at))
+	if n== -1: w.err=1
 	if n<0: return false
 	w.at=w.at+as_u32(n)
 	return true

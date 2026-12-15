@@ -8,9 +8,9 @@ import sys
 import hashlib
 
 group = Path(sys.argv[1])
-def pin(name, default):
+def pin(name):
     path = Path(os.environ.get("KPORT", ".")) / (name+"-pin")
-    return path.read_text().strip() if path.exists() else os.environ.get(name.upper()+"_PIN", default)
+    return path.read_text().strip() if path.exists() else os.environ[name.upper()+"_PIN"]
 
 def lean(target):
     x = json.loads(Path(target+'.json').read_text())
@@ -19,9 +19,13 @@ def lean(target):
     return dict(approved=approved, residual=x["lean_total_sites"]-approved)
 
 a,b = re.search(r'3-arm parity test [^:]+: (\d+)/(\d+) passed',Path("tests.log").read_text()).groups()
-assert int(a)==int(b)==25
-receipt = dict(host=platform.platform(), compiler=pin("compiler","dc92ac9bdf9c69cb80b57c2959c232341494323a"),
-               exact3=pin("exact3","fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"),
+assert int(a)==int(b)==len(re.findall(r"^pub fn test_gc_pages_",Path("tests.lsrk").read_text(),re.M))>=25
+compiler=Path("compiler.log").read_text().strip()
+assert compiler==pin("compiler") and re.fullmatch("[a-f0-9]{40}",compiler)
+rustc=Path("rustc.log").read_text().strip()
+assert rustc.startswith("rustc 1.100.1 ")
+receipt = dict(host=platform.platform(), compiler=compiler, rustc=rustc,
+               exact3=pin("exact3"), audit=Path("audit.log").read_text().splitlines(),
                binary=hashlib.sha256(Path(os.environ["LASER"]).read_bytes()).hexdigest(),
                source=hashlib.sha256(Path("pages.lsrk").read_bytes()).hexdigest(),
                rung1=dict(commands=["laser verify pages.lsrk --lean --target=TARGET --json",

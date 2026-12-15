@@ -1,5 +1,6 @@
 use exact_plan::{builder::PlanBuilder, *};
 use std::borrow::Cow;
+include!("ranges.rs");
 fn literal(s: &[u8]) -> String {
     format!(
         "b\"{}\"",
@@ -8,17 +9,16 @@ fn literal(s: &[u8]) -> String {
 }
 fn repack(p: &Plan, all: bool) {
     let mut original = p.clone();
-    let mut before = Vec::new();
-    original.each_bytes_mut(&mut |b| before.push(b.offset as u64 | ((b.len as u64) << 32)));
+    let before = byte_ranges(&mut original);
     let mut expected = p.clone();
     if all {
         expected = p.without_compiled_values()
     } else {
         expected.clear_account_initials(&[ResourceSource::Account, ResourceSource::Ordinary])
     }
-    let mut after = Vec::new();
-    expected.each_bytes_mut(&mut |b| after.push(b.offset as u64 | ((b.len as u64) << 32)));
-    println!("---\n\tvar input: FixedArray[u64,6]=fixed_new()\n\tvar dst: FixedArray[u8,32]=fixed_new()\n\tvar offsets: FixedArray[u64,6]=fixed_new()");
+    let after = byte_ranges(&mut expected);
+    let size = before.len();
+    println!("---\n\tvar input: FixedArray[u64,{size}]=fixed_new()\n\tvar dst: FixedArray[u8,32]=fixed_new()\n\tvar offsets: FixedArray[u64,{size}]=fixed_new()");
     for (i, v) in before.iter().enumerate() {
         println!("\tinput[{i}]={v}");
     }
@@ -38,6 +38,21 @@ fn main() {
     b.resource("a", "one", &[], ty, None);
     b.resource("b", "two", &[], ty, None);
     let mut p = b.finish().unwrap();
+    // Surface selection comes from the public redecode result on each
+    // fixture from each_decoder_takes_only_its_own_surface.
+    for surface in ["terminal", "gui", ""] {
+        let mut q = p.clone();
+        q.surface = surface.into();
+        let image = q.encode();
+        let result = q.redecode();
+        assert!(result.is_ok());
+        let terminal = result == Plan::decode_terminal(&image);
+        assert_ne!(terminal, result == Plan::decode(&image));
+        println!(
+            "---\n\treturn plan_semantics_terminal({})=={terminal}",
+            literal(surface.as_bytes())
+        );
+    }
     p.data = Cow::Owned(b"--baacccx".to_vec());
     p.resources[0].initial = Bytes { offset: 3, len: 2 };
     p.resources[1].initial = Bytes { offset: 2, len: 1 };
@@ -46,6 +61,13 @@ fn main() {
     p.resources[1].placeholder_value = Bytes { offset: 5, len: 3 };
     repack(&p, true);
     repack(&p, false);
+    let mut b = PlanBuilder::from_plan(p);
+    b.route("home", "/", None, false, false);
+    let mut p = b.plan().clone();
+    p.routes[0].pages_args = Bytes { offset: 1, len: 3 };
+    p.resources[0].placeholder_value = Bytes { offset: 0, len: 1 };
+    repack(&p, false);
+    repack(&p, true);
     let mut b = PlanBuilder::new(1, 1);
     b.theme_entry("ink", "", "red");
     let original = b.finish().unwrap();

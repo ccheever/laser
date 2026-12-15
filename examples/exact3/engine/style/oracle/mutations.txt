@@ -1,4 +1,4 @@
-source!=node => source==node
+if known and source!=node: return 1 => if known and source==node: return 1
 s.len<72 => s.len<75
 s[end+i]!=digest[i] => s[end+i]==digest[i]
 cells[1]<cells[2] => cells[1]!=cells[2]
@@ -89,3 +89,14 @@ if p>=word.len or sc_lower(word[p])!=c: return false => if p>word.len or sc_lowe
 if row[j]<cost: cost=row[j]+1 => if row[j]<=cost: cost=row[j]+1
 if base_validate(s)!=as_u64(s.len) or near.len<3: return 258 => if base_validate(s)!=as_u64(s.len) and near.len<3: return 258
 if base_validate(s)!=as_u64(s.len) or near.len<3: return 258 => if false: return 258
+if b[i]==46 or b[i]==101 or b[i]==69: real=true => if b[i]==46 and b[i]==101 or b[i]==69: real=true
+if real: p=style_write(edit dst:, p:, s: b"floating point `") => if false: p=style_write(edit dst:, p:, s: b"floating point `")
+if i==5: return style_write(edit dst:, p: 0, s: b"end_line") => if i!=5: return style_write(edit dst:, p: 0, s: b"end_line")
+if i==3: return style_write(edit dst:, p: 0, s: b"dial") => if false: return style_write(edit dst:, p: 0, s: b"dial")
+if i==5: return style_write(edit dst:, p: 0, s: b"kind") => if true: return style_write(edit dst:, p: 0, s: b"kind")
+if size>7: return es_bad_width(n: size, kind: 3, pos:, edit dst:) => if true: return es_bad_width(n: size, kind: 3, pos:, edit dst:)
+if p>=dst.len: return STYLE_BAD\n\t\t\tlet n=sc_name => if false: return STYLE_BAD\n\t\t\tlet n=sc_name
+if n>=SC_SHORT: return STYLE_BAD => if n>SC_SHORT: return STYLE_BAD
+if base_compare(a: earlier, b: spelling)>0: => if base_compare(a: earlier, b: spelling)>=0:
+if base_compare(a: earlier, b: spelling)>0: => if base_compare(a: earlier, b: spelling)<0:
+and n[0]==key: return true => and n[0]!=key: return true

@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+carried.lsrk	38	1	<	<=	refused	1	for i in 0..<tag.len: dst[i]=tag[i]
+carried.lsrk	61	1	>=	>	refused	5	if plus>=end-1: break
+carried.lsrk	64	1	sc_eq(a:name,b:b"Control")	true	refused	6	else if sc_eq(a:name,b:b"Control"): flags=flags|2
+carried.lsrk	108	1	p<keys.len and sc_ws_width(s:keys,i:p)==0	false	refused	6	while p<keys.len and sc_ws_width(s:keys,i:p)==0: p+=1
+carried.lsrk	125	1	appkit and ce_fields_settings(keys)	false	refused	4	if appkit and ce_fields_settings(keys): return 2

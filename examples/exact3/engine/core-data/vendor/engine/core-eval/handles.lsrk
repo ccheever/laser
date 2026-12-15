@@ -1,0 +1,94 @@
+// Cloning a Value preserves its allocation. Record copied intervals at
+// the far end of the word loan, in increasing destination order. Each
+// edge points strictly backwards, including through nested collections.
+fn ce_alias(edit f: CeFrame, edit mem: Slice[u32], at, source, size: u32) -> bool:
+	if not f.track or size==0: return true
+	if source>=at or mem.len-f.cp-f.aliases<3: return false
+	f.aliases+=3
+	let i=mem.len-f.aliases
+	mem[i]=at
+	mem[i+1]=source
+	mem[i+2]=size
+	return true
+
+pub fn ce_origin(state: Slice[u64], mem: Slice[u32], at: u32) -> u32:
+	facets fuel
+	if state.len<21 or state[20]>as_u64(mem.len): return at
+	var p=at
+	var count=as_u32(state[20])/3
+	while count!=0:
+		var a: u32=0
+		var z=count
+		while a<z:
+			let mid=a+(z-a)/2
+			if mem[mem.len-3*(mid+1)]<=p: a=mid+1
+			else: z=mid
+		if a==0: break
+		let row=mem.len-3*a
+		let delta=p-mem[row]
+		if delta>=mem[row+2]: break
+		p=mem[row+1]+delta
+		count=a-1
+	return p
+
+fn ce_clones(edit f: CeFrame, edit mem: Slice[u32], h: Slice[u8], idx: Slice[u32], id, dst: u32, result_bytes: Slice[u8]) -> bool:
+	facets fuel
+	let a=mem[f.sp]
+	if h[a]==2 and (id==4 or id==23 or id==38 or id==56 or id==62):
+		let n=h.read_u32_le(a+1)
+		if n==result_bytes.len and ce_match(s: h, t: result_bytes, i: a+5): return ce_alias(edit f:, edit mem:, at: dst, source: a, size: n+5)
+	if h[a]!=14: return true
+	let count=h.read_u32_le(a+1)
+	if id==28 and count==1 and h[a+5]==2: return ce_alias(edit f:, edit mem:, at: dst, source: a+5, size: result_bytes.len+5)
+	if id==24 or id==33:
+		if result_bytes[0]!=5: return true
+		var i: i64=0
+		if id==33:
+			i=f64_to_i64_sat(f64_from_bits(h.read_u64_le(mem[f.sp+1]+1)))
+			if i<0: i+=as_i64(count)
+		let p=ce_nth(s: h, at: a, i: as_u32(i))
+		return ce_alias(edit f:, edit mem:, at: dst+1, source: p, size: result_bytes.len-1)
+	var pos=dst+5
+	if id==36:
+		if result_bytes.len==5: return true
+		let x=f64_from_bits(h.read_u64_le(mem[f.sp+1]+1))
+		let p=ce_nth(s: h, at: a, i: ce_clamp(x:, n: count))
+		return ce_alias(edit f:, edit mem:, at: pos, source: p, size: result_bytes.len-5)
+	if id==39:
+		let b=mem[f.sp+1]
+		let n=ce_end(s: h, at: a)-a-5
+		if not ce_alias(edit f:, edit mem:, at: pos, source: a+5, size: n): return false
+		return ce_alias(edit f:, edit mem:, at: pos+n, source: b+5, size: result_bytes.len-5-n)
+	if id==58:
+		var p=a+5
+		for i in 0..<count:
+			let q=ce_end(s: h, at: p)
+			if h[p]==14:
+				let n=q-p-5
+				if not ce_alias(edit f:, edit mem:, at: pos, source: p+5, size: n): return false
+				pos+=n
+			p=q
+	if id==55:
+		for i in 0..<count:
+			let p=a+idx[i*2]
+			let n=ce_end(s: h, at: p)-p
+			if not ce_alias(edit f:, edit mem:, at: pos, source: p, size: n): return false
+			pos+=n
+	return true
+
+// Standalone list helpers use the same copy ledger as the VM. The input
+// holds two counted lists, with the result following them conceptually.
+pub fn ce_list_handles(op: u32, input, result_bytes: Slice[u8], idx: Slice[u32], edit mem: Slice[u32], edit state: Slice[u64]) -> bool:
+	if state.len<21 or mem.len<4 or input.len==0 or input[0]!=14: return false
+	let b=ce_end(s: input, at: 0)
+	if b>=input.len or input[b]!=14 or not ce_valid_value(result_bytes): return false
+	var f=ce_frame(n: 0, limit: 1, depth: 0)
+	f.track=true
+	mem[0]=0
+	mem[1]=b
+	var id: u32=58
+	if op==10: id=55
+	if op==12: id=39
+	let ok=ce_clones(edit f:, edit mem:, h: input, idx:, id:, dst: input.len, result_bytes:)
+	state[20]=as_u64(f.aliases)
+	return ok

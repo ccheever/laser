@@ -27,26 +27,35 @@ The adapter supplies backing storage up to the u32 slice limit.
 
 ## Latest joined run
 
-The successful pose integration on e1c90be60 used compiler 378c10b8
-and Rust 1.100.1. Both native64 and Wasm passed 629/629 Lean sites.
-The original suites passed 500 render-core and 236 exact-game-2d
-tests with eight and two ignored respectively. One selected post
-test also passed. Visible Metal readback was confirmed for all three
-baseline and both pose endpoint cases. The exact 33 storage cases
-are recorded in oracle/adapter/pose-integration.json, including the
-span, pose, payload and consumer fixtures. Both order and poses are
-partial. Rust still retains the owner maps, directory storage and
-parts of the callback protocol. The rest of the crate awaits the
-eleven coordinator assignments.
+The integration on ff3c572c6 with changes through ed6fe0275 used
+compiler 378c10b8 and Rust 1.100.1. Lean approved 719/796 sites on
+both targets. All 77 residuals are checked at runtime inside unchanged
+game-data functions. The original suites passed 500 render-core and
+236 exact-game-2d tests with eight and two ignored respectively. One
+selected post test passed. Metal produced visible output for all
+three baseline and both pose endpoint cases. See
+oracle/adapter/owner-integration.json for this overlay run.
 
-The integrated list beats shipping Rust by 14.40% but trails batched
-Rust by 65.46%. The first integrated pose run costs 275.11% more than
-shipping. After removing division per byte from sparse fill, the
-gap is 203.55%. Keep shipping Rust. See storage/research.md.
+The 33 storage cases plus seven schedule cases cover eight test files.
+K selects order traversal and rekey neighbours, and owns all three
+pose indexes. Order still uses physical Rust owner vectors and their
+moves. Poses still relies on outer routing, callback transport and
+borrowed payloads. Both files remain partial. No coverage is claimed
+for the surrounding applications or groups.
 
-The next complete combined run will include the new fill and
-expanded mutation tests. The root evidence records the last full
-successful combined run, separate from the interim overlay above.
+The last complete combined evidence before this overlay has 34
+storage tests, 120 targeted storage mutations, ten schedule tests,
+54 targeted schedule mutations and a 633/633 joined verification.
+The latest storage replay passed 41/41 on all three test arms and
+Wasm. The separate 600-fault kmutate audit refused 538 and left 62
+explained survivors. No generated change in owners.lsrk survived.
+
+The integrated list beat shipping Rust by 21.30% but trailed the
+batched implementation by 62.97%. Settlement cost 226.11% more
+than shipping. Owner churn cost 30.42% more. The hostless frame
+regressed 44.34%. The control and both Rust comparisons, memory
+and uncertainty are in research.md and storage/research.md.
+Keep shipping Rust.
 
 ## Schedule handoff checks
 
@@ -179,3 +188,13 @@ rerun after fixes. Absolute scratch prefixes are omitted.
   `cannot prove -data.len + __k1115_b + __k1115_r <= -1`.
   Explicit bounded loops passed. The 31-test rerun and both
   benchmarks completed with matching results.
+
+* A stale new_cells mutation produced `AssertionError: new_cells`
+  and `Combined failures: storage`. Its replacement used an obsolete
+  loop variable and failed with `[LSR0102] unknown identifier i`.
+  Using the current cursor made the test fail for the intended data
+  mismatch. The next combined run passed all 120 storage mutations.
+* The first index audit missed the observable header change on a
+  refused retry. The revised old-id and comparison assertions caught
+  both changes on rerun. See mutation-survivors.tsv for the remaining
+  equivalent mutations and their preconditions.

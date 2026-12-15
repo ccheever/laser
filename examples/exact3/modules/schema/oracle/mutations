@@ -100,7 +100,7 @@ parse_read	expected once, replay-safe or coalesce-latest	expected replay
 parse_read	window_ms	window_size
 parse_read	incorrect module indentation	bad indentation
 parse_read	duplicate export	duplicate symbol
-parse_read	first declared at 1:	first declared at 2:
+parse_read	first declared at	first seen at
 interface	module import cycle	module cycle
 interface	interface only	interface undefined
 interface	ambiguous type	ambiguous name
@@ -150,3 +150,13 @@ protocol_schema_from_toml	missing field \x60	absent field \x60
 protocol_schema_from_toml	b"protocol"	b"schema"
 inputs	if order!=0: return order	if order!=0: return -order
 release_for	b" (fix: "	b" (help: "
+parse_read	if depth!=0 and dst[parents[depth-1]+10]==7:	if depth!=0 and dst[parents[depth-1]+10]==6:
+parse_read	if end>first:	if end<first:
+parse_read	if k==11:	if k==12:
+module_schema_from_toml	let size=base_digits(bits: value, is_signed: true	let size=base_digits(bits: value+1, is_signed: true
+protocol_schema_from_toml	CoordinatorDecl SliceDecl ProviderDecl	CoordinatorDecl Selection ProviderDecl
+module_schema_from_toml	may only go between digits	may go anywhere
+protocol_schema_from_toml	if k==7 or k==8:	if k==7 or k==80:
+module_schema_from_toml	unexpected leading zero	leading zero rejected
+protocol_schema_from_toml	invalid binary number	invalid radix
+module_schema_from_toml	if kind!=5 and kind!=6:	if kind!=5 and kind==6:

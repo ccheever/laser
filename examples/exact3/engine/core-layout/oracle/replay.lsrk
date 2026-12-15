@@ -1,5 +1,27 @@
 fn cl_replay(op: u32, src: Slice[u32], edit dst: Slice[u32]) -> u32:
 	facets fuel
+	if op==18:
+		dst[0]=cl_reserve_action(kind: src[0], select_enabled: false, content_sized: false, equal: src[1]!=0, caption: src[2]!=0, has_key: src[3]!=0, tier2: false)
+		return 0
+	if op==14:
+		var tmp: FixedArray[u32, 3]=fixed_new()
+		var full: u32=0
+		var last: u32=0
+		for j in 0..<src.len:
+			let action=cl_undo_cursor(full:, last:, op: src[j], edit result: tmp.as_mut_slice())
+			if action==4: return 1
+			full=tmp[0]
+			last=tmp[1]
+			dst[j*3]=action
+			dst[j*3+1]=tmp[2]
+			dst[j*3+2]=0
+			if tmp[2]==0: dst[j*3+2]=1
+		return 0
+	if op==23: return cl_payload_case(src:, edit dst:)
+	if op==22: return cl_map_case(src:, edit dst:)
+	if op==19: return cl_measure_case(src:, edit dst:)
+	if op==21: return cl_select_case(src:, edit dst:)
+	if op==20: return cl_column_case(src:, edit dst:)
 	if op==1: return cl_resolve_tracks(src: src.tail(1), rem_bits: src[0], edit dst:)
 	if op==2:
 		var links: FixedArray[u32, 512]=fixed_new()

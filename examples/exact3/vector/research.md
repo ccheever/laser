@@ -132,3 +132,29 @@ vendor/svg/common.lsrk, named.lsrk and syntax.lsrk. All three match
 svg-parse/vendor/color at d24040ac byte for byte. They retain those
 lines to satisfy the unchanged snapshot rule. The rest of the diff
 passes the whitespace check.
+
+## Compiler 378c10b8 and plan inputs
+
+The former variable-needle failure now passes its small reproducer.
+The Swift guard uses eq_at with a checked offset and a parameter as the
+needle. The 84 Swift vectors include byte substitutions at every position,
+an invalid UTF-8 suffix and empty input. A separate ABI check reads the real
+Swift source. The 37 sampled Swift changes and one UTF-8 change were refused.
+The joined module checks for duplicate names before compiler invocation.
+
+plan.lsrk supplies a local exact-plan subset using its literal instruction
+tags, Return and the SVG node tag. Nothing is extracted at library build
+time. The original traversal still supplies region ancestry, theme and
+binding lookup, inherited values, custom seeds and diagnostic messages.
+The first stable sibling sort failed Lean cutpoint checking in vector_sort.
+Splitting the pass, merge and output copy kept the same site ordering and
+allowed verification on both widths. Eight actual plan tables and 1,287
+expression inputs exercise the new path. The row test covers reuse, three
+independent channels, last legal index and a single published refusal.
+
+With rustc 1.100.1, 2,735 vectors ran in 242 tests on each native arm
+and Wasm. Lean approved 4,298 sites with 818 residual per width including
+the harness. All 42 named faults failed tests. The integrated totals
+remain 33 active tests plus 17 dependent tests with two ignored. The
+bench samples above predate this compiler and concern the unchanged
+dash validation path.

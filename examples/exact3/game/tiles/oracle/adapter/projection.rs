@@ -45,3 +45,15 @@ impl Touch {
         }
     }
 }
+
+// Use the engine's diagnostic renderer after K has selected a refusal.
+impl Touch {
+    pub fn tile_refusal(code: u32, p: Vec3, d: Vec3, max: f32) -> ! {
+        match code {
+            308 => crate::refusal::ray_origin(p.x, p.y, p.z),
+            309 => crate::refusal::ray_max(max),
+            310 => crate::refusal::ray_direction(d.x, d.y, d.z),
+            _ => unreachable!(),
+        }
+    }
+}

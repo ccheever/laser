@@ -416,3 +416,129 @@ f438f532e8737bb8a2702126cdf9c4af5e357c58c7acf9d9eb2fc7c1a1d955d6 PropList.txt
 8538dea57c184f1ef3783885ea79677b10f6efa06423717157e63712f14d1ad2 SpecialCasing.txt
 
 ```
+
+### Snapshot 005 checks
+
+[observed] The [base run](evidence.json) used 17 executable modules
+and a shared record declaration. Each test column counts one run per
+build. Native O3, ASan/UBSan and Pilot passed the same tests. Groups
+count Rust-generated K tests. Seeds count deliberate runtime mutations
+that failed the tests. The last four columns count Lean obligations,
+including dependencies checked in more than one module. Residual
+checks remain in generated code. Five Arena tests passed on all three
+hosted builds. Clang rejected the freestanding vector build at generated
+line 1390 with undeclared identifier LaserArena. The earlier line 1377
+was from replaying the 004 tests before adding the shorter vector trace.
+
+| Unit | Groups | Tests | Seeds | Wasm tests | Native approved | Native residual | Wasm approved | Wasm residual |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| text | 53 | 56 | 21 | 56 | 1165 | 42 | 1165 | 42 |
+| vector | 3 | 5 | 6 | 0 | 227 | 14 | 227 | 14 |
+| number | 23 | 24 | 5 | 24 | 684 | 138 | 684 | 138 |
+| order | 3 | 9 | 5 | 9 | 176 | 54 | 176 | 54 |
+| table | 3 | 5 | 5 | 5 | 87 | 16 | 87 | 16 |
+| codec | 5 | 7 | 5 | 7 | 145 | 41 | 145 | 41 |
+| json | 20 | 22 | 9 | 22 | 561 | 289 | 561 | 289 |
+| digest | 8 | 10 | 7 | 10 | 208 | 17 | 208 | 17 |
+| radix | 9 | 11 | 5 | 11 | 120 | 11 | 120 | 11 |
+| cursor | 10 | 12 | 5 | 12 | 148 | 9 | 148 | 9 |
+| checksum | 5 | 6 | 3 | 6 | 22 | 2 | 22 | 2 |
+| pull | 86 | 90 | 15 | 90 | 589 | 128 | 589 | 128 |
+| ignore | 21 | 23 | 6 | 23 | 154 | 41 | 154 | 41 |
+| merge | 24 | 25 | 7 | 25 | 741 | 28 | 741 | 28 |
+| ascii | 20 | 21 | 9 | 21 | 158 | 18 | 158 | 18 |
+| narrow | 19 | 19 | 8 | 19 | 301 | 2 | 301 | 2 |
+| sizes | 5 | 6 | 2 | 6 | 16 | 0 | 15 | 1 |
+| bulk | 115 | 115 | 0 | 115 | 360 | 143 | 360 | 143 |
+| allchars | 543 | 543 | 0 | 543 | 622 | 49 | 622 | 49 |
+| Total | 975 | 1009 | 123 | 1004 | 6484 | 1042 | 6483 | 1043 |
+
+[observed] The 543 scalar groups cover all 1,112,064 Unicode scalar
+values. Native UTF-8 tests compare 131,328 lead and second-byte cases
+plus 170 edge cases. The decoder and validator use the same first-error
+rules for an invalid byte and for an incomplete suffix. For ASCII the
+oracle compared all 65,536 pairs, 26,624 encodings over 13 masks and
+2,048 decode cases. Narrowing had 100,000 trials plus ten native usize
+edges and explicit target-width tests. The separate sizes module keeps
+the 32-bit and 64-bit contracts visible.
+
+[observed] The JSON rerun compared 215,367 documents, 130,111 errors,
+287,394 events including EOF, 120,038 numeric inputs and 954 distinct
+test literals. It included 60 derive assertions and 112 upstream Rust
+tests. Independent imports of the 71 sibling exports and the JSON
+example passed on all three hosted arms from the published directory.
+All earlier public declarations survive verbatim, including the signed
+key interface even though 378c10b8 now supports Slice[i64].
+
+[observed] The [libm rerun](snapshot/005/libm/evidence.json) covered
+34,489 vectors in 312 tests per build, including Wasm. It rejected all
+76 chosen mutations. Native sqrtf covered every binary32 word. The
+adapter saw 44,588 calls to 60 libm entries. The other 16 entries
+target Rust methods. The Rust suites passed 115 unit tests and one
+doctest for libm, 22 tests for exact-color and 18 for exact-game-math.
+Each Lean target reported 226 approved and 123 residual checks.
+
+[observed] The [TOML rerun](snapshot/005/toml/evidence.json) used
+1,234 documents including 783 fixtures, with 188 tests per build and
+37 mutations rejected. The Rust suites passed eight unit tests and
+nine doctests for TOML and six piece-table tests. Each Lean target
+reported 569 approved and 340 residual checks. The owner used an older
+vendor directory. The [005 replay](snapshot/005/toml/replay.json)
+substituted the published text, fields and number dependencies and
+added capacity and partial UTF-8 column checks. It passed 189 tests
+per build, two hosted import tests and verification on both targets
+with 817 approved and 411 residual checks each.
+
+[observed] The [additional sweep](CHECKS.md#additional-mutations)
+applied kmutate to all 32 published K sources, including fields which
+has no sites. Of 1,184 seeded trials, 1,150 were refused and none
+timed out. Each of the [34 survivors](mutation-survivors.tsv) has
+a source-level explanation of equivalent behavior. These are manual
+arguments. Replaying the recorded procedure produced the same survivor
+set. The 74 extra math tests passed on all four builds. They isolate
+private decisions so that a downstream rounding step cannot hide
+a changed condition. The supplementary Pilot driver linked to the
+compiler's Rust 1.97.0 libraries. Rust 1.100.1 produced all references.
+
+### Ordering, storage and measured cost
+
+[observed] A precomputed key array makes the comparison explicit.
+The two tag bits select direction and signedness. Iterative merging
+skips ordered boundaries and copies the left run when needed. Each
+pass visits at most a linear number of elements and doubles the run
+width with an overflow guard. This bounds the worst case by O(n log n).
+Search halves its remaining interval, with the same duplicate selection
+as binary_search_by on the pinned Rust. The native oracle checked 4,016
+permutations and 20,080 searches, including sorted, reverse, constant
+and mixed arrays of 100,003 keys. The caller must supply the complete
+order. Computing keys for an actual crate remains an integration cost.
+
+[observed] Nine paired samples on the shared arm64 host used optimized
+Rust and native K. Ratios divide k_ns by rust_ns within the same row.
+The repeat Rust column is a noise check. Ranges show all observations.
+
+| Workload | Calls per sample | Median K per call | Median Rust per call | Median ratio | Range |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [compare256](oracle/text005.csv) | 50,000 | 128.46 ns | 6.92 ns | 18.61 | 17.69–20.76 |
+| [merge65536](oracle/merge.csv) | 3 | 3.77 ms | 0.64 ms | 5.84 | 4.88–6.66 |
+
+[observed] Text compares two 256-byte slices differing at the last byte
+without scratch storage. Both sorts rebuild a u32 permutation over the
+same 524,288 bytes of keys. The permutation uses 262,144 bytes. K needs
+262,144 more caller bytes and certifies no allocation. The [allocation
+probe](oracle/merge_space.rs) measured 262,144 temporary live heap
+bytes at peak in Rust sort_by and zero on return. This excludes stack,
+allocator metadata and process overhead. Timing includes Rust's
+temporary allocation and the K binding call. Both versions pass the
+permutation through black_box and read index 123 after sorting.
+
+[inferred] Neither workload establishes parity. Keep Rust in place.
+Profile the integrated callers, especially equal-prefix scanning and
+permutation moves, before spending more time on isolated operations.
+Recheck key materialization, storage lifetime and any shipping order
+implementation separately. These samples have no integrated callers.
+
+[observed] The edit marker belongs on each writable slice in merge.
+An untyped large boundary literal in a generated expression defaulted
+to u32. Explicit u64 locals preserved the intended width. These issues
+needed no language change. The lane brief excludes independent reviews.

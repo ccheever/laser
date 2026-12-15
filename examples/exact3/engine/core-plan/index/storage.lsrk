@@ -32,6 +32,7 @@ record CpIndexState:
 	gap: u64
 	armed: bool
 	entries: u64
+	visits: u64
 
 record CpIndexUndo:
 	at: u32
@@ -39,7 +40,7 @@ record CpIndexUndo:
 
 fn cp_index_empty() -> CpIndexState:
 	facets no_gc
-	return CpIndexState(start: 0, base: 0, head: 0, length: 0, zeros: 0, front: 0, back: 0, text: 0, text_end: 0, active_bytes: 0, epoch: 1, generation: 0, estimate: 0, leading: 0, trailing: 0, gap: 0, armed: false, entries: 0)
+	return CpIndexState(start: 0, base: 0, head: 0, length: 0, zeros: 0, front: 0, back: 0, text: 0, text_end: 0, active_bytes: 0, epoch: 1, generation: 0, estimate: 0, leading: 0, trailing: 0, gap: 0, armed: false, entries: 0, visits: 0)
 
 fn cp_index_vacant() -> CpIndexNode:
 	facets no_gc

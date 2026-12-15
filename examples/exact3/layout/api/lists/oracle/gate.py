@@ -85,7 +85,8 @@ def tests(data, folder=OUT):
     lit=''.join(rf'\x{x:02x}' for x in lane)
     s+=f'\npub fn test_la_lists_lane_items() -> u32:\n\tfacets fuel\n\treturn la_lists_lane_trace(b"{lit}")\n'
     hashes=(folder/'hashes').read_bytes()
-    data=b''.join(a+b for a,b in zip([data[i:i+648] for i in range(0,len(data),648)], [hashes[i:i+8] for i in range(0,len(hashes),8)],strict=True))
+    assert data and len(data)%648==0 and len(hashes)==8*(len(data)//648)
+    data=b''.join(data[i*648:(i+1)*648]+hashes[i*8:(i+1)*8] for i in range(len(data)//648))
     for i in range(0,len(data),656*64):
         block=data[i:i+656*64]
         lit=''.join(f'\\x{x:02x}' for x in block)
@@ -223,6 +224,7 @@ def rust_environment(e):
         e['exact3_pin']=command('git','-C',RUST,'rev-parse','HEAD').strip()
     else:
         e['exact3_pin']=os.environ.get('EXACT3_PIN',Path('oracle/exact3-pin').read_text().strip())
+    assert e['exact3_pin']==Path('oracle/exact3-pin').read_text().strip()
     if sys.platform=='darwin':
         # The unmodified paid_by_use test uses GNU nm options.
         nm=shutil.which('llvm-nm') or shutil.which('gnm')
@@ -250,4 +252,5 @@ if __name__=='__main__':
         if mode=='check':
             path=OUT/'evidence.json'
             path.write_text(json.dumps(e,indent=2)+'\n')
-            print('Evidence written to',path)
+            shutil.copyfile(path,ROOT/'evidence.json')
+            print('Evidence written to',ROOT/'evidence.json')

@@ -29,4 +29,4 @@ pub fn test_ga_{name}_{start}() -> bool:
 	return at==data.len
 ''')
 from audit import audit
-audit((d/'suite.lsrk').read_text())
+audit((d/'suite.lsrk').read_text(), replay=True)

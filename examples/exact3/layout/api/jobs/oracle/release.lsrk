@@ -27,6 +27,8 @@ fn la_jobs_release_case(n, units, want, spent: u32, done: bool) -> bool:
 
 pub fn test_la_jobs_release_handoff() -> bool:
 	var q: FixedArray[u32, 7]=fixed_new()
+	if la_live_job_handoff(edit links: q.as_mut_slice(), slot: 0): return false
+	if la_live_job_handoff(edit links: q.as_mut_slice(), slot: 7): return false
 	let a=la_layout_releases_job(owner_id: 7, edit links: q.as_mut_slice(), owned: false)
 	let b=la_layout_releases_job(owner_id: 7, edit links: q.as_mut_slice(), owned: false)
 	let full=la_layout_releases_job(owner_id: 7, edit links: q.as_mut_slice(), owned: false)
@@ -36,10 +38,12 @@ pub fn test_la_jobs_release_handoff() -> bool:
 	if not la_live_job_handoff(edit links: q.as_mut_slice(), slot: a.slot): return false
 	var budget=la_budget_new(3)
 	if la_layout_releases_step(edit links: q.as_mut_slice(), edit budget:)!=6: return false
+	if q[0]!=5 or q[1]!=5 or q[2]!=6: return false
 	if la_layout_releases_finish(edit links: q.as_mut_slice(), slot: 5): return false
 	if la_layout_releases_step(edit links: q.as_mut_slice(), edit budget:)!=6: return false
 	if not la_layout_releases_finish(edit links: q.as_mut_slice(), slot: 6): return false
 	if la_layout_releases_step(edit links: q.as_mut_slice(), edit budget:)!=5: return false
+	if q[0]!=0 or q[1]!=0 or q[2]!=5: return false
 	let again=la_layout_releases_job(owner_id: 7, edit links: q.as_mut_slice(), owned: false)
 	return again.slot==6 and budget.remaining==0
 

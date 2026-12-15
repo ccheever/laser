@@ -4,17 +4,12 @@ from "number.lsrk" import base_digits
 
 // Exact3 plan Stdlib::ALL names in wire order at fa6a2bcc.
 // This data is part of the K build. The oracle checks every entry.
-const CT_STANDARD_NAMES: Slice[u8]=b"performanceNow formatTime length isEmpty toString floor max min open push replace back select go reset stack top depth params searchParam encodeURIComponent encodeRouteSegment includes trim first t map filter join formatDate formatNumber frame measure at startsWith endsWith slice replaceAll toLowerCase concat indexOf split elementFromPoint elementsFromPoint querySelectorAll parseNumber ceil round calendarDiff toFixed formatDecimal formatDay sin cos sum sortBy toUpperCase range flat rangeFrame sharedFiles fragment escapeHtml "
+const CT_STANDARD_NAMES: Slice[u8]=b"performanceNow\x00formatTime\x00length\x00isEmpty\x00toString\x00floor\x00max\x00min\x00open\x00push\x00replace\x00back\x00select\x00go\x00reset\x00stack\x00top\x00depth\x00params\x00searchParam\x00encodeURIComponent\x00encodeRouteSegment\x00includes\x00trim\x00first\x00t\x00map\x00filter\x00join\x00formatDate\x00formatNumber\x00frame\x00measure\x00at\x00startsWith\x00endsWith\x00slice\x00replaceAll\x00toLowerCase\x00concat\x00indexOf\x00split\x00elementFromPoint\x00elementsFromPoint\x00querySelectorAll\x00parseNumber\x00ceil\x00round\x00calendarDiff\x00toFixed\x00formatDecimal\x00formatDay\x00sin\x00cos\x00sum\x00sortBy\x00toUpperCase\x00range\x00flat\x00rangeFrame\x00sharedFiles\x00fragment\x00escapeHtml\x00"
 
+// Join plan_schema_vocabulary here.
 fn ct_shadow_standard(name: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	var start: u32=0
-	let names=CT_STANDARD_NAMES
-	for i in 0..<names.len:
-		if names[i]!=32: continue
-		if i-start==name.len and base_compare(a: names.tail(start).take(i-start), b: name)==0: return true
-		start=i+1
-	return false
+	return plan_schema_vocabulary(names: CT_STANDARD_NAMES, query: name, wire: 0, by_name: true)!=0xffffffffffffffff
 
 fn ct_shadow_range(data: Slice[u8], at, n: u32) -> bool:
 	facets no_gc, fuel

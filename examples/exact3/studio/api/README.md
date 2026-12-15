@@ -72,6 +72,11 @@ Fresh evidence.json, bench.csv and build outputs go under
 `$CARGO_TARGET_DIR/kport-studio`. No tracked file is rewritten.
 The checked-in evidence and oracle/bench.csv are snapshots.
 
+The [fault log](oracle/kmutate.tsv) records each original result.
+A `retested` entry failed when replayed with the expanded cases.
+All three survivors failed replay after adding cases.
+The fixed seeds run by `./check.sh` are separate from that sample.
+
 ## Scaffolding
 
 The Rust generator is 113 lines, the committed vectors

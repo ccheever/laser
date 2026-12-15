@@ -1,4 +1,3 @@
-if [[ -n ${LANE_ROOT:-} ]]; then source "$LANE_ROOT/lane-env.sh"; fi
 set -eu
 d="$JV_OUT"
 export TMPDIR="$d"

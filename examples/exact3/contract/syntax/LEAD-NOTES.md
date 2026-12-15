@@ -4,8 +4,8 @@ Use the frozen shared.lsrk and the parser call signatures in PLAN.md.
 Declare production source order in your directory's sources.txt, one
 relative path per line, excluding tests, bindings, shared.lsrk, and
 vendored helpers already in the root. Keep private tests under oracle/
-or in tests.lsrk. The aggregate build includes snapshot 002 text and
-number once. The signed argument to base_digits is named is_signed.
+or in tests.lsrk. The aggregate build includes snapshot 004 fields, text,
+radix and number once. The signed argument to base_digits is named is_signed.
 Set RUST_TREE to the pinned reference for group checks. K compilation
 alone must succeed without it. Keep changes and group checks in the
 assigned directory. Put shared requests under “For the lead” in NOTES.md.
@@ -39,3 +39,13 @@ groups or requests for schema changes in the merge. Cursor now exposes
 cs_p_expected_message, cs_p_newline_message and cs_p_name_message.
 Each takes the offending token ID and returns the byte length written
 or CS_NONE for an insufficient loan. The combined run is in progress.
+
+## Fifth merge at ff3c572c6
+
+The coordinator branch was unchanged. No group requests were pending.
+Snapshot 004 supplies base fields, text, radix and number. The 23-source
+join certified 1,118 of 2,077 sites and built for native64 and Wasm.
+The full check is running in a separate snapshot. The focused suites
+passed 61 lex and 43 cursor checks on three builds. Use the cursor
+README for declaration requests, argument keys, authored margins and
+retired view edits. The shared syntax records have not changed.
