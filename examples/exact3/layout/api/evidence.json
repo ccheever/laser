@@ -520,6 +520,7 @@
       "laser build combined.lsrk --target=wasm32 --release --lean -o combined.wasm --json",
       "node oracle/product.mjs combined.wasm",
       "node oracle/accepted.mjs combined.wasm typed.bin",
+      "python3 -B oracle/seams.py",
       "laser test peers.lsrk --target=native64 --json"
     ],
     "accepted_roots": {
@@ -529,6 +530,39 @@
       "stock_rows": 1914,
       "owner_rows": 294,
       "sha256": "645058da35087609948f1ee3f43ff47b4f3e49089496a78c703a24e5b1d68891"
+    },
+    "shared": {
+      "files": {
+        "shared/pages.lsrk": "4d673ad5593e8373c14eb7a127d20d5c3e1209061a024df13de22678af75de03",
+        "shared/pages_tests.lsrk": "332ae89921676a4ab4c4fac2a3567f15d6838e38186fd995bee07f93c00e21d7"
+      },
+      "tests": [
+        "test_la_page_slots",
+        "test_la_page_slot_transfers",
+        "test_la_page_slot_refusal",
+        "test_la_page_slot_overflow",
+        "test_la_stock_slots"
+      ],
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "native64": {
+        "approved": 711,
+        "total": 1074,
+        "residual": 363
+      },
+      "wasm32": {
+        "approved": 711,
+        "total": 1074,
+        "residual": 363
+      },
+      "stock_pages": 822,
+      "bypasses_rejected": [
+        "skip_exchange",
+        "replace_read"
+      ]
     },
     "unit_product": "core/product.lsrk",
     "wasm": {
@@ -555,7 +589,7 @@
     }
   },
   "joined_passed": true,
-  "source_revision": "597d769896ee7e689d04fcab819e71a271cb143d",
+  "source_revision": "f107c5fcb566e193fe07110c0eb7a8991a3f140e",
   "host": {
     "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
     "machine": "x86_64",
