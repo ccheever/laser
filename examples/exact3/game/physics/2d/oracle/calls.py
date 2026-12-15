@@ -22,9 +22,8 @@ def trace(run):
     assert len(names)==len(set(names))==len(re.findall(r'(?m)^pub fn p2_',abi))>0
     (s/'observe.rs').write_text(code)
     run('rustc','--edition=2021','--crate-type=rlib','--crate-name=p2_bridge','observe.rs',
-        '-O','-L.','-lstatic=p2','-o','libobserved.rlib')
+        '-O','-L.','-lstatic=p2','-o','libp2_bridge.rlib')
     _,flags=test_flags()
-    flags[-1]="p2_bridge=libobserved.rlib"
     # Use unoptimized Rust with overflow and debug checks.
     flags[4]='-Copt-level=0'
     env=dict(os.environ,CARGO_PKG_NAME='exact-game-physics-2d',CARGO_MANIFEST_DIR=str(src.parent))
@@ -36,7 +35,7 @@ def trace(run):
     run(*flags,src/'lib.rs','-o','unit',env=env)
     observe('unit',[])
     (s/'unit').rename(s/'extra_unit')
-    observe('extra_unit',['--ignored','geometry_corpus::','assembly::','publication_tests::','sequence_tests::'])
+    observe('extra_unit',['--ignored','geometry_corpus::','assembly::','publication_tests::','sequence_tests::','work_laws::','restore_contract::'])
     flags[3]='--crate-type=rlib'
     library=s/'libexact_game_physics_2d.rlib'
     run(*flags,src/'lib.rs','-o',library,env=env)

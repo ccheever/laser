@@ -15,37 +15,37 @@ game/physics/2d/src/solver/lanes.rs,1032,src,partial,2,solver/lanes.lsrk types.l
 game/physics/2d/src/solver/row.rs,465,src,partial,2,solver/row.lsrk types.lsrk,Scalar row arithmetic including contact and joint refresh solve warm capture bounce. Rust stores rows and selects active endpoints.
 game/physics/2d/src/source_geometry.rs,194,src,partial,2,source_geometry.lsrk types.lsrk,Feature ordinals and witness reduction. Rust owns producer windows and obstacle sampling.
 game/physics/2d/src/step.rs,961,src,partial,2,step.lsrk types.lsrk,"Pair activation, anchor placement, impulse transfer and scratch charging. Rust drives the step."
-game/physics/2d/tests/architecture/native.rs,16,test,untouched,0,,No independent evidence of all case inputs reaching K. See the suite-level results in evidence.json.
-game/physics/2d/tests/architecture/packs.rs,72,test,untouched,0,,No independent evidence of all case inputs reaching K. See the suite-level results in evidence.json.
-game/physics/2d/tests/architecture/scene.rs,134,test,untouched,0,,No independent evidence of all case inputs reaching K. See the suite-level results in evidence.json.
-game/physics/2d/tests/architecture/swept.rs,278,test,untouched,0,,No independent evidence of all case inputs reaching K. See the suite-level results in evidence.json.
-game/physics/2d/tests/architecture/wasm.rs,33,test,untouched,0,,No independent evidence of all case inputs reaching K. See the suite-level results in evidence.json.
+game/physics/2d/tests/architecture/native.rs,16,test,untouched,0,,Architecture executable entry point. Full native and wasm digest comparison needs the engine.
+game/physics/2d/tests/architecture/packs.rs,72,test,untouched,0,,Architecture pack digest needs cross-target step and pack storage.
+game/physics/2d/tests/architecture/scene.rs,134,test,untouched,0,,Full architecture digest depends on world ownership and query traversal.
+game/physics/2d/tests/architecture/swept.rs,278,test,untouched,0,,The native trace ran. Full architecture coverage depends on cross-target world steps.
+game/physics/2d/tests/architecture/wasm.rs,33,test,untouched,0,,Architecture executable entry point. Only the differential suite runs in wasm.
 game/physics/2d/tests/authored/scenes.rs,145,test,replayed,1,body.lsrk solver/row.lsrk,"All 4 cases via native adapter, seesaw and wedge."
 game/physics/2d/tests/authoring.rs,105,test,replayed,1,authored.lsrk body/admit.lsrk,All 24 native cases called K including density and the shared authoring suite.
-game/physics/2d/tests/benchmark.rs,235,test,untouched,0,,Native timing fixture ignored. Separate topology timing is in oracle/bench.txt.
-game/physics/2d/tests/common/ground.rs,9,test,untouched,0,,No independent evidence of all case inputs reaching K. See the suite-level results in evidence.json.
-game/physics/2d/tests/common/mod.rs,174,test,untouched,0,,No independent evidence of all case inputs reaching K. See the suite-level results in evidence.json.
-game/physics/2d/tests/common/play_surface.rs,15,test,untouched,0,,No independent evidence of all case inputs reaching K. See the suite-level results in evidence.json.
-game/physics/2d/tests/common/query_shapes.rs,106,test,untouched,0,,No independent evidence of all case inputs reaching K. See the suite-level results in evidence.json.
-game/physics/2d/tests/common/tier.rs,112,test,untouched,0,,No independent evidence of all case inputs reaching K. See the suite-level results in evidence.json.
+game/physics/2d/tests/benchmark.rs,235,test,untouched,0,,Two native release cases passed. The physics_profile-only negative control was not built.
+game/physics/2d/tests/common/ground.rs,9,test,untouched,0,,Shared Rust fixture support. No independent cases. See the calling tests.
+game/physics/2d/tests/common/mod.rs,174,test,untouched,0,,Shared Rust fixture support. No independent cases. See the calling tests.
+game/physics/2d/tests/common/play_surface.rs,15,test,untouched,0,,Shared Rust fixture support. No independent cases. See the calling tests.
+game/physics/2d/tests/common/query_shapes.rs,106,test,untouched,0,,Shared Rust fixture support. No independent cases. See the calling tests.
+game/physics/2d/tests/common/tier.rs,112,test,untouched,0,,Shared Rust fixture support. No independent cases. See the calling tests.
 game/physics/2d/tests/compounds.rs,179,test,replayed,1,assembly.lsrk body/admit.lsrk,All 4 direct cases via native adapter. No claim of three-build replay for the complete scenes.
 game/physics/2d/tests/constraints.rs,152,test,replayed,1,solver/row.lsrk,"All 5 cases via native adapter, contact and joint solve."
-game/physics/2d/tests/continuation.rs,552,test,untouched,0,,No independent evidence of all case inputs reaching K. See the suite-level results in evidence.json.
+game/physics/2d/tests/continuation.rs,552,test,untouched,0,,Native suite ran including the blocking matrix. Saved-field and preflight checks can finish entirely in Rust.
 game/physics/2d/tests/cost_laws.rs,205,test,replayed,1,body.lsrk step.lsrk,"All 5 cases via native adapter, active and idle stepping."
-game/physics/2d/tests/drawn.rs,47,test,untouched,0,,"Five ignored scenarios require an external seed, scene or extended runner. No full draw claim."
+game/physics/2d/tests/drawn.rs,47,test,untouched,0,,The two awaited controls fail in both builds. The server also requires a driver.
 game/physics/2d/tests/durable_save.rs,144,test,replayed,1,body/admit.lsrk geometry.lsrk,"All 5 cases via native adapter, save continuation including the ignored printer."
 game/physics/2d/tests/earlier_rows.rs,72,test,untouched,0,,Both tests called K. A stock and adapted failure at line 48 prevents completing the archived cases.
 game/physics/2d/tests/kinematic.rs,6,test,replayed,1,authored.lsrk body/admit.lsrk,All 6 direct cases via native adapter. No claim of three-build replay for the complete scenes.
 game/physics/2d/tests/play.rs,10,test,replayed,1,body/admit.lsrk solver/row.lsrk,Both session and push-control cases called K.
 game/physics/2d/tests/queries.rs,6,test,replayed,1,query_shapes.lsrk geometry.lsrk,All 3 direct cases via native adapter. No claim of three-build replay for the complete scenes.
-game/physics/2d/tests/retained_allocation.rs,42,test,untouched,0,,Five release allocation fixtures ignored. Rust still owns world and retained storage.
+game/physics/2d/tests/retained_allocation.rs,42,test,replayed,1,body/admit.lsrk solver/row.lsrk,Seven release heap cases via native adapter. Rust retains the checkpoint store.
 game/physics/2d/tests/save_layout.rs,6,test,untouched,0,,One of four cases called K. Three inspect layouts without physics.
-game/physics/2d/tests/shared/cursor.rs,232,test,untouched,0,,No independent evidence of all case inputs reaching K. See the suite-level results in evidence.json.
-game/physics/2d/tests/shared/edited_boundary.rs,643,test,untouched,0,,No independent evidence of all case inputs reaching K. See the suite-level results in evidence.json.
+game/physics/2d/tests/shared/cursor.rs,232,test,untouched,0,,Helpers in the saved-world suite. Cursor storage and traversal stay with Rust.
+game/physics/2d/tests/shared/edited_boundary.rs,643,test,untouched,0,,Native suite ran. Some edits and checkpoints depend on Rust saved rows only.
 game/physics/2d/tests/shared/fixture.rs,620,test,untouched,0,,The refusal naming control did not call K.
-game/physics/2d/tests/shared/saved_input.rs,399,test,untouched,0,,No independent evidence of all case inputs reaching K. See the suite-level results in evidence.json.
+game/physics/2d/tests/shared/saved_input.rs,399,test,untouched,0,,Native suite ran. Unset resource hook and load paths are still Rust.
 game/physics/2d/tests/shared/sequence_checks.rs,76,test,replayed,1,body.lsrk step.lsrk,"All 4 cases via native adapter, live and restored trajectories."
-game/physics/2d/tests/shared/sequences.rs,508,test,untouched,0,,No independent evidence of all case inputs reaching K. See the suite-level results in evidence.json.
+game/physics/2d/tests/shared/sequences.rs,508,test,untouched,0,,Shared matrix runner. See the separate direct sequence checks.
 game/physics/2d/tests/source_ground.rs,25,test,untouched,0,,27 of 32 cases called K. Five producer and work controls did not.
 game/physics/2d/tests/stacks.rs,124,test,replayed,1,body.lsrk solver/row.lsrk,"All 4 cases via native adapter, settlement and mass ratios."
 game/physics/2d/tests/sweep.rs,366,test,replayed,1,ccd.lsrk ccd/search.lsrk,"All 11 cases via native adapter, advances and the pinned trace."
@@ -54,23 +54,23 @@ game/physics/2d/tests/swept_rest/cases.rs,14,test,replayed,1,solver/row.lsrk swe
 game/physics/2d/tests/topology.rs,368,test,replayed,1,geometry.lsrk hull.lsrk sweep.lsrk,All 8 direct cases via native adapter. No claim of three-build replay for the complete scenes.
 game/physics/2d/tests/tumble.rs,63,test,replayed,1,body.lsrk,"All 2 cases via native adapter, free rectangles and torque-free family."
 game/physics/2d/tests/unit/closed_form.rs,280,test,replayed,1,assembly.lsrk geometry.lsrk,All 2 direct cases via native adapter. No claim of three-build replay for the complete scenes.
-game/physics/2d/tests/unit/corpus/harness.rs,240,test,untouched,0,,No independent evidence of all case inputs reaching K. See the suite-level results in evidence.json.
+game/physics/2d/tests/unit/corpus/harness.rs,240,test,untouched,0,,Shared generated scene harness. See individual case modules.
 game/physics/2d/tests/unit/corpus/matrix.rs,469,test,replayed,1,hull.lsrk sweep.lsrk,All 3 direct cases via native adapter. No claim of three-build replay for the complete scenes.
 game/physics/2d/tests/unit/corpus/rest.rs,137,test,replayed,1,hull.lsrk solver/row.lsrk,All 2 direct cases via native adapter. No claim of three-build replay for the complete scenes.
 game/physics/2d/tests/unit/corpus/scenes.rs,552,test,untouched,0,,Additional run included the ignored clamp control. Its expected panic fails in stock and adapter.
 game/physics/2d/tests/unit/corpus/turning.rs,378,test,replayed,1,body.lsrk ccd/search.lsrk,All 3 direct cases via native adapter. No claim of three-build replay for the complete scenes.
-game/physics/2d/tests/unit/corpus/witness.rs,336,test,untouched,0,,No independent evidence of all case inputs reaching K. See the suite-level results in evidence.json.
+game/physics/2d/tests/unit/corpus/witness.rs,336,test,untouched,0,,Independent Rust witness math. No independent case set.
 game/physics/2d/tests/unit/geometry_corpus.rs,571,test,replayed,1,body.lsrk step.lsrk ccd/search.lsrk,All 5 direct cases via native adapter. No claim of three-build replay for the complete scenes.
 game/physics/2d/tests/unit/identical.rs,12,test,replayed,1,body/admit.lsrk step.lsrk,All seven identical-write scenarios called K. Rust still detects edits.
 game/physics/2d/tests/unit/lanes.rs,960,test,untouched,0,,The portable stride and counting controls did not call K.
-game/physics/2d/tests/unit/progress_shapes.rs,23,test,untouched,0,,No independent evidence of all case inputs reaching K. See the suite-level results in evidence.json.
+game/physics/2d/tests/unit/progress_shapes.rs,23,test,untouched,0,,Support code for the clearance judge. No independent case set.
 game/physics/2d/tests/unit/publication.rs,22,test,replayed,1,ccd/search.lsrk step.lsrk,"One ignored case via native adapter, armed sweep trace."
 game/physics/2d/tests/unit/relax.rs,195,test,untouched,0,,The duplicate gather control did not call K.
 game/physics/2d/tests/unit/restore.rs,190,test,replayed,1,broadphase.lsrk body.lsrk,"All 4 cases via native adapter, mark and joint repair scenarios."
 game/physics/2d/tests/unit/retained.rs,154,test,untouched,0,,Three of four cases called K. The saved pair refusal runs before body admission.
 game/physics/2d/tests/unit/sequences.rs,109,test,replayed,1,body.lsrk step.lsrk,"All three direct cases called K, including the two ignored seed families."
-game/physics/2d/tests/unit/support.rs,234,test,untouched,0,,No independent evidence of all case inputs reaching K. See the suite-level results in evidence.json.
-game/physics/2d/tests/unit/sweep_families.rs,283,test,untouched,0,,Sweep generation needs separate environment inputs. An early return is not replay.
+game/physics/2d/tests/unit/support.rs,234,test,replayed,1,body/admit.lsrk solver/row.lsrk,Both direct cases via native adapter including the ignored chain test.
+game/physics/2d/tests/unit/sweep_families.rs,283,test,replayed,1,ccd.lsrk ccd/search.lsrk,Three direct traced controls and the full chain family at both divisions. Also ran all shared families.
 game/physics/2d/tests/unit/through.rs,134,test,replayed,1,ccd/search.lsrk,"All 2 cases via native adapter, clipped gap and platform edge."
-game/physics/2d/tests/unit/tunnels.rs,592,test,untouched,0,,Sweep generation needs separate environment inputs. An early return is not replay.
-game/physics/2d/tests/unit/work.rs,38,test,untouched,0,,No independent evidence of all case inputs reaching K. See the suite-level results in evidence.json.
+game/physics/2d/tests/unit/tunnels.rs,592,test,replayed,1,body/admit.lsrk ccd/search.lsrk,All 8720 tunnel inputs in ten families via native adapter. First and last flight records per family agree.
+game/physics/2d/tests/unit/work.rs,38,test,replayed,1,body/admit.lsrk step.lsrk,All five phase work and retention tests via native adapter including the seeded controls.

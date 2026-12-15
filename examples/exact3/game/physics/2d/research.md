@@ -184,16 +184,48 @@ A separate build marked the first successful return through each planar
 binding per thread. Rust captures worker output with the test that
 launched the worker. Reading those capture blocks also counts the
 unnamed workers in the continuation tests. The ordinary Cargo builds
-have no such instrumentation. Among 270 cases in the diagnostic, 240
+have no such instrumentation. Among 279 cases in the diagnostic, 249
 called K. Of 67 exports, the diagnostic observed 64. It did not see
 standalone calls of speed, apply or wide_bytes. Each has differential
-vectors and a hand fault. The 270 cases overlap the default and extra
+vectors and a hand fault. The 279 cases overlap the default and extra
 runs. A failed case can still appear in the call log.
 
 The generator-only rolling disc omission case in swept_rest.rs has no
 K call. Its nine sibling cases reached K, as did all nine cases in the
 separate shared module. The saved-layout controls and several producer
 controls similarly run without any planar call. They receive no file
-credit. For the long stacks, restore and shared sequence suites the
+credit. For the long stacks and shared sequence suites the
 ledger uses the native results and source call paths. They are outside
 the diagnostic. Only the direct cases of each file count for that row.
+
+## Sweeps and additional controls
+
+The bare ignored library run on each arm had 91 successes and seven
+failures. The clamp test above accounts for one. The other six unwrap
+SWEEP_CASES without a default, which produced NotPresent. Other cases
+returned successfully without running their generated inputs. An initial
+attempt to set one selection for all families (0..8192) exceeded three
+domains. The incident product indexed 8184 of 8184, parallel corridors
+indexed 3 of 3 speeds and successive carriers indexed 2 of 2 spins.
+
+The corrected runner reads physics/core/tests/sweep/families.csv from
+the pin. It selects the full index range per family and checks the ten
+seeded family sizes against tests/unit/tunnels.rs. It runs the 1,087
+grid IDs with both 1 and 64 divisions. The 47,192 product, 23 cross
+and 8,720 seeded IDs run at one division. This is 57,022 family and ID
+pairs and 58,109 runs before capture repeats. Both binaries passed all
+66 invocations. The normalized test logs matched. None emitted product-law
+lines. The first and last cases of each of the ten tunnel families were
+also captured. All 20 geometry files and 20 binary flight traces have
+equal SHA-256 on both arms. This compares Rust test results and sampled
+trajectories. It does not rerun the separate C++ sweep adjudicator.
+
+Ten ignored cases in durable_save, save_layout, source_ground, sweep and
+swept_rest all passed. Of four additional drawn tests, the saved cases
+reader and seed zero passed. Two awaited controls failed identically.
+Rust physics/awaited.toml documents both. The chain-end crossing in
+physics/core/tests/drawn/kept.rs line 670 finds no verdict. The speed in
+the warm start control at line 449 rises from 0.0000000105355866253376
+to 284057.25. The drawn, ignored unit and default failure outputs are in
+evidence.json. Unmodified release allocation and timing tests had nine
+passes per arm. Their counts overlap the default suite.

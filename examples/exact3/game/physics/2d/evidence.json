@@ -1242,6 +1242,8 @@
       "./check.sh contacts",
       "./check.sh schedule-tests",
       "./check.sh body-tests",
+      "python3 oracle/ignored.py TARGET GAME OUT (stock and adapted)",
+      "python3 oracle/sweeps.py TARGET GAME OUT (stock and adapted)",
       "./check.sh trace"
     ],
     "counts_order": [
@@ -1404,6 +1406,214 @@
         "same_assertions": true,
         "cases_sha256": "0a508cb3c8b951f626a6c25b9e6b0a0fbb95b7cb80bbdc7520f528cb8f70d318",
         "stock_output": "---- raw_worlds_continue_as_the_earlier_tree_stepped_them stdout ----\n\nthread 'raw_worlds_continue_as_the_earlier_tree_stepped_them' panicked at physics/2d/tests/earlier_rows.rs:48:13:\nassertion `left == right` failed\n  left: \"resting reserved [0, 1] Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\")\"\n right: \"resting reserved [0, 1] 857c737db5c9ef56 8b41189092012156 21687917286752c3 1748387940ec1fe1 e5562d15275cb30c 0573a6f851a8c3b8 fc671582d47bf659 dae33040eadd944f 01ecd21543308ec7 e8b17fc23aea6073 d5ca0b8e41156dab f46962027e859094 c3ab05dc7ba9a98e 2c089bdf890f60bd a7890ed77d070b71 a5f8e9831e5d2bea b82a867d937ec818 35ebb1c3fffb6da8 a1d6a6a582599af8 fea851a7db6b72ff d4821427f09d38ad 9382a5776a5a382b b4bdf83aa1b77502 3224be6ae3b4556e fdf22d3a19039660 f00b4c1cb7c4407b 011e91111779e837 50729c7da0e88350 99867c361dce4aa1 51ddaf7434a82c64 51ddaf7434a82c64 51ddaf7434a82c64 51ddaf7434a82c64 51ddaf7434a82c64 51ddaf7434a82c64 51ddaf7434a82c64 51ddaf7434a82c64 51ddaf7434a82c64 51ddaf7434a82c64 51ddaf7434a82c64 51ddaf7434a82c64 51ddaf7434a82c64 51ddaf7434a82c64 51ddaf7434a82c64 51ddaf7434a82c64 51ddaf7434a82c64 51ddaf7434a82c64 51ddaf7434a82c64 51ddaf7434a82c64 51ddaf7434a82c64 51ddaf7434a82c64 51ddaf7434a82c64 51ddaf7434a82c64 51ddaf7434a82c64 51ddaf7434a82c64 51ddaf7434a82c64 51ddaf7434a82c64 51ddaf7434a82c64 51ddaf7434a82c64 51ddaf7434a82c64 51ddaf7434a82c64 51ddaf7434a82c64 51ddaf7434a82c64 51ddaf7434a82c64 51ddaf7434a82c64 51ddaf7434a82c64 51ddaf7434a82c64 51ddaf7434a82c64 51ddaf7434a82c64 51ddaf7434a82c64 51ddaf7434a82c64 51ddaf7434a82c64 51ddaf7434a82c64 51ddaf7434a82c64 51ddaf7434a82c64 51ddaf7434a82c64 51ddaf7434a82c64 51ddaf7434a82c64 51ddaf7434a82c64 51ddaf7434a82c64 51ddaf7434a82c64 51ddaf7434a82c64 51ddaf7434a82c64 51ddaf7434a82c64 51ddaf7434a82c64 51ddaf7434a82c64 51ddaf7434a82c64 51ddaf7434a82c64 51ddaf7434a82c64 51ddaf7434a82c64\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace"
+      },
+      "ignored_durable_save": {
+        "stock": {
+          "binaries": 1,
+          "counts": [
+            1,
+            0,
+            0
+          ],
+          "failures": []
+        },
+        "adapter": {
+          "binaries": 1,
+          "counts": [
+            1,
+            0,
+            0
+          ],
+          "failures": []
+        },
+        "same_cases_and_results": true,
+        "same_assertions": true,
+        "cases_sha256": "70395abe98c440231532bb3761868599f52c2af7bcdf9f70eba9312051c5f3c8"
+      },
+      "ignored_save_layout": {
+        "stock": {
+          "binaries": 1,
+          "counts": [
+            1,
+            0,
+            0
+          ],
+          "failures": []
+        },
+        "adapter": {
+          "binaries": 1,
+          "counts": [
+            1,
+            0,
+            0
+          ],
+          "failures": []
+        },
+        "same_cases_and_results": true,
+        "same_assertions": true,
+        "cases_sha256": "fce63dd8b77d5fe9d2026589aaccf8e0e4b690b24363ef430829ff3703cb387c"
+      },
+      "ignored_source_ground": {
+        "stock": {
+          "binaries": 1,
+          "counts": [
+            1,
+            0,
+            0
+          ],
+          "failures": []
+        },
+        "adapter": {
+          "binaries": 1,
+          "counts": [
+            1,
+            0,
+            0
+          ],
+          "failures": []
+        },
+        "same_cases_and_results": true,
+        "same_assertions": true,
+        "cases_sha256": "1ce0970194ec4c3b14166beb897d8a8988802a682d884ca7d0b71595ee58e77a"
+      },
+      "ignored_sweep": {
+        "stock": {
+          "binaries": 1,
+          "counts": [
+            1,
+            0,
+            0
+          ],
+          "failures": []
+        },
+        "adapter": {
+          "binaries": 1,
+          "counts": [
+            1,
+            0,
+            0
+          ],
+          "failures": []
+        },
+        "same_cases_and_results": true,
+        "same_assertions": true,
+        "cases_sha256": "dd4e0c646d610f9ab94d8d3dfb4cfdb374b094acb2ddd2eeffe743ef2f1b18c0"
+      },
+      "ignored_swept_rest": {
+        "stock": {
+          "binaries": 1,
+          "counts": [
+            6,
+            0,
+            0
+          ],
+          "failures": []
+        },
+        "adapter": {
+          "binaries": 1,
+          "counts": [
+            6,
+            0,
+            0
+          ],
+          "failures": []
+        },
+        "same_cases_and_results": true,
+        "same_assertions": true,
+        "cases_sha256": "19678c6bdd90aa56d83526caa305e4df4a2638c842ec25ebf93d21fdf7e2e172"
+      },
+      "ignored_exact_game_physics_2d": {
+        "stock": {
+          "binaries": 1,
+          "counts": [
+            91,
+            7,
+            0
+          ],
+          "failures": [
+            "geometry_corpus::scenes::seeded_retry_exceeds_clamp_bound - should panic",
+            "sweep_families::generated::contact_product",
+            "sweep_families::generated::coordinate_endpoints",
+            "sweep_families::generated::incident_product",
+            "sweep_families::generated::parallel_corridors",
+            "sweep_families::generated::successive_carriers",
+            "sweep_families::generated::touching_product"
+          ]
+        },
+        "adapter": {
+          "binaries": 1,
+          "counts": [
+            91,
+            7,
+            0
+          ],
+          "failures": [
+            "geometry_corpus::scenes::seeded_retry_exceeds_clamp_bound - should panic",
+            "sweep_families::generated::contact_product",
+            "sweep_families::generated::coordinate_endpoints",
+            "sweep_families::generated::incident_product",
+            "sweep_families::generated::parallel_corridors",
+            "sweep_families::generated::successive_carriers",
+            "sweep_families::generated::touching_product"
+          ]
+        },
+        "same_cases_and_results": true,
+        "same_assertions": true,
+        "cases_sha256": "8d9a042cbaf456c93f6d79314acf5ba7fe1c5aeb6662ca3bb268729182b8d559",
+        "stock_output": "---- geometry_corpus::scenes::seeded_retry_exceeds_clamp_bound stdout ----\nnote: test did not panic as expected at physics/2d/src/../tests/unit/corpus/scenes.rs:466:4\n\n---- sweep_families::generated::contact_product stdout ----\n\nthread 'sweep_families::generated::contact_product' panicked at physics/2d/src/../tests/unit/../../../core/tests/shared/contact_product.rs:418:10:\ncalled `Result::unwrap()` on an `Err` value: NotPresent\n\n\n---- sweep_families::generated::coordinate_endpoints stdout ----\n\nthread 'sweep_families::generated::coordinate_endpoints' panicked at physics/2d/src/../tests/unit/../../../core/tests/shared/contact_product.rs:457:10:\ncalled `Result::unwrap()` on an `Err` value: NotPresent\n\n\n---- sweep_families::generated::incident_product stdout ----\n\nthread 'sweep_families::generated::incident_product' panicked at physics/2d/src/../tests/unit/../../../core/tests/shared/contact_product.rs:445:44:\ncalled `Result::unwrap()` on an `Err` value: NotPresent\n\n\n---- sweep_families::generated::parallel_corridors stdout ----\n\nthread 'sweep_families::generated::parallel_corridors' panicked at physics/2d/src/../tests/unit/../../../core/tests/shared/contact_product.rs:578:10:\ncalled `Result::unwrap()` on an `Err` value: NotPresent\n\n\n---- sweep_families::generated::successive_carriers stdout ----\n\nthread 'sweep_families::generated::successive_carriers' panicked at physics/2d/src/../tests/unit/../../../core/tests/shared/contact_product.rs:475:10:\ncalled `Result::unwrap()` on an `Err` value: NotPresent\n\n\n---- sweep_families::generated::touching_product stdout ----\n\nthread 'sweep_families::generated::touching_product' panicked at physics/2d/src/../tests/unit/../../../core/tests/shared/contact_product.rs:430:10:\ncalled `Result::unwrap()` on an `Err` value: NotPresent"
+      },
+      "ignored_drawn": {
+        "stock": {
+          "binaries": 1,
+          "counts": [
+            2,
+            2,
+            0
+          ],
+          "failures": [
+            "drawn::kept::awaited_a_ball_crossing_beside_a_chain_end_is_seen",
+            "drawn::kept::awaited_a_stopped_ball_gains_no_speed_from_the_warm_start"
+          ]
+        },
+        "adapter": {
+          "binaries": 1,
+          "counts": [
+            2,
+            2,
+            0
+          ],
+          "failures": [
+            "drawn::kept::awaited_a_ball_crossing_beside_a_chain_end_is_seen",
+            "drawn::kept::awaited_a_stopped_ball_gains_no_speed_from_the_warm_start"
+          ]
+        },
+        "same_cases_and_results": true,
+        "same_assertions": true,
+        "cases_sha256": "e13e4dae194da9876ba23da1fd18368b874343dd1b1de2b80983cec026356380",
+        "stock_output": "---- drawn::kept::awaited_a_ball_crossing_beside_a_chain_end_is_seen stdout ----\n\nthread 'drawn::kept::awaited_a_ball_crossing_beside_a_chain_end_is_seen' panicked at physics/2d/tests/../../core/tests/drawn/kept.rs:670:5:\n[]\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\n---- drawn::kept::awaited_a_stopped_ball_gains_no_speed_from_the_warm_start stdout ----\n\nthread 'drawn::kept::awaited_a_stopped_ball_gains_no_speed_from_the_warm_start' panicked at physics/2d/tests/../../core/tests/drawn/kept.rs:449:5:\n284057.25 after 0.0000000105355866253376"
+      },
+      "selected_sweeps": {
+        "stock": {
+          "binaries": 66,
+          "counts": [
+            66,
+            0,
+            0
+          ],
+          "failures": []
+        },
+        "adapter": {
+          "binaries": 66,
+          "counts": [
+            66,
+            0,
+            0
+          ],
+          "failures": []
+        },
+        "same_cases_and_results": true,
+        "same_assertions": true,
+        "cases_sha256": "5cfdc09218bc867fa996e1459851f52105dc27c3704f8806b95e02d1499dd927"
       }
     }
   },
@@ -1431,8 +1641,8 @@
   },
   "trace": {
     "command": "./check.sh trace",
-    "cases": 270,
-    "reached": 240,
+    "cases": 279,
+    "reached": 249,
     "operations": 64,
     "unseen": [
       "apply",
@@ -1450,6 +1660,258 @@
       ]
     ],
     "path": "oracle/calls.jsonl",
-    "sha256": "9dd542fb3458e29fa2e850d2160e0900937fa1b2debe0a63052cd28c457e8eec"
+    "sha256": "22e4ec57871977b4c57394936a1d4991c11ef211d05a15b4f880c47be6a1589d"
+  },
+  "sweep_families": {
+    "command": "python3 oracle/sweeps.py TARGET GAME OUT (stock and adapted)",
+    "banks": {
+      "chain_regions": [
+        "grid",
+        18
+      ],
+      "coarse_world_coordinates": [
+        "grid",
+        12
+      ],
+      "convex_part_pairs": [
+        "grid",
+        150
+      ],
+      "far_rotated_children": [
+        "grid",
+        48
+      ],
+      "mixed_convex_sweeps": [
+        "grid",
+        512
+      ],
+      "moving_spinners": [
+        "grid",
+        18
+      ],
+      "platform_edges": [
+        "grid",
+        27
+      ],
+      "prescribed_corridors": [
+        "grid",
+        36
+      ],
+      "prescribed_rotating_arms": [
+        "grid",
+        54
+      ],
+      "prescribed_zero_time": [
+        "grid",
+        12
+      ],
+      "remote_mass_centres": [
+        "grid",
+        48
+      ],
+      "separates_then_closes": [
+        "grid",
+        24
+      ],
+      "stored_rotations": [
+        "grid",
+        27
+      ],
+      "swept_blocker_after_the_solve": [
+        "grid",
+        24
+      ],
+      "thin_edge_on": [
+        "grid",
+        18
+      ],
+      "unused_extents": [
+        "grid",
+        21
+      ],
+      "zero_time_clamps": [
+        "grid",
+        16
+      ],
+      "chain": [
+        "seeded",
+        1200
+      ],
+      "clamps": [
+        "seeded",
+        640
+      ],
+      "compound": [
+        "seeded",
+        640
+      ],
+      "edge": [
+        "seeded",
+        960
+      ],
+      "extent": [
+        "seeded",
+        800
+      ],
+      "pairs": [
+        "seeded",
+        960
+      ],
+      "plates": [
+        "seeded",
+        960
+      ],
+      "skew": [
+        "seeded",
+        800
+      ],
+      "slide": [
+        "seeded",
+        960
+      ],
+      "turning": [
+        "seeded",
+        800
+      ],
+      "thin_prescribed_solids": [
+        "grid",
+        12
+      ],
+      "spinning_carries": [
+        "grid",
+        6
+      ],
+      "contact_product": [
+        "product",
+        19440
+      ],
+      "successive_carriers": [
+        "cross",
+        8
+      ],
+      "coordinate_endpoints": [
+        "product",
+        128
+      ],
+      "parallel_corridors": [
+        "cross",
+        15
+      ],
+      "touching_product": [
+        "product",
+        19440
+      ],
+      "incident_product": [
+        "product",
+        8184
+      ],
+      "drawn_reductions": [
+        "grid",
+        4
+      ]
+    },
+    "indices": "each family 0..cases",
+    "grid_divisions": [
+      1,
+      64
+    ],
+    "other_divisions": [
+      1
+    ],
+    "capture_indices": "first and last in each tunnel family",
+    "captures": {
+      "edge": {
+        "same": true,
+        "reference": {
+          "0-1.bin": "7e17117510a23b558a2066be3f097ecb389bd981437cc60cf041af522bc3cf28",
+          "0-1.geo": "3303446fcbb50f064f0e53bc735f226c0891bba14e4b321f59d9f79437241c22",
+          "959-1.bin": "cb3c0d696975414bf7251b99e6a57d9f4aa4d1b1201e2ca137092b06bdd85868",
+          "959-1.geo": "edf304860686009c23e16317f9fd67bb17c8f642e545d73aacd22014b87b000b"
+        }
+      },
+      "skew": {
+        "same": true,
+        "reference": {
+          "0-1.bin": "5a7bf745f628f6ceeb84ab547ede8570021ff2cfd670a9defc384ffb1fc0e909",
+          "0-1.geo": "865bff4af4da361a4a81201fc2cff1ea29318b0d93665ce4103bcfcce6dcce58",
+          "799-1.bin": "418c43c5ea59661506192dcac4b92680e7313ee2a2ceb1e1413e1e30f8a89d89",
+          "799-1.geo": "289340b27af8dbb5229169a876e578f7e82e834b4b97b5e4845e57da35ff720e"
+        }
+      },
+      "extent": {
+        "same": true,
+        "reference": {
+          "0-1.bin": "5497c6ad7123adb3141f8adb189a667cae1babf89c56a00845d3db0dc144b3b5",
+          "0-1.geo": "4b522b84f9555d07d8ccc7ab8c0d363d4ee60416713053222d50de2b67ae3d0e",
+          "799-1.bin": "325f2582cfb420b42e9aae6846148b3ec0e1c1f46e725fdd016ced92ca246573",
+          "799-1.geo": "6dbab11e35dbb7ccac72a3a106babd9737b0ed99f1a2dd76796044a8674d35dd"
+        }
+      },
+      "chain": {
+        "same": true,
+        "reference": {
+          "0-1.bin": "6a8a79dbb174b1a9a7360f4d04fea087d65e57016226d939911effa15ffc6ce6",
+          "0-1.geo": "0e5584150c6c6410410bf53b5016206675ba9eceb5f56b61e13f42de70e0a6ef",
+          "1199-1.bin": "51782cd57dd030cf94510dc1de5c7072de0e5eecb8eeee2c19fa4179ef927af1",
+          "1199-1.geo": "d9656e7edb4a29f2e008729bf6ab12f9ecc91818b8206bde6cac5c982013aa41"
+        }
+      },
+      "pairs": {
+        "same": true,
+        "reference": {
+          "0-1.bin": "2ecf25258ec8d67e429e7544652bff6a259ca8a5922e745205c09206347f1ce1",
+          "0-1.geo": "7c668456b232c4bc7ae0190c65b24f1ec370c5d01ef768436ae4316d7e00f12c",
+          "959-1.bin": "20efb4227332c51c48b8d715d6a24285de4f25a8618bb3645d264ad2c0d655b8",
+          "959-1.geo": "297009db306bd357ec64e9337d6c65bc49a8b3eba170c238e930645c4408d0e9"
+        }
+      },
+      "plates": {
+        "same": true,
+        "reference": {
+          "0-1.bin": "58f167579c869da7134ffa904ae554663d23db84389f7ebb6a81bb861b679c28",
+          "0-1.geo": "5c234b5797e7794414dd1645bdc420392f52d998287d90569965e1fb0ae8b240",
+          "959-1.bin": "1897ff33c2ef812dee05e376fb23f6fa11bb85e8ddca06d6640a64ed77a3be91",
+          "959-1.geo": "aeaf42cfed2d29e90318010056440ca5320bdf391779e1e2d6ffba5e19e9a340"
+        }
+      },
+      "turning": {
+        "same": true,
+        "reference": {
+          "0-1.bin": "6a642de6017c93951fc2fe86dd03458167a7e02a173cadfbfb7baf8f554ae7e8",
+          "0-1.geo": "c34d49fd593dcb4a4089c647adf726c0c67a7b0d9f50d1e1009cef30c681f42f",
+          "799-1.bin": "344c4eb6728e2cfecffd9d4555d2ed5a93a83f9d604b8f232d62afaf1e49d34a",
+          "799-1.geo": "549c015b39a988782e268499a0292ec59cc8068d16419d6c5e2b04b9633f7ce1"
+        }
+      },
+      "compound": {
+        "same": true,
+        "reference": {
+          "0-1.bin": "3102a7fd94b20c5a2b5921cb373aad7e4f02eda7bab2fc4ca5a6ef24af0d3f19",
+          "0-1.geo": "45fe788303bac40ff527cdd0954d7f5dcc93dec4bb2a514a3f73a082728252bb",
+          "639-1.bin": "372b0a092067aeddb7ee210da4cd209a81a3876472dae68e37340ded1dde1e5f",
+          "639-1.geo": "accbf7f22de9e43f61e150197246052bfa8afeb4d754f92b58546ed481bc66d5"
+        }
+      },
+      "clamps": {
+        "same": true,
+        "reference": {
+          "0-1.bin": "46f73040796db413655477453ac3602d21903de255eeef6da3dc735633447a5d",
+          "0-1.geo": "79da97e520b4fe3ea08e078927cf54c3bed06bf0a5f9f68599bf12a1c857c829",
+          "639-1.bin": "b4c179f5de9754d712cdd2e5f0d0bdcdfd035454f3fdb1fd515b82f3f3d85d49",
+          "639-1.geo": "0920628c8189d5e1375e48ea520e44effe35a7b7551bd8a1cd7ac762371e7bf3"
+        }
+      },
+      "slide": {
+        "same": true,
+        "reference": {
+          "0-1.bin": "16656ec815f0ff275302fdf5bf9474609b56b7d09cc5ffb7e0aa9d31f4c0d58d",
+          "0-1.geo": "b65eb38f3f8cf451db92d62433e1bfdfbc1a08b3a2359680b5c38fc27d43f854",
+          "959-1.bin": "204bdbe1362990c93fde71e799ed7c9f3f3dcb0efbdef4668e5a86a8770587c7",
+          "959-1.geo": "adb9b3d9847a4a205e7c2b23f99651287eb50e3c2261ba93325dd930339b0a6d"
+        }
+      }
+    },
+    "different_logs": [],
+    "product_law_lines": 0
   }
 }
