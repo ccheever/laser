@@ -19,7 +19,7 @@ Each module had zero imports and passed 18,785 cases comparing overlapping moves
 
 ## 8. Missing or ignored stretch result
 
-`oracle/adapter/calls.json` identifies the K entries required by each original case. Only calls that returned through the generated binding count. The original suite does not directly exercise the public stretch wrapper. A separate Rust control calls that API with the regenerated Rust fixture inputs. Its ordinary run must see `ply_stretch` and return every expected value. A second run changes only that K return by one and must fail the same assertion. Skipping the call fails the positive trace. Returning the Rust answer despite the call fails the negative control. The control is excluded from the 32 original cases and the 17 dependent cases.
+`oracle/adapter/calls.json` identifies the K entries required by each original case. Only calls that returned through the generated binding count. The original suite does not directly exercise the public stretch wrapper. A separate Rust control calls that API with the regenerated Rust fixture inputs. Its ordinary run must see `ply_stretch` and return every expected value. A second run changes only that K return by one and must fail the same assertion. Skipping the call fails the positive trace. Returning the Rust answer despite the call fails the negative control. Separate scratch runs confirmed exit 1 for both adapter faults. The control is excluded from the 32 original cases and the 17 dependent cases.
 
 ## Generated inputs and remaining ownership
 
