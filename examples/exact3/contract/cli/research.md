@@ -689,3 +689,24 @@ timeouts. This includes all 538 application tests, 1,138 filesystem
 comparisons and 2,246 warnings. Application and directory generators
 each processed one million inputs. An unmodified CLI and dependent
 suite over this adapter is still needed for integration.
+
+## Warning order and SDK root inputs on 91ed8193
+
+The grant host had selected the base table by name and prepended a
+child-process use to the other candidates. The new schedule accepts
+the locale handles and the final IO state and does both in K. The
+host maps the selected ID back to borrowed keys. A malformed Strings
+with no base table continues to fail only when a read is needed. The
+Rust transcript now includes 24 combinations of table position, no
+table argument, and three kinds of child-process use or its absence.
+Each compares full diagnostics and their order. A mutation that
+rejected exactly four output words escaped at first. The child-only
+case now detects it. The sample refused 40 of 40 changes after adding
+that case. The directory comparisons include other locales containing
+a purpose key that the selected table can lack.
+
+SDK discovery uses four invocations harvested from the Rust checkout
+tests. Stable names stand in for temporary paths during the three-arm
+replay. The installed binary still runs under the actual checkout and
+its copy outside it in the unmodified tests. All 71 SDK comparisons
+passed in the first run at this pin.
