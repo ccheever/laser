@@ -107,3 +107,27 @@ pub fn test_cs_event_credit() -> bool:
   if invalid!=CS_NONE or short!=CS_NONE or dst[0]!=0: return false
   let ok=cs_typed_event(event: b"navigate", control: b"iframe", edit dst: dst.as_mut_slice())
   return ok==13 and dst[0]==102 and dst[12]==101
+
+pub fn test_cs_word_window_bounds() -> bool:
+  if not cs_matches(data: b"ab", pos: 2, word: b""): return false
+  if cs_matches(data: b"ab", pos: 3, word: b""): return false
+  if cs_matches(data: b"ab", pos: 1, word: b"bc"): return false
+  if cs_matches(data: b"", pos: 0, word: b"x"): return false
+  return cs_matches(data: b"ab", pos: 1, word: b"b")
+
+pub fn test_cs_mismatched_closer_stack() -> bool:
+  var st=CsLexer(status: CS_OK, progress: 0, count: 0, errors: 0, bytes: 0, indents: 1, delims: 0, braces: 0, continued: false, current: 1, offset: 0, source_id: 0)
+  var stack: FixedArray[u32, 4]=fixed_new()
+  // Close the parenthesis below two other openers. All three are
+  // discarded, including the brace and its contribution to newlines.
+  if not cs_delimiter(b: 40, edit st:, edit stack: stack.as_mut_slice()): return false
+  if not cs_delimiter(b: 123, edit st:, edit stack: stack.as_mut_slice()): return false
+  if not cs_delimiter(b: 91, edit st:, edit stack: stack.as_mut_slice()): return false
+  if st.delims!=3 or st.braces!=1: return false
+  if not cs_delimiter(b: 41, edit st:, edit stack: stack.as_mut_slice()): return false
+  if st.delims!=0 or st.braces!=0: return false
+  // Without a matching bracket only the innermost opener is lost.
+  if not cs_delimiter(b: 123, edit st:, edit stack: stack.as_mut_slice()): return false
+  if not cs_delimiter(b: 40, edit st:, edit stack: stack.as_mut_slice()): return false
+  if not cs_delimiter(b: 93, edit st:, edit stack: stack.as_mut_slice()): return false
+  return st.delims==1 and st.braces==1

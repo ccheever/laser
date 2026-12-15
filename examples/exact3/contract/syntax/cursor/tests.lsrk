@@ -59,6 +59,11 @@ pub fn test_cs_cursor_hidden() -> bool:
   let next=cs_p_skip_to_declaration(edit p:, tokens: words)
   if next!=7 or not cs_p_refused(edit p:, start: next, no_components: true, tokens: words, text: bytes, edit hidden: hidden.as_mut_slice()): return false
   if p.hidden!=3 or not p.first_refused or hidden[5]!=8: return false
+  // The same refusal after a valid first component must leave the
+  // partial file publishable. The name is still hidden.
+  var later=cs_p_init(r.count)
+  if not cs_p_refused(edit p: later, start: next, no_components: false, tokens: words, text: bytes, edit hidden: hidden.as_mut_slice()): return false
+  if later.first_refused or later.hidden!=1 or hidden[1]!=8: return false
   var dst: FixedArray[u8, 8]=fixed_new()
   if cs_p_fresh_opt_var(edit p:, edit dst: dst.as_mut_slice().take_mut(6))!=CS_NONE: return false
   let n=cs_p_fresh_opt_var(edit p:, edit dst: dst.as_mut_slice())
@@ -112,3 +117,27 @@ pub fn test_cs_cursor_line_cache() -> bool:
   let bad=cs_span_at(line: 1, col: 1, end_col: 3, source_id: 0)
   let miss=cs_p_number_spelling(edit p:, src:, edit lines: lines.as_mut_slice(), span: bad)
   return miss.start==CS_NONE and p.lines==2
+
+pub fn test_cs_cst_crossing_reject_invalid() -> bool:
+  var raw: FixedArray[u32, 5]=fixed_new()
+  var stack: FixedArray[u32, 1]=fixed_new()
+  var events: FixedArray[u32, 4]=fixed_new()
+  var order: FixedArray[u32, 6]=fixed_new()
+  var nodes: FixedArray[u32, 18]=fixed_new()
+  let src=b"a"
+  let scan=cs_scan_raw(src:, edit raw: raw.as_mut_slice(), edit stack: stack.as_mut_slice())
+  if scan.status!=0 or scan.count!=1: return false
+  events[1]=1
+  events[2]=44
+  let invalid=cs_build_cst(src:, raw: raw.as_slice(), events: events.as_slice(), edit stack: stack.as_mut_slice(), edit order: order.as_mut_slice(), edit nodes: nodes.as_mut_slice())
+  if invalid.status!=CS_RAW_FULL or invalid.value!=0: return false
+  events[2]=43
+  let cut=cs_build_cst(src:, raw: raw.as_slice(), events: events.as_slice().take(3), edit stack: stack.as_mut_slice(), edit order: order.as_mut_slice(), edit nodes: nodes.as_mut_slice())
+  if cut.status!=CS_RAW_FULL or cut.value!=0: return false
+  let short=cs_build_cst(src:, raw: raw.as_slice(), events: events.as_slice(), edit stack: stack.as_mut_slice(), edit order: order.as_mut_slice().take_mut(5), edit nodes: nodes.as_mut_slice())
+  if short.status!=CS_STACK_FULL or short.value!=0: return false
+  let ok=cs_build_cst(src:, raw: raw.as_slice(), events: events.as_slice(), edit stack: stack.as_mut_slice(), edit order: order.as_mut_slice(), edit nodes: nodes.as_mut_slice())
+  if ok.status!=0 or ok.value!=2 or nodes[9]!=43: return false
+  raw[1]=1
+  let gap=cs_build_cst(src:, raw: raw.as_slice(), events: events.as_slice(), edit stack: stack.as_mut_slice(), edit order: order.as_mut_slice(), edit nodes: nodes.as_mut_slice())
+  return gap.status==CS_RAW_FULL and gap.value==0

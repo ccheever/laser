@@ -330,3 +330,23 @@ sweep was terminated with status 143 after the pin mismatch. A
 scratch launcher then passed its cycle number through to check.sh
 and got 'usage: ./check.sh [bench]' and exit 2. Clear the launcher's
 positional arguments before running the full checks.
+
+[observed] The 378c10b8 rerun of oracle/imports.py still accepted
+100/123 records with 100/100 tests. Repeated all seven refusal probes
+under Friction. Nested fields, bool, sums, cross-module record arguments
+and results and the two explicit targets still require the join.
+The nonliteral eq_at miscompile is fixed on this pin. The byte loop
+remains useful because its contract returns false on a short window.
+
+[observed] Sampled mutation audit at 378c10b8. The initial cst_build
+sample accepted replacing events[j+2]>43 with false. The grammar table
+accepted replacing the disjunction in the word window guard with a
+conjunction. Cook accepted ignoring a lower matching opener, and the
+parser accepted setting first_refused for a component even when a
+prior component survived. Added tests for malformed ranges, exact and
+short windows, crossing delimiters and first vs later refusals.
+Reapplied those four changes in fresh copies. They failed
+test_cs_cst_crossing_reject_invalid, test_cs_word_window_bounds,
+test_cs_mismatched_closer_stack and test_cs_cursor_hidden respectively.
+The changed word window also traps on an out-of-range subtraction.
+The corresponding unchanged modules passed 56 lex and 24 cursor checks.
