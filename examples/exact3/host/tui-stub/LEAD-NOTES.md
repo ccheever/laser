@@ -133,6 +133,7 @@ not free the rest of a source file.
 | LatestBinarySlot | latest_binary_slot.lsrk | tui_latest_binary_slot | serve_js/net_rt.rs, serve_js.rs |
 | LazyTokioRuntime | lazy_tokio_runtime.lsrk | tui_lazy_tokio_runtime | serve_js/net_rt.rs, serve_js.rs |
 | ListenerCommands | listener_commands.lsrk | tui_listener_commands | serve_js/net_rt.rs, serve_js.rs |
+| ServeEvent | serve_event.lsrk | tui_serve_event | serve_js/net_rt.rs, serve_js.rs |
 
 ### kernel
 
