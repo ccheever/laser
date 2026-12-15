@@ -141,10 +141,21 @@ def replay(name, code, mutations):
 def mutation_record():
     from faults import identity, read_tsv, sweep
     supplied=env.get('SCHEMA_MUTATION_DIR')
-    folder=Path(supplied) if supplied else sweep(src,work)
-    info=json.loads((folder/'summary.json').read_text())
-    assert info['inputs']==identity(src), 'mutation sources changed'
-    assert info['compiler']==report['compiler_sha256'], 'mutation compiler changed'
+    folders=list(map(Path,supplied.split(os.pathsep))) if supplied else [sweep(src,work)]
+    inputs=identity(src)
+    results={}
+    sources={}
+    for index,folder in enumerate(folders):
+        info=json.loads((folder/'summary.json').read_text())
+        assert info['compiler']==report['compiler_sha256'], 'mutation compiler changed'
+        for name,record in info['files'].items():
+            # Only these three joins in mutate.py consume digest_test.
+            required=set(inputs)
+            if name not in ('digest.lsrk','hash.lsrk','json.lsrk'):
+                required.remove('schema/oracle/digest_test.lsrk')
+            if all(info['inputs'].get(p)==inputs[p] for p in required):
+                results[name]=record
+                sources[name]=index
     path=src/'oracle/mutations.tsv'
     lines={p.name:p.read_text().splitlines() for p in src.glob('*.lsrk')}
     with path.open() as stream:
@@ -159,20 +170,20 @@ def mutation_record():
         assert lines[f['file']][int(f['line'])-1].strip()==f['source']
     counts={p:sum(f['file']==p for f in faults) for p in lines}
     assert all(n or p=='cursor.lsrk' for p,n in counts.items())
-    assert set(info['files'])==set(lines)
+    assert set(results)==set(lines), 'incomplete sweep or mutation sources changed'
     actual=[]
     for name,count in counts.items():
-        runs=read_tsv(folder/Path(name).with_suffix('.tsv'))
+        runs=read_tsv(folders[sources[name]]/Path(name).with_suffix('.tsv'))
         survivors=sum(row['result']=='SURVIVED' for row in runs)
         assert len(runs)==count and all(row['file']==name for row in runs)
-        assert info['files'][name]==dict(seeded=count,survived=survivors,exit=int(survivors>0))
+        assert results[name]==dict(seeded=count,survived=survivors,exit=int(survivors>0))
         actual.extend(runs)
     # Wall times vary by host. Require identical faults, sites and outcomes.
     stable=lambda row:tuple(row[k] for k in ('file','line','class','was','became','result','source'))
     assert sorted(map(stable,actual))==sorted(map(stable,faults))
-    return dict(run='preflight' if supplied else 'inline',files=info['files'],
+    return dict(run='preflight' if supplied else 'inline',files=results,run_index=sources,
                 command='kmutate FILE --root . --run "python3 -B oracle/mutate.py FILE" --out $WORK/mutations/STEM.tsv',
-                inputs=info['inputs'],seeded=counts,refused=len(faults)-len(notes),equivalent=len(notes),
+                inputs=inputs,seeded=counts,refused=len(faults)-len(notes),equivalent=len(notes),
                 sha256=hashlib.sha256(path.read_bytes()).hexdigest())
 
 def main():
