@@ -78,7 +78,7 @@ pub fn test_gc_saves_steps() -> bool:
 	let yes=gc_saves_test_step(action: 3, ok: true, same: false, records: empty, fields: empty)
 	if failed.action!=7 or failed.known or failed.changed: return false
 	if rejected.action!=8 or not rejected.known or not rejected.changed: return false
-	if load.action!=7 or not load.known or not load.changed or yes.action!=6 or not yes.changed: return false
+	if load.action!=7 or not load.known or not load.changed or yes.action!=6 or not yes.known or not yes.changed: return false
 	for i in 0..<6:
 		a[i]=7
 		let r=gc_saves_test_step(action: 4, ok: true, same: true, records: a.as_slice(), fields: empty)
@@ -91,11 +91,12 @@ pub fn test_gc_saves_steps() -> bool:
 	let short=gc_saves_test_step(action: 4, ok: true, same: true, records: empty, fields: a.as_slice().take(1))
 	let invalid=gc_saves_test_step(action: 5, ok: true, same: true, records: empty, fields: empty)
 	let different=gc_saves_step(action: 4, ok: true, logic: 7, content: 3, candidate_logic: 7, candidate_content: 3, saved: b"ax", current: b"ay", records: empty, fields: empty)
-	return bad.action==9 and short.action==9 and invalid.action==9 and different.action==6
+	return bad.action==9 and short.action==9 and invalid.action==9 and different.action==6 and different.known
 
 pub fn test_gc_saves_payload() -> bool:
-	var dst: FixedArray[u8, 8]=fixed_new()
+	var dst: FixedArray[u8, 32]=fixed_new()
 	for i in 0..<4:
 		for j in 0..<4:
 			if gc_saves_payload(kind: i, requested: j)!=(i==j and i>0 and i<3): return false
-	return gc_saves_label(kind: 3, edit dst: dst.as_mut_slice())==GD_NONE and gc_saves_label(kind: 0, edit dst: dst.as_mut_slice())==GD_NONE
+	let short=gc_saves_show(edit dst: dst.as_mut_slice(), start: 0, logic: 0, content: 18446744073709551615)
+	return short==GD_NONE and gc_saves_label(kind: 3, edit dst: dst.as_mut_slice())==GD_NONE and gc_saves_label(kind: 0, edit dst: dst.as_mut_slice().take_mut(8))==GD_NONE
