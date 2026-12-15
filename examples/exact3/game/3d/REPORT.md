@@ -1,9 +1,9 @@
 # Game 3D lead results
 
-The lead owns values, sun, clusters, effects, geometry, visibility, models, animation, sockets, maps and sky. The 13 groups cover
+The lead owns values, sun, clusters, effects, geometry, visibility, models, animation, sockets, maps, sky and atlas. The 13 groups cover
 142 files and 37,373 physical Rust lines, with one writer per path.
 Values, sun, clusters, effects, geometry, visibility, models, animation, sockets, maps and sky have
-evidence on every row. Atlas and producer are still open.
+evidence on every row. Atlas was reserved at 11:32. Producer is still open.
 Animation was reserved at 09:01, sockets at 09:59, maps at 10:31 and sky at 11:02.
 
 | Highest rung reached | Files | Rust lines | Scope |
@@ -1214,3 +1214,8 @@ them. The next setup found two identical baked returns. Scoping the
 target fixed that ambiguity. Another setup rejected an edit to a
 constant outside the function graph. The fault now changes the copied
 slice by one byte and the observer still compares the entire source.
+
+At 11:32 the scheduled merge was already current, at 7ed7c602a.
+All 336 vendored K files matched. No group requests were waiting.
+The new aggregate run includes all seven sky files. Future runs also
+retain the isolated sky receipt after hashing it in the parent.
