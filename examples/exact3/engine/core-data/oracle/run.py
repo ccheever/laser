@@ -81,8 +81,8 @@ def check():
     assert n==portable_vectors.count("pub fn test_cd_")
     report["wasm32"]=dict(commands=commands.copy(),passed=n)
     commands.clear()
-    counts=integrated(run,work,crate,lane/"rust/engine/core-data",scratch)
-    report["rung3"]=dict(commands=commands.copy(),partial_overlay_passes=counts,complete=False)
+    counts,calls=integrated(run,work,crate,lane/"rust/engine/core-data",scratch)
+    report["rung3"]=dict(commands=commands.copy(),partial_overlay_passes=counts,bindings_exercised=calls,complete=False)
     Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
 
 def bench():

@@ -18,3 +18,5 @@ z-a)>CD_KEPT_VALIDATOR_BYTES	z-a)>=CD_KEPT_VALIDATOR_BYTES
 b"no-store"	b"no-storex"
 count: u32=11	count: u32=10
 n>s.len-p: return CD_NONE	n>=s.len-p: return CD_NONE
+result.depth<=CD_TYPE_DEPTH	result.depth<CD_TYPE_DEPTH
+if cd_duplicate(s:	if not cd_duplicate(s:

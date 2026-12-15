@@ -106,3 +106,20 @@ The byte budget bounds each publication. A caller must still check plan
 membership and type conformance before accepting a decoded span. The
 decoder is not a substitute for the full KeptImage API. Duplicate checks
 are quadratic in the number of rows. No cache throughput claim.
+
+## Type and surface validation
+
+[observed] 145 native tests, 90 Wasm, 22 edits killed. 928 of 1479 Lean
+sites approved. Empty Rust field tables first used a one-word sentinel
+and gave 144/145. Passing a zero-length loan fixed the mismatch.
+The iterative decoder uses snapshot 002 decimal conversion. The local
+plan projection stores six u32s per type, two per field and a counted
+name pool. Only pass compiler-validated schemas. Untrusted JSON is
+checked separately including surrogate pairs and duplicate decoded keys.
+String comparisons are linear and the object duplicate scan is quadratic.
+The decoder's arena remains live until wire emission finishes.
+
+[observed] Traces from the generated binding record 13 reached scalar
+functions in core-data and cd_failure_new in core-fetch. Unreached
+replacements are unproven by integration. The generated owner manages
+the deadline tree separately. No full Book substitution or adoption.

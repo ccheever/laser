@@ -85,3 +85,29 @@ record CdSettled:
 	index: u32
 	source: u32
 	args: u32
+
+record CdExtent:
+	depth: u32
+	size: u64
+
+record CdVisit:
+	ty: u32
+	ready: bool
+
+record CdPair:
+	left: u32
+	right: u32
+
+record CdJson:
+	kind: u32
+	key: u32
+	start: u32
+	end: u32
+	after: u32
+	count: u32
+	bits: u64
+
+record CdDecode:
+	ty: u32
+	node: u32
+	depth: u32
