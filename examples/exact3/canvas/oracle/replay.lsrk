@@ -570,14 +570,14 @@ fn test_canvas_private_trig() -> bool:
 fn canvas_replay_path_error(s,want: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	var a: FixedArray[f64,14]=fixed_new()
-	var out: FixedArray[u8,448]=fixed_new()
+	var bytes: FixedArray[u8,448]=fixed_new()
 	let n=(s.len-1)/8
 	for i in 0..<n:
 		a[i]=canvas_at(s:,at: 1+8*i)
 	let code=as_u32(s[0])
-	if canvas_path_error(code:,a: a.as_slice().take(n),edit dst: out.as_mut_slice().take_mut(want.len-1))!=0: return false
-	let count=canvas_path_error(code:,a: a.as_slice().take(n),edit dst: out.as_mut_slice().take_mut(want.len))
-	return count==want.len and base_compare(a: out.as_slice().take(count),b: want)==0
+	if canvas_path_error(code:,a: a.as_slice().take(n),edit dst: bytes.as_mut_slice().take_mut(want.len-1))!=0: return false
+	let count=canvas_path_error(code:,a: a.as_slice().take(n),edit dst: bytes.as_mut_slice().take_mut(want.len))
+	return count==want.len and base_compare(a: bytes.as_slice().take(count),b: want)==0
 
 fn canvas_replay_detached(s,want: Slice[u8]) -> bool:
 	facets no_gc, fuel
