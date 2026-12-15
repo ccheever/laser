@@ -319,24 +319,44 @@
       "log": "reads_count"
     },
     {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "fitted_clear"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "fitted_rect"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "fitted_target"
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "log": "fitted_camera"
+    },
+    {
       "command": "$LASER build rc.lsrk --release --lean --emit-abi abi --static-lib librc.a",
       "exit": 0,
-      "log": "log63"
+      "log": "log67"
     },
     {
-      "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_60df8c3aa23414c2 $work/abi/rc.rs -Lnative=$work -lstatic=rc -o $CARGO_TARGET_DIR/rc-ffi/librc_ffi_60df8c3aa23414c2.rlib",
+      "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_abe02d34d73ca6b6 $work/abi/rc.rs -Lnative=$work -lstatic=rc -o $CARGO_TARGET_DIR/rc-ffi/librc_ffi_abe02d34d73ca6b6.rlib",
       "exit": 0,
-      "log": "log64"
+      "log": "log68"
     },
     {
-      "command": "rustc --edition=2021 --extern k=$CARGO_TARGET_DIR/rc-ffi/librc_ffi_60df8c3aa23414c2.rlib $work/constant.rs -o $work/constant",
+      "command": "rustc --edition=2021 --extern k=$CARGO_TARGET_DIR/rc-ffi/librc_ffi_abe02d34d73ca6b6.rlib $work/constant.rs -o $work/constant",
       "exit": 0,
-      "log": "log65"
+      "log": "log69"
     },
     {
       "command": "./constant",
       "exit": 0,
-      "log": "log66"
+      "log": "log70"
     },
     {
       "command": "cargo test --offline --locked --no-fail-fast -p exact-game-render-core -p exact-game-2d -- --test-threads=2",
@@ -351,9 +371,9 @@
   ],
   "rungs": {
     "1": {
-      "verified_fns": 27,
-      "lean_total_sites": 75,
-      "lean_approved_sites": 75,
+      "verified_fns": 28,
+      "lean_total_sites": 81,
+      "lean_approved_sites": 81,
       "residual_sites": 0
     },
     "2": {
@@ -364,10 +384,10 @@
         "published": 64,
         "tile": 136,
         "screen": 84,
-        "chain": 64
+        "chain": 76
       },
       "arms": 3,
-      "mutations": 50
+      "mutations": 54
     },
     "3": {
       "files": [
@@ -382,10 +402,20 @@
         "view_matrix_matches_view_pass_globals_across_phases"
       ],
       "exact_game_post_selected": 1,
+      "packages": {
+        "exact_game_render_core": {
+          "passed": 500,
+          "ignored": 8
+        },
+        "exact_game_2d": {
+          "passed": 236,
+          "ignored": 2
+        }
+      },
       "passed": 736,
       "ignored": 10,
       "programs": 38,
-      "archive_sha256": "5a2acd59dfc2328c6b71804b91310c030f197bb5a4d1d0a8061c50459d377b34"
+      "archive_sha256": "49037f2e9db03887af3b7ab32bc8e1df59156771293754df7f165d8833149ad6"
     }
   },
   "native_tests": 9,
