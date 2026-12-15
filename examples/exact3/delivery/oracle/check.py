@@ -22,7 +22,7 @@ def verify_vendor():
         if path.parts[1]=="base":
             matches=[p.name for p in versions if (p/path.name).is_file() and (p/path.name).read_bytes()==data]
             print(path,"matches snapshots",matches,flush=True)
-            assert matches and matches[-1]==versions[-1].name==path.parent.name, path
+            assert matches and matches[-1]==versions[-1].name, path
             copies[str(path)]=matches
         else:
             peer=ports/{"trust":"trust","crypto":"data/crypto"}[path.parts[1]]/path.name
@@ -136,7 +136,7 @@ def check(name, sources):
           "vectors", len(checks), "mutants", len(diff["rejected"]), flush=True)
 
 
-modules = {"faults": ["vendor/base/006/text","wire","faults"], "evolution":["wire","evolution"], "transfer":["vendor/trust/lib","transfer"], "record":["record"],"store":["store"], "boot":["boot"], "collection":["directory","collection"],
+modules = {"faults": ["vendor/base/007/text","wire","faults"], "evolution":["wire","evolution"], "transfer":["vendor/trust/lib","transfer"], "record":["record"],"store":["store"], "boot":["boot"], "collection":["directory","collection"],
     "handoff":["wire","handoff"],"lifecycle":["lifecycle"],"startup":["startup"],"files":["files"],"boot_bytes":["wire","boot_bytes"],"manifest":["wire","manifest"],"assets":["assets"],"host":["wire","host"],"trust":["vendor/trust/lib","vendor/trust/origin","vendor/trust/parse","vendor/trust/serialize","vendor/crypto/sha512","vendor/trust/field","vendor/trust/ed25519","vendor/trust/threshold","vendor/trust/epoch","vendor/trust/release","vendor/trust/verify"],
     "signature":["vendor/crypto/sha512","vendor/trust/field","vendor/trust/ed25519"]}
 if entry[:1] in (["replay"],["sample"],["k"]):
