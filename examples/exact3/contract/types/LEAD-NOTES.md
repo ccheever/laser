@@ -226,3 +226,12 @@ root rerun will include calls. The 91ed8193 compiler is on local
 origin/compiler-next and has not yet reached origin/port/exact3.
 I started fresh isolated benchmarks from a frozen copy and a
 joined check of the same eight groups.
+
+## 09:32 Pacific
+
+Calls passed all stages on the matched update 5 tools. All 49 rows
+in the first eight groups are at rung 3. Of the 18 remaining files,
+six belong to patterns. No group is blocked. The no-Rust build
+verified both targets. The prior seven-group root run stopped during
+the tool transition. Keep the six-group root artifact as historical
+until the larger replay completes.

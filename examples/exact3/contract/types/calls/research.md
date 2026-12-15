@@ -141,3 +141,20 @@ sample uses the unchanged graph as a control and replays surviving
 edits after adding probes. The directed campaign separately
 requires an observed value or byte mismatch for each changed
 implementation. A compile error or trap cannot supply that proof.
+
+## Compiler update 5
+
+The [repeat](oracle/bench-update5.txt) used 91ed8193 with the rebuilt
+Lean checker and snapshot 006. It retained the same workloads,
+build flags and result comparisons.
+
+| Workload | Rust ns | K adapter ns | Change | 95% paired interval | Rust bytes / allocations | K bytes / allocations |
+|---|---:|---:|---:|---:|---:|---:|
+| round | 215.8 | 284.0 | +32.67% | +30.83 to +39.90% | 32 / 1 | 2,080 / 9 |
+| reject | 350.8 | 476.9 | +30.97% | +10.62 to +35.77% | 188 / 4 | 2,118 / 11 |
+| checker-calls | 45,843.8 | 84,091.1 | +77.48% | +71.86 to +125.28% | 118,420 / 1,488 | 336,012 / 2,928 |
+
+The Rust control shifts were +1.30%, −0.28% and +0.13%. Requested
+memory did not change. The gaps still exclude parity. The two
+runs had different background loads, so the change in paired ratios
+alone cannot establish a compiler speedup.

@@ -931,3 +931,28 @@ calls workload had a wide control interval from −33.22% to
 per check against 1,488. Retain Rust. Attribute costs to expression
 projection, repeated workspace setup, declaration lookup and
 diagnostic construction when profiling the whole checker.
+
+## Eight groups on compiler update 5
+
+[Repeated joined measurements](oracle/bench-joined-calls-update5.txt)
+use 91ed8193 and the matching Lean checker. Both native and Wasm
+approved 6,305 sites and retained 5,162 runtime checks. The earlier
+build of the same graph approved two fewer sites. All 26,751 direct
+Wasm comparisons passed. The batch design and workload order are
+unchanged. Each row reports per-check memory and elapsed time.
+
+| Workload | Rust ns | K adapter ns | Change | 95% paired interval | Rust bytes / allocations | K bytes / allocations |
+|---|---:|---:|---:|---:|---:|---:|
+| checker | 48,359.4 | 130,606.8 | +142.13% | +135.55 to +166.23% | 166,300 / 1,732 | 512,885 / 4,651 |
+| checker-collections | 19,002.6 | 39,333.3 | +112.80% | +103.03 to +124.83% | 47,613 / 635 | 128,912 / 1,328 |
+| checker-json | 16,836.6 | 46,386.1 | +177.03% | +173.30 to +196.66% | 35,986 / 557 | 150,376 / 1,891 |
+| checker-inline | 15,387.4 | 44,399.1 | +197.54% | +188.66 to +209.37% | 33,820 / 522 | 152,832 / 1,899 |
+| checker-commands | 34,666.0 | 114,403.0 | +236.50% | +226.92 to +337.71% | 101,540 / 1,200 | 420,455 / 3,739 |
+| checker-calls | 41,187.5 | 130,954.4 | +217.91% | +213.37 to +226.15% | 118,420 / 1,488 | 566,679 / 5,038 |
+
+The largest absolute median shift between the two Rust controls
+was 1.66%. The call fixture took 217.91% longer in the joined
+build. Its [isolated repeat](calls/research.md#compiler-update-5)
+took 77.48% longer. Allocation counts were unchanged in both
+repeats. All six joined intervals exclude parity. Keep shipping
+Rust and profile the full checker once the remaining groups land.

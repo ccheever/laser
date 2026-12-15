@@ -1,6 +1,6 @@
 # Contract types integration
 
-**Lead, algebra, events, routes, collections, data and checks passed rung 3.**
+**Lead, algebra, events, routes, collections, data, checks and calls passed rung 3.**
 The first six groups together passed the type, analyzer and lower suites. Keep shipping
 Rust until the full port has correctness, ownership and performance
 evidence.
@@ -8,9 +8,9 @@ evidence.
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
 | 0 | 18 | 11,884 |
-| 1 | 1 | 582 |
-| 2 | 4 | 1,384 |
-| 3 | 44 | 12,873 |
+| 1 | 0 | 0 |
+| 2 | 0 | 0 |
+| 3 | 49 | 14,839 |
 | 4 | 0 | 0 |
 | Total | 67 | 26,723 |
 
@@ -841,3 +841,34 @@ hashes from that experimental helper count toward the port.
 
 The unchanged collections code passed all 5,813 Wasm observations
 and refused the literal-height change on the matched update 5 tools.
+
+The update 5 joined run passed 26,751 direct Wasm comparisons.
+Native and Wasm each approved 6,305 sites and kept 5,162 checks.
+The new measurements put the action fixture 77.48% behind Rust
+in isolation and 217.91% behind Rust with all eight groups installed.
+Allocation counts held at 2,928 and 5,038 respectively against
+1,488 for Rust. See the [joined study](research.md#eight-groups-on-compiler-update-5).
+
+## Calls at rung 3
+
+Compiler 91ed8193 passed 7,630 observations and
+1,283 tests on each native, sanitizer, Pilot and Wasm run. All
+138 directed faults failed a comparison. Native proof approved
+764 sites and kept 953 checks. One million generated
+iterations compared 26 exports. The application detected all 26
+suppressions over 5,303 observations. The original and adapted
+builds agreed on 78 type tests and two analyzer tests. Of 560
+sampled mutations, 553 failed checks, 2 timed out in Wasm and
+5 were equivalent. See [evidence](calls/evidence.json),
+[audit](calls/oracle/mutation-audit.tsv) and [measurements](calls/research.md).
+
+The joined build with RUST_TREE pointing to a nonexistent directory
+passed both targets on 91ed8193. This is the eight-group graph.
+Next is the crate replay on a clean archive and the patterns group.
+
+The first offline repository rerun with the new calls evidence
+staged stopped with “LLP references and metadata: spawnSync python3
+ETIMEDOUT” and “2 check(s) failed in 60.01s.” Retrying the same gate.
+The identical retry hit the same reference timeout in 60.07 s.
+Running the reference command separately as well. The earlier
+repository check passed and the group gate itself is green.
