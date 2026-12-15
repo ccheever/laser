@@ -592,3 +592,13 @@ string IDs). Only referenced headers count. For clock entries pass
 the declaration's argument offset and length pairs separately. The
 low three bits represent wall, elapsed and wake. Callers lend these
 columns for one call. No query retains an address or changes a plan.
+
+at_selection_origin_facts takes a core-plan word projection and text
+bytes, the app ID and collection name, the original order bytes, one
+byte per write operation and seven u32 words. Their order is key ID,
+authority, served presence, served source ID, second key ID (PLAN_NONE
+if absent), field pointer count and paging presence. They are borrowed
+from one admitted collection. The low seven bits report mapped fields,
+a composite key, served order, projected order, paging, notebook write
+stamps and served presence. PLAN_NONE is an invalid loan or allocation
+failure. The adapter supplies no decoded order, account or stamp decision.

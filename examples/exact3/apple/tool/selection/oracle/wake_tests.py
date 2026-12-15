@@ -11,6 +11,13 @@ def typed_lines(i,r,literal):
     lines.append(f"\tif at_selection_classify_account({args}headers:, parts:)!={str(r['account']).lower()}: return false")
     if r["clocks"] is not None:
         lines.append(f"\tif at_selection_clock_entries({args}sites:)!={r['clocks']}: return false")
+    if c:=r["collection"]:
+        for k in ("application","name","order","operations"):
+            lines.append(f"\tlet {k}={literal(c[k])}")
+        lines.append("\tvar columns: FixedArray[u32, 7]=fixed_new()")
+        for j,n in enumerate(c["columns"]):
+            lines.append(f"\tcolumns[{j}]={n}")
+        lines.append(f"\tif at_selection_origin_facts(p: typed_rows, text:, application:, name:, order:, operations:, columns: columns.as_slice())!={c['facts']}: return false")
     return "\n".join(lines+["\treturn true\n"])
 
 
@@ -27,6 +34,13 @@ def typed_comparison(r):
     lines.append(f"if(laser_at_selection_classify_account(typed_rows,names,code,headers,parts,&got)||got!={int(r['account'])})return 1;")
     if r["clocks"] is not None:
         lines.append(f"if(laser_at_selection_clock_entries(typed_rows,names,code,sites,&id)||id!={r['clocks']})return 1;")
+    if c:=r["collection"]:
+        for k in ("application","name","order","operations"):
+            b=bytes.fromhex(c[k])
+            lines.append(f'LaserSliceU8 {k}={{(const uint8_t*){c_bytes(b)},{len(b)}}};')
+        words=",".join(f"{n}u" for n in c["columns"])
+        lines.append(f"static const uint32_t columns[]={{{words}}};")
+        lines.append(f"if(laser_at_selection_origin_facts(typed_rows,names,application,name,order,operations,(LaserSliceU32){{columns,7}},&id)||id!={c['facts']})return 1;")
     return lines+["}"]
 
 

@@ -1,8 +1,16 @@
 fn at_origin_facts(opened:&CollectionPlan)->u32 {
+    let plan=opened.plan();
     let d=opened.declaration();
-    [d.has_mapped_fields(),d.has_composite_key(),d.is_in_served_order(),d.has_projected_order(),
-     opened.paging().is_some(),notebook_write_stamps(opened),d.served.is_some()]
-        .into_iter().enumerate().map(|(i,b)|u32::from(b)<<i).sum()
+    let r=d.served.as_ref();
+    let operations:Vec<_>=d.sites.iter().map(|site|site.operation as u8).collect();
+    let columns=[d.key.0,d.authority as u32,u32::from(r.is_some()),r.map_or(0,|s|s.source.0),
+                 r.and_then(|s|s.second_key).map_or(u32::MAX,|v|v.0),
+                 r.map_or(0,|s|s.field_pointers.len() as u32),u32::from(opened.paging().is_some())];
+    let t=at_views::bytecode::Tables::new(plan);
+    let answer=crate::at_bridge::at_selection_origin_facts(&t.p,&t.text,plan.app_id.as_bytes(),
+                 d.name.as_bytes(),&d.order,&operations,&columns).unwrap();
+    assert!(answer<128);
+    answer
 }
 
 fn at_origin_recipe(mode:OriginCollection)->(&'static str,&'static [&'static str]) {

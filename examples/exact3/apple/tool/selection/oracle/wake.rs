@@ -218,7 +218,21 @@ fn typed_case(p:&Plan,opened:Option<&exact_plan::collection::CollectionPlan>) {
     let parts:Vec<_>=p.fetch_parts.iter().flat_map(|r|[r.name.0,r.value.0]).collect();
     let sites:Vec<_>=opened.into_iter().flat_map(|o|o.declaration().sites.iter())
         .flat_map(|s|[s.argument.offset,s.argument.len]).collect();
-    println!("{}",json!({"typed_rows":t.p,"names":hex(&t.text),"code":hex(&p.code),
+    let collection=opened.map(|opened|{
+    let plan=opened.plan();
+    let d=opened.declaration();
+    let r=d.served.as_ref();
+    let operations:Vec<_>=d.sites.iter().map(|site|site.operation as u8).collect();
+    let columns=[d.key.0,d.authority as u32,u32::from(r.is_some()),r.map_or(0,|s|s.source.0),
+                 r.and_then(|s|s.second_key).map_or(u32::MAX,|v|v.0),
+                 r.map_or(0,|s|s.field_pointers.len() as u32),u32::from(opened.paging().is_some())];
+    let flags=[d.has_mapped_fields(),d.has_composite_key(),d.is_in_served_order(),d.has_projected_order(),
+               opened.paging().is_some(),exact_engine_origin::notebook_write_stamps(opened),r.is_some()];
+    let facts:u32=flags.into_iter().enumerate().map(|(j,b)|u32::from(b)<<j).sum();
+    json!({"columns":columns,"application":hex(plan.app_id.as_bytes()),"name":hex(d.name.as_bytes()),
+           "order":hex(&d.order),"operations":hex(&operations),"facts":facts})
+    });
+    println!("{}",json!({"collection":collection,"typed_rows":t.p,"names":hex(&t.text),"code":hex(&p.code),
         "headers":headers,"parts":parts,"sites":sites,"account":classify_account(p),
         "clocks":opened.map(clock_entries)}));
 }

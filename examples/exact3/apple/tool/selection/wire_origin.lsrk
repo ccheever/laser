@@ -94,8 +94,8 @@ fn at_origin_refused(e: PlanCollectionError, source, data: Slice[u8], edit messa
 	result[0]=as_u64(text.len)
 	return 1
 
-fn at_origin_admitted(check: bool, source: Slice[u8], d: PlanDeclaration, parts: Arena[PlanServedPart], notebook: bool, edit message: Slice[u8], edit result: Slice[u64]) -> u32:
-	facets fuel
+fn at_origin_bits(source: Slice[u8], d: PlanDeclaration, parts: Arena[PlanServedPart], notebook, paged: bool) -> u32:
+	facets no_gc, fuel
 	var facts: u32=0
 	if plan_declaration_has_mapped_fields(d:, parts:): facts=facts|1
 	if plan_declaration_has_composite_key(d:, parts:): facts=facts|2
@@ -103,6 +103,12 @@ fn at_origin_admitted(check: bool, source: Slice[u8], d: PlanDeclaration, parts:
 	if plan_declaration_has_projected_order(d:, data: source): facts=facts|8
 	if notebook: facts=facts|32
 	if d.served!=PLAN_NONE: facts=facts|64
+	if paged: facts=facts|16
+	return facts
+
+fn at_origin_admitted(check: bool, source: Slice[u8], d: PlanDeclaration, parts: Arena[PlanServedPart], notebook: bool, edit message: Slice[u8], edit result: Slice[u64]) -> u32:
+	facets fuel
+	let facts=at_origin_bits(source:, d:, parts:, notebook:, paged: false)
 	let kind=at_selection_origin_kind(facts:)
 	result[0]=as_u64(kind)
 	result[1]=as_u64(facts)

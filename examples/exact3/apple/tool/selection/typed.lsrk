@@ -51,3 +51,45 @@ pub fn at_selection_clock_entries(p: Slice[u32], text, pool: Slice[u8], sites: S
 			break
 		pos+=9
 	return eo_clocks(wall:, elapsed:, wake:)
+
+// Read an already admitted collection in the caller's core-plan layout.
+// No encoding or decoding of a second copy of the plan is required.
+fn at_typed_notebook(p: Slice[u32], text, application, name, order, operations: Slice[u8], d: PlanDeclaration) -> bool:
+	facets no_gc, fuel
+	let projected=plan_declaration_projected_order(d:, data: order)
+	if projected==PLAN_COLLECTION_NO_ORDER or (projected>>32)!=1: return false
+	if application.len!=18 or not application.eq_at(0,b"com.exact.notebook"): return false
+	if name.len!=5 or not name.eq_at(0,b"notes"): return false
+	let field=as_u32(projected)
+	if field>=(p[5]-p[4])/2: return false
+	let i=p[4]+2*field
+	let label=at_typed_name(p:, text:, id: p[i])
+	if label.len!=9 or not text.eq_at(label.offset,b"updatedAt"): return false
+	let ty=p[i+1]
+	if ty>=(p[4]-p[3])/4 or p[p[3]+4*ty]!=0: return false
+	if operations.len==0: return false
+	for j in 0..<operations.len:
+		if operations[j]>1: return false
+	var pos=p[8]
+	while pos<p[9]:
+		let source=at_typed_name(p:, text:, id: p[pos+1])
+		if eo_wall(name: text.tail(source.offset).take(source.len)): return true
+		pos+=9
+	return false
+
+@export_abi
+pub fn at_selection_origin_facts(p: Slice[u32], text, application, name, order, operations: Slice[u8], columns: Slice[u32]) -> u32:
+	facets fuel
+	if columns.len!=7: return PLAN_NONE
+	var d=plan_collection_empty()
+	d.key=columns[0]
+	d.authority=as_u8(columns[1])
+	d.order=PlanBytes(offset: 0, len: order.len)
+	var parts: Arena[PlanServedPart]=arena_new(0)
+	if columns[2]!=0:
+		d.served=0
+		let pointers=PlanRange(start: 0, len: columns[5])
+		let part=PlanServedPart(source: columns[3], second_key: columns[4], field_pointers: pointers)
+		if not parts.push(part): return PLAN_NONE
+	let notebook=at_typed_notebook(p:, text:, application:, name:, order:, operations:, d:)
+	return at_origin_bits(source: order, d:, parts:, notebook:, paged: columns[6]!=0)

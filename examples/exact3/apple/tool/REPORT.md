@@ -256,13 +256,13 @@ The enlarged native C comparison exceeded the Mac stack and exited
 default stack size. The full replays then passed on native and Wasm.
 
 * All 97 shared declarations and their 646 fields passed across modules
-  on three native arms and Wasm. The 235-file joined archive had 8,191
-  approved and 4,907 residual Lean sites. In that overlay, 125
+  on three native arms and Wasm. The 235-file joined archive had 8,212
+  approved and 4,930 residual Lean sites. In that overlay, 125
   Apple tool tests passed with 6 ignored and 13 macOS library tests
   passed with 1 ignored. The filters cover selection and Swift hooks.
-* Selection passed 4,371 differential vectors and five private checks
-  on each native arm and Wasm. Lean approved 6102 with 3910 residual in the
-  library and 79,065 with 19,765 residual in the Wasm tests. All 104 adapter
+* Selection passed 4,389 differential vectors and five private checks
+  on each native arm and Wasm. Lean approved 6123 with 3933 residual in the
+  library and 79,354 with 19,896 residual in the Wasm tests. All 105 adapter
   bypasses were rejected. Four role queries agreed on a million generated
   expressions. The 378 style cases each exercise eleven queries. The standalone
   style sweep rejected all 271 changes. The grid sweep rejected 45 of 48
@@ -347,7 +347,9 @@ the complete sweep in selection/evidence.json.
 * K dispatches both Canvas entry paths. The carrier build is an upstream operation. No live worker build is claimed. The scene
   catalogue uses a documented local K mapping pending its upstream port.
   K selects accepted SVG roots, marks their descendants and excludes
-  them from text promotion. Rust still provides typed collection facts.
+  them from text promotion. K also computes the typed collection
+  facts. Rust enumerates the plan and write-site code ranges passed
+  to the typed link scanner.
   The coordinator can staff the remaining writers from GROUPS.tsv.
   No crate-wide rung 3 or independent review is claimed.
 
@@ -466,3 +468,10 @@ equivalent. No comparison timed out. Of 256 pinned schema fields,
 17 begin with border_ and the shortest of those has 14 bytes. All three
 heading labels already set bit zero. The scene table validator checks
 both equivalence assumptions at harvest time.
+
+The updated 235-source archive approved 8,212 of 13,142 Lean sites.
+All 4,394 checks passed on three native arms and on Wasm. The SVG
+cases grew to 283, of which 145 had accepted roots. The native
+comparison and all 105 adapter bypass checks passed. The five Rust
+filters passed 125, 13, 13, one and six tests. npm run check passed
+22 of 22 tests and checked 2,092 references with no errors.

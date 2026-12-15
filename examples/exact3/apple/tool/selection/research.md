@@ -1106,3 +1106,20 @@ The first combined build reported unknown SvgEllipse and SvgAffine.
 Kernel style and vector use identical SVG sources with different
 projections. The joiner now resolves their union in provider order.
 If one consumer needs a complete source, that source wins.
+
+## Typed collection flags
+
+The typed and wire paths share at_origin_bits. The typed path borrows
+the enum ordinals, raw order bytes and declaration fields. It uses the
+provider's projected-order reader with an admitted core-plan view for
+the field type, source and write-operation checks. The ordinary wire
+reader retains the provider's table-based notebook check. Twelve
+admitted collections gave the same seven bits as the Rust methods,
+including mapped fields, paging and all three notebook selections.
+
+An allocation failure on the SVG traversal stack now returns the
+invalid-loan status. Only geometry buffer exhaustion asks for larger
+slices. Eighteen additional Rust cases include duplicate theme labels,
+wide-gamut refusals, transforms and a 123-command path with and without
+a final illegal command. The C runner starts at zero words and doubles
+until K can decide each case. Both long paths reached a decision.

@@ -6,8 +6,9 @@ WORDS=("derives","theme","regions")
 
 def workspace(row):
     n=len(row["nodes"])//66
+    room=2048 if len(row["text"])>1024 else 512
     return {"edges":3*n,"offsets":n+1,"children":n,"roots":n,"tmp":n,
-            "a":512,"b":512,"tape":512}
+            "a":room,"b":room,"tape":room}
 
 
 def test_lines(i,r,literal):
@@ -53,7 +54,7 @@ def comparison(r):
         for k in ("edges","offsets","children","roots","tmp"):
             lines.append(f"if({call(k)}||id!=UINT32_MAX)return 1;")
     lines.extend(["for(;;){",f"if({call(None)})return 1;","if(id!=UINT32_MAX-1)break;",
-                  "if(room==512)return 1;room=room?2*room:1;}",
+                  "if(room=="+str(work["a"])+")return 1;room=room?2*room:1;}",
                   f"if(id!={len(r['svg_roots'])})return 1;"])
     for j,site in enumerate(r["svg_roots"]):
         lines.append(f"if(roots[{j}]!={site})return 1;")

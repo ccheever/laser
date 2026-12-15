@@ -46,6 +46,15 @@ fn svg_cases(){
         let selected=&mut p.nodes.to_mut()[target];
         selected.bindings.start=start;
         selected.bindings.len=changes.len() as u32;
+        for (token,colour) in [("inkBrand","#af1243"),("inkWide","color(display-p3 0 1 0)"),
+                               ("inkTwin","light-dark(red, blue)"),("inkBrand","bad")] {
+            if !changes.iter().any(|&(_,_,v)|v==token){continue}
+            use exact_plan::{StrId,ThemeRow,ThemeSlicesRange};
+            let n=p.strings.len() as u32;
+            for word in [token,colour,""] {p.strings.push(word);}
+            p.theme.push(ThemeRow{name:StrId(n),value:StrId(n+1),role:StrId(n+2),kind:0,
+                slices:ThemeSlicesRange{start:0,len:0}});
+        }
         svg_record(&p);
     };
     for id in [3,11,31,122,123,124,125,129,130,131,132,0,307,65000] {
@@ -83,6 +92,17 @@ fn svg_cases(){
         sample(child,15,&[(false,125,"M0 0 L5000 0"),(true,98,"red"),(true,103,value),(true,99,"0")]);
     }
     for (a,b) in [("red","bad"),("bad","red")] {sample(child,15,&[(true,98,a),(true,98,b)]);}
+    for item in ["inkBrand","inkWide","inkTwin","unknownToken"] {
+        for id in [75,97,98] {
+            sample(child,15,&[(false,125,"M0 0 L2 4"),(true,id,item)]);
+        }
+    }
+    let long=format!("M0 0{}"," L3 7 L8 2".repeat(61));
+    sample(child,15,&[(false,125,&long)]);
+    sample(child,15,&[(false,125,&format!("{long}X"))]);
+    for value in ["none","rotate(45)","matrix(1 0 0 1 1 1)","translate(2) invalid(1)"] {
+        sample(child,15,&[(false,125,"M1 2L3 4"),(true,116,value)]);
+    }
     let mut region=contract::compile("component App\n  state on = false\n  view\n    column\n      if on\n        text \"hello\"\n").unwrap();
     if !region.regions.is_empty() {
         region.nodes.to_mut()[0].node_type=7;

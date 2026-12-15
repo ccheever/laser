@@ -41,7 +41,7 @@ fn at_svg_tree(root: u32, nodes, bindings: Slice[u8], derives: Slice[u32], pool,
 	facets fuel
 	var pending: Arena[AtSvgFrame]=arena_new(0)
 	let initial=AtSvgFrame(site: root, stroke: false, positive: true, dash: PLAN_NONE, numeric: false)
-	if not pending.push(initial): return 2
+	if not pending.push(initial): return 4
 	var count: u32=0
 	var dynamic: u32=0
 	while pending.len!=0:
@@ -62,7 +62,7 @@ fn at_svg_tree(root: u32, nodes, bindings: Slice[u8], derives: Slice[u32], pool,
 			while end>offsets[top.site]:
 				end-=1
 				frame.site=children[end]
-				if not pending.push(frame): return 2
+				if not pending.push(frame): return 4
 	return 1
 
 fn at_svg_index(nodes: Slice[u8], n: u32, edit edges, edit offsets, edit children, edit roots, edit tmp: Slice[u32]) -> u32:
@@ -96,6 +96,7 @@ pub fn at_selection_svg_roots(nodes, bindings: Slice[u8], derives: Slice[u32], p
 	for i in 0..<count:
 		let site=roots[i]
 		let status=at_svg_tree(root: site, nodes:, bindings:, derives:, pool:, spans:, text:, theme:, offsets:, children:, regions: tmp, edit a:, edit b:, edit tape:)
+		if status==4: return PLAN_NONE
 		if status==2: return PLAN_NONE-1
 		if status==1:
 			roots[written]=site
