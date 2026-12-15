@@ -4,8 +4,9 @@ from pathlib import Path
 
 here = Path.cwd()
 sys.path.insert(0, str(here.parent / "oracle"))
-from run import API, LASER, RUST, SOURCES, build, run, rust, verify
+from run import API, LASER, RUST, SOURCES, build, run, rust, verify, join
 from groups import names
+sys.path.insert(0,str(here/"oracle"))
 sys.path.insert(0,str(here/"oracle"/"adapter"))
 from integrate import integrate, binding
 os.chdir(here)
@@ -52,7 +53,13 @@ def test(code,stem):
     print(result)
     return result
 
-paths=[API/f for f in SOURCES]
+# Use the lead's layout-unit product on every host, including LLVM 22.
+os.chdir(API)
+core=join()
+from snapshots import verify_inputs
+base=verify_inputs(API)
+os.chdir(here)
+paths=[]
 for g in ("lengths","text","lists","tree","graph","scene","views","leaf","observe","jobs"):
     for f in (API/g/"SOURCES").read_text().split():
         path=API/g/f
@@ -63,7 +70,7 @@ paths.extend([API/"projection.lsrk",API/"boundary.lsrk"])
 src=work/"txn.lsrk"
 import style
 jobs_exports=(API/"jobs/oracle/adapter/exports.lsrk").read_text()
-code="\n".join([joined(paths),style.probes(),jobs_exports])
+code="\n".join([core,joined(paths),style.probes(),jobs_exports])
 import products
 from root_cases import root_cases
 test_sources=["repro/live_session.lsrk","oracle/control.lsrk","oracle/publication.lsrk","oracle/undo.lsrk","oracle/product_guards.lsrk","oracle/common.lsrk","oracle/tree.lsrk","oracle/replay.lsrk","oracle/policy.lsrk",
@@ -93,7 +100,7 @@ if mode=="check":
     atexit.register(audit.wait)
 src.write_text(code)
 names([src])
-e={"audit_source":inspection,"host":platform.platform(),"source_sha256":hashlib.sha256(code.encode()).hexdigest()}
+e={"base":base,"audit_source":inspection,"host":platform.platform(),"source_sha256":hashlib.sha256(code.encode()).hexdigest()}
 e["rung1"]={"commands":["laser verify txn.lsrk --target={native64,wasm32} --lean --json",
     "laser build txn.lsrk --target=native64 --release --lean --static-lib libtxn.a --emit-abi . --json",
     "laser build txn.lsrk --target=wasm32 --release --lean -o txn.wasm --json"]}
