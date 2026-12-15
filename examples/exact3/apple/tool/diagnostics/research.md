@@ -476,3 +476,29 @@ All six assigned paths occur once across the coverage tables. All
 seven base files match snapshot 006. The five operation files and the
 diagnostic revision file match their published owners. Only the test
 probe uses serde conversions in the adapter directory.
+
+## Rerun after the selection merge
+
+The second merge, 513a16a27, includes the 91ed8193 compiler crates.
+The first 155-source graph compiled with 5,689 of 9,070 sites approved.
+The reference example then failed with E0425 because views::stamp_inputs
+had been removed. The oracle now reads style support, metric values and
+fixed theme literals directly from the pinned Rust APIs. Regenerating
+the six records preserved all existing fields byte for byte. The only
+new field carries the plan's raw theme rows. All six plain-label plans
+have empty theme rows. The new 144-source subset approved 5,157 of
+8,248 sites. The original label test made 36 successful calls. The
+three-arm replay passed six cases, and three rejected the changed ruling.
+
+The archived release, bindings and empty-cache build matched by SHA-256.
+On the eight 1,048,576-call classification samples, medians in nanoseconds
+were 853,625 for Rust, 1,290,896 for K and 868,146 for the Rust control.
+Each arm produced checksum 2,604,800. Combined peak RSS was 4,915,200
+bytes. Samples were noisy on this shared host. The largest K sample was
+8,336,292 ns. The workload covers the ABI call and classification only.
+
+The separate Unicode kmutate run passed the joined control and reported
+zero possible faults in the single generated literal. Regeneration by
+the pinned Rust compiler still checks every byte. The targeted change
+that treats distinct artifact components as equal failed seven assertions.
+The default run and both supplemental Cargo checks use the same pin.
