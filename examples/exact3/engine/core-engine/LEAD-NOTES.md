@@ -372,3 +372,12 @@ in Python 3.10. On 3.9 the call raises TypeError before the replay.
 Please check the labels and argument lengths explicitly, then zip
 without the keyword. This is a portability finding from inspection.
 The Linux run uses Python 3.12. No type change is needed.
+
+## viewport at 49a000de2
+
+No shared declaration changes. Keep the state window settings loan
+and windows/bounds.lsrk. The combined build includes both before
+viewport. The lead stages viewport/oracle/adapter/install.py in a
+private checkout and uses the combined bindings for its K calls.
+The staged overlay changes only src/viewport.rs. Keep the current
+callback and sample interfaces for this integration.

@@ -1,0 +1,97 @@
+warning: unused import: `Selection`
+ --> web/src/list_window_lazy.rs:2:26
+  |
+2 | use crate::list_window::{Selection, Window};
+  |                          ^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `NodeType`
+ --> web/src/list_window_lazy.rs:4:26
+  |
+4 | use exact_kernel_style::{NodeType, PropId};
+  |                          ^^^^^^^^
+
+warning: unused imports: `ColorValue` and `roles`
+  --> web/src/grouped.rs:10:9
+   |
+10 |         roles,
+   |         ^^^^^
+11 |     },
+12 |     ColorValue, NodeType, PropId, StyleId,
+   |     ^^^^^^^^^^
+
+warning: unused import: `fmt::Write`
+  --> web/src/grouped.rs:19:5
+   |
+19 |     fmt::Write,
+   |     ^^^^^^^^^^
+
+warning: unused import: `BindingKind`
+ --> web/src/height_drag.rs:5:18
+  |
+5 | use exact_plan::{BindingKind, EventKind, NodesId, Opcode};
+  |                  ^^^^^^^^^^^
+
+warning: associated items `start_only`, `uniform`, and `nonzero` are never used
+  --> web/src/reach.rs:41:19
+   |
+35 | impl EdgeMargin {
+   | --------------- associated items in this implementation
+...
+41 |     pub(crate) fn start_only(m:Option<Self>)->Self {
+   |                   ^^^^^^^^^^
+...
+45 |     pub(crate) fn uniform(self)->Option<Self> {
+   |                   ^^^^^^^
+...
+49 |     pub(crate) fn nonzero(self)->bool {
+   |                   ^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: method `estimated` is never used
+   --> web/src/list_window.rs:329:19
+    |
+290 | impl Selection {
+    | -------------- method in this implementation
+...
+329 |     pub(crate) fn estimated(self)->bool{k::web_window_estimated(self.mask()).unwrap()}
+    |                   ^^^^^^^^^
+
+warning: constant `LOOK_PAST` is never used
+  --> web/src/grouped.rs:25:7
+   |
+25 | const LOOK_PAST: usize = 2;
+   |       ^^^^^^^^^
+
+warning: function `length_metric` is never used
+   --> web/src/grouped.rs:225:4
+    |
+225 | fn length_metric(name: &str) -> String {
+    |    ^^^^^^^^^^^^^
+
+warning: `exact-static-web` (lib) generated 9 warnings (run `cargo fix --lib -p exact-static-web` to apply 5 suggestions)
+    Finished `test` profile [unoptimized] target(s) in 4.18s
+     Running tests/grouped_list.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/fe9eb8c921c9149a/out/grouped_list-fe9eb8c921c9149a)
+
+running 1 test
+test grouped_list_browser_products ... FAILED
+
+failures:
+
+---- grouped_list_browser_products stdout ----
+
+thread 'grouped_list_browser_products' (1848937) panicked at web/tests/grouped_list.rs:168:17:
+refused publication left files for inset-grouped-false-false
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    grouped_list_browser_products
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.11s
+
+error: test failed, to rerun pass `-p exact-static-web --test grouped_list`
+error: 1 target failed:
+    `-p exact-static-web --test grouped_list`

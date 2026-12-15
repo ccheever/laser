@@ -1,0 +1,144 @@
+use super::*;
+use serde_json::{json, Value};
+
+pub(crate) fn vectors(cases: &mut Vec<Value>) {
+    for stamp in [
+        (0, 0, 0, 0),
+        (1, 15, 16, 255),
+        (u64::MAX, 123, -1, i64::MIN),
+    ] {
+        cases.push(json!(["sidecar", stamp, sidecar(Path::new("x"), stamp)]));
+    }
+    let (_temp, request) =
+        crate::regressions_tests::fixture("component App\n  view\n    text \"Hello\"\n");
+    let plan = contract::compile_path(&request.app.join("app.contract")).unwrap();
+    let plan = crate::plan::Plan::new(&plan);
+    let out = &request.out;
+    fs::create_dir(out).unwrap();
+    let stamp = directory(out).unwrap();
+    let path = sidecar(out, stamp);
+    let toolchain = "tool";
+    let inputs = BTreeMap::from([
+        ("alpha".into(), b"a\nold".to_vec()),
+        ("b".into(), vec![255]),
+        ("empty".into(), vec![]),
+        ("removed".into(), b"old".to_vec()),
+    ]);
+    let mut previous = Receipt::new(
+        &Recording {
+            toolchain,
+            previous: None,
+        },
+        "k1",
+        request.app.canonicalize().unwrap(),
+        inputs.clone(),
+        &Default::default(),
+        None,
+        &plan,
+        vec![],
+    )
+    .unwrap();
+    let mut first = serde_json::to_value(&previous).unwrap();
+    first["app"] = json!("app");
+    cases.push(json!(["inputs", inputs, null, null, first]));
+    previous.build.target = out.canonicalize().unwrap().to_str().unwrap().into();
+    previous.directory = stamp;
+    fs::write(&path, serde_json::to_vec(&previous).unwrap()).unwrap();
+    for wasm in [None, Some("sum")] {
+        let new_inputs = BTreeMap::from([
+            ("alpha".into(), b"a\nnew".to_vec()),
+            ("b".into(), vec![255]),
+            ("a".into(), vec![0xff, 0]),
+            ("new".into(), vec![]),
+        ]);
+        let next = Receipt::new(
+            &Recording {
+                toolchain,
+                previous: Some(out),
+            },
+            "k2",
+            request.app.canonicalize().unwrap(),
+            new_inputs.clone(),
+            &Default::default(),
+            wasm,
+            &plan,
+            vec!["/one".into(), "/two".into()],
+        )
+        .unwrap();
+        let mut actual = serde_json::to_value(next).unwrap();
+        actual["app"] = json!("app");
+        cases.push(json!(["inputs", new_inputs, first, wasm, actual]));
+    }
+    for variant in 0..31 {
+        let mut obj = serde_json::to_value(&previous).unwrap();
+        match variant {
+            1 => obj["toolchain"] = json!("old"),
+            2 => obj["app"] = json!("other"),
+            3 => obj["directory"] = json!([1, 2, 3, 4]),
+            4 => obj["build"]["target"] = json!("other"),
+            5 => obj["build"]["steps"] = json!([]),
+            6 => obj["build"]["steps"][0]["status"] = json!("reused"),
+            7 => obj["build"]["steps"][0]["name"] = json!("wrong"),
+            8 => obj["build"]["steps"][0]["status"] = json!("other"),
+            9 => obj["extra"] = json!(true),
+            10 => obj["inputs"]["b"] = json!({"bad":"x"}),
+            11 => obj["toolchain"] = json!(null),
+            12 => obj["build"]["steps"][0]["inputs"] = json!([{"file":"hello","range":[1,2,3]}]),
+            13 => obj["enumerated_urls"] = json!([false]),
+            14 => obj["build"]["key"] = json!(123),
+            15 => obj["build"]["steps"][0]["inputs"] = json!([{"file":"hello"}]),
+            16 => obj["build"]["steps"][0]["inputs"] = json!([{"file":"hello","range":null}]),
+            17 => {
+                obj["build"]["steps"][0]["inputs"] = json!([{"file":"hello","range":[1,2,3,4,5]}])
+            }
+            18 => obj["build"]["steps"][0]["reason"] = json!("reason"),
+            19 => obj["inputs"] = json!([]),
+            20 => obj["inputs"]["b"] = json!({"text":"x","binary":"y"}),
+            21 => obj["app_data_wasm_sha256"] = json!("abc"),
+            22 => obj["enumerated_urls"] = json!(["/one"]),
+            23 => obj["directory"] = json!([1, 2, 3, 4, 5]),
+            24 => obj["directory"] = json!([1, 2, u64::MAX, 4]),
+            25..=28 => {
+                let i = variant - 25;
+                obj["directory"][i] = json!(if obj["directory"][i] == json!(7) {
+                    8
+                } else {
+                    7
+                });
+            }
+            29 => obj["app_data_wasm_sha256"] = json!(null),
+            30 => obj["build"]["steps"][0]["inputs"] = json!([{"file":"hello","range":[1,2,3,4]}]),
+            _ => {}
+        }
+        fs::write(&path, serde_json::to_vec(&obj).unwrap()).unwrap();
+        let result = why(out, Some(&request.app), toolchain);
+        if variant != 2 {
+            obj["app"] = json!("app");
+        }
+        if (25..=28).contains(&variant) {
+            obj["directory"] = json!([0, 1, -1, 2]);
+            obj["directory"][variant - 25] = json!(7);
+        } else if !matches!(variant, 3 | 23 | 24) {
+            obj["directory"] = json!([0, 1, -1, 2]);
+        }
+        if variant != 4 {
+            obj["build"]["target"] = json!("dest");
+        }
+        let mut expected = match result {
+            Ok(value) => serde_json::to_value(value).unwrap(),
+            Err(message) => json!(message),
+        };
+        if expected.is_object() {
+            expected["target"] = json!("dest");
+        }
+        cases.push(json!(["receipt", obj, expected]));
+    }
+    fs::write(&path, b"{").unwrap();
+    cases.push(json!([
+        "receipt",
+        null,
+        why(out, None, toolchain).unwrap_err()
+    ]));
+    fs::remove_file(path).unwrap();
+    cases.push(json!(["missing", why(out, None, toolchain).unwrap_err()]));
+}

@@ -1,0 +1,42 @@
+{
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rung1": {
+    "commands": [
+      "$LASER verify $TMPDIR/pages.lsrk --lean --target=native64 --json",
+      "$LASER build $TMPDIR/pages.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libpages.a",
+      "$LASER verify $TMPDIR/pages.lsrk --lean --target=wasm32 --json",
+      "$LASER build $TMPDIR/pages.lsrk --release --lean --target=wasm32 -o $TMPDIR/pages.wasm"
+    ],
+    "sha256": "99582f4feea67461b84d731a16f3685c9ee8293975c11d8a70bc56a2580c96a2",
+    "native64": {
+      "approved": 1,
+      "residual": 0
+    },
+    "wasm32": {
+      "approved": 1,
+      "residual": 0
+    }
+  },
+  "rung2": {
+    "commands": [
+      "rustc --version",
+      "rustc --edition=2021 -O oracle/root.rs -o $TMPDIR/root",
+      "$TMPDIR/root $RUST_TREE/web/tests/root.rs",
+      "$LASER test $TMPDIR/replay.lsrk --json",
+      "$LASER test $TMPDIR/replay.lsrk --json"
+    ],
+    "roots": 397,
+    "passed": 20,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "refused": [
+      "i==0 -> i==1"
+    ]
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+}

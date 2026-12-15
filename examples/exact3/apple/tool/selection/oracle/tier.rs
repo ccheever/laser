@@ -11,6 +11,7 @@ mod at_stamp {
 }
 
 fn tier_record(p:&Plan, accepted:Option<&[u32]>) {
+    if accepted.is_none() && p.nodes.len() < 60 { glyph_record(p); }
     let (rows,pool)=views::display(p);
     let (parents,boundaries)=views::vector_edges(p);
     let roots=accepted.map(|a|a.to_vec()).unwrap_or_else(||views::lowered(p));
@@ -84,7 +85,9 @@ fn tier_cases(bound:&Plan) {
             tier_record(&p,Some(roots));
         }
     }
+    glyph_cases(&mut p,&codes);
     *p.nodes.to_mut()=vec![];
     *p.bindings.to_mut()=vec![];
     tier_record(&p,Some(&[]));
+    glyph_record(&p);
 }

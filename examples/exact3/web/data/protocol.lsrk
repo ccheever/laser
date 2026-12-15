@@ -1,0 +1,56 @@
+from "json.lsrk" import base_unquote
+
+@export_abi
+pub fn web_data_evaluator(override_set, packed, root_set: bool) -> u32:
+	if override_set: return 1
+	if packed and root_set: return 2
+	return 3
+
+@export_abi
+pub fn web_data_fix(id: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if base_validate(id)!=as_u64(id.len): return 0
+	if web_data_prefix(s: id, part: b"toolchain.", pos: 0): return 1
+	if id.len==18 and id.eq_at(0,b"web.rust-bake-tool"): return 2
+	return 3
+
+@export_abi
+pub fn web_data_protocol_message(spawn: bool, reason: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if spawn: return web_data_message(prefix: b"Cannot start exact-web-bake: ", suffix: reason, edit dst:)
+	return web_data_message(prefix: b"Evaluator exchange failed: ", suffix: reason, edit dst:)
+
+fn web_data_space(s: Slice[u8], start: u32) -> u32:
+	facets no_gc, fuel
+	var at=start
+	while at<s.len:
+		let b=s[at]
+		if b!=32 and b!=9 and b!=10 and b!=13: break
+		at+=1
+	return at
+
+// The suffix is opaque binary plan data. Decode the first JSON string
+// only after handling process failure and a pending write error in order.
+// 1 missing line, 2 evaluator refusal, 3 send failed, 4 malformed JSON,
+// 5 invalid artifact digest, 6 insufficient room. Return suffix offset.
+@export_abi
+pub fn web_data_rust_specialize(response: Slice[u8], success, sent: bool, edit digest: Slice[u8], edit offset: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if offset.len==0: return 6
+	let end=base_find(s: response, needle: b"\n", start: 0)
+	if end<0: return 1
+	offset[0]=as_u32(end)+1
+	if not success: return 2
+	if not sent: return 3
+	if digest.len<64: return 6
+	let line=response.take(as_u32(end))
+	let start=web_data_space(s: line, start: 0)
+	var next: FixedArray[u32,1]=fixed_new()
+	let len=base_unquote(s: line, start:, edit next: next.as_mut_slice(), edit dst: digest)
+	if len==-1: return 6
+	if len<0 or web_data_space(s: line, start: next[0])!=line.len: return 4
+	if len!=64: return 5
+	for i in 0..<64:
+		let c=digest[i]
+		if not ((c>=48 and c<=57) or (c>=65 and c<=70) or (c>=97 and c<=102)): return 5
+	return 0

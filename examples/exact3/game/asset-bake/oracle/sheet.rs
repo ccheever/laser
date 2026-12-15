@@ -27,7 +27,7 @@ pub fn harvest(){
             cells.extend([0,0]);
         }
         for (j,(seed,bit)) in [(None,4),(None,0),(Some(Seed::NoBorder),12),(Some(Seed::BorderAroundFile),20),
-        (Some(Seed::LayerUnchecked),36),(Some(Seed::NoBleed),132),(Some(Seed::BleedInSource),260),(Some(Seed::PaletteHeld),516)].into_iter().enumerate(){
+        (Some(Seed::LayerUnchecked),36),(Some(Seed::NoBleed),132),(Some(Seed::BleedInSource),260),(Some(Seed::PaletteHeld),516),(Some(Seed::RefusedAfterHeld),68)].into_iter().enumerate(){
             if idx>=5 && j!=0 && j!=4{continue;}
             if idx==8 && j==1 {continue;}
             let seeds=seed.map(Seeds::seeded).unwrap_or_default();

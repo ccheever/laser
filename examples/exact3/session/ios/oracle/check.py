@@ -77,7 +77,10 @@ def main():
     global phase
     build()
     save()
-    if mode==["k-only"]: return
+    if mode==["k-only"]:
+        from combined import audit
+        audit(run,report,work,laser,True)
+        return
     phase="baseline" if bench else "rung2"
     data=expiry()
     if bench: return

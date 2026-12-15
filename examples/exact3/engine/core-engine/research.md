@@ -1230,3 +1230,55 @@ here for comparison if selected again.
   zero, leaving the result and all words unchanged.
 * When the previous and current pending counts are equal, removing
   zero returns success with no write visible to the caller.
+
+## Calls outside the event queue
+
+[observed] The [method probe](engine/oracle/direct.rs) uses the original
+delivery, resize and deadline methods. It compares 60 standard and 40
+bare calls with the generated bridge and the K requests. The tape
+records the fence call before both kinds of delivery. Recorded resize
+preserves the original verdict even when it is idle. Ordinary resize
+maps idle to accepted. Both arrival extremes and the sign bit of a
+negative zero clock reading cross the bridge unchanged.
+
+[observed] The [retirement probe](engine/oracle/retire.rs) uses the
+original viewport combiner. A session can relinquish its layout
+before the old queue is ready. The queued work is then polled in
+order after the session is dropped. In 128 scenarios the probe
+observed 400 retirement calls. Each scenario includes one more
+call after completion. The Rust closures still supply the underlying
+layout work. The probe compares transfers, callback order and the
+presence of a pending queue at every return.
+
+## Construction with the viewport provider
+
+[observed] At 49a000de2 the viewport group supplied ce_sample.
+This replaces the initial constructor's temporary dimension and font
+checks. The [adapter](oracle/adapter/product.py) uses the returned
+layout units and exact body bits to construct typed values. The
+[comparison](engine/oracle/product.py) uses the scene host sample
+boundary from the pinned viewport.rs and checks all three output
+words, including untouched words on rejection. In addition to
+189 committed samples it scans one million binary32 inputs, changing
+one coordinate at a time from the initial 390 by 844 with a 16-point
+font. The generator starts at 0xc07e125a. The posted sample path
+still uses the windows bounds helper at the viewport group's request.
+
+The native measurement owner now limits a lower-bound query to 32
+halvings. A u32-length interval has at most 2^32 possible insertion
+positions. Each comparison retains at most half of the positions,
+rounded up. The suite probes every prefix length from zero through
+33, with 68 queries per length, and also checks repeated zero and
+the largest revision number.
+
+## Initial style comparison
+
+[observed] The [probe](engine/oracle/initial.rs) reads the original
+measure_style and measure_paragraph declarations and the published
+unnamed control constant from the pin. The [four rows](engine/oracle/initial.jsonl)
+combine the original and changed stretch and clamp. The check uses
+the unchanged schema text and control sources with the two edge
+accessors from enums. It compares all scalar fields, empty feature and
+variation spans, and the original style and paragraph equality results.
+The suite is separate from the integrated runtime graph. The original
+Rust tests still exercise the runtime paths in the engine library.

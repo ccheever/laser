@@ -1,0 +1,252 @@
+record WebChunksName:
+	start: u32
+	count: u32
+	live: u8
+	used: u8
+
+record WebChunksPoint:
+	start: u32
+	name: u32
+	shorthand: u8
+
+fn web_chunks_compare(store: Slice[u8], name: WebChunksName, text: Slice[u8]) -> i32:
+	return base_compare(a: store.tail(name.start).take(name.count), b: text)
+
+fn web_chunks_lower(store: Slice[u8], names: Arena[WebChunksName], text: Slice[u8]) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=names.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if web_chunks_compare(store:, name: names.at(mid), text:)<0: lo=mid+1
+		else: hi=mid
+	return lo
+
+fn web_chunks_insert(store: Slice[u8], edit names: Arena[WebChunksName], start, count: u32) -> bool:
+	facets fuel
+	let text=store.tail(start).take(count)
+	let slot=web_chunks_lower(store:, names:, text:)
+	if slot<names.len and web_chunks_compare(store:, name: names.at(slot), text:)==0: return true
+	let item=WebChunksName(start:, count:, live: 0, used: 0)
+	var i=names.len
+	if not names.push(item): return false
+	while i>slot:
+		names[i]=names.at(i-1)
+		i-=1
+	names[slot]=item
+	return true
+
+// Mode 0 gathers session bindings and writes, 1 retains template points,
+// 2 intersects unresolved references with the supplied helper names.
+fn web_chunks_analyse(store: Slice[u8], start, count, mode: u32, edit names: Arena[WebChunksName], edit points: Arena[WebChunksPoint], edit detail: Slice[u32]) -> i64:
+	facets fuel
+	var tokens: Arena[WebChunksToken]=arena_new(0)
+	var bindings: Arena[WebChunksBinding]=arena_new(0)
+	let lex=web_chunks_lex(s: store.tail(start).take(count), offset: start, edit tokens:)
+	if lex!=0: return lex
+	var session: u32=0
+	let rc=web_chunks_bindings(store:, tokens:, edit bindings:, edit session:)
+	if rc!=0: return rc
+	var skip=tokens.len
+	var begin: u32=1
+	var end=tokens.len-1
+	if mode==0:
+		if session==0: return -9
+		skip=session
+		begin=session+1
+		end=tokens.at(session).mate
+	for j in 0..<bindings.len:
+		let binding=bindings.at(j)
+		let item=tokens.at(binding.token)
+		if mode==1 and web_chunks_is(store:, token: item, text: WEB_CONTEXT): return -10
+		if mode==0 and binding.scope==session:
+			if not web_chunks_insert(store:, edit names:, start: item.start, count: item.count): return -1
+	for i in begin..<end:
+		let item=tokens.at(i)
+		if item.kind!=1: continue
+		let prev=tokens.at(i-1).kind
+		let next=tokens.at(i+1).kind
+		if prev==46: continue
+		let text=store.tail(item.start).take(item.count)
+		let slot=web_chunks_lower(store:, names:, text:)
+		if slot==names.len: continue
+		var name=names.at(slot)
+		if web_chunks_compare(store:, name:, text:)!=0: continue
+		if web_chunks_local(store:, tokens:, bindings:, skip_scope: skip, i:): continue
+		var shorthand: u8=0
+		let group=tokens.at(item.parent)
+		if group.kind==123 and (prev==123 or prev==44):
+			if next==58: continue
+			if next==44 or next==125:
+				if tokens.at(group.mate+1).kind==61 and mode==1:
+					detail[0]=item.start
+					detail[1]=item.count
+					return -11
+				if group.parent!=0 or item.parent>1: shorthand=1
+		if next==61 or next==4 or next==5 or prev==4: name.live=1
+		if mode!=0: name.used=1
+		names[slot]=name
+		if mode==1:
+			if not points.push(WebChunksPoint(start: item.start, name: slot, shorthand:)): return -1
+	return 0
+
+fn web_chunks_names(store: Slice[u8], names: Arena[WebChunksName], mode: u32, edit dst: Slice[u8], edit pos: u32) -> bool:
+	facets fuel
+	var first=true
+	for i in 0..<names.len:
+		let name=names.at(i)
+		if mode==1 and name.live==0: continue
+		if mode==2 and name.used==0: continue
+		if not first and not web_chunks_put(edit dst:, edit pos:, text: b","): return false
+		if not web_chunks_put(edit dst:, edit pos:, text: store.tail(name.start).take(name.count)): return false
+		first=false
+	return true
+
+@export_abi
+pub fn web_session_names(session: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var names: Arena[WebChunksName]=arena_new(0)
+	var points: Arena[WebChunksPoint]=arena_new(0)
+	var detail: FixedArray[u32,2]=fixed_new()
+	let rc=web_chunks_analyse(store: session, start: 0, count: session.len, mode: 0, edit names:, edit points:, edit detail: detail.as_mut_slice())
+	if rc!=0: return rc
+	var pos: u32=0
+	if not web_chunks_names(store: session, names:, mode: 0, edit dst:, edit pos:): return -1
+	if not web_chunks_put(edit dst:, edit pos:, text: b"|"): return -1
+	if not web_chunks_names(store: session, names:, mode: 1, edit dst:, edit pos:): return -1
+	return as_i64(pos)
+
+@export_abi
+pub fn web_missing_session_helpers(store: Slice[u8], length: u32, required: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if length>store.len or required.len%2!=0: return -3
+	var names: Arena[WebChunksName]=arena_new(0)
+	var points: Arena[WebChunksPoint]=arena_new(0)
+	var detail: FixedArray[u32,2]=fixed_new()
+	for i in 0..<required.len/2:
+		let start=required[2*i]
+		let count=required[2*i+1]
+		if not web_chunks_span(store:, start:, count:): return -3
+		if base_validate(store.tail(start).take(count))!=as_u64(count): return -2
+		if not web_chunks_insert(store:, edit names:, start:, count:): return -1
+	let rc=web_chunks_analyse(store:, start: 0, count: length, mode: 2, edit names:, edit points:, edit detail: detail.as_mut_slice())
+	if rc!=0: return rc
+	var pos: u32=0
+	if not web_chunks_names(store:, names:, mode: 2, edit dst:, edit pos:): return -1
+	return as_i64(pos)
+
+// Stable names use their identifier ordering. All generated getters begin
+// with "get ", so their sorted block comes immediately after "get".
+fn web_chunks_context(store: Slice[u8], names: Arena[WebChunksName], edit dst: Slice[u8], edit pos: u32) -> bool:
+	facets fuel
+	if not web_chunks_put(edit dst:, edit pos:, text: b"{"): return false
+	var first=true
+	for group in 0..<3:
+		for i in 0..<names.len:
+			let name=names.at(i)
+			if name.used==0: continue
+			let text=store.tail(name.start).take(name.count)
+			var bucket: u32=1
+			if name.live==0:
+				bucket=0
+				if base_compare(a: text, b: b"get ")>0: bucket=2
+			if group!=bucket: continue
+			if not first and not web_chunks_put(edit dst:, edit pos:, text: b","): return false
+			first=false
+			if name.live==0:
+				if not web_chunks_put(edit dst:, edit pos:, text:): return false
+				continue
+			if not web_chunks_put(edit dst:, edit pos:, text: b"get "): return false
+			if not web_chunks_put(edit dst:, edit pos:, text:): return false
+			if not web_chunks_put(edit dst:, edit pos:, text: b"(){return "): return false
+			if not web_chunks_put(edit dst:, edit pos:, text:): return false
+			if not web_chunks_put(edit dst:, edit pos:, text: b"},set "): return false
+			if not web_chunks_put(edit dst:, edit pos:, text:): return false
+			if not web_chunks_put(edit dst:, edit pos:, text: b"($v){"): return false
+			if not web_chunks_put(edit dst:, edit pos:, text:): return false
+			if not web_chunks_put(edit dst:, edit pos:, text: b"=$v}"): return false
+	return web_chunks_put(edit dst:, edit pos:, text: b"}")
+
+fn web_chunks_close(store: Slice[u8], start, count: u32, names: Arena[WebChunksName], points: Arena[WebChunksPoint], begin, end: u32, edit dst: Slice[u8], edit pos: u32) -> bool:
+	facets fuel
+	if not web_chunks_put(edit dst:, edit pos:, text: b"export default $c=>"): return false
+	var stable=false
+	for i in 0..<names.len:
+		let name=names.at(i)
+		if name.live!=0: continue
+		for j in begin..<end:
+			if points.at(j).name!=i: continue
+			if stable:
+				if not web_chunks_put(edit dst:, edit pos:, text: b","): return false
+			else:
+				if not web_chunks_put(edit dst:, edit pos:, text: b"{const{"): return false
+			stable=true
+			if not web_chunks_put(edit dst:, edit pos:, text: store.tail(name.start).take(name.count)): return false
+			break
+	if stable and not web_chunks_put(edit dst:, edit pos:, text: b"}=$c;return "): return false
+	var at=start
+	for j in begin..<end:
+		let point=points.at(j)
+		let name=names.at(point.name)
+		if name.live==0: continue
+		if not web_chunks_put(edit dst:, edit pos:, text: store.take(point.start).tail(at)): return false
+		if point.shorthand==1:
+			if not web_chunks_put(edit dst:, edit pos:, text: store.tail(name.start).take(name.count)): return false
+			if not web_chunks_put(edit dst:, edit pos:, text: b":"): return false
+		if not web_chunks_put(edit dst:, edit pos:, text: b"$c."): return false
+		at=point.start
+	if not web_chunks_put(edit dst:, edit pos:, text: store.take(start+count).tail(at)): return false
+	if stable and not web_chunks_put(edit dst:, edit pos:, text: b"}"): return false
+	return true
+
+// Row zero is the session. The remaining rows are template bodies in
+// BTreeMap key order. The caller retains its keys. The first output word
+// counts template analyses. Then one exclusive module end per template.
+@export_abi
+pub fn web_close_templates(store: Slice[u8], rows: Slice[u32], edit dst: Slice[u8], edit ends: Slice[u32]) -> i64:
+	facets fuel
+	if rows.len<2 or rows.len%2!=0: return -3
+	let n=rows.len/2
+	if ends.len<n: return -1
+	var names: Arena[WebChunksName]=arena_new(0)
+	var points: Arena[WebChunksPoint]=arena_new(0)
+	var detail: FixedArray[u32,2]=fixed_new()
+	ends[0]=0
+	for i in 0..<n:
+		let start=rows[2*i]
+		let count=rows[2*i+1]
+		if not web_chunks_span(store:, start:, count:): return -3
+		var mode: u32=0
+		if i!=0:
+			mode=1
+			ends[0]+=1
+		let rc=web_chunks_analyse(store:, start:, count:, mode:, edit names:, edit points:, edit detail: detail.as_mut_slice())
+		if rc==-11:
+			ends[0]=detail[0]
+			ends[1]=detail[1]
+		if rc!=0: return rc
+		if i!=0: ends[i]=points.len
+	var begin: u32=0
+	var pos: u32=0
+	for i in 1..<n:
+		let end=ends[i]
+		if not web_chunks_close(store:, start: rows[2*i], count: rows[2*i+1], names:, points:, begin:, end:, edit dst:, edit pos:): return -1
+		begin=end
+		ends[i]=pos
+	if not web_chunks_context(store:, names:, edit dst:, edit pos:): return -1
+	return as_i64(pos)
+
+@export_abi
+pub fn web_chunks_closure_message(code: i64, name: Slice[u8], edit dst: Slice[u8]) -> i64:
+	var pos: u32=0
+	if code==-9:
+		if not web_chunks_put(edit dst:, edit pos:, text: b"A session module needs a function"): return -1
+	else if code==-10:
+		if not web_chunks_put(edit dst:, edit pos:, text: b"A chunk declares the context name $c"): return -1
+	else if code==-11:
+		if base_validate(name)!=as_u64(name.len): return -2
+		if not web_chunks_put(edit dst:, edit pos:, text: b"A chunk destructures into the session name "): return -1
+		if not web_chunks_put(edit dst:, edit pos:, text: name): return -1
+	else:
+		return -3
+	return as_i64(pos)

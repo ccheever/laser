@@ -1,0 +1,44 @@
+// The host can only resume with an immutable prefix of successful replies.
+pub fn test_cli_profiles_protocol() -> bool:
+	facets no_gc, fuel
+	var req: FixedArray[u32,10]=fixed_new()
+	var log: FixedArray[u32,30]=fixed_new()
+	let ops=b"\x15\x16\x17\x18\x16\x19"
+	for i in 0..<6:
+		let p=i*5
+		if cli_compile_watch(session: 32, generation: 4, history: log.as_slice().take(p), edit request: req.as_mut_slice())!=4: return false
+		if req[0]!=32 or req[1]!=4 or req[2]!=i or req[3]!=as_u32(ops[i]) or req[4]!=0: return false
+		if i==5 and req[5]!=1: return false
+		for k in 0..<4: log[p+k]=req[k]
+		log[p+4]=1
+		if cli_compile_watch(session: 32, generation: 4, history: log.as_slice().take(p+5), edit request: req.as_mut_slice())!=1: return false
+		log[p+4]=5
+		if cli_compile_watch(session: 32, generation: 4, history: log.as_slice().take(p+5), edit request: req.as_mut_slice())!=5: return false
+		log[p+4]=0
+	if cli_compile_watch(session: 32, generation: 4, history: log.as_slice(), edit request: req.as_mut_slice())!=0: return false
+	if cli_compile_watch(session: 32, generation: 3, history: log.as_slice(), edit request: req.as_mut_slice())!=6: return false
+	if cli_compile_watch(session: 3, generation: 4, history: log.as_slice(), edit request: req.as_mut_slice())!=6: return false
+	if cli_compile_watch(session: 32, generation: 4, history: log.as_slice().take(29), edit request: req.as_mut_slice())!=3: return false
+	if cli_compile_watch(session: 32, generation: 4, history: log.as_slice(), edit request: req.as_mut_slice().take_mut(9))!=2: return false
+	log[4]=1
+	if cli_compile_watch(session: 32, generation: 4, history: log.as_slice(), edit request: req.as_mut_slice())!=6: return false
+	log[4]=0
+	log[2]=3
+	if cli_compile_watch(session: 32, generation: 4, history: log.as_slice(), edit request: req.as_mut_slice())!=6: return false
+	log[2]=0
+	log[3]=22
+	return cli_compile_watch(session: 32, generation: 4, history: log.as_slice(), edit request: req.as_mut_slice())==6
+
+pub fn test_cli_profiles_loaded() -> bool:
+	facets no_gc, fuel
+	var req: FixedArray[u32,10]=fixed_new()
+	var log: FixedArray[u32,20]=fixed_new()
+	let ops=b"\x18\x16\x19"
+	for i in 0..<3:
+		let p=i*5
+		if cli_compile_watch_with_sites(session: 1, generation: 2, capture: 7, loaded: 1, history: log.as_slice().take(p), edit request: req.as_mut_slice())!=4: return false
+		if req[3]!=as_u32(ops[i]): return false
+		for k in 0..<4: log[p+k]=req[k]
+	if req[4]!=7 or req[5]!=1: return false
+	if cli_compile_watch_with_sites(session: 1, generation: 2, capture: 7, loaded: 1, history: log.as_slice(), edit request: req.as_mut_slice())!=6: return false
+	return cli_compile_watch_with_sites(session: 1, generation: 2, capture: 7, loaded: 2, history: log.as_slice().take(0), edit request: req.as_mut_slice())==3

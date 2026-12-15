@@ -10,27 +10,46 @@
       "$LASER verify $TMPDIR/webfacts.lsrk --lean --target=wasm32 --json",
       "$LASER build $TMPDIR/webfacts.lsrk --release --lean --target=wasm32 -o $TMPDIR/webfacts.wasm"
     ],
-    "sha256": "2c510e492d6d6b74c28d55ca92759c369b2bb0f38dbd76e441b176dd821889d2",
+    "sha256": "7309a1d14939c4ee850ade0175f269bdc1c9a26652ce17eee47c2f323b9b1bc7",
     "native64": {
-      "approved": 482,
-      "residual": 172
+      "approved": 1291,
+      "residual": 674
     },
     "wasm32": {
-      "approved": 482,
-      "residual": 172
+      "approved": 1291,
+      "residual": 674
     }
   },
   "rung2": {
     "commands": [
       "rustc --version",
       "cargo build --offline --locked --release --manifest-path $RUST_TREE/Cargo.toml -p exact-static-web --message-format=json",
-      "rustc --edition=2021 -Cpanic=abort -Awarnings $TMPDIR/src/lib.rs @$TMPDIR/deps.args -o $TMPDIR/original",
+      "rustc --edition=2021 -O -Cpanic=abort --crate-name webfacts_api --crate-type=rlib $TMPDIR/webfacts.rs -o $TMPDIR/libwebfacts_api.rlib",
+      "rustc --edition=2021 --cfg web_list_compare --extern webfacts_api=$TMPDIR/libwebfacts_api.rlib -L $TMPDIR -lstatic=webfacts -Cpanic=abort -Awarnings $TMPDIR/src/lib.rs @$TMPDIR/deps.args -o $TMPDIR/original",
       "$TMPDIR/original",
+      "$TMPDIR/original 1100000",
       "rustc --edition=2021 -Cpanic=abort -O $TMPDIR/compare.rs @$TMPDIR/deps.args -L $TMPDIR -lstatic=webfacts -o $TMPDIR/compare",
       "$TMPDIR/compare 2100000",
+      "$TMPDIR/compare 100 mark",
+      "$TMPDIR/compare 100 guard",
+      "$TMPDIR/compare 100 branch",
       "$LASER test $TMPDIR/testfacts.lsrk --json",
       "$LASER build $TMPDIR/testfacts.lsrk --release --lean --target=wasm32 -o $TMPDIR/replay.wasm",
-      "node oracle/wasm.mjs $TMPDIR/replay.wasm 58",
+      "node oracle/wasm.mjs $TMPDIR/replay.wasm 122",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
       "$LASER test $TMPDIR/seeded.lsrk --json",
       "$LASER test $TMPDIR/seeded.lsrk --json",
       "$LASER test $TMPDIR/seeded.lsrk --json",
@@ -41,20 +60,31 @@
       "$LASER test $TMPDIR/seeded.lsrk --json",
       "$LASER test $TMPDIR/seeded.lsrk --json"
     ],
-    "vectors": 53,
-    "sha256": "0238458a6279eb79053f64d91fa05b9def61268f588eb774fd2e44cc8de47b9b",
+    "list_writer": {
+      "seed": "9caad5d7134213",
+      "compared": 1035294,
+      "short": 64706
+    },
+    "vectors": 111,
+    "sha256": "4daee745b4e276153210d3f684e8000c9da83797cb404b9c93fb57df21073ad4",
     "generated": {
       "seed": "7acc98b144ca29d1",
       "marked": 1064250,
-      "unmarked": 1035750
+      "unmarked": 1035750,
+      "branch_variants": 1064250
     },
-    "passed": 58,
+    "skip_refused": [
+      "mark",
+      "guard",
+      "branch"
+    ],
+    "passed": 122,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm_calls": 58,
+    "wasm_calls": 122,
     "refused": [
       "arm polarity",
       "guard spelling",
@@ -64,7 +94,21 @@
       "return suffix",
       "reuse",
       "room",
-      "guard body"
+      "guard body",
+      "timer order",
+      "style demand",
+      "live path",
+      "route map",
+      "map hash",
+      "component exclusion",
+      "child identity",
+      "runtime carrier",
+      "nested check",
+      "path separator",
+      "visit exclusion",
+      "script escape",
+      "optional write",
+      "finite helper"
     ]
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"

@@ -306,3 +306,127 @@ Disabling either trigger_step or trigger_message failed that same
 test. All paths and results from its only case were replayed. That
 is the boundary of the 36-line test claim. The loader still parses
 TOML in Rust. This is separate from integrated coverage of the crate.
+
+## Product resource checks
+
+Validate simulator claims and cache writers in declaration order. Only
+after every writer passes may a reader fail, even if a reader precedes
+the writer. The K table maps interned names to publisher slots. The
+second pass checks host equality after applying the platform default,
+shared-read ownership and tier in order. K writes the first failure
+and renders its whole line. The Rust overlay lends existing Unit
+fields, a name table and the presence result of artifacts::check_key.
+This last field is a dependency input until artifacts publishes its K
+parser. The projection still interns resource names in Rust.
+
+The direct comparison included all four existing schedule resource
+tests and the original three table tests, plus 65 arrangements at four
+slot limits. The live and committed Wasm inputs matched in 548 calls.
+The three standalone arms each passed 269 cases. A million fresh
+release comparisons and twelve targeted mutations passed.
+The original automatic sweep recorded
+
+```
+resources.lsrk: 237 seeded, 233 refused, 0 timed out, 4 SURVIVED
+resource_lines.lsrk: 38 seeded, 38 refused, 0 timed out, 0 SURVIVED
+```
+
+All four survivors changed absent-field sentinels. The strings matched
+because the affected messages do not print the absent fields. Both
+replays now compare the published slots as well.
+
+The [validator rerun](oracle/resources-kmutate.tsv) refused all 237
+changes. The 38 mutations in the message writer also failed. The
+expanded group check passed 13 capture cases, 1,027 replay batches per
+arm, seven original cases in the adapter and the contract. Disabling
+each of 17 entries in turn failed that contract. The two targets each
+reported 277 approvals and 336 residual sites. The stricter absent-field
+assertions then passed on all 269 distinct inputs in each K arm.
+
+## Argument grammar
+
+The three lists of permitted switches and values in flags.lsrk are
+owned by K. The Rust adapter supplies the domain and words. The packet
+replay checks ordered positional values before success or error, the
+status, and the original error bytes. The domain selects one of the
+three original tables in the oracle. The adapter ignores those tables.
+Caller-supplied callbacks in this crate always accept their positional
+argument. Rust still chooses the domains, splits at the harness
+separator and validates files.
+
+The initial standalone capture uses the original Rust flags function
+and constants. It exercised 1,065 lists in 67 batches per arm. The
+automatic sweep exited 1 after rejecting 298 of 299 mutations with
+no timeouts. Its one equivalent mutation starts the search for an
+equals sign after the initial hyphen. The branch requires that hyphen.
+The separate ten targeted changes all failed a comparison.
+
+The full group recorded 1,096 distinct lists in frozen and live
+replay. Each of the three execution modes passed 1,096 batches
+across the entire group. Wasm passed all 2,164 argument calls.
+The optimized adapter compared a million generated lists. All
+seven original cases and the contract passed. Each of the 19
+disabled adapter entries caused the contract to fail.
+
+## Directory ownership and declaration reads
+
+The stock owner method and the test counter supply both the answer and
+the number of attempted prefixes. The catalog projection uses a stable
+directory order to log row numbers. It copies the pre-existing Rust map
+for the overlay. K handles insertion, collisions, key equality and
+ancestor order. Full catalog discovery still belongs to Rust.
+
+The six additional catalogs exercise missing and supplied roots, slash
+runs, overlapping package names, Unicode paths and declaration sources.
+The standalone replay passed 486 inputs in 31 batches per arm. Wasm also
+checks short loans, oversized tables, duplicate keys and untouched bytes
+beyond the loan. The ten named changes failed comparisons. The automatic
+sweep exited 1 after rejecting 93 of 98 mutations with zero timeouts.
+Four survivors changed a hash constant. The fifth skipped slot zero on
+wrap. Both operations still visit the same chain for a given key and
+there is room for every key even when slot zero is unused. Only the
+matched index and work count are observable. The caller treats table
+positions as private.
+
+The full group replay passed 1,127 batches per arm. The 976 Wasm
+lookups included four calls from the original policy test. There were
+487 distinct inputs. The release driver compared one million package
+lookups and one million file queries. The seven original adapter cases
+and the contract passed. Each of the 22 disabled entries failed the
+contract.
+
+## Registry integration test
+
+A separate run linked the same static archive from the directory
+lookup check into a debug integration test. The original source was
+byte-identical to the pinned file. Its sole case passed. Disabling
+price_event in the same binary failed with the expected registry
+selection assertion. The group driver now repeats both runs. The
+19-line test file has rung 2 replay evidence. This case is in the
+current crate. It supplies no dependent for rung 3.
+
+## Workspace sum and conflicting prices
+
+The Rust capture extracts the command insertion and sum sections of
+budget_report_for. It also logs both results around the intervening
+work in the original function, before adding any unrelated diagnostics.
+The adapter removes both sections. K uses the existing command grouping
+to keep the last blocking row per command. Check and optional prepare
+both participate in equality. Changing a budget on a measured command
+can emit an error without changing the amount charged. The output also
+preserves the work counter and ordered refusal text.
+
+The 99 generated catalogs contained 97 distinct examples, all passing
+in three K modes and Wasm replay. Wasm also checks checked overflow,
+wrapping addition, the maximum charge and short loans. All nine named
+changes failed comparison. The automatic sweep exited 1 after rejecting
+101 of 106 mutations with no timeout. The two altered base indices
+still select n words in the private cleared 2n-word region. Two altered
+masks expose a bit known to be zero on a blocking row. The final change
+merges absent and false gates, both of which are excluded.
+
+The full group passed 1,227 batches per arm. Wasm matched 201 wide
+budget calls including repetitions and the release driver matched one
+million new catalogs. The seven original adapter cases and the contract
+passed. Each of the 24 disabled entries failed the contract. The registry
+integration case passed separately and refused a price event bypass.

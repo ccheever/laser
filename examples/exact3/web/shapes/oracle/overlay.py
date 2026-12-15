@@ -1,0 +1,175 @@
+"""Stage an instrumented reference or a runtime adapter, never edit RUST_TREE."""
+import os, shutil, re, subprocess
+from pathlib import Path
+from collections import Counter
+from results import environment,runner,totals,clean
+
+def install(src, capture):
+    path=src/'shapes.rs'
+    s=path.read_text()
+    at=s.index('    pub fn declare(')
+    end=s.index('    pub fn declare_named(',at)
+    body=s[at:end]
+    signature=body[:body.index('{')+1]
+    if capture:
+        replacement=signature+'''
+        let n=self.bodies.len() as u32;
+        let name=self.stock_declare(params,body);
+        crate::observe::record(1,&[n],&[params,body],&format!("{name}\\n{}",self.bodies.last().unwrap()));
+        name
+    }
+'''+body.replace('fn declare(', 'fn stock_declare(')
+    else:
+        replacement=signature+'''
+        let data=crate::shapes_bridge::emit(1,&[self.bodies.len() as u32],&[params,body]);
+        let (name,decl)=data.split_once('\\n').unwrap();
+        self.bodies.push(decl.into());
+        name.into()
+    }
+'''
+    path.write_text(s[:at]+replacement+s[end:])
+
+def prepare(work, capture, run):
+    tree=work/("stock-tree" if capture else "workspace")
+    rust=Path(os.environ['RUST_TREE'])
+    if not tree.exists():
+        shutil.copytree(rust,tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
+    web=tree/'web'
+    shutil.copytree(rust/'web/src',web/'src',dirs_exist_ok=True)
+    lib=web/'src/lib.rs'
+    if capture:
+        shutil.copy('oracle/observe.rs',web/'src')
+        lib.write_text(lib.read_text()+'\nmod observe;\n')
+    else:
+        run('rustc','--edition=2021','-O','--crate-type=rlib','--crate-name','shapes_bridge',
+            '-L','native='+str(work),'-l','static=shapes','oracle/adapter/bridge.rs','-o',
+            work/'libshapes_bridge.rlib',env=dict(os.environ,BINDINGS=str(work/'shapes.rs')))
+        from markdown import library
+        library(work,run)
+        lib.write_text(lib.read_text()+'\nextern crate shapes_bridge; extern crate shapes_markdown;\n')
+    build=web/'build.rs'
+    build.write_text((rust/'web/build.rs').read_text().replace('fn main() {','''fn main() {
+    println!("cargo:rustc-link-search={}",env!("TMPDIR"));
+    println!("cargo:rerun-if-changed={}/libshapes_bridge.rlib",env!("TMPDIR"));'''))
+    install(web/'src',capture)
+    arms(web/"src",capture)
+    from patch import factories,markup,rows,shapes,views,bindings
+    factories(web/"src",capture)
+    markup(web/"src",capture)
+    rows(web/"src",capture)
+    shapes(web/"src",capture)
+    views(web/"src",capture)
+    bindings(web/"src",capture)
+    if capture:
+        with (web/'src/view-arms.rs').open('a') as f: f.write(Path('oracle/arm_cases.rs').read_text())
+        with (web/"src/markup-row.rs").open("a") as f: f.write(Path("oracle/row_cases.rs").read_text())
+    path=web/"src/shapes.rs"
+    path.write_text(path.read_text().replace("    bodies: Vec<String>,","    pub(crate) bodies: Vec<String>,"))
+    return tree
+
+def suites(work, capture, run, full=False):
+    tree=prepare(work,capture,run)
+    env=environment()
+    name='stock' if capture else 'adapter'
+    if capture:
+        trace=work/'trace.tsv'
+        trace.write_text('')
+        env['WEB_SHAPES_TRACE']=str(trace)
+    cmd=['cargo','test','--offline','--locked','--no-fail-fast','--manifest-path',str(tree/'Cargo.toml'),'-p','exact-static-web']
+    jobs=[['--lib','--','shapes::tests::','component_factories::tests::'],['--test','root-markup','--test','row-markup']]
+    if capture: jobs[0].append('shapes_extra_')
+    if full: jobs=[[],['-p','exact-web-routes-check']]
+    results={}
+    for i,job in enumerate(jobs):
+        args=runner()+(cmd[:-2] if full and i else cmd)+job
+        log=work/f'{name}{i}.log'
+        print(' '.join(args),flush=True)
+        with log.open('w') as f:
+            rc=subprocess.run(args,env=env,stdout=f,stderr=subprocess.STDOUT).returncode
+        data=log.read_text()
+        counts=totals(data)
+        results[str(i)]=dict(counts,exit=rc,cmd=clean(' '.join(args)))
+        print(results[str(i)],flush=True)
+        if rc or not counts.get('passed'):
+            print(data[-2200:],flush=True)
+    return results
+
+def harvest(work):
+    lines=(work/'trace.tsv').read_text().splitlines()
+    keys=Counter()
+    rows=set()
+    for line in lines:
+        case,vec=line.split('\t',1)
+        keys[case]+=1
+        rows.add(vec)
+    print('observed',len(lines),'distinct',len(rows),flush=True)
+    return ''.join(s+'\n' for s in sorted(rows)),keys
+def arms(src,capture):
+    path=src/'view-arms.rs'
+    s=path.read_text()
+    at=s.index('pub(super) fn emit(')
+    sig=s[at:s.index(' {',at)+2]
+    body=Path('oracle/adapter/arms.rs').read_text()
+    if capture:
+        prefix=s[:at]+s[at:].replace('fn emit(', 'fn stock_emit(',1)
+        call="""let result=stock_emit(plan,census,scope,id,kind,subject,|s|{
+          let v=key(s)?;
+          key_value=v.clone();
+          Ok(v)
+        },item,index,arms,lazy);"""
+        end="""let answer=match &result {
+          Err(reason)=>format!("E{reason}"),
+          Ok(expr)=>{
+            let tag=if code==3 && lazy.is_some(){'W'}
+                else if code==1 && census.route_selectors.contains_key(&(subject.to_owned(),format!("j{start}"))){'S'}
+                else{'N'};
+            let defs=&census.view_functions.bodies[start..];
+            let mut out=format!("{tag}{}",defs.len());
+            for text in defs {out.push_str(&format!("{:010}{text}",text.len()));}
+            out.push_str(expr);
+            out
+          }
+        };
+        crate::observe::record(10,&args,&fields,&answer);
+        result"""
+    else:
+        prefix=s[:s.index('// A sibling push')]
+        call="""if code==3 && arms.len()==1 {
+          key_value=key(&scope.with(Some(item.into()),index.map(str::to_owned),false).in_region(id as u32))?;
+        }"""
+        end="""let data=crate::shapes_bridge::emit(10,&args,&fields);
+        match data.as_bytes()[0] {
+            b'E'=>return Err(data[1..].into()),
+            b'S'=>{census.route_selectors.insert((subject.to_owned(),format!("j{start}")),route.unwrap().to_owned());},
+            b'W'=>census.list_windows.include_lazy(lazy.unwrap()),
+            b'N'=>(),
+            _=>unreachable!()
+        }
+        let mut rest=&data[2..];
+        for _ in 0..data.as_bytes()[1]-b'0' {
+            let len=rest[..10].parse::<usize>().unwrap();
+            census.view_functions.bodies.push(rest[10..10+len].to_owned());
+            rest=&rest[10+len..];
+        }
+        Ok(rest.into())"""
+    path.write_text(prefix+'\n'+sig+'\n'+body.replace('// OBSERVE',call).replace('// RESULT',end)+'}\n')
+
+def edges(work,run):
+    rust=Path(os.environ['RUST_TREE'])/'web/src'
+    for file in ['edges.rs','observe.rs']:
+        shutil.copy(Path('oracle')/file,work)
+    shutil.copy(rust/'view-arms.rs',work)
+    arms(work,True)
+    code=(rust/'component_factories.rs').read_text()
+    body=code[code.index('match printer {'):code.index(';\n    Ok(Some(expr))')]
+    (work/'style.rs').write_text(body)
+    slot=code[code.index('if has_slot {\n        let slot_expr'):code.index('\n}',code.index('let slot_expr'))]
+    (work/'slot.rs').write_text('{'+slot+'}')
+    curry=code[code.index('let remaining ='):code.index('let mut curried_vals')]
+    curry+=code[code.index('let mut inner ='):code.index('\n}',code.index('let mut inner ='))]
+    (work/'curry.rs').write_text('{'+curry+'}')
+    run('rustc','--edition=2021','-O',work/'edges.rs','-o',work/'edges')
+    trace=work/'extra.tsv'
+    trace.write_text('')
+    run(work/'edges',env=dict(os.environ,WEB_SHAPES_TRACE=str(trace)))
+    return ''.join(s+'\n' for s in sorted(set(line.split('\t',1)[1] for line in trace.read_text().splitlines())))

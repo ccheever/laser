@@ -1,31 +1,36 @@
 # Session lead report
 
 The writer plan and frozen interface cover 109 files and 46,576 lines.
-The lead owns checks and sources. The other 16 groups remain ready
-for their writers. No other session group directory was present at
-the merge of 3b5476346. The adjacent api, host, ios and verify crates
-have separate writer assignments.
+The lead owns checks, sources and editing. At coordinator tip 49a000de2, archive
+and waits have K implementations. Carriers has an interface and no
+executable slice yet. Twelve groups have no published directory.
+The adjacent api, host, ios, verify and web crates are separate assignments.
 
 | Rung | Files | Rust lines | Scope |
 |---|---:|---:|---|
-| 0 | 103 | 45,034 | Open groups and two engine style tests |
-| 1 | 0 | 0 | No build-only rows |
-| 2 | 6 | 1,542 | Four partial sources and two replayed tests |
+| 0 | 101 | 43,872 | Unported files, including two engine style tests |
+| 1 | 1 | 182 | Partial presentation check in waits |
+| 2 | 7 | 2,522 | Five partial sources and two replayed tests |
 | 3 or 4 | 0 | 0 | Full integration is blocked |
 
-The rows are in checks/coverage.csv and sources/coverage.csv. GROUPS.tsv is the
-writer inventory. The root check audits the partition and calls the
-group checks in dependency order. Its summary is evidence.json. The
-commands, pins, counts and failure output are in checks/evidence.json
-and sources/evidence.json.
+Each writer has one coverage.csv. GROUPS.tsv is the writer inventory.
+The root checks audit the partition, join the K implementations and
+run the group checks in dependency order. See evidence.json for the
+aggregate, joined.json for the build and suite.json for the joined
+replay. checks/evidence.json retains unfiltered Cargo failure output.
 
 ## Results
 
 * The inventory check accounted for each Rust file exactly once.
   Compiler 9d7587d8 passed the 49 cross-file record calls on all
   three native test arms, wasm32 and through generated Rust bindings.
-  The joined library had 442 Lean approvals and 409 residual sites
+  The joined library had 681 Lean approvals and 624 residual sites
   per target.
+* The joined suite passed 626 cases per target on native O3,
+  ASan/UBSan, Pilot and wasm32. This includes 75 archive cases and
+  18 waits cases. The archive and waits reports reproduced byte for
+  byte in scratch. Archive rejected all ten seeds. Waits only
+  claims the presentation slice at rung 1.
 * For checks, native64 and wasm32 each had 247 Lean approvals and 252 residual sites.
   All 283 tests passed on native O3, ASan/UBSan, Pilot and wasm32 via Node.
   There were 273 regenerated Rust vectors and ten private checks.
@@ -49,7 +54,7 @@ and sources/evidence.json.
 * The range workload gave medians of 40.03 ms for Rust and 87.70 ms
   for K. Each peaked at 1.5 MiB. See sources/bench.json.
 * The last repository gate passed 22 cap tests, issue formatting
-  and 1,840 references with zero errors or unchecked items.
+  and 1,889 references with zero errors or unchecked items.
 
 ## Open integration gate
 

@@ -1,0 +1,757 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "nan_comparison": "class",
+  "libm": "0.2.16",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "sha256": "1f63e65929dc39ae0f4776334a587e9a04ad13443357402ee2683b8a4e634088",
+  "rung1": {
+    "commands": [
+      "$LASER verify $WORK/scalar.lsrk --target=native64 --lean --json",
+      "$LASER verify $WORK/scalar.lsrk --target=wasm32 --lean --json",
+      "$LASER build $WORK/scalar.lsrk --release --lean --emit-abi $WORK",
+      "$LASER build $WORK/scalar.lsrk --release --lean --target=wasm32 -o $WORK/scalar.wasm",
+      "clang -ffp-contract=off -fno-fast-math -O3 -c $WORK/scalar.c -o $WORK/scalar.o",
+      "ar rcs $WORK/libscalar.a $WORK/scalar.o",
+      "cargo rustc --manifest-path oracle/Cargo.toml --release --offline --locked -- -L$WORK -lstatic=scalar"
+    ],
+    "native64": {
+      "approved": 226,
+      "residual": 123
+    },
+    "wasm32": {
+      "approved": 226,
+      "residual": 123
+    }
+  },
+  "harvest": {
+    "tests": 115,
+    "calls": 5199,
+    "commands": [
+      "cargo metadata --format-version=1 --manifest-path oracle/Cargo.toml --offline --locked",
+      "cargo generate-lockfile --manifest-path $WORK/capture/Cargo.toml --offline",
+      "cargo test --manifest-path $WORK/capture/Cargo.toml --offline --locked --lib -- --nocapture --test-threads=1"
+    ]
+  },
+  "rung2": {
+    "commands": [
+      "$WORK/driver sqrt-all sqrtf",
+      "$WORK/driver vectors hypot",
+      "$WORK/driver vectors hypotf",
+      "$WORK/driver vectors sqrt",
+      "$WORK/driver vectors sqrtf",
+      "$WORK/driver vectors cbrt",
+      "$WORK/driver vectors cbrtf",
+      "$WORK/driver vectors fma",
+      "$WORK/driver vectors fmaf",
+      "$WORK/driver vectors fabs",
+      "$WORK/driver vectors fabsf",
+      "$WORK/driver vectors copysign",
+      "$WORK/driver vectors copysignf",
+      "$LASER test $WORK/cases_0.lsrk",
+      "$LASER build $WORK/cases_0.lsrk --target=wasm32 --release --lean -o $WORK/cases.wasm",
+      "node oracle/wasm.js $WORK/cases.wasm 47",
+      "$LASER test $WORK/mutants_0.lsrk",
+      "$WORK/driver vectors trunc",
+      "$WORK/driver vectors truncf",
+      "$WORK/driver vectors floor",
+      "$WORK/driver vectors floorf",
+      "$WORK/driver vectors ceil",
+      "$WORK/driver vectors ceilf",
+      "$WORK/driver vectors round",
+      "$WORK/driver vectors roundf",
+      "$WORK/driver vectors roundeven",
+      "$WORK/driver vectors roundevenf",
+      "$WORK/driver vectors fmod",
+      "$WORK/driver vectors fmodf",
+      "$LASER test $WORK/cases_12.lsrk",
+      "$LASER build $WORK/cases_12.lsrk --target=wasm32 --release --lean -o $WORK/cases.wasm",
+      "node oracle/wasm.js $WORK/cases.wasm 55",
+      "$LASER test $WORK/mutants_12.lsrk",
+      "$WORK/driver vectors exp",
+      "$WORK/driver vectors expf",
+      "$WORK/driver vectors expm1",
+      "$WORK/driver vectors expm1f",
+      "$WORK/driver vectors exp2",
+      "$WORK/driver vectors exp2f",
+      "$WORK/driver vectors log",
+      "$WORK/driver vectors logf",
+      "$WORK/driver vectors log1p",
+      "$WORK/driver vectors log1pf",
+      "$WORK/driver vectors log2",
+      "$WORK/driver vectors log2f",
+      "$LASER test $WORK/cases_24.lsrk",
+      "$LASER build $WORK/cases_24.lsrk --target=wasm32 --release --lean -o $WORK/cases.wasm",
+      "node oracle/wasm.js $WORK/cases.wasm 58",
+      "$LASER test $WORK/mutants_24.lsrk",
+      "$WORK/driver vectors log10",
+      "$WORK/driver vectors log10f",
+      "$WORK/driver vectors pow",
+      "$WORK/driver vectors powf",
+      "$WORK/driver vectors sin",
+      "$WORK/driver vectors sinf",
+      "$WORK/driver vectors cos",
+      "$WORK/driver vectors cosf",
+      "$WORK/driver vectors sincos",
+      "$WORK/driver vectors sincosf",
+      "$WORK/driver vectors tan",
+      "$WORK/driver vectors tanf",
+      "$LASER test $WORK/cases_36.lsrk",
+      "$LASER build $WORK/cases_36.lsrk --target=wasm32 --release --lean -o $WORK/cases.wasm",
+      "node oracle/wasm.js $WORK/cases.wasm 72",
+      "$LASER test $WORK/mutants_36.lsrk",
+      "$WORK/driver vectors asin",
+      "$WORK/driver vectors asinf",
+      "$WORK/driver vectors acos",
+      "$WORK/driver vectors acosf",
+      "$WORK/driver vectors atan",
+      "$WORK/driver vectors atanf",
+      "$WORK/driver vectors atan2",
+      "$WORK/driver vectors atan2f",
+      "$WORK/driver vectors rem_euclid",
+      "$WORK/driver vectors rem_euclidf",
+      "$WORK/driver vectors fract",
+      "$WORK/driver vectors fractf",
+      "$LASER test $WORK/cases_48.lsrk",
+      "$LASER build $WORK/cases_48.lsrk --target=wasm32 --release --lean -o $WORK/cases.wasm",
+      "node oracle/wasm.js $WORK/cases.wasm 47",
+      "$LASER test $WORK/mutants_48.lsrk",
+      "$WORK/driver vectors signum",
+      "$WORK/driver vectors signumf",
+      "$WORK/driver vectors powi",
+      "$WORK/driver vectors powif",
+      "$WORK/driver vectors to_degrees",
+      "$WORK/driver vectors to_degreesf",
+      "$WORK/driver vectors to_radians",
+      "$WORK/driver vectors to_radiansf",
+      "$WORK/driver vectors fmin",
+      "$WORK/driver vectors fminf",
+      "$WORK/driver vectors fmax",
+      "$WORK/driver vectors fmaxf",
+      "$LASER test $WORK/cases_60.lsrk",
+      "$LASER build $WORK/cases_60.lsrk --target=wasm32 --release --lean -o $WORK/cases.wasm",
+      "node oracle/wasm.js $WORK/cases.wasm 42",
+      "$LASER test $WORK/mutants_60.lsrk",
+      "$WORK/driver vectors next_up",
+      "$WORK/driver vectors next_upf",
+      "$WORK/driver vectors next_down",
+      "$WORK/driver vectors next_downf",
+      "$LASER test $WORK/cases_72.lsrk",
+      "$LASER build $WORK/cases_72.lsrk --target=wasm32 --release --lean -o $WORK/cases.wasm",
+      "node oracle/wasm.js $WORK/cases.wasm 12",
+      "$LASER test $WORK/mutants_72.lsrk",
+      "python3 oracle/mutate.py",
+      "$LASER test $WORK/guards.lsrk",
+      "$LASER build $WORK/guards.lsrk --target=wasm32 --release --lean -o $WORK/guards.wasm",
+      "node oracle/wasm.js $WORK/guards.wasm 89 laser_test_probe_",
+      "$LASER test $WORK/m3.lsrk",
+      "$LASER test $WORK/m4.lsrk",
+      "$LASER test $WORK/m7.lsrk",
+      "$LASER test $WORK/m8.lsrk",
+      "$LASER test $WORK/m12.lsrk",
+      "$LASER test $WORK/m13b.lsrk"
+    ],
+    "hypot": {
+      "vectors": 431,
+      "tests": 4,
+      "mutation": "((ly+lx)+hy)+hx -> hy+hx",
+      "refused": true,
+      "wasm": true
+    },
+    "hypotf": {
+      "vectors": 395,
+      "tests": 4,
+      "mutation": "scale*f32_sqrt -> small*f32_sqrt",
+      "refused": true,
+      "wasm": true
+    },
+    "sqrt": {
+      "vectors": 322,
+      "tests": 3,
+      "mutation": "f64_sqrt(f64_from_bits(x)) -> f64_from_bits(x)",
+      "refused": true,
+      "wasm": true
+    },
+    "sqrtf": {
+      "vectors": 283,
+      "tests": 3,
+      "mutation": "f32_sqrt(f32_from_bits(x)) -> f32_from_bits(x)",
+      "refused": true,
+      "wasm": true,
+      "optimized_all_bits": 4294967296
+    },
+    "cbrt": {
+      "vectors": 352,
+      "tests": 3,
+      "mutation": "y1=y-dy -> y1=y+dy",
+      "refused": true,
+      "wasm": true
+    },
+    "cbrtf": {
+      "vectors": 282,
+      "tests": 3,
+      "mutation": "709958130 -> 719958130",
+      "refused": true,
+      "wasm": true
+    },
+    "fma": {
+      "vectors": 812,
+      "tests": 7,
+      "mutation": "p: 52,bias: 1023,mask: -> p: 52,bias: 1022,mask:",
+      "refused": true,
+      "wasm": true
+    },
+    "fmaf": {
+      "vectors": 772,
+      "tests": 7,
+      "mutation": "p: 23,bias: 127,mask: -> p: 23,bias: 126,mask:",
+      "refused": true,
+      "wasm": true
+    },
+    "fabs": {
+      "vectors": 337,
+      "tests": 3,
+      "mutation": "return x&0x7fffffffffffffff -> return x",
+      "refused": true,
+      "wasm": true
+    },
+    "fabsf": {
+      "vectors": 283,
+      "tests": 3,
+      "mutation": "return x&0x7fffffff -> return x",
+      "refused": true,
+      "wasm": true
+    },
+    "copysign": {
+      "vectors": 396,
+      "tests": 4,
+      "mutation": "return (x&0x7fffffffffffffff)|(y&0x8000000000000000) -> return x",
+      "refused": true,
+      "wasm": true
+    },
+    "copysignf": {
+      "vectors": 360,
+      "tests": 3,
+      "mutation": "return (x&0x7fffffff)|(y&0x80000000) -> return x",
+      "refused": true,
+      "wasm": true
+    },
+    "trunc": {
+      "vectors": 622,
+      "tests": 5,
+      "mutation": "p: 52,bias: 1023,mode: 0,sign: 0x8000000000000000 -> p: 52,bias: 1023,mode: 1,sign: 0x8000000000000000",
+      "refused": true,
+      "wasm": true
+    },
+    "truncf": {
+      "vectors": 408,
+      "tests": 4,
+      "mutation": "p: 23,bias: 127,mode: 0,sign: 0x80000000 -> p: 23,bias: 127,mode: 1,sign: 0x80000000",
+      "refused": true,
+      "wasm": true
+    },
+    "floor": {
+      "vectors": 624,
+      "tests": 5,
+      "mutation": "p: 52,bias: 1023,mode: 1,sign: 0x8000000000000000 -> p: 52,bias: 1023,mode: 2,sign: 0x8000000000000000",
+      "refused": true,
+      "wasm": true
+    },
+    "floorf": {
+      "vectors": 408,
+      "tests": 4,
+      "mutation": "p: 23,bias: 127,mode: 1,sign: 0x80000000 -> p: 23,bias: 127,mode: 2,sign: 0x80000000",
+      "refused": true,
+      "wasm": true
+    },
+    "ceil": {
+      "vectors": 622,
+      "tests": 5,
+      "mutation": "p: 52,bias: 1023,mode: 2,sign: 0x8000000000000000 -> p: 52,bias: 1023,mode: 3,sign: 0x8000000000000000",
+      "refused": true,
+      "wasm": true
+    },
+    "ceilf": {
+      "vectors": 408,
+      "tests": 4,
+      "mutation": "p: 23,bias: 127,mode: 2,sign: 0x80000000 -> p: 23,bias: 127,mode: 3,sign: 0x80000000",
+      "refused": true,
+      "wasm": true
+    },
+    "round": {
+      "vectors": 622,
+      "tests": 5,
+      "mutation": "p: 52,bias: 1023,mode: 3,sign: 0x8000000000000000 -> p: 52,bias: 1023,mode: 4,sign: 0x8000000000000000",
+      "refused": true,
+      "wasm": true
+    },
+    "roundf": {
+      "vectors": 408,
+      "tests": 4,
+      "mutation": "p: 23,bias: 127,mode: 3,sign: 0x80000000 -> p: 23,bias: 127,mode: 4,sign: 0x80000000",
+      "refused": true,
+      "wasm": true
+    },
+    "roundeven": {
+      "vectors": 622,
+      "tests": 5,
+      "mutation": "p: 52,bias: 1023,mode: 4,sign: 0x8000000000000000 -> p: 52,bias: 1023,mode: 0,sign: 0x8000000000000000",
+      "refused": true,
+      "wasm": true
+    },
+    "roundevenf": {
+      "vectors": 408,
+      "tests": 4,
+      "mutation": "p: 23,bias: 127,mode: 4,sign: 0x80000000 -> p: 23,bias: 127,mode: 0,sign: 0x80000000",
+      "refused": true,
+      "wasm": true
+    },
+    "fmod": {
+      "vectors": 561,
+      "tests": 5,
+      "mutation": "base_m_mod(a: as_u64(a),b: as_u64(b),p: 52) -> as_u64(0)",
+      "refused": true,
+      "wasm": true
+    },
+    "fmodf": {
+      "vectors": 528,
+      "tests": 5,
+      "mutation": "base_m_mod(a: as_u64(a),b: as_u64(b),p: 23) -> as_u64(0)",
+      "refused": true,
+      "wasm": true
+    },
+    "exp": {
+      "vectors": 560,
+      "tests": 5,
+      "mutation": "base_m_math_exp(f64_from_bits(x)) -> f64_from_bits(x)",
+      "refused": true,
+      "wasm": true
+    },
+    "expf": {
+      "vectors": 472,
+      "tests": 4,
+      "mutation": "base_m_f_exp(f32_from_bits(x)) -> f32_from_bits(x)",
+      "refused": true,
+      "wasm": true
+    },
+    "expm1": {
+      "vectors": 560,
+      "tests": 5,
+      "mutation": "base_m_math_expm1(f64_from_bits(x)) -> base_m_math_exp(f64_from_bits(x))",
+      "refused": true,
+      "wasm": true
+    },
+    "expm1f": {
+      "vectors": 472,
+      "tests": 4,
+      "mutation": "base_m_f_expm1(f32_from_bits(x)) -> base_m_f_exp(f32_from_bits(x))",
+      "refused": true,
+      "wasm": true
+    },
+    "exp2": {
+      "vectors": 2020,
+      "tests": 16,
+      "mutation": "let at=(i&255)<<1 -> let at=(i&127)<<1",
+      "refused": true,
+      "wasm": true
+    },
+    "exp2f": {
+      "vectors": 534,
+      "tests": 5,
+      "mutation": "base_m_exp2f_entry(i&15) -> base_m_exp2f_entry(i&7)",
+      "refused": true,
+      "wasm": true
+    },
+    "log": {
+      "vectors": 366,
+      "tests": 3,
+      "mutation": "mode: 0 -> mode: 2",
+      "refused": true,
+      "wasm": true
+    },
+    "logf": {
+      "vectors": 306,
+      "tests": 3,
+      "mutation": "mode: 0 -> mode: 2",
+      "refused": true,
+      "wasm": true
+    },
+    "log1p": {
+      "vectors": 386,
+      "tests": 4,
+      "mutation": "mode: 1 -> mode: 0",
+      "refused": true,
+      "wasm": true
+    },
+    "log1pf": {
+      "vectors": 325,
+      "tests": 3,
+      "mutation": "mode: 1 -> mode: 0",
+      "refused": true,
+      "wasm": true
+    },
+    "log2": {
+      "vectors": 366,
+      "tests": 3,
+      "mutation": "mode: 2 -> mode: 10",
+      "refused": true,
+      "wasm": true
+    },
+    "log2f": {
+      "vectors": 306,
+      "tests": 3,
+      "mutation": "mode: 2 -> mode: 10",
+      "refused": true,
+      "wasm": true
+    },
+    "log10": {
+      "vectors": 366,
+      "tests": 3,
+      "mutation": "mode: 10 -> mode: 0",
+      "refused": true,
+      "wasm": true
+    },
+    "log10f": {
+      "vectors": 306,
+      "tests": 3,
+      "mutation": "mode: 10 -> mode: 0",
+      "refused": true,
+      "wasm": true
+    },
+    "pow": {
+      "vectors": 2440,
+      "tests": 20,
+      "mutation": "y: f64_from_bits(y) -> y: f64_from_bits(x)",
+      "refused": true,
+      "wasm": true
+    },
+    "powf": {
+      "vectors": 1168,
+      "tests": 10,
+      "mutation": "y: f32_from_bits(y) -> y: f32_from_bits(x)",
+      "refused": true,
+      "wasm": true
+    },
+    "sin": {
+      "vectors": 533,
+      "tests": 5,
+      "mutation": "return f64_to_bits(pair.y) -> return f64_to_bits(pair.x)",
+      "refused": true,
+      "wasm": true
+    },
+    "sinf": {
+      "vectors": 359,
+      "tests": 3,
+      "mutation": "return f32_to_bits(pair.sine) -> return f32_to_bits(pair.cosine)",
+      "refused": true,
+      "wasm": true
+    },
+    "cos": {
+      "vectors": 533,
+      "tests": 5,
+      "mutation": "return f64_to_bits(pair.x) -> return f64_to_bits(pair.y)",
+      "refused": true,
+      "wasm": true
+    },
+    "cosf": {
+      "vectors": 360,
+      "tests": 3,
+      "mutation": "return f32_to_bits(pair.cosine) -> return f32_to_bits(pair.sine)",
+      "refused": true,
+      "wasm": true
+    },
+    "sincos": {
+      "vectors": 866,
+      "tests": 7,
+      "mutation": "if cosine: -> if not cosine:",
+      "refused": true,
+      "wasm": true
+    },
+    "sincosf": {
+      "vectors": 562,
+      "tests": 5,
+      "mutation": "if cosine: -> if not cosine:",
+      "refused": true,
+      "wasm": true
+    },
+    "tan": {
+      "vectors": 533,
+      "tests": 5,
+      "mutation": "base_m_tan(f64_from_bits(x)) -> f64_from_bits(x)",
+      "refused": true,
+      "wasm": true
+    },
+    "tanf": {
+      "vectors": 358,
+      "tests": 3,
+      "mutation": "base_m_f_tan(f32_from_bits(x)) -> f32_from_bits(x)",
+      "refused": true,
+      "wasm": true
+    },
+    "asin": {
+      "vectors": 392,
+      "tests": 4,
+      "mutation": "cosine: false -> cosine: true",
+      "refused": true,
+      "wasm": true
+    },
+    "asinf": {
+      "vectors": 330,
+      "tests": 3,
+      "mutation": "base_m_f_asin -> base_m_f_acos",
+      "refused": true,
+      "wasm": true
+    },
+    "acos": {
+      "vectors": 392,
+      "tests": 4,
+      "mutation": "cosine: true -> cosine: false",
+      "refused": true,
+      "wasm": true
+    },
+    "acosf": {
+      "vectors": 330,
+      "tests": 3,
+      "mutation": "base_m_f_acos -> base_m_f_asin",
+      "refused": true,
+      "wasm": true
+    },
+    "atan": {
+      "vectors": 392,
+      "tests": 4,
+      "mutation": "x&0x8000000000000000 -> x&0",
+      "refused": true,
+      "wasm": true
+    },
+    "atanf": {
+      "vectors": 330,
+      "tests": 3,
+      "mutation": "base_m_f_atan(f32_from_bits(x)) -> f32_from_bits(x)",
+      "refused": true,
+      "wasm": true
+    },
+    "atan2": {
+      "vectors": 595,
+      "tests": 5,
+      "mutation": "y: f64_from_bits(y) -> y: f64_from_bits(x)",
+      "refused": true,
+      "wasm": true
+    },
+    "atan2f": {
+      "vectors": 563,
+      "tests": 5,
+      "mutation": "y: f32_from_bits(y) -> y: f32_from_bits(x)",
+      "refused": true,
+      "wasm": true
+    },
+    "rem_euclid": {
+      "vectors": 560,
+      "tests": 5,
+      "mutation": "let bits=base_fmod(x:,y:) -> let bits=x",
+      "refused": true,
+      "wasm": true
+    },
+    "rem_euclidf": {
+      "vectors": 528,
+      "tests": 5,
+      "mutation": "let bits=base_fmodf(x:,y:) -> let bits=x",
+      "refused": true,
+      "wasm": true
+    },
+    "fract": {
+      "vectors": 322,
+      "tests": 3,
+      "mutation": "f64_from_bits(base_trunc(x)) -> f64_from_bits(x)",
+      "refused": true,
+      "wasm": true
+    },
+    "fractf": {
+      "vectors": 282,
+      "tests": 3,
+      "mutation": "f32_from_bits(base_truncf(x)) -> f32_from_bits(x)",
+      "refused": true,
+      "wasm": true
+    },
+    "signum": {
+      "vectors": 322,
+      "tests": 3,
+      "mutation": "return (x&0x8000000000000000)|0x3ff0000000000000 -> return 0x3ff0000000000000",
+      "refused": true,
+      "wasm": true
+    },
+    "signumf": {
+      "vectors": 282,
+      "tests": 3,
+      "mutation": "return (x&0x80000000)|0x3f800000 -> return 0x3f800000",
+      "refused": true,
+      "wasm": true
+    },
+    "powi": {
+      "vectors": 396,
+      "tests": 4,
+      "mutation": "if n==0: return 0x3ff0000000000000 -> if n==0: return 0",
+      "refused": true,
+      "wasm": true
+    },
+    "powif": {
+      "vectors": 397,
+      "tests": 4,
+      "mutation": "if n==0: return 0x3f800000 -> if n==0: return 0",
+      "refused": true,
+      "wasm": true
+    },
+    "to_degrees": {
+      "vectors": 322,
+      "tests": 3,
+      "mutation": "scale: f64=57.29577951308232 -> scale: f64=57.3",
+      "refused": true,
+      "wasm": true
+    },
+    "to_degreesf": {
+      "vectors": 282,
+      "tests": 3,
+      "mutation": "scale: f32=57.29577951308232 -> scale: f32=57.3",
+      "refused": true,
+      "wasm": true
+    },
+    "to_radians": {
+      "vectors": 322,
+      "tests": 3,
+      "mutation": "scale: f64=0.017453292519943295 -> scale: f64=0.017",
+      "refused": true,
+      "wasm": true
+    },
+    "to_radiansf": {
+      "vectors": 282,
+      "tests": 3,
+      "mutation": "scale: f32=0.017453292519943295 -> scale: f32=0.017",
+      "refused": true,
+      "wasm": true
+    },
+    "fmin": {
+      "vectors": 424,
+      "tests": 4,
+      "mutation": "<f64_from_bits(y) -> >f64_from_bits(y)",
+      "refused": true,
+      "wasm": true
+    },
+    "fminf": {
+      "vectors": 392,
+      "tests": 4,
+      "mutation": "<f32_from_bits(y) -> >f32_from_bits(y)",
+      "refused": true,
+      "wasm": true
+    },
+    "fmax": {
+      "vectors": 424,
+      "tests": 4,
+      "mutation": "<f64_from_bits(y) -> >f64_from_bits(y)",
+      "refused": true,
+      "wasm": true
+    },
+    "fmaxf": {
+      "vectors": 392,
+      "tests": 4,
+      "mutation": "<f32_from_bits(y) -> >f32_from_bits(y)",
+      "refused": true,
+      "wasm": true
+    },
+    "next_up": {
+      "vectors": 322,
+      "tests": 3,
+      "mutation": "if a==0: return 0x1 -> if a==0: return 0",
+      "refused": true,
+      "wasm": true
+    },
+    "next_upf": {
+      "vectors": 282,
+      "tests": 3,
+      "mutation": "if a==0: return 0x1 -> if a==0: return 0",
+      "refused": true,
+      "wasm": true
+    },
+    "next_down": {
+      "vectors": 322,
+      "tests": 3,
+      "mutation": "if a==0: return 0x8000000000000001 -> if a==0: return 0",
+      "refused": true,
+      "wasm": true
+    },
+    "next_downf": {
+      "vectors": 282,
+      "tests": 3,
+      "mutation": "if a==0: return 0x80000001 -> if a==0: return 0",
+      "refused": true,
+      "wasm": true
+    }
+  },
+  "frozen_vectors": 56657,
+  "guards": {
+    "tests": 89,
+    "wasm": true
+  },
+  "audit_mutations": [
+    {
+      "id": "m3",
+      "test": "test_base_atan2f_256"
+    },
+    {
+      "id": "m4",
+      "test": "test_base_sinf_256"
+    },
+    {
+      "id": "m7",
+      "test": "test_base_tan_256"
+    },
+    {
+      "id": "m8",
+      "test": "test_base_sin_256"
+    },
+    {
+      "id": "m12",
+      "test": "test_base_log1p_256"
+    },
+    {
+      "id": "m13b",
+      "test": "test_base_tanf_256"
+    }
+  ],
+  "rung3": {
+    "commands": [
+      "cargo metadata --format-version=1 --manifest-path oracle/Cargo.toml --offline --locked",
+      "cargo generate-lockfile --manifest-path $WORK/adapter/Cargo.toml --offline",
+      "cargo test --manifest-path $WORK/adapter/Cargo.toml --offline --locked --lib -- --nocapture --test-threads=1",
+      "cargo test --manifest-path $WORK/adapter/Cargo.toml --offline --locked --doc",
+      "cargo test --manifest-path $WORK/adapter/Cargo.toml --offline --locked --test public",
+      "cargo generate-lockfile --offline --manifest-path $WORK/dependent/Cargo.toml",
+      "cargo test --manifest-path $WORK/dependent/Cargo.toml --offline --locked -p exact-color",
+      "cargo generate-lockfile --offline --manifest-path $WORK/game/Cargo.toml",
+      "cargo test --manifest-path $WORK/game/Cargo.toml --offline --locked -p exact-game-math",
+      "cargo test --manifest-path $WORK/game/Cargo.toml --offline --locked --release -p exact-game-math --test bits -- --ignored --exact sqrt_all_bit_patterns"
+    ],
+    "libm": 115,
+    "libm_doctests": 1,
+    "exact_color": 22,
+    "exact_game_math": 18,
+    "game_sqrt_patterns": 4294967296,
+    "public_adapter": {
+      "entries": 60,
+      "calls": 48003
+    }
+  },
+  "published_sha256": {
+    "binary.lsrk": "bd91c260bb30e0abb27e8a892a40cfa0931a762e3779b4b9ef7a593418ed6144",
+    "cube.lsrk": "b0dcd6984cf9c8d6a96d9b22198a676ba76404f12b74de3ed4a693b36986693c",
+    "elementary.lsrk": "aa93d28e55523a3a98f04075c9ffcc24d0afdfced6d662c9d7de9b2bf6cfbce7",
+    "fused.lsrk": "ac45d59cd5a49d1d02407f7f9c7d0b43be79c4203c8a1d91100c59a6c2f335de",
+    "integral.lsrk": "7ccb5fd3de2311315ced634a72fb13065927b571d2387c868ba661c5d41a8caa",
+    "logarithm.lsrk": "e10efc62537b4dcd1dcff75daba64ef7c7e5b83f3bcff8fbae207a8031436df0",
+    "power.lsrk": "7e96842d2aa9c56f4d76c47fcfb5cfa3dd773a37283bebbd60345f846441af41",
+    "remainder.lsrk": "ca7e19ee403f832959c0e69dd432005350dd345b96b8745080f66a9565c45e6f",
+    "roots.lsrk": "33f15f4b17fc806176494a2dc40c905723da370db325e027439c548f43a42876",
+    "selection.lsrk": "21a0ae04f7717453bbeda9fcfb419152a50a994d80298061fd8445eb15e43b72",
+    "single.lsrk": "0a2e65368135a83af9c547987be6bc90761ee61eac42ba2bb647ac5bac477a9a",
+    "trig.lsrk": "0be6a8e77d534166b0d3e27d7a9d870d46d698223650bda6b66e6a350d446283"
+  }
+}

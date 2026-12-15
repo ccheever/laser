@@ -102,7 +102,8 @@ fn ce_math(edit f: CeFrame, id: u32, s: Slice[u8], b: u32, edit dst: Slice[u8]) 
 	if s[5]!=0: return CE_BAD
 	let raw=s.read_u64_le(6)
 	let x=f64_from_bits(raw)
-	if id==52 or id==53: return ce_num_out(edit dst:, bits: ce_trig(raw:, cosine: id==53))
+	if id==52: return ce_num_out(edit dst:, bits: base_sin(raw))
+	if id==53: return ce_num_out(edit dst:, bits: base_cos(raw))
 	if id==5 or id==46 or id==47: return ce_num_out(edit dst:, bits: ce_round_op(id:, raw:))
 	if id==6 or id==7:
 		if s[b]!=0: return CE_BAD
