@@ -1,9 +1,9 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/cli/src/component_costs.rs,97,src,untouched,0,,locations
-contract/cli/src/map.rs,1419,src,partial,2,digest.lsrk,Plan digest and revision label only
-contract/cli/src/map_tests.rs,367,test,untouched,0,,locations
-contract/cli/src/omitted_sites.rs,79,src,untouched,0,,locations
-contract/cli/src/selection_sites.rs,333,src,untouched,0,,locations
-contract/cli/src/style_sites.rs,98,src,untouched,0,,locations
-contract/cli/tests/it/source_locations.rs,487,test,untouched,0,,locations
-contract/cli/tests/it/source_map.rs,1479,test,untouched,0,,locations
+contract/cli/src/component_costs.rs,97,src,complete,1,map/component_costs.lsrk,K computes costs on loaned plan columns. Differential with mapped plans pending.
+contract/cli/src/map.rs,1419,src,partial,2,digest.lsrk map/revision.lsrk map/table.lsrk map/encode.lsrk map/component_costs.lsrk,Differential on digest revision and table reader. See NOTES for remaining Rust.
+contract/cli/src/map_tests.rs,367,test,partial,0,oracle/tables.rs,Public path inputs and seeded corruption. Awaiting integrated corpus.
+contract/cli/src/omitted_sites.rs,79,src,partial,1,queries/omitted_sites.lsrk,Provenance decision and count. Design parse and JSON outside.
+contract/cli/src/selection_sites.rs,333,src,partial,1,map/selection_sites.lsrk,Envelope and key iteration. Selection document remains Rust.
+contract/cli/src/style_sites.rs,98,src,partial,1,queries/style_sites.lsrk,Style rows and spans plus token DFS. Plan and Forma integration remains Rust.
+contract/cli/tests/it/source_locations.rs,487,test,untouched,0,,Compiler diagnostic tests require other groups.
+contract/cli/tests/it/source_map.rs,1479,test,partial,0,oracle/harvest.rs,Digest case only.

@@ -8,9 +8,16 @@
       {
         "command": "$LASER build loc.lsrk --release --lean --static-lib libloc.a --emit-abi abi",
         "exit": 0,
-        "approved": 153,
-        "total": 179,
-        "residual": 26
+        "approved": 629,
+        "total": 932,
+        "residual": 303
+      },
+      {
+        "command": "$LASER build loc.lsrk --release --lean --target=wasm32 --wasm-export laser_cli_plan_digest --wasm-export laser_cli_public_path --wasm-export laser_cli_contract_revision_label --wasm-export laser_cli_contract_revision --wasm-export laser_cli_source_map_read_development_table -o loc.wasm",
+        "exit": 0,
+        "approved": 629,
+        "total": 932,
+        "residual": 303
       }
     ],
     "2": [
@@ -23,13 +30,26 @@
         "exit": 0
       },
       {
+        "command": "rustc @$WORK/tables.args",
+        "exit": 0
+      },
+      {
         "command": "$WORK/harvest",
         "exit": 0
       },
       {
+        "command": "$WORK/tables",
+        "exit": 0
+      },
+      {
+        "command": "node $HERE/oracle/wasm.js $HERE/oracle/vectors.tsv",
+        "exit": 0,
+        "vectors": 119
+      },
+      {
         "command": "$LASER test cases.lsrk --json --pilot-fuel 200000000",
         "exit": 0,
-        "passed": 15,
+        "passed": 125,
         "failed": 0,
         "arms": [
           "native-o3",
@@ -41,7 +61,7 @@
       {
         "command": "$LASER test cases.lsrk --json --pilot-fuel 200000000",
         "exit": 1,
-        "passed": 0,
+        "passed": 110,
         "failed": 15,
         "arms": [
           "native-o3",
@@ -53,7 +73,91 @@
       {
         "command": "$LASER test cases.lsrk --json --pilot-fuel 200000000",
         "exit": 1,
-        "passed": 14,
+        "passed": 122,
+        "failed": 3,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "fuel_exhausted": 0
+      },
+      {
+        "command": "$LASER test cases.lsrk --json --pilot-fuel 200000000",
+        "exit": 1,
+        "passed": 124,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "fuel_exhausted": 0
+      },
+      {
+        "command": "$LASER test cases.lsrk --json --pilot-fuel 200000000",
+        "exit": 1,
+        "passed": 124,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "fuel_exhausted": 0
+      },
+      {
+        "command": "$LASER test cases.lsrk --json --pilot-fuel 200000000",
+        "exit": 1,
+        "passed": 124,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "fuel_exhausted": 0
+      },
+      {
+        "command": "$LASER test cases.lsrk --json --pilot-fuel 200000000",
+        "exit": 1,
+        "passed": 124,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "fuel_exhausted": 0
+      },
+      {
+        "command": "$LASER test cases.lsrk --json --pilot-fuel 200000000",
+        "exit": 1,
+        "passed": 124,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "fuel_exhausted": 0
+      },
+      {
+        "command": "$LASER test cases.lsrk --json --pilot-fuel 200000000",
+        "exit": 1,
+        "passed": 124,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "fuel_exhausted": 0
+      },
+      {
+        "command": "$LASER test cases.lsrk --json --pilot-fuel 200000000",
+        "exit": 1,
+        "passed": 124,
         "failed": 1,
         "arms": [
           "native-o3",
@@ -65,6 +169,6 @@
     ],
     "3": []
   },
-  "vectors": 15,
-  "mutations": 2
+  "vectors": 119,
+  "mutations": 9
 }

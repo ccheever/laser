@@ -28,6 +28,8 @@ def run(args, cwd=work, rung=2, fault=False):
         p.check_returncode()
     entry = dict(command=cmd,exit=p.returncode)
     info['rungs'][str(rung)].append(entry)
+    if m:=re.search(r'LEAN (\d+)/(\d+)',p.stdout):
+        entry.update(approved=int(m[1]),total=int(m[2]),residual=int(m[2])-int(m[1]))
     if 'CheckIr sites' in p.stdout:
         a,n,b = re.search(r'(\d+)/(\d+) CheckIr sites approved by Lean, (\d+) residual',p.stdout).groups()
         entry.update(approved=int(a),total=int(n),residual=int(b))
@@ -51,12 +53,20 @@ def literal(s):
     return 'b"'+''.join('\\x%02x'%b for b in bytes.fromhex(s))+'"'
 
 def replay(row):
-    kind,raw,expect = row.split('\t')
+    kind,raw,expect,*rest = row.split('\t')
+    if kind=='revision':
+        return f'cli_loc_revision_case(files: {literal(raw)},expected: {literal(expect)})'
+    if kind=='table':
+        return f'cli_loc_table_case(bytes: {literal(raw)},plan: {literal(expect)},status: {rest[0]},ids: {literal(rest[1])})'
+    if kind=='path':
+        return f'cli_public_path({literal(raw)})=={expect}'
     return 'cli_loc_'+kind+'_case('+('plan' if kind=='digest' else 'raw')+': '+literal(raw)+', expected: b"'+expect+'")'
 
 def join():
-    parts = [Path('vendor/base/digest.lsrk'),*sorted(here.glob('*.lsrk'))]
-    return '\n'.join(re.sub('^(  )+',lambda m:'\t'*(len(m[0])//2),f.read_text(),flags=re.M) for f in parts)+'\n'
+    parts = [Path('vendor/base/digest.lsrk'),*sorted(here.glob('*.lsrk')),*sorted(Path('map').glob('*.lsrk')),*sorted(Path('queries').glob('*.lsrk'))]
+    shutil.copyfile('vendor/base/text.lsrk',work/'text.lsrk')
+    imports='from "text.lsrk" import base_validate, base_compare, base_scalar, base_whitespace, base_alphanumeric\n'
+    return imports+'\n'.join(re.sub('^(  )+',lambda m:'\t'*(len(m[0])//2),f.read_text(),flags=re.M) for f in parts)+'\n'
 
 def test(source, fault=False):
     (work/'cases.lsrk').write_text(source)
@@ -73,14 +83,15 @@ if mode!=['replay']:
     files=[Path(f) for a in artifacts for f in a.get('filenames',[]) if f.endswith(('.rlib','.dylib','.so'))]
     libs={a['target']['name']:Path(f) for a in artifacts for f in a.get('filenames',[]) if f.endswith('.rlib')}
     compile_driver('harvest')
-    actual=run([work/'harvest'],rust)
+    compile_driver('tables',['--extern','sha2='+str(libs['sha2'])])
+    actual=run([work/'harvest'],rust)+run([work/'tables'],rust)
     (work/'vectors.tsv').write_text(actual)
     if mode==['capture']:
         vectors.write_text(actual)
     assert actual==vectors.read_text(), 'Rust vectors differ'
 source=join()
 rows=vectors.read_text().splitlines()
-cases=source+Path('oracle/replay.lsrk').read_text()+'\n'
+cases=source+'\n'.join(f.read_text() for f in sorted(Path('oracle').glob('*.lsrk')))+'\n'
 for i,row in enumerate(rows):
     cases+=f'pub fn test_cli_loc_{i}() -> bool:\n\treturn {replay(row)}\n'
 if mode==['replay']:
@@ -95,8 +106,16 @@ if mode==['bench']:
     Path('oracle/bench.csv').write_text(report)
     print(report)
     sys.exit()
+run([laser,'build','loc.lsrk','--release','--lean','--target=wasm32','--wasm-export','laser_cli_plan_digest','--wasm-export','laser_cli_public_path','--wasm-export','laser_cli_contract_revision_label','--wasm-export','laser_cli_contract_revision','--wasm-export','laser_cli_source_map_read_development_table','-o','loc.wasm'],rung=1)
+count=int(run(['node',here/'oracle/wasm.js',here/vectors]))
+assert count==len(rows)
+info['rungs']['2'][-1]['vectors']=count
 test(cases)
 faults=[('b>>4','b>>5'),('b"contract:"','b"contracT:"')]
+faults += [('if cmp==0: return -2','if cmp==0: return -1'), ('keys[mid]=start','keys[mid]=ix'),
+           ('pos>=stop','pos>stop'), ('text[p]==32','text[p]==9')]
+faults += [('if tag==1: kind=4','if tag==1: kind=3'),('if tokens[t]==app:', 'if tokens[t]!=app:'),
+           ('if seen.at(i)==code: return true','if seen.at(i)==code: return false')]
 for a,b in faults:
     assert source.count(a)==1
     test(cases.replace(a,b,1),True)

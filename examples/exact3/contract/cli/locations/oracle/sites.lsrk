@@ -1,0 +1,90 @@
+pub fn test_cli_loc_omitted() -> bool:
+	facets no_gc, fuel
+	var tokens: FixedArray[u32,12]=fixed_new()
+	var dials: FixedArray[u32,6]=fixed_new()
+	var dst: FixedArray[u32,2]=fixed_new()
+	let data=b"ink tone inherit"
+	for i in 0..<2:
+		let r=i*6
+		tokens[r]=i
+		tokens[r+2]=3
+		tokens[r+3]=3
+		tokens[r+4]=6
+	dials[0]=1
+	dials[1]=4
+	dials[2]=4
+	dials[3]=9
+	dials[4]=7
+	dials[5]=1
+	let empty=dials.as_slice().take(0)
+	if cli_omitted_site(row: 2,app: 1,name: b"ink",data:,emitted: empty,tokens: tokens.as_slice(),dials: dials.as_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	if dst[0]!=1 or dst[1]!=0: return false
+	if cli_omitted_site(row: 2,app: 3,name: b"ink",data:,emitted: empty,tokens: tokens.as_slice(),dials: dials.as_slice(),edit dst: dst.as_mut_slice())!=2: return false
+	tokens[11]=1
+	if cli_omitted_site(row: 2,app: 1,name: b"ink",data:,emitted: empty,tokens: tokens.as_slice(),dials: dials.as_slice(),edit dst: dst.as_mut_slice())!=3: return false
+	tokens[11]=0
+	if cli_omitted_site(row: 1,app: 1,name: b"ink",data:,emitted: dials.as_slice(),tokens: tokens.as_slice(),dials: dials.as_slice(),edit dst: dst.as_mut_slice())!=1: return false
+	return cli_source_map_omitted_style_record_count(counts: dials.as_slice())==26
+
+pub fn test_cli_loc_links() -> bool:
+	facets no_gc, fuel
+	var defs: FixedArray[u32,12]=fixed_new()
+	for i in 0..<3:
+		defs[i*4]=i
+		defs[i*4+1]=1
+		defs[i*4+3]=1
+	defs[2]=3
+	defs[3]=5
+	defs[6]=2
+	defs[10]=0
+	var dst: FixedArray[u32,3]=fixed_new()
+	let data=b"abcb,c,b"
+	if cli_token_links(data:,defs: defs.as_slice(),name: b"a",edit dst: dst.as_mut_slice())!=3: return false
+	if dst[0]!=0 or dst[1]!=1 or dst[2]!=2: return false
+	if cli_token_links(data:,defs: defs.as_slice(),name: b"d",edit dst: dst.as_mut_slice())!=0: return false
+	return cli_token_links(data:,defs: defs.as_slice(),name: b"a",edit dst: dst.as_mut_slice().take_mut(2))==-1
+
+pub fn test_cli_loc_styles() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u32,8]=fixed_new()
+	rows[0]=2
+	rows[1]=12
+	rows[2]=1
+	rows[3]=6
+	rows[4]=8
+	rows[5]=7
+	rows[6]=10
+	rows[7]=11
+	var dst: FixedArray[u64,8]=fixed_new()
+	if cli_style_sites(rows: rows.as_slice(),edit dst: dst.as_mut_slice())!=2: return false
+	if dst[0]!=4 or dst[1]!=8589934604 or dst[2]!=6 or dst[3]!=8: return false
+	if dst[4]!=7 or dst[5]!=dst[1] or dst[6]!=7 or dst[7]!=10: return false
+	rows[3]=CLI_LOC_NONE
+	if cli_style_sites(rows: rows.as_slice(),edit dst: dst.as_mut_slice())!=1: return false
+	return dst[0]==5 and dst[2]==7 and dst[3]==11
+
+pub fn test_cli_loc_costs() -> bool:
+	facets no_gc, fuel
+	var instances: FixedArray[u32,12]=fixed_new()
+	for i in 0..<4:
+		instances[3*i]=i
+		instances[3*i+1]=1
+	instances[2]=CLI_LOC_NONE
+	instances[8]=1
+	instances[11]=CLI_LOC_NONE
+	var nodes: FixedArray[u32,2]=fixed_new()
+	nodes[0]=2
+	nodes[1]=3
+	var dst: FixedArray[u64,12]=fixed_new()
+	if cli_source_map_component_costs(names: b"rxxa",instances: instances.as_slice(),nodes: nodes.as_slice(), edit dst: dst.as_mut_slice())!=2: return false
+	if dst[0]!=3 or dst[2]!=0 or dst[3]!=1 or dst[4]!=1 or dst[6]!=2 or dst[7]!=1: return false
+	let none=nodes.as_slice().take(0)
+	var codes: FixedArray[u64,2]=fixed_new()
+	codes[0]=8589934593
+	codes[1]=8589934593
+	let empty=codes.as_slice().take(0)
+	let n=cli_source_map_component_code_costs(names: b"rxxa",instances: instances.as_slice(),nodes: none,plan_nodes: empty,bindings: empty,handlers: empty,args: empty,surfaces: empty,surface_args: empty,looks: empty,slots: nodes.as_slice(),actions: none,derives: none,regions: none,inits: codes.as_slice(),bodies: empty,computed: empty,resources: empty,subjects: empty,pool: 9,edit dst: dst.as_mut_slice())
+	if n!=3: return false
+	if dst[0]!=0 or dst[2]!=1 or dst[3]!=7: return false
+	if dst[4]!=3 or dst[6]!=0 or dst[7]!=2: return false
+	return dst[8]==1 and dst[10]==2 and dst[11]==2
