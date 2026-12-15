@@ -1,3 +1,15 @@
+fn cp_display_private(op: u32, a: Slice[u32], text: Slice[u8], result: u32, edit work: Slice[u32], edit dst: Slice[u8]) -> bool:
+	facets fuel
+	// Direct helper probes use their own capacities and comparison spans.
+	if op==300: return cp_display_append(edit dst: dst.take_mut(a[0]), pos: a[1], s: text)==result
+	if op==301: return cp_display_number(edit dst: dst.take_mut(a[0]), pos: a[1], x: a[2])==result
+	if op==302: return cp_display_flag(cp_display_equal(s: text, lo: a[0], hi: a[1], word: text.tail(a[2])))==result
+	if op==303: return cp_display_direct(expr: text, op: 2)==result
+	if op==306: return cp_display_selection(op: 28, a: a, text:)==result
+	if op==305: return cp_display_flag(cp_display_inputs(a: a, edit w: work))==result
+	if op==304: return cp_display_flag(cp_display_string(rows: a, pool: text, id: a[0], word: text))==result
+	return false
+
 // Oracle packets use little-endian word arrays followed by the borrowed pool.
 fn cp_display_case(packet: Slice[u8]) -> bool:
 	facets fuel
@@ -17,14 +29,7 @@ fn cp_display_case(packet: Slice[u8]) -> bool:
 	var room: u32=4096
 	var bytes: u32=1024
 	if op>=300 and op<400:
-		// Direct helper probes use their own capacities and comparison spans.
-		if op==300: return cp_display_append(edit dst: dst.as_mut_slice().take_mut(a[0]), pos: a[1], s: text)==result
-		if op==301: return cp_display_number(edit dst: dst.as_mut_slice().take_mut(a[0]), pos: a[1], x: a[2])==result
-		if op==302: return cp_display_flag(cp_display_equal(s: text, lo: a[0], hi: a[1], word: text.tail(a[2])))==result
-		if op==303: return cp_display_direct(expr: text, op: 2)==result
-		if op==305: return cp_display_flag(cp_display_inputs(a: a.as_slice().take(n), edit w: work.as_mut_slice()))==result
-		if op==304: return cp_display_flag(cp_display_string(rows: a.as_slice().take(n), pool: text, id: a[0], word: text))==result
-		return false
+		return cp_display_private(op:, a: a.as_slice().take(n), text:, result:, edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())
 	if op>=100 and op<300:
 		room=0
 		bytes=1

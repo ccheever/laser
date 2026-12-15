@@ -238,3 +238,35 @@ def cases():
     pending.extend([0,0,0,35,1,1,10,0,0,35,0])
     yield case(410,pending,NONE-1,words=[12,0,0,0,2,0,0,0,0,0])
     yield case(10,pending,1,words=[0,0,0,0,2,0,0,0,0,0,2,0,1])
+    yield case(306,[0]*8)
+    yield case(23,[0]*8+[1,203,0,4],2,b'none')
+    yield case(23,[0]*8+[0,174,0,4],2,b'none')
+    yield case(20,[255,0,0,0,1,65535,0,0],0)
+    for kind,id,end in [(2,0,0),(1,65536,0),(1,1,1)]:
+        yield case(20,[0]*4+[kind,id,0,end])
+    for row in [[],[2],[1,3]]:
+        yield case(28,row)
+    yield case(60,[])
+    yield case(60,[NONE])
+    for ident in (34,35,36,48,60,61,62):
+        yield case(34,[1,ident],int(ident in (35,48,60,61)))
+    for raw in (b'\xffx',b'x\xff',b'\xc2\xa0'):
+        yield case(39,[1,1,1],NONE,raw)
+        yield case(59,[1,1,1,1,1],NONE,raw)
+    for bad in [[65536,0,0],[0,2,0],[0,0,1],[1,0]]:
+        yield case(39,bad)
+    for parent,kind in [(3,1),(2,0),(2,2)]:
+        yield case(40,[2,parent,kind,1,68,1,15,2],0)
+    # Only the slot needs space for this alternate. A final empty
+    # expression must not hide a missed retry while building readiness.
+    yield case(410,pending[:-3]+[1,0,0,39,0],NONE-1,words=[12,0,0,0,2,0,0,0,0,0])
+    grid=[1,65535,0,1,1,1,0,1,0,1]
+    yield case(42,grid,0)
+    yield case(42,grid[:-1])
+    for i in [0,1,3,4,5,7,9]:
+        yield case(42,grid[:i]+[grid[i]+1]+grid[i+1:])
+    for ids in [[],[0,5],[0,1,0,2,0,3,0]]:
+        yield case(43,ids)
+    yield case(444,[1,2,0,1,3,0],2,words=[2,0])
+    yield case(444,[1,2,0,1,1,1],2,words=[2,0])
+    yield case(444,[1,2,1,1,2,1],2,words=[2,1])
