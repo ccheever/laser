@@ -172,8 +172,40 @@ def cargo_tests(root,pkg,*flags):
     print(pkg,result,flush=True)
     return result
 
+def configure_vulkan():
+    # Use the caller's Vulkan installation first. On Linux without a loader,
+    # an already installed Playwright Chromium may provide software Vulkan.
+    if not sys.platform.startswith("linux"): return
+    selected=os.environ.get("SWIFTSHADER_DIR")
+    if selected:
+        directory=Path(selected).resolve()
+    else:
+        if os.environ.get("VK_DRIVER_FILES") or os.environ.get("VK_ICD_FILENAMES"): return
+        import ctypes
+        try:
+            ctypes.CDLL("libvulkan.so.1")
+            return
+        except OSError:
+            pass
+        cache=Path(os.environ.get("PLAYWRIGHT_BROWSERS_PATH",Path.home()/".cache/ms-playwright"))
+        versions=[p for p in cache.glob("chromium-*/chrome-linux*/vk_swiftshader_icd.json")
+                  if p.parents[1].name[9:].isdigit()]
+        if not versions: return
+        directory=max(versions,key=lambda p:int(p.parents[1].name[9:])).parent
+    manifest=directory/"vk_swiftshader_icd.json"
+    files=[manifest,directory/"libvulkan.so.1",directory/"libvk_swiftshader.so"]
+    info["software_vulkan"]={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in files}
+    os.environ["VK_DRIVER_FILES"]=os.environ["VK_ICD_FILENAMES"]=str(manifest)
+    os.environ["LD_LIBRARY_PATH"]=os.pathsep.join(filter(None,[str(directory),os.environ.get("LD_LIBRARY_PATH")]))
+    for key in ["XDG_CACHE_HOME","XDG_RUNTIME_DIR"]:
+        d=work/key
+        d.mkdir(mode=0o700)
+        os.environ[key]=str(d)
+
 def integrated():
+    configure_vulkan()
     info["stock"]=cargo_tests(game,package)
+    info["stock_dependent"]=cargo_tests(game,cfg["dependent"])
     if not Path("oracle/adapter/lib.rs").exists(): return
     root=work/"copy"
     root.mkdir()
