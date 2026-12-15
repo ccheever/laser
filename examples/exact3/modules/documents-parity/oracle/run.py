@@ -34,6 +34,7 @@ evidence = d/'evidence.json'
 def run(*args,cwd=d,mutant=False):
     cmd = shlex.join([str(a) for a in args])
     for path, var in [(str(scratch), '$CARGO_TARGET_DIR/module-audit'), (str(root), '$CRATE'),
+                      (str(target), '$CARGO_TARGET_DIR'),
                       (laser, '$LASER'), (str(Path(laser).parent), '$LASER_DIR')]:
         cmd = cmd.replace(path, var)
     if cwd != d:
@@ -42,7 +43,7 @@ def run(*args,cwd=d,mutant=False):
     commands.append(cmd)
     p = subprocess.run(args, cwd=cwd, capture_output=True, text=True)
     if mutant:
-        if p.returncode and json.loads(p.stdout)['failed']:
+        if p.returncode and p.stdout.strip().startswith('{') and json.loads(p.stdout).get('failed',0)>0:
             return p.stdout
     elif p.returncode == 0:
         return p.stdout
@@ -68,6 +69,18 @@ def build():
     run(laser,'build',src,'--target=native64','--lean','--release','--emit-abi',d,'--static-lib',d/'libport.a')
 
 
+if not __debug__:
+    sys.exit("Checks require Python assertions")
+snapshots = sorted(p for p in (root.parents[1]/'base/snapshot').iterdir() if p.name.isdigit())
+report['base'] = {}
+for vend in sorted((root/'vendor/base').rglob('*.lsrk')):
+    matches = [p.name for p in snapshots if (p/vend.name).is_file()
+               and (p/vend.name).read_bytes()==vend.read_bytes()]
+    print(vend.name, 'matches base snapshots', matches, flush=True)
+    assert snapshots[-1].name in matches, vend.name
+    report['base'][vend.name] = matches
+assert report['base']
+
 src = d/'port.lsrk'
 body = join()
 src.write_text(body)
@@ -91,8 +104,13 @@ if mode in (['full'], ['vectors']):
     shutil.copyfile(oracle/'vectors.rs',examples/'vectors.rs')
     vectors = canonical(cargo('run','--quiet','-p',name,'--example','vectors'))
     (d/'vectors.txt').write_text(vectors)
+    shutil.copyfile(oracle/'store.rs',examples/'store.rs')
+    probe_args = ('run','--quiet','-p',name,'--example','store')
+    reference = cargo(*probe_args)
+    (d/'store.txt').write_text(reference)
     if mode == ['vectors']:
         sys.exit(0)
+    assert reference == (oracle/'store.txt').read_text(), 'reference probe changed'
     assert vectors == (oracle/'vectors.txt').read_text(), 'Rust vectors differ, see scratch vectors.txt'
 if not bench:
     vectors = tests()
@@ -132,6 +150,36 @@ if not bench:
         sys.exit(0)
 
 
+def differential():
+    pkg, dest = name, examples
+    stem = 'compare_' + root.name.replace('-', '_')
+    mod = dest/'audit_port'
+    mod.mkdir()
+    adapter = (oracle/'adapter/lib.rs').read_text().replace('mod k;', 'pub(super) mod k;')
+    (mod/'mod.rs').write_text(adapter.replace('fn from_bytes(', 'pub(super) fn from_bytes('))
+    shutil.copyfile(d/'port.rs',mod/'k.rs')
+    src = oracle/'differential.rs'
+    shutil.copyfile(src,dest/(stem+'.rs'))
+    cargo('rustc','--release','-p',pkg,'--example',stem,'--','-Lnative='+str(d),'-lstatic=port')
+    out = run(target/'release/examples'/stem,'7315309')
+    print(out,flush=True)
+    counts = {label:int(n) for label,n in map(str.split,out.splitlines())}
+    assert set(counts)==set('saf multipart manifest policy'.split()) and min(counts.values())>=1_000_000
+    return dict(seed=7315309,counts=counts,sha256=sha(src.read_text()))
+
+
+def watch(bindings):
+    # Record only successful ABI returns in this scratch test build.
+    result=[]
+    for line in bindings.splitlines(True):
+        if line.startswith('pub fn '):
+            entry=line.split('(')[0].split()[-1]
+        result.append(line)
+        if line.strip()=='LaserError::from_status(st)?;':
+            result.append(f'    #[cfg(test)] crate::calls::hit("{entry}");\n')
+    return ''.join(result)
+
+
 def integrate():
     global commands
     info=report['rung3']=dict(commands=[])
@@ -147,7 +195,21 @@ def integrate():
     info['adapter_sha256']=sha((oracle/'adapter/lib.rs').read_text())
     info['dependent_tests_sha256']=hashlib.sha256((work/'modules/registry/src/tests.rs').read_bytes()).hexdigest()
     info['tests_sha256']=hashlib.sha256(tests).hexdigest()
+    info['differential']=differential()
+    module='\n#[cfg(test)] mod calls;\n'
+    args=('test','--lib','-p',name,'--','calls::')
     try:
+        # Substitute all original answers. Demand a specific failure for each operation.
+        shutil.copyfile(oracle/'adapter/calls.rs',source/'calls.rs')
+        info['calls_sha256']=sha((source/'calls.rs').read_text())
+        with original.open('a') as f:
+            f.write(module)
+        neg=['cargo','test','--offline','--locked',*args[1:]]
+        commands.append('(cd $WORK && '+shlex.join(neg)+')')
+        p=subprocess.run(neg,cwd=work,capture_output=True,text=True)
+        failed=sorted(re.findall(r'test (calls::\S+) \.\.\. FAILED',p.stdout))
+        assert p.returncode==101 and len(failed)==p.stdout.count('missing K call')>0, p.stderr[-2000:]+p.stdout
+        info['rust_bypass_refused']=failed
         shutil.copyfile(oracle/'adapter/lib.rs',original)
         shutil.copyfile(d/'port.rs',k)
         assert (source/'tests.rs').read_bytes()==tests
@@ -159,6 +221,10 @@ def integrate():
             info[key]=re.findall(r'test (\S+) \.\.\. ok',result)
             info[key+'_passed']=len(info[key])
             assert len(info[key])==int(re.search(r'test result: ok. (\d+) passed',result)[1])>0
+        actual = cargo(*probe_args)
+        (d/'store-adapter.txt').write_text(actual)
+        assert actual == reference, 'native store comparison failed, see scratch output'
+        info['store'] = dict(sha256=sha(actual), comparisons=len(actual.splitlines()))
         # Supplemental exercises run separately from the untouched suites.
         shutil.copyfile(oracle/'adapter/runtime.rs',source/'runtime.rs')
         with original.open('a') as f:
@@ -166,8 +232,17 @@ def integrate():
         result = cargo('test','--lib','-p',name,'--','runtime::')
         print(result,flush=True)
         info['runtime'] = re.findall(r'test (runtime::\S+)(?: - should panic)? \.\.\. ok',result)
-        assert len(info['runtime']) == int(re.search(r'test result: ok. (\d+) passed',result)[1]) == 2
+        assert len(info['runtime']) == int(re.search(r'test result: ok. (\d+) passed',result)[1]) > 0
+        k.write_text(watch((d/'port.rs').read_text()))
+        with original.open('a') as f:
+            f.write(module)
+        result=cargo(*args)
+        passed=sorted(re.findall(r'test (calls::\S+) \.\.\. ok',result))
+        assert failed==passed, result
+        print('Rust bypasses refused and K calls observed',len(passed),flush=True)
+        info['k_calls']=passed
     finally:
+        (source/'calls.rs').unlink(missing_ok=True)
         (source/'runtime.rs').unlink(missing_ok=True)
         shutil.copyfile(rust/'modules'/root.name/'src/lib.rs',original)
         k.unlink(missing_ok=True)

@@ -27,3 +27,5 @@ s[first]==48|s[first]==49
 high<56320|high<56319
 obj!=first|false
 index[a+1]<index[b+1]|index[a+1]>index[b+1]
+if j==DOC_BAD: return 0x400000000|if false: return 0x400000000
+if high>=56320 and high<=57343|if high>56320 and high<=57343
