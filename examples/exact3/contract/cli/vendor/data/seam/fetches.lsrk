@@ -31,3 +31,10 @@ pub fn seam_fetches_header(name,value: Slice[u8],flags: u32) -> u32:
 pub fn seam_fetches_scope(origin: Slice[u8],edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	return gr_format(edit dst:,p: 0,fmt: b"net.fetch $",a: origin,b: b"")
+
+// Search in declaration order, preserving the first matching name.
+// SEAM_NONE becomes the caller's "a declared source" panic at the Rust edge.
+@export_abi
+pub fn seam_fetches_declared(names: Slice[u8],ends: Slice[u32],source: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	return seam_fetch_template_argument(names:,ends:,name: source)
