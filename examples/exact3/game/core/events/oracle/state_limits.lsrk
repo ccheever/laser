@@ -1,0 +1,35 @@
+fn gc_events_fresh() -> GcInput:
+	return GcInput(used: 0, visits: 0, tick: 0, fold: false, fault: 0, args: 0)
+
+pub fn test_gc_events_state_full() -> bool:
+	var s=gc_events_fresh()
+	var a: FixedArray[u32, 5]=fixed_new()
+	var r=gc_events_start()
+	let src=b"\x01\x00\x00\x00P\x01\x00\x00\x00\x01\x00\x00\x00a\x00\x00\x00\x00"
+	if gc_events_held(src:, edit r:, edit rows: a.as_mut_slice(), edit state: s): return false
+	var t=gc_events_fresh()
+	t.fault=3
+	var b: FixedArray[u32, 10]=fixed_new()
+	return not gc_events_apply_action(src: b"\x01\x00\x00\x00b", edit rows: b.as_mut_slice(), edit state: t, tag: 0, pl: 0, p: 0)
+
+pub fn test_gc_events_state_order() -> bool:
+	let names=b"\x02\x00\x00\x00ab\x01\x00\x00\x00a"
+	if gc_events_names(src: names, a: 0, b: 6)!=2: return false
+	if gc_events_names(src: names, a: 6, b: 6)!=1: return false
+	let axis=gc_events_row(kind: 2, pl: 0, p: 0)
+	let action=gc_events_row(kind: 1, pl: 1, p: 0)
+	if gc_events_compare(src: names, a: axis, b: action)!=0: return false
+	if gc_events_compare(src: names, a: action, b: axis)!=2: return false
+	let a=gc_events_row(kind: GC_EVENTS_SLOT, pl: 0, p: 0)
+	let b=gc_events_row(kind: GC_EVENTS_SLOT, pl: 0, p: 4)
+	return gc_events_compare(src: b"\x01\x00\x00\x00\x00\x00\x00\x00abcdefghijkl\x00\x00\x00\x00\x01\x00\x00\x00", a:, b:)==0
+
+pub fn test_gc_events_state_slots() -> bool:
+	var s=gc_events_fresh()
+	var a: FixedArray[u32, 30]=fixed_new()
+	var r=gc_events_start()
+	let src=b"\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00P\x00\x00\x00\x0012345678901234567890\x00\x00\x00\x00\x00abcdefgh\x01\x00\x00\x00\x00abcd5678901234567890\x01\x00\x00\x00\x00"
+	if not gc_events_active(src:, edit r:, edit rows: a.as_mut_slice(), edit state: s): return false
+	if s.used!=5 or a[0]!=GC_EVENTS_SLOT: return false
+	if not gc_events_apply_pointer(src:, edit rows: a.as_mut_slice(), edit state: s, pl: 80, p: 51, slot: true): return false
+	return s.used==10 and a[2]==51 and a[5]==GC_EVENTS_CONTACT
