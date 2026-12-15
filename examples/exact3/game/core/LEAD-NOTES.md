@@ -544,3 +544,19 @@ and engine rung 3 claims appear in the individual ledger.
 Confirmed sole ownership of the five rows. The new float imports
 cover the two leaf records in Pose. Keep the containing GcPose
 joined while its fields are nested. The overlap check stays on.
+
+### reads
+
+The 11:38 combined run reached the compiler change mid-check.
+The 35 three-arm tests, 11 Wasm batches, 252 predicates, 90 edits,
+core (887 passed, 19 ignored) and Drift (16 passed) had finished.
+The stop was in the older reads/oracle/run.py at line 144.
+
+```text
+    assert compiler == pin('compiler', digest(laser))
+AssertionError
+```
+
+This process started at 2f0700f0 and finished under 9d7587d8.
+Keep the assertion. Regenerate on a single pin. No change to
+Reads behavior or shared types is warranted by this failure.
