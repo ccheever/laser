@@ -17,15 +17,18 @@ def assigned():
     plan = Path("PLAN.md").read_text()
     sections = [line.split(" | ") for line in plan.splitlines() if line.startswith("| ")][1:]
     assert len(sections)==len(groups)
+    sizes = {row["rust_path"]:int(row["rust_lines"]) for row in rows}
     names, paths = [], []
     for (label, files, _, _), row in zip(sections, groups):
         name = label[2:].split()[0]
-        assert name==row["group"] and name not in names
+        assert name==row["group"] and name not in names and re.fullmatch("[a-z0-9_]+", name)
+        assert row["ready"] in ("yes","no") and row["state"] in ("done","lead","open")
         assert row["needs"]=="-" or set(row["needs"].split(",")) <= set(names)
         names.append(name)
         listed = ["layout/block/"+("" if p.startswith(("tests/", "examples/")) else "src/")+p+".rs"
                   for p in files.split(", ")]
         assert listed == row["paths"].split(","), name
+        assert 800 <= sum(sizes[path] for path in listed) <= 6000, name
         paths.extend(listed)
     assert len(set(paths))==len(paths)==66
     assert sorted(paths)==sorted(row["rust_path"] for row in rows)
@@ -78,7 +81,7 @@ def combined(check_groups=False):
                 "vendor/text/engine/shared.lsrk", "vendor/text/engine/core/work.lsrk",
                 "vendor/text/engine/core/grapheme.lsrk", "shared.lsrk"]
     included, checked = {}, []
-    for name in groups:
+    for name in ["bands", *groups]:
         folder = Path(name)
         paths = production_paths(folder)
         if check_groups and (folder/"check.sh").exists():
