@@ -1002,3 +1002,15 @@ inputs. It passed normally and failed when that one binding was skipped.
 I stopped the already running archive without this addition and made
 a fresh archive with the direct witness. All negative controls still
 require a skip marker and a failing process.
+
+### Release supplement on the final adapter
+
+The release acceptance binary passed ten of its twelve ignored cases.
+The four container_cost and two reading cases all passed. Both failing
+schedules also failed on a fresh run of the unchanged reference.
+The assertion, left and right values and seed, step and action lines
+matched exactly. The [new release log](oracle/release-check.json)
+preserves the cargo commands and results. The tests in the scratch
+adapter match the reference byte for byte. The joined K module matches
+the clean archive. The ignored file-host series, isolated hourly sweep
+and browser fixture are outside this repeat.
