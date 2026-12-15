@@ -191,15 +191,15 @@ fn main() {
         );
     }
     let mut results = hits.to_vec();
-    results.push(projections());
+    results.push(projections(count));
     println!("{count} {invalid} {} {results:?}", masks());
 }
 
-fn projections() -> u64 {
+fn projections(count: usize) -> u64 {
     let mut seed = 0x4c9b12e49d5388b1;
     let mut ok = 0;
     let mut s = StyleProps::default();
-    for _ in 0..1_000_000 {
+    for _ in 0..count {
         let bits = next(&mut seed);
         let mut scalar = |bit: u32| {
             if bits & (1u64 << bit) != 0u64 {

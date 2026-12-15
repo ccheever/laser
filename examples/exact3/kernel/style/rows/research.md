@@ -116,3 +116,10 @@ all four words filled on the unmodified version.
 [observed] The first new generated run stopped compiling
 rows_generated.rs at the scalar bit test with E0277, "can't compare
 u64 with i32". The bit index is now u32 and the zero is u64.
+
+[observed] The standalone stock run compared 1,000,000 independent
+snapshots. 262,607 succeeded. Every other one reported the same
+first failed ID. The seven older grammar streams include 152 fixed
+inputs as well. The joined generator now runs the same 1,000,152
+iterations on the new snapshot stream so its shared per-entry
+count is exact.
