@@ -94,3 +94,6 @@ to bit counts. Lean no longer establishes the upper bounds on n and m
 at this point in `base_exact`. The 120-word backing arrays and runtime
 checks remain. Both targets showed the same change. The 169-test
 replay had zero Pilot fuel exhaustions.
+
+The follow-up mutations were also rechecked at 9d7587d8. All matching
+operator positions in the six non-equivalent survivors failed replay.
