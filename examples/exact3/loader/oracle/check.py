@@ -1,4 +1,5 @@
 from join import join
+from base_snapshot import verify
 from provider import source as plan_source
 from edges import edges
 from witness import witnesses
@@ -23,7 +24,7 @@ def run(*args, cwd=None, refuse=False):
 def library(name, paths):
     src=d/f"{name}.lsrk"
     src.write_text(plan_source() if name=="provider" else join(paths))
-    if name=="launch": src.write_text(src.read_text().expandtabs(2))
+    if name!="provider": src.write_text(src.read_text().expandtabs(2))
     source=src.read_text()
     missing=set(re.findall(r"\b((?:route_|loc_|rt|num_|loader_|base_|ea_|model_|plan_)\w+)\(",source))-set(re.findall(r"fn (\w+)\(",source))
     assert not missing,missing
@@ -55,6 +56,7 @@ def replay(name, tests, mutations):
     assert int(run("node","oracle/wasm.mjs",wasm))==json.loads(out)["passed"]
     pending.append((name,base,tests,mutations))
     return dict(arms=json.loads(out)["arms"]+["wasm32"],tests=json.loads(out)["passed"],generated=tests.count("pub fn test_"),vectors_sha256=hashlib.sha256(tests.encode()).hexdigest(),refused=mutations)
+base_files=verify()
 lib=library("loader",Path("modules").read_text().split())
 if not bench:
     paths_lib=library("launch",Path("launch_modules").read_text().split())
@@ -88,7 +90,7 @@ ev={"exact3":commit(exact),
     "rustc":run("rustc","--version").strip(),
     "compiler_sha256":hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
     "host":platform.platform(),
-    "rung1":{"commands":["laser build loader.lsrk --release --lean --target=native64 --emit-abi TMPDIR --json",
+    "rung1":{"base":base_files,"commands":["laser build loader.lsrk --release --lean --target=native64 --emit-abi TMPDIR --json",
                          "laser build launch.lsrk --symbol-prefix launch_ --release --lean --target=native64 --emit-abi TMPDIR --json",
                          "laser build provider.lsrk --symbol-prefix provider_ --release --lean --target=native64 --emit-abi TMPDIR --json",
                          "laser build NAME.lsrk --release --lean --target=wasm32 -o NAME.wasm --json (loader, launch)",
@@ -107,7 +109,7 @@ ev["rung2"]={
                 "node oracle/wasm.mjs NAME_tests.wasm",
                 "laser test mutation.lsrk --target=native64 --json"],
     "parser_differential":differential(rust,deps),
-    "loader":replay("loader",tests,[
+    "loader":replay("loader",tests.expandtabs(2),[
         ("now-at<book[p+6]","now-at<=book[p+6]"),
         ("if g[p+3]!=0: return EA_CONSUMED","if g[p+3]!=0: return EA_QUEUED"),
         ("if settle or h[0]<now","if true"),

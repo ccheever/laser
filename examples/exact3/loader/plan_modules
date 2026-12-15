@@ -1,4 +1,4 @@
-vendor/base/text.lsrk
+../base/text.lsrk
 types.lsrk
 reader.lsrk
 writer.lsrk
