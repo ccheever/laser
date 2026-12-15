@@ -1,5 +1,5 @@
 from source import *
-imports=join(['generator/arena.lsrk'])+'\n'
+imports=join(['vendor/base/fields.lsrk','vendor/base/number.lsrk','shared.lsrk','shared/cases.lsrk','generator/arena.lsrk'])+'\n'
 
 def extra():
     bridge=Path('generator/oracle/adapter.rs').read_text().split('pub fn generate(')[0]
@@ -15,8 +15,14 @@ def extra():
 
 def suite(data):
     rows=[]
+    viewport=[]
     tests=[Path('blocks/oracle/replay.lsrk').read_text()]
     for i,(key,*args) in enumerate(data):
+        if key=='viewport_case':
+            index,name,tree=args
+            assert len(viewport)==index
+            viewport.append([len(name.encode()),*name.encode(),len(tree),*tree])
+            continue
         if key=='tree':
             kind,n,v=args
             call=f'lc_blocks_check_tree(kind: {kind}, index: {n}, expected: {words(v)})'
@@ -31,11 +37,19 @@ def suite(data):
             rows.append([key,*args])
             continue
         tests.append(f'pub fn test_lc_blocks_extra_{i}() -> bool:\n\tfacets fuel\n\treturn {call}\n')
+    assert len(viewport)==24
+    batch=words([len(viewport),*(v for case in viewport for v in case)])
+    tests.append(f"pub fn test_lc_blocks_viewport_cases() -> bool:\n\tfacets fuel\n\treturn lcb_viewport_expect(expected: {batch})\n")
     tests.append(matrix_tests('blocks',plan,rows))
     return '\n'.join(tests)
 
 faults=matrix_faults('blocks',plan)
 faults.update({
+    'viewport family':('b"viewport-containing-direction"','b"viewport-containing-Direction"'),
+    'viewport name':('b"px inset None"','b"px inset none"'),
+    'viewport missing':('while lc_blocks_viewport(index: rows.len','while rows.len!=0 and lc_blocks_viewport(index: rows.len'),
+    'viewport replaced':('dst[pos+j]=as_i32(names.at(c.name_first+j))','dst[pos+j]=0'),
+    'viewport root':('root: used, nodes: next','root: 0, nodes: next'),
     'box index':('seed*%2654435761','seed*%2654435762'),
     'signed zero':('b"negative-zero-divisor"','b"positive-zero-divisor"'),
     'minimum floor':('height=31*64+1','height=31*64+2'),

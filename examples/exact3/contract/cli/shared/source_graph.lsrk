@@ -1,0 +1,74 @@
+from "shared.lsrk" import CliSourceGraph, CliSource, CliPackage, CliRange, CliCompileError
+
+// Each graph borrows the suffixes of five distinct typed stores.
+// Sealing freezes the five half-open ranges under a CliSourceGraph root.
+pub record CliGraphStart:
+	sources: u32
+	packages: u32
+	consulted: u32
+	errors: u32
+	owners: u32
+
+pub fn cli_graph_begin(sources: Arena[CliSource], packages: Arena[CliPackage], consulted: Arena[u32], errors: Arena[CliCompileError], owners: Arena[CliPackage]) -> CliGraphStart:
+	return CliGraphStart(sources: sources.len,packages: packages.len,consulted: consulted.len,errors: errors.len,owners: owners.len)
+
+pub fn cli_graph_find(sources: Arena[CliSource], span: CliRange, path: u32) -> u32:
+	facets no_gc, fuel
+	requires span.start<=span.end
+	requires span.end<=sources.len
+	for i in span.start..<span.end:
+		if sources.at(i).path==path: return i-span.start
+	return 4294967295
+
+// The first package naming a root owns its SVGs. This happens before the
+// existence test, even when the asset is missing or the link escapes.
+pub fn cli_graph_owner(edit owners: Arena[CliPackage], start: CliGraphStart, package: CliPackage) -> bool:
+	facets no_gc, fuel
+	requires start.owners<=owners.len
+	requires package.root!=4294967295
+	requires package.manifest!=4294967295
+	for i in start.owners..<owners.len:
+		if owners.at(i).root==package.root: return true
+	return owners.push(package)
+
+// Calling order for the source and consulted streams is independent.
+// At the icon phase the missing path is consulted, never compiled.
+pub fn cli_graph_icon(edit sources: Arena[CliSource], edit consulted: Arena[u32], path, origin: u32, exists: bool) -> bool:
+	facets no_gc
+	requires path!=4294967295
+	if origin==4294967295 or not exists: return consulted.push(path)
+	return sources.push(CliSource(path: path, origin: origin))
+
+fn cli_manifest_seen(consulted: Arena[u32], first, path: u32) -> bool:
+	facets no_gc, fuel
+	for i in first..<consulted.len:
+		if consulted.at(i)==path: return true
+	return false
+
+// Run after original consultations, absent icons, unmade designs,
+// missing images and library files. Preserve duplicates in those lists.
+pub fn cli_graph_manifests(owners: Arena[CliPackage], start: CliGraphStart, edit consulted: Arena[u32]) -> bool:
+	facets no_gc, fuel
+	requires start.owners<=owners.len
+	requires start.consulted<=consulted.len
+	for i in start.owners..<owners.len:
+		let path=owners.at(i).manifest
+		if not cli_manifest_seen(consulted:, first: start.consulted, path:):
+			if not consulted.push(path): return false
+	return true
+
+pub fn cli_graph_seal(start: CliGraphStart, sources: Arena[CliSource], packages: Arena[CliPackage], consulted: Arena[u32], errors: Arena[CliCompileError], owners: Arena[CliPackage], edit lists: Arena[CliRange], edit graph: CliSourceGraph) -> bool:
+	facets no_gc
+	requires start.sources<=sources.len
+	requires start.packages<=packages.len
+	requires start.consulted<=consulted.len
+	requires start.errors<=errors.len
+	requires start.owners<=owners.len
+	let base=lists.len
+	if not lists.push(CliRange(start: start.sources,end: sources.len)): return false
+	if not lists.push(CliRange(start: start.packages,end: packages.len)): return false
+	if not lists.push(CliRange(start: start.consulted,end: consulted.len)): return false
+	if not lists.push(CliRange(start: start.errors,end: errors.len)): return false
+	if not lists.push(CliRange(start: start.owners,end: owners.len)): return false
+	graph=CliSourceGraph(sources: base,packages: base+1,consulted: base+2,errors: base+3,owners: base+4)
+	return true

@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+shared/deadline/xtc_deadline.lsrk	22	1	<	<=	refused	2	requires end.nanos<1000000000 and sub<1000000000 and left.len==2
+shared/deadline/xtc_deadline.lsrk	22	1	and	or	refused	1	requires end.nanos<1000000000 and sub<1000000000 and left.len==2
+shared/deadline/xtc_deadline.lsrk	22	1	==	!=	refused	1	requires end.nanos<1000000000 and sub<1000000000 and left.len==2
+shared/deadline/xtc_deadline.lsrk	24	1	and	or	refused	1	if end.before or now>end.seconds or (now==end.seconds and sub>end.nanos): return false
+shared/deadline/xtc_deadline.lsrk	24	1	end.before or now>end.seconds or (now==end.seconds and sub>end.nanos)	false	refused	1	if end.before or now>end.seconds or (now==end.seconds and sub>end.nanos): return false
+shared/deadline/xtc_deadline.lsrk	26	1	sub<=end.nanos	false	refused	1	if sub<=end.nanos:

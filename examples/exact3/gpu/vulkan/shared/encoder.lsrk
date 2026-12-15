@@ -1,0 +1,28 @@
+// Replace OwnedEncoder and its pool loan. A shared or dedicated buffer returns only after its submitted serial completes.
+pub record GvEncoderLease:
+	buffer: u64
+	device: u32
+	pool: u64
+	serial: u64
+	dedicated: u32
+	held: u32
+
+pub fn gv_encoder_find(rows: Arena[GvEncoderLease], buffer: u64) -> u32:
+	facets fuel
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.buffer==buffer: return i
+	return rows.len
+
+pub fn gv_encoder_store(edit rows: Arena[GvEncoderLease], item: GvEncoderLease) -> bool:
+	facets fuel
+	requires item.held<2
+	let i=gv_encoder_find(rows:, buffer: item.buffer)
+	if i==rows.len: return rows.push(item)
+	rows[i]=item
+	return true
+
+pub fn gv_encoder_release(edit row: GvEncoderLease, completed: u64) -> bool:
+	if row.held==0 or row.serial>completed: return false
+	row.held=0
+	return true

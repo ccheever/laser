@@ -176,11 +176,14 @@ pub fn test_kh_private_15() -> bool:
 	if kh_theme_cache(key:,owner:b"\x09\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x09\x00\x00\x00\x00\x00\x00\x00",slots:slots.as_slice(),tuple:5)!=0: return false
 	return kh_theme_cache(key:,owner:b"\x09\x00\x00\x00\x00\x00\x00\x00\x09\x00\x00\x00\x00\x00\x00\x00\x03\x00\x00\x00\x00\x00\x00\x00",slots:slots.as_slice(),tuple:5)==0
 
-// Rust's role lookup takes a &str; K refuses bytes that are no UTF-8.
+// Rust's role lookup takes a &str; K refuses bytes that are no UTF-8,
+// including in a var() fallback the role name alone would decide.
 pub fn test_kh_private_16() -> bool:
 	facets no_gc, fuel
 	if kh_role_id(b"Canvas")==KH_NO: return false
 	if kh_role_id(b"Canvas\xff")!=KH_NO: return false
+	if kh_role_id(b"var(--exact-linktext,x)")==KH_NO: return false
+	if kh_role_id(b"var(--exact-linktext,\xff)")!=KH_NO: return false
 	return kh_role_id(b"\xc3")==KH_NO
 
 // The activation and decoration guards call base_accept before kh_json.
@@ -247,3 +250,19 @@ pub fn test_kh_private_17() -> bool:
 	if not kh_same_accept(s:b"\x31\x45\x35"): return false
 	if not kh_same_accept(s:b"\x31\x65\x2b"): return false
 	return kh_same_accept(s:b"\x32\x2e\x65\x33")
+
+// kh_syntax and kh_map_error lend kh_json the caller's tape unchecked:
+// a tape with too few nodes refuses (root 0) and writes nothing past it.
+pub fn test_kh_private_18() -> bool:
+	facets no_gc, fuel
+	var j: FixedArray[u32,96]=fixed_new()
+	var d: FixedArray[u8,8]=fixed_new()
+	var doc=gr_doc()
+	if kh_json(s:b"[1,2]",edit j:j.as_mut_slice(),edit d:d.as_mut_slice(),edit doc:)==0: return false
+	let need=doc.next
+	var k: FixedArray[u32,96]=fixed_new()
+	var small=gr_doc()
+	if kh_json(s:b"[1,2]",edit j:k.as_mut_slice().take_mut(need-1),edit d:d.as_mut_slice(),edit doc:small)!=0: return false
+	for i in need-1..<96:
+		if k[i]!=0: return false
+	return small.syntax==0

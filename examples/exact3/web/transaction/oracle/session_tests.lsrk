@@ -1,0 +1,14 @@
+pub fn test_web_transaction_session_limits() -> bool:
+	facets fuel
+	var pos: FixedArray[u32,2]=fixed_new()
+	var ends: FixedArray[u32,2]=fixed_new()
+	var dst: FixedArray[u8,48]=fixed_new()
+	if web_transaction_nav_write(key: b"regionNavSeqX"): return false
+	if not web_transaction_nav_write(key: b"regionNavSeq"): return false
+	pos[1]=1
+	if web_transaction_session(text: b"x", positions: pos.as_slice(), ends: ends.as_slice(), defer: true, edit dst: dst.as_mut_slice())!=-3: return false
+	ends[0]=1
+	ends[1]=1
+	let want=b"function _s(){const x=0;}"
+	if web_transaction_session(text: b"x", positions: pos.as_slice(), ends: ends.as_slice(), defer: true, edit dst: dst.as_mut_slice())!=as_i64(want.len): return false
+	return dst.as_slice().eq_at(0,want)

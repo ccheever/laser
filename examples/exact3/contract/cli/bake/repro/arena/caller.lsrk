@@ -1,0 +1,8 @@
+fn cli_do(edit a: Slice[f32]) -> u32:
+	return a.len
+
+pub fn test_cli_arena_try() -> bool:
+	facets fuel
+	var data: Arena[f32]=arena_new(0)
+	if not data.push(0.0): return false
+	return cli_do(edit a: data.as_mut_slice())==1

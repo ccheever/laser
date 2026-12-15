@@ -11,7 +11,7 @@ def source(out=None):
         src+=f"const gp_{tag}: Slice[u8]="+literal(data.hex())+"\n"
     for name in ('shaders','resources','encode','gpu','atlas','color','list','bindings','passes'):
         src+=Path(name+".lsrk").read_text()+"\n"
-    return shared(src, ['inbox','cache'],out)
+    return shared(src, ['inbox','cache','journal'],out)
 
 def shared(src,modules,out):
     # The published ABI compiles the record graph. Isolated replay copies
@@ -48,7 +48,7 @@ def cases(s,r,target,run):
     # Exercise the unchanged render loop on independently constructed step streams.
     encode=(src/'encode.rs').read_text()
     with (src/'encode.rs').open('a') as f:
-        f.write('\n'+Path('oracle/adapter/steps.rs').read_text())
+        f.write('\n'+Path('oracle/steps.rs').read_text())
         f.write('\n'+Path('oracle/passes.rs').read_text())
         f.write("""fn render_fixture(state:&mut EncodeState<'_>,replay:&Replay,steps:Vec<Step>,blur_tiles:Vec<(BlurTile,Option<u32>)>)->bool {
             let f=&mut *state.frame;
@@ -106,9 +106,17 @@ def check(s,r,target,run,test,e,laser):
            ("if (mask&bit)!=0","if (mask&bit)==0"),("slot*(gp_MIB/2)","slot*(gp_MIB/4)"),
            ("if not same:","if same:"),("group+=3","group+=2"),
            ("op: 7+axis","op: 8+axis"),("not scratch:","scratch:")]
+    # Select by vector family. Additional ink inputs must never move
+    # another family's tests outside its mutation replay.
+    groups=[(16,"shader layout capacity fits pipeline offset instance session"),
+            (23,"bank pad"),(25,"ink"),(33,"steps style diminish entry list route run admit"),
+            (40,"create destroy descriptor"),(len(seeds),"passes")]
+    tags=[line.split()[0] for line in Path("oracle/engine.txt").read_text().splitlines()]
+    assert len(tags)==len(rows) and set(tags)==set(" ".join(g for _,g in groups).split())
     for j,(old,new) in enumerate(seeds):
         assert old in src
-        part=rows[:161] if j<16 else rows[161:176] if j<23 else rows[176:236] if j<25 else rows[236:434] if j<33 else rows[434:503] if j<40 else rows[503:]
+        family=next(names.split() for upper,names in groups if j<upper)
+        part=[case for tag,case in zip(tags,rows) if tag in family]
         suite=tests[:tests.index("pub fn test_gp_")]+"\n".join(part)
         test(src.replace(old,new)+suite,f"engine_seed{j}",True)
     run(laser,"build",s/"engine_test.lsrk","--lean","--release","--target=wasm32","-o",s/"engine.wasm")

@@ -1,0 +1,34 @@
+from "cache_rows.lsrk" import TeRestartKey, TeSavedLine, te_cache_line, te_cache_match
+
+@export_abi
+fn test_te_cache_rows() -> bool:
+	var rows: Arena[TeSavedLine]=arena_new(0)
+	let key=TeRestartKey(bidi: 1, breaker: 2, lookahead: 3, script: 4, next: 5, previous: 255, boxes: 6)
+	if te_cache_line(edit rows:, epoch: 2, core: 0xffffffff, start: 1, end: 1, valid: true, key:): return false
+	if te_cache_line(edit rows:, epoch: 2, core: 0, start: 2, end: 1, valid: true, key:): return false
+	if not te_cache_line(edit rows:, epoch: 2, core: 0, start: 1, end: 1, valid: true, key:): return false
+	if not te_cache_line(edit rows:, epoch: 2, core: 1, start: 1, end: 2, valid: false, key:): return false
+	if te_cache_match(rows:, index: 1, epoch: 2, key:) or te_cache_match(rows:, index: 2, epoch: 2, key:): return false
+	if te_cache_match(rows:, index: 0, epoch: 4294967298, key:) or te_cache_match(rows:, index: 4294967296, epoch: 2, key:): return false
+	var other=key
+	other.bidi=0
+	if te_cache_match(rows:, index: 0, epoch: 2, key: other): return false
+	other=key
+	other.breaker=0
+	if te_cache_match(rows:, index: 0, epoch: 2, key: other): return false
+	other=key
+	other.lookahead=0
+	if te_cache_match(rows:, index: 0, epoch: 2, key: other): return false
+	other=key
+	other.script=0
+	if te_cache_match(rows:, index: 0, epoch: 2, key: other): return false
+	other=key
+	other.next=0
+	if te_cache_match(rows:, index: 0, epoch: 2, key: other): return false
+	other=key
+	other.previous=0
+	if te_cache_match(rows:, index: 0, epoch: 2, key: other): return false
+	other=key
+	other.boxes=0
+	if te_cache_match(rows:, index: 0, epoch: 2, key: other): return false
+	return te_cache_match(rows:, index: 0, epoch: 2, key:)

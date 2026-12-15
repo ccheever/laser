@@ -1,0 +1,21 @@
+file	line	class	was	became	result	seconds	source
+names.lsrk	5	1	key>3 or not cl_text(data: base)	false	refused	14	if key>3 or not cl_text(data: base): return CL_NONE
+names.lsrk	5	1	key>3 or not cl_text(data: base)	true	refused	8	if key>3 or not cl_text(data: base): return CL_NONE
+names.lsrk	5	1	or	and	refused	5	if key>3 or not cl_text(data: base): return CL_NONE
+names.lsrk	5	1	not	(removed)	refused	8	if key>3 or not cl_text(data: base): return CL_NONE
+names.lsrk	5	1	>	>=	refused	11	if key>3 or not cl_text(data: base): return CL_NONE
+names.lsrk	5	3	3	2	refused	5	if key>3 or not cl_text(data: base): return CL_NONE
+names.lsrk	5	3	3	4	refused	6	if key>3 or not cl_text(data: base): return CL_NONE
+names.lsrk	6	3	0	1	refused	9	var n=cl_put(edit dst:, pos: 0, part: base)
+names.lsrk	7	1	key>=2	false	refused	7	if key>=2: n=cl_put(edit dst:, pos: n, part: b"$pop")
+names.lsrk	7	1	key>=2	true	refused	6	if key>=2: n=cl_put(edit dst:, pos: n, part: b"$pop")
+names.lsrk	7	1	>=	>	refused	11	if key>=2: n=cl_put(edit dst:, pos: n, part: b"$pop")
+names.lsrk	7	3	2	1	refused	6	if key>=2: n=cl_put(edit dst:, pos: n, part: b"$pop")
+names.lsrk	7	3	2	3	refused	3	if key>=2: n=cl_put(edit dst:, pos: n, part: b"$pop")
+names.lsrk	8	1	(key&1)!=0	false	refused	4	if (key&1)!=0: n=cl_put(edit dst:, pos: n, part: b"$a11y")
+names.lsrk	8	1	!=	==	refused	7	if (key&1)!=0: n=cl_put(edit dst:, pos: n, part: b"$a11y")
+names.lsrk	8	1	(key&1)!=0	true	refused	11	if (key&1)!=0: n=cl_put(edit dst:, pos: n, part: b"$a11y")
+names.lsrk	8	2	&	|	refused	11	if (key&1)!=0: n=cl_put(edit dst:, pos: n, part: b"$a11y")
+names.lsrk	8	3	1	2	refused	4	if (key&1)!=0: n=cl_put(edit dst:, pos: n, part: b"$a11y")
+names.lsrk	8	3	1	0	refused	8	if (key&1)!=0: n=cl_put(edit dst:, pos: n, part: b"$a11y")
+names.lsrk	8	3	0	1	refused	10	if (key&1)!=0: n=cl_put(edit dst:, pos: n, part: b"$a11y")

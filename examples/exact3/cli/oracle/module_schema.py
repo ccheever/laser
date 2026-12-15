@@ -9,13 +9,17 @@ def select(folder,containment=None):
         todo={'xtc_cache_digest'}
     if folder.name=='toolchain':
         files=['types','writer','core','json','names','release','android_sdk']
-        todo={'tc_remedy','tc_host','tc_tag','tc_ReleasePlatform','tc_profile'}
+        todo={'tc_remedy','tc_host','tc_tag','tc_ReleasePlatform','tc_profile','tc_inventory','tc_policy'}
     if folder.name=='evolution':
-        files=['wire','evolution']
-        todo={'del_evolution','del_surface'}
+        files=['wire','evolution','faults']
+        todo={'del_evolution','del_surface','del_fault_request','del_identity','del_sites','del_unknown','del_summary'}
+    if folder.name=='bytecode':
+        files=['strings','wire','scan','tables','clipboard']
+        todo={'cp_bytecode_valid','cp_native_action_entries','cp_clipboard_command',
+              'cp_bytecode_empty','cp_bytecode_step'}
     if folder.name=='keys':
         files=['common','rom','rows']
-        todo={'sc_spelling','sc_row_id','sc_group','sc_ci'}
+        todo={'sc_spelling','sc_row_id','sc_group','sc_ci','sc_by_id'}
     paths=[folder/(s+'.lsrk') for s in files]
     if containment:
         paths+=sorted(containment.glob('*.lsrk'))

@@ -1,0 +1,20 @@
+from "shared.lsrk" import LcSpan, LcProperty
+from "properties.lsrk" import lc_prop_value
+from "declarations.lsrk" import lc_declaration_find, lc_declaration_set
+
+pub fn test_lc_declaration_replace() -> bool:
+	facets fuel
+	var rows: Arena[LcProperty]=arena_new(48)
+	var slots: FixedArray[u64,4]=fixed_new()
+	let data=b"x:1x:2x:1"
+	let key=LcSpan(first: 0, count: 3)
+	if lc_declaration_find(edit slots: slots.as_mut_slice(), data:, name_value: key)!=4294967295: return false
+	for i in 0..<3:
+		let v=lc_prop_value(kind: 11, tag: i, a: as_i32(i), b: 0)
+		if not lc_declaration_set(edit rows:, edit slots: slots.as_mut_slice(), data:, name_value: LcSpan(first: i*3, count: 3), value: v): return false
+	if rows.len!=2 or lc_declaration_find(edit slots: slots.as_mut_slice(), data:, name_value: key)!=0: return false
+	let old=rows.at(0)
+	let other=rows.at(1)
+	if old.tag!=2 or other.a!=1: return false
+	if lc_declaration_set(edit rows:, edit slots: slots.as_mut_slice(), data:, name_value: LcSpan(first: 0, count: 2), value: old): return false
+	return not lc_declaration_set(edit rows:, edit slots: slots.as_mut_slice(), data:, name_value: LcSpan(first: 8, count: 2), value: old)

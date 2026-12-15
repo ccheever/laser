@@ -3,6 +3,19 @@
 use super::k;
 #[test]
 fn theme_and_flow() {
+    let mut notice = [0; 512];
+    let n = k::cl_col_refusal(
+        4,
+        true,
+        b"estimated-item-height",
+        b"list",
+        b"",
+        0,
+        0,
+        &mut notice,
+    )
+    .unwrap();
+    assert_eq!(&notice[..n as usize],b"`estimated-item-height` estimates the other axis; this list scrolls horizontally, so its estimate is `estimated-item-width`");
     assert_eq!(k::cl_col_inset_order(10, true).unwrap(), 0x0204);
     assert_eq!(k::cl_col_point_flags(&[5, 3], &[0, 0]).unwrap(), 4);
     assert_eq!(
@@ -30,11 +43,23 @@ fn theme_and_flow() {
 }
 #[test]
 fn served_fields() {
+    let mut ids = [u32::MAX; 3];
+    assert_eq!(k::cl_col_symbols(b"aba", &[1, 2, 3], &mut ids).unwrap(), 0);
+    assert_eq!(ids, [0, 1, 0]);
+    assert_eq!(k::cl_col_order_field(&ids, 12, 17).unwrap(), 12);
+    let slots = [0, 0, 1, 0, 0];
+    assert_eq!(k::cl_col_slot_owner(&slots, 3).unwrap(), 1);
+    let mut pair = [0; 2];
+    assert!(k::cl_col_binding(&slots, &[1, 2, 3, 4, 5], 0, &mut pair).unwrap());
+    assert_eq!(pair, [4, 5]);
     let entities = vec![0; 65_537];
     let mut work = [0; 9];
     for (n, expected) in [(0, 5), (1, 2), (65_536, 2), (65_537, 5)] {
         let fields = &entities[..n];
-        assert_eq!(k::cl_col_schema(fields, fields, 0, true, &mut [], &mut work).unwrap(), expected);
+        assert_eq!(
+            k::cl_col_schema(fields, fields, 0, true, &mut [], &mut work).unwrap(),
+            expected
+        );
     }
     assert_eq!(work, [0; 9]);
     assert!(k::cl_origin_serves(b"items", b"items").unwrap());
@@ -101,5 +126,8 @@ fn checked_work_limits() {
         u64::from(u32::MAX)
     );
     offsets[65_536] = u32::MAX;
-    assert_eq!(k::cl_col_filter_visits(&offsets, &mut table).unwrap(), u64::MAX);
+    assert_eq!(
+        k::cl_col_filter_visits(&offsets, &mut table).unwrap(),
+        u64::MAX
+    );
 }

@@ -25,14 +25,18 @@ checks full UTF-8 diagnostics, including nested array and field paths.
 Look-part decoding compares error kind and offset, digest and round trip.
 Look-part admission compares the refusal code or successful decode count.
 The two other comparisons check closed primitive codecs and key membership.
-Floating NaNs are compared by class in the form of canonical game bytes
-or the string `NaN`. The writer retains the sign bit of zero. The two
-signed zero display strings are distinct. These checks do not compare
-platform NaN payloads.
+The extra 6,272-case endpoint matrix compares retained command bits,
+acceptance and complete text. It includes both signed zeros, infinities,
+NaNs and subnormals for both real widths and both extent parameters.
+Canonical game codecs compare bytes after encoding. The decimal writer
+matches Rust's `NaN` spelling and distinguishes the two signs of zero.
+The refusal matrix compares 45,056 messages with stock constructors,
+including Unicode and NUL, and retries each one byte short. A separate
+100,000-step seeded session trace compares queue state with VecDeque.
 
 The integrated bindings can return a default result before calling K.
 The negative control sets GC_CONTENT_SKIP for all group bindings and
-then for eleven individual bindings. Each run must reach its selected
+then for 23 individual bindings. Each run must reach its selected
 bypass and either fail or differ from the stock vectors. The normal
 run must succeed with a byte-identical result. The tests do not use
 the bypass. Files under repro are isolated failure demonstrations,
@@ -62,9 +66,13 @@ library is absent, the check reports zero Rust release requests.
 With the target installed, Cargo also type checks the adapted core
 library in release mode for wasm32-unknown-unknown. The check records
 this separately from the runtime comparison in evidence.json.
-The K Wasm delivery checks always run. The Rust probe isolates the bake
-functions. It does not link a whole release game or the Rust presentation
-scopes on Wasm. This limits the look_read.rs row to partial.
+The K Wasm delivery checks always run. When the target is present,
+`oracle/adapter/game.py` also builds a typed game against stock and
+adapted core. The second game imports the generated Wasm provider, scope,
+request and completion calls. A bridge copies slice descriptors, bytes
+and results across the two memories. All three scopes must read their
+row type's constant and retain no development dependency. Each of the
+twelve calls is required. The game still supplies the Data decoder.
 
 The native harness asks for an asset using two game descriptions.
 The matched description succeeds and the stale one gives E0752. Both
@@ -79,11 +87,11 @@ work is excluded from the ported behavior.
 
 | File | K called at run time | Rust or other owner |
 |---|---|---|
-| authoring | Listing eligibility, numeric wrapper classification, command tool iteration, extent and default validation and full diagnostic text, duplicate command checks, column sort selection, node encoding and interning index, tool and key expansion, canonical writer, export and digests with or without names | Game declarations, reflection, derive, construction of the public object graph and delivery of host errors |
+| authoring | Listing order, eligibility and diagnostics, resource classification, numeric wrapper classification, command tool iteration, extent and default validation and full diagnostic text, duplicate command checks, column sort selection, node encoding and interning index, tool and key expansion, canonical writer, export and digests with or without names | Game declarations, reflection, derive, construction of the public object graph and delivery of host errors |
 | authoring/command_value | Complete byte walk, path and offset, integer bounds, real comparison, shortest decimal output and exact error text | Adapter packs borrowed descriptions and returns the UTF-8 bytes as a String |
-| content | Computed and supplied registration descriptors, setup request order, hook selection, failure handling, stage counters, source add, digest, collision, lookup and enumeration, distinct start and pending byte limits, start selection, digest and canonical checks, edit eligibility, order, reuse and due prefix, seeded registration flag | Rust retains Rc roots, callbacks, typed decoders, load and setup closures, session publication, world setup counter, host error formatting, fault effects and queue payloads |
-| look_read | Description request, bake validation, provider choice, declaration and identity, lookup, dependency flags, decode or clone request and completion | The game supplies constants and typed Data methods. The host performs the requested operation, records dependencies and raises the scope error |
-| look_rows | Directory insertion, replacement and spelling collisions, change comparison, transport unpack and pack, digest, work counts, header, duplicate readers, row order, key, reader lookup and canonical comparison | Game payload codecs, typed Rc table, type names, reader closures and publication in the simulation |
+| content | Computed and supplied registration descriptors, setup request order, hook selection, failure handling, stage counters, source add, digest, collision, lookup and enumeration, distinct start and pending byte limits, start selection, digest and canonical checks, edit eligibility, order, free slot reuse, queue storage, due prefix, seeded registration flag and complete refusal text | Rust retains Rc roots, callbacks, typed decoders, load and setup closures, session publication, world setup counter, typed Fragment delivery, fault effects and live game payloads |
+| look_read | Description request, bake validation, provider and scope choice, declaration and identity, lookup, dependency flags, decode or clone request and completion | The game supplies constants and typed Data methods. The host performs the requested operation, records dependencies and raises the scope error |
+| look_rows | Directory insertion, replacement and spelling collisions, change comparison, retained packed transport, decode cursor, unpack and pack, digest, work counts, header, duplicate readers, row order, key, reader lookup and canonical comparison | Game payload codecs, typed Rc table, type names, reader closures and publication in the simulation |
 
 The standalone K session additionally supports detached initialization,
 reuse on restore, stable admission, work counters, the Blob makers and
@@ -91,6 +99,18 @@ resolver variants, and u32 publication to the world pool. The K look part
 reader supports the primitive codecs, byte vectors, the low-bit fixture and
 text. Those specializations have direct K tests. The adapter does not
 replace arbitrary game functions with fixture-specific implementations.
+The live session lends an array of generated `GcContentQueued` records.
+K edits its `GcContentWindow` and chooses a root handle on every insertion,
+lookup and due transfer. The host retains the corresponding open typed
+resource. K reads LookPart rows directly from the validated transport.
+
+The standalone build also uses History's actual apply and restore-input
+declarations. The unmodified no-content checkpoint test must call
+`gc_history_apply_next` and fail without it. The separate `oracle/history.py`
+replay checks the provider's checkpoint open, load and commit functions
+on three stock cases. This is History coverage for one assigned test.
+Typed checkpoint storage remains with that provider's Rust host.
+
 A per-thread trace in the generated bindings records every distinct
 Content binding reached by each named Cargo test thread. The receipt
 lists each test's first call and separates the Cargo binding set from
@@ -129,7 +149,7 @@ execution has only build evidence at rung 1.
   Digest without names calls the K writer with names disabled and then
   the K digest. The combined K helper also replays the Rust digests.
 * The adapter uses `gc_content_install` for set. It uses
-  `gc_content_part_header`, `gc_content_readers`, `gc_content_reader`
+  `gc_content_part_header`, `gc_content_readers`, `gc_content_part_next`
   and `gc_content_canonical` with typed game callbacks for admission.
   `gc_look_rows_set` and `gc_look_part_read` are separate K paths
   with fixed and generated tests. Work is charged in K and the Rust
@@ -204,7 +224,7 @@ whose generic implementation belongs to game data.
 | struct `LookPart` | `GcLookPart` | Session rows | src/look_rows.rs#112 |
 | function `LookPart::decode` | `gc_look_part_decode` and `gc_content_part_unpack` | Session rows | src/look_rows.rs#169 |
 | function `LookPart::digest` | `gc_content_part_pack` and `gc_look_part_digest` | Session rows | src/look_rows.rs#173 |
-| function `LookPart::read` | `gc_look_part_read` | Session rows | src/look_rows.rs#181 |
+| function `LookPart::read` | `gc_look_part_read` and `gc_content_part_next` | Session rows | src/look_rows.rs#181 |
 | `authoring::LookKind` | `game look descriptor` | Game data | src/authoring.rs |
 | `authoring::Row` | `specialized row codec` | Game data | src/authoring.rs |
 | `authoring::TableKind` | `game table descriptor` | Game data | src/authoring.rs |
@@ -212,8 +232,8 @@ whose generic implementation belongs to game data.
 
 ## Size accounting
 
-The six files in join total 1,901 lines of production K. The oracle
-harness is 2,619 lines across its top-level Rust, Python, shell, JavaScript
-and K test files. The adapter is another 1,273 lines including its overlay
+The eight files in join total 2,139 lines of production K. The oracle
+harness is 3,261 lines across its top-level Rust, Python, shell, JavaScript
+and K test files. The adapter is another 1,607 lines including its overlay
 and test script. These counts exclude vectors, logs, the group check
 driver and generated bindings. Neither harness nor adapter is ported code.

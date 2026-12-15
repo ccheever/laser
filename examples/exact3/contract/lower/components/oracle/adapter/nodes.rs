@@ -3,7 +3,7 @@
                 Node::WithStyle{..}=>(1,0),
                 Node::Element{instance,..}=>(2,*instance),
                 Node::When{tag,..}|Node::Each{tag,..}|Node::Match{tag,..}|Node::MatchArms{tag,..}=>
-                    (3,self.sharing.regions.get(tag).copied().unwrap_or(u32::MAX)),
+                    (3,cl_ffi::ffi::cl_sharing_route(&self.sharing.regions,*tag,outer.1).unwrap()),
                 _=>(4,0)
             };
             let mut dst=[0;2];

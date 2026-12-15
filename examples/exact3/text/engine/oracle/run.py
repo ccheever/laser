@@ -137,7 +137,10 @@ def main():
     evidence.write_text('{"ok":false,"reason":"check not completed"}\n')
     rustc = run("rustc", "--version").strip()
     assert rustc.startswith("rustc 1.100.1 "), rustc
+    import vendor
+    snapshot = vendor.check()
     combined = groups.check(run)
+    combined["base"] = snapshot
     combined["schema"] = schema.check(run)
     combined["commands"] = commands.copy()
     commands.clear()

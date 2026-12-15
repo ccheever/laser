@@ -36,9 +36,12 @@ def install(tree,rust,work):
     replace('pub(crate) fn plan_has_tabpanel','#[cfg(test)]',read('doc.rs'))
     replace('/// The name a case','pub(crate) fn publish_recorded','')
     replace('    let mut assets: BTreeMap','#[cfg(test)]\nmod tests',read('publish.rs'))
-    (src/'output.rs').write_text(s.replace('BTreeMap, BTreeSet','BTreeMap').replace('use crate::projection::{escape, Page};','use crate::projection::Page;').replace('use sha2::{Digest, Sha256};',''))
+    (src/'output.rs').write_text(s.replace('BTreeMap, BTreeSet','BTreeMap').replace('use crate::projection::{escape, Page};','use crate::projection::Page;').replace('use sha2::{Digest, Sha256};','').replace('use serde_json::json;',''))
     s=original('output_measure.rs')
-    replace('    if blobs.is_empty()', '    if threads <= 1',read('measure.rs'))
+    replace('    if blobs.is_empty()', '/// Count the quality-',read('measure.rs'))
+    s=s.replace('use std::sync::atomic::{AtomicUsize, Ordering};','')
+    replace('        .map_err(|e| {','    let mut encoder =','        .map_err(|e|codec_error(true,e))?;\n')
+    s=s[:s.index('        .map_err(|e| {')]+'        .map_err(|e|codec_error(false,e))\n}\n'
     s=s.replace('    let encoder =','    let params=web_output_k::web_brotli_bytes(0).unwrap();\n    let encoder =').replace('Quality::best()', 'Quality::new((params>>8) as _).unwrap()').replace('WindowSize::new(22)','WindowSize::new((params&255) as _)')
     (src/'output_measure.rs').write_text(s)
     (src/'local_delivery.rs').write_text(read('local.rs'))
@@ -58,6 +61,15 @@ pub(crate) fn prepare(app_dir:&Path)->Result<Option<Vec<u8>>,Box<Diagnostic>> {
     let config_path=app_dir.join(std::str::from_utf8(&path[..n as usize]).unwrap());
     if web_output_k::web_delivery_prepare(false,1+config_path.is_file() as u32,&mut path).unwrap()==0{return Ok(None)}
 ''')
+    replace('    let raw =', '    let canonical = serde_json','''    fn failure(read:bool,err:impl ToString)->Box<Diagnostic>{
+        let detail=err.to_string();
+        let render=|help|String::from_utf8(crate::output::bytes(|dst|
+            web_output_k::web_output_delivery_error(read,help,detail.as_bytes(),dst))).unwrap();
+        refusal(IO,render(false),render(true)).into()
+    }
+    let raw=std::fs::read(config_path).map_err(|e|failure(true,e))?;
+    let (cfg,_)=DeliveryBootstrap::parse_and_validate(&raw).map_err(|e|failure(false,e))?;
+''')
     replace('    let canonical = serde_json', '    Ok(Some(canonical))',read('config.rs'))
     (src/'delivery.rs').write_text(s)
     s=original('agent_manifest.rs').replace('usage, INPUT, IO','usage, INPUT')
@@ -68,19 +80,13 @@ pub(crate) fn prepare(app_dir:&Path)->Result<Option<Vec<u8>>,Box<Diagnostic>> {
     if flags.len()!=5{return usage(String::from_utf8(flags).unwrap())}
     let mut census=census::Census::default();
     census.agent_manifest=flags[0]!=0;
-    assert_eq!(&flags[1..4],&[0,0,0]);
+    let cold=match flags[1] {0=>ColdEntries::Automatic,_=>unreachable!()};
+    let transport=match flags[2] {0=>drawing::Transport::Worker,_=>unreachable!()};
+    let measure=match flags[3] {0=>crate::Measure::ExactBrotli,_=>unreachable!()};
     let recording=recording.filter(|_|flags[4]!=0);
 ''')
-    s=s[:s.index('    let target_folded')]+'''    let (names,ends)=output::pack(files.keys().chain(assets.keys()).map(String::as_str));
-    let result=output::bytes(|dst|web_output_k::web_output_agent_attach(&names,&ends,dst));
-    if result!=SIDECAR_PATH.as_bytes(){
-        return Err(refusal(INPUT,String::from_utf8(result).unwrap(),
-        "Rename the colliding route or asset, or build without the agent manifest sidecar").into());
-    }
-    files.insert(String::from_utf8(result).unwrap(),bytes);
-    Ok(())
-}
-'''
+    replace('        ColdEntries::Automatic,','        &mut census,','        cold,transport,measure,\n')
+    s=s[:s.index('    let manifest = contract')]+read('agent.rs')
     (src/'agent_manifest.rs').write_text(s)
 if __name__=='__main__':
     work=P(os.environ['TMPDIR'])

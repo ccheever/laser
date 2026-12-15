@@ -13,28 +13,58 @@ per file. The lines in a partial file are its inventory size.
 | 3 | 0 | 0 | Linked suites failed |
 | 4 | 0 | 0 | No independent review claimed |
 
-K owns parsing, filtering, selection, persisted bytes, command framing,
-lease publication, boot and recovery decisions, PID handling, deadlines,
-event filtering, checkpoint validation and cleanup requests. The host
-still owns native process and filesystem storage, channel delivery,
-cross-file ID aggregation and parts of path and diagnostic construction.
-See README.md for the ABI and the full ownership boundary.
+## Changes under compiler 335a4d45
+
+No whole file moved to a higher rung. K now stores installed paths,
+compares their Unix components and uses the original spelling during
+reinstallation. K selects lifecycle arguments, decodes captured output,
+builds diagnostics, materializes a typed JSON tape and writes sorted
+lease JSON. K also owns native candidate row conversion, a sorted
+cross-file pool index and the interactive launch sequence. The pin
+cache and both serde derives were removed from the adapter.
+
+Eight live files gained comparisons, with the evidence below. These are
+transcript tests. None demonstrates that the application emitted the
+input or that the platform responded correctly.
+
+| File under tests | New comparisons |
+| --- | --- |
+| simulator/url.rs | 48 live and cold traces with missing and altered events |
+| simulator/rulings.rs | 28 outcomes across all seven control and fault cases |
+| simulator/fixtures.rs | 192 abort and observation outcomes across 48 seeds |
+| simulator.rs | Ten paired rotations of IEEE edge values, in addition to the original finite case |
+| simulator/buttons.rs | 20 outcomes across five control and fault cases |
+| simulator/wire.rs | Six delivery conversions and 16 step and server outcomes |
+| simulator/core.rs | Eight first-session label, frame and revision outcomes |
+| simulator/geometry.rs | Eight resize, frame and font outcomes |
 
 ## Checks
 
-The oracle has 194 Rust vectors and 21 additional state or misuse tests.
-All 215 passed separately on native release, checked ASan/UBSan, Pilot
-and Node Wasm. The Lean build of the library had 1,061 approved and
-699 residual sites. Wasm including the tests had 2,071 approved and
-797 residual sites. All 45 explicit changes were refused. The separate
-kmutate run refused all 56 sampled changes across the 14 production
-files. Neither run timed out. A build and three-arm replay with no
-Rust reference available also passed.
+The initial rerun before edits passed 215 checks per arm, 45 explicit
+mutations and 19 closed command scenarios. I stopped the unfiltered
+library run before the test that signals PID 1 and reran it with that
+test excluded. The filtered baseline had 423 passes and one failure.
 
-All 19 closed command scenarios agreed on stock Rust and the K adapter.
-Each produced the same ordered calls, 123 in total, including two
-unique reinstalls following three successful installs and a failed
-restart. No real simulator was created. The 9 device unit tests passed,
+The final oracle has 530 Rust vectors and 29 state and boundary checks.
+All 559 passed separately on native release, ASan/UBSan, Pilot
+and Node Wasm. The Lean build of the library had 1,221 approved and
+789 residual sites. Wasm including the tests had 3,529 approved and
+945 residual sites. All 57 explicit changes were refused. The
+sampled sweep records 72 refusals across 18 files. Twelve unchanged
+production files retain their prior sweep and pin. The two edited files and
+four new files have fresh results in survey.json. A standalone build and three-arm replay also passed
+with the Rust source path absent.
+
+The seeded generator ran 1,000,000 inputs for each of 19 entry
+points and checked both results and refusals. Another stream checked
+100,000 nested lease objects against serde_json. See evidence.json for
+names, tag totals and invalid UTF-8 counts. Floating-point comparisons
+use bits except for NaNs, which compare by class under R4.
+
+All 25 closed command scenarios agreed on stock Rust and the K adapter.
+Each produced the same ordered calls, 156 in total. All 64 ABI bypasses
+were caught, including one returning the correct Rust PID. No real
+simulator was created. The 9 device unit tests passed,
 including the actual stopped-child timeout and reap check. The iOS
 pool filter passed 25 tests. The simulator binary passed 13 enabled
 tests and kept 24 ignored. These filters overlap the library counts.
@@ -53,11 +83,16 @@ bytes. The result covers only that parser.
 The ignored native device cases require state outside the lane.
 The Notes wire test also needs loopback. The ignored navigation test
 panics unconditionally at tests/simulator.rs:422. The two enabled
-top-level checks have K replays, but the file remains uncredited.
+top-level checks have K replays, but the file remains at rung 0.
 A complete run needs an authorized isolated simulator service and
 the owning groups' fixes for the upstream assertions. Keep the original
-tests and ceilings intact. The historical harness errors and their
-fixes are in research.md.
+tests and ceilings intact. Rust still owns live child, channel and directory
+handles, parts of effect sequencing, conversion to public native types
+and the external build boundary. The lane BLOCKERS.md maps each
+unfinished file to its line count and minimal probe under repro/.
+The compiler examples concern direct callbacks and retained arenas.
+The host tests need an isolated simulator, with loopback for Notes.
+The historical harness errors and their fixes are in research.md.
 
 ## Integrated failures
 
@@ -67,8 +102,11 @@ records for the linked and stock builds.
 
 | Suite | Passed | Failed | Ignored |
 | --- | ---: | ---: | ---: |
-| exact-apple-tool library | 424 | 1 | 43 |
+| exact-apple-tool library | 423 | 1 | 43 |
 | exact-session-ios library | 44 | 1 | 38 |
+
+One additional Apple test was filtered. It sends a signal to PID 1
+outside the permitted process set. It is neither a pass nor an ignore.
 
 In apple/tool/src/ratchets_tests.rs at line 119 the measured Swift source
 exceeds the limit by 66 lines. The same test fails on stock Rust.

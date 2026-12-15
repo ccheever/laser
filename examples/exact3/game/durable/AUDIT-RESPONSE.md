@@ -41,8 +41,8 @@ and Wasm counts come from separate replays. Missing wasm-ld on Linux
 is recorded as a skip. New evidence stays under CARGO_TARGET_DIR.
 The measured run was on macOS arm64. Linux was not rerun here.
 
-[Evidence](evidence.json) records 18 tests on all three K arms,
-22 refused mutations, 46 integration passes and 0 ignored.
+[Evidence](evidence.json) records 22 tests on all three K arms,
+26 refused mutations, 46 integration passes and 0 ignored.
 Both targets passed Lean verification and both Wasm traces ran.
 
 ## Round 2
@@ -81,3 +81,13 @@ I reran the edits that passed after adding the new tests. Of 229 seeds,
 225 returned a nonzero exit code and 0 timed out.
 [The survivor list](mutation-survivors.tsv) explains the remaining
 4 equivalent edits.
+
+## Store v1 follow-up
+
+The session and changed ABI each received a 40-edit `kmutate` sample.
+All 40 ABI edits and 39 session edits failed. The harmless change to
+the initial read flag moved from the adapter to the session. Both read
+branches overwrite it. The survivor list now names the current location.
+Four additional seeded checks cover request ordering, stale tickets,
+releasing a failed request and the length returned for a short buffer.
+The full run also passed the archive consumer test in all three arms.

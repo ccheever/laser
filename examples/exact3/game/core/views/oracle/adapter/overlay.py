@@ -57,11 +57,11 @@ s=sub(s,'(points * self.scale + 0.5) as u32','crate::kv::gc_views_pixels(points,
 s=sub(s,'linear_scene: Option<SceneCheck>,','linear_scene: bool,')
 s=sub(s,'type SceneCheck = fn(bool, fn() -> !);','''
 const ANCHOR_BYTES: usize = 65536;
+#[derive(Default)]
 struct AnchorPage {
-    table: Vec<u32>,
+    state: crate::kv::GcViewsPage,
+    table: Vec<crate::kv::GcViewsAnchorRow>,
     names: Vec<u8>,
-    split: bool,
-    more: bool,
 }
 ''')
 s=replace(s,'        self.linear_scene = Some(', '        self\n    }', '        self.linear_scene=true;\n')
@@ -88,18 +88,33 @@ s=sub(s,'if from.save() != to.save() {','''let source=from.save();
         if !same {''')
 for dim,a,b in [('width','left','right'),('height','top','bottom')]:
     s=sub(s,f'(s.{dim} - i.{a} - i.{b}).max(0.0)',f'crate::kv::gc_views_extent(s.{dim},i.{a},i.{b}).unwrap()')
-s=replace(s,'        if !unchecked {\n            if kept.id', '        kept.configured = Some(sim.tick());','''
-        if !unchecked {
-            let time=|t:Option<Tick>|t.map_or(0,|t|t.0);
-            match crate::kv::gc_views_restore(kept.id.0,self.id.0,
-                kept.lifetime.as_ref()==Some(sim.lifetime()),time(kept.tick),
-                time(kept.published),time(kept.configured),sim.tick().0).unwrap(){
-                0=>(),
-                1=>return Err("view mismatch: use this view's keep"),
-                2=>return Err("history mismatch: use a keep from this simulation's history"),
-                3=>return Err("future keep: use this view's keep at or before the world's tick"),
-                _=>unreachable!(),
-            }
+# A generated K record holds all three clocks and the pending cut.
+s=sub(s,'    published: Option<Tick>,\n    configured: Option<Tick>,','''    clock: crate::kv::GcViewsTimeline,
+    key: crate::kv::GcViewsKey,
+    key_anchor: Option<AnchorRevision>,''')
+s=sub(s,'    moving: bool,\n    tick: Option<Tick>,\n    lifetime: Option<Lifetime>,\n    cut: bool,','    lifetime: Option<Lifetime>,')
+s=sub(s,'type ReframeKey = (Size, Rect, f32, Revision, Settings, Option<AnchorRevision>);','')
+s=sub(s,'    fn reframe_key(&mut self) -> &mut Option<ReframeKey>;','')
+s=sub(s,'struct StoredRig<T>(T, Option<ReframeKey>);','struct StoredRig<T>(T);')
+s=replace(s,'    fn reframe_key(&mut self)', '    fn any(&mut self)', '')
+s=sub(s,'impl KeptView {','''impl KeptView {
+    fn forget_projection(&mut self, cut: bool) {
+        if crate::kv::gc_views_live_forget(&mut self.clock,cut).unwrap() {
+            self.camera=None;
+            self.before=None;
+        }
+        self.shot=None;
+        self.key_anchor=None;
+    }
+''')
+s=replace(s,'        if !unchecked {\n            if kept.id', '        #[cfg(all(test, debug_assertions))]\n        if self.fault == Some(tests::Fault::UnstampedPutBack)', '''
+        match crate::kv::gc_views_live_restore(&mut kept.clock,kept.id.0,self.id.0,
+            kept.lifetime.as_ref()==Some(sim.lifetime()),unchecked,sim.tick().0).unwrap(){
+            0=>(),
+            1=>return Err("view mismatch: use this view's keep"),
+            2=>return Err("history mismatch: use a keep from this simulation's history"),
+            3=>return Err("future keep: use this view's keep at or before the world's tick"),
+            _=>unreachable!(),
         }
 ''')
 s=replace(s,'        if self.lifetime.as_ref() != Some(from.lifetime())','        let source=from.save();', '''
@@ -107,55 +122,61 @@ s=replace(s,'        if self.lifetime.as_ref() != Some(from.lifetime())','      
         let unchecked=self.unchecked_transfer;
         #[cfg(not(all(test, debug_assertions)))]
         let unchecked=false;
-        match crate::kv::gc_views_transfer(self.lifetime.as_ref()==Some(from.lifetime()),
-            unchecked || self.generation.as_ref()==Some(&from.presentation),
-            unchecked || self.configured==Some(from.tick())).unwrap(){
+        match crate::kv::gc_views_live_transfer(&self.clock,self.lifetime.as_ref()==Some(from.lifetime()),
+            self.generation.as_ref()==Some(&from.presentation),unchecked,from.tick().0).unwrap(){
             0=>(),
             2=>return Err("history mismatch: transfer a keep from the source simulation"),
             4=>return Err("boundary mismatch: keep the view at the source simulation's current boundary"),
             _=>unreachable!(),
         }
 ''')
+s=replace(s,'        self.kept.camera = None;', '    }\n    #[cfg(all(test, debug_assertions))]\n    pub(crate) fn seeded', '        self.kept.forget_projection(true);\n')
+s=sub(s,'self.kept.moving\n','self.kept.clock.moving\n')
+s=sub(s,'self.kept.configured.is_some()', 'self.kept.clock.configured')
+s=s.replace('kept.configured = None;', 'kept.clock.configured = false;')
+s=sub(s,'self.kept.tick = None;', 'self.kept.clock.stepped = false;')
 s=sub(s,'if self.kept.lifetime.as_ref() == Some(sim.lifetime()) && !stale {','''let action=crate::kv::gc_views_attachment(self.kept.lifetime.as_ref()==Some(sim.lifetime()),stale,ready).unwrap();
         if action!=2 {''')
 s=sub(s,'return !ready;','return action==1;')
-s=replace(s,'        let mut shot = if same_tick {','            let shot = rig.step(read, &at);','''
-'''+(here/'key.rs').read_text()+'''
-        let action=crate::kv::gc_views_projection(same_tick,collapsed,
-            same_key,self.kept.shot.is_some()).unwrap();
-        let mut shot=match action {
-            0=>return None,
-            2=>{
-                *rig.reframe_key()=Some(key);
-                return self.kept.shot.map(held);
-            },
-            3=>rig.reframe_shot(read,&at,self.kept.shot?),
-            1=>{
-''')
+s=replace(s,'        let key = (\n            at.size,','            let shot = rig.step(read, &at);',(here/'key.rs').read_text())
 s=sub(s,'            shot\n        };\n        self.validate_camera','            shot\n        }, _=>unreachable!() };\n        self.validate_camera')
-s=replace(s,'        if shot.cut || self.kept.cut {','        self.kept.published = Some(tick);','''
-        match crate::kv::gc_views_predecessor(shot.cut,self.kept.cut,same_tick).unwrap(){
+s=sub(s,'        if collapsed {','        if clock.collapsed {')
+s=replace(s,'        *self.kept.rig.as_mut().unwrap().reframe_key()', '        self.kept.shot = Some(shot);','''        self.kept.clock=clock;
+        self.kept.key=key;
+        self.kept.key_anchor=self.anchor_revision.clone();
+''')
+s=replace(s,'        let same_tick = self.kept.published', '    }\n    pub(crate) fn step_rig','''
+        #[cfg(all(test, debug_assertions))]
+        let repeat=self.fault==Some(tests::Fault::RepeatHand) && self.kept.camera==Some(shot.camera);
+        #[cfg(not(all(test, debug_assertions)))]
+        let repeat=false;
+        match crate::kv::gc_views_live_show(&mut self.kept.clock,tick.0,shot.moving,shot.cut,repeat).unwrap(){
             0=>self.kept.before=None,1=>(),2=>self.kept.before=self.kept.camera,
             _=>unreachable!(),
         }
+        self.kept.camera=Some(shot.camera);
 ''')
 s=replace(s,'        if let Some(camera) = camera {','        self.view.kept.configured = Some(read.tick());','''
-        match crate::kv::gc_views_display(camera.is_some(),shot.is_some(),self.view.kept.rig.is_some()).unwrap(){
+        match crate::kv::gc_views_live_finish(&mut self.view.kept.clock,read.tick().0,camera.is_some(),shot.is_some(),self.view.kept.rig.is_some()).unwrap(){
             1=>self.view.show(Shot::new(camera.unwrap(),self.cut,false),read.tick()),
             2=>self.view.show(shot.unwrap(),read.tick()),
             3=>(),
             0=>{
                 self.view.kept.camera=None;
                 self.view.kept.before=None;
-                self.view.kept.moving=false;
             }
             _=>unreachable!(),
         }
 ''')
-s=sub(s,"if !kept.rig.as_mut().is_some_and(|r| r.any().is::<T>()) {","""let install=crate::kv::gc_views_install(kept.rig.is_some(),
+s=sub(s,"if !kept.rig.as_mut().is_some_and(|r| r.any().is::<T>()) {","""let install=crate::kv::gc_views_live_install(&mut kept.clock,kept.rig.is_some(),
             kept.rig.as_mut().is_some_and(|r|r.any().is::<T>())).unwrap();
         if install!=0 {""")
-s=sub(s,"kept.cut |= kept.rig.is_some();","kept.cut |= install==2;")
+s=sub(s,'self.view.kept.configured = Some(read.tick());','')
+s=sub(s,'kept.cut |= kept.rig.is_some();','')
+s=sub(s,'kept.cut = true;', 'kept.clock.cut = true;')
+s=sub(s,'StoredRig(make(), None)', 'StoredRig(make())')
+s=sub(s,'kept.tick = None;\n            kept.shot = None;', 'kept.forget_projection(false);')
+s=sub(s,'self.view.kept.tick = None;\n        self.view.kept.shot = None;', 'self.view.kept.forget_projection(false);')
 s=sub(s,"self.ordered.wrapping_add(1)","crate::kv::gc_views_ordinal(self.ordered).unwrap()")
 s=sub(s,"std::mem::replace(&mut self.unfinished, true) && !keeps","crate::kv::gc_views_recover(std::mem::replace(&mut self.unfinished,true),keeps).unwrap()")
 assert s.split('mod reframing_tests {')[1]==p.read_text().split('mod reframing_tests {')[1]

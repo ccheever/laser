@@ -50,6 +50,12 @@ The [bounds group](bounds/README.md) compares call order and the
 calibration of instruction readings. Its counter suite runs separately
 on arm64 macOS after the ordinary checks have finished.
 
+The frame now carries the [shared alignment registration](EXPORTS.md).
+The original table of three function pointers exists only in the
+reference. [SEAMS.tsv](SEAMS.tsv) tracks the two consumers.
+The sibling tests in shared/test.lsrk and shared/test.mjs are excluded
+from coverage.
+
 ## Public interface
 
 Each row maps names in order. Methods retain their arguments in Rust order
@@ -154,16 +160,16 @@ scaffolding are excluded from coverage.
 
 | Directory | Adapter | Harness |
 |---|---:|---:|
-| oracle | 89 | 1,925 |
+| oracle | 89 | 1,943 |
 | geometry/oracle | 439 | 2,836 |
-| flow/oracle | 918 | 743 |
+| flow/oracle | 918 | 773 |
 | position/oracle | 313 | 456 |
 | shaping/oracle | 414 | 733 |
 | lines/oracle | 427 | 680 |
 | inline/oracle | 700 | 961 |
 | alignment/oracle | 94 | 238 |
 | reuse/oracle | 634 | 669 |
-| frame/oracle | 638 | 551 |
+| frame/oracle | 638 | 557 |
 | controls/oracle | 460 | 626 |
 | products/oracle | 84 | 371 |
 | bounds/oracle | 8 | 533 |

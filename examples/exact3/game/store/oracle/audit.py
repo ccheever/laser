@@ -55,6 +55,9 @@ def audit(files):
 
 
 def implementations():
+    for path in sorted(Path('shared').glob('*.lsrk')):
+        if not path.name.endswith('_test.lsrk'):
+            yield str(path)
     with Path('GROUPS.tsv').open() as f:
         for row in csv.DictReader(f, delimiter='\t'):
             group = Path(row['group'])

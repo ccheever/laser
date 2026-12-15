@@ -181,6 +181,10 @@ for(const limit of [65533,65534,65535,65536,65537,16777216]){
     assert.equal(read([],limit),-2)
 }
 clearRead()
+assert.equal(read([],0,0,0,0),1)
+assert.equal(read([],0,0,0,0),0)
+assert.equal(state(3),0)
+clearRead()
 assert.equal(read([],0,0,0,0,3),-1)
 assert.equal(read([],0,1),-2)
 assert.equal(read([1],0,0,1),-2)
@@ -451,4 +455,6 @@ for(const [a,b] of [[0,16],[16,12]]){
     assert.equal(publish(),-2)
 }
 admitBool(k.laser_xcli_admit_duplicate(loan(0,'color'),loan(1,'style.color'),loan(2,'x'),loan(3,'x'),1,base+128),false)
-console.log(calls)
+assert.equal(call(k.laser_xcli_check_overlay(loan(0,''),loan(1,'ab'),2,slice(3,1),slice(9,64),base+128)),-1)
+import {contextCalls} from "./context_wasm.mjs"
+console.log(calls+await contextCalls())

@@ -1,0 +1,43 @@
+// Projected arguments use Expr tags 0 number, 1 string, 2 boolean, 255
+// for a nonliteral. A result of tag 5 preserves the call, including the
+// standalone ToString spelling. An allocation failure retries the writer.
+@export_abi
+pub fn web_lower_fold(f, a, b, c: u32, s, t: Slice[u8], x, y: u64, edit result: Slice[u64], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if result.len<2: return -1
+	result[0]=5
+	result[1]=0
+	if a!=1 or f==4: return 0
+	if base_validate(s)!=as_u64(s.len): return -2
+	if f==2:
+		let units=stdlib_length(s)
+		result[0]=0
+		result[1]=f64_to_bits(i64_to_f64(as_i64(units.value)))
+		return 0
+	if f==40 or f==22:
+		if b!=1: return 0
+		let at=ce_index_of(s:, t:)
+		if at< -1: return -2
+		if f==40:
+			result[0]=0
+			result[1]=f64_to_bits(i64_to_f64(at))
+		else:
+			result[0]=2
+			if at>=0: result[1]=1
+		return 0
+	if f==23:
+		let span=stdlib_trim(s)
+		result[0]=1
+		return web_lower_put(edit dst:, pos: 0, s: s.tail(span.start).take(span.end-span.start))
+	var n: u32=0
+	if f==36 and b==0 and c==0:
+		n=ce_slice(s:, start: f64_from_bits(x), end: f64_from_bits(y), edit dst:)
+	else if f==62:
+		n=ce_escape(s:, limit: 67108864, edit dst:)
+	else: return 0
+	if n==CE_LONG: return 0
+	if n==CE_SPACE: return -1
+	if n==CE_BAD: return -2
+	result[0]=1
+	if n==CE_UNCHANGED: return web_lower_put(edit dst:, pos: 0, s:)
+	return as_i64(n)

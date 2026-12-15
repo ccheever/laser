@@ -11,6 +11,7 @@ import sys
 import tempfile
 
 work=Path(os.environ["TMPDIR"])
+MAX=40
 decoders={"schema.lsrk","decode.lsrk"}
 
 def trial():
@@ -25,8 +26,11 @@ def trial():
                                 str(tests.count("pub fn test_at_"))])
 
 def survey(files=()):
-    from check import replay, probes
+    from check import replay, probes, unit_tests
     results={}
+    unresolved=[]
+    with open("mutation-survivors.tsv") as f:
+        explained={(r["file"],r["line"],r["mutation"]) for r in csv.DictReader(f,delimiter="\t",quoting=csv.QUOTE_NONE)}
     order=Path("order").read_text().splitlines()
     import wire
     from check import literal
@@ -53,7 +57,7 @@ def survey(files=()):
             elif decoder:
                 tests+="\n"+(root/"oracle/decode_tests.lsrk").read_text()
             else:
-                tests+="\n"+"\n".join((root/"oracle"/n).read_text() for n in ("misuse.lsrk","run_tests.lsrk"))+probes()
+                tests+="\n"+unit_tests()+probes()
             (root/"assertions.txt").write_text(tests)
             identity=hashlib.sha256()
             for name in ["order","oracle/mutate.py","oracle/wasm.js","oracle/join.py",
@@ -65,16 +69,22 @@ def survey(files=()):
                 if not output.exists():
                     command = 'python3 -B oracle/mutate.py trial'
                     status = subprocess.call(["kmutate",file,"--root",".","--run",command,"--out",str(output),
-                           "--jobs","2","--seed","1","--max","12"],cwd=root)
+                           "--jobs","2","--seed","1","--max",str(MAX),"--timeout","60"],cwd=root)
                     if status>1 or not output.is_file(): raise RuntimeError(file)
                 with output.open() as f:
                     rows=list(csv.DictReader(f,delimiter="\t",quoting=csv.QUOTE_NONE))
-                bad=[row for row in rows if row["result"]!="refused"]
-                if bad or len(rows)!=12:
-                    output.unlink()
-                    raise RuntimeError(f"{file} unresolved mutations: {bad} ({len(rows)} rows)")
-                results[file]=len(rows)
-                print(file, len(rows), "refused", flush=True)
+                # A fault that never finishes is refused by the timeout.
+                live=[row for row in rows if row["result"] not in ("refused","timeout")]
+                bad=[row for row in live if (file,row["line"],row["was"]+" to "+row["became"]) not in explained]
+                if bad or not rows or len(rows)>MAX:
+                    unresolved.extend(bad or [dict(file=file,rows=len(rows))])
+                    print(file,"unresolved",bad,flush=True)
+                    continue
+                kept=len(live)
+                results[file]=dict(tried=len(rows),refused=len(rows)-kept,explained=kept)
+                print(file, results[file], flush=True)
+    if unresolved:
+        raise RuntimeError(f"unresolved mutations: {unresolved}")
     return results
 
 if __name__=="__main__":

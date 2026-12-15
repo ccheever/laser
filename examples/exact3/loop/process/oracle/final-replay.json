@@ -1,1 +1,1 @@
-{"command": "laser test replay.lsrk --json", "passed": 60, "arms": ["native-o3", "native-asan-ubsan", "pilot"]}
+{"command": "laser test replay.lsrk --json", "passed": 72, "arms": ["native-o3", "native-asan-ubsan", "pilot"]}

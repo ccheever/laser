@@ -16,7 +16,7 @@ CODEC = {
     "pool.lsrk": "plan_strings_new plan_text_byte plan_strings_decode plan_strings_escape_code plan_strings_quote plan_strings_undo",
     "schema/codec.lsrk": "plan_schema_width",
     "semantics/paths.lsrk": "plan_semantics_segment plan_is_portable_asset_path",
-    "semantics/sources.lsrk": "PLAN_STATIC_PAGES PLAN_ACTIVITY_PLACEMENTS plan_account_field",
+    "semantics/sources.lsrk": "PLAN_STATIC_PAGES PLAN_HAPTIC_KINDS PLAN_ACTIVITY_PLACEMENTS plan_account_field",
     "semantics/components.lsrk": "plan_semantics_bad plan_semantics_ok plan_semantics_full plan_def_frame PlanSemanticsRegion PlanSemanticsVertex PlanSemanticsEdge plan_semantics_enclosing plan_semantics_dag plan_semantics_frames plan_validate_components",
     "semantics/topology.lsrk": "plan_semantics_issue plan_semantics_site_error plan_semantics_depth PlanSemanticsTypeStep plan_semantics_acyclic plan_list_maximum plan_persistable plan_validate_mutation_slot plan_semantics_maxima plan_semantics_timer plan_semantics_regions",
     "code/check_code.lsrk": "PlanCodeJump plan_code_boundary plan_code_bad_jump plan_check_code",
@@ -92,6 +92,11 @@ VECTORS = {
 
 def declarations(path, source):
     name = path.as_posix()
+    if name.endswith("/haptics/vendor/plan/sources.lsrk"):
+        # The other five source predicates come from core_plan's selected module.
+        return selected(source, CODEC["semantics/sources.lsrk"])
+    if name.endswith(("/world/vendor/base/json.lsrk", "/world/vendor/base/number.lsrk")):
+        return source
     for suffix, definitions in VECTORS.items():
         if name.endswith("vendor/"+suffix):
             return selected(source, definitions)

@@ -16,6 +16,7 @@ if sys.argv[-1]=='mutant':
     os.environ.setdefault('RUST_TREE',temp.name)
 import run
 import integrate
+import links
 
 group=Path(sys.argv[1])
 oracle=group/"oracle"
@@ -71,7 +72,12 @@ def setup():
             start=text.index('fn '+name+'(')
             deps.append(text[start:text.index('\n\n',start)])
     raw='\n'.join(deps+[raw])
-    evidence.update(group=str(group),sources=list(map(str,files)),sha256=hashlib.sha256(raw.encode()).hexdigest())
+    modules=re.findall(links.IMPORT,raw,re.M)
+    if modules:
+        headers=[m[0] for m in re.finditer(links.IMPORT,raw,re.M)]
+        raw='\n'.join(headers)+'\n'+re.sub(links.IMPORT,'',raw,flags=re.M)
+    digest,linked=links.stage(raw,work)
+    evidence.update(group=str(group),sources=list(map(str,files))+linked,sha256=digest)
     return raw
 
 

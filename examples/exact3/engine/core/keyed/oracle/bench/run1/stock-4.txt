@@ -1,0 +1,16 @@
+digest ecb757b2e24df31f
+round 0 receipts 924403349 replace 2307376800 schedule 98120290
+round 1 receipts 987567919 replace 2329970330 schedule 93678272
+round 2 receipts 944927261 replace 2667187322 schedule 98125328
+round 3 receipts 837818206 replace 2439948372 schedule 93273754
+round 4 receipts 901272772 replace 2290421154 schedule 72148027
+round 5 receipts 868106850 replace 2392334429 schedule 114991580
+round 6 receipts 965876814 replace 2376456371 schedule 94918704
+round 7 receipts 912601130 replace 2238363057 schedule 89896774
+round 8 receipts 907353832 replace 2177209646 schedule 93468506
+round 9 receipts 864177670 replace 2113961581 schedule 95639736
+round 10 receipts 790741489 replace 2194410140 schedule 91610276
+round 11 receipts 803698421 replace 2331515369 schedule 96701090
+round 12 receipts 861574071 replace 2117411620 schedule 81231154
+round 13 receipts 796727186 replace 2236365969 schedule 90735924
+round 14 receipts 827968268 replace 2318750835 schedule 90092418

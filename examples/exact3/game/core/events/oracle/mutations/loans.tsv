@@ -22,7 +22,7 @@ events/loans.lsrk	51	1	<	<=	refused	0	for i in 0..<n:
 events/loans.lsrk	53	1	not gc_events_event(src:, edit r:, slots:)	true	refused	1	if not gc_events_event(src:, edit r:, slots:): return gc_events_result(r:, size: src.len, written: 0)
 events/loans.lsrk	53	1	not gc_events_event(src:, edit r:, slots:)	false	refused	1	if not gc_events_event(src:, edit r:, slots:): return gc_events_result(r:, size: src.len, written: 0)
 events/loans.lsrk	53	1	not	(removed)	refused	1	if not gc_events_event(src:, edit r:, slots:): return gc_events_result(r:, size: src.len, written: 0)
-events/loans.lsrk	54	1	==	!=	refused	0	if i==index:
+events/loans.lsrk	54	1	==	!=	refused	1	if i==index:
 events/loans.lsrk	54	1	i==index	true	refused	1	if i==index:
 events/loans.lsrk	57	1	r.pos!=src.len	false	refused	1	if r.pos!=src.len: return gc_events_result(r:, size: src.len, written: 0)
 events/loans.lsrk	57	1	r.pos!=src.len	true	refused	1	if r.pos!=src.len: return gc_events_result(r:, size: src.len, written: 0)

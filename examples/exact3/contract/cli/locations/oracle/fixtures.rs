@@ -8,6 +8,7 @@ fn hex(data: &[u8]) -> String {
     s
 }
 fn main() {
+    starter();
     let path = Path::new("apps/hello/app.contract").canonicalize().unwrap();
     let (p, map) = contract::compile_path_mapped(&path).unwrap();
     let raw = p.encode();
@@ -25,7 +26,7 @@ fn main() {
         .map(|r| (r.expr.offset as u64) | ((r.expr.len as u64) << 32))
         .collect();
     println!(
-        "hello\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:?}\t{:?}",
+        "hello\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:?}\t{:?}\t{}",
         hex(&raw),
         hex(&data),
         hex(&table),
@@ -39,6 +40,30 @@ fn main() {
         costs[0].2,
         p.code.len(),
         rows,
-        codes
+        codes,
+        hex(map
+            .json(&raw)
+            .replace(path.to_str().unwrap(), "app.contract")
+            .as_bytes())
+    );
+}
+
+fn starter() {
+    let path = Path::new("apps/forma-starter/app.contract")
+        .canonicalize()
+        .unwrap();
+    let (p, map) = contract::compile_path_mapped_with_omissions(&path, true).unwrap();
+    let rows = map.style_rows(3).map(|s| s as u32).collect::<Vec<_>>();
+    let bytes = map
+        .selection_table(&p.encode(), path.parent().unwrap())
+        .unwrap();
+    let at = 40 + u32::from_le_bytes(bytes[36..40].try_into().unwrap()) as usize;
+    println!(
+        "starter\t{}\t{}\t{}\t{:?}\t{}",
+        hex(&std::fs::read(&path).unwrap()),
+        hex(&std::fs::read(path.with_extension("forma")).unwrap()),
+        hex(&bytes[at..bytes.len() - 32]),
+        rows,
+        map.omitted_style_record_count()
     );
 }

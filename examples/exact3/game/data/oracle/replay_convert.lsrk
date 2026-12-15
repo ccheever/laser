@@ -31,6 +31,25 @@ fn gd_compare_placed(nodes: Slice[u64], placed: Slice[u32], body: Slice[u8], siz
 
 fn gd_replay_convert(v: Slice[u8]) -> bool:
 	facets no_gc, fuel
+	return gd_convert_patched(v:, patches: b"", count: 0)
+
+// A declaration held in memory may repeat a tag. The vector carries
+// (node, tag) patches applied to both decoded declarations.
+fn gd_replay_dupconvert(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let count=v.read_u32_le(0)
+	let list=v.tail(4)
+	return gd_convert_patched(v: v.tail(4+8*count), patches: list.take(8*count), count:)
+
+fn gd_patch_tags(edit nodes: Slice[u64], patches: Slice[u8], count: u32) -> bool:
+	for i in 0..<count:
+		let at=8*patches.read_u32_le(8*i)+3
+		if at>=nodes.len: return false
+		nodes[at]=as_u64(patches.read_u32_le(8*i+4))
+	return true
+
+fn gd_convert_patched(v, patches: Slice[u8], count: u32) -> bool:
+	facets no_gc, fuel
 	let a=v.read_u32_le(0)
 	let x=v.tail(4)
 	let b=x.read_u32_le(a)
@@ -44,6 +63,8 @@ fn gd_replay_convert(v: Slice[u8]) -> bool:
 	let saved=gd_shape_decode(src: x.take(a), edit nodes: old.as_mut_slice())
 	let current=gd_shape_decode(src: y.take(b), edit nodes: now.as_mut_slice())
 	if saved.code!=0 or current.code!=0: return false
+	if not gd_patch_tags(edit nodes: old.as_mut_slice(), patches:, count:): return false
+	if not gd_patch_tags(edit nodes: now.as_mut_slice(), patches:, count:): return false
 	let mode=w.read_u32_le(d)
 	now[7]=as_u64(w.read_u32_le(d+4))
 	let fault=w.read_u32_le(d+8)

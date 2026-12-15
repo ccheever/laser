@@ -1,0 +1,53 @@
+// One plain run per bake TextLeaf. The three offers share scratch,
+// and the last result supplies the requested size and first baseline.
+@export_abi
+pub fn cli_layout_text(s: Slice[u8], edit d: Slice[u8], edit marks: Slice[u8], edit glyphs: Slice[f32]) -> i64:
+	facets fuel
+	if s.len<48: return -2
+	let flags=s.read_u32_le(0)
+	let tag=s.read_u32_le(16)
+	if flags>15 or tag>2: return -2
+	let text=s.tail(48)
+	if marks.len<text.len or glyphs.len<text.len: return -1
+	var meta: FixedArray[u32,13]=fixed_new()
+	meta[0]=f32_to_bits(0.6)
+	meta[1]=f32_to_bits(1.2)
+	meta[2]=f32_to_bits(0.8)
+	meta[3]=s.read_u32_le(12)
+	meta[4]=s.read_u32_le(20)
+	if tag==1: meta[4]=f32_to_bits(f32_from_bits(meta[4])*f32_from_bits(meta[3]))
+	if tag!=0: meta[5]=1
+	meta[6]=s.read_u32_le(28)
+	if (flags&12)==4: meta[6]=1
+	meta[7]=s.read_u32_le(32)
+	meta[10]=s.read_u32_le(36)
+	meta[11]=s.read_u32_le(40)
+	meta[12]=s.read_u32_le(44)
+	var run: FixedArray[u32,12]=fixed_new()
+	run[0]=text.len
+	run[1]=meta[3]
+	run[2]=s.read_u32_le(24)
+	run[3]=meta[5]
+	run[4]=meta[4]
+	var metrics: FixedArray[u8,40]=fixed_new()
+	var mode=1+((flags&3)<<1)
+	let known=s.read_u32_le(4)
+	let width_end=pa_word(edit d: metrics.as_mut_slice(), p: 4, v: known)
+	let height_end=pa_word(edit d: metrics.as_mut_slice(), p: width_end, v: s.read_u32_le(8))
+	var sizes: FixedArray[f32,3]=fixed_new()
+	for i in 0..<3:
+		meta[8]=2-i
+		if i==2:
+			if (flags&1)==0: meta[8]=1
+			meta[9]=f32_to_bits(cli_fragment_points(known))
+		let status=ks_pt_measure(s: text, meta: meta.as_slice(), runs: run.as_slice(), edit marks:, edit glyphs:, edit dst: sizes.as_mut_slice())
+		if status>1: return -2
+		var at=20+i*8
+		if i==2:
+			at=12
+			if status==1: mode+=16
+			let baseline_end=pa_word(edit d: metrics.as_mut_slice(), p: 36, v: f32_to_bits(sizes[2]))
+		let first_end=pa_word(edit d: metrics.as_mut_slice(), p: at, v: f32_to_bits(sizes[0]))
+		let second_end=pa_word(edit d: metrics.as_mut_slice(), p: first_end, v: f32_to_bits(sizes[1]))
+	let flags_end=pa_word(edit d: metrics.as_mut_slice(), p: 0, v: mode)
+	return cli_layout_measure(s: metrics.as_slice(), edit d:)

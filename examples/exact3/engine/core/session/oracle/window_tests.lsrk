@@ -1,0 +1,205 @@
+// Replay of the window queues and seeks the crates' tests produced
+// (oracle/session_probe.rs). A file holds a count, then the records.
+
+// Copy into.len words from the record at byte `at`.
+fn core_wt_copy(data: Slice[u8], at: u32, edit into: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if as_u64(at)+as_u64(into.len)*8>as_u64(data.len): return false
+	for k in 0..<into.len:
+		into[k]=data.read_u64_le(at+k*8)
+	return true
+
+// Whether the state words equal the record's.
+fn core_wt_same(state, want: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if state.len!=want.len: return false
+	for k in 0..<state.len:
+		if state[k]!=want[k]: return false
+	return true
+
+// A queue: 7, kind, status, start, end, -, state before (11..21), after
+// (21..31), the request queued last (31, 32). The adapter's ring holds
+// exactly the queued requests, so K refuses it full and the replay grows
+// it as the adapter does.
+fn core_session_queue_case(data: Slice[u8], at: u32) -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u64, 10]=fixed_new()
+	var after: FixedArray[u64, 10]=fixed_new()
+	var ring: FixedArray[u64, 64]=fixed_new()
+	var big: FixedArray[u64, 128]=fixed_new()
+	var res: FixedArray[u64, 2]=fixed_new()
+	if not core_wt_copy(data:, at: at+88, edit into: w.as_mut_slice()): return false
+	if not core_wt_copy(data:, at: at+168, edit into: after.as_mut_slice()): return false
+	let start=data.read_u64_le(at+24)
+	let end=data.read_u64_le(at+32)
+	if start>0xffffffff or end>0xffffffff: return false
+	let kind=data.read_u64_le(at+8)
+	if kind>=3: return false
+	let k=as_u32(kind)
+	let held=w[CORE_WS_QUEUES+k*2+1]-w[CORE_WS_QUEUES+k*2]
+	if held>32: return false
+	let cap=as_u32(held)*2
+	var status=core_window_queue(edit state: w.as_mut_slice(), edit ring: ring.as_mut_slice().take_mut(cap), kind: k, start: as_u32(start), end: as_u32(end))
+	var used=cap
+	if status==CORE_ALLOCATION_REFUSED:
+		used=cap*2
+		if used<4: used=4
+		if core_window_queue_grow(state: w.as_slice(), kind: k, ring: ring.as_slice().take(cap), edit grown: big.as_mut_slice().take_mut(used))!=CORE_OK: return false
+		status=core_window_queue(edit state: w.as_mut_slice(), edit ring: big.as_mut_slice().take_mut(used), kind: k, start: as_u32(start), end: as_u32(end))
+		if status!=CORE_OK: return false
+		if not core_window_queued(state: w.as_slice(), ring: big.as_slice().take(used), kind: k, offset: held, edit res: res.as_mut_slice()): return false
+		if res[0]!=data.read_u64_le(at+248) or res[1]!=data.read_u64_le(at+256): return false
+	if as_u64(status)!=data.read_u64_le(at+16): return false
+	return core_wt_same(state: w.as_slice(), want: after.as_slice())
+
+// Each departure in start..end gives back the member Rust held (the
+// record's members before start at byte `before`, from row `ps`).
+fn core_wt_departs(data: Slice[u8], before: u32, ps: u32, w: Slice[u64], edit m: Slice[u64], start, end: u32) -> bool:
+	facets no_gc, fuel
+	for index in start..<end:
+		let id=core_window_depart(state: w, edit members: m, index:)
+		if id==0 or id!=data.read_u64_le(before+(index-ps)*8): return false
+	return true
+
+// Each arrival in start..end takes the slot Rust made (the record's members
+// after, at byte `made`, from row `ns`).
+fn core_wt_arrives(data: Slice[u8], made: u32, ns: u32, edit m: Slice[u64], start, end: u32) -> bool:
+	facets no_gc, fuel
+	for index in start..<end:
+		if core_window_arrive(edit members: m, index:, id: data.read_u64_le(made+(index-ns)*8))!=CORE_OK: return false
+	return true
+
+// The members of rows ns..ns+na are Rust's.
+fn core_wt_members(data: Slice[u8], made: u32, ns, na: u32, w, m: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	for k in 0..<na:
+		if core_window_member(state: w, members: m, index: ns+k)!=data.read_u64_le(made+k*8): return false
+	return true
+
+// Copy the first n words of g into m.
+fn core_wt_take(edit m: Slice[u64], g: Slice[u64], n: u32) -> bool:
+	facets no_gc, fuel
+	if n>m.len or n>g.len: return false
+	for k in 0..<n:
+		m[k]=g[k]
+	return true
+
+// Place n members from the record at byte `at` in a ring, from row start.
+fn core_wt_load(data: Slice[u8], at, start, n: u32, edit m: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if m.len==0: return n==0
+	for j in 0..<n:
+		m[(start+j)%m.len]=data.read_u64_le(at+j*8)
+	return true
+
+// The rest of a planned seek that Rust completed: each departure gives
+// back the member Rust held, the ring grows to cover the next range, each
+// arrival takes the slot Rust made, and the window settles where Rust's
+// did with the same members.
+fn core_wt_follow(data: Slice[u8], at: u32, edit w: Slice[u64], edit m: Slice[u64], cap: u32, version: u64) -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[u64, 4]=fixed_new()
+	var g: FixedArray[u64, 128]=fixed_new()
+	let ps=as_u32(w[CORE_WS_START])
+	let pe=as_u32(w[CORE_WS_END])
+	let ns=as_u32(data.read_u64_le(at+24))
+	let ne=as_u32(data.read_u64_le(at+32))
+	let nb=as_u32(data.read_u64_le(at+72))
+	let na=as_u32(data.read_u64_le(at+80))
+	if nb!=pe-ps or ne<ns or na!=ne-ns: return false
+	let before=at+256
+	let made=before+nb*8
+	if core_window_difference(a_start: ps, a_end: pe, b_start: ns, b_end: ne, edit res: d.as_mut_slice())!=CORE_OK: return false
+	if not core_wt_departs(data:, before:, ps:, w:, edit m: m.take_mut(cap), start: as_u32(d[0]), end: as_u32(d[1])): return false
+	if not core_wt_departs(data:, before:, ps:, w:, edit m: m.take_mut(cap), start: as_u32(d[2]), end: as_u32(d[3])): return false
+	var size=cap
+	let need=as_u32(core_window_member_words(len: na))
+	if need>as_u32(m.len) or need>g.len: return false
+	if size<need:
+		if core_window_members_grow(state: w, members: m.take(cap), edit grown: g.as_mut_slice().take_mut(need))!=CORE_OK: return false
+		if not core_wt_take(edit m:, g: g.as_slice(), n: need): return false
+		size=need
+	if core_window_difference(a_start: ns, a_end: ne, b_start: ps, b_end: pe, edit res: d.as_mut_slice())!=CORE_OK: return false
+	if not core_wt_arrives(data:, made:, ns:, edit m: m.take_mut(size), start: as_u32(d[0]), end: as_u32(d[1])): return false
+	if not core_wt_arrives(data:, made:, ns:, edit m: m.take_mut(size), start: as_u32(d[2]), end: as_u32(d[3])): return false
+	if core_window_settle(edit state: w, start: ns, end: ne, version:)!=CORE_OK: return false
+	return core_wt_members(data:, made:, ns:, na:, w:, m: m.take(size))
+
+// A seek: 8, kind, status, start, end, request taken, first, anchor,
+// planned, members before, members after, state before (11..21), after
+// (21..31), -, the members of the visible range before and after.
+fn core_session_seek_case(data: Slice[u8], at: u32) -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u64, 10]=fixed_new()
+	var after: FixedArray[u64, 10]=fixed_new()
+	var m: FixedArray[u64, 128]=fixed_new()
+	var ring: FixedArray[u64, 2]=fixed_new()
+	var res: FixedArray[u64, 3]=fixed_new()
+	if not core_wt_copy(data:, at: at+88, edit into: w.as_mut_slice()): return false
+	if not core_wt_copy(data:, at: at+168, edit into: after.as_mut_slice()): return false
+	ring[0]=data.read_u64_le(at+24)
+	ring[1]=data.read_u64_le(at+32)
+	if ring[0]>0xffffffff or ring[1]>0xffffffff: return false
+	let kind=data.read_u64_le(at+8)
+	let status=data.read_u64_le(at+16)
+	let planned=data.read_u64_le(at+64)
+	let nb=data.read_u64_le(at+72)
+	if kind>=3 or nb>64: return false
+	let k=as_u32(kind)
+	// The adapter's member ring covers the visible range.
+	let cap=as_u32(core_window_member_words(len: as_u32(nb)))
+	if not core_wt_load(data:, at: at+256, start: as_u32(w[CORE_WS_START]), n: as_u32(nb), edit m: m.as_mut_slice().take_mut(cap)): return false
+	let head=w[CORE_WS_QUEUES+k*2]
+	if data.read_u64_le(at+40)==0:
+		if core_window_take(edit state: w.as_mut_slice(), ring: ring.as_slice().take(0), kind: k, edit res: res.as_mut_slice()): return false
+		return status==0 and core_wt_same(state: w.as_slice(), want: after.as_slice())
+	if status!=0 and planned==0 and after[CORE_WS_QUEUES+k*2]==head:
+		// The host refused before taking the request (its journal's room).
+		return core_wt_same(state: w.as_slice(), want: after.as_slice())
+	if not core_window_take(edit state: w.as_mut_slice(), ring: ring.as_slice(), kind: k, edit res: res.as_mut_slice()): return false
+	if res[0]!=ring[0] or res[1]!=ring[1]: return false
+	let code=core_window_plan(state: w.as_slice(), members: m.as_slice().take(cap), start: as_u32(ring[0]), end: as_u32(ring[1]), edit res: res.as_mut_slice())
+	if code==1: return status==0 and planned==0 and core_wt_same(state: w.as_slice(), want: after.as_slice())
+	if code!=CORE_OK: return as_u64(code)==status and planned==0 and core_wt_same(state: w.as_slice(), want: after.as_slice())
+	if planned==0 or res[0]!=data.read_u64_le(at+48) or res[1]!=data.read_u64_le(at+56): return false
+	// A later refusal (a render or a removal) leaves the rest to the turn's
+	// rollback; the plan is what K decided.
+	if status!=0: return true
+	if not core_wt_follow(data:, at:, edit w: w.as_mut_slice(), edit m: m.as_mut_slice(), cap:, version: res[2]): return false
+	return core_wt_same(state: w.as_slice(), want: after.as_slice())
+
+fn core_wt_queues(data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if data.len<8: return 1
+	let n=data.read_u64_le(0)
+	if n==0 or as_u64(data.len)!=8+n*264: return 1
+	for k in 0..<as_u32(n):
+		if not core_session_queue_case(data:, at: 8+k*264): return k+2
+	return 0
+
+fn core_wt_seeks(data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if data.len<8: return 1
+	let n=data.read_u64_le(0)
+	if n==0: return 1
+	var at=8
+	for k in 0..<as_u32(n):
+		if as_u64(at)+256>as_u64(data.len): return 1
+		let words=32+data.read_u64_le(at+72)+data.read_u64_le(at+80)
+		if words>160 or as_u64(at)+words*8>as_u64(data.len): return 1
+		if not core_session_seek_case(data:, at:): return k+2
+		at+=as_u32(words)*8
+	if at!=data.len: return 1
+	return 0
+
+fn core_session_queues(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return core_wt_queues(data)==0
+
+fn core_session_seeks(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return core_wt_seeks(data)==0
+
+fn core_session_seeks_b(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return core_wt_seeks(data)==0
