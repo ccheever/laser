@@ -647,3 +647,17 @@ through K. Both used 32,768 bytes of reserved heap backing and hashed
 to 7451887681914881024 every time. The samples overlap under concurrent
 build load. This is a storage and queue baseline only. The measurements
 do not establish integrated parity.
+
+[observed] The complete gate in a clean git archive of b906242d1 ran
+from 10:21:19 to 10:29:41 Pacific on 2026-12-15. All 714 files under
+layout/api kept their hashes and modification times. The compiler
+and checker hashes matched the recorded binaries. A separate build
+without a Rust tree supplied produced the same production bytes.
+Both Rust overlays passed 115 layout tests, 65 grid tests and five
+paired outputs. The second compared 44 private rows and three panic
+messages, rejected all 60 skipped entries and detected 96 successful
+result substitutions. Of these, 66 failed an invocation, 25 changed a
+private observation and five changed example output. The lead's
+joined replay now passes with the matching compiler pin. The two
+shared text refreshes are still outstanding. This run used macOS
+arm64. No Linux result is claimed.

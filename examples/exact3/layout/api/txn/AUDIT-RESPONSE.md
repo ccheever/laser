@@ -65,6 +65,32 @@ reports the lead table and lengths math at snapshot 006 and the two
 peer-owned text files at 001/002. Their owners have the refresh request
 in `NOTES.md`.
 
+## Clean rerun on update 5
+
+All nine focused changes from the review (R3 and N1 through N8)
+failed against the committed tests. The unchanged cases passed first.
+The full gate also seeded six changes independently. The record credit,
+detached insert, run serial, interior patch, seeded argument count and
+style changes failed 20, 1, 1, 1, 1 and 26 tests respectively. The
+15-file kmutate run refused 250 of 260 changes with no timeout. The
+ten equivalent changes are eight in products, one in retirement and
+one in undo. The older heap comparison is in the ledger but was
+absent from this draw.
+
+The separate build with no Rust tree supplied produced identical K.
+The parent joined check also passed, including 66,112 Wasm products
+with no imports and 35 private session cases. The group replay passed
+145 transaction and 130 style cases in all three test modes and 275
+cases on Wasm. The optional root and patch comparisons and queue
+baseline are in [research.md](research.md).
+
+The archive check finished in 8 minutes 22 seconds. Both overlays
+passed 115 layout tests, 65 grid tests and five example outputs.
+The traced overlay matched all 44 private observations and three
+panic messages, detected 60 skipped calls and rejected all 96
+changed successful answers. The generated [evidence](evidence.json)
+records the outcomes by entry. This run was on macOS arm64.
+
 # Transaction group response to the second independent audit
 
 The Linux reviewer tested integration 3b5476346 with transaction
