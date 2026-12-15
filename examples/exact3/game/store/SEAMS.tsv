@@ -1,13 +1,19 @@
 seam	kind	rows waiting	lines waiting	state
 page::Table row loan	storage	game/store/src/page.rs,game/store/src/column.rs,game/store/src/lib.rs,game/store/src/capture.rs,game/store/src/column/codec.rs,game/store/src/staged.rs,game/store/src/guard.rs,game/store/src/holds.rs,game/store/src/column/derive.rs,game/store/src/pages.rs,game/store/src/watch.rs,game/store/src/dense.rs,game/store/src/lending.rs,game/store/src/query.rs,game/store/src/paged.rs,game/store/src/paged_cursor.rs	6472	adopted
+game/core · PreparedMap<K,V>	map	game/core/src/looks.rs,game/core/src/present.rs,game/core/src/present/publish.rs,game/core/src/present/scopes.rs,game/core/src/tests/present_prepare.rs,game/core/src/tests/scope_turns.rs	4197	open
 page::Slot backing	payload	game/store/src/page.rs,game/store/src/column.rs,game/store/src/lib.rs,game/store/src/capture.rs,game/store/src/staged.rs,game/store/src/column/derive.rs,game/store/src/paged.rs	3768	published
 page::Kind registration	object	game/store/src/component.rs,game/store/src/page.rs,game/store/src/column.rs,game/store/src/lib.rs,game/store/src/column_stats.rs,game/store/src/capture.rs,game/store/src/column/codec.rs,game/store/src/staged.rs,game/store/src/watch.rs	3627	open
 page::RowKind.copy_page	callback	game/store/src/page.rs,game/store/src/column.rs,game/store/src/lib.rs,game/store/src/capture.rs,game/store/src/paged.rs,game/store/src/staged.rs	3574	open
+game/core · Capture / Column	object	game/core/src/checkpoints.rs,game/core/src/save.rs,game/core/src/save/autosave.rs,game/core/tests/cow_paging_020.rs,game/core/tests/declarations.rs,game/core/tests/dense.rs,game/core/tests/miri.rs	3532	open
+game/core · Staged / Kind	object	game/core/src/registry.rs,game/core/src/save.rs,game/core/src/staged.rs,game/core/src/world.rs,game/core/tests/data.rs,game/core/tests/dense.rs	3359	open
+game/core · Fetch / Query / Holds	object	game/core/src/engine.rs,game/core/src/present/driver.rs,game/core/src/read.rs,game/core/src/world.rs,game/core/tests/dense.rs,game/core/tests/dense/twins.rs,game/core/tests/gather.rs,game/core/tests/present_fixes.rs	3225	open
 page::RowKind.drop_row	callback	game/store/src/page.rs,game/store/src/column.rs,game/store/src/lib.rs,game/store/src/capture.rs,game/store/src/staged.rs	2943	open
 column::Shared	object	game/store/src/column.rs,game/store/src/lib.rs,game/store/src/capture.rs,game/store/src/staged.rs,game/store/src/column/marks.rs,game/store/src/marks.rs,game/store/src/watch.rs	2937	open
 component::Listed	object	game/store/src/component.rs,game/store/src/lib.rs,game/store/src/column.rs,game/store/src/query.rs	2907	open
 holds::Shape	object	game/store/src/holds.rs,game/store/src/query.rs,game/store/src/column.rs,game/store/src/guard.rs,game/store/src/pages.rs,game/store/src/dense.rs	2902	open
 work::Inner	object	game/store/src/work.rs,game/store/src/lib.rs,game/store/src/column.rs,game/store/src/paged.rs	2879	open
+game/core · Marks / ChangedPages	object	game/core/src/engine.rs,game/core/src/present/targets.rs,game/core/src/read.rs,game/core/tests/dense.rs,game/core/tests/gather.rs,game/core/tests/present_fixes.rs	2648	open
+game/core · Work / PresentWork	object	game/core/src/present.rs,game/core/src/present/targets.rs,game/core/src/tests/instance_edits.rs,game/core/src/tests/present_table.rs,game/core/tests/cow_paging_020.rs,game/core/tests/gather.rs,game/core/tests/present_cost.rs	2353	open
 holds::Conflict	object	game/store/src/holds.rs,game/store/src/refusal.rs,game/store/src/column.rs,game/store/src/query.rs	2240	open
 capture::Capture	object	game/store/src/capture.rs,game/store/src/column.rs,game/store/src/lib.rs	2068	open
 column::Side	storage	game/store/src/column.rs,game/store/src/column/codec.rs,game/store/src/column/marks.rs,game/store/src/marks.rs,game/store/src/column/derive.rs,game/store/src/dense.rs	2063	open
