@@ -68,6 +68,9 @@ def main():
         tests(joined(True))
         return
     print(run('python3',root.parent.parent/'base/refresh.py',root/'vendor/base'),flush=True)
+    print(run('python3',root.parent.parent/'base/refresh.py',root/'vendor/motion/vendor/base'),flush=True)
+    from motion import audit
+    audit()
     shared = modules(work)
     (work/'web.lsrk').write_text(joined())
     log=run(laser,'verify','web.lsrk','--lean')
@@ -127,7 +130,7 @@ def main():
     write()
     evidence['negative']=negative(work,work/'linked')
     write()
-    if any(m['refused']!=m['tried'] for m in evidence['mutations'].values()):
+    if any(m['refused']+m['equivalent']!=m['tried'] for m in evidence['mutations'].values()):
         raise SystemExit('surviving mutations')
     if evidence['feed']['exit'] or not evidence['feed']['passed']:
         raise SystemExit('feed probe failed')

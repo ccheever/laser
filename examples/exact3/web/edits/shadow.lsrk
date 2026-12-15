@@ -1,0 +1,84 @@
+// Length class 0 is a non-length, 1 is nonnegative, 2 is negative.
+// Check the original mantissa for a unitless zero before rounding to f32.
+fn web_edits_length(token: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var end=token.len
+  if end>=2 and motion_equal_ascii(a: token.tail(end-2), b: b"px"): end-=2
+  let n=num_css_f64(token.take(end))
+  if n.status!=0 or (n.bits&0x7fffffffffffffff)>0x47efffffe0000000: return 0
+  if end==token.len:
+    for i in 0..<end:
+      let c=token[i]
+      if c==69 or c==101: break
+      if c>=49 and c<=57: return 0
+  if f64_to_f32(f64_from_bits(n.bits))<f64_to_f32(0.0): return 2
+  return 1
+
+// ColorValue can consult the current role, profile and theme registries.
+// Return a loan only for colors the local literal grammar cannot resolve.
+fn web_edits_one_shadow(s: Slice[u8], edit color: WebSpan) -> bool:
+  facets no_gc, fuel
+  var lengths: u32=0
+  var inset=false
+  var painted=false
+  var closed=false
+  var depth: u32=0
+  var start: u32=0
+  var i: u32=0
+  while true:
+    if i==s.len or (depth==0 and color_space_byte(as_u32(s[i]))):
+      if i>start:
+        let token=s.tail(start).take(i-start)
+        if motion_equal_ascii(a: token, b: b"inset"):
+          if inset: return false
+          inset=true
+          closed=lengths>0
+        else:
+          let kind=web_edits_length(token)
+          if kind!=0:
+            if closed or lengths==4 or (lengths==2 and kind==2): return false
+            lengths+=1
+          else:
+            if painted: return false
+            painted=true
+            closed=lengths>0
+            if not web_paint_literal_color(token):
+              color=WebSpan(start:, count: token.len)
+      if i==s.len: break
+      start=i+1
+    else if s[i]==40: depth+=1
+    else if s[i]==41 and depth>0: depth-=1
+    i+=1
+  return painted and lengths>=2
+
+// Up to eight shadows, hence sixteen words of pending color spans.
+@export_abi
+pub fn web_edits_shadow(value: Slice[u8], edit spans: Slice[u32]) -> i32:
+  facets no_gc, fuel
+  if not web_edits_utf(value): return -2
+  let all=web_edits_trim(value)
+  if motion_equal_ascii(a: value.tail(all.start).take(all.count), b: b"none"): return 0
+  var start: u32=0
+  var i: u32=0
+  var used: u32=0
+  var count: u32=0
+  var depth: u32=0
+  while true:
+    if i==value.len or (depth==0 and value[i]==44):
+      if count>=8: return -3
+      let item=web_edits_trim(value.tail(start).take(i-start))
+      let base=start+item.start
+      var color=WebSpan(start: 0, count: 0)
+      if not web_edits_one_shadow(s: value.tail(base).take(item.count), edit color:): return -3
+      if color.count>0:
+        if spans.len-used<2: return -1
+        spans[used]=base+color.start
+        spans[used+1]=color.count
+        used+=2
+      count+=1
+      if i==value.len: break
+      start=i+1
+    else if value[i]==40: depth+=1
+    else if value[i]==41 and depth>0: depth-=1
+    i+=1
+  return as_i32(used)

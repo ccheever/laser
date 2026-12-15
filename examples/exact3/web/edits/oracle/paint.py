@@ -47,7 +47,7 @@ def check(row):
             yield f'  let n=web_part_rule({call}, ordinal: i, edit dst: buf.as_mut_slice())'
             yield '  let s=buf.as_slice()'
             for j,s in enumerate(rules):
-                yield f'  if n=={len(s)} and s.eq_at(0,{lit(s)}): mask=mask|{1<<j}'
+                yield f'  if n=={len(s.encode())} and s.eq_at(0,{lit(s)}): mask=mask|{1<<j}'
             yield f'if mask!={(1<<len(rules))-1}: return false'
             yield f'if web_part_rule({call}, ordinal: {len(rules)}, edit dst: buf.as_mut_slice())!=0: return false'
     if kind=='surface':
@@ -55,14 +55,29 @@ def check(row):
         yield 'var spans: FixedArray[u32,4]=fixed_new()'
         yield f'let text={lit(value)}'
         yield f'if web_edits_components(property: {lit(prop)}, value: text, edit spans: spans.as_mut_slice())!={-3 if error else len(leaves)}: return false'
-        if error: return
+        yield 'var state: FixedArray[u32,8]=fixed_new()'
+        step=f'web_edits_surface_step(property: {lit(prop)}, value: text, '
+        end='edit state: state.as_mut_slice())'
+        call=step+'leaf: b"", paired: false, '+end
+        yield f'if {call}!={-3 if error else 1}: return false'
+        if error:
+            yield 'var err: FixedArray[u8,96]=fixed_new()'
+            yield f'if web_edits_surface_error(code: -3, edit dst: err.as_mut_slice())!={len(error)}: return false'
+            yield 'let msg=err.as_slice()'
+            yield f'if not msg.eq_at(0,{lit(error)}): return false'
+            return
+        for j,(part,decl,pair) in enumerate(leaves):
+            yield f'if {call}!=2 or state[2]!={j}: return false'
+            yield f'if state[{4+j*2}]!=spans[{j*2}] or state[{5+j*2}]!={len(part.encode())}: return false'
+            call=step+f'leaf: {lit(decl)}, paired: {boolean(pair)}, '+end
+        yield f'if {call}!=0 or state[3]!={int(paired)}: return false'
         for j,(part,_,_) in enumerate(leaves):
-            yield f'if spans[{j*2+1}]!={len(part)} or not text.eq_at(spans[{j*2}],{lit(part)}): return false'
+            yield f'if spans[{j*2+1}]!={len(part.encode())} or not text.eq_at(spans[{j*2}],{lit(part)}): return false'
         (a,b)=([lit(v[1]) for v in leaves]+['b""']*2)[:2]
         yield 'var buf: FixedArray[u8,1024]=fixed_new()'
         yield f'let n=web_surface_paint(site: 0, property: {lit(prop)}, count: {len(leaves)}, first: {a}, second: {b}, edit dst: buf.as_mut_slice())'
         yield 'let s=buf.as_slice()'
-        yield f'if n!={len(css)} or not s.eq_at(0,{lit(css)}): return false'
+        yield f'if n!={len(css.encode())} or not s.eq_at(0,{lit(css)}): return false'
     if kind=='eligible':
         yield 'for i in 0..<257:'
         yield '  let expected='+' or '.join(f'i=={i}' for i in args[0])

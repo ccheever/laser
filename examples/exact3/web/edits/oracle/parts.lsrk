@@ -1,0 +1,43 @@
+pub fn test_web_edits_leaf_order() -> bool:
+  var state: FixedArray[u32,8]=fixed_new()
+  let property=b"scrollbar-color"
+  let value=b"red blue"
+  for i in 0..<2:
+    if web_edits_surface_step(property:, value:, leaf: b"", paired: false, edit state: state.as_mut_slice())!=as_i32(i)+1: return false
+  if web_edits_surface_step(property:, value:, leaf: b"width:0;", paired: true, edit state: state.as_mut_slice())!=-4: return false
+  if state[2]!=0 or state[3]!=1: return false
+  var msg: FixedArray[u8,28]=fixed_new()
+  if web_edits_surface_error(code: -4, edit dst: msg.as_mut_slice())!=28: return false
+  let s=msg.as_slice()
+  return s.eq_at(0,b"expected a color declaration")
+
+pub fn test_web_edits_shadow_limits() -> bool:
+  var v: FixedArray[u32,16]=fixed_new()
+  if web_edits_shadow(value: b"0 0 red,0 0 green,0 0 red,0 0 blue,0 0 red,0 0 green,0 0 red,0 0 blue", edit spans: v.as_mut_slice())!=0: return false
+  if web_edits_shadow(value: b"0 0 red,0 0 green,0 0 red,0 0 blue,0 0 red,0 0 green,0 0 red,0 0 blue,0 0 red", edit spans: v.as_mut_slice())!=-3: return false
+  if web_edits_shadow(value: b"0 -3PX -0.5px red", edit spans: v.as_mut_slice())!=-3: return false
+  if web_edits_shadow(value: b"0 -3PX -0px -2px red", edit spans: v.as_mut_slice())!=0: return false
+  if web_edits_shadow(value: b"inset inset 0 0 red", edit spans: v.as_mut_slice())!=-3: return false
+  if web_edits_shadow(value: b"0 inset 0 red", edit spans: v.as_mut_slice())!=-3: return false
+  if web_edits_shadow(value: b"0 0 0 0 0 red", edit spans: v.as_mut_slice())!=-3: return false
+  if web_edits_shadow(value: b"0 0 red blue", edit spans: v.as_mut_slice())!=-3: return false
+  if web_edits_shadow(value: b"0 0 CanvasText", edit spans: v.as_mut_slice().take_mut(1))!=-1: return false
+  if web_edits_shadow(value: b"0 0 CanvasText", edit spans: v.as_mut_slice())!=2 or v[0]!=4 or v[1]!=10: return false
+  return web_edits_length(b"1e-999")==0 and web_edits_length(b"-0e3")==1 and web_edits_length(b"1e39px")==0
+
+pub fn test_web_edits_shadow_grouping() -> bool:
+  var v: FixedArray[u32,16]=fixed_new()
+  if web_edits_shadow(value: b"rgb(0, 0, 0) 0 0, 0 0 blue", edit spans: v.as_mut_slice())!=0: return false
+  if web_edits_shadow(value: b"0 0 rgb(0, 0, 0), 0 0 blue", edit spans: v.as_mut_slice())!=0: return false
+  if web_edits_shadow(value: b"0 0 ), 0 0 red", edit spans: v.as_mut_slice())!=2: return false
+  return v[0]==4 and v[1]==1
+
+pub fn test_web_edits_surface_limits() -> bool:
+  var b: FixedArray[u8,256]=fixed_new()
+  var s: FixedArray[u32,8]=fixed_new()
+  let property=b"scrollbar-color"
+  if web_surface_paint(site: 0, property:, count: 1, first: b"color:;", second: b"color:;", edit dst: b.as_mut_slice())!=-3: return false
+  if web_surface_paint(site: 0, property:, count: 2, first: b"color:;", second: b"color:;", edit dst: b.as_mut_slice())<=0: return false
+  if web_edits_surface_step(property:, value: b"auto", leaf: b"", paired: false, edit state: s.as_mut_slice().take_mut(7))!=-1: return false
+  s[0]=3
+  return web_edits_surface_step(property:, value: b"auto", leaf: b"", paired: false, edit state: s.as_mut_slice())==-1

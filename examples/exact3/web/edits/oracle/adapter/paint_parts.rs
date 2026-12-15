@@ -1,14 +1,10 @@
 use crate::plan::Plan;
 use web_edits::*;
+include!("shadow.rs");
 
 pub(crate) fn part_rule(plan: &Plan, name: &str, value: &str) -> Result<(), String> {
-    use exact_motion::{Property, TimingFunction, TransitionProperty, Transitions};
     let id = web_edits_part(name.as_bytes()).unwrap();
-    let parsed=match id {
-        4..=6=>exact_kernel_style::style::BoxShadows::check(value).is_ok(),
-        7=>Transitions::parse(value).is_ok_and(|t|matches!(t.0.as_slice(),[item] if item.property==TransitionProperty::Property(Property::BoxShadow) && matches!(item.timing,TimingFunction::Easing(_)))),
-        _=>false,
-    };
+    let parsed = web_edits_needs_shadow(name.as_bytes()).unwrap() && shadow_colors(value);
     let mut buf = vec![0; 2048 + 2 * value.len()];
     for i in 0.. {
         let n = web_part_rule(name.as_bytes(), value.as_bytes(), parsed, i, &mut buf).unwrap();
@@ -33,39 +29,69 @@ pub(crate) fn surface_paint(
     property: &str,
     text: &str,
 ) -> Result<(), String> {
-    let mut spans = [0; 4];
-    let n = web_edits_components(property.as_bytes(), text.as_bytes(), &mut spans).unwrap();
-    if n == -3 {
-        return Err("scrollbar-color takes auto or a thumb color followed by a track color".into());
-    }
-    let tuples = crate::mode::control_tuples(plan, exact_plan::NodesId(site.try_into().unwrap()));
-    let color = exact_plan::BindingsRow {
-        kind: exact_plan::BindingKind::Style,
-        id: exact_kernel_style::StyleId::TextColor as u16,
-        ..binding
-    };
+    let mut state = [0; 8];
+    state[3] = census.paired_paint as u32;
+    let mut tuples = None;
     let mut css = [String::new(), String::new()];
-    for i in 0..usize::try_from(n).unwrap() {
-        let start = spans[i * 2] as usize;
-        let part = &text[start..start + spans[i * 2 + 1] as usize];
-        let (leaf, _) =
-            crate::mode::leaf(plan, &color, &exact_plan::Value::str(part), &tuples, census)?;
-        census.paired_paint |= leaf.paired;
-        css[i] = leaf.text;
+    let mut completed = 0;
+    let mut paired = false;
+    loop {
+        let op = web_edits_surface_step(
+            property.as_bytes(),
+            text.as_bytes(),
+            css[completed].as_bytes(),
+            paired,
+            &mut state,
+        )
+        .unwrap();
+        census.paired_paint = state[3] != 0;
+        match op {
+            0 => break,
+            1 => {
+                tuples = Some(crate::mode::control_tuples(
+                    plan,
+                    exact_plan::NodesId(site.try_into().unwrap()),
+                ))
+            }
+            2 => {
+                let i = state[2] as usize;
+                let start = state[4 + 2 * i] as usize;
+                let part = &text[start..start + state[5 + 2 * i] as usize];
+                let row = exact_plan::BindingsRow {
+                    kind: exact_plan::BindingKind::Style,
+                    id: exact_kernel_style::StyleId::TextColor as u16,
+                    ..binding
+                };
+                let (leaf, _) = crate::mode::leaf(
+                    plan,
+                    &row,
+                    &exact_plan::Value::str(part),
+                    tuples.as_ref().unwrap(),
+                    census,
+                )?;
+                completed = i;
+                css[i] = leaf.text;
+                paired = leaf.paired;
+            }
+            _ => {
+                let mut buf = [0; 96];
+                let n = web_edits_surface_error(op, &mut buf).unwrap();
+                return Err(
+                    String::from_utf8(buf[..usize::try_from(n).unwrap()].to_vec()).unwrap(),
+                );
+            }
+        }
     }
     let mut dst = vec![0; 256 + 3 * property.len() + css[0].len() + css[1].len()];
     let count = web_surface_paint(
         site.try_into().unwrap(),
         property.as_bytes(),
-        n as u32,
+        state[1],
         css[0].as_bytes(),
         css[1].as_bytes(),
         &mut dst,
     )
     .unwrap();
-    if count == -3 {
-        return Err("expected a color declaration".into());
-    }
     census
         .control_paint
         .entry(site)

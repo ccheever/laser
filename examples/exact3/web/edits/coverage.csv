@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 web/src/paint_edit.rs,599,src,partial,2,paint_edit.lsrk proof.lsrk,Reader and update decisions plus binding and code proofs and render. K indexes sparse sites. Rust backs handles and normalizes plan codec views.
 web/src/paint_edit/omission.rs,235,src,partial,2,omission.lsrk,Direct provenance and literal admission plus ordered insertion proof. K selects direct readers. Rust projects site JSON and applies normalization.
-web/src/paint_parts.rs,104,src,partial,2,paint_parts.lsrk,Rule validation and bytes. Motion and shadow parses plus plan set and census backing are external.
+web/src/paint_parts.rs,104,src,complete,2,paint_parts.lsrk shadow.lsrk vendor/motion/linked.lsrk,K owns rule admission and emission and ordered leaf requests. Mode and registered colors are sibling lookups. Plan and census consume results.
 web/src/paint_ranges.rs,93,src,complete,2,paint_ranges.lsrk,101 vectors and one million native comparisons. All forty sampled mutations refused. K emits serialized fields to the parent serializer.
 web/tests/paint_edits.rs,182,test,replayed,0,paint_edit.lsrk paint_ranges.lsrk,Four integration cases through native adapter. No three-arm end-to-end replay.
 web/tests/paint_edits/accepted.rs,272,test,replayed,0,paint_edit.lsrk paint_ranges.lsrk,Ten cases run through native adapter. Same signed-zero failure as stock.

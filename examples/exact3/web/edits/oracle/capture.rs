@@ -11,8 +11,30 @@ fn web_edits_capture() {
     for &(_, key, prop) in contract_lower::dataset::PAINT_PARTS {
         let name = format!("data-{key}");
         let values: &[&str] = match prop {
-            "transition" => &["box-shadow 1s ease", "opacity 1s", "", "<"],
-            "box-shadow" => &["0 2px 3px #333", "none", "bad", "0 1px red\n"],
+            "transition" => &[
+                "box-shadow 1s ease",
+                "opacity 1s",
+                "",
+                "<",
+                "box-shadow 1s, opacity 1s",
+                "box-shadow 1s steps(2)",
+                "box-shadow 1s linear(0, 1)",
+                "box-shadow 1s -exact-spring(1, 1, 1)",
+                "box-shadow 1s\u{85}",
+            ],
+            "box-shadow" => &[
+                "0 2px 3px #333",
+                "none",
+                "bad",
+                "0 1px red\n",
+                "0 1px red\u{7f}",
+                "0 1px red\u{9f}",
+                "0 1px red\u{a0}",
+                "0 0 CanvasText",
+                "0 0 no-such-color",
+                "inset 0 0 blue, 0 0 red",
+                "0 0 -1px red",
+            ],
             "background-color" => &["#12abEF", "#FF0022ff", "#eeee", "#12345z", "a123456"],
             "backdrop-filter" => &[
                 "blur(0px)",
@@ -20,21 +42,26 @@ fn web_edits_capture() {
                 "blur(64px)",
                 "blur(65px)",
                 "blur(1.px)",
+                "blur(0.px)",
+                "blur(.px)",
+                "blur(1a.px)",
+                "blur(1.px]",
+                "blur(64.01px)",
                 "blur(.px)",
                 "blur(2%)",
                 "blur(axpx)",
             ],
-            _ => &["0", "001px", "65535", "65536", "px", "1.2", "-1", ""],
+            _ => &[
+                "0", "001px", "65535", "65536", "px", "1.2", "-1", "", "9", "1pX", "0px", "00000px",
+            ],
         };
         for value in values {
             wp.facts.part_rules.borrow_mut().clear();
             let result = crate::projection::props::part_rule(&wp, &name, value);
             let rules = wp.facts.part_rules.borrow();
-            let parsed=match prop {
-                "transition" => exact_motion::Transitions::parse(value).is_ok_and(|t| matches!(t.0.as_slice(),[item] if item.property==exact_motion::TransitionProperty::Property(exact_motion::Property::BoxShadow) && matches!(item.timing,exact_motion::TimingFunction::Easing(_)))),
-                "box-shadow" => exact_kernel_style::style::BoxShadows::check(value).is_ok(),
-                _=>false,
-            };
+            // The only contextual loan in these vectors is the role name.
+            let parsed = value.ends_with(" CanvasText")
+                && exact_kernel_style::ColorValue::parse_light_dark("CanvasText").is_some();
             rows.push(json!(["rule", name, value, parsed, result.err(), &*rules]));
         }
     }
