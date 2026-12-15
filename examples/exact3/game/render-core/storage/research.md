@@ -82,3 +82,40 @@ spans and successive prefixes over immutable Rust rows. The initial
 exclusive upper bound from >= to > survived. Added queries ending at
 zero and exactly at the second chunk's first key for both forced and
 ordinary searches. Run the full three-arm and mutation suite again.
+
+[observed] All 83 queries and all 75 storage mutations passed after
+the boundary additions. One new checker incorrectly refused an empty
+suffix at directory end. The plan may start at the directory length.
+The 4,000-edit trace now agrees on slot order, observer touches,
+positions, work, write lengths, bytes, high water and physical spans.
+
+## Ordered list with the mirror
+
+[observed] oracle/order.csv is the release run from ./check.sh bench.
+The five rotating arms have three warmups and 21 retained samples.
+All checksums match. The section arm holds the Rust mirror fixed.
+The integrated arm also uses the K mirror. The batched comparator
+changes just the shipping writer to publish a whole suffix at once.
+There are 1,800 inserts, 400 rekeys and 1,800 removals each round,
+with a drain and an order query every nineteenth operation. Seeded
+extra rewrites are disabled for timing.
+
+| Comparison | Median paired elapsed change | 95% bootstrap interval |
+|---|---:|---:|
+| K section vs shipping | −15.29% | −22.39 to −9.62% |
+| K section vs batched Rust | +60.46% | +59.14 to +65.89% |
+| Integrated vs shipping | −12.32% | −21.16 to −4.82% |
+| Integrated vs batched Rust | +62.57% | +58.13 to +71.89% |
+| Shipping control vs shipping | +1.48% | −2.73 to +4.59% |
+
+[observed] Bootstrap seed 401, 10,000 draws. Timings overlap a suite
+run on the shared host. List plus chunk allocator is 128 bytes for
+both Rust arms and 64 for both K bridges. All use 48-byte entries
+and separate vector backing. The K path adds one byte per allocated
+chunk to the live map and a 2,048-byte temporary for contiguous
+publication, plus the 120-byte edit plan. These are layout costs,
+not peak RSS. No peak allocator measurement yet.
+
+[inferred] The apparent win over shipping depends on batching, which
+Rust can also do. Retain Rust. Profile boundary calls and compare
+again with batched Rust after the integrated changes.

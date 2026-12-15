@@ -9,3 +9,11 @@ def order_module(original):
     tests=original[original.index('#[cfg(test)]\n#[path ='): ]
     return (entry+chunk+observer+(adapter/'order.rs').read_text()+
             '\nimpl List {\n'+(adapter/'query.rs').read_text()+'}\n\n'+tests)
+
+def poses_module(original):
+    adapter=Path(__file__).resolve().parent/'adapter'
+    return (original[:original.index('fn update_page(')]+
+            original[original.index('/// Sparse slot membership'):original.index('    fn contains(')]+
+            original[original.index('    #[inline]\n    fn count_op'):original.index('    fn update_run(')]+
+            original[original.index('    fn drop_entities('):]+
+            (adapter/'pages.rs').read_text())

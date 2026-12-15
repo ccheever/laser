@@ -80,3 +80,16 @@ edits += [
     ('same','if not to_end and previous<0 and next>0:', 'if previous<0 and next>0:'),
     ('reinsert','verb: 11, at: 0, slot: 0','verb: 10, at: 0, slot: 0'),
 ]
+edits.extend([
+    ('page_limit','remaining>0xffffffff-start','remaining==0'),
+    ('page_clip','if remaining<4096-%lo:', 'if remaining<4000-%lo:'),
+    ('page_mask','mask=mask<<(lo&63)','mask=mask<<(lo&62)'),
+    ('page_remove','words[w]=old&(~mask)','words[w]=old|mask'),
+    ('page_set','words[w]=old|mask','words[w]=old^mask'),
+    ('page_count','old^words[w]','words[w]'),
+    ('page_insert','if live==0: op=1','if live==0: op=0'),
+    ('page_erase','if count==0: op=2','if count==0: op=0'),
+    ('page_has','((words[i]>>(slot&63))&1)!=0','((words[i]>>(slot&63))&1)==0'),
+    ('page_pop','if single: break','if not single: break'),
+    ('page_continuation','if ones<64: break','if ones<=64: break'),
+])

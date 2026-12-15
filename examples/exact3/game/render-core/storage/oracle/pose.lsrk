@@ -1,0 +1,41 @@
+
+fn rc_replay_pages(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u64,64]=fixed_new()
+	var live: u32=0
+	var offset: u32=0
+	while offset<v.len:
+		let r=v.tail(offset)
+		if r.len<48: return false
+		let start=r.read_u32_le(0)
+		let add=r[8]!=0
+		let span=rc_page_span(start:,remaining: r.read_u32_le(4),total: as_u64(live),add:)
+		let key=start>>12
+		let lo=as_u32(span&65535)
+		let hi=as_u32((span>>16)&65535)
+		if hi!=r.read_u32_le(44): return false
+		if span!=0:
+			if as_u64(key)!=(span>>32) or lo!=(start&4095): return false
+			let edit_result=rc_page_edit(edit words: words.as_mut_slice(),live:,lo:,hi:,add:)
+			if (edit_result&65535)!=as_u64(r.read_u32_le(12)): return false
+			var op: u64=0
+			if live==0: op=1
+			live=as_u32((edit_result>>16)&65535)
+			if live==0: op=2
+			if (edit_result>>32)!=op: return false
+			if rc_page_has(words: words.as_slice(),slot: start)!=(r[20]!=0): return false
+			if rc_page_has(words: words.as_slice(),slot: hi-%1)!=(r[24]!=0): return false
+		if live!=r.read_u32_le(16): return false
+		let a=rc_page_first(words: words.as_slice(),key:,single: false)
+		let b=rc_page_first(words: words.as_slice(),key:,single: true)
+		if (a>>32)!=as_u64(r.read_u32_le(28)) or (a&0xffffffff)!=as_u64(r.read_u32_le(32)): return false
+		if (b>>32)!=as_u64(r.read_u32_le(36)) or (b&0xffffffff)!=as_u64(r.read_u32_le(40)): return false
+		offset+=48
+	return true
+
+pub fn test_rc_bad_page() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u64,64]=fixed_new()
+	if rc_page_span(start: 0xffffffff,remaining: 2,total: 0,add: true)!=0xffffffffffffffff: return false
+	if rc_page_change(edit words: words.as_mut_slice(),lo: 1,hi: 4097,add: true)!=0xffffffff: return false
+	return rc_page_change(edit words: words.as_mut_slice(),lo: 1,hi: 1,add: true)==0xffffffff

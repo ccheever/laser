@@ -45,9 +45,19 @@ or response. The caller owns the 20-word backing and provides answers
 at the selected chunk and slot. K owns both partition searches, the
 endpoint shortcuts and work counts. The Rust fixture supplies actual
 size and keys. The replay also checks the seed that forces a search
-of every full chunk. Insert, removal, rekeying and chunk allocation
-remain Rust until replaced.
+of every full chunk.
 
-Scaffolding counts exclude program sources and vectors. The Rust
-oracle and fixture accessors use 212 lines, K replay 230, Rust
-adapters 224, Rust benchmark 127 and scripts 205.
+## Directory edits and sparse slots
+
+rc_order_seek drives partition probes and rc_order_cmp handles the
+canonical owner, part and sort tuple. rc_list_insert, rc_list_remove
+and rc_list_rekey emit triples in execution order for the loan holder.
+The adapter moves Rust owners, borrows adjacent entries for rekey,
+notifies observers and writes one contiguous run per changed suffix.
+K selects the first available chunk, split point, continuation slot,
+join and reseed behavior. The adapter still iterates Rust storage.
+
+rc_page_span lends a page of 64 words. rc_page_edit returns an edit
+code for the directory, its new population and the changed count.
+rc_page_first returns the first present slot and its run length.
+The page map is still the upstream Rust KeyMap.

@@ -47,6 +47,8 @@ impl Dirty {
 ''')
     for f in oracle.glob('*.rs'):
         shutil.copy(f,work)
+    poses=(source/'poses.rs').read_text()+(oracle/'poses.inc').read_text()
+    (work/'poses.rs').write_text(poses)
     fixture=(source.parent/'tests/unit/span_bounds.rs').read_text()
     (work/'span_bounds.rs').write_text(fixture+'\npub(super) fn fixture(n:u32, seed:bool)->List{list(n,seed)}\n')
     original=(source/'order.rs').read_text().replace('../tests/unit/span_bounds.rs','span_bounds.rs')
@@ -58,13 +60,14 @@ impl Dirty {
         case,data=row.split(' ',1)
         results[case].append(data)
     if mode=='check' or mode=='smoke':
-        from prepare import order_module
+        from prepare import order_module, poses_module
+        (work/'poses.rs').write_text(poses_module(poses))
         (work/'order.rs').write_text(order_module(body))
         main=(work/'reference.rs').read_text().replace('mod mirror;', 'mod rc_native { include!("abi/storage.rs"); }\nmod mirror;')
         (work/'adapted.rs').write_text(main)
         run('rustc',*flags,'-C','debug-assertions=yes','--cfg','test',work/'adapted.rs',
             '-Lnative='+str(work),'-lstatic=storage','-o',work/'adapted',cwd=game)
-        assert run('./adapted')==run('./reference'), 'native order trace mismatch'
+        assert run('./adapted')==run('./reference'), 'native storage trace mismatch'
     return {k:'\n'.join(v)+'\n' for k,v in results.items()}
 
 def build():
@@ -94,8 +97,21 @@ def check():
         shutil.copy(oracle/'adapter/mirror.rs',work/'adapted.rs')
         run('rustc',*flags,work/'bench.rs','-Lnative='+str(work),'-lstatic=storage','-o',work/'bench',cwd=game)
         print(run('./bench'))
+        from prepare import order_module
+        original=(game/'render-core/src/order.rs').read_text()
+        fast=original[:original.index('fn write(')]+(oracle/'batch.inc').read_text()+original[original.index('impl List {'):]
+        trace=(oracle/'exercise.inc').read_text().split('pub fn decisions')[0]
+        trace=(trace.replace('pub fn exercise() {','pub fn measure() -> u64 {')
+               .replace('feed(list.directory_moves);','').replace('let before=list.planning_work();','')
+               .replace('feed(list.planning_work()-before);','').replace('i%173==81','false'))
+        trace=trace[:trace.index('super::words(')]+'hash }\npub fn memory()->usize {size_of::<List>()+size_of::<Chunks>()}\n'
+        for name,body in [('shipping',original),('batched',fast),('section',order_module(original)),
+                          ('integrated',order_module(original).replace('crate::mirror','crate::adapted'))]:
+            (work/(name+'.rs')).write_text(body+trace)
+        run('rustc',*flags,work/'order_bench.rs','-Lnative='+str(work),'-lstatic=storage','-o',work/'order_bench',cwd=game)
+        print(run('./order_bench'))
         return
-    tests=src+'\n'+(oracle/'replay.lsrk').read_text()+(oracle/'ordered.lsrk').read_text()
+    tests=src+'\n'+(oracle/'replay.lsrk').read_text()+(oracle/'ordered.lsrk').read_text()+(oracle/'pose.lsrk').read_text()
     for k,rows in data.items():
         if k=='stream': continue  # separately compared by both native programs
         raw=b''.join(int(n).to_bytes(4,'little') for n in rows.split())
@@ -127,7 +143,7 @@ def check():
         exact3='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
         compiler=os.environ.get('LASER_PIN','dc92ac9bdf9c69cb80b57c2959c232341494323a'),
         rungs={1:{k:verify[k] for k in ['total_fns','verified_fns','lean_total_sites','lean_approved_sites','lean_residuals']},
-               2:dict(inputs={k:len(v.splitlines()) for k,v in data.items() if k!='stream'},native_trace_operations=4000,mutations=len(edits),wasm=wasm,native=wasm,arms=3)})
+               2:dict(inputs={k:len(v.splitlines()) for k,v in data.items() if k!='stream'},native_trace_operations=6048,mutations=len(edits),wasm=wasm,native=wasm,arms=3)})
     print(evidence['rungs'])
     (root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 
