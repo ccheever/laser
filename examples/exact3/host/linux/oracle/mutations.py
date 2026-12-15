@@ -3,6 +3,12 @@ import re
 
 # Select one existing oracle result (or private transition check) per fault.
 seeds = [
+    ("bdf_scan","advance>255","advance>=255","test_lx_build_edges"),
+    ("bdf_scan","not bitmap or rows!=18","not bitmap and rows!=18","test_lx_build_edges"),
+    ("bdf_scan","rows!=18 or advance>255","rows!=18 and advance>255","test_lx_build_edges"),
+    ("bdf_scan","c==0 or d==0","c==0 and d==0","test_lx_build_edges"),
+    ("bdf_scan","if bits>65535","if bits>=65535","test_lx_build_edges"),
+    ("build_step","if done==6:","if true:","test_lx_build_edges"),
     ("scaled test_ppm","while start<src.len:","while start<=src.len:","ppm 0 "),
     ("fits_edge","n<=2147483647","n<2147483647","test_lx_frame_extra"),
     ("intersect_fits rect","not lx_fits_edge(end) or not lx_fits_edge(other)","false","test_lx_frame_extra"),

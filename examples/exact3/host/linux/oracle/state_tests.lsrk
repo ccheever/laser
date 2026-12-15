@@ -626,6 +626,12 @@ pub fn test_lx_frame_extra() -> bool:
   if lx_contains_status(l: 1,t: 2,w: 3,h: 4,x: 1,y: 6)!=0: return false
   var s: FixedArray[i32,33]=fixed_new()
   var d: FixedArray[i32,4]=fixed_new()
+  // An overflowing negative endpoint narrows to MAX. The remaining
+  // intersection arithmetic would then succeed, masking the lost guard.
+  s[0]=as_i32(0x80000000)
+  s[2]= -1
+  s[6]=1
+  if lx_rect(s: s.as_slice(),inset: false,edit dst: d.as_mut_slice()): return false
   s[0]=2147483647
   s[2]=1
   s[4]=1
@@ -651,3 +657,19 @@ pub fn test_lx_frame_extra() -> bool:
   c[3]=0x123456ff
   if not lx_raster(edit pixels: px.as_mut_slice(),w: 10,h: 10,op: 1,s: s.as_slice(),colours: c.as_slice()): return false
   return px[11]==0xff123456 and px[13]==0
+
+pub fn test_lx_build_edges() -> bool:
+  facets fuel
+  var t: FixedArray[u32,35]=fixed_new()
+  if lx_build_step(done: 7,success: true,result: 0)!=0: return false
+  if lx_build_step(done: 6,success: false,result: 0)!=106: return false
+  if lx_build_step(done: 3,success: false,result: 4294967296)!=103: return false
+  if lx_bdf_scan(src: b"FONT_ASCENT 18\nDWIDTH 255\nBITMAP\nENDCHAR",panel: true,edit table: t.as_mut_slice())!=38654705669: return false
+  if lx_bdf_scan(src: b"FONT_ASCENT 18\nDWIDTH 256\nBITMAP\nENDCHAR",panel: true,edit table: t.as_mut_slice())!=38654705668: return false
+  if lx_bdf_scan(src: b"FONT_ASCENT 17\nDWIDTH 1\nBITMAP\nENDCHAR",panel: true,edit table: t.as_mut_slice())!=38654705668: return false
+  if lx_bdf_scan(src: b"BBX ? 1 0 0",panel: false,edit table: t.as_mut_slice())!=17179869185: return false
+  if lx_bdf_scan(src: b"BBX 1 ? 0 0",panel: false,edit table: t.as_mut_slice())!=17179869185: return false
+  if lx_bdf_scan(src: b"BBX 1 1 ? 0",panel: false,edit table: t.as_mut_slice())!=17179869185: return false
+  if lx_bdf_scan(src: b"BBX 1 1 0 ?",panel: false,edit table: t.as_mut_slice())!=17179869185: return false
+  if lx_bdf_scan(src: b"FONT_ASCENT 1\nBBX 16 1 0 0\nBITMAP\nFFFF\nENDCHAR",panel: false,edit table: t.as_mut_slice())!=0: return false
+  return t[8]==65535

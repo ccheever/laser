@@ -9,7 +9,7 @@ groups={
     'host':('session','host_boundaries host_choices pass_limit session_requests publication session turn pictures paint_limits'),
     'paint':('progress','paint_boundaries geometry paint_order walk faces paint_limits session_requests'),
     'answer':('reply','mail once reply_bounds'),
-    'bdf':('atlas','compile bdf_refusal bdf_edges'),
+    'bdf':('atlas','compile bdf_refusal bdf_edges build_edges'),
     'typing':('edit','edits device stroke tab'),
     'pointer':('hit','contact release pointer_edges'),
     'frame':('guard draw inner ppm colour snap contains','frame_bounds collapsed decimal frame_extra'),

@@ -12,3 +12,4 @@ frame.lsrk	106	alpha==255	false	With alpha 255 the under term vanishes and (chan
 frame.lsrk	110	<	<=	The extra update replaces a nonnegative scale ratio with the same fraction by cross-multiplication. The following integer division sees the same scaled radii.
 frame.lsrk	238	false	true	The enclosing guard already requires 33 input elements. The local destination has exactly 12. lx_inner always succeeds on those loans, so its failure return cannot run.
 frame.lsrk	327	>	>=	No integer square equals 4294967295. Adjacent squares are 4294836225 and 4294967296.
+bdf.lsrk	104	or	and	The last pair is covered by a missing fourth BBX operand. Either earlier replacement leaves d==0 as a disjunct. Failure of an earlier number resets the offset to zero, where the next parse sees the nonnumeric BBX key. Consequently d is zero too.
