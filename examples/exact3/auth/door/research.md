@@ -57,8 +57,7 @@ and discards the draft on refusal.
 ## Store and fence
 
 The five-word reservation lives under the original mutex. Its reserve,
-release and admission body is K. The worker asks K whether to drain another
-pending rotation or request a fresh one. Rust retains the completion Vec,
+release and admission body is K. K requests each pending rotation before a fresh one. Rust retains the completion Vec,
 backend, lease acquisition and callback lifetimes. The oracle imports
 the unchanged private reservation module for its sequence and links the
 public Fence. A double callback first failed test_ad_25 on all three arms.
@@ -93,7 +92,7 @@ directory sync and error cleanup. It caps the retry cursor and checks the
 512 KiB bound on both read and write. The Unix path uses origin-start's
 unchanged ost_path. Rust retains native objects and translates I/O outcomes.
 The initial checkout did not contain a K implementation of Collecting
-or the auth controller. Product wiring and stage objects remain mixed.
+or the auth controller. K directs the opener. The host holds typed stage capabilities.
 The differential workflow uses the original test World to collect cold,
 retry, inside and retired observations and the stale dispatch refusal.
 Generation, step and queue counts are checked again in the linked run.
@@ -163,57 +162,47 @@ the crate or justify changing shipping Rust.
 
 ## Evidence by file
 
-Only account.rs, headers.rs and the lib.rs reexports receive rung 3.
-The two function modules replace the complete Rust bodies. The reexports
-carry no independent behavior. The other rows have narrower claims even
-though the mixed suites passed. Rung 2 for door, fence, shared, refresh
-and work covers the projected stage and dispatch observations, fence
-and reservation traces, atomic spend, error classification, credential
-classification and scrubbed failures. The seven runtime test and fixture
-rows are capped at 2 because the tested operations still run Rust bodies.
-The sign-in and product controllers have private boundary tests and live
-linked calls, but lack standalone Rust vectors for their internal progress.
-They are conservatively at 1. The five manifest assertions give links.rs
-no runtime rung.
+Nine source files use K implementations. The tenth, lib.rs, reexports
+the same Rust API. The five runtime test files and two support files
+run unchanged in the linked overlay. Three additional cases live inside
+the door module. Only the five Cargo dependency assertions in links.rs
+never enter a door. They remain at rung 0. The [coverage table](coverage.csv)
+lists the K files and the operations supplied by Rust.
 
-After the merge at aa1a78cb3, the new origin-start Unix adapter and all
-five upstream K files replaced the earlier Rust dependency in the native
-overlay. Its private job arrays now drive opening, writer handoff and
-close. The adapter and the door share a single generated static archive.
-The upstream path helper changed its small status values. A nonabsolute
-base and an invalid key now yield 10 and 11. The door rejects the entire
-reserved range before subtracting the Origin suffix. Both errors have
-private tests. The original Rust capture still uses the stock dependency.
+The integration at aa1a78cb3 brought in the origin-start Unix adapter
+and five upstream K files. The adapter and the door share a single
+generated static archive. The upstream path helper returns status
+10 for a relative base and 11 for an invalid key. The door rejects
+the reserved range before subtracting the Origin suffix. Both errors
+have private tests. The original capture still uses the stock dependency.
 
-## Final replay and fault sample
+## Replay and fault sample
 
-The [check record](evidence.json) includes all 228 rows of stock output,
-239 executable tests on native O3, ASan/UBSan, Pilot and wasm32, and
-16 fixed source mutations rejected by the three-build runner. Reservation
-operations are replayed as a sequence. Other private tests cover invalid
-loan sizes, terminal reuse, operation order and growth after a granted
-read. Lean approved 433 sites and retained 153 runtime checks in the
-combined archive. The separate native comparisons reached 1,000,000
-lists, 1,000,000 account projections and 1,000,000 outcome projections.
+The [check record](evidence.json) includes 241 rows of stock output
+and 275 executable tests on each of native O3, ASan/UBSan, Pilot and
+wasm32. All 26 fixed source changes failed the three-build runner.
+Lean approved 523 sites and retained 168 runtime checks. A separate
+build from a Git archive with empty target and cache directories and a
+nonexistent Rust tree reproduced the joined source digest.
 
-The [per-file sample](mutation-results.tsv) was taken with kmutate seed 1,
-up to 40 faults per module, using the committed vector replay on wasm32.
-Each implementation was sampled during its port. The kept module was
-resampled after adopting the new upstream path status codes. Of 371
-changes, 364 were refused and seven survived with [equivalence
-explanations](mutation-survivors.tsv). No sample timed out. The sweep
-found missing checks for invalid continuations, short ticket arrays,
-a second flight and a short partition diagnostic. Those cases were added
-before resampling. The sample covers a subset of possible faults.
+Each of ten generated comparisons runs a million times from a fixed seed.
+The header and projection runs compare public Rust calls including the
+order of grant and read effects. The path run uses the original directory
+constructor and includes invalid Unix bytes, repeated separators and
+invalid keys. Classification includes the stock private credential
+predicate. The remaining comparisons use Rust expressions for the
+corresponding containment, selection, source, movement and retry rules.
+Those isolated comparisons cannot establish asynchronous ordering.
+Transport is a host operation. No generated case contacts a remote service.
 
-The linked run matched all 228 vector rows again. The door suite passed
-65 cases. Its 60 runtime cases recorded 65 distinct completed door exports.
-The 43 passing dependent cases included 32 with named traces across 61
-exports. Three Swift tests remained ignored by the upstream suite. The
-linked vector example also exercised the static label and read-landed
-API. Together these runs called all 67 door exports. A thread's first
-completion per export is recorded, so these tables cannot measure call
-frequency or attribute background worker calls to individual cases.
+The [per-file sample](mutation-results.tsv) used kmutate seed 1 with
+40 faults per module. Each worker joined its own copy and ran the
+committed vector replay on wasm32. Of 400 changes, 393 were refused
+and seven had [equivalence explanations](mutation-survivors.tsv).
+None timed out. The sample found missing checks for invalid continuations,
+a second flight, short arrays and an unknown failure tag. After adding
+cases I reran the changed modules. Results describe a sample of possible
+faults. The three-build mutations are a separate fixed set.
 
 A second run of the same label benchmark after linking the upstream
 startup code produced the following samples. Columns are workload,
@@ -235,10 +224,9 @@ state_name	8	2293625	1161083	9000000
 ## Update 3 follow-up
 
 The joined source passed the compiler name check with no duplicates.
-The three nonliteral eq_at sites concern a seal and two test comparisons.
+The production nonliteral eq_at sites now compare the seal, a grant name and a declared source name.
 The pinned compiler handles nonliteral needles. The growth and refusal
-tests now also cover unequal bytes and a short remaining prefix. The
-largest fixed local in the initial replay was 512 elements. There are no
+tests now also cover unequal bytes and a short remaining prefix. Fixed locals in the replay stay within 512 elements. There are no
 production floating-point computations, stored arenas or signed i64 slices.
 The first negative-control run exercised 67 early returns. Each failed a
 previously successful Rust example or test with the injected error.
@@ -267,3 +255,74 @@ in whether a lease ends before the requested operation or spans it. The
 guard publishes the exact requested and recorded epochs on refusal.
 Three stock directory opens against a retired generation returned matching
 Superseded fields at zero, one and u64::MAX and created no files.
+
+## Work, refresh and sign-in
+
+The scan owns a header index and two independent flags. A cookie can
+occur before a later header containing a resend handle. The reader
+checks the entire grant name and chooses between the controller and
+backend. The original Rust provider slots remain borrowed for dispatch.
+The carrier receives a loan scoped to a successful lease.
+
+The parking observation queues one bearer request, checks one refresh
+step and refuses a duplicate and a post-cancellation answer. The new
+worker mask retains live flights and releases all five payload classes
+on retirement. Every drain takes a private snapshot. K compares turn
+and generation before a sort and controls each visit. Weak reference
+counts, clock values and pointer equality are host completions. The
+landing machine follows the store again before using a delayed answer.
+
+An authorization denial closes the open attempt. The second callback
+for that ticket is stale and no new step appears. The deferred transport
+records a request or takes a token response once. Only a successful
+response left unread can be preserved. The host performs URL and
+transport operations and supplies the reception timestamp.
+
+## Lifecycle and audit
+
+The K stamp holds login, verified revision and opened revision. A failed
+read leaves revisions alone. The snapshot cursor stops answering a batch
+when the generation changes. Transition effects order retirement before
+answering the old engine and release after answering it. K now searches
+the declared source names, selects outside collection refusals, drives
+partition admission, and orders opening and posting kept state.
+
+An initial overlay stopped at `AssertionError: if self.contended {`
+because the patch expected a queue substitution that ran later. It now
+matches the original push and leaves substitution to the final installer.
+The stock and linked tests use the same test files. The driver compares
+all files under tests before and after installation. Generated bindings
+are confined to the build output. Early-return controls operate only in
+the test overlay. They target the main or named test thread when possible
+and require the injected failure marker. A successful call trace alone
+does not establish that the caller used every returned field.
+
+## Final integration and timing
+
+The linked build matched all 241 rows from the unmodified Rust capture.
+The door passed 65 cases. All 60 runtime cases had at least one completed
+K call on their named thread. The suite covered 86 door exports including
+worker calls. The Apple account origin dependent passed 43 cases, with 32
+named traces and 82 exports. Three upstream Swift checks were ignored.
+The linked example covered 75 exports. The union reached all 89 door
+entries and each of 89 early returns failed its selected control.
+The tables record one completion per entry per thread. They provide no
+frequency counts or attribution of a background worker to one test.
+
+The final build repeated the state_name baseline. The first pair warms
+the process. Columns give sample number, Rust ns, K ns and accumulated
+bytes from one million calls on each side. A paired sample includes the
+FFI boundary on the K side. The peak RSS covers both sides together.
+
+```
+state_name	0	2484250	1257291	9000000
+state_name	1	2283750	1262000	9000000
+state_name	2	2324541	1321333	9000000
+state_name	3	2197292	1213125	9000000
+state_name	4	2197333	1213041	9000000
+state_name	5	2198666	1213542	9000000
+state_name	6	2807166	2165917	9000000
+state_name	7	2662917	1412459	9000000
+state_name	8	2729083	1414250	9000000
+             5914624  maximum resident set size
+```
