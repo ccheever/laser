@@ -16,3 +16,6 @@ reports/duration.lsrk	33	1	2	The changed mask clears only bit zero. The low prod
 reports/feedback.lsrk	130	<	<=	At equality the elapsed time is zero and still below GM_WAIT. Both expressions keep the receipt pending.
 reports/probe.lsrk	9	<	<=	Only operation 3 is added. The preceding branch always returns on that operation.
 reports/probe.lsrk	9	3	4	The only newly accepted integer is 3 and both outcomes have already returned.
+reports/sampling.lsrk	9	<	<=	At 2048 the assignment writes exactly the cap already in the variable.
+reports/sampling.lsrk	9	2048	2049	The sole additional integer is 2048 and the initial cap is already 2048.
+reports/sampling.lsrk	12	6	7	Six doublings of 64 reach 4096, the maximum request. A seventh iteration always breaks without a write.

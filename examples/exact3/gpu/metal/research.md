@@ -235,3 +235,22 @@ Of the six lead rows, two are complete, two partial and one test file
 fully replayed. These five rows represent 600 Rust lines at rung 3.
 The 751-line device test file stays at rung 0 pending its other subjects.
 The shipping implementation is unchanged.
+
+## Completed mutation audit
+
+[Raw outcomes](oracle/mutations.tsv) cover all seven implementation
+files. Every baseline copy passed. The [survivor table](mutation-survivors.tsv)
+accounts for all 20 accepted changes. No final trial timed out. The
+shared schema contains declarations only. Vendored code is checked
+against its providers' blob IDs.
+
+| File | Seeded | Refused | Equivalent |
+|---|---:|---:|---:|
+| ticks | 41 | 38 | 3 |
+| duration | 126 | 115 | 11 |
+| feedback | 210 | 209 | 1 |
+| memory | 136 | 136 | 0 |
+| counter | 18 | 18 | 0 |
+| probe | 29 | 27 | 2 |
+| sampling | 179 | 176 | 3 |
+| Total | 739 | 719 | 20 |
