@@ -119,7 +119,7 @@ There is no persistent allocation in these entry points. Traces and
 generated bindings are test machinery only.
 
 The group implementation has 1,830 lines of production K. The
-2,787 vendored lines are dependencies. The oracle has 3,523 source
+2,787 vendored lines are dependencies. The oracle has 3,532 source
 lines outside adapter/ and the adapter has 1,829, including projection
 code shared with the Rust differential. The shell launcher, vectors,
 results and generated build output are excluded from those source

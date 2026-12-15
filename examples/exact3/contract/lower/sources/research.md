@@ -300,3 +300,9 @@ failed the new gate with `cl_root_names_first bypass did not fail a test: 0`.
 The [latest paired samples](oracle/bench.txt) measure the pointer
 workload on the new pin. See REPORT.md for the medians and the current
 test counts. These wall times are sensitive to other jobs on this host.
+
+The first 006 archive passed 101 three-arm tests, all 16 deliberate
+CLI faults and 34 negative adapter controls. Wasm refused the four-case
+test loop with a Lean cutpoint error. The [reproducer](BLOCKERS.md)
+and exact diagnostic are preserved. I unrolled that loop and reran
+the Wasm export build and Node checks. All 101 tests passed.
