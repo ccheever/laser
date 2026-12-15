@@ -129,9 +129,11 @@ def full(src):
         three=parity('three',combined+cases+portable_tests)
         messages=diagnostics.result()
         generated=comparison.result()
-    retries=Path('oracle/refusal.lsrk').read_text().count('@export_abi')
+    probes_src=Path('oracle/refusal.lsrk').read_text()
+    retries=probes_src.count('fn test_fetch_capacity(')
+    numeric=probes_src.count('fn test_fetch_float_oracle(')
     vendors=len(re.findall(r'(?m)^(?:pub )?fn test_\w+\(',diag))
-    assert three['passed']==k+nu+other.count('@export_abi')+retries+portable_tests.count('@export_abi')
+    assert three['passed']==k+nu+other.count('@export_abi')+retries+numeric+portable_tests.count('@export_abi')
     assert messages['passed']==msg.count('@export_abi')+vendors+native_tests.count('@export_abi')
     compact.verify_frames()
     builds['replay']=library('replay',combined,'testabi')
@@ -161,7 +163,7 @@ def full(src):
         audited_declarations=counts,host=platform.platform(),rustc=version,entry='./check.sh',rung1=builds,
         rung2=dict(control=control,origin_control=origin_control,generated=generated,harvest='cargo test --offline --locked -p exact-core-fetch --lib -- --test-threads=1 (observer copy)',
             harvest_tests=observed,urls=nu,three=three,messages=messages,compact_selection=k,
-            continuation=other.count('@export_abi')-other.count('fn test_fetch_request_'),requests=other.count('fn test_fetch_request_'),page_messages=msg.count('fn test_fetch_diagnostic_'),failure_records=msg.count('fn test_fetch_failure_'),capacity_retry=retries,vendor_tests=vendors,
+            continuation=other.count('@export_abi')-other.count('fn test_fetch_request_'),requests=other.count('fn test_fetch_request_'),page_messages=msg.count('fn test_fetch_diagnostic_'),failure_records=msg.count('fn test_fetch_failure_'),capacity_retry=retries,float_probes=numeric,vendor_tests=vendors,
             portable_probes=portable_tests.count('@export_abi'),native_probes=native_tests.count('@export_abi'),
             native=dict(command='rustc --edition=2021 -O oracle/native.rs -L . -lstatic=replay && ./native packed.bin',passed=n),
             wasm=dict(command='laser '+cmd+' && node oracle/wasm.js .',approved=ok,sites=sites,residual=sites-ok,passed=n),
