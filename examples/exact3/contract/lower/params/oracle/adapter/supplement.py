@@ -20,6 +20,10 @@ filters=['forma_base_expression','forma_base_scale','forma_base_shadow',
          'forma_params_scope','forma_params_tools','forma_set_param','forma_var','motion_feel']
 tests={'focus':['contract','--test','it','--',*[x+'::' for x in filters]],
        'explore':['exact-explore-engine','--no-fail-fast']}
+output_file='supplement.json'
+if sys.argv[1:]==['--session']:
+    tests={'session':['exact-session','--no-fail-fast']}
+    output_file='session.json'
 result={}
 for label,args in tests.items():
     trace=work/(label+'.trace')
@@ -35,6 +39,6 @@ for label,args in tests.items():
                        failed=re.findall(r'(?m)^test (\S+) \.\.\. FAILED$',output),
                        traced_processes=Counter(trace.read_text().splitlines()) if trace.exists() else {})
     print(label,proc.returncode,Counter(results),flush=True)
-    (work/'supplement.json').write_text(json.dumps(result,indent=2)+'\n')
+    (work/output_file).write_text(json.dumps(result,indent=2)+'\n')
 if any(r['exit'] or not r['traced_processes'] for r in result.values()):
     sys.exit(1)
