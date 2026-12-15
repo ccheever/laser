@@ -22,4 +22,7 @@ report['2']['vectors_sha256']=hashlib.sha256((d/'vectors').read_bytes()).hexdige
 report['2']['mutation_count']=len(report['2']['mutations'])
 report['3']=dict(commands=['cargo test --locked --offline -p {exact-game-asset,exact-game-clips} (stock)','bash oracle/adapter/run.sh (same Cargo tests in source overlay)','python3 oracle/integrated.py'],packages=load('integration'))
 report["3"]["example_exports"]=len((d/"example.log").read_text().split())
+report['3']['probe_lines']=len((d/'probe.log').read_text().splitlines())
+report['3']['probe_sha256']=hashlib.sha256((d/'probe.log').read_bytes()).hexdigest()
+report['3']['const_adapter']='RUSTC_BOOTSTRAP=exact_game_asset for const_eval_select in scratch only'
 Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')

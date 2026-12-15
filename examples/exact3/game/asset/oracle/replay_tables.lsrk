@@ -12,6 +12,17 @@ fn ga_replay_decl(b: Slice[u8]) -> bool:
 	let n=as_u32(b[4])
 	var row: FixedArray[u64,6]=fixed_new()
 	let kind=as_u32(b[0])
+	var pool: FixedArray[u8,128]=fixed_new()
+	var ends: FixedArray[u32,4]=fixed_new()
+	let file=b"asset/tests/handles.rs"
+	if ga_decl_kind(b"Picture")!=1 or ga_decl_kind(b"Sound")!=2 or ga_decl_kind(b"Rectangle")!=3: return false
+	if ga_decl_kind(b"Texture")!=4 or ga_decl_kind(b"Model")!=5 or ga_decl_kind(b"Soundd")!=0: return false
+	if ga_decl_text(name: text.take(n), path: text.tail(n), file:, facts: b"ticks", edit pool: pool.as_mut_slice(), edit ends: ends.as_mut_slice())!=0: return false
+	if ends[0]!=n or ends[1]!=text.len or ends[2]!=text.len+file.len or ends[3]!=ends[2]+5: return false
+	if not ga_same(a: text, b: pool.as_slice().take(text.len)): return false
+	if not pool.as_slice().eq_at(text.len,b"asset/tests/handles.rsticks"): return false
+	if ga_declare(kind: 0, code: 0, line: 0, name: b"", path: b"", file:, facts: 0, edit row: row.as_mut_slice())!=822: return false
+	if ga_declare(kind: 3, code: 0, line: 0, name: b"", path: b"missing", file:, facts: 0, edit row: row.as_mut_slice())!=824: return false
 	let err=ga_declare(kind:, code: as_u32(b[1]), line: as_u32(b[3]), name: text.take(n), path: text.tail(n), file: b"asset/tests/handles.rs", facts: as_u32(b[2]), edit row: row.as_mut_slice())
 	if err!=0 or row[0]!=ga_long(b:, p: 5): return false
 	for j in 0..<4:
@@ -139,6 +150,18 @@ fn ga_replay_schema(b: Slice[u8]) -> bool:
 fn ga_replay_registration(b: Slice[u8]) -> bool:
 	var resource: FixedArray[u64,3]=fixed_new()
 	if ga_register(edit resource: resource.as_mut_slice())!=ga_long(b:, p: 0): return false
+	var rows: FixedArray[u64,12]=fixed_new()
+	var names: FixedArray[u8,64]=fixed_new()
+	var state: FixedArray[u64,2]=fixed_new()
+	if ga_list(edit rows: rows.as_mut_slice(), edit names: names.as_mut_slice())!=0: return false
+	if not names.as_slice().eq_at(0,b"exact-game-asset::exact_game_assetexact.asset.facts"): return false
+	if rows[1]!=ga_long(b:, p: 0) or rows[5]!=resource[0] or rows[9]!=rows[5]: return false
+	if ga_registration(rows: rows.as_slice(), edit state: state.as_mut_slice(), ack: 0)!=1 or state[1]!=rows[1]: return false
+	if ga_registration(rows: rows.as_slice(), edit state: state.as_mut_slice(), ack: rows[5])!=824: return false
+	if ga_registration(rows: rows.as_slice(), edit state: state.as_mut_slice(), ack: rows[1])!=2 or state[1]!=rows[5]: return false
+	if ga_registration(rows: rows.as_slice(), edit state: state.as_mut_slice(), ack: rows[5])!=0: return false
+	rows[8]=0
+	if ga_registration(rows: rows.as_slice(), edit state: state.as_mut_slice(), ack: 0)!=824: return false
 	return resource[0]==gd_fnv1a(b"exact.asset.facts") and resource[1]==8 and resource[2]==1
 
 fn ga_replay_cursor(b: Slice[u8]) -> bool:

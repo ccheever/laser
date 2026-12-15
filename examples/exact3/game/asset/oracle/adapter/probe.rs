@@ -62,6 +62,7 @@ fn exercise<T: SavedField + Named + Debug>(v: T) {
     }
 }
 fn main() {
+    declarations::compare();
     let path = std::hint::black_box("tiles/é#oak#north");
     let rect = Rectangle::named(path);
     exercise(rect);
@@ -89,6 +90,45 @@ fn main() {
     for f in [vec![row, row], vec![Fact { asked: 0, ..row }]] {
         println!("{:?}", asset::resolve(Facts::new(f), &reg));
     }
+    println!(
+        "{:?} {}",
+        reg.supplied_ids().collect::<Vec<_>>(),
+        reg.lists().len()
+    );
     let list = asset::list();
     println!("{} {} {}", list.id.0, list.name, list.resources.len());
+}
+
+mod declarations {
+    use exact_game_asset::{
+        assets,
+        model_picture::{Encoding, EncodingSet},
+        Rectangle, Refused, Sound, Texture,
+    };
+    assets! {
+        MAP: Texture = "world.png";
+        TREE: Rectangle = "world.png#tree";
+        STEP: Sound = code "step", facts(ticks);
+    }
+    pub fn compare() {
+        const CHAIN: usize = Encoding::Bc7.chain_bytes(512);
+        const SET: u8 = EncodingSet::of(Encoding::Bc7).with(Encoding::Rgba8).bits();
+        const ERR: (&str, &str) = (Refused::Short.code(), Refused::Absent.fix());
+        const FRAME: u32 = TREE.frame();
+        let side = std::hint::black_box(512);
+        assert_eq!(CHAIN, Encoding::Bc7.chain_bytes(side));
+        assert_eq!(
+            SET,
+            EncodingSet::of(Encoding::Bc7).with(Encoding::Rgba8).bits()
+        );
+        assert_eq!(ERR, (Refused::Short.code(), Refused::Absent.fix()));
+        assert_eq!(FRAME, TREE.frame());
+        println!("{MAP:?} {TREE:?} {STEP:?} {CHAIN} {SET} {ERR:?} {FRAME}");
+        for d in ASSETS {
+            println!(
+                "{} {} {} {} {:?} {}",
+                d.name, d.kind, d.code, d.path, d.facts, d.line
+            );
+        }
+    }
 }

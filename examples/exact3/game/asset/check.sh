@@ -28,7 +28,7 @@ fi
 deps="$CARGO_TARGET_DIR/$profile"
 args=(--edition=2021 -L "dependency=$deps/deps" --extern "exact_game_asset=$deps/libexact_game_asset.rlib" --extern "exact_game_core=$deps/libexact_game_core.rlib")
 for dir in "$deps"/build/*/*/out; do args+=(-L "dependency=$dir"); done
-clang -std=c11 -O3 -ffp-contract=off -c "$S/abi/asset.c" -o "$S/asset.o"
+clang -fPIC -std=c11 -O3 -ffp-contract=off -c "$S/abi/asset.c" -o "$S/asset.o"
 if [[ "$profile" == release ]]; then
     rustc "${args[@]}" -O -C overflow-checks=yes oracle/bench.rs -C link-arg="$S/asset.o" -o "$S/bench"
     "$S/bench"
