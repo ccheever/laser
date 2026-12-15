@@ -5,6 +5,8 @@ from harvest import prepare
 
 def run_reference(work,rust):
     tree=prepare(work/'stock',rust)
+    # Different trees can share one Cargo target. Force the reference build script to run.
+    (tree/"web/build.rs").touch()
     env=dict(os.environ,TMPDIR=str(work),RUST_TEST_THREADS='1',
              NODE_OPTIONS='--require="'+str(Path('../oracle/tempdir.cjs').resolve())+'"')
     offline=['python3','-B',str(Path('../oracle/offline.py').resolve())] if sys.platform=='linux' else []

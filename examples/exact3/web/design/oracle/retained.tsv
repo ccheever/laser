@@ -1,0 +1,2 @@
+0	function(id,key,visible,version,compute,members){\nreturn region(id,key,visible||(typeof hostReading!==\'undefined\'&&hostReading&&regionCache.has(id+\'|\'+key)),version,compute,members);\n}
+1	function retainedRegion(id,key,visible,version,compute,members,site){\nreturn region(id,key,visible||(typeof hostReading!==\'undefined\'&&hostReading&&regionCache.has(id+\'|\'+key)),version,compute,members,site);\n}

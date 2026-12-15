@@ -28,6 +28,7 @@ pub fn extract(
         p.word(props, StringProperty::NavigationBack),
         p.word(props, StringProperty::ImageSource),
     ];
+    p.check()?;
     let mut u = [0; 32];
     let mut symbol = vec![0; p.pool.len() + 64];
     loop {
@@ -48,6 +49,7 @@ pub fn extract(
     if u[9] != 0 {
         u[9] = p.text(std::str::from_utf8(&symbol[..u[9] as usize]).unwrap());
     }
+    p.check()?;
     Ok(NavUpdate {
         row: u,
         pool: p.pool,

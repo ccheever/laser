@@ -86,7 +86,10 @@ fn generated() {
         let row = match pick(18) {
             0 => format!("ceiling=-{}", i + 1),
             1 => format!("ceiling={i}\ngrow=[[-{},'decrease']]", i + 1),
-            2 => format!("ceiling={i}\ngrow=[[1,' ']]"),
+            2 => {
+                let why = [r"\r", r"\t", r"\u200A", r"\u200B", r"\u000E", " "][pick(6)];
+                format!("ceiling={i}\ngrow=[[1,\"{why}\"]]")
+            }
             3 => format!("ceiling={i}\ngrow=[[2,'🐢'],[2,'🐢']]"),
             4 => format!(
                 "ceiling=9223372036854775807\ngrow=[[9223372036854775807,'a'],[{},'b{i}']]",
@@ -126,7 +129,11 @@ fn generated() {
             "title\r\nCeiling-Reason:\u{3000}",
             "Ceiling-Reason:",
             " Ceiling-Reason: why",
-        ][pick(5)];
+            "Ceiling-Reason:\r",
+            "Ceiling-Reason:\r\n",
+            "Ceiling-Reason:\u{200a}",
+            "Ceiling-Reason:\u{200b}",
+        ][pick(9)];
         let retirement = if pick(2) == 0 { path.as_str() } else { "" };
         let query = format!("{path}/child/{i}.rs");
         let mut compare = |op: u32,
@@ -161,7 +168,10 @@ fn generated() {
                 panic!("{i} op {op} {before:?} {after:?} {message:?} {ret:?} {files:?}: K {status} {:?}, Rust {expected} {bytes:?}",String::from_utf8_lossy(&dst[..n]));
             }
         };
-        let single = reference::ceiling(row.parse().unwrap())
+        let typed: toml::Table = row.parse().unwrap();
+        let answer = reference::ceiling(typed.clone());
+        assert_eq!(adapter::ceiling(typed), answer, "typed table {i} {row}");
+        let single = answer
             .map(|n| n.map(|v| v.to_string()).unwrap_or_default())
             .map_err(str::to_owned);
         compare(0, "", &row, "", "", single);
@@ -227,6 +237,7 @@ fn generated() {
             *n += 1;
         }
     }
+    println!("{} typed ceiling comparisons matched",counts[2]);
     for (label, n) in [
         "is_counted",
         "source_lines",

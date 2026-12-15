@@ -9,9 +9,9 @@ if mode not in ('check','record','bench','k-only') or len(sys.argv)>2:
 work=prepare(mode)
 target = Path(os.environ['CARGO_TARGET_DIR'])/'release'
 evidence = dict(rust_pin='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
-                compiler_pin=os.environ.get("LASER_PIN","dc92ac9bdf9c69cb80b57c2959c232341494323a"),
+                compiler_pin=os.environ.get("K_PIN") or os.environ["LASER_PIN"],
                 compiler_sha256=hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest(),
-                host=platform.platform(), entry='./check.sh')
+                host=platform.platform(), entry=shlex.join(['./check.sh', *sys.argv[1:]]))
 def group(key):
     global results
     results = evidence[key] = dict(commands=[])
@@ -27,18 +27,19 @@ def source():
     return '\n'.join(Path(f).read_text() for f in Path('oracle/order').read_text().splitlines())
 def compile_k(src):
     run(laser,'build',src,'--release','--lean','--emit-abi',work,'--static-lib',work/f'lib{name}.a')
+rlibs={}
 def rustc(src,out,link=False):
     args=[]
     for dep in [crate,'exact-model']:
         lib=dep.replace('-','_')
-        args+=['--extern',f'{lib}={target}/lib{lib}.rlib']
+        args+=['--extern',f'{lib}={rlibs[lib]}']
     if link:
         args+=['-L',work,'-l',f'static={name}']
-    for d in target.glob('build/*/*/out'):
+    for d in sorted({p.parent for p in rlibs.values()}):
         args+=['-L','dependency='+str(d)]
-    run('rustc','--edition=2021','-Cpanic=abort','-Clto=thin','-O',root/src,'-L','dependency='+str(target/'deps'),*args,'-o',out,cwd=rust)
+    run('rustc','--edition=2021','-Cpanic=abort','-O',root/src,*args,'-o',out,cwd=rust)
 def wasm(tests):
-    run(laser,'build',tests,'--target=wasm32','--release','--lean','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=4194304','-o',work/'vectors.wasm')
+    run(laser,'build',tests,'--target=wasm32','--release','--lean','--wasm-ld-arg','-zstack-size=4194304','-o',work/'vectors.wasm')
     return int(run('node',Path(__file__).with_name('wasm.js'),work/'vectors.wasm'))
 
 def main():
@@ -58,7 +59,19 @@ def main():
         assert three['passed']==tests.read_text().count('pub fn test_')==wasm(tests)
         print(three,flush=True)
         return
-    run('cargo','build','--offline','--locked','--release','--lib','-p',crate,'-p','exact-model',cwd=rust)
+    evidence['rustc']=run('rustc','--version',cwd=rust).strip()
+    evidence['cargo']=run('cargo','--version',cwd=rust).strip()
+    evidence['release_lto']=os.environ['CARGO_PROFILE_RELEASE_LTO']
+    assert evidence['rustc'].split()[1] in (rust/'rust-toolchain.toml').read_text()
+    log=run('cargo','build','--offline','--locked','--release','--lib','--message-format=json','-p',crate,cwd=rust)
+    for line in log.splitlines():
+        if not line.startswith('{'): continue
+        item=json.loads(line)
+        if item['reason']=='compiler-artifact':
+            for path in item['filenames']:
+                if path.endswith(('.rlib','.dylib','.so')):
+                    rlibs[item['target']['name']]=Path(path)
+    print(evidence['rustc'],name,flush=True)
     if sys.argv[1:]==['bench']:
         if not actor:
             api=Path("oracle/adapter/api.rs").read_text()
@@ -91,7 +104,7 @@ def main():
     if actor:
         vectors=vectors.replace('ACTOR_N','10',1).replace('ACTOR_N','1000',1)
     snapshot=Path('oracle/vectors.txt')
-    if sys.argv[1:]==['record']:
+    if mode=='record':
         snapshot.write_text(vectors)
     assert snapshot.read_text()==vectors,'Rust vector drift'
     results.update(vectors_sha256=hashlib.sha256(vectors.encode()).hexdigest(),cases=vectors.count('pub fn test_'))

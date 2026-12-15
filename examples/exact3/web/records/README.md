@@ -12,15 +12,15 @@ the length or -1 for no space, -2 for malformed text and -3 for invalid tags.
 | Rust in web/src | K counterpart | State and release |
 |---|---|---|
 | diagnostic STATIC, REGION_FALLBACK, REPEATED, CREDENTIAL_ADDRESS, INPUT, URL_CONTINUITY, IO, USAGE | WEB_RECORDS_* and web_records_catalog | K constant catalogue in declaration order |
-| diagnostic refusal, compiler_refusal, usage | web_records_refusal, web_records_compiler_refusal, web_usage | K selects fields, remedy and range, receiver owns diagnostic and envelope |
+| diagnostic refusal, compiler_refusal, usage | web_records_refusal, web_records_compiler_refusal, web_usage, web_records_step, web_records_leaves | K selects fields, remedy and range, receiver owns diagnostic and envelope |
 | provenance Provenance { version, inputs_sha256, elements }, why | WebProvenance, web_why | K checks version and searches ordered ranges, reader drops input bytes |
 | range, write, declared, binding, command, location | web_records_location, web_records_binding, web_records_write_key | source map supplies spans, K resolves endpoints and byte key |
 | key, input, consulted_input, read_input | web_records_key, web_records_path, web_records_consulted, web_records_input_error | K chooses names and errors. The host performs reads and existence probes |
-| NodeRanges new and range, Lines | web_records_lines, web_records_indexed | K builds line starts, projection retains per-source index until document ends |
+| NodeRanges new and range, Lines | web_records_source, web_records_lines, web_records_indexed | K builds line starts, projection retains per-source index until document ends |
 | Selections, site_css, sites, selection_expression | web_records_site_css, web_records_sites, web_records_expression | K produces site JSON, chooses origins and emits expressions. Rust retains table walks and program rows |
 | build_record Recording { toolchain, previous }, Receipt | WebRecording, WebReceipt | publication owns one attempt and drops rejected candidates |
 | build_record refusal, why | web_records_build_refusal, web_build_record_why | K checks toolchain, app, directory, target and step in order |
-| Receipt new and stage | web_records_inputs, web_records_stage | K builds ordered changes and sidecar, host executes clock and file requests, output owns persisted guard |
+| Receipt new and stage | web_records_build_fields, web_records_inputs, web_records_stage, web_records_step | K builds ordered changes and sidecar, host executes clock and file requests, output owns persisted guard |
 
 The Rust test support functions root, ratchets, inline_scripts, write_at,
 read, read_counted, key_failures, json, write and byte_failures remain
@@ -34,7 +34,9 @@ The scratch tree is a sibling of the Cargo target named records-check.
 The check copies the pinned source into scratch, runs the private Rust
 harvest, checks the committed vectors and runs native, sanitizer, Pilot
 and Wasm replays. Next it builds a static K library and installs the
-adapter in the scratch copy. It runs the nine original provenance tests,
+adapter in the scratch copy. The same test-only caller compares typed
+carriers, a staged publication, refusal paths and cleanup on both sides.
+The harness removes that caller and runs the original provenance tests,
 a generated differential example, the full web package and a dependent.
 A failing package gives a nonzero exit after evidence and negative
 controls are written. Linux test processes cannot open Internet sockets.
@@ -46,28 +48,52 @@ nested paths, recording elapsed nanoseconds and peak RSS. After a run,
 changes `./check.sh replay` checks the same K source and native hash,
 replays the previously harvested vectors and refreshes the K counts.
 It retains the existing integration results. Use `./check.sh seeds` to
-repeat the 23 independent Wasm mutations. Run `python3 -B oracle/sweep.py`
+repeat the independent Wasm mutations listed in oracle/faults.py. Run `python3 -B oracle/sweep.py`
 with TMPDIR set for the independent kmutate sweeps. A list of K filenames
 restricts the sweep. The output TSVs are under TMPDIR. A full sweep
 checks survivor rationales and writes mutations.json.
 
+## Requests and return types
+
+Each synchronous host operation belongs to one local table. The first
+request uses serial 1 in that table. The five state words hold serial,
+epoch, pending opcode, capacity and terminal status. Only a completion
+with the matching serial, epoch, opcode, handle and byte count can advance
+the request. Status 1 reports absence, 2 reports an error, 3 requests
+canonical app lookup after revision validation and 4 cancels. Pending
+writable files take the drop path on failed writes, flushes or persistence.
+A cancelled owner invalidates the epoch. No pointer crosses calls.
+
+| Opcode | Host or bridge action |
+|---|---|
+| 1 to 4 | Compiler input, provenance file, ordinary input, existence probe |
+| 5 to 9 | Canonical output, directory stamp, sidecar read, K validation, optional app resolution |
+| 10 to 11 | Start and sample the monotonic timer |
+| 12 to 17 | Resolve parent, get filename, check output UTF-8, stamp stage, create temp file, lend app bytes for K encoding |
+| 18 to 22 | Write, flush, persist without replacement, return a guard, drop rejected file |
+
+K supplies the eight constant Id values during adapter generation. Runtime
+calls receive fields from K as unsigned values, nulls and UTF-8 pool
+offsets. The adapter copies those fields into Diagnostic, Envelope,
+Range and BuildRecord. Retrying a short output buffer reuses the saved
+read. The selected filename and the requested operation come from K.
+An independent invocation uses another table. Cross-owner asynchronous
+delivery is outside this synchronous boundary.
+
 ## Remaining Rust ownership
 
-* Diagnostics cross as serialized bytes. Rust materializes Diagnostic
-  and Envelope and supplies the original Id constants to Rust callers.
-  The host reads the file K selected. The synchronous boundary has no
-  publisher generation, cancellation or late-completion handling.
-* Provenance derives, SourceMap lookup, the NodeRanges file cache,
-  selection-table and mode walks, candidate and token maps, CSS names,
-  lowering and program lifetime remain in Rust. K owns the byte ranges,
-  path and decision rules, individual site and origin writers and JS
-  assembly. The query accepts the tested object representation. Some
-  typed schema errors lack exact serde messages.
-* Receipt uses Rust paths, clock and temporary-file guards. It unpacks
-  prior input rows and BuildRecord in Rust, and calls the pages owner
-  for URL continuity. K owns the receipt checks, input merge and change
-  order, byte splices, hashing and publication JSON. A successful K
-  writer returns bytes for the host to stage. It never publishes itself.
+* Provenance serialization, compiler node-to-span lookups, selection
+  program lifetime, table walks, mode and token maps, CSS names and
+  expression lowering remain in Rust. K identifies sources by index
+  and builds the line offsets. The host supplies immutable text and
+  storage. K accepts both object and positional provenance values.
+  Some malformed typed values still lack exact serde messages.
+* Receipt uses Rust path and temporary-file handles. K controls the
+  sequence of reads, stamp checks, clock samples and writes. Rust
+  assembles the publication context and passes the old and new URL
+  lists to the pages owner. K decodes the previous inputs and desktop
+  publication fields. Positional receipt visitors and duplicate
+  optional fields remain incomplete.
 * The three test-support files contain no standalone cases. They stay
   Rust. Their consumers include failures and ignored cases, so the
   coverage table leaves the helpers at rung zero.
@@ -78,10 +104,15 @@ Keep the shipping Rust build. See [research](research.md),
 
 ## Scaffolding
 
-The handwritten adapter has 498 Rust lines including fields.rs and 179
+The handwritten adapter has 915 Rust lines including fields.rs and 231
 Python lines for installation and integration. The independent Rust
-harvest and generated-input harness have 600 lines, plus 49 benchmark
-lines. The other Python harness scripts total 677 lines. The K test
-helpers have 177 lines, and the two JavaScript helpers have 25.
+harvest, staging trace and generated-input harness have 731 lines, plus
+49 benchmark lines. The other Python harness scripts total 801 lines.
+The K test helpers have 392 lines and the two JavaScript helpers have 25.
 The generated Rust ABI, test-only source, dependency copies and
 scaffolding are excluded from coverage.
+
+The two [reduced cases](repro/) document differences outside the passing
+replay set. Run `python3 -B repro/run.py --rust` from this directory
+with the same environment and scratch TMPDIR. It checks the Rust
+expectations first, then exits nonzero while K disagrees.

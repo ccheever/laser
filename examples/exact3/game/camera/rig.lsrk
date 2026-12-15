@@ -12,14 +12,34 @@ fn cam_done(edit s: CamState, shot: CamShot, cut, moving, hook: bool) -> u32:
 	s.reply=result
 	return 0
 
+// Director keeps a pending projection in fields only leaf rigs use: the
+// pose in shown, rot and tmp, the lens in lens and its view shift in desired.
+fn cam_park(edit s: CamState, shot: CamShot) -> bool:
+	s.shown=shot.pose.t
+	s.rot=shot.pose.q
+	s.tmp=shot.pose.s
+	s.lens=shot.lens
+	return true
+
+fn cam_parked(s: CamState) -> CamShot:
+	return CamShot(pose: GMPose(t: s.shown, q: s.rot, s: s.tmp), lens: s.lens, cut: false, moving: false)
+
 fn cam_publish(edit s: CamState, op: u32, a: Slice[u32], shot: CamShot, moving, hook: bool) -> u32:
 	// Leaf rigs construct cameras here. Wrappers can forward arbitrary
 	// child shots and validate only when constructing a new camera.
 	if s.kind<=3:
 		let status=cam_check_lens(edit s:, l: shot.lens)
 		if status!=0: return status
-	s.has=true
-	s.last=shot
+	// Frame and Director adopt a projection only when the next step consumes
+	// it, as Rust keeps it in a cell outside the motion. A cut, a shared-motion
+	// pull or a push in between keeps the stepped camera.
+	if s.kind==3 and op!=1:
+		s.first=shot
+	else if s.kind==6 and op!=1:
+		let _=cam_park(edit s:, shot:)
+	else:
+		s.has=true
+		s.last=shot
 	var motion=moving
 	var cut=s.pending or shot.cut
 	var apply=hook
@@ -112,6 +132,12 @@ fn cam_prepare(edit s: CamState, op: u32, a: Slice[u32], t: CamTick) -> u32:
 			s.height=s.shown_h
 			s.prev=s.want
 			s.goal=s.want_h
+			s.last=s.first
+			s.has=true
+		if s.kind==6:
+			s.last=cam_parked(s)
+			s.has=true
+			s.shift=s.desired
 		s.projected=false
 	let room=cam_room(t)
 	if room!=0:

@@ -1,0 +1,69 @@
+"""Seed independent faults and demand a runtime witness for each one."""
+import json,os,subprocess as sp
+from pathlib import Path
+
+# Use small witnesses for turnaround. The normal replay checks every
+# witness before any mutant runs, including on wasm32.
+faults=[
+    ("if n<0: return false\n\tpos+=as_u32(n)", "if n<0: return true\n\tpos+=as_u32(n)", "decimal_capacity"),
+    ("if c!=32 and c!=9 and c!=13: last=pos","if c!=32 or c!=9 and c!=13: last=pos","trim_compact"),
+    ("if values.len%3!=0: return -3","if false: return -3","incomplete_cell"),
+    ("if i==available or not buf.push(0): return false","if i==available or not buf.push(0): return true","quote_short"),
+    ("if as_u64(available)>bound:","if false:","quote_short"),
+    ("if n<0: return false\n\tlet k=web_escape_inline_script","if false: return false\n\tlet k=web_escape_inline_script","quote_short"),
+    ("if direct<0: return 5","if direct<0: return 6","guard_vm"),
+    ("if inactive: return as_i64(top)","if inactive: return as_i64(count)","pending_views"),
+    ("if authored<2: return false","if authored<=2: return false","publication_facts"),
+    ("if end-p>=6 and ops[p+3]==12","if end-p<6 and ops[p+3]==12","name_projection"),
+    ("if needs<0: return 8","if needs<=0: return 8","draft_stages"),
+    ("if spans[i*3]!=4: continue","if spans[i*3]==4: continue","router_derive"),
+    ("selected: as_u8((flags>>0)&1)","selected: as_u8((flags>>1)&1)","custom"),
+    ("if detail==5 and", "if detail==6 and", "diagnostic"),
+    ("if cells%3==0 and", "if cells%3!=0 and", "values"),
+    ("if not prop or not href:","if not prop and not href:","scalar_decisions"),
+    ("if not dynamic:\n\t\tif visits.len","if dynamic:\n\t\tif visits.len","stack_bounds"),
+    ("if digest.len<44:", "if digest.len<=44:", "map"),
+    ("pos+=43","pos+=42","chunk"),
+    ("if ops[p+3]!=33 or ops[p+4]!=16 or ops[p+6]!=12","if ops[p+3]!=33 and ops[p+4]!=16 or ops[p+6]!=12","near_direct"),
+    ("if not web_regions_put(edit dst:, edit pos:, s: href):","if true:","scalar_href"),
+    ("i<as_i64(at)","i<=as_i64(at)","loader_0"),
+    ("needle.len)>=0","needle.len)>99999","loader_"),
+    ("if mask!=0:","if mask==0:","boot"),
+    ("if close.len>script.len or","if close.len>script.len and","bad_continuation"),
+    ('if not web_regions_put(edit dst:, edit pos:, s: b";"): return -1\n\tif not web_regions_put(edit dst:, edit pos:, s: b"export default function',
+     'if web_regions_put(edit dst:, edit pos:, s: b";"): return -1\n\tif not web_regions_put(edit dst:, edit pos:, s: b"export default function',"continuation"),
+    ("if not web_regions_valid(paths):","if false:","bad_continuation"),
+    ("if i+1==n or ops[p+5]","if i+1==n and ops[p+5]","projection_boundary"),
+    ("if ops.len%3!=0: return false","if ops.len%3==0: return false","projection_boundary"),
+    ("if writers.at(id)!=0 and writers.at(id)!=doc:","if true:","access_sets"),
+    ("and ops[4]==23 and ops[7]==2","or ops[4]==23 and ops[7]==2","reject_similar_press"),
+    ("return shells>=8","return shells>8","share"),
+    ("ops[12]!=21","ops[12]==21","direct"),
+    ("if c==95: c=47","if c==95: c=48","sri"),
+    ("if kind==0 or (template","if kind==1 or (template","selection"),
+    ("regionRows=[","regionRowz=[","rows"),
+    ("s$n=v;break;","s$n=v;break","scalar"),
+    ("if not changed: break","if changed: break","timer_closure"),
+    ("navigation.addEventListener('navigate',regionDoor)","navigation.addEventListener('navigate',wrongDoor)","boot")
+]
+
+def check(src,d,cases):
+    from concurrent.futures import ThreadPoolExecutor
+    def witness(item):
+        idx,(anchor,change,group)=item
+        assert src.count(anchor)==1,anchor
+        chosen=[case for case in cases if ('test_web_regions_'+group) in case]
+        if group=="boot": chosen=chosen[:1]
+        assert chosen,group
+        f=d/f"mutant{idx}.lsrk"
+        f.write_text(src.replace(anchor,change)+"\n"+"\n".join(chosen))
+        r=sp.run([os.environ["LASER"],"test",f,"--json"],stdout=sp.PIPE,text=True)
+        data=json.loads(r.stdout)
+        assert r.returncode and data["failed"] and not data["fuel_exhausted"],(group,r.stdout[:500])
+        result=dict(site=anchor.splitlines()[0],mutation=change.splitlines()[0],witness=data["failures"][0]["test"])
+        print("refused",idx,group,flush=True)
+        return result
+    workers=int(os.environ.get("REGIONS_MUTATION_JOBS","1"))
+    assert 1<=workers<=2
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        return list(pool.map(witness,enumerate(faults)))

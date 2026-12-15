@@ -3,11 +3,13 @@ from pathlib import Path
 def commands(body, replace):
     body=replace(body,'shell_command',r'''
     use std::os::unix::ffi::OsStrExt;
-    let mut wire=vec![0;command.len()+6];
+    let mut wire=vec![0;command.len()+32];
     let n=k::ffi::lo_process_shell(command.as_bytes(), &mut wire).unwrap();
-    let mut argv=wire[..n as usize].splitn(3,|x|*x==0).map(std::ffi::OsStr::from_bytes);
+    let mut argv=wire[..(n & 0x7fffffffffffffff) as usize].splitn(3,|x|*x==0).map(std::ffi::OsStr::from_bytes);
     let mut cmd=Command::new(argv.next().unwrap());
-    cmd.args(argv).current_dir(root);
+    cmd.arg(argv.next().unwrap());
+    if n>>63!=0 {cmd.arg(command);} else {cmd.arg(argv.next().unwrap());}
+    cmd.current_dir(root);
     cmd''')
     body=body.replace('let mut command = Command::new("sh");\n        command.args(["-c", check]).current_dir(root);',
         'let mut command = shell_command(root,check);')

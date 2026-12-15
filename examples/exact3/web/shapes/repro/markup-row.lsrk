@@ -1,0 +1,17 @@
+// Identical projection, key and span. Only the source component can
+// say whether the written root is a property or a resource.
+pub fn test_web_shapes_source_component() -> bool:
+	facets fuel
+	var a: FixedArray[u32,9]=fixed_new()
+	var e: FixedArray[u32,2]=fixed_new()
+	var buf: FixedArray[u8,80]=fixed_new()
+	a[3]=1
+	a[4]=1
+	a[5]=1
+	a[6]=1
+	a[7]=1
+	a[8]=1
+	if web_shapes_authored(a: a.as_slice(), e: e.as_slice(), t: b"", edit d: buf.as_mut_slice())!=1 or buf[0]!=68: return false
+	a[0]=1
+	let n=web_shapes_authored(a: a.as_slice(), e: e.as_slice(), t: b"", edit d: buf.as_mut_slice())
+	return n>1 and buf.as_slice().eq_at(0,b"Elist comes from a component property")

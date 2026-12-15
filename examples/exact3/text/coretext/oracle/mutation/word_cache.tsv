@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+word_cache.lsrk	63	1	ct_matches(a:, row:, key:, word:)	false	refused	5	if ct_matches(a:, row:, key:, word:): return pos
+word_cache.lsrk	78	1	or	and	refused	5	if key.len!=5 or word.len==0 or word.len>64 or base_validate(word)!=as_u64(word.len): return 0
+word_cache.lsrk	84	1	not	(removed)	refused	4	if not safe or (a[meta]&256)!=0: return 0
+word_cache.lsrk	110	1	<	<=	refused	1	for i in 0..<g.len:
+word_cache.lsrk	122	1	bits[i]==0	true	refused	4	if bits[i]==0:
+word_cache.lsrk	140	1	false	true	refused	4	if hits==0 or as_u64(hits)*3<as_u64(misses): return false
+word_cache.lsrk	148	1	false	true	refused	3	if word[i]==32: return false
+word_cache.lsrk	174	1	or	and	refused	2	if text.len>4096 or text.len>dst.len or base_validate(text)!=as_u64(text.len): return 0xffffffff
+word_cache.lsrk	183	1	<	<=	refused	4	while at<text.len:
+word_cache.lsrk	238	1	c<base	false	refused	4	if c<base: clusters[i]=0
+word_cache.lsrk	243	1	true	false	refused	2	return true
+word_cache.lsrk	267	1	false	true	refused	5	if begin>0 and g[begin-3]!=space: return false
+word_cache.lsrk	271	1	p<word.len	false	refused	5	while p<word.len:
+word_cache.lsrk	274	1	p==0	false	refused	4	if p==0:
+word_cache.lsrk	278	1	false	true	refused	5	else if next!=word.len: return false
+word_cache.lsrk	278	1	next!=word.len	false	SURVIVED	2	else if next!=word.len: return false
+word_cache.lsrk	281	1	end-begin>=8 and g[end-8]==g[end-4]	false	refused	4	if end-begin>=8 and g[end-8]==g[end-4]: return false
+word_cache.lsrk	312	1	==	!=	refused	2	if word.len>64 or begin==stop or cursor[2]==cursor[6] or base_validate(word)!=as_u64(word.len):
+word_cache.lsrk	350	1	text.len>4096 or mask.len!=2 or state.len<9 or spans.len/2<text.len	true	refused	5	if text.len>4096 or mask.len!=2 or state.len<9 or spans.len/2<text.len: return 0
+word_cache.lsrk	361	1	>	>=	refused	4	if c<32 or c>126 or (mask[c>>6]&(as_u64(1)<<(c&63)))==0: return 0
+word_cache.lsrk	364	1	not known	false	refused	5	if not known: return 0
+word_cache.lsrk	368	1	op==0	true	refused	5	if op==0: return 2
+word_cache.lsrk	369	1	op==2	true	refused	5	if op==2:
+word_cache.lsrk	380	1	known	false	refused	4	if known: return 0
+word_cache.lsrk	417	1	start<last or start>=end or end>text.len	false	refused	4	if start<last or start>=end or end>text.len: return 0xffffffffffffffff
+word_cache.lsrk	424	1	!=	==	refused	4	if used!=0:
+word_cache.lsrk	471	1	<	<=	refused	3	if g.len%4!=0 or cursor.len<4 or word.len==0 or word.len>4096 or start>4096: return 0
+word_cache.lsrk	471	1	>	>=	refused	4	if g.len%4!=0 or cursor.len<4 or word.len==0 or word.len>4096 or start>4096: return 0
+word_cache.lsrk	476	1	g[i*4+1]!=space	true	refused	4	if g[i*4+1]!=space: return 0
+word_cache.lsrk	484	1	rtl	true	refused	4	if rtl:
+word_cache.lsrk	492	1	<=	<	refused	5	if (x>=0x591 and x<=0x5c7) or (x>=0x64b and x<=0x65f) or x==0x670 or (x>=0x6d6 and x<=0x6ed): return 1
+word_cache.lsrk	492	1	and	or	refused	2	if (x>=0x591 and x<=0x5c7) or (x>=0x64b and x<=0x65f) or x==0x670 or (x>=0x6d6 and x<=0x6ed): return 1
+word_cache.lsrk	495	1	gid>65535	true	refused	2	if gid>65535: return 0
+word_cache.lsrk	500	1	not ct_pair_both(cert:, space:, gid: last)	true	refused	4	if not ct_pair_both(cert:, space:, gid: last): return 1
+word_cache.lsrk	505	1	q==0	false	refused	5	if q==0: return 4
+word_cache.lsrk	514	1	and	or	refused	4	return same and id==space and f32_from_bits(x)==0.0 and f32_from_bits(y)==0.0 and f32_from_bits(advance)>=0.0
+word_cache.lsrk	525	1	>	>=	refused	4	if lanes%5!=0 or count>65535 or cuts>65535 or lanes>0xfffffffd-cuts: return 0
+word_cache.lsrk	541	1	packet.len<2 or packet[1]>packet.len-2 or packet[1]%5!=0 or packet[0]>65535	true	refused	5	if packet.len<2 or packet[1]>packet.len-2 or packet[1]%5!=0 or packet[0]>65535: return 0xffffffffffffffff
+word_cache.lsrk	550	1	or	and	refused	2	if n==0xffffffffffffffff or as_u32(n)!=glyphs.len or as_u32(n>>32)!=flags.len: return 0
+word_cache.lsrk	577	1	text[i]==32	true	refused	4	if text[i]==32: return true

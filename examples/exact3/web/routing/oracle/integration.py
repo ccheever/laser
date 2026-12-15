@@ -42,16 +42,18 @@ def prepare(w,rust,run):
             start=body.index('    if !plan.nodes.iter().any(|node| entry_frame')
             end=body.index('\n}',start)+2
             body=body[:start]+Path('oracle/adapter/session.rs').read_text()+body[end:]
-            for name in 'literal_documents documents admit commit_call input expanded joined_fact enabled stateful activated repeat_page_gates wrap_direct_handlers commit_blurs visit_state visit_runtime varies lowered_inputs'.split():
+            for name in 'multiple_roots entry_frame literal_documents documents admit commit_call input expanded joined_fact enabled stateful activated repeat_page_gates wrap_direct_handlers commit_blurs visit_state visit_runtime varies lowered_inputs'.split():
                 body=replace_function(body,name)
             body+=Path('oracle/adapter/facts.rs').read_text()
-            from bridge import script
-            body=script(body)+Path('oracle/adapter/publication.rs').read_text()
+            from bridge import script,tables
+            body=tables(script(body))+Path('oracle/adapter/publication.rs').read_text()
             file='routing_linked'
         (out/(file+'.rs')).write_text(body)
+    from boundary import instrument
+    instrument(w)
     run('rustc','--edition=2021','--crate-name','routing_abi','--crate-type=rlib','-O',
         'oracle/adapter/lib.rs','-L',w,'-lstatic=webrouting','-o',w/'librouting_abi.rlib',
-        env=dict(os.environ,BINDINGS=str(w/'webrouting.rs')))
+        env=dict(os.environ,BINDINGS=str(w/'observed.rs')))
     return tree
 
 def integrate(w,rust,run,stage,clean,full):
@@ -92,6 +94,7 @@ def integrate(w,rust,run,stage,clean,full):
         calls=Counter()
         for line in trace.read_text().splitlines():
             calls[line.split('\t')[-2]]+=1
+        assert any(k.startswith('web_') for k in calls) or not counts, key
         stage[key]=dict(counts,exit=code,calls=dict(calls))
         print(key,stage[key],flush=True)
         (w/'results.json').write_text(json.dumps(stage,indent=2))

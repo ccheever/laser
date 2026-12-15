@@ -1,0 +1,18 @@
+"""Check whether each requested interface now exists, then show the diagnostic."""
+from pathlib import Path
+import re,subprocess,os,sys
+areas={'bindings':'../derives','members':'../expressions','stops':'../../contract/cli',
+       'styles':'../expressions','elide':'../expressions'}
+rows=[]
+for item,folder in areas.items():
+    src=Path('repro',item+'.lsrk')
+    name=re.search(r'return (\w+)\(',src.read_text())[1]
+    declarations=[str(p) for p in Path(folder).rglob('*.lsrk') if 'oracle' not in p.parts
+                  and re.search(r'(?m)^(?:pub )?fn '+name+r'\(',p.read_text())]
+    if declarations:
+        sys.exit('Review newly available '+name+' in '+str(declarations))
+    p=subprocess.run([os.environ['LASER'],'verify',src,'--lean'],text=True,capture_output=True)
+    msg=(p.stdout+p.stderr).replace(str(Path.cwd())+'/','').strip()
+    if not p.returncode or 'LSR0102' not in msg or name not in msg: sys.exit(msg)
+    rows.append(msg)
+print('\n'.join(rows))

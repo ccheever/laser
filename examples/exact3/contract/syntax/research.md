@@ -1524,3 +1524,121 @@ bringing the replay to 21 runs. All 21 failed a named test. The two
 unchanged programs passed 62 and 88 tests respectively. The list
 of failing tests is in lead-evidence.json. This bounded sample leaves
 other possible mutations untested.
+
+## Full check at 39a698bc3 on base 006
+
+At 16:25 UTC the combined check exited 0 with compiler 9d7587d8
+and reference fa6a2bcc. The evidence file includes the seven
+fresh group results and the lexer run. The two build forms approved
+6,821/10,762 sites, leaving 3,941 runtime checks. The graph matched
+115 actions. All 11 parity tests and 29 assembly mutations passed.
+For the lexical comparison, the generated programs matched 52 cached
+parity shards from the independent base 006 check. All 62 focused
+checks, 25 seeded changes and 168 integration tests passed. Native
+and Wasm agreed with Rust on 17,332 inputs. The stock CLI failures
+remain recorded in the tree comparison.
+
+The nineteenth cursor passed 81 tests, rejected 396 mutations,
+matched 117 trees and passed 168 integrations. Its 1,848/3,006
+approvals leave 1,158 residual sites. This older aggregate was
+retired after the group succeeded. The twenty-second and
+twenty-third merges were up to date at 49a000de2. Rebuilt and
+compared the ledger, both forms, shared fields, assembly, group
+list, test inputs and pins with a8f5b5be5. They matched, so these
+revisions share the same running combined check.
+
+## Joining pending calls to resolution
+
+The expression builder records a method inside its enclosing free
+call before it records the outer call. File close needs a stable
+partition into free calls then methods. cs_p_collect_calls retains
+the original indices and block flags, rebuilds edits from the
+argument list and closing cursor, and relocates replacement offsets
+while copying each payload. The counts commit together. The joint
+test follows length(x.length) + length(y) through the lexer, expression
+log, partition, edit selection and deferred diagnostics. The second
+test covers invalid list IDs, busy state, tags and short loans.
+
+The first test build reported LSR1003, aliasing conflict on plans,
+because the empty key loan shared storage with the output. Borrowed
+an empty token prefix instead. All three builds then rejected the
+second fixture's expected buffer. The expected bytes omitted the
+closing parenthesis that begins the second independent replacement.
+Checked both seven-byte segments and corrected that fixture. The
+first mutation preparation stopped at “collect_free, 2” because
+a separate ABI projection also computes the method count. Used
+the adjacent return line to select the intended assignment.
+
+The aggregate verified with 6,997 of 11,036 sites approved, 4,039
+residual. All 18 joint tests and the 14 new targeted mutations passed.
+The preflight selected all 59 mutation families. The K partition
+is exercised by the joint parser tests. The installed Rust adapter
+still supplies separate call lists to the K resolver.
+
+## Twenty-fourth merge at 74a884c05
+
+The updated view and walk groups landed as bb7b2a89f. Checked
+the new staged view base comparison independently. All four files
+matched snapshot 006. The 59 mutation selectors still resolve to
+the intended joint tests. Walk supplies 1,198 rejected changes and
+ten surviving changes with explanations. My initial set comparison
+lost two rows because back and offset have the same literal change
+on the same line. Matched each explanation to one row using the
+source fragment and substitution, preserving multiplicity. These
+sweeps are group evidence. The two rows keep their existing rung.
+There are still 49 complete, four partial and 40 untouched files.
+
+## Generated lexer observations and omission tests
+
+The seeded run on compiler 9d7587d8 compared 1,000,000 sources,
+792,153 with lexer refusals and 934,674 individual diagnostics.
+Both scanners also agreed with Rust UTF-8 validation on the first
+invalid byte for a million byte arrays. Valid strings include control
+characters, all initial byte values mapped to Unicode scalar values,
+nested templates, line continuations, long numbers and indentation.
+Malformed arrays include all 256 literal byte values. The test
+compares the private raw token index, which the public API hides.
+Only numeric and ASCII candidates go to split_unit_number directly.
+The separate raw and logical scans include non-ASCII text.
+
+The first instrumented Rust binding build failed E0425 on OMIT in
+the generated module. Qualified the scratch switch with crate::.
+The normal run and the 48-input control passed. All 17 calls used
+by the lexical adapter were necessary. Suppressing one at a time
+returned a default value from the binding. Fifteen trials produced
+a different observation and two broke the installed adapter's own
+assertions. The final script checks the name of the suppressed call
+and the failure location, and disables core file creation. Changing
+the fault selection preserves the generated input sequence.
+
+The installed and original scratch crates linked against the exact
+Cargo-selected motion archive with release LTO disabled. This host
+is Linux x86-64. The Apple linker was not exercised here.
+
+Both forms of bb7b2a89f built for native64 and wasm32 and approved
+7,003/11,053 sites with 4,050 residual. The 115 action traces matched.
+All 18 joint tests passed and the 59 changes were rejected by their
+named families. The separate million-input run uses the installed
+lexical source and binding from the complete base 006 run with the
+newly rebuilt release dependencies. The root check now builds these
+probes in its own fresh workspace after the regular integration.
+
+## Release profile correction
+
+The twenty-fifth combined check failed in tree/oracle/link.py:27
+and members/oracle/driver.py:21 with “failed to get bitcode from
+object file for LTO (Can't find section .llvmbc)”. The root shell
+exported false for Cargo release LTO. Both drivers explicitly ask
+rustc to perform thin LTO. The root group subprocess now supplies
+thin to these two Cargo builds. Rebuilt both release dependency
+sets in new targets from their respective captured workspaces
+and linked the unchanged drivers. Both succeeded. The tree fuzz
+driver also ran to completion. The lexical probes still link
+ordinary object code with LTO disabled.
+
+The twenty-first cursor check exited 0 after 88 parity checks, 117
+trees, 433 refused mutations and 168 integrations. Its evidence is
+in cursor/evidence.json. The twenty-fourth tree replay repeated the
+same three stock and installed CLI failures and matched 28 passes.
+Both superseded outer drivers were stopped between groups under
+disk pressure. Their results are scoped to the completed stages.

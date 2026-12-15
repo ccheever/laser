@@ -1,0 +1,8 @@
+@export_abi
+pub fn lend(n: u32) -> u32:
+	facets no_gc, fuel
+	var a: Arena[u32]=arena_new(0)
+	for i in 0..<n:
+		if not a.push(0): return 0
+	let w=a.as_mut_slice()
+	return w.len

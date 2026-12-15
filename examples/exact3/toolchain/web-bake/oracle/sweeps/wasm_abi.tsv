@@ -1,7 +1,41 @@
 file	line	class	was	became	result	seconds	source
-wasm_abi.lsrk	19	1	len==0	false	refused	4	if len==0: return 0
-wasm_abi.lsrk	27	1	<	<=	refused	5	if input.len<15 or not input.eq_at(0,b"\x07\x02\x00\x00\x00\x02"): return 0
-wasm_abi.lsrk	27	1	not	(removed)	refused	4	if input.len<15 or not input.eq_at(0,b"\x07\x02\x00\x00\x00\x02"): return 0
-wasm_abi.lsrk	31	1	base_validate(rest.take(len))!=as_u64(len)	false	refused	4	if base_validate(rest.take(len))!=as_u64(len): return 0
-wasm_abi.lsrk	32	1	rest[len]!=6	true	refused	4	if rest[len]!=6: return 0
-wasm_abi.lsrk	32	1	rest[len]!=6	false	refused	5	if rest[len]!=6: return 0
+wasm_abi.lsrk	5	1	or	and	refused	6	if size>0x7fffffff or align==0 or (align&(align-1))!=0: return 0
+wasm_abi.lsrk	20	1	len==0	true	refused	11	if len==0: return 0
+wasm_abi.lsrk	38	1	s.len-p<8	false	refused	10	if s.len-p<8: return false
+wasm_abi.lsrk	38	1	<	<=	refused	7	if s.len-p<8: return false
+wasm_abi.lsrk	38	1	false	true	refused	17	if s.len-p<8: return false
+wasm_abi.lsrk	39	1	(s.read_u32_le(p+4)&0x7ff00000)==0x7ff00000	true	refused	7	if (s.read_u32_le(p+4)&0x7ff00000)==0x7ff00000: return false
+wasm_abi.lsrk	39	1	(s.read_u32_le(p+4)&0x7ff00000)==0x7ff00000	false	refused	27	if (s.read_u32_le(p+4)&0x7ff00000)==0x7ff00000: return false
+wasm_abi.lsrk	41	1	==	!=	refused	4	else if tag==1:
+wasm_abi.lsrk	42	1	==	!=	refused	5	if p==s.len: return false
+wasm_abi.lsrk	42	1	false	true	refused	16	if p==s.len: return false
+wasm_abi.lsrk	44	1	or	and	refused	16	else if tag==2 or tag==6 or tag==7:
+wasm_abi.lsrk	44	1	or	and	refused	3	else if tag==2 or tag==6 or tag==7:
+wasm_abi.lsrk	45	1	<	<=	refused	16	if s.len-p<4: return false
+wasm_abi.lsrk	45	1	s.len-p<4	true	refused	3	if s.len-p<4: return false
+wasm_abi.lsrk	48	1	n>67108864 or n>s.len-p	false	refused	5	if n>67108864 or n>s.len-p: return false
+wasm_abi.lsrk	48	1	or	and	refused	22	if n>67108864 or n>s.len-p: return false
+wasm_abi.lsrk	49	1	==	!=	refused	7	if tag==2:
+wasm_abi.lsrk	51	1	false	true	refused	34	if base_validate(tail.take(n))!=as_u64(n): return false
+wasm_abi.lsrk	51	1	!=	==	refused	64	if base_validate(tail.take(n))!=as_u64(n): return false
+wasm_abi.lsrk	51	1	base_validate(tail.take(n))!=as_u64(n)	false	refused	17	if base_validate(tail.take(n))!=as_u64(n): return false
+wasm_abi.lsrk	51	1	base_validate(tail.take(n))!=as_u64(n)	true	refused	4	if base_validate(tail.take(n))!=as_u64(n): return false
+wasm_abi.lsrk	55	1	==	!=	refused	18	else if tag==5:
+wasm_abi.lsrk	55	1	tag==5	true	refused	3	else if tag==5:
+wasm_abi.lsrk	57	1	tag!=3 and tag!=4	false	refused	27	else if tag!=3 and tag!=4:
+wasm_abi.lsrk	57	1	and	or	refused	7	else if tag!=3 and tag!=4:
+wasm_abi.lsrk	58	1	false	true	refused	19	return false
+wasm_abi.lsrk	59	1	!=	==	refused	3	if count!=0:
+wasm_abi.lsrk	60	1	false	true	refused	17	if depth==64: return false
+wasm_abi.lsrk	60	1	depth==64	true	refused	2	if depth==64: return false
+wasm_abi.lsrk	63	1	>	>=	refused	4	while depth>0 and left[depth-1]==0:
+wasm_abi.lsrk	65	1	depth==0	true	refused	5	if depth==0: return p==s.len
+wasm_abi.lsrk	65	1	depth==0	false	refused	10	if depth==0: return p==s.len
+wasm_abi.lsrk	66	1	false	true	refused	6	return false
+wasm_abi.lsrk	73	1	<	<=	refused	7	if input.len<15 or not input.eq_at(0,b"\x07\x02\x00\x00\x00\x02"): return 0
+wasm_abi.lsrk	75	1	len>input.len-15 or len>67108864	true	refused	21	if len>input.len-15 or len>67108864: return 0
+wasm_abi.lsrk	75	1	>	>=	refused	4	if len>input.len-15 or len>67108864: return 0
+wasm_abi.lsrk	77	1	!=	==	refused	17	if base_validate(rest.take(len))!=as_u64(len): return 0
+wasm_abi.lsrk	77	1	base_validate(rest.take(len))!=as_u64(len)	true	refused	8	if base_validate(rest.take(len))!=as_u64(len): return 0
+wasm_abi.lsrk	78	1	not	(removed)	refused	3	if rest[len]!=6 or not wb_arguments(rest.tail(len)): return 0
+wasm_abi.lsrk	78	1	rest[len]!=6 or not wb_arguments(rest.tail(len))	false	refused	4	if rest[len]!=6 or not wb_arguments(rest.tail(len)): return 0

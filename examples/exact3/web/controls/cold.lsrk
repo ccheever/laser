@@ -33,3 +33,89 @@ pub fn web_control_literal(first, second, extra: u8) -> bool:
 @export_abi
 pub fn web_control_reference(awaited: u32) -> bool:
 	return web_control_outside(WebDecision(classification: 0, awaited:, clause: 0))
+// Slot and derive caches hold one-based handles into the evaluator's
+// value table. Only successful evaluations may complete a request.
+// Mode 0 reads a slot, 1 asks for a derive, 2 commits a returned handle.
+// Unknown slots and unavailable derives propagate a malformed read (-2).
+// An uncached, eligible derive requests evaluation (-1).
+@export_abi
+pub fn web_control_cache(mode, flags: u8, index, handle: u32, edit cache: Slice[u32]) -> i64:
+	if mode>2 or flags>3: return -3
+	if index>=cache.len: return -2
+	let saved=cache[index]
+	if mode==2:
+		if saved!=0 or handle==0: return -3
+		cache[index]=handle
+		return as_i64(handle)
+	if saved!=0: return as_i64(saved)
+	if mode==0 or flags!=0: return -2
+	return -1
+
+// Parent table: enclosing node, arm. Arm table: enclosing node, arm,
+// region kind, route membership, ordinal and subject handle. Requests are
+// positive subject handles. Reply tags 0..4 include unknown. 5 means no
+// completion is outstanding. Reuse this state only for the same plan.
+@export_abi
+pub fn web_control_guard(nodes, arms: Slice[u32], reply: u8, edit state: Slice[u32]) -> i64:
+	facets fuel
+	if nodes.len%2!=0 or arms.len%6!=0 or state.len<5: return -3
+	if reply>5 or (reply==5)!=(state[2]==0): return -3
+	if state[2]!=0:
+		if web_control_unmatched(region: as_u8(state[2]), value: reply, arm: state[3]):
+			state[2]=0
+			return -1
+		state[2]=0
+	let limit=nodes.len/2+arms.len/6
+	for step in 0..<limit:
+		let a=state[1]
+		let p=state[0]
+		if p==0 and a==0: return 0
+		if state[4]>=limit: return -3
+		state[4]+=1
+		if a!=0:
+			if a>arms.len/6: return -3
+			let off=6*(a-1)
+			state[0]=arms[off]
+			state[1]=arms[off+1]
+			let kind=arms[off+2]
+			if (kind==1 or kind==2) and arms[off+3]==0 and arms[off+5]!=0:
+				state[2]=kind
+				state[3]=arms[off+4]
+				return as_i64(arms[off+5])
+		else:
+			if p>nodes.len/2: return -3
+			state[0]=nodes[2*(p-1)]
+			state[1]=nodes[2*(p-1)+1]
+	if state[0]!=0 or state[1]!=0: return -3
+	return 0
+
+// Source dispatch. Node is the only fallback for a missing binding or
+// handler. The mapper owns path and span resolution.
+@export_abi
+pub fn web_control_origin(tag, missing: u8) -> u8:
+	if tag>6: return 0
+	if missing==0: return tag
+	if tag==2 or tag==3: return 1
+	return 0
+
+// Status returned by the core-eval service. A pure initial scope has
+// exactly three providers. Any other service request or trap means the
+// expression cannot establish absence.
+@export_abi
+pub fn web_control_request(status: u32) -> u8:
+	if status==0: return 1
+	if status==102: return 2
+	if status==106: return 3
+	if status==107: return 4
+	if status==4294967288: return 5
+	if status==4294967293: return 6
+	return 0
+
+// Tags on a completed, validated evaluator value. A Boolean is followed
+// by its one-byte payload. Options have distinct none and some tags.
+@export_abi
+pub fn web_control_value(tag, bit: u8) -> u8:
+	if tag==1 and bit<=1: return bit+1
+	if tag==3: return 3
+	if tag==5: return 4
+	return 0

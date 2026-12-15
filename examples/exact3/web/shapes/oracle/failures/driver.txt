@@ -1,0 +1,26 @@
+Earlier audit batches finished writing their TSVs while audit.sh was
+being changed. Bash then continued reading at the old byte offset.
+
+./oracle/audit.sh: line 14: t: command not found
+./oracle/audit.sh: line 14: syntax error near unexpected token `}'
+
+Initial authored probe failed to compile with E0277, unsigned masks compared with signed zero at web/src/markup-row.rs lines 831 and 905 of the staged oracle. Changed the test literals to 0u32 and reran.
+The first incremental edge refresh read a stale overlay before schedule.rs was staged. A fresh process regenerated all edge inputs.
+The initial kept fixture selected the earlier impl method named selected and did not include REGION or kept. rustc E0425. Use the module-level definition.
+The initial port benchmark failed with rustc E0382 on its non-Copy frame stand-in. Match the copy behavior of the actual borrowed frame.
+The first repro draft named a variable out, a reserved word. LSR0002. Renamed it buf.
+
+The separate Markdown archive caused a linker warning during the linked build.
+warning: linker stderr: ld: duplicate symbol '_laser_base_scalar' in:
+         $TMPDIR/libshapes_markdown.rlib[8](85cf8a49c472b0ace56512a8a8d641a2e7d0e9bacb98ebdbb5ceef26fdfbd457)
+         $TMPDIR/libshapes_bridge.rlib[9](9c02ffda6929869a1a87bbee49894a3ba10e9d875db4906d12601275c3038328)
+Stopped this Cargo run before collecting results. Joining the original
+Markdown files gave the compiler error at webjoined.lsrk: K line 6451:
+mixed indentation. Use one tab or two spaces per level throughout the file
+Applied the lead's two-space indentation in scratch, keeping the vendored
+files byte-identical. Both Rust wrappers now use one native archive.
+
+During the switch to 91ed8193 and its new checker the aborted check logged
+Lean certify gate failed on `number` (237 residual site(s)): base_scale10 (function 2) failed Lean cutpoint check, base_exact (function 7) failed Lean cutpoint check, base_decimal_slow (function 8) failed Lean cutpoint check, base
+Lean certify gate failed on `webjoined` (6744 residual site(s)): base_m_f_sin_cos failed certify no_trap, base_scale10 (function 90) failed Lean cutpoint check, base_exact (function 95) failed Lean cutpoint check, base_decimal_slo
+The interrupted mutation pass stopped after four results.
