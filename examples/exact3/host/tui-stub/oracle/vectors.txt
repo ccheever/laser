@@ -1,3 +1,82 @@
+pub fn test_tui_signature_0() -> bool:
+	var rows: FixedArray[u32, 16]=fixed_new()
+	rows[0]=7
+	rows[1]=0
+	rows[2]=1
+	rows[3]=3
+	rows[4]=14
+	rows[5]=1
+	rows[6]=0
+	rows[7]=2
+	rows[8]=25
+	rows[9]=1
+	rows[10]=0
+	rows[11]=5
+	rows[12]=33
+	rows[13]=1
+	rows[14]=0
+	rows[15]=5
+	var params: FixedArray[u32, 1]=fixed_new()
+	params[0]=0
+	var ans0: FixedArray[u32, 1]=fixed_new()
+	if not tui_signature_case(names: b"\x67\x65\x74\x46\x65\x65\x64\x67\x65\x74\x4d\x65\x74\x61\x72\x65\x71\x75\x65\x73\x74\x51\x75\x69\x74\x72\x75\x6e\x42\x75\x72\x73\x74",rows: rows.as_slice(),params: params.as_slice().take(1),key: b"",want: ans0.as_slice().take(0)): return false
+	var ans1: FixedArray[u32, 1]=fixed_new()
+	if not tui_signature_case(names: b"\x67\x65\x74\x46\x65\x65\x64\x67\x65\x74\x4d\x65\x74\x61\x72\x65\x71\x75\x65\x73\x74\x51\x75\x69\x74\x72\x75\x6e\x42\x75\x72\x73\x74",rows: rows.as_slice(),params: params.as_slice().take(1),key: b"\x75\x6e\x6b\x6e\x6f\x77\x6e",want: ans1.as_slice().take(0)): return false
+	var ans2: FixedArray[u32, 1]=fixed_new()
+	if not tui_signature_case(names: b"\x67\x65\x74\x46\x65\x65\x64\x67\x65\x74\x4d\x65\x74\x61\x72\x65\x71\x75\x65\x73\x74\x51\x75\x69\x74\x72\x75\x6e\x42\x75\x72\x73\x74",rows: rows.as_slice(),params: params.as_slice().take(1),key: b"\x67\x65\x74",want: ans2.as_slice().take(0)): return false
+	var ans3: FixedArray[u32, 1]=fixed_new()
+	if not tui_signature_case(names: b"\x67\x65\x74\x46\x65\x65\x64\x67\x65\x74\x4d\x65\x74\x61\x72\x65\x71\x75\x65\x73\x74\x51\x75\x69\x74\x72\x75\x6e\x42\x75\x72\x73\x74",rows: rows.as_slice(),params: params.as_slice().take(1),key: b"\x67\x65\x74\x46\x65\x65\x64\x00",want: ans3.as_slice().take(0)): return false
+	var ans4: FixedArray[u32, 1]=fixed_new()
+	if not tui_signature_case(names: b"\x67\x65\x74\x46\x65\x65\x64\x67\x65\x74\x4d\x65\x74\x61\x72\x65\x71\x75\x65\x73\x74\x51\x75\x69\x74\x72\x75\x6e\x42\x75\x72\x73\x74",rows: rows.as_slice(),params: params.as_slice().take(1),key: b"\xc3\xa9",want: ans4.as_slice().take(0)): return false
+	var ans5: FixedArray[u32, 2]=fixed_new()
+	ans5[0]=3
+	ans5[1]=0
+	if not tui_signature_case(names: b"\x67\x65\x74\x46\x65\x65\x64\x67\x65\x74\x4d\x65\x74\x61\x72\x65\x71\x75\x65\x73\x74\x51\x75\x69\x74\x72\x75\x6e\x42\x75\x72\x73\x74",rows: rows.as_slice(),params: params.as_slice().take(1),key: b"\x67\x65\x74\x46\x65\x65\x64",want: ans5.as_slice().take(2)): return false
+	var ans6: FixedArray[u32, 1]=fixed_new()
+	ans6[0]=2
+	if not tui_signature_case(names: b"\x67\x65\x74\x46\x65\x65\x64\x67\x65\x74\x4d\x65\x74\x61\x72\x65\x71\x75\x65\x73\x74\x51\x75\x69\x74\x72\x75\x6e\x42\x75\x72\x73\x74",rows: rows.as_slice(),params: params.as_slice().take(1),key: b"\x67\x65\x74\x4d\x65\x74\x61",want: ans6.as_slice().take(1)): return false
+	var ans7: FixedArray[u32, 1]=fixed_new()
+	ans7[0]=5
+	if not tui_signature_case(names: b"\x67\x65\x74\x46\x65\x65\x64\x67\x65\x74\x4d\x65\x74\x61\x72\x65\x71\x75\x65\x73\x74\x51\x75\x69\x74\x72\x75\x6e\x42\x75\x72\x73\x74",rows: rows.as_slice(),params: params.as_slice().take(1),key: b"\x72\x65\x71\x75\x65\x73\x74\x51\x75\x69\x74",want: ans7.as_slice().take(1)): return false
+	var ans8: FixedArray[u32, 1]=fixed_new()
+	ans8[0]=5
+	if not tui_signature_case(names: b"\x67\x65\x74\x46\x65\x65\x64\x67\x65\x74\x4d\x65\x74\x61\x72\x65\x71\x75\x65\x73\x74\x51\x75\x69\x74\x72\x75\x6e\x42\x75\x72\x73\x74",rows: rows.as_slice(),params: params.as_slice().take(1),key: b"\x72\x75\x6e\x42\x75\x72\x73\x74",want: ans8.as_slice().take(1)): return false
+	return true
+pub fn test_tui_signature_1() -> bool:
+	var rows: FixedArray[u32, 12]=fixed_new()
+	rows[0]=13
+	rows[1]=0
+	rows[2]=0
+	rows[3]=4
+	rows[4]=22
+	rows[5]=0
+	rows[6]=0
+	rows[7]=2
+	rows[8]=29
+	rows[9]=0
+	rows[10]=0
+	rows[11]=4
+	var params: FixedArray[u32, 1]=fixed_new()
+	var ans0: FixedArray[u32, 1]=fixed_new()
+	if not tui_signature_case(names: b"\x64\x72\x61\x77\x4e\x65\x78\x74\x46\x72\x61\x6d\x65\x67\x65\x74\x53\x74\x61\x74\x75\x73\x71\x75\x69\x74\x41\x70\x70",rows: rows.as_slice(),params: params.as_slice().take(0),key: b"",want: ans0.as_slice().take(0)): return false
+	var ans1: FixedArray[u32, 1]=fixed_new()
+	if not tui_signature_case(names: b"\x64\x72\x61\x77\x4e\x65\x78\x74\x46\x72\x61\x6d\x65\x67\x65\x74\x53\x74\x61\x74\x75\x73\x71\x75\x69\x74\x41\x70\x70",rows: rows.as_slice(),params: params.as_slice().take(0),key: b"\x75\x6e\x6b\x6e\x6f\x77\x6e",want: ans1.as_slice().take(0)): return false
+	var ans2: FixedArray[u32, 1]=fixed_new()
+	if not tui_signature_case(names: b"\x64\x72\x61\x77\x4e\x65\x78\x74\x46\x72\x61\x6d\x65\x67\x65\x74\x53\x74\x61\x74\x75\x73\x71\x75\x69\x74\x41\x70\x70",rows: rows.as_slice(),params: params.as_slice().take(0),key: b"\x67\x65\x74",want: ans2.as_slice().take(0)): return false
+	var ans3: FixedArray[u32, 1]=fixed_new()
+	if not tui_signature_case(names: b"\x64\x72\x61\x77\x4e\x65\x78\x74\x46\x72\x61\x6d\x65\x67\x65\x74\x53\x74\x61\x74\x75\x73\x71\x75\x69\x74\x41\x70\x70",rows: rows.as_slice(),params: params.as_slice().take(0),key: b"\x67\x65\x74\x46\x65\x65\x64\x00",want: ans3.as_slice().take(0)): return false
+	var ans4: FixedArray[u32, 1]=fixed_new()
+	if not tui_signature_case(names: b"\x64\x72\x61\x77\x4e\x65\x78\x74\x46\x72\x61\x6d\x65\x67\x65\x74\x53\x74\x61\x74\x75\x73\x71\x75\x69\x74\x41\x70\x70",rows: rows.as_slice(),params: params.as_slice().take(0),key: b"\xc3\xa9",want: ans4.as_slice().take(0)): return false
+	var ans5: FixedArray[u32, 1]=fixed_new()
+	ans5[0]=4
+	if not tui_signature_case(names: b"\x64\x72\x61\x77\x4e\x65\x78\x74\x46\x72\x61\x6d\x65\x67\x65\x74\x53\x74\x61\x74\x75\x73\x71\x75\x69\x74\x41\x70\x70",rows: rows.as_slice(),params: params.as_slice().take(0),key: b"\x64\x72\x61\x77\x4e\x65\x78\x74\x46\x72\x61\x6d\x65",want: ans5.as_slice().take(1)): return false
+	var ans6: FixedArray[u32, 1]=fixed_new()
+	ans6[0]=2
+	if not tui_signature_case(names: b"\x64\x72\x61\x77\x4e\x65\x78\x74\x46\x72\x61\x6d\x65\x67\x65\x74\x53\x74\x61\x74\x75\x73\x71\x75\x69\x74\x41\x70\x70",rows: rows.as_slice(),params: params.as_slice().take(0),key: b"\x67\x65\x74\x53\x74\x61\x74\x75\x73",want: ans6.as_slice().take(1)): return false
+	var ans7: FixedArray[u32, 1]=fixed_new()
+	ans7[0]=4
+	if not tui_signature_case(names: b"\x64\x72\x61\x77\x4e\x65\x78\x74\x46\x72\x61\x6d\x65\x67\x65\x74\x53\x74\x61\x74\x75\x73\x71\x75\x69\x74\x41\x70\x70",rows: rows.as_slice(),params: params.as_slice().take(0),key: b"\x71\x75\x69\x74\x41\x70\x70",want: ans7.as_slice().take(1)): return false
+	return true
 pub fn test_tui_ring_0() -> bool:
 	var state: FixedArray[u32, 3]=fixed_new()
 	var ids: FixedArray[u64, 8]=fixed_new()

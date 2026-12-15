@@ -11,7 +11,7 @@ import sys
 import audit
 import groups
 from faults import FAULTS
-from sources import MODULES, focused, production, read, suite
+from sources import MODULES, implementation, focused, production, read, suite
 
 env = os.environ
 laser = env["LASER"]
@@ -90,7 +90,7 @@ def challenge(answers):
     mutant = tmp / "mutant.lsrk"
     counts = dict.fromkeys(MODULES, 0)
     for before, after in FAULTS:
-        path, = [p for p in Path("reload").glob("*.lsrk") if before in p.read_text()]
+        path, = [p for p in map(implementation, MODULES) if before in p.read_text()]
         code = path.read_text()
         assert code.count(before) == 1, before
         prior, tests = focused(path.stem, answers)
@@ -165,7 +165,6 @@ if mode == "bench":
     measure(cargo, crate, tmp)
     sys.exit()
 
-data["groups"] = groups.joined(run, tmp, laser, production(), root)
 stock_answers = cargo("run", "--quiet", "--example", "harvest")
 shutil.copyfile(crate / "src/wake.rs", tmp / "wake.rs")
 shutil.copyfile("oracle/wake.rs", tmp / "trace.rs")
@@ -176,6 +175,7 @@ if mode == "record":
     vectors.write_text(answers)
 assert answers == vectors.read_text(), "oracle drift"
 
+data["groups"] = groups.joined(run, tmp, laser, production(), root)
 replay = test(answers)
 wasm = tmp / "tui.wasm"
 run(laser, "build", tmp / "cases.lsrk", "--release", "--lean", "--target=wasm32", "-o", wasm)

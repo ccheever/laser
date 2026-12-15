@@ -20,6 +20,9 @@ fn main() {
     println!("cargo:rerun-if-changed={}/libtui.a",dir.display());
 }
 """)
+    wire = src / "wire.rs"
+    wire.write_text(replace_between(wire.read_text(), "pub fn source_signature(", "/// Decode canonical",
+                                    Path("surface/oracle/adapter/signature.rs").read_text()))
     reload=src/"reload.rs"
     code=reload.read_text()
     code=code.replace('#[cfg(feature = "dev-reload")]\nuse std::collections::VecDeque;', "use crate::tui_abi::ffi;")

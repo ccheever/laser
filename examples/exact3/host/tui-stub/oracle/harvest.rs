@@ -48,6 +48,7 @@ fn rings() {
     }
 }
 fn main() {
+    signatures();
     rings();
     text();
     metrics();

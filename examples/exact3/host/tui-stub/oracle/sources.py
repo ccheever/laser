@@ -12,6 +12,20 @@ MODULES = {
     "wake": ("wake",),
     "labels": ("labels", "diagnostics"),
 }
+SURFACE = {
+    "signature": ("signature",),
+}
+MODULES.update(SURFACE)
+
+
+def implementation(name):
+    return Path("surface" if name in SURFACE else "reload", f"{name}.lsrk")
+
+
+def test_file(name):
+    return Path("surface" if name in SURFACE else ".", "oracle", f"{name}.lsrk")
+
+
 VENDORS = [
     "vendor/base/text.lsrk",
     "vendor/grants/text.lsrk",
@@ -30,7 +44,7 @@ def production():
     parts = [read(*VENDORS)]
     imports = []
     for name in MODULES:
-        code = read(f"reload/{name}.lsrk")
+        code = read(implementation(name))
         while code.startswith("from "):
             declaration, code = code.split("\n", 1)
             if declaration not in imports:
@@ -40,12 +54,12 @@ def production():
 
 
 def suite():
-    return read(*(f"oracle/{name}.lsrk" for name in MODULES))
+    return read(*(test_file(name) for name in MODULES))
 
 
 def focused(name, answers):
     # The hot owner imports types.lsrk directly from its scratch sibling.
-    prior = "" if name == "hot" else read("types.lsrk")
+    prior = "" if read(implementation(name)).startswith("from ") else read("types.lsrk")
     if name == "metrics":
         prior += read("vendor/base/text.lsrk")
     if name == "labels":
@@ -54,4 +68,5 @@ def focused(name, answers):
     cases = "".join(case for case in re.split("(?=pub fn test_)", answers)
                     if case.startswith(prefixes))
     assert cases, name
-    return prior, read(f"oracle/{name}.lsrk") + cases
+    extra = read("vendor/base/text.lsrk") if name == "signature" else ""
+    return prior, extra + read(test_file(name)) + cases

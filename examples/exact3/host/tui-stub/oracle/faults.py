@@ -32,3 +32,9 @@ FAULTS += [
     ('if available: return 0', 'if not available: return 0'),
     ('if active: return tui_native_text', 'if not active: return tui_native_text'),
 ]
+
+FAULTS += [
+    ("name.len==key.len", "name.len!=key.len"),
+    ("dst[0]=sig.ret_ty", "dst[0]=sig.param_count"),
+    ("dst[j+1]=params[sig.first_param+j]", "dst[j+1]=sig.ret_ty"),
+]

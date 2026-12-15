@@ -36,10 +36,6 @@
       "exit": 0
     },
     {
-      "command": "laser build $TMPDIR/joined.lsrk --release --lean --static-lib $TMPDIR/libjoined.a --json",
-      "exit": 0
-    },
-    {
       "command": "cargo run --locked --offline -p exact-tui-stub --quiet --example harvest",
       "exit": 0,
       "cwd": "/var/cache/expose-build/k-port/host-tui-stub-lead/target/tui/stock"
@@ -50,6 +46,15 @@
     },
     {
       "command": "$TMPDIR/trace",
+      "exit": 0
+    },
+    {
+      "command": "bash ./check.sh",
+      "exit": 0,
+      "cwd": "surface"
+    },
+    {
+      "command": "laser build $TMPDIR/joined.lsrk --release --lean --static-lib $TMPDIR/libjoined.a --json",
       "exit": 0
     },
     {
@@ -345,6 +350,36 @@
       "expected": "test failure"
     },
     {
+      "command": "laser test $TMPDIR/mutant.lsrk",
+      "exit": 1,
+      "mutation": {
+        "path": "surface/signature.lsrk",
+        "before": "name.len==key.len",
+        "after": "name.len!=key.len"
+      },
+      "expected": "test failure"
+    },
+    {
+      "command": "laser test $TMPDIR/mutant.lsrk",
+      "exit": 1,
+      "mutation": {
+        "path": "surface/signature.lsrk",
+        "before": "dst[0]=sig.ret_ty",
+        "after": "dst[0]=sig.param_count"
+      },
+      "expected": "test failure"
+    },
+    {
+      "command": "laser test $TMPDIR/mutant.lsrk",
+      "exit": 1,
+      "mutation": {
+        "path": "surface/signature.lsrk",
+        "before": "dst[j+1]=params[sig.first_param+j]",
+        "after": "dst[j+1]=sig.ret_ty"
+      },
+      "expected": "test failure"
+    },
+    {
       "command": "cargo rustc --locked --offline -p exact-tui-stub --example generated -- -Copt-level=3 -L $TMPDIR -lstatic=tui",
       "exit": 0,
       "cwd": "/var/cache/expose-build/k-port/host-tui-stub-lead/target/tui/stock"
@@ -418,15 +453,17 @@
     "wasm": 20
   },
   "rung1": {
-    "approved": 475,
-    "residual": 200
+    "approved": 492,
+    "residual": 206
   },
   "groups": {
     "order": [
       "reload",
       "surface"
     ],
-    "checked": [],
+    "checked": [
+      "surface"
+    ],
     "absent": [
       "serve",
       "kernel",
@@ -436,20 +473,20 @@
     ],
     "additional_sources": [],
     "inventory": 19,
-    "approved": 475,
-    "residual": 200
+    "approved": 492,
+    "residual": 206
   },
   "rung2": {
-    "tests_per_arm": 50,
+    "tests_per_arm": 53,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm": 50,
-    "vectors": 690,
+    "wasm": 53,
+    "vectors": 707,
     "wake_traces": 26,
-    "mutations_refused": 28,
+    "mutations_refused": 31,
     "by_module": {
       "native": 3,
       "status": 2,
@@ -458,7 +495,8 @@
       "metrics": 5,
       "ring": 2,
       "wake": 5,
-      "labels": 4
+      "labels": 4,
+      "signature": 3
     },
     "generated_per_parser": 1000000,
     "invalid_utf8": 365089,
@@ -505,6 +543,7 @@
         "tui_profile",
         "tui_ring",
         "tui_shape",
+        "tui_signature",
         "tui_status",
         "tui_wake"
       ],
@@ -527,16 +566,17 @@
         "tui_profile",
         "tui_ring",
         "tui_shape",
+        "tui_signature",
         "tui_status",
         "tui_wake",
         "tui_wake_fd"
       ],
       "stock_substitution_refused": true
     },
-    "adapter_vectors": 438,
+    "adapter_vectors": 455,
     "bypass": {
       "command": "TUI_BYPASS=<entry> $CARGO_TARGET_DIR/debug/examples/harvest",
-      "refused": 21,
+      "refused": 22,
       "results": {
         "tui_admit": "process failure",
         "tui_capacity": "process failure",
@@ -556,6 +596,7 @@
         "tui_profile": "missing K call",
         "tui_ring": "process failure",
         "tui_shape": "process failure",
+        "tui_signature": "answer mismatch",
         "tui_status": "process failure",
         "tui_wake": "process failure",
         "tui_wake_fd": "missing K call"
