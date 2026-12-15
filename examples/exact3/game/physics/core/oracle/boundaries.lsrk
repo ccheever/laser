@@ -10,7 +10,7 @@ pub fn test_extra_batches() -> bool:
 	var b: FixedArray[u32, 2]=fixed_new()
 	var c: FixedArray[u32, 6]=fixed_new()
 	a[1]=1
-	return pc_colour(bodies: 1, count: 1, rows: a.as_slice(), edit tmp: b.as_mut_slice(), edit dst: c.as_mut_slice())==1
+	return pc_colour(seed: false, bodies: 1, count: 1, rows: a.as_slice(), edit tmp: b.as_mut_slice(), edit dst: c.as_mut_slice())==1
 
 pub fn test_extra_boundary() -> bool:
 	var keys: FixedArray[u32, 2]=fixed_new()

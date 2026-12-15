@@ -132,6 +132,6 @@ fn capture_rows(n:usize,rows:&[[Option<usize>;2]]){
         dst.extend(b.order().iter().map(|&v|v as u32));
         dst.push(0);
         for k in 0..b.len(){dst.push(dst.last().unwrap()+b.batch(k).len() as u32);}
-        println!("pc_batch_test(bodies: {n}, count: {}, rows: b\"{}\", expected: b\"{}\")",rows.len(),bytes(&src),bytes(&dst));
+        println!("pc_batch_test(held: {}, bodies: {n}, count: {}, rows: b\"{}\", expected: b\"{}\")",b.held_bytes(),rows.len(),bytes(&src),bytes(&dst));
     }
 }

@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/physics/core/src/admission.rs,288,src,partial,3,admission.lsrk,Validation and limits in K. Error enum and Data in Rust
 game/physics/core/src/authoring.rs,201,src,partial,3,authoring.lsrk types.lsrk,Constructors and shape rows. Rust generic defaults and const constructors
-game/physics/core/src/batches.rs,121,src,partial,3,batches.lsrk,K sizes and colours. Adapter backs slices and projects indices
+game/physics/core/src/batches.rs,121,src,complete,3,batches.lsrk,"K owns storage sizes, colour, logical retained capacity, work and spans. Rust projects usize views."
 game/physics/core/src/boundary.rs,505,src,partial,3,boundary.lsrk cold.lsrk,"K pair sorting, counting and cold cursor. Rust generic comparator callbacks, change walks and joints"
 game/physics/core/src/lanes.rs,152,src,complete,3,lanes.lsrk,"K owns four-word lane packs, bit masks, operations and callback index requests."
 game/physics/core/src/lib.rs,76,src,complete,3,work.lsrk,"K owns Work, snapshot request, completion and reset. Host runs the supplied FnOnce."

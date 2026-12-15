@@ -26,7 +26,7 @@ fn pc_vector(op: u32, src: Slice[u8], status: u32, expected: Slice[u8]) -> bool:
 		if ys[i]!=expected.read_u32_le(i*4): return false
 	return true
 
-fn pc_batch_test(bodies, count: u32, rows, expected: Slice[u8]) -> bool:
+fn pc_batch_test(held: u64, bodies, count: u32, rows, expected: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	var src: FixedArray[u32, 768]=fixed_new()
 	var tmp: FixedArray[u32, 512]=fixed_new()
@@ -34,9 +34,20 @@ fn pc_batch_test(bodies, count: u32, rows, expected: Slice[u8]) -> bool:
 	let words=rows.len/4
 	for j in 0..<words: src[j]=rows.read_u32_le(j*4)
 	let end=expected.len/4
+	var state=pc_batches_new()
+	if pc_batch_input(count)!=words: return false
 	for pass in 0..<2:
-		let code=pc_colour(bodies:, count:, rows: src.as_slice(), edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())
+		let code=pc_colour(seed: false, bodies:, count:, rows: src.as_slice(), edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())
 		if code!=0: return false
+		state=pc_batch_publish(prior: state, bodies:, rows: count, words: dst.as_slice())
+		if pc_batch_bytes(b: state, width: 8)!=held: return false
+		if pc_batch_empty(state)!=(count==0): return false
+		if state.work!=expected.read_u64_le(4): return false
+		let batches=state.count
+		for k in 0..<batches:
+			let r=pc_batch_range(b: state, words: dst.as_slice(), index: k)
+			let start=(3+count+k)*4
+			if as_u32(r>>32)!=expected.read_u32_le(start) or as_u32(r)!=expected.read_u32_le(start+4): return false
 		for i in 0..<end:
 			if dst[i]!=expected.read_u32_le(i*4): return false
 	return true

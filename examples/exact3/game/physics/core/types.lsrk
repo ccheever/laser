@@ -256,3 +256,12 @@ record PcEnd:
 	work: u64
 	action: u32
 	ok: bool
+
+record PcBatches:
+	next_slots: u64
+	level_slots: u64
+	order_slots: u64
+	start_slots: u64
+	rows: u32
+	count: u32
+	work: u64
