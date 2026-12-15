@@ -1,0 +1,11 @@
+pub fn test_sv_uncut_path() -> bool:
+	facets no_gc
+	return sv_evidence(merge: 0, cut: 0, degraded: false)==1
+
+pub fn test_sv_cut_or_merged() -> bool:
+	facets no_gc
+	if sv_evidence(merge: 0, cut: 1, degraded: false)!=2: return false
+	if sv_evidence(merge: 1, cut: 0, degraded: false)!=2: return false
+	if sv_evidence(merge: 2, cut: 0, degraded: false)!=1: return false
+	if sv_evidence(merge: 2, cut: 1, degraded: false)!=2: return false
+	return sv_evidence(merge: 2, cut: 0, degraded: true)==2

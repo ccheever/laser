@@ -1,0 +1,53 @@
+grow@tree	25*(id+1)	25*id
+stale@tree	if stale or not tree.listed:	if not tree.listed:
+drop@tree	8*t.moved>=t.slots	8*t.moved>t.slots
+slot@tree	if s[at+8]==old:	if s[at+8]!=old:
+height@tree	if s[y+9]>height:	if false:
+lowest@tree	if s[y+10]<first:	if false:
+balance@tree	if ha>hb+1 or hb>ha+1:	if false:
+rotation@tree	if p3_tree_nearer(s:, a: r, b: l, short:):	if false:
+leaf_removed@tree	if leaf==0xffffffff: return tree	if true: return tree
+root_removed@tree	t.root=0xffffffff	t.root=leaf
+reuse@tree	if tree.free>0: return s[p3_tree_at(tree.free-1)+11]	if false: return s[p3_tree_at(tree.free-1)+11]
+sibling@tree	if x<y or (x==y	if x>y or (x==y
+capacity@tree	if id>=s.len/25:	if id>s.len/25:
+margin@tree	gm_v3_splat(0.05)	gm_v3_splat(0.0)
+contain@tree	if old!=0xffffffff and p3_tree_contains	if false and p3_tree_contains
+suspend@query	r.count<ids.len	r.count<=ids.len
+prune@query	r.prior==parent and p3_mesh_overlaps	r.prior==parent and not p3_mesh_overlaps
+resume@query	r.prior==left and s[at+9]!=0	false
+admission@query	other>id or not p3_tree_gone	other<id or not p3_tree_gone
+retain@query	if not p3_tree_gone(s: moves, n:, id: a) and	if true and
+unique@query	if count==0 or value!=s[(count-1)]:	if true:
+partial@query	t.partial=t.partial+1	t.partial=t.partial+2
+relist@query	t.listed=kept<=bound	t.listed=kept<bound
+bound@query	if seed: return limit	if false: return limit
+stack@list	stack.len<512	stack.len<=512
+split@list	if s[left+9]>=s[right+9]:	if s[left+9]>s[right+9]:
+order@list	depth: x, a:, b:)	depth: x, a: b, b: a)
+replay@list	output[2*r.count]=pairs[2*r.skip]	output[2*r.count]=pairs[2*r.skip+1]
+cache@list	if r.t.pairs<=r.bound:	if r.t.pairs<r.bound:
+publish@list	r.t.listed=r.t.pairs<=r.bound	r.t.listed=r.t.pairs<r.bound
+both_masks@predict	(a.on&b.touches)!=0 and (b.on&a.touches)!=0	(a.on&b.touches)!=0 or (b.on&a.touches)!=0
+collider@predict	a.present and b.present	true
+endpoint@predict	q: pc_orthonormal(pose.q)	q: gm_identity()
+resting@predict	if present: return p3_geo_bounds	if false: return p3_geo_bounds
+zero_velocity@predict	if b.has_target: velocity=b.prescribed_linear	if false: velocity=b.prescribed_linear
+travel@predict	if p3_awake(b) or b.wake:	if p3_awake(b) and b.wake:
+damping_bound@predict	k: dt*dt	k: dt
+envelope@predict	b.has_target and b.endpoint_moves and present	b.has_target and present
+angular@predict	gm_min(a: angle, b: 2.0)	gm_min(a: angle, b: 1.0)
+torque@predict	gm_v3_length(b.torque)*trace*dt	0.0
+offset@predict	if b.has_target: offset=	if false: offset=
+gravity@predict	k: b.gravity_scale	k: -b.gravity_scale
+acceleration@predict	if p3_dynamic(b):	if false:
+force@predict	k: b.mass.inv_mass	k: 2.0
+low@predict	a: start.lo, b: lo	a: start.lo, b: hi
+high@predict	a: start.hi, b: hi	a: start.hi, b: lo
+finite@predict	if not gm_finite3(box.lo) or not gm_finite3(box.hi):	if false:
+same_root@predict	root_a!=root_b	true
+intersection@predict	p3_mesh_overlaps(a: left, b: right)	true
+command@predict	if wake_holds: return false	if false: return false
+held@predict	if p3_dynamic(b) and p3_awake(b):	if false:
+targets@predict	return p3_tree_gone(s: targets	return not p3_tree_gone(s: targets
+cold@predict	if p3_awake(b): return stored	if false: return stored

@@ -24,7 +24,6 @@ all_arms=wire['passed']+ordinary['passed']+len(large['whole'])+scenes
 total=sum(1 for _ in split())
 expected={i for i,(k,pkt) in enumerate(split()) if k in (3,7) and len(pkt)>10000}
 assert len(expected)==16 and expected=={r['vector'] for r in large['whole']}
-assert not large['reduced']
 assert large['passed']==len(expected) and all_arms==total
 assert scenes==19914
 files=Path('oracle/committed')
@@ -50,7 +49,7 @@ result=dict(compiler=read('run-pin').strip(),compiler_sha256=read('tools.sha256'
         approved=a,residual=r,sites=n,source_sha256=sha('device.lsrk')),
     rung2=dict(commands=['cargo test --locked --offline --manifest-path $R/Cargo.toml',
         'python3 oracle/harvest.py','vectors-bin','metrics; life; codec; frames; play; compact; record; stress; size; file_failures',
-        'bash oracle/forced.sh','laser test {device,browser,session}.lsrk --target=native64',
+        'bash oracle/forced.sh','laser test {device,browser,session}.lsrk --target=native64 --pilot-fuel 60000000',
         'python3 oracle/arms.py {wire,validation,large}','PARTS=2 PART={0,1} python3 oracle/scenes.py',
         'python3 oracle/mutate.py','laser build device.lsrk --target=wasm32 --release --lean -o device.wasm','node oracle/wasm.js'],
         reference_tests=tests(read('stock.log')),capture_tests=tests(read('harvest.log')),

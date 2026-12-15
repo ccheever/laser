@@ -1,0 +1,50 @@
+// Check both value arms, never the ternary condition. Only one level
+// of unary syntax around a literal number counts as written spacing.
+fn ct_ck_spacing(p: Slice[u32],b: Slice[u8],first: u32,edit h: Slice[u32]) -> u32:
+	if h.len==0: return 2
+	h[0]=first
+	var top: u32=1
+	while top>0:
+		top-=1
+		let i=h[top]
+		let at=ct_ck_at(i:)
+		let kind=p[at]
+		if kind==2: continue
+		if kind==1 and ct_ck_word(p:,b:,i:,word: b"auto"): continue
+		let child=p[at+5]
+		if (kind==3 or kind==10) and p[ct_ck_at(child)]==2: continue
+		if kind!=7 and kind!=8: return 0
+		if top+2>h.len: return 2
+		let end=child+p[at+6]
+		h[top]=end-1
+		h[top+1]=end-2
+		top+=2
+	return 1
+
+// A type reply carries its tag. 13 is no unifier. Unanswered
+// requests identify the inference call and binding scope to borrow.
+@export_abi
+pub fn ct_checks_value(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let glass=p[2]!=0
+	let kind=p[6]
+	if glass and kind==1 and ct_ck_word(p:,b:,i: 0,word: b"auto"): return ct_ag_result(code: 3,n: 0)
+	if not glass and kind==11: return ct_ag_result(code: 12,n: 0)
+	if kind==9:
+		if glass:
+			let spacing=ct_ck_spacing(p:,b:,first: p[11],edit h:)
+			if spacing==2: return 0xffffffffffffffff
+			if spacing==1:
+				if p[5]==0xffffffff: return ct_ag_result(code: 102,n: 0)
+				return ct_ag_result(code: p[5],n: 0)
+		if p[4]==0xffffffff: return ct_ag_result(code: 101,n: 0)
+		return ct_ag_result(code: p[4],n: 0)
+	if kind==7 or kind==8:
+		if p[13]==0xffffffff: return ct_ag_result(code: 103,n: 0)
+		if p[13]!=13: return ct_ag_result(code: p[13],n: 0)
+		let x=p[4]
+		let y=p[5]
+		if (x==3 and ct_ck_string(y)) or (ct_ck_string(x) and y==3): return ct_ag_result(code: 12,n: 0)
+		if not glass and ct_ck_string(x) and ct_ck_string(y): return ct_ag_result(code: 12,n: 0)
+		return ct_ag_result(code: 13,n: 0)
+	if p[3]==0xffffffff: return ct_ag_result(code: 100,n: 0)
+	return ct_ag_result(code: p[3],n: 0)

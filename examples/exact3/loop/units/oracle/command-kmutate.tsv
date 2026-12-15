@@ -1,0 +1,359 @@
+file	line	class	was	became	result	seconds	source
+command.lsrk	10	1	<	<=	refused	6	while at<stop:
+command.lsrk	10	1	at<stop	false	refused	1	while at<stop:
+command.lsrk	12	2	>>	<<	refused	6	let next=as_u32(item>>32)
+command.lsrk	12	3	32	33	refused	6	let next=as_u32(item>>32)
+command.lsrk	12	3	32	31	refused	1	let next=as_u32(item>>32)
+command.lsrk	13	1	not base_whitespace(x: as_u32(item))	true	refused	0	if not base_whitespace(x: as_u32(item)):
+command.lsrk	13	1	not	(removed)	refused	1	if not base_whitespace(x: as_u32(item)):
+command.lsrk	13	1	not base_whitespace(x: as_u32(item))	false	refused	0	if not base_whitespace(x: as_u32(item)):
+command.lsrk	14	1	first==stop	true	refused	1	if first==stop: first=at
+command.lsrk	14	1	==	!=	refused	1	if first==stop: first=at
+command.lsrk	14	1	first==stop	false	refused	1	if first==stop: first=at
+command.lsrk	17	2	-	+	refused	1	return (as_u64(first)<<32)|as_u64(last-first)
+command.lsrk	17	2	|	&	refused	2	return (as_u64(first)<<32)|as_u64(last-first)
+command.lsrk	17	2	<<	>>	refused	1	return (as_u64(first)<<32)|as_u64(last-first)
+command.lsrk	17	3	32	31	refused	1	return (as_u64(first)<<32)|as_u64(last-first)
+command.lsrk	17	3	32	33	refused	1	return (as_u64(first)<<32)|as_u64(last-first)
+command.lsrk	21	1	lo_units_equal(text: step, word: b"bun web/tests/routes/model/check.mjs --blocking")	true	refused	1	if lo_units_equal(text: step, word: b"bun web/tests/routes/model/check.mjs --blocking"): return true
+command.lsrk	21	1	lo_units_equal(text: step, word: b"bun web/tests/routes/model/check.mjs --blocking")	false	refused	1	if lo_units_equal(text: step, word: b"bun web/tests/routes/model/check.mjs --blocking"): return true
+command.lsrk	21	1	true	false	refused	1	if lo_units_equal(text: step, word: b"bun web/tests/routes/model/check.mjs --blocking"): return true
+command.lsrk	22	1	true	false	refused	1	if lo_units_equal(text: step, word: b"bun install --frozen-lockfile"): return true
+command.lsrk	22	1	lo_units_equal(text: step, word: b"bun install --frozen-lockfile")	false	refused	1	if lo_units_equal(text: step, word: b"bun install --frozen-lockfile"): return true
+command.lsrk	22	1	lo_units_equal(text: step, word: b"bun install --frozen-lockfile")	true	refused	1	if lo_units_equal(text: step, word: b"bun install --frozen-lockfile"): return true
+command.lsrk	27	1	value.len==0	false	refused	1	if value.len==0: return false
+command.lsrk	27	1	value.len==0	true	refused	1	if value.len==0: return false
+command.lsrk	27	1	false	true	refused	1	if value.len==0: return false
+command.lsrk	27	1	==	!=	refused	1	if value.len==0: return false
+command.lsrk	27	3	0	1	refused	2	if value.len==0: return false
+command.lsrk	28	3	0	1	refused	1	var start: u32=0
+command.lsrk	29	1	value[0]==43	false	refused	1	if value[0]==43: start=1
+command.lsrk	29	1	value[0]==43	true	refused	1	if value[0]==43: start=1
+command.lsrk	29	1	==	!=	refused	1	if value[0]==43: start=1
+command.lsrk	29	3	0	1	refused	1	if value[0]==43: start=1
+command.lsrk	29	3	1	0	refused	2	if value[0]==43: start=1
+command.lsrk	29	3	43	42	refused	1	if value[0]==43: start=1
+command.lsrk	29	3	43	44	refused	1	if value[0]==43: start=1
+command.lsrk	29	3	1	2	refused	1	if value[0]==43: start=1
+command.lsrk	30	1	start==value.len	true	refused	1	if start==value.len: return false
+command.lsrk	30	1	false	true	refused	1	if start==value.len: return false
+command.lsrk	30	1	==	!=	refused	1	if start==value.len: return false
+command.lsrk	30	1	start==value.len	false	refused	1	if start==value.len: return false
+command.lsrk	31	3	0	1	refused	1	var sum: u64=0
+command.lsrk	32	1	<	<=	refused	0	for i in start..<value.len:
+command.lsrk	33	1	value[i]<48 or value[i]>57	false	refused	1	if value[i]<48 or value[i]>57: return false
+command.lsrk	33	1	value[i]<48 or value[i]>57	true	refused	1	if value[i]<48 or value[i]>57: return false
+command.lsrk	33	1	or	and	refused	1	if value[i]<48 or value[i]>57: return false
+command.lsrk	33	1	>	>=	refused	1	if value[i]<48 or value[i]>57: return false
+command.lsrk	33	1	false	true	refused	1	if value[i]<48 or value[i]>57: return false
+command.lsrk	33	1	<	<=	refused	1	if value[i]<48 or value[i]>57: return false
+command.lsrk	33	3	57	58	refused	1	if value[i]<48 or value[i]>57: return false
+command.lsrk	33	3	48	47	refused	2	if value[i]<48 or value[i]>57: return false
+command.lsrk	33	3	48	49	refused	1	if value[i]<48 or value[i]>57: return false
+command.lsrk	33	3	57	56	refused	1	if value[i]<48 or value[i]>57: return false
+command.lsrk	34	2	-	+	refused	1	sum=sum*10+as_u64(value[i]-48)
+command.lsrk	34	2	+	-	refused	1	sum=sum*10+as_u64(value[i]-48)
+command.lsrk	34	3	10	11	refused	1	sum=sum*10+as_u64(value[i]-48)
+command.lsrk	34	3	10	9	refused	1	sum=sum*10+as_u64(value[i]-48)
+command.lsrk	34	3	48	47	refused	2	sum=sum*10+as_u64(value[i]-48)
+command.lsrk	34	3	48	49	refused	1	sum=sum*10+as_u64(value[i]-48)
+command.lsrk	35	1	sum>0xffffffff	false	refused	1	if sum>0xffffffff: return false
+command.lsrk	35	1	false	true	refused	2	if sum>0xffffffff: return false
+command.lsrk	35	1	sum>0xffffffff	true	refused	1	if sum>0xffffffff: return false
+command.lsrk	35	1	>	>=	refused	1	if sum>0xffffffff: return false
+command.lsrk	35	3	0xffffffff	0x100000000	refused	1	if sum>0xffffffff: return false
+command.lsrk	35	3	0xffffffff	0xfffffffe	refused	1	if sum>0xffffffff: return false
+command.lsrk	36	1	true	false	refused	1	return true
+command.lsrk	40	1	not lo_units_equal(text: key, word: b"CARGO_BUILD_JOBS")	false	refused	2	if not lo_units_equal(text: key, word: b"CARGO_BUILD_JOBS"):
+command.lsrk	40	1	not	(removed)	refused	2	if not lo_units_equal(text: key, word: b"CARGO_BUILD_JOBS"):
+command.lsrk	40	1	not lo_units_equal(text: key, word: b"CARGO_BUILD_JOBS")	true	refused	1	if not lo_units_equal(text: key, word: b"CARGO_BUILD_JOBS"):
+command.lsrk	41	1	false	true	refused	1	if not lo_units_equal(text: key, word: b"CARGO_INCREMENTAL"): return false
+command.lsrk	41	1	not	(removed)	refused	1	if not lo_units_equal(text: key, word: b"CARGO_INCREMENTAL"): return false
+command.lsrk	41	1	not lo_units_equal(text: key, word: b"CARGO_INCREMENTAL")	true	refused	1	if not lo_units_equal(text: key, word: b"CARGO_INCREMENTAL"): return false
+command.lsrk	41	1	not lo_units_equal(text: key, word: b"CARGO_INCREMENTAL")	false	refused	1	if not lo_units_equal(text: key, word: b"CARGO_INCREMENTAL"): return false
+command.lsrk	46	3	0	1	refused	1	var count: u32=0
+command.lsrk	48	1	<	<=	refused	0	for i in start..<stop:
+command.lsrk	49	1	lo_units_space(c: command[i])	false	refused	1	if lo_units_space(c: command[i]):
+command.lsrk	49	1	lo_units_space(c: command[i])	true	refused	1	if lo_units_space(c: command[i]):
+command.lsrk	50	1	<	<=	refused	1	if left<i:
+command.lsrk	50	1	left<i	true	refused	2	if left<i:
+command.lsrk	50	1	left<i	false	refused	1	if left<i:
+command.lsrk	51	1	not lo_units_literal(word: command.tail(left).take(i-left))	true	refused	1	if not lo_units_literal(word: command.tail(left).take(i-left)): return 0
+command.lsrk	51	1	not lo_units_literal(word: command.tail(left).take(i-left))	false	refused	1	if not lo_units_literal(word: command.tail(left).take(i-left)): return 0
+command.lsrk	51	1	not	(removed)	refused	1	if not lo_units_literal(word: command.tail(left).take(i-left)): return 0
+command.lsrk	51	2	-	+	refused	1	if not lo_units_literal(word: command.tail(left).take(i-left)): return 0
+command.lsrk	51	3	0	1	refused	1	if not lo_units_literal(word: command.tail(left).take(i-left)): return 0
+command.lsrk	52	2	-	+	refused	1	words[count]=(as_u64(left)<<32)|as_u64(i-left)
+command.lsrk	52	2	<<	>>	refused	1	words[count]=(as_u64(left)<<32)|as_u64(i-left)
+command.lsrk	52	2	|	&	refused	1	words[count]=(as_u64(left)<<32)|as_u64(i-left)
+command.lsrk	52	3	32	33	refused	1	words[count]=(as_u64(left)<<32)|as_u64(i-left)
+command.lsrk	52	3	32	31	refused	1	words[count]=(as_u64(left)<<32)|as_u64(i-left)
+command.lsrk	53	3	1	2	refused	1	count+=1
+command.lsrk	53	3	1	0	refused	1	count+=1
+command.lsrk	54	2	+	-	refused	1	left=i+1
+command.lsrk	54	3	1	0	refused	1	left=i+1
+command.lsrk	54	3	1	2	refused	1	left=i+1
+command.lsrk	55	1	left<stop	true	refused	1	if left<stop:
+command.lsrk	55	1	left<stop	false	refused	1	if left<stop:
+command.lsrk	55	1	<	<=	refused	1	if left<stop:
+command.lsrk	56	1	not	(removed)	refused	1	if not lo_units_literal(word: command.tail(left).take(stop-left)): return 0
+command.lsrk	56	1	not lo_units_literal(word: command.tail(left).take(stop-left))	false	refused	2	if not lo_units_literal(word: command.tail(left).take(stop-left)): return 0
+command.lsrk	56	1	not lo_units_literal(word: command.tail(left).take(stop-left))	true	refused	1	if not lo_units_literal(word: command.tail(left).take(stop-left)): return 0
+command.lsrk	56	2	-	+	refused	1	if not lo_units_literal(word: command.tail(left).take(stop-left)): return 0
+command.lsrk	56	3	0	1	refused	2	if not lo_units_literal(word: command.tail(left).take(stop-left)): return 0
+command.lsrk	57	2	-	+	refused	1	words[count]=(as_u64(left)<<32)|as_u64(stop-left)
+command.lsrk	57	2	|	&	refused	1	words[count]=(as_u64(left)<<32)|as_u64(stop-left)
+command.lsrk	57	2	<<	>>	refused	1	words[count]=(as_u64(left)<<32)|as_u64(stop-left)
+command.lsrk	57	3	32	33	refused	1	words[count]=(as_u64(left)<<32)|as_u64(stop-left)
+command.lsrk	57	3	32	31	refused	1	words[count]=(as_u64(left)<<32)|as_u64(stop-left)
+command.lsrk	58	3	1	0	refused	2	count+=1
+command.lsrk	58	3	1	2	refused	1	count+=1
+command.lsrk	64	2	>>	<<	refused	1	state[0]=as_u32(key>>32)
+command.lsrk	64	3	0	1	refused	1	state[0]=as_u32(key>>32)
+command.lsrk	64	3	32	33	refused	1	state[0]=as_u32(key>>32)
+command.lsrk	64	3	32	31	refused	2	state[0]=as_u32(key>>32)
+command.lsrk	65	3	1	0	refused	1	state[1]=as_u32(key)
+command.lsrk	65	3	1	2	refused	1	state[1]=as_u32(key)
+command.lsrk	70	1	and	or	refused	1	return as_u32(word)==text.len and command.eq_at(as_u32(word>>32),text)
+command.lsrk	70	1	==	!=	refused	1	return as_u32(word)==text.len and command.eq_at(as_u32(word>>32),text)
+command.lsrk	70	2	>>	<<	refused	1	return as_u32(word)==text.len and command.eq_at(as_u32(word>>32),text)
+command.lsrk	70	3	32	33	refused	2	return as_u32(word)==text.len and command.eq_at(as_u32(word>>32),text)
+command.lsrk	70	3	32	31	refused	1	return as_u32(word)==text.len and command.eq_at(as_u32(word>>32),text)
+command.lsrk	74	3	5	6	refused	1	let code=lo_units_flags(kind:, words:, text: command, edit state: state.tail_mut(5))
+command.lsrk	74	3	5	4	refused	1	let code=lo_units_flags(kind:, words:, text: command, edit state: state.tail_mut(5))
+command.lsrk	75	1	==	!=	refused	1	if code==0: return 0
+command.lsrk	75	1	code==0	true	refused	1	if code==0: return 0
+command.lsrk	75	1	code==0	false	refused	1	if code==0: return 0
+command.lsrk	75	3	0	1	refused	1	if code==0: return 0
+command.lsrk	75	3	0	1	refused	1	if code==0: return 0
+command.lsrk	76	3	5	4	refused	1	let bad=words[state[5]]
+command.lsrk	76	3	5	6	refused	1	let bad=words[state[5]]
+command.lsrk	77	1	kind==0	true	refused	1	if kind==0: return lo_units_blame(key: bad, reason: 6+code, edit state:)
+command.lsrk	77	1	==	!=	refused	1	if kind==0: return lo_units_blame(key: bad, reason: 6+code, edit state:)
+command.lsrk	77	1	kind==0	false	refused	1	if kind==0: return lo_units_blame(key: bad, reason: 6+code, edit state:)
+command.lsrk	77	2	+	-	refused	1	if kind==0: return lo_units_blame(key: bad, reason: 6+code, edit state:)
+command.lsrk	77	3	6	5	refused	1	if kind==0: return lo_units_blame(key: bad, reason: 6+code, edit state:)
+command.lsrk	77	3	6	7	refused	1	if kind==0: return lo_units_blame(key: bad, reason: 6+code, edit state:)
+command.lsrk	77	3	0	1	refused	2	if kind==0: return lo_units_blame(key: bad, reason: 6+code, edit state:)
+command.lsrk	78	2	+	-	refused	1	return lo_units_blame(key: bad, reason: 8+kind, edit state:)
+command.lsrk	78	3	8	7	refused	1	return lo_units_blame(key: bad, reason: 8+kind, edit state:)
+command.lsrk	78	3	8	9	refused	1	return lo_units_blame(key: bad, reason: 8+kind, edit state:)
+command.lsrk	82	1	<	<=	refused	0	for i in 0..<words.len:
+command.lsrk	83	1	lo_units_head(command:, word: words[i], text: b"--")	true	refused	1	if lo_units_head(command:, word: words[i], text: b"--"):
+command.lsrk	83	1	lo_units_head(command:, word: words[i], text: b"--")	false	refused	1	if lo_units_head(command:, word: words[i], text: b"--"):
+command.lsrk	84	3	0	1	refused	1	let code=lo_units_options(kind: 0, command:, words: words.take(i), edit state:)
+command.lsrk	85	1	!=	==	refused	1	if code!=0: return code
+command.lsrk	85	1	code!=0	true	refused	1	if code!=0: return code
+command.lsrk	85	1	code!=0	false	refused	1	if code!=0: return code
+command.lsrk	85	3	0	1	refused	1	if code!=0: return code
+command.lsrk	86	2	+	-	refused	1	return lo_units_options(kind: 1, command:, words: words.tail(i+1), edit state:)
+command.lsrk	86	3	1	2	refused	1	return lo_units_options(kind: 1, command:, words: words.tail(i+1), edit state:)
+command.lsrk	86	3	1	0	refused	2	return lo_units_options(kind: 1, command:, words: words.tail(i+1), edit state:)
+command.lsrk	86	3	1	0	refused	1	return lo_units_options(kind: 1, command:, words: words.tail(i+1), edit state:)
+command.lsrk	86	3	1	2	refused	2	return lo_units_options(kind: 1, command:, words: words.tail(i+1), edit state:)
+command.lsrk	87	3	0	1	refused	1	return lo_units_options(kind: 0, command:, words:, edit state:)
+command.lsrk	91	1	words.len==0	false	refused	1	if words.len==0: return 1
+command.lsrk	91	1	words.len==0	true	refused	1	if words.len==0: return 1
+command.lsrk	91	1	==	!=	refused	1	if words.len==0: return 1
+command.lsrk	91	3	0	1	refused	1	if words.len==0: return 1
+command.lsrk	91	3	1	2	refused	1	if words.len==0: return 1
+command.lsrk	91	3	1	0	refused	1	if words.len==0: return 1
+command.lsrk	92	3	0	1	refused	1	var index: u32=0
+command.lsrk	93	1	index<words.len	false	refused	1	while index<words.len:
+command.lsrk	93	1	<	<=	refused	2	while index<words.len:
+command.lsrk	95	2	>>	<<	refused	1	let raw=command.tail(as_u32(key>>32)).take(as_u32(key))
+command.lsrk	95	3	32	31	refused	1	let raw=command.tail(as_u32(key>>32)).take(as_u32(key))
+command.lsrk	95	3	32	33	refused	1	let raw=command.tail(as_u32(key>>32)).take(as_u32(key))
+command.lsrk	96	3	0	1	refused	1	var split: u32=0
+command.lsrk	97	1	split<raw.len	false	refused	1	while split<raw.len:
+command.lsrk	97	1	<	<=	refused	1	while split<raw.len:
+command.lsrk	98	1	==	!=	refused	1	if raw[split]==61: break
+command.lsrk	98	1	raw[split]==61	true	refused	1	if raw[split]==61: break
+command.lsrk	98	1	raw[split]==61	false	refused	1	if raw[split]==61: break
+command.lsrk	98	3	61	62	refused	1	if raw[split]==61: break
+command.lsrk	98	3	61	60	refused	1	if raw[split]==61: break
+command.lsrk	99	3	1	2	refused	1	split+=1
+command.lsrk	99	3	1	0	refused	6	split+=1
+command.lsrk	100	1	==	!=	refused	1	if split==raw.len: break
+command.lsrk	100	1	split==raw.len	false	refused	1	if split==raw.len: break
+command.lsrk	100	1	split==raw.len	true	refused	2	if split==raw.len: break
+command.lsrk	101	1	not	(removed)	refused	1	if not lo_units_assign(key: raw.take(split), value: raw.tail(split+1)):
+command.lsrk	101	1	not lo_units_assign(key: raw.take(split), value: raw.tail(split+1))	false	refused	1	if not lo_units_assign(key: raw.take(split), value: raw.tail(split+1)):
+command.lsrk	101	1	not lo_units_assign(key: raw.take(split), value: raw.tail(split+1))	true	refused	1	if not lo_units_assign(key: raw.take(split), value: raw.tail(split+1)):
+command.lsrk	101	2	+	-	refused	1	if not lo_units_assign(key: raw.take(split), value: raw.tail(split+1)):
+command.lsrk	101	3	1	2	refused	1	if not lo_units_assign(key: raw.take(split), value: raw.tail(split+1)):
+command.lsrk	101	3	1	0	refused	1	if not lo_units_assign(key: raw.take(split), value: raw.tail(split+1)):
+command.lsrk	102	2	&	|	refused	1	return lo_units_blame(key: (key&0xffffffff00000000)|as_u64(split), reason: 2, edit state:)
+command.lsrk	102	2	|	&	refused	1	return lo_units_blame(key: (key&0xffffffff00000000)|as_u64(split), reason: 2, edit state:)
+command.lsrk	102	3	0xffffffff00000000	0xfffffffeffffffff	refused	1	return lo_units_blame(key: (key&0xffffffff00000000)|as_u64(split), reason: 2, edit state:)
+command.lsrk	102	3	0xffffffff00000000	0xffffffff00000001	refused	2	return lo_units_blame(key: (key&0xffffffff00000000)|as_u64(split), reason: 2, edit state:)
+command.lsrk	102	3	2	3	refused	2	return lo_units_blame(key: (key&0xffffffff00000000)|as_u64(split), reason: 2, edit state:)
+command.lsrk	102	3	2	1	refused	1	return lo_units_blame(key: (key&0xffffffff00000000)|as_u64(split), reason: 2, edit state:)
+command.lsrk	103	3	1	2	refused	1	index+=1
+command.lsrk	103	3	1	0	refused	7	index+=1
+command.lsrk	104	1	==	!=	refused	1	if index==words.len: return 4
+command.lsrk	104	1	index==words.len	false	refused	1	if index==words.len: return 4
+command.lsrk	104	1	index==words.len	true	refused	1	if index==words.len: return 4
+command.lsrk	104	3	4	3	refused	1	if index==words.len: return 4
+command.lsrk	104	3	4	5	refused	1	if index==words.len: return 4
+command.lsrk	106	1	<	<=	refused	1	if index+1<words.len and lo_units_head(command:, word: words[index+1], text: b"test"):
+command.lsrk	106	1	and	or	refused	1	if index+1<words.len and lo_units_head(command:, word: words[index+1], text: b"test"):
+command.lsrk	106	1	index+1<words.len and lo_units_head(command:, word: words[index+1], text: b"test")	true	refused	1	if index+1<words.len and lo_units_head(command:, word: words[index+1], text: b"test"):
+command.lsrk	106	1	index+1<words.len and lo_units_head(command:, word: words[index+1], text: b"test")	false	refused	1	if index+1<words.len and lo_units_head(command:, word: words[index+1], text: b"test"):
+command.lsrk	106	2	+	-	refused	1	if index+1<words.len and lo_units_head(command:, word: words[index+1], text: b"test"):
+command.lsrk	106	2	+	-	refused	1	if index+1<words.len and lo_units_head(command:, word: words[index+1], text: b"test"):
+command.lsrk	106	3	1	0	refused	1	if index+1<words.len and lo_units_head(command:, word: words[index+1], text: b"test"):
+command.lsrk	106	3	1	2	refused	1	if index+1<words.len and lo_units_head(command:, word: words[index+1], text: b"test"):
+command.lsrk	106	3	1	2	refused	1	if index+1<words.len and lo_units_head(command:, word: words[index+1], text: b"test"):
+command.lsrk	106	3	1	0	refused	1	if index+1<words.len and lo_units_head(command:, word: words[index+1], text: b"test"):
+command.lsrk	107	2	+	-	refused	1	let args=words.tail(index+2)
+command.lsrk	107	3	2	3	refused	2	let args=words.tail(index+2)
+command.lsrk	107	3	2	1	refused	1	let args=words.tail(index+2)
+command.lsrk	108	1	lo_units_head(command:, word: first, text: b"cargo")	false	refused	1	if lo_units_head(command:, word: first, text: b"cargo"):
+command.lsrk	108	1	lo_units_head(command:, word: first, text: b"cargo")	true	refused	1	if lo_units_head(command:, word: first, text: b"cargo"):
+command.lsrk	110	1	lo_units_head(command:, word: first, text: b"bun")	true	refused	1	if lo_units_head(command:, word: first, text: b"bun"):
+command.lsrk	110	1	lo_units_head(command:, word: first, text: b"bun")	false	refused	1	if lo_units_head(command:, word: first, text: b"bun"):
+command.lsrk	111	3	2	1	refused	1	let error=lo_units_options(kind: 2, command:, words: args, edit state:)
+command.lsrk	111	3	2	3	refused	1	let error=lo_units_options(kind: 2, command:, words: args, edit state:)
+command.lsrk	112	1	!=	==	refused	1	if error!=0: return error
+command.lsrk	112	1	error!=0	false	refused	1	if error!=0: return error
+command.lsrk	112	1	error!=0	true	refused	1	if error!=0: return error
+command.lsrk	112	3	0	1	refused	1	if error!=0: return error
+command.lsrk	113	1	state[6]==0	true	refused	1	if state[6]==0: return 5
+command.lsrk	113	1	state[6]==0	false	refused	1	if state[6]==0: return 5
+command.lsrk	113	1	==	!=	refused	1	if state[6]==0: return 5
+command.lsrk	113	3	5	4	refused	1	if state[6]==0: return 5
+command.lsrk	113	3	6	5	refused	1	if state[6]==0: return 5
+command.lsrk	113	3	0	1	refused	1	if state[6]==0: return 5
+command.lsrk	113	3	5	6	refused	2	if state[6]==0: return 5
+command.lsrk	113	3	6	7	refused	2	if state[6]==0: return 5
+command.lsrk	114	2	+	-	refused	1	state[3]=index+2
+command.lsrk	114	3	3	4	refused	1	state[3]=index+2
+command.lsrk	114	3	3	2	refused	1	state[3]=index+2
+command.lsrk	114	3	2	3	refused	1	state[3]=index+2
+command.lsrk	114	3	2	1	refused	1	state[3]=index+2
+command.lsrk	115	3	4	3	refused	2	state[4]=0
+command.lsrk	115	3	4	5	refused	1	state[4]=0
+command.lsrk	115	3	0	1	refused	1	state[4]=0
+command.lsrk	116	3	11	12	refused	1	return 11
+command.lsrk	116	3	11	10	refused	1	return 11
+command.lsrk	117	3	3	2	refused	1	return lo_units_blame(key: first, reason: 3, edit state:)
+command.lsrk	117	3	3	4	refused	1	return lo_units_blame(key: first, reason: 3, edit state:)
+command.lsrk	123	1	<	<=	refused	0	for i in begin..<command.len:
+command.lsrk	124	1	and	or	refused	2	if i+1<command.len and command[i]==38 and command[i+1]==38: return i
+command.lsrk	124	1	<	<=	refused	2	if i+1<command.len and command[i]==38 and command[i+1]==38: return i
+command.lsrk	124	1	and	or	refused	1	if i+1<command.len and command[i]==38 and command[i+1]==38: return i
+command.lsrk	124	1	==	!=	refused	1	if i+1<command.len and command[i]==38 and command[i+1]==38: return i
+command.lsrk	124	1	i+1<command.len and command[i]==38 and command[i+1]==38	false	refused	1	if i+1<command.len and command[i]==38 and command[i+1]==38: return i
+command.lsrk	124	1	==	!=	refused	1	if i+1<command.len and command[i]==38 and command[i+1]==38: return i
+command.lsrk	124	1	i+1<command.len and command[i]==38 and command[i+1]==38	true	refused	1	if i+1<command.len and command[i]==38 and command[i+1]==38: return i
+command.lsrk	124	2	+	-	refused	1	if i+1<command.len and command[i]==38 and command[i+1]==38: return i
+command.lsrk	124	2	+	-	refused	1	if i+1<command.len and command[i]==38 and command[i+1]==38: return i
+command.lsrk	124	3	38	39	refused	1	if i+1<command.len and command[i]==38 and command[i+1]==38: return i
+command.lsrk	124	3	38	37	refused	1	if i+1<command.len and command[i]==38 and command[i+1]==38: return i
+command.lsrk	124	3	38	39	refused	2	if i+1<command.len and command[i]==38 and command[i+1]==38: return i
+command.lsrk	124	3	1	0	refused	2	if i+1<command.len and command[i]==38 and command[i+1]==38: return i
+command.lsrk	124	3	1	2	refused	2	if i+1<command.len and command[i]==38 and command[i+1]==38: return i
+command.lsrk	124	3	38	37	refused	1	if i+1<command.len and command[i]==38 and command[i+1]==38: return i
+command.lsrk	124	3	1	2	refused	2	if i+1<command.len and command[i]==38 and command[i+1]==38: return i
+command.lsrk	124	3	1	0	refused	1	if i+1<command.len and command[i]==38 and command[i+1]==38: return i
+command.lsrk	129	2	+	-	refused	1	let key=words[state[3]+state[7+state[4]]]
+command.lsrk	129	2	+	-	refused	1	let key=words[state[3]+state[7+state[4]]]
+command.lsrk	129	3	4	5	refused	1	let key=words[state[3]+state[7+state[4]]]
+command.lsrk	129	3	7	8	refused	1	let key=words[state[3]+state[7+state[4]]]
+command.lsrk	129	3	4	3	refused	1	let key=words[state[3]+state[7+state[4]]]
+command.lsrk	129	3	7	6	refused	1	let key=words[state[3]+state[7+state[4]]]
+command.lsrk	129	3	3	2	refused	1	let key=words[state[3]+state[7+state[4]]]
+command.lsrk	129	3	3	4	refused	2	let key=words[state[3]+state[7+state[4]]]
+command.lsrk	130	2	>>	<<	refused	1	let word=command.tail(as_u32(key>>32)).take(as_u32(key))
+command.lsrk	130	3	32	33	refused	1	let word=command.tail(as_u32(key>>32)).take(as_u32(key))
+command.lsrk	130	3	32	31	refused	2	let word=command.tail(as_u32(key>>32)).take(as_u32(key))
+command.lsrk	131	1	not	(removed)	refused	1	if not lo_units_test_name(word:): return lo_units_blame(key:, reason: 6, edit state:)
+command.lsrk	131	1	not lo_units_test_name(word:)	false	refused	1	if not lo_units_test_name(word:): return lo_units_blame(key:, reason: 6, edit state:)
+command.lsrk	131	1	not lo_units_test_name(word:)	true	refused	1	if not lo_units_test_name(word:): return lo_units_blame(key:, reason: 6, edit state:)
+command.lsrk	131	3	6	7	refused	1	if not lo_units_test_name(word:): return lo_units_blame(key:, reason: 6, edit state:)
+command.lsrk	131	3	6	5	refused	1	if not lo_units_test_name(word:): return lo_units_blame(key:, reason: 6, edit state:)
+command.lsrk	132	3	11	10	refused	1	return lo_units_blame(key:, reason: 11, edit state:)
+command.lsrk	132	3	11	12	refused	2	return lo_units_blame(key:, reason: 11, edit state:)
+command.lsrk	141	2	+	-	refused	1	let width=command.len/2+1
+command.lsrk	141	3	2	1	refused	1	let width=command.len/2+1
+command.lsrk	141	3	1	2	refused	2	let width=command.len/2+1
+command.lsrk	141	3	2	3	refused	1	let width=command.len/2+1
+command.lsrk	141	3	1	0	refused	1	let width=command.len/2+1
+command.lsrk	142	1	words.len<width or state.len<width+7	false	refused	1	if words.len<width or state.len<width+7: return 12
+command.lsrk	142	1	<	<=	refused	1	if words.len<width or state.len<width+7: return 12
+command.lsrk	142	1	words.len<width or state.len<width+7	true	refused	1	if words.len<width or state.len<width+7: return 12
+command.lsrk	142	1	or	and	refused	1	if words.len<width or state.len<width+7: return 12
+command.lsrk	142	1	<	<=	refused	1	if words.len<width or state.len<width+7: return 12
+command.lsrk	142	2	+	-	refused	1	if words.len<width or state.len<width+7: return 12
+command.lsrk	142	3	7	6	refused	1	if words.len<width or state.len<width+7: return 12
+command.lsrk	142	3	12	11	refused	1	if words.len<width or state.len<width+7: return 12
+command.lsrk	142	3	12	13	refused	1	if words.len<width or state.len<width+7: return 12
+command.lsrk	142	3	7	8	refused	1	if words.len<width or state.len<width+7: return 12
+command.lsrk	143	1	action==0	false	refused	1	if action==0:
+command.lsrk	143	1	action==0	true	refused	1	if action==0:
+command.lsrk	143	1	==	!=	refused	2	if action==0:
+command.lsrk	143	3	0	1	refused	1	if action==0:
+command.lsrk	144	3	0	1	refused	2	state[0]=0
+command.lsrk	144	3	0	1	refused	1	state[0]=0
+command.lsrk	145	3	1	2	refused	1	state[1]=0
+command.lsrk	145	3	1	0	refused	1	state[1]=0
+command.lsrk	145	3	0	1	refused	1	state[1]=0
+command.lsrk	146	3	0	1	refused	1	state[2]=0
+command.lsrk	146	3	2	3	refused	1	state[2]=0
+command.lsrk	146	3	2	1	refused	1	state[2]=0
+command.lsrk	148	1	action==2	false	refused	1	if action==2: return 6
+command.lsrk	148	1	action==2	true	refused	1	if action==2: return 6
+command.lsrk	148	1	==	!=	refused	1	if action==2: return 6
+command.lsrk	148	3	2	1	refused	1	if action==2: return 6
+command.lsrk	148	3	6	7	refused	1	if action==2: return 6
+command.lsrk	148	3	6	5	refused	1	if action==2: return 6
+command.lsrk	148	3	2	3	refused	1	if action==2: return 6
+command.lsrk	149	3	4	3	refused	1	state[4]+=1
+command.lsrk	149	3	1	0	refused	1	state[4]+=1
+command.lsrk	149	3	4	5	refused	1	state[4]+=1
+command.lsrk	149	3	1	2	refused	1	state[4]+=1
+command.lsrk	150	1	state[4]<state[6]	true	refused	1	if state[4]<state[6]: return lo_units_file_check(command:, words:, edit state:)
+command.lsrk	150	1	<	<=	refused	1	if state[4]<state[6]: return lo_units_file_check(command:, words:, edit state:)
+command.lsrk	150	1	state[4]<state[6]	false	refused	1	if state[4]<state[6]: return lo_units_file_check(command:, words:, edit state:)
+command.lsrk	150	3	6	5	refused	1	if state[4]<state[6]: return lo_units_file_check(command:, words:, edit state:)
+command.lsrk	150	3	4	5	refused	1	if state[4]<state[6]: return lo_units_file_check(command:, words:, edit state:)
+command.lsrk	150	3	4	3	refused	2	if state[4]<state[6]: return lo_units_file_check(command:, words:, edit state:)
+command.lsrk	150	3	6	7	refused	1	if state[4]<state[6]: return lo_units_file_check(command:, words:, edit state:)
+command.lsrk	151	1	!=	==	refused	1	while state[2]!=0xffffffff:
+command.lsrk	151	1	state[2]!=0xffffffff	false	refused	1	while state[2]!=0xffffffff:
+command.lsrk	151	3	2	1	refused	1	while state[2]!=0xffffffff:
+command.lsrk	151	3	0xffffffff	0xfffffffe	refused	2	while state[2]!=0xffffffff:
+command.lsrk	151	3	0xffffffff	0x100000000	refused	0	while state[2]!=0xffffffff:
+command.lsrk	151	3	2	3	refused	1	while state[2]!=0xffffffff:
+command.lsrk	152	3	2	1	refused	6	let start=state[2]
+command.lsrk	152	3	2	3	refused	1	let start=state[2]
+command.lsrk	154	1	stop==command.len	true	refused	1	if stop==command.len:
+command.lsrk	154	1	stop==command.len	false	refused	1	if stop==command.len:
+command.lsrk	154	1	==	!=	refused	1	if stop==command.len:
+command.lsrk	155	3	0xffffffff	0xfffffffe	refused	1	state[2]=0xffffffff
+command.lsrk	155	3	2	1	refused	1	state[2]=0xffffffff
+command.lsrk	155	3	0xffffffff	0x100000000	refused	0	state[2]=0xffffffff
+command.lsrk	155	3	2	3	refused	1	state[2]=0xffffffff
+command.lsrk	157	2	+	-	refused	1	state[2]=stop+2
+command.lsrk	157	3	2	3	refused	6	state[2]=stop+2
+command.lsrk	157	3	2	1	refused	7	state[2]=stop+2
+command.lsrk	157	3	2	1	refused	1	state[2]=stop+2
+command.lsrk	157	3	2	3	refused	2	state[2]=stop+2
+command.lsrk	159	2	>>	<<	refused	1	let first=as_u32(span>>32)
+command.lsrk	159	3	32	33	refused	1	let first=as_u32(span>>32)
+command.lsrk	159	3	32	31	refused	3	let first=as_u32(span>>32)
+command.lsrk	161	1	not	(removed)	refused	1	if not lo_units_allowed(step: command.tail(first).take(size)):
+command.lsrk	161	1	not lo_units_allowed(step: command.tail(first).take(size))	false	refused	1	if not lo_units_allowed(step: command.tail(first).take(size)):
+command.lsrk	161	1	not lo_units_allowed(step: command.tail(first).take(size))	true	refused	1	if not lo_units_allowed(step: command.tail(first).take(size)):
+command.lsrk	162	2	+	-	refused	1	let n=lo_units_tokens(command:, start: first, stop: first+size, edit words:)
+command.lsrk	164	1	code==11	false	refused	1	if code==11: return lo_units_file_check(command:, words:, edit state:)
+command.lsrk	164	1	==	!=	refused	1	if code==11: return lo_units_file_check(command:, words:, edit state:)
+command.lsrk	164	1	code==11	true	refused	1	if code==11: return lo_units_file_check(command:, words:, edit state:)
+command.lsrk	164	3	11	10	refused	1	if code==11: return lo_units_file_check(command:, words:, edit state:)
+command.lsrk	164	3	11	12	refused	2	if code==11: return lo_units_file_check(command:, words:, edit state:)
+command.lsrk	165	1	!=	==	refused	1	if code!=0: return code
+command.lsrk	165	1	code!=0	true	refused	1	if code!=0: return code
+command.lsrk	165	1	code!=0	false	refused	1	if code!=0: return code
+command.lsrk	165	3	0	1	refused	1	if code!=0: return code
+command.lsrk	166	3	0	1	refused	1	return 0

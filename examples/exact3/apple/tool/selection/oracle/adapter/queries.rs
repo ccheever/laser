@@ -561,5 +561,5 @@ pub fn native_hints(plan: &exact_plan::Plan) -> bool {
     let v=at_views::project(plan);
     let tabs:Vec<_>=plan.routes.iter().map(|r|u8::from(r.tab)).collect();
     crate::at_bridge::at_selection_native_hints(&v.nodes,&v.bindings,&plan.code,&v.spans,&v.text,
-        &tabs,exact_core_link::plan_uses_foreground_blur(plan),press_haptics(plan)).unwrap()
+        &tabs,foreground_blur(plan),press_haptics(plan)).unwrap()
 }

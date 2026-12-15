@@ -1,0 +1,114 @@
+from "text.lsrk" import base_validate
+
+// Postorder rows of six words carry an interned key, direction, yes, no,
+// JS offset and JS length. Zero key denotes a mapped literal. A lazy
+// expansion is an earlier root shared by all uses at the same owner shift.
+record WebLowerFinite:
+	id: u32
+	phase: u32
+
+fn web_lower_append_span(text: Slice[u8], start, size: u32, edit dst: Slice[u8], pos: i64) -> i64:
+	facets fuel
+	if start>text.len or size>text.len-start: return -3
+	let s=text.tail(start).take(size)
+	if base_validate(s)!=as_u64(s.len): return -2
+	return web_lower_put(edit dst:, pos:, s:)
+
+@export_abi
+pub fn web_lower_finite_lower(rows: Slice[u32], root: u32, dimension: bool, text: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if rows.len%6!=0 or root>=rows.len/6: return -3
+	var stack: Arena[WebLowerFinite]=arena_new(0)
+	if not stack.push(WebLowerFinite(id: root, phase: 0)): return -1
+	var p: i64=0
+	while stack.len>0:
+		let frame=stack.at(stack.len-1)
+		let id=frame.id
+		let at=id*6
+		stack.pop()
+		let key=rows[at]
+		let direction=rows[at+1]
+		let yes=rows[at+2]
+		let no=rows[at+3]
+		if key==0:
+			p=web_lower_append_span(text:, start: rows[at+4], size: rows[at+5], edit dst:, pos: p)
+		else if frame.phase==3 or frame.phase==2:
+			p=web_lower_put(edit dst:, pos: p, s: b")")
+		else if frame.phase==1:
+			p=web_lower_put(edit dst:, pos: p, s: b":")
+			if not stack.push(WebLowerFinite(id:, phase: 2)): return -1
+			if not stack.push(WebLowerFinite(id: no, phase: 0)): return -1
+		else:
+			if yes>=id or no>=id or direction>2: return -3
+			var selected: u32=0
+			if dimension and direction==0:
+				for i in 0..<stack.len:
+					let prior=stack.at(i)
+					if prior.phase!=3 and rows[prior.id*6]==key:
+						if prior.phase==1: selected=2
+						else: selected=1
+						break
+			if selected!=0:
+				if not stack.push(WebLowerFinite(id: rows[at+4-selected], phase: 0)): return -1
+				continue
+			p=web_lower_put(edit dst:, pos: p, s: b"(")
+			p=web_lower_append_span(text:, start: rows[at+4], size: rows[at+5], edit dst:, pos: p)
+			if p<0: return p
+			if direction!=0:
+				p=web_lower_put(edit dst:, pos: p, s: b",")
+				if not stack.push(WebLowerFinite(id:, phase: 3)): return -1
+				if not stack.push(WebLowerFinite(id: rows[at+4-direction], phase: 0)): return -1
+			else:
+				p=web_lower_put(edit dst:, pos: p, s: b"?")
+				if not stack.push(WebLowerFinite(id:, phase: 1)): return -1
+				if not stack.push(WebLowerFinite(id: yes, phase: 0)): return -1
+		if p<0: return p
+	return p
+
+// Numeric property modes: 0 nonnegative length, 1 signed length,
+// 2 nonnegative unitless, 3 signed unitless, 4 translate, 5 grid.
+// A percentage length additionally needs the projection owner's
+// permission to select its viewport basis.
+@export_abi
+pub fn web_lower_numeric_css(prop, shape, text: Slice[u8], slots: Slice[u32], mode: u32, percent: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if mode>5 or slots.len%2!=0: return -3
+	if base_validate(prop)!=as_u64(prop.len) or base_validate(shape)!=as_u64(shape.len): return -2
+	let template=mode>=4
+	let signed=mode==1 or mode==3 or mode==4
+	let pct=shape.len==2 and shape.eq_at(0,b"#%")
+	if template:
+		if not web_lower_numeric_shape(shape:, translate: signed): return -4
+	else:
+		if slots.len!=2: return -3
+		if shape.len>0:
+			if mode>=2 or (not pct and (shape.len!=3 or not shape.eq_at(0,b"#px"))): return -4
+			if pct and not percent: return -5
+	var p=web_lower_put(edit dst:, pos: 0, s: b"('")
+	p=web_lower_put(edit dst:, pos: p, s: prop)
+	p=web_lower_put(edit dst:, pos: p, s: b":'")
+	if p<0: return p
+	var start: u32=0
+	for i in 0..<slots.len/2+1:
+		if template:
+			var next=start
+			while next<shape.len and shape[next]!=35: next+=1
+			if (next==shape.len)!=(i==slots.len/2): return -3
+			p=web_lower_put(edit dst:, pos: p, s: b"+")
+			if p<0: return p
+			let n=web_lower_quote(s: shape.tail(start).take(next-start), edit dst: dst.tail_mut(as_u32(p)))
+			if n<0: return n
+			p+=n
+			if next<shape.len: start=next+1
+		if i==slots.len/2: break
+		let off=slots[2*i]
+		let size=slots[2*i+1]
+		if off>text.len or size>text.len-off: return -3
+		p=web_lower_put(edit dst:, pos: p, s: b"+")
+		if p<0: return p
+		let n=web_lower_checked_number(js: text.tail(off).take(size), prop:, signed:, edit dst: dst.tail_mut(as_u32(p)))
+		if n<0: return n
+		p+=n
+	if pct: return web_lower_put(edit dst:, pos: p, s: b"+'%;')")
+	if mode<2: return web_lower_put(edit dst:, pos: p, s: b"+'px;')")
+	return web_lower_put(edit dst:, pos: p, s: b"+';')")

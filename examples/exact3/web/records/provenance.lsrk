@@ -41,22 +41,22 @@ fn web_records_syntax(s: Slice[u8], pos, code: u32, edit dst: Slice[u8]) -> i64:
 
 fn web_records_element(s: Slice[u8], t: Arena[WebRecordsToken], obj: u32) -> bool:
 	facets no_gc, fuel
-	let file=t.at(web_records_get(s:,t:,obj:,key: b"file"))
-	let start=t.at(web_records_get(s:,t:,obj:,key: b"start"))
-	let end=t.at(web_records_get(s:,t:,obj:,key: b"end"))
-	let line=t.at(web_records_get(s:,t:,obj:,key: b"line"))
-	let column=t.at(web_records_get(s:,t:,obj:,key: b"column"))
+	let file=t.at(web_records_member(s:,t:,obj:,index: 0,key: b"file"))
+	let start=t.at(web_records_member(s:,t:,obj:,index: 1,key: b"start"))
+	let end=t.at(web_records_member(s:,t:,obj:,index: 2,key: b"end"))
+	let line=t.at(web_records_member(s:,t:,obj:,index: 3,key: b"line"))
+	let column=t.at(web_records_member(s:,t:,obj:,index: 4,key: b"column"))
 	return file.tag==6 and start.tag==9 and end.tag==9 and line.tag==9 and column.tag==9 and web_records_count(t:,obj:)==5
 
 fn web_records_range_error(s: Slice[u8], t: Arena[WebRecordsToken], obj: u32, edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
 	let row=t.at(obj)
 	if row.tag!=3: return -3
-	if web_records_get(s:,t:,obj:,key: b"file")==0: return web_records_error(s:,pos: row.end,reason: b"missing field `file`",edit dst:)
-	if web_records_get(s:,t:,obj:,key: b"start")==0: return web_records_error(s:,pos: row.end,reason: b"missing field `start`",edit dst:)
-	if web_records_get(s:,t:,obj:,key: b"end")==0: return web_records_error(s:,pos: row.end,reason: b"missing field `end`",edit dst:)
-	if web_records_get(s:,t:,obj:,key: b"line")==0: return web_records_error(s:,pos: row.end,reason: b"missing field `line`",edit dst:)
-	if web_records_get(s:,t:,obj:,key: b"column")==0: return web_records_error(s:,pos: row.end,reason: b"missing field `column`",edit dst:)
+	if web_records_member(s:,t:,obj:,index: 0,key: b"file")==0: return web_records_error(s:,pos: row.end,reason: b"missing field `file`",edit dst:)
+	if web_records_member(s:,t:,obj:,index: 1,key: b"start")==0: return web_records_error(s:,pos: row.end,reason: b"missing field `start`",edit dst:)
+	if web_records_member(s:,t:,obj:,index: 2,key: b"end")==0: return web_records_error(s:,pos: row.end,reason: b"missing field `end`",edit dst:)
+	if web_records_member(s:,t:,obj:,index: 3,key: b"line")==0: return web_records_error(s:,pos: row.end,reason: b"missing field `line`",edit dst:)
+	if web_records_member(s:,t:,obj:,index: 4,key: b"column")==0: return web_records_error(s:,pos: row.end,reason: b"missing field `column`",edit dst:)
 	return -3
 
 // The result is a raw Range JSON object on success and a UTF-8 message
@@ -76,9 +76,10 @@ pub fn web_why(s, element: Slice[u8], read_ok: bool, edit status: Slice[u32], ed
 	if code==1: return -1
 	if code!=0: return web_records_syntax(s:,pos:,code:,edit dst:)
 	let root=t.at(1)
-	let v=t.at(web_records_get(s:,t:,obj: 1,key: b"version"))
-	let hash=t.at(web_records_get(s:,t:,obj: 1,key: b"inputs_sha256"))
-	let elements=web_records_get(s:,t:,obj: 1,key: b"elements")
+	if root.tag==1 and web_records_count(t:,obj: 1)!=3: return -3
+	let v=t.at(web_records_member(s:,t:,obj: 1,index: 0,key: b"version"))
+	let hash=t.at(web_records_member(s:,t:,obj: 1,index: 1,key: b"inputs_sha256"))
+	let elements=web_records_member(s:,t:,obj: 1,index: 2,key: b"elements")
 	let map=t.at(elements)
 	if v.tag==0: return web_records_error(s:,pos: root.end,reason: b"missing field `version`",edit dst:)
 	if hash.tag==0: return web_records_error(s:,pos: root.end,reason: b"missing field `inputs_sha256`",edit dst:)
@@ -94,7 +95,24 @@ pub fn web_why(s, element: Slice[u8], read_ok: bool, edit status: Slice[u32], ed
 	if v.bits!=1: return host_copy(s: b"Unsupported provenance version; rebuild this site with --dev", edit dst:)
 	if found==0:
 		return web_records_triple(a: b"No emitted element at ",b: element,c: b"; use its path from the route root", edit dst:)
-	let answer=t.at(found)
-	let n=web_records_raw(s: s.tail(answer.start).take(answer.end-answer.start),edit dst:)
+	// Reorder fields for the typed consumer, including sequence visitors.
+	var w=HostWriter(at: 0,failed: false)
+	let file=t.at(web_records_member(s:,t:,obj: found,index: 0,key: b"file"))
+	web_records_put(edit w:,edit dst:,s: b"{\"file\":")
+	web_records_put(edit w:,edit dst:,s: s.tail(file.start).take(file.end-file.start))
+	let start=t.at(web_records_member(s:,t:,obj: found,index: 1,key: b"start"))
+	web_records_put(edit w:,edit dst:,s: b",\"start\":")
+	web_records_dec(edit w:,edit dst:,x: start.bits)
+	let end=t.at(web_records_member(s:,t:,obj: found,index: 2,key: b"end"))
+	web_records_put(edit w:,edit dst:,s: b",\"end\":")
+	web_records_dec(edit w:,edit dst:,x: end.bits)
+	let line=t.at(web_records_member(s:,t:,obj: found,index: 3,key: b"line"))
+	web_records_put(edit w:,edit dst:,s: b",\"line\":")
+	web_records_dec(edit w:,edit dst:,x: line.bits)
+	let column=t.at(web_records_member(s:,t:,obj: found,index: 4,key: b"column"))
+	web_records_put(edit w:,edit dst:,s: b",\"column\":")
+	web_records_dec(edit w:,edit dst:,x: column.bits)
+	web_records_put(edit w:,edit dst:,s: b"}")
+	let n=host_result(w)
 	if n>=0: status[0]=0
 	return n
