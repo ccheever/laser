@@ -691,3 +691,14 @@ propagation decision. A checkpoint forced 8 and 64 copies on
 4,096 roots. The original Rust tests passed all three cases.
 Four pose batches and one cost test passed three arms and Wasm.
 The two Wasm builds approved 427/511 and 66/166 sites.
+
+[observed] The [guarded Transform operation](world/transform_guard.lsrk)
+uses the same hold stack and serial as the Anchor replay. A further
+16 bytes per row records the ticket that last touched it and the
+mark that ticket took. The differential reads the Rust revision after
+both guards drop. Its 293 events include two guard acquisitions,
+four conflict probes, three writes, two drops and one revision check
+per round, plus five creation events. Two native three-arm tests
+passed. Wasm approved 225 of 451 sites and all 14 targeted changes
+failed tests. This is a fixed Transform column with a local clock.
+The generic Store remains responsible for marks in the Rust game.

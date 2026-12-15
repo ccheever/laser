@@ -560,3 +560,12 @@ five three-arm tests passed. Each of 16 targeted mutations built
 and returned a mismatch. The observer retains Rust's original
 query versus page and fallback versus walk assertions. K compares
 a single resulting sequence and a separate counter replay.
+
+[observed] The Transform guard fixture made 293 observations across
+24 rounds including 72 rejected overlapping loans, 52 changed values,
+eight equal comparisons and 12 unconditional assignments. The Rust
+revision advanced 22 times. New tickets distinguished repeat writes
+from initial touches even when a released slot was reused. Both
+three-arm tests and the Wasm comparison passed. Fourteen targeted
+changes each failed at least one test. Comparing raw bits in place
+of f32 equality changed the result for zero or a NaN.

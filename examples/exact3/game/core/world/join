@@ -23,6 +23,7 @@ vendor/game/store/base/column_stats.lsrk
 column.lsrk
 holds.lsrk
 guards.lsrk
+transform_guard.lsrk
 vendor/game/store/query/mask.lsrk
 vendor/game/store/query/dense.lsrk
 dense/order.lsrk

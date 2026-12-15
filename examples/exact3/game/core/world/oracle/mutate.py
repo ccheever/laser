@@ -72,6 +72,24 @@ if sys.argv[1:] == ['transform']:
         'query_missing': ('and store[slot+2]!=0:', 'and true:'),
         'query_generation': ('index: i, generation: store[slot]', 'index: i, generation: 0'),
     }
+if sys.argv[1:] == ['transform_guard']:
+    suite = 'changes_tests'
+    edits = {
+        'write_batch': ('if store[3]!=0: return gc_guard_refused(4)', 'if false: return gc_guard_refused(4)'),
+        'stale_write': ('if not gc_world_has(store:, entity:): return gc_guard_refused(1)\n\treturn gc_guard_acquire(edit stack:, edit terms:, edit tickets:, row: entity.index, write: true)', 'return gc_guard_acquire(edit stack:, edit terms:, edit tickets:, row: entity.index, write: true)'),
+        'expired': ('if not gc_guard_live(stack:, tickets:, loan:): return 2', 'if false: return 2'),
+        'read_only': ('if gs_stack_get(stack:, slot: loan.slot).mutable==0:', 'if false:'),
+        'row_width': ('if row.len!=10 or marks.len==0', 'if row.len<=10 or marks.len==0'),
+        'mark_width': ('loan.row>=(marks.len-1)/2', 'loan.row>=(marks.len-1)/3'),
+        'equality': ('if same: return 0', 'if same: return 1'),
+        'unconditional': ('if compare:\n\t\tvar same=true', 'if true:\n\t\tvar same=true'),
+        'raw_compare': ('f32_from_bits(store[slot+3+i])!=f32_from_bits(row[i])', 'store[slot+3+i]!=row[i]'),
+        'repeat': ('if marks[at]!=loan.ticket:', 'if true:'),
+        'maximal': ('if marks[0]==0xffffffffffffffff: return 4', 'if marks[0]>=0xfffffffffffffffe: return 4'),
+        'first_ticket': ('marks[at]=loan.ticket', 'marks[at]=0'),
+        'revision': ('marks[at+1]=marks[0]', 'marks[at+1]=0'),
+        'last_lane': ('marks[at+1]=marks[0]\n\tfor i in 0..<10:', 'marks[at+1]=marks[0]\n\tfor i in 0..<9:'),
+    }
 if sys.argv[1:] == ['callbacks']:
     suite = 'callback_tests'
     edits = {

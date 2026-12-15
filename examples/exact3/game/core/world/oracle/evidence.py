@@ -49,6 +49,15 @@ assert fallback_rows == 16380 and fallback_costs == 3
 fallback_edits = [line.split()[1] for line in Path('fallback/mutations.log').read_text().splitlines()
                   if line.startswith('rejected ')]
 assert len(set(fallback_edits)) == len(fallback_edits) == 16
+assert '1 passed; 0 failed' in Path('transform_guard/rust.log').read_text()
+assert '2/2 passed' in Path('transform_guard/tests.log').read_text()
+assert 'Transform replay result 0' in Path('transform_guard/wasm.log').read_text()
+assert digest('transform_guard/changes.bin') == (root/'oracle/transform_guard/changes.sha256').read_text().split()[0]
+change_rows = Path('transform_guard/changes.bin').stat().st_size // 96
+assert change_rows == 293
+change_edits = [line.split()[1] for line in Path('transform_guard/mutations.log').read_text().splitlines()
+                if line.startswith('rejected ')]
+assert len(set(change_edits)) == len(change_edits) == 14
 callback_events = len(Path('callbacks/callbacks.txt').read_text().splitlines())
 assert callback_events == 189 and '9 passed; 0 failed; 1 ignored' in Path('callbacks/rust.log').read_text()
 assert 'Wasm matched callbacks.bin' in Path('wasm.log').read_text()
@@ -244,6 +253,7 @@ mutations += [f'capability_{name}' for name in capability_edits]
 mutations += [f'difference_{name}' for name in diff_edits]
 mutations += [f'transform_{name}' for name in transform_edits]
 mutations += [f'fallback_{name}' for name in fallback_edits]
+mutations += [f'change_{name}' for name in change_edits]
 mutations += [f'drift_{name}' for name in drift_edits]
 mutations += [f'wide_{name}' for name in wide_edits]
 mutations += [f'entity_{name}' for name in entity_edits]
@@ -264,7 +274,7 @@ assert tests and tests[1] == tests[2]
 # receipt so adding a suite cannot silently change the meaning of the sum.
 native_tests = {}
 for path in ('tests', 'res-tests', 'lend-tests', 'dense/dense-tests', 'order/tests',
-             'order/control', 'fallback/fallback-tests', 'fallback/cost-tests', 'cow/tests', 'entities/tests', 'entities/wide', 'transform/tests', 'drift/tests', 'guards/tests', 'maps/map-tests', 'owned/tests',
+             'order/control', 'fallback/fallback-tests', 'fallback/cost-tests', 'cow/tests', 'entities/tests', 'entities/wide', 'transform/tests', 'transform_guard/tests', 'drift/tests', 'guards/tests', 'maps/map-tests', 'owned/tests',
              'callbacks/tests', 'capabilities/tests', 'difference/tests', 'proof-tests', 'hash-tests', 'restore-tests', 'columns-tests',
              'writes-tests', 'directory-tests'):
     (passed, total), = re.findall(r'3-arm parity test .*?: (\d+)/(\d+) passed', Path(path+'.log').read_text())
@@ -293,7 +303,7 @@ evidence = {
                            'laser build joined.lsrk --lean --release --target=native64 --emit-abi combined --static-lib libjoined.a',
                            'laser build joined.lsrk --lean --release --target=wasm32 -o joined.wasm']},
         '2': {'files': ['game/core/src/world.rs', 'game/core/src/staged.rs', 'game/core/tests/staged.rs', 'game/core/tests/boundary.rs', 'game/core/tests/lending.rs', 'game/core/src/scratch.rs', 'game/core/src/resources.rs', 'game/core/examples/dense_digest.rs', 'game/core/tests/dense/twins.rs', 'game/core/tests/cow_paging_020.rs', 'game/core/tests/dense.rs', 'game/core/tests/miri.rs', 'game/core/tests/scratch.rs', 'game/core/tests/scratch_boundaries.rs'],
-              'scope': 'empty bundles, Transform staging, direct edits and queries, saved column selection, leaf removal, breaks, scratch loans, proof scheduling and comparison, retained resize and caught clear or callback failures, Counter resource transactions, hash dispatch, registered slot bindings and lookup, resource write stamps, release order, capture seals and ordered restore, clock, capability boundaries and ordered type searches, Value lending, a copy-on-write Hot column, EntityMap resource round trip and generation pruning, Anchor guard conflicts, checkpoint and fork Body rows, Loose and Fragile page ownership, small PagedMap forks, u64 row updates, set and poison windows, Summing traversal order, WorldPose fallback and parentless counters, and the dense digest example',
+              'scope': 'empty bundles, Transform staging, direct edits, guards, first-write marks and queries, saved column selection, leaf removal, breaks, scratch loans, proof scheduling and comparison, retained resize and caught clear or callback failures, Counter resource transactions, hash dispatch, registered slot bindings and lookup, resource write stamps, release order, capture seals and ordered restore, clock, capability boundaries and ordered type searches, Value lending, a copy-on-write Hot column, EntityMap resource round trip and generation pruning, Anchor guard conflicts, checkpoint and fork Body rows, Loose and Fragile page ownership, small PagedMap forks, u64 row updates, set and poison windows, Summing traversal order, WorldPose fallback and parentless counters, and the dense digest example',
               'partial': ['game/core/src/world.rs', 'game/core/src/staged.rs', 'game/core/src/scratch.rs', 'game/core/src/resources.rs', 'game/core/tests/dense/twins.rs', 'game/core/tests/cow_paging_020.rs', 'game/core/tests/dense.rs', 'game/core/tests/miri.rs', 'game/core/tests/scratch.rs', 'game/core/tests/scratch_boundaries.rs'],
               'callback_events': callback_events, 'callback_sha256': digest('callbacks.bin'),
               'callback_rust': {'passed': 9, 'ignored': 1},
@@ -302,6 +312,7 @@ evidence = {
               'transform_operations': transform_rows, 'transform_sha256': digest('transform/transform.bin'),
               'fallback_rows': fallback_rows, 'fallback_sha256': digest('fallback/fallback.bin'),
               'fallback_costs': fallback_costs, 'fallback_costs_sha256': digest('fallback/cost.bin'),
+              'guarded_transforms': change_rows, 'changes_sha256': digest('transform_guard/changes.bin'),
               'drift_bodies': drift_rows, 'drift_sha256': digest('drift/drift.bin'),
               'map_snapshots': wide_rows, 'map_traces_sha256': digest('entities/ergonomics.txt'),
               'entities': entities, 'entities_vectors_sha256': digest('entities/entities.bin'),
@@ -323,7 +334,7 @@ evidence = {
               'scratch_traces': loans, 'staging_events': sum(sum(row.values()) for row in traces.values()),
               'resource_events': resources, 'resource_vectors_sha256': digest('resources.bin'),
               'lending_traversals': lending, 'lending_vectors_sha256': digest('lending.bin'),
-              'events_per_arm': fallback_rows + fallback_costs + transform_rows + drift_rows + diff_count + wide_rows + capabilities['searches'] + sum(entities.values()) + sum(proof.values()) + sum(owned.values()) + directory['binding'] + directory['lookup'] + sum(writes.values()) + column_events + map_events + restores['capture'] + restores['restore'] + sum(hash_actions.values()) + order['ticks'] + callback_events + guard_events + cow['small_snapshots'] + sum(dense['three_arm'].values()) + sum(lending.values()) + sum(resources.values()) + loan_events + sum(sum(row.values()) for row in traces.values()),
+              'events_per_arm': change_rows + fallback_rows + fallback_costs + transform_rows + drift_rows + diff_count + wide_rows + capabilities['searches'] + sum(entities.values()) + sum(proof.values()) + sum(owned.values()) + directory['binding'] + directory['lookup'] + sum(writes.values()) + column_events + map_events + restores['capture'] + restores['restore'] + sum(hash_actions.values()) + order['ticks'] + callback_events + guard_events + cow['small_snapshots'] + sum(dense['three_arm'].values()) + sum(lending.values()) + sum(resources.values()) + loan_events + sum(sum(row.values()) for row in traces.values()),
               'staging_cases': len(traces)-1, 'boundary_cases': 3, 'lending_cases': 3, 'seeded_worlds': traces['seeded']['0'],
               'counts_by_operation': traces, 'vectors_sha256': digest('staging.bin'),
               'arms': ['native-O3', 'ASan/UBSan with forced checks', 'Pilot', 'wasm32'],
@@ -363,6 +374,9 @@ evidence = {
                            'laser test cost_tests.lsrk --target=native64',
                            'laser build {fallback,cost}_driver.lsrk --lean --release --target=wasm32',
                            'node oracle/fallback/wasm.mjs {fallback,cost}', 'python3 oracle/fallback/mutate.py',
+                           'bash oracle/transform_guard/check.sh $out', 'laser test changes_tests.lsrk --target=native64',
+                           'laser build changes_driver.lsrk --lean --release --target=wasm32 -o changes.wasm',
+                           'node oracle/transform_guard/wasm.mjs', 'python3 oracle/mutate.py transform_guard',
                            'bash oracle/drift/check.sh $out', 'laser test drift_test.lsrk --target=native64',
                            'laser build drift_driver.lsrk --lean --release --target=wasm32 -o drift.wasm',
                            'node oracle/drift/wasm.mjs', 'python3 oracle/drift/mutate.py',

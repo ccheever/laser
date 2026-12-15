@@ -27,7 +27,7 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 7,336 lines of oracle code include the Rust observers, K replay driver,
+Its 7,649 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. Only the registered
@@ -450,3 +450,27 @@ early return or the injected full walk. This test tracks visits,
 marked rows, prepared pages and copies. Parentless reads use no
 derived values or presence writes. This specialization does not
 retain the entire 64-page simulation in memory at once.
+
+## Borrowing a Transform
+
+For a shared World loan use [the guard API](transform_guard.lsrk)
+and a single stack dedicated to Transform. Keep the existing guard
+loans for the full lifetime of the World. A fresh stack takes one
+length word plus nine u32 words per simultaneous borrow. The terms
+loan needs one length word. Tickets use one u64 serial and one u64
+per slot. Zero the lengths, tickets and marks before use. Keep the
+ticket serial monotonic across slot reuse. Release each guard with
+gc_guard_release. Resume structural access only with an empty stack.
+
+gc_world_ref permits other readers. gc_world_get_mut refuses any
+overlap on the same row. The [guarded update](transform_guard.lsrk)
+uses a u64 revision followed by two u64 words per row for the last
+writing ticket and revision. With compare enabled, floating-point
+equality ignores the sign of zero and always treats NaNs as different.
+Without compare, even an identical assignment counts as a write.
+The first write under a ticket advances the revision. Repeated
+writes use the same mark. A zero result means equal, one means
+written, two refuses the guard, three refuses the buffer geometry
+and four refuses revision overflow. This specialization has a
+local clock for guarded writes. It does not update the generic
+Store or support simultaneous structural edits.
