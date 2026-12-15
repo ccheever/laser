@@ -12,6 +12,10 @@ edits, plan edits validation reads, and each paging and URL query. The
 release build of oracle/envelope_probe.lsrk replays every record
 (drive.rs). One record of each op and outcome replays on the three arms.
 
+The AccountFrameWork oracle (workgen.rs, work.rs) compiles the sources
+contract/tests/account_work.rs builds and compares K's account-work
+counters with an account-work build of exact_plan in its own target.
+
 Lean must certify the public reach, and each native build must pass its
 certify gate.
 """
@@ -153,12 +157,13 @@ ENV_MUTATIONS = [
 ]
 
 
-def run(*cmd, cwd=work, rung=2, negative=False, capture=False):
+def run(*cmd, cwd=work, rung=2, negative=False, capture=False, target=None):
     label = shlex.join(list(map(str, cmd)))
     for folder, key in [(work, 'WORK'), (root, 'PLAN_SRC'), (laser, 'LASER'), (rust, 'RUST_TREE')]:
         label = label.replace(str(folder), '$'+key)
     print(label, flush=True)
-    p = subprocess.run(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE if capture else subprocess.STDOUT, text=True)
+    child = dict(env, CARGO_TARGET_DIR=str(target)) if target else None
+    p = subprocess.run(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE if capture else subprocess.STDOUT, text=True, env=child)
     row = dict(command=label, exit=p.returncode)
     evidence['rungs'][str(rung)].append(row)
     if bool(p.returncode) != negative:
@@ -276,6 +281,55 @@ def fuzz():
     evidence['envelopes']['generated'] = result
 
 
+WORK_MUTATIONS = [
+    ('_work_blocks', 'frame_work[1]=frame_work[1]+%2', 'frame_work[1]=frame_work[1]+%1'),
+    ('_work_payload', 'frame_work[4]=frame_work[4]+%as_u64(settings.len)+%as_u64(origin.len)', 'frame_work[4]=frame_work[4]+%as_u64(origin.len)'),
+    ('_work_frame', 'frame_work[3]=plan_write_sites_visits(sites: d.sites, work:)-%inner', 'frame_work[3]=plan_write_sites_visits(sites: d.sites, work:)'),
+    ('_work_bytes', 'frame_work[5]=as_u64(dst.len-mark)', 'frame_work[5]=as_u64(dst.len)+%1'),
+    ('_work_encodes', 'frame_work[0]=plan_write_sites_encodes(sites:, work:)', 'frame_work[0]=1'),
+]
+
+
+def frame_work():
+    """AccountFrameWork: K's counters against an account-work build of exact_plan."""
+    run(env['PLAN_RUSTC'], '--edition=2021', '-C', 'opt-level=2', '-C', 'panic=abort', here/'workgen.rs',
+        *LINK, '-o', 'workgen')
+    assert run('./workgen', rust, work).strip() == '9'
+    # A separate target keeps the feature out of the exact_plan other checks link.
+    target = Path(env['CARGO_TARGET_DIR']).parent/'target-account-work'
+    out = run('cargo', 'build', '--offline', '--locked', '--release', '-p', 'exact-plan', '--features',
+              'account-work', '--message-format=json', cwd=rust, capture=True, target=target)
+    rlib, = [f for line in out.splitlines() if line.startswith('{') for msg in [json.loads(line)]
+             if msg.get('reason') == 'compiler-artifact' and msg['target']['name'] == 'exact_plan'
+             for f in msg['filenames'] if f.endswith('.rlib')]
+    deps = sorted({str(f.parent) for f in (target/'release').rglob('*.rlib')})
+    body = source((here/'envelope.lsrk').read_text()+(here/'work.lsrk').read_text())
+
+    def build(name, text, lean):
+        (work/(name+'.lsrk')).write_text(text)
+        run(laser, 'build', name+'.lsrk', '--target=native64', '--release', *(['--lean'] if lean else []),
+            '--static-lib', 'lib'+name+'.a', '--emit-abi', name+'abi', rung=1 if lean else 2)
+        env['WORK_BINDINGS'] = str(work/(name+'abi')/(name+'.rs'))
+        run(env['PLAN_RUSTC'], '--edition=2021', '-C', 'opt-level=2', '-C', 'panic=abort', here/'work.rs',
+            '--extern', 'exact_plan='+rlib, *['-Ldependency='+d for d in deps], '-L.', '-lstatic='+name,
+            '-o', name, rung=1 if lean else 2)
+        p = subprocess.run(['./'+name, 'frames.bin'], cwd=work, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        print('./'+name+' frames.bin', flush=True)
+        evidence['rungs']['1' if lean else '2'].append(dict(command='./'+name+' frames.bin', exit=p.returncode))
+        return json.loads(p.stdout) if p.returncode == 0 else dict(cases=0, failed=['trap'], counts=[])
+
+    result = build('work', body, True)
+    print(result, flush=True)
+    assert result['cases'] == 18 and result['failed'] == [], result
+    evidence['frame_work'] = dict(cases=result['cases'], counts=result['counts'], sha256=sha(work/'frames.bin'))
+    for suffix, before, after in WORK_MUTATIONS:
+        assert body.count(before) == 1, before
+        mutated = build('work'+suffix, body.replace(before, after), False)
+        evidence['rungs']['2'][-1]['mutation'] = [before, after]
+        assert mutated['failed'], suffix
+    evidence['frame_work']['mutations_refused'] = len(WORK_MUTATIONS)
+
+
 def replay_envelopes(path):
     data = path.read_bytes()
     counts = envelopes.stats(data)
@@ -314,6 +368,7 @@ lean()
 corpus, envelope = oracle()
 replay(corpus)
 replay_envelopes(envelope)
+frame_work()
 evidence['files']['plan/src/collection/account.rs'] = 2
 evidence['files']['plan/src/collection/paging.rs'] = 2
 evidence['files']['plan/src/units.rs'] = 2

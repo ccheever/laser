@@ -182,9 +182,10 @@ fn plan_envelope_wrap(op, reader: u32, input, aux: Slice[u8], edit r: PlanReader
 	let d=opened.declaration
 	var inner: Arena[u8]=arena_new(0)
 	var dst: Arena[u8]=arena_new(0)
+	var block_work: FixedArray[u64,6]=fixed_new()
 	var e=read
 	if op==3:
-		e=plan_collection_plan_from_plan_account(header: view.header, tables:, cells:, data:, spans:, text: data, bytes:, code:, source: input, d:, sites:, edit work:, parts:, texts:, partition: plan_account_keep_sealed(), edit body:, edit scratch:, edit map:, edit origin: inner, edit dst:, edit opened:)
+		e=plan_collection_plan_from_plan_account(header: view.header, tables:, cells:, data:, spans:, text: data, bytes:, code:, source: input, d:, sites:, edit work:, parts:, texts:, partition: plan_account_keep_sealed(), edit body:, edit scratch:, edit map:, edit origin: inner, edit dst:, edit opened:, edit frame_work: block_work.as_mut_slice())
 		if e.tag==0 and opened.account!=0: return 5
 	else if op==6:
 		var pr=plan_sticky_new(plan_reader_new())

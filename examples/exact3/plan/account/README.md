@@ -33,7 +33,14 @@ Generated constants (digests, block orders [0, 1], policy and next-page
 kinds) are written as K constants. envelopes/ generates the same values
 for the Rust build; the replay compares frames byte for byte.
 
-The `account-work` feature's AccountFrameWork counters are not ported.
+The `account-work` feature's AccountFrameWork is six counter words in
+Rust's field order: encodes, blocks, site visits, frame site visits,
+payload bytes and frame bytes. Rust keeps them in the CollectionPlan;
+K keeps them in a caller slice next to it. from_plan_account fills
+blocks, payload, frame bytes and the frame's site visits when the slice
+has PLAN_ACCOUNT_FRAME_WORK words, and records nothing when it is
+empty. plan_account_frame_work_read adds encodes and visits from the
+declaration's write-site counters, as account_frame_work() does.
 
 ## Check
 
@@ -60,7 +67,33 @@ success compares the plan image, name, policy, paging, every unit and
 the cached classification; each failure compares the refusal or the
 format error. The release build of `oracle/envelope_probe.lsrk` replays
 every record (`oracle/drive.rs`), and one record per op and outcome
-replays on the three arms. 50 seeded edits must each fail the replay.
+replays on the three arms. 56 seeded edits must each fail the replay.
+Six of them return early from an entry point without doing K's work
+(R9).
 
-No stock exact-plan test calls these functions; the evidence is the two
-corpus oracles.
+`oracle/fuzz.rs` (R11) runs one million generated iterations with seed
+20261215:
+- edits of an account or paged frame;
+- a random paging;
+- a query name;
+- a URL collision.
+
+Each record is checked in K, and the fuzzer also checks every Unicode
+scalar against the refused-character rule.
+
+`oracle/workgen.rs` compiles the sources contract/tests/account_work.rs
+authors: both orders with 0, 1, 32 and 256 write controls, plus
+apps/notebook. `oracle/work.rs` links exact_plan built with
+`account-work` in its own target directory, so the other checks' build
+is untouched. It repeats the lowering's from_plan_account on a fresh
+declaration and compares account_frame_work() with K's counters. Each
+frame runs twice: once on fresh write sites, and once after a clone of
+the declaration has already been wrapped. A single wrap always counts
+one encode, so the first full run let an edit that wrote the constant 1
+survive. The second round counts two encodes and the clone's access.
+Five seeded edits must each fail the 18 cases. Frame site visits are
+zero on every input: from_plan_account touches no sites between its
+two readings.
+
+The contract tests reach AccountFrameWork. No stock exact-plan test
+calls the other functions, so their evidence is the corpus oracles.

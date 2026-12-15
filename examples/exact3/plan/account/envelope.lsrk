@@ -103,22 +103,54 @@ fn plan_account_frame_write(digest: u64, settings: Slice[u8], inner: Arena[u8], 
 	if not plan_account_copy_bytes(src: inner, edit dst:): return plan_writer_rollback(edit dst:, mark:)
 	return true
 
+// AccountFrameWork, Rust's development-only account-work counters, as
+// words in this order: encodes, blocks, site visits, frame site visits,
+// payload bytes and frame bytes. from_plan_account adds blocks, payload
+// and frame bytes and the frame's visits; frame_work_read takes encodes
+// and visits from the declaration's work counters. Rust keeps them in
+// the plan; here the caller holds them beside it.
+const PLAN_ACCOUNT_FRAME_WORK: u32=6
+
+fn plan_account_frame_work_clear(edit frame_work: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if frame_work.len<PLAN_ACCOUNT_FRAME_WORK: return false
+	let n=frame_work.len
+	for i in 0..<n:
+		frame_work[i]=0
+	return true
+
+fn plan_account_frame_work_read(sites: PlanWriteSites, work: Arena[u64], edit frame_work: Slice[u64]) -> bool:
+	facets no_gc
+	if frame_work.len<PLAN_ACCOUNT_FRAME_WORK: return false
+	frame_work[0]=plan_write_sites_encodes(sites:, work:)
+	frame_work[2]=plan_write_sites_visits(sites:, work:)
+	return true
+
 // CollectionPlan::from_plan_account. On success dst holds the account
 // frame and opened carries the partition. The origin envelope is
 // written to the caller's origin arena first; the frame copies it. Any
-// refusal leaves dst as it was and opened unaccounted.
-fn plan_collection_plan_from_plan_account(header: PlanHeader, tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], text, bytes, code, source: Slice[u8], d: PlanDeclaration, sites: Arena[PlanWriteSite], edit work: Arena[u64], parts: Arena[PlanServedPart], texts: Arena[PlanText], partition: PlanAccountPartition, edit body: Slice[u8], edit scratch: Slice[u32], edit map: Slice[u64], edit origin: Arena[u8], edit dst: Arena[u8], edit opened: PlanCollectionPlan) -> PlanCollectionError:
+// refusal leaves dst as it was and opened unaccounted. A frame_work of
+// PLAN_ACCOUNT_FRAME_WORK words receives the frame's counters on
+// success; an empty one records nothing.
+fn plan_collection_plan_from_plan_account(header: PlanHeader, tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], text, bytes, code, source: Slice[u8], d: PlanDeclaration, sites: Arena[PlanWriteSite], edit work: Arena[u64], parts: Arena[PlanServedPart], texts: Arena[PlanText], partition: PlanAccountPartition, edit body: Slice[u8], edit scratch: Slice[u32], edit map: Slice[u64], edit origin: Arena[u8], edit dst: Arena[u8], edit opened: PlanCollectionPlan, edit frame_work: Slice[u64]) -> PlanCollectionError:
 	facets no_gc, fuel
 	origin.clear()
 	var candidate=opened
 	let e=plan_collection_plan_from_plan(header:, tables:, cells:, data:, spans:, text:, bytes:, code:, source:, d:, sites:, edit work:, parts:, texts:, edit body:, edit scratch:, edit map:, edit dst: origin, edit opened: candidate)
 	if e.tag!=0: return e
+	let inner=plan_write_sites_visits(sites: d.sites, work:)
 	let refused=plan_account_partition_validate(partition:, d:, tables:, cells:, data:, spans:)
 	if refused.tag!=0: return refused
 	var settings: Arena[u8]=arena_new(0)
 	if not plan_env_write_account(edit dst: settings, item: partition): return plan_collection_format(plan_error(tag: PLAN_CAPACITY, x: 0, y: 0))
+	let mark=dst.len
 	if not plan_account_frame_write(digest: PLAN_ACCOUNT_ORIGIN_DIGEST, settings: settings.as_slice(), inner: origin, edit dst:):
 		return plan_collection_format(plan_error(tag: PLAN_CAPACITY, x: 0, y: 0))
+	if frame_work.len>=PLAN_ACCOUNT_FRAME_WORK:
+		frame_work[1]=frame_work[1]+%2
+		frame_work[4]=frame_work[4]+%as_u64(settings.len)+%as_u64(origin.len)
+		frame_work[3]=plan_write_sites_visits(sites: d.sites, work:)-%inner
+		frame_work[5]=as_u64(dst.len-mark)
 	candidate.account=as_u32(partition.policy)
 	opened=candidate
 	return e

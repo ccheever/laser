@@ -965,8 +965,15 @@ computations as Rust's development-only `classifications()` does.
   sources (the account fixture, PRODUCTS and its single-reply uses),
   but the edits are the lead's.
 - The AccountFrameWork counters are behind the dev-only `account-work`
-  feature, which the contract library build does not enable. They are
-  not ported, and account.rs stays partial.
+  feature, which the contract library build does not enable. K now
+  keeps them in a caller slice (account/README.md). They are compared
+  with an `account-work` build of exact_plan on the nine frames
+  contract/tests/account_work.rs builds, each once on fresh write sites
+  and once on sites a previous wrap already advanced (18 cases). The
+  first full run used only fresh sites. There every wrap counts one
+  encode, so an edit that stored the constant 1 survived; the reused
+  round refuses it. Frame site visits are zero on every input. No
+  integrated caller reads these counters, so the claim is rung 2.
 - sends_from treats an undecodable unit as a send. An admitted plan
   has no such unit, so no record reaches that arm.
 - Removing the record-kind test in the projection check is equivalent
