@@ -4,11 +4,14 @@ import json
 import os
 from pathlib import Path
 
+from camp import check_camp
+
 root = Path(os.environ["SCHEMA_DIR"])
 receipt = json.loads(Path("differential.json").read_text())
 receipt["rung2"]["mutations"] = json.loads(Path("mutations.json").read_text())
 counts = json.loads(Path("integration.json").read_text())
 assert all(counts[crate]["passed"] > 0 for crate in ("exact-game-core", "exact-game-drift"))
+receipt["camp_native"] = {"command": "python3 oracle/camp.py", **check_camp()}
 receipt["rung3"] = {
     "commands": ["python3 oracle/adapter/overlay.py"] + [
         "cargo test --offline --locked --no-fail-fast -p "+crate for crate in counts],

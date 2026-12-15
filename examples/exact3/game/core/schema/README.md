@@ -159,7 +159,7 @@ The upstream discovery test needs the Bun version in package.json.
 * `./check.sh` also harvests Rust answers, requires an exact vector match,
   runs three-arm tests and standalone Wasm, overlays a scratch copy of
   the two Rust source files, runs core and Drift tests, checks individual
-  K mutations and writes [evidence.json](evidence.json). The overlay
+  K mutations, compares Camp row runs on the native ABI and writes [evidence.json](evidence.json). The overlay
   checks the original test files byte for byte. The differential harvest
   instruments separate copies. All logs stay in the printed build directory.
 * `../check.sh build` verifies the combined group join.
@@ -169,8 +169,8 @@ The upstream discovery test needs the Bun version in package.json.
 ### Scaffolding
 
 Physical line counts exclude generated artifacts and data vectors.
-The production group has 694 K lines. The oracle has 911 Rust lines
-(including the benchmark), 489 Python lines, 141 K lines of private
+The production group has 694 K lines. The oracle has 989 Rust lines
+(including the benchmark), 524 Python lines, 141 K lines of private
 checks and 15 JavaScript lines. The adapter adds 255 Rust lines and
 104 Python lines. The shell entry has 15 lines. Shared source files
 in the adapter count once. No scaffolding earns source coverage.
