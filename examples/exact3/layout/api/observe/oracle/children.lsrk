@@ -222,3 +222,53 @@ pub fn test_la_obs_short_children() -> bool:
 	a[10]=6
 	if la_layout_job_asked_by_accepted_layout(row: a.as_slice().take(73), isolating: false, root: true, live: true, epoch: 0, above_run: 0, above_id: 0, above_epoch: 0)!=0: return false
 	return la_layout_job_asked_by_accepted_layout(row: a.as_slice(), isolating: false, root: true, live: true, epoch: 0, above_run: 0, above_id: 0, above_epoch: 0)==1
+
+fn la_obs_poll_probe(n, first, end, expected_yield: u32) -> bool:
+	facets fuel
+	var values: FixedArray[u32, 230]=fixed_new()
+	for i in 0..<n: values[i]=i
+	var c: FixedArray[u32, 8]=fixed_new()
+	if not la_saved_children_begin(edit c: c.as_mut_slice(), accepted: LA_OBS_SOME, run: 4, fragment: 0, serial: 4, space: 2, asked: 2, first:, end:, len: n, old: n): return false
+	var polls: u32=1
+	let all=values.as_slice()
+	for j in 0..<500:
+		let r=la_saved_children_placements(edit c: c.as_mut_slice(), values: all.take(n))
+		if r==0: return polls==2
+		if r==1:
+			if c[5]!=expected_yield: return false
+			polls=polls+1
+	return false
+
+pub fn test_la_obs_inverted() -> bool:
+	facets fuel
+	return la_obs_poll_probe(n: 220, first: 200, end: 100, expected_yield: 124)
+
+pub fn test_la_obs_chunk_size() -> bool:
+	facets fuel
+	return la_obs_poll_probe(n: 230, first: 0, end: 0, expected_yield: 225)
+
+pub fn test_la_obs_unsorted_counts() -> bool:
+	facets fuel
+	var m: FixedArray[u64, 29]=fixed_new()
+	var counts: FixedArray[u64, 4]=fixed_new()
+	counts[0]=5
+	counts[1]=1
+	counts[2]=1
+	counts[3]=3
+	var held: FixedArray[u32, 4]=fixed_new()
+	held[0]=5
+	held[1]=3
+	held[2]=1
+	held[3]=3
+	var order: FixedArray[u32, 1]=fixed_new()
+	var owners: FixedArray[u32, 5]=fixed_new()
+	var dst: FixedArray[u8, 8]=fixed_new()
+	let none=m.as_slice().take(0)
+	let pending=held.as_slice().take(0)
+	for j in 0..<3:
+		if j==1: counts[0]=1
+		if j==2: counts[2]=5
+		let size=la_layout_job_state_text(m: m.as_slice(), rows: none, questions: none, counts: counts.as_slice(), checks: none, pending:, held: held.as_slice(), data: b"", edit order: order.as_mut_slice(), edit owners: owners.as_mut_slice(), edit dst: dst.as_mut_slice())
+		if (size==0)!=(j<2): return false
+		if j<2 and dst[0]!=0: return false
+	return true
