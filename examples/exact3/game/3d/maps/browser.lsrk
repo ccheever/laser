@@ -1,0 +1,47 @@
+from "types.lsrk" import G3Progress
+
+// A scene borrows a catalogue, record payloads and device objects until
+// publication. Both sampling examples use the same seed byte.
+@export_abi
+pub fn g3_map_scene(material: bool, seed: u32) -> G3Progress:
+	if material: return g3_model_refuse(3)
+	if seed>255: return g3_model_refuse(0)
+	if seed<3: return G3Progress(status: 1, detail: seed, completed: 0, remaining: 0)
+	return G3Progress(status: 2, detail: seed-3, completed: 0, remaining: 0)
+
+// Return offset and length into the baked bundle. Preserve first-match
+// order and distinguish the catalogue from a zero digest.
+@export_abi
+pub fn g3_map_record(b: Slice[u8], catalogue: bool, digest: u64) -> G3Progress:
+	facets fuel
+	var at: u32=0
+	for i in 0..<b.len/4+2:
+		let row=g3_model_bundle(src: b, at:)
+		if row.status!=0: return row
+		if catalogue or (at!=0 and row.completed==digest):
+			return G3Progress(status: 0, detail: row.detail-as_u32(row.remaining), completed: row.remaining, remaining: 0)
+		at=row.detail
+	return g3_model_refuse(1)
+
+// Remove the final floating-point readback only in the browser material
+// scene. Edit the provider's decoded command vector before re-encoding.
+// Publish a four-byte length followed by the new checked frame.
+@export_abi
+pub fn g3_map_frame(material: bool, src: Slice[u8], edit arena: Slice[u32], edit buf: Slice[u8], edit dst: Slice[u8]) -> G3Progress:
+	facets fuel
+	if arena.len<128: return g3_model_refuse(10)
+	for i in 0..<128: arena[i]=0
+	let err=gd_decode(edit w: arena, src:, mode: 0, web: false)
+	if err!=0: return g3_model_refuse(err)
+	let commands=arena[arena[1]]
+	if material:
+		if arena[commands]==0: return g3_model_refuse(9)
+		arena[commands]-=1
+	let code=gd_encode(edit w: arena, edit dst: buf, mode: 0, web: false)
+	if code!=0: return g3_model_refuse(code)
+	let n=arena[2]
+	let size=as_u64(n)+4
+	if size>as_u64(dst.len): return G3Progress(status: 10, detail: 0, completed: 0, remaining: size)
+	let start=ga_put(edit b: dst, p: 0, v: n)
+	let end=ga_copy(edit dst:, p: start, src: buf.take(n))
+	return G3Progress(status: 0, detail: end, completed: as_u64(arena[commands]), remaining: 0)

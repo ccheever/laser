@@ -11,8 +11,12 @@ The schema lookup projects four key columns into the shared ms_host_support_tabl
 
 ## Verification
 
-The runner verifies base snapshot 006, records the current compiler hash and Rust version and reruns all three native and Pilot arms plus Wasm. Compiler 91ed8193 and Rust 1.100.1 were used for this pass. The full measurements and vector counts live in evidence.json and oracle/baseline.json. The benchmark measures only the workload named there. The reported memory is peak process RSS.
+The runner verifies base snapshot 006, records the current compiler hash and Rust version and reruns all three native and Pilot arms plus Wasm. Compiler 335a4d45 and Rust 1.100.1 were used for this pass. The full measurements and vector counts live in evidence.json and oracle/baseline.json. The benchmark measures only the workload named there. The reported memory is peak process RSS.
 
 ## Boundary checks
 
 A supported cell with no matching receipt formats two digest prefixes in sequence. K checks for a split UTF-8 scalar at byte 12 of the schema digest first, then the implementation digest. Status -3 carries the offending bytes. Only the adapter requests the failing Rust slice, preserving the panic text. Tests include both invalid cuts at once, neighboring legal cuts, a declared refusal and insufficient projection space.
+
+## Update 6
+
+K allocates an arena of offset and mask records for matching artifacts and another for roster extras. The scanner discards clean entries immediately. It keeps the first occurrence per tag and byte string, then restores source order. The roster uses a fixed key lookup and one sorted unique pass over extras. The paired release timing table and limits are in AUDIT-RESPONSE.md. The full check includes these measurements separately from the baseline.

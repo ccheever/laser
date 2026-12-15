@@ -1,0 +1,107 @@
+// Scalar and slice boundary for callers with typed values. The Rust binding
+// copies representations only. K supplies all handles and publication status.
+fn loc_value_op(edit a: Slice[u32], op: u32, s: u32, replies: u32) -> u32:
+  facets no_gc, fuel
+  if op==50:
+    a[17]=50
+    return loc_open(edit a: a, s: s, frag: false)
+  if op==51:
+    a[17]=51
+    return loc_web_entry_query(edit a: a, s: s, declared: loc_list(edit a: a))
+  if op==52:
+    a[17]=52
+    if loc_check_redirects(edit a: a, checked: false)==0: return 0
+    return loc_rewrite(edit a: a, s: s)
+  if op==53: return loc_open(edit a: a, s: s, frag: false)
+  if op==54: return loc_open(edit a: a, s: s, frag: true)
+  if op==55: return loc_restore(edit a: a, s: s)
+  if op==56:
+    let v=loc_read_dest(edit a: a, s: s)
+    if loc_failed(a): return 0
+    return loc_destination(edit a: a, row: loc_route_of(a: a, v: v), params: loc_params(a: a, v: v))
+  if op==65 or op==66: return a[5]
+  if op==67: return loc_read(edit a: a, s: s)
+  if op==68: return loc_write(edit a: a, w: loc_import_wire(edit a: a, s: s))
+  if op==69: return loc_split_query(edit a: a, s: s, keep: 0)
+  if op==70:
+    let wire=loc_import_wire(edit a: a, s: s)
+    return loc_join_query(edit a: a, path: loc_get(a: a, p: wire, i: 0), query: loc_get(a: a, p: wire, i: 1))
+  if op==71: return loc_decode_destination(edit a: a, w: loc_import_wire(edit a: a, s: s))
+  if op==72: return loc_encode_destination(edit a: a, v: loc_read_dest(edit a: a, s: s))
+  if op==73: return loc_encode(edit a: a, s: s, mode: 0)
+  if op==74: return loc_decode(edit a: a, s: s, plus: false, mode: 0)
+  if op==75: return loc_check_redirects(edit a: a, checked: true)
+  if op==76:
+    if loc_check_redirects(edit a: a, checked: true)==0: return 0
+    return loc_url(edit a: a, nodes: loc_resolve(edit a: a, s: s), frag: true)
+  if op==77:
+    let row=loc_row(a: a, name: s)
+    if row==0: return loc_missing_row(edit a: a, k: s)
+    return loc_get(a: a, p: row, i: 14)
+  if op==78: return loc_undeclared(edit a: a)
+  if op==79:
+    if loc_id(a: a, s: s): return 1
+    return 0
+  if op==84:
+    let xs=loc_list(edit a: a)
+    let n=loc_read_count(edit a: a, s: s)
+    for i in 0..<n:
+      if loc_failed(a): return 0
+      let _=loc_page_insert(edit a: a, xs: xs, k: loc_read_text(edit a: a, s: s))
+    return xs
+  a[29]=op
+  let nodes=loc_restore(edit a: a, s: s)
+  if loc_failed(a) or nodes==0: return 0
+  let root=loc_byte(a: a, s: nodes, i: 0)
+  if op==57: return nodes
+  if op==58:
+    let other=loc_restore(edit a: a, s: replies)
+    if other!=0 and loc_same_identity(edit a: a, x: root, y: loc_byte(a: a, s: other, i: 0)): return 1
+    return 0
+  if op==59:
+    if loc_row(a: a, name: loc_rname(a: a, row: loc_route_of(a: a, v: root)))==0: return loc_missing_row(edit a: a, k: loc_rname(a: a, row: loc_route_of(a: a, v: root)))
+    return loc_chain(edit a: a, v: root)
+  if op==60: return loc_serialize(edit a: a, nodes: nodes)
+  if op==61: return loc_url(edit a: a, nodes: nodes, frag: false)
+  if op==62: return loc_url(edit a: a, nodes: nodes, frag: true)
+  if op==63: return nodes
+  if op==64:
+    a[17]=50
+    return loc_url(edit a: a, nodes: nodes, frag: false)
+  if op==80 or op==81: return loc_project(edit a: a, nodes: nodes, phone: op==80)
+  if op==82 or op==83: return loc_cold_back(edit a: a, nodes: nodes, phone: op==82)
+  return 0
+
+@export_abi
+pub fn loc_call(edit a: Slice[u32], op: u32, raw: Slice[u8], replies: Slice[u8], config: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if a.len<32: return 0
+  if op<50: return loc_run(edit a: a, op: op, raw: raw, key: replies, config: config)
+  for i in 0..<32: a[i]=0
+  a[0]=32
+  a[24]=1
+  a[30]=op
+  if op<=54 or op==67 or op==69 or (op>=73 and op<80):
+    if base_validate(raw)!=as_u64(raw.len): return loc_invalid(edit a: a)
+  let s=loc_lit(edit a: a, b: raw)
+  let log=loc_lit(edit a: a, b: replies)
+  a[25]=log
+  if loc_failed(a): return 0
+  if loc_table(edit a: a, config: config)==0: return 0
+  return loc_value_op(edit a: a, op: op, s: s, replies: log)
+
+// A borrowed Rust projection lends the two last pane lengths. K returns
+// the selected pane (1/2), whether an entry exists (4) and removal (8).
+@export_abi
+pub fn loc_stack(columns: u32, modals: u32, column: u32, modal: u32) -> u32:
+  facets no_gc, fuel
+  var n=column
+  var kind: u32=1
+  if modals!=0:
+    n=modal
+    kind=2
+  else:
+    if columns==0: return 0
+  if n==0: return kind+8
+  if n==1: return kind+12
+  return kind+4

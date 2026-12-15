@@ -1,0 +1,53 @@
+// A canonical state can span several ABI windows. The prefix length and
+// SHA length are totals for the entire state, independent of page size.
+@export_abi
+pub fn vfy_tag(present: bool, size: u64, edit dst: Slice[u8]) -> u32:
+  if not present:
+    if dst.len>0: dst[0]=0
+    return 1
+  if dst.len>=9:
+    dst[0]=1
+    for i in 0..<8: dst[i+1]=as_u8(size>>(8*i))
+  return 9
+
+@export_abi
+pub fn vfy_transfer(part: Slice[u8],edit dst: Slice[u8]) -> bool:
+  if part.len!=dst.len: return false
+  for i in 0..<part.len: dst[i]=part[i]
+  return true
+
+// Nonfinal loans end on a block boundary. A short or malformed loan
+// returns 0 without touching either output. Only the last call publishes.
+@export_abi
+pub fn vfy_hash_page(edit words: Slice[u32],data: Slice[u8],offset,total: u64,force: bool,edit digest: Slice[u8]) -> u32:
+  if words.len<8 or digest.len<32: return 0
+  if offset>total or offset%64!=0: return 0
+  let size=as_u64(data.len)
+  if size>total-offset: return 0
+  let last=size==total-offset
+  if not last and (size==0 or size%64!=0): return 0
+  if force:
+    for j in 0..<32: digest[j]=0
+    return 2
+  var h=base_sha256_init_state()
+  if offset!=0:
+    for i in 0..<8: h[i]=words[i]
+  var blocks=size/64
+  if last: blocks=(size+72)/64
+  var block: FixedArray[u8,64]=fixed_new()
+  for i in 0..<as_u32(blocks):
+    for j in 0..<64:
+      let at=as_u64(i)*64+as_u64(j)
+      var b: u8=0
+      if at<size: b=data[as_u32(at)]
+      else if at==size: b=128
+      block[j]=b
+    if last and as_u64(i)+1==blocks:
+      let _=base_pad256(edit block:,size: total)
+    let _=base_sha256_compress(edit h:,block:)
+  if not last:
+    for i in 0..<8: words[i]=h[i]
+    return 1
+  for i in 0..<32:
+    digest[i]=as_u8(h[i>>2]>>((as_u32(3)-(i&3))*8))
+  return 2

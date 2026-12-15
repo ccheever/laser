@@ -7,6 +7,10 @@ def inputs(src):
     literals=[json.loads(x) for x in re.findall(r'"(?:[^"\\]|\\.)*"',re.sub(r'\\\n\s*','',body))]
     invalid=re.search(r'let invalid = "(.*?)"',raw)[1]
     yield invalid,0,0,'','','',''
+    lazy=(src/'tx_lazy.rs').read_text().split('fn seeded_tx_wire_cold_patch')[1]
+    dom=re.search(r'let dom = "(.*?)";',lazy)[1]
+    args=re.findall(r'"([^"]*)"',lazy.split('wire_cold_patch(')[1].split('\n        )')[0])
+    yield dom,1,0,*args
     stable='let cursor=parent.firstElementChild,focus;'
     yield stable*2,0,1,'','','',''
     for case in range(8):
@@ -51,11 +55,17 @@ def tests():
                 key=err.split('"')[1]
                 code=next(-j for j,x in enumerate(['let cursor','function patch(parent,rows){if','function patch(parent,rows){const','for(const row','unused','unused','for(const [name','if(node.getAttribute','if(row.text'],3) if key.startswith(x))
             else:code={'attrs loop':-7,'children patch':-8,'patch tail end':-12,'patch placement':-13}[err.split('missing ')[1]]
+        if code:
+            check=f"""if n!={code}: return false
+	let size=web_transaction_patch_error(code: n, key: key.as_slice(), mount: b{json.dumps(m)}, placement: b{json.dumps(p)}, edit anchor: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return size=={len(err.encode())} and dst.as_slice().eq_at(0,b{json.dumps(err)})"""
+        else:
+            check=f"return n=={len(answer.encode())} and dst.as_slice().eq_at(0,b{json.dumps(answer)})"
         yield f'''pub fn test_web_transaction_patch_{i}() -> bool:
 	facets fuel
 	var dst: FixedArray[u8,8192]=fixed_new()
 	var key: FixedArray[u8,2048]=fixed_new()
 	var tmp: FixedArray[u8,4096]=fixed_new()
 	let n=web_transaction_wire_cold_patch(dom: b{json.dumps(dom)}, has_head: {['false','true'][int(h)]}, routed_rows: {['false','true'][int(r)]}, mount: b{json.dumps(m)}, placement: b{json.dumps(p)}, remove: b{json.dumps(d)}, after_patch: b{json.dumps(a)}, edit dst: dst.as_mut_slice(), edit key: key.as_mut_slice(), edit tmp: tmp.as_mut_slice())
-	return n=={code if code else len(answer)}{'' if code else ' and dst.as_slice().eq_at(0,b'+json.dumps(answer)+')'}
+	{check}
 '''

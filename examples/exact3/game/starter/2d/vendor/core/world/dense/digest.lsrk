@@ -108,3 +108,12 @@ record GcTwinRead:
 fn gc_twin_read(rows: Slice[u32], layout: GcTwinLayout, high, tick: u32, watch: GcTwinWrite) -> GcTwinRead:
 	if watch.poison: return GcTwinRead(poison: true, hash: 0)
 	return GcTwinRead(poison: false, hash: gc_twin_hash(rows:, layout:, high:, tick:))
+
+// A tick is the only unwinding operation in Twins. The saved history
+// has its own watch and remains readable after this loan is poisoned.
+fn gc_twin_reason(result: GcTwinRead, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not result.poison: return 0
+	let message=b"the simulation is poisoned: a panic unwound out of `tick`, so what it holds is part of one state and part of another. Open its last checkpoint as a new history (`Checkpoint::open`)"
+	if dst.len<message.len: return 0
+	return gd_copy(edit dst:, at: 0, src: message)

@@ -1,0 +1,45 @@
+from "text.lsrk" import base_scalar
+
+fn xtc_catalog_short(text: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var end: u32=0
+	for i in 0..<12:
+		if end==text.len: break
+		let scalar=base_scalar(s: text,at: end)
+		if as_u32(scalar)==0xffffffff: return 0
+		end=as_u32(scalar>>32)
+	return end
+
+// Empty destination returns the required capacity. The summary and
+// the rows write adjacent spans into a single caller-owned string.
+@export_abi
+pub fn xtc_catalog_title(count: u64,domain,channel,target: Slice[u8],seq,pages: u64,more: bool,edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var n=xtc_wire_add(edit dst:,p: 0,s: b"Verified ")
+	n=xtc_wire_nat(edit dst:,p: n,value: count)
+	n=xtc_wire_add(edit dst:,p: n,s: b" release(s) for ")
+	n=xtc_wire_add(edit dst:,p: n,s: domain)
+	n=xtc_wire_add(edit dst:,p: n,s: b"/")
+	n=xtc_wire_add(edit dst:,p: n,s: channel)
+	n=xtc_wire_add(edit dst:,p: n,s: b" (")
+	n=xtc_wire_add(edit dst:,p: n,s: target)
+	n=xtc_wire_add(edit dst:,p: n,s: b") at sequence ")
+	n=xtc_wire_nat(edit dst:,p: n,value: seq)
+	n=xtc_wire_add(edit dst:,p: n,s: b" (pages=")
+	n=xtc_wire_nat(edit dst:,p: n,value: pages)
+	if more: return xtc_wire_add(edit dst:,p: n,s: b", more=true):")
+	return xtc_wire_add(edit dst:,p: n,s: b", more=false):")
+
+@export_abi
+pub fn xtc_catalog_line(seq: u64,withdrawn: bool,commit: Slice[u8],present: bool,version,core: Slice[u8],edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var n=xtc_wire_add(edit dst:,p: 0,s: b"\n  #")
+	n=xtc_wire_nat(edit dst:,p: n,value: seq)
+	if withdrawn: n=xtc_wire_add(edit dst:,p: n,s: b" withdrawn ")
+	else: n=xtc_wire_add(edit dst:,p: n,s: b" active ")
+	n=xtc_wire_add(edit dst:,p: n,s: commit.take(xtc_catalog_short(text: commit)))
+	n=xtc_wire_add(edit dst:,p: n,s: b" ")
+	if present: n=xtc_wire_add(edit dst:,p: n,s: version)
+	else: n=xtc_wire_add(edit dst:,p: n,s: b"-")
+	n=xtc_wire_add(edit dst:,p: n,s: b" core=sha256:")
+	return xtc_wire_add(edit dst:,p: n,s: core.take(xtc_catalog_short(text: core)))

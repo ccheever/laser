@@ -1,3 +1,5 @@
+#[cfg(test)]
+mod contract;
 mod android;
 mod desktop;
 mod errors;

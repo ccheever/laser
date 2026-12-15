@@ -1,0 +1,89 @@
+// Hybrid table vectors from oracle/texts.rs (hybrid_tables). Buffers are
+// sized as oracle/adapter/hybrid_verify.rs sizes them.
+
+// Text record: package (0 refused, else 1, u8 length, bytes), DEX entry
+// index u64, media class u8.
+fn tv_hybrid_text_one(a, t: Slice[u8], k: u32) -> u32:
+	var dst: FixedArray[u8,1024]=fixed_new()
+	let n=at_package(s: a,edit dst: dst.as_mut_slice().take_mut(a.len))
+	var j=k+1
+	if tv_u8(t:,k:)==0:
+		if n!= -1: return 0
+	else:
+		let m=tv_u8(t:,k: k+1)
+		if n!=as_i64(m): return 0
+		for i in 0..<m:
+			if dst[i]!=as_u8(tv_u8(t:,k: k+2+i)): return 0
+		j=k+2+m
+	if at_dex_index(a)!=tv_u64(t:,k: j): return 0
+	if at_media(a)!=tv_u8(t:,k: j+8): return 0
+	return j+9
+
+pub fn tv_hybrid_text(s, ins, t: Slice[u8], records: u32) -> bool:
+	var buf: FixedArray[u8,1024]=fixed_new()
+	var k: u32=0
+	for r in 0..<records:
+		let len=tv_insert(s:,ins:,pos: tv_u16(t:,k:),idx: tv_u8(t:,k: k+2),edit dst: buf.as_mut_slice())
+		if len==0xffffffff: return false
+		let next=tv_hybrid_text_one(a: buf.as_slice().take(len),t:,k: k+3)
+		if next==0: return false
+		k=next
+	return 2*k==t.len
+
+// Vector records: (u16 length, bytes, status u8, site u32, alias u32).
+pub fn tv_vectors(t: Slice[u8], records: u32) -> bool:
+	var buf: FixedArray[u8,1024]=fixed_new()
+	var slots: FixedArray[u32,256]=fixed_new()
+	var detail: FixedArray[u32,2]=fixed_new()
+	var k: u32=0
+	for r in 0..<records:
+		let len=tv_u16(t:,k:)
+		if len>1024: return false
+		for i in 0..<len:
+			buf[i]=as_u8(tv_u8(t:,k: k+2+i))
+		var rows: u32=0
+		if len>4: rows=(len-4)/9
+		let status=at_vectors(bytes: buf.as_slice().take(len),edit slots: slots.as_mut_slice().take_mut(1+2*rows),edit detail: detail.as_mut_slice())
+		let j=k+2+len
+		if status!=tv_u8(t:,k: j): return false
+		if (status==4 or status==6) and detail[0]!=tv_u32(t:,k: j+1): return false
+		if status==4 and detail[1]!=tv_u32(t:,k: j+5): return false
+		k=j+9
+	return 2*k==t.len
+
+// K API refusals the adapter never triggers.
+pub fn test_hybrid_abi_edges() -> bool:
+	var dst: FixedArray[u8,4]=fixed_new()
+	if at_package(s: b"  a.b ",edit dst: dst.as_mut_slice().take_mut(3))!=3 or dst[0]!=97 or dst[1]!=46 or dst[2]!=98: return false
+	if at_package(s: b"  a.b ",edit dst: dst.as_mut_slice().take_mut(2))!= -2: return false
+	if at_package(s: b"   ",edit dst: dst.as_mut_slice())!= -1: return false
+	var opts: FixedArray[u32,10]=fixed_new()
+	var starts: FixedArray[u32,4]=fixed_new()
+	starts[1]=3
+	starts[2]=2
+	starts[3]=3
+	if at_parse_args(data: b"abc",starts: starts.as_slice(),edit opts: opts.as_mut_slice())!=10: return false
+	starts[2]=3
+	if at_parse_args(data: b"abc",starts: starts.as_slice(),edit opts: opts.as_mut_slice())!=8: return false
+	if at_parse_args(data: b"abc",starts: starts.as_slice(),edit opts: opts.as_mut_slice().take_mut(9))!=10: return false
+	if at_parse_args(data: b"abcd",starts: starts.as_slice(),edit opts: opts.as_mut_slice())!=10: return false
+	starts[0]=1
+	if at_parse_args(data: b"abc",starts: starts.as_slice(),edit opts: opts.as_mut_slice())!=10: return false
+	var slots: FixedArray[u32,4]=fixed_new()
+	var detail: FixedArray[u32,2]=fixed_new()
+	let one=b"\x01\x00\x00\x00\x07\x00\x00\x00\x01\x00\x00\x00z"
+	if at_vectors(bytes: one,edit slots: slots.as_mut_slice().take_mut(2),edit detail: detail.as_mut_slice())!=0: return false
+	if at_vectors(bytes: one,edit slots: slots.as_mut_slice().take_mut(1),edit detail: detail.as_mut_slice())!=8: return false
+	return at_vectors(bytes: one,edit slots: slots.as_mut_slice(),edit detail: detail.as_mut_slice().take_mut(1))==8
+
+// Text that is not UTF-8 cannot come from Rust's &str; K refuses it.
+pub fn test_world_abi_edges() -> bool:
+	if at_world_stem(b"\xff")!=0x300000000 or at_world_stem(b" a\xff")!=0x300000000: return false
+	if at_world_stem(b"ab")!=2: return false
+	var dst: FixedArray[u8,64]=fixed_new()
+	var offsets: FixedArray[u32,3]=fixed_new()
+	let doc=b"{\"worlds\":{\"world\":\"exact-game-ab\"}}"
+	if at_app_worlds(data: doc,edit dst: dst.as_mut_slice(),edit offsets: offsets.as_mut_slice())!=1: return false
+	if offsets[0]!=0 or offsets[1]!=11 or offsets[2]!=13: return false
+	if at_app_worlds(data: doc,edit dst: dst.as_mut_slice(),edit offsets: offsets.as_mut_slice().take_mut(2))!=10: return false
+	return at_app_worlds(data: doc,edit dst: dst.as_mut_slice().take_mut(5),edit offsets: offsets.as_mut_slice())==10

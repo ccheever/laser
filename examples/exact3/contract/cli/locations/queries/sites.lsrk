@@ -1,0 +1,116 @@
+// Site IDs refer to spans in the borrowed syntax lease, never pointers.
+// Preserve the first matching write and the lexical order of declarations.
+fn cli_loc_at(ids: Slice[u32], id: u32) -> u32:
+	if id>=ids.len: return CLI_LOC_NONE
+	return ids[id]
+
+fn cli_loc_pair(items: Slice[u32], id: u32,edit dst: Slice[u32]) -> bool:
+	if id>=items.len/2 or dst.len<2: return false
+	dst[0]=items[2*id]
+	dst[1]=items[2*id+1]
+	return true
+
+fn cli_loc_find(keys: Slice[u64],values: Slice[u32],key: u64) -> u32:
+	facets no_gc, fuel
+	if keys.len!=values.len: return CLI_LOC_NONE
+	for i in 0..<keys.len:
+		if keys[i]==key: return values[i]
+	return CLI_LOC_NONE
+
+pub fn cli_paint_row(layout: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<layout.len:
+		if layout[i]!=0: return false
+	return layout.len!=0
+
+pub fn cli_source_map_node(nodes: Slice[u32],node: u32,edit dst: Slice[u32]) -> bool:
+	return cli_loc_pair(items: nodes,id: node,edit dst:)
+
+pub fn cli_source_map_component_use(calls: Slice[u32],id: u32,edit dst: Slice[u32]) -> bool:
+	return cli_loc_pair(items: calls,id:,edit dst:)
+
+pub fn cli_source_map_region(regions: Slice[u32],region: u32,edit dst: Slice[u32]) -> bool:
+	return cli_loc_pair(items: regions,id: region,edit dst:)
+
+pub fn cli_source_map_node_component(defs: Slice[u32],node: u32) -> u32:
+	return cli_loc_at(ids: defs,id: node)
+
+pub fn cli_source_map_resource_source(spans: Slice[u32],id: u32) -> u32:
+	return cli_loc_at(ids: spans,id:)
+
+pub fn cli_source_map_command(actions: Slice[u32],offsets: Slice[u64],spans: Slice[u32],action: u32,pc: u64) -> u32:
+	facets no_gc, fuel
+	if actions.len!=offsets.len or offsets.len!=spans.len: return CLI_LOC_NONE
+	for i in 0..<actions.len:
+		if actions[i]==action and offsets[i]==pc: return spans[i]
+	return CLI_LOC_NONE
+
+pub fn cli_source_map_write(keys: Slice[u64],spans,extents: Slice[u32],pc: u64,edit dst: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	let span=cli_loc_find(keys:,values: spans,key: pc)
+	if span==CLI_LOC_NONE or dst.len<2: return false
+	dst[0]=span
+	dst[1]=span
+	let n=extents.len/2
+	for i in 0..<n:
+		if extents[i*2]==span:
+			dst[1]=extents[i*2+1]
+			break
+	return true
+
+pub fn cli_source_map_handler_source(keys: Slice[u64],spans: Slice[u32],node,event: u32) -> u32:
+	facets no_gc, fuel
+	return cli_loc_find(keys:,values: spans,key: cli_loc_pos(line: node,col: event))
+
+pub fn cli_source_map_written_style(text,name: Slice[u8],line,col,written: u32) -> u32:
+	facets no_gc, fuel
+	if written==CLI_LOC_NONE or not cli_written_there(text:,name:,line:,col:): return CLI_LOC_NONE
+	return written
+
+pub fn cli_source_map_binding_source(keys: Slice[u64],spans: Slice[u32],node,id: u32,style: bool,state,written,authored: u32) -> u32:
+	facets no_gc, fuel
+	if not style: return cli_loc_find(keys:,values: spans,key: cli_loc_pos(line: node,col: id))
+	if state!=CLI_LOC_NONE: return state
+	if written!=CLI_LOC_NONE: return authored
+	return CLI_LOC_NONE
+
+pub fn cli_source_map_surface_signature(keys,signatures: Slice[u32],id: u32) -> u32:
+	facets no_gc, fuel
+	if keys.len!=signatures.len: return CLI_LOC_NONE
+	for i in 0..<keys.len:
+		if keys[i]==id: return signatures[i]
+	return CLI_LOC_NONE
+
+pub fn cli_source_map_button_migrations(spans: Slice[u32], migrate: Slice[u8],edit dst: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if spans.len!=migrate.len: return -2
+	var n: u32=0
+	for i in 0..<spans.len:
+		if migrate[i]==0: continue
+		if migrate[i]!=1: return -2
+		if n==dst.len: return -1
+		dst[n]=spans[i]
+		n+=1
+	return as_i64(n)
+
+// The declaring tables each contain (name offset, name size, span).
+fn cli_loc_decl(text,name: Slice[u8], rows: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let count=rows.len/3
+	for i in 0..<count:
+		let p=rows[i*3]
+		let n=rows[i*3+1]
+		if p>text.len or n>text.len-p: return CLI_LOC_NONE
+		if n==name.len and text.eq_at(p,name): return rows[i*3+2]
+	return CLI_LOC_NONE
+
+pub fn cli_source_map_declared(text,name: Slice[u8], slots,derives,resources,actions: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if base_validate(name)!=as_u64(name.len): return CLI_LOC_NONE
+	let slot=cli_loc_decl(text:,name:,rows: slots)
+	if slot!=CLI_LOC_NONE: return slot
+	let derive=cli_loc_decl(text:,name:,rows: derives)
+	if derive!=CLI_LOC_NONE: return derive
+	let resource=cli_loc_decl(text:,name:,rows: resources)
+	if resource!=CLI_LOC_NONE: return resource
+	return cli_loc_decl(text:,name:,rows: actions)

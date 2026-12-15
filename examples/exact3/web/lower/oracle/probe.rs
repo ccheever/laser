@@ -1,0 +1,81 @@
+// Isolate the complete adapters with the real plan roster and mask cell.
+// A second run per exported operation returns before entering K.
+extern crate self as lower_abi;
+include!(env!("PROBE_BINDINGS"));
+use exact_plan::Stdlib;
+use std::collections::BTreeMap;
+type Checked<T> = Result<T, String>;
+struct Facts { expr_helpers: std::cell::Cell<helpers::Helpers> }
+struct Plan { facts: Facts }
+include!(env!("PROBE_PATHS"));
+include!("adapter/files.rs");
+
+fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+fn decode(bytes: &str) -> String {
+    String::from_utf8((0..bytes.len()).step_by(2)
+        .map(|i| u8::from_str_radix(&bytes[i..i+2],16).unwrap()).collect()).unwrap()
+}
+fn main() {
+    if std::env::var_os("SKIP_LOWER").is_some() {
+        std::panic::set_hook(Box::new(|_|std::process::exit(91)));
+    }
+    use helpers::{Helper,Helpers};
+    let plan=Plan{facts:Facts{expr_helpers:Default::default()}};
+    for h in Helper::ALL {
+        assert!(!h.needed(&plan));
+        h.require(&plan);
+        assert!(h.needed(&plan));
+    }
+    let mut count=0;
+    for line in include_str!("vectors.txt").lines() {
+        let args:Vec<_>=line.split(' ').collect();
+        let num=|i:usize| args[i].parse::<usize>().unwrap();
+        match args[0] {
+            "call" => {
+                let f=Stdlib::ALL[num(1)];
+                assert_eq!(calls::check(f) as usize,num(2));
+                assert_eq!(calls::can_refuse(f) as usize,num(3));
+                assert_eq!(helpers::function_helper(f).map_or(17,|h|h as usize),num(4));
+            }
+            "source" => {
+                let s=Helper::ALL.get(num(1)).map_or_else(Helper::measure_value,|h|h.source());
+                assert_eq!(hex(s.as_bytes()),args[2]);
+            }
+            "defs" => {
+                let mut value=Helpers::default();
+                for h in Helper::ALL {
+                    if num(1)&(1<<h as usize)!=0 {
+                        value=value.union(Helpers::default().with(h));
+                    }
+                }
+                let js=value.definitions(num(2)&1!=0,num(2)&2!=0).unwrap();
+                assert_eq!(hex(js.as_bytes()),args[3]);
+            }
+            "concat" => {
+                let (a,b)=(decode(args[1]),decode(args[2]));
+                assert_eq!(hex(helpers::concat_fits(&a,&b).as_bytes()),args[3]);
+                assert_eq!(hex(helpers::checked_concat(&a,&b).as_bytes()),args[4]);
+            }
+            "file" => {
+                let n=num(1);
+                let mut files=BTreeMap::new();
+                if n<=3 {
+                    for (k,v) in [("",vec![]),("index.html",b"hello".to_vec()),("é",vec![0,255,4])].into_iter().take(n) {
+                        files.insert(k.to_string(),v);
+                    }
+                } else {
+                    files.insert(String::new(),(0..n).map(|n|n as u8).collect());
+                }
+                let bytes=canonical_artifact_bytes(&files);
+                assert_eq!(hex(&bytes),args[2]);
+                assert_eq!(canonical_artifact_digest(&files),args[3]);
+                assert_eq!(sha256_hex(&bytes),args[3]);
+            }
+            _ => continue,
+        }
+        count+=1;
+    }
+    println!("{count}");
+}

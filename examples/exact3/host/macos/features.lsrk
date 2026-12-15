@@ -56,8 +56,8 @@ pub fn mac_segment_role(bits, field: u32, literal: bool, value, group, item: Sli
 	return 0
 
 @export_abi
-pub fn mac_has_prop(ids: Slice[u32], wanted: u32) -> bool:
+pub fn mac_has_prop(bindings: Slice[u32], prop, wanted: u32) -> bool:
 	facets no_gc, fuel
-	for i in 0..<ids.len:
-		if ids[i]==wanted: return true
+	for i in 0..<bindings.len/5:
+		if bindings[i*5]==prop and bindings[i*5+1]==wanted: return true
 	return false

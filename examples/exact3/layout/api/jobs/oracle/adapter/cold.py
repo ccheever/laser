@@ -61,7 +61,7 @@ def install(s):
 """.replace("STATES",states))
     s=s.replace("self.probe_builtin(solver, slot)","self.probe_builtin(solver,Work::pool_slot(solver).unwrap())")
     s=s.replace("self.builtin[slot] = if ok { 2 } else { 1 };","jobs_k::ffi::la_jobs_probe(solver as u32,ok,false,self.builtin).unwrap();")
-    s=s.replace("self.pool[slot].len() < MAX_POOLED_FRAMES", "jobs_k::ffi::la_jobs_can_pool(solver as u32,crate::job::job_count(self.pool[slot].len())).unwrap()")
+    s=s.replace("self.pool[slot].len() < MAX_POOLED_FRAMES", "jobs_k::ffi::la_jobs_can_pool(solver as u32,u32::try_from(self.pool[slot].len()).unwrap()).unwrap()")
     s=span(s,"        if ctx.provisional.is_some()", "        let saved_prev", """
         let mut a=0;
         let mut reply=ctx.provisional.is_some();
@@ -90,7 +90,7 @@ def install(s):
     s=span(s,"                if !self.tree.contains(cnode)", "                let cs = self.tree.style(cnode);", """
                 let present=self.tree.contains(cnode);
                 let same=present && !cprov.is_some() && cspace!=SpaceId::default() && self.tree.epoch(cnode)==cepoch;
-                match jobs_k::ffi::la_jobs_dirty(present,cprov.is_some(),cspace!=SpaceId::default(),same,has_children,seed_caches,crate::job::job_count(dirty_prev.len())).unwrap(){
+                match jobs_k::ffi::la_jobs_dirty(present,cprov.is_some(),cspace!=SpaceId::default(),same,has_children,seed_caches,u32::try_from(dirty_prev.len()).unwrap()).unwrap(){
                     0=>continue,
                     1=>{dirty_prev.push((cnode,cid));stack.push(cid);continue},
                     2=>{stack.push(cid);continue},
@@ -111,4 +111,11 @@ def install(s):
     s=s.replace("let prev_root = if is_tx_grid_box {","let prev=jobs_k::ffi::la_jobs_root_prev(mode,self.state.txn.active,self.state.any_patched_descendant).unwrap(); let prev_root = if prev==2 {")
     s=s.replace("} else if !self.state.txn.active && !self.state.any_patched_descendant {","} else if prev==1 {")
     s=s.replace("s == prev_space && e != prev_epoch","jobs_k::ffi::la_jobs_warm(mode,s==prev_space,e==prev_epoch).unwrap()")
+    # The reused-frame and newly acquired-frame branches both consult
+    # the same completion rule as nested cold attempts.
+    guard="None if !transient && can_memo_decline(&q.kind)"
+    assert s.count(guard)==2
+    s=s.replace(guard,"None if jobs_k::ffi::la_jobs_complete(false,false,transient,can_memo_decline(&q.kind)).unwrap()")
+    s=s.replace("if budget.remaining > 1 {\n                    w.cold_declined.insert(top.node);",
+                "if jobs_k::ffi::la_jobs_root_ready(true,budget.remaining).unwrap() {\n                    w.cold_declined.insert(top.node);")
     return s

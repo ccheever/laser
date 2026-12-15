@@ -75,10 +75,10 @@ fn main() {
             a::viewport_reads::Reads::default().reads(k)
         });
     }
-    for (x, y) in [(65536, 65536), (u32::MAX, 2)] {
+    for (x, y) in [(65536, 65536), (u32::MAX, 2), (65537, 4294901761)] {
         refused(
             &mut viewport,
-            LIMIT | 3,
+            LIMIT | 10,
             facts::grid(0., 0., x, y, 0.),
             || a::viewport::even_segments(0., 0., x, y, 0.),
         );

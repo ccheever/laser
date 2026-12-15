@@ -1,94 +1,110 @@
 # Local server audit response
 
-The review of 74a884c05 found no differing answers. It refuted the
-integration evidence for ffi.rs. The changes below leave the K algorithms
-and all original Rust test files unchanged.
+The review of 7ed7c602a found two gaps in the checks. Both reproduced
+on copies of the adapter or K source. The reviewed implementation
+already matched Rust on the reported inputs. The K logic, integration
+adapter and original Rust tests are unchanged in this response.
 
-## F1. A Rust port lookup passed the JNI integration check
+## F1. Calling K while discarding its answers
 
-The earlier check pooled binding names across a test. Other JNI calls
-could therefore supply all the expected names. Counting any K call in
-the lookup would also miss this substitution. The Rust session accessor
-calls ls_lookup even when Rust handles the JNI decisions.
+`./check.sh integrate` and the full check now run
+[26 isolated result changes](oracle/controls.py) across 15 bindings.
+The inventory includes every export from ffi.lsrk and wake.lsrk, every
+binding called directly by those adapters, and ls_lookup through the
+session accessor. Changing that set without updating the controls fails
+integration.
 
-[The harness](oracle/entries.py) now inserts a scope into every exported
-function of the disposable FFI overlay. A [thread-local stack](oracle/entry_trace.rs)
-keeps concurrent callers separate and attributes a nested C call to
-both the C entry and its JNI caller. A call is recorded only after the
-generated binding checks the K return status. On return, including an
-early return, each invocation produces its own ordered trace.
+For each of seven tests the disposable control binary first has to pass
+and report a completed call to the target. A fresh process then changes
+one result after K returns. The selected fault must fire and that exact
+test must fail with Rust's test failure status. A build error, signal,
+timeout or absent call fails the check. A passing test on a changed
+answer counts as an ignored result. [Evidence](evidence.json) maps each
+fault to its test under `rung3.wrong_answers_refused`.
 
-The check requires all four C exports and all five JNI exports. It checks
-the operation passed to ls_ffi and the required calls for each invocation
-before aggregating counts. Both the live and unknown listener cases must
-record ls_id_ok, ls_ffi operation 2, ls_guard, ls_lookup, ls_status and
-ls_jni in order. The counts by trace are in
-[evidence.json](evidence.json) under
-`rung3.exact-pkg-local-server.entries`.
+| Audit substitution | Results changed individually | Check |
+|---|---|---|
+| A2. Compute the JNI listener port and status in Rust | ls_id_ok, ls_ffi operation 2, ls_lookup, ls_status, ls_jni during the lookup | Original JNI primitives test. A bind or close in the same test cannot trigger a lookup fault. |
+| A3. Build the C record and status in Rust | ls_publish status, id, port and family separately, plus ls_family after insertion | Original C bind, close and destroy test |
+| A4. Set up the Unix pair in Rust | ls_backend on Unix, ls_pair transition to nonblocking mode | Inspect the listener's O_NONBLOCK flag after the real pair operation |
 
-Two checks cover A1.
+I applied A2, A3 and A4 together in a scratch checkout. The 40 local
+and eight dependent tests still passed, as did the invocation checks.
+Integration then exited 1 with `wrong K answers ignored`. It named four
+port results, five publication results and both Unix results. The
+replacement still used the session accessor's ls_lookup answer.
 
-* In a separate copy I replaced nativeListenerPort with the Rust
-  null-handle, signed-id conversion, session lookup and port/status logic.
-  The original JNI test passed. `./check.sh integrate` exited 1 with
-  `AssertionError: nativeListenerPort` and only ls_lookup in its trace.
-* Both `./check.sh integrate` and the full check repeat that substitution
-  in scratch. The original test must return correct answers, then the
-  same trace validator must reject nativeListenerPort specifically.
-  See `rung3.rust_only_port_refused`. The five existing wrong-answer
-  binding faults must still fail their named Rust tests.
+The remaining controls exercise id and status on close, JNI bind, C
+bind, close and destroy dispatch, poisoned lock recovery, peer matching,
+signal, poll priority, the three wake arguments and fallback error text.
+The [lock test](oracle/ffi_controls.rs) uses a poisoned result directly
+so a bad recovery command can fail safely inside a Rust test. The
+[wake tests](oracle/wake_controls.rs) observe the port and timeout
+passed to the OS, inspect a received byte and allow only one blocking
+accept on the private rendezvous. The actual fallback body is compiled
+under a second name on Unix. These four supplemental cases are excluded
+from original suite counts. They give no live Windows or unsupported OS
+coverage. Each control checks a particular use of a result. Other call
+sites and branches can still have gaps.
 
-The wake caveat concerned three operations sharing ls_wake_arg. The
-harness now checks the actual operation numbers separately for poll
-timeout, signal byte and TCP port. The counts are in `wake_arguments`.
-Windows and unsupported host branches still have K replay only.
+### Earlier F1. Skipping K
 
-## F2. Mutation coverage and compiler identity
+The [per-invocation trace](oracle/entries.py) still checks the ordered
+calls of each C and JNI export, including nested calls and early returns.
+The A1 substitution returns the right port in Rust. Its original JNI
+test must pass, then the trace validator must reject the lookup that
+recorded only ls_lookup. The five earlier binding bypasses must also
+fail their five named tests. These checks run before the new controls.
 
-The reviewer did not run the lane's mutation campaign. The review's
-eight independent K faults were all refused. The lane reruns kmutate on
-every local implementation file. [The report](oracle/mutations.tsv)
-lists the exact edits and outcomes. The sampling budget is 40 each for
-wake and FFI and up to five for every other file. This is a sample.
+## F2. A colon accepted as a port digit
 
-The audit machine and lane had different executable hashes for the same
-update 4 commit. The lane measured 1f6ab31c… and the reviewer reported
-9e21113d…. The check prints the actual commit, binary SHA-256 and Lean
-counts, and saves them in evidence.json. Split collection now checks
-the executable digest in addition to the pin, test program and driver.
-A compiler update during the response required a fresh run.
+I added Rust answers for `localhost::` at port 10, `127.0.0.1:8:` at 90
+and `[::1]:1:` at 20. Rust rejects all three. Adjacent valid cases end
+in 9 and include a leading zero. The scratch M2 edit in authority.lsrk
+changed `c>57` to `c>58`. Replay then failed tests 252, 253 and 254
+on all three arms. The full check repeats the edit and requires a
+failure for each malformed spelling.
 
-## Results from the fresh archive
+The [generator](oracle/generate.rs) now also checks a trailing colon
+against the port computed by treating it as ten. This adds 142,858
+comparisons inside the original million iterations. It exercises each
+host spelling and decimal prefixes from 0 through 6552 without relying
+on accidental equality with an unrelated random port. In a separate
+probe I compiled this loop and the original Rust host predicate against
+each library. The unchanged library passed. M2 failed on the first
+generated case, `localhost:0:` at 10, returning true where Rust returned
+false.
 
-The full check passed on compiler 91ed8193 with rustc 1.100.1 (20ddd0171 2026-11-25).
-The executable SHA-256 was
-`c82d963c08cb60c75dfc8cb48b6f075ed29131ace46637c71ca8e2573a26e438`.
-The check recorded 34 C invocations and 11 JNI invocations, including
-nested calls. Both observed port lookups completed the six required
-decisions. The Rust substitution recorded only ls_lookup. In a separate
-check of the captured log, removing one invocation’s events per export
-and dropping each wake operation individually triggered all 12 expected
-failures.
+## Update 6 verification
 
-All 132 sampled faults across 13 K files were rejected. None timed out.
-All 308 replay cases passed on the three native arms and Wasm. The
-seeded comparison completed one million iterations. The original suites
-passed 40 local and eight dependent tests, plus the Swift test run
-separately. All 124 archived crate files remained unchanged. The
-repository-wide npm gate exceeded its 60-second budget. Running its
-four checks separately succeeded.
+I used `./check.sh scan` on the lane and `./check.sh collect` on a
+clean archive of a1acff23f with the same target. Collection verified the scan
+inputs and compiler identity. It repeated the build, Rust harvest,
+comparison, replay, integration and negative controls. All 127 archived
+crate files kept their original hashes. The separate `./check.sh build`
+without a Rust tree produced the same joined K source.
 
-## Environment and remaining scope
+* The compiler pin was `335a4d4504eec71fe52b2eec6c4cfcbad0c7b039`.
+  The executable SHA-256 was
+  `e9f79d2493c8f9fe6ecff1545f2255cadd1cbaeaf888cc0112f23058d095e706`.
+  The build approved 446 Lean sites and kept 390 checks. The runner
+  records the measured executable digest because builds at one pin can
+  differ. Poll-loop counts also vary with scheduling.
+* All 291 Rust vectors and 23 private tests passed on O3, ASan/UBSan,
+  Pilot and Wasm. The generator completed one million iterations and a
+  separate 20,000-pair query. Inverting port equality failed 51 cases.
+* [Per-file sampling](oracle/mutations.tsv) rejected all 132 edits to 13
+  local files, including 40 each in FFI and wake, with no timeouts.
+* [Original tests](oracle/cases.tsv) passed 40 local cases with K calls
+  in 35, eight auth-session cases with calls in three, and the separately
+  invoked Swift case. There were 34 C and 11 JNI invocations. Dropping
+  one invocation trace for each export or dropping each of the three
+  wake argument codes triggered all 12 expected trace failures.
 
-The reviewer's native link error did not reproduce on the lane machine.
-The runner uses tools from the environment and supplies closed stdin to
-compiler commands. No SDK or tool installation path is embedded.
-`./check.sh build` works without a Rust tree. Use `./check.sh` for a
-fresh checkout. `./check.sh collect` requires a completed
-`./check.sh scan` in the same target.
-
-[Coverage](coverage.csv) leaves callback.rs, lib.rs and server.rs partial.
-Rust still supplies serialization, typed JSON and schema projections,
-and calls on the borrowed live door. The u32 workspace limit remains.
-The lane run covers macOS arm64. The coordinator owns independent
-verification and any rung 4 assignment.
+[Coverage](coverage.csv) restores ffi.rs and wake.rs under the host
+effect rule after the negative checks. Rust retains pointers, locks and
+OS effects. The typed serde, schema, JSON and borrowed door work keeps
+callback.rs, lib.rs and server.rs partial. Update 6 accepts a function
+parameter on a private K helper. An exported callback parameter still
+fails with LSR0105. The u32 workspace limit remains. Only macOS arm64
+ran here. Independent verification belongs to the coordinator.

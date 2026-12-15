@@ -34,6 +34,9 @@ record WbRd:
 	x: u64
 	y: u64
 	wide: bool
+	// Start of the wasmparser buffer this window reads from; one error
+	// (invalid result arity) is reported relative to it.
+	base: u32
 
 // One decoded operator: op names it (see decode.lsrk), pos is its offset
 // and a, b and c hold its immediates.

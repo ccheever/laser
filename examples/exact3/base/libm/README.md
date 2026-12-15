@@ -110,7 +110,7 @@ Run from this directory with the coordinator environment sourced.
 Set RUST_TREE to the Exact3 checkout or let it default to EXACT3_BASE.
 LASER, LASER_LEAN_CHECK, K_PIN (or LASER_PIN), EXACT3_PIN and
 RUSTUP_TOOLCHAIN identify the tools and reference. [The recorded run](evidence.json)
-used `2f0700f0c59dbe568fb89bcc0548a577065dcede`
+used `91ed8193ec878057442a32463ff2c33e4a7b57be`
 and `rustc 1.100.1 (20ddd0171 2026-11-25)`. Set
 CARGO_TARGET_DIR and LASER_CACHE_DIR for persistent caches. Otherwise
 the runner uses temporary storage. Python 3.9+, Clang with sanitizers,
@@ -137,8 +137,21 @@ exact-game-math. The latter also runs its normally ignored exhaustive
 binary32 square-root test in release mode. Its comparison allows any
 pair of NaNs. The default check independently compares all 2^32 inputs
 to libm::sqrtf on optimized native K under the same NaN-class rule.
-It requires the adapter to pass the same number of unit tests as
-the local harvest, including platform-specific cases.
+It compares the adapter's unit and doctest counts with the local
+harvest, including platform-specific cases. It also runs both
+dependents with their original Rust math to check the local counts.
+
+The integration stage then checks that each public result comes from
+K. It links the adapter against a temporary K library that returns
+distinct finite values for each entry and each component of sincos.
+The routing tests must observe these values on all public inputs.
+Restoring the original Rust bodies in a separate build must produce
+a named result mismatch in every routing test. These controls are
+separate from the comparisons against unmodified Rust answers.
+
+Cargo metadata and Laser verification return JSON. Their stderr goes
+to `diagnostics.log` in the scratch directory printed by the runner,
+so lock messages cannot corrupt the JSON or the volume logs.
 
 The benchmark reports nine rotating Rust/K/Rust samples on 262,144
 hypot calls. The full command runs both preceding commands, 65,536 random
@@ -155,7 +168,7 @@ ranges or functions use the following forms.
 The last command continues the full set from index 65,536. It is a
 multi-day run. Only the first 65,536 random cases per function were
 measured on Pilot in addition to the default suite. Each shard uses
-128 inputs per test to stay within Pilot's fuel limit. The two native
+128 inputs per test to stay within Pilot's default fuel budget. The two native
 builds and Wasm check the same longer stream against Rust. The driver
 sends three input words and the result to Wasm in bounded batches.
 Each run starts SplitMix64 at 0x12480016. Three quarters of samples
@@ -164,9 +177,13 @@ comparison stops the run. All non-NaNs require exact agreement.
 
 ## Mutation checks
 
-The default command replays the six previously missed audit edits
+The default command replays seven previously missed audit edits
 in [audit.tsv](oracle/audit.tsv), as well as one mutation per public
-entry. Guards whose branches can round to the same word have separate
+entry. In particular, the 49/50-bit range reduction cutoff is tested
+on adjacent words. Raising that threshold must fail the sin, cos, tan
+and sincos tests independently.
+
+Guards whose branches can round to the same word have separate
 tests. A test-only copy of the function tags which branch it reached
 on a real input, using the original arithmetic and predicate. Earlier
 returns bypass the tags. Separate tests inspect the initial cube-root
@@ -190,11 +207,13 @@ python3 oracle/recheck.py
 
 Each kmutate invocation reports its own survivors. The second command
 reapplies the originally accepted edits that now have tests, plus
-six changes to intermediate values and decisions. These include the
+six changes to intermediate values and decisions and all eight edits
+from the [second review](oracle/round2.tsv). These include the
 coefficient and seed changes that can disappear under final rounding.
 Equivalent cases are in [mutation-survivors.tsv](mutation-survivors.tsv).
-[guards.tsv](oracle/guards.tsv), [recheck.tsv](oracle/recheck.tsv) and
-[intermediates.tsv](oracle/intermediates.tsv) refer to K source lines.
+The second review table, [guards.tsv](oracle/guards.tsv),
+[recheck.tsv](oracle/recheck.tsv) and [intermediates.tsv](oracle/intermediates.tsv)
+refer to K source lines.
 Update them alongside edits that move those lines.
 
 ## Platform comparison
@@ -225,9 +244,9 @@ both cases. Both pairs are in the default replay.
 
 | Source | Lines |
 |---|---:|
-| Rust oracle and boundary generation | 640 |
-| Python runner, replay, mutations and volume validation | 703 |
-| Python adapter and test overlay | 183 |
+| Rust oracle and boundary generation | 649 |
+| Python runner, replay, mutations and volume validation | 725 |
+| Python adapter and test overlay | 261 |
 | JavaScript Wasm drivers | 37 |
 | Private K tests | 68 |
 | Shell entry | 23 |

@@ -1,7 +1,7 @@
 use crate::k;
 use exact_game_core::data::refusal::{Argument, Refusal};
 pub const RECEIPT: usize = GA_RECEIPT;
-#[derive(Clone, Copy, Debug, Eq)]
+#[derive(Clone, Copy, Eq)]
 pub struct Refused {
     words: [u64; 10],
     text: &'static str,
@@ -124,4 +124,24 @@ pub(crate) fn listener_on_instance() -> Refused {
 }
 pub(crate) fn two_listeners(a: u32, b: u32, c: u32, d: u32) -> Refused {
     made(481, &[a as _, b as _, c as _, d as _], "")
+}
+
+impl std::fmt::Debug for Refused {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let (code, args, why, nested, text) = self.parts();
+        let address = <Self as std::fmt::Display>::fmt as *const () as usize;
+        let mut bytes = [0; 2048];
+        let n = k::ga_debug(
+            code,
+            args,
+            why,
+            nested,
+            text.as_bytes(),
+            address as u64,
+            f.alternate(),
+            &mut bytes,
+        )
+        .unwrap();
+        f.write_str(std::str::from_utf8(&bytes[..n as usize]).unwrap())
+    }
 }

@@ -1,0 +1,120 @@
+// Index only requested names. Comparing decoded scalars is equivalent
+// to Rust's lossy map conversion, without allocating an expanded map.
+record AtOrderingEntry:
+	start: u32
+	end: u32
+	next: u32
+	live: bool
+	address: u64
+
+fn at_ordering_hash(s: Slice[u8], start, end: u32) -> u32:
+	facets fuel
+	var h: u32=2166136261
+	var i=start
+	while i<end:
+		let c=at_ordering_scalar(s: s.take(end), pos: i)
+		h=(h^as_u32(c))*%16777619
+		i=as_u32(c>>32)
+	return h
+
+fn at_ordering_equal(a, b: Slice[u8]) -> bool:
+	facets fuel
+	var i: u32=0
+	var j: u32=0
+	while i<a.len and j<b.len:
+		let x=at_ordering_scalar(s: a, pos: i)
+		let y=at_ordering_scalar(s: b, pos: j)
+		if as_u32(x)!=as_u32(y): return false
+		i=as_u32(x>>32)
+		j=as_u32(y>>32)
+	return i==a.len and j==b.len
+
+fn at_ordering_hex(s: Slice[u8], edit addr: u64) -> bool:
+	if s.len<3 or not s.eq_at(0,b"0x"): return false
+	var first: u32=2
+	if s[2]==43: first=3
+	if first==s.len: return false
+	for i in first..<s.len:
+		let c=as_u64(s[i])
+		var digit: u64=0
+		if c>=48 and c<=57: digit=c-48
+		else if c>=65 and c<=70: digit=c-55
+		else if c>=97 and c<=102: digit=c-87
+		else: return false
+		if addr>0x0fffffffffffffff: return false
+		addr=(addr<<4)|digit
+	return true
+
+fn at_ordering_live(line, names: Slice[u8], heads: Arena[u32], edit rows: Arena[AtOrderingEntry]) -> unit:
+	facets fuel
+	let a=at_ordering_until(s: line, pos: 0, delim: 9)
+	if a==line.len: return
+	let b=at_ordering_until(s: line, pos: a+1, delim: 9)
+	if b==line.len: return
+	let end=at_ordering_until(s: line, pos: b+1, delim: 9)
+	let bracket=at_ordering_until(s: line.take(end), pos: b+1, delim: 93)
+	if bracket==end: return
+	let field=at_ordering_trim(s: line, lo: 0, hi: a)
+	var addr: u64=0
+	if not at_ordering_hex(s: line.take(field.end).tail(field.start), edit addr:): return
+	let sym=at_ordering_trim(s: line, lo: bracket+1, hi: end)
+	let bucket=at_ordering_hash(s: line, start: sym.start, end: sym.end)%heads.len
+	var link=heads.at(bucket)
+	while link!=0:
+		let slot=link-1
+		var row=rows.at(slot)
+		if not row.live and at_ordering_equal(a: line.take(sym.end).tail(sym.start), b: names.take(row.end).tail(row.start)):
+			row.live=true
+			row.address=addr
+			rows[slot]=row
+		link=row.next
+	return
+
+// detail holds the first failed index and, on inversion, current
+// and preceding addresses. A short or corrupt projection is status 3.
+@export_abi
+pub fn at_verify_link_map_order(data, names: Slice[u8], spans: Slice[u32], edit detail: Slice[u64]) -> u32:
+	facets fuel
+	if spans.len%2!=0 or detail.len<3: return 3
+	let n=spans.len/2
+	if n==0: return 0
+	var heads: Arena[u32]=arena_new(0)
+	var rows: Arena[AtOrderingEntry]=arena_new(0)
+	for i in 0..<n:
+		if not heads.push(0): return 4
+	for i in 0..<n:
+		let start=spans[i*2]
+		let size=spans[i*2+1]
+		if start>names.len or size>names.len-start: return 3
+		let end=start+size
+		if base_validate(names.take(end).tail(start))!=as_u64(size): return 3
+		let bucket=at_ordering_hash(s: names, start:, end:)%n
+		let next=heads.at(bucket)
+		if not rows.push(AtOrderingEntry(start:, end:, next:, live: false, address: 0)): return 4
+		heads[bucket]=i+1
+	var pos: u32=0
+	var live=false
+	while pos<data.len:
+		let last=at_ordering_until(s: data, pos:, delim: 10)
+		var end=last
+		if last<data.len and end>pos and data[end-1]==13: end-=1
+		let line=data.take(end).tail(pos)
+		if line.len>=2 and line.eq_at(0,b"# "):
+			live=line.len==10 and line.eq_at(2,b"Symbols:")
+		else if live and line.len!=0 and line[0]!=35:
+			at_ordering_live(line:, names:, heads:, edit rows:)
+		if last==data.len: break
+		pos=last+1
+	var prev: u64=0
+	for i in 0..<n:
+		let row=rows.at(i)
+		if not row.live:
+			detail[0]=as_u64(i)
+			return 1
+		if row.address<prev:
+			detail[0]=as_u64(i)
+			detail[1]=row.address
+			detail[2]=prev
+			return 2
+		prev=row.address
+	return 0

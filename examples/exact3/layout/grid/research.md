@@ -1767,3 +1767,157 @@ without a Rust source directory approved 3,859 sites and retained
 2,114 checks. Shared API declarations still match upstream. The
 [layout dependency experiment](#dependency-experiment) concerns
 the separate pinned layout implementation.
+
+[observed] The [comparison rerun](oracle/baselines/merge-74a884c05/README.md)
+covers all 30 workloads and 442 pairs. The ten joined medians ranged
+from +162.97% to +905.84%. The 16-child solver took 267.33% longer
+at the median, with ranks 4 and 12 at +263.58% and +280.58%.
+The named template section improved by 28.46%. Its dependent block
+edit remained inconclusive. All ten binding count profiles matched
+the preceding measurements. The 180 additional pairs before the file
+refresh have matching checksums and iteration counts. The data do
+not support adoption.
+
+## Compiler update 5 on 91ed8193
+
+[observed] The deployed compiler changed during the first comparison
+at e195c7c2d. The ordinary matrix recorded 91ed8193 after the earlier
+build had used 9d7587d8. I stopped both jobs and discarded that set.
+The repeat started in two clean archives with the new compiler and
+Lean checker. The audit now checks the active revisions, including
+the separately recorded handoffs, ordinary matrix, mixed lanes,
+stress tests and placement fixtures. It refused the stale compiler
+revision and an altered Rust revision, then caught all 19 altered
+fields across seven separate files in scratch. The matched snapshots
+passed the same comparison.
+
+[observed] The unchanged production join went from 3,859 to 3,861
+Lean approvals. Runtime checks fell from 2,114 to 2,112. Both counts
+cover 5,973 sites. The [import test](oracle/groups.py) still passes
+all 30 records. Imported edited arguments, nested and boolean fields,
+and a generated owner importing a record still fail. These errors
+keep the join in [the plan](PLAN.md).
+
+[observed] A native owner now accepts both read and edit Slice[i64].
+Its Rust binding returned six signed values including both extremes,
+left the second output word alone and refused a call after destruction.
+Both empty slice cases and reuse after recreation passed. The private
+waterfall picker takes signed depths already. The job protocol carries
+mixed fields. An initialized Arena[i64] prefix still lacks as_slice,
+so the bounded copy remains. The lane's BLOCKERS.md has the examples.
+
+[observed] I reran the [30 workloads](oracle/baselines/compiler-91ed8193/README.md)
+and checked 442 pairs. All 420 alternating pairs kept the preceding
+checksums, iteration counts and order. The ten binding profiles matched
+byte for byte. For the 16-child solve, K took 337.60% longer at the
+median. Ranks 4 and 12 were +249.69% and +481.80%. Median process
+peaks were 3,817,472 bytes for Rust and 4,161,536 for K. All ten
+integrated medians favored Rust, from +146.24% to +1,162.87%.
+
+[observed] The isolated template lookup took 29.79% less time at
+the median. The dependent block edit, track carry and axis sizing
+intervals all cross zero. The second Rust measurement for track carry
+shifted by −38.75% at the median. Host load and fixed order in sizing
+make small effects hard to resolve.
+
+[inferred] Changes between these two runs cannot isolate the cost of
+the compiler update. The matching call counts offer no evidence that
+the overlay performs less work at its boundary. Keep shipping Rust.
+
+## Placement audit merged in 513a16a27
+
+[observed] The new [placement handoff](place/AUDIT-RESPONSE.md)
+removes an unreachable extent check. After the checked addition the
+difference between high and low cannot be smaller than the signed
+minimum. The new equality test distinguishes a reachable refusal at
+that minimum. I stopped the first full Update 5 suite when this
+source landed and restarted from 5643e3ad4. The new join has 5,972
+sites, with 3,860 approved and 2,112 checked at runtime. The frozen
+records are unchanged.
+
+[observed] The [macOS run](oracle/placement-macos/evidence.json) and
+[Linux run](place/evidence.json) passed 578 placement cases on each
+of the three builds and on Wasm. Each host used the WebAssembly
+linker bundled with Rust. The K-only presence control can reject
+an edit that the Rust boundary cannot observe. The other controls
+exercise a private negative minimum, an insertion at the limit and
+the reachable signed equality. The adapter rejected the original 24
+skipped calls plus omitted retirement and release.
+
+[observed] The [separate cancellation comparison](oracle/placement-macos/retirement.json)
+matched all 2,924 prefixes across 18 schedules. Both hosts agreed on
+the queue lengths and refusals. I checked each missing release batch,
+the four boundary controls and the totals against the combined
+snapshots. The aggregate audit refused a missing schedule list,
+the earlier 440-stop total, one omitted release control, four extent
+cases in place of five, and an empty set of boundary controls.
+
+[observed] Only the 40 lines.lsrk entries of the placement sample
+changed in the lead table. Five now need explanations. The separate
+neighbor tests agreed byte for byte with the [Linux result](place/oracle/stock/linux/neighbors.json)
+for all ten placement edits in the group's own sample. Those checks
+are supporting evidence. The aggregate sample still contains 1,116
+edits, with 1,081 refused and 35 explained survivors.
+
+[observed] I reran the [442 timing pairs](oracle/baselines/merge-513a16a27/README.md),
+the binding profiles and the full differential matrices. The order,
+iterations and checksums on all 420 alternating pairs and the binding
+call counts matched the preceding comparison. Placement took 65.07%
+longer than Rust at the median. The integrated 16-child solve took
+250.54% longer, with ranks 4 and 12 at +227.92% and +263.28%. Median
+peak resident memory was 3,817,472 bytes for Rust and 4,259,840 for K.
+All ten integrated medians favored Rust, from +156.31% to +965.42%.
+
+[inferred] The two shared-host comparisons cannot assign a speedup
+to removal of the dead guard. The isolated template lookup remains
+faster and the dependent block edit remains unresolved. The integrated
+regressions rule out adoption.
+
+## Geometry and sizing after 7ed7c602a
+
+[observed] The lead and the geometry lane had both published
+geometry/evidence.json. I accepted the integration copy. Group
+commands now run in scratch with their sibling imports. The lead keeps
+the current [geometry run](oracle/geometry-run.json) and [mixed lane
+result](oracle/mixed.json) under oracle. The audit checks the active
+pins separately from the historical group publications. The merged
+geometry vectors include optimized point coordinates and checked
+subtraction cases. The fresh replay covered 10,384 helper comparisons
+and 46,454 full calls.
+
+[observed] Sizing now passes a signed line through an output slice
+and returns its presence separately. The 87 public edge examples
+matched Rust in each build mode. All ten required K calls and the
+finalizer had negative controls. I tested a copy of the owner with
+the assignment to the failure flag inverted at line 86. The clean
+owner refused the retry. The altered one accepted it, failing the
+assertion in refusal.rs at line 24. Seven other initial survivors
+match the fixed tests by source position and replacement. The
+[sample](sizing/oracle/kmutate.tsv) retains the ten initial survivors
+and the [follow-up](oracle/provider-mutation-sample.tsv) identifies
+the two equivalent edits.
+
+[observed] The deployed compiler changed during the combined run.
+I discarded that run. With 335a4d45 the setter, boolean and nested
+record examples in BLOCKERS.md passed on all three test targets.
+The State owner built with an imported record declaration. The signed
+arena loan still failed with LSR0107. The depth picker retains its
+bounded copy. Executable owner helpers still share one entry file.
+The section needs no new language change for the merged interface.
+
+[observed] The [updated comparison](oracle/baselines/merge-7ed7c602a/README.md)
+used the same Rust source, checksums and iteration counts as the
+previous integrated run. All ten binding profiles were unchanged.
+The 16-child solve crossed the generated interface 141,056 times
+over 128 solves. Its median time increased by 693.53% relative to
+shipping Rust, with ranks 4 and 12 at +260.21% and +2,866.87%.
+Peak process RSS at the median was 3,784,704 bytes for Rust and
+4,128,768 for the overlay. The sizing median was +82.61% over
+eleven pairs with ranks 3 and 9 at −34.24% and +115.13%.
+
+[inferred] The shared machine and concurrent checks make the size
+of the slowdown uncertain. Changes in elapsed time across compiler
+versions cannot be attributed to the sizing edits. Rust led all ten
+integrated medians. Keep shipping Rust. An integrated optimization
+pass should measure the cost of batching calls at the same credit
+boundaries and repeat the ownership and cancellation checks.

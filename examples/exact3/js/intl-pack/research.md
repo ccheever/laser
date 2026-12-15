@@ -8,33 +8,33 @@ Base snapshot 006 supplies text validation, byte formatting and case-insensitive
 
 ## Evidence and misses
 
-The 96 native comparisons include alternate calendar spellings, exact errors, empty filters and seeded locale combinations. Six complete outputs compare byte for byte on Wasm. They cover default base and collation (1,130,126 and 1,101,791 bytes), selected records (65,331 and 219,543 bytes) and empty filters (60,598 and 219,543 bytes). The small two-marker directory allows Pilot to test serialization within its instruction and allocation limits. Postcard tests exercise payloads of 127, 128 and 129 bytes. Other small fixtures cover equal records in distinct slots, wraparound on collision, both heap children, marker checksums and the filter exemption. Four private ABI cases exercise exact and short output, scratch lengths, fallback parents, transformed identifiers, subdivision selection and error output. Exhaustion of host process memory is untested.
+The 148 native comparisons include alternate calendar spellings, exact errors, empty filters and seeded locale combinations. Six complete outputs compare byte for byte on Wasm. They cover default base and collation (1,130,126 and 1,101,791 bytes), selected records (65,331 and 219,543 bytes) and empty filters (60,598 and 219,543 bytes). The small two-marker directory allows Pilot to test serialization within its instruction and allocation limits. Postcard tests exercise payloads of 127, 128 and 129 bytes. Other small fixtures cover equal records in distinct slots, wraparound on collision, both heap children, marker checksums and the filter exemption. Three private ABI cases exercise exact and short output, scratch lengths, fallback parents, transformed identifiers, subdivision selection and error output. Exhaustion of host process memory is untested.
 
-The first replay accepted en_US. The parser now rejects underscores. A duplicate-variant mutation initially passed 32 tests because it rejected every variant at the first one. Added successful variant and transform examples and a missing transformed field value. A calendar boundary mutation survived the first four full Wasm fixtures because all allowed Gregorian data. The empty filters now distinguish it. The subdivision flag mutation motivated a test separating a calendar value from a subdivision value. A final truncated integer now tests writer failure at the end of a payload. See mutation-survivors.tsv for equivalent cases.
+The first replay accepted en_US. The parser rejects an underscore in the language. In an other extension a different rule applies. A malformed part of two to eight bytes is consumed and skipped if the extension has a valid part. The 26 new tag fixtures cover that rule and its limits. A duplicate-variant mutation initially passed 32 tests because it rejected every variant at the first one. Added successful variant and transform examples and a missing transformed field value. A calendar boundary mutation survived the first four full Wasm fixtures because all allowed Gregorian data. The empty filters now distinguish it. The subdivision flag mutation motivated a test separating a calendar value from a subdivision value. A final truncated integer now tests writer failure at the end of a payload. See mutation-survivors.tsv for equivalent cases.
 
 ## Generated comparisons and runtime checks
 
-The generated oracle compares a million grammar-composed locale tags and calendar masks. Each input reaches both public pack functions. Most individual calls add a failing suffix to exercise which locale error wins. The generator serializes every accepted tag in successful batches as well as a sample of single successful filters. For each success both catalogues must match byte for byte. The independent entry example calls both pack functions and requires a distinct missing K build for each bypass. The trace must also change after altering one output byte for each function while retaining the real K call. The two-marker and one-record fixtures in the entry mutation replay check the exact workspace for both catalogues independently. Sharing the maximum output allowance in the full replay alone could hide a size error.
+The generated oracle compares two million grammar-composed locale tags and calendar masks. Each input reaches both public pack functions. Most individual calls add a failing suffix to exercise which locale error wins. The generator serializes every accepted tag in successful batches as well as a sample of single successful filters. For each success both catalogues must match byte for byte. The independent entry example uses three filters and calls both pack functions and requires a distinct missing K build for each bypass. The trace must also change after altering one output byte for each function while retaining the real K call. The two-marker and one-record fixtures in the entry mutation replay check the exact workspace for both catalogues independently. Sharing the maximum output allowance in the full replay alone could hide a size error.
 
-## Update 4 results
+The new extension grammar contributed 117,444 accepted tags. A total of 801,946 parsed successfully. Both pack functions agreed with the pinned Rust on 2,000,784 decisions apiece, including 1,328 successful outputs each. Seven new K cases had failed before correcting the parser. The six-file mutation run sampled 153 edits and rejected 148. The five equivalent changes are listed individually. The ordinary final-part examples could not detect advancing the cursor to one past the input length when the invalid part was last. A supplementary check requires every advance past a delimiter to consume an actual hyphen. This protects the u32 upper boundary without allocating a 4 GiB test tag.
 
-Compiler 9d7587d8 and rustc 1.100.1 (20ddd0171 2026-11-25) on Linux x86-64. The 59 main tests and 4 additional ABI cases passed on native O3, ASan/UBSan, Pilot and Wasm. Native64 and Wasm32 each have 554 approved sites and 547 residual checks. The native residuals include 308 arithmetic overflow checks, 182 index checks and 57 slice, call or divisor checks. These remain runtime obligations. Both the crate and its dependent passed through the native adapter. See evidence.json for commands and individual counts.
+## Update 6 results
 
-The runner refused 22 portable mutations and four more on full assets. Across six implementation files, kmutate refused 147 of 153 changes. The two constant files offered no mutation sites. The six equivalent changes have individual explanations in mutation-survivors.tsv. The tests now cover the first insertion and the distinction between redundant lookup and reassignment.
+Compiler 335a4d45 and rustc 1.100.1 (20ddd0171 2026-11-25) on Linux x86-64. The 87 main tests and 3 additional ABI cases passed on native O3, ASan/UBSan, Pilot and Wasm. Native64 and Wasm32 each have 569 approved sites and 561 residual checks. The native residuals include 312 arithmetic overflow checks, 187 index checks and 62 slice, call or divisor checks. These remain runtime obligations. Both the crate and its dependent passed through the native adapter. See evidence.json for commands and individual counts.
 
 ## Measurements
 
-Seven alternating release pairs from `./check.sh bench` on a shared host. The median was 9,239,012 ns in Rust and 1,129,466 ns in K. Both implementations run in the same process and check matching results. The wait4 peak below can include the launching process before exec. A separate direct run under GNU time peaked at 13,376 KiB for the combined binary. There is no per-language memory attribution.
+Seven alternating release pairs from `./check.sh bench` on a shared host. The median was 9,760,604 ns in Rust and 896,416 ns in K. Both implementations run in the same process and check matching results. The wait4 peak below can include the launching process before exec. A separate direct run under GNU time peaked at 21,504 KiB for the combined binary. There is no per-language memory attribution.
 
 ```text
 pack base en-US Gregorian, Rust ns, K ns
-10333305,1129466
-9245331,752620
-9239012,902104
-10482629,6119248
-8873193,1300493
-8915446,8450527
-8889517,586360
+13234139,1123046
+9868405,737126
+9312681,896416
+8972290,5984365
+8747433,728083
+15494332,5697714
+9760604,770147
 
-peak RSS KiB 74144
+peak RSS KiB 73272
 ```

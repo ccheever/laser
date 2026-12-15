@@ -1,3 +1,4 @@
+from "number.lsrk" import base_digits, base_display
 // The application manifest is already a Value at this boundary.
 // Field IDs are one-based and keep declaration order for sequence input.
 @export_abi
@@ -20,7 +21,7 @@ pub fn web_events_policy_field(tooltip: u32, name: Slice[u8]) -> u32:
 	return 0
 
 // Value tags are null, boolean, unsigned integer, string, sequence,
-// object, other number. A domain refusal names the expected type.
+// object, signed integer and binary64. A domain refusal names the expected type.
 @export_abi
 pub fn web_events_tooltip_read(field, tag: u32, value: u64, text: Slice[u8]) -> i64:
 	facets fuel
@@ -63,7 +64,12 @@ fn web_events_table(data: Slice[u8], rows: Slice[u32]) -> bool:
 		let at=i*5
 		let end=rows[at+1]
 		if rows[at]>7 or end<=at or end>rows.len or end%5!=0: return false
-		if web_events_spans(data:, start: rows[at+2], middle: rows[at+3], end: rows[at+4])!=0: return false
+		let mid=rows[at+3]
+		let last=rows[at+4]
+		if web_events_numeric(rows[at]):
+			if last>data.len or mid>last or last-mid!=8: return false
+			if web_events_spans(data:, start: rows[at+2], middle: mid, end: mid)!=0: return false
+		else if web_events_spans(data:, start: rows[at+2], middle: mid, end: last)!=0: return false
 	return true
 
 fn web_events_policy_expected(reason: i64, edit dst: Slice[u8], edit pos: i64) -> bool:
@@ -104,7 +110,18 @@ fn web_events_invalid(reason: i64, tag: u32, text: Slice[u8], edit dst: Slice[u8
 			let _=web_events_put(edit dst:, edit pos:, s: b"floating point `")
 		else:
 			let _=web_events_put(edit dst:, edit pos:, s: b"integer `")
-		let _=web_events_put(edit dst:, edit pos:, s: text)
+		if tag==1:
+			let _=web_events_put(edit dst:, edit pos:, s: text)
+		else:
+			let bits=web_events_policy_number(tag:, text:)
+			var buf: FixedArray[u8, 32]=fixed_new()
+			var size: i64=0
+			if tag==7:
+				size=base_display(bits:, single: false, json: true, edit dst: buf.as_mut_slice())
+			else:
+				size=base_digits(bits:, is_signed: tag==6, edit dst: buf.as_mut_slice())
+			if size<0: return size
+			let _=web_events_put(edit dst:, edit pos:, s: buf.as_slice().take(as_u32(size)))
 		let _=web_events_put(edit dst:, edit pos:, s: b"`")
 	let _=web_events_put(edit dst:, edit pos:, s: b", expected ")
 	let _=web_events_policy_expected(reason:, edit dst:, edit pos:)
@@ -121,15 +138,17 @@ fn web_events_policy_unknown(tooltip: u32, key: Slice[u8], edit dst: Slice[u8]) 
 		let _=web_events_put(edit dst:, edit pos:, s: b"`, expected one of `dismiss_on_keydown`, `placement`, `viewport_inset`, `show_shortcuts`, `focus_delay_ms`, `hover_delay_ms`, `pointer_center_max_width`, `follow_on_resize`")
 	return pos
 
+fn web_events_numeric(tag: u32) -> bool:
+	return tag==2 or tag==6 or tag==7
+
+// The table validates each eight-byte little-endian payload before use.
 fn web_events_policy_number(tag: u32, text: Slice[u8]) -> u64:
 	facets fuel
 	if tag==1: return as_u64(text.len==4 and text.eq_at(0,b"true"))
-	if tag!=2: return 0
+	if not web_events_numeric(tag): return 0
 	var n: u64=0
-	for i in 0..<text.len:
-		let c=text[i]
-		if c<48 or c>57 or n>65535: return 65536
-		n=n*10+as_u64(c-48)
+	for i in 0..<8:
+		n=n|(as_u64(text[i])<<(8*as_u64(i)))
 	return n
 
 // Return zero on success. A positive length is the exact error body.
@@ -196,7 +215,9 @@ pub fn web_events_policy(tooltip: u32, data: Slice[u8], rows: Slice[u32], edit s
 				return web_events_invalid(reason: -10, tag: rows[at+5], text: data.tail(begin).take(rows[at+9]-begin), edit dst:)
 			state[1]=as_u32(read)
 		else:
-			let read=web_events_tooltip_read(field:, tag:, value: web_events_policy_number(tag:, text:), text:)
+			var width=text.len
+			if web_events_numeric(tag): width=0
+			let read=web_events_tooltip_read(field:, tag:, value: web_events_policy_number(tag:, text:), text: text.take(width))
 			if read<0: return web_events_invalid(reason: read, tag:, text:, edit dst:)
 			state[field-1]=as_u32(read)
 		at=next

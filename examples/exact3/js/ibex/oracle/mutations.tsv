@@ -110,3 +110,13 @@ lib	if end+8>size: return 0	if end+8>=size: return 0
 origins	n>host.len	n>=host.len
 origins	n>keys.len-pos	false
 carrier	replaced and counter[0]==18446744073709551615	replaced and counter[0]==18446744073709551614
+names	return 4294967296+as_u64(row.slot)	return 4294967295+as_u64(row.slot)
+actor	if due[3]!=0: keep=1	if due[3]==0: keep=1
+capsec	usage[4]>4294967295	usage[4]>=4294967295
+response	let word=b"location"	let word=b"locatioo"
+host	dst[level.len+1]=93	dst[level.len+1]=94
+intl	if not retry and object	if retry and object
+lib	if size<end: return 0	if size<end: return 1
+runtime	if at>=available	if at>available
+turn_host	count<2 or not op	count<1 or not op
+web_events	cursor[0]>=end-base	cursor[0]>end-base

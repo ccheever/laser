@@ -1,65 +1,12 @@
-// Mirror Plan::each_code in schema order. Count first, then publish
-// complete pairs. The borrowed bindings and the owned cells share the
-// same field reader, including when a table has several code columns.
-fn at_wire_codes(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], start: u32, write: bool, edit work: Slice[u32]) -> u64:
-	facets no_gc, fuel
-	var pos=as_u64(start)
-	for id in 0..<PLAN_TABLE_COUNT:
-		let t=tables.at(id)
-		if t.rows==0: continue
-		let fields=plan_codec_fields(id)
-		var offset: u32=0
-		for field in 0..<fields.len:
-			let tag=as_u32(PLAN_CODEC_LAYOUT[fields.start+field*2])
-			let width=plan_schema_width(tag)
-			if tag==10:
-				if write:
-					for row in 0..<t.rows:
-						let bits=plan_schema_cell(t:, cells:, data:, id: row, field:, offset:, width:)
-						let at=as_u32(pos)+row*2
-						work[at]=as_u32(bits)
-						work[at+1]=as_u32(bits>>32)
-				pos+=as_u64(t.rows)*2
-			offset+=width
-	return pos
-
 fn at_wire_account_name(data: Slice[u8], spans: Arena[PlanText], id: u32) -> bool:
 	facets no_gc, fuel
 	let s=spans.at(id)
 	let rest=data.tail(s.offset)
 	return plan_is_account_source(name: rest.take(s.len))
 
-fn at_wire_account_send(data: Slice[u8], spans: Arena[PlanText], pool: Slice[u8], units: Slice[u32]) -> bool:
+fn at_credentialed_header(key, value: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	for i in 0..<units.len/2:
-		let rest=pool.tail(units[i*2])
-		let body=rest.take(units[i*2+1])
-		var cursor: FixedArray[u32, 2]=fixed_new()
-		var ins: FixedArray[u64, 6]=fixed_new()
-		while cursor[0]<body.len:
-			if plan_code_iter(data: body, edit cursor: cursor.as_mut_slice(), edit dst: ins.as_mut_slice())!=1: break
-			if ins[1]==41 and at_wire_account_name(data:, spans:, id: as_u32(ins[3])): return true
-	return false
-
-// Only headers belonging to a fetch count. Parameter rows in the
-// same backing table and unrelated strings do not classify a plan.
-fn at_wire_fetch_flag(data: Slice[u8], spans: Arena[PlanText], tables: Arena[PlanTable], cells: Arena[u64]) -> bool:
-	facets no_gc, fuel
-	let fetches=tables.at(PLAN_TABLE_FETCHES)
-	let parts=tables.at(PLAN_TABLE_FETCH_PARTS)
-	for i in 0..<fetches.rows:
-		let fetch=plan_fetches_read(t: fetches, cells:, data:, id: i)
-		for j in 0..<fetch.headers.len:
-			let part=plan_fetch_parts_read(t: parts, cells:, data:, id: fetch.headers.start+j)
-			let name=spans.at(part.name.index)
-			let rest=data.tail(name.offset)
-			let key=rest.take(name.len)
-			if base_ascii_eq(a: key, b: b"authorization") or base_ascii_eq(a: key, b: b"cookie"): return true
-			let v=spans.at(part.value.index)
-			if v.len<8: continue
-			for k in 0..<v.len-7:
-				if data.eq_at(v.offset+k, b"{secret:"): return true
-	return false
+	return plan_account_named(s: key, lower: b"authorization") or plan_account_named(s: key, lower: b"cookie") or plan_account_contains(s: value, pat: b"{secret:")
 
 fn at_wire_put_spans(spans: Arena[PlanText], edit packed: Slice[u8]) -> u32:
 	facets no_gc, fuel
@@ -75,7 +22,7 @@ fn at_wire_put_spans(spans: Arena[PlanText], edit packed: Slice[u8]) -> u32:
 		packed[i*8+7]=as_u8(span.len>>24)
 	return spans.len*8
 
-fn at_wire_finish(data: Slice[u8], view: PlanCodecView, spans: Arena[PlanText], tables: Arena[PlanTable], cells: Arena[u64], work: Slice[u32], packed: Slice[u8], found: bool, edit dst: Slice[u64]) -> u32:
+fn at_wire_finish(data: Slice[u8], view: PlanCodecView, spans: Arena[PlanText], tables: Arena[PlanTable], cells: Arena[u64], work: Slice[u32], packed: Slice[u8], origin: bool, edit dst: Slice[u64]) -> u32:
 	facets no_gc, fuel
 	let sources=tables.at(PLAN_TABLE_SOURCES)
 	let resources=tables.at(PLAN_TABLE_RESOURCES)
@@ -85,32 +32,43 @@ fn at_wire_finish(data: Slice[u8], view: PlanCodecView, spans: Arena[PlanText], 
 	let sbase=rbase+resources.rows
 	let dbase=sbase+slots.rows*2
 	let unit_start=dbase+derives.rows*5
-	var account=found
 	let code=data.tail(view.code.offset)
 	let pool=code.take(view.code.len)
 	let units=work.tail(unit_start)
-	if resources.rows!=0 and not account:
-		if work[4]!=0: account=at_wire_account_send(data:, spans:, pool:, units:)
-		if not account: account=at_wire_fetch_flag(data:, spans:, tables:, cells:)
+	let account=plan_needs_account_classification(tables:, cells:, data:, spans:, code: pool)
 	let nodes=tables.at(PLAN_TABLE_NODES).source
 	let bindings=tables.at(PLAN_TABLE_BINDINGS).source
 	var result: FixedArray[u32, 11]=fixed_new()
-	let status=at_selection_scan_required_links(nodes: data.tail(nodes.offset).take(nodes.len), bindings: data.tail(bindings.offset).take(bindings.len), meta: work.take(12), sources: work.tail(12).take(sources.rows), resources: work.tail(rbase).take(resources.rows), slots: work.tail(sbase).take(slots.rows*2), units:, derives: work.tail(dbase).take(derives.rows*5), pool:, spans: packed, text: data, origin: false, account: 1+at_selection_bit(flag: account), edit result: result.as_mut_slice())
+	let status=at_selection_scan_required_links(nodes: data.tail(nodes.offset).take(nodes.len), bindings: data.tail(bindings.offset).take(bindings.len), meta: work.take(12), sources: work.tail(12).take(sources.rows), resources: work.tail(rbase).take(resources.rows), slots: work.tail(sbase).take(slots.rows*2), units:, derives: work.tail(dbase).take(derives.rows*5), pool:, spans: packed, text: data, origin:, account: 1+at_selection_bit(flag: account), edit result: result.as_mut_slice())
 	if status!=0: return PLAN_INVALID
 	for i in 0..<11: dst[i]=as_u64(result[i])
 	return 0
 
+// Copy the ranges returned by the plan provider into the link and wake
+// scanner columns. One pair per unit, in provider order.
+fn at_wire_unit_pairs(codes: Arena[PlanCode], start: u32, edit work: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let n=codes.len
+	for i in 0..<n:
+		let unit=codes.at(i)
+		work[start+i*2]=unit.offset
+		work[start+i*2+1]=unit.len
+	return start+n*2
+
 // The reader can lend both 33-byte nodes and 12-byte bindings directly.
 // Work holds only the scalar columns and each_code pairs. Packed holds
 // the (offset, length) string index into data, without copying text.
-fn at_wire_link_rows(data: Slice[u8], view: PlanCodecView, spans: Arena[PlanText], tables: Arena[PlanTable], cells: Arena[u64], edit work: Slice[u32], edit packed: Slice[u8], edit dst: Slice[u64]) -> u32:
+fn at_wire_link_rows(origin: bool, sites: Arena[PlanWriteSite], data: Slice[u8], view: PlanCodecView, spans: Arena[PlanText], tables: Arena[PlanTable], cells: Arena[u64], edit work: Slice[u32], edit packed: Slice[u8], edit dst: Slice[u64]) -> u32:
 	facets no_gc, fuel
 	let sources=tables.at(PLAN_TABLE_SOURCES)
 	let resources=tables.at(PLAN_TABLE_RESOURCES)
 	let slots=tables.at(PLAN_TABLE_SLOTS)
 	let derives=tables.at(PLAN_TABLE_DERIVES)
 	let words=12+as_u64(sources.rows)+as_u64(resources.rows)+as_u64(slots.rows)*2+as_u64(derives.rows)*5
-	let pairs=at_wire_codes(tables:, cells:, data:, start: 0, write: false, edit work:)
+	var codes: Arena[PlanCode]=arena_new(0)
+	let rows=PlanRange(start: 0, len: sites.len)
+	if not plan_units_each_unit(tables:, cells:, data:, sites:, rows:, edit dst: codes): return PLAN_INVALID
+	let pairs=as_u64(codes.len)*2
 	let bytes=as_u64(spans.len)*8
 	if words+pairs>as_u64(work.len) or bytes>as_u64(packed.len):
 		dst[0]=words+pairs
@@ -133,11 +91,9 @@ fn at_wire_link_rows(data: Slice[u8], view: PlanCodecView, spans: Arena[PlanText
 		let s=plan_sources_read(t: sources, cells:, data:, id: i)
 		work[12+i]=s.name.index
 	let rbase=12+sources.rows
-	var account=false
 	for i in 0..<resources.rows:
 		let r=plan_resources_read(t: resources, cells:, data:, id: i)
 		work[rbase+i]=r.source.index
-		if at_wire_account_name(data:, spans:, id: r.source.index): account=true
 	let sbase=rbase+resources.rows
 	for i in 0..<slots.rows:
 		let slot=plan_slots_read(t: slots, cells:, data:, id: i)
@@ -152,8 +108,8 @@ fn at_wire_link_rows(data: Slice[u8], view: PlanCodecView, spans: Arena[PlanText
 		work[p+2]=d.owner
 		work[p+3]=at_selection_bit(flag: d.unsettled)
 		work[p+4]=d.ty
-	let end=at_wire_codes(tables:, cells:, data:, start: as_u32(words), write: true, edit work:)
-	return at_wire_finish(data:, view:, spans:, tables:, cells:, work: work.take(as_u32(end)), packed: packed.take(size), found: account, edit dst:)
+	let total=at_wire_unit_pairs(codes:, start: as_u32(words), edit work:)
+	return at_wire_finish(data:, view:, spans:, tables:, cells:, work: work.take(total), packed: packed.take(size), origin:, edit dst:)
 
 @export_abi
 pub fn at_selection_wire_links(data: Slice[u8], edit work: Slice[u32], edit packed: Slice[u8], edit dst: Slice[u64]) -> u32:
@@ -169,4 +125,5 @@ pub fn at_selection_wire_links(data: Slice[u8], edit work: Slice[u32], edit pack
 		dst[1]=0
 		return PLAN_NONE
 	if e.tag!=0: return at_wire_error(e:, edit dst:)
-	return at_wire_link_rows(data:, view:, spans:, tables:, cells:, edit work:, edit packed:, edit dst:)
+	let sites: Arena[PlanWriteSite]=arena_new(0)
+	return at_wire_link_rows(origin: false, sites:, data:, view:, spans:, tables:, cells:, edit work:, edit packed:, edit dst:)

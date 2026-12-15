@@ -178,7 +178,9 @@ pub(crate) fn emit(
         }
         .expect("K emitter trap");
         if n == -1 {
-            dst.resize(dst.len().checked_mul(2).unwrap(), 0);
+            let next = dst.len().saturating_mul(2).min(u32::MAX as usize);
+            assert!(next > dst.len(), "answer exceeds K slice width");
+            dst.resize(next, 0);
             continue;
         }
         assert!(

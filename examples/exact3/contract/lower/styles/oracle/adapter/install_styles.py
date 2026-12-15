@@ -53,7 +53,12 @@ def install_styles(lower, tag_data):
     assert 'omitted_styles' not in text
     nodes.write_text(text)
     for source in [lib,lower/'asserts.rs']:
-        text=source.read_text().replace('styles: BTreeMap::new(),\n        omitted_styles: BTreeMap::new(),','styles: Default::default(),')
+        # The expressions adapter also constructs a temporary lowerer.
+        # Its two default maps collapse into the same empty K registry.
+        text=source.read_text()
+        for init in ('BTreeMap::new()', 'Default::default()'):
+            pair=f'        styles: {init},\n        omitted_styles: {init},'
+            text=text.replace(pair,'        styles: Default::default(),')
         assert 'omitted_styles' not in text
         source.write_text(text)
         source.write_text(source.read_text().replace("decorations: BTreeMap::new(),", "decorations: Default::default(),").replace("atoms: BTreeMap::new(),","atoms: Default::default(),"))
@@ -80,21 +85,9 @@ def install_styles(lower, tag_data):
             flag = 'true' if module=='atoms' else 'false'
             text = replace(text,'fn check_field(',f'    crate::lower_style_k::field(tag, attrs, {flag})')
         if module=='decorations':
-            start=text.index('                if !PAINT.contains')
-            end=text.index('                    let component = Attr',start)
-            text=text[:start]+"""                {
-                    let (id,value,ty)=crate::lower_paint_k::expand(&declaration.name,attr)?;
-"""+text[end:]
             text=text.replace('use serde_json::{json, Map, Value};','').replace('use exact_kernel_style::PropId;','')
-            start=text.index('                    let literal = match value')
-            end=text.index('\n                }',start)
-            text=text[:start]+"""                    crate::lower_decor_k::pack(&mut rows,id,&value);""" +text[end:]
-            start=text.index('            if self\n                .decorations')
-            end=text.index('\n        }\n        Ok(())',start)
-            text=text[:start]+"""            let phase=self.decorations.insert(&declaration.name, &rows);
-            crate::lower_paint_k::publish(&declaration.name,phase,declaration.span)?;"""+text[end:]
-            start=text.index('    pub(super) fn bind_decorations(')
-            text=text[:start]+(here/'decor_bind.rs').read_text()+"}\n"
+            start=text.index('    pub(super) fn declare_decorations(')
+            text=text[:start]+(here/'paint_batch.rs').read_text()+(here/'decor_bind.rs').read_text()+"}\n"
         if module=='atoms':
             start=text.index('/// A URL scheme with its colon')
             end=text.index('    /// `atoms=',start)
@@ -120,13 +113,14 @@ def install_styles(lower, tag_data):
 ''' + text[end:]
             start=text.index('        for s in &file.styles {',text.index('fn declare_styles('))
             end=text.index('            for a in &s.attrs',start)
-            text=text[:start]+'''        let plan=crate::lower_index_k::index(self.styles.keys(),&file.styles);
-        for row in plan.chunks_exact(3) {
-            let s=&file.styles[row[0] as usize];
+            text=text[:start]+'''        let (_,decls)=crate::lower_index_k::encode(std::iter::empty(),&file.styles);
+        let mut cursor=[0;4];
+        while let Some((id,duplicate))=crate::lower_index_k::index(&self.styles,&decls,&mut cursor) {
+            let s=&file.styles[id];
 ''' + text[end:]
             start=text.index('            if omitted.is_empty()',start)
             end=text.index('\n        }\n    }',start)
-            text=text[:start]+'''            let (action,error)=crate::lower_index_k::publish(s,row[1],omitted.len());
+            text=text[:start]+'''            let (action,error)=crate::lower_index_k::publish(s,duplicate,omitted.len());
             self.styles.store(&s.name,action,kept,omitted);
             if let Some(e)=error { self.errors.push(e); }''' + text[end:]
             start=text.index('    let Some(c) = attrs.iter().find(', text.index('fn rows_mapped'))
@@ -247,7 +241,8 @@ def shorthand_bridge(text, tag_data):
     text=replace(text,'fn check_text_box(', '    crate::lower_style_k::check_text_box(tag, parent_tag, attrs)')
     text=replace(text,'fn columns(', '    crate::lower_style_k::columns(text, span)')
     text=replace(text,'fn columns_longhand(', '    crate::lower_style_k::columns_longhand(name, text, span)')
-    text=replace(text,'fn border(','    crate::lower_style_k::border(name, text, span)')
+    start=text.index('fn border(')
+    text=text[:start]+text[text.index('\n}',start)+2:]
     text=replace(text,'fn decoration(', '    crate::lower_style_k::decoration(text, span)')
     text=replace(text,'fn font(', '    crate::lower_style_k::font(text, span)')
     text=replace(text,'fn font_clear(', '    crate::lower_style_k::font_clear(text)')
@@ -339,14 +334,19 @@ def state_bridge(text):
     let n=cl_ffi::cl_styles_checked_as(state.as_bytes(),row.as_bytes(),&mut dst).unwrap();
     crate::tags::record("state_checked_as");
     crate::lower_style_k::text(dst,n)''')
+    # The pinned row_name signature returns a static reference. Give
+    # the K result static storage without repeating the spellings here.
     return replace(text,'fn row_name(','''
+    use std::sync::OnceLock;
+    static NAMES: [OnceLock<[u8;64]>; exact_kernel_style::StyleId::ALL.len()] =
+        [const { OnceLock::new() }; exact_kernel_style::StyleId::ALL.len()];
     let mut dst=[0;64];
-    let n=cl_ffi::cl_styles_row_name(id as u32,&mut dst).unwrap();
+    let n=cl_ffi::cl_styles_row_name(id as u32,&mut dst).unwrap() as usize;
+    crate::tags::record("state_row_name");
     if n==0 { return None; }
-    let name=std::str::from_utf8(&dst[..n as usize]).unwrap();
-    Some(["color","background-color","opacity","box-shadow","-exact-tint-color","scale",
-          "border-top-color","border-right-color","border-bottom-color","border-left-color"]
-          .into_iter().find(|&s|s==name).unwrap())''')
+    let bytes=NAMES[id as usize].get_or_init(||dst);
+    assert_eq!(bytes,&dst);
+    Some(std::str::from_utf8(&bytes[..n]).unwrap())''')
 
 
 def type_bridge(text):
@@ -411,3 +411,22 @@ def frame_bridge(text):
             _ => unreachable!(),
         };
     }''')
+
+
+def state_probe(rust):
+    """Build the private comparison only after the stock suites finish."""
+    reference = (rust/'states.rs').read_text()
+    cases = (here.parent/'state_choose_cases.rs').read_text()
+    def section(text, start, end):
+        a = text.index(start)
+        return text[a:text.index(end, a)]
+    # Keep the reference independent of the installed state projection.
+    return ''.join([
+        '\n#[cfg(test)]\nmod state_oracle {\nuse super::*;\nuse contract_syntax::BinOp;\n',
+        section(reference, 'fn over(', '/// Whether `e` names a metric'),
+        section(reference, 'fn unset_in(', '/// The CSS name of a row'),
+        section(cases, 'fn tree(', 'fn sample('),
+        cases[cases.index('pub fn run()'):],
+        (here/'state_probe.inc').read_text(),
+        '\n}\n',
+    ])

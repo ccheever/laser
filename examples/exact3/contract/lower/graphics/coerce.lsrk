@@ -1,0 +1,107 @@
+// The alias index is also the refusal priority. A light inherits all
+// five ordinary filter spellings before its own three coordinates.
+const CL_GRAPHICS_INTERNAL: Slice[u8]=b"textX textY textDx textDy feDx feDy feScale feRadius feOrder lightX lightY lightZ"
+const CL_GRAPHICS_AUTHORED: Slice[u8]=b"x y dx dy dx dy scale radius order x y z"
+
+fn cl_graphics_word(words: Slice[u8], id: u32) -> u32:
+  facets no_gc, fuel
+  var start: u32=0
+  var k: u32=0
+  for i in 0..<words.len:
+    if words[i]==32:
+      if k==id: return start*256+(i-start)
+      k+=1
+      start=i+1
+  if k==id: return start*256+(words.len-start)
+  return 0
+
+fn cl_graphics_alias_group(tag: Slice[u8], inside: bool) -> u32:
+  facets no_gc, fuel
+  if cl_graphics_eq(s: tag,t: b"tspan") or (inside and cl_graphics_eq(s: tag,t: b"text")): return 4
+  if not cl_graphics_fe(tag): return 0
+  if cl_graphics_light(tag): return 12
+  return 9
+
+fn cl_graphics_alias(group: u32, name, words: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var first: u32=0
+  if group>4: first=4
+  for i in first..<group:
+    let word=cl_graphics_word(words:,id: i)
+    if cl_graphics_eq(s: name,t: words.tail(word/256).take(word%256)): return i
+  return CL_NONE
+
+@export_abi
+pub fn cl_svg_check_authored_names(tag: Slice[u8], inside: bool, text: Slice[u8], attrs: Slice[u32], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if not cl_text(text) or not cl_graphics_ranges(text:,rows: attrs,stride: 5,field: 0): return 0xffffffffffffffff
+  let group=cl_graphics_alias_group(tag:,inside:)
+  var best=CL_NONE
+  var index: u32=0
+  for i in 0..<attrs.len/5:
+    let a=i*5
+    let found=cl_graphics_alias(group:,name: text.tail(attrs[a]).take(attrs[a+1]),words: CL_GRAPHICS_INTERNAL)
+    if found<best:
+      best=found
+      index=i
+  if best==CL_NONE: return 0
+  let word=cl_graphics_word(words: CL_GRAPHICS_AUTHORED,id: best)
+  let n=cl_put(edit dst:,pos: 0,part: CL_GRAPHICS_AUTHORED.tail(word/256).take(word%256))
+  return cl_graphics_status(kind: index+1,n:)
+
+fn cl_graphics_unitless(name, value: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if not cl_graphics_has(s: name,words: b"x y rx ry cx cy r width height"): return 0xffffffffffffffff
+  let bounds=cl_tags_trim(value)
+  let result=num_parse_f64(value.take(as_u32(bounds)).tail(as_u32(bounds>>32)))
+  if result.status!=0 or (result.bits&0x7ff0000000000000)==0x7ff0000000000000: return 0xffffffffffffffff
+  return result.bits
+
+// Input rows name start, length, kind (0 other, 1 string, 2 number)
+// and value range. Each output is a replacement-name range, operation
+// (0 retain, 1 number, 2 string, 3 template) and replacement-text range.
+@export_abi
+pub fn cl_svg_coerce_lengths(tag: Slice[u8], inside: bool, text: Slice[u8], attrs: Slice[u32], numbers: Slice[u64], edit dst: Slice[u32], edit bits: Slice[u64], edit bytes: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(text) or not cl_graphics_ranges(text:,rows: attrs,stride: 5,field: 0) or not cl_graphics_ranges(text:,rows: attrs,stride: 5,field: 3): return 5
+  let group=cl_graphics_alias_group(tag:,inside:)
+  if group==0 and not cl_svg_is_element(tag) and not cl_graphics_eq(s: tag,t: b"svg"): return 0
+  let count=attrs.len/5
+  if numbers.len<count: return 5
+  if dst.len<attrs.len or bits.len<count: return 2
+  var changed=group!=0
+  var n: u32=0
+  for i in 0..<count:
+    let a=i*5
+    let name=text.tail(attrs[a]).take(attrs[a+1])
+    let alias=cl_graphics_alias(group:,name:,words: CL_GRAPHICS_AUTHORED)
+    let kind=attrs[a+2]
+    dst[a]=n
+    var length=cl_svg_is_length_prop(name)
+    if alias!=CL_NONE:
+      let word=cl_graphics_word(words: CL_GRAPHICS_INTERNAL,id: alias)
+      let internal=CL_GRAPHICS_INTERNAL.tail(word/256).take(word%256)
+      length=cl_svg_is_length_prop(internal)
+      n=cl_put(edit dst: bytes,pos: n,part: internal)
+      if n==CL_NONE: return 2
+    dst[a+1]=n-dst[a]
+    dst[a+2]=0
+    dst[a+3]=n
+    dst[a+4]=0
+    if kind==1 and group!=4 and alias==CL_NONE:
+      let v=cl_graphics_unitless(name:,value: text.tail(attrs[a+3]).take(attrs[a+4]))
+      if v!=0xffffffffffffffff:
+        dst[a+2]=1
+        bits[i]=v
+        changed=true
+    if kind!=1 and length:
+      changed=true
+      dst[a+2]=3
+      if kind==2:
+        let result=num_format(edit dst: bytes.tail_mut(n),bits: numbers[i],mode: 0,frac: 0)
+        if result.status!=0: return 2
+        dst[a+2]=2
+        dst[a+4]=result.end
+        n+=result.end
+  if changed: return 1
+  return 0

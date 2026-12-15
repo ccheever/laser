@@ -82,6 +82,13 @@ fn parse() {
     }
     for s in cases {
         let mut w = Vec::new();
+        // The combined length parser calls K internally. Also exercise
+        // the original viewport-only entry through its own adapter.
+        let viewport = match r::parse(&s) {
+            Some((Unit::Viewport(u), n)) => Some((u, n.to_bits())),
+            _ => None,
+        };
+        assert_eq!(exact_kernel_style::style::ks_length_viewport(&s), viewport, "{s:?}");
         for v in [
             r::parse(&s),
             r::text_style(&s).map(|i| (Unit::TextStyle(i), 1.)),

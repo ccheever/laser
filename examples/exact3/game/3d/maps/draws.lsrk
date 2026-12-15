@@ -1,0 +1,98 @@
+from "types.lsrk" import G3Progress
+
+// One model in one pass. Header words are ready, colour, sun, lit,
+// moving, atlas, sockets, shadows, fault bits, model index, first part,
+// reversed offset, eight owner counts and six pipeline offsets.
+// Each output carries operation, pipeline slot, index start and count,
+// base vertex bits and the upper half of a 32-bit-wide sort interval.
+fn g3_map_batch(op, slot, start, count, base, key, n: u32, edit dst: Slice[u32]) -> u32:
+	let i=n*6
+	dst[i]=op
+	dst[i+1]=slot
+	dst[i+2]=start
+	dst[i+3]=count
+	dst[i+4]=base
+	dst[i+5]=key
+	return n+1
+
+fn g3_map_shadow(h: Slice[u32]) -> bool:
+	return h[2]==1 or (h[4]==1 and h[5]==1)
+
+fn g3_map_stands(h, stands: Slice[u32], edit dst: Slice[u32]) -> u32:
+	let flags=h[8]
+	if h[0]==1 and (flags&2)==0: return 0
+	let key=0x80000000|(h[9]<<8)
+	if h[4]==0 or h[6]==0:
+		return g3_map_batch(op: 4, slot: 0, start: 0, count: 0, base: 0, key:, n: 0, edit dst:)
+	let colour=h[1]==1
+	var offset=2+2*h[7]+12*h[3]
+	if not colour: offset=2+2*h[7]+12*h[2]+6
+	var n: u32=0
+	for j in 0..<stands.len/6:
+		let i=6*j
+		let cls=stands[i]
+		let blended=(cls&16)!=0
+		let declined=(cls&8)!=0 and (flags&16)==0
+		if not colour and (blended or (g3_map_shadow(h) and declined)): continue
+		var kind=cls&3
+		if blended: kind=4|(cls&1)
+		var start=stands[i+2]
+		if (cls&4)!=0: start=stands[i+3]
+		n=g3_map_batch(op: 3, slot: offset+kind, start:, count: stands[i+4], base: stands[i+5], key: key|(cls<<24)|stands[i+1], n:, edit dst:)
+	return n
+
+fn g3_map_part(h, parts: Slice[u32], part, used: u32, edit dst: Slice[u32]) -> u32:
+	let ready=h[0]!=0
+	let colour=h[1]!=0
+	let flags=h[8]
+	let stood=(ready and (flags&4)==0) or (flags&8)!=0
+	let i=part*4
+	var n=used
+	var op: u32=2
+	var slot=h[3]*2
+	if not colour: slot=h[2]*2+1
+	if ready:
+		op=1
+		let kind=parts[i]
+		if not colour:
+			if kind>=4: return n
+			slot=h[21+3*h[2]]+kind
+		else if kind>=4: slot=h[22+3*h[3]]+kind-4
+		else: slot=h[20+3*h[3]]+kind
+	else if part!=0: return n
+	for w in 0..<2:
+		var start=w*36
+		var count: u32=36
+		var base: u32=0
+		if ready:
+			start=parts[i+1]+w*h[11]
+			count=parts[i+2]
+			base=parts[i+3]
+		for c in 0..<4:
+			if not colour and g3_map_shadow(h) and c>=2 and (flags&16)==0: continue
+			if (flags&1)==0 and (h[12+2*c+w]==0 or (c%2==1 and not stood)): continue
+			let cls=64+8*c+4*w
+			let key=(cls<<24)|(h[10]+part)
+			n=g3_map_batch(op:, slot:, start:, count:, base:, key:, n:, edit dst:)
+	return n
+
+// Parts are kind, index start, length and vertex start. Stands are
+// class, shape, first and reversed starts, count and base vertex.
+// Validate every input and the largest possible output before writing.
+@export_abi
+pub fn g3_model_draw(h, parts, stands: Slice[u32], edit dst: Slice[u32]) -> G3Progress:
+	facets fuel
+	if h.len!=26 or parts.len%4!=0 or stands.len%6!=0: return g3_model_refuse(827)
+	for i in 0..<8:
+		if h[i]>1: return g3_model_refuse(827)
+	let rows=parts.len/4
+	let need=6+as_u64(stands.len)+48*as_u64(rows)
+	if need>as_u64(dst.len): return G3Progress(status: 10, detail: 0, completed: 0, remaining: need)
+	if h[9]>65535 or h[10]>0xffffff or rows>0x1000000-h[10]: return g3_model_refuse(827)
+	for j in 0..<6:
+		if h[20+j]>0xffff: return g3_model_refuse(827)
+	for i in 0..<rows:
+		if parts[i*4]>5 or parts[i*4+1]>0xffffffff-h[11]: return g3_model_refuse(827)
+	var n=g3_map_stands(h:, stands:, edit dst:)
+	for i in 0..<rows: n=g3_map_part(h:, parts:, part: i, used: n, edit dst:)
+	return G3Progress(status: 0, detail: n, completed: as_u64(n)*6, remaining: 0)
