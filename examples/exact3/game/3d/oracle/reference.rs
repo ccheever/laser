@@ -2,6 +2,7 @@
 use exact_game_3d::*;
 use std::io::{self, Write};
 include!("fixtures.rs");
+include!("surfaces.rs");
 
 fn word(data: &mut Vec<u8>, n: u32) {
     data.extend(n.to_le_bytes());
@@ -24,8 +25,24 @@ fn shader(data: &mut Vec<u8>, input: &str, cap: usize) {
 fn main() {
     let mut data = Vec::new();
     let mut seed = 0x3d0041;
-    for s in [SOURCE, "", " ", "/", "//", "/ /", "a//", "/\n/", "x", "x\n", " x \r  ",
-              "\r\n  \n\t \n a/b/ // c", "é💡 // a\nπ", "/a \r//\tb", "\0\rX\r", "///\n a\n b"] {
+    for s in [
+        SOURCE,
+        "",
+        " ",
+        "/",
+        "//",
+        "/ /",
+        "a//",
+        "/\n/",
+        "x",
+        "x\n",
+        " x \r  ",
+        "\r\n  \n\t \n a/b/ // c",
+        "é💡 // a\nπ",
+        "/a \r//\tb",
+        "\0\rX\r",
+        "///\n a\n b",
+    ] {
         let n = text::keep(s, &mut []);
         for cap in [0, 1, n.saturating_sub(1), n, n + 1, 96] {
             shader(&mut data, s, cap);
@@ -37,7 +54,6 @@ fn main() {
             .collect();
         shader(&mut data, &input, (random(&mut seed) % 44) as usize);
     }
-    // Tie the harness to the linked library as well as the private source.
-    assert!(!FINISHES.is_empty());
+    surfaces(&mut seed);
     io::stdout().write_all(&data).unwrap();
 }

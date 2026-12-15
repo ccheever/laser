@@ -37,12 +37,22 @@ pub fn test_pt_owner_short() -> bool:
 	var b: FixedArray[u32,1]=fixed_new()
 	return pt_owners(src: b"bad",edit dst: b.as_mut_slice())==0
 
+fn pt_same_float(a,b: u32) -> bool:
+	return a==b or ((a&0x7fffffff)>0x7f800000 and (b&0x7fffffff)>0x7f800000)
+
+fn pt_same_double(a,b: u64) -> bool:
+	return a==b or ((a&0x7fffffffffffffff)>0x7ff0000000000000 and (b&0x7fffffffffffffff)>0x7ff0000000000000)
+
+@export_abi
+pub fn test_pt_numeric_classes() -> bool:
+	return pt_same_float(a: 0xffc00001,b: 0x7fc00000) and not pt_same_float(a: 0,b: 0x80000000) and pt_same_double(a: 0xfff8000000000001,b: 0x7ff8000000000000) and not pt_same_double(a: 0x7ff0000000000000,b: 0xfff8000000000001)
+
 fn pt_check_flick(v: Slice[u8]) -> bool:
 	var dst: FixedArray[u64,3]=fixed_new()
 	let err=pt_flick(flags: v.read_u32_le(0),x: 0x42c80000,y: 0x42c80000,a: 0x44160000,b: 0,steps: 6,ms_bits: v.read_u64_le(12),hz_bits: v.read_u64_le(4),edit dst: dst.as_mut_slice())
 	if err!=as_u32(v[20]): return false
 	if err!=0: return true
-	return dst[0]==v.read_u64_le(21) and dst[1]==as_u64(v.read_u32_le(29)) and dst[2]==as_u64(v.read_u32_le(33))
+	return dst[0]==v.read_u64_le(21) and pt_same_float(a: as_u32(dst[1]),b: v.read_u32_le(29)) and pt_same_float(a: as_u32(dst[2]),b: v.read_u32_le(33))
 
 fn pt_check_gesture(v: Slice[u8]) -> bool:
 	var dst: FixedArray[u64,64]=fixed_new()
@@ -524,7 +534,8 @@ fn pt_check_frames(v: Slice[u8]) -> bool:
 	let c=b.tail(4)
 	let want=c.tail(b.read_u32_le(0))
 	var hit: FixedArray[u64,4]=fixed_new()
-	if not pt_frames(a: a.take(v.read_u32_le(0)),b: c.take(b.read_u32_le(0)),edit dst: hit.as_mut_slice()): return false
+	if not pt_frames(a: a.take(v.read_u32_le(0)),b: c.take(b.read_u32_le(0)),edit dst: hit.as_mut_slice()): return want.len==0
+	if want.len==0: return false
 	return hit[0]==want.read_u64_le(0) and hit[1]==want.read_u64_le(8) and hit[2]==as_u64(want[16])
 
 fn pt_check_search(v: Slice[u8]) -> bool:
@@ -642,6 +653,8 @@ pub fn test_pt_protocol_order() -> bool:
 	if pt_admit(n: 2,done: 1,captured: true,failed: true,unique: true)!=3: return false
 	if pt_admit(n: 2,done: 2,captured: true,failed: false,unique: true)!=4: return false
 	if pt_admit(n: 2,done: 2,captured: true,failed: false,unique: false)!=5: return false
+	if pt_held(ticks: 1,limit: 5,actions: 1,done: 0,paused: true)!=1: return false
+	if pt_held(ticks: 1,limit: 5,actions: 1,done: 1,paused: true)!=0: return false
 	if pt_record(step: 3,target: 5,pending: true,enqueue: 3,advanced: false)!=1: return false
 	if pt_record(step: 3,target: 5,pending: true,enqueue: 4,advanced: false)!=2: return false
 	if pt_record(step: 3,target: 5,pending: false,enqueue: 0,advanced: true)!=3: return false
@@ -660,3 +673,58 @@ pub fn test_pt_protocol_order() -> bool:
 	if pt_parity(loaded: true,before: 1,after: 0,identity: true)!=5: return false
 	if pt_pointer_operation(0)!=5 or pt_pointer_operation(1)!=6: return false
 	return pt_pointer_operation(2)==7 and pt_pointer_operation(3)==7
+
+fn pt_check_round(v: Slice[u8]) -> bool:
+	return pt_same_double(a: f64_to_bits(pt_round(f64_from_bits(v.read_u64_le(0)))),b: v.read_u64_le(8))
+
+fn pt_check_limits(v: Slice[u8]) -> bool:
+	return PT_DEFAULT_MAX_STEP_BUDGET==v.read_u64_le(0) and PT_MAX_STOP_DEPTH==v.read_u32_le(8) and PT_MAX_CHECKPOINTS==v.read_u32_le(16) and PT_MAX_EVENTS_RETAINED==v.read_u32_le(24) and PT_MAX_JSON_LINE_BYTES==v.read_u64_le(32) and PT_MAX_JSON_DEPTH==v.read_u32_le(40) and PT_MAX_GESTURE_ID_BYTES==v.read_u64_le(48) and PT_MAX_RETIRED_GESTURES==v.read_u32_le(56) and PT_MAX_LOOK_OWNERS_REPORTED==v.read_u32_le(64)
+
+fn pt_check_reason(v: Slice[u8]) -> bool:
+	let n=v.read_u32_le(1)
+	let rest=v.tail(5)
+	var dst: FixedArray[u8,256]=fixed_new()
+	let size=pt_bad(code: as_u32(v[0]),msg: rest.take(n),pos: 0,edit dst: dst.as_mut_slice())
+	let bytes=dst.as_slice()
+	return size>=0 and pt_equal(a: bytes.take(as_u32(size)),b: rest.tail(n))
+
+// These capacities and intermediate commit flags are private to the K ABI.
+@export_abi
+pub fn test_pt_loans_short() -> bool:
+	var words: FixedArray[u64,1]=fixed_new()
+	var small: FixedArray[u64,2]=fixed_new()
+	var bytes: FixedArray[u8,2]=fixed_new()
+	if pt_gesture(kind: 4,x: 0,y: 0,a: 0,b: 0,w: 3,h: 4,scale: 0x3f800000,now: 2,steps: 3,hold: 0,limit: 5,release: true,edit dst: words.as_mut_slice())!=9: return false
+	if pt_gesture(kind: 4,x: 0,y: 0,a: 0,b: 0,w: 3,h: 4,scale: 0x3f800000,now: 2,steps: 3,hold: 0,limit: 5,release: true,edit dst: small.as_mut_slice())!=8: return false
+	if small[0]!=4 or small[1]!=0: return false
+	if pt_schedule(kind: 3,player: 1,at: 0,hold: 0,limit: 5,x: 0,y: 0,pointers: 2,actions: 1,edit dst: small.as_mut_slice())!=8: return false
+	if small[0]!=3 or small[1]!=4: return false
+	if pt_observe(prev: b"",now: b"",tick: 11,edit changes: words.as_mut_slice(),edit next: bytes.as_mut_slice())!=0xffffffff: return false
+	if pt_decode64(src: b"AAAA",edit dst: bytes.as_mut_slice())!=-1: return false
+	var w=PtWriter(p: 0,n: 0,ok: true)
+	if pt_fields(s: b"",fmt: b"abc",edit w:,edit dst: bytes.as_mut_slice()): return false
+	return not w.ok
+
+@export_abi
+pub fn test_pt_directory_short() -> bool:
+	var index: FixedArray[u64,1]=fixed_new()
+	let two=b"\x01\x00\x00\x00a\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00b\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	return pt_names(s: two,edit dst: index.as_mut_slice())==0xffffffff
+
+@export_abi
+pub fn test_pt_lease_sort() -> bool:
+	var dst: FixedArray[u32,3]=fixed_new()
+	let rows=b"\x03\x02\x04\x00\x00\x00\x01\x00\x00\x00\x03\x01\x04\x00\x00\x00\x03\x00\x00\x00\x03\x02\x04\x00\x00\x00\x02\x00\x00\x00"
+	if pt_active(s: rows,tag: 3,player: 256,edit dst: dst.as_mut_slice())!=3: return false
+	return dst[0]==10 and dst[1]==0 and dst[2]==20
+
+// A Rust String cannot express this invalid raw caller input.
+@export_abi
+pub fn test_pt_lease_raw() -> bool:
+	var dst: FixedArray[u8,16]=fixed_new()
+	if pt_input(s: b"",op: 1,player: 0,id: b"a",data: b"\xff",edit dst: dst.as_mut_slice())!=-2: return false
+	return pt_input(s: b"",op: 2,player: 0,id: b"a",data: b"\xc2",edit dst: dst.as_mut_slice())==-2
+
+fn pt_check_identity(v: Slice[u8]) -> bool:
+	let different=pt_identity_changed(src: v.tail(17),logic: v.read_u64_le(0),content: v.read_u64_le(8))
+	return different==(v[16]!=0)

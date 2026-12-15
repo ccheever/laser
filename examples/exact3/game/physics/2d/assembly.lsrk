@@ -1,0 +1,40 @@
+// Ordered solids, four words each: area, centroid x/y, central inertia.
+// Centre first, then a separate parallel-axis sum in the same order.
+fn p2_mass_error(code: u32) -> P2Mass:
+	let zero: f32=0.0
+	return P2Mass(status: code, centre: gm_v2_zero(), inverse: zero, angular: zero)
+
+pub fn p2_mass(moments: Slice[u32], density, scale: f32, authored: bool) -> P2Mass:
+	facets fuel
+	let zero: f32=0.0
+	let one: f32=1.0
+	let count=moments.len/4
+	if count==0: return p2_mass_error(0)
+	var area=zero
+	var weighted=gm_v2_zero()
+	for i in 0..<count:
+		let at=i*4
+		let weight=f32_from_bits(moments[at])
+		area=area+weight
+		weighted=p2_add_scaled(a: weighted, b: p2_vec(x: moments, at: at+1), h: weight)
+	let centre=gm_v2_div(a: weighted, k: area)
+	var inertia=zero
+	for i in 0..<count:
+		let at=i*4
+		let d=gm_v2_sub(a: p2_vec(x: moments, at: at+1), b: centre)
+		let weight=f32_from_bits(moments[at])
+		let own=f32_from_bits(moments[at+3])
+		inertia=inertia+(own+weight*(d.x*d.x+d.y*d.y))
+	var origin=centre
+	if authored:
+		let factor=f32_to_f64(scale)
+		let square=factor*factor
+		area=f64_to_f32(f32_to_f64(density)*f32_to_f64(area)/square)
+		inertia=f64_to_f32(f32_to_f64(density)*f32_to_f64(inertia)/(square*square))
+		origin=gm_v2_div(a: origin, k: scale)
+	if not gm_valid_length(area) or not gm_valid_length(inertia): return p2_mass_error(2)
+	if not p2_finite(origin): return p2_mass_error(1)
+	let inverse=one/area
+	let angular=one/inertia
+	if not authored and not (gm_finite(inverse) and gm_finite(angular)): return p2_mass_error(1)
+	return P2Mass(status: 0, centre: p2_zero(origin), inverse:, angular:)

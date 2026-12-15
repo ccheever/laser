@@ -1,0 +1,79 @@
+// The Rust API cannot express a torn projection, an undersized caller
+// loan or a poisoned instruction cursor.
+pub fn test_cl_transforms_projection() -> bool:
+  facets no_gc, fuel
+  var t: FixedArray[u32,24]=fixed_new()
+  var a: FixedArray[u32,8]=fixed_new()
+  var f: FixedArray[u32,12]=fixed_new()
+  var d: FixedArray[u32,8]=fixed_new()
+  let data=b"\x02\x00\x00\x00id"
+  t[0]=13
+  t[1]=2
+  t[2]=CL_NONE
+  t[13]=2
+  t[19]=2
+  let tree=t.as_slice()
+  let attrs=a.as_slice()
+  if not cl_tx_check_tree(data:, tree:, attrs:): return false
+  if cl_tx_check_tree(data:, tree: tree.take(0), attrs:): return false
+  if cl_tx_check_tree(data:, tree: tree.take(23), attrs:): return false
+  if cl_tx_check_tree(data:, tree:, attrs: attrs.take(7)): return false
+  if cl_tx_check_tree(data: data.take(5), tree:, attrs:): return false
+  if cl_tx_attr(data:, tree:, attrs:, node: 1, name: b"id", last: false)!=0: return false
+  if cl_tx_attr(data:, tree:, attrs:, node: 1, name: b"id", last: true)!=4: return false
+  if cl_lower_a11y_merge(data:, tree:, attrs:, edit frames: f.as_mut_slice().tail_mut(1), edit dst: d.as_mut_slice())!=2: return false
+  if cl_lower_a11y_merge(data:, tree:, attrs:, edit frames: f.as_mut_slice(), edit dst: d.as_mut_slice())!=0: return false
+  if cl_tx_op(edit dst: d.as_mut_slice(), op: 1, node: 1, a: 0, b: 0, c: 0)!=2: return false
+  if cl_tx_op(edit dst: d.as_mut_slice(), op: 1, node: 1, a: 0, b: 0, c: 0)!=0: return false
+  return d[0]==CL_NONE
+
+pub fn test_cl_transforms_warning_storage() -> bool:
+  facets no_gc, fuel
+  var keys: FixedArray[u32,25]=fixed_new()
+  var table: FixedArray[u32,8]=fixed_new()
+  var dst: FixedArray[u32,5]=fixed_new()
+  for i in 0..<5:
+    keys[i*5]=1
+  keys[6]=8
+  keys[15]=2
+  keys[21]=8
+  if cl_swipe_rows_warnings(rows: keys.as_slice(), edit table: table.as_mut_slice().tail_mut(3), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_swipe_rows_warnings(rows: keys.as_slice(), edit table: table.as_mut_slice(), edit dst: dst.as_mut_slice())!=3: return false
+  return dst[0]==0 and dst[1]==1 and dst[2]==3
+
+pub fn test_cl_transforms_condition_0() -> bool:
+  facets no_gc, fuel
+  var c: FixedArray[u32,12]=fixed_new()
+  c[0]=1
+  c[1]=12
+  c[3]=2
+  c[4]=12
+  c[6]=3
+  c[7]=9
+  c[9]=4
+  c[10]=12
+  c[11]=42
+  if cl_chrome_route_arm(c.as_slice())!=42: return false
+  c[1]=0
+  return cl_chrome_route_arm(c.as_slice())==CL_NONE
+
+pub fn test_cl_transforms_context_0() -> bool:
+  facets no_gc, fuel
+  var a: FixedArray[u32,1]=fixed_new()
+  let empty=a.as_slice().take(0)
+  if cl_expand_row_deletes(data: b"", attrs: empty, tag: b"", context: 1, kind: 4, warning: true)!=5: return false
+  if cl_expand_row_deletes(data: b"", attrs: empty, tag: b"", context: 5, kind: 1, warning: true)!=0: return false
+  if cl_expand_row_deletes(data: b"", attrs: empty, tag: b"", context: 5, kind: 1, warning: false)!=128: return false
+  if cl_swipe_rows_erase(typed: false, keep_enums: false, contains_enum: false): return false
+  if cl_swipe_rows_erase(typed: true, keep_enums: true, contains_enum: true): return false
+  return cl_swipe_rows_erase(typed: true, keep_enums: true, contains_enum: false)
+
+pub fn test_cl_transforms_render_0() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,16]=fixed_new()
+  if cl_tx_render(op: 4, left: b"A", right: b"B", edit dst: buf.as_mut_slice())!=4: return false
+  if not buf.as_slice().eq_at(0,b"A, B"): return false
+  if cl_tx_render(op: 26, left: b"42", right: b"", edit dst: buf.as_mut_slice())!=9: return false
+  if not buf.as_slice().eq_at(0,b"42-delete"): return false
+  if cl_tx_render(op: 30, left: b"", right: b"", edit dst: buf.as_mut_slice().tail_mut(2))!=CL_NONE: return false
+  return cl_tx_render(op: 26, left: b"\xff", right: b"", edit dst: buf.as_mut_slice())==CL_NONE

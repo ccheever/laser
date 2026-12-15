@@ -13,7 +13,7 @@ with tempfile.TemporaryDirectory() as tmp:
     mod = 'wasm32-unknown-unknown/release/exact_web_motion.wasm'
     ref = Path(os.environ['CARGO_TARGET_DIR'])/mod
     subprocess.run([os.environ['LASER'],'build',src,'--release','--lean',
-                    '--target=wasm32','--wasm-shim','oracle/adapter/wasm.c',
+                    '--target=wasm32','--wasm-ld-arg','-zstack-size=1048576','--wasm-shim','oracle/adapter/wasm.c',
                     '-o',wasm],check=True)
     subprocess.run(['node','oracle/wasm.mjs',ref,wasm,path/'captured'],timeout=20,check=True)
     assert (path/'captured').read_bytes()==Path('oracle/wasm.jsonl').read_bytes()

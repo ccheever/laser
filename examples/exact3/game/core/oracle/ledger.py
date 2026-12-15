@@ -28,15 +28,20 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--groups', action='store_true',
                     help='report individual group receipts while a new combined run is pending')
 args = parser.parse_args()
-rows = read(g / 'coverage.csv')
+sys.dont_write_bytecode = True
+from paths import inventory
+
+rows = inventory()
+assignments = {r['rust_path']: r['notes'] for r in rows}
 index = {r['rust_path']: r for r in rows}
 assert len(rows) == len(index) == 166 and sum(int(r['rust_lines']) for r in rows) == 55081
 checks = json.loads((g / 'evidence.json').read_text())
 base = set(checks['rungs']['3']['files'])
 allowed = {checks['compiler_pin']}
 if args.groups:
-    # While an update is rolling out, compare each independently recorded
-    # group against either the last combined pin or the current pin.
+    # Keep Update 2 receipts visible during the Update 3 rollout. Only
+    # the individual summary may use the intermediate compiler.
+    allowed.add('378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe')
     if 'KPORT' in os.environ and (Path(os.environ['KPORT']) / 'compiler-pin').is_file():
         allowed.add((Path(os.environ['KPORT']) / 'compiler-pin').read_text().strip())
     else:
@@ -47,11 +52,13 @@ if args.groups:
 receipts = checks['joined'].get('group_receipts', {})
 for plan in read(g / 'GROUPS.tsv', '\t'):
     group = plan['group']
+    owned = set(plan['paths'].split(','))
+    assert owned == {path for path, owner in assignments.items() if owner == group}, group
     ledger = g / group / 'coverage.csv'
     if not ledger.is_file():
+        assert not (g / group / 'check.sh').exists(), group
         continue
     claims = read(ledger)
-    owned = set(plan['paths'].split(','))
     assert len(claims) == len(owned) and {r['rust_path'] for r in claims} == owned, group
     # Every file at this pin ends with a newline. The assignment counts
     # the terminal empty string, wc -l does not. Reject mixed conventions.
@@ -91,21 +98,30 @@ for plan in read(g / 'GROUPS.tsv', '\t'):
     for claim in claims:
         path = claim['rust_path']
         row = index[path]
-        if path in base and row['status'] == 'complete':
-            continue
         level = claim['rung']
         assert level in ('0', '1', '2', '3', '4'), path
         assert claim['status'] in ('untouched', 'partial', 'complete', 'adapter', 'replayed')
         assert (level == '0') == (claim['status'] == 'untouched'), path
-        if level != '0':
+        if group == 'archives' and level == '2' and 'differential' in proof:
+            diff = proof['differential']
+            assert 'rung1' in proof and 'laser test' in diff['command']
+            assert min(diff[k] for k in ('passed', 'recorded', 'mutations', 'prefixes')) > 0
+            assert diff['wasm'] >= diff['prefixes']
+        elif level != '0':
             assert level in proof.get('rungs', {}) or 'rung' + level in proof, (group, path, level)
+        if path in base and group == 'delivery':
+            assert claim['status'] == 'complete' and level == '3'
+            assert path.removeprefix('game/core/') in proof['base']['rows']
+            for name in claim['k_paths'].split():
+                assert (g / name).is_file()
+            row.update(status='complete', rung='3', k_paths=claim['k_paths'], notes=claim['notes'])
+            continue
         if path in base:
-            # The stronger World entry describes only the runtime adapter methods.
-            assert path == 'game/core/src/world.rs' and row['rung'] == '3'
+            assert path == 'game/core/src/world.rs' and group == 'world'
             assert claim['status'] == 'partial'
             sources = [claim_source(group, name) for name in claim['k_paths'].split()]
-            row.update(k_paths=' '.join(['base/world_chance.lsrk', *sources]),
-                       notes='Four roll methods at rung 3. World group at rung 2. ' + claim['notes'])
+            row.update(status='partial', rung=max(level, '3'), k_paths=' '.join(['base/world_chance.lsrk', *sources]),
+                       notes=f'Four roll methods at rung 3. World group at rung {level}. ' + claim['notes'])
             continue
         paths = [claim_source(group, name) for name in claim['k_paths'].split()]
         assert bool(paths) == (level != '0'), path

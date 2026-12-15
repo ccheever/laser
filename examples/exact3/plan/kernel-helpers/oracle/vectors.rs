@@ -640,6 +640,14 @@ fn decoration_cases() {
         };
         emit("styles", s.as_bytes(), status, names.as_bytes());
     }
+    let refused = r#"{"a":[[1,"abc"],[1,null]]}"#;
+    let message=StyleTable::decode(refused).unwrap_err();
+    assert!(message.starts_with("decoration styles: WrongKind"));
+    emit("styles",refused.as_bytes(),8,b"");
+    for s in ["[]","[1"," [1","\n [","null","true","false","1","-2","-0","1.210","1e3","1e24","1e-8","1e999","\"a\"","\"é😝\"","\"abc\\n\"","\"a\\u0000\"","nulll","bad","0.1a","false]","n", " ","{", "[]xxx","[\"xxx"] {
+        let message=StyleTable::decode(s).unwrap_err();
+        emit("map_error",s.as_bytes(),0,message.as_bytes());
+    }
     let span = V::record(vec![V::str("mention"), V::Number(1.), V::Number(3.)]);
     let record = V::record(vec![V::str("a😀z"), V::list(vec![span])]);
     let offset = |n| {

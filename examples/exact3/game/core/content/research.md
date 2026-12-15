@@ -202,3 +202,47 @@ the linked exact-game-core rlib both defined laser_gc_registration_computed
 and laser_gc_registration_supplied. The separate short-row and short-bake
 slices passed on the intact builds. Removing either guard yielded a bounds
 trap in the corresponding test and a failing native result on both builds.
+
+## Compiler 2f0700f0 and the combined build
+
+During the 378c10b8 suite run the machine rolled out 2f0700f0. That run
+passed 887 core tests (19 ignored) and 127 scene tests (2 ignored), matched
+418 vector rows, and correctly stopped at the final compiler-pin comparison.
+The earlier no-content checkpoint was the only one of 55 assigned tests
+without a traced call. The branch now includes the updated compiler and
+Tree's two checked Pose call sites. At 9a723f226 the 140-source production
+join built on native64 and wasm32 with 4870/8962 Lean sites approved on
+each target. The earlier type error is resolved. No changes were made to
+Tree or Pose by the content group. The compiler now supports a checked
+u64 product on Wasm. The earlier bounded limb operations remain valid.
+
+[Observed] The 2f0700f0 benchmark in oracle/baseline-2f0700f0.txt has
+nine matched samples of the same workload. Median Rust time was 24.51 ms
+and median K time was 25.83 ms. The combined process peak RSS was
+10752 KiB. No per-language RSS inference is possible from this harness.
+
+## Final integration result
+
+[Observed] On 2f0700f0 the complete group check exited successfully.
+For each target Lean approved 1890 of 3421 sites and retained 1531
+checks. The three builds agreed on 430 tests. A second isolated run
+passed two bounds checks, one also exercised by the main run. All
+77 targeted mutations and both isolated guard removals were refused.
+Rust Display matched the 16384 native decimal results. Node checked
+108 Wasm calls. The native reference and the runtime-adapted library
+emitted identical 418-line streams. These streams include shape inputs
+and several results on one line. They are not a count of Rust tests.
+
+Cargo passed 887 core tests with 19 ignored and 127 scene tests with
+2 ignored. No tests failed. The four assigned files contributed 55
+passing tests and 54 distinct named test threads that reached this
+group's K. The remaining no-content checkpoint does not invoke a
+content initializer, a look reader or a description. It stays partial
+pending integration with the checkpoint owner. Two allocation tests
+included from game/store are outside these 55.
+
+[Limit] The additional aggregate ledger command stops before reaching
+this group. At 9a723f226, python3 ../oracle/ledger.py --groups reports
+`AssertionError: ('delivery', '378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe')`.
+The assigned group ledger and local receipt agree. The cross-group
+compiler transition remains with the lead and Delivery.

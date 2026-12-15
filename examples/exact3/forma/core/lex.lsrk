@@ -1,12 +1,10 @@
 from "types.lsrk" import FormaScan
-from "text.lsrk" import base_validate, base_scalar
+from "text.lsrk" import base_validate, base_scalar, base_whitespace
 from "name.lsrk" import forma_name_rest
 
-// Unicode White_Space, matching Rust char::is_whitespace.
+// The lexer shares the snapshot 005 Unicode table with the other readers.
 fn forma_white(c: u32) -> bool:
-	if c<128: return c==32 or (c>=9 and c<=13)
-	if c>=8192 and c<=8202: return true
-	return c==133 or c==160 or c==5760 or c==8232 or c==8233 or c==8239 or c==8287 or c==12288
+	return base_whitespace(c)
 
 fn forma_opens(before: u32) -> bool:
 	return before==0xffffffff or forma_white(before) or before==61 or before==40 or before==44 or before==58
@@ -242,6 +240,10 @@ pub fn forma_rewrite_request(s: Slice[u8], start, previous: u32) -> u64:
 		before=c
 	return (as_u64(at)<<32)|as_u64(at)
 
+// Check a logical size independently of allocating a physical loan.
+fn forma_rewrite_overflow(n: u64) -> bool:
+	return n>4294967295
+
 // Commit one response. A short loan is unchanged. Caller supplies the
 // contiguous unmatched prefix and the callback answer or original word.
 @export_abi
@@ -249,7 +251,7 @@ pub fn forma_rewrite_append(prefix, answer: Slice[u8], edit dst: Slice[u8]) -> u
 	facets no_gc, fuel
 	if base_validate(prefix)!=as_u64(prefix.len) or base_validate(answer)!=as_u64(answer.len): return 0x300000000
 	let n=as_u64(prefix.len)+as_u64(answer.len)
-	if n>4294967295: return 0x300000000
+	if forma_rewrite_overflow(n): return 0x300000000
 	if n>as_u64(dst.len): return 0x200000000|n
 	let pos=forma_copy(s: prefix, start: 0, end: prefix.len, edit dst:, pos: 0)
 	return as_u64(forma_copy(s: answer, start: 0, end: answer.len, edit dst:, pos:))

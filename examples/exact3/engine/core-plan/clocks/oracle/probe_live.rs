@@ -1,0 +1,63 @@
+#[test]
+fn cp_clock_probe_live() {
+    use exact_core::{
+        scene_delta::{columns, Operand, StringProperty},
+        CoreSession,
+    };
+    static LINK: columns::Link = columns::link(|_, _| {});
+    let facts = exact_core_data::host_facts::HostFacts {
+        epoch_at_zero: 42.,
+        utc_offset: -50.,
+        locale: "ab".into(),
+        time_zone: "c".into(),
+        ..Default::default()
+    };
+    let live = LiveTimes::default();
+    let ctx = TimeContext::default();
+    let request = TimeRequest {
+        datetime: 0.,
+        now: 0.,
+        format: "timer",
+        locale: "en",
+        time_zone: "UTC",
+        utc_offset: 0.,
+    };
+    println!(
+        "PROBE context {:?} {:?} {:?} {:?} {:?}",
+        ctx,
+        live.context,
+        TimeContext::from_host_facts(&facts),
+        instant(0.),
+        english(&request)
+    );
+    let mut core = CoreSession::new(1);
+    let mut names = exact_core::scene_names::Names::default();
+    let id = core.turn(|turn| turn.create_text("")).unwrap();
+    names.show(id, false).unwrap();
+    let (next, changed) = core
+        .turn(|turn| {
+            turn.set_string_property(id, StringProperty::SemanticTag, "time")?;
+            turn.set_column(
+                &LINK,
+                id,
+                PropId::Datetime as u16,
+                columns::Kind::Float,
+                Some(Operand::Number(0.)),
+            )?;
+            turn.set_column(
+                &LINK,
+                id,
+                PropId::TimeFormat as u16,
+                columns::Kind::Str,
+                Some(Operand::Text("timer")),
+            )?;
+            live.stage(turn, &mut names, 0., &ctx)
+        })
+        .unwrap();
+    println!(
+        "PROBE live {:?} {:?} {:?}",
+        changed,
+        next.due(),
+        next.has_text(id)
+    );
+}

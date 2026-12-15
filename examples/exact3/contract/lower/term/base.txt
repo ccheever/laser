@@ -1,4 +1,0 @@
-../plan/types
-../plan/reader
-../plan/code/layout
-../plan/code/decode

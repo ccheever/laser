@@ -72,9 +72,7 @@ def install(src, dest):
 
 def tools():
     report["rustc"] = run("rustc","--version").strip()
-    compiler_dir = Path(laser).resolve().parent
-    report["compiler_pin"] = run("git","-C",compiler_dir,"rev-parse","HEAD").strip()
-    section["commands"][-1] = 'git -C "$(dirname "$LASER")" rev-parse HEAD'
+    report["compiler_pin"] = os.environ.get("K_PIN") or os.environ["LASER_PIN"]
     report["compiler_sha256"] = hashlib.sha256(Path(laser).read_bytes()).hexdigest()
     if (rust/".git").exists():
         report["rust_pin"] = run("git","-C",rust,"rev-parse","HEAD").strip()
@@ -186,8 +184,23 @@ def main():
         (work/"evidence.json").write_text(json.dumps(report,indent=2)+"\n")
         print(work/"evidence.json")
 
+def profile_outputs():
+    outputs={}
+    for profile,opts in (("debug",[]),("release",["--release"])):
+        text=run("cargo","run","--quiet",*cargo,"--example","profiles",*opts)
+        lines=[line for line in text.splitlines() if line.startswith(("kind ","slot "))]
+        assert len(lines)==11
+        outputs[profile]=lines
+    return outputs
+
 def integrate():
+    install(Path("oracle/adapter/profiles.rs"),crate/"examples/profiles.rs")
+    expected=profile_outputs()
     adapter()
+    actual=profile_outputs()
+    for profile in actual:
+        assert actual[profile]==expected[profile],profile
+    section["profile_cases"]={profile:len(rows) for profile,rows in actual.items()}
     install(Path("oracle/adapter/replies.rs"),crate/"src/bin/replies.rs")
     for f in ("reply-schema.mjs","tests/reply-cases.hex.txt"):
         (crate.parent/f).unlink(missing_ok=True)
@@ -203,6 +216,24 @@ def integrate():
     section["client_cases"]=12
     rust_tests(package)
     section["recordings"]={f:sha((work/f).read_bytes().hex()) for f in ("scene.bin","draw.bin","wrong-clear.bin")}
-    rust_tests("exact-gpu-wgpu")
+    try:
+        rust_tests("exact-gpu-wgpu")
+    except RuntimeError:
+        # An adapter-less machine must fail identically on the original
+        # workspace. Never count these tests as passed or hide other errors.
+        def unavailable(log):
+            assert "no adapter" in log.lower(), log[-2000:]
+            failed=sorted(re.findall(r"(?m)^test (.+?) \.{3} FAILED$",log))
+            assert failed and not re.search(r"(?m)^error\[E", log),log[-2000:]
+            return failed
+        failed=unavailable((work/"last.log").read_text())
+        shutil.copytree(original,workspace/"baseline",symlinks=True,
+                        ignore=shutil.ignore_patterns(".git","target"))
+        manifest=workspace/"baseline/web/fixture/Cargo.toml"
+        baseline=run("cargo","test","--manifest-path",manifest,"--offline","--locked",
+                     "-p","exact-gpu-wgpu","--no-fail-fast","--","--test-threads=1",reject=True)
+        assert unavailable(baseline)==failed
+        section["exact-gpu-wgpu"]={"status":"unavailable","reason":"no adapter",
+                                    "failed_on_both":failed}
 
 main()

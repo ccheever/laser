@@ -1,0 +1,173 @@
+// Born2bSporty V2. Each record stores advance followed by 18 little-endian rows.
+const LX_LINE: u32=18
+const LX_ASCENT: u32=13
+const LX_SIZE: f32=16.0
+
+fn lx_offset(c: u32) -> u32:
+  if c<32 or c>126: return 31*37
+  return (c-32)*37
+
+@export_abi
+pub fn lx_glyph(c,row: u32) -> u32:
+  let at=lx_offset(c)
+  if row==18: return as_u32(LX_FONT[at])
+  if row>18: return 0
+  return as_u32(LX_FONT.read_u16_le(at+1+row*2))
+
+@export_abi
+pub fn lx_pixels(bits: u32) -> u32:
+  if bits>=0x7f800000: return 0
+  if bits>=0x4f800000: return 0xffffffff
+  return as_u32(f64_to_i64_sat(f32_to_f64(f32_from_bits(base_roundf(bits)))))
+
+@export_abi
+pub fn lx_scale(bits: u32) -> u32:
+  let size: f32=LX_SIZE
+  let n=lx_pixels(f32_to_bits(f32_from_bits(bits)/size))
+  if n==0: return 1
+  return n
+
+fn lx_visible(advance: u32) -> u32:
+  if advance==0: return 0
+  return advance-1
+
+@export_abi
+pub fn lx_width(s: Slice[u8]) -> u32:
+  facets fuel
+  var i: u32=0
+  var advance: u32=0
+  while i<s.len:
+    let next=base_scalar(s:, at: i)
+    if as_u32(next)==0xffffffff: return 0xffffffff
+    advance=advance+%lx_glyph(c: as_u32(next), row: LX_LINE)
+    i=as_u32(next>>32)
+  return lx_visible(advance)
+
+fn lx_space(b: u8) -> bool:
+  return b==32 or b==9 or b==10 or b==12 or b==13
+
+// Each line ends with LF. The low word is byte count, high word is widest ink.
+// mode 0 normal, 1 nowrap, 2 pre, 3 pre-wrap, 4 pre-line.
+@export_abi
+pub fn lx_wrap(s: Slice[u8], limit, mode: u32, edit dst: Slice[u8]) -> u64:
+  facets fuel
+  let preserve=mode==2 or mode==3
+  let breaks=preserve or mode==4
+  let bounded=mode!=1 and mode!=2
+  if base_validate(s)!=as_u64(s.len): return 0xffffffffffffffff
+  var i: u32=0
+  var pos: u32=0
+  var line: u32=0
+  var advance: u32=0
+  var ink: u32=0
+  var widest: u32=0
+  while i<s.len:
+    if breaks and s[i]==10:
+      if pos>=dst.len: return 0xffffffffffffffff
+      dst[pos]=10
+      pos+=1
+      i+=1
+      if ink>widest: widest=ink
+      line=pos
+      ink=0
+      advance=0
+      continue
+    if not preserve and lx_space(s[i]):
+      i+=1
+      continue
+    let start=i
+    var step: u32=0
+    var mark: u32=0
+    while i<s.len:
+      let b=s[i]
+      if (breaks and b==10) or (not preserve and lx_space(b)): break
+      let next=base_scalar(s:, at: i)
+      let c=as_u32(next)
+      step=step+%lx_glyph(c:, row: LX_LINE)
+      if not base_whitespace(c): mark=step
+      i=as_u32(next>>32)
+      if preserve and b==32: break
+    var space: u32=0
+    if pos!=line and not preserve: space=lx_glyph(c: 32, row: LX_LINE)
+    var joined=ink
+    if mark!=0: joined=advance+%space+%mark
+    if bounded and pos!=line and lx_visible(joined)>limit:
+      if ink>widest: widest=ink
+      if pos>=dst.len: return 0xffffffffffffffff
+      dst[pos]=10
+      pos+=1
+      line=pos
+      advance=0
+      joined=mark
+      space=0
+    if space!=0:
+      if pos>=dst.len: return 0xffffffffffffffff
+      dst[pos]=32
+      pos+=1
+    ink=joined
+    advance=advance+%space+%step
+    var j=start
+    while j<i:
+      if pos>=dst.len: return 0xffffffffffffffff
+      dst[pos]=s[j]
+      j+=1
+      pos+=1
+  if pos>=dst.len: return 0xffffffffffffffff
+  dst[pos]=10
+  if ink>widest: widest=ink
+  return (as_u64(lx_visible(widest))<<32)|as_u64(pos+1)
+
+@export_abi
+pub fn lx_measure(s: Slice[u8], size, offer, width, mode: u32, edit work: Slice[u8], edit metrics: Slice[u32]) -> bool:
+  facets fuel
+  if metrics.len<3: return false
+  let scale=lx_scale(size)
+  var limit: u32=0xffffffff
+  if offer==0: limit=lx_pixels(width)/scale
+  if offer==1: limit=0
+  let result=lx_wrap(s:, limit:, mode:, edit dst: work)
+  if result==0xffffffffffffffff: return false
+  let n=as_u32(result)
+  var lines: u32=0
+  var i: u32=0
+  while i<n:
+    if work[i]==10: lines+=1
+    i+=1
+  metrics[0]=as_u32(result>>32)*%scale
+  metrics[1]=lines*%LX_LINE*%scale
+  metrics[2]=LX_ASCENT*%scale
+  return true
+
+@export_abi
+pub fn lx_glyph_index(c: u32) -> u32:
+  return lx_offset(c)/37
+
+// The caller lends storage. The breaker can insert at most one separator
+// per source byte and a final line terminator.
+@export_abi
+pub fn lx_wrap_room(n: u32) -> u64:
+  return as_u64(n)*2+1
+
+// Cursor low word counts runs' bytes. High word keeps the first style,
+// including when the first run has no text. An empty run list starts at SIZE.
+@export_abi
+pub fn lx_run(cursor: u64,first: bool,size: u32,s: Slice[u8],edit text: Slice[u8]) -> u64:
+  facets fuel
+  let at=as_u32(cursor)
+  if at>text.len or s.len>text.len-at: return 0xffffffffffffffff
+  if base_validate(s)!=as_u64(s.len): return 0xffffffffffffffff
+  var style=as_u32(cursor>>32)
+  if first: style=size
+  for i in 0..<s.len:
+    text[at+i]=s[i]
+  return (as_u64(style)<<32)|as_u64(at+s.len)
+
+// Enumerate published line spans. Missing terminator means unpublished.
+@export_abi
+pub fn lx_line_end(lines: Slice[u8],start: u32) -> u32:
+  facets fuel
+  var i=start
+  while i<lines.len:
+    if lines[i]==10: return i
+    i+=1
+  return 0xffffffff

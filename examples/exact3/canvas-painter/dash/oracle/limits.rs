@@ -46,7 +46,10 @@ fn reversed_and_empty_segments() {
     let m = Measured::default();
     let mut meter = Meter::new(Allowance(0));
     for (a, b) in [(1., 0.), (0., 0.)] {
-        let v = m.walk([0.; 2]).segment(a, b, Transform::identity(), &mut meter).unwrap();
+        let v = m
+            .walk([0.; 2])
+            .segment(a, b, Transform::identity(), &mut meter)
+            .unwrap();
         assert!(v.is_empty());
     }
     assert_eq!(meter.work, 0);
