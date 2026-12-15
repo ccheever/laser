@@ -1,56 +1,56 @@
 file	line	class	was	became	result	seconds	source
-apple_writer.lsrk	4	1	and	or	refused	2	return writer and result and (text or size==0) and clip_limit(size)
-apple_writer.lsrk	4	1	and	or	refused	3	return writer and result and (text or size==0) and clip_limit(size)
-apple_writer.lsrk	8	1	macos	false	refused	2	if macos: return 1
-apple_writer.lsrk	8	1	macos	true	refused	2	if macos: return 1
-crc.lsrk	4	1	false	true	refused	2	return base_crc32(prior: 0, s: data, castagnoli: false)
-crc.lsrk	4	3	0	1	refused	2	return base_crc32(prior: 0, s: data, castagnoli: false)
-entities.lsrk	25	1	i==start	false	refused	2	if i==start: return literal
-entities.lsrk	66	1	and	or	refused	2	while a<b and s[a]==32: a+=1
-entities.lsrk	73	1	true	false	refused	3	if v.len>=8 and base_ascii_eq(a: v.take(8), b: b"https://"): safe=true
-entities.lsrk	74	1	not safe	true	refused	3	if not safe: return true
-ffi.lsrk	9	1	CLIP_CODES[i]!=32	false	refused	2	if CLIP_CODES[i]!=32: continue
-ffi.lsrk	22	1	not output	false	refused	3	if not output: return 0
-ffi.lsrk	24	1	input	true	refused	2	if input: return 4
-ffi.lsrk	26	1	not input and size!=0	false	refused	2	if not input and size!=0: return 1
+apple_writer.lsrk	4	1	and	or	refused	4	return writer and result and (text or size==0) and clip_limit(size)
+apple_writer.lsrk	4	1	and	or	refused	6	return writer and result and (text or size==0) and clip_limit(size)
+apple_writer.lsrk	8	1	macos	false	refused	5	if macos: return 1
+apple_writer.lsrk	8	1	macos	true	refused	6	if macos: return 1
+crc.lsrk	4	1	false	true	refused	5	return base_crc32(prior: 0, s: data, castagnoli: false)
+crc.lsrk	4	3	0	1	refused	5	return base_crc32(prior: 0, s: data, castagnoli: false)
+entities.lsrk	25	1	i==start	false	refused	6	if i==start: return literal
+entities.lsrk	66	1	and	or	refused	5	while a<b and s[a]==32: a+=1
+entities.lsrk	73	1	true	false	refused	6	if v.len>=8 and base_ascii_eq(a: v.take(8), b: b"https://"): safe=true
+entities.lsrk	74	1	not safe	true	refused	6	if not safe: return true
+ffi.lsrk	9	1	CLIP_CODES[i]!=32	false	refused	6	if CLIP_CODES[i]!=32: continue
+ffi.lsrk	22	1	not output	false	refused	6	if not output: return 0
+ffi.lsrk	24	1	input	true	refused	6	if input: return 4
+ffi.lsrk	26	1	not input and size!=0	false	refused	5	if not input and size!=0: return 1
 html.lsrk	58	1	depth>=CLIP_DEPTH	true	refused	4	if depth>=CLIP_DEPTH: continue
-html.lsrk	80	1	p<s.len	false	refused	4	while p<s.len:
-html.lsrk	96	1	b<end and not clip_space(part[b])	false	refused	4	while b<end and not clip_space(part[b]): b+=1
-html.lsrk	107	1	false	true	refused	4	separate=false
-identity.lsrk	4	3	256	255	refused	2	const CLIP_DEPTH: u32=256
-identity.lsrk	8	1	<=	<	refused	3	return size<=CLIP_LIMIT
-identity.lsrk	14	1	write	true	refused	2	if write:
-identity.lsrk	14	1	write	false	refused	3	if write:
+html.lsrk	80	1	p<s.len	false	refused	5	while p<s.len:
+html.lsrk	96	1	b<end and not clip_space(part[b])	false	refused	6	while b<end and not clip_space(part[b]): b+=1
+html.lsrk	107	1	false	true	refused	5	separate=false
+identity.lsrk	4	3	256	255	refused	4	const CLIP_DEPTH: u32=256
+identity.lsrk	8	1	<=	<	refused	4	return size<=CLIP_LIMIT
+identity.lsrk	14	1	write	true	refused	4	if write:
+identity.lsrk	14	1	write	false	refused	4	if write:
 native.lsrk	33	1	ids[i]!=0	false	refused	4	if ids[i]!=0: count+=1
-native.lsrk	43	1	<	<=	refused	5	if i>=queue.len or queue.len-i<2: return 1
-native.lsrk	82	1	status==0	false	refused	5	if status==0: return 0
+native.lsrk	43	1	<	<=	refused	4	if i>=queue.len or queue.len-i<2: return 1
+native.lsrk	82	1	status==0	false	refused	4	if status==0: return 0
 native.lsrk	105	1	not ms_put(edit dst:, edit n:, v: b"<p onclick=\x22x()\x22>Safe<script>evil()</script></p>")	false	refused	5	if not ms_put(edit dst:, edit n:, v: b"<p onclick=\x22x()\x22>Safe<script>evil()</script></p>"): return 0
 png.lsrk	14	1	<	<=	refused	0	for i in 0..<12:
-png.lsrk	24	1	not	(removed)	refused	3	if not ms_put(edit dst:, edit n:, v: CLIP_SIGNATURE): return CLIP_SHORT
-png.lsrk	38	1	not	(removed)	refused	2	if not ms_put(edit dst:, edit n:, v: chunk.take(size+12)): return CLIP_SHORT
-png.lsrk	43	1	p==8	false	refused	3	if p==8: return 0x600000000
-publication.lsrk	11	1	and	or	refused	3	if op==3 and clip_limit(bytes): return as_u32(bytes)
-publication.lsrk	12	1	<=	<	refused	4	if op==4 and elements<=0xffffffff: return as_u32(elements)
-publication.lsrk	42	1	foreign	true	refused	3	if foreign: i=1
-publication.lsrk	42	1	foreign	false	refused	3	if foreign: i=1
-reducer.lsrk	6	1	base_compare(a: name, b: b"readText")==0	false	refused	4	if base_compare(a: name, b: b"readText")==0: return 1
+png.lsrk	24	1	not	(removed)	refused	4	if not ms_put(edit dst:, edit n:, v: CLIP_SIGNATURE): return CLIP_SHORT
+png.lsrk	38	1	not	(removed)	refused	3	if not ms_put(edit dst:, edit n:, v: chunk.take(size+12)): return CLIP_SHORT
+png.lsrk	43	1	p==8	false	refused	4	if p==8: return 0x600000000
+publication.lsrk	11	1	and	or	refused	4	if op==3 and clip_limit(bytes): return as_u32(bytes)
+publication.lsrk	12	1	<=	<	refused	3	if op==4 and elements<=0xffffffff: return as_u32(elements)
+publication.lsrk	42	1	foreign	true	refused	4	if foreign: i=1
+publication.lsrk	42	1	foreign	false	refused	4	if foreign: i=1
+reducer.lsrk	6	1	base_compare(a: name, b: b"readText")==0	false	refused	6	if base_compare(a: name, b: b"readText")==0: return 1
 reducer.lsrk	8	1	base_compare(a: name, b: b"writeHtml")==0	true	refused	4	if base_compare(a: name, b: b"writeHtml")==0: return 3
-reducer.lsrk	37	1	projected==CLIP_SHORT	false	refused	4	if projected==CLIP_SHORT: return 7
-reducer.lsrk	37	1	==	!=	refused	4	if projected==CLIP_SHORT: return 7
-schema.lsrk	7	3	0	1	refused	3	var n: u32=0
+reducer.lsrk	37	1	projected==CLIP_SHORT	false	refused	5	if projected==CLIP_SHORT: return 7
+reducer.lsrk	37	1	==	!=	refused	5	if projected==CLIP_SHORT: return 7
+schema.lsrk	7	3	0	1	refused	4	var n: u32=0
 spill.lsrk	10	1	event==6	true	refused	4	if event==6: return as_u32(edge[0])
 spill.lsrk	25	1	==	!=	refused	4	if last==0:
 spill.lsrk	39	1	==	!=	refused	4	if last==2 and completion!=1:
-spill.lsrk	50	1	last==7	true	refused	4	if last==7: return 13
-tags.lsrk	34	1	p<s.len	false	refused	3	while p<s.len:
+spill.lsrk	50	1	last==7	true	refused	5	if last==7: return 13
+tags.lsrk	34	1	p<s.len	false	refused	4	while p<s.len:
 tags.lsrk	38	1	==	!=	refused	3	if s[p]==62:
-tags.lsrk	62	1	p<s.len and not clip_space(s[p]) and s[p]!=62	false	refused	3	while p<s.len and not clip_space(s[p]) and s[p]!=62: p+=1
+tags.lsrk	62	1	p<s.len and not clip_space(s[p]) and s[p]!=62	false	refused	4	while p<s.len and not clip_space(s[p]) and s[p]!=62: p+=1
 tags.lsrk	85	1	or	and	refused	3	if (clip_space(c) or c==47 or c==62) and base_ascii_eq(a: t.take(name.len), b: name):
-tracker.lsrk	9	1	==	!=	refused	5	if op==0: return as_u64(count)
-tracker.lsrk	14	1	op>=3	false	refused	4	if op>=3:
-tracker.lsrk	15	1	==	!=	refused	4	if op==4 or rows[at+1]<=time:
+tracker.lsrk	9	1	==	!=	refused	3	if op==0: return as_u64(count)
+tracker.lsrk	14	1	op>=3	false	refused	3	if op>=3:
+tracker.lsrk	15	1	==	!=	refused	3	if op==4 or rows[at+1]<=time:
 tracker.lsrk	42	1	<	<=	refused	4	while at+1<count:
 writer.lsrk	5	1	or	and	refused	3	if tv or state.len<6: return false
 writer.lsrk	27	1	false	true	refused	3	if state.len<6 or request==0 or request!=state[4]: return false
-writer.lsrk	27	1	==	!=	refused	3	if state.len<6 or request==0 or request!=state[4]: return false
+writer.lsrk	27	1	==	!=	refused	4	if state.len<6 or request==0 or request!=state[4]: return false
 writer.lsrk	35	1	==	!=	refused	3	if state.len<6 or state[2]==0: return false

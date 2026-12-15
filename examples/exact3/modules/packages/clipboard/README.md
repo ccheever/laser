@@ -69,7 +69,11 @@ locked. The only tree receiving an overlay is a fresh scratch copy.
 * `./check.sh` checks the committed vectors against stock Rust, runs three-arm
   differential tests plus Wasm, exercises named mutations and a separate
   kmutate sample, then runs the unchanged package and registry suites through
-  the adapter. A successful run writes [evidence.json](evidence.json).
+  the adapter. It also compares the adapter vector stream with stock Rust and
+  reruns the host suite with the JNI feature. The three package runs use one
+  test thread because two original tests share and remove the same directory.
+  The registry keeps its normal scheduling. A successful run writes
+  [evidence.json](evidence.json).
 * `./check.sh mutate` repeats the independent sample with the committed vectors.
   `./check.sh integrate` repeats the paired stock and adapter package runs and
   the adapter registry run. Use these diagnostic modes sequentially.
@@ -86,7 +90,7 @@ baseline. The oracle and adapter are scaffolding and receive no port credit.
 ## Source accounting
 
 The local implementation has 754 K lines. Unchanged vendor snapshots add
-1,278 lines. Excluded adapter scaffolding comprises 1,092 Rust and 26 Python
-lines. The remaining oracle comprises 558 Rust, 333 Python, 146 private K
-test, 12 JavaScript and 9 shell lines plus the 8-line check.sh. Counts
+1,278 lines. Excluded adapter scaffolding comprises 1,091 Rust and 26 Python
+lines. The remaining oracle comprises 558 Rust, 380 Python, 146 private K
+test, 12 JavaScript and 9 shell lines plus the 9-line check.sh. Counts
 exclude data, generated bindings and the stock conditional JNI module.

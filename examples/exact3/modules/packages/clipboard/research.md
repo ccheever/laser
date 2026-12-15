@@ -17,7 +17,7 @@ reference. The external ModuleDoor and Reducer trait remain Rust callers.
 
 The initial CRC baseline (oracle/baseline.json) returned identical checksums
 over 7 pairs. Median elapsed time was 92.64 ms for Rust and 100.08 ms for K.
-Both median peak process RSS readings were 2,064 KiB. Pair order changes the
+Both median peak process RSS readings were 2,064 KiB. Run-to-run variation changes the
 winner. Shared load and whole-process RSS limit interpretation.
 
 The HTML scanner keeps offsets in one private record and canonical tag
@@ -70,3 +70,95 @@ fault seeds exist only in the test adapter. The public C status table
 uses static C strings projected from K data, selected at run time by K.
 The adapter projects package literals, tags and numeric limits into Rust
 constants at build time. The complete schema is returned by K at run time.
+
+## Evidence limits and fixes
+
+A full sample takes up to four kmutate candidates per local file with seed
+1. This is a finite sample. Its command builds a Lean-checked wasm32 replay
+of the committed corpus. A compilation failure also refuses a fault. The
+separate named seeds require test failures from laser test. Three sampled
+faults survived the first pass. Leaving a separator pending needed text
+followed by another inline element. Dropping the plain projection's short
+result needed one byte of space for two bytes of text. An extra tracker
+shift needed a completely full loan. Each now has a regression. The sample
+has no candidate for types.lsrk, which contains only a record declaration.
+
+The first macOS link failed with `error: unknown target arm64e.x1-macos`.
+The initial Rust PNG harness reported `expected &[u8], found [u8; 4]`.
+The first multi-loan declaration reported LSR0105 because edit applied to
+the first argument only. These failures were corrected before counting
+results. A separate portability probe still fails with `unknown type name
+'LaserArena'` in wasm32, and the native generator reports
+`C only. No Rust ABI for clip_bytes.` The lane's BLOCKERS.md has the
+reproducer. All actual K entries use portable scalar and slice loans.
+
+One cost of this interface is repeated allocation on expanding HTML.
+The K growth request doubles scratch capacity and reruns the scan.
+Tracker insertion scans framed path keys and shifts rows. It can cost
+linear time per insert and repeated removals can take quadratic time.
+The checksum workload measures neither of these costs. The baseline
+compared identical inputs and checksums, with K faster in three of seven
+pairs. These data do not establish a performance win. Keep shipping Rust.
+
+## Final comparison
+
+[The evidence](evidence.json) records the toolchain, host, source hash,
+commands and original test names. The 274 stock rows include 124 HTML and
+plain-text projections, 55 PNG streams, 21 checksums and 14 serial sessions.
+They cover the 32 HTML and 13 PNG fixtures. The 10 private cases cover
+loan refusal, misuse, request order, cleanup and publication. All 284 passed
+under native O3, forced-check ASan/UBSan, Pilot and Node wasm32. Lean approved
+377 sites and retained 236 runtime checks. The 38 named changes and all 55
+sampled kmutate changes were refused. These checks sample behavior. They
+do not prove equivalence of the entire implementation.
+
+The unchanged package suite passed 33 cases in stock Rust and 33 through
+the adapter. The registry passed 42 and ignored 23. Running the driver over
+the installed adapter reproduced all 274 rows. A JNI-enabled host build
+passed the same 33 cases. This exercises compilation of the JNI transport.
+There was no Android JVM, Swift client, Linux execution or device test.
+The outer interactive shell reported `zsh: read-only variable: status`
+while collecting a completed run's exit code. The check itself finished
+and wrote its success record. The reporting variable was changed for the
+follow-up checks.
+
+The files with remaining platform responsibilities are ffi.rs and native.rs.
+The former retains the original JNI array and exception bridge and physical
+C buffer transport. The latter needs the injected Rust trait and Door,
+platform path and file handles, and typed reply slots. The K controller
+chooses each action. The 824 lines on those two rows are partial and are
+excluded from the 1,043 completed source lines. The 1,404 test lines remain
+Rust, including seed-only assertions and negative controls. Large 64 MiB
+cases and real filesystem traces run at the integrated boundary. The
+portable cases exercise their length and state transitions with small
+buffers. No audited rung or production replacement is claimed.
+
+## Parallel test failure
+
+A JNI-enabled package run exited with code 101. Running the two
+borrowed-cap tests together with two threads reproduced the following
+failure in both stock Rust and the adapter. Both call the helper at
+native_tests.rs line 741 that reuses the same process-specific
+`scratch("borrowed-cap")` directory. Creating that directory removes
+any previous copy. This lets one case remove the directory during the
+other case's spill. The failure output below is common to both runs,
+apart from the thread identifier.
+
+```
+---- native_tests::a_borrowed_png_over_the_cap_is_refused_before_it_is_copied stdout ----
+
+thread 'native_tests::a_borrowed_png_over_the_cap_is_refused_before_it_is_copied' (189870595) panicked at modules/packages/clipboard/src/native_tests.rs:782:6:
+called `Result::unwrap()` on an `Err` value: "a PNG at the cap got Err(Custom { code: \"SPILL_FAILED\", message: \"spill open: Invalid argument (os error 22)\" }) and was copied 1 time(s)"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    native_tests::a_borrowed_png_over_the_cap_is_refused_before_it_is_copied
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 31 filtered out; finished in 0.00s
+```
+
+The check now passes `--test-threads=1` to each package suite, including
+stock Rust. All three test source hashes and all 33 cases are checked.
+The registry still runs with its default scheduling. No assertions or
+test files changed.

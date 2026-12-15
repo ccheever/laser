@@ -125,5 +125,5 @@ if not mode:
     assert outcomes and all(r.split("\t")[5]=="refused" for r in outcomes)
     evidence["rung2"]["kmutate"]=dict(command="python3 -B oracle/mutate.py",seed=1,max_per_file=4,
         refused=len(outcomes),files=sorted(p.name for p in Path(".").glob("*.lsrk")))
-    Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+    (work/"pending.json").write_text(json.dumps(evidence,indent=2)+"\n")
     print("kmutate",len(outcomes),"refused",flush=True)

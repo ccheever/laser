@@ -10,12 +10,13 @@ def integrate(source,crate,work,body,cargo):
     tests={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in (source/'src').glob('*tests.rs')}
     assert len(tests)==3
     shutil.rmtree(crate/'examples',ignore_errors=True)
-    stock=cargo("test","--lib")
+    # The two borrowed-cap tests both delete the same PID-scoped directory.
+    stock=cargo("test","--lib","--","--test-threads=1")
     print("Stock",counts(stock),flush=True)
     install(crate,work,body)
     for name,digest in tests.items():
         assert hashlib.sha256((crate/'src'/name).read_bytes()).hexdigest()==digest
-    adapted=cargo("test")
+    adapted=cargo("test","--","--test-threads=1")
     assert passed(stock)==passed(adapted) and len(passed(stock))==33
     print("Adapter",counts(adapted),flush=True)
     registry=cargo("test",pkg="exact-module-registry")

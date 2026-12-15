@@ -23,10 +23,9 @@ pub use sanitize::{
     DROP_BODY_TAGS, MAX_CLIPBOARD_BYTES, MAX_DEPTH,
 };
 use serde_json::{json, Value as Json};
-use std::{
-    collections::BTreeMap,
-    path::{Path, PathBuf},
-};
+#[cfg(test)]
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
 
 fn grow(cap: usize) -> usize {
     let next = clip_grow(cap as u64).unwrap();
