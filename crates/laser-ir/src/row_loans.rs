@@ -23,8 +23,6 @@ fn shapes(m: &IrModule) -> Vec<Shape> {
         let row = m.record(id);
         result[id.0 as usize] = if row.layout_kind == LayoutKind::SlabIbslV1 {
             Shape::Invalid("a nested field cannot use slab layout")
-        } else if row.defining_mod.is_some() {
-            Shape::Invalid("a row declaration must be local to this module")
         } else if row.fields.is_empty() {
             Shape::Invalid("an ordinary row needs at least one field")
         } else if let Some(index) = row.fields.iter().position(|f| match f.ty {
@@ -50,6 +48,13 @@ fn shapes(m: &IrModule) -> Vec<Shape> {
         };
     }
     result
+}
+
+// @ref LLP 0043.025.002#local-storage-and-validation — the native
+// interface also needs the numeric verdict, but most modules have no rows.
+pub(super) fn eligible(m: &IrModule) -> impl Fn(RecordId) -> bool + '_ {
+    let checked = std::cell::OnceCell::new();
+    move |id| matches!(checked.get_or_init(|| shapes(m)).get(id.0 as usize), Some(Shape::Valid))
 }
 
 fn invalid_path(m: &IrModule, shapes: &[Shape], mut id: RecordId) -> Option<String> {
@@ -89,7 +94,9 @@ pub(super) fn check(m: &IrModule, diags: &mut Vec<Diagnostic>) {
             };
             let r = m.record(row);
             let size = u64::from(r.size) * u64::from(len);
-            let reason = if r
+            let reason = if r.defining_mod.is_some() {
+                Some("a local record array needs a locally declared row".to_owned())
+            } else if r
                 .fields
                 .iter()
                 .any(|field| !matches!(field.ty, Ty::Scalar(_)))
