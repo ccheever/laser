@@ -234,6 +234,7 @@ all_tests=tests
 mutants=[
     ('keyed','if slots[j]<w:', 'if slots[j]>w:'),
     ('keyed','order[source]=i','order[source]=source'),
+    ('transport', 'if name.len>6 and name.eq_at', 'if name.len>=6 and name.eq_at'),
     ('keyed','return a<b\n\nfn st_sift','return a>b\n\nfn st_sift'),
     ('keyed','cmp==0 and upper','cmp==0 and not upper'),
     ('keyed','if duplicate and mode!=2:', 'if duplicate and mode==2:'),

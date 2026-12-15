@@ -112,6 +112,10 @@ pub fn generate() {
         if i % 5 != 0 {
             line.push('\n')
         }
+        let entry = format!("{}{}", ["", "a", ".", "λ", "test.scene"][i % 5],
+            [".scene", ".Scene", ".scene.", "scene", "", ".x.scene"][i % 6]);
+        let selected = std::path::Path::new(&entry).extension().is_some_and(|e| e == "scene");
+        assert_eq!(k::st_directory(2, 1, entry.as_bytes(), i % 2 == 0).unwrap(), if selected {3} else {2}, "{entry:?}");
         header(line.as_bytes(), false);
         args(&words, false);
         let mut path = String::from(if i % 5 == 0 { "path:" } else { "bytes:" });

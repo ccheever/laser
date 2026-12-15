@@ -866,3 +866,22 @@ pub fn test_st_baked_reply() -> u32:
 	if st_response(kind: 2, ok: true, digest: 0, a: b"\"x\":1", b: b"", diagnostics: b"[]", edit dst: dst.as_mut_slice())!=as_i64(want.len): return 5
 	if not dst.as_slice().eq_at(0,want): return 6
 	return 0
+
+pub fn test_st_directory() -> u32:
+	facets no_gc, fuel
+	if st_directory(last: 0, status: 0, name: b"", inject: false)!=1: return 1
+	if st_directory(last: 1, status: 1, name: b"", inject: false)!=2: return 2
+	if st_directory(last: 1, status: 2, name: b"", inject: false)!=4: return 3
+	if st_directory(last: 2, status: 1, name: b".scene", inject: false)!=2: return 4
+	if st_directory(last: 2, status: 1, name: b"\xff.scene", inject: false)!=3: return 5
+	if st_directory(last: 2, status: 1, name: b"x.Scene", inject: true)!=2: return 6
+	if st_directory(last: 2, status: 1, name: b"x.scene.", inject: false)!=2: return 7
+	if st_directory(last: 2, status: 2, name: b"", inject: true)!=4: return 8
+	if st_directory(last: 2, status: 3, name: b"", inject: false)!=0: return 9
+	if st_directory(last: 2, status: 3, name: b"", inject: true)!=5: return 10
+	if st_directory(last: 3, status: 1, name: b"", inject: true)!=2: return 11
+	if st_directory(last: 3, status: 2, name: b"", inject: false)!=6: return 12
+	if st_directory(last: 4, status: 2, name: b"", inject: false)!=7: return 13
+	for last in 0..<4:
+		if st_directory(last:, status: 4, name: b"", inject: true)!=7: return 14
+	return 0
