@@ -152,5 +152,5 @@ pub fn sq_kind(edit s: Slice[u32], status: u32, data: Slice[u8]) -> u32:
 			s[2]=0
 			s[3]=0
 			s[0]=11
-		if action==3 and s[1]==1 and (status==1 or status==2): s[0]=0
+		if s[0]==3 and s[1]==1 and (status==1 or status==2): s[0]=0
 	return s[0]

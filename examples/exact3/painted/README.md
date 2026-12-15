@@ -32,5 +32,6 @@ the original immutable paint, heading and colour rows by node key, and
 materializes the returned Rust collections. Only valid Snapshot trees
 are in contract. A trap discards the whole projection.
 
-Rust scaffolding totals 191 oracle lines, 52 benchmark lines and 315
-adapter lines. The bridge reuses the original public type declarations.
+Rust scaffolding totals 191 oracle lines, 52 benchmark lines and 315 Rust
+adapter lines. The adapter generator has 26 Python lines and the
+recording helper has 45 Python lines. The bridge reuses the original public type declarations.

@@ -20,6 +20,11 @@ edits = [
     ("digit+%87","digit+%86"),
 ]
 controls = [
+    ('if i!=0: at=gd_copy(edit dst:, at:, src: b".")','if i!=0: at=gd_copy(edit dst:, at:, src: b"/")'),
+    ('if left[i]!=right[i]: return depth','if left[i]==right[i]: return depth'),
+    ('mag=sign-(value-sign)','mag=sign-(value-sign)-1'),
+    ('placed[y+2]=start+(work[x+2]-at)','placed[y+2]=start+(work[x+2]-at)+1'),
+
     ("if mode==2:\n\t\t\t\t\t\tsp=gd_conv_frame","if mode==99:\n\t\t\t\t\t\tsp=gd_conv_frame"),
     ("placed[p+1]=met","placed[p+1]=0"),
     ("if n>holes: bare=n-holes","if n>holes: bare=n"),

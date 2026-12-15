@@ -1,0 +1,21 @@
+# Module door study
+
+The first slice asks all five CallOrigin values the question used by
+seeded_non_user_origins_cannot_open_interactive_auth_even_with_spoofed_flags.
+The unmodified Rust function supplies the booleans. Moving the upper bound
+to Tool fails one test. No allocation or dynamic proof site is needed.
+The baseline charges the generated ABI per question. RSS includes the
+entire executable and is too coarse to measure this operation alone.
+
+## Handles and streams
+
+Rust drives media-track, retained and cross-session handles, a one-shot
+clock, suspension and redelivery, terminal refusal and gaps. K uses one
+Arena with stable row numbers. The ring grows on demand, separate from
+the offered snapshot, so suspension changes no queue cursor. Payload
+tokens in the differential are integers. This leaves T::clone, borrowed
+references, Rust formatting and physical lifetime across a callback
+unmeasured. Random streams use seed 0x5eed. See oracle/vectors.txt for
+the ordered observations. A changed bridge gate, deadline, overflow,
+suspension or gap count failed replay. The interactive baseline medians
+were 4.31 ms Rust and 8.63 ms K, with 1536 KiB peak RSS in both.

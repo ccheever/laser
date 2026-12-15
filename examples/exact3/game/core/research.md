@@ -183,3 +183,23 @@ chance and compact codec bodies and four World roll methods. The other
 World and Sim operations remain in Rust. Of the 166 rows in
 [coverage.csv](coverage.csv), three are complete and one is partial at
 rung 3. No other row earns credit from the integration run.
+
+## Joining parallel groups
+
+[observed] On dc92ac9b [the importer experiment](oracle/imports.py)
+checked each of the 49 unchanged record layouts with public visibility
+in isolation and a real field read. An initial unused import probe
+returned LSR0202 and was discarded. Seventeen layouts passed. GcPhase
+remains private to enforce admission. With a public projection of the
+five plain chance records, all four chance tests passed using a sibling
+module. The native roll and address replays now import those declarations.
+No second copy is maintained. The source of truth stays frozen.
+
+[observed] Even the single-record two-module probe failed explicit
+target builds with `--target requires a standalone K or Beam source file`.
+LSR0203 also ruled out record inputs and results crossing modules.
+See lane BLOCKERS.md for the other reduced cases. The joined production
+library without test-only growth code built from outside the checkout
+with RUST_TREE unset. Both targets approved 169/243 sites with 74 residual
+checks in the eight-source join. This is the first merge at c1d03708,
+before additional group implementations.

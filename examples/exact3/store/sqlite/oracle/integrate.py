@@ -47,7 +47,9 @@ def suite(name, *args):
 
 shutil.copy(adapter/'kind.rs',src/'native/kind.rs')
 exec((adapter/'native.py').read_text())
-evidence['integration']={
+evidence['rung3']={
     'own':suite('own','--release','-p','exact-store-sqlite'),
+    'debug':suite('debug','-p','exact-store-sqlite'),
     'dependent':suite('dependent','--release','-p','exact-store-file-host','--test','conformance'),
 }
+exec((here/'oracle/hourly.py').read_text())

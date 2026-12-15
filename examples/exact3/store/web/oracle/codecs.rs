@@ -29,6 +29,8 @@ pub fn status(error: Refusal) -> u32 {
                     "the next file number cannot advance",
                     "a native head names a missing durable head",
                     "a native head class has unequal ends",
+                    "manifest generations are tied",
+                    "invalid first log unit",
                 ]
                 .iter()
                 .position(|&x| x == s)
@@ -299,4 +301,44 @@ pub fn tests() {
         println!("\tif sw_extend(prior: 0, bytes: b.take({n}), edit dst: dst.as_mut_slice())!={want}: return false");
     }
     println!("\treturn sa_compare(a: b, b: dst.as_slice())==0");
+}
+
+pub fn words() {
+    let bytes = random(36);
+    for (i, p) in [0, 1, 28, 29, 36, 37, usize::MAX].into_iter().enumerate() {
+        case("words", i);
+        println!("\tvar dst: FixedArray[u8, 8]=fixed_new()");
+        let expected = format::word::<8>(&bytes, p);
+        println!(
+            "\tif sw_word(b: {}, pos: {p}, edit dst: dst.as_mut_slice())!={}: return false",
+            literal(&bytes),
+            expected.is_some()
+        );
+        println!(
+            "\treturn sa_compare(a: dst.as_slice(), b: {})==0",
+            literal(&expected.unwrap_or([0; 8]))
+        );
+    }
+    for (i, b) in [
+        web::selector_bytes(web::Selector {
+            partition: 1,
+            store: 2,
+        }),
+        web::slot_bytes(web::Slot::default(), false),
+        web::slot_bytes(web::Slot::default(), true),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        case("prefix", i);
+        println!("\tvar dst: FixedArray[u8, 16]=fixed_new()");
+        println!(
+            "\tif not sw_native_header(kind: {}, edit dst: dst.as_mut_slice()): return false",
+            b[10]
+        );
+        println!(
+            "\treturn sa_compare(a: dst.as_slice(), b: {})==0",
+            literal(&b[..16])
+        );
+    }
 }

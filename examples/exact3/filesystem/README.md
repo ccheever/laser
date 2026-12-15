@@ -57,7 +57,7 @@ cd "$LANE_ROOT/laser/examples/exact3/filesystem"
 ./check.sh
 ./check.sh bench
 cd "$LANE_ROOT/laser"
-npm run check
+npm_config_offline=true npm_config_update_notifier=false npm run check
 ```
 
 The check writes [evidence.json](evidence.json) and returns

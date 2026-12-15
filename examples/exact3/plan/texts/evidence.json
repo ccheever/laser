@@ -8,12 +8,25 @@
         "command": "/Users/ccheever/k-port/tools/laser/target/release/laser verify $WORK/texts.lsrk --lean --json",
         "cwd": "$WORK",
         "exit": 0,
+        "approved": 740,
+        "sites": 1134,
+        "residual": 394
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser build $WORK/texts.lsrk --release --lean --emit-abi textsabi --static-lib libtexts.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser verify $LANE_ROOT/laser/examples/exact3/plan/texts/hour.lsrk --lean --target=wasm32 --json",
+        "cwd": "$WORK",
+        "exit": 0,
         "approved": 13,
         "sites": 25,
         "residual": 12
       },
       {
-        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser build $WORK/texts.lsrk --release --lean --emit-abi textsabi --static-lib libtexts.a",
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser build $LANE_ROOT/laser/examples/exact3/plan/texts/hour.lsrk --lean --release --target=wasm32 -o hour.wasm",
         "cwd": "$WORK",
         "exit": 0
       }
@@ -38,7 +51,7 @@
         "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test test.lsrk --json",
         "cwd": "$WORK",
         "exit": 0,
-        "passed": 8,
+        "passed": 48,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -46,7 +59,210 @@
         ]
       },
       {
-        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test mut.lsrk",
+        "command": "/Users/ccheever/.rustup/toolchains/1.100.1-aarch64-apple-darwin/bin/rustc --edition=2021 $LANE_ROOT/laser/examples/exact3/plan/texts/oracle/native.rs -L. -lstatic=texts -o native",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./native",
+        "cwd": "$WORK",
+        "exit": 0,
+        "matched": 833
+      },
+      {
+        "command": "node $LANE_ROOT/laser/examples/exact3/plan/texts/oracle/wasm.js",
+        "cwd": "$WORK",
+        "exit": 0,
+        "matched": 8
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/hour.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": true
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/escape.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": true
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/placeholder.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": true
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/fill.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": true
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/format_tag.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": true
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/validate.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": true
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/resolution.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": true
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/localized.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": true
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/cycle.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": true
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/plural.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": true
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/parse.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": true
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/name.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": true
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/pseudo.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": true
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/compile.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": true
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/duplicate.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": true
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/selector.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": true
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/references.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": true
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/evaluate.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": true
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/audit.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": true
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/mismatch.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": true
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/record_length.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": true
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/marker.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": true
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/record_field.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": true
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/truncation.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": true
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/control.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": true
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/space.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": true
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/duplicate_record.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": true
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/bind_order.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": true
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/bind_arity.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": true
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/bind_name.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": true
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/deduplicate.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": true
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/surface_name.lsrk",
         "cwd": "$WORK",
         "exit": 1,
         "rejected": true
@@ -55,11 +271,33 @@
     "3": []
   },
   "ok": true,
-  "vectors_sha256": "e4ed8003f24f74fb0e9aff3bc3be9fec8579a0e37b6a00e91edb0ff38b9c4fec",
+  "vectors_sha256": "3fe400c440ed9975a3ad7d7506ffcea89acf5710371ffce2450c4d20e1279ede",
   "vectors": {
+    "2": 59,
+    "3": 59,
+    "4": 77,
+    "5": 5,
+    "6": 12,
+    "7": 14,
+    "9": 14,
+    "8": 42,
+    "10": 270,
+    "11": 9,
+    "12": 6,
+    "13": 8,
+    "14": 39,
+    "15": 22,
+    "16": 51,
+    "17": 4,
+    "18": 5,
+    "19": 5,
+    "20": 116,
+    "21": 8,
     "1": 8
   },
   "files": {
-    "plan/src/strings.rs": 2
+    "plan/src/strings.rs": 2,
+    "plan/src/i18n.rs": 2,
+    "plan/src/surface_arguments.rs": 2
   }
 }

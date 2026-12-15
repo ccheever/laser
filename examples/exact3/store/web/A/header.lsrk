@@ -87,3 +87,10 @@ pub fn sw_validate_options(slice_bytes, list_runs, backpressure_bytes: u64) -> u
 	if list_runs<4 or list_runs>as_u64(SW_MAX_RUNS): return 2
 	if backpressure_bytes<=SA_MAX_BATCH_BYTES: return 3
 	return 0
+
+@export_abi
+pub fn sw_native_header(kind: u8, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var version: u8=2
+	if kind==2 or kind==5 or kind==6: version=as_u8(SW_VERSION)
+	return sw_make_header(edit dst:, version:, kind:, tear: 0)

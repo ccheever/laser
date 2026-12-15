@@ -8,7 +8,7 @@ out = Path(sys.argv[1])
 root = out / 'harvest'
 trace = out / 'trace'
 trace.mkdir()
-shutil.copytree(Path(os.environ["LANE_ROOT"]) / "rust", root, symlinks=True)
+shutil.copytree(Path(os.environ["RUST_TREE"]), root, symlinks=True)
 src = root / 'game/core/src'
 shutil.copyfile(Path(__file__).with_name('harvest.rs'), src / 'harvest.rs')
 with (src / 'lib.rs').open('a') as f:
