@@ -116,3 +116,21 @@ takes 2,232 bytes. Neither side allocates per crossing. These are noisy
 shared-machine measurements including scalar ABI overhead. They give no
 evidence of parity or integrated memory savings. The allocation tests
 cover specific hot paths, not total storage. Keep shipping Rust.
+
+## Integration result
+
+The stock and adapter runs agreed on all 180 named outcomes. Each had
+161 passes and 19 failures. The 4 allocation checks and 39 of 58 suite
+tests passed. The rigid-source dependent passed 116 of 116 and
+physics-sources passed both tests. The native formatted digest was
+`0x6db0ca6627821aa9`. The two builds of picture_wait_wasm returned one
+visible record each in both trees. The K request driver also passed
+both waiting modes.
+
+The 18 graphics failures precede readback. Two render-lens seeds catch
+any panic and therefore give weak evidence on a host without a device.
+The registration test refuses Bun 1.3.14 against the 1.4.5 pin.
+[Stock](oracle/stock-failures.txt) and [adapter](oracle/adapter-failures.txt)
+retain the error output. No test was filtered. The automated survey
+and differential plus integration run were executed separately while
+the default driver was being assembled. The evidence includes both.
