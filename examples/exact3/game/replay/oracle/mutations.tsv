@@ -3,3 +3,5 @@ envelope	!=gr_digest(src.take(at))	==gr_digest(src.take(at))
 digest	return gd_finish(v: v, rounds: 1, final_rounds: 3)	return gd_finish(v: v, rounds: 1, final_rounds: 2)
 pins	state.spacing=state.spacing*2	state.spacing=state.spacing*3
 pins	return at-1	return 0
+chain	word: frame_hash	word: previous
+event	if kind==4: return 21	if kind==4: return 22

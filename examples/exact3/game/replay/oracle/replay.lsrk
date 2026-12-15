@@ -3,3 +3,12 @@ fn gr_check_envelope(row: Slice[u8]) -> bool:
 
 fn gr_check_digest(row: Slice[u8]) -> bool:
 	return gr_digest(row.tail(8))==row.read_u64_le(0)
+
+fn gr_check_chain(row: Slice[u8]) -> bool:
+	let h=gr_chain(previous: row.read_u64_le(0), tick: row.read_u64_le(8), frames: row.tail(40), hashed: true, hash: row.read_u64_le(16), has_emitted: true, emitted: row.read_u64_le(24))
+	return h==row.read_u64_le(32)
+
+fn gr_check_event(row: Slice[u8]) -> bool:
+	var r=gd_reader()
+	let result=gr_event(edit r:, data: row.tail(2), contacts: false)
+	return result==0 and r.pos==row.len-2 and r.tag==row.read_u16_le(0)

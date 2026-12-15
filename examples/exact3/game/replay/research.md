@@ -40,3 +40,18 @@ sizes, an offset start, cadence alignment and predecessor queries.
 Freestanding C currently lacks LaserArena. Native parity includes the
 keeper. Wasm runs the portable suite without the arena (reproducer in
 the lane BLOCKERS.md).
+
+## Record chain
+
+K now owns both rounds of length-prefixed hashing, the two option tags
+and the payload of each present fact. Rust still marshals core events
+and constructs the tagged frame byte span. The legacy fixture exercises
+pointer, axis, release and message payloads besides the pressed and
+argument events in the current fixture. The local event reader walks
+canonical game/core input bytes pending the events provider. It does
+not implement Sim admission.
+
+The first integration used RUSTFLAGS alone. Release replay and scenario
+binaries passed, then rustdoc failed with E0433, 'cannot find module
+or crate grbindings in this scope'. The adapter now supplies the same
+external library to rustdoc.

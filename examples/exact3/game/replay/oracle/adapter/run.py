@@ -19,9 +19,12 @@ def integrate(s,r,run,evidence):
         f.write_text(data.replace(old,new))
     replace('history','self.keeper.list.truncate(1);','self.keeper.release();')
     replace('capsule','let mut h = Hasher::new();\n    h.bytes(bytes);\n    h.finish()','grbindings::ffi::gr_digest(bytes).unwrap()')
+    from adapter.replace import apply
+    apply(src)
     shutil.copy('oracle/adapter/bindings.rs',s)
     run('rustc','--edition=2021','-O','--crate-name','grbindings','--crate-type=rlib',s/'bindings.rs','-L',s,'-lstatic=gr','-lstatic=pins','--out-dir',s,cwd=r)
     os.environ['RUSTFLAGS']=f'--extern grbindings={s}/libgrbindings.rlib -Ldependency={s}'
+    os.environ["RUSTDOCFLAGS"]=os.environ["RUSTFLAGS"]
     counts={}
     for profile,args in [('release',['--release']),('debug',[])]:
         log=run('cargo','test','--offline','--locked',*args,'-p','exact-game-replay','-p','exact-game-scenario',cwd=game)
