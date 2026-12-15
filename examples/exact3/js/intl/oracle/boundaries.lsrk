@@ -136,7 +136,7 @@ pub fn test_intl_retry() -> bool:
 pub fn test_intl_subtags() -> bool:
 	facets no_gc, fuel
 	var key: FixedArray[u8, 32]=fixed_new()
-	if not intl_valid_part(src: b"US\x00", pos: 0, kind: 2): return false
+	if not intl_valid_part(src: b"AT\x00", pos: 0, kind: 2): return false
 	return intl_locale(tag: b"en-t-en-xyz", all_unicode: false, edit key: key.as_mut_slice())==0
 
 @export_abi
@@ -265,3 +265,160 @@ pub fn test_intl_case_bounds() -> bool:
 	if w.at!=5: return false
 	if not intl_vowel(data: b"", table:, text: b"", v: 4, previous: 1, accents: 64, before: false, edit dst: dst.as_mut_slice(), edit w:): return false
 	return w.at==9 and dst.as_slice().eq_at(5,b"\xce\x99\xcc\x88")
+
+const INTL_TEST_SYMBOLS: Slice[u8]=b"\x09\x00\x01\x01\x01\x02\x03X.,\x03\x03\x01"
+const INTL_TEST_EMPTY: Slice[u8]=b"\x00\x00\x00\x00\x00"
+
+@export_abi
+pub fn test_intl_number_bounds() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 24]=fixed_new()
+	var buf: FixedArray[u8, 24]=fixed_new()
+	if intl_pattern(pattern: b"\xff", value: b"", sign: b"", double: false, edit dst: dst.as_mut_slice())!= -2: return false
+	if intl_decimal(symbols: b"\x01a", digits: INTL_LATIN_DIGITS, value: b"1", grouping: false, compact: false, negative: false, edit dst: dst.as_mut_slice())!= -2: return false
+	if intl_decimal(symbols: INTL_TEST_SYMBOLS, digits: INTL_LATIN_DIGITS, value: b"1", grouping: false, compact: false, negative: false, edit dst: dst.as_mut_slice())!=1: return false
+	if intl_number(symbols: INTL_TEST_SYMBOLS, digits: INTL_LATIN_DIGITS, percent: b"\x03\x03\x02%\x02\x01%\x01~\x01-\x01+", bits: 0x4024000000000000, style: 1, grouping: true, minimum: 256, maximum: 256, edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice())!=6: return false
+	return dst.as_slice().eq_at(0,b"1,000%")
+
+@export_abi
+pub fn test_intl_relative_bounds() -> bool:
+	facets no_gc, fuel
+	if intl_row(data: b"\x02\x00\x01\x00", i: 0)!=0: return false
+	if intl_row(data: b"\x01\x00", i: 0)!=0: return false
+	if intl_choice(data: b"\x00\x01", value: b"1", rules: INTL_TEST_EMPTY)!=(1|(as_u64(2)<<32)): return false
+	if intl_choice(data: b"\x80\x00\x01\x00", value: b"1", rules: INTL_TEST_EMPTY)!=0: return false
+	if intl_choice(data: b"\x80\x02\x01a\x01\x00\x50\x01b", value: b"2", rules: INTL_TEST_EMPTY)!=(2|(as_u64(4)<<32)): return false
+	var dst: FixedArray[u8, 24]=fixed_new()
+	var buf: FixedArray[u8, 24]=fixed_new()
+	let data: Slice[u8]=b"\x00\x00\x02\x00\x01\x02\x00\x01"
+	if intl_relative(data:, rules: INTL_TEST_EMPTY, symbols: INTL_TEST_SYMBOLS, digits: INTL_LATIN_DIGITS, bits: 0, auto: true, edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice())!=1: return false
+	if intl_relative(data: b"\x00\x00", rules: INTL_TEST_EMPTY, symbols: INTL_TEST_SYMBOLS, digits: INTL_LATIN_DIGITS, bits: 0, auto: false, edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	if intl_relative(data:, rules: INTL_TEST_EMPTY, symbols: INTL_TEST_SYMBOLS, digits: INTL_LATIN_DIGITS, bits: 0, auto: false, edit buf: buf.as_mut_slice().take_mut(0), edit dst: dst.as_mut_slice())!= -1: return false
+	return intl_relative(data:, rules: INTL_TEST_EMPTY, symbols: INTL_TEST_SYMBOLS, digits: INTL_LATIN_DIGITS, bits: 0x408f400000000000, auto: false, edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice())==5
+
+@export_abi
+pub fn test_intl_compact_bounds() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 24]=fixed_new()
+	var buf: FixedArray[u8, 24]=fixed_new()
+	var tmp: FixedArray[u8, 24]=fixed_new()
+	let patterns: Slice[u8]=b"\x06\x01\x00\x03\x00\x01K"
+	if intl_sign(symbols: b"\x00", value: b"1", negative: true, edit dst: dst.as_mut_slice())!= -2: return false
+	if intl_sign(symbols: b"\x06\x00\x01\x00\x00\x00\x00", value: b"1", negative: true, edit dst: dst.as_mut_slice())!= -2: return false
+	if intl_sign(symbols: b"\x07\x01\x01\x00\x00\x00\x00\xff", value: b"1", negative: true, edit dst: dst.as_mut_slice())!=2: return false
+	if intl_compact_abs(patterns: b"\x02\x01\x00", rules: INTL_TEST_EMPTY, symbols: INTL_TEST_SYMBOLS, digits: INTL_LATIN_DIGITS, value: b"10", grouping: true, edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	if intl_compact_abs(patterns:, rules: INTL_TEST_EMPTY, symbols: INTL_TEST_SYMBOLS, digits: INTL_LATIN_DIGITS, value: b"1251", grouping: true, edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice())!=4: return false
+	if true:
+		if not dst.as_slice().eq_at(0,b"1.3K"): return false
+	if intl_compact_abs(patterns:, rules: INTL_TEST_EMPTY, symbols: INTL_TEST_SYMBOLS, digits: INTL_LATIN_DIGITS, value: b"1000", grouping: true, edit buf: buf.as_mut_slice().take_mut(0), edit dst: dst.as_mut_slice())!= -1: return false
+	if intl_compact_abs(patterns:, rules: INTL_TEST_EMPTY, symbols: INTL_TEST_SYMBOLS, digits: INTL_LATIN_DIGITS, value: b"0.03", grouping: true, edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice())!=4: return false
+	if intl_compact_abs(patterns:, rules: INTL_TEST_EMPTY, symbols: INTL_TEST_SYMBOLS, digits: INTL_LATIN_DIGITS, value: b"0", grouping: true, edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice())!=1: return false
+	if intl_compact(patterns:, rules: INTL_TEST_EMPTY, symbols: INTL_TEST_SYMBOLS, digits: INTL_LATIN_DIGITS, percent: b"", bits: 0x7ff0000000000000, style: 0, grouping: true, minimum: 256, maximum: 256, edit buf: buf.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())!=3: return false
+	return intl_compact(patterns:, rules: INTL_TEST_EMPTY, symbols: INTL_TEST_SYMBOLS, digits: INTL_LATIN_DIGITS, percent: b"", bits: 0, style: 0, grouping: true, minimum: 256, maximum: 256, edit buf: buf.as_mut_slice().take_mut(0), edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())== -1
+
+@export_abi
+pub fn test_intl_zone_edges() -> bool:
+	facets no_gc, fuel
+	if intl_transition(db: b"\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x04\x00\x00\x00\x00\x00\x00\x00", name: b"", seconds: 0)!=0: return false
+	return intl_trie(data: b"\xe5\x61x\x81", key: b"x", fold: false)==1
+
+@export_abi
+pub fn test_intl_calendar_edges() -> bool:
+	facets no_gc, fuel
+	let src: Slice[u8]=b"EXICU02\x00\x01\x019\x01\x27\x52\x87\x4f\x00\x01\x01\x03und\x00\x00"
+	var index: FixedArray[u32, 4]=fixed_new()
+	if intl_decode(src:, edit index: index.as_mut_slice())!=4: return false
+	if intl_calendar_id(src:, index: index.as_slice(), locale: b"und", calendar: b"islamic")!=14: return false
+	if intl_sui(kind: 2, year: 2103)!=14943573 or intl_sui(kind: 4, year: 2103)!=14945621: return false
+	if intl_sui(kind: 2, year: 2104)!=56814251: return false
+	if intl_year_start(kind: 10, year: 1503)!=775489: return false
+	if intl_year_start(kind: 14, year: 1302)!=688045: return false
+	var fields: FixedArray[u32, 11]=fixed_new()
+	if not intl_convert(kind: 3, seconds: 0-62135596800+103604*86400+as_i64(360)*86400, edit fields: fields.as_mut_slice()): return false
+	if fields[2]!=13: return false
+	let eras: Slice[u8]=b"\x16\x01\x00\x00\x00\x01\x01X\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	fields[0]=1
+	fields[1]=2000
+	if intl_japanese(eras:, names: b"", edit fields: fields.as_mut_slice()): return false
+	if not intl_japanese(eras:, names: b"\x01\x05\x03\x00\x01\x00X", edit fields: fields.as_mut_slice()): return false
+	var w=IntlCursor(at: 0, err: 0)
+	var dst: FixedArray[u8, 12]=fixed_new()
+	if not intl_leap_pattern(data: b"\x00\x02\x01x", digits: INTL_LATIN_DIGITS, month: 5, label: 12, width: 1, edit dst: dst.as_mut_slice(), edit w:): return false
+	if not intl_heb_group(n: 400, force: false, edit dst: dst.as_mut_slice(), edit w:): return false
+	return w.at==6 and dst.as_slice().eq_at(0,b"5x\xd7\xaa\xd7\xb3")
+
+@export_abi
+pub fn test_intl_date_edges() -> bool:
+	facets no_gc, fuel
+	var plan: FixedArray[u64, 16]=fixed_new()
+	var fields: FixedArray[u32, 11]=fixed_new()
+	var dst: FixedArray[u8, 12]=fixed_new()
+	var tmp: FixedArray[u8, 12]=fixed_new()
+	plan[2]=as_u64(8)<<32
+	if true:
+		if intl_fields(src: b"\x00\x06\x01\x00\x00\x80\xa0\x01", plan: plan.as_slice(), fields: fields.as_slice(), clock: false, edit dst: dst.as_mut_slice())!= -3: return false
+		if intl_fields(src: b"\x00\x06\x01\x00\x00\x00\xd8\x00", plan: plan.as_slice(), fields: fields.as_slice(), clock: false, edit dst: dst.as_mut_slice())!= -3: return false
+	plan[1]=32
+	plan[5]=as_u64(20)<<32
+	if true:
+		if intl_fields(src: b"\x03\x12\x03\x00\x04\x00\x08\x00\x00\x00\x00a\x00\x00\x00b\x00\x00\x00c", plan: plan.as_slice(), fields: fields.as_slice(), clock: true, edit dst: dst.as_mut_slice())!=1: return false
+		if dst[0]!=99: return false
+	plan[13]=as_u64(7)<<32
+	plan[3]=(as_u64(11)<<32)|7
+	plan[4]=(as_u64(20)<<32)|18
+	let src: Slice[u8]=b"\x01:\x04\x04GMT\x07\x00\x00\x01\x01\x01\x01+\x03\x03\x01\x010\x011\x012\x013\x014\x015\x016\x017\x018\x019"
+	if intl_gmt(src:, plan: plan.as_slice(), offset: 3600, edit buf: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())!=5: return false
+	return dst.as_slice().eq_at(0,b"GMT+1")
+
+@export_abi
+pub fn test_intl_currency_bounds() -> bool:
+	facets no_gc, fuel
+	var tmp: FixedArray[u8, 24]=fixed_new()
+	var dst: FixedArray[u8, 24]=fixed_new()
+	var aux: FixedArray[u8, 24]=fixed_new()
+	var result_bytes: FixedArray[u8, 24]=fixed_new()
+	if intl_precision(fractions: b"\x03USD\x00\x02", code: b"CAD")!=256: return false
+	if intl_precision(fractions: b"\x00\x00", code: b"CAD")!=256: return false
+	if intl_precision(fractions: b"\x03\xffSD\x02\x01\x00\x02", code: b"CAD")!=2: return false
+	if intl_money_digits(bits: 0, precision: 2, minimum: 257, maximum: 0, edit dst: dst.as_mut_slice())!= -2: return false
+	if intl_currency_pattern(essentials: b"\x04\x01\x00\x02\x03\x00\x02\x00\x00", symbols: INTL_TEST_SYMBOLS, value: b"1", label: b"X", flags: 0, negative: false, edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	let essentials: Slice[u8]=b"\x09\x02\x00\x02\x00\x02\x03\x04\x05-\x00\x01\x01\x01\x00"
+	if intl_currency_pattern(essentials:, symbols: INTL_TEST_SYMBOLS, value: b"1", label: b"X", flags: 0, negative: true, edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())!=3: return false
+	if true:
+		if not dst.as_slice().eq_at(0,b"-1X"): return false
+	if intl_currency_pattern(essentials:, symbols: INTL_TEST_SYMBOLS, value: b"1", label: b"X", flags: 1, negative: false, edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())!=2: return false
+	if intl_currency_sample(essentials:, symbols: INTL_TEST_SYMBOLS, value: b"1", code: b"USD", symbol: b"\x02\x00\xff", negative: false, edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())!=2: return false
+	if intl_currency_pattern(essentials: b"\x05\x01\x00\x02\x03\xff\x00\x00\x00\x00", symbols: INTL_TEST_SYMBOLS, value: b"1", label: b"X", flags: 0, negative: false, edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())!=3: return false
+	if intl_replace(sample: b"X1Y", nan: true, edit dst: dst.as_mut_slice())!=5: return false
+	return intl_currency(essentials:, fractions: b"\x00\x00\x00", symbol: b"", code: b"USD", symbols: INTL_TEST_SYMBOLS, digits: INTL_LATIN_DIGITS, compact: b"\x00", rules: INTL_TEST_EMPTY, bits: 0x40c3880000000000, minimum: 256, maximum: 256, edit rendered: aux.as_mut_slice(), edit sample: tmp.as_mut_slice(), edit tmp: dst.as_mut_slice(), edit dst: result_bytes.as_mut_slice())==10
+
+@export_abi
+pub fn test_intl_validate_rows() -> bool:
+	facets no_gc, fuel
+	if intl_pattern_ok(pattern: b"\xff", double: false): return false
+	if intl_pattern_ok(pattern: b"\x04\x02x", double: true): return false
+	if intl_pattern_ok(pattern: b"\x02", double: false): return false
+	if not intl_pattern_ok(pattern: b"\x02\x03", double: true): return false
+	if not intl_pattern_ok(pattern: b"\x00", double: false): return false
+	if intl_pattern_ok(pattern: b"\x01\xff", double: false): return false
+	if intl_variants_ok(data: b"\x00"): return false
+	if not intl_variants_ok(data: b"\x00\x01"): return false
+	if intl_variants_ok(data: b"\x80\x02"): return false
+	if intl_variants_ok(data: b"\x80\x01\x01\x00"): return false
+	if intl_variants_ok(data: b"\x80\x01\x02\x00\x00"): return false
+	if intl_variants_ok(data: b"\x80\x01\x01\x01\x00"): return false
+	if intl_variants_ok(data: b"\x80\x01\x01\x01\x00\x00\xff"): return false
+	if not intl_variants_ok(data: b"\x80\x01\x01\x01\x00\x00\x01"): return false
+	if not intl_rows_ok(table: b"", kind: 0): return false
+	if intl_rows_ok(table: b"\x00", kind: 0): return false
+	if intl_rows_ok(table: b"\x02\x00", kind: 0): return false
+	if intl_rows_ok(table: b"\x02\x00\x01\x00", kind: 0): return false
+	if intl_rows_ok(table: b"\x03\x00\x01\x00\x00\x00a", kind: 0): return false
+	if not intl_rows_ok(table: b"\x02\x00\x00\x00a", kind: 0): return false
+	if intl_rows_ok(table: b"\x01\x00\xff", kind: 0): return false
+	if intl_rows_ok(table: b"\x01\x00", kind: 3): return false
+	if intl_rows_ok(table: b"\x01\x00ab", kind: 3): return false
+	if intl_rows_ok(table: b"\x01\x00\x00\x03\x03", kind: 1): return false
+	if intl_rows_ok(table: b"\x01\x00\xff", kind: 2): return false
+	if not intl_rows_ok(table: b"\x01\x00\x00\x00\x01", kind: 1): return false
+	return true
