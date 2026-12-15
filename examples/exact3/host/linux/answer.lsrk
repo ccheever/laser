@@ -1,0 +1,11 @@
+// 1 given call, 2 given field, 3 abandoned call, 4 cancelled field.
+// A consumed answer cannot deliver again when its handle drops.
+@export_abi
+pub fn lx_answer(edit token: Slice[u8],field,dropped: bool) -> u32:
+  if token.len==0 or token[0]!=0: return 0
+  token[0]=1
+  if dropped:
+    if field: return 4
+    return 3
+  if field: return 2
+  return 1

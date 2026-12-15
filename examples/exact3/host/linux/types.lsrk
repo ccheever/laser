@@ -1,0 +1,33 @@
+// Rotate and reflect so every search points toward increasing major coordinates.
+record LxEdges:
+  near: f32
+  far: f32
+  low: f32
+  high: f32
+
+record LxRect:
+  x: i32
+  y: i32
+  w: i32
+  h: i32
+
+record LxCorner:
+  x: i32
+  y: i32
+
+record LxShape:
+  boxr: LxRect
+  tl: LxCorner
+  tr: LxCorner
+  br: LxCorner
+  bl: LxCorner
+
+record LxClip:
+  bounds: LxRect
+  rounded: bool
+  shape: LxShape
+  stride: u32
+
+record LxSpan:
+  left: i32
+  right: i32
