@@ -763,3 +763,23 @@ The direct audit initially lacked RUST_TREE. With oracle/env.sh loaded
 the check of these four files passed. The previous three lifecycle
 equivalences moved to research.md because they were absent from this
 sample. The larger frozen audit still uses its initial survivor table.
+
+## Joined check at cef9e5226
+
+The 109-input join with the new route, admission, stacking and bare
+queue changes matched all 551 engine observations. The graph built
+with 9,146 approvals and 7,973 residuals on both targets. The seven
+suites passed 258 tests per native arm and Wasm and rejected 139
+changes. The worker passed 41 and the library passed 90 with four
+ignored. Both stock and integrated contract builds failed with E0063
+and the joined check exited 1. The regenerated external fixture yielded
+327 diagnostic passes and six ignored. The root evidence.json records
+this joined run without group scripts. The new 111-input row-pair
+join has now built both targets with 9,284 approvals and 8,134 residuals.
+
+The full check at a1c13045c finished state and windows, each blocked
+by E0063, and began fields. The 3094322dc audit rejected 40 of 40
+changes each in queue and launch. Session rejected 39 of 40. Changing
+the header check from >= to > allowed an impossible full-length payload
+to appear exhausted. A new equality test uses the same invalid cursor
+and verifies the output loan is untouched.

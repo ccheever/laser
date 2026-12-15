@@ -29,12 +29,12 @@
           "laser build combined.lsrk --lean --target=wasm32 --release -o combined.wasm"
         ],
         "native64": {
-          "approved": 9125,
-          "residual": 7968
+          "approved": 9146,
+          "residual": 7973
         },
         "wasm32": {
-          "approved": 9125,
-          "residual": 7968
+          "approved": 9146,
+          "residual": 7973
         }
       },
       "paint": {
@@ -45,11 +45,11 @@
           "laser build paint.lsrk --lean --target=wasm32 --release -o paint.wasm"
         ],
         "native64": {
-          "approved": 677,
+          "approved": 687,
           "residual": 404
         },
         "wasm32": {
-          "approved": 677,
+          "approved": 687,
           "residual": 404
         }
       },
@@ -61,11 +61,11 @@
           "laser build sides.lsrk --lean --target=wasm32 --release -o sides.wasm"
         ],
         "native64": {
-          "approved": 639,
+          "approved": 654,
           "residual": 381
         },
         "wasm32": {
-          "approved": 639,
+          "approved": 654,
           "residual": 381
         }
       },
@@ -77,12 +77,12 @@
           "laser build urls.lsrk --lean --target=wasm32 --release -o urls.wasm"
         ],
         "native64": {
-          "approved": 2219,
-          "residual": 377
+          "approved": 2227,
+          "residual": 378
         },
         "wasm32": {
-          "approved": 2219,
-          "residual": 377
+          "approved": 2227,
+          "residual": 378
         }
       }
     },
@@ -156,7 +156,7 @@
           "node oracle/wasm_test.js border_test.wasm",
           "cargo test --offline --locked -p exact-core-engine --lib --no-run --message-format=json --target-dir $CARGO_TARGET_DIR/core-engine/stock then rustc --test capture.rs with and without --cfg exact_no_scene_colours"
         ],
-        "tests": 20,
+        "tests": 21,
         "arms": [
           "Native -O3",
           "forced ASan/UBSan",
@@ -181,7 +181,7 @@
           "tint",
           "diagnostic"
         ],
-        "wasm_tests": 20,
+        "wasm_tests": 21,
         "vectors": 78
       },
       "sides": {
@@ -193,7 +193,7 @@
           "rustc build.rs and oracle/adapter/build.rs then compare effects in oracle/sides.py",
           "rustc -O catalogue.rs with stock visitor then compare_catalogues"
         ],
-        "tests": 67,
+        "tests": 69,
         "arms": [
           "Native -O3",
           "forced ASan/UBSan",
@@ -231,7 +231,7 @@
           "short buffer",
           "cancel"
         ],
-        "wasm_tests": 67,
+        "wasm_tests": 69,
         "retry_fixtures": 4,
         "failure_messages": 26,
         "synthetic_catalogues": 25,
@@ -254,13 +254,16 @@
           "rustc bindings.rs with the pinned and adapted can_change bodies",
           "rustc -O expressions.rs against the reported artifacts then expressions"
         ],
-        "tests": 73,
+        "tests": 75,
         "arms": [
           "Native -O3",
           "forced ASan/UBSan",
           "Pilot"
         ],
         "refused": [
+          "outside read",
+          "semantic request",
+          "popover request",
           "binding cursor",
           "binding end",
           "binding stop",
@@ -309,7 +312,7 @@
           "ce_absent_get",
           "ce_absent_empty"
         ],
-        "wasm_tests": 73,
+        "wasm_tests": 75,
         "vectors": 234,
         "kinds": {
           "absent": 4,
@@ -318,6 +321,7 @@
           "retained": 1,
           "tree": 32
         },
+        "stack_requests": 1536,
         "binding_trace": {
           "nodes": 85,
           "reads": 111,
@@ -338,7 +342,7 @@
           "node oracle/wasm_test.js urls_test.wasm",
           "rustc -O --cfg generated oracle/urls.rs against stock artifacts and liburls.a then urls"
         ],
-        "tests": 25,
+        "tests": 33,
         "arms": [
           "Native -O3",
           "forced ASan/UBSan",
@@ -349,7 +353,8 @@
           "fragment",
           "path selection"
         ],
-        "wasm_tests": 25,
+        "wasm_tests": 33,
+        "table_checks": 8,
         "generated": {
           "seed": "71d89b55",
           "accepted": 53659,
@@ -386,7 +391,7 @@
           "rustc ancestors.rs with pinned resolve_vector_paint and adapted method",
           "repeat both builds with adapter/border.rs and generated paint bindings"
         ],
-        "tests": 33,
+        "tests": 34,
         "arms": [
           "Native -O3",
           "forced ASan/UBSan",
@@ -421,7 +426,7 @@
           "development property",
           "string lookup"
         ],
-        "wasm_tests": 33,
+        "wasm_tests": 34,
         "vectors": 199,
         "kinds": {
           "tint": 50,
@@ -766,17 +771,17 @@
       "consumers": 2,
       "native": {
         "command": "laser build app.lsrk --release --lean --emit-abi abi --static-lib abi/libapp.a",
-        "log": "built 3 modules (-O3, 3/3 CAS hits, 174.95 ms, elided=6, emitted=0, cache=279166 KiB, LEAN 6/6)"
+        "log": "built 3 modules (-O3, 3/3 CAS hits, 91.62 ms, elided=6, emitted=0, cache=311440 KiB, LEAN 6/6)"
       },
       "native64": {
         "command": "laser build app.lsrk --lean --release --target=native64 --emit-abi abi --static-lib abi/libapp.a",
         "exit": 0,
-        "output": "built 3 modules (-O3, 3/3 CAS hits, 565.43 ms, elided=6, emitted=0, cache=279166 KiB, LEAN 6/6)\n  types: CAS HIT (lsri=a14900bd9fca.., elided=0, emitted=0)\n  read: CAS HIT (lsri=6da2ab98cc89.., elided=2, emitted=0)\n  app: CAS HIT (lsri=c51cf02386ac.., elided=4, emitted=0)"
+        "output": "built 3 modules (-O3, 3/3 CAS hits, 84.55 ms, elided=6, emitted=0, cache=311440 KiB, LEAN 6/6)\n  types: CAS HIT (lsri=a14900bd9fca.., elided=0, emitted=0)\n  read: CAS HIT (lsri=6da2ab98cc89.., elided=2, emitted=0)\n  app: CAS HIT (lsri=c51cf02386ac.., elided=4, emitted=0)"
       },
       "wasm32": {
         "command": "laser build app.lsrk --lean --release --target=wasm32 -o app.wasm",
         "exit": 0,
-        "output": "built app (wasm32 freestanding, -O3, 35403 bytes, 932.61 ms, elided=6, emitted=0, LEAN 6/6)\n  wasm: app.wasm",
+        "output": "built app (wasm32 freestanding, -O3, 35403 bytes, 487.67 ms, elided=6, emitted=0, LEAN 6/6)\n  wasm: app.wasm",
         "tests": 68
       }
     },
@@ -793,7 +798,7 @@
       ],
       "passed": 1
     },
-    "sha256": "55e7a72ef606fdd6314e5ecb7ddbfec97ce605b441712b8adb8dadc9c82c16e2",
+    "sha256": "8fb7fe460ad823176119a1d4e5e1092dd115884d293aede059ab8f00be06c0a0",
     "threshold": {
       "command": "rustc -O oracle/threshold.rs && ./threshold srgb.bin",
       "colours": 16777216,
@@ -815,5 +820,5 @@
     "native",
     "snapshot"
   ],
-  "snapshot_sha256": "86d27edd29013636d279bac1532b10fefd31eca9fc9bdb70b58e8f92b22ab361"
+  "snapshot_sha256": "c5875777b591266941843c29d2563d9120e72f9ee2f5b640c1644f45f06727e1"
 }
