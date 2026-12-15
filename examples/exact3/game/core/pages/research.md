@@ -31,9 +31,9 @@ of parity. Rust remains the shipping engine.
 
 The numerical store in rows.lsrk uses 32-row leaves on the same K free
 list as directory nodes. This local game/store specialization is needed
-because the store paged group has no joined implementation here. Its
-physical page size and its full ordered comparison for unequal row
-roots differ from the stock store. Integration uses the actual store
+because the store group has no joined typed row implementation here.
+Its physical page size differs from the stock store. The first version
+compared every key for unequal row roots. Integration uses the actual store
 dependency for the generic rows including 512-row work laws. Do not
 generalize the local costs to that store.
 
@@ -47,8 +47,9 @@ valid. The negative control uses that input.
 
 The first integration run had one failure outside paged tests.
 `every_test_file_is_registered` reported “Bun 1.3.14 is older than
-the pinned Bun 1.4.5”. The adapter now selects the installed version
-named in the reference package.json. The rerun passed the full suite.
+the pinned Bun 1.4.5”. The adapter selects the version
+named in the reference package.json if installed. That Linux host had
+it and the rerun passed the full suite.
 
 ## Differential and integration boundaries
 
@@ -66,9 +67,9 @@ include cases that never touch a map. [store.lsrk](oracle/store.lsrk)
 projects these inputs locally, comparing canonical four-byte scalars
 and rendering the fixture's exactly representable small fractions.
 It refuses larger formatting domains. It does not replace the store
-crate or its general Debug formatter. The integration uses that crate's
-original PagedVec and PagedDifference. These two test files are capped
-at differential evidence.
+crate or its general Debug formatter. The first integration used the
+original PagedVec and PagedDifference throughout. The typed adapter
+section below describes the subsequent store overlay.
 
 K uses 17 frames of offsets. An explicit comparison continuation costs
 a call per comparison for the generic adapter. Key payloads are lent by
@@ -112,7 +113,7 @@ from the core prelude's unchanged game/data files.
 
 ## Paired cost
 
-[Final samples](bench.csv) include two consecutive runs per arm for
+[Linux samples](oracle/linux.csv) include two consecutive runs per arm for
 each of seven alternating pairs on this shared Linux host. Each run
 constructs an index of 65,536 ascending keys, looks each up, checks
 the sum and drops the root. Both builds are optimized. Rust includes
@@ -125,7 +126,7 @@ samples are preserved in [initial.csv](oracle/initial.csv).
 first-run medians were 17.73 ms Rust and 79.78 ms K. Machine load
 varied, so differences between batches cannot isolate a code change.
 
-In the final batch first-run medians were 9.25 ms Rust and 41.47 ms K.
+In this Linux batch first-run medians were 9.25 ms Rust and 41.47 ms K.
 The paired K to Rust ratios ranged from 3.89 to 5.37 with median 4.49.
 Second-run medians were 7.37 and 42.54 ms. Median process peak RSS
 after both runs, from Linux VmHWM inside the executable, was 3,860 KiB
@@ -199,3 +200,29 @@ suite failed the Hot column copy audit. Running the same unmodified
 cow_paging_020.rs directly with the original optimized Rust library
 reproduced the zero against sixteen assertion at line 101. Reproduce
 with `bash oracle/reference.sh`. Keep both failures in the receipt.
+
+## Mutation findings on the current pin
+
+The separate native kmutate sweep sampled 534 mutations across all 14
+files in the join. The initial reports labelled 494 refused and 40
+survived. The native runner treats any nonzero exit as refusal. This
+includes runtime traps and loops. Three cursor runs reached the inner
+30-second timeout. After that run the harness also limited CPU in child
+processes. These numbers cannot be read as assertion counts.
+
+Replaying the 40 survivors after extending the private tests refused
+26 more. The [remaining 14](mutation-survivors.tsv) involve unused
+return values, unreachable cases, or equivalent state changes for the
+callers in this join. Recheck those reasons if the calling conventions
+change. The new observations include a stale child beyond the live
+count, a key change at an unchanged value, candidate 65, a failed
+draft reservation, detached paths, a set's initial ticket and the
+terminal state after a rejected wire key. The focused height mutation
+initially printed `1/1 passed` because another child supplied the same
+keys. The test now checks the virtual child itself and the probe count.
+
+The three-arm test suite grew from 43 to 46 in this run. Only its test
+sources changed during the Cargo run. The final replay used the same
+joined library and newly harvested vectors. Its hash and counts are in
+the receipt. The focused mutation driver requires a named test failure
+for each seed. These checks are separate from the sampled sweep.

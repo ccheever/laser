@@ -23,7 +23,7 @@ def lean(target):
     return dict(approved=approved, residual=x["lean_total_sites"]-approved)
 
 a,b = re.search(r'3-arm parity test [^:]+: (\d+)/(\d+) passed',Path("tests.log").read_text()).groups()
-assert int(a)==int(b)==len(re.findall(r"^pub fn test_gc_pages_",Path("tests.lsrk").read_text(),re.M))>=43
+assert int(a)==int(b)==len(re.findall(r"^pub fn test_gc_pages_",Path("tests.lsrk").read_text(),re.M))>=46
 compiler=Path("compiler.log").read_text().strip()
 assert compiler==pin("compiler") and re.fullmatch("[a-f0-9]{40}",compiler)
 rustc=Path("rustc.log").read_text().strip()
@@ -37,7 +37,8 @@ receipt = dict(host=platform.platform(), compiler=compiler, rustc=rustc,
                           native64=lean("native64"), wasm32=lean("wasm32")),
                rung2=dict(commands=["cargo build --offline --locked -p exact-game-core",
                                     "./record", "laser test tests.lsrk", "python3 oracle/mutate.py"],
-                          tests=int(a), declarations=Path("registration.txt").read_text().splitlines(),
+                          tests=int(a), test_sha256=hashlib.sha256(Path("tests.lsrk").read_bytes()).hexdigest(),
+                          declarations=Path("registration.txt").read_text().splitlines(),
                           mutations=Path("mutations.log").read_text().splitlines(), index_steps=672))
 def results(name):
     s=Path(name+".log").read_text()
@@ -46,6 +47,7 @@ def results(name):
     totals = dict(zip(("passed","failed","ignored"), (sum(map(int, col)) for col in zip(*groups))))
     if totals["failed"]:
         totals["failures"] = re.findall(r"^test (\S+) .*FAILED$",s,re.M)
+        totals["assertions"] = re.findall(r"panicked at ([^\n]+\nassertion [^\n]+\n +left: [^\n]+\n +right: [^\n]+)",s)
         totals["errors"] = re.findall(r"^error: .+$",s,re.M)
     return totals
 
@@ -84,6 +86,10 @@ receipt['rung3']=dict(commands=commands,profiles=profiles,
                       paged_tests=sorted(linked),
                       scope="K supplies the directory, streams, typed edit and serialization requests, schema fields, validation, and row comparison. Rust lends typed storage, executes user effects and renders unsupported shapes.")
 assert len(set(linked))==56
+release=Path('release-exact-game-core.log').read_text()
+optimized=re.findall(r"^test (paged\w*::\S+).* \.\.\. ok$",release,re.M)
+assert len(set(optimized))==24 and set(optimized)<=set(linked)
+receipt['rung3']['release_paged_tests']=sorted(optimized)
 with (group / 'coverage.csv').open() as stream:
     ledger=list(csv.DictReader(stream))
 assert len(ledger)==len({r['rust_path'] for r in ledger})==13
