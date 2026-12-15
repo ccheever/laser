@@ -24,3 +24,23 @@ def leaf(src, work):
         leaf[leaf.index('const HOOKS:'):leaf.index('#[cfg(test)]')],
         Path('oracle/hooks.rs').read_text(), '}',
     ])
+
+
+def visit(root):
+    import json
+    from pathlib import Path
+    src = root/'web/src'
+    v = (src/'visit_writes.rs').read_text()
+    schema = json.loads((root/'plan/tables/format.json').read_text())
+    op = ','.join(row['name'] for row in schema['opcodes'])
+    arities = ','.join(str(len(row['params'])) for row in schema['stdlib'])
+    return '\n'.join([
+        function(v, 'autofill'), Path('oracle/fields.rs').read_text(),
+        'mod graph {',
+        '#[derive(Clone, Copy, Eq, PartialEq)] #[repr(u8)] enum Opcode {'+op+'}',
+        'const ARITIES: &[usize] = &['+arities+'];',
+        Path('oracle/graph.rs').read_text(),
+        v[v.index('struct Graph {'):v.index('impl Graph {')],
+        'impl Graph {', v[v.index('    fn frame_at('):v.index('#[cfg(test)]')],
+        '}',
+    ])

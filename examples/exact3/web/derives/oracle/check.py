@@ -60,6 +60,7 @@ def harvest():
     code = 'mod active { pub mod events {\n'+replace+'\n}}\nmod derive {\n'+body+'\n}\n'
     import extract
     code += extract.leaf(src, w)
+    code += extract.visit(root)
     (w/'oracle.rs').write_text(code + Path('oracle/harvest.rs').read_text())
     run('rustc', '--edition=2021', '-O', w/'oracle.rs', '-L', w, '-lstatic=webderives',
         '-o', w/'oracle', env=dict(env, ABI=str(abi)))
