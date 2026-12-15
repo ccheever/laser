@@ -1,25 +1,25 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/kinematic/examples/kinematic_bench.rs,98,example,complete,3,example.lsrk walk.lsrk vendor/base/order.lsrk,"K constructs 64000 tiles and drives 9000 query requests plus median selection. Host supplies Sim, clock and printing. Executed in debug."
+game/kinematic/examples/kinematic_bench.rs,98,example,partial,3,example.lsrk walk.lsrk vendor/base/order.lsrk,"K builds the tile world, drives the three workloads and selects the median. Rust calls Instant, formats the labels and timing, and prints the results."
 game/kinematic/examples/kinematic_digest.rs,8,example,complete,3,digest.lsrk walk.lsrk,"K requests the external test script through Core, folds both observations and writes the exact 19 output bytes. Native example executed."
 game/kinematic/examples/kinematic_digest_wasm.rs,11,example,complete,3,digest_wasm.lsrk digest.lsrk walk.lsrk,Native module export runs the Core script. Node calls the Wasm K ABI with both recorded observations and compares the entire u64.
-game/kinematic/src/character.rs,1107,src,partial,2,types.lsrk character.lsrk walk.lsrk mover.lsrk refusal.lsrk,"Pending independent audit fixes and rerun. K owns character, body, platform, support, exit, commit, slide, step and walk decisions. Host exchanges typed World, spatial and Collide loans and callbacks."
-game/kinematic/src/character/placement.rs,90,src,replayed,3,walk.lsrk oracle/replay.lsrk,Test-only module. Both unchanged placement cases enter K and the pose comparison checks all ten f32 bit patterns.
-game/kinematic/src/lib.rs,450,src,partial,2,lib.lsrk types.lsrk,"Pending independent audit fixes and rerun. K owns registration flags, checkpoint selection and revision values, counted work, seeds and component bytes. Core supplies migration and backing objects. Rust mirrors the const-generic bound."
-game/kinematic/src/refusal.rs,88,src,partial,2,refusal.lsrk types.lsrk vendor/num/text.lsrk,"Pending independent audit fixes and rerun. K encodes E0320 through E0327, nested plane arguments and development messages. Rust raises the resulting panic. Full message vectors cover the walk refusals."
-game/kinematic/src/touching.rs,696,src,partial,2,types.lsrk touching.lsrk contact.lsrk lib.lsrk,"Pending independent audit fixes and rerun. K selects revisions, observations, pair queries, deltas, refusals, map keys and ordered publication passes. Core supplies page and lease operations."
-game/kinematic/tests/allocations.rs,342,test,replayed,3,oracle/adapter/run.py,5 native cases observed calling K in the mixed overlay. See evidence.json
+game/kinematic/src/character.rs,1107,src,partial,3,types.lsrk character.lsrk walk.lsrk mover.lsrk refusal.lsrk,"K makes movement, slide, step, carry and refusal decisions. Rust derives all Data methods for Character and owns World change-mark collection, collision callbacks and shared_sort_by_with on sweep and penetration hits."
+game/kinematic/src/character/placement.rs,90,src,replayed,3,walk.lsrk oracle/replay.lsrk,2 unchanged native cases with per-test K entry checks. See oracle/adapter/calls.json.
+game/kinematic/src/lib.rs,450,src,partial,3,lib.lsrk types.lsrk,"K controls seeds, revision and restore flags, registration requests and Body/Riding encoding. Rust derives Body/Riding decode, skip, shape and about via component_schema, enforces the const bound and owns Core migration and handles."
+game/kinematic/src/refusal.rs,88,src,complete,3,refusal.lsrk types.lsrk vendor/num/text.lsrk,"K encodes E0320 through E0327, nested plane arguments and development messages. Rust raises the resulting panic. Full message vectors cover the walk refusals."
+game/kinematic/src/touching.rs,696,src,partial,3,types.lsrk touching.lsrk contact.lsrk lib.lsrk,"K orders pairs, checks map order, emits pair bytes and selects deltas and publication requests. Rust derives Data for Pair and Touching, reads the Pairs count, calls Pair::decode, writes the length, describes shape, collects Core change marks and owns PagedMap storage."
+game/kinematic/tests/allocations.rs,342,test,replayed,3,oracle/adapter/run.py,5 unchanged native cases with per-test K entry checks. See oracle/adapter/calls.json.
 game/kinematic/tests/common/script.rs,245,test,replayed,3,oracle/adapter/run.py,Shared harness exercised by the traced native suite. No standalone cases
-game/kinematic/tests/kinematic/bodies.rs,539,test,replayed,3,oracle/adapter/run.py,15 native cases observed calling K in the mixed overlay. See evidence.json
-game/kinematic/tests/kinematic/carry.rs,331,test,replayed,3,oracle/adapter/run.py,10 native cases observed calling K in the mixed overlay. See evidence.json
-game/kinematic/tests/kinematic/digest.rs,128,test,replayed,3,oracle/adapter/run.py,4 native cases observed calling K in the mixed overlay. See evidence.json
-game/kinematic/tests/kinematic/ground.rs,130,test,replayed,3,oracle/adapter/run.py,2 native cases observed calling K in the mixed overlay. See evidence.json
-game/kinematic/tests/kinematic/limits.rs,531,test,replayed,3,oracle/adapter/run.py,12 native cases observed calling K in the mixed overlay. See evidence.json
+game/kinematic/tests/kinematic/bodies.rs,539,test,replayed,3,oracle/adapter/run.py,15 unchanged native cases with per-test K entry checks. See oracle/adapter/calls.json.
+game/kinematic/tests/kinematic/carry.rs,331,test,replayed,3,oracle/adapter/run.py,10 unchanged native cases with per-test K entry checks. See oracle/adapter/calls.json.
+game/kinematic/tests/kinematic/digest.rs,128,test,replayed,3,oracle/adapter/run.py,4 unchanged native cases with per-test K entry checks. See oracle/adapter/calls.json.
+game/kinematic/tests/kinematic/ground.rs,130,test,replayed,3,oracle/adapter/run.py,2 unchanged native cases with per-test K entry checks. See oracle/adapter/calls.json.
+game/kinematic/tests/kinematic/limits.rs,531,test,replayed,3,oracle/adapter/run.py,12 unchanged native cases with per-test K entry checks. See oracle/adapter/calls.json.
 game/kinematic/tests/kinematic/main.rs,133,test,replayed,3,oracle/adapter/run.py,Shared harness exercised by the traced native suite. No standalone cases
-game/kinematic/tests/kinematic/offsets.rs,84,test,replayed,3,oracle/adapter/run.py,2 native cases observed calling K in the mixed overlay. See evidence.json
-game/kinematic/tests/kinematic/paged.rs,236,test,replayed,3,oracle/adapter/run.py,4 native cases observed calling K in the mixed overlay. See evidence.json
-game/kinematic/tests/kinematic/pairs.rs,305,test,replayed,3,oracle/adapter/run.py,9 native cases observed calling K in the mixed overlay. See evidence.json
-game/kinematic/tests/kinematic/riding.rs,229,test,replayed,3,oracle/adapter/run.py,6 native cases observed calling K in the mixed overlay. See evidence.json
-game/kinematic/tests/kinematic/skin.rs,286,test,replayed,3,oracle/adapter/run.py,4 native cases observed calling K in the mixed overlay. See evidence.json
-game/kinematic/tests/kinematic/sources.rs,628,test,replayed,3,oracle/adapter/run.py,11 native cases observed calling K in the mixed overlay. See evidence.json
-game/kinematic/tests/kinematic/triggers.rs,663,test,replayed,3,oracle/adapter/run.py,10 native cases observed calling K in the mixed overlay. See evidence.json
-game/kinematic/tests/kinematic/walking.rs,642,test,replayed,3,oracle/adapter/run.py,19 native cases observed calling K in the mixed overlay. See evidence.json
+game/kinematic/tests/kinematic/offsets.rs,84,test,replayed,3,oracle/adapter/run.py,2 unchanged native cases with per-test K entry checks. See oracle/adapter/calls.json.
+game/kinematic/tests/kinematic/paged.rs,236,test,replayed,3,oracle/adapter/run.py,4 unchanged native cases with per-test K entry checks. See oracle/adapter/calls.json.
+game/kinematic/tests/kinematic/pairs.rs,305,test,replayed,3,oracle/adapter/run.py,9 unchanged native cases with per-test K entry checks. See oracle/adapter/calls.json.
+game/kinematic/tests/kinematic/riding.rs,229,test,replayed,3,oracle/adapter/run.py,6 unchanged native cases with per-test K entry checks. See oracle/adapter/calls.json.
+game/kinematic/tests/kinematic/skin.rs,286,test,replayed,3,oracle/adapter/run.py,4 unchanged native cases with per-test K entry checks. See oracle/adapter/calls.json.
+game/kinematic/tests/kinematic/sources.rs,628,test,replayed,3,oracle/adapter/run.py,11 unchanged native cases with per-test K entry checks. See oracle/adapter/calls.json.
+game/kinematic/tests/kinematic/triggers.rs,663,test,replayed,3,oracle/adapter/run.py,10 unchanged native cases with per-test K entry checks. See oracle/adapter/calls.json.
+game/kinematic/tests/kinematic/walking.rs,642,test,replayed,3,oracle/adapter/run.py,19 unchanged native cases with per-test K entry checks. See oracle/adapter/calls.json.
