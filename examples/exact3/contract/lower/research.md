@@ -634,3 +634,18 @@ Keep the labelled textarea probe separate from the stock test counts.
 Compiler 9d7587d8 approved 10,835 of 18,185 sites on the 202-file
 scope build and 10,849 of 18,199 after adding decoration bindings.
 The latter passed 1,484 native three-arm style tests on 22,813 answers.
+
+At 9d7587d8 the isolated foundation replay passed 111 three-arm and
+111 Wasm tests plus three ABI calls, 58 mutations, 19 bypasses, and
+one million generated inputs per text entry. The 1,109 Rust answers
+matched. The integrated 203-file library passed 205 lower and 177
+origin cases, the three and two ignored cases respectively, and the
+spelling and decoration probes. The latter reached all four requested
+decoration calls and reproduced the stock JSON byte for byte.
+The later collections revision approved 10,875 of 18,248 sites.
+The params ledger at 3b5476346 supersedes earlier rung totals.
+The new combined run stages the latest group files.
+
+Earlier checkpoint descriptions inherited the first 116-input
+adapter command label. The individual records now state the number
+of inputs for their own build. Test results and hashes are unchanged.

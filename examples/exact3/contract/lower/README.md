@@ -380,10 +380,18 @@ Vectors include full output bytes, target IDs and ordered diagnostic
 indices. The integrated suites exercise the rest of the crate in context.
 The adapter records successful K calls in each suite. The stock tests
 do not request spelling suggestions on this pin. A separate scratch
-probe calls both spelling entry points after all stock tests finish. The dependent is exact-engine-origin, whose
+probe calls both spelling entry points after all stock tests finish.
+Another checks the scoped decoration table and prop rows in a textarea.
+The dependent is exact-engine-origin, whose
 tests call lower_with_collection_port. See [evidence](evidence.json)
 for commands and counts, and [research](research.md) for two additional
 dependent suites with failures at the pin.
+
+The current evidence header records targeted foundation, import and
+adapter runs on the compiler named in pins. The combined scope field
+distinguishes this checkpoint from a full group run. Each join entry
+identifies its own K source hash. The current inventory includes the
+collections and params update after the binding adapter run.
 
 ## Joined build
 
@@ -409,7 +417,7 @@ The command checks each path against the pinned tree and [partition](GROUPS.tsv)
 It counts unpublished groups as untouched and follows the brief's newline
 split when a group uses physical lines. Each checked-in row has one writer.
 
-Excluded scaffolding at 2cd2451f3 plus the lead changes below is
+Excluded scaffolding at 3b5476346 plus the lead changes below is
 counted by physical lines in directly held source and driver files.
 Data, generated bindings and constant projections are excluded.
 
