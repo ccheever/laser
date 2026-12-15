@@ -32,7 +32,8 @@ if __name__=="__main__":
     versions=sorted(p for p in root.iterdir() if p.is_dir() and p.name.isdigit())
     files={}
     for version in versions:
-        for path in sorted(version.rglob("*.lsrk")):
+        for path in sorted(version.rglob("*")):
+            if not path.is_file() or path.suffix not in (".lsrk",".txt"): continue
             key=path.relative_to(version).as_posix()
             digest=hashlib.sha256(path.read_bytes()).hexdigest()
             files.setdefault(key,{}).setdefault(digest,[]).append(version.name)

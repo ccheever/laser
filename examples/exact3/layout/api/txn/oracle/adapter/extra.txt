@@ -1,3 +1,12 @@
+TXN depth 1 0
+TXN leaf 2 2 1
+TXN wide None 128 1
+TXN wide None 127 0
+TXN wide Some(2) 127 0
+TXN epochs 73 81
+TXN suspend None false
+TXN reattach Some(1) true 73 81
+TXN commit false true false
 TXN value 0 4621537642612260864
 TXN infinite 1 true 18442240474082181120
 TXN infinite 2 true 18442240474082181120

@@ -5,6 +5,70 @@
 fn txn_runtime_observations() {
     {
         let mut tree=SimpleTree::default();
+        let parent=tree.insert(None,BoxStyle::default());
+        let child=tree.insert(Some(parent),BoxStyle::default());
+        let job=LayoutReleases::default().into_job(
+            1,1,tree,SolverRegistry::new(|_,_|unreachable!()));
+        let slices=LayoutCheckpoints::default();
+        let mut depth=core::pin::pin!(job.depth_of(child,&slices));
+        let mut budget=Budget::new(3);
+        let level=slices.run_to_completion(depth.as_mut(),&mut budget);
+        println!("TXN depth {level} {}",budget.spent);
+    }
+    {
+        let mut tree=SimpleTree::default();
+        let parent=tree.insert(None,BoxStyle::default());
+        let child=tree.insert(Some(parent),BoxStyle::default());
+        let mut job=LayoutReleases::default().into_job(
+            1,1,tree,SolverRegistry::new(|_,_|unreachable!()));
+        job.begin_txn();
+        job.txn_set_leaf(child,Some(alloc::rc::Rc::new(LeafMetrics::fixed([Default::default();2]))));
+        println!("TXN leaf {} {} {}",job.state.txn.dirty.len(),job.state.txn.undo.len(),job.tree.epoch(parent).0);
+        let _=job.rollback_txn(&mut Budget::new(8)).unwrap();
+    }
+    {
+        let mut tree=SimpleTree::default();
+        let parent=tree.insert(None,BoxStyle::default());
+        for _ in 0..127 {tree.insert(Some(parent),BoxStyle::default());}
+        let mut job=LayoutReleases::default().into_job(
+            1,1,tree,SolverRegistry::new(|_,_|unreachable!()));
+        job.begin_txn();
+        let child=job.txn_insert(Some(parent),BoxStyle::default());
+        let old_epoch=job.tree.epoch(child);
+        job.state.txn.undo.push(TxnUndo::Epoch{key:child,old_epoch});
+        for _ in 0..3 {
+            let poll=job.rollback_txn(&mut Budget::new(1));
+            println!("TXN wide {poll:?} {} {}",job.tree.children(parent).len(),job.state.txn.undo.len());
+            if poll.is_some() {break;}
+        }
+    }
+    {
+        let mut tree=SimpleTree::default();
+        let first=tree.insert(None,BoxStyle::default());
+        let second=tree.insert(None,BoxStyle::default());
+        let child=tree.insert(Some(first),BoxStyle::default());
+        let mut job=LayoutReleases::default().into_job(
+            1,1,tree,SolverRegistry::new(|_,_|unreachable!()));
+        job.begin_txn();
+        job.restore_epoch_if_live(first,Epoch(73));
+        job.restore_epoch_if_live(second,Epoch(81));
+        job.restore_root(first,None);
+        job.restore_observation(first,None);
+        println!("TXN epochs {} {}",job.tree.epoch(first).0,job.tree.epoch(second).0);
+        job.txn_reparent(child,second,0);
+        let suspended=job.rollback_txn(&mut Budget::new(0));
+        println!("TXN suspend {suspended:?} {}",job.state.txn.ancestor_undo.is_some());
+        let done=job.rollback_txn(&mut Budget::new(8));
+        println!("TXN reattach {done:?} {} {} {}",job.tree.parent(child)==Some(first),
+            job.tree.epoch(first).0,job.tree.epoch(second).0);
+        job.begin_txn();
+        let mut none=Budget::new(0);
+        let first_poll=job.commit_txn(&mut none);
+        let last_poll=job.commit_txn(&mut Budget::new(1));
+        println!("TXN commit {first_poll} {last_poll} {}",job.state.txn.active);
+    }
+    {
+        let mut tree=SimpleTree::default();
         let root=tree.insert(None,BoxStyle::default());
         let mut job=LayoutReleases::default().into_job(
             1,1,tree,SolverRegistry::new(|_,_|unreachable!()));
