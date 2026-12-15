@@ -11,7 +11,7 @@ OUT.mkdir(exist_ok=True)
 os.environ["TMPDIR"] = str(OUT)
 API = Path(__file__).resolve().parents[1]
 os.chdir(API)
-SOURCES = ["shared.lsrk", "core/unit.lsrk", "core/host.lsrk"]
+SOURCES = ["shared.lsrk", "vendor/layout/unit/lib.lsrk", "core/host.lsrk"]
 
 
 def run(*args, capture=False, cwd=API):

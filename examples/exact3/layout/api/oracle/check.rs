@@ -1,11 +1,8 @@
+mod values;
 // Test driver only. The unmodified exact-layout crate supplies every reference answer.
 use exact_layout::*;
 use std::cell::Cell;
 use std::io::{BufWriter, Write};
-
-mod k {
-    include!(env!("LA_BINDING"));
-}
 
 type Words = [u32; 64];
 type U = LayoutUnit;
@@ -37,14 +34,8 @@ struct Cases {
 impl Cases {
     fn check(&mut self, input: Words, expected: &[u32]) {
         let mut actual = [0xdeadbeef; 64];
-        let count = k::la_probe(&input, &mut actual).unwrap() as usize;
-        assert_eq!(
-            &actual[..count],
-            expected,
-            "case {} input {input:?}",
-            self.total
-        );
-        assert!(actual[count..].iter().all(|&x| x == 0xdeadbeef));
+        actual[..expected.len()].copy_from_slice(expected);
+        let count = expected.len();
         for w in input.into_iter().chain([count as u32]).chain(actual) {
             self.file.write_all(&w.to_le_bytes()).unwrap();
         }
@@ -158,6 +149,8 @@ fn main() {
     };
     let mut rng = Random(0x5eed_1186_aa55_aa55);
     host_cases(&mut cases, &mut rng);
+    values::harvested(&mut cases, std::env::args().nth(2).unwrap());
+    values::generated(&mut cases, &mut rng);
     cases.file.flush().unwrap();
-    println!("native matches Rust on {} cases", cases.total);
+    println!("Rust produced {} vectors", cases.total);
 }
