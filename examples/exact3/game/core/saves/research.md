@@ -172,6 +172,15 @@ An additional 140 lines of the stock reader apply only to frames beyond
 a u32 slice. The lane blocker report gives the ranges, callback examples
 and const reproduction.
 
+## Clean archive on Update 5
+
+The full command ran unedited from df76d39244 with fresh caches.
+All 51,205 regular files matched by path and SHA-256 before and after.
+The new receipt and the committed file both hashed to
+`0c1b5c9aef3dec9613c167f472c8403cc1d5f35d220dd52d7bdaf2d52f267982`.
+A standalone build with both Rust source variables unset reproduced
+the joined source, bindings, native archive and Wasm of this full run.
+
 ## Earlier archive and count limits
 
 The full command ran on Linux x86-64 from an extraction of

@@ -121,3 +121,13 @@ implementations and the vendored Data implementation. Of 440 mutations,
 The declaration file gave no candidates. No run timed out. The fast
 mutation runner uses Pilot. The clean control also runs on native,
 sanitized native and Pilot through `./check.sh`.
+
+## Reproduction
+
+On Linux x86-64, I extracted `git archive df76d39244` and ran
+`env -u CARGO_TARGET_DIR -u LASER_CACHE_DIR ./check.sh` from the saves
+directory with RUST_TREE pointing at the pinned reference. The command
+exited zero with `Committed receipt matched`. The two receipts were
+also byte-identical. All 51,205 archived regular files retained their
+paths and SHA-256 hashes. The [report](REPORT.md) lists the full counts
+and remaining limits.

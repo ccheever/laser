@@ -32,6 +32,11 @@ and Exact3 fa6a2bcc. The comparison ran on Linux x86-64.
 | Adapter controls | 41 of 41 bypasses refused. Changes to each of three header fields reached all eight valid rows among 70 inputs |
 | Mutation tests | All 31 named faults refused. Two [440-edit sweeps](mutation-audit.tsv) agreed on 434 refusals and [six equivalent edits](mutation-survivors.tsv), with zero timeouts |
 
+The unedited default check passed from an archive of df76d39244 with
+fresh build and compiler caches. Its receipt matched the committed file
+byte for byte. All 51,205 archived file hashes matched afterward.
+The group ledger passed. Each assigned path occurs once across Exact3.
+
 The standalone build with both Rust source variables unset reproduced
 the joined K, bindings, native archive and Wasm byte for byte. The
 [identity benchmark](bench-update5.csv) measured medians of 26.06 ms
