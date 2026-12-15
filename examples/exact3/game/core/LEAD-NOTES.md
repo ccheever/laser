@@ -810,3 +810,18 @@ and history_audit_seen. The free-function audit follows that export
 into a file but the module is inline. Keep the newly merged restoration
 of lib-before-audit.rs and the uninstrumented bindings before the two
 real Cargo suites. Confirm both cases in the fresh run.
+
+### Views
+
+The 12:18 snapshot passed 136 tests on three arms and 136 on
+Wasm. The control in views/oracle/adapter/bypass.py:5 then failed.
+
+```text
+missing gc_tree_propagate
+subprocess.CalledProcessError: Command '['.../probe', '0']' returned non-zero exit status 42.
+```
+
+The current Tree planner is internal to gc_tree_tick. Keep the
+merged gc_tree_tick and gc_tree_report controls in track.py and
+probe.rs. Rerun against the same Tree join and retain failures
+for any missing exported calls in the control.
