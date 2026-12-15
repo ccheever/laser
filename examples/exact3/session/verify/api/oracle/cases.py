@@ -79,3 +79,4 @@ for i in (0,1,2**64-1):
     for j in (0,1):
         emit(dict(op='replay',inputs=['a'],recorded=['a'],first=i,again=j,checkpoint='ok'))
         emit(replay|dict(op='replay',test=dict(inputs=['open /'],source='assert',checkpoint=str(j))))
+emit(dict(op='invocation',pseudo_locale=True))

@@ -11,6 +11,6 @@
  ["display", "states merged by key","states grouped by key"],
  ["deferred", "if sv_size(s:, a: deferred)>0:", "if false:"],
  ["validator", "contract-termination", "wrong-validator"],
- ["invocation", "mobile", "all"],
+ ["invocation", "pseudo_locale", "locale"],
  ["codec", "if b==10: return", "if b==11: return"]
 ]
