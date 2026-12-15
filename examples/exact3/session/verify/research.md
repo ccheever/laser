@@ -538,3 +538,32 @@ was copied with its timestamp intact. That put two exact-canvas paths
 in one graph. Refreshing the timestamp of the identical builder in
 scratch forced Cargo to use the current workspace. No fixture or
 dependency source had to change.
+
+## Final evidence and adoption
+
+The rebuilt debug suites passed all eleven ignored cases, including
+the seven carrier cases, depth-12 device walk and Caltrain. All sixteen
+ignored test names are accounted for across the two extra runs. The
+regular verifier reported 114 passes and six failures. The dependent
+reported 166 passes and one failure. All seven regular failure names
+match the unmodified controls, and the additional release failure
+matches its stock control. The check exits unsuccessfully.
+
+The optimized, forced-check sanitizer, Pilot and Wasm runs each passed
+847 tests. Lean approved 2,642 of 3,699 sites on both targets and emitted
+941 checks. The harness refused all 109 entry bypasses and a forced
+digest mutation. The archived sweeps cover 1,084 refused changes in
+27 implementation files. The compiler update reran the test arms and
+verified those sample records against the source. It did not resample
+the mutations. The samples provide limited evidence on untested paths.
+
+The ledger covers all 39 files and 12,614 physical Rust lines. Rung 2
+has 21 implementation rows and 14 replayed test rows, totaling 10,158
+lines. Four test files covering 2,456 lines remain at rung 0. A file
+with an interrupted input sequence receives no replay credit. In
+exact_state.rs the scanner input after the inventory failure runs in
+the differential corpus, including the unlisted synthetic static. The
+Notes verdict in verify.rs fails after the case's only verification
+input. No row reaches rung 3 or independent review. The integration
+failures, unresolved ownership review, duplicate-root panic and timing
+results each weigh against adoption. Keep Rust in production.

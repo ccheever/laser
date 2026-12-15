@@ -531,5 +531,28 @@
         "every_cli_id_is_produced_by_its_fixture"
       ]
     }
+  },
+  "ignored_suites": {
+    "cargo test --offline --locked --no-fail-fast -p exact-session-verify --lib --test cli --test device --test verify -- --ignored --test-threads=1": {
+      "exit": 0,
+      "passed": 11,
+      "failed": 0,
+      "ignored": 0,
+      "errors": [],
+      "passed_tests": [
+        "results::tests::hourly_seeded_retired_app_call_landing_is_reported",
+        "hourly_app_call_failure_covers_a_release_that_a_later_reply_cancels",
+        "hourly_app_call_failures_read_the_settled_scene",
+        "hourly_app_call_ordering_uses_retired_capabilities",
+        "hourly_seeded_app_call_duplicate_sent_to_a_live_call_is_refused",
+        "hourly_seeded_app_call_without_a_presentation_check_is_refused",
+        "typed_failures::hourly_app_sources_are_validated_and_unmatched_calls_use_the_carrier",
+        "typed_failures::hourly_typed_call_counterexamples_run_as_authored_tests",
+        "hourly_the_device_hosts_engine_walks_the_routed_fixture_to_depth_12",
+        "hourly_caltrain_through_its_built_carrier",
+        "hourly_the_routed_fixture_at_the_default_bound"
+      ],
+      "failures": []
+    }
   }
 }

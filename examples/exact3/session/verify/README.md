@@ -388,3 +388,13 @@ percentile. On shortage it discards the partial attempt and retries with
 the required size. That build repeats the integrated timing and peak RSS
 comparison without profiling prints. Neither variant changes the checked
 adapter. The output is a standalone JSON document.
+
+## Latest result
+
+[Evidence](evidence.json) covers both compilation targets, the regular
+verifier and dependent suites and the eleven extra debug cases. The
+[five extra release cases](oracle/hourly-release.json) ran separately
+with the same K archive. [Stock controls](oracle/stock.json) record the
+corresponding failures without K. The integration gate remains red.
+See [research](research.md) for the timing intervals, uncredited test
+inputs, adapter costs and exact-state budget panic.
