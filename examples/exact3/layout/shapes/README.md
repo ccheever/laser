@@ -35,16 +35,49 @@ reservation), 2 rejects malformed input, 3 means a u32 limit was exceeded.
 Discard scratch on any failure or trap and restart the entire query with a
 fresh loan. An empty success is distinct from refusal.
 
-## Rebuild
+A nonpositive width or inverted or empty band returns zero without
+reading the rows. For a valid band, plan one word per projected exclusion
+plus a final gap slot. A polygon also needs one word per vertex for
+ordering and one per breakpoint including duplicates. K reuses that space
+on the next shape. The low count in a short response can be smaller than
+the final requirement. The driver doubles the loan or uses the reported
+minimum, whichever is larger. See [the retry loop](oracle/compare.rs).
 
-Run in Bash in this directory with LANE_ROOT set to the lane directory.
+## Rebuild and replay
+
+Run in Bash with the lane's pinned compiler and Lean checker, offline Cargo
+cache, Clang, wasm-ld, Node and Python 3. The measurements use macOS
+`/usr/bin/time -l`. Start in the lane root.
 
 ```bash
-source "$LANE_ROOT/lane-env.sh"
-export TMPDIR="$LANE_ROOT/scratch"
+source "$PWD/lane-env.sh"
+set -euo pipefail
+export TMPDIR="$LANE_ROOT/scratch" PYTHONDONTWRITEBYTECODE=1
+export npm_config_cache="$TMPDIR/npm" npm_config_offline=true npm_config_update_notifier=false
+mkdir -p "$TMPDIR"
+cd "$LANE_ROOT/laser/examples/exact3/layout/shapes"
 python3 oracle/reference.py
 bash oracle/check.sh
+python3 oracle/mutations.py
+python3 oracle/measure.py
+cd "$LANE_ROOT/laser"
+npm run check
 ```
 
-The Rust comparison program in `oracle/compare.rs` is test scaffolding.
-Generated bindings and build outputs live in scratch.
+[reference.py](oracle/reference.py) copies the unchanged Rust crates
+and selects their pinned lock entries for offline locked release builds.
+[check.sh](oracle/check.sh) joins the K files in dependency order so
+records retain their types. It leaves the reusable module in
+`scratch/library.lsrk` and the test module in `scratch/shapes.lsrk`.
+The exact verification reports, generated bindings, C, Wasm, test
+binaries and replay inputs stay in scratch.
+
+[compare.rs](oracle/compare.rs), [bench.rs](oracle/bench.rs) and
+[replay.mjs](oracle/replay.mjs) are oracle and measurement scaffolding.
+The driver serializes fields from the same fixture into the K row layout.
+It compares all returned endpoints in order and each next edge at both
+band boundaries, then writes the Rust expectations for Node.
+[mutations.py](oracle/mutations.py) builds one edited copy at a time
+and requires an execution failure at an assertion. [measure.py](oracle/measure.py)
+uses the normal optimized binary and writes `scratch/samples.csv`.
+See [research.md](research.md) and the [saved baseline](oracle/samples.csv).

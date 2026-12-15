@@ -2,4 +2,4 @@ rust_path,rust_lines,status,k_paths,evidence,notes
 layout/shapes/src/geometry.rs,178,complete,geometry.lsrk unit.lsrk mask.lsrk,exclusions.lsrk oracle/compare.rs,Rectangle spread specialized to mask runs and square insets
 layout/shapes/src/lib.rs,267,complete,lib.lsrk model.lsrk spans.lsrk edge.lsrk mask.lsrk,exclusions.lsrk oracle/compare.rs,All variants and flows plus sorting and edge selection
 layout/shapes/src/polygon.rs,153,complete,polygon.lsrk spans.lsrk,exclusions.lsrk oracle/compare.rs,Includes determinant partition midpoint ordering tangent and fill rules
-layout/shapes/tests/exclusions.rs,176,complete,exclusions.lsrk,oracle/check.sh,All seven tests including the negative margin control
+layout/shapes/tests/exclusions.rs,176,complete,exclusions.lsrk,oracle/check.sh,All seven tests including the zero-margin negative control

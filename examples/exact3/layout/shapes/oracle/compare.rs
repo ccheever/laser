@@ -1,6 +1,6 @@
 // Differential driver only. Geometry and sorting stay inside each implementation.
 mod k {
-    include!(concat!(env!("TMPDIR"), "/abi/shapes.rs"));
+    include!(concat!(env!("SHAPE_ABI"), "/shapes.rs"));
 }
 use exact_layout_shapes::{PlacedShape, ShapeOutside, WrapFlow};
 use exact_layout_unit::{LayoutPoint, LayoutRect, LayoutSize, LayoutUnit};
@@ -365,11 +365,19 @@ fn generated_bands() {
     }
 }
 
+mod bench;
 fn main() {
+    if let Some(mode) = std::env::args().nth(1) {
+        return bench::measure(&mode);
+    }
     let file = std::fs::File::create(concat!(env!("TMPDIR"), "/cases.jsonl")).unwrap();
     LOG.with_borrow_mut(|log| log.file = Some(BufWriter::new(file)));
     fixtures::run();
-    LOG.with_borrow(|log| println!("{} fixture inputs", log.count));
+    let mixed = bench::mixed();
+    for j in 0..16 {
+        same(2560, 64 * j, 64 * j + 64, &mixed);
+    }
+    LOG.with_borrow(|log| println!("{} original and benchmark fixture inputs", log.count));
     boundaries();
     spill_partial_rows_and_limits();
     coincident_crossings_and_chunked_vertices();
