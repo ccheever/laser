@@ -5,9 +5,10 @@ Experimental K counterpart of `exact-text-tables` at Exact3
 
 ## Interface and ownership
 
-Five source files (2,782 lines) are complete at rung 3. The 328-line test
-file is partial. Its budget case passed at rung 3. Its hourly case ran only
-on reconstructed files. The official Unicode 18.0.0 files were unavailable.
+All six files (2,782 source lines and 328 test lines) are complete
+at rung 3. The original budget and hourly roundtrip tests passed
+with official Unicode 18.0.0 data. Both the pinned Rust tables and
+the K library agreed with all 13 tested properties on every scalar.
 
 The four committed K modules `gen_lb`, `gen_bidi`, `gen_grapheme` and
 `gen_script` own the immutable data, shapes, enum constants, byte counts
@@ -73,9 +74,15 @@ bash check.sh bench
   records the executable digest. The check requires the Exact3 pin
   above and accepts it as `EXACT3_PIN`. Only a successful full run
   writes passing [evidence](evidence.json).
-* Set `EXACT_UCD_DIR` to the directory of twelve official Unicode
-  18.0.0 text files to add their roundtrip on Rust, native K, Wasm K
-  and the adapter. Without it the check reports the omission.
+* To reproduce the committed evidence, set `EXACT_UCD_DIR` to a flat
+  directory of the twelve files in [ucd18.sha256](oracle/ucd18.sha256).
+  The gate verifies them with `shasum` and records the digests.
+  The [Unicode 18.0.0 UCD](https://www.unicode.org/Public/18.0.0/ucd/)
+  has DerivedBidiClass and DerivedGeneralCategory under `extracted/`,
+  GraphemeBreakProperty under `auxiliary/`, emoji-data under `emoji/`
+  and the other eight at its root. Keep inputs outside the repository.
+  An offline run without this variable reports the skipped official
+  checks and writes an empty digest map.
 * `bench` prints three paired samples of an ordered sweep consuming
   all properties and extensions with a Rust control.
 
@@ -105,7 +112,9 @@ modules. The library build never invokes this generator.
   batches, one metadata case and nine checks of private behavior,
   invalid inputs and the reader. The gate rejects 45 K mutations by
   test failure. It also checks the native and Wasm ABIs, native index
-  sweeps and corrupted glyph data on both targets.
+  sweeps and eight corrupted glyph entries on both targets. Three
+  additional mutations weaken the glyph contract. Each must expose
+  the expected invalid result on both targets.
 * The reader uses the unchanged UTF-8 validator from base snapshot 002
   in `vendor/base/text.lsrk`. K validates headers, parses aliases,
   paints defaults and explicit ranges, compares each scalar and checks
@@ -115,10 +124,26 @@ modules. The library build never invokes this generator.
   The reader has room for 1,024 aliases per property. A failed call
   leaves the column unusable.
 * `oracle/fixture.rs` serializes the Rust lookup results. The original
-  ignored test and both K readers run on those files, plus 20 variants.
-  `oracle/regenerate.py` supplies missing enum order and surrogate
-  data and compares all five regenerated files byte for byte. Neither
-  exercise establishes independent Unicode conformance.
+  ignored test and both K readers run on those files, plus 31 variants.
+  The official run checks the original sources independently.
+  `oracle/regenerate.py` also regenerates all five K files byte for byte
+  from both sets of inputs. Only the synthetic set needs extra enum
+  order and surrogate rows.
+
+### Mutation survey
+
+The [survey](oracle/kmutate.tsv) is separate from the gate. With the
+official inputs set, run the following from this directory with
+`kmutate` on PATH. Each copy uses its own joined K source. The 91
+pinned fixture rows and metadata in `oracle/vectors.lsrk` are checked
+against the Rust recording during the full gate.
+
+```bash
+for file in bidi grapheme lb script trie ucd; do
+    kmutate "$file.lsrk" --root . --jobs 3 --run 'bash oracle/kmutate.sh' \
+        --out "$TMPDIR/$file.tsv"
+done
+```
 
 ### Integration and accounting
 
@@ -131,7 +156,7 @@ runtime. Rust verifies each tag before returning the borrowed slice.
 Three relinks against defective K exercise this path.
 
 Scaffolding counts are physical lines. Top-level files in `oracle/`
-total 1,151 lines including benchmarks and replay. The adapter adds
+total 1,513 lines including the 210-line survey and benchmarks. The adapter adds
 164 lines (70 Rust and 94 setup and test lines) and a 149-line lockfile.
 `check.sh` adds 39 lines and the maintenance generator adds 427.
 No scaffolding or shared base code contributes to the Rust totals.

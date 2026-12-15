@@ -1,5 +1,88 @@
 # Response to the text/tables audit
 
+## Round 2 at a4758abd
+
+All six rows now have rung 3 evidence. The official hourly case
+passed using the twelve files from the [Unicode 18.0.0 UCD](https://www.unicode.org/Public/18.0.0/ucd/).
+Only the checksums are in the repository. See the [manifest](oracle/ucd18.sha256)
+and [evidence](evidence.json). The round 1 notes below describe the
+earlier state.
+
+### R2-1. Both sides of the glyph contract
+
+The checked K already rejected the invalid pairs. I expanded
+`oracle/corrupt.py` from two corrupt palette entries to eight, including
+an open bracket mapped to U+DFFF, an open bracket mapped to U+110000,
+and a mirror-only mapping to U+D800. Every mirror must trap with
+status 4. Open and close brackets must trap too. Kinds 0 and 3 must
+still return no bracket. The script recompiles all three weaker
+contracts on both targets and checks the precise wrong successes
+for n3, n3b and n3c. The Wasm mutation harness also probes the
+exact packed limits and their neighbors.
+
+### R2-2. Overwritten names
+
+I added the ten round 2 directory shapes in a866b11c. Before the fix,
+`0041 ; Bogus` followed by `0041 ; AL` failed with 0x110005 and an
+overwritten `# @missing: 0041; Bogus` failed with 0x110004 on both
+targets. Rust accepted both. K now carries an unresolved marker
+through range painting. Only a marker retained by a scalar is an
+error. Default and explicit errors remain distinct. Glyph syntax
+still fails at parse time. All 31 variants agreed through Rust,
+native K and Wasm K, including a retained unknown default.
+
+### R2-3. Equivalent bypass
+
+The audit's n6 bypass of the final count and seed check is equivalent
+for calls that get that far with these tables. The [equivalence
+record](mutation-survivors.tsv) explains why. The private helper
+still has direct failure tests.
+
+### Official data
+
+Rust, native K, Wasm K and the runtime adapter checked all 1,112,064
+scalars and rejected all 13 seeds on the official inputs. The
+maintenance generator reproduced the five committed K files byte for
+byte from those same inputs. The original reconstructed pass remains
+as a separate parser and generator regression test.
+
+### Mutation survey
+
+I ran `kmutate` once per handwritten implementation file with the
+default seed and sample limit, three jobs and the official directory.
+`oracle/kmutate.sh` joins K in the tool's copy and runs Wasm against
+the committed 91 Rust fixture rows, metadata, private tests, glyph
+contract probes and official UCD. The ordinary gate re-records and
+checks the committed fixture bytes. See the [survey](oracle/kmutate.tsv).
+A nonzero command exit counts as refused in this tool, including
+a compile error. No case timed out.
+
+| File | Seeded | Initially refused | Initially survived | Surviving changes refused on retest |
+| --- | ---: | ---: | ---: | ---: |
+| bidi.lsrk | 40 | 40 | 0 | 0 |
+| grapheme.lsrk | 40 | 40 | 0 | 0 |
+| lb.lsrk | 9 | 9 | 0 | 0 |
+| script.lsrk | 40 | 38 | 2 | 2 |
+| trie.lsrk | 40 | 40 | 0 | 0 |
+| ucd.lsrk | 40 | 34 | 6 | 6 |
+| Total | 209 | 201 | 8 | 8 |
+
+I applied each surviving edit individually to a scratch copy after
+adding the following checks. All eight built and failed assertions.
+
+| Location | New witness |
+| --- | --- |
+| script 26 | First out-of-range code point and u32 maximum at the slice start ABI |
+| script 29 | Exact starts at U+00B7 and U+30FC |
+| ucd 152 | Indic default is None |
+| ucd 239 | Reject a zero-length extension token even with a matching empty alias |
+| ucd 241 | Reject a known script tag different from the expected tag |
+| ucd 273 | Assert the original bracket seed and mirror seed exactly |
+| ucd 302 | Wasm distinguishes 1,024 aliases from overflow by one |
+| ucd 313 | Wasm rejects the retained unknown name at U+0000 with 0x110005 |
+
+## Round 1 at 3fb31f62
+
 The independent audit covered revision 3fb31f62 of this directory.
 This response records the fixes on top of c1d03708. The [gate](check.sh)
 writes [evidence](evidence.json). The coordinator assigns rung 4.
