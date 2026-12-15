@@ -37,7 +37,7 @@ seeds=[
  (152,"h[GI_FAULT]!=14","h[GI_FAULT]!=0"),
  (149,"h[x+5]=3","h[x+5]=2"),
  (168,"h[GI_VISITS]+=1","h[GI_VISITS]+=2"),
- (172,"if h[target+3]!=0: return","if h[target+3]==0: return"),
+ (172,"if (h[target+3]&0x7fffffff)!=0: return","if (h[target+3]&0x7fffffff)==0: return"),
  (47,"y: -f32_from_bits(b)","y: f32_from_bits(b)"),
  (47,"let right=gi_clamp(bits: h[x+9]","let right=gi_clamp(bits: h[x+8]"),
  (47,"if silent: hit=h[x+2]==p","if silent: hit=h[x+2]!=p"),
@@ -75,6 +75,11 @@ seeds=[
  (225,"if not relative or at<gi_load(h:,at: GI_CLOCK):","if not relative:"),
  (223,"if h[x]!=h[pair]: break\n\t\tif not gi_same_row","if i!=0: break\n\t\tif not gi_same_row"),
  (201,"let _=gi_store(edit h:,at: GI_CLOCK,v: at)\n\th[32+p]=3","let _=gi_store(edit h:,at: GI_CLOCK,v: 0)\n\th[32+p]=3"),
+ # Third audit. Signed-zero wheel, literal dead zone, no-op rebind and contact ownership.
+ (236,"if (h[target+3]&0x7fffffff)!=0: return","if h[target+3]!=0: return"),
+ (230,"if i!=6 or ((h[r+i]|b[t+i])&0x7fffffff)!=0: return false","return false"),
+ (229,"var same=count==gi_count(b) and h[GI_FAULT]!=10","var same=false"),
+ (227,"and h[y+3]!=0 and h[y+4]==view","and h[y+4]==view"),
 ]
 failed=[]
 def run_seed(i):
