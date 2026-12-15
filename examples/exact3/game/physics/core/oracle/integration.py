@@ -55,6 +55,10 @@ from adapter.authoring import overlay as overlay_authoring
 overlay_authoring(src)
 from adapter.resources import overlay as overlay_resources
 overlay_resources(src)
+from adapter.held import overlay as overlay_held
+overlay_held(src)
+from adapter.turning import overlay as overlay_turning
+overlay_turning(src)
 for f in (ws/"game/physics").rglob("*.rs"):
     if "tests" in f.parts or f.name.endswith("_tests.rs"):
         assert f.read_bytes()==(original/f.relative_to(ws)).read_bytes()

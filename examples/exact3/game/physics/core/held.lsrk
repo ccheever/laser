@@ -1,0 +1,102 @@
+// Packed body flags: dynamic=1, clamped=2, projected=4, carried=8,
+// moving prescription=16. Edges are in solver order [a,b,row,loaded].
+// Work holds heads, slots, visited, then the next edge for each end.
+pub fn pc_holds(flags: u32) -> bool:
+	return (flags&14)==6
+
+pub fn pc_held_init(flags, edges: Slice[u32], edit work: Slice[u32]) -> bool:
+	facets fuel, no_gc
+	let n=flags.len
+	let m=edges.len/4
+	if as_u64(work.len)<as_u64(n)*%3+%as_u64(m)*%2: return false
+	for i in 0..<n:
+		work[i]=0xffffffff
+		work[i+%n]=0xffffffff
+		work[i+%n*%2]=0
+	for rev in 0..<m:
+		let k=m-%1-%rev
+		let a=edges[k*%4]
+		let b=edges[k*%4+%1]
+		if a>=n or b>=n: return false
+		if edges[k*%4+%3]!=0 and ((flags[a]|flags[b])&24)==0:
+			for side in 0..<2:
+				let root=edges[k*%4+%side]
+				work[n*%3+%k*%2+%side]=work[root]
+				work[root]=k
+	return true
+
+// Returns root and plane counts (high and low halves). Roots are visited
+// in breadth-first order, and each plane retains the row's orientation.
+pub fn pc_held_component(start: u32, flags, edges: Slice[u32], edit work: Slice[u32], edit roots: Slice[u32], edit planes: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	let n=flags.len
+	if not pc_holds(flags[start]) or work[n*%2+%start]!=0: return 0
+	roots[0]=start
+	work[n+%start]=0
+	var count: u32=1
+	var size: u32=0
+	var i: u32=0
+	while i<count:
+		let root=roots[i]
+		if (flags[root]&1)!=0:
+			work[n*%2+%root]=1
+			var k=work[root]
+			while k!=0xffffffff:
+				let a=edges[k*%4]
+				let b=edges[k*%4+%1]
+				var other=b
+				var side: u32=0
+				if b==root:
+					other=a
+					side=1
+				if work[n+%other]==0xffffffff:
+					work[n+%other]=count
+					roots[count]=other
+					count=count+%1
+				if (flags[other]&1)==0 or work[n*%2+%other]==0:
+					planes[size*%3]=work[n+%a]
+					planes[size*%3+%1]=work[n+%b]
+					planes[size*%3+%2]=edges[k*%4+%2]
+					size=size+%1
+				k=work[n*%3+%k*%2+%side]
+		i=i+%1
+	let used=count
+	for j in 0..<used: work[n+%roots[j]]=0xffffffff
+	return (as_u64(count)<<32)|as_u64(size)
+
+// First try the binary32 two-body update. Code 1 requests the wide
+// projection. Code 2 has no mobile direction.
+pub fn pc_clamp_pair(a, b, normal: GMV3, inv_a, inv_b: f32, edit dst: Slice[u32]) -> u32:
+	let zero: f32=0.0
+	if gm_v3_eq(a: normal, b: gm_v3_zero()) or (inv_a==zero and inv_b==zero): return 2
+	let both=gm_v3_add(a: gm_v3_scale(a: normal, k: inv_a), b: gm_v3_scale(a: normal, k: inv_b))
+	let mass=gm_v3_dot(a: both, b: normal)
+	let closing=gm_v3_dot(a: gm_v3_sub(a:, b:), b: normal)
+	if not gm_finite(mass) or gm_abs(mass)<f32_from_bits(0x00800000) or not gm_finite(closing): return 1
+	let impulse=pc_det_max(a: closing, b: zero)/mass
+	let x=gm_v3_sub(a:, b: gm_v3_scale(a: normal, k: inv_a*impulse))
+	let y=gm_v3_add(a: b, b: gm_v3_scale(a: normal, k: inv_b*impulse))
+	if not gm_finite3(x) or not gm_finite3(y): return 1
+	for i in 0..<3:
+		dst[i]=f32_to_bits(pc_component(p: x, i:))
+		dst[3+i]=f32_to_bits(pc_component(p: y, i:))
+	return 0
+
+pub fn pc_plane_admits(axis, first, other: GMV3) -> bool:
+	let zero: f32=0.0
+	return gm_v3_dot(a: axis, b: gm_v3_sub(a: first, b: other))<=zero
+
+// Releasing a flight preserves each incident support in reverse. Plane
+// storage has three slots for [peer, nx, ny, nz].
+pub fn pc_incident(id, peer, partner, used: u32, axis: GMV3, edit planes: Slice[u32]) -> u32:
+	if partner!=id or used>=3: return used
+	let n=gm_v3_neg(axis)
+	for i in 0..<used:
+		let at=i*%4
+		if planes[at]==peer and pc_f(src: planes, i: at+%1)==n.x and pc_f(src: planes, i: at+%2)==n.y and pc_f(src: planes, i: at+%3)==n.z: return used
+	let at=used*%4
+	planes[at]=peer
+	planes[at+%1]=f32_to_bits(n.x)
+	planes[at+%2]=f32_to_bits(n.y)
+	planes[at+%3]=f32_to_bits(n.z)
+	return used+%1
