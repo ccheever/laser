@@ -92,9 +92,9 @@ def integrate(here, out, root, run, env, timings=False):
     env['CARGO_ENCODED_RUSTDOCFLAGS']=env['CARGO_ENCODED_RUSTFLAGS']
     env['CARGO_TARGET_DIR']=str(out/'integrated')
     env['CARGO_PROFILE_DEV_DEBUG']='0'
-    timing=here/'oracle/measurements.json'
+    timing=out/'measurements.json'
     digest=hashlib.sha256((out/'st.lsrk').read_bytes()).hexdigest()
-    if timings:
+    def measure():
         trace=out/'measurements.trace'
         env['ST_TRACE']=str(trace)
         raw=run('cargo','test','--offline','--locked','--release','-p','exact-game-scene-text',
@@ -108,6 +108,8 @@ def integrate(here, out, root, run, env, timings=False):
         timing.write_text(json.dumps(receipt,indent=2)+'\n')
         print(receipt)
         return receipt
+    if timings:
+        return measure()
     totals={}
     for name in ['exact-game-scene-text','exact-game-lantern-isle']:
         trace=out/(name+'.trace')
@@ -123,8 +125,6 @@ def integrate(here, out, root, run, env, timings=False):
     env.pop('ST_TRACE')
     totals.update(bypass(out/'exact-game-scene-text.trace',tree,out,env))
     totals['isolated']=isolate(out/'exact-game-scene-text.trace',tree,out,run)
-    if timing.is_file():
-        receipt=json.loads(timing.read_text())
-        if receipt['source_sha256']==digest and receipt['compiler_pin']==env['K_PIN'] and receipt['exact3_pin']==env['EXACT3_PIN']:
-            totals['separate_release_measurements']=receipt
+    totals['separate_release_measurements']=measure()
+    env.pop('ST_TRACE')
     return totals
