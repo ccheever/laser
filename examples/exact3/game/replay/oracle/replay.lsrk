@@ -36,6 +36,13 @@ fn gr_check_event(row: Slice[u8]) -> bool:
 	return n==row.len+10 and f.tag==r.tag and data.read_u64_le(0)==5 and data.read_u32_le(8)==1 and gd_match(src: data, pat: row.tail(2), at: 12)
 
 fn gr_check_search(row: Slice[u8]) -> bool:
+	let range=gr_search(start: 0, end: 2, every: 0, version: 0, other_start: 1, other_end: 3, other_every: 1, other_version: 1)
+	if range.request!=988: return false
+	if gr_search(start: 0, end: 2, every: 0, version: 0, other_start: 0, other_end: 2, other_every: 1, other_version: 1).request!=989: return false
+	if gr_search(start: 0, end: 2, every: 1, version: 0, other_start: 0, other_end: 2, other_every: 1, other_version: 1).request!=990: return false
+	let begin=gr_search(start: 0, end: 2, every: 1, version: 1, other_start: 0, other_end: 2, other_every: 1, other_version: 1)
+	let next=gr_search_answer(s: begin, a: 0, b: 0, steps_a: 4, steps_b: 2, initial_steps: 3, folds_a: 3, folds_b: 7, initial_folds: 2)
+	if next.steps!=3 or next.folds!=8: return false
 	var q=gr_search(start: 0, end: row.read_u64_le(0), every: row.read_u64_le(16), version: 1, other_start: 0, other_end: row.read_u64_le(8), other_every: row.read_u64_le(24), other_version: 1)
 	let n=(row.len-80)/32
 	for i in 0..<n:
@@ -65,6 +72,12 @@ fn gr_check_search(row: Slice[u8]) -> bool:
 	return as_u64(q.frames)==row.read_u64_le(72)
 
 fn gr_check_structure(row: Slice[u8]) -> bool:
+	if gr_wire_end(last: 254, trailing: false)!=905 or gr_wire_end(last: 255, trailing: false)!=0: return false
+	if gr_wire_end(last: 1, trailing: true)!=0: return false
+	var fields=gr_parts()
+	if gr_header_at(s: fields, index: 0)!=65537: return false
+	fields.headers=12286
+	if gr_header_at(s: fields, index: 10)!=11 or gr_header_at(s: fields, index: 11)!=13 or gr_header_at(s: fields, index: 12)!=0: return false
 	if gr_binary_gate(GR_MAX_CAPSULE_BYTES)!=0 or gr_binary_gate(GR_MAX_CAPSULE_BYTES+1)!=900: return false
 	if gr_binary_gate(4294967296)!=900: return false
 	let last=gr_length(4294967295)
@@ -244,6 +257,10 @@ fn gr_check_token(row: Slice[u8]) -> bool:
 	return gd_match(src: dst.as_slice(), pat: src.take(n), at: 0)
 
 fn gr_check_line(row: Slice[u8]) -> bool:
+	if gr_text_room(used: GR_MAX_CAPSULE_BYTES-7, payload: 0)!=0: return false
+	if gr_text_room(used: GR_MAX_CAPSULE_BYTES-6, payload: 0)!=900: return false
+	if gr_text_room(used: 0, payload: GR_MAX_CAPSULE_BYTES-7)!=0: return false
+	if gr_text_room(used: 0, payload: GR_MAX_CAPSULE_BYTES-6)!=900: return false
 	let size=row.read_u32_le(21)
 	let payload=row.tail(25)
 	let data=payload.tail(size)

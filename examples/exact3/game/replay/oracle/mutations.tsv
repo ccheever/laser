@@ -113,3 +113,6 @@ structure	if length>GR_MAX_CAPSULE_BYTES: return 900	if length>=GR_MAX_CAPSULE_B
 field	if not is_record: return 4294967296	if is_record: return 4294967296
 attempt	return window!=0	return window==0
 grow	if every==0: return 1	if every==0: return 2
+structure	if last!=255 and not trailing: return 905	if last!=255 or not trailing: return 905
+search	steps: steps_a+steps_b-initial_steps	steps: steps_a+steps_b+initial_steps
+line	if used>GR_MAX_CAPSULE_BYTES-7: return 900	if used>=GR_MAX_CAPSULE_BYTES-7: return 900
