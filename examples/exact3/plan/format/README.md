@@ -14,3 +14,13 @@ collection and the one that uses lists alone require unstripped symbols.
 The shared capture in ../oracle/format_inputs.py harvests codec inputs
 and builder steps. Coverage here requires an input from every case,
 including the ignored link checks. Rust tools and nm remain host calls.
+
+## Reproduction
+
+Run ./format/check.sh. Cargo reports both executable paths. The
+unchanged ignored tests run first. The harness sends the same raw nm
+output to K and compares it against each named outcome. The 1,048,992
+and 1,583,406 byte inputs passed all three builds and Wasm on Linux.
+The generator also compared one million inputs with Rust, including
+partial names and invalid UTF-8. Six substitutions failed as expected.
+The harness has 224 lines and a five-line launcher.

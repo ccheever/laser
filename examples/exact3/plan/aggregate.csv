@@ -39,4 +39,4 @@ plan/tests/launch_set.rs,1337,test,untouched,0,,launch group
 plan/tests/list_maxima.rs,105,test,untouched,0,,format group
 plan/tests/query.rs,243,test,untouched,0,,format group
 plan/tests/served_extended.rs,199,test,untouched,0,,collection_tests group
-plan/tests/support/collection_symbols.rs,15,test,untouched,0,,format group
+plan/tests/support/collection_symbols.rs,15,test,replayed,2,format/symbols.lsrk,Full unstripped Rust nm output from both link assertions. All three builds and Wasm. Six seeded edits refused.

@@ -2,4 +2,4 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 plan/tests/format.rs,1497,test,untouched,0,,Shared observations available. Per-case replay pending.
 plan/tests/query.rs,242,test,untouched,0,,Shared observations available. Per-case replay pending.
 plan/tests/list_maxima.rs,104,test,untouched,0,,List and link checks pending.
-plan/tests/support/collection_symbols.rs,14,test,untouched,0,,Full unstripped executable symbol replay pending.
+plan/tests/support/collection_symbols.rs,14,test,replayed,2,symbols.lsrk,Full unstripped Rust nm output from both link assertions. All three builds and Wasm. Six seeded edits refused.
