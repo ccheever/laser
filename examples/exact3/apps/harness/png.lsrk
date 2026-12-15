@@ -41,4 +41,5 @@ pub fn ha_png(edit b: Slice[u8]) -> u32:
 	let _=ha_be(edit b:, edit w:, x: 0)
 	let _=ha_raw(edit b:, edit w:, s: b"IEND")
 	let _=ha_crc(edit b:, edit w:, start: 1612)
+	if w.failed: return 0
 	return w.pos

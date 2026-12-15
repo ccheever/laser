@@ -230,3 +230,19 @@ pub fn test_ha_access() -> bool:
 	if not ha_eq(s: b.as_slice().take(n),t: b"exact3-harness-111-42.png"): return false
 	let m=ha_update(data: b"",name: b"OPENAI_API_KEY",value: b"x",edit b: b.as_mut_slice())
 	return ha_mask(data: b.as_slice().take(m))==4
+
+pub fn test_provider_and_key_wire() -> bool:
+	if ha_provider(s: b"\xed\xa0\x80")!=0xffffffff or ha_provider(s: b"\xed\x9f\xbf")!=0: return false
+	if ha_match(line: b" # X=bad",key: b"# X")!=0: return false
+	var b: FixedArray[u8,32]=fixed_new()
+	var t: FixedArray[u8,32]=fixed_new()
+	if ha_redactions(s: b"x",keys: b"\x02\x01\x00\x00\x00x",edit tmp: t.as_mut_slice(),edit b: b.as_mut_slice())!=0xffffffff: return false
+	if ha_redactions(s: b"x",keys: b"\x01\x01\x00\x00\x00",edit tmp: t.as_mut_slice(),edit b: b.as_mut_slice())!=0xffffffff: return false
+	return ha_redactions(s: b"x",keys: b"\x01\x01\x00\x00\x00x",edit tmp: t.as_mut_slice(),edit b: b.as_mut_slice())==10
+
+pub fn test_png_capacity() -> bool:
+	var b: FixedArray[u8,1620]=fixed_new()
+	var short: FixedArray[u8,1619]=fixed_new()
+	short[0]=91
+	if ha_png(edit b: short.as_mut_slice())!=0 or short[0]!=91: return false
+	return ha_png(edit b: b.as_mut_slice())==1620 and b[0]==137
