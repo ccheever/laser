@@ -13,7 +13,7 @@ from integration import stock, suites, counts, diff
 from capture import harvest
 from sweep import run_sweep
 from measure import bench
-from directed import directed
+from concurrent.futures import ThreadPoolExecutor
 
 report = dict(host=platform.platform(),failed_steps=[], compiler_pin=os.environ['K_PIN'],
               exact3_pin=(Path(os.environ['KPORT'])/'exact3-pin').read_text().strip(),
@@ -135,6 +135,25 @@ def record_integration():
         if results[name]['exit'] or results[name]['missing'] or not results[name]['dependent']:
             report['failed_steps'].append(name)
 
+    for name in ('stock_runtime','adapter_runtime'):
+        if results[name]['exit'] or not results[name]['answers']:
+            report['failed_steps'].append(name)
+    if results['stock_runtime']['answers']!=results['adapter_runtime']['answers']:
+        report['failed_steps'].append('runtime count')
+
+def audit_job(env):
+    return subprocess.call(['python3','-Bu','oracle/audit.py'],env=env,cwd=root)
+
+def directed_job(env):
+    rc=subprocess.call(['python3','-Bu','oracle/directed.py'],env=env,cwd=root)
+    return rc
+
+def writer_job():
+    command=['./writers','1000000']
+    p=subprocess.run(command,cwd=work,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+    print(p.stdout[-1500:])
+    return dict(command=' '.join(command),exit=p.returncode,output=p.stdout[-1500:])
+
 def main(mode):
     if mode not in ('check','build','bench','replay','--group'):
         raise SystemExit('usage: ./check.sh [build|bench|replay|--group]')
@@ -148,6 +167,14 @@ def main(mode):
         return
     replay(code)
     if mode=='replay': return
+    # Two check workers plus the two Cargo jobs. Each gets its own scratch files.
+    workers=ThreadPoolExecutor(max_workers=2)
+    env=os.environ.copy()
+    audit=workers.submit(audit_job,env)
+    other=workers.submit(directed_job,env)
+    os.environ['EMIT_BINDINGS']=str(work/'abi/emit.rs')
+    rustc(root/'oracle/writers.rs','writers',['-Awarnings','-L','.','-lstatic=emit'])
+    writers=workers.submit(writer_job)
     rustc(root/'oracle/errors.rs','errors')
     answers=run(2,['./errors'])
     assert answers==Path('oracle/errors.tsv').read_text()
@@ -170,10 +197,18 @@ def main(mode):
         suites(work,rust,tree,report['integration'])
         record_integration()
     os.environ['CARGO_TARGET_DIR']=target
-    subprocess.run(['python3','-B','oracle/audit.py'],check=True,cwd=root)
-    audit_results()
-    report['directed']=directed(work)
-    report['rungs']['2'].append(dict(command=report['directed']['command'],refused=report['directed']['refused']))
+    workers.shutdown(wait=True)
+    if audit.result(): report['failed_steps'].append('kmutate')
+    else: audit_results()
+    if other.result(): report['failed_steps'].append('directed')
+    else:
+        report['directed']=json.loads((work/'directed.json').read_text())
+        report['rungs']['2'].append(dict(command=report['directed']['command'],refused=report['directed']['refused']))
+    row=writers.result()
+    report['rungs']['2'].append(row)
+    n=re.search(r'plans (\d+)',row['output'])
+    if row['exit'] or not n or int(n[1])<1000000: report['failed_steps'].append('writer sweep')
+    else: report['generated_plans']=int(n[1])
 
 if __name__=='__main__':
     mode=sys.argv[1] if len(sys.argv)>1 else 'check'
