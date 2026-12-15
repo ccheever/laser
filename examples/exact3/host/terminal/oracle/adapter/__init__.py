@@ -229,7 +229,7 @@ fn plane(rects: impl Iterator<Item=CellRect>) -> Vec<i32> {
         assert!(crate::k::term_host_commit_presented(frame_no,&ids,&ages,&painted.shown,&mut slots,&mut next).unwrap());
         self.shown_at_frame=painted.shown.iter().copied().zip(next).collect();
         """)
-    section("host","let desired = match block", "if (next - cur)", """
+    section("host","let max_off = (content_h - ph).max(0.0);\n                    let desired = match block", "if (next - cur)", """
                     let next=crate::k::term_host_scroll(rel_y,th,ph,cur,content_h,block.as_bytes()).unwrap();
                     """)
     section("reload","if cols == 0 || max_rows", "let clip = grid.bounds();","""
@@ -317,3 +317,21 @@ fn plane(rects: impl Iterator<Item=CellRect>) -> Vec<i32> {
         let a=words[3*i] as usize;
         (a,&text[a..words[3*i+1] as usize],words[3*i+2] as usize)
     })""",0)
+    body("grid","fn sgr_colors(", """
+        fn style(s:Style)->u64 {
+            let rgb=|c:Option<Rgb>|c.map_or(0x1000000,|Rgb(r,g,b)|u32::from_be_bytes([0,r,g,b]) as u64);
+            (rgb(s.bg)<<31)|(rgb(s.fg)<<6)|s.bold as u64|((s.faint as u64)<<1)|
+            ((s.italic as u64)<<2)|((s.underline as u64)<<3)|((s.reverse as u64)<<4)|((s.strike as u64)<<5)
+        }
+        let mut buf=[0;64];
+        let n=crate::k::term_grid_sgr(before.map_or(1<<56,style),style(s),colors as u32,&mut buf).unwrap();
+        out.push_str(std::str::from_utf8(&buf[..n as usize]).unwrap());""",0)
+    body("measure","pub fn cluster_cols(", """
+        crate::k::term_measure_cluster_cols(g.as_bytes(),UnicodeWidthStr::width(g) as u64).unwrap() as usize""",0)
+    section("measure","let mut max_w_cols = 0;", "\n    }\n}", """
+        let words=rows(&joined,max_cols,preserve_ws)
+            .flat_map(|(start,line,w)|[start as u32,(start+line.len()) as u32,w as u32])
+            .collect::<Vec<_>>();
+        let mut dims=[0.0;3];
+        assert!(crate::k::term_measure_metrics(&words,&mut dims).unwrap());
+        Metrics::new(dims[0],dims[1],dims[2])""")

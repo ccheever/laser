@@ -74,6 +74,7 @@ pub fn test_term_retirement() -> bool:
 	if not term_inline_view(total: 30,top: 5,rows: 8,overlay: 2,layer: 1,live: 10,cursor: 6,edit dst: view.as_mut_slice()): return false
 	if view[0]!=4 or view[1]!=2 or view[2]!=26 or view[3]!=5: return false
 	if term_reload_resolve(b"\x02\x02\x01")!=3 or term_reload_resolve(b"\x00\x02\x02")!=2: return false
+	if term_vt_collect(seen: 8,total: 7,rows: 4)!=0: return false
 	if term_vt_collect(seen: 1,total: 7,rows: 4)!=8589934596: return false
 	return term_vt_queries(b"\x1b[6nabc\x1b[6n")==2
 

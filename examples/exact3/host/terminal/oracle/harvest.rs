@@ -10,6 +10,7 @@ fn main() {
     }
 
     colors(&mut f);
+    transition::vectors(&mut f);
     keyboard(&mut f);
     effects(&mut f);
     wraps(&mut f);
@@ -101,7 +102,7 @@ fn colors(f: &mut std::fs::File) {
 }
 
 fn geometry(f: &mut std::fs::File) {
-    use exact_terminal::{columns, paint::snap_rect, pointer::*, CellRect as Rect, Grid, Painted};
+    use exact_terminal::{CellRect as Rect, Grid, Painted, columns, paint::snap_rect, pointer::*};
     let rect = |x, y, w, h| Rect { x, y, w, h };
     for (a, w, b, v) in [
         (0, 0, 0, 0),
@@ -616,7 +617,7 @@ include!("osc.inc");
 
 fn effects(f: &mut std::fs::File) {
     use exact_engine_api::Reply;
-    use exact_terminal::{render_overlay_grid, FixtureHttp, HttpHandler, OverlayTone};
+    use exact_terminal::{FixtureHttp, HttpHandler, OverlayTone, render_overlay_grid};
     for tone in [
         OverlayTone::Info,
         OverlayTone::Warn,
@@ -701,6 +702,9 @@ use exact_terminal::{COLUMN, ROW};
 #[path = "../src/measure.rs"]
 mod measure;
 fn wraps(f: &mut std::fs::File) {
+    for g in ["", "a","\r\n","\t","\r","\n","\x00","a\x1b","\u{9f}","日本語","\u{301}","👩‍💻","\u{e0100}","⚡"] {
+        writeln!(f,"cluster _{} {} {}",hex(g.as_bytes()),unicode_width::UnicodeWidthStr::width(g),measure::cluster_cols(g)).unwrap();
+    }
     use unicode_segmentation::UnicodeSegmentation;
     for text in [
         "",
@@ -746,6 +750,58 @@ fn wraps(f: &mut std::fs::File) {
                     hex(&triples)
                 )
                 .unwrap();
+            }
+        }
+    }
+}
+
+mod transition {
+    use super::{ColorDepth, Rgb, grid::Style};
+    use std::io::Write;
+    include!("sgr.inc");
+    fn style(i: u64) -> Style {
+        let get = |v: u64| {
+            let [absent, r, g, b] = ((v & 0x1ffffff) as u32).to_be_bytes();
+            (absent == 0).then_some(Rgb(r, g, b))
+        };
+        Style {
+            fg: get(i >> 6),
+            bg: get(i >> 31),
+            bold: i & 1 != 0,
+            faint: i & 2 != 0,
+            italic: i & 4 != 0,
+            underline: i & 8 != 0,
+            reverse: i & 16 != 0,
+            strike: i & 32 != 0,
+            link: 0,
+        }
+    }
+    pub fn vectors(f: &mut std::fs::File) {
+        let blank = 0x80000040000000u64;
+        let rgb = (0x112233u64 << 6) | (0xff0000u64 << 31);
+        for colors in [
+            ColorDepth::Monochrome,
+            ColorDepth::Ansi16,
+            ColorDepth::Ansi256,
+            ColorDepth::TrueColor,
+        ] {
+            for n in 0..64 {
+                for (a, b) in [
+                    (blank | n, blank | (63 - n)),
+                    (1 << 56, rgb | n),
+                    (rgb | 3, blank | n),
+                    (rgb | n, rgb | n),
+                ] {
+                    let mut out = String::new();
+                    sgr_colors(&mut out, (a >> 56 == 0).then(|| style(a)), style(b), colors);
+                    writeln!(
+                        f,
+                        "sgr {a} {b} {} _{}",
+                        colors as u8,
+                        super::hex(out.as_bytes())
+                    )
+                    .unwrap();
+                }
             }
         }
     }

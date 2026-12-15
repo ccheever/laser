@@ -10,7 +10,7 @@ def replay(vectors):
     keys=[]
     for line in vectors.splitlines():
         op, *v = line.split()
-        if op in ("sextant","color","digit","snap","pointer","header","pixel","evict","wrap"):
+        if op in ("sextant","color","digit","snap","pointer","header","pixel","evict","wrap","sgr","cluster"):
             packed.setdefault(op,[]).append(v)
             continue
         if op=="env":
@@ -76,6 +76,8 @@ def replay(vectors):
 # Group fixed-shape vectors to avoid generating a native function per input.
 def batch(op,rows):
     layout,condition={
+        "cluster":("hxu","term_measure_cluster_cols(g: a,natural: b)==c"),
+        "sgr":("xxuh","term_check_sgr(before: a,after: b,depth: c,expected: d)"),
         "wrap":("hhhubbh","term_check_wrap(text: a,offsets: b,widths: c,limit: d,wrap: e,pre: f,answer: g)"),
         'sextant':('uu','term_raster_sextant_char(a)==b'),
         'color':('uuuss','term_color_reduce(depth: a,rgb: b)==c and term_check_color(depth: a,rgb: b,bg: false,expected: d) and term_check_color(depth: a,rgb: b,bg: true,expected: e)'),

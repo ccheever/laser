@@ -81,6 +81,8 @@ if mode=="bench":
     sys.exit()
 env["TERM_VECTORS"] = str(work/"vectors.txt")
 shutil.copyfile("oracle/harvest.rs",crate/"examples/harvest.rs")
+grid = (crate/"src/grid.rs").read_text()
+(crate/"examples/sgr.inc").write_text(grid[grid.index("fn sgr_colors("):grid.index("#[cfg(test)]",grid.index("fn sgr_colors("))])
 image = (crate/"src/image.rs").read_text()
 fixtures = (crate/"src/image_tests.rs").read_text()
 unix = (crate/"src/term/unix.rs").read_text()

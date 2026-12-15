@@ -62,3 +62,28 @@ fn term_check_wrap(text,offsets,widths: Slice[u8],limit: u32,wrap,pre: bool,answ
 	for j in 0..<answer.len:
 		if dst[j]!=as_u32(answer[j]): return false
 	return true
+
+pub fn test_term_bad_wrap() -> bool:
+	facets fuel
+	var ends: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u32,2]=fixed_new()
+	if term_measure_rows(text: b"a",ends: ends.as_slice(),widths: b"\x01",max_cols: 2,wrap: true,preserve: true,edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	ends[0]=1
+	if term_measure_rows(text: b"\xc3\xa9",ends: ends.as_slice(),widths: b"\x01",max_cols: 2,wrap: true,preserve: true,edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	if term_measure_rows(text: b"a",ends: ends.as_slice(),widths: b"\x05",max_cols: 2,wrap: true,preserve: true,edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	return term_measure_rows(text: b"a",ends: ends.as_slice(),widths: b"\x01",max_cols: 2,wrap: true,preserve: true,edit dst: dst.as_mut_slice())==0xfffffffe
+
+fn term_check_sgr(before,after: u64,depth: u32,expected: Slice[u8]) -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	let n=term_grid_sgr(before:,after:,depth:,edit dst: dst.as_mut_slice())
+	return n==expected.len and dst.as_slice().eq_at(0,expected)
+
+pub fn test_term_bad_metrics() -> bool:
+	var dims: FixedArray[f32,3]=fixed_new()
+	var t: FixedArray[u32,6]=fixed_new()
+	t[2]=7
+	t[5]=2
+	if term_measure_metrics(triples: t.as_slice().take(5),edit dims: dims.as_mut_slice()): return false
+	if not term_measure_metrics(triples: t.as_slice(),edit dims: dims.as_mut_slice()): return false
+	if f32_to_f64(dims[0])!=56.0 or f32_to_f64(dims[1])!=32.0 or f32_to_f64(dims[2])!=16.0: return false
+	return term_measure_cluster_cols(g: b"\xff",natural: 0)==0xffffffff

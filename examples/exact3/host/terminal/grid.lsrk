@@ -22,3 +22,47 @@ pub fn term_grid_link_valid(url: Slice[u8]) -> bool:
 		if as_u32(s)==0xffffffff or base_control(as_u32(s)): return false
 		i=as_u32(s>>32)
 	return true
+
+// Style packet: 6 attribute bits, two 25-bit colours (0x1000000 is
+// default). Bit 56 distinguishes the initial reset from a default style.
+fn term_sgr_channel(old,rgb,depth: u32,bg: bool,p: u32,edit dst: Slice[u8]) -> u32:
+	if old==rgb: return p
+	if rgb==0x1000000:
+		if bg: return term_parameter(edit dst:,at: p,value: 49)
+		return term_parameter(edit dst:,at: p,value: 39)
+	var params: FixedArray[u8,17]=fixed_new()
+	let n=term_color_write(depth:,rgb:,bg:,edit dst: params.as_mut_slice())
+	for i in 0..<n: dst[p+i]=params[i]
+	return p+n
+
+@export_abi
+pub fn term_grid_sgr(before,after: u64,depth: u32,edit dst: Slice[u8]) -> u32:
+	if dst.len<64 or (before>>57)!=0 or (after>>56)!=0: return 0xffffffff
+	let fg=as_u32(after>>6)&0x1ffffff
+	let bg=as_u32(after>>31)
+	if fg>0x1000000 or bg>0x1000000: return 0xffffffff
+	var initial=before
+	if (before>>56)!=0: initial=0x80000040000000
+	let was=as_u32(initial)&63
+	let now=as_u32(after)&63
+	dst[0]=27
+	dst[1]=91
+	var p: u32=2
+	if (before>>56)!=0: p=term_parameter(edit dst:,at: p,value: 0)
+	var old=was
+	if (was&now&3)!=(was&3):
+		p=term_parameter(edit dst:,at: p,value: 22)
+		old=was&60
+	for i in 0..<6:
+		let bit=as_u32(1)<<i
+		if (old&bit)!=(now&bit):
+			var code=i+1
+			if i==4: code=7
+			if i==5: code=9
+			if (now&bit)==0: code+=20
+			p=term_parameter(edit dst:,at: p,value: code)
+	p=term_sgr_channel(old: as_u32(initial>>6)&0x1ffffff,rgb: fg,depth:,bg: false,p:,edit dst:)
+	p=term_sgr_channel(old: as_u32(initial>>31),rgb: bg,depth:,bg: true,p:,edit dst:)
+	if p==2: return 0
+	dst[p-1]=109
+	return p
