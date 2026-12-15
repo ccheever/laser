@@ -8,34 +8,54 @@ Merge 95645d51d brought state, windows, fields, native and snapshot.
 Merge d45a2a5d3 updated all five groups.
 The requests in NOTES.md need no changes to the shared declarations. Neither lead group is marked done.
 
-## Coverage by highest rung
+## Coverage by highest rung at 57ddbe47c
 
 | Rung | Files | Rust lines | Scope |
 | --- | ---: | ---: | --- |
 | 0 | 90 | 48,571 | No claim |
-| 1 | 9 | 3,760 | Two complete, five partial and two replayed |
-| 2 | 17 | 9,069 | Two complete, thirteen partial and two replayed |
+| 1 | 2 | 761 | Two complete |
+| 2 | 24 | 12,068 | Nine complete, eleven partial and four replayed |
 | 3 | 0 | 0 | Stock fixture refuses compilation |
 | 4 | 0 | 0 | Coordinator review |
-| Total | 116 | 61,400 | Source pin and counting convention in the brief |
+| Total | 116 | 61,400 | Lead counting convention |
 
-The aggregate mirrors the file owners' ledgers. Complete files are
-native_menus.rs and tab_bar.rs at rung 1 and stacking_absent.rs and
-sites.rs at rung 2. The native group records native_dialog_tests.rs
-and native_menu_tests.rs as replayed at rung 1. The fields and windows
-groups replayed carried/video_tests.rs and multi_window_1212.rs at rung 2.
-Partial files count their full lines including behavior still in Rust.
-The bridge leaves plan admission, reader and session operations, event
-payloads, resource codecs, publisher calls, typed records and scene
-storage in Rust. See coverage.csv and BLOCKERS.md.
+These totals report the individual ledgers. Every landed writer owns
+one coverage row per path, including the lead's engine subdirectory.
+The root coverage.csv contains the four paint paths. The inventory
+tracks 90 untouched files, including unstaffed groups. Partial counts
+include lines still implemented in Rust.
+
+## Current checks
+
+At 57ddbe47c the five updated groups supplied 121 joined inputs with
+the lead and common prerequisites. Both targets built with 6,314
+approvals and 7,209 residuals each. The two native consumers read
+68 declarations and the carrier wrap probe passed. The joined adapter
+passed eight development multi-window cases and 94 development library
+tests with four ignored. These counts precede the following changes.
+
+Snapshot 005 K powf matched the pinned libm 0.2.16 reference on the
+entire channel domain. The platform differed on 23 channels by one ULP
+but the threshold decision matched for every RGB triple. The generated
+table matched all 33,554,432 stock inset calls. The eight table tests
+and eighteen inset tests passed on three arms and Wasm with twelve
+targeted faults refused. The raw viewport slice added 48 observations
+for 286 engine trace rows. All 17 tests passed on the three native arms
+and the isolated builds reported 264 approvals and 183 residuals each.
+The first mutation run had a nonunique anchor. See research.md for the
+correction. npm run check passed with 22 budget tests.
+
+The full group run started before the colour and viewport changes.
+Do not attribute its results to subsequent edits. A separate joined
+run for the updated source and the extended mutations are pending.
+The stock contract target still fails E0063. Next is product admission.
 
 ## Updated join at d45a2a5d3
 
 The 75-input joined source passed laser check. Both native64 and wasm32
 built with 6,026 Lean approvals and 6,996 residuals. Eight multi-window
 cases passed with the expanded adapters and the prefixed route archive.
-The carrier wrap probe passed all three execution modes. The updated
-combined run is in progress. The previous results below apply only
+The carrier wrap probe passed all three execution modes. The earlier full run stopped in the state group. The previous results below apply only
 to the groups as merged at 95645d51d.
 
 ## Joined work at 95645d51d

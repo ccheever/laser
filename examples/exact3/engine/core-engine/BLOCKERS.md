@@ -37,8 +37,9 @@ are listed in PLAN.md and GROUPS.tsv.
   resolution, raster tint and development diagnostics.
 * stacking.rs needs the same live reader. The K index borrows physical
   storage. Rust still supplies the backing Vec, Rc counter identity and
-  map conversion into scene sides. In the merged core-plan coverage,
-  src/paint.rs, src/code.rs and src/sites.rs are untouched. Local K
+  map conversion into scene sides. At 57ddbe47c the core-plan writer
+  has a paint field name classifier and a clock slice. The required
+  live paint reader is still unported. Local K
   predicates are listed in research.md. Retained slot edits and the
   actual reverse traversal have independent oracle comparisons.
 
@@ -48,8 +49,8 @@ are listed in PLAN.md and GROUPS.tsv.
   the corresponding Rust operations in the scratch overlay. The saved-image
   state machine leaves decoding and resource conformance to core-plan.
   The cold and repeated takes in the adapter also require its real store.
-* lifecycle.rs schedules approved event and resize operations. The grouped
-  bridge supplies viewport validation, concrete publisher, clock turn
+* lifecycle.rs schedules approved event and resize operations. K now checks posted
+  viewport dimensions and font size. The bridge supplies the concrete publisher, clock turn
   scanning, SessionRecord storage and payloads. The state, viewport, input,
   data and publication groups supply the missing interfaces.
 * Of the five engine test rows, initial_tests.rs still needs measurement
@@ -178,3 +179,22 @@ intermediate can stay double. paint/inset.lsrk now binds cut as f32 and
 over as f32 before dividing. Literals in the other arithmetic expressions
 are typed locals too. The desired behavior is binary32 for all operations
 in a typed f32 expression.
+
+
+### Joined dependency and mutation anchors
+
+At 57ddbe47c windows/join.list still refers to the removed
+vendor/base/002/text.lsrk. The lead substitutes the exact text.lsrk
+used by the window oracle and includes it once by content. The native
+and fields lists repeat SC_SHORT and base_whitespace. The lead checks
+their agreement with shared sources before omitting them. The group
+decisions are in LEAD-NOTES.md.
+
+The viewport replay originally used the K expression
+`valid:width!=2143289344`, which classified only one invalid width.
+It now reads all three raw words and applies the windows point predicate
+and font bounds. Sharing only the point predicate by native import would
+require making it public. Explicit target builds would still need a join.
+Joining all of bounds.lsrk made the mutation anchor
+`if not opened: return 0` ambiguous. The replay now targets the nested
+branch in the revision controller.
