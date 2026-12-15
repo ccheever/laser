@@ -1,0 +1,104 @@
+fn jv_quote(edit buf: Arena[u8], pool: Arena[u8], off, n: u32) -> bool:
+	let hex=b"0123456789abcdef"
+	if not buf.push(34): return false
+	for i in 0..<n:
+		let x=as_u32(pool[off+i])
+		if x==34 or x==92 or x<32:
+			if not buf.push(92): return false
+			var e=x
+			if x==8: e=98
+			if x==9: e=116
+			if x==10: e=110
+			if x==12: e=102
+			if x==13: e=114
+			if e<32:
+				if not jv_append(edit buf:, s: b"u00"): return false
+				if not buf.push(hex[x>>4]): return false
+				if not buf.push(hex[x&15]): return false
+			else:
+				if not buf.push(as_u8(e)): return false
+		else:
+			if not buf.push(as_u8(x)): return false
+	return buf.push(34)
+
+fn jv_literal(edit buf: Arena[u8], pool: Arena[u8], a: JvNode) -> bool:
+	if a.tag==JV_NULL: return jv_append(edit buf:, s: b"null")
+	if a.tag==JV_BOOL:
+		if a.bits==0: return jv_append(edit buf:, s: b"false")
+		return jv_append(edit buf:, s: b"true")
+	if a.tag==JV_STR: return jv_quote(edit buf:, pool:, off: a.off, n: a.count)
+	return jv_num_text(edit buf:, tag: a.tag, bits: a.bits)
+
+fn jv_write(edit buf: Arena[u8], t: Arena[JvNode], pool: Arena[u8], root: u32) -> bool:
+	var id=root
+	var close=false
+	let limit=as_u64(t.len)*2
+	var step: u64=0
+	while step<limit:
+		invariant step<=limit
+		step=step+1
+		let a=t[id]
+		if not close:
+			if id!=root:
+				let parent=t[a.parent]
+				if parent.first!=id:
+					if not buf.push(44): return false
+				if parent.tag==JV_OBJECT:
+					if not jv_quote(edit buf:, pool:, off: a.key, n: a.size): return false
+					if not buf.push(58): return false
+			if a.tag==JV_OBJECT or a.tag==JV_ARRAY:
+				var open: u8=91
+				if a.tag==JV_OBJECT: open=123
+				if not buf.push(open): return false
+				if a.first!=JV_END:
+					id=a.first
+					continue
+			else:
+				if not jv_literal(edit buf:, pool:, a:): return false
+		if a.tag==JV_OBJECT:
+			if not buf.push(125): return false
+		if a.tag==JV_ARRAY:
+			if not buf.push(93): return false
+		if id==root: return true
+		close=a.next==JV_END
+		id=a.next
+		if close: id=a.parent
+	return false
+
+// A one-byte discriminator before the payload distinguishes JSON from
+// diagnostics even for callers which cannot accept a K record result.
+@export_abi
+fn jv_json(s: Slice[u8], edit dst: Slice[u8]) -> u32:
+	var t: Arena[JvNode]=arena_new(0)
+	var pool: Arena[u8]=arena_new(0)
+	var buf: Arena[u8]=arena_new(0)
+	var c=JvCursor(at: 0, back: 0)
+	let e=jv_parse(s:, edit t:, edit pool:, edit c:)
+	if e==JV_END: return JV_END
+	if e!=0:
+		if not buf.push(1): return JV_END
+		if not jv_error_text(edit buf:, s:, c:, code: e): return JV_END
+	else:
+		if not buf.push(0): return JV_END
+		if not jv_write(edit buf:, t:, pool:, root: 0): return JV_END
+	return jv_flush(buf:, edit dst:)
+
+fn jv_check_json(s, want: Slice[u8]) -> bool:
+	var dst: FixedArray[u8, 512]=fixed_new()
+	let n=jv_json(s:, edit dst: dst.as_mut_slice())
+	if n!=want.len: return false
+	for i in 0..<n:
+		if dst[i]!=want[i]: return false
+	return true
+
+@export_abi
+fn test_jv_members() -> bool:
+	return jv_check_json(s: b"{\"b\":1,\"a\":2,\"b\":3,\"c\":{\"z\":1,\"y\":2,\"z\":3},\"a\":4}", want: b"\x00{\"a\":4,\"b\":3,\"c\":{\"y\":2,\"z\":3}}")
+
+@export_abi
+fn test_jv_damage() -> bool:
+	return jv_check_json(s: b"[1,]", want: b"\x01trailing comma at line 1 column 4")
+
+@export_abi
+fn test_jv_document() -> bool:
+	return jv_check_json(s: b" [ true, null, \"\\ud83d\\ude00\", -0,1.25 ]", want: b"\x00[true,null,\"\xf0\x9f\x98\x80\",-0.0,1.25]")

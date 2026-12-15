@@ -45,7 +45,7 @@ fn pt_integer(edit p: PtState, s: Slice[u8], json: bool) -> u64:
 		if n>(limit-d)/radix:
 			let large=pt_fail(edit p:, code: 4)
 			return 0
-		n=n*radix+d
+		n=(n*%radix)+d
 		p.i+=1
 		count+=1
 		sep=false

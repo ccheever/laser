@@ -1,0 +1,9 @@
+dash-period	period<vector_RUNTIME_MIN_DASH_PERIOD	period<0.0
+dash-count	u32=1000	u32=3000
+align	align>9	align>10
+parent	parent>=i	parent>i+1
+row	a>=rows	a>rows
+node-count	u32=256	u32=257
+finite	<0x7f800000	<=0x7f800000
+trailing	c.pos!=s.len	c.pos>s.len
+encoding	v: parent,n: 2	v: 0,n: 2

@@ -43,3 +43,14 @@ mantissa). The decimal spelling 0.000000001 works.
 Seven native tests passed in three arms. The oracle matched 331 fixtures,
 10,000 seeded insertions, the 12 profile rows and 2,048 random triples
 including number spelling. These samples do not establish all ties.
+
+## Conversion checkpoint
+
+K owns the transfer and math steps. The cube root uses integer midpoint
+comparisons. Other transcendental reductions follow the pinned libm
+0.2.16 algorithms with their original notices in LIBM-LICENSE.txt.
+All 30,000 math probes and 2,048 triples across 18 spaces and 15 mix
+spaces matched. Fourteen K tests passed in all three arms, Lean approved
+1,339 of 1,555 sites. A first Lean attempt failed at the reverse sum
+in the large-angle reducer. Passing the loop size resolved that check
+(see the lane BLOCKERS.md). Named record arguments still require order.

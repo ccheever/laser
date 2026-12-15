@@ -1,0 +1,227 @@
+// Each group owns nine consecutive counters in the same order as Kind.
+record LuGroup:
+	file: LuText
+	item: LuText
+	at: u32
+
+record LuEntry:
+	file: LuText
+	class_id: u32
+	reason: LuText
+
+fn lu_class(s: Slice[u8],t: LuText) -> u32:
+	facets no_gc, fuel
+	if lu_eq(s:,t:,w: b"advance"): return 0
+	if lu_eq(s:,t:,w: b"conversion"): return 1
+	if lu_eq(s:,t:,w: b"distribution"): return 2
+	if lu_eq(s:,t:,w: b"host"): return 3
+	if lu_eq(s:,t:,w: b"shape"): return 4
+	if lu_eq(s:,t:,w: b"style"): return 5
+	return 6
+
+fn lu_kind(s: Slice[u8],t: LuText) -> u32:
+	facets no_gc, fuel
+	if lu_eq(s:,t:,w: b"stored"): return 0
+	if lu_eq(s:,t:,w: b"named"): return 1
+	if lu_eq(s:,t:,w: b"local"): return 2
+	if lu_eq(s:,t:,w: b"arithmetic"): return 3
+	if lu_eq(s:,t:,w: b"comparison"): return 4
+	if lu_eq(s:,t:,w: b"cast"): return 5
+	if lu_eq(s:,t:,w: b"call"): return 6
+	if lu_eq(s:,t:,w: b"constant"): return 7
+	if lu_eq(s:,t:,w: b"field"): return 8
+	return 9
+
+fn lu_quoted(s: Slice[u8],lo,hi: u32) -> LuText:
+	facets no_gc, fuel
+	if lo>=hi or hi-%lo<3 or s[lo]!=34 or s[hi-%1]!=34: return lu_empty()
+	var p=lo+%1
+	while p<hi-%1:
+		if s[p]==34 or s[p]==92: return lu_empty()
+		p+=1
+	return lu_range(lo: lo+%1,hi: hi-%1)
+
+fn lu_entry(s: Slice[u8],entries: Arena[LuEntry],file: LuText) -> u32:
+	facets no_gc, fuel
+	let limit_i_entries=entries.len
+	for i in 0..<limit_i_entries:
+		let e=entries[i]
+		if lu_compare(s:,a: e.file,b: file)==0: return e.class_id
+	return 6
+
+fn lu_group(s: Slice[u8],groups: Arena[LuGroup],file,item: LuText) -> u32:
+	facets no_gc, fuel
+	let limit_i_groups=groups.len
+	for i in 0..<limit_i_groups:
+		let g=groups[i]
+		if lu_compare(s:,a: g.item,b: item)==0 and lu_compare(s:,a: g.file,b: file)==0: return g.at
+	return 0
+
+fn lu_allocate(edit counts: Arena[u64]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<9:
+		if not counts.push(0): return false
+	return true
+
+fn lu_parse_counts(s: Slice[u8],t: LuText,edit counts: Arena[u64]) -> bool:
+	facets no_gc, fuel
+	let base=counts.len
+	if not lu_allocate(edit counts:): return false
+	var p=t.lo
+	while p<t.hi:
+		let split=lu_until(s:,start: p,end: t.hi,c: 32)
+		if split==t.hi: return false
+		let k=lu_kind(s:,t: lu_range(lo: p,hi: split))
+		if k>=9 or counts[base+%k]!=0: return false
+		p=split+%1
+		var n: u64=0
+		while p<t.hi and lu_digit(s[p]):
+			let d=as_u64(s[p])-%48
+			if n>(18446744073709551615-%d)/10: return false
+			n=n*%10+%d
+			p+=1
+		if n==0: return false
+		counts[base+%k]=n
+		if p==t.hi: return true
+		if not lu_at(s:,p:,end: t.hi,w: b", "): return false
+		p+=2
+	return false
+
+fn lu_table(s: Slice[u8],text: LuText,edit entries: Arena[LuEntry],edit outside: Arena[LuModule],edit groups: Arena[LuGroup],edit counts: Arena[u64]) -> bool:
+	facets no_gc, fuel
+	// Index zero is the vector of counts for a missing item.
+	if not lu_allocate(edit counts:): return false
+	var file=lu_empty()
+	var p=text.lo
+	while p<text.hi:
+		var a=p
+		var b=lu_until(s:,start: p,end: text.hi,c: 10)
+		p=b+%1
+		while a<b and s[a]<=32:
+			a+=1
+		while a<b and s[b-%1]<=32:
+			b=b-%1
+		if a==b or s[a]==35: continue
+		if lu_eq(s:,t: lu_range(lo: a,hi: b),w: b"[outside]"):
+			file=lu_empty()
+			continue
+		if s[a]==91 and s[b-%1]==93:
+			file=lu_quoted(s:,lo: a+%1,hi: b-%1)
+			if file.hi==0 or lu_entry(s:,entries:,file:)!=6: return false
+			if not entries.push(LuEntry(file:,class_id: 7,reason: lu_empty())): return false
+			continue
+		let cut=lu_find(s:,start: a,end: b,w: b" = ")
+		if cut==b: return false
+		let key=lu_range(lo: a,hi: cut)
+		let value=lu_quoted(s:,lo: cut+%3,hi: b)
+		if value.hi==0: return false
+		if file.hi>0:
+			let idx=entries.len-%1
+			var entry=entries[idx]
+			if lu_eq(s:,t: key,w: b"class"):
+				entry.class_id=lu_class(s:,t: value)
+				if entry.class_id==6: return false
+				entries[idx]=entry
+				continue
+			if lu_eq(s:,t: key,w: b"reason"):
+				entry.reason=value
+				entries[idx]=entry
+				continue
+		let name=lu_quoted(s:,lo: a,hi: cut)
+		if name.hi==0: return false
+		if file.hi==0:
+			if not outside.push(LuModule(file: name,name: value)): return false
+		else:
+			if lu_group(s:,groups:,file:,item: name)!=0: return false
+			let at=counts.len
+			if not lu_parse_counts(s:,t: value,edit counts:): return false
+			if not groups.push(LuGroup(file:,item: name,at:)): return false
+	let limit_i_entries=entries.len
+	for i in 0..<limit_i_entries:
+		let entry=entries[i]
+		if entry.class_id>=6 or entry.reason.hi==0: return false
+	return true
+
+fn lu_before(s: Slice[u8],a,b: LuAuditSite) -> bool:
+	facets no_gc, fuel
+	let f=lu_compare(s:,a: a.file,b: b.file)
+	if f!=0: return f<0
+	let i=lu_compare(s:,a: a.item,b: b.item)
+	if i!=0: return i<0
+	if a.kind!=b.kind: return a.kind<b.kind
+	return a.line<b.line
+
+fn lu_by_item(s: Slice[u8],edit sites: Arena[LuAuditSite],edit groups: Arena[LuGroup],edit counts: Arena[u64]) -> bool:
+	facets no_gc, fuel
+	let limit_i_sites=sites.len
+	for i in 0..<limit_i_sites:
+		let site=sites[i]
+		var lo: u32=0
+		var hi=i
+		while lo<hi:
+			let mid=lo+%((hi-%lo)>>1)
+			if lu_before(s:,a: site,b: sites[mid]): hi=mid
+			else: lo=mid+%1
+		var j=i
+		while j>lo:
+			sites[j]=sites[j-%1]
+			j=j-%1
+		sites[j]=site
+	var last=lu_empty()
+	var owner=lu_empty()
+	var at: u32=0
+	let limit_j_sites=sites.len
+	for j in 0..<limit_j_sites:
+		let site=sites[j]
+		if j==0 or lu_compare(s:,a: last,b: site.file)!=0 or lu_compare(s:,a: owner,b: site.item)!=0:
+			last=site.file
+			owner=site.item
+			at=counts.len
+			if not lu_allocate(edit counts:): return false
+			if not groups.push(LuGroup(file: last,item: owner,at:)): return false
+		let k=at+%site.kind
+		counts[k]=counts[k]+1
+	return true
+
+record LuRefusal:
+	file: LuText
+	item: LuText
+	observed: u32
+	listed: u32
+	reason: u32
+
+fn lu_differs(counts: Arena[u64],a,b: u32,compiled: bool) -> bool:
+	facets no_gc, fuel
+	for k in 0..<9:
+		if (compiled or k<2) and counts[a+%k]!=counts[b+%k]: return true
+	return false
+
+fn lu_verdict(s: Slice[u8],entries: Arena[LuEntry],listed,observed: Arena[LuGroup],counts: Arena[u64],compiled: bool,own: bool,edit errors: Arena[LuRefusal]) -> bool:
+	facets no_gc, fuel
+	let limit_i_observed=observed.len
+	for i in 0..<limit_i_observed:
+		let row=observed[i]
+		let at=lu_group(s:,groups: listed,file: row.file,item: row.item)
+		var reason: u32=0
+		if lu_entry(s:,entries:,file: row.file)==6: reason=1
+		else if lu_differs(counts:,a: row.at,b: at,compiled:): reason=2
+		if reason!=0:
+			if not errors.push(LuRefusal(file: row.file,item: row.item,observed: row.at,listed: at,reason:)): return false
+	let start=errors.len
+	let limit_i_listed=listed.len
+	for i in 0..<limit_i_listed:
+		let row=listed[i]
+		if own and not lu_prefix(s:,t: row.file,w: b"layout/unit/src"): continue
+		if not lu_differs(counts:,a: row.at,b: 0,compiled:): continue
+		if lu_group(s:,groups: observed,file: row.file,item: row.item)!=0: continue
+		let r=LuRefusal(file: row.file,item: row.item,observed: 0,listed: row.at,reason: 3)
+		var j=errors.len
+		if not errors.push(r): return false
+		while j>start:
+			let prev=errors[j-%1]
+			let order=lu_compare(s:,a: prev.file,b: row.file)
+			if order<0 or (order==0 and lu_compare(s:,a: prev.item,b: row.item)<0): break
+			errors[j]=prev
+			j=j-%1
+		errors[j]=r
+	return true

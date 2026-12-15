@@ -13,20 +13,6 @@ const JV_OPTION: u32=8
 const JV_NONE: u32=9
 const JV_REF: u32=10
 
-record JvNode:
-	tag: u32
-	bits: u64
-	key: u32
-	size: u32
-	off: u32
-	count: u32
-	first: u32
-	last: u32
-	next: u32
-	parent: u32
-	start: u32
-	end: u32
-
 fn jv_node(tag: u32) -> JvNode:
 	return JvNode(tag:, bits: 0, key: 0, size: 0, off: 0, count: 0, first: JV_END, last: JV_END, next: JV_END, parent: JV_END, start: 0, end: 0)
 

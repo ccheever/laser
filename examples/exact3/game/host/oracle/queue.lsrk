@@ -1,0 +1,71 @@
+// Each operation writes five words plus a variable payload of delivered
+// ticks or a snapshot. All storage dies at the end of one matched trace.
+@export_abi
+pub fn gh_trace(initial, text: Slice[u8], ops: Slice[u64], edit log: Slice[u64], edit bytes: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var storage: FixedArray[u8, 66916]=fixed_new()
+	let q=storage.as_mut_slice()
+	let restored=gh_restore(edit q:, src: initial)
+	log[0]=as_u64(restored)
+	if restored!=0: return 1
+	var pos: u32=1
+	var used: u32=0
+	let n=ops.len/6
+	for i in 0..<n:
+		let op=as_u32(ops[6*i])
+		let at=ops[6*i+1]
+		let event=ops[6*i+2]
+		let size=as_u32(ops[6*i+3])
+		let header=pos
+		pos+=5
+		var status: u32=0
+		if op<4:
+			let src=text.tail(as_u32(event>>32))
+			status=gh_admit(edit q:, stamp: at, tag: op, event:, text: src.take(size))
+		if op==4: status=gh_admit_released(edit q:, stamp: at, event:)
+		if op==5:
+			let count=as_u32(q[0])
+			for j in 0..<count:
+				let p=gh_row(q: q.tail(0), i: j)
+				let released=gh_release_device(edit q:, i: j, physical: (q.read_u64_le(p+12)&1)==1)
+		if op==6:
+			let length=gh_snapshot(edit q:, edit dst: bytes.tail_mut(used))
+			if length==0: status=GH_RETIRED
+			log[header+3]=as_u64(length)
+			used+=length
+		if op==7:
+			var r=gh_begin(edit q:, began: at, hz: as_u32(event), k: size)
+			while gh_batch(q: q.tail(0), edit run: r):
+				log[pos]=as_u64(r.offset)
+				log[pos+1]=as_u64(r.end-r.start)
+				pos+=2
+				let first=r.start
+				let last=r.end
+				for j in first..<last:
+					let p=gh_row(q: q.tail(0), i: j)
+					log[pos]=q.read_u64_le(p)
+					log[pos+1]=as_u64(q[p+8])
+					log[pos+2]=as_u64(q[p+9])
+					if q[p+8]==1:
+						let len=q.read_u32_le(p+16)
+						let rest=q.tail(q.read_u32_le(p+12))
+						let copy=gh_copy(edit b: bytes, pos: used, src: rest.take(len))
+						used+=len
+						log[pos+3]=as_u64(len)
+					else:
+						if q[p+8]==0: log[pos+3]=q.read_u64_le(p+12)
+					pos+=4
+				var error: u32=0
+				if as_u64(r.offset)==ops[6*i+4]: error=6
+				let done=gh_finish_tick(edit q:, edit run: r, failure: error)
+				if as_u64(r.offset)==ops[6*i+5]: break
+			let drain=gh_finish_run(edit q:, run: r)
+			status=r.error
+			log[header+3]=as_u64(r.admitted)
+			log[header+4]=as_u64(r.clamped)
+		let occupancy=gh_occupancy(q: q.tail(0))
+		log[header]=as_u64(status)
+		log[header+1]=as_u64(occupancy.entries)
+		log[header+2]=occupancy.post_bytes
+	log[pos]=as_u64(used)
+	return pos+1

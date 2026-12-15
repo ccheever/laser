@@ -18,6 +18,7 @@ impl Seed {
 }
 
 fn bench<T: Eq + std::fmt::Debug>(name: &str, n: u32, mut k: impl FnMut()->T, mut r: impl FnMut()->T) {
+    if std::env::var_os("BASE_BENCH").is_none() {return;}
     let run = |f: &mut dyn FnMut()->T| {
         let t=Instant::now();
         for _ in 0..n { bb(f()); }

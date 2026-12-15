@@ -25,3 +25,12 @@ fn test_svg_box() -> bool:
 	let n=svg_parse_view_box(b"0 0 -10 10")
 	let two: f32=2.0
 	return v.ok and not n.ok and m.ok and m.a==two and m.d==two and m.b==SVG_ZERO and m.c==SVG_ZERO and m.e==SVG_ZERO and m.f==SVG_ZERO
+
+@export_abi
+fn test_svg_transform() -> bool:
+	var rows: FixedArray[u32,224]=fixed_new()
+	if svg_parse_transforms(s: b"translate(10%)",edit rows: rows.as_mut_slice())!=SVG_BAD: return false
+	let n=svg_parse_transforms(s: b"translate(4px, 2px) scale(2)",edit rows: rows.as_mut_slice())
+	let m=svg_matrix(rows: rows.as_slice(),n:)
+	let two: f32=2.0
+	return n==2 and m.ok and m.a==two and m.d==two and m.b==SVG_ZERO and m.c==SVG_ZERO and m.e==two+two and m.f==two

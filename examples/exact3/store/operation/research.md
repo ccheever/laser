@@ -25,3 +25,18 @@ The first three-arm replay passed 29 entries. Validation precedes publication of
 offset count. The checked copy and borrowed form share the checker, so the Rust
 refusal comparison is important. The generated replay is a sample, while the
 native differential traverses the full loops. No language change needed for wire reads.
+
+[observed] The full native evaluation differential includes the Rust tree oracle,
+lazy retries and 2,048 UTF-8 cases. K uses a snapshot table rather than a stored
+callback. This makes row lifetimes explicit and adds validation and lookup work.
+Repeated proposals preserve first mention order. The 31-entry three-arm replay
+also checks seeded faults and excessive work. K requires a separate edit marker
+on each writable argument. Grouping two yielded `[LSR1003] cannot .set(...) on read-only in Slice`.
+
+[observed] After the coordinator merge the compiler pin stayed at af0e038d.
+There was no numbered base snapshot. The adapter and vector checks use the
+local UTF-8 and receipt codecs. The initial catalog helper combined execution
+and output loops and failed Lean cutpoint 56. Splitting the loops into
+op_matches kept all assertions. A first oracle edit inverted the nonce and
+evaluation parameters on probe (E0308, expected Option<u64>). Correcting the
+argument order passed the Rust tests.

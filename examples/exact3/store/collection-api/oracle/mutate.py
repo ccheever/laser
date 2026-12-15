@@ -5,6 +5,9 @@ import subprocess
 s = Path(os.environ["LANE_ROOT"]) / "scratch"
 src = (s / "collection.lsrk").read_text()
 seeds = [
+    ("v==CA_SIGN: return", "v==CA_SIGN and false: return"),
+    ("if r.pos!=r.end: return ca_fail", "if false: return ca_fail"),
+    ("if text and not ca_utf8(raw)", "if false"),
     ("if scale>=0:\n\t\tif n!=1", "if scale>0:\n\t\tif n!=1"),
     ("if initial==48", "if initial==49"),
     ("0x6a09e667", "0x6a09e666"),

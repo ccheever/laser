@@ -38,4 +38,3 @@ fn sh_mask(data: Slice[u8],stride,rows: u32,threshold: u8,top,bottom,margin,x,wi
 				spans[count]=span
 				count+=1
 	return as_u64(count)
-

@@ -1,0 +1,11 @@
+fn vector_replay_wire(s,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var tape: FixedArray[u32,1200]=fixed_new()
+	var wire: FixedArray[u8,1100]=fixed_new()
+	let answer=vector_decode_runtime(s:,edit dst: tape.as_mut_slice())
+	let status=as_u32(want[0])
+	if as_u32(answer)!=status or vector_validate_runtime_wire(s)!=status: return false
+	if status!=0: return true
+	let size=vector_try_encode(r: tape.as_slice().take(as_u32(answer>>32)),edit dst: wire.as_mut_slice())
+	if size!=(as_u64(want.len-1)<<32): return false
+	return base_compare(a: wire.as_slice().take(want.len-1),b: want.tail(1))==0

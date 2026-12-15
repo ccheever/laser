@@ -1,1 +1,2 @@
 1000 binary revisions matched. The digest uses a local K translation of std/sha256.lsr. Baseline will alternate nine paired optimized runs of Rust and K hashing the same source, checking results and measuring peak process RSS separately.
+The shared UTF-8 and string pool logic is local to each port. 427 JSON comparisons include invalid and duplicate fields and surrogate pairs. A missing backslash in the surrogate check was caught and fixed.

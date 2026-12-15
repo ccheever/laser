@@ -19,7 +19,7 @@ scene/src/lib.rs,164,untouched,,,Rust only
 scene/src/pixel_grid.rs,131,partial,pixel_grid.lsrk,oracle/grid.rs,Grid math invalidation and restoration in K. Rust retains sparse snapshot slot ownership
 scene/src/pixel_grid_tests.rs,112,complete,pixel_grid_tests.lsrk,laser test,All three cases on K slot trees
 scene/src/presented_stack.rs,133,untouched,,,Rust only
-scene/src/producer.rs,411,untouched,,,Rust only
+scene/src/producer.rs,411,partial,producer.lsrk,oracle/producer.rs,Coalescing take acknowledgement and refusal on table identities. Rust retains table diff ownership walks and callbacks
 scene/src/read.rs,781,untouched,,,Rust only
 scene/src/record_layout.rs,18,untouched,,,Rust only
 scene/src/reorder_payload.rs,192,complete,reorder_payload.lsrk,oracle/reorder.rs,Staged UTF-8 tuple parser and inline test
@@ -29,10 +29,10 @@ scene/src/row_pairs_tests.rs,467,untouched,,,Rust only
 scene/src/sides.rs,341,untouched,,,Rust only
 scene/src/snapshot.rs,1162,untouched,,,Rust only
 scene/src/snapshot_reference_tests.rs,149,untouched,,,Rust only
-scene/src/symbol.rs,42,untouched,,,Rust only
-scene/src/tests.rs,702,untouched,,,Rust only
+scene/src/symbol.rs,42,complete,symbol.lsrk,oracle/catalogue.rs,All eighteen words and optional presence
+scene/src/tests.rs,702,partial,walk_stub.lsrk,laser test,Role and producer protocol cases. Rust retains full integration and wire tests
 scene/src/text.rs,47,untouched,,,Rust only
-scene/src/walk_stub.rs,34,untouched,,,Rust only
+scene/src/walk_stub.rs,34,partial,walk_stub.lsrk,oracle/catalogue.rs,Facts and role parsing. Rust still formats unknown-role diagnostics
 scene/tests/apply.rs,303,untouched,,,Rust only
 scene/tests/cfg_matrix.rs,149,untouched,,,Rust only
 scene/tests/exgl_wire.rs,424,untouched,,,Rust only

@@ -61,11 +61,6 @@ pub fn test_ce_order() -> bool:
 const CE_LONG: u32=4294967294
 const CE_SPACE: u32=4294967293
 const CE_UNCHANGED: u32=4294967292
-record CeWriter:
-	pos: u32
-	pending: u32
-	limit: u64
-	err: u32
 
 fn ce_writer(limit: u64) -> CeWriter:
 	return CeWriter(pos: 0, pending: 0, limit:, err: 0)
@@ -161,9 +156,6 @@ pub fn ce_pieces(s, t: Slice[u8]) -> u32:
 	return n
 
 // A cursor between halves has already advanced past the scalar's bytes.
-record CeCursor:
-	at: u32
-	low: u32
 
 fn ce_next(s: Slice[u8], edit p: CeCursor) -> u32:
 	if p.low!=0:

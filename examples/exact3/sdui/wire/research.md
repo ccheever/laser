@@ -24,3 +24,4 @@ uses a new shortest-output algorithm with separate midpoint margins.
 The first build failed with “function 49 failed Lean cutpoint check,
 function 50 failed Lean cutpoint check”. Moving the record field loop
 bound into a local fixed both. No verification bypass was used.
+The frame reader and writer share one schema traversal. Local budget.lsrk and style_ir.lsrk implement the engine-wire and core subsets. Nine K cases passed including Wasm after fixing linker arguments for the stack. The first Wasm attempt with --wasm-ld-arg=... failed with RuntimeError: memory access out of bounds.

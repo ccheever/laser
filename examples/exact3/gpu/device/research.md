@@ -23,3 +23,16 @@ generations, all action fields, errors and post-states matched Rust. Recovery
 at the maximum generation is included. This and serial wake handling use no
 heap. The shared Signal cannot be implemented by a lexical edit loan. See
 lane BLOCKERS.md. Serial tests do not establish scheduling behavior.
+
+[observed] The two schema files and frame corpus (16,724, 1,282 and
+151,847 bytes) match both the Rust generator and the ring files. The
+schema is K constant data, transcribed from the macro declarations with
+a one-time local script. An explicit stack drives decode, encode and
+example enumeration. A 1,024-token JSON stack trapped with BoundsTrap
+on the command list. 2,048 passes the full pinned schema. Lean initially
+reported "Lean cutpoint check failed" on gd_choice and gd_tree. A named
+bound and explicit stack invariant with capacity check fixed that.
+The first harness expected 83 native reply examples, got status 0
+instead of 12 at ordinal 83, then counted the extra three surface values
+and verified all 86. Bytes currently occupy one word each internally.
+This simplifies shared traversal at a large memory cost.
