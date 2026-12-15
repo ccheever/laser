@@ -243,3 +243,17 @@ The bridge calls K on begin, admission, return and proof comparison.
 The follow-up moves metadata sizing into K too. Anonymous compiler
 type ids remain in the host. A per-World token table preserves exact
 Rust TypeId equality. The generic payload is still a Rust box.
+
+## Resource hash dispatch
+
+[observed] Four tests from the original scratch, content and paged
+fixtures emitted 50 calls to Resources::hash. A seed linking the
+instrumented debug library added 144 calls for present and absent
+paged and ordinary slots, cached and uncached reads, and repeated
+writes. Observing the return sites preserves the original branch
+decisions. Four calls used sealed digests, 92 cached digests, 19 a
+paged callback and 79 encoded bytes. The force-rehash fault includes
+the large content fixture. Initially rustc emitted E0433 for
+exact_game_store::PagedFault at paged.rs:289 in the copied test.
+The seed now links the matching store library too. No replay or
+coverage claim follows from this recording.

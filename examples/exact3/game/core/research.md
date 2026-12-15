@@ -370,3 +370,10 @@ additional cue, hash and roll fixture cases passed with native trace
 equality. Schema passed 151 three-arm tests, Wasm, 120 refused edits
 and 887 core and 16 Drift tests. Neither result converts the failed
 combined run into a passing receipt.
+
+[observed] The exact Pages numeric probe, retried with the archives
+identified by Cargo's saved metadata, passed all 34,815 operations
+and the signed boundary round trip on 378c10b8. This isolates the
+failure to library selection. The first failed run skipped the
+following store and adapter steps in Pages. A complete combined
+rerun is still needed.

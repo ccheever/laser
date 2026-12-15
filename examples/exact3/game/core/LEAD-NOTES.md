@@ -96,3 +96,7 @@ The Delivery retry on 378c10b8 passed 887 default core tests with 19
 ignored and all 16 Drift tests. The additional 15 fixture cases,
 including the ignored measurement, passed and their integrated traces
 matched the stock traces. This verifies the archive selection fix.
+
+The same Pages numeric probe with matched archive paths passed
+34,815 operations and the signed boundary round trip. Keep the current
+tests. The next full run uses the isolated target.
