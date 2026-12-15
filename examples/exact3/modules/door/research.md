@@ -38,3 +38,17 @@ an explicitly allowed edge, stale release and epoch invalidation. Numeric
 key projections still assume an ordered input set. Changing inherited
 depth, skipping epoch advancement and conflating coordinator policies
 all failed differential checks.
+
+## Admission and completion
+
+The K store now owns schema projections, symbol interning, the typed value
+walk, admission and pending calls. Nine buffer traces compare an extracted
+Rust fixture with projected K rows. Descriptor refusal is retryable.
+The cancellation vectors check granted waiters and pending counts.
+A missing schema API required local support evaluation and predicate
+resolution. The grants text, path and SHA files are unmodified. SHA
+provides the hex alphabet used by paths. The base snapshot is 002.
+The engine API definitions are available but the host still carries
+DurableCompletion values. The schema checkout provides codegen only.
+The joined build uses private Arena record parameters, outside the
+current cross-file function ABI. There is no shared type fork.

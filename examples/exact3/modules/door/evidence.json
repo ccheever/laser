@@ -14,14 +14,19 @@
     "approved": 0,
     "residual": 0,
     "store": {
-      "approved": 193,
-      "residual": 174
+      "approved": 680,
+      "residual": 410
     }
   },
   "rung2": {
     "commands": [
       "cargo run --offline --locked -p exact-module-door -q --example vectors",
       "$LASER test $WORK/replay.lsrk --json",
+      "$LASER test $WORK/mutant.lsrk --json",
+      "$LASER test $WORK/mutant.lsrk --json",
+      "$LASER test $WORK/mutant.lsrk --json",
+      "$LASER test $WORK/mutant.lsrk --json",
+      "$LASER test $WORK/mutant.lsrk --json",
       "$LASER test $WORK/mutant.lsrk --json",
       "$LASER test $WORK/mutant.lsrk --json",
       "$LASER test $WORK/mutant.lsrk --json",
@@ -39,7 +44,7 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 20,
+    "passed": 34,
     "refused": {
       "interactive": 1,
       "handles": 1,
@@ -51,7 +56,12 @@
       "snapshot": 1,
       "coordinator": 1,
       "leases": 1,
-      "epochs": 1
+      "epochs": 1,
+      "buffer1": 1,
+      "buffer3": 1,
+      "buffer7": 1,
+      "calls0": 1,
+      "calls3": 1
     }
   }
 }

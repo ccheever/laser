@@ -73,6 +73,9 @@ stage['store'] = dict(approved=proof['lean_approved_sites'],residual=proof['lean
 stage = report['rung2'] = dict(commands=[])
 shutil.copyfile('oracle/vectors.rs',examples/'vectors.rs')
 shutil.copyfile('oracle/lease.rs',examples/'lease.rs')
+fixture = (crate/'src/tests.rs').read_text()
+(examples/'fixture.inc').write_text(fixture[fixture.index('fn all_targets'):fixture.index('fn make_door')])
+shutil.copyfile('oracle/calls.rs',examples/'calls.rs')
 raw = cargo('run','-q','--example','vectors')
 Path('oracle/vectors.txt').write_text(raw)
 tests = {}
@@ -91,7 +94,7 @@ for line in raw.splitlines():
 for name,data in cases.items():
     literal = ''.join(f'\\x{x:02x}' for x in data)
     tests[name] = f'pub fn test_{name}() -> u32:\n\tfacets no_gc, fuel\n\treturn door_replay(b"{literal}")\n'
-body += '\n'+core+'\n'+Path('oracle/replay.lsrk').read_text()
+body = core+'\n'+Path('oracle/replay.lsrk').read_text()
 test = work / 'replay.lsrk'
 test.write_text(body+'\n'+'\n'.join(tests.values()))
 v = json.loads(run(laser,'test',test,'--json'))
