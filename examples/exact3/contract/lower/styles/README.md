@@ -647,3 +647,23 @@ list). A non-record uses an empty name. The high word selects action 3
 for a completed five-word property row or 5 for an ID, NUL and detail
 using the attribute span. The low word counts rows or diagnostic bytes.
 Use separate row and message storage. Discard both on u64 maximum.
+
+### Resolving Markdown atom lists
+
+cl_styles_atom_names receives the raw names, declaration keys and
+forms, and the aliases of this source. Strings use u32 little-endian
+lengths. A declaration has its name, one byte for link (1) or prefix
+(2), then the normalized form value. A scope entry contains the alias
+and target. Mode 0 has no scopes, 1 has a visible scope and 2 has a
+scope map without an entry for this source. Preserve alias order,
+including repeated aliases. Pass the property syntax and literal flags
+separately.
+
+Action 1 publishes one four-word record per selected name in input
+order. It contains byte offset, byte length, zero-based declaration
+index and private form offset. Action 2 publishes the diagnostic ID,
+NUL and detail. The low word counts records or bytes respectively.
+The plan doubles as sorting scratch for quoted names in errors.
+Reserve at least four words per token and one word per visible key
+and discard the plan on any error. The maximum u64 rejects malformed
+descriptors or insufficient space.

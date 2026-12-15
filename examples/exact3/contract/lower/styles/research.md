@@ -785,3 +785,12 @@ spelling and service failure. All 40 focused native tests passed.
 The face checkpoint passed 1,523 tests on all three native arms and
 on Wasm with 23,403 comparisons. Each of the eight edits to the
 type, request and binding paths failed a named test.
+
+The name resolver replay calls the pinned bind_atoms method with
+supplied property syntax and a recording typed-code service. A marker
+in each declaration identifies the actual selected target in Rust's
+JSON. Compare source ranges, target ordinals, spans, diagnostic IDs
+and messages, including first-match aliases, hidden and empty scopes,
+sorting with the trailing backtick, and Unicode prefix overlap.
+All 47 focused native tests passed on 160 comparisons and private
+probes. Serialization and publishing the two bindings remain in Rust.

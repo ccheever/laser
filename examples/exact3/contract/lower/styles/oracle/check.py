@@ -101,6 +101,8 @@ def tests(raw):
             test=f'cl_styles_test_atom_form(name: {lit(key)}, input: {lit(data)}, status: {code}, expected: {lit(expected)})'
         elif tag=='atom_faces':
             test=f'cl_styles_test_atom_faces(name: {lit(key)}, input: {lit(data)}, status: {code}, expected: {lit(expected)})'
+        elif tag=='atom_names':
+            test=f'cl_styles_test_atom_names(names: {lit(key)}, input: {lit(data)}, status: {code}, expected: {lit(expected)})'
         elif tag=='decor_json':
             test=f'cl_styles_test_decor_json(selected: {lit(data)}, expected: {lit(expected)})'
         elif tag=='decor_bind':

@@ -81,6 +81,9 @@ def install_styles(lower, tag_data):
             text=text[:start]+"impl Lowerer<'_> {\n"+(here/'atom_form.rs').read_text()+"\n"+text[end:]
             start=text.index('    pub(super) fn bind_atom_faces(')
             text=text[:start]+(here/'atom_faces.rs').read_text()+"}\n"
+            start=text.index('        let (values::PropSyntax::Atoms,')
+            end=text.index('            for (state, rows) in &declared.paint',start)
+            text=text[:start]+(here/'atom_names.rs').read_text()+text[end:]+(here/'atom_inputs.rs').read_text()
         if module=='class':
             start=text.index('            for a in &s.attrs {',text.index('fn declare_styles('))
             end=text.index('            let capture = self',start)

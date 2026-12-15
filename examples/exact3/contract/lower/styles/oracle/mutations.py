@@ -517,3 +517,22 @@ seeds += [
     ('atom_faces','id: 288, offset:, length:, written:,','id: 288, offset:, length:, written: false,'),
     ('atom_faces','binding: 0, id: 288, offset:,','binding: 0, id: 287, offset:,'),
 ]
+
+seeds += [
+    ('atom_names','if mode==0: return cl_atom_lookup','if mode==1: return cl_atom_lookup'),
+    ('atom_names','if mode==2: return 0\n  var p:','if mode==1: return 0\n  var p:'),
+    ('atom_names','if left!=right: return left<right','if left!=right: return left>right'),
+    ('atom_names','var right: u8=96','var right: u8=0'),
+    ('atom_names','part: b"; visible: `"','part: b"; active: `"'),
+    ('atom_names','if link: return cl_same(a:, b:)','if link: return false'),
+    ('atom_names','if as_u32(scalar)==as_u32(other):','if as_u32(scalar)!=as_u32(other):'),
+    ('atom_names','not syntax or not literal:', 'not syntax and not literal:'),
+    ('atom_names','if base_whitespace(as_u32(first)):', 'if as_u32(first)==32:'),
+    ('atom_names','if base_whitespace(as_u32(next)): break','if as_u32(next)==32: break'),
+    ('atom_names','if mode==1: return cl_atom_unknown','if mode==2: return cl_atom_unknown'),
+    ('atom_names','if data[previous]!=data[form]: continue','if data[previous]==data[form]: continue'),
+    ('atom_names','let link=data[form]==1','let link=data[form]==2'),
+    ('atom_names','let other=names.tail(plan[4*j]).take(plan[4*j+1])','let other=key'),
+    ('atom_names','plan[i+2]=as_u32(hit>>32)-1','plan[i+2]=as_u32(hit>>32)'),
+    ('atom_names','plan[i+1]=p-start\n    plan[i+2]', 'plan[i+1]=p-start+1\n    plan[i+2]'),
+]
