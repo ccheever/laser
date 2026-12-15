@@ -305,3 +305,127 @@ The first combined frame interpreter passed native, sanitizer and Pilot
 but verification rejected its loop cutpoint. Generating a separate
 straight-line K trace for the two live loans keeps verification and
 the original frame interpreter independent.
+
+## Modal adapter integration
+
+A fourth run with the new index and the six-arena session attempted
+to pass the owner as an extra argument to install. The test build
+caught a caller inside state_work_tests.rs. The diagnostic was
+
+```
+error[E0061]: this function takes 5 arguments but 4 arguments were supplied
+    --> engine/core-plan/src/state_work_tests.rs:538:13
+ 538 |             install::<true, { u32::MAX }>(state, &mut s.mounted, journal, prepared);
+```
+
+The corrected overlay retains the four-argument signature and lets
+the mounted state share the existing host handle. The K session is
+still the sole writer. The last Rust handle drops the generated
+session. All test sources in the scratch overlay remain unchanged.
+
+## Committed copies and limits
+
+The K copy preserves relative links, offsets and tree shape. Key bytes
+are independent of the source. Rust shares some of those bytes through
+Rc. The K logical charge counts both Entries trees, Positions and the
+base row slice. Prefix and suffix growth buffers are ordinary vectors
+in Rust. An armed source is refused because its journal has its own
+undo lifetime. The K host does not export two-owner loans.
+
+The replay has 1,147 operations across 15 traces including copies of an
+empty index, a measured row, both growing ends and a committed splice.
+After cloning it edits the destination and verifies the source's old
+bits. The private test forces partial allocation failures in each
+destination arena. Verification certified 436 sites with 445 residual.
+All 16 tests passed on all arms. The five copy mutations failed replay.
+Two sampled changes to the allocation bound survived. Factoring the
+span check out of allocation made the exact u32 limit and one past it
+testable. Both formerly surviving mutations now fail the private case.
+
+## Ten-group integration at d45a2a5d3
+
+Paint supplied the first complete file claim, paint_field.rs. Display
+added tier2 code and bytecode and links supplied more fragments. The
+lead join includes these fragments even where the group's check still
+selects an earlier subset. It projects the bytecode reader and fit
+check from the current plan sources, layout data from plan/code,
+decimal reading and padded formatting from base/004. The 328 K files
+in vendor match their upstream copies byte for byte. No upstream core
+Constraints conversion has appeared. All seven joined stages passed.
+Lean approved 1,330 sites and left 1,392 runtime checks. No shared
+type requests changed since the previous sync.
+
+The four-arena session overlay passed the dependent phases suite
+(4 passed, 1 ignored). The retained bytes were 154,008 for one row,
+81,682,092 for 10,000 and 8,153 per additional row. The focused
+install_after_commit_allocates_nothing test passed 1/1. Harvesting the
+session vectors through the adapted crate reproduced the same 724
+operations and SHA-256 d6b43aa1079ac7e073103626d9075ba93731a70c4e051a24ed5e0cd84b73fc15.
+The new kmutate samples refused all four storage changes and all 16
+changes across the four repacked session sources. No timeouts.
+
+## Armed copies
+
+The new same-source copy call preserves the saved metadata, the
+current and retired trees, accumulated UTF-8 buffers and every undo
+entry. It leaves both state records unpublished and all destination
+lengths zero on a short allocation. One u64 accounts for the logical
+Rust journal charge. Tree growth saves the two old tree arrays,
+replacement saves the previous membership and tree, and splice and
+resize note the whole preceding index. Simple row preimages carry
+no clone charge. This allows a physically different representation
+to report the pinned work on the measured paths.
+
+The replay compares clone charge, positions, total, length, epoch and
+generation across rollbacks of copies while the original stays armed.
+It also disarms an edited source and copies the committed result.
+17/17 passed on three arms over 1,191 operations in 16 traces plus
+the private checks. Verification certified 464 sites, retaining 466.
+The seven new mutations and the two adjusted seeds all failed replay.
+The previous commit mutation named an outdated source prefix and was
+retargeted to the inserted journal accounting field. Cross-owner host
+loans, cumulative visits and allocation parity remain open.
+
+### Same-length key collisions
+
+The next kmutate sample removed the byte comparison after checking
+hash and length. The original traces accepted that change. A seeded
+search produced 300f3c06c656 and 2957ab39b58d, both 12 bytes with
+FNV-1a hash 947226146. The new trace exercises both positions, distinct
+measurements, removal, prepend, duplicate refusal and a missing anchor
+whose key collides with a survivor. Capturing at offset zero originally
+returned no row and left the anchor mutation alive. Offset two selects
+row zero, which the Rust harness now asserts. The lookup and retarget
+mutants both fail, each with 17/18 passing tests. The unmutated run
+passed 18/18, covering 1,223 operations across 17 traces plus one
+private test. There were 465 certified sites and 466 residual checks.
+
+## Fifth combined run, frozen at d45a2a5d3 plus the lead join
+
+The snapshot predates the armed copies and arithmetic extension.
+The index replay passed 16/16 and all 71 seeded mutants failed. Session
+passed 26/26 and caught 43 mutations. The stock and adapted plan suites
+each passed 457 and failed the same census. Both cost runs passed 25
+with six ignored. Stock retained 149,600 bytes for one row, 81,677,684
+for 10,000 and 8,153 per additional row. The four-arena overlay retained
+154,008, 81,682,092 and 8,153 respectively. Adapted public session calls
+matched 724/724. Both census outputs again had the same digest.
+
+Catalogue passed 1/1 on 28, bytecode 8/8 on 74 with two mutations,
+paint 11/11 on 166 with three, display 1/1 on 292 with one, and sites
+1/1 on 113 with one. Clocks and native failed as at 95645d51d.
+Links now fails with 16 Rust errors, including the following.
+
+```
+error[E0425]: cannot find value `Str` in this scope
+  --> $PORT/links/oracle/public.rs:65:26
+error[E0425]: cannot find value `Float` in this scope
+  --> $PORT/links/oracle/public.rs:66:24
+error[E0425]: cannot find value `Int` in this scope
+  --> $PORT/links/oracle/public.rs:66:51
+```
+
+LEAD-NOTES.md requests all three --externs and a column replay.
+The previous 85-vector links check passed before the harness change.
+The combined command stayed red. All seven joined stages passed, with
+1,330/2,722 certified helper sites and 181/181 import sites.

@@ -312,6 +312,51 @@ impl Trace {
         let t = self.idx.measurement_token_at(i).unwrap();
         self.do_op(20, &[i as u64, t.epoch, t.generation, bits(h)]);
     }
+    fn copy_committed(&self, key: &str) {
+        assert!(self.idx.journal.is_none());
+        let before = work::entries();
+        let mut copy = self.idx.clone();
+        let cost = work::entries() - before;
+        let row = copy.position(key);
+        let mut generation = 0;
+        let mut old = 0;
+        if let Some(i) = row {
+            let token = copy.measurement_token_at(i).unwrap();
+            generation = token.generation;
+            assert!(copy.set_measured_height_at(i, token, 17.25).unwrap());
+            old = bits(self.idx.height(i).unwrap());
+        }
+        self.record(
+            40,
+            key,
+            &[],
+            &[],
+            Ok(vec![
+                cost,
+                number(row),
+                generation,
+                old,
+                bits(copy.total_height()),
+            ]),
+        );
+    }
+    fn copy_armed(&self, key: &str) {
+        assert!(self.idx.journal.is_some());
+        let before = work::entries();
+        let mut copy = self.idx.clone();
+        let cost = work::entries() - before;
+        let mut out = vec![cost, bits(copy.total_height()), number(copy.position(key))];
+        copy.rollback();
+        out.extend([
+            bits(copy.total_height()),
+            number(copy.position(key)),
+            copy.len() as u64,
+            copy.epoch,
+            copy.next_generation,
+            bits(self.idx.total_height()),
+        ]);
+        self.record(41, key, &[], &[], Ok(out));
+    }
     fn inspect(&mut self) {
         let mut keys = String::new();
         let mut ends = vec![];
@@ -359,6 +404,60 @@ fn edge_trace(height: f64, names: &[&str], method: &str) {
 }
 
 pub fn traces() {
+    let mut c = Trace::new("committed_copy", 1.5);
+    c.copy_committed("absent");
+    c.replace(&["a", "ø", "", "snow"], None);
+    c.measure(1, 3.75);
+    c.copy_committed("ø");
+    c.step(5, "after", &[]);
+    c.step(6, "before", &[]);
+    c.copy_committed("before");
+    c.copy_committed("after");
+    c.do_op(1, &[]);
+    c.splice(2, 4, &[("other", None)]);
+    c.do_op(2, &[]);
+    c.copy_committed("other");
+    c.inspect();
+    let mut fork = Trace::new("armed_copy", 2.5);
+    fork.replace(&["a", "ø", "", "雪"], None);
+    fork.do_op(1, &[]);
+    fork.copy_armed("a");
+    fork.measure(1, 12.);
+    fork.measure(1, 11.);
+    fork.copy_armed("ø");
+    fork.step(5, "after", &[]);
+    fork.step(6, "before", &[]);
+    fork.copy_armed("before");
+    fork.replace(&["b", "d", "ø"], None);
+    fork.copy_armed("雪");
+    fork.splice(1, 2, &[("other", None)]);
+    fork.copy_armed("other");
+    fork.do_op(26, &[bits(4.), bits(0.5)]);
+    fork.copy_armed("ø");
+    fork.do_op(3, &[]);
+    fork.inspect();
+    fork.do_op(1, &[]);
+    fork.measure(3, 4.);
+    fork.copy_armed("雪");
+    fork.do_op(2, &[]);
+    fork.copy_committed("雪");
+    // Equal lengths and the same 32-bit FNV-1a hash, 947226146.
+    let left = "300f3c06c656";
+    let right = "2957ab39b58d";
+    let mut keys = Trace::new("hash_collision", 7.);
+    keys.replace(&[left, "other", right], None);
+    keys.step(11, left, &[]);
+    keys.step(11, right, &[]);
+    keys.measure(0, 4.);
+    keys.measure(2, 12.);
+    let a = keys.do_op(30, &[bits(2.), bits(5.), 0]);
+    assert_eq!(a[0], 0);
+    keys.replace(&["other", right], Some(&a));
+    keys.step(11, left, &[]);
+    keys.step(11, right, &[]);
+    keys.step(6, left, &[]);
+    keys.step(5, right, &[]);
+    keys.inspect();
     let errors = Trace::new("errors", 0.);
     for err in [
         IndexError::InvalidHeight,

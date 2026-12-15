@@ -11,7 +11,7 @@ EDITS={
     'rebuild':('return cp_index_finite(f64_from_bits(root.bits))','return true'),
     'row_undo':('nodes[p]=entry.old','let ignored=entry.old'),
     'membership_undo':('s=saved\n','s=saved\n\ts.epoch=42\n'),
-    'commit':('s.armed=false\n\twhile','s.generation=7\n\ts.armed=false\n\twhile'),
+    'commit':('s.armed=false\n\ts.journal_work','s.generation=7\n\ts.armed=false\n\ts.journal_work'),
     'prefix':('if remaining>=span:','if remaining>span:'),
     'find':('if not inclusive and after==offset:','if inclusive and after==offset:'),
     'min_epoch':('if min_epoch>=s.epoch:', 'if min_epoch>s.epoch:'),
@@ -57,3 +57,31 @@ EDITS={
     'generation_limit':('if s.generation==CP_UNUSED: return 7\n\tif (front','if s.generation==CP_UNUSED: return 6\n\tif (front'),
     'epoch_limit':('if s.epoch==CP_UNUSED: return 7','if s.epoch==CP_UNUSED: return 6'),
 }
+
+EDITS.update({
+    "copy_charge": ("as_u64(rows)+as_u64(s.base)*4", "as_u64(rows)+as_u64(s.base)*2"),
+    "copy_bytes": ("if not text.push(byte):", "if not text.push(0):"),
+    "copy_busy": ("s.base==0 or s.armed or s.start", "s.base==0 or s.start"),
+    "copy_undo": ("while tree.len>0: tree.pop()", "while tree.len>1: tree.pop()"),
+    "copy_trim": ("let empty=cp_index_trim(edit nodes: tree, edit bytes: text, n: 0, m: 0", "let empty=cp_index_trim(edit nodes: tree, edit bytes: text, n: 0, m: 1"),
+})
+
+EDITS.update({
+    "span_exact": ("if first>CP_MISS-cap:", "if first>=CP_MISS-cap:"),
+    "span_overflow": ("if first>CP_MISS-cap:", "if false:"),
+})
+
+EDITS.update({
+    "arm_copy_saved": ("checkpoint=saved", "checkpoint=s"),
+    "arm_copy_log": ("for i in 0..<undo.len:", "for i in 0..<undo.len/2:"),
+    "arm_copy_charge": ("cp_index_copy_cost(s)+s.journal_work", "cp_index_copy_cost(s)"),
+    "arm_copy_tree": ("as_u64(old.base)*4", "as_u64(old.base)*2"),
+    "arm_copy_rows": ("next.journal_work+=cp_index_copy_cost(s)", "next.journal_work+=0"),
+    "arm_copy_refusal": ("while log.len>0: log.pop()", "while log.len>1: log.pop()"),
+    "arm_copy_cleanup": ("let clear=cp_index_trim(edit nodes: tree, edit bytes: text, n: 0", "let clear=cp_index_trim(edit nodes: tree, edit bytes: text, n: 1"),
+})
+
+EDITS.update({
+    "collision": ("if bytes.at(first+i)!=key[i]: return false", "if false: return false"),
+    "collision_anchor": ("if bytes.at(row.first+i)!=bytes.at(prior.first+i):", "if false:"),
+})

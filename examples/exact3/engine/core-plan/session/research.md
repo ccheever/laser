@@ -142,3 +142,80 @@ the arena can move later rows. The modal-only benchmark does not
 measure that cost. The updated nine pairs matched checksums, median
 K/Rust 2.20 and median peak RSS 3,840 KiB for each. The earlier run is
 in baseline.before-compact.json.
+
+The four-arena run compared 724 operations in 23 traces plus three
+private tests. All 26 passed on three arms. Verification certified 308
+sites with 152 residual checks. The portable projection retained its 61
+matching operations in Node with 355 certified sites and no residuals.
+All 43 mutations failed replay, including each partition boundary.
+
+After correcting the four-argument install signature, the compact
+owner passed the unmodified cost phases test binary, 4 passed and 1
+ignored, using --test-threads=1 --show-output. The one-row cost was
+154,008 bytes. The 10,000-row cost was 81,682,092 bytes. The slope
+remained 8,153 bytes per additional row. This leaves 992 bytes of
+headroom on the development build and 4,408 bytes over stock at one
+row. The Rust counting allocator only sees Rust allocations, including
+the generated owner slot. The figures do not measure every K allocation.
+
+## Numeric action expressions
+
+The one-operand reader could assign a literal or copy one slot. Use
+the upstream core-eval frame, instruction lowering, operand stack,
+local table, branch and expression operations. The vendor projection
+in oracle/source.py selects whole declarations. No arithmetic opcode
+is reimplemented in the session. Limit the scratch arrays to 256
+instructions. The two 256-word partitions store operand and local
+offsets. The evaluator can only jump forward and the numeric subset
+adds at most nine bytes to the value heap per instruction.
+
+The Rust compiler refused my first fixture with analyze-read-after-assign.
+The revised component binds the intended old value before assigning.
+It exercises both branches of two ternaries, nesting, division by both
+signs of zero, remainder, overflow, nonfinite input and successful retry.
+The actual Rust answers distinguish the two phases of rejection.
+An invalid parameter retains the previous write sites. A nonfinite
+store records every site reached in the failed action while keeping
+both committed values. The first implementation stopped at a nonfinite
+store. The revised loop defers that rejection until Return.
+
+The stateful replay now has 761 operations in 24 traces plus four
+private checks. One private call refuses a short output and retries
+with exactly enough room for two ordered writes to the same slot.
+The output is a borrowed projection and only valid on success.
+
+The 761-operation build passed 28/28 with 467 certified and 398
+residual sites. The 61 portable operations passed with 357 certified
+and zero residual. All 51 seeded operations were refused by replay.
+In the first attempt the write-site mutant still used the old local
+`next` and failed to compile with LSR0102. Replacing the byte position
+with the lowered instruction index frame.next made the fault compile
+and fail at run time. The native projection forwards the ordered
+slot, value and site triples back to the real graph for settlement.
+
+The next trace harvests the original component from
+tests/expressions.rs, division_is_ieee_and_a_non_finite_quotient_refuses_the_turn.
+It decodes the plan after encoding, submits both actions, then repeats
+the refusal and retry. The unmodified session supplies the derive
+result or the named failure and both slots after each call. The K
+owner runs the action on committed data and the derive on proposed
+data. It publishes only after both pass.
+The bridge still uses the real Rust graph to schedule derives and propagate text. This trace gives
+no credit for the whole Rust test file.
+
+### Adapted action harvest
+
+At the public boundary the Rust projection borrows a dense numeric root
+snapshot. If the graph has any local or non-numeric root, a hook, more
+than 256 slots or more than 512 parameters and declared writes together,
+the original path remains. The projection also returns control to Rust
+when K rejects the subset, including unsupported opcodes. No such
+fallback earns replacement credit. In the diagnostic run the bridge
+reported 17 K evaluations and 30 stores, including refused turns.
+All 775 operations matched the unmodified Rust harvest byte for byte.
+The SHA-256 was c437e5ff826b7e81758efde615a1fdad2755d1cf3d1a198357e770226fa98b7f.
+The additional unmodified expressions integration suite passed 4/4.
+
+The 29/29 three-arm replay covered 25 public traces and four private
+checks. Lean certified 474 sites and retained 411. The existing core
+loop handles graph dependencies and mounted text in the overlay.

@@ -27,10 +27,10 @@ index/splice.lsrk	20	1	i>=start	true	refused	4	if i>=start: kept=i-count+(end-st
 index/splice.lsrk	20	1	>=	>	refused	4	if i>=start: kept=i-count+(end-start)
 index/splice.lsrk	25	1	>	>=	refused	4	if last<first or last>keys.len: return 8
 index/splice.lsrk	36	1	and	or	refused	4	if (old!=CP_MISS and (old<start or old>=end)) or cp_index_lookup(s: next, nodes:, bytes:, key:, hash:)!=CP_MISS:
-index/storage.lsrk	97	1	true	false	refused	16	if same: return true
-index/storage.lsrk	164	1	not s.armed or s.start!=0	false	refused	11	if not s.armed or s.start!=0: return true
-index/storage.lsrk	172	1	not	(removed)	refused	10	if not cp_index_save(s:, nodes:, edit undo:, at: p): return false
-index/storage.lsrk	221	1	not dst.push(byte)	false	refused	11	if not dst.push(byte): return false
+index/storage.lsrk	94	1	!=	==	refused	8	if bytes.at(row.first+i)!=bytes.at(prior.first+i):
+index/storage.lsrk	109	1	false	true	refused	8	if first>CP_MISS-cap: return false
+index/storage.lsrk	169	1	!=	==	refused	10	if not s.armed or s.start!=0: return true
+index/storage.lsrk	319	1	not text.push(byte)	false	refused	9	if not text.push(byte):
 index/units.lsrk	10	1	not cp_index_finite(n) or n<0.0	true	refused	5	if not cp_index_finite(n) or n<0.0: return 1
 index/units.lsrk	23	1	right==0.0	true	refused	4	if right==0.0: return after
 index/units.lsrk	25	1	middle<after	false	refused	5	if middle<after: return middle
