@@ -31,6 +31,7 @@ fn pins(p: &Plan, base: u32, data: &[u8], pairs: bool) -> Option<u32> {
         &mut vec![0; p.axes.len() * 2],
     )
     .unwrap();
+    debug_assert_ne!(v >> 32, 2, "tuple overflow");
     (v >> 32 != 0).then_some(v as u32)
 }
 pub fn window_with(p: &Plan, base: u32, pairs: &[(&str, &str)]) -> Option<u32> {
@@ -45,7 +46,9 @@ pub fn pinned(p: &Plan, text: &str, base: u32) -> Option<u32> {
     pins(p, base, text.as_bytes(), false)
 }
 pub fn tuples(p: &Plan) -> u32 {
-    k::kh_tuples(&pack::plan(p, &[])).unwrap()
+    let result = k::kh_tuples(&pack::plan(p, &[])).unwrap();
+    debug_assert_eq!(result >> 32, 0, "tuple count overflow");
+    result as u32
 }
 pub fn tuple() -> u32 {
     TUPLE.with(|t| k::kh_tuple(&[t.get()]).unwrap())
@@ -93,7 +96,7 @@ impl RuntimeFonts {
         if self.rows.is_empty() {
             self.rows.push(0)
         }
-        let used = k::kh_truncate(&mut self.rows, pack::word(n)).unwrap();
+        let used = k::kh_truncate(&mut self.rows, n.try_into().unwrap()).unwrap();
         assert_ne!(used, u32::MAX);
         self.bytes.truncate(used as usize);
         self.names.truncate(self.rows[0] as usize);
@@ -111,7 +114,7 @@ impl RuntimeFonts {
             .map(|&i| {
                 (
                     self.names[i as usize].clone(),
-                    rows[2 * i as usize + 2] as u16,
+                    rows[2 * i as usize + 2].try_into().unwrap(),
                 )
             })
             .collect()
@@ -302,6 +305,7 @@ fn plan_write(
         &mut vec![0; p.axes.len() * 2],
     )
     .unwrap();
+    debug_assert_eq!(flags & 16, 0, "mode overflow");
     if flags == 8 {
         return Err(BridgeError::UnknownStyle(id));
     }
@@ -548,7 +552,7 @@ impl KeyframesTable {
                 if r >> 63 == 1 {
                     let text =
                         std::str::from_utf8(&dst[..((r >> 32) as usize) & 0x7fffffff]).unwrap();
-                    done = id as u32;
+                    done = pack::word(id);
                     parsed = match crate::frames::parse(text) {
                         Some(rule) => {
                             self.parsed[id].set(rule).unwrap();

@@ -4,3 +4,29 @@
 1	cursor[3]=as_i64(col)	cursor[3]=as_i64(end)
 1	or span>n	or span>=n
 2	builtin==0	builtin!=0
+7	a[21]>=4	a[21]>4
+7	a[21]*3+4	a[21]*3+3
+7	if a[5]!=0: return 1	if a[5]==0: return 1
+7	6..<20	6..<19
+7	if a[23]==0: return 2	if a[23]!=0: return 2
+7	d==LA_DISPLAY_BLOCK and a[13]==0	d==LA_DISPLAY_BLOCK and a[13]!=0
+7	if a[12]!=0 or a[17]==0	if a[12]==0 or a[17]==0
+7	s[4]=s[10]+1	s[4]=s[10]+2
+7	if s[14]!=0: return 0	if s[14]==0: return 0
+7	if s[64+lo]!=0: return 3	if s[64+lo]==0: return 3
+7	if k==0: return 30	if k!=0: return 30
+7	and s[26]!=1: return 5	and s[26]==1: return 5
+7	a[11]==a[12]	a[11]!=a[12]
+7	a[15]!=0 and a[16]!=0	a[15]==0 and a[16]!=0
+7	stage<2: return 2	stage<=2: return 2
+7	if stage!=0 and hit!=0	if stage==0 and hit!=0
+7	key<s[40]	key<=s[40]
+7	key>=s[42]	key>s[42]
+7	(s[38]==0 or a[9]==0)	(s[38]!=0 or a[9]==0)
+7	row_min==1 or row_max==1	row_min!=1 or row_max==1
+7	a[4]==s[39]	a[4]!=s[39]
+7	s[5]*3+3	s[5]*3+4
+7	if s[6]!=0: return 8	if s[6]==0: return 8
+7	if s[1]<s[4]: return 10	if s[1]<=s[4]: return 10
+7	if s[1]<s[5]: return 22	if s[1]<=s[5]: return 22
+7	if s[1]==s[5]:	if s[1]!=s[5]:

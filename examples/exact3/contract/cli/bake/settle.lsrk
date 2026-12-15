@@ -1,0 +1,129 @@
+// The ready set depends only on completed rows. A failed operation
+// aborts before the next row. Emit a transcript of (round, resource)
+// pairs, with round zero reserved for pre-settled empty lists.
+fn cli_settle_derives(s: Slice[u8], edit marks: Arena[u8], mode: u32) -> bool:
+	facets fuel
+	let slots=pa_count(s:, t: 0)
+	let n=pa_count(s:, t: 1)
+	for i in 0..<n: marks[slots+i]=0
+	var changed=true
+	while changed:
+		changed=false
+		for i in 0..<n:
+			if marks.at(slots+i)==0 and cli_dep_expr(s:, r: cli_dep_row(s:, t: 1, i:), marks:, mode:):
+				marks[slots+i]=1
+				changed=true
+	return true
+
+fn cli_settle_pair(edit d: Slice[u8], p, round, id: u32) -> u32:
+	let next=pa_word(edit d:, p:, v: round)
+	return pa_word(edit d:, p: next, v: id)
+
+@export_abi
+pub fn cli_bake_schedule(s: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	if not cli_dep_valid(s): return -2
+	let n=pa_count(s:, t: 2)
+	if pa_count(s:, t: 7)!=n: return -2
+	let start=pa_count(s:, t: 0)+pa_count(s:, t: 1)
+	var marks: Arena[u8]=arena_new(start+n)
+	for i in 0..<start:
+		if not marks.push(0): return -1
+	let each=cli_dep_row(s:, t: 7, i: 0)
+	for i in 0..<n:
+		if not marks.push(1): return -1
+		if s[each+i]!=0: marks[start+i]=0
+	let pages=pa_count(s:, t: 4)
+	for i in 0..<pages:
+		let id=s.read_u32_le(cli_dep_row(s:, t: 4, i:))
+		if id<n: marks[start+id]=0
+	var p: u32=0
+	for i in 0..<n:
+		if marks.at(start+i)==0:
+			p=cli_settle_pair(edit d:, p:, round: 0, id: i)
+			if p==PA_FULL: return -1
+	var dirty=true
+	for r in 0..<n:
+		let before=p
+		for i in 0..<n:
+			if marks.at(start+i)==0: continue
+			if dirty:
+				let rebuilt=cli_settle_derives(s:, edit marks:, mode: 2)
+				dirty=false
+			if cli_dep_row_reads(s:, i:, marks:, mode: 2): continue
+			p=cli_settle_pair(edit d:, p:, round: r+1, id: i)
+			if p==PA_FULL: return -1
+			marks[start+i]=0
+			dirty=true
+		if p==before: break
+	return as_i64(p)
+
+@export_abi
+pub fn cli_bake_store_closure(s: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	if not cli_dep_valid(s): return -2
+	let n=pa_count(s:, t: 2)
+	if pa_count(s:, t: 7)!=n: return -2
+	if d.len<n: return -1
+	let start=pa_count(s:, t: 0)+pa_count(s:, t: 1)
+	var marks: Arena[u8]=arena_new(start+n)
+	for i in 0..<start:
+		if not marks.push(0): return -1
+	let seeds=cli_dep_row(s:, t: 7, i: 0)
+	for i in 0..<n:
+		if not marks.push(as_u8(pa_flag(s[seeds+i]!=0))): return -1
+	var changed=true
+	while changed:
+		changed=false
+		let rebuilt=cli_settle_derives(s:, edit marks:, mode: 1)
+		for i in 0..<n:
+			if marks.at(start+i)==0 and cli_dep_row_reads(s:, i:, marks:, mode: 1):
+				marks[start+i]=1
+				changed=true
+	for i in 0..<n: d[i]=marks.at(start+i)
+	return as_i64(n)
+
+// Scan canonical Value bytes one argument at a time. The pending
+// count includes the remaining siblings at every open nesting level.
+@export_abi
+pub fn cli_bake_check_finite_args(s: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	if s.len<5 or s[0]!=6: return -2
+	let n=s.read_u32_le(1)
+	var p: u32=5
+	var first: u32=0
+	for i in 0..<n:
+		var pending: u32=1
+		while pending!=0:
+			if pending>s.len-p: return -2
+			let tag=s[p]
+			p+=1
+			pending-=1
+			if tag==0:
+				if s.len-p<8: return -2
+				if first==0 and (s.read_u32_le(p+4)&0x7ff00000)==0x7ff00000: first=i+1
+				p+=8
+			else if tag==1:
+				if p==s.len or s[p]>1: return -2
+				p+=1
+			else if tag==2 or tag==6 or tag==7:
+				if s.len-p<4: return -2
+				let count=s.read_u32_le(p)
+				p+=4
+				if count>s.len-p: return -2
+				if tag==2:
+					if base_validate(s.tail(p).take(count))!=as_u64(count): return -2
+					p+=count
+				else:
+					if pending>s.len-p-count: return -2
+					pending+=count
+			else if tag==5: pending+=1
+			else if tag>7: return -2
+	if p!=s.len: return -2
+	if first==0: return 0
+	let pos=pa_add(edit d:, p: 0, s: b"argument ")
+	if pos==PA_FULL: return -1
+	let end=cli_lint_digits(x: first, shift: 0, edit d:, p: as_u64(pos))
+	let written=pa_add(edit d:, p: as_u32(end), s: b" contains a non-finite number")
+	if written==PA_FULL: return -1
+	return as_i64(written)

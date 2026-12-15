@@ -23,13 +23,14 @@ fn ce_plan_tabs(plan: &exact_plan::Plan) -> u32 {
     text += '\n' + Path('oracle/adapter/usage.rs').read_text()
     text = splice(text, '        let sample = sample(host.viewport)', '        Self::build_shell(', '''
         let v = host.viewport;
-        match ce_bindings::ce_product(v.width.to_bits(), v.height.to_bits(), v.font.to_bits()).unwrap() {
+        let mut row = [0; 3];
+        match ce_bindings::ce_product(v.width.to_bits(), v.height.to_bits(), v.font.to_bits(), &mut row).unwrap() {
             0 => (),
             tag @ (1 | 2) => return Err(ce_engine_detail(tag, "")),
             _ => unreachable!(),
         }
-        let sample = (Constraints::from_points(v.width, v.height).unwrap(),
-                      BodyFont::from_points(v.font).unwrap());
+        let sample = (Constraints::new(row[0] as _, row[1] as _),
+                      BodyFont::from_points(f32::from_bits(row[2])).unwrap());
 ''')
     text = replace(text, '(DATA && used.contains_key("resource.exactViewport"))',
                    '''(ce_bindings::ce_product_loans(DATA, EDITS, ROUTES, cfg!(exact_native),

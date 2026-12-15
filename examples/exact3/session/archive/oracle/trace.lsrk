@@ -54,3 +54,43 @@ fn ses_archive_trace_close(edit s: Slice[u64], dir: bool) -> bool:
 			if i==3 and op!=15: return false
 			op=ses_archive_ack(edit s:, req: req.as_slice(), status: 1, count: 0, rows: req.as_slice())
 	return op==0 and not ses_archive_live(s) and ses_archive_close(edit s:)==0
+
+fn ses_archive_wire_retain(w: Slice[u64], text: Slice[u8]) -> bool:
+	facets fuel
+	var s: FixedArray[u64,16970]=fixed_new()
+	var pool: FixedArray[u64,576]=fixed_new()
+	var raw: FixedArray[u8,2048]=fixed_new()
+	var tape: FixedArray[u64,256]=fixed_new()
+	var need: FixedArray[u64,2]=fixed_new()
+	if ses_archive_begin(edit s: s.as_mut_slice(), ram: 1, disk: 1024, session: 8, epoch: 5)!=0: return false
+	let id=ses_archive_retain(edit s: s.as_mut_slice(), edit pool: pool.as_mut_slice(), words: w, text:, edit need: need.as_mut_slice())
+	if id!=1 or ses_archive_extent(s: s.as_slice(), pool: pool.as_slice(), slot: id)!=(as_u64(w.len)<<32)+as_u64(text.len): return false
+	if not ses_archive_project(s: s.as_slice(), pool: pool.as_slice(), slot: id, edit words: tape.as_mut_slice(), edit text: raw.as_mut_slice()): return false
+	for i in 0..<w.len:
+		if tape[i]!=w[i]: return false
+	return raw.as_slice().eq_at(0,text)
+
+fn ses_archive_wire_test(w: Slice[u64], text, full, small: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8,2048]=fixed_new()
+	var raw: FixedArray[u8,2048]=fixed_new()
+	var temp: FixedArray[u8,128]=fixed_new()
+	var tape: FixedArray[u64,256]=fixed_new()
+	var rows: FixedArray[u64,5]=fixed_new()
+	if not ses_archive_wire_retain(w:, text:): return false
+	let n=as_u64(full.len)+1
+	let b=as_u64(small.len)+1
+	if ses_archive_encode(words: w, text:, half: n, edit dst: dst.as_mut_slice())!=as_i64(n): return false
+	if not dst.as_slice().eq_at(0,full) or dst[full.len]!=10: return false
+	let count=ses_archive_decode(s: full, edit words: tape.as_mut_slice(), edit text: raw.as_mut_slice(), edit scratch: temp.as_mut_slice())
+	if count!=as_i64(w.len) or not raw.as_slice().eq_at(0,text): return false
+	for i in 0..<w.len:
+		if tape[i]!=w[i]: return false
+	if ses_archive_segment(s: dst.as_slice().take(as_u32(n)), edit rows: rows.as_mut_slice(), edit words: tape.as_mut_slice(), edit text: raw.as_mut_slice(), edit scratch: temp.as_mut_slice())!=5: return false
+	if rows[0]!=w[0] or rows[1]!=w[2] or rows[2]!=w[w.len-1] or rows[3]!=0 or rows[4]!=n-1: return false
+	if ses_archive_encode(words: w, text:, half: n-1, edit dst: dst.as_mut_slice())!=as_i64(b): return false
+	if not dst.as_slice().eq_at(0,small) or dst[small.len]!=10: return false
+	if ses_archive_segment(s: small, edit rows: rows.as_mut_slice(), edit words: tape.as_mut_slice(), edit text: raw.as_mut_slice(), edit scratch: temp.as_mut_slice())!=5: return false
+	if rows[4]!=0: return false
+	if ses_archive_encode(words: w, text:, half: b, edit dst: dst.as_mut_slice())!=as_i64(b): return false
+	return ses_archive_encode(words: w, text:, half: b-1, edit dst: dst.as_mut_slice())==0

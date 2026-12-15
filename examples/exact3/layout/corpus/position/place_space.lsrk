@@ -1,0 +1,245 @@
+// place_space.rs, simple. Fastest axis last.
+@export_abi
+pub fn lc_position_simple(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=200 or row.len<4: return false
+	row[0]=as_i32((index/100))
+	row[1]=as_i32((index/20)%5)
+	row[2]=as_i32((index/5)%4)
+	row[3]=as_i32(index%5)
+	return true
+
+// place_space.rs, groups. Fastest axis last.
+@export_abi
+pub fn lc_position_groups(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=4 or row.len<1: return false
+	row[0]=as_i32(index)
+	return true
+
+// place_space.rs, empty. Fastest axis last.
+@export_abi
+pub fn lc_position_empty(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=3 or row.len<1: return false
+	row[0]=as_i32(index)
+	return true
+
+// place_space.rs, product. Fastest axis last.
+@export_abi
+pub fn lc_position_product(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=6624 or row.len<4: return false
+	row[0]=as_i32((index/48))
+	row[1]=as_i32((index/24)%2)
+	row[2]=as_i32((index/4)%6)
+	row[3]=400
+	if index%4==1: row[3]=116
+	if index%4==2: row[3]=100
+	if index%4==3: row[3]=40
+	return true
+
+fn lcp_span(edit w: Slice[i32], s: Slice[u8]) -> u32:
+	facets fuel
+	let n=lcg_node(edit w:)
+	w[n]=1
+	let _=lcg_text(edit w:, id: n, s:, copies: 1)
+	return n
+
+fn lcp_block(edit w: Slice[i32]) -> u32:
+	facets fuel
+	let n=lcg_node(edit w:)
+	let _=lcg_put(edit w:, id: n, key: 6, t: 1, a: 7)
+	return n
+
+fn lcp_absolute(edit w: Slice[i32], element: i32) -> u32:
+	facets fuel
+	let n=lcg_box(edit w:, width: 40, height: 10)
+	w[n]=element
+	let _=lcg_put(edit w:, id: n, key: 1, t: 2, a: 0)
+	return n
+
+fn lcp_style(edit w: Slice[i32], root: u32, dir, ws, width: i32) -> bool:
+	facets fuel
+	let _=lcg_put(edit w:, id: root, key: 5, t: 1, a: width)
+	let _=lcg_put(edit w:, id: root, key: 1, t: 1, a: 0)
+	let _=lcg_put(edit w:, id: root, key: 80, t: ws, a: 0)
+	let _=lcg_put(edit w:, id: root, key: 3, t: dir, a: 0)
+	return w[1]==0
+
+fn lcp_simple(edit w: Slice[i32], index: u32) -> u32:
+	facets fuel
+	var p: FixedArray[i32,4]=fixed_new()
+	if not lc_position_simple(index:, edit row: p.as_mut_slice()): return 0
+	let root=lcg_node(edit w:)
+	var width: i32=280
+	if p[2]==0 or p[2]==3: width=300
+	if p[2]<2:
+		let _=lcg_text(edit w:, id: root, s: b"XXXXX XXXXX XXXXX ", copies: 1)
+	if p[2]==2:
+		let _=lcg_text(edit w:, id: root, s: b"XXXXX XXXXX XXXXX", copies: 1)
+	if p[2]==3:
+		let _=lcg_text(edit w:, id: root, s: b"XX ", copies: 1)
+	let modes=b"\x00\x04\x03\x05\x02"
+	let _=lcp_style(edit w:, root:, dir: p[0], ws: as_i32(modes[as_u32(p[1])]), width:)
+	if p[3]<3:
+		var element: i32=0
+		if p[3]!=0: element=1
+		let a=lcp_absolute(edit w:, element:)
+		let _=lcg_attach(edit w:, parent: root, child: a)
+		if p[3]==2:
+			let b=lcp_absolute(edit w:, element: 1)
+			let _=lcg_attach(edit w:, parent: root, child: b)
+	else:
+		let size=(p[3]-3)*4
+		let a=lcg_box(edit w:, width: size, height: size)
+		let _=lcg_put(edit w:, id: a, key: 0, t: 4, a: 0)
+		let _=lcg_attach(edit w:, parent: root, child: a)
+	let z=lcp_span(edit w:, s: b"ZZ")
+	let _=lcg_attach(edit w:, parent: root, child: z)
+	let end=lcp_block(edit w:)
+	let _=lcg_attach(edit w:, parent: root, child: end)
+	return root
+
+fn lcp_marker(b: u8) -> bool:
+	return b==80 or b==68 or b==87 or b==69 or b==94
+
+fn lcp_run(edit w: Slice[i32], id: u32, s: Slice[u8]) -> bool:
+	facets fuel
+	w[id+3]=w[0]
+	for i in 0..<s.len:
+		let b=s[i]
+		var size: u32=1
+		if b==126: size=2
+		if b==124: size=3
+		let start=lcg_alloc(edit w:, n: size)
+		if w[1]!=0: return false
+		if b==126:
+			w[start]=194
+			w[start+1]=173
+		if b==124:
+			w[start]=226
+			w[start+1]=128
+			w[start+2]=143
+		if size==1: w[start]=as_i32(b)
+	w[id+4]=w[0]-w[id+3]
+	return true
+
+// A caret terminates the current text run even though it emits no box.
+@export_abi
+pub fn lc_position_draw(s: Slice[u8], mode: u32, edit w: Slice[i32], edit dst: Slice[i32]) -> i64:
+	facets fuel
+	if mode>=6: return -2
+	if w.len<26: return -1
+	w[0]=16
+	w[1]=0
+	let root=lcg_node(edit w:)
+	var i: u32=0
+	while i<s.len:
+		let b=s[i]
+		if not lcp_marker(b):
+			let start=i
+			while i<s.len and not lcp_marker(s[i]): i+=1
+			var id=root
+			if start!=0:
+				id=lcg_node(edit w:)
+				w[id]=1
+				let _=lcg_attach(edit w:, parent: root, child: id)
+			if not lcp_run(edit w:, id:, s: s.tail(start).take(i-start)): return -1
+		else:
+			i+=1
+			if b!=94:
+				var id: u32=0
+				if b==69:
+					id=lcg_node(edit w:)
+					w[id]=1
+				else:
+					var element: i32=1
+					if b==68: element=0
+					id=lcp_absolute(edit w:, element:)
+					if b==87:
+						var tag: i32=0
+						if mode<2 or mode==4: tag=3
+						let _=lcg_put(edit w:, id: id, key: 80, t: tag, a: 0)
+				let _=lcg_attach(edit w:, parent: root, child: id)
+		if w[1]!=0: return -1
+	let last=lcp_block(edit w:)
+	let _=lcg_attach(edit w:, parent: root, child: last)
+	return lcg_publish(w:, root:, edit dst:)
+
+// 22 plain contexts, their selected group variants, paired controls
+// without places, and 14 empty-span probes under each of three groups.
+fn lcp_expand(context: Slice[u8], group: u32, edit dst: Slice[u8]) -> i32:
+	facets fuel
+	let starts=b"\x00\x01\x02\x03\x05\x08\x09\x0c"
+	let tokens=b"PDWPPP P^^ ^"
+	let begin=as_u32(starts[group])
+	let count=as_u32(starts[group+1])-begin
+	let size=context.len-1+count
+	if dst.len<size: return -1
+	var n: u32=0
+	for i in 0..<context.len:
+		if context[i]==64:
+			for j in 0..<count: dst[n+j]=tokens[begin+j]
+			n+=count
+		else:
+			dst[n]=context[i]
+			n+=1
+	return as_i32(n)
+
+@export_abi
+pub fn lc_position_pattern(index: u32, edit dst: Slice[u8]) -> i32:
+	facets fuel
+	if index>=138: return -2
+	let selected=b"\x01\x04\x05\x06\x08\x0b\x0e\x12\x13\x15"
+	var tag=index
+	var group: u32=0
+	if index>=22 and index<62:
+		tag=as_u32(selected[(index-22)%10])
+		group=1+(index-22)/10
+	if index>=62 and index<84:
+		tag=index-62
+		group=5
+	if index>=84 and index<94:
+		tag=as_u32(selected[index-84])
+		group=6
+	if index>=94 and index<136:
+		tag=22+(index-94)%14
+		let variant=b"\x00\x01\x05"
+		group=as_u32(variant[(index-94)/14])
+	if index>=136:
+		tag=index-120
+		group=1
+	if tag==0: return lcp_expand(context: b"@XXX XX XXX", group:, edit dst:)
+	if tag==1: return lcp_expand(context: b"@ XXX XX XXX", group:, edit dst:)
+	if tag==2: return lcp_expand(context: b" @ XXX XX XXX", group:, edit dst:)
+	if tag==3: return lcp_expand(context: b"XXX X@X XXX", group:, edit dst:)
+	if tag==4: return lcp_expand(context: b"XXX XX @XXX", group:, edit dst:)
+	if tag==5: return lcp_expand(context: b"XXX XX@ XXX", group:, edit dst:)
+	if tag==6: return lcp_expand(context: b"XXX XX @ XXX", group:, edit dst:)
+	if tag==7: return lcp_expand(context: b"XXX XX XXX@", group:, edit dst:)
+	if tag==8: return lcp_expand(context: b"XXX XX XXX @", group:, edit dst:)
+	if tag==9: return lcp_expand(context: b"XXX XX\x0a@XXX", group:, edit dst:)
+	if tag==10: return lcp_expand(context: b"XXX XX@\x0aXXX", group:, edit dst:)
+	if tag==11: return lcp_expand(context: b"XXX XX @\x0a XXX", group:, edit dst:)
+	if tag==12: return lcp_expand(context: b"XXX XX\x09@XXX", group:, edit dst:)
+	if tag==13: return lcp_expand(context: b"XXX XX@\x09XXX", group:, edit dst:)
+	if tag==14: return lcp_expand(context: b"XXX XX~@XXX", group:, edit dst:)
+	if tag==15: return lcp_expand(context: b"XXX XX@~XXX", group:, edit dst:)
+	if tag==16: return lcp_expand(context: b"XXX XX @EXXX", group:, edit dst:)
+	if tag==17: return lcp_expand(context: b"XXX XX E@XXX", group:, edit dst:)
+	if tag==18: return lcp_expand(context: b"XXX XX @E", group:, edit dst:)
+	if tag==19: return lcp_expand(context: b"XXX XX|@ XXX", group:, edit dst:)
+	if tag==20: return lcp_expand(context: b"XXX XX |@XXX", group:, edit dst:)
+	if tag==21: return lcp_expand(context: b"XXX XX  @  XXX", group:, edit dst:)
+	if tag==22: return lcp_expand(context: b"E@XXX XX XXX", group:, edit dst:)
+	if tag==23: return lcp_expand(context: b"@EXXX XX XXX", group:, edit dst:)
+	if tag==24: return lcp_expand(context: b"XXX XE@X XXX", group:, edit dst:)
+	if tag==25: return lcp_expand(context: b"XXX X@EX XXX", group:, edit dst:)
+	if tag==26: return lcp_expand(context: b"XXX XXE@ XXX", group:, edit dst:)
+	if tag==27: return lcp_expand(context: b"XXX XX@E XXX", group:, edit dst:)
+	if tag==28: return lcp_expand(context: b"XXX XX E@ XXX", group:, edit dst:)
+	if tag==29: return lcp_expand(context: b"XXX XX @E XXX", group:, edit dst:)
+	if tag==30: return lcp_expand(context: b"XXX XX XXXE@", group:, edit dst:)
+	if tag==31: return lcp_expand(context: b"XXX XX XXX@E", group:, edit dst:)
+	if tag==32: return lcp_expand(context: b"XXX XX XXX E@", group:, edit dst:)
+	if tag==33: return lcp_expand(context: b"XXX XX XXX @E", group:, edit dst:)
+	if tag==34: return lcp_expand(context: b"XXX XX XXXE@E", group:, edit dst:)
+	if tag==35: return lcp_expand(context: b"XE@", group:, edit dst:)
+	return -2

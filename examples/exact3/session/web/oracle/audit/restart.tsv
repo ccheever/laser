@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+restart.lsrk	3	1	not pending	true	refused	2	if not pending: return 0
+restart.lsrk	3	1	not pending	false	refused	2	if not pending: return 0
+restart.lsrk	3	1	not	(removed)	refused	2	if not pending: return 0
+restart.lsrk	4	1	publication	false	refused	2	if publication: return 2
+restart.lsrk	4	1	publication	true	refused	2	if publication: return 2
+restart.lsrk	4	3	2	3	refused	3	if publication: return 2
+restart.lsrk	4	3	2	1	refused	3	if publication: return 2
+restart.lsrk	5	3	1	0	refused	3	return 1
+restart.lsrk	10	1	last==0	false	refused	2	if last==0: return 1
+restart.lsrk	10	1	==	!=	refused	2	if last==0: return 1
+restart.lsrk	10	1	last==0	true	refused	2	if last==0: return 1
+restart.lsrk	10	3	0	1	refused	3	if last==0: return 1
+restart.lsrk	10	3	1	0	refused	3	if last==0: return 1
+restart.lsrk	10	3	1	2	refused	3	if last==0: return 1
+restart.lsrk	11	1	not ok	false	refused	2	if not ok: return 7
+restart.lsrk	11	1	not ok	true	refused	2	if not ok: return 7
+restart.lsrk	11	1	not	(removed)	refused	2	if not ok: return 7
+restart.lsrk	11	3	7	6	refused	3	if not ok: return 7
+restart.lsrk	11	3	7	8	refused	3	if not ok: return 7
+restart.lsrk	12	1	==	!=	refused	2	if last==6: return 0
+restart.lsrk	12	1	last==6	true	refused	2	if last==6: return 0
+restart.lsrk	12	1	last==6	false	refused	2	if last==6: return 0
+restart.lsrk	12	3	6	5	refused	3	if last==6: return 0
+restart.lsrk	12	3	0	1	refused	3	if last==6: return 0
+restart.lsrk	13	1	last<6	true	refused	2	if last<6: return last+1
+restart.lsrk	13	1	last<6	false	refused	2	if last<6: return last+1
+restart.lsrk	13	1	<	<=	SURVIVED	2	if last<6: return last+1
+restart.lsrk	13	2	+	-	refused	2	if last<6: return last+1
+restart.lsrk	13	3	6	5	refused	3	if last<6: return last+1
+restart.lsrk	13	3	1	0	refused	3	if last<6: return last+1
+restart.lsrk	13	3	6	7	SURVIVED	3	if last<6: return last+1
+restart.lsrk	13	3	1	2	refused	3	if last<6: return last+1
+restart.lsrk	18	1	false	true	refused	2	var w=HostWriter(at: 0,failed: false)
+restart.lsrk	26	1	host_equal(a: resource,b: live)	false	refused	4	if host_equal(a: resource,b: live): return 0
+restart.lsrk	26	1	host_equal(a: resource,b: live)	true	refused	2	if host_equal(a: resource,b: live): return 0
+restart.lsrk	27	1	host_equal(a: resource,b: held)	true	refused	2	if host_equal(a: resource,b: held): return 1
+restart.lsrk	27	1	host_equal(a: resource,b: held)	false	refused	2	if host_equal(a: resource,b: held): return 1
+restart.lsrk	27	3	1	0	refused	3	if host_equal(a: resource,b: held): return 1
+restart.lsrk	28	3	2	3	refused	3	return 2
+restart.lsrk	28	3	2	1	refused	3	return 2

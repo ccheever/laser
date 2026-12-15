@@ -1,0 +1,135 @@
+fn cp_lists_parent(d:Slice[u32],id:u32) -> u32:
+	return d[cp_lists_node(id)+4]
+
+fn cp_lists_keyed_width(d:Slice[u32],s:Slice[u8],port:u32) -> bool:
+	var arm:u32=0
+	var row:u32=0
+	if cp_lists_single(d:,port:,edit arm:,edit row:)!=0: return false
+	if d[cp_lists_node(row)]!=0: return false
+	for i in 0..<d[4]:
+		let at=cp_lists_extra(d)+2*i
+		if d[at]==port or (d[at]==CP_LISTS_VIEW and d[at+1]==arm): return false
+	if not cp_lists_block(d:,s:,id:port,flow:false) or not cp_lists_block(d:,s:,id:row,flow:false): return false
+	var positive=false
+	for i in cp_lists_first(d:,id:row)..<cp_lists_end(d:,id:row):
+		let b=cp_lists_binding(d:,id:i)
+		let k=d[b]
+		if k==CP_LISTS_MIN_WIDTH:
+			if d[b+1]==0 or not cp_lists_every_value(d:,s:,b:,rule:CP_LISTS_POSITIVE_GRID,local:true): return false
+			positive=true
+		if k==CP_LISTS_POSITION_TYPE and not cp_lists_every_value(d:,s:,b:,rule:CP_LISTS_STATIC,local:true): return false
+		if k==CP_LISTS_MARGIN_LEFT or k==CP_LISTS_MARGIN_RIGHT or k==CP_LISTS_TRANSLATE or k==CP_LISTS_TRANSLATE_PERCENT or k==CP_LISTS_TRANSLATE_Z or k==CP_LISTS_SCALE: return false
+	return positive
+
+fn cp_lists_positive(d:Slice[u32],s:Slice[u8],id:u32) -> bool:
+	return cp_lists_has(d:,s:,id:,key:CP_LISTS_WIDTH,rule:CP_LISTS_POSITIVE) or cp_lists_has(d:,s:,id:,key:CP_LISTS_MIN_WIDTH,rule:CP_LISTS_POSITIVE)
+
+fn cp_lists_width(d:Slice[u32],s:Slice[u8],port:u32) -> bool:
+	if cp_lists_positive(d:,s:,id:port): return true
+	for i in 0..<d[2]:
+		if d[cp_lists_region(d:,id:i)]==port: return cp_lists_keyed_width(d:,s:,port:)
+	for i in 0..<d[0]:
+		if d[cp_lists_node(i)+1]==port and not cp_lists_positive(d:,s:,id:i): return false
+	return true
+
+fn cp_lists_flex(d:Slice[u32],s:Slice[u8],id:u32) -> bool:
+	let b=cp_lists_style(d:,id:,key:CP_LISTS_DISPLAY,unique:false)
+	return b!=CP_LISTS_VIEW and not cp_lists_every_value(d:,s:,b:,rule:CP_LISTS_NONFLEX,local:false)
+
+fn cp_lists_horizontal(d:Slice[u32],s:Slice[u8],id:u32) -> bool:
+	return not cp_lists_has(d:,s:,id:,key:CP_LISTS_FLEX_DIRECTION,rule:CP_LISTS_COLUMN)
+
+fn cp_lists_indefinite(d:Slice[u32],s:Slice[u8],parent,port:u32) -> bool:
+	facets fuel
+	var id=parent
+	while id!=CP_LISTS_VIEW and id!=port:
+		if cp_lists_has(d:,s:,id:,key:CP_LISTS_HEIGHT,rule:CP_LISTS_FIXED): return false
+		if cp_lists_flex(d:,s:,id:) and cp_lists_horizontal(d:,s:,id:): return true
+		id=cp_lists_parent(d:,id:)
+	return false
+
+fn cp_lists_exact_basis(d:Slice[u32],s:Slice[u8],id:u32) -> bool:
+	let outer=cp_lists_parent(d:,id:)
+	if outer==CP_LISTS_VIEW:
+		if d[cp_lists_node(id)+2]!=CP_LISTS_VIEW: return false
+	else if not cp_lists_block(d:,s:,id:outer,flow:true): return false
+	if not cp_lists_block(d:,s:,id:,flow:true): return false
+	var any_height=false
+	for i in cp_lists_first(d:,id:)..<cp_lists_end(d:,id:):
+		let b=cp_lists_binding(d:,id:i)
+		let k=d[b]
+		if k==CP_LISTS_HEIGHT:
+			if not cp_lists_every_value(d:,s:,b:,rule:CP_LISTS_UNITS,local:true): return false
+			if cp_lists_values(d:,b:,local:true).count>0: any_height=true
+		if k==CP_LISTS_MIN_HEIGHT or k==CP_LISTS_MAX_HEIGHT or cp_lists_vertical(k): return false
+		if k==CP_LISTS_BORDER_WIDTH_TOP or k==CP_LISTS_BORDER_WIDTH_BOTTOM or k==CP_LISTS_BORDER_STYLE_TOP or k==CP_LISTS_BORDER_STYLE_BOTTOM: return false
+	return any_height
+
+// The parent domain has already passed exact_basis. Rechecking duplicate
+// heights is equivalent to intersecting the sorted, deduplicated basis set.
+fn cp_lists_height_value(d:Slice[u32],s:Slice[u8],v,parent:u32) -> bool:
+	if cp_lists_units(d:,s:,v:)>=0: return true
+	if d[v]!=2 or d[v+2]==0: return false
+	let text=s.tail(d[v+1]).take(d[v+2])
+	if text[text.len-1]!=37: return false
+	let word=text.take(text.len-1)
+	if not num_is_css_number(word): return false
+	let bp=core_basis_points(word)
+	if bp<0: return false
+	let pct=base_read_decimal(s:word,single:false)
+	if pct.status!=0 or (pct.bits&0x7ff0000000000000)==0x7ff0000000000000: return false
+	let rounded=num_roundtrip_basis_points(f32_to_bits(f64_to_f32(f64_from_bits(pct.bits))))
+	if not rounded.present or rounded.value!=bp: return false
+	for j in cp_lists_first(d:,id:parent)..<cp_lists_end(d:,id:parent):
+		let b=cp_lists_binding(d:,id:j)
+		if d[b]!=CP_LISTS_HEIGHT: continue
+		let values=cp_lists_values(d:,b:,local:true)
+		for i in 0..<values.count:
+			let basis=cp_lists_units(d:,s:,v:values.first+5*i)
+			let product=as_i64(basis)*as_i64(bp)
+			let units=product/10000
+			if product%10000!=0 or units>2147483647: return false
+			if f32_to_f64(f64_to_f32(i64_to_f64(units)))!=i64_to_f64(units): return false
+	return true
+
+fn cp_lists_eager_height(d:Slice[u32],s:Slice[u8],id:u32) -> bool:
+	if d[cp_lists_node(id)]!=0 or not cp_lists_block(d:,s:,id:,flow:true): return false
+	let parent=cp_lists_parent(d:,id:)
+	if parent==CP_LISTS_VIEW or not cp_lists_exact_basis(d:,s:,id:parent): return false
+	for i in cp_lists_first(d:,id:)..<cp_lists_end(d:,id:):
+		let b=cp_lists_binding(d:,id:i)
+		if d[b]==CP_LISTS_HEIGHT:
+			let values=cp_lists_values(d:,b:,local:true)
+			if not values.ok: return false
+			for j in 0..<values.count:
+				let v=values.first+5*j
+				if d[v+3]!=0 or not cp_lists_height_value(d:,s:,v:,parent:): return false
+		if d[b]==CP_LISTS_MIN_HEIGHT or d[b]==CP_LISTS_MAX_HEIGHT:
+			if not cp_lists_every_value(d:,s:,b:,rule:CP_LISTS_UNITS,local:true): return false
+	return true
+
+fn cp_lists_keyword(d:Slice[u32],s:Slice[u8],id,key,rule:u32) -> bool:
+	let b=cp_lists_style(d:,id:,key:,unique:true)
+	if not cp_lists_every_value(d:,s:,b:,rule:,local:false): return false
+	let domain=cp_lists_values(d:,b:,local:false)
+	for i in 0..<domain.count:
+		if d[domain.first+5*i+3]!=0: return false
+	return true
+
+fn cp_lists_strip(d:Slice[u32],s:Slice[u8],port,id:u32) -> bool:
+	facets fuel
+	if d[7]!=0 or not cp_lists_keyword(d:,s:,id:port,key:CP_LISTS_DISPLAY,rule:CP_LISTS_FLEX): return false
+	if cp_lists_style(d:,id:port,key:CP_LISTS_FLEX_DIRECTION,unique:false)!=CP_LISTS_VIEW and not cp_lists_keyword(d:,s:,id:port,key:CP_LISTS_FLEX_DIRECTION,rule:CP_LISTS_ROW): return false
+	var p=cp_lists_parent(d:,id:)
+	while p!=CP_LISTS_VIEW:
+		let b=cp_lists_style(d:,id:p,key:CP_LISTS_HEIGHT,unique:true)
+		if b==CP_LISTS_VIEW: return false
+		let domain=cp_lists_values(d:,b:,local:false)
+		if not domain.ok: return false
+		for i in 0..<domain.count:
+			let v=domain.first+5*i
+			if p!=port and cp_lists_word(d:,s:,v:,t:b"100%"): continue
+			if not cp_lists_allows(d:,s:,v:,rule:CP_LISTS_STRIP): return false
+		if p==port: return true
+		p=cp_lists_parent(d:,id:p)
+	return false

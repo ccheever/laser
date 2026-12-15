@@ -54,7 +54,7 @@ fn gc_tree_float3(edit dst: Slice[f32], at: u32, v: GcPoseMathV3) -> bool:
 pub fn gc_tree_compose(data, local: Slice[u32], root: bool, faults: u64, edit dst: Slice[f32]) -> u32:
 	if data.len<23 or dst.len<23 or (local.len!=0 and local.len<10): return 2
 	var f=gc_tree_frame(data)
-	let charge=as_u32(gc_pose_compositions(count: 0, present: local.len!=0, faults: as_u32(faults)))
+	let charge=gc_pose_compositions(count: 0, present: local.len!=0, faults: as_u32(faults))
 	if local.len!=0: f=gc_tree_child(parent: f, local: gc_tree_pose(local), root:, faults:)
 	let p=gc_pose_math(f.pose)
 	let q=p.q
@@ -72,7 +72,7 @@ pub fn gc_tree_compose(data, local: Slice[u32], root: bool, faults: u64, edit ds
 		let _=gc_tree_float3(edit dst:, at: 14, v: m.y)
 		let _=gc_tree_float3(edit dst:, at: 17, v: m.z)
 		let _=gc_tree_float3(edit dst:, at: 20, v: m.t)
-	return charge
+	return as_u32(charge.count)
 
 @export_abi
 pub fn gc_tree_keep(child, parent: u64, world, above: Slice[u32], edit local: Slice[u32], faults: u64) -> u32:

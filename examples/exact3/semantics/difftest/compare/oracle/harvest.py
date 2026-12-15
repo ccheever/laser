@@ -184,7 +184,7 @@ def batch(build,rounds):
     return r.stdout,dict(plans=rounds,labels=rounds*2,bypasses=list(bypass))
 
 def corpus(build,rounds):
-    (build/'dt_directory.rs').write_text(Path('oracle/directory.rs').read_text())
+    directory=Path('oracle/directory.rs').read_text()
     manifest=(src/'lib.rs').read_text()
     head='use crate::*;\n'
     def block(start,end):
@@ -201,6 +201,11 @@ def corpus(build,rounds):
         branch=' if crate::SKIP.get()==Some(&'+str(i)+') {return '+answer+';}'
         body,n=re.subn(r'\bfn '+name+r'\b[^{]*\{',lambda m:m.group()+branch,body)
         assert n==1
+    branch=' if crate::SKIP.get()==Some(&'+str(len(bypass))+') {return Ok(());}'
+    directory,n=re.subn(r'\bfn walk\b[^{]*\{',lambda m:m.group()+branch,directory)
+    assert n==1
+    bypass['walk']='Ok(())'
+    (build/'dt_directory.rs').write_text(directory)
     (build/'adapted.rs').write_text(head+body)
     pack=Path('oracle/verdict.rs').read_text()
     (build/'main.rs').write_text(Path('oracle/corpus.rs').read_text()+
@@ -216,3 +221,41 @@ def corpus(build,rounds):
         fault=sp.run([build/'corpus_cases','32',str(i)],cwd=build,capture_output=True)
         assert fault.returncode and b'panicked' in fault.stderr, entry
     return r.stdout,dict(programs=rounds,path_orders=rounds,file_jobs=6,bypasses=list(bypass))
+
+def record(build,rounds):
+    import json
+    manifest=(src/'gate.rs').read_text()
+    table=manifest[manifest.index('const PROGRAMS:'):manifest.index('const REFRESH:')]
+    body=manifest[manifest.index('        let cases: Vec<_> = scripts'):manifest.index('        if refresh {')]
+    stock='''
+fn stock(scripts:&[Scripted],prepared:&[Prepared],observations:&[Vec<String>],digest:&str)->Result<String,String>{
+    let prepared=prepared.to_vec();
+    let observations=observations.to_vec();
+'''+body+'    Ok(bytes)\n}\n'
+    inputs=Path('oracle/record.rs').read_text()
+    adapter=Path('oracle/record_adapter.rs').read_text()
+    # Selecting serde_json directly enables preserve_order. Resolve the
+    # identical target features through a small pinned workspace dependency
+    # to avoid rebuilding the entire runner against the second source root.
+    artifacts=sp.check_output(['cargo','build','--offline','--locked','--profile','host-dev',
+                               '--message-format','json','-p','exact-grants','--lib',
+                               '--features','serde_json/raw_value',
+                               '--target-dir',Path(os.environ['CARGO_TARGET_DIR'])/'dt/serde'],
+                              cwd=os.environ['RUST_TREE'])
+    built=[r for r in map(json.loads,artifacts.splitlines()) if r['reason']=='compiler-artifact']
+    libs=[Path(f) for r in built for f in r['filenames'] if f.endswith('.rlib')]
+    serde,=[Path(f) for r in built if r['target']['name']=='serde_json'
+            and set(r['features'])=={'default','raw_value','std'} for f in r['filenames'] if f.endswith('.rlib')]
+    flags=[arg for d in sorted(set(lib.parent for lib in libs)) for arg in ['-L',f'dependency={d}']]
+    adapter=adapter.replace('    let mut text=', '    if std::env::args().nth(2).is_some(){return Ok(String::new())}\n    let mut text=',1)
+    source=inputs+table+stock+adapter
+    (build/'main.rs').write_text(source)
+    sp.run(['rustc','--edition=2021','-O','-Cpanic=abort','-Adead_code',build/'main.rs',*flags,'--extern',f'serde_json={serde}',
+            '-L',build,'-l','static=record','-o',build/'records'],check=True)
+    r=sp.run([build/'records',str(rounds)],cwd=build,capture_output=True)
+    if r.returncode:
+        raise RuntimeError(r.stderr.decode()[-1500:])
+    cases,size=map(int,r.stderr.split())
+    fault=sp.run([build/'records','8','skip'],cwd=build,capture_output=True)
+    assert fault.returncode and b'panicked' in fault.stderr
+    return r.stdout,dict(encodings=rounds,cases=cases,bytes=size,bypasses=['dt_encode'])

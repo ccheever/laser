@@ -1,0 +1,57 @@
+// One caller-owned word is the outstanding effect. Zero starts a turn.
+// Mode 0 runs the engine, 1 opens a URL, 2 resizes. Return 0 only after
+// refreshing the metadata. A stale completion leaves the cursor unchanged.
+@export_abi
+pub fn ai_advance(edit cursor: Slice[u32], mode, completed: u32, modules, window, kept, success: bool) -> i32:
+	if cursor.len!=1 or mode>2: return -1
+	if completed!=cursor[0] or completed>14: return -1
+	var next: u32=0
+	if completed==0:
+		if mode==0: next=1
+		else: next=9
+	if completed==9: next=1
+	if completed==1: next=2
+	if completed==2:
+		if mode==0: next=3
+		if mode==1: next=10
+		if mode==2: next=13
+	if completed==3:
+		next=6
+		if window: next=5
+		if modules: next=4
+	if completed==4:
+		if window: next=5
+		else: next=6
+	if completed==5 or completed==14: next=6
+	if completed==6:
+		if mode==2: next=8
+		else: next=7
+	if completed==7: next=8
+	if completed==10:
+		if kept: next=12
+		else: next=11
+	if completed==11 or completed==12:
+		if success: next=6
+		else: next=8
+	if completed==13:
+		if window: next=14
+		else: next=6
+	cursor[0]=next
+	return as_i32(next)
+
+// Locked metadata words are ready, closed and the wrapping publication
+// sequence. Notify waiters for all three transitions. Only publication
+// can request a wake, and closing detaches the callback before joining.
+@export_abi
+pub fn ai_publish(edit state: Slice[u64], op: u32, appkit, worker: bool) -> i32:
+	if state.len!=3 or op>2: return -1
+	if op==0:
+		state[0]=1
+		return 1
+	if op==1:
+		state[2]=state[2]+%1
+		if state[1]==0: return 3
+		return 1
+	state[1]=1
+	if worker and not appkit: return 13
+	return 5

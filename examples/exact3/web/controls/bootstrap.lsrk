@@ -1,0 +1,52 @@
+@export_abi
+pub fn web_control_bootstrap(bits: u64, startup: u8, edit d: Slice[u8]) -> i64:
+	let h=web_controls_state(bits)
+	let restore=h.input or h.change
+	let early=startup!=0 and restore
+	let unread=h.unread or h.unread_row
+	var p: i64=0
+	if h.unread: let _=web_controls_put(edit d:, edit p:, s: b"const controlObserve=e=>{const n=e.target;if(n._control===1&&!n._reader)controlRepair(n)};r.addEventListener('input',controlObserve,true);")
+	if h.selected:
+		if early: let _=web_controls_put(edit d:, edit p:, s: b"let controlRestored;function controlSnapshot(e){")
+		else: let _=web_controls_put(edit d:, edit p:, s: b"addEventListener('pageshow',e=>{")
+		let _=web_controls_put(edit d:, edit p:, s: b"if(hidden||e")
+		if early: let _=web_controls_put(edit d:, edit p:, s: b"?")
+		let _=web_controls_put(edit d:, edit p:, s: b".persisted||performance.getEntriesByType('navigation')[0]?.type!=='back_forward')return;")
+		if early: let _=web_controls_put(edit d:, edit p:, s: b"if(adoption){controlRestored=new Map();return;}const snapshots=controlRestored;controlRestored=undefined;")
+		if restore: let _=web_controls_order(many: h.many, part: 0, edit d:, edit p:)
+		let _=web_controls_put(edit d:, edit p:, s: b"for(const n of ")
+		let _=web_controls_put(edit d:, edit p:, s: b"r.querySelectorAll('input,select")
+		if h.textarea: let _=web_controls_put(edit d:, edit p:, s: b",textarea")
+		let _=web_controls_put(edit d:, edit p:, s: b"')")
+		let _=web_controls_put(edit d:, edit p:, s: b")if(n._control){")
+		if restore:
+			if unread: let _=web_controls_put(edit d:, edit p:, s: b"if(n._input||n._change){")
+			if h.unbound_text: let _=web_controls_put(edit d:, edit p:, s: b"if(n._control===2&&n.model===undefined)continue;")
+			if early: let _=web_controls_put(edit d:, edit p:, s: b"const p=snapshots?snapshots.get(n):controlRead(n);if(!p)continue;")
+			else: let _=web_controls_put(edit d:, edit p:, s: b"const p=controlRead(n);")
+			let _=web_controls_put(edit d:, edit p:, s: b"if(")
+			if h.checked: let _=web_controls_put(edit d:, edit p:, s: b"(p.checked??p.value)")
+			else: let _=web_controls_put(edit d:, edit p:, s: b"p.value")
+			let _=web_controls_put(edit d:, edit p:, s: b"!==(")
+			if h.select: let _=web_controls_put(edit d:, edit p:, s: b"n.localName==='select'?n.options[n._choices?.get(n.model)??0]?.value:")
+			if h.range: let _=web_controls_put(edit d:, edit p:, s: b"n._painted??")
+			let _=web_controls_put(edit d:, edit p:, s: b"n.model))")
+			let _=web_controls_order(many: h.many, part: 1, edit d:, edit p:)
+			if unread: let _=web_controls_put(edit d:, edit p:, s: b"continue;}")
+		if not restore or unread: let _=web_controls_put(edit d:, edit p:, s: b"controlRepair(n);")
+		let _=web_controls_put(edit d:, edit p:, s: b"}")
+		if restore:
+			let _=web_controls_order(many: h.many, part: 2, edit d:, edit p:)
+			let _=web_controls_put(edit d:, edit p:, s: b"for(const [n,p] of pending){")
+			if h.input: let _=web_controls_put(edit d:, edit p:, s: b"if(n._input)controlRun(n,{type:'input',stopPropagation(){}},n._input,p);")
+			if h.change: let _=web_controls_put(edit d:, edit p:, s: b"if(n._change)controlRun(n,{type:'change',stopPropagation(){}},n._change,p);")
+			let _=web_controls_put(edit d:, edit p:, s: b"}")
+		if early: let _=web_controls_put(edit d:, edit p:, s: b"}addEventListener('pageshow',controlSnapshot);")
+		else: let _=web_controls_put(edit d:, edit p:, s: b"});")
+	if h.change:
+		let _=web_controls_put(edit d:, edit p:, s: b"const controlOffers=")
+		if h.routed: let _=web_controls_put(edit d:, edit p:, s: b"r._controlOffers??=")
+		let _=web_controls_put(edit d:, edit p:, s: b"new Set();addEventListener('pagehide',e=>{if(!hidden&&e.persisted)for(const n of controlOffers){")
+		if h.development: let _=web_controls_put(edit d:, edit p:, s: b"$work.controlFreezeVisits=($work.controlFreezeVisits||0)+1;")
+		let _=web_controls_put(edit d:, edit p:, s: b"controlEnd(n);}});")
+	return web_controls_owned(h:, edit d:, p:)

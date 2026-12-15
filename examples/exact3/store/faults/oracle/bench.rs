@@ -7,7 +7,7 @@ fn measure(k:bool)->(u128,u64){
     for i in 0..20000{
         let n=black_box(2+i%7);
         let v=if k {
-            let len=sf_masks(n,&mut dst).unwrap();
+            let len=sf_masks(n as u64,&mut dst).unwrap();
             dst[..len as usize].to_vec()
         }else{exact_store_faults::masks(n as usize)};
         for &b in black_box(&v){sum=sum.wrapping_mul(31).wrapping_add(b.into());}

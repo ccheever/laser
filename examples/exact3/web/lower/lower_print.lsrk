@@ -1,0 +1,183 @@
+from "number.lsrk" import base_digits, base_display
+from "json.lsrk" import base_quote
+
+fn web_lower_uint(edit dst: Slice[u8], pos: i64, value: u32) -> i64:
+	facets fuel
+	if pos<0: return pos
+	let n=base_digits(bits: as_u64(value), is_signed: false, edit dst: dst.tail_mut(as_u32(pos)))
+	if n<0: return -1
+	return pos+n
+
+// JSON quoting precedes inline script escaping. Move a suffix backwards
+// once so the unread bytes are never overwritten during expansion.
+fn web_lower_quote(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let quoted=base_quote(s:, edit dst:)
+	if quoted<0: return quoted
+	var size=quoted
+	for i in 0..<as_u32(quoted):
+		let ch=dst[i]
+		if ch==60 or (ch==62 and i>=2 and dst[i-1]==45 and dst[i-2]==45): size+=5
+		if ch==226 and i+2<as_u32(quoted) and dst[i+1]==128 and (dst[i+2]==168 or dst[i+2]==169): size+=3
+	if size>as_i64(dst.len): return -1
+	var end=as_u32(size)
+	var i=as_u32(quoted)
+	while i>0:
+		i=i-1
+		let ch=dst[i]
+		if ch==60 or (ch==62 and i>=2 and dst[i-1]==45 and dst[i-2]==45):
+			end=end-6
+			if ch==60:
+				let _=web_lower_put(edit dst:, pos: as_i64(end), s: b"\\u003c")
+			else:
+				let _=web_lower_put(edit dst:, pos: as_i64(end), s: b"\\u003e")
+		else if (ch==168 or ch==169) and i>=2 and dst[i-1]==128 and dst[i-2]==226:
+			end=end-6
+			i=i-2
+			if ch==168:
+				let _=web_lower_put(edit dst:, pos: as_i64(end), s: b"\\u2028")
+			else:
+				let _=web_lower_put(edit dst:, pos: as_i64(end), s: b"\\u2029")
+		else:
+			end=end-1
+			dst[end]=ch
+	return size
+
+fn web_lower_in_set(ids: Slice[u32], id: u32) -> bool:
+	facets fuel
+	for i in 0..<ids.len:
+		if ids[i]==id: return true
+	return false
+
+fn web_lower_operator(edit dst: Slice[u8], p: i64, op: u32) -> i64:
+	facets fuel
+	if op==21: return web_lower_put(edit dst:, pos: p, s: b"===")
+	if op==22: return web_lower_put(edit dst:, pos: p, s: b"!==")
+	let binary=plan_bytecode_js_binary_operator(as_u8(op))
+	if binary==0: return -3
+	if p<0 or p>=as_i64(dst.len): return -1
+	dst[as_u32(p)]=as_u8(binary)
+	if binary<256: return p+1
+	if p+1>=as_i64(dst.len): return -1
+	dst[as_u32(p)+1]=as_u8(binary>>8)
+	return p+2
+
+record WebLowerPrint:
+	index: u32
+	phase: u32
+
+fn web_lower_print_push(edit stack: Arena[WebLowerPrint], index, phase: u32) -> bool:
+	return stack.push(WebLowerPrint(index:, phase:))
+
+fn web_lower_prefix(tag, data: u32, edit dst: Slice[u8], pos: i64) -> i64:
+	facets fuel
+	if tag==9: return web_lower_put(edit dst:, pos:, s: b"$fits(")
+	if tag==10: return web_lower_put(edit dst:, pos:, s: b"$concat(")
+	if tag==12: return web_lower_put(edit dst:, pos:, s: b"[")
+	if tag==7: return pos
+	if tag==4 and data==20: return web_lower_put(edit dst:, pos:, s: b"(-")
+	if tag==4 and data==27: return web_lower_put(edit dst:, pos:, s: b"(!")
+	if tag==5:
+		if data==4: return web_lower_put(edit dst:, pos:, s: b"String(")
+		if data==36: return web_lower_put(edit dst:, pos:, s: b"$slice(")
+		if data==62: return web_lower_put(edit dst:, pos:, s: b"$escapeHtml(")
+		return pos
+	return web_lower_put(edit dst:, pos:, s: b"(")
+
+@export_abi
+pub fn web_lower_js_at(graph: Slice[u64], root: u32, text: Slice[u8], spans, proposed: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if graph.len%8!=0 or root==0 or root>=graph.len/8: return -3
+	var stack: Arena[WebLowerPrint]=arena_new(0)
+	if not web_lower_print_push(edit stack:, index: root, phase: 0): return -1
+	var pos: i64=0
+	while stack.len>0:
+		let item=stack.at(stack.len-1)
+		stack.pop()
+		let index=item.index
+		let step=item.phase
+		let at=index*8
+		let tag=as_u32(graph[at])
+		let data=as_u32(graph[at+1])
+		let a=as_u32(graph[at+2])
+		let b=as_u32(graph[at+3])
+		let c=as_u32(graph[at+4])
+		if tag>16 or a>=index or b>=index or c>=index: return -3
+		if tag==0 or tag==1:
+			var n: i64=0
+			if tag==0:
+				n=base_display(bits: graph[at+5], single: false, json: false, edit dst: dst.tail_mut(as_u32(pos)))
+			else:
+				if data>=spans.len/2: return -3
+				let start=spans[data*2]
+				let count=spans[data*2+1]
+				if start>text.len or count>text.len-start: return -3
+				n=web_lower_quote(s: text.tail(start).take(count), edit dst: dst.tail_mut(as_u32(pos)))
+			if n<0: return n
+			pos+=n
+		else if tag==2:
+			if data==0: pos=web_lower_put(edit dst:, pos:, s: b"false")
+			else: pos=web_lower_put(edit dst:, pos:, s: b"true")
+		else if tag==3 or tag==11:
+			if tag==11: pos=web_lower_put(edit dst:, pos:, s: b"c")
+			else if web_lower_in_set(ids: proposed, id: data): pos=web_lower_put(edit dst:, pos:, s: b"v")
+			else: pos=web_lower_put(edit dst:, pos:, s: b"s")
+			pos=web_lower_uint(edit dst:, pos:, value: data)
+		else if tag==13: pos=web_lower_put(edit dst:, pos:, s: b"p0")
+		else if tag==14: pos=web_lower_put(edit dst:, pos:, s: b"e.target.value")
+		else if tag==15: pos=web_lower_put(edit dst:, pos:, s: b"undefined")
+		else if tag==7 and a==0: pos=web_lower_put(edit dst:, pos:, s: b"null")
+		else if tag==16:
+			if step==0 and b!=0:
+				if not web_lower_print_push(edit stack:, index:, phase: 1): return -1
+				if not web_lower_print_push(edit stack:, index: b, phase: 0): return -1
+			else:
+				if b!=0: pos=web_lower_put(edit dst:, pos:, s: b"&&")
+				if a==0: return -3
+				if not web_lower_print_push(edit stack:, index: a, phase: 0): return -1
+		else:
+			var next: u32=0
+			let neg=tag==4 and (data==16 or data==20)
+			var last=b
+			if b==0: last=a
+			let wrap=neg and last!=0 and graph[last*8]==0 and (graph[last*8+5]>>63)!=0
+			if step==0:
+				pos=web_lower_prefix(tag:, data:, edit dst:, pos:)
+				if wrap and b==0: pos=web_lower_put(edit dst:, pos:, s: b"(")
+				next=a
+			else if step==1 and b!=0:
+				if tag==4: pos=web_lower_operator(edit dst:, p: pos, op: data)
+				else if tag==6: pos=web_lower_put(edit dst:, pos:, s: b"?")
+				else if tag==5 and data==22: pos=web_lower_put(edit dst:, pos:, s: b".includes(")
+				else if tag==5 and data==40: pos=web_lower_put(edit dst:, pos:, s: b".indexOf(")
+				else: pos=web_lower_put(edit dst:, pos:, s: b",")
+				if wrap: pos=web_lower_put(edit dst:, pos:, s: b"(")
+				next=b
+			else if step==2 and c!=0:
+				if tag==6:
+					pos=web_lower_put(edit dst:, pos:, s: b":")
+					if a==c: pos=web_lower_put(edit dst:, pos:, s: b"false)")
+					else if graph[a*8]==4 and graph[a*8+1]==27 and graph[a*8+2]==as_u64(c):
+						pos=web_lower_put(edit dst:, pos:, s: b"true)")
+					else: next=c
+				else:
+					pos=web_lower_put(edit dst:, pos:, s: b",")
+					next=c
+			else if tag==5 and data==2: pos=web_lower_put(edit dst:, pos:, s: b".length")
+			else if tag==5 and data==23: pos=web_lower_put(edit dst:, pos:, s: b".trim()")
+			else if tag==9 or tag==10: pos=web_lower_put(edit dst:, pos:, s: b",67108864)")
+			else if tag==12: pos=web_lower_put(edit dst:, pos:, s: b"]")
+			else if wrap: pos=web_lower_put(edit dst:, pos:, s: b"))")
+			else if tag!=7: pos=web_lower_put(edit dst:, pos:, s: b")")
+			if next!=0:
+				if not web_lower_print_push(edit stack:, index:, phase: step+1): return -1
+				if not web_lower_print_push(edit stack:, index: next, phase: 0): return -1
+		if pos<0: return pos
+	return pos
+
+@export_abi
+pub fn web_lower_js(graph: Slice[u64], text: Slice[u8], spans: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if graph.len<8: return -3
+	var empty: FixedArray[u32,1]=fixed_new()
+	return web_lower_js_at(graph:, root: as_u32(graph[0]), text:, spans:, proposed: empty.as_slice().take(0), edit dst:)

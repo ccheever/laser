@@ -1,0 +1,102 @@
+record P3GeoMeshRequest:
+	cluster: u32
+	last: GMV3
+	slop: f32
+	side: GMV3
+	has_side: bool
+	travel: P3GeoTravel
+	seed: bool
+
+record P3GeoMeshContact:
+	status: u32
+	visits: u32
+	tests: u32
+	patch: P3Patch
+
+fn p3_geo_local(g: P3Geometry, point: GMV3) -> GMV3:
+	return p3_convex_inverse(g:, v: gm_v3_sub(a: point, b: g.centre))
+
+fn p3_geo_mesh_pad(s: Slice[u32], m: P3Mesh, cluster, at: u32, normal: GMV3) -> f64:
+	let lo=p3_mesh_vec(s:, at:)
+	let hi=p3_mesh_vec(s:, at: at+3)
+	let mag=gm_v3_dot(a: p3_mesh_max(a: gm_v3_neg(lo), b: hi), b: p3_geo_abs(normal))
+	let index=m.spans.start+2*cluster
+	let a=f32_to_f64(f32_from_bits(s[index]))
+	let b=f32_to_f64(f32_from_bits(s[index+1]))
+	return b-a+f32_to_f64(gm_max(a: f32_from_bits(0x35000000)*mag, b: 1.0e-5))
+
+fn p3_geo_cross_area(c: P3MeshCrossing, area: P3Box, pad: f64) -> bool:
+	facets fuel
+	return c.live and p3_mesh_meets(state: c, low: area.lo, high: area.hi, pad:)
+
+@export_abi
+fn p3_mesh_contact(frame: P3ConvexFrame, s: Slice[u32], shape: P3ConvexFrame, points: Slice[u32], request: P3GeoMeshRequest, edit poly: Slice[u32], edit buffer: Slice[u32], edit hits: Slice[u32]) -> P3GeoMeshContact:
+	facets fuel
+	let g=p3_geometry(frame)
+	let m=p3_mesh_view(s)
+	let cluster=request.cluster
+	let other=p3_geometry(shape)
+	let origin=p3_mesh_origin(s:, m:, cluster:)
+	let normal=p3_mesh_axis(s:, m:, cluster:)
+	let n=p3_convex_vector(g:, v: normal)
+	let local=p3_geo_local(g:, point: other.centre)
+	var side=request.side
+	if not request.has_side: side=p3_geo_interior(g: other, s: points)
+	let inside=p3_round_distance(p: p3_geo_local(g:, point: side), origin:, n: normal)
+	var result=P3GeoMeshContact(status: 0, visits: 0, tests: 0, patch: p3_convex_empty(gm_v3_zero()))
+	if inside<0.0 and gm_v3_dot(a: request.last, b: n)<=0.0:
+		if not request.has_side: return result
+		let back= -p3_lowest(g: other, s: points, n: gm_v3_neg(n))
+		if back<gm_v3_dot(a: p3_convex_vertex(g:, v: origin), b: n): return result
+	let radius=p3_geo_reach(g: other, s: points, centre: other.centre)
+	let half=gm_v3_splat(radius.total+1.0e-5)
+	let mid=p3_mesh_project(p: local, n: normal, origin:)
+	let query=P3Box(lo: gm_v3_sub(a: mid, b: half), hi: gm_v3_add(a: mid, b: half))
+	let rounded=shape.tag==1
+	let world=p3_convex_core(centre: other.centre, axis: other.y, half: other.half.y)
+	let seg=P3ConvexPair(a: p3_geo_local(g:, point: world.a), b: p3_geo_local(g:, point: world.b))
+	let r=other.radius
+	let c=P3GeoCarrier(g:, m:, cluster:, normal:, n:, r:, seg:)
+	var at=s[m.clusters.start+cluster]
+	let end=s[m.nodes.start+8*at+6]
+	var pad: f64=0.0
+	var left=p3_mesh_crossing(p: seg.a, delta: gm_v3_zero(), origin:, n: normal, r:, slop: request.slop)
+	var right=left
+	if rounded and request.travel.present and m.clusters.count>1 and p3_convex_spans_face(axis: gm_v3_sub(a: seg.b, b: seg.a), normal:):
+		pad=p3_geo_mesh_pad(s:, m:, cluster:, at: m.nodes.start+8*at, normal:)
+		let da=p3_convex_inverse(g:, v: request.travel.a)
+		let db=p3_convex_inverse(g:, v: request.travel.b)
+		left=p3_mesh_crossing(p: seg.a, delta: da, origin:, n: normal, r:, slop: request.slop)
+		right=p3_mesh_crossing(p: seg.b, delta: db, origin:, n: normal, r:, slop: request.slop)
+	var state=p3_geo_round_start(n)
+	var count: u32=0
+	while at<end:
+		let node=m.nodes.start+8*at
+		result.visits=result.visits+1
+		let area=P3Box(lo: p3_mesh_vec(s:, at: node), hi: p3_mesh_vec(s:, at: node+3))
+		let current=p3_mesh_overlaps(a: query, b: area)
+		let first=p3_geo_cross_area(c: left, area:, pad:)
+		let second=p3_geo_cross_area(c: right, area:, pad:)
+		if not current and not first and not second:
+			at=s[node+6]
+			continue
+		at=at+1
+		let i=s[node+7]
+		if i==0xffffffff: continue
+		result.tests=result.tests+1
+		if rounded:
+			if first: left=p3_mesh_visit(s:, m:, tri: i, normal:, state: left)
+			if second: right=p3_mesh_visit(s:, m:, tri: i, normal:, state: right)
+			if current: state=p3_geo_span_step(c:, s:, tri: i, initial: state, seed: request.seed)
+		else:
+			count=p3_geo_poly_step(c:, s:, i:, other:, points:, used: count, edit poly:, edit buffer:, edit hits:)
+			if count==0xffffffff:
+				result.status=8
+				return result
+	if rounded:
+		state=p3_geo_extend(c:, s:, initial: state, crossing: left, right: false)
+		state=p3_geo_extend(c:, s:, initial: state, crossing: right, right: true)
+		result.patch=p3_geo_finish(c:, state:)
+	else:
+		result.patch=p3_reduce_count(n:, edit rows: hits, size: count)
+	return result

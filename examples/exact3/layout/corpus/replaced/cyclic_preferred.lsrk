@@ -1,0 +1,56 @@
+// cyclic_preferred.rs, preferred. Fastest axis last.
+@export_abi
+pub fn lc_replaced_preferred(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=24 or row.len<3: return false
+	row[0]=as_i32((index/6))
+	row[1]=as_i32((index/2)%3)
+	row[2]=as_i32(index%2)
+	return true
+
+fn lcr_preferred(edit w: Slice[i32], index: u32) -> u32:
+	facets fuel
+	var p: FixedArray[i32,3]=fixed_new()
+	if not lc_replaced_preferred(index:, edit row: p.as_mut_slice()): return 0
+	var width: i32=117
+	var x: i32=7
+	var y: i32=1
+	var pad: i32=17
+	var minimum: i32=0
+	if p[0]==1:
+		width=407
+		x=89
+		y=2
+		pad=13
+	if p[0]==2:
+		width=889
+		x=107
+		y=3
+		pad=11
+		minimum=47
+	if p[0]==3:
+		width=3329
+		x=29
+		pad=23
+		minimum=91
+	let leaf=lcr_svg(edit w:, width: -1, height: -1)
+	let _=lcg_put(edit w:, id: leaf, key: 0, t: 2, a: 0)
+	if p[1]==0:
+		let _=lcg_put(edit w:, id: leaf, key: 5, t: 0, a: 0)
+	if p[1]==1:
+		let _=lcg_put(edit w:, id: leaf, key: 5, t: 3, a: 41)
+	if p[1]==2:
+		let _=lcg_put(edit w:, id: leaf, key: 5, t: 3, a: 100)
+	let _=lcg_put(edit w:, id: leaf, key: 7, t: 1, a: minimum)
+	let _=lcg_put(edit w:, id: leaf, key: 15, t: 1, a: pad)
+	let _=lcg_put(edit w:, id: leaf, key: 17, t: 1, a: pad)
+	let _=lcg_put(edit w:, id: leaf, key: 18, t: 1, a: 5)
+	let _=lcg_put(edit w:, id: leaf, key: 4, t: p[2], a: 0)
+	let _=lcg_prop(edit w:, id: leaf, key: 58, t: 0, a: x, b: y)
+	let wrapper=lcg_node(edit w:)
+	let _=lcg_put(edit w:, id: wrapper, key: 1, t: 2, a: 0)
+	let _=lcg_attach(edit w:, parent: wrapper, child: leaf)
+	let root=lcg_node(edit w:)
+	let _=lcg_put(edit w:, id: root, key: 5, t: 1, a: width)
+	let _=lcg_put(edit w:, id: root, key: 1, t: 1, a: 0)
+	let _=lcg_attach(edit w:, parent: root, child: wrapper)
+	return root
