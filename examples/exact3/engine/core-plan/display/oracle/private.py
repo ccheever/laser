@@ -123,3 +123,29 @@ def cases():
         row=[1,id,49,1,1,0,0,1,1,0]
         yield case(56,[1<<29,1<<29,0,2,0,0,1,1,2]+root+leaf[:8]+[1]+row,2-int(proof),words=[int(proof),0][:2-int(proof)])
     yield case(14,[1,1,2,1,0,0,0,0,NONE,2,0,0,0,NONE,0,1,1,1,1,1,0,1,0,0,10],0)
+    yield case(59,[1,9,1,1,1],7,b'ab',dst=b'style.b')
+    yield case(59,[0,9,1,1,1],6,b'ab',dst=b'prop.a')
+    yield case(59,[0,9,0,1,0],14,b'b',dst=b'prop.unknown-9')
+    yield case(60,[2,3,4,2],1)
+    yield case(60,[0,3,4,2],0)
+    yield case(61,[2,2],0)
+    yield case(61,[19,2],1)
+    yield case(52,[0,NONE,0,0,0,1,1,1,1,0,0,0,0,2],3,words=[0])
+    # Bottom is declared first. An invalid top short-circuits its callback.
+    insets=[0,0,0,0,3,1,23,1,1,0,0,8,2,1,26,1,0,0,8,8,2,1,24,1,0,0,8,8,2]
+    yield case(51,insets,5,b'relative')
+    yield case(51,insets[:-1]+[0],0,b'relative')
+    yield case(51,insets[:-1]+[1],4,b'relative')
+    yield case(20,[256]+[0]*7)
+    yield case(20,[0]*5)
+    yield case(20,[0]*9)
+    # Non-shared grid guards reject a second caller even when it duplicates
+    # the first. Payload guards can follow the identical diamond.
+    shared=[1,1,2,2,0,0,0,0,NONE,0,0,0,0,NONE,2,1,0,1,1,1,0,1,1,1,0,1]
+    yield case(12,shared+[0,1,0],0)
+    yield case(14,shared+[0,0,10],1)
+    height=[1,1,1,1,0,0,0,1]
+    yield case(52,[0,NONE,0,0,0,2]+height*2,0,words=[1])
+    yield case(52,[0,NONE,0,0,0,1,1,1,0,1,0,0,0,1],0,words=[1])
+    for keyword,token,ok in [(b'block',0,1),(b'block',1,0),(b'grid',0,0)]:
+        yield case(52,[0,NONE,0,0,0,2,1,31,1,1,token,0,len(keyword),2]+height,ok,keyword,words=[1+ok])

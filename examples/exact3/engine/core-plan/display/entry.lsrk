@@ -33,4 +33,7 @@ pub fn cp_display_query(op: u32, a: Slice[u32], text: Slice[u8], edit work: Slic
 	if op==56: return cp_positioned_gaps(a:, text:, edit w: work)
 	if op==57: return cp_display_caption_request(a)
 	if op==58: return cp_display_request_percent(a)
+	if op==59: return cp_display_binding_name(a:, text:, edit dst:)
+	if op==60: return cp_display_children(a)
+	if op==61 and a.len==2: return cp_display_flag(a[0]!=2 or a[1]==1)
 	return CP_DISPLAY_NONE
