@@ -1,0 +1,4 @@
+file	line	was	became	reason
+themes/astryx.lsrk	35	false	true	The literal width contains no dash. Splitting it at dashes emits exactly one segment with the same bytes and digit guard.
+themes/tailwind.lsrk	14	false	true	The accepted step is a nonempty string of digits. Splitting it at dashes emits exactly one identical segment.
+themes/tailwind.lsrk	34	false	true	The literal base contains no dash. Both paths append it as one identical segment.
