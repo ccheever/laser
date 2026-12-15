@@ -31,16 +31,59 @@ holds OS handles and invokes foreign callbacks. No global mutable state.
 | replay::Reached, PendingCalls, CheckpointEdit, Entry, Recorded, compare | reached, pending_calls, edit, entry, recorded, compare | Journal owns logical capabilities, calls and accepted edits. Secure input stores a marker only. |
 | Ios::record_event, reached, play | event, reached, play | K binds replies by ticket and request and checks ordered outcomes before adoption. |
 | WakeSeed, IdleProbe, Carrier::probe and idle, CheckpointSeed, CheckpointProbe, checkpoint_probe, Entry::journaled_build | test fixtures | Test driver owns counters, seed injection and notifications. |
-| main, borrowed_launch_refusal_and_release_preserve_foreign_apps | leases_command, borrowed-device fixture | Apple tool owns the command. The test driver exercises a real simulator. |
+| main, borrowed_launch_refusal_and_release_preserve_foreign_apps | main, lease_json, borrowed-device fixture | K owns the command and JSON publication. The test driver exercises a real simulator. |
+
+## Current ownership
+
+Seven source files have working K counterparts for part of their behavior.
+The table above describes the intended interface. The actual exported names
+and controllers are in the linked [coverage rows](coverage.csv). The device
+fixture remains platform code. Keep the Rust backend for production.
+
+* The driver lends disjoint initialized storage for one call. Prefix sizes,
+  resource flags, progress, request numbers and cursors returned by K are
+  private. Repeat a storage request with the old prefix intact. Publish only
+  a successful result. Discard unpublished work on trap and treat the charge
+  as unknown. Effects completed before the trap may already be visible.
+* K controls the launch and reinstall steps. Run a requested operation once
+  and return its completion before the next step. The driver holds process,
+  filesystem, simulator and socket handles. Rust still owns the Ios object,
+  background work, simctl inventory decode, claim persistence, listener
+  operations, callbacks and parts of the retry and cleanup paths.
+* K orders the PID, ticket and input sets, processes ownership objects,
+  selects device candidates, frames socket reads, checks response envelopes
+  and advances replay cursors. Rust supplies typed payloads and retains the
+  journal, channel, legacy formats and diagnostic fallbacks.
+* K stages plan bytes in a private arena and checks structure before
+  publication. Rust calls the contract compiler and supplies typed edits,
+  source observations and the active publication. K decides selected
+  preconditions and candidate transitions. Rust holds the live resources.
+* The leases driver supplies directory entries, paths, files, allocation,
+  OS error text and process I/O. K determines traversal and serializes the
+  array in observed order. Tests cover bounded JSON and short paths.
 
 ## Checks
 
-Run `./check.sh` with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, K_PIN,
-EXACT3_PIN, RUST_TREE and CARGO_TARGET_DIR set. The named baseline for
-`./check.sh bench` is pool idle expiry. Alternate optimized Rust and K
-over the same timestamps, compare output checksums, report raw elapsed
-nanoseconds and process peak RSS. No performance gate.
+From this directory use the port environment, including LASER,
+LASER_LEAN_CHECK, LASER_CACHE_DIR, K_PIN, EXACT3_PIN, RUST_TREE,
+RUSTUP_TOOLCHAIN and CARGO_TARGET_DIR. Point TMPDIR into scratch.
+Use the locked, populated offline Cargo cache, Python 3, Node and git.
+Integration also needs the Apple build tools and iOS simulator SDK.
+Run sequentially. Each invocation shares the ios-check target directory.
 
-The first slice isolates Pool::expired. Oracle scaffolding is 18 Rust
-lines plus the benchmark and driver. K owns expiry. All other behavior
-still runs in Rust.
+* `./check.sh` rebuilds K, checks vendored inputs against the checkout,
+  regenerates and compares vectors in a private copy of Exact3, runs
+  native, sanitizer, Pilot and Wasm checks, faults and a mixed Cargo overlay.
+  See [evidence](evidence.json) for commands, counts and integration limits.
+  The registry module and combined library are checked at the start of the
+  integration phase. No rung 3 claim follows from a partial overlay.
+* `./check.sh k-only` builds from the Laser tree without Rust source.
+* `./check.sh bench` measures one million idle expiry decisions per sample,
+  alternates optimized K and Rust, compares checksums and records elapsed
+  nanoseconds and peak RSS in [bench.json](bench.json).
+
+The local implementation has 1,062 K lines. Excluded scaffolding comprises
+1,226 adapter lines, 1,101 Python, JavaScript and Rust driver and harness
+lines directly under oracle, 580 K test lines and 5 shell lines. Vectors,
+generated bindings and vendored code are separate. See [research](research.md)
+for the oracle boundary, sampled faults, failures and pending dependencies.
