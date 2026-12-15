@@ -88,3 +88,7 @@ if i==3: return style_write(edit dst:, p: 0, s: b"config") => if false: return s
 if i==4: return style_write(edit dst:, p: 0, s: b"config.toml") => if true: return style_write(edit dst:, p: 0, s: b"config.toml")
 if i==0: return style_write(edit dst:, p: 0, s: b"cargo") => if false: return style_write(edit dst:, p: 0, s: b"cargo")
 if n==12: return 4 => if n!=12: return 4
+if stopped: return STYLE_BAD => if true: return STYLE_BAD
+if stopped: return 4 => if true: return 4
+if x>=4294967295.0: return STYLE_BAD => if false: return STYLE_BAD
+if end<at or end>names.len: return STYLE_BAD => if end<=at or end>names.len: return STYLE_BAD

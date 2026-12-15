@@ -326,3 +326,10 @@ pub fn test_ec_build_edges() -> bool:
 	if ec_command(i: 10, drawing: false, edit dst: d.as_mut_slice())!=4: return false
 	if ec_command(i: 12, drawing: true, edit dst: d.as_mut_slice())!=4: return false
 	return ec_command(i: 13, drawing: true, edit dst: d.as_mut_slice())==0
+
+pub fn test_ec_live_worker() -> bool:
+	if ec_queue(slots: 7, stopped: false, retire: false, op: 1)!=7: return false
+	if ec_worker(event: 1, stopped: false, error: false)!=1: return false
+	if ec_pixel(side: 4294967296.0, scale: 1.0)!=STYLE_BAD: return false
+	var e: FixedArray[u32, 1]=fixed_new()
+	return ec_roster(names: b"", ends: e.as_slice(), surface: b"")==0
