@@ -1,6 +1,26 @@
 {
-  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "laser": "af0e038d40604495d1dd9d5f1d0fccee0baa4487",
+  "rust": {
+    "revision": null,
+    "declared": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "sha256": {
+      "text/balance/src/lib.rs": "d2d8cb8407d08aa8b624aa4f91024623fcf277ec28a65508c1e1efe43c42a9dd"
+    }
+  },
+  "laser": {
+    "declared": null,
+    "sha256": "26feabfe48664929dcfe5179ae9b55615b62fefbaa6dedf46486aae19b409170",
+    "lean_sha256": "7f8776d19d37df5f192080736deca61228501989e6ec47b3d5a6700db308fb33"
+  },
+  "rustc": [
+    "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "binary: rustc",
+    "commit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf",
+    "commit-date: 2026-11-25",
+    "host: aarch64-apple-darwin",
+    "release: 1.100.1",
+    "LLVM version: 23.1.5"
+  ],
+  "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rungs": {
     "1": {
@@ -11,12 +31,12 @@
       ],
       "production": {
         "native64": {
-          "approved": 21,
-          "residual": 50
+          "approved": 30,
+          "residual": 52
         },
         "wasm32": {
-          "approved": 21,
-          "residual": 50
+          "approved": 30,
+          "residual": 52
         }
       }
     },
@@ -39,18 +59,19 @@
         "pilot"
       ],
       "wasm": 2,
-      "vectors": "46 search traces including all 3 test functions, 40 seeded jobs and empty greedy",
+      "vectors": "46 search traces",
       "sha256": "2a15746ce2983a98b3f9e15176b6e19bcb3a75d95c69699a7e353f91be8a6b2e",
-      "mutations": 18,
+      "mutations": 29,
       "differential": [
         "50 fit checks passed",
-        "73 selections, 555 poll schedules, 254808 polls, invalid and capacity retry passed"
+        "74 selections and 2 wide skips, 555 poll schedules, 254808 polls, invalid and capacity retry passed"
       ]
     },
     "3": {
       "commands": [
         "cargo test --offline --locked --release -p exact-text-balance --lib",
-        "cargo test --offline --locked --release -p exact-layout-block --test end_to_end_reuse_and_receipts"
+        "cargo test --offline --locked --release -p exact-layout-block --test end_to_end_reuse_and_receipts",
+        "cargo test --offline --locked --release -p exact-text-balance --test audit"
       ],
       "results": [
         {
@@ -60,8 +81,13 @@
         {
           "passed": 3,
           "ignored": 2
+        },
+        {
+          "passed": 3,
+          "ignored": 0
         }
-      ]
+      ],
+      "not_run": []
     }
   }
 }

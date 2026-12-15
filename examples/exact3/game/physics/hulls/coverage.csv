@@ -1,0 +1,4 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/physics/hulls/src/hulls.rs,322,src,partial,2,hulls.lsrk,Prism dimension validation only
+game/physics/hulls/src/lib.rs,5,src,untouched,0,,Interface only
+game/physics/hulls/tests/world_sources.rs,327,test,untouched,0,,Interface only

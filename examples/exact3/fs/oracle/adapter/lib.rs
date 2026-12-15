@@ -1,4 +1,4 @@
-//! Test bridge for Linux. Only declarations are extracted from Exact3.
+//! Test bridge for Linux. Only the pinned public value layouts are shared.
 //! The executable links no exact-fs rlib from Cargo.
 #![allow(dead_code)]
 use exact_grants::{Grant, GrantSet};
@@ -12,7 +12,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 include!(env!("K_BINDINGS"));
-include!(env!("FS_DECLS"));
+include!("types.rs");
 mod grants;
 mod host;
 mod native;
@@ -51,15 +51,11 @@ fn code(e: &io::Error) -> u32 {
 }
 fn error(n: u32, msg: impl Into<String>) -> FsError {
     let m = msg.into();
-    match n {
+    let view = efs_failure_view(n, 0, m.len() as u32).unwrap();
+    let payload = view as u32;
+    match view >> 32 {
         1 => FsError::Denied {
-            capability: "fs.read",
-        },
-        10 => FsError::Denied {
-            capability: "fs.write",
-        },
-        11 => FsError::Denied {
-            capability: "sqlite.open",
+            capability: grants::CAPABILITIES[payload as usize],
         },
         2 => FsError::NotFound(m),
         3 => FsError::IsDirectory(m),
@@ -68,7 +64,7 @@ fn error(n: u32, msg: impl Into<String>) -> FsError {
         6 => FsError::OutsideRoot(m),
         7 => FsError::Unavailable(m),
         8 => FsError::InvalidArgument(m),
-        12 => FsError::Io(RESULT_LIMIT.into()),
+        9 if payload == u32::MAX => FsError::Io(RESULT_LIMIT.into()),
         _ => FsError::Io(m),
     }
 }
@@ -88,11 +84,13 @@ impl FsError {
     }
     pub fn message(&self) -> Option<&str> {
         use FsError::*;
-        match self {
-            Denied { .. } => None,
+        let msg = match self {
+            Denied { .. } => "",
             NotFound(m) | IsDirectory(m) | PermissionDenied(m) | Locked(m) | OutsideRoot(m)
-            | Unavailable(m) | InvalidArgument(m) | Io(m) => Some(m),
-        }
+            | Unavailable(m) | InvalidArgument(m) | Io(m) => m.as_str(),
+        };
+        let n = efs_detail(matches!(self, Denied { .. }), msg.len() as u32).unwrap();
+        msg.get(..n as usize)
     }
 }
 impl std::fmt::Display for FsError {
@@ -184,7 +182,7 @@ pub fn normalize(s: &str) -> Answer<PathBuf> {
     let mut dst = vec![0; s.len()];
     let r = efs_normalize(s.as_bytes(), &mut dst).unwrap();
     if r >> 32 != 0 {
-        return Err(error((r >> 32) as u32, s));
+        return Err(path_error((r >> 32) as u32, s));
     }
     dst.truncate(r as usize);
     Ok(String::from_utf8(dst).unwrap().into())
@@ -195,13 +193,10 @@ pub fn is_known_folder(s: &str) -> bool {
 
 impl DocumentError {
     pub fn new(kind: DocumentErrorKind) -> Self {
-        Self { kind }
+        Self::at(efs_doc_kind(kind as u32).unwrap())
     }
-}
-impl From<io::Error> for DocumentError {
-    fn from(e: io::Error) -> Self {
+    fn at(n: u32) -> Self {
         use DocumentErrorKind::*;
-        let n = efs_document_error(code(&e), e.to_string().as_bytes()).unwrap();
         Self {
             kind: [
                 NotFound,
@@ -218,6 +213,11 @@ impl From<io::Error> for DocumentError {
         }
     }
 }
+impl From<io::Error> for DocumentError {
+    fn from(e: io::Error) -> Self {
+        Self::at(efs_document_error(code(&e), e.to_string().as_bytes()).unwrap())
+    }
+}
 fn guest(n: u32, path: &str) -> FsError {
     let mut buf = vec![0; path.len() + 64];
     let len = efs_guest(n, path.as_bytes(), &mut buf).unwrap();
@@ -232,10 +232,9 @@ pub type Documents =
     dyn Fn(&str, DocumentAccess) -> Result<DocumentLease, DocumentError> + Send + Sync;
 #[derive(Clone)]
 pub struct DocumentLease {
-    tag: u32,
+    layout: [u32; 4],
     dir: Option<Arc<File>>,
-    relative: String,
-    name: String,
+    storage: Arc<[u8]>,
     _guard: DocumentGuard,
 }
 impl DocumentLease {
@@ -246,14 +245,23 @@ impl DocumentLease {
         name: String,
         guard: DocumentGuard,
     ) -> Result<Self, DocumentError> {
-        if !efs_lease(tag, relative.as_bytes(), name.as_bytes()).unwrap() {
+        let mut layout = [0; 4];
+        let mut storage = vec![0; relative.len() + name.len()];
+        if !efs_lease_store(
+            tag,
+            relative.as_bytes(),
+            name.as_bytes(),
+            &mut layout,
+            &mut storage,
+        )
+        .unwrap()
+        {
             return Err(DocumentError::new(DocumentErrorKind::InvalidPath));
         }
         Ok(Self {
-            tag,
+            layout,
             dir,
-            relative,
-            name,
+            storage: storage.into(),
             _guard: guard,
         })
     }
@@ -358,6 +366,42 @@ pub fn copy_document(
 ) -> Answer<FsResult> {
     run_with_documents(g, d, docs, FsOp::CopyFile, p, Some(to), None)
 }
+fn path_error(status: u32, s: &str) -> FsError {
+    let mut dst = vec![0; s.len() + 96];
+    let n = efs_path_error(status, s.as_bytes(), &mut dst).unwrap();
+    dst.truncate(n as usize);
+    error(
+        if status == 12 { 8 } else { status },
+        String::from_utf8(dst).unwrap(),
+    )
+}
+thread_local! {
+    static LOAN: std::cell::RefCell<Vec<u64>> = std::cell::RefCell::new(vec![0]);
+}
+struct Restore;
+impl Drop for Restore {
+    fn drop(&mut self) {
+        LOAN.with(|loan| {
+            let mut s = loan.borrow_mut();
+            efs_budget(&mut s, 2, 0).unwrap();
+            s.pop();
+        })
+    }
+}
+fn enter(limit: usize) -> Answer<Restore> {
+    LOAN.with(|loan| {
+        let mut s = loan.borrow_mut();
+        s.push(0);
+        if efs_budget(&mut s, 1, limit as u64).unwrap() == u64::MAX {
+            s.pop();
+            return Err(path_error(12, ""));
+        }
+        Ok(Restore)
+    })
+}
+fn budget() -> u64 {
+    LOAN.with(|loan| efs_budget(&mut loan.borrow_mut(), 0, 0).unwrap())
+}
 pub fn run_with_context(
     ctx: &FsContext,
     op: FsOp,
@@ -365,22 +409,29 @@ pub fn run_with_context(
     to: Option<&str>,
     data: Option<&[u8]>,
 ) -> Answer<FsResult> {
+    let _restore = enter(ctx.limits.bytes)?;
     let r = dispatch(ctx, op, p, to, data, false)?;
-    let size = match &r {
-        FsResult::Stat(st) => efs_stat_size(
-            st.size,
-            st.modified_ms,
-            st.mode,
-            st.is_file,
-            st.is_directory,
-            st.is_symlink,
-        )
-        .unwrap(),
-        FsResult::Text(s) => efs_quote_size(s.as_bytes()).unwrap(),
-        _ => 0, // byte and name budgets checked incrementally
+    let (tag, size) = match &r {
+        FsResult::Stat(st) => (
+            4,
+            efs_stat_size(
+                st.size,
+                st.modified_ms,
+                st.mode,
+                st.is_file,
+                st.is_directory,
+                st.is_symlink,
+            )
+            .unwrap(),
+        ),
+        FsResult::Text(s) => (2, efs_quote_size(s.as_bytes()).unwrap()),
+        FsResult::Bytes(b) => (1, b.len() as u64),
+        FsResult::Names(_) => (3, 0),
+        FsResult::Done => (0, 0),
     };
-    if size > ctx.limits.bytes as u64 {
-        return Err(error(12, ""));
+    let status = efs_finish(tag, size, budget()).unwrap();
+    if status != 0 {
+        return Err(error(status, ""));
     }
     Ok(r)
 }
@@ -392,15 +443,17 @@ fn dispatch(
     data: Option<&[u8]>,
     direct: bool,
 ) -> Answer<FsResult> {
-    let limit = ctx.limits.bytes as u64;
+    let limit = budget();
+    let route = efs_route(
+        op as u32,
+        efs_namespace(p.as_bytes()).unwrap(),
+        to.map_or(0, |d| efs_namespace(d.as_bytes()).unwrap()),
+        direct,
+    )
+    .unwrap();
     let normalized;
     let destination;
-    let (p, to) = if !direct
-        && op != FsOp::Unlock
-        && (16..=RESULT_BYTES as u64).contains(&limit)
-        && efs_namespace(p.as_bytes()).unwrap() == 0
-        && to.is_none_or(|d| efs_namespace(d.as_bytes()).unwrap() == 0)
-    {
+    let (p, to) = if route == 6 {
         normalized = normalize(p)?;
         destination = to.map(normalize).transpose()?;
         (
@@ -426,10 +479,27 @@ fn dispatch(
         return Err(guest(status - 100, p));
     }
     if status != 0 {
-        return Err(error(status, p));
+        let target = to.unwrap_or("");
+        let mut dst = vec![0; 128 + p.len() + target.len()];
+        let n = efs_dispatch_error(
+            route,
+            status,
+            op as u32,
+            ctx.flags(),
+            p.as_bytes(),
+            target.as_bytes(),
+            to.is_some(),
+            &mut dst,
+        )
+        .unwrap();
+        dst.truncate(n as usize);
+        return Err(error(status, String::from_utf8(dst).unwrap()));
     }
     let data = data.unwrap_or_default();
-    if op == FsOp::Unlock && efs_namespace(p.as_bytes()).unwrap() != 2 {
+    if route == 1 {
+        return ctx.roots.unwrap().create_known(ctx, op, p, to, data);
+    }
+    if route == 4 {
         return ctx
             .locks
             .ok_or_else(|| error(7, p))?
@@ -438,28 +508,26 @@ fn dispatch(
             .map_err(FsError::failed);
     }
     let dest = to.map(|t| parent(ctx, t, false, 2)).transpose()?;
-    if efs_namespace(p.as_bytes()).unwrap() == 2 {
-        let mode = if op.required().1 && dest.is_none() {
+    if route == 2 {
+        let n = efs_doc_platform(op as u32, true, p.as_bytes(), &mut []).unwrap();
+        debug_assert_eq!(n, 0);
+        let mode = if efs_provider(op as u32, dest.is_some()).unwrap() == 2 {
             DocumentAccess::Write
         } else {
             DocumentAccess::Read
         };
         let lease = ctx.documents.unwrap()(p, mode).map_err(|e| guest(e.kind as u32, p))?;
-        let action = efs_document(
+        let action = efs_lease_request(
             op as u32,
-            lease.tag,
             p.as_bytes(),
-            lease.relative.as_bytes(),
-            lease.name.as_bytes(),
+            &lease.layout,
+            &lease.storage,
+            limit,
         )
         .unwrap();
+        let relative = std::str::from_utf8(&lease.storage[..lease.layout[1] as usize]).unwrap();
         match action {
-            20 => {
-                if efs_name_budget(0, limit, lease.relative.as_bytes()).unwrap() == u64::MAX {
-                    return Err(guest(8, p));
-                }
-                return Ok(FsResult::Names(vec![lease.relative.clone()]));
-            }
+            20 => return Ok(FsResult::Names(vec![relative.to_owned()])),
             21 => {
                 return Ok(FsResult::Stat(Stat {
                     is_directory: true,
@@ -474,39 +542,55 @@ fn dispatch(
             _ => return Err(guest(action - 100, p)),
         }
         let root = lease.dir.as_ref().unwrap();
-        let source = walk_mode(
-            root.try_clone()?,
-            &lease.relative,
-            0,
-            op == FsOp::Mkdir,
-            0o777,
-        )
-        .map_err(|e| guest(DocumentError::from(e).kind as u32, p))?;
+        let source = walk_mode(root.try_clone()?, relative, 0, op == FsOp::Mkdir, 0o777)
+            .map_err(|e| guest(DocumentError::from(e).kind as u32, p))?;
         if action == 22 {
             use std::os::unix::ffi::OsStrExt;
-            let locate = || -> io::Result<_> {
-                let m = if source.1.is_empty() {
-                    source.0.metadata()?
-                } else {
-                    std::fs::symlink_metadata(source.entry())?
-                };
-                if m.is_symlink() {
-                    return Err(io::Error::from_raw_os_error(libc::ELOOP));
+            let mut here = PathBuf::new();
+            let mut held = None;
+            let mut current = None;
+            let mut event = 0;
+            loop {
+                let step: io::Result<u32> = (|| {
+                    match event {
+                        0 => {}
+                        1 => {
+                            return Ok(kind(&if source.1.is_empty() {
+                                source.0.metadata()?
+                            } else {
+                                std::fs::symlink_metadata(source.entry())?
+                            }))
+                        }
+                        2 => {
+                            here =
+                                std::fs::read_link(format!("/proc/self/fd/{}", root.as_raw_fd()))?
+                        }
+                        3 => held = Some(root.metadata()?),
+                        4 => current = Some(here.metadata()?),
+                        _ => unreachable!(),
+                    }
+                    Ok(0)
+                })();
+                let k = step.map_err(|e| guest(DocumentError::from(e).kind as u32, p))?;
+                event = efs_locate_next(event, k, 0).unwrap();
+                if event >= 100 {
+                    return Err(guest(event - 100, p));
                 }
-                let path = std::fs::read_link(format!("/proc/self/fd/{}", root.as_raw_fd()))?;
-                Ok((root.metadata()?, path.metadata()?, path))
-            };
-            let (held, now, path) =
-                locate().map_err(|e| guest(DocumentError::from(e).kind as u32, p))?;
-            let base = path.as_os_str().as_bytes();
-            let mut out = vec![0; base.len() + 1 + lease.relative.len()];
+                if event == 5 {
+                    break;
+                }
+            }
+            let now = current.unwrap();
+            let held = held.unwrap();
+            let base = here.as_os_str().as_bytes();
+            let mut out = vec![0; base.len() + 1 + relative.len()];
             let n = efs_located(
                 now.dev(),
                 now.ino(),
                 held.dev(),
                 held.ino(),
                 base,
-                lease.relative.as_bytes(),
+                relative.as_bytes(),
                 &mut out,
             )
             .unwrap();
@@ -520,24 +604,20 @@ fn dispatch(
             return Ok(FsResult::Text(String::from_utf8(out).unwrap()));
         }
         let result = execute(ctx, op as u32, &source, dest.as_ref(), data, p, true);
-        if dest.is_some() {
-            return result;
-        }
         return result.map_err(|e| {
-            if e.message()
-                .is_some_and(|s| s.starts_with("document ") || s == RESULT_LIMIT)
-            {
-                return e;
+            let status = match e {
+                FsError::NotFound(_) => 2,
+                FsError::IsDirectory(_) => 3,
+                FsError::PermissionDenied(_) => 4,
+                _ => 9,
+            };
+            let n = efs_doc_failure(status, e.message().unwrap_or("").as_bytes(), dest.is_some())
+                .unwrap();
+            if n == u32::MAX {
+                e
+            } else {
+                guest(n, p)
             }
-            guest(
-                match e {
-                    FsError::NotFound(_) => 0,
-                    FsError::IsDirectory(_) => 4,
-                    FsError::PermissionDenied(_) => 1,
-                    _ => 9,
-                },
-                p,
-            )
         });
     }
     let source = parent(

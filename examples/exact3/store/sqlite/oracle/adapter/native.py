@@ -1,6 +1,6 @@
 # Only replace production paths in the scratch workspace. Tests include
 # private helpers, so keep their signatures and the connection fields.
-native=(root/'rust/store/sqlite/src/native.rs').read_text()
+native=(rust/'store/sqlite/src/native.rs').read_text()
 def replace(start, end, text):
     global native
     i=native.index(start)
@@ -134,5 +134,5 @@ body('fn sqlite_refusal(','''    let code=error.sqlite_error().map_or(0,|e|e.ext
         _=>Refusal::CannotRecover(error.to_string())
     }''')
 native=native.replace('Refusal::Full => Refusal::HostFailure(', 'Refusal::Full if sq_k::sq_published(6).unwrap()==7 => Refusal::HostFailure(')
-assert native.split('// The file host')[1]==(root/'rust/store/sqlite/src/native.rs').read_text().split('// The file host')[1]
+assert native.split('// The file host')[1]==(rust/'store/sqlite/src/native.rs').read_text().split('// The file host')[1]
 (src/'native.rs').write_text(native)

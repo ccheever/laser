@@ -50,9 +50,25 @@ json	1844674407370955161 and x>5	1844674407370955161 and x>4	policy
 origin	c=as_u8(a*16+b)	c=as_u8(b*16+a)	origin
 origin	c=v-96	c=v-95	origin
 json	doc.line+=1	doc.line+=2	policy
-origin	point<160	point<128	origin
+origin	point<160	point<300	origin
 origin	not grant and o.scheme!=0	grant and o.scheme!=0	origin
-json	before>zeros+309	before>zeros+9999	policy
+json	scale>drop+308	scale>drop+9999	policy
 json	expected ident	expected literal	policy
 json	invalid number	bad number	policy
 codec	if cp==gr_NONE: return 3	if cp==gr_NONE: return 1	policy
+json	exp>2147483647	exp>21474836470	policy
+json	if power==292:	if power==0:	policy
+policy_parse	4294967295: return gr_put	4294967294: return gr_put	policy
+policy_parse	if mode>2 and j[i+2]==0:	if mode>4 and j[i+2]==0:	policy
+policy_parse	runner entitlement `$` cannot	runner entitlement `$` must not	policy
+policy_parse	if gr_control(key):	if not gr_control(key):	policy
+policy_parse	.optional must be a boolean	.optional is a bool	policy
+policy_parse	loopback must be a boolean	loopback is a bool	policy
+policy_parse	if method==0:	if method<=1:	policy
+policy_parse	if s.len==0 or s.len>64:	if s.len==0 or s.len>65:	policy
+json	depth>=128	depth>=127	policy
+unicode	if pair!=0:	if pair==1114112:	origin
+unicode	(first&256)!=0	(first&256)==256 and false	origin
+unicode	if bidi==3:	if bidi==5:	origin
+unicode	if offset==2: continue	if offset==2: return gr_NONE	origin
+unicode	if label[i]==8205: return false	if label[i]==8205: return true	origin

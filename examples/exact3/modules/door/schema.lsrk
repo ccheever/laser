@@ -1,6 +1,5 @@
-// The schema lane currently provides a code generator only. These rows
-// project the support table, predicates and effective resource edges
-// needed here. Slice predicates participate even without supplied options.
+// The schema K module resolves slice exclusions at row construction.
+// Option predicates are checked against the live session on each query.
 fn door_support(r: Arena[DoorRow], pkg,provider,slice,target,options: u64) -> u32:
 	facets no_gc, fuel
 	for i in 1..<r.len:
@@ -10,13 +9,11 @@ fn door_support(r: Arena[DoorRow], pkg,provider,slice,target,options: u64) -> u3
 		for j in 1..<r.len:
 			let pred=r.at(j)
 			if pred.t!=90 or pred.a!=as_u64(i): continue
-			var value=slice
-			if pred.c==0:
-				if options==0: continue
-				let option=door_find(r:,t: 73,a: options,b: pred.b)
-				if option==0: continue
-				let v=r.at(option)
-				value=v.d
+			if options==0: continue
+			let option=door_find(r:,t: 73,a: options,b: pred.b)
+			if option==0: continue
+			let v=r.at(option)
+			let value=v.d
 			if door_find(r:,t: 115,a: as_u64(j),b: value)==0: return j
 		return i
 	return 0

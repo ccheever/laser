@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/core/src/world.rs,388,src,partial,2,world.lsrk staged.lsrk,"Empty and Transform bundles, leaf removal, alive, has, len and breaks. General columns, hierarchy, resources, hooks, scratch and query integration remain. Separate lead evidence covers four roll methods at rung 3."
-game/core/src/resources.rs,433,src,untouched,0,,World group.
+game/core/src/world.rs,388,src,partial,2,world.lsrk staged.lsrk scratch.lsrk resources.lsrk boundary.lsrk lending.lsrk,"Empty and Transform bundles, leaf removal, breaks, scratch, Counter resources, clock, hooks and Value lending. The lead also covers four roll methods at rung 3. Generic columns, hierarchy and schema dispatch remain in Rust."
+game/core/src/resources.rs,433,src,partial,2,resources.lsrk,"K owns Counter revisions, read and write tickets, captures, copy on write, sealed content and digest caching. Generic registration, paged dispatch and arbitrary codecs remain in Rust."
 game/core/src/scratch.rs,173,src,partial,2,scratch.lsrk,"K handles epochs, nested loans, unwind retry, retained vector storage and comparison of proof hashes. Full history creation, game-specific callbacks and hashing remain."
 game/core/src/staged.rs,109,src,partial,2,staged.lsrk world.lsrk,"K owns reservation, validation, abort and ordered commit for the built-in Transform schema. Arbitrary registered saved columns still require dispatch."
-game/core/tests/boundary.rs,173,test,untouched,0,,World group.
-game/core/tests/lending.rs,86,test,untouched,0,,World group.
+game/core/tests/boundary.rs,173,test,replayed,2,oracle/resources/replay.lsrk oracle/resources/boundary.txt,All three hook cases supply the ordered events and refusal points. Host panic unwinding and history remain in Rust.
+game/core/tests/lending.rs,86,test,replayed,2,oracle/lending/replay.lsrk oracle/lending/lending.txt,"All three callbacks provide initial and final Value columns and handles. K traverses, checks peer reads and commits each write."
 game/core/tests/miri.rs,234,test,untouched,0,,World group.
 game/core/tests/scratch.rs,177,test,untouched,0,,World group.
 game/core/tests/scratch_boundaries.rs,126,test,untouched,0,,World group.

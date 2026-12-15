@@ -1,3 +1,5 @@
+from "ignore.lsrk" import base_ignore, base_skip_field
+from "pull.lsrk" import base_pull, base_read_number
 from "checksum.lsrk" import base_fnv64, base_crc32
 from "cursor.lsrk" import base_reserve, base_append, base_read_le, base_write_le
 from "radix.lsrk" import base_nibble, base_hex_digit, base_hex4, base_padded
@@ -7,8 +9,8 @@ from "number.lsrk" import base_integer, base_float, base_digits, base_display
 from "order.lsrk" import base_sort32, base_sort64, base_sort_signed, base_lower32, base_lower64, base_lower_signed
 from "table.lsrk" import base_map64, base_map_bytes, base_bit
 from "codec.lsrk" import base_hex, base_unhex, base_encode64, base_decode64
-from "json.lsrk" import base_accept, base_json, base_quote, base_unquote
-from "digest.lsrk" import base_sha256, base_sha512
+from "json.lsrk" import base_accept, base_json, base_quote, base_unquote, base_json_pretty
+from "digest.lsrk" import base_sha256, base_sha512, base_sha384, crypto_digest
 
 // Exercise the consumer ABI with independent mutable slices. Publish a
 // digest of a JSON number only after all intermediate returns succeed.
@@ -36,6 +38,19 @@ pub fn test_base_imports() -> bool:
 	if base_crc32(prior: 0, s: b"123456789", castagnoli: true)!=0xe3069283: return false
 	if base_bit(edit words: bits.as_mut_slice(), id: 0, op: 1)!=0: return false
 	if base_bit(edit words: bits.as_mut_slice(), id: 0, op: 2)!=1: return false
+	if base_sha384(s: b"abc", edit dst: tmp.as_mut_slice())!=48 or tmp[0]!=203: return false
+	if crypto_digest(sha: 256, data: b"abc", edit dst: tmp.as_mut_slice())!=32 or tmp[0]!=186: return false
+	var reader: FixedArray[u32, 135]=fixed_new()
+	if base_read_number(s: b"42", start: 0, edit state: reader.as_mut_slice())!=9 or reader[5]!=42: return false
+	reader[0]=0
+	let doc: Slice[u8]=b"{\"extra\":1e400}"
+	if base_pull(s: doc, edit state: reader.as_mut_slice())!=3: return false
+	if base_pull(s: doc, edit state: reader.as_mut_slice())!=5: return false
+	if base_ignore(s: b"[0]", start: 0, edit stack: tmp.as_mut_slice())!=3: return false
+	if base_skip_field(s: doc, edit state: reader.as_mut_slice(), edit stack: tmp.as_mut_slice())!=14: return false
+	if base_pull(s: doc, edit state: reader.as_mut_slice())!=4: return false
+	if base_pull(s: doc, edit state: reader.as_mut_slice())!=0: return false
+	if base_json_pretty(s: b"[0]", edit tape: words.as_mut_slice(), edit dst: tmp.as_mut_slice())!=7: return false
 	ops[0]=0x100000000
 	if base_compare(a: b"1", b: b"2")!=-1: return false
 	if base_find(s: b"123", needle: b"3", start: 1)!=2: return false

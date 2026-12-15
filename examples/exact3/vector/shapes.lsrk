@@ -1,0 +1,84 @@
+// Six optional length payloads. All-ones means absent and is outside
+// the domain of finite parsed values. Coordinates default to zero.
+fn vector_coordinate(word: u32) -> u32:
+	if word==0xffffffff: return 0
+	return word
+
+// Return the length of a geometry tape, zero for no shape or SVG_FULL
+// for insufficient storage. The caller checks the plan segment limit.
+@export_abi
+fn vector_lower_shape(kind: u32,a: Slice[u32],s: Slice[u8],edit points: Slice[u32],edit rows: Slice[u32],edit dest: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if a.len!=6 or kind<1 or kind>6: return SVG_BAD
+	if dest.len<8: return SVG_FULL
+	if kind>=5:
+		let n=svg_parse_points(s:,edit points:)
+		if n==SVG_FULL or n==SVG_BAD: return n
+		if n<2: return 0
+		let count=svg_polyline(points:,n:,close: kind==6,edit dst: rows)
+		if count==SVG_FULL or count==SVG_BAD: return count
+		dest[0]=1
+		let size=vector_path_words(rows:,n: count,edit dest: dest.tail_mut(1))
+		if size==0: return SVG_FULL
+		return size+1
+	if kind==4:
+		dest[0]=1
+		dest[1]=2
+		dest[2]=0
+		dest[3]=vector_coordinate(a[0])
+		dest[4]=vector_coordinate(a[1])
+		dest[5]=1
+		dest[6]=vector_coordinate(a[2])
+		dest[7]=vector_coordinate(a[3])
+		return 8
+	dest[1]=vector_coordinate(a[0])
+	dest[2]=vector_coordinate(a[1])
+	var rx=a[4]
+	var ry=a[5]
+	if kind==1:
+		rx=a[2]
+		ry=a[2]
+	if kind==3:
+		if f32_from_bits(rx)<0.0: rx=0xffffffff
+		if f32_from_bits(ry)<0.0: ry=0xffffffff
+	if rx==0xffffffff: rx=ry
+	if ry==0xffffffff: ry=rx
+	var x=f32_from_bits(vector_coordinate(rx))
+	var y=f32_from_bits(vector_coordinate(ry))
+	if kind<=2:
+		if x<=0.0 or y<=0.0: return 0
+		dest[0]=2
+		dest[3]=rx
+		dest[4]=ry
+		return 5
+	let w=f32_from_bits(vector_coordinate(a[2]))
+	let h=f32_from_bits(vector_coordinate(a[3]))
+	if w<=0.0 or h<=0.0: return 0
+	let two: f32=2.0
+	if x>w/two: x=w/two
+	if y>h/two: y=h/two
+	if x<=0.0 or y<=0.0:
+		x=0.0
+		y=0.0
+	dest[0]=3
+	dest[3]=a[2]
+	dest[4]=a[3]
+	dest[5]=f32_to_bits(x)
+	dest[6]=f32_to_bits(y)
+	return 7
+
+@export_abi
+fn vector_transform(s: Slice[u8],edit rows: Slice[u32],edit dest: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let n=svg_parse_transforms(s:,edit rows:)
+	if n==SVG_FULL or dest.len<6: return SVG_FULL
+	if n==SVG_BAD or not svg_is_finite(rows:,n:): return 0
+	let m=svg_matrix(rows:,n:)
+	if m.a==1.0 and m.b==0.0 and m.c==0.0 and m.d==1.0 and m.e==0.0 and m.f==0.0: return 1
+	dest[0]=f32_to_bits(m.a)
+	dest[1]=f32_to_bits(m.b)
+	dest[2]=f32_to_bits(m.c)
+	dest[3]=f32_to_bits(m.d)
+	dest[4]=f32_to_bits(m.e)
+	dest[5]=f32_to_bits(m.f)
+	return 2

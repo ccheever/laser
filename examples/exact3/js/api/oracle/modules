@@ -1,3 +1,4 @@
+vendor/base/text.lsrk
 execution_mode.lsrk
 vendor/plan/types.lsrk
 vendor/plan/reader.lsrk

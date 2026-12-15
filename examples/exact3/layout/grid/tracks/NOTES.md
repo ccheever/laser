@@ -1,0 +1,29 @@
+## For the lead
+
+Use SOURCES after grid shared.lsrk and the layout snapshot. Include
+vendor/layout/api/lengths/percentage.lsrk once after layout unit. It is
+unchanged from layout/api/lengths. The local resolver in lengths.lsrk
+accepts the seven-word calculation table and a comparisons flag.
+No shared schema changes requested.
+
+gd_track_new takes index, explicit count, explicit GdTrackIndex, implicit
+LaSpan, basis LaOptionalUnit, calc Slice[u32], comparisons bool and sizes
+Arena[LaGridTrackSize]. Resolve the repeated slot to its absolute table
+index before calling. gd_counting_breadth takes a LaGridTrackSize then
+the same final four arguments. The results carry a unit diagnostic (zero
+on success), track and cyclic flag, or raw i64. Use GD_STAGE_MINIMUM to
+GD_STAGE_MAX_LIMIT, ending at GD_STAGE_END. Weight operations accept GdWide.
+
+For spread and planning the axis owns an empty Arena[GdPlanCell] and a
+GdPlannedTracks from gd_planned_tracks_default(slot). Call
+gd_planned_tracks_ensure_len before proposals. Reuse across drains.
+Initialize gd_spread_new(range, stage, target, gap, flexible, group, slot)
+with an empty Arena[GdSpreadEntry] per span. GdSpreadDraft holds GdSpread
+and all resumable scalar state. Pass the edited draft, track arena, edited
+plan, edited cells and edited entries to gd_spread_step. On status 0 the
+step was refused before consuming the row, 1 means continue and 2 means
+done. Add visits to grid_limit_tracks for debug accounting. The proposals
+are already recorded. Drop entries when done or cancelled and drain
+gd_planned_tracks_pop only after the group. Retire a cancelled job's
+unpublished drafts with the enclosing axis. owner.lsrk is only for
+the native adapter and stays out of the ordinary join.

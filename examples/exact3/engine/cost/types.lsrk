@@ -1,0 +1,10 @@
+record EcCost:
+	instructions: u64
+	ns: u64
+
+record EcSample:
+	revisions: u64
+	changed: u64
+	bytes: u64
+	reads: u64
+	writes: u64

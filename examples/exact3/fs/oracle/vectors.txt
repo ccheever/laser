@@ -1111,6 +1111,10 @@ pub fn test_efs_lock() -> bool:
 	let i=efs_locks(edit slots: slots.as_mut_slice(),command: 0,handle: b"")
 	if i<2 or slots[i]!=1: return false
 	if efs_wait(completion: 1,elapsed: 0,timeout: 0)!=5: return false
+	if efs_acquire(event: 1,code: 4,elapsed: 0,timeout: 0)!=2: return false
+	if efs_acquire(event: 1,code: 13,elapsed: 0,timeout: 0)!=2: return false
+	if efs_acquire(event: 2,code: 0,elapsed: 1,timeout: 2)!=20: return false
+	if efs_acquire(event: 1,code: 9,elapsed: 0,timeout: 0)!=9: return false
 	if (efs_locks(edit slots: other.as_mut_slice(),command: 1,handle: b"1")==0)!=true: return false
 	if efs_locks(edit slots: slots.as_mut_slice(),command: 1,handle: b"1")!=i: return false
 	let j=efs_locks(edit slots: slots.as_mut_slice(),command: 0,handle: b"")
@@ -1212,51 +1216,61 @@ pub fn test_efs_extend() -> bool:
 	return n==10 and gr_eq(a: buf.as_slice().take(n),b: b"\x74\x61\x72\x67\x65\x74\x2e\x77\x61\x6c")
 pub fn test_efs_denied_0() -> bool:
 	facets no_gc, fuel
+	if efs_permission_result(family: 1,allowed: false)!=1: return false
 	var buf: FixedArray[u8,80]=fixed_new()
 	let n=efs_message(denied: true,display: true,family: 1,detail: b"",edit dst: buf.as_mut_slice())
 	return n==17 and gr_eq(a: buf.as_slice().take(n),b: b"\x64\x65\x6e\x69\x65\x64\x3a\x20\x6e\x65\x74\x2e\x66\x65\x74\x63\x68")
 pub fn test_efs_denied_1() -> bool:
 	facets no_gc, fuel
+	if efs_permission_result(family: 2,allowed: false)!=2: return false
 	var buf: FixedArray[u8,80]=fixed_new()
 	let n=efs_message(denied: true,display: true,family: 2,detail: b"",edit dst: buf.as_mut_slice())
 	return n==21 and gr_eq(a: buf.as_slice().take(n),b: b"\x64\x65\x6e\x69\x65\x64\x3a\x20\x6e\x65\x74\x2e\x77\x65\x62\x73\x6f\x63\x6b\x65\x74")
 pub fn test_efs_denied_2() -> bool:
 	facets no_gc, fuel
+	if efs_permission_result(family: 3,allowed: false)!=3: return false
 	var buf: FixedArray[u8,80]=fixed_new()
 	let n=efs_message(denied: true,display: true,family: 3,detail: b"",edit dst: buf.as_mut_slice())
 	return n==15 and gr_eq(a: buf.as_slice().take(n),b: b"\x64\x65\x6e\x69\x65\x64\x3a\x20\x66\x73\x2e\x72\x65\x61\x64")
 pub fn test_efs_denied_3() -> bool:
 	facets no_gc, fuel
+	if efs_permission_result(family: 4,allowed: false)!=4: return false
 	var buf: FixedArray[u8,80]=fixed_new()
 	let n=efs_message(denied: true,display: true,family: 4,detail: b"",edit dst: buf.as_mut_slice())
 	return n==16 and gr_eq(a: buf.as_slice().take(n),b: b"\x64\x65\x6e\x69\x65\x64\x3a\x20\x66\x73\x2e\x77\x72\x69\x74\x65")
 pub fn test_efs_denied_4() -> bool:
 	facets no_gc, fuel
+	if efs_permission_result(family: 5,allowed: false)!=5: return false
 	var buf: FixedArray[u8,80]=fixed_new()
 	let n=efs_message(denied: true,display: true,family: 5,detail: b"",edit dst: buf.as_mut_slice())
 	return n==16 and gr_eq(a: buf.as_slice().take(n),b: b"\x64\x65\x6e\x69\x65\x64\x3a\x20\x65\x6e\x76\x2e\x72\x65\x61\x64")
 pub fn test_efs_denied_5() -> bool:
 	facets no_gc, fuel
+	if efs_permission_result(family: 6,allowed: false)!=6: return false
 	var buf: FixedArray[u8,80]=fixed_new()
 	let n=efs_message(denied: true,display: true,family: 6,detail: b"",edit dst: buf.as_mut_slice())
 	return n==19 and gr_eq(a: buf.as_slice().take(n),b: b"\x64\x65\x6e\x69\x65\x64\x3a\x20\x73\x71\x6c\x69\x74\x65\x2e\x6f\x70\x65\x6e")
 pub fn test_efs_denied_6() -> bool:
 	facets no_gc, fuel
+	if efs_permission_result(family: 7,allowed: false)!=7: return false
 	var buf: FixedArray[u8,80]=fixed_new()
 	let n=efs_message(denied: true,display: true,family: 7,detail: b"",edit dst: buf.as_mut_slice())
 	return n==19 and gr_eq(a: buf.as_slice().take(n),b: b"\x64\x65\x6e\x69\x65\x64\x3a\x20\x73\x65\x63\x72\x65\x74\x2e\x6b\x65\x65\x70")
 pub fn test_efs_denied_7() -> bool:
 	facets no_gc, fuel
+	if efs_permission_result(family: 8,allowed: false)!=8: return false
 	var buf: FixedArray[u8,80]=fixed_new()
 	let n=efs_message(denied: true,display: true,family: 8,detail: b"",edit dst: buf.as_mut_slice())
 	return n==18 and gr_eq(a: buf.as_slice().take(n),b: b"\x64\x65\x6e\x69\x65\x64\x3a\x20\x73\x74\x6f\x72\x61\x67\x65\x2e\x6b\x76")
 pub fn test_efs_denied_8() -> bool:
 	facets no_gc, fuel
+	if efs_permission_result(family: 9,allowed: false)!=9: return false
 	var buf: FixedArray[u8,80]=fixed_new()
 	let n=efs_message(denied: true,display: true,family: 9,detail: b"",edit dst: buf.as_mut_slice())
 	return n==21 and gr_eq(a: buf.as_slice().take(n),b: b"\x64\x65\x6e\x69\x65\x64\x3a\x20\x6e\x61\x74\x69\x76\x65\x2e\x6d\x6f\x64\x75\x6c\x65")
 pub fn test_efs_denied_9() -> bool:
 	facets no_gc, fuel
+	if efs_permission_result(family: 1,allowed: false)!=1: return false
 	var buf: FixedArray[u8,80]=fixed_new()
 	let n=efs_message(denied: true,display: true,family: 1,detail: b"",edit dst: buf.as_mut_slice())
 	return n==17 and gr_eq(a: buf.as_slice().take(n),b: b"\x64\x65\x6e\x69\x65\x64\x3a\x20\x6e\x65\x74\x2e\x66\x65\x74\x63\x68")

@@ -24,23 +24,22 @@ admission. The host serializes the process counters and supplies entropy.
 K compares the one addressed owner and never searches other tickets.
 An expired issuer returns a zero stamp. The adapter stops on exhaustion.
 
-K also validates image batches against supplied live rows and applies
-updates only after validation, writes ImageSize JSON, normalizes URLs,
-hashes collection names, selects operation and reply kinds, and formats
-fixed origin reasons, store remedies and oversize refusals. The caller
-provides the scene rows and owns publication.
+K validates whole image batches before applying any rows. It reads and
+writes ImageSize JSON, DrawBox, DrawList and DrawFailure, including
+nested arrays, duplicate and unknown fields, UTF-8 and size failures.
+It normalizes URLs, hashes collection names, selects operation and reply
+kinds and formats store and origin refusals with their payloads. A
+format adapter forwards primitive fields using K's keys, order and masks.
+The producer supplies current scene rows and owns publication.
 
-Rust still supplies typed trait selection, generic serde and formatting,
-the containers backing the Rust interface, store payload tables, dynamic
-origin refusal details, and the actual receiving engines. The adapter
-keeps Rust const value construction, the checked conversion to borrowed
-str, and the public Rust vocabulary. It bypasses runtime bodies for
-viewport validation and lookup, arrival checks and equality, scroll and
-observation helpers, engine defaults, reply issuance and admission, and
-drawing stamp allocation and acknowledgement. Image and collection
-operations have differential evidence only. A K request describes an
-external receiver call. No engine queue, Contract interpreter, journal
-or platform implementation is provided by this API.
+The host lends storage, performs requested lock and entropy operations,
+dispatches typed Rust callbacks and runs the actual receiving engines.
+Rust const constructors and field projections remain at the Rust boundary.
+Rust keeps the generic serde implementations of lib.rs, including
+downstream Turn payloads. The adapter uses Rust's checked conversion to
+return a borrowed str. K determines whether the byte range is valid.
+The [reproducers](repro) document limits on generic Rust interoperability
+and compiler-dependent test fixtures.
 
 ## Public items
 
@@ -83,6 +82,10 @@ The tag names and default behavior are in [engine.lsrk](engine.lsrk).
 Method arguments use the row in the selected table and an optional
 arrival. Drains return ordered ranges. A payload tag only identifies a
 row type. The receiver must supply that row and preserve its lifetime.
+ea_begin checks the byte range, selects one of 53 slots in a caller
+supplied table and issues a serial. ea_complete consumes only a matching
+receiver and serial, releasing the payload even on cancellation. Each
+independent receiver needs a separate EaDispatch for overlapping calls.
 The generic clock mapping is split into ea_needs_firing and ea_map_record
 so callers invoke the transformation only for an actual firing.
 
@@ -114,35 +117,40 @@ native I/O, durable storage or scene production.
 
 ## Reproduce
 
-From the lane root in Bash with the pinned compiler and cached Rust
-dependencies, run
+Run from this directory with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
+CARGO_TARGET_DIR and RUST_TREE set. RUST_TREE points at the pinned Exact3
+checkout. The standalone build needs no Rust source tree.
 
 ```bash
-source /home/ccheever/k-port/lanes/engine-api/lane-env.sh
-cd "$LANE_ROOT/laser/examples/exact3/engine/api"
+./check.sh k
 ./check.sh
 ./check.sh bench
 ```
 
-The first command in the crate runs the entire gate. The second runs
-one named optimized arrival workload. Build products, traces and Cargo
-overlays live in lane scratch. The gate uses offline locked Cargo, the
+The full gate uses Python 3.11 or newer, Node, offline locked Cargo, the
 Exact3 Rust toolchain, Clang with contraction disabled and the toolchain
-Wasm linker under Clang's versioned name. All compiler bindings are
-generated. Run `npm run check` at the Laser root for repository checks.
+Wasm linker. Build products and the scratch Rust overlay stay under
+CARGO_TARGET_DIR. Set COMPILER_PIN and EXACT3_PIN for evidence outside
+the coordinated workspace. The benchmark prints paired raw samples.
+Run npm run check from the Laser root for repository checks.
 
-The harvest logs argument words in a temporary implementation and
-batch metadata in a copy of the test-only image publisher. The stock
-binary generates boundary and seeded answers. Authority and scoped image
-results come directly from traced execution. The adapter restores the
-fixture and checks the whole test tree against the reference with diff.
-The selected build enables native, typography and canvas drawing.
-Two ignored native tests are run separately on stock, harvest and adapter
-builds. The script reports their failures and checks for any change in
-the failing cases or observations. They count as failures in the separate
-probe, never as passes.
+The stock matrix test prints the group it selected for each active
+inventory row. K checks those groups, comparison flags and both drawing
+selections. The harvest instruments temporary copies of receivers and the
+test-only image publisher. The stock oracle also supplies boundary and
+seeded examples. K processes typed helper calls, authority and scoped
+batch data. For open receiver calls it checks routing and payload lifetime
+using the fixture's argument bytes. The receiver's result is a host
+completion. A replayed file means each case supplied API inputs to K.
+It gives no independent result for the application handler or scheduler.
 
-The oracle has 1,220 lines across `oracle/*.*`. The adapter adds 235
-lines in `oracle/adapter/`. These counts exclude generated bindings,
-vectors and the top-level shell driver. Neither contributes ported lines.
-See [research.md](research.md) for limits, scope and timing.
+The adapter restores the test and receiver sources and diffs them against
+the reference before testing both API configurations and exact-engine-worker.
+The selected build enables native, typography and canvas drawing. Two
+ignored native tests fail on stock, harvest and adapter. A separate check
+compares their names and observations. They are excluded from pass totals.
+
+The harness has 1,716 lines in `oracle/*.*`. The adapter adds 598 lines in
+`oracle/adapter/`. These exclude generated bindings, framed workloads and
+the top-level shell driver. Neither contributes ported lines.
+See [research.md](research.md) for scope and timing.

@@ -1,26 +1,5 @@
-// Restrict the first continuation to exclude overlong forms, surrogate
-// code points and values above U+10FFFF.
 fn num_utf8(s: Slice[u8]) -> bool:
-	var need: u32=0
-	var lo: u32=128
-	var hi: u32=191
-	for i in 0..<s.len:
-		let c=as_u32(s[i])
-		if need!=0:
-			if c<lo or c>hi: return false
-			need=need-1
-			lo=128
-			hi=191
-		else if c>=128:
-			if c<194 or c>244: return false
-			need=1
-			if c>=224: need=2
-			if c>=240: need=3
-			if c==224: lo=160
-			if c==237: hi=159
-			if c==240: lo=144
-			if c==244: hi=143
-	return need==0
+	return base_validate(s:)==as_u64(s.len)
 
 fn num_prefix(edit dst: Slice[u8], at: u32) -> bool:
 	if at>dst.len: return false
