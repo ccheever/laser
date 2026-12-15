@@ -65,8 +65,11 @@ CHECK_NUM=[
     (Path("vendor/num/lib.lsrk"),["num_is_css_number","num_css","num_css_f64","num_css_percent"]),
 ]
 
+HAPTIC=(ACCOUNT[1][0],["PLAN_HAPTIC_KINDS"])
 def source(path):
-    if path==Path("checks/command.lsrk"):
+    if path==Path("checks/haptic.lsrk"):
+        return select([HAPTIC])+"\n"+path.read_text()
+    if path==Path("checks/simple.lsrk"):
         return select(CHECK_NUM)+"\n"+path.read_text()
     if path==Path("data/value.lsrk"):
         return select(DATA_VALUES)+"\n"+path.read_text()

@@ -15,7 +15,9 @@ def source():
     files=[base/"vendor/base/text.lsrk",base/"shared.lsrk",base/"algebra/support.lsrk"]
     files.extend(base/p for p in ["vendor/base/fields.lsrk","vendor/base/number.lsrk"])
     import pieces
-    extras=[(Path("algebra/ids.lsrk"),["ct_ag_decimal","ct_ag_open","ct_ag_end","ct_ag_range_ok","ct_ag_same","ct_ag_unify","ct_ag_spec","ct_ag_roster"]),
+    extras=[pieces.HAPTIC,(Path("lead/literals.lsrk"),["ct_lit_valid","ct_edit_distance"]),
+            *list(zip(pieces.PLAN[:2],list(pieces.FILES.values())[:2])),
+            (Path("algebra/ids.lsrk"),["ct_ag_decimal","ct_ag_open","ct_ag_end","ct_ag_range_ok","ct_ag_same","ct_ag_unify","ct_ag_spec","ct_ag_roster"]),
             (pieces.SPELLING,["cs_tree_lower","cs_tree_case_eq","cs_one_spelling_edit"]),*pieces.LITERAL.items(),*pieces.CHECK_NUM,
             (pieces.SYNTAX/"lex/grammar_table.lsrk",["CS_HOST_COMMANDS"])]
     files.extend(group/p for p in (group/"sources.txt").read_text().splitlines())
@@ -45,7 +47,7 @@ def cases():
     for name in sorted(set(r[0] for r in rows)):
         body+=f"""
 fn ct_checks_test_{name}(raw,a,b,c,d: Slice[u8], code: u32, expected: Slice[u8], edit dst: Slice[u8]) -> bool:
-	var p: FixedArray[u32, 512]=fixed_new()\n\tvar h: FixedArray[u32, 768]=fixed_new()
+	var p: FixedArray[u32, 768]=fixed_new()\n\tvar h: FixedArray[u32, 768]=fixed_new()
 	let n=ct_checks_words(raw:, edit p: p.as_mut_slice())
 	let got=ct_checks_{name}(p: p.as_slice().take(n), a:, b:, c:, d:, edit h: h.as_mut_slice(),edit dst:)
 	return ct_checks_same(got:, code:, expected:, dst:)

@@ -5,4 +5,12 @@ option.lsrk
 terms.lsrk
 args.lsrk
 midi.lsrk
+files.lsrk
+observe.lsrk
+scroll.lsrk
+simple.lsrk
+haptic.lsrk
+hits.lsrk
+sounds.lsrk
 command.lsrk
+cycles.lsrk

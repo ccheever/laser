@@ -1,3 +1,44 @@
+fn ct_ck_unbound(a,c,d: Slice[u8],owner: bool,edit dst: Slice[u8]) -> u64:
+	if owner and not ct_ag_eq(a: c,b: d):
+		return ct_ck_format(id: 1,site: 0,fmt: b"`$a` is an action of `$b`, not in `$c`'s scope; pass it as an `action` prop or `provide` it",x: a,y: d,z: c,edit dst:)
+	if not owner and cs_table_index(table: b"showNotification\x00closeNotification\x00setAppBadge\x00clearAppBadge\x00",word: a)!=CS_NONE:
+		return ct_ck_format(id: 1,site: 0,fmt: b"`$a` is not a built-in host command; Exact's `@exact/notifications` package provides `scheduleLocal`, `subscribePush`, and `unsubscribePush` (`modules/registry/declarations/notifications.json`)",x: a,y: b"",z: b"",edit dst:)
+	var pos=ct_ck_quoted(s: a,sep: false,pos: 0,edit dst:)
+	pos=ct_ag_put(edit dst:,pos:,s: b" is not a host command; the hosts answer ")
+	let names=CS_HOST_COMMANDS
+	var start: u32=0
+	for i in 0..<names.len:
+		if names[i]!=0: continue
+		if start!=0: pos=ct_ag_put(edit dst:,pos:,s: b", ")
+		pos=ct_ag_put(edit dst:,pos:,s: names.tail(start).take(i-start))
+		start=i+1
+	return ct_ag_result(code: 1,n: pos)
+
+// The sibling providers keep their own signatures. Only K selects the
+// provider. The high bit requests one inference result before continuing.
 @export_abi
 pub fn ct_checks_command(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
-	return ct_ck_midi(p:,a:,b:,edit h:,edit dst:)
+	if cs_table_index(table: CS_HOST_COMMANDS,word: a)==CS_NONE: return ct_ck_unbound(a:,c:,d:,owner: p[4]!=0,edit dst:)
+	if p[5]!=0: return ct_ag_result(code: 200,n: 0)
+	if cs_table_index(table: b"showPopover\x00hidePopover\x00togglePopover\x00",word: a)!=CS_NONE: return ct_ag_result(code: 201,n: 0)
+	if ct_ag_eq(a:,b: b"openWindow"): return ct_ag_result(code: 202,n: 0)
+	if cs_table_index(table: b"fastSeek\x00load\x00requestPictureInPicture\x00exitPictureInPicture\x00",word: a)!=CS_NONE: return ct_ag_result(code: 203,n: 0)
+	if ct_ag_eq(a:,b: b"setSelectionRange"): return ct_ag_result(code: 204,n: 0)
+	if ct_ag_eq(a:,b: b"setRangeText"): return ct_ag_result(code: 205,n: 0)
+	if ct_ag_eq(a:,b: b"setLocale"): return ct_ag_result(code: 206,n: 0)
+	if cs_table_index(table: b"playSound\x00playSounds\x00stopSounds\x00setSounds\x00haptic\x00",word: a)!=CS_NONE: return ct_ck_sound(p:,a:,b:,edit h:,edit dst:)
+	if ct_ag_eq(a:,b: b"setWindowOpacity"): return ct_ck_size(p:,b:,id: 6,edit dst:)
+	if ct_ag_eq(a:,b: b"setPageZoom"): return ct_ck_size(p:,b:,id: 12,edit dst:)
+	if ct_ag_eq(a:,b: b"setRootFontSize"): return ct_ck_size(p:,b:,id: 15,edit dst:)
+	if ct_ag_eq(a:,b: b"setMode"): return ct_ck_mode(p:,edit dst:)
+	if ct_ag_eq(a:,b: b"postMessage"): return ct_ck_post(p:,edit dst:)
+	if ct_ag_eq(a:,b: b"requestMIDIAccess") or ct_ag_eq(a:,b: b"sendMIDI"): return ct_ck_midi(p:,a:,b:,edit h:,edit dst:)
+	if ct_ag_eq(a:,b: b"share"): return ct_ck_share(p:,b:,edit dst:)
+	if ct_ag_eq(a:,b: b"saveFile"): return ct_ck_save(p:,b:,edit dst:)
+	if ct_ag_eq(a:,b: b"requestPermission"): return ct_ck_open(p:,b:,permission: true,edit dst:)
+	if ct_ag_eq(a:,b: b"openURL"): return ct_ck_open(p:,b:,permission: false,edit dst:)
+	if cs_table_index(table: b"showOpenFilePicker\x00showSaveFilePicker\x00showDirectoryPicker\x00",word: a)!=CS_NONE: return ct_ck_pick(p:,a:,edit dst:)
+	if ct_ag_eq(a:,b: b"scrollBy"): return ct_ck_scroll_by(p:,edit dst:)
+	if ct_ag_eq(a:,b: b"scrollIntoView"): return ct_ck_scroll(p:,b:,edit dst:)
+	if a.len>=7 and ct_ag_eq(a: a.take(7),b: b"observe"): return ct_ck_event(p:,a:,b:,edit dst:)
+	return ct_ck_default(p:,a:,edit dst:)

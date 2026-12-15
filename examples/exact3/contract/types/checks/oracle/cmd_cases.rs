@@ -26,7 +26,27 @@ fn list(items: Vec<Expr>, i: u32) -> Expr {
     Expr::List(items, site(i))
 }
 fn cmd(name: &str, args: Vec<Expr>, s: &Shapes) {
-    let scope = Scope::default();
+    let mut scope = Scope::default();
+    scope.push(vec![
+        (
+            "hits".into(),
+            crate::Ref::Item(0),
+            Ty::List(Box::new(Ty::Record("Hit".into()))),
+        ),
+        (
+            "short".into(),
+            crate::Ref::Item(1),
+            Ty::BoundedList(Box::new(Ty::Record("Hit".into())), 6),
+        ),
+        ("sound".into(), crate::Ref::Item(2), Ty::String),
+        ("on".into(), crate::Ref::Item(3), Ty::Bool),
+        ("sample".into(), crate::Ref::Item(4), Ty::Number),
+        (
+            "attrs".into(),
+            crate::Ref::Item(5),
+            Ty::Record("Hit".into()),
+        ),
+    ]);
     let mut q = Args::new(name, &args, s);
     let outcome = check_command(name, &args, &scope, s, "Main", site(0));
     let (code, msg) = match outcome {
@@ -240,9 +260,190 @@ pub fn run() {
         ],
     );
     standard("sendMIDI", vec![word("x", 1), named("at", num(1., 5), 4)]);
+    audio();
     s.actions.insert("other".into(), "Elsewhere".into());
     s.actions.insert("local".into(), "Main".into());
     for n in ["other", "local"] {
         cmd(n, vec![], &s)
     }
+}
+
+fn audio() {
+    let mut s = Shapes::default();
+    let id = |name: &str, i| Expr::Ident(name.into(), site(i));
+    for n in [
+        "haptic",
+        "playSound",
+        "playSounds",
+        "stopSounds",
+        "setSounds",
+    ] {
+        for args in [
+            vec![],
+            vec![flag(1)],
+            vec![word("x", 1)],
+            vec![word("x", 1), word("s", 2)],
+            vec![id("sound", 1)],
+        ] {
+            cmd(n, args, &s)
+        }
+    }
+    for text in exact_plan::HAPTIC_KINDS.into_iter().chain([
+        "",
+        "impax",
+        "heavy",
+        "MEDIUM",
+        "  Light\t",
+        "impact-Heavy",
+        "\u{2003}heavy ",
+        "Notification-warning",
+        "notification-success",
+        "notification-impact-soft",
+        "notify",
+        "selectio",
+        "seletion",
+        "β",
+        "Impact",
+        "selection!",
+        "soft ",
+        "💧",
+    ]) {
+        cmd("haptic", vec![word(text, 1)], &s)
+    }
+    for (x, y) in [("error", "foo"), ("foo", "bar"), ("warning", "selection")] {
+        cmd(
+            "haptic",
+            vec![Expr::Ternary(
+                Box::new(flag(2)),
+                Box::new(word(x, 3)),
+                Box::new(word(y, 4)),
+                site(1),
+            )],
+            &s,
+        );
+        cmd(
+            "haptic",
+            vec![Expr::Match {
+                subject: Box::new(Expr::Some(Box::new(flag(6)), site(5))),
+                var: "v".into(),
+                some: Box::new(word(x, 3)),
+                none: Box::new(word(y, 4)),
+                span: site(1),
+            }],
+            &s,
+        );
+        cmd(
+            "haptic",
+            vec![Expr::Let {
+                name: "k".into(),
+                value: Box::new(word(x, 3)),
+                body: Box::new(word(y, 4)),
+                span: site(1),
+            }],
+            &s,
+        );
+    }
+    for key in ["zip", "cat", "cut", "cot", "bat", "a", "猫"] {
+        s.sounds.insert(key.to_string());
+        for n in ["ct", "cot", "abc", "a", "b", "猫a", "cat", ""] {
+            cmd("playSound", vec![word(n, 1)], &s)
+        }
+    }
+    cmd("playSound", vec![word("cat", 1), num(1., 2)], &s);
+    for name in ["playSound", "stopSounds", "setSounds"] {
+        let base = || {
+            if name == "playSound" {
+                vec![word("cat", 1)]
+            } else {
+                vec![]
+            }
+        };
+        for k in [
+            "gain",
+            "group",
+            "at",
+            "playbackRate",
+            "pan",
+            "ramp",
+            "speed",
+        ] {
+            let mut a = base();
+            let val = |i| {
+                if k == "group" {
+                    word("", i)
+                } else {
+                    num(1., i)
+                }
+            };
+            a.extend([named(k, val(3), 2), named(k, val(5), 4)]);
+            cmd(name, a, &s);
+            for value in [
+                flag(3),
+                word("voice", 3),
+                id("sample", 3),
+                neg(num(1., 4), 3),
+                neg(neg(num(1., 5), 4), 3),
+            ]
+            .into_iter()
+            .chain(
+                [
+                    -3., -1.01, -1., -0., 0., 0.1, 0.25, 0.99, 1., 1.1, 4., 4.1, 1000.,
+                ]
+                .map(|n| num(n, 3)),
+            ) {
+                let mut a = base();
+                a.push(named(k, value, 2));
+                cmd(name, a, &s);
+            }
+        }
+    }
+    cmd("playSounds", vec![named("hits", flag(2), 1)], &s);
+    cmd("playSounds", vec![list(vec![], 1)], &s);
+    cmd("playSounds", vec![list(vec![flag(2)], 1)], &s);
+    cmd("playSounds", vec![id("hits", 1)], &s);
+    for n in 0..=7 {
+        let fields = [
+            ("src", Ty::String),
+            ("at", Ty::Number),
+            ("gain", Ty::Number),
+            ("group", Ty::String),
+            ("playbackRate", Ty::Number),
+            ("pan", Ty::Number),
+            ("x", Ty::Bool),
+        ];
+        for wrong in 0..=n * 2 {
+            s.map.insert(
+                "Hit".into(),
+                fields[..n]
+                    .iter()
+                    .enumerate()
+                    .map(|(i, (k, v))| {
+                        (
+                            (if wrong == 2 * i { "bad" } else { *k }).into(),
+                            if wrong == 2 * i + 1 {
+                                Ty::Bool
+                            } else {
+                                v.clone()
+                            },
+                        )
+                    })
+                    .collect(),
+            );
+            for key in ["hits", "short"] {
+                cmd("playSounds", vec![id(key, 1)], &s)
+            }
+        }
+    }
+    cmd("observeAttributes", vec![id("attrs", 1)], &s);
+    s.map
+        .insert("Hit".into(), vec![("kind".into(), Ty::String)]);
+    s.declared.insert("Hit".into());
+    let ctor = || Expr::Call("Hit".into(), vec![named("kind", word("v", 6), 5)], site(2));
+    cmd("observeAttributes", vec![ctor()], &s);
+    cmd(
+        "observe",
+        vec![word("test", 1), ctor(), word("warn", 3)],
+        &s,
+    );
+    cmd("observe", vec![word("test", 1), ctor(), flag(3)], &s);
 }

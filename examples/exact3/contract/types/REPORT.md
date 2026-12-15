@@ -7,8 +7,8 @@ evidence.
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
-| 0 | 28 | 14,395 |
-| 1 | 3 | 1,675 |
+| 0 | 24 | 13,935 |
+| 1 | 7 | 2,135 |
 | 2 | 0 | 0 |
 | 3 | 36 | 10,653 |
 | 4 | 0 | 0 |
@@ -606,3 +606,22 @@ The clean archive at e3988bcb8 passed the full root check on
 checks. The joined overlay passed all 78 type tests, 2 analyzer tests
 and 205 lowering tests, with the same three ignored lowering tests
 as Rust. The rerun through static data is separate and still in progress.
+
+The first picker implementation failed LSR1013, a rebindable
+usage slice. Pass the selected text into a shared checker.
+The first constructor probe returned `type-unknown-function`
+because the fixture installed the fields without declaring the
+shape. The fixture now populates both tables. Wasm, then the
+scratch adapter, matched 3,622 observations through sounds.
+All six export suppressions changed the results. Earlier native,
+sanitizer and Pilot tests passed 488 per build through MIDI.
+
+The first 160 sampled mutations left 8 survivors. Workspace
+boundary tests and all primitive names rejected the live changes.
+Two equivalent changes are explained in checks/mutation-survivors.tsv.
+Three MIDI changes initially survived, including a missing inference
+request. Wasm now executes both the incremental request sequence
+and the all-answers call. A private test exercises short buffers
+and nonliteral list items. The repeat refused all three.
+The graph harness then added 468 comparisons for the two cycle
+checks. All 4,090 observations passed Wasm.

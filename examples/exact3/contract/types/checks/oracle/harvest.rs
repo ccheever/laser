@@ -30,6 +30,7 @@ use exact_plan::Stdlib;
 #[path = "ck_input.rs"]
 mod input;
 pub fn run() {
+    graph_cases::run();
     command::run();
     let site = Span::at(3, 9, 2, 4);
     let number = || Box::new(Ty::Number);
@@ -187,6 +188,7 @@ pub fn run() {
     for names in [
         &[][..],
         &["number", "a", "Foo"],
+        &["number", "string", "bool", "action", "unit", "read"],
         &["FOO", "food", "fob", "foo"],
         &["β", "π", "abc", "abcd"],
     ] {
@@ -304,3 +306,7 @@ use input as ck_input;
 mod arg_input;
 #[path = "cmd_cases.rs"]
 mod command;
+#[path = "graph_cases.rs"]
+mod graph_cases;
+#[path = "graph_input.rs"]
+mod graph_input;
