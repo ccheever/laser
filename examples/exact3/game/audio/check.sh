@@ -1,19 +1,22 @@
-#!/bin/bash
-if [[ -n ${LANE_ROOT:-} ]]; then source "$LANE_ROOT/lane-env.sh"; fi
+#!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")"
 export S="${CARGO_TARGET_DIR:?}/game-audio"
 export TMPDIR="$S" K_BINDINGS="$S/abi/audio.rs" PYTHONDONTWRITEBYTECODE=1
-export K_PIN="${K_PIN:-dc92ac9bdf9c69cb80b57c2959c232341494323a}"
-export EXACT3_PIN="${EXACT3_PIN:-fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f}"
 mkdir -p "$S/bin"
-ln -sf "$(command -v llvm-ar || command -v ar)" "$S/bin/ar"
-ln -sf "$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n 's/^host: //p')/bin/gcc-ld/wasm-ld" "$S/bin/wasm-ld"
-ln -sf wasm-ld "$S/bin/wasm-ld-21"
-export GA_CLANG="$(command -v clang)"
+export GA_CLANG="${GA_CLANG:-$(command -v clang)}"
+# Upstream Clang can look for a versioned linker. Rustup also ships wasm-ld.
+linker=$(command -v wasm-ld || true)
+if [[ -z $linker ]]; then
+  host=$(rustc -vV | sed -n 's/^host: //p')
+  linker="$(rustc --print sysroot)/lib/rustlib/$host/bin/gcc-ld/wasm-ld"
+fi
+[[ -x "$linker" ]] || { echo 'wasm-ld not found' >&2; exit 1; }
+major=$("$GA_CLANG" --version | sed -n '1s/.*clang version \([0-9]*\).*/\1/p')
+ln -sf "$linker" "$S/bin/wasm-ld"
+if [[ -n "$major" ]]; then ln -sf wasm-ld "$S/bin/wasm-ld-$major"; fi
 export PATH="$PWD/oracle:$S/bin:$PATH"
 source oracle/prepare.sh
-export GA_CLANG
 cat "$S/expand.lsrk" "$S/definitions.lsrk" $(cat modules) oracle/replay.lsrk oracle/fixtures.lsrk oracle/digest.lsrk >"$S/audio.lsrk"
 python3 oracle/audit.py "$S/audio.lsrk"
 "$LASER" verify "$S/audio.lsrk" --lean --json > "$S/lean.json"
@@ -22,8 +25,8 @@ if [[ ${1-} == build ]]; then
   "$LASER" build "$S/audio.lsrk" --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=8388608 -o "$S/audio.wasm"
   exit
 fi
-export RUST_TREE="${RUST_TREE:-${LANE_ROOT:?set RUST_TREE}/rust}"
-export R="$RUST_TREE/game/audio"
+export R="${RUST_TREE:?set RUST_TREE to the reference checkout}/game/audio"
+(cd "$R"; rustc --version) > "$S/rustc.version"
 (cd "$R"; cargo build --offline --locked --release -p exact-game-audio --message-format=json) | python3 oracle/paths.py release
 deps=(-L "dependency=$CARGO_TARGET_DIR/release/deps")
 for d in "$CARGO_TARGET_DIR"/release/build/*/*/out; do deps+=(-L "dependency=$d"); done
@@ -41,6 +44,7 @@ if [[ ${1-} == bench ]]; then
   exit
 fi
 "$S/oracle" > "$S/vectors.lsrk"
+cmp oracle/reference.lsrk "$S/vectors.lsrk"
 cat oracle/storage.lsrk >>"$S/vectors.lsrk"
 cmp oracle/fixtures.lsrk "$S/fixed.lsrk"
 rustc --edition 2021 -O oracle/example.rs -L "native=$S" -l static=audio -o "$S/example"

@@ -6,6 +6,8 @@ import hashlib
 import json
 import os
 import platform
+import subprocess
+import shutil
 import re
 
 from mutate import run
@@ -51,8 +53,18 @@ assert sum(probes.values())==27900
 killed = run()
 rows = list(csv.DictReader(Path('coverage.csv').open()))
 assert len(rows)==24 and sum(int(r['rust_lines']) for r in rows)==10223
+def revision(directory):
+    result=subprocess.run(['git','-C',str(directory),'rev-parse','HEAD'],
+                          capture_output=True,text=True)
+    return result.stdout.strip() if result.returncode==0 else None
+
+binary=Path(shutil.which(os.environ['LASER'])).resolve()
+stamp=re.search(r'laserc \(git ([\da-f]+)\)',log('abi/audio.rs'))[1]
+compiler=revision(binary.parent) or stamp
+reference=revision(os.environ['RUST_TREE']) or os.environ['EXACT3_PIN']
 report = dict(
-    compiler=os.environ['K_PIN'],rust=os.environ['EXACT3_PIN'],host=platform.platform(),
+    compiler=compiler,compiler_build_stamp=stamp,compiler_sha256=digest(binary),
+    rustc=log('rustc.version').strip(),rust=reference,host=platform.platform(),
     command='./check.sh',source_sha256=digest(s/'audio.lsrk'),
     coverage=dict(rung=Counter(r['rung'] for r in rows),status=Counter(r['status'] for r in rows)),
     rungs={
@@ -83,5 +95,5 @@ report = dict(
             dependent_passed=4,example=log('example.log').strip(),
             limitations=['Rust backs borrowed buffers and world views. The facade retains Rust const declarations.',
                          'The full Cargo cases and probes run natively. The three-arm differential uses bounded fixtures.'])})
-Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+(s/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
 print('Verified',total,'three-arm cases,',len(killed),'mutation refusals,',sum(expected),'integrated tests')

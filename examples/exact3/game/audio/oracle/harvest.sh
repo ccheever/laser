@@ -1,5 +1,4 @@
-#!/bin/bash
-if [[ -n ${LANE_ROOT:-} ]]; then source "$LANE_ROOT/lane-env.sh"; fi
+#!/usr/bin/env bash
 set -euo pipefail
 export TMPDIR="$S"
 here=$PWD
