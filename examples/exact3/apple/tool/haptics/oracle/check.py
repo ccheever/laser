@@ -123,16 +123,24 @@ def build(source):
 def test_source(vectors):
     tests="".join(f"\npub fn test_{v[0]}_{i}() -> bool:\n\tfacets no_gc, fuel\n\t{case(v)}\n" for i,v in enumerate(vectors))
     return "\npub fn test_haptics_unicode_end() -> bool:\n\tfacets no_gc, fuel\n\treturn not at_haptics_escape(0x110000)\n"+tests+"\n"+Path("oracle/private.lsrk").read_text()+"\n"+Path("oracle/boundaries.lsrk").read_text()
+def native_tests(run,path,name,total):
+    log,row=run([laser,"test",path,"--json","--native-timeout-ms","3600000"],name)
+    report=json.loads(log)
+    assert report["test_report_version"]==2 and report["ok"] and not report["entry_errors"]
+    entry,=report["entries"]
+    assert entry["status"]=="complete" and entry["path"]==path and not entry["error"]
+    assert len(entry["tests"])==report["passed"]==total and all(t["status"]=="passed" for t in entry["tests"])
+    assert report["arms"]==["native-o3","native-asan-ubsan","pilot"]
+    row.update(passed=report["passed"],arms=report["arms"],status=entry["status"])
+    print(path,report["passed"],report["arms"],flush=True)
+
 def replay(source,vectors):
     from typed import typed_tests
     from precision import precision_tests
     tests=test_source(vectors)+typed_tests(vectors,lit)+precision_tests(lit)
     total=tests.count("pub fn test_")
     (work/"replay.lsrk").write_text(source+tests)
-    log,row=run([laser,"test","replay.lsrk"],"replay")
-    print(log[-500:],flush=True)
-    row["passed"]=int(re.search(r"(\d+)/\d+ passed",log)[1])
-    assert "3-arm parity" in log and row["passed"]==total
+    native_tests(run,"replay.lsrk","replay",total)
     log,row=run([laser,"build","replay.lsrk","--release","--lean","--target=wasm32","-o","suite.wasm"],"wasm")
     a,b=map(int,re.search(r"LEAN (\d+)/(\d+)",log).groups())
     row.update(approved=a,residual=b-a)
@@ -149,7 +157,7 @@ def main():
     if "bench" in sys.argv: return compare(work,root,run,True)
     replay(source,harvest())
     from playback import playback
-    playback(work,root,source,lit,run)
+    playback(work,root,source,lit,run,native_tests)
     evidence["vectors_sha256"]=hashlib.sha256(Path("oracle/vectors.jsonl").read_bytes()).hexdigest()
     compare(work,root,run,False)
     replayed=next(r["passed"] for r in evidence["checks"] if r["step"]=="wasm_run")
