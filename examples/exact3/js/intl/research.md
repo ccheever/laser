@@ -202,3 +202,48 @@ ms for the control. Eight of nine pairs favored Rust. Shared process peak
 RSS was 2,480 KiB. These are two noisy runs of one conversion workload.
 They cannot predict the cost of loading a full asset, evicting cache
 entries or rendering dates. No shipping change is warranted.
+
+## What this comparison establishes
+
+The reproducible command is `./check.sh`. The Rust reference and adapter
+build in separate scratch workspaces using the same Cargo release flags.
+The adapter binds the K archive through generated wrappers. Its only
+direct dependencies are that wrapper and icu_provider for Rust types and
+response conversion. The carrier declarations and standard derives remain
+in Rust. The runner retains the original test module and the dependent
+sources. The one dependent test exercises a refusal on invalid magic. It
+offers little evidence about successful formatting.
+
+Inputs include every call from the inline tests, fixed extremes and a
+deterministic xorshift stream. Seeds are 7421 for twelve extra damaged
+blob bodies, 0x98bd12 for twenty option tuples and 13409 for nine raw
+binary64 samples. Each build replays the unmodified K program and
+generated assertions. For mutations only, the runner retains constants,
+types and the transitively reachable functions for the matching group.
+Each source edit must match once and yield a reported test failure.
+The runner rejects a compilation error without a test failure report.
+
+The native consumer checks outputs, error strings and state transitions.
+It covers twelve locale tags in the first sweep. It also compares case
+mapping for each Unicode scalar, grouped in ascending order. The second
+consumer uses a 152,877-byte asset, fifteen calendar tags, ten languages,
+four styles and fourteen timestamps. These native comparisons overlap
+the smaller cross-target vectors. The Wasm test driver instantiates the
+compiled K suites directly in Node. The Rust adapters run on native only.
+
+### Remaining limitations
+
+A complete typed ICU4X decoder for every nested table, including sparse
+DFA validation and errors in the same order as Rust, remains unfinished.
+Some failures occur during rendering after a successful warmup and can
+leave a different cache trace. A generic status may lose formatter and
+marker detail. Malformed data outside the fixtures is unverified.
+
+The K path owns all five FIFO caches, locale normalization, pattern
+lookup, rendering and refusal. Host memory supplies the backing loans.
+Decimal intermediates use up to 4,096 bytes, separate date and time
+parts use 512 bytes each and zone labels use 256 bytes. Large custom
+assets can exceed those limits. Full locale grammar, historical zone
+names and extreme calendar years require additional reference coverage.
+In particular, the GMT fallback uses whole minutes. These limitations
+keep catalogue.rs partial even with all of its public entry points in K.
