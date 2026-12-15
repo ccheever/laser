@@ -15,8 +15,12 @@ def prepare(rust, group, generated, run):
     # sees the same source and the pinned Cargo build script output.
     shutil.copytree(base/"src","probe")
     shutil.copyfile(group/"oracle/private.rs","probe/style_ir/private.rs")
+    shutil.copyfile(group/"oracle/computed.rs","probe/style_ir/computed.rs")
+    shutil.copyfile(group/"oracle/values.rs","probe/style_ir/k_values.rs")
+    with Path("probe/layout_seam.rs").open("a") as f:
+        f.write("\npub(crate) fn sample(s: &crate::CoreSession)->Option<&insets::Insets>{s.layout.insets.as_deref()}\n")
     with Path("probe/style_ir.rs").open("a") as f:
-        f.write("\npub mod private;\n")
+        f.write("\npub mod private; mod computed; mod k_values;\n")
     with Path("probe/lib.rs").open("a") as f:
         f.write("\nextern crate std; fn main(){ style_ir::private::collect(); }\n")
     run("env","OUT_DIR="+str(generated),"rustc","--edition","2021","-Cpanic=abort","-Cdebug-assertions=no","probe/lib.rs","-o","probe-style")
@@ -55,3 +59,6 @@ focus_keys["admitted"]=["admitted_rows"]
 required+=["core_style_grid_resolve","core_style_painted_width","core_style_side"]
 native_cases+=["selectors","inline","edit_budget"]
 focus_keys["selector"]=["selectors","inline","edit_budget"]
+native_cases+=["computed","sample_styles"]
+focus_keys["cascade"]=["sample_styles"]
+focus_keys["computed"]=["sample_styles"]

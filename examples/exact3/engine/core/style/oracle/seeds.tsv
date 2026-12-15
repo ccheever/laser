@@ -60,3 +60,17 @@ selectors	attrs[i]=attrs.at(attrs.len-1)	attrs[i]=attrs.at(0)
 inline	changed=found	changed=not found
 inline	rows[j]=rows.at(j-1)	rows[j]=rows.at(j)
 edit_budget	changed=old.form!=r.form	changed=old.form==r.form
+sample_styles	if r.property>=32768: return local.push(r)	if r.property>32768: return local.push(r)
+sample_styles	if value.tag!=0: r.value=value	if value.tag==0: r.value=value
+sample_styles	if p==28+edge: reads=reads	if p!=28+edge: reads=reads
+sample_styles	if not signed and units<0: units=0	if signed and units<0: units=0
+sample_styles	if (env[1]&1)==0: return CORE_INVALID_PLAN	if (env[1]&1)!=0: return CORE_INVALID_PLAN
+sample_styles	if not hidden: fields[2]=fields[2]|4096	if hidden: fields[2]=fields[2]|4096
+sample_styles	if font.tag==28: cap=font.b	if font.tag!=28: cap=font.b
+sample_styles	if v.tag==9:	if v.tag==2:
+sample_styles	fields[17]=255	fields[17]=254
+sample_styles	if (stop&32768)!=0:	if (stop&32768)==0:
+sample_styles	if (high&0x100000)!=0:	if (high&0x100000)==0:
+sample_styles	if p==58 and v.tag==17:	if p==58 and v.tag!=17:
+sample_styles	if p>=19 and p<=22 and v.tag==1 and v.a==0x80000000	if p>19 and p<=22 and v.tag==1 and v.a==0x80000000
+sample_styles	fields[17]=as_u32(f64_to_i32_sat	fields[16]=as_u32(f64_to_i32_sat

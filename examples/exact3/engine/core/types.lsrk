@@ -929,3 +929,8 @@ record CoreStyleSubscription:
 record CoreStyleIr:
 	rules: CoreSpan
 	subscriptions: CoreSpan
+
+record CoreCascadeState:
+	font: CoreStyleValue
+	reads: u32
+	shorthand: bool

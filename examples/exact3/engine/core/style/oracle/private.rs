@@ -1,7 +1,7 @@
 use super::*;
 use StylePropId as P;
 use StyleValue as V;
-fn save(key: &str, values: Vec<u32>) {
+pub(super) fn save(key: &str, values: Vec<u32>) {
     let raw: Vec<_> = values.into_iter().flat_map(u32::to_le_bytes).collect();
     std::fs::write(std::format!("{key}.bin"), raw).unwrap();
 }
@@ -147,4 +147,5 @@ pub fn collect() {
     sides();
     selectors();
     inline();
+    super::computed::collect();
 }
