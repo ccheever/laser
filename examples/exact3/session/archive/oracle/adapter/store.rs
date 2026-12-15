@@ -10,7 +10,7 @@ use std::{
     io::{Read, Write},
     os::unix::fs::DirBuilderExt,
     path::PathBuf,
-    sync::Mutex,
+    sync::{Mutex, OnceLock},
 };
 
 mod values;
@@ -54,14 +54,25 @@ pub(crate) const DISK_CAP_BYTES: u64 = 16777216;
 
 pub(crate) struct AbandonedStore {
     state: Mutex<Vec<u64>>,
-    // The Rust interface returns a borrowed &Abandoned. K allocates
-    // and recycles its one-based slot in this typed payload pool.
-    slots: Vec<Option<Abandoned>>,
+    pool: Vec<u64>,
+    // Only get_ram needs a Rust reference. Its projection lasts until
+    // the next exclusive write to the slot. K owns the source value.
+    borrows: Vec<OnceLock<Abandoned>>,
     spill: Option<SpillHandle>,
     #[cfg(test)]
     active_segment: usize,
     #[cfg(test)]
     segments: [SegmentStats; 2],
+}
+
+fn project(s: &[u64], pool: &[u64], slot: u32) -> Tape {
+    let length = k::ses_archive_extent(s, pool, slot).unwrap();
+    let mut t = Tape {
+        words: vec![0; (length >> 32) as usize],
+        text: vec![0; length as u32 as usize],
+    };
+    assert!(k::ses_archive_project(s, pool, slot, &mut t.words, &mut t.text).unwrap());
+    t
 }
 
 fn view(s: &[u64]) -> [u64; 15] {
@@ -79,12 +90,18 @@ impl Default for AbandonedStore {
 }
 impl AbandonedStore {
     pub(crate) fn new(ram: usize, disk: u64) -> Self {
-        let cap = ram.try_into().unwrap();
-        let mut s = vec![0; k::ses_archive_size(cap).unwrap() as usize];
+        let mut s = Vec::new();
         let nonce = getrandom::u64().unwrap_or_default();
-        assert!(k::ses_archive_new(&mut s, cap, disk, nonce, 1).unwrap());
+        loop {
+            let size = k::ses_archive_begin(&mut s, ram as u64, disk, nonce, 1).unwrap();
+            if size == 0 {
+                break;
+            }
+            s.resize(size as usize, 0);
+        }
         Self {
-            slots: vec![None; view(&s)[0] as usize],
+            pool: Vec::new(),
+            borrows: Vec::new(),
             state: Mutex::new(s),
             spill: None,
             #[cfg(test)]
@@ -96,13 +113,37 @@ impl AbandonedStore {
 
     pub(crate) fn insert(&mut self, entry: Abandoned) {
         let s = self.state.get_mut().unwrap();
-        let c = &entry.capability;
-        let slot = k::ses_archive_insert(s, c.session, c.generation, c.owner, kind(c), c.ticket, 1)
+        let incoming = Tape::from_entry(&entry, 0);
+        let mut need = [0; 2];
+        let slot = loop {
+            let id = k::ses_archive_retain(
+                s,
+                &mut self.pool,
+                &incoming.words,
+                &incoming.text,
+                &mut need,
+            )
             .unwrap();
-        let old = self.slots[slot as usize - 1].replace(entry);
+            if id != 0 {
+                break id;
+            }
+            assert_ne!(need, [0; 2], "invalid archive projection");
+            for (buf, size) in [(&mut *s, need[0]), (&mut self.pool, need[1])] {
+                if size != 0 {
+                    buf.resize(
+                        u32::try_from(size).expect("archive loan exceeds ABI") as usize,
+                        0,
+                    );
+                }
+            }
+        };
+        if self.borrows.len() < slot as usize {
+            self.borrows.resize_with(slot as usize, OnceLock::new);
+        }
+        self.borrows[slot as usize - 1].take();
         let v = view(s);
         if v[5] != 0 {
-            let tape = Tape::from_entry(old.as_ref().unwrap(), v[6]);
+            let tape = project(s, &self.pool, 0);
             let mut line = vec![0; tape.text.len() + 512];
             loop {
                 let n = k::ses_archive_encode(&tape.words, &tape.text, v[12], &mut line).unwrap();
@@ -130,8 +171,16 @@ impl AbandonedStore {
         k::ses_archive_has_ram_ticket(&self.state.lock().unwrap(), t).unwrap()
     }
     pub(crate) fn get_ram(&self, t: Ticket, g: u64) -> Option<&Abandoned> {
-        let id = k::ses_archive_get_ram(&self.state.lock().unwrap(), t, g).unwrap();
-        self.slots.get(id.checked_sub(1)? as usize)?.as_ref()
+        let s = self.state.lock().unwrap();
+        let id = k::ses_archive_get_ram(&s, t, g).unwrap();
+        let slot = self.borrows.get(id.checked_sub(1)? as usize)?;
+        Some(slot.get_or_init(|| {
+            let (capability, why, _) = project(&s, &self.pool, id).unpack();
+            Abandoned {
+                capability,
+                why: why.unwrap(),
+            }
+        }))
     }
     pub(crate) fn is_evicted_holder(&self, c: &CapabilityInfo) -> bool {
         k::ses_archive_check(
@@ -166,7 +215,7 @@ impl AbandonedStore {
         match v[7] {
             0 => {
                 let why = if v[8] != 0 {
-                    self.slots[v[8] as usize - 1].as_ref().unwrap().why.clone()
+                    project(&s, &self.pool, v[8] as u32).unpack().1.unwrap()
                 } else {
                     let p = v[10] as usize;
                     let line = &io.segments[v[9] as usize][p..p + v[11] as usize];

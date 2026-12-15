@@ -13,3 +13,8 @@ if n<0 and as_u64(dst.len)<half:	if n<0 and as_u64(dst.len)<=half:
 if n!=rows.len: return -2	if n==rows.len: return -2
 if p==s.len or s[p]!=58: return -2	if p==s.len or s[p]==58: return -2
 if n==words.len: return -1	if n!=words.len: return -1
+cap=cap*2	cap=cap+1
+if slot==0: words[n-1]=s[SES_AR_SEQ]	if slot==0: words[n-1]=0
+if total>as_u64(pool.len/64):	if total>=as_u64(pool.len/64):
+text[byte]=as_u8((bits>>(8*j))&255)	text[byte]=as_u8((bits>>(8*j))&127)
+stack.eq_at(0,key.as_slice().take(as_u32(n)))	true

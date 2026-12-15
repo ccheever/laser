@@ -266,3 +266,12 @@ pub fn test_ses_archive_wire_maps() -> bool:
 	if ses_archive_read_case(s: b"[{},null,0]", capacity: 64)!=-2: return false
 	if ses_archive_read_case(s: b"[[false,0,0,0,\"OneShot\"],null,1]", capacity: 64)!=-2: return false
 	return ses_archive_read_case(s: b"[[0,0,0,0,\"OneShot\"],null,-1]", capacity: 64)==-2
+
+pub fn test_ses_archive_wire_needles() -> bool:
+	facets fuel
+	var end: u32=0
+	var key: FixedArray[u8,16]=fixed_new()
+	if ses_archive_name(s: b"\"ticket\"", start: 0, t: 40, edit after: end, edit stack: key.as_mut_slice())!=0: return false
+	if ses_archive_name(s: b"\"tucket\"", start: 0, t: 40, edit after: end, edit stack: key.as_mut_slice())!=254: return false
+	if ses_archive_name(s: b"\"owner\"", start: 0, t: 40, edit after: end, edit stack: key.as_mut_slice().take_mut(4))!=253: return false
+	return ses_archive_name(s: b"\"owner\"", start: 0, t: 40, edit after: end, edit stack: key.as_mut_slice().take_mut(5))==3

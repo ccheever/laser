@@ -13,14 +13,26 @@ base.order, the parent types and sources.order for Pilot. The lead's
 combined.py assembled checks, archive and sources together on both
 targets. No shared type edits are needed.
 
-For a new archive, size the u64 loan with ses_archive_size(ram), then
-call ses_archive_new. One call borrows all words exclusively. Put a
-SesAbandoned and the corresponding capability. Bind the typed payload
-to the returned slot. A nonzero pending payload in ses_archive_view
-requires ses_archive_encode and ses_archive_spill before another put.
-Poll and acknowledge actions until op 0. Return 99 rejects misuse.
-The resident supplies the session and epoch. Do not retain views across
+For the archive with retained values use ses_archive_begin on an empty
+u64 loan, grow it to the returned word count and retry until zero. The
+session and epoch identify one resident. Its second u64 loan is the pool
+and starts empty. Both loans must preserve the previous contents when
+they grow. Call ses_archive_retain with a typed positional projection
+including a present Requested, sequence placeholder and valid UTF-8.
+The trusted projection supplies the complete schema in declaration
+order. A nonzero result identifies the assigned RAM slot. On zero,
+need[0] and need[1] are the two loan sizes requested in words. Grow each
+nonzero request and retry. Two zeros mean an invalid call. The resident
+must check representability before growing either loan.
+
+A pending ID in ses_archive_view means K retained a displaced chain.
+Call ses_archive_extent with slot zero. The high 32 bits give the word
+count and the low 32 bits give the UTF-8 byte count. ses_archive_project
+fills those output loans and applies the spill sequence. Encode and
+start ses_archive_spill before another retain. Poll and acknowledge
+actions until op 0. Return 99 rejects misuse. Do not retain views across
 a suspension. The pending host request carries the identity to echo.
+The next admitted write can recycle the former spill chain.
 
 For why, start ses_archive_find with an explicit generation presence
 bit. Drive any reads to completion. The result tag uses the parent
@@ -31,13 +43,13 @@ ses_archive_has_reference only after a successful qualified find cycle.
 Close drains one outstanding operation, removes the two files, removes
 the directory and releases its descriptor. Release all storage on end.
 
-The scalar entry point uses one exchange cell, whose nonzero ID is 1.
-The typed entry point checks both pool references. It copies the
-capability fields and retains the requested reference for eviction.
-The sequence in the input descriptor does not set the local spill clock.
-After lookup, the RAM result is a slot number. The adapter uses it to
-borrow the corresponding Rust payload. Replacing a row invalidates the
-published lookup. The file adapter only uses projected values on disk.
+The lower-level ses_archive_new and ses_archive_put calls remain
+available for a caller with a separate indexed payload pool. Use one
+storage mode for the lifetime of a store. Both use the same insertion
+order, retirement filters, file protocol and lookup rules. An entry's
+sequence does not set the local spill clock. Replacing a row invalidates
+the published lookup. In the retained form, project a found RAM slot
+using ses_archive_extent and ses_archive_project as above.
 
 The runtime binding list and captured stock and integrated failure output
 are in evidence.json. The closest dependent used here is

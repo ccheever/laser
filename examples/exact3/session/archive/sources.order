@@ -2,6 +2,7 @@ vendor/studio/board.lsrk
 filters.lsrk
 ring.lsrk
 spill.lsrk
+pool.lsrk
 schema.lsrk
 encode.lsrk
 decode.lsrk

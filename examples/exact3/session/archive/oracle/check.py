@@ -39,6 +39,9 @@ def build(raw):
     check=run("python3","../../base/refresh.py","vendor/base")
     section["base"]={Path(x.split("\t")[0]).name:x.split("\t")[-1] for x in check.splitlines() if "\t" in x}
     assert Path("vendor/studio/board.lsrk").read_bytes()==Path("../../studio/api/board.lsrk").read_bytes()
+    names=re.findall(r"^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)",raw,re.M)
+    assert len(set(names))==len(names), "duplicate joined declaration"
+    section.update(declarations=len(names),source_sha256=hashlib.sha256(raw.encode()).hexdigest())
     src.write_text(raw)
     if abi.exists(): shutil.rmtree(abi)
     proof=json.loads(run(laser,"verify",src,"--lean","--json"))
@@ -98,9 +101,9 @@ def mutations(raw, tests):
     # Refusals must be failed executions, never a build error. Private
     # state mutations only need the filter, ring, I/O and radix providers.
     cut=raw.index("// Offsets in the 132 KiB")
-    state=Path("../types.lsrk").read_text()+Path("vendor/base/radix.lsrk").read_text()
+    state=Path("../types.lsrk").read_text()+Path("vendor/base/radix.lsrk").read_text()+Path("vendor/base/text.lsrk").read_text()
     state+=raw[cut:raw.index("// Positional u64 tape")]
-    compact=re.sub(r"(?ms)^fn ses_archive_wire_test.*?(?=^pub fn test_ses_archive_trace_)", "",tests)
+    compact=re.sub(r"(?ms)^fn ses_archive_wire_retain.*?(?=^pub fn test_ses_archive_trace_)", "",tests)
     compact=re.sub(r"(?ms)^pub fn test_ses_archive_wire_.*?(?=^pub fn |\Z)", "",compact)
     section["rejected"]=[]
     for i,fault in enumerate(Path("oracle/mutants.tsv").read_text().splitlines()):
@@ -117,7 +120,7 @@ def differential(raw,exe):
     global section
     vectors=run(exe)
     bulk=run(exe,"bulk")
-    tests=Path("oracle/trace.lsrk").read_text()+vectors+Path("oracle/private.lsrk").read_text()
+    tests=Path("oracle/trace.lsrk").read_text()+vectors+Path("oracle/private.lsrk").read_text()+Path("oracle/pool.lsrk").read_text()
     for name,data in [("vectors",vectors),("bulk",bulk)]:
         (work/(name+".lsrk")).write_text(data)
         if mode!=["harvest"]:
@@ -136,6 +139,7 @@ def differential(raw,exe):
     section=report["wasm32"]={}
     wasm=work/"port.wasm"
     run(laser,"build",work/"test.lsrk","--target=wasm32","--lean","--release","--wasm-ld-arg","-zstack-size=1048576","-o",wasm)
+    section["stack_bytes"]=1048576
     section["passed"]=int(run("node","oracle/wasm.js",wasm))
     assert section["passed"]==answer["passed"]
 
@@ -159,7 +163,7 @@ def main():
     if mode==["replay"]:
         with tempfile.TemporaryDirectory(dir=work) as tmp:
             replay(raw+"".join(Path("oracle",name+".lsrk").read_text() for name in
-                ("trace","vectors","private","bulk")),Path(tmp)/"test.lsrk")
+                ("trace","vectors","private","pool","bulk")),Path(tmp)/"test.lsrk")
         return
     assert mode in (["all"],["build"],["bench"],["harvest"],["differential"])
     build(raw)
