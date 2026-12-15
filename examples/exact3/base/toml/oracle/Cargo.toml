@@ -43,3 +43,7 @@ path = "maps.rs"
 [[bin]]
 name = "escapes"
 path = "escapes.rs"
+
+[[bin]]
+name = "encode"
+path = "encode.rs"

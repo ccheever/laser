@@ -1,0 +1,84 @@
+from "render.lsrk" import base_toml_render
+from "diagnostic.lsrk" import base_toml_write
+from "number.lsrk" import base_digits
+from "text.lsrk" import base_validate
+
+// Render a typed field without allocating a table or formatting in the host.
+// Kind 15 here denotes serde u64, which may exceed the TOML reader's i64.
+fn be_scalar(edit dst: Slice[u8], at, kind, a, b: u32, text: Slice[u8]) -> i64:
+	facets fuel
+	if kind==15:
+		var digits: FixedArray[u8, 20]=fixed_new()
+		let count=base_digits(bits: as_u64(a)|(as_u64(b)<<32), is_signed: false, edit dst: digits.as_mut_slice())
+		return as_i64(base_toml_write(edit dst:, at:, src: digits.as_slice().take(as_u32(count))))
+	var e: FixedArray[u32, 16]=fixed_new()
+	e[0]=kind
+	if kind==14:
+		if a>text.len or b>text.len-a: return -1
+		if as_u32(base_validate(text.tail(a).take(b)))!=b: return -1
+		e[5]=a
+		e[7]=b
+	else:
+		if kind!=7 and kind!=8 and kind!=9: return -1
+		if kind==9 and (a>1 or b!=0): return -1
+		e[8]=a
+		e[9]=b
+	var offset=at
+	if offset>dst.len: offset=dst.len
+	let size=base_toml_render(events: e.as_slice(), text:, node: 0, document: false, edit dst: dst.tail_mut(offset))
+	if size<0: return -1
+	return as_i64(at)+size
+
+// Expand one string expression of a TOML literal before parsing it.
+// Use source byte offsets to avoid substituting inside comments or strings.
+@export_abi
+pub fn base_toml_expand(source: Slice[u8], start, end: u32, value: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	certify no_alloc
+	if start>=end or end>source.len: return -1
+	let head=base_toml_write(edit dst:, at: 0, src: source.take(start))
+	let next=be_scalar(edit dst:, at: head, kind: 14, a: 0, b: value.len, text: value)
+	if next<0 or next>4294967295: return -1
+	return as_i64(base_toml_write(edit dst:, at: as_u32(next), src: source.tail(end)))
+
+// Ordered arrays of structs. The descriptor is a sequence of one-byte
+// kind tags and NUL-terminated bare field names, in declaration order.
+fn be_key(s: Slice[u8]) -> bool:
+	if s.len==0: return false
+	for j in 0..<s.len:
+		let c=s[j]
+		if c!=45 and c!=95 and not (c>=48 and c<=57) and not (c>=65 and c<=90) and not (c>=97 and c<=122): return false
+	return true
+
+@export_abi
+pub fn base_toml_records(key, fields, text: Slice[u8], data: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	certify no_alloc
+	if not be_key(s: key) or fields.len==0: return -1
+	if data.len==0:
+		let a=base_toml_write(edit dst:, at: 0, src: key)
+		return as_i64(base_toml_write(edit dst:, at: a, src: b" = []\n"))
+	var i: u32=0
+	var p: u32=0
+	while p<data.len:
+		if p!=0: i=base_toml_write(edit dst:, at: i, src: b"\n")
+		i=base_toml_write(edit dst:, at: i, src: b"[[")
+		i=base_toml_write(edit dst:, at: i, src: key)
+		i=base_toml_write(edit dst:, at: i, src: b"]]\n")
+		var f: u32=0
+		while f<fields.len:
+			if data.len-p<2: return -1
+			let kind=as_u32(fields[f])
+			f+=1
+			let begin=f
+			while f<fields.len and fields[f]!=0: f+=1
+			let name=fields.tail(begin).take(f-begin)
+			if f==fields.len or not be_key(s: name): return -1
+			f+=1
+			i=base_toml_write(edit dst:, at: i, src: name)
+			i=base_toml_write(edit dst:, at: i, src: b" = ")
+			let next=be_scalar(edit dst:, at: i, kind:, a: data[p], b: data[p+1], text:)
+			if next<0 or next>4294967295: return -1
+			i=base_toml_write(edit dst:, at: as_u32(next), src: b"\n")
+			p+=2
+	return as_i64(i)

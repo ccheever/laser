@@ -215,3 +215,52 @@ Serialize implementations still require a mapping to a Value tree.
 
 The import smoke test found that project is a reserved module name.
 Changing the filename to projection.lsrk made both import cases pass.
+
+## Typed conversions and edits
+
+The first nine projections were followed by loop defects, the exception
+map, the piece-table grow field and the loop ownership filter. The two
+Value conversions use no span on conversion failure, add key names where
+the Value deserializer does and accept dates as strings. Overflow and
+length checks distinguish signed limits, unsigned ranges and tuples.
+For projection errors the K output carries the optional range as well
+as the complete display text. The harness checks both. A point probe
+of an escaped backspace and combining mark exposed a difference from
+Rust Debug. The static transitions in projection.lsrk now come from the
+pinned Rust string formatter across all Unicode scalar values. The
+runner regenerates and checks the transition table byte for byte.
+
+The edit API uses caller-owned handles and detached rows. Removing a
+node with two children grafts its successor and balances both affected
+paths. This keeps other handles stable. Mutation and lookup use the same
+search order. Retain accepts one predicate decision per sorted key and
+removes rejected nodes in O(k log k) comparisons. An insert checks the
+parent chain for cycles, adding work proportional to nesting depth.
+Array indexing follows sibling links. Reusing an offset before the end
+of a loan or supplying a corrupted tape is outside the interface.
+
+The direct oracle checks a million operation sequences including missing
+indices and invalid path bytes. It gets both immutable and mutable panic
+texts by catching Rust panics before the timed loop. A separate million
+Apple manifest trees exercise the literal shape. The harness also checks
+Value and Table FromStr independently on reader inputs. The Rust wrapper
+in the integration copy retains serde visitors and owned map operations.
+The direct tests compare the K implementations independently.
+
+## Snapshot 006 and memory
+
+The snapshot refresh brought in the shared fields records, the Unicode
+tables and the revised number module. The runner checks each copy against
+the available published snapshots and prints the newest byte match.
+Standalone exports use the recorded 006 hashes. Snapshot 006 itself
+still carries the earlier TOML interface. The 16-word stride of the new
+reader and the additional modules require an updated snapshot before a
+consumer can rely on this API.
+
+On the [v2 samples](oracle/bench-v2.csv), median time after two warmup
+pairs for 10,000 parse-and-lookup operations was 19,085,750 ns Rust and
+10,997,000 ns K. The median paired ratio was 0.557. The allocator reported
+27 Rust calls requesting 9,663 bytes, zero K calls and a reusable K loan
+of 1,152 bytes for a 99-byte input. Shared-host noise is visible in the
+individual samples. The table-width run above uses the same v2 index
+with the earlier vendored dependencies.

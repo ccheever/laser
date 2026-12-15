@@ -218,6 +218,8 @@ r2["mutations"]=mutations(laser,work,core,tests)
 r2["project_mutations"]=mutations(laser,work,implementation("projection"),project_tests,"project")
 r2["render_mutations"]=mutations(laser,work,implementation("render"),render_tests,"render")
 r2["map_mutations"]=mutations(laser,work,implementation("map"),map_tests,"map")
+from encoders import check as check_encoders
+check_encoders(work,info)
 print("Fresh evidence",work/"evidence.json")
 (work/"evidence.json").write_text(json.dumps(info,indent=2)+"\n")
 print("TOML checks passed",len(cases),"documents,",sum(len(v) for k,v in r2.items() if k.endswith("mutations")),"mutations")

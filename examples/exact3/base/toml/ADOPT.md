@@ -17,7 +17,7 @@ Both report the first failed conversion in Rust's sorted traversal.
 `base_toml_get` and `base_toml_position` work with either reader.
 
 Use [this reader](reader.lsrk) with [position](position.lsrk) and the
-two [vendored dependencies](vendor/base/) as siblings. Earlier snapshots
+three [vendored dependencies](vendor/base/) as siblings. Earlier snapshots
 without `base_toml_sorted` lack the sorted walk and conversion-order fix.
 See [the event contract](README.md) for sizing, failure and schema projection.
 
@@ -38,10 +38,17 @@ is static and the oracle checks it against the pinned field declarations.
 | 6 | loop Owners |
 | 7 | loop revision Table |
 | 8 | loop privacy exemptions Table |
+| 9 | loop defects Table |
+| 10 | optional piece-table grow field as Vec of integer and string pairs |
+| 11 | loop ownership fields retained and converted to Unit |
+| 12 | loop tool path exception map |
 
 Positive results count words in the caller's rows buffer. Zero means
 retry with larger rows and byte storage, or check the schema number.
 Negative results give the negated length of the diagnostic in dst.
+On failure, row words 0 and 1 are byte start and end if word 2 is one.
+Value conversions 10 and 11 have no source context. They use key paths
+and convert datetimes to strings. Include render.lsrk alongside projection.
 Each projected row uses ten words. Words 0 through 2 hold parent offset,
 key offset and key length. Word 3 holds the normalized kind. Words 4 and
 5 give the scalar bits or string offset and length. Containers store
@@ -88,9 +95,24 @@ return negative lengths and write the panic message to the error buffer.
 Construct literal tables with the sorted reader, inserting dynamic
 values by handle when needed. Keep all windows and live handles valid.
 
-Schema 9 reads loop defects. Schema 10 selects the optional grow field
-and converts it to a vector of integer and string pairs. Schema 11
-retains the ownership fields and converts the resulting table to Unit.
-These two Value conversions use key paths in errors and convert
-datetimes to strings, as in Rust. Schema 12 reads the tool path
-exception map. Use render.lsrk alongside projection.lsrk.
+## Rust literals and ordered records
+
+For the Apple manifest, supply the source of the TOML literal, the byte
+start and end of the package expression and the raw UTF-8 package name
+to `base_toml_expand` in encode.lsrk. It quotes that string and copies
+the rest of the literal unchanged. Parse the resulting bytes with the
+sorted reader. The return is the required length, or −1 for an invalid
+window or string. The caller selects the expression window. The function
+does not evaluate Rust expressions.
+
+For arrays of structs such as the SDK fixture ledger, call
+`base_toml_records(key, fields, text, data, edit dst)`. The table key
+and field names must be nonempty bare TOML names. In declaration order,
+append a kind byte, a name and a NUL byte per field to fields. Use kind
+7 for i64, 8 for f64, 9 for bool, 14 for strings and 15 for u64 including
+usize. Each row of data holds two u32 words per field. Use low then high
+bits, a zero or one followed by zero, or byte offset and length in text.
+Use a trusted descriptor with unique names and complete rows. An empty
+array emits a key with value []. The return is the required byte count.
+Invalid inputs can return −1. As for the other writers, discard partial
+output and retry with enough room.
