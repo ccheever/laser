@@ -135,3 +135,5 @@ grants	if code==1: return gr_process_message	if code!=0: return gr_process_messa
 text	return n<4294967295	return n<=4294967295
 fetches	return seam_fetch_template_argument(names:,ends:,name: source)	return SEAM_NONE
 fetches_native	if graphql: p=gr_put	if not graphql: p=gr_put
+encoding	return p<s.len and seam_numeric	return p>s.len and seam_numeric
+request	if seam_request_other(f:,url:): return 5	if seam_request_other(f:,url:): return 0

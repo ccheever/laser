@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -eu
+export CARGO_TARGET_DIR="$TMPDIR/stock-target"
 mkdir -p "$TMPDIR/stock"
 cd "$TMPDIR/stock"
 {
@@ -14,4 +15,4 @@ for p in logic/abi data/seam apps/caltrain/data plan canvas grants js/value num 
 done
 cp "$RUST_TREE/Cargo.lock" .
 cargo metadata --offline --format-version=1 > "$TMPDIR/metadata.json"
-cargo test --offline --locked -p exact-data-seam -p caltrain-data -p exact-plan-analysis -p exact-logic-abi
+cargo test --target-dir "$CARGO_TARGET_DIR" --offline --locked -p exact-data-seam -p caltrain-data -p exact-plan-analysis -p exact-logic-abi

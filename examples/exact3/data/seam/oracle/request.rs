@@ -305,6 +305,25 @@ pub fn harvest() {
     for n in [0, 1, 1000, MAX_TIMEOUT_MS, MAX_TIMEOUT_MS + 1] {
         check(Request::get(base).timeout(n))
     }
+    for n in [0, 1, MAX_TIMEOUT_MS, MAX_TIMEOUT_MS + 1] {
+        check(stream(Request::get("wss://x.test/")).idle_timeout(n).timeout(0));
+        check(Request::native(vec![]).idle_timeout(n).timeout(n));
+    }
+    check(Request::native(vec![]).timeout(1));
+    check(stream(Request::native(vec![])).timeout(1));
+    check(Request::storage(vec![]).timeout(0));
+    for n in [0, 1, 64 << 20, (64 << 20) + 1, MAX_BODY_TO_BYTES, MAX_BODY_TO_BYTES + 1] {
+        check(Request::get(url).independent_http(n));
+        check(g().independent_http(n));
+    }
+    for n in [4096, 4097] {
+        let path = format!("app:/tmp/{}", "a".repeat(n - 9));
+        check(Request::post_json(url,"").body_from(&path));
+        check(Request::get(url).body_to(&path));
+    }
+    check(stream(Request::native(vec![]).body_to("app:/tmp/..")));
+    check(stream(Request::get("wss://x.test")).body_from("app:/tmp/x"));
+    check(Request { method:"HEAD".into(), ..stream(g()) });
     for limit in [None, Some(4096), Some(0)] {
         let q = Request::get("https://example.test/e");
         let q = if let Some(n) = limit {

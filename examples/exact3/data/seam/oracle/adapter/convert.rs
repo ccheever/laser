@@ -49,7 +49,7 @@ pub fn protocols(q: &Request) -> Result<(), String> {
 }
 
 pub fn span(s: &str, v: u64) -> Option<&str> {
-    (v != 0).then(|| &s[(v >> 32) as usize..][..v as u32 as usize])
+    (v != 0).then(|| &s[(v >> 32) as usize..][..(v & 0xffff_ffff) as usize])
 }
 pub fn optional(
     n: usize,
@@ -180,7 +180,7 @@ pub fn write_tape(tape: &[u8], mode: u32) -> Option<(String, usize)> {
     if status == u64::MAX {
         return None;
     }
-    dst.truncate(status as u32 as usize);
+    dst.truncate((status & 0xffff_ffff) as usize);
     Some((String::from_utf8(dst).unwrap(), (status >> 32) as usize))
 }
 

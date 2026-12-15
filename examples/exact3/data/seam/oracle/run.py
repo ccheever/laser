@@ -65,11 +65,12 @@ if sys.argv[1:] == ["k-only"]:
     sys.exit()
 rustc=run("rustc","--version").strip()
 assert rustc.startswith("rustc "+os.environ["RUSTUP_TOOLCHAIN"]+" "),rustc
+os.environ["CARGO_TARGET_DIR"]=str(d/"stock-target")
 reference = run("bash","oracle/stock.sh")
 counts = [int(x) for x in re.findall(r"test result: ok. (\d+) passed",reference)]
 assert counts[:5] == [5,60,2,31,28] and sum(counts)==127,counts
 print("Reference",counts)
-messages=run("cargo","build","--message-format=json","--offline","--locked","--manifest-path",stock/"Cargo.toml","--release","-p","exact-data-seam")
+messages=run("cargo","build","--target-dir",os.environ["CARGO_TARGET_DIR"],"--message-format=json","--offline","--locked","--manifest-path",stock/"Cargo.toml","--release","-p","exact-data-seam")
 artifacts={j["target"]["name"]:j["filenames"][0] for j in map(json.loads,messages.splitlines())
            if j.get("reason")=="compiler-artifact" and j["profile"]["opt_level"]=="3"}
 directories = sorted({str(Path(f).parent) for j in map(json.loads,messages.splitlines())
@@ -130,16 +131,17 @@ print("Hosted",len(native_lines),hosted)
 native_lib=d/"native/seam.lsrk"
 native_lib.write_text(native_source)
 run(laser,"build",native_lib,"--target=native64","--release","--lean","--emit-abi",d/"abi","--static-lib",d/"libseam.a")
+os.environ["CARGO_TARGET_DIR"]=str(d/"overlay-target")
 bindings=run("python3","oracle/adapter/install.py").splitlines()
 trace=d/"trace"
 trace.mkdir()
 os.environ["SEAM_TRACE"]=str(trace)
-integrated=run("cargo","test","--offline","--locked","--manifest-path",d/"integrated/Cargo.toml","-p","exact-data-seam","-p","exact-logic-abi")
+integrated=run("cargo","test","--target-dir",os.environ["CARGO_TARGET_DIR"],"--offline","--locked","--manifest-path",d/"integrated/Cargo.toml","-p","exact-data-seam","-p","exact-logic-abi")
 integrated_counts=[int(x) for x in re.findall(r"test result: ok. (\d+) passed",integrated)]
 assert integrated_counts==[60,2,31,1,0],integrated_counts
 print("Integration",len(bindings),integrated_counts)
 # Send the same inputs through the adapter and compare complete records.
-messages=run("cargo","build","--manifest-path",d/"integrated/Cargo.toml",
+messages=run("cargo","build","--target-dir",os.environ["CARGO_TARGET_DIR"],"--manifest-path",d/"integrated/Cargo.toml",
              "--offline","--locked","--message-format=json","-p","exact-data-seam")
 libraries={j["target"]["name"]:f for j in map(json.loads,messages.splitlines())
            for f in j.get("filenames",[]) if f.endswith((".rlib",".dylib",".so"))}

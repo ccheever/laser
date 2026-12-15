@@ -45,7 +45,7 @@ def install(replace):
         let mut dst=vec![0;256+source.len()+origin.len()+message.len()];
         let result=seam_k::seam_fetches_reply(source.as_bytes(),origin.as_bytes(),message.as_bytes(),kind,status,&mut dst).unwrap();
         if result!=0{
-            dst.truncate(result as u32 as usize);
+            dst.truncate((result & 0xffff_ffff) as usize);
             return Err(failed(FailureCode::ALL[(result>>32) as usize-1],String::from_utf8(dst).unwrap()))
         }
         let spec=crate::wire::projection(plan,row,ty);

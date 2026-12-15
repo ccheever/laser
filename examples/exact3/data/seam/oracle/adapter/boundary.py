@@ -1,23 +1,23 @@
 def install(replace):
     replace('request','io_grants','crate::wire::text(spec.len(),|dst|seam_k::seam_request_io_grants(spec.as_bytes(),dst))')
     replace('grants','own','seam_k::seam_grants_own(line.as_bytes()).unwrap()')
-    replace('grants','redacted','let mut b=vec![0;url.len()];let r=seam_k::seam_grants_redacted(url.as_bytes(),&mut b).unwrap();b.truncate(r as u32 as usize);(String::from_utf8(b).unwrap(),r>>32!=0)')
+    replace('grants','redacted','let mut b=vec![0;url.len()];let r=seam_k::seam_grants_redacted(url.as_bytes(),&mut b).unwrap();b.truncate((r & 0xffff_ffff) as usize);(String::from_utf8(b).unwrap(),r>>32!=0)')
     replace('grants','admitting','''let s=scope.unwrap_or(spec);
         let n=1024+8*(spec.len()+s.len()+url.len());
-        let v=seam_k::seam_grants_admitting(spec.as_bytes(),s.as_bytes(),url.as_bytes(),scope.is_some(),crate::listen::SUN_PATH as u32,&mut vec![0;n],&mut vec![0;n],&mut vec![0;n],&mut vec![0;n]).unwrap();
+        let v=seam_k::seam_grants_admitting(spec.as_bytes(),s.as_bytes(),url.as_bytes(),scope.is_some(),crate::listen::SUN_PATH.try_into().unwrap(),&mut vec![0;n],&mut vec![0;n],&mut vec![0;n],&mut vec![0;n]).unwrap();
         crate::wire::span(s,v)''')
     replace('listen','grant_prefix','crate::wire::span(line,seam_k::seam_listen_grant_prefix(line.as_bytes()).unwrap())')
     replace('listen','default','''let mut f=[0;5];assert!(seam_k::seam_listen_defaults(&mut f).unwrap());
         Self{takeover:f[0]!=0,first_line_timeout_ms:(f[1]!=0).then_some(f[2]),max_line_bytes:f[3],max_connections:f[4]}''')
     replace('listen','name','crate::wire::word(self as u32+1,seam_k::seam_listen_end_name,"peer app timeout overflow")','impl EndReason {')
     replace('listen','name','crate::wire::word(self as u32+1,seam_k::seam_listen_standing_name,"binding waiting listening displaced")','impl Standing {')
-    replace('listen','grant_refusal','seam_k::seam_listen_grant_refusal(line.as_bytes()).unwrap().then(||crate::wire::text(line.len()+80,|b|seam_k::seam_listen_error(6,line.as_bytes(),SUN_PATH as u32,b)))')
+    replace('listen','grant_refusal','seam_k::seam_listen_grant_refusal(line.as_bytes()).unwrap().then(||crate::wire::text(line.len()+80,|b|seam_k::seam_listen_error(6,line.as_bytes(),SUN_PATH.try_into().unwrap(),b)))')
     replace('listen','under','seam_k::seam_listen_under(path.as_bytes(),prefix.as_bytes()).unwrap()')
     replace('listen','refusal','''let code=seam_k::seam_listen_refusal(self.first_line_timeout_ms.is_some(),self.first_line_timeout_ms.unwrap_or_default(),self.max_line_bytes,self.max_connections).unwrap();
-        (code!=0).then(||crate::wire::static_text(&["exactListen: firstLineTimeout is 1 to 600000 ms","exactListen: maxLineBytes is 1 to 1048576","exactListen: maxConnections is 1 to 64"],|b|seam_k::seam_listen_error(code+6,&[],SUN_PATH as u32,b)))''')
-    replace('listen','unix_path','''match seam_k::seam_listen_unix_path(address.as_bytes(),SUN_PATH as u32).unwrap(){
+        (code!=0).then(||crate::wire::static_text(&["exactListen: firstLineTimeout is 1 to 600000 ms","exactListen: maxLineBytes is 1 to 1048576","exactListen: maxConnections is 1 to 64"],|b|seam_k::seam_listen_error(code+6,&[],SUN_PATH.try_into().unwrap(),b)))''')
+    replace('listen','unix_path','''match seam_k::seam_listen_unix_path(address.as_bytes(),SUN_PATH.try_into().unwrap()).unwrap(){
         0=>Ok(&address[5..]),
-        code=>Err(crate::wire::text(address.len()+96,|b|seam_k::seam_listen_error(code,address.as_bytes(),SUN_PATH as u32,b)))}''')
+        code=>Err(crate::wire::text(address.len()+96,|b|seam_k::seam_listen_error(code,address.as_bytes(),SUN_PATH.try_into().unwrap(),b)))}''')
     replace('listen','admitting','''let s=scope.unwrap_or(spec);
         let mut cursor=[0;5];
         let mut real:Option<String>=None;
