@@ -252,6 +252,13 @@ pub fn test_term_mounts() -> bool:
 	if term_key_indices(data:,keys: keys.as_slice(),queries: queries.as_slice(),edit slots: slots.as_mut_slice().take_mut(4),edit indices: hits.as_mut_slice()): return false
 	if term_key_indices(data:,keys: keys.as_slice(),queries: queries.as_slice(),edit slots: slots.as_mut_slice(),edit indices: hits.as_mut_slice().take_mut(2)): return false
 	if term_key_indices(data: data.take(11),keys: keys.as_slice(),queries: queries.as_slice(),edit slots: slots.as_mut_slice(),edit indices: hits.as_mut_slice()): return false
+	var state: FixedArray[u64,9]=fixed_new()
+	if term_surface_transition(edit slot: state.as_mut_slice(),op: 0,node: 2,a: 0,b: 3,token: 0,guarded: false)!=1 or state[3]!=0: return false
+	if term_surface_transition(edit slot: state.as_mut_slice(),op: 0,node: 2,a: 4,b: 0,token: 0,guarded: false)!=1 or state[3]!=0: return false
+	if term_surface_transition(edit slot: state.as_mut_slice(),op: 2,node: 2,a: 0,b: 0,token: 0,guarded: false)!=1 or state[3]!=1: return false
+	queries[0]=TermKey(at: 0,size: 2)
+	queries[1]=TermKey(at: 2,size: 2)
+	queries[2]=TermKey(at: 1,size: 1)
 	return not term_key_indices(data: data.take(5),keys: keys.as_slice(),queries: queries.as_slice(),edit slots: slots.as_mut_slice(),edit indices: hits.as_mut_slice())
 
 pub fn test_term_startup() -> bool:
