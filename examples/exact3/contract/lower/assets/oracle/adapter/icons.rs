@@ -7,7 +7,7 @@ fn pack<'a>(it: impl Iterator<Item = &'a String>) -> (String, Vec<u32>) {
     let ends = it
         .map(|x| {
             s.push_str(x);
-            s.len() as u32
+            u32::try_from(s.len()).expect("asset offset exceeds u32")
         })
         .collect();
     (s, ends)
@@ -55,7 +55,7 @@ fn resolve<'a>(
     let mut row = |p: Option<&'a str>, r: Option<&'a str>| {
         roots.push(r.map(Path::new));
         names.push(p);
-        let index = (roots.len() - 1) as u32;
+        let index = u32::try_from(roots.len() - 1).unwrap();
         [
             if r.is_some() { index } else { u32::MAX },
             if p.is_some() { index } else { u32::MAX },
@@ -72,7 +72,10 @@ fn resolve<'a>(
     let id = k::cl_icons_home_of(icon.written, 0, &a, &b).unwrap();
     Home {
         root: roots.get((id >> 32) as usize).copied().flatten(),
-        package: names.get(id as u32 as usize).copied().flatten(),
+        package: names
+            .get(u32::try_from(id & u64::from(u32::MAX)).unwrap() as usize)
+            .copied()
+            .flatten(),
     }
 }
 /// Package name and root for the source of an icon.
@@ -186,7 +189,7 @@ fn svg_of(
     let b = home
         .read(file)
         .map_err(|s| message(phase(1, 0, false), &s, ""))?;
-    let len = b.len() as u64;
+    let len = u64::try_from(b.len()).unwrap();
     let v = String::from_utf8(b)
         .map_err(|e| e.to_string())
         .and_then(|s| crate::icon_svg::read(&s))
@@ -204,7 +207,7 @@ fn svg_of(
 fn kind(svg: Option<&Svg>) -> u32 {
     match svg {
         None => 0,
-        Some(s) => 1 + s.not_template.is_some() as u32,
+        Some(s) => 1 + u32::from(s.not_template.is_some()),
     }
 }
 /// Per-target source selections.
@@ -291,7 +294,10 @@ pub(crate) fn targets(root: Option<&Path>, admitted: Option<&serde_json::Value>)
             0 => return vec![],
             1 => admitted.unwrap().to_string().into_bytes(),
             2 => {
-                let file = std::str::from_utf8(&path[..cmd as u32 as usize]).unwrap();
+                let file = std::str::from_utf8(
+                    &path[..u32::try_from(cmd & u64::from(u32::MAX)).unwrap() as usize],
+                )
+                .unwrap();
                 let Ok(bytes) = std::fs::read(root.unwrap().join(file)) else {
                     continue;
                 };
@@ -382,10 +388,10 @@ pub(crate) fn kept(cx: &LowerCx) -> Vec<Resolved> {
 }
 fn header(cx: &LowerCx) -> [u32; 4] {
     [
-        cx.icons.len() as u32,
-        cx.icons_refused.len() as u32,
-        cx.icons_used.len() as u32,
-        cx.icons_computed as u32,
+        u32::try_from(cx.icons.len()).expect("asset offset exceeds u32"),
+        u32::try_from(cx.icons_refused.len()).expect("asset offset exceeds u32"),
+        u32::try_from(cx.icons_used.len()).expect("asset offset exceeds u32"),
+        u32::from(cx.icons_computed),
     ]
 }
 pub(crate) fn computed(cx: &mut LowerCx) {
@@ -457,7 +463,7 @@ pub(crate) fn declare<'a>(
         .unwrap();
         if i == u32::MAX - 1 {
             text.push_str(&form);
-            ends.push(text.len() as u32);
+            ends.push(u32::try_from(text.len()).expect("asset offset exceeds u32"));
             lines.push(icon.written);
             names.push(&icon.name);
         } else if let Some(first) = names.get(i as usize) {
@@ -515,8 +521,8 @@ pub(crate) fn declare<'a>(
                 } else {
                     "forma-icon-svg"
                 };
-                assert_ne!(v as u32, u32::MAX);
-                buf.truncate(v as u32 as usize);
+                assert_ne!(u32::try_from(v & u64::from(u32::MAX)).unwrap(), u32::MAX);
+                buf.truncate(u32::try_from(v & u64::from(u32::MAX)).unwrap() as usize);
                 errors.push(LowerError {
                     id,
                     span: at,
@@ -528,21 +534,23 @@ pub(crate) fn declare<'a>(
     }
     let (names, ends) = pack(icons.iter().map(|i| &i.name));
     let (s, labels) = pack(result.iter().map(|r| &r.name));
-    let exported: Vec<_> = result.iter().map(|r| exported(&r.name) as u8).collect();
+    let exported: Vec<_> = result.iter().map(|r| u8::from(exported(&r.name))).collect();
     let mut h = header(cx);
     let mut refused = vec![0; ends.len()];
     let mut kept = vec![0; labels.len()];
-    assert!(k::cl_assets_icon_commit(
-        names.as_bytes(),
-        &ends,
-        s.as_bytes(),
-        &labels,
-        &exported,
-        &mut refused,
-        &mut kept,
-        &mut h
-    )
-    .unwrap());
+    assert!(
+        k::cl_assets_icon_commit(
+            names.as_bytes(),
+            &ends,
+            s.as_bytes(),
+            &labels,
+            &exported,
+            &mut refused,
+            &mut kept,
+            &mut h
+        )
+        .unwrap()
+    );
     let n = h[1] as usize - cx.icons_refused.len();
     cx.icons_refused
         .extend(refused[..n].iter().map(|&i| icons[i as usize].name.clone()));

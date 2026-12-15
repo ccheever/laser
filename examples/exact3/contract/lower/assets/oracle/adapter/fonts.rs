@@ -8,7 +8,7 @@ fn packed<'a>(keys: impl Iterator<Item = &'a String>) -> (String, Vec<u32>) {
     let ends = keys
         .map(|v| {
             text.push_str(v);
-            text.len() as u32
+            u32::try_from(text.len()).expect("asset offset exceeds u32")
         })
         .collect();
     (text, ends)
@@ -163,7 +163,12 @@ impl Lowerer<'_> {
             self.font_stacks
                 .insert(String::from_utf8(buf).unwrap(), StacksId(i));
         }
-        match k::cl_assets_root(file.fonts.len() as u32, asset_root.is_some()).unwrap() {
+        match k::cl_assets_root(
+            u32::try_from(file.fonts.len()).expect("asset offset exceeds u32"),
+            asset_root.is_some(),
+        )
+        .unwrap()
+        {
             0 => return Ok(()),
             1 => return Err(failure(1, "", "", "", &[0; 3], file.fonts[0].span)),
             _ => {}
@@ -191,13 +196,23 @@ impl Lowerer<'_> {
                     .weight
                     .map(|p| p.map(u32::from))
                     .unwrap_or([u32::MAX; 2]);
-                let props = [lo, hi, face.italic as u32];
+                let props = [lo, hi, u32::from(face.italic)];
                 authored.extend(props);
                 let source = &face.source;
                 let fail = |code, msg: &str| failure(code, &f.name, source, msg, &props, face.span);
-                let start = text.len() as u32;
+                let start = u32::try_from(text.len()).expect("asset offset exceeds u32");
                 text.push_str(source);
-                let mut row = [start, text.len() as u32, props[2], lo, hi, 0, 0, 0, 0];
+                let mut row = [
+                    start,
+                    u32::try_from(text.len()).expect("asset offset exceeds u32"),
+                    props[2],
+                    lo,
+                    hi,
+                    0,
+                    0,
+                    0,
+                    0,
+                ];
                 let full = root.join(source);
                 let mut real = std::path::PathBuf::new();
                 let mut bytes = vec![];
@@ -211,7 +226,7 @@ impl Lowerer<'_> {
                         real.as_os_str().as_encoded_bytes(),
                         source.as_bytes(),
                         &authored,
-                        j as u32,
+                        u32::try_from(j).expect("asset offset exceeds u32"),
                         &bytes,
                         &mut row,
                     )
@@ -235,7 +250,7 @@ impl Lowerer<'_> {
                             return Err(fail(
                                 code,
                                 &result.err().map(|e| e.to_string()).unwrap_or_default(),
-                            ))
+                            ));
                         }
                     };
                 }
@@ -247,8 +262,8 @@ impl Lowerer<'_> {
                 .filter(|r| r[8] != 0)
                 .map(|r| exact_plan::builder::Face {
                     source: &text[r[0] as usize..r[1] as usize],
-                    weight: [r[3] as u16, r[4] as u16],
-                    stretch: [r[5] as u16, r[6] as u16],
+                    weight: [u16::try_from(r[3]).unwrap(), u16::try_from(r[4]).unwrap()],
+                    stretch: [u16::try_from(r[5]).unwrap(), u16::try_from(r[6]).unwrap()],
                     italic: r[2] != 0,
                 })
                 .collect();
@@ -315,7 +330,7 @@ impl Lowerer<'_> {
         let mut dst = vec![0; name.len() + 1];
         let v =
             k::cl_replace_family(text.as_bytes(), &ends, name.as_bytes(), cache, &mut dst).unwrap();
-        dst.truncate(v as u32 as usize);
+        dst.truncate(u32::try_from(v & u64::from(u32::MAX)).unwrap() as usize);
         (
             self.font_stacks.values().nth((v >> 32) as usize).copied(),
             String::from_utf8(dst).unwrap(),
@@ -335,11 +350,11 @@ impl Lowerer<'_> {
             let stack = loop {
                 let cmd = k::cl_assets_stack_step(
                     cached.map_or(u32::MAX, |id| id.0),
-                    names.len() as u32,
+                    u32::try_from(names.len()).expect("asset offset exceeds u32"),
                     &ids,
                 )
                 .unwrap();
-                let arg = cmd as u32;
+                let arg = u32::try_from(cmd & u64::from(u32::MAX)).unwrap();
                 match cmd >> 32 {
                     0 => break None,
                     1 => break Some(StacksId(arg)),

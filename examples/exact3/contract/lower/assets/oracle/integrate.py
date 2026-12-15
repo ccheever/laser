@@ -46,6 +46,14 @@ def stage(tree,work,oracle):
         runpy.run_path('oracle/integrate.py')['adapt'](svg,work)
     finally:
         os.chdir(previous)
+    # Keep the provider snapshot intact. Check length conversions only
+    # in its staged host bridge, without changing its test modules.
+    for file in ['css','lib','lower']:
+        path=svg/'src'/(file+'.rs')
+        prefix,marker,tests=path.read_text().partition('#[cfg(test)]\nmod tests')
+        prefix=re.sub(r'(buf|keys|values|doc\.warnings)\.len\(\) as u32',
+            r'u32::try_from(\1.len()).expect("SVG offset exceeds u32")',prefix)
+        path.write_text(prefix+marker+tests)
     (svg/'build.rs').unlink()
     with (svg/'Cargo.toml').open('a') as f:
         f.write('\n[dependencies.asset-ffi]\npath="../../asset-ffi"\n')

@@ -8,11 +8,7 @@ fn main() {
     fs::create_dir_all(&assets).unwrap();
     fs::create_dir_all(root.join("web")).unwrap();
     fs::write(root.join("web/Cargo.toml"), "").unwrap();
-    fs::write(
-        root.join("app.json"),
-        r#"{"host":{"linux":{},"ios":{}}}"#,
-    )
-    .unwrap();
+    fs::write(root.join("app.json"), r#"{"host":{"linux":{},"ios":{}}}"#).unwrap();
     fs::write(
         assets.join("a.svg"),
         "<svg viewBox=\"0 0 8 8\"><path d=\"M1 1L3 3Z\"/></svg>",
@@ -21,6 +17,19 @@ fn main() {
     fs::write(assets.join("broken.svg"), "<svg").unwrap();
     fs::write(assets.join("mock.ttf"), "no axes").unwrap();
     fs::write(assets.join("bad.wav"), "not a wave").unwrap();
+    for (name, frames) in [("limit", 80_000u32), ("past", 80_001), ("eleven", 88_000)] {
+        let mut bytes = fs::read(assets.join("good.wav")).unwrap();
+        bytes.resize(44 + usize::try_from(frames).unwrap() * 2, 0);
+        for (offset, word) in [
+            (4, 36 + 2 * frames),
+            (24, 8000),
+            (28, 16000),
+            (40, 2 * frames),
+        ] {
+            bytes[offset..offset + 4].copy_from_slice(&word.to_le_bytes());
+        }
+        fs::write(assets.join(format!("{name}.wav")), bytes).unwrap();
+    }
     for file in ["a.svg", "broken.svg", "gone.svg", "a|b.svg"] {
         let icon = exact_forma::Icon {
             name: "icon.test".into(),
@@ -61,6 +70,9 @@ fn main() {
         ),
         ("font \"Body\" = \"assets/absent.ttf\"", "text \"bad\""),
         ("sound \"assets/good.wav\"", "text \"ok\""),
+        ("sound \"assets/limit.wav\"", "text \"ok\""),
+        ("sound \"assets/past.wav\"", "text \"ok\""),
+        ("sound \"assets/eleven.wav\"", "text \"ok\""),
         ("sound \"assets/bad.wav\"", "text \"bad\""),
         ("sound \"assets/missing.wav\"", "text \"bad\""),
     ] {

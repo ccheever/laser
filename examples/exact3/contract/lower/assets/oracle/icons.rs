@@ -4,7 +4,7 @@ pub fn observe(){
     missing();
     use exact_kernel_style::generated::{SYMBOL_ROLES,symbol_role};
     for key in include_str!("roles.txt").lines().chain(["arrow.back.ios","arrow_back_ios","sf/gearshape", "Gearshape","","☀","not-a-role"]){
-        let index=symbol_role(key).map_or(u32::MAX,|v|SYMBOL_ROLES.iter().position(|&k| k==v).unwrap() as u32);
+        let index=symbol_role(key).map_or(u32::MAX,|v|u32::try_from(SYMBOL_ROLES.iter().position(|&k| k==v).unwrap()).unwrap());
         println!("role\t{}\t{index}",hex(key.as_bytes()));
     }
     for target in ["ios","macos","watchos","tvos","web","linux","android","windows","IOS",""]{
@@ -27,7 +27,7 @@ pub fn observe(){
         let mut ends=vec![];
         for t in targets(None,Some(&app)){
             text.push_str(&t.described());
-            ends.push(text.len() as u32);
+            ends.push(u32::try_from(text.len()).expect("asset offset exceeds u32"));
         }
         println!("targets\t{}\t{}\t{}",hex(s.as_bytes()),hex(text.as_bytes()),words(&ends));
     }

@@ -135,3 +135,22 @@ pub fn test_cl_assets_icon_homes() -> bool:
     if i==6 and not t.eq_at(5,b"`assets/a`: it is over 64 KiB"): return false
     if i==7 and not t.eq_at(5,b"`assets/a`: a package's pictures"): return false
   return true
+
+@export_abi
+pub fn test_cl_assets_priorities() -> bool:
+  facets no_gc, fuel
+  if cl_font_use(present: false,literal: false,style: b"italic")!=0: return false
+  if cl_font_use(present: true,literal: false,style: b"italic")!=2: return false
+  if cl_font_use(present: true,literal: true,style: b"italic")!=1 or cl_font_use(present: true,literal: true,style: b"normal")!=0: return false
+  var wav: FixedArray[u32,4]=fixed_new()
+  var ends: FixedArray[u32,2]=fixed_new()
+  ends[0]=1
+  ends[1]=2
+  var dst: FixedArray[u8,512]=fixed_new()
+  let e=ends.as_slice()
+  if cl_assets_sound_step(phase: 1,root: b"/x",real: b"",text: b"aa",ends: e,index: 1,present: true,error: b"no",data: b"",edit wav: wav.as_mut_slice(),edit dst: dst.as_mut_slice())!=2 or not dst.as_slice().eq_at(0,b"sound asset root `/x` is unreadable: no"): return false
+  if cl_assets_sound_step(phase: 1,root: b"/x",real: b"",text: b"aa",ends: e,index: 1,present: true,error: b"",data: b"",edit wav: wav.as_mut_slice(),edit dst: dst.as_mut_slice())!=8: return false
+  if cl_assets_sound_step(phase: 2,root: b"/x",real: b"/xy",text: b"ab",ends: e,index: 1,present: true,error: b"",data: b"",edit wav: wav.as_mut_slice(),edit dst: dst.as_mut_slice())!=2 or not dst.as_slice().eq_at(0,b"sound source `b` is unreadable: it resolves outside the app directory"): return false
+  if cl_assets_sound_step(phase: 3,root: b"/x",real: b"/xy",text: b"ab",ends: e,index: 1,present: true,error: b"io",data: b"",edit wav: wav.as_mut_slice(),edit dst: dst.as_mut_slice())!=2 or not dst.as_slice().eq_at(0,b"sound source `b` is unreadable: io"): return false
+  if cl_assets_sound_step(phase: 1,root: b"",real: b"",text: b"ab",ends: e,index: 2,present: true,error: b"io",data: b"",edit wav: wav.as_mut_slice(),edit dst: dst.as_mut_slice())!=9: return false
+  return cl_assets_sound_step(phase: 4,root: b"",real: b"",text: b"ab",ends: e,index: 2,present: true,error: b"io",data: b"",edit wav: wav.as_mut_slice(),edit dst: dst.as_mut_slice())==CL_NONE

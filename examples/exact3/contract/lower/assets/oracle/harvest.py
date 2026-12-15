@@ -37,7 +37,8 @@ def runtime(tree,work,oracle,run,log):
     (d/'assets/good.wav').write_bytes(bytes.fromhex(fixture['hex']))
     run('rustc','--edition=2024',oracle/'runtime.rs',*deps,'-Lnative=.', '-o',log,log=log+'_compile')
     out=run('./'+log,log=log)
-    assert out.count('lower ')==10 and out.count('icon ')==4 and 'Ok([' in out and 'Err([' in out
+    assert out.count('lower ')==13 and out.count('icon ')==4 and 'Ok([' in out and 'Err([' in out
+    assert 'is 10.0 s' in out and 'is 11.0 s' in out and out.count('Ok([')==5
     return out
 
 def harvest(lower,work,oracle,target,run,tree):
@@ -55,7 +56,7 @@ def harvest(lower,work,oracle,target,run,tree):
 pub fn sniff(b:&[u8])->bool { raster(b) }
 pub fn observe(s:&str){
     let error=refusal("image source",s,Span::default()).map(|e|e.message).unwrap_or_default();
-    let offset=svg_path(s).map_or(u32::MAX,|p|(s.len()-p.len()) as u32);
+    let offset=svg_path(s).map_or(u32::MAX,|p|u32::try_from(s.len()-p.len()).unwrap());
     println!("path\\t{}\\t{}\\t{}\\t{}\\t{}",hex(s.as_bytes()),is_outside(s),offset,hex(error.as_bytes()),exact_plan::is_portable_asset_path(s));
 }''')
     (work/'fonts.rs').write_text((oracle/'fonts.rs').read_text()+pieces(lower,'fonts',('use super::*;','    /// The declared families'))+'}\n'+pieces(lower,'fonts',('fn join_pinned_weights',None)))
