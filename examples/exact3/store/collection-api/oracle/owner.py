@@ -8,7 +8,7 @@ def run(stem,body):
     result=subprocess.run([os.environ['LASER'],'test',p],capture_output=True,text=True)
     log=result.stdout+result.stderr
     (s/(stem+'.log')).write_text(log)
-    print(log[:500],flush=True)
+    print(log.splitlines()[-1],flush=True)
     return result.returncode,log
 ok,log=run('owner',src)
 assert not ok and '19/19 passed' in log
