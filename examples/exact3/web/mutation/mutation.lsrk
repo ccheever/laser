@@ -19,3 +19,74 @@ pub fn web_mutation_route_turn(source: Slice[u8], visit, local, keyed: u8, edit 
 	n=web_mutation_patch(edit dst:, size: n, hook: b"function commitView(){patch(r,prepared);}", value: b"function commitView(){patch(r,prepared);routeCommit();}", fault: -25)
 	n=web_mutation_patch(edit dst:, size: n, hook: b"return {slots:read(),", value: b"return {navigation:nav,slots:read(),", fault: -26)
 	return web_mutation_patch(edit dst:, size: n, hook: b"restore(saved.slots);", value: b"restore(saved.slots);nav=saved.navigation;", fault: -27)
+
+// Ordered facts are documented in the bridge. Keep admission separate
+// from construction so a refusal cannot publish a fragment.
+@export_abi
+pub fn web_mutation_local(f: Slice[u8]) -> i64:
+	if f.len!=22: return -3
+	for i in 0..<f.len:
+		if f[i]>1: return -3
+	let cold=f[0]==1
+	let empty=f[1]==0 and f[2]==0 and f[3]==0
+	let split=f[4]==1
+	let optimized=f[5]==1
+	let list=f[6]==1
+	let timers=f[7]==1
+	let dev=f[8]==1
+	let axis=f[9]==1 and f[10]==1
+	let controlled=f[11]==1
+	let style=f[12]==1
+	let retained=f[13]==1
+	let commands=f[14]==1
+	let router=f[15]==1
+	let route=f[16]==1
+	let unread=f[17]==1
+	let scheme=f[18]==1 and f[19]==0
+	let hover=f[20]==1
+	let independent=not router or (style and not route and unread)
+	let simple=(not dev or axis) and (controlled or style or retained) and not commands and independent
+	let quiet=(list and not timers) or ((simple or scheme or hover) and (not timers or hover))
+	if optimized or (not cold and empty and (split or quiet)): return 1
+	if not dev and router and f[21]==0: return -34
+	return 0
+
+@export_abi
+pub fn web_mutation_startup(routed, initial, platforms: u8, nodes, regions, arms, bindings: u32) -> bool:
+	if routed!=1 or initial!=1 or platforms!=0: return false
+	let rows=as_u64(nodes)+as_u64(regions)+as_u64(arms)+as_u64(bindings)
+	return rows>=1200
+
+// Final frame after the expression, shape and control producers have
+// finished. Publish the range only on a complete frame. UINT32_MAX
+// denotes a missing view or edit table.
+@export_abi
+pub fn web_mutation_emit(head, view, tail: Slice[u8], split: u8, begin, end: u32, edit offsets: Slice[u32], edit dst: Slice[u8]) -> i64:
+	if split>1 or offsets.len<2: return -3
+	if begin!=0xffffffff and (begin>end or end>tail.len): return -3
+	if not web_mutation_valid(head) or not web_mutation_valid(view) or not web_mutation_valid(tail): return -2
+	var n=web_mutation_put(edit dst:, pos: 0, text: head)
+	var a: u32=0xffffffff
+	var b: u32=0xffffffff
+	if split==1:
+		n=web_mutation_put(edit dst:, pos: n, text: b"const coldView=()=>")
+		n=web_mutation_put(edit dst:, pos: n, text: view)
+		n=web_mutation_put(edit dst:, pos: n, text: b";const view=()=>{const n=routeTop()[1],f=regionViews.get(n);if(!f)throw Error('Region not loaded: '+n);return f();};")
+	else:
+		n=web_mutation_put(edit dst:, pos: n, text: b"const view=")
+		if n<0: return n
+		a=as_u32(n)
+		n=web_mutation_put(edit dst:, pos: n, text: b"()=>")
+		n=web_mutation_put(edit dst:, pos: n, text: view)
+		if n<0: return n
+		b=as_u32(n)
+		n=web_mutation_put(edit dst:, pos: n, text: b";")
+	if begin==0xffffffff: n=web_mutation_put(edit dst:, pos: n, text: tail)
+	else:
+		if not web_mutation_valid(tail.take(begin)) or not web_mutation_valid(tail.tail(end)): return -2
+		n=web_mutation_put(edit dst:, pos: n, text: tail.take(begin))
+		n=web_mutation_put(edit dst:, pos: n, text: tail.tail(end))
+	if n<0: return n
+	offsets[0]=a
+	offsets[1]=b
+	return n

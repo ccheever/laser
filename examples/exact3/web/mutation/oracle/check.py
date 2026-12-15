@@ -63,7 +63,9 @@ def stage():
         print(p.name,'matches snapshot',latest.name)
         shutil.copy(p,work)
     path = work/'webmutation.lsrk'
-    path.write_text('\n'.join(p.read_text() for p in sorted(Path('.').glob('*.lsrk'))))
+    unit='\n'.join(p.read_text() for p in sorted(Path('.').glob('*.lsrk')))
+    sanitize=Path('../sanitize/sanitize.lsrk').read_text()
+    path.write_text(unit+'\n'+sanitize[sanitize.index('fn web_sanitize_append'):sanitize.index('@export_abi\npub fn web_escape_inline_style')])
     return path
 
 def replay(source):

@@ -1,5 +1,3 @@
-from "text.lsrk" import base_validate, base_find
-
 // Carry the first refusal across a series of appends.
 fn web_mutation_put(edit dst: Slice[u8], pos: i64, text: Slice[u8]) -> i64:
 	facets no_gc, fuel
@@ -51,3 +49,26 @@ pub fn web_mutation_guard_gates(source: Slice[u8], cycle, keyed, pages: u8, edit
 	if pages==1:
 		n=web_mutation_patch(edit dst:, size: n, hook: b"r.entries||r.platform", value: b"r.entries||r.platform||r.pageLimit||r.inputs", fault: -14)
 	return web_mutation_patch(edit dst:, size: n, hook: b"}while(changed);", value: b"if(changed&&++passes>limit)throw Error('resource gate cycle');}while(changed);", fault: -15)
+
+// The active owner supplies its visited instruction stream. Opcode values
+// are the declaration indices in Exact3 plan/tables/format.json.
+@export_abi
+pub fn web_mutation_guarded(ops: Slice[u8]) -> bool:
+	for i in 0..<ops.len:
+		if ops[i]>=15 and ops[i]<=19: return true
+	return false
+
+@export_abi
+pub fn web_mutation_can_cycle(ops: Slice[u8]) -> bool:
+	for i in 0..<ops.len:
+		let op=ops[i]
+		if op==8 or op==42 or op==43 or op==45 or op==50: return true
+		if op>=53 and op<=60: return true
+	return false
+
+@export_abi
+pub fn web_mutation_unread_router(ops: Slice[u8], first: Slice[u64], router: u32) -> i64:
+	if ops.len!=first.len: return -3
+	for i in 0..<ops.len:
+		if (ops[i]==6 or ops[i]==34) and first[i]==as_u64(router): return 0
+	return 1

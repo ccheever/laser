@@ -1,0 +1,2 @@
+from "text.lsrk" import base_validate, base_find
+from "json.lsrk" import base_quote

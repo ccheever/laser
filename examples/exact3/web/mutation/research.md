@@ -22,3 +22,22 @@ Seven initial pairs in baseline.json gave medians of 361 ms in Rust and
 126–420 ms. Output capacities summed to 5,066,512 and 13,466,660 bytes
 respectively. The initial max RSS included compiler children. No parity
 claim follows from this run.
+
+## Template, gate and frame writers
+
+[observed] The joined K source builds for native64 and wasm32. Imports
+must precede all declarations, so api.lsrk comes first. The host writer
+uses the fixed development templates in assets.lsrk. Selection compacts
+each alternative into its own prefix. Replacement moves a growing suffix
+backwards. An anchor can occur again in its replacement, so the next
+search starts only after the current operation finishes. Closure vectors
+alone do not test that property.
+
+[observed] The current gate pairs in baseline.json give medians of 3.29 ms
+in Rust and 4.24 ms in K on the same workload, with the same capacity
+totals as the initial run. The pairs include host allocation. There is
+no evidence for replacing shipping Rust. Keep the compiler unchanged.
+Use base snapshot 006 for JSON quoting and UTF-8. In the standalone check
+the inline-script escape and append functions come from sanitize unchanged.
+The combined unit already defines them. The private template choices and
+hook matcher implement the parts of routes and events needed by this group.

@@ -63,3 +63,25 @@ pub fn web_mutation_local_rows(present: u8, fetch, resource, mutation: Slice[u8]
 	else if (present&2)!=0: n=web_mutation_put(edit dst:, pos: n, text: resource)
 	else: n=web_mutation_put(edit dst:, pos: n, text: mutation)
 	return web_mutation_put(edit dst:, pos: n, text: b"; select the request delivery template")
+
+// Finish one decoded action at a time. The accumulator is a two-bit
+// result (any send, app send). Refusal never publishes partial flags.
+@export_abi
+pub fn web_mutation_sends(before: u8, ops: Slice[u8], first, second, slots, app_sources: Slice[u32]) -> i64:
+	if before!=0 and before!=1 and before!=3: return -3
+	if ops.len!=first.len or ops.len!=second.len: return -3
+	var sends=false
+	var app=false
+	var stores=false
+	for i in 0..<ops.len:
+		if ops[i]==41:
+			sends=true
+			for j in 0..<app_sources.len:
+				if second[i]==app_sources[j]: app=true
+		else if ops[i]==34:
+			for j in 0..<slots.len:
+				if first[i]==slots[j]: stores=true
+	if not sends: return as_i64(before)
+	if stores: return -33
+	if app: return 3
+	return as_i64(before|1)

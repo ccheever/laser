@@ -87,3 +87,9 @@ pub fn web_mutation_transaction(wired: Slice[u8], local: u8, edit dst: Slice[u8]
 	var n=web_mutation_put(edit dst:, pos: 0, text: wired)
 	if local==1: n=web_mutation_patch(edit dst:, size: n, hook: b"/*resource.gates.end*/", value: b"", fault: -11)
 	return web_mutation_choose(edit dst:, size: n, opening: b"/*delivery{*/", closing: b"/*}delivery*/", selected: local==0)
+
+// Fixed browser source belongs to this emitter. The separate template
+// entry accepts edited copies for the crate's refusal tests.
+@export_abi
+pub fn web_mutation_runtime(writes, scheduled: u8, edit dst: Slice[u8]) -> i64:
+	return web_mutation_request_template(source: WEB_MUTATION_RUNTIME, writes:, scheduled:, edit dst:)
