@@ -60,3 +60,100 @@ pub fn host_contention(resource, session, app: Slice[u8], pid: u32, timed: bool,
 	else:
 		let until=host_write(edit w:, edit dst:, s: b"until released")
 	return host_result(w)
+
+// Operations: claim, release, list. Each nonterminal request holds the
+// same lock handle until completion. A failure leaves release retryable.
+pub fn host_registry(op, prev, code: u32, ok: bool) -> u32:
+	if not ok: return 90
+	if prev==0:
+		if op==1 and code!=0: return 0
+		return 1
+	if prev==1: return 2
+	if prev==2: return 3
+	if prev==3:
+		if op==2: return 12
+		return 4
+	if prev==4:
+		if code!=0: return 5
+		if op==1: return 0
+		return 8
+	if prev==5:
+		if op==1: return 7
+		return 6
+	if prev==6: return 7
+	if prev==7:
+		if op==1:
+			if code==1: return 11
+			return 0
+		if code==2: return 91
+		if code==3: return 92
+		return 8
+	if prev==8: return 9
+	if prev==9: return 10
+	if prev==10 or prev==11: return 0
+	if prev==12: return 13
+	if prev==13:
+		if code==0: return 16
+		if code==1: return 14
+		return 13
+	if prev==14: return 15
+	if prev==15: return 13
+	if prev==16: return 0
+	return 90
+
+pub fn host_alive(found: bool, actual, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return found and host_equal(a: actual, b: expected)
+
+pub fn host_lease_entry(ext: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if host_equal(a: ext, b: b"json"): return 1
+	return 2
+
+// The handles index the original enumeration. Equal keys stay stable.
+pub fn host_lease_order(keys: Slice[u8], offsets: Slice[u32], edit order: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if offsets.len==0 or order.len!=offsets.len-1 or offsets[0]!=0: return false
+	for i in 0..<order.len:
+		let start=offsets[i]
+		let end=offsets[i+1]
+		if end<start or end>keys.len: return false
+		let tail=keys.tail(start)
+		let key=tail.take(end-start)
+		if base_validate(key)!=as_u64(key.len): return false
+		var j=i
+		while j!=0:
+			let last=order[j-1]
+			let prior=keys.tail(offsets[last])
+			if base_compare(a: prior.take(offsets[last+1]-offsets[last]), b: key)<=0: break
+			order[j]=last
+			j-=1
+		order[j]=i
+	return offsets[order.len]==keys.len
+
+pub fn host_store(resource, session, app: Slice[u8], pid: u32, process: Slice[u8], taken: u64, timed: bool, expires: u64, alive: bool, token: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var w=HostWriter(at: 0, failed: false)
+	let a=host_write(edit w:, edit dst:, s: b"{\"resource\":")
+	let b=host_quote(edit w:, edit dst:, s: resource)
+	let c=host_write(edit w:, edit dst:, s: b",\"holder\":{\"session\":")
+	let d=host_quote(edit w:, edit dst:, s: session)
+	let e=host_write(edit w:, edit dst:, s: b",\"app\":")
+	let f=host_quote(edit w:, edit dst:, s: app)
+	let g=host_write(edit w:, edit dst:, s: b",\"pid\":")
+	let h=host_dec(edit w:, edit dst:, x: as_u64(pid))
+	let i=host_write(edit w:, edit dst:, s: b",\"process\":")
+	let j=host_quote(edit w:, edit dst:, s: process)
+	let k=host_write(edit w:, edit dst:, s: b"},\"taken_at_ms\":")
+	let l=host_dec(edit w:, edit dst:, x: taken)
+	let m=host_write(edit w:, edit dst:, s: b",\"expires_at_ms\":")
+	if timed:
+		let expiry=host_dec(edit w:, edit dst:, x: expires)
+	else:
+		let null_time=host_write(edit w:, edit dst:, s: b"null")
+	let n=host_write(edit w:, edit dst:, s: b",\"alive\":")
+	let o=build_bool(value: alive, edit w:, edit dst:)
+	let p=host_write(edit w:, edit dst:, s: b",\"token\":")
+	let q=host_quote(edit w:, edit dst:, s: token)
+	let z=host_write(edit w:, edit dst:, s: b"}")
+	return host_result(w)

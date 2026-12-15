@@ -1,0 +1,20 @@
+// Local projection of core's WorldPose, WorldMatrix and optional spatial
+// components. Apply offset in local space before rotation or shear.
+@export_abi
+pub fn game_space_project(id, generation, mask: u32, offsets: bool, c: SpaceComponents) -> SpaceEntry:
+	facets no_gc
+	let zero=game_space_zero()
+	var value=SpaceEntry(id:, generation:, mask: 0xffffffff, bounds: SpaceBox3(lo: zero, hi: zero), error: 0)
+	if c.layers: value.mask=mask
+	let half=c.half
+	if not game_space_finite(p: half) or half.x<0.0 or half.y<0.0 or half.z<0.0:
+		value.error=12
+		return value
+	var offset=zero
+	if offsets: offset=c.offset
+	if c.matrix:
+		value.bounds=game_space_matrix(t: c.position, x: c.columns.x, y: c.columns.y, z: c.columns.z, offset:, half:, round: 0)
+	else:
+		value.bounds=game_space_pose(t: c.t, xyz: c.xyz, scalar: c.scalar, scale: c.scale, offset:, half:, round: 0)
+	if not game_space_finite(p: value.bounds.lo) or not game_space_finite(p: value.bounds.hi): value.error=13
+	return value

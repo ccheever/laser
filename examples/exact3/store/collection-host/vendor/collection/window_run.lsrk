@@ -1,0 +1,68 @@
+// Fallback chooses the longest contiguous run around the anchor. The
+// direction only breaks ties. A visible overflow never accepts overscan.
+const COL_BYTE_CAP: u64=4194304
+const COL_ROW_CAP: u32=256
+
+fn col_largest(left,right: Slice[u64], before,after: u32, center: u64, forward: bool, edit result: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	var r=after
+	var bytes=center+4
+	for i in 0..<after:
+		bytes+=right[i]
+	var a: u32=0
+	var b: u32=0
+	let end=before+1
+	for l in 0..<end:
+		if l!=0: bytes+=left[l-1]
+		while r>0 and (l+r>=COL_ROW_CAP or bytes>COL_BYTE_CAP):
+			r-=1
+			bytes-=right[r]
+		if l>=COL_ROW_CAP or bytes>COL_BYTE_CAP: break
+		let tie=l+r==a+b
+		if l+r>a+b or (tie and ((forward and r>b) or (not forward and l>a))):
+			a=l
+			b=r
+	result[0]=as_u64(a)
+	result[1]=as_u64(b)
+	return true
+
+fn col_extend(sizes: Slice[u64], visible, side: u32, edit result: Slice[u64]) -> bool:
+	for i in visible..<sizes.len:
+		if result[0]+result[1]>=255 or sizes[i]>COL_BYTE_CAP-result[2]: break
+		result[side]=result[side]+1
+		result[2]=result[2]+sizes[i]
+	return true
+
+// Result words are kept or suggested counts, actual and limit.
+@export_abi
+pub fn col_trim(left,right: Slice[u64], before,after: u32, center: u64, forward: bool, edit result: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if result.len<4 or before>left.len or after>right.len: return 0
+	if after>4294967294 or before>4294967294-after or center>18446744073709551611: return 0
+	let count=before+after+1
+	var bytes=center+4
+	for i in 0..<before:
+		if left[i]>18446744073709551615-bytes: return 0
+		bytes+=left[i]
+	for i in 0..<after:
+		if right[i]>18446744073709551615-bytes: return 0
+		bytes+=right[i]
+	if count>COL_ROW_CAP or bytes>COL_BYTE_CAP:
+		let ok=col_largest(left:, right:, before:, after:, center:, forward:, edit result:)
+		result[2]=bytes
+		result[3]=COL_BYTE_CAP
+		if count>COL_ROW_CAP:
+			result[2]=as_u64(count)
+			result[3]=as_u64(COL_ROW_CAP)
+		return 2
+	result[0]=as_u64(before)
+	result[1]=as_u64(after)
+	result[2]=bytes
+	result[3]=0
+	if forward:
+		let a=col_extend(sizes: right, visible: after, side: 1, edit result:)
+		let b=col_extend(sizes: left, visible: before, side: 0, edit result:)
+	else:
+		let a=col_extend(sizes: left, visible: before, side: 0, edit result:)
+		let b=col_extend(sizes: right, visible: after, side: 1, edit result:)
+	return 1

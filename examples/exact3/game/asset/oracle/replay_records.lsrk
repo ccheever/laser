@@ -64,3 +64,89 @@ fn ga_replay_motion(b: Slice[u8]) -> bool:
 	if code!=0: return false
 	if ga_view(spans: info.as_slice(), size: b.len-1, edit pairs: pairs.as_mut_slice())!=0: return false
 	return pairs[27]==b.len-1
+
+fn ga_replay_geometry(b: Slice[u8]) -> bool:
+	var parts: FixedArray[u32,11]=fixed_new()
+	var mats: FixedArray[u32,23]=fixed_new()
+	var words: FixedArray[u32,24]=fixed_new()
+	var nodes: FixedArray[u32,20]=fixed_new()
+	var indices: FixedArray[u32,3]=fixed_new()
+	var pics: FixedArray[u64,1]=fixed_new()
+	var dst: FixedArray[u8,384]=fixed_new()
+	var need: FixedArray[u32,1]=fixed_new()
+	for i in 0..<3:
+		indices[i]=b.read_u32_le(148+i*4)
+	for i in 0..<11:
+		var p=i
+		if i>=5: p+=1
+		parts[i]=b.read_u32_le(160+p*4)
+	if not ga_row_words(b: b.tail(208), i: 0, material: 1, edit dst: words.as_mut_slice()): return false
+	for i in 0..<23:
+		var p=i
+		if i>=11: p+=1
+		mats[i]=words[p]
+	if not ga_row_words(b: b.tail(304), i: 0, material: 0, edit dst: nodes.as_mut_slice()): return false
+	let vertices=b.tail(40)
+	let err=ga_write_model(vertices: vertices.take(108), indices: indices.as_slice(), parts: parts.as_slice(), mats: mats.as_slice(), nodes: nodes.as_slice(), pics: pics.as_slice().take(0), edit dst: dst.as_mut_slice(), edit need: need.as_mut_slice())
+	return err==0 and need[0]==b.len and ga_same(a: dst.as_slice(), b:)
+
+fn ga_replay_paint(b: Slice[u8]) -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	var rects: FixedArray[u32,1]=fixed_new()
+	let n=ga_write_picture(w: 2, h: 2, sampling: 0, border: 0, form: 0, a: 2, rows: 1, rects: rects.as_slice().take(0), src: b.take(16), edit dst: dst.as_mut_slice())
+	return ga_same(a: dst.as_slice().take(n), b: b.tail(16))
+
+
+fn ga_replay_seeded(b: Slice[u8]) -> bool:
+	let seed=as_u32(b[1])
+	let src=b.tail(3)
+	var info: FixedArray[u32,12]=fixed_new()
+	var pixels: FixedArray[u8,2048]=fixed_new()
+	var code: u32=0
+	if b[0]==0:
+		code=ga_picture(b: src, seed:, edit info: info.as_mut_slice())
+		if code==0:
+			let size=info[0]*info[1]*4
+			let height=info[1]
+			code=ga_pixels(b: src, info: info.as_slice(), y: 0, rows: height, prior: 0, above: b"", edit dst: pixels.as_mut_slice().take_mut(size))
+	else if b[0]==1: code=ga_sound(b: src, seed:, edit info: info.as_mut_slice())
+	else: code=ga_catalogue(b: src, seed:, tail: false, edit info: info.as_mut_slice())
+	if b[2]==0: return code==0
+	return code==819+as_u32(b[2])
+
+fn ga_replay_row(b: Slice[u8]) -> bool:
+	let prior=b.read_u32_le(5)
+	let n=b.read_u32_le(9)
+	let wire=b.tail(13+n)
+	var info: FixedArray[u32,12]=fixed_new()
+	if ga_picture(b: wire, seed: 0, edit info: info.as_mut_slice())!=0: return false
+	var above: FixedArray[u8,256]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	for i in 0..<prior:
+		above[i]=1
+	for i in 0..<n:
+		dst[i]=90
+	let status=ga_pixels(b: wire, info: info.as_slice(), y: b.read_u32_le(1), rows: 1, prior:, above: above.as_slice().take(prior), edit dst: dst.as_mut_slice().take_mut(n))
+	if b[0]==0 and status!=0: return false
+	if b[0]!=0 and status!=819+as_u32(b[0]): return false
+	for i in 0..<n:
+		if b[13+i]!=dst[i]: return false
+	return true
+
+fn ga_replay_owner(b: Slice[u8]) -> bool:
+	var state: FixedArray[u32,2]=fixed_new()
+	var pairs: FixedArray[u32,28]=fixed_new()
+	var loans: FixedArray[u32,28]=fixed_new()
+	let wire=b.tail(4)
+	if ga_owner_open(b: wire, slot: 19, edit state: state.as_mut_slice(), edit pairs: pairs.as_mut_slice())!=0: return false
+	if ga_owner_bytes(state.as_slice())!=wire.len: return false
+	if ga_owner_loans(state: state.as_slice(), pairs: pairs.as_slice(), edit loans: loans.as_mut_slice())!=0: return false
+	if loans[0]!=b.read_u32_le(0) or loans[27]!=wire.len: return false
+	for i in 0..<28:
+		if loans[i]!=pairs[i]: return false
+	pairs[27]=wire.len+1
+	if ga_owner_loans(state: state.as_slice(), pairs: pairs.as_slice(), edit loans: loans.as_mut_slice())!=827: return false
+	if ga_owner_release(edit state: state.as_mut_slice())!=19: return false
+	if ga_owner_bytes(state.as_slice())!=0: return false
+	if ga_owner_loans(state: state.as_slice(), pairs: pairs.as_slice(), edit loans: loans.as_mut_slice())!=837: return false
+	return ga_owner_release(edit state: state.as_mut_slice())==GA_NONE

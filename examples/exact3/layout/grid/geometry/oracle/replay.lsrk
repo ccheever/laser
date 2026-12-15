@@ -1,0 +1,9 @@
+fn gd_replay_alignment(tag, own, safe, fallback, axis: u32, expected: Slice[u8]) -> bool:
+	facets fuel
+	for i in 0..<expected.len:
+		let p=i/10
+		let c=i%10
+		let bits=gd_alignment_bits(tag:, align_self: own, safe:, fallback:, axis:, pm: p/2, pd: p%2, cm: c/2, cd: c%2)
+		let x=as_u32(expected[i])
+		if (bits&255)!=(x&15) or (bits>>8)!=(x>>4): return false
+	return expected.len==100

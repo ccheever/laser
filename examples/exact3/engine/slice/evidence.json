@@ -3,55 +3,68 @@
   "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "crate": "exact-engine-slice",
-  "sha256": "37580af382f14f97a6c092ab321dbca5182e0beb15febf17998bd9103c5d3056",
+  "sha256": "effb7a2172e924093861b86c860a4f53a9b9922a1b618eea2380fa7f8fe7e5e2",
   "rung1": {
     "commands": [
-      "$LASER verify $LANE_ROOT/scratch/slice/slice.lsrk --lean --target=native64 --json",
-      "$LASER verify $LANE_ROOT/scratch/slice/slice.lsrk --lean --target=wasm32 --json",
-      "$LASER build $LANE_ROOT/scratch/slice/slice.lsrk --lean --release --emit-abi $LANE_ROOT/scratch/slice --static-lib $LANE_ROOT/scratch/slice/libslice.a"
+      "$LASER verify $CARGO_TARGET_DIR/exact3-proofs/slice/slice.lsrk --lean --target=native64 --json",
+      "$LASER verify $CARGO_TARGET_DIR/exact3-proofs/slice/slice.lsrk --lean --target=wasm32 --json",
+      "$LASER build $CARGO_TARGET_DIR/exact3-proofs/slice/slice.lsrk --lean --release --emit-abi $CARGO_TARGET_DIR/exact3-proofs/slice --static-lib $CARGO_TARGET_DIR/exact3-proofs/slice/libslice.a"
     ],
     "native64": {
-      "approved": 405,
-      "residual": 302
+      "approved": 452,
+      "residual": 345
     },
     "wasm32": {
-      "approved": 405,
-      "residual": 302
+      "approved": 452,
+      "residual": 345
     }
   },
   "rung2": {
     "commands": [
       "cargo run --offline --locked -q --release -p exact-engine-slice --example lane_slice",
-      "$LASER test $LANE_ROOT/scratch/slice/suite.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/slice/mut.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/slice/mut.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/slice/mut.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/slice/mut.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/slice/mut.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/slice/mut.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/slice/mut.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/slice/mut.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/slice/mut.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/slice/mut.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/slice/mut.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/slice/mut.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/slice/mut.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/slice/mut.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/slice/mut.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/slice/mut.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/slice/mut.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/slice/mut.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/slice/mut.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/slice/mut.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/slice/mut.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/slice/mut.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/slice/mut.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/slice/mut.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/slice/mut.lsrk --json"
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/suite.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/slice/mut.lsrk --json"
     ],
-    "vectors": 271,
-    "private": 4,
-    "vectors_sha256": "17ebce0afcd4aa329ae9e3ceadca1cc4b26193fe5bab01b63e159e8752165586",
+    "vectors": 286,
+    "private": 5,
+    "vectors_sha256": "4abaefb93151808bca2a32c9f0cd178f047ee320205bc511e0d4d6779ccb54c9",
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -157,15 +170,67 @@
       [
         "has_seen and want==seen",
         "has_seen or want==seen"
+      ],
+      [
+        "if slice_escaped(cp):",
+        "if not slice_escaped(cp):"
+      ],
+      [
+        "if c==85: width=8",
+        "if c==85: width=4"
+      ],
+      [
+        "cp>=55296 and cp<=57343",
+        "cp>55296 and cp<=57343"
+      ],
+      [
+        "if atom[1]==111: radix=8",
+        "if atom[1]==111: radix=9"
+      ],
+      [
+        "if atom[1]==98: radix=2",
+        "if atom[1]==98: radix=3"
+      ],
+      [
+        "if d>=radix",
+        "if d>radix"
+      ],
+      [
+        "if j!=0 or c!=43:",
+        "if j!=0 or c==43:"
+      ],
+      [
+        "if failed: return 65536",
+        "if failed: return 200"
+      ],
+      [
+        "if not has_status: return 200",
+        "if not has_status: return 201"
+      ],
+      [
+        "!=EA_QUEUED",
+        "==EA_QUEUED"
+      ],
+      [
+        "verdict==EA_IDLE",
+        "verdict!=EA_IDLE"
+      ],
+      [
+        "if ack: return 3",
+        "if not ack: return 3"
+      ],
+      [
+        "if not ok: return 5",
+        "if not ok: return 4"
       ]
     ]
   },
   "wasm": {
     "commands": [
-      "$LASER build $LANE_ROOT/scratch/slice/suite.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/slice/suite.wasm",
-      "node oracle/wasm.js $LANE_ROOT/scratch/slice/suite.wasm"
+      "$LASER build $CARGO_TARGET_DIR/exact3-proofs/slice/suite.lsrk --target=wasm32 --release --lean --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $CARGO_TARGET_DIR/exact3-proofs/slice/suite.wasm",
+      "node oracle/wasm.js $CARGO_TARGET_DIR/exact3-proofs/slice/suite.wasm"
     ],
-    "passed": 275
+    "passed": 291
   },
   "integration": {
     "commands": [
@@ -175,6 +240,6 @@
     ],
     "exact-engine-slice": 5,
     "exact-engine-worker": 41,
-    "overlay_vectors": 271
+    "overlay_vectors": 286
   }
 }

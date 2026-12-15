@@ -23,3 +23,7 @@ pub fn gc_development_event(tick: u64, name, payload: Slice[u8], edit dst: Slice
 pub fn gc_input_development(topic, name: Slice[u8]) -> bool:
 	if not gc_development_topic_reserved(topic) or not gd_utf8(name): return false
 	return topic.len-10==name.len and gd_match(src: topic, pat: name, at: 10)
+
+record GcDevelopmentDevelopmentCommands:
+	name: GcSpan
+	shape: GcSpan

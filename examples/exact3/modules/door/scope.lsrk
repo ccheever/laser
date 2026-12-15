@@ -40,10 +40,7 @@ pub fn door_path(prefix,raw: Slice[u8], edit dst: Slice[u8]) -> bool:
 	if not gr_utf8(prefix): return false
 	let n=gr_path(s: raw,edit dst:)
 	if n==gr_NONE: return false
-	if prefix.len==0 or prefix.len>n: return false
-	for i in 0..<prefix.len:
-		if dst[i]!=prefix[i]: return false
-	return n==prefix.len or prefix[prefix.len-1]==47 or dst[prefix.len]==47
+	return gr_covers(a: prefix,b: dst.take(n))
 
 @export_abi
 pub fn door_callable(supported,linked,granted,ready: bool, permission: u32) -> bool:

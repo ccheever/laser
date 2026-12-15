@@ -1,0 +1,34 @@
+fn test_core_faults() -> bool:
+	facets no_gc, fuel
+	if core_is_fault(0) or core_is_fault(35) or core_is_fault(4294967295): return false
+	for i in 1..<35:
+		if not core_is_fault(i): return false
+		if core_fault_code(core_fault(i))!=i: return false
+	let fault=core_fault(34)
+	let key=fault.key
+	if core_fault_code(core_allocation_refused())!=11: return false
+	match key:
+		CoreLayoutRefusalKey.GridTrackLimit: return false
+		CoreLayoutRefusalKey.WritingMode: return false
+		CoreLayoutRefusalKey.PositionedBlockAlignment: return false
+		CoreLayoutRefusalKey.UnlinkedFlex: return false
+		CoreLayoutRefusalKey.UnlinkedGrid: return false
+		CoreLayoutRefusalKey.UnlinkedInline: return false
+		CoreLayoutRefusalKey.UnlinkedColumns: return false
+		CoreLayoutRefusalKey.UnlinkedSolver: return false
+		CoreLayoutRefusalKey.Space: return false
+		CoreLayoutRefusalKey.Fragmentation: return false
+		CoreLayoutRefusalKey.Length: return false
+		CoreLayoutRefusalKey.Leaf: return false
+		CoreLayoutRefusalKey.Node: return false
+		CoreLayoutRefusalKey.FontRange: return true
+
+fn test_core_slot_bits_and_limits() -> bool:
+	facets no_gc
+	let limits=core_limits_default()
+	if limits.query_writes!=0 or limits.clock_ceiling!=18446744073709551615: return false
+	if limits.outcome_records!=4294967295 or limits.committed_effects!=4294967295: return false
+	let first=core_slot_id_initial(4294967295)
+	if first.generation!=0 or core_slot_id_bits(first)!=4294967295: return false
+	let id=core_slot_from_bits(0xfedcba9801234567)
+	return id.slot==0x01234567 and id.generation==0xfedcba98 and core_slot_id_bits(id)==0xfedcba9801234567

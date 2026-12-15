@@ -6,6 +6,14 @@ fn os_alloc(edit h: Arena[u32], n: u32) -> u32:
 		if not h.push(0): return h[h.len]
 	return p
 
+fn os_mark(h:Arena[u32]) -> u32:
+	return h.len
+
+fn os_release_frame(edit h:Arena[u32], base:u32) -> unit:
+	let end=h.len
+	for i in base..<end:
+		h.pop()
+
 fn os_pack(edit h: Arena[u32], a,b,c,d: u32) -> u32:
 	let p=os_alloc(edit h:, n: 4)
 	h[p]=a
@@ -13,10 +21,6 @@ fn os_pack(edit h: Arena[u32], a,b,c,d: u32) -> u32:
 	h[p+2]=c
 	h[p+3]=d
 	return p
-
-fn os_bit(b: bool) -> u32:
-	if b: return 1
-	return 0
 
 fn os_min(a,b: u32) -> u32:
 	if a<b: return a
@@ -133,6 +137,27 @@ fn os_cmp(h: Arena[u32], a,b: u32) -> i32:
 	return 0
 
 // Iterative comparison of plan records, lists and options. Distinguish signed zeros.
+// Marshal primitive VM fields to the frozen evaluation wire tags.
+// Text is already ordered in place for row keys. Use the same byte walk
+// for text equality so long strings never require temporary storage.
+fn os_scalar_eq(h:Arena[u32],x,y:u32,tag:u32) -> bool:
+	var a:FixedArray[u8,9]=fixed_new()
+	var b:FixedArray[u8,9]=fixed_new()
+	if tag==2:
+		a[0]=1
+		b[0]=1
+		a[1]=as_u8(h[x])
+		b[1]=as_u8(h[y])
+		let u=a.as_slice()
+		let v=b.as_slice()
+		return ce_equal(a:u.take(2),b:v.take(2),bits:true)==1
+	let lhs=os_load(h:,p:x)
+	let rhs=os_load(h:,p:y)
+	for i in 0..<8:
+		a[i+1]=as_u8(lhs>>as_u64(8*i))
+		b[i+1]=as_u8(rhs>>as_u64(8*i))
+	return ce_equal(a:a.as_slice(),b:b.as_slice(),bits:true)==1
+
 fn os_equiv(h: Arena[u32], a,b: u32) -> bool:
 	facets fuel
 	var stack: FixedArray[u32, 768]=fixed_new()
@@ -142,8 +167,10 @@ fn os_equiv(h: Arena[u32], a,b: u32) -> bool:
 	while depth<=768:
 		if x!=y:
 			let tag=os_tag(h:,a:x)
-			if tag!=os_tag(h:,a:y) or h[x]!=h[y]: return false
-			if tag==1 and h[x+1]!=h[y+1]: return false
+			if tag!=os_tag(h:,a:y): return false
+			if tag==1 or tag==2:
+				if not os_scalar_eq(h:,x:,y:,tag:): return false
+			else if h[x]!=h[y]: return false
 			if tag==3 and os_cmp(h:,a:x,b:y)!=0: return false
 			if (tag==4 or tag==5 or tag==7) and h[x]!=0:
 				stack[depth]=h[x+1]

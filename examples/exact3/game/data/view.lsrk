@@ -38,14 +38,41 @@ fn gd_emit(edit r: GDReader, edit dst: Slice[u8], data: Slice[u8]) -> bool:
 	r.written=n
 	return true
 
-// Refuse unsupported Debug formatting explicitly (code 9).
+fn gd_escapes(x: u32) -> bool:
+	var lo: u32=0
+	var hi=GD_ESCAPE.len/4
+	for j in 0..<16:
+		if lo>=hi: break
+		let mid=lo+(hi-lo)/2
+		if GD_ESCAPE.read_u32_le(mid*4)<=x:
+			lo=mid+1
+		else:
+			hi=mid
+	return lo%2!=0
+
+fn gd_escape_scalar(edit r: GDReader, edit dst: Slice[u8], x: u32) -> bool:
+	var hex: FixedArray[u8, 16]=fixed_new()
+	let width=gd_hex16(edit dst: hex.as_mut_slice(), n: as_u64(x))
+	var i: u32=0
+	for j in 0..<15:
+		if hex.at(j)!=48: break
+		i+=1
+	let digits=hex.as_slice()
+	if not gd_emit(edit r:, edit dst:, data: b"\x5cu{"): return false
+	if not gd_emit(edit r:, edit dst:, data: digits.tail(i)): return false
+	return gd_emit(edit r:, edit dst:, data: b"}")
+
 fn gd_quoted(edit r: GDReader, src: Slice[u8], edit dst: Slice[u8]) -> bool:
 	let len=gd_blob(edit r:, src:, text: true)
 	if r.code!=0: return false
 	let start=r.pos-len
 	if not gd_emit(edit r:, edit dst:, data: b"\x22"): return false
+	var next=start
 	for i in 0..<len:
-		let x=src[start+i]
+		if start+i<next: continue
+		let word=base_scalar(s: src, at: start+i)
+		next=as_u32(word>>32)
+		let x=as_u32(word)
 		if x==0 or x==9 or x==10 or x==13 or x==34 or x==92:
 			if not gd_emit(edit r:, edit dst:, data: b"\x5c"): return false
 			var ch=x
@@ -58,21 +85,69 @@ fn gd_quoted(edit r: GDReader, src: Slice[u8], edit dst: Slice[u8]) -> bool:
 				r.code=8
 				return false
 			r.written=n
+			continue
+		if gd_escapes(x):
+			if not gd_escape_scalar(edit r:, edit dst:, x:): return false
 		else:
-			if x<32 or x>=127:
-				r.code=9
-				return false
 			let part=src.tail(start+i)
-			if not gd_emit(edit r:, edit dst:, data: part.take(1)): return false
+			if not gd_emit(edit r:, edit dst:, data: part.take(next-start-i)): return false
 	return gd_emit(edit r:, edit dst:, data: b"\x22")
+
+// Use the shared nearest interval, then Rust Debug's decimal-point
+// cutoffs and unpadded exponent. Preserve negative zero.
+fn gd_float(edit r: GDReader, edit dst: Slice[u8], bits: u64, single: bool) -> bool:
+	facets no_gc, fuel
+	let f=base_format_width(single:)
+	let mag=bits&(f.sign-1)
+	if mag>f.inf: return gd_emit(edit r:, edit dst:, data: b"NaN")
+	if (bits&f.sign)!=0:
+		if not gd_emit(edit r:, edit dst:, data: b"-"): return false
+	if mag==f.inf: return gd_emit(edit r:, edit dst:, data: b"inf")
+	if mag==0: return gd_emit(edit r:, edit dst:, data: b"0.0")
+	let hidden=as_u64(1)<<f.p
+	let exp=mag>>f.p
+	var m=mag&(hidden-1)
+	var e=f.min_e
+	if exp!=0:
+		m=m|hidden
+		e+=as_i64(exp)-1
+	var digits: FixedArray[u8, 20]=fixed_new()
+	let k=base_shortest(m:, e:, narrow: exp>1 and m==hidden, json: false, edit buf: digits)
+	let len=as_u32(digits.at(19))
+	let data=digits.as_slice()
+	let text=data.take(len)
+	let sci=k < -4 or k>=16
+	var point=k+1
+	if sci: point=1
+	if point<=0:
+		if not gd_emit(edit r:, edit dst:, data: b"0."): return false
+		let zeros=as_u32(0-point)
+		for i in 0..<zeros:
+			if not gd_emit(edit r:, edit dst:, data: b"0"): return false
+		return gd_emit(edit r:, edit dst:, data: text)
+	let first=as_u32(point)
+	if first<len:
+		if not gd_emit(edit r:, edit dst:, data: text.take(first)): return false
+		if not gd_emit(edit r:, edit dst:, data: b"."): return false
+		if not gd_emit(edit r:, edit dst:, data: text.tail(first)): return false
+	else:
+		if not gd_emit(edit r:, edit dst:, data: text): return false
+		for i in len..<first:
+			if not gd_emit(edit r:, edit dst:, data: b"0"): return false
+		if not sci: return gd_emit(edit r:, edit dst:, data: b".0")
+	if sci:
+		if not gd_emit(edit r:, edit dst:, data: b"e"): return false
+		var exponent: FixedArray[u8, 20]=fixed_new()
+		let n=gd_signed(edit dst: exponent.as_mut_slice(), n: k)
+		let tail=exponent.as_slice()
+		return gd_emit(edit r:, edit dst:, data: tail.take(n))
+	return true
 
 fn gd_show_leaf(edit r: GDReader, src: Slice[u8], kind: u32, edit dst: Slice[u8]) -> bool:
 	if kind==11: return gd_quoted(edit r:, src:, edit dst:)
-	if kind==9 or kind==10:
-		r.code=9
-		return false
 	let value=gd_read(edit r:, src:, kind:)
 	if r.code!=0: return false
+	if kind==9 or kind==10: return gd_float(edit r:, edit dst:, bits: value, single: kind==9)
 	if kind==0:
 		if value==0: return gd_emit(edit r:, edit dst:, data: b"false")
 		return gd_emit(edit r:, edit dst:, data: b"true")

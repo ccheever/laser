@@ -3,7 +3,7 @@
 fn forma_name_start(b: u8) -> bool:
 	return (b>=65 and b<=90) or (b>=97 and b<=122) or b==95
 
-fn forma_name_rest(b: u8) -> bool:
+pub fn forma_name_rest(b: u8) -> bool:
 	return forma_name_start(b) or (b>=48 and b<=57) or b==45
 
 @export_abi

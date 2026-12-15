@@ -1,6 +1,6 @@
 source "$(dirname "$0")/env.sh"
 mkdir -p "$S/ref"
-cp -R "$R" "$LANE_ROOT/rust/explore" "$S/ref/"
+cp -R "$R" "$RUST_TREE/explore" "$S/ref/"
 cp oracle/model.lock "$S/ref/model/Cargo.lock"
 cd "$S/ref/model"
 cargo test --release --offline --locked -- --nocapture --test-threads=1 > "$S/tests.log"

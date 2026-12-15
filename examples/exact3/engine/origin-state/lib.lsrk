@@ -164,7 +164,7 @@ fn os_charge(edit h: Arena[u32], base:u32, admission:bool) -> unit:
 	h[OS_UPDATES]+=1
 	h[OS_PROBES]+=h[82]
 	h[OS_COPY]+=os_refs(h:,v:base)+h[83]
-	h[OS_SHIFTS]+=h[84]
+	if h[OS_RELEASE]==0: h[OS_SHIFTS]+=h[84]
 	if admission:
 		for i in 0..<3:
 			h[OS_ENTER+i]+=h[85+i]

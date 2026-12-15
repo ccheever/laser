@@ -1,0 +1,40 @@
+fn rg_answer(op: u64,a: Slice[u64],edit b: Slice[u64]) -> u64:
+	facets fuel
+	if op==0:
+		let has=rg_cells(a: a[0],b: a[1],flags: 0,edit dst: b)
+		return 4+2*has
+	if op==1: b[0]=rg_exact(op: as_u32(a[0]),a: a[1],b: a[2])
+	if op==2: b[0]=as_u64(rg_compare(a))
+	if op==3: b[0]=rg_mark(p: a[0],value: a[1])
+	if op==4:
+		let x=f64_from_bits(a[0])
+		var v=rg_nearest(v: x,faults: 0)
+		if not rg_finite(v): v=RG_MAX
+		b[0]=v
+		b[1]=rg_above(x)
+		b[2]=rg_below(x)
+		return 3
+	if op==5:
+		let _=rg_patch(p: a[0],piece: as_u32(a[1]),a: a.tail(2),edit dst: b)
+		return 2
+	return 1
+
+fn rg_replay(data: Slice[u8]) -> bool:
+	facets fuel
+	var pos: u32=0
+	while pos<data.len:
+		let op=data.read_u64_le(pos)
+		let n=as_u32(data.read_u64_le(pos+8))
+		let m=as_u32(data.read_u64_le(pos+16))
+		pos=pos+24
+		var a: FixedArray[u64,96]=fixed_new()
+		var b: FixedArray[u64,96]=fixed_new()
+		for i in 0..<n:
+			a[i]=data.read_u64_le(pos)
+			pos=pos+8
+		let got=rg_answer(op:,a: a.as_slice().take(n),edit b: b.as_mut_slice())
+		if got!=as_u64(m): return false
+		for i in 0..<m:
+			if b[i]!=data.read_u64_le(pos): return false
+			pos=pos+8
+	return true

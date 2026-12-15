@@ -1,0 +1,22 @@
+@export_abi
+pub fn test_curve() -> bool:
+	var r=tr_default()
+	r.curve=3.5
+	if f32_to_bits(tr_center(r:, z: f32_from_bits(3256877056)))!=3221026230: return false
+	if f32_to_bits(tr_center(r:, z: f32_from_bits(3255566336)))!=3219163932: return false
+	if f32_to_bits(tr_center(r:, z: f32_from_bits(3253731328)))!=3217218899: return false
+	if f32_to_bits(tr_center(r:, z: f32_from_bits(3251109888)))!=3215202065: return false
+	if f32_to_bits(tr_center(r:, z: f32_from_bits(3248488448)))!=3213124766: return false
+	if f32_to_bits(tr_center(r:, z: f32_from_bits(3245342720)))!=3209160510: return false
+	if f32_to_bits(tr_center(r:, z: f32_from_bits(3240099840)))!=3204834693: return false
+	if f32_to_bits(tr_center(r:, z: f32_from_bits(3231711232)))!=3196470822: return false
+	if f32_to_bits(tr_center(r:, z: f32_from_bits(0)))!=0: return false
+	if f32_to_bits(tr_center(r:, z: f32_from_bits(1084227584)))!=1048987174: return false
+	if f32_to_bits(tr_center(r:, z: f32_from_bits(1092616192)))!=1057351045: return false
+	if f32_to_bits(tr_center(r:, z: f32_from_bits(1097859072)))!=1061676862: return false
+	if f32_to_bits(tr_center(r:, z: f32_from_bits(1101004800)))!=1065641118: return false
+	if f32_to_bits(tr_center(r:, z: f32_from_bits(1103626240)))!=1067718417: return false
+	if f32_to_bits(tr_center(r:, z: f32_from_bits(1106247680)))!=1069735251: return false
+	if f32_to_bits(tr_center(r:, z: f32_from_bits(1108082688)))!=1071680284: return false
+	if f32_to_bits(tr_center(r:, z: f32_from_bits(1109393408)))!=1073542582: return false
+	return true

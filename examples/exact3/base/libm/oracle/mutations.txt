@@ -1,0 +1,76 @@
+hypot|((ly+lx)+hy)+hx|hy+hx
+hypotf|scale*f32_sqrt|small*f32_sqrt
+sqrt|f64_sqrt(f64_from_bits(x))|f64_from_bits(x)
+sqrtf|f32_sqrt(f32_from_bits(x))|f32_from_bits(x)
+cbrt|y1=y-dy|y1=y+dy
+cbrtf|709958130|719958130
+fma|p: 52,bias: 1023,mask:|p: 52,bias: 1022,mask:
+fmaf|p: 23,bias: 127,mask:|p: 23,bias: 126,mask:
+trunc|p: 52,bias: 1023,mode: 0,sign: 0x8000000000000000|p: 52,bias: 1023,mode: 1,sign: 0x8000000000000000
+floor|p: 52,bias: 1023,mode: 1,sign: 0x8000000000000000|p: 52,bias: 1023,mode: 2,sign: 0x8000000000000000
+ceil|p: 52,bias: 1023,mode: 2,sign: 0x8000000000000000|p: 52,bias: 1023,mode: 3,sign: 0x8000000000000000
+round|p: 52,bias: 1023,mode: 3,sign: 0x8000000000000000|p: 52,bias: 1023,mode: 4,sign: 0x8000000000000000
+roundeven|p: 52,bias: 1023,mode: 4,sign: 0x8000000000000000|p: 52,bias: 1023,mode: 0,sign: 0x8000000000000000
+truncf|p: 23,bias: 127,mode: 0,sign: 0x80000000|p: 23,bias: 127,mode: 1,sign: 0x80000000
+floorf|p: 23,bias: 127,mode: 1,sign: 0x80000000|p: 23,bias: 127,mode: 2,sign: 0x80000000
+ceilf|p: 23,bias: 127,mode: 2,sign: 0x80000000|p: 23,bias: 127,mode: 3,sign: 0x80000000
+roundf|p: 23,bias: 127,mode: 3,sign: 0x80000000|p: 23,bias: 127,mode: 4,sign: 0x80000000
+roundevenf|p: 23,bias: 127,mode: 4,sign: 0x80000000|p: 23,bias: 127,mode: 0,sign: 0x80000000
+fabs|return x&0x7fffffffffffffff|return x
+fabsf|return x&0x7fffffff|return x
+copysign|return (x&0x7fffffffffffffff)\x7c(y&0x8000000000000000)|return x
+copysignf|return (x&0x7fffffff)\x7c(y&0x80000000)|return x
+fmod|base_m_mod(a: as_u64(a),b: as_u64(b),p: 52)|as_u64(0)
+fmodf|base_m_mod(a: as_u64(a),b: as_u64(b),p: 23)|as_u64(0)
+rem_euclid|let bits=base_fmod(x:,y:)|let bits=x
+rem_euclidf|let bits=base_fmodf(x:,y:)|let bits=x
+fract|f64_from_bits(base_trunc(x))|f64_from_bits(x)
+fractf|f32_from_bits(base_truncf(x))|f32_from_bits(x)
+signum|return (x&0x8000000000000000)\x7c0x3ff0000000000000|return 0x3ff0000000000000
+signumf|return (x&0x80000000)\x7c0x3f800000|return 0x3f800000
+powi|if n==0: return 0x3ff0000000000000|if n==0: return 0
+powif|if n==0: return 0x3f800000|if n==0: return 0
+to_degrees|scale: f64=57.29577951308232|scale: f64=57.3
+to_degreesf|scale: f32=57.29577951308232|scale: f32=57.3
+to_radians|scale: f64=0.017453292519943295|scale: f64=0.017
+to_radiansf|scale: f32=0.017453292519943295|scale: f32=0.017
+exp|base_m_math_exp(f64_from_bits(x))|f64_from_bits(x)
+expf|base_m_f_exp(f32_from_bits(x))|f32_from_bits(x)
+expm1|base_m_math_expm1(f64_from_bits(x))|base_m_math_exp(f64_from_bits(x))
+expm1f|base_m_f_expm1(f32_from_bits(x))|base_m_f_exp(f32_from_bits(x))
+exp2|let at=(i&255)<<1|let at=(i&127)<<1
+exp2f|base_m_exp2f_entry(i&15)|base_m_exp2f_entry(i&7)
+log|mode: 0|mode: 2
+logf|mode: 0|mode: 2
+log1p|mode: 1|mode: 0
+log1pf|mode: 1|mode: 0
+log2|mode: 2|mode: 10
+log2f|mode: 2|mode: 10
+log10|mode: 10|mode: 0
+log10f|mode: 10|mode: 0
+pow|y: f64_from_bits(y)|y: f64_from_bits(x)
+powf|y: f32_from_bits(y)|y: f32_from_bits(x)
+sin|return f64_to_bits(pair.y)|return f64_to_bits(pair.x)
+sinf|return f32_to_bits(pair.sine)|return f32_to_bits(pair.cosine)
+cos|return f64_to_bits(pair.x)|return f64_to_bits(pair.y)
+cosf|return f32_to_bits(pair.cosine)|return f32_to_bits(pair.sine)
+sincos|if cosine:|if not cosine:
+sincosf|if cosine:|if not cosine:
+tan|base_m_tan(f64_from_bits(x))|f64_from_bits(x)
+tanf|base_m_f_tan(f32_from_bits(x))|f32_from_bits(x)
+asin|cosine: false|cosine: true
+asinf|base_m_f_asin|base_m_f_acos
+acos|cosine: true|cosine: false
+acosf|base_m_f_acos|base_m_f_asin
+atan|x&0x8000000000000000|x&0
+atanf|base_m_f_atan(f32_from_bits(x))|f32_from_bits(x)
+atan2|y: f64_from_bits(y)|y: f64_from_bits(x)
+atan2f|y: f32_from_bits(y)|y: f32_from_bits(x)
+fmin|<f64_from_bits(y)|>f64_from_bits(y)
+fminf|<f32_from_bits(y)|>f32_from_bits(y)
+fmax|<f64_from_bits(y)|>f64_from_bits(y)
+fmaxf|<f32_from_bits(y)|>f32_from_bits(y)
+next_up|if a==0: return 0x1|if a==0: return 0
+next_upf|if a==0: return 0x1|if a==0: return 0
+next_down|if a==0: return 0x8000000000000001|if a==0: return 0
+next_downf|if a==0: return 0x80000001|if a==0: return 0

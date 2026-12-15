@@ -14,9 +14,9 @@ engine/core-plan/src/lib.rs,469,src,untouched,0,,admission
 engine/core-plan/src/links.rs,549,src,untouched,0,,links
 engine/core-plan/src/lists.rs,1019,src,untouched,0,,lists
 engine/core-plan/src/lists/cells.rs,187,src,untouched,0,,lists
-engine/core-plan/src/lists/index/geometry.rs,1178,src,partial,2,index/units.lsrk,Height and geometry validation and token matching only
-engine/core-plan/src/lists/index/sum_tree.rs,372,src,partial,2,index/units.lsrk,Split only
-engine/core-plan/src/lists/index/work.rs,92,src,untouched,0,,index
+engine/core-plan/src/lists/index/geometry.rs,1178,src,partial,2,index/units.lsrk;index/storage.lsrk;index/membership.lsrk;index/splice.lsrk;index/geometry.lsrk;index/updates.lsrk;index/projections.lsrk;index/dispatch.lsrk;index/owner.lsrk,"K owns membership, geometry, edits, epochs, rollback and projections. Rust resolves external callbacks and borrowed string lifetimes. No full indexed-map or clone equivalence."
+engine/core-plan/src/lists/index/sum_tree.rs,372,src,partial,2,index/units.lsrk;index/storage.lsrk;index/geometry.lsrk;index/membership.lsrk;index/updates.lsrk;index/preview.lsrk;index/splice.lsrk,"K owns sums, epoch minima, lookup, preview batches and positive ranges. No standalone incremental preview handle or separate test visit counter."
+engine/core-plan/src/lists/index/work.rs,92,src,partial,2,index/storage.lsrk;index/dispatch.lsrk;index/geometry.lsrk,K counts logical work. Rust aggregates per thread. No full clone or slice accounting equivalence.
 engine/core-plan/src/lists/margin.rs,52,src,untouched,0,,lists
 engine/core-plan/src/live_time.rs,559,src,untouched,0,,clocks
 engine/core-plan/src/motion.rs,106,src,untouched,0,,paint
