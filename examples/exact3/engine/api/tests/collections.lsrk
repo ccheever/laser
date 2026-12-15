@@ -24,3 +24,10 @@ pub fn test_ea_collection_order() -> bool:
 	if ea_collection_result(work:, reply:, verdict: 5, valid: false)!=5: return false
 	if ea_collection_kind(tag: 4, reply: false)!=4 or ea_collection_kind(tag: 4, reply: true)!=4: return false
 	return ea_collection_id(app: b"x", name: b"\xff")==-2
+
+pub fn test_ea_store_size_message() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,120]=fixed_new()
+	let expected=b"send complete smaller spans or shorten keys"
+	let n=ea_store_text(code: 10, edit dst: dst.as_mut_slice())
+	return n==as_i64(expected.len) and base_compare(a: dst.as_slice().take(expected.len), b: expected)==0

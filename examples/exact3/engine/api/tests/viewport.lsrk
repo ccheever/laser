@@ -123,3 +123,41 @@ pub fn test_ea_view_projection() -> bool:
 	let terms=ea_scroll_terms()
 	let clearance=ea_scroll_clearance()
 	return owner.width==0.0 and owner.cover==0 and terms.keyboard.bottom==0.0 and clearance.credit.left==0.0
+
+pub fn test_ea_view_priority() -> bool:
+	facets no_gc, fuel
+	var v=ea_sample(ea_default_viewport())
+	var f=v.fold
+	f.posture=1
+	f.cols=2
+	f.rows=2
+	f.segment_count=4
+	if ea_validate_fold(f)!=0: return false
+	var rect=ea_zero_rect()
+	if ea_segment(f:, x: 2, y: 0, edit rect:): return false
+	let edge=EaSafeAreaInsets(top: 7.0, right: 3.0, bottom: 1.0, left: 2.0)
+	let z=ea_zero_edges()
+	let fall=ea_edges_or(regions: ea_no_regions(), region: 0, safe_area: edge)
+	let other=ea_edges_or(regions: ea_regions(a: z, b: z, c: z, d: z, e: z), region: 5, safe_area: edge)
+	if fall.top!=7.0 or other.left!=2.0: return false
+	let invalid=EaSafeAreaInsets(top: f32_from_bits(0x7f800000), right: 0.0, bottom: 1.0, left: 2.0)
+	var r=ea_no_regions()
+	r.e=invalid
+	if ea_validate_regions(r)!=0: return false
+	v.keyboard_height=f32_from_bits(0xbf800000)
+	v.width=0.0
+	if ea_validate_sample(v)!=1: return false
+	v.width=1.0
+	v.height=0.0
+	if ea_validate_sample(v)!=1: return false
+	v.height=1.0
+	v.font=0.0
+	if ea_validate_sample(v)!=1: return false
+	var words: FixedArray[u32,55]=fixed_new()
+	var dst: FixedArray[u32,4]=fixed_new()
+	let init=ea_view_default(empty: false, edit w: words.as_mut_slice())
+	words[15]=0x7f800000
+	if ea_sample_status(w: words.as_slice(), part: 0)!=0: return false
+	words[1]=2
+	words[3]=2
+	return not ea_lookup_segment(w: words.as_slice(), x: 0, y: 0, edit dst: dst.as_mut_slice().tail_mut(1))
