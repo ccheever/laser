@@ -53,6 +53,8 @@ def integrate(here, out, root, run, env, timings=False):
     desc.write_text(desc.read_text().replace('description\n            .check_command_extents()', 'Commands(&description).check_command_extents()'))
     replace('desc','        let Some(split) = bytes.len()', '        let description: Description')
     replace('desc','            let past = t.path.match_indices', '            if past.is_some()', 'path')
+    replace('bake','        let total = self.schema_bytes.checked_add', '        let desc = self.desc;', 'schema')
+    replace('bake','                charged = charged.zip', '            Some(c) => {','row_credit')
     bake=src/'bake.rs'
     bake.write_text(bake.read_text().replace('shape_sizes: Vec<Option<u64>>,','shape_sizes: Vec<u64>, packed: crate::desc::pack::Packed,').replace('shape_sizes: vec![None;', 'packed: crate::desc::pack::Packed::from_description(&desc.description), shape_sizes: vec![0;'))
     replace('bake','    fn shape_size(', '    fn record_id(', 'size')

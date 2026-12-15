@@ -109,3 +109,13 @@ pub fn st_shape_size(nodes, members: Slice[u64], root: u32, scanned: bool, edit 
 		f.i+=1
 		frames[frames.len-1]=f
 	return 2
+
+// A failed charge leaves the running size unchanged. ShapeUnchecked
+// disables the schema ceiling but never permits arithmetic overflow.
+@export_abi
+pub fn st_bake_charge(amount, ceiling: u64, unchecked: bool, edit total: Slice[u64]) -> u32:
+	if total.len==0 or amount>0xffffffffffffffff-total[0]: return 1
+	let proposed=total[0]+amount
+	if proposed>ceiling and not unchecked: return 2
+	total[0]=proposed
+	return 0

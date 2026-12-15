@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/scene-text/src/bake.rs,851,src,partial,3,bake.lsrk,K memoizes emission and expanded shape sizes and hashes look parts. Rust assembles schemas and expands the bundle.
+game/scene-text/src/bake.rs,851,src,partial,3,bake.lsrk,K memoizes emission and expanded shape sizes and charges row and schema budgets and hashes look parts. Rust assembles schemas and expands the bundle.
 game/scene-text/src/command.rs,580,src,partial,3,command.lsrk,"K admits flags and directs lock acquisition, staging, callbacks, cleanup and rename. Rust handles input discovery, asset preparation and host calls."
 game/scene-text/src/command_defaults.rs,112,src,partial,3,desc.lsrk development.lsrk,Test module classified as src in scope. Two of three tests reach K. The first exercises core export alone.
 game/scene-text/src/desc.rs,508,src,partial,3,desc.lsrk,"Envelope, graph validation and depth, name limits, type spelling, parameter compatibility, command extents and path ceiling. Rust decodes description, indexes names and resolves tools."

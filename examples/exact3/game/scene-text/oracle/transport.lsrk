@@ -316,3 +316,12 @@ pub fn test_st_file_jobs() -> bool:
 		if st_lease(last: i, flags: 0, status: 1)!=10: return false
 		if i<6 and st_lease(last: i, flags: 6, status: 0)!=i+1: return false
 	return st_lease(last: 6, flags: 0, status: 0)==8
+
+pub fn test_st_bake_credit() -> u32:
+	facets no_gc, fuel
+	var total: FixedArray[u64,1]=fixed_new()
+	if st_bake_charge(amount: 9, ceiling: 9, unchecked: false, edit total: total.as_mut_slice())!=0 or total[0]!=9: return 1
+	if st_bake_charge(amount: 1, ceiling: 9, unchecked: false, edit total: total.as_mut_slice())!=2 or total[0]!=9: return 2
+	if st_bake_charge(amount: 0xfffffffffffffff6, ceiling: 9, unchecked: true, edit total: total.as_mut_slice())!=0 or total[0]!=0xffffffffffffffff: return 3
+	if st_bake_charge(amount: 1, ceiling: 9, unchecked: true, edit total: total.as_mut_slice())!=1 or total[0]!=0xffffffffffffffff: return 4
+	return 0
