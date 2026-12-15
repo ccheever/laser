@@ -1,11 +1,13 @@
-fn cl_sites_test_counts(n, owners, spans: u32, expected: Slice[u8]) -> bool:
+fn cl_sites_test_counts(n, owners, spans: u64, expected: Slice[u8]) -> bool:
   facets no_gc, fuel
-  var dst: FixedArray[u8,224]=fixed_new()
+  var dst: FixedArray[u8,256]=fixed_new()
   let got=cl_sites_check_regions(regions: n, owners:, spans:, edit dst: dst.as_mut_slice().take_mut(expected.len))
   if got!=expected.len: return false
   if not dst.as_slice().eq_at(0, expected): return false
   if got==0: return true
-  return cl_sites_check_regions(regions: n, owners:, spans:, edit dst: dst.as_mut_slice().take_mut(got-1))==CL_NONE
+  for cap in 0..<got:
+    if cl_sites_check_regions(regions: n, owners:, spans:, edit dst: dst.as_mut_slice().take_mut(cap))!=CL_NONE: return false
+  return true
 
 fn cl_sites_unpack(encoded: Slice[u8], edit dst: Slice[u32]) -> u32:
   facets no_gc, fuel
@@ -318,7 +320,7 @@ fn cl_sites_arm_limit(size, ordinal, shape_len, looks, classes, cap, offset, mis
   dst[0]=43
   let n=cl_selection_record(node: 1, ordinal:, offset:, bindings: b.as_slice().take(size), shape: s.as_slice().take(shape_len), rows: r.as_slice(), conflicts: r.as_slice().take(looks), classes: r.as_slice().take(classes), class_a: CL_NONE, class_b: CL_NONE, name:, written: b"x", canonical: b"x", painted: b"", yes: 0, no: 0, edit info: info.as_mut_slice().take_mut(cap), edit dst: dst.as_mut_slice())
   if info[0]!=42 or dst[0]!=43: return false
-  if missing==3 or missing==4: return n==0
+  if missing==3 or missing==4 or offset==4294967261: return n==0
   return n==CL_NONE
 
 pub fn test_cl_sites_arm_limits() -> bool:
@@ -336,6 +338,7 @@ pub fn test_cl_sites_arm_limits() -> bool:
   if not cl_sites_arm_limit(size: 6, ordinal: 0, shape_len: 11, looks: 1, classes: 0, cap: 10, offset: 0, missing: CL_NONE, name: b"x"): return false
   if not cl_sites_arm_limit(size: 6, ordinal: 0, shape_len: 11, looks: 0, classes: 1, cap: 10, offset: 0, missing: CL_NONE, name: b"x"): return false
   if not cl_sites_arm_limit(size: 6, ordinal: 0, shape_len: 11, looks: 0, classes: 0, cap: 9, offset: 0, missing: CL_NONE, name: b"x"): return false
+  if not cl_sites_arm_limit(size: 6, ordinal: 0, shape_len: 11, looks: 0, classes: 0, cap: 10, offset: 4294967261, missing: CL_NONE, name: b"x"): return false
   if not cl_sites_arm_limit(size: 6, ordinal: 0, shape_len: 11, looks: 0, classes: 0, cap: 10, offset: 4294967262, missing: CL_NONE, name: b"x"): return false
   return cl_sites_arm_limit(size: 6, ordinal: 0, shape_len: 11, looks: 0, classes: 0, cap: 10, offset: 0, missing: CL_NONE, name: b"\xff")
 
@@ -350,3 +353,23 @@ pub fn test_cl_sites_rebase_non_numeric() -> bool:
   if dst[0]!=0 or dst[1]!=73: return false
   if cl_sites_leaves(nodes: nodes.as_slice(), mode: 0, value: 3, edit dst: dst.as_mut_slice())!=0: return false
   return dst[0]==2 and dst[1]==0
+
+pub fn test_cl_sites_failure_order() -> bool:
+  facets no_gc, fuel
+  var input: FixedArray[u64,3]=fixed_new()
+  var dst: FixedArray[u64,1]=fixed_new()
+  var out: FixedArray[u32,1]=fixed_new()
+  // An odd result projection is invalid before the output space check.
+  // The row admission gate itself reserves the candidate slot first.
+  if cl_selection_guard(nodes: input.as_slice(), index: 0, edit dst: dst.as_mut_slice())!=5: return false
+  if cl_selection_row(nodes: input.as_slice(), span: 2, edit dst: dst.as_mut_slice(), edit candidates: out.as_mut_slice().take_mut(0))!=2: return false
+  if cl_selection_row(nodes: input.as_slice(), span: 2, edit dst: dst.as_mut_slice(), edit candidates: out.as_mut_slice())!=5: return false
+  if cl_selection_row(nodes: input.as_slice().take(2), span: 2, edit dst: dst.as_mut_slice(), edit candidates: out.as_mut_slice())!=2: return false
+  // Unmapped work never starts, even if a stale phase is offered.
+  if cl_selection_program(mapped: false, pending: 1, completed: 2, phase: 5)!=0: return false
+  if cl_selection_program(mapped: true, pending: 0, completed: 1, phase: 5)!=0: return false
+  if cl_selection_program(mapped: true, pending: 1, completed: 2, phase: 0)!=CL_NONE: return false
+  if cl_selection_step(candidates: 0, inputs: 0, cursor: 1)!=0: return false
+  if cl_selection_step(candidates: 0, inputs: 1, cursor: 1)!=12884901888: return false
+  if cl_selection_step(candidates: 1, inputs: 2, cursor: 3)!=12884901889: return false
+  return cl_selection_step(candidates: 1, inputs: 2, cursor: 4)==0

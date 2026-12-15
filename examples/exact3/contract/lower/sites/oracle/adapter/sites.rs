@@ -97,7 +97,8 @@ impl Sites {
                 [
                     b.kind as u32,
                     b.id as u32,
-                    o.written().map_or(NONE, |_| i as u32),
+                    o.written()
+                        .map_or(NONE, |_| u32::try_from(i).expect("projection exceeds u32")),
                     literal as u32,
                 ]
             })
@@ -109,7 +110,7 @@ impl Sites {
                 [
                     a.written as u32,
                     exact_plan::EventKind::from_name(&a.name).map_or(NONE, |e| e as u32),
-                    i as u32,
+                    u32::try_from(i).expect("projection exceeds u32"),
                 ]
             })
             .collect();
@@ -127,9 +128,10 @@ impl Sites {
             let i = row[3] as usize;
             match row[0] {
                 0 => {
-                    spans
-                        .props
-                        .insert((row[1], row[2] as u16), origins[i].written().unwrap().span);
+                    spans.props.insert(
+                        (row[1], u16::try_from(row[2]).unwrap()),
+                        origins[i].written().unwrap().span,
+                    );
                 }
                 1 => {
                     spans.events.insert((row[1], row[2]), attrs[i].span);
@@ -140,12 +142,12 @@ impl Sites {
     }
 
     pub(crate) fn shared_body(&mut self, body: &Component, instances: Option<&[Instance]>) -> u32 {
-        let base = self.instances.len() as u32;
+        let base = u32::try_from(self.instances.len()).expect("projection exceeds u32");
         let mut values = vec![(&body.name, None)];
         let mut rows = vec![];
         if let Some(items) = instances {
             for item in items {
-                let i = values.len() as u32;
+                let i = u32::try_from(values.len()).expect("projection exceeds u32");
                 values.push((&item.component, item.span));
                 rows.extend([
                     i,
@@ -156,7 +158,7 @@ impl Sites {
         } else {
             for node in Node::walk(&body.view) {
                 if let Node::Use { name, span, .. } = node {
-                    let i = values.len() as u32;
+                    let i = u32::try_from(values.len()).expect("projection exceeds u32");
                     values.push((name, Some(*span)));
                     rows.extend([i, NONE, i]);
                 } else {
@@ -223,20 +225,22 @@ impl Sites {
         let mut text = String::new();
         let mut push =
             |kind: u32, name: &str, span: Span, source: Option<&str>, tool: Option<Span>| {
-                let i = spans.len() as u32;
+                let i = u32::try_from(spans.len()).expect("projection exceeds u32");
                 spans.push(span);
-                let start = text.len() as u32;
+                let start = u32::try_from(text.len()).expect("projection exceeds u32");
                 text.push_str(name);
-                let offset = text.len() as u32;
+                let offset = u32::try_from(text.len()).expect("projection exceeds u32");
                 text.push_str(source.unwrap_or_default());
                 spans.extend(tool);
                 rows.extend([
                     kind,
                     start,
-                    name.len() as u32,
+                    u32::try_from(name.len()).expect("projection exceeds u32"),
                     i,
                     source.map_or(NONE, |_| offset),
-                    source.map_or(0, |s| s.len() as u32),
+                    source.map_or(0, |s| {
+                        u32::try_from(s.len()).expect("projection exceeds u32")
+                    }),
                     tool.map_or(NONE, |_| i + 1),
                 ]);
             };
@@ -393,7 +397,12 @@ pub(crate) fn style_rows(bindings: &[BindingsRow], origins: &[Origin]) -> Vec<(S
         .flat_map(|b| [b.kind as u32, b.id as u32])
         .collect();
     let mut output = vec![0; input.len()];
-    let n = cl_ffi::cl_sites_style_rows(&input, origins.len() as u32, &mut output).unwrap();
+    let n = cl_ffi::cl_sites_style_rows(
+        &input,
+        u32::try_from(origins.len()).expect("projection exceeds u32"),
+        &mut output,
+    )
+    .unwrap();
     output[..n as usize]
         .chunks_exact(2)
         .map(|r| {

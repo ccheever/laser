@@ -28,7 +28,8 @@ fn arm(file: &File, attr: &Attr, painted: &[u8], variant: &str) {
         let id = shape.words[field];
         if id != ABSENT {
             let span = shape.spans[id as usize];
-            shape.words[field] = shape.spans.iter().position(|v| *v == span).unwrap() as u32;
+            shape.words[field] =
+                u32::try_from(shape.spans.iter().position(|v| *v == span).unwrap()).unwrap();
         }
     }
     let name = attr.name.as_str();
@@ -41,7 +42,7 @@ fn arm(file: &File, attr: &Attr, painted: &[u8], variant: &str) {
             id: id as u16,
             expr: Code {
                 offset: 0,
-                len: painted.len() as u32,
+                len: u32::try_from(painted.len()).unwrap(),
             },
             written: true,
         })
@@ -124,10 +125,11 @@ fn arm(file: &File, attr: &Attr, painted: &[u8], variant: &str) {
     );
     let mut expected = vec![];
     if let Some(a) = sites.attribute_arms.first() {
-        let id = |s: Span| shape.spans.iter().position(|v| *v == s).unwrap() as u32;
+        let id =
+            |s: Span| u32::try_from(shape.spans.iter().position(|v| *v == s).unwrap()).unwrap();
         expected.extend([
-            (a.key >> 32) as u32,
-            a.key as u32,
+            u32::try_from(a.key >> 32).unwrap(),
+            u32::try_from(a.key & 0xffff_ffff).unwrap(),
             a.winner.offset,
             a.winner.len,
             id(a.leaves[0][0]),
@@ -260,7 +262,7 @@ fn pipeline(file: &File) {
     .unwrap();
     let sites = sites.unwrap();
     for a in &sites.attribute_arms {
-        let n = plan.node(NodesId((a.key >> 32) as u32));
+        let n = plan.node(NodesId(u32::try_from(a.key >> 32).unwrap()));
         let b = n
             .bindings
             .iter()
@@ -323,6 +325,18 @@ pub(super) fn collect() {
             let (_, s) = super::lower(&source, mode);
             let s = s.unwrap();
             let sel = &s.selections[0];
+            let program = s.selection_program.as_ref().unwrap();
+            let guards: Vec<_> = sel.guards.iter().map(|g| bytes(program.code(*g))).collect();
+            let inputs: Vec<_> = sel
+                .inputs
+                .iter()
+                .map(|(_, _, code)| bytes(program.code(*code)))
+                .collect();
+            println!(
+                "COMPILED {} {} {guards:?} {inputs:?}",
+                sel.key,
+                bytes(program.code(sel.winner))
+            );
             println!("VECTOR lazy cl_sites_test_lazy(size: {size}, nodes: {}, candidates: {}, inputs: {}, entries: {})",s.nodes.len(),sel.candidates.len(),sel.inputs.len(),s.authored_attribute_entries);
         }
     }
