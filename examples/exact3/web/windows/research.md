@@ -274,3 +274,22 @@ line ceiling. Painted passed 53 tests, failed one and ignored one.
 Both stock and linked runs report that the hidden pixel cases at
 both resolutions now pass despite their AWAITED entries. Neither
 dependent satisfies rung 3.
+
+[observed] Running declared_split::declared_split_byte_record from
+the unmodified Rust tree with Bun 1.3.12 produced the same missing
+rolldown/parseAst diagnostic at line 114 as the overlay. That explains
+the local stop. The later release comparison remains untested here.
+See oracle/failures/stock-routes.txt.
+
+[observed] The seven local controls in oracle/batches.py match the
+linked failure bodies. They cover the three list declarations, authored
+data, route split, keyed stack and pixels. The comparison removes the
+thread ID and optional Rust backtrace hint, replaces the linked path
+by the stock checkout placeholder and trims outer whitespace. The
+reported failure output remains in oracle/failures. The comparison
+does not change the integration exit status.
+
+[observed] On 335a4d45 all 18 implementation files passed their
+unchanged replay. Each sampled change was refused with no timeouts
+or survivors. The recorded rows in oracle/kmutate.tsv cover one
+change per file. This sampling does not establish branch coverage.

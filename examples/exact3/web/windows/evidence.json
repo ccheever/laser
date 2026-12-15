@@ -271,7 +271,7 @@
       "file": "oracle/kmutate.tsv",
       "refused": 18,
       "sample_per_file": 1,
-      "note": "18 owned implementation files. The direct K replay also refused the 22 named seeds. See separate probe results for the bindings."
+      "note": "18 owned implementation files on 335a4d45. Each unchanged replay passed before the sampled change. The direct K replay also refused the 22 named seeds. See separate probe results for the bindings."
     }
   },
   "rung3": {
@@ -484,7 +484,10 @@
         "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.36s",
         "error: test failed, to rerun pass `-p exact-static-web --test keyed-stack`",
         "error: 1 target failed:"
-      ]
+      ],
+      "local_control_matches": {
+        "publish_keyed_stack_cases": true
+      }
     },
     "painted": {
       "passed": 53,
@@ -498,7 +501,10 @@
         "test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s",
         "error: test failed, to rerun pass `-p exact-painted --test pixels`",
         "error: 1 target failed:"
-      ]
+      ],
+      "local_control_matches": {
+        "display_lists_draw_exact2s_pixels": true
+      }
     },
     "dependent": {
       "passed": 85,
@@ -543,6 +549,9 @@
           ]
         },
         "additional": []
+      },
+      "local_control_matches": {
+        "declared_split::declared_split_byte_record": true
       }
     },
     "missing_dispatch": [],
@@ -798,6 +807,12 @@
         "additional": [
           "every_browser_fixture_script_parses_without_a_browser"
         ]
+      },
+      "local_control_matches": {
+        "control_publication_matches_main_bytes": true,
+        "every_browser_fixture_script_parses_without_a_browser": true,
+        "long_list_fixture_writes_both_declarations_and_zero_extra_script_logic": true,
+        "static_long_list_emits_declarations_and_zero_script": true
       }
     }
   },
@@ -813,7 +828,7 @@
         "command": "python3 -B ../oracle/offline.py cargo test --offline --locked --manifest-path $RUST_TREE/Cargo.toml -p exact-static-web --test grouped_list -- --ignored",
         "exit": 0,
         "summary": [
-          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 125.92s"
+          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 159.88s"
         ],
         "files": 195
       },
@@ -828,15 +843,22 @@
         "command": "python3 -B ../oracle/offline.py cargo test --offline --locked --manifest-path $RUST_TREE/Cargo.toml -p exact-painted --test pixels -- --exact display_lists_draw_exact2s_pixels",
         "exit": 101,
         "summary": [
-          "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.04s"
+          "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.10s"
+        ]
+      },
+      "routes": {
+        "command": "python3 -B ../oracle/offline.py cargo test --offline --locked --manifest-path $RUST_TREE/Cargo.toml -p exact-web-routes-check --test routes -- --exact declared_split::declared_split_byte_record",
+        "exit": 101,
+        "summary": [
+          "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 111 filtered out; finished in 2.52s"
         ]
       },
       "list-browser": {
         "command": "python3 -B ../oracle/offline.py cargo test --manifest-path $RUST_TREE/Cargo.toml --offline --locked --no-fail-fast -p exact-static-web --test authored_data --test list_decl -- every_browser_fixture_script_parses_without_a_browser control_publication_matches_main_bytes long_list_fixture_writes_both_declarations_and_zero_extra_script_logic static_long_list_emits_declarations_and_zero_script",
         "exit": 101,
         "summary": [
-          "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 14 filtered out; finished in 8.63s",
-          "test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.23s"
+          "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 14 filtered out; finished in 19.00s",
+          "test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.24s"
         ]
       }
     },
@@ -856,7 +878,7 @@
     "node scripts/caps.mjs": "7 categories passed",
     "node scripts/caps.test.mjs": "22/22 passed",
     "node scripts/issue.mjs check": "passed",
-    "python3 -B ref-check": "ref-check: ok \u2014 328 LLP docs, 2167 refs in 49098 files, 0 errors, 0 unchecked"
+    "python3 -B ref-check": "ref-check: ok \u2014 328 LLP docs, 2167 refs in 49099 files, 0 errors, 0 unchecked"
   },
   "join": {
     "revision": "b6a8643bd7",

@@ -1,6 +1,6 @@
 ---- publish_keyed_stack_cases stdout ----
 
-thread 'publish_keyed_stack_cases' (3257547) panicked at web/tests/keyed-stack.rs:17:5:
+thread 'publish_keyed_stack_cases' (3687623) panicked at web/tests/keyed-stack.rs:17:5:
 assertion `left == right` failed:             if visit.name == "start"
               button press=increment testId="increment"
                 text "Increment"

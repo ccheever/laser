@@ -30,4 +30,4 @@ Checking LLP references and metadata
 LLP references and metadata: spawnSync python3 ETIMEDOUT
 Gate exceeded its 60-second budget.
 
-4 check(s) failed in 63.05s.
+4 check(s) failed in 60.51s.
