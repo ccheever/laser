@@ -5,8 +5,7 @@ All history-specific records are private to the ordered join.
 
 ## For the lead
 
-History supplies wire once
-before Saves. The six group rows are unique after the lead cleanup.
+History supplies wire once before Saves. The six group rows are unique after the lead cleanup.
 
 Edges — The shared argument and resource owners now cover Signed and Keeper. For Drift and the migration fixtures, supply a typed decode/re-encode operation keyed by game and saved schema. The scalar argument record needs the decoded payload, the original type, and an owning reference for values wider than one word. Resource replacement also needs an observable failing Drop after the old hash is invalidated.
 
@@ -55,10 +54,19 @@ This is a History observation only. Content owns the test file.
 ## Joining History
 
 Read join after the base and dependency manifests. The group driver
-selects unchanged declarations from base, World, Delivery, Events and Queue
+selects unchanged declarations from base, World, Delivery, Events, Queue and shared
 for isolated builds. No local declaration of a shared record is needed.
 Queue supplies gc_queue_may_restore, gc_queue_retain and log usage.
 Delivery supplies gc_outbox_take, gc_outbox_discard and gc_delivery_plan.
+
+History consumes shared/arguments.lsrk, look_buffer.lsrk, equality.lsrk,
+boxes.lsrk and payload.lsrk through oracle/imports.lsrk in the graph
+test and through the lead projection in the aggregate. Use disjoint
+arenas for the live queue, staging and retained snapshot. A snapshot
+requires a vacant checkpoint and empty target. Restore slots in schema
+order with gc_history_restore_slots. A replacement owns its own claim
+until commit. A failed suffix leaves all live roots unchanged. On success
+the old claims retire after the last installation.
 
 A session owns the exclusive serial and the slot table. Transfer one
 reference per populated field at construction, including each alias.

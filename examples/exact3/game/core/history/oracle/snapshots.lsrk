@@ -21,12 +21,18 @@ pub fn test_gc_history_arg_capture() -> bool:
 	if gc_history_arg_snapshot(edit pins:, s: sim, source:, edit rows:, edit target:, edit spare:, edit cp:): return false
 	if cp.live or target.setup.value!=19 or pins[0]!=4294967298: return false
 	target.limit=2
+	target.count=1
+	if not spare.push(source.setup): return false
+	if gc_history_arg_snapshot(edit pins:, s: sim, source:, edit rows:, edit target:, edit spare:, edit cp:): return false
+	target.count=0
 	sim.poison=1
 	if gc_history_arg_snapshot(edit pins:, s: sim, source:, edit rows:, edit target:, edit spare:, edit cp:): return false
 	if cp.live or target.current.value!=19 or target.count!=0: return false
 	sim.poison=0
 	if not gc_history_arg_snapshot(edit pins:, s: sim, source:, edit rows:, edit target:, edit spare:, edit cp:): return false
 	if gc_history_arg_snapshot(edit pins:, s: sim, source:, edit rows:, edit target:, edit spare:, edit cp:): return false
+	var empty=gc_args_new(value: 2, paused: true, limit: 3)
+	if gc_history_arg_snapshot(edit pins:, s: sim, source:, edit rows:, edit target: empty, edit spare:, edit cp:): return false
 	if not cp.live or pins[0]!=4294967300 or target.setup.value!=7 or target.count!=2: return false
 	if not gc_args_admit(edit state: source, edit rows:, now: 3, due: 2): return false
 	if source.current.value!=12 or target.current.value!=7 or spare.at(0).value!=11: return false
@@ -54,6 +60,7 @@ pub fn test_gc_history_slot_commit() -> bool:
 	var tiny: Arena[GcHistoryReplacement]=arena_new(1)
 	for i in 0..<2:
 		let kind=as_u64(i)+17
+		if gc_history_resource(kind).revision!=0 or gc_history_resource(kind).digest!=0: return false
 		var root=gc_payload_empty(kind)
 		if not gc_payload_put(edit pool:, edit cells:, edit bytes:, edit root:, value: b"old"): return false
 		var slot=GcHistoryResource(root:, revision: 1, digest: kind)
@@ -80,5 +87,10 @@ pub fn test_gc_history_slot_commit() -> bool:
 			var data: FixedArray[u8, 3]=fixed_new()
 			if not gc_payload_read(edit cells:, edit bytes:, root: slot.root, edit dst: data.as_mut_slice()): return false
 			if not data.as_slice().eq_at(0,b"old"): return false
+	if spare.len!=2: return false
+	saved[1]=gc_history_resource(99)
+	if gc_history_restore_slots(edit pool:, edit cells:, edit bytes:, edit live:, edit saved:, edit spare:, revision: 6): return false
+	if gc_payload_find(edit cells:, root: live.at(0).root).claims!=2: return false
+	saved[1]=last
 	if not saved.push(gc_history_resource(19)): return false
 	return not gc_history_restore_slots(edit pool:, edit cells:, edit bytes:, edit live:, edit saved:, edit spare:, revision: 7)

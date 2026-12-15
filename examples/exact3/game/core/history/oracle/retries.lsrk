@@ -68,6 +68,12 @@ pub fn test_gc_history_retry_capacity() -> bool:
 	var anchors: FixedArray[u32, 2]=fixed_new()
 	if gc_history_present(edit pool:, edit rows:, edit batch:, edit previous: prior, edit trace:, edit serial:, anchors: anchors.as_slice(), stop: GD_NONE)!=3: return false
 	if batch.len!=2 or batch.at(0).token!=0 or rows.at(0).claims!=0: return false
+	if gc_history_present(edit pool:, edit rows:, edit batch:, edit previous: prior, edit trace:, edit serial:, anchors: anchors.as_slice(), stop: GD_NONE)!=3: return false
+	var bad=gc_box_empty(1)
+	bad.token=4294967296
+	if not prior.push(bad): return false
+	if gc_history_clear_batch(edit pool:, edit rows:, edit batch: prior, edit trace:): return false
+	prior[0]=gc_box_empty(1)
 	pool.limit=2
 	if gc_history_present(edit pool:, edit rows:, edit batch: thin, edit previous: prior, edit trace:, edit serial:, anchors: anchors.as_slice(), stop: GD_NONE)!=3: return false
 	if serial!=4 or thin.len!=0 or rows.at(0).claims!=0: return false
@@ -79,9 +85,13 @@ pub fn test_gc_history_retry_capacity() -> bool:
 	if gc_history_view(edit pool:, edit rows:, edit trace:, edit view:, edit rule:, tick: 6, callback: true, steady: true, touchy: false)!=0: return false
 	if gc_history_view(edit pool:, edit rows:, edit trace:, edit view:, edit rule:, tick: 7, callback: true, steady: true, touchy: false)!=3: return false
 	if view.camera!=6 or view.steady.token==0 or view.touchy.token!=0 or view.serial!=9: return false
+	let steady=gc_buffer_find(edit rows:, token: view.steady.token)
+	if steady.look!=3 or steady.value!=1 or view.emptied!=0: return false
 	pool.limit=3
 	for i in 0..<2:
 		if gc_history_view(edit pool:, edit rows:, edit trace:, edit view:, edit rule:, tick: 8+as_u64(i), callback: true, steady: false, touchy: true)!=0: return false
+	let touchy=gc_buffer_find(edit rows:, token: view.touchy.token)
+	if touchy.look!=2 or touchy.value!=1 or view.emptied!=0: return false
 	if view.camera!=9 or view.steady.token!=0 or view.touchy.token==0 or view.serial!=11: return false
 	if gc_history_view(edit pool:, edit rows:, edit trace:, edit view:, edit rule:, tick: 10, callback: true, steady: false, touchy: false)!=0: return false
 	for i in 0..<rows.len:
