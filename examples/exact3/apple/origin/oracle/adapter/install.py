@@ -33,6 +33,7 @@ def install(out,work):
     s=replace(s,'launch.clock.unwrap_or(0.) + elapsed','ao_live(launch.clock.unwrap_or(0.),elapsed).unwrap()')
     path.write_text(s+'\nuse crate::k::*;\n'+Path('oracle/adapter/clock.rs').read_text())
     product(src)
+    attempt(src)
 
 def product(src):
     p=src/'lib.rs'
@@ -87,3 +88,32 @@ def product(src):
     p.write_text(s[:i]+'''    let (_,product,partition)=admission(&envelope,&path,registry,Some(selection))?;
     let row_pairs=product.links.row_pairs;
 '''+s[j:])
+
+def attempt(src):
+    p=src/'attempt.rs'
+    s=p.read_text()
+    s=s[:s.index('impl From<StartRefused>')]+s[s.index('/// # Safety'):]
+    s=replace(s,'    phase: Phase,','    state: [u32;1],\n    phase: Phase,')
+    s=replace(s,'    let phase = match result {','''    let mut state=[3];
+    let initial=if result.is_ok(){0}else{2};
+    assert_eq!(ao_attempt(&mut state,initial).unwrap(),initial);
+    let phase = match result {''')
+    s=replace(s,'        phase,','        state, phase,')
+    s=body(s,'exact_origin_pump','    pump(&mut *raw,ready)')
+    s=body(s,'exact_origin_deadline_ns','''    let deadline=(*raw).waiting().expect("waiting").deadline();
+    let d=deadline.checked_duration_since(Instant::now());
+    let t=d.unwrap_or_default();
+    ao_remaining(d.is_some(),t.as_secs(),t.subsec_nanos()).unwrap()''')
+    s=body(s,'exact_origin_drop','''    let mut owner=Box::from_raw(raw);
+    assert_eq!(ao_attempt(&mut owner.state,4).unwrap(),4);''')
+    p.write_text(s+'\nuse crate::k::*;\n'+Path('oracle/adapter/attempt.rs').read_text())
+    p=src/'directory.rs'
+    s=p.read_text()
+    for method,expr in [
+        ('open_next','self.acquire(path,None,None).map(Option::unwrap)'),
+        ('open_next_when','self.acquire(path,None,Some(admit))'),
+        ('open','self.acquire(path,Some(epoch),None).map(|v|v.unwrap().0)'),
+        ('close','self.release(Some(handle),None)'),
+        ('destroy','self.release(None,Some(path))')]:
+        s=body(s,method,'        '+expr)
+    p.write_text(s+'\n'+Path('oracle/adapter/directory.rs').read_text())

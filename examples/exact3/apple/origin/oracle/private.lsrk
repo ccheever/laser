@@ -13,6 +13,7 @@ pub fn test_ao_local() -> bool:
 	return ao_live(offset: 1000.0, elapsed: 4.0)==1004.0 and ao_zone(-90)==-1.5
 
 pub fn test_ao_product() -> bool:
+	if ao_registry(flags: 1, action: 4)!=1: return false
 	if ao_product(projected: false, stamps: false)!=0: return false
 	if ao_product(projected: true, stamps: false)!=67585: return false
 	if ao_product(projected: true, stamps: true)!=75777: return false
@@ -37,3 +38,36 @@ pub fn test_ao_order() -> bool:
 	if ao_collection(projected: true, stage: 4, ok: false)!=11: return false
 	if ao_collection(projected: false, stage: 5, ok: false)!=12: return false
 	return ao_collection(projected: true, stage: 7, ok: true)==99
+
+pub fn test_ao_attempt_misuse() -> bool:
+	var s: FixedArray[u32,1]=fixed_new()
+	if ao_attempt(edit state: s.as_mut_slice(), event: 1)!=99: return false
+	if ao_attempt(edit state: s.as_mut_slice(), event: 3)!=3: return false
+	if ao_attempt(edit state: s.as_mut_slice(), event: 3)!=99: return false
+	if ao_attempt(edit state: s.as_mut_slice(), event: 5)!=99: return false
+	if ao_attempt(edit state: s.as_mut_slice(), event: 0)!=0: return false
+	if ao_attempt(edit state: s.as_mut_slice(), event: 3)!=3: return false
+	if ao_attempt(edit state: s.as_mut_slice(), event: 1)!=1: return false
+	if ao_attempt(edit state: s.as_mut_slice(), event: 3)!=99: return false
+	if ao_attempt(edit state: s.as_mut_slice(), event: 4)!=4: return false
+	if ao_attempt(edit state: s.as_mut_slice(), event: 4)!=99: return false
+	if ao_remaining(future: false, seconds: 1, nanos: 2)!=0: return false
+	if ao_remaining(future: true, seconds: 2, nanos: 3)!=2000000003: return false
+	return ao_retry(later: false, busy: true)==0
+
+pub fn test_ao_directory() -> bool:
+	if ao_directory(operation: 0, explicit_epoch: false, admission: false)!=1: return false
+	if ao_directory(operation: 0, explicit_epoch: false, admission: true)!=2: return false
+	if ao_directory(operation: 0, explicit_epoch: true, admission: false)!=3: return false
+	if ao_directory(operation: 0, explicit_epoch: true, admission: true)!=99: return false
+	if ao_directory(operation: 1, explicit_epoch: false, admission: false)!=4: return false
+	if ao_directory(operation: 2, explicit_epoch: false, admission: false)!=5: return false
+	return ao_directory(operation: 3, explicit_epoch: false, admission: false)==99
+
+pub fn test_ao_message_atomic() -> bool:
+	var buf: FixedArray[u8,3]=fixed_new()
+	buf[0]=55
+	if ao_message(text: b"\x00", edit dst: buf.as_mut_slice())!=4 or buf[0]!=55: return false
+	if ao_message(text: b"\xff", edit dst: buf.as_mut_slice())!=0 or buf[0]!=55: return false
+	if ao_message(text: b"ab", edit dst: buf.as_mut_slice())!=3: return false
+	return buf[0]==97 and buf[1]==98 and buf[2]==0

@@ -22,4 +22,19 @@ def case(kind,a):
     if kind=='wall':
         return f'return f64_to_bits(ao_wall(seconds: f64_from_bits({a[0]}), elapsed: f64_from_bits({a[1]})))=={a[2]}'
     if kind=='zone': return f'return f64_to_bits(ao_zone({a[0]}))=={a[1]}'
+    if kind=='retry':
+        return f'return ao_retry(later: {a[0]}, busy: {a[1]})=={a[2]}'
+    if kind=='message':
+        n=len(a[1])//2
+        return (f'var dst: FixedArray[u8,{n}]=fixed_new()\n\t'
+                f'if ao_message(text: {octets(a[0])}, edit dst: dst.as_mut_slice())!={n}: return false\n\t'
+                f'return dst.as_slice().eq_at(0,{octets(a[1])})')
+    if kind=='attempt':
+        lines=['var s: FixedArray[u32,1]=fixed_new()', 's[0]=3']
+        for i,e in enumerate(a):
+            if i and e=='1':
+                lines.append('if ao_attempt(edit state: s.as_mut_slice(), event: 3)!=3: return false')
+            event='3' if i and e=='2' else e
+            lines.append(f'if ao_attempt(edit state: s.as_mut_slice(), event: {event})!={e} or s[0]!={e}: return false')
+        return '\n\t'.join(lines+['return true'])
     raise ValueError(kind)

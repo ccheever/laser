@@ -53,3 +53,15 @@ The scanner packs borrowing views into three temporary vectors, an
 allocation regression relative to Rust's direct scan. Recording a stage
 is cheap, but each transition crosses the ABI. The integrated path
 needs separate measurement.
+
+## Attempt and directory
+
+[observed] The K poll has a four-byte frame. C-string publication uses
+two passes and an exact-length host loan, with a private invalid UTF-8
+status and no short writes. Waiting cancellation, sticky refusal and live
+session transfer returned their signal context once in the host probe.
+The real directory tests exercise admission with an empty store, committed
+data, a rejection and an unwind. Directory itself is a stateless carrier.
+Rust still owns the native store, pointer boxes, CString storage and Drop.
+The transfer frame duplicates a Rust discriminant, a four-byte logical
+overhead before padding. A single dispatch now crosses the ABI.

@@ -42,6 +42,9 @@ def source():
         section('store/file-host/native/native','pub fn fh_partition_segment','@export_abi'),
         Path('lib.lsrk').read_text(),
         Path('collection.lsrk').read_text(),
+        section('base/text','pub fn base_scalar','// Case data'),
+        Path('attempt.lsrk').read_text(),
+        Path('directory.lsrk').read_text(),
         Path('clock.lsrk').read_text()
     ])
 
@@ -120,7 +123,7 @@ def overlay(tree,features,additions,adapt=False):
     return work/'suite'
 
 def harvest(tree):
-    exe=overlay(tree,[],{'lib.rs':Path('oracle/product.rs').read_text(),'clock.rs':Path('oracle/clock.rs').read_text()})
+    exe=overlay(tree,[],{'attempt.rs':Path('oracle/attempt.rs').read_text()+Path('oracle/host.rs').read_text(),'lib.rs':Path('oracle/product.rs').read_text(),'clock.rs':Path('oracle/clock.rs').read_text()})
     log=run([exe,'ao_samples','--nocapture','--test-threads=1'],tree,2,env=dict(os.environ,TZ='UTC-2'))
     rows=re.findall(r'AO (.+)',log)
     assert rows
@@ -146,7 +149,7 @@ def main():
     suite=src+replay(rows)
     test(suite)
     report['seed_failures']=test(suite.replace('offset+elapsed','offset-elapsed'),True)
-    exe=overlay(tree,[],{},True)
+    exe=overlay(tree,[],{'attempt.rs':Path('oracle/host.rs').read_text()},True)
     result=run([exe,'--test-threads=2'],tree)
     report['mixed_tests']=int(re.search(r'ok\. (\d+) passed',result).group(1))
     Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
