@@ -48,3 +48,12 @@ a binding and extends an opaque buffer on K's growth request. This covers
 Timeline verification on 335a4d45 passed the joined check. All 53 tests
 passed on each native arm and wasm32. All 638 faults, 408 binding
 omissions and five substituted timeline answers were detected.
+
+Import [clock_rows.lsrk](shared/clock_rows.lsrk) for
+`motion/src/engine/clock.rs` (280 lines). Use `clock_origin_new` and
+`clock_update` for new or replaced origins, `clock_find` for name
+resolution, `clock_waiting` for pending state and `clock_advance` for
+first-frame release. These replace the vector of owned names and optional
+times, the per-lookup name concatenation and the host release loop in
+[the clock adapter](oracle/adapter/engine_clock.rs). Playback still
+exposes the node's borrowed name through `animation_clock`.
