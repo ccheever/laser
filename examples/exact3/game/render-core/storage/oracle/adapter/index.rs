@@ -15,16 +15,12 @@ impl<T> Default for Index<T> {
     }
 }
 impl<T> Index<T> {
-    fn locate(&self, key: u32, first: bool) -> Option<(u32, usize)> {
-        let at = k::rc_index_read(&self.tree, &self.nodes, key, first).unwrap();
-        (at != u64::MAX).then_some(((at >> 32) as u32, at as u32 as usize))
-    }
-    fn get(&self, key: u32) -> Option<&T> {
-        let (_, offset) = self.locate(key, false)?;
-        self.values[offset].as_ref()
+    fn locate(&self, key: u32) -> Option<usize> {
+        let at = k::rc_index_read(&self.tree, &self.nodes, key, false).unwrap();
+        (at != u64::MAX).then_some(at as u32 as usize)
     }
     fn get_mut(&mut self, key: u32) -> Option<&mut T> {
-        let (_, offset) = self.locate(key, false)?;
+        let offset = self.locate(key)?;
         self.values[offset].as_mut()
     }
     fn set(&mut self, key: u32, value: T) {
