@@ -1,0 +1,69 @@
+const CS_COMPOSITE_KEY: Slice[u8]=b"composite key"
+const CS_COLLECTION_FORM_ALL: Slice[u8]=b"\x00\x01\x02\x03"
+const CS_TREE_COLLECTION_WORDS: Slice[u8]=b"(\x00served\x00from\x00partition\x00"
+const CS_TREE_COLLECTION_TAILS: Slice[u8]=b"\x00\x00\x00account keep-sealed\x00"
+const CS_TREE_COLLECTION_EXAMPLES: Slice[u8]=b"collection items: Item key (id, tag) from get()\x0a  order (id, tag)\x0a\x00collection items: Item key id from get()\x0a  order served\x0a\x00collection items: Item key id from get()\x0a  order (id)\x0a  name from \x22/meta/name\x22\x0a\x00collection items: Item key id origin\x0a  order (id)\x0a  partition account keep-sealed\x0a\x00"
+const CS_TREE_SOURCE_WORD: Slice[u8]=b"next\x00"
+const CS_TREE_SOURCE_EXAMPLE: Slice[u8]=b"source get() -> Item[]:\x0a  url \x22https://example.com/items\x22\x0a  next link\x0a\x00"
+
+// A zero byte terminates each ROM entry. The returned count excludes it.
+fn cs_tree_entry(table: Slice[u8], tag: u32, edit dst: Slice[u8]) -> u32:
+  var start: u32=0
+  var n: u32=0
+  for i in 0..<table.len:
+    if table[i]==0:
+      if tag==n:
+        let rest=table.tail(start)
+        return cs_bytes(edit dst:, pos: 0, src: rest.take(i-start))
+      n+=1
+      start=i+1
+  return CS_NONE
+
+@export_abi
+pub fn cs_collection_form_word(tag: u32, edit dst: Slice[u8]) -> u32:
+  return cs_tree_entry(table: CS_TREE_COLLECTION_WORDS, tag:, edit dst:)
+
+@export_abi
+pub fn cs_collection_form_tail(tag: u32, edit dst: Slice[u8]) -> u32:
+  return cs_tree_entry(table: CS_TREE_COLLECTION_TAILS, tag:, edit dst:)
+
+@export_abi
+pub fn cs_collection_form_example(tag: u32, edit dst: Slice[u8]) -> u32:
+  return cs_tree_entry(table: CS_TREE_COLLECTION_EXAMPLES, tag:, edit dst:)
+
+@export_abi
+pub fn cs_source_form_word(tag: u32, edit dst: Slice[u8]) -> u32:
+  return cs_tree_entry(table: CS_TREE_SOURCE_WORD, tag:, edit dst:)
+
+@export_abi
+pub fn cs_source_form_example(tag: u32, edit dst: Slice[u8]) -> u32:
+  return cs_tree_entry(table: CS_TREE_SOURCE_EXAMPLE, tag:, edit dst:)
+
+@export_abi
+pub fn cs_collection_decl_forms(second: u32, served: bool, paths, partition: u32, edit dst: Slice[u8]) -> u32:
+  let all=CS_COLLECTION_FORM_ALL
+  var n: u32=0
+  for i in 0..<all.len:
+    let tag=all[i]
+    if (tag==0 and second!=CS_NONE) or (tag==1 and served) or (tag==2 and paths!=0) or (tag==3 and partition!=CS_NONE):
+      if n>=dst.len: return CS_NONE
+      dst[n]=tag
+      n+=1
+  return n
+
+// Absent collection metadata exposes an empty loan, including for writes.
+@export_abi
+pub fn cs_name_spans_collection_writes(id: u32, rows: Slice[u32], cells: Slice[u64]) -> u32:
+  let c=cs_tree_cell(id:, field: 5, rows:, cells:)
+  return cs_tree_cell(id: c, field: 1, rows:, cells:)
+
+@export_abi
+pub fn cs_name_spans_collection_reads(id: u32, rows: Slice[u32], cells: Slice[u64]) -> u32:
+  let c=cs_tree_cell(id:, field: 5, rows:, cells:)
+  return cs_tree_cell(id: c, field: 2, rows:, cells:)
+
+@export_abi
+pub fn cs_file_collections(id: u32, rows: Slice[u32], cells: Slice[u64]) -> u32:
+  let names=cs_tree_cell(id:, field: 0, rows:, cells:)
+  let c=cs_tree_cell(id: names, field: 5, rows:, cells:)
+  return cs_tree_cell(id: c, field: 0, rows:, cells:)

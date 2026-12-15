@@ -2,3 +2,7 @@ state.lsrk
 spelling.lsrk
 schema.lsrk
 store.lsrk
+controls.lsrk
+collections.lsrk
+vnext.lsrk
+merge.lsrk

@@ -74,3 +74,4 @@ for name,ret in [("unsupported_input_type","v.strings.get(i as usize).copied()")
     let root=v.control(value);
     let i=tree_ffi::cs_{name}(root,&v.rows,&v.cells,&v.ranges,&v.edges,&v.bytes,&mut vec![0;root as usize+1]).unwrap();
     {ret}""")
+exec((adapter/"metadata.py").read_text())

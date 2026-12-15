@@ -56,11 +56,13 @@ fn state_calls(cases: &mut BTreeSet<String>) {
     cases.insert(format!("base_compare(a: CS_STATES, b: {})==0",lit(state::STATES.join("\0")+"\0")));
 }
 include!("controls.rs");
+include!("meta.rs");
 fn main() {
     let mut cases = BTreeSet::new();
     state_calls(&mut cases);
     spelling(&mut cases);
     control_vectors(&mut cases);
+    metadata(&mut cases);
     for (i,batch) in cases.into_iter().collect::<Vec<_>>().chunks(24).enumerate() {
         println!("pub fn test_cs_tree_vector_{i}() -> bool:");
         for expr in batch { println!("  if not ({expr}): return false"); }

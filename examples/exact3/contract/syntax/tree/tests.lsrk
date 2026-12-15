@@ -108,3 +108,93 @@ pub fn test_cs_tree_store() -> bool:
   let r=cs_tree_read(id: 2, rows: rows.as_slice())
   let c=r.cells
   return r.type_id==38 and r.variant==4 and c.start==7 and c.end==9 and cells[7]==1 and cells[1]==9 and cells[4]==4294967295
+
+fn cs_tree_test_word(op, tag: u32, expected: Slice[u8]) -> bool:
+  var dst: FixedArray[u8, 160]=fixed_new()
+  var n=CS_NONE
+  if op==0: n=cs_collection_form_word(tag:, edit dst: dst.as_mut_slice())
+  if op==1: n=cs_collection_form_tail(tag:, edit dst: dst.as_mut_slice())
+  if op==2: n=cs_collection_form_example(tag:, edit dst: dst.as_mut_slice())
+  if op==3: n=cs_source_form_word(tag:, edit dst: dst.as_mut_slice())
+  if op==4: n=cs_source_form_example(tag:, edit dst: dst.as_mut_slice())
+  if op==5: n=cs_outcome_variant_as_str(tag:, edit dst: dst.as_mut_slice())
+  return n==expected.len and cs_matches(data: dst.as_slice(), pos: 0, word: expected)
+
+fn cs_tree_test_forms(second: u32, served: bool, paths, partition: u32, expected: Slice[u8]) -> bool:
+  var dst: FixedArray[u8, 4]=fixed_new()
+  let n=cs_collection_decl_forms(second:, served:, paths:, partition:, edit dst: dst.as_mut_slice())
+  return n==expected.len and cs_matches(data: dst.as_slice(), pos: 0, word: expected)
+
+fn cs_tree_test_target(tag: u32, a, b, c, expected: Slice[u8]) -> bool:
+  var dst: FixedArray[u8, 100]=fixed_new()
+  let n=cs_refinement_target_describe(tag:, a:, b:, c:, edit dst: dst.as_mut_slice())
+  return n==expected.len and cs_matches(data: dst.as_slice(), pos: 0, word: expected)
+
+fn cs_tree_test_merge(field, left, right: u32, keys, stops, expected: Slice[u8]) -> bool:
+  var ends: FixedArray[u32, 12]=fixed_new()
+  var order: FixedArray[u32, 12]=fixed_new()
+  for i in 0..<stops.len: ends[i]=as_u32(stops[i])
+  let all=ends.as_slice()
+  let n=cs_v_next_syntax_extend(field:, left:, right:, keys:, ends: all.take(stops.len), edit order: order.as_mut_slice())
+  if n!=expected.len: return false
+  for i in 0..<n:
+    if order[i]!=as_u32(expected[i]): return false
+  return true
+
+pub fn test_cs_tree_meta() -> bool:
+  var meta: FixedArray[u64, 15]=fixed_new()
+  var rows: FixedArray[u32, 16]=fixed_new()
+  var cells: FixedArray[u64, 26]=fixed_new()
+  if cs_name_spans_vnext_mut(current: CS_NONE, fresh: 0, empty: 42, edit fields: meta.as_mut_slice())!=0: return false
+  if cs_name_spans_vnext_mut(current: 3, fresh: 0, empty: 4, edit fields: meta.as_mut_slice())!=3: return false
+  for i in 0..<15:
+    if i==9:
+      if meta[i]!=4294967295: return false
+    else if meta[i]!=42: return false
+    cells[i]=as_u64(i)
+  rows[0]=84
+  rows[3]=15
+  rows[4]=60
+  rows[6]=15
+  rows[7]=18
+  rows[8]=16
+  rows[10]=18
+  rows[11]=25
+  rows[12]=20
+  rows[14]=25
+  rows[15]=26
+  cells[15]=31
+  cells[16]=32
+  cells[17]=33
+  cells[23]=1
+  cells[24]=0
+  cells[25]=2
+  let r=rows.as_slice()
+  let v=cells.as_slice()
+  if cs_name_spans_collection_reads(id: 2, rows: r, cells: v)!=33: return false
+  if cs_name_spans_collection_writes(id: 2, rows: r, cells: v)!=32: return false
+  if cs_file_collections(id: 3, rows: r, cells: v)!=31: return false
+  if cs_file_asserts(id: 3, rows: r, cells: v)!=6 or cs_file_assert_scenarios(id: 3, rows: r, cells: v)!=7: return false
+  if cs_file_previews(id: 3, rows: r, cells: v)!=8 or cs_file_app_decl(id: 3, rows: r, cells: v)!=9: return false
+  if cs_file_typed_holes(id: 3, rows: r, cells: v)!=10 or cs_file_data_decls(id: 3, rows: r, cells: v)!=13: return false
+  if cs_file_vnext(id: 3, rows: r, cells: v)!=0: return false
+  return cs_tree_clear_vnext()==CS_NONE and cs_file_vnext(id: CS_NONE, rows: r, cells: v)==CS_NONE
+
+pub fn test_cs_tree_keys() -> bool:
+  var ends: FixedArray[u32, 4]=fixed_new()
+  ends[0]=1
+  ends[1]=3
+  ends[2]=5
+  ends[3]=6
+  if cs_file_prop_default(keys: b"abcabc", ends: ends.as_slice(), component: b"ab", prop: b"c")!=1: return false
+  if cs_file_prop_default(keys: b"abcabc", ends: ends.as_slice(), component: b"a", prop: b"bc")!=0: return false
+  if cs_file_prop_default(keys: b"abcabc", ends: ends.as_slice(), component: b"a", prop: b"b")!=CS_NONE: return false
+  ends[1]=1
+  ends[2]=2
+  ends[3]=2
+  if cs_file_route_static_pages(keys: b"xy", ends: ends.as_slice(), route: b"y")!=1: return false
+  var short: FixedArray[u8, 1]=fixed_new()
+  if cs_collection_form_word(tag: 1, edit dst: short.as_mut_slice())!=CS_NONE: return false
+  if cs_source_form_word(tag: 1, edit dst: short.as_mut_slice())!=CS_NONE: return false
+  if cs_collection_decl_forms(second: 0, served: true, paths: 0, partition: CS_NONE, edit dst: short.as_mut_slice())!=CS_NONE: return false
+  return cs_refinement_target_describe(tag: 1, a: b"A", b: b"B", c: b"", edit dst: short.as_mut_slice())==CS_NONE

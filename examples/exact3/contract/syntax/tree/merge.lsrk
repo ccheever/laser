@@ -1,0 +1,94 @@
+// Merge projections for NameSpans, CollectionSyntax and VNextSyntax.
+// Input records come from the left and right documents, in that order.
+// Map key bytes are order-preserving. Span keys omit occurrence. A result
+// index selects the corresponding pair in the concatenated input.
+const CS_TREE_NO_CONFLICT: u64=4294967296
+
+@export_abi
+pub fn cs_name_spans_extend(left, right: Slice[u32]) -> u64:
+  for i in 0..<right.len:
+    for j in 0..<left.len:
+      if left[j]==right[i]: return as_u64(right[i])
+  return CS_TREE_NO_CONFLICT
+
+fn cs_tree_key_compare(keys: Slice[u8], ends: Slice[u32], a, b: u32) -> i32:
+  var lo: u32=0
+  var start: u32=0
+  if a!=0: lo=ends[a-1]
+  if b!=0: start=ends[b-1]
+  let x=keys.tail(lo)
+  let y=keys.tail(start)
+  return base_compare(a: x.take(ends[a]-lo), b: y.take(ends[b]-start))
+
+@export_abi
+pub fn cs_tree_merge_map(keys: Slice[u8], ends: Slice[u32], split: u32, edit order: Slice[u32]) -> u32:
+  facets fuel
+  if split>ends.len: return CS_NONE
+  var start: u32=0
+  for i in 0..<ends.len:
+    if ends[i]<start or ends[i]>keys.len: return CS_NONE
+    start=ends[i]
+  var a: u32=0
+  var b=split
+  var n: u32=0
+  while a<split or b<ends.len:
+    if n>=order.len: return CS_NONE
+    var cmp: i32=1
+    if b==ends.len:
+      cmp=-1
+    else if a<split:
+      cmp=cs_tree_key_compare(keys:, ends:, a:, b:)
+    if cmp<0:
+      order[n]=a
+      a+=1
+    else:
+      if cmp==0: a+=1
+      order[n]=b
+      b+=1
+    n+=1
+  return n
+
+@export_abi
+pub fn cs_tree_concat(left, right: u32, edit order: Slice[u32]) -> u32:
+  if left>order.len or right>order.len-left: return CS_NONE
+  let end=left+right
+  for i in 0..<end: order[i]=i
+  return end
+
+// Dispatch each vNext field to its merge policy. App is a singleton.
+@export_abi
+pub fn cs_v_next_syntax_extend(field, left, right: u32, keys: Slice[u8], ends: Slice[u32], edit order: Slice[u32]) -> u32:
+  if field>=15: return CS_NONE
+  if field==9:
+    if left>1 or right>1: return CS_NONE
+    if left==0 and right==0: return 0
+    if order.len==0: return CS_NONE
+    order[0]=0
+    return 1
+  if field==2 or field==6 or field==7 or field==8 or field==10 or field==13:
+    return cs_tree_concat(left:, right:, edit order:)
+  if left>ends.len or right!=ends.len-left: return CS_NONE
+  return cs_tree_merge_map(keys:, ends:, split: left, edit order:)
+
+// Incoming IDs are document-local. A successful conflict preflight and
+// a saved destination cursor precede copying the incoming postorder rows.
+fn cs_tree_rebase(kind, flags, base_rows, base_ranges: u32, value: u64) -> u64:
+  if (flags&1)!=0 and value==4294967295: return value
+  if flags>=2 or kind==7: return value+as_u64(base_ranges)
+  if kind==2 or (kind>=13 and kind<220): return value+as_u64(base_rows)
+  return value
+
+fn cs_tree_rebase_payload(kind, tag, base_rows, base_ranges: u32, payload: Slice[u64], edit dst: Slice[u64]) -> bool:
+  let s=cs_tree_shape(kind:, tag:)
+  if s.start==CS_NONE or payload.len!=s.end-s.start or payload.len>dst.len: return false
+  let schema=CS_TREE_FIELDS
+  for i in 0..<payload.len:
+    let pos=(s.start+i)*2
+    let field=as_u32(schema[pos])
+    let flags=as_u32(schema[pos+1])
+    if field!=6 and payload[i]>4294967295: return false
+    let v=cs_tree_rebase(kind: field, flags:, base_rows:, base_ranges:, value: payload[i])
+    if field!=6 and v>4294967295: return false
+    if v==4294967295 and payload[i]!=v: return false
+    dst[i]=v
+  return true
