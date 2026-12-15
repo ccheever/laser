@@ -93,3 +93,36 @@ with the same length and property maps. The method was extracted via
 declaration boundaries. An initial K build reported “vector_shape
 mutates points” because the wire decoder used that name already.
 The new entry point is vector_lower_shape.
+
+## Verification and sample at dc92ac9b
+
+The final joined check compared 1,356 vectors in 125 tests on each of
+native, sanitizer, Pilot and Wasm. Each width had 2,849 Lean approvals
+and 760 residual sites. The 38 mutations all failed. The ABI run checked
+7,168 dash budgets, 20,000 altered wire buffers and 12,278 successful
+canonical re-encodings plus the Swift source checks. The original 33
+active vector tests and 17 exact-sdui-host tests passed. One ignored
+test needs CoreGraphics. The other prints sites for an external harness.
+The shape suite includes the twelve arc inputs from the lowering tests
+and the compact unit ellipse. It does not replay every plan limit.
+Independent library builds also passed without the reference tree.
+
+The plan snapshot in this checkout supplies byte readers, entry checks
+and a string pool. This port uses no K plan traversal yet. Contract
+compilation, expression evaluation, theme lookup, inherited paints,
+region reasons and the dynamic row map remain upstream of the K
+catalogue call. The adapter keeps the Serialize derives. No serde
+replacement or end-to-end closure over the build pipeline is claimed.
+
+One run of `./check.sh bench` validated one resident encoded dashed path.
+The two processes each asserted 100,000 successful calls. The RSS figures
+are process peaks and include runtime costs. This single sample on a
+shared host does not estimate a stable ratio.
+
+```
+Validate one dashed vector path
+rust 100000 calls 25098618 ns
+rust peak RSS 2656 KiB
+k 100000 calls 20197826 ns
+k peak RSS 2700 KiB
+```

@@ -51,3 +51,9 @@ pixel-order	as_u32(pixels[pos])<<24	as_u32(pixels[pos])<<16
 pixel-dirty	if size>limit-x: size=limit-x	if size>limit-x: size=0.0
 host-position	x-width*canvas_align_fraction	x+width*canvas_align_fraction
 extent	k==7 or k==9	k==7 or k==8
+alpha-byte	if not exact: alpha=f64_round(alpha*255.0)/255.0	if exact: alpha=f64_round(alpha*255.0)/255.0
+hex-digit	return as_u8(87+n)	return as_u8(86+n)
+alpha-places	byte/255.0*scale	byte/254.0*scale
+wide-link	if not linked or color_is_hdr	if linked or color_is_hdr
+to-p3	let out_pixel=color_srgb8_to_p3(c)	let out_pixel=color_p3_8_to_srgb(c)
+to-srgb	let converted=color_p3_8_to_srgb(c)	let converted=color_srgb8_to_p3(c)

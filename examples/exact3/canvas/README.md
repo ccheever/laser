@@ -435,3 +435,40 @@ and writes the outline and subpath endpoints separately. The adapter
 converts the segments to PathData. The Rust path object still owns the
 subsequent method calls. The matrix, curve, SVG and font adapters run at
 call time in the same scratch overlay as the list, seam and outline code.
+
+## Host calls and pixels
+
+canvas_images consumes a length-delimited image event stream. The caller
+keeps the byte tape live and supplies a word table and result bytes. K
+maintains the pending, ready and broken entries and the subscribers during
+the batch. Identity and the shared host mutex outside that batch stay in
+Rust. canvas_draw_request checks the numeric command before acquiring an
+image. Given natural dimensions, canvas_draw_image writes eight clipped
+source and destination operands. Allocate an image ID only on success.
+
+canvas_image_array checks a byte count against a width and optional height.
+Success is a zero tag followed by a little-endian row count. Failure is
+tag one followed by the UTF-8 exception. canvas_put_image takes RGBA bytes,
+a mode (0 unchanged, 1 to P3, 2 to sRGB), destination and dirty rectangle.
+A positive return publishes position, extent and packed pixel words.
+Zero draws nothing. Negative one signals an invalid coordinate and
+negative two signals invalid storage. Pattern identity and drawing state
+are still host objects.
+
+canvas_position consumes eleven raw host metrics and writes left, baseline,
+scale and direction. Rust supplies the text engine, text attributes and
+the decision to send a new font. The built-in estimate uses the same K
+positioning code. canvas_parse_color accepts an explicit wide-colour flag
+and an exact-alpha flag. Its low word is invalid (0), legacy (1), wide (2),
+current (3) or short storage (4). Its high word is the wide CSS length.
+Use four doubles for RGBA and 256 bytes for CSS. canvas_serialize_color
+formats legacy getters. The adapter retains the public motion Rgba type.
+
+## Scaffolding
+
+There are 1,798 lines in the files directly in oracle/ and 629 further
+lines in adapter/, counted with wc -l. Scratch copies, generated tests
+and generated bindings are outside these counts. All are excluded from
+coverage. The test for the initial text-scan slice predates vector replay.
+Each canvas mutation starts with its relevant replay family. The full
+suite runs on the unmodified program and on any surviving mutation.

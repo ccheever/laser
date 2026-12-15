@@ -1,3 +1,4 @@
+include!("colors.rs");
 include!("pixels.rs");
 include!("curves.rs");
 include!("fonts.rs");
@@ -24,6 +25,7 @@ fn scan(b: &[u8]) {
     emit("scan", b, &[draws_text(b) as u8]);
 }
 fn main() {
+    colors();
     curves();
     svg_inputs();
     fonts();

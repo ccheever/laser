@@ -33,6 +33,9 @@ families = {
     'draw': 'draw-target draw-negative',
     'put': 'pixel-order pixel-dirty',
     'position': 'host-position',
+    'color': 'wide-link alpha-byte',
+    'serialize': 'hex-digit alpha-places',
+    'convert': 'to-p3 to-srgb',
 }
 family = {name: k for k, names in families.items() for name in names.split()}
 

@@ -57,15 +57,21 @@ replace("        let all = source", "\n    }\n}", """        let mut args = Vec:
         }""")
 mark="        let all = [dx, dy, dirty_x, dirty_y, dirty_width, dirty_height];"
 assert s.count(mark)==1
-s=s.replace(mark, mark+"""
-        if self.color_space()==data.color_space {
-            let mut words=vec![0.;4+data.data.len()/4];
-            let count=ffi::canvas_put_image(data.width,data.height,&data.data,&all,&mut words).unwrap();
-            if count== -1 {return throw("TypeError","Value is not of type 'long'.");}
-            assert!(count>=0);
-            if count>0 {self.g().op(Op::PutImageData,&words[..count as usize]);}
-            return Ok(());
-        }""")
+s=s[:s.index(mark)]+mark+"""
+        let mode=match (data.color_space,self.color_space()){
+            (a,b) if a==b=>0,
+            (ColorSpace::Srgb,_)=>1,
+            (ColorSpace::DisplayP3,_)=>2,
+        };
+        let mut words=vec![0.;4+data.data.len()/4];
+        let count=ffi::canvas_put_image(data.width,data.height,mode,&data.data,&all,&mut words).unwrap();
+        if count== -1 {return throw("TypeError","Value is not of type 'long'.");}
+        assert!(count>=0);
+        if count>0 {self.g().op(Op::PutImageData,&words[..count as usize]);}
+        Ok(())
+    }
+}
+"""
 p.write_text(s)
 p=p.with_name("text.rs")
 s=p.read_text()
@@ -79,3 +85,9 @@ p=p.parent.parent/"lib.rs"
 s=p.read_text()
 replace("    matches!(k, 1 | 2 | 5 | 7 | 9)", "\n}", """    u32::try_from(k).is_ok_and(|n| port_canvas::ffi::canvas_composite_clips_extent(n).unwrap())""")
 p.write_text(s)
+s=s.replace("pub use exact_motion::color::css as color;", Path(__file__).with_name("color.rs").read_text())
+replace("    /// Whether "+chr(96)+"other", "/// What one draw", "}\n")
+s=s[:s.index("impl std::fmt::Display for DrawError")]+Path(__file__).with_name("causes.rs").read_text()
+p.write_text(s)
+p=p.with_name("context.rs")
+p.write_text(p.read_text().replace("c.serialize()", "color::serialize(c)"))

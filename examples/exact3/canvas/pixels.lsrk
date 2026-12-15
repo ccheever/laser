@@ -75,7 +75,7 @@ fn canvas_truncate(x: f64) -> f64:
 // Zero means no pixels, -1 invalid long, -2 insufficient or malformed
 // storage. A positive result publishes four header words and RGBA pixels.
 @export_abi
-fn canvas_put_image(w,h: u32,pixels: Slice[u8],a: Slice[f64],edit dst: Slice[f64]) -> i64:
+fn canvas_put_image(w,h,mode: u32,pixels: Slice[u8],a: Slice[f64],edit dst: Slice[f64]) -> i64:
 	facets no_gc, fuel
 	if a.len!=6 or dst.len<4 or as_u64(w)*as_u64(h)>as_u64(pixels.len/4): return -2
 	for j in 0..<6:
@@ -104,5 +104,5 @@ fn canvas_put_image(w,h: u32,pixels: Slice[u8],a: Slice[f64],edit dst: Slice[f64
 		for col in 0..<width:
 			let pos=((origin[1]+row)*w+origin[0]+col)*4
 			let value=(as_u32(pixels[pos])<<24)|(as_u32(pixels[pos+1])<<16)|(as_u32(pixels[pos+2])<<8)|as_u32(pixels[pos+3])
-			dst[4+row*width+col]=u32_to_f64(value)
+			dst[4+row*width+col]=u32_to_f64(canvas_pixel_convert(pixel: value,mode:))
 	return as_i64(4+width*height)

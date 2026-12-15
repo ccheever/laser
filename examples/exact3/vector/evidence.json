@@ -12,12 +12,12 @@
       ],
       "sites": {
         "native64": {
-          "approved": 2604,
-          "residual": 748
+          "approved": 2849,
+          "residual": 760
         },
         "wasm32": {
-          "approved": 2604,
-          "residual": 748
+          "approved": 2849,
+          "residual": 760
         }
       }
     },
@@ -36,12 +36,15 @@
       "vectors": {
         "seed": 162,
         "wire": 79,
+        "shape": 142,
+        "transform": 12,
+        "arc": 12,
+        "geometry": 183,
         "template": 27,
         "lower": 602,
         "numeric": 8,
         "overflow": 6,
         "encode": 89,
-        "geometry": 182,
         "bake": 6,
         "refusal": 2,
         "edges": 5,
@@ -49,9 +52,9 @@
         "retirement": 7,
         "forbidden": 3
       },
-      "vectors_sha256": "2588a51b6ed3029f71eb7a7e6f0b4650721b35f2b09a74d169d3b34b5d14748a",
-      "three_arm_tests": 111,
-      "wasm_tests": 111,
+      "vectors_sha256": "b5533ad66e25c07c564f962a80e5f806bbe5472a264cfeada093ef45b7b49025",
+      "three_arm_tests": 125,
+      "wasm_tests": 125,
       "native_differential": [
         "7168 dash checks",
         "20000 wire cases, 12278 canonical reencodings, Swift guards"
@@ -86,7 +89,15 @@
         "presence",
         "swift",
         "template",
-        "template-error"
+        "template-error",
+        "shape-radius",
+        "circle",
+        "line",
+        "points",
+        "transform",
+        "matrix",
+        "short-points",
+        "short-transform"
       ]
     },
     "3": {
@@ -105,7 +116,7 @@
       "bypassed": [
         "record.rs (wire, geometry, dash budget)",
         "lib.rs (catalogue after lowering)",
-        "lower.rs (view box, aspect, length, dashes, path data, templates)"
+        "lower.rs (view box, aspect, length, dashes, path data, templates, shapes, transforms)"
       ]
     }
   }
