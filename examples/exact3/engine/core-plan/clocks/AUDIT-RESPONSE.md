@@ -92,3 +92,8 @@ output, a removal without capacity, an unchanged tag and the lower
 date-format boundary. The survivor ledger distinguishes historical
 equivalences from the current sample. Only current sample rows can
 satisfy the exact-set comparison in oracle/survivors.py.
+
+The fresh run rejected all 40 live, 40 timer and 40 formatter mutations.
+No mutation timed out. The five private guards and loan probes passed
+on the three test arms. See [mutations.json](mutations.json) and
+[the full report](REPORT.md) for the pin and integration outcome.

@@ -35,6 +35,14 @@ schema test passed 1/1 and the loan tests passed 2/2.
   checks through 65,536 slots. See [research](research.md) for timings
   and memory limits.
 
+The [seed-41 rerun](mutations.json) passed 5/5 private tests and
+refused all 120 sampled mutations, 40 per implementation file with
+no timeout or survivor. I also built the same K library from a clean
+archive of just the group and shared schema with RUST_TREE and
+EXACT3_BASE unset. The joined K matched the integrated build byte
+for byte. The repository gate `npm run check` passed, including
+22/22 budget tests and the LLP reference check.
+
 ## Integration blocker
 
 `./check.sh` exited 1. The isolated stock control and the overlay
