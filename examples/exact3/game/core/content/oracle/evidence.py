@@ -52,13 +52,13 @@ core=Path("exact-game-core.log").read_text()
 calls={}
 for line in Path("content.calls").read_text().splitlines():
     case, _, entry = line.rpartition(" ")
-    calls[case]=entry
+    calls.setdefault(case,[]).append(entry)
 tests={}
 trace={}
 for row in csv.DictReader((group/'coverage.csv').open()):
     path=row['rust_path']
     source=Path(os.environ['RUST_TREE'])/path
-    assert len(source.read_text().split('\n'))==int(row['rust_lines'])
+    assert source.read_bytes().count(b'\n')==int(row['rust_lines'])
     if row['kind']!='test':
         continue
     cases=re.findall(r'#\[test\]\s*(?:#\[[^\n]+\]\s*)*fn (\w+)\(',source.read_text())
@@ -73,16 +73,18 @@ for row in csv.DictReader((group/'coverage.csv').open()):
     tests[path]=len(cases)
     missed=[name for name in qualified if name not in calls]
     trace[path]={"reached_k":len(cases)-len(missed),"no_observed_call":missed,
-                 "first_call":{name:calls[name] for name in qualified if name in calls}}
+                 "first_call":{name:calls[name][0] for name in qualified if name in calls}}
     if row["status"]=="replayed":
         assert not missed, missed
 receipt["rung3"]={
     "command":"cargo test --offline --locked -p <package> -- --test-threads=2",
     "negative_control":"python3 oracle/adapter/skip.py", "detected_skips":skips,
+    "cargo_bindings":sorted({entry for case,entries in calls.items() if case!="main" for entry in entries}),
+    "harness_bindings":sorted(set(calls.get("main",[]))),
     "packages":totals,"assigned_tests":tests,"runtime_trace":trace,
     "adapter_vector_rows":len(Path("vectors").read_text().splitlines()),
     "scope":"Runtime calls for the subsets documented in README.md. Other game core owners and generic callbacks remain Rust."}
 receipt['sha256']={name:hashlib.sha256(Path(name).read_bytes()).hexdigest() for name in ('vectors','content.lsrk')}
 assert receipt['compiler']==Path('compiler-pin').read_text().strip()
-(group/"evidence.json").write_text(json.dumps(receipt,indent=2)+'\n')
+Path("evidence.json").write_text(json.dumps(receipt,indent=2)+'\n')
 print(totals, {p:v['reached_k'] for p,v in trace.items()})

@@ -1,7 +1,10 @@
 #!/bin/bash
 set -euo pipefail
-if [[ -x "$HOME/.bun-1.4.5/bin/bun" ]]; then export PATH="$HOME/.bun-1.4.5/bin:$PATH"; fi
-export CONTENT_ABI="$PWD/abi/content.rs" RUSTFLAGS="-Lnative=$PWD"
+# Follow the installation convention specified by game/web/bun-pin.mjs.
+bun_version=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["packageManager"].split("@")[1])' "$RUST_TREE/package.json")
+bun_dir=${BUN_BIN_DIR:-"$HOME/.bun-$bun_version/bin"}
+if [[ -x "$bun_dir/bun" ]]; then export PATH="$bun_dir:$PATH"; fi
+export CONTENT_ABI="$PWD/abi/content.rs" CARGO_ENCODED_RUSTFLAGS="-Lnative=$PWD"
 # Run the additional K reader checks with the stock rlib before the overlay.
 rustc --edition 2021 -O -Cdebug-assertions=yes "${libs[@]}" \
     --extern "exact_game_core=$CARGO_TARGET_DIR/debug/libexact_game_core.rlib" \
@@ -20,7 +23,8 @@ for package in exact-game-core exact-game-scene; do
     grep '^test result:' "$TMPDIR/$package.log"
 done
 cargo build --offline --locked -p exact-game-core --message-format=json > "$TMPDIR/artifacts"
-mapfile -t libs < <(python3 -c 'import sys,json,os;print(*sorted({"-Ldependency="+os.path.dirname(f) for l in sys.stdin for f in json.loads(l).get("filenames",[])}),sep="\n")' < "$TMPDIR/artifacts")
+libs=()
+while IFS= read -r item; do libs+=("$item"); done < <(python3 -c 'import sys,json,os;print(*sorted({"-Ldependency="+os.path.dirname(f) for l in sys.stdin for f in json.loads(l).get("filenames",[])}),sep="\n")' < "$TMPDIR/artifacts")
 libs+=("-Lnative=$TMPDIR")
 . "$GROUP/oracle/harvest.sh"
 "$TMPDIR/reference" > "$TMPDIR/adapter-vectors"
