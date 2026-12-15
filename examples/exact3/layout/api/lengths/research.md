@@ -80,3 +80,15 @@ isolate the scratch stack, and neither inner loop allocates heap storage.
 The portable two-word division and ABI are plausible costs, with no
 separate attribution here. Shared-host noise, a single synthetic workload
 and an unmeasured integrated path preclude a shipping performance claim.
+
+## Extreme scale difference
+
+A late boundary probe joined the largest and smallest decimal exponents.
+A release build computes the difference at signed width before taking
+its unsigned magnitude. The original K performed a direct unsigned cast.
+The Wasm replay caught all six added sums, with the first mismatch
+`[ [ 9, 1, 0 ], [ 10, 11, 0 ], [ 12, 2147483648, 0 ] ]` and
+`{ count: 1976, bad: 6 }`. The corrected K takes the magnitude of the
+wrapped signed difference. These calls now agree on all three arms
+and Wasm. Debug-mode overflow in the original Rust subtraction is
+outside this release comparison.

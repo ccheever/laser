@@ -11,7 +11,9 @@ os.environ['TMPDIR']=str(ws.OUT)
 out=ws.OUT
 
 def prepare(observe):
-    work=ws.mirror('capture' if observe else 'adapter')
+    cached=out/'capture'
+    reuse=observe and (cached/'layout/api/src/lengths_bridge.rs').exists()
+    work=ws.mirror(('capture-stage' if reuse else 'capture') if observe else 'adapter')
     src=work/'layout/api/src'
     with (src/'lib.rs').open('a') as f:f.write('\nmod lengths_bridge;\n')
     bridge=(here/'bridge.rs').read_text()+(here/('observe.rs' if observe else 'call.rs')).read_text()
@@ -117,6 +119,15 @@ def prepare(observe):
     for folder in ['tests','examples']:
         for f in (ws.RUST/'layout/api'/folder).rglob('*'):
             if f.is_file():assert f.read_bytes()==(work/f.relative_to(ws.RUST)).read_bytes()
+    if reuse:
+        # Keep identical trace sources untouched so Cargo can reuse their build.
+        files=['Cargo.lock',*(x.relative_to(work) for x in (work/'layout/api').rglob('*') if x.is_file())]
+        for f in files:
+            dest=cached/f
+            if not dest.exists() or dest.read_bytes()!=(work/f).read_bytes():
+                dest.parent.mkdir(parents=True,exist_ok=True)
+                shutil.copyfile(work/f,dest)
+        return cached
     return work
 
 def capture():

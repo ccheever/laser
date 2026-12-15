@@ -150,8 +150,8 @@ The adapter rebuilds the Rust containers on edits. It exercises runtime
 calls and does not provide Rust const evaluation. Other groups' Rust
 bodies remain in these suites. The Rust checkout is read-only throughout.
 
-Scaffolding outside production totals 835 lines of Rust probes and timing
-code, 538 Rust adapter and observation lines, 152 Python overlay lines,
+Scaffolding outside production totals 843 lines of Rust probes and timing
+code, 538 Rust adapter and observation lines, 163 Python overlay lines,
 381 K probe, replay, private and timing lines, plus the Python gate,
 mutation and timing drivers and the Node Wasm reader. None counts as
 ported source. The root oracle supplies the scratch workspace helpers.

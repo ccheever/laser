@@ -39,6 +39,7 @@ fn main() {
         "1e-2147483648",
         "1.000e-2147483647",
         "1e2147483647",
+        "10000e2147483647",
         "1.2e+3",
         "-.2",
         "-0.00",
@@ -106,6 +107,7 @@ fn arithmetic() {
         "1e21",
         "1e-2147483648",
         "1e2147483647",
+        "10000e2147483647",
     ]
     .iter()
     .map(|s| s.parse::<AuthoredPercentage>().unwrap())
@@ -118,7 +120,7 @@ fn arithmetic() {
         );
     }
     for (i, p) in terms.iter().copied().enumerate() {
-        let pairs = if i < 23 {
+        let pairs = if i < 24 {
             vec![
                 (0, 1),
                 (1, -1),
@@ -131,7 +133,13 @@ fn arithmetic() {
             vec![(next() as i32, next() as i64)]
         };
         for (b, count) in pairs {
-            let other = if count == 1 { p } else { terms[2] };
+            let other = if i == 23 {
+                terms[21]
+            } else if count == 1 {
+                p
+            } else {
+                terms[2]
+            };
             let mut src = vec![2];
             src.extend(percent(p));
             src.push(b as u32);

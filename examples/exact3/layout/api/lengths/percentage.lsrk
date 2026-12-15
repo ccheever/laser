@@ -97,7 +97,8 @@ fn la_authored_percentage_is_zero(p: LaAuthoredPercentage) -> bool:
 
 fn la_percentage_scale(p: LaAuthoredPercentage, exponent: i32) -> LaPercentageResult:
 	facets fuel
-	let places=as_u32(p.exponent-%exponent)
+	// Release Rust subtracts at signed width before unsigned_abs.
+	let places=as_u32(lu_mag(as_i64(p.exponent-%exponent)))
 	if places>18: return la_percentage_error(LA_PERCENT_PRECISION)
 	var c=la_percentage_coefficient(p)
 	for i in 0..<places:

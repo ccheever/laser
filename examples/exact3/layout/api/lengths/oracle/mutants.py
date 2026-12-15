@@ -72,6 +72,7 @@ seeds=[
 ]
 
 seeds.extend([
+    ('extreme signed difference','as_u32(lu_mag(as_i64(p.exponent-%exponent)))','as_u32(p.exponent-%exponent)'),
     ('no_std logarithm','0x3e72f346e2bf924b','0x3e62f346e2bf924b'),
     ('subnormal scale','as_u32(k+1077)','as_u32(k+1076)'),
     ('root request basis','raw: a.basis','raw: 0'),
