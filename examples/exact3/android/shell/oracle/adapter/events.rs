@@ -57,7 +57,7 @@ macro_rules! decode_world_key {
                 5 => true,
                 6 | 7 => $input($crate::Input::PadButton($crate::PadButtonSample {
                     device: event.device_id(),
-                    button: $crate::events::android_gamepad_button(code).unwrap(),
+                    button: ash::ash_button(code).unwrap() as u8,
                     down: request == 6,
                     at_ns: event.event_time() as u64,
                 })),

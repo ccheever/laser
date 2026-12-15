@@ -43,3 +43,27 @@ pub fn ash_publication(valid, published, completed: bool) -> u32:
 	if published: return 1
 	if completed: return 2
 	return 0
+
+// Constant routes paired with the declarations above, in the same order.
+// These are token trees for Rust's JNI glue, never evaluated as text at run time.
+const ash_routes: Slice[u8]=b"fingerprint(fingerprint)\x00mount(open)\x00surface(created)\x00extent(changed)\x00holder(destroyed)\x00insets(insets)\x00stamp(lifecycle, Lifecycle::Start)\x00stamp(lifecycle, Lifecycle::Stop)\x00stamp(lifecycle, Lifecycle::Pause)\x00stamp(lifecycle, Lifecycle::Resume)\x00close(lifecycle, Lifecycle::Destroy)\x00stamp(lifecycle, Lifecycle::WindowFocus(focused), focused: jboolean)\x00stamp(lifecycle, Lifecycle::TrimMemory(level), level: jint)\x00event(post_motion, motion)\x00event(input, key)\x00"
+const ash_class: Slice[u8]=b"dev/exact/shell/ExactSurfaceActivity"
+
+@export_abi
+pub fn ash_route_byte(class_name: bool, index: u32) -> u32:
+	if class_name:
+		if index>=ash_class.len: return 256
+		return as_u32(ash_class[index])
+	if index>=ash_routes.len: return 256
+	return as_u32(ash_routes[index])
+
+// Attach, find class, install methods, return JNI 1.6. A failed host
+// operation ends this registration with JNI_ERR and no further requests.
+@export_abi
+pub fn ash_register(done: u32, ok: bool) -> i32:
+	if not ok: return -1
+	if done==0: return 1
+	if done==1: return 2
+	if done==2: return 3
+	if done==3: return 65542
+	return -1

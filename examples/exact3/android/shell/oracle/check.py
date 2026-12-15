@@ -1,5 +1,5 @@
 from audit import sampled
-from adapter.overlay import integrate
+from adapter.overlay import integrate, patch_motion
 import re, json, os, platform, subprocess, sys, tempfile
 from pathlib import Path
 
@@ -44,7 +44,7 @@ def selected(program,module):
         program=program[program.index('// rust-lang/libm 0.2.16 hypot.rs'):]
     groups = dict(planning='planning',contacts='contacts tokens capacity',platform='message diagnostic thermal backoff',moves='links pointer_cases',windows='windows stage',crossing='deadlines exchange',clock='clock requests', view='view view_loans density', post='post post_misuse haptic',
         input='distance pad input_private pad_exact_loan', lifecycle='focus lifecycle lifecycle_private seed_loss history history_limits',
-        events='events motion_requests', boundary='boundary extents motion_requests')
+        events='events motion_requests', boundary='boundary routes registration extents motion_requests')
     wanted = set(groups[module].split())
     # Compile only the transitive callees of these replay groups for
     # each mutation. Keep definitions byte-identical and in source order.
@@ -131,11 +131,29 @@ def main():
     events = (Path(env['RUST_TREE'])/'android/shell/src/boundary/handlers/tests/events.rs').read_text()
     (work/'abi/event_fixture.rs').write_text(events[events.index('struct Flags('):events.index('impl Motion {')]+events[events.index('#[derive(Clone, Copy)]\nstruct Key'):events.index('fn motion_event(')])
     inp = (Path(env['RUST_TREE'])/'android/shell/src/input.rs').read_text()
+    generated = {}
+    if mode in ['check','audit','generated']:
+        handlers = (Path(env['RUST_TREE'])/'android/shell/src/boundary/handlers.rs').read_text()
+        motion = handlers[handlers.index('pub(crate) struct MotionAction'):handlers.index('#[cfg(test)]\nmod tests;')]
+        motion = motion.replace('#[cfg(any(test, target_os = "android"))]','')
+        (work/'abi/original-motion.rs').write_text(motion)
+        (work/'abi/candidate-motion.rs').write_text(patch_motion(motion))
+        (work/'abi/motion-input.rs').write_text('#[derive(Debug, PartialEq)]\n'+inp[inp.index('pub(crate) enum MotionInput'):inp.index('// Appends share')])
+        run(*args,'oracle/generated.rs','-L',work,'-lstatic=ash','-o',work/'generated')
+        generated=json.loads(run(work/'generated'))
+        if mode=='generated':
+            print(generated)
+            return
     distance = inp[inp.index('fn units('):inp.index('#[derive',inp.index('fn units('))]
     old = '(p[0] - anchor[0]).hypot(p[1] - anchor[1])'
     assert distance.count(old)==1
     (work/'abi/distance.rs').write_text(distance.replace(old,'libm::hypot(p[0] - anchor[0], p[1] - anchor[1])'))
-    run(*args,'oracle/main.rs'  ,'-o',work/'oracle')
+    boundary = (Path(env['RUST_TREE'])/'android/shell/src/boundary.rs').read_text()
+    routes = re.findall(r'",\s+(\w+\([^\n;]*\));',boundary)
+    assert routes and len(routes)==len(re.findall(r'\bnative\w+, "', boundary))
+    (work/'abi/routes.txt').write_text(''.join(r+'\\x00' for r in routes))
+    (work/'abi/class.txt').write_text(re.search(r'jni_str!\("([^"]+)"',boundary)[1])
+    run(*args,'oracle/main.rs'   ,'-o',work/'oracle')
     answer = run(work/'oracle')
     diag = (Path(env['RUST_TREE'])/'android/shell/src/crossing/diagnostics.rs').read_text()
     (work/'abi/diagnostic.rs').write_text(diag[diag.index('pub(crate) enum Diagnostic'):diag.index('#[derive(Debug)]')])
@@ -159,7 +177,7 @@ def main():
     sample = sampled(modules,work,run,mode=='audit')
     refused = faults()
     mixed = integrate(work,run)
-    evidence = dict(kmutate_sample=sample,crate_rung3=False,vector_groups=answer.count('pub fn test_ash_'),hypot=(work/'abi/math.txt').read_text(),mixed_integration=mixed,mutations_refused=refused,exact3=env['EXACT3_PIN'], compiler=env['LASER_PIN'], host=platform.platform(),
+    evidence = dict(generated=generated,kmutate_sample=sample,crate_rung3=False,vector_groups=answer.count('pub fn test_ash_'),hypot=(work/'abi/math.txt').read_text(),mixed_integration=mixed,mutations_refused=refused,exact3=env['EXACT3_PIN'], compiler=env['LASER_PIN'], host=platform.platform(),
                     rustc=run('rustc','--version').strip(), rung1=lean, rung2=result, wasm=count,
                     commands=records)
     print({k:v for k,v in evidence.items() if k!='commands'})

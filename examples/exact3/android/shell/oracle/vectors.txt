@@ -1309,3 +1309,27 @@ pub fn test_ash_extents() -> bool:
 	rects[15]=0
 	if ash_insets(rects.as_slice())!=true: return false
 	return true
+pub fn test_ash_registration() -> bool:
+	if ash_register(0, true)!=1: return false
+	if ash_register(1, true)!=2: return false
+	if ash_register(2, true)!=3: return false
+	if ash_register(3, true)!=65542: return false
+	if ash_register(0, true)!=1: return false
+	if ash_register(0, false)!=-1: return false
+	if ash_register(0, true)!=1: return false
+	if ash_register(1, true)!=2: return false
+	if ash_register(1, false)!=-1: return false
+	if ash_register(0, true)!=1: return false
+	if ash_register(1, true)!=2: return false
+	if ash_register(2, true)!=3: return false
+	if ash_register(2, false)!=-1: return false
+	return ash_register(4,true)==-1
+pub fn test_ash_routes() -> bool:
+	facets fuel
+	let names=b"dev/exact/shell/ExactSurfaceActivity"
+	let routes=b"fingerprint(fingerprint)\x00mount(open)\x00surface(created)\x00extent(changed)\x00holder(destroyed)\x00insets(insets)\x00stamp(lifecycle, Lifecycle::Start)\x00stamp(lifecycle, Lifecycle::Stop)\x00stamp(lifecycle, Lifecycle::Pause)\x00stamp(lifecycle, Lifecycle::Resume)\x00close(lifecycle, Lifecycle::Destroy)\x00stamp(lifecycle, Lifecycle::WindowFocus(focused), focused: jboolean)\x00stamp(lifecycle, Lifecycle::TrimMemory(level), level: jint)\x00event(post_motion, motion)\x00event(input, key)\x00"
+	for i in 0..<names.len:
+		if ash_route_byte(true,i)!=as_u32(names[i]): return false
+	for i in 0..<routes.len:
+		if ash_route_byte(false,i)!=as_u32(routes[i]): return false
+	return ash_route_byte(true,names.len)==256 and ash_route_byte(false,routes.len)==256

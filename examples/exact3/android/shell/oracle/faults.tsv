@@ -75,3 +75,8 @@ lifecycle	if n>=64: return 0xffffffff	if n>64: return 0xffffffff
 lifecycle	if count>n: return 0xffffffff	if count>=n: return 0xffffffff
 lifecycle	(head+n-1-offset)&63	(head+n-1+offset)&63
 lifecycle	if closed or words[3]!=0	if closed and words[3]!=0
+boundary	if not ok: return -1	if not ok: return 1
+boundary	if done==2: return 3	if done==2: return 2
+boundary	if done==3: return 65542	if done==3: return 65543
+boundary	index>=ash_class.len	index>ash_class.len
+boundary	mount(open)	mount(opex)

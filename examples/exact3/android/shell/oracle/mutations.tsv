@@ -43,18 +43,6 @@ events.lsrk	53	1	index==4	true	refused	1	if index==4: return 17
 events.lsrk	63	1	index==4	false	refused	1	if index==4: return 23
 events.lsrk	75	1	or	and	refused	1	if kind==1 or kind==6:
 events.lsrk	76	1	(flags&32)!=0	false	refused	1	if (flags&32)!=0: return 4
-boundary.lsrk	6	1	>=	>	refused	1	if index>=ash_table.len: return 256
-boundary.lsrk	6	1	index>=ash_table.len	false	refused	1	if index>=ash_table.len: return 256
-boundary.lsrk	24	1	width<0 or height<0	true	refused	1	if width<0 or height<0: return 1
-boundary.lsrk	24	1	<	<=	refused	1	if width<0 or height<0: return 1
-boundary.lsrk	24	1	or	and	refused	1	if width<0 or height<0: return 1
-boundary.lsrk	25	1	not	(removed)	refused	2	if not ash_extent(w: as_u32(width), h: as_u32(height)): return 2
-boundary.lsrk	31	1	rects.len!=16	false	refused	1	if rects.len!=16: return false
-boundary.lsrk	31	1	!=	==	refused	1	if rects.len!=16: return false
-boundary.lsrk	31	1	rects.len!=16	true	refused	1	if rects.len!=16: return false
-boundary.lsrk	33	1	<	<=	refused	3	if rects[i]<0: return false
-boundary.lsrk	41	1	completed	true	refused	1	if completed: return 4
-boundary.lsrk	43	1	published	false	refused	1	if published: return 1
 windows.lsrk	38	1	==	!=	refused	1	if s[9+i]==0: return false
 windows.lsrk	41	1	!=	==	refused	1	if s[29+i]!=0:
 windows.lsrk	69	1	false	true	refused	1	if slot==0: return false
@@ -127,6 +115,46 @@ planning.lsrk	26	1	and	or	refused	1	if seed==1 and credit==0 and action==1: retu
 planning.lsrk	28	1	fitted==4	true	refused	5	if fitted==4: return false
 planning.lsrk	28	1	==	!=	refused	2	if fitted==4: return false
 planning.lsrk	28	1	false	true	refused	1	if fitted==4: return false
+boundary.lsrk	6	1	index>=ash_table.len	true	refused	1	if index>=ash_table.len: return 256
+boundary.lsrk	6	1	index>=ash_table.len	false	refused	1	if index>=ash_table.len: return 256
+boundary.lsrk	13	1	<	<=	refused	0	for i in 0..<ash_table.len:
+boundary.lsrk	19	1	or	and	refused	2	return open or holders!=0
+boundary.lsrk	24	1	width<0 or height<0	false	refused	2	if width<0 or height<0: return 1
+boundary.lsrk	24	1	<	<=	refused	1	if width<0 or height<0: return 1
+boundary.lsrk	24	1	<	<=	refused	1	if width<0 or height<0: return 1
+boundary.lsrk	24	1	or	and	refused	2	if width<0 or height<0: return 1
+boundary.lsrk	25	1	not ash_extent(w: as_u32(width), h: as_u32(height))	true	refused	2	if not ash_extent(w: as_u32(width), h: as_u32(height)): return 2
+boundary.lsrk	25	1	not ash_extent(w: as_u32(width), h: as_u32(height))	false	refused	2	if not ash_extent(w: as_u32(width), h: as_u32(height)): return 2
+boundary.lsrk	31	1	!=	==	refused	1	if rects.len!=16: return false
+boundary.lsrk	31	1	rects.len!=16	false	refused	2	if rects.len!=16: return false
+boundary.lsrk	31	1	false	true	refused	2	if rects.len!=16: return false
+boundary.lsrk	32	1	<	<=	refused	0	for i in 0..<16:
+boundary.lsrk	33	1	false	true	refused	2	if rects[i]<0: return false
+boundary.lsrk	34	1	true	false	refused	1	return true
+boundary.lsrk	40	1	not valid	false	refused	2	if not valid:
+boundary.lsrk	40	1	not valid	true	refused	1	if not valid:
+boundary.lsrk	40	1	not	(removed)	refused	2	if not valid:
+boundary.lsrk	41	1	completed	true	refused	1	if completed: return 4
+boundary.lsrk	41	1	completed	false	refused	2	if completed: return 4
+boundary.lsrk	43	1	published	false	refused	2	if published: return 1
+boundary.lsrk	44	1	completed	true	refused	1	if completed: return 2
+boundary.lsrk	44	1	completed	false	refused	1	if completed: return 2
+boundary.lsrk	54	1	class_name	true	refused	3	if class_name:
+boundary.lsrk	55	1	index>=ash_class.len	false	refused	2	if index>=ash_class.len: return 256
+boundary.lsrk	55	1	index>=ash_class.len	true	refused	2	if index>=ash_class.len: return 256
+boundary.lsrk	57	1	index>=ash_routes.len	false	refused	1	if index>=ash_routes.len: return 256
+boundary.lsrk	57	1	index>=ash_routes.len	true	refused	2	if index>=ash_routes.len: return 256
+boundary.lsrk	64	1	not	(removed)	refused	1	if not ok: return -1
+boundary.lsrk	64	1	not ok	true	refused	2	if not ok: return -1
+boundary.lsrk	64	1	not ok	false	refused	2	if not ok: return -1
+boundary.lsrk	65	1	done==0	false	refused	3	if done==0: return 1
+boundary.lsrk	65	1	==	!=	refused	3	if done==0: return 1
+boundary.lsrk	66	1	done==1	true	refused	2	if done==1: return 2
+boundary.lsrk	67	1	==	!=	refused	1	if done==2: return 3
+boundary.lsrk	67	1	done==2	false	refused	1	if done==2: return 3
+boundary.lsrk	68	1	done==3	false	refused	1	if done==3: return 65542
+boundary.lsrk	68	1	done==3	true	refused	1	if done==3: return 65542
+boundary.lsrk	68	1	==	!=	refused	1	if done==3: return 65542
 clock.lsrk	5	2	-%	+%	refused	1	return real-%boot
 clock.lsrk	9	1	<	<=	refused	1	return real<boot
 clock.lsrk	13	2	+%	-%	refused	1	return offset+%boot

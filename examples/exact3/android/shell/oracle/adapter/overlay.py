@@ -177,9 +177,7 @@ def patch_boundary(src,adapter,work,run):
     run('rustc','--edition=2021',adapter/'constants.rs','-L',work,'-lstatic=ash','-o',work/'constants')
     table=run(work/'constants')
     path=src/'boundary.rs'
-    data=replace(path.read_text(),'macro_rules! table {','// The Android library',table)
-    data=replace(data,'const fn hash_field','pub(crate) mod handlers;', '')
-    path.write_text(data.replace('macro_rules! boundary {', '#[cfg(any(test, target_os = "android"))]\nmacro_rules! boundary {'))
+    path.write_text(replace(path.read_text(),'macro_rules! boundary {','pub(crate) mod handlers;',table))
     path=src/'android/events.rs'
     data=replace(path.read_text(),'macro_rules! decode_key {','#[cfg(test)]\npub(crate) use',(adapter/'events.rs').read_text())
     path.write_text(data)
@@ -211,6 +209,9 @@ def patch_boundary(src,adapter,work,run):
                     _=>unreachable!()
                 }
 ''')
+    path.write_text(patch_motion(data))
+
+def patch_motion(data):
     data=replace(data,'    let phase = match action.kind {','            return input(MotionInput::Moves(','''    let request=ash::ash_motion(action.kind,action.flags).unwrap();
     let phase=match request {
         1|2=>Phase::Down,3=>Phase::Up,4=>Phase::Cancel,
@@ -220,7 +221,8 @@ def patch_boundary(src,adapter,work,run):
     data=replace(data,'    let fresh = action.kind == 0;', '    match pointers.nth(index)', '''    let fresh=request==1;
     let index=ash::ash_motion_index(action.kind,action.index as u64).unwrap() as usize;
 ''')
-    path.write_text(data)
+    return data
+
 
 def patch_crossing(src,adapter):
     path=src/'crossing/windows.rs'
