@@ -1,0 +1,21 @@
+@export_abi
+pub fn test_fetch_loans() -> bool:
+	var w: FixedArray[u32, 32]=fixed_new()
+	let b=b"xx"
+	w[1]=FETCH_OPT
+	w[2]=16
+	w[6]=FETCH_OPT
+	w[7]=16
+	if not fetch_loan_identity(w: w.as_slice(), b:, x: 1, y: 1): return false
+	if fetch_loan_identity(w: w.as_slice(), b:, x: 1, y: 6): return false
+	w[1]=FETCH_NUM
+	w[6]=FETCH_NUM
+	w[8]=2147483648
+	if fetch_loan_identity(w: w.as_slice(), b:, x: 1, y: 6): return false
+	w[1]=FETCH_STR
+	w[6]=FETCH_STR
+	w[2]=0
+	w[7]=1
+	w[3]=1
+	w[8]=1
+	return fetch_loan_identity(w: w.as_slice(), b:, x: 1, y: 6)
