@@ -1,5 +1,7 @@
 ## For the lead
 
+For tests/jobs.rs, the second native run substitutes named K TextFrame and Inverted solvers. The normal run keeps the original callbacks. The scratch oracle records each TextFrame turn including advances, CalcId(0) pixels, byte counts, range and revision. The expressions here are linear constants. A general CalcTable service, runtime shape payload directory, captured tree writes and live admission and publication are still needed for the entire row.
+
 For src/job/cold.rs the temporary view is Option<&[usize]>. The overlay owner stores the observe radix index and borrows a lazily materialized K-ordered view. It preserves zero, duplicates as a single child, inverted ranges and usize::MAX. Both cold readers use la_saved_find after borrowing the selected TX record. The directory and patch visibility still come from Rust incremental state. The shared solver turn handles the decline and budget rules. The live ColdContext and ColdObsSink still need a single borrowed tree, memo, cache, checkpoint and journal across recursive provider calls. The shared solver response describes the operation but cannot execute those borrowed services.
 
 Keep SOURCES in the production join. CONSUMERS lists the sibling-import clients built by jobs/check.sh. The current parent joins declaration bodies before importing fields, so concatenating these additional import headers there would break that build.

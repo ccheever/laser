@@ -18,7 +18,8 @@ def prepare():
     text=path.read_text().replace("budget.remaining.saturating_sub(1)","jobs_k::ffi::la_jobs_offer(budget.remaining).unwrap()")
     text=text.replace("budget.remaining += withheld;","budget.remaining=jobs_k::ffi::la_jobs_credit(budget.remaining,withheld).unwrap();")
     from scheduler import install
-    text=install(text)
+    text=install(text).replace("pub trait SolverFrame {","pub trait SolverFrame { fn jobs_provider(&self)->&'static str {core::any::type_name::<Self>()}")
+    text+="\n"+(here/"providers.rs").read_text()
     import receipt
     text=receipt.install(src,text)
     text=text.replace("writes: VecDeque<Write<T>>","writes: JobQueue<Write<T>>").replace("writes: VecDeque::new()","writes: JobQueue::new()")
@@ -69,6 +70,8 @@ def prepare():
     for label,name,answer in [("view","la_jobs_overlay_view","false"),("mark","la_jobs_bookmark","false"),("inline","la_jobs_inline","0")]:
         seed(name,"    let st =", "skip-"+label,answer)
         seed(name,"    Ok(out_ret)", "discard-"+label,answer)
+    seed("la_jobs_text_frame","    let st =", "skip-text","0")
+    seed("la_jobs_text_frame","    Ok(out_ret)", "discard-text","0")
     traced=out/"jobs_traced.rs"
     traced.write_text(source)
     digest=hashlib.sha256((out/"libjobs.a").read_bytes()+traced.read_bytes()).hexdigest()
@@ -87,13 +90,24 @@ def integrated():
             report["runtime_calls"]=sorted(p.name for p in Path(hits).iterdir())
             assert {"la_jobs_open","la_jobs_enter","la_jobs_action","la_jobs_poll_release"}<=set(report["runtime_calls"])
             reports.append(report)
+    reports.append(fixtures(work,env))
     extra=probes(work,env)
     return reports, extra, fault_checks(work,env)
+
+def fixtures(work,env):
+    with tempfile.TemporaryDirectory(dir=out) as hits:
+        report=suite(work,"exact-layout","--test","jobs","--test","frame_stack","--","--test-threads=1",
+            env={**env,"LA_JOBS_HITS":hits,"LA_JOBS_FIXTURES":"1"},label="providers")
+        report["runtime_calls"]=sorted(p.name for p in Path(hits).iterdir())
+        report["providers"]="K fixture solvers"
+        assert report["passed"]==19 and "la_jobs_text_frame" in report["runtime_calls"]
+        return report
 
 def fault_checks(work,env):
     from workspace import OUT
     checks=[]
     for label,name,test,reason in [
+        ("text","la_jobs_text_frame","failure_delivers_provisional_geometry_and_retries_the_next_layout","invalid text continuation"),
         ("view","la_jobs_overlay_view","cold_attempt_and_bookmark","ordered overlay required"),
         ("mark","la_jobs_bookmark","cold_attempt_and_bookmark","matched bookmark required"),
         ("inline","la_jobs_inline","cold_attempt_and_bookmark","invalid inline reply"),
@@ -104,9 +118,10 @@ def fault_checks(work,env):
         for kind in ("skip","discard"):
             seed=kind+"-"+label
             cmd=["cargo","test","--offline","--locked","--release","-p","exact-layout","--lib","jobs_audit::"+test,"--","--test-threads=1"]
+            if label=="text": cmd[7:9]=["--test","jobs",test]
             with tempfile.TemporaryDirectory(dir=out) as hits:
                 run=subprocess.run(cmd,cwd=work,env={**os.environ,**env,"LA_JOBS_HITS":hits,
-                     "LA_JOBS_SEED":seed,"CARGO_TARGET_DIR":str(OUT/("target-"+work.name))},
+                     "LA_JOBS_SEED":seed,"LA_JOBS_FIXTURES":"1","CARGO_TARGET_DIR":str(OUT/("target-"+work.name))},
                      stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
                 (out/(seed+".log")).write_text(run.stdout)
                 called=(Path(hits)/name).exists()

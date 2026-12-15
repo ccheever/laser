@@ -35,5 +35,5 @@ fn la_live_view(row: Slice[u64], node: u64, prev: u32, edit result: Slice[u64]) 
 	mark.first=row[2]
 	mark.end=row[3]
 	mark.overlay=as_u32(row[4])
-	if la_live_keep(edit pages:, edit words:, slot: 0, node:, kept: true, edit mark:)!=1: return false
-	return la_live_bookmark(pages:, words:, slot: 0, node:, prev:, edit range: result)
+	let status=la_live_keep(edit pages:, edit words:, slot: 0, node:, kept: true, edit mark:)
+	return status==1 and la_live_bookmark(pages:, words:, slot: 0, node:, prev:, edit range: result)

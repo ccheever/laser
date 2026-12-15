@@ -273,7 +273,9 @@ pub fn test_la_jobs_text_suspension() -> bool:
     from linked import reachable
     old,new="if not reserved or not la_graph_room(fifo:, count: 1):","if not reserved and not la_graph_room(fifo:, count: 1):"
     assert joined.count(old)==1
-    try: test(reachable(joined.replace(old,new)+"\n"+linked_tests),mutant=True)
+    from imports import consumer
+    mutant=reachable(joined.replace(old,new)+"\n"+linked_tests)
+    try: test(consumer(mutant,(out/"fields.lsrk").read_text()),mutant=True)
     except subprocess.CalledProcessError as exc:
         assert exc.returncode==1 and json.loads(exc.output)["failed"]>0
     else: raise AssertionError(old+" survived")

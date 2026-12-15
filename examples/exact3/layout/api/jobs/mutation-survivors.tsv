@@ -6,3 +6,7 @@ native.lsrk	5	>	>=	Only equality changes the branch. When end minus start equals
 retirement.lsrk	34	last==0	false	When last is zero, the alternative writes links[last], exactly the same header word links[0].
 driver.lsrk	109	false	true	Step mode never sets fallback or done in la_solver_open. Changing either single inline permission leaves the other false and the entire step turn unchanged.
 lifecycle.lsrk	31	result==0	false	la_diff_begin returns zero only before updating the owner. Falling through writes the same phase, issued, open and root hold to the header and returns zero.
+view.lsrk	22	1	2	la_saved_changed reads only first and end. The temporary serial is discarded and this input row has five words.
+view.lsrk	22	1	0	la_saved_changed reads only first and end. The temporary serial is discarded and this input row has five words.
+view.lsrk	22	0	1	la_saved_changed ignores the temporary fragment. Only first and end are returned and both indices are in bounds.
+view.lsrk	34	1	0	la_live_bookmark checks fragment and returns first, end and overlay. The temporary page is discarded after the read. Its serial has no consumer.

@@ -6,6 +6,7 @@ pub(crate) struct FrameStack {
     issued: u64,
     payload: Vec<Option<ActiveFrame>>,
     records: Vec<[u64; 15]>,
+    fixtures: Vec<[u64; 11]>,
 }
 impl FrameStack {
     pub(crate) fn is_empty(&self) -> bool {
@@ -30,6 +31,7 @@ impl FrameStack {
                 .unwrap()
                 .checked_sub(1)?;
         self.records.pop().unwrap();
+        self.fixtures.pop().unwrap();
         self.payload[slot as usize].take()
     }
     pub(crate) fn push(&mut self, frame: ActiveFrame) {
@@ -73,6 +75,7 @@ impl FrameStack {
             record[14] = serial;
         }
         self.records.push(record);
+        self.fixtures.push([0;11]);
         assert!(self.payload[slot].replace(frame).is_none());
     }
 }

@@ -21,7 +21,10 @@ let mut ctx=StepContext{
     child_proof:match h[14] {0=>None,1=>Some(HeightProof::Definite),2=>Some(HeightProof::Measured),3=>Some(HeightProof::Unproved),_=>unreachable!()},
     provisional:frame.provisional,shaping:&frame.shaping,inline_cache:Some(&self.inline_cache),
 };
-let next=frame.solver.step(&mut ctx,budget);
+let fixture=if std::env::var_os("LA_JOBS_FIXTURES").is_some() {
+    fixture_step(frame.solver.jobs_provider(),w.stack.fixtures.last_mut().unwrap(),&ctx,h[8] as u32)
+} else {None};
+let next=fixture.unwrap_or_else(||frame.solver.step(&mut ctx,budget));
 let (tag,answer,solver,kind)=match &next {
     FrameStep::Continue=>(0,0,0,0),
     FrameStep::Ask(q)=>(1,0,q.solver as u32,question_tag(&q.kind)),
