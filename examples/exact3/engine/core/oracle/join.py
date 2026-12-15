@@ -62,6 +62,25 @@ def join(files, previous=""):
         raise ValueError("unresolved K helpers "+", ".join(sorted(missing)))
     return body
 
+def diagnosis(unit, raw):
+    # Lean numbers functions in declaration order. Preserve the original
+    # diagnostic as well as a readable symbol to route it to its owner.
+    try:
+        data=json.loads(raw)
+    except ValueError:
+        return raw[-1800:]
+    symbols=re.findall(r"^(?:pub )?fn (\w+)",Path(unit).read_text(),re.M)
+    lines=[]
+    for msg in data.get("certification_errors",[]):
+        hit=re.search(r"function (\d+)",msg)
+        if hit and int(hit[1])<len(symbols):
+            msg+=" ("+symbols[int(hit[1])]+")"
+        lines.append(msg)
+    if not lines:
+        check=subprocess.run([os.environ["LASER"],"check",str(unit)],capture_output=True,text=True)
+        lines.append((check.stdout+check.stderr)[:2000])
+    return "\n".join(lines)
+
 if __name__=="__main__":
     work=Path(tempfile.mkdtemp(prefix="joined.",dir=os.environ["TMPDIR"]))
     files=production()
@@ -69,8 +88,10 @@ if __name__=="__main__":
     unit=work/"joined.lsrk"
     unit.write_text(join(files))
     laser=os.environ["LASER"]
-    raw=subprocess.check_output([laser,"verify",unit,"--target=native64","--lean","--json"],cwd=work)
-    approval=json.loads(raw)
+    r=subprocess.run([laser,"verify",unit,"--target=native64","--lean","--json"],cwd=work,stdout=subprocess.PIPE,text=True)
+    if r.returncode:
+        raise SystemExit(diagnosis(unit,r.stdout))
+    approval=json.loads(r.stdout)
     assert approval["ok"] and approval["lean_certify_ok"]
     print(approval["lean_approved_sites"],"of",approval["lean_total_sites"],"approved")
     subprocess.run([laser,"build",unit,"--target=native64","--release","--lean","--emit-abi","native"],cwd=work,check=True)

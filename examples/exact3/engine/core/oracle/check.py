@@ -3,7 +3,7 @@ import shutil, csv, hashlib, json, os, platform, re, shlex, subprocess, sys, tem
 from pathlib import Path
 from collections import Counter
 
-from join import groups, join, production
+from join import diagnosis, groups, join, production
 src=Path(__file__).resolve().parent.parent
 out=Path(tempfile.mkdtemp(prefix="core.",dir=os.environ["TMPDIR"]))
 print(out,flush=True)
@@ -24,6 +24,7 @@ def sha(p):
 evidence={
     "crate":"exact-core",
     "scope":"common declarations, lead A, landed group checks and native production join",
+    "manifest_sha256":sha(src/"GROUPS.tsv"),
     "exact3_pin":"fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
     "compiler_pin":pin(),
     "host":dict(system=platform.platform(),machine=platform.machine(),
@@ -54,7 +55,9 @@ def run(rung, name, args, cwd=out, allow=False, **env):
     if proc.returncode:
         evidence["failures"].append(name)
         if not allow:
-            print(text[-2400:])
+            msg=diagnosis(args[2],text) if args[1]=="verify" else text[-2400:]
+            entry["diagnostic"]=clean(msg)
+            print(msg)
             raise RuntimeError(name)
     return entry,text
 
@@ -129,6 +132,13 @@ def landed():
         info["check"]=entry["exit"]
         if (here/"evidence.json").is_file():
             info["evidence_sha256"]=sha(here/"evidence.json")
+            if name=="storage" and not entry["exit"]:
+                detail=json.loads((here/"evidence.json").read_text())
+                info["tests"]=detail["tests"]
+                info["lean"]=detail["lean"]
+                info["mutations_rejected"]=len(detail["mutations"])
+                info["abi_vector_bytes"]=sum(v["bytes"] for v in detail["inputs"].values())
+                print(name,info,flush=True)
         if entry["exit"]:
             info["diagnostic"]=clean(log[-1800:])
             print(info["diagnostic"])
@@ -223,7 +233,7 @@ def inventory():
     print(evidence["coverage"])
     assert evidence["compiler_pin"]==pin(),"compiler changed during this run"
 
-for phase in [harvest,schema,landed,combined,builds,parity,integration,baseline,inventory]:
+for phase in [combined,harvest,schema,landed,builds,parity,integration,baseline,inventory]:
     try:
         phase()
     except Exception as e:
