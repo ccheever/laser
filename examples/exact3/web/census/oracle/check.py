@@ -75,19 +75,28 @@ def harvest(rust):
     if tree.exists():
         shutil.rmtree(tree)
     shutil.copytree(rust,tree,symlinks=True,ignore=shutil.ignore_patterns('target','.git'))
+    run('rustc','--edition=2021','-O','--crate-type=rlib','--crate-name','census_native',
+        '-L','native='+str(work),'-l','static=webcensus',work/'webcensus.rs','-o',work/'libcensus_native.rlib')
+    build = (rust/'web/build.rs').read_text()
+    (tree/'web/build.rs').write_text(build.replace('fn main() {','''fn main() {
+    println!("cargo:rustc-link-search={}",env!("WEB_LIB_DIR"));
+    println!("cargo:rerun-if-changed={}/libcensus_native.rlib",env!("WEB_LIB_DIR"));'''))
+    shutil.copyfile(rust/'web/src/lib.rs',tree/'web/src/lib.rs')
     with (tree/'web/src/lib.rs').open('a') as f:
-        f.write('\n#[cfg(test)] mod census_oracle;\n')
+        f.write('\n#[cfg(test)] mod census_oracle;\n#[cfg(test)] extern crate census_native;\n')
     shutil.copyfile('oracle/harvest.rs', tree/'web/src/census_oracle.rs')
     fresh = work/'actual.tsv'
     fresh.unlink(missing_ok=True)
     output = run('cargo', 'test', '--offline', '--locked', '-p', 'exact-static-web', '--lib',
                  'census_oracle::harvest_web_census', '--', '--exact', cwd=tree,
-                 env=dict(env, WEB_VECTORS=str(fresh)))
+                 env=dict(env, WEB_LIB_DIR=str(work), WEB_VECTORS=str(fresh)))
     assert '1 passed' in output
-    if mode in ['harvest','oracle']:
-        shutil.copyfile(fresh, vectors)
-    assert fresh.read_bytes() == vectors.read_bytes(), 'oracle changed'
+    canonical = fresh.read_bytes().replace(b'\t\n', b'\t-\n')
+    if mode == 'harvest':
+        vectors.write_bytes(canonical)
+    assert canonical == vectors.read_bytes(), 'oracle changed'
     stage['oracle_tests'] = 1
+    stage['generated_per_entry'] = 1000000
 
 
 from replay import tests
@@ -128,17 +137,11 @@ def bench(rust):
 
 def main():
     global stage
-    assert mode in ['check', 'k', 'bench', 'harvest', 'replay', 'oracle', 'build', 'quick', 'linked', 'vectors', 'verify']
+    assert mode in ['check','k','bench','harvest','vectors','verify']
     stage_sources()
-    if mode in ['quick','linked']:
-        from integration import integrate
-        stage = report['rung3'] = dict(commands=[])
-        return integrate(work,reference(),stage,run,clean,mode=='quick')
-    if mode == "oracle": return harvest(reference())
-    if mode == 'replay':
-        return replay()
     build()
-    if mode in ['build','verify']: return
+    if mode == 'verify':
+        return
     stage = report['rung2'] = dict(commands=[])
     if mode != 'k':
         rust = reference()
@@ -146,11 +149,15 @@ def main():
             return bench(rust)
         harvest(rust)
     replay()
-    print(stage)
+    print('Passed',stage['passed'],'including',stage['vectors'],'oracle comparisons')
     if mode == 'check':
+        run(sys.executable,'-B','oracle/audit.py')
+        stage['kmutate'] = json.loads((work/'audit/counts.json').read_text())
+        run(sys.executable,'-B','oracle/recheck.py')
+        stage['rechecked'] = json.loads((work/'tmp/rechecks.json').read_text())
         from integration import integrate
         stage = report['rung3'] = dict(commands=[])
-        integrate(work,rust,stage,run,clean,False)
+        integrate(work,rust,stage,run,clean)
 
 
 try:
@@ -159,9 +166,5 @@ except Exception as error:
     report['failures'].append(clean(repr(error)))
     raise
 finally:
-    if mode == 'linked':
-        Path('integration.json').write_text(json.dumps(report, indent=2)+'\n')
-    if mode == 'verify':
-        Path('verified.json').write_text(json.dumps(report,indent=2)+'\n')
-    if mode in ['check','vectors']:
-        Path('evidence.json').write_text(json.dumps(report, indent=2)+'\n')
+    dest = Path('evidence.json') if mode == 'check' else work/(mode+'.json')
+    dest.write_text(json.dumps(report, indent=2)+'\n')

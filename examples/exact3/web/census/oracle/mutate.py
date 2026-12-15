@@ -19,6 +19,9 @@ def closure(program):
     for stem,names in files:
         src = Path('../types.lsrk') if stem == 'types' else next(Path('vendor/base').glob('*/'+stem+'.lsrk'))
         parts.extend(definitions(src.read_text(),names))
+    if 'web_records_path(' in program:
+        parts.extend(definitions(Path('../records/vendor/diag/text.lsrk').read_text(),['dg_utf']))
+        parts.append(Path('../records/names.lsrk').read_text())
     return '\n'.join(parts)+'\n'+re.sub(r'^from .+? import .+$','',program,flags=re.M)
 
 

@@ -18,6 +18,8 @@ return n=={n} and dst.as_slice().eq_at(0,{lit(expected)}){extra}'''
 
 def replay(row):
     op,*args = row.split('\t')
+    if args[-1] == '-':
+        args[-1] = ''
     if op == 'one':
         count,text = args
         return writer(f'web_census_one_handler(count: {count}, edit dst: dst.as_mut_slice())',text.encode())

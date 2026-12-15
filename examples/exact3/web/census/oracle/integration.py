@@ -57,54 +57,105 @@ fn observed(name: &'static str) {
     return trace
 
 
-def integrate(work, rust, stage, run, clean, quick):
-    tree = work/'reference'
-    if not tree.exists():
-        shutil.copytree(rust, tree, symlinks=True, ignore=shutil.ignore_patterns('target','.git'))
-    trace = overlay(work,tree,rust,run)
-    env = dict(os.environ,WEB_LIB_DIR=str(work),
-               NODE_OPTIONS='--require="'+str(Path('../oracle/tempdir.cjs').resolve())+'"')
+def suites(tree, run):
+    manifest = json.loads(run('cargo','metadata','--offline','--locked','--no-deps',
+                              '--format-version','1',cwd=tree))
+    targets = next(p['targets'] for p in manifest['packages'] if p['name']=='exact-static-web')
+    names = sorted(t['name'] for t in targets if t['kind']==['test'] and t['test'])
+    assert all(t['kind'] in [['test'],['lib']] for t in targets if t['test'])
+    own = ['package_admission','mechanism_matrix','duo_lab_publication']
+    def flags(group):
+        return [arg for name in group for arg in ('--test',name)]
+    rest = [name for name in names if name not in own]
+    assert len(rest)+len(own)==len(names)
+    yield 'assigned','exact-static-web',['--lib']+flags(own)
+    yield 'dependent','exact-web-routes-check',[]
+    # Each linked test image is about 160 MiB. Release batches as they finish.
+    for i in range(0,len(rest),4):
+        yield 'web-%02d'%i,'exact-static-web',flags(rest[i:i+4])
+    yield 'docs','exact-static-web',['--doc']
+
+
+def release_images(log):
+    target = Path(os.environ['CARGO_TARGET_DIR']).resolve()/'debug'
+    for binary in re.findall(r'(?m)^ +Running [^\n]+\.rs \(([^\n]+)\)$',log):
+        exe = Path(binary)
+        if (exe.is_absolute() and target in exe.resolve().parents and exe.is_file()
+                and not exe.is_symlink() and os.access(exe, os.X_OK)):
+            exe.unlink()
+
+
+def record(label, package, log, code, traces, stage, clean):
+    entry = stage.setdefault(package,dict(passed=0,failed=0,ignored=0,targets={},observed={},exits={}))
+    entry['exits'][label] = code
+    sections = re.split(r'(?m)(?=^ +(?:Running [^\n]+\.rs \(|Doc-tests ))',log)
+    failures = []
+    for part in sections:
+        summaries = re.findall(r'(?m)^test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored',part)
+        if summaries:
+            values = list(map(int,summaries[-1]))
+            for name,value in zip(['passed','failed','ignored'],values):
+                entry[name] += value
+            target = clean(part.splitlines()[0].strip().split(' (')[0])
+            assert target not in entry['targets'], target
+            entry['targets'][target] = values
+            if values[1]: failures.append(part)
+    counts = collections.Counter(entry['observed'])
+    counts.update(row.split('\t')[-1] for row in traces.splitlines())
+    entry['observed'] = dict(sorted(counts.items()))
+    if code or failures:
+        info = ''.join(failures) or log[-5000:]
+        info = re.sub(r'(?m)^test [^\n]+ \.\.\. (?:ok|ignored[^\n]*)\n','',info)
+        info = '\n'.join(l.rstrip() for l in clean(info).splitlines()).strip()
+        dest = Path('oracle/failures')/(package+'.txt')
+        dest.parent.mkdir(exist_ok=True)
+        with dest.open('a' if 'failure_output' in entry else 'w') as out:
+            print(info,file=out)
+        entry['failure_output'] = str(dest)
+    print(label,code,entry['passed'],entry['failed'],entry['ignored'],flush=True)
+
+
+def command(package, extra):
     runner = []
     if sys.platform.startswith('linux'):
         runner = [sys.executable,'-B',str(Path('../oracle/offline.py').resolve())]
-    packages = [('assigned',['--lib','--test','package_admission','--test','mechanism_matrix',
-                 '--test','duo_lab_publication']), ('exact-web-routes-check',[]), ('exact-static-web',[])]
-    if quick:
-        packages = [('exact-static-web',['--lib','--','census_tests::','author::','admission::'])]
+    return runner+['cargo','test','--offline','--locked','--no-fail-fast','-p',package]+extra
+
+
+def execute(work, tree, label, cmd):
+    env = dict(os.environ,WEB_LIB_DIR=str(work),
+               NODE_OPTIONS='--require="'+str(Path('../oracle/tempdir.cjs').resolve())+'"')
+    path = work/(label+'.log')
+    with path.open('w') as f:
+        p = subprocess.run(cmd,cwd=tree,env=env,stdout=f,stderr=subprocess.STDOUT)
+    log = path.read_text()
+    if label.startswith('web-'):
+        release_images(log)
+    return log,p.returncode
+
+
+def finish(stage):
     failed = []
-    for package,extra in packages:
-        trace.write_text('')
-        cmd = runner+['cargo','test','--offline','--locked','--no-fail-fast','-p',('exact-static-web' if package=='assigned' else package)]+extra
-        label = clean(shlex.join(cmd))
-        stage['commands'].append(label)
-        print(label, flush=True)
-        path = work/(package+'.log')
-        with path.open('w') as f:
-            p = subprocess.run(cmd,cwd=tree,env=env,stdout=f,stderr=subprocess.STDOUT)
-        log = path.read_text()
-        totals = collections.Counter()
-        sections = re.split(r'(?m)(?=^ +(?:Running [^\n]+\.rs \(|Doc-tests ))',log)
-        failures = []
-        targets = {}
-        for part in sections:
-            summaries = re.findall(r'(?m)^test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored',part)
-            if summaries:
-                passed,errors,ignored = map(int,summaries[-1])
-                totals.update(passed=passed,failed=errors,ignored=ignored)
-                targets[clean(part.splitlines()[0].strip().split(' (')[0])] = [passed,errors,ignored]
-                if errors: failures.append(part)
-        counts = collections.Counter(row.split('\t')[-1] for row in trace.read_text().splitlines())
-        stage[package] = dict(totals,exit=p.returncode,targets=targets,observed=dict(sorted(counts.items())))
-        print(package,stage[package],flush=True)
-        if p.returncode or not totals['passed'] or not counts['web_census_finish']:
-            failed.append(package)
-            info = ''.join(failures) or log[-5000:]
-            info = re.sub(r'(?m)^test [^\n]+ \.\.\. (?:ok|ignored[^\n]*)\n','',info)
-            print(clean(info[-1800:]),flush=True)
-            if not quick:
-                dest = Path('oracle/failures')/(package+'.txt')
-                dest.parent.mkdir(exist_ok=True)
-                dest.write_text(clean(info).strip()+'\n')
-                stage[package]['failure_output'] = str(dest)
+    for name in ['exact-static-web','exact-web-routes-check']:
+        suite = stage[name]
+        if (any(suite['exits'].values()) or suite['failed'] or not suite['passed']
+                or not suite['observed'].get('web_census_finish')):
+            failed.append(name)
     if failed:
         raise RuntimeError('Integration failed for '+', '.join(failed))
+
+
+def integrate(work, rust, stage, run, clean):
+    tree = work/'reference'
+    if tree.exists():
+        shutil.rmtree(tree)
+    shutil.copytree(rust, tree, symlinks=True, ignore=shutil.ignore_patterns('target','.git'))
+    trace = overlay(work,tree,rust,run)
+    for label,package,extra in suites(tree,run):
+        trace.write_text('')
+        cmd = command(package,extra)
+        stage['commands'].append(clean(shlex.join(cmd)))
+        print(stage['commands'][-1],flush=True)
+        log,code = execute(work,tree,label,cmd)
+        record(label,package,log,code,trace.read_text(),stage,clean)
+    finish(stage)

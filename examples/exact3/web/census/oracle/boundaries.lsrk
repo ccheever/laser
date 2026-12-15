@@ -206,3 +206,48 @@ pub fn test_web_census_command_keys() -> bool:
 	if web_census_refuse(store: b"\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xff",edit order: ids.as_mut_slice())!= -2: return false
 	if web_census_refuse(store: b"\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xff",edit order: ids.as_mut_slice())!= -2: return false
 	return true
+
+pub fn test_web_census_reservation() -> bool:
+	var rows: Arena[WebCensusItem]=arena_new(1)
+	let single=b"\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	if web_census_read(data: single,edit rows:)!= -1: return false
+	if rows.len!=0: return false
+	if web_census_invalid(single.take(8))!= -3: return false
+	return web_census_invalid(b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01")== -3
+
+pub fn test_web_census_handler_prefix() -> bool:
+	var dst: FixedArray[u8,4]=fixed_new()
+	let data=b"\x01\x07\x00\x00\x00\x00\x00\x00\x00handler\x01\x08\x00\x00\x00\x00\x00\x00\x00handler "
+	if web_census_handler_count(data:,dead: b"\x03",count: 1,total: 2,selected: 0,routed: false,cold: true,edit dst: dst.as_mut_slice())!=0: return false
+	let short=b"\x01\x07\x00\x00\x00\x00\x00\x00\x00handler"
+	return web_census_handler_count(data: short,dead: b"\x07",count: 0,total: 0,selected: 0,routed: false,cold: true,edit dst: dst.as_mut_slice())==0
+
+pub fn test_web_census_wrong_pair() -> bool:
+	var dst: FixedArray[u8,32]=fixed_new()
+	var marks: FixedArray[u8,1]=fixed_new()
+	let a=b"\x00\x01\x00\x00\x00\x00\x00\x00\x00a\x01\x01\x00\x00\x00\x06\x00\x00\x00amarkup\x01\x01\x00\x00\x00\x05\x00\x00\x00abuild"
+	let b=b"\x00\x01\x00\x00\x00\x00\x00\x00\x00a\x01\x01\x00\x00\x00\x05\x00\x00\x00abuild\x01\x01\x00\x00\x00\x06\x00\x00\x00ascript"
+	if web_census_finish(data: a,live: true,mixed: true,edit settled: marks.as_mut_slice(),edit dst: dst.as_mut_slice())!=25: return false
+	return web_census_finish(data: b,live: true,mixed: true,edit settled: marks.as_mut_slice(),edit dst: dst.as_mut_slice())==25
+
+pub fn test_web_census_swapped_wrong_pair() -> bool:
+	var dst: FixedArray[u8,32]=fixed_new()
+	var marks: FixedArray[u8,1]=fixed_new()
+	let a=b"\x00\x01\x00\x00\x00\x00\x00\x00\x00a\x01\x01\x00\x00\x00\x06\x00\x00\x00ascript\x01\x01\x00\x00\x00\x05\x00\x00\x00abuild"
+	return web_census_finish(data: a,live: true,mixed: true,edit settled: marks.as_mut_slice(),edit dst: dst.as_mut_slice())==25
+
+pub fn test_web_census_reject_utf() -> bool:
+	var dst: FixedArray[u8,32]=fixed_new()
+	if web_census_reject(kind: 0,site: 0,name: b"\xff",need: b"",error: b"",failed: false,edit dst: dst.as_mut_slice())!= -2: return false
+	if web_census_reject(kind: 0,site: 0,name: b"",need: b"\xff",error: b"",failed: false,edit dst: dst.as_mut_slice())!= -2: return false
+	return web_census_reject(kind: 0,site: 0,name: b"",need: b"",error: b"\xff",failed: false,edit dst: dst.as_mut_slice())== -2
+
+pub fn test_web_census_terminal_match() -> bool:
+	if web_census_contains(words: b"|ab|",key: b"|"): return false
+	return web_census_hint(style: true,resource: true,message: b"replace the unbounded result with literal arms")
+
+pub fn test_web_census_command_zero() -> bool:
+	var ids: FixedArray[u32,2]=fixed_new()
+	let data=b"\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	if web_census_refuse(store: data,edit order: ids.as_mut_slice())!=2: return false
+	return ids[0]==1 and ids[1]==0

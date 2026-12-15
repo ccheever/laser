@@ -23,7 +23,7 @@ def faults(program, tail, work, run, laser):
         ('if name.len==0: return web_census_put','if name.len!=0: return web_census_put'),
         ('if relative<0: return -1','if relative<0: return -2'),
         ('if not failure and detail.len==0','if failure and detail.len==0'),
-        ('pos<0: return pos','pos<0: return 0'),
+        ('pos<0: return pos\n\tlet at','pos<0: return 0\n\tlet at'),
     ]
     if 'web_census_data(word:' in tail:
         pairs += [
