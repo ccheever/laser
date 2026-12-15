@@ -170,3 +170,42 @@ The operation only needs a count and a possible first denial. A credit
 parameter and temporary projections suffice. Reusing the prepared packet
 in dispatch is worth testing before any language change. The measurement
 does not isolate a compiler cost or support a language change on its own.
+
+A narrower follow-up to WORKAROUNDS 18 tested the bindings directly.
+A read-only `Slice[LoEntry]` failed with LSR0102. The diagnostic suggested
+`SlabView[LoEntry]` or an editable slice and both compiled. An indexed
+read from `SlabView[LoJob]` with the actual frozen import produced a Rust
+`&[LoJob]` binding and one Lean approval. This offers an alternative to
+the word array. It still needs separate storage for variable-length names.
+The tested port retains the agreed word format for all three runners.
+
+## Differential and integration results
+
+The [group evidence](evidence.json) covers the pinned code on Linux-6.8.0-149-generic-x86_64-with-glibc2.39.
+Both release targets passed Lean with 77 approved and 40 residual sites
+each. The test filters selected 13 original cases and all passed before
+instrumentation. The capture workspace passed 15 tests, including the
+boundary generator and independent re-evaluation of every saved answer.
+
+The combined 978 stored and 978 fresh observations reduced to 775
+distinct cases. There were 724 scans, 36 resource projections,
+14 publisher lists and one defaults projection. The optimized,
+sanitized and Pilot arms each passed 78 batches. Wasm matched all
+1956 observations with repetitions intact. Counts vary with worker
+interleavings. The seeded native comparison passed 1,000,000 iterations
+across six entry points. All 25 named Wasm faults compiled and then
+failed a comparison. The check validates the separately saved sweep
+against the source lines and reasons. Run kmutate to repeat that sweep.
+
+The adapter passed all 13 assigned tests with unchanged test files, the
+two adjacent replay cases and the contract test. All six early returns
+failed the contract. The original cases and their workers made 503
+selection and 44 publication calls. Only 10 of the original case
+names appear with calls. The panicking worker fixture uses an unnamed
+thread and the trace cannot associate each worker with its parent.
+The missing processor query and old browser record exercise dispatch
+without entering the scheduler. Both test rows stay at zero.
+
+The other 15 groups own 104 paths. Cargo metadata lists no dependent of
+exact-loop at this pin. The checks cover the lead group and give no
+crate-wide rung 3 evidence. Independent review remains with the coordinator.
