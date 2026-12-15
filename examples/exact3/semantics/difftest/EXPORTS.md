@@ -115,3 +115,4 @@ beside each source shows exact call labels and imports.
 | `types::Kind` | [semantic_rows](shared/semantic_rows.lsrk) | `DtKind` | `dt_type_kind_` | add, find, set | Select Literal, Field, ArgDrop, ArgAdd, ArgType, Eq or Cond in original order. |
 | `types::Role` | [semantic_rows](shared/semantic_rows.lsrk) | `DtTypeRole` | `dt_type_role_` | add, find, set | Preserve Plain, Cond and HostArg contexts for the visitor. |
 | `types::walk_expr.visitor` | [visitors](shared/visitors.lsrk) | `DtVisitSite` | `dt_visit_site_` | step | Count eligible nodes first, then stop on the selected node without consuming later sites. |
+| `property::ObsVal` | [property_rows](shared/property_rows.lsrk) | `DtObservedValue` | `dt_observed_value_` | add, find, set | Distinguish numbers, booleans, decoded strings and raw observations. |

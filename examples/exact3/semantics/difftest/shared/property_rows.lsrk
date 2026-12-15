@@ -266,3 +266,31 @@ pub fn dt_finding_predicate_set(edit rows: Arena[DtPredicate], id: u32, value: D
 	if value.tag>=2: return false
 	rows[id]=value
 	return true
+
+// property::ObsVal. Distinguish numbers, booleans, decoded strings and raw observations.
+pub record DtObservedValue:
+	tag: u32
+	bits: u64
+	text: u32
+
+pub fn dt_observed_value_find(rows: Arena[DtObservedValue], tag: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.tag==tag: return i
+	return 0xffffffff
+
+pub fn dt_observed_value_add(edit rows: Arena[DtObservedValue], value: DtObservedValue, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	if value.tag>=4: return 0xffffffff
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_observed_value_set(edit rows: Arena[DtObservedValue], id: u32, value: DtObservedValue) -> bool:
+	requires id<rows.len
+	if value.tag>=4: return false
+	rows[id]=value
+	return true

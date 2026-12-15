@@ -1,5 +1,5 @@
 from "shared.lsrk" import DtReport, DtCount, DtPrecision, DtFailure, DtPredicate
-from "property_rows.lsrk" import dt_property_report_add, dt_property_report_find, dt_property_report_set, dt_property_count_add, dt_property_count_find, dt_property_count_set, dt_suggest_precision_add, dt_suggest_precision_find, dt_suggest_precision_set, DtJudgment, dt_judged_put, dt_judged_find, dt_property_failure_add, dt_property_failure_find, dt_property_failure_set, DtSuggestions, dt_suggestions_add, dt_suggestions_find, dt_suggestions_set, DtPropertyStep, dt_property_step_add, dt_property_step_find, dt_property_step_set, DtSlotValue, dt_slot_value_put, dt_slot_value_find, dt_pred_rank, dt_pred_insert, dt_finding_predicate_add, dt_finding_predicate_find, dt_finding_predicate_set
+from "property_rows.lsrk" import dt_property_report_add, dt_property_report_find, dt_property_report_set, dt_property_count_add, dt_property_count_find, dt_property_count_set, dt_suggest_precision_add, dt_suggest_precision_find, dt_suggest_precision_set, DtJudgment, dt_judged_put, dt_judged_find, dt_property_failure_add, dt_property_failure_find, dt_property_failure_set, DtSuggestions, dt_suggestions_add, dt_suggestions_find, dt_suggestions_set, DtPropertyStep, dt_property_step_add, dt_property_step_find, dt_property_step_set, DtSlotValue, dt_slot_value_put, dt_slot_value_find, dt_pred_rank, dt_pred_insert, dt_finding_predicate_add, dt_finding_predicate_find, dt_finding_predicate_set, DtObservedValue, dt_observed_value_add, dt_observed_value_find, dt_observed_value_set
 
 pub fn test_dt_property_report_rows() -> u32:
 	facets no_gc, fuel
@@ -215,4 +215,28 @@ pub fn test_dt_finding_predicate_rows() -> u32:
 	bad0.tag=2
 	if dt_finding_predicate_add(edit rows:, value: bad0, limit: 3)!=0xffffffff: return 30
 	if dt_finding_predicate_set(edit rows:, id: 0, value: bad0): return 31
+	return 0
+
+pub fn test_dt_observed_value_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtObservedValue]=arena_new(0)
+	let item=DtObservedValue(tag: 0, bits: 6, text: 7)
+	if dt_observed_value_find(rows:, tag: item.tag, start: 0)!=0xffffffff: return 1
+	if dt_observed_value_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_observed_value_add(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.tag=1
+	if dt_observed_value_add(edit rows:, value: other, limit: 2)!=1: return 4
+	if dt_observed_value_find(rows:, tag: item.tag, start: 1)!=0xffffffff: return 5
+	if dt_observed_value_find(rows:, tag: other.tag, start: 0)!=1: return 6
+	if dt_observed_value_add(edit rows:, value: other, limit: 2)!=0xffffffff or rows.len!=2: return 7
+	if not dt_observed_value_set(edit rows:, id: 1, value: item): return 8
+	if dt_observed_value_find(rows:, tag: item.tag, start: 1)!=1: return 9
+	if dt_observed_value_find(rows:, tag: item.tag, start: 0)!=0: return 10
+	if rows.at(1).text!=item.text: return 11
+
+	var bad0=item
+	bad0.tag=4
+	if dt_observed_value_add(edit rows:, value: bad0, limit: 3)!=0xffffffff: return 30
+	if dt_observed_value_set(edit rows:, id: 0, value: bad0): return 31
 	return 0

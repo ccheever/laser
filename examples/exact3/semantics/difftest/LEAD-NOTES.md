@@ -112,6 +112,7 @@ Import `shared/strings.lsrk` for `property.rs`, `suggest.rs`, `finding.rs`. Use 
 * For `property.rs`, `suggest.rs`, replace `property::slots` with `DtSlotValue` via `shared/property_rows.lsrk`. Use `dt_slot_value_` with put, find. Keep one observation per slot name in key order.
 * For `finding.rs`, replace `BTreeSet<Predicate>` with `DtPredicate` via `shared/property_rows.lsrk`. Use `dt_pred_` with insert, rank. Order by variant and tuple, placing absent actions first. Duplicate insertions return the existing rank.
 * For `finding.rs`, replace `finding::Predicate` with `DtPredicate` via `shared/property_rows.lsrk`. Use `dt_finding_predicate_` with add, find, set. Distinguish property and refusal identities and retain optional action.
+* For `property.rs`, replace `property::ObsVal` with `DtObservedValue` via `shared/property_rows.lsrk`. Use `dt_observed_value_` with add, find, set. Distinguish numbers, booleans, decoded strings and raw observations.
 
 ### semantics
 
