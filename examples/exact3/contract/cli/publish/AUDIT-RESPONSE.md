@@ -1,0 +1,92 @@
+# Publish audit response
+
+The independent audit covered five files. The three source rows have
+rung 2 evidence. All three are partial. The two compiler integration
+files remain at rung 0. [Coverage](coverage.csv) names the host work.
+
+## F1. Detect the right answer from the wrong implementation
+
+The scratch installer adds a guard inside each of eight handwritten
+functions. Its thread-local counter advances only after the corresponding
+native call returns successfully through the generated binding. Reader
+counters distinguish arguments from keys and exclude path requests.
+The two forwarding functions have their own scopes around the delegated
+calls. A missed call leaves a separate marker even when other invocations
+of that function reached K. Each suite uses a fresh directory.
+
+[Suite checks](oracle/adapter/suite.py) record the observed entries and
+refuse missing calls. The two focused suites require the scan, publication
+and manifest paths. The full adapted suite and the separate observation
+test require all eight entries. The [negative control](oracle/adapter/entries.py)
+runs the pinned Rust arguments body. Its returned map passes the test
+and the call proof identifies exactly the missing arguments call. The
+default-return controls still run independently on each binding and
+handwritten entry. Stock and adapted Cargo suites use the original tests.
+
+## F2. Bound storage retries
+
+[The K reader](surface.lsrk) reserves −1 for capacity and returns −4
+for an invalid projected stream or an unexpected decoder status.
+The host checks the input extent, uses fallible reservations and grows
+only up to the smaller of the ABI maximum and eight input lengths plus
+256. This is a retry budget, not a limit on accepted declaration sizes.
+An explicit internal failure stops immediately. A transport shortage at
+the ceiling takes the compatibility path described under F5.
+
+The K projection test covers malformed input, one missing row cell and
+an exact fit. [The adapter test](oracle/adapter/boundaries.rs) injects
+persistent −1 and terminal −4, checks two attempts and one respectively,
+and verifies the result after exhaustion. The Plan diagnostic loans also
+have bounded growth and a preflight check on the packed table size.
+
+## F3. Multiline error positions and mutation coverage
+
+The auditor's column change passed all 290 earlier replay cases.
+The pinned reader gave line 2 column 5 for the supplied malformed
+document. I added that document, a valid multiline declaration and
+a nested invalid key array to both readers. The six new observations
+left all prior answers unchanged. With these vectors the same change
+fails test_cli_publish_args_28. The check repeats the mutation under
+`shift_column` and requires a named arguments failure.
+
+The depth comparison in m9 is equivalent. An array may open only at
+depth three, so a close can be observed only at depth two. Valid, shallow
+and nested arrays exercise that restriction. See the
+[equivalence table](mutation-survivors.tsv) and the audit entries in
+[evidence](evidence.json). The five kmutate runs use replay cases in
+the copied module. The separate generated comparisons do not contribute
+to mutation refusal counts.
+
+## F4. Separate regressions from stock failures
+
+The default check compares named outcomes with multiplicity, ignored
+tests, resumed aborts, package counts, assigned cases and process exits.
+A missing or changed result, failed dependent, missing call proof or
+failed focused test fails the check. Synthetic comparisons exercise
+missing, new and changed results. The raw Cargo exits, failing names,
+aborted tests and comparison remain visible in evidence. Matching red
+suites leave `rung3_passed` false. Use `./check.sh --strict` to require
+green full suites as well. Its exit code for a matching red baseline
+is 2. A clean differential alone earns no rung 3 credit.
+
+## F5. Avoid the 32-bit length trap
+
+The adapter checks the full host length before choosing a K loan.
+When a declaration cannot fit, the Rust reader handles the same bytes
+without reopening the file. An oversized Plan uses the pinned shape
+function. These paths retain serde and Plan logic, so the surface row
+has been lowered to partial. Normal declarations and Plan checks still
+run in K. The test checks both sides of the actual 32-bit boundary by
+length and uses a reduced transport limit to compare valid declarations,
+invalid schemas, malformed JSON and both map types. It does not allocate
+a four-GiB fixture.
+
+## Additional implementation work
+
+K now inserts sorted lock records into borrowed storage and searches
+projected tool names through a private comparator parameter. Separate
+controls exercise both new bindings. The generated oracle compares
+the full data and offset loans after insertion or duplicate rejection
+and the first matching tool index, including duplicates and empty names.
+The checked-in K join builds with the Rust tree unset. All eight vendored
+base files match snapshot 006 and the five Plan files match the checkout.

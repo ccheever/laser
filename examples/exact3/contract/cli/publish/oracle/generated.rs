@@ -88,7 +88,7 @@ fn main() {
             assert_eq!(&dst[..n as usize],sub.to_string().as_bytes(),"sub {i} {bytes}");
         }
         counts[2]+=1;
-        let mut path=key.into_bytes();
+        let mut path=key.clone().into_bytes();
         if i%11==0 {path.push(0xff)}
         let n=k::cli_publish_journal(0,1,seed&7,&path,b"slot",&mut dst).unwrap();
         if let Ok(s)=std::str::from_utf8(&path){
