@@ -163,7 +163,7 @@ faults.extend([
     ([extents],'a>members.len/2 or b>', 'a>members.len/2 and b>',438),
 ])
 faults.extend([
-    (['gc_content_row_fits'],'rows[j+4]>0xffffffff','false',439),
+    (['gc_content_row_fits'],'rows[j+4]>0xffffffff','rows[j+4]>=0xffffffff',439),
     ([command],'nodes[p+2]>0xffffffff','false',440),
     (['gc_content_word'],'(x>>(n*%8))!=0','false',441),
 ])
@@ -171,3 +171,11 @@ faults.extend([
     ([command],'tag!=5 or flags==0','tag!=5 and flags==0',442),
     ([command],'flags==0 or b!=1','flags==0 and b!=1',442),
 ])
+
+faults.extend([
+    ([init],'plan.len%6!=0 or starts.len%2!=0','plan.len%6!=0 and starts.len%2!=0',443),
+    ([init],'starts.len%2!=0 or restored.len%3!=0','starts.len%2!=0 and restored.len%3!=0',443),
+    ([init],'plan[p+5]>255','false',443),
+])
+for word in (1, 3, 5):
+    faults.append(([init],f'plan[p+{word}]>0xffffffff',f'plan[p+{word}]>=0xffffffff',443))

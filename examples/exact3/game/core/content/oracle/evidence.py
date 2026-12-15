@@ -20,14 +20,14 @@ assert receipt['rung2']['native_decimal_calls']==16384
 receipt["rung2"]["isolated_bounds_checks"]=int(Path("bounds.count").read_text())
 receipt["rung2"]["isolated_bounds_mutations"]=sum(
     f"FAIL test_gc_content_private_{name}" in Path(f"bounds{i}.log").read_text()
-    for i,name in enumerate(["row_bounds","bake_bounds","capacity","capacity"],1))
-assert receipt["rung2"]["isolated_bounds_mutations"]==4
+    for i,name in enumerate(["row_bounds","bake_bounds","capacity","capacity","row_overflow"],1))
+assert receipt["rung2"]["isolated_bounds_mutations"]==5
 receipt["rung2"]["additional_commands"]=[
     "node oracle/wasm.mjs", "node oracle/delivery.mjs",
     "rustc --edition 2021 -O -Lnative=$TMPDIR -lstatic=content oracle/decimal.rs && ./decimal",
     "rustc oracle/codecs.rs against the unmodified exact-game-core rlib",
     "oracle/generated.sh against the unmodified exact-game-core rlib",
-    "laser test bounds0.lsrk through bounds4.lsrk"]
+    "laser test bounds0.lsrk through bounds5.lsrk"]
 seed,*series=Path("generated.count").read_text().splitlines()
 assert seed.startswith('seed ')
 receipt['rung2']['generated_seed']=seed.split()[1]

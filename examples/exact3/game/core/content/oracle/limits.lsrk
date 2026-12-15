@@ -266,6 +266,7 @@ pub fn test_gc_content_private_wide_rows() -> bool:
 		let miss=gc_global_out_look_row(rows: rows.as_slice(), name: b"x", key: b"k", keys: b"\x01\x00\x00\x00k", delivery: false)
 		if miss.code!=751 or miss.dependency!=1: return false
 		rows[i]=0
+	rows[4]=4294967295
 	if gc_content_row_fits(rows: rows.as_slice(), j: 1): return false
 	return gc_content_row_fits(rows: rows.as_slice(), j: 0)
 
@@ -320,3 +321,45 @@ pub fn test_gc_content_private_record_number() -> bool:
 	nodes[8]=2
 	let pair=gc_authoring_description_check_command_value(nodes: nodes.as_slice(), members: members.as_slice(), root: 2, bytes: b"\x00\x00", edit stack: stack.as_mut_slice())
 	return pair.code==1 and pair.at==2
+
+pub fn test_gc_content_private_plan_limits() -> bool:
+	var session=GcContentSession(active: 0, pending: 0, sealed: 0, supplied: false, work: gc_content_empty_work())
+	var table: FixedArray[u64, 5]=fixed_new()
+	var plan: FixedArray[u64, 6]=fixed_new()
+	var values: FixedArray[u64, 2]=fixed_new()
+	var computed: FixedArray[u8, 5]=fixed_new()
+	var temp: FixedArray[u8, 1]=fixed_new()
+	var seen: FixedArray[u8, 1]=fixed_new()
+	plan[1]=4294967295
+	plan[2]=1
+	plan[3]=4294967295
+	plan[5]=4294967295
+	for i in 0..<10:
+		var n: u32=6
+		var ns: u32=0
+		var nr: u32=0
+		var want: u32=8
+		if i==0: n=5
+		if i==1: ns=1
+		if i==2: nr=2
+		if i==3: want=490
+		if i==4: plan[1]=4294967296
+		if i==5:
+			plan[1]=4294967295
+			plan[3]=4294967296
+		if i==6:
+			plan[3]=4294967295
+			plan[5]=4294967296
+		if i==7:
+			plan[2]=0
+			plan[5]=256
+		if i==8:
+			plan[5]=255
+			want=0
+		if i==9:
+			plan[5]=0
+			want=0
+		let r=gc_content_initialise(edit session:, edit table: table.as_mut_slice(), plan: plan.as_slice().take(n), rows: values.as_slice().take(0), storage: b"", args_type: 0, arg_count: 1, source: false, duplicate: false, starts: values.as_slice().take(ns), restored: values.as_slice().take(nr), edit computed: computed.as_mut_slice(), edit temporary: temp.as_mut_slice(), edit seen: seen.as_mut_slice())
+		if r.code!=want: return false
+		if i==8 and computed[4]!=255: return false
+	return computed[4]==0

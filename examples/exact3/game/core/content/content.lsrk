@@ -398,6 +398,8 @@ fn gc_content_initialise(edit session: GcContentSession, edit table: Slice[u64],
 		let j=i*5
 		table[j]=0
 		if plan[p+1]>0xffffffff or plan[p+3]>0xffffffff or plan[p+5]>0xffffffff: return r
+		// Closed Blob makers carry a byte here. Open games use a hook index.
+		if plan[p+2]==0 and plan[p+5]>255: return r
 		table[j+1]=plan[p]
 		table[j+2]=0
 		table[j+3]=plan[p+1]
