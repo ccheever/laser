@@ -170,6 +170,7 @@ fn extra() {
     comparisons();
     interval_edges();
     edge_failures();
+    audit_cases();
     host();
     append();
     dimensions_before_size();
@@ -709,5 +710,48 @@ fn edge_failures() {
                 record(&a, &d);
             }
         }
+    }
+}
+fn audit_cases() {
+    let linear = |px, fraction| CalcExpression {
+        px,
+        fraction,
+        ..Default::default()
+    };
+    let mut t = CalcTable::default();
+    let clamp = CalcValue::compare(
+        CalcFunction::Clamp,
+        vec![
+            linear(1., 0.).into(),
+            linear(2., 1.).into(),
+            linear(10., 0.).into(),
+        ],
+    )
+    .unwrap();
+    let id = t.insert_length(clamp).unwrap();
+    let rows: Vec<_> = (0..4).flat_map(|j| expr(*t.get(CalcId(j)))).collect();
+    calc_rows(&t, id, &rows);
+    // Constant folding keeps double precision even under a comparison.
+    let term = linear(1. + f64::EPSILON, 0.);
+    let v = CalcValue::compare(CalcFunction::Min, vec![term.into()]).unwrap();
+    let mut request = vec![11, 1, 258];
+    request.extend([0; 8]);
+    request.extend(expr(term));
+    let mut table = CalcTable::default();
+    let id = table.insert_length(v).unwrap();
+    let mut d = vec![0, 1, 0];
+    d.extend(expr(*table.get(id)));
+    record(&request, &d);
+
+    let mut p = TextProperties::default();
+    p.indent.amount = LengthValue::AuthoredPercent("25".parse().unwrap());
+    let base = SharedTextProperties::from(p.clone());
+    for amount in ["26", "2.5", "4294967321"] {
+        let mut q = p.clone();
+        q.indent.amount = LengthValue::AuthoredPercent(amount.parse().unwrap());
+        let mut a = vec![35];
+        a.extend(props(&p));
+        a.extend(props(&q));
+        record(&a, &[(base == SharedTextProperties::from(q)) as u32]);
     }
 }
