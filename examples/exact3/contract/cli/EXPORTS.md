@@ -323,3 +323,16 @@ request and is matched in K.
 (2), argument code and caller prefix (4), derive steps (5) or call
 depth failure (7). Keep the caller’s frame stack and code leases
 until the evaluation returns.
+
+## Baked sessions
+
+Import `CliBakedSession` from shared.lsrk and the operations below from
+[baked_session.lsrk](shared/baked_session.lsrk). `CliBakeRefresh` holds
+five u32 fields in order, plan, eval, next, count and status. Status 4
+is in progress, 1 failed, 0 finished.
+
+| Operation | Contract |
+| --- | --- |
+| `cli_baked_add`, `cli_baked_find` | Store the session or find its first row by plan and evaluator. |
+| `cli_baked_set` | Apply an already constructed viewport (0), a finite epoch and offset (1), or a positive finite narrowed font size (2). Floating inputs use f64 bits. |
+| `cli_refresh_begin`, `cli_refresh_fact`, `cli_refresh_finish` | Visit resources in order, writing each supplied fact into both tables. An absent value leaves that row in place. Failure retains earlier writes. Only a successful finish resets cached derives. |

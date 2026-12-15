@@ -313,6 +313,14 @@ relocation walk. Preserve every column until the last consumer returns.
 
 ## bake
 
+For `src/bake/mod.rs` import `shared/baked_session.lsrk`. Put the
+session in `cli_baked_add` and locate it with `cli_baked_find`.
+Replace the viewport, time and root font mutations with
+`cli_baked_set`. Replace the resource refresh loop with
+`cli_refresh_begin`, one `cli_refresh_fact` per resource and
+`cli_refresh_finish` before rebuilding. Invoke the data provider
+on the requested index and return its error when the turn fails.
+
 Use `shared/bake_scope.lsrk` for `src/bake/mod.rs` in the evaluator
 join. Replace the Rust `BakeScope` slot, derive and component property
 calls with a `CliBakeQuery` and `cli_bake_dispatch`. On an argument
@@ -544,3 +552,6 @@ The audit rejected 40 of 40 changes with no timeouts.
 
 The `bake_scope.lsrk` join on 335a4d45 passed 48 cases on each target.
 The audit rejected 40 of 40 changes with no timeouts.
+
+The `baked_session.lsrk` join on 335a4d45 passed 50 cases on each target.
+The audit rejected 39 of 40 changes with no timeouts. See the shared ledger.

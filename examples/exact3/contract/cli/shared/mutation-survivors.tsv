@@ -8,3 +8,4 @@ active_policy.lsrk	29	<	<=	At equal per-file and remaining limits, assigning the
 active_policy.lsrk	30	<	<=	At equal requested and available byte counts, the additional assignment preserves the same limit.
 app_params.lsrk	42	<	<=	The sole additional index is the length and fails the first entries.at before any update.
 app_params.lsrk	46	built==4294967295	false	An absent build arrives only after an absent cache probe. Assigning the same absent ID to the same entry leaves it unchanged and returns that same ID.
+baked_session.lsrk	33	<	<=	At index equal to the session count, the immediate sessions.at read still fails before any setting can change.
