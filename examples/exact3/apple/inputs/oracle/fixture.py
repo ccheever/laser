@@ -45,7 +45,9 @@ def literal(value):
     return 'b"'+''.join('\\x'+value[i:i+2] for i in range(0,len(value),2))+'"'
 
 def cases():
-    result=''
+    result='''pub fn test_ai_terminal_status() -> bool:
+	return not ai_bad_event(15) and ai_bad_event(16) and ai_bad_event(17)
+'''
     for i,line in enumerate(Path('oracle/fixture.tsv').read_text().splitlines()):
         src,count,*fields=line.split()
         n=len(src)//2
