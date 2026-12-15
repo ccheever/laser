@@ -66,7 +66,7 @@ def integrate(c,tree):
             row=dict(mode=mode,package=package,command=cmd,exit=proc.returncode,passed=passed,failed=bad,ignored=ignored,
                      failures=[n for n,result in tests if result=="FAILED"])
             if package=="exact-core-plan":
-                row["column_cases"]=[n for n,result in tests if "columns::tests::" in n and result=="ok"]
+                row["column_cases"]=[n for n,result in tests if n.startswith("columns::tests::") and result=="ok"]
                 if census.exists():
                     row["census_sha256"]=hashlib.sha256(census.read_bytes()).hexdigest()
                     row["census"]=census.read_text().splitlines()[:3]

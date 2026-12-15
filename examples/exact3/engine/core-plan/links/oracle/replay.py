@@ -30,6 +30,9 @@ def expression(kind,f):
     if kind=="remove":
         k,t,v=f
         return f'cp_links_remove(key: {blob(bytes.fromhex(k))}, tabbed: {boolean(t)})=={boolean(v)}'
+    if kind=="integral":
+        x,t,r,_,_=f
+        return f'base_trunc({x})=={t} and base_round({x})=={r}'
     if kind=="publish":
         p,tag,inner,ok,bits,text,operand,*v=f
         return (f'cp_links_operand(outer: {tag}, inner: {inner})=={operand} and '
@@ -64,7 +67,7 @@ def replay(data, group="all"):
     families={"links":{"source","dispatch","mask","route","held"},
               "catalogue":{"kinds","line","remove"},
               "regions":{"forest","selection","shape"},
-              "columns":{"publish","state","fixture0","fixture1","needs"}}
+              "columns":{"integral","publish","state","fixture0","fixture1","needs"}}
     for row in data.splitlines():
         kind,*f=row.split("\t")
         if group=="all" or kind in families[group]:

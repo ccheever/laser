@@ -137,12 +137,11 @@ pub(super) fn lower<const ROWS: u32>(
     columns: Option<&'static crate::ColumnLink>,
     template: Option<RegionTemplate>,
 ) -> Result<Box<dyn Any>, String> {
-    let make = match k::cp_links_lower(false, template.is_some(), false, false).unwrap() {
-        3 => template.unwrap(),
-        4 => shape::<false, ROWS>,
+    let prepared = match k::cp_links_lower(false, template.is_some(), false, false).unwrap() {
+        3 => template.unwrap()(p, styles, columns),
+        4 => shape::<false, ROWS>(p, styles, columns),
         _ => unreachable!(),
     };
-    let prepared = make(p, styles, columns);
     match k::cp_links_lower(false, template.is_some(), true, prepared.is_err()).unwrap() {
         0 => Err(prepared.err().unwrap().into()),
         2 => Ok(Box::new(prepared.unwrap().lower_forest(p, body)?)),

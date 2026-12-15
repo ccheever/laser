@@ -23,3 +23,77 @@ and peak RSS from wait4. The first median ratio was 0.191. The dense
 K byte lookup differs from the portable Rust catalogue's binary search.
 This isolates the selected implementation and its ABI. There is no
 evidence here for an integrated win or for replacing shipping Rust.
+
+## Integration and ownership
+
+The grouped build uses the declaration order in join.txt. Native imports
+let links and columns use the frozen records without copying individual
+types. A joined file still lets the portable replay and the Rust adapter
+use one source of truth. The K region walk borrows parallel plan columns.
+It visits at most the node count. In the adapter the core interval's
+last order is private, so K directs a walk over contains replies. K
+preserves the original lower mask when only the shape changes.
+
+cp_links_shape requests the unread, literal, lookup, prepare and closed
+value checks as needed. The first negative result can prevent later
+calls. Two bitsets encode completed operations and their positive
+answers. cp_links_scan similarly requests windows before bindings and
+ranges and dispatches dynamic text input only for a non-column rule.
+The inputs to these steps remain synchronous private continuations.
+The caller discards the cursor after a terminal answer. No loan or
+scratch allocation survives a K call. The immutable catalogue and
+descriptors require no reclamation. A malformed set fails before any
+result is published. The adapter's temporary vectors for Set::encode
+and structural comparisons are an unmeasured cost.
+
+## Dependencies
+
+* vendor/base/004 contains the unchanged text, number and field files.
+  Native consumers import the scalar and slice functions. The standalone
+  join takes the UTF-8 reader and whitespace predicate from text.
+  vendor/base/005/libm supplies the original integral code and license.
+  Its truncation decides whether a finite row count is integral, and
+  its round implements nearest with ties away from zero. All 66 distinct
+  probes per operation also matched this machine's Rust platform math.
+  Input and output comparisons use bits including both zeros.
+* catalogue.lsrk temporarily supplies the pinned portable names, offsets,
+  kinds and name membership. The catalogue group's landed K implements
+  only host and viewport queries. No table is regenerated for a K build.
+  The committed tables apply to this portable catalogue. Other feature
+  selections need their own checked data.
+* The turn's store, value conversion and formatter are dependencies of
+  ColumnLink. The adapter lends them from the real core and exact-num.
+  The adapters also borrow the original catalogue support, list, theme,
+  panel, guard, layout, template and style APIs. The K implementations
+  of these groups do not yet present a linked session with this ABI.
+  No alternate Rust algorithm replaces a missing K primitive.
+* cp_links_held uses whole-value numeric and bit comparisons over a
+  preorder representation. Combining the alternatives per element would
+  incorrectly accept a list with both a differing signed zero and an
+  identical NaN. A private test exercises that pair. The bridge still
+  constructs the shape and number streams and performs Any downcasts.
+  The K selector for plan handle ownership does not provide Rust Arc
+  or Rc storage. Rust const expressions cannot call the FFI at runtime.
+
+## What the probes establish
+
+public.rs links unmodified exact-core-plan and records public results.
+The additional scratch-only test module reaches private fields without
+changing production definitions. The two Contract cases use the real
+compiler, decoder and dynamic test loader. Publication captures the
+pinned publish body with a recording Turn receiver to inspect its
+second writes, including store refusal. Binding cases project the
+original callback body into a test helper. Those two projections are
+weaker than the full boot path. The adapter checks actual commits
+through the original tests. Rust remains responsible for assembling
+the template, field payloads, applying ordered commands and propagating
+faults from external owners. Stock and adapted test failures count
+against the gate even when identical.
+
+The first wide run failed to link because lld 21 could not read the
+SDK's arm64e.x1 targets. The native test environment removes just the
+linker override on Darwin. The first integration build then reported
+E0308, incompatible function lifetimes in the template dispatch. Calling
+each target in its own match arm fixed it. The isolated adapter run
+passed both original column cases and the three related state cases.
+The ten-group build still needs the provider declarations in NOTES.md.

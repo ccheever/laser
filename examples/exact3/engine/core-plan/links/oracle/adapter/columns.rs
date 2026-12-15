@@ -132,35 +132,44 @@ pub(crate) fn rule_of(b: &BindingsRow, columns: Option<&'static ColumnLink>) -> 
     }
 }
 
-fn authored_columns(p: &Plan) -> bool {
-    p.bindings.iter().any(|b| {
-        let rule = rule_of(&b, Some(&COLUMNS));
-        let carried = rule.is_some_and(|r| r.column());
-        if k::cp_links_authored(rule.is_some(), carried, false).unwrap() {
-            return true;
-        }
-        if !k::cp_links_authored(rule.is_some(), carried, true).unwrap() {
-            return false;
-        }
-        k::cp_links_authored(true, carried, crate::theme::dynamic_text_input_type(p, &b)).unwrap()
-    })
+fn scan(p: &Plan, authored_only: bool) -> bool {
+    let mut cursor = [0; 2];
+    let mut answer = 0;
+    loop {
+        let request = k::cp_links_scan(
+            authored_only,
+            p.bindings.len().try_into().unwrap(),
+            p.nodes.len().try_into().unwrap(),
+            answer,
+            &mut cursor,
+        )
+        .unwrap();
+        let i = cursor[1];
+        answer = match request {
+            0 => return false,
+            1 => return true,
+            2 => crate::lists::uses_window(p) as u32,
+            3 => match rule_of(&p.binding(exact_plan::BindingsId(i)), Some(&COLUMNS)) {
+                None => 0,
+                Some(Lower::Column(..)) => 1,
+                Some(_) => 2,
+            },
+            4 => crate::theme::dynamic_text_input_type(p, &p.binding(exact_plan::BindingsId(i)))
+                as u32,
+            5 => {
+                (crate::sites::form_control(p, &p.node(exact_plan::NodesId(i)))
+                    == Some(exact_core::layout_seam::LayoutKind::Range)) as u32
+            }
+            _ => unreachable!(),
+        };
+    }
 }
 
+fn authored_columns(p: &Plan) -> bool {
+    scan(p, true)
+}
 pub fn needs_columns(p: &Plan) -> bool {
-    if k::cp_links_needs_columns(crate::lists::uses_window(p), false, false).unwrap() {
-        return true;
-    }
-    if k::cp_links_needs_columns(false, authored_columns(p), false).unwrap() {
-        return true;
-    }
-    k::cp_links_needs_columns(
-        false,
-        false,
-        p.nodes.iter().any(|n| {
-            crate::sites::form_control(p, &n) == Some(exact_core::layout_seam::LayoutKind::Range)
-        }),
-    )
-    .unwrap()
+    scan(p, false)
 }
 
 fn admit(p: &Plan, a: &mut Admission) {

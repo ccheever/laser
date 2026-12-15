@@ -1,0 +1,161 @@
+file	line	class	was	became	result	seconds	source
+catalogue.lsrk	9	1	prop>=CP_LINKS_KINDS.len	false	refused	2	if prop>=CP_LINKS_KINDS.len: return 255
+catalogue.lsrk	9	1	>=	>	refused	2	if prop>=CP_LINKS_KINDS.len: return 255
+catalogue.lsrk	9	1	prop>=CP_LINKS_KINDS.len	true	refused	2	if prop>=CP_LINKS_KINDS.len: return 255
+catalogue.lsrk	13	1	<	<=	refused	1	for i in 0..<s.len:
+catalogue.lsrk	14	2	+	-	refused	2	dst[start+i]=s[i]
+catalogue.lsrk	15	2	+	-	refused	2	return start+s.len
+catalogue.lsrk	18	1	dst.len<name.len+21	false	refused	2	if dst.len<name.len+21: return 0
+catalogue.lsrk	18	1	<	<=	refused	3	if dst.len<name.len+21: return 0
+catalogue.lsrk	18	1	dst.len<name.len+21	true	refused	3	if dst.len<name.len+21: return 0
+catalogue.lsrk	18	2	+	-	refused	2	if dst.len<name.len+21: return 0
+catalogue.lsrk	25	1	>=	>	refused	2	if prop>=CP_LINKS_KINDS.len: return cp_links_message(name: b"property", edit dst:)
+catalogue.lsrk	25	1	prop>=CP_LINKS_KINDS.len	true	refused	2	if prop>=CP_LINKS_KINDS.len: return cp_links_message(name: b"property", edit dst:)
+catalogue.lsrk	25	1	prop>=CP_LINKS_KINDS.len	false	refused	3	if prop>=CP_LINKS_KINDS.len: return cp_links_message(name: b"property", edit dst:)
+catalogue.lsrk	27	2	+	-	refused	2	let end=as_u32(CP_LINKS_OFFSETS.read_u16_le(prop*2+2))
+catalogue.lsrk	28	2	-	+	refused	2	return cp_links_message(name: CP_LINKS_NAMES.tail(start).take(end-start), edit dst:)
+catalogue.lsrk	32	1	and	or	refused	2	if tabbed and key.len==20 and key.eq_at(0,b"navigation.tab-panel"): return true
+catalogue.lsrk	32	1	and	or	refused	2	if tabbed and key.len==20 and key.eq_at(0,b"navigation.tab-panel"): return true
+catalogue.lsrk	32	1	==	!=	refused	2	if tabbed and key.len==20 and key.eq_at(0,b"navigation.tab-panel"): return true
+catalogue.lsrk	32	1	true	false	refused	3	if tabbed and key.len==20 and key.eq_at(0,b"navigation.tab-panel"): return true
+catalogue.lsrk	32	1	tabbed and key.len==20 and key.eq_at(0,b"navigation.tab-panel")	true	refused	2	if tabbed and key.len==20 and key.eq_at(0,b"navigation.tab-panel"): return true
+catalogue.lsrk	32	1	tabbed and key.len==20 and key.eq_at(0,b"navigation.tab-panel")	false	refused	2	if tabbed and key.len==20 and key.eq_at(0,b"navigation.tab-panel"): return true
+catalogue.lsrk	33	1	key.len<5 or not key.eq_at(0,b"prop.")	true	refused	2	if key.len<5 or not key.eq_at(0,b"prop."): return false
+catalogue.lsrk	33	1	<	<=	SURVIVED	2	if key.len<5 or not key.eq_at(0,b"prop."): return false
+catalogue.lsrk	33	1	false	true	refused	2	if key.len<5 or not key.eq_at(0,b"prop."): return false
+catalogue.lsrk	33	1	not	(removed)	refused	2	if key.len<5 or not key.eq_at(0,b"prop."): return false
+catalogue.lsrk	33	1	or	and	refused	2	if key.len<5 or not key.eq_at(0,b"prop."): return false
+catalogue.lsrk	33	1	key.len<5 or not key.eq_at(0,b"prop.")	false	refused	2	if key.len<5 or not key.eq_at(0,b"prop."): return false
+catalogue.lsrk	34	1	<	<=	refused	1	for i in 0..<CP_LINKS_KINDS.len:
+catalogue.lsrk	35	1	cp_carried_kind(i)==255	true	refused	2	if cp_carried_kind(i)==255: continue
+catalogue.lsrk	35	1	==	!=	refused	2	if cp_carried_kind(i)==255: continue
+catalogue.lsrk	35	1	cp_carried_kind(i)==255	false	refused	3	if cp_carried_kind(i)==255: continue
+catalogue.lsrk	37	2	+	-	refused	2	let end=as_u32(CP_LINKS_OFFSETS.read_u16_le(i*2+2))
+catalogue.lsrk	38	2	-	+	refused	2	let n=end-start
+catalogue.lsrk	39	1	and	or	refused	2	if key.len-5==n and key.eq_at(5,CP_LINKS_NAMES.tail(start).take(n)): return true
+catalogue.lsrk	39	1	key.len-5==n and key.eq_at(5,CP_LINKS_NAMES.tail(start).take(n))	true	refused	2	if key.len-5==n and key.eq_at(5,CP_LINKS_NAMES.tail(start).take(n)): return true
+catalogue.lsrk	39	1	true	false	refused	2	if key.len-5==n and key.eq_at(5,CP_LINKS_NAMES.tail(start).take(n)): return true
+catalogue.lsrk	39	1	key.len-5==n and key.eq_at(5,CP_LINKS_NAMES.tail(start).take(n))	false	refused	2	if key.len-5==n and key.eq_at(5,CP_LINKS_NAMES.tail(start).take(n)): return true
+catalogue.lsrk	39	1	==	!=	refused	2	if key.len-5==n and key.eq_at(5,CP_LINKS_NAMES.tail(start).take(n)): return true
+catalogue.lsrk	39	2	-	+	refused	2	if key.len-5==n and key.eq_at(5,CP_LINKS_NAMES.tail(start).take(n)): return true
+catalogue.lsrk	40	1	false	true	refused	2	return false
+columns.lsrk	44	1	>=	>	refused	4	if (bits&0x7fffffff)>=0x7f800000: return 0xffffffff
+columns.lsrk	48	1	or	and	refused	4	return c==44 or c==32 or c==9 or c==10 or c==12 or c==13
+columns.lsrk	62	1	at<s.len and not cp_links_sep(s[at])	false	refused	4	while at<s.len and not cp_links_sep(s[at]):
+columns.lsrk	67	1	>=	>	refused	5	if bits==0 or bits>=0x80000000: return 0
+columns.lsrk	79	1	inner==0 or inner>6	false	refused	4	if inner==0 or inner>6: return 255
+columns.lsrk	82	1	outer>6	false	refused	3	if outer>6: return 255
+columns.lsrk	90	1	>	>=	refused	3	if dst.len<4 or operand>4 or column>65535: return 1
+columns.lsrk	95	1	and	or	refused	4	if operand==3 and base_validate(text)!=as_u64(text.len): return 1
+columns.lsrk	100	1	size!=0	true	refused	3	if size!=0:
+columns.lsrk	111	1	>=	>	refused	3	if value>=1.0 and base_trunc(bits)==bits:
+columns.lsrk	114	1	<	<=	SURVIVED	4	if integer<1024: a=as_u32(integer)
+columns.lsrk	140	1	==	!=	refused	3	if tag==2 and prop==26: return 4096
+columns.lsrk	141	1	tag==3	false	refused	4	if tag==3:
+columns.lsrk	142	1	prop==224 and cp_links_word(text:, word: b"true")	false	refused	4	if prop==224 and cp_links_word(text:, word: b"true"): return 4
+columns.lsrk	145	1	prop==73 and cp_links_word(text:, word: b"vertical")	true	refused	4	if prop==73 and cp_links_word(text:, word: b"vertical"): return 8192
+columns.lsrk	146	1	prop==28	false	refused	3	if prop==28:
+columns.lsrk	158	1	==	!=	refused	3	if as_u32(scalar)==0xffffffff: return 0xffffffff
+columns.lsrk	159	1	not base_whitespace(as_u32(scalar))	false	refused	4	if not base_whitespace(as_u32(scalar)):
+columns.lsrk	169	1	minimum!=0xffffffff	false	refused	4	if minimum!=0xffffffff: low=f32_from_bits(minimum)
+columns.lsrk	173	1	<	<=	SURVIVED	4	if value<low: value=low
+columns.lsrk	174	1	>	>=	SURVIVED	4	if value>high: value=high
+columns.lsrk	184	1	==	!=	refused	4	if off==1: result_flags=result_flags|disabled
+columns.lsrk	217	1	kind==1	false	refused	4	else if kind==1:
+columns.lsrk	218	1	>	>=	refused	4	if at>=data.len or data[at]>1: return 1
+columns.lsrk	222	1	kind>3 or data.len-at<8	false	refused	5	if kind>3 or data.len-at<8: return 1
+columns.lsrk	223	1	kind==2	true	refused	4	if kind==2: tag=4
+columns.lsrk	229	1	prop==13	true	refused	3	if prop==13: index_tag=tag
+columns.lsrk	235	1	prop==257	true	refused	3	if prop==257: minimum=cp_links_trim(text)
+columns.lsrk	254	1	and	or	refused	3	if step>5 or (reply>1 and (step!=3 or reply!=2)): return 6
+columns.lsrk	256	1	step==1 or i!=0 or reply!=0	false	refused	4	if step==1 or i!=0 or reply!=0: return 6
+columns.lsrk	261	1	or	and	refused	5	if authored_only or i!=0: return 6
+columns.lsrk	262	1	==	!=	refused	4	if cp_links_needs_columns(windowed: reply==1, authored: false, range_control: false): return 1
+columns.lsrk	263	1	or	and	refused	3	if step==3 or step==4:
+columns.lsrk	264	1	i>=bindings	true	refused	4	if i>=bindings: return 6
+columns.lsrk	268	1	!=	==	refused	4	if cp_links_authored(has_rule: reply!=0 or step==4, carried: step==3 and reply==1, dynamic: step==4 and reply==1): return 1
+columns.lsrk	268	1	cp_links_authored(has_rule: reply!=0 or step==4, carried: step==3 and reply==1, dynamic: step==4 and reply==1)	false	refused	4	if cp_links_authored(has_rule: reply!=0 or step==4, carried: step==3 and reply==1, dynamic: step==4 and reply==1): return 1
+columns.lsrk	268	1	==	!=	refused	4	if cp_links_authored(has_rule: reply!=0 or step==4, carried: step==3 and reply==1, dynamic: step==4 and reply==1): return 1
+columns.lsrk	270	1	!=	==	refused	3	if step!=5:
+columns.lsrk	271	1	i<bindings	false	refused	4	if i<bindings:
+columns.lsrk	278	1	authored_only or i>=nodes	false	refused	4	if authored_only or i>=nodes: return 6
+links.lsrk	14	1	preset!=0	false	refused	2	if preset!=0: v.sends=1
+links.lsrk	15	1	or	and	refused	2	if preset==1 or preset==3: v.calls=1
+links.lsrk	24	1	==	!=	refused	3	if op==2:
+links.lsrk	26	1	old.page==1	false	refused	2	if old.page==1: v.host_facts=2
+links.lsrk	26	1	==	!=	refused	3	if old.page==1: v.host_facts=2
+links.lsrk	27	1	op==3 and old.page==0	true	refused	2	if op==3 and old.page==0:
+links.lsrk	27	1	==	!=	refused	2	if op==3 and old.page==0:
+links.lsrk	27	1	==	!=	refused	3	if op==3 and old.page==0:
+links.lsrk	30	1	!=	==	refused	2	if old.host_facts!=CP_LINKS_NONE: v.host_facts=2
+links.lsrk	31	1	op==4	false	refused	3	if op==4: v.accounts=1
+links.lsrk	31	1	op==4	true	refused	3	if op==4: v.accounts=1
+links.lsrk	32	1	==	!=	refused	3	if op==5:
+links.lsrk	35	1	op==6	true	refused	3	if op==6:
+links.lsrk	35	1	==	!=	refused	3	if op==6:
+links.lsrk	42	1	preset>4 or dst.len<11	true	refused	3	if preset>4 or dst.len<11: return 1
+links.lsrk	42	1	preset>4 or dst.len<11	false	refused	3	if preset>4 or dst.len<11: return 1
+links.lsrk	45	1	operations[i]>6	true	refused	3	if operations[i]>6: return 1
+links.lsrk	103	1	source>2	false	refused	1	if source>2: return CP_LINKS_NONE
+links.lsrk	104	1	or	and	refused	3	if source==2 or borrowed: return 3
+links.lsrk	116	1	rooted	true	refused	3	if rooted: launch=1
+links.lsrk	124	1	location==CP_LINKS_NONE	false	refused	4	if location==CP_LINKS_NONE: return 1
+links.lsrk	131	1	lists	false	refused	2	if lists: index=1
+links.lsrk	139	1	or	and	refused	3	if flex>1 or grid>1 or buttons>1 or edges>=tables or dst.len<4: return 1
+links.lsrk	139	1	or	and	refused	2	if flex>1 or grid>1 or buttons>1 or edges>=tables or dst.len<4: return 1
+links.lsrk	139	1	>=	>	refused	2	if flex>1 or grid>1 or buttons>1 or edges>=tables or dst.len<4: return 1
+links.lsrk	139	1	or	and	refused	3	if flex>1 or grid>1 or buttons>1 or edges>=tables or dst.len<4: return 1
+links.lsrk	139	1	>	>=	refused	3	if flex>1 or grid>1 or buttons>1 or edges>=tables or dst.len<4: return 1
+links.lsrk	174	1	>	>=	refused	2	if op>3: return 3
+links.lsrk	174	1	op>3	false	refused	3	if op>3: return 3
+links.lsrk	176	1	==	!=	refused	1	if op==1: return 1
+links.lsrk	176	1	op==1	true	refused	2	if op==1: return 1
+links.lsrk	185	1	!=	==	refused	2	if shape_a.len!=shape_b.len or a.len!=b.len: return false
+links.lsrk	190	1	a[i]!=b[i]	true	refused	2	if a[i]!=b[i]: identical=false
+links.lsrk	190	1	!=	==	refused	3	if a[i]!=b[i]: identical=false
+links.lsrk	191	1	f64_from_bits(a[i])!=f64_from_bits(b[i])	true	refused	2	if f64_from_bits(a[i])!=f64_from_bits(b[i]): equal=false
+links.lsrk	191	1	!=	==	refused	4	if f64_from_bits(a[i])!=f64_from_bits(b[i]): equal=false
+links.lsrk	192	1	not equal and not identical	false	refused	3	if not equal and not identical: return false
+links.lsrk	192	1	and	or	refused	3	if not equal and not identical: return false
+links.lsrk	192	1	not	(removed)	refused	3	if not equal and not identical: return false
+links.lsrk	192	1	not	(removed)	refused	3	if not equal and not identical: return false
+regions.lsrk	17	1	!=	==	refused	3	if (enabled&CP_LINKS_LISTS)!=0 and has_list: return 2
+regions.lsrk	23	1	(selection&mask&CP_LINKS_LISTS)==0	false	refused	3	if (selection&mask&CP_LINKS_LISTS)==0: return false
+regions.lsrk	23	1	false	true	refused	2	if (selection&mask&CP_LINKS_LISTS)==0: return false
+regions.lsrk	61	1	!=	==	refused	3	if parents.len!=orders.len or parents.len!=arms.len: return 3
+regions.lsrk	62	1	!=	==	refused	3	let span=parent!=0xffffffff
+regions.lsrk	63	1	>	>=	refused	2	if span and (first>last or parent>=parents.len): return 3
+regions.lsrk	90	1	!=	==	refused	2	return (rows&CP_LINKS_COMPONENTS)!=0
+regions.lsrk	97	1	prepared	true	refused	2	if prepared:
+regions.lsrk	97	1	prepared	false	refused	2	if prepared:
+regions.lsrk	100	1	not check_only and supplied	true	refused	3	if not check_only and supplied: return 3
+regions.lsrk	100	1	and	or	refused	3	if not check_only and supplied: return 3
+regions.lsrk	107	1	or	and	refused	2	if id>65535 or rule>9 or (answers&facts)!=answers: return 16
+regions.lsrk	107	1	id>65535 or rule>9 or (answers&facts)!=answers	false	refused	2	if id>65535 or rule>9 or (answers&facts)!=answers: return 16
+regions.lsrk	109	1	(facts&32768)==0	true	refused	2	if (facts&32768)==0: return CP_LINKS_UNREAD
+regions.lsrk	109	1	==	!=	refused	2	if (facts&32768)==0: return CP_LINKS_UNREAD
+regions.lsrk	112	1	(answers&256)!=0	true	refused	3	if (answers&256)!=0: return 0
+regions.lsrk	116	1	rule==3	true	refused	2	if rule==3:
+regions.lsrk	119	1	==	!=	refused	3	if rule==4 or rule==5 or rule==7:
+regions.lsrk	119	1	==	!=	refused	2	if rule==4 or rule==5 or rule==7:
+regions.lsrk	120	1	(facts&1024)==0	false	refused	3	if (facts&1024)==0: return CP_LINKS_LITERAL
+regions.lsrk	120	1	==	!=	refused	2	if (facts&1024)==0: return CP_LINKS_LITERAL
+regions.lsrk	121	1	!=	==	refused	2	if rule!=7:
+regions.lsrk	122	1	(answers&1024)!=0	true	refused	3	if (answers&1024)!=0: return 0
+regions.lsrk	122	1	(answers&1024)!=0	false	refused	2	if (answers&1024)!=0: return 0
+regions.lsrk	122	1	!=	==	refused	3	if (answers&1024)!=0: return 0
+regions.lsrk	123	1	(facts&2048)==0	true	refused	3	if (facts&2048)==0: return CP_LINKS_PREPARE_HOST
+regions.lsrk	124	1	(answers&2048)!=0	false	refused	3	if (answers&2048)!=0: return 5
+regions.lsrk	124	1	!=	==	refused	3	if (answers&2048)!=0: return 5
+regions.lsrk	127	1	(facts&4096)==0	true	refused	2	if (facts&4096)==0: return CP_LINKS_BAKED
+regions.lsrk	129	1	(facts&8192)==0	true	refused	3	if (facts&8192)==0: return CP_LINKS_CLOSED
+regions.lsrk	129	1	(facts&8192)==0	false	refused	3	if (facts&8192)==0: return CP_LINKS_CLOSED
+regions.lsrk	129	1	==	!=	refused	2	if (facts&8192)==0: return CP_LINKS_CLOSED
+regions.lsrk	131	1	(facts&16384)==0	true	refused	3	if (facts&16384)==0: return CP_LINKS_PREPARE_STYLE
+regions.lsrk	134	1	rule==2 or rule==8	false	refused	2	if rule==2 or rule==8: return 3
+regions.lsrk	134	1	==	!=	refused	3	if rule==2 or rule==8: return 3
+regions.lsrk	134	1	rule==2 or rule==8	true	refused	3	if rule==2 or rule==8: return 3
+regions.lsrk	134	1	==	!=	refused	2	if rule==2 or rule==8: return 3
+regions.lsrk	135	1	==	!=	refused	3	if rule==9:
+regions.lsrk	138	1	==	!=	refused	3	if style and image_rows and (id==211 or id==186 or id==187): return 0
+regions.lsrk	139	1	==	!=	refused	3	if lists and not style and (id==37 or id==215 or id==289 or id==49): return 0
