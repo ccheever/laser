@@ -68,3 +68,51 @@ Both intervals are half-open. The caller checks UTF-8 boundaries.
 Keep both arenas in K for the duration of a call. Pass them by edit
 to sibling functions. At the host boundary copy only the selected
 handles, byte offsets and output bytes. No arena crosses that boundary.
+
+## Live syntax document for contract/lower
+
+Vendor **shared/document.lsrk** unchanged. It is a standalone sibling.
+Its schema matches tree/schema.lsrk byte for byte after the constant
+prefix is changed. The test in shared/document-check.sh checks this.
+For an existing syntax tree no transfer codec is needed.
+
+* Allocate empty K arenas of CsAstEntry and CsAstEdge in the caller.
+  Call cs_ast_open with a nonzero generation, both arenas by edit,
+  then the initialized row, cell, range, range-kind, edge and UTF-8
+  text prefixes in cs_tree_load order. CsAstLease.generation is zero
+  on failure. Row IDs and range IDs start at zero. Absence or a
+  refused read returns 0xffffffff. Keep the two arenas and all six
+  input buffers alive for this generation. Never reuse IDs across
+  generations or mix buffers from different documents.
+* cs_ast_extend indexes new rows built by the parser or expander in
+  the same buffers. Supply the entire new initialized prefixes,
+  preserving every previously published byte. Drop the scratch
+  suffix with the lease after a failed append. cs_ast_empty and
+  cs_ast_release create and invalidate a lease. Retire all copies
+  and release the caller's backing storage together.
+* cs_expr_read returns CsExprView by node ID. The body is the
+  committed replacement. Tag follows CsExpr in shared.lsrk.
+  op identifies a unary or binary operator, ID carrier or outcome
+  variant. bits holds f64 bits or a boolean. name and second index
+  text ranges. cs_ast_text copies the exact literal or name bytes.
+  cs_ast_field reads a raw cell of the resolved body. The separate
+  cs_ast_span returns CsAstSpan at the original node, including
+  source_id and occurrence. cs_ast_spelling copies bytes from the
+  source with that identity, including exact numeric spelling.
+* cs_expr_children fills a loan with immediate expression IDs in
+  authored order. This includes template interpolations, outcome
+  gates and arm bodies. Discard scratch output on a refused read.
+* cs_ast_stage takes the current generation and revision, the
+  original ID and replacement ID. Both rows must have the same kind.
+  Stage the original ID itself to undo an earlier replacement.
+  cs_ast_commit checks all redirects and child edges for cycles
+  before publishing any change. Failure leaves the previous revision
+  readable. Restage or call cs_ast_cancel. cs_ast_resolve follows
+  committed replacements. Always retain the original ID when reading
+  a source site after expansion.
+
+The entry's first and count delimit its children in the edge arena.
+Each edge carries the zero-based field, element index and child ID.
+The immutable pools can therefore serve lower's existing member and
+walk readers while edits are staged. Consumers of committed edits
+must resolve through the same lease.

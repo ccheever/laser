@@ -1,0 +1,78 @@
+from "document.lsrk" import CsAstLease, CsAstEntry, CsAstEdge, CsAstSpan, CsExprView, cs_ast_open, cs_ast_release, cs_ast_field, cs_ast_span, cs_ast_text, cs_ast_stage, cs_ast_cancel, cs_ast_commit, cs_expr_read, cs_expr_children, cs_ast_spelling
+
+@export_abi
+pub fn cs_probe_expr(generation: u32) -> u32:
+  if generation==0: return 0
+  var rows: FixedArray[u32, 20]=fixed_new()
+  var cells: FixedArray[u64, 18]=fixed_new()
+  var ranges: FixedArray[u32, 4]=fixed_new()
+  var dst: FixedArray[u32, 4]=fixed_new()
+  var text: FixedArray[u8, 8]=fixed_new()
+  for i in 0..<2:
+    rows[i*4]=2
+    rows[i*4+2]=i*5
+    rows[i*4+3]=i*5+5
+    cells[i*5]=as_u64(2+i)
+    cells[i*5+1]=1
+    cells[i*5+2]=4
+    cells[i*5+3]=as_u64(17+i)
+    cells[i*5+4]=as_u64(33+i)
+    rows[i*4+8]=58
+    rows[i*4+9]=i*6+1
+    rows[i*4+10]=i*2+10
+    rows[i*4+11]=i*2+12
+    cells[10+i*2]=as_u64(i)
+    cells[11+i*2]=as_u64(i)
+  rows[16]=58
+  rows[17]=13
+  rows[18]=14
+  rows[19]=18
+  cells[14]=6
+  cells[15]=2
+  cells[16]=3
+  cells[17]=0
+  ranges[1]=2
+  ranges[2]=2
+  ranges[3]=5
+  var entries: Arena[CsAstEntry]=arena_new(0)
+  var links: Arena[CsAstEdge]=arena_new(0)
+  let kinds=b"\x00\x00"
+  let pool=b"\xc3\xa9foo"
+  var lease=cs_ast_open(generation:, edit entries:, edit links:, rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds:, edges: rows.as_slice().take(0), text: pool)
+  if lease.generation!=generation or lease.rows!=5: return 1
+  let root=cs_expr_read(lease:, edit entries:, cells: cells.as_slice(), node: 4)
+  if root.tag!=13 or root.op!=6 or root.span!=0: return 2
+  if cs_expr_children(lease:, edit entries:, edit links:, node: 4, edit dst: dst.as_mut_slice())!=2 or dst[0]!=2 or dst[1]!=3: return 3
+  if cs_expr_children(lease:, edit entries:, edit links:, node: 4, edit dst: dst.as_mut_slice().take_mut(1))!=4294967295: return 4
+  let left=cs_expr_read(lease:, edit entries:, cells: cells.as_slice(), node: 2)
+  if left.tag!=1 or cs_ast_text(lease:, id: left.name, ranges: ranges.as_slice(), kinds:, text: pool, edit dst: text.as_mut_slice())!=2: return 5
+  if text[0]!=195 or text[1]!=169: return 6
+  if cs_ast_stage(lease:, edit entries:, generation:, revision: 1, node: 2, replacement: 3): return 7
+  if cs_ast_stage(lease:, edit entries:, generation:, revision: 0, node: 2, replacement: 1): return 8
+  if not cs_ast_stage(lease:, edit entries:, generation:, revision: 0, node: 2, replacement: 4): return 9
+  if cs_ast_commit(edit lease:, edit entries:, edit links:) or lease.revision!=0: return 10
+  if not cs_ast_cancel(lease:, edit entries:): return 11
+  if not cs_ast_stage(lease:, edit entries:, generation:, revision: 0, node: 2, replacement: 3): return 12
+  if cs_ast_field(lease:, edit entries:, cells: cells.as_slice(), node: 2, field: 0)!=0: return 13
+  if not cs_ast_commit(edit lease:, edit entries:, edit links:) or lease.revision!=1: return 14
+  let changed=cs_expr_read(lease:, edit entries:, cells: cells.as_slice(), node: 2)
+  let site=cs_ast_span(lease:, edit entries:, cells: cells.as_slice(), node: 2)
+  if changed.body!=3 or changed.tag!=7 or changed.name!=1 or changed.span!=0: return 15
+  if site.source_id!=17 or site.occurrence!=33 or site.line!=2 or site.col!=1 or site.end_col!=4: return 16
+  if not cs_ast_release(edit lease:): return 17
+  let stale=cs_expr_read(lease:, edit entries:, cells: cells.as_slice(), node: 2)
+  if stale.body!=4294967295: return 18
+  return 42
+
+pub fn test_cs_live_expr() -> bool:
+  return cs_probe_expr(7)==42
+
+pub fn test_cs_live_literal() -> bool:
+  var dst: FixedArray[u8, 8]=fixed_new()
+  var s=CsAstSpan(line: 2, col: 3, end_col: 7, source_id: 7, occurrence: 1)
+  let src=b"a\r\n  1e-2x"
+  if cs_ast_spelling(span: s, source_id: 7, source: src, edit dst: dst.as_mut_slice())!=4: return false
+  if dst[0]!=49 or dst[1]!=101 or dst[2]!=45 or dst[3]!=50: return false
+  if cs_ast_spelling(span: s, source_id: 8, source: src, edit dst: dst.as_mut_slice())!=4294967295: return false
+  s.line=1
+  return cs_ast_spelling(span: s, source_id: 7, source: src, edit dst: dst.as_mut_slice())==4294967295
