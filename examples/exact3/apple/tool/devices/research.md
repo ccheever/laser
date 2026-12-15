@@ -57,3 +57,62 @@ stopped child through at_simctl_wait. The unmodified reference alone
 also fails ratchets_tests.rs:119, reporting 23,066 Swift lines against
 a ceiling of 23,000. The first dependent suite failed the replacement
 compile diagnostic at resident_tests.rs:723. Its 25 pool tests passed.
+
+## Evidence and limits
+
+The final run adds two attempts from reader.rs. The stock Apple session
+applies an initial revision, then applies or deliberately accepts the
+wrong base. The oracle records each comparison operand at the Apple
+boundary, including absent entries, all per-node side tables and the
+acceptance bit. It checks that Debug text equality equals typed equality
+on each captured pair. K walks 130 triples per attempt and emits the
+ordered mismatches. The ordinary path has none. The seeded path differs
+on the header, two names, one text and acceptance. The scene producer,
+the native Apple reader and their FFI remain Rust test dependencies.
+This is a replay of the comparison, not a replacement for those crates.
+
+Both enabled cases directly in simulator.rs are recorded. Four label
+trees carry the original contract source. The pairing case includes
+the call order, sample values, median and spread for each arm and their
+difference. These finite inputs do not exercise total ordering of NaNs.
+The file still has no rung because the two ignored cases did not run.
+The ignored navigation case at line 422 unconditionally panics.
+
+The Rust comparison harness compiles the unchanged tool as a library.
+It copies private methods into a separate example when a public caller
+would require a device. Tests requiring the actual platform stay in
+the simulator binary. A second harness runs public calls under a closed
+PATH, records each xcrun argument and compares results and error strings
+on stock and linked builds. It exercises creation, borrowing, startup,
+cleanup failures, a failed first and second boot, restart, reinstallation,
+tree validation, event delivery, file leases and human discovery. The
+temporary workspace prefix in screenshot paths is normalized. No
+platform state or live UI success is inferred from those traces.
+
+The first library run also reported “fatal: not a git repository” at
+build/prebuilt_tests.rs:261 and “package collision in the lockfile:
+packages exact-canvas v0.1.0” at build/resident.rs:474. Both cleared
+in the isolated Git and Cargo workspaces. The Swift failure remained.
+No test, ledger or source in the reference tree was changed.
+
+The mutation survey samples four faults per implementation file.
+Its baseline and changed programs use development Wasm and the same
+assertions as the native comparison. This is a sample. Earlier runs
+accepted changes to pin matching, terminal jobs, short buffers, pool
+framing, equality at deadlines, the release filename, stream arguments
+and candidate ordering. The added cases include empty process slots,
+long queries, equal numeric versions in both runtime-key orders and the
+third argument in an interactive launch. The hand-picked faults are
+separate. A compile failure does not count as a refused hand-picked fault.
+
+Local K helpers cover serde_json-style member lookup and diagnostics,
+ordered set lookup, stable candidate ordering, version segments, argument
+framing and lease JSON. Base 006 supplies UTF-8, whitespace, number
+conversion, quoting, unquoting and JSON pulling. The private device
+records stay in the joined group. The public human simulator record
+imports directly with compiler 335a4d45. Rust still owns OS-level I/O,
+some formatting and staging, type conversion, collection storage across
+calls, thread creation and the build product boundary. The continuation
+tests cover stale completions and cancellation without inducing an OS
+race. Synthetic error traces cannot settle every real cleanup failure,
+every serde_json diagnostic or all out-of-memory paths.

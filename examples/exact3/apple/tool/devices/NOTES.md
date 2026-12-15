@@ -1,16 +1,25 @@
 # Devices
 
-The selection and pin endpoints are in order. The group uses base 006
-and imports the lead's AtHumanSimulator unchanged. The caller keeps the
-inventory alive during the call. The K parser owns the token arena,
-decoded text, stable order and all precedence decisions. An inventory
-success is a JSON array of HumanSimulator rows in declaration order.
-Selection returns indices in the input array. Simctl and events share
-the 17-cell AtJob and AtRequest prefix. See README.md for results.
+Join the files in order. They import the lead's AtHumanSimulator and
+seven unchanged base 006 modules. No dependency group is needed.
+Keep the raw inventory and framed sets alive for the whole call. Output
+indices refer to original candidates. See README.md for the result tags.
+
+The simulator launch, screenshot, install, event-stream and URL writers
+produce complete NUL-terminated xcrun argument lists with a final NUL.
+Supply no shell. Interactive launch returns simctl subcommands without
+the simctl prefix. at_simulator_tree produces the main, after or release
+filename. at_simulator_tree_in drives checkpoint reads and evidence
+writes against a retained directory. Pass an empty completion only at
+entry. On each subsequent call echo cells 9 through 12 followed by the
+four completion values. The event receiver returns tags 0 through 2 for
+Seen, 3 for a skipped line and 4 for a terminal error.
 
 ## For the lead
 
-No shared record change requested. Simulator qualification that creates
-an external device set needs a lane-local CoreSimulator set or permission
-to write outside the lane. The normal session pool must not be used to
-stand in for interactive targets.
+No shared record change requested. The Apple Swift line ratchet fails
+on the original pin. The iOS dependent rejects the diagnostic for a
+missing captured design. Keep both failures visible in integration.
+External simulator qualification needs an isolated CoreSimulator service
+with authorized storage. The transport case also needs loopback access.
+Do not substitute a shared human target or an existing pool device.
