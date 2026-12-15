@@ -57,6 +57,9 @@ for i,t in enumerate(tests,1): wasm+=f'\tif not {t}(): return {i}\n'
 run(laser,'build','wasm.lsrk','--release','--lean','--target=wasm32','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576','-o','suite.wasm')
 run('node',Path('oracle/wasm.mjs').resolve())
 if mode in ('harvest','replay'): sys.exit()
+# The two mutation workers share the four-process budget with either
+# the two survey workers or, later, the two Cargo build jobs.
+scan=subprocess.Popen(['oracle/seed.sh'])
 from mutate import mutate
 killed=mutate(src,vectors,laser,s,Path('oracle/mutations.tsv').read_text().splitlines())
 def pin(name,env):
@@ -70,9 +73,11 @@ evidence=dict(exact3=pin('exact3','EXACT3_PIN'),compiler=pin('compiler','K_PIN')
     rung2=dict(commands=[' '.join(cargo),' '.join(debug),'rustc -O oracle/main.rs','rustc oracle/work.rs','./work','cargo run --quiet --offline --locked -p exact-game-tiles --example fixture','./oracle','laser test suite.lsrk','laser test fault.lsrk','laser build wasm.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o suite.wasm','node oracle/wasm.mjs'],tests=tests,per_arm=len(tests),refused=killed,wasm=len(tests)))
 evidence["libm_platform"]={row[0]:dict(inputs=int(row[1]),different=int(row[2]),maximum_ulp=int(row[3])) for row in (line.split() for line in (s/"platform.txt").read_text().splitlines())}
 from survey import survey
-evidence['survey']=survey(s)
 from integrate import integrate
 evidence['rung3']=integrate(s,game)
+scan_status=scan.wait()
+evidence['survey']=survey(s)
+evidence['survey']['exit']=scan_status
 assert compiler_hash==hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest()
 Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 if not evidence['rung3']['passed']:

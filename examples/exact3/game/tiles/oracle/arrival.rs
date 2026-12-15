@@ -92,10 +92,11 @@ fn execute<const WAIT: bool>() -> u32 {
             5 => {
                 sim.as_mut().unwrap().present(&Settings::default());
             }
-            6 => sim
-                .as_mut()
-                .unwrap()
-                .view(view.as_mut().unwrap(), &Settings::default()),
+            6 => {
+                sim.as_mut()
+                    .unwrap()
+                    .view(view.as_mut().unwrap(), &Settings::default());
+            }
             7 => break,
             _ => panic!("stage setup failed"),
         }
