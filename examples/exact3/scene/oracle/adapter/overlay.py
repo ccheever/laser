@@ -60,6 +60,7 @@ patch("row_pairs.rs","    collect_inner(",None,
 patch("presented_stack.rs","pub(crate) struct PresentedIndex", "#[cfg(test)]\nmod tests",
       (src/"positions.rs").read_text())
 patch("pixel_grid.rs","use super::", "#[cfg(test)]\n#[path", (src/"grid.rs").read_text())
+(root/"entry_index.rs").write_text((src/"navigation.rs").read_text())
 patch("walk_stub.rs","        if let Some(work)","    }\n}", """
         let mut counts=self.work.map_or([0;3], |w| w.get());
         counts[2]=scene_k::ffi::scene_input_count(self.work.is_some(),counts[0] as u64,

@@ -257,5 +257,256 @@
       "axes": 9
     },
     "mutations_refused": 13
+  },
+  "choices": {
+    "commands": [
+      "laser verify styles.lsrk --lean",
+      "laser test new.lsrk (oracle/check.py replay with the listed vector families and all private probes)",
+      "laser test mutant.lsrk (literals and portable seeds from oracle/mutations.py)"
+    ],
+    "source_sha256": "3cf66d7ede00afbadd5aac513e20b7ce9dc0517607534519a4d37f7b1b434b74",
+    "vectors_sha256": "dd8f7d60db02e40cb1fc418200cfbad605bc438e1753ff9e0e52bb8589d49b64",
+    "approved": 1450,
+    "residual": 933,
+    "tests": 26,
+    "vectors": {
+      "literals": 114,
+      "portable": 114
+    },
+    "mutations_refused": 9
+  },
+  "box": {
+    "commands": [
+      "laser verify styles.lsrk --lean",
+      "laser test new.lsrk (oracle/check.py replay with the listed vector families and all private probes)",
+      "laser test suite.lsrk",
+      "laser build portable.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-export laser_test_cl_styles_* (each test)",
+      "node oracle/wasm.js 362"
+    ],
+    "source_sha256": "e214063744203004891b1fa4585c6f4c194881a71f4a544a2fc38f81160a91fa",
+    "vectors_sha256": "a75e62d72b89144795811f648158ea0a0fd4402a527a9ad2a3c35b2b332229df",
+    "approved": 1508,
+    "residual": 959,
+    "tests": 362,
+    "vectors": {
+      "text_box": 669,
+      "literals": 114,
+      "portable": 114,
+      "computed": 289,
+      "possibilities": 8,
+      "branches": 400,
+      "template": 436,
+      "sides": 319,
+      "side_arm": 203,
+      "line_width": 108,
+      "px": 108,
+      "measure": 108,
+      "type_rows": 288,
+      "tokens": 72,
+      "press": 1,
+      "row_name": 256,
+      "target": 22,
+      "state": 154,
+      "lint": 336,
+      "value": 336,
+      "atoms": 300,
+      "decorations": 300,
+      "scheme": 144,
+      "atom": 144,
+      "short": 144,
+      "rows": 17,
+      "long": 16,
+      "trim": 40,
+      "axes": 9
+    },
+    "wasm_tests": 362,
+    "wasm_approved": 7115,
+    "wasm_residual": 1006
+  },
+  "timeline": {
+    "commands": [
+      "laser verify styles.lsrk --lean",
+      "laser test new.lsrk (oracle/check.py replay with the listed vector families and all private probes)"
+    ],
+    "source_sha256": "a838f9a2f030e81650a3c9b9d974b415550ae48870f69d42f268f7c5b3b4af8b",
+    "vectors_sha256": "bf3fcfdf0ee683e1f65b912477ccb20de35954dd95c363bd7f9b1977461202b6",
+    "approved": 1546,
+    "residual": 978,
+    "tests": 36,
+    "vectors": {
+      "timeline": 387
+    }
+  },
+  "policy": {
+    "commands": [
+      "laser verify styles.lsrk --lean",
+      "laser test new.lsrk (oracle/check.py replay with the listed vector families and all private probes)",
+      "laser test suite.lsrk",
+      "laser build portable.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-export laser_test_cl_styles_* (each test)",
+      "node oracle/wasm.js 411"
+    ],
+    "source_sha256": "b2dc1ec7d238a724d216c7dde0ee62edb0d8ca0c2221a57a745110a621b5dbc1",
+    "vectors_sha256": "2c4c3fa12232b7aaa8a3107aa1fe6e35d423f6f8a637286355be17bf36c153bf",
+    "approved": 1617,
+    "residual": 1016,
+    "tests": 411,
+    "vectors": {
+      "timeline": 387,
+      "trim_policy": 377,
+      "text_box": 669,
+      "literals": 114,
+      "portable": 114,
+      "computed": 289,
+      "possibilities": 8,
+      "branches": 400,
+      "template": 436,
+      "sides": 319,
+      "side_arm": 203,
+      "line_width": 108,
+      "px": 108,
+      "measure": 108,
+      "type_rows": 288,
+      "tokens": 72,
+      "press": 1,
+      "row_name": 256,
+      "target": 22,
+      "state": 154,
+      "lint": 336,
+      "value": 336,
+      "atoms": 300,
+      "decorations": 300,
+      "scheme": 144,
+      "atom": 144,
+      "short": 144,
+      "rows": 17,
+      "long": 16,
+      "trim": 40,
+      "axes": 9
+    },
+    "wasm_tests": 411,
+    "wasm_approved": 7992,
+    "wasm_residual": 1065
+  },
+  "columns": {
+    "commands": [
+      "laser verify styles.lsrk --lean",
+      "laser test new.lsrk (oracle/check.py replay with the listed vector families and all private probes)"
+    ],
+    "source_sha256": "9ebb6e4b378f0daccfe3835213540956db3f2a340f9ca594cb80754a34cc2a80",
+    "vectors_sha256": "e21ef2a686a8c34a7d123a9c1856d719433af94d1336cbb8ee32f93ea3bea97f",
+    "approved": 1664,
+    "residual": 1037,
+    "tests": 48,
+    "vectors": {
+      "columns": 346,
+      "column_long": 98,
+      "line_width": 108
+    }
+  },
+  "font": {
+    "commands": [
+      "laser verify styles.lsrk --lean",
+      "laser test new.lsrk (oracle/check.py replay with the listed vector families and all private probes)",
+      "laser test suite.lsrk",
+      "laser build portable.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-export laser_test_* (per test)",
+      "node oracle/wasm.js 464"
+    ],
+    "source_sha256": "885d63596b5885f399485ec6ea4c0ba016e3a7f29ca0a1f57765746a6bb66854",
+    "vectors_sha256": "76dac0c3b4e3409c7264ac2466a9ed8611919d0a9e008062334cf9086d7203f5",
+    "approved": 1842,
+    "residual": 1096,
+    "tests": 464,
+    "vectors": {
+      "timeline": 387,
+      "trim_policy": 377,
+      "columns": 346,
+      "column_long": 98,
+      "font": 152,
+      "font_clear": 152,
+      "text_box": 669,
+      "literals": 114,
+      "portable": 114,
+      "computed": 289,
+      "possibilities": 8,
+      "branches": 400,
+      "template": 436,
+      "sides": 319,
+      "side_arm": 203,
+      "line_width": 108,
+      "px": 108,
+      "measure": 108,
+      "type_rows": 288,
+      "tokens": 72,
+      "press": 1,
+      "row_name": 256,
+      "target": 22,
+      "state": 154,
+      "lint": 336,
+      "value": 336,
+      "atoms": 300,
+      "decorations": 300,
+      "scheme": 144,
+      "atom": 144,
+      "short": 144,
+      "rows": 17,
+      "long": 16,
+      "trim": 40,
+      "axes": 9
+    },
+    "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+    "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
+    "wasm_tests": 464,
+    "wasm_approved": 8983,
+    "wasm_residual": 1147
+  },
+  "decor": {
+    "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+    "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
+    "commands": [
+      "laser verify styles.lsrk --lean",
+      "laser test new.lsrk (oracle/check.py replay with the listed vector families and all private probes)"
+    ],
+    "source_sha256": "22099d6dbea978c51b1ce5cdc74465f1e68ebe7b9921f50a4006794d92391064",
+    "vectors_sha256": "6730c137ae360c40a1b39ad3e8c186007fdf699451db8f45badca651e519405a",
+    "approved": 1881,
+    "residual": 1111,
+    "tests": 56,
+    "vectors": {
+      "decoration": 640
+    }
+  },
+  "metrics": {
+    "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+    "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
+    "commands": [
+      "laser verify styles.lsrk --lean",
+      "laser test new.lsrk (oracle/check.py replay with the listed vector families and all private probes)"
+    ],
+    "source_sha256": "2d7a65c0ab885e4e026b642e4a313894477a6e39c6800bf7dad22094fe3efd23",
+    "vectors_sha256": "d5a6f89af250c41064145e1207b20f5e43706f46ee3c465644bec72379b1ee27",
+    "approved": 2086,
+    "residual": 1160,
+    "tests": 95,
+    "vectors": {
+      "state_choices": 1212
+    }
+  },
+  "budget": {
+    "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+    "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
+    "commands": [
+      "laser verify styles.lsrk --lean",
+      "laser test new.lsrk (oracle/check.py replay with the listed vector families and all private probes)"
+    ],
+    "source_sha256": "a9fa4e7d5d452a872e4ca9fb00592430d28e995c47726eccbbb4666f55a2f4c1",
+    "vectors_sha256": "929f28a0842a9fbb2a1b92d45651d35968e7c33e9588d2cec712592ad3ffe829",
+    "approved": 2104,
+    "residual": 1162,
+    "tests": 38,
+    "vectors": {
+      "budget": 252,
+      "budget_message": 12,
+      "budget_new": 1
+    }
   }
 }

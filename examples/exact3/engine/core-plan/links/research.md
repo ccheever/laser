@@ -1,5 +1,9 @@
 # Link study
 
+The first sections record the development sequence through 7225ae7b0.
+The steering audit below supersedes those measurements and boundaries.
+The current runs are in evidence.json and baseline.json.
+
 The first slice imports CpSourceLinks from the lead file. On the first
 85 source chains the public Rust probes observe reads_page and has_schedule
 only. Eight tests passed all three arms. Both mutations changed a return
@@ -126,7 +130,7 @@ left three equivalent endpoint comparisons. Adding panel requests
 changed the sample. The final sample refused all 40 in columns, all
 40 in links, all 40 in regions and 39 in catalogue. No timeout. The
 only survivor in the final sample tests for an empty property name.
-The three earlier endpoint equivalences remain documented too.
+The earlier endpoint notes are in the ledger at 7225ae7b0.
 
 The final paired run on the shared machine used 2,097,152 queries per
 arm. Median elapsed times were 3,456,166 ns for K and 27,818,459 ns
@@ -136,7 +140,7 @@ are linked into the measurement executable. This is process memory,
 not a measure of heap retained by the lookup. The spread in raw times
 is large.
 
-## Final differential run
+## Initial differential run
 
 The unmodified public probe and the additional private harvest
 reproduced all 814 rows. The K suite passed 128 tests in the optimized,
@@ -226,3 +230,159 @@ to the group. The same 122 publication rows check both the standalone
 write data and the full begin/completion protocol. A forged completion
 or bad child cannot publish an output prefix. The host adapter converts
 tags, lends values and applies one requested operation at a time.
+
+## Links after steering
+
+The current comparison consumes one borrowed pair at a time.
+cp_links_compare walks the structure with an explicit cursor stack.
+The host makes the requested child available and retains its parents.
+The implementation does not allocate a byte serialization for either
+tree. The two failure bits for numeric and bitwise equality span all
+frames. A capacity refusal can be retried with the same pair. The
+older cp_links_held entry remains available for existing preorder
+streams. Router dispatch now requests its first check and consumes
+the optional location result in K.
+
+cp_links_lease manages one exclusively lent plan slot. The last release
+retires its generation and identifies the transition that frees the
+plan. An exhausted slot never wraps. The Rust ABI still exposes its
+own Arc/Rc counts. A caller can clone an Arc without entering either
+this group or CpSession. K cannot observe that hold through a command
+stream. Until all holders use the same handle contract, the adapter
+retains the public reference type and the group claims partial credit
+for links.rs. Lines 8 through 52 form this boundary, 45/548 or 8.2%.
+
+The constant adapter queries the K library for 640 source rows and
+all 4,480 single-operation transitions. Each resulting row must be
+in the original set. This handles the Rust const call sites without
+restating the with_page and with_members logic. The adapted SourceLinks
+has a private u16 selector, so this is a source interface test, not a
+binary layout test. The same emitter binds the constant column and
+region function pointers. These are compile-time projections. They do
+not establish runtime execution of const functions. The ordinary
+scan, write, field, comparison and route decisions enter K at runtime.
+
+The first adapter emitter hit Python 3.9's "TypeError: zip() takes no
+keyword arguments". An explicit length assertion before zip now works
+on the system Python. The focused adapted column tests passed 5/5.
+
+
+## Generated inputs and adapter calls
+
+The seed 0x16c0de drives both decimal composition and property keys.
+Each batch mounts 256 nodes in a real core turn. The public flags
+and state callbacks supply the reference after publication. Core
+encodes each carried set, then the driver tries the same bytes with
+a truncated tail and with reserved kind tags. Rust takes a string
+for a view box, so invalid UTF-8 is a separate wire refusal. The
+private parser body is copied byte for byte into the test executable.
+No Rust-derived text is used by the production K build.
+
+The surface check formerly arrived as a combined host flag. K now
+checks the original surface bytes and the image feature independently.
+The regressions cover a proper prefix, a suffix and an equal-length
+case mismatch as well as a terminal surface and a feature-only match.
+
+The adapter audit wraps the dynamic entry bodies in the scratch tree.
+For each exercised entry a first attempt returns early with no ABI
+event. This must fail the same postcondition used on the real call.
+The generated binding marks its symbol only after return from the
+foreign call. Nested checks isolate their own events and propagate
+them to their caller. Each process reports the distinct entries it
+checked. The guard cannot prove the return value was consumed, so the
+tests still compare answers and the replay still mutates K. Pure tag
+conversions and compile-time tables have no such runtime claim.
+
+## Integration diagnostics after steering
+
+At 57ddbe47c the combined graph failed with `duplicate Lean function 198`.
+Dropping the repeated bytecode selected, display radix and display layout
+fragments in scratch passed all seven checks. The lead subsequently fixed
+those selections. At 9a723f226 the parent stopped before verification with
+
+```
+ValueError: SC_NONE defined in both sites/vendor/schema/selected.lsrk and native/vendor/join0.lsrk
+```
+
+Both files also supply the identical sc_flag. The scratch diagnostic
+keeps native's definitions and skips just lines 1–4 of the sites fragment.
+
+The first guard build reported E0308, "expected Result<Box<dyn Any>,
+String>, found Result<Box<Forest>, _>". The call guard puts the body in
+a closure. An explicit conversion to Box<dyn Any> restores the intended
+coercion. All five focused adapted column tests then passed.
+
+An earlier two-thread dependent run on the adapted tree failed at
+engine/core-cost/tests/column_edits.rs:306 with
+
+```
+an_equal_leaf_receipt_keeps_the_next_tail_edit_local
+tail receipt after a size-preserving text edit: 48066529 instructions, untouched 6670395
+```
+
+The stock suite passed 35 tests, the adapted suite 34, both with
+17 ignored. engine/cost/src/counter.rs samples proc_pid_rusage for
+the entire process, including concurrently executing tests. The same
+adapted binary passed that case three times in isolation. The check
+now uses one test thread for both cost suites. No test, threshold,
+package feature or input changed.
+
+After removing the schema duplicate in scratch, the 9a723f226
+recipe reported LSR0102 for base_read_decimal, base_padded and
+PLAN_CODE_LAYOUT, LSR0107 for an unsupported call target and
+LSR0105 for 9218868437227405312 outside u32. The lead changed the
+projection between merges. Its latest note assigns fields and number
+to links. The group manifest now includes those complete snapshot
+files. The standalone driver extracts the reader and base_float
+from that same snapshot. I compared all five generated inputs (the
+full build and the four mutation groups) with the running audit.
+Every byte matched. The common graph still needs the two providers
+named in NOTES.md for display.
+
+The adjusted common build used the unchanged lead builder against
+those source choices in scratch. The type probe had 181 approvals and
+zero residuals and the three-arm import test passed 1/1. The joined
+library had 4,266 approvals and 4,269 residuals. Both owners and the
+whole-archive native link succeeded. This diagnostic tests the proposed
+selection only. The unmodified parent still rejects SC_NONE.
+
+## Current measurements
+
+All 877 committed rows matched a fresh harvest. Native release, forced
+sanitizer checks and Pilot agreed on 147/147 tests, as did Wasm32 in
+Node. The production library had 284 Lean approvals and 137 residuals.
+The suite had 4,002 approvals and 151 residuals. Standalone native
+imports had 64 approvals and 17 residuals for links, 284 and 182 for
+columns. A separate build and complete replay without RUST_TREE passed.
+
+The generator compared 1,048,576 cases per entry. Of the view boxes
+305,305 parsed successfully, and 385,437 keys were removed. Refusals
+included 1,048,576 truncated sets and 1,032,192 reserved kind tags.
+All 1,112,064 scalar whitespace classifications matched Rust. All
+50 targeted changes were refused. The independent kmutate sample
+refused 40/40 for regions, 40/40 for links, 38/40 for columns and
+39/40 for catalogue with no timeouts. The three equivalences in
+mutation-survivors.tsv cover an empty property suffix, an inert
+has_rule term and a zero deferred count.
+
+Each of nine paired processes agreed on checksum 101753344 over
+2,097,152 carried_kind queries. Median K and Rust times were
+3,033,917 ns and 15,855,458 ns, with median process peaks of 2,032
+KiB each. The median paired time ratio was 0.191 on this shared host.
+
+The final stock and adapted runs each passed 457 core-plan tests of
+458. The sole failure in both was app_and_declared_fixture_plans.
+The stock and adapted ledgers matched byte for byte, including the
+83 apps, 103 plans and 16 fixtures. Their SHA-256 starts 7158f7fd.
+Each exact-core-cost run passed 35 tests with 17 ignored. Each
+package's complete per-test outcome multiset matched. Runtime guards
+refused an early return at 28 distinct entries in core-plan and 25
+in core-cost. A separate scratch executable checked the six IntoPlan
+conversions including pointer identity and retain counts. The extra
+conversion run used the focused build and earns no file credit.
+
+Both trunc and round agreed between libm and platform Rust on 68/68
+inputs per function. A clean archive also built and replayed all
+147 tests without a Rust tree or preset target and cache directories.
+The check still exits 1 for the original census failure. No integrated
+rung is claimed.

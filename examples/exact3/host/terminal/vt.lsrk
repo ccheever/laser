@@ -1,0 +1,14 @@
+@export_abi
+pub fn term_vt_collect(seen,total,rows: u32) -> u64:
+	if total<=seen: return 0
+	let delta=total-seen
+	if delta<=rows: return as_u64(delta)
+	return (as_u64(delta-rows)<<32)|as_u64(rows)
+
+@export_abi
+pub fn term_vt_queries(bytes: Slice[u8]) -> u32:
+	facets fuel
+	var count: u32=0
+	for i in 0..<bytes.len:
+		if bytes.len-i>=4 and bytes.eq_at(i,b"\x1b[6n"): count+=1
+	return count

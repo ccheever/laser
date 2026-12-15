@@ -41,7 +41,7 @@ impl Graph {
             args[3] = key(r.node);
             args[4] = r.content.0 as u64;
             args[5] = xy(r.column_width, r.block_size);
-            args[6] = r.columns.len() as u64;
+            args[6] = u64::from(span_len(r.columns.len()));
             if self.columns_call(&[3, key(node)], &[], &[]) == u32::MAX as u64 {
                 self.columns.resize(self.columns.len() * 2 + 5, 0);
             }
@@ -88,7 +88,8 @@ impl Steps for ColumnSteps {
         let columns = &mut self.record.columns;
         let count = columns.get(column).map_or(0, |c| c.pieces.len());
         let action =
-            k::la_graph_column_step(&mut self.cursor, columns.len() as u32, count as u32).unwrap();
+            k::la_graph_column_step(&mut self.cursor, span_len(columns.len()), span_len(count))
+                .unwrap();
         let index = action as u32 as usize;
         let id = match action >> 32 {
             0 => return false,

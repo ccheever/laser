@@ -1,0 +1,132 @@
+// A borrowed view of the column, item or overflow at the current key.
+fn fx_column(d: Slice[u32]) -> bool:
+	if d[33]!=LA_WRITING_MODE_HORIZONTAL_TB or d[34]!=LA_FLEX_DIRECTION_COLUMN or d[35]!=LA_FLEX_WRAP_NOWRAP: return false
+	if (d[24]&1)==0 or (d[23]&2)!=0 or (d[17]&2)!=0 or d[11]!=d[9]: return false
+	if d[25]!=0 or d[27]!=0 or la_overflow_is_scrollable(d[36]) or la_overflow_is_scrollable(d[37]): return false
+	return d[38]==LA_JUSTIFY_CONTENT_NORMAL or d[38]==LA_JUSTIFY_CONTENT_START or d[38]==LA_JUSTIFY_CONTENT_FLEX_START
+
+fn fx_resume_item(d: Slice[u32]) -> bool:
+	if d[0]!=LA_DISPLAY_BLOCK and d[0]!=LA_DISPLAY_FLEX and d[0]!=LA_DISPLAY_GRID: return false
+	if d[1]!=LA_POSITION_STATIC or d[2]!=0 or (d[3]&2147483647)!=0: return false
+	if d[4]!=d[6] or d[5]!=d[7] or d[8]!=0: return false
+	for j in 0..<4:
+		if d[11+4*j]!=LA_LENGTH_VALUE_PX or (d[12+4*j]&2147483647)!=0: return false
+	return fx_align(parent: d[10], item: d[9])!=LA_ALIGN_ITEMS_BASELINE
+
+fn fx_resume_raw(d: Slice[u32], at: u32) -> i64:
+	return as_i64(as_i32(d[at]))
+
+fn fx_contained(d: Slice[u32], x: i32) -> bool:
+	if d[3]!=0 or d[4]!=0 or d[5]==LA_HEIGHT_PROOF_UNPROVED: return false
+	let size=LaLayoutSize(width: as_i32(d[6]), height: as_i32(d[7]))
+	let rect=LaLayoutRect(x: as_i32(d[8]), y: as_i32(d[9]), width: as_i32(d[10]), height: as_i32(d[11]))
+	let r=la_graph_overflow(size:, rect:, mode: d[0], overflow: LaIndexPair(first: d[1], second: d[2]))
+	if r.y<0 or as_i64(r.y)+as_i64(r.height)>as_i64(size.height): return false
+	let left=as_i64(lu_add(a: as_i32(d[12]), b: as_i32(d[13])))
+	let edge=as_i64(x)+as_i64(r.x)
+	return edge>=left and edge+as_i64(r.width)<=left+fx_resume_raw(d:, at: 14)
+
+// Seven mutable words form the scalar portion of FxResume. The host
+// supplies the API list and row backing. The first reply word is the
+// continuation status. No list edit is permitted for restart or done.
+fn fx_resume_cursor(value: i64, edit q: Slice[u32]) -> void:
+	q[6]=as_u32(value)
+	q[7]=as_u32(as_u64(value)>>32)
+
+fn fx_resume_new(d: Slice[u32], edit q: Slice[u32]) -> u32:
+	if d[0]>d[2]: return 0
+	q[1]=d[0]
+	q[2]=d[3]
+	if d[3]==d[2]: q[2]=d[1]
+	q[4]=d[0]
+	var y=as_i64(lu_add(a: as_i32(d[4]), b: as_i32(d[5])))
+	if d[0]!=0: y=fx_resume_raw(d:, at: 7)+fx_resume_raw(d:, at: 8)+fx_resume_raw(d:, at: 6)
+	let _=fx_resume_cursor(value: y, edit q:)
+	return 1
+
+@export_abi
+fn fx_resume_index(s: Slice[u32]) -> u32:
+	requires s.len>=7
+	return s[0]+s[2]
+
+fn fx_resume_check(d: Slice[u32], edit q: Slice[u32]) -> u32:
+	let i=fx_resume_index(d)
+	if i==d[1]: return 2
+	let item=d.tail(7)
+	if not fx_resume_item(item): return 0
+	if d[34]!=0:
+		if d[51]==0: return 0
+		let r=d.tail(35)
+		let free=fx_resume_raw(d: r, at: 14)-fx_resume_raw(d: r, at: 6)
+		let align=fx_align(parent: item[10], item: item[9])
+		let offset=fx_cross_offset(alignment: align, reverse: false, free:)
+		let x=fx_unit(fx_resume_raw(d: r, at: 12)+fx_resume_raw(d: r, at: 13)+offset)
+		if not fx_contained(d: r, x:): return 0
+		q[8]=1
+		q[9]=as_u32(x)
+	else:
+		q[8]=2
+		if d[1]>i: q[10]=d[1]-i
+		q[11]=d[52]
+		q[12]=d[53]
+	q[3]=d[2]+1
+	return 1
+
+fn fx_resume_fits(n: i64) -> bool:
+	return n>= -2147483648 and n<=2147483647
+
+fn fx_resume_place(d: Slice[u32], edit q: Slice[u32]) -> u32:
+	let i=d[3]
+	if i==d[7]: return 2
+	let y=as_i64(as_u64(d[5])|(as_u64(d[6])<<32))
+	var src: u32=1
+	if i>=d[1]:
+		if d[10]==0: return 0
+		if y==fx_resume_raw(d:, at: 12): return 2
+	else if d[14]!=0: src=2
+	else:
+		if d[18]==0: return 0
+		src=3
+		q[5]=d[4]+1
+	if not fx_resume_fits(y): return 0
+	let at=6+src*4
+	q[8]=src
+	q[9]=d[at+1]
+	q[10]=as_u32(y)
+	q[11]=as_u32(i>=d[8])
+	q[4]=i+1
+	let _=fx_resume_cursor(value: y+fx_resume_raw(d:, at: at+3)+fx_resume_raw(d:, at: 9), edit q:)
+	return 1
+
+fn fx_resume_baseline(d: Slice[u32]) -> u32:
+	var v=d[2]
+	if d[3]!=0: v=d[4]
+	return as_u32(lu_add(a: as_i32(d[1]), b: as_i32(v)))
+
+fn fx_resume_finish(d: Slice[u32], edit q: Slice[u32]) -> u32:
+	if d[3]==0: return 1
+	if d[8]==0: return 0
+	let top=lu_add(a: as_i32(d[0]), b: as_i32(d[1]))
+	let bottom=fx_resume_raw(d:, at: 9)+fx_resume_raw(d:, at: 10)
+	let height=bottom-as_i64(top)
+	if not fx_resume_fits(bottom+fx_resume_raw(d:, at: 2)) or not fx_resume_fits(height): return 0
+	q[1]=as_u32(height)
+	q[2]=fx_resume_baseline(d.tail(3))
+	q[3]=fx_resume_baseline(d.tail(8))
+	q[4]=3
+	return 1
+
+@export_abi
+fn fx_resume_step(op: u32, d: Slice[u32], edit q: Slice[u32]) -> void:
+	facets no_gc, fuel
+	requires d.len>=64 and q.len>=16
+	for i in 0..<16: q[i]=0
+	if op==0: q[0]=as_u32(fx_column(d))
+	else if op==1: q[0]=as_u32(fx_resume_item(d))
+	else if op==2: q[0]=as_u32(fx_contained(d:, x: as_i32(d[15])))
+	else if op==3: q[0]=fx_resume_new(d:, edit q:)
+	else if op==6: q[0]=fx_resume_finish(d:, edit q:)
+	else if op==4 or op==5:
+		for j in 0..<7: q[1+j]=d[j]
+		if op==4: q[0]=fx_resume_check(d:, edit q:)
+		else: q[0]=fx_resume_place(d:, edit q:)

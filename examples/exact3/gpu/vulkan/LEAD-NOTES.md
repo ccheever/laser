@@ -1,0 +1,25 @@
+# Vulkan integration
+
+The published file assignments are fixed. The lead has completed core at
+rung 2 and reserved workers in commit 793e63dfe. All other groups remain
+with the coordinator. No other group's directory or outstanding request
+was present on the first steering merge at 9a723f226.
+
+## All groups
+
+All 64 public exchange records (407 fields) pass a cross-module round trip
+using compiler 2f0700f0. Copy the single schema into scratch beside consumers,
+import exactly the names used, and keep type layouts unchanged. Contract-free
+functions can take and return read-only integer records. See PLAN.md for
+the exceptions and the provider order. Keep each group's production sources
+in its own join.txt. List relative filenames one per line and omit the
+shared schema, tests, standalone owner shells and vendored providers.
+An oracle-only group may supply an empty join.txt. Include a check.sh in
+each landed group. Use NOTES.md under the group's directory with a heading
+named “For the lead” to request a schema change or an extra shared provider.
+
+## Workers
+
+The lead owns this group. Compile threads, task order, join retention,
+warm-up policy and cache envelopes will share the existing exchange rows.
+No change to the frozen schema is requested.

@@ -1,0 +1,144 @@
+// Each node lends enclosing, literal id, height and photo names, presence
+// bits for those two bindings, selection boundary (2 absent), event end.
+fn cp_native_nodes_valid(nodes: Slice[u32], events: Slice[u8]) -> bool:
+	if nodes.len%7!=0: return false
+	let n=nodes.len/7
+	var start: u32=0
+	for i in 0..<n:
+		let at=i*7
+		if nodes[at]!=CP_NATIVE_NONE and nodes[at]>=n: return false
+		if nodes[at+4]>3 or nodes[at+5]>2: return false
+		if nodes[at+6]<start or nodes[at+6]>events.len: return false
+		start=nodes[at+6]
+	return start==events.len
+
+fn cp_native_hears(nodes: Slice[u32], events: Slice[u8], i: u32, event: u8) -> bool:
+	var start: u32=0
+	if i!=0: start=nodes[i*7-1]
+	let end=nodes[i*7+6]
+	for j in start..<end:
+		if events[j]==event: return true
+	return false
+
+fn cp_native_drag(nodes: Slice[u32], events: Slice[u8], i: u32, photo: bool) -> u64:
+	var name=nodes[i*7+2]
+	if photo:
+		name=nodes[i*7+3]
+		if not cp_native_hears(nodes:,events:,i:,event:16) or not cp_native_hears(nodes:,events:,i:,event:15): return 0
+	else if not cp_native_hears(nodes:,events:,i:,event:14): return 0
+	if name==CP_NATIVE_NONE: return 0
+	var parent=i
+	var found: u64=0
+	let n=nodes.len/7
+	for j in 0..<n:
+		parent=nodes[parent*7]
+		if parent==CP_NATIVE_NONE: break
+		if nodes[parent*7+1]==name:
+			if found!=0 or (photo and nodes[parent*7]==CP_NATIVE_NONE): return 0
+			found=(as_u64(j+1)<<32)|as_u64(parent)
+	return found
+
+// Return packed count and status. A refusal publishes no diagnostic pairs.
+@export_abi
+pub fn cp_presentation_invalid_handles(nodes: Slice[u32], events: Slice[u8], edit dst: Slice[u32]) -> u64:
+	if not cp_native_nodes_valid(nodes:,events:): return 1
+	let n=nodes.len/7
+	var count: u32=0
+	for i in 0..<n:
+		let flags=nodes[i*7+4]
+		let photo=(flags&2)!=0
+		let sheet=(flags&1)!=0
+		let geometry=cp_native_hears(nodes:,events:,i:,event:15)
+		if flags==0 and not geometry: continue
+		if photo==sheet or photo!=geometry or cp_native_drag(nodes:,events:,i:,photo:)==0:
+			if count>=dst.len/2: return 2
+			dst[count*2]=i
+			dst[count*2+1]=75
+			if photo or geometry: dst[count*2+1]=76
+			count+=1
+	return as_u64(count)<<32
+
+// Styles have already visited their rows in binding order. K finalizes
+// handle targets, pan flags and selection, then publishes sorted ids.
+@export_abi
+pub fn cp_presentation_resolve(nodes: Slice[u32], events: Slice[u8], selection: bool, edit rows: Slice[u32], edit ids: Slice[u32]) -> u64:
+	if not cp_native_nodes_valid(nodes:,events:): return 1
+	let n=nodes.len/7
+	if rows.len/CP_NATIVE_ROW<n or ids.len<n: return 2
+	for i in 0..<n:
+		let p=i*CP_NATIVE_ROW
+		rows[p+1]=2
+		if selection: rows[p+1]=nodes[i*7+5]
+		rows[p+5]=15
+		rows[p+6]=55
+		rows[p+7]=65
+		if cp_native_hears(nodes:,events:,i:,event:34):
+			rows[p+3]=rows[p+3]|4
+			if cp_native_hears(nodes:,events:,i:,event:39): rows[p+3]=rows[p+3]|8
+			if cp_native_hears(nodes:,events:,i:,event:91): rows[p+3]=rows[p+3]|16
+		for j in 0..<2:
+			if (nodes[i*7+4]&(1<<j))==0: continue
+			let link=cp_native_drag(nodes:,events:,i:,photo:j==1)
+			if link!=0:
+				rows[as_u32(link)*CP_NATIVE_ROW+10]=1
+				rows[p+8]=as_u32(link>>32)
+				rows[p+9]=j
+	var count: u32=0
+	for i in 0..<n:
+		let p=i*CP_NATIVE_ROW
+		let styled=cp_presentation_styled(present:rows[p+2]==11,angle:rows[p+14],continuous:rows[p]!=0,touch:rows[p+3],transitions:rows[p+4],target:rows[p+10]!=0)
+		if styled or rows[p+8]!=0 or rows[p+1]!=2:
+			ids[count]=i
+			count+=1
+	return as_u64(count)<<32
+
+// Decoded instructions are [pc, opcode, operand, aux]. Aux gives record
+// width or call arity (NONE for an unknown call), or a string pool end.
+// For Str, operand is its byte start in text.
+@export_abi
+pub fn cp_presentation_has_gesture(code: Slice[u32], text: Slice[u8], edit stack: Slice[u8]) -> bool:
+	if code.len%4!=0 or stack.len<code.len/4 or base_validate(text)!=as_u64(text.len): return false
+	var next: u32=0
+	var size: u32=0
+	let n=code.len/4
+	for i in 0..<n:
+		let at=i*4
+		let op=code[at+1]
+		if op>60: return false
+		if code[at]<next: continue
+		let arg=code[at+2]
+		let aux=code[at+3]
+		if op==46:
+			if size%2!=0 or size/2!=arg: return false
+			for j in 0..<arg:
+				if stack[j*2]!=0: return true
+			return false
+		if op==29 or op==48 or op==49:
+			next=arg
+			continue
+		if op==31 or op==39 or op==5 or op==32 or op==12 or op==20 or op==27: continue
+		if op==30 or op==36 or op==37:
+			if size!=0: size-=1
+			continue
+		if op==40 or op==41 or op==35 or op==34 or op==42 or op==54 or op==55: return false
+		var pop: u32=0
+		if op==33 or op==13: pop=aux
+		else if op==14: pop=arg
+		else if op>=15 and op<=28: pop=2
+		if size<pop: return false
+		size-=pop
+		stack[size]=0
+		if op==2:
+			if arg>aux or aux>text.len: return false
+			if aux-arg==13 and text.eq_at(arg,b"exact-gesture"): stack[size]=1
+		size+=1
+	return false
+
+@export_abi
+pub fn cp_presentation_scale_origin(kind,id: u32, direct,gesture: bool, bindings: Slice[u32]) -> bool:
+	if kind!=1 or id!=117 or not direct or gesture: return false
+	for i in 0..<bindings.len:
+		if (bindings[i]>>16)!=1: continue
+		let style=bindings[i]&65535
+		if style==60 or style==179 or style==158 or style==62 or style==157 or style==143: return false
+	return true

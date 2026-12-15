@@ -13,6 +13,17 @@ fn ms_t_key_name(tag, variant, col: u32, edit dst: Slice[u8], edit n: u32) -> bo
 
 fn ms_t_write(e: Slice[u32], w: Slice[u8], protocol: bool, predicates: u32, edit err: Slice[u32], edit dst: Slice[u8], edit n: u32) -> i32:
 	facets no_gc, fuel
+	let status=ms_t_walk(e:, w:, protocol:, predicates:, diagnose: false, edit err:, edit dst:, edit n:)
+	if status<=0: return status
+	// The writer visits fields in the output schema's order. Serde
+	// reads TOML maps in key order before checking required fields.
+	// Only failed writes need a second walk to select the diagnostic.
+	n=0
+	err[4]=0
+	return ms_t_walk(e:, w:, protocol:, predicates:, diagnose: true, edit err:, edit dst:, edit n:)
+
+fn ms_t_walk(e: Slice[u32], w: Slice[u8], protocol: bool, predicates: u32, diagnose: bool, edit err: Slice[u32], edit dst: Slice[u8], edit n: u32) -> i32:
+	facets no_gc, fuel
 	var nodes: FixedArray[u32,512]=fixed_new()
 	var tags: FixedArray[u32,512]=fixed_new()
 	var variants: FixedArray[u32,512]=fixed_new()
@@ -33,6 +44,9 @@ fn ms_t_write(e: Slice[u32], w: Slice[u8], protocol: bool, predicates: u32, edit
 		let list=tag>=128
 		if enter:
 			enter=false
+			if err[4]!=0 and kind>=16:
+				err[1]=7
+				return 13
 			if list:
 				if kind!=5 and kind!=6: return 13
 				if not ms_put(edit dst:, edit n:, v: b"["): return -1
@@ -66,6 +80,7 @@ fn ms_t_write(e: Slice[u32], w: Slice[u8], protocol: bool, predicates: u32, edit
 						err[3]=0
 						return 11
 					variants[depth]=v
+					if err[4]==0: err[4]=p
 		let index=next[depth]
 		var child: u32=0
 		var typ: u32=0
@@ -78,6 +93,31 @@ fn ms_t_write(e: Slice[u32], w: Slice[u8], protocol: bool, predicates: u32, edit
 				typ=tag-128
 			else:
 				if not ms_put(edit dst:, edit n:, v: b"]"): return -1
+		else if diagnose and kind!=5:
+			// Select the next present key, skipping unknown fields. The
+			// first absent required key is reported in declaration order.
+			let variant=variants[depth]
+			var missing=MS_NONE
+			var col: u32=0
+			while true:
+				let rule=ms_t_rule(tag:, v: variant, col:)
+				if rule==0: break
+				var len: u32=0
+				if not ms_t_key_name(tag:, variant:, col:, edit dst: key.as_mut_slice(), edit n: len): return -2
+				let name=key.as_slice().take(len)
+				let item=base_toml_get(events: e, text: w, parent: p, key: name)
+				if item==0:
+					if missing==MS_NONE and rule<256: missing=col
+				else if index==0 or base_compare(a: name, b: w.tail(e[index+2]).take(e[index+4]))>0:
+					if child==0 or base_compare(a: name, b: w.tail(e[child+2]).take(e[child+4]))<0:
+						child=item
+						typ=rule&255
+				col+=1
+			if child==0 and missing!=MS_NONE:
+				err[2]=variant
+				err[3]=missing
+				return 11
+			next[depth]=child
 		else:
 			let variant=variants[depth]
 			var rule=ms_t_rule(tag:, v: variant, col: index)
@@ -119,6 +159,7 @@ fn ms_t_write(e: Slice[u32], w: Slice[u8], protocol: bool, predicates: u32, edit
 					continue
 				typ=rule&255
 		if child==0:
+			if p==err[4]: err[4]=0
 			if depth==0: return 0
 			depth-=1
 			continue
@@ -238,7 +279,7 @@ fn ms_t_message(s: Slice[u8], e: Slice[u32], w: Slice[u8], code: i32, err: Slice
 		if e[p]>=15: return ms_put(edit dst:, edit n:, v: b"integer")
 		return ms_word(words: b"integer float boolean datetime datetime datetime datetime string", index: e[p]-7, edit dst:, edit n:)
 	if code==14: return ms_put(edit dst:, edit n:, v: b"recursion limit exceeded")
-	if e[p]==15 and err[1]==4:
+	if (e[p]==15 and err[1]==4) or (err[1]==2 and (e[p]==7 or e[p]==15)):
 		if not ms_put(edit dst:, edit n:, v: b"invalid value: "): return false
 	else:
 		if not ms_put(edit dst:, edit n:, v: b"invalid type: "): return false
@@ -308,8 +349,7 @@ fn ms_t_header(s: Slice[u8], protocol: bool, at, width: u32, edit dst: Slice[u8]
 	if not ms_put(edit dst:, edit n:, v: b" |\n"): return false
 	if not ms_dec(edit dst:, edit n:, value: as_u64(line)): return false
 	if not ms_put(edit dst:, edit n:, v: b" | "): return false
-	var end=ms_char(s:, i: start, c: 10)
-	if end>start and s[end-1]==13: end-=1
+	let end=ms_char(s:, i: start, c: 10)
 	if not ms_put(edit dst:, edit n:, v: s.tail(start).take(end-start)): return false
 	if not ms_put(edit dst:, edit n:, v: b"\n"): return false
 	for i in 0..<digits:
@@ -317,10 +357,13 @@ fn ms_t_header(s: Slice[u8], protocol: bool, at, width: u32, edit dst: Slice[u8]
 	if not ms_put(edit dst:, edit n:, v: b" | "): return false
 	for i in 0..<column:
 		if not ms_put(edit dst:, edit n:, v: b" "): return false
+	// Rust clamps a byte span to the line's byte length minus
+	// its character column. An empty span still gets one caret.
+	var available: u32=0
+	if column<end-start: available=end-start-column
 	var count: u32=0
-	while count<width and at+count<end:
-		if s[at+count]<128 or s[at+count]>=192:
-			if not ms_put(edit dst:, edit n:, v: b"^"): return false
+	while count<width and count<available:
+		if not ms_put(edit dst:, edit n:, v: b"^"): return false
 		count+=1
 	if count==0:
 		if not ms_put(edit dst:, edit n:, v: b"^"): return false
@@ -333,7 +376,7 @@ fn ms_toml(s: Slice[u8], protocol: bool, edit work: Slice[u8], edit tape: Slice[
 	if result==bt_full: return -1
 	var at: u32=0
 	var width: u32=1
-	var err: FixedArray[u32,4]=fixed_new()
+	var err: FixedArray[u32,5]=fixed_new()
 	var n: u32=0
 	var code: i32=0
 	if result<0:
@@ -367,11 +410,9 @@ fn ms_toml(s: Slice[u8], protocol: bool, edit work: Slice[u8], edit tape: Slice[
 		if code<0: return as_i64(code)
 		if direct and err[0]!=0:
 			var span=err[0]
-			// A tagged term buffers the variant payload. Its payload
-			// diagnostics point at the term, while the tag keeps its span.
-			if protocol and code==13 and err[1]<6:
-				let parent=tape[span+1]
-				if parent!=0 and tape[parent+1]!=predicates: span=parent
+			// Serde buffers the entire outer tagged value, including
+			// nested lists. Wide integers fail during buffering itself.
+			if err[4]!=0 and err[1]!=7: span=err[4]
 			at=tape[span+5]
 			width=tape[span+6]-at
 			if code==50:

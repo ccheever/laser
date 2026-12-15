@@ -29,18 +29,18 @@ The standard dependency names and IDs come from unchanged vendor snapshots.
   test_ce_ for tests. Group-private helpers include the group name.
   Methods live with the Rust file that implements them. For example
   ce_inset_rgba(rgba, shadowed) returns a u32. Use the README names.
-* Each native consumer can import a pub record from a sibling types.lsrk
-  in scratch. Keep that file declaration-only. The 378c10b8 compiler
-  shares all 68 integer layouts. The two independent consumers in
-  oracle/records.py construct and read all 323 fields. Use ordinary
-  native imports for development tests and native builds without a
-  target flag. Keep the source names and layouts unchanged. It still restricts imported functions
-  to scalar and slice parameters and scalar results. Pass a borrowed
-  row as fields, a batch as parallel slices, or a retained object as
-  a checked handle. Use the named field order when encoding rows.
-* The explicit native64 and wasm32 target flags require one source.
-  Also join for record arguments and results, arena loans and private
-  helpers used inside one owner. Write only generated copies in scratch.
+* With 2f0700f0 import records directly for native64 and wasm32. In
+  scratch place one unchanged types.lsrk beside the consumers. Use
+  `from "types.lsrk" import CeStackInput` in each file that needs that
+  name and import the provider's public functions by name. Keep the
+  declarations and field order unchanged. The two independent consumers
+  in oracle/records.py pass and return all 68 records and check all 323
+  fields. Use `laser test app.lsrk` and `laser build app.lsrk --lean
+  --release --target=wasm32 -o app.wasm` or the explicit native64 target.
+  The public Rust ABI still uses scalar values, slices and checked handles.
+* Use a scratch join for private helpers and vendored internals shared
+  by several groups. The lead also produces a single archive for the
+  adapter. Whole record arguments and results alone require no join.
   Order is vendored prerequisites once each, types.lsrk once, then the
   transitive groups in TSV order, then the owner and test entry. Drop
   redundant sibling import lines in that scratch join. External record

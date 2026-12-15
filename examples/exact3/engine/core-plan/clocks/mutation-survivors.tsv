@@ -1,0 +1,6 @@
+file	line	change	reason
+timers.lsrk	133	false to true	The first eligible deadline is finite and always replaces the positive infinity sentinel. Its wait class overwrites low before the first tie.
+format.lsrk	139	< to <=	The zero case returns now before the sign test.
+timers.lsrk	36	> to >=	When the previous beat equals t the second loop advances past equality again. The k greater than one guard stays unchanged.
+live_time.lsrk	67	true to false	The copy helper has no fallible operation. Both callers discard its boolean and the mutation copies the same data.
+live_time.lsrk	199	m>256 to false	At most 22 bytes per duration times eleven plus ten separators gives 252. The relative list and date strings are shorter. No model exceeds the buffer.

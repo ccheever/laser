@@ -1,0 +1,161 @@
+@export_abi
+pub fn test_gd_hex16() -> bool:
+	var b: FixedArray[u8, 16]=fixed_new()
+	if gd_hex16(edit dst: b.as_mut_slice(), n: 0)!=16: return false
+	if not b.eq_at(0,b"0000000000000000"): return false
+	if gd_hex16(edit dst: b.as_mut_slice(), n: 0x0123456789abcdef)!=16: return false
+	return b.eq_at(0,b"0123456789abcdef")
+
+fn gd_replaced_ok(src, pat, to, want: Slice[u8], n: u64) -> bool:
+	var b: FixedArray[u8, 256]=fixed_new()
+	let size=gd_replacen(edit dst: b.as_mut_slice(), src:, pat:, to:, count: n)
+	return size==want.len and gd_match(src: b.as_slice(), pat: want, at: 0)
+
+@export_abi
+pub fn test_gd_search() -> bool:
+	if gd_find(src: b"", pat: b"a")!=4294967295: return false
+	if not gd_replaced_ok(src: b"", pat: b"a", to: b"b", want: b"", n: 0): return false
+	if not gd_replaced_ok(src: b"", pat: b"a", to: b"b", want: b"", n: 1): return false
+	if not gd_replaced_ok(src: b"", pat: b"a", to: b"b", want: b"", n: 2): return false
+	if not gd_replaced_ok(src: b"", pat: b"a", to: b"b", want: b"", n: 3): return false
+	if not gd_replaced_ok(src: b"", pat: b"a", to: b"b", want: b"", n: 9): return false
+	if not gd_replaced_ok(src: b"", pat: b"a", to: b"b", want: b"", n: 18446744073709551615): return false
+	if gd_find(src: b"a", pat: b"a")!=0: return false
+	if not gd_replaced_ok(src: b"a", pat: b"a", to: b"", want: b"a", n: 0): return false
+	if not gd_replaced_ok(src: b"a", pat: b"a", to: b"", want: b"", n: 1): return false
+	if not gd_replaced_ok(src: b"a", pat: b"a", to: b"", want: b"", n: 2): return false
+	if not gd_replaced_ok(src: b"a", pat: b"a", to: b"", want: b"", n: 3): return false
+	if not gd_replaced_ok(src: b"a", pat: b"a", to: b"", want: b"", n: 9): return false
+	if not gd_replaced_ok(src: b"a", pat: b"a", to: b"", want: b"", n: 18446744073709551615): return false
+	if gd_find(src: b"abc", pat: b"abcd")!=4294967295: return false
+	if not gd_replaced_ok(src: b"abc", pat: b"abcd", to: b"x", want: b"abc", n: 0): return false
+	if not gd_replaced_ok(src: b"abc", pat: b"abcd", to: b"x", want: b"abc", n: 1): return false
+	if not gd_replaced_ok(src: b"abc", pat: b"abcd", to: b"x", want: b"abc", n: 2): return false
+	if not gd_replaced_ok(src: b"abc", pat: b"abcd", to: b"x", want: b"abc", n: 3): return false
+	if not gd_replaced_ok(src: b"abc", pat: b"abcd", to: b"x", want: b"abc", n: 9): return false
+	if not gd_replaced_ok(src: b"abc", pat: b"abcd", to: b"x", want: b"abc", n: 18446744073709551615): return false
+	if gd_find(src: b"aaaa", pat: b"aa")!=0: return false
+	if not gd_replaced_ok(src: b"aaaa", pat: b"aa", to: b"b", want: b"aaaa", n: 0): return false
+	if not gd_replaced_ok(src: b"aaaa", pat: b"aa", to: b"b", want: b"baa", n: 1): return false
+	if not gd_replaced_ok(src: b"aaaa", pat: b"aa", to: b"b", want: b"bb", n: 2): return false
+	if not gd_replaced_ok(src: b"aaaa", pat: b"aa", to: b"b", want: b"bb", n: 3): return false
+	if not gd_replaced_ok(src: b"aaaa", pat: b"aa", to: b"b", want: b"bb", n: 9): return false
+	if not gd_replaced_ok(src: b"aaaa", pat: b"aa", to: b"b", want: b"bb", n: 18446744073709551615): return false
+	if gd_find(src: b"aaa", pat: b"aa")!=0: return false
+	if not gd_replaced_ok(src: b"aaa", pat: b"aa", to: b"aa", want: b"aaa", n: 0): return false
+	if not gd_replaced_ok(src: b"aaa", pat: b"aa", to: b"aa", want: b"aaa", n: 1): return false
+	if not gd_replaced_ok(src: b"aaa", pat: b"aa", to: b"aa", want: b"aaa", n: 2): return false
+	if not gd_replaced_ok(src: b"aaa", pat: b"aa", to: b"aa", want: b"aaa", n: 3): return false
+	if not gd_replaced_ok(src: b"aaa", pat: b"aa", to: b"aa", want: b"aaa", n: 9): return false
+	if not gd_replaced_ok(src: b"aaa", pat: b"aa", to: b"aa", want: b"aaa", n: 18446744073709551615): return false
+	if gd_find(src: b"SHAPE_VERTEX x SHAPE_VERTEX", pat: b"SHAPE_VERTEX")!=0: return false
+	if not gd_replaced_ok(src: b"SHAPE_VERTEX x SHAPE_VERTEX", pat: b"SHAPE_VERTEX", to: b"else { }", want: b"SHAPE_VERTEX x SHAPE_VERTEX", n: 0): return false
+	if not gd_replaced_ok(src: b"SHAPE_VERTEX x SHAPE_VERTEX", pat: b"SHAPE_VERTEX", to: b"else { }", want: b"else { } x SHAPE_VERTEX", n: 1): return false
+	if not gd_replaced_ok(src: b"SHAPE_VERTEX x SHAPE_VERTEX", pat: b"SHAPE_VERTEX", to: b"else { }", want: b"else { } x else { }", n: 2): return false
+	if not gd_replaced_ok(src: b"SHAPE_VERTEX x SHAPE_VERTEX", pat: b"SHAPE_VERTEX", to: b"else { }", want: b"else { } x else { }", n: 3): return false
+	if not gd_replaced_ok(src: b"SHAPE_VERTEX x SHAPE_VERTEX", pat: b"SHAPE_VERTEX", to: b"else { }", want: b"else { } x else { }", n: 9): return false
+	if not gd_replaced_ok(src: b"SHAPE_VERTEX x SHAPE_VERTEX", pat: b"SHAPE_VERTEX", to: b"else { }", want: b"else { } x else { }", n: 18446744073709551615): return false
+	if gd_find(src: b"\xc3\xa9 en \xc3\xa9t\xc3\xa9", pat: b"\xc3\xa9")!=0: return false
+	if not gd_replaced_ok(src: b"\xc3\xa9 en \xc3\xa9t\xc3\xa9", pat: b"\xc3\xa9", to: b"e", want: b"\xc3\xa9 en \xc3\xa9t\xc3\xa9", n: 0): return false
+	if not gd_replaced_ok(src: b"\xc3\xa9 en \xc3\xa9t\xc3\xa9", pat: b"\xc3\xa9", to: b"e", want: b"e en \xc3\xa9t\xc3\xa9", n: 1): return false
+	if not gd_replaced_ok(src: b"\xc3\xa9 en \xc3\xa9t\xc3\xa9", pat: b"\xc3\xa9", to: b"e", want: b"e en et\xc3\xa9", n: 2): return false
+	if not gd_replaced_ok(src: b"\xc3\xa9 en \xc3\xa9t\xc3\xa9", pat: b"\xc3\xa9", to: b"e", want: b"e en ete", n: 3): return false
+	if not gd_replaced_ok(src: b"\xc3\xa9 en \xc3\xa9t\xc3\xa9", pat: b"\xc3\xa9", to: b"e", want: b"e en ete", n: 9): return false
+	if not gd_replaced_ok(src: b"\xc3\xa9 en \xc3\xa9t\xc3\xa9", pat: b"\xc3\xa9", to: b"e", want: b"e en ete", n: 18446744073709551615): return false
+	if gd_find(src: b"ab\xf0\x9f\x98\x80ab\xf0\x9f\x98\x80", pat: b"\xf0\x9f\x98\x80")!=2: return false
+	if not gd_replaced_ok(src: b"ab\xf0\x9f\x98\x80ab\xf0\x9f\x98\x80", pat: b"\xf0\x9f\x98\x80", to: b"-", want: b"ab\xf0\x9f\x98\x80ab\xf0\x9f\x98\x80", n: 0): return false
+	if not gd_replaced_ok(src: b"ab\xf0\x9f\x98\x80ab\xf0\x9f\x98\x80", pat: b"\xf0\x9f\x98\x80", to: b"-", want: b"ab-ab\xf0\x9f\x98\x80", n: 1): return false
+	if not gd_replaced_ok(src: b"ab\xf0\x9f\x98\x80ab\xf0\x9f\x98\x80", pat: b"\xf0\x9f\x98\x80", to: b"-", want: b"ab-ab-", n: 2): return false
+	if not gd_replaced_ok(src: b"ab\xf0\x9f\x98\x80ab\xf0\x9f\x98\x80", pat: b"\xf0\x9f\x98\x80", to: b"-", want: b"ab-ab-", n: 3): return false
+	if not gd_replaced_ok(src: b"ab\xf0\x9f\x98\x80ab\xf0\x9f\x98\x80", pat: b"\xf0\x9f\x98\x80", to: b"-", want: b"ab-ab-", n: 9): return false
+	if not gd_replaced_ok(src: b"ab\xf0\x9f\x98\x80ab\xf0\x9f\x98\x80", pat: b"\xf0\x9f\x98\x80", to: b"-", want: b"ab-ab-", n: 18446744073709551615): return false
+	if gd_find(src: b"if (kind <= 1u) { if (kind <= 1u", pat: b"if (kind <= 1u")!=0: return false
+	if not gd_replaced_ok(src: b"if (kind <= 1u) { if (kind <= 1u", pat: b"if (kind <= 1u", to: b"if (k", want: b"if (kind <= 1u) { if (kind <= 1u", n: 0): return false
+	if not gd_replaced_ok(src: b"if (kind <= 1u) { if (kind <= 1u", pat: b"if (kind <= 1u", to: b"if (k", want: b"if (k) { if (kind <= 1u", n: 1): return false
+	if not gd_replaced_ok(src: b"if (kind <= 1u) { if (kind <= 1u", pat: b"if (kind <= 1u", to: b"if (k", want: b"if (k) { if (k", n: 2): return false
+	if not gd_replaced_ok(src: b"if (kind <= 1u) { if (kind <= 1u", pat: b"if (kind <= 1u", to: b"if (k", want: b"if (k) { if (k", n: 3): return false
+	if not gd_replaced_ok(src: b"if (kind <= 1u) { if (kind <= 1u", pat: b"if (kind <= 1u", to: b"if (k", want: b"if (k) { if (k", n: 9): return false
+	if not gd_replaced_ok(src: b"if (kind <= 1u) { if (kind <= 1u", pat: b"if (kind <= 1u", to: b"if (k", want: b"if (k) { if (k", n: 18446744073709551615): return false
+	if gd_find(src: b"no match here", pat: b"absent")!=4294967295: return false
+	if not gd_replaced_ok(src: b"no match here", pat: b"absent", to: b"x", want: b"no match here", n: 0): return false
+	if not gd_replaced_ok(src: b"no match here", pat: b"absent", to: b"x", want: b"no match here", n: 1): return false
+	if not gd_replaced_ok(src: b"no match here", pat: b"absent", to: b"x", want: b"no match here", n: 2): return false
+	if not gd_replaced_ok(src: b"no match here", pat: b"absent", to: b"x", want: b"no match here", n: 3): return false
+	if not gd_replaced_ok(src: b"no match here", pat: b"absent", to: b"x", want: b"no match here", n: 9): return false
+	if not gd_replaced_ok(src: b"no match here", pat: b"absent", to: b"x", want: b"no match here", n: 18446744073709551615): return false
+	if gd_find(src: b"end", pat: b"nd")!=1: return false
+	if not gd_replaced_ok(src: b"end", pat: b"nd", to: b"nd and more nd", want: b"end", n: 0): return false
+	if not gd_replaced_ok(src: b"end", pat: b"nd", to: b"nd and more nd", want: b"end and more nd", n: 1): return false
+	if not gd_replaced_ok(src: b"end", pat: b"nd", to: b"nd and more nd", want: b"end and more nd", n: 2): return false
+	if not gd_replaced_ok(src: b"end", pat: b"nd", to: b"nd and more nd", want: b"end and more nd", n: 3): return false
+	if not gd_replaced_ok(src: b"end", pat: b"nd", to: b"nd and more nd", want: b"end and more nd", n: 9): return false
+	if not gd_replaced_ok(src: b"end", pat: b"nd", to: b"nd and more nd", want: b"end and more nd", n: 18446744073709551615): return false
+	if gd_find(src: b">,\x0a}\x0a>,\x0a}", pat: b">,\x0a}")!=0: return false
+	if not gd_replaced_ok(src: b">,\x0a}\x0a>,\x0a}", pat: b">,\x0a}", to: b">,\x0a    time: vec4u,\x0a}", want: b">,\x0a}\x0a>,\x0a}", n: 0): return false
+	if not gd_replaced_ok(src: b">,\x0a}\x0a>,\x0a}", pat: b">,\x0a}", to: b">,\x0a    time: vec4u,\x0a}", want: b">,\x0a    time: vec4u,\x0a}\x0a>,\x0a}", n: 1): return false
+	if not gd_replaced_ok(src: b">,\x0a}\x0a>,\x0a}", pat: b">,\x0a}", to: b">,\x0a    time: vec4u,\x0a}", want: b">,\x0a    time: vec4u,\x0a}\x0a>,\x0a    time: vec4u,\x0a}", n: 2): return false
+	if not gd_replaced_ok(src: b">,\x0a}\x0a>,\x0a}", pat: b">,\x0a}", to: b">,\x0a    time: vec4u,\x0a}", want: b">,\x0a    time: vec4u,\x0a}\x0a>,\x0a    time: vec4u,\x0a}", n: 3): return false
+	if not gd_replaced_ok(src: b">,\x0a}\x0a>,\x0a}", pat: b">,\x0a}", to: b">,\x0a    time: vec4u,\x0a}", want: b">,\x0a    time: vec4u,\x0a}\x0a>,\x0a    time: vec4u,\x0a}", n: 9): return false
+	if not gd_replaced_ok(src: b">,\x0a}\x0a>,\x0a}", pat: b">,\x0a}", to: b">,\x0a    time: vec4u,\x0a}", want: b">,\x0a    time: vec4u,\x0a}\x0a>,\x0a    time: vec4u,\x0a}", n: 18446744073709551615): return false
+	if gd_find(src: b"", pat: b"")!=0: return false
+	if not gd_replaced_ok(src: b"", pat: b"", to: b"x", want: b"", n: 0): return false
+	if not gd_replaced_ok(src: b"", pat: b"", to: b"x", want: b"x", n: 1): return false
+	if not gd_replaced_ok(src: b"", pat: b"", to: b"x", want: b"x", n: 2): return false
+	if not gd_replaced_ok(src: b"", pat: b"", to: b"x", want: b"x", n: 3): return false
+	if not gd_replaced_ok(src: b"", pat: b"", to: b"x", want: b"x", n: 9): return false
+	if not gd_replaced_ok(src: b"", pat: b"", to: b"x", want: b"x", n: 18446744073709551615): return false
+	if gd_find(src: b"ab", pat: b"")!=0: return false
+	if not gd_replaced_ok(src: b"ab", pat: b"", to: b"-", want: b"ab", n: 0): return false
+	if not gd_replaced_ok(src: b"ab", pat: b"", to: b"-", want: b"-ab", n: 1): return false
+	if not gd_replaced_ok(src: b"ab", pat: b"", to: b"-", want: b"-a-b", n: 2): return false
+	if not gd_replaced_ok(src: b"ab", pat: b"", to: b"-", want: b"-a-b-", n: 3): return false
+	if not gd_replaced_ok(src: b"ab", pat: b"", to: b"-", want: b"-a-b-", n: 9): return false
+	if not gd_replaced_ok(src: b"ab", pat: b"", to: b"-", want: b"-a-b-", n: 18446744073709551615): return false
+	if gd_find(src: b"\xc3\xa9 en \xc3\xa9t\xc3\xa9", pat: b"")!=0: return false
+	if not gd_replaced_ok(src: b"\xc3\xa9 en \xc3\xa9t\xc3\xa9", pat: b"", to: b"|", want: b"\xc3\xa9 en \xc3\xa9t\xc3\xa9", n: 0): return false
+	if not gd_replaced_ok(src: b"\xc3\xa9 en \xc3\xa9t\xc3\xa9", pat: b"", to: b"|", want: b"|\xc3\xa9 en \xc3\xa9t\xc3\xa9", n: 1): return false
+	if not gd_replaced_ok(src: b"\xc3\xa9 en \xc3\xa9t\xc3\xa9", pat: b"", to: b"|", want: b"|\xc3\xa9| en \xc3\xa9t\xc3\xa9", n: 2): return false
+	if not gd_replaced_ok(src: b"\xc3\xa9 en \xc3\xa9t\xc3\xa9", pat: b"", to: b"|", want: b"|\xc3\xa9| |en \xc3\xa9t\xc3\xa9", n: 3): return false
+	if not gd_replaced_ok(src: b"\xc3\xa9 en \xc3\xa9t\xc3\xa9", pat: b"", to: b"|", want: b"|\xc3\xa9| |e|n| |\xc3\xa9|t|\xc3\xa9|", n: 9): return false
+	if not gd_replaced_ok(src: b"\xc3\xa9 en \xc3\xa9t\xc3\xa9", pat: b"", to: b"|", want: b"|\xc3\xa9| |e|n| |\xc3\xa9|t|\xc3\xa9|", n: 18446744073709551615): return false
+	if gd_find(src: b"ab\xf0\x9f\x98\x80", pat: b"")!=0: return false
+	if not gd_replaced_ok(src: b"ab\xf0\x9f\x98\x80", pat: b"", to: b"", want: b"ab\xf0\x9f\x98\x80", n: 0): return false
+	if not gd_replaced_ok(src: b"ab\xf0\x9f\x98\x80", pat: b"", to: b"", want: b"ab\xf0\x9f\x98\x80", n: 1): return false
+	if not gd_replaced_ok(src: b"ab\xf0\x9f\x98\x80", pat: b"", to: b"", want: b"ab\xf0\x9f\x98\x80", n: 2): return false
+	if not gd_replaced_ok(src: b"ab\xf0\x9f\x98\x80", pat: b"", to: b"", want: b"ab\xf0\x9f\x98\x80", n: 3): return false
+	if not gd_replaced_ok(src: b"ab\xf0\x9f\x98\x80", pat: b"", to: b"", want: b"ab\xf0\x9f\x98\x80", n: 9): return false
+	if not gd_replaced_ok(src: b"ab\xf0\x9f\x98\x80", pat: b"", to: b"", want: b"ab\xf0\x9f\x98\x80", n: 18446744073709551615): return false
+	if gd_find(src: b"\xf0\x9f\x98\x80", pat: b"")!=0: return false
+	if not gd_replaced_ok(src: b"\xf0\x9f\x98\x80", pat: b"", to: b"\xf0\x9f\x98\x80", want: b"\xf0\x9f\x98\x80", n: 0): return false
+	if not gd_replaced_ok(src: b"\xf0\x9f\x98\x80", pat: b"", to: b"\xf0\x9f\x98\x80", want: b"\xf0\x9f\x98\x80\xf0\x9f\x98\x80", n: 1): return false
+	if not gd_replaced_ok(src: b"\xf0\x9f\x98\x80", pat: b"", to: b"\xf0\x9f\x98\x80", want: b"\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80", n: 2): return false
+	if not gd_replaced_ok(src: b"\xf0\x9f\x98\x80", pat: b"", to: b"\xf0\x9f\x98\x80", want: b"\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80", n: 3): return false
+	if not gd_replaced_ok(src: b"\xf0\x9f\x98\x80", pat: b"", to: b"\xf0\x9f\x98\x80", want: b"\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80", n: 9): return false
+	if not gd_replaced_ok(src: b"\xf0\x9f\x98\x80", pat: b"", to: b"\xf0\x9f\x98\x80", want: b"\xf0\x9f\x98\x80\xf0\x9f\x98\x80\xf0\x9f\x98\x80", n: 18446744073709551615): return false
+	return true
+
+@export_abi
+pub fn test_gd_numbers() -> bool:
+	var a: FixedArray[u8, 20]=fixed_new()
+	var b: FixedArray[u8, 20]=fixed_new()
+	if gd_decimal(edit dst: a.as_mut_slice(), n: 18446744073709551615)!=20: return false
+	let minbits: u64=0x8000000000000000
+	if gd_signed(edit dst: b.as_mut_slice(), n: as_i64(minbits))!=20: return false
+	return a.eq_at(0,b"18446744073709551615") and b.eq_at(0,b"-9223372036854775808")
+
+@export_abi
+pub fn test_gd_text() -> bool:
+	var b: FixedArray[u8, 24]=fixed_new()
+	let n=gd_text(edit dst: b.as_mut_slice(), at: 0, part: b"post_")
+	let m=gd_text(edit dst: b.as_mut_slice(), at: n, part: b"12")
+	let k=gd_text(edit dst: b.as_mut_slice(), at: m, part: b"_effect")
+	return k==14 and b.eq_at(0,b"post_12_effect")
+
+@export_abi
+pub fn test_gd_byte_windows() -> bool:
+	let needle=b"ab"
+	if not gd_match(src: b"cab", pat: needle, at: 1): return false
+	if gd_match(src: b"caa", pat: needle, at: 1): return false
+	if gd_match(src: b"ca", pat: needle, at: 1): return false
+	if gd_match(src: b"ca", pat: b"", at: 3): return false
+	return not gd_replaced_ok(src: b"cat", pat: b"a", to: b"u", want: b"cot", n: 1)
