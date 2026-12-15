@@ -15,12 +15,13 @@ def check_faults(root, name):
                       'classes': ('classes', 3), 'expansion': ('expansion', 3),
                       'cli_plan': ('cli_plan', 2), 'cli_rows': ('cli_rows', 3), 'cli_params': ('cli_params', 2),
                       'cli_app': ('cli_app', 2), 'views': ('view', 3), 'locals': ('locals', 3),
-                      'messages': ('messages', 1), 'font_store': ('font_store', 7)}[name]
+                      'messages': ('messages', 1), 'font_store': ('font_store', 7), 'filters': ('filters', 2)}[name]
     with tempfile.TemporaryDirectory(dir=root) as folder:
         work=Path(folder)
         for part in ('occurrences', 'typed', 'expressions', 'types', 'functions', 'table', 'bindings', 'theme', 'forma_types',
                      'design', 'params', 'classes', 'expansion', 'lower_ops', 'cli_plan', 'rows_ops', 'cli_rows',
-                     'params_ops', 'cli_params', 'cli_app', 'fields', 'views', 'locals', 'messages', 'text', 'font_store'):
+                     'params_ops', 'cli_params', 'cli_app', 'fields', 'views', 'locals', 'messages', 'text', 'font_store',
+                     'filters', 'inherit_ops'):
             path=root/(part+'.lsrk')
             if path.exists():
                 shutil.copyfile(path,work/path.name)
@@ -57,8 +58,8 @@ def check_faults(root, name):
             changes=[('if not values.push(tuples.len):','if name==41 or not values.push(tuples.len):'),
                      ('or not values.push(tuples[i]):','or (name==42 and i==1) or not values.push(tuples[i]):'),
                      ('if not rows.push(row):','if name==43 or not rows.push(row):')]
-        elif service in ('bind','cli_plan','cli_params','cli_app'):
-            # The Plan append API takes an explicit cell limit.
+        elif service in ('bind','cli_plan','cli_params','cli_app','filters'):
+            # These operations take explicit output limits.
             changes=[]
         elif service=='occ':
             changes=[

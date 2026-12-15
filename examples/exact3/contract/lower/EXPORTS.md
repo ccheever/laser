@@ -463,3 +463,23 @@ namespace. The absent font.faces marks nondeclarations. Only pass
 declared rows to cl_font_store_face for type token checks. Styles
 0, 1 and 2 mean normal, italic and unknown. Each append rolls back
 on failure. See the [consumer](shared/font_store_test.lsrk).
+
+## Named classes and inherited attributes
+
+Stage [filters.lsrk](shared/filters.lsrk) beside classes.lsrk. Run
+stage_inherit from [oracle/shared.py](oracle/shared.py) to select the
+production inheritance operation and its dependencies as inherit_ops.
+Import ClClassSource and cl_classes_bind from classes. Use cl_filter_declare
+with raw attribute IDs, the design_rows projection (literal start,
+length, style start and count), dial triples, style bytes, five work
+words and disjoint kept and omitted scratch. Set capture to save
+omissions. On success bind the returned source to its one-based
+class name handle. Failures leave the shared arenas unchanged.
+
+Use cl_filter_class on a resolved handle for the named class arm.
+Pass a table of interned names indexed by attribute ID and the
+element's explicit name IDs. Return the ordered attribute IDs whose
+names are absent on the element. Use raw before binding and kept
+afterward. A missing class, invalid ID or short destination returns
+the absent count. Discard scratch on failure. Ternary choices still
+need the styles arm merge. See [the tests](shared/filters_test.lsrk).

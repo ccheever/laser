@@ -1412,3 +1412,26 @@ use cl_measures_find and cl_font_store_find to query that snapshot.
 For type_tokens.rs use cl_font_store_face on the declared member
 after resolving a written style or the first known style. Unknown
 style accepts either, and bold needs an upper weight of at least 600.
+
+## Named classes and inherited attributes
+
+Import cl_filter_declare and cl_filter_class from [shared/filters.lsrk](shared/filters.lsrk).
+The [staging recipe](EXPORTS.md#named-classes-and-inherited-attributes)
+uses design_rows/inherit.lsrk for the actual dial and style tests.
+
+### anatomy
+
+In slot read the raw named class by its bound handle. Pass explicit
+element names so overridden rows cannot supply the slot.
+
+### components
+
+For bundled_family keep the direct font-family short circuit. Otherwise
+query cl_filter_class for the named arm. Preserve the conservative
+answer on failed resolution.
+
+### design and design_rows
+
+Use cl_filter_declare when partitioning inherited attributes. For
+theme/scan and theme/rows use the pre-bind class list and append
+the explicit attrs after filtering. Preserve repeated kept IDs.

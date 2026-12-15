@@ -3,7 +3,7 @@ import hashlib
 import re
 import runpy
 import shutil
-from cli import check_cli, stage_cli
+from cli import check_cli, reachable, stage_cli
 from join import import_records, joined, library
 
 
@@ -27,8 +27,19 @@ def stage_expressions(src, work):
     (work/'expressions.lsrk').write_text(import_records(prefix+body))
 
 
+def stage_inherit(src, work):
+    """Reuse the design_rows partition and its exact kernel style predicates."""
+    folder=src/'design_rows'
+    text=library()+'\n'
+    text+=runpy.run_path(str(folder/'oracle/deps.py'))['deps']()+'\n'
+    for name in ('vendor/kernel/style/lengths/theme.lsrk','inherit.lsrk'):
+        text+=joined(folder/name).expandtabs(2)+'\n'
+    (work/'inherit_ops.lsrk').write_text(reachable(import_records(text),['cl_theme_inherit_partition']))
+
+
 def shared_checks(run, src, work, laser):
     stage_expressions(src,work)
+    stage_inherit(src,work)
     shutil.copyfile(src/'vendor/base/table.lsrk',work/'table.lsrk')
     shutil.copyfile(src/'vendor/base/text.lsrk',work/'text.lsrk')
     shutil.copyfile(src/'vendor/forma/types.lsrk',work/'forma_types.lsrk')
