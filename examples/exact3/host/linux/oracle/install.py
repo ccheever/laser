@@ -256,3 +256,38 @@ pub(crate) use mail::Mailbox;
                 }
             }
 ''')
+    section("paint.rs","    let (mut texts, mut stack)", "\n}",'''    let mut stack=vec![control];
+    let mut depth=1;
+    let mut bytes=Vec::new();
+    let mut cursor=0u64;
+    loop {
+        let next=crate::k::lx_label_next(&stack,depth).unwrap();
+        if next==0 { break }
+        let id=next as u32;
+        if let Some((_,text))=snapshot.row::<Text>(id) {
+            bytes.resize(cursor as u32 as usize+1+text.len(),0);
+            cursor=crate::k::lx_label_part(cursor,text.as_bytes(),&mut bytes).unwrap();
+            assert_ne!(cursor,u64::MAX);
+        }
+        let children=snapshot.item(id).map_or(&[][..],|item|&item.children[..]);
+        stack.resize(depth as usize+children.len(),0);
+        depth=crate::k::lx_label_push(&mut stack,depth,children).unwrap();
+        assert_ne!(depth,u32::MAX);
+    }
+    bytes.truncate(cursor as u32 as usize);
+    String::from_utf8(bytes).unwrap()''')
+    patch("paint.rs",[
+        ("    if actions&8!=0 {","    let mut order=Vec::new();\n    let mut below=from;\n    if actions&8!=0 {"),
+        ("let mut below = Inherited {","below = Inherited {"),
+        ("let mut order=vec![0;ranks.len()];","order.resize(ranks.len(),0);"),
+    ])
+    section("paint.rs","        for at in order {","\n}\n\nfn corners",'''    }
+    for pos in 0.. {
+        let action=crate::k::lx_walk(&order,pos,view.focus==Some(id)).unwrap();
+        match action>>32 {
+            0=>break,
+            1=>node(view,out,item.children[action as u32 as usize],below,in_dialog,native),
+            2=>out.frame.invert(rect,radii,from.clip),
+            _=>unreachable!(),
+        }
+    }''')

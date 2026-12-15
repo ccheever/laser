@@ -377,3 +377,22 @@ pub fn test_lx_turn() -> bool:
   if lx_turn(done: 6,idle: true,calls: false,mail: false,work: false,commands: true)!=7: return false
   if lx_turn(done: 4,idle: true,calls: false,mail: false,work: false,commands: false)!=8: return false
   return lx_turn(done: 8,idle: true,calls: false,mail: false,work: false,commands: false)==0
+
+pub fn test_lx_walk() -> bool:
+  facets fuel
+  var stack: FixedArray[u32,3]=fixed_new()
+  var kids: FixedArray[u32,2]=fixed_new()
+  kids[0]=7
+  if lx_label_next(stack: stack.as_slice(),depth: 0)!=0: return false
+  if lx_label_push(edit stack: stack.as_mut_slice(),depth: 3,children: kids.as_slice())!=0xffffffff: return false
+  if lx_label_push(edit stack: stack.as_mut_slice(),depth: 1,children: kids.as_slice())!=2: return false
+  if lx_label_next(stack: stack.as_slice(),depth: 2)!=4294967303: return false
+  if lx_label_next(stack: stack.as_slice(),depth: 1)!=4294967296: return false
+  if lx_walk(order: kids.as_slice(),pos: 0,focused: true)!=4294967303: return false
+  if lx_walk(order: kids.as_slice(),pos: 2,focused: true)!=8589934592: return false
+  if lx_walk(order: kids.as_slice(),pos: 2,focused: false)!=0: return false
+  var bytes: FixedArray[u8,3]=fixed_new()
+  let cursor=lx_label_part(cursor: 0,text: b"",edit dst: bytes.as_mut_slice())
+  if lx_label_part(cursor:,text: b"abc",edit dst: bytes.as_mut_slice())!=0xffffffffffffffff: return false
+  if lx_label_part(cursor:,text: b"ab",edit dst: bytes.as_mut_slice())!=4294967299: return false
+  return bytes.as_slice().eq_at(0,b" ab")

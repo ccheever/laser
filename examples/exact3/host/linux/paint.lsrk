@@ -102,3 +102,41 @@ pub fn lx_round_edge(bits: u32) -> i32:
 @export_abi
 pub fn lx_paint_offset(offset,port,content: f32) -> f32:
   return lx_scroll(wanted: offset,most: lx_maximum(port:,content:))
+
+// Native scene rows stay borrowed for one request. K keeps the DFS frontier
+// in a loan, including node zero. The extra bit distinguishes an empty stack.
+@export_abi
+pub fn lx_label_next(stack: Slice[u32],depth: u32) -> u64:
+  if depth==0 or depth>stack.len: return 0
+  return 4294967296|as_u64(stack[depth-1])
+
+@export_abi
+pub fn lx_label_push(edit stack: Slice[u32],depth: u32,children: Slice[u32]) -> u32:
+  if depth==0 or depth-1>stack.len: return 0xffffffff
+  if children.len>stack.len-(depth-1): return 0xffffffff
+  for i in 0..<children.len:
+    stack[depth-1+i]=children[children.len-1-i]
+  return depth-1+children.len
+
+// The has-text bit distinguishes an empty Text from a missing row.
+@export_abi
+pub fn lx_label_part(cursor: u64,text: Slice[u8],edit dst: Slice[u8]) -> u64:
+  facets fuel
+  var at=as_u32(cursor)
+  if at>dst.len or text.len>dst.len-at: return 0xffffffffffffffff
+  if base_validate(text)!=as_u64(text.len): return 0xffffffffffffffff
+  if (cursor>>32)!=0:
+    if text.len==dst.len-at: return 0xffffffffffffffff
+    dst[at]=32
+    at+=1
+  for i in 0..<text.len:
+    dst[at+i]=text[i]
+  return 4294967296|as_u64(at+text.len)
+
+// Schedule children in stable order, then finish a focused node on top.
+// Request 1 visits a child, request 2 inverts, zero ends the traversal.
+@export_abi
+pub fn lx_walk(order: Slice[u32],pos: u32,focused: bool) -> u64:
+  if pos<order.len: return 4294967296|as_u64(order[pos])
+  if focused and pos==order.len: return 8589934592
+  return 0

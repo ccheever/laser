@@ -3,6 +3,8 @@ import re
 
 # Select one existing oracle result (or private transition check) per fault.
 seeds = [
+    ("label_push","children[children.len-1-i]","children[i]","test_lx_walk"),
+    ("walk","focused and pos==","focused and pos!=","test_lx_walk"),
     ("turn","done<=3: return 4","done<3: return 4","test_lx_turn"),
     ("raster","hole.w>0 and hole.h>0","hole.w>0 or hole.h>0","test_lx_collapsed"),
     ("raster","hole.w>0","hole.w>=0","test_lx_collapsed"),
