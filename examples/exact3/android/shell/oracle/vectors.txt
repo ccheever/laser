@@ -1248,3 +1248,115 @@ pub fn test_ash_extents() -> bool:
 	rects[15]=0
 	if ash_insets(rects.as_slice())!=true: return false
 	return true
+pub fn test_ash_windows() -> bool:
+	var s: FixedArray[u64, 34]=fixed_new()
+	var h: FixedArray[u64, 7]=fixed_new()
+	if ash_full(edit s: s.as_mut_slice()): return false
+	if ash_entry(edit s: s.as_mut_slice(), staged: false)!=1: return false
+	if not ash_publish(edit s: s.as_mut_slice(), slot: 1, staged: false, wall: 100): return false
+	if ash_entry(edit s: s.as_mut_slice(), staged: false)!=2: return false
+	if not ash_publish(edit s: s.as_mut_slice(), slot: 2, staged: false, wall: 110): return false
+	if (ash_update(edit s: s.as_mut_slice(), id: 1, same: true)!=0)!=false: return false
+	if not ash_drain(edit s: s.as_mut_slice(), all: true, edit handoff: h.as_mut_slice()): return false
+	if h[0]!=2 or h[1]!=2 or h[2]!=1 or h[3]!=1: return false
+	if ash_complete(edit s: s.as_mut_slice(), id: 1)!=1: return false
+	if ash_update(edit s: s.as_mut_slice(), id: 2, same: true)!=1: return false
+	if ash_drain(edit s: s.as_mut_slice(), all: true, edit handoff: h.as_mut_slice())!=false: return false
+	if ash_update(edit s: s.as_mut_slice(), id: 2, same: false)!=2: return false
+	if ash_drain(edit s: s.as_mut_slice(), all: true, edit handoff: h.as_mut_slice())!=true: return false
+	if ash_update(edit s: s.as_mut_slice(), id: 2, same: true)!=1: return false
+	if ash_drain(edit s: s.as_mut_slice(), all: true, edit handoff: h.as_mut_slice())!=false: return false
+	if ash_entry(edit s: s.as_mut_slice(), staged: false)!=1 or s[0]!=3: return false
+	if not ash_publish(edit s: s.as_mut_slice(), slot: 1, staged: false, wall: 130): return false
+	if s[19]!=130 or s[15]!=2: return false
+	if ash_work(s.as_slice())!=5: return false
+	s[22]=1
+	s[26]=140
+	if ash_work(s.as_slice())!=7: return false
+	if not ash_drain(edit s: s.as_mut_slice(), all: true, edit handoff: h.as_mut_slice()): return false
+	return h[0]==0 and h[1]==0 and h[2]==1 and h[3]==1
+pub fn test_ash_deadlines() -> bool:
+	if ash_order(left: 17, a: 1, right: 17, b: 2)!=-1: return false
+	if ash_wait(local: true, registered: true, completed: false, expired: true, on_time: false, charged: false)!=4: return false
+	if ash_wait(local: true, registered: true, completed: false, expired: true, on_time: false, charged: true)!=5: return false
+	return ash_wait(local: true, registered: true, completed: true, expired: false, on_time: true, charged: true)==3
+pub fn test_ash_links() -> bool:
+	var links: FixedArray[u32, 131]=fixed_new()
+	if ash_append(edit links: links.as_mut_slice(), id: 0, slot: 0)!=0 or links[1]!=1: return false
+	if ash_previous(links: links.as_slice(), cell: 0)!=1: return false
+	if ash_previous(links: links.as_slice(), cell: 1)!=0: return false
+	if ash_append(edit links: links.as_mut_slice(), id: 31, slot: 0)!=0 or links[1]!=2: return false
+	if ash_previous(links: links.as_slice(), cell: 0)!=32: return false
+	if ash_previous(links: links.as_slice(), cell: 32)!=1: return false
+	if ash_previous(links: links.as_slice(), cell: 1)!=0: return false
+	if ash_append(edit links: links.as_mut_slice(), id: 0, slot: 1)!=1 or links[1]!=3: return false
+	if ash_previous(links: links.as_slice(), cell: 0)!=1: return false
+	if ash_previous(links: links.as_slice(), cell: 1)!=32: return false
+	if ash_previous(links: links.as_slice(), cell: 32)!=33: return false
+	if ash_previous(links: links.as_slice(), cell: 33)!=0: return false
+	if ash_append(edit links: links.as_mut_slice(), id: 31, slot: 1)!=1 or links[1]!=4: return false
+	if ash_previous(links: links.as_slice(), cell: 0)!=32: return false
+	if ash_previous(links: links.as_slice(), cell: 32)!=1: return false
+	if ash_previous(links: links.as_slice(), cell: 1)!=64: return false
+	if ash_previous(links: links.as_slice(), cell: 64)!=33: return false
+	if ash_previous(links: links.as_slice(), cell: 33)!=0: return false
+	if ash_append(edit links: links.as_mut_slice(), id: 0, slot: 2)!=2 or links[1]!=4: return false
+	if ash_previous(links: links.as_slice(), cell: 0)!=1: return false
+	if ash_previous(links: links.as_slice(), cell: 1)!=32: return false
+	if ash_previous(links: links.as_slice(), cell: 32)!=64: return false
+	if ash_previous(links: links.as_slice(), cell: 64)!=33: return false
+	if ash_previous(links: links.as_slice(), cell: 33)!=0: return false
+	if ash_append(edit links: links.as_mut_slice(), id: 4, slot: 0)!=0 or links[1]!=5: return false
+	if ash_previous(links: links.as_slice(), cell: 0)!=5: return false
+	if ash_previous(links: links.as_slice(), cell: 5)!=1: return false
+	if ash_previous(links: links.as_slice(), cell: 1)!=32: return false
+	if ash_previous(links: links.as_slice(), cell: 32)!=64: return false
+	if ash_previous(links: links.as_slice(), cell: 64)!=33: return false
+	if ash_previous(links: links.as_slice(), cell: 33)!=0: return false
+	if ash_append(edit links: links.as_mut_slice(), id: 31, slot: 3)!=3 or links[1]!=4: return false
+	if ash_previous(links: links.as_slice(), cell: 0)!=32: return false
+	if ash_previous(links: links.as_slice(), cell: 32)!=5: return false
+	if ash_previous(links: links.as_slice(), cell: 5)!=1: return false
+	if ash_previous(links: links.as_slice(), cell: 1)!=33: return false
+	if ash_previous(links: links.as_slice(), cell: 33)!=0: return false
+	if ash_append(edit links: links.as_mut_slice(), id: 4, slot: 1)!=1 or links[1]!=5: return false
+	if ash_previous(links: links.as_slice(), cell: 0)!=5: return false
+	if ash_previous(links: links.as_slice(), cell: 5)!=32: return false
+	if ash_previous(links: links.as_slice(), cell: 32)!=37: return false
+	if ash_previous(links: links.as_slice(), cell: 37)!=1: return false
+	if ash_previous(links: links.as_slice(), cell: 1)!=33: return false
+	if ash_previous(links: links.as_slice(), cell: 33)!=0: return false
+	if ash_append(edit links: links.as_mut_slice(), id: 0, slot: 3)!=3 or links[1]!=4: return false
+	if ash_previous(links: links.as_slice(), cell: 0)!=1: return false
+	if ash_previous(links: links.as_slice(), cell: 1)!=5: return false
+	if ash_previous(links: links.as_slice(), cell: 5)!=32: return false
+	if ash_previous(links: links.as_slice(), cell: 32)!=37: return false
+	if ash_previous(links: links.as_slice(), cell: 37)!=0: return false
+	if ash_append(edit links: links.as_mut_slice(), id: 4, slot: 3)!=3 or links[1]!=3: return false
+	if ash_previous(links: links.as_slice(), cell: 0)!=5: return false
+	if ash_previous(links: links.as_slice(), cell: 5)!=1: return false
+	if ash_previous(links: links.as_slice(), cell: 1)!=32: return false
+	if ash_previous(links: links.as_slice(), cell: 32)!=0: return false
+	if ash_append(edit links: links.as_mut_slice(), id: 31, slot: 2)!=2 or links[1]!=3: return false
+	if ash_previous(links: links.as_slice(), cell: 0)!=32: return false
+	if ash_previous(links: links.as_slice(), cell: 32)!=5: return false
+	if ash_previous(links: links.as_slice(), cell: 5)!=1: return false
+	if ash_previous(links: links.as_slice(), cell: 1)!=0: return false
+	if ash_append(edit links: links.as_mut_slice(), id: 0, slot: 2)!=2 or links[1]!=3: return false
+	if ash_previous(links: links.as_slice(), cell: 0)!=1: return false
+	if ash_previous(links: links.as_slice(), cell: 1)!=32: return false
+	if ash_previous(links: links.as_slice(), cell: 32)!=5: return false
+	if ash_previous(links: links.as_slice(), cell: 5)!=0: return false
+	if ash_fit(slot: 0, spare: 0)!=4: return false
+	if ash_fit(slot: 0, spare: 1)!=8: return false
+	if ash_fit(slot: 0, spare: 2)!=8: return false
+	if ash_fit(slot: 1, spare: 0)!=2: return false
+	if ash_fit(slot: 1, spare: 1)!=9: return false
+	if ash_fit(slot: 1, spare: 2)!=9: return false
+	if ash_fit(slot: 2, spare: 0)!=2: return false
+	if ash_fit(slot: 2, spare: 1)!=2: return false
+	if ash_fit(slot: 2, spare: 2)!=2: return false
+	if ash_fit(slot: 3, spare: 0)!=3: return false
+	if ash_fit(slot: 3, spare: 1)!=3: return false
+	if ash_fit(slot: 3, spare: 2)!=3: return false
+	return true

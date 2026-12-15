@@ -126,6 +126,8 @@ pub fn test_ash_seed_loss() -> bool:
 	return q[2]==0 and q[3]==0
 
 pub fn test_ash_motion_requests() -> bool:
+	var extra: FixedArray[i32, 17]=fixed_new()
+	if ash_insets(extra.as_slice()): return false
 	if ash_motion(kind: 0, flags: 32)!=1 or ash_motion(kind: 5, flags: 0)!=2: return false
 	if ash_motion(kind: 1, flags: 0)!=3 or ash_motion(kind: 6, flags: 32)!=4: return false
 	if ash_motion(kind: 2, flags: 0)!=5 or ash_motion(kind: 3, flags: 0)!=6: return false
@@ -142,3 +144,75 @@ pub fn test_ash_motion_requests() -> bool:
 	if ash_publication(valid: true, published: false, completed: true)!=2: return false
 	if ash_publication(valid: true, published: true, completed: false)!=1: return false
 	return ash_publication(valid: true, published: false, completed: false)==0
+
+pub fn test_ash_stage() -> bool:
+	var s: FixedArray[u64, 34]=fixed_new()
+	var h: FixedArray[u64, 7]=fixed_new()
+	if ash_find(s: s.as_slice(), id: 0)!=0: return false
+	if ash_work(s.as_slice())!=0: return false
+	if ash_publish(edit s: s.as_mut_slice(), slot: 0, staged: true, wall: 0): return false
+	if ash_entry(edit s: s.as_mut_slice(), staged: true)!=1: return false
+	if ash_entry(edit s: s.as_mut_slice(), staged: true)!=10: return false
+	if ash_publish(edit s: s.as_mut_slice(), slot: 1, staged: true, wall: 4): return false
+	if not ash_publish(edit s: s.as_mut_slice(), slot: 2, staged: true, wall: 4): return false
+	if ash_invalidate(edit s: s.as_mut_slice(), id: 1): return false
+	if not ash_invalidate(edit s: s.as_mut_slice(), id: 2): return false
+	if ash_invalidate(edit s: s.as_mut_slice(), id: 2): return false
+	if ash_update(edit s: s.as_mut_slice(), id: 2, same: true)!=2: return false
+	if ash_entry(edit s: s.as_mut_slice(), staged: true)!=3: return false
+	s[23]=1
+	s[27]=19
+	if not ash_end_all(edit s: s.as_mut_slice(), stamped: false, wall: 24): return false
+	if s[15]!=2 or s[19]!=19 or s[16]!=1: return false
+	if ash_publish(edit s: s.as_mut_slice(), slot: 3, staged: true, wall: 6): return false
+	if ash_update(edit s: s.as_mut_slice(), id: 2, same: false)!=0: return false
+	if not ash_drain(edit s: s.as_mut_slice(), all: false, edit handoff: h.as_mut_slice()): return false
+	if h[2]!=3 or h[3]!=1 or h[4]!=2 or h[5]!=3: return false
+	if ash_entry(edit s: s.as_mut_slice(), staged: true)!=4: return false
+	if not ash_full(edit s: s.as_mut_slice()): return false
+	if ash_entry(edit s: s.as_mut_slice(), staged: false)!=0: return false
+	s[31]=1
+	if ash_full(edit s: s.as_mut_slice()) or s[11]!=0: return false
+	if ash_find(s: s.as_slice(), id: 2)!=0: return false
+	s[0]=0xffffffffffffffff
+	return ash_entry(edit s: s.as_mut_slice(), staged: false)==0
+
+pub fn test_ash_exchange() -> bool:
+	if ash_exchange(changed: false, stable: false, wake: false)!=0: return false
+	if ash_exchange(changed: true, stable: false, wake: true)!=0: return false
+	if ash_exchange(changed: false, stable: true, wake: true)!=1: return false
+	if ash_exchange(changed: true, stable: true, wake: false)!=2: return false
+	if ash_exchange(changed: true, stable: true, wake: true)!=3: return false
+	if ash_help(receipt: true, active: false)!=1 or ash_help(receipt: false, active: true)!=2: return false
+	if ash_help(receipt: false, active: false)!=0 or ash_help(receipt: true, active: true)!=1: return false
+	if ash_order(left: 0, a: 2, right: 1, b: 1)!=-1 or ash_order(left: 2, a: 0, right: 1, b: 1)!=1: return false
+	if ash_order(left: 1, a: 2, right: 1, b: 1)!=1 or ash_order(left: 1, a: 1, right: 1, b: 1)!=0: return false
+	if ash_wait_ns(seconds: 0, nanos: 34)!=34 or ash_wait_ns(seconds: 2, nanos: 0)!=1000000000: return false
+	if ash_wait(local: false, registered: false, completed: false, expired: false, on_time: false, charged: false)!=6: return false
+	if ash_wait(local: true, registered: false, completed: false, expired: true, on_time: false, charged: false)!=1: return false
+	if ash_wait(local: true, registered: true, completed: false, expired: false, on_time: false, charged: false)!=2: return false
+	if ash_wait(local: true, registered: true, completed: true, expired: true, on_time: false, charged: false)!=4: return false
+	if ash_input_effect(posted: 0, pending: false)!=0 or ash_input_effect(posted: 0, pending: true)!=2: return false
+	if ash_input_effect(posted: 1, pending: false)!=6 or ash_input_effect(posted: 2, pending: true)!=1: return false
+	if ash_input_effect(posted: 3, pending: false)!=7: return false
+	if ash_thermal_revision(initial: true, revision: 1, current: 2, duplicate: true)!=0: return false
+	if ash_thermal_revision(initial: true, revision: 2, current: 2, duplicate: true)!=1: return false
+	if ash_thermal_revision(initial: true, revision: 2, current: 2, duplicate: false)!=2: return false
+	return ash_thermal_revision(initial: false, revision: 1, current: 2, duplicate: true)==2
+
+pub fn test_ash_pointer_cases() -> bool:
+	if ash_pointer(phase: 0, held: false, valid: false, canceled: false, spare: 2)!=0: return false
+	if ash_move_slot(older: true, duplicate: false, kept: false, farther: true)!=4: return false
+	if ash_move_slot(older: false, duplicate: true, kept: true, farther: true)!=4: return false
+	if ash_move_slot(older: false, duplicate: false, kept: true, farther: true)!=2: return false
+	if ash_move_slot(older: false, duplicate: false, kept: true, farther: false)!=3: return false
+	if ash_move_slot(older: false, duplicate: false, kept: false, farther: true)!=1: return false
+	if ash_move_slot(older: false, duplicate: false, kept: false, farther: false)!=2: return false
+	if ash_pointer(phase: 0, held: false, valid: true, canceled: false, spare: 2)!=1: return false
+	if ash_pointer(phase: 0, held: false, valid: true, canceled: true, spare: 1)!=5: return false
+	if ash_pointer(phase: 0, held: true, valid: true, canceled: false, spare: 2)!=0: return false
+	if ash_pointer(phase: 1, held: true, valid: true, canceled: false, spare: 0)!=3: return false
+	if ash_pointer(phase: 1, held: false, valid: true, canceled: false, spare: 3)!=0: return false
+	if ash_pointer(phase: 2, held: true, valid: true, canceled: false, spare: 0)!=2: return false
+	if ash_pointer(phase: 3, held: true, valid: false, canceled: false, spare: 0)!=4: return false
+	return ash_pointer(phase: 2, held: false, valid: false, canceled: false, spare: 0)==0

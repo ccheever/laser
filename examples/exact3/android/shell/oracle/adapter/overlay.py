@@ -44,8 +44,10 @@ def prepare(work,run):
     statuses = data[data.index('/// Typed enqueue'):data.index('#[derive(Default)]\nstruct State')]
     post.write_text(before + statuses + (adapter/'post.rs').read_text() + data[data.index('#[cfg(test)]\nmod tests'):])
     patch_input(src,adapter)
+    patch_moves(src,adapter)
     patch_lifecycle(src,adapter)
     patch_boundary(src,adapter,work,run)
+    patch_crossing(src,adapter)
     for path in (root/'android/shell').rglob('*.rs'):
         rel = path.relative_to(root/'android/shell')
         if 'tests' in rel.parts or path.name=='tests.rs':
@@ -113,7 +115,7 @@ def patch_boundary(src,adapter,work,run):
     path=src/'boundary.rs'
     data=replace(path.read_text(),'macro_rules! table {','// The Android library',table)
     data=replace(data,'const fn hash_field','pub(crate) mod handlers;', '')
-    path.write_text('#[cfg(target_os = "android")]\nuse crate::android as _;\n'+data)
+    path.write_text(data)
     path=src/'android/events.rs'
     data=replace(path.read_text(),'macro_rules! decode_key {','#[cfg(test)]\npub(crate) use',(adapter/'events.rs').read_text())
     path.write_text(data)
@@ -153,3 +155,75 @@ def patch_boundary(src,adapter,work,run):
     let index=ash::ash_motion_index(action.kind,action.index as u64).unwrap() as usize;
 ''')
     path.write_text(data)
+
+def patch_crossing(src,adapter):
+    path=src/'crossing/windows.rs'
+    data=path.read_text().split('struct Retired<W>')[0].replace('use std::collections::BTreeMap;','')
+    path.write_text(data+(adapter/'windows.rs').read_text())
+    path=src/'crossing.rs'
+    data=path.read_text()
+    data=replace(data,'        Arc::as_ptr(&self.crossing)','    }\n}', '''        ash::ash_order(Arc::as_ptr(&self.crossing) as usize as u64,self.sequence,
+            Arc::as_ptr(&other.crossing) as usize as u64,other.sequence).unwrap().cmp(&0)
+''')
+    data=data.replace('bound: bound.min(WINDOW_WAIT_BOUND),','bound: Duration::from_nanos(ash::ash_wait_ns(bound.as_secs(),bound.subsec_nanos()).unwrap()),')
+    data=replace(data,'            match post(Arc::make_mut','        })\n    }\n}', '''            let posted=post(Arc::make_mut(&mut state.inputs),state.windows.density);
+            let effects=ash::ash_input_effect(posted as u32,lifecycle_pending).unwrap();
+            if effects&2!=0 {Continue((effects&1!=0,effects&4!=0))} else {Break(effects&1!=0)}
+''')
+    data=replace(data,'                if let Some(revision) = read_revision {','                let (accepted, posted) = state.post_lifecycle', '''                match ash::ash_thermal_revision(read_revision.is_some(),read_revision.unwrap_or(0),
+                    state.inbox.thermal_revision,state.inbox.thermal_callback.map(Lifecycle::Thermal)==Some(edge)).unwrap() {
+                    0=>return Break((None,false)),1=>return Break((Some(true),false)),_=>{}
+                }
+''')
+    data=replace(data,'        if !Arc::ptr_eq(&shared.identity, &id.crossing) {','            id.end.request(at_ns);','''        let local=Arc::ptr_eq(&shared.identity,&id.crossing);
+        let request=ash::ash_wait(local,false,id.end.completed(),false,true,false).unwrap();
+        if request==6 {return WaitOutcome::UnknownWindow}
+        if request==1 {
+''')
+    data=data.replace('        while !self.completed() {','        while ash::ash_wait(true,true,self.completed(),false,true,false).unwrap()==2 {')
+    data=data.replace('        if id.end.wait(deadline) {','        let on_time=id.end.wait(deadline);\n        if ash::ash_wait(true,true,true,true,on_time,false).unwrap()==3 {')
+    data=data.replace('        if !id.end.timed_out.swap(true, Ordering::Relaxed) {','        let charged=id.end.timed_out.swap(true,Ordering::Relaxed);\n        if ash::ash_wait(true,true,false,true,false,charged).unwrap()==4 {')
+    path.write_text(data)
+    path=src/'crossing/publication.rs'
+    data=replace(path.read_text(),'            if let Some(receipt) = pending.receipt(&current) {','            let mut next =','''            let receipt=pending.receipt(&current);
+            let active=self.pending_activity();
+            match ash::ash_help(receipt.is_some(),active.as_ref().is_some_and(|v|Arc::ptr_eq(v,pending))).unwrap() {
+                0=>return None,
+                1=>return receipt.cloned(),
+                _=>{}
+            }
+''')
+    data=data.replace('Break(value) if Arc::ptr_eq(&self.state.load(), &current) => return value,',
+        'Break(value) if ash::ash_exchange(false,Arc::ptr_eq(&self.state.load(), &current),false).unwrap()==1 => return value,')
+    data=data.replace('if self.exchange(&current, next) {\n                        if wake {',
+        'let action=ash::ash_exchange(true,self.exchange(&current,next),wake).unwrap();\n                    if action!=0 {\n                        if action==3 {')
+    path.write_text(data)
+
+def patch_moves(src,adapter):
+    path=src/'input.rs'
+    s=replace(path.read_text(),'#[derive(Clone, Copy)]\nstruct PendingMove','/// Each queue books',(adapter/'moves.rs').read_text())
+    s=replace(s,'        if !matches!(slot, Slot::First | Slot::Keep)', '    fn take_moves(','''        let fit=ash::ash_fit(slot as u32,*spare as u32).unwrap();
+        #[cfg(test)]
+        if self.move_seed==Some(MoveSeed::RefuseFullReturn) && *spare==0 && matches!(slot,Slot::Keep|Slot::First) {
+            return None;
+        }
+        *spare-=(fit>>3) as usize;
+        self::slot(fit&7)
+    }
+''')
+    s=replace(s,'        if sample.at_ns < old.sample.at_ns','    fn record_move(','''        let kept=self.moves.slots[1][id];
+        let candidate=kept.unwrap_or(old);
+        slot(ash::ash_move_slot(sample.at_ns<old.at_ns,sample==old,kept.is_some(),
+            farther_f64(self.anchors[id],candidate.points_f64(),sample.points_f64())).unwrap())
+    }
+''')
+    s=s.replace('self.moves.link_slots','self.moves.links[2] as usize')
+    s=replace(s,'        if !self.projectable(sample) {\n            let (Phase::Up', '                self.pointers[id] = Some(sample);', '''        let action=ash::ash_pointer(sample.phase as u32,held.is_some(),self.projectable(sample),canceled,self.spare() as u32).unwrap();
+        if action==4 {
+            sample=PointerSample{phase:sample.phase,at_ns:sample.at_ns,primary:false,..held.unwrap()};
+        }
+        match action {
+            1=>{
+''')
+    s=s.replace('Phase::Up | Phase::Cancel if held.is_some() => {','2|4 => {').replace('Phase::Move if held.is_some() => {','3 => {').replace('_ if canceled => return CanceledPrevious,','5 => return CanceledPrevious,')
+    path.write_text(s)

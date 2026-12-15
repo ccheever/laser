@@ -40,3 +40,18 @@ boundary	holders!=0	holders==0
 boundary	width<0	width<=0
 boundary	rects[i]<0	rects[i]<=0
 boundary	if completed: return 4	if completed: return 3
+windows	if s[0]==0xffffffffffffffff	if s[0]==0xfffffffffffffffe
+windows	s[5]+=1	s[5]+=2
+windows	s[1]=s[9+slot]	s[1]=s[8+slot]
+windows	if all and s[4]==2	if all and s[4]==1
+windows	if s[29+i]!=0	if s[29+i]==0
+crossing	if not stable	if stable
+crossing	if receipt: return 1	if receipt: return 0
+crossing	if not charged	if charged
+crossing	if posted==1	if posted==0
+crossing	if revision!=current	if revision==current
+moves	if slot==3:	if slot==2:
+moves	id+1	id+2
+moves	if slot==1: return 2	if slot==1: return 4
+moves	if older or duplicate	if older and duplicate
+moves	spare>=2	spare>2

@@ -82,3 +82,21 @@ double and decode macros. Axis probes check fallback reads and
 disconnected sources. The private request tests cover canceled up,
 single-pointer indexing and publication after completion. They do not
 replace a device run.
+
+## Window and pointer ownership
+
+The K window state uses a fixed 34-word loan including completion
+observations. K recycles one of four slots, arbitrates the first
+request, tracks the staged and pending windows and emits oldest-first
+release descriptors. The driver pins opaque owners and executes each
+drop before signaling completion. Snapshot identity, helper closures,
+atomics and synchronization are Rust. Even a successful mixed run does
+not qualify that shared ownership as a K implementation.
+
+K indexes the latest and farthest move banks directly and rewires
+both directions on replacement or merge. Rust lends the 131 link
+words, keeps sample payloads and the shared settled prefix, and drives
+multi-sample planning. The oracle includes the original Moves code
+and checks newest-first order after each operation. A short first
+window build missed the Posted import still used in a closure signature
+and by private queue tests. Restoring it fixed compilation.
