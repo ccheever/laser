@@ -49,8 +49,10 @@ for (const row of readFileSync("oracle/vectors.jsonl","utf8").trimEnd().split("\
 }
 call("styles_html_css",[Buffer.of(0xff),0],0,-2)
 call("styles_html_css",[Buffer.from(""),3],0,-3)
+let tests = 0
 for (const name of Object.keys(k).filter(n=>n.startsWith("laser_test_web_styles_"))){
     assert.equal(k[name](heap),0,name)
     assert.equal(Buffer.from(k.memory.buffer)[heap],1,name)
+    tests++
 }
-console.log(JSON.stringify({calls,bytes:binary.length}))
+console.log(JSON.stringify({calls,bytes:binary.length,tests}))

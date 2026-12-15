@@ -106,6 +106,9 @@ def test(source):
     assert result['arms']==['native-o3','native-asan-ubsan','pilot']
     stage.update(passed=result['passed'], arms=result['arms'])
     print(result,flush=True)
+    run(laser,'build',path,'--lean','--release','--target=wasm32','-o',work/'replay.wasm')
+    stage['wasm_replay']=json.loads(run('node','oracle/wasm.mjs',work/'replay.wasm'))
+    assert stage['wasm_replay']['tests']==result['passed']
     if mode=='k': return
     stage['refused']=[]
     for a,b in [('&amp;', '&AMP;'),('context>2','context>3'),('b"@keyframes "','b"@keyframe "'),('kind==1 and id==111','kind==1 and id==112'),('op==5 and after==1','op==4 and after==1'),('restored[mid]==id: return -2','restored[mid]==id: return -1'),('s.len>dst.len-at','s.len>=dst.len-at')]:

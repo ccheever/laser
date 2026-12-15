@@ -79,7 +79,7 @@ lead's offline restriction.
 | `./check.sh integrate` | Relink scoped, crate and dependent tests after vectors |
 | `./check.sh bench` | Seven timed pairs for the HTML attribute workload and peak RSS |
 
-The harness counts 1,764 lines of Python, Rust, JavaScript and K under
+The harness counts 1,769 lines of Python, Rust, JavaScript and K under
 oracle, plus 511 Rust lines in oracle/adapter. The integration driver
 also selects Rust fragments from the reference in scratch. Neither
 scaffolding nor dependencies count toward source coverage.

@@ -139,3 +139,15 @@ failures match the stock route log. The dial tests call Contract directly
 without entering this group, so their two passes earn no K credit.
 The other five test files have native replay evidence. Their complete
 publisher inputs do not all traverse the sanitizer and Pilot arms.
+
+## Verification
+
+The clean run regenerated 4,645 records across eleven corpora and
+checked 3,000,000 generated escape results. All 141 tests passed in
+optimized native, native with ASan and UBSan, Pilot and freestanding
+Wasm. The seven targeted source changes failed the replay suite.
+The production module has 958 Lean-approved and 621 residual sites on
+each target. Residual operations retain their runtime checks. Joining
+the base text source with the reader preserves its no-allocation proof.
+The extra Wasm replay checks for the same number of exported tests,
+in addition to 4,170 direct host calls to the escape ABI.

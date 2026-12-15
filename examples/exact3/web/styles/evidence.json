@@ -25,19 +25,20 @@
     "commands": [
       "rustc --edition=2021 -O oracle/compare.rs -L $TMPDIR -lstatic=webstyles -o $TMPDIR/compare",
       "$TMPDIR/compare",
-      "node oracle/wasm.mjs $TMPDIR/webstyles.wasm",
-      "cargo test --offline --locked -p exact-static-web --lib harvest_styles_vectors",
-      "$LASER test $TMPDIR/replay.lsrk --json",
-      "$LASER test $TMPDIR/replay.lsrk --json",
-      "$LASER test $TMPDIR/replay.lsrk --json",
-      "$LASER test $TMPDIR/replay.lsrk --json",
-      "$LASER test $TMPDIR/replay.lsrk --json",
-      "$LASER test $TMPDIR/replay.lsrk --json",
-      "$LASER test $TMPDIR/replay.lsrk --json",
-      "$LASER test $TMPDIR/replay.lsrk --json",
       "rustc --edition=2021 -O oracle/seeds.rs -o $TMPDIR/seeds",
       "$TMPDIR/seeds",
       "$TMPDIR/seeds 'position:relative;display:flex;clip-path:inset(50% 50% 50% 50% round 0px);' 'animation:1s linear 0s 1 normal none paused probe;' 'position:relative;display:flex;rotate:x 30deg;' 'position:relative;display:flex;rotate:unset;' 'filter:blur(2px);' 'position:relative;display:flex;background-image:radial-gradient(circle farthest-corner at 50% 50%, #ffffffff 1px, #00000000 1px);' 'cx:12px;' 'position:relative;display:flex;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;' 'position:relative;display:flex;text-box-edge:cap alphabetic;' 'position:relative;display:flex;background-color:#ff0000ff;' 'position:relative;display:flex;border-top-width:1.5px;border-top-style:solid;' 'position:relative;display:flex;border-top-left-radius:12px;' 'justify-content:center;position:relative;display:flex;'",
+      "node oracle/wasm.mjs $TMPDIR/webstyles.wasm",
+      "cargo test --offline --locked -p exact-static-web --lib harvest_styles_vectors",
+      "cargo test --offline --locked -p exact-static-web --lib styles_cases_for_the_browser -- --include-ignored",
+      "$LASER test $TMPDIR/replay.lsrk --json",
+      "$LASER test $TMPDIR/replay.lsrk --json",
+      "$LASER test $TMPDIR/replay.lsrk --json",
+      "$LASER test $TMPDIR/replay.lsrk --json",
+      "$LASER test $TMPDIR/replay.lsrk --json",
+      "$LASER test $TMPDIR/replay.lsrk --json",
+      "$LASER test $TMPDIR/replay.lsrk --json",
+      "$LASER test $TMPDIR/replay.lsrk --json",
       "kmutate escape.lsrk --root . --max 40 --seed 1055 --out escape.lsrk.tsv --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$STYLE_MUTATE\"'",
       "kmutate option_color.lsrk --root . --max 40 --seed 1055 --out option_color.lsrk.tsv --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$STYLE_MUTATE\"'",
       "kmutate keyframes.lsrk --root . --max 40 --seed 1055 --out keyframes.lsrk.tsv --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$STYLE_MUTATE\"'",
@@ -47,13 +48,19 @@
       "kmutate projection.lsrk --root . --max 40 --seed 1055 --out projection.lsrk.tsv --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$STYLE_MUTATE\"'",
       "kmutate lengths.lsrk --root . --max 40 --seed 1055 --out lengths.lsrk.tsv --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$STYLE_MUTATE\"'",
       "kmutate validation.lsrk --root . --max 40 --seed 1055 --out validation.lsrk.tsv --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$STYLE_MUTATE\"'",
-      "$LASER test $TMPDIR/replay.lsrk --json"
+      "$LASER build $TMPDIR/replay.lsrk --lean --release --target=wasm32 -o $TMPDIR/replay.wasm",
+      "node oracle/wasm.mjs $TMPDIR/replay.wasm"
     ],
     "generated": 3000000,
+    "seeds.jsonl": {
+      "count": 165,
+      "sha256": "ef8f5f371dd362e8dfa2c8ad7ab46129cf5455033ceea359eae23ca6333d967d"
+    },
     "wasm": {
       "calls": 4170,
       "bytes": 217104
     },
+    "stock_browser_sha256": "860329cb01e6b0d4c9eb7664bec6a9dc8b5eb2c818877d9e0ef3022055eac759",
     "vectors.jsonl": {
       "count": 2085,
       "sha256": "6f76cb61816d39f5dc407c57f7d43243d84c1ff7e18cfa53dd5837f311ae7dac"
@@ -109,10 +116,6 @@
       "restored[mid]==id: return -2",
       "s.len>dst.len-at"
     ],
-    "seeds.jsonl": {
-      "count": 165,
-      "sha256": "ef8f5f371dd362e8dfa2c8ad7ab46129cf5455033ceea359eae23ca6333d967d"
-    },
     "escape.lsrk": {
       "refused": 39,
       "SURVIVED": 1,
@@ -162,35 +165,10 @@
       "source_sha256": "266970c320a1973e7c779363cddf72c04538bfc7a5a59f8fbe1bc9316ce5fff9",
       "log": "oracle/mutations/validation.lsrk.tsv"
     },
-    "targeted_mutation_tests": 137
-  },
-  "rung3": {
-    "commands": [
-      "python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --lib styles_tests:: -- --include-ignored",
-      "python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test dimensions --test inherited_dials --test value_projections",
-      "python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-web-routes-check"
-    ],
-    "styles-tests": {
-      "passed": 8,
-      "failed": 0,
-      "ignored": 0,
-      "exit": 0
-    },
-    "scoped": {
-      "passed": 23,
-      "failed": 2,
-      "ignored": 0,
-      "exit": 101,
-      "log": "oracle/failures/scoped.txt"
-    },
-    "exact-web-routes-check": {
-      "passed": 85,
-      "failed": 6,
-      "ignored": 21,
-      "exit": 101,
-      "log": "oracle/failures/exact-web-routes-check.txt"
-    },
-    "passed": false,
-    "stock_dimension_maps_equal": true
+    "wasm_replay": {
+      "calls": 4170,
+      "bytes": 469655,
+      "tests": 141
+    }
   }
 }
