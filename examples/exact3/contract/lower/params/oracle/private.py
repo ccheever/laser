@@ -37,5 +37,5 @@ def prepare(tree,work):
     emit('token',vectors[vectors.index('fn token('):vectors.index('fn indices(')])
     emit('scale', '''use exact_kernel_style::style::{scale,metrics::Column};
     struct LowerCx { scale_declared: Vec<String> }
-    '''+items('scale','declare','values','px','sizes','columns','shadow_columns','by_column','expanded','place')+
-         '\nuse exact_forma as forma;\n'+(Path(__file__).parent/'adapter/columns.rs').read_text())
+    '''+re.search(r'(?ms)^pub\(crate\) const UNFOLDED: .*?;',read('scale'))[0]+'\n'+items('scale','declare','values','px','sizes','columns','shadow_columns','unfolded','refusal','ranged','by_column','expanded','place')+
+         '\nuse exact_forma as forma;\n'+(Path(__file__).parent/'adapter/columns.rs').read_text().split('fn request(')[0])

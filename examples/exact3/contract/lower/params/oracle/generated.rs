@@ -210,10 +210,40 @@ mod vars {
 mod scaling {
     include!("scale.rs");
     mod k {
-        use super::{LowerCx, column_pairs, forma};
+        use super::{LowerCx, by_column, forma, scale};
+        include!(concat!(env!("CL_ADAPTER"), "/columns.rs"));
         use crate::cl_ffi;
         include!(concat!(env!("CL_ADAPTER"), "/scale.rs"));
         pub fn compare(s: &str, d: &str, n: f32) {
+            let v = match n.to_bits() % 13 {
+                0 => format!(" calc(space.md - {}px) ", n.to_bits() % 40),
+                1 => format!("0px space.md calc(space.sm - {}px) red", n.to_bits() % 20),
+                2 => format!(
+                    "calc({}space.md{})",
+                    "calc(".repeat(n.to_bits() as usize % 34),
+                    ")".repeat(n.to_bits() as usize % 34)
+                ),
+                3 => format!(
+                    "calc({}space.md)",
+                    "space.sm + ".repeat(n.to_bits() as usize % 34)
+                ),
+                4 => format!("var(--space.xs, {s})"),
+                _ => s.to_owned(),
+            };
+            let kind = [
+                forma::Kind::Length,
+                forma::Kind::TextShadow,
+                forma::Kind::BoxShadow,
+            ][n.to_bits() as usize % 3];
+            assert_eq!(columns(&v), super::columns(&v), "{v:?}");
+            assert_eq!(ranged(&v), super::ranged(&v), "{v:?}");
+            assert_eq!(unfolded(&v), super::unfolded(&v), "{v:?}");
+            assert_eq!(shadow_columns(&v), super::shadow_columns(&v), "{v:?}");
+            assert_eq!(
+                refusal(kind, d, &v),
+                super::refusal(kind, d, &v),
+                "{kind:?} {v:?}"
+            );
             let cx = LowerCx {
                 scale_declared: vec![d.into()],
             };
@@ -424,7 +454,7 @@ fn main() {
         count += 1;
     }
     println!("invalid_utf8 {invalid}");
-    for entry in "found written grouped scoped source symbolic motion_text motion_template folded row layout var_text refusal whole_var reads_owner host_property completed values px token_name full_name shown shown_index resolve names_a_param number range byte_tag".split_whitespace(){
+    for entry in "found written grouped scoped source symbolic motion_text motion_template folded row layout var_text refusal whole_var reads_owner host_property completed columns ranged unfolded shadow_columns scale_refusal values px token_name full_name shown shown_index resolve names_a_param number range byte_tag".split_whitespace(){
  println!("{entry} {count}");
  }
 }

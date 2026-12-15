@@ -385,3 +385,18 @@ pub fn test_cl_params_error_kinds() -> bool:
   if cl_var_tokens_refusal(attr: b"bg", literal: b"x", name: b"a-b", role: b"", kinds:, names:, why: 4, designed: true, edit dst: dst.as_mut_slice().take_mut(want.len-1))!=CL_NONE: return false
   let n=cl_var_tokens_refusal(attr: b"bg", literal: b"x", name: b"a-b", role: b"", kinds:, names:, why: 4, designed: true, edit dst: dst.as_mut_slice().take_mut(want.len))
   return n==want.len and dst.as_slice().eq_at(0,want)
+
+pub fn test_cl_params_scale_requests() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,256]=fixed_new()
+  let value=b"  space.md "
+  if cl_scale_request(value:, mode: 0, edit dst: dst.as_mut_slice())!=0: return false
+  if cl_scale_request(value:, mode: 1, edit dst: dst.as_mut_slice().take_mut(13))!=CL_NONE: return false
+  if cl_scale_request(value:, mode: 1, edit dst: dst.as_mut_slice())!=14: return false
+  if not dst.as_slice().eq_at(0,b"calc(space.md)"): return false
+  if cl_scale_request(value: b"calc(space.mdx)", mode: 0, edit dst: dst.as_mut_slice())!=0: return false
+  if cl_scale_request(value:, mode: 2, edit dst: dst.as_mut_slice())!=8: return false
+  if cl_scale_failed(status: b"\x00\x02\x01")!=2 or cl_scale_failed(status: b"\x00")!=0: return false
+  let want=b"`x` is `v`, the shadow `s` on mac, which no host draws: blur"
+  let n=cl_scale_refusal(kind: 2, name: b"x", value: b"v", column: b"mac", text: b"s", reason: b"blur", status: 2, edit dst: dst.as_mut_slice())
+  return n==want.len and dst.as_slice().eq_at(0,want)
