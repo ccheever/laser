@@ -162,3 +162,7 @@ pub fn ss_widget_schema_card(edit dst: Slice[u8]) -> u32:
 	let _=sw_text(edit b: dst,edit c:,t: b"limits: cells<=32 calcs<=64 tables<=4 series<=4 styles<=64; forbid href/src/class/d/points/component/serverAction/string style.")
 	if c.err!=0: return 0
 	return c.p
+
+@export_abi
+pub fn ss_allowed_fields_index(op: Slice[u8]) -> u32:
+	return sw_lookup(t: SS_CANONICAL_OPS,name: op)

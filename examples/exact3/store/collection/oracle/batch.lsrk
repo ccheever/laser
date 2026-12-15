@@ -1,0 +1,56 @@
+fn col_case_protect(b: Slice[u8]) -> bool:
+	let bits=b[0]
+	var at: u32=2
+	var phase=col_page_protect(phase: 0,present: (bits&1)!=0,stamp: as_u64(bits>>3),capture: 2,generation: 0,live: 0,protected: false)
+	if phase==1:
+		if at>=b.len or b[at]!=1: return false
+		at+=1
+		phase=col_page_protect(phase:,present: true,stamp: 0,capture: 2,generation: 2,live: as_u64(bits&2),protected: false)
+	if phase==2:
+		if at>=b.len or b[at]!=2: return false
+		at+=1
+		phase=col_page_protect(phase:,present: false,stamp: 0,capture: 2,generation: 0,live: 0,protected: (bits&4)!=0)
+	return phase==as_u32(b[1]) and at==b.len
+
+fn col_case_delta(b: Slice[u8]) -> bool:
+	var spec: FixedArray[u32,256]=fixed_new()
+	let n=col_spec(b:,edit dst: spec.as_mut_slice())
+	let v=b.tail(1+4*n)
+	var h: FixedArray[u64,1024]=fixed_new()
+	if not col_apply_begin(spec: spec.as_slice().take(n),edit h: h.as_mut_slice()): return false
+	let code=col_apply_delta(edit h: h.as_mut_slice(),source: as_u32(v[0]),id: as_u32(v[1]),kind: as_u32(v[2]),issuer: as_u32(v[3]),target: as_u32(v[4]),hole: v[5]!=0)
+	if code!=as_u32(v[6]): return false
+	if code==8 or code==9: return true
+	return (h[7]!=0)==(code==4) and h[6]==as_u64(v[7])
+
+fn col_run_limits(lo,hi,b: Slice[u8]) -> bool:
+	var lower: FixedArray[u8,128]=fixed_new()
+	var upper: FixedArray[u8,128]=fixed_new()
+	let n=col_run_bounds(id: 7,generation: 5,prefix: b"abc",lo:,hi:,edit lower: lower.as_mut_slice(),edit upper: upper.as_mut_slice())
+	let a=b.tail(1).take(as_u32(b[0]))
+	let c=b.tail(2+a.len)
+	if not col_eq(a:,b: lower.as_slice().take(n+lo.len)): return false
+	if not col_eq(a: c,b: upper.as_slice().take(n+hi.len)): return false
+	if not col_page_strip(order: c,prefix: a.take(n)): return false
+	return not col_page_strip(order: b"abc",prefix: a.take(n))
+
+fn col_offer_body(spec: Slice[u32],meta: Slice[u64],b: Slice[u8]) -> bool:
+	let bytes=b.tail(1).take(as_u32(b[0]))
+	let a=b.tail(1+bytes.len)
+	let lo=a.tail(1).take(as_u32(a[0]))
+	let c=a.tail(1+lo.len)
+	let hi=c.tail(1).take(as_u32(c[0]))
+	let v=c.tail(1+hi.len)
+	var h: FixedArray[u64,1024]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	let code=col_page_offer(spec:,meta:,bytes:,lo:,hi:,unique: v[0]!=0,edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if (code==0)!=(v[1]!=0) or (code!=0 and code!=9): return false
+	return col_run_limits(lo:,hi:,b: v.tail(2))
+
+fn col_case_offer(b: Slice[u8]) -> bool:
+	var spec: FixedArray[u32,128]=fixed_new()
+	let n=col_spec(b:,edit dst: spec.as_mut_slice())
+	let v=b.tail(1+4*n)
+	var meta: FixedArray[u64,128]=fixed_new()
+	let m=col_read_words(b: v,edit words: meta.as_mut_slice())
+	return col_offer_body(spec: spec.as_slice().take(n),meta: meta.as_slice().take(m),b: v.tail(1+8*m))

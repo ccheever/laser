@@ -247,8 +247,8 @@ fn byte_literal(word: &str) -> bool {
 fn lower_lines<'s>(input: impl IntoIterator<Item = Line<'s>>, mut out: String, map: &mut SourceMap) -> Result<Lowered> {
     let mut level = 0;
     let mut pending = false;
+    let mut loop_clauses = None;
     let mut header = false;
-    let mut has_definition = false;
     let mut public_fields = None;
     let mut record = false;
     let mut sum = false;
@@ -264,6 +264,14 @@ fn lower_lines<'s>(input: impl IntoIterator<Item = Line<'s>>, mut out: String, m
             return Err(fail(
                 "expected a single indent after a block opener and no other increase",
             ));
+        }
+        // @ref LLP 0041#invariants-on-dynamic-loops — only a consecutive
+        // prefix belongs to a loop. Never emit a clause as a call.
+        if t[0] == "invariant" && !record && !sum && loop_clauses != Some(n) {
+            return Err(fail("place invariants at the start of a loop body"));
+        }
+        if t[0] != "invariant" {
+            loop_clauses = None;
         }
         if pending {
             level += 1;
@@ -317,9 +325,6 @@ fn lower_lines<'s>(input: impl IntoIterator<Item = Line<'s>>, mut out: String, m
                     if *kind != "record" {
                         return Err(fail("only records can be shared as public K data"));
                     }
-                    // @ref LLP 0040.001.000#schema-only-revision — allow a
-                    // schema module without manufacturing an unused function.
-                    has_definition = true;
                     public_fields = Some(std::collections::BTreeSet::new());
                     out.push_str("pub ");
                 }
@@ -353,7 +358,6 @@ fn lower_lines<'s>(input: impl IntoIterator<Item = Line<'s>>, mut out: String, m
             let sig = signature(t).map_err(|s| fail(&s))?;
             out.push_str(&sig);
             out.push('\n');
-            has_definition = true;
             pending = true;
             header = true;
             continue;
@@ -410,18 +414,29 @@ fn lower_lines<'s>(input: impl IntoIterator<Item = Line<'s>>, mut out: String, m
             emit.match_header(t).map_err(|s| fail(&s))?
         } else {
             // An else belongs to the whole condition, even across comments.
-            let has_else = t[0] == "if" && rows[index + 1..].iter()
-                .find(|next| next.depth <= n)
-                .is_some_and(|next| next.depth == n && next.tokens[0] == "else");
-            let block = emit.statement(t, has_else).map_err(|s| fail(&s))?;
+            let has_else = t[0] == "if"
+                && rows[index + 1..]
+                    .iter()
+                    .find(|next| next.depth <= n)
+                    .is_some_and(|next| next.depth == n && next.tokens[0] == "else");
+            let contracted = t[0] == "while"
+                && rows
+                    .get(index + 1)
+                    .is_some_and(|next| next.depth == n + 1 && next.tokens[0] == "invariant");
+            let block = emit
+                .statement(t, has_else, contracted)
+                .map_err(|s| fail(&s))?;
             if block {
+                if matches!(t[0], "for" | "while") {
+                    loop_clauses = Some(n + 1);
+                }
                 extra_guards.extend(std::iter::repeat_n(n, emit.extra_blocks));
             }
             block
         };
     }
     map.finish_row(out.len());
-    if pending || header || !has_definition {
+    if pending || header {
         return Err("K: expected a nonempty function or block".into());
     }
     for _ in 0..level + extra_guards.len() {
@@ -435,6 +450,11 @@ fn lower_lines<'s>(input: impl IntoIterator<Item = Line<'s>>, mut out: String, m
             return Err(format!("K line {}: [{}] {}", origin.line, e.code, e.message));
         }
         return Err(format!("K: invalid lowered Beam [{}] {}", e.code, e.message));
+    }
+    // @ref LLP 0041#module-graph-targets — a private schema is also a
+    // complete input to check. Keep rejecting empty and import-only files.
+    if parsed.ast.items.iter().all(|item| matches!(item, crate::Item::Use(_))) {
+        return Err("K: expected a declaration or function".into());
     }
     Ok(Lowered { text: out, ast: parsed.ast })
 }

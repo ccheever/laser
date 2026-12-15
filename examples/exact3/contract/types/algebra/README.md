@@ -17,3 +17,28 @@ position borrows its source through materialization of the Rust value.
 
 See coverage.csv for implementation status. Run check.sh after sourcing
 the lane environment. Keep the original Rust tree unchanged.
+
+The list proof borrows rows from the driver. Rust materializes arguments,
+forwards K's inference requests and handles retry storage. K computes
+lengths, minimum saturation, maximum overflow and writer admission.
+`Ty::list_maximum` and `Ty::contains_list_maximum` use `ct_ag_maximum`.
+`Shapes::depth` and `Shapes::bounded` use `ct_ag_depth`.
+`MAX_TYPE_DEPTH` is copied from the K literal in the scratch overlay.
+
+Run `./check.sh bench` for rotating optimized pairs and allocation
+counts. Run `./check.sh audit` for the independent seeded mutations.
+No floating-point results cross the interface. The literal classifier
+consumes raw bits, including both zero signs, and refuses all NaNs.
+The group uses the parent oracle's runner, Wasm launcher, checker
+benchmark and allocation meter. Local scaffolding is 792 Rust oracle
+lines, 580 Rust adapter lines, 209 Rust lines of shared input projection,
+58 Rust benchmark lines, 227 Python lines, 227 K test lines and 24 shell
+lines. Generated bindings and vectors are excluded.
+
+`Ty::fmt` delegates to `ct_ag_display`, `Ty::unify` to `ct_ag_unify`
+and `Ty::matches_roster` and `Ty::from_roster` to `ct_ag_roster`.
+The ID emission query `Shapes::prints_id_to_string` calls `ct_ag_mark`.
+Rust supplies mutex exclusion, typed values and borrowed text. K
+owns the mark table prefix, full type display including Unicode
+escaping, compatibility, diagnostics and operand choice. The overlay
+replaces the private backing set in lib.rs with word storage.

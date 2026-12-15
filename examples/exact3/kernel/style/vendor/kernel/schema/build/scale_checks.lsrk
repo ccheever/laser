@@ -1,4 +1,4 @@
-// Compare a single backtick-delimited source or binding, withresult
+// Compare a single backtick-delimited source or binding, without
 // allocating formatted Markdown or depending on a host parser.
 fn sc_entry(line: Slice[u8],key: u32) -> bool:
 	let n=sc_len(key)
@@ -45,21 +45,32 @@ fn sc_valid_scale(doc: Slice[u8]) -> bool:
 		for col in 0..<5:
 			var result: FixedArray[f64,1]=fixed_new()
 			let tag=sc_scale(id:,col:,edit dst:result.as_mut_slice())
-			if tag==SC_NONE or (f64_to_bits(result[0])&0x7ff0000000000000)==0x7ff0000000000000: return false
-			let p=sc_scale_node(id:,col:)
-			let source=sc_scale_origin(p)
-			if tag==5:
-				if id<5:
-					if not sc_number(sc_field(p:,key:b"cells")): return false
-				else if not sc_number(p): return false
-			else if tag==2 or tag==3:
-				let px=sc_field(p:,key:b"px")
-				if not sc_number(px) or not sc_key_ok(p:source,digits:true,first:false): return false
-				if not sc_documented(doc:,key:source,name:,px:,stretch:false): return false
-			else if tag<2:
-				if not sc_valid_name(s:SC_ROM.tail(source+6).take(sc_len(source)-1),dash:true,digits:false,star:false): return false
-				if tag==1:
-					let why=sc_field(p:,key:b"why")
-					if not sc_nonempty(why) or sc_delim(s:SC_ROM.tail(why+5).take(sc_len(why)),pos:0,c:10)<sc_len(why): return false
-					if not sc_documented(doc:,key:source,name:,px:0,stretch:true): return false
+			if not sc_scale_binding(doc:,id:,name:,p:sc_scale_node(id:,col:),tag:,value:result[0]): return false
+	return true
+
+fn sc_scale_binding(doc: Slice[u8],id,name,p,tag: u32,value: f64) -> bool:
+	if tag==SC_NONE or (f64_to_bits(value)&0x7ff0000000000000)==0x7ff0000000000000: return false
+	let source=sc_scale_origin(p)
+	if tag==5:
+		if id<5:
+			if not sc_number(sc_field(p:,key:b"cells")): return false
+		else if not sc_number(p): return false
+	else if tag==2 or tag==3:
+		let px=sc_field(p:,key:b"px")
+		if not sc_measure_source(px:,source:): return false
+		if not sc_documented(doc:,key:source,name:,px:,stretch:false): return false
+	else if tag<2:
+		if not sc_stretch_name(SC_ROM.tail(source+6).take(sc_len(source)-1)): return false
+		if tag==1:
+			let why=sc_field(p:,key:b"why")
+			if not sc_nonempty(why) or sc_delim(s:SC_ROM.tail(why+5).take(sc_len(why)),pos:0,c:10)<sc_len(why): return false
+			if not sc_documented(doc:,key:source,name:,px:0,stretch:true): return false
+	return true
+
+fn sc_stretch_name(s: Slice[u8]) -> bool:
+	if not sc_valid_name(s:,dash:true,digits:false,star:false): return false
+	return true
+
+fn sc_measure_source(px,source: u32) -> bool:
+	if not sc_number(px) or not sc_key_ok(p:source,digits:true,first:false): return false
 	return true

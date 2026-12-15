@@ -1,0 +1,141 @@
+from "types.lsrk" import CpRegionLinks
+from "types.lsrk" import CpRegionTree
+from "types.lsrk" import CpDescriptionMargins
+
+fn cp_links_tree() -> CpRegionTree:
+	return CpRegionTree(attach: 0, reconcile: 0)
+
+fn cp_links_descriptions() -> CpDescriptionMargins:
+	return CpDescriptionMargins(accepts: 0, mount: 0)
+
+// Which shape to use: 0 original, 1 selected, 2 selected with lists.
+// None is a separate result and can never trigger a plan scan.
+@export_abi
+pub fn cp_links_selected_regions(present: bool, selection, mask: u32, has_list: bool) -> u32:
+	if not present: return 0xffffffff
+	let enabled=selection&mask
+	if (enabled&CP_LINKS_LISTS)!=0 and has_list: return 2
+	if (enabled&CP_LINKS_IMAGES)!=0: return 1
+	return 0
+
+@export_abi
+pub fn cp_links_selects_list(selection, mask: u32, nodes: Slice[u8]) -> bool:
+	if (selection&mask&CP_LINKS_LISTS)==0: return false
+	for i in 0..<nodes.len:
+		if nodes[i]==4: return true
+	return false
+
+// Keep the original lowering mask when replacing the shape. The final
+// two words parameterize the shape and lower dispatch rows respectively.
+@export_abi
+pub fn cp_regions_with(rows: u32, keyed, descriptions: bool, selection, mask: u32, nodes: Slice[u8], edit dst: Slice[u32]) -> u32:
+	if dst.len<9: return 1
+	let lists=cp_links_selects_list(selection:, mask:, nodes:)
+	let shape=cp_links_selected_regions(present: true, selection:, mask:, has_list: lists)
+	var v=CpRegionLinks(shape:, interval: 0, lower: 0, tree: 0, render: 0, descriptions: 0xffffffff, kept: 0xffffffff)
+	if descriptions: v.descriptions=0
+	if keyed: v.kept=0
+	dst[0]=v.shape
+	dst[1]=v.interval
+	dst[2]=v.lower
+	dst[3]=v.tree
+	dst[4]=v.render
+	dst[5]=v.descriptions
+	dst[6]=v.kept
+	dst[7]=rows
+	if shape!=0: dst[7]=selection
+	dst[8]=rows
+	return 0
+
+// The opaque core Interval can supply contains one step at a time.
+@export_abi
+pub fn cp_links_forest_step(span, arm, contains, parent: bool) -> u32:
+	if arm or (span and contains): return 1
+	if span and parent: return 2
+	return 0
+
+// Input nodes are parallel plan columns. None of the ancestors of an
+// unmarked node matter without a span. Check cycles on a bounded walk.
+@export_abi
+pub fn cp_links_in_forest(parents, orders: Slice[u32], arms: Slice[u8], node, parent, first, last: u32) -> u32:
+	if parents.len!=orders.len or parents.len!=arms.len: return 3
+	let span=parent!=0xffffffff
+	if span and (first>last or parent>=parents.len): return 3
+	var at=node
+	for i in 0..<parents.len:
+		if at>=parents.len or arms[at]>1: return 3
+		let next=parents[at]
+		let order=orders[at]
+		let inside=parent==next and first<=order and order<=last
+		let action=cp_links_forest_step(span:, arm: arms[at]==1, contains: inside, parent: next!=0xffffffff)
+		if action!=2: return action
+		at=next
+	return 3
+
+// Input facts name completed work at the catalogue, code and paint
+// boundaries. No field or prepared style is moved through this call.
+// Commands 0 omit, 1 refuse arm, 2 refuse computed, 3 field, 4 dynamic,
+// 5 host style, 6 border or field, 7 image. 8..15 request another fact.
+const CP_LINKS_SCAN: u32=8
+const CP_LINKS_LOOKUP: u32=9
+const CP_LINKS_LITERAL: u32=10
+const CP_LINKS_PREPARE_HOST: u32=11
+const CP_LINKS_BAKED: u32=12
+const CP_LINKS_CLOSED: u32=13
+const CP_LINKS_PREPARE_STYLE: u32=14
+const CP_LINKS_UNREAD: u32=15
+
+@export_abi
+pub fn cp_links_components(rows: u32) -> bool:
+	return (rows&CP_LINKS_COMPONENTS)!=0
+
+// lower uses a supplied template or shape<false, ROWS>. Check discards
+// the template. Failed stages return immediately to the caller.
+@export_abi
+pub fn cp_links_lower(check_only, supplied, prepared, failed: bool) -> u32:
+	if failed: return 0
+	if prepared:
+		if check_only: return 1
+		return 2
+	if not check_only and supplied: return 3
+	return 4
+
+// facts has one bit for each completed command, answers the positive
+// subset. rule tags are CpLower's or 9 for no rule.
+@export_abi
+pub fn cp_links_shape(rows: u32, lists, images, columns, style: bool, id, rule, facts, answers: u32) -> u32:
+	if id>65535 or rule>9 or (answers&facts)!=answers: return 16
+	if (rows&CP_LINKS_UNREAD_ROWS)!=0 and style:
+		if (facts&32768)==0: return CP_LINKS_UNREAD
+		if (answers&32768)!=0:
+			if (facts&256)==0: return CP_LINKS_SCAN
+			if (answers&256)!=0: return 0
+			return 2
+	if (facts&512)==0: return CP_LINKS_LOOKUP
+	if rule==0: return 0
+	if rule==3:
+		if columns: return 4
+		return 0
+	if rule==4 or rule==5 or rule==7:
+		if (facts&1024)==0: return CP_LINKS_LITERAL
+		if rule!=7:
+			if (answers&1024)!=0: return 0
+			if (facts&2048)==0: return CP_LINKS_PREPARE_HOST
+			if (answers&2048)!=0: return 5
+			return 2
+		if (answers&1024)!=0: return 3
+		if (facts&4096)==0: return CP_LINKS_BAKED
+		if (answers&4096)!=0: return 6
+		if (facts&8192)==0: return CP_LINKS_CLOSED
+		if (answers&8192)!=0: return 2
+		if (facts&16384)==0: return CP_LINKS_PREPARE_STYLE
+		if (answers&16384)!=0: return 6
+		return 2
+	if rule==2 or rule==8: return 3
+	if rule==9:
+		let image_rows=(rows&CP_LINKS_IMAGES)!=0
+		if not style and id==1 and (images or image_rows): return 7
+		if style and image_rows and (id==211 or id==186 or id==187): return 0
+		if lists and not style and (id==37 or id==215 or id==289 or id==49): return 0
+	if (rows&CP_LINKS_CONTROLS)!=0: return 0
+	return 1

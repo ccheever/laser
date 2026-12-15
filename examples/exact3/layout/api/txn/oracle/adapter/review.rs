@@ -1,0 +1,225 @@
+impl LayoutJob {
+    async fn txn_review(&mut self, roots: &[(NodeKey,ConstraintSpace,Solver)], slices: &LayoutCheckpoints)
+        -> Result<RevalidationResult,LayoutRefusal> {
+        let mut out=RevalidationResult::default();
+        let mut phase=[0;2];
+        let mut heap=KHeap::default();
+        let mut held=None;
+        let mut failed=None;
+        loop {
+            let command=txn_k::la_txn_review_poll(&mut phase,!self.state.txn.retiring.is_empty(),
+                roots.len().try_into().unwrap(),self.state.txn.dirty.len().try_into().unwrap(),
+                heap.len().try_into().unwrap(),failed.is_some()).unwrap();
+            let op=command&255;
+            let dirty=if op==5 { self.state.txn.dirty.pop() } else { None };
+            let pop=if op==7 { heap.pop() } else { None };
+            if command&256!=0 {slices.charge().await;}
+            match op {
+                1 => for _ in 0..8 {self.retire_one(true);},
+                2 => out.retired=core::mem::take(&mut self.state.txn.retired),
+                3 => {
+                    let (r,mut space,solver)=roots[phase[1] as usize-1].clone();
+                    if !self.tree.contains(r) {continue;}
+                    space.layout_root=true;
+                    let id=self.state.arena.intern_space_for(&space,self.tree.deps(r),self.tree.hints(r));
+                    let old=self.state.accepted_roots.get(&r);
+                    let changed=txn_k::la_txn_changed(old.is_some(),old.map_or(0,|x|x.0.0),id.0,
+                        old.map_or(0,|x|x.1 as u32),solver as u32).unwrap();
+                    self.state.arena.release_space(id);
+                    if changed {self.state.txn.mark_dirty(r);}
+                }
+                4 => {
+                    self.ensure_txn_turn();
+                    let t=&mut self.state.txn;
+                    heap=core::mem::take(&mut t.scratch_heap);
+                    heap.clear();
+                    heap.reserve(t.dirty.len());
+                    held=Some(HeldMarks{arena:self.state.arena.clone(),queued:core::mem::take(&mut t.scratch_queued),
+                        solved_roots:core::mem::take(&mut t.scratch_solved)});
+                }
+                5 => {
+                    let node=dirty.unwrap();
+                    if !self.tree.contains(node) {continue;}
+                    let p=self.tree.parent(node);
+                    if txn_k::la_txn_skip_new(self.state.txn.inserted(node),self.tree.epoch(node)==self.tree.turn(),
+                        self.state.caches.observation(&node).is_some(),
+                        p.is_some_and(|p|self.state.txn.dirty_set.contains(&p)),
+                        p.is_some_and(|p|self.tree.epoch(p)==self.tree.turn()),
+                        roots.iter().any(|(k,..)|*k==node)).unwrap() {continue;}
+                    if held.as_mut().unwrap().queued.insert(node) {
+                        heap.push((self.depth_of(node,slices).await,node));
+                    }
+                }
+                6 => self.state.txn.dirty_set.reclaim(&self.state.arena),
+                7 => {
+                    failed=self.txn_review_one(pop.unwrap().1,roots,slices,&mut out,&mut heap,held.as_mut().unwrap()).await.err();
+                }
+                8 => {
+                    heap.clear();
+                    let mut marks=held.take().unwrap();
+                    marks.reclaim();
+                    self.state.txn.scratch_heap=core::mem::take(&mut heap);
+                    self.state.txn.scratch_queued=core::mem::take(&mut marks.queued);
+                    self.state.txn.scratch_solved=core::mem::take(&mut marks.solved_roots);
+                    self.state.txn.flushed_since_turn=true;
+                    self.retire_isolated();
+                }
+                9 => return failed.map_or(Ok(out),Err),
+                _ => unreachable!()
+            }
+        }
+    }
+
+    async fn txn_review_one(&mut self,node:NodeKey,roots:&[(NodeKey,ConstraintSpace,Solver)],
+        slices:&LayoutCheckpoints,out:&mut RevalidationResult,heap:&mut KHeap,marks:&mut HeldMarks)
+        -> Result<(),LayoutRefusal> {
+        let root=roots.iter().find(|(k,..)|*k==node);
+        let live=self.tree.contains(node);
+        let obs=self.state.caches.observation(&node);
+        let parent=obs.and_then(|o|o.parent);
+        let possible=live && root.is_none() && parent.is_some_and(|p| {
+            let o=obs.unwrap();
+            txn_k::la_txn_candidate(o.ineligible,o.questions.is_empty(),self.tree.contains(p),
+                self.tree.style(node).display==Display::None,marks.queued.contains(&p),
+                self.tree.has_unread_keywords(node)).unwrap()
+        });
+        let route=txn_k::la_txn_review_node(live,root.is_some(),marks.solved_roots.contains(&node),possible).unwrap();
+        if route==0 {return Ok(());}
+        let mut row=[0;14];
+        if route==1 {
+            marks.solved_roots.insert(node);
+            self.touch_local_with_undo(node);
+            let (_,mut space,solver)=root.unwrap().clone();
+            space.layout_root=true;
+            let old=self.state.accepted_roots.get(&node).map(|x|x.2);
+            assert_eq!(txn_k::la_txn_review_begin(&mut row,1,true).unwrap(),1);
+            let answer=self.run_isolated(node,solver,QuestionKind::Layout(space.clone()),slices,out).await?;
+            let FrameAnswer::Layout(id)=answer else {unreachable!()};
+            let _guard=HeldFragment(self.state.arena.clone(),id);
+            assert_eq!(txn_k::la_txn_review_answer(&mut row,true,0,true,old.map_or(0,|f|f.0),id.0,
+                self.state.last_root_run_serial,false,false,false,0).unwrap(),2);
+            out.nodes_revalidated+=1;
+            out.full_roots+=1;
+            let (receipt,mut consumed)=ReceiptDiffJob::diff_with_patches(&self.state.arena,old,id,
+                &self.state.patched_live,&self.state.patched_above,slices).await;
+            let mut receipt=Some(receipt);
+            let mut interned=None;
+            let mut ops=txn_k::la_txn_publication(true,roots.len()==1,true,true,false,false,false).unwrap();
+            while ops!=0 {
+                match ops&255 {
+                    1 => {consumed.push(node); self.consume_patched_live(core::mem::take(&mut consumed),slices).await;}
+                    2 => {
+                        let s=self.state.arena.intern_space_for(&space,self.tree.deps(node),self.tree.hints(node));
+                        interned=Some(s);
+                        self.save_accepted_root_for_txn(node);
+                        self.state.arena.retain(id);
+                        if let Some((s,_,f))=self.state.accepted_roots.insert(node,(s,solver,id)) {
+                            self.state.arena.release_space(s);
+                            self.state.arena.release(f);
+                        }
+                    }
+                    3 => {
+                        self.save_legacy_accepted_for_txn();
+                        self.state.arena.retain(id);
+                        if let Some(f)=self.state.accepted.replace(id) {self.state.arena.release(f);}
+                    }
+                    4 => self.record_observation(None,node,solver,CacheInput::Box(CacheKind::Layout,
+                        interned.unwrap(),self.tree.epoch(node)),answer,(row[6]!=0).then_some(row[6])),
+                    5 => out.receive(heap.len(),(node,true,receipt.take().unwrap())),
+                    _ => unreachable!()
+                }
+                ops>>=8;
+            }
+            return Ok(());
+        }
+        let isolated=route==2 && self.isolates(node,slices).await;
+        self.touch_local_with_undo(node);
+        if isolated {
+            let questions=self.state.caches.observation(&node).unwrap().questions.clone();
+            let mut action=txn_k::la_txn_review_begin(&mut row,questions.len().try_into().unwrap(),false).unwrap();
+            let mut updated=HeldAnswers{arena:self.state.arena.clone(),answers:Vec::with_capacity(questions.len())};
+            let style=self.tree.style(node).clone();
+            let epoch=self.tree.epoch(node);
+            out.nodes_revalidated+=1;
+            while action==1 {
+                let (solver,old)=&questions[row[1] as usize];
+                let (kind,question,prior)=match old {
+                    ObservedAnswer::Layout{space,fragment} => (0,QuestionKind::Layout(self.state.arena.space(*space)),Some(*fragment)),
+                    ObservedAnswer::Measure{space,fragment} => (1,QuestionKind::Measure(self.state.arena.space(*space)),Some(*fragment)),
+                    ObservedAnswer::Intrinsic(a) => {let mut i=a.input; i.epoch=epoch; (2,QuestionKind::Intrinsic(i),None)}
+                };
+                let answer=self.run_isolated(node,*solver,question,slices,out).await?;
+                let fresh=match answer {FrameAnswer::Layout(id)=>Some(id), _=>None};
+                let equal=match (old,answer) {
+                    (ObservedAnswer::Intrinsic(a),FrameAnswer::Intrinsic(s))=>s==a.sizes,
+                    (_,FrameAnswer::Layout(f))=>prior.is_some_and(|p|self.state.arena.with_pair(p,f,|a,b|parent_summary_eq(&style,a,b))),
+                    _=>false
+                };
+                action=txn_k::la_txn_review_answer(&mut row,false,kind,fresh.is_some(),
+                    prior.map_or(0,|f|f.0),fresh.map_or(0,|f|f.0),self.state.last_root_run_serial,equal,
+                    !self.tree.children(node).is_empty(),self.state.patched_above.contains_key(&node),0).unwrap();
+                if action==4 {
+                    if row[7]!=0 { self.state.txn.isolated.insert(node,(fresh.unwrap(),row[6])); }
+                    if let Some(f)=fresh { self.state.arena.release(f); }
+                    break;
+                }
+                let entry=match (old,answer) {
+                    (ObservedAnswer::Layout{space,..},FrameAnswer::Layout(fragment)) => {
+                        self.state.arena.retain_space(*space); ObservedAnswer::Layout{space:*space,fragment}
+                    }
+                    (ObservedAnswer::Measure{space,..},FrameAnswer::Layout(fragment)) => {
+                        self.state.arena.retain_space(*space); ObservedAnswer::Measure{space:*space,fragment}
+                    }
+                    (ObservedAnswer::Intrinsic(a),FrameAnswer::Intrinsic(sizes)) => {
+                        let mut input=a.input; input.epoch=epoch;
+                        ObservedAnswer::Intrinsic(alloc::rc::Rc::new(IntrinsicAnswer{input,sizes}))
+                    }
+                    _=>unreachable!()
+                };
+                updated.answers.push((*solver,entry));
+            }
+            if action==2 || action==3 {
+                out.short_circuits+=1;
+                let id=FragmentId(row[5] as u32);
+                let (mut receipt,mut consumed)=if action==2 {
+                    let (r,c)=ReceiptDiffJob::diff_with_patches(&self.state.arena,Some(FragmentId(row[4] as u32)),id,
+                        &self.state.patched_live,&self.state.patched_above,slices).await;
+                    (Some(r),c)
+                } else {(None,Vec::new())};
+                let mut ops=txn_k::la_txn_publication(false,false,action==2,receipt.as_ref().is_some_and(|r|!r.ops.is_empty()),
+                    !consumed.is_empty(),self.state.patched_live.contains_key(&node),self.tree.has_measured_leaf(node)).unwrap();
+                while ops!=0 {
+                    match ops&255 {
+                        1=>self.consume_patched_live(core::mem::take(&mut consumed),slices).await,
+                        5=>out.receive(heap.len(),(node,false,receipt.take().unwrap())),
+                        6=>self.record_patched_live(node,id,parent,slices).await,
+                        7=>{
+                            self.save_observed_for_txn(node);
+                            let obs=self.state.caches.observation_mut(&node).unwrap();
+                            let standing=obs.standing;
+                            obs.clear_questions(&self.state.arena);
+                            obs.questions=core::mem::take(&mut updated.answers);
+                            obs.standing=standing;
+                            if row[6]!=0 {obs.run_serial=row[6];}
+                            if row[3]!=0 {
+                                self.state.arena.retain(id);
+                                if let Some(old)=obs.accepted.replace(id) { self.state.arena.release(old); }
+                            }
+                        }
+                        8=>self.mark_patched_ancestors(node,parent,slices).await,
+                        _=>unreachable!()
+                    }
+                    ops>>=8;
+                }
+                return Ok(());
+            }
+            assert_eq!(action,4);
+        }
+        if let Some(p)=parent.or_else(||self.tree.parent(node)).filter(|&p|self.tree.contains(p)) {
+            self.child_changed(node);
+            self.touch_local_with_undo(p);
+            if marks.queued.insert(p) { heap.push((self.depth_of(p,slices).await,p)); }
+        }
+        Ok(())
+    }
+}

@@ -1,0 +1,306 @@
+
+// Exercise each independent reason for literal fallback without relying on a
+// second bit or a matching construct to force the same decision.
+pub fn test_md_reply_fields() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,32768]=fixed_new()
+	return md_test_reply_fields(edit w: buf.as_mut_slice())
+
+fn md_test_reply_fields(edit w: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for j in 0..<6:
+		if md_init(s: b"xy", arg: b"", edit w:)!=0: return false
+		if md_blocks(edit w:)!=1: return false
+		let i=MD_TEXT+1
+		if j==0:
+			let _=md_store(i: MD_NC, x: 1, edit w:)
+			let _=md_store(i: w.read_u32_le(4*MD_CON)+4, x: MD_ITALIC, edit w:)
+		if j==5:
+			let _=md_store(i: MD_NC, x: 2, edit w:)
+			let _=md_store(i: w.read_u32_le(4*MD_CON)+4, x: MD_BOLD, edit w:)
+			let _=md_store(i: w.read_u32_le(4*MD_CON)+MD_CS+4, x: MD_ITALIC, edit w:)
+		if j==1: let _=md_store(i: w.read_u32_le(4*MD_COL_R)+i, x: 1, edit w:)
+		if j==2: let _=md_store(i: w.read_u32_le(4*MD_COL_F)+i, x: MD_ITALIC, edit w:)
+		if j==3: let _=md_store(i: w.read_u32_le(4*MD_COL_TARGET)+i, x: md_save(a: MD_TEXT, b: i, edit w:), edit w:)
+		if j==4: let _=md_store(i: MD_NN, x: 1, edit w:)
+		let p=w.read_u32_le(4*MD_TOP)
+		if md_reply(edit w:)!=0: return false
+		if w.read_u32_le(4*MD_NP)!=0 or w.read_u32_le(4*MD_TOP)!=p+8: return false
+		if not md_eq(a: p, b: p+8, pat: b"2:xy0:0:", w:): return false
+	return true
+
+pub fn test_md_private_request() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,32768]=fixed_new()
+	return md_test_private_request(edit w: buf.as_mut_slice())
+
+fn md_test_private_request(edit w: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if md_request(op: 16, a: 12, b: 12, s: b"**one**\n\n**two**\n\n**three**", arg: b"", kinds: b"", faces: b"", spoken: 0, edit w:)!=0: return false
+	if w.read_u32_le(4*MD_NC)!=1 or w.read_u32_le(4*MD_NB)!=3: return false
+	let p=w.read_u32_le(4*MD_CON)
+	return w.read_u32_le(4*(p+1))==MD_TEXT+11 and w.read_u32_le(4*(p+2))==MD_TEXT+14 and w.read_u32_le(4*MD_RESULT)==w.read_u32_le(4*MD_TOP)
+
+pub fn test_md_suffix_fold() -> bool:
+	facets no_gc, fuel
+	if not md_case(s: b"!AZ!", a: 1, b: 3, pat: b"az"): return false
+	return md_case(s: b"@[", a: 0, b: 2, pat: b"@[")
+
+pub fn test_md_field_boundaries() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u8,32768]=fixed_new()
+	if md_request(op: 20, a: 0, b: 0, s: b"", arg: b"1:\xc2\x80", kinds: b"", faces: b"", spoken: 0, edit w: w.as_mut_slice())!=3: return false
+	if md_request(op: 9, a: 0, b: 0, s: b"", arg: b"1:\xc2\x80", kinds: b"", faces: b"", spoken: 0, edit w: w.as_mut_slice())!=3: return false
+	if md_request(op: 9, a: 0, b: 0, s: b"", arg: b"1:\xc2\xbf", kinds: b"", faces: b"", spoken: 0, edit w: w.as_mut_slice())!=3: return false
+	return md_request(op: 9, a: 0, b: 0, s: b"", arg: b"2:\xc2\x80", kinds: b"", faces: b"", spoken: 0, edit w: w.as_mut_slice())==0
+
+pub fn test_md_spoken_no_source_tail() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,32768]=fixed_new()
+	return md_test_spoken_tail(edit w: buf.as_mut_slice())
+
+fn md_test_spoken_tail(edit w: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if md_request(op: 20, a: 0, b: 0, s: b"old", arg: b"1:x1:y", kinds: b"", faces: b"", spoken: 0, edit w:)!=0: return false
+	return md_eq(a: w.read_u32_le(4*MD_RESULT), b: w.read_u32_le(4*MD_TOP), pat: b"y", w:)
+
+pub fn test_md_sample_empty_target() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,32768]=fixed_new()
+	return md_test_sample_empty(edit w: buf.as_mut_slice())
+
+fn md_test_sample_empty(edit w: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if md_init(s: b"a", arg: b"", edit w:)!=0: return false
+	let p=md_save(a: MD_TEXT, b: MD_TEXT, edit w:)
+	let _=md_sample(mask: MD_LINK, target: p, edit w:)
+	if w.read_u32_le(4*MD_HREF)!=0: return false
+	let _=md_sample(mask: MD_LINK, target: 0, edit w:)
+	if w.read_u32_le(4*MD_MIXED)!=0: return false
+	let q=md_save(a: MD_TEXT, b: MD_TEXT+1, edit w:)
+	let _=md_sample(mask: MD_LINK, target: q, edit w:)
+	return w.read_u32_le(4*MD_MIXED)==1 and w.read_u32_le(4*MD_HREF)==0
+
+pub fn test_md_field_dirty_tail() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,32768]=fixed_new()
+	return md_test_dirty_tail(edit w: buf.as_mut_slice())
+
+fn md_test_dirty_tail(edit w: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if md_init(s: b"10:", arg: b"", edit w:)!=0: return false
+	let _=md_store(i: MD_ARGA, x: MD_TEXT, edit w:)
+	let _=md_store(i: MD_ARGB, x: MD_TEXT+1, edit w:)
+	let n=md_read(edit w:)
+	return n==0 and w.read_u32_le(4*MD_ERR)==3 and w.read_u32_le(4*MD_ARGA)==MD_TEXT
+
+pub fn test_md_no_lookbehind_at_start() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,32768]=fixed_new()
+	return md_test_lookbehind(edit w: buf.as_mut_slice())
+
+fn md_test_lookbehind(edit w: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if md_init(s: b"ab", arg: b"", edit w:)!=0: return false
+	if md_blocks(edit w:)!=1: return false
+	let _=md_store(i: w.read_u32_le(4*MD_COL_F)+MD_TEXT-1, x: MD_BOLD, edit w:)
+	return md_selection(a: MD_TEXT, b: MD_TEXT, edit w:)==0 and w.read_u32_le(4*MD_SEEN)==1
+
+pub fn test_md_config_dirty_tail() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,32768]=fixed_new()
+	return md_test_config_tail(edit w: buf.as_mut_slice())
+
+fn md_test_config_tail(edit w: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if md_init(s: b"", arg: b"", edit w:)!=0: return false
+	let _=md_store(i: w.read_u32_le(4*MD_TOP)+1, x: 48, edit w:)
+	if md_atoms(data: b"[", face: false, edit w:): return false
+	return w.read_u32_le(4*(w.read_u32_le(4*MD_TEMP)+1))==0
+
+pub fn test_md_split_candidates() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,32768]=fixed_new()
+	return md_test_split_fields(edit w: buf.as_mut_slice())
+
+fn md_test_split_fields(edit w: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if md_init(s: b"**abc**", arg: b"", edit w:)!=0: return false
+	if md_blocks(edit w:)!=1: return false
+	if md_style(a: MD_TEXT, b: MD_TEXT, reveal: false, scope: false, edit w:)!=1: return false
+	let index=w.read_u32_le(4*MD_COL_ORDER)+MD_TEXT
+	let _=md_store(i: index, x: 0, edit w:)
+	let t=md_put(c: 10, edit w:)
+	let _=md_split_inline(a: MD_TEXT, b: MD_TEXT+2, t:, end: t+1, edit w:)
+	if w.read_u32_le(4*index)!=0: return false
+	if md_init(s: b"> x", arg: b"", edit w:)!=0: return false
+	let _=md_newline(x: MD_TEXT+3, y: MD_TEXT+3, edit w:)
+	return w.read_u32_le(4*(w.read_u32_le(4*MD_COL_H)+MD_TEXT))==0
+
+pub fn test_md_quoted_token() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,32768]=fixed_new()
+	return md_test_token(edit w: buf.as_mut_slice())
+
+fn md_test_token(edit w: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if md_init(s: b"@\"a\\zb\\\\c\\\"d\" ", arg: b"", edit w:)!=0: return false
+	let p=w.read_u32_le(4*MD_TOP)
+	let end=w.read_u32_le(4*MD_END)
+	if md_body(a: MD_TEXT, b: end, chars: 0, edit w:)!=end-1: return false
+	return md_named(p:, key: b"a\\zb\\c\"d", w:)
+
+pub fn test_md_case_empty_interval() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,32768]=fixed_new()
+	if md_init(s: b"a", arg: b"", edit w: buf.as_mut_slice())!=0: return false
+	return md_ci(a: MD_TEXT, b: MD_TEXT, pat: b"", w: buf.as_slice())
+
+pub fn test_md_strict_links() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,65536]=fixed_new()
+	return md_test_strict(edit w: buf.as_mut_slice())
+
+fn md_test_strict(edit w: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if md_init(s: b"x@abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz0123456789ab", arg: b"", edit w:)!=0: return false
+	if not md_strict_email(a: MD_TEXT, b: MD_TEXT+65, w:) or md_strict_email(a: MD_TEXT, b: MD_TEXT+66, w:): return false
+	if md_init(s: b"x@a-", arg: b"", edit w:)!=0: return false
+	if not md_strict_email(a: MD_TEXT, b: MD_TEXT+3, w:) or md_strict_email(a: MD_TEXT, b: MD_TEXT+4, w:): return false
+	if md_init(s: b"<abcdefghijklmnopqrstuvwxyz012345:x>", arg: b"", edit w:)!=0: return false
+	if md_strict_auto(i: MD_TEXT, b: w.read_u32_le(4*MD_END), w:)==0: return false
+	if md_init(s: b"<abcdefghijklmnopqrstuvwxyz0123456:x>", arg: b"", edit w:)!=0: return false
+	return md_strict_auto(i: MD_TEXT, b: w.read_u32_le(4*MD_END), w:)==0
+
+pub fn test_md_source_capacity() -> bool:
+	facets no_gc, fuel
+	var exact: FixedArray[u8,16768]=fixed_new()
+	var short: FixedArray[u8,16767]=fixed_new()
+	if md_init(s: b"x", arg: b"", edit w: exact.as_mut_slice())!=0: return false
+	return md_init(s: b"x", arg: b"", edit w: short.as_mut_slice())==1
+
+pub fn test_md_destination_scope() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,32768]=fixed_new()
+	return md_test_destination(edit w: buf.as_mut_slice())
+
+fn md_test_destination(edit w: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if md_init(s: b"(url)", arg: b"", edit w:)!=0: return false
+	let b=MD_TEXT+4
+	let _=md_index(a: MD_TEXT, b: b+1, edit w:)
+	if md_destination(a: MD_TEXT+1, b:, mode: 0, edit w:)!=0: return false
+	if md_destination(a: MD_TEXT+1, b:, mode: 1, edit w:)!=0: return false
+	return md_destination(a: MD_TEXT+1, b: b+1, mode: 1, edit w:)==b
+
+pub fn test_md_unclosed_angle() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,32768]=fixed_new()
+	return md_test_angle(edit w: buf.as_mut_slice())
+
+fn md_test_angle(edit w: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if md_init(s: b"<aX", arg: b"", edit w:)!=0: return false
+	if md_destination(a: MD_TEXT, b: MD_TEXT+2, mode: 0, edit w:)!=0: return false
+	return w.read_u32_le(4*MD_SA)==0 and w.read_u32_le(4*MD_SB)==0
+
+pub fn test_md_link_index_phase() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,32768]=fixed_new()
+	return md_test_link_index(edit w: buf.as_mut_slice())
+
+fn md_test_link_index(edit w: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if md_init(s: b"@a", arg: b"", edit w:)!=0: return false
+	if md_strict_email(a: MD_TEXT, b: MD_TEXT+2, w:): return false
+	if md_init(s: b"a:b", arg: b"", edit w:)!=0: return false
+	if md_strict_email(a: MD_TEXT, b: MD_TEXT+3, w:): return false
+	if md_init(s: b"[x](u)", arg: b"", edit w:)!=0: return false
+	let b=MD_TEXT+6
+	let flag=w.read_u32_le(4*MD_COL_CM)+MD_TEXT
+	if md_cm_step(i: MD_TEXT, b:, recording: false, edit w:)!=MD_TEXT+1: return false
+	if md_cm_step(i: MD_TEXT+2, b:, recording: false, edit w:)!=b: return false
+	if w.read_u32_le(4*flag)!=0: return false
+	let _=md_cm_index(a: MD_TEXT, b:, edit w:)
+	return w.read_u32_le(4*flag)==1
+
+pub fn test_md_url_bounds() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,32768]=fixed_new()
+	return md_test_url_bounds(edit w: buf.as_mut_slice())
+
+fn md_test_url_bounds(edit w: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if md_init(s: b"x*ab@", arg: b"", edit w:)!=0: return false
+	if not md_auth(a: MD_TEXT, end: MD_TEXT+4, floor: MD_TEXT+4, w:): return false
+	if md_init(s: b"http://x/a(b)", arg: b"", edit w:)!=0: return false
+	let end=w.read_u32_le(4*MD_END)
+	if md_gfm(i: MD_TEXT, b: end, edit w:)!=end: return false
+	return w.read_u32_le(4*MD_CFLOOR)==end-1
+
+pub fn test_md_quote_space_boundary() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,32768]=fixed_new()
+	if md_init(s: b"> x", arg: b"", edit w: buf.as_mut_slice())!=0: return false
+	if md_quote(a: MD_TEXT, b: MD_TEXT+1, mark: false, edit w: buf.as_mut_slice())!=MD_TEXT+1: return false
+	return md_quote(a: MD_TEXT, b: MD_TEXT+2, mark: false, edit w: buf.as_mut_slice())==MD_TEXT+2
+
+pub fn test_md_prefix_digits() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,32768]=fixed_new()
+	if md_init(s: b"12.", arg: b"", edit w: buf.as_mut_slice())!=0: return false
+	let p=buf.as_slice().read_u32_le(4*MD_TOP)
+	let _=md_prefix(a: MD_TEXT, b: MD_TEXT+1, p:, mark: false, edit w: buf.as_mut_slice())
+	if buf.as_slice().read_u32_le(4*(p+2))!=0: return false
+	let _=md_prefix(a: MD_TEXT, b: MD_TEXT+3, p:, mark: false, edit w: buf.as_mut_slice())
+	return buf.as_slice().read_u32_le(4*(p+2))==3
+
+pub fn test_md_note_wrap_and_hidden_bounds() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,32768]=fixed_new()
+	return md_test_wrap(edit w: buf.as_mut_slice())
+
+fn md_test_wrap(edit w: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	// Both single-byte labels hash to slot two in a three-slot table.
+	if md_init(s: b"be", arg: b"", edit w:)!=0: return false
+	let a=md_note(a: MD_TEXT, b: MD_TEXT+1, edit w:)
+	let b=md_note(a: MD_TEXT+1, b: MD_TEXT+2, edit w:)
+	let slots=w.read_u32_le(4*MD_COL_USED)+MD_TEXT
+	if w.read_u32_le(4*slots)!=b or w.read_u32_le(4*(slots+2))!=a: return false
+	let _=md_hide(a: MD_TEXT, b: MD_TEXT+2, edit w:)
+	if md_hidden_end(a: MD_TEXT, b: MD_TEXT+1, w:)!=MD_TEXT+1: return false
+	return md_hidden_end(a: MD_TEXT, b: MD_TEXT+2, w:)==MD_TEXT+2
+
+pub fn test_md_piece_hanging() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,32768]=fixed_new()
+	return md_test_hanging(edit w: buf.as_mut_slice())
+
+fn md_test_hanging(edit w: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if md_init(s: b"", arg: b"", edit w:)!=0: return false
+	let rows=w.read_u32_le(4*MD_TOP)
+	let _=md_store(i: MD_PIECE, x: rows, edit w:)
+	let _=md_store(i: MD_TOP, x: rows+3*MD_PS, edit w:)
+	let scale=md_scale(level: 0, code: false)
+	for i in 0..<3:
+		let t=w.read_u32_le(4*MD_TOP)
+		let _=md_put(c: 65+i, edit w:)
+		let _=md_glyph(t:, scaleBits: scale, role: 0, indentBits: 0, hang: md_bit(x: i==2), edit w:)
+	return w.read_u32_le(4*MD_NP)==2 and w.read_u32_le(4*(rows+MD_PS+6))==1
+
+pub fn test_md_piece_replacement() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,32768]=fixed_new()
+	return md_test_piece_marker(edit w: buf.as_mut_slice())
+
+fn md_test_piece_marker(edit w: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	// Isolate rendering after the prefix has been consumed.
+	if md_init(s: b"-", arg: b"", edit w:)!=0: return false
+	let _=md_block(a: MD_TEXT, b: MD_TEXT+1, k: 0, edit w:)
+	let _=md_replace(a: MD_TEXT, b: MD_TEXT+1, k: 1, edit w:)
+	if md_flatten(edit w:)!=0 or w.read_u32_le(4*MD_NP)!=0: return false
+	let _=md_replace(a: MD_TEXT, b: MD_TEXT+1, k: 6, edit w:)
+	return md_flatten(edit w:)==0 and w.read_u32_le(4*MD_NP)==1

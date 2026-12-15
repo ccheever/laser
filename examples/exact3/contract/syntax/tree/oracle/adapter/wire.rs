@@ -19,14 +19,15 @@ struct Output {
 }
 impl Input {
     fn row(&mut self, kind: u32, tag: u32, cells: &[u64]) -> u64 {
-        self.ops.extend([kind, tag, cells.len() as u32]);
+        self.ops
+            .extend([kind, tag, u32::try_from(cells.len()).unwrap()]);
         self.words.extend(cells);
-        self.nr += 1;
+        self.nr = self.nr.checked_add(1).unwrap();
         u64::from(self.nr - 1)
     }
     fn range(&mut self, kind: u32, n: usize) -> u64 {
         self.ops.extend([kind, 0, n.try_into().unwrap()]);
-        self.np += 1;
+        self.np = self.np.checked_add(1).unwrap();
         u64::from(self.np - 1)
     }
 }
@@ -123,7 +124,13 @@ impl Wire for f64 {
 }
 impl Wire for usize {
     fn write(&self, w: &mut Input) -> u64 {
-        w.row(180, 0, &[u64::from(u32::try_from(*self).unwrap())])
+        w.row(
+            180,
+            0,
+            &[u64::from(
+                u32::try_from(*self).expect("parent index exceeds u32"),
+            )],
+        )
     }
     fn read(d: &Output, id: u64) -> Self {
         d.row(id, 180).1[0] as usize
