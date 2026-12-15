@@ -145,7 +145,7 @@ covers separate reexport tests for comparisons and supported text.
 The map remains partial. See the [generic type](repro/entry.lsrk)
 and [field loan](repro/borrow.lsrk) reproducers.
 
-The oracle has 3,120 source lines including K tests and measurement
+The oracle has 3,130 source lines including K tests and measurement
 code. The adapter has 1,801 lines including scripts. These counts
 exclude vectors and generated ABI files. Production K has 1,930 lines
 before the lead's prelude. Only the Rust paths in the ledger count
@@ -206,6 +206,9 @@ and produce the same answers as a second executable built against stock
 Rust. Replacing a trace segment with the corresponding stock execution
 must fail that operation's check. Each required return is also removed
 individually with all other return names and the answer preserved.
+The receipt keeps the generated scalar run's distinct return names,
+per-name counts and hashes of the full trace and matched answers.
+The complete trace remains in linked.calls in scratch.
 The separate retained client measures
 allocation traffic on the same two libraries with tracing disabled.
 Its clock readings are diagnostic. The allocation check compares the

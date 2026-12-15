@@ -1,3 +1,4 @@
+from collections import Counter
 import csv
 import json
 import os
@@ -129,6 +130,15 @@ assert dispatch['operations'] and dispatch['original_test_returns']
 rules=(group/'oracle/adapter/dispatch.txt').read_text().splitlines()
 assert dispatch['return_omissions_refused']==sum(len(line.split())-1 for line in rules)
 assert set(dispatch['operations'])==set(dispatch['stock_substitutions_refused'])
+# Keep the full chronological trace in scratch. Avoid committing tens of
+# thousands of repeated return names for the generated scalar workload.
+scalar=dispatch['operations']['scalar']
+dispatch['scalar_returns']=dict(sorted(Counter(scalar).items()))
+dispatch['operations']['scalar']=list(dict.fromkeys(scalar))
+dispatch['trace_sha256']=hashlib.sha256(Path('linked.calls').read_bytes()).hexdigest()
+answers=Path('linked.answers').read_bytes()
+assert answers and answers==Path('stock.answers').read_bytes()
+dispatch['answers_sha256']=hashlib.sha256(answers).hexdigest()
 receipt['rung3']=dict(commands=commands,profiles=profiles,dispatch=dispatch,probe=results('probe'),
                       full_check_passed=not Path('integration.failed').exists(),
                       paged_tests=sorted(linked),
