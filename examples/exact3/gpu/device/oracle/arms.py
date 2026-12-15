@@ -5,7 +5,8 @@ from pack import compress
 from shard import split,test,s
 validation=sys.argv[1]!='wire'
 large=sys.argv[1]=='large'
-reductions=[]
+whole_meta=[]
+sizes={int(a):int(b) for a,b in (line.split() for line in (s/'size.log').read_text().splitlines())} if large else {}
 from scenes import rows
 scenes={i for i,_ in rows()} if validation else set()
 kind=sys.argv[1]
@@ -29,9 +30,8 @@ def packs():
         if (k in (3,7))!=validation or i in scenes:continue
         if validation and (len(b)>10000)!=large:continue
         if large:
-            packet=(s/'reduced'/str(i)).read_bytes()
-            reductions.append(dict(vector=i,original_bytes=len(b),reduced_bytes=len(packet)))
-            yield [(i,packet)]
+            whole_meta.append(dict(vector=i,bytes=len(b),words=sizes[i]))
+            yield [(i,b)]
             continue
         if size+len(b)>(64000 if validation else 24000) and group:
             yield group
@@ -47,7 +47,8 @@ def run(batch):
         data=compress(g) if validation else b''.join(b for i,b in g)
         fn=test(g[0][0],data)
         if validation:
-            fn=fn.replace("16384]","8192]").replace("4096]","256]")
+            wsize=sizes[g[0][0]] if large else 8192
+            fn=fn.replace("16384]",f"{wsize}]").replace("4096]","256]")
         elif max(len(b) for _,b in g)>4000:
             fn=fn.replace('16384]',str(500000)+']').replace('4096','256' if validation else '350000')
         src+=fn
@@ -92,7 +93,7 @@ for i in range(0,len(groups),batch_size):
         failures.append(int(str(e)))
     stats=dict(passed=total,failed=failures)
     if large:
-        stats.update(whole=[],reduced=reductions[:i+1])
+        stats.update(whole=[m for m in whole_meta[:i+1] if m['vector'] not in failures],reduced=[])
     (s/(kind+'.json')).write_text(json.dumps(stats))
 print(kind,total,failures)
 assert not failures, failures

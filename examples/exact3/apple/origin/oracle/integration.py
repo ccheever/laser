@@ -16,8 +16,18 @@ def trace(work,out):
         if 'LaserError::from_status(st)?;' in line:
             lines.append(f'#[cfg(test)] crate::observed("{symbol}");')
     observed.write_text('\n'.join(lines)+'\n')
+    original=work/'qabi/queue.rs'
+    traced=work/'observed_queue.rs'
+    lines=[]
+    for line in original.read_text().splitlines():
+        if 'pub fn r#' in line:
+            method=line.split('r#')[1].split('(')[0]
+        lines.append(line)
+        if line.strip().startswith('status(') and line.endswith('?;'):
+            lines.append(f'#[cfg(test)] crate::observed("queue_{method}");')
+    traced.write_text('\n'.join(lines)+'\n')
     lib=out/'src/lib.rs'
-    lib.write_text(lib.read_text().replace(str(binding),str(observed))+'''
+    lib.write_text(lib.read_text().replace(str(binding),str(observed)).replace(str(original),str(traced))+'''
 #[cfg(test)]
 fn observed(symbol:&str) {
     use std::io::Write;
@@ -59,7 +69,7 @@ def run_matrix(tree, work, run, overlay, report):
         extras={}
         if not features:
             common=Path('oracle/product.rs').read_text()
-            extras={'lib.rs':common[common.index('fn hex('):],
+            extras={'lib.rs':common,
                     'clock.rs':Path('oracle/clock.rs').read_text(),
                     'collection.rs':Path('oracle/collection.rs').read_text(),
                     'directory.rs':Path('oracle/directory.rs').read_text(),
@@ -72,9 +82,16 @@ def run_matrix(tree, work, run, overlay, report):
         passed=set(re.findall(r'^test (\S+) \.\.\. ok$',actual,re.M))
         assert expected==passed,(expected-passed,passed-expected)
         if not features:
-            sample=run([exe,'ao_samples','--nocapture','--test-threads=1'],tree,2,env=dict(os.environ,TZ='UTC-2'))
-            reference=[line for line in Path('oracle/vectors.txt').read_text().splitlines()
-                       if not line.startswith(('start ','partition ','registry '))]
+            probes=work/'probe_calls'
+            probes.write_text('')
+            sample=run([exe,'ao_samples','--nocapture','--test-threads=1'],tree,2,env=dict(os.environ,TZ='UTC-2',AO_OBSERVE=str(probes)))
+            bindings={line.rsplit(' ',1)[1] for line in probes.read_text().splitlines()}
+            required=set('''ao_begin ao_path ao_attempt ao_access ao_signal ao_remaining ao_retry
+                ao_message ao_directory ao_directory_result ao_diagnostic ao_bind ao_start
+                ao_partition ao_collection ao_bracket ao_boot ao_read ao_scheme ea_scroll'''.split())
+            assert required<=bindings,required-bindings
+            report['probe_bindings']=sorted(bindings)
+            reference=Path('oracle/vectors.txt').read_text().splitlines()
             assert re.findall(r'AO (.+)',sample)==reference
             report['adapter_probe_vectors']=len(reference)
             report['adapter_probes']=int(re.search(r'ok\. (\d+) passed',sample).group(1))
@@ -92,6 +109,16 @@ def run_matrix(tree, work, run, overlay, report):
         results[key]=dict(stock=len(expected),through_adapter=len(passed),with_K_calls=len(passed & set(calls)),
                           stock_doc=sum(map(int,re.findall(r'ok\. (\d+) passed',stock)))-len(expected))
     native(tree,work,run,overlay,report,cases)
+    # A successful unrelated binding must not stand in for a missing subsystem.
+    required=set("""ao_accept ao_arrive ao_base ao_bind ao_boot ao_bracket ao_collection
+        ao_deadline ao_directory ao_directory_result ao_drain ao_due ao_elapsed
+        ao_entry ao_leeway ao_lend ao_live ao_offset ao_open ao_partition ao_read
+        ao_registry ao_route ao_scheme ao_session ao_start ao_style ao_time ao_view
+        ao_wall ao_zone ea_location_of queue_base queue_calibrate queue_count queue_pop
+        queue_push queue_size""".split())
+    observed={symbol for row in cases for symbol in row.split('\t')[2].split()}
+    assert required<=observed,required-observed
+    report['original_test_bindings']=sorted(observed)
     Path('oracle/cases.tsv').write_text('features\ttest\tobserved_K_calls\n'+'\n'.join(cases)+'\n')
 
 FLAGS='--cfg exact_typography --cfg exact_native --cfg exact_canvas_images'

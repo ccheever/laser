@@ -172,6 +172,7 @@ fn pa_compat(s, json: Slice[u8], edit d: Slice[u8]) -> u32:
 @export_abi
 pub fn pa_delivery(op: u32, s: Slice[u8], edit d: Slice[u8], edit w: Slice[u32]) -> u32:
 	facets no_gc, fuel
+	if op==6: return pa_byte(edit d:, p: 0, v: pa_authority(as_u32(s[0])))
 	if op==0:
 		if pa_refuse(s): return pa_add(edit d:, p: 0, s: b"this is a compatibility analysis artifact; publish and rebake before launch")
 		return 0

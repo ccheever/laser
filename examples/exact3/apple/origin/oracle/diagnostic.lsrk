@@ -1,0 +1,12 @@
+pub fn test_ao_diagnostic_loan() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,100]=fixed_new()
+	dst[0]=42
+	if ao_diagnostic(code: 4, bits: 0, first: b"", second: b"", edit dst: dst.as_mut_slice().take_mut(1))!=46 or dst[0]!=42: return false
+	if ao_diagnostic(code: 4, bits: 0, first: b"", second: b"", edit dst: dst.as_mut_slice())!=46: return false
+	if not dst.as_slice().eq_at(0,b"local wall time requires an Apple or Unix host"): return false
+	if ao_diagnostic(code: 5, bits: 0, first: b"x", second: b"bad", edit dst: dst.as_mut_slice())!=40: return false
+	if not dst.as_slice().eq_at(0,b"unknown location x: bad; open exact3:///"): return false
+	if ao_diagnostic(code: 6, bits: 0, first: b"io", second: b"", edit dst: dst.as_mut_slice())!=33: return false
+	if not dst.as_slice().eq_at(0,b"io; embed origin.plan and rebuild"): return false
+	return ao_diagnostic(code: 0, bits: 0, first: b"", second: b"", edit dst: dst.as_mut_slice())==0

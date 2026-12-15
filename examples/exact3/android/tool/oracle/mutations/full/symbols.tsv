@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+symbols.lsrk	3	1	needle.len>s.len	false	refused	2	if needle.len>s.len: return false
+symbols.lsrk	6	1	true	false	refused	2	var same=true
+symbols.lsrk	41	1	base_whitespace(as_u32(cp))	false	refused	2	if base_whitespace(as_u32(cp)):
+symbols.lsrk	51	1	base_validate(s)!=as_u64(s.len)	true	refused	2	if base_validate(s)!=as_u64(s.len): return false
+symbols.lsrk	74	1	base_validate(s)!=as_u64(s.len)	true	refused	2	if base_validate(s)!=as_u64(s.len): return 1
+symbols.lsrk	88	1	==	!=	refused	2	if as_u32(b)-key==1 and first<as_u32(c) and as_u32(d>>32)==line.len:
+symbols.lsrk	96	1	at_prefix(s: name,value: b"Java_exact_android_DynamicPaletteNative_")	true	refused	2	if at_prefix(s: name,value: b"Java_exact_android_DynamicPaletteNative_"):
+symbols.lsrk	97	1	true	false	refused	2	palette=true
+symbols.lsrk	98	1	(ty==84 or ty==87) and at_eq(a: name,b: b"Java_exact_android_DynamicPaletteNative_setDynamicPalette")	true	refused	1	if (ty==84 or ty==87) and at_eq(a: name,b: b"Java_exact_android_DynamicPaletteNative_setDynamicPalette"): exported=true
+symbols.lsrk	98	1	(ty==84 or ty==87) and at_eq(a: name,b: b"Java_exact_android_DynamicPaletteNative_setDynamicPalette")	false	refused	2	if (ty==84 or ty==87) and at_eq(a: name,b: b"Java_exact_android_DynamicPaletteNative_setDynamicPalette"): exported=true
+symbols.lsrk	103	1	not expected and palette	true	refused	2	if not expected and palette: return 3
+symbols.lsrk	107	1	at_contains_ci(s:,needle: b"_development::")	true	refused	2	if at_contains_ci(s:,needle: b"_development::"): return true
+symbols.lsrk	109	1	at_contains_ci(s:,needle: b"read_development")	true	refused	2	if at_contains_ci(s:,needle: b"read_development"): return true
+symbols.lsrk	116	1	true	false	refused	2	if at_contains_ci(s:,needle: b"exact_runner::runner::modules::agent::"): return true
+symbols.lsrk	116	1	at_contains_ci(s:,needle: b"exact_runner::runner::modules::agent::")	true	refused	2	if at_contains_ci(s:,needle: b"exact_runner::runner::modules::agent::"): return true
+symbols.lsrk	119	1	true	false	refused	2	if at_contains_ci(s:,needle: b"exact_session::serve"): return true
+symbols.lsrk	127	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionDestroy")	false	refused	2	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionDestroy"): return 4
+symbols.lsrk	128	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionDrain")	false	refused	2	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionDrain"): return 5
+symbols.lsrk	129	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionPostInput")	true	refused	2	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionPostInput"): return 6
+symbols.lsrk	129	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionPostInput")	false	refused	2	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionPostInput"): return 6
+symbols.lsrk	132	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeAbandon")	true	refused	2	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeAbandon"): return 9
+symbols.lsrk	133	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeActivate")	false	refused	2	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeActivate"): return 10
+symbols.lsrk	133	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeActivate")	true	refused	2	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeActivate"): return 10
+symbols.lsrk	141	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeOpen")	false	refused	2	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeOpen"): return 18
+symbols.lsrk	145	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeReportUnhealthy")	true	refused	1	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeReportUnhealthy"): return 22
+symbols.lsrk	146	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeResume")	false	refused	2	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeResume"): return 23
+symbols.lsrk	149	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeStatus")	true	refused	2	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeStatus"): return 26
+symbols.lsrk	155	1	>=	>	refused	2	if base_find(s:,needle: b"@vertex",start: 0)>=0: return 1
+symbols.lsrk	160	1	>=	>	refused	2	if base_find(s:,needle: b"fn fs_main",start: 0)>=0: return 6
+symbols.lsrk	161	1	>=	>	refused	1	if base_find(s:,needle: b"@group(",start: 0)>=0: return 7
+symbols.lsrk	164	1	>=	>	refused	2	if base_find(s:,needle: b"var<storage",start: 0)>=0: return 10
+symbols.lsrk	165	1	>=	>	refused	2	if base_find(s:,needle: b"fn exact_cloud_transmittance",start: 0)>=0: return 11
+symbols.lsrk	169	1	base_find(s:,needle: b"fn sdf_box",start: 0)>=0	false	refused	2	if base_find(s:,needle: b"fn sdf_box",start: 0)>=0: return 15
+symbols.lsrk	169	1	base_find(s:,needle: b"fn sdf_box",start: 0)>=0	true	refused	2	if base_find(s:,needle: b"fn sdf_box",start: 0)>=0: return 15
+symbols.lsrk	183	1	!=	==	refused	2	if s[a+i]!=s[b+i]: return s[a+i]<s[b+i]
+symbols.lsrk	189	1	i<n/2	false	refused	2	while i<n/2:
+symbols.lsrk	189	1	<	<=	refused	2	while i<n/2:
+symbols.lsrk	192	1	not	(removed)	refused	2	if not at_less_symbol(s:,x: spans[i],y: spans[child]): break
+symbols.lsrk	202	1	base_validate(s)!=as_u64(s.len)	true	refused	2	if base_validate(s)!=as_u64(s.len): return -2
+symbols.lsrk	214	1	stop==s.len	true	refused	2	if stop==s.len: break

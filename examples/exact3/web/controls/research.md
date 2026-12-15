@@ -1,0 +1,130 @@
+# Control publication experiment
+
+**Type:** Research
+**Status:** Draft
+**Systems:** Exact3, Interop, Verification
+**Author:** Codex
+**Date:** 2026-12-15
+
+[observed] LLP 0042#how-the-work-is-organized and the web plan assign
+control policy to this group. LLP 0041.004#one-decision-before-verification
+motivates fixed-width site and handler indexes. The directory and layout
+graph examples reserve before publication. No code was copied from them.
+
+## Measurement rule
+
+Use reader joins across single, multiple and missing inputs. Measure the same
+loop over the same pairs with optimized Rust and release K, check all results,
+alternate order, retain raw samples and repeat Rust as a noise control.
+Report paired median time and a bootstrap interval. Count storage separately.
+A positive or unresolved K cost does not justify adoption. Integrated
+publication requires its own measurements before any switch.
+
+## Review
+
+The lane brief prohibits other agents, reviewers and remote commands. Astra
+6.3, Fable and Neon seats are open. No independent review or adoption claim.
+
+## Reader join
+
+[observed] The unmodified private Reader definition compiled with the
+standalone harness supplies 289 ordered combinations including index
+zero and u32::MAX. All three arms agree and reject changing equality
+to Mixed. The packed reader occupies 8 bytes versus Rust's 16. No heap
+storage is needed for one join. The input table uses 6,936 bytes. The first
+21 pairs in baseline.json measured +29.9% [20.3,30.3] with Rust repeat
+0.0% [-0.14,0.91]. K includes the checked ABI and Rust can inline.
+This is not evidence of an algorithm cost. No syntax change proposed.
+
+## Hook writers
+
+[observed] 1,004 unique hook calls harvested from the assigned Rust suites
+exercise row publication, activation and history. A lost space after
+`else` failed the first comparison (hook 977). Retaining that space fixed
+the byte mismatch. All 1,004 pass with the join matrix. Specializing
+fixed templates removes runtime search and replacement. K consumes a
+value mask from the hook owner and a caller buffer. No JS state is live
+in the publisher. K applies audit marks on request. The base text module
+is the unmodified 006 snapshot. The row adapter interns static values for
+the legacy lifetimes. The adapter supplies lowered handlers, list-window
+membership, tags and textarea facts from sibling producers.
+
+[inferred] A private copying loop with sticky refusal is sufficient. The
+K loan checker correctly required a helper ending the property read
+before expanding the marked suffix. No language change proposed. Reader
+timing does not measure the writer. In particular repeated adapter calls,
+allocation on retry and full ancestry copies remain unmeasured costs.
+
+## Needs and views
+
+[observed] K matched 119 per-document needs vectors including empty
+results and site masks. The caller lends two equal length arrays, eight
+bytes per site combined, with no K heap. The Rust facade still constructs
+the serde envelope. WebNeeds, WebControlSource, WebAdmission and WebDecision
+are imported directly. A joined module remains useful for private helpers.
+No new syntax needed. The existing 90 tests also passed the initial
+writer-only adapter. The next measurement needs to include report mapping.
+
+## Admission
+
+[observed] The K classifier receives typed plan and handler facts as
+eight-word records. Scratch has the same length as the input. The caller
+also reserves six result words plus three per node. The classifier checks
+the table ranges, collects slot owners, resolves action triggers and
+replayed writes, visits ancestors and children in source order, and emits
+sorted field triples. 212 distinct Rust admissions, including the ten
+private test cases as sources, matched the status, first source, field
+and frozen maps. The 90 assigned tests passed again with this classifier
+and the needs adapter. S0 evaluation, active bytecode walks, literal
+recognition, source lookups, plan cache lifetimes and final Rust containers
+remain host costs. The core-eval port has a separate step and value ABI.
+Its ce_drive cannot operate on borrowed Plan and Scope values directly.
+No changes to that crate or to the frozen types are included.
+
+[inferred] The repeated scans in owner and ancestor discovery are a
+performance risk, especially for many independent readers. Preserve the
+ordered causes when replacing them with adjacency indexes. The scratch
+and input representations cost 64 bytes per row together, excluding Rust
+origin storage. Inlining the entire note formatter failed the Lean cutpoint
+gate, while separating one clause succeeded. No compiler change is needed
+for that split.
+
+## Differential follow-up
+
+[observed] The first mutation sample exposed a missing audit build, missing
+row predicates and weak UTF-8 and conditional boundaries. The private
+reference harness compiles the Rust methods with and without the audit
+switch and checks 736 more results. The full matrix includes 1,013
+harvested hook rows, 121 masks, 212 verdicts and 289 reader joins. Ten
+misuse and lifetime checks bring the three-arm result to 2,381. The
+separate native generator exercises seven text entry points on a million
+inputs each. Invalid Rust strings are rejected before constructing a str.
+The reference uses Rust's own notes, tested and present_repair methods
+and independent expressions for the four scalar or formatting cases.
+
+## Needs serialization
+
+[observed] K writes the compact report directly, using the pinned base
+JSON quote routine and its unchanged dependencies. Optional zero length
+strings survive the distinction from absence. A private Rust harness
+compiles the original Needs, ControlSource and Decision definitions and
+the Range fields, then serializes 70 reports with serde_json. All three
+K builds and wasm agree. A million generated reports, including 348,122
+invalid UTF-8 inputs, passed on native. The writer validates complete
+rows before publication, checks every text span, and folds masks without
+a second label array. A row takes 20 bytes and a header 24, plus input
+text and output. K uses two passes to preserve declaration order. No
+language change proposed. The integrated run started before this module
+and uses the original Rust derives.
+
+## Cold admission
+
+[observed] Checking the guard against the Rust predicates for every
+format-7 opcode and every byte of a Call, both slot and derive flags,
+initial gating, literals and unmatched arms added 983 cases. The wire
+numbers live in K. No generated dispatch is needed. The scalar booleans
+avoid sending recursive values to K for purity. Calls per instruction
+may dominate small plans. Coalescing them into an instruction table
+would need paired timings and a separate measurement of packing time.
+K still cannot obtain a cold guard value from WebPlan alone. A live
+evaluator owner and its scope have to participate.

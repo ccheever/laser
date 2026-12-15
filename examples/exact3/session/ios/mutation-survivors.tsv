@@ -1,3 +1,4 @@
 file	line	change	reason
 pool.lsrk	4	now<idle to now<=idle	At equality elapsed time is zero and the threshold is positive.
 main.lsrk	92	error<0 to false	The only negative ios_json_error result is -1. The next expression -2-error also returns -1 in that case.
+design/plan.lsrk	41	lent true to false	Both structure and encode read PlanText offset and length into the same supplied text loan. Only PlanTable.lent is read. No PlanText escapes.

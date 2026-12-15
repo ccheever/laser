@@ -12,3 +12,181 @@ pub fn test_web_draw_oom() -> bool:
 	if web_draw_hook(s: b"x", hook: b"x", replacement: b"r", edit buf:)!=1: return false
 	if web_draw_hook(s: b"ax", hook: b"x", replacement: b"", edit buf:)!=1: return false
 	return web_draw_hook(s: b"xb", hook: b"x", replacement: b"", edit buf:)==1
+
+pub fn test_web_draw_invalid_input() -> bool:
+	var dst: FixedArray[u8,256]=fixed_new()
+	var info: FixedArray[u32,3]=fixed_new()
+	if web_layout_rust(s: b"\x06",edit info: info.as_mut_slice(),edit dst: dst.as_mut_slice())!=-3: return false
+	if web_layout_rust(s: b"\xff",edit info: info.as_mut_slice(),edit dst: dst.as_mut_slice())!=-3: return false
+	if web_layout_rust(s: b"\x02\x01\x00\x00\x00\x01\x00\x00\x00\xff",edit info: info.as_mut_slice(),edit dst: dst.as_mut_slice())!=-3: return false
+	if web_layout_from_contract(s: b"",op: 3,mask: 0,edit info: info.as_mut_slice(),edit dst: dst.as_mut_slice())!=-3: return false
+	if web_draw_module(s: b"",layout: b"",pages: 0,edit info: info.as_mut_slice(),edit dst: dst.as_mut_slice())!=-3: return false
+	if web_draw_module(s: b"",layout: b"",pages: 65537,edit info: info.as_mut_slice(),edit dst: dst.as_mut_slice())!=-3: return false
+	if web_draw_pack(mask: 32, edit dst: dst.as_mut_slice())!=-3: return false
+	if web_drawing_emit(s: b"",transport: 2,edit dst: dst.as_mut_slice())!=-3: return false
+	if web_drawing_emit(s: b"",transport: 0,edit dst: dst.as_mut_slice())!=0: return false
+	if web_draw_runtime(url: b"\xff",edit dst: dst.as_mut_slice())!=-2: return false
+	return web_draw_children(site: 0,index: 0,args: b"x",children: b"",edit dst: dst.as_mut_slice())==-2
+
+pub fn test_web_draw_lookup() -> bool:
+	let names=b"\x01\x00\x00\x00a\x01\x00\x00\x00b"
+	if web_draw_enabled(b"") or not web_draw_enabled(names): return false
+	if web_draw_admits(names:,name: b"a",node: 9,has: true)!=-1: return false
+	if web_draw_admits(names:,name: b"a",node: 10,has: false)!=-1: return false
+	if web_draw_admits(names:,name: b"a",node: 10,has: true)!=0: return false
+	if web_draw_admits(names:,name: b"b",node: 10,has: true)!=1: return false
+	if web_draw_admits(names:,name: b"c",node: 10,has: true)!=-1: return false
+	if web_draw_on_route(slot: -1,included: true) or web_draw_on_route(slot: 0,included: false): return false
+	if not web_draw_on_route(slot: 0,included: true): return false
+	if web_draw_codes(slot: 0,count: 2,scale: true,ordinal: 1)!=1: return false
+	if web_draw_codes(slot: 0,count: 2,scale: true,ordinal: 2)!=-2: return false
+	if web_draw_codes(slot: 0,count: 2,scale: true,ordinal: 3)!=-1: return false
+	if web_draw_codes(slot: -1,count: 2,scale: true,ordinal: 0)!=-2: return false
+	return web_draw_codes(slot: 0,count: 0,scale: false,ordinal: 0)==-1
+
+pub fn test_web_draw_flags() -> bool:
+	for i in 0..<32:
+		let draw=(i&1)!=0
+		let world=(i&2)!=0
+		let motion=(i&4)!=0
+		let media=(i&8)!=0
+		let module=(i&16)!=0
+		if web_draw_any_surface(draw:,world:,motion:,media:,modules: module)!=(i!=0): return false
+		if web_draw_can_share_data(draw:,world:,motion:,media:,share: module)!=(i==16): return false
+	return true
+
+pub fn test_web_draw_request_order() -> bool:
+	var dst: FixedArray[u8,256]=fixed_new()
+	for i in 0..<4:
+		var pages: u64=0
+		if i==1: pages=1
+		if i==2: pages=65536
+		if i==3: pages=65537
+		let n=web_draw_request(name: b"x",detail: b"",step: 3,flags: 0,pages:,edit dst: dst.as_mut_slice())
+		if (i==1 or i==2)!=(n==0): return false
+	if web_draw_request(name: b"x",detail: b"",step: 1,flags: 2,pages: 0,edit dst: dst.as_mut_slice())!=0: return false
+	if web_draw_request(name: b"x",detail: b"",step: 2,flags: 2,pages: 0,edit dst: dst.as_mut_slice())!=0: return false
+	return web_draw_request(name: b"x",detail: b"No",step: 3,flags: 1,pages: 0,edit dst: dst.as_mut_slice())==12
+
+pub fn test_web_draw_select() -> bool:
+	var dst: FixedArray[u8,100]=fixed_new()
+	var info: FixedArray[u32,1]=fixed_new()
+	let row=b"\x01\x00\x00\x00b\x00\x01\x00\x00\x00\x00"
+	let expected=b"\x01\x00\x00\x00a\x01\x00\x00\x00\x01\x01\x00\x00\x00b\x01\x00\x00\x00\x00"
+	var data: Arena[u8]=arena_new(0)
+	if not web_draw_put(edit buf: data,s: row): return false
+	if not web_draw_put(edit buf: data,s: row): return false
+	if not web_draw_put(edit buf: data,s: b"\x01\x00\x00\x00a\x00\x01\x00\x00\x00\x01"): return false
+	let n=web_draw_select_calls(s: data.as_slice(),edit info: info.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if n!=20 or info[0]!=0 or not dst.as_slice().eq_at(0,expected): return false
+	if not web_draw_put(edit buf: data,s: b"\x01\x00\x00\x00b\x00\x01\x00\x00\x00\x01"): return false
+	let m=web_draw_select_calls(s: data.as_slice(),edit info: info.as_mut_slice(),edit dst: dst.as_mut_slice())
+	return m>0 and info[0]==5 and dst.as_slice().eq_at(0,b"Drawer b: argument 1: call type string, first call type number")
+
+pub fn test_web_draw_unknown_global() -> bool:
+	var globals: Arena[u64]=arena_new(0)
+	if not globals.push(WEB_DRAW_UNKNOWN): return false
+	var c=WebDrawCursor(pos: 0,bad: 0)
+	return web_draw_init(s: b"\x23\x00\x0b",edit c:,globals:)==WEB_DRAW_UNKNOWN
+
+pub fn test_web_draw_invalid_request() -> bool:
+	var dst: FixedArray[u8,100]=fixed_new()
+	if web_draw_request(name: b"x",detail: b"",step: 1,flags: 0,pages: 0,edit dst: dst.as_mut_slice())!=29: return false
+	if not dst.as_slice().eq_at(0,b"web_drawers needs a wasm file"): return false
+	if web_draw_request(name: b"",detail: b"",step: 5,flags: 0,pages: 0,edit dst: dst.as_mut_slice())!=-3: return false
+	var writers: u32=1
+	let span=WebSpan(start: 0,count: 1)
+	return web_draw_add_mask(s: b"\xff",layout: span,edit writers:)==-3 and writers==1
+
+fn web_draw_test_event(event,credit: u32,completion: Slice[u64],edit job: Slice[u64],edit request: Slice[u64],edit progress: Slice[u32],edit dst: Slice[u8]) -> i64:
+	return web_draw_file(name: b"x",detail: b"error",event:,credit:,flags: 2,pages: 1,completion:,edit job:,edit request:,edit progress:,edit dst:)
+
+pub fn test_web_draw_effects() -> bool:
+	var a: FixedArray[u64,4]=fixed_new()
+	let job=a.as_mut_slice()
+	var b: FixedArray[u64,6]=fixed_new()
+	let request=b.as_mut_slice()
+	var c: FixedArray[u32,5]=fixed_new()
+	let progress=c.as_mut_slice()
+	var d: FixedArray[u8,80]=fixed_new()
+	var reply: FixedArray[u64,7]=fixed_new()
+	job[0]=18
+	job[1]=7
+	for op in 1..<3:
+		if web_draw_test_event(event: 0,credit: 0,completion: reply.as_slice(),edit job:,edit request:,edit progress:,edit dst: d.as_mut_slice())!=0: return false
+		if progress[0]!=1 or progress[1]!=0 or progress[3]!=0 or job[2]!=2*as_u64(op)-2: return false
+		if web_draw_test_event(event: 0,credit: 3,completion: reply.as_slice(),edit job:,edit request:,edit progress:,edit dst: d.as_mut_slice())!=0: return false
+		if progress[0]!=3 or progress[1]!=1 or progress[2]!=0 or progress[3]!=2 or progress[4]!=op: return false
+		if request[0]!=14+as_u64(op) or request[1]!=18 or request[2]!=as_u64(op) or request[3]!=8 or request[4]!=7: return false
+		if op==1 and request[5]!=1: return false
+		if op==2 and request[5]!=4294967295: return false
+		if web_draw_test_event(event: 0,credit: 1,completion: reply.as_slice(),edit job:,edit request:,edit progress:,edit dst: d.as_mut_slice())!=-3: return false
+		reply[0]=request[0]
+		reply[1]=18
+		reply[3]=8
+		reply[4]=1
+		reply[6]=7
+		if op==2: reply[5]=12
+		for i in 0..<7:
+			let before=reply[i]
+			reply[i]+=4294967296
+			if web_draw_test_event(event: 1,credit: 2,completion: reply.as_slice(),edit job:,edit request:,edit progress:,edit dst: d.as_mut_slice())!=-3: return false
+			reply[i]=before
+		if web_draw_test_event(event: 1,credit: 2,completion: reply.as_slice(),edit job:,edit request:,edit progress:,edit dst: d.as_mut_slice())!=0: return false
+		if job[2]!=2*as_u64(op) or progress[1]!=0 or progress[3]!=2: return false
+		if web_draw_test_event(event: 1,credit: 2,completion: reply.as_slice(),edit job:,edit request:,edit progress:,edit dst: d.as_mut_slice())!=-3: return false
+	return progress[0]==0 and progress[2]==1 and job[3]==12
+
+pub fn test_web_draw_cancel() -> bool:
+	var a: FixedArray[u64,4]=fixed_new()
+	let job=a.as_mut_slice()
+	var b: FixedArray[u64,6]=fixed_new()
+	let request=b.as_mut_slice()
+	var c: FixedArray[u32,5]=fixed_new()
+	let progress=c.as_mut_slice()
+	var d: FixedArray[u8,80]=fixed_new()
+	var tiny: FixedArray[u8,1]=fixed_new()
+	var reply: FixedArray[u64,7]=fixed_new()
+	job[0]=1
+	if web_draw_test_event(event: 0,credit: 1,completion: reply.as_slice(),edit job:,edit request:,edit progress:,edit dst: d.as_mut_slice())!=0: return false
+	reply[0]=1
+	reply[1]=1
+	reply[2]=5
+	reply[3]=1
+	if web_draw_test_event(event: 1,credit: 0,completion: reply.as_slice(),edit job:,edit request:,edit progress:,edit dst: tiny.as_mut_slice())!=-1 or job[2]!=1: return false
+	if web_draw_test_event(event: 1,credit: 0,completion: reply.as_slice(),edit job:,edit request:,edit progress:,edit dst: d.as_mut_slice())!=15: return false
+	if not d.as_slice().eq_at(0,b"Drawer x: error") or job[2]!=5 or progress[0]!=5: return false
+	job[0]=2
+	job[2]=0
+	if web_draw_test_event(event: 0,credit: 1,completion: reply.as_slice(),edit job:,edit request:,edit progress:,edit dst: d.as_mut_slice())!=0: return false
+	if web_draw_test_event(event: 2,credit: 0,completion: reply.as_slice(),edit job:,edit request:,edit progress:,edit dst: d.as_mut_slice())!=0: return false
+	if job[0]!=0 or job[2]!=6 or progress[0]!=4: return false
+	reply[1]=2
+	return web_draw_test_event(event: 1,credit: 0,completion: reply.as_slice(),edit job:,edit request:,edit progress:,edit dst: d.as_mut_slice())==-3
+
+pub fn test_web_draw_invalid_selection() -> bool:
+	var dst: FixedArray[u8,100]=fixed_new()
+	var info: FixedArray[u32,1]=fixed_new()
+	let row=b"\x01\x00\x00\x00x\x03\x01\x00\x00\x00\x00"
+	return web_draw_select_calls(s: row,edit info: info.as_mut_slice(),edit dst: dst.as_mut_slice())==-3
+
+pub fn test_web_draw_effect_before_path() -> bool:
+	var job: FixedArray[u64,4]=fixed_new()
+	var request: FixedArray[u64,6]=fixed_new()
+	var progress: FixedArray[u32,5]=fixed_new()
+	var dst: FixedArray[u8,80]=fixed_new()
+	var reply: FixedArray[u64,7]=fixed_new()
+	job[0]=1
+	let n=web_draw_file(name: b"x",detail: b"",event: 0,credit: 1,flags: 0,pages: 1,completion: reply.as_slice(),edit job: job.as_mut_slice(),edit request: request.as_mut_slice(),edit progress: progress.as_mut_slice(),edit dst: dst.as_mut_slice())
+	return n>0 and job[2]==5 and request[0]==0 and progress[0]==5 and progress[1]==0 and progress[3]==1
+
+pub fn test_web_draw_needle() -> bool:
+	let bytes=b"axby"
+	let needle=bytes.tail(2)
+	if not web_draw_matches(s: bytes,at: 2,word: needle): return false
+	if web_draw_matches(s: bytes,at: 0,word: needle): return false
+	if web_draw_matches(s: bytes,at: 3,word: needle): return false
+	if web_draw_matches(s: bytes,at: 4294967295,word: needle): return false
+	if web_draw_equal(a: b"same length",b: b"same lengt!"): return false
+	if web_draw_admits(names: b"\x01\x00\x00\x00a",name: b"b",node: 10,has: true)!=-1: return false
+	return web_draw_matches(s: bytes,at: 4,word: bytes.take(0))

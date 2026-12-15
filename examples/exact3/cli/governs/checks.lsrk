@@ -2,12 +2,12 @@ fn gv_package(t: Slice[u64], b: Slice[u8], ws: u32, name: u64) -> u32:
 	facets no_gc, fuel
 	return gv_keyed(t:, b:, parent: ws, key: name)
 
-fn gv_workspace(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], f: u32, stage: u32, rc: u32, s: Slice[u8]) -> u32:
+fn gv_workspace(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], edit ev: Slice[u32], f: u32, stage: u32, rc: u32, s: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	let root=t[f+2]
 	if stage==0: return gv_ask(edit t:, f:, stage: 1, op: 1, path: gv_path_join(edit p:, edit b:, a: root, z: gv_str(edit p:, edit b:, v: b"Cargo.toml")))
 	var m: u32=0
-	if rc==0: m=gv_toml(edit p:, edit t:, edit b:, s:)
+	if rc==0: m=gv_toml(edit p:, edit t:, edit b:, edit ev:, s:)
 	if m==0 and p.err!=1: p.err=0
 	if stage==1:
 		if m==0: return gv_done(edit t:, f:, result: gv_node(edit p:, edit t:, parent: 0, kind: 1, val: gv_str(edit p:, edit b:, v: b"the root Cargo.toml does not parse")))
@@ -236,9 +236,10 @@ fn gv_resolve_test(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], f: u3
 			if t[list]==1: return gv_done(edit t:, f:, result: list)
 			if not run:
 				let entry=gv_node(edit p:, edit t:, parent: cache, kind: 3, val: dir)
-				t[entry+3]=t[list+3]
-				t[entry+4]=t[list+4]
-				t[15]=(as_u64(p.free)<<32)|as_u64(p.used)
+				if entry!=0:
+					t[entry+3]=t[list+3]
+					t[entry+4]=t[list+4]
+					t[15]=(as_u64(p.free)<<32)|as_u64(p.used)
 		if run:
 			let bins=gv_get(t:, b:, n: c, key: b"bins")
 			var wanted=t[list+7]
@@ -260,7 +261,7 @@ fn gv_resolve_test(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], f: u3
 	if t[c+11]==0: return gv_done(edit t:, f:, result: gv_node(edit p:, edit t:, parent: 0, kind: 1, val: gv_hints(edit p:, edit t:, edit b:, c:)))
 	return gv_done(edit t:, f:, result: gv_node(edit p:, edit t:, parent: 0, kind: 5, val: 0))
 
-fn gv_resolve(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], f: u32, stage: u32, rc: u32, s: Slice[u8]) -> u32:
+fn gv_resolve(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], edit ev: Slice[u32], f: u32, stage: u32, rc: u32, s: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	let piece=t[f]==105
 	let ws=as_u32(t[14])
@@ -294,7 +295,7 @@ fn gv_resolve(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], f: u32, st
 		var scope=ws
 		if phase==1:
 			var m: u32=0
-			if rc==0: m=gv_toml(edit p:, edit t:, edit b:, s:)
+			if rc==0: m=gv_toml(edit p:, edit t:, edit b:, edit ev:, s:)
 			if p.err!=1: p.err=0
 			let name=gv_val(t:, b:, n: gv_get(t:, b:, n: m, key: b"package"), key: b"name")
 			if name==0: return gv_call(edit p:, edit t:, f:, stage: 2, op: 15, path: t[f+10], input: 0)

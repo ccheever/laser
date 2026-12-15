@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+position/place_space.lsrk	214	1	tag==5	true	refused	17	if tag==5: return lcp_expand(context: b"XXX XX@ XXX", group:, edit dst:)
+position/place_space.lsrk	219	1	tag==10	true	refused	27	if tag==10: return lcp_expand(context: b"XXX XX@\x0aXXX", group:, edit dst:)
+position/static_alignment.lsrk	36	1	<	<=	refused	13	if index>=2 or row.len<1: return false
+position/static_alignment.lsrk	130	1	index>=16 or row.len<3	false	refused	13	if index>=16 or row.len<3: return false
+position/static_position.lsrk	4	1	index>=176 or row.len<4	true	refused	17	if index>=176 or row.len<4: return false
+position/static_position.lsrk	80	1	not	(removed)	refused	13	if not lc_position_outer(index:, edit row: p.as_mut_slice()): return 0

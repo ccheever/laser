@@ -1,0 +1,30 @@
+# Layout visitor integration
+
+## For the lead
+
+No change to the shared records. This group uses the private frames in
+the manifest and the lead's frozen types via `join.import_records`.
+Keep `sources.txt` in order. The num modules, contract syntax declarations
+and lexer text coincide with the existing vendors. Deduplicate as in
+`oracle/groups.py`. The additional syntax spelling module follows them.
+The lane compiler is `9d7587d8ff26367b49c573e7b913cfbdd79e2d64`.
+
+The diagnostics group schedules visits, applies suppression and merges
+the returned warnings. Use `cl_warnings_layout` on a borrowed projection
+per visit. The table in README lists the internal entry points. Output
+references expire with the original checked generation. A destination
+that receives `CL_NONE` must discard its partial bytes. Repeating the
+call is safe. `CL_NONE-1` means invalid input. This group does not suspend.
+
+The producer still needs to supply syntax, checked scope and arm data,
+text-style lookup, action expression roots, tag and handler metadata,
+class, box, grouped and shorthand results and independent kernel style
+queries for full K lowering. The hosted check marshals these from the
+existing producers in the scratch Rust workspace. No dependency on
+another group's in-progress warning bodies. The private byte projection
+is described in README and exemplified by `oracle/adapter`. A future
+direct store reader can replace this serialization step.
+
+The group's ledger follows the brief's 3,534 physical lines. The lead's
+3,544 counts the final newline split once more per file. The Rust tests
+belong to other groups and have no rows here.

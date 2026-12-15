@@ -5,14 +5,14 @@ owner.lsrk	4	3	0	1	refused	1	count: u32=0
 owner.lsrk	5	3	0	1	refused	1	rows: Arena[AimDimension]=arena_new(0)
 owner.lsrk	27	1	at>=rows.len	false	refused	1	if at>=rows.len: return false
 owner.lsrk	27	1	at>=rows.len	true	refused	1	if at>=rows.len: return false
-owner.lsrk	27	1	false	true	refused	1	if at>=rows.len: return false
+owner.lsrk	27	1	false	true	refused	2	if at>=rows.len: return false
 owner.lsrk	27	1	>=	>	refused	1	if at>=rows.len: return false
-owner.lsrk	29	1	==	!=	refused	1	return row.node==node
+owner.lsrk	29	1	==	!=	refused	2	return row.node==node
 owner.lsrk	34	1	at>=rows.len	false	refused	2	if at>=rows.len: return 0
-owner.lsrk	34	1	at>=rows.len	true	refused	1	if at>=rows.len: return 0
+owner.lsrk	34	1	at>=rows.len	true	refused	2	if at>=rows.len: return 0
 owner.lsrk	34	1	>=	>	refused	2	if at>=rows.len: return 0
 owner.lsrk	34	3	0	1	refused	1	if at>=rows.len: return 0
-owner.lsrk	36	1	row.node!=node	false	refused	2	if row.node!=node: return 0
-owner.lsrk	36	1	!=	==	refused	1	if row.node!=node: return 0
-owner.lsrk	36	1	row.node!=node	true	refused	1	if row.node!=node: return 0
+owner.lsrk	36	1	row.node!=node	false	refused	3	if row.node!=node: return 0
+owner.lsrk	36	1	!=	==	refused	2	if row.node!=node: return 0
+owner.lsrk	36	1	row.node!=node	true	refused	2	if row.node!=node: return 0
 owner.lsrk	36	3	0	1	refused	1	if row.node!=node: return 0

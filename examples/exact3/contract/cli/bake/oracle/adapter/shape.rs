@@ -14,12 +14,19 @@ pub(super) fn shape(plan: &Plan) -> Result<(), BakeError> {
             continue;
         }
         let bytes = &dst[..usize::try_from(n).expect("invalid plan loan")];
-        let (id, message) = std::str::from_utf8(bytes).unwrap().split_once('\0').unwrap();
+        let (id, message) = std::str::from_utf8(bytes)
+            .unwrap()
+            .split_once('\0')
+            .unwrap();
         let id = match id {
             "bake-midi-field" => "bake-midi-field",
             "bake-activities-field" => "bake-activities-field",
             _ => panic!("unknown shape error"),
         };
-        return Err(BakeError::Lint { site: None, id, message: message.to_owned() });
+        return Err(BakeError::Lint {
+            site: None,
+            id,
+            message: message.to_owned(),
+        });
     }
 }

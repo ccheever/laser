@@ -1,0 +1,123 @@
+import json, os, platform, re, shlex, shutil, subprocess, sys
+from pathlib import Path
+
+root = Path.cwd()
+env = os.environ
+rust = Path(env['RUST_TREE']).resolve()
+target = Path(env['CARGO_TARGET_DIR']).resolve()
+work = target/'cli-publish'
+work.mkdir(exist_ok=True,parents=True)
+fixtures = target.parent/'publish-fixtures'
+fixtures.mkdir(exist_ok=True)
+env['TMPDIR'] = str(fixtures)
+if sys.platform=='darwin':
+    # ld64.lld rejects the arm64e.x1 targets in recent SDK stubs.
+    env['CCC_OVERRIDE_OPTIONS']='x-fuse-ld=lld'
+tree = work/'tree'
+laser = env['LASER']
+results = {'compiler_pin': env['K_PIN'], 'exact3_pin':env['EXACT3_PIN'],
+           'rustc_version':subprocess.check_output(['rustc','--version'],text=True).strip(),
+           'host':platform.platform(), 'rungs':{'1':[], '2':[], '3':[]}, 'failed_steps':[]}
+
+def clean(s):
+    for a,b in [(work,'$WORK'),(rust,'$RUST_TREE'),(root,'$GROUP'),(laser,'$LASER'),(target,'$CARGO_TARGET_DIR')]:
+        s=s.replace(str(a),b)
+    return s
+
+def run(rung,name,args,cwd=work,negative=False):
+    print(name,flush=True)
+    p=subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+    s=p.stdout
+    (work/(name+'.log')).write_text(s)
+    item=dict(name=name,command=clean(shlex.join(list(map(str,args)))),cwd=clean(str(cwd)),exit=p.returncode)
+    results['rungs'][str(rung)].append(item)
+    if m:=re.search(r'(\d+)/(\d+) CheckIr sites approved by Lean, (\d+) residual',s):
+        item.update(approved=int(m[1]),total=int(m[2]),residual=int(m[3]))
+    if m:=re.search(r'(\d+)/(\d+) passed \(Native',s):
+        item.update(passed=int(m[1]),tests=int(m[2]))
+    ok=p.returncode==0
+    if negative:
+        ok=not ok and 'FAIL test_cli_' in s
+        item['refused']=ok
+    if not ok:
+        results['failed_steps'].append(name)
+        item['error']=clean(s[-2000:])
+        raise RuntimeError(item['error'])
+    return s
+
+def harvest():
+    if '--reuse' not in sys.argv: run(2,'stock',['python3',root.parent/'oracle/adapter/integrate.py','stock'])
+    ex=tree/'contract/cli/examples'
+    ex.mkdir(exist_ok=True)
+    shutil.copyfile(root/'oracle/harvest.rs',ex/'harvest.rs')
+    src=(rust/'contract/cli/src/surface.rs').read_text()
+    orders=re.findall(r'\[("logic/[^\]]+)\]',src)
+    assert len(orders)==2
+    rows=['vec!['+','.join('('+file+',110,0)' for file in order.split(', '))+',("logic/z.rs",120,0)]' for order in orders]
+    (ex/'mtime.rs').write_text('vec!['+','.join(rows)+']')
+    s=run(2,'harvest',['cargo','run','--quiet','--locked','--offline','-p','contract','--example','harvest'],tree)
+    vectors=''.join(line+'\n' for line in s.splitlines() if line.startswith('["'))
+    assert vectors
+    path=root/'oracle/vectors.jsonl'
+    (work/'observed.jsonl').write_text(vectors)
+    if '--capture' in sys.argv: path.write_text(vectors)
+    assert path.read_text()==vectors, 'Rust answers changed'
+    results['vectors']=len(vectors.splitlines())
+
+def lit(text):
+    return 'b"'+''.join('\\x%02x'%x for x in text.encode())+'"'
+
+def replay():
+    tests=[]
+    for i,line in enumerate((root/'oracle/vectors.jsonl').read_text().splitlines()):
+        kind,*v=json.loads(line)
+        if kind=='mtime':
+            path,sec,ns,best,prior,sub,yes=v
+            body=f'return cli_surface_newer_rust_than(path: {lit(path)}, sec: {sec}, ns: {ns}, best: {lit(best)}, prior: {prior}, sub: {sub})=={str(yes).lower()}'
+        elif kind=='default':
+            body=f'var buf: FixedArray[u8, {len(v[0])}]=fixed_new()\n\tif cli_surface_newer_rust(edit dst: buf.as_mut_slice())!={len(v[0])}: return false\n\treturn buf.as_slice().eq_at(0,{lit(v[0])})'
+        else: raise ValueError(kind)
+        tests.append(f'pub fn test_cli_publish_{kind}_{i}() -> bool:\n\t{body}\n')
+    return '\n'.join(tests)
+
+def build():
+    code=(root/'surface.lsrk').read_text()
+    (work/'publisher.lsrk').write_text(code)
+    run(1,'native',[laser,'build','publisher.lsrk','--release','--lean','--emit-abi','abi','--static-lib','libpublisher.a'])
+    tests=code+'\n'+replay()
+    (work/'tests.lsrk').write_text(tests)
+    print(run(2,'replay',[laser,'test','tests.lsrk'])[-240:])
+    (work/'fault.lsrk').write_text(tests.replace('return sec>prior','return sec<prior'))
+    run(2,'reverse_time',[laser,'test','fault.lsrk'],negative=True)
+
+def bench():
+    import resource
+    shutil.copyfile(root/'oracle/bench.rs',work/'bench.rs')
+    subprocess.run(['rustc','--edition=2024','-O','bench.rs','-L','native=.','-l','static=publisher','-o','bench'],cwd=work,check=True)
+    print('newest-source, 1000000 comparisons: rust_ns k_ns selected')
+    p=subprocess.Popen(['./bench'],cwd=work,stdout=subprocess.PIPE,text=True)
+    _,status,usage=os.wait4(p.pid,0)
+    p.returncode=os.waitstatus_to_exitcode(status)
+    assert p.returncode==0
+    lines=p.stdout.read()
+    print(lines)
+    report=dict(host=platform.platform(),compiler_pin=env['K_PIN'],workload='newest-source',
+                comparisons=1000000,columns=['rust_ns','k_ns','selected'],
+                paired=[list(map(int,s.split())) for s in lines.splitlines()],
+                combined_peak_rss_bytes=usage.ru_maxrss*(1 if sys.platform=='darwin' else 1024))
+    print('paired process peak RSS (bytes)', report['combined_peak_rss_bytes'])
+    (root/'baseline.json').write_text(json.dumps(report,indent=2)+'\n')
+
+if __name__=='__main__':
+    if sys.argv[1:]==['bench']:
+        build()
+        bench()
+        sys.exit()
+    try:
+        harvest()
+        build()
+    except Exception as e:
+        results['failed_steps'].append(clean(str(e)))
+        raise
+    finally:
+        (root/'evidence.json').write_text(json.dumps(results,indent=2)+'\n')

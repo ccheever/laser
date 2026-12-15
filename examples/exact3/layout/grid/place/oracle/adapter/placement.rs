@@ -68,6 +68,8 @@ impl Placement {
         let column = flow.axis == GridFlowAxis::Column;
         match occupied
             .session
+            .as_mut()
+            .unwrap()
             .get_mut()
             .init(
                 0,
@@ -102,7 +104,20 @@ impl Placement {
     }
 
     pub fn retire(&mut self, arena: &FragmentArena) {
-        self.occupied.session.get_mut().destroy(0).unwrap();
+        let Some(mut session) = self.occupied.session.take() else {
+            return;
+        };
+        let mut sizes = [0; 5];
+        assert!(session.get_mut().retire(0, &mut sizes).unwrap());
+        if sizes != [0; 5] {
+            let session = alloc::rc::Rc::new(session);
+            for (which, count) in sizes.into_iter().enumerate() {
+                let owner = session.clone();
+                arena.retire_values((0..count).map(move |_| {
+                    assert!(owner.borrow_mut().release(0, which as u32).unwrap());
+                }));
+            }
+        }
         for map in self.coverage.iter_mut().filter_map(Option::take) {
             arena.retire_values(map);
         }
@@ -158,7 +173,7 @@ impl Placement {
         }
         let coverage =
             u32::from(self.coverage[0].is_some()) + 2 * u32::from(self.coverage[1].is_some());
-        let session = self.occupied.session.get_mut();
+        let session = self.occupied.session.as_mut().unwrap().get_mut();
         let mut dst = [0; 8];
         let status = session.advance(0, &data, coverage, &mut dst).unwrap();
         self.gather = dst[0] == 0;

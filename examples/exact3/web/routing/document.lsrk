@@ -1,0 +1,155 @@
+// Fields 0..3 are name, URL prelude, expression helpers and request helpers.
+// Each subsequent row carries origin, gate JS, formatter and individual
+// argument fragments. The four words are resource, source, flags and arity.
+// Return consecutive HTML and preconnect bytes with sorted source indices.
+@export_abi
+pub fn web_routing_document(flags: u32, text: Slice[u8], ends, rows: Slice[u32], edit meta: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if flags>7 or rows.len%4!=0 or ends.len<5: return -3
+	if not web_routing_offsets(text:, offsets: ends): return -2
+	if meta.len<3: return -1
+	let dev=(flags&1)!=0
+	let count=rows.len/4
+	var early=false
+	var helpers=false
+	var reads=false
+	var boot: u32=flags&1
+	var first: u32=0
+	var second: u32=0
+	var k: u32=4
+	var sources: u32=0
+	var i: u32=0
+	while i<count:
+		let j=i*4
+		let mask=rows[j+2]
+		let argc=rows[j+3]
+		if mask>7 or ends.len-k<4 or argc>ends.len-k-4: return -3
+		if (mask&1)!=0:
+			early=true
+			if argc!=0: boot=boot|2
+		if (mask&2)!=0: helpers=true
+		if (mask&4)!=0 or ends[k+2]!=ends[k+1]: reads=true
+		if second==0:
+			let s=text.tail(ends[k]).take(ends[k+1]-ends[k])
+			if (s.len>=7 and s.eq_at(0,b"http://")) or (s.len>=8 and s.eq_at(0,b"https://")):
+				if first==0: first=k
+				else:
+					let cmp=base_compare(a: s, b: text.tail(ends[first]).take(ends[first+1]-ends[first]))
+					if cmp<0:
+						second=first
+						first=k
+					else if cmp>0: second=k
+		let source=rows[j+1]
+		var pos: u32=0
+		while pos<sources and meta[3+pos]<source: pos+=1
+		let fresh=pos==sources or meta[3+pos]!=source
+		if fresh:
+			if sources==meta.len-3: return -1
+			var at=sources
+			while at>pos:
+				meta[3+at]=meta[2+at]
+				at-=1
+			meta[3+pos]=source
+			sources+=1
+		if fresh!=(ends[k+3]!=ends[k+2]): return -3
+		k+=3+argc
+		i+=1
+	if k!=ends.len-1: return -3
+	if not early:
+		meta[0]=0
+		meta[1]=0
+		meta[2]=0
+		return 0
+	var p: i64=0
+	p=web_routing_put(edit dst:, p:, s: b"<script data-exact-route-requests>(()=>{")
+	p=web_routing_field(text:, offsets: ends, k: 1, p:, edit dst:)
+	if (flags&4)==0:
+		p=web_routing_put(edit dst:, p:, s: WEB_ROUTING_URL_ENCODE)
+	p=web_routing_field(text:, offsets: ends, k: 2, p:, edit dst:)
+	if helpers: p=web_routing_field(text:, offsets: ends, k: 3, p:, edit dst:)
+	if p<0: return p
+	var sender: u32=3
+	if (flags&2)!=0: sender+=8
+	let n=web_routing_sender(s: WEB_ROUTING_REQUEST_TRANSPORT, flags: sender, edit dst: dst.tail_mut(as_u32(p)))
+	if n<0: return n
+	p+=n
+	p=web_routing_put(edit dst:, p:, s: b"const encode=value=>urlEncode(String(value)),formatters={")
+	k=4
+	i=0
+	while i<count:
+		if ends[k+2]!=ends[k+3]:
+			if i!=0:
+				p=web_routing_put(edit dst:, p:, s: b",")
+			p=web_routing_num(edit dst:, p:, x: rows[(i*4)+1])
+			p=web_routing_put(edit dst:, p:, s: b":")
+			p=web_routing_field(text:, offsets: ends, k: k+2, p:, edit dst:)
+		k+=3+rows[(i*4)+3]
+		i+=1
+	p=web_routing_put(edit dst:, p:, s: b"},requestArgs=Symbol();")
+	if p<0: return p
+	let m=web_routing_boot(s: WEB_ROUTING_ROUTE_REQUEST_LAUNCH, flags: boot, edit dst: dst.tail_mut(as_u32(p)))
+	if m<0: return m
+	p+=m
+	p=web_routing_put(edit dst:, p:, s: b"if(entry?.row.name!==")
+	let name=text.take(ends[1])
+	p=web_routing_quote(s: name, start: p, edit dst:)
+	if dev:
+		p=web_routing_put(edit dst:, p:, s: b"||globalThis.exactSessionCold")
+	p=web_routing_put(edit dst:, p:, s: b"||!launchEntry||launchEntry.getState()?.router)return;")
+	if reads:
+		p=web_routing_put(edit dst:, p:, s: b"const top=[,")
+		p=web_routing_quote(s: name, start: p, edit dst:)
+		p=web_routing_put(edit dst:, p:, s: b",entry.url,,paramNames.map(n=>entry.params[n])],routeTop=()=>top;")
+	p=web_routing_put(edit dst:, p:, s: b"try{for(const send of [")
+	k=4
+	i=0
+	while i<count:
+		let j=i*4
+		i+=1
+		let guard=ends[k+2]!=ends[k+1]
+		if guard:
+			p=web_routing_put(edit dst:, p:, s: b"(")
+			p=web_routing_field(text:, offsets: ends, k: k+1, p:, edit dst:)
+			p=web_routing_put(edit dst:, p:, s: b")?")
+		let selected=(rows[j+2]&1)!=0
+		if selected:
+			p=web_routing_put(edit dst:, p:, s: b"start(")
+			p=web_routing_num(edit dst:, p:, x: rows[j])
+			p=web_routing_put(edit dst:, p:, s: b",")
+		else if dev:
+			p=web_routing_put(edit dst:, p:, s: b"void (work.prepared++,formatters[")
+		else:
+			p=web_routing_put(edit dst:, p:, s: b"void formatters[")
+		p=web_routing_num(edit dst:, p:, x: rows[j+1])
+		if selected:
+			p=web_routing_put(edit dst:, p:, s: b",[")
+		else:
+			p=web_routing_put(edit dst:, p:, s: b"]([")
+		k+=3
+		let argc=rows[j+3]
+		var a: u32=0
+		while a<argc:
+			if a!=0:
+				p=web_routing_put(edit dst:, p:, s: b",")
+			p=web_routing_field(text:, offsets: ends, k:, p:, edit dst:)
+			k+=1
+			a+=1
+		p=web_routing_put(edit dst:, p:, s: b"])")
+		if dev and not selected:
+			p=web_routing_put(edit dst:, p:, s: b")")
+		if guard:
+			p=web_routing_put(edit dst:, p:, s: b":null")
+		p=web_routing_put(edit dst:, p:, s: b",")
+	p=web_routing_put(edit dst:, p:, s: b"])send?.();}catch{")
+	if dev:
+		p=web_routing_put(edit dst:, p:, s: b"work.caught++")
+	p=web_routing_put(edit dst:, p:, s: b"}})();</script>")
+	if p<0: return p
+	let html=as_u32(p)
+	if first!=0: p=web_routing_origin(s: text.tail(ends[first]).take(ends[first+1]-ends[first]), start: p, edit dst:)
+	if second!=0: p=web_routing_origin(s: text.tail(ends[second]).take(ends[second+1]-ends[second]), start: p, edit dst:)
+	if p<0: return p
+	meta[0]=html
+	meta[1]=as_u32(p)-html
+	meta[2]=sources
+	return p

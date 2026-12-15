@@ -1,0 +1,54 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_sha256": "f6fc6201a7929e4bb081d61aedc31f8ed9d14e48a2cbc25bdbbf844c15048cb4",
+  "joined_sha256": "fff8bd207e2cfa7bebcd7ee5dd3d10b2a0891c6b3a2e686d6399ce0e52e55907",
+  "rungs": {
+    "1": {
+      "initial": {
+        "commands": [
+          "laser verify initial.lsrk --lean --target=native64 --json",
+          "laser build initial.lsrk --lean --target=native64 --release --emit-abi abi --static-lib abi/libinitial.a",
+          "laser verify initial.lsrk --lean --target=wasm32 --json",
+          "laser build initial.lsrk --lean --target=wasm32 --release -o initial.wasm"
+        ],
+        "native64": {
+          "approved": 145,
+          "residual": 51
+        },
+        "wasm32": {
+          "approved": 145,
+          "residual": 51
+        }
+      }
+    },
+    "2": {
+      "initial": {
+        "commands": [
+          "laser test initial_test.lsrk",
+          "repeat for each source mutation",
+          "laser build initial_test.lsrk --lean --target=wasm32 --release -o initial_test.wasm",
+          "node oracle/wasm_test.js initial_test.wasm",
+          "rustc engine/oracle/initial.rs with pinned measurement and control declarations"
+        ],
+        "tests": 4,
+        "arms": [
+          "Native -O3",
+          "forced ASan/UBSan",
+          "Pilot"
+        ],
+        "refused": [
+          "initial stretch",
+          "initial clamp",
+          "unnamed control",
+          "body size"
+        ],
+        "wasm_tests": 4,
+        "cases": 2,
+        "vectors": 4
+      }
+    }
+  }
+}
