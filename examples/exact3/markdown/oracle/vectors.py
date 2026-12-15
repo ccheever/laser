@@ -66,7 +66,7 @@ def emit():
             f.write(source+'\n')
             for i,size,data in job:
                 lit=''.join('\\x%02x'%x for x in data)
-                f.write(f'\npub fn test_md_vectors_{i}() -> u32:\n\tfacets no_gc, fuel\n\tvar w: FixedArray[u8,{size}]=fixed_new()\n\treturn md_replay(data: b"{lit}", edit w: w.as_mut_slice())\n')
+                f.write(f'\npub fn test_md_vectors_{i}() -> u32:\n\tfacets no_gc, fuel\n\tvar w: FixedArray[u32,{size//4}]=fixed_new()\n\treturn md_replay(data: b"{lit}", edit w: w.as_mut_slice())\n')
         shards.append(dict(file=path.name,tests=len(job),sha256=hashlib.sha256(path.read_bytes()).hexdigest()))
     (D/'sizes').write_text(f"{words} {len(rows)} {len(rows)}")
     report=dict(total=len(rows),words=words,pilot=stats,groups=groups,tests=index,shards=shards,
