@@ -5,7 +5,7 @@ import json, os, re, shutil, subprocess
 
 def stage(work,src,orig):
     from integration import install
-    implementation={'dataset.rs','expr.rs','expr_script.rs','expr_print.rs','number_rows.rs',
+    implementation={'dataset.rs','expr_helpers.rs','expr.rs','expr_script.rs','expr_print.rs','number_rows.rs',
                     'dataset-format.rs','lib.rs','number-retain.js','script_start.txt'}
     src.mkdir(parents=True,exist_ok=True)
     for parent,target,skip in [(orig,src.parent.parent,{'web','target'}),
@@ -14,6 +14,8 @@ def stage(work,src,orig):
         for path in parent.iterdir():
             if path.name not in skip and not (target/path.name).is_symlink():
                 (target/path.name).symlink_to(path)
+    for name in implementation:
+        if (src/name).is_symlink(): (src/name).unlink()
     for name in implementation: assert not (src/name).is_symlink()
     (src.parent.parent/'target').mkdir(exist_ok=True)
     live=Path(os.environ['CARGO_TARGET_DIR'])/'webexpressions'

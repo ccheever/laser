@@ -28,9 +28,16 @@ def install(work,run,stage):
     s=s[:s.index('const ACTION')]+(adapter/'disposition.rs').read_text()+s[s.index('#[path = "expr_helpers.rs"]'):]
     (src/'expr.rs').write_text(s)
     s=(orig/'expr_print.rs').read_text()
-    s=s[:s.index('/// `form`')]+(adapter/'printer.rs').read_text()+s[s.index('pub(super) fn merge_entries'):]
+    s=s[:s.index('/// `form`')]+(adapter/'printer.rs').read_text()+s[s.index('pub(super) fn unprojected_payload'):]
+    s=s[:s.index('/// A constant as script')]+s[s.index('pub(super) fn optional_result'):]
     s=s[:s.rindex('pub(crate) fn page_read')]+s[s.index('pub(crate) fn request_expr'):]
     (src/'expr_print.rs').write_text(s)
+    h=(orig/'expr_helpers.rs').read_text()
+    helpers=Path('../lower/oracle/adapter/helpers.rs').read_text()
+    (src/'expr_helpers.rs').write_text('use super::{Checked, Plan, Stdlib};\n'+
+        h[h.index('#[derive'):h.index('impl Helper')]+
+        'impl Helper {\n'+h[h.index('    pub(crate) const ALL'):h.index('    pub(crate) fn require')]+'}\n'+
+        helpers.replace('lower_abi::','crate::expr_k::'))
     lib=src/'lib.rs'
     lib.write_text((orig/'lib.rs').read_text()+'\nextern crate expr_k;\n')
     build=tree/'web/build.rs'

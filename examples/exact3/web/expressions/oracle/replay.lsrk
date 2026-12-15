@@ -78,3 +78,16 @@ fn web_expressions_test_group(mode: u32, code, facts, expected: Slice[u8]) -> bo
 	var meta: FixedArray[u32,3]=fixed_new()
 	let n=web_expr_read(code:, facts:, frames: b"", flags: mode, shift: 0, edit scratch: scratch.as_mut_slice(), edit meta: meta.as_mut_slice(), edit dst: buf.as_mut_slice().take_mut(expected.len))
 	return n==as_i64(expected.len) and buf.as_slice().eq_at(0,expected)
+
+fn web_expressions_test_merge(yes, no: Slice[u8], tag: u32, expected: Slice[u8]) -> bool:
+	facets fuel
+	var meta: FixedArray[u32,3]=fixed_new()
+	var buf: FixedArray[u8,128]=fixed_new()
+	let size=expected.len-3
+	let written=web_expr_merge(test: b"test", yes:, no:, prefix: b"q", index: 0, left: tag&7, right: (tag>>3)&7, arms: tag>=64, edit meta: meta.as_mut_slice(), edit dst: buf.as_mut_slice().take_mut(size))
+	if written!=as_i64(size): return false
+	for i in 0..<3:
+		if meta[i]!=as_u32(expected[i]): return false
+	if not buf.as_slice().eq_at(0,expected.tail(3)): return false
+	if size==0: return true
+	return web_expr_merge(test: b"test", yes:, no:, prefix: b"q", index: 0, left: tag&7, right: (tag>>3)&7, arms: tag>=64, edit meta: meta.as_mut_slice(), edit dst: buf.as_mut_slice().take_mut(size-1))==-1
