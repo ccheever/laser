@@ -524,3 +524,17 @@ case and five generated worlds. Seven tests passed all native arms.
 Wasm matched the bytes, digests and removals. Each map load is separate
 from the live map, and all K pages return to the pool. The original
 test still relies on the Rust Sim to verify the whole save.
+
+[observed] All ten EntityMap edits failed a K test. In particular,
+comparing just the live bit retained a stale key, and omitting the
+out-of-range branch admitted an invalid index.
+
+[observed] Three existing K operations in [boundary.lsrk](world/boundary.lsrk)
+now have generated native entry points. The edit parameter passes
+GcBoundary by exclusive reference. The adapter lends a per-schema hook
+presence table on each request. The no-hook fast path stays unchanged.
+The previous resource trace still passes five three-arm tests. The
+World library built on both targets with 697/1,262 sites approved
+on Wasm. The hook table costs a byte per capability plus the vector
+header and its lazy initialization cell. Rust owns typed access,
+store freezing, payload execution and propagation of a panic.

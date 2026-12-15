@@ -475,3 +475,8 @@ The K fixture uses 278 u32 World words, eight u64 live entries, a
 source release all pages. All seven tests passed the three arms. Wasm
 matched all 104 events, with 579 of 1,340 sites approved on the driver.
 The save comparison covers the map bytes only. No timing result.
+
+All ten targeted edits for the EntityMap replay failed tests, including
+an index-only match, admission of an out-of-range key and exchanged
+encoding words. The liveness loan also has separate short storage,
+truncated header, exact capacity and stale suffix controls.

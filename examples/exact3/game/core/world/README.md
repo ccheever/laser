@@ -70,6 +70,18 @@ the individual operations. During unwinding its scoped variables
 release the histories in reverse order. Scratch callbacks and typed
 destructors remain Rust.
 
+## Hook dispatch in the integrated build
+
+The [bridge](../oracle/adapter/boundary.rs) creates a hook presence
+byte per registered capability on the first boundary, then shares
+that immutable table with copies using the same schema. K issues
+one callback index at a time. Rust lends the actual trait object
+and holds the store read-only guard for the requested interval.
+On unwinding, the host signals an interrupted callback, restores the
+boxes and continues with the original panic payload. Rust retains
+the cause of that interruption. The K replay distinguishes the
+write refusal and the explicit panic from the recorded fixture.
+
 ## Resources and capability boundaries
 
 Resources currently specialize on one u32 payload per schema slot, as
