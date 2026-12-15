@@ -40,7 +40,15 @@ fn compare(mode: u32, bytes: &[u8], expected: &[u8]) {
 mod typed {
     include!("diagnostic_fields.inc");
 }
+#[allow(dead_code)]
+mod control { include!("diagnostic_control.inc"); }
+include!("diagnostic_random.inc");
 fn main() {
+    let decoder=decode_generated();
+    if std::env::var_os("DIAG_ONLY_DECODE").is_some() {
+        eprintln!("decoder {decoder}");
+        return;
+    }
     use std::{ffi::OsString, os::unix::ffi::OsStringExt, path::PathBuf};
     let mut e = contract::compile("broken").unwrap_err();
     let mut compiled = 0u64;
@@ -219,5 +227,5 @@ fn main() {
         compiled += 1;
         count += 1;
     }
-    println!("{{\"app\":{count},\"command\":{count},\"dispatch\":{count},\"terminal\":{count},\"lossy\":{count},\"compile_display\":{compiled},\"compile_debug\":{compiled}}}");
+    println!("{{\"decoder\":{decoder},\"app\":{count},\"command\":{count},\"dispatch\":{count},\"terminal\":{count},\"lossy\":{count},\"compile_display\":{compiled},\"compile_debug\":{compiled}}}");
 }

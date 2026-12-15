@@ -44,6 +44,8 @@ def workspace():
     examples.mkdir(exist_ok=True)
     from inputs import commands
     (examples/"diagnostic_args.json").write_text(json.dumps(commands(src)))
+    shutil.copyfile("oracle/qualification_control.rs",examples/"diagnostic_control.inc")
+    shutil.copyfile("oracle/decode_generated.rs",examples/"diagnostic_random.inc")
     shutil.copyfile("oracle/dispatch.rs",examples/"diagnostic_dispatch.inc")
     shutil.copyfile("oracle/adapter/fields.rs", examples/"diagnostic_fields.inc")
     shutil.copyfile("oracle/reference.rs", examples/"diagnostic_reference.rs")
@@ -62,6 +64,10 @@ def replay(rows):
         if name == "class":
             _,tag,rank = row
             body += f"\treturn at_failure_class({tag})=={rank}\n"
+        elif name == "decode":
+            _,raw,ok,want=row
+            body=f"pub fn test_at_decode_{i}() -> bool:\n\tfacets fuel\n"
+            body+=f"\treturn at_diagnostics_decode_case(raw: {binary(raw)}, ok: {str(ok).lower()}, want: {literal(want)})\n"
         elif name == "io":
             _,kind,arg,expected = row
             n = len(expected.encode())
@@ -146,7 +152,14 @@ def main():
     if path.read_text() != raw:
         raise ValueError("Rust oracle changed")
     rows = [json.loads(line) for line in raw.splitlines()]
+    shutil.copyfile("oracle/qualification_control.rs",tree/"apple/tool/examples/qualification_control.rs")
+    control_cmd=command[:-1]+["qualification_control"]
+    decoded=run(control_cmd,tree,ref_env)
+    if decoded!=Path("oracle/decode.jsonl").read_text():
+        raise ValueError("Qualification references changed")
+    decoder=list(map(json.loads,decoded.splitlines()))
     tests = replay(rows)+"\n"+Path("oracle/misuse.lsrk").read_text()+probes()
+    tests+="\n"+replay(decoder)+"\n"+Path("oracle/decode_tests.lsrk").read_text()
     (work/"assertions.txt").write_text(tests)
     (work/"tests.lsrk").write_text(source+"\n"+tests)
     result = run([laser,"test","tests.lsrk"],env=native)
@@ -156,15 +169,11 @@ def main():
     if mode == ["replay"]:
         return
     from adapter import overlay, bypass, commands, labels
-    shutil.copyfile("oracle/qualification_control.rs",tree/"apple/tool/examples/qualification_control.rs")
-    control_cmd=command[:-1]+["qualification_control"]
-    decoder=json.loads(run(control_cmd,tree,ref_env))
-    print("Diagnostic decoder reference",decoder,flush=True)
     unicode_cmd = ["rustc","--edition","2021","-O","oracle/unicode.rs","-o",str(work/"unicode")]
     run(unicode_cmd,Path.cwd())
     assert run([str(work/"unicode")])==Path("unicode.lsrk").read_text()
     generated = json.loads(run([optimized("generated")],tree))
-    assert all(generated[key]>=1000000 for key in ("app","command","lossy","compile_display","compile_debug","dispatch","terminal"))
+    assert all(generated[key]>=1000000 for key in ("decoder","app","command","lossy","compile_display","compile_debug","dispatch","terminal"))
     print(generated,flush=True)
     portable = verify.wasm(source,tests,count,run,native)
     ratchet = "ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result"
@@ -180,7 +189,8 @@ def main():
     labels_result=labels.check()
     probe=bypass.check()
     print("Adapter early returns refused",len(probe["refused"]),flush=True)
-    seeds = verify.negative(source,tests,native)
+    import original as controls
+    seeds = controls.run()
     survey = verify.survey()
     skips=["Windows build host enforcement (cfg windows)","ignored simulator qualification (requires a live simulator)"]
     if sys.platform!="darwin":
@@ -189,12 +199,12 @@ def main():
                     host=platform.platform(),rustc=run(["rustc","--version"]).strip(),
                     rung1=dict(command="laser "+" ".join(build),approved=ok,residual=total-ok),
                     rung2=dict(reference=" ".join(command),command="laser test tests.lsrk",
-                               vectors=len(rows),passed=passed,arms=["optimized","sanitizer","Pilot"],
+                               vectors=len(rows)+len(decoder),passed=passed,arms=["optimized","sanitizer","Pilot"],
                                unicode="rustc --edition 2021 -O oracle/unicode.rs and byte comparison",
                                generated=dict(command="./check.sh generated",matched=generated),
                                wasm=portable,mutations=seeds,
                                kmutate=dict(command="python3 -B oracle/mutate.py",seed=1,refused=survey)),
-                    decoder_control=dict(command=" ".join(control_cmd),observations=decoder),
+                    decoder_control=dict(command=" ".join(control_cmd),vectors=len(decoder),refused=sum(not r[2] for r in decoder)),
                     rung3=dict(claimed=False,reference_control=control,streams=streams,tests=integration,labels=labels_result,probe=probe,
                                signal="Checked TERM arguments then used signal zero for refusal tests"))
     Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")

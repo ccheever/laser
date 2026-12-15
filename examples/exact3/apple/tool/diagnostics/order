@@ -1,5 +1,10 @@
 vendor/base/text.lsrk
 vendor/base/digest.lsrk
+vendor/base/006/fields.lsrk
+vendor/base/006/radix.lsrk
+vendor/base/006/number.lsrk
+vendor/base/006/pull.lsrk
+vendor/base/006/json.lsrk
 vendor/diag/revision.lsrk
 vendor/op/json.lsrk
 vendor/op/diag.lsrk
@@ -19,3 +24,5 @@ compile.lsrk
 payload.lsrk
 effects.lsrk
 cli.lsrk
+schema.lsrk
+decode.lsrk

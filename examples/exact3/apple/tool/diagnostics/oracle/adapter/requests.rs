@@ -99,11 +99,8 @@ pub fn qualify() -> Result<Outcome> {
         });
     }
     let output = output.unwrap();
-    let value: serde_json::Value = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
     let status = (!output.status.success()).then(|| output.status.to_string());
-    let mut v: serde_json::Value = diag_call(52, serde_json::to_vec(&(&value, status)).unwrap());
-    let findings: Vec<exact_diag::Diagnostic> =
-        serde_json::from_value(value["findings"].clone()).map_err(|e| e.to_string())?;
+    let mut v = diag_qualification(&bytes, status.as_deref())?;
     let mut artifacts = Vec::new();
     for path in v[1].as_array().unwrap() {
         artifacts.push(artifact(
@@ -113,6 +110,7 @@ pub fn qualify() -> Result<Outcome> {
     if let Some(message) = v[2].as_str() {
         return Err(message.into());
     }
+    let findings = serde_json::from_value(v[5].take()).unwrap();
     Ok(Outcome {
         result: v[3].take(),
         text: v[4].as_str().unwrap().into(),
@@ -120,4 +118,31 @@ pub fn qualify() -> Result<Outcome> {
         artifacts,
         next: Vec::new(),
     })
+}
+
+#[doc(hidden)]
+pub fn diag_qualification(raw: &[u8], status: Option<&str>) -> Result<serde_json::Value> {
+    let mut cap = raw.len().max(128);
+    loop {
+        let mut doc = vec![0; cap];
+        let mut error = vec![0; cap];
+        let n = diag_k::at_qualification_decode(
+            raw, &mut doc, &mut vec![0; cap], &mut vec![0; 4 * cap + 4], &mut error
+        ).unwrap();
+        if n < 0 {
+            error.truncate((-n) as usize);
+            return Err(String::from_utf8(error).unwrap().into());
+        }
+        if n == 0 {
+            cap = cap.checked_mul(2).unwrap();
+            continue;
+        }
+        doc.truncate(n as usize);
+        let mut args = vec![b'['];
+        args.extend(doc);
+        args.push(b',');
+        args.extend(serde_json::to_vec(&status).unwrap());
+        args.push(b']');
+        return Ok(diag_call(52, args));
+    }
 }

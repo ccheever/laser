@@ -304,3 +304,27 @@ printf with the default SDK. The check now discovers the installed
 concurrent Cargo run used an overlay before its bindings were supplied
 and failed with E0425. The checker restores original sources before
 building any reference and sequences these operations.
+
+## Raw envelope decoding
+
+The K path now parses the same byte slice as qualify, using the full
+base 006 JSON reader. A sorted Value must precede the Diagnostic
+visitor. A later duplicate may replace an invalid earlier finding.
+A bounded stack traverses the already accepted Value. Type errors
+use decoded names and Debug spelling for string values. The returned
+length selects a single publication, either the canonical document
+or exact error text. Zero asks for a larger workspace. The adapter
+still projects public Rust types.
+
+The first oracle run missed the expected field in the fixture and
+panicked in pointer_mut. After supplying the fixture, five distinct
+messages differed on 222 rows, including escaped unknown variants
+and the negative usize case. Additional positional, unit enum and
+control character tests brought the input set to 382 rows. The
+corrected optimized comparison matched all 382, and a seeded grammar
+and byte mutation run matched one million more. The native replay
+passed 684 assertions in three arms. The first mutation survey hung
+when the terminal event was ignored. A test process was stopped and
+that survey was discarded. The parser now bounds the scan by input
+length plus one event. A second mutation changed the boundary at
+the unused empty list tag. See mutation-survivors.tsv.

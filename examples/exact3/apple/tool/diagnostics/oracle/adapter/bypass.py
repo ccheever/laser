@@ -11,7 +11,7 @@ def check():
         return m[1]+f'''
     if std::env::var("DIAG_DISABLED").as_deref()==Ok("{name}") {{
         eprintln!("early return {name}");
-        return Ok(0)
+        return Ok({-1 if name == "at_qualification_decode" else 0})
     }}'''
     probe=re.sub(r"(pub fn (at_\w+)\([^\n]*\) -> Result<\w+, LaserError> \{)",inject,bindings)
     assert entries and len(entries)==bindings.count("pub fn at_")

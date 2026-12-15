@@ -48,6 +48,12 @@ fn main() {
     let errors = Failure::finding("ink", &["cargo"]);
     assert_eq!(errors.to_string(), "ink");
     assert_eq!(errors.outcome_of(vec![]).findings[0].message, "ink");
+    assert_eq!(
+        tool::diag_qualification(br#"{"findings":[{}]}"#, None).unwrap_err().to_string(),
+        "missing field `id`"
+    );
+    let frame = tool::diag_qualification(br#"{"findings":[],"result":"ok"}"#, None).unwrap();
+    assert_eq!(frame[3], "ok");
     let mut job = [0; 17];
     assert_eq!(diag_k::at_qualification_step(&mut job, &[]).unwrap(), 0);
     assert_eq!(job[3], 4);
