@@ -2601,7 +2601,10 @@
     "commands": [
       "laser verify styles.lsrk --lean",
       "laser build styles.lsrk --release --lean --static-lib libstyles.a --emit-abi abi",
-      "laser test new.lsrk (oracle/check.py replay with the listed vector families and all private probes)"
+      "laser test new.lsrk (oracle/check.py replay with the listed vector families and all private probes)",
+      "laser test suite.lsrk",
+      "laser build portable.lsrk --target=wasm32 --release --lean -o suite.wasm --wasm-export laser_test_* (each test)",
+      "node oracle/wasm.js 1183"
     ],
     "source_sha256": "748516dffe424c452d55b2a8a2120b33bc4d33f37da449362170b0ac3fa7c66d",
     "vectors_sha256": "b5fac458cea8a5beb70401dd74281ea076cce10fecf06c617f93c0227270b593",
@@ -2610,7 +2613,12 @@
     "tests": 106,
     "vectors": {
       "class_project": 1232
-    }
+    },
+    "full_tests": 1183,
+    "full_vectors": 18157,
+    "wasm_tests": 1183,
+    "wasm_approved": 21691,
+    "wasm_residual": 2103
   },
   "absolute": {
     "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
@@ -2618,7 +2626,9 @@
     "commands": [
       "laser verify styles.lsrk --lean",
       "laser build styles.lsrk --release --lean --static-lib libstyles.a --emit-abi abi",
-      "laser test new.lsrk (oracle/check.py replay with the listed vector families and all private probes)"
+      "laser test new.lsrk (oracle/check.py replay with the listed vector families and all private probes)",
+      "rustc -O generate.rs (capture.py compile_driver with abi/styles.rs as abi/catalog.rs and -l static=styles)",
+      "./generate"
     ],
     "source_sha256": "06dbb076f088f21b97e24b4278b3cd44bee5c891954d662a1ba214af5a7c1cb8",
     "vectors_sha256": "eb54c7c57af792e7811732757e6be27d6f4ed5031a95e38be60ff88e53602e0c",
@@ -2627,6 +2637,19 @@
     "tests": 45,
     "vectors": {
       "absolute": 235
-    }
+    },
+    "generated": 1000000,
+    "invalid_utf8": 499968,
+    "absolute_rng": "0x10740001",
+    "entries": [
+      "atom",
+      "short",
+      "px",
+      "line_width",
+      "measure",
+      "type_rows",
+      "faces",
+      "absolute"
+    ]
   }
 }

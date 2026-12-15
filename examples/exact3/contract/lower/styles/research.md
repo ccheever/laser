@@ -554,3 +554,11 @@ a million examples per tested entry and 499,968 malformed byte cases.
 The checked source predates the new vertical alignment and class code.
 The more specific seed 0 now in mutations.py produces byte-identical
 mutated K on that checkpoint.
+
+On 2f0700f0 the complete projection checkpoint passed 1,183 native
+three-arm and 1,183 portable tests over 18,157 Rust answers. Lean
+approved 21,691 of 23,794 portable sites. The later absolute-position
+checkpoint passed a million generated comparisons per entry, including
+the new position rows. The malformed input set covered 499,968 strings.
+Its generator initially omitted the contract_lower::tags import needed
+by the private reference method. Adding the import fixed Rust E0433.
