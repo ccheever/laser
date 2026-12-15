@@ -195,3 +195,18 @@ Pilot sweep agrees with entry 13 about repeated slice copies. Its
 first two shards each used arrays of 75,010 raw and 132,055 logical
 u32 words and took roughly 14 to 15 minutes each. That time is for
 the three-arm process and excludes the initial Rust harvest.
+
+## Clean check at dc92ac9b
+
+[observed] All 17,332 vectors matched under native optimization, forced
+ASan/UBSan checks and Pilot, then again through the native ABI and Wasm
+in Node. The 52 shards ran 2,439 replay batches plus 156 repetitions
+of vendored tests. Together they compared 1,641,450 raw rows, 1,174,578
+successful tokens and 4,756 diagnostics. The focused run passed 54/54
+and caught all 25 seeded changes. Lean approved 637 of 1,101 sites
+and kept 464 checks on both targets. The 36,065-byte Wasm build exports
+the scanner, lexer and unit lookup. The integration run passed 167/167
+contract-syntax and 1/1 contract-validate tests with the three lexical
+files replaced. See [the recorded counts](evidence.json) for the
+per-file test reach and non-lexical cases. None of these comparisons
+establishes parity for the independent source groups outside lex.
