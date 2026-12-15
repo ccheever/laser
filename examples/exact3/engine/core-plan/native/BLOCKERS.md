@@ -64,3 +64,30 @@ owners exchange the inputs, adopt the rows and release the storage.
   defers to sites only in the lead join. Per-module imports with
   dependency deduplication would let the caller use the same source
   graph for native, wasm and the lead's combined library.
+
+## Combined providers at 9a723f226
+
+The lead join initially stopped on duplicate SC_NONE and sc_flag.
+After deduplication, laser check over the ten landed groups reported
+11 diagnostics. These are representative lines from the unmodified
+lead graph with this group's manifest.
+
+    [LSR0102] Error line 6730:2 (286334..286375): unknown K function `base_read_decimal`
+    [LSR0102] Error line 7527:2 (320834..320923): unknown K function `base_padded`
+    [LSR0102] Error line 7564:3 (322293..322336): unknown identifier `PLAN_CODE_LAYOUT`
+    [LSR0107] Error line 7566:3 (322348..322388): unsupported call target in K
+    [LSR0105] Error line 9818:2 (398493..398551): integer literal 9218868437227405312 does not fit `u32`
+
+Adding the four existing providers listed in NOTES.md to the scratch
+join exposed an overlapping definition.
+
+    [LSR0102] Error line 7346:1 (306884..306959): duplicate function `base_float`
+    [LSR0102] Error line 363:1 (10574..10649): first declaration of function `base_float`
+
+The two base_float definitions are byte identical. The lead can keep
+the links entry and exclude this export from number.
+
+Adding those providers and omitting the duplicate export in scratch
+produced “OK (61377.48 ms, 0 diags, 1780/6550 checks deleted)”.
+This trial touches no other group. The shared build script belongs
+to the lead.

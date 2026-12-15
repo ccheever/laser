@@ -15,7 +15,8 @@ The join at 9a723f226 has a second issue. The links manifest now
 starts with vendor/float.lsrk and the display manifest starts with
 common.lsrk. Neither includes the former providers. Please insert the
 following existing fragments once in oracle/combined.py before the group
-loop, stripping the import of fields from number as in the other joins.
+loop. Strip the import of fields from number and omit its base_float
+export. The latter is already supplied by links/vendor/float.lsrk.
 
 * vendor/base/004/fields.lsrk
 * vendor/base/004/number.lsrk
@@ -25,3 +26,8 @@ loop, stripping the import of fields from number as in the other joins.
 The missing names are base_read_decimal (links and native), base_padded
 (display), and PLAN_CODE_LAYOUT (display). Standalone native has its own
 base definitions. No edits to the shared files were made here.
+
+I confirmed this exact combination in scratch. With the four provider
+files and the duplicate base_float omitted, the ten-group source passed
+`laser check` with 0 diagnostics and 1,780 of 6,550 checks deleted on
+2f0700f0. This was a source check, without the owner link or Lean proof.
