@@ -1,12 +1,12 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/collide/src/contact.rs,151,src,partial,3,contact.lsrk,K orders and validates transitions. Rust owns Vec and generic Data
 game/collide/src/lib.rs,653,src,partial,3,lib.lsrk,"Revision plan, stale ownership and derived write decisions in K. World, marks and registration remain Rust"
-game/collide/src/near.rs,518,src,partial,3,near.lsrk pair.lsrk placed.lsrk,No Rust geometric dispatch remains. Rust retains the facet marker type and its equality and debug traits
-game/collide/src/pair.rs,291,src,partial,3,pair.lsrk refusal.lsrk,"K overlap, sweeps, bounds, rays, validation and touch conversion. Rust retains typed records, seed union and refusal delivery"
+game/collide/src/near.rs,518,src,complete,3,near.lsrk pair.lsrk placed.lsrk types.lsrk,"K owns tagged core geometry, triangle dispatch, marker equality and debug bytes. The Rust adapter retains the constructor used by the unit test."
+game/collide/src/pair.rs,291,src,complete,3,pair.lsrk refusal.lsrk wide.lsrk,"K owns seed union, sweep, overlap, casts, outward bounds, validation and touch state. Rust translates the tagged results."
 game/collide/src/placed.rs,333,src,partial,3,placed.lsrk,Validated placement and extent. Rust retains Unplaced display and record conversions.
-game/collide/src/refusal.rs,187,src,partial,3,refusal.lsrk contact.lsrk,"Integrated ray, batch and contact decisions. Direct receipt writer at rung 2. Rust retains typed panic and debug text"
+game/collide/src/refusal.rs,187,src,partial,3,refusal.lsrk oracle/adapter,K selects delivery codes and checks argument counts at runtime. Rust constructs typed panic objects and renders debug messages. Wire vectors are differential.
 game/collide/src/source.rs,451,src,partial,3,source.lsrk terrain.lsrk,"Part, closed cell spans, facets, dirty grid and audit windows and digest. Rust supplies closures, handles and storage"
-game/collide/src/wide.rs,192,src,partial,3,wide.lsrk,Vector math and outward rounding. Rust still transports W and Few.
+game/collide/src/wide.rs,192,src,complete,3,wide.lsrk near.lsrk placed.lsrk,All W operations cross K. The three private Few uses specialize to an eight-cut array and streamed axes and edges.
 game/collide/src/world.rs,630,src,partial,3,world.lsrk,"K filters candidates and orders hits. Rust owns View, scratch and batch traversal"
 game/collide/tests/allocations.rs,231,test,replayed,3,world.lsrk pair.lsrk,Three warmed and seeded original runs
 game/collide/tests/collide/contacts.rs,60,test,replayed,3,contact.lsrk,"All original transitions, duplicate refusal and phase seed"
@@ -22,6 +22,6 @@ game/collide/tests/collide/reference.rs,447,test,replayed,3,near.lsrk pair.lsrk,
 game/collide/tests/collide/shapes.rs,599,test,replayed,3,near.lsrk placed.lsrk pair.lsrk,Original geometry comparisons including tiny and translated shapes
 game/collide/tests/collide/versions.rs,304,test,replayed,3,terrain.lsrk,"Original window, overflow and digest cases plus opt-in timings"
 game/collide/tests/collide/work.rs,145,test,replayed,3,world.lsrk pair.lsrk,Work tests use K filter and narrow phase
-game/collide/tests/delivery_refusals.rs,286,test,partial,3,refusal.lsrk oracle/adapter,Five gated tests and ten direct wire vectors. Any downcast controls stay Rust
+game/collide/tests/delivery_refusals.rs,286,test,replayed,3,refusal.lsrk oracle/adapter oracle/vectors.rs,"All gated tests plus direct receipt and tagged payload replays. Rust inspects Any and K distinguishes missing, shared and wrong-type payloads."
 game/collide/tests/fallback_contract.rs,367,test,replayed,3,placed.lsrk oracle/replay.lsrk,All original runs. Harvested three fixture rotations for direct bitwise length checks
 game/collide/tests/unit/triangles.rs,39,test,replayed,3,pair.lsrk,Original inside-crate test crosses both K dispatch paths.

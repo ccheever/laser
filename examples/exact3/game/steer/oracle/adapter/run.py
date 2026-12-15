@@ -19,7 +19,9 @@ def body(text,signature,replacement):
         depth+=(text[end]=='{')-(text[end]=='}')
         end+=1
     return text[:p]+'{\n'+replacement+'\n}'+text[end:]
-exec(Path('oracle/adapter/install.py').read_text())
+context=globals().copy()
+exec(Path('oracle/adapter/install.py').read_text(),context)
+dependent=context['dependent']
 def invoke(*args):
     subprocess.run(args,cwd=game,env=env,check=True)
 invoke('llvm-ar','rcs',s/'libport.a',s/'port.o')

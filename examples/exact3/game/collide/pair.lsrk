@@ -129,3 +129,7 @@ pub fn co_touch(hit: Slice[u64],edit dst: MutSlice[u32]) -> bool:
 pub fn co_motion(x,y,z: u32) -> u32:
 	if not co_finite(f32_from_bits(x)) or not co_finite(f32_from_bits(y)) or not co_finite(f32_from_bits(z)): return 306
 	return 0
+
+@export_abi
+pub fn co_pair_seeds(left,right: u32) -> u32:
+	return left|right

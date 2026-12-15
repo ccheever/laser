@@ -23,6 +23,16 @@ while (j:=delivery.find('Refusal {',i))>=0:
     item=extract_item(delivery,j)
     items.append(item)
     i=j+len(item)
-helpers='\n'.join(extract_item(delivery,delivery.index('fn '+f+'(')) for f in ['encode','zero_argument_bytes','check_wire'])
+helpers='\n'.join(extract_item(delivery,delivery.index('fn '+f+'(')) for f in ['encode','zero_argument_bytes','check_wire','check_receipt'])
 setup='let arguments=[7,3,5].map(Argument::Unsigned).to_vec();' if Path.cwd().name=='collide' else 'let max_f64=f64::from(f32::MAX); let exact_speed=(max_f64*max_f64+max_f64*max_f64).sqrt();'
 Path(os.environ['S'],'receipt_fixture.rs').write_text(helpers+'\nfn fixture()->Vec<Refusal>{'+setup+'vec!['+',\n'.join(items)+']}')
+
+motion=(tests.parent/'src/motion.rs').read_text()
+Path(os.environ['S'],'wrap.rs').write_text(extract_item(motion,motion.index('fn wrap_angle(')))
+
+school=(tests.parent/'src/school.rs').read_text()
+Path(os.environ['S'],'coincident.rs').write_text(extract_item(school,school.index('fn coincident_dir(')).replace('return p.project(p.dir(angle) * sign);','unreachable!();'))
+
+decl=(Path(os.environ['RUST_TREE'])/'game'/Path.cwd().name/'src/refusal.rs').read_text()
+records=sorted(re.findall(r'^    (\w+)\((.*?)\) = "E0(\d+)":',decl,re.M))
+Path(os.environ['S'],'diagnostics.rs').write_text(repr([(i,len(args.split(',')) if args else 0,int(code)) for i,(_,args,code) in enumerate(records)]))

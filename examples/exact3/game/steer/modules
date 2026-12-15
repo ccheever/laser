@@ -9,3 +9,4 @@ blend.lsrk
 refusal.lsrk
 vendor/game/data/types.lsrk
 vendor/game/data/codec.lsrk vendor/game/data/refusal.lsrk
+vendor/game/data/digest.lsrk digest.lsrk

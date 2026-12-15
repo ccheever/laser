@@ -1,13 +1,15 @@
 // The sorting key is index first. The mixer consumes generation first.
 fn st_coincident(a,b: u64,p: u32) -> GMV3:
+	let st_one: f32=ST_ONE
+	let st_zero: f32=ST_ZERO
 	var lo=(a<<32)|(a>>32)
 	var hi=(b<<32)|(b>>32)
-	var sign=ST_ONE
+	var sign=st_one
 	if a>=b:
 		let tmp=lo
 		lo=hi
 		hi=tmp
-		sign= -ST_ONE
+		sign= -st_one
 	var h=(lo*%0x9e3779b97f4a7c15)^(hi*%0xbf58476d1ce4e5b9)
 	h=(h^(h>>30))*%0xbf58476d1ce4e5b9
 	h=(h^(h>>27))*%0x94d049bb133111eb
@@ -18,7 +20,7 @@ fn st_coincident(a,b: u64,p: u32) -> GMV3:
 	let angle=u*tau-pi
 	if p!=0: return st_project(v: gm_v3_scale(a: st_dir(a: angle,p:),k: sign),p:)
 	let z=f64_to_f32(u32_to_f64(as_u32((h>>16)&0xffffff))/8388608.0-1.0)
-	let r=gm_sqrt(st_clamp(x: ST_ONE-z*z,lo: ST_ZERO,hi: ST_ONE))
+	let r=gm_sqrt(st_clamp(x: st_one-z*z,lo: st_zero,hi: st_one))
 	let t=gm_sin_cos(angle)
 	return gm_v3_scale(a: GMV3(x: r*t.cosine,y: z,z: r*t.sine),k: sign)
 
