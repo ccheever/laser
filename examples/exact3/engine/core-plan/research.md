@@ -1466,3 +1466,14 @@ returns canonical writes with their source PCs. Input and output
 conversion use the same tag walker in opposite directions. Rust
 still supplies snapshot storage and the fallback for unsupported
 instructions, local contexts and requests exceeding the bounds.
+
+## Compiler 335a4d45
+
+The native owner now imports the frozen shared records through
+oracle/schema.py. One index declaration and three session declarations
+are used in their standalone builds. Listing all 90 everywhere
+failed the unused import check. The separate schema exchange uses
+all of them. A second three-file test checks a nested record, a
+mutable argument and a borrowed arena containing the measurement
+token. The native three-arm test and Node agree. An owner entry
+still needs its executable helpers in the same file.

@@ -1,3 +1,32 @@
+fn cp_test_values(key: Slice[u8], args: Slice[u64], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let size=as_u32(msg[6])
+	let len=as_u32(msg[7])
+	if size>key.len or len>key.len-size: return 8
+	var audit: FixedArray[u64,6]=fixed_new()
+	var result: FixedArray[u8,255]=fixed_new()
+	let answer=cp_session_values(code: key.take(size), loans: key.tail(size).take(len), rows: args, edit msg:, edit stores: audit.as_mut_slice(), edit output: result.as_mut_slice())
+	if answer==0:
+		let expected=key.tail(size+len)
+		if msg[1]!=as_u64(expected.len) or not result.as_slice().eq_at(0,expected): return 8
+		for i in 0..<as_u32(msg[0])*3: msg[2+i]=audit[i]
+	return answer
+
+fn cp_test_changed(args: Slice[u64], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var changed: FixedArray[u64,8]=fixed_new()
+	let split=as_u32(msg[0])
+	if split>=8 or split>args.len: return 8
+	for i in 0..<split: changed[i]=args[i]
+	let n=cp_session_changes(edit keys: changed.as_mut_slice().take_mut(split+1), tick: msg[1]!=0, clock: msg[2])
+	if n==0xffffffff: return 8
+	let at=cp_session_probe(keys: changed.as_slice().take(n), start: 0, reads: args.tail(split))
+	msg[0]=as_u64(n)
+	msg[1]=0
+	if at==0xffffffff: msg[1]=1
+	for i in 0..<n: msg[i+2]=changed[i]
+	return 0
+
 fn cp_test_compare(data: Slice[u8], split: u32) -> u32:
 	facets no_gc, fuel
 	if split>data.len or data.len>255: return 8
@@ -145,29 +174,8 @@ fn cp_session_abi_trace(op: u32, key: Slice[u8], args: Slice[u64], edit msg: Sli
 	else if op==88: answer=cp_test_resize(data: key, args:, edit msg:)
 	else if op==89: answer=cp_session_graph(edit msg:)
 	else if op==90: msg[0]=as_u64(cp_session_initializer(second: msg[0]!=0, owned: msg[1]!=0, late: msg[2]!=0, slot: as_u32(msg[3]), router: msg[4]))
-	else if op==112:
-		let size=as_u32(msg[6])
-		let len=as_u32(msg[7])
-		if size>key.len or len>key.len-size: return 8
-		var audit: FixedArray[u64,6]=fixed_new()
-		var result: FixedArray[u8,255]=fixed_new()
-		answer=cp_session_values(code: key.take(size), loans: key.tail(size).take(len), rows: args, edit msg:, edit stores: audit.as_mut_slice(), edit output: result.as_mut_slice())
-		if answer==0:
-			let expected=key.tail(size+len)
-			if msg[1]!=as_u64(expected.len) or not result.as_slice().eq_at(0,expected): return 8
-			for i in 0..<as_u32(msg[0])*3: msg[2+i]=audit[i]
-	else if op==109:
-		var changed: FixedArray[u64,8]=fixed_new()
-		let split=as_u32(msg[0])
-		if split>=8 or split>args.len: return 8
-		for i in 0..<split: changed[i]=args[i]
-		let n=cp_session_changes(edit keys: changed.as_mut_slice().take_mut(split+1), tick: msg[1]!=0, clock: msg[2])
-		if n==0xffffffff: return 8
-		let at=cp_session_probe(keys: changed.as_slice().take(n), start: 0, reads: args.tail(split))
-		msg[0]=as_u64(n)
-		msg[1]=0
-		if at==0xffffffff: msg[1]=1
-		for i in 0..<n: msg[i+2]=changed[i]
+	else if op==112: answer=cp_test_values(key:, args:, edit msg:)
+	else if op==109: answer=cp_test_changed(args:, edit msg:)
 	else if op==110:
 		msg[0]=as_u64(cp_session_region(selection: as_u32(msg[0]), data: msg[1]!=0, hit: msg[2]!=0, local: msg[3]!=0, windows: msg[4]!=0, pages: msg[5]!=0, questions: msg[6]!=0))
 	else if op==111:

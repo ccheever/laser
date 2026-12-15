@@ -5,6 +5,12 @@ record. See PLAN.md for the tested recipe and the group build convention.
 The first sync at e1c90be60 had no group NOTES.md requests. Group writers
 retain their own checks and coverage. Keep changes in the assigned group.
 
+At b6a8643bd7 there were no new requests. Compiler 335a4d45 can
+import the frozen file in a native owner. Only import used names.
+The shared record exchange and an edit of a caller-owned arena
+pass on native and wasm32. Executable imports still fail in owner
+mode. Keep the executable join manifest in each group.
+
 ## index
 
 The lead maintains this partial owner. The original and K-backed census

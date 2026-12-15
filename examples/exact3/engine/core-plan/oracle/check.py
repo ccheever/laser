@@ -14,6 +14,7 @@ from trace import join, suite
 from scalar import replay
 from mutations import EDITS
 from pins import pins
+from schema import imported_owner
 
 ROOT = Path.cwd()
 RUST = Path(os.environ["RUST_TREE"]).resolve()
@@ -112,7 +113,7 @@ def index(data):
     tests,n=suite(data)
     private=Path('oracle/private.lsrk').read_text()
     tests+=private
-    (WORK/'idx.lsrk').write_text(base+Path('index/owner.lsrk').read_text())
+    (WORK/'idx.lsrk').write_text(imported_owner(base)+Path('index/owner.lsrk').read_text())
     (WORK/'trace.lsrk').write_text(base+tests)
     verified=run(1,LASER,'verify','trace.lsrk','--lean')
     if 'LEAN CHECKED' not in verified:
@@ -172,7 +173,7 @@ def main():
     from integrate import integrated
     sys.path.insert(0, str(ROOT))
     from session.oracle.source import implementation
-    (WORK / 'session.lsrk').write_text(implementation() + Path('session/owner.lsrk').read_text())
+    (WORK / 'session.lsrk').write_text(imported_owner(implementation()) + Path('session/owner.lsrk').read_text())
     run(1,LASER,'build','session.lsrk','--release','--lean','--owner','CpSession',
         '--symbol-prefix','cps_','--emit-abi','session_abi','--static-lib','session_abi/libsession.a')
     import regions

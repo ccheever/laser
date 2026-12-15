@@ -1,11 +1,12 @@
 # exact-core-plan lead
 
 The port remains partial. The pin is Exact3 fa6a2bcc with Rust 1.100.1
-and compiler 91ed8193. The frozen interface has 90 records, 473 public
+and compiler 335a4d45. The frozen interface has 90 records, 473 public
 integer fields and 910 inventory entries. Native and wasm32 each
 certified 181/181 sites in the import graph. The native three-arm
-test passed 1/1 and Node passed the same exchange. Native owners
-and mutable arena loans still require a join. See BLOCKERS.md.
+test passed 1/1 and Node passed the same exchange. Both native
+owners import shared types. Executable owner helpers still need a
+join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 
 ## Coverage
 
@@ -41,8 +42,9 @@ The full evaluator, arbitrary values, hooks, admission, mounted graph, resource 
 layout turns still use Rust. See the two group READMEs.
 
 ## Checks
-Index, session, mounted viewport and joined replay are on 91ed8193. The clock
-comparison and clock faults ran before the pin change.
+The owner replay table below records 91ed8193 through op 108.
+The schema exchange also passed on 335a4d45. The clock comparison
+and clock faults ran before both compiler changes.
 
 | Check | Result | Scope |
 |---|---|---|
@@ -719,3 +721,25 @@ reserved name out and failed LSR0002. The first native replay then
 passed 315/316 with test_cp_session_value_actions returning 488.
 The fourth operation tried to reopen a mounted session. Giving each
 independent Rust launch its own K trace fixed the harness.
+
+## Compiler 335a4d45
+
+The 19:55 UTC sync merged b6a8643bd7. There were no new core-plan
+group changes or requests. All 463 vendored K files and three adapter
+files still match. The compiler switched at 19:45 UTC. I stopped
+the earlier combined coordinator after its index stage to avoid
+mixing pins. The op 108 overlay used the 91ed8193 archives. Its
+cost suite passed 25 with six ignored, matching stock. Held bytes
+for one and 10,000 rows were 149,600 and 81,677,684 on stock and
+153,880 and 81,681,964 on the overlay. I removed retired standalone
+test executables and the old combined index's disposable Cargo
+profiles to recover space. Logs and compiler caches remain intact.
+
+The first 335a4d45 schema experiment failed LSR0202 for unused
+names. Selecting only used imports built CpSizeIndex and CpSession.
+The separate exchange exercised 90/90 types and 473/473 fields,
+181/181 verified sites on each target. The mutable nested record and
+arena probe passed 1/1 three-arm and in Node. The first op 112
+trace verification failed in cp_session_abi_trace. Splitting the
+two new replay loops into helpers certified 4,838/7,777 sites.
+See BLOCKERS.md for both reproductions and the owner import limit.

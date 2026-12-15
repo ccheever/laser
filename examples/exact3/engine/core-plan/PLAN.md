@@ -44,15 +44,24 @@ Native and wasm32 each certified 181/181 sites. The native three-arm
 test and the Node replay both passed. The index scalar suite now imports
 the types file. The portable session suite imports clock and turns.
 
-**Build order.** Import pure functions using scalar, slice and shared
-integer record signatures. A mutable arena argument still fails with
-LSR0203. A native --owner build still needs a single source. Join those
-fragments in scratch with the frozen schema once, required dependency
-declarations in their own published order, group functions in TSV
-order, caller after callee, then one owner or the replay entry points.
-See BLOCKERS.md for probes. At 9d7587d8 local arenas work in standalone wasm32 traces.
-Keep the arena inside the call. Persistent handles need the native
-owner build. Compile the upstream regions provider in its own archive
+**Build order.** With compiler 335a4d45, copy the exact types.lsrk
+beside each native owner. Import only the records the owner uses.
+The index imports CpMeasurementToken. The session imports
+CpInstruction, CpLiteral and CpTimeContext. The helper generator
+verifies the entire frozen schema before replacing that prefix
+with the used imports. Keep executable helpers in the owner entry
+file. Sibling functions still fail in --owner mode. Order the
+dependency declarations in their own published order, group functions
+in TSV order, caller after callee, then one owner.
+
+For ordinary native and wasm32 modules, an imported function can edit
+shared records, numeric row slices and borrowed arenas. Import each
+named type from its defining file, including nested types. The loan
+probe in oracle/schema.py edits a nested record and appends a token
+to the caller's arena through a sibling. The nested wrapper belongs
+only to the test. The shared schema is unchanged. An arena loan
+lasts within one invocation. A persistent handle still needs the
+native owner build. Compile the upstream regions provider in its own archive
 and include it in the final link. Never
 translate callback logic into a host closure. A link indexes an explicit
 dispatch table. At cycles, split prepare and commit and exchange command

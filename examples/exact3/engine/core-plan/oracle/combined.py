@@ -13,7 +13,7 @@ import sys
 import tempfile
 
 from pins import pins
-from schema import schema_files
+from schema import imported_owner, loan_files, schema_files
 from trace import join
 
 ROOT = Path.cwd()
@@ -376,7 +376,14 @@ def build(records, work, landed):
             "--target=wasm32", "-o", "schema.wasm"], probe, **counts)
     shutil.copyfile("oracle/wasm.js", probe / "wasm.js")
     execute(records, "imports_wasm", ["node", "wasm.js", "schema.wasm", "test_cp_imports"], probe, **counts)
+    loan_files(probe)
+    execute(records, "loans", [LASER, "test", "loan.lsrk"], probe)
+    execute(records, "loans_wasm", [LASER, "build", "loan.lsrk", "--release", "--lean",
+            "--target=wasm32", "-o", "loan.wasm"], probe)
+    execute(records, "loans_node", ["node", "wasm.js", "loan.wasm", "test_cp_loans"], probe)
     body, owners, spans = joined(landed)
+    shutil.copyfile("types.lsrk", work / "types.lsrk")
+    helpers = imported_owner(body)
     (work / "joined.lsrk").write_text(body)
     (work / "sources.json").write_text(json.dumps(spans, indent=2))
     execute(records, "joined", [LASER, "verify", "joined.lsrk", "--lean"], work,
@@ -392,10 +399,10 @@ def build(records, work, landed):
             "regions_abi/libregions.a"], work)
     for i, (path, name, text) in enumerate(owners):
         src, abi = f"joined_{i}.lsrk", f"abi_{i}"
-        (work / src).write_text(body + "\n" + text)
+        (work / src).write_text(helpers + "\n" + text)
         execute(records, name, [LASER, "build", src, "--release", "--lean",
                 "--owner", name, "--symbol-prefix", f"cp_{name}_", "--emit-abi", abi, "--static-lib", f"{abi}/lib{name}.a"],
-                work, source=path)
+                work, source=path, imported_records=helpers.count('from "types.lsrk" import '))
     # Force every object into a single link. Archive builds alone cannot
     # detect duplicate symbols between two standalone native owners.
     if all(r["exit"] == 0 for r in records if "source" in r or r["step"] in ("library", "regions")):

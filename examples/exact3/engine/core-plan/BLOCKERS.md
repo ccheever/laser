@@ -448,7 +448,7 @@ and all 301 cases, including the location test, passed on both targets.
 
 ### Argument validation and evaluation loops
 
-On 91ed8193 the new action path failed a native owner build with
+On 335a4d45 the new action path failed a native owner build with
 `session.cp_session_evaluate (function 533): Lean cutpoint check failed. Function not proved.`
 The dependent cp_session_values failed as well. A small isolated
 two-loop scan passed, including a version with two continue edges.
@@ -470,3 +470,44 @@ store byte copy alone left the error in place. Keeping the argument
 loop in a helper too let the owner build. I wanted the short
 validation loop beside the count checks, with the remaining runtime
 bounds checks retained. This matches workaround 49.
+
+### Compiler 335a4d45 and shared storage
+
+The nested-record and mutable arena import restrictions above are
+resolved for ordinary modules. The loan probe in oracle/schema.py
+passes on native and wasm32 with a shared CpMeasurementToken arena
+and an edited nested record. For --owner a sibling containing only
+records and imports is now valid. Importing all 90 names at once
+failed LSR0202 for unused imports. Selecting only the referenced
+records built both owners. I still need executable siblings here.
+
+```
+// public.lsrk
+pub fn candidate(id: u32) -> u32:
+	return id
+```
+
+```
+// main.lsrk
+from "public.lsrk" import candidate
+
+owner Selection:
+	chosen: u32=0
+
+	fn pick(id: u32) -> u32:
+		chosen=candidate(id:)
+		return chosen
+```
+
+`laser build main.lsrk --release --lean --owner Selection --emit-abi abi --static-lib abi/libselection.a`
+reported "owner dependencies must contain only public records and imports".
+The standalone CpStore example above still fails with --target=wasm32.
+
+The argument-loop issue above was on 335a4d45. The compiler switched
+at 19:45 UTC before the first value action build. The initial test
+driver on the same pin failed with "trace.cp_session_abi_trace
+(function 571), declared on K line 9006: Lean cutpoint check failed.
+Function not proved. See loops on K lines 9026, 9042, 9045, 9060,
+9065, 9072." The failing driver is in 920e1cf613. Moving only the
+value and region traces into helpers preserved every comparison
+and certified 4,838 of 7,777 sites.

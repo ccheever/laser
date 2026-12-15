@@ -14,6 +14,7 @@ from mutations import EDITS
 from source import implementation, tests, portable, unit_declarations
 sys.path.insert(0, str(Path("../oracle").resolve()))
 from pins import pins
+from schema import imported_owner
 
 ROOT = Path.cwd()
 RUST = Path(os.environ["RUST_TREE"]).resolve()
@@ -65,7 +66,7 @@ def main():
         shutil.copyfile(Path(".." if name == "types.lsrk" else ".") / name, WORK / name)
     (WORK / "turns.lsrk").write_text("\n".join(unit_declarations()) + "\n" + Path("turns.lsrk").read_text())
     run(1, LASER, "build", "clock.lsrk", "--release", "--lean", "--emit-abi", "clock", "--static-lib", "clock/libclock.a")
-    (WORK / "session.lsrk").write_text(source + Path("owner.lsrk").read_text())
+    (WORK / "session.lsrk").write_text(imported_owner(source, Path("../types.lsrk")) + Path("owner.lsrk").read_text())
     run(1, LASER, "build", "session.lsrk", "--release", "--lean", "--owner", "CpSession",
         "--emit-abi", "abi", "--static-lib", "abi/libsession.a")
     (value_bodies, value_pairs, emitted_bytes, regions, hits, loans, repeated_clock, skipped_outer, retained_rows, whole, requests, popped, duplicates, deferred, preparations, gates, books, probes, styles, effects, answers, paginated, owed, delivered, paged, members, url_valid, normalized, redirects, keep_cmd, resolve_cmd, refuse_cmd, discard_cmd, same, different, private_cells, long_lists, *forward, parents, windowed, pairs, equal_pairs, page_cases, multi_page, mixed_pages, dimensions, rejected, partitions, mixed, held, resized, retained, callbacks, combined, batches, routed, writes, derives, replies, inspected, refresh, keep, reads, ignored, selected, skipped,
