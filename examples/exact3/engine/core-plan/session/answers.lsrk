@@ -1,0 +1,33 @@
+// Plan a settlement's answer callbacks. The final target is the
+// optional live reply. Earlier indices refer to owed failures.
+// A target packs the family or resource under the kind (0 mutation,
+// 1 resource, 2 member). A request packs its source position under
+// the call (1 failure, 2 delivered, 3 page, 4 member).
+pub fn cp_session_answers(selection: u32, live: bool, data: Slice[u8], targets: Slice[u64], edit requests: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if targets.len>requests.len or (live and targets.len==0): return 0xffffffff
+	let pages=(selection&CP_LINKS_PAGINATED)!=0 and data.len>0
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	if pages:
+		var list=plan_rows_new(PLAN_LAYOUT_RESOURCE_PAGES)
+		if not plan_rows_lent(edit t: list, data:, span: PlanBytes(offset: 0, len: data.len), layout: PLAN_LAYOUT_RESOURCE_PAGES): return 0xffffffff
+		for i in 0..<PLAN_TABLE_RESOURCE_PAGES+1:
+			if not tables.push(list): return 0xffffffff
+	var at: u32=0
+	for i in 0..<targets.len:
+		let kind=targets[i]>>32
+		if kind>2: return 0xffffffff
+		if kind!=1: continue
+		var stage: u64=1
+		if pages and plan_pagination(tables:, cells:, data:, resource: as_u32(targets[i]))!=PLAN_NONE:
+			stage=3
+		else if live and i+1==targets.len:
+			stage=2
+		requests[at]=(stage<<32)|as_u64(i)
+		at+=1
+	for i in 0..<targets.len:
+		if (targets[i]>>32)!=2: continue
+		requests[at]=(as_u64(4)<<32)|as_u64(i)
+		at+=1
+	return at

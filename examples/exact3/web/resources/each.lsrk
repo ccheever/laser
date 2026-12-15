@@ -1,3 +1,4 @@
+from "diagnostic.lsrk" import web_events_hook_error
 from "text.lsrk" import base_validate
 
 // Every each hook grows. Shift the suffix back to front, keeping the
@@ -50,3 +51,15 @@ pub fn web_resource_each_runtime(source: Slice[u8], flat, scoped: u8, edit dst: 
 			return web_resources_hook(edit dst:, n: as_u32(end), anchor: WEB_RESOURCES_SITE, replacement: b"$ids.push(id+':'+ordinal);try{return emit(v,id+':'+ordinal,site);}finally{$ids.pop();}", refusal: -8)
 		return web_resources_hook(edit dst:, n: as_u32(end), anchor: WEB_RESOURCES_EMIT, replacement: b"$ids.push(id+':'+ordinal);try{return emit(v,id+':'+ordinal);}finally{$ids.pop();}", refusal: -6)
 	return end
+
+// The event owner formats the common diagnostic. The code preserves
+// the first failed hook, including the flat site's distinct last hook.
+@export_abi
+pub fn web_resource_hook_error(reason: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if reason==4: return web_events_hook_error(anchor: b"rows,key,emit)", edit dst:)
+	if reason==5: return web_events_hook_error(anchor: b"key(v)", edit dst:)
+	if reason==6: return web_events_hook_error(anchor: WEB_RESOURCES_EMIT, edit dst:)
+	if reason==7: return web_events_hook_error(anchor: b"function each(", edit dst:)
+	if reason==8: return web_events_hook_error(anchor: WEB_RESOURCES_SITE, edit dst:)
+	return -3

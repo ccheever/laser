@@ -309,6 +309,10 @@ pub fn test_sc_rsa_pss_padding() -> bool:
   em[256]=188
   let d=zero.as_slice().take(32)
   if not sc_pss(em: em.as_slice(),digest: d,first: 1): return false
+  // Change only PS, preserving the separator, salt and hash.
+  em[190]=em[190]^1
+  if sc_pss(em: em.as_slice(),digest: d,first: 1): return false
+  em[190]=em[190]^1
   em[0]=1
   if sc_pss(em: em.as_slice(),digest: d,first: 1): return false
   em[1]=em[1]&127
@@ -420,3 +424,14 @@ pub fn test_sc_compact_even() -> bool:
   var y: FixedArray[u8,32]=fixed_new()
   let _=sc_store(w:,a: 128,edit dst: y.as_mut_slice())
   return y.as_slice().eq_at(0,b"\x66\x48\x5c\x78\x0e\x2f\x83\xd7\x24\x33\xbd\x5d\x84\xa0\x6b\xb6\x54\x1c\x2a\xf3\x1d\xae\x87\x17\x28\xbf\x85\x6a\x17\x4f\x93\xf4")
+
+@export_abi
+pub fn test_sc_text_scalars() -> bool:
+  facets no_gc, fuel
+  var buffer: FixedArray[u8,4]=fixed_new()
+  var chars: FixedArray[u32,3]=fixed_new()
+  if base_encode_scalar(x: 57343,at: 0,edit dst: buffer.as_mut_slice())!=-2: return false
+  if base_char_case(x: 57343,upper: true,edit dst: chars.as_mut_slice())!=-2: return false
+  if base_validate(b"\xc2\x80")!=2 or base_validate(b"\xe0\x80\x80")==3: return false
+  if base_row(data: b"\x01\x00\x00\x02",stride: 4,x: 0)!=0: return false
+  return base_kind(65)==1

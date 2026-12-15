@@ -92,11 +92,13 @@ impl Shelf {
         let s = self.0.borrow();
         let mut words = [0; 17];
         let mut rect = [0; 8];
-        k::ga_find(
-            &s.cat, &s.state, picture, frame, array, &mut words, &mut rect,
-        )
-        .unwrap()
-        .then(|| {
+        let code = k::ga_find(&s.cat, &s.state, picture, frame, array, &mut words, &mut rect).unwrap();
+        match code {
+            3 => panic!("attempt to multiply with overflow"),
+            4 => panic!("attempt to add with overflow"),
+            _ => (),
+        }
+        (code == 1).then(|| {
             let e = catalogue::value(words);
             Found {
                 place: e.place,

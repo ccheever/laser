@@ -1,0 +1,46 @@
+// A pass bound must survive the later resource ordering edit.
+pub fn test_web_mutation_join_gate_order() -> bool:
+	facets fuel
+	let plain=b"let changed;do{changed=false;for(const [index,r]of resources.entries()){}}while(changed);"
+	var guarded: FixedArray[u8, 512]=fixed_new()
+	var ordered: FixedArray[u8, 512]=fixed_new()
+	var order: FixedArray[u32, 2]=fixed_new()
+	order[0]=1
+	let n=web_mutation_guard_gates(source: plain, cycle: 1, keyed: 0, pages: 1, edit dst: guarded.as_mut_slice())
+	if n<0: return false
+	let s=guarded.as_slice().take(as_u32(n))
+	let expected=b"let changed,passes=0;do{changed=false;for(const index of [1, 0]){const r=resources[index];}if(changed&&++passes>resources.length)throw Error('resource gate cycle');}while(changed);"
+	if web_sources_order_gates(text: s, order: order.as_slice(), keyed: 0, part: 0, edit dst: ordered.as_mut_slice().take_mut(expected.len-1))!= -1: return false
+	if web_sources_order_gates(text: s, order: order.as_slice(), keyed: 0, part: 0, edit dst: ordered.as_mut_slice())!=as_i64(expected.len): return false
+	return ordered.as_slice().eq_at(0,expected)
+
+// A shape registration, expression and loader share one accepted draft.
+pub fn test_web_mutation_join_frame() -> bool:
+	facets fuel
+	var data: FixedArray[u8, 2]=fixed_new()
+	data[1]=99
+	if web_active_reader_prepare(old: 0, size: 2, edit data: data.as_mut_slice())!=2 or data[1]!=0: return false
+	data[0]=91
+	data[1]=93
+	var a: FixedArray[u32, 2]=fixed_new()
+	var ends: FixedArray[u32, 2]=fixed_new()
+	var shape: FixedArray[u8, 64]=fixed_new()
+	a[0]=7
+	ends[1]=2
+	let n=web_shapes_emit(op: 2, a: a.as_slice(), e: ends.as_slice(), t: data.as_slice(), edit d: shape.as_mut_slice())
+	let row=b"Nj7\nconst j7=[];"
+	if n!=as_i64(row.len) or not shape.as_slice().eq_at(0,row): return false
+	let s=shape.as_slice().take(row.len)
+	var modules: FixedArray[u8, 2048]=fixed_new()
+	ends[0]=1
+	ends[1]=5
+	let m=web_modules_runtime(routes: 1, embed: 0, fragment: 0, has_views: 0, loaders: b"xa.js", ends: ends.as_slice(), configs: b"{}", views: b"{}", grants: b"", edit dst: modules.as_mut_slice())
+	if m<=0: return false
+	let js=modules.as_slice().take(as_u32(m))
+	if not js.eq_at(0,b"let $modHost=null;const $modReady=import(\"/exact-modules.mjs\")"): return false
+	var dst: FixedArray[u8, 2304]=fixed_new()
+	var offsets: FixedArray[u32, 2]=fixed_new()
+	let prefix=b"const j7=[];const view=()=>j7;"
+	let size=web_mutation_emit(head: s.tail(4), view: s.tail(1).take(2), tail: js, split: 0, begin: 0xffffffff, end: 0xffffffff, edit offsets: offsets.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if size!=as_i64(prefix.len)+m or offsets[0]!=23 or offsets[1]!=29: return false
+	return dst.as_slice().eq_at(0,prefix) and dst.as_slice().eq_at(prefix.len,js)

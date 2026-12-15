@@ -1,0 +1,2 @@
+file	line	was	became	reason
+map/declarations.lsrk	25	<	<=	base_digits in vendor/base/number.lsrk initializes size to 1 and only increments it. It returns -1 for a short buffer or a positive size even for zero. The changed comparison differs only at 0 which is unreachable.

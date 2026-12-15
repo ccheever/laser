@@ -124,7 +124,12 @@ fn record(name: &str, p: &Plan) {
     }));
 }
 
+include!("at_app_inputs.in");
+
 fn main() {
+    for (name, plan) in control_apps() {
+        record(&format!("scene-{name}"), &plan);
+    }
     let (bound, submitted, pad_without_handler, pad_with_handler, no_fields) = include!("at_inputs.in");
     for (name, plan) in [("bound", &bound), ("submitted", &submitted), ("pad", &pad_without_handler),
                          ("pad-submit", &pad_with_handler), ("no-fields", &no_fields)] {

@@ -346,3 +346,110 @@ pointing to a nonexistent path and no lane, target or cache variables.
   4,031,333 ns for Rust and 3,266,708 ns for K per 100,000 owned results.
   Output capacities were 64, 64, 69 and 69 bytes for both. K also used
   a 96-byte staging array. No browser timing or peak memory was measured.
+
+## Follow-up review at compiler 335a4d45
+
+The [response](AUDIT-RESPONSE.md) covers the integration failure and
+the two gaps in test coverage. No incorrect result in the unmodified
+implementation was reported. The stale copies produced
+`AssertionError: vendor/host/stage.lsrk` here. After copying all four
+files from b6a8643bd, the K-only check passed and the join still had
+SHA-256 e875b626588c5caf3794649a6d62cedc9a7c4064542e66a932c3284dc59d7ca0.
+The changed host declarations were outside the reachable program.
+
+The old launch, edit and reuse probes could only show that project was
+called. Both seeded Rust substitutes produce the correct nine records
+on the original inputs. Each substitute now has to fail the observations
+for the fields it replaces. These observations run in separate processes
+so a changed previous publication cannot contaminate another case.
+Changing one returned key in a sequence can affect later operations.
+The comparison therefore checks the full prefix through the changed
+record. The trace also tests bypass of the restored value and substitution
+of zero for the live applied revision.
+
+The two manifest faults passed all 32 old tests in scratch. Adding the
+eight Rust fixtures made each fail test_sw_lookup in the same three
+arms. The new generator keeps duplicate keys in the original text and
+can place a valid digest next to another candidate, including one in
+a child array. Status 2 represents a parse refusal. Status 1 represents
+a parsed document without a usable pin. Successful results compare all
+64 bytes. The generator retains a separate million byte-edit cases.
+
+### Storage and callbacks
+
+The generated native binding lends one SwSession to K by mutable
+reference. Its 12 u64 fields occupy 96 bytes. There is no second
+Revisions value in Web or Offer and no separate offer ID or replay
+flag. K can park and restore distinct applied and presented revisions
+and the opened bit. The test initializes every storage word to a
+different nonzero value and keeps a canary after the block. The original
+twelve-word interface reaches sw_advance through a compatibility wrapper.
+The driver still holds the close flag used for child teardown and the
+published and pending Rust objects. The new session sample admitted
+`last<12` changed to `last<=12` in sw_start. An earlier return handles
+12, so both versions make the same request for every input.
+
+A callback parameter on a public K function still reports
+`[LSR0105] function parameters require a private function. Export a wrapper with a concrete target`.
+The external replay closure may capture a host and call back into Web.
+A private K function parameter must instead name a known K target.
+The session keeps its checkpoint while the host executes the closure.
+A stored Slice[u8] field still reports LSR1001, so Rust retains the
+checked plan and owned strings in the offer through the later decision.
+
+For undo, the K table contains each role's system bit, byte length and
+name in schema order. I used the integrated schema spellings and checked
+the resulting bytes against the Rust vocabulary. Only the Rust oracle
+now reads contract_lower::forma_vocab for this operation. The table
+is committed and compiled in K-only mode. The six new Rust cases
+distinguish an ASCII-folded role, a prefixed role, a CSS system name
+and qualified token names. Removing the role table from indexing fails
+test_sw_restore. The checked compiler, publisher and wire types remain
+the dependencies described in the coverage table.
+
+### Wide input boundary
+
+The receipt adapter lends at most u32::MAX bytes. Every wider input
+therefore reaches the same K length rejection before any bytes are
+read. The comparison did not allocate a four-GiB string. The full
+before/after source range calculation and combined publication buffers
+still require individual u32-sized loans. The reviewer checked 64 MiB
+on Linux. The lane has no evidence for larger-than-u32 source buffers
+or publication loans. This limit also applies to the typed integration.
+
+### Clean-clone measurement
+
+A fresh local clone of 1ef0d6c66 included the integration branch through
+b6a8643bd. The run used macOS arm64, K 335a4d45 and rustc 1.100.1.
+I removed the lane variable for both the full check and benchmark. The
+Cargo dependency cache was warm. The clone had fresh session-web outputs.
+The separate K-only run used disposable caches and no available Rust tree.
+The tested implementation and harness bytes match the handoff checkout.
+
+* The joined program had 220 declarations, zero duplicates, four dynamic
+  comparison needles, no f32, one signed wide slice and a maximum of
+  608 bytes of local primitive arrays per function. Lean approved 1,077
+  sites and left 767 runtime checks. The library and benchmark share the
+  same source hash and Lean counts.
+* All 392 Rust vectors matched, including 294 native trace rows. Each
+  of the sixteen comparison targets ran one million generated inputs.
+  Manifests also ran a separate million structural cases. The counts
+  include 402,088 invalid replies and 254,465 refused splices. Related
+  targets share inputs.
+* All twelve individual adapter probes changed the trace. Changing the
+  receipt affected 18 rows, replacing the live applied revision affected
+  45 and bypassing the restored value affected 14. The 17 key and 13
+  status changes were visible in their individual records. All three
+  Rust substitutes were detected.
+* All 33 tests passed on native O3, ASan/UBSan, Pilot and Wasm. All 76
+  named faults failed, including all 26 follow-up mutations. Two prior
+  reviewer equivalents passed. The ten fresh samples rejected 394 of 400
+  faults with zero timeouts. Six sample equivalents have explanations
+  in mutation-survivors.tsv. Six linked original tests passed and three
+  failed under deliberate bypass. The compiled inventory remains 68 web
+  unit, 3 conformance, 10 CLI and 9 Studio board tests.
+* The receipt medians over eleven pairs of 100,000 owned results were
+  3,967,250 ns for Rust and 3,323,834 ns for K. Capacities were 64, 64,
+  69 and 69 bytes for each arm, plus the 96-byte K staging array. The
+  raw samples in bench.json show substantial variation on this shared
+  host. They measure neither browser throughput nor peak resident memory.

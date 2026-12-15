@@ -182,6 +182,7 @@ fn more() {
 }
 
 fn codec() {
+    let deep = format!("{{\"extra\":{}0{}}}", "[".repeat(130), "]".repeat(130));
     let wires = [
         r#"{"text":"Hi \"世界\"","png_bytes":[0,10,128,255],"title":null,"url":"a://b"}"#,
         r#"{"title":"\ud83d\udca1\n","text":"","url":null,"png_bytes":[]}"#,
@@ -189,6 +190,13 @@ fn codec() {
         r#"{"url":null,"url":""}"#,
         r#"{"png_bytes":[256]}"#,
         r#"{"title":5}"#,
+        "[null,null,null,null]",
+        r#"["a","b","c",[1,2,255]]"#,
+        "[null,null,null]",
+        "[null,null,null,null,null]",
+        r#"{"t'itle":"663\uD800"}"#,
+        r#"{"title":"663\uD800"}"#,
+        &deep,
     ];
     for (i, wire) in wires.into_iter().enumerate() {
         println!(

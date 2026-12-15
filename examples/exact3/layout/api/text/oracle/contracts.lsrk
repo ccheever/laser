@@ -1,0 +1,23 @@
+// Only in the negative Wasm driver. The following record supplies
+// addressable words beyond each empty span, so only the precondition
+// can reject a one-past-end access. A loosened requires must succeed.
+pub fn test_la_text_contract_glyph() -> bool:
+	var data: FixedArray[u32, 38]=fixed_new()
+	data[19]=123
+	let row=la_line_record_read(data: data.as_slice(), at: 0)
+	let g=la_line_record_glyph(data: data.as_slice(), row:, i: 0)
+	return g.glyph.id==123
+
+pub fn test_la_text_contract_text() -> bool:
+	var data: FixedArray[u32, 38]=fixed_new()
+	data[19]=123
+	let row=la_line_record_read(data: data.as_slice(), at: 0)
+	let t=la_line_record_text_range(data: data.as_slice(), row:, i: 0)
+	return t.character==123
+
+pub fn test_la_text_contract_atomic() -> bool:
+	var data: FixedArray[u32, 38]=fixed_new()
+	data[19]=123
+	let row=la_line_record_read(data: data.as_slice(), at: 0)
+	let a=la_line_record_atomic(data: data.as_slice(), row:, i: 0)
+	return a.node.index==123

@@ -1,7 +1,50 @@
 file	line	class	was	became	result	seconds	source
-png.lsrk	6	1	not	(removed)	refused	9	return not w.failed
-png.lsrk	9	1	false	true	refused	11	let crc=base_crc32(prior: 0,s: b.tail(start).take(w.pos-start),castagnoli: false)
-png.lsrk	15	1	b.len<1620	true	refused	16	if b.len<1620: return 0
-png.lsrk	15	1	<	<=	refused	14	if b.len<1620: return 0
-png.lsrk	16	1	false	true	SURVIVED	15	var w=HaWriter(pos: 0,failed: false)
-png.lsrk	36	1	<	<=	refused	1	for i in start..<end:
+png.lsrk	2	2	>>	<<	refused	8	let _=ha_tag(edit b:, edit w:, v: as_u8(x>>24))
+png.lsrk	2	3	24	25	refused	7	let _=ha_tag(edit b:, edit w:, v: as_u8(x>>24))
+png.lsrk	3	2	>>	<<	refused	7	let _=ha_tag(edit b:, edit w:, v: as_u8(x>>16))
+png.lsrk	3	3	16	15	refused	8	let _=ha_tag(edit b:, edit w:, v: as_u8(x>>16))
+png.lsrk	4	2	>>	<<	refused	8	let _=ha_tag(edit b:, edit w:, v: as_u8(x>>8))
+png.lsrk	4	3	8	9	refused	7	let _=ha_tag(edit b:, edit w:, v: as_u8(x>>8))
+png.lsrk	6	1	not	(removed)	refused	8	return not w.failed
+png.lsrk	9	1	false	true	refused	7	let crc=base_crc32(prior: 0,s: b.tail(start).take(w.pos-start),castagnoli: false)
+png.lsrk	9	2	-	+	refused	8	let crc=base_crc32(prior: 0,s: b.tail(start).take(w.pos-start),castagnoli: false)
+png.lsrk	9	3	0	1	refused	7	let crc=base_crc32(prior: 0,s: b.tail(start).take(w.pos-start),castagnoli: false)
+png.lsrk	15	1	b.len<1620	true	refused	7	if b.len<1620: return 0
+png.lsrk	15	1	b.len<1620	false	refused	8	if b.len<1620: return 0
+png.lsrk	15	1	<	<=	refused	7	if b.len<1620: return 0
+png.lsrk	15	3	0	1	refused	8	if b.len<1620: return 0
+png.lsrk	15	3	1620	1619	refused	7	if b.len<1620: return 0
+png.lsrk	15	3	1620	1621	refused	8	if b.len<1620: return 0
+png.lsrk	16	1	false	true	refused	7	var w=HaWriter(pos: 0,failed: false)
+png.lsrk	18	3	13	12	SURVIVED	7	let _=ha_be(edit b:, edit w:, x: 13)
+png.lsrk	20	3	32	33	refused	7	let _=ha_be(edit b:, edit w:, x: 32)
+png.lsrk	21	3	16	15	refused	7	let _=ha_be(edit b:, edit w:, x: 16)
+png.lsrk	23	3	12	11	refused	9	let _=ha_crc(edit b:, edit w:, start: 12)
+png.lsrk	24	3	1563	1564	SURVIVED	8	let _=ha_be(edit b:, edit w:, x: 1563)
+png.lsrk	27	1	<	<=	refused	0	for y in 0..<16:
+png.lsrk	27	3	16	15	refused	9	for y in 0..<16:
+png.lsrk	27	3	16	17	refused	7	for y in 0..<16:
+png.lsrk	29	1	<	<=	refused	0	for x in 0..<32:
+png.lsrk	29	3	32	31	refused	7	for x in 0..<32:
+png.lsrk	30	3	255	256	refused	7	let _=ha_tag(edit b:, edit w:, v: as_u8(x*255/32))
+png.lsrk	31	3	255	254	refused	7	let _=ha_tag(edit b:, edit w:, v: as_u8(y*255/16))
+png.lsrk	31	3	255	256	refused	7	let _=ha_tag(edit b:, edit w:, v: as_u8(y*255/16))
+png.lsrk	32	3	160	159	refused	7	let _=ha_tag(edit b:, edit w:, v: 160)
+png.lsrk	33	3	1	0	refused	8	var a: u32=1
+png.lsrk	33	3	1	2	refused	7	var a: u32=1
+png.lsrk	34	3	0	1	refused	7	var sum: u32=0
+png.lsrk	36	1	<	<=	refused	0	for i in start..<end:
+png.lsrk	37	2	+	-	refused	7	a=(a+as_u32(b[i]))%65521
+png.lsrk	37	3	65521	65520	refused	7	a=(a+as_u32(b[i]))%65521
+png.lsrk	37	3	65521	65522	refused	10	a=(a+as_u32(b[i]))%65521
+png.lsrk	38	2	+	-	refused	7	sum=(sum+a)%65521
+png.lsrk	38	3	65521	65522	refused	7	sum=(sum+a)%65521
+png.lsrk	39	2	|	&	refused	7	let _=ha_be(edit b:, edit w:, x: (sum<<16)|a)
+png.lsrk	39	2	<<	>>	refused	7	let _=ha_be(edit b:, edit w:, x: (sum<<16)|a)
+png.lsrk	39	3	16	17	refused	7	let _=ha_be(edit b:, edit w:, x: (sum<<16)|a)
+png.lsrk	39	3	16	15	refused	7	let _=ha_be(edit b:, edit w:, x: (sum<<16)|a)
+png.lsrk	40	3	37	38	SURVIVED	7	let _=ha_crc(edit b:, edit w:, start: 37)
+png.lsrk	41	3	0	1	SURVIVED	7	let _=ha_be(edit b:, edit w:, x: 0)
+png.lsrk	44	1	w.failed	false	SURVIVED	7	if w.failed: return 0
+png.lsrk	44	1	w.failed	true	refused	8	if w.failed: return 0
+png.lsrk	44	3	0	1	SURVIVED	7	if w.failed: return 0

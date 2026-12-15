@@ -16,12 +16,14 @@ process//is_process
 request//body_from_refusal
 request//body_to_refusal
 request//timeout_refusal
+request//idle_timeout_refusal
 request//ceiling_refusal
 request//long_poll_refusal
 request/impl Answer {/stream
 request_http//prefetch_refusal
 request_http//preload_refusal
 request_socket//protocols
+request_socket//socket_url
 request_socket//protocols_refusal
 request_socket//check_protocols
 upload//upload_progress_refusal
@@ -40,6 +42,7 @@ presence//from_word
 presence//locked
 presence//word
 failure//name
+failure//from_name
 failure//of_kind
 failure//seam_error
 failure//exposed_code
@@ -51,6 +54,8 @@ process//process
 local_network/impl CallOrigin {/word
 local_network/impl State {/word
 local_network//parse
+local_network//from_u8
+local_network//to_u8
 local_network//launch
 local_network//launch_once
 local_network//prompts
@@ -65,17 +70,20 @@ listen//default
 listen/impl EndReason {/name
 listen/impl Standing {/name
 listen//grant_refusal
+listen//under
 listen//refusal
 listen//unix_path
 listen//admitting
 local_network//refusal
 local_network//static_risk
 process//summary
+encoding//base64
 encoding//unbase64
 encoding//quote
 encoding//field_str
 encoding//field_num
 encoding//field_bool
+encoding//after_key
 encoding//has_duplicate_top_level_key
 canvas_capture//path_refusal
 canvas_capture//media_type_of
@@ -94,10 +102,17 @@ request//capture_surface
 request//restore_surface
 request//listen
 request//continuation
+encoding//push_to
 encoding/impl std::fmt::Display for Num/fmt
 grants//validate
 grants//parse_with
+grants//secrets
+grants//launch_names
+grants//presence
+grants//admitting_request
 grants//refusal
+grants//declared
+grants//with_declared
 request//check_surface_grant
 request//summary
 request//body_written
@@ -107,8 +122,10 @@ request/impl Reply {/drop
 source//text
 store//runner_owned
 store/presence//has
+store/presence//writes_locked
 store/presence//settle_entries
 store/presence//adopt_occupancy
+store/socket//is_open
 store/socket//buffered_amount
 store/socket//new
 store/socket//resource
@@ -128,6 +145,7 @@ store//set_durable
 store//forget
 store//forget_durable
 source//handler
+source//hosted_call
 failure//error
 store/presence//locked_message
 store/presence//unsupported_message
@@ -141,10 +159,14 @@ store/presence//presence_capable
 store/presence//set_presence_capable
 store/presence//locked
 store/presence//take_locked_read
+store/presence//set_locked
+store/presence//written_plain
+store/presence//absent
 auth//parse
 auth//from_json
 auth//to_json
 auth//summary_with
+auth//same
 auth//decode
 auth//declared_fixture
 auth//loopback_callback
@@ -153,9 +175,11 @@ auth//one_code_or_error
 auth//carrier_callback
 auth//session_grant_refusal
 auth//check_grants
+auth//query_pairs
 auth//origin
 auth//origin_admits
 auth//callbacks
+auth//fixture_origin
 fetches//declared_request
 fetches//decode_source_reply
 fetch_template//encode

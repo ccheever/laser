@@ -1,0 +1,21 @@
+// Input to the failing Rust debug-stack test. This function only makes bytes.
+@export_abi
+pub fn cli_repro_whens(branches: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if branches>255: return -2
+	let header=b"component App\n  view\n    column\n"
+	let step=b"if true\n"
+	let leaf=b"text \"leaf\"\n"
+	let size=header.len+(branches+1)*(branches+6)+branches*step.len+leaf.len
+	if dst.len<size: return -1
+	for i in 0..<header.len: dst[i]=header[i]
+	var pos=header.len
+	for i in 0..<branches+1:
+		for j in 0..<6+2*i:
+			dst[pos]=32
+			pos+=1
+		if i<branches:
+			for j in 0..<step.len: dst[pos+j]=step[j]
+			pos+=step.len
+	for i in 0..<leaf.len: dst[pos+i]=leaf[i]
+	return as_i64(pos+leaf.len)

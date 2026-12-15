@@ -56,6 +56,8 @@ def run(rung, *cmd, cwd=WORK, refusal=False, **info):
         if packet:
             entry.update(rejected_packet=int(packet[1]),status=int(packet[2]))
     if (not entry['refused'] if refusal else p.returncode!=0):
+        if args[:2] == ["./audit","reply"] and p.returncode == 0:
+            raise RuntimeError(f"{desc}: adapter result unchanged after altering K reply")
         print(s[-3000:])
         raise RuntimeError(desc)
     if rung==1 and args[2]=="display.lsrk" and entry.get("lean_approved",-1)<719:
@@ -99,12 +101,13 @@ def rust():
     if MODE!=['bench']:
         import adapter_probe
         entries = adapter_probe.build(run,RUST,WORK,paths,out)
-        for mode in ("mixed","shared","caption","unread","scope","depth"):
+        for mode in ("edges","mixed","shared","caption","unread","scope","depth"):
             run(2,"./audit",mode)
         run(2,"./audit","grammar",seed="0x1258",operations=[23,35,36,39,59,43,51,46,56])
         for name in entries:
             run(2,"./audit","entry",name)
             run(2,"./audit","skip",name,refusal=True,mutation="skip-"+name)
+            run(2,"./audit","reply",name,refusal=True,mutation="change-reply-"+name)
     return ['-Clto=thin','-Cpanic=abort','@deps',
             *[f'--extern={k}={paths[k]}' for k in ['exact_core_plan','exact_plan']]]
 
@@ -263,7 +266,8 @@ def main():
         pool=concurrent.futures.ThreadPoolExecutor(max_workers=1)
         future=pool.submit(integrated,RUST,WORK,MODE==['record'])
     run(2,'rustc','--edition=2024',*flags,ROOT/'oracle/harvest.rs','-o','harvest')
-    data=''.join(sorted(set(run(2,'./harvest').splitlines(keepends=True))))
+    harvested = run(2,'./harvest') + (WORK/'edges.tsv').read_text()
+    data=''.join(sorted(set(harvested.splitlines(keepends=True))))
     (WORK/'vectors.tsv').write_text(data)
     vectors=ROOT/'oracle/vectors.tsv'
     if MODE==['record']:

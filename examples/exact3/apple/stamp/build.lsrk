@@ -35,8 +35,11 @@ pub fn ast_schema(s: Slice[u8], apple: bool) -> u32:
 			impact=0
 			if role==0: continue
 			let n=base_unquote(s:,start: cursor[3],edit next: next.as_mut_slice(),edit dst: scratch.as_mut_slice())
-			if n<0: return 2
-			let key=scratch.as_slice().take(as_u32(n))
+			// base_pull already validated the string. All frozen names fit
+			// in scratch. A longer name is unknown, just like an empty key.
+			var size: u32=0
+			if n>=0: size=as_u32(n)
+			let key=scratch.as_slice().take(size)
 			pending=ast_role(role:,key:)
 			if role>=5 and role<=8:
 				let scope=role-5

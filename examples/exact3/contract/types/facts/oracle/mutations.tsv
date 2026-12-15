@@ -1,0 +1,122 @@
+top	hi: CT_FA_INF,not_nan: 0	hi: CT_FA_INF,not_nan: 1
+invalid	not (f64_from_bits(lo)<=f64_from_bits(hi))	not (f64_from_bits(lo)<f64_from_bits(hi))
+finite	x.not_nan!=0 and plan_values_finite	x.not_nan==0 and plan_values_finite
+negative-zero	return x|y	return x&y
+positive-zero	return x&y	return x|y
+lower-zero	return 0x8000000000000001	return 0x8000000000000002
+step	(bits<CT_FA_NEG)==up	(bits<CT_FA_NEG)!=up
+exact	<=limit and base_trunc	<limit and base_trunc
+addition	4503599627370496.0	4503599627370495.0
+product	67108864.0	67108863.0
+corners	i>=2: u=x.hi	i>=3: u=x.hi
+division	f64_to_bits(a/b)	f64_to_bits(a*b)
+outside	if op!=8 and	if op==8 and
+negative	a=y.hi^CT_FA_NEG	a=y.hi
+subtrahend	b=y.lo^CT_FA_NEG	b=y.lo
+positive-remainder	x.lo)>=0.0	x.lo)>0.0
+negative-remainder	x.hi)<=0.0	x.hi)<0.0
+negate	lo: x.hi^CT_FA_NEG	lo: x.hi
+absolute	ct_fa_cross(x:): lo=0	ct_fa_cross(x:): lo=1
+floor	op==14: return	op==15: return
+ceil	op==15: return ct_fa_range	op==16: return ct_fa_range
+round	stdlib_round(bits: x.lo)	base_floor(x: x.lo)
+minimum	op==11: hi=	op==10: hi=
+maximum	op==12: lo=	op==11: lo=
+origin	param==3: return	param!=3: return
+scalar	op==18)	op!=18)
+both	x.hi==y.hi and	x.hi!=y.hi and
+flag	x.not_nan==y.not_nan	x.not_nan!=y.not_nan
+sequence	param==(p[6]>>1)	param!=(p[6]>>1)
+class	op==22 and param==2: seq=2	op==22 and param==2: seq=1
+description	b"!isEmpty"	b"!empty"
+uncertain	possibly NaN or non-finite	possibly NaN
+unbounded	b"unbounded "	b"outside "
+singleton	pair=false	pair=true
+bracket	c: 93	c: 91
+display	mode=0	mode=5
+swap-ge	op==1: return 3	op==1: return 4
+length-positive	op==2 and n>=0.0	op==2 and n>0.0
+length-one	op==1 and n>=1.0	op==1 and n>1.0
+length-negative	op==3 and n<=0.0	op==3 and n==0.0
+empty-eq	(op==6)==truth	(op==6)!=truth
+member-name	field,b: b"length"	field,b: b"Length"
+is-empty	b: b"isEmpty"	b: b"empty"
+and-truth	p[0]==2 and truth	p[0]==2 and not truth
+or-truth	p[0]==3 and not truth	p[0]==3 and truth
+guard-negation	p[0]==1: return 1	p[0]==1: return 0
+guard-right	return right+2	return right
+guard-flipped	return 24+flip	return 24+op
+finite-bound	if not ct_fa_finite(x: y): return 0	if ct_fa_finite(x: y): return 0
+unknown-nan	if x.not_nan==0: return 0	if x.not_nan==1: return 0
+dual	op=5-op	op=6-op
+lower-strict	bits: y.lo,up: true	bits: y.lo,up: false
+upper-strict	bits: y.hi,up: false	bits: y.hi,up: true
+narrow-low	x: lo,y: y.lo	x: lo,y: y.hi
+narrow-high	x: hi,y: y.hi	x: hi,y: y.lo
+literal-empty	if n==0: return 1\n\treturn 2	if n==0: return 2\n\treturn 2
+seq-either	x==2 or y==2	x==2 and y==2
+seq-both	x==1 and y==1	x==1 or y==1
+static-number	if s[0]==0: return ct_fa_emit	if s[0]==8: return ct_fa_emit
+static-string	s[0]==2 or s[0]==6	s[0]==6
+static-list	s[0]==2 or s[0]==6	s[0]==2
+static-fallback	if ty==3: return ct_fa_emit	if ty==4: return ct_fa_emit
+units	s[i]<128 or s[i]>=192	s[i]<128
+astral	s[i]>=240: units	s[i]>240: units
+bounded	if p[12]==9: hi	if p[12]==8: hi
+length-empty	if seq==1: return ct_fa_point	if seq==2: return ct_fa_point
+length-nonempty	if seq==2: lo	if seq==1: lo
+call-floor	b"floor"): return 14	b"floor"): return 15
+call-ceil	b"ceil"): return 15	b"ceil"): return 14
+call-max	b"max"): return 12	b"max"): return 11
+negative-pair	(p[16]&3)!=0	(p[16]&3)==0
+stringifies	t==3 or t==5	t==3
+summary-finite	p[j]==3 and not ct_fa_finite	p[j]==4 and not ct_fa_finite
+template-concat	p[12]==4 or p[16]!=0	p[12]==4 and p[16]!=0
+branch-join	if sx!=sy: sy=0	if sx==sy: sy=0
+member-length	if ct_ag_eq(a:,b: b"length"): return 0x100000000	if ct_ag_eq(a:,b: b"size"): return 0x100000000
+last-field	3*(n-1-i)	3*i
+member-shaped	if p[0]!=0: return 0x200000000	if p[0]==0: return 0x200000000
+admit-number	if kind==1: return ty==3	if kind==1: return ty==4
+admit-bounded	ty==4 or ty==8 or ty==9	ty==4 or ty==8
+unproved-message	b"cannot prove `$a` satisfies	b"cannot show `$a` satisfies
+admission-message	has type `$c`	has kind `$c`
+skip-hole	if p[11]!=0: return 0	if p[11]==0: return 0
+proved-nonempty	if seq==2: return 0	if seq==1: return 0
+refuted-empty	if seq==1: return ct_ag_msg	if seq==2: return ct_ag_msg
+lower-equal	f64_from_bits(x.lo)>=lo	f64_from_bits(x.lo)>lo
+upper-equal	f64_from_bits(x.hi)<=hi	f64_from_bits(x.hi)<hi
+disjoint-low	f64_from_bits(x.hi)<lo	f64_from_bits(x.hi)<=lo
+disjoint-high	f64_from_bits(x.lo)>hi	f64_from_bits(x.lo)>=hi
+ingress-source	b"source `$a`"	b"source `$b`"
+ingress-resource	b"resource `$a.$b`"	b"resource `$b.$a`"
+ingress-mutation	b"mutation `$a.$b`"	b"mutation `$b.$a`"
+ingress-collection	b"collection `$a`"	b"collection `$b`"
+ingress-word	which is not validated	which was not validated
+ingress-skip	refs==0 or root>=n	refs!=0 or root>=n
+ingress-match	p[row]!=v: continue	p[row]==v: continue
+ingress-ref	pos,k: i,edit dst:)	pos,k: i+1,edit dst:)
+ingress-visited	if h[child]==0:	if h[child]==2:
+unknown-update	cannot resolve record shape	cannot find record shape
+named-skip	if p[j]==0: continue	if p[j]!=0: continue
+use-direct	token=p[j+2]	token=p[j+1]
+use-named	token=p[j+1]	token=p[j+2]
+arg-id	k: 2*i+inner	k: 2*i
+merge-flags	seq!=(p[5*i]>>1)	seq==(p[5*i]>>1)
+merge-interval	op: 4,x: iv,y: ct_fa_get	op: 11,x: iv,y: ct_fa_get
+write-effects	b"ESWD"	b"EWSD"
+slot-unchanged	after-20+4*i)!=v	after-20+4*i)==v
+slot-length	pos,k: key.len,edit dst:	pos,k: key.len+1,edit dst:
+slot-key	pos:,s: key)	pos:,s: b"")
+slot-value	take(20)))	take(19)))
+slot-replace	key: b,at:,after:,edit dst:	key: b,at:,after: at,edit dst:
+slot-list	if p[0]==2:\n\t\t\tnames	if p[0]==3:\n\t\t\tnames
+slot-sort	if order>0:	if order<0:
+visit-positive	ordinal==1: return 1	ordinal==1: return 2
+visit-negative	ordinal==2: return 2	ordinal==2: return 1
+visit-branches	ordinal!=0 and kind==4	ordinal==0 and kind==4
+visit-let	ordinal==1 and kind==2	ordinal==0 and kind==2
+visit-option	ordinal==1 and kind==3	ordinal==0 and kind==3
+visit-index	ordinal==2 and kind==6	ordinal==1 and kind==6
+visit-prop	tag==7 and p[2*parent+1]>i+1	tag==7 and p[2*parent+1]>=i+1
+visit-pop	op: 8,row: parent	op: 7,row: parent
+visit-call	op: kind+2,row:	op: kind+1,row:

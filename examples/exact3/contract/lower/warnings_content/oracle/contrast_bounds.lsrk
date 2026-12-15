@@ -1,0 +1,9 @@
+
+pub fn test_cl_wc_split_bounds() -> bool:
+  var cuts:FixedArray[u32,4]=fixed_new()
+  let s=b"light-dark(a,b)"
+  if cl_warnings_split_light_dark(raw:s,edit offsets:cuts.as_mut_slice().take_mut(3)): return false
+  if cl_warnings_split_light_dark(raw:b"light-dark(\xff,b)",edit offsets:cuts.as_mut_slice()): return false
+  if cl_warnings_split_light_dark(raw:b"light-dark(a,\xff)",edit offsets:cuts.as_mut_slice()): return false
+  if not cl_warnings_split_light_dark(raw:s,edit offsets:cuts.as_mut_slice()): return false
+  return cuts[0]==11 and cuts[1]==12 and cuts[2]==13 and cuts[3]==14

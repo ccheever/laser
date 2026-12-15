@@ -58,12 +58,13 @@ original lifetime fixed the harness. The original targets are unchanged.
 
 The build joins vendor/store/api/store.lsrk (copy, UTF-8 and store codes)
 and vendor/engine/api/model.lsrk (verdict constants) before the five local
-files. The remaining unchanged vendor files document the plan, door,
-collection, and paged-load types or protocols used at the boundary.
-The merged partition-writer port contains load admission only. It has no
-Worker implementation to bind. The local stand-ins are the completion
-codes in account.lsrk for plan and product queries, launch.lsrk for
-reports and run.lsrk for work, door and asynchronous worker requests.
+files. The eight other vendor files record the plan, door,
+collection and paged-load interfaces. All ten copies match upstream at
+the merge. The partition-writer port now has its own private inbox and
+worker protocol. Origin start drives its dependency through the public
+Worker callbacks. The integration suite uses the actual Rust provider
+for those callbacks. The local completion codes in account.lsrk,
+launch.lsrk and run.lsrk represent admission, reports and door requests.
 They have no queues or simulated store. The real host adapter calls the
 Rust dependency implementations, including CollectionPlan::decode_flat,
 account_call, selection, the worker and nested Display implementations.
@@ -92,19 +93,19 @@ second check also saw the partition. The replay now asserts the request
 before the query. An invalid launch stage could also be accepted as a
 poll without changing valid traces. Added the invalid-stage case. The
 operator campaign samples 40 faults per file with seed 1. A separate
-20-fault suite requires an actual wrong test result from compiled wasm.
+28-fault suite requires an actual wrong test result from compiled wasm.
 Operator rejections can include compiler errors and traps. Neither
 campaign is exhaustive.
 
 [observed] On arm64 macOS with the updated compiler, the medians in
-[the paired baseline](oracle/baseline.csv) are 172.60 ns per Rust call
-and 76.46 ns per K call including the boundary. Observed ranges were
-169.96–188.74 ns and 75.90–81.63 ns respectively. Rust requested 433
+[the paired baseline](oracle/baseline.csv) are 218.35 ns per Rust call
+and 85.58 ns per K call including the boundary. Observed ranges were
+170.48–419.49 ns and 74.70–212.23 ns respectively. Rust requested 433
 bytes across seven allocation or reallocation events per call. The K
 caller requested 92 bytes once. These are cumulative requests, not live
 or peak memory. The K path validates twice, once for sizing and once
 before writing. The host's allocator counters affect the two routines
-unequally. This workload says nothing about full account startup speed,
+unequally. The shared host also ran the full check during sampling. This workload says nothing about full account startup speed,
 lease wait or failure latency. Keep shipping Rust.
 
 [observed] The supplemental account runner exercised eight and 64
@@ -138,24 +139,52 @@ free function and wrapper. It found 255,568 successes, 181,819 relative
 bases and 562,613 bad keys. A second stream used the same generator for
 one million refusal messages and retry decisions. Inputs include opaque
 base bytes, controls, non-ASCII scalars, empty parts and 63, 64 and 65
-byte keys. Neither this generator nor the fixed vectors allocate buffers
-larger than the ABI. The plan decoder remains a dependency callback.
+byte keys. The large-input tests split real paths and UTF-8 messages into bounded
+loans. Arithmetic-only vectors exercise the u32 and u64 limits. The plan
+decoder remains a dependency callback.
+
+## Independent audit follow-up
+
+[observed] The two audits confirmed all coverage rows. The first byte
+of a key and the one-answer wait now have dedicated replay witnesses.
+Changing the loop start to one fails `test_ost_46`. Treating a single
+outstanding reply like an empty queue fails `test_ost_one_answer`.
+The native counterpart delays delivery of a prequeued reply inside
+`end` and checks elapsed time without comparing two clock readings for
+equality. An empty queue still gives zero.
+
+[observed] The old capacity calculation returned a refusal for an
+exactly fitting 46-byte envelope and counted unused system text.
+The current K template supplies both the exact measurement and the
+output requests. The redaction test uses a synthetic maximum-length
+diagnostic without allocating it. Real multi-loan tests cover sizes up
+to 131,073 bytes for a base and larger combined UTF-8 results.
+A first draft saturated at u64::MAX, making an equality mutation
+equivalent. An explicit overflow result now distinguishes the largest
+exact sum from the next byte. The old mutation fails the limit test.
+
+[observed] In a scratch build I replaced four calls with the matching
+Rust answers from the audit. The controls for the start deadline,
+joining, the already-open engine and product links each detected its
+own substitution. The two loads of the clock are distinguished by
+the requesting caller. Details are in [the response](AUDIT-RESPONSE.md).
 
 ## Final verification
 
-[observed] The full check ran from a Git archive with no lane variables.
-The K-only command ran there with `RUST_TREE` unset. A SHA-256 digest over
-archive paths and contents matched before and after the checks and the
-benchmark. This run used macOS arm64. Linux execution remains unverified.
+[observed] A clean archive of `3746b0fa1` passed `check.sh k` without
+a Rust tree configured and `check.sh all` with the pinned Rust tree.
+The archive digest was unchanged. With K `91ed8193` on arm64 macOS,
+Lean approved 211 library sites and left 86 runtime checks. The wasm32
+replay had 1,033 approvals and 143 residual checks. All 260 tests passed
+on optimized native, ASan/UBSan, Pilot and wasm32. The two providers
+agreed on 54 path, 77 refusal and 22 state vectors, seven focused tests,
+41 unmodified origin-start cases, 65 unmodified auth-door cases and
+the trace parser plus four child workloads.
 
-[observed] With the compiler identified in [evidence.json](evidence.json),
-Lean approved 203 of 285 sites in the joined library and retained 82
-checks. The wasm32 replay including tests approved 945 and retained 135.
-All 243 cases passed on optimized native, forced-check sanitizers,
-Pilot and wasm32. The final [operator sample](mutation-results.tsv)
-rejected 200 of 200 with no timeout. Each of 20 named semantic faults
-had a runtime witness. Injecting an early error into each of the 19
-generated K entry points, one per process, failed its designated test.
-The unmodified suites with ordinary bindings matched the stock test
-names and outcomes for 41 origin-start and 65 auth-door tests. Repeated
-observer and control runs do not increase those totals.
+[observed] All 46 skip controls across 26 bindings failed as intended.
+All 28 named faults caused a runtime mismatch. All 200 sampled operator
+changes were refused, 40 per implementation file with no timeouts.
+See [the evidence](evidence.json) for command outcomes and hashes.
+The earlier independent Linux review passed three strace checks and
+the thread-count assertions on the prior revision. The current run
+covers macOS only.

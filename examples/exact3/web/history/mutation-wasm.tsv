@@ -1,0 +1,151 @@
+file	line	was	became	result
+bytes.lsrk	14	pos+as_i64(s.len)>as_i64(dst.len)	false	refused
+bytes.lsrk	28	==	!=	refused
+bytes.lsrk	48	true	false	refused
+bytes.lsrk	66	s[at+i]!=word[i]	false	refused
+bytes.lsrk	74	pos<0	true	refused
+bytes.lsrk	100	not buf.push(s[i])	true	refused
+route_moves.lsrk	15	code==35	false	refused
+route_moves.lsrk	17	and	or	refused
+route_moves.lsrk	17	(code>=15 and code<=19) or (code>=21 and code<=26) or code==28	true	refused
+route_moves.lsrk	18	code==5 or code==12 or code==20 or code==27 or code==30 or code==32 or code==34 or code==36 or code==37 or code==48 or code==49	true	refused
+route_moves.lsrk	75	==	!=	refused
+route_moves.lsrk	85	and	or	refused
+route_instance_plan.lsrk	25	==	!=	refused
+route_instance_plan.lsrk	35	and	or	refused
+route_instance_plan.lsrk	43	m[2]==1 and m[0]==0	true	refused
+route_instance_plan.lsrk	45	<	<=	refused
+route_instance_plan.lsrk	49	and	or	refused
+route_instance_plan.lsrk	108	op==11	false	refused
+route_instances.lsrk	3	at>=s.len	false	refused
+route_instances.lsrk	4	==	!=	refused
+route_instances.lsrk	9	false	true	refused
+route_instances.lsrk	19	not web_history_span(m:, at: i*2, data:)	true	refused
+route_instances.lsrk	33	or	and	refused
+route_instances.lsrk	33	ch==39 or ch==34 or ch==96	true	refused
+route_instances.lsrk	35	at<s.len	false	refused
+route_instances.lsrk	43	needle.len==0	true	refused
+route_instances.lsrk	62	<	<=	refused
+route_instances.lsrk	62	data.len!=0 or m.len<2 or m[0]>(m.len-2)/3 or m[1]>1	true	refused
+route_instances.lsrk	65	dst.len<2	true	refused
+route_instances.lsrk	65	<	<=	refused
+route_fragments.lsrk	11	n<0	true	refused
+route_fragments.lsrk	78	!=	==	refused
+route_fragments.lsrk	85	==	!=	refused
+route_fragments.lsrk	118	not graph.push(WebHistorySource(left: 0, right: body, used: 0))	true	refused
+route_fragments.lsrk	141	<=	<	refused
+route_fragments.lsrk	186	m.len-router<2 or m[router+1]>m.len-router-2	false	refused
+route_window.lsrk	36	start>m.len or (m.len-start)%2!=0	true	refused
+route_window.lsrk	39	not web_history_span(m:, at:, data:)	true	refused
+route_window.lsrk	76	last!=m.len	true	refused
+route_window.lsrk	82	stride==2	false	refused
+route_window.lsrk	90	>	>=	refused
+route_window.lsrk	118	policies>(m.len-start)/2	true	refused
+web_keep.lsrk	35	i<s.len	false	refused
+web_keep.lsrk	36	web_history_matches(s:, at: i, word: old)	false	refused
+web_keep.lsrk	38	false	true	refused
+web_keep.lsrk	50	or	and	refused
+web_keep.lsrk	54	==	!=	refused
+web_keep.lsrk	90	<	<=	refused
+web_persist.lsrk	42	m[i]==1	true	refused
+web_persist.lsrk	44	>=	>	refused
+web_persist.lsrk	62	m[at+2]>0	false	refused
+web_persist.lsrk	74	count!=0	true	refused
+web_persist.lsrk	77	>	>=	refused
+web_persist.lsrk	101	<	<=	refused
+settings_shape.lsrk	44	==	!=	refused
+settings_shape.lsrk	44	tag==2 or tag==3	true	refused
+settings_shape.lsrk	115	tag>=6	true	equivalent
+settings_shape.lsrk	173	!=	==	refused
+settings_shape.lsrk	180	==	!=	refused
+settings_shape.lsrk	183	result!=0	true	refused
+web_settings.lsrk	10	==	!=	refused
+web_settings.lsrk	13	<	<=	refused
+web_settings.lsrk	22	not	(removed)	refused
+web_settings.lsrk	34	not buf.push(58)	true	refused
+web_settings.lsrk	36	not web_history_store(edit buf:, s: text.take(m[name+1]))	false	refused
+web_settings.lsrk	66	not	(removed)	refused
+web_settings.lsrk	67	legacy	false	refused
+web_settings.lsrk	78	not web_history_span(m:, at: 0, data:)	true	refused
+web_settings.lsrk	83	and	or	refused
+web_settings.lsrk	89	>	>=	refused
+web_settings.lsrk	90	not web_history_span(m:, at:, data:)	false	refused
+web_settings.lsrk	102	==	!=	refused
+route_kept_type.lsrk	23	true	false	refused
+route_kept_type.lsrk	37	>	>=	refused
+route_kept_type.lsrk	48	not web_history_push_decimal(edit a:, value: m[at+3])	true	refused
+route_kept_type.lsrk	60	not a.push(44) or not web_history_push_digest(edit a:, digest: cache.tail(m[field+2]*32))	true	refused
+route_kept_type.lsrk	60	false	true	refused
+route_kept_type.lsrk	79	>	>=	refused
+route_kept_paths.lsrk	6	or	and	refused
+route_kept_paths.lsrk	49	m[uses+2*j]!=def	true	refused
+route_kept_paths.lsrk	65	m[at+1]!=2 or m[at+5]!=stack or m[at+13]!=40	true	refused
+route_kept_paths.lsrk	98	frame==end or m[frame+2]==0	false	refused
+route_kept_paths.lsrk	101	and	or	refused
+route_kept_paths.lsrk	101	depth!=0 and depth!=next	false	refused
+route_kept_keys.lsrk	14	count<m[right+3]	true	refused
+route_kept_keys.lsrk	60	web_history_slot_order(m:, data:, left: row, right: rows.at(order.at(j)))!=0	true	refused
+route_kept_keys.lsrk	62	j==i+1	true	refused
+route_kept_keys.lsrk	94	i!=0 and not a.push(44)	false	refused
+route_kept_keys.lsrk	102	not a.push(44) or not web_history_bool_json(edit a:, x: m[row+6]) or not a.push(93)	false	refused
+route_kept_keys.lsrk	110	==	!=	refused
+route_kept_session.lsrk	7	not web_history_span(m:, at: 2, data:) or not web_history_span(m:, at: 4, data:) or not web_history_span(m:, at: 6, data:)	false	refused
+route_kept_session.lsrk	11	not a.push(0) or not b.push(0)	true	refused
+route_kept_session.lsrk	11	or	and	refused
+route_kept_session.lsrk	57	==	!=	refused
+route_kept_session.lsrk	69	m.len<4 or data.len!=0	true	refused
+route_kept_session.lsrk	74	not has_owner	true	refused
+route_kept.lsrk	11	or	and	refused
+route_kept.lsrk	13	key.len!=0 and base_find(s:, needle: key, start: end)>=0	false	refused
+route_kept.lsrk	35	!=	==	refused
+route_kept.lsrk	52	not web_history_store(edit buf: script, s: b"return;}")	true	refused
+route_kept.lsrk	63	<	<=	refused
+route_kept.lsrk	114	not	(removed)	refused
+route_scroll.lsrk	44	==	!=	refused
+route_scroll.lsrk	44	and	or	refused
+route_scroll.lsrk	45	==	!=	refused
+route_scroll.lsrk	211	task	true	refused
+route_scroll.lsrk	271	m[5]==1	false	refused
+route_scroll.lsrk	352	split	true	refused
+route_scroll_tree.lsrk	15	==	!=	refused
+route_scroll_tree.lsrk	41	and	or	refused
+route_scroll_tree.lsrk	76	<	<=	refused
+route_scroll_tree.lsrk	83	!=	==	refused
+route_scroll_tree.lsrk	104	<	<=	refused
+route_scroll_tree.lsrk	107	not	(removed)	refused
+route_scroll_facts.lsrk	25	==	!=	refused
+route_scroll_facts.lsrk	26	<	<=	refused
+route_scroll_facts.lsrk	32	>=	>	refused
+route_scroll_facts.lsrk	65	==	!=	refused
+route_scroll_facts.lsrk	68	true	false	refused
+route_scroll_facts.lsrk	68	!=	==	refused
+route_split_cold.lsrk	24	n<0	false	refused
+route_split_cold.lsrk	24	<	<=	equivalent
+route_split_cold.lsrk	32	i<data.len	false	refused
+route_split_cold.lsrk	34	b<48 or b>57	true	refused
+route_split_cold.lsrk	79	!=	==	refused
+route_split_cold.lsrk	103	m.len<1 or m[0]>(m.len-1)/2	true	refused
+route_split_policy.lsrk	25	!=	==	refused
+route_split_policy.lsrk	25	m[0]!=1 or m.len!=4	true	refused
+route_split_policy.lsrk	54	<	<=	refused
+route_split_policy.lsrk	56	==	!=	refused
+route_split_policy.lsrk	68	<	<=	refused
+route_split_policy.lsrk	85	<	<=	refused
+route_split.lsrk	31	not web_history_routes(m:, data:)	false	refused
+route_split.lsrk	31	not web_history_routes(m:, data:)	true	refused
+route_split.lsrk	44	<	<=	equivalent
+route_split.lsrk	55	n<0	false	equivalent
+route_split.lsrk	80	not web_history_store(edit buf: script, s: b"let routeSplitMeasuring=false;")	false	refused
+route_split.lsrk	86	not	(removed)	refused
+route_split.lsrk	114	m[at+4]==1	true	refused
+route_split.lsrk	168	not web_history_store(edit buf: script, s: b"\n  let offset=0;\n  ")	false	refused
+route_split.lsrk	170	not	(removed)	refused
+route_split.lsrk	312	<	<=	refused
+route_split.lsrk	315	bits>previous and bits<value	true	refused
+route_split.lsrk	414	start>=end	false	refused
+tab_keys.lsrk	8	!=	==	refused
+tab_keys.lsrk	11	==	!=	refused
+tab_keys.lsrk	40	!=	==	refused
+tab_keys.lsrk	75	<	<=	equivalent
+tab_keys.lsrk	99	roles>(m.len-p)/2 or events>(m.len-p)/2-roles	false	refused
+tab_keys.lsrk	130	>	>=	refused

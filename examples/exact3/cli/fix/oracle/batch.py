@@ -2,13 +2,13 @@
 from pathlib import Path
 import re
 
-def refuse(run,body,tests,modules,seeds,width):
+def refuse(run,body,tests,modules,seeds,width,group='fix'):
     # The changed controller and all of its internal calls receive a
     # unique suffix per seed. One test enters each copy. No controller
     # shares mutable state and all assertions must independently fail.
-    source='\n'.join(Path('fix',module+'.lsrk').read_text().rstrip() for module in modules)
+    source='\n'.join(Path(group,module+'.lsrk').read_text().rstrip() for module in modules)
     for module in modules:
-        assert body.count(Path('fix',module+'.lsrk').read_text().rstrip())==1
+        assert body.count(Path(group,module+'.lsrk').read_text().rstrip())==1
     parts=re.split(r'(?=pub fn test_xcli_)',tests)
     names=re.findall(r'\bfn (\w+)\(',source+'\n'+parts[0])
     functions=re.compile(r'\b('+'|'.join(map(re.escape,names))+r')(?=\()')

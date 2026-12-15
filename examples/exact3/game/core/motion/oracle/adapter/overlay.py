@@ -21,6 +21,11 @@ with (core/'sample_adapter.rs').open('w') as stream:
         print(f'pub fn {name}({args})->{ret}{{ {guard} crate::motion::gc_sampling_{name}({vals}).unwrap() }}',file=stream)
 lib=core/'lib.rs'
 lib.write_text(lib.read_text().replace('pub mod sampling;', '#[path="sample_adapter.rs"]\npub mod sampling;')+'''
+#[cfg(debug_assertions)]
+#[allow(dead_code)]
+fn motion_check_borrow(s: &Sim) -> impl Iterator<Item=(&Owner, u64, Tick)> + '_ {
+    s.running()
+}
 #[allow(unsafe_code,unused_imports,dead_code)]
 mod motion {
     #[link(name="motion", kind="static")]

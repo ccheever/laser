@@ -16,6 +16,17 @@ def patch(directory,native):
         assert re.findall(names,adapter)==re.findall(names,original)
         header=original[:original.index('#[no_mangle]')].rstrip().splitlines()
         while header[-1].startswith('///'): header.pop()
+        if stem=='particles_wasm':
+            # Preserve the original test helper. Redirect only the page
+            # module in scratch and run the original loop as the oracle.
+            fixture=directory.parent/'tests/particle_arrival/wasm.rs'
+            src=fixture.read_text()
+            prelude=src[:src.index('#[no_mangle]')].replace('"mod.rs"','"../tests/particle_arrival/mod.rs"').replace('"../common/mod.rs"','"../tests/common/mod.rs"')
+            body=src[src.index('    let mut bytes'):src.index('    Box::leak')]
+            reference='\n#[cfg(test)]\npub(super) fn reference_packet()->Vec<u8>{\n'+body+'    packet\n}\n'
+            # A file directly under examples/ becomes an extra Cargo target.
+            header=[line.replace('../tests/particle_arrival/wasm.rs','../src/g2_arrivals.rs') for line in header]
+            (directory.parent/'src/g2_arrivals.rs').write_text(prelude+(here/'arrivals.rs').read_text()+reference)
         p.write_text('\n'.join(header)+link+host+adapter)
     console=directory/'text_layout_hash.rs'
     console.write_text(link+'''use std::io::Write;

@@ -1,0 +1,125 @@
+// Per variable, the first word is unseen (0), one kind (1..3),
+// no kind (4), mixed (5), coloured (6), or dropped (7). The next
+// three words form a queue of mapped rows. The last word links
+// occurrences. Only the first occurrence owns the queue.
+fn forma_tfslot(s: Slice[u8],row: u32,tab: Slice[u32]) -> u32:
+	let count=2*forma_count(s:,field: 0)+1
+	let id=forma_xlookup(s:,key: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)),tab:,start: 0,count:)
+	return 3*count+5*(id-1)
+
+fn forma_tfstate(old,fate,kind: u32) -> u32:
+	if fate==6 or old==7: return 7
+	if fate==2: return old
+	if fate!=3 or old==6: return 6
+	var k=kind
+	if k==0: k=4
+	if old==0 or old==k: return k
+	return 5
+
+fn forma_tfscan(s,tags: Slice[u8],edit tab: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let n=forma_count(s:,field: 0)
+	if tab.len<3 or (tab.len-3)/11<n or tags.len<n: return FORMA_SHORT
+	let count=forma_xindex(s:,field: 0,start: 0,last: false,edit tab:)
+	for i in 3*count..<3*count+5*n: tab[i]=0
+	var mapped: u32=0
+	for i in 0..<n:
+		let row=forma_entry(s:,field: 0,i:)
+		let meta=forma_entry(s:,field: 12,i:)
+		let fate=s.read_u32_le(meta+4)
+		let a=forma_tfslot(s:,row:,tab:)
+		tab[a]=forma_tfstate(old: tab[a],fate:,kind: as_u32(tags[i]))
+		if fate!=0: continue
+		mapped+=1
+		let prev=tab[a+2]
+		if prev==0: tab[a+1]=i+1
+		else: tab[3*count+5*(prev-1)+4]=i+1
+		tab[a+2]=i+1
+		tab[a+3]+=1
+	return mapped
+
+fn forma_tfhead(s: Slice[u8],row,meta,pos: u32,token: bool,edit dst: Slice[u8]) -> u32:
+	let a=forma_string(edit dst:,pos:,s: s.tail(s.read_u32_le(meta)+4).take(forma_count(s:,field: meta)))
+	let b=forma_string(edit dst:,pos: a,s: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)))
+	let c=forma_string(edit dst:,pos: b,s: s.tail(s.read_u32_le(row+4)+4).take(forma_count(s:,field: row+4)))
+	if not token or s.read_u32_le(row+8)==0: return forma_write(edit dst:,pos: c,v: 0)
+	let d=forma_write(edit dst:,pos: c,v: 1)
+	return forma_string(edit dst:,pos: d,s: s.tail(s.read_u32_le(row+8)+4).take(forma_count(s:,field: row+8)))
+
+fn forma_tfsource(s: Slice[u8],i,pos: u32,edit dst: Slice[u8]) -> u32:
+	let row=forma_entry(s:,field: 0,i:)
+	let meta=forma_entry(s:,field: 12,i:)
+	let p=forma_tfhead(s:,row:,meta:,pos:,token: true,edit dst:)
+	return forma_write(edit dst:,pos: p,v: 0)
+
+fn forma_tfsources(s: Slice[u8],tab: Slice[u32],pos: u32,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=forma_count(s:,field: 0)
+	let start=3*(2*n+1)
+	var size: u32=0
+	var p=forma_write(edit dst:,pos:,v: 0)
+	for i in 0..<n:
+		let row=forma_entry(s:,field: 0,i:)
+		let a=forma_tfslot(s:,row:,tab:)
+		if tab[a+1]!=i+1: continue
+		size+=1
+		p=forma_string(edit dst:,pos: p,s: s.tail(s.read_u32_le(row+8)+4).take(forma_count(s:,field: row+8)))
+		p=forma_write(edit dst:,pos: p,v: tab[a+3])
+		var j=i
+		for k in 0..<tab[a+3]:
+			p=forma_tfsource(s:,i: j,pos: p,edit dst:)
+			let next=tab[start+5*j+4]
+			if next==0: break
+			j=next-1
+	if p==FORMA_SHORT: return p
+	let done=forma_write(edit dst:,pos:,v: size)
+	return p
+
+fn forma_tferror(s: Slice[u8],row,meta,kind,state,pos: u32,tail: bool,edit dst: Slice[u8]) -> u32:
+	let value=s.tail(s.read_u32_le(row+4)+4).take(forma_count(s:,field: row+4))
+	let span=forma_ttrim(s: value)
+	let v=value.tail(as_u32(span)).take(as_u32(span>>32))
+	let token=s.read_u32_le(meta+4)==3 and v.len!=0 and (not tail or not forma_tinitial(s: v)) and (tail or state!=7)
+	let h=forma_tfhead(s:,row:,meta:,pos:,token:,edit dst:)
+	let p=forma_write(edit dst:,pos: h,v: 0)
+	let q=forma_tfwhy(s:,row:,meta:,kind:,pos: p,tail:,coloured: state>=6,edit dst:)
+	return forma_diag_close(edit dst:,size: h,pos: q)
+
+@export_abi
+pub fn forma_theme_fates(s,tags: Slice[u8],tail: bool,edit tab: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let mapped=forma_tfscan(s:,tags:,edit tab:)
+	if mapped==FORMA_SHORT: return mapped
+	let n=forma_count(s:,field: 0)
+	let h=forma_write(edit dst:,pos: 0,v: mapped)
+	var p=forma_write(edit dst:,pos: h,v: 0)
+	var size: u32=0
+	for i in 0..<n:
+		let row=forma_entry(s:,field: 0,i:)
+		let meta=forma_entry(s:,field: 12,i:)
+		let state=tab[forma_tfslot(s:,row:,tab:)]
+		if not tail and state>=1 and state<=3 and s.read_u32_le(meta+4)==3:
+			size+=1
+			p=forma_write(edit dst:,pos: p,v: i)
+			p=forma_write(edit dst:,pos: p,v: state)
+	let set=forma_write(edit dst:,pos: h,v: size)
+	p=forma_tfsources(s:,tab:,pos: p,edit dst:)
+	if p==FORMA_SHORT: return p
+	for i in 0..<n:
+		let meta=forma_entry(s:,field: 12,i:)
+		let fate=s.read_u32_le(meta+4)
+		if fate==0 or (not tail and fate==4): continue
+		let row=forma_entry(s:,field: 0,i:)
+		let state=tab[forma_tfslot(s:,row:,tab:)]
+		if not tail and fate==3 and state>=1 and state<=3: continue
+		p=forma_tferror(s:,row:,meta:,kind: as_u32(tags[i]),state:,pos: p,tail:,edit dst:)
+	return p
+
+@export_abi
+pub fn forma_theme_token_of(s,key: Slice[u8],tab: Slice[u32]) -> u32:
+	let count=2*forma_count(s:,field: 0)+1
+	let id=forma_xlookup(s:,key:,tab:,start: 0,count:)
+	if id==0: return 0
+	let at=3*count+5*(id-1)
+	if tab[at+1]!=0 or (tab[at]>=1 and tab[at]<=3): return id
+	return 0

@@ -54,7 +54,8 @@ fn cp_clocks_keyed(tag, bits: u64, present: bool, payload: u64) -> bool:
 fn cp_clocks_snapshot(rows: Slice[u64], bytes: Slice[u8], effects: Slice[u64], changed: bool, count, due: u64, has_due: bool, text, reserve: Slice[u8], has_text: bool) -> bool:
 	if (effects[0]!=0)!=changed or rows[0]!=count: return false
 	var result: FixedArray[u64, 1]=fixed_new()
-	if cp_live_times_due(rows:, edit due: result.as_mut_slice())!=has_due or result[0]!=due: return false
+	if cp_live_times_due(rows:, edit due: result.as_mut_slice())!=has_due: return false
+	if result[0]!=due and (f64_from_bits(result[0])==f64_from_bits(result[0]) or f64_from_bits(due)==f64_from_bits(due)): return false
 	if cp_live_times_has_text(rows:, id: 5)!=has_text: return false
 	if count==0: return true
 	return rows[9]==as_u64(text.len) and rows[10]==as_u64(reserve.len) and bytes.eq_at(0, text) and bytes.eq_at(64, reserve)

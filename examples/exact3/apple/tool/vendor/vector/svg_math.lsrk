@@ -1,0 +1,5 @@
+// Keep rounding overshoots in the domain of the shared acos.
+fn svg_acos(x: f64) -> f64:
+	if x>1.0: return 0.0
+	if x< -1.0: return SVG_PI
+	return base_m_arc(x:,cosine: true)
