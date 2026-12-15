@@ -7,26 +7,49 @@
   "rungs": {
     "1": {
       "native64": {
-        "approved": 1,
-        "residual": 0
+        "approved": 318,
+        "residual": 213
       },
       "wasm32": {
-        "approved": 1,
-        "residual": 0
+        "approved": 318,
+        "residual": 213
       }
     },
     "2": {
       "vectors": {
-        "gci_pair": 48
+        "gci_pair": 48,
+        "gci_samples": 69
       },
-      "three_arm": 1,
-      "wasm": 1,
+      "three_arm": 2,
+      "wasm": 2,
       "rejected": [
         "id",
         "length",
-        "weight"
+        "weight",
+        "range",
+        "entry",
+        "joint",
+        "clamp",
+        "search",
+        "cubic",
+        "rotation",
+        "step",
+        "mean",
+        "rest"
       ],
-      "sha256": "03b2056d0d70578084e1abdea2c84b40e2cffc034df89f5bf9025ed7981ed97c"
+      "sha256": "454dcb99f3b1418110200c45202b1910cc155a97ea0c01e66deee76883e17a28"
+    },
+    "3": {
+      "exact-game-clips-indexed": {
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0
+      },
+      "exact-game-clips": {
+        "passed": 99,
+        "failed": 0,
+        "ignored": 4
+      }
     }
   },
   "commands": [
@@ -75,8 +98,48 @@
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_gci_pair",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_gci_pair laser_test_gci_samples",
       "code": 0
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
     },
     {
       "command": "laser test mutant.lsrk",
@@ -93,9 +156,17 @@
     {
       "command": "cargo test --offline --locked -p exact-game-clips-indexed",
       "code": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-clips-indexed",
+      "code": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-clips",
+      "code": 0
     }
   ],
-  "source_sha256": "03e66caae6377e2013886c4b650ae5696567cfda2ddd0c23c83de6c2bb04996a",
+  "source_sha256": "45ba8a047914bd2628dacaec6b91587088990516eecebf57ebf981307bf2a7e1",
   "stock": {
     "passed": 0,
     "failed": 0,

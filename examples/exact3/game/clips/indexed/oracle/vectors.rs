@@ -23,4 +23,50 @@ fn main(){
     v.extend(status(InPlay::paired(clip,id,len,0,w)).to_le_bytes());
  }
  emit("gci_pair",v.len()/32,&v);
+ samples();
+}
+use exact_game_math::Pose;
+fn samples(){
+ let mut seed=0x5eed_u32;
+ let mut data=vec![];
+ let mut cases=0;
+ for interp in 0..3{
+    let (bytes,_)=fixture::make_with_joints(2,interp,&[1,1]);
+    let model=AnimatedModel::read(&bytes).unwrap();
+    let at=40+u32::from_le_bytes(bytes[8..12].try_into().unwrap()) as usize;
+    data.extend(&bytes[at..at+224]);
+    let dir=at+224+72+8;
+    data.extend(&bytes[dir..dir+144+72*56]);
+    for j in 0..23{
+        seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        let n=match j{0=>0,1=>4,2|3|4|5=>1,6=>2,_=>3};
+        let first=match j{7=>u32::MAX,8=>2,_=>j%2};
+        let len=match j{8=>0,9=>2,_=>1};
+        let palette=j%3==0;
+        let mut entries=vec![];
+        data.extend([n as u8,len as u8,palette as u8]);
+        data.extend(first.to_le_bytes());
+        for i in 0..n{
+            let mut clip=model.clip(i%3).unwrap();
+            let position=match j{4=>u64::MAX,5=>2<<16,6=>0,_=>u64::from(seed%600000)+i as u64*12345};
+            let weight:f32=match j{2=>-1.0,3=>f32::NAN,6=>1.0,10=>0.0,_=>[0.4,0.3,0.7][(i%3) as usize]};
+            if j==11{clip.length=1;}
+            if i<3{
+                data.extend(position.to_le_bytes());data.extend(clip.length.to_le_bytes());data.extend(weight.to_bits().to_le_bytes());
+            }
+            entries.push(InPlay{clip,position,weight});
+        }
+        let mut poses=vec![Pose::IDENTITY;len];
+        let result=if palette{sample_joints(model,&entries,first,&mut poses)}else{sample_nodes(model,&entries,first,&mut poses)};
+        let work=result.as_ref().copied().unwrap_or_default();
+        data.push(status(result) as u8);
+        for c in [work.nodes,work.curves,work.keys]{data.extend(c.to_le_bytes());}
+        for p in poses{
+            let (t,q,s)=(p.translation,p.rotation,p.scale);
+            for f in [t.x,t.y,t.z,q.x,q.y,q.z,q.w,s.x,s.y,s.z]{data.extend(f.to_le_bytes());}
+        }
+        cases+=1;
+    }
+ }
+ emit("gci_samples",cases,&data);
 }

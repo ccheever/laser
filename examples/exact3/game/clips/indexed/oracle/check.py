@@ -118,6 +118,8 @@ def integrated():
     if not Path("oracle/adapter/lib.rs").exists(): return
     root=work/"copy"
     shutil.copytree(tree,root,symlinks=True,ignore=shutil.ignore_patterns(".git","target"))
+    with (root/"game/asset/src/animation.rs").open("a") as stream:
+        stream.write(Path("oracle/asset.rs").read_text())
     crate=root/"game"/cfg["dir"]
     src=crate/"src"
     shutil.copytree(here/"oracle/adapter",src,dirs_exist_ok=True)
