@@ -300,3 +300,14 @@ s=s[:a]+'''                    if let Some(i)=frames.query(9,sl.def.0,!0) {
                         let mut caller_frames=frames.prefix(i as u32);
 '''+s[b:]
 tree_rs.write_text(s)
+
+# Frame reads and fit-content use the same published K table.
+s=session.read_text().replace('frames: HashMap<ViewId, Frame>,','frames: Projection,')
+s=s.replace('frames: HashMap::new(),','frames: Projection::new(),')
+s=s.replace('self.frames.clear();','self.frames=Projection::new();')
+s=s.replace('self.frames.get(&id).copied().unwrap_or_default()', 'self.frames.frame(id)')
+session.write_text(s+'\n'+(here/'projection.rs').read_text())
+s=layout_rs.read_text().replace('frames: &mut HashMap<u32, Frame>', 'frames: &mut super::Projection')
+s=s.replace('let mut frames = HashMap::new();','let mut frames = super::Projection::new();')
+s=s.replace('frames.get(&child).map_or(0.0, |f| f.height)','frames.frame(child).height')
+layout_rs.write_text(s.replace('use std::collections::HashMap;',''))

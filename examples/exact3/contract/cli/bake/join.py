@@ -13,7 +13,7 @@ def select(name, names, source='analysis'):
 print('from "text.lsrk" import base_validate, base_scalar, base_whitespace')
 print('from "view_index.lsrk" import CliBakeEntry, cli_index_reset, cli_index_insert, cli_index_lookup')
 print('from "shared.lsrk" import CliResult, CliBakedSession, CliBakeEval, CliBakeFrame, CliTreeBuilder, CliLayoutFrame')
-print('from "layout_frames.lsrk" import CliViewFrame, cli_view_frame_set, cli_view_frame_get')
+print('from "layout_frames.lsrk" import CliViewFrame, cli_layout_child, cli_view_frame_find, cli_view_frame_set, cli_view_frame_get')
 print('from "tree_builder.lsrk" import cli_builder_begin, cli_builder_root, cli_builder_publish')
 print('from "view_sites.lsrk" import CliViewSite, cli_view_site_add, cli_view_site_get')
 print('from "bake_eval.lsrk" import CliBakeResource, CliBakeDerive, cli_bake_resource_empty, cli_bake_resource_at, cli_bake_resource_put, cli_bake_derive_add, cli_bake_derive_request, cli_bake_derive_save, cli_bake_derive_reset')

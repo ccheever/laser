@@ -566,3 +566,14 @@ binding map. cli_bake_dispatch handles slots, properties and derives.
 Only the supplied live prefix is visible to an argument evaluation.
 The old memo, slot and scope byte entry points retain their original
 regression suites. Live evaluation now uses the shared operation path.
+
+### Layout frames
+
+The fragment walk now carries the imported CliLayoutFrame inside each
+pending position. cli_layout_child adds converted offsets. A mapped
+visit calls cli_view_frame_set in depth-first order so the last visit
+wins. The frame transfer is merged into the published table by K.
+Both the session getter and fit_content_height ask cli_view_frame_get
+for a view, including the zero box on a miss. Rust lends initialized
+bytes and the solver's raw child edges. The adapted session and layout
+job no longer keep a Rust frame map.

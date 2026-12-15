@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/cli/src/activities.rs,49,src,complete,2,plan.lsrk activities.lsrk,nested activity types and first diagnostic
 contract/cli/src/bake/facts.rs,386,src,complete,2,clock.lsrk deps.lsrk facts.lsrk surface.lsrk,clock action writes page and host answers
-contract/cli/src/bake/layout.rs,631,src,partial,2,layout.lsrk dimension.lsrk leaf.lsrk fragments.lsrk view_index.lsrk text_leaf.lsrk,K measures text at all three widths and computes leaf sizing and absolute frames. Rust resolves inherited styles with StyleNodeRef.computed_row and drives LayoutJob
-contract/cli/src/bake/mod.rs,1421,src,partial,2,deps.lsrk clock.lsrk settle.lsrk walk.lsrk view_index.lsrk scope.lsrk resource.lsrk catalog.lsrk memo.lsrk session.lsrk live.lsrk,K owns settings and refresh requests and resource and derive rows and dispatch on live frames. Rust lends Value and code payloads and runs the VM and DataSource and StyleTree.apply
+contract/cli/src/bake/layout.rs,631,src,partial,2,layout.lsrk dimension.lsrk leaf.lsrk fragments.lsrk view_index.lsrk text_leaf.lsrk projection.lsrk,K measures text and computes and retains absolute frames via the shared view table. Rust resolves inherited styles with StyleNodeRef.computed_row and drives LayoutJob
+contract/cli/src/bake/mod.rs,1421,src,partial,2,deps.lsrk clock.lsrk settle.lsrk walk.lsrk view_index.lsrk scope.lsrk resource.lsrk catalog.lsrk memo.lsrk session.lsrk live.lsrk projection.lsrk,K owns frame lookup and settings and refresh requests and resource and derive rows and dispatch on live frames. Rust lends Value and code payloads and runs the VM and DataSource and StyleTree.apply
 contract/cli/src/bake/tree.rs,419,src,partial,2,tree.lsrk members.lsrk frames.lsrk slot.lsrk live.lsrk,K owns frame bindings and queries ordered children and owned slots and each IDs. Rust evaluates bindings and calls theme::bind and emits StyleOps
 contract/cli/src/bake_lint.rs,151,src,complete,2,lint.lsrk walk.lsrk,K requests root layouts and evaluates the ordered lint including errors
 contract/cli/src/midi.rs,64,src,complete,2,plan.lsrk midi.lsrk,first shape error with full diagnostic
