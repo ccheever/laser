@@ -1,0 +1,38 @@
+from pathlib import Path
+from hashlib import sha256
+import json, os, re
+import integration
+work=Path(os.environ['TMPDIR'])
+
+def read(name):
+    return json.loads((work/(name+'.json')).read_text())
+
+def summarize(e):
+    faults=read('faults')
+    survived=[row for data in faults.values() for row in data['survived']]
+    assert len(faults)==len(list(Path('.').glob('*.lsrk')))
+    for row in survived:
+        assert row['file']=='emission.lsrk' and row['line']=='165' and row['became']=='true' and row['was']=='false',row
+    r=e['rung2']
+    r['kmutate']=dict(command='python3 -B oracle/mutate.py 6',seed=1172,
+                      tried=sum(f['tried'] for f in faults.values()),survivors=survived,files=sorted(faults))
+    r['combined']=read('combined')
+    recorded=Path('oracle/observed.tsv').read_bytes()
+    assert (work/'observed.tsv').read_bytes()==recorded, 'captured Rust outputs changed'
+    r['harvest']=dict(command='python3 -B oracle/capture.py',calls=len((work/'observations.jsonl').read_text().splitlines()),
+                      distinct=len(recorded.splitlines()),sha256=sha256(recorded).hexdigest(),
+                      runs={name:read('capture-'+name) for name in ['hooks','submit','form','exchange']})
+    r['captured_tests']=read('observed')
+    assert r['captured_tests']['ok'] and r['captured_tests']['passed']==r['harvest']['distinct']
+    e['rung3']=integration.results()
+    e['rung3']['commands']=['python3 -B oracle/suites.py stock','python3 -B oracle/integration.py']
+    e['rung3']['adapter']='rustc --edition=2021 -O --crate-type=rlib --crate-name hook_ffi -L native=$TMPDIR -l static=hooks $TMPDIR/observed.rs -o $TMPDIR/libhook_ffi.rlib'
+    e['rung3']['fixture_command']='node oracle/fixtures.mjs <scratch>/fixtures.json'
+    e['rung3']['history']=['First adapter build of web/tests/events.rs failed with E0432 unresolved import crate::hook_ffi. Retried with module-local extern crate.']
+    Path('evidence.json').write_text(json.dumps(e,indent=2)+'\n')
+    print('Compared files',e['rung3']['outputs'],flush=True)
+    print('Whole web', {k:v for k,v in e['rung3']['web'].items() if k!='failures'})
+    if not e['rung3']['ok']:
+        raise SystemExit('Rung 3 refused. See evidence.json for stock and adapter failures.')
+
+if __name__=='__main__':summarize(read('differential'))

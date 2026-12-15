@@ -48,9 +48,11 @@ def results():
                                                          'stock-full-dependent','adapter-full-dependent']}
     out['same_dependent_failures']=out['dependent'].get('failures')==out['dependent_stock'].get('failures')
     out['same_form_failures']=out['diagnostics']['stock-form']==out['diagnostics']['adapter-form']
-    needed=set(re.findall(r'^pub fn (web_\w+)\(',''.join(p.read_text() for p in Path('.').glob('*.lsrk')),re.M))
-    missing=needed-out['assigned_trace']['calls'].keys()-out['full_trace']['calls'].keys()
-    out['unseen']=sorted(missing)
+    from adapter.trace import check,skip_mutations
+    calls=set(out['assigned_trace']['calls'])|set(out['full_trace']['calls'])
+    missing=check(calls)
+    out['unseen']=missing
+    out['trace_omissions_detected']=skip_mutations(calls)
     out['ok']=not changed and not missing and not out['web']['exit'] and not out['dependent']['exit'] and all(
         out['adapter'].get(n,{}).get('exit')==0 for n in ['hooks','form','submit','exchange'])
     return out

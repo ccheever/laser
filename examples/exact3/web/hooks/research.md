@@ -79,3 +79,21 @@ first whole web build was specific to the adapter (E0432 unresolved
 import crate::hook_ffi at emission.rs:84 in events). That test includes
 the module directly, so emission now imports its binding locally.
 The lead's four-group join compiled for both targets.
+
+## Test observations
+
+[observed] The Rust test wrappers captured 7,415 calls and 2,657 distinct
+input tuples for activation, bootstrap, cold binding, drain and the eight
+row outputs. All 2,657 passed laser test. Their results and lengths live
+in oracle/observed.tsv. In addition, 544 isolated cases and six private
+tests passed on all arms. The normal and audit generators each compared
+five million text operations and 53,248 writer outputs. They cover the
+UTF-8 writer and anchor scanner but do not prove browser behavior.
+
+[observed] kmutate sampled six faults per K file. Its first pass left
+six survivors. Extra boot and adoption masks, a bounded one-byte draft,
+writer capability checks and a routed submit fixture reject five of them.
+The remaining change has no effect on the property-free placement text,
+as recorded in mutation-survivors.tsv. The early-return test in skip.py
+separately refused all 27 deleted binding calls. This does not exhaust
+the possible mutations or prove that a Cargo test reached each call.
