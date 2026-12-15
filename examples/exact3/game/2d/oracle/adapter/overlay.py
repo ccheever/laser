@@ -81,7 +81,7 @@ def patch(src,constants):
         let count=crate::g2::g2_hud_layout(text.as_bytes(),position.x.to_bits(),position.y.to_bits(),size.to_bits(),alignment as u32,&mut bytes).unwrap();
         assert!(count as usize<=MAX_HUD_TEXT_GLYPHS);
         for (i,chunk) in bytes.chunks_exact(48).take(count as usize).enumerate(){
-            Self::upsert_record(out,owner,base_part+i as u32,sort,words,chunk.try_into().unwrap(),clip_id);
+            Self::upsert_record(out,owner,base_part+u32::try_from(i).expect("HUD part exceeds u32"),sort,words,chunk.try_into().unwrap(),clip_id);
         }
     '''+h[h.index('if count < old.0',h.index('let mut count = 0u32;')):]
     from . import hold

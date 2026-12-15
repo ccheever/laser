@@ -57,7 +57,7 @@ pub fn run() -> u32 {
         handle: s[0].into(),
         digest,
         group: START,
-        bytes: bytes.len() as u32,
+        bytes: u32::try_from(bytes.len()).expect("record length exceeds u32"),
         kind: Kind::Picture,
         place: Place::Nearest,
         sampling: Sampling::Nearest,
@@ -110,7 +110,7 @@ pub fn run() -> u32 {
             7 => {
                 let report = renderer.report(&sim, &view, f32::from_bits(s[1]));
                 result = k::g2_picture_result(
-                    report.seen.len() as u32,
+                    u32::try_from(report.seen.len()).expect("seen count exceeds u32"),
                     u32::from_le_bytes(report.seen[0].placed.tint),
                 )
                 .unwrap();

@@ -17,7 +17,7 @@ def patch(src):
         crate::g2::g2_generation(&words(&self.look),&words(look)).unwrap()''')
     replace('particles','self.history\n','    }','''
         crate::g2::g2_entries(self.history.is_some() as u32,
-            self.history.as_ref().map_or(0,|r|r.capacity() as u32),self.blocked as u32).unwrap()''')
+            self.history.as_ref().map_or(0,|r|u32::try_from(r.capacity()).expect("ring capacity exceeds u32")),self.blocked as u32).unwrap()''')
     replace('particles','let (mut remaining, mut rings','for held in &mut scope.rows {','let mut credit=[self.budget,self.ring_budget,1];')
     replace('particles','fits &= slots','for held in &mut scope.rows[at..end]','let fits=crate::g2::g2_admit(&mut credit,slots,entries).unwrap();')
     replace('particle_report','let time = Time','out.each_many','''
@@ -59,7 +59,7 @@ def patch(src):
     replace('numbers','let part = PART_NUMBER_BASE','state.put_glyph','''
         let mut info=[0;7];
         assert_eq!(crate::g2::g2_digit(number.size.to_bits(),glyph.advance.to_bits(),glyph_idx.into(),
-            col,glyphs.len() as u32,state.fault(Fault2d::GlyphsFromLeft) as u32,metrics as u32,&mut info).unwrap(),0);
+            col,u32::try_from(glyphs.len()).expect("glyph count exceeds u32"),state.fault(Fault2d::GlyphsFromLeft) as u32,metrics as u32,&mut info).unwrap(),0);
         let part=info[0];
         let [_,gw,gh,u0,u1,x,y]=info.map(f32::from_bits);
         let at=Vec2::new(x,y);''')
