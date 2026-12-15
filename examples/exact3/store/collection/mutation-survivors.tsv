@@ -17,3 +17,7 @@ tickets.lsrk	104	1	false	true	The sampled edit changes forward to true. The quer
 window_change.lsrk	65	1	>=	>	The requested row was matched uniquely and retained before this search. Every prior move reinserts its own row. The search stops at that row with index strictly below n.
 window_run.lsrk	22	1	>	>=	On a length tie, if either side equals its saved size the other does too. Updating both saved sizes is then a no-op. The separate total-length comparison on this line fails the new trim-order test when mutated.
 window_run.lsrk	150	1	>	>=	At n equal to the cap, both paths return 256.
+window_origin.lsrk	147	1	>	>=	The cursor equal to count has already returned 12 above. The remaining branches cannot reach equality.
+positions.lsrk	9	1	n==0	false	The following loop cannot start with zero length and the second n==0 check immediately returns 0 with no intervening writes.
+positions.lsrk	133	1	<	<=	With plain.len equal to 7 the remaining capacity is zero and at < end forces a nonempty suffix. The next comparison already rejects this size.
+spans.lsrk	11	1	<	<=	The only difference is p equal to zero. The following if p==0 block overwrites skip unconditionally before it is read.

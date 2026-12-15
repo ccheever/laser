@@ -358,3 +358,137 @@ pub fn test_col_id_wrap() -> bool:
 	if col_probe_id(index: 9223372036854775807,width: 2,i: 0,rows: 3000)!=2778: return false
 	if col_probe_id(index: 9223372036854775808,width: 2,i: 0,rows: 3000)!=0: return false
 	return col_probe_id(index: 18446744073709551615,width: 2,i: 1,rows: 3000)==1697
+
+@export_abi
+pub fn test_col_scan_bounds() -> bool:
+	if not col_covers(prefix: b"x",lo: b"a",hi: b"c",wanted: b"x",cut: b"b",before: false): return false
+	if col_covers(prefix: b"x",lo: b"a",hi: b"c",wanted: b"y",cut: b"b",before: false): return false
+	if not col_notice_overlap(prefix: b"x",selection: b"x",lo: b"a",hi: b"b",left: b"b",right: b"c"): return false
+	if col_notice_overlap(prefix: b"x",selection: b"x",lo: b"a",hi: b"b",left: b"c",right: b"d"): return false
+	var spec: FixedArray[u32,28]=fixed_new()
+	if not col_probe_schema(layout: 0,edit words: spec.as_mut_slice()): return false
+	var h: FixedArray[u64,256]=fixed_new()
+	var meta: FixedArray[u64,5]=fixed_new()
+	if col_span_keys(spec: spec.as_slice(),meta: meta.as_slice(),bytes: b"",mode: 3,edit h: h.as_mut_slice()) or h[0]!=8: return false
+	if not col_span_keys(spec: spec.as_slice(),meta: meta.as_slice().take(2),bytes: b"",mode: 0,edit h: h.as_mut_slice()): return false
+	h[6]=42
+	meta[1]=1
+	if col_span_keys(spec: spec.as_slice(),meta: meta.as_slice().take(4),bytes: b"",mode: 0,edit h: h.as_mut_slice()): return false
+	if h[6]!=42: return false
+	var s: FixedArray[u64,13]=fixed_new()
+	var lo: FixedArray[u8,16]=fixed_new()
+	var hi: FixedArray[u8,16]=fixed_new()
+	if col_space_scan(id: 3,edit state: s.as_mut_slice(),found: false,job: b"",cursor: b"",active: 0,target: 0,edit lo: lo.as_mut_slice(),edit hi: hi.as_mut_slice())!=2: return false
+	if s[6]!=7 or s[7]!=7 or lo[6]!=11 or hi[6]!=12: return false
+	var pair: FixedArray[u32,2]=fixed_new()
+	s[5]=3
+	s[11]=3
+	if col_space_emit(edit state: s.as_mut_slice(),log: b"\x00\x00\x00",edit span: pair.as_mut_slice())!=0: return false
+	s[11]=4
+	if col_space_emit(edit state: s.as_mut_slice(),log: b"\x00\x00\x00\x00",edit span: pair.as_mut_slice())!=4: return false
+	return pair[0]==4 and pair[1]==4 and s[12]==4
+
+@export_abi
+pub fn test_col_seen_growth() -> bool:
+	var h: FixedArray[u64,13]=fixed_new()
+	if col_seen_begin(n: 2147483644,edit h: h.as_mut_slice()) or h[1]!=0: return false
+	if col_seen_begin(n: 2147483643,edit h: h.as_mut_slice()) or h[1]!=as_u64(CA_FULL): return false
+	if not col_seen_begin(n: 1,edit h: h.as_mut_slice()): return false
+	if col_seen(edit h: h.as_mut_slice().take_mut(12),key: b"x",insert: true)!=3: return false
+	if h[0]!=11 or h[1]!=0 or h[6]!=0: return false
+	if col_seen(edit h: h.as_mut_slice(),key: b"x",insert: true)!=2: return false
+	return h[0]==13 and h[1]==0 and h[6]==1
+
+@export_abi
+pub fn test_col_layout_capacity() -> bool:
+	var h: FixedArray[u64,256]=fixed_new()
+	var spec: FixedArray[u32,28]=fixed_new()
+	if not col_probe_schema(layout: 0,edit words: spec.as_mut_slice()): return false
+	if col_record_fill(spec: spec.as_slice(),present: false,available: false,found: false,field: b"",edit h: h.as_mut_slice())!=0: return false
+	if col_layout_begin(spec: spec.as_slice(),local: false,edit h: h.as_mut_slice())!=5: return false
+	let end=as_u32(h[0])
+	let slot=as_u32(h[11])+1
+	let blob=as_u32(h[slot])
+	if col_layout_value(edit h: h.as_mut_slice().take_mut(end+1),present: true,bytes: b"x") or h[1]!=as_u64(CA_FULL): return false
+	if col_layout_begin(spec: spec.as_slice(),local: false,edit h: h.as_mut_slice().take_mut(end))!=5: return false
+	if not col_layout_value(edit h: h.as_mut_slice().take_mut(end+2),present: true,bytes: b"x"): return false
+	if col_layout_value(edit h: h.as_mut_slice(),present: false,bytes: b"") or h[3]!=17: return false
+	if col_layout_begin(spec: spec.as_slice(),local: false,edit h: h.as_mut_slice().take_mut(end-1))!=0: return false
+	if h[0]!=as_u64(end-2) or h[1]!=as_u64(CA_FULL): return false
+	h[slot]=42
+	if col_layout_begin(spec: spec.as_slice(),local: false,edit h: h.as_mut_slice().take_mut(blob+1))!=0: return false
+	return h[slot]==42 and h[1]==as_u64(CA_FULL)
+
+@export_abi
+pub fn test_col_audit_counters() -> bool:
+	var counts: FixedArray[u64,3]=fixed_new()
+	if not col_probe_ask(edit asked: counts.as_mut_slice(),gets: 18446744073709551615,ranges: 18446744073709551615,keys: 18446744073709551615): return false
+	if col_probe_ask(edit asked: counts.as_mut_slice(),gets: 0,ranges: 0,keys: 1): return false
+	let head=b"\x00\x00\x00\x00\x00\x00\x00\x00"
+	if col_origin_edit(id: 4,bound: 4,head:,expected: head,epoch: 0,counter: 1,count: 1,edit next: counts.as_mut_slice().take_mut(0))!=0: return false
+	if col_origin_edit(id: 4,bound: 4,head:,expected: head,epoch: 0,counter: 1,count: 1,edit next: counts.as_mut_slice().take_mut(1))!=4: return false
+	return counts[0]==1
+
+@export_abi
+pub fn test_col_probe_ack_limits() -> bool:
+	var totals: FixedArray[u64,5]=fixed_new()
+	var given: FixedArray[u64,5]=fixed_new()
+	if col_probe_totals(edit totals: totals.as_mut_slice().take_mut(4),given: given.as_slice()): return false
+	if col_probe_totals(edit totals: totals.as_mut_slice(),given: given.as_slice().take(4)): return false
+	if not col_probe_totals(edit totals: totals.as_mut_slice(),given: given.as_slice()): return false
+	if col_probe_window(edit state: totals.as_mut_slice().take_mut(4),ends: given.as_slice(),arrival: 0): return false
+	if col_probe_window(edit state: totals.as_mut_slice(),ends: given.as_slice().take(0),arrival: 0): return false
+	if not col_probe_window(edit state: totals.as_mut_slice(),ends: given.as_slice().take(1),arrival: 0): return false
+	totals[0]=1
+	if col_probe_window(edit state: totals.as_mut_slice(),ends: given.as_slice().take(1),arrival: 0): return false
+	totals[1]=0
+	if col_probe_lines(edit cursor: totals.as_mut_slice(),completed: 4,ok: true,replies: 1,due: false)==7: return false
+	return col_probe_lines(edit cursor: totals.as_mut_slice(),completed: 4,ok: true,replies: 1,due: false)==7
+
+@export_abi
+pub fn test_col_probe_restart() -> bool:
+	var state: FixedArray[u32,4]=fixed_new()
+	if col_probe_read(rows: 1,step: 0,edit h: state.as_mut_slice())!=0: return false
+	if col_probe_read(rows: 2,step: 0,edit h: state.as_mut_slice().take_mut(3))!=0: return false
+	if col_probe_read(rows: 2,step: 0,edit h: state.as_mut_slice())!=1 or state[0]!=0 or state[3]!=2: return false
+	var cursor: FixedArray[u64,2]=fixed_new()
+	cursor[0]=4
+	if col_probe_pace(edit cursor: cursor.as_mut_slice().take_mut(1),count: 4,done: 0,ok: true)!=5: return false
+	if col_probe_pace(edit cursor: cursor.as_mut_slice(),count: 4,done: 0,ok: true)!=1: return false
+	return cursor[0]==0 and cursor[1]==1
+
+@export_abi
+pub fn test_col_page_frame() -> bool:
+	var frame: FixedArray[u8,7]=fixed_new()
+	if col_page_layout(fields: b"a",source: 3,saved: b"b",edit dst: frame.as_mut_slice().take_mut(5)): return false
+	if col_page_layout(fields: b"a",source: 3,saved: b"b",edit dst: frame.as_mut_slice()): return false
+	if not col_page_layout(fields: b"a",source: 3,saved: b"b",edit dst: frame.as_mut_slice().take_mut(6)): return false
+	return col_eq(a: frame.as_slice().take(6),b: b"a\x00\x00\x00\x03b")
+
+@export_abi
+pub fn test_col_empty_stamps() -> bool:
+	var index: FixedArray[u32,2]=fixed_new()
+	return col_stamp(index: index.as_slice(),data: b"",id: 1,key: b"k")==0
+
+@export_abi
+pub fn test_col_ticket_room() -> bool:
+	var data: FixedArray[u8,60]=fixed_new()
+	if col_ticket_add(edit dst: data.as_mut_slice().take_mut(59),mode: 0,id: 1,grant: 2,seq: 3,wire: b"",prefix: b"",lo: b"",hi: b"")!=0: return false
+	if col_u64(src: data.as_slice(),at: 4)!=0: return false
+	if col_ticket_add(edit dst: data.as_mut_slice(),mode: 0,id: 1,grant: 2,seq: 3,wire: b"",prefix: b"",lo: b"",hi: b"")!=1: return false
+	return col_u64(src: data.as_slice(),at: 4)==1 and col_ticket_end(src: data.as_slice())==60
+
+@export_abi
+pub fn test_col_checkpoint_slots() -> bool:
+	var state: FixedArray[u64,6]=fixed_new()
+	var rows: FixedArray[u8,33]=fixed_new()
+	var dst: FixedArray[u8,50]=fixed_new()
+	state[0]=1
+	state[1]=COL_NONE
+	if col_checkpoint_write(state: state.as_slice(),rows: rows.as_slice().take(32),edit dst: dst.as_mut_slice())!=0: return false
+	state[1]=COL_NONE-1
+	if col_checkpoint_write(state: state.as_slice(),rows: rows.as_slice().take(32),edit dst: dst.as_mut_slice())!=50: return false
+	if col_checkpoint_read(src: dst.as_slice(),edit state: state.as_mut_slice().take_mut(5),edit rows: rows.as_mut_slice().take_mut(32)): return false
+	if col_checkpoint_read(src: dst.as_slice(),edit state: state.as_mut_slice(),edit rows: rows.as_mut_slice().take_mut(31)): return false
+	if col_checkpoint_read(src: dst.as_slice(),edit state: state.as_mut_slice(),edit rows: rows.as_mut_slice()): return false
+	return col_checkpoint_read(src: dst.as_slice(),edit state: state.as_mut_slice(),edit rows: rows.as_mut_slice().take_mut(32)) and state[1]==COL_NONE-1

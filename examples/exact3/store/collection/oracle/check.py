@@ -157,7 +157,9 @@ test=Path('oracle/replay.lsrk').read_text()+Path('oracle/page.lsrk').read_text()
 rows=cases['write']
 trace=b''.join(bytes([len(row)])+row for row in rows)
 wtest=Path('oracle/writes.lsrk').read_text().replace('TRACE',literal(trace)).replace('COUNT',str(len(rows)))
-wseeds=[('price.remaining-=1','price.remaining-=0'),('if collapse: price.submitted','if not collapse: price.submitted'),
+wseeds=[('if not price.probe: return 0','if false: return 0'),
+        ('if limit<18446744073709551615: actual+=1','if limit<=18446744073709551615: actual+=1'),
+        ('price.remaining-=1','price.remaining-=0'),('if collapse: price.submitted','if not collapse: price.submitted'),
         ('price.packet+=8+bytes','price.packet+=9+bytes'),('entries[j-1]=next','entries[j]=next'),
         ('if not deleted:','if deleted:'),('price.probe and packet>limit','price.probe and packet>1000')]
 for i,(a,b) in enumerate([('','')]+wseeds):
@@ -846,6 +848,8 @@ seeds.append(('if src.len-at!=32: return 0','if src.len-at<32: return 0'))
 targets.append('paged')
 seeds.append(('((index*%width+%i)*%7919)%rows','((index*width+i)*7919)%rows'))
 targets.append('id_wrap')
+seeds.append(('while l<r:','while l<=r:'))
+targets.append('empty_stamps')
 assert len(targets)==len(seeds)
 for before,_ in seeds: assert src.count(before)==1,before
 decls=list(re.finditer(r'^(?:@export_abi\n)?(?:(?:pub )?fn |const |record |sum )(\w+)',src+test,re.M))
