@@ -82,3 +82,8 @@ mutations failed a test. The separate sample refused all 21 changes,
 including two syntactically invalid edits. Five test files have full
 native adapter input replay. Test rows carry rung zero because these
 runs do not establish three-build replay for every Rust test input.
+
+The reference and adapter each passed 95 tests, failed the same six
+census cases and ignored one reader case. Both Cargo runs exited 101.
+The collector returned 1. No workspace package depends on this crate.
+See research.md for the missing provider operations and evidence limits.

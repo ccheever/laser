@@ -244,3 +244,28 @@ independent samples were refused with zero timeouts and zero survivors.
 The sample includes the two invalid range edits discussed above. The
 seven supplemental edge tests are selected by the relevant mutation
 groups and are separate from the 270 main cases.
+
+## Integrated result
+
+The final ./check.sh ran from a standalone copy with pinned Cargo in
+offline, locked mode. The adapter had its own copy of the crate in
+a scratch workspace. The check verified all copied test sources and
+fixture bytes. Running the collector from the repository generated
+identical evidence.json bytes. The earlier run that used Rust model
+sessions and the final K session run both returned 1 at integration.
+
+In the host-dev profile, reference and adapter each returned 101. Across
+ten suites each passed 95, failed six and ignored one. Sorted names,
+outcomes and diagnostic excerpts agreed. The missing step mapping for
+EnvViewport::resize_with_sample appears in five census failures. In
+a_durable_input_recorded_as_a_gap_is_refused the TOML parser reports
+"unexpected content, expected nothing". The stock case
+direct_reply_leaves_independent_poll_behind_press remains ignored.
+The adapter imports Fixture for the unmodified unit tests, which
+produces an unused import warning in the library build.
+
+Cargo metadata returned zero dependent packages. The missing provider
+operations, substantial Rust bridge, stock failures and absent dependent
+prevent rung 3. Five test files have complete native input replay.
+Fourteen have mixed, ignored, helper-only or direct Rust inputs. All
+five production rows remain partial at rung 2.
