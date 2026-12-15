@@ -2,6 +2,27 @@
 import shutil,json,os,platform,subprocess,sys,shlex,hashlib,re
 from pathlib import Path
 from audit_k import audit
+# Respect explicit SDK selection. Otherwise use the active SDK unless
+# its text stubs use an architecture the pinned native linker cannot read.
+def select_sdk():
+    default=Path(subprocess.check_output(['xcrun','--show-sdk-path'],text=True).strip())
+    def compatible(sdk):
+        stub=sdk/'usr/lib/libm.tbd'
+        return stub.is_file() and b'arm64e.x1' not in stub.read_bytes()
+    if compatible(default) or not shutil.which('pkgutil'): return default
+    packages=subprocess.check_output(['pkgutil','--pkgs'],text=True).splitlines()
+    for pkg in sorted(packages,reverse=True):
+        if 'SDK_macOS' not in pkg: continue
+        files=subprocess.run(['pkgutil','--files',pkg],capture_output=True,text=True)
+        for rel in files.stdout.splitlines():
+            if rel.endswith('.sdk'):
+                sdk=Path(default.anchor)/rel
+                if compatible(sdk): return sdk
+    return default
+
+if sys.platform=='darwin' and not os.getenv('CHECK_SDKROOT') and sys.argv[1:]!=['mutant']:
+    os.environ['SDKROOT']=str(select_sdk())
+
 here=Path.cwd()
 name="audio-player"
 game=Path(os.getenv('RUST_TREE','.'),'game')
@@ -135,7 +156,7 @@ if sys.argv[1:]==['bench']:
     rust('bench',True)
     samples=run(shutil.which('time'),'-l' if sys.platform=='darwin' else '-v',s/'bench')
     print(samples)
-    Path('oracle/bench.txt').write_text(samples)
+    (s/'bench.txt').write_text(samples)
     sys.exit()
 stock=['cargo','test','--offline','--locked','-p','exact-game-'+name]
 if name=='audio-player': stock+=['--features','music']
@@ -146,7 +167,10 @@ if Path('oracle/harvest.py').exists(): run('python3','oracle/harvest.py')
 rust('vectors')
 vectors=run(s/'vectors').splitlines()
 assert vectors
-Path('oracle/vectors.txt').write_text('\n'.join(vectors)+'\n')
+fresh=s/'vectors.txt'
+fresh.write_text('\n'.join(vectors)+'\n')
+if fresh.read_bytes()!=Path('oracle/vectors.txt').read_bytes():
+    raise SystemExit(f'Rust vectors differ from the committed fixture. Inspect {fresh}')
 e['vectors']=len(vectors)
 suite=make_suite(vectors)
 e['replay_audit']=audit(body+'\n'+suite)
@@ -179,4 +203,4 @@ if Path('oracle/adapter/run.py').exists():
     print(result[-1000:])
     e['integration']=json.loads(result.splitlines()[-1])
     assert e['integration'][name]['passed']==e['reference_passed']
-Path('evidence.json').write_text(json.dumps(e,indent=2)+'\n')
+(s/'evidence.json').write_text(json.dumps(e,indent=2)+'\n')
