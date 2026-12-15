@@ -304,7 +304,7 @@ pub fn test_cc_wide_division() -> bool:
 	let a=cv_Wide(hi: 1, lo: 1, bad: false)
 	let b=cv_Wide(hi: 1, lo: 2, bad: false)
 	let r=cc_udiv(x: a, y: b, remainder: true)
-	return r.hi==1 and r.lo==1
+	return r.hi==1 and r.lo==1 and not r.bad
 
 pub fn test_cc_weight_text() -> bool:
 	facets no_gc, fuel
