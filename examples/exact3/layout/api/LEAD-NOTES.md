@@ -1214,3 +1214,24 @@ la_child_supply and la_child_take from shared/frames.lsrk. Deliver
 the complete result, including optional proof, to the suspended job
 only after validating its identity. Drain the child on retirement.
 Revalidation retains its own independent held-answer references.
+
+## Audit changes at 549c1a092f
+
+### tree
+
+src/style/state.rs is partial again. Keep the existing scalar, label
+and address writer. It needs K formatters for the nested dependency,
+keyword, refusal, text and style values in the tree's order, with
+Rust-compatible escaping. This is now tracked in SEAMS.tsv.
+
+### lists
+
+src/child_list.rs is partial during the prefix overflow and Index
+bypass audit. Neither failure requires a new shared type.
+
+### scene
+
+src/canonical_bytes.rs, src/interim.rs and src/receipt.rs are partial
+during repairs to exact fills, walk bounds, shared DAGs and post-panic
+state. These are local K or check repairs. Keep the current ownership
+of receipt storage and leave the rows partial until the fixes pass.
