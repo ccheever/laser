@@ -336,6 +336,7 @@ fn gr_check_pause(row: Slice[u8]) -> bool:
 	return gr_pause_only(shape: shape.take(n), was: was.take(m), now: was.tail(m), pause:, edit nodes: nodes.as_mut_slice())==(row[4]!=0)
 
 fn gr_check_attempt(row: Slice[u8]) -> bool:
+	if not gr_rollback_edges(): return false
 	if gr_window_valid(0) or not gr_window_valid(1): return false
 	if not gr_check_timeline(): return false
 	let advance=row.read_u64_le(40)!=0
@@ -983,3 +984,39 @@ fn gr_capsule_edges() -> bool:
 	if stopped.code!=922 or stopped.tick!=2: return false
 	let sparse=gr_folded(state: ok, value: 2, expected: 1, boundary: false, rewrite: false, stopped: false)
 	return sparse.code==0 and sparse.write==0 and sparse.tick==3
+
+fn gr_rollback_edges() -> bool:
+	if gr_duplicate(tag: 21, peer_tag: 21, frame: b"abc", peer: b"abd")!=992: return false
+	if gr_duplicate(tag: 21, peer_tag: 21, frame: b"x", peer: b"x")!=0: return false
+	if gr_rollback_finish(recording: false, full: false, end: 0, now: 1)!=924: return false
+	if gr_rollback_finish(recording: true, full: false, end: 0, now: 1)!=928: return false
+	if gr_rollback_finish(recording: true, full: true, end: 0, now: 1)!=0: return false
+	let full=gr_accept(clock: 1, frontier: 1, oldest: 0, slots: 1, window: 2, after: 1, adds: true, advance: false, refusal: 0)
+	if full.code!=0 or full.slots!=2: return false
+	let paused=gr_report(now: 1, frontier: 2, steps: 3, pages_before: 4, pages_after: 5, bytes_before: 6, bytes_after: 8)
+	if paused.paused!=2 or paused.resimulated!=3 or paused.pages!=1 or paused.bytes!=2: return false
+	let start=gr_attempt(now: 1, frontier: 1, tick: 1, slots: 2, window: 1, advance: true, flags: 0)
+	if start.request!=2 or start.rewind!=0: return false
+	let moved=gr_attempt_result(state: start, now: 2, refused: 0)
+	if moved.request!=4 or moved.code!=0: return false
+	let first=gr_attempt(now: 1, frontier: 2, tick: 1, slots: 1, window: 1, advance: false, flags: 2)
+	let stalled=gr_attempt_result(state: first, now: 1, refused: 0)
+	if stalled.request!=2 or gr_attempt_result(state: stalled, now: 1, refused: 0).code!=993: return false
+	if gr_rollback_advance(tick: 3, end: 1, window: 2, recording: true)!=994: return false
+	if gr_rollback_advance(tick: 2, end: 1, window: 2, recording: true)!=0: return false
+	if gr_oldest(tick: 1, window: 2)!=0 or gr_oldest(tick: 3, window: 2)!=1: return false
+	var ord: FixedArray[u64, 2]=fixed_new()
+	ord[0]=4
+	ord[1]=7
+	if gr_prior(ordinals: ord.as_slice(), tick: 1, expected: 2, ordinal: 4)!=4294967296: return false
+	if gr_prior(ordinals: ord.as_slice(), tick: 1, expected: 1, ordinal: 7)!=1: return false
+	if gr_prior(ordinals: ord.as_slice(), tick: 1, expected: 1, ordinal: 8)!=4294967295: return false
+	if gr_staged(paused: false, present: true, tick: 2, last: 2)!=0: return false
+	if gr_staged(paused: true, present: true, tick: 2, last: 2)!=1: return false
+	if gr_staged(paused: true, present: false, tick: 2, last: 2)!=2: return false
+	let leave=gr_confirmation(through: 1, end: 1, recording: false, flags: 2)
+	if gr_confirmed(state: leave, refused: 0).request!=6: return false
+	var early=gr_confirmation(through: 1, end: 1, recording: true, flags: 1)
+	for i in 0..<3:
+		early=gr_confirmed(state: early, refused: 0)
+	return early.request==4 and early.staged==1
