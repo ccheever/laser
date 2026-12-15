@@ -98,6 +98,28 @@ def assemble():
         bodies.append(body)
     return '\n'.join(bodies),[str(p.relative_to(src)) for p in paths]
 
+def stamp(path):
+    if not path.is_file():
+        return None
+    metadata = path.stat()
+    return metadata.st_ino, metadata.st_mtime_ns, metadata.st_ctime_ns
+
+
+def term_report(path, previous, laser):
+    """Term writes under the Cargo target. Reject prior or mismatched runs."""
+    if not path.is_file() or stamp(path) == previous:
+        return None
+    report = json.loads(path.read_text())
+    source = path.with_name('term.lsrk')
+    if not source.is_file() or not all(report.get(k) for k in ('rung1', 'rung2', 'rung3')):
+        return None
+    if report['rung1'].get('sha256') != hashlib.sha256(source.read_bytes()).hexdigest():
+        return None
+    if report.get('compiler_sha256') != hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest():
+        return None
+    return report
+
+
 def check(run,work,laser):
     results={}
     failures=[]
@@ -116,16 +138,24 @@ def check(run,work,laser):
             continue
         evidence=folder/'evidence.json'
         evidence.unlink(missing_ok=True)
+        if folder.name=='term':
+            output=Path(os.environ['CARGO_TARGET_DIR']).resolve()/'lower_term/evidence.json'
+            previous=stamp(output)
         print('Checking',folder.name,flush=True)
         cmd=['bash','check.sh']
         if 'LANE_ROOT' in os.environ:
             cmd=['bash','-c','source "$LANE_ROOT/lane-env.sh" && exec bash ./check.sh']
         p=run(*cmd, cwd=folder, log='group_'+folder.name,success=False)
         results[folder.name]=dict(command=folder.name+'/check.sh',status=p.returncode)
-        if not p.returncode and evidence.is_file():
-            results[folder.name]['evidence']=json.loads(evidence.read_text())
-        elif not p.returncode:
-            failures.append(folder.name+' check wrote no evidence')
+        if not p.returncode:
+            if folder.name=='term':
+                report=term_report(output,previous,laser)
+            else:
+                report=json.loads(evidence.read_text()) if evidence.is_file() else None
+            if report:
+                results[folder.name]['evidence']=report
+            else:
+                failures.append(folder.name+' check wrote no fresh matching evidence')
         if p.returncode:
             print(p.stdout[-1800:],flush=True)
             failures.append(folder.name+' check failed')

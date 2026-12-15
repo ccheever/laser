@@ -306,3 +306,12 @@ entry for lint and design-server writes. It selects the span by
 leaf ordinal even when two occurrences have the same location.
 The missing inputs are the theme and font producers and their
 generation lifetimes. No shared layout changes.
+
+### term evidence location
+
+Keep writing to lower_term/evidence.json under CARGO_TARGET_DIR.
+The root checks the file changed during the invocation and matches
+both the staged source and compiler. The local rerun of mutate.py on
+aa1a78cb3 seeded 13 changes. Twelve were refused. The exception at
+coverage.lsrk line 11 is the listed equivalent change. The earlier
+continue at i equal to four makes the two conditions equivalent.
