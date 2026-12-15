@@ -1,0 +1,79 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "crate": "exact-session-host",
+  "sha256": "cbc8ee7b69819e11b1ada33c7bc017eef1b41984dfcffd37957c18cdf57a85ea",
+  "rung1": {
+    "commands": [
+      "$LASER verify $LANE_ROOT/scratch/host/host.lsrk --lean --target=native64 --json",
+      "$LASER verify $LANE_ROOT/scratch/host/host.lsrk --lean --target=wasm32 --json",
+      "$LASER build $LANE_ROOT/scratch/host/host.lsrk --lean --release --emit-abi $LANE_ROOT/scratch/host --static-lib $LANE_ROOT/scratch/host/libhost.a"
+    ],
+    "native64": {
+      "approved": 463,
+      "residual": 324
+    },
+    "wasm32": {
+      "approved": 463,
+      "residual": 324
+    }
+  },
+  "rung2": {
+    "commands": [
+      "cargo run --offline --locked -q --release -p exact-session-host --example lane_host",
+      "$LASER test $LANE_ROOT/scratch/host/suite.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json"
+    ],
+    "vectors": 26,
+    "vectors_sha256": "898d0e0176c130f11482085930b2e7c302117e6f25b902b63d3ce6bbd45d5842",
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "rejected": [
+      [
+        "left-=1",
+        "left=0"
+      ],
+      [
+        "right-=1",
+        "right=left"
+      ],
+      [
+        "column=1",
+        "column=2"
+      ],
+      [
+        "if left==right:",
+        "if left!=right:"
+      ],
+      [
+        "h^255",
+        "h^254"
+      ],
+      [
+        "if sha[i*2]!=",
+        "if sha[i*2]=="
+      ],
+      [
+        "not clear and present",
+        "clear and present"
+      ]
+    ]
+  },
+  "wasm": {
+    "commands": [
+      "$LASER build $LANE_ROOT/scratch/host/suite.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/host/suite.wasm",
+      "node oracle/wasm.js $LANE_ROOT/scratch/host/suite.wasm"
+    ],
+    "passed": 26
+  }
+}
