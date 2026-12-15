@@ -1,7 +1,7 @@
 import hashlib, json, os, re, shlex, subprocess, sys
 from pathlib import Path
 from join import join
-from vectors import clock_suite, suite, digest, unpack
+from vectors import clock_suite, suite, digest, unpack, pick, replay
 from integrate import collect, execute
 from mutate import mutations, FILES, passed
 sys.path.insert(0,str(Path('../oracle').resolve()))
@@ -52,6 +52,21 @@ def clock():
     assert data==Path('oracle/clock.tsv').read_text()
     return len(data.splitlines())
 
+def extended(src,traces):
+    # Cover the remaining distinct reply shapes of the small plans,
+    # retaining the original Rust stream within each test case.
+    seen=set(traces)
+    extra=[t for t in pick((work/'traces').iterdir()) if t not in seen]
+    assert extra
+    text=src+Path('oracle/replay.lsrk').read_text()
+    text+=''.join(replay(t,i) for i,t in enumerate(extra))
+    (work/'extra.lsrk').write_text(text)
+    run(1,laser,'verify','extra.lsrk','--lean')
+    run(2,laser,'test','extra.lsrk',plans=len(extra),replies=sum(len(unpack(t)[1]) for t in extra))
+    run(1,laser,'build','extra.lsrk','--target=wasm32','--release','--lean','-o','extra.wasm')
+    output=run(2,'node',root/'oracle/wasm.js','extra.wasm',tests=len(extra))
+    assert output.strip()==f'{len(extra)} tests passed'
+
 def main():
     src=join()
     shutil.copyfile('../types.lsrk',work/'types.lsrk')
@@ -91,6 +106,7 @@ def main():
         evidence['rungs']['2'].append(m)
         ok &= passed(m)
     data=digest(work/'traces')
+    extended(src,traces)
     shutil.copy('oracle/replay.rs',work)
     run(2,'rustc','--edition=2021','-O','replay.rs','-L','abi','-lstatic=cpsites')
     run(2,'./replay','traces',**data)

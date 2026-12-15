@@ -77,3 +77,38 @@ eagerly. The benchmark measures clock parsing alone and says nothing
 about the expense of rebuilding those views. The Rust compatibility
 struct exposes Option, cfg-dependent fields and a borrowed string to
 existing callers. K site rows hold indices and no Rust references.
+
+## File accounting
+
+The eight local production K files total 993 lines, excluding the
+vendor copies. The differential harness has 419 Rust lines, 376 Python
+lines, 197 K test lines and a 14-line JavaScript runner. The adapter has
+659 Rust lines, including 172 lines of projection code shared with the
+observer. Generated bindings are scratch output. None of the scaffolding
+contributes to the Rust line total.
+
+Private compatibility methods use cp_sites_query. The operation groups
+are listed below. A missing id is 0xffffffff. A string option is a pool
+index, a layout result is a LayoutKind ordinal and a clip pair is a
+two-bit mask. Other operations either return a scalar predicate or
+fill the caller's initialized prefix.
+
+| Operations | Rust requests |
+|---|---|
+| 1–3 | native_bar, tabs and deferred |
+| 4–6 | hidden_label, at and carried |
+| 7–10 | ancestor_nodes, bound_overflows, horizontal_ports and needs_conditional_descriptions |
+| 11–15 | enclosing_row, literal_prop, button_box, dialog_block and popover_block |
+| 16–19 | table_part, form_control, button and progress |
+| 20–25 | needs_clips, clip_axes, editor_sizing, section_header, foreground_text and the placeholder binding |
+| 26–28, 36 | conditional_scope, next tag, inspect and the next tag with its literal completion |
+| 29–32 | selected_layout_kind, frame_height, scrolls_right and native_paragraph |
+| 33–35 | with_styles, timed_progress and defaults |
+
+cp_sites_default initializes the empty Site. cp_sites_promote writes the
+membership bitmap. cp_sites_domain folds the theme completions of a
+closed expression. cp_sites_report carries inspection results from one
+word to the next. cp_sites_diagnostic constructs a complete UTF-8
+refusal key. cp_sites_mount requests the declaration and initial style
+only for the applicable tags. The compatibility layer translates its
+InvalidPlan status to CoreFault.
