@@ -10,6 +10,7 @@ def compile_native(w,oracle,rust,run):
     cases=re.findall(r'#\[test\]\s*fn (\w+)\(\)',cycles)
     cycles=cycles.replace('#[test]','').replace('contract::compile(', 'crate::capture(')
     (w/'cycles.rs').write_text(cycles+'\npub fn run(){' + ''.join(c+'();' for c in cases)+'}\n')
+    (w/'ordered.rs').write_bytes((oracle/'adapter/ordered.rs').read_bytes())
     (w/'native.rs').write_bytes((oracle/'native.rs').read_bytes())
     (w/'output.rs').write_bytes((oracle/'adapter/output.rs').read_bytes())
     args=(w/'rust.args').read_text().replace('harvest','native')

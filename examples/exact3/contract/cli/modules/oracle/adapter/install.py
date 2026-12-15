@@ -17,7 +17,7 @@ for name,marker in [('modules.rs',b'#[cfg(test)]\nmod tests {'),('shape_schema.r
     (dst/name).write_bytes((here/name).read_bytes()+f'\n// {digest}\n'.encode()+tests)
     assert (dst/name).read_bytes().endswith(tests)
 (dst/'modules').mkdir(exist_ok=True)
-for f in ['store.rs','output.rs']:
+for f in ['store.rs','output.rs','ordered.rs']:
     shutil.copyfile(here/f,dst/'modules'/f)
 
 # Only the isolated test tree gets this wrapper. Every returned Doc
