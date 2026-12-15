@@ -1,0 +1,56 @@
+from "text.lsrk" import base_validate
+
+fn web_surfaces_alnum(b: u8) -> bool:
+	return (b>=65 and b<=90) or (b>=97 and b<=122) or (b>=48 and b<=57)
+
+fn web_surfaces_put(edit dst: Slice[u8], edit at: u32, text: Slice[u8]) -> bool:
+	facets fuel
+	if text.len>dst.len-at: return false
+	for i in 0..<text.len:
+		dst[at+i]=text[i]
+	at+=text.len
+	return true
+
+fn web_surfaces_fold(s, lower: Slice[u8]) -> bool:
+	facets fuel
+	if lower.len>s.len: return false
+	for i in 0..<lower.len:
+		var b=s[i]
+		if b>=65 and b<=90: b+=32
+		if b!=lower[i]: return false
+	return true
+
+@export_abi
+pub fn web_surfaces_error(code: i64, edit dst: Slice[u8]) -> i64:
+	var at: u32=0
+	if code==-6:
+		if not web_surfaces_put(edit dst:, edit at:, text: b"invalid slot_id"): return -1
+	else if code==-7:
+		if not web_surfaces_put(edit dst:, edit at:, text: b"deferred template must never contain inline <script>"): return -1
+	else if code==-8:
+		if not web_surfaces_put(edit dst:, edit at:, text: b"deferred template must never contain closing </template>"): return -1
+	else: return -3
+	return as_i64(at)
+
+@export_abi
+pub fn web_emit_deferred_slot_template(slot, html: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(slot)!=as_u64(slot.len) or base_validate(html)!=as_u64(html.len): return -2
+	if slot.len==0: return -6
+	for i in 0..<slot.len:
+		let b=slot[i]
+		if not web_surfaces_alnum(b) and b!=45 and b!=95: return -6
+	// A script wins even when a closing template occurs earlier.
+	var close=false
+	for i in 0..<html.len:
+		if html[i]==60:
+			if web_surfaces_fold(s: html.tail(i), lower: b"<script"): return -7
+			if web_surfaces_fold(s: html.tail(i), lower: b"</template"): close=true
+	if close: return -8
+	var at: u32=0
+	if not web_surfaces_put(edit dst:, edit at:, text: b"<template data-exact-swap=\""): return -1
+	if not web_surfaces_put(edit dst:, edit at:, text: slot): return -1
+	if not web_surfaces_put(edit dst:, edit at:, text: b"\">"): return -1
+	if not web_surfaces_put(edit dst:, edit at:, text: html): return -1
+	if not web_surfaces_put(edit dst:, edit at:, text: b"</template>"): return -1
+	return as_i64(at)
