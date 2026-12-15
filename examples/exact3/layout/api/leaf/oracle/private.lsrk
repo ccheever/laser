@@ -89,6 +89,8 @@ fn la_leaf_limit_contract() -> u32:
 	if la_leaf_table_edit(edit meta: meta.as_mut_slice().take_mut(128), edit pool: pool.as_mut_slice().take_mut(1024), edit links: links.as_mut_slice().take_mut(6), edit undo: undo.as_mut_slice().take_mut(3), edit result: d.as_mut_slice().take_mut(3), op: LA_LEAF_SET, index: 0, generation: 1, keep: 2)!=LA_PAGE_LIMIT: return 50
 	links[1]=0
 	if la_leaf_table_edit(edit meta: meta.as_mut_slice().take_mut(128), edit pool: pool.as_mut_slice().take_mut(1024), edit links: links.as_mut_slice().take_mut(6), edit undo: undo.as_mut_slice().take_mut(3), edit result: d.as_mut_slice().take_mut(3), op: LA_LEAF_SET, index: 0, generation: 1, keep: 2)!=0: return 51
+	if d[2]!=LA_PAGE_SOME: return 93
+	if la_simple_tree_measured_leaf(meta: meta.as_slice(), pool: pool.as_slice(), links: links.as_slice(), index: 0, generation: 1)!=LA_PAGE_SOME: return 94
 	if la_leaf_table_edit(edit meta: meta.as_mut_slice().take_mut(128), edit pool: pool.as_mut_slice().take_mut(1024), edit links: links.as_mut_slice().take_mut(6), edit undo: undo.as_mut_slice().take_mut(3), edit result: d.as_mut_slice().take_mut(3), op: LA_LEAF_AWAIT, index: 0, generation: 1, keep: 2)!=0: return 52
 	if d[0]!=LA_PAGE_SOME or d[2]!=LA_LEAF_AWAITING or links[0]!=1: return 53
 	if la_leaf_table_edit(edit meta: meta.as_mut_slice().take_mut(128), edit pool: pool.as_mut_slice().take_mut(1024), edit links: links.as_mut_slice().take_mut(6), edit undo: undo.as_mut_slice().take_mut(3), edit result: d.as_mut_slice().take_mut(3), op: LA_LEAF_SAVE, index: 0, generation: 1, keep: 2)!=0: return 54
