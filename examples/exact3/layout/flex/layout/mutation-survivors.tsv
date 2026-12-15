@@ -1,2 +1,4 @@
 file	line	was	became	equivalence
 layout/lines.lsrk	106	>	>=	Only zero free space differs. Normal and Stretch map to FX_START so fx_before returns zero. Both prefixes of zero are zero too. Neither line height nor position changes.
+layout/dispatch.lsrk	47	<	<=	Only priority zero would distinguish the tests. Collection appends zero priorities to the source queue. The ordered heap is populated only by nonzero priorities and a nonempty heap is required here.
+layout/position.lsrk	12	align==LA_ALIGN_ITEMS_LAST_BASELINE	false	A last baseline on the cross axis falls back to End. fx_cross_packing maps tags 8 and 3 to the same rule for both reversal values. Thus removing the explicit normalization cannot change a static side.

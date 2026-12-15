@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-layout/flex/src/layout.rs,1451,src,partial,3,start.lsrk lines.lsrk place.lsrk finish.lsrk,K owns initial sizing and scratch policy plus line formation cross collection packing placement and fragment contents. Rust owns phase dispatch and collection storage.
-layout/flex/src/layout/cold.rs,613,src,untouched,0,,layout group. Rust owns the file.
+layout/flex/src/layout.rs,1451,src,partial,3,start.lsrk lines.lsrk place.lsrk finish.lsrk choice.lsrk advance.lsrk dispatch.lsrk route.lsrk order.lsrk,K selects charged phases and owns sizing through publication. Rust provides frame backing and API effects. Final driver audit in progress.
+layout/flex/src/layout/cold.rs,613,src,partial,3,cold.lsrk inline.lsrk position.lsrk positioned.lsrk choice.lsrk dispatch.lsrk order.lsrk,K selects checks and questions plus positioning and forwarding. Rust provides the pending list storage. Final driver audit in progress.
 layout/flex/src/resume.rs,222,src,complete,3,resume.lsrk,K owns eligibility and every check place finish and restart decision. API supplies retained observations and enacts K list edits.
 layout/flex/tests/support/captures.rs,124,test,replayed,3,start.lsrk lines.lsrk place.lsrk finish.lsrk,All 177 selected roots run with K. Native vectors deduplicate identical calls. Linked Rust compares every rectangle.

@@ -1,3 +1,28 @@
+fn fx_order_case(d,e: Slice[u32]) -> bool:
+	facets fuel
+	if d.len!=e.len or d.len>4096 or d.len%4!=0: return false
+	var data: FixedArray[u32, 4097]=fixed_new()
+	var n: u32=1
+	if fx_heap_growth(0x1ffffffe)!=0xfffffff1: return false
+	if fx_heap_growth(0x1fffffff)!=0xffffffff: return false
+	if fx_heap_growth(0x20000000)!=0xffffffff: return false
+	let count=d.len/4
+	for i in 0..<count:
+		let entry=d.tail(i*4)
+		let need=fx_layout_order(op: 62, d: entry, edit q: data.as_mut_slice().take_mut(n))
+		if need!=0:
+			if need<=n or need>4097: return false
+			n=need
+			if fx_layout_order(op: 62, d: entry, edit q: data.as_mut_slice().take_mut(n))!=0: return false
+		if data[0]!=i+1: return false
+	var dummy: FixedArray[u32, 4]=fixed_new()
+	for i in 0..<count:
+		if fx_layout_order(op: 63, d: dummy.as_slice(), edit q: data.as_mut_slice().take_mut(n))!=0: return false
+		if data[0]!=count-i-1: return false
+		for j in 0..<4:
+			if data[1+4*data[0]+j]!=e[i*4+j]: return false
+	return fx_layout_order(op: 63, d: dummy.as_slice(), edit q: data.as_mut_slice().take_mut(n))==0xffffffff
+
 fn fx_layout_case(op: u32, d,e: Slice[u32]) -> bool:
 	facets fuel
 	if op<=6:
@@ -29,6 +54,70 @@ fn fx_layout_case(op: u32, d,e: Slice[u32]) -> bool:
 		let _=fx_layout_finish(d:, edit q: done.as_mut_slice())
 		for j in 0..<29:
 			if done[j]!=e[j]: return false
+		return true
+	return fx_layout_phases(op:, d:, e:)
+
+fn fx_layout_phases(op: u32, d,e: Slice[u32]) -> bool:
+	facets fuel
+	if op>=24 and op<=26:
+		var reply: FixedArray[u32, 7]=fixed_new()
+		var input: FixedArray[u32, 174]=fixed_new()
+		for j in 0..<174: input[j]=d[j]
+		for j in 166..<169: input[j]=2
+		for attempt in 0..<4:
+			let _=fx_layout_choice(op:, d: input.as_slice(), edit q: reply.as_mut_slice())
+			if reply[0]<100: break
+			if reply[0]>102: return false
+			let index=reply[0]+66
+			if input[index]!=2 or d[index]==2: return false
+			input[index]=d[index]
+		for j in 166..<169:
+			if input[j]!=d[j]: return false
+		for j in 0..<7:
+			if reply[j]!=e[j]: return false
+		return true
+	if op>=27 and op<=32:
+		var reply: FixedArray[u32, 10]=fixed_new()
+		let _=fx_layout_advance(op:, d:, edit q: reply.as_mut_slice())
+		for j in 0..<10:
+			if reply[j]!=e[j]: return false
+		return true
+	if op>=33 and op<=41:
+		var reply: FixedArray[u32, 10]=fixed_new()
+		let _=fx_layout_dispatch(op:, d:, edit q: reply.as_mut_slice())
+		for j in 0..<10:
+			if reply[j]!=e[j]: return false
+		return true
+	if op>=42 and op<=44:
+		var reply: FixedArray[u32, 6]=fixed_new()
+		let _=fx_layout_inline(op:, d:, edit q: reply.as_mut_slice())
+		for j in 0..<6:
+			if reply[j]!=e[j]: return false
+		return true
+	if op>=45 and op<=54:
+		var reply: FixedArray[u32, 8]=fixed_new()
+		let _=fx_layout_cold(op:, d:, edit q: reply.as_mut_slice())
+		for j in 0..<8:
+			if reply[j]!=e[j]: return false
+		return true
+	if op>=55 and op<=59:
+		var reply: FixedArray[u32, 11]=fixed_new()
+		let _=fx_layout_position(op:, d:, edit q: reply.as_mut_slice())
+		for j in 0..<11:
+			if reply[j]!=e[j]: return false
+		return true
+	if op>=60 and op<=61:
+		var reply: FixedArray[u32, 24]=fixed_new()
+		let _=fx_layout_positioned(op:, d:, edit q: reply.as_mut_slice())
+		for j in 0..<24:
+			if reply[j]!=e[j]: return false
+		return true
+	if op==62: return fx_order_case(d:, e:)
+	if op>=64 and op<=66:
+		var reply: FixedArray[u32, 6]=fixed_new()
+		let _=fx_layout_route(op:, d:, edit q: reply.as_mut_slice())
+		for j in 0..<6:
+			if reply[j]!=e[j]: return false
 		return true
 	return false
 

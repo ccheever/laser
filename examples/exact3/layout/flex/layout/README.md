@@ -1,9 +1,11 @@
 # Flex layout and saved columns
 
-This group starts with src/resume.rs. The hot and cold paths are still
-in progress. Run `./check.sh` for differential and linked checks,
+This group covers saved columns and both parts of the layout driver.
+Run `./check.sh` for differential and linked checks,
 `./check.sh mutate` for the extra fault sample and `./check.sh bench`
-for the saved column comparison.
+for saved columns, wrapping, position and browser comparisons.
+The optional FX_CONTROL_JOBS setting runs one to four fault checks
+concurrently in separate temporary directories. The default is one.
 
 | Rust | K |
 |---|---|
@@ -97,3 +99,61 @@ four flex directions with wrapping and retained API fragments.
 and linked configurations. The matched control uses the previous
 K groups and K saved columns with the original line driver. The
 duplicate shipping arm estimates noise. All times include startup.
+
+## Stepping a layout
+
+| Rust | K |
+|---|---|
+| measure_base, ask_cross, ask_place | fx_layout_choice 24–26 |
+| end of base sizing, line setup, cross and placement progress, finish eligibility, begin_cross | fx_layout_advance 27–32 |
+| credit, discovery, admission, reservation, empty boxes, single flexible child, fit retries and returned base size | fx_layout_dispatch 33–41 |
+| inline size question, answer and gap | fx_layout_inline 42–44 |
+| text and resume checks, minimum and fit answers, descendant and saved column progress | fx_layout_cold 45–54 |
+| position, forward_descendant and resolve_positioned | fx_layout_position 55–59 |
+| PositionedBox initialization, questions and offsets | fx_layout_positioned 60–61 |
+| pop_next_ordered_item and insertion | fx_layout_order 62–63 and fx_layout_dispatch 36 |
+| SmallLines, step and BaseFitAnswer selection | fx_layout_route 64–66 |
+
+The caller retains the ABI buffers between steps. K selects an
+action from the active phase and decides which action must pay for
+work. The linked adapter calls that action and applies its result to
+the backing fields. The cold loop and saved column walk each charge
+before taking a step. The two resolution owners already expose a
+single-step API. A failure or an exhausted budget ends the call.
+The question tag determines whether the caller needs an intrinsic
+answer, a measured child or a final fragment. Unknown optional
+observations use a separate value. The replay starts the choice
+operations with empty observations and checks that K asks for every
+observed value and no others.
+
+The first line occupies a single slot. K chooses that slot or an
+index in the overflow array. A stable heap holds nonzero orders.
+Each heap row has a signed order, unsigned discovery index and both
+words of the key. K reports the required backing capacity before an
+insertion. Rust provides the requested allocation, keeping the live
+prefix, and retries. The removed row moves beyond the live prefix
+so the adapter can deliver the original key. K compares the heap
+root with the ordinary source queue at each removal.
+
+Positioning uses the API's static offer, static offset, forwarding,
+length and scroll functions. The local PositionedBox implementation
+covers the part of the block dependency reached from flex. It owns
+the measured offer, physical insets and margins, fixed sizes and
+the transition from Start to Shrink or Place. The adapter supplies
+the layout tree and arena observations and forwards the questions.
+The block observer exposes raw fields in a separate scratch copy.
+The linked flex path does not call the block positioning algorithm.
+
+At the driver checkpoint the group contains 1,465 lines of Rust
+adapter files and templates, 2,269 of Rust observation and timing
+code and 1,801 of Python orchestration and K replay. These are
+scaffolding. The Python total includes the scripts that insert
+binding calls in scratch copies. The observer includes the raw
+views. Generated bindings, shared tools and the port are excluded.
+
+The phase timing driver uses a 48-child wrapping container. Twelve
+children are absolutely positioned. The others have mixed signed
+priorities. The caller offers nine steps at a time, supplies identical
+child completions to each arm and checks a hash of question keys,
+offsets and budget charges. The browser and line drivers use the same
+four comparison arms and rotate order after each pair.

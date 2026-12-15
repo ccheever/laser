@@ -28,10 +28,11 @@ def build(arm):
     crate=work/"layout/flex"
     src=crate/"src"
     with (src/"layout.rs").open("a") as f:
-        f.write("\n"+(BASE/"line_bench.rs").read_text())
+        f.write("\n"+(BASE/"line_bench.rs").read_text()+"\n"+(BASE/"phase_bench.rs").read_text())
     with (src/"lib.rs").open("a") as f:
-        f.write("\npub use layout::bench_lines;\n")
+        f.write("\npub use layout::{bench_lines,bench_phases};\n")
     (crate/"examples/line_driver.rs").write_text("fn main(){exact_layout_flex::bench_lines()}\n")
+    (crate/"examples/phase_driver.rs").write_text("fn main(){exact_layout_flex::bench_phases()}\n")
     # Copy the exact browser case body into a timing binary. Leave
     # both the input files and the original test untouched.
     captures=(crate/"tests/support/captures.rs").read_text()
@@ -42,11 +43,11 @@ use support::*;""").replace("#[test]","").replace('../fixtures/', '../tests/fixt
     captures+="\nfn main(){for _ in 0..12{captured_wrap_and_margin_rectangles();}}\n"
     (crate/"examples/browser_driver.rs").write_text(captures)
     log=run("cargo","build","--offline","--locked","--release","--jobs","1","-p","exact-layout-flex",
-            "--example","line_driver","--example","browser_driver","--message-format=json",
+            "--example","line_driver","--example","phase_driver","--example","browser_driver","--message-format=json",
             cwd=work,env=env,log=name+"-build.log")
     files=[json.loads(x) for x in log.stdout.splitlines() if x.startswith("{")]
     exe={r["target"]["name"]:r["executable"] for r in files if r.get("executable")}
-    assert set(exe)=={"line_driver","browser_driver"}
+    assert set(exe)=={"line_driver","phase_driver","browser_driver"}
     return exe
 
 def drivers():
@@ -55,10 +56,10 @@ def drivers():
     linked=build("linked")
     images=(stock,stock,matched,linked)
     records=[]
-    for name in ("line_driver","browser_driver"):
+    for name in ("line_driver","phase_driver","browser_driver"):
         paths=[p[name] for p in images]
         print(name,"bytes",*[Path(p).stat().st_size for p in paths])
-        if name=="line_driver":
+        if name!="browser_driver":
             results=[run(p,"check").stdout.strip().split() for p in paths]
             print(name,"checksum, layout and line bytes",results)
             assert len({r[0] for r in results})==1

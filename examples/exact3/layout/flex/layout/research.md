@@ -34,3 +34,23 @@ preserve sharing of untouched list chunks.
 la_graph_pair. Joining the existing graph lifetime source resolved both
 the name error and a downstream Lean error. No record changes were
 needed. The lane excludes independent reviewers.
+
+## Driver checkpoint
+
+[observed] The stable heap, line slot selection and action boundaries
+are described in [the group interface](README.md). The
+[crate study](../research.md) records the exact local block dependency.
+The first guard on a single flexible child survived with missing
+definiteness and wrapping. Boundary fixtures now drive a one-child
+container from Base with independently controlled definiteness,
+ratio axis, wrapping, grow, shrink and scratch capacity. A direct
+minimum answer does not by itself exercise whether a fitted answer
+was requested. A separate preferred height plus ratio produces that
+request on the original path.
+
+[hypothesis] The largest avoidable cost is the repeated projection
+of identical styles for successive actions on one child. Keep a
+single immutable style projection per revision and reference the
+basis and generation from the request. Revalidate after a suspension.
+Changing the charge granularity or caching answers across changed
+epochs would invalidate the comparison.

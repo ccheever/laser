@@ -656,3 +656,39 @@ second run. Both workloads still regress against shipping Rust.
 |---|---|---|---|---|---|
 | Lines | 5.786 / 11.431 / 11.944 | 2.071 [1.675, 2.429] | 1.032 [0.950, 1.079] | 0.920 [0.825, 1.225] | 2965504 / 3014656 / 3031040 |
 | Browser | 16.552 / 19.945 / 22.439 | 1.300 [1.151, 1.530] | 1.148 [1.014, 1.206] | 0.965 [0.882, 1.290] | 3751936 / 3817472 / 3899392 |
+
+### Flex scheduling, order and positioned children
+
+The phase machine now covers text scanning, line and cross sizing,
+fitted minima, stretch, descendants, positioned children and resume
+fallback. The ABI uses borrowed words for the active fields and a
+small result for each edit. Buffer allocation and the storage of
+Rust-facing API handles remain visible adapter costs. K chooses the
+next operation and the edits, including the requested capacities.
+Each hot action asks for one unit of credit. Cold and resume walks
+pay in their own loops. A refused or suspended action leaves the
+unpublished frame with its owner. Returning a fragment transfers the
+lists. Cancellation retires any unconsumed final holds.
+
+The block position group was open at the dependency snapshot. The
+local stand-in is layout/positioned.lsrk. Its scope is
+PositionedBox::new_with_clearance, inline_offer, offset, step and
+the two alignment helpers. Replace it when block publishes that
+service. It uses the real API length, writing, scroll and static
+space services. The debug seed for resolving a position in the
+exporter is private to block and is never requested by flex.
+
+A binary heap replaces the ordered map on the nonzero-order path.
+Collection finishes before draining. The discovery index therefore
+gives a unique tie breaker. The zero-order queue can still serve
+the common case without a heap allocation. Ascending, descending,
+equal, extreme and repeated priorities are compared with BTreeMap.
+The maximum standalone fixture has 1,023 children.
+
+The layout replays exposed two different aliasing risks. The same
+vector may answer more than one question when optional fields are
+ignored. The choice replay now validates the sequence of requests
+by filling only requested slots. The observer also needs access to
+a private block type. Its scratch copy must be distinct from the
+unmodified input. The mirror now isolates that crate for the
+observer and checks the destination before appending projections.

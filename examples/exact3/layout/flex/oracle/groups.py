@@ -103,19 +103,35 @@ if __name__=="__main__":
 
 def negative_controls(name,buf,seeds):
     """Compile each fault successfully, then require an actual refusal."""
-    from review import wasm
-    code=test_source(name)
-    n=sum(1 for _ in parse(buf))
-    refused=[]
-    for old,new in seeds:
-        assert code.count(old)==1,old
-        (OUT/"probe.lsrk").write_text(code.replace(old,new))
-        run(LASER,"build","probe.lsrk","--target=wasm32","--release","--lean",
-            "--wasm-export","laser_fx_replay_"+name,"--wasm-ld-arg","--export=__heap_base","-o","probe.wasm")
-        p=run("node",HERE/"oracle/wasm.mjs",f"{name}={n}",success=False)
-        assert p.returncode and "AssertionError" in p.stdout and (name+" mismatch" in p.stdout or name+" trap" in p.stdout),(old,p.stdout[:250])
-        refused.append(old)
-    return refused
+    import os
+    from concurrent.futures import ThreadPoolExecutor
+    from tempfile import TemporaryDirectory
+
+    code = test_source(name)
+    n = sum(1 for _ in parse(buf))
+
+    def reject(seed):
+        old, new = seed
+        assert code.count(old) == 1, old
+        # A fault must compile and fail against the exact positive
+        # input. Separate outputs keep simultaneous builds independent.
+        with TemporaryDirectory(dir=OUT, prefix=name+"-fault-") as folder:
+            work = Path(folder)
+            (work/(name+".bin")).symlink_to(OUT/(name+".bin"))
+            (work/"probe.lsrk").write_text(code.replace(old,new))
+            run(LASER,"build","probe.lsrk","--target=wasm32","--release","--lean",
+                "--wasm-export","laser_fx_replay_"+name,"--wasm-ld-arg","--export=__heap_base",
+                "-o","probe.wasm",cwd=work)
+            p = run("node",HERE/"oracle/wasm.mjs",f"{name}={n}",success=False,cwd=work)
+            assert p.returncode and "AssertionError" in p.stdout and (
+                name+" mismatch" in p.stdout or name+" trap" in p.stdout
+            ), (old,p.stdout[:250])
+        return old
+
+    jobs = int(os.environ.get("FX_CONTROL_JOBS", "1"))
+    assert 1 <= jobs <= 4
+    with ThreadPoolExecutor(max_workers=jobs) as pool:
+        return list(pool.map(reject, seeds))
 
 
 def gate(name,library,observe,supplemental,integrate,seeds):
