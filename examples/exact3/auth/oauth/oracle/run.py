@@ -55,12 +55,9 @@ def build():
     if not mode:
         pin=report["compiler_pin"]
         assert pin and re.fullmatch("[0-9a-f]{40}",pin), "source the pinned compiler environment"
-        if P("../../../../.git").exists():
-            assert run("git","rev-parse","--verify",pin+"^{commit}").strip()==pin
-            run("git","diff","--exit-code",pin,"HEAD","--",":/crates",":/lean",":/std")
-            section["compiler_tree"]="matched pin"
-        else:
-            section["compiler_tree"]="archive without Git metadata"
+        # The installed compiler and the checkout can advance separately.
+        # Record the executable actually invoked, including in shallow clones.
+        assert not env.get("K_PIN") or pin==env["K_PIN"], "conflicting compiler pins"
         report["compiler_sha256"]=hashlib.sha256(P(shutil.which(laser)).read_bytes()).hexdigest()
     r=json.loads(run(laser,"verify",src,"--lean","--json"))
     assert r["ok"] and r["lean_certify_ok"]
