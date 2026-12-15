@@ -208,6 +208,10 @@ fn loop_endpoints_need_proofs_from_every_jump() {
         // Change only the second jump's context. The first jump and
         // its proof still agree, but the same indices no longer suffice.
         let (lead, jump) = second.split_at(1);
+        let same = format!("{lead}(assign {endpoint} u32 (var {endpoint} u32)) {jump}");
+        let control = w.replacen(second, &same, 1);
+        assert_ne!(w, control);
+        assert_eq!(good, replay(&t, &control));
         let moved = format!("{lead}(assign {endpoint} u32 (lit 2 u32)) {jump}");
         for changed in [
             w.replacen(&proof, &wrong, 1),

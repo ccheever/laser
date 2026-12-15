@@ -1355,3 +1355,138 @@ a single isolated retry. Fable asked for byte comparisons,
 explicit precedence and per-function approval sets.
 Neon pointed out that unrelated mismatches remain open.
 Astra requested guard lifetimes and full rollback checks.
+
+## Compiler identity during the port
+
+[observed] [Request 50](https://github.com/ccheever/laser/blob/0b618a2e6e/examples/exact3/feedback/COMPILER-REQUESTS.md#50-identify-the-compiler-used-for-an-audit)
+fails with an unknown command on 9e7fb24d2. In
+crates/laser-cli/src/build_cmd.rs, git_rev_short runs Git
+from the caller's working directory. With separate port
+and compiler checkouts, generated files can credit an
+unrelated revision. LLP 0015.002 already supplies a
+compile-time compiler source fingerprint.
+
+[inferred] Report the package version, build checkout HEAD
+when available, and that source fingerprint on a single
+line. Keep the existing short Git field on generated
+banners, drawn from the same build. In an archive, report
+unknown. Distinguish local source edits via the existing
+fingerprint. Neither identifier covers the complete binary,
+toolchain or external Lean checker. Keep recording those
+separately in release comparisons.
+
+## Loop results
+
+[observed] Compared 2fc6d632e to 9e7fb24d2 with the
+original Lean executable throughout. The guard alone
+recovered full-queue and bounded state. General reordering
+passed all five small cases but failed the restored reader.
+A prefix applied to every endpoint also broke previously
+passing paint code. Only the selective retry met both gates.
+The following measurements use the same K input in each
+pair. A passing cutpoint check still leaves unproved
+operations checked at runtime.
+
+| Input | Before | After | Extra witness bytes |
+|---|---:|---:|---:|
+| Queue | 2/34 | 33/34 | 32 |
+| Key cache | 8/25 | 8/25 | 0 |
+| Nested search | 0/3 | 1/3 | 1192 |
+| Prefix | 4/7 | 4/7 | 0 |
+| Scan | 0/3 | 2/3 | 289 |
+| State as ported | 844/907 | 844/907 | 0 |
+| State with seven steps rolled up | 772/890 | 828/890 | 35 |
+| Paint as ported | 2274/2863 | 2274/2863 | 33 |
+| Paint with lookup inlined | 2134/2861 | 2270/2861 | 4799 |
+
+[observed] All nine passed. Comparing function masks found
+226 newly approved sites and no loss. The unmodified paint
+test at index 134 also needed the fresh guard, with no mask
+change. All 23 other assemblies from the previous calls
+trial kept identical witnesses, 17,759,022 bytes, the same
+verdicts and 14,542/20,327 approvals. This preserves the
+previously documented failures too. These are overlapping
+programs and comparisons, not counts of unique operations.
+
+[observed] The restored state test keeps 39 bounds checks,
+17 overflow checks and six slice takes across its package.
+Scan still checks addition. The small paint search retains
+multiplication and tail checks. Generated C for scan reads
+the byte after the loop guard, increments directly and
+calls laser_u32_add_checked on accumulation. The unused
+product in the small paint example is poor speed evidence.
+
+[observed] Used the state and paint suites from the above
+port revision, including their archived Rust vectors
+(67 selected state cases and 670 paint rows). On original
+and restored sources, 81 state and 76 paint tests passed
+per version in native optimized, native instrumented,
+Pilot and separate release Wasm calls. I did not replace
+the shipping engine. For the two small reductions, a
+separate Rust driver checked 13,654 scan inputs and 4,320
+paint inputs against the release ABI. This includes empty
+ranges, offsets past the end, skipped and invalid tails,
+and scan lengths 65535, 65536 and 65537. Rust used
+checked_add and overflow checks. The large additions
+trapped where the reference reported overflow.
+
+### Verification cost
+
+[observed] Seven alternating before/after pairs per group
+on the shared host. CPU is the summed verifier process tree
+time from wait4. Lean replay is a separate run on the saved
+witnesses. Peak memory is the largest process RSS in the
+group. The table gives medians in ms and KiB. Ratios are
+paired new/old CPU medians and observed ranges.
+
+| Group | Verify CPU | CPU ratio | Lean CPU | Peak RSS |
+|---|---:|---:|---:|---:|
+| Five reductions | 118.8 → 118.2 | 0.996 (0.935–1.039) | 29.5 → 29.9 | 7824 → 7744 |
+| Restored ports | 2304.1 → 2326.8 | 1.012 (0.954–1.026) | 139.0 → 140.8 | 82288 → 82416 |
+| Original ports | 2235.8 → 2250.9 | 1.018 (0.968–1.038) | 145.9 → 145.2 | 82384 → 82384 |
+
+[observed] For the same groups, median CLI elapsed time
+less its reported Lean phase was 179 → 124, 3094 → 3582
+and 2643 → 2674 ms. These include front-end work.
+Restored end-to-end wall ratios ranged from 0.66 to 1.78.
+The extra pass has a cost. There is insufficient evidence
+for a compilation speed claim.
+
+[observed] Runtime measured separately on 12,000 calls per
+process, 4096 bytes, first low byte at 2825, positions
+cycling through 0 to 66. Eleven alternating Rust/K/Rust
+and K/Rust/K triples, same checksum, release Lean build and
+optimized Rust with overflow checks on. Median K/Rust
+CPU was 0.938 (0.858–1.072), wall 0.934 (0.597–1.348)
+and RSS 2464 KiB for both. This isolates a synthetic scan.
+No shipping Rust timing or integrated parity follows.
+
+### Review of replay
+
+[observed] [Astra](reviews/0043-loopcode261.astra.md) and
+[Neon](reviews/0043-loopcode261.neon.md) prompted the lazy
+rebuild, length forms and a guard against new function
+notes. In the [second review](reviews/0043-loopcode262.astra.md)
+Astra asked to keep the write set constant while changing
+just the second jump. Added that control. The three
+previous tests in outcomes/replay.rs were missing from
+the integration test root. All six now run.
+
+[observed] [Neon](reviews/0043-loopcode262.neon.md)
+questioned the temporary diagnostic table. In witness.rs
+the shared fields written before selection are contract
+index ranges, identical for both attempts, and projection
+counters. A counted loop excludes projection. Only the
+selected builder contributes site records, function notes
+and result hints. Checker.lean checkFnMask clears all
+approvals and ensures on a failed cut. There is no
+approved first-pass set to lose in the targeted function.
+
+[inferred] Keep these producer changes and the old checker.
+The octagon's false-guard proposal is still limited to
+candidate generation. Exit facts must pass normal and
+break proofs independently. Separate evolving the abstract
+domain from this repair. Start expressions and arithmetic
+endpoints have different rules from variable endpoints.
+One retry can still fail. Do not assume a stronger fact
+or change runtime behavior to make verification pass.
