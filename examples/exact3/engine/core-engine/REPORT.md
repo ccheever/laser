@@ -685,3 +685,19 @@ The stacking bridge matched 234 committed observations, including
 112 real input reads. It also checked 1,536 request decisions against
 the schema. All 75 tests passed on three arms and Wasm. All three
 new targeted mutations failed. See oracle/stack-loans-comparison.json.
+
+## Full check with staged references
+
+The 5a4b97627 run on 9d7587d8 completed the state and fields checks
+with 321 and 260 K tests respectively on each arm and Wasm. Each
+group exited 1 on the known stock E0063. The windows group failed
+before testing because the lead runner had omitted base/snapshot
+from its temporary tree. A new copy with the corrected reference
+layout reached the windows mutation checks. I interrupted the older
+run at the lock between groups (exit 254) once the new full run at
+a1c13045c built both targets with 9,146 approvals and 7,973 residuals.
+The full run continues.
+
+Engine evidence at 8578b610c records 39 passes on each native arm and
+Wasm with 164 refused changes, 1,600 data usage traces and 110,592
+dispatches. This precedes the refresh of the shared schema.

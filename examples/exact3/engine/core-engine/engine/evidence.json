@@ -13,12 +13,12 @@
           "laser build lifecycle.lsrk --lean --target=wasm32 --release -o lifecycle.wasm"
         ],
         "native64": {
-          "approved": 252,
-          "residual": 196
+          "approved": 257,
+          "residual": 200
         },
         "wasm32": {
-          "approved": 252,
-          "residual": 196
+          "approved": 257,
+          "residual": 200
         }
       }
     },
@@ -29,6 +29,8 @@
           "repeat for each source mutation",
           "laser build lifecycle_test.lsrk --lean --target=wasm32 --release -o lifecycle_test.wasm",
           "node oracle/wasm_test.js lifecycle_test.wasm",
+          "rustc engine/oracle/usage.rs with stock predicates then K",
+          "rustc engine/oracle/dispatch.rs with stock run then K in eight configurations",
           "rustc engine/oracle/query.rs with stock sync then K in four products",
           "rustc engine/oracle/selection.rs with stock product and projection then adapter",
           "rustc engine/oracle/resources.rs with stock open methods and resource predicate then adapter",
@@ -40,7 +42,7 @@
           "cargo test --offline --locked -p exact-core-engine --lib --no-run --message-format=json --target-dir $CARGO_TARGET_DIR/core-engine/stock",
           "rustc --edition=2021 engine/oracle/capture.rs against the reported artifacts"
         ],
-        "tests": 36,
+        "tests": 39,
         "arms": [
           "Native -O3",
           "forced ASan/UBSan",
@@ -57,6 +59,20 @@
           "suspended arm",
           "suspended reply",
           "hold completions",
+          "no data links",
+          "viewport query",
+          "fetch short circuit",
+          "package prefix",
+          "short package",
+          "send key",
+          "viewport key",
+          "shown kind",
+          "shown visibility",
+          "secure lookup",
+          "development aim",
+          "blocked visit",
+          "unlinked visit",
+          "missing visit",
           "absent target",
           "source table",
           "site result",
@@ -198,7 +214,10 @@
           "scheduled",
           "commit refusal"
         ],
-        "wasm_tests": 36,
+        "wasm_tests": 39,
+        "public_observations": 551,
+        "usage_traces": 1600,
+        "dispatches": 110592,
         "queries": 2560,
         "lifecycle_requests": 32,
         "selection_traces": 13,
