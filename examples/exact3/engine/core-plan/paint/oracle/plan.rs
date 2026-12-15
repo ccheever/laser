@@ -9,6 +9,9 @@ use exact_plan::{builder::PlanBuilder, BindingKind, BindingsRow, Plan, Value};
 
 fn parse(_: &Plan, _: &BindingsRow, v: &Value) -> Option<D> {
     match v.as_str()? {
+        "palette" => Some(D::Palette(
+            vec![[0xff0000ff, 0x80ff0000, u32::MAX]; 4].into(),
+        )),
         "red" => Some(D::Paint(PaintOp::background([0xff0000ff; 2]))),
         "unset" | "UNSET" | "" => Some(D::Clear),
         "1em" => Some(D::Set(V::Length(1024))),
@@ -38,9 +41,41 @@ const LINKS: Links = Links {
     native: None,
 };
 pub fn emit() {
+    for forest in [false, true] {
+        let mut builder = PlanBuilder::new(0, 0);
+        let expr = builder.constant(&Value::str("red"));
+        let row = BindingsRow {
+            kind: BindingKind::Style,
+            id: StyleId::BackgroundColor as u16,
+            expr,
+            written: false,
+        };
+        let arm = if forest {
+            let subject = builder.constant(&Value::Bool(true));
+            let key = builder.constant(&Value::Number(0.));
+            Some(
+                builder
+                    .region(exact_plan::RegionKind::Each, None, None, 0, subject, key, 1)
+                    .1[0],
+            )
+        } else {
+            None
+        };
+        builder.node(0, None, arm, 0, &[row], &[], None);
+        for id in [0, 1] {
+            let keys = [exact_plan::BindingsId(id)].into_iter().collect();
+            println!(
+                "forest\t{}\t{id}\t{}",
+                forest as u32,
+                baked::mounts_any(builder.plan(), &keys)
+            );
+        }
+    }
     for words in [
         vec![],
         vec!["red"],
+        vec!["palette"],
+        vec!["palette", "unset"],
         vec!["red", "unset"],
         vec!["unset", "red"],
         vec!["red", "other"],
@@ -61,6 +96,7 @@ pub fn emit() {
         let inputs = words
             .iter()
             .map(|w| match *w {
+                "palette" => "3",
                 "red" => "0",
                 "unset" => "1",
                 _ => "2",
