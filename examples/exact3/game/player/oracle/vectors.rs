@@ -1,6 +1,6 @@
 use exact_game_audio_player::*;
 fn main(){
-    extra();clocks();callback();
+    extra();clocks();callback();text_digest();
     let mut seed=33u32;
     for rate in [0,1,999,1000,1999,2000,8000,24000,44100,48000,192000,u32::MAX]
         .into_iter().chain((0..16).map(|_|{seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);seed})) {
@@ -81,5 +81,15 @@ fn callback(){
     for g in [0,1,2,u32::MAX] {
         let accepted=sender.try_push_for_generation(g,1,&[1]).is_ok();
         println!("ply_generation(current: {}, expected: {g})=={accepted}",node.generation());
+    }
+}
+
+fn text_digest(){
+    use exact_game_core::data::Hasher;
+    for raw in [&b""[..],b"player","音🎵".as_bytes(),b"\xe0\x80\x80",b"\xf0\x9f"] {
+        let mut h=Hasher::new();
+        if let Ok(s)=std::str::from_utf8(raw){h.str(s);}
+        let data=raw.iter().map(|v|format!("\\x{v:02x}")).collect::<String>();
+        println!("gd_finish(v: gd_hash_str(v: gd_hasher(), data: b\"{data}\", rounds: 1), rounds: 1, final_rounds: 3)=={}",h.finish());
     }
 }

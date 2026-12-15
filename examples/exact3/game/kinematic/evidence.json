@@ -45,7 +45,7 @@
       "exit": 0
     },
     {
-      "command": "$LASER build $S/suite.lsrk --release --lean --target=wasm32 -o $S/suite.wasm",
+      "command": "$LASER build $S/suite.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $S/suite.wasm",
       "exit": 0
     },
     {
@@ -109,6 +109,13 @@
       "exit": 0
     }
   ],
+  "audit": {
+    "declarations": 300,
+    "unresolved": [],
+    "duplicates": [],
+    "largest_fixed_locals_bytes": 20,
+    "wasm_stack_bytes": 1048576
+  },
   "source_sha256": "d4ec178de5dd8229c3752ead3bef0cf296ec0067760efcbfb8fe72249e2d916e",
   "native64": {
     "lean_approved_sites": 609,
@@ -124,6 +131,13 @@
   },
   "reference_passed": 116,
   "vectors": 52,
+  "replay_audit": {
+    "declarations": 359,
+    "unresolved": [],
+    "duplicates": [],
+    "largest_fixed_locals_bytes": 96,
+    "wasm_stack_bytes": 1048576
+  },
   "arms": [
     "native-o3",
     "native-asan-ubsan",

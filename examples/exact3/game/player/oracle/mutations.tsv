@@ -10,3 +10,4 @@ lead+8	lead+7
 current==expected	current!=expected
 rate!=active	rate==active
 if remaining>512	if remaining>514
+if not gd_utf8(data): return v	if true: return v

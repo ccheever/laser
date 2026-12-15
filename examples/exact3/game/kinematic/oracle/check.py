@@ -1,6 +1,7 @@
 """Build both targets from a fixed module order, then compare with the pinned Rust package."""
 import shutil,json,os,platform,subprocess,sys,shlex,hashlib,re
 from pathlib import Path
+from audit_k import audit
 here=Path.cwd()
 name="physics-kinematic"
 game=Path(os.getenv('RUST_TREE','.'),'game')
@@ -35,6 +36,7 @@ def rust(source,link=False):
     if link: cmd.extend(['-Clink-arg='+str(s/'port.o')])
     run(*cmd,cwd=game)
 body='\n'.join(Path(p).read_text() for p in Path('modules').read_text().split())
+e['audit']=audit(body)
 e['source_sha256']=hashlib.sha256(body.encode()).hexdigest()
 src=s/'port.lsrk'
 src.write_text(body)
@@ -46,7 +48,7 @@ for target in ['native64','wasm32']:
 run(laser,'build',src,'--release','--lean','--target=native64','--emit-abi',s/'abi',cwd=s)
 run('clang','-O3','-std=c11','-ffp-contract=off','-c',s/'abi/port.c','-o',s/'port.o')
 if sys.argv[1:]==['build']:
-    run(laser,'build',src,'--release','--lean','--target=wasm32','-o',s/'port.wasm',cwd=s)
+    run(laser,'build',src,'--release','--lean','--target=wasm32','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576','-o',s/'port.wasm',cwd=s)
     sys.exit()
 run('cargo','build','--offline','--locked','--release','-p','exact-game-'+name,'-p','exact-game-core','-p','exact-game-collide','-p','exact-game-spatial',cwd=game)
 if sys.argv[1:]==['bench']:
@@ -72,6 +74,7 @@ for i,expr in enumerate(vectors):
 suite+='@export_abi\npub fn run_vectors() -> u32:\n\tfacets no_gc, fuel\n'
 for i in range(len(vectors)):suite+=f'\tif not test_vector_{i}(): return {i+1}\n'
 suite+='\treturn 0\n'
+e['replay_audit']=audit(body+'\n'+suite)
 tests=s/'suite.lsrk'
 tests.write_text(body+'\n'+suite)
 def test(code,negative=False):
@@ -85,7 +88,7 @@ assert r['ok'] and r['passed']==len(vectors) and r['failed']==0
 assert set(r['arms'])=={'native-o3','native-asan-ubsan','pilot'}
 e['arms']=r['arms']
 e['three_arm_passed']=r['passed']
-run(laser,'build',tests,'--release','--lean','--target=wasm32','-o',s/'suite.wasm',cwd=s)
+run(laser,'build',tests,'--release','--lean','--target=wasm32','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576','-o',s/'suite.wasm',cwd=s)
 run('node','oracle/wasm.mjs')
 e['wasm_passed']=len(vectors)
 e['mutations']=[]

@@ -79,6 +79,11 @@ ply_generation(current: 1, expected: 0)==false
 ply_generation(current: 1, expected: 1)==true
 ply_generation(current: 1, expected: 2)==false
 ply_generation(current: 1, expected: 4294967295)==false
+gd_finish(v: gd_hash_str(v: gd_hasher(), data: b"", rounds: 1), rounds: 1, final_rounds: 3)==16501002790452005359
+gd_finish(v: gd_hash_str(v: gd_hasher(), data: b"\x70\x6c\x61\x79\x65\x72", rounds: 1), rounds: 1, final_rounds: 3)==17356386228325974414
+gd_finish(v: gd_hash_str(v: gd_hasher(), data: b"\xe9\x9f\xb3\xf0\x9f\x8e\xb5", rounds: 1), rounds: 1, final_rounds: 3)==1375056978991535114
+gd_finish(v: gd_hash_str(v: gd_hasher(), data: b"\xe0\x80\x80", rounds: 1), rounds: 1, final_rounds: 3)==6430443921827041953
+gd_finish(v: gd_hash_str(v: gd_hasher(), data: b"\xf0\x9f", rounds: 1), rounds: 1, final_rounds: 3)==6430443921827041953
 ply_stretch(0)==1
 ply_stretch(1)==1
 ply_stretch(999)==1

@@ -41,7 +41,7 @@
       "exit": 0
     },
     {
-      "command": "$LASER build $S/suite.lsrk --release --lean --target=wasm32 -o $S/suite.wasm",
+      "command": "$LASER build $S/suite.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $S/suite.wasm",
       "exit": 0
     },
     {
@@ -97,32 +97,50 @@
       "exit": 1
     },
     {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
       "command": "python3 oracle/adapter/run.py",
       "exit": 0
     }
   ],
-  "source_sha256": "9ff18a7894bd37df35cea89c60861a9c082c5e9e59e8ac57b020430449d3e8c0",
+  "audit": {
+    "declarations": 98,
+    "unresolved": [],
+    "duplicates": [],
+    "largest_fixed_locals_bytes": 0,
+    "wasm_stack_bytes": 1048576
+  },
+  "source_sha256": "d2d124a5ef3c6c796d51c77950b7f0c0be29161cb3db68a68abaf99dc26b56b3",
   "native64": {
-    "lean_approved_sites": 175,
-    "lean_total_sites": 275,
+    "lean_approved_sites": 182,
+    "lean_total_sites": 286,
     "lean_certify_ok": true,
-    "residual": 100
+    "residual": 104
   },
   "wasm32": {
-    "lean_approved_sites": 175,
-    "lean_total_sites": 275,
+    "lean_approved_sites": 182,
+    "lean_total_sites": 286,
     "lean_certify_ok": true,
-    "residual": 100
+    "residual": 104
   },
   "reference_passed": 32,
-  "vectors": 109,
+  "vectors": 114,
+  "replay_audit": {
+    "declarations": 217,
+    "unresolved": [],
+    "duplicates": [],
+    "largest_fixed_locals_bytes": 4220,
+    "wasm_stack_bytes": 1048576
+  },
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "three_arm_passed": 109,
-  "wasm_passed": 109,
+  "three_arm_passed": 114,
+  "wasm_passed": 114,
   "mutations": [
     [
       "rate/1000",
@@ -183,6 +201,11 @@
       "if remaining>512",
       "if remaining>514",
       1
+    ],
+    [
+      "if not gd_utf8(data): return v",
+      "if true: return v",
+      3
     ]
   ],
   "integration": {
