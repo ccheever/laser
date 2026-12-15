@@ -232,3 +232,113 @@ fn es_record_error(s: Slice[u8], key: u64, expected: Slice[u8]) -> bool:
 		if cost[0]!=2: return false
 	let n=es_omitted_error(b: buf.as_slice(), t: t.as_slice(), verdict: v, edit dst: message.as_mut_slice())
 	return n==expected.len and base_compare(a: message.as_slice().take(n), b: expected)==0
+
+pub fn test_es_legacy() -> bool:
+	var dst: FixedArray[u8, 80]=fixed_new()
+	if es_install(s: b"", edit catalogue: dst.as_mut_slice())!=1: return false
+	return es_install(s: b"XST\x01", edit catalogue: dst.as_mut_slice())==1
+
+pub fn test_es_token_projection() -> bool:
+	let src=b"{\"tokens\":{\"123\":{\"tuples\":[[{\"winner\":0},{\"winner\":1}],{},[]],\"candidates\":[]}}}"
+	var b: FixedArray[u8, 128]=fixed_new()
+	var t: FixedArray[u32, 144]=fixed_new()
+	var f: FixedArray[u32, 3]=fixed_new()
+	if es_parse(s: src, edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())==0: return false
+	if es_field(b: b.as_slice(), t: t.as_slice(), a: STYLE_BAD, key: b"a")!=0: return false
+	if not es_token(b: b.as_slice(), t: t.as_slice(), key: 123, tuple: 0, dark: false, edit fields: f.as_mut_slice()): return false
+	if es_uint(b: b.as_slice(), t: t.as_slice(), a: f[1])!=0 or f[0]==0 or f[2]!=0: return false
+	if not es_token(b: b.as_slice(), t: t.as_slice(), key: 123, tuple: 0, dark: true, edit fields: f.as_mut_slice()): return false
+	if es_uint(b: b.as_slice(), t: t.as_slice(), a: f[1])!=1: return false
+	for i in 1..<4:
+		if es_token(b: b.as_slice(), t: t.as_slice(), key: 123, tuple: as_u64(i), dark: false, edit fields: f.as_mut_slice()): return false
+	if es_token(b: b.as_slice(), t: t.as_slice(), key: 123, tuple: 4294967296, dark: true, edit fields: f.as_mut_slice()): return false
+	if es_token(b: b.as_slice(), t: t.as_slice(), key: 123, tuple: 0, dark: true, edit fields: f.as_mut_slice().tail_mut(1)): return false
+	return not es_token(b: b.as_slice(), t: t.as_slice(), key: 124, tuple: 0, dark: true, edit fields: f.as_mut_slice())
+
+pub fn test_es_bad_side_type() -> bool:
+	let src=b"{\"tokens\":{\"0\":{\"tuples\":[{\"0\":{}}]}}}"
+	var b: FixedArray[u8, 64]=fixed_new()
+	var t: FixedArray[u32, 64]=fixed_new()
+	var f: FixedArray[u32, 3]=fixed_new()
+	if es_parse(s: src, edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())==0: return false
+	return not es_token(b: b.as_slice(), t: t.as_slice(), key: 0, tuple: 0, dark: false, edit fields: f.as_mut_slice())
+
+pub fn test_es_program_overflow() -> bool:
+	var b: FixedArray[u8, 64]=fixed_new()
+	var t: FixedArray[u32, 64]=fixed_new()
+	var dst: FixedArray[u8, 4]=fixed_new()
+	if es_parse(s: b"{\"program\":[256]}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())==0: return false
+	if es_program(b: b.as_slice(), t: t.as_slice(), edit bytes: dst.as_mut_slice())!=STYLE_BAD-1: return false
+	if es_parse(s: b"\"x\\n\"", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())==0: return false
+	if es_string(b: b.as_slice(), t: t.as_slice(), a: 4, edit dst: dst.as_mut_slice())!=2: return false
+	if dst[0]!=120 or dst[1]!=10: return false
+	if es_string(b: b.as_slice(), t: t.as_slice(), a: 4, edit dst: dst.as_mut_slice().tail_mut(3))!=STYLE_BAD: return false
+	b[3]=63
+	return es_string(b: b.as_slice(), t: t.as_slice(), a: 4, edit dst: dst.as_mut_slice())==STYLE_BAD
+
+pub fn test_es_range_projection() -> bool:
+	let s=b"[[\"p\",0,4294967295,1,2,3,4],[\"p\",0,4294967296,1,2,3,4],[false,0,2,1,2,3,4],[\"p\",0,2,1,2,3,4,5]]"
+	var b: FixedArray[u8, 128]=fixed_new()
+	var t: FixedArray[u32, 180]=fixed_new()
+	var c: FixedArray[u32, 7]=fixed_new()
+	if es_parse(s:, edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())==0: return false
+	if es_project(b: b.as_slice(), t: t.as_slice(), a: 0, edit cells: c.as_mut_slice()): return false
+	if es_project(b: b.as_slice(), t: t.as_slice(), a: 8, edit cells: c.as_mut_slice().tail_mut(1)): return false
+	if not es_project(b: b.as_slice(), t: t.as_slice(), a: 8, edit cells: c.as_mut_slice()): return false
+	if c[2]!=STYLE_BAD: return false
+	if es_project(b: b.as_slice(), t: t.as_slice(), a: style_nth(t: t.as_slice(), a: 4, i: 1), edit cells: c.as_mut_slice()): return false
+	if es_project(b: b.as_slice(), t: t.as_slice(), a: style_nth(t: t.as_slice(), a: 4, i: 2), edit cells: c.as_mut_slice()): return false
+	if es_project(b: b.as_slice(), t: t.as_slice(), a: style_nth(t: t.as_slice(), a: 4, i: 3), edit cells: c.as_mut_slice()): return false
+	if es_parse(s: b"[[\"f\",0,2,1,2,3,4]]", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())==0: return false
+	if es_ranges(b: b.as_slice(), t: t.as_slice(), a: 4, edit cells: c.as_mut_slice())!=1: return false
+	if es_ranges(b: b.as_slice(), t: t.as_slice(), a: 0, edit cells: c.as_mut_slice())!=STYLE_BAD: return false
+	return es_ranges(b: b.as_slice(), t: t.as_slice(), a: 4, edit cells: c.as_mut_slice().tail_mut(1))==STYLE_BAD
+
+pub fn test_es_origin_steps() -> bool:
+	if es_trace_start(supplied: false, stage: 0, ok: true)!=1: return false
+	if es_trace_start(supplied: true, stage: 0, ok: true)!=2: return false
+	if es_trace_start(supplied: true, stage: 2, ok: true)!=3: return false
+	var req: FixedArray[u32, 2]=fixed_new()
+	if es_origin(source: 0, node: 9, sites: 0, known: false, mapped: false, platform: true, winner: false, condition: false, applying: false, edit request: req.as_mut_slice())!=2 or req[0]!=1: return false
+	if es_origin(source: 4, node: 9, sites: 0, known: true, mapped: true, platform: false, winner: false, condition: false, applying: false, edit request: req.as_mut_slice())!=1 or req[0]!=2 or req[1]!=4: return false
+	if es_origin(source: 4, node: 4, sites: 1, known: true, mapped: true, platform: false, winner: false, condition: false, applying: false, edit request: req.as_mut_slice())!=4 or req[0]!=3: return false
+	if es_overlay(origin: 7, winner: true, condition: false, applying: false)!=7: return false
+	var ends: FixedArray[u32, 2]=fixed_new()
+	ends[0]=3
+	ends[1]=8
+	if es_theme(names: b"redgreen", ends: ends.as_slice(), name: b"green")!=1: return false
+	return es_theme(names: b"redgreen", ends: ends.as_slice(), name: b"blue")==STYLE_BAD
+
+pub fn test_es_json_values() -> bool:
+	var dst: FixedArray[u8, 24]=fixed_new()
+	var b: FixedArray[u8, 24]=fixed_new()
+	var t: FixedArray[u32, 64]=fixed_new()
+	if es_value(raw: b"\"#feD234\"", row: 75, points: false, edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), edit dst: dst.as_mut_slice())!=9: return false
+	if base_compare(a: dst.as_slice().take(9), b: b"#feD234ff")!=0: return false
+	if es_value(raw: b"42", row: 1, points: false, edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), edit dst: dst.as_mut_slice())!=2: return false
+	if es_value(raw: b"42", row: 29, points: false, edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), edit dst: dst.as_mut_slice())!=4: return false
+	return base_compare(a: dst.as_slice().take(4), b: b"42px")==0
+
+fn es_token_check(src: Slice[u8], mode: bool) -> u32:
+	var b: FixedArray[u8, 192]=fixed_new()
+	var t: FixedArray[u32, 192]=fixed_new()
+	var f: FixedArray[u32, 3]=fixed_new()
+	if es_parse(s: src, edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())==0: return STYLE_BAD
+	return es_links(b: b.as_slice(), t: t.as_slice(), token: 0, tuple: 0, dark: false, modes: mode, edit fields: f.as_mut_slice())
+
+pub fn test_es_token_witness() -> bool:
+	let s=b"{\"tokens\":{\"0\":{\"candidates\":[[\"f\",0,1,2,3,4,5]],\"tuples\":[[{\"winner\":0,\"links\":[[\"f\",0,1,2,3,4,5]]}]]}}}"
+	if es_token_check(src: s, mode: true)!=5 or es_token_check(src: s, mode: false)!=2: return false
+	if es_token_check(src: b"{}", mode: false)!=4: return false
+	if es_token_check(src: b"{\"tokens\":{\"0\":{\"tuples\":[[{\"winner\":4294967296,\"links\":[]}]]}}}", mode: true)!=6: return false
+	if es_token_check(src: b"{\"tokens\":{\"0\":{\"tuples\":[[{\"winner\":0,\"links\":[]}]]}}}", mode: true)!=3: return false
+	if es_token_check(src: b"{\"tokens\":{\"0\":{\"candidates\":[[\"f\",0,1,2,3,4,5]],\"tuples\":[[{\"winner\":0,\"links\":[[\"f\",0,2,2,3,4,5]]}]]}}}", mode: true)!=1: return false
+	return es_token_check(src: b"{\"tokens\":{\"0\":{\"candidates\":[[\"f\",0,1,2,3,4,5]],\"tuples\":[[{\"winner\":0,\"links\":[]}]]}}}", mode: true)==1
+
+pub fn test_es_name_boundaries() -> bool:
+	if not es_folded(s: b"A-Z", word: b"a_z"): return false
+	if es_folded(s: b"aab", word: b"aa"): return false
+	if es_distance(a: b"a", b: b"b")!=1: return false
+	var near: FixedArray[u32, 3]=fixed_new()
+	if es_property(s: b"\xff", edit near: near.as_mut_slice())!=258: return false
+	return es_property(s: b"opacity", edit near: near.as_mut_slice().tail_mut(1))==258
