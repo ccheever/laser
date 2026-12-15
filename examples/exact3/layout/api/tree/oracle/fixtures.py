@@ -119,3 +119,27 @@ def admission(line):
 			data[5+i]=0
 	return 0
 """
+
+def state_values(line):
+    values=line.split(" ",1)[1].split("|")
+    pairs=[(2,[(4294967295,2147483647)]),(3,[None]),(4,[(4294967295,2147483647)]*2+[None]),
+           (5,[2**64-1]),(6,[0]),(10,[0,64,None]),(11,[None]),(11,[0]),(11,[0x1af002]),
+           (13,[2**32-1]),(16,[None]),(16,[2**32-1,0,None]),(3,[0])]
+    s="""pub fn test_la_tree_state_values() -> u32:
+	facets fuel
+	var buf: FixedArray[u8, 80]=fixed_new()
+	var pos: u32=0
+	if la_tree_state_value(edit dst: buf.as_mut_slice().take_mut(79), tag: 11, first: true, present: true, value: 1, generation: 0)!=0: return 1
+	if la_tree_state_value(edit dst: buf.as_mut_slice(), tag: 17, first: true, present: true, value: 1, generation: 0)!=0: return 2
+"""
+    for i,((tag,args),want) in enumerate(zip(pairs,values,strict=True)):
+        s+=f'\tlet ref{i}=b"{want}"\n\tpos=0\n'
+        for j,arg in enumerate(args):
+            a,b=arg if isinstance(arg,tuple) else (arg or 0,0)
+            s+=f"""	let n{i}_{j}=la_tree_state_value(edit dst: buf.as_mut_slice(), tag: {tag}, first: {str(j==0).lower()}, present: {str(arg is not None).lower()}, value: {a}, generation: {b})
+	for x in 0..<n{i}_{j}:
+		if pos>=ref{i}.len or ref{i}[pos]!=buf[x]: return {i+3}
+		pos=pos+1
+"""
+        s+=f"\tif pos!=ref{i}.len: return {i+3}\n"
+    return s+"\treturn 0\n"

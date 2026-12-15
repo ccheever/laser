@@ -1,0 +1,33 @@
+// Device example. Requests are launch, pump and post open, pump and post
+// read, finish. Completions distinguish launch from an answered operation.
+@export_abi
+pub fn pw_device(edit s: Slice[u32], completion: u32) -> u32:
+	if s[0]==0 and completion==0:
+		s[0]=1
+		return 1
+	if s[0]==1 and completion==1:
+		s[0]=2
+		return 2
+	if (s[0]==2 or s[0]==3) and (completion==2 or completion==3):
+		s[0]+=1
+		return s[0]
+	s[0]=5
+	return 5
+
+@export_abi
+pub fn pw_device_schema(edit meta: Slice[u32], edit names: Slice[u8]) -> u32:
+	if meta.len<10 or names.len<20: return 0
+	let app=b"dev.exact.notes"
+	let name=b"notes"
+	let start=sapi_copy(edit dst: names,pos: 0,src: app)
+	meta[0]=start
+	meta[1]=as_u32(pw_collection(app:,name:))
+	meta[2]=7
+	meta[3]=1
+	meta[4]=1
+	meta[5]=0
+	meta[6]=0
+	meta[7]=0
+	meta[8]=0
+	meta[9]=1
+	return sapi_copy(edit dst: names,pos: start,src: name)

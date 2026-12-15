@@ -28,7 +28,8 @@ def probe(root):
     layouts = fields()
     types = 'from "types.lsrk" import ' + ', '.join(layouts) + '\n'
     provider = types
-    checks = types + 'from "read.lsrk" import ' + ', '.join('probe_' + k for k in layouts) + '\n'
+    funcs = [fn + k for k in layouts for fn in ('probe_', 'echo_')]
+    checks = types + 'from "read.lsrk" import ' + ', '.join(funcs) + '\n'
     for name, row in layouts.items():
         args = []
         validate = []
@@ -37,8 +38,11 @@ def probe(root):
             args.append(f"{key}:{base+i}")
             validate.append(f"v.{key}=={base+i}")
         create = f"\tlet v={name}({','.join(args)})\n"
-        provider += f"\npub fn probe_{name}() -> bool:\n" + create + '\treturn ' + ' and '.join(validate) + '\n'
-        checks += f"\n@export_abi\nfn test_ce_{name}() -> bool:\n" + create + '\treturn probe_' + name + '() and ' + ' and '.join(validate) + '\n'
+        provider += f"\npub fn probe_{name}(v: {name}) -> bool:\n\treturn " + ' and '.join(validate) + '\n'
+        provider += f"\npub fn echo_{name}(v: {name}) -> {name}:\n\treturn v\n"
+        checks += f"\n@export_abi\nfn test_ce_{name}() -> bool:\n" + create
+        checks += f'\tlet back=echo_{name}(v)\n\treturn probe_{name}(v) and '
+        checks += ' and '.join(item.replace('v.', 'back.') for item in validate) + '\n'
     (root / 'read.lsrk').write_text(provider)
     (root / 'app.lsrk').write_text(checks)
     laser = os.environ['LASER']
@@ -59,6 +63,10 @@ def probe(root):
             cmd += ['--emit-abi', 'abi', '--static-lib', 'abi/libapp.a']
         result = subprocess.run(cmd, cwd=root, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         stats[arch] = dict(command=' '.join(['laser', *cmd[1:]]), exit=result.returncode, output=result.stdout[:400].strip())
+        assert result.returncode == 0 and 'LEAN' in result.stdout, result.stdout[-1600:]
+    count = subprocess.check_output(['node', 'oracle/wasm_test.js', root / 'app.wasm'], text=True)
+    stats['wasm32']['tests'] = int(count)
+    assert int(count) == len(layouts)
     return stats
 
 

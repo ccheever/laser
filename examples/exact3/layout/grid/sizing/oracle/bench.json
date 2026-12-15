@@ -3,13 +3,13 @@
   "pairs": 11,
   "jobs_per_sample": 2000,
   "k_change_pct_p25_median_p75": [
-    -3.7,
-    9.33,
-    33.8
+    0.85,
+    35.21,
+    107.2
   ],
   "control_change_pct_p25_median_p75": [
-    -34.87,
-    -0.8,
-    61.11
+    -9.07,
+    4.42,
+    56.76
   ]
 }

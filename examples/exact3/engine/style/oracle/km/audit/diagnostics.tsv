@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+diagnostics.lsrk	4	1	kind==0	false	refused	6	if kind==0: return style_write(edit dst:, p:, s: b"a string")
+diagnostics.lsrk	5	1	kind==1	false	refused	6	if kind==1: return style_write(edit dst:, p:, s: b"u32")
+diagnostics.lsrk	5	1	==	!=	refused	6	if kind==1: return style_write(edit dst:, p:, s: b"u32")
+diagnostics.lsrk	7	1	kind==3	true	refused	5	if kind==3: return style_write(edit dst:, p:, s: b"struct OmittedReader")
+diagnostics.lsrk	12	1	a!=0	true	refused	6	if a!=0: x=b[t[a]]
+diagnostics.lsrk	14	1	x==110	true	refused	6	if x==110: p=style_write(edit dst:, p:, s: b"null")
+diagnostics.lsrk	15	1	x==91	false	refused	6	else if x==91: p=style_write(edit dst:, p:, s: b"sequence")
+diagnostics.lsrk	19	1	==	!=	refused	6	else if x==102 or x==116: p=style_write(edit dst:, p:, s: b"boolean `")
+diagnostics.lsrk	25	1	==	!=	refused	6	if b[i]==46 or b[i]==101 or b[i]==69: real=true
+diagnostics.lsrk	25	1	or	and	refused	6	if b[i]==46 or b[i]==101 or b[i]==69: real=true
+diagnostics.lsrk	26	1	real	false	refused	6	if real: p=style_write(edit dst:, p:, s: b"floating point `")
+diagnostics.lsrk	26	1	real	true	refused	7	if real: p=style_write(edit dst:, p:, s: b"floating point `")
+diagnostics.lsrk	39	1	<	<=	SURVIVED	6	if digits<0: return STYLE_BAD
+diagnostics.lsrk	46	1	i==0	false	refused	6	if i==0: return style_write(edit dst:, p: 0, s: b"file")
+diagnostics.lsrk	48	1	i==2	false	refused	6	if i==2: return style_write(edit dst:, p: 0, s: b"end")
+diagnostics.lsrk	49	1	i==3	true	refused	6	if i==3: return style_write(edit dst:, p: 0, s: b"line")
+diagnostics.lsrk	50	1	==	!=	refused	6	if i==4: return style_write(edit dst:, p: 0, s: b"col")
+diagnostics.lsrk	50	1	i==4	false	refused	7	if i==4: return style_write(edit dst:, p: 0, s: b"col")
+diagnostics.lsrk	51	1	==	!=	refused	5	if i==5: return style_write(edit dst:, p: 0, s: b"end_line")
+diagnostics.lsrk	51	1	i==5	false	refused	6	if i==5: return style_write(edit dst:, p: 0, s: b"end_line")
+diagnostics.lsrk	57	1	i==2	false	refused	6	if i==2: return style_write(edit dst:, p: 0, s: b"alias")
+diagnostics.lsrk	58	1	i==3	true	refused	6	if i==3: return style_write(edit dst:, p: 0, s: b"dial")
+diagnostics.lsrk	58	1	i==3	false	refused	6	if i==3: return style_write(edit dst:, p: 0, s: b"dial")
+diagnostics.lsrk	60	1	i==5	true	refused	5	if i==5: return style_write(edit dst:, p: 0, s: b"kind")
+diagnostics.lsrk	73	1	tag==91	false	refused	6	if tag==91: return es_bad_width(n: i, kind: 2, pos:, edit dst:)
+diagnostics.lsrk	73	1	==	!=	refused	6	if tag==91: return es_bad_width(n: i, kind: 2, pos:, edit dst:)
+diagnostics.lsrk	78	1	!=	==	refused	6	if b[t[v]]!=34: return es_bad_type(b:, t:, a: v, kind: 0, pos:, edit dst:)
+diagnostics.lsrk	79	1	es_uint(b:, t:, a: v)>4294967295	true	refused	6	else if es_uint(b:, t:, a: v)>4294967295: return es_bad_type(b:, t:, a: v, kind: 1, pos:, edit dst:)
+diagnostics.lsrk	80	1	tag==91	false	refused	7	if tag==91:
+diagnostics.lsrk	82	1	size>7	true	refused	6	if size>7: return es_bad_width(n: size, kind: 2, pos:, edit dst:)
+diagnostics.lsrk	87	1	!=	==	refused	7	if tag!=91 and tag!=123: return es_bad_type(b:, t:, a:, kind: 3, pos:, edit dst:)
+diagnostics.lsrk	87	1	tag!=91 and tag!=123	true	refused	6	if tag!=91 and tag!=123: return es_bad_type(b:, t:, a:, kind: 3, pos:, edit dst:)
+diagnostics.lsrk	87	1	and	or	refused	6	if tag!=91 and tag!=123: return es_bad_type(b:, t:, a:, kind: 3, pos:, edit dst:)
+diagnostics.lsrk	93	1	i==1 or i==2 or i==4	true	refused	6	if i==1 or i==2 or i==4:
+diagnostics.lsrk	95	1	!=	==	refused	6	if end!=pos: return end
+diagnostics.lsrk	97	1	tag==91	false	refused	6	if tag==91:
+diagnostics.lsrk	99	1	size>7	true	refused	6	if size>7: return es_bad_width(n: size, kind: 3, pos:, edit dst:)
+diagnostics.lsrk	99	1	size>7	false	refused	6	if size>7: return es_bad_width(n: size, kind: 3, pos:, edit dst:)
+diagnostics.lsrk	105	1	n==STYLE_BAD	false	refused	6	if n==STYLE_BAD: return es_bad_type(b:, t:, a:, kind: 4, pos: 0, edit dst:)
+diagnostics.lsrk	109	1	!=	==	refused	5	if end!=0: return end

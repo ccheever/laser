@@ -48,7 +48,7 @@ wasm32 clang failed (exit status: 1):
 Need a freestanding retained arena with explicit memory ownership.
 Build the owner natively and exercise the standalone numeric code in Wasm.
 
-## Shared record signatures
+## Shared record signatures at 378c10b8, resolved at 2f0700f0
 
 geometry.rs passes MeasurementToken by value to set_measured_height_at.
 With these three siblings, `laser check client.lsrk` reports
@@ -137,6 +137,28 @@ partial, including the distinct clone and slice accounting.
   LSR1003 diagnostics above. A separate five-word array and a six-word
   one exercise refusal and retry. A mutable prefix loan that ends
   at the call would allow the same backing storage for both attempts.
+
+### Import retest at 2f0700f0
+
+The pair, provider and caller examples below use the same layouts
+as the original experiment. Pair now checks on its own. Both take and
+returning passed native parity with an appended test comparing cp_run(7)
+with 7. The portable build also passed in Node. The full graph now
+exchanges 90 different records by value on both targets.
+
+The loan example still fails LSR0203 on cp_put and LSR0102 at its
+call. The owned example still fails with the standalone native module
+diagnostic. These two examples below reproduce the remaining joins.
+
+The provider also demonstrates a separate wasm32 obstacle. Even
+when only cp_take is imported, building take.lsrk with
+`--release --lean --target=wasm32 -o take.wasm` reports
+`unit1.c:1326:23: error: unknown type name 'LaserArena'` for
+`uint32_t laser_cp_put(LaserArena * l_0, bool *out_ret);`.
+Removing the unreferenced cp_put declaration and body from this
+scratch provider allowed both callers to build, certify 1/1 site
+and pass in Node. I would like to import pure record operations
+from a library that also contains native storage operations.
 
 ### Cases still requiring a join at 378c10b8
 

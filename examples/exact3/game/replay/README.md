@@ -54,15 +54,18 @@ A handle belongs to its publisher until commit or explicit retirement.
 
 Use the shared port environment. It supplies LASER, LASER_LEAN_CHECK,
 K_PIN (or LASER_PIN), EXACT3_PIN and RUSTUP_TOOLCHAIN. Set RUST_TREE to
-the pinned Exact3 root. In a lane the default is its disposable Rust
-tree. Elsewhere the default is EXACT3_BASE. LASER_CACHE_DIR and
+the pinned Exact3 root. Use the disposable Rust copy when working in
+a lane. Without RUST_TREE the reference defaults to EXACT3_BASE. LASER_CACHE_DIR and
 CARGO_TARGET_DIR can point to empty directories.
 Use Rust 1.100.1 with locked dependencies cached for offline use.
-Node runs Wasm. Build outputs live under CARGO_TARGET_DIR/replay-work.
+Node runs Wasm. Each invocation prints its unique output directory
+under CARGO_TARGET_DIR/replay-work. The complete check writes a fresh
+evidence.json and cases.tsv there. The checked-in evidence is a reviewed
+copy. No mode writes to tracked files.
 
 * `./check.sh build` joins the K modules and verifies native64 and wasm32
-  with Lean, then builds the native static library and ABI. No Rust
-  source or generated Rust tables are inputs to the K build.
+  with Lean, then builds the native static library and ABI. This mode
+  works with RUST_TREE and EXACT3_BASE unset.
 * `./check.sh` also regenerates and byte-compares stock answers, runs
   optimized, sanitizer, Pilot and Wasm tests, rejects seeded mutations
   and runs replay and scenario in both profiles. An isolated overlay
@@ -71,15 +74,31 @@ Node runs Wasm. Build outputs live under CARGO_TARGET_DIR/replay-work.
   comparison because Cargo excludes it from tests. A third release run
   enables exact_game_two_contacts for the replay library. The harness
   matches test names to the original sources and writes cases.tsv in
-  the scratch directory. Run `python3 oracle/cases.py` to print the map.
+  the scratch directory. Use `python3 oracle/cases.py FILE` to read a
+  new evidence file or omit FILE for the committed one.
 * `./check.sh slice` records only the differential checks and mutations.
-  `./check.sh bench` writes raw paired digest samples to oracle/bench.csv.
+  `./check.sh bench` prints raw paired samples and writes bench.csv in scratch.
 * `python3 repro/check.py` checks the six open provider names against
   game/core. It should fail when a provider lands so its use can be
   reviewed. See [research](research.md) for limitations and earlier runs.
 
+[Generated inputs](oracle/generated.rs) exercise Capsule::decode and
+Capsule::from_text a million times each. The harness compares serialised
+bytes and the full debug representation of accepted capsules. For errors
+it compares both displayed text and the complete Fragment, including
+nested arguments. It also probes a capsule at the binary limit and one
+byte over it. The seed is fixed and the first mismatch reports the input.
+
+[Negative controls](oracle/adapter/controls.py) rerun a passing test or
+the example with one binding returning an error before calling K. Each
+run must fail with the injected error. The required list prevents a
+missing call from disappearing from both the trace and the controls.
+
 The integration trace records successful entry points once per test
-thread, excluding the fault switch from per-test evidence. Calls made
+thread. Neither the fault switch nor generic width conversion counts
+as per-test evidence. The inventory records actual ABI calls for each
+implementation file, including a separate trace for the example. K calls
+inside another K function do not cross that ABI. Calls made
 under another thread name cannot be attributed by this trace. A call to
 a helper alone cannot establish that the whole operation ran in K.
 
@@ -92,8 +111,9 @@ kmutate history.lsrk --root . --timeout 45 --run '. "$LANE_ROOT/lane-env.sh" && 
 
 The probe joins the copy under test and runs the reachable committed
 vector batches using the native entry point. The [results](oracle/independent.tsv)
-cover 40 mutations per complete implementation file. The [four survivors](mutation-survivors.tsv)
-have equivalent behavior. The separate 109 targeted controls in check.sh
+cover 40 mutations per implementation file, including partial files.
+[Equivalent changes](mutation-survivors.tsv) also include earlier samples.
+The separate 119 targeted controls in check.sh
 require a failed assertion in the named three-arm batch.
 
 ## Portability and scope
@@ -105,8 +125,8 @@ platform math. Parsed NaNs compare by class. All other parsed float
 bits must agree, including signed zeros. Emitted wire bytes and rendered
 text must match exactly. Cargo supplies its own artifact paths as JSON.
 
-The differential harness has 3,559 lines (1,937 Rust, 1,017 K tests,
-485 Python, 11 JavaScript and 109 mutation specifications). The adapter
-has 2,503 lines (1,841 Rust and 662 Python). check.sh adds 27 lines.
+The differential harness has 4,160 lines (2,175 Rust, 1,326 K tests,
+529 Python, 11 JavaScript and 119 mutation specifications). The adapter
+has 2,598 lines (1,862 Rust and 736 Python). check.sh adds 31 lines.
 The 1,643 vector rows, mutation outcomes, generated bindings, overlay
 and all harness code are excluded from the port count.

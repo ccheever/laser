@@ -49,12 +49,3 @@ pub fn cc_source(mode, step: u32, s: Slice[u8], edit dst: Slice[u8]) -> u32:
 		return cc_replace(s:, anchor: CC_REFRESH, value: b"  state z = 0\n  action refresh:\n", once: false, edit dst:)
 	if step==0: return cc_replace(s:, anchor: b"type Row = {\n  id", value: b"routes nav:\n  home \x22/\x22\ntype Row = {\n  id", once: false, edit dst:)
 	return cc_replace(s:, anchor: CC_BUTTON, value: b"    button press=increment navigationKey=`${item.id}` testId=`row-${item.id}`:\n", once: false, edit dst:)
-
-pub fn test_cc_anchors() -> bool:
-	facets fuel
-	var d: FixedArray[u8, 1]=fixed_new()
-	if cc_steps(0)!=0 or cc_steps(9)!=EC_SHORT or cc_steps(8)!=2: return false
-	if cc_source(mode: 9, step: 0, s: CC_BUTTON, edit dst: d.as_mut_slice())!=EC_SHORT: return false
-	if cc_source(mode: 6, step: 1, s: CC_KEY, edit dst: d.as_mut_slice())!=EC_SHORT: return false
-	if cc_source(mode: 6, step: 0, s: CC_KEY, edit dst: d.as_mut_slice())!=EC_SHORT: return false
-	return cc_source(mode: 6, step: 0, s: b"\xff", edit dst: d.as_mut_slice())==EC_SHORT

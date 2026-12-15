@@ -5,6 +5,6 @@ bidi	text/engine/src/bidi.rs,text/engine/src/bidi/sequence.rs,text/engine/src/li
 itemize	text/engine/src/itemize.rs,text/engine/src/itemize/fallback_tests.rs,text/engine/src/shaping.rs	core,flow,bidi	yes	lead
 prepare	text/engine/src/lines/prepared.rs,text/engine/src/lines/prepare.rs,text/engine/src/lines/scheduling_tests.rs,text/engine/tests/prepared_footprint.rs	core,flow,bidi,itemize	yes	lead
 paint	text/engine/src/lines/pieces.rs,text/engine/src/lines/paint/alignment.rs,text/engine/src/lines/paint.rs,text/engine/src/lines/paint/ends.rs,text/engine/src/lines/paint/fast.rs,text/engine/src/lines/paint/tests.rs	core,flow,bidi,itemize,prepare	yes	lead
-selection	text/engine/src/lines.rs,text/engine/src/lines/hyphen.rs,text/engine/src/lines/balance.rs,text/engine/src/lines/tests.rs,text/engine/tests/place_rule.rs,text/engine/tests/css_text_and_shaping.rs	prepare,paint	yes	open
-walk	text/engine/src/lines/walk.rs,text/engine/tests/walk_and_tight.rs	prepare,paint,selection	yes	open
-edit	text/engine/src/edit.rs,text/engine/src/edit/source.rs,text/engine/tests/inline_edits.rs,text/engine/tests/streaming_edits.rs	flow,bidi,prepare,selection	yes	open
+selection	text/engine/src/lines.rs,text/engine/src/lines/hyphen.rs,text/engine/src/lines/balance.rs,text/engine/src/lines/tests.rs,text/engine/tests/place_rule.rs,text/engine/tests/css_text_and_shaping.rs	prepare,paint	yes	lead
+walk	text/engine/src/lines/walk.rs,text/engine/tests/walk_and_tight.rs	prepare,paint,selection	yes	lead
+edit	text/engine/src/edit.rs,text/engine/src/edit/source.rs,text/engine/tests/inline_edits.rs,text/engine/tests/streaming_edits.rs	flow,bidi,prepare,selection	yes	lead

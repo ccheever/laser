@@ -80,12 +80,13 @@ fn dg_repair(edit t: Slice[u64], b: Slice[u8], root: u32, input, repaired, comma
 		else if not dg_equal(x: input, y: repaired, a: data, z: result): return false
 	return next==0 and z.i==repaired.len and (seen or commands.len==0)
 
-fn dg_fixture(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], entry, root: u32, input, repaired: Slice[u8], edit w: DgWriter, edit dst: Slice[u8]) -> bool:
+fn dg_fixture(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], entry, root: u32, input, repaired: Slice[u8], empty_record: bool, edit w: DgWriter, edit dst: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	let name=t[entry+7]
 	if input.len==0:
 		let ok3369=dg_failure(edit w:, edit dst:, b:, name:, reason: b"no input fixture; add input/")
 	if root==0:
+		if not empty_record: return dg_failure(edit w:, edit dst:, b:, name:, reason: b"record.json is not a record")
 		return dg_failure(edit w:, edit dst:, b:, name:, reason: b"record.json is not a record: EOF while parsing a value at line 1 column 0")
 	let doc=dg_doc(edit p:, edit b:, id: name)
 	if p.err!=0: return false

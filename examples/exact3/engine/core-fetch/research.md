@@ -28,39 +28,65 @@ original hostile suite checks the observed peak on a 256 KiB stack.
 
 ## Borrowed dependencies and limits
 
-* Base 003 supplies UTF-8, radix, number and JSON helpers. The core-http
+* Base 005 supplies UTF-8, radix, number and JSON helpers. The core-http
   K reader emits bounded string runs and controls consumption. The
   base_quad forwarding function maps its older helper name to base_hex4.
   The lexical grammar belongs to the fetch crate. Its conversion uses
-  base_power10 and the same bounded decimal prefix strategy as the
+  base_jpower and the same bounded decimal prefix strategy as the
   JSON parser. K num writes JavaScript numbers.
 * The local fields.lsrk implements the needed subset of plan collection
   pointer parsing. The envelope generator in plan does not expose a
   callable parser. Types and field spans are a private transport in
   types.lsrk. Frozen plan and core declarations are vendored unchanged.
-  Rust supplies validated shapes, list bounds and names, converts
-  exported data to Value, and provides callback and reference identity
-  plumbing. The adapter still asks Shape::from_plan for argument errors.
-  It packs a request's variables record and reifies final landing records.
-  core-data's failure constructor writes a different serialized format.
-  Rust's Failure::new and page_limit are still the external ABI boundary.
-* js/value supplies native JSON projection and GraphQL diagnostics.
-  Freestanding Wasm lacks LaserArena. A one-element reproducer fails
-  with clang's "use of undeclared identifier 'LaserArena'". The main
-  library builds on Wasm and the replay module runs under Node. No
-  claim for the separate diagnostic library on Wasm.
-* link.lsrk and url.lsrk implement a local HTTP(S) URL subset. Grants
-  provides IPv4, IPv6 and label encoding. Domain scratch for international
-  names is limited to 2,048 bytes. This lacks full IDNA mapping and
-  normalization, unusual URL preprocessing and all non-HTTP schemes
-  except the FTP comparison case. Never treat this subset as a general
-  URL validator. Large URL outputs rely on caller-supplied capacity.
-* Private policy tests use a test-only Rust probe to select K modes for
-  conversion, spelling, ignored numbers and repeated GraphQL scans.
-  This covers the test policies at this pin. Arbitrary future traits
-  would require a new adapter. The test-only identity hook examines the
-  returned Rust references. Held values in the wire are a tree, so two
-  separately packed paths to one allocation can lose alias information.
+  The host transports rows and names. The K graph builder in js/value
+  checks depth and malformed edges. K owns the request signature,
+  conformance, resource ID conversion, landing shape and run words.
+  The Rust bridge binds const callbacks and constructs the caller's
+  Failure and Value representations from returned tags.
+* The refreshed js/value implementation supplies projection and GraphQL
+  diagnostics. Its native Arena representation cannot be exported to
+  freestanding Wasm. See repro/arena.lsrk. The portable library uses
+  caller slices. repro/fuel.lsrk isolates the Pilot step ceiling.
+* The grants snapshot supplies Unicode mapping, contextual and bidi
+  checks, NFC, Punycode, IPv4 and IPv6. The fetch parser applies the
+  strict authority rule before preprocessing. URL normalization tests
+  include width mapping, decomposed text, malformed labels, ports,
+  slashes and escaping. This is a fetch-specific parser. Unusual schemes
+  and their combination with control characters remain less exercised
+  than HTTP and HTTPS. URL preprocessing and host normalization now
+  borrow separate input-sized slices. The old 8,192 byte host buffer
+  and 16,384 byte clean buffer could reject larger requests. The
+  differential includes a long percent-decoded ASCII name, a long
+  path with a backslash and labels with 1,000 and 1,001 code points.
+  The grants label limit corresponds to the Rust IDNA implementation's
+  PUNYCODE_ENCODE_MAX_INPUT_LENGTH of 1,000 for non-ASCII labels.
+  The wire format still uses u32 indices. Multi-gigabyte inputs,
+  adversarial Unicode expansion and allocation failure remain unproved.
+* The bridge assigns an index once per heap allocation. K compares those
+  indices, inline bytes or scalar bits. The private equality test uses
+  the same K code. Injected test policies identify the paths that scan
+  or convert through a private Reader, with dispatch in fetch_policy.
+* The silent-result audit found one generated comparison flagged in
+  oracle/extra.py. Its generator emits byte literals. The gate checks
+  the actual generated needles and unique top-level declarations.
+  Neither joined library uses Slice[i64]. The base floating constants
+  have explicit types. Wasm builds reserve a 1 MiB stack.
+* Updating the native dependency initially produced unknown K function
+  `jv_publish`. Including the owner modules resolved it. Linking both
+  libraries then reported `rust-lld: error: duplicate symbol:
+  laser_base_validate`. Making a declaration private still emitted
+  that symbol. The native join now namespaces the base symbols and
+  leaves the copied files unchanged.
+* All 62 vendored K files matched the corresponding files at the
+  coordinator merge f2ef2f336, using base/snapshot/005 for the base
+  modules. The new grants snapshot checks mapped ACE prefixes. Joining
+  the whole policy module failed with “fetch.gr_origin ... Lean cutpoint
+  check failed. Function not proved” and the same for gr_origin_of.
+  Fetch never calls either policy. The join imports the seven address
+  codecs it uses verbatim. An initial join expression reported
+  “re.error: missing ), unterminated subpattern at position 22”.
+  Correcting its escapes fixed the import. The smaller verification
+  count follows from excluding the unused policy functions.
 
 ## Evidence and misses
 
@@ -129,6 +155,39 @@ error[E0063]: missing field `clipboard` in initializer of `Links`
  --> engine/core-link/tests/fixtures/products/unread.expr:1:1
 ```
 
+## Generated comparisons and repairs
+
+The generator advances a 32-bit LCG from 0x9e3779b9. It constructs
+rows, errors, numeric spellings, invalid bytes, depth boundaries,
+string escapes, held values, page budgets, cursor tokens, Links and
+requests. The Rust executable links the unmodified reference rlib and
+the adapted K libraries. Each iteration calls both on the same input.
+The public counters that disappear outside test builds are checked
+by the separate fixture replay. The generated inputs vary data within
+two saved plan shapes. They do not sample all possible plan graphs.
+
+Two earlier generated runs reported differences.
+
+```text
+DIFFERENCE page row 171986 seed 4180347942
+{"ignored":4180347942,"items":
+DIFFERENCE spelled row 54 seed 1536846746
+<custom://[:::]/1536846746>; rel=next
+```
+
+The first body has a newline after the opening brace and ends at the
+colon. Rust charged the reached page leaf before reading its value.
+With zero credit the limit wins over the malformed JSON. The new
+reader probe checks that order and the reverse outcome with credit.
+The second case exercised the custom-scheme origin parser. Invalid
+IPv6 returns zero, which must be checked along with output overflow.
+The opaque-authority probe includes both valid and malformed literals.
+
+For bypass testing the generator builds a second adapter in scratch.
+A separate environment switch returns early from one entry at a time.
+The harness checks that an unmodified run of that build succeeds and
+that every switch produces a reported difference with exit status 2.
+
 ## Timing and memory
 
 Both trials use eight alternating pairs and compare every result.
@@ -153,8 +212,9 @@ The current record importer supports scalar declarations only. The reader
 needs mutable records and boolean fields. Repeating edit before each
 slice avoids inferring a read-only parameter. A nonzero-start for loop
 following edits to its lower bound failed the Lean cutpoint check. A
-fresh while cursor passed. The compiler can also accept a duplicate
-name until C emission, so joined helper names need particular care.
+fresh while cursor passed. Earlier compilers accepted a duplicate
+name until C emission. The current pin rejects duplicate functions at
+the declaration. The generator also checks all top-level names.
 
 ## Reproduction notes
 

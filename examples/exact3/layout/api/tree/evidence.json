@@ -1,8 +1,11 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "laser": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "laser": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "commands": [
+    "sha256sum laser",
+    "cat $COMPILER_PIN",
+    "rustc --version",
     "laser verify tree.lsrk --target=native64 --lean --json",
     "laser build tree.lsrk --target=native64 --release --lean --emit-abi . --static-lib libtree.a",
     "laser verify tree.lsrk --target=wasm32 --lean --json",
@@ -10,42 +13,56 @@
     "cargo build --offline --locked -p exact-layout --release --message-format=json",
     "rustc --edition=2024 -Copt-level=3 -Cpanic=abort --extern exact_layout=$TARGET/release/libexact_layout.rlib -Ldependency=$TARGET/release -Ldependency=$TARGET/release/build/exact-layout-unit/419641e45cdff904/out -Ldependency=$TARGET/release/build/foldhash/6dd3fdc9ca47efa6/out -Ldependency=$TARGET/release/build/hashbrown/ddc7cf17f48196e1/out $TREE/oracle/answers.rs -o $OUT/answers",
     "./answers",
+    "rustc --edition=2024 -Copt-level=3 -Cpanic=abort --extern exact_layout=$TARGET/release/libexact_layout.rlib -Ldependency=$TARGET/release -Ldependency=$TARGET/release/build/exact-layout-unit/419641e45cdff904/out -Ldependency=$TARGET/release/build/foldhash/6dd3fdc9ca47efa6/out -Ldependency=$TARGET/release/build/hashbrown/ddc7cf17f48196e1/out $OUT/lengths.rs -o $OUT/lengths",
+    "./lengths",
     "laser test replay.lsrk --json",
     "rustc --edition=2024 -Copt-level=3 -Lnative=. -lstatic=tree large.rs",
     "./large",
     "node $TREE/oracle/large.mjs",
-    "laser test mutant.lsrk --json",
-    "laser test mutant.lsrk --json",
-    "laser test mutant.lsrk --json",
-    "laser test mutant.lsrk --json",
-    "laser test mutant.lsrk --json",
-    "laser test mutant.lsrk --json",
-    "laser test mutant.lsrk --json",
-    "laser test mutant.lsrk --json",
-    "laser test mutant.lsrk --json",
-    "laser test mutant.lsrk --json",
-    "laser test mutant.lsrk --json",
-    "laser test mutant.lsrk --json",
-    "laser test mutant.lsrk --json",
-    "laser test mutant.lsrk --json",
+    "laser test mutant_00.lsrk --json",
+    "laser test mutant_01.lsrk --json",
+    "laser test mutant_02.lsrk --json",
+    "laser test mutant_03.lsrk --json",
+    "laser test mutant_04.lsrk --json",
+    "laser test mutant_06.lsrk --json",
+    "laser test mutant_05.lsrk --json",
+    "laser test mutant_08.lsrk --json",
+    "laser test mutant_07.lsrk --json",
+    "laser test mutant_09.lsrk --json",
+    "laser test mutant_10.lsrk --json",
+    "laser test mutant_11.lsrk --json",
+    "laser test mutant_12.lsrk --json",
+    "laser test mutant_13.lsrk --json",
+    "laser test mutant_14.lsrk --json",
+    "laser test mutant_15.lsrk --json",
+    "laser test mutant_16.lsrk --json",
+    "laser test mutant_17.lsrk --json",
+    "laser test mutant_18.lsrk --json",
+    "laser test mutant_19.lsrk --json",
+    "laser test mutant_20.lsrk --json",
+    "laser test mutant_21.lsrk --json",
+    "laser test mutant_22.lsrk --json",
     "clang --target=wasm32-unknown-unknown -ffreestanding -DLASER_FREESTANDING -ffp-contract=off -std=c11 -O3 -c tree.c -o $OUT/wasm/tree.o",
     "llvm-ar rcs $OUT/wasm/libtree.a $OUT/wasm/tree.o",
     "rustc --edition=2024 --crate-type=rlib --crate-name=tree_k -Copt-level=3 $OUT/tree.rs -Lnative=$OUT -lstatic=tree -o $OUT/libtree_k.rlib",
     "rustc --edition=2024 --crate-type=rlib --crate-name=tree_k -Copt-level=3 --target wasm32-unknown-unknown $OUT/tree.rs -Lnative=$OUT/wasm -lstatic=tree -o $OUT/wasm/libtree_k.rlib"
   ],
+  "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
+  "compiler_commit": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung1": {
     "native64": {
-      "approved": 1955,
-      "residual": 1424
+      "approved": 2600,
+      "residual": 1742
     },
     "wasm32": {
-      "approved": 1955,
-      "residual": 1424
+      "approved": 2600,
+      "residual": 1742
     }
   },
-  "vectors": 99,
+  "vectors": 135,
   "rung2": {
-    "passed": 103,
+    "passed": 149,
     "failed": 0,
     "arms": [
       "native-o3",
@@ -54,7 +71,32 @@
     ],
     "order_traces_per_target": 8
   },
-  "mutations_refused": 14,
+  "seeds": [
+    "b==12",
+    "checkpoint[6]==version",
+    "checkpoint[1]==identity",
+    "display==LA_DISPLAY_NONE or",
+    "m[a+22]=as_u64(start)",
+    "shifted=(part<<1)|b.carry",
+    "h[at]=h[at]|mask",
+    "m[0]=m[0]+1",
+    "m[la_tree_row(key.index)+3]=epoch",
+    "m[6]=1",
+    "m[r+9]=snap.version",
+    "if rule==4: return class!=1",
+    "bit=la_tree_next(m:, h:, r:, start: bit+1)",
+    "if refusal!=0: return refusal",
+    "m[16]=m[16]+%1",
+    "m[10]=m[10]+1",
+    "if t.properties.present: hints.unproven_natural_height",
+    "let after=count-old+fresh",
+    "dst[2]=end-start",
+    "return la_lengths_linear_at(expr: e, basis:)",
+    "m[r+4]=snap.style_epoch",
+    "if stage==14:",
+    "if x>=size.width or y>=size.height"
+  ],
+  "mutations_refused": 23,
   "rung3": {
     "suites": [
       {
@@ -78,7 +120,21 @@
       "style/order.rs",
       "RefusingChildren",
       "style/admission.rs projections",
+      "style/tree.rs selectors and reads",
+      "style/state.rs cursor",
       "Display"
     ]
+  },
+  "limits": {
+    "passed": 7,
+    "failed": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "repeated": 1,
+    "txn_peer_tests": 4,
+    "command": "laser test limits.lsrk --json"
   }
 }
