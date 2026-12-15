@@ -195,8 +195,7 @@ pub fn gp_sample_ink(tag: u32,src: Slice[u32],edit dst: Slice[u32]) -> u32:
 	for i in 0..<4:
 		if src[i]>255: return 2
 		rgba=(rgba<<8)|src[i]
-	let one: f32=1.0
-	if not gp_ink(rgba:,alpha: one,floored: true,edit dst:): return 2
+	if not gp_ink(rgba:,alpha: 0x3f800000,floored: true,edit dst:): return 2
 	return 0
 
 @export_abi

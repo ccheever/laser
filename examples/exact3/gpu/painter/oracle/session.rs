@@ -238,7 +238,8 @@ pub fn ink_cases() {
     ] {
         let [r, g, b, a] = rgba.to_be_bytes();
         let c = Color { r, g, b, a };
-        for alpha in [-1., 0., 0.625, 1., 2.] {
+        for alpha in [-1., 0., 0.625, 1., 2., -0., f32::INFINITY, f32::NEG_INFINITY,
+            f32::from_bits(0x7fc00001), f32::from_bits(0xff800001), f32::from_bits(1)] {
             let ink = Ink::solid(c, alpha);
             for floor in [true, false] {
                 let v = if floor {
