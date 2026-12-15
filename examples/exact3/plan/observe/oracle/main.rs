@@ -3,6 +3,7 @@ fn hex(b: &[u8]) -> String {
     b.iter().map(|v| format!("{v:02x}")).collect()
 }
 fn main() {
+    println!("limits {PERSIST_LIMIT} {OBSERVED_MAX_BYTES} {OBSERVED_MAX_VALUES}");
     more();
     let mut seed = 71u32;
     for s in ["hello\n\"world\"", "", "🚀", "\0\t\r\u{8}\u{c}\\\u{1f}"]
@@ -86,6 +87,7 @@ fn more() {
         ok.is_some() && at == boundary.len()
     );
     let yes = b.primitive(TypeKind::Bool);
+    let plain = b.primitive(TypeKind::String);
     let s = b.string_enum(&["red".to_string(), "blue".to_string()]);
     let opt = b.option(n);
     let list = b.list(opt);
@@ -115,6 +117,12 @@ fn more() {
         (rec, r#"["red",[1,null,-0.25]]"#),
         (rec, r#"["black",[]]"#),
         (yes, "true  X"),
+        (yes, "true"),
+        (rec, "[]"),
+        (list, "1]"),
+        (n, r#""-Nan""#),
+        (s, r#""bad""#),
+        (plain, r#""open""#),
         (yes, "false"),
         (s, r#""green""#),
         (s, r#""blue""#),

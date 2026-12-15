@@ -3,7 +3,11 @@ def lit(h):
 def replay(lines):
     for i,row in enumerate(lines):
         op,*args=row.split(' ')
-        if op=='quote':
+        if op=='limits':
+            yield f"""pub fn test_obs_limits() -> bool:
+	return OBS_PERSIST_LIMIT=={args[0]} and OBS_MAX_BYTES=={args[1]} and OBS_MAX_VALUES=={args[2]}
+"""
+        elif op=='quote':
             a,b=args
             yield f"""pub fn test_obs_{i}() -> bool:
 	var dst: FixedArray[u8, 256]=fixed_new()
