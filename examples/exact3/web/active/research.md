@@ -211,3 +211,40 @@ helpers made its invariant tractable. The compiler also needed an explicit
 return type and separate edit annotations. No proposed language change.
 Astra 6.3, Fable and Neon did not review any section. The lane brief
 prohibits outside review.
+
+## Account script results
+
+[observed] The [first run](publication-first.json) and
+[repeat](publication-baseline.json) agree on the direction of each
+difference. Times below are nanoseconds per 1000 calls. Bounds are the
+second and tenth ordered paired differences from eleven alternating
+pairs. They describe the local run on a shared host. The Rust control
+is a second run of the same optimized reference in each pair.
+
+| Script | Run | Rust median | K median | Rust control | Median K minus Rust | Bounds |
+|---|---|---:|---:|---:|---:|---|
+| Plain | First | 249167 | 186041 | 238708 | -63126 | -128916 to -19416 |
+| Plain | Repeat | 252500 | 151042 | 238959 | -100083 | -144417 to -24000 |
+| Paginated | First | 5003958 | 146725208 | 4995292 | +135613375 | +100816458 to +167450959 |
+| Paginated | Repeat | 5749292 | 122470500 | 5868459 | +117086292 | +111024124 to +125689583 |
+
+K reserves 32768 bytes across its two buffers. The Rust result capacities
+were 13155 and 16312 bytes. The paginated Rust path also uses transient
+strings. This experiment does not measure their peak. The plain path
+benefits from reuse. The paginated K path still scans, verifies unique
+markers and copies successive drafts. Profile the searches and byte copies
+in the complete publisher before proposing an optimization. Keep Rust.
+
+## Scope of the linked runs
+
+The full integration and dependent logs were taken before the reader
+predicate extraction and the added capture, staging, cold replay, stream
+scheduling and provider calls. Their compiled K reader was 219762 bytes.
+The later focused build uses the 219850-byte reader and the current
+adapter. Each run uses an isolated publication directory. The original
+reply mount test deliberately ignored in the ordinary suite runs under
+the focused command with an example origin. Cargo and the browser
+fixtures run with network access denied. The reference failure files
+come from the lead's separate unmodified Rust runs. Matching test names
+and panic sites is weaker than comparing every diagnostic byte and does
+not confer rung 3.

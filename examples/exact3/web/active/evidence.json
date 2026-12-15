@@ -3,6 +3,106 @@
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "commands": [
     {
+      "command": "$LASER check $TMPDIR/joint.ih2mi6jg/webjoined.lsrk",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 oracle/arguments.rs -o $TMPDIR/arguments",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 $RUST_TREE/web/build.rs -o $TMPDIR/reference",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/reference",
+      "exit": 0
+    },
+    {
+      "command": "rustc --version",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-static-web --lib web_active_vectors",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify $TMPDIR/publication.lsrk --target=native64 --lean --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify $TMPDIR/publication.lsrk --target=wasm32 --lean --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $TMPDIR/publication.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libpublication.a",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $TMPDIR/publication.lsrk --release --lean --target=wasm32 -o $TMPDIR/publication.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/publication.mjs $TMPDIR/publication.wasm",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
       "command": "rustc --version",
       "exit": 0
     },
@@ -61,20 +161,171 @@
     {
       "command": "$LASER test $TMPDIR/readertest.lsrk --pilot-fuel 200000000 --json",
       "exit": 1
+    },
+    {
+      "command": "rustc --edition=2021 -Awarnings -O $TMPDIR/publication_bench.rs -L $TMPDIR -l static=publication -o $TMPDIR/publication_bench",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/publication_bench",
+      "exit": 0
+    },
+    {
+      "command": "rustc --version",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 --crate-type=rlib --crate-name active_bindings -O oracle/adapter/lib.rs -L $TMPDIR -lstatic=publication -o $TMPDIR/libactive_bindings.rlib",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O oracle/adapter/build.rs -L $TMPDIR -o $TMPDIR/active_build",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 $RUST_TREE/web/build.rs -o $TMPDIR/reference",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/reference",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/active_build 0",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/publication.mjs $TMPDIR/publication.wasm",
+      "exit": 0
     }
   ],
-  "failures": [],
-  "mode": "check",
+  "failures": [
+    "dependent exited 101, see integration.json",
+    "web exited 101, see integration.json"
+  ],
+  "mode": "separate focused and full runs",
+  "joint": {
+    "groups": [
+      "draw",
+      "timers",
+      "events",
+      "controls",
+      "hooks",
+      "bindings",
+      "active"
+    ],
+    "files": 143,
+    "output": "check $JOINT/webjoined.lsrk (5 modules): OK (20638.65 ms, 0 diags, 2970/8717 checks deleted)\n"
+  },
+  "js_bytes": {
+    "auth.js": 13155,
+    "live_markdown.js": 2386,
+    "event_stream.js": 3552
+  },
+  "build_commands": 4,
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "harvested": {
+    "web": 35,
+    "walk": 3
+  },
+  "publication_native64": {
+    "approved": 883,
+    "residual": 295
+  },
+  "publication_wasm32": {
+    "approved": 883,
+    "residual": 295
+  },
+  "publication_wasm": {
+    "vectors": 42,
+    "calls": 83
+  },
+  "publication_three_arm": {
+    "ok": true,
+    "passed": 61,
+    "failed": 0,
+    "pilot_fuel": 200000000,
+    "fuel_exhausted": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "failures": [],
+    "elapsed_ms": 8865.16
+  },
+  "publication_tests": 61,
+  "mutations": [
+    [
+      "b\",raw:parsed\"",
+      "b\",raw:parse\""
+    ],
+    [
+      "b\"resources.map(row=>row.pageLimit?null:row.value)\"",
+      "b\"resources.map(row=>row.value)\""
+    ],
+    [
+      "b\"if(row.reader)patchMarkdown(node,row);else if(row.text!==undefined){\"",
+      "b\"if(row.reader)patchMarkdown(node,row);\""
+    ],
+    [
+      "if idle<100",
+      "if idle<=100"
+    ],
+    [
+      "if step==1:",
+      "if step==0:"
+    ],
+    [
+      "if stages!=0 or uses>1",
+      "if stages!=0 or uses>2"
+    ],
+    [
+      "if snapshot or guarded or trapping:",
+      "if guarded or trapping:"
+    ],
+    [
+      "if button!=0: return result",
+      "if button==0: return result"
+    ],
+    [
+      "jobs[n]=i",
+      "jobs[n]=j"
+    ],
+    [
+      "done.status==1",
+      "done.status==2"
+    ],
+    [
+      "if prop==42 and kind!=11",
+      "if prop==42 and kind==11"
+    ],
+    [
+      "dst[used+3]=ins.arg1",
+      "dst[used+3]=ins.arg0"
+    ],
+    [
+      "if op==7:\n\t\t\t\tif id>=derives.len",
+      "if op==0:\n\t\t\t\tif id>=derives.len"
+    ],
+    [
+      "size>16384",
+      "size>=16384"
+    ],
+    [
+      "let weight=(flags&1)*700",
+      "let weight=(flags&1)*701"
+    ]
+  ],
   "base": "006",
   "webactive_native64": {
     "approved": 1349,
-    "residual": 1896
+    "residual": 1897
   },
   "webactive_wasm32": {
     "approved": 1349,
-    "residual": 1896
+    "residual": 1897
   },
   "wasm_vectors": 91,
   "generated_accepted_refused": [
@@ -93,115 +344,276 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 15519.102
+    "elapsed_ms": 15696.686
   },
   "reader_tests": 112,
-  "mutations": [
-    [
-      "size>16384",
-      "size>=16384"
-    ],
-    [
-      "let weight=(flags&1)*700",
-      "let weight=(flags&1)*701"
-    ]
-  ],
-  "complete": true,
-  "publication": {
-    "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-    "host": "macOS-27.2.1-arm64-arm-64bit",
-    "commands": [
-      {
-        "command": "rustc --version",
-        "exit": 0
-      },
-      {
-        "command": "cargo test --offline --locked -p exact-static-web --lib web_active_vectors",
-        "exit": 0
-      },
-      {
-        "command": "$LASER verify $TMPDIR/publication.lsrk --target=native64 --lean --json",
-        "exit": 0
-      },
-      {
-        "command": "$LASER verify $TMPDIR/publication.lsrk --target=wasm32 --lean --json",
-        "exit": 0
-      },
-      {
-        "command": "$LASER build $TMPDIR/publication.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libpublication.a",
-        "exit": 0
-      },
-      {
-        "command": "$LASER build $TMPDIR/publication.lsrk --release --lean --target=wasm32 -o $TMPDIR/publication.wasm",
-        "exit": 0
-      },
-      {
-        "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --json",
-        "exit": 0
-      },
-      {
-        "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --json",
-        "exit": 1
-      },
-      {
-        "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --json",
-        "exit": 1
-      },
-      {
-        "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --json",
-        "exit": 1
-      },
-      {
-        "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --json",
-        "exit": 1
-      }
-    ],
-    "failures": [],
-    "mode": "publication",
-    "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "account_bench": {
+    "workload": "1000 account_script calls",
+    "columns": "rust_ns k_ns rust_control_ns checksum",
+    "k_buffer_bytes": 32768,
     "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-    "harvested": 35,
-    "publication_native64": {
-      "approved": 462,
-      "residual": 219
-    },
-    "publication_wasm32": {
-      "approved": 462,
-      "residual": 219
-    },
-    "publication_three_arm": {
-      "ok": true,
-      "passed": 38,
-      "failed": 0,
-      "pilot_fuel": 200000000,
-      "fuel_exhausted": 0,
-      "arms": [
-        "native-o3",
-        "native-asan-ubsan",
-        "pilot"
+    "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+    "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "plain": {
+      "samples": [
+        [
+          252500,
+          228500,
+          259416,
+          13216000
+        ],
+        [
+          263416,
+          137208,
+          205000,
+          13216000
+        ],
+        [
+          241583,
+          140833,
+          216167,
+          13216000
+        ],
+        [
+          345667,
+          262250,
+          304583,
+          13216000
+        ],
+        [
+          233792,
+          170292,
+          255500,
+          13216000
+        ],
+        [
+          232417,
+          151042,
+          238666,
+          13216000
+        ],
+        [
+          300208,
+          155791,
+          285542,
+          13216000
+        ],
+        [
+          264375,
+          149791,
+          238625,
+          13216000
+        ],
+        [
+          202916,
+          181375,
+          219083,
+          13216000
+        ],
+        [
+          241375,
+          141292,
+          238959,
+          13216000
+        ],
+        [
+          328291,
+          141167,
+          244208,
+          13216000
+        ]
       ],
-      "failures": [],
-      "elapsed_ms": 2849.998
-    },
-    "publication_tests": 38,
-    "mutations": [
-      [
-        "b\",raw:parsed\"",
-        "b\",raw:parse\""
+      "length": 13155,
+      "rust_output_capacity": 13155,
+      "medians": [
+        252500,
+        151042,
+        238959,
+        13216000
       ],
-      [
-        "b\"resources.map(row=>row.pageLimit?null:row.value)\"",
-        "b\"resources.map(row=>row.value)\""
-      ],
-      [
-        "b\"if(row.reader)patchMarkdown(node,row);else if(row.text!==undefined){\"",
-        "b\"if(row.reader)patchMarkdown(node,row);\""
-      ],
-      [
-        "if idle<100",
-        "if idle<=100"
+      "paired": -100083,
+      "interval": [
+        -144417,
+        -24000
       ]
-    ],
-    "complete": true
+    },
+    "paginated": {
+      "samples": [
+        [
+          5046584,
+          115785500,
+          5072959,
+          13268000
+        ],
+        [
+          6374417,
+          117398541,
+          6535625,
+          13268000
+        ],
+        [
+          4693667,
+          117852917,
+          4773542,
+          13268000
+        ],
+        [
+          5511709,
+          121595584,
+          6414500,
+          13268000
+        ],
+        [
+          6414875,
+          123501167,
+          6017583,
+          13268000
+        ],
+        [
+          5804000,
+          132148958,
+          5869250,
+          13268000
+        ],
+        [
+          6648833,
+          126524708,
+          5254083,
+          13268000
+        ],
+        [
+          5299917,
+          122470500,
+          5868459,
+          13268000
+        ],
+        [
+          5596958,
+          125622708,
+          5720166,
+          13268000
+        ],
+        [
+          5749292,
+          131438875,
+          6322166,
+          13268000
+        ],
+        [
+          6038500,
+          117819709,
+          5274375,
+          13268000
+        ]
+      ],
+      "length": 13236,
+      "rust_output_capacity": 16312,
+      "medians": [
+        5749292,
+        122470500,
+        5868459,
+        13268000
+      ],
+      "paired": 117086292,
+      "interval": [
+        111024124,
+        125689583
+      ]
+    }
+  },
+  "integrated": {
+    "host": "macOS-27.2.1-arm64-arm-64bit",
+    "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "suites": {
+      "auth": {
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0,
+        "exit": 0,
+        "command": "sandbox-exec -p '(version 1)(allow default)(deny network*)' cargo test --offline --locked --no-fail-fast -p exact-static-web --lib auth::tests"
+      },
+      "assigned": {
+        "passed": 15,
+        "failed": 0,
+        "ignored": 0,
+        "exit": 0,
+        "command": "sandbox-exec -p '(version 1)(allow default)(deny network*)' cargo test --offline --locked --no-fail-fast -p exact-static-web --test account_admission --test reply_mount --test request_retirement_1247 -- --include-ignored"
+      }
+    },
+    "complete": false
+  },
+  "complete": false,
+  "full_run_scope": "The full run predates the capture, guard, staging, cold replay and stream job extraction and reader predicate refactor, plus the draw, timer and fixed-slot provider calls. The focused run uses the current sources.",
+  "cargo": {
+    "auth": {
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "exit": 0,
+      "command": "sandbox-exec -p '(version 1)(allow default)(deny network*)' cargo test --offline --locked --no-fail-fast -p exact-static-web --lib auth::tests"
+    },
+    "assigned": {
+      "passed": 15,
+      "failed": 0,
+      "ignored": 0,
+      "exit": 0,
+      "command": "sandbox-exec -p '(version 1)(allow default)(deny network*)' cargo test --offline --locked --no-fail-fast -p exact-static-web --test account_admission --test reply_mount --test request_retirement_1247 -- --include-ignored"
+    },
+    "dependent": {
+      "passed": 85,
+      "failed": 6,
+      "ignored": 21,
+      "exit": 101,
+      "command": "sandbox-exec -p '(version 1)(allow default)(deny network*)' cargo test --offline --locked --no-fail-fast -p exact-web-routes-check"
+    },
+    "web": {
+      "passed": 1038,
+      "failed": 46,
+      "ignored": 250,
+      "exit": 101,
+      "command": "sandbox-exec -p '(version 1)(allow default)(deny network*)' cargo test --offline --locked --no-fail-fast -p exact-static-web"
+    }
+  },
+  "sample_command": "kmutate FILE --root . --max 8 --seed 1 --run ./check.sh MODE (test for live_reader, mutation otherwise)",
+  "cargo_output": "integration.json",
+  "control_comparison": "controls.json",
+  "artifacts": {
+    "integration.json": "777973309c6e5dfda0aab5bb63ba2cb958aad3b7542250df4fb13f29695536e6",
+    "controls.json": "54764711db7da761385c74285beb45179e37eb836d89fc87875c79175b7c56ff",
+    "baseline.json": "bf86cfa90a045282aad45505d9f12b80ec8ac67c1c242599c568169f83f05b8e",
+    "publication-baseline.json": "6e3c5a217119f8ee4b30fb3fa296be2769ec2ebd299ef019dfc79e69c534ff22",
+    "wasm-baseline.json": "7bb110efbe0ff5319f24b5cbbf09ceb36f0c1df7b33830b4dd017ff47fa3ba2e",
+    "sweep.tsv": "280303e9db6bd3aabb5363fad4c1619f7a653196775c8735e3c99bbad8d8c22c"
+  },
+  "sampled_mutations": {
+    "active.lsrk": {
+      "refused": 8
+    },
+    "auth.lsrk": {
+      "refused": 8
+    },
+    "build.lsrk": {
+      "refused": 8
+    },
+    "effects.lsrk": {
+      "refused": 8
+    },
+    "live_reader.lsrk": {
+      "refused": 8
+    },
+    "live_replies.lsrk": {
+      "refused": 8
+    },
+    "runtime.lsrk": {
+      "refused": 8
+    },
+    "stage.lsrk": {
+      "refused": 8
+    },
+    "walk.lsrk": {
+      "refused": 8
+    }
   }
 }

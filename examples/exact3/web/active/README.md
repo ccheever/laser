@@ -85,3 +85,15 @@ mutation audit. `./check.sh report` combines the latest focused receipt
 with separately saved integration.json, controls.json and sweep.tsv.
 The record modes are for explicit fixture maintenance only. An ordinary
 check never updates the expected Rust answers.
+
+## Scaffolding
+
+The files under oracle/adapter contain 809 lines including the 24-line
+Wasm shim. The remaining harness includes the scratch module editing in
+oracle/active.py, the private Rust tests, compilation and result collection,
+timing code, Wasm probes and K ownership tests. Source totals are below.
+Generated bindings, vector files, receipts and the copied original bodies
+are excluded. Neither the adapter nor the harness counts as ported code.
+
+The harness has 1721 lines, including 764 Python, 385 Rust,
+145 JavaScript and 427 K. The check.sh launcher adds 13 lines.
