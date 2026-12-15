@@ -1,3 +1,4 @@
+mod handoff;
 use exact_delivery::Error;
 type Result<T,E=Error>=std::result::Result<T,E>;
 mod lifecycle;
@@ -60,6 +61,7 @@ fn main() {
         "assets" => assets::replay(),
         "manifest" => manifest::replay(),
         "files" => files::replay(),
+        "handoff" => handoff::replay(),
         "lifecycle" => lifecycle::replay(),
         "startup" => startup::replay(),
         "boot_bytes" => boot_bytes::replay(),

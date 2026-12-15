@@ -235,3 +235,13 @@ with exit 101 in Rust std on the reference side.
 This exact panic, corresponding writes, unwind and subsequent retry are
 now compared. No other unexpected nonzero exit is accepted. An injected
 EIO replaces a call, so a failed close need not have released its handle.
+
+## Metadata handoff
+
+[observed] The on-device command loops cover launch, manifest inspection,
+trust and stage checkpoint admission, quarantine, staged blob streaming
+and reuse from the binary. Digest lookup in the embedded receipt stops at
+the first matching item. Rust still provides the trait iterator. The JSON
+reply writer uses digest and length arrays. Its vectors compare bytes and
+ordering against the original bridge, using the original missing list as
+the input to the writer. Independent missing-set checks are narrower.
