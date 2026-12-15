@@ -788,3 +788,25 @@ Keep the current interfaces. The producer owns the replacement
 claim on a failed refresh. Drain any retired claim before the
 next transaction. Retain the same declaration index loan until
 publication. No shared layout or assignment change is needed.
+
+### History
+
+The 11:58 snapshot repeated the two 11:38 native verification
+diagnostics, unknown function `gc_events_pending_reserved` and
+unknown identifier `GC_QUEUE_INVALID`. The 12:18 join passed both
+targets with 415 sites approved and 191 residual. Its adapter
+then failed two Core suite cases.
+
+```text
+hier::reads::every_free_function_of_the_crate_that_takes_a_world_takes_a_key
+hier::reads::seeded_a_free_function_that_reads_a_world_with_no_key_is_refused
+core/tests/hier/reads.rs:476:55:
+integrated/game/core/src/history.rs: No such file or directory (os error 2)
+test result: FAILED. 557 passed; 2 failed; 17 ignored; 0 measured; 0 filtered out
+```
+
+The failed scratch lib.rs ends with a re-export of history_audit_begin
+and history_audit_seen. The free-function audit follows that export
+into a file but the module is inline. Keep the newly merged restoration
+of lib-before-audit.rs and the uninstrumented bindings before the two
+real Cargo suites. Confirm both cases in the fresh run.
