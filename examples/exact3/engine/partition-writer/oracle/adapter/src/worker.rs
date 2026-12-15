@@ -147,7 +147,7 @@ enum Slot<W> {
 
 struct Slots<W> {
     slots: [Slot<W>; SLOT_COUNT],
-    queue: [u32; 18],
+    queue: [u32; 19],
     #[cfg(test)]
     admitting: bool,
     #[cfg(test)]
@@ -319,7 +319,7 @@ impl<C, W: ServedWork> Worker<C, W> {
         let inbox = Arc::new(Inbox {
             state: Mutex::new(Slots {
                 slots: std::array::from_fn(|_| Slot::Free),
-                queue: [0; 18],
+                queue: [0; 19],
                 #[cfg(test)]
                 admitting: false,
                 #[cfg(test)]

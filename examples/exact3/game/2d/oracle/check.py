@@ -18,6 +18,7 @@ pin=os.environ.get('K_PIN') or os.environ['LASER_PIN']
 assert re.fullmatch('[0-9a-f]{40}',pin),pin
 stack=['--wasm-ld-arg','-zstack-size=1048576']
 evidence=dict(compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
+              lean_checker_sha256=hashlib.sha256(Path(os.environ['LASER_LEAN_CHECK']).read_bytes()).hexdigest(),
               rustc=subprocess.check_output(['rustc','--version'],text=True).strip(),
               exact3=os.environ['EXACT3_PIN'],
               compiler=pin,
@@ -137,7 +138,7 @@ def harvest():
         hud.write('\n'+(oracle/'hud.rs').read_text()+hud_fragments(crate))
     with (work/'src/lib.rs').open('a') as f:
         f.write('\ninclude!("../reference.rs");\n')
-    (work/'modules.rs').write_text(modules+'\n'+(oracle/'ties.rs').read_text())
+    (work/'modules.rs').write_text(modules+'\n')
     for file in ['reference.rs','bench.rs']: shutil.copy(oracle/file,work)
     from generated import append as generators
     generators(oracle,work,hud_fragments(crate))
@@ -229,7 +230,6 @@ if mode=='mutant':
     replay((oracle/'vectors.txt').read_text()+(oracle/'captured.txt').read_text())
     sys.exit()
 if mode=='check':
-    shutil.copy(oracle/'ties.rs',work)
     shutil.copytree(oracle/'adapter',work/'adapter')
     sys.path.insert(0,str(work))
 build()
@@ -251,6 +251,8 @@ if mode=='bench':
     sys.exit()
 replay(results)
 if mode=='check':
+    from extrema import compare
+    evidence["extrema"]=compare(run,work,crate)
     from adapter.overlay import integrate
     evidence['rungs'][3]=integrate(run,work,target,tree)
     from adapter.trace import audit as audit_trace
@@ -271,4 +273,6 @@ if mode=='check':
     shutil.copy(oracle/'mutations.tsv',work)
     evidence['files']={filename:hashlib.sha256((work/filename).read_bytes()).hexdigest()
                        for filename in ('vectors.txt','captured.txt','visits.tsv','sites.tsv','mutations.tsv')}
+    for key,exe in [('compiler_sha256',laser),('lean_checker_sha256',os.environ['LASER_LEAN_CHECK'])]:
+        assert evidence[key]==hashlib.sha256(Path(exe).read_bytes()).hexdigest(),f'{key} changed during check'
     (work/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

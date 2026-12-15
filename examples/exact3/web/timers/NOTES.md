@@ -16,3 +16,8 @@ and operand pairs to web_clock_reads before lowering the body. Supply the
 result as the timer_clock scope flag. Preflight before invoking fallible
 lowering. Hand off each result once. The wall sampler takes locale tokens
 already quoted by the resource owner.
+
+The facts group now publishes web_timers_row and web_timers_empty. Pack
+the selected rows including repeats in that order. An empty selection
+has count zero. The clock indices name positions in the selected view.
+The standalone writer takes this resolved view, with no retained handles.

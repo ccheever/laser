@@ -19,16 +19,34 @@ gesture_hooks.rs, selection/fields.rs and selection/canvas.rs. Selection.rs
 is partial at rung 2. Counting the full file length does not imply all its code has
 moved. The lead has 17 paths and 5,775 lines across two tables. The
 other 257 paths and 111,891 lines are assigned to 32 open groups, 13
-ready to start. The first diagnostics and symbols slices have landed.
-With the expanded diagnostics and symbols ledgers at 74a884c05,
-the crate has 255 paths and 113,122 lines at rung 0. The 19 paths at
-rung 2 cover 4,544 lines, including eight complete files, nine replayed
-test files and two partial files. No other rung has a claim. All six cases of image_hit_selection_tests.rs and both
+marked ready. Diagnostics and symbols have implementations. The
+catalogue_inputs interface has landed without a production source yet.
+
+At 0b618a2e6, 254 files and 112,866 lines remain at rung 0. The seven
+replayed lib_tests.rs cases account for one file and 256 lines at
+rung 1. The 19 paths at rung 2 cover 4,544 lines, including eight
+complete files, nine replayed test files and two partial files.
+Rungs 3 and 4 remain empty. All six cases of image_hit_selection_tests.rs and both
 cases of registry_selection_tests.rs are replayed. Both account tests
 and the six border inputs ran through K in the joined archive. All six
 suspension inputs were replayed with the baseline failure below.
 
 ## Checks
+
+The compiler changed from 9d7587d8 to 91ed8193 during the first
+0b618a2e6 combined check. Its mixed results are excluded. The initial
+new-pin build failed the Lean cutpoint check on base_scale10. See
+oracle/repro/rem.lsrk. The small example and the unchanged joined
+sources passed after the installed Lean checker changed at 09:20:11
+Pacific. The 151-source build approved 5,328 of 8,481 sites.
+
+The diagnostics macOS retry passed 128 cases, ignored 77 and failed
+none in 14 suites with the SDK override removed. In a disposable
+overlay, invalidating the Cargo build script on DIAG_ROOT changes
+also fixed the label link. The one test reported six calls to each
+of three K functions. This isolated check reused the earlier 9d7587d8
+archive after the new Lean gate stopped its rebuild. The group checker
+still needs the fix from its owner.
 
 Merge 74a884c05 built all 136 production sources with 5,115 of
 8,111 check sites approved. Diagnostics reports the same Swift ratchet
@@ -45,6 +63,11 @@ The same test executable passed with SDKROOT unset. With SDKROOT
 unset the diagnostics native replay instead failed in ld64.lld on
 arm64e.x1. The root checker now clears the compatibility override for
 Cargo test executables on this host while keeping it for Laser.
+The six navigation tests passed on rerun. The original failure stays
+in merge-failures.json as a diagnostics exit of 1. In that run symbols
+passed 571 replays per target and selection passed 3,758 per target.
+The selection probe rejected 93 bypasses. The joined library filters
+passed 125 tool cases and 13 macOS cases.
 
 The scratch runner for targeted comparisons printed the current test
 results but reused an earlier JSON summary. A direct comparison with
@@ -75,7 +98,7 @@ and 220 negative results. A synthetic Boolean initially used the numeric
 operand width and caused the oracle to report Malformed at pc 2.
 Separate Boolean and numeric inputs now exercise both widths.
 
-Compiler 9d7587d8 passed the 146-source build, controls, shared imports,
+Compiler 9d7587d8 passed the 151-source build, controls, shared imports,
 targeted selection replays and joined library checks below. The latest complete
 sweep on this compiler covered the 64-source archive. It passed 1,734
 selection replays per arm, rejected all nine directed mutations and
@@ -158,6 +181,27 @@ The filter and presentation expansion passed 3,804 cases per target,
 install raised ValueError while looking for a Rust foreground_blur
 definition. Appending the new helper separately fixed it. The expanded
 suite has 335 catalogue cases and 5,432 style requests.
+The theme and metric comparison initially missed ten neutral-only
+header metrics. A zero Web cell now means unset. A first indentation
+error failed with LSR0102 for value. The corrected 150-source archive
+passed 3,816 checks per target, 95 bypasses and all four Rust filters.
+The expanded cases detect nine of the 17 missed presentation changes
+from the earlier 166-of-183 sweep. The other eight are documented.
+The six-test navigation_insets filter passed separately. The first
+0b618a2e6 diagnostics run still failed the override. Both groups now
+choose their own compatibility SDK, so the lead only passes AT_SDKROOT.
+The diagnostics label test also failed with eight undefined selection
+symbols. Cargo retained the standalone search path when DIAG_ROOT
+changed to the joined archive. The symbols group passed 575 replays
+per target, then rejected stale mutations.json. Its two evidence files
+name the earlier source. LEAD-NOTES.md lists both requests.
+
+The 151-source UIKit comparison used the previous diagnostics and
+symbols inputs from 74a884c05. The first native comparison trapped on
+a field shorter than the border_ prefix. The guarded comparison passed
+3,830 checks on each target, rejected 96 bypasses and passed all four
+Rust filters. Its 444 style cases compare all 256 style bits across
+6,504 requests, including 3,046 ordered refusals.
 The first classifier covered 4,016 style requests, matching 2,842 positive
 answers including 398 outside the basic UIKit catalogue. The joined
 probe called the classifier 560 times. The initial build reported
@@ -172,13 +216,13 @@ The enlarged native C comparison exceeded the Mac stack and exited
 default stack size. The full replays then passed on native and Wasm.
 
 * All 97 shared declarations and their 646 fields passed across modules
-  on three native arms and Wasm. The 146-file joined archive had 5,209
-  approved and 3,077 residual Lean sites. In that overlay, 125
+  on three native arms and Wasm. The 151-file joined archive had 5,326
+  approved and 3,149 residual Lean sites. In that overlay, 125
   Apple tool tests passed with 6 ignored and 13 macOS library tests
   passed with 1 ignored. The filters cover selection and Swift hooks.
-* Selection passed 3,799 differential vectors and five private checks
-  on each native arm and Wasm. Lean approved 2409 with 2220 residual in the
-  library and 65,250 with 13,035 residual in the Wasm tests. All 94 adapter
+* Selection passed 3,825 differential vectors and five private checks
+  on each native arm and Wasm. Lean approved 2526 with 2292 residual in the
+  library and 69,680 with 16,020 residual in the Wasm tests. All 96 adapter
   bypasses were rejected. Four role queries agreed on a million generated
   expressions. The 378 style cases each exercise eleven queries. The standalone
   style sweep rejected all 271 changes. The grid sweep rejected 45 of 48
@@ -256,8 +300,8 @@ the complete sweep in selection/evidence.json.
   all original assertions.
 * Both pan inputs reach K, including the product-specific conflict check.
   K classifies UIKit styles and emits the list in product and tier order.
-  K now owns presentation policy. The upstream providers still supply
-  catalogue flags, theme classification and the Web metric value.
+  K owns presentation policy, theme classification and the Web metric
+  value. K derives support flags from the scene lists and schema.
   The date-picker timezone case runs Swift alone. The other two test
   files depend on simulator XCTest or Swift with a live device.
 * K dispatches both Canvas entry paths. The carrier build is an upstream operation. No live worker build is claimed. The scene

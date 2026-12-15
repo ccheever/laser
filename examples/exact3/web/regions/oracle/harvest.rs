@@ -137,6 +137,22 @@ fn web_regions_harvest() {
             cases.push(json!(["guard",router,wire(&ops),route_name_guard(&plan,code),
                 ops.iter().any(|op|writes_router(&plan,op)),ops.iter().any(|op|router_operation(&plan,op)),uses_router_value(&plan,&ops)]));
         }
+        let mut selected=plan.selection();
+        let arms=selection(&plan,&runner);
+        selected.facts.route_arms=Some(arms.clone());
+        let keys=arms.keys().copied().collect::<Vec<_>>();
+        let mut cache=vec![];
+        for (i,row) in plan.regions.iter().enumerate() {
+            let when=row.kind==RegionKind::When;
+            let direct=when.then(||direct_name_guard(&plan,row.subject)).flatten();
+            let other=(when && direct.is_none()).then(||route_name_guard(&plan,row.subject)).flatten();
+            let empty=row.arms.iter().nth(1).is_none_or(|a|plan.children(None,Some(a))==(&[][..],&[][..]));
+            cache.push(json!([row.parent.map_or(0,|p|p.0+1),row.arm.map_or(0,|a|a.0+1),
+                        when,direct,other,empty,unmatched_name_guard(&selected,i as u32)]));
+        }
+        cases.push(json!(["cache",cache,keys,route_name(&runner).ok(),route_guard_regions(&plan),
+            route_candidates(&selected,None,None),template_selection(&plan,arms),guarded_frames(&plan),
+            own_selection(&plan,&runner),admit_stack_entry(&plan).is_ok(),cold::capture(&plan)]));
         let native=scalar::script(&plan,&runner,false,None,true,false);
         if let Ok(Some(js))=native {
             cases.push(json!(["scalar",source,js]));

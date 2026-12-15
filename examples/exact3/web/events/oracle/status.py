@@ -29,3 +29,17 @@ def mutations():
         summary[src.name]=dict(seeded=len(rows),refused=len(rows)-len(survived),
                                 equivalent=len(survived)-len(open_cases),unresolved=open_cases)
     return summary
+
+def assigned_messages(report):
+    """Compare exact publication and byte-budget diagnostics, ignoring thread order."""
+    control=report.get('controls',{}).get('assigned')
+    if control is None:
+        return
+    def messages(path):
+        lines=Path(path).read_text().splitlines()
+        return sorted(s for s in lines if 'publication changed;' in s or s.startswith('draft.raw = '))
+    actual=messages(report['rung3']['assigned']['output'])
+    expected=messages(control['output'])
+    control['publication_lines']=sum('publication changed;' in s for s in actual)
+    control['draft_lines']=[s for s in actual if s.startswith('draft.raw = ')]
+    control['same_messages']=bool(actual) and actual==expected

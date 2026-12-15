@@ -58,12 +58,15 @@ fn ao_same(s: Slice[u8],span: u64,expected: Slice[u8]) -> bool:
 
 fn ao_check_config(s: Slice[u8],fields: Slice[u64]) -> u32:
 	facets no_gc, fuel
-	var a: FixedArray[u8,1024]=fixed_new()
-	var b: FixedArray[u8,2048]=fixed_new()
-	var c: FixedArray[u8,2048]=fixed_new()
-	var d: FixedArray[u8,4096]=fixed_new()
-	var e: FixedArray[u8,4096]=fixed_new()
-	return ao_validate(s:,fields:,edit wire: a.as_mut_slice(),edit tmp: b.as_mut_slice(),edit decoded: c.as_mut_slice(),edit mapped: d.as_mut_slice(),edit endpoint: e.as_mut_slice())
+	var a: FixedArray[u8,256]=fixed_new()
+	var b: FixedArray[u8,512]=fixed_new()
+	var c: FixedArray[u8,512]=fixed_new()
+	var d: FixedArray[u8,512]=fixed_new()
+	var e: FixedArray[u8,512]=fixed_new()
+	let packed=ao_validate(s:,fields:,edit wire: a.as_mut_slice(),edit tmp: b.as_mut_slice(),edit decoded: c.as_mut_slice(),edit mapped: d.as_mut_slice(),edit endpoint: e.as_mut_slice())
+	let direct=ao_validate(s:,fields:,edit wire: a.as_mut_slice().take_mut(0),edit tmp: b.as_mut_slice(),edit decoded: c.as_mut_slice(),edit mapped: d.as_mut_slice(),edit endpoint: e.as_mut_slice())
+	if packed!=direct: return 99
+	return direct
 
 pub fn test_ao_record_room() -> bool:
 	var slots: FixedArray[u64,8]=fixed_new()
@@ -150,3 +153,17 @@ pub fn test_ao_prepare() -> bool:
 	if ao_header_error(edit dst: buf.as_mut_slice())!=expected.len: return false
 	if not buf.as_slice().eq_at(0,expected): return false
 	return ao_lossy(s: b"\xff",edit dst: buf.as_mut_slice().take_mut(2))==gr_NONE
+
+pub fn test_ao_last_field_room() -> bool:
+	var ends: FixedArray[u32,7]=fixed_new()
+	ends[6]=1
+	var dst: FixedArray[u8,7]=fixed_new()
+	if ao_write(data: b"x",ends: ends.as_slice(),scopes: 1,edit dst: dst.as_mut_slice().take_mut(6))!= -2: return false
+	return ao_write(data: b"x",ends: ends.as_slice(),scopes: 1,edit dst: dst.as_mut_slice())==7
+
+pub fn test_ao_queue_wrapping() -> bool:
+	var q: FixedArray[u64,2]=fixed_new()
+	if ao_inbox(edit state: q.as_mut_slice(),op: 2)!=0: return false
+	if q[0]!=18446744073709551615 or q[1]!=1: return false
+	if ao_inbox(edit state: q.as_mut_slice(),op: 3)!=1: return false
+	return ao_inbox(edit state: q.as_mut_slice(),op: 1)==0 and q[0]==0

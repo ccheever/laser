@@ -892,3 +892,53 @@ fn audit_wide_operands() {
         Ok(Value::Unit)
     );
 }
+
+#[test]
+fn audit_callback_positions() {
+    let p = Plan::default();
+    // The first two instructions produce [Unit]. The callback ends
+    // immediately after the last step, so resume needs last.pc as u32 + 1.
+    let mut steps = [
+        Step {
+            run: ce::op::unit,
+            pc: 0,
+            operand: 0,
+        },
+        Step {
+            run: ce::op::list,
+            pc: 1,
+            operand: 1,
+        },
+        Step {
+            run: ce::op::map,
+            pc: 2,
+            operand: 4,
+        },
+        Step {
+            run: ce::op::unit,
+            pc: usize::MAX,
+            operand: 0,
+        },
+    ];
+    let run = |s: &[Step]| ce::run(s, &p, &mut Host(Value::Unit));
+    let outcome = field_result(|| run(&steps));
+    assert_eq!(
+        outcome,
+        if cfg!(debug_assertions) {
+            "<panic>"
+        } else {
+            "Err(NoResult)"
+        }
+    );
+    steps[3].pc -= 1;
+    assert_eq!(run(&steps), Err(Trap::NoResult));
+    steps[2].pc = usize::MAX;
+    steps[2].run = ce::op::filter;
+    assert_eq!(
+        run(&steps),
+        Err(Trap::TypeMismatch {
+            pc: usize::MAX,
+            op: exact_plan::Opcode::Filter,
+        })
+    );
+}
