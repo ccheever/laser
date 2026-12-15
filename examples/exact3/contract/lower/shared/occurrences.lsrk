@@ -1,0 +1,82 @@
+// One arena per lowering generation. An occurrence is a visit, not a
+// syntax node. Expansion may visit the same node twice even in one scope.
+// The row index is the occurrence ID. An absent handle is 0xffffffff.
+pub record ClOccurrence:
+  generation: u64
+  node: u32
+  parent: u32
+  scope: u32
+  ref_kind: u32
+  ref_id: u32
+  type_id: u32
+  inference: u32
+  inferred_type: u32
+  previous: u32
+
+// The head belongs to one outer inference. Keep its chain for nested
+// visits and drain it on either outer exit. Resolution survives the drain.
+pub record ClInference:
+  generation: u64
+  head: u32
+
+pub fn cl_occ_begin(generation: u64) -> ClInference:
+  return ClInference(generation:, head: 4294967295)
+
+pub fn cl_occ_add(edit rows: Arena[ClOccurrence], generation: u64, node, parent, scope: u32) -> u32:
+  requires node<4294967295 and scope<4294967295
+  let id=rows.len
+  if id==4294967295: return 4294967295
+  if id!=0 and rows.at(0).generation!=generation: return 4294967295
+  if parent!=4294967295 and parent>=id: return 4294967295
+  let row=ClOccurrence(generation:, node:, parent:, scope:, ref_kind: 4294967295, ref_id: 4294967295, type_id: 4294967295, inference: 0, inferred_type: 4294967295, previous: 4294967295)
+  if not rows.push(row): return 4294967295
+  return id
+
+// A miss is safe for a stale generation, wrong scope or unknown ID.
+pub fn cl_occ_find(rows: Arena[ClOccurrence], generation: u64, scope, id: u32) -> u32:
+  requires scope<4294967295
+  if id>=rows.len: return 4294967295
+  let row=rows.at(id)
+  if row.generation!=generation or row.scope!=scope: return 4294967295
+  return id
+
+// The owner supplies reference and type IDs. Never replace a resolution.
+pub fn cl_occ_resolve(edit rows: Arena[ClOccurrence], generation: u64, scope, id, kind, target, type_id: u32) -> bool:
+  requires scope<4294967295 and kind<4294967295 and target<4294967295
+  if cl_occ_find(rows:, generation:, scope:, id:)==4294967295: return false
+  var row=rows.at(id)
+  if row.ref_kind!=4294967295: return false
+  row.ref_kind=kind
+  row.ref_id=target
+  row.type_id=type_id
+  rows[id]=row
+  return true
+
+// Inference state 0 is absent, 1 is a recorded failure, 2 has a type.
+// Passing the absent type records a failure, even for an unresolved node.
+pub fn cl_occ_infer(edit rows: Arena[ClOccurrence], edit memo: ClInference, scope, id, type_id: u32) -> bool:
+  requires scope<4294967295
+  if cl_occ_find(rows:, generation: memo.generation, scope:, id:)==4294967295: return false
+  var row=rows.at(id)
+  if row.inference!=0: return false
+  row.inference=1
+  if type_id!=4294967295: row.inference=2
+  row.inferred_type=type_id
+  row.previous=memo.head
+  rows[id]=row
+  memo.head=id
+  return true
+
+pub fn cl_occ_clear(edit rows: Arena[ClOccurrence], edit memo: ClInference) -> bool:
+  facets fuel
+  while memo.head!=4294967295:
+    let at=memo.head
+    if at>=rows.len: return false
+    var row=rows.at(at)
+    if row.generation!=memo.generation or row.inference==0: return false
+    memo.head=row.previous
+    row.previous=4294967295
+    row.inference=0
+    row.inferred_type=4294967295
+    rows[at]=row
+  return true

@@ -13,7 +13,7 @@ hooks, cache ownership, candidate lifetime and final publish remain in
 Rust. See [the boundary table](README.md) for the corresponding items.
 
 The first import experiment supported only plain integer fields and native
-builds. Compiler 91ed8193 supports explicit targets and record calls
+builds. Compiler 335a4d45 supports explicit targets and record calls
 across files. The [group plan](../PLAN.md) still specifies an ordered
 join for the shared nested, sum and flagged types. It brings in the base
 hash, text and LZ code, the shared reader, codec and shape definitions,
@@ -39,6 +39,11 @@ wall-clock nanoseconds and peak RSS for the combined process.
 | [Full library](bench-current.csv) | 27.79 ms | 10.19 ms | 27.64 ms | 12,288 |
 | [Clean archive](bench-audit.csv) | 47.66 ms | 18.56 ms | 43.05 ms | 11,520 |
 | [Update 5](bench-update5.csv) | 26.06 ms | 9.64 ms | 26.63 ms | 11,520 |
+| [Update 6](bench-update6.csv) | 26.30 ms | 9.59 ms | 26.29 ms | 10,752 |
+
+The Update 6 identity benchmark ran alongside the comparison. The
+fixed-header code is unchanged. This measures neither migration
+nor the cost of constructing description rows.
 
 The Update 5 identity sample ran alongside the integrated build. Its
 Rust control ranged from 24.64 to 40.74 ms. It measures the
@@ -83,9 +88,9 @@ ordered paths, labels, refusals, save output, root folding and field work.
   covers both through 256 fields. Integrated resource tests exercise
   both load routes and sizes. The K Data implementation counts work,
   including the existing report index, before publishing any rows.
-- [Evidence](evidence.json) records 218 main optimized/sanitized/Pilot tests,
-  17 Rust fixture tests and 2,090 Wasm calls. Lean approved 1,419 of
-  2,415 sites on each target, leaving 996 residual sites per target.
+- [Evidence](evidence.json) records 226 main optimized/sanitized/Pilot tests,
+  17 Rust fixture tests and 2,090 Wasm calls. Lean approved 1,466 of
+  2,503 sites on each target, leaving 1,037 residual sites per target.
 
 ## Generated comparisons and silent-result audit
 
@@ -147,11 +152,11 @@ requests. A changed identity needs no describe operation. Failed loads
 keep the saved identity and the precise changed flag. A schema difference
 or any changed, removed, defaulted or migrated count restores the save.
 K ignores visited counts, ids and field tags when classifying a save.
-The driver encodes the typed description and passes its canonical fields,
-two borrowed row tables and one candidate slot. No Rust adoption
+The driver lends typed declaration rows, two borrowed report tables
+and one candidate slot. K builds Data nodes and emits the wire bytes. No Rust adoption
 classifier remains. The previous build-time label table bypassed K
 at run time. Every call to as_str now invokes gc_saves_label and
-interns its output for the static reference. The adapter cannot keep the
+maps the returned bytes to a static reference without a cache. The adapter cannot keep the
 const qualification. The pinned rustc rejects a call to gc_saves_label
 from a const function with E0015. These limits make adoption partial.
 
@@ -166,11 +171,25 @@ cannot recover the executable body of an arbitrary game transform
 from that index. In the actual Rust
 adapter the game still supplies the typed operation. It also walks
 nested shape values and provides the live World and Sim payloads. The
-affected source regions span 432 of 956 lines in save.rs and 409 of
+affected source regions span 417 of 956 lines in save.rs and 409 of
 914 in migration.rs. Those regions include some already ported work.
 An additional 140 lines of the stock reader apply only to frames beyond
 a u32 slice. The lane blocker report gives the ranges, callback examples
 and const reproduction.
+
+## Clean archive on Update 6
+
+The full pre-change baseline used cb1d645384. I ran `./check.sh refresh`
+on an archive of d7eadafb61 and committed the resulting receipt. From
+an archive of 42b411ba37 I reran the default command with RUST_TREE
+set to the pinned reference and CARGO_TARGET_DIR and LASER_CACHE_DIR
+unset. The two receipts hashed to
+`4320ab548f7bb0b9e36b040a94f6be59ad651152b26d1b6e2e5406c933f3c221`.
+All 51,329 regular files matched by path and hash after each run.
+The separate build without Rust produced identical source, bindings,
+native archive and Wasm. The seven input tables matched Rust. Every
+byte of the previous main replay remained as the prefix of the new
+replay, followed by eight new tests.
 
 ## Clean archive on Update 5
 
@@ -211,6 +230,61 @@ The full writer still requires each loan, including its growing output
 buffer, to fit the generated binding's u32 length. The sparse reader
 test makes no claim about encoding a multi-gigabyte World.
 
+## Update 6 ownership and comparisons
+
+The full pre-change run on 335a4d45 reproduced the behavioral counts
+and both Lean totals from Update 5. The binding hash changed. After
+the baseline, each of the three unfinished files gained a K operation.
+
+- [Capabilities](capabilities.lsrk) accepts name spans for saved and
+  registered capabilities and writes the payload index for each hook.
+  Missing payloads use the saved count as a sentinel. A missing hook
+  returns the first unknown name before any load. The content check
+  searches typed initialisers for the saved id before applying the
+  digest rule. The resource slots from admission now flow into restore.
+- [Migration](arrange.lsrk) accepts borrowed spans of converted values
+  and shapes. A checked helper writes id and index pairs and calls
+  gd_sort on each side of the column boundary. K moves the bytes,
+  writes both length prefixes and emits the ordered descriptors.
+  A short destination leaves no published lengths. Rust still supplies
+  the typed values and their game-specific transforms.
+- [Description](description.lsrk) receives the typed Shape declaration
+  as preorder rows. The K helper checks parent indices and constructs
+  the scratch layout for gd_shape_encode. K emits the tick rate,
+  chance, content ids, argument shape and both ordered shape groups.
+  The input_shapes field is excluded just as it is in descriptions_match.
+  Rust adapts the recursively typed fields and holds the candidate.
+  The seven lines of the const label method still need a const binding.
+
+The [additional generator](oracle/loans.rs) uses separate streams
+starting at SEED+2 through SEED+4. Each comparison ran one million
+times. Binding results were 212,870 accepted and 787,130 unknown.
+The content policy allowed 792,884 and rejected 207,116. These two
+isolated references use Rust's iterator search and the original policy.
+The public game tests also run against the integrated adapter. All
+one million permutations matched Rust Data shared_sort_by_key and
+Writer. All one million description byte streams matched Writer and
+Shape::encode. Shape tags F32 and F64 describe types. No new parameter
+is a floating-point value.
+
+The added [mutation sample](mutation-update6.tsv) uses 335a4d45 with
+40 mutations for each new file. The unchanged implementations retain
+their Update 5 sample on 91ed8193. Short span arithmetic, exact capacity,
+non-UTF-8 values, equal column ids and missing declaration roots needed
+new tests. The final sweep refused 118 of 120 with no timeouts. The
+[remaining two](mutation-survivors.tsv) affect an unreachable failure
+return in gd_sort's caller and an empty tail in the shape encoder.
+The two samples cover 14 implementations with 552 refusals and eight
+equivalent changes in all. The declaration-only projection still has
+zero candidates.
+
+During test authoring, record slices refused take with LSR0107,
+FixedArray with zero entries failed with LSR0102 and an empty record
+arena lacked as_slice. The native generator supplies the empty tables.
+Dedicated fixed arrays exercise the K guards without aliasing. A
+positive named-operation example passed on all three arms. A stored
+callback field still reports expected one typed field per line.
+
 ## Mutation study
 
 Run `bash oracle/mutate.sh` from this directory. The script builds
@@ -230,7 +304,7 @@ test expectations initially failed on the control. I corrected the
 invalid block status to 2, the initial parser status to 0 and the
 remaining byte required by the held count guard.
 
-The [final sample](mutation-audit.tsv) covers all ten local implementation
+The [Update 5 sample](mutation-audit.tsv) covers all ten local implementation
 files and the unmodified Data source with 40 seeds each. The two
 record declarations in migration_types.lsrk gave zero candidates.
 Running the script again from an archive of a566d6c09 with RUST_TREE,
@@ -250,7 +324,7 @@ declaration projection has no functions. Of 106 seeds, 94 were refused
 on the first run, 12 survived and none timed out. Nine survivors now
 have a named negative test in [seeds.py](oracle/seeds.py). The other
 three have [equivalence arguments](mutation-survivors.tsv). The earlier 28
-named mutants included those nine. All 31 now have failing tests with
+named mutants included those nine. All 35 now have failing tests with
 an unchanged control. This is a sample, with no exhaustive mutation claim.
 
 After expanding adoption, four of 40 mutations initially survived.
@@ -317,10 +391,10 @@ registry and the returned simulation. See [requests for the lead](NOTES.md).
 
 ## Combined library
 
-After merging 7ed7c602af the lead joiner collected 200 sources, including
+On d7eadafb61 the lead joiner collected 203 sources, including
 the saves group, History's Data wire helpers and the Tree index once each.
 Running `laser verify joined.lsrk --lean --target=TARGET --json` on
-native64 and wasm32 approved 6,813 of 12,412 sites on each. These counts
+native64 and wasm32 approved 6,860 of 12,500 sites on each. These counts
 describe the whole production join. The isolated evidence uses the
 smaller library. An intermediate build before the new error formatter
 passed 197 three-arm tests. I stopped its redundant Cargo build after
@@ -335,10 +409,11 @@ LSR1003. Separate returns and an independent empty slice resolved both.
 ## Adapter controls
 
 [The entry inventory](oracle/adapter/entries) is checked against the
-calls found in the three overlaid files. Of the 35 saves exports, 33
-are direct calls. gc_saves_step calls gc_saves_adopt and gc_saves_outcome
-inside K. Another eight entries belong to shared providers. Following
-calls from the overlaid files reached all 53 local functions statically.
+calls found in the three overlaid files. Of the 39 saves exports, 35
+are direct calls. K calls gc_saves_adopt, gc_saves_outcome, gc_saves_name
+and gc_saves_check_digest internally. Seven entries belong to shared
+providers. Following calls from the overlaid files reached all 61 local
+functions statically.
 The bypass tests verify actual calls at the Rust boundary. The Data
 migration helpers for typed phases and headers run in the standalone
 replay only. The migration claim covers Data's report and ordering operations.
@@ -360,15 +435,22 @@ controllers agreed on all six candidate traces including hashes, reports,
 refusal reasons and saved identities on both sides of the registration
 and load gates. The earlier run compared twenty public diagnostic traces. All 25
 now match on both sides. All 26 three-arm diagnostic tests passed,
-including the combined invalid-input test. All 41 bypasses failed at
+including the combined invalid-input test. All 42 bypasses failed at
 the selected boundary, including the run-time label and count check.
+The harness also changes successful results. The unmodified registration
+order test fails on swapped capability payloads, a rejected digest or
+a failed migration output. Changing just the saved tick rate in the
+encoded description causes a restored outcome in the public adoption
+trace. Changing the bytes returned by label produces restarted.
+The positive controls run first. The injected edits affect a scratch
+binding only.
 
 ## Findings from the two independent audits
 
 [The response](AUDIT-RESPONSE.md) maps each finding to its regression.
 Before the new cases, M8, M5 and H all passed the old K replay. M8
 changes the omitted resource byte. M5 causes an overflow at 2^32 and
-H wraps to the wrong index. All three are among the 31 named faults.
+H wraps to the wrong index. All three are among the 35 named faults.
 The checked interpreter now rejects each one. An early-return test
 could miss a successful call whose answer was discarded. The injected
 logic, content and status changes now flow through the public identity

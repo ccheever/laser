@@ -6,6 +6,7 @@ fn main() {
     let track = [0, 7, 0, 0, 0, 7, 0, 0, 7, 1, 7, 0, 0, 0];
     guards(&track);
     overflow();
+    words();
     let mut cycles = 0;
     for round in 0..96 {
         s.create(0).unwrap();
@@ -228,4 +229,20 @@ fn overflow() {
         }
         s.destroy(0).unwrap();
     }
+}
+
+// Each of the six readable track words lands in its own field. Distinct
+// values make a swapped decode index visible.
+fn words() {
+    let mut s = host::Session::new(1).unwrap();
+    s.create(0).unwrap();
+    let t = [4, 9, 0, 0, 5, 0, 1 << 43, 0, 21, 5, 40, 33, 6, 7];
+    assert!(s.append(0, &t).unwrap());
+    let mut dst = [0; 6];
+    assert!(s.read(0, 0, &mut dst).unwrap());
+    assert_eq!(dst, [21, 33, 7, 5, 40, 6]);
+    let mut short = [0; 5];
+    assert!(s.read(0, 0, &mut short).unwrap());
+    assert_eq!(short, [21, 33, 7, 0, 0]);
+    s.destroy(0).unwrap();
 }

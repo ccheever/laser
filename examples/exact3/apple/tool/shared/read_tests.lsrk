@@ -1,0 +1,54 @@
+from "types.lsrk" import AtRequest, AtCompletion
+from "recipe_read.lsrk" import AtRecipeRead, at_recipe_read_begin, at_recipe_read_complete
+
+fn at_read_fixture(op: u32, sequence: u64, error: i32) -> AtCompletion:
+	return AtCompletion(generation: 88, sequence:, op:, handle: 4294967294, result: 0, error:, data: 27, count: 9000000000)
+
+@export_abi
+pub fn test_at_read_guard() -> bool:
+	var r=at_recipe_read_begin(generation: 88, path: 4294967294, watched: false, optional: false)
+	let q=r.request
+	if q.generation!=88 or q.sequence!=1 or q.op!=4 or q.handle!=4294967294: return false
+	if q.argument!=0 or q.offset!=0 or q.count!=0 or q.flags!=0: return false
+	if r.optional!=0 or r.outcome!=0 or r.error!=0 or r.data!=0 or r.count!=0: return false
+	var stale=at_read_fixture(op: 4, sequence: 1, error: 0)
+	stale.generation=87
+	if at_recipe_read_complete(edit read: r, done: stale): return false
+	stale.generation=88
+	stale.handle=99
+	if at_recipe_read_complete(edit read: r, done: stale): return false
+	if at_recipe_read_complete(edit read: r, done: at_read_fixture(op: 8, sequence: 1, error: 0)): return false
+	if at_recipe_read_complete(edit read: r, done: at_read_fixture(op: 4, sequence: 2, error: 0)): return false
+	let observed=at_read_fixture(op: 4, sequence: 1, error: 0)
+	if not at_recipe_read_complete(edit read: r, done: observed): return false
+	if r.request.sequence!=2 or r.request.op!=8 or r.outcome!=0 or r.data!=0: return false
+	if at_recipe_read_complete(edit read: r, done: observed): return false
+	let ready=at_read_fixture(op: 8, sequence: 2, error: 0)
+	if not at_recipe_read_complete(edit read: r, done: ready): return false
+	if at_recipe_read_complete(edit read: r, done: ready): return false
+	if at_recipe_read_complete(edit read: r, done: at_read_fixture(op: 0, sequence: 2, error: 0)): return false
+	return r.request.op==0 and r.error==0 and r.outcome==1 and r.data==27 and r.count==9000000000
+
+@export_abi
+pub fn test_at_read_failures() -> bool:
+	facets fuel
+	for i in 0..<5:
+		let err=as_i32(i)
+		var required=at_recipe_read_begin(generation: 88, path: 4294967294, watched: true, optional: false)
+		var source=at_recipe_read_begin(generation: 88, path: 4294967294, watched: true, optional: true)
+		var watch=at_recipe_read_begin(generation: 88, path: 4294967294, watched: false, optional: true)
+		if source.optional!=1 or source.request.op!=8 or required.request.op!=8: return false
+		let done=at_read_fixture(op: 8, sequence: 1, error: err)
+		if not at_recipe_read_complete(edit read: required, done:): return false
+		if not at_recipe_read_complete(edit read: source, done:): return false
+		if not at_recipe_read_complete(edit read: watch, done: at_read_fixture(op: 4, sequence: 1, error: err)): return false
+		if source.error!=err or required.error!=err: return false
+		if i==0:
+			if source.outcome!=1 or required.outcome!=1 or watch.request.op!=8: return false
+		else:
+			if required.outcome!=3 or watch.outcome!=3 or watch.error!=err or watch.request.op!=0: return false
+			if source.data!=0 or source.count!=0 or required.data!=0 or required.count!=0: return false
+			if i==2:
+				if source.outcome!=2: return false
+			else if source.outcome!=3: return false
+	return true

@@ -1,0 +1,33 @@
+// A continuation outlives one ABI call. The host lends initialized
+// storage and preserves its written prefix on growth. Only K advances
+// the used length and entry count. The published bytes are framed in
+// the same order as the sorted world rows or verified bake receipts.
+@export_abi
+pub fn at_world_capture(edit state: Slice[u32], s: Slice[u8], edit space: Slice[u8]) -> i64:
+	facets fuel
+	if state.len!=2: return -4294967296
+	let used=state[0]
+	if used>space.len or state[1]>used/4: return -4294967296
+	let size=as_u64(used)+4+as_u64(s.len)
+	if size>4294967295: return -4294967296
+	if size>as_u64(space.len): return -as_i64(size)
+	var end=used
+	at_world_frame(edit d: space, edit n: end, s:)
+	state[0]=end
+	state[1]+=1
+	return as_i64(end)
+
+@export_abi
+pub fn at_world_borrow(state: Slice[u32], space: Slice[u8], index: u32, edit d: Slice[u8]) -> i64:
+	facets fuel
+	if state.len!=2 or state[0]>space.len or index>=state[1]: return -4294967296
+	let loan=space.take(state[0])
+	var p: u32=0
+	for i in 0..<index:
+		p=at_world_end(s: loan,p:)
+		if p==0: return -4294967296
+	let end=at_world_end(s: loan,p:)
+	if end==0: return -4294967296
+	var n: u32=0
+	at_world_put(edit d:,edit n:,s: loan.take(end).tail(p+4))
+	return at_world_done(n:,limit: d.len,bad: false)

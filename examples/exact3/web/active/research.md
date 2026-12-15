@@ -343,3 +343,22 @@ by default ran in the focused command with an example origin. The Cargo
 suites run offline with a network fence. The reference failures come
 from the lead's separate stock Rust runs. Test and panic site agreement
 is weaker than comparing all diagnostic bytes and cannot confer rung 3.
+
+## Full-suite discrepancy
+
+[observed] The revised adapter's full run rejected head+design-mode for
+TextColor in the mechanism matrix. The unchanged and stock full runs did
+not report this failure. See [the original failures](integration.json)
+and [follow-up observations](oracle/matrix-reruns.json). The isolated
+case passed on each adapter. Running all ten tests in the revised
+binary with either one or two threads also refused dynamic-property
+with design-mode. Stock Rust and the earlier adapter passed all ten.
+
+For a smaller comparison I took the original mechanism_matrix.rs prefix
+before its first test, appended [the probe](oracle/design-probe.rs) and
+ran that separate test in both scratch trees. Both accepted 384 cases.
+A disposable diagnostic in the revised scratch tree would have repeated
+the style read against the original plan, a clone and then the original
+on BadColor. That build passed and the diagnostic never fired. This
+does not isolate the cause. No test or provider change was retained.
+The difference blocks adoption.

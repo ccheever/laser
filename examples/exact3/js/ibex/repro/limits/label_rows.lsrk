@@ -1,0 +1,13 @@
+pub record Label:
+	at: u32
+	size: u32
+
+fn clear(edit rows: Slice[Label]) -> bool:
+	if rows.len==0: return false
+	rows[0]=Label(at: 0,size: 0)
+	return true
+
+@export_abi
+pub fn test_label_rows() -> bool:
+	var rows: FixedArray[Label,2]=fixed_new()
+	return clear(edit rows: rows.as_mut_slice())

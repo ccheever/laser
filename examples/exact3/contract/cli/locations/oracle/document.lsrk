@@ -1,0 +1,148 @@
+// Normalize just the checkout path in the stock hello snapshot.
+fn cli_loc_sample(plan,text,expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var data: FixedArray[u8,1024]=fixed_new()
+	let a=cli_loc_copy(edit dst: data.as_mut_slice(),pos: 0,src: b"app.contractHello")
+	let b=cli_loc_copy(edit dst: data.as_mut_slice(),pos: a,src: text)
+	if cli_plan_digest(plan: text,edit dst: data.as_mut_slice().tail_mut(b))!=64: return false
+	var docs: FixedArray[u32,8]=fixed_new()
+	docs[1]=12
+	docs[2]=17
+	docs[3]=text.len
+	docs[4]=b
+	docs[5]=64
+	docs[7]=12
+	var inst: FixedArray[u32,7]=fixed_new()
+	inst[0]=CLI_LOC_NONE
+	inst[1]=CLI_LOC_NONE
+	inst[5]=12
+	inst[6]=5
+	var node: FixedArray[u32,20]=fixed_new()
+	node[1]=CLI_LOC_NONE
+	node[4]=CLI_LOC_NONE
+	node[6]=6
+	node[7]=5
+	node[8]=9
+	node[9]=6
+	node[10]=23
+	node[11]=CLI_LOC_NONE
+	node[13]=CLI_LOC_NONE
+	node[15]=CLI_LOC_NONE
+	var counts: FixedArray[u32,4]=fixed_new()
+	let empty=counts.as_slice().take(0)
+	var pairs: FixedArray[u32,3]=fixed_new()
+	var compact: FixedArray[u32,5]=fixed_new()
+	var ranks: FixedArray[u32,1]=fixed_new()
+	var pending: FixedArray[u32,3]=fixed_new()
+	var dst: FixedArray[u8,512]=fixed_new()
+	let n=cli_source_map_json(plan:,data: data.as_slice(),docs: docs.as_slice(),inst: inst.as_slice(),nodes: node.as_slice(),hosts: empty,origins: empty,children: empty,bindings: empty,decls: empty,counts: counts.as_slice(),uses: empty,edit pairs: pairs.as_mut_slice(),edit compact: compact.as_mut_slice(),edit ranks: ranks.as_mut_slice(),edit pending: pending.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if n!=as_i64(expected.len) or not dst.as_slice().eq_at(0,expected): return false
+	// A root with a source and no parent still ends the chain.
+	inst[1]=0
+	if cli_source_map_json(plan:,data: data.as_slice(),docs: docs.as_slice(),inst: inst.as_slice(),nodes: node.as_slice(),hosts: empty,origins: empty,children: empty,bindings: empty,decls: empty,counts: counts.as_slice(),uses: empty,edit pairs: pairs.as_mut_slice(),edit compact: compact.as_mut_slice(),edit ranks: ranks.as_mut_slice(),edit pending: pending.as_mut_slice(),edit dst: dst.as_mut_slice())!=n: return false
+	if not dst.as_slice().eq_at(0,expected): return false
+	inst[0]=0
+	if cli_source_map_json(plan:,data: data.as_slice(),docs: docs.as_slice(),inst: inst.as_slice(),nodes: empty,hosts: empty,origins: empty,children: empty,bindings: empty,decls: empty,counts: counts.as_slice(),uses: empty,edit pairs: pairs.as_mut_slice(),edit compact: compact.as_mut_slice().take_mut(0),edit ranks: ranks.as_mut_slice(),edit pending: pending.as_mut_slice(),edit dst: dst.as_mut_slice())!=-2: return false
+	inst[0]=CLI_LOC_NONE
+	return cli_source_map_json(plan:,data: data.as_slice(),docs: docs.as_slice(),inst: inst.as_slice(),nodes: node.as_slice(),hosts: empty,origins: empty,children: empty,bindings: empty,decls: empty,counts: counts.as_slice(),uses: empty,edit pairs: pairs.as_mut_slice(),edit compact: compact.as_mut_slice(),edit ranks: ranks.as_mut_slice(),edit pending: pending.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(expected.len-1))==-1
+
+pub fn test_cli_loc_binding_parts() -> bool:
+	facets no_gc, fuel
+	var origin: FixedArray[u32,42]=fixed_new()
+	origin[0]=1
+	origin[6]=3
+	origin[7]=CLI_LOC_NONE
+	origin[14]=3
+	origin[19]=3
+	origin[20]=1
+	origin[28]=4
+	origin[39]=1
+	var links: FixedArray[u32,1]=fixed_new()
+	links[0]=1
+	var pairs: FixedArray[u32,8]=fixed_new()
+	pairs[3]=2
+	pairs[7]=1
+	var rows: Arena[CliLocBinding]=arena_new(0)
+	var parts: Arena[CliLocPart]=arena_new(0)
+	if cli_loc_bind(origins: origin.as_slice(),children: links.as_slice(),bindings: pairs.as_slice(),base_count: 1,limit: 0,edit rows:,edit parts:)!=-1: return false
+	if cli_loc_bind(origins: origin.as_slice(),children: links.as_slice(),bindings: pairs.as_slice(),base_count: 1,limit: 1,edit rows:,edit parts:)!=0: return false
+	if rows.len!=1 or parts.len!=2 or rows.at(0).first!=0 or rows.at(0).last!=1: return false
+	if parts.at(0).next!=1 or parts.at(1).next!=CLI_LOC_NONE: return false
+	var dst: FixedArray[u8,128]=fixed_new()
+	let n=cli_loc_part_json(data: b"a/bx",docs: pairs.as_slice(),origins: origin.as_slice(),id: 1,p: 0,edit dst: dst.as_mut_slice())
+	let want=b"{\"state\":\"x\",\"origin\":\"class:a/b\"}"
+	if n!=as_i64(want.len) or not dst.as_slice().eq_at(0,want): return false
+	origin[6]=1
+	return cli_loc_part_json(data: b"a/bx",docs: pairs.as_slice(),origins: origin.as_slice(),id: 1,p: 0,edit dst: dst.as_mut_slice())>n
+
+pub fn test_cli_loc_walk_store() -> bool:
+	facets no_gc, fuel
+	var steps: Arena[CliLocStep]=arena_new(0)
+	var walks: Arena[CliLocSequence]=arena_new(0)
+	var ids: FixedArray[u32,2]=fixed_new()
+	var edges: Arena[u32]=arena_new(0)
+	var row=CliLocStep(file: 0,size: 1,line: 2,col: 3,right: 4,name: 1,width: 1,slot: 1)
+	if cli_loc_step_id(data: b"abba",value: row,edit steps:)!=0: return false
+	row.file=3
+	row.name=2
+	if cli_loc_step_id(data: b"abba",value: row,edit steps:)!=0: return false
+	row.slot=0
+	if cli_loc_step_id(data: b"abba",value: row,edit steps:)!=1: return false
+	if cli_loc_walk_id(ids: ids.as_slice(),edit walks:,edit edges:)!=0: return false
+	if cli_loc_walk_id(ids: ids.as_slice(),edit walks:,edit edges:)!=0: return false
+	ids[1]=1
+	if cli_loc_walk_id(ids: ids.as_slice(),edit walks:,edit edges:)!=1: return false
+	if cli_loc_walk_id(ids: ids.as_slice().take(0),edit walks:,edit edges:)!=2: return false
+	var dst: FixedArray[u8,256]=fixed_new()
+	return cli_loc_emit_walks(data: b"abba",steps:,walks:,edges:,p: 0,edit dst: dst.as_mut_slice())>0
+
+pub fn test_cli_loc_origin_guards() -> bool:
+	facets no_gc, fuel
+	var raw: FixedArray[u32,28]=fixed_new()
+	var doc: FixedArray[u32,8]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	raw[0]=1
+	raw[2]=1
+	raw[3]=1
+	raw[6]=3
+	raw[8]=1
+	raw[14]=3
+	raw[19]=3
+	raw[20]=1
+	doc[3]=5
+	if cli_loc_attr(data: b"a/bx",docs: doc.as_slice(),origins: raw.as_slice(),id: 0,p: 0,edit dst: dst.as_mut_slice())!=-2: return false
+	doc[3]=4
+	doc[2]=5
+	if cli_loc_attr(data: b"a/bx",docs: doc.as_slice(),origins: raw.as_slice(),id: 0,p: 0,edit dst: dst.as_mut_slice())!=-2: return false
+	doc[2]=0
+	raw[7]=5
+	if cli_loc_attr(data: b"a/bx",docs: doc.as_slice(),origins: raw.as_slice(),id: 0,p: 0,edit dst: dst.as_mut_slice())!=-2: return false
+	raw[7]=4
+	if cli_loc_attr(data: b"a/bx",docs: doc.as_slice(),origins: raw.as_slice(),id: 0,p: 0,edit dst: dst.as_mut_slice())!=-2: return false
+	raw[7]=CLI_LOC_NONE
+	if cli_loc_part_json(data: b"a/bx",docs: doc.as_slice(),origins: raw.as_slice(),id: 0,p: 0,edit dst: dst.as_mut_slice())!=-2: return false
+	var pairs: FixedArray[u32,8]=fixed_new()
+	pairs[4]=1
+	pairs[7]=1
+	var node: FixedArray[u32,20]=fixed_new()
+	node[15]=CLI_LOC_NONE
+	node[18]=1
+	node[19]=1
+	let n=cli_loc_bindings(data: b"a/bx",docs: doc.as_slice(),node: node.as_slice(),origins: raw.as_slice(),children: doc.as_slice(),bindings: pairs.as_slice(),p: 0,edit dst: dst.as_mut_slice())
+	let want=b",\"bindings\":[{\"row\":\"\",\"origin\":\"class:a/b\"},{\"row\":\"\",\"states\":[{\"state\":\"x\",\"origin\":\"class:a/b\"}]}]}"
+	return n==as_i64(want.len) and dst.as_slice().eq_at(0,want)
+
+pub fn test_cli_loc_intern_span() -> bool:
+	facets no_gc, fuel
+	var spans: Arena[CliLocSpan]=arena_new(0)
+	var row=CliLocSpan(source: 1,line: 1,col: 1,right: 1)
+	if cli_loc_span_id(value: row,edit spans:)!=0: return false
+	if cli_loc_span_id(value: row,edit spans:)!=0: return false
+	row.line=2
+	if cli_loc_span_id(value: row,edit spans:)!=1: return false
+	row.col=3
+	if cli_loc_span_id(value: row,edit spans:)!=2: return false
+	row.source=0
+	if cli_loc_span_id(value: row,edit spans:)!=3: return false
+	row.right=7
+	return cli_loc_span_id(value: row,edit spans:)==4

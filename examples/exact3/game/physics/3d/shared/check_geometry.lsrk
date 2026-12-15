@@ -1,0 +1,111 @@
+from "geometry.lsrk" import P3GeometryRow, p3_geometry_create, p3_geometry_store, p3_geometry_move, p3_geometry_find
+from "part_walk.lsrk" import P3WalkPlan, P3WalkItem, P3WalkCursor, p3_walk_begin, p3_walk_next, p3_walk_cold, p3_walk_rediscovered, p3_walk_plan
+
+fn frame(key: u64, kind: u32) -> P3GeometryRow:
+	return P3GeometryRow(key:, kind:, ordinal: 17, radius: 0.5, half_x: 1.0, half_y: 2.0, half_z: 3.0, cx: 5.0, cy: 6.0, cz: 7.0, xx: 1.0, xy: 0.0, xz: 0.0, yx: 0.0, yy: 1.0, yz: 0.0, zx: 0.0, zy: 0.0, zz: 1.0, parts: 55)
+
+pub fn test_geometry_slots() -> bool:
+	facets fuel
+	var rows: Arena[P3GeometryRow]=arena_new(0)
+	for i in 0..<5:
+		let f=frame(key: as_u64(i), kind: i)
+		if not p3_geometry_store(edit rows:, frame: f, clusters: 13): return false
+		let item=rows.at(i)
+		var expected: u32=1
+		if i==0: expected=0
+		if i==4: expected=13
+		if item.parts!=expected or item.kind!=i: return false
+		if p3_geometry_find(rows:, key: as_u64(i))!=i: return false
+	if p3_geometry_find(rows:, key: 4294967296)!=5: return false
+	var fresh=frame(key: 4, kind: 4)
+	if p3_geometry_move(edit rows:, slot: 3, frame: fresh): return false
+	fresh.key=8
+	if p3_geometry_move(edit rows:, slot: 4, frame: fresh): return false
+	fresh.key=4
+	fresh.ordinal=0
+	if p3_geometry_move(edit rows:, slot: 4, frame: fresh): return false
+	fresh.ordinal=17
+	fresh.kind=2
+	if p3_geometry_move(edit rows:, slot: 4, frame: fresh): return false
+	fresh.kind=4
+	fresh.radius=0.0
+	fresh.half_x=0.0
+	fresh.half_y=0.0
+	fresh.half_z=0.0
+	fresh.cx=11.0
+	if not p3_geometry_move(edit rows:, slot: 4, frame: fresh): return false
+	let moved=rows.at(4)
+	if moved.parts!=13 or moved.cx!=11.0 or moved.radius!=0.5: return false
+	if moved.half_x!=1.0 or moved.half_y!=2.0 or moved.half_z!=3.0: return false
+	if not p3_geometry_store(edit rows:, frame: fresh, clusters: 24): return false
+	let changed=rows.at(4)
+	return changed.parts==24 and rows.len==5
+
+pub fn test_geometry_product() -> bool:
+	facets fuel
+	let a=p3_geometry_create(frame: frame(key: 1, kind: 4), clusters: 3)
+	let b=p3_geometry_create(frame: frame(key: 2, kind: 4), clusters: 5)
+	var cursor=p3_walk_begin(a:, b:, active: true)
+	if cursor.next!=0 or cursor.end!=15 or cursor.columns!=5: return false
+	for i in 0..<17:
+		let item=p3_walk_next(edit cursor:)
+		if item.present!=(i<15): return false
+		if i<15 and (item.i!=as_u64(i/5) or item.j!=as_u64(i%5)): return false
+		if i>=15 and (item.i!=0 or item.j!=0): return false
+	if cursor.next!=15: return false
+	cursor=p3_walk_begin(a:, b:, active: false)
+	if p3_walk_next(edit cursor:).present or cursor.next!=0: return false
+	let huge=p3_geometry_create(frame: frame(key: 3, kind: 4), clusters: 0xffffffff)
+	cursor=p3_walk_begin(a: huge, b: huge, active: true)
+	if cursor.end!=0xfffffffe00000001: return false
+	cursor.next=cursor.end-1
+	let last=p3_walk_next(edit cursor:)
+	if last.i!=0xfffffffe or last.j!=0xfffffffe or not last.present: return false
+	if p3_walk_next(edit cursor:).present: return false
+	cursor=P3WalkCursor(columns: 0, next: 1, end: 2)
+	if p3_walk_next(edit cursor:).present: return false
+	let cold=p3_walk_cold(i: 0xffffffffffffffff, j: 47)
+	return cold.present and cold.i==0xffffffffffffffff and cold.j==47 and p3_walk_rediscovered()==0
+
+pub fn test_walk_dispatch() -> bool:
+	facets fuel
+	for code in 0..<32:
+		let fields=(code&1)!=0
+		let changed=(code&2)!=0
+		let indexed=(code&4)!=0
+		let active=(code&8)!=0
+		let selected=(code&16)/16
+		let policy=p3_walk_plan(fields:, changed:, indexed:, active:, selected:)
+		if policy.load_grids!=(fields and changed): return false
+		if policy.record_paths!=(fields and indexed): return false
+		if policy.full_product!=(active and (not fields or selected==0)): return false
+	return true
+
+@export_abi
+pub fn p3_replay() -> u32:
+	facets fuel
+	if not test_geometry_slots(): return 1
+	if not test_geometry_product(): return 2
+	if not test_walk_dispatch(): return 3
+	return 0
+
+@export_abi
+pub fn p3_guard_kind(kind: u32) -> u32:
+	let row=p3_geometry_create(frame: frame(key: 3, kind: kind), clusters: 12)
+	return row.parts
+
+@export_abi
+pub fn p3_guard_store(kind: u32) -> u32:
+	facets fuel
+	var rows: Arena[P3GeometryRow]=arena_new(0)
+	if p3_geometry_store(edit rows:, frame: frame(key: 1, kind: kind), clusters: 0): return 1
+	return 0
+
+@export_abi
+pub fn p3_guard_move(slot: u32) -> u32:
+	facets fuel
+	var rows: Arena[P3GeometryRow]=arena_new(0)
+	let f=frame(key: 3, kind: 1)
+	if not p3_geometry_store(edit rows:, frame: f, clusters: 0): return 0
+	if p3_geometry_move(edit rows:, slot:, frame: f): return 1
+	return 2

@@ -65,3 +65,47 @@ pub fn sw_list_work(edit counts: Slice[u64], bytes, files: u64) -> bool:
 @export_abi
 pub fn sw_list_live(referenced, listed: u64) -> u64:
 	return referenced+listed
+
+// A publication replaces the live list-page ledger. Each bucket
+// counts pages by file, including internal pages above the leaves.
+// The backing loans are shared with the holder's snapshot.
+@export_abi
+pub fn sw_list_account(edit state: Slice[u32], edit pins: Slice[u64], edit bytes: Slice[u64], file: u32) -> bool:
+	facets no_gc, fuel
+	if bytes.len!=pins.len/4: return false
+	let id=sw_job_pin(edit state:, edit pins:, file:, offset: 0)
+	if id>=bytes.len: return false
+	bytes[id]+=4096
+	return true
+
+@export_abi
+pub fn sw_list_charge(state: Slice[u32], pins, bytes: Slice[u64], file: u32, referenced: u64) -> u64:
+	facets no_gc, fuel
+	let id=sw_job_lookup(state:, pins:, file:, offset: 0)
+	if id>=bytes.len: return referenced
+	return sw_list_live(referenced:, listed: bytes[id])
+
+// Equality uses the actual fields, including file kind as its
+// own word. A child has a separate tag from both file kinds.
+@export_abi
+pub fn sw_list_same(left, right: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if left.len!=right.len: return false
+	for i in 0..<left.len:
+		if left[i]!=right[i]: return false
+	return true
+
+@export_abi
+pub fn sw_list_replace(old, fresh: Slice[u64], exists: bool) -> bool:
+	facets no_gc, fuel
+	return old.len==3 and fresh.len==3 and exists and not sw_list_same(left: old, right: fresh)
+
+@export_abi
+pub fn sw_list_reset(edit state: Slice[u32], edit pins: Slice[u64], edit bytes: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if state.len!=3 or bytes.len!=pins.len/4: return false
+	if not sw_job_reset(edit state:, start: false): return false
+	for i in 0..<bytes.len:
+		pins[i*4+3]=0
+		bytes[i]=0
+	return sw_job_reset(edit state:, start: true)

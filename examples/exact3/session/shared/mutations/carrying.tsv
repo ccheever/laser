@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+shared/carrying.lsrk	25	1	c.state!=0 or not has_source or app==0	false	refused	1	if c.state!=0 or not has_source or app==0: return 0
+shared/carrying.lsrk	33	1	or	and	refused	2	if c.state!=1 or c.app!=app or result==0: return false
+shared/carrying.lsrk	33	1	c.state!=1 or c.app!=app or result==0	true	refused	3	if c.state!=1 or c.app!=app or result==0: return false
+shared/carrying.lsrk	33	1	!=	==	refused	2	if c.state!=1 or c.app!=app or result==0: return false
+shared/carrying.lsrk	33	1	c.state!=1 or c.app!=app or result==0	false	refused	3	if c.state!=1 or c.app!=app or result==0: return false
+shared/carrying.lsrk	36	1	ok	false	refused	3	if ok: c.state=2
+shared/carrying.lsrk	36	1	ok	true	refused	3	if ok: c.state=2
+shared/carrying.lsrk	37	1	true	false	refused	3	return true

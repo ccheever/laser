@@ -1,0 +1,75 @@
+from "shared.lsrk" import CliCompileCx
+
+// The caller interns paths by Path equality, independently of the text
+// table. One append commits both spellings, including overwrite aliases.
+pub record CliOverlay:
+	store: u32
+	raw: u32
+	key: u32
+	text: u32
+
+pub record CliDesignOverlay:
+	key: u32
+	text: u32
+
+pub fn cli_context_empty(store: u32) -> CliCompileCx:
+	requires store!=4294967295
+	let none: u32=4294967295
+	return CliCompileCx(contract_overlays: store, design_overlay: none, policy: none, cache: none, retention: none, verification_entry: none, observed_paths: none, diagnostic_sources: none)
+
+pub fn cli_overlay_set(edit overlays: Arena[CliOverlay], store, raw, key, text: u32) -> bool:
+	facets no_gc
+	requires store!=4294967295
+	requires raw!=4294967295
+	requires key!=4294967295
+	requires text!=4294967295
+	return overlays.push(CliOverlay(store: store, raw: raw, key: key, text: text))
+
+pub fn cli_held_contract_text(overlays: Arena[CliOverlay], store, key: u32) -> u32:
+	facets no_gc, fuel
+	requires store!=4294967295
+	requires key!=4294967295
+	var at=overlays.len
+	while at>0:
+		at-=1
+		let r=overlays.at(at)
+		if r.store==store and (r.raw==key or r.key==key): return r.text
+	return 4294967295
+
+pub fn cli_contract_text(overlays: Arena[CliOverlay], cx: CliCompileCx, key, raw: u32) -> u32:
+	facets no_gc, fuel
+	requires cx.contract_overlays!=4294967295
+	requires key!=4294967295
+	requires raw!=4294967295
+	let hit=cli_held_contract_text(overlays:, store: cx.contract_overlays, key:)
+	if hit!=4294967295: return hit
+	return cli_held_contract_text(overlays:, store: cx.contract_overlays, key: raw)
+
+// Keep the original design row immutable. A context publishes its new
+// ID to the session only at the return from with_cx.
+pub fn cli_design_set(edit designs: Arena[CliDesignOverlay], edit cx: CliCompileCx, key, text: u32) -> bool:
+	facets no_gc
+	requires key!=4294967295
+	requires text!=4294967295
+	let at=designs.len
+	if not designs.push(CliDesignOverlay(key: key, text: text)): return false
+	cx.design_overlay=at
+	return true
+
+pub fn cli_design_text(designs: Arena[CliDesignOverlay], cx: CliCompileCx, key: u32) -> u32:
+	requires key!=4294967295
+	if cx.design_overlay>=designs.len: return 4294967295
+	let row=designs.at(cx.design_overlay)
+	if row.key!=key: return 4294967295
+	return row.text
+
+pub fn cli_advance_design_text(edit designs: Arena[CliDesignOverlay], edit cx: CliCompileCx, key, text: u32) -> bool:
+	facets no_gc
+	requires key!=4294967295
+	requires text!=4294967295
+	if cli_design_text(designs,cx,key)==4294967295: return false
+	return cli_design_set(edit designs:, edit cx:, key:, text:)
+
+pub fn cli_verification_edit(cx: CliCompileCx, app: u32) -> bool:
+	requires app!=4294967295
+	return cx.verification_entry==app

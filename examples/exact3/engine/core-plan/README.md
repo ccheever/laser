@@ -46,7 +46,7 @@ Run `./check.sh` for evidence or `./check.sh bench` for paired samples.
 Oracle scaffolding and adapter are excluded from coverage.
 
 The root and session checks use the published refresh.py to verify
-the lead's dependencies against base snapshot 006. An isolated
+the lead’s dependencies against base snapshot 007. An isolated
 copy of this directory needs CP_BASE_DIR set to the absolute path
 of examples/exact3/base. The parent also compares group copies to
 every published snapshot, reports older matches and rejects edited

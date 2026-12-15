@@ -1,0 +1,18 @@
+from "paths.lsrk" import XtcPathBuffer, xtc_path_new, xtc_path_append, xtc_path_push
+
+// Signer::record_path joins one formatted file name. Compute the final
+// loan before publishing any prefix, even when the root is replaced.
+@export_abi
+pub fn xtc_record_path(root, hash: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let absolute=hash.len>0 and hash[0]==47
+	var size=as_u64(hash.len)+5
+	if not absolute:
+		size+=as_u64(root.len)
+		if root.len>0 and root[root.len-1]!=47: size+=1
+	if size>as_u64(dst.len): return size
+	var path=xtc_path_new()
+	if not absolute:
+		let root_end=xtc_path_append(edit path:,edit bytes: dst,part: root)
+	let name_end=xtc_path_push(edit path:,edit bytes: dst,part: hash)
+	return xtc_path_append(edit path:,edit bytes: dst,part: b".json")

@@ -1,0 +1,133 @@
+{
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "inputs": {
+    "client.lsrk": "88e09cccc38142d87b4678e4f40ec6f38544c9c80648ab890961a35b54bc29b1",
+    "completions.lsrk": "a32c563beb0b996918964e43c5243b167e07da097b5aef161f41b8794a45f673",
+    "mutant.py": "8a92726b777783623d053038f760fc86b2ba12c377cb3f8c08e1ac47d110cc26",
+    "types.lsrk": "96f666f4c62673accb81910ef88f517fb07a6f63b431f5a3259ae024b58126f2",
+    "wasm.js": "16dd439500bed4a81b1061b51a2fec6e62efc924f2a06e871f7c267366919684"
+  },
+  "seed": 1,
+  "trials": [
+    {
+      "file": "completions.lsrk",
+      "line": "16",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "0",
+      "source": "return kind==2 or kind==3"
+    },
+    {
+      "file": "completions.lsrk",
+      "line": "16",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "return kind==2 or kind==3"
+    },
+    {
+      "file": "completions.lsrk",
+      "line": "19",
+      "class": "1",
+      "was": "accept(kind)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if accept(kind):"
+    },
+    {
+      "file": "completions.lsrk",
+      "line": "26",
+      "class": "1",
+      "was": "worker==0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if worker==0: kind=0"
+    },
+    {
+      "file": "completions.lsrk",
+      "line": "26",
+      "class": "1",
+      "was": "worker==0",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if worker==0: kind=0"
+    },
+    {
+      "file": "completions.lsrk",
+      "line": "32",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if slot.kind!=1 or slot.worker==0 or slot.ticket!=ticket or slot.id!=id: return false"
+    },
+    {
+      "file": "completions.lsrk",
+      "line": "32",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if slot.kind!=1 or slot.worker==0 or slot.ticket!=ticket or slot.id!=id: return false"
+    },
+    {
+      "file": "completions.lsrk",
+      "line": "33",
+      "class": "1",
+      "was": "kind==1 or kind>3",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if kind==1 or kind>3: return false"
+    },
+    {
+      "file": "completions.lsrk",
+      "line": "33",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if kind==1 or kind>3: return false"
+    },
+    {
+      "file": "completions.lsrk",
+      "line": "33",
+      "class": "1",
+      "was": "kind==1 or kind>3",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if kind==1 or kind>3: return false"
+    },
+    {
+      "file": "completions.lsrk",
+      "line": "33",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if kind==1 or kind>3: return false"
+    },
+    {
+      "file": "completions.lsrk",
+      "line": "33",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if kind==1 or kind>3: return false"
+    }
+  ]
+}

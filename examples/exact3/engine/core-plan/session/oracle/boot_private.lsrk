@@ -1,0 +1,27 @@
+pub fn test_cp_boot_private() -> bool:
+	facets no_gc, fuel
+	var row: FixedArray[u32,6]=fixed_new()
+	var dst: FixedArray[u8,61]=fixed_new()
+	if cp_session_admit(op: 0, handle: 8, edit row: row.as_mut_slice())!=8: return false
+	if cp_session_admitted(row: row.as_slice(), member: 2)!=0: return false
+	if cp_session_boot(row: row.as_slice(), entry: 0, offered: 0, width: 0)!=0xffffffff: return false
+	if cp_session_admit(op: 0, handle: 0, edit row: row.as_mut_slice().take_mut(5))!=8: return false
+	if cp_session_boot_enter(linked: false, now: 0x7ff0000000000000, column: false, links: 17, edit row: row.as_mut_slice().take_mut(5))!=1: return false
+	if cp_session_admit(op: 4, handle: 2, edit row: row.as_mut_slice().take_mut(5))!=8: return false
+	if cp_session_admit(op: 2, handle: 42, edit row: row.as_mut_slice().take_mut(5))!=8: return false
+	if cp_session_admit(op: 1, handle: 7, edit row: row.as_mut_slice().take_mut(5))!=2: return false
+	if cp_session_admit(op: 2, handle: 42, edit row: row.as_mut_slice().take_mut(5))!=3: return false
+	if cp_session_admit(op: 3, handle: 41, edit row: row.as_mut_slice().take_mut(5))!=8: return false
+	if cp_session_admit(op: 3, handle: 42, edit row: row.as_mut_slice().take_mut(5))!=4: return false
+	if cp_session_admitted(row: row.as_slice().take(5), member: 4)!=0: return false
+	if cp_session_admit(op: 4, handle: 19, edit row: row.as_mut_slice().take_mut(5))!=4: return false
+	if cp_session_admitted(row: row.as_slice().take(5), member: 1)!=7: return false
+	if cp_session_admitted(row: row.as_slice().take(5), member: 2)!=17: return false
+	if cp_session_admitted(row: row.as_slice().take(5), member: 3)!=42: return false
+	if cp_session_admitted(row: row.as_slice().take(5), member: 4)!=19: return false
+	if cp_session_boot(row: row.as_slice().take(5), entry: 3, offered: 15, width: 9999)!=15: return false
+	if cp_session_boot(row: row.as_slice().take(5), entry: 1, offered: 1, width: 128)!=0x200000001: return false
+	if cp_session_boot_error(code: 3, edit dst: dst.as_mut_slice())!=0: return false
+	if cp_session_boot_error(code: 1, edit dst: dst.as_mut_slice().take_mut(60))!=0: return false
+	if dst[0]!=0: return false
+	return cp_session_boot_error(code: 1, edit dst: dst.as_mut_slice())==61

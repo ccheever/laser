@@ -57,12 +57,28 @@ the last listed use.
 | Inputs::new | dt_walk_inputs_new | Walk owns the authored inputs and literals for its sequence of probes |
 | Identity::new, Receipt::print | dt_identity_new, dt_receipt_print | Verification job owns input digests and releases the final receipt after output |
 
+## Shared K modules
+
+The [inventory](SEAMS.tsv) ranks 94 dependencies by the physical size
+of the rows they initially held back. [Exports](EXPORTS.md) and the
+[interface](shared/interface.tsv) describe the public operations.
+[Group notes](LEAD-NOTES.md) map them to specific Rust calls.
+[Provider requests](NEEDS.md) list the types owned by other crates.
+
+The new modules borrow arenas or slices from the caller. A record can
+cross a module boundary without flattening. Stage `shared.lsrk` and the
+implementation files from `shared/` as siblings. Import each record
+from its defining file. The 42 original layouts remain unchanged.
+Use [the module checks](shared/checks.tsv) to trace each publication.
+A tested K API can still have Rust callers waiting to migrate.
+
 ## Implemented boundary
 
 The lead owns all ten groups. The [aggregate](aggregate.csv) covers
 all 41 files and keeps the paths relative to the owning group's table.
-The five complete sources are rng, state_path, census, mirror and shrink.
-The other 29 source files have partial implementations. The Rust suite
+Six sources are complete at rung 2, covering 937 physical lines. They
+are rng, state_path, census, mirror, shrink and gen/reads. The other
+28 source files have partial implementations. The Rust suite
 still requires the compiler, execution engine, host and Lean providers.
 [REPORT.md](REPORT.md) records the failed integration and all other
 counts. See the [lead ledger](coverage.csv), [evidence](evidence.json)
@@ -70,7 +86,7 @@ and [study](research.md) for the initial group.
 
 | Group | K behavior available to callers | Remaining Rust work |
 |---|---|---|
-| [Generate](generate/README.md) | Weighted choices and ordered name scanning | Recursive generator state, printing and compilation retries |
+| [Generate](generate/README.md) | Weighted choices, read closure, writes, stale paths and snapshot emission | Recursive generator state, printing and compilation retries |
 | [Driver](driver/README.md) | Canonical value and string rendering and source hash | Session, events, host answers and transcript |
 | [Scripts](scripts/README.md) | Launch key, step tests and mutation clock | Bun and JSON, test expansion and live settlement |
 | [Properties](properties/README.md) | Step fields, predicate actions and eligible frames | Formula evaluation, histories, syntax checks and printing |
@@ -86,6 +102,11 @@ and [study](research.md) for the initial group.
 | state_path.rs | dt_state_value, dt_state_item | Lend plan columns and observations for one lookup. K parses with a fixed stack at the plan limit. A result borrows the observation bytes. |
 | census.rs and the shared classifier from lib.rs | dt_census_capacity, dt_census_observe, dt_census_passed, dt_refusal_class | Retain the twelve totals and the published key and byte prefixes. Findings borrow the current lines. Drop all storage at verification end. |
 | mirror.rs | dt_mirror_capacity, dt_mirror_apply, dt_mirror_test_id, dt_mirror_preorder, dt_mirror_message | Retain the header, sorted nodes, ordered edges and byte prefixes across apply calls. The next apply invalidates text loans. The runner releases all four buffers on drop. |
+
+The root adapter uses Contract's `cli_string` to quote Lean literals in
+script, leanrun, expansion and lowering. A short loan is retried with
+a larger output buffer. The checked proof writer has a separate replay
+using the owner's typed documents.
 
 The lead builds from [these sources](lead/) and the frozen
 [shared records](shared.lsrk). Stage sibling imports using
@@ -147,12 +168,24 @@ Run commands sequentially when sharing that directory.
 ```bash
 ./check.sh
 ./check.sh joined
+./check.sh seam cases
 ./check.sh k
 ./check.sh bench
 ```
 
-The joined command runs the 42 cross-module record checks and builds
-all staged groups in dependency order for native and Wasm. The full
+The joined command checks 42 original layouts, all 101 shared and provider
+tests, and the staged group code on native and Wasm. The focused
+`seam` command rebuilds a named module and its tests. It reuses the joined
+build only for the same compiler, verifier, flags and transitive source
+hashes. The full and joined commands always rebuild. The joined result
+is saved as `$CARGO_TARGET_DIR/dt/tmp/dt-joined.json`. The portable
+result is saved in the same directory as `dt-portable.json`.
+
+A separate Contract check consumes five rows of the proof group's own
+checked-program data and exercises its path and error protocol. The
+integrated Rust adapter uses the provider's K literal writer. The
+checked-document producer and the rest of the live compiler remain
+in Rust. See [the requests](NEEDS.md) for missing interfaces. The full
 command runs every group independently, saving the lead integration
 for last. It writes exit codes to combined.json even after a failure.
 It regenerates aggregate.csv from the per-writer coverage ledgers.
@@ -200,11 +233,20 @@ for unit in state_path census mirror; do
 done
 ```
 
-The ten groups have 3,024 implementation lines in K, plus 292 shared
-lines and 4,487 unchanged vendor lines. Excluded root scaffolding
-has 378 Rust adapter lines, another 929 Rust lines under oracle,
-1,173 Python lines including 91 for the solo groups' driver, 229 K,
-16 JavaScript and 31 shell lines. The comparison scaffolding adds
-755 Rust adapter lines, another 976 Rust, 659 Python, 558 K and
-19 shell lines. Each solo group records its own adapter and probe
-sizes in its README. Generated bindings and vector data are excluded.
+For the new shared modules use the module name with the focused check.
+For example, the following commands reproduce the two complete sweeps.
+
+```bash
+kmutate shared/strings.lsrk --root . --run 'python3 -B oracle/seams.py strings mutate' --max 200 --timeout 45
+kmutate generate/reads.lsrk --root . --run './generate/check.sh mutate' --max 500 --timeout 20
+```
+
+The ten groups have 3,155 K implementation lines. The shared modules
+add 2,616 implementation lines, 2,249 K test lines and the unchanged
+292-line schema. The unchanged vendor sources total 8,385 K lines.
+Excluded root scaffolding includes 392 Rust adapter and control lines, another
+941 Rust lines under oracle, 1,471 Python, 270 K, 32 JavaScript
+and 32 shell lines.
+The Python scripts handle staging, oracle extraction, comparisons,
+publication checks and accounting. See the [generator](generate/README.md)
+for the new read harness. Generated bindings and vector data are excluded.

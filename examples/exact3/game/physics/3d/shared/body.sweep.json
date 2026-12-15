@@ -1,0 +1,46 @@
+{
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "file": "shared/body.lsrk",
+  "sha256": "e4d151f1c14bc2d62d2f30598214cfebd754351d834841bc7519f4e7046eedc7",
+  "command": [
+    "kmutate",
+    "shared/body.lsrk",
+    "--root",
+    ".",
+    "--run",
+    "./shared/check.sh audit body",
+    "--max",
+    "150"
+  ],
+  "tried": 79,
+  "refused": 76,
+  "timed_out": 0,
+  "survivors": [
+    {
+      "line": "91",
+      "was": "31",
+      "became": "32"
+    },
+    {
+      "line": "171",
+      "was": "2",
+      "became": "3"
+    },
+    {
+      "line": "179",
+      "was": "<",
+      "became": "<="
+    }
+  ],
+  "rechecked": {
+    "script": "oracle/guards.mjs",
+    "refused": 3,
+    "mutant_status": {
+      "columns": 0,
+      "mode": 0,
+      "slot": 1
+    },
+    "required_status": 4
+  }
+}

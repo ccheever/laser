@@ -1,0 +1,22 @@
+from "shared.lsrk" import TeItem, TeAtomicCell
+
+pub fn te_atomic_add(edit cells: Arena[TeAtomicCell], cell: TeAtomicCell) -> bool:
+	if cell.out_of_flow>1: return false
+	return cells.push(cell)
+
+pub fn te_item_add(edit rows: Arena[TeItem], cells: Arena[TeAtomicCell], item: TeItem) -> bool:
+	if item.start>item.end or item.source_start>item.source_end: return false
+	if item.kind>8: return false
+	if rows.len>0 and rows.at(rows.len-1).end>item.start: return false
+	if item.kind==4 and item.payload>=cells.len: return false
+	if item.kind==3 and item.payload>1: return false
+	if item.kind==8:
+		let cp=item.payload
+		if cp>0x10ffff or (cp>=0xd800 and cp<=0xdfff): return false
+	return rows.push(item)
+
+pub fn te_item_atomic(rows: Arena[TeItem], cells: Arena[TeAtomicCell], index: u64) -> u32:
+	if index>=as_u64(rows.len): return cells.len
+	let item=rows.at(as_u32(index))
+	if item.kind!=4 or item.payload>=cells.len: return cells.len
+	return item.payload

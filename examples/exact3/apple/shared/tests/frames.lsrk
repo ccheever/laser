@@ -1,0 +1,31 @@
+from "types.lsrk" import AppleFrame, AppleRowInfo, AppleDrawing, AppleDrawCommand
+from "frames.lsrk" import AppleFrameRow, apple_shared_frame_begin, apple_shared_frame_append, apple_shared_frame_find, apple_shared_frame_settle
+
+@export_abi
+pub fn test_apple_frames() -> bool:
+	facets fuel
+	var a: Arena[AppleFrameRow]=arena_new(0)
+	var commands: Arena[AppleDrawCommand]=arena_new(0)
+	let meta=AppleRowInfo(node: 0, generation: 2, x: 3, y: 4, width: 5, height: 6, scale: 4294967297, reset: 0)
+	var f=apple_shared_frame_begin(rows: a, scene: 7, whole: true, only: true)
+	if f.drawing_only!=0 or f.count!=0 or f.first!=0 or f.scene!=7: return false
+	var tiny: Arena[AppleFrameRow]=arena_new(1)
+	if apple_shared_frame_append(edit frame: f, edit rows: tiny, commands:, meta:, first: 0, error: 0): return false
+	if f.count!=0 or tiny.len!=0: return false
+	var old=f
+	if apple_shared_frame_append(edit frame: f, edit rows: a, commands:, meta:, first: 1, error: 0): return false
+	if not apple_shared_frame_append(edit frame: f, edit rows: a, commands:, meta:, first: 0, error: 3): return false
+	if apple_shared_frame_append(edit frame: old, edit rows: a, commands:, meta:, first: 0, error: 0): return false
+	if a.len!=1 or a.at(0).error!=3 or a.at(0).count!=0: return false
+	f=apple_shared_frame_begin(rows: a, scene: 9, whole: false, only: true)
+	if f.drawing_only!=1 or f.first!=1: return false
+	if not commands.push(AppleDrawCommand(op: 3, a: 1, b: 2, c: 3, d: 4, e: 5, f: 6)): return false
+	if apple_shared_frame_append(edit frame: f, edit rows: a, commands:, meta:, first: 0, error: 2): return false
+	if not apple_shared_frame_append(edit frame: f, edit rows: a, commands:, meta:, first: 0, error: 0): return false
+	if f.count!=1 or a.len!=2 or a.at(1).count!=1 or a.at(1).meta.scale!=4294967297: return false
+	if apple_shared_frame_find(frame: f, rows: a, node: 0, generation: 2)!=1: return false
+	if apple_shared_frame_find(frame: f, rows: a, node: 1, generation: 2)!=2: return false
+	if apple_shared_frame_find(frame: f, rows: a, node: 0, generation: 3)!=2: return false
+	var owner=AppleDrawing(worker: 1, replies: 2, retirements: 3, pending_ack: 4, work: 5)
+	if apple_shared_frame_settle(edit owner:, token: 3) or not apple_shared_frame_settle(edit owner:, token: 4): return false
+	return not apple_shared_frame_settle(edit owner:, token: 0) and not apple_shared_frame_settle(edit owner:, token: 4)

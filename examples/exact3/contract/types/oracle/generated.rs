@@ -1,8 +1,29 @@
-// The two stock modules are copied directly from the reference tree.
+// The stock modules are copied directly from the reference tree.
 // Instrument only this caller. Print the initial seed and first difference.
 use crate::{literals, stock_literals as orig, stock_url, url};
 use contract_syntax::{Expr, Span, UnOp};
 use ct_ffi::ffi;
+
+// Let the original module implement the methods of two local fixtures.
+use crate::Ty;
+mod stock_surface;
+#[derive(Default)]
+struct Sink {
+    surfaces: Option<stock_surface::SurfaceArguments>,
+}
+struct ComponentTypes {
+    surfaces: stock_surface::SurfaceArguments,
+}
+fn stock_values(i: u32, span: Span, values: Vec<Ty>) -> Vec<Ty> {
+    let mut s = Sink {
+        surfaces: Some(Default::default()),
+    };
+    s.surface_arguments(i, span, values);
+    let c = ComponentTypes {
+        surfaces: s.surfaces.unwrap(),
+    };
+    c.surface_arguments(i, span).unwrap().to_owned()
+}
 
 pub fn run() {
     let mut seed = 0x7209dadc6b44ab29u64;
@@ -200,6 +221,36 @@ pub fn run() {
             assert_eq!(dst, [0xac; 64]);
             invalid += 1;
         }
+        use crate::{ComponentTypes, Sink, Ty};
+        let leaf = match i % 8 {
+            0 => Ty::Id(custom.clone(), contract_syntax::IdCarrier::Number),
+            1 => Ty::Id(custom.clone(), contract_syntax::IdCarrier::String),
+            2 => Ty::Enum(vec![custom.clone(), scalar.clone(), String::new()]),
+            3 => Ty::TaggedEnum(custom.clone()),
+            4 => Ty::Record(custom.clone()),
+            5 => Ty::Unknown,
+            6 => Ty::Action(Some(vec![Ty::Bool, Ty::String])),
+            _ => Ty::Unit,
+        };
+        let values = vec![
+            Ty::Action(None),
+            Ty::Action(Some(vec![
+                Ty::Option(Box::new(leaf)),
+                Ty::BoundedList(Box::new(Ty::List(Box::new(Ty::Number))), i as u32),
+            ])),
+        ];
+        let mut state = Sink::default();
+        state.surfaces = Some(Default::default());
+        state.surface_arguments(i as u32, span, values.clone());
+        let checked = ComponentTypes {
+            surfaces: state.surfaces.unwrap(),
+            ..Default::default()
+        };
+        assert_eq!(
+            checked.surface_arguments(i as u32, span),
+            Some(stock_values(i as u32, span, values).as_slice()),
+            "case {i}"
+        );
         count += 1;
     }
     println!("{count} {invalid}");

@@ -1,0 +1,41 @@
+file	line	class	was	became	result
+instances.lsrk	22	1	spare.len!=start or start%2!=0	false	SURVIVED
+instances.lsrk	23	1	>	>=	SURVIVED
+instances.lsrk	23	1	count>(4294967295-start)/2	true	refused
+instances.lsrk	23	1	count>(4294967295-start)/2	false	refused
+instances.lsrk	27	1	count>0	true	SURVIVED
+instances.lsrk	32	1	>=	>	refused
+instances.lsrk	37	1	==	!=	refused
+instances.lsrk	37	1	kind==0	true	refused
+instances.lsrk	39	1	repeat	true	refused
+instances.lsrk	43	1	<	<=	refused
+instances.lsrk	44	1	lo==hi	true	refused
+instances.lsrk	44	1	lo==hi	false	refused
+instances.lsrk	48	1	<	<=	SURVIVED
+instances.lsrk	48	1	==	!=	refused
+instances.lsrk	48	1	and	or	SURVIVED
+instances.lsrk	48	1	found.owner<owner or (found.owner==owner and found.kind<kind)	false	refused
+instances.lsrk	52	1	false	true	SURVIVED
+instances.lsrk	52	1	lo!=i	false	SURVIVED
+instances.lsrk	52	1	lo!=i	true	refused
+instances.lsrk	53	1	false	true	refused
+instances.lsrk	53	1	false	true	refused
+instances.lsrk	55	1	not spare.push(rows.at(i).owner)	false	refused
+instances.lsrk	65	1	true	false	refused
+instances.lsrk	69	1	spare.len!=rows.len or prefix>rows.len/2	true	refused
+instances.lsrk	69	1	false	true	refused
+instances.lsrk	70	1	<	<=	refused
+instances.lsrk	73	1	!=	==	refused
+instances.lsrk	73	1	row.owner!=spare.at(i) or row.kind!=i%2	false	refused
+instances.lsrk	73	1	or	and	refused
+instances.lsrk	77	1	i>0	false	refused
+instances.lsrk	80	1	!=	==	refused
+instances.lsrk	83	1	==	!=	SURVIVED
+instances.lsrk	83	1	prior.owner==row.owner and prior.kind==row.kind	true	refused
+instances.lsrk	83	1	and	or	SURVIVED
+instances.lsrk	83	1	==	!=	SURVIVED
+instances.lsrk	85	1	false	true	SURVIVED
+instances.lsrk	85	1	prior.owner>=row.owner	true	refused
+instances.lsrk	87	1	==	!=	refused
+instances.lsrk	87	1	<	<=	refused
+instances.lsrk	88	1	changed	true	refused

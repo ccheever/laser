@@ -44,44 +44,57 @@ fn te_check_pieces(row: Slice[u8]) -> bool:
 
 fn te_check_ends(row: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	var q: FixedArray[u32,10]=fixed_new()
 	var reads: FixedArray[u32,3]=fixed_new()
-	q[2]=row.read_u32_le(8)
-	q[3]=row.read_u32_le(4)
-	q[4]=row.read_u32_le(12)
-	q[6]=row.read_u32_le(0)
+	var s=te_end_open(start: 0, first: row.read_u32_le(4), fit: row.read_u32_le(8), end: row.read_u32_le(0), placed: row.read_u32_le(16)==1, positions: row.read_u32_le(20)==1, soft: true, paragraph: row.read_u32_le(24)==1)
+	if s.space!=row.read_u32_le(12): return false
 	var yielded: u32=0
 	var steps: u32=0
-	while q[0]!=3:
+	while s.phase!=3:
 		steps+=1
-		if steps>3*q[6]+8: return false
-		let phase=q[0]
-		var index=q[2]
-		if phase==1: index=q[5]
-		if phase==2: index=q[7]
-		var cp: u32=0
-		var place=false
-		var outside=false
-		var trimmed: u32=0
+		if steps>3*s.end+8: return false
+		let index=te_end_read(s)
+		var slot=te_slot(index: 0, byte: 0, packed: 0)
 		if index>0:
 			let pos=72+(index-1)*16
-			cp=row.read_u32_le(pos)
-			place=row.read_u32_le(pos+4)==1
-			outside=row.read_u32_le(pos+8)==1
-			trimmed=row.read_u32_le(pos+12)
-		let result=te_end_step(edit q: q.as_mut_slice(), placed: row.read_u32_le(16)==1, paint: row.read_u32_le(20)==1, paragraph: row.read_u32_le(24)==1, cp:, place:, outside:, trimmed:)
+			var packed=row.read_u32_le(pos)
+			if row.read_u32_le(pos+4)==1: packed=packed|0x08000000
+			else if row.read_u32_le(pos+8)==1: packed=packed|0x04000000
+			slot=te_slot(index: index-1, byte: 0, packed:)
+		let at=te_end_trim(s:, row: slot)
+		var trimmed: u32=0
+		if at!=0: trimmed=row.read_u32_le(72+(at-1)*16+12)
+		let result=te_end_tick(edit s:, row: slot, trimmed:)
 		if result<0: return false
-		if result==1:
-			reads[phase]+=1
+		if result>0:
+			reads[as_u32(result)-1]+=1
 			yielded+=1
 			if yielded>row.read_u32_le(56): return false
-	if q[4]==0 and q[9]==0: q[2]=row.read_u32_le(8)
-	let left=q[3]<q[2] and row.read_u32_le(72+q[3]*16)==32
-	let right=q[3]<q[2] and row.read_u32_le(72+(q[2]-1)*16)==32
-	let skip=te_skip_space(first: q[3], fit: q[2], base: row.read_u32_le(28), preserve: row.read_u32_le(32)==1, left:, right:)
+	var left: u32=0
+	var right: u32=0
+	if s.first<s.fit:
+		left=row.read_u32_le(72+s.first*16)
+		right=row.read_u32_le(72+(s.fit-1)*16)
+	let skip=te_end_finish(s:, base: row.read_u32_le(28), preserve: row.read_u32_le(32)==1, left:, right:)
 	for i in 0..<3:
 		if reads[i]!=row.read_u32_le(60+i*4): return false
-	return q[2]==row.read_u32_le(36) and q[5]==row.read_u32_le(40) and q[4]==row.read_u32_le(44) and q[9]==row.read_u32_le(48) and skip==row.read_u32_le(52) and yielded==row.read_u32_le(56)
+	return s.fit==row.read_u32_le(36) and s.places==row.read_u32_le(40) and s.space==row.read_u32_le(44) and s.hyphen==row.read_u32_le(48) and skip==row.read_u32_le(52) and yielded==row.read_u32_le(56)
+
+@export_abi
+fn test_te_end_cursor_contract() -> bool:
+	var s=te_end_open(start: 1, first: 2, fit: 3, end: 3, placed: true, positions: true, soft: false, paragraph: false)
+	let wrong=te_slot(index: 3, byte: 0, packed: 0)
+	let c=te_slot(index: 2, byte: 0, packed: 0x0800fffc)
+	if te_end_tick(edit s:, row: wrong, trimmed: 0)!=-1: return false
+	if te_end_tick(edit s:, row: c, trimmed: 1)!=-1: return false
+	if s.fit!=3 or s.phase!=0: return false
+	if te_end_tick(edit s:, row: c, trimmed: 0)!=1: return false
+	if te_end_read(s)!=0 or te_end_trim(s:, row: wrong)!=2: return false
+	if te_end_tick(edit s:, row: wrong, trimmed: 2)!=0: return false
+	if te_end_tick(edit s:, row: wrong, trimmed: 0)!=0: return false
+	if te_end_tick(edit s:, row: wrong, trimmed: 0)!=0: return false
+	if te_end_tick(edit s:, row: c, trimmed: 0)!=0: return false
+	if s.phase!=3 or s.fit!=3: return false
+	return te_end_tick(edit s:, row: wrong, trimmed: 0)==-1
 
 @export_abi
 fn test_te_paint_limits() -> bool:

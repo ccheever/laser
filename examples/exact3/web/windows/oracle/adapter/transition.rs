@@ -50,7 +50,9 @@ fn parse_transition(text: &str) -> Result<Transitions, String> {
             k::web_height_parse_error(code, word, dst).unwrap()
         }));
     }
-    let mut rows = &data[..meta[3] as usize];
+    Ok(decode_transitions(&data[..meta[3] as usize]))
+}
+fn decode_transitions(mut rows:&[f64])->Transitions {
     let mut choices = Vec::new();
     while !rows.is_empty() {
         let property = match rows[0] as usize {
@@ -68,7 +70,7 @@ fn parse_transition(text: &str) -> Result<Transitions, String> {
         });
         rows = &rows[11 + 2 * rows[10] as usize..];
     }
-    Ok(Transitions(choices))
+    Transitions(choices)
 }
 
 fn selector(property: TransitionProperty) -> u32 {

@@ -1,0 +1,29 @@
+// Compare each chosen key and every historical lookup, including old
+// keys for slots that have since been reused, against the stock tree.
+fn la_tree_trace(trace: Slice[u32]) -> bool:
+	var m: FixedArray[u64, 472]=fixed_new()
+	var h: FixedArray[u64, 2]=fixed_new()
+	var row: FixedArray[u64, 56]=fixed_new()
+	var keys: Arena[LaTreeSlot]=arena_new(0)
+	if not la_simple_tree_new(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), identity: 37): return false
+	for i in 0..<trace.len/4:
+		let at=i*4
+		let op=trace[at]
+		var key=la_slot_key(identity: 37, turn: 0, index: 0, generation: 0)
+		if op==0:
+			if not la_slot_insert(edit m: m.as_mut_slice(), edit row: row.as_mut_slice(), edit key:): return false
+			if not keys.push(key): return false
+		else:
+			key=keys.at(op-1)
+			if not la_slot_take(edit m: m.as_mut_slice(), key:, undo_insert: false, edit saved: row.as_mut_slice()): return false
+			row[1]=0
+		if key.index!=trace[at+1] or key.generation!=trace[at+2]: return false
+		var live: u32=0
+		for j in 0..<keys.len:
+			let saved=keys.at(j)
+			let active=la_slot_writable(m: m.as_slice(), key: saved)
+			let old=LaNodeKey(index: saved.index, generation: saved.generation)
+			if la_tree_writable(m: m.as_slice(), key: old)!=active: return false
+			if active: live=live|(1<<j)
+		if live!=trace[at+3]: return false
+	return trace.len!=0

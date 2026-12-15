@@ -42,12 +42,12 @@ warning: function `number` is never used
 
 warning: `exact-static-web` (lib) generated 6 warnings (run `cargo fix --lib -p exact-static-web` to apply 2 suggestions)
    Compiling exact-static-web v0.1.0 ($TMPDIR/linked/web)
-    Finished `test` profile [unoptimized] target(s) in 21.04s
+    Finished `test` profile [unoptimized] target(s) in 8.02s
      Running tests/no_evaluation.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/272d6323c4fc2a8b/out/no_evaluation-272d6323c4fc2a8b)
 
 running 3 tests
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.11s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.20s
 
      Running tests/nodes.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/d138c52db5a68ffd/out/nodes-d138c52db5a68ffd)
 
@@ -65,13 +65,13 @@ failures:
 
 ---- release_publications_keep_every_byte stdout ----
 
-thread 'release_publications_keep_every_byte' (3816074) panicked at web/tests/omitted.rs:228:5:
+thread 'release_publications_keep_every_byte' (14426) panicked at web/tests/omitted.rs:228:5:
 list tracked inputs for apps/apple-tabs
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- release_recorder_changes_only_selected_rows stdout ----
 
-thread 'release_recorder_changes_only_selected_rows' (3816266) panicked at web/tests/omitted.rs:228:5:
+thread 'release_recorder_changes_only_selected_rows' (14468) panicked at web/tests/omitted.rs:228:5:
 list tracked inputs for apps/web-fixture
 
 
@@ -79,14 +79,14 @@ failures:
     release_publications_keep_every_byte
     release_recorder_changes_only_selected_rows
 
-test result: FAILED. 19 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 22.44s
+test result: FAILED. 19 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.83s
 
 error: test failed, to rerun pass `-p exact-static-web --test omitted`
      Running tests/package_admission.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/827930162ffa2dbb/out/package_admission-827930162ffa2dbb)
 
 running 2 tests
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.59s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
 
 error: 1 target failed:
     `-p exact-static-web --test omitted`

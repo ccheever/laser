@@ -1,0 +1,46 @@
+{
+  "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "file": "interfaces.lsrk",
+  "line": 33,
+  "replace": "if p>log.len or log.len-p<68: return false",
+  "with_value": true,
+  "good": {
+    "ok": true,
+    "passed": 1,
+    "failed": 0,
+    "pilot_fuel": 5000000,
+    "fuel_exhausted": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "failures": [],
+    "elapsed_ms": 78243.504,
+    "source_sha256": "2821201164edb87e9f3ffac98921f6e5f8b88e9a31640706c201db09fbf5edb7"
+  },
+  "mutant": {
+    "ok": false,
+    "passed": 0,
+    "failed": 1,
+    "pilot_fuel": 5000000,
+    "fuel_exhausted": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "failures": [
+      {
+        "test": "test_at_interface_bounds",
+        "pilot": "Ok(0)",
+        "native-o3": "test_at_interface_bounds 0 0",
+        "native-asan-ubsan": "test_at_interface_bounds 0 0",
+        "o3_success": true,
+        "checked_success": true
+      }
+    ],
+    "elapsed_ms": 149869.25,
+    "source_sha256": "f0cfadaf185c3e1c06b258ee5135b241d646fd67820ec15a74aa1144d9bd9dee"
+  }
+}

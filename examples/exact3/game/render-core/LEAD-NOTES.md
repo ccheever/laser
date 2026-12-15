@@ -76,3 +76,100 @@ The new manifest hash, Vulkan and checksum files and mesh model
 are in vendor unchanged. All 64 vendor files match their providers.
 The selected sections produced the same joined K source and static
 archive as the preceding frame build. No group changed hands.
+
+## Update 6 · producer registration
+
+The initial [seam inventory](SEAMS.tsv) counts a partial path once
+per type it waits on. Do not sum those totals across types. Paths
+and line counts preserve the baseline so that consumers can find
+adopted rows. The registration header is the first slice of
+producer::Registered. See [the shared API](EXPORTS.md). No existing
+record in types.lsrk changed. The original RcRegistered describes
+the name and declaration offsets for the proposed resource table.
+RcRegistrationState contains the live renderer id, owner and flags.
+
+The consumers below all import RcRegistrationState,
+rc_registration_new, rc_registration_set, rc_registration_has and
+rc_registration_find from shared/registered.lsrk as needed. The
+overlay performs the migration in producer/oracle/registration.py
+after each local transformation. The full check runs both real
+sibling imports and the single module that exposes the C ABI.
+Paths in this section are relative to game/render-core/src.
+
+### producer
+
+In producer.rs use the header in Registered instead of the
+renderer, owner, arrival, pose read, empty report and Y order
+fields and the optional Uniform pointer. In producer/registrar.rs
+replace the four assignments with rc_registration_set for selectors
+2, 3 and 4. A general order rule clears the last bit. In time.rs
+use selector 0 and remove Uniform, Write and both stored functions.
+The K splice and frame byte encoder take their place. Only time.rs
+can leave partial on this change. Dynamic producers, layouts and
+resource vectors still belong to the host.
+
+### sync
+
+For renderer.rs create the header with rc_registration_new at the
+slot selected by K. Import RcUniformState from shared/registered.lsrk
+and rc_uniform_new and rc_uniform_publish from shared/binding.lsrk.
+Publish only after validation succeeds. A plain registration leaves
+an existing time tail active. For renderer/pose_map.rs use selectors
+4 and 2. In renderer/sync.rs and renderer/world.rs use the owner
+and selector 2. The slot array, seat and subscriptions remain live
+Rust objects.
+
+### frame
+
+In frame.rs replace the writer function pointer with the session
+RcUniformState from shared/registered.lsrk. The encoder in
+producer/time.lsrk imports rc_uniform_timed from shared/binding.lsrk
+and chooses the plain or timed payload. Forward its bytes to
+Gpu::globals. In frame/report.rs query selector 3 instead of
+report_empty. In frame/plan.rs use the header for slot identity
+when planning batches. The plans, commands and report callbacks
+still need their own owners.
+
+### arrival
+
+In arrival.rs set selector 1 for both registration paths. Use
+the same header for the payload token. Rc identity and the shelf
+callbacks still prevent completing the row.
+
+### keys
+
+In keyed.rs pass selector 0 to rc_selected_words. It describes
+this registration even after another producer has requested the
+shared time tail. PreparedKeys and resident slots remain in Rust.
+
+### device
+
+In gpu/pipelines.rs use header.owner for the producer index.
+In buffers.rs, gpu.rs and gpu/named.rs the header can identify
+a registration via rc_registration_find. Pipeline descriptors,
+attachment tables and per-view buffers still need their own storage.
+
+### passes
+
+In batch.rs use the two identity words in rc_batch_source.
+For phases.rs and post.rs rc_registration_find can resolve a slot
+before asking its policy. The borrowed ordering and post callbacks
+remain separate dependencies.
+
+### spatial
+
+Use header.renderer and header.owner for bound identity in
+spatial.rs. The order observer and pending queues remain in Rust.
+
+### assets
+
+In layers.rs and records/geometry.rs rc_registration_find checks
+the producer identity before looking up a layer or geometry. It
+does not provide borrowed texture bytes or WorldUsers.
+
+### records
+
+In counted.rs the default row is the zero registration. For
+records/seams.rs selector 4 distinguishes Y-only notification.
+The store, observer lists and pose-order callback still block
+those files.
