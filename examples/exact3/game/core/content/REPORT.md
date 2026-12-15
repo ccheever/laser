@@ -46,7 +46,7 @@ Laser 2f0700f0c59dbe568fb89bcc0548a577065dcede. The successful
   with 2 ignored. No failures. All 55 assigned cases passed. The trace
   observed K on 18/19 content, 27/27 initializers, 4/4 bake and 5/5 rows.
 * The offline repository gate passed 22/22 budget tests, issue checks
-  and 1637 references across 24864 files. Local ledger validation checked
+  and 1637 references across 24865 files. Local ledger validation checked
   each path, line count, trace, unchanged test source and vector hash.
 * ./check.sh bench produced nine checksum-matched pairs for 20000 hashes
   per side. Medians were Rust 24.51 ms and K 25.83 ms. Combined process
