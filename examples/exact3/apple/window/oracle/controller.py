@@ -100,6 +100,10 @@ def tests(folder, vectors):
                 code.append('\treturn action==1')
     (folder/'trials.lsrk').write_text('\n'.join(code)+'\n')
 
+def sample_inputs(folder):
+    names=['entry.lsrk','sessions.lsrk','types.lsrk','test.lsrk','wasm.js','mutant.py']
+    return {n:hashlib.sha256((folder/n).read_bytes()).hexdigest() for n in names}
+
 def sample(work):
     folder=work/'control-samples'
     stage(folder)
@@ -111,7 +115,7 @@ def sample(work):
     with dest.open() as file:
         rows=list(csv.DictReader(file,delimiter='\t'))
     assert len(rows)==12 and all(r['result']=='refused' for r in rows)
-    data=dict(compiler=os.environ['K_PIN'],trials=rows,
+    data=dict(compiler=os.environ['K_PIN'],trials=rows,inputs=sample_inputs(folder),
               sha256=hashlib.sha256((folder/'entry.lsrk').read_bytes()).hexdigest())
     (group/'oracle/controller-sample.json').write_text(json.dumps(data,indent=2)+'\n')
 
@@ -120,6 +124,8 @@ def check(work,source,mode):
     result={'lean':build(folder)}
     if mode==['build']:return result
     trial=json.loads((group/'oracle/controller-sample.json').read_text())
+    shutil.copyfile(group/'oracle/control_mutant.py',folder/'mutant.py')
+    assert trial['inputs']==sample_inputs(folder)
     assert trial['sha256']==hashlib.sha256((folder/'entry.lsrk').read_bytes()).hexdigest()
     assert len(trial['trials'])==12 and all(t['result']=='refused' for t in trial['trials'])
     result.update(mutations=12,sampled_on=trial['compiler'])

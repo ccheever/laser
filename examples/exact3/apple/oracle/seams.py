@@ -10,6 +10,37 @@ def read(path):
     with (root/path).open() as f:
         return list(csv.DictReader(f, delimiter='\t'))
 
+def check_publications(names, paths, waiting):
+    import re
+    exports=(root/'EXPORTS.md').read_text()
+    notes=(root/'LEAD-NOTES.md').read_text().split('## Imports by group\n',1)[1]
+    needs=(root/'NEEDS.md').read_text()
+    for name in re.findall(r'^pub record (\w+):',(root/'types.lsrk').read_text(),re.M):
+        assert '`'+name+'`' in exports, name
+    declarations=r'^pub (?:record \w+:\n(?:\t[^\n]+\n)+|fn [^\n]+:\n(?:\trequires [^\n]+\n)?)'
+    for module in names:
+        source=(root/'shared'/(module+'.lsrk')).read_text()
+        expected=''.join(re.findall(declarations,source,re.M))
+        section=exports.split('## '+module+'\n',1)[1].split('\n## ',1)[0]
+        assert expected and section.split('```text\n',1)[1].split('```',1)[0]==expected,module
+        assert 'shared/tests/'+module+'.lsrk' in section
+    for path,(group,size) in paths.items():
+        assert f'`{path}` ({size})' in needs,path
+        if path not in waiting: continue
+        section=notes.split('## '+group.capitalize()+'\n',1)[1].split('\n## ',1)[0]
+        assert f'`{path}` ({size})' in section,path
+        for mod in waiting[path]:
+            if 'shared/'+mod+'.lsrk' not in section:
+                # An unimplemented interface may have a designated future module.
+                assert any(s['state']=='open' and path in s['rows waiting'].split(',')
+                           for s in read('SEAMS.tsv')),(path,mod)
+    for line in needs.splitlines():
+        if not line.startswith('| `exact-'):continue
+        cells=[part.strip() for part in line.strip('|').split('|')]
+        refs=re.findall(r'`(apple/[^\x60]+\.rs)` \((\d+)\)',cells[3])
+        assert refs and len(refs)==len(set(refs)) and sum(paths[p][1] for p,n in refs)==int(cells[4])
+        assert all(paths[p][1]==int(n) for p,n in refs)
+
 def inventory():
     groups = read('GROUPS.tsv')
     paths = {}
@@ -47,6 +78,7 @@ def inventory():
     assert set(paths)-seen == external
     names = list(dict.fromkeys(owners[s['seam']] for s in seams))
     assert {p.stem for p in (root/'shared').glob('*.lsrk')} == set(names)
+    check_publications(names, paths, waiting)
     return names, len(seen), sum(paths[p][1] for p in seen)
 
 def prepare(name, mode):

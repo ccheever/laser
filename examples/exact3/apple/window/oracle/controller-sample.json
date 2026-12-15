@@ -122,5 +122,13 @@
       "source": "let request=AppleControllerRequest(entry: flags&1, canvas: (flags>>1)&1, sample: (flags>>2)&1, keyboard: (flags>>3)&1, regions: (flags>>4)&1)"
     }
   ],
-  "sha256": "2c5280302cf7050e44680769f82fb4fb91f2a3f038b38433fee33c048df40d41"
+  "sha256": "2c5280302cf7050e44680769f82fb4fb91f2a3f038b38433fee33c048df40d41",
+  "inputs": {
+    "entry.lsrk": "2c5280302cf7050e44680769f82fb4fb91f2a3f038b38433fee33c048df40d41",
+    "sessions.lsrk": "bfcbf99f649b0e655b30c25d99e2b3f13ad704526046260457f02b83039ca3ba",
+    "types.lsrk": "96f666f4c62673accb81910ef88f517fb07a6f63b431f5a3259ae024b58126f2",
+    "test.lsrk": "9cb653d662f8ed835ba21c41199773898500e2c6d53ebacff8a43e1e0cac6f02",
+    "wasm.js": "16dd439500bed4a81b1061b51a2fec6e62efc924f2a06e871f7c267366919684",
+    "mutant.py": "fc55883d02fcebf638e795c6954a85d81e90a3504ee1e7e2459374aaebb6a3a8"
+  }
 }
