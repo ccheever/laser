@@ -1,0 +1,95 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "laser": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "source_sha256": "39dcec18072d4063e01a37f89da14da2783cc65c0743cdb33e1a7f8440875789",
+  "1": {
+    "commands": [
+      "laser build $S/bake.lsrk --release --lean --emit-abi $S/abi --static-lib $S/libbake.a",
+      "rustc --version",
+      "laser verify $S/bake.lsrk --lean --target=native64 --json",
+      "laser verify $S/bake.lsrk --lean --target=wasm32 --json"
+    ],
+    "native64": {
+      "functions": 98,
+      "approved": 487,
+      "residual": 477
+    },
+    "wasm32": {
+      "functions": 98,
+      "approved": 487,
+      "residual": 477
+    }
+  },
+  "2": {
+    "commands": [
+      "cargo build --locked --offline -p exact-game-asset-bake",
+      "rustc --edition=2021 -O -C overflow-checks=yes $S/vectors.rs --extern exact_game_asset_bake=$CARGO_TARGET_DIR/debug/libexact_game_asset_bake.rlib",
+      "$S/vectors",
+      "laser test $S/suite.lsrk",
+      "laser build $S/suite.lsrk --target=wasm32 --lean --release -o $S/suite.wasm",
+      "node oracle/wasm.mjs $S/suite.wasm",
+      "laser test $S/bad_near.lsrk",
+      "laser test $S/bad_facts.lsrk",
+      "laser test $S/bad_resolved.lsrk",
+      "laser test $S/bad_place.lsrk",
+      "laser test $S/bad_header.lsrk",
+      "laser test $S/bad_zlib.lsrk",
+      "laser test $S/bad_solid.lsrk",
+      "laser test $S/bad_wav.lsrk",
+      "laser test $S/bad_adler.lsrk",
+      "rustc oracle/fuzz.rs (linked stock and K)",
+      "$S/fuzz"
+    ],
+    "parity": 521,
+    "wasm": 521,
+    "vectors": {
+      "zlib": 71,
+      "header": 129,
+      "png": 129,
+      "near": 11,
+      "facts": 4,
+      "resolved": 8,
+      "place": 38,
+      "wav": 52,
+      "solid": 4,
+      "block": 18,
+      "unblock": 26,
+      "image": 8,
+      "adler": 23
+    },
+    "refused": [
+      "return a[i]<b[i]",
+      "s==32767 or",
+      "dst[0]=first",
+      "places[idx*3]=next-1",
+      "b.len!=13:",
+      "if sym==256: return 0",
+      "dst[1]=253",
+      "-128)*256",
+      "b+=a"
+    ],
+    "vectors_sha256": "a13cc104e2cef4c9c7c112a5a351e3973159e92d9831133b9454262da611a098",
+    "generated_wav": {
+      "accepted": 337863,
+      "refused": 662137
+    },
+    "generated_zlib": {
+      "accepted": 263309,
+      "refused": 736691
+    },
+    "generated_size": {
+      "accepted": 725942,
+      "refused": 274058
+    },
+    "generated_png": {
+      "accepted": 147374,
+      "refused": 852626
+    }
+  },
+  "3": {
+    "commands": [],
+    "tests": 0
+  }
+}

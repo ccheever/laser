@@ -26,6 +26,7 @@ vendor/id-pass/buffer.lsrk
 vendor/id-pass/geometry.lsrk
 vendor/id-pass/gpu_frame.lsrk
 vendor/data/types.lsrk
+vendor/data/about.lsrk
 vendor/data/text.lsrk
 vendor/data/index.lsrk
 vendor/data/refusal.lsrk

@@ -188,9 +188,9 @@ fn cs_decl_property_line(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], 
 fn cs_p_property_decl(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: Slice[u32], replies: Slice[u32]) -> CsResult:
   facets fuel
   let start=p.pos
-  let word_result=cs_p_field_name(edit p:, tokens:)
-  if word_result.status!=CS_OK: return word_result
-  let word=word_result.value
+  let token=cs_p_next(edit p:, tokens:)
+  if token.kind!=CS_T_IDENT: return CsResult(status: CS_DECL_PANIC, value: start)
+  let word=start
   let kind=cs_decl_row(edit a:, ty: 72, tag: 0, n: 1)
   if kind==CS_NONE: return cs_decl_full()
   if cs_decl_is(tokens:, text:, idx: word, word: b"after"):
@@ -207,7 +207,7 @@ fn cs_p_property_decl(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edi
     if check160.status!=CS_OK: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|expected `refuses`, found %d", x: CS_NONE, y: CS_NONE)
     a[kind+1]=3
   else if not cs_decl_is(tokens:, text:, idx: word, word: b"always"):
-    return CsResult(status: CS_DECL_INPUT, value: start)
+    return CsResult(status: CS_DECL_PANIC, value: start)
   if cs_p_peek_kind(p:, tokens:)!=CS_T_STR: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected-string|expected the property's name in quotes, found %d", x: CS_NONE, y: CS_NONE)
   let name=p.pos
   let literal=cs_p_next(edit p:, tokens:)

@@ -2,7 +2,7 @@
 from collections import Counter
 import re
 
-intrinsics = set("""arena_new as_u8 as_u32 as_u64 at as_slice as_mut_slice eq_at
+intrinsics = set("""arena_new as_i64 read_u16_le as_u8 as_u32 as_u64 at as_slice as_mut_slice eq_at
     fixed_new push read_u32_le read_u64_le tail take take_mut""".split())
 
 

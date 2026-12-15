@@ -764,3 +764,28 @@ fn empty_deep_values_and_truncated_streams() {
     // Missing protocol count after a valid body.
     assert!(read_result(&mut Reader::new(&wire.into_vec())).is_err());
 }
+
+// Construct the bytes directly. The request encoder itself refuses the
+// prefetch/process combination, so a round trip cannot exercise this arm.
+#[test]
+fn raw_prefetch_process() {
+    for url in ["exact-process:", "exact-process", "exact-process:x", "https://x"] {
+        let mut w = header(2);
+        w.bytes(&[0; 22]); // no read, topics, entropy, writes, sockets or overload
+        w.u8(14);
+        w.u8(1);
+        w.u32(0);
+        w.u8(0);
+        w.string("GET");
+        w.string(url);
+        w.u32(0);
+        w.u32(0);
+        let got = call_reply(&w.into_vec(), &mut Store::default());
+        if url == "exact-process:" {
+            assert!(matches!(got, Err(DataError::Unavailable(ref why))
+                if why == "exactPrefetch requires a plain HTTP read"), "{got:?}");
+        } else {
+            assert!(matches!(got, Ok(Answer::Later(ref r)) if r.prefetch && r.url == url), "{got:?}");
+        }
+    }
+}

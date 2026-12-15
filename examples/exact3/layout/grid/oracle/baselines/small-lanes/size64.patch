@@ -1,0 +1,36 @@
+--- a/lanes/layout.lsrk
++++ b/lanes/layout.lsrk
+@@ -1,12 +1,23 @@
+ // The repeat provider enforces a 4096 track limit before collection.
+-fn gd_lane_choose(tracks: Arena[GdLaneTrack], s: GdLaneState, it: GdLaneItem) -> GdLanePick:
+-	facets fuel
+-	var depths: FixedArray[i64,4096]=fixed_new()
+-	var bits: FixedArray[u8,4096]=fixed_new()
+-	for i in 0..<tracks.len:
+-		let t=tracks.at(i)
+-		depths[i]=t.depth
+-		if t.used: bits[i]=1
+-	return gd_pick_lane(depths: depths.as_slice().take(s.count),occupied: bits.as_slice().take(s.count),cursor: s.cursor,code: it.code,span: it.span,gap: as_i64(s.stack_gap),tolerance: s.tolerance,infinite: s.infinite)
+-
++fn gd_lane_small(tracks: Arena[GdLaneTrack], s: GdLaneState, it: GdLaneItem) -> GdLanePick:
++	facets fuel
++	var depths: FixedArray[i64,64]=fixed_new()
++	var bits: FixedArray[u8,64]=fixed_new()
++	for i in 0..<tracks.len:
++		let t=tracks.at(i)
++		depths[i]=t.depth
++		if t.used: bits[i]=1
++	return gd_pick_lane(depths: depths.as_slice().take(s.count),occupied: bits.as_slice().take(s.count),cursor: s.cursor,code: it.code,span: it.span,gap: as_i64(s.stack_gap),tolerance: s.tolerance,infinite: s.infinite)
++
++fn gd_lane_choose(tracks: Arena[GdLaneTrack], s: GdLaneState, it: GdLaneItem) -> GdLanePick:
++	facets fuel
++	if s.count<=64: return gd_lane_small(tracks:,s:,it:)
++	var depths: FixedArray[i64,4096]=fixed_new()
++	var bits: FixedArray[u8,4096]=fixed_new()
++	for i in 0..<tracks.len:
++		let t=tracks.at(i)
++		depths[i]=t.depth
++		if t.used: bits[i]=1
++	return gd_pick_lane(depths: depths.as_slice().take(s.count),occupied: bits.as_slice().take(s.count),cursor: s.cursor,code: it.code,span: it.span,gap: as_i64(s.stack_gap),tolerance: s.tolerance,infinite: s.infinite)
++
+ fn gd_lane_stack(s: GdLaneState, tracks: Arena[GdLaneTrack]) -> i32:

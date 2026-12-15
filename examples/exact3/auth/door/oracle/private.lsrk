@@ -1,0 +1,625 @@
+fn ad_check_name(value: Slice[u8], at: u32, name: Slice[u8]) -> bool:
+	return value.eq_at(at, name)
+
+pub fn test_ad_resume_after_growth() -> bool:
+	var job: FixedArray[u32, 5]=fixed_new()
+	var small: FixedArray[u8, 6]=fixed_new()
+	var dst: FixedArray[u8, 8]=fixed_new()
+	if ad_fill(header: b"X", value: b"\x01sa\x01xy", seal: b"s", reply: 0, answer: b"", edit job: job.as_mut_slice(), edit dst: dst.as_mut_slice())!=1: return false
+	if ad_fill(header: b"X", value: b"\x01sa\x01xy", seal: b"s", reply: 1, answer: b"", edit job: job.as_mut_slice(), edit dst: dst.as_mut_slice())!=2: return false
+	if ad_fill(header: b"X", value: b"\x01sa\x01xy", seal: b"s", reply: 1, answer: b"123456", edit job: job.as_mut_slice(), edit dst: small.as_mut_slice())!=4: return false
+	for i in 0..<6:
+		dst[i]=small[i]
+	if ad_fill(header: b"X", value: b"\x01sa\x01xy", seal: b"s", reply: 1, answer: b"123456", edit job: job.as_mut_slice(), edit dst: dst.as_mut_slice())!=3: return false
+	return dst.as_slice().eq_at(0, b"123456xy")
+
+pub fn test_ad_bad_projection() -> bool:
+	var dst: FixedArray[u8, 11]=fixed_new()
+	if ad_state_name(state: 4, edit dst: dst.as_mut_slice())!=0: return false
+	if ad_record(names: b"\x09\x00\x00\x00", outcome: false, state: 0, a: b"", b: b"", ok: false, retryable: false, edit dst: dst.as_mut_slice())!=-9223372036854775807: return false
+	if ad_record(names: b"\x05\x00\x00\x00state", outcome: false, state: 0, a: b"", b: b"", ok: false, retryable: false, edit dst: dst.as_mut_slice())!=0: return false
+	if ad_text(text: b"1234567", pos: 0, edit dst: dst.as_mut_slice())!=0: return false
+	if ad_bit(value: true, pos: 10, edit dst: dst.as_mut_slice())!=0: return false
+	var short: FixedArray[u8, 4]=fixed_new()
+	if ad_record(names: b"", outcome: true, state: 0, a: b"", b: b"", ok: false, retryable: false, edit dst: short.as_mut_slice())!=0: return false
+	var why: FixedArray[u8, 35]=fixed_new()
+	if ad_unknown(name: b"x", edit dst: why.as_mut_slice())!=0: return false
+	var edge: FixedArray[u8, 36]=fixed_new()
+	return ad_unknown(name: b"x", edit dst: edge.as_mut_slice())==0
+
+pub fn test_ad_header_limits() -> bool:
+	var job: FixedArray[u32, 5]=fixed_new()
+	var dst: FixedArray[u8, 128]=fixed_new()
+	if ad_unsealed(header: b"", edit job: job.as_mut_slice(), edit dst: dst.as_mut_slice())!=5: return false
+	if ad_fill(header: b"", value: b"", seal: b"", reply: 0, answer: b"", edit job: job.as_mut_slice(), edit dst: dst.as_mut_slice())!=6: return false
+	job[0]=2
+	job[1]=0
+	job[2]=0
+	job[3]=2
+	job[4]=3
+	if ad_fill(header: b"", value: b"\x01sa\x01", seal: b"s", reply: 1, answer: b"\xff", edit job: job.as_mut_slice(), edit dst: dst.as_mut_slice())!=6: return false
+	var byte: FixedArray[u8, 1]=fixed_new()
+	return ad_fill(header: b"", value: b"\x01sa\x01", seal: b"s", reply: 1, answer: b"x", edit job: job.as_mut_slice(), edit dst: byte.as_mut_slice())==3
+
+pub fn test_ad_leases() -> bool:
+	var short: FixedArray[u64, 4]=fixed_new()
+	if ad_reserve(edit slot: short.as_mut_slice(), hi: 0, lo: 0, attempt: 0, revision: 0): return false
+	var slot: FixedArray[u64, 5]=fixed_new()
+	if ad_release(edit slot: slot.as_mut_slice(), hi: 0, lo: 0): return false
+	if not ad_reserve(edit slot: slot.as_mut_slice(), hi: 0, lo: 1, attempt: 0, revision: 0): return false
+	if ad_release(edit slot: slot.as_mut_slice(), hi: 0, lo: 2): return false
+	if not ad_release(edit slot: slot.as_mut_slice(), hi: 0, lo: 1): return false
+	if ad_hold(lease: 0, readable: true, expected: 1, committed: 1)!=0: return false
+	if ad_hold(lease: 0, readable: true, expected: 0, committed: 1)!=3: return false
+	if ad_hold(lease: 1, readable: false, expected: 0, committed: 0)!=1: return false
+	if ad_hold(lease: 2, readable: false, expected: 0, committed: 0)!=2: return false
+	if ad_hold(lease: 0, readable: false, expected: 0, committed: 0)!=2: return false
+	if ad_rotation(count: 0, index: 0)!=1: return false
+	if ad_rotation(count: 0, index: 1)!=0: return false
+	if ad_rotation(count: 1, index: 0)!=2: return false
+	return ad_rotation(count: 1, index: 1)==0
+
+pub fn test_ad_ticket() -> bool:
+	for i in 0..<8:
+		var hi: u64=0
+		var lo: u64=1
+		var gen: u64=2
+		var attempt: u64=3
+		var current: u64=2
+		if i==0: hi=4
+		if i==1: lo=4
+		if i==2: gen=4
+		if i==3: attempt=4
+		if i==4: current=4
+		let accept=ad_awaiting(hi: 0, lo: 1, gen: 2, attempt: 3, ticket_hi: hi, ticket_lo: lo, ticket_gen: gen, ticket_attempt: attempt, current:, callback: i>=5, exchanging: i>=6)
+		if accept!=(i>=6): return false
+	if ad_begin(active: true, acquired: true, kept: true)!=0: return false
+	if ad_begin(active: false, acquired: false, kept: true)!=0: return false
+	if ad_begin(active: false, acquired: true, kept: true)!=1: return false
+	if ad_begin(active: false, acquired: true, kept: false)!=2: return false
+	if ad_exchange(reserved: false, held: true, busy: false)!=0: return false
+	if ad_exchange(reserved: true, held: false, busy: false)!=0: return false
+	if ad_exchange(reserved: true, held: false, busy: true)!=2: return false
+	if ad_exchange(reserved: true, held: true, busy: false)!=1: return false
+	if ad_try_exchange(recorded: true, transport: true, missing: false, stale: false)!=1: return false
+	if ad_try_exchange(recorded: false, transport: true, missing: false, stale: false)!=0: return false
+	if ad_try_exchange(recorded: true, transport: false, missing: true, stale: false)!=2: return false
+	if ad_try_exchange(recorded: false, transport: false, missing: false, stale: true)!=2: return false
+	if ad_answer(present: false, contended: true)!=1: return false
+	if ad_answer(present: true, contended: true)!=2: return false
+	if ad_answer(present: true, contended: false)!=3: return false
+	if ad_settle_attempt(ok: true, retryable: true) or ad_settle_attempt(ok: false, retryable: false): return false
+	return ad_settle_attempt(ok: false, retryable: true)
+
+pub fn test_ad_work_state() -> bool:
+	if not ad_bearer(value: b"xYY", handle: b"YY") or ad_bearer(value: b"xy", handle: b"YX"): return false
+	if ad_dispatch(busy: true, live: false, resend: false, cancelled: false)!=1: return false
+	if ad_dispatch(busy: false, live: false, resend: false, cancelled: false)!=0: return false
+	if ad_dispatch(busy: false, live: true, resend: true, cancelled: true)!=0: return false
+	if ad_dispatch(busy: false, live: true, resend: true, cancelled: false)!=2: return false
+	if ad_dispatch(busy: false, live: true, resend: false, cancelled: false)!=3: return false
+	if ad_read_error(busy: true, moved: false, expired: false, refreshable: false)!=1: return false
+	if ad_read_error(busy: false, moved: true, expired: false, refreshable: false)!=0: return false
+	if ad_read_error(busy: false, moved: true, expired: false, refreshable: true)!=1: return false
+	if ad_read_error(busy: false, moved: false, expired: true, refreshable: true)!=2: return false
+	if ad_fill_failure(error: 1, resend: true, retry: true)!=1: return false
+	if ad_fill_failure(error: 2, resend: true, retry: false)!=2: return false
+	if ad_fill_failure(error: 2, resend: false, retry: false)!=3: return false
+	if ad_fill_failure(error: 2, resend: true, retry: true)!=3: return false
+	if ad_fill_failure(error: 0, resend: true, retry: false)!=3: return false
+	if ad_handoff(held: true, sent: false, busy: false)!=0: return false
+	if ad_handoff(held: false, sent: true, busy: false)!=0: return false
+	if ad_handoff(held: false, sent: false, busy: true)!=2: return false
+	return ad_handoff(held: true, sent: true, busy: false)==1
+
+pub fn test_ad_park_cycle() -> bool:
+	if ad_join_ms()!=200: return false
+	if not ad_waiting(parked: true, landed: false) or ad_waiting(parked: false, landed: false): return false
+	if not ad_waiting(parked: false, landed: true): return false
+	if not ad_can_park(was: 0, retry: false) or ad_can_park(was: 0, retry: true) or ad_can_park(was: 1, retry: false): return false
+	if ad_cancel(1)!=5 or ad_cancel(5)!=5: return false
+	if ad_intercept(retry: true, was: 2, status: 401)!=0: return false
+	if ad_intercept(retry: true, was: 6, status: 401)!=1: return false
+	if ad_intercept(retry: false, was: 1, status: 401)!=1: return false
+	if ad_intercept(retry: false, was: 0, status: 401)!=2: return false
+	if ad_intercept(retry: false, was: 0, status: 400)!=0: return false
+	if ad_sort(old_turn: 1, old_generation: 1, turn: 1, generation: 1): return false
+	if not ad_sort(old_turn: 2, old_generation: 1, turn: 1, generation: 1): return false
+	if not ad_sort(old_turn: 1, old_generation: 2, turn: 1, generation: 1): return false
+	if ad_parked(was: 1, live: true, admitted: true, sent: 1, turn: 2)!=2: return false
+	if ad_parked(was: 1, live: true, admitted: true, sent: 2, turn: 2)!=1: return false
+	if ad_parked(was: 5, live: true, admitted: true, sent: 1, turn: 2)!=0: return false
+	if ad_parked(was: 1, live: false, admitted: true, sent: 1, turn: 2)!=0: return false
+	if ad_parked(was: 1, live: true, admitted: false, sent: 1, turn: 2)!=0: return false
+	if ad_fail_parked(filtered: true, failed_revision: 2, failed_turn: 1, revision: 1, turn: 1): return false
+	if ad_fail_parked(filtered: true, failed_revision: 1, failed_turn: 2, revision: 1, turn: 1): return false
+	if not ad_fail_parked(filtered: false, failed_revision: 1, failed_turn: 2, revision: 1, turn: 1): return false
+	return ad_fail_parked(filtered: true, failed_revision: 1, failed_turn: 1, revision: 1, turn: 1)
+
+pub fn test_ad_flight() -> bool:
+	if ad_land(joined: true, busy: false, failed: false)!=1: return false
+	if ad_land(joined: false, busy: true, failed: true)!=1: return false
+	if ad_land(joined: false, busy: false, failed: true)!=2: return false
+	if ad_land(joined: false, busy: false, failed: false)!=0: return false
+	for i in 0..<7:
+		var t: u64=1
+		if i==5: t=2
+		let action=ad_advance_refresh(parked: i!=0, busy: i==1, alive: i==2, joined: i==3, available: i!=4, refresh_turn: t, turn: 1)
+		if i<4 and action!=0: return false
+		if i>=4 and i<6 and action!=1: return false
+		if i==6 and action!=2: return false
+	return true
+
+pub fn test_ad_no_short_publication() -> bool:
+	var buf: FixedArray[u8, 11]=fixed_new()
+	let fields=b"\x05\x00\x00\x00state\x05\x00\x00\x00error"
+	return ad_record(names: fields, outcome: false, state: 0, a: b"", b: b"", ok: false, retryable: false, edit dst: buf.as_mut_slice())==0
+
+pub fn test_ad_product() -> bool:
+	var dst: FixedArray[u8, 128]=fixed_new()
+	if ad_open(account: true, edit dst: dst.as_mut_slice())!=0: return false
+	let error=b"the account link opens only an envelope that declares `partition account keep-sealed`"
+	if ad_open(account: false, edit dst: dst.as_mut_slice())!=error.len: return false
+	if not dst.as_slice().eq_at(0, error): return false
+	if ad_product(last: 0, opened: false, pairs_supported: true)!=1: return false
+	if ad_product(last: 1, opened: false, pairs_supported: true)!=2: return false
+	if ad_product(last: 2, opened: false, pairs_supported: true)!=4: return false
+	if ad_product(last: 2, opened: true, pairs_supported: false)!=0: return false
+	if ad_product(last: 2, opened: true, pairs_supported: true)!=3: return false
+	return ad_product(last: 3, opened: true, pairs_supported: true)==0
+
+pub fn test_ad_stage() -> bool:
+	if ad_phase(5)!=1 or not ad_partition(5) or not ad_partition(1): return false
+	if ad_landed(stage: 2, outstanding: 1): return false
+	if ad_settled(stage: 1, outstanding: 0, busy: false, waiting: false): return false
+	if ad_settled(stage: 0, outstanding: 0, busy: true, waiting: false): return false
+	if ad_settled(stage: 0, outstanding: 0, busy: false, waiting: true): return false
+	if not ad_settled(stage: 4, outstanding: 1, busy: false, waiting: false): return false
+	if ad_follow(busy: true, unchanged: false, verified: 1, opened: 2): return false
+	if ad_follow(busy: false, unchanged: true, verified: 1, opened: 1): return false
+	if not ad_follow(busy: false, unchanged: false, verified: 1, opened: 1): return false
+	if not ad_follow(busy: false, unchanged: true, verified: 1, opened: 2): return false
+	if ad_refused(busy: true, released: true, key: b"x", previous: b"x", retries: 99)!=100: return false
+	if ad_refused(busy: true, released: true, key: b"x", previous: b"x", retries: 100)!=-1: return false
+	if ad_refused(busy: true, released: true, key: b"x", previous: b"y", retries: 0)!=0: return false
+	if ad_refused(busy: false, released: true, key: b"x", previous: b"x", retries: 0)!=0: return false
+	if ad_refused(busy: true, released: false, key: b"x", previous: b"x", retries: 0)!=0: return false
+	if ad_source(b"exactAccount")!=1 or ad_source(b"exactSignIn")!=2 or ad_source(b"exactSignOut")!=3: return false
+	if ad_source(b"exactSignInn")!=0 or ad_source(b"x")!=0: return false
+	if ad_take(issued: 1, current: 2) or not ad_take(issued: 1, current: 1): return false
+	if ad_deliver(held: true, busy: false, pending: false)!=1: return false
+	if ad_deliver(held: false, busy: true, pending: true)!=2: return false
+	if ad_deliver(held: false, busy: true, pending: false)!=3: return false
+	if ad_deliver(held: false, busy: false, pending: true)!=3: return false
+	return ad_retry_ms()==20
+
+pub fn test_ad_generation() -> bool:
+	for i in 0..<6:
+		var hi: u64=1
+		var lo: u64=2
+		var generation: u64=3
+		var login: u64=4
+		var opened: u64=5
+		if i==0: hi=6
+		if i==1: lo=6
+		if i==2: generation=6
+		if i==3: login=6
+		if i==4: opened=6
+		let ok=ad_live(hi:, lo:, generation:, login:, verified: 5, opened:, issued_hi: 1, issued_lo: 2, issued_generation: 3, issued_login: 4)
+		if ok!=(i==5): return false
+	return true
+
+pub fn test_ad_pump_order() -> bool:
+	let trace=b"\x01\x02\x03\x04\x05\x06\x07\x08\x07\x08\x09\x0b\x0c\x00"
+	var last: u32=0
+	for i in 0..<trace.len:
+		last=ad_pump(last:, stage: 2, busy: false, pending: i==2, due: true, answered: i==8)
+		if last!=as_u32(trace[i]): return false
+	if ad_pump(last: 1, stage: 0, busy: true, pending: true, due: false, answered: false)!=13: return false
+	if ad_pump(last: 3, stage: 0, busy: true, pending: true, due: false, answered: false)!=4: return false
+	if ad_pump(last: 4, stage: 0, busy: true, pending: false, due: true, answered: false)!=13: return false
+	if ad_pump(last: 4, stage: 0, busy: false, pending: false, due: false, answered: false)!=6: return false
+	if ad_pump(last: 8, stage: 0, busy: false, pending: false, due: false, answered: false)!=10: return false
+	if ad_pump(last: 8, stage: 3, busy: false, pending: false, due: false, answered: false)!=11: return false
+	return ad_pump(last: 10, stage: 0, busy: false, pending: false, due: false, answered: false)==11
+
+pub fn test_ad_kept_paths() -> bool:
+	var dst: FixedArray[u8, 96]=fixed_new()
+	let key=b"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+	if ad_kept_path(base: b"x", key:, edit dst: dst.as_mut_slice())!=0: return false
+	if ad_kept_path(base: b"/", key: b"x", edit dst: dst.as_mut_slice())!=0: return false
+	let n=ad_kept_path(base: b"/", key:, edit dst: dst.as_mut_slice())
+	if n!=84: return false
+	if not ad_check_name(value: dst.as_slice(), at: 75, name: b"kept.exkp"): return false
+	if ad_temporary(pid: 4294967295, nonce: 171, attempt: 15, edit dst: dst.as_mut_slice())!=39: return false
+	if not ad_check_name(value: dst.as_slice(), at: 0, name: b"kept.4294967295.00000000000000ab.15.tmp"): return false
+	return ad_temporary(pid: 0, nonce: 0, attempt: 16, edit dst: dst.as_mut_slice())==0
+
+fn ad_io_case(last, attempt, completion: u32, bytes: u64) -> u32:
+	var job: FixedArray[u32, 2]=fixed_new()
+	job[0]=last
+	job[1]=attempt
+	return ad_kept_io(edit job: job.as_mut_slice(), write: true, unix: true, bytes:, completion:)
+
+pub fn test_ad_kept_cleanup() -> bool:
+	var job: FixedArray[u32, 2]=fixed_new()
+	let trace=b"\x01\x02\x03\x04\x05\x06\x08\x0a\x0b\x00"
+	for i in 0..<trace.len:
+		let next=ad_kept_io(edit job: job.as_mut_slice(), write: true, unix: true, bytes: 524288, completion: 0)
+		if next!=as_u32(trace[i]): return false
+	if ad_kept_io(edit job: job.as_mut_slice(), write: false, unix: true, bytes: 0, completion: 0)!=12: return false
+	if ad_io_case(last: 0, attempt: 0, completion: 0, bytes: 524289)!=0: return false
+	if ad_io_case(last: 12, attempt: 0, completion: 0, bytes: 524288)!=13: return false
+	if ad_io_case(last: 12, attempt: 0, completion: 0, bytes: 524289)!=0: return false
+	for i in 1..<13:
+		let answer=ad_io_case(last: i, attempt: 0, completion: 1, bytes: 1)
+		if answer!=as_u32(ad_io_errors(i)): return false
+	job[0]=3
+	for i in 0..<16:
+		let next=ad_kept_io(edit job: job.as_mut_slice(), write: true, unix: true, bytes: 0, completion: 2)
+		if i<15 and (next!=3 or job[1]!=i+1): return false
+		if i==15 and next!=0: return false
+	return true
+
+fn ad_io_errors(i: u32) -> u8:
+	let expected=b"\x00\x00\x00\x00\x07\x07\x08\x09\x09\x00\x00\x00\x00"
+	return expected[i]
+
+pub fn test_ad_moving() -> bool:
+	for i in 0..<13:
+		var stage: u32=0
+		if i==0: stage=3
+		if i==1: stage=4
+		if i>=2 and i<=5: stage=2
+		var state: u32=1
+		if i==4 or i==6 or i>=8: state=0
+		var opened: u64=0
+		if i==0 or i==5: opened=1
+		var generation: u64=0
+		if i==12: generation=1
+		var previous: u32=0
+		if i==7 or i==8 or i==11: previous=1
+		let key=b"ab"
+		var len: u32=2
+		if i==3 or i==9 or i==10: len=1
+		let moved=ad_moving(stage:, state:, previous:, refused: i==10 or i==11, generation:, login: 0, opened:, verified: 0, key:, wanted: key.take(len), error: key, prior: key.take(len))
+		if moved!=(i!=0 and i!=2 and i!=6 and i!=10): return false
+	return true
+
+pub fn test_ad_list() -> bool:
+	var cursor: FixedArray[u32, 1]=fixed_new()
+	if ad_next_header(edit index: cursor.as_mut_slice(), count: 0, completed: 0)!=0: return false
+	if ad_next_header(edit index: cursor.as_mut_slice(), count: 2, completed: 0)!=1: return false
+	if ad_next_header(edit index: cursor.as_mut_slice(), count: 2, completed: 3)!=1 or cursor[0]!=1: return false
+	if ad_next_header(edit index: cursor.as_mut_slice(), count: 2, completed: 5)!=2 or cursor[0]!=1: return false
+	if ad_next_header(edit index: cursor.as_mut_slice(), count: 2, completed: 3)!=0 or cursor[0]!=2: return false
+	if ad_next_header(edit index: cursor.as_mut_slice(), count: 2, completed: 3)!=2: return false
+	if ad_next_header(edit index: cursor.as_mut_slice(), count: 1, completed: 0)!=2: return false
+	if ad_capacity(current: 0, minimum: 0)!=16 or ad_capacity(current: 0, minimum: 17)!=17: return false
+	if ad_capacity(current: 2147483647, minimum: 0)!=4294967294: return false
+	return ad_capacity(current: 2147483648, minimum: 0)==4294967295
+
+pub fn test_ad_lifecycle() -> bool:
+	let leave=b"\x04\x03\x01\x02\x04\x03"
+	let drive=b"\x00\x01\x00\x02\x00\x00"
+	for i in 0..<6:
+		if ad_leave(i)!=as_u32(leave[i]): return false
+		if ad_advance(stage: i, completion: 0)!=as_u32(drive[i]): return false
+		if ad_advance(stage: i, completion: 1)!=0: return false
+		if ad_enter(i)!=(i==1): return false
+	if ad_advance(stage: 1, completion: 2)!=3: return false
+	if ad_advance(stage: 1, completion: 3)!=4: return false
+	if ad_advance(stage: 3, completion: 2)!=5: return false
+	if ad_deadline(busy: true, retry: true, refresh: true, refresh_first: true, bound: true, bound_first: false)!=1: return false
+	if ad_deadline(busy: true, retry: true, refresh: true, refresh_first: true, bound: true, bound_first: true)!=4: return false
+	if ad_deadline(busy: false, retry: true, refresh: true, refresh_first: false, bound: true, bound_first: false)!=2: return false
+	if ad_deadline(busy: false, retry: true, refresh: true, refresh_first: true, bound: false, bound_first: false)!=3: return false
+	if ad_deadline(busy: false, retry: false, refresh: true, refresh_first: false, bound: false, bound_first: false)!=3: return false
+	if ad_deadline(busy: false, retry: false, refresh: false, refresh_first: false, bound: true, bound_first: false)!=4: return false
+	return ad_deadline(busy: false, retry: false, refresh: false, refresh_first: false, bound: false, bound_first: false)==0
+
+pub fn test_ad_kept_job() -> bool:
+	var bad: FixedArray[u32, 1]=fixed_new()
+	if ad_kept_io(edit job: bad.as_mut_slice(), write: true, unix: true, bytes: 0, completion: 0)!=0: return false
+	var job: FixedArray[u32, 2]=fixed_new()
+	job[0]=8
+	return ad_kept_io(edit job: job.as_mut_slice(), write: true, unix: false, bytes: 1, completion: 0)==0
+
+pub fn test_ad_resume_bounds() -> bool:
+	var job: FixedArray[u32, 5]=fixed_new()
+	var dst: FixedArray[u8, 1]=fixed_new()
+	job[0]=1
+	job[3]=2
+	job[4]=3
+	for i in 0..<5:
+		job[0]=1
+		job[1]=0
+		job[2]=0
+		job[4]=3
+		if i==0: job[0]=3
+		if i==1: job[1]=5
+		if i==2: job[2]=2
+		if i==3: job[4]=2
+		if i==4: job[4]=4
+		if ad_fill(header: b"", value: b"\x01sa\x01", seal: b"s", reply: 1, answer: b"", edit job: job.as_mut_slice(), edit dst: dst.as_mut_slice())!=6: return false
+	return true
+
+pub fn test_ad_startup() -> bool:
+	var short: FixedArray[u8, 1]=fixed_new()
+	if ad_open(account: false, edit dst: short.as_mut_slice())!=4294967295: return false
+	if ad_startup(last: 0, failed: true)!=1: return false
+	for i in 1..<5:
+		if ad_startup(last: i, failed: true)!=0: return false
+		if ad_startup(last: i, failed: false)!=i+1: return false
+	if ad_startup(last: 5, failed: true)!=6 or ad_startup(last: 5, failed: false)!=6: return false
+	return ad_startup(last: 6, failed: false)==0
+
+pub fn test_ad_attempt_owner() -> bool:
+	var a: FixedArray[u64, 5]=fixed_new()
+	let s=a.as_mut_slice()
+	if ad_attempt(edit state: s, event: 1, generation: 0, nonce: 1): return false
+	if ad_attempt(edit state: s, event: 2, generation: 0, nonce: 1): return false
+	if not ad_attempt(edit state: s, event: 0, generation: 0, nonce: 0): return false
+	if not ad_attempt(edit state: s, event: 1, generation: 3, nonce: 4): return false
+	if ad_attempt(edit state: s, event: 0, generation: 0, nonce: 0): return false
+	if ad_attempt(edit state: s, event: 1, generation: 1, nonce: 1): return false
+	if s[0]!=2 or s[1]!=1 or s[2]!=3 or s[3]!=1 or s[4]!=4: return false
+	if not ad_attempt(edit state: s, event: 2, generation: 0, nonce: 0): return false
+	if s[1]!=2 or ad_attempt(edit state: s, event: 2, generation: 0, nonce: 0): return false
+	if ad_attempt(edit state: s, event: 4, generation: 0, nonce: 0): return false
+	if not ad_attempt(edit state: s, event: 3, generation: 0, nonce: 0): return false
+	return s[0]==2 and s[1]==0 and s[2]==0 and s[3]==0 and s[4]==0
+
+pub fn test_ad_ticket_claim() -> bool:
+	var flight: FixedArray[u64, 6]=fixed_new()
+	var a: FixedArray[u64, 5]=fixed_new()
+	var b: FixedArray[u64, 5]=fixed_new()
+	let f=flight.as_mut_slice()
+	if ad_claim(edit flight: f, ticket: a.as_slice(), done: b.as_slice()): return false
+	if ad_issue(edit flight: f, hi: 2, lo: 3, revision: 4, turn: 5)!=1: return false
+	if ad_issue(edit flight: f, hi: 0, lo: 0, revision: 0, turn: 0)!=0: return false
+	for i in 0..<5:
+		a[i]=as_u64(i)+1
+		b[i]=a[i]
+	for i in 0..<5:
+		b[i]=0
+		if ad_claim(edit flight: f, ticket: a.as_slice(), done: b.as_slice()): return false
+		if ad_claim(edit flight: f, ticket: b.as_slice(), done: b.as_slice()): return false
+		b[i]=a[i]
+	if not ad_claim(edit flight: f, ticket: a.as_slice(), done: b.as_slice()): return false
+	if f[1]!=2 or ad_claim(edit flight: f, ticket: a.as_slice(), done: b.as_slice()): return false
+	if not ad_finish(edit flight: f): return false
+	for i in 1..<6:
+		if f[i]!=0: return false
+	return ad_issue(edit flight: f, hi: 2, lo: 3, revision: 4, turn: 5)==2
+
+pub fn test_ad_ticket_sizes() -> bool:
+	var short: FixedArray[u64, 4]=fixed_new()
+	var ticket: FixedArray[u64, 5]=fixed_new()
+	var flight: FixedArray[u64, 6]=fixed_new()
+	if ad_issue(edit flight: short.as_mut_slice(), hi: 1, lo: 1, revision: 1, turn: 1)!=0: return false
+	if ad_finish(edit flight: short.as_mut_slice()): return false
+	if ad_attempt(edit state: short.as_mut_slice(), event: 0, generation: 0, nonce: 0): return false
+	if ad_claim(edit flight: short.as_mut_slice(), ticket: ticket.as_slice(), done: ticket.as_slice()): return false
+	if ad_issue(edit flight: flight.as_mut_slice(), hi: 0, lo: 0, revision: 0, turn: 0)!=1: return false
+	ticket[0]=1
+	short[0]=1
+	if ad_claim(edit flight: flight.as_mut_slice(), ticket: short.as_slice(), done: ticket.as_slice()): return false
+	return not ad_claim(edit flight: flight.as_mut_slice(), ticket: ticket.as_slice(), done: short.as_slice())
+
+pub fn test_ad_next_flight() -> bool:
+	var f: FixedArray[u64, 6]=fixed_new()
+	var a: FixedArray[u64, 5]=fixed_new()
+	var long: FixedArray[u64, 7]=fixed_new()
+	if ad_issue(edit flight: f.as_mut_slice(), hi: 0, lo: 0, revision: 0, turn: 0)!=1: return false
+	if not ad_finish(edit flight: f.as_mut_slice()): return false
+	if ad_issue(edit flight: f.as_mut_slice(), hi: 0, lo: 0, revision: 0, turn: 0)!=2: return false
+	a[0]=2
+	long[0]=2
+	if ad_claim(edit flight: f.as_mut_slice(), ticket: long.as_slice(), done: a.as_slice()): return false
+	if ad_claim(edit flight: f.as_mut_slice(), ticket: a.as_slice(), done: long.as_slice()): return false
+	long[1]=1
+	if ad_claim(edit flight: long.as_mut_slice(), ticket: a.as_slice(), done: a.as_slice()): return false
+	return ad_claim(edit flight: f.as_mut_slice(), ticket: a.as_slice(), done: a.as_slice())
+
+pub fn test_ad_variable_needles() -> bool:
+	if ad_check_name(value: b"xa", at: 1, name: b"b"): return false
+	if not ad_check_name(value: b"xa", at: 1, name: b"a"): return false
+	var job: FixedArray[u32, 5]=fixed_new()
+	var dst: FixedArray[u8, 160]=fixed_new()
+	let seal=b"ab"
+	if ad_fill(header: b"X", value: b"\x01acx\x01", seal:, reply: 0, answer: b"", edit job: job.as_mut_slice(), edit dst: dst.as_mut_slice())!=5: return false
+	job[0]=0
+	job[2]=0
+	return ad_fill(header: b"X", value: b"\x01a", seal:, reply: 0, answer: b"", edit job: job.as_mut_slice(), edit dst: dst.as_mut_slice())==5
+
+pub fn test_ad_open_slot() -> bool:
+	var short: FixedArray[u64, 2]=fixed_new()
+	if ad_opener(edit job: short.as_mut_slice(), session: 0, epoch: 0, opened: false, pairs: false)!=6: return false
+	for variant in 0..<3:
+		var job: FixedArray[u64, 3]=fixed_new()
+		if ad_opener(edit job: job.as_mut_slice(), session: 9, epoch: 7, opened: false, pairs: false)!=5: return false
+		if ad_opener(edit job: job.as_mut_slice(), session: 0, epoch: 0, opened: false, pairs: false)!=1: return false
+		if ad_opener(edit job: job.as_mut_slice(), session: 0, epoch: 0, opened: false, pairs: false)!=2: return false
+		if job[1]!=9 or job[2]!=7: return false
+		let action=ad_opener(edit job: job.as_mut_slice(), session: 0, epoch: 0, opened: variant!=0, pairs: variant==2)
+		if variant==0 and action!=4: return false
+		if variant==1 and action!=0: return false
+		if variant==2:
+			if action!=3: return false
+			if ad_opener(edit job: job.as_mut_slice(), session: 0, epoch: 0, opened: true, pairs: true)!=0: return false
+		if job[0]!=6 or ad_opener(edit job: job.as_mut_slice(), session: 0, epoch: 0, opened: true, pairs: true)!=6: return false
+	return true
+
+pub fn test_ad_pending_owner() -> bool:
+	var bad: FixedArray[u32, 2]=fixed_new()
+	if ad_batch(edit job: bad.as_mut_slice(), count: 0)!=4: return false
+	if ad_lease(wait: true, acquired: true)!=3 or ad_lease(wait: false, acquired: true)!=3: return false
+	if ad_commit(again: false, code: b"locked")!=0: return false
+	if ad_commit(again: true, code: b"locked")!=1: return false
+	if ad_commit(again: true, code: b"locked!")!=2: return false
+	for size in 0..<4:
+		var j: FixedArray[u32, 3]=fixed_new()
+		if ad_batch(edit job: j.as_mut_slice(), count: 0)!=3: return false
+		if size==0:
+			if ad_batch(edit job: j.as_mut_slice(), count: 0)!=1: return false
+		else:
+			for i in 0..<size:
+				if ad_batch(edit job: j.as_mut_slice(), count: size-i)!=2: return false
+				if j[1]!=size or j[2]!=i+1: return false
+		if ad_batch(edit job: j.as_mut_slice(), count: 5)!=0: return false
+		if ad_batch(edit job: j.as_mut_slice(), count: 0)!=4: return false
+	return true
+
+pub fn test_ad_queue_limits() -> bool:
+	if ad_queue(used: 1, capacity: 0)!=-1: return false
+	if ad_queue(used: 0, capacity: 1)!=0: return false
+	if ad_queue(used: 0, capacity: 0)!=4: return false
+	if ad_queue(used: 3, capacity: 3)!=1: return false
+	if ad_queue(used: 4, capacity: 4)!=4: return false
+	if ad_queue(used: 2147483647, capacity: 2147483647)!=2147483647: return false
+	if ad_queue(used: 2147483648, capacity: 2147483648)!=2147483647: return false
+	if ad_queue(used: 4294967294, capacity: 4294967294)!=1: return false
+	return ad_queue(used: 4294967295, capacity: 4294967295)==-1
+
+pub fn test_ad_checkpoints() -> bool:
+	var stamp: FixedArray[u64, 2]=fixed_new()
+	var reason: FixedArray[u64, 2]=fixed_new()
+	var short: FixedArray[u64, 1]=fixed_new()
+	if ad_capture(edit stamp: short.as_mut_slice(), opened: 2, revision: 3): return false
+	if not ad_capture(edit stamp: stamp.as_mut_slice(), opened: 2, revision: 3): return false
+	if stamp[0]!=2 or stamp[1]!=3: return false
+	if ad_guard(op: 0, stamp: short.as_slice(), live: 2, epoch: 1, checked: false, granted: false, edit reason: reason.as_mut_slice())!=0: return false
+	if ad_guard(op: 0, stamp: stamp.as_slice(), live: 2, epoch: 1, checked: false, granted: false, edit reason: short.as_mut_slice())!=0: return false
+	if ad_guard(op: 3, stamp: stamp.as_slice(), live: 2, epoch: 1, checked: false, granted: false, edit reason: reason.as_mut_slice())!=0: return false
+	if ad_guard(op: 0, stamp: stamp.as_slice(), live: 2, epoch: 1, checked: false, granted: false, edit reason: reason.as_mut_slice())!=1: return false
+	if ad_guard(op: 0, stamp: stamp.as_slice(), live: 3, epoch: 1, checked: false, granted: false, edit reason: reason.as_mut_slice())!=2: return false
+	for op in 1..<3:
+		if ad_guard(op:, stamp: stamp.as_slice(), live: 0, epoch: 1, checked: false, granted: false, edit reason: reason.as_mut_slice())!=op+2: return false
+		if ad_guard(op:, stamp: stamp.as_slice(), live: 0, epoch: 1, checked: true, granted: true, edit reason: reason.as_mut_slice())!=1: return false
+		if ad_guard(op:, stamp: stamp.as_slice(), live: 0, epoch: 71, checked: true, granted: false, edit reason: reason.as_mut_slice())!=5: return false
+		if reason[0]!=71 or reason[1]!=71: return false
+	return true
+
+pub fn test_ad_grants() -> bool:
+	let table=b"\x01\x00\x00\x00a\x02\x00\x00\x00bc"
+	if ad_reader(grants: table, name: b"a", oauth: b"a")!=1: return false
+	if ad_reader(grants: table, name: b"bc", oauth: b"a")!=2: return false
+	if ad_reader(grants: table, name: b"bd", oauth: b"a")!=0: return false
+	if ad_reader(grants: table, name: b"b", oauth: b"b")!=0: return false
+	if ad_reader(grants: b"\x00\x00\x00\x00", name: b"", oauth: b"")!=1: return false
+	if ad_reader(grants: b"\x00\x00\x00", name: b"", oauth: b"")!=0: return false
+	if ad_reader(grants: b"\x02\x00\x00\x00a", name: b"ab", oauth: b"ab")!=0: return false
+	if ad_drain(busy: true, count: 1) or ad_drain(busy: false, count: 0): return false
+	if not ad_drain(busy: false, count: 1): return false
+	if ad_filled(ok: true, error: 1, resend: true, retry: false)!=4: return false
+	if ad_filled(ok: true, error: 0, resend: false, retry: false)!=5: return false
+	return ad_filled(ok: false, error: 2, resend: true, retry: true)==3
+
+fn ad_scan_one(edit cur: Slice[u32], n: u32, name, value: Slice[u8], sealed: bool) -> u32:
+	return ad_scan(edit cursor: cur, total: n, present: true, name:, value:, sealed:, handle: b"X")
+
+pub fn test_ad_header_flags() -> bool:
+	var cur: FixedArray[u32, 2]=fixed_new()
+	var short: FixedArray[u32, 1]=fixed_new()
+	if ad_scan_one(edit cur: short.as_mut_slice(), n: 1, name: b"", value: b"", sealed: false)!=3: return false
+	if ad_scan(edit cursor: cur.as_mut_slice(), total: 0, present: false, name: b"", value: b"", sealed: false, handle: b"")!=0: return false
+	if ad_scan_one(edit cur: cur.as_mut_slice(), n: 0, name: b"", value: b"", sealed: false)!=3: return false
+	if ad_scan_one(edit cur: cur.as_mut_slice(), n: 4, name: b"Z", value: b"X", sealed: false)!=1: return false
+	if cur[0]!=1 or cur[1]!=0: return false
+	if ad_scan_one(edit cur: cur.as_mut_slice(), n: 0, name: b"", value: b"", sealed: false)!=3: return false
+	if ad_scan_one(edit cur: cur.as_mut_slice(), n: 4, name: b"cookie", value: b"Y", sealed: true)!=1: return false
+	if cur[0]!=2 or cur[1]!=1: return false
+	if ad_scan_one(edit cur: cur.as_mut_slice(), n: 4, name: b"", value: b"X", sealed: true)!=0: return false
+	if cur[0]!=3 or cur[1]!=3: return false
+	cur[0]=0
+	cur[1]=0
+	if ad_scan_one(edit cur: cur.as_mut_slice(), n: 1, name: b"", value: b"X", sealed: true)!=0: return false
+	return cur[0]==1 and cur[1]==2
+
+pub fn test_ad_unknown_failure_tag() -> bool:
+	var dst: FixedArray[u8, 64]=fixed_new()
+	return ad_scrubbed(kind: 5, edit dst: dst.as_mut_slice())==0
+
+pub fn test_ad_landing_resume() -> bool:
+	for i in 0..<8:
+		let held=(i&1)!=0
+		let present=(i&2)!=0
+		let busy=(i&4)!=0
+		let start=ad_landing(last: 0, held:, present:, busy:)
+		if (start==1)!=(i==0 or i==2 or i==3 or i==4 or i==6): return false
+		let next=ad_landing(last: 1, held:, present:, busy:)
+		if (next==0)!=(i==1 or i==5 or i==7): return false
+		if (next==2)!=(i==4 or i==6): return false
+		if (next==3)!=(i==0 or i==2 or i==3): return false
+	if ad_landing(last: 2, held: false, present: false, busy: true)!=6: return false
+	if ad_landing(last: 3, held: false, present: false, busy: true)!=4: return false
+	if ad_landing(last: 4, held: false, present: false, busy: true)!=5: return false
+	if ad_landing(last: 5, held: false, present: false, busy: true)!=0: return false
+	if ad_landing(last: 6, held: false, present: false, busy: true)!=0: return false
+	return ad_landing(last: 3, held: true, present: true, busy: false)==0
+
+pub fn test_ad_unpark_actions() -> bool:
+	if ad_unpark(last: 0, owned: false, present: true, was: 1, same: false)!=0: return false
+	if ad_unpark(last: 0, owned: true, present: false, was: 1, same: false)!=0: return false
+	if ad_unpark(last: 0, owned: true, present: true, was: 1, same: false)!=1: return false
+	if ad_unpark(last: 1, owned: true, present: true, was: 1, same: false)!=2: return false
+	if ad_unpark(last: 1, owned: true, present: true, was: 5, same: false)!=0: return false
+	if ad_unpark(last: 2, owned: true, present: true, was: 1, same: false)!=3: return false
+	return ad_unpark(last: 2, owned: true, present: true, was: 1, same: true)==0
+
+pub fn test_ad_retry_actions() -> bool:
+	for i in 0..<5:
+		let yes=ad_retry_step(event: i, was: 1, available: true, accepted: true, retryable: true)
+		let no=ad_retry_step(event: i, was: 1, available: false, accepted: false, retryable: false)
+		let stale=ad_retry_step(event: i, was: 5, available: true, accepted: true, retryable: true)
+		if i==0 and (yes!=1 or no!=0 or stale!=1): return false
+		if i==1 and (yes!=2 or no!=0 or stale!=2): return false
+		if i==2 and (yes!=1 or no!=0 or stale!=0): return false
+		if i==3 and (yes!=3 or no!=4 or stale!=0): return false
+		if i==4 and (yes!=0 or no!=0 or stale!=0): return false
+	return true
+
+pub fn test_ad_slot_ownership() -> bool:
+	for i in 0..<8:
+		let record=(i&1)!=0
+		let present=(i&2)!=0
+		let success=(i&4)!=0
+		let action=ad_slot(record:, present:, success:, returning: false)
+		if record and action!=1: return false
+		if not record and present and action!=2: return false
+		if not record and not present and action!=3: return false
+		let done=ad_slot(record:, present:, success:, returning: true)
+		if (done==4)!=(i==6): return false
+		if i!=6 and done!=0: return false
+	return true
+
+pub fn test_ad_returned_ticket() -> bool:
+	var t: FixedArray[u64, 4]=fixed_new()
+	var r: FixedArray[u64, 4]=fixed_new()
+	if not ad_same_ticket(ticket: t.as_slice(), reply: r.as_slice()): return false
+	if ad_same_ticket(ticket: t.as_slice().take(3), reply: r.as_slice()): return false
+	if ad_same_ticket(ticket: t.as_slice(), reply: r.as_slice().take(3)): return false
+	for i in 0..<4:
+		r[i]=18446744073709551615
+		if ad_same_ticket(ticket: t.as_slice(), reply: r.as_slice()): return false
+		r[i]=0
+	return true
+
+pub fn test_ad_login_order() -> bool:
+	if ad_authorize(last: 0, active: false, callback: true)!=0: return false
+	if ad_authorize(last: 0, active: true, callback: true)!=1: return false
+	if ad_authorize(last: 0, active: true, callback: false)!=2: return false
+	if ad_authorize(last: 1, active: true, callback: false)!=4: return false
+	if ad_authorize(last: 2, active: true, callback: false)!=3: return false
+	if ad_authorize(last: 3, active: true, callback: false)!=4: return false
+	if ad_authorize(last: 4, active: true, callback: false)!=5: return false
+	if ad_authorize(last: 5, active: true, callback: false)!=0: return false
+	if ad_end_login(last: 0, logout: false, active: false)!=1: return false
+	if ad_end_login(last: 1, logout: false, active: true)!=2: return false
+	if ad_end_login(last: 1, logout: true, active: true)!=3: return false
+	for i in 1..<4:
+		if ad_end_login(last: i, logout: true, active: false)!=4: return false
+	if ad_end_login(last: 4, logout: true, active: false)!=5: return false
+	if ad_end_login(last: 4, logout: false, active: false)!=0: return false
+	return ad_end_login(last: 5, logout: true, active: false)==0

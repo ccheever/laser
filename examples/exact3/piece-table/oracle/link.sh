@@ -6,6 +6,7 @@ while IFS= read -r archive; do
     args+=("-Ldependency=$(dirname "$archive")")
     case "$archive" in
       */lib"$crate".rlib) oracle_lib="$archive" ;;
+      */libtoml-*.rlib) args+=(--extern "toml=$archive") ;;
       */libserde_json-*.rlib) args+=(--extern "serde_json=$archive") ;;
     esac
 done < <(python3 - "$reference/artifacts.json" <<'PY'

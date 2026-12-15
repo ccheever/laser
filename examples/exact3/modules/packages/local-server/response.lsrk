@@ -1,0 +1,53 @@
+fn ls_callback_response(status: u32, reason, body: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var n=ls_put(edit dst:, at: 0, data: b"HTTP/1.1 ")
+	n=ls_dec(edit dst:, at: n, n: as_u64(status))
+	dst[n]=32
+	n=ls_put(edit dst:, at: n+1, data: reason)
+	n=ls_put(edit dst:, at: n, data: b"\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: ")
+	n=ls_dec(edit dst:, at: n, n: as_u64(body.len))
+	n=ls_put(edit dst:, at: n, data: b"\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n")
+	return ls_put(edit dst:, at: n, data: body)
+
+@export_abi
+pub fn ls_reply(code: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if code==0: return ls_callback_response(status: 200, reason: b"OK", body: b"Authentication complete. You may close this window.", edit dst:)
+	if code==1: return ls_callback_response(status: 400, reason: b"Bad Request", body: b"invalid UTF-8 header", edit dst:)
+	if code==2: return ls_callback_response(status: 400, reason: b"Bad Request", body: b"invalid request line", edit dst:)
+	if code==3: return ls_callback_response(status: 400, reason: b"Bad Request", body: b"malformed header line", edit dst:)
+	if code==4: return ls_callback_response(status: 400, reason: b"Bad Request", body: b"missing Host header", edit dst:)
+	if code==5: return ls_callback_response(status: 400, reason: b"Bad Request", body: b"Host is not this loopback listener", edit dst:)
+	if code==6: return ls_callback_response(status: 400, reason: b"Bad Request", body: b"more than one Host header", edit dst:)
+	if code==7: return ls_callback_response(status: 404, reason: b"Not Found", body: b"unknown callback path", edit dst:)
+	if code==8: return ls_callback_response(status: 410, reason: b"Gone", body: b"OAuth callback already consumed", edit dst:)
+	if code==9: return ls_callback_response(status: 410, reason: b"Gone", body: b"callback receiver closed", edit dst:)
+	if code==10: return ls_callback_response(status: 400, reason: b"Bad Request", body: b"duplicate query parameter", edit dst:)
+	if code==11: return ls_callback_response(status: 400, reason: b"Bad Request", body: b"missing OAuth state", edit dst:)
+	if code==12: return ls_callback_response(status: 400, reason: b"Bad Request", body: b"invalid OAuth state", edit dst:)
+	if code==15: return ls_callback_response(status: 413, reason: b"Payload Too Large", body: b"request too large", edit dst:)
+	if code==16: return ls_callback_response(status: 408, reason: b"Request Timeout", body: b"request not received in time", edit dst:)
+	if code==17: return ls_callback_response(status: 400, reason: b"Bad Request", body: b"malformed HTTP request", edit dst:)
+	return 0
+
+@export_abi
+pub fn ls_response(part, status: u32, k, v: Slice[u8], size: u64, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var n: u32=0
+	if part==0:
+		n=ls_put(edit dst:, at: 0, data: b"HTTP/1.1 ")
+		n=ls_dec(edit dst:, at: n, n: as_u64(status))
+		if status==101: return ls_put(edit dst:, at: n, data: b" Switching Protocols\r\n")
+		if status==200: return ls_put(edit dst:, at: n, data: b" OK\r\n")
+		if status==400: return ls_put(edit dst:, at: n, data: b" Bad Request\r\n")
+		if status==404: return ls_put(edit dst:, at: n, data: b" Not Found\r\n")
+		return ls_put(edit dst:, at: n, data: b" Status\r\n")
+	if part==1:
+		if not ls_header(k:, v:): return 0
+		n=ls_put(edit dst:, at: 0, data: k)
+		n=ls_put(edit dst:, at: n, data: b": ")
+		n=ls_put(edit dst:, at: n, data: v)
+		return ls_put(edit dst:, at: n, data: b"\r\n")
+	n=ls_put(edit dst:, at: 0, data: b"Content-Length: ")
+	n=ls_dec(edit dst:, at: n, n: size)
+	return ls_put(edit dst:, at: n, data: b"\r\nConnection: close\r\n\r\n")

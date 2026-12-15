@@ -68,3 +68,17 @@ fn cl_measure_case(src: Slice[u32], edit dst: Slice[u32]) -> u32:
 	if cl_select_measure(kind: 29, minimum: 0, reply: 0, widest: 0, edit cache: cache.as_mut_slice())!=2: return 1
 	dst[0]=cache[1]
 	return 0
+
+pub fn test_cl_option_limits() -> bool:
+	facets fuel
+	if cl_select_width(minimum: 0, widest: 2147481086)!=2147483646: return false
+	if cl_select_width(minimum: 0, widest: 2147481087)!=2147483647: return false
+	if cl_select_width(minimum: 0, widest: 2147481088)!=2147483647: return false
+	var rows: FixedArray[u32, 3]=fixed_new()
+	var buf: FixedArray[u8, 1]=fixed_new()
+	if cl_option_labels(kind: 29, native: true, live: true, current: b"", rows: rows.as_slice(), bytes: b"", edit labels: buf.as_mut_slice())!=0: return false
+	rows[2]=5
+	if cl_option_labels(kind: 29, native: true, live: true, current: b"", rows: rows.as_slice(), bytes: b"", edit labels: buf.as_mut_slice())!=4294967297: return false
+	rows[2]=0
+	rows[1]=1
+	return cl_option_labels(kind: 29, native: true, live: true, current: b"", rows: rows.as_slice(), bytes: b"", edit labels: buf.as_mut_slice())==4294967297

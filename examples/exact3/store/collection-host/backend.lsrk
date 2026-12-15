@@ -106,6 +106,11 @@ pub fn ch_poll(edit state: Slice[u64], op, served: u32, success, committed, unce
 	return success and (op==5 or op==6)
 
 pub fn ch_stage(edit state: Slice[u64], receipt: bool, status: u32, address, length, delta: u64) -> bool:
+	return ch_buffer(edit state:, receipt:, attach: true, status:, address:, length:, delta:)
+
+// An encoded Busy answer carries bytes but is not a successful write.
+// Only a finished answer takes the pending preparation error.
+fn ch_buffer(edit state: Slice[u64], receipt, attach: bool, status: u32, address, length, delta: u64) -> bool:
 	requires state.len==24
 	var p: u32=20
 	if receipt: p=16
@@ -115,7 +120,7 @@ pub fn ch_stage(edit state: Slice[u64], receipt: bool, status: u32, address, len
 	state[p+3]=delta
 	if not receipt:
 		state[CH_HOLD_PREP]=0
-		if status==1:
+		if status==1 and attach:
 			state[CH_HOLD_PREP]=state[CH_PREP]
 			state[CH_PREP]=0
 	return true

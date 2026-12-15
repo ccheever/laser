@@ -92,7 +92,8 @@ fn record(kind: &str, b: &[u8]) {
         .append(true)
         .open(format!("trace/{kind}-{name}"))
         .unwrap();
-    f.write_all(&(b.len() as u32).to_le_bytes()).unwrap();
+    f.write_all(&u32::try_from(b.len()).unwrap().to_le_bytes())
+        .unwrap();
     f.write_all(b).unwrap();
 }
 
@@ -140,7 +141,12 @@ fn capture(sim: &Sim) -> FrozenSnapshot {
         assert_eq!(t.logged(&mut store, old), Err(AutosaveError::StaleHistory));
     }
     let b = snap.uncompressed_bytes();
-    let desc = gc::gc_sim_freeze(b, sim.tick().0, snap.supplied_content().len() as u32).unwrap();
+    let desc = gc::gc_sim_freeze(
+        b,
+        sim.tick().0,
+        u32::try_from(snap.supplied_content().len()).unwrap(),
+    )
+    .unwrap();
     let id = gc::gc_frozen_snapshot_identity(&desc).unwrap();
     assert_eq!(
         (id.logic, id.content),

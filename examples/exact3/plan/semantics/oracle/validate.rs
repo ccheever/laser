@@ -300,6 +300,12 @@ fn boundaries() {
         faces: FacesRange { start: 0, len: 2 },
     });
     vector(&p);
+    p.faces[0].stretch_max=100;
+    for maximum in [99,100,101,125] {
+        p.faces[1].stretch_max=maximum;
+        vector(&p);
+    }
+    p.faces[1].stretch_max=100;
     p.faces[1].italic = true;
     vector(&p);
     p.faces[1].weight = 0;
@@ -308,6 +314,22 @@ fn boundaries() {
     p.faces[1].stretch_min = 0;
     vector(&p);
     let mut p = sample();
+    let mut stack=p.clone();
+    stack.stack_members.resize(65,stack.stack_members[0].clone());
+    for count in [0,1,63,64,65] {
+        stack.stacks[0].members.len=count;
+        vector(&stack);
+    }
+    for wait in 0..=5 {
+        for maximum in [0,50] {
+            let mut timer=p.clone();
+            let t=&mut timer.timers[0];
+            t.wait=wait;
+            t.interval_ms=100;
+            t.max_ms=maximum;
+            vector(&timer);
+        }
+    }
     p.stacks.truncate(7);
     p.stack_members.rotate_right(1);
     for stack in &mut p.stacks {

@@ -42,4 +42,4 @@ def integrated(lane, work, run):
     for p in counts.values():
         assert p['passed'] and not p['failed']
     probes = bypass.check(work, game, entries, output, expected, run)
-    return dict(release_check='passed', generated=generated, bypass=probes, scope='Base operations, tie queue, page directories, page slots, atomic table retention, masks, header reads, page ranges, row offsets and table budgets, hold decisions and fallback diagnostics, allocator, marks, query matching, run boundaries, row hashing and paged directory paths. Other Rust bodies still linked.', tests=counts)
+    return dict(release_check='passed', generated=generated, bypass=probes, scope='Operations identified by group ledgers and bypass entries. Unported Rust bodies remain linked.', tests=counts)

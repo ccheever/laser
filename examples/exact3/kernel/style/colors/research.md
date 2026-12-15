@@ -1,0 +1,70 @@
+# Color checks
+
+[observed] The first provider build linked the existing SVG
+and color declarations together. The first wide helper omitted
+a return type, which gave `expected a function name and return type`.
+Returning the end index then required an explicit binding at
+the second call. The first CSS writer build reported LSR0105
+twice, `argument c of num_byte: expected u32, found u8`.
+Keeping the ASCII codes as u32 fixed the two writes.
+
+[observed] The initial seeded comparison with 0x336587 matched
+Rust on 307,448 accepted legacy inputs, 323,723 hex, 100,693
+wide, 141,632 written and 138,535 profiled out of one million
+inputs each. The first 1,120 reference examples matched in the
+Rust overlay and the K replay. Three additional limit probes
+brought that focused replay to 50 tests. All passed on native
+O3, ASan with UBSan, Pilot and Node Wasm.
+
+[observed] The first wide sweep missed a hex digit 9 in a legacy
+half and a mixed pair with an unrounded legacy half and a modern
+half. Both inputs were added. The first reclaim sweep survived
+only at equality in three comparisons. The marks sweep rejected
+all twelve candidate changes.
+
+[observed] The pressure run now holds all slots, inserts through
+capacity, attempts two additional inserts, reuses an existing
+color, drops the marks and tries the same refused value again.
+The captured old slot has generation zero even when the current
+id has generation one. The new id cannot be found in the capture.
+The 1,201 fixed examples passed the 55-test native and Wasm replay.
+
+[observed] Replaying the earlier surviving changes against the
+expanded suite caused two test failures for digit 9 and one for
+the mixed pair. The initial profile sweep refused 38 changes.
+It exposed a missing case for an empty declaration name. With
+that name present, an invalid color token must fail before source
+selection. Removing the count check failed one test in the
+expanded control. The extra iteration after the last declaration
+is equivalent. See mutation-survivors.tsv for all four arguments.
+
+[observed] The table sweep refused 40 of 40 changes. The legacy
+conversion sweep refused twelve of twelve. In all, six sweeps
+refused 177 of 184 mutations initially, with three additional
+refusals on the expanded replay and four equivalent changes.
+The extra profile guard raised the focused replay to 56 tests
+on native O3, ASan with UBSan, Pilot and Wasm.
+
+[observed] In an independent adapter replay all 1,201 rows
+matched. The pressure example returned id 6,142 and 1,031
+live entries after the first sweep. At 4,096 entries it counted
+two refusals, reminted the held value and reached 1,023 live
+entries after publishing an empty mark and admitting the new
+one. The profile table contained 1,024 values and allowed a
+hit on slot zero at capacity. Bypassing each of the sixteen
+color bindings separately changed the output or stopped the
+example. The direct control also visited the diagnostic binding.
+
+[observed] The source-only build and the full build matched
+byte for byte on the joined K library source, 556,824-byte native
+archive and 604,853-byte production Wasm module. The test-only
+empty-name probe has also passed separately on all four arms.
+
+[observed] The standalone check passed 546 joined tests on
+native O3, forced ASan with UBSan, Pilot and Node Wasm.
+All 13,904 fixed vectors and 34 million generated inputs
+matched. The 31 group faults and 101 skipped adapter calls
+were refused. Stock and integrated builds each passed 153 style
+and 30 dependent SVG tests. Both production targets reported
+3,261 approved and 1,295 residual sites. This run used the
+55-test color replay. The root check has the empty-name probe.

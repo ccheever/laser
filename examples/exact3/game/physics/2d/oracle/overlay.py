@@ -17,7 +17,7 @@ def copy_source(name):
 def add(path,text):
     with path.open('a') as f:f.write('\n'+text+'\n')
 
-def integration(run):
+def integration(run,latest=False):
     from adapter import adapt
     from results import counts,failures
     import json,hashlib
@@ -29,7 +29,10 @@ def integration(run):
     base=ws/'game/physics/2d'
     for name in ['physics/2d','fixtures/wharf']:
         shutil.copytree(game/name,ws/'game'/name,dirs_exist_ok=True)
-    adapt(base/'src')
+    if latest:
+        from contact_tests import install
+        install(base/'src',True,True)
+    else:adapt(base/'src')
     for name in ['physics/2d','fixtures/wharf']:
         for p in (game/name/'tests').rglob('*'):
             if p.is_file():assert p.read_bytes()==(ws/'game'/p.relative_to(game)).read_bytes()

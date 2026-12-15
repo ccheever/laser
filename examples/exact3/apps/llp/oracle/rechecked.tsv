@@ -6,3 +6,7 @@ corpus.lsrk	137	n<m	false	refused
 corpus.lsrk	182	==	!=	refused
 corpus.lsrk	230	>	>=	refused
 corpus.lsrk	231	false	true	refused
+lib.lsrk	12	llp_starts(s: href, a: 0, z: href.len, t: b"http://") or llp_starts(s: href, a: 0, z: href.len, t: b"https://") or llp_starts(s: href, a: 0, z: href.len, t: b"mailto:")	false	refused
+lib.lsrk	29	!=	==	refused
+lib.lsrk	35	path.len==0	true	refused
+lib.lsrk	80	w.failed	true	refused

@@ -1,0 +1,31 @@
+// Exact-plan resolves up to 64 at-read aliases. A dynamic expression
+// has no literal id. The pool, body and derive rows are validated loans.
+fn at_selection_direct_literal(body: Slice[u8]) -> u32:
+	facets no_gc
+	if body.len!=6 or body[0]!=2 or body[5]!=40: return PLAN_NONE
+	return body.read_u32_le(1)
+
+@export_abi
+pub fn at_selection_literal_string(derives: Slice[u32], pool, body: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let resolved=plan_read_code(rows: derives, pool:, body:)
+	if resolved==PLAN_NONE: return at_selection_direct_literal(body)
+	if resolved==PLAN_CODE_BAD_ROW: return PLAN_NONE
+	let span=plan_code_derive(rows: derives, index: resolved)
+	let rest=pool.tail(span.offset)
+	return at_selection_direct_literal(rest.take(span.len))
+
+fn at_selection_binding_literal(bindings: Slice[u8], p: u32, derives: Slice[u32], pool: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let rest=pool.tail(bindings.read_u32_le(p+3))
+	return at_selection_literal_string(derives:, pool:, body: rest.take(bindings.read_u32_le(p+7)))
+
+fn at_selection_string_matches(spans, text: Slice[u8], id: u32, word: Slice[u8], fold: bool) -> bool:
+	facets no_gc, fuel
+	let p=id*8
+	let size=spans.read_u32_le(p+4)
+	if size!=word.len: return false
+	let offset=spans.read_u32_le(p)
+	if not fold: return text.eq_at(offset, word)
+	let rest=text.tail(offset)
+	return base_ascii_eq(a: rest.take(size), b: word)

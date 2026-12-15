@@ -1,4 +1,4 @@
-vendor/base/004/text.lsrk
+vendor/base/006/text.lsrk base_scalar base_validate base_emit base_encode_scalar
 types.lsrk
 lib.lsrk
 vendor/game/collide/types.lsrk

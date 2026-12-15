@@ -59,29 +59,6 @@ impl Sample {
         *self = Self::unpack(v);
         Some(Self::unpack(old))
     }
-    pub fn from_points(points: [f32; 2]) -> Self {
-        let mut v = [0; 34];
-        assert!(crate::k::cd_viewport_from_points(
-            points[0].to_bits(),
-            points[1].to_bits(),
-            &mut v
-        )
-        .unwrap());
-        Self::unpack(v)
-    }
-    pub fn from_env(env: &LayoutEnv) -> Self {
-        let input = Self {
-            points: env.viewport,
-            safe_area: env.safe_area,
-            keyboard_height: env.keyboard_height,
-            fold: env.fold,
-            preferences: 0,
-            ios_accessibility_text_size: None,
-        };
-        let mut v = [0; 34];
-        assert!(crate::k::cd_viewport_from_env(&input.pack(), &mut v).unwrap());
-        Self::unpack(v)
-    }
 }
 
 pub fn project(plan: &Plan, ty: TypesId, sample: &Sample) -> Option<Value> {

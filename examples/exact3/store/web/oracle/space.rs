@@ -1,0 +1,15 @@
+#![allow(unexpected_cfgs, dead_code, unused_imports)]
+#![deny(unsafe_code)]
+include!(env!("SW_QUOTA"));
+fn main() {
+    println!("{}", include_str!("space_tests.lsrk"));
+    println!("{}", include_str!("read_tests.lsrk"));
+    println!("{}", include_str!("lease_tests.lsrk"));
+    println!("{}", include_str!("pin_tests.lsrk"));
+    println!("{}", include_str!("block_tests.lsrk"));
+    println!("{}", include_str!("value_tests.lsrk"));
+    println!("{}", include_str!("list_tests.lsrk"));
+    println!("{}", include_str!("directory_tests.lsrk"));
+    space::vectors();
+    meter::cases();
+}

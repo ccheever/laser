@@ -42,7 +42,8 @@
     "types_sha256": "34430fc8892062240d5340561cfc7a08380d61b0847b30e5e3056fc51a162c4b"
   },
   "landed": [
-    "rotation"
+    "rotation",
+    "mesh"
   ],
   "missing_join_or_check": [],
   "checks": {
@@ -53,21 +54,33 @@
         "differential"
       ],
       "exit": 0
+    },
+    "mesh": {
+      "command": [
+        "bash",
+        "check.sh"
+      ],
+      "exit": 0
     }
   },
   "sources": [
     "rotation/friction.lsrk",
     "rotation/spatial_math.lsrk",
-    "rotation/tumble.lsrk"
+    "rotation/tumble.lsrk",
+    "mesh/normal.lsrk",
+    "mesh/order.lsrk",
+    "mesh/tree.lsrk",
+    "mesh/seal.lsrk",
+    "mesh/features.lsrk"
   ],
-  "sha256": "c3f503fa32be362b57d8e427382f7c4f76a8ca4bdb419acd5ab8cb28dfcb050e",
+  "sha256": "53342bcbce23098700e3f81a28af825c717a6fd3dd78903c9900d2d02a5740f3",
   "native64": {
-    "approved": 241,
-    "residual": 0
+    "approved": 427,
+    "residual": 327
   },
   "wasm32": {
-    "approved": 241,
-    "residual": 0
+    "approved": 427,
+    "residual": 327
   },
   "imports": {
     "wasm_calls": 5,

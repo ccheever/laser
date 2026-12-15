@@ -58,14 +58,14 @@ pub fn la_tree_mutations_begin_turn(edit m: Slice[u64]) -> bool:
 	return true
 
 @export_abi
-pub fn la_tree_mutations_removed_nodes(edit m: Slice[u64]) -> u32:
+pub fn la_tree_mutations_removed_nodes(edit m: Slice[u64]) -> u64:
 	m[6]=1
-	return as_u32(m[7])
+	return m[7]
 
 fn la_tree_journal(edit m: Slice[u64], edit removed: Slice[u64], key: LaNodeKey) -> bool:
 	if m[6]==0: return true
+	if m[7]>=as_u64(removed.len): return false
 	let n=as_u32(m[7])
-	if n>=removed.len: return false
 	removed[n]=la_tree_pack(key)
 	m[7]=as_u64(n+1)
 	return true

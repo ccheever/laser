@@ -1,0 +1,73 @@
+// The integration adapter must propagate decode failure even when the
+// schema is valid. Rust vectors reach the decoder by another entry point.
+pub fn test_ca_adapter_rejects_empty_packet() -> bool:
+	var words: FixedArray[u64, 32]=fixed_new()
+	var spec: FixedArray[u32, 2]=fixed_new()
+	let err=ca_record_status(spec: spec.as_slice(), input: b"", tag: 1, edit h: words.as_mut_slice())
+	return err==CA_LENGTH
+
+// A typed public input never carries a null primary in this internal
+// shape. Check that projecting a malformed private node cannot pass.
+pub fn test_ca_private_null_primary_is_rejected() -> bool:
+	var words: FixedArray[u64, 64]=fixed_new()
+	let h=words.as_mut_slice()
+	if not ca_init(edit h:): return false
+	let c=ca_alloc(edit h:, n: 8)
+	let f=ca_alloc(edit h:, n: 4)
+	h[f]=7
+	h[f+1]=1
+	let fields=ca_pair(edit h:, a: 1, b: as_u64(f))
+	let key=ca_pair(edit h:, a: 1, b: 7)
+	let order=ca_vec(edit h:, n: 0)
+	h[c+4]=as_u64(fields)
+	h[c+5]=as_u64(key)
+	h[c+6]=as_u64(order)
+	let row=ca_alloc(edit h:, n: 3)
+	let value=ca_pair(edit h:, a: 0, b: 0)
+	let values=ca_pair(edit h:, a: 1, b: as_u64(value))
+	h[row+2]=as_u64(values)
+	let result=ca_position(edit h:, c:, row:)
+	return result==0 and h[1]==as_u64(CA_PROJECTION)
+
+// A nested writer must report success as well as emitting the bytes.
+pub fn test_ca_empty_edit_writer_reports_success() -> bool:
+	var words: FixedArray[u64, 10]=fixed_new()
+	let h=words.as_mut_slice()
+	if not ca_init(edit h:): return false
+	let edits=ca_vec(edit h:, n: 0)
+	var bytes: FixedArray[u8, 4]=fixed_new()
+	var w=CaWriter(pos: 0, error: 0)
+	if not ca_write_edits(h:, edit dst: bytes.as_mut_slice(), edit w:, v: as_u64(edits)): return false
+	return w.pos==4 and w.error==0 and bytes.as_slice().read_u32_le(0)==0
+
+// Retired discriminants cannot be constructed as Rust Refusal values.
+pub fn test_ca_retired_tags_cannot_select_a_remedy() -> bool:
+	var words: FixedArray[u64, 32]=fixed_new()
+	let h=words.as_mut_slice()
+	for tag in 24..<26:
+		if not ca_init(edit h:): return false
+		if ca_remedy(edit h:, tag:)!=0 or h[1]!=as_u64(CA_TAG) or h[0]!=8: return false
+	return true
+
+fn ca_extra_window(spec, data: Slice[u8], ok: bool) -> bool:
+	var words: FixedArray[u64, 256]=fixed_new()
+	let h=words.as_mut_slice()
+	if not ca_init(edit h:): return false
+	var fields: FixedArray[u32, 21]=fixed_new()
+	if spec.read_u32_le(0)!=21: return false
+	for i in 0..<21: fields[i]=spec.read_u32_le(4+4*i)
+	let catalog=ca_catalog(edit h:, spec: fields.as_slice())
+	let c=ca_collection(edit h:, d: catalog, id: 7)
+	let plan=ca_plan(edit h:, c:, served: true, number: 3)
+	var r=CaReader(pos: 0, end: data.len)
+	let run=ca_read_run(edit h:, s: data, edit r:)
+	if h[1]!=0 or r.pos!=data.len: return false
+	let actual=ca_served_window(edit h:, plan:, collection: 7, run: as_u32(run))
+	return h[1]==0 and actual==ok
+
+fn ca_extra_delete(spec, data: Slice[u8], status: u32) -> bool:
+	var words: FixedArray[u64, 256]=fixed_new()
+	var fields: FixedArray[u32, 21]=fixed_new()
+	if spec.read_u32_le(0)!=21: return false
+	for i in 0..<21: fields[i]=spec.read_u32_le(4+4*i)
+	return ca_record_status(spec: fields.as_slice(), input: data, tag: 8, edit h: words.as_mut_slice())==status

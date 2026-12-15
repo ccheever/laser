@@ -22,7 +22,21 @@ mod pinned_keys {
     }
     include!(env!("PARSE_ORACLE"));
 }
+fn unicode() -> usize {
+    let mut count = 0;
+    for ch in (0..=0x10ffff).filter_map(char::from_u32) {
+        let cp = u32::from(ch);
+        assert_eq!(
+            k::base_whitespace(cp).unwrap(),
+            ch.is_whitespace(),
+            "U+{cp:04X}"
+        );
+        count += 1;
+    }
+    count
+}
 fn main() {
+    let scalars = unicode();
     let mut rng = Rng(42);
     let mut count = 0;
     let mut b = [0; 512];
@@ -52,5 +66,5 @@ fn main() {
         );
         count += 1;
     }
-    println!("matched {count} generated key files and redactions");
+    println!("matched {count} generated key files and redactions and {scalars} Unicode scalars");
 }

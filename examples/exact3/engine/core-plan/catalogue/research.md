@@ -21,8 +21,8 @@ support and the no-std exclusions. Names and lowerings are K data.
 
 Local dependencies include the format 7 TypeKind vocabulary, the fixed
 list-row-inset metric projected from kernel/schema, style and field tags
-and command names. Base snapshot 004 supplies UTF-8 validation. Snapshot
-005 supplies binary64 truncation, ceiling and half-away rounding. The
+and command names. Base snapshot 005 supplies UTF-8 validation, JSON
+parsing, binary64 truncation, ceiling and half-away rounding. The
 core-eval wire roster and plan semantics supply call and host source
 membership. The standalone join selects the needed declarations. The
 crate join reuses its existing dependency definitions. Whole-package
@@ -41,8 +41,9 @@ keyboard presence, three conditional carried ids and two readers.
 They sample the target-dependent data. They do not assert that every
 key is present in every product.
 
-The 5,362 lines include one source-log descriptor. The 22 source
-queries reuse it. Lookup combines the nodes, properties, styles, support
+The 5,367 lines include five alternate schema answers and one
+source-log descriptor. The 22 source queries reuse it. Lookup
+combines the nodes, properties, styles, support
 rows and list rows with Stdlib, TypeKind, Opcode, the used and missing
 keys of tests/census.tsv and deliberately bad names. The 971 lookup
 rows each check default, terminal and eight host/viewport outcomes.
@@ -70,13 +71,16 @@ The static schema materializes pinned declaration order, payloads, the
 hash index, reader/carried classifications and strings. In particular
 the ordinal gap from retired properties stays visible. Plan TypeKind
 and Stdlib names and kernel StylePropId/Field tags are local projections.
-No schema generator, filesystem read or code emission happens during
-a K build. The scratch Rust bridge marshals these values and calls K
-at runtime for the original function bodies. The adapter's constants
-executable calls K for the constant part of the original build. The
-remaining Rust crate owns the Plan and calls its visitors. No generic
-renderer or parser for a new version of plan/tables/format.json or
-scene/tables/scene.json is provided here. This limits build.rs coverage.
+The build-time compiler reads raw plan and scene JSON bytes through
+base 005. It follows decoded keys, keeps the last duplicate, uses the
+reader's bounded stack and emits typed rows into temporary buffers.
+No Rust source or schema files are needed to compile the K library
+or run the committed replay. At Cargo build time the host reads the
+two original files and supplies them to K. It renders the results in
+Rust syntax for the old consumers. The group runtime uses precompiled
+format 7 masks and schema constants. The matrix checks the regenerated
+tables against that snapshot and the original build script. Future
+kernel schemas still need the corresponding field types and bindings.
 
 ## Testing lessons
 
@@ -106,36 +110,37 @@ field and a callback, have minimal examples in BLOCKERS.md.
 payloads in an optimized Rust executable. It calls either the original
 vocab predicate or the generated K binding. Each sample has 1,048,576
 calls and a verified count of 498,688. Across 11 pairs the medians
-were 18,517,216 ns Rust, 26,979,759 ns K, and 18,257,286 ns for a second
-Rust control. The K median was 1.46 times the first Rust median. The
+were 6,009,721 ns Rust, 7,633,038 ns K, and 5,953,697 ns for a second
+Rust control. The K median was 1.27 times the first Rust median. The
 machine was shared and the samples varied widely. This does not
 establish an application speed ratio. The input used 262,144 bytes,
-the K archive was 71,356 bytes, and the combined process peaked at
+the K archive was 111,324 bytes, and the combined process peaked at
 18,432 KiB RSS. Neither predicate allocates per call. RSS includes the
 Rust harness and cannot isolate K heap consumption.
 
 The separate differential takes binary64 integral operations from
 Rust libm 0.2.16. All 314 raw inputs, including both signs of zero,
 non-finites and values around half and integer thresholds, matched.
+NaNs compare by class. Every other result compares bit for bit.
 On this Linux x86-64 host the platform predicate, round and ceil each
 differed from the libm result on zero inputs. Maximum bit distances
 were zero for all three.
 
 ## Differential results
 
-On compiler 2f0700f0 the library had 227 sites approved and 63 residual.
-Wasm including replay had 660 approved and 206 residual. The native
-optimized, sanitizer, Pilot and freestanding Wasm runs each passed 80
+On compiler 2f0700f0 the library had 560 sites approved and 326 residual.
+Wasm including replay had 1,131 approved and 486 residual. The native
+optimized, sanitizer, Pilot and freestanding Wasm runs each passed 89
 batches, including malformed-input and publication checks. A separate
 run of check.sh replay used a scratch copy of the group and types.lsrk,
 an empty output directory and no RUST_TREE.
 
-kmutate with seed 71 selected six faults per production file. All 54
-were refused by the Wasm comparison or build. This is a sample of 1,823
-candidate faults across nine files. Compiler refusals are included in
+kmutate with seed 71 selected six faults per production file. All 60
+were refused by the Wasm comparison or build. This is a sample of 2,856
+candidate faults across ten files. Compiler refusals are included in
 kmutate's count. The additional bypass check replaced the body of each
 exported catalogue function in turn with a zero or false return. All
-42 variants had to compile, run and produce a failing Wasm batch. These
+44 variants compiled, ran and produced a failing Wasm batch. These
 faults exercise each K entry. They do not prove that every Rust caller
 makes the correct dispatch under every configuration.
 
@@ -164,10 +169,11 @@ uses the portable target.
 ## Build and integration audit
 
 The final clean run with RUST_TREE unset used an empty target and
-passed all 80 batches on four executions. The join of index, catalogue,
+passed all 89 batches on four executions. The join of index, catalogue,
 bytecode, clocks and session checked with zero diagnostics. The
-full join remains blocked in two other snapshots as recorded in
-BLOCKERS.md. The shared schema is unchanged.
+full join at aa1a78cb3 requires the provider changes in NOTES.md. A
+scratch version with those changes passed laser check on all ten
+groups. The shared schema is unchanged.
 
 I compared the overlay to the immutable tree after preparation.
 Of 153 files under engine/core-plan, only the six assigned paths and
@@ -183,3 +189,56 @@ tests. The 603-line, 16,499-byte candidate files matched. The
 committed gate compares every byte, records both hashes and returns
 failure for the outstanding fixture mismatch. See REPORT.md and
 BLOCKERS.md for the diagnostic. This blocks rung 3.
+
+## Compiler update and schema rerun
+
+The integration snapshot already contained 2f0700f0 when this pass
+started. The silent findings for core-plan list seven false alarms
+and zero real or unchecked cases. The joined declarations have no
+duplicates. Compiler checking resolved all calls. The runtime has no
+arena exports, Slice[i64] values, f32 literal arithmetic or large local
+arrays. The checked nonliteral eq_at calls have a length check or an
+offset into validated storage. New unequal, short and matching needle
+tests run on every arm. Signed zero, NaN and infinity are distinguished
+explicitly in the replay comparator.
+
+The schema input remains a byte slice through the adapter. K builds
+a flat index while consuming base_pull. Each node has a tag, the index
+after its subtree and two payload words. Decoded strings share a pool.
+An object scan keeps the final matching key as serde_json::Value does.
+This is input-sized scratch, independent of call stack depth. The
+decoder's nesting limit follows serde_json. The request protocol
+publishes only after both document projections succeed. A short
+workspace, unsupported format, unknown header codec, missing heading,
+unknown state property or absent valued state is a refusal.
+
+Five compact alternate documents use the unmodified stock build
+executable as the oracle. The first vector-enabled fixture omitted
+vector_version and caused the original scene selector to panic at
+scene/vector_build.rs:45. The fixture now supplies the required data.
+The K compiler also checks these prerequisites. The first capacity
+probe expected a refusal at 32 bytes. The three pool labels together
+require 30. The corrected probe checks success with 30 and refusal
+with 29. A mutation that removed the final array bound in the tuple
+reader survived the initial six generator faults. The nested array
+test now tries to read through a one-element tuple into its sibling.
+
+The native generator uses seed 0x174cb562a0d39. Its plan and scene
+streams each contain one million documents. Each stream has 460,335
+JSON refusals, checked against serde_json::from_slice into Value.
+The grammar varies nested objects, duplicate keys, numbers,
+whitespace, UTF-8, surrogate pairs, control characters, truncation,
+the recursion limit and each possible suffix byte. Successful
+documents check the authored output label and row count. The other
+million cases call the original catalogue, support, terminal, source,
+link and feature code and compare the corresponding K entry points.
+The generator prints the first mismatch. This is sampled semantic
+coverage. It does not enumerate every possible schema or Rust panic.
+
+The first capacity probe and the first mutation sample produced the
+following diagnostics before the test corrections.
+
+```text
+FAIL test_cp_catalogue_documents: pilot=Ok(6) arm1=`test_cp_catalogue_documents 0 6` arm2=`test_cp_catalogue_documents 0 6`
+SURVIVED generator.lsrk:66  `at>=t[arr+1]` -> `false`   if at>=t[arr+1]: return 0
+```

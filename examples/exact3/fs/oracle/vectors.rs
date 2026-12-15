@@ -65,6 +65,7 @@ fn main() {
     paths::unix_cases();
     paths::native_cases();
     paths::routing();
+    regress::cases();
 }
 
 #[cfg(not(bench))]
@@ -86,3 +87,6 @@ mod policy;
 
 #[cfg(not(bench))]
 mod fixtures;
+
+#[cfg(not(bench))]
+mod regress;

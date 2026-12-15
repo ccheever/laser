@@ -1,5 +1,5 @@
 as_i64(lo)+1	as_i64(lo)+2
-a.e+rg_width(a)>128	a.e+rg_width(a)>127
+as_i64(a.e)+as_i64(rg_width(a))>128	as_i64(a.e)+as_i64(rg_width(a))>127
 rg_mix(rg_mix(co_part_as_cell(p))^value)	rg_mix(co_part_as_cell(p)^value)
 return rg_next(r)	return r
 0x200000000000000|u	0x300000000000000|u
@@ -38,9 +38,14 @@ if now==RG_MAX or (not rg_finite(now)	if now==RG_MAX or (rg_finite(now)
 if field and ((dx== -2	if field and ((dx== -1
 0xcbf29ce484222325	0xcbf29ce484222324
 if a[14]==0 and not unchecked	if a[14]!=0 and not unchecked
-if not found or p<best:	if not found or p>best:
+if as_i64(rg_x(event))>x: break	if as_i64(rg_x(event))<x: break
 pending>RG_MAX-since	pending>=RG_MAX-since
 return rows<=4294967295/as_u64(stride)	return rows<4294967295/as_u64(stride)
 if a[5]>RG_MAX-a[4]: return 10	if a[5]>RG_MAX-a[4]: return 3
 if h[ghost]==RG_MAX: return 6	if h[ghost]==RG_MAX: return 7
 if used>limit: return 2	if used>limit: return 0
+lo=rg_low(a: lo,b: v)	lo=rg_low(a: lo,b: lo)
+hi=rg_high(a: hi,b: v)	hi=rg_high(a: hi,b: hi)
+b[8]=rg_low(a: b[8],b: now)	b[8]=rg_low(a: b[8],b: b[8])
+b[9]=rg_high(a: b[9],b: now)	b[9]=rg_high(a: b[9],b: b[9])
+as_i64(a.e)+as_i64(rg_width(a))	as_i64(a.e+rg_width(a))

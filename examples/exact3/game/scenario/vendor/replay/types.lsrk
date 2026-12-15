@@ -331,3 +331,8 @@ record GrDeclared:
 	code: u32
 	at: u32
 	why: u32
+
+// Stable object index into the caller's checkpoint or frame loans.
+record GrTickSlot:
+	tick: u64
+	index: u32

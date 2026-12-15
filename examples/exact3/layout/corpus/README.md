@@ -15,7 +15,7 @@ performs I/O, provides storage to the ABI and runs the tests. The corpus
 binary has no Cargo reverse dependencies. The parity test crate includes
 the page writer directly.
 
-## How to check the lead group
+## How to check the lead groups
 
 Run from this directory with the tool and workspace environment above.
 Cargo uses the pin's toolchain with --offline --locked. The script places
@@ -39,6 +39,14 @@ selects the system linker for native tests.
   seed 1186, 40 changes per file, one worker. Results go under
   CARGO_TARGET_DIR/layout-corpus/audit. See mutation-survivors.tsv for
   unchanged semantics. The gate uses separate deterministic faults.
+
+* `./check.sh joined` stages and checks all 28 sibling records and builds
+  the portable library in manifest order. The full command runs every
+  landed group script and stores the aggregate in [combined.json](combined.json).
+* [Inline](inline/README.md) has a separate [coverage table](inline/coverage.csv)
+  and [evidence](inline/evidence.json). Run `inline/check.sh` to regenerate
+  and replay its independent Rust recordings. Root `build` and `replay`
+  remain focused on frames.
 
 ## Implemented boundaries
 
@@ -67,11 +75,20 @@ translates refusal to a Rust panic at the original boundary. The scripted
 child runs only in the extra process test. It cannot certify Chrome.
 The original suites run with their own ignored tests intact.
 
+The inline group builds complete trees for 15 traversals and publishes
+the shared columns. It owns page and font digests, name and digest
+validation, row selection and sorted diagnostic excerpts. K schedules
+job stepping and shaping delivery, filters already missing boxes and
+writes block-rule witness rows. The adapter keeps the external engines,
+document HTML, frame parser and browser I/O. The parent check runs both
+the unchanged release suites and all 13 inline modules in debug mode.
+See the [inline research](inline/research.md) for the boundaries.
+
 ## Scaffolding
 
-The adapter contains 579 handwritten Rust lines. The Rust harness contains
-634 lines including the benchmark, recording taps, process and owner tests.
-There are 370 lines of K test helpers and 713 lines of Python, JavaScript
+The frames adapter contains 579 handwritten Rust lines. The Rust harness contains
+752 lines including the benchmark, recording taps, process and owner tests.
+There are 370 lines of K test helpers and 1,046 lines of Python, JavaScript
 and shell automation, including check.sh. These counts exclude generated
 bindings and generated vector literals. None counts as a ported source
 line.

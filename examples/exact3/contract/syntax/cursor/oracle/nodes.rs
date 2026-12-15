@@ -1,9 +1,13 @@
     // Keep borrowed rows and the ABI call off the recursive parser stack.
     #[inline(never)]
     fn token_window(&self, start: usize, limit: usize) -> (Vec<u32>, Vec<u8>) {
-        let mut rows = Vec::with_capacity(limit * 11);
+        Self::encode_tokens(&self.tokens[start..][..limit.min(self.tokens.len() - start)])
+    }
+
+    fn encode_tokens(tokens: &[Token]) -> (Vec<u32>, Vec<u8>) {
+        let mut rows = Vec::with_capacity(tokens.len() * 11);
         let mut text = Vec::new();
-        for token in self.tokens[start..].iter().take(limit) {
+        for token in tokens {
             let at = text.len();
             let mut bits = 0;
             let mut unit = 0;

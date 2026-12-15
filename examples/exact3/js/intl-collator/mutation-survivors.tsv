@@ -1,0 +1,15 @@
+file	line	was	became	reason
+blob.lsrk	48	<	<=	intl_decode returns a negative status or a capacity of at least two words. It cannot return zero.
+blob.lsrk	66	start==INTL_NONE	false	The absent marker offset is u32::MAX. intl_byte sets a sticky end error without advancing, so every lookup reads zero entries, including fallback and und. The last id guard returns zero.
+blob.lsrk	121	r.error!=0	false	jc_payload for marker 7 already required this same varint from this immutable reader to decode with zero error. Other markers do not reach this branch.
+cache.lsrk	36	true	false	The only caller of jc_evict binds its return to an unused local. All copies, offsets, counts and key bytes remain identical.
+context.lsrk	157	<	<=	With at equal to a.len the first base_scalar returns 0xffffffff. The next guard returns zero, the same as falling out of this loop.
+context.lsrk	157	<	<=	With at equal to other.len the second base_scalar returns 0xffffffff. The next guard returns zero, the same as falling out of this loop.
+elements.lsrk	65	n>dst.len	false	The only oversize result from jc_numbers is 0xffffffff. The immediate continue reaches the same failure on the next capacity check or returns that sentinel directly if done.
+elements.lsrk	168	<	<=	Once x equals na there are no remaining elements on that side. The next empty segment returns na and no read occurs. Advancing x one past na cannot change the comparison.
+elements.lsrk	168	x<na	true	An exhausted left side always yields an empty segment ending at na. Its index is reassigned that end on every pass while the right side still has data.
+numeric.lsrk	28	<	<=	This can skip the last zero only in a run containing only zeroes. An empty compact segment accumulates zero, emits the same zero primary and exits at stop.
+numeric.lsrk	31	>	>=	When exactly 254 digits remain the assigned end is already i+254.
+numeric.lsrk	45	>	>=	When two digits remain the first is nonzero because leading zeroes were stripped. At least one of the two break tests fires before limit can change.
+key.lsrk	16	n==0	false	jp_parse has already checked language, subtag lengths, ordering, variants, extension syntax and duplicates. The key buffer holds at least the input byte count. With all_unicode enabled the canonicalizer can only copy, permute or drop subtags. Neither syntax nor space can fail here.
+key.lsrk	21	<	<=	At pos equal to n the inner scan is empty. The width is zero, no byte is read, and pos advances beyond n without setting numeric.

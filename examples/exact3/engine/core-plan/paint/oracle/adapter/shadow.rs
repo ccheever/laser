@@ -30,3 +30,8 @@ fn read_layers<'a>(list: &'a ShadowList, p: &mut PaintInputs<'a>) {
         p.shadows = list.layers();
     }
 }
+impl ShadowList {
+    pub(super) fn wire(&self) -> &[u8] {
+        &self.bytes
+    }
+}

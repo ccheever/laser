@@ -27,5 +27,8 @@ fn main() {
     assert_eq!(s.region(0,0),Ok(3));
     assert_eq!(s.settled(0),Ok(true));
     assert_eq!(s.pending(0),Ok(0));
-    for slot in 0..2 {s.destroy(slot).unwrap();}
+    for slot in 0..2 {
+        s.destroy(slot).unwrap();
+        println!("CD_DESTROYED {slot}");
+    }
 }

@@ -34,13 +34,9 @@
         Ok(())
     }
 
-    fn site(&self, id: SlotId) -> u64 {
-        regions_k::ffi::cr_node(&self.nodes, id.slot, id.generation).unwrap()
-    }
-
     pub fn node(&self, id: SlotId) -> Option<NodesId> {
-        let site = self.site(id);
-        (site != u64::MAX).then_some(NodesId(u32::try_from(site & 0xffff_ffff).unwrap()))
+        let index = regions_k::ffi::cr_node(&self.nodes, id.slot, id.generation).unwrap();
+        index.checked_sub(1).map(|i| NodesId(u32::try_from(i).unwrap()))
     }
 
     pub fn handler(
@@ -84,7 +80,7 @@
         run: Option<fn(&[Step], &Plan, &mut dyn Scope) -> Result<Value, Trap>>,
     ) -> Result<(ActionsId, Vec<Value>), EventError> {
         let h = self.handler(p, target, occurrence, kind)?;
-        let control = u32::try_from(self.site(target) >> 32).unwrap();
+        let control = regions_k::ffi::cr_control_id(&self.nodes, target.slot, target.generation).unwrap();
         let takes = p
             .actions
             .get(h.action.0 as usize)

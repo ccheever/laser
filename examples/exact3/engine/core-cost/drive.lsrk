@@ -68,3 +68,16 @@ pub fn cc_scroll(family, n, action: u32) -> f64:
 	let middle=u32_to_f64(n/2)*24.0
 	if action==0: return middle
 	return middle+24.0
+
+// One setup per persistent engine. Cold Notes turns allocate a new engine
+// for every sample. Rows replies need one extra read to settle the last turn.
+// 0 stop, 1 setup, 2 reuse, 3 fresh, 4 final read.
+@export_abi
+pub fn cc_cycle(notes: bool, kind: u32, setup: bool, done, limit: u64) -> u32:
+	if notes and kind==0:
+		if done<limit: return 3
+		return 0
+	if not setup: return 1
+	if done<limit: return 2
+	if not notes and kind==2 and done==limit: return 4
+	return 0

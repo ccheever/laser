@@ -112,3 +112,29 @@ fn cs_p_else_open(edit p: CsParser, tokens: Slice[u32], head: u32) -> CsResult:
 fn cs_p_else_close(head, count: u32) -> CsResult:
   if count==0: return CsResult(status: CS_IF_EMPTY_ELSE, value: head)
   return CsResult(status: CS_OK, value: count)
+
+// Resume after a completed then-body. Validate just the lookahead
+// after blank lines, so a sequence of arms costs linear work in total.
+// State is [next token, keyword or diagnostic token, open depth].
+@export_abi
+pub fn cs_p_if_suffix(start, depth: u32, first: bool, tokens: Slice[u32], text: Slice[u8], edit state: Slice[u32], edit dst: Slice[u8]) -> CsResult:
+  let invalid=CsResult(status: CS_NONE, value: 0)
+  if state.len<3 or tokens.len%11!=0: return invalid
+  let size=tokens.len/11
+  if start>=size or depth==0 or depth>64: return invalid
+  if tokens[(size-1)*11]!=CS_T_EOF: return invalid
+  var p=cs_p_init(size)
+  p.pos=start
+  p.stmt_depth=depth
+  var probe=p
+  let begin=cs_p_skip_newlines(edit p: probe, tokens:)
+  if cs_p_statement_window(tokens: tokens.tail(begin*11), text:, limit: 4)==0: return invalid
+  let suffix=cs_p_if_next(edit p:, tokens:, text:, first:)
+  var n: u32=0
+  if suffix.status==CS_ST_DEPTH or suffix.status==CS_ST_NEWLINE or suffix.status>=CS_IF_OLD:
+    n=cs_p_if_message(p:, tokens:, text:, r: suffix, edit dst:)
+    if n==CS_NONE: return invalid
+  state[0]=p.pos
+  state[1]=suffix.value
+  state[2]=p.stmt_depth
+  return CsResult(status: suffix.status, value: n)

@@ -23,7 +23,7 @@ def replay_wasm(tmp,rows,wire,pack,laser,run,profile='--release'):
             events=[]
             for cmd,answer,*effects in value:
                 steps=effects[0] if effects else [[None,None]]
-                events.append([wire(cmd),wire(answer) if answer is not None else '',[[tag,wire(c)] for tag,c in steps]])
+                events.append([wire(cmd),wire(answer) if answer is not None else '',[[tag,wire(c),*map(wire,r)] for tag,c,*r in steps]])
             cases.append([kind,events])
         elif kind=='redirect':
             grants,urls=parts

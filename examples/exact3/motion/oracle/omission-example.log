@@ -1,0 +1,13 @@
+integrated {'exact-motion': 273, 'exact-web-motion': 13}
+Traceback (most recent call last):
+  File "$LANE_ROOT/scratch/cross-new.py", line 13, in <module>
+    cross_checks(base)
+  File "<string>", line 462, in cross_checks
+  File "$LANE_ROOT/laser/examples/exact3/motion/oracle/negative.py", line 54, in omissions
+    result=call(binary,"--test-threads=2",env={"MOTION_OMIT":group})
+  File "<string>", line 56, in call
+RuntimeError: MOTION_OMIT=property $LANE_ROOT/scratch/target/motion-bench/omission/debug/examples/bench --test-threads=2 exited 101
+
+thread 'main' (8779755) panicked at motion/src/property.rs:238:35:
+called `Result::unwrap()` on an `Err` value: Fail(1215004)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace

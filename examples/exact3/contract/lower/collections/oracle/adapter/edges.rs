@@ -38,3 +38,59 @@ fn served_fields() {
     assert!(k::cl_origin_set_paging(&mut [0; 6], 1).unwrap());
     assert_eq!(k::cl_col_row_field(4, 2, true).unwrap(), 258);
 }
+
+// Many calls in the application suite return ordinary success (zero).
+// Exercise nonzero observations too so replacing a binding with a
+// successful default cannot pass the test assertions.
+#[test]
+fn refusal_and_output() {
+    let display = k::cl_col_attr(b"display").unwrap();
+    let flex = k::cl_col_string(b"flex").unwrap();
+    let row = [display, flex, 4, 0];
+    assert!(k::cl_row_list(&row).unwrap());
+    assert_eq!(
+        k::cl_check_collection(true, &[1, 0, 1, 0], 0, 0, 0, false).unwrap(),
+        14
+    );
+    let mut buffer = [0; 128];
+    let mut diagnostic = [0; 9];
+    assert_eq!(
+        k::cl_check_collection_port(&[0, 0, 1, 1, 2, 0], b"a", b"", &mut buffer, &mut diagnostic)
+            .unwrap(),
+        1
+    );
+    assert_eq!(&buffer[..diagnostic[1] as usize], b"lower-collection-port");
+    assert_eq!(
+        k::cl_col_finalize(&mut [0; 3], 1, 2, true, true, false, u32::MAX).unwrap(),
+        3
+    );
+    assert_eq!(k::cl_col_flow(&[18, 14, 4, 0], false, false).unwrap(), 15);
+    assert_eq!(k::cl_col_held(5, false).unwrap(), 514);
+    assert_eq!(k::cl_col_inset(b"scroll-padding-top", false).unwrap(), 1);
+    let mut ops = [0; 2];
+    assert_eq!(k::cl_col_locals(0, 1, 2, 0, 0, &mut ops).unwrap(), 1);
+    assert_eq!(ops[0], exact_plan::Opcode::BindLocal as u32);
+    assert_eq!(k::cl_col_template(true, true, true).unwrap(), 3);
+}
+
+#[test]
+fn checked_work_limits() {
+    use super::work_abi::{within_admission_bound, within_descriptor_bound};
+    use std::panic::catch_unwind;
+
+    assert!(!within_descriptor_bound(Default::default(), 991_146_299));
+    assert!(catch_unwind(|| within_descriptor_bound(Default::default(), 991_146_300)).is_err());
+    assert!(within_admission_bound(u32::MAX, 1_431_655_765));
+    assert!(catch_unwind(|| within_admission_bound(0, 1_431_655_766)).is_err());
+
+    // 65,537 sites times (one initial pass + 65,534 distinct offsets).
+    let mut offsets: Vec<u32> = (0..65_534).collect();
+    offsets.extend([0, 1, 2]);
+    let mut table = vec![0; 1 << 18];
+    assert_eq!(
+        k::cl_col_filter_visits(&offsets, &mut table).unwrap(),
+        u64::from(u32::MAX)
+    );
+    offsets[65_536] = u32::MAX;
+    assert_eq!(k::cl_col_filter_visits(&offsets, &mut table).unwrap(), u64::MAX);
+}

@@ -1,0 +1,35 @@
+// The read meter counts each header once. A stalled read preserves
+// the partial buffer and cannot borrow future calls' credit.
+@export_abi
+pub fn sw_read_room(read, start: u64, whole: bool) -> u64:
+	if whole: return SW_LIMIT
+	let used=read-start
+	if used>=524288: return 0
+	return 524288-used
+
+@export_abi
+pub fn sw_header_read(checked: bool) -> u64:
+	if checked: return 0
+	return as_u64(SW_RUN_HEADER)
+
+@export_abi
+pub fn sw_read_admit(bytes, room: u64) -> bool:
+	return bytes<=room
+
+// Plan holds offset, additional bytes and total after reading.
+// 0 stalls before I/O, 1 reads a prefix, 2 reads to completion.
+// A request that fits a fresh call waits for that call whenever
+// the current one cannot take it whole.
+@export_abi
+pub fn sw_read_chunk(offset, length, have, room, header: u64, edit plan: Slice[u64]) -> u32:
+	if plan.len!=3 or have>length or room<=header: return 0
+	let left=length-have
+	let available=room-header
+	if have==0 and left<=524288-header and left>available: return 0
+	var take=left
+	if take>available: take=available
+	plan[0]=offset+have
+	plan[1]=take
+	plan[2]=have+take
+	if left==take: return 2
+	return 1

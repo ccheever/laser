@@ -5,6 +5,20 @@ use exact_loader::{
 };
 
 fn main() {
+    // The two flag methods have distinct wrappers over the same K body.
+    // Compare both on all combinations including an unrelated high bit.
+    for flags in [0, 1, 2, 3, 0x8000, 0xffff] {
+        let manifest = ExlsManifest {
+            flags,
+            plan_sha256_prefix: [0; 8],
+            pre_url_rows: vec![],
+        };
+        println!(
+            "flags {flags} {} {}",
+            manifest.has_route_guards(),
+            manifest.has_route_dependent()
+        );
+    }
     for prefix in ["", "x"] {
         let row = Row {
             prefix: prefix.into(),

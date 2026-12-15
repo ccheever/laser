@@ -251,3 +251,70 @@ pub fn test_la_lists_intern_raw_limit() -> bool:
 	let ex=la_exclusion_space_interner_get(a: mem.as_slice(), id: 0)
 	if ex.rects.count!=1: return false
 	return la_exclusion_rect_at(a: mem.as_slice(), value: ex, index: 0).rect.x==-1
+
+pub fn test_la_lists_intern_direction() -> bool:
+	facets fuel
+	var row: FixedArray[u64, 37]=fixed_new()
+	row[0]=1
+	row[2]=1
+	let first=la_space_read(row.as_slice())
+	row[1]=99
+	row[3]=44
+	let stale=la_space_read(row.as_slice())
+	if not la_constraint_space_partial_eq(a: first, b: stale): return false
+	if la_constraint_space_hash(first)!=la_constraint_space_hash(stale): return false
+	row[36]=1
+	let rtl=la_space_read(row.as_slice())
+	if la_constraint_space_partial_eq(a: stale, b: rtl): return false
+	row[0]=0
+	row[2]=0
+	let definite=la_space_read(row.as_slice())
+	row[1]=0
+	return not la_constraint_space_partial_eq(a: definite, b: la_space_read(row.as_slice()))
+
+pub fn test_la_lists_intern_growth() -> bool:
+	facets fuel
+	var a: FixedArray[u64, 4500]=fixed_new()
+	var key: FixedArray[u64, 1]=fixed_new()
+	for i in 0..<300:
+		key[0]=as_u64(i)
+		let h=as_u64(i%113)<<32
+		if i==128:
+			let denied=la_intern_offer(edit a: a.as_mut_slice().take_mut(1614), data: key.as_slice(), hash: h, limit: 2)
+			if denied.status!=1 or a[193]!=128 or a[194]!=0 or a[2]!=128: return false
+		let r=la_intern_offer(edit a: a.as_mut_slice(), data: key.as_slice(), hash: h, limit: 2)
+		if r.status!=0 or r.id!=i: return false
+	if la_intern_capacity(a: a.as_slice())!=256: return false
+	for i in 0..<300:
+		let id=(i*37)%300
+		key[0]=as_u64(id)
+		let p=la_intern_find(a: a.as_slice(), hash: as_u64(id%113)<<32, data: key.as_slice())
+		if p==0 or la_intern_id(a: a.as_slice(), id:)!=p: return false
+		if la_intern_release(edit a: a.as_mut_slice(), id:)!=2: return false
+		if la_intern_id(a: a.as_slice(), id:)!=0: return false
+	return a[0]==195 and a[1]==0 and a[193]==0 and a[194]==0
+
+pub fn test_la_lists_intern_split_link() -> bool:
+	facets fuel
+	var a: FixedArray[u64, 40]=fixed_new()
+	let x=la_lists_alloc(edit a: a.as_mut_slice(), base: 2, words: 8)
+	let y=la_lists_alloc(edit a: a.as_mut_slice(), base: 2, words: 1)
+	let z=la_lists_alloc(edit a: a.as_mut_slice(), base: 2, words: 7)
+	let w=la_lists_alloc(edit a: a.as_mut_slice(), base: 2, words: 1)
+	let _=la_lists_free(edit a: a.as_mut_slice(), slot: x)
+	let _=la_lists_free(edit a: a.as_mut_slice(), slot: z)
+	if la_lists_alloc(edit a: a.as_mut_slice(), base: 2, words: 2)!=x: return false
+	if a[1]!=6 or a[7]!=15: return false
+	if la_lists_alloc(edit a: a.as_mut_slice(), base: 2, words: 7)!=z: return false
+	return w==26 and y==14
+
+pub fn test_la_lists_intern_wide_alloc() -> bool:
+	if la_lists_fits(capacity: 9, base: 1, words: 0): return false
+	if la_lists_fits(capacity: 1, base: 2, words: 1): return false
+	if la_lists_fits(capacity: 8, base: 2, words: 5): return false
+	if la_lists_fits(capacity: 8, base: 2, words: 6): return false
+	if la_lists_fits(capacity: 8, base: 2, words: 7): return false
+	if not la_lists_fits(capacity: 8, base: 2, words: 4): return false
+	if not la_lists_fits(capacity: 0xffffffff, base: 2, words: 0xfffffffb): return false
+	if la_lists_fits(capacity: 0xffffffff, base: 2, words: 0xfffffffc): return false
+	return la_lists_fits(capacity: 0x80000003, base: 2, words: 0x7fffffff)

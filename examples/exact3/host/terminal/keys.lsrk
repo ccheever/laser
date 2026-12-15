@@ -58,12 +58,13 @@ pub fn term_keys_key_chord(key: u32,text: Slice[u8],edit dst: Slice[u8]) -> u32:
 	if n<0: return 0xffffffff
 	return as_u32(n)
 
-// The decoder owns a 20-word state and a paste byte arena. A call stops
+// The decoder owns a 23-word state and a paste byte arena. A call stops
 // after one event so the driver can consume the paste before reuse.
 // 0 pending ESC, 1 paste, 2 SS3, 3 expecting CPR, 4 parser state,
 // 5 parameter index, 6..8 parameters, 9 subindex, 10 subvalue,
 // 11 release, 12 intermediate, 13..15 UTF-8, 16 paste length,
-// 17 published paste length, 18..19 event coordinates.
+// 17 published paste length, 18..19 event coordinates, 20 CSI separators,
+// 21 collected intermediates, 22 previous chunk held an incomplete scalar.
 fn term_keys_named(b: u32,ss3: bool) -> u32:
 	if b>=65 and b<=68: return b-59
 	if b==72: return 10
@@ -82,7 +83,7 @@ fn term_keys_modified(key,mods: u32) -> u32:
 
 fn term_keys_csi(edit st: Slice[u32],b: u32) -> u32:
 	st[2]=0
-	if st[11]!=0 or st[5]>=32: return 0
+	if st[11]!=0: return 0
 	let p=st[6]
 	let q=st[7]
 	let bare=st[12]==0
@@ -96,7 +97,7 @@ fn term_keys_csi(edit st: Slice[u32],b: u32) -> u32:
 		st[16]=0
 		return 30
 	if st[1]!=0: return 0
-	if st[12]==60 and (b==77 or b==109) and st[5]>=2:
+	if st[21]==1 and st[12]==60 and (b==77 or b==109) and st[5]>=2:
 		st[18]=0
 		st[19]=0
 		if q>0: st[18]=q-1
@@ -136,7 +137,11 @@ fn term_keys_csi(edit st: Slice[u32],b: u32) -> u32:
 fn term_keys_param(edit st: Slice[u32],b: u32) -> u32:
 	if b>=64 and b<=126:
 		st[4]=0
+		if st[20]>=32 or st[21]>2: return 0
 		return term_keys_csi(edit st:,b:)
+	if b==58 or b==59:
+		if st[20]<32: st[20]+=1
+		if st[20]>=32: return 0
 	if b==59:
 		if st[5]<32: st[5]+=1
 		st[9]=0
@@ -185,7 +190,12 @@ fn term_keys_byte(edit st: Slice[u32],edit paste: Slice[u8],b: u32) -> u32:
 			if st[1]==0: return 2
 			return 0
 		if b==13 or b==10:
-			if st[1]!=0: return term_keys_print(edit st:,edit paste:,c: 10)
+			if st[1]!=0:
+				if st[16]<1048576:
+					if st[16]>=paste.len: return 0xffffffff
+					paste[st[16]]=10
+					st[16]+=1
+				return 0
 			return 0x84000001
 		st[4]=1
 	if b==27:
@@ -195,6 +205,16 @@ fn term_keys_byte(edit st: Slice[u32],edit paste: Slice[u8],b: u32) -> u32:
 		if st[1]!=0: return 0
 		return 4
 	if st[4]!=0 and (b==24 or b==26): st[4]=0
+	// DCS ignores ST until a well-formed final starts passthrough.
+	if st[4]>=10:
+		if b>=64 and b<=126: st[4]=4
+		if b>=32 and b<48: st[4]=12
+		if b>=48 and b<64:
+			if st[4]==12 or (b>=60 and st[4]==11):
+				st[4]=5
+			else:
+				st[4]=11
+		return 0
 	if st[4]==3 or st[4]==4 or st[4]==5:
 		if (st[4]==3 and b==7) or (st[4]==4 and b==156): st[4]=0
 		return 0
@@ -211,13 +231,15 @@ fn term_keys_byte(edit st: Slice[u32],edit paste: Slice[u8],b: u32) -> u32:
 		st[4]=0
 		if b==91:
 			for j in 5..<13: st[j]=0
+			st[20]=0
+			st[21]=0
 			st[4]=2
 			return 0
 		if b==88 or b==94 or b==95:
 			st[4]=5
 			return 0
 		if b==80:
-			st[4]=4
+			st[4]=10
 			return 0
 		if b==93:
 			st[4]=3
@@ -233,6 +255,7 @@ fn term_keys_byte(edit st: Slice[u32],edit paste: Slice[u8],b: u32) -> u32:
 			if b>=64: st[4]=0
 			return 0
 		if b<48:
+			if st[21]<3: st[21]+=1
 			st[4]=8
 			st[12]=b
 			return 0
@@ -240,6 +263,7 @@ fn term_keys_byte(edit st: Slice[u32],edit paste: Slice[u8],b: u32) -> u32:
 			if st[4]==8 or (b>=60 and st[4]!=2):
 				st[4]=7
 				return 0
+			if b>=60: st[21]=1
 			st[4]=9
 		return term_keys_param(edit st:,b:)
 	if st[13]>0:
@@ -249,7 +273,7 @@ fn term_keys_byte(edit st: Slice[u32],edit paste: Slice[u8],b: u32) -> u32:
 		let scalar=st[14]
 		if scalar<st[15] or scalar>1114111 or (scalar>=55296 and scalar<=57343):
 			return term_keys_print(edit st:,edit paste:,c: 65533)
-		if scalar>=128 and scalar<=159:
+		if scalar>=128 and scalar<=159 and st[22]==0:
 			st[2]=0
 			return 0
 		return term_keys_print(edit st:,edit paste:,c: scalar)
@@ -258,6 +282,7 @@ fn term_keys_byte(edit st: Slice[u32],edit paste: Slice[u8],b: u32) -> u32:
 			st[2]=0
 			return 0
 		if b<194 or b>244: return term_keys_print(edit st:,edit paste:,c: 65533)
+		st[22]=0
 		st[13]=1
 		st[14]=b&31
 		st[15]=128
@@ -285,13 +310,16 @@ fn term_keys_byte(edit st: Slice[u32],edit paste: Slice[u8],b: u32) -> u32:
 @export_abi
 pub fn term_keys_decoder_feed(edit st: Slice[u32],edit paste: Slice[u8],bytes: Slice[u8],start: u32) -> u64:
 	facets fuel
-	if st.len<20 or start>bytes.len: return 0xffffffff
-	for i in start..<bytes.len:
+	if st.len<23 or start>bytes.len: return 0xffffffff
+	var i=start
+	while i<bytes.len:
 		let b=as_u32(bytes[i])
 		// An invalid continuation ends the prefix. Leave the offending
 		// byte for the next step, even if the replacement is a key event.
-		if st[13]!=0 and b!=127:
-			var bad=b<128 or b>191
+		if st[13]!=0 and (i==0 or b==127): st[22]=1
+		let isolated=st[0]!=0 and (b==13 or b==10)
+		if st[13]!=0 and b!=27 and not isolated and (b!=127 or st[0]!=0):
+			var bad=b<128 or b>191 or st[0]!=0
 			if st[13]==2 and st[15]==2048:
 				if st[14]==0 and b<160: bad=true
 				if st[14]==13 and b>=160: bad=true
@@ -302,13 +330,23 @@ pub fn term_keys_decoder_feed(edit st: Slice[u32],edit paste: Slice[u8],bytes: S
 				st[13]=0
 				let repl=term_keys_print(edit st:,edit paste:,c: 65533)
 				if repl!=0: return (as_u64(i)<<32)|as_u64(repl)
+		// vte's partial UTF-8 path parses a four-byte window. If the
+		// fourth byte begins an invalid or incomplete sequence, it
+		// consumes the entire valid prefix even when that spans ASCII.
+		var next=i+1
+		if st[22]!=0 and st[13]==1 and st[15]==128 and b>=128 and b<=191 and bytes.len-i>=3:
+			let c=bytes[i+1]
+			let d=bytes[i+2]
+			if c<127 and d>=128:
+				if c!=27 or (d!=13 and d!=10 and d!=27): next=i+2
 		let event=term_keys_byte(edit st:,edit paste:,b:)
-		if event!=0: return (as_u64(i+1)<<32)|as_u64(event)
+		i=next
+		if event!=0: return (as_u64(i)<<32)|as_u64(event)
 	return as_u64(bytes.len)<<32
 
 @export_abi
 pub fn term_keys_decoder_flush_escape(edit st: Slice[u32]) -> u32:
-	if st.len<20: return 0xffffffff
+	if st.len<23: return 0xffffffff
 	if st[0]==0: return 0
 	st[0]=0
 	if st[1]!=0: return 0
@@ -326,3 +364,24 @@ pub fn term_keys_mod_chord(key: u32,base: Slice[u8],edit dst: Slice[u8]) -> u32:
 		if n<0: return 0xffffffff
 		return as_u32(n)
 	return term_copy(edit dst:,p:,s: base)
+
+@export_abi
+pub fn term_keys_set_expect(edit st: Slice[u32],expect: bool) -> bool:
+	if st.len<23: return false
+	st[3]=0
+	if expect: st[3]=1
+	return true
+
+@export_abi
+pub fn term_keys_pending(st: Slice[u32]) -> bool:
+	return st.len>=23 and st[0]!=0
+
+@export_abi
+pub fn term_keys_interaction(st: Slice[u32]) -> bool:
+	return st.len>=23 and (st[0]!=0 or st[1]!=0 or st[2]!=0)
+
+@export_abi
+pub fn term_keys_room(st: Slice[u32],bytes: u32) -> u32:
+	if st.len<23: return 0
+	if bytes>=349524 or st[16]>=1048572-3*bytes: return 1048576
+	return st[16]+3*bytes+4

@@ -60,14 +60,28 @@ fn open_case(
         }
         _ => unreachable!(),
     };
-    let plan = &development_plan(&app.envelope, Admission::Open).unwrap();
+    let plan = development_plan(&app.envelope, Admission::Open).unwrap();
     let observed = result.as_ref().map(|e| e.engine().session());
-    println!(
-        "open\t{name}\t{entry}\t{session}\t{}\t{}\t{}\t{observed:?}",
-        notebook_write_stamps(plan),
+    let d = plan.declaration();
+    let flags = [
+        d.has_mapped_fields(),
+        d.has_composite_key(),
+        d.is_in_served_order(),
+        d.has_projected_order(),
         plan.paging().is_some(),
-        plan.needs_account_classification()
-    );
+        notebook_write_stamps(&plan),
+        d.served.is_some(),
+    ];
+    let facts: u32 = flags
+        .iter()
+        .enumerate()
+        .map(|(i, &b)| u32::from(b) << i)
+        .sum();
+    let accounts = plan.needs_account_classification();
+    let selected = CollectionLinks::for_admitted_plan(&plan)
+        .select(plan)
+        .is_ok();
+    println!("open\t{name}\t{entry}\t{session}\t{facts}\t{selected}\t{accounts}\t{observed:?}");
     result
 }
 

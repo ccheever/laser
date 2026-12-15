@@ -1,0 +1,4 @@
+file	line	class	was	became	result	seconds	source
+build.lsrk	8	1	false	true	refused	16	if base_integer(s: s.tail(pos).take(stop-pos), is_signed: false, edit dst: bits.as_mut_slice())!=0: return 0
+build.lsrk	12	1	or	and	refused	27	if at>row.len or width>row.len-at: return SA_FAIL
+build.lsrk	61	1	==	!=	refused	29	if s[opened]==116: tag=2
