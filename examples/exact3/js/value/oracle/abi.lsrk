@@ -592,3 +592,29 @@ fn test_jv_decimal_ties() -> bool:
 	if base_float(s: b"7.00649232162408535461864791644958065640130970938257885878534141944895541342930300743319094181060791015625E-46", single: true, edit dst: b.as_mut_slice())!=0 or b[0]!=0: return false
 	if base_float(s: b"9e-325", single: false, edit dst: b.as_mut_slice())!=0 or b[0]!=0: return false
 	return base_float(s: b"9007199254740992", single: false, edit dst: b.as_mut_slice())==0 and b[0]==0x4340000000000000
+
+@export_abi
+fn test_jv_short_layout() -> bool:
+	let spec=b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x01\x00\x00\x00x"
+	var cols: Arena[JvColumn]=arena_new(1)
+	var why: Arena[u8]=arena_new(0)
+	var layout=jv_layout_empty()
+	return not jv_layout(s: spec, compile: false, edit cols:, edit layout:, edit why:)
+
+@export_abi
+fn test_jv_short_writer() -> bool:
+	let spec=b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x01\x00\x00\x00x"
+	let rows=b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\xff\xff\xff\xff\x03"
+	var cols: Arena[JvColumn]=arena_new(0)
+	var layout=jv_layout_empty()
+	var why: Arena[u8]=arena_new(0)
+	if not jv_layout(s: spec, compile: false, edit cols:, edit layout:, edit why:): return false
+	var buf: Arena[u8]=arena_new(1)
+	if jv_encode_rows(spec:, s: rows, layout:, cols:, edit buf:, edit why:): return false
+	var output: Arena[u8]=arena_new(0)
+	var short: Arena[u8]=arena_new(38)
+	if jv_encode_rows(spec:, s: rows, layout:, cols:, edit buf: output, edit why: short): return false
+	var label: Arena[u8]=arena_new(23)
+	if jv_bad_field(spec:, c: cols[0], row: 0, edit why: label): return false
+	if not jv_patch(edit buf: output, at: 0, x: 258, width: 2): return false
+	return output[0]==2 and output[1]==1
