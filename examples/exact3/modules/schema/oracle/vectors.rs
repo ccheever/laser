@@ -39,6 +39,7 @@ fn main() {
     for scheme in ["","0","a","Z","A0","z+","A.","A-","A_","a:","x/y","é","aé","+a","a+b.c-9","http","https"] {
         vector("valid_scheme",scheme,Ok(u8::from(valid_scheme(scheme)).to_string()));
     }
+    publications();
     android_cases(); digest_cases();
     lookups(); spellings();
     reachability();
@@ -299,6 +300,7 @@ fn relations() {
     run(&pred,json!(2),json!({"durationMs":-2}));
     pred.op=Ge;
     let mut protocol=ProtocolSchema{schema:sample_media_schema(),response_predicates:vec![pred.clone()]};
+    typed(29,&protocol);
     let check=|p:&ProtocolSchema|vector("protocol_schema_validate",p.ms_bytes(),Ok(fields(p.validate().err().unwrap_or_default())));
     check(&protocol);
     for (a,b) in [(IntLit{value:1},IntLit{value:1}),(BoolLit{value:true},StrLit{value:"s".into()}),
@@ -463,6 +465,7 @@ fn release_cases() {
         acknowledged_privileged:Default::default(),artifacts:vec![]}).unwrap();
     c.contributions.insert(BundleContribution::Entitlement{key:"key\"".into(),value:"true".into(),privileged:true});
     c.embed.merged_privacy_entries.insert(("call".into(),vec!["test".into()]));
+    typed(37,&c);
     for target in Target::ALL {
         let i=OfflinePreflightInputs{target,cert_valid:false,cert_expired:false,cert_revoked_cached:true,
             provisioning_entitlements:Default::default(),has_app_icon:false,has_arm64_required_device_cap:false,
@@ -488,6 +491,7 @@ fn release_cases() {
     let _=check_ota_containment(&[surface.clone()],&[changed]);
     let base=Release{target:Target::Ios,surface,grants:Default::default(),
         implementations:BTreeMap::from([("local/mod".into(),"aa".into())]),swift_pins:Default::default(),protocol_routes:Default::default()};
+    typed(32,&base);
     let check=|a:&Release,b:&Release| vector("release_check",(a,b).ms_bytes(),a.check(b).map(|_|String::new()));
     check(&base,&base);
     let mut m=base.clone();
@@ -546,7 +550,7 @@ fn closure_cases() {
         BundleContribution::OsExtension{extension_kind:"K".into(),target_name:"T".into()},
         BundleContribution::PrivacyManifest{category:"test".into(),reasons:vec!["z".into()]},
         BundleContribution::PrivacyManifest{category:"test".into(),reasons:vec!["aa".into()]}]);
-    solve_closure(&[&media],&plan).unwrap();
+    typed(37,&solve_closure(&[&media],&plan).unwrap());
     media.slices[0].contributions.push(BundleContribution::Entitlement{key:"power".into(),value:"yes".into(),privileged:true});
     media.slices[0].required_config_keys.push("name".into());
     art.link_ahead_slices.extend([("missing".into(),"unit".into()),(pkg.clone(),"missing".into()),("@exact/maps".into(),"core".into())]);
@@ -1197,3 +1201,38 @@ fn malformed_cases(){
 
 include!("vectors_toml.inc");
 include!("regressions.inc");
+
+// The expected bytes come from the original typed Rust value. Hex is
+// only the storage format of binary answers in the shared JSONL corpus.
+fn row_hex(value:&impl Loan) -> String {
+    use std::fmt::Write;
+    let mut hex = String::new();
+    for b in value.ms_bytes() { write!(hex, "{b:02x}").unwrap(); }
+    hex
+}
+fn publication(tag:u8,text:&str) -> Vec<u8> {
+    let mut s = vec![tag];
+    s.extend_from_slice(text.as_bytes());
+    s
+}
+fn typed(tag:u8,v:&(impl Loan + serde::Serialize)) {
+    vector("materialize",publication(tag,&serde_json::to_string(v).unwrap()),Ok(row_hex(v)));
+}
+fn publications() {
+    typed(27,&sample_media_schema());
+    typed(27,&two_slice_schema());
+    for (a,b) in [("inf","-inf"),("nan","0.0"),("-0.0","1.7976931348623157e308"),("5e-324","123.45")] {
+        let m=ModuleSchema::from_toml(&audit_float(a,b)).unwrap();
+        let wire=float_wire(serde_json::to_string(&m).unwrap(),&m);
+        vector("materialize",publication(27,&wire),Ok(row_hex(&m)));
+    }
+    for v in [json!(null),json!(false),json!(true),json!("🙂\\n"),json!(i64::MIN),json!(u64::MAX),json!(-0.0),json!(0.125)] {
+        typed(48,&v);
+    }
+    for text in ["module:\n  value name: string\n".to_string(),format!("module:\n  value x: option<int{}>", "[]".repeat(127))] {
+        let (unit,_)=reference::read(&text,"local/demo").unwrap();
+        let defaults=vec![("Header",vec![("visible","true"),("label",r#""abc""#)])];
+        typed(41,&(&unit.schema,vec![("x",vec![("n",None),("y",Some("alias"))])],&defaults));
+        typed(42,&(&unit.schema,vec![("n","local/demo")],&defaults));
+    }
+}

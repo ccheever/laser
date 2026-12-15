@@ -276,11 +276,11 @@ if not bench:
           '--extern','schema_k='+str(d/'libschema_k.rlib'),'-Lnative='+str(d))
     total=1_000_000
     grammar=json.loads(run(Path(os.environ['CARGO_TARGET_DIR'])/'release/examples/grammar',str(total)))
-    required={'module_schema_from_toml','protocol_schema_from_toml','parse_read','assemble_android_manifest',
+    required={'materialize','module_schema_from_toml','protocol_schema_from_toml','parse_read','assemble_android_manifest',
               'swift_pins','protocol_routes','apple_access','android_permissions','slug','valid_scheme','package_short_name'}
     assert set(grammar['entries'])==required
     for job,counts in grammar['entries'].items():
-        assert sum(counts)==total and counts[0]>0 and (counts[1]>0 or job=='valid_scheme'),(job,counts)
+        assert sum(counts)==total and counts[0]>0 and (counts[1]>0 or job=='valid_scheme' or (job=='materialize' and counts[2]>0)),(job,counts)
     stage['grammar']=grammar
     print('Grammar comparisons',sum(map(sum,grammar['entries'].values())),flush=True)
     run('rustc','--edition=2021','-O',root/'oracle/scalars.rs','--extern','schema_k='+str(d/'libschema_k.rlib'),
@@ -292,9 +292,9 @@ if not bench:
         (examples/'surface_private.inc').write_text('use exact_module_schema::{schema_wire, local::valid_scheme};')
         for name in ("tests.rs","local/tests.rs"):
             assert (src/name).read_bytes()==(orig/name).read_bytes()
-        for name in ("lib.rs","predicates.rs","local.rs","local/parse.rs","local/release.rs"):
+        for name in ("lib.rs","predicates.rs","local.rs","local/parse.rs","local/release.rs","closure.rs","k.rs","k/rows.rs"):
             rewritten=(src/name).read_text()
-            for term in ("toml::from_str","contract_syntax::","Sha256::","plan.package_extensions()"):
+            for term in ("serde_json::from_", "k::published", "toml::from_str","contract_syntax::","Sha256::","plan.package_extensions()"):
                 assert term not in rewritten,(name,term)
         for p in orig.rglob('*.rs'):
             if '#[cfg(test)]' in p.read_text() or p.name=='tests.rs':
@@ -333,6 +333,18 @@ if not bench:
             print(pkg,len(names),flush=True)
         observed_exports=set().union(*stage['adapter_calls'].values())
         assert observed_exports==exports, sorted(exports ^ observed_exports)
+        stage['missing_marker_refusals']={}
+        for label,entries in stage["adapter_calls"].items():
+            refused=0
+            for entry in entries:
+                try:
+                    require_hits(label,[k for k in entries if k!=entry])
+                except MissingK as e:
+                    assert entry in str(e)
+                    refused+=1
+                else:
+                    raise AssertionError(f"{label} skipped {entry} undetected")
+            stage['missing_marker_refusals'][label]=refused
         # Repeat the auditor's partial fallback. The original export
         # implementation must pass the assertions but fail the witness.
         (src/'export.rs').write_bytes((orig/'export.rs').read_bytes())

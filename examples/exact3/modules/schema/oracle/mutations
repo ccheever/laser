@@ -215,3 +215,9 @@ parse_read	if depth == 128: return ms_type_depth(edit dst:)	if depth == 129: ret
 parse_read	if s[start]>=127 or (s[start]<32 and not cs_space(s[start])):	if s[start]>=128:
 module_schema_from_toml	if code==79: return ms_put	if code==179: return ms_put
 protocol_schema_from_toml	if code==80: return ms_put	if code==180: return ms_put
+materialize	if tag==49:	if tag==47:
+materialize	if tag==29 and col==0:	if tag==29 and col==1:
+materialize	if tag>=50 and tag<=54:	if tag>=50 and tag<54:
+materialize	if kind==48:	if kind==47:
+materialize	single: false, edit dst: bits.as_mut_slice()	single: true, edit dst: bits.as_mut_slice()
+materialize	(tag==30 and col==4)	(tag==30 and col==3)
