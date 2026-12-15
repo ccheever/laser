@@ -53,3 +53,49 @@ pub fn mac_digest_step(data: Slice[u8], eof: bool, edit state: Slice[u32], edit 
 		dst[i]=base_hex_digit(n:digit,upper:false)
 	state[10]=2
 	return 2
+
+// Stream the exact tuple used as the recipe digest input. Strings are
+// packed as args, optional deployment, links, optional store, and sources.
+fn mac_pack_array(data: Slice[u8], first, count: u32, n: u64, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var cursor=mac_append(edit dst:,n:,value:b"[")
+	for i in 0..<count:
+		if i!=0: cursor=mac_append(edit dst:,n:cursor,value:b",")
+		cursor=mac_quote_field(names:data,index:first+i,n:cursor,edit dst:)
+	return mac_append(edit dst:,n:cursor,value:b"]")
+
+@export_abi
+pub fn mac_recipe(data: Slice[u8], argc, sources: u32, deployment, store: bool, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if argc>data.len/4 or sources>data.len/4: return 0xffffffffffffffff
+	var count=argc+sources+1
+	if deployment: count+=1
+	if store: count+=1
+	if not mac_checked_list(data:,expected:count): return 0xffffffffffffffff
+	let bound=as_u64(data.len)*6+32
+	if as_u64(dst.len)<bound: return bound
+	var n=mac_append(edit dst:,n:0,value:b"[")
+	n=mac_pack_array(data:,first:0,count:argc,n:,edit dst:)
+	var index=argc
+	for i in 0..<3:
+		n=mac_append(edit dst:,n:,value:b",")
+		if (i==0 and not deployment) or (i==2 and not store):
+			n=mac_append(edit dst:,n:,value:b"null")
+		else:
+			n=mac_quote_field(names:data,index:,n:,edit dst:)
+			index+=1
+	n=mac_append(edit dst:,n:,value:b",")
+	n=mac_pack_array(data:,first:index,count:sources,n:,edit dst:)
+	return mac_append(edit dst:,n:,value:b"]")
+
+@export_abi
+pub fn mac_pack_record(builder, recipe, archive: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if builder.len!=64 or recipe.len!=64 or archive.len!=64: return 0xffffffffffffffff
+	var n=mac_append(edit dst:,n:0,value:b"{\"format\":1,\"builder\":\"")
+	n=mac_append(edit dst:,n:,value:builder)
+	n=mac_append(edit dst:,n:,value:b"\",\"recipe\":\"")
+	n=mac_append(edit dst:,n:,value:recipe)
+	n=mac_append(edit dst:,n:,value:b"\",\"archive\":\"")
+	n=mac_append(edit dst:,n:,value:archive)
+	return mac_append(edit dst:,n:,value:b"\"}")

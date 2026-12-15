@@ -74,3 +74,17 @@ worker.lsrk
 ../vendor/modules/packages/local-server/address.lsrk
 ../vendor/modules/packages/local-server/query.lsrk
 drawing.lsrk
+conflicts.lsrk
+glyph.lsrk
+handles.lsrk
+../vendor/engine/core_plan/display/tier2.lsrk
+../vendor/engine/core_plan/display/selection.lsrk
+rulings.lsrk
+hints.lsrk
+../vendor/base/pull.lsrk
+../vendor/base/number.lsrk
+../vendor/engine/core_link/manifest.lsrk
+roster_error.lsrk
+../vendor/apple/stamp/lib.lsrk
+../vendor/engine/core_plan/sites/visibility.lsrk
+stamp.lsrk

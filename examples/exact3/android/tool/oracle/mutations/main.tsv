@@ -1,0 +1,4 @@
+file	line	class	was	became	result	seconds	source
+main.lsrk	5	1	at_eq(a: verb,b: b"verify-hybrid")	false	refused	4	if at_eq(a: verb,b: b"verify-hybrid"): return 8
+main.lsrk	11	1	at_eq(a: verb,b: b"gen-launch-exls")	false	refused	4	if at_eq(a: verb,b: b"gen-launch-exls"): return 5
+main.lsrk	13	1	argc==4 and at_eq(a: verb,b: b"stage-native-views")	true	refused	4	if argc==4 and at_eq(a: verb,b: b"stage-native-views"): return 7

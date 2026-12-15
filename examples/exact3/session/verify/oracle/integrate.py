@@ -7,7 +7,16 @@ import shutil
 import subprocess
 import sys
 
+def journal_bridge(dst):
+    name=re.search(r'const VFY_JOURNAL: Slice\[u8\]=b"([^"]+)"',Path('child.lsrk').read_text())[1]
+    (dst/'journal_name.rs').write_text(f'pub const JOURNAL: &str = "{name}";\n')
+    adapter=Path('oracle/adapter/child.rs').read_text()
+    ref=(Path(os.environ['RUST_TREE'])/'session/verify/src/child.rs').read_text()
+    tests=ref[ref.index('#[cfg(test)]\nmod tests {'):]
+    (dst/'child.rs').write_text(adapter+'\n'+tests)
+
 def scene_bridge(dst):
+    journal_bridge(dst)
     scope=re.search(r'const VFY_SCOPE: Slice\[u8\]=b"([^"]+)"',Path('scene_checks.lsrk').read_text())[1]
     (dst/'scope.rs').write_text(f'pub const HOSTLESS_SCENE_SCOPE: &str = "{scope}";\n')
     shutil.copyfile('oracle/adapter/scene_checks.rs',dst/'scene_checks.rs')
@@ -62,6 +71,7 @@ def describe(log,code):
     return dict(exit=code,passed=sum(int(r[0]) for r in counts),
                 failed=sum(int(r[1]) for r in counts),ignored=sum(int(r[2]) for r in counts),
                 errors=re.findall(r'^error(?:\[\w+\])?: .*',text,re.M),
+                passed_tests=re.findall(r'^test (.+) \.\.\. ok$',text,re.M),
                 failures=re.findall(r'^test (.+) \.\.\. FAILED$',text,re.M))
 
 def integrated(out):

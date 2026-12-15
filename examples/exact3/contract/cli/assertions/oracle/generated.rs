@@ -1,0 +1,290 @@
+// Inputs are regenerated from this seed, independent of the K output.
+// The per-binding negative controls execute the same comparisons.
+struct Stream(u64);
+impl Stream {
+    fn next(&mut self) -> u64 {
+        let mut x=self.0;
+        x^=x<<13;
+        x^=x>>7;
+        x^=x<<17;
+        self.0=x;
+        x
+    }
+    fn text(&mut self,n:usize) -> String {
+        let mut s=String::new();
+        const PIECES:&[&str]=&["a","bb","/","?","\0","\t","%2E",".","..","%2e","\r\n","💡","É",
+            "x","y","z","𐐷","88","true","-1","\u{301}","\u{2028}","\\","\"","%ff","ß","\u{7f}","\u{1}"," ","+","#"];
+        for _ in 0..n {
+            let r=self.next();
+            if r%16==0 {
+                s.push(char::from_u32((r as u32)%0x110000).unwrap_or('λ'));
+            } else {
+                s.push_str(PIECES[r as usize%PIECES.len()]);
+            }
+        }
+        s
+    }
+    fn value(&mut self,s:&str)->Value {
+        let r=self.next();
+        let mut v=match r%12 {
+            0=>Value::Unit,1=>Value::Option(None),2=>Value::Bool(true),3=>Value::Bool(false),
+            4=>Value::Number(f64::NAN),5=>Value::Number(f64::INFINITY),
+            6|7=>Value::Number(f64::from_bits(self.next())),
+            8=>Value::Number(-0.0),_=>Value::str(s)
+        };
+        let depth=if r%8192==0 {64} else {(r>>8)%5};
+        for _ in 0..depth {
+            v=match self.next()%5 {
+                0=>Value::record(vec![Value::Bool(false),v]),
+                1=>Value::list(vec![v,Value::str(s)]),
+                2=>Value::list(vec![v]),
+                _=>Value::some(v)
+            };
+        }
+        v
+    }
+}
+fn compare_code(a:&Value,b:Option<&Value>)->u32 {
+    match b {
+        None=>if *a==Value::Bool(true) {0} else {3},
+        Some(b)=>match exact_core_eval::equal(a,b) {
+            Some(true)=>0,None=>2,
+            Some(false) if matches!((a,b),(Value::Number(x),Value::Number(y)) if x.is_nan() && y.is_nan())=>4,
+            _=>1
+        }
+    }
+}
+fn check_text(n:i64,buf:&[u8],expected:&str,which:&str,i:usize,input:&[u8]) {
+    assert!(n==expected.len() as i64 && buf.starts_with(expected.as_bytes()),
+        "{which} i={i} input={} expected={expected:?} n={n} actual={:?}",
+        hex(input),String::from_utf8_lossy(&buf[..buf.len().min(n.max(0) as usize)]));
+}
+
+fn generated(count:usize) {
+    const SEED:u64=0x9d75_87d8_3e51_76c1;
+    let mut g=Stream(SEED);
+    let mut file=contract_syntax::parse(include_str!("preview.contract")).unwrap();
+    let span=file.components[0].span;
+    file.enums.push(contract_syntax::EnumDecl {
+        name:"Choice".into(), span,
+        variants:["Red","blue"].iter().map(|name|contract_syntax::VariantDecl{
+            name:name.to_string(), fields:vec![], span
+        }).collect()
+    });
+    let mut pv=contract_syntax::parse("component App:\n  view:\n    text(\"ok\")\npreview \"A\" (width=42, scheme=\"dark\", reduced-motion=true):\n  column:\n    App()\n    App()").unwrap();
+    let mut graph=contract_syntax::parse("component App:\n  state a = 0\n  derive b = a\n  derive d = b\n  provide:\n    key = d\n  view:\n    text(d)").unwrap();
+    let mut stack=vec![0;1024];
+    let mut dst=vec![0;131072];
+    let mut words=vec![0;65536];
+    let mut key=vec![0;4096];
+    let mut seen=vec![0;8192];
+    let mut slot_state=[0u32;6];
+    let mut short=0;
+    for i in 0..count {
+        let r=g.next();
+        let s=g.text(if i%65536==0 {96} else {(r%7) as usize});
+        let mut bytes=s.as_bytes().to_vec();
+        if i%7==0 {bytes.push((i>>2) as u8);}
+        let valid=std::str::from_utf8(&bytes).ok();
+        assert_eq!(k::cli_validate_segment(&bytes).unwrap(),segment(&bytes),"segment {i} {bytes:?}");
+        let ty=(r%5) as u32;
+        let typed_s=match i%13 {
+            1=>format!("{}",g.next()),2=>format!("-{}",g.next()),3=>"Red".into(),4=>"blue".into(),
+            5=>format!("0{}",r%256),6=>format!("{}",r%9_007_199_254_740_999),_=>s.clone()
+        };
+        let raw=if i%17==0 {&bytes[..]} else {typed_s.as_bytes()};
+        let expected=std::str::from_utf8(raw).map_or(6,|v|typed(v,ty,&file));
+        assert_eq!(k::cli_validate_typed_param(raw,ty,b"Red\0blue\0").unwrap(),expected,"typed {i} {ty} {raw:?}");
+        let name=match i%12 {
+            0=>"#format",1=>"#locale",2=>"@data_x",3=>"act",4=>"act#12",5=>"nav",6=>"now",7=>"go",_=>&s
+        };
+        assert_eq!(k::cli_assert_slot(name.as_bytes()).unwrap(),matches!(name,"#format"|"#locale"),"slot {i} {name:?}");
+        assert_eq!(k::cli_assert_derive(name.as_bytes()).unwrap(),name.starts_with("@data_"),"derive {i} {name:?}");
+        let orig=if i%2==0 {"act"} else {&s};
+        let owned=r&8!=0;
+        let rank=if owned {0} else if name==orig {2} else if name.starts_with(&format!("{orig}#")) {1} else {0};
+        assert_eq!(k::cli_assert_lifted(name.as_bytes(),orig.as_bytes(),owned).unwrap(),rank,"lift {i} {name:?} {orig:?}");
+        let call=r&2!=0;
+        let routing=r&4!=0;
+        let expr=if call {Expr::Call(name.into(),vec![],span)} else {Expr::Ident(name.into(),span)};
+        let effect=if routing {expr_uses_route(&expr,"nav") as u32}
+            else if check_expr_purity(&file.components[0],&expr,"act",span).is_ok() {0} else if call {3} else {2};
+        assert_eq!(k::cli_assert_effect(name.as_bytes(),b"nav",call,routing).unwrap(),effect,"effect {i} {name:?}");
+
+        let a=g.value(&s);
+        let b=match r%4 {0=>None,1=>Some(a.clone()),_=>Some(g.value(&s))};
+        let encoded=prefix(&a);
+        let rhs=b.as_ref().map(prefix).unwrap_or_default();
+        let code=compare_code(&a,b.as_ref());
+        assert_eq!(k::cli_assert_compare(&encoded,&rhs).unwrap(),code,"compare {i} {a:?} {b:?}");
+        let finite=value_is_finite(&a);
+        assert_eq!(k::cli_value_is_finite(&encoded).unwrap(),finite,"finite {i} {a:?}");
+        let kind=(r%3) as u32;
+        let refine=if !finite {1} else {match (&a,kind) {
+            (Value::Number(n),1) if !(-1.0..=1.0).contains(n)=>2,
+            (Value::List(xs),2) if xs.is_empty()=>2,
+            (_,2) if a.as_str()==Some("")=>2,_=>0
+        }};
+        assert_eq!(k::cli_assert_refinement(&encoded,kind,(-1f64).to_bits(),1f64.to_bits()).unwrap(),refine,"refinement {i} {a:?}");
+        let value_text=format_value(&a);
+        check_text(k::cli_format_value(&encoded,&mut stack,&mut dst).unwrap(),&dst,&value_text,"format",i,&encoded);
+        let message=match code {
+            0=>String::new(),
+            3=>format!("compile-time assertion evaluated to `{value_text}` (expected `true`)"),
+            2=>format!("compile-time assertion failed: incomparable values `{value_text}` and `{}`",format_value(b.as_ref().unwrap())),
+            _=>format!("compile-time assertion failed: expected `{}`, got `{value_text}`{}",format_value(b.as_ref().unwrap()),
+                if code==4 {"; note: under IEEE-754, NaN === NaN is always false; use `assert (x) != (x)` to check for NaN"} else {""})
+        };
+        check_text(k::cli_eval_asserts(&encoded,&rhs,&mut stack,&mut dst).unwrap(),&dst,&message,"assert",i,&encoded);
+        let mut memo=[0u32;3];
+        let field=format!("@data_{s}");
+        assert_eq!(k::cli_assert_cache(0,1,field.as_bytes(),&mut memo).unwrap(),0);
+        assert_eq!(k::cli_assert_cache(1,1,field.as_bytes(),&mut memo).unwrap(),1);
+        assert_eq!(k::cli_assert_cache(0,1,field.as_bytes(),&mut memo).unwrap(),1);
+        assert_eq!(k::cli_assert_cache(0,0,b"ordinary",&mut memo).unwrap(),u32::MAX);
+        let mut flow=[0;6];
+        let mut advance=|op|k::cli_assert_step(op,0,1,b.is_some(),&encoded,if op==3 {&rhs} else {&[]},&[],&mut flow,&mut stack,&mut dst).unwrap();
+        assert_eq!(advance(0),1);
+        assert_eq!(advance(1),2);
+        let mut req=advance(2);
+        if b.is_some() {
+            assert_eq!(req,3);
+            req=advance(3);
+        }
+        if code==0 {
+            assert_eq!(req,100);
+        } else {
+            assert_eq!(req,4);
+            assert_eq!(advance(4),101);
+            assert_eq!(flow[4],1);
+            check_text(flow[5] as i64,&dst,&message,"assert pass",i,&encoded);
+        }
+        let mut why=[0;4];
+        let inline=r&32!=0;
+        let same=r&64!=0;
+        let trace=if inline {
+            if same {&[2,3,5,6][..]} else {&[2,3,4,5,6][..]}
+        } else {&[1,2,3,6][..]};
+        let mut op=k::cli_why_step(0,inline,0,&mut why).unwrap();
+        for &expected in trace {
+            assert_eq!(op,expected);
+            if op!=6 {op=k::cli_why_step(op,op==3 && same,0,&mut why).unwrap();}
+        }
+        assert_eq!(k::cli_why_step(6,true,0,&mut why).unwrap(),9);
+        let units=(r%5) as u32;
+        op=k::cli_why_step(9,false,units,&mut why).unwrap();
+        for unit in 0..units {
+            assert_eq!(op,10);
+            assert_eq!(why[3],unit);
+            let missing=(r>>unit)&1==1;
+            op=k::cli_why_step(op,missing,0,&mut why).unwrap();
+            if !missing {
+                assert_eq!(op,11);
+                assert_eq!(k::cli_why_step(op,false,0,&mut why).unwrap(),12);
+                op=k::cli_why_step(12,false,0,&mut why).unwrap();
+            }
+        }
+        assert_eq!(op,101);
+        let before=[(s.clone(),a.clone())];
+        let after=[("out".into(),b.clone().unwrap_or(Value::Unit))];
+        let diff=i%3!=0;
+        let text=if diff {format_slot_diff(&before,&after)} else {format_snapshot(&after)};
+        check_text(k::cli_format_snapshot(&slot_bytes(&before),&slot_bytes(&after),diff,&mut stack,&mut dst).unwrap(),&dst,&text,"snapshot",i,&encoded);
+        // All 256 prefix tags, truncated lengths, and invalid string bytes.
+        let tag=i as u8;
+        let mut broken=vec![tag];
+        if tag==2 {broken.extend_from_slice(&[1,0,0,0,255]);}
+        if !matches!(tag,3|4) {
+            assert_eq!(k::cli_format_value(&broken,&mut stack,&mut dst).unwrap(),-2,"invalid {broken:?}");
+            assert_eq!(k::cli_assert_compare(&broken,&[]).unwrap(),5,"invalid {broken:?}");
+            assert_eq!(k::cli_eval_asserts(&broken,&[],&mut stack,&mut dst).unwrap(),-2,"invalid {broken:?}");
+            assert!(!k::cli_value_is_finite(&broken).unwrap());
+        }
+        if i%31==0 {
+            let cap=r as usize%value_text.len();
+            assert_eq!(k::cli_format_value(&encoded,&mut stack,&mut dst[..cap]).unwrap(),-1,"capacity {i} {a:?}");
+            short+=1;
+        }
+        let pattern=format!("/p{}/:slug",r%997);
+        let slug=valid.unwrap_or("");
+        let actual=if valid.is_none() {6} else {segment(&bytes)};
+        assert!(k::cli_page_begin(&mut words).unwrap());
+        let result=k::cli_eval_route_pages(2,7,0,pattern.as_bytes(),&bytes,b"",&mut words,&mut dst).unwrap();
+        assert_eq!(result,actual,"page {i} {pattern} {bytes:?}");
+        let idx=(r%4096) as usize;
+        let msg=if result==0 {
+            let canon=exact_route::canonical(&substitute_single_param(&pattern,&exact_route::encode_route_segment(slug).unwrap()));
+            let key=folded(&canon);
+            assert_eq!(words[5] as usize,267+key.len(),"path {i} {slug:?} {canon}");
+            assert!(words[267..267+key.len()].iter().copied().eq(key.bytes().map(u32::from)),"fold {i} {slug:?} {canon}");
+            assert_eq!(k::cli_eval_route_pages(2,7,0,pattern.as_bytes(),&bytes,b"",&mut words,&mut dst).unwrap(),16);
+            assert_eq!(&dst[..words[4] as usize],canon.as_bytes());
+            let text=format!("`pages=` on route `x` contains duplicate or case-colliding segment {slug:?} (`{canon}`)");
+            (16,canon,text)
+        } else {
+            let msg=validate_segment(slug).unwrap_err();
+            let text=format!(include_str!("element.fmt"),"x",idx=idx,raw=slug,msg=msg);
+            (segment(slug.as_bytes()),String::new(),text)
+        };
+        let n=k::cli_page_error(msg.0,idx as u32,b"x",slug.as_bytes(),msg.1.as_bytes(),b"",b"",b"",&mut dst).unwrap();
+        check_text(n,&dst,&msg.2,"page error",i,&bytes);
+        let mut ctl=[0;17];
+        let mut send=|op,tag,n,txt:&[u8]|k::cli_pages_step(op,tag,n,0,1,b"x",b"x",pattern.as_bytes(),txt,b"",&mut ctl,&mut words,&mut dst).unwrap();
+        assert_eq!(send(0,0,0,b""),1);
+        assert_eq!(send(1,1,1,b""),2);
+        assert_eq!(send(2,0,0,b""),4);
+        assert_eq!(send(4,0,1,b""),5);
+        assert_eq!(send(5,0,0,b""),7);
+        let outcome=send(7,0,0,slug.as_bytes());
+        if result==0 {
+            assert_eq!(outcome,8,"publish {i} {slug:?}");
+            assert_eq!(send(8,0,0,b""),9);
+            assert_eq!(send(9,0,0,b""),100);
+            assert_eq!(ctl[16],1);
+        } else {
+            assert_eq!(outcome,10,"reject {i} {slug:?}");
+            assert_eq!(send(10,0,0,b""),101);
+            assert_eq!(ctl[9],0);
+        }
+        let id=if result==0 {"route-pages-duplicate"} else {"route-pages-invalid-segment"};
+        let expected=format!("routes\0{id}\0{}",msg.2);
+        let n=k::cli_pages_diagnostic(msg.0,idx as u32,1,b"x",slug.as_bytes(),msg.1.as_bytes(),b"",b"",b"",b"",&mut dst).unwrap();
+        check_text(n,&dst,&expected,"page diagnostic",i,&bytes);
+        let total=(r%16386) as u32;
+        let count=(g.next()%4099) as u32;
+        let expected=if count>MAX_STATIC_PAGES_PER_ROUTE as u32 {(1u64<<32)+total as u64}
+          else if total+count>MAX_STATIC_PAGES_TOTAL as u32 {(2u64<<32)+MAX_STATIC_PAGES_TOTAL as u64+1}
+          else {(total+count) as u64};
+        assert_eq!(k::cli_page_credit(total,count).unwrap(),expected);
+        let turns=i as u32%66;
+        assert_eq!(k::cli_eval_scenarios(turns,true).unwrap(),if turns>=MAX_ASSERT_TURNS as u32 {u32::MAX} else {turns+1});
+        assert!(k::cli_scenario_begin(2,&[0,1],&mut slot_state).unwrap());
+        assert_eq!(k::cli_scenario_store(0,&mut slot_state).unwrap(),2);
+        assert_eq!(k::cli_scenario_read(1,&slot_state).unwrap(),1);
+        assert_eq!(k::cli_scenario_resume(true,&mut slot_state).unwrap(),1);
+        assert_eq!(k::cli_scenario_read(0,&slot_state).unwrap(),2);
+        let ok=r&1==1;
+        assert_eq!(k::cli_scenario_resume(ok,&mut slot_state).unwrap(),if ok {2} else {3});
+        assert_eq!(k::cli_scenario_read(0,&slot_state).unwrap(),if ok {2} else {0});
+        let p=&mut pv.names.vnext_mut().previews[0];
+        p.name=s.clone();
+        p.options[1].name=if r%3==0 {"width".into()} else {s.clone()};
+        p.options[0].value=Expr::Number(f64::from_bits(g.next()),span);
+        p.options[1].value=Expr::Str(s.clone(),span);
+        p.options[2].value=Expr::Bool(ok,span);
+        let (rows,text)=preview_input(&pv);
+        let expected=contract::previews_json(&pv).to_string();
+        check_text(k::cli_previews_json(&rows,&text,&mut stack,&mut dst).unwrap(),&dst,&expected,"preview",i,&rows);
+        let c=&mut graph.components[0];
+        let names=["a","b","d","other"];
+        c.name=format!("A{r}");
+        c.derives[0].expr=Expr::Ident(names[(r%4) as usize].into(),span);
+        c.derives[1].expr=Expr::Ident(names[((r>>2)%4) as usize].into(),span);
+        let target=names[((r>>4)%4) as usize];
+        let injectors=BTreeMap::from([("key".to_string(),vec![format!("C{}",r%99),"Z".into()])]);
+        let edges=reader_edges(c,target,&injectors);
+        let expected=component_blast_radius(c,target,&injectors).iter().map(|n|format!("{n}\0")).collect::<String>();
+        check_text(k::cli_why_blast(c.name.as_bytes(),target.as_bytes(),&edges,&mut seen,&mut key,&mut dst).unwrap(),&dst,&expected,"readers",i,&edges);
+    }
+    println!("seed {SEED:016x} generated {count} short {short}");
+}

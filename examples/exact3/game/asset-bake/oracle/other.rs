@@ -71,3 +71,18 @@ pub fn harvest() {
         }
     }
 }
+
+pub fn refusals(){
+    use exact_game_asset_bake::{Refusal,Fault};
+    for (file,line,id,message,nearest,fix) in [
+        ("",0,"A-memory","out of memory",None,"reduce the size"),
+        ("src/日.png",u32::MAX,"A-setting","bad filter",Some("smooth"),"write `smooth`"),
+        ("assets",13,"A-missing","",Some(""),"write ``"),
+        ("a:b",7,"A-kind","not a picture\nline two",None,""),
+    ]{
+        let f=Fault{id,message:message.into(),nearest:nearest.map(String::from),fix:fix.into()};
+        let result=Refusal{file:file.into(),line,fault:f}.to_string();
+        println!("refusal {line} {} {} {} {} {} {} {}",nearest.is_some(),hex(file.as_bytes()),hex(id.as_bytes()),
+            hex(message.as_bytes()),hex(nearest.unwrap_or("").as_bytes()),hex(fix.as_bytes()),hex(result.as_bytes()));
+    }
+}

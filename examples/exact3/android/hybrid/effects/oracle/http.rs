@@ -86,3 +86,81 @@ fn ah_frame_boundaries() {
         }
     }
 }
+
+impl QueueTransport {
+    pub(crate) fn snapshot_ids(&self, value: u64) -> Vec<u8> {
+        let mut state = vec![value, self.next_id - 1, self.exchanges.len() as u64];
+        for (id, ex) in &self.exchanges {
+            state.extend([
+                *id,
+                ex.info().ticket,
+                self.started.iter().any(|r| r.id == *id) as u64,
+            ]);
+        }
+        crate::ah_trace::words(&state)
+    }
+    pub(crate) fn trace_take(&mut self) -> Vec<PendingHttp> {
+        let x = self.snapshot_ids(0);
+        let out = std::mem::take(&mut self.started);
+        let ids = out.iter().map(|r: &PendingHttp| r.id).collect::<Vec<_>>();
+        let mut answer = self.snapshot_ids(ids.len() as u64);
+        answer.extend(crate::ah_trace::words(&ids));
+        crate::ah_trace::emit(21, &x, &answer);
+        out
+    }
+    pub(crate) fn trace_remove(&mut self, id: u64) -> Option<Exchange> {
+        let x = self.snapshot_ids(id);
+        let out = self.exchanges.remove(&id);
+        crate::ah_trace::emit(22, &x, &self.snapshot_ids(out.is_some() as u64));
+        out
+    }
+}
+
+pub fn launch_requests(b: &[u8], url: &str) -> Vec<PendingHttp> {
+    let out = rust_launch_requests(b, url);
+    for (i, r) in exact_loader::launch::requests(b, url)
+        .into_iter()
+        .enumerate()
+    {
+        let mut x = (i as u32).to_le_bytes().to_vec();
+        x.extend(r.method.as_bytes());
+        let found = out.iter().find(|p| p.id == i as u64 + 1);
+        crate::ah_trace::emit(24, &x, &found.map_or(0, |p| p.id).to_le_bytes());
+    }
+    out
+}
+pub fn launch_urls(b: &[u8], url: &str) -> Vec<String> {
+    let out = rust_launch_urls(b, url);
+    if let Ok(plan) = Plan::decode(b) {
+        let mut previous = Vec::new();
+        let mut ends = Vec::new();
+        for row in &LaunchSet::derive(&plan).rows {
+            let Some(r) = exact_loader::launch::resolve(&plan, row, url) else {
+                continue;
+            };
+            let mut x = crate::ah_trace::words(&[
+                r.method.len() as u64,
+                r.url.len() as u64,
+                r.body.len() as u64,
+                ends.len() as u64,
+                previous.len() as u64,
+            ]);
+            x.extend(r.method.as_bytes());
+            x.extend(r.url.as_bytes());
+            x.extend(&previous);
+            x.extend(crate::ah_trace::words(&ends));
+            x.extend(packed(crate::ah_marshal::pairs(&r.headers)));
+            let included = r.body.is_empty()
+                && rust_preload_stands_in(&r.method, &r.headers)
+                && !out[..ends.len()].contains(&r.url);
+            crate::ah_trace::emit(25, &x, &[included as u8]);
+            if included {
+                assert_eq!(out[ends.len()], r.url);
+                previous.extend(r.url.as_bytes());
+                ends.push(previous.len() as u64);
+            }
+        }
+        assert_eq!(ends.len(), out.len());
+    }
+    out
+}

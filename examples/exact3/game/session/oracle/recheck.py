@@ -11,9 +11,9 @@ modules = {
     'views': ('vendor/game/core/views/pixels lib views', 'safe|dirty', 'view'),
     'reload': ('vendor/game/core/vendor/game/data/text vendor/game/core/looks/name_work publications reload', 'kept|reconcile', 'reload'),
     'refusal': ('vendor/game/core/vendor/game/data/text refusal', 'refusal', 'error_utf8|message_space'),
-    'colours': ('vendor/game/data/types vendor/game/core/vendor/game/data/text vendor/game/data/digest vendor/game/data/index vendor/base/snapshot/004/fields vendor/base/snapshot/004/number report colours', 'colours', 'colour'),
+    'colours': ('vendor/game/data/types vendor/game/core/vendor/game/data/text vendor/game/data/digest vendor/game/data/index vendor/base/snapshot/006/fields vendor/base/snapshot/006/number report colours', 'colours', 'colour'),
     'devices': ('devices vendor/base/libm/remainder travel', 'units|hostpad', 'unused'),
-    'report': ('report', 'paint', 'paint_space'),
+    'report': ('report', 'paint|edge', 'paint_space'),
     'advance': ('clock advance', 'advance|split', 'invalid_request'),
     'clock': ('clock', 'clock_can_live', 'dormant_clock'),
     'seed': ('seed keys', 'seeded', 'disabled_faults'),
@@ -58,14 +58,15 @@ if name=='settings':
     code+=P('oracle/settings.lsrk').read_text().split('pub fn test_gs_')[0]
 relevant='\n'.join(line for line in data.splitlines() if re.match('(?:check )?('+match+') ',line))
 assert relevant
-# Probe a zero-length loan first. In particular, an inclusive search
-# upper bound must fail on the first read, before it can stop progressing.
+def check(program):
+    with tempfile.TemporaryDirectory(dir=os.environ['CARGO_TARGET_DIR']) as temp:
+        k=P(temp)/'check.lsrk'
+        k.write_text(program)
+        subprocess.run([os.environ['LASER'],'test',k],check=True,env={**os.environ,'TMPDIR':temp})
+
+private=P('oracle/guards.lsrk').read_text()
 if name=='settings':
-    code+=select(P('oracle/guards.lsrk').read_text(),'settings_empty_slot')
-code+=select(inputs.replay(relevant),match)
-code+=select(P('oracle/guards.lsrk').read_text(),guards if name!='settings' else 'restore|settings_limits')
-assert 'pub fn test_gs_' in code
-with tempfile.TemporaryDirectory(dir=os.environ['CARGO_TARGET_DIR']) as temp:
-    k=P(temp)/'check.lsrk'
-    k.write_text(code)
-    sys.exit(subprocess.run([os.environ['LASER'],'test',k],env={**os.environ,'TMPDIR':temp}).returncode)
+    # An inclusive binary search can both overread and loop forever.
+    # Run the empty loan in isolation before any nonempty searches.
+    check(code+select(private,'settings_empty_slot'))
+check(code+select(inputs.replay(relevant),match)+select(private,guards))

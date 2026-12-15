@@ -5,8 +5,8 @@ from pathlib import Path
 def check_base(src):
     vendor=src/"vendor/base"
     version=(vendor/"SNAPSHOT").read_text().strip()
-    assert version=="005",version
-    files=json.loads((src/"oracle/base-005.json").read_text())
+    assert version=="006",version
+    files=json.loads((src/"oracle/base-006.json").read_text())
     assert sorted(files)==sorted(p.name for p in vendor.glob("*.lsrk"))
     published=src.parents[1]/"base/snapshot"
     if published.exists():

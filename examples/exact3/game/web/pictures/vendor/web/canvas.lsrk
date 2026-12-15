@@ -31,3 +31,38 @@ pub fn gw_replay(edit dst: Slice[u8], sprite: u32, hash: u64) -> u32:
 	p=gd_copy(edit dst:, at: p, src: b",\"hash\":\"")
 	p=gw_num(edit dst:, pos: p, x: hash, hex: true)
 	return gd_copy(edit dst:, at: p, src: b"\"}")
+
+// Constant declarations cross into Rust's typed Publication and Data ABI.
+@export_abi
+pub fn gw_label(index: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if index==0: return gd_copy(edit dst:, at: 0, src: b"left")
+	if index==1: return gd_copy(edit dst:, at: 0, src: b"right")
+	if index==2: return gd_copy(edit dst:, at: 0, src: b"sprite")
+	return GW_BAD
+
+// Registration requests reference the host's two typed component lists.
+// 1 set tick rate, 2 register Sprite, 3 register publication, 0 end.
+@export_abi
+pub fn gw_register(step: u32) -> u32:
+	if step==0: return 1
+	if step==1: return 2
+	if step==2: return 3
+	return 0
+
+// 0 setup, 1 tick, 2 global presentation, 3 producers, 4 content id.
+// A tick without a direction must not acquire a mutable resource loan.
+@export_abi
+pub fn gw_world(op: u32, left, right: bool) -> u32:
+	if op==0: return 1
+	if op==1 and left!=right: return 2
+	if op==2: return 3
+	return 0
+
+@export_abi
+pub fn gw_sprite(x, cell, score: u8) -> u32:
+	return as_u32(x)|(as_u32(cell)<<8)|(as_u32(score)<<16)
+
+@export_abi
+pub fn gw_initial() -> u32:
+	return gw_sprite(x: 0, cell: 0, score: 0)

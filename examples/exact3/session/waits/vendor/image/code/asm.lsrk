@@ -1,0 +1,236 @@
+// One writer, one label table and one patch list per body. Labels store
+// position+1 so that zero remains unplaced even at byte zero.
+
+fn plan_asm_new() -> PlanAsm:
+	facets no_gc
+	return PlanAsm(labels: 0, patches: 0, finished: false)
+
+fn plan_asm_position(dst: Arena[u8]) -> u32:
+	facets no_gc
+	return dst.len
+
+fn plan_code_arg(kind: u8, bits: u64) -> PlanArg:
+	facets no_gc
+	return PlanArg(kind:, bits:)
+
+fn plan_code_empty() -> PlanArg:
+	facets no_gc
+	return plan_code_arg(kind: 0, bits: 0)
+
+// The three slots follow the format's maximum arity. kind zero is absent.
+fn plan_asm_op(state: PlanAsm, edit dst: Arena[u8], op: u8, a, b, c: PlanArg) -> bool:
+	facets no_gc, fuel
+	let base=as_u32(op)*14
+	if state.finished or base>=PLAN_CODE_LAYOUT.len: return false
+	let mark=dst.len
+	if mark==PLAN_NONE or not dst.push(op): return false
+	for i in 0..<3:
+		var arg=a
+		if i==1: arg=b
+		if i==2: arg=c
+		let kind=PLAN_CODE_LAYOUT[base+2+i*4]
+		if kind!=arg.kind: return plan_writer_rollback(edit dst:, mark:)
+		if kind!=0:
+			let width=plan_code_width(kind)
+			if width<8 and (arg.bits>>(width*8))!=0: return plan_writer_rollback(edit dst:, mark:)
+			if not plan_writer_word(edit dst:, v: arg.bits, width:): return plan_writer_rollback(edit dst:, mark:)
+	return true
+
+fn plan_asm_simple(state: PlanAsm, edit dst: Arena[u8], op: u8) -> bool:
+	facets no_gc, fuel
+	let none=plan_code_empty()
+	return plan_asm_op(state:, edit dst:, op:, a: none, b: none, c: none)
+
+fn plan_code_one(state: PlanAsm, edit dst: Arena[u8], op, kind: u8, bits: u64) -> bool:
+	facets no_gc, fuel
+	let none=plan_code_empty()
+	return plan_asm_op(state:, edit dst:, op:, a: plan_code_arg(kind:, bits:), b: none, c: none)
+
+fn plan_asm_label(edit state: PlanAsm, edit labels: Arena[u64]) -> PlanLabel:
+	facets no_gc
+	let index=labels.len
+	if state.finished or index==PLAN_NONE or not labels.push(0): return PlanLabel(index: PLAN_NONE)
+	state.labels=labels.len
+	return PlanLabel(index:)
+
+fn plan_asm_place(state: PlanAsm, dst: Arena[u8], edit labels: Arena[u64], label: PlanLabel) -> bool:
+	facets no_gc
+	if state.finished or label.index>=labels.len: return false
+	labels[label.index]=as_u64(dst.len)+1
+	return true
+
+fn plan_asm_is_placed(labels: Arena[u64], label: PlanLabel) -> bool:
+	facets no_gc
+	return label.index<labels.len and labels.at(label.index)!=0
+
+fn plan_code_jump_like(edit state: PlanAsm, edit dst: Arena[u8], edit patches: Arena[PlanCodePatch], op: u8, label: PlanLabel) -> bool:
+	facets no_gc, fuel
+	if label.index>=state.labels: return false
+	return plan_code_enqueue(edit state:, edit dst:, edit patches:, op:, label:)
+
+// Rust Label is an index. A label from another writer can acquire a
+// local target after a branch is emitted. Resolve it only at finish.
+fn plan_code_enqueue(edit state: PlanAsm, edit dst: Arena[u8], edit patches: Arena[PlanCodePatch], op: u8, label: PlanLabel) -> bool:
+	facets no_gc, fuel
+	let mark=dst.len
+	if not plan_code_one(state:, edit dst:, op:, kind: 3, bits: 0): return false
+	if not patches.push(PlanCodePatch(at: mark+1, label: label.index)):
+		return plan_writer_rollback(edit dst:, mark:)
+	state.patches=patches.len
+	return true
+
+fn plan_asm_jump(edit state: PlanAsm, edit dst: Arena[u8], edit patches: Arena[PlanCodePatch], label: PlanLabel) -> bool:
+	facets no_gc, fuel
+	return plan_code_jump_like(edit state:, edit dst:, edit patches:, op: 29, label:)
+
+fn plan_asm_jump_if_false(edit state: PlanAsm, edit dst: Arena[u8], edit patches: Arena[PlanCodePatch], label: PlanLabel) -> bool:
+	facets no_gc, fuel
+	return plan_code_jump_like(edit state:, edit dst:, edit patches:, op: 30, label:)
+
+fn plan_asm_jump_if_none(edit state: PlanAsm, edit dst: Arena[u8], edit patches: Arena[PlanCodePatch], label: PlanLabel) -> bool:
+	facets no_gc, fuel
+	return plan_code_jump_like(edit state:, edit dst:, edit patches:, op: 31, label:)
+
+fn plan_asm_each_item(edit state: PlanAsm, edit dst: Arena[u8], edit patches: Arena[PlanCodePatch], op: u8, label: PlanLabel) -> bool:
+	facets no_gc, fuel
+	if op!=48 and op!=49: return false
+	return plan_code_jump_like(edit state:, edit dst:, edit patches:, op:, label:)
+
+fn plan_asm_finish(edit state: PlanAsm, edit dst: Arena[u8], labels: Arena[u64], patches: Arena[PlanCodePatch]) -> bool:
+	facets no_gc, fuel
+	if state.finished or state.labels!=labels.len or state.patches!=patches.len: return false
+	for i in 0..<patches.len:
+		let patch=patches.at(i)
+		if patch.at>dst.len or dst.len-patch.at<4: return false
+		if not plan_asm_is_placed(labels:, label: PlanLabel(index: patch.label)): return false
+	if not plan_asm_simple(state:, edit dst:, op: 40): return false
+	for i in 0..<patches.len:
+		let patch=patches.at(i)
+		let target=labels.at(patch.label)-1
+		for j in 0..<4:
+			dst[patch.at+j]=as_u8(target>>(j*8))
+	state.finished=true
+	return true
+
+fn plan_asm_command(state: PlanAsm, edit dst: Arena[u8], name, n: u32) -> bool:
+	facets no_gc, fuel
+	let a=plan_code_arg(kind: 5, bits: as_u64(name))
+	let b=plan_code_arg(kind: 2, bits: as_u64(n))
+	return plan_asm_op(state:, edit dst:, op: 35, a:, b:, c: plan_code_empty())
+
+fn plan_asm_send(state: PlanAsm, edit dst: Arena[u8], mutation, source, n: u32) -> bool:
+	facets no_gc, fuel
+	let a=plan_code_arg(kind: 7, bits: as_u64(mutation))
+	let b=plan_code_arg(kind: 5, bits: as_u64(source))
+	let c=plan_code_arg(kind: 2, bits: as_u64(n))
+	return plan_asm_op(state:, edit dst:, op: 41, a:, b:, c:)
+
+fn plan_asm_bool(state: PlanAsm, edit dst: Arena[u8], value: bool) -> bool:
+	facets no_gc, fuel
+	var bits: u64=0
+	if value: bits=1
+	return plan_code_one(state:, edit dst:, op: 1, kind: 1, bits:)
+
+fn plan_asm_bind_local(state: PlanAsm, edit dst: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	return plan_asm_simple(state:, edit dst:, op: 37)
+
+fn plan_asm_drop_local(state: PlanAsm, edit dst: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	return plan_asm_simple(state:, edit dst:, op: 39)
+
+fn plan_asm_number(state: PlanAsm, edit dst: Arena[u8], value: u64) -> bool:
+	facets no_gc, fuel
+	return plan_code_one(state:, edit dst:, op: 0, kind: 4, bits: value)
+
+fn plan_asm_str(state: PlanAsm, edit dst: Arena[u8], value: u32) -> bool:
+	facets no_gc, fuel
+	return plan_code_one(state:, edit dst:, op: 2, kind: 5, bits: as_u64(value))
+
+fn plan_asm_load_slot(state: PlanAsm, edit dst: Arena[u8], value: u32) -> bool:
+	facets no_gc, fuel
+	return plan_code_one(state:, edit dst:, op: 6, kind: 7, bits: as_u64(value))
+
+fn plan_asm_load_derive(state: PlanAsm, edit dst: Arena[u8], value: u32) -> bool:
+	facets no_gc, fuel
+	return plan_code_one(state:, edit dst:, op: 7, kind: 7, bits: as_u64(value))
+
+fn plan_asm_load_resource(state: PlanAsm, edit dst: Arena[u8], value: u32) -> bool:
+	facets no_gc, fuel
+	return plan_code_one(state:, edit dst:, op: 8, kind: 7, bits: as_u64(value))
+
+fn plan_asm_load_param(state: PlanAsm, edit dst: Arena[u8], value: u32) -> bool:
+	facets no_gc, fuel
+	return plan_code_one(state:, edit dst:, op: 9, kind: 2, bits: as_u64(value))
+
+fn plan_asm_load_item(state: PlanAsm, edit dst: Arena[u8], value: u32) -> bool:
+	facets no_gc, fuel
+	return plan_code_one(state:, edit dst:, op: 10, kind: 2, bits: as_u64(value))
+
+fn plan_asm_load_index(state: PlanAsm, edit dst: Arena[u8], value: u32) -> bool:
+	facets no_gc, fuel
+	return plan_code_one(state:, edit dst:, op: 47, kind: 2, bits: as_u64(value))
+
+fn plan_asm_load_bound(state: PlanAsm, edit dst: Arena[u8], value: u32) -> bool:
+	facets no_gc, fuel
+	return plan_code_one(state:, edit dst:, op: 11, kind: 2, bits: as_u64(value))
+
+fn plan_asm_field(state: PlanAsm, edit dst: Arena[u8], value: u32) -> bool:
+	facets no_gc, fuel
+	return plan_code_one(state:, edit dst:, op: 12, kind: 2, bits: as_u64(value))
+
+fn plan_asm_record(state: PlanAsm, edit dst: Arena[u8], value: u32) -> bool:
+	facets no_gc, fuel
+	return plan_code_one(state:, edit dst:, op: 13, kind: 7, bits: as_u64(value))
+
+fn plan_asm_list(state: PlanAsm, edit dst: Arena[u8], value: u32) -> bool:
+	facets no_gc, fuel
+	return plan_code_one(state:, edit dst:, op: 14, kind: 3, bits: as_u64(value))
+
+fn plan_asm_native_props(state: PlanAsm, edit dst: Arena[u8], value: u32) -> bool:
+	facets no_gc, fuel
+	return plan_code_one(state:, edit dst:, op: 46, kind: 3, bits: as_u64(value))
+
+fn plan_asm_call(state: PlanAsm, edit dst: Arena[u8], value: u32) -> bool:
+	facets no_gc, fuel
+	return plan_code_one(state:, edit dst:, op: 33, kind: 6, bits: as_u64(value))
+
+fn plan_asm_store_slot(state: PlanAsm, edit dst: Arena[u8], value: u32) -> bool:
+	facets no_gc, fuel
+	return plan_code_one(state:, edit dst:, op: 34, kind: 7, bits: as_u64(value))
+
+fn plan_asm_refresh(state: PlanAsm, edit dst: Arena[u8], value: u32) -> bool:
+	facets no_gc, fuel
+	return plan_code_one(state:, edit dst:, op: 42, kind: 7, bits: as_u64(value))
+
+fn plan_asm_pending_resource(state: PlanAsm, edit dst: Arena[u8], value: u32) -> bool:
+	facets no_gc, fuel
+	return plan_code_one(state:, edit dst:, op: 43, kind: 7, bits: as_u64(value))
+
+fn plan_asm_pending_mutation(state: PlanAsm, edit dst: Arena[u8], value: u32) -> bool:
+	facets no_gc, fuel
+	return plan_code_one(state:, edit dst:, op: 44, kind: 7, bits: as_u64(value))
+
+fn plan_asm_failed_mutation(state: PlanAsm, edit dst: Arena[u8], value: u32) -> bool:
+	facets no_gc, fuel
+	return plan_code_one(state:, edit dst:, op: 51, kind: 7, bits: as_u64(value))
+
+fn plan_asm_failure_mutation(state: PlanAsm, edit dst: Arena[u8], value: u32) -> bool:
+	facets no_gc, fuel
+	return plan_code_one(state:, edit dst:, op: 52, kind: 7, bits: as_u64(value))
+
+fn plan_asm_failed_resource(state: PlanAsm, edit dst: Arena[u8], value: u32) -> bool:
+	facets no_gc, fuel
+	return plan_code_one(state:, edit dst:, op: 45, kind: 7, bits: as_u64(value))
+
+fn plan_asm_failure_resource(state: PlanAsm, edit dst: Arena[u8], value: u32) -> bool:
+	facets no_gc, fuel
+	return plan_code_one(state:, edit dst:, op: 50, kind: 7, bits: as_u64(value))
+
+fn plan_asm_current_resource(state: PlanAsm, edit dst: Arena[u8], value: u32) -> bool:
+	facets no_gc, fuel
+	return plan_code_one(state:, edit dst:, op: 53, kind: 7, bits: as_u64(value))
+
+fn plan_asm_load_local(state: PlanAsm, edit dst: Arena[u8], value: u32) -> bool:
+	facets no_gc, fuel
+	return plan_code_one(state:, edit dst:, op: 38, kind: 2, bits: as_u64(value))
