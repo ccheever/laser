@@ -1,6 +1,7 @@
 """Instrument call sites in temporary copies. Restore every file before integration."""
 import os, re, subprocess, shutil, hashlib, sys, json
 from pathlib import Path
+from tree import stub
 w=Path(os.environ["TMPDIR"])/sys.argv[1]
 src=w/"loader/src"
 logs=w/"trace"
@@ -44,6 +45,7 @@ try:
     subprocess.run(["cargo","test","--offline","--locked","-j","1","-p","exact-loader","--","--include-ignored","--test-threads=2"],cwd=w,env=dict(os.environ,LOADER_TRACE=str(logs)),check=True)
     examples=w/"loader/examples"
     examples.mkdir(exist_ok=True)
+    stub(examples)
     (examples/"refusals.rs").write_bytes(Path("oracle/refusals.rs").read_bytes())
     answers=subprocess.check_output(["cargo","run","--offline","--locked","-j","1","-p","exact-loader","--example","refusals"],cwd=w)
     (w/"refusals.log").write_bytes(answers)
