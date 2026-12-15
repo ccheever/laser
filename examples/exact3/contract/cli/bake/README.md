@@ -41,8 +41,8 @@ allocation counts. Keep individual samples. No production parity claim.
 The shared store and the two public session entry points remain targets.
 There is no callable K `cli_boot` or `cli_compute_layout` yet. The shipped
 library exports 25 synchronous writers. Each signature uses
-`(s: Slice[u8], edit d: Slice[u8]) -> i64`. Both loans cover one call. The derive cache keeps the
-destination contents between calls. Operation 0 initializes or clears
+`(s: Slice[u8], edit d: Slice[u8]) -> i64`. Both loans cover
+one call. The derive cache keeps the destination contents between calls. Operation 0 initializes or clears
 the entire table. Operations 1 and 2 read or assign a handle, while 3
 bypasses memoization for an owned derive. On an error, discard that
 table and start with operation 0.
@@ -75,16 +75,27 @@ style tree, resource values, layout jobs and host callback lifetimes.
 | cli_bake_memo | A derive count and reset, read, publish or local operations to retained K slot handles. The host lends the evaluator payloads by handle. |
 | cli_bake_read | [Resource state](oracle/adapter/resource_loan.rs) and request kind to a borrowed value flag or a new canonical Value |
 
+The retained tree index starts with five u32 words. The first three
+are a query tag, parent and arm. The final two count nodes and child
+items. The builder writes one Each region ID per node, four words per
+child (parent, arm, tag, ID), then owner and slot pairs. Operations 0,
+1 and 2 query children, slots and Each respectively. The catalog starts
+with a u32 count. Each row has a flag byte, u32 byte length and UTF-8
+name. Bits 0 through 3 indicate placeholder, store reader, entropy and
+pending. The memo buffer contains a result handle, a payload count and
+one u32 handle per derive. An absent handle is 0xffffffff.
+
 The forest loan starts with the row count and a root edge span.
 Each of the next rows contains an edge span and a unique nonzero
-wire ID. K builds an open-addressed index from arbitrary row order. The edge pool holds wire IDs. A missing view is skipped.
+wire ID. K builds an open-addressed index from arbitrary row order.
+The edge pool holds wire IDs. A missing view is skipped.
 Storage depends on the number of views and edges, including when
 view IDs are sparse. Rust packs the rows. K looks up edges and emits
 the preorder including original IDs.
 
 The lead can stage `python3 join.py` and copy `vendor/base/text.lsrk`
-and view_index.lsrk beside the result. The join emits only selected declarations from the
-vendored modules and the files in [order](order). Deduplicate those
+and `view_index.lsrk` beside the result. The join emits only selected
+declarations from the vendored modules and the files in [order](order). Deduplicate those
 declarations when assembling other groups that also use plan analysis
 or layout units and numeric conversions. No shared record is redefined.
 
@@ -113,6 +124,8 @@ compiler wrapper. No Rust checkout is needed for the K-only join.
   at development optimization. The default check also builds the
   optimized module. Logs go to `$CARGO_TARGET_DIR/cli-bake/audit`.
   Run `python3 oracle/recheck.py LOG.tsv ...` to retest survivors.
+  [Per-file results](oracle/mutation-files.tsv) record the source hash,
+  compiler pin, campaign, recheck and counts for each implementation.
 * `./check.sh limits` runs the native size test. The default check and
   group mode also record it in oracle/limits.json.
   A 64-bit host maps a sparse 4 GiB loan and scans zero-filled text.
