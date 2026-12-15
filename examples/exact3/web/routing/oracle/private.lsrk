@@ -279,3 +279,43 @@ pub fn test_web_routing_bad_gate_name() -> bool:
 	var tags: FixedArray[u32,1]=fixed_new()
 	row[0]=5
 	return web_routing_decide(words: row.as_slice(), text: b"", name: b"\xff", fold: 0, own: row.as_slice().take(0), held: row.as_slice().take(0), edit tags: tags.as_mut_slice())==-2
+
+pub fn test_web_routing_href_edges() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,16]=fixed_new()
+	var m: FixedArray[u32,2]=fixed_new()
+	if web_routing_href(raw: b":a ", router: 0, edit meta: m.as_mut_slice(), edit dst: dst.as_mut_slice())!=2 or m[0]!=1 or m[1]!=3: return false
+	if web_routing_href(raw: b"x:a\t", router: 1, edit meta: m.as_mut_slice(), edit dst: dst.as_mut_slice())!=4 or m[0]!=0: return false
+	if web_routing_href(raw: b" /x\\y?\\#f", router: 1, edit meta: m.as_mut_slice(), edit dst: dst.as_mut_slice())!=6 or m[0]!=2 or not dst.as_slice().eq_at(0,b"/x/y?\\"): return false
+	if web_routing_href(raw: b"x", router: 2, edit meta: m.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	if web_routing_href(raw: b"", router: 0, edit meta: m.as_mut_slice().take_mut(1), edit dst: dst.as_mut_slice())!=-1: return false
+	if web_routing_href(raw: b"\\/", router: 1, edit meta: m.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	if web_routing_href(raw: b"\xff", router: 0, edit meta: m.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	if web_routing_href(raw: b"#", router: 0, edit meta: m.as_mut_slice(), edit dst: dst.as_mut_slice())!=0 or m[0]!=0: return false
+	return web_routing_href(raw: b"a", router: 1, edit meta: m.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(0))==-1
+
+pub fn test_web_routing_many_names() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u32,300]=fixed_new()
+	var work: FixedArray[u64,2]=fixed_new()
+	var ends: FixedArray[u32,2]=fixed_new()
+	var buf: FixedArray[u8,300]=fixed_new()
+	for i in 0..<90:
+		buf[i*3]=58
+		buf[i*3+1]=as_u8(i+33)
+		if i==14: buf[i*3+1]=32
+		buf[i*3+2]=47
+	ends[0]=270
+	ends[1]=276
+	for j in 0..<6: buf[270+j]=buf[j]
+	if web_routing_names(text: buf.as_slice().take(276), ends: ends.as_slice(), route: 4294967295, edit spans: rows.as_mut_slice(), edit comparisons: work.as_mut_slice())!=90: return false
+	if work[0]!=2 or work[1]>180: return false
+	for j in 0..<90:
+		if rows[j*3]!=j*3+1 or rows[j*3+1]!=1 or rows[j*3+2]!=j: return false
+	if web_routing_names(text: buf.as_slice().take(276), ends: ends.as_slice(), route: 1, edit spans: rows.as_mut_slice(), edit comparisons: work.as_mut_slice())!=2: return false
+	if rows[0]!=271 or rows[2]!=0 or rows[5]!=1: return false
+	if web_routing_names(text: b"", ends: ends.as_slice(), route: 0, edit spans: rows.as_mut_slice(), edit comparisons: work.as_mut_slice())!=-3: return false
+	ends[0]=1
+	if web_routing_names(text: b"\xff", ends: ends.as_slice().take(1), route: 0, edit spans: rows.as_mut_slice(), edit comparisons: work.as_mut_slice())!=-2: return false
+	if web_routing_names(text: b"ab", ends: ends.as_slice().take(1), route: 0, edit spans: rows.as_mut_slice(), edit comparisons: work.as_mut_slice())!=-3: return false
+	return web_routing_names(text: b"", ends: ends.as_slice().take(0), route: 4294967295, edit spans: rows.as_mut_slice(), edit comparisons: work.as_mut_slice().take_mut(0))==-1

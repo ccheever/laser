@@ -155,6 +155,13 @@ def main():
     stage=data['rung2']={'commands':[]}
     reference()
     if mode=='templates': return
+    if mode in ('bench','check','scale'):
+        shutil.copy('oracle/scale.rs',w)
+        run('rustc','--edition=2021','-O',w/'scale.rs','-L',w,'-lstatic=webrouting','-o',w/'scale')
+        rows=[list(map(int,l.split())) for l in run(w/'scale').splitlines()]
+        data['name_scale']={'columns':['names','routes','pair','rust_ns','k_ns','equality_checks','chain_visits','span_bytes'],'rows':rows}
+        print('name scale',len(rows),'pairs',flush=True)
+        if mode=='scale': return
     if mode=='bench':
         shutil.copy('oracle/bench.rs',w)
         run('rustc','--edition=2021','-O',w/'bench.rs','-L',w,'-lstatic=webrouting','-o',w/'bench')
