@@ -15,6 +15,11 @@ Run `./check.sh shared` for direct sibling imports, the frozen records,
 the joined native and Wasm builds and the joined Wasm callback probe.
 This mode does not run the Rust suites. `./check.sh adapter` adds them.
 
+For the [CLI exports](EXPORTS.md#contractcli), run
+`python3 -B oracle/cli.py "$OUTPUT" --check` with a fresh output directory.
+This also checks that the names, imports and base records work together
+in one consumer. Without `--check` the output contains only the K siblings.
+
 Run `./check.sh` here with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
 CARGO_TARGET_DIR and RUST_TREE pointing to the chosen tools, scratch
 locations and pinned Exact3 root. Use Python 3, Node, Clang, GNU time and

@@ -1459,3 +1459,20 @@ The entry and elements groups still own the body of general view
 lowering. Likewise a source-linked row is no evidence for the
 design-wide verdict, and a resolved token is no evidence for a
 whole-file rewrite. No Rust row changed status for these exports.
+
+## Joining the CLI requests
+
+The first consumer importing all three services rejected duplicate
+BaseCursor layouts. After importing the canonical base fields, the
+compiler still reported duplicate native exports for base_compare,
+base_reserve and five other shared helpers. Stripping @export_abi
+alone left those functions public. The generator now retains public
+visibility on the explicitly requested operations and keeps their
+internal callees private. Bodies and layouts come from the same
+source files as the crate join. The combined consumer passed all
+20 tests on native, sanitized native, Pilot and Wasm. The portable
+compiler approved 1,707 of 2,818 sites with 1,111 residual checks.
+The five app tests cover early stops, root shape, state ownership,
+sorted distinct action writes and duplicate displayed warnings.
+All eleven changes missed by those five cases were refused by
+additional malformed-input, contract and capacity tests.

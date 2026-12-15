@@ -1275,3 +1275,13 @@ entries in SEAMS.tsv. They add no contract/lower coverage credit.
   Resolve against the immutable generation throughout the edit
   batch. A component with no parameters can still prevent a short
   name from resolving.
+
+### entry
+
+At lib.rs:404 and lower_body use [the checked-app requests](EXPORTS.md#checked-app-builder-requests)
+for phase 13. Keep the builder private until the final region check.
+Use cl_cli_app_init before derives and after the view so refused
+elements cannot trigger secondary arm errors. At the action declaration
+use cl_cli_app_writes on the union of effects and local writes. Give
+cl_cli_app_root the checked transform projection with list frames.
+Finalize displayed warnings before adding termination warnings.

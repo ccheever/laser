@@ -1,5 +1,7 @@
 """Stage the lower operations used by CLI consumers, from production sources."""
 import argparse
+import os
+import subprocess
 import re
 import runpy
 import shutil
@@ -37,16 +39,19 @@ def reachable(text, roots):
 def stage_cli(src,work):
     # Private helpers in each vendor module share one namespace. Use
     # the dependency versions already selected by the producing group.
+    fields=src/'vendor/base/fields.lsrk'
+    shutil.copyfile(fields,work/fields.name)
+    declarations=joined(fields).expandtabs(2)
     for service,groups in (('plan',('tags','transforms','expressions')),
                            ('rows',('tags','design_rows')),('params',())):
-        path=src/'shared'/f'cli_{service}.lsrk'
-        if not path.exists():
-            continue
         target='lower_ops.lsrk' if service=='plan' else service+'_ops.lsrk'
         roots=set()
-        for line in path.read_text().splitlines():
-            if line.startswith(f'from "{target}" import '):
-                roots.update(n.strip() for n in line.split(' import ')[1].split(','))
+        for path in (src/'shared').glob('cli_*.lsrk'):
+            if path.stem.endswith('_test'):
+                continue
+            for line in path.read_text().splitlines():
+                if line.startswith(f'from "{target}" import '):
+                    roots.update(n.strip() for n in line.split(' import ')[1].split(','))
         assert roots
         if service=='params':
             text=runpy.run_path(str(src/'params/oracle/join.py'))['library']()
@@ -64,16 +69,53 @@ def stage_cli(src,work):
             # Consumers also need the named operations that implement
             # individual requests and turn the delete recipe into edits.
             roots.update(re.findall(r'^pub fn (cl_(?:chrome_|a11y_merge_|lower_chrome|lower_a11y_merge|swipe_rows_)\w*)\(',text,re.M))
-        (work/target).write_text(reachable(import_records(text),roots))
+        assert text.count(declarations)==1
+        body=reachable(import_records(text.replace(declarations,'')),roots)
+        used=set(re.findall(r'\b\w+\b',body))
+        imports=''.join(f'from "fields.lsrk" import {name}\n'
+                        for name in re.findall(r'^pub record (\w+):',declarations,re.M) if name in used)
+        # Sibling operations are internal K calls. Suppressing their
+        # host shims avoids three exports for the same base helper.
+        body=re.sub(r'^@export_abi\n','',body,flags=re.M)
+        body=re.sub(r'^pub fn (\w+)',lambda m: m[0] if m[1] in roots else 'fn '+m[1],body,flags=re.M)
+        (work/target).write_text(imports+body)
+
+
+def check_cli(src,work):
+    """Compile a single consuming module against the actual exported siblings."""
+    imports={}
+    tests=[]
+    for path in sorted((src/'shared').glob('cli_*_test.lsrk')):
+        for line in path.read_text().splitlines():
+            if line.startswith('from '):
+                prefix,names=line.split(' import ')
+                imports.setdefault(prefix,set()).update(n.strip() for n in names.split(','))
+            else:
+                tests.append(line)
+    header=[prefix+' import '+', '.join(sorted(names)) for prefix,names in imports.items()]
+    (work/'suite.lsrk').write_text('\n'.join(header+tests)+'\n')
+    names=re.findall(r'^pub fn (test_cl_\w+)\(', '\n'.join(tests),re.M)
+    assert names and len(names)==len(set(names))
+    def run(*args):
+        subprocess.run(args,cwd=work,env=dict(os.environ,TMPDIR=str(work.resolve())),check=True)
+    laser=os.environ['LASER']
+    run(laser,'test','suite.lsrk')
+    flags=[arg for name in names for arg in ('--wasm-export','laser_'+name)]
+    run(laser,'build','suite.lsrk','--target=wasm32','--release','--lean',*flags)
+    run('node',src/'styles/oracle/wasm.js',str(len(names)))
 
 
 if __name__=='__main__':
     from join import src
     parser=argparse.ArgumentParser(description='Write the K siblings for contract/cli to a new directory.')
     parser.add_argument('destination',type=Path)
-    work=parser.parse_args().destination
+    parser.add_argument('--check',action='store_true',help='Test all CLI imports in one consumer on both targets.')
+    args=parser.parse_args()
+    work=args.destination
     work.mkdir(parents=True)
     for path in [src/'types.lsrk',src/'vendor/base/table.lsrk',*sorted((src/'shared').glob('cli_*.lsrk'))]:
         if not path.stem.endswith('_test'):
             shutil.copyfile(path,work/path.name)
     stage_cli(src,work)
+    if args.check:
+        check_cli(src,work)

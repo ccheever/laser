@@ -230,14 +230,17 @@ slots per distinct key. The absent handle is 4294967295.
 
 From this crate run `python3 -B oracle/cli.py "$LANE_ROOT/scratch/lower-cli"`
 with a new destination directory. Vendor the resulting sibling files
-unchanged. Use the same frozen [types.lsrk](types.lsrk) for all three
-services. The generator selects entire K declarations from the producing
+unchanged. All three services share the same frozen [types.lsrk](types.lsrk)
+and [fields.lsrk](vendor/base/fields.lsrk). Add `--check` to compile
+one consumer of all four CLI modules and run its twenty tests on
+native and Wasm. With this flag omit `suite.*` and build outputs when
+vendoring. The generator selects entire K declarations from the producing
 groups and their dependencies. Never concatenate the generated helpers
 into the aggregate lower build, which includes those bodies already.
 
-| Requested operation | Files to vendor beside types.lsrk | K entry points |
+| Requested operation | Files beside types.lsrk and fields.lsrk | K entry points |
 |---|---|---|
-| Plan lowering | [shared/cli_plan.lsrk](shared/cli_plan.lsrk), generated `lower_ops.lsrk` | `ClPlanLowering`, `cl_cli_plan_begin`, `cl_cli_plan_reply`, `cl_cli_plan_finish`, `cl_cli_plan_find`, `cl_cli_plan_warnings`, `cl_cli_eval_*`, `cl_cli_routes`, `cl_cli_delete`, `cl_cli_row_identity` |
+| Plan lowering | [shared/cli_plan.lsrk](shared/cli_plan.lsrk), [shared/cli_app.lsrk](shared/cli_app.lsrk), generated `lower_ops.lsrk` | `ClPlanLowering`, `ClCliApp`, `cl_cli_app_*`, `cl_cli_plan_begin`, `cl_cli_plan_reply`, `cl_cli_plan_finish`, `cl_cli_plan_find`, `cl_cli_plan_warnings`, `cl_cli_eval_*`, `cl_cli_routes`, `cl_cli_delete`, `cl_cli_row_identity` |
 | rows::Row | [shared/cli_rows.lsrk](shared/cli_rows.lsrk), generated `rows_ops.lsrk`, [table.lsrk](vendor/base/table.lsrk) | `ClRow`, `ClPlace`, `ClCliRowKey`, `ClCliRow`, `ClCliPlace`, `cl_cli_row_add`, `cl_cli_row_find`, `cl_cli_row_error`, `cl_cli_row_styles`, `cl_cli_row_controls` |
 | params::Resolver | [shared/cli_params.lsrk](shared/cli_params.lsrk), generated `params_ops.lsrk` | `ClParamToken`, `ClCliResolver`, `ClCliFold`, `cl_cli_params_new`, `cl_cli_params_resolve`, `cl_cli_params_names`, `cl_cli_params_lines`, `cl_cli_params_fold` |
 
@@ -272,8 +275,11 @@ A stale or out-of-order reply leaves the job unchanged.
 and appends the remaining notices in encounter order. Its output and
 the refusal output hold ordinals into nine-word diagnostic rows. Use
 ID start/end, message start/end, source, line, column, end column and
-occurrence. Apply final displayed-message deduplication before adding
-termination warnings. See [the diagnostic helpers](foundation/error.lsrk).
+occurrence. For displayed messages call `cl_cli_app_warnings` with the raw and
+displayed rows in matching order and one shared byte store. Supply
+one order word and nine scratch words per retained notice. The
+result lists source ordinals after stable deduplication. Append
+termination warnings after that call.
 
 `cl_cli_routes` selects the first pages field per route, skipping external
 calls. Lend four words per field (route, name offset, byte length, external).
@@ -334,3 +340,41 @@ entry with the first line for each token distinguished from duplicates
 `cl_cli_params_fold` retains the declaration, chooses the default owner,
 and returns binary64 bound bits or the range diagnostic length. Status
 3 here means an absent attribute. See [the tests](shared/cli_params_test.lsrk).
+
+### Checked-app builder requests
+
+When the plan job asks for phase 13, create a private
+[ClCliApp](shared/cli_app.lsrk) with `cl_cli_app_begin`. The stop
+mode is 0 for ordinary compilation, 1 for retention, 2 before the
+view, 3 on the first refusal. A phase of 0 rejects a mismatched job
+or stop mode. Dispatch each requested operation once on the same
+builder. For `cl_cli_app_reply`, `ok` means the operation completed
+and `errors` indicates collected diagnostics. Only phase 37 takes a
+plan handle. A failed operation, early stop or successful completion
+answers the outer job's phase 13 directly. Discard the private builder
+on failure. A successful response leaves the plan pending until the
+outer job checks all refusals.
+
+| Phase numbers | Operations in order |
+|---|---|
+| 1–4 | Fonts, sounds, color profiles, theme |
+| 5–11 | Decorations, atoms, styles, anatomy, keyframes, shapes, origin |
+| 12–18 | State slots, routes, derives, resources, module sources, mutations, actions |
+| 19–23 | Root initializers, derive bodies, resource arguments, placeholders, route guards |
+| 24–28 | Action bodies, mutation modes and continuations, module events, tools, timers and sequences |
+| 29–32 | Root check, host transforms, selected component definitions when present, view nodes |
+| 33–36 | Child initializers, component bodies, text baking, retained icons |
+| 37–41 | Finish and admit the plan, mark effects, set surface, selection program, check regions when sites are captured |
+
+`cl_cli_app_root` consumes the preorder transform tree. A zero high
+word gives the element ordinal. Other high words identify an empty
+view (1), a wrong node count (2), a root region (3) or malformed
+input (5). The low word selects the offending site or absence.
+
+`cl_cli_app_init` schedules each state before and after the view.
+Owner codes 0, 1, 2 mean root, instance and arm. The high word
+requests skip (0), root (1), early instance (2), late instance (3),
+arm (4) or refusal (5). The low word is the ordinal or owning arm.
+`cl_cli_app_writes` merges checked effects and local writes in slot
+order. Supply one bit per slot in u32 words and one output word per
+unique slot. See [the app cases](shared/cli_app_test.lsrk).
