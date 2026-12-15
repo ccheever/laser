@@ -16,6 +16,7 @@ os.environ['TMPDIR'] = str(target/'apple-gestures'/os.environ['K_PIN'])
 sys.path.insert(0, str(gesture/'oracle'))
 import native
 native.tree = tree
+native.target = work/'target'
 import suite
 assert suite.tree == tree
 full = native.cargo()
@@ -29,6 +30,24 @@ image = 'image_snapshot_reorder_sync_cross_crate_abi_empty_and_populated'
 report = dict(compiler=os.environ['K_PIN'], rust_pin=os.environ['EXACT3_PIN'],
               commands=[' '.join(c).replace(str(target),'$CARGO_TARGET_DIR') for c in [full,*profiles]],
               rustflags='--cfg exact_native', joint_adapters=[])
+
+def invalidate():
+    # copytree preserves mtimes. The image generator reads sibling Rust
+    # sources, so a previously adapted export can look newer than stock.
+    packages = ['exact-apple-images','exact-apple-inputs','exact-apple-session','exact-motion']
+    if native.target.exists():
+        cmd = ['cargo','clean','--offline','--locked','--target-dir',str(native.target)]
+        subprocess.run(cmd+[arg for package in packages for arg in ('-p',package)],
+                       cwd=tree,check=True)
+
+def check_exports(label):
+    # Inspect the generator output, not just the input to its build script.
+    outputs = list((native.target/'debug/build').glob('exact-apple-images*/**/out/snapshot.rs'))
+    assert outputs, 'missing generated image snapshot'
+    for output in outputs:
+        code = output.read_text()
+        assert ('k::apple_snapshot_apply(' in code)==(label=='adapted'), output
+    report[label+'_image_exports'] = len(outputs)
 
 def unfiltered(label, env):
     log = work/(label+'-full.log')
@@ -111,12 +130,16 @@ def main():
     if tree.exists(): shutil.rmtree(tree)
     native.prepare()
     env = dict(os.environ, RUSTFLAGS=report['rustflags'], RUSTDOCFLAGS=report['rustflags'])
+    invalidate()
     stock = unfiltered('stock', env)
     run('stock', env, profiles)
+    check_exports('stock')
     if sys.argv[1:] == ['stock']: return
     env = stage()
+    invalidate()
     adapted = unfiltered('adapted', env)
     run('adapted', env, profiles)
+    check_exports('adapted')
     assert report['adapted'] == report['stock']
     for fault in ('SHOT_VISIT','GESTURE_SYNC'):
         run('skip-'+fault, dict(env, **{'SKIP_'+fault:'1'}), [session+['--',visitor,'--exact']])
