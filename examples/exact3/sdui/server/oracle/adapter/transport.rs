@@ -100,3 +100,87 @@ fn serve(listener: TcpListener, mut dispatch: impl FnMut(TcpStream)) {
         }
     }
 }
+fn rewrite(source: &str, host: &str, port: u16, policy: bool) -> String {
+    let mut b = vec![0; source.len() + 32];
+    loop {
+        let n = route::ss_rewrite(
+            source.as_bytes(),
+            host.as_bytes(),
+            port.into(),
+            policy,
+            &mut b,
+        )
+        .unwrap();
+        if n != u32::MAX {
+            b.truncate(n as usize);
+            return String::from_utf8(b).unwrap();
+        }
+        b.resize(b.len() * 2, 0);
+    }
+}
+
+fn stage_site(
+    app_dir: &Path,
+    display_host: &str,
+    actual_port: u16,
+) -> (tempfile::TempDir, BTreeMap<String, Vec<u8>>, String) {
+    let mut built = None;
+    let mut staged_app = PathBuf::new();
+    let mut out_dir = PathBuf::new();
+    let mut contract = String::new();
+    let mut files = BTreeMap::new();
+    let mut css = Vec::new();
+    let mut js = Vec::new();
+    let mut integrity = String::new();
+    let mut cmd = route::ss_stage(0, true).unwrap();
+    loop {
+        let result = match cmd {
+            1 => tempfile::tempdir().map(|tmp| {
+                staged_app = tmp.path().join("app");
+                out_dir = tmp.path().join("site");
+                built = Some(tmp);
+            }),
+            2 => std::fs::create_dir_all(&staged_app),
+            3 => std::fs::read_to_string(app_dir.join("app.contract")).map(|s| {
+                contract = rewrite(&s, display_host, actual_port, false);
+            }),
+            4 => std::fs::write(staged_app.join("app.contract"), &contract),
+            5 => std::fs::copy(app_dir.join("app.json"), staged_app.join("app.json")).map(|_| ()),
+            6 => {
+                let env = exact_static_web::build(&Build {
+                    app: staged_app.clone(),
+                    out: out_dir.clone(),
+                    development: false,
+                    fragment: None,
+                });
+                if env.exit_code == 0 {
+                    Ok(())
+                } else {
+                    Err(std::io::Error::other(format!(
+                        "failed to build apps/sdui-demo: {:?}",
+                        env.findings
+                    )))
+                }
+            }
+            7 => {
+                collect_files(&out_dir, &out_dir, &mut files);
+                Ok(())
+            }
+            8 => std::fs::read(app_dir.join("web/demo.css")).map(|data| css = data),
+            9 => std::fs::read(app_dir.join("web/demo-client.mjs")).map(|data| js = data),
+            10 => {
+                integrity = format!("sha256-{}", sha256_b64(&js));
+                files.insert("demo.css".into(), std::mem::take(&mut css));
+                files.insert("demo-client.mjs".into(), std::mem::take(&mut js));
+                Ok(())
+            }
+            11 => return (built.unwrap(), files, integrity),
+            _ => unreachable!(),
+        };
+        let next = route::ss_stage(cmd, result.is_ok()).unwrap();
+        if next == 0 {
+            panic!("site stage {cmd} failed: {:?}", result.err());
+        }
+        cmd = next;
+    }
+}

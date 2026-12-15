@@ -36,6 +36,8 @@ if sandbox {return if """+cut(source,'if path == "/artifact/pendulum"',' {\n')[3
 """+''.join(f'if {test}{{return {i+1}}}\n' for i,test in enumerate(routes))+"0\n}\n"
     fixture+="use std::io::{BufReader,BufRead};\n"+cut(source,"fn inject_demo_assets(","fn collect_files(")
     fixture+=cut(source,"fn read_request(","fn request_host_name(").replace("stream: &mut TcpStream)","stream: &[u8])").replace("stream.try_clone().ok()?","stream").replace("stream: &mut TcpStream,","stream: &mut Vec<u8>,")
+    fixture+="fn endpoint(contract:&str,display_host:&str,actual_port:u16)->String{contract"+cut(source,'.replace(\n            "https://sdui-demo.example/api/screen"',';\n    std::fs::write(staged_app')+"}\n"
+    fixture+="fn static_fields(rel:&str,base_csp:&String,sandbox_origin:&str)->(&'static str,String){"+cut(source,'let ct = if rel.ends_with','if let Some(base_csp)')+cut(source,'let csp = if rel ==','write_response(')+"(ct,csp)}\n"
     fixture+="fn startup(input:&[&str],actual_port:u16)->(u16,String,u16,String){\n"
     fixture+=cut(source,"let mut port: u16","let app_listener =").replace("std::env::args().skip(1)","input.iter().map(|s|s.to_string())")
     fixture+=cut(source,"let sandbox_bind_port =","let sandbox_listener =")

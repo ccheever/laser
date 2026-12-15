@@ -43,6 +43,16 @@ def route(raw,base):
     raw=raw[:raw.index("    let mut port: u16")]+"""
     let (app_listener,sandbox_listener,actual_port,actual_sandbox_port,display_host)=listeners();
 """+raw[raw.index("    let root = repo_root();"):]
+    i=raw.index("    let built_tmp = tempfile::tempdir()")
+    raw=raw[:i]+"""    let (_built_tmp,mut site_files,demo_js_sri)=stage_site(&app_dir,&display_host,actual_port);
+"""+raw[raw.index("    let csp_json:",i):]
+    i=raw.index("        let ct = if rel.ends_with")
+    raw=raw[:i]+"""        let mut mime=[0;64];
+        let tag=route::ss_static_type(rel.as_bytes(),&mut mime).unwrap();
+        let ct=std::str::from_utf8(&mime[..tag as u32 as usize]).unwrap();
+        if let Some(base_csp) = ctx.csp_policies.get(rel) {
+            let csp=if tag>>32==1{rewrite(base_csp,&sandbox_origin,0,true)}else{base_csp.clone()};
+"""+raw[raw.index("            write_response(",i):]
     for listener in ("sandbox_listener","app_listener"):
         start=raw.index("for incoming in "+listener+".incoming().flatten() {")
         end=raw.index("}",start)

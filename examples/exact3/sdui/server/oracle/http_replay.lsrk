@@ -221,3 +221,18 @@ fn ss_check_boot(args: Slice[u8],local,port: u32,bind: Slice[u8],second: u32,dis
 	if state[2]!=local or state[3]!=second: return false
 	if ss_boot(event: 3,port: 41003,arg: b"",edit state: state.as_mut_slice(),edit bind: b.as_mut_slice())!=code: return false
 	return state[4]==41003 and ss_http_eq(a: b.as_slice().take(state[5]),b: display)
+
+fn ss_check_site(rel,mime,source,host: Slice[u8],port: u32,expected: Slice[u8]) -> bool:
+	for i in 0..<11:
+		if ss_stage(command: i,ok: true)!=i+1 or ss_stage(command: i,ok: false)!=0: return false
+	if ss_stage(command: 11,ok: true)!=0: return false
+	var b: FixedArray[u8,256]=fixed_new()
+	if port==0:
+		let tag=ss_static_type(rel:,edit dst: b.as_mut_slice())
+		let n=as_u32(tag)
+		if n>256 or not ss_http_eq(a: b.as_slice().take(n),b: mime): return false
+		if (tag>>32)==0: return ss_http_eq(a: source,b: expected)
+	let k=ss_rewrite(source:,host:,port:,policy: port==0,edit dst: b.as_mut_slice())
+	if k>256 or not ss_http_eq(a: b.as_slice().take(k),b: expected): return false
+	if k==0: return true
+	return ss_rewrite(source:,host:,port:,policy: port==0,edit dst: b.as_mut_slice().take_mut(k-1))==4294967295
