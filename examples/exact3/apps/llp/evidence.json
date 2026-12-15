@@ -13,6 +13,11 @@
         "command": "laser build app.lsrk --release --lean --emit-abi abi --static-lib libapp.a",
         "exit": 0,
         "counts": []
+      },
+      {
+        "command": "laser build md.lsrk --release --lean --emit-abi md --static-lib libmd.a --json",
+        "exit": 0,
+        "counts": []
       }
     ],
     "2": [
@@ -22,7 +27,7 @@
         "counts": []
       },
       {
-        "command": "rustc --edition=2021 -O ./oracle/ref.rs -L dependency=$WORK/deps -o reference --extern llp_terminal=/home/ccheever/k-port/lanes/apps-caltrain-data-and3/scratch/target/debug/build/llp-terminal/6eebf5f3cd0a90ed/out/libllp_terminal-6eebf5f3cd0a90ed.rlib",
+        "command": "rustc --edition=2021 -O ./oracle/ref.rs -L dependency=$WORK/deps -o reference --extern llp_terminal=$CARGO_TARGET_DIR/debug/build/llp-terminal/6eebf5f3cd0a90ed/out/libllp_terminal-6eebf5f3cd0a90ed.rlib --extern exact_terminal=$CARGO_TARGET_DIR/debug/build/exact-terminal/a47ebeedf34804b6/out/libexact_terminal-a47ebeedf34804b6.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/498f8963d9e05e2d/out/libexact_plan-498f8963d9e05e2d.rlib",
         "exit": 0,
         "counts": []
       },
@@ -35,35 +40,185 @@
         "command": "laser test tests.lsrk",
         "exit": 0,
         "counts": [
-          "3-arm parity test tests.lsrk: 1/1 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test tests.lsrk: 71/71 passed (Native -O3 == ASan/UBSan == Pilot)"
         ]
       },
       {
-        "command": "laser build tests.lsrk --release --lean --target=wasm32 --wasm-export laser_test_vectors",
+        "command": "laser build tests.lsrk --release --lean --target=wasm32",
         "exit": 0,
         "counts": []
       },
       {
         "command": "node ./oracle/wasm.js",
         "exit": 0,
-        "counts": []
+        "counts": [
+          "matched 71 Wasm tests"
+        ]
       },
       {
         "command": "laser test mut.lsrk",
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 0/1 passed (Native -O3 == ASan/UBSan == Pilot)"
-        ]
+          "3-arm parity test mut.lsrk: 51/71 passed (Native -O3 == ASan/UBSan == Pilot)"
+        ],
+        "mutation": "if j==q.len:|if j>q.len:"
+      },
+      {
+        "command": "laser test mut.lsrk",
+        "exit": 1,
+        "expected": "test failure",
+        "counts": [
+          "3-arm parity test mut.lsrk: 66/71 passed (Native -O3 == ASan/UBSan == Pilot)"
+        ],
+        "mutation": "x=x*10+digit|x=x*9+digit"
+      },
+      {
+        "command": "laser test mut.lsrk",
+        "exit": 1,
+        "expected": "test failure",
+        "counts": [
+          "3-arm parity test mut.lsrk: 70/71 passed (Native -O3 == ASan/UBSan == Pilot)"
+        ],
+        "mutation": "b\"**Status:**\"|b\"**State:**\""
+      },
+      {
+        "command": "laser test mut.lsrk",
+        "exit": 1,
+        "expected": "test failure",
+        "counts": [
+          "3-arm parity test mut.lsrk: 68/71 passed (Native -O3 == ASan/UBSan == Pilot)"
+        ],
+        "mutation": "b\"heading\"|b\"head\""
+      },
+      {
+        "command": "laser test mut.lsrk",
+        "exit": 1,
+        "expected": "test failure",
+        "counts": [
+          "3-arm parity test mut.lsrk: 70/71 passed (Native -O3 == ASan/UBSan == Pilot)"
+        ],
+        "mutation": "b\"code\"|b\"pre\""
+      },
+      {
+        "command": "laser test mut.lsrk",
+        "exit": 1,
+        "expected": "test failure",
+        "counts": [
+          "3-arm parity test mut.lsrk: 68/71 passed (Native -O3 == ASan/UBSan == Pilot)"
+        ],
+        "mutation": "prev=i-1|prev=i"
+      },
+      {
+        "command": "laser test mut.lsrk",
+        "exit": 1,
+        "expected": "test failure",
+        "counts": [
+          "3-arm parity test mut.lsrk: 70/71 passed (Native -O3 == ASan/UBSan == Pilot)"
+        ],
+        "mutation": "if key.len>0xfffffffb|if key.len>0"
+      },
+      {
+        "command": "laser test mut.lsrk",
+        "exit": 1,
+        "expected": "test failure",
+        "counts": [
+          "3-arm parity test mut.lsrk: 61/71 passed (Native -O3 == ASan/UBSan == Pilot)"
+        ],
+        "mutation": "as_i64(as_u32(rank))|as_i64(as_u32(rank)+1)"
+      },
+      {
+        "command": "laser test mut.lsrk",
+        "exit": 1,
+        "expected": "test failure",
+        "counts": [
+          "3-arm parity test mut.lsrk: 63/71 passed (Native -O3 == ASan/UBSan == Pilot)"
+        ],
+        "mutation": "as_i64(shown)|as_i64(shown+1)"
+      },
+      {
+        "command": "laser test mut.lsrk",
+        "exit": 1,
+        "expected": "test failure",
+        "counts": [
+          "3-arm parity test mut.lsrk: 68/71 passed (Native -O3 == ASan/UBSan == Pilot)"
+        ],
+        "mutation": "s: marks)|s: links)"
+      },
+      {
+        "command": "laser test mut.lsrk",
+        "exit": 1,
+        "expected": "test failure",
+        "counts": [
+          "3-arm parity test mut.lsrk: 70/71 passed (Native -O3 == ASan/UBSan == Pilot)"
+        ],
+        "mutation": "n>=120|n>=121"
+      },
+      {
+        "command": "laser test mut.lsrk",
+        "exit": 1,
+        "expected": "test failure",
+        "counts": [
+          "3-arm parity test mut.lsrk: 70/71 passed (Native -O3 == ASan/UBSan == Pilot)"
+        ],
+        "mutation": "Could not read|Cannot read"
+      },
+      {
+        "command": "laser test mut.lsrk",
+        "exit": 1,
+        "expected": "test failure",
+        "counts": [
+          "3-arm parity test mut.lsrk: 70/71 passed (Native -O3 == ASan/UBSan == Pilot)"
+        ],
+        "mutation": "b\"table\"|b\"plain\""
       }
     ],
-    "3": []
+    "3": [
+      {
+        "command": "rustc --edition=2021 -O ./oracle/adapter/lib.rs -L dependency=$WORK/deps -o libllp_terminal.rlib --crate-name llp_terminal --crate-type=rlib -L . -lstatic=md --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/498f8963d9e05e2d/out/libexact_plan-498f8963d9e05e2d.rlib --extern exact_terminal=$CARGO_TARGET_DIR/debug/build/exact-terminal/a47ebeedf34804b6/out/libexact_terminal-a47ebeedf34804b6.rlib --extern contract=$CARGO_TARGET_DIR/debug/build/contract/902e9af6ab29d680/out/libcontract-902e9af6ab29d680.rlib",
+        "exit": 0,
+        "counts": []
+      },
+      {
+        "command": "rustc --edition=2021 -O $RUST_TREE/apps/llp/tests/reader.rs -L dependency=$WORK/deps -o suite --test --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/498f8963d9e05e2d/out/libexact_plan-498f8963d9e05e2d.rlib --extern exact_terminal=$CARGO_TARGET_DIR/debug/build/exact-terminal/a47ebeedf34804b6/out/libexact_terminal-a47ebeedf34804b6.rlib --extern contract=$CARGO_TARGET_DIR/debug/build/contract/902e9af6ab29d680/out/libcontract-902e9af6ab29d680.rlib --extern llp_terminal=$WORK/libllp_terminal.rlib",
+        "exit": 0,
+        "counts": []
+      },
+      {
+        "command": "./suite --test-threads=1",
+        "exit": 0,
+        "counts": [
+          "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished"
+        ]
+      },
+      {
+        "command": "rustc --edition=2021 -O $RUST_TREE/apps/llp/src/main.rs -L dependency=$WORK/deps -o interactive -L . --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/498f8963d9e05e2d/out/libexact_plan-498f8963d9e05e2d.rlib --extern exact_terminal=$CARGO_TARGET_DIR/debug/build/exact-terminal/a47ebeedf34804b6/out/libexact_terminal-a47ebeedf34804b6.rlib --extern contract=$CARGO_TARGET_DIR/debug/build/contract/902e9af6ab29d680/out/libcontract-902e9af6ab29d680.rlib --extern llp_terminal=$WORK/libllp_terminal.rlib",
+        "exit": 0,
+        "counts": []
+      },
+      {
+        "command": "rustc --edition=2021 -O ./oracle/ref.rs -L dependency=$WORK/deps -o through_k -L . --extern llp_terminal=$WORK/libllp_terminal.rlib --extern exact_terminal=$CARGO_TARGET_DIR/debug/build/exact-terminal/a47ebeedf34804b6/out/libexact_terminal-a47ebeedf34804b6.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/498f8963d9e05e2d/out/libexact_plan-498f8963d9e05e2d.rlib",
+        "exit": 0,
+        "counts": []
+      },
+      {
+        "command": "./through_k",
+        "exit": 0,
+        "counts": []
+      }
+    ]
   },
   "lean": {
-    "approved": 50,
-    "residual": 35,
-    "functions": 5
+    "approved": 367,
+    "residual": 177,
+    "functions": 30
   },
-  "vectors": 16,
-  "mutations": 1
+  "with_markdown": {
+    "approved": 1807,
+    "residual": 4327
+  },
+  "vectors": 71,
+  "parity_tests": 71,
+  "mutations": 13,
+  "adapter_vectors": 71
 }

@@ -1,0 +1,24 @@
+// Compare initial world and every subsequent tick, including the
+// allocator generation and the layout's encoded argument bytes.
+fn gc_twin_replay(edit rows: Slice[u32], input: Slice[u8]) -> u32:
+	if input.len<32: return 1
+	let n=input.read_u32_le(0)
+	let ticks=input.read_u32_le(12)
+	if n>1600 or ticks>600: return 2
+	if rows.len<n*9+240 or input.len!=32+ticks*8: return 3
+	let layout=GcTwinLayout(n:, holes: input.read_u32_le(4)==1, empty: input.read_u32_le(8)==1)
+	var a=gc_twin_setup(edit rows:, layout:)
+	if input.read_u32_le(16)!=60 or a.len-a.free!=input.read_u32_le(20): return 4
+	let initial=gc_twin_hash(rows:, layout:, high: a.len, tick: 0)
+	if initial!=input.read_u64_le(24): return 5
+	for i in 0..<ticks:
+		let high=gc_twin_tick(edit rows:, edit a:, tick: i, n:)
+		let hash=gc_twin_hash(rows:, layout:, high:, tick: i+1)
+		if hash!=input.read_u64_le(32+i*8): return 6+i
+	return 0
+
+@export_abi
+pub fn gc_twin_trace(input: Slice[u8]) -> u32:
+	var storage: FixedArray[u32, 14640]=fixed_new()
+	let rows=storage.as_mut_slice()
+	return gc_twin_replay(edit rows:, input:)

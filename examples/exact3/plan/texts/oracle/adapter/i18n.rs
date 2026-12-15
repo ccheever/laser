@@ -9,13 +9,14 @@ fn category(n: u8) -> PluralCategory {
     [Zero, One, Two, Few, Many, Other][n as usize]
 }
 impl PluralCategory {
-    /// Static names exported by K during the adapter build.
-    pub fn as_str(self) -> &'static str {
-        let word = call(12, &[self as u8]);
-        CATEGORY_NAMES
-            .into_iter()
-            .find(|name| name.as_bytes() == word)
-            .unwrap()
+    /// K returns a span into the static category vocabulary.
+    pub const fn as_str(self) -> &'static str {
+        let span = crate::strings::wasm::CATEGORY_SPAN.run([self as u64]);
+        CATEGORY_WORDS
+            .split_at(span as u32 as usize)
+            .0
+            .split_at((span >> 32) as usize)
+            .1
     }
     /// Parse a category.
     pub fn parse(s: &str) -> Option<Self> {

@@ -1,0 +1,160 @@
+// Commands cross the reducer and door boundary as scalars. Only a granted
+// call enters the reducer. A reply removes authority before delivery and
+// publishes the result only after the door succeeds.
+@export_abi
+pub fn db_admit(admission: u32) -> bool:
+  return admission==1 or admission==2
+
+@export_abi
+pub fn db_pre(input: u32) -> u32:
+  if input==9: return 1
+  if input==8: return 2
+  if input==10: return 3
+  return 0
+
+@export_abi
+pub fn db_deadline(now: u64) -> u64:
+  return now+50
+
+@export_abi
+pub fn db_gap(previous, dropped: u64) -> u64:
+  return previous+dropped
+
+@export_abi
+pub fn db_pending(count, callbacks: u64) -> u64:
+  if count>callbacks: return 18446744073709551615-count
+  return 18446744073709551615
+
+// Session, replies, callbacks, wakes, emitted, ended, gaps, durable,
+// intents, settlements, clock. Durable data and clock survive restart.
+@export_abi
+pub fn db_reset_mask() -> u32:
+  return 127
+
+@export_abi
+pub fn db_hash(payload: Slice[u8], edit work: Slice[u8], edit dst: Slice[u8]) -> i64:
+  facets fuel
+  if base_validate(payload)!=as_u64(payload.len): return -2
+  var n=db_append(edit dst: work, p: 0, value: b"exact-door-snapshot-v1\x00")
+  n=db_append(edit dst: work, p: n, value: payload)
+  if n==DB_FULL or dst.len<32: return -1
+  let wrote=base_sha256(s: work.take(n), edit dst:)
+  return as_i64(wrote)
+
+// phase 0 record, 1 repeat, 2 resume from the fork. The cursor points
+// at the next input. The driver supplies the reducer and opaque values.
+@export_abi
+pub fn db_purity(phase, cursor, length, fork: u32, equal: bool) -> u32:
+  if not equal:
+    if phase==1: return 6
+    if phase==2: return 7
+  if cursor==length:
+    if phase==0: return 3
+    if phase==1 and fork<length: return 4
+    return 5
+  if phase==0 and cursor==fork: return 2
+  if phase==0: return 1
+  return 0
+
+@export_abi
+pub fn db_trace(tag: u32) -> u32:
+  if tag>13: return 0
+  return tag
+
+@export_abi
+pub fn db_equal(a, b: Slice[u8]) -> bool:
+  facets fuel
+  return base_compare(a:, b:)==0
+
+@export_abi
+pub fn db_line(pkg, version: Slice[u8], binding: u32, edit dst: Slice[u8]) -> i64:
+  facets fuel
+  if base_validate(pkg)!=as_u64(pkg.len) or base_validate(version)!=as_u64(version.len): return -2
+  if binding==0:
+    var n=db_append(edit dst:, p: 0, value: b"coverage: incomplete (reached unmodeled package `")
+    n=db_append(edit dst:, p: n, value: pkg)
+    return db_size(db_append(edit dst:, p: n, value: b"` without E12 L0/L1 double)"))
+  var p=db_append(edit dst:, p: 0, value: b"verified assuming protocol ")
+  p=db_append(edit dst:, p:, value: pkg)
+  p=db_append(edit dst:, p:, value: b"@")
+  p=db_append(edit dst:, p:, value: version)
+  if binding==1: return db_size(db_append(edit dst:, p:, value: b" (double)"))
+  if binding==2: return db_size(db_append(edit dst:, p:, value: b" (fixture)"))
+  return db_size(db_append(edit dst:, p:, value: b" (real)"))
+
+@export_abi
+pub fn db_coverage(reached, modeled: Slice[u8], edit dst: Slice[u8]) -> i64:
+  facets fuel
+  if not db_valid(reached) or not db_valid(modeled): return -2
+  if dst.len==0: return -1
+  dst[0]=1
+  var p: u32=1
+  var a: u32=0
+  while a<reached.len:
+    if p>=dst.len: return -1
+    dst[p]=0
+    var b: u32=0
+    while b<modeled.len:
+      if db_is(s: modeled, at: b, word: reached.tail(a+4).take(reached.read_u32_le(a))):
+        dst[p]=1
+        break
+      b=db_skip(s: modeled, at: b, count: 1)
+    if dst[p]==0: dst[0]=0
+    p=p+1
+    a=db_skip(s: reached, at: a, count: 1)
+  return as_i64(p)
+
+// One action per successful completion. Phase 2 of a callback is
+// reachable only after authority was issued and delivery succeeded.
+@export_abi
+pub fn db_next(tag, phase: u32, available: bool) -> u32:
+  if tag==1 and phase<3: return phase+1
+  if tag==5:
+    if phase==0: return 7
+    if available and phase<3: return 7+phase
+  if phase!=0: return 0
+  if tag==2: return 4
+  if tag==3: return 5
+  if tag==4: return 6
+  if tag==6: return 10
+  if tag==7: return 11
+  if tag==8:
+    if available: return 12
+    return 13
+  return 0
+
+fn db_keep(tag: u32, name: Slice[u8]) -> bool:
+  facets fuel
+  if tag<=3:
+    if db_eq(a: name, b: b"package_id") or db_eq(a: name, b: b"operation"): return true
+    return tag==1 and db_eq(a: name, b: b"inherited_lease")
+  if tag==5 or tag==6: return db_eq(a: name, b: b"callback_name")
+  if tag==7: return db_eq(a: name, b: b"package_id") or db_eq(a: name, b: b"name")
+  if tag>=8 and tag<=10: return db_eq(a: name, b: b"command_name")
+  if tag==11: return db_eq(a: name, b: b"recovery")
+  if tag==12: return db_eq(a: name, b: b"ok")
+  return false
+
+@export_abi
+pub fn db_normalize(tag: u32, s: Slice[u8], edit dst: Slice[u8]) -> i64:
+  facets fuel
+  if db_trace(tag)==0: return 0
+  if not db_valid(s) or s.len<4: return -2
+  if tag==4 or tag==13:
+    return db_size(db_quoted(s:, at: 0, edit dst:, p: 0))
+  var p=db_append(edit dst:, p: 0, value: b"{")
+  p=db_quoted(s:, at: 0, edit dst:, p:)
+  p=db_append(edit dst:, p:, value: b":{")
+  var first=true
+  var at=db_skip(s:, at: 0, count: 1)
+  while at<s.len:
+    let value=db_skip(s:, at:, count: 1)
+    if value==s.len: return -2
+    if db_keep(tag:, name: s.tail(at+4).take(s.read_u32_le(at))):
+      if not first: p=db_append(edit dst:, p:, value: b",")
+      first=false
+      p=db_quoted(s:, at:, edit dst:, p:)
+      p=db_append(edit dst:, p:, value: b":")
+      p=db_copy(edit dst:, p:, s:, at: value)
+    at=db_skip(s:, at: value, count: 1)
+  return db_size(db_append(edit dst:, p:, value: b"}}"))

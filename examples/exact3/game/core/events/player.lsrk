@@ -1,0 +1,131 @@
+record GcPlayerInput:
+	player: GcPlayer
+	tick: GcTick
+
+fn gc_input_player(player: u8, tick: u64) -> GcPlayerInput:
+	return GcPlayerInput(player: GcPlayer(value: player), tick: GcTick(value: tick))
+
+fn gc_events_same(src: Slice[u8], p: u32, name: Slice[u8]) -> bool:
+	return src.read_u32_le(p)==name.len and gd_match(src:, pat: name, at: p+4)
+
+// Edges are a count followed by (player, name). A recorded consumption
+// hides a buffered press immediately, even before finish_tick compacts it.
+fn gc_events_edge(edges: Slice[u8], player: u8, name: Slice[u8]) -> bool:
+	var r=gc_events_start()
+	let n=gc_events_count(src: edges, edit r:)
+	for i in 0..<n:
+		let at=r.pos
+		if not gc_events_take(src: edges, edit r:, n: 1): return false
+		if not gc_events_blob(src: edges, edit r:, text: true): return false
+		if edges[at]==player and gc_events_same(src: edges, p: at+1, name:): return true
+	return false
+
+@export_abi
+pub fn gc_player_input_pressed(edges: Slice[u8], player: u8, name: Slice[u8]) -> bool:
+	return gc_events_edge(edges:, player:, name:)
+
+@export_abi
+pub fn gc_player_input_released(edges: Slice[u8], player: u8, name: Slice[u8]) -> bool:
+	return gc_events_edge(edges:, player:, name:)
+
+@export_abi
+pub fn gc_player_input_consume(edges: Slice[u8], player: u8, name: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if not gd_utf8(name): return GC_EVENTS_BAD
+	if gc_events_edge(edges:, player:, name:): return gd_copy(edit dst:, at: 0, src: edges)
+	if edges.len<4 or edges.len>dst.len or dst.len-edges.len<5 or name.len>dst.len-edges.len-5: return GC_EVENTS_BAD
+	let count=edges.read_u32_le(0)
+	if count>edges.len-4: return GC_EVENTS_BAD
+	let end=gd_copy(edit dst:, at: 0, src: edges)
+	let _=gc_events_word(edit dst:, at: 0, value: count+1)
+	dst[end]=player
+	let first=gc_events_word(edit dst:, at: end+1, value: name.len)
+	return gd_copy(edit dst:, at: first, src: name)
+
+// 0 miss, 1 hit, 2 invalid window, 3 malformed storage.
+@export_abi
+pub fn gc_player_input_pressed_within(presses, consumed: Slice[u8], player: u8, name: Slice[u8], now: u64, ticks: u32) -> u32:
+	if ticks>GC_PLAYER_INPUT_MAX_WINDOW: return 2
+	if gc_events_edge(edges: consumed, player:, name:): return 0
+	var r=gc_events_start()
+	let n=gc_events_count(src: presses, edit r:)
+	for i in 0..<n:
+		let p=r.pos
+		if not gc_events_take(src: presses, edit r:, n: 1): return 3
+		if not gc_events_blob(src: presses, edit r:, text: true): return 3
+		if not gc_events_take(src: presses, edit r:, n: 8): return 3
+		let at=presses.read_u64_le(r.pos-8)
+		if presses[p]==player and at<=now and now-at<=as_u64(ticks) and gc_events_same(src: presses, p: p+1, name:): return 1
+	if r.error!=0 or r.pos!=presses.len: return 3
+	return 0
+
+@export_abi
+pub fn gc_input_finish_tick(presses, consumed: Slice[u8], edit dst: Slice[u8]) -> u32:
+	var r=gc_events_start()
+	let n=gc_events_count(src: presses, edit r:)
+	var kept: u32=0
+	var pos: u32=4
+	if dst.len<4: return GC_EVENTS_BAD
+	for i in 0..<n:
+		let p=r.pos
+		if not gc_events_take(src: presses, edit r:, n: 1): return GC_EVENTS_BAD
+		if not gc_events_blob(src: presses, edit r:, text: true): return GC_EVENTS_BAD
+		let text=presses.tail(p+5)
+		let name=text.take(r.pos-p-5)
+		if not gc_events_take(src: presses, edit r:, n: 8): return GC_EVENTS_BAD
+		if gc_events_edge(edges: consumed, player: presses[p], name:): continue
+		kept+=1
+		pos=gc_events_copy(edit dst:, at: pos, src: presses, first: p, n: r.pos-p)
+	if r.pos!=presses.len or r.error!=0: return GC_EVENTS_BAD
+	let _=gc_events_word(edit dst:, at: 0, value: kept)
+	return pos
+
+fn gc_events_state(src: Slice[u8], player: u8, name: Slice[u8], axis: bool) -> u32:
+	var r=gc_events_start()
+	let n=gc_events_count(src:, edit r:)
+	for i in 0..<n:
+		let at=r.pos
+		if not gc_events_take(src:, edit r:, n: 1): return GC_EVENTS_BAD
+		for k in 0..<2:
+			let m=gc_events_count(src:, edit r:)
+			for j in 0..<m:
+				let p=r.pos
+				if not gc_events_blob(src:, edit r:, text: true): return GC_EVENTS_BAD
+				let end=r.pos
+				if k==1 and not gc_events_take(src:, edit r:, n: 8): return GC_EVENTS_BAD
+				if (k==1)==axis and src[at]==player and gc_events_same(src:, p:, name:): return end
+	return GC_EVENTS_BAD
+
+@export_abi
+pub fn gc_player_input_held(src: Slice[u8], player: u8, name: Slice[u8]) -> bool:
+	return gc_events_state(src:, player:, name:, axis: false)!=GC_EVENTS_BAD
+
+@export_abi
+pub fn gc_player_input_axis(src: Slice[u8], player: u8, name: Slice[u8]) -> u64:
+	let at=gc_events_state(src:, player:, name:, axis: true)
+	if at==GC_EVENTS_BAD: return 0
+	return src.read_u64_le(at)
+
+@export_abi
+pub fn gc_sim_input_waits(queued, moves: u32) -> bool:
+	return queued!=0 or moves!=0
+
+@export_abi
+pub fn gc_player_input_pointers(player, owner: u8) -> bool:
+	return owner==player
+
+@export_abi
+pub fn gc_player_input_contacts(player, owner: u8, slots: bool) -> bool:
+	return slots and owner==player
+
+@export_abi
+pub fn gc_input_messages(count, i: u32) -> bool:
+	return i<count
+
+// Type-specific consumers use the exact-length payload after extraction.
+@export_abi
+pub fn gc_inbound_value(src: Slice[u8], edit dst: Slice[u8]) -> u32:
+	var r=gc_events_start()
+	if not gc_events_blob(src:, edit r:, text: true): return GC_EVENTS_BAD
+	let p=r.pos
+	if not gc_events_blob(src:, edit r:, text: false) or r.pos!=src.len: return GC_EVENTS_BAD
+	return gc_events_copy(edit dst:, at: 0, src:, first: p+4, n: r.pos-p-4)

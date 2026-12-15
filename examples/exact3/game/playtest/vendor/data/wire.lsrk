@@ -84,3 +84,28 @@ fn gd_error_text(r: GDReader, what: Slice[u8], edit dst: Slice[u8]) -> u32:
 	if r.code==4: return gd_copy(edit dst:, at:, src: b"; mark the field `#[data(default)]` or register a migration")
 	if r.code==5: return gd_copy(edit dst:, at:, src: b", which it does not declare")
 	return GD_NONE
+
+@export_abi
+pub fn gd_wire_add(edit rows: Slice[u64], used: u32, ty: u64, fields: Slice[u64]) -> GDReader:
+	var r=gd_reader()
+	r.written=used
+	if used>rows.len or fields.len%2!=0:
+		r.code=8
+		return r
+	let ok=gd_wire_record(edit r:, edit rows:, ty:, fields:)
+	return r
+
+@export_abi
+pub fn gd_wire_lookup(rows: Slice[u64], ty: u64) -> u32:
+	let offset=gd_saved(rows:, end: rows.len, ty:)
+	if offset==GD_NONE: return GD_NONE
+	var p: u32=0
+	let n=rows.len/2
+	for i in 0..<n:
+		if p==offset: return i
+		p+=2+2*as_u32(rows[p+1])
+	return GD_NONE
+
+@export_abi
+pub fn gd_describe(error: GDReader, what: Slice[u8], edit dst: Slice[u8]) -> u32:
+	return gd_error_text(r: error, what:, edit dst:)

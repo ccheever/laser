@@ -1,0 +1,104 @@
+// Reply 0 is success. Accept returns the opaque pattern id (zero for
+// none). Cut returns remaining points, then length/closed headers and
+// packed coordinates. A third flag denotes a dot.
+fn cp_accept(edit h: Slice[u64],n: u32,reply: Slice[u64]) -> u32:
+	if h[3]==0 and n!=0: return 40
+	var pattern: u64=0
+	if h[3]!=0:
+		if reply.len==0: return cp_ACCEPT
+		if reply[0]!=0: return 19
+		pattern=reply[1]
+	h[54]=pattern
+	var total: u64=0
+	let saved=as_u32(h[67])
+	if saved!=0: total=h[saved+23]
+	if pattern!=0: total=total+as_u64(n)
+	h[55]=total
+	return 0
+
+@export_abi
+pub fn cp_again(left,points: u64) -> u64:
+	if points>left: return 18446744073709551615
+	return left-points
+
+fn cp_cut(edit h: Slice[u64],verbs: Arena[gp_Verb],matrix: canvas_Matrix,shift: canvas_Point,rectangle: bool) -> u32:
+	facets no_gc, fuel
+	let p=cp_alloc(edit h:,n: 14+4*verbs.len,refs: 0)
+	if p==0: return cp_GROW
+	h[25]=as_u64(p)
+	h[p]=h[54]
+	h[p+1]=h[11]
+	h[p+2]=f64_to_bits(shift.x)
+	h[p+3]=f64_to_bits(shift.y)
+	if rectangle: h[p+4]=1
+	if h[49]!=0: h[p+5]=1
+	h[p+6]=h[56]
+	let _=cp_set_matrix(edit h:,i: p+7,m: matrix)
+	h[p+13]=as_u64(verbs.len)
+	for i in 0..<verbs.len:
+		let v=verbs.at(i)
+		let j=p+14+4*i
+		h[j]=as_u64(v.tag)
+		h[j+1]=cp_pair(v.a)
+		h[j+2]=cp_pair(v.b)
+		h[j+3]=cp_pair(v.c)
+	return cp_CUT
+
+fn cp_dashed(reply: Slice[u64],edit left: u64,edit raw: Arena[gp_P],edit runs: Arena[gp_Contour],edit dots: Arena[gp_P]) -> u32:
+	facets no_gc, fuel
+	if reply[0]==1: return 43
+	if reply[0]!=0: return 58
+	left=reply[1]
+	var at=2
+	while at<reply.len:
+		let count=as_u32(reply[at])
+		let flag=reply[at+1]
+		at+=2
+		let start=raw.len
+		for j in 0..<count:
+			let p=cp_point(reply[at+j])
+			if flag==2:
+				if not dots.push(p): return 90
+			else if not raw.push(p): return 90
+		if flag!=2 and not runs.push(gp_Contour(start:,end: raw.len,closed: flag!=0)): return 90
+		at+=count
+	return 0
+
+fn cp_outlines(edit h: Slice[u64],verbs: Arena[gp_Verb],matrix,shadow: canvas_Matrix,shift: canvas_Point,rectangle,shade: bool,held: u32,reserve: u64,reply: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var raw: Arena[gp_P]=arena_new(0)
+	var runs: Arena[gp_Contour]=arena_new(0)
+	var dots: Arena[gp_P]=arena_new(0)
+	let t=cp_transform(matrix)
+	let limit=h[11]-reserve
+	var left=h[11]
+	var err=59
+	if h[54]==0:
+		if not cp_undashed(verbs:,t:,edit left:,edit raw:,edit runs:,edit dots:): return 57
+	else:
+		if reply.len==0: return cp_cut(edit h:,verbs:,matrix:,shift:,rectangle:)
+		let status=cp_dashed(reply:,edit left:,edit raw:,edit runs:,edit dots:)
+		if status!=0: return status
+		err=58
+	if left>limit: left=limit
+	let other=cp_transform(shadow)
+	if shade and not cp_valid(other): return 26
+	if held==0 and shade:
+		var n=as_u64(dots.len)
+		for j in 0..<runs.len:
+			let c=runs.at(j)
+			n=n+as_u64(c.end-c.start)
+		left=cp_again(left:,points: n)
+		if left==18446744073709551615: return err
+	h[11]=left
+	h[86]=as_u64(held)
+	h[87]=0
+	if held==0:
+		let result=cp_expand(edit h:,raw:,runs:,dots:,t:,err:)
+		if result!=0: return result
+		h[86]=h[85]
+	if shade:
+		let result=cp_expand(edit h:,raw:,runs:,dots:,t: other,err:)
+		if result!=0: return result
+		h[87]=h[85]
+	return 0

@@ -1,0 +1,11 @@
+[package]
+name = "scalar-oracle"
+version = "0.1.0"
+edition = "2021"
+publish = false
+[workspace]
+[[bin]]
+name = "scalar-oracle"
+path = "main.rs"
+[dependencies]
+libm = "=0.2.16"

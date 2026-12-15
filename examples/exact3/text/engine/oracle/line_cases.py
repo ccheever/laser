@@ -20,6 +20,9 @@ def cases(source, counts, literal, corpus=False):
 
 def mutations():
     return [
+        ("token_short", "cursor.count-first>=dst.len/2", "cursor.count-first>=dst.len"),
+        ("token_invalid", "cursor.byte==0 and base_validate(text)!=", "cursor.byte==0 and base_validate(text)=="),
+        ("line_short", "if window.done==0: return -2", "if window.done==0: return 0"),
         ("token_merge", "last.zwj_end=token.zwj_end", "last.zwj_end=0"),
         ("token_gather", "var parts: u32=1", "var parts: u32=0"),
         ("token_request", "cursor.phase==1 and tt_line_break_class(cp)==TT_LB_CJ",

@@ -22,14 +22,14 @@ fn ca_same(x: Slice[u8], a,b: u32) -> bool:
 	if a==0 or b==0 or ca_len(x:, i: a)!=ca_len(x:, i: b): return false
 	let bound=ca_len(x:, i: a)
 	for j in 0..<bound:
-		if x[a+21+j]!=x[b+21+j]: return false
+		if x[a+25+j]!=x[b+25+j]: return false
 	return true
 
 fn ca_is(x: Slice[u8], a: u32, s: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	if a==0 or ca_len(x:, i: a)!=s.len: return false
 	for j in 0..<s.len:
-		if x[a+21+j]!=s[j]: return false
+		if x[a+25+j]!=s[j]: return false
 	return true
 
 fn ca_find(x: Slice[u8], root,tag,key: u32) -> u32:
@@ -69,7 +69,7 @@ fn ca_bound(x: Slice[u8], i,stop,mode: u32) -> u32:
 fn ca_name(edit d: Slice[u8], p: u32, x: Slice[u8], i: u32) -> u32:
 	facets no_gc, fuel
 	if i==0: return p
-	let rest=x.tail(i+21)
+	let rest=x.tail(i+25)
 	let name=rest.take(ca_len(x:, i:))
 	return ca_text(edit d:, p:, s: name)
 
@@ -78,7 +78,7 @@ fn ca_shown(edit d: Slice[u8], pos: u32, x: Slice[u8], i: u32) -> u32:
 	var p=pos
 	let bound=ca_len(x:, i:)
 	for j in 0..<bound:
-		let v=x[i+21+j]
+		let v=x[i+25+j]
 		if v==35: break
 		p=ca_byte(edit d:, p:, v:)
 	return p

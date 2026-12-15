@@ -1,0 +1,29 @@
+// This fixture's pixel terms are integers. The remainder is still replayed
+// exactly as it crossed the layout service boundary.
+fn lc_gaps(data: Slice[u8],start: u32) -> u32:
+	facets no_gc, fuel
+	let n=data.len/24
+	for i in 0..<n:
+		let offset=i*24
+		let width=as_i32(64+(((i+start)/41)%345)*37)
+		let count=as_i64((i+start)%41)
+		let low=as_u64(data.read_u32_le(offset))
+		let part=f64_from_bits(as_u64(data.read_u32_le(offset+4))|(as_u64(data.read_u32_le(offset+8))<<32))
+		// Check the joined decimal service at both endpoints of each sweep.
+		if count==40 or count==0:
+			let k=(i+start)/(345*41)
+			var p=la_percentage_parts(coefficient: 35,exponent: -3)
+			if k==1: p=la_percentage_parts(coefficient: 9,exponent: -2)
+			if k==2: p=la_percentage_parts(coefficient: 1,exponent: -3)
+			if k==3: p=la_percentage_parts(coefficient: 33333,exponent: -5)
+			if k==4: p=la_percentage_parts(coefficient: 125,exponent: -3)
+			if k==5: p=la_percentage_parts(coefficient: 9999,exponent: -4)
+			if k==6: p=la_percentage_parts(coefficient: 7,exponent: -4)
+			if k==7: p=la_percentage_parts(coefficient: 15,exponent: -1)
+			if as_u32(lc_authored_gap(p:,px: 0.0,fraction: 0.0,inner_width: width,count:))!=data.read_u32_le(offset+12): return i+1
+		for spelling in 0..<3:
+			var px: f64=0.0
+			if spelling==2: px=2.0
+			let amount=lc_gap_sum(px:,fraction: 0.0,inner_width: width,count:,high: 0,low:,part:)
+			if as_u32(amount)!=data.read_u32_le(offset+12+spelling*4): return i+1
+	return 0

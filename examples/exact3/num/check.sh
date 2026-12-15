@@ -37,6 +37,7 @@ fi
 rm -f evidence.json
 bash oracle/stock.sh 2>&1 | tee "$d/reference.log"
 bash oracle/harvest.sh | tee "$d/harvest.log"
+cmp "$d/extra.lsrk" oracle/vectors.lsrk
 bash oracle/join.sh
 cat "$d/direct.lsrk" "$d/extra.lsrk" > "$d/literals.lsrk"
 "$LASER" test "$d/literals.lsrk" --target=native64 --json | tee "$d/literals.json"

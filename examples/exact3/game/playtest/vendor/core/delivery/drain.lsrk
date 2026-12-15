@@ -1,0 +1,98 @@
+record GcDelivery:
+	lifetime: GcLifetime
+	through: u64
+
+fn gc_delivery_new(lifetime: GcLifetime) -> GcDelivery:
+	return GcDelivery(lifetime:, through: 0)
+
+@export_abi
+pub fn gc_delivery_start_tick(stamp: u64) -> u64:
+	let cursor=gc_delivery_new(GcLifetime(stamp:))
+	return cursor.through
+
+record GcDeliveryCut:
+	messages: u32
+	cues: u32
+	message_bytes: u32
+	cue_bytes: u32
+
+// Count the prefixes independently. In particular, a message-only
+// handoff must not force a cold probe table on the next cue.
+fn gc_delivery_prefix(stream: Slice[u8], rows: Slice[u32], count, end: u32, confirmed: u64, all: bool) -> GcSpan:
+	facets fuel
+	if not all:
+		for i in 0..<count:
+			let at=rows[i]
+			if stream.read_u64_le(at)>=confirmed: return GcSpan(first: i, count: at)
+	return GcSpan(first: count, count: end)
+
+@export_abi
+pub fn gc_outbox_confirmed(state: GcOutbox, messages, cues: Slice[u8], mr, cr: Slice[u32], confirmed: u64, all: bool) -> GcDeliveryCut:
+	facets fuel
+	let m=gc_delivery_prefix(stream: messages, rows: mr, count: state.messages, end: state.message_end, confirmed:, all:)
+	let c=gc_delivery_prefix(stream: cues, rows: cr, count: state.cues, end: state.cue_end, confirmed:, all:)
+	return GcDeliveryCut(messages: m.first, cues: c.first, message_bytes: m.count, cue_bytes: c.count)
+
+fn gc_delivery_compact(edit stream: Slice[u8], edit rows: Slice[u32], count, end, removed, bytes: u32) -> bool:
+	facets fuel
+	if removed==0: return true
+	for i in bytes..<end:
+		stream[i-bytes]=stream[i]
+	for i in removed..<count:
+		rows[i-removed]=rows[i]-bytes
+	return true
+
+fn gc_delivery_release(state: GcOutbox, edit messages: Slice[u8], edit cues: Slice[u8], edit mr: Slice[u32], edit cr: Slice[u32], cut: GcDeliveryCut) -> GcOutbox:
+	facets fuel
+	var s=gc_delivery_start(state)
+	let _=gc_delivery_compact(edit stream: messages, edit rows: mr, count: s.messages, end: s.message_end, removed: cut.messages, bytes: cut.message_bytes)
+	let _=gc_delivery_compact(edit stream: cues, edit rows: cr, count: s.cues, end: s.cue_end, removed: cut.cues, bytes: cut.cue_bytes)
+	s.messages-=cut.messages
+	s.cues-=cut.cues
+	s.message_end-=cut.message_bytes
+	s.cue_end-=cut.cue_bytes
+	if cut.cues!=0: return gc_outbox_snapshot(s)
+	return s
+
+@export_abi
+pub fn gc_outbox_discard(state: GcOutbox, edit messages: Slice[u8], edit cues: Slice[u8], edit mr: Slice[u32], edit cr: Slice[u32], confirmed: u64) -> GcOutbox:
+	facets fuel
+	let cut=gc_outbox_confirmed(state:, messages: messages.tail(0), cues: cues.tail(0), mr: mr.tail(0), cr: cr.tail(0), confirmed:, all: false)
+	return gc_delivery_release(state:, edit messages:, edit cues:, edit mr:, edit cr:, cut:)
+
+// Publish canonical lists. A snapshot also includes tick u64::MAX.
+@export_abi
+pub fn gc_outbox_take(state: GcOutbox, edit messages: Slice[u8], edit cues: Slice[u8], edit mr: Slice[u32], edit cr: Slice[u32], confirmed: u64, edit mout: Slice[u8], edit cout: Slice[u8]) -> GcOutbox:
+	facets fuel
+	let cut=gc_outbox_confirmed(state:, messages: messages.tail(0), cues: cues.tail(0), mr: mr.tail(0), cr: cr.tail(0), confirmed:, all: false)
+	if mout.len<cut.message_bytes+4 or cout.len<cut.cue_bytes+4:
+		var s=gc_delivery_start(state)
+		s.status=GC_DELIVERY_FULL
+		s.bytes=cut.message_bytes+4
+		s.rows=cut.cue_bytes+4
+		return s
+	let _=gd_put(edit dst: mout, at: 0, kind: 3, bits: as_u64(cut.messages))
+	let _=gd_copy(edit dst: mout, at: 4, src: messages.take(cut.message_bytes))
+	let _=gd_put(edit dst: cout, at: 0, kind: 3, bits: as_u64(cut.cues))
+	let _=gd_copy(edit dst: cout, at: 4, src: cues.take(cut.cue_bytes))
+	return gc_delivery_release(state:, edit messages:, edit cues:, edit mr:, edit cr:, cut:)
+
+@export_abi
+pub fn gc_delivery_list(stream: Slice[u8], count, end: u32, edit dst: Slice[u8]) -> bool:
+	if end>stream.len or dst.len<4 or end>dst.len-4: return false
+	let _=gd_put(edit dst:, at: 0, kind: 3, bits: as_u64(count))
+	let _=gd_copy(edit dst:, at: 4, src: stream.take(end))
+	return true
+
+fn gc_delivery_match(a, b: Slice[u8], end: u32) -> bool:
+	facets fuel
+	for i in 0..<end:
+		if a[i]!=b[i]: return false
+	return true
+
+@export_abi
+pub fn gc_outbox_equal(a, b: GcOutbox, am, ac, bm, bc: Slice[u8]) -> bool:
+	facets fuel
+	if a.digest!=b.digest or a.messages!=b.messages or a.cues!=b.cues: return false
+	if a.message_end!=b.message_end or a.cue_end!=b.cue_end: return false
+	return gc_delivery_match(a: am, b: bm, end: a.message_end) and gc_delivery_match(a: ac, b: bc, end: a.cue_end)

@@ -1,0 +1,299 @@
+// Tape starts with the roots. A reply is (kind,id,end,present,value)
+// followed for a node by five text offsets, status tag/lo/hi, edited,
+// key, back, role, id, controls, then count and ordered child IDs.
+// Nonempty text slots point to a length word, including for empty strings.
+fn kh_ask(p: Slice[u8], edit w: KhWalk, kind, id: u32) -> u32:
+	if w.need!=0: return 0
+	let a=w.pos
+	if a==p.len:
+		w.need=kind
+		w.id=id
+		return 0
+	if p.read_u32_le(a)!=kind or p.read_u32_le(a+4)!=id:
+		w.need=4
+		return 0
+	w.pos=p.read_u32_le(a+8)
+	if p.read_u32_le(a+12)==0: return 0
+	return a
+
+fn kh_key(p: Slice[u8], edit w: KhWalk, id: u32) -> u32:
+	let a=kh_ask(p:,edit w:,kind:1,id:)
+	if a==0: return 0
+	return p.read_u32_le(a+56)
+
+fn kh_match(p: Slice[u8], a, b: u32) -> bool:
+	facets no_gc, fuel
+	return a!=0 and b!=0 and kh_same_blob(p:,a:,q:p,b:)
+
+fn kh_role_is(p: Slice[u8], a: u32, text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if a==0: return false
+	let at=p.read_u32_le(a+64)
+	return at!=0 and kh_is(p:,a:at,text:)
+
+// Work columns 0 and 1 hold the outer DFS or the ancestor path. 2
+// holds off IDs. 3..6 hold the nested DFS, lists, panels and tab order.
+// 7 and 8 hold route IDs and exclusive stack ends. 9 holds panel IDs.
+fn kh_push_kids(p: Slice[u8], at: u32, edit w: KhWalk, edit q: Slice[u32], start, col, depth: u32) -> u32:
+	facets no_gc, fuel
+	let n=p.read_u32_le(at)
+	let width=w.width
+	if n>width-start:
+		w.need=5
+		return start
+	for i in 0..<n:
+		q[col*width+start+i]=p.read_u32_le(at+4*(n-i))
+		if col==0: q[width+start+i]=depth
+	return start+n
+
+fn kh_tab_panels(p: Slice[u8], at: u32, edit w: KhWalk, edit q: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let m=w.width
+	var top=kh_push_kids(p:,at:,edit w:,edit q:,start:0,col:3,depth:0)
+	var lists: u32=0
+	var panels: u32=0
+	while top>0 and w.need==0:
+		top-=1
+		let id=q[3*m+top]
+		let a=kh_ask(p:,edit w:,kind:1,id:)
+		if a==0: continue
+		if kh_role_is(p:,a:,text:b"tabpanel"):
+			if panels==m:
+				w.need=5
+				return 0
+			q[5*m+panels]=p.read_u32_le(a+68)
+			q[9*m+panels]=id
+			panels+=1
+		if kh_role_is(p:,a:,text:b"tablist"):
+			if lists==m:
+				w.need=5
+				return 0
+			q[4*m+lists]=a+76
+			lists+=1
+		if p.read_u32_le(a+56)==0: top=kh_push_kids(p:,at:a+76,edit w:,edit q:,start:top,col:3,depth:0)
+	let total=lists
+	for i in 0..<total:
+		let kids=q[4*m+i]
+		let n=p.read_u32_le(kids)
+		var used: u32=0
+		for j in 0..<n:
+			let tab=kh_ask(p:,edit w:,kind:1,id:p.read_u32_le(kids+4+j*4))
+			if w.need!=0: return 0
+			if not kh_role_is(p:,a:tab,text:b"tab"): continue
+			let name=p.read_u32_le(tab+72)
+			let limit=panels
+			for k in 0..<limit:
+				if kh_match(p:,a:name,b:q[5*m+k]):
+					if used==m:
+						w.need=5
+						return 0
+					q[6*m+used]=q[9*m+k]
+					used+=1
+					break
+		if used>0: return used
+	return 0
+
+fn kh_sheet(p: Slice[u8], edit w: KhWalk, id: u32) -> bool:
+	let a=kh_ask(p:,edit w:,kind:1,id:)
+	if a==0: return false
+	return kh_is(p:,a:a+80+4*p.read_u32_le(a+76),text:b"modal")
+
+fn kh_off(sheet: bool, p: Slice[u8], a: u32, edit w: KhWalk, edit q: Slice[u32], start: u32) -> u32:
+	facets no_gc, fuel
+	let key=p.read_u32_le(a+56)
+	if key==0 or p.read_u32_le(a+60)==0: return start
+	let m=w.width
+	let panels=kh_tab_panels(p:,at:a+76,edit w:,edit q:)
+	if w.need!=0: return start
+	var count=panels
+	if panels==0: count=1
+	let stacks=count
+	var routes: u32=0
+	for i in 0..<stacks:
+		var parent=a
+		if panels>0: parent=kh_ask(p:,edit w:,kind:1,id:q[6*m+i])
+		if parent!=0:
+			let n=p.read_u32_le(parent+76)
+			for k in 0..<n:
+				let id=p.read_u32_le(parent+80+k*4)
+				let name=kh_key(p:,edit w:,id:)
+				if w.need!=0: return start
+				if name!=0:
+					if routes==m:
+						w.need=5
+						return start
+					q[7*m+routes]=id
+					routes+=1
+		q[8*m+i]=routes
+	var lo: u32=0
+	for i in 0..<stacks:
+		let end=q[8*m+i]
+		var selected=false
+		var top=lo
+		for k in lo..<end:
+			let name=kh_key(p:,edit w:,id:q[7*m+k])
+			if w.need!=0: return start
+			if kh_match(p:,a:name,b:key):
+				selected=true
+				top=k
+				break
+		if selected and sheet:
+			if not kh_sheet(p:,edit w:,id:q[7*m+top]) or top==lo:
+				lo=end
+				continue
+			var page=top
+			while page>lo:
+				page-=1
+				if not kh_sheet(p:,edit w:,id:q[7*m+page]): break
+			let block=kh_ask(p:,edit w:,kind:3,id:q[7*m+page])
+			let pane=block!=0 and p.read_u32_le(block+16)!=0
+			let list=page>lo and pane and kh_ask(p:,edit w:,kind:3,id:q[7*m+lo])==0
+			let limit=top
+			for j in page..<limit:
+				q[2*m+j-page]=q[7*m+j]
+			if list:
+				q[2*m+top-page]=q[7*m+lo]
+				return top-page+1
+			return top-page
+		if selected:
+			var used=start
+			for j in 0..<panels:
+				if j==i: continue
+				if used==m:
+					w.need=5
+					return start
+				q[2*m+used]=q[6*m+j]
+				used+=1
+			for k in lo..<end:
+				let id=q[7*m+k]
+				let name=kh_key(p:,edit w:,id:)
+				if w.need!=0: return start
+				if kh_match(p:,a:name,b:key): continue
+				if used==m:
+					w.need=5
+					return start
+				q[2*m+used]=id
+				used+=1
+			return used
+		lo=end
+	return start
+
+fn kh_beside(p: Slice[u8], edit w: KhWalk, a, route: u32) -> bool:
+	facets no_gc, fuel
+	let key=p.read_u32_le(a+56)
+	let parent=kh_ask(p:,edit w:,kind:2,id:route)
+	if parent==0: return false
+	let row=kh_ask(p:,edit w:,kind:1,id:p.read_u32_le(parent+16))
+	if row==0: return false
+	let n=p.read_u32_le(row+76)
+	var first=true
+	for i in 0..<n:
+		let id=p.read_u32_le(row+80+i*4)
+		if kh_key(p:,edit w:,id:)==0: continue
+		if first:
+			if id!=route or kh_ask(p:,edit w:,kind:3,id:route)!=0: return false
+			first=false
+		else:
+			if kh_match(p:,a:kh_key(p:,edit w:,id:),b:key):
+				let block=kh_ask(p:,edit w:,kind:3,id:)
+				return block!=0 and p.read_u32_le(block+16)!=0
+	return false
+
+fn kh_inactive_of(covered: bool, p: Slice[u8], edit w: KhWalk, edit q: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	var id=p.read_u32_le(4)
+	var path: u32=0
+	let width=w.width
+	while w.need==0:
+		if path==width:
+			w.need=5
+			return false
+		q[path]=id
+		path+=1
+		let parent=kh_ask(p:,edit w:,kind:2,id:)
+		if parent==0: return false
+		id=p.read_u32_le(parent+16)
+		let a=kh_ask(p:,edit w:,kind:1,id:)
+		if a==0: continue
+		let n=kh_off(sheet:false,p:,a:,edit w:,edit q:,start:0)
+		var found=false
+		for i in 0..<n:
+			let route=q[2*width+i]
+			let len=path
+			for j in 0..<len:
+				if q[j]==route:
+					var shown=false
+					if covered:
+						let count=kh_off(sheet:true,p:,a:,edit w:,edit q:,start:0)
+						for k in 0..<count:
+							if q[2*width+k]==route: shown=true
+					if not shown and not kh_beside(p:,edit w:,a:,route:): return true
+					found=true
+					break
+			if found: break
+	return false
+
+// A head is a leaf even when it provides no field. Status conversion
+// can clear a previous winner, including its depth.
+fn kh_head_of(p: Slice[u8], edit w: KhWalk, edit q: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let width=w.width
+	var depths: FixedArray[u32,7]=fixed_new()
+	for i in 0..<7:
+		dst[i]=0
+	dst[5]=KH_NO
+	var top=kh_push_kids(p:,at:0,edit w:,edit q:,start:0,col:0,depth:0)
+	var hidden: u32=0
+	while top!=0 and w.need==0:
+		top-=1
+		let id=q[top]
+		let depth=q[width+top]
+		var skip=false
+		let limit=hidden
+		for j in 0..<limit:
+			if q[2*width+j]==id: skip=true
+		if skip: continue
+		let a=kh_ask(p:,edit w:,kind:1,id:)
+		if a==0: continue
+		if p.read_u32_le(a+16)==KH_NodeType_Head:
+			for i in 0..<5:
+				let value=p.read_u32_le(a+20+i*4)
+				if value!=0 and depth>=depths[i]:
+					dst[i]=value
+					depths[i]=depth
+			let edited=p.read_u32_le(a+52)
+			if edited!=0 and depth>=depths[6]:
+				dst[6]=edited-1
+				depths[6]=depth
+			if p.read_u32_le(a+40)!=0 and depth>=depths[5]:
+				let status=p.read_u64_le(a+44)
+				dst[5]=KH_NO
+				depths[5]=0
+				if status<=65535:
+					dst[5]=as_u32(status)
+					depths[5]=depth
+			continue
+		hidden=kh_off(sheet:false,p:,a:,edit w:,edit q:,start:hidden)
+		if w.need!=0: break
+		top=kh_push_kids(p:,at:a+76,edit w:,edit q:,start:top,col:0,depth:depth+1)
+	return 7
+
+@export_abi
+pub fn kh_walk(mode: u32, p: Slice[u8], edit q: Slice[u32], edit dst: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	if dst.len<7 or q.len<10: return 0x500000000
+	let m=q.len/10
+	var w=KhWalk(pos:4+p.read_u32_le(0)*4,need:0,id:0,width:m)
+	var n: u32=0
+	if mode==0: n=kh_head_of(p:,edit w:,edit q:,edit dst:)
+	if mode==1 or mode==3:
+		if kh_inactive_of(covered:mode==3,p:,edit w:,edit q:): n=1
+	if 2==mode:
+		n=kh_tab_panels(p:,at:0,edit w:,edit q:)
+		if n>dst.len: return 0x500000000
+		let count=n
+		for i in 0..<count:
+			dst[i]=q[m*6+i]
+	if w.need!=0: return (as_u64(w.need)<<32)|as_u64(w.id)
+	if w.pos!=p.len: return 0x400000000
+	return as_u64(n)

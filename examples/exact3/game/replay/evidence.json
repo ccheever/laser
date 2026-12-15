@@ -28,7 +28,7 @@
       "status": 0
     },
     {
-      "cmd": "rustc --edition=2021 -O -Coverflow-checks=yes -L dependency=$RELEASE/deps -L dependency=$RELEASE/build/exact-game-2d/01f535b251b5462c/out -L dependency=$RELEASE/build/exact-game-2d/1f979c1cd9cbdd82/out -L dependency=$RELEASE/build/exact-game-2d/264916e1213c319a/out -L dependency=$RELEASE/build/exact-game-asset/8b00ad39d09eab43/out -L dependency=$RELEASE/build/exact-game-asset/c4f3ce51e2f3a108/out -L dependency=$RELEASE/build/exact-game-asset/d704c80a906e2fa0/out -L dependency=$RELEASE/build/exact-game-camera/6cc81db02214370b/out -L dependency=$RELEASE/build/exact-game-camera/764f2291931a607d/out -L dependency=$RELEASE/build/exact-game-camera/f24ad8c97ef6a771/out -L dependency=$RELEASE/build/exact-game-core/18142065e8c74444/out -L dependency=$RELEASE/build/exact-game-core/2acdcf2f3253e2df/out -L dependency=$RELEASE/build/exact-game-core/be4168bff084edc2/out -L dependency=$RELEASE/build/exact-game-data/7c24ff114d77ca9e/out -L dependency=$RELEASE/build/exact-game-data/d693ecbb1daf357b/out -L dependency=$RELEASE/build/exact-game-data/f2db60bfece9a6d6/out -L dependency=$RELEASE/build/exact-game-derive/9a9a75d266ea9efd/out -L dependency=$RELEASE/build/exact-game-derive/e822903254c870fb/out -L dependency=$RELEASE/build/exact-game-derive/f5fe603a48ae4b5c/out -L dependency=$RELEASE/build/exact-game-drift/5cdf9f2ef12542d0/out -L dependency=$RELEASE/build/exact-game-drift/6b66a8b6f74e2459/out -L dependency=$RELEASE/build/exact-game-drift/bad2c23569109100/out -L dependency=$RELEASE/build/exact-game-durable/67e6490ec173db2e/out -L dependency=$RELEASE/build/exact-game-durable/8a1f295fed2103cf/out -L dependency=$RELEASE/build/exact-game-durable/af9250810a56b0ad/out -L dependency=$RELEASE/build/exact-game-fx/5b5fb70c40a01ad7/out -L dependency=$RELEASE/build/exact-game-fx/9b981dcf0de6c3d1/out -L dependency=$RELEASE/build/exact-game-fx/c86c271694f9e64c/out -L dependency=$RELEASE/build/exact-game-host/5a8d5c5969449e19/out -L dependency=$RELEASE/build/exact-game-host/9a261922551e725a/out -L dependency=$RELEASE/build/exact-game-host/dcaefa8e65efe287/out -L dependency=$RELEASE/build/exact-game-hosted/319aaae1a71576c1/out -L dependency=$RELEASE/build/exact-game-hosted/d775905f7d5cf796/out -L dependency=$RELEASE/build/exact-game-hosted/fb2c45cfc70bf0e8/out -L dependency=$RELEASE/build/exact-game-input/3f82b708a6089d27/out -L dependency=$RELEASE/build/exact-game-input/5ab1f131a94e2739/out -L dependency=$RELEASE/build/exact-game-input/d49b4d197f8c485b/out -L dependency=$RELEASE/build/exact-game-math/299de0bba875dafc/out -L dependency=$RELEASE/build/exact-game-math/41ba63cda7888ea0/out -L dependency=$RELEASE/build/exact-game-math/c0522c92a4e8d529/out -L dependency=$RELEASE/build/exact-game-mesh/3502ac6ea1d6b95f/out -L dependency=$RELEASE/build/exact-game-mesh/8757626cbe34b2fe/out -L dependency=$RELEASE/build/exact-game-mesh/a471daf7cf0d764b/out -L dependency=$RELEASE/build/exact-game-render-core/3737948fdda3541c/out -L dependency=$RELEASE/build/exact-game-render-core/73d5ee0b8a420a94/out -L dependency=$RELEASE/build/exact-game-render-core/74df43e6c4de76dc/out -L dependency=$RELEASE/build/exact-game-replay/21cab452a325ca7e/out -L dependency=$RELEASE/build/exact-game-replay/24dddb22572f0e23/out -L dependency=$RELEASE/build/exact-game-replay/2d99687032acc5ab/out -L dependency=$RELEASE/build/exact-game-replay/3d163d9a6d634606/out -L dependency=$RELEASE/build/exact-game-replay/5f7d9b16e74950a9/out -L dependency=$RELEASE/build/exact-game-replay/7d75f60f643b6729/out -L dependency=$RELEASE/build/exact-game-replay/87ff623c73c906d3/out -L dependency=$RELEASE/build/exact-game-replay/9128e293e9f8a104/out -L dependency=$RELEASE/build/exact-game-replay/92980f9aad5e0a0f/out -L dependency=$RELEASE/build/exact-game-replay/cbb629ebf99e0df1/out -L dependency=$RELEASE/build/exact-game-replay/debb0be9d78fa648/out -L dependency=$RELEASE/build/exact-game-replay/eb1f21047c776e0c/out -L dependency=$RELEASE/build/exact-game-replay/f6f0d04f46240e43/out -L dependency=$RELEASE/build/exact-game-scenario/0548520cf87cfe3f/out -L dependency=$RELEASE/build/exact-game-scenario/0873ed85e0389590/out -L dependency=$RELEASE/build/exact-game-scenario/10f8d3d54aa6f6a3/out -L dependency=$RELEASE/build/exact-game-scenario/135e6ad039ad0c8c/out -L dependency=$RELEASE/build/exact-game-scenario/1cb0d979d60f8f26/out -L dependency=$RELEASE/build/exact-game-scenario/26b13a4fdee9d5ba/out -L dependency=$RELEASE/build/exact-game-scenario/2832ab54b50b4f7c/out -L dependency=$RELEASE/build/exact-game-scenario/346d2ce90f075dfb/out -L dependency=$RELEASE/build/exact-game-scenario/3830e96e8071e6c3/out -L dependency=$RELEASE/build/exact-game-scenario/465b4b9d37155b39/out -L dependency=$RELEASE/build/exact-game-scenario/50e120deb0ac25d2/out -L dependency=$RELEASE/build/exact-game-scenario/51f47e61abaad573/out -L dependency=$RELEASE/build/exact-game-scenario/5795fa48735e6b72/out -L dependency=$RELEASE/build/exact-game-scenario/60e76a9c336620ca/out -L dependency=$RELEASE/build/exact-game-scenario/69f453f6a4ab0376/out -L dependency=$RELEASE/build/exact-game-scenario/6b6a19a608c41398/out -L dependency=$RELEASE/build/exact-game-scenario/77e1c9c0c2ebc992/out -L dependency=$RELEASE/build/exact-game-scenario/79cf04b2b113b0de/out -L dependency=$RELEASE/build/exact-game-scenario/7b40bbf8102b65a3/out -L dependency=$RELEASE/build/exact-game-scenario/83292a6150a02c43/out -L dependency=$RELEASE/build/exact-game-scenario/83ef581db56a90b4/out -L dependency=$RELEASE/build/exact-game-scenario/857e140b01d13eb5/out -L dependency=$RELEASE/build/exact-game-scenario/8695524a53c07f43/out -L dependency=$RELEASE/build/exact-game-scenario/89912b2808a684e5/out -L dependency=$RELEASE/build/exact-game-scenario/919462d3135b2a54/out -L dependency=$RELEASE/build/exact-game-scenario/96ed2e194916ddca/out -L dependency=$RELEASE/build/exact-game-scenario/a1e0fafcd308ba82/out -L dependency=$RELEASE/build/exact-game-scenario/a4850d8f72ed6459/out -L dependency=$RELEASE/build/exact-game-scenario/ad542ab130bd3c08/out -L dependency=$RELEASE/build/exact-game-scenario/b558260d65d6de73/out -L dependency=$RELEASE/build/exact-game-scenario/c38c9896037ad2f1/out -L dependency=$RELEASE/build/exact-game-scenario/d4e13a28f7fac567/out -L dependency=$RELEASE/build/exact-game-scenario/da158bc8aa392b60/out -L dependency=$RELEASE/build/exact-game-scenario/e4a0edc9efa0fe7a/out -L dependency=$RELEASE/build/exact-game-scenario/f4858c8eaf4af585/out -L dependency=$RELEASE/build/exact-game-scenario/faf15f332d229e6d/out -L dependency=$RELEASE/build/exact-game-scenario/fec78ab3012c3f0b/out -L dependency=$RELEASE/build/exact-game-session/5de551c59aa13e36/out -L dependency=$RELEASE/build/exact-game-session/e82be8122337e22c/out -L dependency=$RELEASE/build/exact-game-session/f4acbf4a85059802/out -L dependency=$RELEASE/build/exact-game-store/7bb1ca55dc853be3/out -L dependency=$RELEASE/build/exact-game-store/ad3322795770b432/out -L dependency=$RELEASE/build/exact-game-store/fd50fbf7a4826572/out -L dependency=$RELEASE/build/exact-gpu-device/2f870a9a21890ace/out -L dependency=$RELEASE/build/exact-gpu-device/5804b516af5cd32b/out -L dependency=$RELEASE/build/exact-gpu-device/d77dbce7a4e16283/out -L dependency=$RELEASE/build/exact-gpu-manifest/a3823add1049e9c3/out -L dependency=$RELEASE/build/exact-gpu-manifest/d0f0bd37b5e24aa7/out -L dependency=$RELEASE/build/exact-gpu-manifest/d1129f9d62fa695d/out -L dependency=$RELEASE/build/itoa/08d517b5459b2113/out -L dependency=$RELEASE/build/itoa/6fa8054c651aa2ee/out -L dependency=$RELEASE/build/itoa/c1d50b45045c67d2/out -L dependency=$RELEASE/build/libm/0078e2abedd38b67/out -L dependency=$RELEASE/build/libm/27ff4c90cbefcc76/out -L dependency=$RELEASE/build/libm/2f314d5797b1ac37/out -L dependency=$RELEASE/build/libm/5c58011a012f8028/out -L dependency=$RELEASE/build/libm/5e3ed27a5e8d8667/out -L dependency=$RELEASE/build/libm/be5a1f05895fdc6c/out -L dependency=$RELEASE/build/libm/cc70f11f20e4b740/out -L dependency=$RELEASE/build/libm/e5c4e44d07f644f0/out -L dependency=$RELEASE/build/libm/fe49fdf7c51404c2/out -L dependency=$RELEASE/build/memchr/11157722c75d09f0/out -L dependency=$RELEASE/build/memchr/9eb5caa95c979bf1/out -L dependency=$RELEASE/build/memchr/a71ff27457fad958/out -L dependency=$RELEASE/build/proc-macro2/0c190bfb0a9e574d/out -L dependency=$RELEASE/build/proc-macro2/4cd1256065c7b4b9/out -L dependency=$RELEASE/build/proc-macro2/525508d3083d2b95/out -L dependency=$RELEASE/build/proc-macro2/625a2052916b584d/out -L dependency=$RELEASE/build/proc-macro2/ab798f2cc748203c/out -L dependency=$RELEASE/build/proc-macro2/b49b02b560c11361/out -L dependency=$RELEASE/build/proc-macro2/cb25086ab9e495a3/out -L dependency=$RELEASE/build/proc-macro2/e54aa5f5bb9bebc7/out -L dependency=$RELEASE/build/proc-macro2/e63337ad68670af7/out -L dependency=$RELEASE/build/quote/00ba0ff52fcc8329/out -L dependency=$RELEASE/build/quote/0e060d0e6554e0be/out -L dependency=$RELEASE/build/quote/4146f756fc7637a3/out -L dependency=$RELEASE/build/quote/5538b254529f5a78/out -L dependency=$RELEASE/build/quote/589b08f875f96250/out -L dependency=$RELEASE/build/quote/62a63a6ba03e23d2/out -L dependency=$RELEASE/build/quote/6e3235ff9e319bef/out -L dependency=$RELEASE/build/quote/9a6ba6014b3b0b27/out -L dependency=$RELEASE/build/quote/a39a604338eef2b9/out -L dependency=$RELEASE/build/serde_core/2cb16656e7631ffd/out -L dependency=$RELEASE/build/serde_core/3e81f6728cd8ffae/out -L dependency=$RELEASE/build/serde_core/4bca64dc5d9bbce5/out -L dependency=$RELEASE/build/serde_core/6a812d04079ffe1b/out -L dependency=$RELEASE/build/serde_core/6dc1b30b1bb3ab83/out -L dependency=$RELEASE/build/serde_core/83b5905d6b30c959/out -L dependency=$RELEASE/build/serde_core/8da8aa43f712fe79/out -L dependency=$RELEASE/build/serde_core/950da10952f028b2/out -L dependency=$RELEASE/build/serde_core/fb018e568344a3d6/out -L dependency=$RELEASE/build/serde_json/038689cf07ca4df6/out -L dependency=$RELEASE/build/serde_json/16bd0fafd9d95e0f/out -L dependency=$RELEASE/build/serde_json/19b77888e79876bb/out -L dependency=$RELEASE/build/serde_json/82c6dd20194cd2b2/out -L dependency=$RELEASE/build/serde_json/8609f0944939bd2b/out -L dependency=$RELEASE/build/serde_json/9d0e076e374c636d/out -L dependency=$RELEASE/build/serde_json/c66ad253af27973b/out -L dependency=$RELEASE/build/serde_json/ce1ed5fcc693df7a/out -L dependency=$RELEASE/build/serde_json/f56129f8130f77d6/out -L dependency=$RELEASE/build/syn/0f430563bd879bf5/out -L dependency=$RELEASE/build/syn/ce92d23f57dcfec4/out -L dependency=$RELEASE/build/syn/e56a891eccbedce3/out -L dependency=$RELEASE/build/unicode-ident/3fde779fccc69d0c/out -L dependency=$RELEASE/build/unicode-ident/6affb9eeac3d63f9/out -L dependency=$RELEASE/build/unicode-ident/d21ee7911e3d1fb6/out -L dependency=$RELEASE/build/zmij/002978165a7a4487/out -L dependency=$RELEASE/build/zmij/181f7de5fbce5057/out -L dependency=$RELEASE/build/zmij/2a771b265d37cecb/out -L dependency=$RELEASE/build/zmij/6423e2e78442263d/out -L dependency=$RELEASE/build/zmij/694a957a59dc563a/out -L dependency=$RELEASE/build/zmij/98ba4f8179f535c0/out -L dependency=$RELEASE/build/zmij/aeb20af8ba11bd6b/out -L dependency=$RELEASE/build/zmij/f90ff09b58a5587d/out -L dependency=$RELEASE/build/zmij/fb1f80b721ad3e37/out --extern exact_game_data=$RELEASE/libexact_game_data.rlib --extern exact_game_core=$RELEASE/libexact_game_core.rlib --extern exact_game_replay=$RELEASE/libexact_game_replay.rlib $S/stock.rs -o $S/stock",
+      "cmd": "rustc --edition=2021 -O -Coverflow-checks=yes -L dependency=$RELEASE/deps -L dependency=$RELEASE/build/*/*/out (each) --extern exact_game_data=$RELEASE/libexact_game_data.rlib --extern exact_game_core=$RELEASE/libexact_game_core.rlib --extern exact_game_replay=$RELEASE/libexact_game_replay.rlib $S/stock.rs -o $S/stock",
       "status": 0
     },
     {
@@ -49,76 +49,281 @@
     },
     {
       "cmd": "$LASER test $S/mutant.lsrk",
-      "status": 1
+      "status": 1,
+      "rejected": "envelope\tp.code=903\tp.code=902"
     },
     {
       "cmd": "$LASER test $S/mutant.lsrk",
-      "status": 1
+      "status": 1,
+      "rejected": "envelope\t!=gr_digest(src.take(at))\t==gr_digest(src.take(at))"
     },
     {
       "cmd": "$LASER test $S/mutant.lsrk",
-      "status": 1
+      "status": 1,
+      "rejected": "digest\treturn gd_finish(v: v, rounds: 1, final_rounds: 3)\treturn gd_finish(v: v, rounds: 1, final_rounds: 2)"
     },
     {
       "cmd": "$LASER test $S/mutant.lsrk",
-      "status": 1
+      "status": 1,
+      "rejected": "pins\tstate.spacing=state.spacing*2\tstate.spacing=state.spacing*3"
     },
     {
       "cmd": "$LASER test $S/mutant.lsrk",
-      "status": 1
+      "status": 1,
+      "rejected": "pins\treturn at-1\treturn 0"
     },
     {
       "cmd": "$LASER test $S/mutant.lsrk",
-      "status": 1
+      "status": 1,
+      "rejected": "chain\tword: frame_hash\tword: previous"
     },
     {
       "cmd": "$LASER test $S/mutant.lsrk",
-      "status": 1
+      "status": 1,
+      "rejected": "event\tif kind==4: return 21\tif kind==4: return 22"
     },
     {
       "cmd": "$LASER test $S/mutant.lsrk",
-      "status": 1
+      "status": 1,
+      "rejected": "search\tq.low=mid+1\tq.low=mid"
     },
     {
       "cmd": "$LASER test $S/mutant.lsrk",
-      "status": 1
+      "status": 1,
+      "rejected": "search\tq.comparisons=q.comparisons+1\tq.comparisons=q.comparisons+2"
     },
     {
       "cmd": "$LASER test $S/mutant.lsrk",
-      "status": 1
+      "status": 1,
+      "rejected": "structure\tif unordered: return 917\tif unordered: return 918"
     },
     {
       "cmd": "$LASER test $S/mutant.lsrk",
-      "status": 1
+      "status": 1,
+      "rejected": "structure\tif as_u64(count)>left/least: return 929\tif as_u64(count)>left/least: return 901"
     },
     {
       "cmd": "$LASER test $S/mutant.lsrk",
-      "status": 1
+      "status": 1,
+      "rejected": "encode\tpos: end, tag: 255\tpos: end, tag: 254"
     },
     {
       "cmd": "$LASER test $S/mutant.lsrk",
-      "status": 1
+      "status": 1,
+      "rejected": "structure\tif required or frame or\tif frame or"
+    },
+    {
+      "cmd": "$LASER test $S/mutant.lsrk",
+      "status": 1,
+      "rejected": "grow\tcost=45\tcost=44"
+    },
+    {
+      "cmd": "$LASER test $S/mutant.lsrk",
+      "status": 1,
+      "rejected": "grow\tcost=cost+7+save_bytes\tcost=cost+6+save_bytes"
+    },
+    {
+      "cmd": "$LASER test $S/mutant.lsrk",
+      "status": 1,
+      "rejected": "request\tif target<now: return 981\tif target<now: return 979"
+    },
+    {
+      "cmd": "$LASER test $S/mutant.lsrk",
+      "status": 1,
+      "rejected": "request\tif not seek and halted!=0: return halted\tif not seek and halted!=0: return 980"
+    },
+    {
+      "cmd": "$LASER test $S/mutant.lsrk",
+      "status": 1,
+      "rejected": "policy\tif policy==2:\tif policy==3:"
+    },
+    {
+      "cmd": "$LASER test $S/mutant.lsrk",
+      "status": 1,
+      "rejected": "supply\ts.fed!=tick\ts.fed==tick"
+    },
+    {
+      "cmd": "$LASER test $S/mutant.lsrk",
+      "status": 1,
+      "rejected": "sink\tdst[i]=src[pos+i]\tdst[i]=src[i]"
+    },
+    {
+      "cmd": "$LASER test $S/mutant.lsrk",
+      "status": 1,
+      "rejected": "spill\th.spilled=h.spilled+length\th.spilled=length+1"
+    },
+    {
+      "cmd": "$LASER test $S/mutant.lsrk",
+      "status": 1,
+      "rejected": "spill\th.code=515\th.code=516"
+    },
+    {
+      "cmd": "$LASER test $S/mutant.lsrk",
+      "status": 1,
+      "rejected": "window\tp.oldest=after-window\tp.oldest=oldest"
+    },
+    {
+      "cmd": "$LASER test $S/mutant.lsrk",
+      "status": 1,
+      "rejected": "receive\tif tick>frontier: return 996\tif tick>frontier: return 995"
+    },
+    {
+      "cmd": "$LASER test $S/mutant.lsrk",
+      "status": 1,
+      "rejected": "cause\tif kind==1: return 953\tif kind==1: return 500"
+    },
+    {
+      "cmd": "$LASER test $S/mutant.lsrk",
+      "status": 1,
+      "rejected": "refusal\tif ch==2 or ch==5: value=b\tif ch==2 or ch==5: value=a"
+    },
+    {
+      "cmd": "$LASER test $S/mutant.lsrk",
+      "status": 1,
+      "rejected": "token\tif gr_plain(ch):\tif not gr_plain(ch):"
+    },
+    {
+      "cmd": "$LASER test $S/mutant.lsrk",
+      "status": 1,
+      "rejected": "pins\tif old.tick==tick: return 4294967295\tif old.tick!=tick: return 4294967295"
+    },
+    {
+      "cmd": "$LASER test $S/mutant.lsrk",
+      "status": 1,
+      "rejected": "line\tif body.len==0:\tif body.len!=0:"
+    },
+    {
+      "cmd": "$LASER test $S/mutant.lsrk",
+      "status": 1,
+      "rejected": "line\tif tag==30: p.required=0\tif tag==30: p.required=1"
+    },
+    {
+      "cmd": "$LASER test $S/mutant.lsrk",
+      "status": 1,
+      "rejected": "line\tp.code=948\tp.code=947"
+    },
+    {
+      "cmd": "$LASER test $S/mutant.lsrk",
+      "status": 1,
+      "rejected": "declaration\tGrDeclaration(code: 901, args: 4)\tGrDeclaration(code: 901, args: 3)"
+    },
+    {
+      "cmd": "$LASER test $S/mutant.lsrk",
+      "status": 1,
+      "rejected": "nested\tif kind==5: return 175\tif kind==5: return 164"
+    },
+    {
+      "cmd": "$LASER test $S/mutant.lsrk",
+      "status": 1,
+      "rejected": "nested\tif kind==16: return 158\tif kind==16: return 159"
+    },
+    {
+      "cmd": "$LASER test $S/mutant.lsrk",
+      "status": 1,
+      "rejected": "nested\tif incomplete: return 955\tif incomplete: return 954"
+    },
+    {
+      "cmd": "$LASER test $S/mutant.lsrk",
+      "status": 1,
+      "rejected": "sequence\tif empty and p.written!=0:\tif empty and p.written==0:"
+    },
+    {
+      "cmd": "$LASER test $S/mutant.lsrk",
+      "status": 1,
+      "rejected": "example\tif size>GR_MAX_CAPSULE_BYTES: return 900\tif size>GR_MAX_CAPSULE_BYTES: return 901"
+    },
+    {
+      "cmd": "$LASER test $S/mutant.lsrk",
+      "status": 1,
+      "rejected": "legacy\tif error!=0 or end!=3:\tif error!=0 or end!=4:"
+    },
+    {
+      "cmd": "$LASER test $S/mutant.lsrk",
+      "status": 1,
+      "rejected": "limit\treturn as_i64(end)\treturn as_i64(end)+1"
+    },
+    {
+      "cmd": "$LASER test $S/mutant.lsrk",
+      "status": 1,
+      "rejected": "start\treturn as_u32(n[0])\treturn as_u32(n[0])+1"
+    },
+    {
+      "cmd": "$LASER test $S/mutant.lsrk",
+      "status": 1,
+      "rejected": "slots\tslots[free]=old\tslots[free]=pin"
+    },
+    {
+      "cmd": "$LASER test $S/mutant.lsrk",
+      "status": 1,
+      "rejected": "slots\treturn 4294967296+as_u64(at)\treturn as_u64(at)"
+    },
+    {
+      "cmd": "$LASER test $S/mutant.lsrk",
+      "status": 1,
+      "rejected": "slots\tif not thins: return vacant.slot\tif thins: return vacant.slot"
+    },
+    {
+      "cmd": "$LASER test $S/mutant.lsrk",
+      "status": 1,
+      "rejected": "pause\tif i!=pause:\tif i==pause:"
+    },
+    {
+      "cmd": "$LASER test $S/mutant.lsrk",
+      "status": 1,
+      "rejected": "pause\treturn a.pos==was.len and b.pos==now.len\treturn a.pos==was.len"
+    },
+    {
+      "cmd": "$LASER test $S/mutant.lsrk",
+      "status": 1,
+      "rejected": "attempt\ta.clock=a.original\ta.clock=a.begin"
+    },
+    {
+      "cmd": "$LASER test $S/mutant.lsrk",
+      "status": 1,
+      "rejected": "attempt\ta.frontier=a.old_frontier\ta.frontier=a.original"
+    },
+    {
+      "cmd": "$LASER test $S/mutant.lsrk",
+      "status": 1,
+      "rejected": "attempt\ta.undo_frame=1\ta.undo_frame=0"
+    },
+    {
+      "cmd": "$LASER test $S/mutant.lsrk",
+      "status": 1,
+      "rejected": "attempt\ta.steps=a.clock-a.begin\ta.steps=0"
+    },
+    {
+      "cmd": "rustc --edition=2021 -O --crate-name grbindings --crate-type=rlib $S/bindings.rs -L $S -lstatic=gr -lstatic=pins --out-dir $S",
+      "status": 0
+    },
+    {
+      "cmd": "cargo test --offline --locked --release -p exact-game-replay -p exact-game-scenario",
+      "status": 0
+    },
+    {
+      "cmd": "cargo test --offline --locked -p exact-game-replay -p exact-game-scenario",
+      "status": 0
     }
   ],
   "rungs": {
     "1": {
       "native64": {
-        "approved": 282,
-        "residual": 252
+        "approved": 950,
+        "residual": 564
       },
       "wasm32": {
-        "approved": 282,
-        "residual": 252
+        "approved": 950,
+        "residual": 564
       },
       "owner": {
-        "approved": 18,
-        "residual": 12
+        "approved": 26,
+        "residual": 19
       }
     },
     "2": {
-      "vectors": 89,
+      "vectors": 1017,
       "mutants": [
-        "envelope\treturn 903\treturn 902",
+        "envelope\tp.code=903\tp.code=902",
         "envelope\t!=gr_digest(src.take(at))\t==gr_digest(src.take(at))",
         "digest\treturn gd_finish(v: v, rounds: 1, final_rounds: 3)\treturn gd_finish(v: v, rounds: 1, final_rounds: 2)",
         "pins\tstate.spacing=state.spacing*2\tstate.spacing=state.spacing*3",
@@ -130,20 +335,103 @@
         "structure\tif unordered: return 917\tif unordered: return 918",
         "structure\tif as_u64(count)>left/least: return 929\tif as_u64(count)>left/least: return 901",
         "encode\tpos: end, tag: 255\tpos: end, tag: 254",
-        "structure\tif required or frame or\tif frame or"
+        "structure\tif required or frame or\tif frame or",
+        "grow\tcost=45\tcost=44",
+        "grow\tcost=cost+7+save_bytes\tcost=cost+6+save_bytes",
+        "request\tif target<now: return 981\tif target<now: return 979",
+        "request\tif not seek and halted!=0: return halted\tif not seek and halted!=0: return 980",
+        "policy\tif policy==2:\tif policy==3:",
+        "supply\ts.fed!=tick\ts.fed==tick",
+        "sink\tdst[i]=src[pos+i]\tdst[i]=src[i]",
+        "spill\th.spilled=h.spilled+length\th.spilled=length+1",
+        "spill\th.code=515\th.code=516",
+        "window\tp.oldest=after-window\tp.oldest=oldest",
+        "receive\tif tick>frontier: return 996\tif tick>frontier: return 995",
+        "cause\tif kind==1: return 953\tif kind==1: return 500",
+        "refusal\tif ch==2 or ch==5: value=b\tif ch==2 or ch==5: value=a",
+        "token\tif gr_plain(ch):\tif not gr_plain(ch):",
+        "pins\tif old.tick==tick: return 4294967295\tif old.tick!=tick: return 4294967295",
+        "line\tif body.len==0:\tif body.len!=0:",
+        "line\tif tag==30: p.required=0\tif tag==30: p.required=1",
+        "line\tp.code=948\tp.code=947",
+        "declaration\tGrDeclaration(code: 901, args: 4)\tGrDeclaration(code: 901, args: 3)",
+        "nested\tif kind==5: return 175\tif kind==5: return 164",
+        "nested\tif kind==16: return 158\tif kind==16: return 159",
+        "nested\tif incomplete: return 955\tif incomplete: return 954",
+        "sequence\tif empty and p.written!=0:\tif empty and p.written==0:",
+        "example\tif size>GR_MAX_CAPSULE_BYTES: return 900\tif size>GR_MAX_CAPSULE_BYTES: return 901",
+        "legacy\tif error!=0 or end!=3:\tif error!=0 or end!=4:",
+        "limit\treturn as_i64(end)\treturn as_i64(end)+1",
+        "start\treturn as_u32(n[0])\treturn as_u32(n[0])+1",
+        "slots\tslots[free]=old\tslots[free]=pin",
+        "slots\treturn 4294967296+as_u64(at)\treturn as_u64(at)",
+        "slots\tif not thins: return vacant.slot\tif thins: return vacant.slot",
+        "pause\tif i!=pause:\tif i==pause:",
+        "pause\treturn a.pos==was.len and b.pos==now.len\treturn a.pos==was.len",
+        "attempt\ta.clock=a.original\ta.clock=a.begin",
+        "attempt\ta.frontier=a.old_frontier\ta.frontier=a.original",
+        "attempt\ta.undo_frame=1\ta.undo_frame=0",
+        "attempt\ta.steps=a.clock-a.begin\ta.steps=0"
       ],
-      "wasm": "7 wasm tests passed",
-      "tests": 8
+      "wasm": "36 wasm tests passed",
+      "tests": 38
+    },
+    "3": {
+      "status": "partial",
+      "integrated": {
+        "profiles": {
+          "release": {
+            "replay": 101,
+            "scenario": 61
+          },
+          "debug": {
+            "replay": 147,
+            "scenario": 68
+          }
+        },
+        "unchanged_inputs": 21,
+        "scope": "Selective Rust body replacement only. Remaining Rust owners prevent a crate rung 3 claim."
+      },
+      "bypassed": [
+        "keeper directory and slot manager",
+        "refusal declaration and development renderer"
+      ],
+      "adapter": "oracle/adapter/replace.py and keeper.rs",
+      "crate_complete": false
     }
   },
-  "vectors_sha256": "2f0444e054c864be144640d8fa038414c49f3c1ab0bc68cdf04dbd9efa01c7cd",
+  "source_sha256": "9b51c38111d0e22867598a1603d1413567a48ac83d2c8b27cd7b29e08cbf826a",
+  "keeper_sha256": "472a978f92c77d7bd0e8b0ffe62da2d1d7fd79dc00f3fa0e96a38b128593f81b",
+  "vectors_sha256": "d7b4cf57d2f73724315198b508ef79a6980b8889ab22e12f0872e22f1fa85683",
   "vectors": {
-    "envelope": 28,
+    "envelope": 46,
     "digest": 22,
     "pins": 5,
+    "slots": 4,
+    "pause": 28,
+    "attempt": 48,
     "event": 8,
     "chain": 4,
     "search": 11,
+    "declaration": 119,
+    "refusal": 119,
+    "cause": 4,
+    "nested": 12,
+    "token": 18,
+    "line": 98,
+    "example": 10,
+    "sequence": 2,
+    "legacy": 1,
+    "limit": 3,
+    "start": 1,
+    "grow": 330,
+    "request": 8,
+    "policy": 9,
+    "supply": 9,
+    "sink": 30,
+    "spill": 6,
+    "window": 36,
+    "receive": 15,
     "structure": 9,
     "encode": 2
   },

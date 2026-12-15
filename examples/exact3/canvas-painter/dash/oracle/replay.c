@@ -17,14 +17,16 @@ int main(void) {
         uint32_t n=word(data+8), k=word(data+12), d=word(data+16);
         if (88ull + 8ull*n + 4ull*k + 4ull*d != bytes) return 3;
         uint32_t *buf=calloc(k+1,4), *dst=calloc(d+1,4);
-        uint64_t *input=calloc(n+1,8);
-        if (!buf || !dst || !input) return 4;
+        uint64_t *input=calloc(n+1,8), *request=calloc(k+14,8);
+        if (!buf || !request || !dst || !input) return 4;
         uint32_t verdict=0;
         uint32_t trap=laser_dash_replay((LaserSliceU8){data,bytes},
             (LaserMutSliceU32){buf,k},(LaserMutSliceU64){input,n},
+            (LaserMutSliceU64){request,k+14},
             (LaserMutSliceU32){dst,d},&verdict);
         free(buf);
         free(input);
+        free(request);
         free(dst);
         free(data);
         if (trap || verdict) {

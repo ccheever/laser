@@ -13,7 +13,11 @@ fn collect(dir: &Path, sources: &mut Vec<String>) {
             continue;
         }
         if path.is_dir() {
-            collect(&path, sources);
+            if !matches!(path.file_name().unwrap().to_str(), Some(".git" | "target"))
+                && path != Path::new(&std::env::var("CARGO_TARGET_DIR").unwrap())
+            {
+                collect(&path, sources);
+            }
         } else if path.extension().is_some_and(|s| s == "contract") {
             if let Ok(s) = std::fs::read_to_string(path) {
                 sources.push(s);
@@ -101,10 +105,7 @@ fn inputs() -> Vec<String> {
         v.push(s);
     }
     let before = v.len();
-    collect(
-        &Path::new(&std::env::var("LANE_ROOT").unwrap()).join("rust"),
-        &mut v,
-    );
+    collect(Path::new(&std::env::var("RUST_TREE").unwrap()), &mut v);
     println!(
         "{} UTF-8 repository files plus {} constructed cases",
         v.len() - before,

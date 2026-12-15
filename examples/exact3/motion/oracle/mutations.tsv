@@ -106,3 +106,48 @@ transition	slope	let slope=(after-before)/(2.0*step)	let slope=(after-before)/st
 transition	delayed	return MotionRunningSample(value: r.origin, velocity:, done: false)	return MotionRunningSample(value: r.origin, velocity: zero, done: false)
 transition	done	value: r.to, velocity: zero, done: true	value: r.to, velocity: zero, done: false
 transition	frames	v: r.to, at: count*5+1	v: r.origin, at: count*5+1
+parse	space	c==133 or c==160	c==133 or c==161
+parse	depth	if c==40: depth+=1	if c==40: depth+=0
+parse	formfeed	c==12 or c==13	c==11 or c==13
+parse	step_limit	if n>65535: return MOTION_NONE	if n>65536: return MOTION_NONE
+parse	position	pos==2 or pos==3	pos==2 or pos==1
+parse	missing	if dst[11]!=dst[11]: dst[11]=0.0	if dst[11]!=dst[11]: dst[11]=0.2
+parse	spread	(x-prev)*u32_to_f64(j-anchor)/width	(x-prev)/width
+parse	percentage	dst[p]=x.value/100.0	dst[p]=x.value/10.0
+parse	monotone	if x<prev:	if x>prev:
+parse	cubic	if n!=4: return bad	if n!=3: return bad
+parse	spring	dst[7]=c.damping	dst[7]=c.stiffness
+parse	case	lower[i]=as_u8(motion_fold(s[i]))	lower[i]=s[i]
+parse	priority	if status==4 and not named and not disabled: status=2	if status==4 and not named and not disabled: status=3
+parse	matching	row[0]=29.0	row[0]=28.0
+parse	diagnostic	b"four numbers: x1, y1, x2, y2"	b"four"
+parse	list	if rows>MOTION_TRANSITION_MAX_TRANSITIONS: return 101	if rows>=MOTION_TRANSITION_MAX_TRANSITIONS: return 101
+parse	buffer	if row.len<11: return MOTION_PARSE_SHORT	if row.len<11: return MOTION_NONE
+animation	direction	if direction==2: return not odd	if direction==2: return odd
+animation	fill	(a.fill&2)==0	(a.fill&1)==0
+animation	iteration	simple=overall-iteration	simple=overall
+animation	delay	a.delay+motion_animation_active_duration(a))	a.delay-motion_animation_active_duration(a))
+animation	phase	else if simple==1.0: iteration=iteration-1.0	else if simple==1.0: iteration=iteration+0.0
+animation	types	if v>3: return MOTION_NONE	if v>2: return MOTION_NONE
+animation	frame_limit	if count>MOTION_ANIMATION_MAX_KEYFRAMES: return 2	if count>MOTION_ANIMATION_MAX_KEYFRAMES: return 3
+animation	value_limit	if n>MOTION_ANIMATION_MAX_VALUES: return 3	if n>MOTION_ANIMATION_MAX_VALUES: return 2
+animation	finite	if not motion_finite(a.duration): return 20	if not motion_finite(a.duration): return 21
+animation	order	if offset<last: return 9	if offset<=last: return 9
+animation	duplicate	if p!=26: return true	if p!=26: return false
+animation	shadow	n:, p: 23)==MOTION_NONE: return 12	n:, p: 23)==MOTION_NONE: return 14
+animation	axes	axis_count!=0 and axis_count!=size: return 14	axis_count!=0 and axis_count!=size: return 12
+animation	dark_error	return 60+p	return 30+p
+animation	dark_value	if dark: at=motion_anim_find	if not dark: at=motion_anim_find
+animation	coalesce	target=j	target=used
+animation	start	offset: 0.0, source: 0	offset: 0.1, source: 0
+animation	end	offset: 1.0, source: 0	offset: 0.9, source: 0
+animation	local	(progress-track[at])/span	(progress-track[at])
+animation	properties	mask=mask|(1<<p)	mask=mask|(1<<0)
+animation	list	statuses.len>MOTION_ANIMATION_MAX_ANIMATIONS	statuses.len>10
+animation	exit	if paused[i]!=0 or not motion_finite(ends[i]): return 15	if not motion_finite(ends[i]): return 15
+animation	message	b"an iteration count is 0 or more"	b"negative"
+animation_schedule	paused	if a.paused or not motion_finite(t)	if not motion_finite(t)
+animation_schedule	reverse	boundary=motion_anim_next_up(boundary)	boundary=boundary
+animation_schedule	jump	if c.position==2: step=motion_anim_min	if c.position==3: step=motion_anim_min
+animation_schedule	continuous	if c.kind!=6: return motion_result(t)	if c.kind!=6: return motion_result(end)
+animation_schedule	grid	if forward: step=step+1.0	if forward: step=step+2.0

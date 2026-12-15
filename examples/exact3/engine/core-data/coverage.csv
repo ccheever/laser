@@ -1,18 +1,18 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/core-data/src/book.rs,758,src,partial,1,book.lsrk,Ticket and current-state choice. Rust owns Book dispatch and canonical encoding.
-engine/core-data/src/host_facts.rs,675,src,partial,2,host_facts.lsrk,Resource names and window predicates. Rust owns host data and JSON.
-engine/core-data/src/kept.rs,585,src,partial,2,kept.lsrk vendor/base/002/digest.lsrk,Validator and header policy plus account hashing and image framing. Rust retains sorted map and type declaration walk.
-engine/core-data/src/lib.rs,1379,src,partial,2,lib.lsrk book.lsrk,Failure wire records and finite traversal plus repeated publication. Rust retains live Turn and plan lowering.
-engine/core-data/src/members.rs,693,src,partial,2,members.lsrk types.lsrk,Distinct member reply and eager value collection. Rust retains family reconciliation and payloads.
+engine/core-data/src/book.rs,758,src,partial,2,book.lsrk modules.lsrk tickets.lsrk owner.lsrk,Combined deadlines and polling plus staged owner with events and refusal settlement. Dynamic Book views and canonical traversal remain Rust.
+engine/core-data/src/host_facts.rs,675,src,partial,2,host_facts.lsrk surface.lsrk vendor/plan/values/fields.lsrk,Page time delivery and activity projection plus named surface validation. Host and Book retain the fact table and callbacks.
+engine/core-data/src/kept.rs,585,src,partial,2,kept.lsrk image.lsrk store.lsrk vendor/base/002/digest.lsrk vendor/plan/values/shape.lsrk,K owns sorted spans and updates plus validator policy and typed decoding. Missing full declaration assembly and borrowed entry publication.
+engine/core-data/src/lib.rs,1379,src,partial,2,lib.lsrk book.lsrk plan.lsrk tickets.lsrk,Typed predicates and ticket batch prepare-discard-install. Turn-issued record IDs and payloads still external. Rust retains lowering.
+engine/core-data/src/members.rs,693,src,partial,2,members.lsrk family.lsrk types.lsrk,Stable identity and position reconciliation plus sparse and eager delivery. Rust retains parameter scope and general values.
 engine/core-data/src/members/sweeps.rs,135,src,complete,2,sweeps.lsrk types.lsrk,Borrowed topological roots and candidate rows. K resolves producers and orders edits. One three-family oracle.
-engine/core-data/src/mutations.rs,477,src,partial,2,mutations.lsrk types.lsrk,Refresh writer accounting. Rust retains pending queues and work delivery.
+engine/core-data/src/mutations.rs,477,src,partial,2,mutations.lsrk queue.lsrk tickets.lsrk types.lsrk,Send modes queues writer counts and active replies over work IDs. Rust owns fetch callbacks and combined turn installation.
 engine/core-data/src/mutations/due.rs,44,src,complete,2,due.lsrk owner.lsrk types.lsrk,Hosted K tournament tree and lifetime. Differential via internal calls.
-engine/core-data/src/mutations/tests.rs,115,test,replayed,2,oracle/state.lsrk oracle/state.txt,Both test inputs at row and ticket boundary. External turn and Rust Vec capacity checks stay Rust.
+engine/core-data/src/mutations/tests.rs,115,test,replayed,2,oracle/state.lsrk oracle/tickets.lsrk oracle/state.txt,Both original input sets at row and ticket boundaries. External Turn and Vec capacity assertions stay Rust.
 engine/core-data/src/pages.rs,501,src,partial,2,pages.lsrk page_store.lsrk,Numeric cursor lifecycle and size checks. Rust retains VM callbacks and general values.
-engine/core-data/src/pages/projection.rs,308,src,partial,2,projection.lsrk page_store.lsrk,Flat derive shape on validated schema and prefix charge. Rust retains per-derive cache and key map.
-engine/core-data/src/pages/projection/tests.rs,81,test,replayed,2,oracle/page_trace.py oracle/state.txt,Both derive byte streams and list sizes plus deferred and reset reads on the singleton projection.
+engine/core-data/src/pages/projection.rs,308,src,partial,2,projection.lsrk views.lsrk charges.lsrk page_store.lsrk vendor/plan/code/page.lsrk,Shared plan derive and draft extents plus ordered key charges. Rust retains borrowed projection views and general item storage.
+engine/core-data/src/pages/projection/tests.rs,81,test,replayed,2,oracle/page_trace.py oracle/pages.lsrk oracle/state.txt,Both derive byte streams and schema tables plus sizes and deferred singleton reads. Full values are Rust-owned.
 engine/core-data/src/pages/tests.rs,186,test,replayed,2,oracle/pages.lsrk oracle/state.txt,Four cases at gate and key value tags and pending cursor boundary. Uses measured numeric token pages and shared-tree doubling.
-engine/core-data/src/polls.rs,261,src,partial,2,polls.lsrk,Phase and live deadline only. Rust owns sample table and module parsing.
+engine/core-data/src/polls.rs,261,src,partial,2,polls.lsrk modules.lsrk surface.lsrk,Module parsing and typed values with table access and stepping. Rust still exposes mutable Entry values. K regenerates from retained scalar rows.
 engine/core-data/src/terminal_reload.rs,83,src,partial,2,terminal_reload.lsrk,Settled IDs with preclassified source and work counts. Book still owns arguments and live map.
-engine/core-data/src/terminal_surface.rs,68,src,complete,2,terminal_surface.lsrk fields.lsrk,Borrowed text and resolved record fields. K validates and emits plan wire including defaults.
-engine/core-data/src/viewport.rs,177,src,partial,2,viewport.lsrk fields.lsrk,Geometry and record projection. One shared segment schema per projection. Rust still provides layout conversion.
+engine/core-data/src/terminal_surface.rs,68,src,partial,2,terminal_surface.lsrk fields.lsrk types.lsrk,Projection including defaults on resolved record fields. Rust still stores Samples with row lists and a Project function.
+engine/core-data/src/viewport.rs,177,src,partial,2,viewport.lsrk fields.lsrk,Geometry resize and record projection with per-field segment schemas. Rust supplies layout words and owns the borrowed Book snapshot.
