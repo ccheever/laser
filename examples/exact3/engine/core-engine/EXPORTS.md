@@ -83,3 +83,20 @@ sample bits in CeCompletion. A stale completion leaves the live request
 intact. Read reader.reading only on success. A matching failure consumes
 the request and preserves the previous result. The host keeps the
 callable alive until replacement or release.
+
+## CoreLifecycle
+
+Import CeLifecycleTarget, CeLifecycleBorrow, ce_hook_core,
+ce_hook_drawing, ce_hook_read and ce_hook_resize from shared/hooks.lsrk.
+The record dependencies come from types.lsrk, posted.lsrk and
+journal_store.lsrk. Import ce_shell_find from shell.lsrk.
+
+A core selection points at its engine. A drawing selection retains the
+drawing handle and resolves to that drawing's engine. Pass the engine's
+own queue, timing, arm and turn table to ce_hook_read. The resulting
+session, posted count, selection flag, wake handle and turn span are
+valid until the next mutation. Resolve a nonzero wake in the API to get
+the owner, which can itself be zero. Start ce_hook_resize with prior
+zero. Action one applies the posted viewport. Feed back its acceptance.
+Action two requests committed_inputs on the drawing. Zero returns the
+original verdict.

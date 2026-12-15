@@ -21,6 +21,17 @@ NOTES.md. Decisions and exact integration failures go below by group.
 
 ## engine
 
+For CoreLifecycle in src/lifecycle.rs import ce_hook_core, ce_hook_read
+and ce_hook_resize from shared/hooks.lsrk. The K reader borrows the
+engine from the owner established in src/lib.rs. Replace lifecycle_session,
+lifecycle_posted_len, lifecycle_clock_selected and lifecycle_turns_from_mut
+with session, posted, selected and turns on CeLifecycleBorrow.
+Resolve the wake handle in the external API for lifecycle_queued_wake_owner.
+The lead adapter uses ce_turn_suffix and the resize selection. These hooks
+cover 1,928 waiting lines. The external publisher and turn table still
+block a complete lifecycle row.
+
+
 For the clock loan in src/lib.rs and the selected drive in src/lifecycle.rs
 import CeClockReader, ce_reader_new, ce_reader_begin and ce_reader_complete
 from shared/clock_source.lsrk and CeRequest and CeCompletion from types.lsrk.
@@ -545,3 +556,12 @@ The earlier aggregate scratch layout omitted location/store.lsrk
 and location/url.lsrk. The lead now stages both from the same
 source snapshot used for base and schema. Your unchanged inventory
 passes. No group action is needed.
+
+## drawing
+
+In src/drawing.rs import ce_hook_drawing and ce_hook_resize from
+shared/hooks.lsrk and CeCoreDrawing and CeLifecycle from types.lsrk.
+Pass the owner and drawing to ce_hook_drawing. The target resolves the
+same underlying engine as the core hooks. In apply_posted_viewport call
+resize_viewport_posted on action one, then committed_inputs on action
+two only. Return the resize verdict on action zero. See oracle/adapter/hooks.py.

@@ -133,6 +133,8 @@ def install(package):
         if Path(name).is_dir():
             if name == 'state':
                 state(src, shared=True)
+                from . import hooks
+                hooks.install(src, replace)
             elif name == 'windows':
                 windows(src, abi)
             else:

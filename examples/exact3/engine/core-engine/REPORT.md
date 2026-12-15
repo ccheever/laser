@@ -1428,3 +1428,15 @@ and 10,840 approved and 6,824 residual sites on each target.
 With the shell and reader installed, the real engine trace still matched
 551 observations. The worker passed 41 tests and the library passed
 90 with four ignored. E0063 still blocks the unmodified contract test.
+
+### CoreLifecycle
+
+The hooks in shared/hooks.lsrk borrow the selected engine and its
+posted queue, wake reference and turn span. The drawing target receives
+a commit only on an accepted resize. The joined adapter selects core
+and drawing targets separately and uses ce_turn_suffix for the live
+turn loan. Three additional tests passed on all arms and Wasm, with
+10,843 approved and 6,826 residual sites on both targets in the
+135-input check. The initial mutation pass caught 34 of 40. Probes for
+a full ring, head 15, short storage and malformed cursors now reject
+all 40. The actual engine API and publisher remain external.
