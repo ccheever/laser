@@ -17,6 +17,11 @@ def select(folder,containment=None):
         files=['strings','wire','scan','tables','clipboard']
         todo={'cp_bytecode_valid','cp_native_action_entries','cp_clipboard_command',
               'cp_bytecode_empty','cp_bytecode_step'}
+    if folder.name=='session':
+        files=['observe','session','root','path_order','cx_keys','overlay_rows','overlays','callbacks']
+        todo={'cli_cx_key_step','cli_overlay_get','cli_overlay_put','cli_overlay_clear','cli_overlay_snapshot',
+              'cli_compile_session_new','cli_compile_session_check_target',
+              'cli_compile_session_check_path_source','cli_session_resume'}
     if folder.name=='keys':
         files=['common','rom','rows']
         todo={'sc_spelling','sc_row_id','sc_group','sc_ci','sc_by_id'}

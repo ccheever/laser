@@ -132,11 +132,11 @@ Rust in its adapter subdirectory, including probes.
 
 | Directory | Harness lines | Adapter lines |
 |---|---:|---:|
-| Root | 1,577 | 319 |
+| Root | 1,586 | 319 |
 | parse | 1,495 | 350 |
 | catalog | 1,193 | 276 |
 | fix | 2,903 | 1,089 |
-| admission | 4,568 | 1,345 |
+| admission | 4,710 | 1,371 |
 | release | 3,034 | 840 |
 | Shared tests and driver | 299 | 0 |
 

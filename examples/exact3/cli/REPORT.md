@@ -38,7 +38,14 @@ provider conversions and requested calls for this source. The two
 remaining consumers, check.rs (417) and release.rs (1,156), still
 own work in Rust. SEAMS.tsv keeps the original waiting paths and
 line counts so overlapping interfaces cannot inflate the total.
-The external CompileSession request is still in NEEDS.md.
+The Contract session consumer uses the owner's K key, range storage
+and callback protocol. The 1,610-line request for a graph driver
+remains open in NEEDS.md. Neither of the two admission rows advances.
+The stream comparison matched 130 cases and ran one million generated
+buffer and path inputs. Five outputs changed for each of two controls.
+Paired median costs rose 126.40% for valid buffers and 300.54% for
+invalid ones. See admission/research.md for intervals, memory and
+the failed local record array and relative artifact path attempts.
 
 The consumer sweep progressed from 29 to 38 to 39 refusals in 40
 mutations. The extra pure clipboard lookup is equivalent. See
@@ -110,6 +117,13 @@ joined targets approved 6,499 sites and kept 3,749 runtime checks.
 The 15:00 and 15:09 reruns included the boundary probes. It passed 6,100 tests
 per arm and 46,466 Wasm calls with the same layout and Lean counts.
 The admission component passed 3,285 tests and 18,560 Wasm calls.
+The Contract session client refused all nine mutations. Its
+combined admission replay passed 3,287 tests on each arm and
+18,583 Wasm calls.
+On 335a4d45 the combined K check passed 6,102 tests per arm,
+46,489 Wasm calls, 13 layout tests and 7 shared tests.
+The native join approved 6,571 sites with 3,846 checks retained.
+Wasm approved 6,571 with 3,846 retained.
 See k-only.json. The full Rust comparison runs separately.
 
 The module study uses 335a4d45. Earlier figures below use Update 5. This section uses the last completed

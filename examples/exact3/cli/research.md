@@ -621,3 +621,11 @@ in it. Attribute time separately to projection, lookup, canonicalization
 and rendering. Test duplicate paths and invalid spans before rerunning
 the five paired comparisons and the CLI process runs. This is an API
 experiment within the supported K subset. It needs no language change.
+
+## Contract session consumer
+
+The [admission study](admission/research.md) records typed store
+and request ownership, the compiler limitations, control results
+and paired time and memory. The Contract declaration is vendored
+unchanged. The CLI does not publish its own version. Both stream
+comparisons regressed. The compiler mirror and graph work are open.

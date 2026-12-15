@@ -19,7 +19,7 @@ if mode!='sample':
     report_tests=vectors_report.replay(oracle)
     path_tests=vectors_path.replay(oracle)
     context_tests=vectors_context.replay(oracle)
-    report['tests']=run.replay(body,context_tests+vectors_context.edges(oracle)+tests+stream_tests+site_tests+module_tests+report_tests+path_tests)
+    report['tests']=run.replay(body,(oracle/'session_vectors.lsrk').read_text()+'\n'+context_tests+vectors_context.edges(oracle)+tests+stream_tests+site_tests+module_tests+report_tests+path_tests)
     print(report['lean'],report['tests'],flush=True)
 if mode!='bench':
     vectors_fmt.wasm(oracle,w)
@@ -35,7 +35,9 @@ if mode!='bench':
         '--wasm-export','laser_xcli_fmt','--wasm-export','laser_xcli_fmt_write',
         '--wasm-export','laser_xcli_check_read','--wasm-export','laser_xcli_check',
         '--wasm-export','laser_xcli_check_id','--wasm-export','laser_xcli_check_buffers',
-        '--wasm-export','laser_xcli_check_overlay',
+        '--wasm-export','laser_xcli_check_overlay','--wasm-export','laser_cli_overlay_put',
+        '--wasm-export','laser_xcli_session_buffer','--wasm-export','laser_cli_cx_key_step',
+        '--wasm-export','laser_xcli_session_call','--wasm-export','laser_xcli_session_done',
         '--wasm-export','laser_xcli_admit','--wasm-export','laser_xcli_admit_guidance',
         '--wasm-export','laser_xcli_admit_style','--wasm-export','laser_xcli_admit_duplicate',
         '--wasm-export','laser_xcli_admit_finding',
@@ -59,6 +61,7 @@ if mode in ('all','bench'):
     report['rustc']=run.run('rustc','--version').strip()
     streams.compare(run,oracle,w)
     streams.generated(run,oracle,w)
+    streams.overlay_controls(run,oracle,w)
     sites.compare(run,oracle,w)
     contexts.compare(run,oracle,w)
     reports.compare(run,oracle,w)

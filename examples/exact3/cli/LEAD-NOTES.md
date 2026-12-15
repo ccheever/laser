@@ -108,6 +108,14 @@ owns callback collection in check.rs (417). The two Sites and guidance
 entries in SEAMS.tsv preserve the original dependency list. Their
 remaining Rust producer is check.rs.
 
+Use the Contract owner's schema from contract/cli/shared.lsrk.
+The join stages this unchanged as contract_cli.lsrk. For check.rs
+(417) call xcli_session_call and xcli_session_done in admission/session.lsrk.
+For check_overlays.rs (37), resolve keys with cli_cx_key_step, consult
+xcli_session_buffer and submit accepted rows via cli_overlay_put. The
+adapter hands the finished pairs to the Rust compiler. Keep the graph
+driver request open for these callers and release.rs (1,156).
+
 ## release
 
 Use the same sibling `shared/admission_context.lsrk` through the
