@@ -2,7 +2,7 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 host/terminal/build.rs,41,build,untouched,0,,Host runs Ibex certification and C11 compiler
 host/terminal/src/color.rs,194,src,complete,3,color.lsrk,K detection and palette reduction and SGR parameters. Host samples environment
 host/terminal/src/grid.rs,839,src,partial,3,grid.lsrk,K rectangles and link admission and SGR and screen rendering. Rust owns mutable cells and link intern table
-host/terminal/src/handlers.rs,163,src,partial,3,handlers.lsrk,K fixture lookup. Rust logs requests and dispatches callbacks
+host/terminal/src/handlers.rs,163,src,partial,3,handlers.lsrk,K fixture lookup and normalization and default refusals. Rust owns route and request storage and external callbacks
 host/terminal/src/host.rs,1096,src,partial,3,host.lsrk,K first-show publication and scroll planning. Rust engine lifecycle and retained session
 host/terminal/src/ibex.rs,93,src,partial,1,ibex.lsrk,K fault accounting and replacement decision. Rust VM and value decode
 host/terminal/src/image.rs,439,src,partial,3,image.lsrk,K header and read limits and sample and eviction and protocol. Rust PNG decode and storage and half blocks

@@ -695,7 +695,7 @@ include!("osc.inc");
 
 fn effects(f: &mut std::fs::File) {
     use exact_engine_api::Reply;
-    use exact_terminal::{FixtureHttp, HttpHandler, OverlayTone, render_overlay_grid};
+    use exact_terminal::{CallHandler, FixtureHttp, HttpHandler, OverlayTone, render_overlay_grid};
     for tone in [
         OverlayTone::Info,
         OverlayTone::Warn,
@@ -762,17 +762,18 @@ fn effects(f: &mut std::fs::File) {
         ("gez", "/a"),
         ("", ""),
     ] {
-        let Reply::Response { status, .. } = http.fetch(method, path, None) else {
+        let Reply::Response { status, headers, body } = http.fetch(method, path, None) else {
             unreachable!()
         };
-        writeln!(
-            f,
-            "fixture _{} _{} {}",
-            hex(method.as_bytes()),
-            hex(path.as_bytes()),
-            if status == 404 { 0 } else { status }
-        )
-        .unwrap();
+        let call=().call(path,&[]).unwrap_err();
+        let Reply::Failed{message,..}=().fetch(method,path,None) else {unreachable!()};
+        let (a,b)=headers.first().cloned().unwrap_or_default();
+        let mut registered=FixtureHttp::default();
+        registered.on(method,path,200,"");
+        writeln!(f,"fixture _{} _{} {} _{} _{} _{} _{} _{} _{}",
+            hex(method.as_bytes()),hex(path.as_bytes()),if status==404{0}else{status},
+            hex(registered.routes[0].0.as_bytes()),hex(call.as_bytes()),hex(message.as_bytes()),
+            hex(&body),hex(a.as_bytes()),hex(b.as_bytes())).unwrap();
     }
 }
 

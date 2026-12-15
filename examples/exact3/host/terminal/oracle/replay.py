@@ -46,8 +46,11 @@ def replay(vectors):
             data,y,a,b=v
             expr=f'term_check_osc(s: {lit(data)},code: {y},start: {a},end: {b})'
         elif op=="fixture":
-            m,url,y=v
+            m,url,y,*texts=v
             expr=f'term_check_fixture(method: {lit(m)},url: {lit(url)})=={y}'
+            for i,t in enumerate(texts):
+                if i==3 and y!="0" or i>=4 and y=="0": continue
+                expr+=f' and term_check_handler(op: {i},method: {lit(m)},url: {lit(url)},want: {lit(t)})'
         elif op=="key":
             spec,tag,chord=v
             expr=f'term_check_key(spec: {lit(spec)},tag: {tag},chord: {lit(chord)})'

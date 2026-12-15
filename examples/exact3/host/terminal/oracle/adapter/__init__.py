@@ -296,7 +296,13 @@ fn plane(rects: impl Iterator<Item=CellRect>) -> Vec<i32> {
         if index!=0 {
             let (_,_,status,resp)=&self.routes[(index-1) as usize];
             """)
-    swap("handlers","} else {\n            Reply::Response {","} else {\n            let m = method.to_ascii_uppercase();\n            Reply::Response {")
+    with (src/"handlers.rs").open("a") as f:
+        f.write(Path("oracle/adapter/handlers.rs").read_text())
+    swap("handlers",'method.to_ascii_uppercase(),','handler_text(0,method,""),')
+    swap("handlers",'format!("unhandled call \x60{source}\x60")','handler_text(1,"",source)')
+    swap("handlers",'format!("no HTTP executor configured for {url}")','handler_text(2,"",url)')
+    swap("handlers",'("content-type".into(), "application/json".into())','(handler_text(4,"",""),handler_text(5,"",""))')
+    section("handlers",'body: format!("{{','\n            }','body: handler_text(3,method,url).into_bytes(),')
     swap("ibex","self.faults += 1;\n                    RuntimeFault","crate::k::term_ibex_finish(std::slice::from_mut(&mut self.faults),1,false).unwrap();\n                    RuntimeFault")
     swap("ibex","self.faults += 1;\n                if self.engine.is_retired() {","if crate::k::term_ibex_finish(std::slice::from_mut(&mut self.faults),2,self.engine.is_retired()).unwrap()==2 {")
     body("measure","pub(crate) fn rows(",r"""

@@ -3,6 +3,7 @@ seeds = {
     "raster": ("mask&63", "mask&62"),
     "color": ("x<=115", "x<115"),
     "grid": ("c>=x", "c>x"),
+    "handlers_message": ("no fixture for ", "no FIXTURE for "),
     "handlers": ("found=i+1", "found=i"),
     "host": ("next[i]=frame", "next[i]=0"),
     "ibex": ("status==2 and retired","status==1 and retired"),
