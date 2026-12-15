@@ -10,13 +10,14 @@
       "$LASER build $TMPDIR/controls.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libcontrols.a",
       "$LASER build $TMPDIR/controls.lsrk --release --lean --target=wasm32 -o $TMPDIR/controls.wasm"
     ],
+    "base": "006",
     "native64": {
-      "approved": 0,
-      "residual": 0
+      "approved": 75,
+      "residual": 452
     },
     "wasm32": {
-      "approved": 0,
-      "residual": 0
+      "approved": 75,
+      "residual": 452
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -28,7 +29,7 @@
       "$LASER test $TMPDIR/replay.lsrk --json"
     ],
     "joins": 289,
-    "passed": 289,
+    "passed": 1293,
     "arms": [
       "native-o3",
       "native-asan-ubsan",

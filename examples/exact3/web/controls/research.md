@@ -35,3 +35,22 @@ storage is needed for one join. The input table uses 6,936 bytes. The first
 21 pairs in baseline.json measured +29.9% [20.3,30.3] with Rust repeat
 0.0% [-0.14,0.91]. K includes the checked ABI and Rust can inline.
 This is not evidence of an algorithm cost. No syntax change proposed.
+
+## Hook writers
+
+[observed] 1,004 unique hook calls harvested from the assigned Rust suites
+exercise row publication, activation and history. A lost space after
+`else` failed the first comparison (hook 977). Retaining that space fixed
+the byte mismatch. All 1,004 pass with the join matrix. Specializing
+fixed templates removes runtime search and replacement. K consumes a
+value mask from the hook owner and a caller buffer. No JS state is live
+in the publisher. K applies audit marks on request. The base text module
+is the unmodified 006 snapshot. The row adapter interns static values for
+the legacy lifetimes. The adapter supplies lowered handlers, list-window
+membership, tags and textarea facts from sibling producers.
+
+[inferred] A private copying loop with sticky refusal is sufficient. The
+K loan checker correctly required a helper ending the property read
+before expanding the marked suffix. No language change proposed. Reader
+timing does not measure the writer. In particular repeated adapter calls,
+allocation on retry and full ancestry copies remain unmeasured costs.

@@ -57,6 +57,12 @@ def reader():
 
 def build():
     shutil.copyfile('../types.lsrk',work/'types.lsrk')
+    version = sorted(p.name for p in Path('../../base/snapshot').iterdir() if p.name.isdigit())[-1]
+    vendor=Path('vendor/base')/version/'text.lsrk'
+    assert vendor.read_bytes()==(Path('../../base/snapshot')/version/'text.lsrk').read_bytes()
+    print('text matches base',version,flush=True)
+    stage['base']=version
+    shutil.copyfile(vendor,work/'text.lsrk')
     src = work/'controls.lsrk'
     src.write_text('\n'.join(p.read_text() for p in sorted(Path('.').glob('*.lsrk'))))
     for target in ['native64','wasm32']:
@@ -87,6 +93,7 @@ if __name__=='__main__':
     ev['rustc']=run('rustc','--version').strip()
     k=build()
     stage=ev['rung2']=dict(commands=[])
-    tests=reader()
+    from vectors import hooks
+    tests=reader()+hooks()
     replay(k,tests)
     Path('evidence.json').write_text(json.dumps(ev,indent=2)+'\n')
