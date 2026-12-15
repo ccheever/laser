@@ -65,3 +65,4 @@ beside each source shows exact call labels and imports.
 | `oracle::Call` | [oracles](shared/oracles.lsrk) | `DtCall` | `dt_oracle_call_` | add, find, set | Point to the ordered typed argument list and a single typed answer. |
 | `shrink::seen` | [visitors](shared/visitors.lsrk) | `DtSeen` | `dt_seen_` | apply | Tag 0 discards observations. Tag 1 queues each observed candidate for the suggestion pass. |
 | `script::Expect` | [cases](shared/cases.lsrk) | `DtExpect` | `dt_expect_row_` | add, find, set | Select State, Text or Tree with the operator and ordered value list. |
+| `gen::FnSig` | [generator](shared/generator.lsrk) | `DtGenFn` | `dt_gen_fn_` | add, find, set | Resolve function parameter type lists and result types by interned name. |

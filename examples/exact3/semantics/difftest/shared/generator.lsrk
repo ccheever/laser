@@ -146,3 +146,29 @@ pub fn dt_gen_env_set(edit rows: Arena[DtGenEnv], id: u32, value: DtGenEnv) -> b
 	if value.now>1: return false
 	rows[id]=value
 	return true
+
+// gen::FnSig. Resolve function parameter type lists and result types by interned name.
+pub record DtGenFn:
+	name: u32
+	params: u32
+	result_ty: u32
+
+pub fn dt_gen_fn_find(rows: Arena[DtGenFn], name: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.name==name: return i
+	return 0xffffffff
+
+pub fn dt_gen_fn_add(edit rows: Arena[DtGenFn], value: DtGenFn, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_gen_fn_set(edit rows: Arena[DtGenFn], id: u32, value: DtGenFn) -> bool:
+	requires id<rows.len
+	rows[id]=value
+	return true
