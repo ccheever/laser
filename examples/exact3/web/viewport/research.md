@@ -291,3 +291,35 @@ K took an extra 18.55 ns per lookup (paired bootstrap 95% interval
 (interval -0.03 to 0.78 ns). The machine was shared during measurement.
 The 2,094 input bytes are borrowed with no per-lookup allocation. No
 integrated time or peak memory comparison is available. Rust stays.
+
+## Mutation review on 91ed8193
+
+[observed] The three-per-module sample with seed 1879 initially missed
+two malformed descriptor changes. The script included private.lsrk but
+left out limits.lsrk. Including both on the repeat rejected all 27.
+The before and after files in oracle/audit contain the same changes.
+The separate refusal run changed 56 individual negative return tags and
+all 56 failed at run time. The code and exclusions are in oracle/refusals.py.
+
+[observed] The default 40 changes per module yielded 317 refusals and
+43 survivors in nine files. The first pointer run stalled on an inclusive
+search bound with a missing interior key. I stopped that Node process,
+added an empty search before the interior case, and repeated all 40
+pointer seeds. The pointer TSV comes from the uninterrupted repeat. It
+catches the inclusive search bound. The other eight modules used the
+original private and limits tests.
+
+[observed] The supplementary replay builds and runs the unmodified join
+before applying any edit. It then checks the 43 survivors against a
+stronger set of 31 tests and the committed Wasm corpus. This caught 28
+changes including clock retirement, adoption at startup, the all-true
+visibility mask and a non-passive branch. The remaining 15 are equivalent
+for the reasons in mutation-survivors.tsv. The TSV does not record a
+column. For common.lsrk line 70 both possible changes were rejected.
+That is why oracle/audit.json has 44 replays. This is a bounded sample.
+
+[inferred] The compiler update helped verification but did not provide a
+live publication owner. The three examples under repro show what changes
+with the same local descriptor when the scope, resource or style owner
+changes its answer. Use those existing service boundaries when joining
+the publishers. No new syntax or language change is proposed.
