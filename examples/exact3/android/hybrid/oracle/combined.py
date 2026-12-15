@@ -50,6 +50,10 @@ def joined(work, landed):
     sums = re.findall(rb"^pub sum (\w+):", shared_types, re.M)
     for path in paths:
         body = path.read_bytes()
+        if path == ROOT / "navigation/vendor/route/project.lsrk":
+            # The only route declaration entries_delta consumes.
+            bit, = [l for l in body.splitlines() if l.startswith(b"const RT_PLACEHOLDER_VISIT_BIT:")]
+            body = bit
         if body == shared_types or body in seen:
             continue
         seen.add(body)
