@@ -3,13 +3,17 @@ use exact_game_core::*;
 struct Sample(u32);
 #[derive(Clone, Copy, Data)]
 struct Source(u32);
+#[derive(Clone, Copy, Data)]
+struct Calculated(u32);
+#[derive(Clone, Copy, Data)]
+struct Next(u32);
 #[derive(Clone, Copy)]
 struct Output;
 impl Rebuild for Output {
     const READS: &'static [u64] = &[Source::ID];
     fn rebuild(_: &mut World, _: Cleared<'_>) {}
 }
-components! { saved: [Sample], resources: [Source], derived: [Output] }
+components! { saved: [Sample], resources: [Source, Calculated, Next], derived: [Output] }
 struct Example;
 impl Game for Example {
     type Args = ();
@@ -38,6 +42,11 @@ fn main() {
     if r.lists().len() != 2 {
         return;
     }
+    let inputs = r.clone()
+        .supplied::<Next>(|item, _| Ok(item))
+        .computed::<Calculated, ()>(|_| Calculated(1))
+        .supplied::<Source>(|item, _| Ok(item));
+    println!("supplied {:?}", inputs.supplied_ids().collect::<Vec<_>>());
     println!("saved {}", r.saved_column(Sample::ID).is_some());
     let mut dst = data::Writer::new();
     let result = r.read_rows(Sample::ID, 1, &7u32.to_le_bytes(), &mut dst);

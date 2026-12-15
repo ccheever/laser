@@ -188,6 +188,7 @@ fn main() {
     #[cfg(schema_compare)]
     let mut ok = true;
     for (id, n, src) in [
+        (TwoStr::ID, 64, vec![0; 512]),
         (TwoStr::ID, 65, vec![0; 520]),
         (BigRow::ID, 16448, vec![0; 16_842_752]),
         (Deep64::ID, 1, [&[1; 64][..], &[42]].concat()),
@@ -209,7 +210,7 @@ fn main() {
                 dst.as_bytes(),
             );
         }
-        if id == Deep64::ID {
+        if id == Deep64::ID || n == 64 {
             assert_eq!(result, Ok(src.len()));
             assert_eq!(dst.as_bytes(), src);
         } else {

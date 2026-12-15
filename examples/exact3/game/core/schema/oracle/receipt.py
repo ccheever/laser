@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 
+from toolchain import binaries
 from adapter.data import check_data
 from camp import check_camp
 from camp_replay import check_history
@@ -28,5 +29,6 @@ receipt["rung3"] = {
 }
 receipt["sha256"] = {name: sha256(Path(name).read_bytes()).hexdigest()
                      for name in ("schema.lsrk", "replay.lsrk", "vectors.txt", "trace.txt", "camp_test.lsrk")}
+assert binaries() == receipt["binaries"], "Compiler or checker changed before publication"
 (root/"evidence.json").write_text(json.dumps(receipt, indent=2)+"\n")
 print("Schema evidence written", counts)
