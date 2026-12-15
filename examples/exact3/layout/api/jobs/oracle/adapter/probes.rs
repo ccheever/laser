@@ -28,6 +28,29 @@ mod jobs_audit {
     }
 
     #[test]
+    fn accepted_root_moves() {
+        let (mut j, n) = sample();
+        let counts=&mut j.state.patched_above;
+        for _ in 0..2 {
+            *counts.get_or_insert_with(n, || 0) += 1;
+        }
+        assert!(counts.contains_key(&n));
+        assert_eq!(counts.pop(),Some(2));
+        assert_eq!(counts.pop(),None);
+        let roots=&mut j.state.accepted_roots;
+        let zero=(SpaceId(0),Solver::Block,FragmentId(0));
+        let replacement=(SpaceId(9),Solver::Grid,FragmentId(27));
+        assert_eq!(roots.insert(n,zero),None);
+        assert!(roots.contains_key(&n),"accepted root missing");
+        assert!(!roots.contains_key(&NodeKey{generation:n.generation+1,..n}));
+        assert_eq!(roots.insert(n,replacement),Some(zero));
+        assert_eq!(roots.remove(&n),Some(replacement));
+        assert_eq!(roots.pop(),None);
+        assert_eq!(roots.insert(n,zero),None);
+        assert_eq!(roots.pop(),Some(zero));
+    }
+
+    #[test]
     fn frame_loan() {
         let (mut j,n)=sample();
         j.start(n, Default::default(), Solver::Block).unwrap();

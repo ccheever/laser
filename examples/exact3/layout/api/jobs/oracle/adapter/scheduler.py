@@ -156,14 +156,20 @@ def install(text):
     """)
     s=method(s,"factory",body="""
         [self.block,self.flex,self.grid,self.table,self.sticky,self.columns,self.shapes,self.balance]
-          [jobs_k::ffi::la_jobs_factory(0,solver as u32,0,false,0).unwrap() as usize]
+          [jobs_k::ffi::la_jobs_factory(0,solver as u32,0,false,false,false,0).unwrap() as usize]
     """)
+    s=s.replace("let Some(leaf) = self.registry.leaf else {","""let node=u64::from(q.node.index)|(u64::from(q.node.generation)<<32);
+            let selected=jobs_k::ffi::la_jobs_factory(node,q.solver as u32,question_tag(&q.kind),
+                self.registry.configured.is_some(),true,self.registry.leaf.is_some(),0).unwrap();
+            let leaf=match selected {9=>self.registry.leaf.unwrap(),11=>{""")
+    s=s.replace('return Err(LayoutRefusal::UnlinkedSolver("measured leaf"));\n            };',
+                'return Err(LayoutRefusal::UnlinkedSolver("measured leaf"));\n            },_=>unreachable!()};')
     s=method(s,"frame_non_leaf",body="""
         let mut response=0;
         let mut answer=None;
         let node=u64::from(question.node.index)|(u64::from(question.node.generation)<<32);
         loop {
-            match jobs_k::ffi::la_jobs_factory(node,question.solver as u32,question_tag(&question.kind),self.configured.is_some(),response).unwrap(){
+            match jobs_k::ffi::la_jobs_factory(node,question.solver as u32,question_tag(&question.kind),self.configured.is_some(),false,false,response).unwrap(){
                 8=>{answer=self.configured.as_ref().unwrap()(question);
                     response=match answer{None=>1,Some(Ok(_))=>2,Some(Err(_))=>3};},
                 10=>return answer.unwrap(),

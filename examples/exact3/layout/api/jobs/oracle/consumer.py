@@ -16,6 +16,9 @@ def load(api, out, files):
                 imports.setdefault(prefix, set()).update(names.split(", "))
             else:
                 body.append(line)
+    if "storage.lsrk" in files and "driver.lsrk" in files:
+        for path in ["retire","loans","accepted","counters"]:
+            body.append((api/"core"/(path+".lsrk")).read_text())
     selected=[]
     if "view.lsrk" in files:
         body.append((api/"observe/index.lsrk").read_text().split("const LA_OBS_MAX")[0])

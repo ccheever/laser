@@ -302,9 +302,9 @@ pub fn la_jobs_answer_route(layout, boxed, provisional: bool) -> u32:
 pub fn la_jobs_batch_result(applied, root: bool) -> u32:
 	return la_job_batch_result(applied:, root:)
 
-pub fn la_jobs_factory(node: u64, solver,kind: u32, configured: bool, response: u32) -> u32:
+pub fn la_jobs_factory(node: u64, solver,kind: u32, configured,measured,leaf: bool, response: u32) -> u32:
 	facets fuel
-	return la_live_select(node:, solver:, kind:, configured:, measured: false, leaf: false, response:)
+	return la_live_select(node:, solver:, kind:, configured:, measured:, leaf:, response:)
 
 pub fn la_jobs_admit(present, root, unread, sideways: bool) -> u32:
 	return la_job_admit(present:, root:, unread:, sideways:, subtree: 0)

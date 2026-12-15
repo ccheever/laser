@@ -248,9 +248,10 @@ pub fn test_la_jobs_text_suspension() -> bool:
     run("rustc","--edition=2024","--crate-type=rlib","--crate-name=jobs_k","-O",
         out/"jobs.rs",f"-Lnative={out}","-lstatic=jobs","-o",lib)
     run(*reference(),here/"oracle/generated.rs","--extern",f"jobs_k={lib}","-o","generated")
-    fields="seed utf8 invalid_utf8 compare cache request_valid valid_requests runs accepted_runs validate_chunks".split()
+    fields="seed utf8 invalid_utf8 compare cache request_valid valid_requests runs accepted_runs validate_chunks text_frames refused_text_frames".split()
     generated=dict(zip(fields,map(int,run("./generated").split())))
     assert all(generated[k]>=1000000 for k in ("utf8","compare","cache","request_valid","runs","validate_chunks"))
+    assert 0<generated["refused_text_frames"]<generated["text_frames"]==1000000
     assert 0<generated["accepted_runs"]<=generated["valid_requests"] and generated["invalid_utf8"]>0
     print("Generated comparisons",generated)
     from harvest import collect
@@ -288,6 +289,7 @@ pub fn test_la_jobs_text_suspension() -> bool:
     suites,probes,faults=integrated()
     exports=set(re.findall(r'^pub fn (la_jobs_\w+)',Path("oracle/adapter/exports.lsrk").read_text(),re.M))
     called={fn for report in suites+probes for fn in report["runtime_calls"]}
+    exports.update({"la_accepted_read","la_accepted_change","la_counter_change","la_table_change"})
     assert exports==called, sorted(exports ^ called)
     pin=Path(os.environ.get("KPORT","."))
     def revision(name,env):

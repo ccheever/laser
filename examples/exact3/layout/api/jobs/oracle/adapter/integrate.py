@@ -31,6 +31,8 @@ def prepare():
     cold.views(src)
     path=src/"job/cold.rs"
     path.write_text(cold.install(path.read_text()))
+    import pages
+    pages.install(src,api)
     import shape
     shape.install(src)
     for package in ("api","columns"):
@@ -48,8 +50,8 @@ def prepare():
             std::fs::write(std::path::Path::new(&dir).join("EXPORT"),b"").unwrap();
         }
     });""".replace("EXPORT",match[1])
-    source,n=re.subn(r"(?ms)^pub fn (la_jobs_\w+)\((?:(?!^\}).)*?LaserError::from_status\(st\)\?;",record,source)
-    assert n==len(re.findall(r"^pub fn la_jobs_",source,re.M))>0
+    source,n=re.subn(r"(?ms)^pub fn (la_(?:jobs_\w+|accepted_read|accepted_change|counter_change|table_change))\((?:(?!^\}).)*?LaserError::from_status\(st\)\?;",record,source)
+    assert n==len(re.findall(r"^pub fn la_(?:jobs_\w+|accepted_read|accepted_change|counter_change|table_change)\(",source,re.M))>0
     # Only fault runs set this selector. Each rerun must fail a named
     # behavioural assertion, not merely lose an export marker.
     def seed(name,where,mode,answer):
@@ -72,7 +74,7 @@ def prepare():
         seed(name,"    Ok(out_ret)", "discard-"+label,answer)
     seed("la_jobs_text_frame","    let st =", "skip-text","0")
     seed("la_jobs_text_frame","    Ok(out_ret)", "discard-text","0")
-    for label,name in [("nested","la_jobs_nested"),("diff","la_jobs_diff")]:
+    for label,name in [("root","la_accepted_read"),("nested","la_jobs_nested"),("diff","la_jobs_diff")]:
         seed(name,"    let st =", "skip-"+label,"0")
         seed(name,"    Ok(out_ret)", "discard-"+label,"0")
     traced=out/"jobs_traced.rs"
@@ -110,6 +112,7 @@ def fault_checks(work,env):
     from workspace import OUT
     checks=[]
     for label,name,test,reason in [
+        ("root","la_accepted_read","accepted_root_moves","accepted root missing"),
         ("nested","la_jobs_nested","nested_questions_propagate_estimates_and_replay_the_final_child_proof","invalid nested continuation"),
         ("diff","la_jobs_diff","nested_questions_propagate_estimates_and_replay_the_final_child_proof","missing receipt hold"),
         ("text","la_jobs_text_frame","failure_delivers_provisional_geometry_and_retries_the_next_layout","invalid text continuation"),
@@ -144,6 +147,7 @@ def probes(work,env):
         with path.open("a") as f:
             source=(here/"probes.rs").read_text()
             if role=="adapter":
+                source=source.replace("*counts.get_or_insert_with(n, || 0) += 1;", "counts.add(n);")
                 source=source.replace("// CHECK_RELEASE_SIZE","assert_eq!(owner.jobs_storage(),(2,6));")
                 source=source.replace("// CHECK_TICKET_SIZE","""let t=j.state.shaping.as_ref().unwrap().tables();
                 assert_eq!((t.directory[0],t.directory[2],t.pending.len()),(8,0,15));""")
