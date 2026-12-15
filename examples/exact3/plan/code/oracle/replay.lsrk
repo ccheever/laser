@@ -37,6 +37,7 @@ pub fn test_plan_code_checks() -> bool:
 	facets no_gc, fuel
 	var ids: FixedArray[u32,1]=fixed_new()
 	let empty=ids.as_slice()
+	if plan_code_paged(pages: empty.take(0), index: 0): return false
 	var result: FixedArray[u32,3]=fixed_new()
 	// An invalid boundary past the final Return, a jump to the callback
 	// header and a jump beginning exactly at the callback end.

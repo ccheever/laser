@@ -187,6 +187,7 @@ def main():
     results["mutations_rejected"]=len((oracle/"mutations.tsv").read_text().splitlines())
     from adapter.overlay import prepare,copy_reference,runtime
     results["stock_streams"]=runtime(run,work,copy_reference(work,rust),"stock-answers")
+    results["rungs"]["3"][-1].update(passed=2,ignored=0,streams=results["stock_streams"])
     tree=prepare(run,work,rust)
     for path in [rust,tree]:
         for crate in ["exact-plan","exact-plan-analysis"]:
@@ -197,6 +198,7 @@ def main():
             assert total==([164,3] if crate=="exact-plan" else [28,0]),total
             results["rungs"]["3"][-1].update(passed=total[0],ignored=total[1])
     results["overlay_streams"]=runtime(run,work,tree,"k-answers")
+    results["rungs"]["3"][-1].update(passed=2,ignored=0,streams=results["overlay_streams"])
     with (src/"coverage.csv").open() as f:
         rows=list(csv.DictReader(f))
     assert len(rows)==len({r["rust_path"] for r in rows})==4
