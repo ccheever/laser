@@ -175,3 +175,13 @@ evidence of a rejection. The checker now runs the lone FormatDate call
 before application plans. Its operand would itself require a multi-byte
 operand as an opcode, so the faulty reader reaches a truncated operation
 and gives the wrong answer without hanging. The same vectors still run.
+
+The initial sweep also accepted five changes. The additional 12 Rust
+vectors include the first opcode past the table, a mixed-case command,
+incorrectly cased transport and surface resources and two unowned slots
+with the second persist flag varied. The full set has 94 link cases and
+32 account consultations. Relinking each missed change with the revised
+comparison rejected all five. Both index multipliers on the slot line
+were tested. The unchanged build returned zero. Both mutations of the
+opcode advance, including the interrupted change, returned one promptly.
+The full automatic sweep runs independently in the combined checker.

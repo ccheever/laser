@@ -79,7 +79,16 @@ fn link_cases(bound: &Plan) {
         link_record("origin-settings", &p, &[], true, false);
     }
     p = blank.clone();
-    for name in ["exactTime", "exactSurface", "exactTransport", "exactTimE", ""] {
+    for active in [false,true] {
+        let mut plain=bound.slots[0].clone();
+        plain.owner=None;
+        plain.persist=false;
+        p.slots=vec![plain.clone(),plain];
+        p.slots[1].persist=active;
+        link_record("second-slot", &p, &[], false, false);
+    }
+    p = blank.clone();
+    for name in ["exactTime", "exactSurface", "exactTransport", "exactTimE", "exacttransport", "EXACTSURFACE", ""] {
         let id = StrId(p.strings.len() as u32);
         p.strings.push(name);
         let mut source = replied.sources[0].clone();
@@ -135,12 +144,13 @@ fn link_cases(bound: &Plan) {
     let scroll = p.strings.len() as u32;
     p.strings.push("scrollIntoView");
     p.strings.push("scrollIntoViews");
+    p.strings.push("scrollintoview");
     let mut cases = vec![];
     for id in [0,1,2,28,29,30,31,32,33,41,42,43,44,45,48,49,50,51,52,58,59,60,255] {
         cases.push(vec![Opcode::Call as u8,id]);
     }
-    cases.extend([vec![255,33,31],vec![33],vec![33,31,255,33,50],vec![33,50,33,31],vec![33,31,0,0]]);
-    for (id, count) in [(scroll,6u16),(scroll,7),(scroll,8),(scroll,263),(scroll+1,7)] {
+    cases.extend([vec![61,33,29],vec![255,33,31],vec![33],vec![33,31,255,33,50],vec![33,50,33,31],vec![33,31,0,0]]);
+    for (id, count) in [(scroll,6u16),(scroll,7),(scroll,8),(scroll,263),(scroll+1,7),(scroll+2,7)] {
         let mut data = vec![Opcode::Command as u8];
         data.extend(id.to_le_bytes());
         data.extend(count.to_le_bytes());
