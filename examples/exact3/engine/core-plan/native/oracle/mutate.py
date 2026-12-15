@@ -5,6 +5,9 @@ from join import dependencies
 name=sys.argv[1]
 body=source(['words','tables','targets','scroll'])
 tests=source(['oracle/private'])
+if name in ['presentation','nodes']:
+    body=source(['words','tables'])
+    tests=''
 if name in ['presentation','nodes','tables']:
     body+=source(['presentation','nodes'])
     tests+=policies(literal,suite)[0]

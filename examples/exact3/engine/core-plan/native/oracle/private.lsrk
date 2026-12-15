@@ -72,3 +72,19 @@ pub fn test_cp_native_scroll() -> bool:
 	if d[0]!=64 or d[1]!=37 or d[2]!=0 or d[3]!=0: return false
 	if cp_native_tables_scroll_edges(port:false,width:3.0,height:2.0,margin:true,values:v.as_slice(),edit dst:d.as_mut_slice())!=0: return false
 	return d[0]==0 and d[1]==0 and d[2]==0 and d[3]==0
+
+@export_abi
+pub fn test_cp_native_scroll_limits() -> bool:
+	if cp_native_units(-0.015625)!= -1 or cp_native_units(-0.0078125)!= -1 or cp_native_units(-0.0078124)!=0: return false
+	if cp_native_units(0.0078125)!=1 or cp_native_units(0.0078124)!=0: return false
+	if cp_native_length(tag:3,a:0,b:5000,basis:844*64)!=27008: return false
+	if cp_native_length(tag:3,a:0,b:500000,basis:844*64)!=2700800: return false
+	if cp_native_length(tag:3,a:0,b:500000,basis:390*64)!=1248000: return false
+	if cp_native_length(tag:4,a:2147483646,b:10000,basis:1)!=2147483647: return false
+	if cp_native_length(tag:4,a:2147483647,b:10000,basis:1)!=0: return false
+	if cp_native_length(tag:4,a: -2147483647,b:10000,basis: -1)!=as_i32(0x80000000): return false
+	if cp_native_length(tag:4,a: -2147483647,b:10000,basis: -2)!=0: return false
+	if cp_native_length(tag:2,a:as_i32(0x4bffffff),b:0,basis:0)!=2147483520: return false
+	if cp_native_length(tag:2,a:as_i32(0x4c000000),b:0,basis:0)!=0: return false
+	if cp_native_length(tag:2,a:as_i32(0xcc000000),b:0,basis:0)!=0: return false
+	return cp_native_length(tag:2,a:as_i32(0xcbffffff),b:0,basis:0)== -2147483520

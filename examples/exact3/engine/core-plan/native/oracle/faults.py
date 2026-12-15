@@ -13,6 +13,10 @@ def mutations():
             'close':('not commandfor and hide','commandfor and hide')}),
         (['words','tables','targets','scroll'],source(['oracle/private']),{
             'minimum':('node<rows[hit]','node>rows[hit]'), 'reserve':('key.len>pool.len-size','key.len>=pool.len-size'),
+            'round_neg':('n-0.5','n+0.5'),
+            'product':('as_i64(basis)*as_i64(b)','as_i64(basis*%b)'),
+            'points_max':('units<2147483648.0','units<=2147483648.0'),
+            'calc_max':('wide>2147483647','wide>=2147483647'),
             'snap':('if axes!=0:', 'if true:'),'clamp':('not margin and length<0','margin and length<0'),
             'dispatch':('mask:active,bit:51','mask:active,bit:1'), 'bad_kind':('if kind!=1: return false','if kind!=1: return true')}),
         (['words','tables','targets','readers','admit'],readers(literal,suite)[0],{
@@ -26,6 +30,10 @@ def mutations():
          policies(literal,suite)[0]+fixtures(literal,suite)[0],{
             'selection':('if stdlib and (cp_presentation','if not stdlib and (cp_presentation'),
             'sheet':('if not uikit or not dialog','if uikit or not dialog'),
+            'half_turn':('153-e','152-e'),
+            'delay_overflow':(' or not sc_finite(delay)',''),
+            'bezier_y2':('(i==1 or i==3)','i==1'),
+            'odd_stack':('size%2!=0 or size/2!=arg','size/2!=arg'),
             'timing':('row[at+1]=f32_to_bits(delay)','row[at+1]=f32_to_bits(duration)'),
             'rotation':('f32_from_bits(z)<0.0','f32_from_bits(z)>0.0'),
             'drag':('if found!=0 or (photo','if found==0 or (photo'),

@@ -73,8 +73,6 @@ def collect(mode,code,log,census):
 
 
 def integrated():
-    from abi import compare
-    compare()
     dest=work/'overlay'
     overlay(dest)
     jobs=[]
