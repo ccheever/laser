@@ -1,10 +1,18 @@
 {
+  "coverage": {
+    "command": "wc -l (newline count)",
+    "lines": {
+      "complete": 2368,
+      "replayed": 1695
+    },
+    "files": 12
+  },
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
   "audited_declarations": [
-    909,
-    244
+    920,
+    247
   ],
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -12,30 +20,30 @@
   "rung1": {
     "main": {
       "command": "laser build fetch.lsrk --release --lean --emit-abi abi --static-lib libfetch.a",
-      "approved": 2005,
-      "sites": 3941,
-      "residual": 1936,
-      "sha256": "08ac7a84e4a19c4409078042cd945b7f0b1f0edbb574a6e238afaff08481710a"
+      "approved": 2022,
+      "sites": 3974,
+      "residual": 1952,
+      "sha256": "3c0a36f63b578a8e101e0dd09b559f88d7e3ce78dd16c9e1baea0645d0fd5f91"
     },
     "diagnostic": {
       "command": "laser build diagnose.lsrk --target=native64 --release --lean --emit-abi diag --static-lib libdiagnose.a",
-      "approved": 1031,
+      "approved": 1038,
       "sites": 1723,
-      "residual": 692,
-      "sha256": "e4c32e6d27aaae9a40bee73ac777f8d64f3f05aed42e217dec3a4d68e6651865"
+      "residual": 685,
+      "sha256": "8e5f0842d33bc8616289d8f3414e68148029e1fbd7fc7bb72a593033e200efc5"
     },
     "replay": {
       "command": "laser build replay.lsrk --release --lean --emit-abi testabi --static-lib libreplay.a",
-      "approved": 2048,
-      "sites": 4027,
-      "residual": 1979,
-      "sha256": "69b6dedf3f3c1f316fc2deb37fd69bf2c634f337c9df7d5f14eefa18988b2c4d"
+      "approved": 2066,
+      "sites": 4061,
+      "residual": 1995,
+      "sha256": "9948dd5e62a2bd0b5748e05154a01760b7ef6864f0c082575a03e1702e44ab2c"
     },
     "portable": {
       "command": "laser build fetch.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=1048576 -o fetch.wasm",
-      "approved": 2005,
-      "sites": 3941,
-      "residual": 1936
+      "approved": 2022,
+      "sites": 3974,
+      "residual": 1952
     }
   },
   "rung2": {
@@ -88,18 +96,97 @@
         "request",
         "page"
       ],
-      "bypasses_refused": 12
+      "bypasses_refused": 12,
+      "returned_from_k": {
+        "decode": [
+          "graphql",
+          "hook",
+          "plan",
+          "select"
+        ],
+        "reply": [
+          "graphql",
+          "hook",
+          "plan",
+          "select"
+        ],
+        "bound": [
+          "graphql",
+          "hook",
+          "plan",
+          "select"
+        ],
+        "flat": [
+          "graphql",
+          "hook",
+          "plan",
+          "select"
+        ],
+        "mapped": [
+          "graphql",
+          "hook",
+          "paths",
+          "plan",
+          "select"
+        ],
+        "listed": [
+          "graphql",
+          "hook",
+          "landing",
+          "listing_request",
+          "open_listing",
+          "plan",
+          "select"
+        ],
+        "page": [
+          "failure",
+          "graphql",
+          "hook",
+          "page",
+          "plan",
+          "select"
+        ],
+        "failure": [
+          "failure",
+          "graphql"
+        ],
+        "paged": [
+          "continuation",
+          "cursor",
+          "graphql",
+          "hook",
+          "paths",
+          "plan",
+          "select"
+        ],
+        "spelled": [
+          "continuation",
+          "graphql",
+          "hook",
+          "link",
+          "plan",
+          "select"
+        ],
+        "normalize": [
+          "normalize"
+        ],
+        "request": [
+          "plan",
+          "request",
+          "variables"
+        ]
+      }
     },
     "harvest": "cargo test --offline --locked -p exact-core-fetch --lib -- --test-threads=1 (observer copy)",
     "harvest_tests": 33,
     "urls": 95,
     "three": {
       "command": "laser test three.lsrk",
-      "passed": 567
+      "passed": 572
     },
     "messages": {
       "command": "laser test messages.lsrk --target=native64",
-      "passed": 19
+      "passed": 22
     },
     "compact_selection": 352,
     "continuation": 54,
@@ -107,18 +194,19 @@
     "page_messages": 5,
     "failure_records": 8,
     "capacity_retry": 1,
+    "float_probes": 1,
     "vendor_tests": 2,
-    "portable_probes": 30,
-    "native_probes": 4,
+    "portable_probes": 34,
+    "native_probes": 7,
     "native": {
       "command": "rustc --edition=2021 -O oracle/native.rs -L . -lstatic=replay && ./native packed.bin",
       "passed": 464
     },
     "wasm": {
       "command": "laser build replay.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=1048576 -o replay.wasm && node oracle/wasm.js .",
-      "approved": 2048,
-      "sites": 4027,
-      "residual": 1979,
+      "approved": 2066,
+      "sites": 4061,
+      "residual": 1995,
       "passed": 464
     },
     "mutations": {
