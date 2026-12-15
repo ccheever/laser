@@ -1,0 +1,71 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "af0e038d40604495d1dd9d5f1d0fccee0baa4487",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "sources": [
+    "vendor/api/utf8",
+    "vendor/api/bytes",
+    "vendor/api/api",
+    "vendor/api/batch",
+    "vendor/files/utf8",
+    "vendor/files/files",
+    "types",
+    "A/crc"
+  ],
+  "sha256": "3a6ee9b7897ebc68b668324c10278c966dff5dd5cdcb502187636ef020df5b61",
+  "rung1": {
+    "commands": [
+      "$LASER verify $LANE_ROOT/scratch/web/web.lsrk --lean --target=native64 --json",
+      "$LASER build $LANE_ROOT/scratch/web/web.lsrk --target=native64 --release --lean --emit-abi $LANE_ROOT/scratch/web --static-lib $LANE_ROOT/scratch/web/libweb.a"
+    ],
+    "approved": 93,
+    "residual": 53,
+    "functions": 25
+  },
+  "rung2": {
+    "commands": [
+      "cargo build --offline --locked --release --manifest-path oracle/Cargo.toml --features observe --bin web-vectors",
+      "$LANE_ROOT/scratch/target/release/web-vectors",
+      "$LASER test $LANE_ROOT/scratch/web/replay.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/IEEE.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/Castagnoli.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/reset.lsrk --json"
+    ],
+    "tests": 84,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "vectors_sha256": "48b6c1ea8c600e71ed3637061e20daf52bf021630169a3df879efaa8852cc14b",
+    "rejected": [
+      {
+        "name": "IEEE",
+        "failed": 76
+      },
+      {
+        "name": "Castagnoli",
+        "failed": 10
+      },
+      {
+        "name": "reset",
+        "failed": 67
+      }
+    ]
+  },
+  "wasm32": {
+    "commands": [
+      "$LASER verify $LANE_ROOT/scratch/web/web.lsrk --lean --target=wasm32 --json",
+      "$LASER build $LANE_ROOT/scratch/web/replay.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/web/web.wasm",
+      "node oracle/wasm.js $LANE_ROOT/scratch/web/web.wasm"
+    ],
+    "approved": 93,
+    "residual": 53,
+    "functions": 25,
+    "passed": 84
+  },
+  "rung3": {
+    "commands": [],
+    "passed": 0
+  }
+}
