@@ -85,7 +85,9 @@ fn audit_bin_order() -> bool:
 	if idp_order(rows: rows.as_slice(), keys:, edit bins: bins.as_mut_slice(), by_count: false)!=2 or bins.at(1)!=1: return false
 	let r=idp_resolve(rows: rows.as_slice(), keys:, edit bins: bins.as_mut_slice(), kind: 0, a: 1, b: 2, key: b"", geometry: false, extent: 2, width: 2, height: 2)
 	if r.count!=2 or r.hit!=0 or r.tag!=2 or bins.at(1)!=0: return false
-	bins[8]=3
+	let last=IdpRegion(x: 1, y: 0, w: 1, h: 1)
+	if idp_scan(rgba:, keys:, mask: b"", rows: rows.as_slice(), edit bins: bins.as_mut_slice(), width: 2, height: 2, area: last)!=0 or bins.at(3)!=0: return false
+	bins[8]=4
 	return idp_order(rows: rows.as_slice(), keys:, edit bins: bins.as_mut_slice(), by_count: true)==2 and bins.at(1)==1
 
 fn audit_error_variants() -> bool:
