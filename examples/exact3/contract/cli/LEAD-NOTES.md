@@ -42,6 +42,15 @@ operations. See `oracle/app.py` for both skipped and replaced calls.
 
 ## assertions
 
+For src/assert_scenarios.rs import `shared/scenario.lsrk`. Replace
+PureScenario::boot's vectors with `cli_scenario_new` and two arenas
+filled by `cli_scenario_add`. Use `cli_scenario_find` for slot and
+derive lookups. Replace the act clone and rollback with
+`cli_scenario_action`, then `cli_scenario_recompute` after the VM
+and write checks. Run `cli_scenario_next` and `cli_scenario_derived`
+until complete and publish both tables via `cli_scenario_publish`.
+Discard a failed boot. The plan and evaluator supply typed values.
+
 Use `shared/pure_cache.lsrk` for `PureAssertScope::derive_cache`
 in `src/vnext.rs` and `src/route_pages.rs`. Replace the Rust payload
 vector and dense cache transport for this path with an arena of
@@ -554,4 +563,7 @@ The `bake_scope.lsrk` join on 335a4d45 passed 48 cases on each target.
 The audit rejected 40 of 40 changes with no timeouts.
 
 The `baked_session.lsrk` join on 335a4d45 passed 50 cases on each target.
+The audit rejected 39 of 40 changes with no timeouts. See the shared ledger.
+
+The `scenario.lsrk` join on 335a4d45 passed 52 cases on each target.
 The audit rejected 39 of 40 changes with no timeouts. See the shared ledger.

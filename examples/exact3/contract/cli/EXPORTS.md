@@ -336,3 +336,18 @@ is in progress, 1 failed, 0 finished.
 | `cli_baked_add`, `cli_baked_find` | Store the session or find its first row by plan and evaluator. |
 | `cli_baked_set` | Apply an already constructed viewport (0), a finite epoch and offset (1), or a positive finite narrowed font size (2). Floating inputs use f64 bits. |
 | `cli_refresh_begin`, `cli_refresh_fact`, `cli_refresh_finish` | Visit resources in order, writing each supplied fact into both tables. An absent value leaves that row in place. Failure retains earlier writes. Only a successful finish resets cached derives. |
+
+## Pure scenarios
+
+[scenario.lsrk](shared/scenario.lsrk) defines `CliPureScenario` with
+u32 plan, phase, next and `CliScenarioCell` with u32 name, owner, code,
+value, staged and bool allowed. Use one pair of slot and derive arenas
+per scenario. The absent sentinel marks no owner or no code.
+
+| Operation | Contract |
+| --- | --- |
+| `cli_scenario_new`, `cli_scenario_add` | Begin in boot phase 3. Seed each slot with Unit or its validated initializer and derivatives with absent values. |
+| `cli_scenario_find` | Return the first matching committed root value. |
+| `cli_scenario_action` | From idle (0) validate arity, argument conformance and write IDs. Start writes (1) against a copy of the slot values. |
+| `cli_scenario_recompute`, `cli_scenario_next`, `cli_scenario_derived` | Refuse a trapped or ill-typed action. In phase 2 recompute unowned lowered derives in order. A failure leaves prior committed values visible. |
+| `cli_scenario_publish` | Commit both tables once the entire derive pass is complete and return to idle. |
