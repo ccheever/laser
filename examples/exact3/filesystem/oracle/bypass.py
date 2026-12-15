@@ -63,6 +63,28 @@ try:
         p = subprocess.run(cmd, input=wire, capture_output=True, env=dict(env, SKIP_MODE="1") if skip else env)
         assert ((p.returncode, p.stdout, p.stderr) != (expected.returncode, expected.stdout, expected.stderr)) == skip
     rejected.append("mode")
+    # Repeat the audit substitution. All answers and Rust tests must still
+    # pass. Only the missing completed call may reject this copy.
+    for path, body in source.items():
+        path.write_text(body)
+    stock = (Path(os.environ["RUST_TREE"])/"filesystem/src/lib.rs").read_text()
+    def visitor(body):
+        start = body.index("    pub fn visit_files(")
+        end = body.index("\n    }", start)
+        return body[start:end+6]
+    inject("lib.rs", visitor(source[root/"lib.rs"]), visitor(stock))
+    entries = s/"substitution.bin"
+    entries.unlink(missing_ok=True)
+    env.update(FS_WITNESS=str(entries))
+    record = Path(env["API_RECORD"])
+    record.unlink(missing_ok=True)
+    subprocess.run(cargo + ["--", "--test-threads=2"], cwd=overlay, check=True, env=env)
+    assert record.read_bytes() == (s/"stock-api.json").read_bytes()
+    subprocess.run(cmd, input=b"", check=True, env=env)
+    gate = subprocess.run(["python3", "oracle/witness.py"], capture_output=True, env=env)
+    assert gate.returncode == 1 and gate.stderr.strip() == b"missing K entries [14]", gate
+    rejected.append("stock visitor")
+    print("rejected stock visitor with identical answers")
     print(len(rejected), "adapter bypasses rejected")
 finally:
     for path, body in source.items():

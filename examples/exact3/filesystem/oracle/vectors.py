@@ -1,6 +1,5 @@
 """Recreate each stock image, run real kernel calls, retain completions for Pilot."""
 import base64
-import collections
 import fcntl
 import json
 import os
@@ -96,7 +95,8 @@ def run(case, tmp):
             n = struct.unpack_from("<Q", data, pos)[0]
             rows.extend(data[pos:pos+48])
             pos += 48
-            if op in (8, 12, 18):
+            if op in (8, 12, 18, 24):
+                inputs.extend(struct.pack("<I", len(rows)//8 - 6 if op == 24 else 0))
                 inputs.extend(data[pos:pos+4])
                 pos += 4
                 inputs.extend(pack(data[pos:pos+n]))
@@ -121,13 +121,16 @@ def generate(cases):
 from fixtures import verify
 verify(s / "answers.jsonl")
 
-cases, race = [], collections.Counter()
+cases, race, stable = [], set(), set()
 failures = 0
 for i, line in enumerate((s / "answers.jsonl").read_text().splitlines()):
     case = json.loads(line)
+    request = json.dumps(case["request"], sort_keys=True)
     if case.get("race"):
-        race[case["request"]["op"]] += 1
+        race.add(request)
         continue
+    if "vector_stable_sides" in case["case"]:
+        stable.add(request)
     if "--early" in sys.argv and case["request"].get("op") in ("retain", "release"):
         continue
     with tempfile.TemporaryDirectory(dir=s) as d:
@@ -139,7 +142,9 @@ for i, line in enumerate((s / "answers.jsonl").read_text().splitlines()):
 for line in Path("oracle/fatal.jsonl").read_text().splitlines():
     with tempfile.TemporaryDirectory(dir=s) as d:
         cases.append(run(dict(fatal=True, request=json.loads(line), answer=None, before={}, after={}), Path(d)))
-print(len(cases), "native vectors matched,", failures, "failed. Live race inputs", dict(race))
+print(len(cases), "native vectors matched,", failures, "failed")
+assert race and race <= stable, race - stable
+print(len(race), "distinct race inputs verified on stable fixtures")
 assert not failures
 (s / "vectors.bin").write_bytes(b"".join(pack(c) for c in cases))
 generate(cases[:1] if "--one" in sys.argv else cases)

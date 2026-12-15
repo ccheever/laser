@@ -1,6 +1,6 @@
 fn fs_replay(data: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	var state=FsSession(held: fs_unheld(), base: 0, again: false)
+	var state=FsSession(walk: fs_idle(), held: fs_unheld(), base: 0, again: false)
 	var bytes: FixedArray[u8, 524288]=fixed_new()
 	var rows: FixedArray[u64, 8192]=fixed_new()
 	let pid=data.read_u32_le(0)
@@ -27,9 +27,15 @@ fn fs_replay(data: Slice[u8]) -> bool:
 		let end=i+4+data.read_u32_le(i)
 		i+=4
 		while i<end:
+			let resume=data.read_u32_le(i)
+			i+=4
 			let at=data.read_u32_le(i)
 			let len=data.read_u32_le(i+4)
 			i+=8
+			if resume!=0:
+				let prior=rows.as_slice().take(resume)
+				let pending=fs_step(edit session: state, line:, log: prior, edit b: bytes.as_mut_slice(), pid:, reads:, eof: false, mac: mode>=4)
+				if pending.op!=8 or pending.c!=1 or pending.a!=at or pending.pos!=resume: return false
 			for k in 0..<len: bytes[at+k]=data[i+k]
 			i+=len
 		let all=rows.as_slice()

@@ -6,6 +6,7 @@ json
 directory
 publish
 reply
+inventory
 visit
 retain
 main
@@ -13,3 +14,4 @@ api
 guard_tests
 tests
 api_tests
+audit_tests

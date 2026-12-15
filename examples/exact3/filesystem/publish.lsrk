@@ -98,6 +98,10 @@ fn fs_stream_file(edit io: FsIo, log: Slice[u64], edit b: Slice[u8], root, dir, 
 	if not fs_alias(edit io:, log:, b:, fd: root, a: prefix, other: exact): return false
 	let head=fs_text(edit io:, edit b:, s: b"exact.json")
 	let name=fs_text(edit io:, edit b:, s: b".lock")
+	return fs_stream_alias(edit io:, log:, b:, dir:, leaf:, head:, name:)
+
+fn fs_stream_alias(edit io: FsIo, log: Slice[u64], b: Slice[u8], dir, leaf, head, name: u32) -> bool:
+	facets no_gc, fuel
 	if io.err!=0: return false
 	if fs_alias(edit io:, log:, b:, fd: dir, a: leaf, other: head): return true
 	return fs_alias(edit io:, log:, b:, fd: dir, a: leaf, other: name)

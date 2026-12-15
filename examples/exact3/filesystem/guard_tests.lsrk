@@ -13,3 +13,11 @@ pub fn test_fs_puts_cannot_replace_case_variants_of_a_stream_head_or_lock() -> b
 	if not fs_guard(b".EXACT/prod/cohort/.Lock"): return false
 	if not fs_guard(b".EXACT/prod/cohort/.LOCK"): return false
 	return not fs_guard(b".exact/blobs/abc")
+
+pub fn test_fs_other_heads() -> bool:
+	facets no_gc, fuel
+	if not fs_ci(s: b"AZ", at: 0, end: 2, key: b"az"): return false
+	if fs_guard(b".exactx/a/b/.lock") or fs_guard(b".exacz/a/b/.lock"): return false
+	if fs_guard(b".exact/a/b/.lockx") or fs_guard(b".exact/a/b/.locX"): return false
+	if fs_guard(b".exact/a/.lock") or fs_guard(b".exact/a/b/c/.lock"): return false
+	return fs_guard(b".exact/a/b/.lock")
