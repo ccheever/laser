@@ -1354,3 +1354,25 @@ returned 3 on all three arms. Track physical and reserved counts
 separately while simulating the ordered prefix. A fourth, unmatched
 release still fails with ample FIFO space. Reject short operation
 headers and counts outside the supplied slice before narrowing to u32.
+
+### Structural rollback on 91ed8193
+
+Two K-owned trees use a job with two root nodes and one existing child.
+An insert takes the next ordinal, then a move changes its parent. The
+transaction records the previous parent epochs and the first ordinal.
+At rollback the detached child stays unparented while the ancestor
+allowance is empty. The next step finishes that walk. Only the following
+step can reattach the node. Undoing the insert erases the slot even when
+the last walk still needs credit. The owner sequence survives until that
+walk returns. At commit the inserted node remains with its new parent.
+These tests reject a foreign frame slot, a stale token, a differently
+ordered finish and a direction change. The session still needs a provider
+to lend the tree actually used by the recursive solver.
+
+An initial fixture used the reserved word move as a binding and was
+refused with LSR0002. With the binding renamed, 41 focused session
+controls passed in native O3, native ASan/UBSan, Pilot and Wasm. Ten
+new mutations and four shared field and walk mutations were rejected.
+The full join at 2d355e838 passed 78 three-arm tests. Lean approved
+7,493 of 13,045 sites per target. The remaining 5,552 sites retain
+checks. The module had zero imports and passed 66,112 comparisons.
