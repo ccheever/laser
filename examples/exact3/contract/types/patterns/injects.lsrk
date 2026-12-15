@@ -1,0 +1,105 @@
+// The provider plan refers to immutable scope loans. Scope 0 is the
+// input, 1..component count are component scopes, and a local scope
+// lives at the issuing step number plus count plus one.
+fn ct_pa_loan(count,n: u32) -> u32:
+	return 1+count+n/12
+
+fn ct_pa_branch(p: Slice[u32],t,node: u32,edit h: Slice[u32],edit dst: Slice[u8]) -> bool:
+	let scope=h[t+3]
+	let env=h[t+4]
+	let fill=h[t+5]
+	let depth=h[t+6]
+	let sites=h[t+7]
+	let loan=ct_pa_loan(count: p[0],n: h[4])
+	if h[t+1]==2:
+		if not ct_pa_emit(op: 7,key: p[node+1],arg: scope,edit h:,edit dst:): return false
+		return ct_pa_task(kind: 0,ptr: p[node+4],scope: loan,env:,fill:,depth:,sites:,cursor: 0,edit h:)
+	let i=h[t+8]
+	if i+1<p[node+4]:
+		if not ct_pa_task(kind: 3,ptr: node,scope:,env:,fill:,depth:,sites:,cursor: i+1,edit h:): return false
+	if not ct_pa_emit(op: 9,key: scope,arg: i,edit h:,edit dst:): return false
+	return ct_pa_task(kind: 0,ptr: p[p[node+3]+i],scope: loan,env:,fill:,depth:,sites:,cursor: 0,edit h:)
+
+fn ct_pa_node(p: Slice[u32],a: Slice[u8],t,node: u32,edit h: Slice[u32],edit dst: Slice[u8]) -> bool:
+	let kind=p[node]
+	let scope=h[t+3]
+	let env=h[t+4]
+	let fill=h[t+5]
+	let depth=h[t+6]
+	let sites=h[t+7]
+	if not ct_pa_task(kind: 0,ptr: p[node+2],scope:,env:,fill:,depth:,sites:,cursor: 0,edit h:): return false
+	if kind==1: return ct_pa_use(p:,a:,t:,node:,edit h:,edit dst:)
+	if kind==2:
+		if fill==0: return true
+		let use_node=h[fill+2]
+		let caller=h[fill+3]
+		let provided=h[fill+4]
+		let outer=h[fill+5]
+		return ct_pa_task(kind: 0,ptr: p[use_node+3],scope: caller,env: provided,fill: outer,depth:,sites:,cursor: 0,edit h:)
+	if sites>=256:
+		if not ct_pa_emit(op: 12,key: p[node+1],arg: 0,edit h:,edit dst:): return false
+		h[1]=0
+		return true
+	if kind==0: return true
+	// A plain wrapper cannot be a fill. Reuse its popped frame.
+	if kind==3:
+		if p[node+3]==0: return true
+		h[t]=h[1]
+		h[t+2]=p[node+3]
+		h[t+7]=sites+1
+		h[1]=t
+		return true
+	if kind==4:
+		if not ct_pa_task(kind: 0,ptr: p[node+4],scope:,env:,fill:,depth:,sites: sites+1,cursor: 0,edit h:): return false
+	if kind==6:
+		if not ct_pa_task(kind: 2,ptr: node,scope:,env:,fill:,depth:,sites: sites+1,cursor: 0,edit h:): return false
+	var inner=scope
+	if kind>=5:
+		inner=ct_pa_loan(count: p[0],n: h[4])
+		if not ct_pa_emit(op: kind,key: p[node+1],arg: scope,edit h:,edit dst:): return false
+	if kind==8:
+		if p[node+4]==0: return true
+		return ct_pa_task(kind: 3,ptr: node,scope: inner,env:,fill:,depth:,sites: sites+1,cursor: 0,edit h:)
+	return ct_pa_task(kind: 0,ptr: p[node+3],scope: inner,env:,fill:,depth:,sites: sites+1,cursor: 0,edit h:)
+
+@export_abi
+pub fn ct_patterns_inject(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	if p[0]<=1 and p[1]==0: return 0
+	let start=5+p[0]
+	if h.len<start: return 0xffffffffffffffff
+	for i in 1..<start: h[i]=0
+	h[0]=start
+	var env: u32=0
+	if p[1]!=0:
+		env=ct_pa_extend(parent: 0,start: p[2],count: p[1],scope: 0,edit h:,edit dst:,p:)
+		if env==0: return 0xffffffffffffffff
+	if not ct_pa_task(kind: 0,ptr: p[3],scope: 0,env:,fill: 0,depth: 0,sites: 0,cursor: 0,edit h:): return 0xffffffffffffffff
+	while h[1]!=0:
+		let t=h[1]
+		h[1]=h[t]
+		let kind=h[t+1]
+		let node=h[t+2]
+		if kind==1:
+			if not ct_pa_commit(t:,edit h:): return 0xffffffffffffffff
+		else:
+			if kind==0:
+				if not ct_pa_node(p:,a:,t:,node:,edit h:,edit dst:): return 0xffffffffffffffff
+			else:
+				if not ct_pa_branch(p:,t:,node:,edit h:,edit dst:): return 0xffffffffffffffff
+		if h[4]==0xffffffff: return 0xffffffffffffffff
+	return ct_ag_result(code: 0,n: h[4])
+
+@export_abi
+pub fn ct_patterns_supply(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	if p[0]==3:
+		if p[1]!=0: return 0
+		return ct_ag_msg(code: 1,fmt: b"the provided `$a` is `$b`, but `$c` injects `$d`",a:,b:,c:,d:,edit dst:)
+	if p[0]==5:
+		if ct_pa_list(tag: p[1]): return 0
+		return ct_ag_msg(code: 2,fmt: b"`for` needs a list, given `$b`",a:,b:,c:,d:,edit dst:)
+	if p[0]==6:
+		if p[1]==7: return 0
+		return ct_ag_msg(code: 3,fmt: b"`match` needs an option, given `$b`",a:,b:,c:,d:,edit dst:)
+	if p[0]==11:
+		return ct_ag_msg(code: 4,fmt: b"component `$a` nests too deeply (a cycle?)",a:,b:,c:,d:,edit dst:)
+	return ct_ag_msg(code: 4,fmt: b"inlined views nest more than 256 sites deep",a:,b:,c:,d:,edit dst:)

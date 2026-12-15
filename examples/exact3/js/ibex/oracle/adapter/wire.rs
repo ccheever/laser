@@ -1,7 +1,12 @@
 fn validate_plan_list_bytes(bytes: &[u8]) -> Result<(), RuntimeFault> {
+    if u32::try_from(bytes.len()).is_err() {
+        return Err(RuntimeFault::BadArguments {
+            detail: "plan argument bytes exceed the K slice limit".into(),
+        });
+    }
     let code = crate::k::ibx_list(bytes).expect("K list trap");
     let n = code >> 32;
-    let detail = match code as u32 {
+    let detail = match code & 0xffff_ffff {
         0 => return Ok(()),
         1 => "truncated plan argument bytes".into(),
         2 => "arguments are not one plan list value".into(),

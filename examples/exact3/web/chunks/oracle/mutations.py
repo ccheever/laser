@@ -43,8 +43,8 @@ def campaign(work):
     for file in sorted(Path(".").glob("chunk_*.lsrk")):
         env["MUTATING_CHUNK"]=file.stem
         command="./check.sh mutant"
-        if env.get("LANE_ROOT"):
-            command='. "$LANE_ROOT/lane-env.sh" && '+command
+        if env.get("CHUNKS_SHELL_ENV"):
+            command='. "$CHUNKS_SHELL_ENV" && '+command
         path=work/(file.stem+".tsv")
         limit=80 if file.stem=="chunk_api" else 40
         path.unlink(missing_ok=True)

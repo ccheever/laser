@@ -187,6 +187,8 @@ pub(super) fn run(){
         axes:[V::X-V::Y*tilt,V::Y+V::X*tilt,V::Z]};
     shadow(&sheet,&shape,0,pose);
     table_bytes(&table);
+    footprint_examples(&sheet,pose);
+    carrier_cases(pose);
 }
 
 fn pair_row(a:&Geometry,b:&Geometry,n:V,p:V){
@@ -271,7 +273,7 @@ fn support_row(mut w:Vec<u32>,g:&Geometry,local:Pose,centre:V,n:V,margin:f32){
     emit("support",w);
 }
 
-fn shadow(g:&Geometry,shape:&Geometry,part:usize,at:Pose){
+fn shadow_input(g:&Geometry,shape:&Geometry,part:usize,at:Pose)->Vec<u32>{
     let mut w=vec![5];frame(&mut w,g);frame(&mut w,shape);
     pose(&mut w,at);
     let area=shape.bounds(0.01);
@@ -283,6 +285,10 @@ fn shadow(g:&Geometry,shape:&Geometry,part:usize,at:Pose){
     m.query_triangles(g,at,area,|tri|{
         for p in tri{for t in p.0{w.extend([t.to_bits() as u32,(t.to_bits()>>32) as u32]);}}
     });
+    w
+}
+fn shadow(g:&Geometry,shape:&Geometry,part:usize,at:Pose){
+    let w=shadow_input(g,shape,part,at);
     let request=w.clone();
     let last=g.part(part).front().unwrap();
     let side=shape.centre+V::Z;
@@ -352,11 +358,11 @@ fn table_bytes(table:&Shapes3D){
 
 fn sweep_observe(g:&Geometry,shape:&Geometry,part:usize,base:&[u32],mode:u32){
     use std::cell::RefCell;
-    let last=if mode&1==0{V::Z}else{-V::Z};
+    let last=if (mode&1==0)==(mode&16==0){V::Z}else{-V::Z};
     let travel=if mode&8==0{0.0}else{0.5};
     let near=0.06f32;
     let depth=0.03f32;
-    let side=shape.centre-V::Z;
+    let side=if mode&16!=0{shape.centre+V::Z}else{shape.centre-V::Z};
     let slop=0.001f32;
     let mut scratch=GeoScratch::default();
     if mode&4!=0{scratch.side=Some(side);}
@@ -393,4 +399,111 @@ fn sweep_observe(g:&Geometry,shape:&Geometry,part:usize,base:&[u32],mode:u32){
     row.push((visits.len()/15) as u32);
     row.extend(visits);
     emit("sweep",row);
+}
+fn footprint_examples(sheet:&Geometry,pose:Pose){
+    let tri=TriMesh3D::seal(vec![V::ZERO,V::X,V::Y],vec![[0,1,2]]).unwrap();
+    let mesh=Geometry{kind:Kind::Mesh(Shared::new(tri)),centre:V::ZERO,axes:[V::X,V::Y,V::Z]};
+    for g in [&mesh,sheet]{
+        for p in [(-0.08,-0.08),(-0.11,0.1),(0.2,-0.12),(1.09,-0.09),(-0.085,1.09),
+            (1.05,0.05),(-0.06,1.1),(1.1,-0.06),(0.5,0.5),(0.5,0.64),(0.72,0.64),(0.82,0.42)]{
+            for yaw in [0.,0.4,0.9,1.5]{
+                let q=Quat::from_axis_angle(V::Z,yaw);
+                let axes=[V::X,V::Y,V::Z].map(|v|q.rotate(v));
+                for kind in [Kind::Round{radius:0.1,half:0.},Kind::Round{radius:0.09,half:0.08},
+                    Kind::Box(V::new(0.07,0.2,0.06))]{
+                    let shape=Geometry{kind,centre:V::new(p.0,p.1,0.02),axes};
+                    emit("footprint",shadow_input(g,&shape,0,pose));
+                }
+            }
+        }
+    }
+    for half in [V::new(0.125,0.0625,0.07),V::splat(0.125)]{
+        let shape=Geometry{kind:Kind::Box(half),centre:V::new(0.5,0.5,0.05),axes:mesh.axes};
+        shadow(sheet,&shape,0,pose);
+    }
+    let ball=Geometry{kind:Kind::Round{radius:0.05,half:0.},centre:V::new(0.4,0.25,-0.2),axes:mesh.axes};
+    let w=shadow_input(&mesh,&ball,0,pose);
+    for mode in [8,9,24,25,28,29]{sweep_observe(&mesh,&ball,0,&w,mode);}
+    for i in 1..9{
+        let mut g=mesh.clone();
+        let q=Quat::from_axis_angle(V::X,i as f32*0.24)*Quat::from_axis_angle(V::Y,-0.56);
+        g.axes=g.axes.map(|v|q.rotate(v));
+        let shape=Geometry{kind:Kind::Box(V::splat(0.2)),centre:q.rotate(V::new(0.25,0.25,0.1)),
+            axes:mesh.axes.map(|v|Quat::from_axis_angle(V::Z,0.17*i as f32).rotate(v))};
+        let w=shadow_input(&g,&shape,0,pose);
+        sweep_observe(&g,&shape,0,&w,2);
+    }
+    // Far along the rotated normal, binary32 subtraction can change
+    // the result of both a projected node test and a redundant axis.
+    // Keep the exact rotated frames, including the smallest components.
+    for bits in [
+        [
+            0xbd00c24a,0x3f596ce1,0x3f06e5e5,
+            0xbe52d43f,0xbf057a99,0x3f53fe63,
+            0x3f7a62d5,0xbda8e0cf,0x3e43d83b,
+            0x3c907b52,0x3cb9274a,0x3c8c27cf,
+            0xcd55a289,0x4b90172f,0xcc271955,
+            0xbf7d7e62,0xbe0d00ce,0xbcbb808b,
+            0x3cfd81a1,0xbec0bd1d,0x3f6d0948,
+            0xbe0b618a,0x3f6a88c7,0x3ec10892,
+        ],
+        [
+            0xbe5a5292,0x3ec061cf,0xbf66e08a,
+            0x3e8527e0,0x3f695f47,0x3ea2fb7c,
+            0x3f711704,0xbe2aade0,0xbe958b98,
+            0x3c627a57,0x3c760b3a,0x3c62e008,
+            0x4e9433c4,0xcd51d6ca,0xcdb7db33,
+            0x3e884157,0x3efc1e0c,0x3f54241d,
+            0xbe5fd049,0x3f5e3c86,0xbee42d52,
+            0xbf705752,0xbd800b7e,0x3ead63b4,
+        ]
+    ]{
+        let f=bits.map(f32::from_bits);
+        let vec=|i:usize|V::new(f[i],f[i+1],f[i+2]);
+        let mut g=mesh.clone();
+        g.axes=[vec(0),vec(3),vec(6)];
+        let shape=Geometry{kind:Kind::Box(vec(9)),centre:vec(12),axes:[vec(15),vec(18),vec(21)]};
+        emit("footprint",shadow_input(&g,&shape,0,pose));
+    }
+}
+
+// The second triangle rises from the diagonal, so crossing that edge
+// enters a concave feature of the horizontal face.
+fn carrier_cases(pose:Pose){
+    let fold=TriMesh3D::seal(vec![V::ZERO,V::X,V::Y,V::X+V::Y+V::Z],
+        vec![[0,1,2],[2,1,3]]).unwrap();
+    let g=Geometry{kind:Kind::Mesh(Shared::new(fold)),centre:V::ZERO,axes:[V::X,V::Y,V::Z]};
+    let part=(0..g.len()).find(|&i|g.part(i).front()==Some(V::Z)).unwrap();
+    let record=|centre:V,half:f32,side:V,travel:[V;2],last:V,flags:u32|{
+        let shape=Geometry{kind:Kind::Round{radius:0.125,half},centre,axes:g.axes};
+        let mut row=shadow_input(&g,&shape,part,pose);
+        row[0]=6;
+        row.push(flags);
+        let mut scratch=GeoScratch::default();
+        if flags&1!=0{scratch.side=Some(side);}
+        if flags==1 || flags==4{scratch.capsule_travel=Some(travel);}
+        for p in [last,side,travel[0],travel[1]]{v(&mut row,p);}
+        let patch=contact(&g.part(part),&shape.part(0),last,0.01,&mut scratch);
+        write_patch(&mut row,&patch);
+        emit("mesh_contact",row);
+    };
+    for z in [-0.25f32,-0.125,-0.125f32.next_down(),-0.0625,0.,0.0625]{
+        for side in [V::Z,-V::Z]{
+            for flags in [0,1,3]{
+                record(V::new(0.25,0.25,z),0.0625,side,[V::ZERO;2],V::ZERO,flags);
+            }
+        }
+    }
+    for (x,y) in [(0.5,0.625),(0.5,0.5),(0.625,0.625),(1.5,0.5),(1.5,1.5)]{
+        for z in [0.125,0.25,0.5]{
+            let centre=V::new(x,y,z);
+            let aim=V::new(0.125,0.125,0.125);
+            let a=aim-centre+V::Y*0.125;
+            let b=aim-centre-V::Y*0.125;
+            for travel in [[a,b],[a,V::ZERO],[V::ZERO,b],[a*1.5,b*1.5]]{
+                record(centre,0.125,V::Z,travel,V::Z,1);
+            }
+        }
+    }
+    record(V::new(-1.,0.25,0.5),0.125,V::Z,[V::new(1.125,0.125,-0.375),V::new(1.125,-0.125,-0.375)],V::Z,1);
 }

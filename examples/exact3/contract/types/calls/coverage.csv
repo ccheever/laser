@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/types/src/actions.rs,582,src,complete,1,calls/declarations.lsrk calls/locals.lsrk calls/statements.lsrk,"K owns declaration indexing, statement order, local visibility, type refinements, source dispatch and branch plans. Full replay pending."
-contract/types/src/calls.rs,879,src,complete,2,calls/params.lsrk calls/names.lsrk calls/invoke.lsrk calls/values.lsrk calls/bind.lsrk calls/flow.lsrk,"K orders calls and checks, owns argument windows, conflict tests, error selection, traversal and publication. The scratch build keeps the original inline test."
-contract/types/src/posts.rs,132,src,complete,2,calls/posts.lsrk calls/schedule.lsrk,"K indexes targets, traverses statement bodies and emits ordered source selectors and errors."
-contract/types/src/tasks.rs,160,src,complete,2,calls/schedule.lsrk calls/requests.lsrk,K orders timer and guard checks and follows instance-dependent reads. Standalone comparisons passed.
-contract/types/src/tasks/sequences.rs,213,src,complete,2,calls/schedule.lsrk calls/play.lsrk calls/sequence_shapes.lsrk,"K schedules checks and validates track and step layouts, literal tempos and named options."
+contract/types/src/actions.rs,582,src,complete,3,calls/declarations.lsrk calls/locals.lsrk calls/statements.lsrk,"K owns declaration indexing, statement order, local visibility, type refinements, source dispatch and branch plans."
+contract/types/src/calls.rs,879,src,complete,3,calls/params.lsrk calls/names.lsrk calls/invoke.lsrk calls/values.lsrk calls/bind.lsrk calls/flow.lsrk,"K orders calls and checks, owns argument windows, conflict tests, error selection, traversal and publication. The scratch build keeps the original inline test."
+contract/types/src/posts.rs,132,src,complete,3,calls/posts.lsrk calls/schedule.lsrk,"K indexes targets, traverses statement bodies and emits ordered source selectors and errors."
+contract/types/src/tasks.rs,160,src,complete,3,calls/schedule.lsrk calls/requests.lsrk,K orders timer and guard checks and follows instance-dependent reads. Standalone comparisons passed.
+contract/types/src/tasks/sequences.rs,213,src,complete,3,calls/schedule.lsrk calls/play.lsrk calls/sequence_shapes.lsrk,"K schedules checks and validates track and step layouts, literal tempos and named options."

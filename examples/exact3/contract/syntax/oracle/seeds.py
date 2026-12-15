@@ -1,4 +1,5 @@
 """Run each seeded change against the complete named test family."""
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import os
 import re
@@ -51,7 +52,12 @@ def prepare(tests, seeds):
     return jobs
 
 def run(tests, seeds):
-    for name,old,new,target,source in prepare(tests, seeds):
+    workers = int(os.environ.get("CS_MUTATION_JOBS", "1"))
+    if workers not in (1, 2, 3):
+        raise SystemExit("CS_MUTATION_JOBS must be 1, 2 or 3")
+
+    def trial(job):
+        name,old,new,target,source = job
         source=source.replace(old,new)
         path=Path(f"change_{name}.lsrk")
         path.write_text(source)
@@ -59,4 +65,10 @@ def run(tests, seeds):
         path.with_suffix('.log').write_text(outcome.stdout)
         if outcome.returncode==0 or "FAIL "+target not in outcome.stdout:
             raise SystemExit(f"{name} survived or failed unexpectedly\n{outcome.stdout[-550:]}")
-        print(name,"rejected",flush=True)
+        return name
+
+    # Unique filenames isolate the drivers. Publish in declaration order.
+    jobs = prepare(tests, seeds)
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        for name in pool.map(trial, jobs):
+            print(name,"rejected",flush=True)

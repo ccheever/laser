@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/cli/src/module_rust.rs,299,src,complete,2,module_rust.lsrk substitute.lsrk reach.lsrk,K owns the full binding writer on borrowed Plan rows. Host packs the input and copies the answer
-contract/cli/src/rust.rs,602,src,complete,2,rust.lsrk names.lsrk reach.lsrk texts.lsrk requests.lsrk diagnostics.lsrk,K drives compilation requests and formats typed plan failures. Other groups supply requested effects
-contract/cli/src/typescript.rs,752,src,complete,2,summary.lsrk typescript.lsrk tools.lsrk declarations.lsrk requests.lsrk editor.lsrk diagnostics.lsrk,K drives design requests and editor node queries. Plan and Forma supply requested completions
+contract/cli/src/rust.rs,602,src,complete,2,rust.lsrk names.lsrk reach.lsrk texts.lsrk requests.lsrk diagnostics.lsrk,"K drives requests and formats typed failures. Rust supplies file reads, graph, module, compiler and Plan operations"
+contract/cli/src/typescript.rs,752,src,complete,2,summary.lsrk typescript.lsrk tools.lsrk declarations.lsrk requests.lsrk editor.lsrk diagnostics.lsrk,"K drives design and editor queries. Rust supplies file reads, Forma parsing, Plan validation and checked node rows"
 contract/cli/tests/it/rust_shapes.rs,294,test,replayed,2,oracle/harvest.rs oracle/vectors.py,All six cases replayed with thirteen whole answers
 contract/cli/tests/it/typescript.rs,415,test,partial,2,oracle/harvest.rs oracle/vectors.py oracle/live.rs,Eight direct cases with nineteen answers. Two CLI fixtures also exercise the writer. One static docs and one driver case lack emitter calls
 contract/cli/tests/it/typescript_refusals.rs,190,test,untouched,0,,Three compiler and runner cases with no emitter call

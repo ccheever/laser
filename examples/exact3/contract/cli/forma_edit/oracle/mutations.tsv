@@ -1,8 +1,8 @@
 file	line	class	was	became	result	source
-contract.lsrk	19	1	==	!=	refused	if x==34 or x==92 or x==10 or x==9:
-contract.lsrk	28	1	<	<=	refused	if x<32 or (x>=127 and x<=159):
-contract.lsrk	28	1	>=	>	refused	if x<32 or (x>=127 and x<=159):
-contract.lsrk	40	1	dst.len-n<next-i	false	refused	if dst.len-n<next-i: return -1
+contract.lsrk	23	1	x==10	false	refused	if x==10: escaped=110
+contract.lsrk	28	1	<=	<	refused	if x<32 or (x>=127 and x<=159):
+contract.lsrk	52	1	offset>s.len or needle.len>s.len-offset	true	refused	if offset>s.len or needle.len>s.len-offset: return false
+contract.lsrk	54	1	s[offset+i]!=needle[i]	false	refused	if s[offset+i]!=needle[i]: return false
 packet.lsrk	20	1	!=	==	refused	if w.status!=0: return false
 packet.lsrk	67	1	>	>=	refused	if n>end-p or tag>6: return false
 packet.lsrk	95	1	or	and	refused	if p==CLI_FE_NONE or s[p]!=1: return false
@@ -23,23 +23,23 @@ rows.lsrk	30	1	not same or start<key or end<start or end>s.len	false	refused	if 
 rows.lsrk	33	1	and	or	refused	if state and cli_fe_scan(s.tail(key)).open!=0: return -4
 rows.lsrk	42	1	and	or	refused	if last>start and s[last-1]==45: return -4
 rows.lsrk	86	1	size>as_u64(capacity)	false	refused	if size>as_u64(capacity): return -1
-param_lines.lsrk	9	1	false	true	refused	if not cli_fe_alpha(c) and c!=95 and c!=45 and (c<48 or c>57): return false
-param_lines.lsrk	19	1	dst.len-w.n<4	false	refused	if dst.len-w.n<4:
-param_lines.lsrk	57	1	i<end	false	refused	while i<end:
-param_lines.lsrk	223	1	==	!=	refused	if c.count==0:
+param_lines.lsrk	15	1	w.status!=0	true	refused	if w.status!=0: return false
+param_lines.lsrk	62	1	and	or	refused	"if at>=0 and n>0 and base_find(s: k, needle: b"" "", start: 0)<0:"
+param_lines.lsrk	139	1	chosen	true	refused	if chosen:
+param_lines.lsrk	250	1	==	!=	refused	if from_at==CLI_FE_NONE:
 split.lsrk	22	1	or	and	refused	if s[i]<48 or s[i]>57: return 0
 split.lsrk	52	1	not cli_fe_word(edit w:, edit dst:, x: col)	false	refused	if not cli_fe_word(edit w:, edit dst:, x: col): return false
 split.lsrk	62	1	"cli_fe_is(s:, p: op, name: b""remove-param"")"	false	refused	"if cli_fe_is(s:, p: op, name: b""remove-param""): tag=5"
 split.lsrk	64	1	==	!=	refused	if tag==0: return true
-compare.lsrk	8	1	and	or	refused	"return (cli_fe_same(a: x, b: b""0"") and cli_fe_same(a: y, b: b""-0"")) or (cli_fe_same(a: x, b: b""-0"") and cli_fe_same(a: y, b: b""0""))"
-compare.lsrk	41	1	cli_fe_same_block(s:, rows:, a: p, b: block) and cli_fe_border(s.tail(rows[p+4]).take(rows[p+5]))	true	refused	if cli_fe_same_block(s:, rows:, a: p, b: block) and cli_fe_border(s.tail(rows[p+4]).take(rows[p+5])):
-compare.lsrk	50	1	i>0	false	refused	if i>0: n+=2
-compare.lsrk	84	1	>	>=	refused	if rows.len%9!=0 or before>rows.len/9: return -2
-placements.lsrk	6	1	places.len%4!=0 or base_validate(text)!=as_u64(text.len) or base_validate(hashes)!=as_u64(hashes.len)	false	refused	if places.len%4!=0 or base_validate(text)!=as_u64(text.len) or base_validate(hashes)!=as_u64(hashes.len): return -2
-placements.lsrk	17	1	not stale	false	refused	if not stale:
-placements.lsrk	32	1	y==line and x==col	true	refused	if y==line and x==col:
-placements.lsrk	32	1	y==line and x==col	false	refused	if y==line and x==col:
-state.lsrk	12	1	and	or	refused	return name.len>=2 and name[0]==58 and state.len<=name.len-2 and name.eq_at(1,state) and name[state.len+1]==32
+compare.lsrk	76	1	not	(removed)	refused	if not cli_fe_byte(edit w:, edit dst:, x: 1): return false
+compare.lsrk	83	1	rows.len%9!=0	true	refused	if rows.len%9!=0: return false
+compare.lsrk	103	1	not cli_fe_valid_history(s:, rows:) or before>=rows.len/9	false	refused	if not cli_fe_valid_history(s:, rows:) or before>=rows.len/9: return -2
+compare.lsrk	132	1	cli_fe_lookup(s:, rows:, key: p, lo: 0, hi: p)==CLI_FE_NONE	false	refused	if cli_fe_lookup(s:, rows:, key: p, lo: 0, hi: p)==CLI_FE_NONE:
+placements.lsrk	45	1	!=	==	refused	if spans.len%3!=0: return -2
+placements.lsrk	57	1	or	and	refused	return tag==1 or tag==2 or (tag==3 and child==1)
+placements.lsrk	83	1	>	>=	refused	if attrs[p]>1 or start>names.len or size>names.len-start: return -2
+placements.lsrk	90	1	exact!=0	false	refused	if exact!=0: return as_i64(exact)
+state.lsrk	12	1	and	or	refused	return name.len>=2 and name[0]==58 and state.len<=name.len-2 and cli_fe_window(s: name, offset: 1, needle: state) and name[state.len+1]==32
 state.lsrk	69	1	==	!=	refused	if line<target and end==size: return -2
 state.lsrk	118	1	not alone	true	refused	if not alone:
 state.lsrk	120	1	==	!=	refused	while j<s.len and s[j]==32: j+=1
@@ -59,3 +59,11 @@ comments.lsrk	6	1	<	<=	refused	while i<s.len:
 comments.lsrk	13	1	and	or	refused	if c<next and cli_fe_is(s:, p: a, name: style) and cli_fe_is(s:, p: b, name: state) and cli_fe_is(s:, p: c, name: row): return true
 comments.lsrk	27	1	==	!=	refused	if cut==CLI_FE_NONE: return 0
 comments.lsrk	47	1	mark>=0	true	refused	if mark>=0: header=mark
+owned.lsrk	9	1	request.len<9	true	refused	if request.len<9: return -1
+owned.lsrk	10	1	or	and	refused	if split>paths.len or log.len%9!=0: return -2
+owned.lsrk	18	1	n>paths.len-p-4	false	refused	if n>paths.len-p-4: return -2
+owned.lsrk	44	1	j!=log.len	true	refused	if j!=log.len: return -6
+spelling.lsrk	14	1	rows.len%13!=0	false	refused	if rows.len%13!=0: return -2
+spelling.lsrk	14	1	!=	==	refused	if rows.len%13!=0: return -2
+spelling.lsrk	26	1	>	>=	refused	if at>s.len or size>s.len-at: return -2
+spelling.lsrk	41	1	==	!=	refused	if rows[p+11]==1 and rows[p+12]!=2 and not cli_fe_equal_field(s:, rows:, a: name, b: p+8):

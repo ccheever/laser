@@ -32,7 +32,10 @@ def provenance():
     if not pin and os.getenv('KPORT'):
         candidate=Path(os.environ['KPORT'])/'compiler-pin'
         if candidate.is_file(): pin=str(candidate)
-    if pin:
+    if os.getenv('K_PIN'):
+        revision=subprocess.check_output(['printenv','K_PIN'],text=True).strip()
+        source='K_PIN'
+    elif pin:
         revision=subprocess.check_output(['cat',pin],text=True).strip()
         source='compiler-pin file'
     elif any((p/'.git').exists() for p in compiler.parents):
@@ -171,6 +174,14 @@ def integrated():
 
 def main():
     global R, folds, integrate, locales, mutate, traces
+    snapshots=Path('../../base/snapshot')
+    latest=max(p for p in snapshots.iterdir() if p.is_dir() and p.name.isdigit())
+    evidence['base']={}
+    for path in sorted(Path('vendor/base').glob('*/*.lsrk')):
+        if path.read_bytes()!=(latest/path.name).read_bytes():
+            raise RuntimeError(f'{path} must match {latest}')
+        print(path,'matches',latest,flush=True)
+        evidence['base'][path.name]=latest.name
     verify('time',join.time_src())
     build('time','--symbol-prefix ostime')
     if sys.argv[1:]==['k']:
@@ -204,7 +215,7 @@ def main():
     time_tests = join.time_src()+locales.time_tests()
     parity('time_tests',time_tests,70)
     parity('state_tests',state.split('owner OsState:')[0]+traces.traces(),20)
-    parity('limits_tests',traces.boundaries(False),21)
+    parity('limits_tests',traces.boundaries(False),22)
     # Cargo runs outside the parallel section, with the supplied job count.
     with ThreadPoolExecutor(max_workers=1) as pool:
         job = pool.submit(mutations,data)
@@ -214,7 +225,7 @@ def main():
         wasm('portable_tests',traces.portable_tests(data))
         wasm('boundary_tests',traces.boundaries(True))
         log = run(2,f'node oracle/wasm.js {S}/time_tests.wasm {S}/portable_tests.wasm {S}/boundary_tests.wasm')
-        for name,count in [('time_tests',70),('portable_tests',67),('boundary_tests',21)]:
+        for name,count in [('time_tests',70),('portable_tests',67),('boundary_tests',22)]:
             assert f'{name}.wasm {count} passed' in log,log
             evidence['wasm'][name]['passed']=count
         job.result()
