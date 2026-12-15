@@ -1,0 +1,144 @@
+command	scrollIntoView	-,-	0,2,-,-,-,-,-
+command	scrollIntoView	-	0,-,-,-
+command	scrollIntoView	-,-	0,2,-,-,-,-,-
+command	scrollIntoView	-,-,row	0,2,-,-,-,5,-
+command	scrollIntoView		-,-,-,-,-
+command	scrollIntoView	-	0,-,-,-
+command	scrollIntoView	-,-	0,2,-,-,-,-,-
+command	scrollIntoView	block,-,block	2,1,-,-
+command	scrollIntoView	-,-,-,offset,row,behavior,inline,block	0,2,4,15,13,11,9,7
+command	scrollIntoView	⚑,unknown,-	4,-,-,-
+command	scrollIntoView	inline,-,-,offset,offset,offset	2,4,-,1,-,-,7
+command	scrollIntoView	behavior,-,block,-,block,row,-	2,6,12,5,-,1,11,-
+command	scrollIntoView	offset,offset,behavior,-,row,-,row,block	6,10,15,-,5,9,1
+command	scrollIntoView	block,offset,offset,block,-,offset,-,-,block	8,12,14,1,-,-,-,3
+command	openWindow		-,-
+command	openWindow	-	0,-
+command	openWindow	-,-	0,-
+command	openWindow	reuse,-,reuse	2,1
+command	openWindow	-,-,-,reuse	0,7
+command	openWindow	⚑,unknown,-	4,-
+command	openWindow	reuse,-,-,reuse,reuse,-	2,1
+command	openWindow	-,reuse,-,-,-,-,-	0,3
+command	openWindow	-,reuse,-,reuse,-,reuse,-,-	0,3
+command	openWindow	-,reuse,-,reuse,-,-,-,-,-	0,3
+command	reload		
+command	reload	-	0,-
+command	reload	-,-	0,-
+command	reload	ignoreCache,-,ignoreCache	0,1
+command	reload	-,-,-,ignoreCache	0,7
+command	reload	⚑,unknown,-	0,-
+command	reload	-,-,-,-,-,-	0,-
+command	reload	-,-,-,-,ignoreCache,-,-	0,9
+command	reload	-,-,-,-,ignoreCache,-,-,ignoreCache	0,9
+command	reload	-,-,-,ignoreCache,-,ignoreCache,ignoreCache,ignoreCache,-	0,7
+command	captureScreenshot		-,-,-
+command	captureScreenshot	-	0,-,-
+command	captureScreenshot	-,-	0,2,-
+command	captureScreenshot	clip,-,clip	2,-,1
+command	captureScreenshot	-,-,-,clip	0,2,7
+command	captureScreenshot	⚑,unknown,-	4,-,-
+command	captureScreenshot	-,-,-,-,-,-	0,2,-
+command	captureScreenshot	-,clip,clip,clip,clip,-,-	0,10,3
+command	captureScreenshot	clip,clip,-,-,-,-,-,clip	4,6,1
+command	captureScreenshot	clip,clip,-,-,-,-,-,clip,-	4,6,1
+command	requestPictureInPicture		
+command	requestPictureInPicture	-	0
+command	requestPictureInPicture	-,-	0,2
+command	requestPictureInPicture	presentation,-,presentation	2,1,-,-,-
+command	requestPictureInPicture	-,-,-,height,width,title,presentation	0,13,11,9,7
+command	requestPictureInPicture	⚑,unknown,-	4,-,-,-,-
+command	requestPictureInPicture	width,-,presentation,-,-,title	2,5,11,1,-
+command	requestPictureInPicture	width,title,-,presentation,width,width,height	4,7,3,1,13
+command	requestPictureInPicture	height,-,width,-,presentation,presentation,width,presentation	2,9,-,5,1
+command	requestPictureInPicture	-,width,width,width,-,title,width,title,height	0,-,11,3,17
+command	showPopover		-,-
+command	showPopover	-	0,-
+command	showPopover	-,-	0,-
+command	showPopover	source,-,source	0,1
+command	showPopover	-,-,-,source	0,7
+command	showPopover	⚑,unknown,-	0,-
+command	showPopover	source,-,-,source,-,-	0,1
+command	showPopover	-,-,-,-,-,-,-	0,-
+command	showPopover	source,-,-,-,source,source,-,-	0,1
+command	showPopover	-,-,source,-,source,-,source,source,-	0,5
+command	togglePopover		-,-
+command	togglePopover	-	0,-
+command	togglePopover	-,-	0,-
+command	togglePopover	source,-,source	0,1
+command	togglePopover	-,-,-,source	0,7
+command	togglePopover	⚑,unknown,-	0,-
+command	togglePopover	-,-,source,source,-,-	0,5
+command	togglePopover	-,-,-,source,-,source,source	0,7
+command	togglePopover	source,-,source,-,source,source,-,-	0,1
+command	togglePopover	source,-,-,-,source,-,-,-,-	0,1
+command	saveFile		
+command	saveFile	-	0
+command	saveFile	-,-	0,2
+command	saveFile	suggestedName,-,suggestedName	0,-,1,-
+command	saveFile	-,-,-,text,suggestedName	0,-,9,7
+command	saveFile	⚑,unknown,-	0,-,-,-
+command	saveFile	suggestedName,text,-,suggestedName,-,text	0,-,1,3
+command	saveFile	-,suggestedName,-,-,-,-,-	0,-,3,-
+command	saveFile	-,text,-,suggestedName,text,-,-,-	0,-,7,3
+command	saveFile	-,text,-,suggestedName,suggestedName,text,-,-,-	0,-,7,3
+command	playSound		-,-,-,-,-,-
+command	playSound	-	0,-,-,-,-,-
+command	playSound	-,-	0,-,-,-,-,-
+command	playSound	at,-,at	2,1,-,-,-,-
+command	playSound	-,-,-,pan,playbackRate,group,gain,at	0,15,13,11,9,7
+command	playSound	⚑,unknown,-	4,-,-,-,-,-
+command	playSound	gain,at,gain,playbackRate,group,at	-,3,1,9,7,-
+command	playSound	group,playbackRate,group,gain,playbackRate,group,gain	-,-,7,1,3,-
+command	playSound	-,-,-,at,group,-,-,playbackRate	0,7,-,9,15,-
+command	playSound	-,gain,pan,gain,-,pan,gain,-,at	0,17,3,-,-,5
+command	sendMIDI		-,-,-
+command	sendMIDI	-	0,-,-
+command	sendMIDI	-,-	0,2,-
+command	sendMIDI	at,-,at	2,-,1
+command	sendMIDI	-,-,-,at	0,2,7
+command	sendMIDI	⚑,unknown,-	4,-,-
+command	sendMIDI	-,at,at,-,-,at	0,6,3
+command	sendMIDI	at,-,-,-,-,-,-	2,4,1
+command	sendMIDI	at,-,-,at,at,-,-,at	2,4,1
+command	sendMIDI	-,-,at,-,-,-,at,-,at	0,2,5
+command	share		-,-,-,-
+command	share	-	-,-,-,-
+command	share	-,-	-,-,-,-
+command	share	title,-,title	1,-,-,-
+command	share	-,-,-,files,url,text,title	13,11,9,7
+command	share	⚑,unknown,-	-,-,-,-
+command	share	text,files,text,text,-,text	-,1,-,3
+command	share	title,text,title,files,url,-,-	1,3,9,7
+command	share	text,-,-,files,-,url,-,url	-,1,11,7
+command	share	files,-,files,url,-,text,files,title,-	15,11,7,1
+command	stopSounds		-
+command	stopSounds	-	-
+command	stopSounds	-,-	-
+command	stopSounds	group,-,group	1
+command	stopSounds	-,-,-,group	7
+command	stopSounds	⚑,unknown,-	-
+command	stopSounds	-,-,-,-,-,-	-
+command	stopSounds	-,-,group,group,-,-,group	5
+command	stopSounds	-,-,-,-,-,-,-,group	15
+command	stopSounds	group,group,-,-,group,-,-,group,-	1
+command	setSounds		-,-,-,-,-
+command	setSounds	-	-,-,-,-,-
+command	setSounds	-,-	-,-,-,-,-
+command	setSounds	group,-,group	1,-,-,-,-
+command	setSounds	-,-,-,ramp,pan,playbackRate,gain,group	15,13,11,9,7
+command	setSounds	⚑,unknown,-	-,-,-,-,-
+command	setSounds	-,group,-,gain,gain,pan	3,7,-,11,-
+command	setSounds	playbackRate,ramp,-,playbackRate,gain,group,ramp	11,9,1,-,3
+command	setSounds	-,pan,ramp,-,playbackRate,playbackRate,ramp,-	-,-,9,3,5
+command	setSounds	-,group,-,group,gain,pan,group,ramp,-	3,9,-,11,15
+command	other		
+command	other	-	0
+command	other	-,-	0,2
+command	other	unknown,-,unknown	0,2,4
+command	other	-,-,-,unknown	0,2,4,6
+command	other	⚑,unknown,-	0,2,4
+command	other	unknown,-,-,-,-,-	0,2,4,6,8,10
+command	other	-,-,-,-,-,unknown,-	0,2,4,6,8,10,12
+command	other	-,-,-,unknown,-,-,-,-	0,2,4,6,8,10,12,14
+command	other	unknown,unknown,unknown,-,-,unknown,-,-,-	0,2,4,6,8,10,12,14,16

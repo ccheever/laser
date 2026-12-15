@@ -1,0 +1,130 @@
+"""Build the production join, replay Rust answers, and test scratch adapters."""
+import hashlib, json, os, platform, re, shutil, struct, subprocess, sys
+from pathlib import Path
+
+oracle=Path(__file__).resolve().parent
+root=oracle.parent
+sys.path.insert(0,str(root.parent/'oracle'))
+from join import joined,library,import_records
+env=os.environ
+work=Path(env['CARGO_TARGET_DIR']).resolve()/'lower_expressions'
+work.mkdir(parents=True,exist_ok=True)
+env['TMPDIR']=str(work)
+laser=env['LASER']
+# Some Darwin linkers cannot yet read the arm64e.x1 SDK stubs.
+if sys.platform=='darwin' and not env.get('SDKROOT'):
+    sdk=Path(subprocess.check_output(['xcrun','--show-sdk-path'],text=True).strip())
+    if 'arm64e.x1' in (sdk/'usr/lib/libSystem.tbd').read_text():
+        listing=subprocess.run(['pkgutil','--files','com.apple.pkg.CLTools_SDK_macOS_LMOS'],
+                                stdout=subprocess.PIPE,text=True).stdout
+        for rel in listing.splitlines():
+            candidate=Path(sdk.anchor)/rel
+            if rel.endswith('.sdk') and (candidate/'usr/lib/libSystem.tbd').is_file():
+                env['SDKROOT']=str(candidate)
+                break
+mode=sys.argv[1:] or ['full']
+assert __debug__ and mode in [['full'],['harvest'],['bench'],['core'],['replay'],['mutate']]
+def run(name,*args,cwd=work):
+    result=subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+    (work/(name+'.log')).write_text(result.stdout)
+    if result.returncode:
+        sys.exit(name+' failed\n'+result.stdout[-3000:])
+    return result.stdout
+
+def rust():
+    tree=Path(env['RUST_TREE']).resolve()
+    tests=(tree/'contract/lower/tests/llp1245_regressions.rs').read_text()
+    calls=re.findall(r'&source\(("(?:\\.|[^"\\])*")',tests.split('fn a_keyed_reveal_requires')[1].split('#[test]')[0])
+    assert len(calls)==4
+    (work/'reveal.txt').write_text(''.join(json.loads(s)+'\n' for s in calls))
+    command='cargo build --offline --locked --release -p contract-lower --message-format=json'
+    log=run('cargo',*command.split(),cwd=tree)
+    libs={obj['target']['name']:Path(f) for line in log.splitlines() if line.startswith('{')
+          for obj in [json.loads(line)] for f in obj.get('filenames',[]) if f.endswith('.rlib')}
+    flags=['rustc','--edition=2021','-O','-Cpanic=abort']
+    for d in sorted({Path(f).parent for line in log.splitlines() if line.startswith('{') for f in json.loads(line).get('filenames',[])}):
+        flags+=['-L','dependency='+str(d)]
+    for k in ['contract_lower','contract_syntax','contract_types','contract_analyze','exact_plan']:
+        flags+=['--extern',k+'='+str(libs[k])]
+    shutil.copy(oracle/'harvest.rs',work/'harvest.rs')
+    run('compile',*flags,'harvest.rs')
+    return run('harvest','./harvest'),command,flags
+
+def literal(s):
+    if isinstance(s,str): s=s.encode()
+    return 'b"'+''.join('\\x%02x'%byte for byte in s)+'"'
+def words(ns):
+    return literal(b''.join(struct.pack('<I',n) for n in ns))
+def command(name,keys,expected):
+    text=b''
+    rows=[]
+    for i,key in enumerate(keys.split(',') if keys else []):
+        k=key.encode()
+        rows.extend([2*i,2*i+1,0xffffffff if key=='-' else len(text),len(k)])
+        text+=k
+    answer=[0xffffffff if item=='-' else int(item) for item in expected.split(',') if item]
+    return f'cl_expressions_check_cmd(name: {literal(name)}, text: {literal(text)}, rows: {words(rows)}, expected: {words(answer)})'
+
+def replay(data):
+    tests=(oracle/'replay.lsrk').read_text()
+    counts={}
+    for line in data.splitlines():
+        tag,*fields=line.split('\t')
+        call=globals()[tag](*fields)
+        n=counts.get(tag,0)
+        if n%8==0:
+            if counts: tests+='  return true\n'
+            tests+=f'\npub fn test_cl_expressions_{tag}_{n}() -> bool:\n  facets fuel\n'
+        tests+=f'  if not {call}: return false\n'
+        counts[tag]=n+1
+    return tests+'  return true\n',counts
+
+parts=(root/'sources.txt').read_text().splitlines()
+prefix=library()+'\n'
+body='\n'.join(joined(root/p) for p in parts)
+source=import_records(prefix+body)
+shutil.copy(root.parent/'types.lsrk',work/'types.lsrk')
+(work/'expressions.lsrk').write_text(source)
+stored=oracle/'vectors.tsv'
+if mode not in [['replay'],['mutate']]:
+    data,command_line,flags=rust()
+    if mode==['harvest']:
+        stored.write_text(data)
+        sys.exit(0)
+    assert data==stored.read_text(), 'Rust vector drift. Inspect harvest.log'
+tests,counts=replay(stored.read_text())
+(work/'parity.lsrk').write_text(prefix+body+'\n'+tests)
+log=run('parity',laser,'test','parity.lsrk')
+print(log[-240:],flush=True)
+passed,total=map(int,re.search(r'(\d+)/(\d+) passed',log).groups())
+assert total==passed>0
+if mode==['replay']: sys.exit(0)
+native='build expressions.lsrk --release --lean --static-lib libexpressions.a --emit-abi abi'
+run('native',laser,*native.split())
+verify=run('verify',laser,'verify','expressions.lsrk','--lean')
+approved,sites=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',verify).groups())
+suite=(prefix+body+'\n'+tests).replace('pub fn test_cl_expressions_', '@export_abi\npub fn test_cl_expressions_')
+(work/'suite.lsrk').write_text(suite)
+wasm=['build','suite.lsrk','--release','--lean','--target=wasm32']
+for name in re.findall(r'pub fn (test_cl_expressions_\w+)\(',suite):
+    wasm+=['--wasm-export','laser_'+name]
+run('wasm',laser,*wasm)
+print(run('wasm_test','node',oracle/'wasm.js',str(total)),flush=True)
+faults=[('b"title text url files "', 'b"url text title files "')]
+for i,(old,new) in enumerate(faults):
+    assert body.count(old)==1
+    (work/'fault.lsrk').write_text(prefix+body.replace(old,new)+'\n'+tests)
+    p=subprocess.run([laser,'test','fault.lsrk'],cwd=work,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+    (work/f'fault{i}.log').write_text(p.stdout)
+    assert p.returncode and 'FAIL test_cl_expressions_' in p.stdout,p.stdout[-300:]
+ev=dict(host=platform.platform(),pins=dict(exact3=env['EXACT3_PIN'],compiler=env['K_PIN']),
+        rust=run('rust','rustc','--version').strip(),
+        compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
+        source_sha256=hashlib.sha256(source.encode()).hexdigest(),
+        vectors_sha256=hashlib.sha256(stored.read_bytes()).hexdigest(),
+        rung1=dict(commands=['laser '+native,'laser verify expressions.lsrk --lean'],approved=approved,residual=sites-approved),
+        rung2=dict(commands=[command_line,'rustc -O harvest.rs && ./harvest','laser test parity.lsrk','laser test fault.lsrk','laser '+' '.join(wasm),'node oracle/wasm.js '+str(total)],vectors=counts,tests=passed,wasm_tests=total,mutations_refused=len(faults)))
+print(ev['rung1'],counts,flush=True)
+report=json.dumps(ev,indent=2)+'\n'
+(work/'evidence.json').write_text(report)
+(root/'evidence.json').write_text(report)

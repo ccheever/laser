@@ -1,0 +1,38 @@
+fn cl_expressions_check_cmd(name, text, rows, expected: Slice[u8]) -> bool:
+  facets fuel
+  var args: FixedArray[u32,64]=fixed_new()
+  var dst: FixedArray[u32,32]=fixed_new()
+  let size=rows.len/4
+  for i in 0..<size:
+    args[i]=rows.read_u32_le(i*4)
+  let count=expected.len/4
+  if count>0:
+    dst[0]=777
+    if cl_expr_command_args(name:, text:, args: args.as_slice().take(size), edit dst: dst.as_mut_slice().take_mut(count-1))!=CL_NONE: return false
+    if dst[0]!=777: return false
+  let n=cl_expr_command_args(name:, text:, args: args.as_slice().take(size), edit dst: dst.as_mut_slice().take_mut(count))
+  if n!=count: return false
+  for i in 0..<n:
+    if dst[i]!=expected.read_u32_le(i*4): return false
+  return true
+
+pub fn test_cl_expressions_invalid_command() -> bool:
+  facets fuel
+  var args: FixedArray[u32,4]=fixed_new()
+  var dst: FixedArray[u32,6]=fixed_new()
+  dst[0]=777
+  if cl_expr_command_args(name: b"\xff", text: b"", args: args.as_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_expr_command_args(name: b"", text: b"", args: args.as_slice().take(3), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  args[0]=CL_NONE
+  if cl_expr_command_args(name: b"", text: b"", args: args.as_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  args[0]=1
+  args[1]=CL_NONE
+  if cl_expr_command_args(name: b"", text: b"", args: args.as_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  args[1]=2
+  args[2]=1
+  if cl_expr_command_args(name: b"", text: b"", args: args.as_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  args[2]=0
+  args[3]=1
+  if cl_expr_command_args(name: b"", text: b"", args: args.as_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_expr_command_args(name: b"", text: b"\xff", args: args.as_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  return dst[0]==777
