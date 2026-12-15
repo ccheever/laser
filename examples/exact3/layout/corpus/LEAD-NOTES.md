@@ -112,11 +112,16 @@ Stage the named files as siblings with shared.lsrk. Import each type from its de
 * Import `shared/nodes.lsrk` for document::Node children and text. Reserve child slots, link preorder IDs and edit text spans. Discard the draft on failed allocation. Use `lc_node_new`, `lc_node_text`, `lc_node_append`, `lc_node_find`, `lc_node_link` in `aligned_collapse.rs`, `block_justify.rs`, `button_box.rs`, `clamp.rs`, `clearance_nested.rs`, `floats.rs`, `margins.rs`, `rtl_overflow.rs`, `rtl_placement.rs`, `style_support.rs`, `writing_mode.rs`.
 * Import `shared/cases.lsrk` for Vec<(String, Node)>. Append names and root IDs in order, find the first matching name and rebind its root. Discard a failed draft. Use `lc_case_append`, `lc_case_find`, `lc_case_root` in `aligned_collapse.rs`, `block_justify.rs`, `button_box.rs`, `clamp.rs`, `clearance_nested.rs`, `floats.rs`, `margins.rs`, `rtl_overflow.rs`, `rtl_placement.rs`, `style_support.rs`, `viewport_direction.rs`, `writing_mode.rs`.
 
+### captures
+
+* Import `shared/frames.lsrk` for Frame and interval lists. Store optional frame rows and edit ordered text, piece or fragment spans. Channel flags 4, 8 and 16 preserve present empty lists. Use `lc_frame_new`, `lc_frame_rect`, `lc_frame_lists` in `browser.rs`, `captures.rs`.
+
 ### columns
 
 * Import `shared/properties.lsrk` for Property including Template payloads. Replace Node::set and kind lookup with sorted insert, replacement and checked payload publication. Use `lc_prop_value`, `lc_prop_span`, `lc_prop_find`, `lc_prop_set`, `lc_prop_emit` in `column_context.rs`, `column_intrinsic.rs`, `column_nested.rs`, `column_overflow.rs`, `column_row_height.rs`, `fragment_baseline.rs`.
 * Import `shared/nodes.lsrk` for document::Node children and text. Reserve child slots, link preorder IDs and edit text spans. Discard the draft on failed allocation. Use `lc_node_new`, `lc_node_text`, `lc_node_append`, `lc_node_find`, `lc_node_link` in `column_context.rs`, `column_intrinsic.rs`, `column_nested.rs`, `column_overflow.rs`, `column_row_height.rs`, `fragment_baseline.rs`.
 * Import `shared/cases.lsrk` for Vec<(String, Node)>. Append names and root IDs in order, find the first matching name and rebind its root. Discard a failed draft. Use `lc_case_append`, `lc_case_find`, `lc_case_root` in `column_context.rs`, `column_intrinsic.rs`, `column_nested.rs`, `column_overflow.rs`, `column_row_height.rs`, `column_short.rs`, `columns.rs`, `fragment_baseline.rs`.
+* Import `shared/frames.lsrk` for Frame and interval lists. Store optional frame rows and edit ordered text, piece or fragment spans. Channel flags 4, 8 and 16 preserve present empty lists. Use `lc_frame_new`, `lc_frame_rect`, `lc_frame_lists` in `column_intrinsic.rs`, `column_nested.rs`, `column_short.rs`.
 
 ### computed
 
@@ -126,22 +131,26 @@ Stage the named files as siblings with shared.lsrk. Import each type from its de
 ### controls
 
 * Import `shared/properties.lsrk` for Property including Template payloads. Replace Node::set and kind lookup with sorted insert, replacement and checked payload publication. Use `lc_prop_value`, `lc_prop_span`, `lc_prop_find`, `lc_prop_set`, `lc_prop_emit` in `families.rs`, `flex_keywords.rs`, `mod.rs`.
+* Import `shared/frames.lsrk` for Frame and interval lists. Store optional frame rows and edit ordered text, piece or fragment spans. Channel flags 4, 8 and 16 preserve present empty lists. Use `lc_frame_new`, `lc_frame_rect`, `lc_frame_lists` in `client.rs`, `read.rs`, `tests.rs`.
 
 ### engine
 
 * Import `shared/nodes.lsrk` for document::Node children and text. Reserve child slots, link preorder IDs and edit text spans. Discard the draft on failed allocation. Use `lc_node_new`, `lc_node_text`, `lc_node_append`, `lc_node_find`, `lc_node_link` in `engine.rs`.
+* Import `shared/frames.lsrk` for Frame and interval lists. Store optional frame rows and edit ordered text, piece or fragment spans. Channel flags 4, 8 and 16 preserve present empty lists. Use `lc_frame_new`, `lc_frame_rect`, `lc_frame_lists` in `engine.rs`.
 
 ### equivalence
 
 * Import `shared/properties.lsrk` for Property including Template payloads. Replace Node::set and kind lookup with sorted insert, replacement and checked payload publication. Use `lc_prop_value`, `lc_prop_span`, `lc_prop_find`, `lc_prop_set`, `lc_prop_emit` in `equivalent.rs`, `every_solver.rs`.
 * Import `shared/nodes.lsrk` for document::Node children and text. Reserve child slots, link preorder IDs and edit text spans. Discard the draft on failed allocation. Use `lc_node_new`, `lc_node_text`, `lc_node_append`, `lc_node_find`, `lc_node_link` in `equivalent.rs`, `every_solver.rs`.
 * Import `shared/cases.lsrk` for Vec<(String, Node)>. Append names and root IDs in order, find the first matching name and rebind its root. Discard a failed draft. Use `lc_case_append`, `lc_case_find`, `lc_case_root` in `every_solver.rs`.
+* Import `shared/frames.lsrk` for Frame and interval lists. Store optional frame rows and edit ordered text, piece or fragment spans. Channel flags 4, 8 and 16 preserve present empty lists. Use `lc_frame_new`, `lc_frame_rect`, `lc_frame_lists` in `equivalent.rs`.
 
 ### flex
 
 * Import `shared/properties.lsrk` for Property including Template payloads. Replace Node::set and kind lookup with sorted insert, replacement and checked payload publication. Use `lc_prop_value`, `lc_prop_span`, `lc_prop_find`, `lc_prop_set`, `lc_prop_emit` in `flex_baseline.rs`, `flex_column_ratio.rs`, `flex_contribution.rs`, `flex_items.rs`, `flex_static_root.rs`, `scroll_alignment.rs`.
 * Import `shared/nodes.lsrk` for document::Node children and text. Reserve child slots, link preorder IDs and edit text spans. Discard the draft on failed allocation. Use `lc_node_new`, `lc_node_text`, `lc_node_append`, `lc_node_find`, `lc_node_link` in `drawn.rs`, `flex_column_ratio.rs`, `flex_contribution.rs`, `flex_items.rs`.
 * Import `shared/cases.lsrk` for Vec<(String, Node)>. Append names and root IDs in order, find the first matching name and rebind its root. Discard a failed draft. Use `lc_case_append`, `lc_case_find`, `lc_case_root` in `flex_column_ratio.rs`, `flex_contribution.rs`, `flex_items.rs`, `overflow_projection.rs`, `scroll_measure.rs`.
+* Import `shared/frames.lsrk` for Frame and interval lists. Store optional frame rows and edit ordered text, piece or fragment spans. Channel flags 4, 8 and 16 preserve present empty lists. Use `lc_frame_new`, `lc_frame_rect`, `lc_frame_lists` in `drawn.rs`, `drawn_flex.rs`.
 
 The scroll_flex adapter now converts the name and tree returned by lc_flex_gutter. The original function and the independent omission trials are in the native matrix check.
 
@@ -150,6 +159,11 @@ The scroll_flex adapter now converts the name and tree returned by lc_flex_gutte
 * Import `shared/properties.lsrk` for Property including Template payloads. Replace Node::set and kind lookup with sorted insert, replacement and checked payload publication. Use `lc_prop_value`, `lc_prop_span`, `lc_prop_find`, `lc_prop_set`, `lc_prop_emit` in `grid_fractions.rs`, `grid_positioned_padded.rs`, `grid_ratio_heights.rs`, `grid_static_rtl.rs`, `grid_track_minimum.rs`.
 * Import `shared/nodes.lsrk` for document::Node children and text. Reserve child slots, link preorder IDs and edit text spans. Discard the draft on failed allocation. Use `lc_node_new`, `lc_node_text`, `lc_node_append`, `lc_node_find`, `lc_node_link` in `grid_fractions.rs`, `grid_positioned_padded.rs`, `grid_ratio_heights.rs`, `grid_static_rtl.rs`, `grid_track_minimum.rs`.
 * Import `shared/cases.lsrk` for Vec<(String, Node)>. Append names and root IDs in order, find the first matching name and rebind its root. Discard a failed draft. Use `lc_case_append`, `lc_case_find`, `lc_case_root` in `grid_block_constraint.rs`, `grid_fractions.rs`, `grid_positioned_padded.rs`, `grid_ratio_heights.rs`, `grid_span_limits.rs`, `grid_static_rtl.rs`, `grid_stretch.rs`, `grid_track_minimum.rs`.
+* Import `shared/frames.lsrk` for Frame and interval lists. Store optional frame rows and edit ordered text, piece or fragment spans. Channel flags 4, 8 and 16 preserve present empty lists. Use `lc_frame_new`, `lc_frame_rect`, `lc_frame_lists` in `grid_ratio_heights.rs`.
+
+### inline
+
+* Import `shared/frames.lsrk` for Frame and interval lists. Store optional frame rows and edit ordered text, piece or fragment spans. Channel flags 4, 8 and 16 preserve present empty lists. Use `lc_frame_new`, `lc_frame_rect`, `lc_frame_lists` in `inline.rs`, `paragraph_edges.rs`, `seeds.rs`.
 
 ### ledger
 
@@ -160,6 +174,7 @@ The scroll_flex adapter now converts the name and tree returned by lc_flex_gutte
 * Import `shared/properties.lsrk` for Property including Template payloads. Replace Node::set and kind lookup with sorted insert, replacement and checked payload publication. Use `lc_prop_value`, `lc_prop_span`, `lc_prop_find`, `lc_prop_set`, `lc_prop_emit` in `place_space.rs`, `static_alignment.rs`.
 * Import `shared/nodes.lsrk` for document::Node children and text. Reserve child slots, link preorder IDs and edit text spans. Discard the draft on failed allocation. Use `lc_node_new`, `lc_node_text`, `lc_node_append`, `lc_node_find`, `lc_node_link` in `place_space.rs`, `static_alignment.rs`.
 * Import `shared/cases.lsrk` for Vec<(String, Node)>. Append names and root IDs in order, find the first matching name and rebind its root. Discard a failed draft. Use `lc_case_append`, `lc_case_find`, `lc_case_root` in `place_space.rs`, `static_alignment.rs`, `static_position.rs`.
+* Import `shared/frames.lsrk` for Frame and interval lists. Store optional frame rows and edit ordered text, piece or fragment spans. Channel flags 4, 8 and 16 preserve present empty lists. Use `lc_frame_new`, `lc_frame_rect`, `lc_frame_lists` in `place_space.rs`.
 
 ### replaced
 

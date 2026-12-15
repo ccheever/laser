@@ -34,3 +34,12 @@ The [waiting list](SEAMS.tsv) counts each partial file once per applicable seam.
 * `pub fn lc_case_append(edit rows: Arena[LcCase], edit names: Arena[u8], name: Slice[u8], root, nodes: u32) -> bool`
 * `pub fn lc_case_find(edit rows: Arena[LcCase], edit names: Arena[u8], key: Slice[u8]) -> u32`
 * `pub fn lc_case_root(edit rows: Arena[LcCase], index, root, nodes: u32) -> bool`
+
+## Frame and interval lists
+
+[shared/frames.lsrk](shared/frames.lsrk) Store optional frame rows and edit ordered text, piece or fragment spans. Channel flags 4, 8 and 16 preserve present empty lists.
+
+* `from "shared.lsrk" import LcFrame`
+* `pub fn lc_frame_new(present: bool) -> LcFrame`
+* `pub fn lc_frame_rect(edit frame: LcFrame, rect: Slice[i32], port: bool) -> bool`
+* `pub fn lc_frame_lists(edit rows: Arena[LcFrame], id, channel, first, n, limit: u32) -> bool`
