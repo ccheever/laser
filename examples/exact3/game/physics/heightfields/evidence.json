@@ -274,6 +274,76 @@
       ]
     },
     {
+      "command": "$LASER test mutant24.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_hf_index_loans"
+      ]
+    },
+    {
+      "command": "$LASER test mutant25.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_hf_index_loans"
+      ]
+    },
+    {
+      "command": "$LASER test mutant26.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_hf_mesh0",
+        "test_hf_mesh1",
+        "test_hf_index_loans"
+      ]
+    },
+    {
+      "command": "$LASER test mutant27.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_hf_count1",
+        "test_hf_count2",
+        "test_hf_count6",
+        "test_hf_validate0",
+        "test_hf_validate1",
+        "test_hf_validate2",
+        "test_hf_validate3",
+        "test_hf_validate4",
+        "test_hf_validate5",
+        "test_hf_validate6",
+        "test_hf_validate7",
+        "test_hf_validate8",
+        "test_hf_validate9",
+        "test_hf_validate10",
+        "test_hf_validate11",
+        "test_hf_validate12",
+        "test_hf_validate13",
+        "test_hf_validate14",
+        "test_hf_validate15",
+        "test_hf_validate16",
+        "test_hf_validate17",
+        "test_hf_validate18",
+        "test_hf_validate19",
+        "test_hf_validate20",
+        "test_hf_validate21",
+        "test_hf_read_guards"
+      ]
+    },
+    {
+      "command": "$LASER test mutant28.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_hf_validate10",
+        "test_hf_validate11"
+      ]
+    },
+    {
+      "command": "$LASER test mutant29.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_hf_window_loan"
+      ]
+    },
+    {
       "command": "cargo test --offline --locked -p exact-game-physics-heightfields --no-fail-fast -p exact-game-lantern-isle",
       "exit": 0,
       "cases": [
@@ -307,8 +377,8 @@
         "rays_and_spheres_agree_with_all_triangles_before_a_step_after_a_step_and_after_load",
         "seeded_reload_losing_the_lantern_velocity_fails_the_three_histories - should panic",
         "continuous_reloaded_and_fresh_games_pin_the_same_world_and_save",
-        "seeded_wrong_endpoint_fails_the_final_scenario_line",
         "the_sixty_tick_survey_resumes_at_its_midpoint_pin",
+        "seeded_wrong_endpoint_fails_the_final_scenario_line",
         "tests::seeded_missing_cells_are_refused_at_both_sides_of_a_grid_line",
         "tests::the_largest_admitted_grid_seals_and_one_extra_cell_is_refused"
       ],
@@ -321,9 +391,9 @@
     "approved": 57,
     "residual": 60
   },
-  "vectors_sha256": "979d00803e98ddc3c9acde9ac9217a1b259d741399be9d28b0c0ca44832fc490",
-  "three_arm_tests": 36,
-  "refused_mutations": 24,
+  "vectors_sha256": "dfe50042c500e6a2e91c20f83a98c66cdca65773a7063236dfad1ae9c61ae5bc",
+  "three_arm_tests": 37,
+  "refused_mutations": 30,
   "integrated": {
     "dependent": "exact-game-lantern-isle",
     "reference": 13,

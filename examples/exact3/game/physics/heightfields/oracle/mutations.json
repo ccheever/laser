@@ -94,5 +94,29 @@
   [
     "xyz[(j-stride)*3+2]<z",
     "xyz[(j-stride)*3+2]!=z"
+  ],
+  [
+    "x.len<2",
+    "x.len<1"
+  ],
+  [
+    "z.len<2",
+    "z.len<1"
+  ],
+  [
+    "z.len)!=as_u64",
+    "z.len)==as_u64"
+  ],
+  [
+    "nz==0",
+    "nz==1"
+  ],
+  [
+    "p<=prev",
+    "p<prev"
+  ],
+  [
+    "return 4294967295",
+    "return 0"
   ]
 ]
