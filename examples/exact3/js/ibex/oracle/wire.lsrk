@@ -28,3 +28,17 @@ pub fn test_ibx_wire_precedence() -> bool:
 	if ibx_list(b"\x06\x01\x00\x00\x00\x07\x00\x00\x00\x00")!=0: return false
 	if ibx_list(b"\x06\x01\x00\x00\x00\x08")!=ibx_arg_error(kind: 4,detail: 8): return false
 	return ibx_list(b"\x06\x01\x00\x00\x00\x02\x00\x00\x00\x00")==0
+
+// The empty list at the last permitted depth has no child to push.
+@export_abi
+pub fn test_ibx_empty_at_depth_limit() -> bool:
+	facets no_gc, fuel
+	var frame: FixedArray[u8, 73]=fixed_new()
+	frame[0]=6
+	frame[1]=1
+	for i in 5..<68:
+		frame[i]=5
+	frame[68]=6
+	if ibx_list(frame.as_slice())!=0: return false
+	if ibx_add(a: 18446744073709551614, b: 1)!=18446744073709551615: return false
+	return ibx_add(a: 18446744073709551614, b: 2)==18446744073709551615
