@@ -1,5 +1,5 @@
 {
-  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": {
     "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -316,7 +316,7 @@
       "after": "dst.len>mark+1:"
     }
   ],
-  "production_sha256": "62324a7ab28f0b94a3cd35aa5465712e4379f31fd5c05d3d1a9e2e0b01b3dcee",
+  "production_sha256": "1121d42fab86ed390b575890d830820d4144864e17e7a07d00c82b8fa2ee70e2",
   "command": "bash storage/check.sh",
   "verify": "$LASER verify store.lsrk --target=native64 --lean --json",
   "replay": "$LASER test store.lsrk --target=native64 --json",
@@ -333,8 +333,8 @@
     "table"
   ],
   "lean": {
-    "lean_total_sites": 1235,
-    "lean_approved_sites": 721
+    "lean_total_sites": 1268,
+    "lean_approved_sites": 743
   },
   "tests": {
     "passed": 30,

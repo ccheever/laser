@@ -1,56 +1,336 @@
 file	line	class	was	became	result	source
+predicates.lsrk	4	1	<	<=	refused	for i in 0..<kinds.len:
+predicates.lsrk	5	1	true	false	refused	if kinds[i]==2: return true
+predicates.lsrk	5	1	kinds[i]==2	true	refused	if kinds[i]==2: return true
+predicates.lsrk	10	1	<	<=	refused	for i in 0..<kinds.len:
+predicates.lsrk	11	1	kinds[i]==7	true	refused	if kinds[i]==7: return true
+predicates.lsrk	11	1	true	false	refused	if kinds[i]==7: return true
+predicates.lsrk	11	1	kinds[i]==7	false	refused	if kinds[i]==7: return true
 predicates.lsrk	17	1	==	!=	refused	if kinds[i]==9: return true
+predicates.lsrk	17	1	kinds[i]==9	true	refused	if kinds[i]==9: return true
+predicates.lsrk	17	1	true	false	refused	if kinds[i]==9: return true
+predicates.lsrk	18	1	false	true	refused	return false
 predicates.lsrk	25	1	and	or	refused	if parent<kinds.len and kinds[parent]==1: return true
+predicates.lsrk	25	1	parent<kinds.len and kinds[parent]==1	true	refused	if parent<kinds.len and kinds[parent]==1: return true
+predicates.lsrk	26	1	false	true	refused	return false
+predicates.lsrk	32	1	==	!=	refused	if bindings[i]==65728: return true
+predicates.lsrk	32	1	bindings[i]==65728	true	refused	if bindings[i]==65728: return true
+predicates.lsrk	32	1	true	false	refused	if bindings[i]==65728: return true
+predicates.lsrk	37	1	<	<=	refused	for i in 0..<bindings.len:
+predicates.lsrk	38	1	==	!=	refused	if bindings[i]==65681: return true
+predicates.lsrk	39	1	false	true	refused	return false
+predicates.lsrk	45	1	false	true	refused	if rows.len<3 or rows[0]>rows.len-3: return false
+predicates.lsrk	45	1	>	>=	SURVIVED	if rows.len<3 or rows[0]>rows.len-3: return false
 predicates.lsrk	48	1	<	<=	refused	for i in 0..<nodes:
+predicates.lsrk	49	1	<	<=	refused	if rows.len-pos<3: return false
+predicates.lsrk	49	1	rows.len-pos<3	false	refused	if rows.len-pos<3: return false
 predicates.lsrk	53	1	n>(rows.len-pos)/4	false	refused	if n>(rows.len-pos)/4: return false
+predicates.lsrk	53	1	>	>=	refused	if n>(rows.len-pos)/4: return false
+predicates.lsrk	53	1	false	true	refused	if n>(rows.len-pos)/4: return false
+predicates.lsrk	53	1	n>(rows.len-pos)/4	true	refused	if n>(rows.len-pos)/4: return false
+predicates.lsrk	54	1	kind==typ	true	refused	if kind==typ:
+predicates.lsrk	58	1	!=	==	refused	if rows[at]!=0 or rows[at+1]!=prop: continue
+predicates.lsrk	58	1	rows[at]!=0 or rows[at+1]!=prop	false	refused	if rows[at]!=0 or rows[at+1]!=prop: continue
+predicates.lsrk	61	1	hi<lo or hi>pool.len	false	refused	if hi<lo or hi>pool.len: return false
+predicates.lsrk	61	1	<	<=	refused	if hi<lo or hi>pool.len: return false
+predicates.lsrk	63	1	cp_display_string(rows:, pool:, id:, word:)	false	refused	if cp_display_string(rows:, pool:, id:, word:):
+predicates.lsrk	63	1	cp_display_string(rows:, pool:, id:, word:)	true	refused	if cp_display_string(rows:, pool:, id:, word:):
+predicates.lsrk	64	1	true	false	refused	found=true
+predicates.lsrk	66	1	found==include	true	refused	if found==include: return true
+predicates.lsrk	66	1	==	!=	refused	if found==include: return true
+predicates.lsrk	66	1	true	false	refused	if found==include: return true
 tier2.lsrk	7	1	not explicit and cl_plan_uses_vectors(kinds)	true	refused	if not explicit and cl_plan_uses_vectors(kinds):
+tier2.lsrk	7	1	not explicit and cl_plan_uses_vectors(kinds)	false	refused	if not explicit and cl_plan_uses_vectors(kinds):
+tier2.lsrk	7	1	and	or	refused	if not explicit and cl_plan_uses_vectors(kinds):
+tier2.lsrk	7	1	not	(removed)	refused	if not explicit and cl_plan_uses_vectors(kinds):
 tier2.lsrk	8	1	>	>=	refused	if parents.len!=kinds.len or rows.len<6 or rows[0]>rows.len-6: return CP_DISPLAY_NONE
+tier2.lsrk	8	1	parents.len!=kinds.len or rows.len<6 or rows[0]>rows.len-6	true	refused	if parents.len!=kinds.len or rows.len<6 or rows[0]>rows.len-6: return CP_DISPLAY_NONE
+tier2.lsrk	8	1	or	and	refused	if parents.len!=kinds.len or rows.len<6 or rows[0]>rows.len-6: return CP_DISPLAY_NONE
+tier2.lsrk	8	1	<	<=	refused	if parents.len!=kinds.len or rows.len<6 or rows[0]>rows.len-6: return CP_DISPLAY_NONE
+tier2.lsrk	8	1	parents.len!=kinds.len or rows.len<6 or rows[0]>rows.len-6	false	refused	if parents.len!=kinds.len or rows.len<6 or rows[0]>rows.len-6: return CP_DISPLAY_NONE
+tier2.lsrk	8	1	or	and	refused	if parents.len!=kinds.len or rows.len<6 or rows[0]>rows.len-6: return CP_DISPLAY_NONE
+tier2.lsrk	8	1	!=	==	refused	if parents.len!=kinds.len or rows.len<6 or rows[0]>rows.len-6: return CP_DISPLAY_NONE
+tier2.lsrk	8	2	-	+	refused	if parents.len!=kinds.len or rows.len<6 or rows[0]>rows.len-6: return CP_DISPLAY_NONE
+tier2.lsrk	9	2	+	-	refused	var pos=rows[0]+3
+tier2.lsrk	10	1	<	<=	refused	for i in 0..<kinds.len:
+tier2.lsrk	11	1	rows.len-pos<3	false	refused	if rows.len-pos<3: return CP_DISPLAY_NONE
+tier2.lsrk	11	1	rows.len-pos<3	true	refused	if rows.len-pos<3: return CP_DISPLAY_NONE
+tier2.lsrk	11	1	<	<=	refused	if rows.len-pos<3: return CP_DISPLAY_NONE
+tier2.lsrk	11	2	-	+	refused	if rows.len-pos<3: return CP_DISPLAY_NONE
+tier2.lsrk	14	1	<	<=	refused	for step in 0..<kinds.len:
+tier2.lsrk	15	1	>=	>	refused	if at>=kinds.len: return CP_DISPLAY_NONE
+tier2.lsrk	15	1	at>=kinds.len	true	refused	if at>=kinds.len: return CP_DISPLAY_NONE
+tier2.lsrk	15	1	at>=kinds.len	false	refused	if at>=kinds.len: return CP_DISPLAY_NONE
+tier2.lsrk	16	1	kinds[at]==7	false	refused	if kinds[at]==7:
+tier2.lsrk	16	1	==	!=	refused	if kinds[at]==7:
+tier2.lsrk	16	1	kinds[at]==7	true	refused	if kinds[at]==7:
+tier2.lsrk	20	1	at==CP_DISPLAY_NONE	true	refused	if at==CP_DISPLAY_NONE: break
+tier2.lsrk	20	1	==	!=	refused	if at==CP_DISPLAY_NONE: break
+tier2.lsrk	20	1	at==CP_DISPLAY_NONE	false	refused	if at==CP_DISPLAY_NONE: break
+tier2.lsrk	21	2	+	-	refused	rows[pos+1]=skip
+tier2.lsrk	22	2	+	-	refused	let n=rows[pos+2]
 tier2.lsrk	24	1	n>(rows.len-pos)/4	false	refused	if n>(rows.len-pos)/4: return CP_DISPLAY_NONE
+tier2.lsrk	24	1	>	>=	refused	if n>(rows.len-pos)/4: return CP_DISPLAY_NONE
+tier2.lsrk	24	1	n>(rows.len-pos)/4	true	refused	if n>(rows.len-pos)/4: return CP_DISPLAY_NONE
+tier2.lsrk	24	2	-	+	refused	if n>(rows.len-pos)/4: return CP_DISPLAY_NONE
+tier2.lsrk	31	1	false	true	refused	return cl_promotions_skipping(edit rows:, pool:, kinds:, parents:, explicit: false, edit sites:)
 tier2.lsrk	37	1	==	!=	refused	if n==CP_DISPLAY_NONE: return n
+tier2.lsrk	37	1	n==CP_DISPLAY_NONE	true	refused	if n==CP_DISPLAY_NONE: return n
+tier2.lsrk	37	1	n==CP_DISPLAY_NONE	false	refused	if n==CP_DISPLAY_NONE: return n
+tier2.lsrk	38	1	!=	==	refused	return cp_display_flag(n!=0)
+tier2.lsrk	38	3	0	1	refused	return cp_display_flag(n!=0)
+fonts.lsrk	10	1	b==65603 or b==65602	false	refused	if b==65603 or b==65602: return true
+fonts.lsrk	19	1	true	false	refused	if b==65608 or b==65605: return true
+fonts.lsrk	27	1	<	<=	refused	for i in 0..<s.len:
 fonts.lsrk	29	1	c==34 or c==92	true	refused	if c==34 or c==92:
+fonts.lsrk	29	1	==	!=	refused	if c==34 or c==92:
+fonts.lsrk	31	1	or	and	refused	else if c==10 or c==13 or c==9:
+fonts.lsrk	32	1	==	!=	refused	"if c==10: p=cp_display_append(edit dst:, pos: p, s: b""\\n"")"
+fonts.lsrk	33	1	==	!=	refused	"if c==13: p=cp_display_append(edit dst:, pos: p, s: b""\\r"")"
+fonts.lsrk	36	1	<	<=	refused	else if c<32:
+fonts.lsrk	39	1	<	<=	SURVIVED	if end<0: return CP_DISPLAY_NONE
+fonts.lsrk	49	1	==	!=	refused	"if kind==1: return cp_display_append(edit dst:, pos:, s: b""\""system-ui\"""")"
+fonts.lsrk	52	1	==	!=	refused	"if kind==4: return cp_display_append(edit dst:, pos:, s: b""\""ui-serif\"""")"
 fonts.lsrk	53	1	kind==5	false	refused	"if kind==5: return cp_display_append(edit dst:, pos:, s: b""\""serif\"""")"
+fonts.lsrk	54	1	kind==6	true	refused	"if kind==6: return cp_display_append(edit dst:, pos:, s: b""\""ui-monospace\"""")"
+fonts.lsrk	54	1	==	!=	refused	"if kind==6: return cp_display_append(edit dst:, pos:, s: b""\""ui-monospace\"""")"
+fonts.lsrk	55	1	==	!=	refused	"if kind==7: return cp_display_append(edit dst:, pos:, s: b""\""monospace\"""")"
+fonts.lsrk	55	1	kind==7	false	refused	"if kind==7: return cp_display_append(edit dst:, pos:, s: b""\""monospace\"""")"
+fonts.lsrk	56	1	==	!=	refused	"if kind==8: return cp_display_append(edit dst:, pos:, s: b""\""ui-rounded\"""")"
+fonts.lsrk	69	1	i<8	true	refused	if i<8: continue
+fonts.lsrk	72	1	kind==0	false	refused	if kind==0:
+fonts.lsrk	74	1	>=	>	refused	if id>=families: return CP_DISPLAY_NONE
+fonts.lsrk	77	1	lo==hi	false	refused	if lo==hi: continue
+fonts.lsrk	82	1	wrote_stack	false	refused	"if wrote_stack: p=cp_display_append(edit dst:, pos: p, s: b"","")"
+fonts.lsrk	86	1	==	!=	refused	if kind==0: p=cl_quote(s: pool.tail(lo).take(hi-lo), pos: p, edit dst:)
+fonts.lsrk	105	1	a>b or b>pool.len	true	refused	if a>b or b>pool.len: return CP_DISPLAY_NONE
+fonts.lsrk	106	1	any_face	false	refused	if any_face:
+fonts.lsrk	109	1	wrote_face	true	refused	"if wrote_face: p=cp_display_append(edit dst:, pos: p, s: b"","")"
+fonts.lsrk	109	1	wrote_face	false	refused	"if wrote_face: p=cp_display_append(edit dst:, pos: p, s: b"","")"
+fonts.lsrk	130	1	rows.len<2	true	refused	if rows.len<2: return CP_DISPLAY_NONE
+fonts.lsrk	138	1	cursor>=rows.len	true	refused	if cursor>=rows.len: return CP_DISPLAY_NONE
+fonts.lsrk	138	1	cursor>=rows.len	false	refused	if cursor>=rows.len: return CP_DISPLAY_NONE
 fonts.lsrk	143	1	==	!=	refused	if next==CP_DISPLAY_NONE: return next
+fonts.lsrk	143	1	next==CP_DISPLAY_NONE	true	refused	if next==CP_DISPLAY_NONE: return next
 fonts.lsrk	144	1	!=	==	refused	if next!=p: wrote_stack=true
-development.lsrk	8	1	tabs[i]!=0	true	refused	if tabs[i]!=0:
+fonts.lsrk	152	1	cursor>=rows.len or lo>hi or hi>pool.len	false	refused	if cursor>=rows.len or lo>hi or hi>pool.len: return CP_DISPLAY_NONE
+fonts.lsrk	152	1	cursor>=rows.len or lo>hi or hi>pool.len	true	refused	if cursor>=rows.len or lo>hi or hi>pool.len: return CP_DISPLAY_NONE
+fonts.lsrk	152	1	>	>=	refused	if cursor>=rows.len or lo>hi or hi>pool.len: return CP_DISPLAY_NONE
+fonts.lsrk	155	1	n>(rows.len-cursor)/5	false	refused	if n>(rows.len-cursor)/5: return CP_DISPLAY_NONE
+fonts.lsrk	157	1	==	!=	refused	if next==CP_DISPLAY_NONE: return next
+fonts.lsrk	158	1	!=	==	refused	if next!=p: wrote_face=true
+development.lsrk	6	2	|	&	refused	var mask=(base&0xffffdfff)|131072
+development.lsrk	6	2	&	|	refused	var mask=(base&0xffffdfff)|131072
+development.lsrk	6	3	131072	131073	refused	var mask=(base&0xffffdfff)|131072
+development.lsrk	6	3	0xffffdfff	0xffffdffe	refused	var mask=(base&0xffffdfff)|131072
+development.lsrk	6	3	131072	131071	refused	var mask=(base&0xffffdfff)|131072
+development.lsrk	6	3	0xffffdfff	0xffffe000	refused	var mask=(base&0xffffdfff)|131072
+development.lsrk	7	1	<	<=	refused	for i in 0..<tabs.len:
 development.lsrk	8	1	tabs[i]!=0	false	refused	if tabs[i]!=0:
 development.lsrk	8	1	!=	==	refused	if tabs[i]!=0:
+development.lsrk	8	1	tabs[i]!=0	true	refused	if tabs[i]!=0:
+development.lsrk	8	3	0	1	refused	if tabs[i]!=0:
+development.lsrk	9	2	|	&	refused	mask=mask|8192
+development.lsrk	9	3	8192	8193	refused	mask=mask|8192
+development.lsrk	9	3	8192	8191	refused	mask=mask|8192
+development.lsrk	11	3	31	30	refused	var sources: u32=31
+development.lsrk	11	3	31	32	refused	var sources: u32=31
 development.lsrk	12	1	accounts	false	refused	if accounts: sources=sources|32
+development.lsrk	12	1	accounts	true	refused	if accounts: sources=sources|32
+development.lsrk	12	2	|	&	refused	if accounts: sources=sources|32
+development.lsrk	12	3	32	31	refused	if accounts: sources=sources|32
+development.lsrk	12	3	32	33	SURVIVED	if accounts: sources=sources|32
+development.lsrk	13	2	<<	>>	refused	return (as_u64(sources|64)<<32)|as_u64(mask)
+development.lsrk	13	2	|	&	refused	return (as_u64(sources|64)<<32)|as_u64(mask)
+development.lsrk	13	2	|	&	refused	return (as_u64(sources|64)<<32)|as_u64(mask)
+development.lsrk	13	3	32	31	refused	return (as_u64(sources|64)<<32)|as_u64(mask)
+development.lsrk	13	3	32	33	refused	return (as_u64(sources|64)<<32)|as_u64(mask)
+development.lsrk	13	3	64	65	SURVIVED	return (as_u64(sources|64)<<32)|as_u64(mask)
+development.lsrk	13	3	64	63	refused	return (as_u64(sources|64)<<32)|as_u64(mask)
+development.lsrk	20	1	accounts	true	refused	"if accounts: return cp_display_append(edit dst:,pos: 0,s: b""DATA.with_accounts()"")"
+development.lsrk	20	1	accounts	false	refused	"if accounts: return cp_display_append(edit dst:,pos: 0,s: b""DATA.with_accounts()"")"
+development.lsrk	20	3	0	1	refused	"if accounts: return cp_display_append(edit dst:,pos: 0,s: b""DATA.with_accounts()"")"
+development.lsrk	21	3	0	1	refused	"return cp_display_append(edit dst:,pos: 0,s: b""SOURCES.with_members().with_pages().with_viewport().with_host_facts().with_page()"")"
 links.lsrk	6	1	not layout	true	refused	"if not layout: return cp_display_append(edit dst:, pos: 0, s: b""None"")"
 links.lsrk	11	1	grid	true	refused	if grid:
 links.lsrk	15	1	columns	false	refused	"if columns: p=cp_display_append(edit dst:, pos: p, s: b""flex"")"
 links.lsrk	19	1	buttons	false	refused	"if buttons: p=cp_display_append(edit dst:, pos: p, s: b""_buttons"")"
 commands.lsrk	6	1	==	!=	refused	"if base_compare(a: name, b: b""scrollIntoView"")==0 and (argc==4 or argc==7): return 1"
+commands.lsrk	6	1	"base_compare(a: name, b: b""scrollIntoView"")==0 and (argc==4 or argc==7)"	false	refused	"if base_compare(a: name, b: b""scrollIntoView"")==0 and (argc==4 or argc==7): return 1"
+commands.lsrk	6	1	==	!=	refused	"if base_compare(a: name, b: b""scrollIntoView"")==0 and (argc==4 or argc==7): return 1"
+commands.lsrk	6	1	and	or	refused	"if base_compare(a: name, b: b""scrollIntoView"")==0 and (argc==4 or argc==7): return 1"
+commands.lsrk	6	1	==	!=	refused	"if base_compare(a: name, b: b""scrollIntoView"")==0 and (argc==4 or argc==7): return 1"
+commands.lsrk	6	1	or	and	refused	"if base_compare(a: name, b: b""scrollIntoView"")==0 and (argc==4 or argc==7): return 1"
+commands.lsrk	6	1	"base_compare(a: name, b: b""scrollIntoView"")==0 and (argc==4 or argc==7)"	true	refused	"if base_compare(a: name, b: b""scrollIntoView"")==0 and (argc==4 or argc==7): return 1"
+commands.lsrk	6	3	4	3	refused	"if base_compare(a: name, b: b""scrollIntoView"")==0 and (argc==4 or argc==7): return 1"
+commands.lsrk	6	3	4	5	refused	"if base_compare(a: name, b: b""scrollIntoView"")==0 and (argc==4 or argc==7): return 1"
+commands.lsrk	7	1	"base_compare(a: name, b: b""scrollBy"")==0 and argc==3"	false	refused	"if base_compare(a: name, b: b""scrollBy"")==0 and argc==3: return 1"
+commands.lsrk	7	1	"base_compare(a: name, b: b""scrollBy"")==0 and argc==3"	true	refused	"if base_compare(a: name, b: b""scrollBy"")==0 and argc==3: return 1"
+commands.lsrk	7	1	==	!=	refused	"if base_compare(a: name, b: b""scrollBy"")==0 and argc==3: return 1"
+commands.lsrk	7	1	and	or	refused	"if base_compare(a: name, b: b""scrollBy"")==0 and argc==3: return 1"
+commands.lsrk	7	1	==	!=	refused	"if base_compare(a: name, b: b""scrollBy"")==0 and argc==3: return 1"
+commands.lsrk	8	1	==	!=	refused	"if base_compare(a: name, b: b""focus"")==0:"
+commands.lsrk	8	1	"base_compare(a: name, b: b""focus"")==0"	false	refused	"if base_compare(a: name, b: b""focus"")==0:"
+commands.lsrk	8	1	"base_compare(a: name, b: b""focus"")==0"	true	refused	"if base_compare(a: name, b: b""focus"")==0:"
 commands.lsrk	9	1	argc==0	true	refused	if argc==0: return 14
+commands.lsrk	9	1	argc==0	false	refused	if argc==0: return 14
+commands.lsrk	9	1	==	!=	refused	if argc==0: return 14
+commands.lsrk	11	1	"base_compare(a: name, b: b""blur"")==0"	false	refused	"if base_compare(a: name, b: b""blur"")==0: return 10"
+commands.lsrk	11	1	"base_compare(a: name, b: b""blur"")==0"	true	refused	"if base_compare(a: name, b: b""blur"")==0: return 10"
+commands.lsrk	11	1	==	!=	refused	"if base_compare(a: name, b: b""blur"")==0: return 10"
+commands.lsrk	11	3	10	11	refused	"if base_compare(a: name, b: b""blur"")==0: return 10"
+commands.lsrk	12	1	"base_compare(a: name, b: b""hideWindow"")==0"	false	refused	"if base_compare(a: name, b: b""hideWindow"")==0: return 12"
+commands.lsrk	12	1	"base_compare(a: name, b: b""hideWindow"")==0"	true	refused	"if base_compare(a: name, b: b""hideWindow"")==0: return 12"
+commands.lsrk	12	1	==	!=	refused	"if base_compare(a: name, b: b""hideWindow"")==0: return 12"
+commands.lsrk	13	1	==	!=	refused	"if base_compare(a: name, b: b""setWindowOpacity"")==0: return 12"
+commands.lsrk	13	1	"base_compare(a: name, b: b""setWindowOpacity"")==0"	false	refused	"if base_compare(a: name, b: b""setWindowOpacity"")==0: return 12"
+commands.lsrk	13	1	"base_compare(a: name, b: b""setWindowOpacity"")==0"	true	refused	"if base_compare(a: name, b: b""setWindowOpacity"")==0: return 12"
+commands.lsrk	13	3	12	11	refused	"if base_compare(a: name, b: b""setWindowOpacity"")==0: return 12"
 commands.lsrk	14	1	"base_compare(a: name, b: b""exitFullscreen"")==0"	true	refused	"if base_compare(a: name, b: b""exitFullscreen"")==0: return 12"
+commands.lsrk	14	1	==	!=	refused	"if base_compare(a: name, b: b""exitFullscreen"")==0: return 12"
+commands.lsrk	14	1	"base_compare(a: name, b: b""exitFullscreen"")==0"	false	refused	"if base_compare(a: name, b: b""exitFullscreen"")==0: return 12"
+commands.lsrk	15	1	"base_compare(a: name, b: b""setScheme"")==0"	false	refused	"if base_compare(a: name, b: b""setScheme"")==0: return 24"
+commands.lsrk	15	1	==	!=	refused	"if base_compare(a: name, b: b""setScheme"")==0: return 24"
+commands.lsrk	15	1	"base_compare(a: name, b: b""setScheme"")==0"	true	refused	"if base_compare(a: name, b: b""setScheme"")==0: return 24"
 commands.lsrk	16	1	"base_compare(a: name, b: b""openWindow"")==0"	true	refused	"if base_compare(a: name, b: b""openWindow"")==0: return 32"
+commands.lsrk	16	1	"base_compare(a: name, b: b""openWindow"")==0"	false	refused	"if base_compare(a: name, b: b""openWindow"")==0: return 32"
+commands.lsrk	16	1	==	!=	refused	"if base_compare(a: name, b: b""openWindow"")==0: return 32"
+native.lsrk	7	1	at>=hi	false	refused	if at>=hi: return false
+native.lsrk	7	1	>=	>	refused	if at>=hi: return false
+native.lsrk	10	1	hi-at<6 or s[at+1]!=117	true	refused	if hi-at<6 or s[at+1]!=117: return false
+native.lsrk	10	1	<	<=	SURVIVED	if hi-at<6 or s[at+1]!=117: return false
 native.lsrk	10	1	!=	==	refused	if hi-at<6 or s[at+1]!=117: return false
-native.lsrk	28	1	==	!=	refused	if event==0:
-native.lsrk	36	1	==	!=	refused	if event==5 and depth==1:
-native.lsrk	40	1	scanning and event==6 and depth==2	true	refused	if scanning and event==6 and depth==2:
-paint_values.lsrk	25	1	and	or	refused	"return not base_ascii_eq(a: t, b: b""none"") and not base_ascii_eq(a: t, b: b""unset"") and not base_ascii_eq(a: t, b: b""initial"")"
-paint_values.lsrk	44	1	>	>=	refused	if end>text.len or start>end: return 0xffffffffffffffff
-paint_values.lsrk	45	1	and	or	refused	"if end-start==2 and text.eq_at(start,b""\x03\x28""): continue"
-paint_values.lsrk	49	1	>	>=	refused	if lo>hi or hi>text.len: return 0xffffffffffffffff
-box_values.lsrk	6	1	(bits&0x7fffffff)>=0x7f800000	true	refused	if (bits&0x7fffffff)>=0x7f800000: return 4294967296
-box_values.lsrk	13	1	<	<=	refused	if result< -2147483648 or result>2147483647: return 4294967296
-box_values.lsrk	14	1	f64_to_f32(i64_to_f64(result)/factor)!=n	true	refused	if f64_to_f32(i64_to_f64(result)/factor)!=n: return 4294967296
-box_values.lsrk	14	1	f64_to_f32(i64_to_f64(result)/factor)!=n	false	refused	if f64_to_f32(i64_to_f64(result)/factor)!=n: return 4294967296
-style.lsrk	5	1	raw==0 or raw>65535	true	refused	if raw==0 or raw>65535: return 0xffffffff
-style.lsrk	14	1	==	!=	refused	if lo==0xffffffff or hi==0xffffffff: return 0xffffffffffffffff
-style.lsrk	14	1	lo==0xffffffff or hi==0xffffffff	true	refused	if lo==0xffffffff or hi==0xffffffff: return 0xffffffffffffffff
-style.lsrk	14	1	lo==0xffffffff or hi==0xffffffff	false	refused	if lo==0xffffffff or hi==0xffffffff: return 0xffffffffffffffff
-grid.lsrk	38	1	true	false	refused	if base_float(s: s.take(n), single: true, edit dst: raw.as_mut_slice())!=0: return 10
-grid.lsrk	78	1	or	and	refused	if as_u32(low)<3 or as_u32(low)>5: return false
-grid.lsrk	78	1	as_u32(low)<3 or as_u32(low)>5	false	refused	if as_u32(low)<3 or as_u32(low)>5: return false
-grid.lsrk	112	1	s[at]==32	false	refused	if s[at]==32:
+native.lsrk	14	1	s[at]!=expected	true	refused	if s[at]!=expected: return false
+native.lsrk	14	1	false	true	refused	if s[at]!=expected: return false
+native.lsrk	14	1	s[at]!=expected	false	refused	if s[at]!=expected: return false
+native.lsrk	23	1	false	true	refused	var pending=false
+native.lsrk	24	1	false	true	refused	var scanning=false
+native.lsrk	25	1	false	true	refused	var granted=false
+native.lsrk	26	1	true	false	refused	while true:
+native.lsrk	29	1	event==0	true	refused	if event==0:
+native.lsrk	32	1	event>=16	false	refused	if event>=16: return (as_u64(st[0])<<32)|as_u64(event)
+native.lsrk	33	1	st[0]<=before	false	SURVIVED	if st[0]<=before: break
+native.lsrk	38	1	event==5 and depth==1	true	refused	if event==5 and depth==1:
+native.lsrk	38	1	==	!=	refused	if event==5 and depth==1:
+native.lsrk	38	1	==	!=	refused	if event==5 and depth==1:
+native.lsrk	38	1	and	or	refused	if event==5 and depth==1:
+native.lsrk	38	1	event==5 and depth==1	false	refused	if event==5 and depth==1:
+native.lsrk	41	1	false	true	refused	if event==2 and depth==1: scanning=false
+native.lsrk	41	1	event==2 and depth==1	false	refused	if event==2 and depth==1: scanning=false
+native.lsrk	41	1	==	!=	refused	if event==2 and depth==1: scanning=false
+native.lsrk	41	1	==	!=	SURVIVED	if event==2 and depth==1: scanning=false
+native.lsrk	42	1	and	or	refused	if scanning and event==6 and depth==2:
+native.lsrk	42	1	scanning and event==6 and depth==2	false	refused	if scanning and event==6 and depth==2:
+native.lsrk	42	1	==	!=	refused	if scanning and event==6 and depth==2:
+native.lsrk	49	1	n>3	false	refused	if n>3: return 4
+native.lsrk	56	1	not required	true	refused	if not required: return 0
+native.lsrk	57	1	<	<=	refused	for i in 0..<arities.len:
+native.lsrk	58	1	arities[i]!=1	true	refused	if arities[i]!=1: return 2
+native.lsrk	63	1	module	true	refused	if module: return 2
+native.lsrk	63	1	module	false	refused	if module: return 2
+native.lsrk	64	1	named and not shadowed	false	refused	if named and not shadowed:
+native.lsrk	64	1	not	(removed)	refused	if named and not shadowed:
+native.lsrk	64	1	named and not shadowed	true	refused	if named and not shadowed:
+native.lsrk	65	1	<	<=	refused	for i in 0..<counts.len:
+native.lsrk	66	1	counts[i]==1	false	refused	if counts[i]==1: return 1
+native.lsrk	66	1	==	!=	refused	if counts[i]==1: return 1
+native.lsrk	66	1	counts[i]==1	true	refused	if counts[i]==1: return 1
+paint_values.lsrk	41	1	==	!=	refused	if tag==0:
+paint_values.lsrk	46	1	==	!=	refused	if tag==2:
+paint_values.lsrk	52	1	word==65677	true	refused	if word==65677: mask=mask|2
+paint_values.lsrk	54	1	==	!=	refused	if word==65647 or word==65678:
+box_values.lsrk	11	1	<	<=	SURVIVED	if value<0.0: adjusted=value-0.5
+box_values.lsrk	21	1	id==1 or id==2 or id==17 or id==64 or id==71	false	refused	if id==1 or id==2 or id==17 or id==64 or id==71: return true
+box_values.lsrk	21	1	==	!=	refused	if id==1 or id==2 or id==17 or id==64 or id==71: return true
+box_values.lsrk	21	1	or	and	refused	if id==1 or id==2 or id==17 or id==64 or id==71: return true
+box_values.lsrk	21	1	or	and	refused	if id==1 or id==2 or id==17 or id==64 or id==71: return true
+box_values.lsrk	22	1	>=	>	refused	if id>=6 and id<=8: return true
+box_values.lsrk	22	1	and	or	refused	if id>=6 and id<=8: return true
+box_values.lsrk	23	1	>=	>	refused	if id>=12 and id<=14: return true
+box_values.lsrk	23	1	id>=12 and id<=14	false	refused	if id>=12 and id<=14: return true
+box_values.lsrk	23	1	<=	<	refused	if id>=12 and id<=14: return true
+box_values.lsrk	24	1	id>=19 and id<=45	true	refused	if id>=19 and id<=45: return true
+box_values.lsrk	25	1	true	false	refused	if id>=47 and id<=52: return true
+box_values.lsrk	25	1	>=	>	refused	if id>=47 and id<=52: return true
+box_values.lsrk	25	1	id>=47 and id<=52	false	refused	if id>=47 and id<=52: return true
+box_values.lsrk	26	1	true	false	refused	if id>=60 and id<=62: return true
+box_values.lsrk	26	1	id>=60 and id<=62	false	refused	if id>=60 and id<=62: return true
+box_values.lsrk	27	1	>=	>	refused	return id>=76 and id<=84
+box_values.lsrk	36	1	unit==2 and core_style_relative(p) and (relative&0x7fffffff)<0x7f800000	false	refused	if unit==2 and core_style_relative(p) and (relative&0x7fffffff)<0x7f800000:
+box_values.lsrk	36	1	and	or	refused	if unit==2 and core_style_relative(p) and (relative&0x7fffffff)<0x7f800000:
+box_values.lsrk	39	1	kind==0	true	refused	if kind==0: return core_style_word(tag: 3,a: 0)
+box_values.lsrk	39	1	kind==0	false	refused	if kind==0: return core_style_word(tag: 3,a: 0)
+box_values.lsrk	40	1	==	!=	refused	if kind==1 or kind==11: return core_value_in(property: p,kind: 2,bits: 0,s: word,link: 1)
+box_values.lsrk	41	1	==	!=	refused	if kind==2:
+box_values.lsrk	41	1	kind==2	true	refused	if kind==2:
+box_values.lsrk	47	1	and	or	refused	if r.end>r.start and original[r.end-1]==37:
+box_values.lsrk	47	1	r.end>r.start and original[r.end-1]==37	false	refused	if r.end>r.start and original[r.end-1]==37:
+box_values.lsrk	53	1	neg	true	refused	if neg: return core_style_word(tag: 2,a: as_u32(0-n))
+box_values.lsrk	56	1	>	>=	refused	if n>0xffffffff: return core_style_none()
+box_values.lsrk	56	1	n>0xffffffff	false	refused	if n>0xffffffff: return core_style_none()
+box_values.lsrk	58	1	kind==4	true	refused	if kind==4:
+box_values.lsrk	61	1	x<=0xffffffff and y<=0xffffffff	true	refused	if x<=0xffffffff and y<=0xffffffff:
+box_values.lsrk	65	1	n<=0xffffffff	true	refused	if n<=0xffffffff: return core_style_pair(tag: 43,a: as_u32(n),b: a)
+box_values.lsrk	70	1	p==13 or p==47 or p==64 or (border and x>=0.0 and f32_to_f64(x)*64.0+0.5<2147483648.0)	false	refused	if p==13 or p==47 or p==64 or (border and x>=0.0 and f32_to_f64(x)*64.0+0.5<2147483648.0):
+box_values.lsrk	70	1	==	!=	refused	if p==13 or p==47 or p==64 or (border and x>=0.0 and f32_to_f64(x)*64.0+0.5<2147483648.0):
+box_values.lsrk	70	1	==	!=	refused	if p==13 or p==47 or p==64 or (border and x>=0.0 and f32_to_f64(x)*64.0+0.5<2147483648.0):
+box_values.lsrk	70	1	or	and	refused	if p==13 or p==47 or p==64 or (border and x>=0.0 and f32_to_f64(x)*64.0+0.5<2147483648.0):
+box_values.lsrk	70	1	and	or	refused	if p==13 or p==47 or p==64 or (border and x>=0.0 and f32_to_f64(x)*64.0+0.5<2147483648.0):
+box_values.lsrk	72	1	p==24 or p==25	true	refused	if p==24 or p==25:
+box_values.lsrk	72	1	p==24 or p==25	false	refused	if p==24 or p==25:
+box_values.lsrk	74	1	n<=0xffffffff	false	refused	if n<=0xffffffff: return core_style_word(tag: 1,a: as_u32(n))
+style.lsrk	5	1	>	>=	refused	if raw==0 or raw>65535: return 0xffffffff
+style.lsrk	5	1	==	!=	refused	if raw==0 or raw>65535: return 0xffffffff
+style.lsrk	6	1	==	!=	refused	if tag==1: return 0x40000000|raw
+style.lsrk	29	1	args[0]==29 and args[1]>as_u64(at)	true	refused	else if args[0]==29 and args[1]>as_u64(at): at=as_u32(args[1])
+grid.lsrk	43	1	==	!=	refused	if tag==5:
+grid.lsrk	77	1	form==0	false	refused	if form==0: form=1
+grid.lsrk	95	1	<	<=	refused	while at<s.len:
+grid.lsrk	101	1	discard	true	refused	if discard:
 math.lsrk	54	1	tag==20	true	refused	if tag==20: return 0x3111
 math.lsrk	69	1	x==2	true	refused	"if x==2: return cp_display_append(edit dst:, pos: at, s: b""Axis::Min"")"
 math.lsrk	89	1	or	and	refused	if row.len!=5 or row[0]>27: return CP_DISPLAY_NONE
 math.lsrk	118	1	!=	==	refused	if kind!=0: dst[1]=kind+24
+cli.lsrk	8	1	"cl_eq(a: q,b: b""--has-clock"")"	false	refused	"if cl_eq(a: q,b: b""--has-clock""): return 21"
+cli.lsrk	14	1	"cl_eq(a: q,b: b""--has-app-sources"")"	false	refused	"if cl_eq(a: q,b: b""--has-app-sources""): return 27"
+cli.lsrk	16	1	"cl_eq(a: q,b: b""--has-fonts"")"	true	refused	"if cl_eq(a: q,b: b""--has-fonts""): return 29"
+cli.lsrk	23	1	"cl_eq(a: q,b: b""--has-routes"")"	false	refused	"if cl_eq(a: q,b: b""--has-routes""): return 36"
 cli.lsrk	31	1	!=	==	refused	if ends[0]!=0 or ends[ends.len-1]!=args.len: return 0xffffffff
-cli.lsrk	72	1	at>=answers.len or answers.len-at<2	true	refused	if at>=answers.len or answers.len-at<2: return 0xffffffff
-cli.lsrk	107	1	request>=12 and request<=16	true	refused	if request>=12 and request<=16: state[5]=1
-cli.lsrk	123	1	==	!=	refused	"if request==14: p=cp_display_append(edit dst:, pos: 0,s: b""write "")"
+cli.lsrk	36	1	"(first.len>=6 and first.eq_at(0,b""--has-"")) or cl_eq(a: first,b: b""--tier2-text"")"	true	refused	"if (first.len>=6 and first.eq_at(0,b""--has-"")) or cl_eq(a: first,b: b""--tier2-text""):"
+cli.lsrk	39	1	and	or	refused	"else if ends.len==4 and cl_eq(a: first,b: b""--font-stacks""):"
+cli.lsrk	39	1	"ends.len==4 and cl_eq(a: first,b: b""--font-stacks"")"	true	refused	"else if ends.len==4 and cl_eq(a: first,b: b""--font-stacks""):"
+cli.lsrk	45	1	"cl_eq(a: flag,b: b""--images"")"	true	refused	"if cl_eq(a: flag,b: b""--images""): state[3]=state[3]|1"
+cli.lsrk	46	1	"cl_eq(a: flag,b: b""--tier2"")"	false	refused	"if cl_eq(a: flag,b: b""--tier2""): state[3]=state[3]|2"
+cli.lsrk	56	1	<=	<	refused	if prev>=10 and prev<=16: return 9
+cli.lsrk	56	1	prev>=10 and prev<=16	true	refused	if prev>=10 and prev<=16: return 9
+cli.lsrk	61	1	prev==4	false	refused	if prev==4: return 15
+cli.lsrk	61	1	prev==4	true	refused	if prev==4: return 15
+cli.lsrk	63	1	prev==1	true	refused	if prev==1: return 2
+cli.lsrk	64	1	prev==6	true	refused	if prev==6: return 9
+cli.lsrk	67	1	mode==0	false	refused	if mode==0: return 4
+cli.lsrk	67	1	==	!=	refused	if mode==0: return 4
+cli.lsrk	69	1	mode==1	false	refused	else if mode==1:
+cli.lsrk	69	1	mode==1	true	refused	else if mode==1:
+cli.lsrk	69	1	==	!=	refused	else if mode==1:
+cli.lsrk	70	1	==	!=	refused	if prev==38 and result==1: return 7
+cli.lsrk	73	1	or	and	refused	if (prev==21 and result==0) or (prev!=21 and result==1) or prev==7: answers[at]=49
+cli.lsrk	73	1	==	!=	refused	if (prev==21 and result==0) or (prev!=21 and result==1) or prev==7: answers[at]=49
+cli.lsrk	78	1	or	and	refused	else if prev==4 or (prev==3 and result==1):
+cli.lsrk	78	1	==	!=	refused	else if prev==4 or (prev==3 and result==1):
+cli.lsrk	80	1	mode==2	false	refused	if mode==2: state[1]=2
+cli.lsrk	82	1	mode==2	false	refused	else if mode==2:
+cli.lsrk	82	1	mode==2	true	refused	else if mode==2:
+cli.lsrk	83	1	answers.len<2	false	refused	if answers.len<2: return 0xffffffff
+cli.lsrk	91	1	>	>=	refused	if ends.len<3 or i>ends.len-2: return 0xffffffff
+cli.lsrk	93	1	state[4]==0 or state[4]>answers.len	false	SURVIVED	if state[4]==0 or state[4]>answers.len: return 0xffffffff
+cli.lsrk	96	1	>	>=	refused	if ends[i]>ends[i+1] or ends[i+1]>args.len: return 0xffffffff
+cli.lsrk	96	1	or	and	refused	if ends[i]>ends[i+1] or ends[i+1]>args.len: return 0xffffffff
+cli.lsrk	107	1	==	!=	refused	if request==10 or request==11: state[5]=2
+cli.lsrk	108	1	request>=12 and request<=16	false	refused	if request>=12 and request<=16: state[5]=1
+cli.lsrk	121	1	==	!=	refused	"if request==15: p=cp_display_append(edit dst:, pos: 0,s: b""core link refused: "")"
+cli.lsrk	122	1	==	!=	refused	"if request==12: p=cp_display_append(edit dst:, pos: 0,s: b""read "")"
+cli.lsrk	123	1	==	!=	refused	"if request==13: p=cp_display_append(edit dst:, pos: 0,s: b""decode "")"
+cli.lsrk	124	1	==	!=	refused	"if request==14: p=cp_display_append(edit dst:, pos: 0,s: b""write "")"
 product.lsrk	43	1	and	or	refused	let facts=f[13]!=0 or f[14]!=0 or f[15]!=0 or (not terminal and surface) or activity
 product.lsrk	44	1	or	and	refused	let selectors=f[8]!=0 or f[9]!=0 or f[10]!=0 or surface or facts or f[16]!=0
 product.lsrk	46	1	selectors	false	refused	"if selectors: p=cp_display_append(edit dst:,pos: p,s: b""const { &"")"
@@ -68,6 +348,218 @@ nodes.lsrk	8	1	>=	>	refused	if ends.len<2 or a>=ends.len-1 or b>=ends.len-1: ret
 nodes.lsrk	22	1	"not cl_eq(a: code,b: b""\x03\x28"")"	false	refused	"if not cl_eq(a: code,b: b""\x03\x28""): return 16"
 nodes.lsrk	79	1	!=	==	refused	if j==2 or (marks[bar]&64)!=0: return result|1
 bodies.lsrk	5	1	!=	==	refused	if rows.len%2!=0 or rows.len/2>order.len: return CE_BAD
+bodies.lsrk	5	1	rows.len%2!=0 or rows.len/2>order.len	true	refused	if rows.len%2!=0 or rows.len/2>order.len: return CE_BAD
+bodies.lsrk	5	1	or	and	refused	if rows.len%2!=0 or rows.len/2>order.len: return CE_BAD
+bodies.lsrk	5	1	rows.len%2!=0 or rows.len/2>order.len	false	refused	if rows.len%2!=0 or rows.len/2>order.len: return CE_BAD
+bodies.lsrk	10	1	size==0	false	refused	if size==0: continue
+bodies.lsrk	11	1	>	>=	refused	if at>pool.len or size>pool.len-at: return CE_BAD
+bodies.lsrk	11	1	or	and	refused	if at>pool.len or size>pool.len-at: return CE_BAD
+bodies.lsrk	11	1	at>pool.len or size>pool.len-at	true	refused	if at>pool.len or size>pool.len-at: return CE_BAD
+bodies.lsrk	16	1	lo<hi	false	refused	while lo<hi:
+bodies.lsrk	16	1	<	<=	refused	while lo<hi:
 bodies.lsrk	21	1	cmp==0	true	refused	if cmp==0:
+bodies.lsrk	24	1	cmp<0	true	refused	if cmp<0: lo=mid+1
+bodies.lsrk	24	1	<	<=	SURVIVED	if cmp<0: lo=mid+1
+bodies.lsrk	26	1	found	false	refused	if found: continue
+bodies.lsrk	28	1	j>lo	false	refused	while j>lo:
+bodies.lsrk	38	1	<	<=	refused	for i in 0..<body.len:
+bodies.lsrk	39	1	!=	==	refused	if i!=0:
+bodies.lsrk	40	1	not	(removed)	refused	"if not ce_put(edit dst:,edit w:,s: b"", ""): return false"
+bodies.lsrk	40	1	"not ce_put(edit dst:,edit w:,s: b"", "")"	true	refused	"if not ce_put(edit dst:,edit w:,s: b"", ""): return false"
+bodies.lsrk	40	1	false	true	refused	"if not ce_put(edit dst:,edit w:,s: b"", ""): return false"
+bodies.lsrk	41	1	false	true	refused	if not ce_uint(edit dst:,edit w:,value: as_u64(body[i]), width: 1): return false
+bodies.lsrk	50	1	session	true	refused	if session: count=cl_body_order(rows:,pool:,edit order:)
+bodies.lsrk	53	1	not	(removed)	refused	"if not ce_put(edit dst:,edit w:,s: b""exact_core_plan::Links {\n""): return 8589934592"
 bodies.lsrk	54	1	and	or	refused	let dynamic=session and development
+bodies.lsrk	55	1	not dynamic	true	refused	if not dynamic:
+bodies.lsrk	55	1	not dynamic	false	refused	if not dynamic:
 bodies.lsrk	56	1	"not ce_put(edit dst:,edit w:,s: b""    body: |wire| match wire {\n"")"	false	refused	"if not ce_put(edit dst:,edit w:,s: b""    body: |wire| match wire {\n""): return 8589934592"
+bodies.lsrk	62	1	dynamic	true	refused	if dynamic:
+bodies.lsrk	62	1	dynamic	false	refused	if dynamic:
+bodies.lsrk	64	1	!=	==	refused	if (status>>32)!=0:
+bodies.lsrk	66	1	not ce_link_error(result: status, edit dst:, edit w: err)	true	refused	if not ce_link_error(result: status, edit dst:, edit w: err): return 8589934592
+bodies.lsrk	69	1	not cl_body_pattern(body:,edit dst:, edit w:)	true	refused	if not cl_body_pattern(body:,edit dst:, edit w:): return 8589934592
+bodies.lsrk	69	1	not cl_body_pattern(body:,edit dst:, edit w:)	false	refused	if not cl_body_pattern(body:,edit dst:, edit w:): return 8589934592
+bodies.lsrk	76	1	!=	==	refused	if (status>>32)!=0: return 8589934592
+bodies.lsrk	79	1	not	(removed)	refused	"if not ce_put(edit dst:,edit w:,s: b"").to_vec()),\n""): return 8589934592"
+bodies.lsrk	80	1	dynamic	false	refused	if dynamic:
+bodies.lsrk	81	1	"not ce_put(edit dst:,edit w:,s: b""    body: exact_core_eval::lower,\n    opcodes: exact_core_eval::supports,\n"")"	false	refused	"if not ce_put(edit dst:,edit w:,s: b""    body: exact_core_eval::lower,\n    opcodes: exact_core_eval::supports,\n""): return 8589934592"
+bodies.lsrk	81	1	"not ce_put(edit dst:,edit w:,s: b""    body: exact_core_eval::lower,\n    opcodes: exact_core_eval::supports,\n"")"	true	refused	"if not ce_put(edit dst:,edit w:,s: b""    body: exact_core_eval::lower,\n    opcodes: exact_core_eval::supports,\n""): return 8589934592"
+bodies.lsrk	83	1	"not ce_put(edit dst:,edit w:,s: b""        _ => Err(\""unlinked Contract body; regenerate the evaluator links\"".into()),\n    },\n    opcodes: |_| true,\n"")"	true	refused	"if not ce_put(edit dst:,edit w:,s: b""        _ => Err(\""unlinked Contract body; regenerate the evaluator links\"".into()),\n    },\n    opcodes: |_| true,\n""): return 8589934592"
+bodies.lsrk	83	1	"not ce_put(edit dst:,edit w:,s: b""        _ => Err(\""unlinked Contract body; regenerate the evaluator links\"".into()),\n    },\n    opcodes: |_| true,\n"")"	false	refused	"if not ce_put(edit dst:,edit w:,s: b""        _ => Err(\""unlinked Contract body; regenerate the evaluator links\"".into()),\n    },\n    opcodes: |_| true,\n""): return 8589934592"
+queries.lsrk	9	1	p[b]!=0 or p[b+1]!=14	false	refused	if p[b]!=0 or p[b+1]!=14: continue
+queries.lsrk	9	1	or	and	refused	if p[b]!=0 or p[b+1]!=14: continue
+queries.lsrk	9	1	!=	==	refused	if p[b]!=0 or p[b+1]!=14: continue
+queries.lsrk	9	1	p[b]!=0 or p[b+1]!=14	true	refused	if p[b]!=0 or p[b+1]!=14: continue
+queries.lsrk	10	1	not cp_word_domain(p:, text:, pool:, b:, policy: 0, edit w:, edit dst:)	true	refused	if not cp_word_domain(p:, text:, pool:, b:, policy: 0, edit w:, edit dst:): return true
+queries.lsrk	10	1	true	false	refused	if not cp_word_domain(p:, text:, pool:, b:, policy: 0, edit w:, edit dst:): return true
+queries.lsrk	15	1	len==0	true	refused	if len==0: continue
+queries.lsrk	16	1	!=	==	refused	if text[p[s]]!=47 or (len>1 and text[p[s]+1]==47): return true
+queries.lsrk	16	1	>	>=	refused	if text[p[s]]!=47 or (len>1 and text[p[s]+1]==47): return true
+queries.lsrk	16	1	text[p[s]]!=47 or (len>1 and text[p[s]+1]==47)	false	refused	if text[p[s]]!=47 or (len>1 and text[p[s]+1]==47): return true
+queries.lsrk	17	1	false	true	refused	return false
+queries.lsrk	25	1	not cp_bytecode_valid(p:, text:, pool:)	false	refused	if not cp_bytecode_valid(p:, text:, pool:): return CP_BC_NONE
+queries.lsrk	26	1	not	(removed)	refused	if not cp_bytecode_refs(p:, text:, pool:, op: 24, flags: 0): return CP_BC_NONE
+queries.lsrk	27	1	or	and	refused	if w.len<p.len or dst.len<p.len or not cp_bytecode_room(p:, size: pool.len, capacity: dst.len): return CP_BC_NONE-1
+queries.lsrk	27	1	not	(removed)	refused	if w.len<p.len or dst.len<p.len or not cp_bytecode_room(p:, size: pool.len, capacity: dst.len): return CP_BC_NONE-1
+queries.lsrk	27	1	w.len<p.len or dst.len<p.len or not cp_bytecode_room(p:, size: pool.len, capacity: dst.len)	true	refused	if w.len<p.len or dst.len<p.len or not cp_bytecode_room(p:, size: pool.len, capacity: dst.len): return CP_BC_NONE-1
+queries.lsrk	31	1	cl_hrefs(p:, text:, pool:, edit w:, edit dst:)	true	refused	if cl_hrefs(p:, text:, pool:, edit w:, edit dst:): result=result|512
+queries.lsrk	32	1	cp_needs_dialogs(p:, text:, pool:, edit w:, edit dst:)	true	refused	if cp_needs_dialogs(p:, text:, pool:, edit w:, edit dst:): result=result|256
+queries.lsrk	34	1	<	<=	refused	while row<p[22]:
+queries.lsrk	35	1	cp_clipboard_module(p:, text:, row:)	true	refused	if cp_clipboard_module(p:, text:, row:): result=result|2048
+queries.lsrk	44	1	<	<=	refused	while pc<body.len:
+queries.lsrk	46	1	==	!=	refused	if pc==CE_BAD: return CP_BC_NONE
+queries.lsrk	46	1	pc==CE_BAD	false	refused	if pc==CE_BAD: return CP_BC_NONE
+queries.lsrk	47	1	ins.op!=35	true	refused	if ins.op!=35: continue
+queries.lsrk	47	1	ins.op!=35	false	refused	if ins.op!=35: continue
+queries.lsrk	51	1	cp_bytecode_command(name:, argc: ins.second,kind: 2)	false	refused	if cp_bytecode_command(name:, argc: ins.second,kind: 2): result=result|256
+queries.lsrk	51	1	cp_bytecode_command(name:, argc: ins.second,kind: 2)	true	refused	if cp_bytecode_command(name:, argc: ins.second,kind: 2): result=result|256
+queries.lsrk	52	1	ins.second!=1	false	refused	if ins.second!=1:
+queries.lsrk	52	1	!=	==	refused	if ins.second!=1:
+queries.lsrk	52	1	ins.second!=1	true	refused	if ins.second!=1:
+queries.lsrk	53	1	and	or	refused	if (result&4096)!=0 and cp_clipboard_command(p:,text:, name:,packages: true): result=result|8192
+queries.lsrk	53	1	!=	==	refused	if (result&4096)!=0 and cp_clipboard_command(p:,text:, name:,packages: true): result=result|8192
+queries.lsrk	53	1	(result&4096)!=0 and cp_clipboard_command(p:,text:, name:,packages: true)	true	refused	if (result&4096)!=0 and cp_clipboard_command(p:,text:, name:,packages: true): result=result|8192
+queries.lsrk	55	1	(result&2048)==0 and cp_clipboard_command(p:,text:,name:,packages: false)	false	refused	if (result&2048)==0 and cp_clipboard_command(p:,text:,name:,packages: false): result=result|1024
+queries.lsrk	55	1	false	true	SURVIVED	if (result&2048)==0 and cp_clipboard_command(p:,text:,name:,packages: false): result=result|1024
+queries.lsrk	55	1	and	or	refused	if (result&2048)==0 and cp_clipboard_command(p:,text:,name:,packages: false): result=result|1024
+queries.lsrk	61	1	(flags&4096)==0	true	refused	if (flags&4096)==0: return 0
+queries.lsrk	61	1	(flags&4096)==0	false	refused	if (flags&4096)==0: return 0
+queries.lsrk	61	1	==	!=	refused	if (flags&4096)==0: return 0
+queries.lsrk	62	1	!=	==	refused	if (flags&8192)!=0: return 2
+collection.lsrk	9	1	f[1]!=0	true	refused	"if f[1]!=0: pos=cp_display_append(edit dst:,pos:,s: b"".with_mapped_fields()"")"
+collection.lsrk	12	1	f[4]!=0	true	refused	"if f[4]!=0: pos=cp_display_append(edit dst:,pos:,s: b"".with_projected_order()"")"
+collection.lsrk	13	1	f[5]!=0	false	refused	"if f[5]!=0: pos=cp_display_append(edit dst:,pos:,s: b"".with_paging()"")"
+collection.lsrk	13	1	f[5]!=0	true	refused	"if f[5]!=0: pos=cp_display_append(edit dst:,pos:,s: b"".with_paging()"")"
+manifest.lsrk	7	1	(flags&4096)==0	true	refused	if (flags&4096)==0: return 0
+manifest.lsrk	10	1	i<rows.len	false	refused	while i<rows.len:
+manifest.lsrk	11	1	<	<=	refused	if rows.len-i<3: return 4
+manifest.lsrk	15	1	>	>=	refused	if n>(rows.len-i)/2: return 4
+manifest.lsrk	19	1	"cp_display_equal(s: text,lo: rows[k],hi: rows[k+1],word: b""clipboard.write"")"	true	refused	"if cp_display_equal(s: text,lo: rows[k],hi: rows[k+1],word: b""clipboard.write""): return 1"
+manifest.lsrk	26	1	code==16	true	refused	"if code==16: return cp_display_append(edit dst:,pos:,s: b""EOF while parsing a list"")"
+manifest.lsrk	29	1	==	!=	refused	"if code==19: return cp_display_append(edit dst:,pos:,s: b""EOF while parsing a value"")"
+manifest.lsrk	29	1	code==19	false	refused	"if code==19: return cp_display_append(edit dst:,pos:,s: b""EOF while parsing a value"")"
+manifest.lsrk	30	1	==	!=	refused	"if code==20: return cp_display_append(edit dst:,pos:,s: b""expected `:`"")"
+manifest.lsrk	33	1	code==23	true	refused	"if code==23: return cp_display_append(edit dst:,pos:,s: b""expected ident"")"
+manifest.lsrk	34	1	code==24	true	refused	"if code==24: return cp_display_append(edit dst:,pos:,s: b""expected value"")"
+manifest.lsrk	34	1	==	!=	refused	"if code==24: return cp_display_append(edit dst:,pos:,s: b""expected value"")"
+manifest.lsrk	35	1	==	!=	refused	"if code==25: return cp_display_append(edit dst:,pos:,s: b""invalid escape"")"
+manifest.lsrk	35	1	code==25	false	refused	"if code==25: return cp_display_append(edit dst:,pos:,s: b""invalid escape"")"
+manifest.lsrk	35	1	code==25	true	refused	"if code==25: return cp_display_append(edit dst:,pos:,s: b""invalid escape"")"
+manifest.lsrk	36	1	code==26	false	refused	"if code==26: return cp_display_append(edit dst:,pos:,s: b""invalid number"")"
+manifest.lsrk	37	1	code==27	true	refused	"if code==27: return cp_display_append(edit dst:,pos:,s: b""number out of range"")"
+manifest.lsrk	39	1	code==29	true	refused	"if code==29: return cp_display_append(edit dst:,pos:,s: b""control character (\\u0000-\\u001F) found while parsing a string"")"
+manifest.lsrk	39	1	==	!=	refused	"if code==29: return cp_display_append(edit dst:,pos:,s: b""control character (\\u0000-\\u001F) found while parsing a string"")"
+manifest.lsrk	41	1	==	!=	refused	"if code==31: return cp_display_append(edit dst:,pos:,s: b""lone leading surrogate in hex escape"")"
+manifest.lsrk	42	1	code==32	true	refused	"if code==32: return cp_display_append(edit dst:,pos:,s: b""trailing comma"")"
+manifest.lsrk	43	1	code==33	false	refused	"if code==33: return cp_display_append(edit dst:,pos:,s: b""trailing characters"")"
+manifest.lsrk	44	1	code==34	true	refused	"if code==34: return cp_display_append(edit dst:,pos:,s: b""unexpected end of hex escape"")"
+manifest.lsrk	45	1	code==35	true	refused	"if code==35: return cp_display_append(edit dst:,pos:,s: b""recursion limit exceeded"")"
+manifest.lsrk	45	1	==	!=	refused	"if code==35: return cp_display_append(edit dst:,pos:,s: b""recursion limit exceeded"")"
+manifest.lsrk	45	1	code==35	false	refused	"if code==35: return cp_display_append(edit dst:,pos:,s: b""recursion limit exceeded"")"
+manifest.lsrk	53	1	(flags&4096)==0	false	refused	if (flags&4096)==0: return 0
+manifest.lsrk	53	1	(flags&4096)==0	true	refused	if (flags&4096)==0: return 0
+manifest.lsrk	54	1	==	!=	refused	if completion==0: return 2
+manifest.lsrk	54	1	completion==0	false	refused	if completion==0: return 2
+manifest.lsrk	56	1	==	!=	refused	if completion==1: grant=cl_read_grant(data)
+manifest.lsrk	58	1	or	and	refused	if completion==3 or as_u32(grant)>=16:
+manifest.lsrk	58	1	==	!=	refused	if completion==3 or as_u32(grant)>=16:
+manifest.lsrk	58	1	>=	>	refused	if completion==3 or as_u32(grant)>=16:
+manifest.lsrk	61	1	completion==3	true	refused	if completion==3: p=cp_display_append(edit dst:,pos: p,s: data)
+manifest.lsrk	61	1	==	!=	refused	if completion==3: p=cp_display_append(edit dst:,pos: p,s: data)
+manifest.lsrk	68	1	data[i]==10	true	refused	if data[i]==10:
+manifest.lsrk	77	1	(flags&8192)!=0	true	refused	else if (flags&8192)!=0:
+manifest.lsrk	77	1	!=	==	refused	else if (flags&8192)!=0:
+manifest.lsrk	82	1	p==CP_DISPLAY_NONE	false	refused	if p==CP_DISPLAY_NONE: return 4
+targets.lsrk	5	1	>	>=	refused	if tag>6: return CP_DISPLAY_NONE
+targets.lsrk	5	1	tag>6	false	refused	if tag>6: return CP_DISPLAY_NONE
+targets.lsrk	5	1	tag>6	true	refused	if tag>6: return CP_DISPLAY_NONE
+targets.lsrk	7	1	or	and	refused	if images or (tag==6 and enabled): bits=16
+targets.lsrk	7	1	==	!=	refused	if images or (tag==6 and enabled): bits=16
+targets.lsrk	7	1	images or (tag==6 and enabled)	true	refused	if images or (tag==6 and enabled): bits=16
+targets.lsrk	7	1	images or (tag==6 and enabled)	false	refused	if images or (tag==6 and enabled): bits=16
+targets.lsrk	7	1	and	or	refused	if images or (tag==6 and enabled): bits=16
+targets.lsrk	8	1	tier	false	refused	if tier: bits=bits|32
+targets.lsrk	8	1	tier	true	refused	if tier: bits=bits|32
+targets.lsrk	9	1	tag==6	true	refused	if tag==6: return bits|128
+targets.lsrk	9	1	==	!=	refused	if tag==6: return bits|128
+targets.lsrk	9	1	tag==6	false	refused	if tag==6: return bits|128
+targets.lsrk	9	2	|	&	refused	if tag==6: return bits|128
+targets.lsrk	10	1	native	false	refused	if native:
+targets.lsrk	10	1	native	true	refused	if native:
+targets.lsrk	11	2	|	&	refused	bits=bits|4
+targets.lsrk	12	1	scene	false	refused	if scene: bits=bits|8
+targets.lsrk	12	1	scene	true	refused	if scene: bits=bits|8
+targets.lsrk	13	1	<=	<	refused	if tag<=1:
+targets.lsrk	13	1	tag<=1	false	refused	if tag<=1:
+targets.lsrk	13	1	tag<=1	true	refused	if tag<=1:
+targets.lsrk	14	1	native	false	refused	if native: bits=bits|1
+targets.lsrk	14	1	native	true	refused	if native: bits=bits|1
+targets.lsrk	14	2	|	&	refused	if native: bits=bits|1
+targets.lsrk	15	1	==	!=	refused	if tag==1 and literal: bits=bits|64
+targets.lsrk	15	1	and	or	refused	if tag==1 and literal: bits=bits|64
+targets.lsrk	15	1	tag==1 and literal	true	refused	if tag==1 and literal: bits=bits|64
+targets.lsrk	15	1	tag==1 and literal	false	refused	if tag==1 and literal: bits=bits|64
+targets.lsrk	15	2	|	&	refused	if tag==1 and literal: bits=bits|64
+targets.lsrk	17	1	tag<=3	false	refused	if tag<=3: bits=bits|2
+targets.lsrk	17	1	tag<=3	true	refused	if tag<=3: bits=bits|2
+targets.lsrk	17	1	<=	<	refused	if tag<=3: bits=bits|2
+targets.lsrk	18	2	|	&	refused	else: bits=bits|3
+targets.lsrk	19	1	tag==3 or tag==5	true	refused	if tag==3 or tag==5: bits=bits|128
+targets.lsrk	19	1	or	and	refused	if tag==3 or tag==5: bits=bits|128
+targets.lsrk	19	1	tag==3 or tag==5	false	refused	if tag==3 or tag==5: bits=bits|128
+targets.lsrk	19	1	==	!=	refused	if tag==3 or tag==5: bits=bits|128
+targets.lsrk	19	1	==	!=	refused	if tag==3 or tag==5: bits=bits|128
+targets.lsrk	19	2	|	&	refused	if tag==3 or tag==5: bits=bits|128
+surface.lsrk	15	1	!=	==	refused	return code!=SC_NONE and code!=0
+surface.lsrk	24	1	==	!=	refused	return dst[1]==1 and (dst[2]&0x7ff0000000000000)!=0x7ff0000000000000
+surface.lsrk	36	1	or	and	refused	if w.len<p.len or dst.len<p.len or not cp_bytecode_room(p:,size: pool.len,capacity: dst.len): return CP_BC_NONE-1
+surface.lsrk	50	1	cl_surface_active(p:,text:,pool:,b:,edit w:,edit dst:)	false	refused	if cl_surface_active(p:,text:,pool:,b:,edit w:,edit dst:): result=result|bit
+configure.lsrk	11	1	>	>=	refused	if i>ids.len or count>i: return CP_DISPLAY_NONE
+configure.lsrk	22	1	lo==count or ids[order[lo]]!=ids[i]	true	refused	if lo==count or ids[order[lo]]!=ids[i]:
+configure.lsrk	22	1	==	!=	refused	if lo==count or ids[order[lo]]!=ids[i]:
+configure.lsrk	34	1	==	!=	refused	if state[1]==0: return 0
+terminal.lsrk	6	1	==	!=	refused	if tag==5: return 12
+terminal.lsrk	7	1	tag==4	false	refused	if tag==4: return 4
+terminal.lsrk	17	1	data	false	refused	"if data: pos=cp_display_append(edit dst:,pos:,s: b""true"")"
+terminal.lsrk	17	1	data	true	refused	"if data: pos=cp_display_append(edit dst:,pos:,s: b""true"")"
+dimensions.lsrk	6	1	x>0x7f800000 or y>0x7f800000	true	refused	if x>0x7f800000 or y>0x7f800000: return false
+dimensions.lsrk	6	1	x>0x7f800000 or y>0x7f800000	false	refused	if x>0x7f800000 or y>0x7f800000: return false
+dimensions.lsrk	6	1	false	true	refused	if x>0x7f800000 or y>0x7f800000: return false
+dimensions.lsrk	7	1	and	or	refused	return a==b or (x==0 and y==0)
+dimensions.lsrk	11	1	tag!=b[0]	false	refused	if tag!=b[0]: return false
+dimensions.lsrk	11	1	!=	==	refused	if tag!=b[0]: return false
+dimensions.lsrk	11	1	tag!=b[0]	true	refused	if tag!=b[0]: return false
+dimensions.lsrk	12	1	tag==0	false	refused	if tag==0: return true
+dimensions.lsrk	12	1	true	false	refused	if tag==0: return true
+dimensions.lsrk	13	1	==	!=	refused	if tag==1: return a[1]==b[1]
+dimensions.lsrk	14	1	tag==2 or tag==3	true	refused	if tag==2 or tag==3: return cl_float_equal(a: a[1],b: b[1])
+dimensions.lsrk	15	1	==	!=	refused	if tag==4: return cl_float_equal(a: a[1],b: b[1]) and cl_float_equal(a: a[2],b: b[2])
+dimensions.lsrk	16	1	==	!=	refused	if tag==5 or tag==8: return a[1]==b[1] and cl_float_equal(a: a[2],b: b[2])
+dimensions.lsrk	16	1	tag==5 or tag==8	true	refused	if tag==5 or tag==8: return a[1]==b[1] and cl_float_equal(a: a[2],b: b[2])
+dimensions.lsrk	17	1	==	!=	refused	if tag==6: return a[1]==b[1] and a[2]==b[2] and cl_float_equal(a: a[3],b: b[3])
+dimensions.lsrk	17	1	tag==6	true	refused	if tag==6: return a[1]==b[1] and a[2]==b[2] and cl_float_equal(a: a[3],b: b[3])
+dimensions.lsrk	18	1	and	or	refused	if tag==7: return a[1]==b[1] and a[2]==b[2] and a[3]==b[3] and cl_float_equal(a: a[4],b: b[4])
+dimensions.lsrk	18	1	and	or	refused	if tag==7: return a[1]==b[1] and a[2]==b[2] and a[3]==b[3] and cl_float_equal(a: a[4],b: b[4])
+dimensions.lsrk	18	1	==	!=	refused	if tag==7: return a[1]==b[1] and a[2]==b[2] and a[3]==b[3] and cl_float_equal(a: a[4],b: b[4])
+dimensions.lsrk	18	1	==	!=	refused	if tag==7: return a[1]==b[1] and a[2]==b[2] and a[3]==b[3] and cl_float_equal(a: a[4],b: b[4])
+dimensions.lsrk	19	1	and	or	refused	return tag==9 and same
+dimensions.lsrk	26	1	state.len<3	false	refused	if state.len<3: return CP_DISPLAY_NONE
+dimensions.lsrk	29	1	==	!=	refused	if prev==0: req=1
+dimensions.lsrk	30	1	not	(removed)	refused	else if prev==1 and not put:
+dimensions.lsrk	30	1	prev==1 and not put	true	refused	else if prev==1 and not put:
+dimensions.lsrk	30	1	==	!=	refused	else if prev==1 and not put:
+dimensions.lsrk	35	1	(prev==1 or prev==2) and put	false	refused	else if (prev==1 or prev==2) and put:
+dimensions.lsrk	36	1	key.len<5	false	refused	if key.len<5: return CP_DISPLAY_NONE
+dimensions.lsrk	37	1	prev==2	true	refused	if prev==2:
+dimensions.lsrk	38	1	item.len<5 or state[1]>=count	false	refused	if item.len<5 or state[1]>=count: return CP_DISPLAY_NONE
+dimensions.lsrk	38	1	<	<=	refused	if item.len<5 or state[1]>=count: return CP_DISPLAY_NONE
+dimensions.lsrk	39	1	cl_dimension_equal(a: key,b: item,same:)	false	refused	if cl_dimension_equal(a: key,b: item,same:): state[2]=state[1]+1
+dimensions.lsrk	44	1	==	!=	refused	if count==CP_DISPLAY_NONE: return CP_DISPLAY_NONE
+dimensions.lsrk	47	1	prev==5	false	refused	else if prev==5: req=0
+dimensions.lsrk	53	1	unit<4	false	refused	if unit<4: return unit
+dimensions.lsrk	64	1	size>65535 or kind==1 or kind>9	true	refused	if size>65535 or kind==1 or kind>9: return 0xffffffffffffffff
+dimensions.lsrk	64	1	size>65535 or kind==1 or kind>9	false	refused	if size>65535 or kind==1 or kind>9: return 0xffffffffffffffff
+dimensions.lsrk	67	1	kind==5	true	refused	if kind==5: tag=6
+dimensions.lsrk	74	1	kind==8	true	refused	if kind==8: tag=7
+dimensions.lsrk	74	1	kind==8	false	refused	if kind==8: tag=7

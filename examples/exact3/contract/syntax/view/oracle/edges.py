@@ -18,13 +18,16 @@ for example in examples:
 candidates.difference_update(examples)
 candidates.discard(b'')
 print(len(candidates),'prefix and substitution cases')
-import json,resource,subprocess,zlib
+import json,resource,subprocess,zlib,sys
 here=Path(__file__).parent
 def pack(rows):
     return b''.join(struct.pack('<4I',len(b),1,1,77)+b for b in rows)
 def limits():
     resource.setrlimit(resource.RLIMIT_CORE,(0,0))
-    resource.setrlimit(resource.RLIMIT_AS,(96*1024**2,96*1024**2))
+    # Darwin does not enforce RLIMIT_AS like Linux. Apply the data segment
+    # cap there and bound a known non-advancing decoration by time as well.
+    kind=resource.RLIMIT_DATA if sys.platform=="darwin" else resource.RLIMIT_AS
+    resource.setrlimit(kind,(96*1024**2,96*1024**2))
 def drive(exe,file,seconds):
     return subprocess.run(['./'+exe,file],preexec_fn=limits,capture_output=True,timeout=seconds)
 
@@ -49,11 +52,12 @@ stalls=[]
 for case in bad:
     Path('segment.bin').write_bytes(pack([case]))
     try:
-        p=drive('compare','segment.bin',1)
+        seconds=0.1 if sys.platform=='darwin' and case.startswith(b'decoration') else 1
+        p=drive('compare','segment.bin',seconds)
         assert p.returncode!=0 and b'memory allocation of ' in p.stderr,(case,p.returncode)
         stalls.append(p.stderr.splitlines()[0].decode())
     except subprocess.TimeoutExpired:
-        stalls.append('timeout after 1 second')
+        stalls.append(f'timeout after {seconds} seconds')
     p=drive('integrated','segment.bin',5)
     p.check_returncode()
     assert b'syntax-expected-newline' in p.stdout,(case,p.stdout[:400])

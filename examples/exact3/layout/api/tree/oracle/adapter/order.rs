@@ -34,12 +34,12 @@ impl SimpleTree {
         let head=list.last().map(|&last|self.anchor_key(last));
         let a=head.map(|h|self.node(h).ordinal).unwrap_or_default();
         let mut d=[0;4];
-        assert!(k::la_tree_project_append(n as u32,head.unwrap_or_default().index,a.at,a.length.into(),&mut d).unwrap());
+        assert!(k::la_tree_project_append(tree_count(n),head.unwrap_or_default().index,a.at,a.length.into(),&mut d).unwrap());
         let refused=self.unsupported_boxes(child)!=0;
         self.edit_refusal_flags(parent,|flags| flags.set(n,refused));
         self.node_mut(parent).children.push(child);
-        if d[3]!=0 {self.node_mut(head.unwrap()).ordinal.length=d[3] as u8;}
-        self.node_mut(child).ordinal=Ordinal{at:d[0],length:d[1] as u8,offset:d[2] as u8};
+        if d[3]!=0 {self.node_mut(head.unwrap()).ordinal.length=d[3].try_into().unwrap();}
+        self.node_mut(child).ordinal=Ordinal{at:d[0],length:d[1].try_into().unwrap(),offset:d[2].try_into().unwrap()};
         #[cfg(test)]
         { self.ordinal_writes+=1; }
     }
@@ -54,11 +54,12 @@ impl SimpleTree {
     }
     fn project(&mut self,parent:NodeKey,child:NodeKey,op:u32,target:usize,undo:Option<&mut AncestorUndo>){
         let row=|k:NodeKey| 24+k.index as usize*56;
-        let mut m=vec![0;24+self.slots.len()*56];
+        let size=tree_count(self.slots.len()).checked_mul(56).and_then(|v|v.checked_add(24)).expect("tree slot storage exhausted");
+        let mut m=vec![0;size as usize];
         m[1]=self.slots.len() as u64;
         let p=self.node(parent);
         let n=p.children.len();
-        let base=n+1;
+        let base=tree_count(n).checked_add(1).expect("tree child storage exhausted") as usize;
         let mut h=vec![0;base];
         for (i,&key) in p.children.iter().enumerate() {
             h[i]=key.index as u64|((key.generation as u64)<<32);
@@ -77,16 +78,17 @@ impl SimpleTree {
         m[r+19]=base as u64;
         m[r+20]=flags.len() as u64;
         m[r+21]=p.refusing_children.count() as u64;
+        tree_count(base).checked_add(tree_count(flags.len())).expect("tree flag storage exhausted");
         h.extend_from_slice(flags);
         let mut data=[0;11];
-        let pending=k::la_tree_project_order(&mut m,&mut h,parent.index,child.index,child.generation,op,target as u32,self.unsupported_boxes(child)!=0,&mut data).unwrap();
+        let pending=k::la_tree_project_order(&mut m,&mut h,parent.index,child.index,child.generation,op,tree_count(target),self.unsupported_boxes(child)!=0,&mut data).unwrap();
         #[cfg(test)]
         { self.ordinal_writes+=m[9] as usize; }
-        self.node_mut(parent).children=h[..m[r+18] as usize].iter().map(|&v|NodeKey{index:v as u32,generation:(v>>32) as u32}).collect();
+        self.node_mut(parent).children=h[..m[r+18] as usize].iter().map(|&v|NodeKey{index:(v & 0xffff_ffff) as u32,generation:(v>>32) as u32}).collect();
         for i in 0..m[r+18] as usize {
             let key=self.children(parent)[i];
             let j=row(key);
-            self.node_mut(key).ordinal=Ordinal{at:m[j+22] as u32,length:m[j+23] as u8,offset:m[j+24] as u8};
+            self.node_mut(key).ordinal=Ordinal{at:m[j+22].try_into().unwrap(),length:m[j+23].try_into().unwrap(),offset:m[j+24].try_into().unwrap()};
         }
         if pending {
             let mut action=admission::BitmapEdit(data);

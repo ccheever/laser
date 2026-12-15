@@ -17,6 +17,7 @@ def worker(d,run,root,env,laser,verify,replay):
     proof=verify(src)
     tests=worker_tests(raw)
     n=replay("worker",code+"\n"+tests,[
+        ("attach: not busy","attach: true"),
         ("if command==4:", "if command==5:"),
         ("open the byte store first", "open the Byte store first"),
         ("invalid byte store request", "invalid Byte store request"),

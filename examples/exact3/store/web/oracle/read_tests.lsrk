@@ -1,0 +1,112 @@
+fn sw_test_heap(keys, want: Slice[u8], comparisons: u64) -> bool:
+	facets no_gc, fuel
+	var heap: FixedArray[u8,128]=fixed_new()
+	if sa_copy(edit dst: heap.as_mut_slice(), pos: 0, src: keys)!=keys.len: return false
+	var c: FixedArray[u32,6]=fixed_new()
+	var order: i32=0
+	var actual: u64=0
+	for i in 0..<4096:
+		let op=sw_heap(edit s: c.as_mut_slice(), count: keys.len, order:)
+		if op==0: return actual==comparisons and sa_compare(a: heap.as_slice().take(keys.len), b: want)==0
+		let a=c[4]
+		let b=c[5]
+		if a>=keys.len or b>=keys.len: return false
+		if op==1:
+			order=0
+			if heap[a]<heap[b]: order=-1
+			if heap[a]>heap[b]: order=1
+			actual+=1
+		else:
+			if op!=2: return false
+			let temp=heap[a]
+			heap[a]=heap[b]
+			heap[b]=temp
+	return false
+
+fn sw_test_layer(data, ends: Slice[u8], layer: u32, key: u8) -> u32:
+	facets no_gc, fuel
+	let start=as_u32(ends[layer])
+	let stop=as_u32(ends[layer+1])
+	var at=start
+	while at<stop:
+		if data[at]==key: return as_u32(data[at+1])
+		at+=2
+	return SW_NONE
+
+fn sw_test_gather(data, ends, keys, want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var requests: FixedArray[u32,16]=fixed_new()
+	var hits: FixedArray[u32,16]=fixed_new()
+	var answers: FixedArray[u8,16]=fixed_new()
+	var n: u32=0
+	for i in 0..<keys.len:
+		let live=sw_read_memory(phase: 0, hit: false, skip: false)
+		var value=sw_test_layer(data:, ends:, layer: live-1, key: keys[i])
+		let frozen=sw_read_memory(phase: live, hit: value!=SW_NONE, skip: false)
+		if frozen==2: value=sw_test_layer(data:, ends:, layer: frozen-1, key: keys[i])
+		if value!=SW_NONE:
+			answers[i]=as_u8(value)
+		else:
+			requests[n]=i
+			n+=1
+	var c: FixedArray[u32,6]=fixed_new()
+	var held=false
+	for i in 0..<128:
+		let op=sw_gather(edit c: c.as_mut_slice(), runs: 2, count: n, held:)
+		if op==0: return sa_compare(a: answers.as_slice().take(keys.len), b: want)==0
+		if op==1:
+			let active=c[5]
+			for j in 0..<active:
+				let index=requests[j]
+				let value=sw_test_layer(data:, ends:, layer: c[1]+2, key: keys[index])
+				hits[j]=value
+				if value!=SW_NONE: answers[index]=as_u8(value)
+		if op==2: held=hits[c[3]]!=SW_NONE
+		if op==3: requests[c[2]-1]=requests[c[4]]
+	return false
+
+// Replay the four ordered sources captured by the Rust fixture.
+// The first two lists are memtables. Each pair is key, payload byte
+// or zero for a deletion. A visitor can stop at an exact call.
+fn sw_test_heads(data, ends: Slice[u8], lower, upper: u32, reverse: bool, edit used: Slice[u32], edit state: Slice[u32], edit pos: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<4:
+		let start=as_u32(ends[i])
+		let end=as_u32(ends[i+1])
+		while used[i]<end-start:
+			var at=start+used[i]
+			if reverse: at=end-used[i]-2
+			let key=data.tail(at).take(1)
+			if sw_scan_covers(key:, lo: b"\x01", hi: b"\x05", lower:, upper:):
+				pos[i]=at
+				var best: u32=0
+				if state[0]!=0: best=pos[state[0]-1]
+				if not sw_scan_offer(edit state:, at: i, key:, best: data.tail(best).take(1), deleted: data[at+1]==0, reverse:): return false
+				break
+			used[i]+=2
+	return true
+
+fn sw_test_scan(data, ends: Slice[u8], lower, upper: u32, reverse: bool, limit: u64, stop: u32, want: Slice[u8], a, b: u64) -> bool:
+	facets no_gc, fuel
+	if sw_scan_open(lo: b"\x01", hi: b"\x05", lower:, upper:, limit:)==0: return want.len==0 and a==0 and b==0
+	var used: FixedArray[u32,4]=fixed_new()
+	var pos: FixedArray[u32,4]=fixed_new()
+	var adjacent: FixedArray[u64,2]=fixed_new()
+	var work: FixedArray[u64,9]=fixed_new()
+	work[0]=limit
+	var seen: u32=0
+	for i in 0..<32:
+		if work[0]==0: break
+		var state: FixedArray[u32,4]=fixed_new()
+		if not sw_test_heads(data:, ends:, lower:, upper:, reverse:, edit used: used.as_mut_slice(), edit state: state.as_mut_slice(), edit pos: pos.as_mut_slice()): return false
+		let pick=sw_scan_pick(state: state.as_slice(), past_delete: false)
+		if pick==SW_NONE: break
+		if pick!=0:
+			let at=pos[pick-1]
+			if seen>=want.len or data[at]!=want[seen] or data[at+1]!=want[seen+1]: return false
+			seen+=2
+		let mask=sw_scan_advance(state: state.as_slice(), edit work: work.as_mut_slice(), edit adjacent: adjacent.as_mut_slice(), delivered: pick!=0, continued: stop==0 or seen!=2*stop, gap: false, unmarked: false)
+		if mask==0: break
+		for j in 0..<4:
+			if (mask&(1<<j))!=0: used[j]+=2
+	return seen==want.len and adjacent[0]==a and adjacent[1]==b

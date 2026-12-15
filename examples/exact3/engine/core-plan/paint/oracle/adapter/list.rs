@@ -38,3 +38,8 @@ fn read_animation<'a>(list: &'a AnimList, p: &mut PaintInputs<'a>) {
         p.owned_exit_anims = None;
     }
 }
+impl AnimList {
+    pub(super) fn wire(&self) -> &[u8] {
+        &self.bytes
+    }
+}

@@ -814,6 +814,37 @@ fn generated_metadata_sets() {
     });
     let mut out: String = rows.into_inner().unwrap().concat();
     let t = tally.into_inner().unwrap();
+    let big_len = (1usize << 32) + 77;
+    let mut big = vec![b'a'; big_len];
+    big[..20].copy_from_slice(b"https://example.com/");
+    big[(1usize << 30) + 18] = b'%';
+    big[(1usize << 30) + 19] = b'2';
+    big[(1usize << 30) + 20] = b'f';
+    big[(2usize << 30) + 17] = b'%';
+    big[(2usize << 30) + 18] = b'a';
+    big[(2usize << 30) + 19] = b'F';
+    let url_ok = valid_origin_url(std::str::from_utf8(&big).unwrap(), false);
+    big[(2usize << 30) + 19] = b'g';
+    let url_bad = valid_origin_url(std::str::from_utf8(&big).unwrap(), false);
+    assert!(url_ok && !url_bad);
+    let h_bytes = sha256_bytes(&big);
+    let h_hex = sha256_hex(&big);
+    assert_eq!(hexs(&h_bytes), h_hex);
+    let kp_big = kp(77);
+    let pub_big = pub_entry(&kp_big);
+    let mut sig_big = [0u8; 64];
+    sig_big.copy_from_slice(kp_big.sign(&big).as_ref());
+    let ed_ok = RingEd25519Verifier.verify(&pub_big.public_key, &big, &sig_big);
+    sig_big[63] ^= 1;
+    let ed_bad = RingEd25519Verifier.verify(&pub_big.public_key, &big, &sig_big);
+    assert!(ed_ok && !ed_bad);
+    let parse_res = parse_root(&big);
+    assert!(matches!(parse_res, Err(TrustError::Oversized { .. })));
+    let _ = writeln!(
+        out,
+        "public 2^32+77 checks matched: url=({url_ok},{url_bad}) sha256={} ed=({ed_ok},{ed_bad}) parse={parse_res:?}",
+        h_hex
+    );
     let _ = writeln!(
         out,
         "{sets} generated metadata sets compared: {}",

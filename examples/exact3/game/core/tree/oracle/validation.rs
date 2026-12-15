@@ -1,6 +1,9 @@
 include!("broken.rs");
 
 fn validation() {
+    // A forged dead Entity can have the same bits as the internal None
+    // sentinel. A neighbor can see that field before its owner is checked.
+    const BAD: Option<Entity> = Some(Entity { index: u32::MAX, generation: u32::MAX });
     let extra: &[(&str, Forged)] = &[
         ("orphan sibling", |e, _| {
             vec![(0, [None, None, Some(e[1]), None, None])]
@@ -33,6 +36,24 @@ fn validation() {
             ]
         }),
         ("empty", |_, _| vec![]),
+        ("dead first on a later parent", |e, _| {
+            vec![
+                (0, [Some(e[1]), None, None, None, None]),
+                (1, [None, None, None, BAD, Some(e[0])]),
+            ]
+        }),
+        ("dead predecessor on the first child", |e, _| {
+            vec![
+                (0, [None, None, None, Some(e[1]), Some(e[1])]),
+                (1, [Some(e[0]), BAD, None, None, None]),
+            ]
+        }),
+        ("dead successor on the last child", |e, _| {
+            vec![
+                (0, [None, None, None, Some(e[1]), Some(e[1])]),
+                (1, [Some(e[0]), None, BAD, None, None]),
+            ]
+        }),
     ];
     for (_, make) in BROKEN.iter().chain(extra) {
         let mut sim = empty(None).unwrap();

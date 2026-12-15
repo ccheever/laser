@@ -140,6 +140,22 @@ def controls():
     out.append(test('context_route_error',f'mcp_check_action(value: {call}, expected: {msg}, code: 6, buf: dst.as_slice())'))
     ctx['active_route']='/n/:literal'
     result('context_colon',f'mcp_context(s: {arg([ctx,cfg])}, epoch: 0, {edit})',0)
+    tape=[(3,0),(5,1),(1,0),(6,4),(7,0),(8,0),(12,0),(9,2**64-1),(10,2**64-7),(11,0x3ff8000000000000),(2,0),(5,1),(3,0),(4,0),(4,0)]
+    source='aπ\n"b'
+    want=as_json(dict(a=['π\n"',None,True,False,2**64-1,-7,1.5],b={}))
+    for i,(events,raw,capacity,n) in enumerate([
+        (tape,source,len(want.encode()),len(want.encode())),(tape,source,len(want.encode())-1,-1),
+        ([(1,0),(7,0),(2,0)],'',4,-1), ([(1,0),(1,0)],'',1,-1),
+        ([(6,3)],'ab',8,-2), ([(6,1)],'ab',8,-2), ([(6,2)],'ab',3,-1),
+        ([(6,2**32+1)],'a',8,-2), ([(13,0)],'',8,-2), ([(7,0)],'',4,4),
+        ([(1,0),(2,0)],'',1,-1), ([(1,0),(1,0),(2,0),(2,0)],'',3,-1)]):
+        values=[v for pair in events for v in pair]
+        code=f'\npub fn test_host_write_{i}() -> bool:\n\tvar events: FixedArray[u64,{len(values)}]=fixed_new()\n'
+        code+=''.join(f'\tevents[{j}]={v}\n' for j,v in enumerate(values))
+        code+=f'\tvar dst: FixedArray[u8,{capacity}]=fixed_new()\n'
+        code+=f'\tlet n=mcp_encode(events: events.as_slice(), text: {vectors.literal(raw)}, {edit})\n'
+        if i==0: code+=f'\tif not dst.as_slice().eq_at(0,{vectors.literal(want)}): return false\n'
+        out.append(code+f'\treturn n=={n}\n')
     return ''.join(out)
 
 def refusal_cases():

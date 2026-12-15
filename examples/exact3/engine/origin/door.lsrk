@@ -11,9 +11,9 @@ const EO_CANCELLED: u32=5
 @export_abi
 pub fn eo_mint(edit log: Slice[u64], kind: u32, epoch, counter, read: u64) -> u64:
 	if log.len<6: return 0
+	if log[0]>as_u64(log.len-5): return 0
 	var p=as_u32(log[0])
 	if p==0: p=1
-	if p>log.len-5: return 0
 	log[p]=as_u64(kind)
 	log[p+1]=epoch
 	log[p+2]=counter

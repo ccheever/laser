@@ -61,3 +61,6 @@ if view.pc==PLAN_NONE: return none-1	if view.pc==PLAN_NONE: return none
 if action==1 and words[2]==18446744073709551615	if action==0 and words[2]==18446744073709551615
 if has_field: return as_u64(field)+1	if has_field: return as_u64(field)
 if tag<2: return true	if tag<1: return true
+return size<=CD_MAX_SURFACE_BYTES	return true
+for i in 0..<34:	for i in 0..<33:
+if maximum!=0 and n>maximum: return 0	if maximum!=0 and n>=maximum: return 0

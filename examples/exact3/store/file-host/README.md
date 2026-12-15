@@ -76,12 +76,20 @@ and operations to charge even on failure.
 K issues open, read and close requests for whole metadata files and
 16-byte kernel identities. It owns loan growth, the cursor, retries and
 the EOF decision. The host retains the descriptor and initialized byte
-buffer. A file filling the largest u32 loan leaves no room to check for
-EOF. The reader then closes and reports FileTooLarge.
+buffer. The native reader uses a u64 offset and passes only the last
+effect back to K. The bounded history interface for small byte loans
+remains available. It reports status 8 if a full u32 loan cannot
+accommodate an EOF probe.
 
 K requests the name observer before metadata lookup or an observed
 read. It separates missing files from failed callbacks and latches the
 first read failure. Rust retains metadata objects and error text.
+
+K sequences exclusive file creation, resizing, file barriers, directory
+creation, removal and directory sync. The test medium and observer
+supply individual results in the same order as the original operations.
+The kernel holds open descriptors. K decides when creation transfers
+one and when an error or cancellation requires a close.
 
 For numbered faults K rebuilds the file images from a history of calls
 and computes the last reply. The adapter compares every callback with
@@ -89,29 +97,30 @@ an independent Rust model and returns K's answer. Rust owns the trace
 vectors, test schedules, temporary paths, host calls, error text and the
 surrounding store and disk. The native names and fault files are partial.
 
-The 934 lines of core K use the frozen 349-line shared schema.
+The 1,059 lines of core K use the frozen 349-line shared schema.
 Scaffolding counts exclude fixtures, manifests, bindings and vendored code.
 
 | Scaffolding | Lines |
 |---|---:|
-| Rust observer, oracle and benchmark | 1,489 |
-| Rust adapter and constant exporter | 958 |
-| K replay decoder and tests | 678 |
-| Python capture, replay, integration, measurement and runner | 836 |
+| Rust observer, oracle and benchmark | 1,815 |
+| Rust adapter and constant exporter | 1,098 |
+| K replay decoder and tests | 877 |
+| Python capture, replay, integration, measurement and runner | 1,079 |
 | Darwin compiler driver | 8 |
-| Shell entry points | 23 |
+| Node wasm32 test runner | 21 |
+| Shell entry points | 24 |
 
 ## Joined check
 
 [GROUPS.tsv](GROUPS.tsv) is the launch order. Core includes the former A
 and B groups. Start each subsequent group on the shared types and loans
 in PLAN.md. Run checks in the group directory and commit that group's
-own coverage. The root ledger covers core and keeps placeholders for
-paths still waiting for their group's ledger. The combined check reads
+own coverage. The root coverage.csv lists only core. The remaining
+assignments stay in pending.csv until their own ledger arrives. The combined check reads
 the union of these files. Read [LEAD-NOTES.md](LEAD-NOTES.md) for merge decisions.
 The root check validates all paths, compiles the shared schema import
-probe, verifies and builds the joined production source, then runs the
-available group scripts in dependency order. Other writers' checks run
+probe for arguments and returns across modules, verifies and builds
+the joined production source, then runs the available group scripts in dependency order. Other writers' checks run
 in isolated copies in scratch. Group failures and the joined build are
 recorded separately. Missing groups stay pending.
 
@@ -132,8 +141,20 @@ toolchain. On macOS it also uses xcrun for the system linker.
   test builds and the mutations, then runs the unmodified file-host and
   SQLite suites through the adapter. It also runs the normally ignored
   hourly service and error exploration cases. A separate copy tests
-  observer errors against the 45 Rust answers in core/oracle/lookup.txt.
+  observer errors against the 45 Rust answers in core/oracle/lookup.txt
+  and checks 74 file and directory operations against the captured Rust rows.
+  A seeded generator compares one million pairs of Unix paths with
+  Rust. A separate instrumented test binary checks every required
+  adapter entry and suppresses each K call in turn. It requires both
+  the observed result and the underlying call in the positive run.
   See [evidence.json](evidence.json).
+* `./check.sh wasm` runs an additional freestanding replay with
+  Node.js and the compiler's unoptimized wasm32 target. It reads
+  the committed vectors without a Rust tree and records the exact
+  exclusions in [wasm.json](wasm.json). The numbered file model
+  requires arena support. The optimized wasm build of the remaining
+  code fails to link a guarded product. This check supplies no
+  integrated Unix host evidence.
 * `./check.sh bench` validates each admission, prints paired release
   samples and records the process high-water marks in
   [benchmark.json](benchmark.json).

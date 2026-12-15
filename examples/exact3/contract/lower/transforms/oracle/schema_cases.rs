@@ -49,7 +49,7 @@ fn view_cases(v:&mut String) {
     }
     let (mut data,rows)=views(&cx);
     for tag in ["a-b","n-m","other"] {
-        let index=crate::native_typed::declared(&cx,tag).map(|view|cx.declared_views.keys().position(|k|k==tag && cx.declared_views[k]==view).unwrap() as u32).unwrap_or(u32::MAX);
+        let index=crate::native_typed::declared(&cx,tag).map(|view|u32::try_from(cx.declared_views.keys().position(|k|k==tag && cx.declared_views[k]==view).unwrap()).unwrap()).unwrap_or(u32::MAX);
         for name in ["drag","size","center","missing"] {
             let yes=crate::native_typed::declares_prop(&cx,tag,name);
             writeln!(v,"prop\t{}\t{}\t{}\t{}\t{index}\t{yes}",hex(&data),words(&rows),hex(tag.as_bytes()),hex(name.as_bytes())).unwrap();
@@ -73,7 +73,9 @@ fn view_cases(v:&mut String) {
     l.actions=(0..5).map(exact_plan::ActionsId).collect();
     let names=["ok","wrong","unknown","long","zero"];
     for (i,&n) in names.iter().enumerate(){ l.action_names.insert(n,i); }
-    for (n,args) in [("",vec![]),("missing",vec![]),("ok",vec![]),("long",vec!["number","bool"]),("wrong",vec!["number"]),("unknown",vec!["handle<a>"]),("ok",vec!["number","bool"]),("zero",vec![])] {
+    for (n,args) in [("",vec![]),("missing",vec![]),("ok",vec![]),("long",vec!["number","bool"]),("wrong",vec!["number"]),("unknown",vec!["handle<a>"]),("ok",vec!["number","bool"]),("zero",vec![]),
+        ("long",vec!["string"]),("long",vec!["string","number","bool"]),
+        ("long",vec!["number","bool","string"]),("missing",vec!["number"])] {
         let args:Vec<String>=args.into_iter().map(String::from).collect();
         let sp=Span::default();
         let attr=Attr{name:"moveend".into(),value:if n.is_empty(){Expr::None(sp)}else{Expr::Ident(n.into(),sp)},span:sp,written:true};
@@ -119,11 +121,15 @@ fn binding_cases(v:&mut String) {
         ("",vec![]),("a",vec![0]),("aa",vec![1]),("ba",vec![1,0]),
         ("baa",vec![2,0]),("bab",vec![1,2]),("ba",vec![1,0]),
         ("b",vec![1,0]),("x",vec![]),("a",vec![]),("a",vec![]),
+        // Undeclared beats missing, missing beats invalid default,
+        // and a bad default still fails when the prop was supplied.
+        ("x",vec![]),("a",vec![]),("b",vec![]),("a",vec![]),
     ].into_iter().enumerate(){
         let mut view=DeclaredView{extension:"local/p".into(),props:[("b".into(),"string".into()),("a".into(),"string".into())].into(),..Default::default()};
         if i==6||i==7{view.defaults.insert("a".into(),serde_json::json!("fallback"));}
-        if i==9{view.required.push("b".into());}
-        if i==10{view.defaults.insert("b".into(),serde_json::json!([]));}
+        if matches!(i,9|11|12|14){view.required.push("b".into());}
+        if (10..=13).contains(&i){view.defaults.insert("b".into(),serde_json::json!([]));}
+        if i==14{view.defaults.insert("b".into(),serde_json::json!("fallback"));}
         l.cx.declared_views.insert("a-b".into(),view.clone());
         let (mut data,rows)=views(&l.cx);
         let mut input=vec![];
@@ -153,7 +159,7 @@ fn binding_cases(v:&mut String) {
                     asm.str(l.b.str(key));
                     asm.str(l.b.str(value));
                 }
-                asm.native_props(order.len() as u32);
+                asm.native_props(u32::try_from(order.len()).unwrap());
                 assert_eq!(l.b.code(asm),bindings[1].expr,"{keys}");
                 (bindings[1].written as u32,String::new())
             }
@@ -179,7 +185,7 @@ fn partition_cases(v:&mut String) {
             let (mut data,rows)=views(&cx);
             let mut props=vec![];
             let attrs=names.split_whitespace().enumerate().map(|(i,k)|{
-                let span=Span::point(1,(i+1) as u32);
+                let span=Span::point(1,u32::try_from(i+1).unwrap());
                 let literal=names!="id id"||i!=0;
                 let value=if literal{Expr::Str("x".into(),span)}else{Expr::Ident("x".into(),span)};
                 props.extend([add(&mut data,k.as_bytes()),literal as u32]);
@@ -189,7 +195,7 @@ fn partition_cases(v:&mut String) {
             if let Some((p,r))=native::split_declared(&cx,tag,&attrs) {
                 let mount=p.iter().find(|a|a.name=="@exact:id").map(|a|a.span.col-1).unwrap_or(u32::MAX);
                 for a in p.iter().filter(|a|a.name!="@exact:id"){result.push(a.span.col-1);}
-                result.insert(0,result.len() as u32+1);
+                result.insert(0,u32::try_from(result.len()+1).unwrap());
                 result.extend(r.iter().rev().map(|a|a.span.col-1));
                 result.push(mount);
             }
@@ -203,7 +209,7 @@ fn partition_cases(v:&mut String) {
         let names=tags(&mut data,Node::walk(nodes));
         let out=native::module_tags(&file);
         assert_eq!(native::module_tags_in(nodes),out);
-        let ord=out.iter().map(|(_,span)|Node::walk(nodes).position(|n|n.span()==*span).unwrap() as u32).collect::<Vec<_>>();
+        let ord=out.iter().map(|(_,span)|u32::try_from(Node::walk(nodes).position(|n|n.span()==*span).unwrap()).unwrap()).collect::<Vec<_>>();
         writeln!(v,"tags\t{}\t{}\t{}",hex(&data),words(&names),words(&ord)).unwrap();
     }
 }

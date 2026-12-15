@@ -27,3 +27,23 @@ pub fn ast_png(path: Slice[u8]) -> bool:
 	facets fuel
 	if path.len<4 or base_validate(path)!=as_u64(path.len): return false
 	return base_ascii_eq(a: path.tail(path.len-4),b: b".png")
+
+@export_abi
+pub fn ast_resource(path, executable: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if ast_eq(a: path,b: executable): return 0
+	var w=AstWriter(n: 0)
+	let _=ast_put(edit w:,edit dst:,s: b"resource:")
+	let _=ast_put(edit w:,edit dst:,s: path)
+	return as_i64(w.n)
+
+// Each stage lends the available host inputs. Bits request vectors,
+// a selection table, assets, font stacks.
+@export_abi
+pub fn ast_bundle(engine: Slice[u8], vectors, assets, fonts: bool) -> u32:
+	var flags: u32=0
+	if vectors: flags=1
+	if ast_eq(a: engine,b: b"interim"): flags=3
+	if assets: flags=flags|4
+	if fonts: flags=flags|8
+	return flags

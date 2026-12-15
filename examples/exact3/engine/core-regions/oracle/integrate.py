@@ -14,7 +14,7 @@ def integrate(run, section, abi, ws, work):
                       REGIONS_BINDING=str(abi/"regions.rs"),
                       RUSTC_WORKSPACE_WRAPPER=str(Path("oracle/adapter/compiler.py").resolve()))
     os.environ["CARGO_ENCODED_RUSTDOCFLAGS"]="\x1f".join(["-Ldependency="+str(abi),"--extern=regions_k="+str(binding)])
-    for file in ("vectors.rs","bench.rs"):
+    for file in ("vectors.rs","bench.rs","generated.rs"):
         (ws/"engine/core-regions/examples"/file).unlink(missing_ok=True)
     apply(ws/"engine/core-regions/src")
     for pkg in ["exact-core-regions","exact-core-products","exact-core-plan"]:
@@ -35,8 +35,10 @@ def integrate(run, section, abi, ws, work):
     source=ws.parent/"reference/engine/core-regions/examples"
     shutil.copyfile(source/"vectors.rs",examples/"vectors.rs")
     shutil.copytree(source/"harvest",examples/"harvest",dirs_exist_ok=True)
-    run("cargo","build","--offline","--locked","-p","exact-core-regions",
-        "--features","app-modules","--example","vectors",cwd=ws)
+    import hashlib
+    vector_id=hashlib.sha256((examples/"vectors.rs").read_bytes()).hexdigest()
+    run("cargo","rustc","--offline","--locked","-p","exact-core-regions",
+        "--features","app-modules","--example","vectors","--","--cfg","regions_adapter_"+vector_id,cwd=ws)
     hits=runtime.begin(ws,"app-modules")
     adapted=run(Path(os.environ["CARGO_TARGET_DIR"])/"debug/examples/vectors")
     (work/"adapted.lsrk").write_text(adapted)
@@ -44,3 +46,4 @@ def integrate(run, section, abi, ws, work):
     section["adapter_oracle_comparisons"]=adapted.count("if ")
     runtime.record(section,hits)
     runtime.summarize(section,exports)
+    runtime.challenge(section,ws,work)

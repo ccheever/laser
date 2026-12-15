@@ -1,0 +1,271 @@
+file	line	class	was	became	initial	final	source
+lib.lsrk	1	3	15000	14999	refused	refused	const BG_MIN: u64=15000
+lib.lsrk	2	3	4294967295	4294967296	refused	refused	const BG_FULL: u32=4294967295
+lib.lsrk	6	1	or	and	refused	refused	if p>dst.len or s.len>dst.len-p: return BG_FULL
+lib.lsrk	6	1	p>dst.len or s.len>dst.len-p	false	refused	refused	if p>dst.len or s.len>dst.len-p: return BG_FULL
+lib.lsrk	6	1	>	>=	refused	refused	if p>dst.len or s.len>dst.len-p: return BG_FULL
+lib.lsrk	6	1	>	>=	refused	refused	if p>dst.len or s.len>dst.len-p: return BG_FULL
+lib.lsrk	6	1	p>dst.len or s.len>dst.len-p	true	refused	refused	if p>dst.len or s.len>dst.len-p: return BG_FULL
+lib.lsrk	6	2	-	+	refused	refused	if p>dst.len or s.len>dst.len-p: return BG_FULL
+lib.lsrk	7	1	<	<=	refused	refused	for i in 0..<s.len: dst[p+i]=s[i]
+lib.lsrk	7	2	+	-	refused	refused	for i in 0..<s.len: dst[p+i]=s[i]
+lib.lsrk	8	2	+	-	refused	refused	return p+s.len
+lib.lsrk	11	1	false	true	SURVIVED	equivalent	let n=base_padded(x:, hex: false, upper: false, width: 0, at: p, edit dst:)
+lib.lsrk	11	1	false	true	refused	refused	let n=base_padded(x:, hex: false, upper: false, width: 0, at: p, edit dst:)
+lib.lsrk	11	3	0	1	SURVIVED	equivalent	let n=base_padded(x:, hex: false, upper: false, width: 0, at: p, edit dst:)
+lib.lsrk	12	1	n<0	true	refused	refused	if n<0: return BG_FULL
+lib.lsrk	12	1	n<0	false	SURVIVED	equivalent	if n<0: return BG_FULL
+lib.lsrk	12	1	<	<=	SURVIVED	equivalent	if n<0: return BG_FULL
+lib.lsrk	12	3	0	1	SURVIVED	equivalent	if n<0: return BG_FULL
+lib.lsrk	18	1	<	<=	refused	refused	while pos<s.len:
+lib.lsrk	18	1	pos<s.len	false	refused	refused	while pos<s.len:
+lib.lsrk	20	1	not	(removed)	refused	refused	if not base_whitespace(as_u32(cp)): return false
+lib.lsrk	20	1	not base_whitespace(as_u32(cp))	false	refused	refused	if not base_whitespace(as_u32(cp)): return false
+lib.lsrk	20	1	not base_whitespace(as_u32(cp))	true	refused	refused	if not base_whitespace(as_u32(cp)): return false
+lib.lsrk	20	1	false	true	refused	refused	if not base_whitespace(as_u32(cp)): return false
+lib.lsrk	21	2	>>	<<	refused	stalled	pos=as_u32(cp>>32)
+lib.lsrk	22	1	true	false	refused	refused	return true
+lib.lsrk	28	1	base_validate(task)!=as_u64(task.len)	false	refused	refused	if base_validate(task)!=as_u64(task.len): return BG_FULL-1
+lib.lsrk	28	1	base_validate(task)!=as_u64(task.len)	true	refused	refused	if base_validate(task)!=as_u64(task.len): return BG_FULL-1
+lib.lsrk	28	1	!=	==	refused	refused	if base_validate(task)!=as_u64(task.len): return BG_FULL-1
+lib.lsrk	28	2	-	+	refused	refused	if base_validate(task)!=as_u64(task.len): return BG_FULL-1
+lib.lsrk	28	3	1	2	refused	refused	if base_validate(task)!=as_u64(task.len): return BG_FULL-1
+lib.lsrk	29	1	bg_blank(task)	true	refused	refused	if bg_blank(task): return bg_put(edit dst:, p: 0, s: b"task_id must be non-empty")
+lib.lsrk	29	1	bg_blank(task)	false	refused	refused	if bg_blank(task): return bg_put(edit dst:, p: 0, s: b"task_id must be non-empty")
+lib.lsrk	30	1	ms>=BG_MIN and ms<=9223372036854775807	true	refused	refused	if ms>=BG_MIN and ms<=9223372036854775807: return 0
+lib.lsrk	30	1	<=	<	refused	refused	if ms>=BG_MIN and ms<=9223372036854775807: return 0
+lib.lsrk	30	1	ms>=BG_MIN and ms<=9223372036854775807	false	refused	refused	if ms>=BG_MIN and ms<=9223372036854775807: return 0
+lib.lsrk	30	1	and	or	refused	refused	if ms>=BG_MIN and ms<=9223372036854775807: return 0
+lib.lsrk	30	1	>=	>	refused	refused	if ms>=BG_MIN and ms<=9223372036854775807: return 0
+lib.lsrk	30	3	0	1	refused	refused	if ms>=BG_MIN and ms<=9223372036854775807: return 0
+lib.lsrk	31	3	0	1	refused	refused	var p=bg_put(edit dst:, p: 0, s: b"min_interval_ms (")
+redirect.lsrk	7	1	<	<=	SURVIVED	equivalent	if g.len-i<4: return false
+redirect.lsrk	13	1	<	<=	SURVIVED	equivalent	if g.len-i<4: return false
+redirect.lsrk	19	1	g.len-i<4	true	refused	refused	if g.len-i<4: return false
+redirect.lsrk	19	1	<	<=	SURVIVED	equivalent	if g.len-i<4: return false
+redirect.lsrk	22	1	>	>=	SURVIVED	equivalent	if h>g.len-i: return false
+redirect.lsrk	22	1	h>g.len-i	true	refused	refused	if h>g.len-i: return false
+redirect.lsrk	22	1	h>g.len-i	false	refused	refused	if h>g.len-i: return false
+redirect.lsrk	26	1	!=	==	refused	refused	if gr_lower(host[j])!=g[i+j]: same=false
+redirect.lsrk	26	1	gr_lower(host[j])!=g[i+j]	false	refused	refused	if gr_lower(host[j])!=g[i+j]: same=false
+redirect.lsrk	28	1	<	<=	refused	refused	if g.len-i<4: return false
+redirect.lsrk	29	1	fetch and exact and same and port==g.read_u32_le(i)	true	refused	refused	if fetch and exact and same and port==g.read_u32_le(i): return true
+redirect.lsrk	29	1	and	or	refused	refused	if fetch and exact and same and port==g.read_u32_le(i): return true
+redirect.lsrk	29	1	fetch and exact and same and port==g.read_u32_le(i)	false	refused	refused	if fetch and exact and same and port==g.read_u32_le(i): return true
+redirect.lsrk	29	1	true	false	refused	refused	if fetch and exact and same and port==g.read_u32_le(i): return true
+redirect.lsrk	29	1	and	or	refused	refused	if fetch and exact and same and port==g.read_u32_le(i): return true
+redirect.lsrk	31	1	false	true	refused	refused	return false
+redirect.lsrk	37	1	url.len-colon<3 or not url.eq_at(colon, b"://")	true	refused	refused	if url.len-colon<3 or not url.eq_at(colon, b"://"): return 1
+redirect.lsrk	40	1	and	or	refused	refused	if not tls and not gr_ci(a: scheme, b: b"http"): return 1
+redirect.lsrk	40	1	not	(removed)	refused	refused	if not tls and not gr_ci(a: scheme, b: b"http"): return 1
+redirect.lsrk	45	1	==	!=	refused	refused	if c==47 or c==63 or c==35:
+redirect.lsrk	45	1	or	and	refused	refused	if c==47 or c==63 or c==35:
+redirect.lsrk	48	1	==	!=	refused	refused	if c<=32 or c==127 or c==92 or c==64: return 1
+redirect.lsrk	48	1	or	and	refused	refused	if c<=32 or c==127 or c==92 or c==64: return 1
+redirect.lsrk	48	1	==	!=	refused	refused	if c<=32 or c==127 or c==92 or c==64: return 1
+redirect.lsrk	48	1	==	!=	refused	refused	if c<=32 or c==127 or c==92 or c==64: return 1
+redirect.lsrk	48	1	c<=32 or c==127 or c==92 or c==64	true	refused	refused	if c<=32 or c==127 or c==92 or c==64: return 1
+redirect.lsrk	52	1	a[0]==91	false	refused	refused	if a[0]==91:
+redirect.lsrk	52	1	a[0]==91	true	refused	refused	if a[0]==91:
+redirect.lsrk	52	1	==	!=	refused	refused	if a[0]==91:
+redirect.lsrk	54	1	==	!=	refused	refused	if close==a.len or close==1: return 1
+redirect.lsrk	56	1	h==0	true	refused	refused	if h==0: return 1
+redirect.lsrk	59	1	h<a.len	true	refused	refused	if h<a.len:
+redirect.lsrk	59	1	h<a.len	false	refused	refused	if h<a.len:
+redirect.lsrk	60	1	!=	==	refused	refused	if a[h]!=58 or a.len-h==1: return 1
+redirect.lsrk	60	1	or	and	refused	refused	if a[h]!=58 or a.len-h==1: return 1
+redirect.lsrk	66	1	tls	false	refused	refused	if tls:
+redirect.lsrk	79	1	urls.len-i<4	true	refused	refused	if urls.len-i<4: return (hop<<32)|1
+redirect.lsrk	82	1	>	>=	refused	refused	if n>urls.len-i: return (hop<<32)|1
+redirect.lsrk	84	1	code!=0	false	refused	refused	if code!=0: return (hop<<32)|code
+redirect.lsrk	84	1	code!=0	true	refused	refused	if code!=0: return (hop<<32)|code
+schema.lsrk	6	1	not	(removed)	refused	refused	if not gr_eq(a: target, b: b"android"): return bg_put(edit dst:, p: start, s: b"[]")
+schema.lsrk	6	1	not gr_eq(a: target, b: b"android")	true	refused	refused	if not gr_eq(a: target, b: b"android"): return bg_put(edit dst:, p: start, s: b"[]")
+schema.lsrk	6	1	not gr_eq(a: target, b: b"android")	false	refused	refused	if not gr_eq(a: target, b: b"android"): return bg_put(edit dst:, p: start, s: b"[]")
+schema.lsrk	15	1	not	(removed)	refused	refused	let supported=not tv and not web
+schema.lsrk	15	1	and	or	refused	refused	let supported=not tv and not web
+schema.lsrk	15	1	not	(removed)	refused	refused	let supported=not tv and not web
+schema.lsrk	21	1	tv	false	refused	refused	if tv:
+schema.lsrk	21	1	tv	true	refused	refused	if tv:
+schema.lsrk	23	1	web	true	refused	refused	else if web:
+schema.lsrk	23	1	web	false	refused	refused	else if web:
+schema.lsrk	27	1	gr_eq(a: target, b: b"android")	false	refused	refused	else if gr_eq(a: target, b: b"android"):
+schema.lsrk	27	1	gr_eq(a: target, b: b"android")	true	refused	refused	else if gr_eq(a: target, b: b"android"):
+schema.lsrk	32	1	supported	false	refused	refused	if supported:
+schema.lsrk	32	1	supported	true	refused	refused	if supported:
+schema.lsrk	46	3	0	1	refused	refused	var p: u32=0
+schema.lsrk	68	1	<	<=	refused	refused	for i in 0..<7:
+schema.lsrk	68	3	7	8	refused	refused	for i in 0..<7:
+schema.lsrk	68	3	7	6	refused	refused	for i in 0..<7:
+schema.lsrk	69	1	i!=0	true	refused	refused	if i!=0: p=bg_put(edit dst:, p:, s: b",")
+schema.lsrk	69	1	i!=0	false	refused	refused	if i!=0: p=bg_put(edit dst:, p:, s: b",")
+schema.lsrk	69	1	!=	==	refused	refused	if i!=0: p=bg_put(edit dst:, p:, s: b",")
+schema.lsrk	69	3	0	1	refused	refused	if i!=0: p=bg_put(edit dst:, p:, s: b",")
+schema.lsrk	70	3	0	1	refused	refused	let at=bg_nth(s: targets, at: 0, n: i)
+schema.lsrk	72	2	+	-	refused	refused	p=bg_target(edit dst:, start: p, target: targets.tail(at+1).take(end-at-2))
+schema.lsrk	72	2	-	+	refused	refused	p=bg_target(edit dst:, start: p, target: targets.tail(at+1).take(end-at-2))
+schema.lsrk	72	2	-	+	refused	refused	p=bg_target(edit dst:, start: p, target: targets.tail(at+1).take(end-at-2))
+schema.lsrk	72	3	1	0	refused	refused	p=bg_target(edit dst:, start: p, target: targets.tail(at+1).take(end-at-2))
+schema.lsrk	72	3	2	3	refused	refused	p=bg_target(edit dst:, start: p, target: targets.tail(at+1).take(end-at-2))
+schema.lsrk	72	3	1	2	refused	refused	p=bg_target(edit dst:, start: p, target: targets.tail(at+1).take(end-at-2))
+schema.lsrk	72	3	2	1	refused	refused	p=bg_target(edit dst:, start: p, target: targets.tail(at+1).take(end-at-2))
+wire.lsrk	11	1	escape	true	refused	refused	if escape:
+wire.lsrk	11	1	escape	false	refused	refused	if escape:
+wire.lsrk	15	1	c==92	false	refused	refused	if c==92: escape=true
+wire.lsrk	16	1	c==34	false	refused	refused	if c==34:
+wire.lsrk	21	1	c==91 or c==123	false	refused	refused	if c==91 or c==123: depth+=1
+wire.lsrk	21	1	==	!=	refused	refused	if c==91 or c==123: depth+=1
+wire.lsrk	25	1	==	!=	refused	refused	if depth==0: return i+1
+wire.lsrk	26	1	==	!=	refused	refused	if depth==0 and (c==44 or c==58): return i
+wire.lsrk	32	1	and	or	refused	refused	if e<s.len and s[e]==44: return e+1
+wire.lsrk	32	1	e<s.len and s[e]==44	true	refused	refused	if e<s.len and s[e]==44: return e+1
+wire.lsrk	37	1	at>=s.len or s[at]!=91	false	refused	refused	if at>=s.len or s[at]!=91: return s.len
+wire.lsrk	37	1	!=	==	refused	refused	if at>=s.len or s[at]!=91: return s.len
+wire.lsrk	40	1	i>=s.len or s[i]==93	false	SURVIVED	equivalent	if i>=s.len or s[i]==93: return s.len
+wire.lsrk	42	1	==	!=	refused	refused	if i>=s.len or s[i]==93: return s.len
+wire.lsrk	42	1	>=	>	refused	refused	if i>=s.len or s[i]==93: return s.len
+wire.lsrk	53	1	!=	==	refused	refused	if at>=s.len or s[at]!=123: return s.len
+wire.lsrk	64	1	at>=s.len	true	refused	refused	if at>=s.len: return BG_FULL
+wire.lsrk	64	1	>=	>	refused	refused	if at>=s.len: return BG_FULL
+wire.lsrk	70	1	>=	>	refused	refused	if at>=s.len or s[at]!=34: return bg_put(edit dst:, p:, s: b"\"\"")
+wire.lsrk	70	1	at>=s.len or s[at]!=34	false	refused	refused	if at>=s.len or s[at]!=34: return bg_put(edit dst:, p:, s: b"\"\"")
+wire.lsrk	70	1	at>=s.len or s[at]!=34	true	refused	refused	if at>=s.len or s[at]!=34: return bg_put(edit dst:, p:, s: b"\"\"")
+wire.lsrk	75	1	>=	>	SURVIVED	equivalent	if at>=s.len: return fallback
+wire.lsrk	79	1	code!=0	true	refused	refused	if code!=0: return fallback
+wire.lsrk	91	1	s[i]!=92	true	refused	refused	if s[i]!=92: return (as_u64(i+1)<<32)|as_u64(s[i])
+wire.lsrk	94	1	==	!=	refused	refused	if c==117:
+wire.lsrk	94	1	c==117	false	refused	refused	if c==117:
+wire.lsrk	97	1	==	!=	refused	refused	if c==98: c=8
+wire.lsrk	98	1	==	!=	refused	refused	if c==102: c=12
+wire.lsrk	101	1	c==116	true	refused	refused	if c==116: c=9
+wire.lsrk	101	1	c==116	false	refused	refused	if c==116: c=9
+wire.lsrk	108	1	i<a.len and j<b.len	false	refused	refused	while i<a.len and j<b.len:
+wire.lsrk	111	1	as_u32(x)<as_u32(y)	true	refused	refused	if as_u32(x)<as_u32(y): return -1
+wire.lsrk	116	1	i<a.len	false	refused	refused	if i<a.len: return 1
+wire.lsrk	117	1	<	<=	refused	refused	if j<b.len: return -1
+wire.lsrk	127	1	at<s.len and s[at]==123	false	refused	refused	if at<s.len and s[at]==123:
+wire.lsrk	131	1	or	and	refused	refused	if e>=s.len or e-i<2: return BG_FULL
+wire.lsrk	133	1	pending and cmp<=0	true	refused	refused	if pending and cmp<=0:
+wire.lsrk	138	1	!=	==	refused	refused	if cmp!=0:
+wire.lsrk	138	1	cmp!=0	false	refused	refused	if cmp!=0:
+wire.lsrk	142	1	true	false	refused	refused	comma=true
+reducer.lsrk	9	1	base_validate(s)!=as_u64(s.len)	true	refused	refused	if base_validate(s)!=as_u64(s.len): return BG_FULL-1
+reducer.lsrk	12	1	<	<=	refused	refused	if tasks<s.len and s[tasks]==123:
+reducer.lsrk	14	1	i<s.len and s[i]==34	false	refused	refused	while i<s.len and s[i]==34:
+reducer.lsrk	14	1	and	or	refused	refused	while i<s.len and s[i]==34:
+reducer.lsrk	34	1	true	false	refused	refused	let bits=bg_number(s:, at: field, neg: true, fallback: BG_MIN)
+reducer.lsrk	65	1	c==34	true	refused	refused	if c==34:
+reducer.lsrk	65	1	c==34	false	refused	refused	if c==34:
+reducer.lsrk	67	1	c==91	false	refused	refused	else if c==91:
+reducer.lsrk	69	1	==	!=	refused	refused	else if c==116 or c==102:
+reducer.lsrk	69	1	c==116 or c==102	true	refused	refused	else if c==116 or c==102:
+reducer.lsrk	77	1	obj>=s.len	true	refused	refused	if obj>=s.len: return BG_FULL-1
+reducer.lsrk	79	1	value.len==0 and (at>=s.len or s[at]!=123)	true	refused	refused	if value.len==0 and (at>=s.len or s[at]!=123):
+reducer.lsrk	79	1	==	!=	refused	refused	if value.len==0 and (at>=s.len or s[at]!=123):
+reducer.lsrk	79	1	>=	>	refused	refused	if value.len==0 and (at>=s.len or s[at]!=123):
+reducer.lsrk	80	1	<	<=	refused	refused	if at<s.len: return bg_copy(edit dst:, p:, s:, at: obj)
+reducer.lsrk	83	1	n>tmp.len	true	refused	refused	if n>tmp.len: return BG_FULL
+reducer.lsrk	103	1	base_validate(s)!=as_u64(s.len)	false	refused	refused	if base_validate(s)!=as_u64(s.len): return BG_FULL-1
+reducer.lsrk	115	1	not	(removed)	refused	refused	if not reg and not remove and not enqueue and done==s.len:
+reducer.lsrk	128	1	==	!=	refused	refused	if key<s.len and s[key]==34:
+reducer.lsrk	128	1	key<s.len and s[key]==34	false	refused	refused	if key<s.len and s[key]==34:
+reducer.lsrk	131	1	end<begin	false	refused	refused	if end<begin: return BG_FULL-1
+reducer.lsrk	134	1	done<s.len and gr_starts(s: full, p: b"transfer:")	false	refused	refused	if done<s.len and gr_starts(s: full, p: b"transfer:"): skip=9
+reducer.lsrk	134	1	and	or	refused	refused	if done<s.len and gr_starts(s: full, p: b"transfer:"): skip=9
+reducer.lsrk	138	1	<	<=	refused	refused	if enqueue or done<s.len:
+reducer.lsrk	138	1	or	and	refused	refused	if enqueue or done<s.len:
+reducer.lsrk	138	1	enqueue or done<s.len	true	refused	refused	if enqueue or done<s.len:
+reducer.lsrk	142	1	reg or remove	false	refused	refused	if reg or remove:
+reducer.lsrk	143	1	bg_bad_index(s:, at: durable)	true	refused	refused	if bg_bad_index(s:, at: durable): return bg_panic(edit dst:, key: b"syncTasks", c: s[durable])
+reducer.lsrk	149	1	bg_bad_index(s:, at: receipts)	false	refused	refused	if bg_bad_index(s:, at: receipts): return bg_panic(edit dst:, key: full, c: s[receipts])
+reducer.lsrk	149	1	bg_bad_index(s:, at: receipts)	true	refused	refused	if bg_bad_index(s:, at: receipts): return bg_panic(edit dst:, key: full, c: s[receipts])
+reducer.lsrk	152	1	enqueue	false	refused	refused	if enqueue: n=bg_copy(edit dst: value, p: 0, s:, at: req)
+reducer.lsrk	153	1	ok	true	refused	refused	if ok: n=bg_receipt(s:, done:, id:, edit value:)
+reducer.lsrk	159	1	ok	true	refused	refused	else if ok:
+reducer.lsrk	163	1	==	!=	refused	refused	if p==BG_FULL-1: return p
+reducer.lsrk	163	1	p==BG_FULL-1	false	refused	refused	if p==BG_FULL-1: return p
+reducer.lsrk	163	1	p==BG_FULL-1	true	refused	refused	if p==BG_FULL-1: return p
+reducer.lsrk	165	1	or	and	refused	refused	if enqueue or done<s.len:
+reducer.lsrk	165	1	enqueue or done<s.len	true	refused	refused	if enqueue or done<s.len:
+reducer.lsrk	177	1	done<s.len and not ok	false	refused	refused	if done<s.len and not ok:
+reducer.lsrk	181	1	ok	true	refused	refused	if ok:
+native.lsrk	14	1	false	true	refused	refused	return bg_number(s: a, at: bg_arg(a:, i:), neg: false, fallback: 0)
+native.lsrk	67	1	<	<=	refused	refused	while i<s.len:
+native.lsrk	70	1	cp==0 or not base_whitespace(as_u32(cp))	true	refused	refused	if cp==0 or not base_whitespace(as_u32(cp)): return false
+native.lsrk	70	1	false	true	refused	refused	if cp==0 or not base_whitespace(as_u32(cp)): return false
+native.lsrk	72	1	true	false	refused	refused	return true
+native.lsrk	112	1	not	(removed)	refused	refused	if not reg and not bg_is(s: a, at: op, text: b"\"unregisterSync\""):
+native.lsrk	129	1	bg_empty(a.tail(account+1).take(e-account-2))	true	refused	refused	if bg_empty(a.tail(account+1).take(e-account-2)):
+native.lsrk	131	1	bg_empty(id)	false	refused	refused	if bg_empty(id): return bg_pair(n: 0, m: bg_error(edit reply:, p:, door:, msg: b"task_id must be non-empty"))
+native.lsrk	135	1	!=	==	refused	refused	if bad!=0: return bg_pair(n: 0, m: bg_error(edit reply:, p:, door:, msg: msg.as_slice().take(bad)))
+native.lsrk	137	1	>	>=	refused	refused	if count>tmp.len: return bg_pair(n: BG_FULL, m: 0)
+native.lsrk	137	1	count>tmp.len	true	refused	refused	if count>tmp.len: return bg_pair(n: BG_FULL, m: 0)
+native.lsrk	137	1	count>tmp.len	false	refused	refused	if count>tmp.len: return bg_pair(n: BG_FULL, m: 0)
+native.lsrk	153	1	cancel and bg_dead(s)	true	refused	refused	if cancel and bg_dead(s): return bg_pair(n: 0, m: bg_destroyed(s:, door: false, edit reply:, p: 0))
+native.lsrk	153	1	cancel and bg_dead(s)	false	refused	refused	if cancel and bg_dead(s): return bg_pair(n: 0, m: bg_destroyed(s:, door: false, edit reply:, p: 0))
+native.lsrk	164	1	<	<=	refused	refused	while i<s.len and s[i]==34:
+native.lsrk	171	1	comma	true	refused	refused	if comma: n=bg_put(edit dst:, p: n, s: b",")
+native.lsrk	179	1	not cancel	false	refused	refused	if not cancel: return bg_pair(n: 0, m: bg_put(edit dst: reply, p: m, s: b"]"))
+native.lsrk	179	1	not cancel	true	refused	refused	if not cancel: return bg_pair(n: 0, m: bg_put(edit dst: reply, p: m, s: b"]"))
+native.lsrk	191	1	>	>=	refused	refused	if last>at+1: n=bg_put(edit dst:, p: n, s: b",")
+native.lsrk	204	1	limit<0xffffffffffffffff and cost!=0 and limit/cost<count	false	refused	refused	if limit<0xffffffffffffffff and cost!=0 and limit/cost<count: count=limit/cost
+native.lsrk	204	1	!=	==	refused	refused	if limit<0xffffffffffffffff and cost!=0 and limit/cost<count: count=limit/cost
+native.lsrk	204	1	<	<=	refused	refused	if limit<0xffffffffffffffff and cost!=0 and limit/cost<count: count=limit/cost
+native.lsrk	204	1	<	<=	SURVIVED	equivalent	if limit<0xffffffffffffffff and cost!=0 and limit/cost<count: count=limit/cost
+native.lsrk	205	1	pending<=expiry and pending<=count	true	refused	refused	if pending<=expiry and pending<=count:
+native.lsrk	205	1	pending<=expiry and pending<=count	false	refused	refused	if pending<=expiry and pending<=count:
+native.lsrk	230	1	bg_get(s:, at: schedules, key: task.tail(1).take(task.len-2))==s.len	false	refused	refused	if bg_get(s:, at: schedules, key: task.tail(1).take(task.len-2))==s.len:
+native.lsrk	237	1	r>tmp.len	true	refused	refused	if r>tmp.len: return bg_pair(n: BG_FULL, m: 0)
+native.lsrk	237	1	>	>=	refused	refused	if r>tmp.len: return bg_pair(n: BG_FULL, m: 0)
+native.lsrk	247	1	!=	==	refused	refused	if base_validate(s)!=as_u64(s.len) or base_validate(a)!=as_u64(a.len): return 0xfffffffffffffffe
+native.lsrk	247	1	base_validate(s)!=as_u64(s.len) or base_validate(a)!=as_u64(a.len)	false	refused	refused	if base_validate(s)!=as_u64(s.len) or base_validate(a)!=as_u64(a.len): return 0xfffffffffffffffe
+native.lsrk	249	1	bg_is(s: a, at: tag, text: b"\"new\"")	false	refused	refused	if bg_is(s: a, at: tag, text: b"\"new\""): return bg_pair(n: bg_new(a:, edit dst:), m: 0)
+native.lsrk	251	1	bg_is(s: a, at: tag, text: b"\"generation\"")	false	refused	refused	if bg_is(s: a, at: tag, text: b"\"generation\""): return bg_pair(n: 0, m: bg_arg_put(edit dst: reply, p: 0, a: s, i: 1))
+native.lsrk	251	1	bg_is(s: a, at: tag, text: b"\"generation\"")	true	refused	refused	if bg_is(s: a, at: tag, text: b"\"generation\""): return bg_pair(n: 0, m: bg_arg_put(edit dst: reply, p: 0, a: s, i: 1))
+native.lsrk	252	1	bg_is(s: a, at: tag, text: b"\"dead\"")	false	refused	refused	if bg_is(s: a, at: tag, text: b"\"dead\""): return bg_pair(n: 0, m: bg_arg_put(edit dst: reply, p: 0, a: s, i: 3))
+native.lsrk	254	1	false	true	refused	refused	if bg_is(s: a, at: tag, text: b"\"schedule\""): return bg_schedule(s:, a:, call: bg_arg(a:, i: 1), door: false, p: 0, edit tmp:, edit dst:, edit reply:)
+native.lsrk	254	1	bg_is(s: a, at: tag, text: b"\"schedule\"")	false	refused	refused	if bg_is(s: a, at: tag, text: b"\"schedule\""): return bg_schedule(s:, a:, call: bg_arg(a:, i: 1), door: false, p: 0, edit tmp:, edit dst:, edit reply:)
+native.lsrk	257	1	bg_is(s: a, at: tag, text: b"\"wake\"")	false	refused	refused	if bg_is(s: a, at: tag, text: b"\"wake\""): return bg_wake(s:, a:, edit tmp:, edit dst:, edit reply:)
+native.lsrk	259	1	bg_is(s: a, at: tag, text: b"\"destroy\"")	false	refused	refused	if bg_is(s: a, at: tag, text: b"\"destroy\""): return bg_pair(n: bg_destroy(s:, edit dst:), m: 0)
+native.lsrk	259	1	bg_is(s: a, at: tag, text: b"\"destroy\"")	true	refused	refused	if bg_is(s: a, at: tag, text: b"\"destroy\""): return bg_pair(n: bg_destroy(s:, edit dst:), m: 0)
+native.lsrk	260	1	bg_is(s: a, at: tag, text: b"\"resumed\"")	true	refused	refused	if bg_is(s: a, at: tag, text: b"\"resumed\""):
+door.lsrk	15	1	true	false	refused	refused	let stop=bg_destroyed(s:, door: true, edit reply: r, p: start)
+door.lsrk	32	1	bg_is(s: c, at: waiter, text: b"null")	true	refused	refused	if bg_is(s: c, at: waiter, text: b"null"):
+door.lsrk	59	1	false	true	refused	refused	var comma=false
+door.lsrk	69	1	last>other+1	true	refused	refused	if last>other+1:
+door.lsrk	70	1	comma	false	SURVIVED	regression test	if comma: w=bg_put(edit dst: r, p: w, s: b",")
+door.lsrk	88	1	bg_is(s: a, at: flow, text: b"null")	true	refused	refused	if bg_is(s: a, at: flow, text: b"null"):
+door.lsrk	89	1	==	!=	refused	refused	if more==c.len: return bg_pair(n: 0, m: bg_done(edit r:, value: c))
+door.lsrk	89	1	more==c.len	false	refused	refused	if more==c.len: return bg_pair(n: 0, m: bg_done(edit r:, value: c))
+door.lsrk	122	1	pair==a.len	true	refused	refused	if pair==a.len: return bg_pair(n: 0, m: bg_settled(a:, edit r:))
+door.lsrk	151	1	last>foreign+1	true	refused	refused	if last>foreign+1: p=bg_put(edit dst: r, p:, s: b",")
+door.lsrk	151	1	last>foreign+1	false	SURVIVED	regression test	if last>foreign+1: p=bg_put(edit dst: r, p:, s: b",")
+door.lsrk	188	1	bg_get(s:, at: queued, key: id)==s.len	true	refused	refused	if bg_get(s:, at: queued, key: id)==s.len: return bg_pair(n: 0, m: bg_done(edit r:, value: b"null"))
+door.lsrk	188	1	==	!=	refused	refused	if bg_get(s:, at: queued, key: id)==s.len: return bg_pair(n: 0, m: bg_done(edit r:, value: b"null"))
+door.lsrk	199	1	false	true	refused	refused	p=bg_concat(edit r:, p:, left: a, at: old, pop: false, right: c, other: 0)
+door.lsrk	205	1	base_validate(s)!=as_u64(s.len) or base_validate(a)!=as_u64(a.len) or base_validate(c)!=as_u64(c.len)	false	refused	refused	if base_validate(s)!=as_u64(s.len) or base_validate(a)!=as_u64(a.len) or base_validate(c)!=as_u64(c.len): return 0xfffffffffffffffe
+door.lsrk	205	1	or	and	refused	refused	if base_validate(s)!=as_u64(s.len) or base_validate(a)!=as_u64(a.len) or base_validate(c)!=as_u64(c.len): return 0xfffffffffffffffe
+door.lsrk	205	1	!=	==	refused	refused	if base_validate(s)!=as_u64(s.len) or base_validate(a)!=as_u64(a.len) or base_validate(c)!=as_u64(c.len): return 0xfffffffffffffffe
+door.lsrk	205	1	base_validate(s)!=as_u64(s.len) or base_validate(a)!=as_u64(a.len) or base_validate(c)!=as_u64(c.len)	true	refused	refused	if base_validate(s)!=as_u64(s.len) or base_validate(a)!=as_u64(a.len) or base_validate(c)!=as_u64(c.len): return 0xfffffffffffffffe
+door.lsrk	207	1	bg_is(s: a, at: tag, text: b"\"call\"")	false	refused	refused	if bg_is(s: a, at: tag, text: b"\"call\""): return bg_pair(n: 0, m: bg_call(s:, a:, edit r: reply))
+door.lsrk	208	1	bg_is(s: a, at: tag, text: b"\"admit\"")	true	refused	refused	if bg_is(s: a, at: tag, text: b"\"admit\""): return bg_admitted(s:, a:, c:, edit dst:, edit r: reply)
+door.lsrk	210	1	bg_is(s: a, at: tag, text: b"\"deliver\"")	false	refused	refused	if bg_is(s: a, at: tag, text: b"\"deliver\""): return bg_delivered(s:, a:, c:, edit dst:, edit r: reply)
+door.lsrk	211	1	bg_is(s: a, at: tag, text: b"\"drain\"")	false	refused	refused	if bg_is(s: a, at: tag, text: b"\"drain\""): return bg_drain(s:, a:, edit dst:, edit r: reply)
+door.lsrk	213	1	bg_is(s: a, at: tag, text: b"\"cancel\"")	true	refused	refused	if bg_is(s: a, at: tag, text: b"\"cancel\""): return bg_cancel(s:, a:, all: false, edit dst:, edit r: reply)
+door.lsrk	229	1	<	<=	refused	refused	while i<end-1:
+door.lsrk	231	1	==	!=	refused	refused	if s[i]==92: unit=bg_unit(s:, i:)
+door.lsrk	234	1	>=	>	SURVIVED	regression test	if next<=i or next>=end: return BG_FULL-1
+door.lsrk	237	1	x==9	false	refused	refused	else if x==9:
+door.lsrk	237	1	x==9	true	refused	refused	else if x==9:
+door.lsrk	239	1	x==10	true	refused	refused	else if x==10:
+door.lsrk	239	1	x==10	false	refused	refused	else if x==10:
+door.lsrk	241	1	x==13	true	refused	refused	else if x==13:
+door.lsrk	243	1	x==34	false	refused	refused	else if x==34:
+door.lsrk	243	1	x==34	true	refused	refused	else if x==34:
+door.lsrk	247	1	(base_row(data: BG_DEBUG_RUNS, stride: 3, x:)&1)!=0	true	refused	refused	else if (base_row(data: BG_DEBUG_RUNS, stride: 3, x:)&1)!=0:
+door.lsrk	249	1	true	false	refused	refused	let n=base_padded(x: as_u64(x), hex: true, upper: false, width: 0, at: w, edit dst:)
+door.lsrk	261	1	base_validate(s)!=as_u64(s.len)	false	refused	refused	if base_validate(s)!=as_u64(s.len): return BG_FULL-1
+door.lsrk	263	1	err==s.len	false	refused	refused	if err==s.len: return bg_put(edit dst:, p: 0, s:)
+door.lsrk	263	1	==	!=	refused	refused	if err==s.len: return bg_put(edit dst:, p: 0, s:)
+door.lsrk	265	1	dead<s.len	false	refused	refused	if dead<s.len:
+door.lsrk	270	1	==	!=	refused	refused	if custom==s.len: return BG_FULL-1

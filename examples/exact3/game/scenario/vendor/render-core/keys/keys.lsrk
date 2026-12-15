@@ -1,0 +1,97 @@
+// EXGSKEY1. The adapter materializes the public BTreeMap only after
+// the full prefix has been checked. On failure publish no offsets.
+@export_abi
+pub fn rc_text_digest(text: Slice[u8]) -> u64:
+	return gd_fnv1a(text)
+
+@export_abi
+pub fn rc_text_key(text: Slice[u8], edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if dst.len<32: return false
+	let _=gm_hash(s: text,p: 0,n: text.len,mode: 1,edit dst:)
+	return true
+
+// Missing, stale digest, wrong key, or accepted. Baked builds discard source.
+@export_abi
+pub fn rc_key_check(present, baked, dev, native: bool, digest: u64, key,text: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not present: return 1
+	if baked: return 0
+	if dev and digest!=rc_text_digest(text): return 2
+	if native:
+		var wanted: FixedArray[u8,32]=fixed_new()
+		if not rc_text_key(text:,edit dst: wanted.as_mut_slice()): return 3
+		if base_compare(a: key,b: wanted.as_slice())!=0: return 3
+	return 0
+
+@export_abi
+pub fn rc_bundle_begin(count: u32, edit dst: Slice[u8]) -> u32:
+	if dst.len<12: return 0
+	let n=gd_copy(edit dst:,at: 0,src: b"EXGSKEY1")
+	return gd_put(edit dst:,at: n,kind: 3,bits: as_u64(count))
+
+@export_abi
+pub fn rc_bundle_append(name: Slice[u8], words: Slice[u32], key: Slice[u8], digest: u64, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let need=as_u64(name.len)+4*as_u64(words.len)+48
+	if need>as_u64(dst.len) or key.len!=32 or not gd_utf8(name): return 0
+	let n=gd_len(edit dst:,at: 0,size: as_u64(name.len))
+	let p=gd_copy(edit dst:,at: n,src: name)
+	var at=gd_len(edit dst:,at: p,size: as_u64(words.len))
+	for i in 0..<words.len:
+		at=gd_put(edit dst:,at:,kind: 3,bits: as_u64(words[i]))
+	at=gd_copy(edit dst:,at:,src: key)
+	return gd_put(edit dst:,at:,kind: 4,bits: digest)
+
+// Read a single row from a checked offset. Return the offset of its key.
+fn rc_key_offset(s: Slice[u8], pos: u32) -> u32:
+	if pos>s.len or s.len-pos<48: return 0
+	let n=s.read_u32_le(pos)
+	if n>s.len-pos-48: return 0
+	if not gd_utf8(s.tail(pos+4).take(n)): return 0
+	let a=pos+4+n
+	let count=s.read_u32_le(a)
+	if count>(s.len-a-44)/4: return 0
+	return a+4+count*4
+
+// Names compare as UTF-8, but the words compare as integers, never as
+// their little-endian byte representation.
+fn rc_key_less(s: Slice[u8], left,right: u32) -> bool:
+	facets no_gc, fuel
+	let a=s.read_u32_le(left)
+	let b=s.read_u32_le(right)
+	let cmp=base_compare(a: s.tail(left+4).take(a),b: s.tail(right+4).take(b))
+	if cmp!=0: return cmp<0
+	let l=left+4+a
+	let r=right+4+b
+	let m=s.read_u32_le(l)
+	let n=s.read_u32_le(r)
+	for i in 0..<m:
+		if i>=n: return false
+		let x=s.read_u32_le(l+4+4*i)
+		let y=s.read_u32_le(r+4+4*i)
+		if x!=y: return x<y
+	return m<n
+
+@export_abi
+pub fn rc_bundle_end(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if s.len<12 or not s.eq_at(0,b"EXGSKEY1"): return 0
+	let count=s.read_u32_le(8)
+	var pos: u32=12
+	var prior: u32=0
+	for i in 0..<count:
+		let key=rc_key_offset(s:,pos:)
+		if key==0: return 0
+		if i!=0 and not rc_key_less(s:,left: prior,right: pos): return 0
+		prior=pos
+		pos=key+40
+	return pos
+
+// Called after validation. Return the word and key offsets as one pair.
+@export_abi
+pub fn rc_bundle_row(s: Slice[u8], pos: u32) -> u64:
+	let key=rc_key_offset(s:,pos:)
+	if key==0: return 0
+	let words=pos+8+s.read_u32_le(pos)
+	return (as_u64(key)<<32)|as_u64(words)

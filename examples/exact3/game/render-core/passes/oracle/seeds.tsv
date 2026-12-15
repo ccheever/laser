@@ -1,0 +1,21 @@
+issued	not unchecked and issued!=renderer	not unchecked or issued!=renderer
+shape	if not layout: return 2	if not layout: return 1
+overflow	count>elements-first	count>=elements-first
+minimum	base<0x80000000	base<=0x80000000
+bounds	as_u64(lowest)>=magnitude	as_u64(lowest)>magnitude
+draws	not phased or not deferred	not phased and not deferred
+consume	state[1]=0	state[1]=1
+mask	if view<64:	if view<63:
+centre	(width-w)/2	(width-w)/3
+integer	width<cols or height<rows	width<=cols or height<rows
+scene	not post and colour and view	not post and colour or view
+tile	if tile or screen	if tile and screen
+raster	if scene and same_camera	if scene or same_camera
+variant	if encoded_only: return 0x100000000	if encoded_only: return 0xffffffff
+retire	multi and missing	multi or missing
+inspect	ordered and not registered	ordered or not registered
+sweep	targets and has_post	targets or has_post
+depth	if w>0.0: bits	if w<0.0: bits
+translation	ends[i+3]	ends[i+2]
+holds	tick and phase	tick or phase
+merge	ordinary==count and fitted==0	ordinary==count or fitted==0

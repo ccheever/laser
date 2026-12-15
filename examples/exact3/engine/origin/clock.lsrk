@@ -13,3 +13,17 @@ pub fn eo_wall(name: Slice[u8]) -> bool:
 @export_abi
 pub fn eo_clocks(wall, elapsed, wake: bool) -> u32:
 	return eo_bits(wall:, elapsed: elapsed or wake, wake:)
+
+// Length-prefixed resource names. An empty table is a real scan. A
+// truncated loan is distinct from a well-formed table with no clock.
+@export_abi
+pub fn eo_resources(names: Slice[u8]) -> u32:
+	var p: u32=0
+	while p<names.len:
+		if names.len-p<4: return 2
+		let n=names.read_u32_le(p)
+		p+=4
+		if n>names.len-p: return 2
+		if eo_wall(names.tail(p).take(n)): return 1
+		p+=n
+	return 0

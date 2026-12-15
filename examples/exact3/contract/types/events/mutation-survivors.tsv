@@ -1,0 +1,3 @@
+file	line	was	became	reason
+geometry.lsrk	7	split<7	false	The search starts at six. A miss becomes u32::MAX and fails the following upper bound. A split at six leaves first true after an empty loop and is refused. No smaller nonnegative result is possible.
+commands.lsrk	12	n!=value.len	false	The pool bounds check precedes slicing. The final byte equality checks both length and contents, so unequal lengths still fail.

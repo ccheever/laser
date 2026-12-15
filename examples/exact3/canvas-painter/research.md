@@ -14,7 +14,7 @@ fields in canvas_Matrix, gp_P and gp_T and record arguments to the
 geometry routines still require a fixed join. The current native imports
 allow integer-only public records and scalar or slice calls. The file
 list in oracle/vectors.py defines the join. Builds set -ffp-contract=off.
-The final engine has 1,433 Lean-certified sites and 972 residual checks.
+The final engine has 1,560 Lean-certified sites and 990 residual checks.
 The smaller solid entry has six of each. Those counts include the joined
 dependencies. Residual checks remain enabled.
 
@@ -36,13 +36,13 @@ and snapshots within one returned list, and dispatches trait objects.
 It lends decoded immutable pixels to K samplers. Counters in private Rust
 tests read K's work fields, including verb visits during materialization.
 The tests can force low credit by writing their retained field. The
-adapter imports this field only in test builds. Rust formats a quoted
-source with Debug and supplies the canvas opcode name. K selects each
-error and assembles Display text. Static reasons are interned at runtime.
+adapter imports this field only in test builds. K selects each error, looks up the
+canvas opcode, quotes source strings with the pinned Unicode data and
+assembles Display text. Rust interns static reasons at runtime.
 
 Vendor copies use the shared canvas list, matrix and opcode definitions
-from 4c2a6677,
-base snapshot 002 text validation, game/turn and the GPU painter. During
+including canvas/codes, base snapshot 002 text validation, base snapshot
+006 libm and the GPU painter. During
 the port, local stroke expansion and blur estimation filled two missing
 dependencies. After merging 4c2a6677 the adapters in strokes.lsrk and
 paint.lsrk call the shared gp_expand, gp_kernel, gp_grow and gp_extent.
@@ -56,11 +56,12 @@ merge of interleaved stop triples. Base 002 order needs contiguous keys
 and a mutable u32 permutation. K cannot view an Arena as a slice, and
 the graph is a single u64 loan. The local merge sorts triples in that
 loan, preserves duplicate order and normalizes signed zero. Unsorted
-snapshots use three extra words per stop temporarily. Gradient samples
-use game_turn for angles, binary64 residuals for f32 fused operations
-and a scaled circle root. The overflow path takes a binary64 square root
-of the sum of squares of promoted f32 values. Differences from the host
-hypot, fused operations or sin_cos remain possible on untested values.
+snapshots use three extra words per stop temporarily. The shared libm
+routines supply sincosf, fused multiply-add, square roots, hypot and
+Euclidean remainder. A finite binary32 squared distance uses the
+binary32 root. Overflow uses binary64 hypot on the widened differences,
+which matters at sharp stops. Nearest repeat selects the final texel
+when the remainder is NaN, matching Rust min with a finite operand.
 
 The collector walks the graph even when a callback did little work.
 Key lookups scan linked versions, and pruning many distinct keys can be
@@ -76,7 +77,8 @@ instead of exhausting host memory. A trap discards the job with unknown charge.
 ## Reproduction and differential results
 
 See evidence.json for pins, commands, exit statuses and counts. The
-release vector harness links the original crate. Its first run failed
+release vector harness links the scratch libm reference described in
+[AUDIT-RESPONSE.md](AUDIT-RESPONSE.md). Its first run failed
 with “requires panic strategy abort” until the standalone Rust program
 matched the workspace profile. The 34 solid cases exercise byte
 boundaries and seeded inputs over all composite operators. The scenes
@@ -91,17 +93,20 @@ including 4,940 refusals and 6,923 image submissions. They contain input
 bytes, retained credit on entry, image metadata and pixel hashes, errors,
 command counts and a rolling signature over ordered paths, fill rules,
 operators, clip transforms, sigma, solids and eight samples per shader.
-Stock and K streams matched byte for byte.
+The libm reference and K streams matched byte for byte.
 
 The first trace comparison had 508 different callback signatures despite
 green integration tests. The reduced oracle/f32.lsrk reported Pilot true
 and both native arms false. Named f32 constants emitted unsuffixed C
 literals. Explicit f32 complements in interpolation restored intermediate
-rounding. Four invalid texture maps still produced a different quiet NaN
-sign. Encoding the pinned invalid result as raw bits fixed those samples.
+rounding. The compiler update now suffixes f32 literals in
+C. Four invalid texture maps exposed differences in quiet NaN signs.
+The two trace producers normalize NaNs for comparison only.
 
-The 429 three-arm tests cover 305 compact sessions (382 callbacks),
-34 solid vectors, 33 boundary groups and 57 private checks. Session selection excludes the large hostile
+The 440 engine and solid three-arm tests cover 310 compact sessions,
+34 solid vectors, 33 boundary groups and 63 private and edge checks.
+A separate compiler regression checks binary32 interpolation.
+Session selection excludes the large hostile
 streams, unit exchanges and multi-list callbacks, and samples repeated
 opcode failures. The full streams run on native. Hashes can collide and
 the shader probes constrain only their coordinates. The integration and
@@ -121,12 +126,9 @@ mutant triggers checked overflow. No exhaustive mutation claim is made.
 
 ## Audit changes
 
-The complete check ran from a git archive of 18c071632 on Linux x86-64
-with K 378c10b8 and Rust 1.100.1. Hashes for all 148 files in the
-archived crate directory were identical before and after the run.
-The K-only build passed in this archive with RUST_TREE, R, LANE_ROOT
-and KPORT unset. macOS arm64 was unavailable. The quiet NaN convention
-and host math functions are possible sources of differences there.
+See [the audit response](AUDIT-RESPONSE.md) for the independent findings,
+reproductions, toolchain update and new differentials. macOS arm64 was
+unavailable for this run.
 
 Two circle corners were evaluated in binary64 by native C. For a round
 dot of width 0.6 centered at (1, 1), both coordinates of the second arc
@@ -147,8 +149,8 @@ The K copy operation now separates failure from the returned allowance.
 A first archive failed Rust compilation with E0502. Checking the image
 handle in an argument closure borrowed the context also lent to K.
 Converting the handle before taking the mutable loan fixes the conflict.
-K handles the fieldless Exhausted conversion. Opcode names and Debug
-string quoting still use the host's dependency and formatting APIs.
+K handles the fieldless Exhausted conversion. The host now passes raw
+image source bytes and the opcode to cp_label.
 
 The added Rust cases include lists with multiple errors, rollback after
 failed draws and cache invalidation. The tests in oracle/edges.lsrk cover
@@ -169,16 +171,13 @@ The 14 first passes rejected 510 out of 560 faults with zero timeouts.
 The test set grew during the runs. The initial survivors and their
 resolution are in oracle/faults.tsv. Reapplying those 50 edits with
 the added tests rejected 42. Capacity tests target the corresponding
-expressions in cp_capacity_for after its extraction. The other eight
-edits preserve results as described in mutation-survivors.tsv. Two
-of those may scan extra empty rows. This comparison observes results
-and point charges, and does not check performance equivalence. The
-native mutation command treats a compiler refusal or checked trap as
-a rejection. The separate fixed mutation suite requires test failures.
-After the capacity helper and marker conversion changed, another 40
-edits per file on the final K rejected 40 for dashes and 38 for store.
-Only the two documented equality edits in store survived. There were no
-timeouts in either repeat.
+expressions in cp_capacity_for after its extraction. Six of those edits
+preserve results. The other two could add billions of empty scan rows,
+so cp_row and test_cp_scan_limits now exercise the clamped bounds
+directly, including a canvas of height u32::MAX. The native mutation
+driver counts compiler refusals and checked traps as rejections. The
+fixed negative suite requires an actual failing test. See the audit
+response for the second full campaign.
 
 ## Timing and memory
 

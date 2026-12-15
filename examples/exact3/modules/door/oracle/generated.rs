@@ -19,6 +19,27 @@ fn check_scope(grants: &SessionGrants, spec: &GrantSpec, raw: &str) -> bool {
     grants.check_spec(spec, &args).is_ok()
 }
 fn main() {
+    // The pinned release profile wraps unsigned addition.
+    let mut reference = exact_module_door::ModuleDoor::new(
+        1,
+        u64::MAX,
+        exact_module_schema::Target::Ios,
+        Vec::new(),
+        SessionGrants::default(),
+        false,
+    )
+    .unwrap();
+    reference.advance_generation();
+    let mut state = native::host::Session::new(1).unwrap();
+    state.create(0).unwrap();
+    let mut msg = [0; 12];
+    msg[0] = 1;
+    msg[1] = u64::MAX;
+    state.step(0, 80, &msg).unwrap();
+    msg[1] = 0;
+    assert_eq!(state.step(0, 107, &msg).unwrap(), reference.generation);
+    reference.advance_generation();
+    assert_eq!(state.step(0, 107, &msg).unwrap(), reference.generation);
     let mut rng = Inputs(0x5eed_cafe);
     let path_spec = GrantSpec::PathPrefix {
         capability: "p".into(),

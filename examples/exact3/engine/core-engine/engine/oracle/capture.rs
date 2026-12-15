@@ -147,6 +147,8 @@ fn main() {
     let mut lifecycle = Lifecycle::with_publisher(engine, Publisher(called.clone()));
     lifecycle.open("/").unwrap();
     let h = lifecycle.take_publication().unwrap().unwrap().header;
+    count_reads::<false>(Acknowledgement::new(h.session, h.revision, h.generation));
+    count_reads::<true>(Acknowledgement::new(h.session, h.revision, h.generation));
     let Ok(Answered::Node(Some(btn))) = lifecycle.sync(Question::Find {
         test_id: "btn".into(),
     }) else {
@@ -423,4 +425,94 @@ fn main() {
             verdict(engine.live_clock(Box::new(|| 200.)))
         ])
     );
+}
+
+// Every read of the pending count is observable through CoreLifecycle.
+// Pack the exact order of reads and effects as octal digits.
+struct Probe<const SCOPED: bool> {
+    pending: usize,
+    stalled: bool,
+    trace: Cell<u64>,
+}
+
+impl<const S: bool> Probe<S> {
+    fn effect(&self, digit: u64) {
+        self.trace.set(self.trace.get().checked_mul(8).unwrap() + digit);
+    }
+}
+
+impl<const S: bool> Engine for Probe<S> {
+    type Capability = ();
+    fn info(_: &()) -> CapabilityInfo { unreachable!() }
+    fn post(&mut self, _: Event) -> Verdict { unreachable!() }
+    fn run(&mut self) -> Verdict {
+        self.effect(2);
+        if self.pending == 0 || self.stalled {
+            Verdict::Idle
+        } else {
+            self.pending -= 1;
+            Verdict::Accepted
+        }
+    }
+    fn sync(&mut self, _: Question) -> Result<Answered, Verdict> { unreachable!() }
+    fn deliver(&mut self, _: &(), _: Reply) -> Verdict { unreachable!() }
+    fn take_work(&mut self) -> Vec<Work<()>> { unreachable!() }
+    fn take_cancelled(&mut self) -> Vec<Ticket> { unreachable!() }
+    fn resize(&mut self, _: Viewport) -> Verdict {
+        self.effect(4);
+        Verdict::Accepted
+    }
+    fn acknowledge(&mut self, _: Acknowledgement) -> Verdict { Verdict::Accepted }
+    fn refuse(&mut self, _: Acknowledgement) -> Verdict { unreachable!() }
+    fn take_revision(&mut self) -> Result<Option<Revision>, String> { unreachable!() }
+    fn open(&mut self, _: &str) -> Result<String, Refusal> { unreachable!() }
+    fn url(&self) -> String { unreachable!() }
+    fn turns(&self, _: u64) -> Vec<Turn> { unreachable!() }
+    fn next_turn_index(&self) -> u64 { 0 }
+}
+
+impl<const S: bool> CoreLifecycle for Probe<S> {
+    fn lifecycle_session(&self) -> u64 { 1 }
+    fn lifecycle_posted_len(&self) -> usize {
+        self.effect(1);
+        self.pending
+    }
+    fn lifecycle_clock_selected(&self) -> bool { false }
+    fn lifecycle_queued_wake_owner(&self) -> Option<u64> { None }
+    fn lifecycle_turns_from_mut(&mut self, _: u64) -> &mut [Turn] { unreachable!() }
+    fn apply_posted_viewport(&mut self, _: Viewport) -> Verdict {
+        self.effect(3);
+        Verdict::Accepted
+    }
+}
+
+struct ReadPublisher;
+impl<const S: bool> LifecyclePublisher<Probe<S>> for ReadPublisher {
+    type Publication = Revision;
+    const SCOPED_INPUT: bool = S;
+    fn run(&mut self, e: &mut Probe<S>) -> Verdict { e.run() }
+    fn take(&mut self, _: &mut Probe<S>) -> Result<Option<Revision>, String> { unreachable!() }
+    fn acknowledge(&mut self, e: &mut Probe<S>, a: Acknowledgement) -> Verdict { e.acknowledge(a) }
+    fn refuse(&mut self, _: &mut Probe<S>, _: Acknowledgement) -> Verdict { unreachable!() }
+}
+
+fn count_reads<const S: bool>(ack: Acknowledgement) {
+    for pending in 0..3 {
+        for mask in 0..16 {
+            let probe = Probe::<S> { pending, stalled: mask & 2 != 0, trace: Cell::new(0) };
+            let mut l = Lifecycle::with_publisher(probe, ReadPublisher);
+            assert_eq!(l.acknowledge(ack), Verdict::Accepted);
+            let viewport = Viewport { width: 320., height: 240., font: 16. };
+            if mask & 1 != 0 {
+                assert_eq!(l.post_viewport(viewport), Verdict::Queued);
+            }
+            if mask & 4 != 0 {
+                assert_eq!(l.post_session_activity(SessionActivity::Suspended), Verdict::Accepted);
+            }
+            l.engine().trace.set(0);
+            let v = if mask & 8 == 0 { l.run() } else { l.resize(viewport) };
+            let flags = mask + if S { 16 } else { 0 };
+            println!("{}", json!(["reads", flags, pending, verdict(v), l.engine().trace.get()]));
+        }
+    }
 }

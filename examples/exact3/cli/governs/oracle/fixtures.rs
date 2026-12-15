@@ -1,0 +1,333 @@
+use exact_governs::{answer, checks::Workspace, cli, copied, discover, record::Record, tree};
+use exact_op::Request;
+use serde_json::{json, Value};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+    process::Command,
+};
+
+struct Fixture {
+    dir: PathBuf,
+    files: Value,
+}
+impl Fixture {
+    fn new(files: &[(&str, &str)]) -> Self {
+        let dir = std::env::temp_dir().join(format!("gv-oracle-{}", std::process::id()));
+        fs::create_dir(&dir).unwrap();
+        let mut f = Self {
+            dir,
+            files: json!({}),
+        };
+        for &(name, text) in files {
+            f.add(name, text);
+        }
+        f
+    }
+    fn add(&mut self, path: &str, text: &str) {
+        let dest = self.dir.join(path);
+        fs::create_dir_all(dest.parent().unwrap()).unwrap();
+        fs::write(dest, text).unwrap();
+        self.files[path] = json!(text);
+    }
+    fn emit(&self, op: u32, arg: Value, answer: Value) {
+        println!(
+            "{}",
+            json!(["trace",{"files":self.files,"ops":[[op,arg]]},answer])
+        );
+    }
+    fn listing(&self, rel: &str) {
+        let files = tree::files(&self.dir, rel);
+        self.emit(
+            5,
+            json!(rel),
+            json!({"files":files.files,"source":files.source}),
+        );
+    }
+    fn run(&self, target: &str) {
+        let request = Request {
+            verb: "governs",
+            host: None,
+            target: Some(target.into()),
+            flags: Default::default(),
+            args: Default::default(),
+            argv: vec![],
+            cwd: self.dir.clone(),
+        };
+        let out = cli::run(&request);
+        self.emit(
+            20,
+            json!(["/repo", target]),
+            json!({"result":out.result,"text":out.text,"findings":out.findings}),
+        );
+    }
+    fn copies(&self) {
+        let (rows, errors) = copied::read_copies(&self.dir);
+        let rows:Vec<_>=rows.iter().map(|r|json!({"file":r.file,"path":r.path,"from":r.from,"oracle":r.oracle,"check":r.check,"gate":r.gate})).collect();
+        let errors: Vec<_> = errors
+            .iter()
+            .map(|e| json!({"file":e.file,"message":e.message}))
+            .collect();
+        self.emit(9, json!(null), json!([rows, errors]));
+    }
+    fn owner(&self, path: &str) {
+        let result = match copied::owner(&self.dir, path) {
+            copied::Owner::Absent => json!({"map":"absent"}),
+            copied::Owner::Entry(x) => json!({"map":"owners.toml","entry":x}),
+            copied::Owner::Malformed(m) => {
+                json!({"map":"malformed","error":{"file":m.file,"message":m.message}})
+            }
+        };
+        self.emit(10, json!(path), result);
+    }
+    fn targets(&self) {
+        let targets = discover::targets(&self.dir).unwrap();
+        let data:Vec<_>=targets.iter().map(|t|{
+            let tests:Vec<_>=t.tests.iter().map(|v|json!({"name":v.name,"ignored":v.ignored})).collect();
+            json!({"kind":format!("{:?}",t.kind).to_lowercase(),"name":t.name,"harness":t.harness,"tests":tests})
+        }).collect();
+        self.emit(12, json!(""), json!(data));
+    }
+}
+impl Drop for Fixture {
+    fn drop(&mut self) {
+        fs::remove_dir_all(&self.dir).unwrap()
+    }
+}
+
+pub fn harvest() {
+    use exact_governs::record::Status;
+    for (tag, word) in [
+        Status::Holds.word(),
+        Status::Fails.word(),
+        Status::Unmeasured.word(),
+        tree::Kind::File.word(),
+        tree::Kind::Directory.word(),
+        tree::Kind::Absent.word(),
+        tree::Source::Git.word(),
+        tree::Source::Walk.word(),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        println!("{}", json!([22, tag, word]));
+    }
+
+    for (cwd, arg) in [
+        ("/r/repo", "kernel/src/"),
+        ("/r/repo/cli", "../kernel/./x"),
+        ("/r/repo/cli", ".."),
+        ("/r/repo", "/r/repo/llp"),
+        ("/r/repo", "../other"),
+        ("/r/repo", "/elsewhere"),
+    ] {
+        println!(
+            "{}",
+            json!([
+                3,
+                ["/r/repo", cwd, arg],
+                tree::relative(Path::new("/r/repo"), Path::new(cwd), arg)
+            ])
+        );
+    }
+    {
+        let mut f = Fixture::new(&[
+            (".gitignore", "build/\n/cli/*.tmp\n"),
+            ("cli/.config", "a tracked dot-file\n"),
+            ("cli/a.rs", ""),
+            ("cli/new.rs", ""),
+            ("cli/x.tmp", ""),
+            ("build/out.rs", ""),
+        ]);
+        f.listing("cli");
+        for args in [
+            &["init", "-q"][..],
+            &["add", ".gitignore", "cli/.config", "cli/a.rs"],
+        ] {
+            assert!(Command::new("git")
+                .current_dir(&f.dir)
+                .args(args)
+                .status()
+                .unwrap()
+                .success())
+        }
+        f.files[".git"] = json!(true);
+        for rel in ["cli", "build", "build/out.rs"] {
+            let raw = Command::new("git")
+                .current_dir(&f.dir)
+                .args([
+                    "--literal-pathspecs",
+                    "ls-files",
+                    "-z",
+                    "--cached",
+                    "--others",
+                    "--exclude-standard",
+                    "--",
+                    rel,
+                ])
+                .output()
+                .unwrap();
+            f.files[".git"] = json!(String::from_utf8(raw.stdout).unwrap());
+            f.listing(rel);
+        }
+    }
+    {
+        let mut f = Fixture::new(&[]);
+        f.copies();
+        f.owner("x");
+        fs::create_dir_all(f.dir.join("copied/dir.toml")).unwrap();
+        fs::create_dir(f.dir.join("owners.toml")).unwrap();
+        f.files["copied/dir.toml"] = json!(null);
+        f.files["owners.toml"] = json!(null);
+        let bad = b"[[copy]]\npath = \"\xff\"\n";
+        fs::write(f.dir.join("copied/bytes.toml"), bad).unwrap();
+        f.files["copied/bytes.toml"] = json!(bad.as_slice());
+        f.copies();
+        f.owner("x");
+        fs::remove_dir_all(f.dir.join("copied")).unwrap();
+        f.files = json!({});
+        f.add("copied", "");
+        f.copies();
+    }
+    {
+        let f = Fixture::new(&[
+            ("src/lib.rs", "// LLP 0042 D1\n"),
+            ("vendor/other/src/lib.rs", "// LLP 0042 D1\n"),
+        ]);
+        let files = vec![
+            "src/lib.rs".to_string(),
+            "vendor/other/src/lib.rs".to_string(),
+        ];
+        let (known, unknown) = answer::decisions(&f.dir, &Record::default(), &files);
+        let sites: Vec<_> = unknown
+            .iter()
+            .map(|u| json!({"number":u.number,"sites":u.sites}))
+            .collect();
+        f.emit(102, json!(files), json!([known, sites]));
+    }
+    {
+        let f = Fixture::new(include!(concat!(
+            env!("LANE_ROOT"),
+            "/scratch/discovery_inputs.rs"
+        )));
+        f.targets();
+    }
+    {
+        let f=Fixture::new(&[("Cargo.toml","[package]\nname='my-pkg'\n[[test]]\nname='it'\nharness=false\n"),
+            ("src/lib.rs","fn f<'a>(x: &'a str) { let c = '}'; let r = r#\"}\"#; }\n#[path = \"x/y.rs\"] mod named;"),
+            ("src/x/y.rs","#[test] fn r#await() {}"),("tests/it.rs","#[test] fn ignored_harness() {}")]);
+        f.targets();
+    }
+    {
+        let f=Fixture::new(&[("Cargo.toml","[workspace]\nmembers=['p']\n"),("p/Cargo.toml","[package]\nname='p'\n"),("p/src/lib.rs","#[test]\nfn acceptance() {}\nmod trial {#[test] fn comparison() {}}\nmod layout_equality {#[test] #[ignore] fn slow() {}}"),("p/src/main.rs","fn main() {}"),("p/tests/it.rs","#[test] fn name() {}")]);
+        let ws = Workspace::read(&f.dir).unwrap();
+        for name in ["p", "other"] {
+            let path = ws.package(name).map(|p| p.strip_prefix(&f.dir).unwrap());
+            println!(
+                "{}",
+                json!(["trace",{"files":f.files,"ops":[[15,""],[106,name]]},path])
+            );
+        }
+        let cmd = "cargo test -p p acceptance";
+        ws.resolve_piece(cmd).unwrap();
+        println!(
+            "{}",
+            json!(["trace",{"files":f.files,"ops":[[15,""],[105,cmd],[105,cmd]]},ws.resolve_piece(cmd).err()])
+        );
+        let mut commands = vec!["cargo test -p p".to_string()];
+        let checks = include_str!(concat!(
+            env!("LANE_ROOT"),
+            "/rust/cli/governs/src/checks.rs"
+        ));
+        for line in checks
+            .lines()
+            .filter(|l| l.contains("sel(\"") || l.contains("command(\"test --test"))
+        {
+            commands.push(
+                line.split('"')
+                    .nth(1)
+                    .unwrap()
+                    .replacen("test ", "cargo test -p p ", 1),
+            );
+        }
+        commands.extend(
+            [
+                "cargo test -p p absent",
+                "echo success",
+                "cargo run -p p --bin absent",
+                "cargo run -p p --bin p",
+                "cargo test -p p --no-run",
+                "cargo test -p p --test none",
+                "cargo test -p p --lib",
+                "cargo test -p z",
+                "cargo test -p",
+                "cargo test",
+                "cargo test -p p && cargo test -p q",
+                "cargo test --manifest-path p/Cargo.toml",
+                "cargo test -p p -- --list",
+            ]
+            .map(String::from),
+        );
+        for cmd in commands {
+            let piece = !cmd.contains("&&");
+            let result = if piece {
+                ws.resolve_piece(&cmd)
+            } else {
+                ws.resolve(&cmd)
+            };
+            println!(
+                "{}",
+                json!(["trace",{"files":f.files,"ops":[[15,""],[if piece{105}else{104},cmd]]},result.err()])
+            );
+        }
+    }
+    for id in ["malformed", "no-record", "ungoverned", "unknown-llp"] {
+        let root =
+            Path::new(env!("LANE_ROOT")).join(format!("rust/diag/fixtures/governs.{id}/input"));
+        let mut f = Fixture::new(&[]);
+        let mut pending = vec![root.clone()];
+        while let Some(dir) = pending.pop() {
+            for entry in fs::read_dir(dir).unwrap() {
+                let path = entry.unwrap().path();
+                if path.is_dir() {
+                    pending.push(path)
+                } else {
+                    f.add(
+                        path.strip_prefix(&root).unwrap().to_str().unwrap(),
+                        &fs::read_to_string(path.clone()).unwrap(),
+                    )
+                }
+            }
+        }
+        f.run(
+            f.files["command"]
+                .as_str()
+                .unwrap()
+                .split_whitespace()
+                .last()
+                .unwrap(),
+        );
+    }
+    {
+        let f=Fixture::new(&[("llp/1000-x.rfc.md","# LLP 1000: First\n**Type:** RFC\n**Status:** Draft\n**Governs:** `src/`\n## Properties\n| Id | Statement | Check | Status |\n|---|---|---|---|\n| `1000/a` | Measure | `cargo test -p x one` | fails |\n| `1000/b` | Long | `cargo test -p x two` | holds |\n| `1000/c` | Wait | `cargo test -p x three` | unmeasured |\n| `1000/d` | Read | `cargo test -p x four` | holds |\n"),
+        ("llp/2000-x.rfc.md","# LLP 2000: Second\n**Type:** RFC\n**Status:** Stub\n**Governs:** `src/lib.rs`\n"),
+        ("src/lib.rs","é LLP 1000 §2, 2000 D1 and 9000. LLP 1000 §2. LLP 9000."),
+        ("copied/a.toml","[[copy]]\npath='src'\nfrom='x'\noracle='o'\ncheck='cargo test -p x one'\ngate=true\n"),
+        ("copied/z.toml","[[copy]]\npath='other'\n"),
+        ("owners.toml","[[group.owner]]\npath='src/'\nname='a'\n[[group.owner]]\npaths=['src/lib.rs']\nname='b'\n")]);
+        f.copies();
+        f.owner("src/lib.rs");
+        f.owner("src");
+        f.owner("other");
+        for path in [
+            "src",
+            "src/lib.rs",
+            "tools/x/y.rs",
+            "Makefile",
+            "../outside",
+            ".",
+        ] {
+            f.run(path)
+        }
+    }
+}

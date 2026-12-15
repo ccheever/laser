@@ -1,9 +1,9 @@
-import os, json, platform, subprocess, sys
+import csv, os, json, platform, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 env = os.environ
 work = Path(env['TMPDIR'])
-tree = Path(env['RUST_TREE'])
+tree = Path(env.get('RUST_TREE','.'))
 laser = env['LASER']
 target = Path(env['CARGO_TARGET_DIR'])
 def run(*args, cwd=None):
@@ -20,7 +20,7 @@ def lit(s):
     return 'b"'+''.join(chr(x) if 32<=x<127 and x not in [34,92] else f'\\x{x:02x}' for x in s.encode())+'"'
 def urls():
     actual=rust('oracle/urls.rs',build())
-    Path('oracle/urls.tsv').write_text(actual)
+    verify('oracle/urls.tsv',actual)
     lines=actual.splitlines()
     tests=''
     for i,line in enumerate(lines):
@@ -29,7 +29,7 @@ def urls():
         tests+=f'\n@export_abi\npub fn test_fetch_url_{i}() -> bool:\n\tvar clean: FixedArray[u8,256]=fixed_new()\n\tvar normalized: FixedArray[u8,256]=fixed_new()\n\tvar buf: FixedArray[u8, 256]=fixed_new()\n\tlet n=fetch_normalize(s: {lit(s)}, edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: buf.as_mut_slice())\n\treturn n=={len(t.encode())} and buf.as_slice().eq_at(0, {lit(t)})\n'
     return tests,len(lines)
 import re, hashlib
-import stage, harvest, replay, extra, mutations, compact
+from fixtures import verify
 from join import joined, diagnostic
 
 def invoke(label, args, cwd=None, **changes):
@@ -80,13 +80,32 @@ def audit(source):
     assert 'Slice[i64]' not in source
     return len(names)
 
+def coverage():
+    root=tree/'engine/core-fetch'
+    with Path('coverage.csv').open() as f:
+        rows=list(csv.DictReader(f))
+    files={str(f.relative_to(tree)):f for f in root.rglob('*.rs') if 'target' not in f.relative_to(root).parts}
+    assert sorted(files)==sorted(r['rust_path'] for r in rows)
+    sums={}
+    for row in rows:
+        path=files[row['rust_path']]
+        lines=path.read_bytes().count(b'\n')
+        assert int(row['rust_lines'])==lines,path
+        is_test=path.name=='tests.rs' or path.name.endswith('_tests.rs') or 'tests' in path.relative_to(root).parts
+        assert (row['status']=='replayed')==is_test,path
+        assert all(Path(file).is_file() for file in row['k_paths'].split())
+        sums[row['status']]=sums.get(row['status'],0)+lines
+    return dict(command='wc -l (newline count)',lines=sums,files=len(files))
+
 def full(src):
+    import stage, harvest, replay, extra, mutations, compact
+    ledger=coverage()
     native=['--target=native64']
     diag=diagnostic()
     compiler=env['K_PIN']
     assert compiler==env.get('LASER_PIN',compiler)
     version=run('rustc','--version',cwd=tree).strip()
-    assert version.startswith('rustc 1.100.1 ')
+    assert version.split()[1]==env['RUSTUP_TOOLCHAIN']
     binary=hashlib.sha256(Path(laser).read_bytes()).hexdigest()
     builds={'main':library('fetch',src,'abi'),'diagnostic':library('diagnose',diag,'diag',native)}
     control=cargo('control','exact-core-fetch',tree)
@@ -104,15 +123,19 @@ def full(src):
     # All three jobs read immutable snapshots. Each writes distinct outputs.
     from generated import compare
     libs=build(True)
-    with ThreadPoolExecutor(max_workers=2) as pool:
+    with ThreadPoolExecutor(max_workers=1) as pool:
         comparison=pool.submit(compare,libs,work,tree)
         diagnostics=pool.submit(parity,'messages',diag+msg+native_tests,native)
         three=parity('three',combined+cases+portable_tests)
         messages=diagnostics.result()
         generated=comparison.result()
-    assert three['passed']==k+nu+other.count('@export_abi')+1+portable_tests.count('@export_abi')
-    assert messages['passed']==msg.count('@export_abi')+2+native_tests.count('@export_abi')
-    compact.save()
+    probes_src=Path('oracle/refusal.lsrk').read_text()
+    retries=probes_src.count('fn test_fetch_capacity(')
+    numeric=probes_src.count('fn test_fetch_float_oracle(')
+    vendors=len(re.findall(r'(?m)^(?:pub )?fn test_\w+\(',diag))
+    assert three['passed']==k+nu+other.count('@export_abi')+retries+numeric+portable_tests.count('@export_abi')
+    assert messages['passed']==msg.count('@export_abi')+vendors+native_tests.count('@export_abi')
+    compact.verify_frames()
     builds['replay']=library('replay',combined,'testabi')
     invoke('driver',['rustc','--edition=2021','-O','oracle/native.rs','-L',work,'-lstatic=replay','-o',work/'native'],BINDINGS=str(work/'testabi/replay.rs'))
     assert int(invoke('native',[work/'native',work/'packed.bin']))==n
@@ -133,14 +156,14 @@ def full(src):
     mirror=stage.adapter()
     tests_env={'CARGO_TARGET_DIR':str(work/'integrated')}
     integrated={p:cargo(p,p,mirror,**tests_env) for p in ('exact-core-fetch','exact-engine-origin')}
-    assert integrated['exact-core-fetch']['passed']==control['passed']
+    assert integrated['exact-core-fetch']==control
     assert integrated['exact-engine-origin']==origin_control
     assert hashlib.sha256(Path(laser).read_bytes()).hexdigest()==binary
-    evidence=dict(rust=env['EXACT3_PIN'],compiler=compiler,compiler_sha256=binary,
+    evidence=dict(coverage=ledger,rust=env['EXACT3_PIN'],compiler=compiler,compiler_sha256=binary,
         audited_declarations=counts,host=platform.platform(),rustc=version,entry='./check.sh',rung1=builds,
         rung2=dict(control=control,origin_control=origin_control,generated=generated,harvest='cargo test --offline --locked -p exact-core-fetch --lib -- --test-threads=1 (observer copy)',
             harvest_tests=observed,urls=nu,three=three,messages=messages,compact_selection=k,
-            continuation=other.count('@export_abi')-other.count('fn test_fetch_request_'),requests=other.count('fn test_fetch_request_'),page_messages=msg.count('fn test_fetch_diagnostic_'),failure_records=msg.count('fn test_fetch_failure_'),capacity_retry=1,vendor_tests=2,
+            continuation=other.count('@export_abi')-other.count('fn test_fetch_request_'),requests=other.count('fn test_fetch_request_'),page_messages=msg.count('fn test_fetch_diagnostic_'),failure_records=msg.count('fn test_fetch_failure_'),capacity_retry=retries,float_probes=numeric,vendor_tests=vendors,
             portable_probes=portable_tests.count('@export_abi'),native_probes=native_tests.count('@export_abi'),
             native=dict(command='rustc --edition=2021 -O oracle/native.rs -L . -lstatic=replay && ./native packed.bin',passed=n),
             wasm=dict(command='laser '+cmd+' && node oracle/wasm.js .',approved=ok,sites=sites,residual=sites-ok,passed=n),
@@ -149,10 +172,20 @@ def full(src):
         limits=['Pilot covers compact distinct projections. Native and Wasm include oversized and duplicate projections.',
                 'Arena diagnostics are native64 only. wasm32 clang reports unknown type name LaserArena.',
                 'Rust transports plan rows, invokes external callbacks, binds const function pointers and materializes indexed Values.'])
-    Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    path=work/'evidence.json'
+    path.write_text(json.dumps(evidence,indent=2)+'\n')
+
+    print('Evidence written to',path)
 
 source=joined()
-if 'bench' in sys.argv:
+if sys.argv[1:]==['k-only']:
+    diag=diagnostic()
+    print('Declarations',audit(source),audit(diag))
+    library('fetch',source,'abi')
+    library('diagnose',diag,'diag',['--target=native64'])
+    invoke('portable',[laser,'build','fetch.lsrk','--target=wasm32','--release','--lean','--wasm-ld-arg','-zstack-size=1048576','-o','fetch.wasm'],work)
+    print('K libraries built for native and portable fetch built for Wasm')
+elif sys.argv[1:]==['bench']:
     library('fetch',source,'abi')
     env['BINDINGS']=str(work/'abi/fetch.rs')
     print(rust('oracle/bench.rs',build(True),'-Cpanic=abort','-O','-L',str(work),'-lstatic=fetch'),end='')

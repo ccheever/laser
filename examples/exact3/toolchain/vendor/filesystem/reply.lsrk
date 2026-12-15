@@ -1,0 +1,197 @@
+fn fs_error(edit io: FsIo, edit b: Slice[u8], code: u32) -> u32:
+	facets no_gc, fuel
+	if code==10001: return fs_text(edit io:, edit b:, s: b"filesystem capacity exceeded")
+	if code==10002: return fs_text(edit io:, edit b:, s: b"invalid JSON")
+	if code==10003: return fs_text(edit io:, edit b:, s: b"invalid base64")
+	if code==10004: return fs_text(edit io:, edit b:, s: b"NUL in path")
+	if code==10005: return fs_text(edit io:, edit b:, s: b"static app files cannot be symlinks; path must be a real directory or regular file")
+	if code==10006: return fs_text(edit io:, edit b:, s: b"static app files cannot be symlinks; root must be a real directory")
+	if code==10007: return fs_text(edit io:, edit b:, s: b"invalid file size")
+	if code==10008: return fs_text(edit io:, edit b:, s: b"static app files must be regular files")
+	if code==10009: return fs_text(edit io:, edit b:, s: b"root must be absolute")
+	if code==10010: return fs_text(edit io:, edit b:, s: b"invalid root component")
+	if code==10011: return fs_text(edit io:, edit b:, s: b"not a relative filesystem path")
+	if code==10012:
+		let name=io.detail
+		let maximum=io.limit
+		let value=fs_decimal(edit io:, edit b:, value: maximum, width: 0)
+		let prefix=fs_join(edit io:, edit b:, left: 0, sep: b"file \x60", right: name)
+		let text=fs_join(edit io:, edit b:, left: prefix, sep: b"\x60 exceeds ", right: value)
+		return fs_join(edit io:, edit b:, left: text, sep: b"-byte read limit", right: 0)
+	if code==10013: return fs_text(edit io:, edit b:, s: b"non-UTF8 filename")
+	if code==10014: return fs_text(edit io:, edit b:, s: b"invalid directory entry")
+	if code==10015: return fs_text(edit io:, edit b:, s: b"failed to write whole buffer")
+	if code==10016: return fs_text(edit io:, edit b:, s: b"stream is locked by another publisher")
+	if code==10017: return fs_text(edit io:, edit b:, s: b"lock changed while acquiring")
+	if code==10018: return fs_text(edit io:, edit b:, s: b"invalid stream lock path")
+	if code==10019: return fs_text(edit io:, edit b:, s: b"locked stream directory was replaced")
+	if code==10020: return fs_text(edit io:, edit b:, s: b"stream lock was replaced; refusing publisher operation")
+	if code==10021: return fs_text(edit io:, edit b:, s: b"stream heads require putHead; stream locks are never replaced")
+	if code==10022: return fs_text(edit io:, edit b:, s: b"head requires the held stream lock")
+	if code==10023: return fs_text(edit io:, edit b:, s: b"head does not belong to the held stream lock")
+	if code==10024: return fs_text(edit io:, edit b:, s: b"the head changed underneath; classify again")
+	if code==10025: return fs_text(edit io:, edit b:, s: b"invalid temporary-file token")
+	if code==10026: return fs_text(edit io:, edit b:, s: b"immutable file exists with other bytes")
+	if code==10027: return fs_text(edit io:, edit b:, s: b"static app files must be regular files or directories")
+	if code==10028: return fs_text(edit io:, edit b:, s: b"invalid path")
+	if code==10029: return fs_text(edit io:, edit b:, s: b"retained files must be regular files or directories")
+	if code==10030: return fs_text(edit io:, edit b:, s: b"retained size overflow")
+	if code==10031: return fs_text(edit io:, edit b:, s: b"missing quota")
+	if code==10032: return fs_text(edit io:, edit b:, s: b"invalid dev generation path")
+	if code==10033: return fs_text(edit io:, edit b:, s: b"missing files")
+	if code==10034: return fs_text(edit io:, edit b:, s: b"retained generation needs an envelope")
+	if code==10035: return fs_text(edit io:, edit b:, s: b"invalid bytes")
+	if code==10036: return fs_text(edit io:, edit b:, s: b"a blob is not named by its digest")
+	if code==10037: return fs_text(edit io:, edit b:, s: b"immutable retained file changed")
+	if code==10038: return fs_text(edit io:, edit b:, s: b"retained generation cache quota exceeded")
+	if code==10039: return fs_text(edit io:, edit b:, s: b"a retained generation names a missing blob")
+	if code==10040: return fs_text(edit io:, edit b:, s: b"unreadable retained asset index")
+	if code==10041: return fs_text(edit io:, edit b:, s: b"missing blobs")
+	if code==10042: return fs_text(edit io:, edit b:, s: b"invalid blob name")
+	if code==10043: return fs_text(edit io:, edit b:, s: b"missing op")
+	if code==10044: return fs_text(edit io:, edit b:, s: b"missing path")
+	if code==10045: return fs_text(edit io:, edit b:, s: b"missing token")
+	if code==10046: return fs_text(edit io:, edit b:, s: b"missing bytes")
+	if code==10047: return fs_text(edit io:, edit b:, s: b"missing target")
+	if code==10048: return fs_text(edit io:, edit b:, s: b"missing root")
+	if code==10049: return fs_text(edit io:, edit b:, s: b"read session only accepts get")
+	if code==10050: return fs_text(edit io:, edit b:, s: b"unknown filesystem operation")
+	if code==10051: return fs_text(edit io:, edit b:, s: b"durable stream-head publication is not qualified on Windows")
+	if code==10052: return fs_text(edit io:, edit b:, s: b"not a relative filesystem name")
+	if code==10053: return fs_text(edit io:, edit b:, s: b"filesystem name too long")
+	if code==10054: return fs_text(edit io:, edit b:, s: b"root requires an absolute local drive path")
+	if code==10055: return fs_text(edit io:, edit b:, s: b"invalid directory name")
+	if code==10056: return fs_text(edit io:, edit b:, s: b"non-Unicode filename")
+	if code==10057: return fs_text(edit io:, edit b:, s: b"invalid directory offset")
+	if code==10058: return fs_text(edit io:, edit b:, s: b"expected a directory handle")
+	if code==10059: return fs_text(edit io:, edit b:, s: b"static app files cannot be symlinks or reparse points; root must be a real directory")
+	if code==10060: return fs_text(edit io:, edit b:, s: b"private files require persistent access control lists")
+	return fs_text(edit io:, edit b:, s: b"lock stream must belong to the cache directory")
+
+fn fs_raw(edit io: FsIo, edit b: Slice[u8], s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let at=fs_alloc(edit io:, cap: b.len, n: s.len)
+	if at==0: return false
+	for i in 0..<s.len: b[at+i]=s[i]
+	return true
+
+fn fs_quote(edit io: FsIo, edit b: Slice[u8], p: u32) -> bool:
+	facets no_gc, fuel
+	let open=fs_raw(edit io:, edit b:, s: b"\"")
+	let n=fs_len(b:, p:)
+	for i in 0..<n:
+		let c=b[p+4+i]
+		if c<32 or c==34 or c==92:
+			var esc=c
+			if c==8: esc=98
+			if c==9: esc=116
+			if c==10: esc=110
+			if c==12: esc=102
+			if c==13: esc=114
+			if esc<32:
+				let j=fs_alloc(edit io:, cap: b.len, n: 6)
+				if j==0: return false
+				b[j]=92
+				b[j+1]=117
+				b[j+2]=48
+				b[j+3]=48
+				b[j+4]=FS_HEX[as_u32(c)>>4]
+				b[j+5]=FS_HEX[as_u32(c)&15]
+			else:
+				let j=fs_alloc(edit io:, cap: b.len, n: 2)
+				if j==0: return false
+				b[j]=92
+				b[j+1]=esc
+		else:
+			let j=fs_alloc(edit io:, cap: b.len, n: 1)
+			if j==0: return false
+			b[j]=c
+	return fs_raw(edit io:, edit b:, s: b"\"")
+
+fn fs_digits(edit io: FsIo, edit b: Slice[u8], num: u64) -> bool:
+	facets no_gc, fuel
+	var x=num
+	var n: u32=1
+	while x>=10:
+		x=x/10
+		n+=1
+	let j=fs_alloc(edit io:, cap: b.len, n:)
+	if j==0: return false
+	x=num
+	for i in 0..<n:
+		b[j+n-1-i]=as_u8(48+(x%10))
+		x=x/10
+	return true
+
+fn fs_emit(edit io: FsIo, edit b: Slice[u8], js: Arena[FsNode], root: u32) -> bool:
+	facets no_gc, fuel
+	var at=root
+	var closing=false
+	while io.err==0:
+		let item=js.at(at)
+		if not closing and item.key!=0:
+			let key=fs_quote(edit io:, edit b:, p: item.key)
+			let colon=fs_raw(edit io:, edit b:, s: b":")
+		if item.tag==3 or item.tag==4:
+			if not closing:
+				if item.tag==3:
+					let opened=fs_raw(edit io:, edit b:, s: b"{")
+				else:
+					let opened=fs_raw(edit io:, edit b:, s: b"[")
+				if item.first!=0:
+					at=item.first
+					continue
+			if item.tag==3:
+				let ended=fs_raw(edit io:, edit b:, s: b"}")
+			else:
+				let ended=fs_raw(edit io:, edit b:, s: b"]")
+		if item.tag==0:
+			let value=fs_raw(edit io:, edit b:, s: b"null")
+		if item.tag==1:
+			let value=fs_quote(edit io:, edit b:, p: item.val)
+		if item.tag==2:
+			let value=fs_digits(edit io:, edit b:, num: item.num)
+		if item.tag==5:
+			let value=fs_raw(edit io:, edit b:, s: b"true")
+		if at==root: return io.err==0
+		closing=item.next==0
+		if closing:
+			at=item.parent
+		else:
+			let comma=fs_raw(edit io:, edit b:, s: b",")
+			at=item.next
+	return false
+
+fn fs_response(edit io: FsIo, log: Slice[u64], edit b: Slice[u8], js: Arena[FsNode], value: u32, missing: bool) -> u32:
+	facets no_gc, fuel
+	if io.err==FS_MORE: return 0
+	let code=io.err
+	io.err=0
+	var message: u32=0
+	if code>=10000:
+		message=fs_error(edit io:, edit b:, code:)
+	if code!=0 and code<10000 and not (code==2 and missing):
+		let p=fs_space(edit io:, cap: b.len, n: 256)
+		let n=fs_call(edit io:, log:, op: 18, fd: code, a: p+4, b: 256, c: 0, d: 0)
+		if io.err!=0: return 0
+		let os=fs_finish(edit b:, p:, n:)
+		let num=fs_decimal(edit io:, edit b:, value: as_u64(code), width: 0)
+		let msg=fs_join(edit io:, edit b:, left: os, sep: b" (os error ", right: num)
+		message=fs_join(edit io:, edit b:, left: msg, sep: b")", right: 0)
+	let start=io.top
+	if message!=0:
+		let prefix=fs_raw(edit io:, edit b:, s: b"{\"errno\":")
+		if code<10000:
+			let errno=fs_digits(edit io:, edit b:, num: as_u64(code))
+		else:
+			let errno=fs_raw(edit io:, edit b:, s: b"null")
+		let key=fs_raw(edit io:, edit b:, s: b",\"error\":")
+		let text=fs_quote(edit io:, edit b:, p: message)
+	else:
+		let prefix=fs_raw(edit io:, edit b:, s: b"{\"value\":")
+		if code==0 and value!=0:
+			let body=fs_emit(edit io:, edit b:, js:, root: value)
+		else:
+			let nullval=fs_raw(edit io:, edit b:, s: b"null")
+	let end=fs_raw(edit io:, edit b:, s: b"}\n")
+	return start

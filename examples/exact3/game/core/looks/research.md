@@ -203,3 +203,218 @@ pair,rust_ns,k_ns
 Repeating the Track scan after the floating-point compiler update gave
 39 refusals, one equivalent mutation and no timeout. The survivor is
 the before-start branch on line 76, as recorded in the ledger.
+
+## Steering audit on 2f0700f0
+
+No production source in the group uses eq_at, Slice[i64] or a large local
+array. The only production FixedArray is the 20-byte decimal scratch.
+The joined declaration and reference checks passed. The two typed phase
+scales and literal endpoints in tracks.lsrk ran on all targets. The
+sample request preserves both endpoints exactly, calling the appropriate
+field operation only on interior samples. The K specialization supports
+float words and packed colour words. The 35 new reference records cover
+seven positions on each of five curves. K also decides the duration
+and finite-value refusals for the runtime adapter. The game still owns
+the finite predicate and generic Lerp implementation.
+
+The packed and host-backed projection tables share one K edit transition.
+The host supplies separate birth storage and the last row's static name.
+K searches, inserts, replaces, withdraws, repairs a moved slot and
+chooses birth and action. The host applies that action to the corresponding
+Rust handles. A failed operation on a detached K projection abandons that
+candidate. The adapter does not replace arbitrary Data implementations.
+
+A million generated cases per byte entry exposed an empty field name
+inside two nested enum fields. Case 497 returned a malformed refusal
+with path `item.item` where the Rust oracle returned `item.item.`.
+The K node was correct. The Rust bridge had conflated anonymous sequence
+children and named fields of length zero. It now uses the parent kind
+to append a path component, including an empty field. The expanded run
+passed, with 433,341 accepted and 566,659 refused payloads. No platform
+math or generated Unicode property table was needed. Names compare raw
+validated UTF-8 bytes.
+
+The ProbeScene replay visits the first two Seen entities and a Fragile
+third entity, injecting the clone failure before its instance is
+installed. A stale birth collides with the next scope only under the
+publication-serial seed. All four incremental counters are exercised
+with both saturation and checked overflow using the original clean
+deltas. The replay compares values, previous values, changes, slots
+and pending break publication. Rust exercises the full read graph.
+The first Wasm proof failed on the two-declaration retry loop. Listing
+the two declarations separately yielded 2,316 of 2,886 approved sites
+for the main tests and 1,083 of 1,712 for the fixtures. Both ran in Wasm.
+
+Held uses a local specialization of game/store Indexed, Bands and
+PreparedMap and the frame scope users in oracle/spare.lsrk. Only the
+fixture's key ranges are represented. Each band retains current size,
+high water mark, spare size and pending work. An individual row index
+contracts at each removal, while a group's users contract once per
+batch. The strict one-quarter threshold makes the last partial band's
+extra spawn observable in the later contraction. The seed postpones
+settling and charges 1,232 entries on the next spawn. All 84 records
+include adds, removals and replay counts at 1,000, 8,000 and 64,000
+held entities. The ignored timing case supplies three warmups and nine
+spawn/despawn pairs per size. Only work and results are compared.
+This specialization does not implement a general ordered map.
+
+The renewed kmutate run on both complete sources rejected all 40 name
+faults and 38 of 40 restart faults. Both survivors have explanations
+in the ledger. The independent sampling of the other files described
+above predates the new track and projection work.
+
+The production group verified 2,536 of 4,788 sites on each target.
+The 2,252 residual checks remain active. The observer benchmark on this
+archive agreed on all eight checksums at 50,000 restores. The K loan
+was 128 bytes and the Rust observer plus state occupied 16 + 112 bytes.
+Shared-machine variability prevents a speed conclusion. Times in ns follow.
+
+```csv
+pair,rust_ns,k_ns
+0,13988929,1500282
+1,14500727,1647483
+2,13642469,1515996
+3,11720754,1489285
+4,5820086,1659070
+5,10925099,13646835
+6,1579291,10585099
+7,10577558,1663086
+```
+
+## Frames handoff at aa1a78cb3
+
+The newer World and Content sources raised the Looks join to 2,598
+approved out of 4,887 sites on native64 and wasm32. The 2,289 residual
+checks remain. Frames now owns the immutable token pool and the active
+and candidate dependency banks. The Looks test join uses the Reads
+recorder and Frames, omitting only the unrelated key encoder. The
+counter replay calls gc_frames_charge. A separate refusal test exhausts
+the publication log after interning the replacement. The old row and
+dependency bank survive, and the extra claim is released. Retrying
+installs the pending break, dependencies and before value together.
+The main replay now verifies 2,544 of 3,268 sites. This supersedes the
+earlier partial fixture integration.
+
+The first run of the bypass harness failed to compile because the
+generated ABI wrappers live in the child module ffi. A qualified
+reference to the parent selector fixes the missing symbol. While that
+failed run drained, its old mutation driver also reported
+`assert old in scene` after the source moved to gc_frames_charge.
+The new guard mutation targets the checked comparison directly.
+
+The 170-source combined library passed on both targets at aa1a78cb3,
+with 5,943 of 10,804 sites approved and 4,861 residual. The group
+fixture replay including the Frames handoff verified 1,335 of 2,125
+sites. Its 49 cases and the 138 main cases also passed on Wasm.
+The merged observer benchmark preserved the checksum and state sizes
+in all eight pairs. The timings still vary in both directions.
+
+```csv
+pair,rust_ns,k_ns
+0,1478680,1524128
+1,1391519,8303475
+2,11462246,3411632
+3,7390093,3063399
+4,1418920,4821558
+5,7440729,1588164
+6,5731935,5983963
+7,8281421,1559301
+```
+
+The name directory uses three words per live descriptor and six
+when the withdrawal-rebuild seed needs spare space. The additional
+arithmetic checks request exactly 1,431,655,763 or 715,827,881
+descriptors, then one more, without allocating that many. The counter
+checks charge one comparison and shift at u64::MAX minus one, then
+reject another charge without losing either entry. These assertions
+extend the same two fixture cases and run in the focused mutation join.
+
+## Integrated controls
+
+The pinned run passed 887 core cases with 19 ignored and 261 session
+cases with none ignored. All 56 targeted faults failed the K checks.
+The check also ran the original assertions with each of 18 generated
+bindings skipped in isolation. All 16 core and both session controls
+failed as required. Skipping hint validation charged 2,016 lookup steps
+at 1,000 entities. Skipping birth selection charged 1,016. Both violate
+the stock one-step-per-entity bound. This establishes reliance on each
+forwarding entry within the mixed implementation. It does not establish
+a general type producer for either partial source.
+
+The final name-work scan rejected 40 of 40 mutations including the
+new threshold assertions. The generated group ledger accepted the
+receipt and contained exactly one row for each of the eleven paths.
+The lead remains responsible for publishing the combined receipt.
+
+## Independent rerun from an archive
+
+I extracted e789a238e with git archive and ran the group driver from the
+root of that checkout. Its output directory is outside the archive. I
+also ran the production build without RUST_TREE, EXACT3_BASE, EXACT3_PIN
+or KPORT. The two builds gave byte-identical K joins, native archives
+and Wasm modules. Both targets approved 2,601 of 4,895 sites, retaining
+2,294 checks each. Linux x86-64 was the available host. No macOS run
+is claimed. The group ledger now uses newline counts and the driver
+compares every one of them with the current Rust input.
+
+The former observer adapter asserted a zero status for both absent
+restore history and a full pending log. These now reconstruct the two
+distinct Rust panics. The name projection passes an empty slice to K
+for absent work. A seed into absent work returns a refusal. Earlier work
+accounting preflighted the combined shift and rebuild charge. The Rust
+table increments each comparison as it happens, then charges shifts,
+removes the entry and charges a diagnostic rebuild last. A rebuild
+overflow therefore leaves the removal visible. The K table now preserves
+that order. The new comparison catches both Rust and adapter panics and
+reads the surviving counters and entries. It also checks the absent
+projection and both restart failures.
+
+A slot above u32::MAX in the name directory could alias a low projection
+slot. The projection now compares against live before narrowing for both
+statement and withdrawal. The new vectors use slot 1 with live 1, the
+sentinel and 2^32. Additional cases exercise owner reconstruction, change
+and publication accessors, exact track endpoint requests, the inactive
+interpolation weight, printable names, short debug buffers, stale spans
+and storage at the rebuild threshold.
+
+The full check from e789a238e passed 138 main cases, 54 fixture cases,
+56 targeted fault controls, 887 core tests with 19 ignored, 261 session
+tests and all 18 individual adapter bypass controls. The additional
+fixture run used `./check.sh test` from a second git archive at
+97dd5be15 with LANE, LANE_ROOT, KPORT and EXACT3_BASE unset. It passed
+138 main and 58 fixture cases including Wasm, reran the six fixture
+mutations, the generator and all seven panic comparisons. I used the
+second replay.json fixture object in the full evidence after comparing
+the compiler pin and binary hash, the complete production join, native
+archive, Wasm library, main K tests and Rust recordings. All were
+identical. Hashes of the extracted files and their modes were unchanged
+across each invocation. The committed coverage.csv uses wc -l, giving
+339 lines at rung 3 and 2,804 at rung 2. PLAN adds eleven final empty
+strings when generating the aggregate.
+
+## Mutation follow-up
+
+I ran kmutate on each production file in join with the default seed
+and 40 faults per file. Each command tested a copied implementation
+joined with its dependencies and the relevant committed vectors through
+laser test. The first run reported unresolved changes in tracks.lsrk
+at 116, 117 and 127 and in publish.lsrk at 125, 166 and 196. Endpoint
+dispatch needed direct assertions even when an interpolator gave the
+same result. The packed publication birth and the absent withdrawal
+needed checks on the returned action and storage. The new cases refused
+those five faults. Returning the u32 sentinel at equality in the slot
+check is equivalent, as documented in mutation-survivors.tsv.
+
+The final scans rejected 38 restart, 40 name, 38 limit, 39 track,
+39 decision, 38 row, 39 transaction, 39 publication and 40 proof
+mutations. This is 350 of 360 with ten equivalent survivors and no
+timeouts. Counts use the replacement 40-fault passes for tracks and
+publish. I checked the scanned source and boundary inputs against the
+checkout and matched every surviving edit with the TSV. The two final
+publication assertions extend an existing case. The 58-case fixture
+rerun passed native, ASan/UBSan, Pilot, Wasm and all six fixture fault
+controls. Its serialized receipt matches the archived replay.
+
+The combined 170-source join passed on both targets with 5,946 of
+10,812 sites approved and 4,866 remaining. The group ledger generator
+accepted the current evidence and all eleven owned paths exactly once.

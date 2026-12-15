@@ -15,7 +15,10 @@ def compare(program):
     path.write_text(program)
     subprocess.run([laser,'test',path,'--target=native64'],check=True)
 file=Path(sys.argv[1])
-if file.name in ['bytes.lsrk','spans.lsrk','point.lsrk']:
+if file.name=='buffers.lsrk':
+    import buffers
+    compare(buffers.source()+buffers.tests(cases,literal))
+elif file.name in ['bytes.lsrk','spans.lsrk','point.lsrk']:
     if file.name!='point.lsrk':compare(spans+span_test)
     if file.name!='spans.lsrk':compare(writes+wtest)
 else:

@@ -69,3 +69,12 @@ pub fn test_cd_viewport_signed_zero() -> bool:
 	let schema=b"\x03\x00\x00\x00\x04\x10\x00\x00\x00devicePixelRatio\x00\x00\x00\x00\x02\x0a\x00\x00\x00colorGamut\x00\x00\x00\x00\x02\x06\x00\x00\x00update\x00\x00\x00\x00"
 	let n=cd_viewport_project(v: current.as_slice(), meta: old.as_slice(), schema:, shape: b"", ios: false, edit dst: dst.as_mut_slice())
 	return n==24 and dst.as_slice().eq_at(5, b"\x04\x02\x04\x00\x00\x00srgb\x02\x04\x00\x00\x00fast")
+
+pub fn test_cd_hinge_height() -> bool:
+	var v: FixedArray[u32, 34]=fixed_new()
+	var next: FixedArray[u32, 34]=fixed_new()
+	var old: FixedArray[u32, 34]=fixed_new()
+	next[33]=1065353216
+	if not cd_viewport_resize(edit current: v.as_mut_slice(), next: next.as_slice(), host: 0, edit old: old.as_mut_slice()): return false
+	if v[33]!=1065353216 or old[33]!=0: return false
+	return not cd_viewport_resize(edit current: v.as_mut_slice(), next: next.as_slice(), host: 0, edit old: old.as_mut_slice())

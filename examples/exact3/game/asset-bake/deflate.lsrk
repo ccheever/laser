@@ -1,0 +1,226 @@
+// The bit reader consumes at most 16 bits. Between calls it retains <8.
+// A short read latches the first failure so no partial code is published.
+fn ab_take(src: Slice[u8], edit bits: AbBits, n: u32) -> u32:
+	facets fuel
+	while bits.count<n:
+		if bits.at==src.len:
+			bits.error=1
+			return 0
+		bits.held=bits.held|(as_u32(src[bits.at])<<bits.count)
+		bits.at+=1
+		bits.count+=8
+	let value=bits.held&((as_u32(1)<<n)-1)
+	bits.held=bits.held>>n
+	bits.count-=n
+	return value
+
+// Counts occupy the first 16 words. The remainder stores canonical symbols.
+fn ab_codes(lengths: Slice[u8], edit table: Slice[u32]) -> bool:
+	var offsets: FixedArray[u32,16]=fixed_new()
+	for i in 0..<16:
+		table[i]=0
+	for i in 0..<lengths.len:
+		let n=as_u32(lengths[i])
+		table[n]=table[n]+1
+	var left: u32=1
+	var index: u32=16
+	for i in 1..<16:
+		left=left*2
+		if table[i]>left: return false
+		left-=table[i]
+		offsets[i]=index
+		index+=table[i]
+	for i in 0..<lengths.len:
+		let n=as_u32(lengths[i])
+		if n!=0:
+			table[offsets[n]]=i
+			offsets[n]=offsets[n]+1
+	return true
+
+fn ab_symbol(src: Slice[u8], edit bits: AbBits, table: Slice[u32]) -> u32:
+	facets fuel
+	var index: u32=16
+	var code: u32=0
+	for n in 1..<16:
+		let b=ab_take(src:, edit bits:, n: 1)
+		if bits.error!=0: return 0
+		code=code*2+b
+		if code<table[n]: return table[index+code]
+		code-=table[n]
+		index+=table[n]
+	bits.error=3
+	return 0
+
+const AB_ORDER: Slice[u8]=b"\x10\x11\x12\x00\x08\x07\x09\x06\x0a\x05\x0b\x04\x0c\x03\x0d\x02\x0e\x01\x0f"
+
+fn ab_dynamic(src: Slice[u8], edit bits: AbBits, edit lit: Slice[u32], edit dist: Slice[u32]) -> u32:
+	facets fuel
+	let nl=ab_take(src:, edit bits:, n: 5)+257
+	let nd=ab_take(src:, edit bits:, n: 5)+1
+	let nc=ab_take(src:, edit bits:, n: 4)+4
+	if bits.error!=0: return 1
+	if nl>286 or nd>30: return 10
+	var order: FixedArray[u8,19]=fixed_new()
+	for i in 0..<nc:
+		order[as_u32(AB_ORDER[i])]=as_u8(ab_take(src:, edit bits:, n: 3))
+	if bits.error!=0: return 1
+	var table: FixedArray[u32,35]=fixed_new()
+	if not ab_codes(lengths: order.as_slice(), edit table: table.as_mut_slice()): return 2
+	var lengths: FixedArray[u8,316]=fixed_new()
+	var pos: u32=0
+	let total=nl+nd
+	while pos<total:
+		let sym=ab_symbol(src:, edit bits:, table: table.as_slice())
+		if bits.error!=0: return bits.error
+		var value=as_u8(sym)
+		var copies: u32=1
+		if sym==16:
+			if pos==0: return 11
+			value=lengths[pos-1]
+			copies=3+ab_take(src:, edit bits:, n: 2)
+		if sym==17:
+			value=0
+			copies=3+ab_take(src:, edit bits:, n: 3)
+		if sym==18:
+			value=0
+			copies=11+ab_take(src:, edit bits:, n: 7)
+		if bits.error!=0: return 1
+		if copies>total-pos: return 12
+		for j in 0..<copies:
+			lengths[pos+j]=value
+		pos+=copies
+	if lengths[256]==0: return 13
+	if not ab_codes(lengths: lengths.as_slice().take(nl), edit table: lit): return 2
+	if not ab_codes(lengths: lengths.as_slice().tail(nl).take(nd), edit table: dist): return 2
+	return 0
+
+fn ab_fixed(edit lit: Slice[u32], edit dist: Slice[u32]) -> bool:
+	var lengths: FixedArray[u8,288]=fixed_new()
+	for i in 0..<288:
+		lengths[i]=8
+		if i>=144 and i<256: lengths[i]=9
+		if i>=256 and i<280: lengths[i]=7
+	if not ab_codes(lengths: lengths.as_slice(), edit table: lit): return false
+	for i in 0..<30:
+		lengths[i]=5
+	return ab_codes(lengths: lengths.as_slice().take(30), edit table: dist)
+
+fn ab_stored(src: Slice[u8], edit bits: AbBits, expect: u64, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	bits.held=0
+	bits.count=0
+	let n=ab_take(src:, edit bits:, n: 16)
+	let inverse=ab_take(src:, edit bits:, n: 16)
+	if bits.error!=0: return 1
+	if n+inverse!=65535: return 8
+	if as_u64(n)>expect-bits.written: return 9
+	if n>src.len-bits.at: return 1
+	if as_u64(dst.len)>=expect:
+		for i in 0..<n:
+			dst[as_u32(bits.written)+i]=src[bits.at+i]
+	bits.at+=n
+	bits.written+=as_u64(n)
+	return 0
+
+// Length and distance codes form groups of four and two respectively.
+// Code 285 is the special length 258 with no extra bits.
+fn ab_length(src: Slice[u8], edit bits: AbBits, code: u32) -> u32:
+	facets fuel
+	if code<8: return code+3
+	if code==28: return 258
+	let extra=code/4-1
+	let base=((4+code%4)<<extra)+3
+	return base+ab_take(src:, edit bits:, n: extra)
+
+fn ab_distance(src: Slice[u8], edit bits: AbBits, code: u32) -> u32:
+	facets fuel
+	if code<4: return code+1
+	let extra=code/2-1
+	let base=((2+code%2)<<extra)+1
+	return base+ab_take(src:, edit bits:, n: extra)
+
+fn ab_block(src: Slice[u8], edit bits: AbBits, expect: u64, edit dst: Slice[u8], lit, dist: Slice[u32]) -> u32:
+	facets fuel
+	let write=as_u64(dst.len)>=expect
+	while true:
+		let sym=ab_symbol(src:, edit bits:, table: lit)
+		if bits.error!=0: return bits.error
+		if sym==256: return 0
+		if sym<256:
+			if bits.written==expect: return 9
+			if write: dst[as_u32(bits.written)]=as_u8(sym)
+			bits.written+=1
+		else:
+			if sym>285: return 14
+			let n=ab_length(src:, edit bits:, code: sym-257)
+			if bits.error!=0: return 1
+			let d=ab_symbol(src:, edit bits:, table: dist)
+			if bits.error!=0: return bits.error
+			if d>=30: return 15
+			let back=ab_distance(src:, edit bits:, code: d)
+			if bits.error!=0: return 1
+			if as_u64(back)>bits.written: return 16
+			if as_u64(n)>expect-bits.written: return 9
+			if write:
+				for i in 0..<n:
+					let p=as_u32(bits.written)+i
+					dst[p]=dst[p-back]
+			bits.written+=as_u64(n)
+	return 1
+
+fn ab_be(src: Slice[u8], at: u32) -> u32:
+	return (as_u32(src[at])<<24)|(as_u32(src[at+1])<<16)|(as_u32(src[at+2])<<8)|as_u32(src[at+3])
+
+// Empty output loan validates runs and distances without allocating from
+// a hostile header. Only an exact length with a trailer requests storage.
+@export_abi
+pub fn ab_zlib(src: Slice[u8], expect: u64, unchecked: bool, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if src.len<2: return 4
+	let cmf=as_u32(src[0])
+	let flg=as_u32(src[1])
+	if (cmf&15)!=8 or cmf>127 or (cmf*256+flg)%31!=0: return 4
+	if (flg&32)!=0: return 5
+	var bits=AbBits(at: 2, held: 0, count: 0, error: 0, written: 0)
+	var lit: FixedArray[u32,304]=fixed_new()
+	var dist: FixedArray[u32,46]=fixed_new()
+	while true:
+		let last=ab_take(src:, edit bits:, n: 1)
+		let kind=ab_take(src:, edit bits:, n: 2)
+		if bits.error!=0: return 1
+		if kind==3: return 6
+		if kind==0:
+			let err=ab_stored(src:, edit bits:, expect:, edit dst:)
+			if err!=0: return err
+		else:
+			if kind==1:
+				if not ab_fixed(edit lit: lit.as_mut_slice(), edit dist: dist.as_mut_slice()): return 2
+			else:
+				let status=ab_dynamic(src:, edit bits:, edit lit: lit.as_mut_slice(), edit dist: dist.as_mut_slice())
+				if status!=0: return status
+			let err=ab_block(src:, edit bits:, expect:, edit dst:, lit: lit.as_slice(), dist: dist.as_slice())
+			if err!=0: return err
+		if last==1: break
+	if bits.written!=expect or src.len-bits.at<4: return 1
+	if as_u64(dst.len)<expect: return 17
+	if not unchecked and ab_be(src:, at: bits.at)!=ab_adler32(dst.take(as_u32(expect))): return 7
+	return 0
+
+fn ab_zlib_text(code: u32, edit msg: Slice[u8], pos: u32) -> u32:
+	if code==1: return ab_text(edit dst: msg, pos:, s: b"its compressed data ends before its pixels do")
+	if code==2: return ab_text(edit dst: msg, pos:, s: b"a Huffman table has more codes than its lengths allow")
+	if code==3: return ab_text(edit dst: msg, pos:, s: b"a code its Huffman table does not hold")
+	if code==4: return ab_text(edit dst: msg, pos:, s: b"its compressed data is not a zlib stream")
+	if code==5: return ab_text(edit dst: msg, pos:, s: b"its compressed data names a preset dictionary")
+	if code==6: return ab_text(edit dst: msg, pos:, s: b"a deflate block of the reserved type")
+	if code==7: return ab_text(edit dst: msg, pos:, s: b"its compressed data's checksum is not its data's")
+	if code==8: return ab_text(edit dst: msg, pos:, s: b"a stored block's length is not its complement's")
+	if code==9: return ab_text(edit dst: msg, pos:, s: b"its compressed data holds more than its pixels")
+	if code==10: return ab_text(edit dst: msg, pos:, s: b"a dynamic block with too many codes")
+	if code==11: return ab_text(edit dst: msg, pos:, s: b"a length repeated before any length")
+	if code==12: return ab_text(edit dst: msg, pos:, s: b"a dynamic block's lengths run past its codes")
+	if code==13: return ab_text(edit dst: msg, pos:, s: b"a dynamic block with no end code")
+	if code==14: return ab_text(edit dst: msg, pos:, s: b"a length code past the table")
+	if code==15: return ab_text(edit dst: msg, pos:, s: b"a distance code past the table")
+	if code==16: return ab_text(edit dst: msg, pos:, s: b"a distance back past the start of its data")
+	return pos

@@ -1,0 +1,93 @@
+{
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Darwin arm64",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "lean": {
+    "approved": 63,
+    "total": 70,
+    "residual": 7,
+    "sha256": "474e471681a7207c43c46018261b8146ed86fe2d24c36610876dc57fb9bcedfb"
+  },
+  "native": {
+    "cases": [
+      "hazards::distinct_stages",
+      "hazards::tests::a_barrier_names_the_write_access_once",
+      "hazards::tests::a_stage_and_access_pair_is_covered_only_by_a_barrier_that_reached_it",
+      "hazards::tests::a_write_waits_for_the_last_write_and_both_readers",
+      "hazards::tests::compute_stage_hazards_cover_transfer_compute_render_indirect_and_read_buffer",
+      "hazards::tests::visibility_restarts_at_each_layout_transition",
+      "legacy_masks",
+      "ticks::counter_edges",
+      "ticks::tests::vulkan_timestamp_conversion_handles_valid_bits_wrap_and_period",
+      "transfer::reserve_ranges"
+    ],
+    "bypasses_refused": [
+      "gv_access_enter",
+      "gv_access_lower",
+      "gv_access_ticks",
+      "gv_access_reserve"
+    ],
+    "sha256": "23bc338d60072db6530b975a3479ff6860a388fdff566ee8ecdeaf712dd2ee7a"
+  },
+  "replay": {
+    "vectors": 494,
+    "tests": 44,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ]
+  },
+  "mutations": {
+    "total": 40,
+    "refused": 40,
+    "equivalent": []
+  },
+  "commands": [
+    {
+      "command": "rustc --version",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/unit.lsrk --release --lean --emit-abi $S/abi --static-lib $S/libunit.a",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 --crate-type=rlib --crate-name bridge $S/bridge.rs -L native=$S -lstatic=unit -o $S/libbridge.rlib",
+      "exit": 0
+    },
+    {
+      "command": "cargo rustc --offline --locked --release --manifest-path $S/gpu/Cargo.toml -p exact-gpu-vulkan --test gv_access --message-format=json -- --extern bridge=$S/libbridge.rlib",
+      "exit": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/1cdf3e5fb5d5a6e4/out/gv_access-1cdf3e5fb5d5a6e4 --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/1cdf3e5fb5d5a6e4/out/gv_access-1cdf3e5fb5d5a6e4 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/1cdf3e5fb5d5a6e4/out/gv_access-1cdf3e5fb5d5a6e4 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/1cdf3e5fb5d5a6e4/out/gv_access-1cdf3e5fb5d5a6e4 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/1cdf3e5fb5d5a6e4/out/gv_access-1cdf3e5fb5d5a6e4 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "$LASER test $S/replay.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "kmutate access.lsrk --root . --jobs 2 --timeout 60 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat access.lsrk \"$S/tests\" > mutated.lsrk && \"$LASER\" test mutated.lsrk --json --out $S/mutations.tsv",
+      "exit": 0
+    }
+  ]
+}

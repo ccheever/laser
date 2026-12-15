@@ -13,7 +13,11 @@ pub fn call(
             -1 => dst.resize(dst.len().checked_mul(2).unwrap(), 0),
             -2 => panic!("invalid schema input"),
             _ => {
-                dst.truncate(if n < 0 { (-3 - n) as usize } else { n as usize });
+                dst.truncate(if n < 0 {
+                    usize::try_from(-3 - n).unwrap()
+                } else {
+                    usize::try_from(n).unwrap()
+                });
                 let text = String::from_utf8(dst).unwrap();
                 return if n < 0 { Err(text) } else { Ok(text) };
             }

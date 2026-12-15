@@ -46,14 +46,23 @@ body("state","state_of","""
     (i!=u32::MAX).then(||(&attr[1..i as usize], &attr[i as usize+1..]))""")
 body("ast/spelling","one_spelling_edit","tree_ffi::cs_one_spelling_edit(a,b).unwrap()")
 body("ast/spelling","suggestion","""
-    let words: Vec<_>=candidates.into_iter().collect();
-    let mut text=Vec::new();
-    let ends=words.iter().map(|s|{
-        text.extend_from_slice(s.as_bytes());
-        u32::try_from(text.len()).unwrap()
-    }).collect::<Vec<_>>();
-    let i=tree_ffi::cs_suggestion(name.as_bytes(),&text,&ends).unwrap();
-    words.get(i as usize).copied()""")
+    let mut second=false;
+    loop {
+        let mut found: Option<&str>=None;
+        let mut iter=candidates.clone().into_iter();
+        loop {
+            let word=iter.next();
+            match tree_ffi::cs_suggestion_step(name.as_bytes(),word.unwrap_or_default().as_bytes(),
+                found.unwrap_or_default().as_bytes(),second,found.is_some(),word.is_none()).unwrap() {
+                0=>{},
+                1=>found=word,
+                2=>return None,
+                3=>{second=true;break;},
+                4=>return found,
+                _=>unreachable!(),
+            }
+        }
+    }""")
 lib=src/"lib.rs"
 lib.write_text(lib.read_text()+"\nmod tree_view { use crate::*;\n"+(adapter/"packed.rs").read_text()+"\n}\n")
 ctl="ast/controls"

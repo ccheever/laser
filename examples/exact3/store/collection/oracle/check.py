@@ -2,10 +2,9 @@ import hashlib,json,os,platform,re,shutil,subprocess,sys
 from pathlib import Path
 
 s=Path(os.environ['S'])
-lane=s.parent
 laser=os.environ['LASER']
 stock=s/'stock'
-rust_tree=Path(os.environ.get('RUST_TREE',lane/'rust')).resolve()
+rust_tree=Path(os.environ['RUST_TREE']).resolve() if os.environ.get('RUST_TREE') else None
 def revision(name,tree):
     if os.environ.get('KPORT'):
         return subprocess.check_output(['cat',Path(os.environ['KPORT'])/name],text=True).strip()
@@ -16,8 +15,10 @@ def compiler():
     if os.environ.get('KPORT'): assert revision('compiler-pin',None)==value
     return value
 start=compiler()
-rustc=subprocess.check_output(['rustc','--version'],text=True).strip()
-assert rustc.startswith('rustc 1.100.1 '),rustc
+build_only=sys.argv[1:]==['build']
+if not build_only:
+    rustc=subprocess.check_output(['rustc','--version'],text=True).strip()
+    assert rustc.startswith('rustc 1.100.1 '),rustc
 commands=[]
 def run(*args,cwd=None,log=None,mutant=False):
     commands.append(' '.join(map(str,args)).replace(str(s),'$S').replace(laser,'$LASER'))
@@ -59,12 +60,12 @@ def join_wire():
     layout+=apart[apart.index('fn ca_push('):apart.index('fn ca_stored(')]
     layout+=apart[:apart.index('fn ca_prefix_matches(')]+apart[apart.index('fn ca_apart_keys('):apart.index('fn ca_apart_puts(')]
     layout+=apart[apart.index('fn ca_stored('):apart.index('fn ca_encode_apart(')]+apart[apart.index('fn ca_same('):apart.index('fn ca_apart_value(')]
-    return '\n'.join((api_dir/(name+'.lsrk')).read_text() for name in ['types','lib','wire','records','store','schema','descriptor'])+'\n'+clone+apart[apart.index('fn ca_encode_apart('):apart.index('fn ca_same(')]+apart[apart.index('fn ca_summary('):apart.index('fn ca_push(')]+apart[apart.index('fn ca_apart_value('):]+layout
-ex=workspace(stock)
-number=Path('vendor/base/005/number.lsrk').read_text()
+    return Path('vendor/api/store.lsrk').read_text()+'\n'+'\n'.join((api_dir/(name+'.lsrk')).read_text() for name in ['types','lib','wire','records','store','schema','descriptor'])+'\n'+clone+apart[apart.index('fn ca_encode_apart('):apart.index('fn ca_same(')]+apart[apart.index('fn ca_summary('):apart.index('fn ca_push(')]+apart[apart.index('fn ca_apart_value('):]+layout
+ex=workspace(stock) if not build_only else None
+number=Path('vendor/base/006/number.lsrk').read_text()
 integer=number[number.index('@export_abi\npub fn base_integer'):number.index('@export_abi\npub fn base_digits')]
-src=join_wire()+'\n'+integer+'\n'.join(Path(f+'.lsrk').read_text() for f in 'vendor/base/005/digest vendor/collection-api/digest storage layout checkpoint vendor/base/005/text vendor/base/005/radix coverage window_run origin_records served_page space job engine reclaim window window_read window_origin origin pages window_change tickets probe_rows probe_store probe_drive probe_output primary positions point_apply'.split())
-# Snapshot 005 digest uses two spaces. Joined K permits a single style.
+src=join_wire()+'\n'+integer+'\n'.join(Path(f+'.lsrk').read_text() for f in 'vendor/base/006/digest vendor/collection-api/digest storage layout checkpoint vendor/base/006/text vendor/base/006/radix coverage window_run origin_records served_page space job engine reclaim window window_read window_origin origin pages window_change tickets probe_rows probe_store probe_drive probe_output primary positions point_apply'.split())
+# Snapshot 006 digest uses two spaces. Joined K permits a single style.
 src=re.sub(r'^(?:  )+',lambda m:'\t'*(len(m[0])//2),src,flags=re.M)
 module=s/'col.lsrk'
 def check_names(code):
@@ -105,6 +106,13 @@ j=json.loads(run(laser,'verify',wsrc,'--lean','--json'))
 assert j['ok'] and j['lean_certify_ok'] and j['verification_mode']=='lean4'
 a=j['lean_approved_sites']
 lean['writes_native']=dict(approved=a,residual=j['lean_total_sites']-a,functions=j['total_fns'])
+import buffers
+buffers.verify(laser,run,s,lean)
+if build_only:
+    run(laser,'build',module,'--target=wasm32','--release','--lean','-o',s/'col.wasm')
+    assert compiler()==start
+    print(json.dumps(lean,indent=2))
+    sys.exit()
 r1=commands[:]
 commands.clear()
 shutil.copyfile('oracle/harvest.rs',ex/'harvest.rs')
@@ -123,7 +131,12 @@ age=drive[drive.index('for (width, count, mode) in'):drive.index('              
 with (host/'Cargo.toml').open('a') as manifest:
     manifest.write('\n[[example]]\nname="worker"\npath="examples/worker.rs"\n')
 vectors+=run('cargo','run','--offline','--locked','--quiet','-p','exact-store-file-host','--features','profile-reads','--example','worker',cwd=stock,log='worker.log')
-Path('oracle/vectors.txt').write_text(vectors)
+(s/'vectors.txt').write_text(vectors)
+if Path('oracle/vectors.txt').read_bytes()!=vectors.encode():
+    from itertools import zip_longest
+    for i,(want,got) in enumerate(zip_longest(Path('oracle/vectors.txt').read_text().splitlines(True),vectors.splitlines(True)),1):
+        if want!=got: sys.exit(f'Rust vector {i} changed: {str(want)[:128]} vs {str(got)[:128]}')
+    sys.exit('Rust vector bytes changed')
 from collections import defaultdict
 cases=defaultdict(list)
 for line in vectors.splitlines():
@@ -150,6 +163,7 @@ for i,(a,b) in enumerate([('','')]+span_seeds):
     assert not a or spans.count(a)==1,a
     inp.write_text(spans.replace(a,b)+span_test)
     run(laser,'test',inp,'--target=native64',log=f'span{i}.log',mutant=i!=0)
+predicates=test
 for name,rows in cases.items():
     if name in ('span','write'): continue
     data=b''.join(len(v).to_bytes(4,'big')+v for v in rows)
@@ -168,6 +182,8 @@ pub fn test_col_{name}() -> bool:
 replay=s/'replay.lsrk'
 check_names(src+test)
 replay.write_text(src+test)
+import generated
+comparisons=generated.compare(s,stock,laser,run,src,predicates)
 run(laser,'test',replay,'--target=native64',log='test.log')
 parity=(s/'test.log').read_text()
 print(parity[-400:])
@@ -360,7 +376,7 @@ seeds.extend([
     ('if h[9]!=0: return 5', 'if h[9]==0: return 5'),
     ('counts[effect-1]+=1', 'counts[effect-1]+=2'),
     ('if key==0: return 4', 'if key==0: return 3'),
-    ('if size>CA_MAX_BATCH: return 3', 'if size<CA_MAX_BATCH: return 3'),
+    ('if size>SAPI_MAX_BATCH_BYTES: return 3', 'if size<SAPI_MAX_BATCH_BYTES: return 3'),
     ('h[c+1]!=0 or ca_owner(h:,d:,id:)!=0', 'h[c+1]!=0 and ca_owner(h:,d:,id:)!=0'),
     ('if kind==1 or kind==2: return kind', 'if kind==1 and kind==2: return kind'),
     ('total+=sizes[i]', 'total+=sizes[0]')])
@@ -740,15 +756,22 @@ for i in range(0,len(seeds),8):
     log=f'mutants{i}.log'
     run(laser,'test',mutant,'--target=native64',log=log,mutant=True)
     assert set(re.findall(r'FAIL (test_col_\w+):',(s/log).read_text()))=={k for k,_ in group},log
+portable_buffers=buffers.check(laser,run,s,cases,literal)
 r2=commands[:]
 commands.clear()
 from adapter.build import setup
 root=s/'adapter'
 workspace(root)
 setup(root)
-run('cargo','test','--offline','--locked','--no-fail-fast','-p','exact-collection','-p','exact-collection-host',cwd=root,log='integrated.log')
-counts=re.findall(r'test result: ok. (\d+) passed; 0 failed; (\d+) ignored;', (s/'integrated.log').read_text())
-assert len(counts)==13,counts
+import skip
+exports=skip.instrument(root)
+def suite(package,log,*args):
+    run('cargo','test','--offline','--locked','--no-fail-fast','-p',package,*args,cwd=root,log=log)
+    counts=re.findall(r'test result: ok. (\d+) passed; 0 failed; (\d+) ignored;', (s/log).read_text())
+    assert counts and any(int(ok) for ok,_ in counts),log
+    return dict(passed=sum(int(ok) for ok,_ in counts),ignored=sum(int(skip) for _,skip in counts))
+collection=suite('exact-collection','integrated.log')
+dependent=suite('exact-collection-host','dependent.log')
 # Every named case in these integration modules runs through the
 # replacement origin entry points. Count tests from the pinned files.
 published={}
@@ -761,23 +784,20 @@ for stem in 'records order generated held set work mod faults'.split():
     prefix='origin::'+('' if stem=='mod' else stem+'::')
     assert all('test '+prefix+n+' ... ok' in output for n in names),path
     published[path]=len(names)
-def totals(indices):
-    return dict(passed=sum(int(counts[i][0]) for i in indices),ignored=sum(int(counts[i][1]) for i in indices))
-run('cargo','test','--offline','--locked','-p','exact-store-file-host','--features','profile-reads','--test','collection_probe','--test','collection','--no-fail-fast',cwd=root,log='file-host.log')
-file_counts=re.findall(r'test result: ok. (\d+) passed; 0 failed; (\d+) ignored;', (s/'file-host.log').read_text())
-assert len(file_counts)==2,file_counts
-def results(pair): return dict(passed=int(pair[0]),ignored=int(pair[1]))
-run('cargo','test','--offline','--locked','-p','exact-store-file-host','--features','profile-reads','--test','native_collection','mark_maintenance::',cwd=root,log='native-marks.log')
-marks=re.findall(r'test result: ok. (\d+) passed; 0 failed; (\d+) ignored;', (s/'native-marks.log').read_text())
-assert len(marks)==1,marks
+def file_suite(test,*args):
+    return suite('exact-store-file-host',test+'.log','--features','profile-reads','--test',test,*args)
+files=file_suite('collection')
+probe=file_suite('collection_probe')
+marks=file_suite('native_collection','mark_maintenance::')
 help_text=run('cargo','run','--offline','--locked','--quiet','-p','exact-store-file-host','--features','profile-reads','--example','collection-probe','--','--help',cwd=root,log='cli.log')
 assert help_text.startswith('usage: collection-probe ')
+skips=skip.verify(root,exports)
 from cases import declarations
-cases_run=declarations(rust_tree,[s/'integrated.log',s/'file-host.log',s/'native-marks.log'])
+cases_run=declarations(rust_tree,[s/'integrated.log',s/'collection.log',s/'collection_probe.log',s/'native_collection.log'])
 assert compiler()==start
 evidence=dict(compiler_pin=start,rust_pin=revision('exact3-pin',rust_tree),rustc=rustc,
     host=platform.platform(),rungs={1:dict(commands=r1,lean=lean),
-    2:dict(commands=r2,by_case={k:len(v) for k,v in cases.items()},three_arm_tests=int(re.search(r'(\d+)/\d+ passed',parity)[1]),
-        writes_tests=1,spans_tests=1,wasm_tests=wasm,vectors=len(vectors.splitlines()),sha256=hashlib.sha256(vectors.encode()).hexdigest(),mutations=len(seeds)+len(span_seeds)+len(wseeds)),
-    3:dict(commands=commands,origin_cases=published,collection=totals([*range(8),11]),collection_host=totals([8,9,10,12]),file_host=results(file_counts[0]),probe=results(file_counts[1]),native_marks=results(marks[0]),cli_help=True,declared_tests=cases_run,scope="K collection and probe over typed Rust adapters and host callbacks")})
-Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    2:dict(commands=r2,generated=comparisons,portable_buffers=portable_buffers,by_case={k:len(v) for k,v in cases.items()},three_arm_tests=int(re.search(r'(\d+)/\d+ passed',parity)[1]),
+        writes_tests=int(re.search(r'(\d+)/\d+ passed',(s/'write0.log').read_text())[1]),spans_tests=int(re.search(r'(\d+)/\d+ passed',(s/'span0.log').read_text())[1]),wasm_tests=wasm,vectors=len(vectors.splitlines()),sha256=hashlib.sha256(vectors.encode()).hexdigest(),mutations=len(seeds)+len(span_seeds)+len(wseeds)),
+    3:dict(commands=commands,early_returns=skips,origin_cases=published,collection=collection,collection_host=dependent,file_host=files,probe=probe,native_marks=marks,cli_help=True,declared_tests=cases_run,supplement="oracle/extended.json from ./check.sh extended",scope="K collection and probe over typed Rust adapters and host callbacks")})
+(s/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

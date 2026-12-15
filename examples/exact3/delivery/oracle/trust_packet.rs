@@ -11,7 +11,7 @@ fn pins(s: &TrustState) -> Vec<u8> {
     v
 }
 fn label(v: &mut Vec<u8>, id: &str) {
-    v.extend((id.len() as u32).to_le_bytes());
+    v.extend((u32::try_from(id.len()).expect("delivery count exceeds the u32 ABI")).to_le_bytes());
     v.extend(id.as_bytes());
 }
 fn release_packet(
@@ -32,7 +32,7 @@ fn release_packet(
     }
     for role in [&m.targets, &m.timestamp] {
         body.push(role.threshold);
-        body.extend((role.keys.len() as u32).to_le_bytes());
+        body.extend((u32::try_from(role.keys.len()).expect("delivery count exceeds the u32 ABI")).to_le_bytes());
         for key in &role.keys {
             label(&mut body, &key.key_id);
             body.extend(key.public_key);

@@ -118,11 +118,7 @@ fn cp_session_drain(edit rows: Arena[u64], edit drained: Arena[u64], first: u32,
 					return 6
 			count+=1
 		pos+=width
-	let result=drained.len-mark
-	for i in 0..<result:
-		let word=drained.at(mark+i)
-		drained[i]=word
-	while drained.len>result: drained.pop()
+	let published=cp_session_publish_drain(edit drained:, mark:)
 	pos=first
 	var dst=first
 	while pos<size:
@@ -160,3 +156,12 @@ fn cp_session_read(rows: Arena[u64], first, end: u32, edit msg: Slice[u64]) -> u
 		pos+=width
 	msg[0]=index
 	return 0
+
+fn cp_session_publish_drain(edit drained: Arena[u64], mark: u32) -> u32:
+	facets no_gc, fuel
+	let result=drained.len-mark
+	for i in 0..<result:
+		let word=drained.at(mark+i)
+		drained[i]=word
+	while drained.len>result: drained.pop()
+	return result

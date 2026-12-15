@@ -1,0 +1,34 @@
+// A row holds the pinned Rust code, fault offset, reason and final cursor,
+// followed by the payload. Its three-byte prefix checks nonzero offsets.
+@export_abi
+pub fn p3_check_codec(data: Slice[u8], header: u32) -> u32:
+	facets fuel
+	var encoded: FixedArray[u8, 520]=fixed_new()
+	if header!=0:
+		let total=p3_mesh_shape_bytes(edit dst: encoded.as_mut_slice())
+		if total!=data.len: return 1
+		for k in 0..<total:
+			if encoded[k]!=data[k]: return 2
+		var small: FixedArray[u8, 56]=fixed_new()
+		if p3_mesh_shape_bytes(edit dst: small.as_mut_slice())!=GD_NONE: return 3
+		return 0
+	let raw=data.tail(16)
+	var packed: FixedArray[u32, 128]=fixed_new()
+	var store: FixedArray[u32, 640]=fixed_new()
+	var tmp: FixedArray[u32, 96]=fixed_new()
+	let r=p3_mesh_decode(src: raw, at: 3, edit packed: packed.as_mut_slice(), edit s: store.as_mut_slice(), edit tmp: tmp.as_mut_slice())
+	if r.code!=data.read_u32_le(0): return 4
+	if r.at!=data.read_u32_le(4): return 5
+	if r.why!=data.read_u32_le(8): return 6
+	if r.pos!=data.read_u32_le(12): return 7
+	if r.code!=0: return 0
+	encoded[2]=23
+	encoded[r.pos]=42
+	let end=p3_mesh_encode(s: store.as_slice(), edit dst: encoded.as_mut_slice(), at: 3)
+	if end!=r.pos: return 8
+	if encoded[2]!=23 or encoded[end]!=42: return 9
+	for j in 3..<end:
+		if encoded[j]!=raw[j]: return 10
+	if p3_mesh_encode(s: store.as_slice(), edit dst: encoded.as_mut_slice(), at: 523-end)!=520: return 12
+	if p3_mesh_encode(s: store.as_slice(), edit dst: encoded.as_mut_slice(), at: 524-end)!=GD_NONE: return 11
+	return 0

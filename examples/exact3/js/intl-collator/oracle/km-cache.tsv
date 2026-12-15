@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+cache.lsrk	10	1	state.len<2	true	refused	2	if state.len<2: return 0
+cache.lsrk	10	1	state.len<2	false	refused	3	if state.len<2: return 0
+cache.lsrk	10	1	<	<=	refused	3	if state.len<2: return 0
+cache.lsrk	15	1	state.len<3	true	refused	4	if state.len<3: return 0
+cache.lsrk	20	1	keys[pos+i]!=key[i]	false	refused	3	if keys[pos+i]!=key[i]: return false
+cache.lsrk	20	1	!=	==	refused	2	if keys[pos+i]!=key[i]: return false
+cache.lsrk	21	1	true	false	refused	3	return true
+cache.lsrk	26	1	<	<=	refused	0	for i in 0..<remain:
+cache.lsrk	29	1	<	<=	refused	1	for i in 0..<count:
+cache.lsrk	31	1	<	<=	refused	1	for j in 0..<63:
+cache.lsrk	36	1	true	false	SURVIVED	1	return true
+cache.lsrk	41	1	room<k.size	true	refused	4	if room<k.size: return 0
+cache.lsrk	42	1	state[2]==JC_CAP	true	refused	2	if state[2]==JC_CAP:
+cache.lsrk	53	1	k.numeric	false	refused	2	if k.numeric: state[at+3]=1
+cache.lsrk	59	1	state[0]==0	true	refused	3	if state[0]==0: state[1]+=1
+cache.lsrk	59	1	state[0]==0	false	refused	2	if state[0]==0: state[1]+=1
+cache.lsrk	67	1	<	<=	refused	3	if state.len<836 or table.len<2: return 7
+cache.lsrk	67	1	or	and	refused	2	if state.len<836 or table.len<2: return 7
+cache.lsrk	69	1	k.error!=0	false	refused	2	if k.error!=0: return k.error
+cache.lsrk	74	1	jc_hit(keys:, key:, pos: state[at], len: k.size)	true	refused	3	if jc_hit(keys:, key:, pos: state[at], len: k.size): return 16+at
+cache.lsrk	77	1	!=	==	refused	3	if status!=0: return status
+cache.lsrk	77	1	status!=0	true	refused	2	if status!=0: return status
+cache.lsrk	80	1	slot==0	false	refused	1	if slot==0: return 7
+cache.lsrk	81	1	!=	==	refused	2	var first=(data.flags&512)!=0
+cache.lsrk	82	1	==	!=	refused	2	var upper=(data.flags&1536)==1536
+cache.lsrk	85	1	<=	<	refused	2	if i+9<=size and key.eq_at(i,b"-kf-upper"):
+cache.lsrk	85	1	i+9<=size and key.eq_at(i,b"-kf-upper")	false	refused	3	if i+9<=size and key.eq_at(i,b"-kf-upper"):
+cache.lsrk	85	1	and	or	refused	3	if i+9<=size and key.eq_at(i,b"-kf-upper"):
+cache.lsrk	86	1	true	false	refused	2	upper=true
+cache.lsrk	88	1	and	or	refused	2	if i+9<=size and (key.eq_at(i,b"-kf-lower") or key.eq_at(i,b"-kf-false")):
+cache.lsrk	92	1	upper	false	refused	1	if upper: state[slot+3]+=2
+cache.lsrk	98	1	<	<=	refused	2	if slot<20 or slot>=852: return 4
+cache.lsrk	98	1	or	and	refused	3	if slot<20 or slot>=852: return 4
+cache.lsrk	100	1	or	and	refused	2	if state.len<836 or (at-4)%JC_WIDTH!=0 or (at-4)/JC_WIDTH>=state[2]: return 4
+cache.lsrk	100	1	state.len<836 or (at-4)%JC_WIDTH!=0 or (at-4)/JC_WIDTH>=state[2]	false	refused	3	if state.len<836 or (at-4)%JC_WIDTH!=0 or (at-4)/JC_WIDTH>=state[2]: return 4
+cache.lsrk	100	1	>=	>	refused	2	if state.len<836 or (at-4)%JC_WIDTH!=0 or (at-4)/JC_WIDTH>=state[2]: return 4
+cache.lsrk	108	1	ca>chars.len	false	refused	2	if ca>chars.len: return 4
+cache.lsrk	108	1	ca>chars.len	true	refused	2	if ca>chars.len: return 4
+cache.lsrk	111	1	cb>chars.len	false	refused	2	if cb>chars.len: return 4
+cache.lsrk	111	1	>	>=	refused	2	if cb>chars.len: return 4

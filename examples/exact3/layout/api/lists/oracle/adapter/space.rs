@@ -51,7 +51,7 @@ pub(crate) fn fast_hash(v: &ConstraintSpace) -> u64 {
 #[derive(Default)]
 pub(crate) struct Interner<T> {
     words: Vec<u64>,
-    views: Vec<core::cell::OnceCell<T>>,
+    views: alloc::collections::BTreeMap<u32, core::cell::OnceCell<T>>,
 }
 trait Value: Sized {
     const DOMAIN: u32;
@@ -135,9 +135,7 @@ impl<T: Value> Interner<T> {
             assert!(cap <= u32::MAX as usize, "interner exhausted");
             self.words.resize(cap, 0);
         };
-        if id as usize == self.views.len() {
-            self.views.push(Default::default())
-        }
+        self.views.entry(id).or_default();
         Some(id)
     }
     pub fn intern(&mut self, v: T) -> u32 {
@@ -149,7 +147,7 @@ impl<T: Value> Interner<T> {
             return None;
         }
         Some(
-            self.views[id as usize]
+            self.views[&id]
                 .get_or_init(|| T::read(&self.words[p..p + self.words[p - 1] as usize])),
         )
     }
@@ -169,7 +167,7 @@ impl<T: Value> Interner<T> {
         match la_lists_release(&mut self.words, T::DOMAIN, id, edges).unwrap() {
             1 => false,
             2 => {
-                self.views[id as usize].take();
+                self.views.remove(&id);
                 true
             }
             _ if T::DOMAIN == 0 => panic!("unknown space"),

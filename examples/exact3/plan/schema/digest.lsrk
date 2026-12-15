@@ -8,7 +8,7 @@ fn plan_schema_core_array(s: Slice[u8], ends: Slice[u32], arr: u32, ops: bool, e
 		let ext=plan_schema_get(s:, ends:, obj: p, key: b"format_extension")
 		if ext==s.len or (ops and s[ext]==110) or (not ops and s[ext]!=116):
 			if comma and not plan_schema_put(edit dst:, edit w:, text: b","): return false
-			if not plan_schema_copy(edit dst:, edit w:, s:, a: p, b: ends[p]): return false
+			if not plan_schema_clean_copy(s:, ends:, a: p, b: ends[p], edit dst:, edit w:): return false
 			comma=true
 		p=ends[p]+1
 	return plan_schema_put(edit dst:, edit w:, text: b"]")
@@ -53,9 +53,12 @@ fn plan_schema_core_abi_message(s: Slice[u8], ends: Slice[u32], edit dst: Slice[
 		let keys=b"opcodestables"
 		let key=keys.tail(j*7).take(7-j)
 		while p<stop and plan_schema_before_key(s:, ends:, p:, key:):
+			if s[p+1]==95:
+				p=ends[ends[p]+1]+1
+				continue
 			if comma and not plan_schema_put(edit dst:, edit w:, text: b","): return 0
 			let end=ends[ends[p]+1]
-			if not plan_schema_copy(edit dst:, edit w:, s:, a: p, b: end): return 0
+			if not plan_schema_clean_copy(s:, ends:, a: p, b: end, edit dst:, edit w:): return 0
 			comma=true
 			p=end+1
 		if comma and not plan_schema_put(edit dst:, edit w:, text: b","): return 0
@@ -68,12 +71,12 @@ fn plan_schema_core_abi_message(s: Slice[u8], ends: Slice[u32], edit dst: Slice[
 			let arr=ends[p]+1
 			if s[arr]==91:
 				if not plan_schema_core_array(s:, ends:, arr:, ops: j==0, edit dst:, edit w:): return 0
-			else if not plan_schema_copy(edit dst:, edit w:, s:, a: arr, b: ends[arr]): return 0
+			else if not plan_schema_clean_copy(s:, ends:, a: arr, b: ends[arr], edit dst:, edit w:): return 0
 			p=ends[arr]+1
 		else if not plan_schema_put(edit dst:, edit w:, text: b"null"): return 0
 	if p<stop:
 		if not plan_schema_put(edit dst:, edit w:, text: b","): return 0
-		if not plan_schema_copy(edit dst:, edit w:, s:, a: p, b: stop): return 0
+		if not plan_schema_clean_copy(s:, ends:, a: p, b: stop, edit dst:, edit w:): return 0
 	if not plan_schema_put(edit dst:, edit w:, text: b"}"): return 0
 	return w.pos
 
@@ -197,12 +200,31 @@ pub fn plan_schema_digest(input: Slice[u8], mode, id: u32, edit ends: Slice[u32]
 	if result.len==0: return 1
 	var size: i64=0
 	if mode==2:
-		size=base_json(s: input, edit tape: ends, edit dst: canonical)
-		if size>0 and not plan_schema_index(s: canonical.take(as_u32(size)), edit ends:): return 1
+		size=plan_schema_declarations(input:, edit ends:, edit dst: canonical)
 	else:
 		size=plan_schema_read(input:, edit ends:, edit dst: canonical)
 	if size<0: return as_u32(0-size)
-	let s=canonical.take(as_u32(size))
+	return plan_schema_finish(s: canonical.take(as_u32(size)), mode:, id:, ends:, edit tmp:, edit result:)
+
+// Only for serde_json::to_vec(Value) in the host adapter. The input
+// is already sorted and compact. Check its shape with caller storage,
+// preserving the original float spelling and the full Value depth.
+@export_abi
+pub fn plan_schema_value_digest(edit canonical: Slice[u8], mode: u32, edit ends: Slice[u32], edit tmp: Slice[u8], edit result: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if result.len==0 or ends.len<canonical.len: return 1
+	let read=base_ignore(s: canonical, start: 0, edit stack: tmp)
+	if read==-1: return 1
+	if read!=as_i64(canonical.len): return 2
+	if not plan_schema_index(s: canonical, edit ends:): return 2
+	var n=canonical.len
+	if mode!=2:
+		n=plan_schema_strip(edit s: canonical, ends:)
+		if not plan_schema_index(s: canonical.take(n), edit ends:): return 2
+	return plan_schema_finish(s: canonical.take(n), mode:, id: 0, ends:, edit tmp:, edit result:)
+
+fn plan_schema_finish(s: Slice[u8], mode, id: u32, ends: Slice[u32], edit tmp: Slice[u8], edit result: Slice[u64]) -> u32:
+	facets no_gc, fuel
 	var hash=PlanSchemaDigest(ok: false, bits: 0)
 	if mode==0:
 		hash=plan_digest(s:, edit dst: tmp)

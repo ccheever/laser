@@ -1,9 +1,14 @@
 #![allow(dead_code, unused_macros)]
 include!("fixtures.rs");
 
-// The hierarchy suite does not call poses_marked. Check the iterator
-// before and after the step, including an entry whose pose was removed.
+fn word(e: Option<Entity>) -> u64 {
+    e.map_or(u64::MAX, |v| v.index as u64 | (v.generation as u64) << 32)
+}
+include!("validation.rs");
+
 fn main() {
+    validation();
+    // Check poses_marked before and after the step, including a removal.
     let mut sim = forest(10).unwrap();
     let ids = entities(&sim);
     let since = sim.world().revision();
@@ -35,4 +40,12 @@ fn main() {
         );
     }
     println!("{:?}", sim.hier_work());
+
+    // The parentless fault is otherwise only used by browser trials.
+    let mut alone = empty(Some(Seed::Hier(HierFault::CopyParentless))).unwrap();
+    alone.reset_counters();
+    alone.edit(|w| w.spawn((Transform(Pose::IDENTITY), Node(5))));
+    let bytes = alone.counters().derived_bytes_written();
+    assert!(bytes > 0);
+    println!("derived {bytes}");
 }

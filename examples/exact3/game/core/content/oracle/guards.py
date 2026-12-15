@@ -10,7 +10,7 @@ for name in ['row_bounds','capacity']:
     prefix='pub fn test_gc_content_private_'+name
     cases+=prefix+limits.split(prefix,1)[1].split("pub fn test_gc_content_private_",1)[0]
 guards=['n>src.len or n>dst.len','read.first>bytes.len or read.count>bytes.len-read.first',
-        'used>storage.len or count>rows.len/6','count>=rows.len/6']
+        'used>storage.len or count>rows.len/6','count>=rows.len/6','rows[j+4]>0xffffffff']
 count=cases.count("pub fn test_")
 for i,guard in enumerate([None,*guards]):
     path=Path(f"bounds{i}.lsrk")
