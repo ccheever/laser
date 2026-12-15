@@ -11,7 +11,7 @@ def harvest(run,work,src,flags,update):
         raw[raw.index('        for p in 0..model.geometry.counts()[2] {'):raw.index('        self.staged.resize(')]+
         'Ok(())}\n'+raw[raw.index('    fn material('):raw.index('    fn register(')]+'}\n')
     shutil.copy(base/'rig.rs',work)
-    tests=src.parent/'tests' 
+    tests=src.parent/'tests'
     for f in ['crowd.hex','arm.hex']: shutil.copy(tests/f,work)
     scene=(tests/'animation_scene/mod.rs').read_text()
     ref=(tests/'animation_scene/reference.rs').read_text()

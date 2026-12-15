@@ -26,8 +26,13 @@ The adapter transports the renderer's socket matrices, pose caches,
 buffers and typed callbacks. K generates primitive, architectural and
 organic meshes from validated dimensions, profiles or sample callbacks.
 K also selects culling bounds and pane pipelines and packs model override rows.
-Six open groups cover 69 files. The renderer, GPU, scene, animation, streaming and
-asset owners still execute their original bodies in the integration.
+The model port includes catalogue checks, pool assignment, arrival,
+rigid part and stand-in updates, bounds, sockets and browser framing.
+The animation port checks bake layouts, pairs clocks, samples clips,
+composes poses, prepares weights and packs dirty ranges. The animation
+adapter still holds the owner and view tables and calls the typed
+renderer. Five open groups cover 53 files. Their Rust bodies and the
+external renderer, device and scene owners still run in integration.
 
 The directional shadow port fits up to three cascades, emits depth and
 sampling commands, builds WGSL and checks the filter guard. Rust forwards

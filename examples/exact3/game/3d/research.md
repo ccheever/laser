@@ -420,3 +420,20 @@ next operations, which take u64 there. The 3D snapshot includes the
 indexed provider's exact dependency graph unchanged. Clip search,
 interpolation and blend therefore use the same definitions as that
 provider. There is no local conversion or replacement cursor.
+
+A native witness records only entries that cross the adapter boundary.
+After evaluation moved inside K the original phase-key witness went
+missing, even though frame selection still called the key function.
+The adapter now checks the returned phase key against the standalone
+clock operation. This preserves the original ABI assertion and checks
+both paths on the same live playback input. All 40 cases passed again.
+
+The first pose mutation sweep rejected 33 of 40 edits. Replaying the
+no-motion bake, testing provisional storage for writes and passing
+damaged section and header rows raised this to 39. The remaining
+disjunction is an early limit check on a table that the asset owner
+already validated. Replacing it still leaves exact row and directory
+length checks. The separate rig sweep started on a copy made before
+the pairing and cache tests were added. It rejected 17 of 40. A repeat
+must use the expanded replay, including the exact 80-byte material
+and 64-byte weight destinations.

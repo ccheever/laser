@@ -76,3 +76,11 @@ keeps renderer-owned bound identifiers opaque.
 Commit 97239f8d8 reserved models after checking the shared ref at 49a000de2.
 Four open groups depend on it. The [models interface](models/README.md)
 uses the existing look, arrival and asset records. No layouts changed.
+
+## Animation
+
+Commit ba7512d6b reserved animation after the coordinator fetch. The
+[animation interface](animation/README.md) uses the existing clock,
+instance and progress records. The sockets and producer groups can use
+the current table. No additional shared types were requested as of the
+09:39 merge at 0b618a2e6. The shared layout is unchanged.
