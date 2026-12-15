@@ -5,10 +5,10 @@ pub fn test_cs_unit_suffixes() -> bool:
 
 pub fn test_cs_shared_types() -> bool:
   let kind=CsExpr.Ident
-  let ident=CsExprIdent(arg0: 12, arg1: 5)
+  let ident=CsRow(type_id: 58, variant: 7, cells: CsRange(start: 3, end: 5))
   let pos=CsSpan(line: 2, col: 3, end_col: 7, source_id: 8, expression: 5)
   let t=CsToken(kind: 0, span: pos, raw_idx: 11, text: CsRange(start: 3, end: 7), bits: 0, unit_id: CS_NONE)
-  return t.span.expression==ident.arg1 and t.text.start==pos.col and ident.arg0==12
+  return t.span.expression==ident.cells.end and t.text.start==pos.col and ident.cells.start==3
 
 pub fn test_cs_tables() -> bool:
   if not cs_is_top_level_keyword(b"after") or cs_is_top_level_keyword(b"if"): return false

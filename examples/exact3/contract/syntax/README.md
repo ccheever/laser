@@ -14,7 +14,7 @@ source groups. Re-exports share their definition. Read public fields
 in declaration order with the same spelling, adding a trailing underscore
 for K and C keywords. Tuple positions become `arg0`, `arg1` and so on. In an
 enum row the alternatives name the corresponding K sum cases. Each
-payload record adds the case name to the sum type. Raw and cooked tokens
+case lists its ordered CsRow payload cells in `shared.lsrk`. Raw and cooked tokens
 and errors have dedicated packed representations in the [plan](PLAN.md).
 Derived copying and comparison operate on values, with structural reads
 for handles. Iterator methods advance an explicit cursor. Trait rows
