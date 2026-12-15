@@ -1,0 +1,19 @@
+fn lb_ru_cost(n,extra: u32) -> u32:
+	if n>(0xffffffff-extra)/3: return 0xffffffff
+	return n*3+extra
+
+fn lb_try_patch_prev_block(r: Slice[u32],edit d: Slice[u32]) -> void:
+	let i=r[4]
+	var dirty=r[1]!=0
+	var first=r[2]
+	var last=r[3]
+	if r[5]!=0 or r[6]!=r[8] or r[7]!=r[9] or r[12]==0:
+		if not dirty: first=i
+		dirty=true
+		last=i
+		if last-first>=16: return
+	d[0]=1
+	d[1]=lb_ru_bit(v: dirty)
+	d[2]=first
+	d[3]=last
+	d[4]=i+1

@@ -1,0 +1,6 @@
+line	mutation	reason
+12	> to >=	At equality assigning the request size leaves the key unchanged.
+35	> to >=	At equality truncating to quota does not change the retained count.
+47	2097152 to 2097153	Pitches are positive multiples of 256. The extra byte cannot fit an additional row.
+49	> to >=	The remaining row count equals the current count at the boundary.
+52	> to >=	The remaining height equals the current height at the boundary.

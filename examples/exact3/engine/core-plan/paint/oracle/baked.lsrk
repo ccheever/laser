@@ -197,3 +197,19 @@ fn cp_paint_check_forest(forest,key: u32, expected: bool) -> bool:
 	var ids: FixedArray[u32,1]=fixed_new()
 	ids[0]=key
 	return cp_baked_mounts_any(nodes: nodes.as_slice(), bindings: ids.as_slice())==expected
+
+@export_abi
+pub fn test_cp_paint_baked_duplicate() -> bool:
+	facets no_gc, fuel
+	var table: FixedArray[u32,26]=fixed_new()
+	for i in 0..<4:
+		let kind=i+1
+		if cp_baked_put(edit table: table.as_mut_slice(), prop: 52, written: 1, kind:, lo: 0, hi: 0, value: 10)!=0: return false
+		if cp_baked_put(edit table: table.as_mut_slice(), prop: 52, written: 1, kind:, lo: 0, hi: 0, value: 20)!=0: return false
+		let at=cp_baked_find(table: table.as_slice(), prop: 52, written: 1, kind:, lo: 0, hi: 0)
+		if at==CP_PAINT_MISSING: return false
+		if kind==4:
+			if table[at+5]!=10: return false
+		else:
+			if table[at+5]!=20: return false
+	return table[0]==4 and table[1]==3

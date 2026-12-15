@@ -138,6 +138,45 @@ pub fn compile_graph_to_wasm32(
     opt_flag: &str,
     opts: &WasmBuildOptions,
 ) -> Result<usize, String> {
+    compile_graph(c_source, dependencies, out_wasm, opt_flag, opts, false)
+}
+
+// @ref LLP 0041.006#rules-for-the-storage-trial — the caller has
+// checked the public ABI and kept internal owner helpers private.
+pub fn compile_storage_graph_to_wasm32(
+    c_source: &str,
+    dependencies: &[String],
+    out_wasm: &Path,
+    opt_flag: &str,
+    opts: &WasmBuildOptions,
+) -> Result<usize, String> {
+    if opts.ld_args.iter().flat_map(|s| s.split(',')).any(|s| {
+        matches!(
+            s.split('=').next().unwrap_or(""),
+            "--shared-memory"
+                | "--import-memory"
+                | "--export-all"
+                | "--export"
+                | "--export-if-defined"
+        )
+    }) || opts
+        .exports
+        .iter()
+        .any(|sym| sym.starts_with("laserrt_") || sym.contains(','))
+    {
+        return Err("Wasm container storage requires unshared module memory and public function exports. Use --wasm-export for individual functions.".into());
+    }
+    compile_graph(c_source, dependencies, out_wasm, opt_flag, opts, true)
+}
+
+fn compile_graph(
+    c_source: &str,
+    dependencies: &[String],
+    out_wasm: &Path,
+    opt_flag: &str,
+    opts: &WasmBuildOptions,
+    storage: bool,
+) -> Result<usize, String> {
     for (name, _) in &opts.custom_sections {
         if name.is_empty() {
             return Err("wasm custom section name must be non-empty".into());
@@ -169,8 +208,19 @@ pub fn compile_graph_to_wasm32(
         "-Wno-unused-parameter",
         "-Wl,--no-entry",
     ]);
+    if storage {
+        cmd.arg("-DLASER_WASM_STORAGE");
+    }
     if opts.exports.is_empty() {
-        cmd.arg("-Wl,--export-all");
+        if storage {
+            // --export-all publishes even hidden data symbol addresses.
+            cmd.args([
+                "-fvisibility=default",
+                "-Wl,--export-dynamic,--export-memory,--export=__heap_base",
+            ]);
+        } else {
+            cmd.arg("-Wl,--export-all");
+        }
     } else {
         cmd.args([
             "-fvisibility=hidden",

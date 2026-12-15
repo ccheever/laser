@@ -23,7 +23,7 @@ probe links exact-plan and includes the unmodified counter module
 under the same parent visibility to sample private encodes. The 35
 observations cover five row counts. Two tests run on all three arms,
 including private checks of invalid handles, wrap and disabled work.
-Four edited programs must fail. The oracle has 905 lines and the shell
+Four edited programs must fail. The oracle has 1,515 lines and the shell
 launcher has five. Rust can also share counters across threads with
 atomics. K serializes the charges in one session and represents row
 access as ranges. Growing a row vector requires detaching its range.
@@ -64,7 +64,7 @@ the complete result tuple. Every accepted case compares the guard
 offset. Every refusal compares its kind and operands. Eight deliberate
 edits fail in the three-arm replay.
 
-## Admission under test
+## Admission
 
 The inner plan borrows the normalized bytes and its declaration borrows
 the original EXCL input. plan_collection_plan_decode_with stages both
@@ -75,3 +75,13 @@ bytes (0), codec projection words (1) or map words (2). The map is reused
 after the guard. The argument pass indexes each distinct offset, counts
 the initial pool scan and framing check, then reads each distinct Set
 draft once. Scratch lengths are measured in elements.
+
+The reader probe at 7e9f73504 compares 472 calls from four unchanged
+test binaries and all four selectors on 66 distinct accepted wires.
+Of 736 calls, 297 succeeded, 153 had format errors, 275 named the
+collection and 11 required different product links. The native run
+compares ordinary plan encodings, name bytes, reasons, plan error
+operands, projected order, notebook stamps, two argument visit counts
+and each site's changed field numbers and instruction count. The
+three arms replay 35 cases. The later writer and generated inputs
+have separate checks.

@@ -681,3 +681,23 @@ compiler with `AssertionError: ['sw_test_members']`. The two
 recorders for part planning and file-list membership had given
 their helpers the same name. The list helper is now named
 sw_test_list_members. Both recorders stay in the join.
+
+## Combined scheduled suites
+
+[observed] The 172df6c3 scratch copy passed the full scheduled run
+of both packages for the first time in one command. The 100 store
+cases took 396.69 s and the 41 dependent host cases took 724.63 s.
+The profiling run passed 348 store cases, three allocation tests
+and 106 host cases. The ordinary run passed 347, three and 106.
+The extra observed test checks the processor checksum span.
+The trace is in scratch/seventeenthjoin.log and scratch/web-check.
+This copy passed 3,058 three-arm and Wasm cases and one million
+generated inputs, with 763 mutations rejected and 3,315 of 5,404
+sites approved on each target. Its proof stays in scratch/latest
+because the checkout subsequently added more K sources.
+
+[observed] After the helper rename the 5fbd3e78 join passed
+3,202 cases on each arm and Wasm and rejected all 864 changes.
+The ordinary Cargo cases passed. The skipped-K control made the
+checksum case fail as intended. Scheduled and profiling results
+for this version are tracked independently.

@@ -1,0 +1,3 @@
+file	line	change	reason
+storage.lsrk	9	required>4294967294 to required>4294967295	Only 4294967295 changes branch. Returning the requested u32 still gives SE_INVALID. The doubling branch cannot cover that required size with current below 2147483647.
+capture.lsrk	6	index[0]>2147483645 to index[0]>2147483646	The additional count requires 4294967296 cells. se_capacity returns SE_INVALID so se_capture_need still returns SE_NONE without writing.

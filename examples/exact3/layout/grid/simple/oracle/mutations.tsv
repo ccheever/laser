@@ -1,0 +1,6 @@
+1	if end==n:	if end!=n:
+1	col+span>n	col+span>=n
+1	if start<col	if start<=col
+1	cursor[3]=as_i64(col)	cursor[3]=as_i64(end)
+1	or span>n	or span>=n
+2	builtin==0	builtin!=0

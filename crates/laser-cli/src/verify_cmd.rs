@@ -25,6 +25,7 @@ use laser_syntax::compact::SourceMap;
 mod checks;
 mod entry;
 mod parents;
+mod resources;
 
 pub(crate) struct Graph {
     pub entry: IrModule,
@@ -584,7 +585,7 @@ fn query_positionals(args: &[String]) -> Vec<&str> {
     out
 }
 
-pub(crate) fn cmd_query(args: &[String], json: bool) -> i32 {
+pub(crate) fn cmd_query(args: &[String], json: bool, target: Target) -> i32 {
     if args.len() < 2 {
         eprintln!("usage: laser query <effects|facts|layout|checks|parents> ... [--std-dir <dir>] [--json]");
         return 2;
@@ -593,7 +594,7 @@ pub(crate) fn cmd_query(args: &[String], json: bool) -> i32 {
     let pos = query_positionals(&args[1..]);
     match args[0].as_str() {
         "parents" => parents::query(&pos, json),
-        "effects" => crate::effects::query(&args[1..], json),
+        "effects" | "layout" => resources::query(args, target, json),
         "facts" => {
             let Some(&spec) = pos.first() else {
                 eprintln!("usage: laser query facts <file.lsr|file.lsrk>:<line> [--std-dir <dir>] [--json]");
@@ -663,99 +664,6 @@ pub(crate) fn cmd_query(args: &[String], json: bool) -> i32 {
                 }
             }
             0
-        }
-        "layout" => {
-            if pos.len() < 2 {
-                eprintln!("usage: laser query layout <file.lsr> <Type> [--std-dir <dir>] [--json]");
-                return 2;
-            }
-            let (m, dep_errors) = match load_entry_module(pos[0], std_dir.as_deref()) {
-                Ok(v) => v,
-                Err(e) => {
-                    eprintln!("{e}");
-                    return 2;
-                }
-            };
-            if !dep_errors.is_empty() {
-                for de in &dep_errors {
-                    eprintln!("dependency error: {de}");
-                }
-                return 1;
-            }
-            let target = pos[1];
-            if let Some(r) = m.records.iter().find(|r| r.name == target) {
-                if json {
-                    let fjson: Vec<String> = r
-                        .fields
-                        .iter()
-                        .map(|f| {
-                            format!(
-                                "{{\"name\":{},\"offset\":{},\"size\":{},\"align\":{}}}",
-                                jstr(&f.name),
-                                f.offset,
-                                f.size,
-                                f.align
-                            )
-                        })
-                        .collect();
-                    println!(
-                        "{{\"kind\":\"record\",\"name\":{},\"layout\":{},\"ownership\":{},\"size\":{},\"align\":{},\"fields\":[{}]}}",
-                        jstr(&r.name),
-                        jstr(&format!("{:?}", r.layout_kind)),
-                        jstr(&format!("{:?}", r.ownership)),
-                        r.size,
-                        r.align,
-                        fjson.join(",")
-                    );
-                } else {
-                    println!(
-                        "record {} ({:?}, {:?}): sizeof={} align={}",
-                        r.name, r.layout_kind, r.ownership, r.size, r.align
-                    );
-                    for f in &r.fields {
-                        println!(
-                            "  +{:3} {:16} size={} align={}",
-                            f.offset, f.name, f.size, f.align
-                        );
-                    }
-                }
-                return 0;
-            }
-            if let Some(s) = m.sums.iter().find(|s| s.name == target) {
-                if json {
-                    let vjson: Vec<String> = s
-                        .variants
-                        .iter()
-                        .map(|v| {
-                            format!(
-                                "{{\"tag\":{},\"name\":{},\"fields\":{}}}",
-                                v.tag,
-                                jstr(&v.name),
-                                v.fields.len()
-                            )
-                        })
-                        .collect();
-                    println!(
-                        "{{\"kind\":\"sum\",\"name\":{},\"ownership\":{},\"size\":{},\"align\":{},\"variants\":[{}]}}",
-                        jstr(&s.name),
-                        jstr(&format!("{:?}", s.ownership)),
-                        s.size,
-                        s.align,
-                        vjson.join(",")
-                    );
-                } else {
-                    println!(
-                        "sum {} ({:?}): sizeof={} align={}",
-                        s.name, s.ownership, s.size, s.align
-                    );
-                    for v in &s.variants {
-                        println!("  tag={:<3} {:16} ({} field(s))", v.tag, v.name, v.fields.len());
-                    }
-                }
-                return 0;
-            }
-            eprintln!("type `{target}` not found in records or sums");
-            1
         }
         "checks" => {
             if pos.len() < 2 {
