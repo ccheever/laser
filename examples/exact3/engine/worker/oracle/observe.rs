@@ -1,6 +1,12 @@
 // Linked only into the scratch observer. Keep one file per worker so a
 // measurement callback on the engine thread remains in admission order.
-struct Trace(std::fs::File);
+// Keep I/O out of the measured mailbox loop. The size covers the entire
+// 1,000-call latency probe, including synchronous barriers and completions.
+// Flush on stop and on every later row, even for a detached worker.
+struct Trace {
+    out: std::cell::RefCell<std::io::BufWriter<std::fs::File>>,
+    closing: std::cell::Cell<bool>,
+}
 impl Trace {
     fn new(cap: usize, clock: bool) -> Self {
         use std::sync::atomic::{AtomicUsize, Ordering};
@@ -16,7 +22,11 @@ impl Trace {
             name,
             ID.fetch_add(1, Ordering::Relaxed)
         );
-        let log = Self(std::fs::File::create(file).unwrap());
+        let sink = std::fs::File::create(file).unwrap();
+        let log = Self {
+            out: std::cell::RefCell::new(std::io::BufWriter::with_capacity(2 << 20, sink)),
+            closing: std::cell::Cell::new(false),
+        };
         log.write(&[0, u64::try_from(cap).unwrap(), clock as u64, cfg!(exact_host_appkit) as u64]);
         log
     }
@@ -27,7 +37,14 @@ impl Trace {
         for (dst, v) in data[1..].chunks_exact_mut(8).zip(row) {
             dst.copy_from_slice(&v.to_le_bytes());
         }
-        (&self.0).write_all(&data[..1 + row.len() * 8]).unwrap();
+        let mut out = self.out.borrow_mut();
+        out.write_all(&data[..1 + row.len() * 8]).unwrap();
+        if matches!(row[0], 29 | 32) {
+            self.closing.set(true);
+        }
+        if self.closing.get() {
+            out.flush().unwrap();
+        }
     }
 }
 fn call_row<C>(call: &Call<C>, admission: &Admission) -> [u64; 10] {
