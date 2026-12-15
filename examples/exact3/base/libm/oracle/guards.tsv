@@ -91,3 +91,5 @@ trig	217	a: f64_from_bits(0x40f8ac3800000000),ix: 0x40f8ac38	a: f64_from_bits(0x
 trig	223	a: f64_from_bits(0x3ff921fb54442d18),ix: 0x3ff921fb	a: f64_from_bits(0x40f8ac3800000000),ix: 0x40f8ac38
 trig	251	f64_from_bits(0x3e46a09dffffffff)	f64_from_bits(0x3e46a09e00000000)
 trig	310	BaseMathReduced(r: f64_from_bits(0x3fe5942800000000),tail: 0.0,quadrant: 0)	BaseMathReduced(r: f64_from_bits(0x3fe59427ffffffff),tail: 0.0,quadrant: 0)
+# expm1f at k=22 and k=23. Both reconstructions can round identically.
+single	625	15.249237972318797	15.942385152878742

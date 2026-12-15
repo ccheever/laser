@@ -79,6 +79,17 @@ pub fn test_probe_overflow() -> bool:
                     value = f'result_{len(out)-1}.{record[0]}'
                 out.append(f'\tif {value}!={tag}: return false')
         out.append('\treturn true')
+    # Expose the actual intermediate words from the K under test.
+    # A one-bit change here may vanish in the final rounding.
+    for module, func, before, probe, value in [
+        ('power', 'base_m_exp_poly', 'let t=x*x', 'probe_exp_p5', 'e'),
+        ('single', 'base_m_f_log', 'var ix=', 'probe_log_lg4', 'log_lg4'),
+        ('cube', 'base_cbrtf', 'var t=', 'probe_cbrtf_start', 'h'),
+    ]:
+        code = Path(module+'.lsrk').read_text().split('fn '+func+'(',1)[1]
+        prefix, sep, _ = code.partition('\n\t'+before)
+        assert sep and '\nfn ' not in prefix
+        out.append(f'fn {probe}({prefix}\n\treturn {value}')
     out.append(Path('oracle/private.lsrk').read_text())
     return '\n'.join(out)+'\n'
 

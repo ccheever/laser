@@ -52,3 +52,17 @@ pub fn test_probe_fraction() -> bool:
 pub fn test_probe_integral_boundary() -> bool:
 	if f32_to_bits(base_m_f_round(f32_from_bits(0x4affffff)))!=0x4b000000: return false
 	return f32_to_bits(base_m_f_round(f32_from_bits(0x4b000000)))==0x4b000000
+
+// libm exp.rs / pow.rs P5 and logf.rs LG4, before the polynomial
+// rounds away the last bit of the coefficient.
+@export_abi
+pub fn test_probe_coefficients() -> bool:
+	if f64_to_bits(probe_exp_p5(0.125))!=0x3e66376972bea4d0: return false
+	return f32_to_bits(probe_log_lg4(x: 1.25,binary: false))==0x3e789e26
+
+// cbrtf.rs initializes hx from hx/3 + B1 (normal) or the rescaled
+// hx/3 + B2 (subnormal). Inspect the estimate before refinement.
+@export_abi
+pub fn test_probe_cbrtf_seed() -> bool:
+	if probe_cbrtf_start(0x3f800000)!=0x3f7bc49c: return false
+	return probe_cbrtf_start(1)==0x26a66f47

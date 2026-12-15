@@ -8,13 +8,19 @@ import sys
 import tempfile
 
 
+def mutations():
+    for path in ('oracle/recheck.tsv', 'oracle/intermediates.tsv'):
+        with open(path) as table:
+            yield from csv.DictReader(table, delimiter='\t')
+
+
 def run():
     # Never count a broken harness or a failing clean baseline as a refusal.
     sp.run([sys.executable,'oracle/mutate.py'],check=True,stdout=sp.DEVNULL)
     with tempfile.TemporaryDirectory() as tmp:
         dest = Path(tmp)/'libm'
         shutil.copytree('.',dest)
-        for case in csv.DictReader(open('oracle/recheck.tsv'),delimiter='\t'):
+        for case in mutations():
             file, line = case['file'], int(case['line'])
             if len(sys.argv)>1 and file not in sys.argv[1:]:
                 continue

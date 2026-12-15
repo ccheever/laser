@@ -168,7 +168,8 @@ in [audit.tsv](oracle/audit.tsv), as well as one mutation per public
 entry. Guards whose branches can round to the same word have separate
 tests. A test-only copy of the function tags which branch it reached
 on a real input, using the original arithmetic and predicate. Earlier
-returns cannot count as hits. The public implementation stays unchanged.
+returns bypass the tags. Separate tests inspect the initial cube-root
+estimate and the low bits of two polynomial coefficients. The public implementation stays unchanged.
 
 For an independent scan, use the commands below. The fast check joins
 the K in the current copy, verifies it with Lean, calls all 76 entries
@@ -187,8 +188,13 @@ python3 oracle/recheck.py
 ```
 
 Each kmutate invocation reports its own survivors. The second command
-reapplies the originally accepted edits that now have tests. Equivalent
-cases are in [mutation-survivors.tsv](mutation-survivors.tsv).
+reapplies the originally accepted edits that now have tests, plus
+six changes to intermediate values and decisions. These include the
+coefficient and seed changes that can disappear under final rounding.
+Equivalent cases are in [mutation-survivors.tsv](mutation-survivors.tsv).
+[guards.tsv](oracle/guards.tsv), [recheck.tsv](oracle/recheck.tsv) and
+[intermediates.tsv](oracle/intermediates.tsv) refer to K source lines.
+Update them alongside edits that move those lines.
 
 ## Platform comparison
 
@@ -218,11 +224,12 @@ both cases. Both pairs are in the default replay.
 
 | Source | Lines |
 |---|---:|
-| Rust oracle and boundary generation | 434 |
-| Python runner, replay and volume validation | 403 |
-| Python adapter and test overlay | 176 |
+| Rust oracle and boundary generation | 640 |
+| Python runner, replay, mutations and volume validation | 703 |
+| Python adapter and test overlay | 183 |
 | JavaScript Wasm drivers | 37 |
-| Shell entry | 17 |
+| Private K tests | 68 |
+| Shell entry | 23 |
 
 The counts exclude data, manifests and generated code. None of these
 lines count as K implementation.
