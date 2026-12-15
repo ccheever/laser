@@ -70,3 +70,11 @@ from evidence. The full run for ledger and its predecessors started on
 Update 4. The aggregate driver now checks the two pins for every component
 and the root compiler hash. The requested root check remains red because
 of the original paragraph tests.
+
+## December 15, block controls
+
+The 06:32 merge brought the compiler crates into agreement with the
+9d7587d8 pin. Controls and blocks have no separate lane. The root
+adapter installs the blocks overlay after the control renderer. The
+frozen declarations are unchanged. The scratch Rust adapter can read
+the K generator tree format for the two block constructors.

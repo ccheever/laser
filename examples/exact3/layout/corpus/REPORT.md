@@ -1,28 +1,36 @@
 # Layout corpus lead report
 
-The coordinator assigned the remaining open groups to the lead, one at
-a time in dependency order. Frames, inline, styles, generator, engine, captures, computed, ledger and controls have differential
-coverage. Remaining groups will be taken after the preceding merge and
-root check. The upstream corpus failure prevents rung 3.
+The lead has taken ten groups in dependency order. Six remain open.
+The pinned corpus fails the paragraph checks in stock Rust and with K.
+That failure prevents rung 3. The tables below track the highest passing
+evidence for each file.
 The record declarations were frozen in 5f1f9f83f before the plan in
 2ef4aadb8. No published path has moved.
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
-| 0 | 57 | 13,666 |
+| 0 | 44 | 11,070 |
 | 1 | 0 | 0 |
-| 2 | 45 | 16,276 |
+| 2 | 58 | 18,872 |
 | 3 | 0 | 0 |
 | 4 | 0 | 0 |
 | Total | 102 | 29,942 |
 
-Coverage by status includes 17 complete (3,838 lines), 27 partial (12,151 lines), 1 replayed (287 lines), 57 untouched (13,666 lines).
+Coverage by status includes 17 complete (3,838 lines), 40 partial (14,747 lines), 1 replayed (287 lines), 44 untouched (11,070 lines).
 
 Each source or test appears in one group only. The root coverage table
 contains frames. Every other table is under the named directory. Rung 2
 on a partial row applies to the described behavior only.
 
 ## Group results
+
+### Blocks
+
+The offline harness compared 1,810 entries and ran 42 original release
+test bodies. K publishes 102 of the trees directly. It also selects
+writing modes and handles special calculated displacements. The test
+rejects a bypass of each of 31 parameter generators. Most typed control
+templates still use Rust. See [block research](blocks/research.md).
 
 ### Controls
 
@@ -150,15 +158,9 @@ development, sharing a Cargo target with the recorder caused 174 spurious
 failures. The gate now rejects the recorder in either suite. The corrected
 run is the one in evidence.json.
 
-The repository check passed all four stages, including the 22 caps tests.
-The previous combined run finished the builds but returned 1 when an
-edit to the active launcher broke the shell read position. The full
-gate ran again from d79cc5ffb with the scripts fixed in place. It returned
-3 for the original corpus failures. The inline check returned 0, both
-joined targets passed and combined.json recorded no integration errors.
-The coordinator branch was unchanged at the 04:31 merge. No other
-corpus group directory, active group lane or outstanding note was visible
-at handoff.
+The numbers in the earlier frames and inline section refer to the first
+two-group builds. The newest complete combined result is recorded in
+combined.json. The next full run includes every group at its commit.
 
 ## Blockers
 
@@ -172,10 +174,11 @@ at handoff.
 2. The live probe reports `error: Set EXACT_CORPUS_CHROME to the pinned browser`.
    No browser was installed. Stored digests and local child traces do not
    establish live Chrome parity.
-3. Ten groups remain. The outer browser transport and row loop still use Rust. The live external layout job, solver and style trees still use
-   Rust. This limits inline.rs, paragraph_edges.rs, seeds.rs,
-   paragraph_runs.rs and text_properties.rs. Keep the inline reservation
-   at lead until those dependencies and the live checks are resolved.
+3. The integrated adapter retains the external job and solver, typed
+   style lowering, parts of the control templates, host file and child
+   operations and some ledger and observation code. The group tables
+   name the residual behavior per file. The lane blocker log gives
+   reproducers for the missing dependencies and live tests.
 
 ## Performance
 

@@ -236,3 +236,13 @@ the shape-key builder. The matched-seed floor uses flags relative to the
 corpus seed interval. It accepts out-of-order development rows, while the
 held-out format rejects overlapping ranges. The offline reducer harness
 tests the original ledger and source binding against the original inputs.
+
+[Control markup](controls/research.md) and [block controls](blocks/research.md)
+use separate Rust representations. Control markup counts boxes while
+rendering interleaved text. Block cases use the generated document tree.
+The block sweep check records numeric coordinates and typed choice
+ordinals from the original loops. Replacing the loops in a scratch copy
+allows a second comparison on the complete ordered vectors of names
+and nodes. This catches changes to a choice as well as an error in the
+product order. Fully materialized trees have a second oracle on the
+ordered property tape.

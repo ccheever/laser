@@ -133,6 +133,16 @@ dependent. layout/parity directly includes box_page.rs and checks the resized
 grid digest. Use that real consumer for integration and record which code it
 actually reaches. Never infer that parity exercised a different module.
 
+## Parameterized control families
+
+The first implementation of a family can publish a checked parameter
+row, with a separate column per numeric coordinate or typed choice.
+The caller holds scratch space. K owns position decoding, numeric
+sequences and termination. The row is valid only on success. If K
+publishes a whole tree it uses the generator tape. An adapter that
+still evaluates the node template stays partial. The native harness
+compares the ordered result to a private copy of the original function.
+
 ## Combined checks
 
 The root check runs the lead suite, every landed group check in manifest

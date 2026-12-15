@@ -1,0 +1,9 @@
+// aligned_collapse.rs, aligned. Fastest axis last.
+@export_abi
+pub fn lc_blocks_aligned(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=270 or row.len<4: return false
+	row[0]=as_i32((index/135))
+	row[1]=as_i32((index/15)%9)
+	row[2]=as_i32((index/3)%5)
+	row[3]=as_i32(index%3)
+	return true

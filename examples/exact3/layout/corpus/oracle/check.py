@@ -184,7 +184,7 @@ def integrated_code(groups):
 
 
 def builds():
-    lib=integrated_code(['styles','generator','engine','captures','computed','ledger','controls'])
+    lib=integrated_code(['styles','generator','engine','captures','computed','ledger','controls','blocks'])
     path=OUT/'corpus.lsrk'
     path.write_text(lib)
     owner=layout()+join(['frames/measurements.lsrk'])
