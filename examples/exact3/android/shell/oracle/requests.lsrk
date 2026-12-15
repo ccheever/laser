@@ -605,3 +605,158 @@ pub fn test_ash_worker() -> bool:
 	if ash_worker(phase: 2, stopped: false, live: true, success: true)!=4 or ash_worker(phase: 2, stopped: false, live: false, success: true)!=0: return false
 	if ash_worker(phase: 3, stopped: true, live: false, success: false)!=1: return false
 	return ash_worker(phase: 3, stopped: false, live: true, success: true)==5
+
+pub fn test_ash_host_calls() -> bool:
+	facets fuel
+	if ash_status(step: 0, ok: false, failed: false)!=1: return false
+	if ash_status(step: 1, ok: false, failed: true)!=0: return false
+	if ash_status(step: 1, ok: true, failed: false)!=2: return false
+	if ash_status(step: 2, ok: false, failed: false)!=0: return false
+	if ash_status(step: 2, ok: true, failed: false)!=4: return false
+	if ash_status(step: 2, ok: true, failed: true)!=3: return false
+	if ash_status(step: 3, ok: true, failed: true)!=5: return false
+	if ash_status(step: 3, ok: false, failed: true)!=0: return false
+	if ash_status(step: 4, ok: true, failed: true)!=0: return false
+	if ash_inset_field(step: 0)!=1: return false
+	if ash_inset_field(step: 1)!=2: return false
+	if ash_inset_field(step: 4)!=5: return false
+	if ash_inset_field(step: 15)!=16: return false
+	if ash_inset_field(step: 16)!=0: return false
+	if ash_inset_field(step: 17)!=0: return false
+	var msg: FixedArray[u8,160]=fixed_new()
+	if ash_view_reason(insets: true, refusal: 0, edit dest: msg.as_mut_slice().take_mut(0))!=0: return false
+	if ash_view_reason(insets: true, refusal: 1, edit dest: msg.as_mut_slice().take_mut(37))!=4294967295: return false
+	if ash_view_reason(insets: true, refusal: 1, edit dest: msg.as_mut_slice().take_mut(38))!=38: return false
+	if ash_view_reason(insets: false, refusal: 1, edit dest: msg.as_mut_slice().take_mut(41))!=41: return false
+	if ash_view_reason(insets: false, refusal: 3, edit dest: msg.as_mut_slice().take_mut(160))!=131: return false
+	var loan: FixedArray[u32,1]=fixed_new()
+	if ash_event_loan(edit held: loan.as_mut_slice(), step: 0, present: false)!=1: return false
+	if ash_event_loan(edit held: loan.as_mut_slice(), step: 1, present: false)!=3: return false
+	if ash_event_loan(edit held: loan.as_mut_slice(), step: 2, present: false)!=0: return false
+	if ash_event_loan(edit held: loan.as_mut_slice(), step: 1, present: true)!=2: return false
+	if ash_event_loan(edit held: loan.as_mut_slice(), step: 2, present: false)!=4: return false
+	if ash_event_loan(edit held: loan.as_mut_slice(), step: 2, present: true)!=0: return false
+	if ash_sink(step: 0, ok: false)!=1: return false
+	if ash_sink(step: 1, ok: false)!=0: return false
+	if ash_sink(step: 1, ok: true)!=2: return false
+	if ash_sink(step: 2, ok: false)!=0: return false
+	if ash_sink(step: 2, ok: true)!=3: return false
+	if ash_sink(step: 3, ok: true)!=2: return false
+	if ash_failed_frame(step: 0, failed: true, live: false)!=1: return false
+	if ash_failed_frame(step: 0, failed: false, live: false)!=3: return false
+	if ash_failed_frame(step: 1, failed: true, live: true)!=2: return false
+	if ash_failed_frame(step: 1, failed: true, live: false)!=3: return false
+	if ash_failed_frame(step: 2, failed: true, live: true)!=3: return false
+	if ash_failed_frame(step: 3, failed: true, live: true)!=0: return false
+	return true
+
+pub fn test_ash_storage() -> bool:
+	facets fuel
+	if ash_destroy(step: 0, roles: 0, found: false)!=1: return false
+	if ash_destroy(step: 1, roles: 3, found: false)!=0: return false
+	if ash_destroy(step: 1, roles: 0, found: true)!=4: return false
+	if ash_destroy(step: 1, roles: 1, found: true)!=2: return false
+	if ash_destroy(step: 1, roles: 2, found: true)!=3: return false
+	if ash_destroy(step: 1, roles: 3, found: true)!=2: return false
+	if ash_destroy(step: 2, roles: 3, found: true)!=3: return false
+	if ash_destroy(step: 2, roles: 1, found: true)!=4: return false
+	if ash_destroy(step: 3, roles: 3, found: true)!=4: return false
+	if ash_begin_help(step: 0, waking: false)!=1: return false
+	if ash_begin_help(step: 1, waking: false)!=0: return false
+	if ash_begin_help(step: 1, waking: true)!=2: return false
+	if ash_begin_help(step: 2, waking: true)!=0: return false
+	if ash_post_route(tag: 7, replied: false, posted: false)!=2: return false
+	if ash_post_route(tag: 8, replied: false, posted: true)!=1: return false
+	if ash_post_route(tag: 8, replied: true, posted: true)!=3: return false
+	if ash_post_route(tag: 0, replied: true, posted: false)!=0: return false
+	var q: FixedArray[u64,34]=fixed_new()
+	if ash_reclaim(q.as_slice())!=31 or ash_refresh(q.as_slice())!=0: return false
+	q[4]=1
+	q[10]=11
+	if ash_reclaim(q.as_slice())!=28 or ash_refresh(q.as_slice())!=2: return false
+	q[11]=11
+	if ash_reclaim(q.as_slice())!=24 or ash_refresh(q.as_slice())!=6: return false
+	q[12]=11
+	if ash_reclaim(q.as_slice())!=16 or ash_refresh(q.as_slice())!=14: return false
+	q[13]=11
+	if ash_reclaim(q.as_slice())!=0 or ash_refresh(q.as_slice())!=30: return false
+	if ash_text_size(remaining: 0)!=0: return false
+	if ash_text_size(remaining: 65535)!=65535: return false
+	if ash_text_size(remaining: 65536)!=65536: return false
+	if ash_text_size(remaining: 65537)!=65536: return false
+	if ash_text_size(remaining: 0xffffffffffffffff)!=65536: return false
+	var page: FixedArray[u8,4]=fixed_new()
+	if ash_text_store(bytes: b"abcd", edit page: page.as_mut_slice().take_mut(3))!=0xffffffff or page[0]!=0: return false
+	if ash_text_store(bytes: b"abcd", edit page: page.as_mut_slice())!=4 or not page.as_slice().eq_at(0,b"abcd"): return false
+	if ash_text_store(bytes: b"x", edit page: page.as_mut_slice())!=1 or not page.as_slice().eq_at(0,b"xbcd"): return false
+	if ash_stamp(edit row: q.as_mut_slice(), tag: 8, payload: 99, wall: 110, input_ns: 121)!=true: return false
+	if ash_stamp(edit row: q.as_mut_slice(), tag: 9, payload: 0, wall: 0, input_ns: 0): return false
+	if q[0]!=8 or q[1]!=99 or q[2]!=110 or q[3]!=121: return false
+	if ash_thermal_store(edit cell: q.as_mut_slice(), action: 1, payload: 0)!=true: return false
+	if q[0]!=8 or q[1]!=99 or q[2]!=110: return false
+	if ash_thermal_store(edit cell: q.as_mut_slice(), action: 7, payload: 11)!=true: return false
+	if q[0]!=9 or q[1]!=1 or q[2]!=11: return false
+	if ash_thermal_store(edit cell: q.as_mut_slice(), action: 3, payload: 12)!=true: return false
+	if q[0]!=10 or q[1]!=0 or q[2]!=12: return false
+	q[0]=0xffffffffffffffff
+	if ash_thermal_store(edit cell: q.as_mut_slice(), action: 2, payload: 1): return false
+	return q[0]==0xffffffffffffffff and q[1]==0 and q[2]==12
+
+pub fn test_ash_contacts_state() -> bool:
+	facets fuel
+	var state: FixedArray[u64,195]=fixed_new()
+	var row: FixedArray[u64,6]=fixed_new()
+	row[0]=111
+	if ash_contact_row(edit state: state.as_mut_slice(), op: 1, id: 0, edit row: row.as_mut_slice())!=true: return false
+	if ash_contact_row(edit state: state.as_mut_slice(), op: 2, id: 0, edit row: row.as_mut_slice())!=false: return false
+	if ash_contact_row(edit state: state.as_mut_slice(), op: 3, id: 0, edit row: row.as_mut_slice())!=false: return false
+	if ash_contact_row(edit state: state.as_mut_slice(), op: 4, id: 32, edit row: row.as_mut_slice())!=false: return false
+	for i in 0..<6:
+		row[i]=as_u64(i)+13
+	if ash_contact_row(edit state: state.as_mut_slice(), op: 4, id: 0, edit row: row.as_mut_slice())!=true: return false
+	if ash_contact_row(edit state: state.as_mut_slice(), op: 4, id: 31, edit row: row.as_mut_slice())!=true: return false
+	if state[0]!=2 or state[1]!=111 or state[2]!=2147483649: return false
+	if state[3]!=13 or state[8]!=18 or state[189]!=13 or state[194]!=18: return false
+	row[0]=43
+	if ash_contact_row(edit state: state.as_mut_slice(), op: 4, id: 0, edit row: row.as_mut_slice())!=true: return false
+	if state[0]!=2 or state[3]!=43: return false
+	for i in 0..<6:
+		row[i]=0
+	if ash_contact_row(edit state: state.as_mut_slice(), op: 2, id: 31, edit row: row.as_mut_slice())!=true: return false
+	for i in 0..<6:
+		if row[i]!=as_u64(i)+13: return false
+	if ash_contact_row(edit state: state.as_mut_slice(), op: 3, id: 0, edit row: row.as_mut_slice())!=true: return false
+	if ash_contact_row(edit state: state.as_mut_slice(), op: 2, id: 0, edit row: row.as_mut_slice())!=false: return false
+	if state[0]!=1 or state[2]!=2147483648: return false
+	if ash_contact_row(edit state: state.as_mut_slice(), op: 0, id: 0, edit row: row.as_mut_slice())!=true: return false
+	if ash_contact_row(edit state: state.as_mut_slice(), op: 2, id: 31, edit row: row.as_mut_slice())!=false: return false
+	return state[0]==0 and state[1]==111 and state[2]==0
+
+pub fn test_ash_move_rows() -> bool:
+	facets fuel
+	var page: FixedArray[u64,385]=fixed_new()
+	var row: FixedArray[u64,6]=fixed_new()
+	if ash_move_read(page: page.as_slice(), index: 64, edit row: row.as_mut_slice()): return false
+	if ash_move_read(page: page.as_slice(), index: 0, edit row: row.as_mut_slice()): return false
+	if ash_move_store(edit page: page.as_mut_slice(), id: 32, action: 0, row: row.as_slice()): return false
+	if ash_move_store(edit page: page.as_mut_slice(), id: 0, action: 4, row: row.as_slice()): return false
+	for i in 0..<6:
+		row[i]=as_u64(i)+91
+	if not ash_move_store(edit page: page.as_mut_slice(), id: 31, action: 0, row: row.as_slice()): return false
+	if page[0]!=2147483648 or page[187]!=91 or page[192]!=96: return false
+	row[0]=111
+	if not ash_move_store(edit page: page.as_mut_slice(), id: 31, action: 1, row: row.as_slice()): return false
+	if page[0]!=0x8000000080000000 or page[187]!=111 or page[379]!=91 or page[384]!=96: return false
+	row[0]=121
+	if not ash_move_store(edit page: page.as_mut_slice(), id: 31, action: 2, row: row.as_slice()): return false
+	if page[187]!=121 or page[379]!=91: return false
+	for i in 0..<6:
+		row[i]=0
+	if not ash_move_read(page: page.as_slice(), index: 63, edit row: row.as_mut_slice()): return false
+	for i in 0..<6:
+		if row[i]!=as_u64(i)+91: return false
+	if not ash_move_store(edit page: page.as_mut_slice(), id: 31, action: 3, row: row.as_slice()): return false
+	if ash_move_read(page: page.as_slice(), index: 63, edit row: row.as_mut_slice()): return false
+	if not ash_move_store(edit page: page.as_mut_slice(), id: 0, action: 0, row: row.as_slice()): return false
+	if ash_move_read(page: page.as_slice(), index: 64, edit row: row.as_mut_slice()): return false
+	return page[0]==2147483649 and page[1]==91 and page[6]==96

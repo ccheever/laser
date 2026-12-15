@@ -1,0 +1,121 @@
+// A request has one of four continuations. Codes two and three ask
+// for another checker run with the omission mask selected by lskip.
+// Four starts a new round, zero is success, one is work exhaustion.
+fn forma_lstill(old,errors,q: Slice[u8],d: u32) -> bool:
+	facets no_gc, fuel
+	let line=errors.read_u32_le(d)
+	let id=errors.tail(errors.read_u32_le(d+8)+4).take(forma_count(s: errors,field: d+8))
+	let n=forma_count(s: q,field: 0)
+	for i in 0..<n:
+		let e=forma_entry(s: q,field: 0,i:)
+		if q.read_u32_le(e)!=line: continue
+		let other=q.tail(q.read_u32_le(e+8)+4).take(forma_count(s: q,field: e+8))
+		if forma_equal(a: id,b: other) and not forma_lmatches(old:,q:,d: e): return true
+	return false
+
+fn forma_lblame(edit tab: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let h=tab[1]
+	let size=tab[h+13]
+	let at=tab[h+3]
+	let all=tab[h+16]==0
+	for j in 0..<size:
+		let i=tab[at+j]
+		if not all and tab[8+8*i+3]==0: continue
+		tab[h+9]=1
+		let why=forma_lreason(edit tab:,i:,tag: 5,field: tab[h+12]+12,arg: tab[h+11])
+	tab[h+14]=0
+	return size
+
+fn forma_lresume(old,errors,q: Slice[u8],edit tab: Slice[u32],edit work: Slice[u64]) -> u32:
+	let h=tab[1]
+	let mode=tab[h+14]
+	let i=tab[tab[h+3]+tab[h+15]]
+	let still=forma_lstill(old:,errors:,q:,d: tab[h+12])
+	if (mode==2 and not still) or (mode==3 and still):
+		tab[8+8*i+3]=1
+		tab[h+16]+=1
+	tab[h+15]+=1
+	if tab[h+15]==tab[h+13]:
+		if tab[h+16]!=0 or mode==3:
+			let charged=forma_lblame(edit tab:)
+			return 0
+		tab[h+14]=3
+		tab[h+15]=0
+	if forma_import_charge(tab:,edit work:)!=0: return 1
+	return tab[h+14]
+
+fn forma_lowner(s: Slice[u8],line: u32) -> u64:
+	facets no_gc, fuel
+	let n=forma_count(s:,field: 12)
+	for i in 0..<n:
+		let row=forma_entry(s:,field: 12,i:)
+		if s.read_u32_le(row+4)==line or s.read_u32_le(row+16)==line: return as_u64(row)
+		let m=forma_count(s:,field: row+28)
+		for j in 0..<m:
+			let w=forma_entry(s:,field: row+28,i: j)
+			if s.read_u32_le(w+12)==line: return as_u64(row)|(as_u64(w)<<32)
+	return 0
+
+fn forma_lerror(s,errors: Slice[u8],d: u32,edit tab: Slice[u32],edit buf: Slice[u32],edit work: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let h=tab[1]
+	let line=errors.read_u32_le(d)
+	let charge=as_u64(tab[4])+1
+	if line>=FORMA_LAID:
+		let i=line-FORMA_LAID
+		if i<tab[3] and forma_lreason(edit tab:,i:,tag: 4,field: d+12,arg: 0): tab[h+9]=1
+		return forma_spend(edit state: work,amount: charge)
+	let pair=forma_lowner(s:,line:)
+	let own=as_u32(pair)
+	if own!=0:
+		if not forma_lcandidates(s:,own:,branch: as_u32(pair>>32),edit tab:,edit buf:): return FORMA_SHORT
+		if forma_spend(edit state: work,amount: charge+as_u64(tab[h+21]))!=0: return 1
+		if tab[h+13]==0: return 0
+		tab[h+11]=own
+		tab[h+12]=d
+		tab[h+14]=2
+		tab[h+15]=0
+		tab[h+16]=0
+		if forma_import_charge(tab:,edit work:)!=0: return 1
+		return 2
+	let n=forma_count(s:,field: 8)
+	for i in 0..<n:
+		let dial=forma_entry(s:,field: 8,i:)
+		if s.read_u32_le(dial+4)!=line: continue
+		if not forma_ldial_blame(s:,dial:,field: d+12,edit tab:,edit buf:): return FORMA_SHORT
+		break
+	return forma_spend(edit state: work,amount: charge)
+
+fn forma_lend(edit tab: Slice[u32],edit work: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let h=tab[1]
+	if forma_spend(edit state: work,amount: 1)!=0: return 1
+	if tab[h+9]!=0: return 4
+	let n=tab[3]
+	for i in 0..<n:
+		let set=forma_lreason(edit tab:,i:,tag: 7,field: tab[h+8]+12,arg: 0)
+	return 0
+
+@export_abi
+pub fn forma_import_narrow(s,old,errors,q: Slice[u8],edit tab: Slice[u32],edit buf: Slice[u32],edit work: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let h=tab[1]
+	if tab[h+14]!=0:
+		let next=forma_lresume(old:,errors:,q:,edit tab:,edit work:)
+		if next!=0: return next
+	if tab[h+10]==0:
+		if forma_spend(edit state: work,amount: 1)!=0: return 1
+		tab[h+8]=forma_lfirst(old:,q: errors)
+		if tab[h+8]==0: return 0
+		tab[h+10]=1
+	let n=forma_count(s: errors,field: 0)
+	while tab[h+10]<=n:
+		let d=forma_entry(s: errors,field: 0,i: tab[h+10]-1)
+		if not forma_lmatches(old:,q: errors,d:):
+			let step=forma_lerror(s:,errors:,d:,edit tab:,edit buf:,edit work:)
+			if step==FORMA_SHORT: return step
+			tab[h+10]+=1
+			if step!=0: return step
+		else: tab[h+10]+=1
+	return forma_lend(edit tab:,edit work:)

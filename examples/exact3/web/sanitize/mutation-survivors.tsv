@@ -1,25 +1,42 @@
 file	line	class	was	became	reason
-sanitize.lsrk	49	1	raw[i]==60	true	Both style patterns begin with <. Omitting the fast check only scans more positions.
-sanitize.lsrk	78	1	(raster>>32)==7	false	The raster constant is shorter than the fixed image suffix. If the constant cannot fit the suffix also fails and nothing is published.
-sanitize.lsrk	78	2	>>	<<	The raster constant is shorter than the fixed image suffix. If the constant cannot fit the suffix also fails and nothing is published.
-sanitize.lsrk	78	3	7	6	The raster constant is shorter than the fixed image suffix. If the constant cannot fit the suffix also fails and nothing is published.
-sanitize.lsrk	78	3	32	31	The raster constant is shorter than the fixed image suffix. If the constant cannot fit the suffix also fails and nothing is published.
-sanitize.lsrk	78	3	32	33	The raster constant is shorter than the fixed image suffix. If the constant cannot fit the suffix also fails and nothing is published.
-sanitize.lsrk	78	3	7	8	The raster constant is shorter than the fixed image suffix. If the constant cannot fit the suffix also fails and nothing is published.
-sanitize.lsrk	88	3	1	2	The larger backing array is never read because the scheme list is empty.
-sanitize.lsrk	89	3	0	1	One empty scheme is rejected by ct_url_scheme and adds no pattern bytes.
-sanitize.lsrk	96	3	1	2	The larger backing array is never read because the scheme list is empty.
-sanitize.lsrk	97	3	0	1	One empty scheme is rejected by ct_url_scheme and adds no pattern bytes.
-sanitize.lsrk	117	1	<	<=	A successful guard has a nonempty header. The only other results are negative errors.
-sanitize.lsrk	117	3	0	1	A successful guard has a nonempty header. The only other results are negative errors.
-sanitize.lsrk	131	1	<	<=	A successful route has a nonempty header. The only other results are negative errors.
-sanitize.lsrk	131	3	0	1	A successful route has a nonempty header. The only other results are negative errors.
-sanitize.lsrk	143	1	>=	>	The search for a duplicate starts after the first nonempty anchor. Its index is positive or the result is -1.
-sanitize.lsrk	143	3	0	1	The search for a duplicate starts after the first nonempty anchor. Its index is positive or the result is -1.
-sanitize.lsrk	222	1	false	true	A zero-extended u32 has its high bit clear as u64 so signed formatting produces identical digits.
-sanitize.lsrk	223	1	<	<=	Decimal formatting returns at least one digit or a negative error. Zero cannot occur.
-sanitize.lsrk	223	3	0	1	Decimal formatting returns at least one digit or a negative error. Zero cannot occur.
-sanitize.lsrk	255	3	0	1	A detected url token contains a non-whitespace character. It sets last before last is read.
-sanitize.lsrk	283	1	<	<=	A six-byte local URL can only have an empty ID and is refused by the ID check. Five bytes cannot have both the prefix and a closing parenthesis.
-sanitize.lsrk	283	3	6	5	A six-byte local URL can only have an empty ID and is refused by the ID check. Five bytes cannot have both the prefix and a closing parenthesis.
-sanitize.lsrk	283	3	6	7	A six-byte local URL can only have an empty ID and is refused by the ID check. Five bytes cannot have both the prefix and a closing parenthesis.
+sanitize.lsrk	32	1	>	>=	valid equal to the length returned on the line before, so > and >= agree.
+sanitize.lsrk	74	3	2	3	A one-shot call lends a larger zeroed state; the extra word is never read.
+sanitize.lsrk	110	3	1	2	A one-shot call lends a larger zeroed state; the extra word is never read.
+sanitize.lsrk	126	1	(raster>>32)==7	false	The raster constant is shorter than the fixed image suffix. If the constant cannot fit the suffix also fails and nothing is published.
+sanitize.lsrk	126	2	>>	<<	The raster constant is shorter than the fixed image suffix. If the constant cannot fit the suffix also fails and nothing is published.
+sanitize.lsrk	126	3	7	6	The raster constant is shorter than the fixed image suffix. If the constant cannot fit the suffix also fails and nothing is published.
+sanitize.lsrk	126	3	7	8	The raster constant is shorter than the fixed image suffix. If the constant cannot fit the suffix also fails and nothing is published.
+sanitize.lsrk	126	3	32	33	The raster constant is shorter than the fixed image suffix. If the constant cannot fit the suffix also fails and nothing is published.
+sanitize.lsrk	126	3	32	31	The raster constant is shorter than the fixed image suffix. If the constant cannot fit the suffix also fails and nothing is published.
+sanitize.lsrk	136	3	1	2	The larger backing array is never read because the scheme list is empty.
+sanitize.lsrk	137	3	0	1	One empty scheme is rejected by ct_url_scheme and adds no pattern bytes.
+sanitize.lsrk	144	3	1	2	The larger backing array is never read because the scheme list is empty.
+sanitize.lsrk	145	3	0	1	One empty scheme is rejected by ct_url_scheme and adds no pattern bytes.
+sanitize.lsrk	165	1	<	<=	A successful guard or route has a nonempty header. The only other results are negative errors.
+sanitize.lsrk	165	3	0	1	A successful guard or route has a nonempty header. The only other results are negative errors.
+sanitize.lsrk	179	1	<	<=	A successful guard or route has a nonempty header. The only other results are negative errors.
+sanitize.lsrk	179	3	0	1	A successful guard or route has a nonempty header. The only other results are negative errors.
+sanitize.lsrk	201	1	<	<=	Bytes 0xC0 and 0xC1 never occur in validated UTF-8, so counting them as continuation bytes changes nothing.
+sanitize.lsrk	201	3	1	2	Stepping back two bytes over continuation bytes still stops on a lead or ASCII byte, at most three continuation bytes occur in a row, and the tail start stays above 6; holding back more bytes leaves the output unchanged.
+sanitize.lsrk	201	3	192	193	Bytes 0xC0 and 0xC1 never occur in validated UTF-8, so counting them as continuation bytes changes nothing.
+sanitize.lsrk	209	1	>=	>	A second hook is searched from the end of the first, so its index is at least 19 or the result is -1.
+sanitize.lsrk	209	3	0	1	A second hook is searched from the end of the first, so its index is at least 19 or the result is -1.
+sanitize.lsrk	217	1	<	<=	When i equals stop the append copies an empty slice.
+sanitize.lsrk	229	3	2	3	A one-shot call lends a larger zeroed state; the extra word is never read.
+sanitize.lsrk	287	1	<	<=	In web_sanitize_whole the next statement returns 0, so returning a zero cut is the same; a head is at least 32 bytes so the cut is never 0 there anyway.
+sanitize.lsrk	287	3	0	1	In web_sanitize_whole the next statement returns 0, so returning a zero cut is the same; a head is at least 32 bytes so the cut is never 0 there anyway.
+sanitize.lsrk	326	1	false	true	A zero-extended u32 has its high bit clear as u64 so signed formatting produces identical digits.
+sanitize.lsrk	327	1	<	<=	Decimal formatting returns at least one digit or a negative error. Zero cannot occur.
+sanitize.lsrk	327	3	0	1	Decimal formatting returns at least one digit or a negative error. Zero cannot occur.
+sanitize.lsrk	365	3	70	71	A trimmed value of 71 bytes holds a 65-byte ID between url(# and ) and is refused by the ID length, so keeping 71 bytes admits nothing new.
+sanitize.lsrk	383	3	2	3	Flag 1 (url) is set only by a non-whitespace byte, after flag 2 is already set, so testing 3 equals testing 2.
+sanitize.lsrk	386	1	<	<=	The extra write lands at state byte 86 or 87, which web_sanitize_finish never reads (at most 16+70).
+sanitize.lsrk	386	1	kept<WEB_SANITIZE_KEPT	true	The extra write lands at state byte 86 or 87, which web_sanitize_finish never reads (at most 16+70).
+sanitize.lsrk	395	3	10	11	With eleven steps state[10] takes the flags byte and is overwritten by c on the next line; the flags are unchanged.
+sanitize.lsrk	398	1	c==58	true	Each token check compares the ring suffix with a token ending in that byte, so checking on every byte finds nothing new.
+sanitize.lsrk	400	1	c==40	true	Each token check compares the ring suffix with a token ending in that byte, so checking on every byte finds nothing new.
+sanitize.lsrk	415	3	7	6	A six-byte local URL can only be url(#) with an empty ID, which the ID check refuses.
+sanitize.lsrk	450	3	88	89	The value scan indexes at most byte 86 of its state (16 plus a kept count below 70, and the ring and flags below 14), so 87 or 89 bytes behave as 88.
+sanitize.lsrk	456	3	88	87	The value scan indexes at most byte 86 of its state (16 plus a kept count below 70, and the ring and flags below 14), so 87 or 89 bytes behave as 88.
+sanitize.lsrk	456	3	88	89	The value scan indexes at most byte 86 of its state (16 plus a kept count below 70, and the ring and flags below 14), so 87 or 89 bytes behave as 88.
+sanitize.lsrk	479	3	0	1	value_whole is read only when present is 1, after it is assigned.

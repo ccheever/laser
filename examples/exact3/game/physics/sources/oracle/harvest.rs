@@ -51,6 +51,7 @@ pub fn union(a: Window, b: Window) -> Window {
 }
 #[test]
 fn boundaries() {
+    audit_edges();
     let mut seed = 811u32;
     let mut sample = || {
         seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
@@ -101,4 +102,75 @@ fn boundaries() {
             union(b, at_end(b, m, planar));
         }
     }
+}
+
+// Neither the linear error bound nor the rotation chord can omit the
+// all-high corner. Exercise each sign orientation with separate endpoints.
+fn audit_edges() {
+    let half = std::f32::consts::FRAC_1_SQRT_2;
+    let s = 0.5f32 / 3.0f32.sqrt();
+    let shapes = [
+        ([0., 0., 0.], [10., 20., 30.]),
+        (
+            [26.228413, 0.98623754, 6.6311054],
+            [54.797928, 28.985947, 32.664467],
+        ),
+    ];
+    for (lo, hi) in shapes {
+        for sign in 0..8 {
+            let mut a = lo;
+            let mut z = hi;
+            for i in 0..3 {
+                if sign & (1 << i) != 0 {
+                    a[i] = -hi[i];
+                    z[i] = -lo[i];
+                }
+            }
+            let b = Window {
+                min: Vec3::new(a[0], a[1], a[2]),
+                max: Vec3::new(z[0], z[1], z[2]),
+            };
+            for ([x, y, z, w], [tx, ty, tz]) in [
+                ([0., 0., 0., -1.], [0., 0., 0.]),
+                ([half, -half, 0., 0.], [1., 2., 3.]),
+                ([s, s, s, 3.0f32.sqrt() / 2.], [1., 2., 3.]),
+                (
+                    [0.44861984, -0.50186938, 0.73834181, -0.041457236],
+                    [4.4523983, 0.94433725, 6.0560918],
+                ),
+            ] {
+                let current = Pose {
+                    rotation: Quat { x, y, z, w },
+                    translation: Vec3::new(tx, ty, tz),
+                    ..Pose::IDENTITY
+                };
+                for motion in [
+                    Motion::Advance {
+                        previous: Pose::IDENTITY,
+                        current,
+                    },
+                    Motion::Jump {
+                        previous: None,
+                        current,
+                    },
+                ] {
+                    windows(b, motion, false, |_| {});
+                    at_end(b, motion, false);
+                }
+            }
+        }
+    }
+    // Use the same tie orientation on hardware with minNum and on
+    // hardware that selects the second operand. The four mixed-order
+    // observations are also retained separately in zero.bin.
+    union(
+        Window {
+            min: Vec3::splat(0.),
+            max: Vec3::new(10., 20., 30.),
+        },
+        Window {
+            min: Vec3::splat(-0.),
+            max: Vec3::splat(0.),
+        },
+    );
 }

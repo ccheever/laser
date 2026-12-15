@@ -1,0 +1,21 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/3d/examples/lit3d_wasm.rs,35,example,complete,3,schedule.lsrk ../maps/browser.lsrk,All three original scene modes matched K framing byte for byte on 14 frames. The native library calls the K device codec.
+game/3d/src/faults.rs,263,src,complete,3,faults.lsrk,"K owns 48 diagnostic bits, 27 ordered source substitutions, missing targets and host seed selection."
+game/3d/src/producer.rs,679,src,complete,3,core.lsrk faults.lsrk config.lsrk,"K selects pipelines, winding, material classes, ownership actions, light slots, placement and batch ranges. Typed clients loan handles and submit requests."
+game/3d/src/producer_config.rs,309,src,complete,3,config.lsrk faults.lsrk,"K admits mesh and material rows, controls hook installation and owns each view fit, invalidation and retirement."
+game/3d/src/producer_impl.rs,467,src,complete,3,schedule.lsrk core.lsrk,"K orders registration, updates, winding, drawing, reports and layer loans. Native traces include regular and diagnostic scenes."
+game/3d/tests/device/mod.rs,93,test,replayed,3,core.lsrk schedule.lsrk,The original device fixture renders producer scenes and validates the returned frames.
+game/3d/tests/example.rs,150,test,replayed,3,schedule.lsrk faults.lsrk,"The original kept-picture, diagnostic and deterministic frame comparisons passed."
+game/3d/tests/glossy.rs,463,test,replayed,3,lighting.lsrk faults.lsrk,"The original shader and numerical cases passed. Native K also matched the 6,520 fitted pairs."
+game/3d/tests/integral/mod.rs,190,test,replayed,3,lighting.lsrk,"Original quadrature reused by the native client for 288 energy totals and 6,520 coefficient pairs."
+game/3d/tests/light.rs,489,test,replayed,3,core.lsrk schedule.lsrk faults.lsrk,"Original lighting, material, sky and seeded shader cases invoked the native producer."
+game/3d/tests/lobe.rs,232,test,replayed,3,lighting.lsrk faults.lsrk,Original shader and integral cases passed. K supplied both terms inside the energy quadrature.
+game/3d/tests/measure.rs,80,test,replayed,3,schedule.lsrk core.lsrk,Both original ignored example cost and draw measurements were selected in release.
+game/3d/tests/overrides.rs,362,test,replayed,3,config.lsrk core.lsrk schedule.lsrk,Original material ownership and payload changes exercised native admission and synchronization.
+game/3d/tests/probe/mod.rs,164,test,replayed,3,schedule.lsrk faults.lsrk,The original device probe reads back rendered values from the joined library.
+game/3d/tests/probe/target.rs,40,test,replayed,3,schedule.lsrk,The original target fixture receives frame draws from the K schedule.
+game/3d/tests/scene/mod.rs,323,test,replayed,3,config.lsrk schedule.lsrk,"Original scene fixtures exercised the normal, empty cluster and linked culling modes across 14 frames."
+game/3d/tests/stage/mod.rs,401,test,replayed,3,config.lsrk core.lsrk schedule.lsrk,The original renderer and stage helpers submit K-selected requests and read back device results.
+game/3d/tests/steady.rs,225,test,replayed,3,core.lsrk schedule.lsrk faults.lsrk,"Original still, moving, override and handedness cases passed with native producer traces."
+game/3d/tests/suite.rs,150,test,untouched,0,,Registration alone is blocked by Bun 1.4.2 below the required 1.4.5. The original test fails in both workspaces. Included test modules are counted in their own rows.
+game/3d/tests/suite/registered.rs,5,test,untouched,0,,Registration alone is blocked by Bun 1.4.2 below the required 1.4.5. The original test fails in both workspaces. Included test modules are counted in their own rows.

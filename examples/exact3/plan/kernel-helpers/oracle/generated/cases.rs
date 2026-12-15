@@ -89,6 +89,14 @@ pub fn run() {
             "4294967296",
             "18446744073709551615",
             "1e999",
+            // serde_json's own decimal rounding, not the nearest double.
+            "1.797693134862315807e308",
+            "1.797693134862315808e308",
+            "-1797.693134862315808e305",
+            "0.0001e312",
+            "1e-99999999999",
+            "18446744073709551616",
+            "-9223372036854775809",
         ]);
         let depth = if i % 8192 == 0 {
             126 + r.next() % 5
@@ -97,9 +105,15 @@ pub fn run() {
         };
         let nested = format!("{}{a}{}", "[".repeat(depth), "]".repeat(depth));
         let doors = r.pick(&[r#"["web"]"#, "[]", "null", "[1]", r#"["w\u0065b"]"#, "{}"]);
-        let face = r.damaged(format!(
-            "{{\"doors\":{doors},\"other\":{nested},\"id\":{x}}}"
-        ));
+        // serde_json keeps the last of duplicate keys and decodes escaped keys.
+        let key = r.pick(&["doors", "d\\u006fors", "Doors"]);
+        let later = r.pick(&[r#"["web"]"#, "[]", "null", "[1]", "{}"]);
+        let shape = r.next() % 4;
+        let face = r.damaged(match shape {
+            0 => format!("{{\"{key}\":{doors},\"other\":{nested},\"doors\":{later}}}"),
+            1 => format!("[{{\"doors\":{doors}}}]"),
+            _ => format!("{{\"{key}\":{doors},\"other\":{nested},\"id\":{x}}}"),
+        });
         let mut builder = PlanBuilder::new(SCHEMA_DIGEST, 1);
         builder.tool("x", "", [false; 3], "", exact_plan::ActionsId(0), [None; 3]);
         let id = builder.str(&face);
@@ -240,6 +254,22 @@ pub fn run() {
             stock::bridge::icon_of(typed, icon).map(|v| (v.path, v.even_odd)),
             bridge::icon_of(typed, icon).map(|v| (v.path, v.even_odd))
         );
+        // A type token's shape: optional style and weight, a size word and
+        // the Debug spelling of the family.
+        let weight = r.pick(&["", "italic ", "400 ", "65535 ", "65536 ", "+400 ", "italic 700 ", "700 italic "]);
+        let size = r.pick(&["12px", "1.5rem", "2em", "-exact-body", "-EXACT-x/2", "-apple-system-body", "12px/1.5", "px", "12pt"]);
+        let family = format!("{word}{space}{}", r.pick(&["A", "\"B\"", "C\\D", "\u{7f}\u{a0}", "\u{ad}x", ""]));
+        let token = format!("{weight}{size} {family}");
+        let mut builder = PlanBuilder::new(SCHEMA_DIGEST, 1);
+        builder.theme_token("t", "", &token, 5, &[]);
+        builder.node(0, None, None, 0, &[], &[], None);
+        let themed = builder.plan();
+        compare!(
+            shape,
+            &token,
+            stock::design::shape(themed),
+            design::shape(themed)
+        );
         let col = format!("#{:06x}", r.next() % 0x1000000);
         let rgb = format!("rgb({}, {}, {})", x % 257, x / 257 % 256, x / 65536);
         let c = r.pick(&[
@@ -257,6 +287,10 @@ pub fn run() {
             "color(--rec709 0.1 0.2 0.3)",
             "color(--missing 0 0 1)",
             "var(--exact-separator)",
+            "var(--exact-accent, Canvas)",
+            "var(--exact-accent, -exact-label)",
+            "var(--exact-accent, var(--exact-linktext))",
+            "var(--exact-accent, AccentColor)",
         ]);
         let color = match i % 4 {
             0 => format!("light-dark({c},{space}{col})"),

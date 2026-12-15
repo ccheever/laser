@@ -63,6 +63,11 @@ new report under \`$CARGO_TARGET_DIR/exact3-proofs/slice/\`. The committed
 CARGO_TARGET_DIR the driver creates a private temporary directory.
 The K-only path needs no rustc or reference tree.
 
+To check runtime entry coverage, set CARGO_TARGET_DIR and run
+`python3 -B oracle/trace.py`. The probe instruments a disposable Wasm
+copy, runs all committed tests, and fails if a local implementation
+function was never entered. The release build has no instrumentation.
+
 Use kmutate for each implementation file in this directory.
 
     kmutate FILE.lsrk --root . --jobs 2 --seed 1 --max 40 --run 'python3 -B oracle/replay.py'
@@ -84,8 +89,8 @@ several positions on one line. Each matching position was checked.
 | Benchmark | 44 |
 | Rust adapter | 422 |
 | Python adapter including embedded Rust | 165 |
-| Python harness and replay | 247 |
-| Wasm runner | 11 |
+| Python harness, replay and entry probe | 353 |
+| Wasm runners | 27 |
 | K replay and private checks | 308 |
 
 ## Recorded run
@@ -94,8 +99,10 @@ Compiler 91ed8193ec878057442a32463ff2c33e4a7b57be
 and rustc 1.100.1 (20ddd0171 2026-11-25) ran on macOS-27.0.1-arm64-arm-64bit.
 The Rust reference was fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
 The check replayed 286 Rust vectors and
-5 private cases through all three test arms
+18 private cases through all three test arms
 and Wasm. All 38 hand-selected faults were refused.
+The separate kmutate runs refused 142 of 200 changes initially.
+Follow-up tests caught 55 more. The remaining 3 are equivalent.
 The negative controls detected 4 adapter bypasses.
 
 | Generated comparison | Inputs |

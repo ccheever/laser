@@ -1,0 +1,131 @@
+// A private sorted set with optional answer types. Names borrow the
+// immutable UTF-8 store. The host never retains arena addresses.
+record WebDataName:
+	start: u32
+	size: u32
+	ty: u32
+
+fn web_data_name_cmp(left, right: Slice[u8]) -> i32:
+	var n=left.len
+	if right.len<n: n=right.len
+	for i in 0..<n:
+		if left[i]<right[i]: return -1
+		if left[i]>right[i]: return 1
+	if left.len<right.len: return -1
+	if left.len>right.len: return 1
+	return 0
+
+fn web_data_name_find(store, name: Slice[u8], names: Arena[WebDataName]) -> u32:
+	var low: u32=0
+	var high=names.len
+	while low<high:
+		let mid=low+(high-low)/2
+		let item=names.at(mid)
+		if web_data_name_cmp(left: store.tail(item.start).take(item.size), right: name)<0: low=mid+1
+		else: high=mid
+	return low
+
+// Input triples are start, size, known bit for the resource prefix,
+// then start, size, type for source declarations. Duplicate declarations
+// keep the last type, just like BTreeMap::collect. Return words written.
+@export_abi
+pub fn web_data_catalog(store: Slice[u8], rows: Slice[u32], resources: u32, edit dst: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if rows.len%3!=0 or resources>rows.len/3: return -3
+	var names: Arena[WebDataName]=arena_new(0)
+	for i in 0..<rows.len/3:
+		let start=rows[i*3]
+		let size=rows[i*3+1]
+		let val=rows[i*3+2]
+		if start>store.len or size>store.len-start: return -3
+		let name=store.tail(start).take(size)
+		if base_validate(name)!=as_u64(size): return -2
+		if i<resources:
+			if val==0: continue
+			if val!=1: return -3
+		else if val==PLAN_NONE: return -3
+		let at=web_data_name_find(store:, name:, names:)
+		if at<names.len:
+			let row=names.at(at)
+			if row.size==size and store.eq_at(row.start,name):
+				if i>=resources: names[at]=WebDataName(start: row.start, size:, ty: val)
+				continue
+		if i>=resources: continue
+		var end=names.len
+		let item=WebDataName(start:, size:, ty: PLAN_NONE)
+		if not names.push(item): return -1
+		while end>at:
+			let prior=names.at(end-1)
+			names[end]=prior
+			end-=1
+		names[at]=item
+	if names.len>dst.len/3: return -1
+	for i in 0..<names.len:
+		let item=names.at(i)
+		dst[3*i]=item.start
+		dst[3*i+1]=item.size
+		dst[3*i+2]=item.ty
+	return as_i64(names.len*3)
+
+@export_abi
+pub fn web_data_type_id(store: Slice[u8], catalog: Slice[u32], name: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if catalog.len%3!=0: return -3
+	if base_validate(name)!=as_u64(name.len): return -2
+	for i in 0..<catalog.len/3:
+		let start=catalog[3*i]
+		let n=catalog[3*i+1]
+		if start>store.len or n>store.len-start: return -3
+		if n==name.len and store.eq_at(start,name):
+			let ty=catalog[3*i+2]
+			if ty==PLAN_NONE: return -1
+			return as_i64(ty)
+	return -1
+
+// Answer records parallel the request index. The tape holds a canonical
+// wire value, or a zero length and an opaque host index for a non-wire
+// callback result. Return the record kind and its exclusive end.
+@export_abi
+pub fn web_data_answer_store(value: Slice[u8], foreign, at: u32, edit tape: Slice[u8], edit end: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if end.len==0 or at>tape.len or tape.len-at<4: return 0
+	var slots: Arena[PlanValuesSlot]=arena_new(0)
+	var cells: Arena[PlanValue]=arena_new(0)
+	var r=plan_reader_new()
+	let answer=plan_value_from_bytes(edit slots:, edit cells:, edit r:, data: value)
+	if plan_value_tag(answer)==255:
+		if tape.len-at<8: return 0
+		let p=web_data_length(edit dst: tape, at:, n: 0)
+		end[0]=web_data_length(edit dst: tape, at: p, n: foreign)
+		return 2
+	if value.len>tape.len-at-4: return 0
+	let pos=web_data_length(edit dst: tape, at:, n: value.len)
+	end[0]=web_data_copy(edit dst: tape, at: pos, src: value)
+	return 1
+
+@export_abi
+pub fn web_data_answer_get(tape: Slice[u8], ordinal: u32, edit span: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if span.len<2 or ordinal==0: return 0
+	var pos: u32=0
+	var count: u32=0
+	while pos<tape.len:
+		if tape.len-pos<4: return 0
+		let n=tape.read_u32_le(pos)
+		pos+=4
+		count+=1
+		if n==0:
+			if tape.len-pos<4: return 0
+			if count==ordinal:
+				span[0]=tape.read_u32_le(pos)
+				span[1]=0
+				return 2
+			pos+=4
+		else:
+			if n>tape.len-pos: return 0
+			if count==ordinal:
+				span[0]=pos
+				span[1]=n
+				return 1
+			pos+=n
+	return 0

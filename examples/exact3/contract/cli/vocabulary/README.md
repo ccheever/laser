@@ -11,8 +11,9 @@ No global mutable cache survives a call.
 
 ## Interface
 
-These are the target interfaces in the lead's join. See coverage.csv for
-implementation status. Record names refer to the lead's schema. Private
+These names follow the lead's shared schema. The implementation uses
+the plan's pure writer interfaces. It does not publish a graph of shared
+records. Each row travels as its ordered fields, described below. Private
 views into constant tables hold byte ranges and never retain a loan.
 
 | Rust item | K | Ownership |
@@ -38,9 +39,93 @@ Rust tests retain their fixture helpers. docs::Block, documents, blocks,
 patterns and assemble are test inputs for driver, runner, Forma and parser
 checks. The oracle and thin adapter are scaffolding excluded from coverage.
 
-## Checks
+## Calling the library
 
-Run ./check.sh with the environment in PORTING.md. For ./check.sh bench
-use the same ordered frame keys, hits and misses in both optimized
-implementations. Compare bytes before timing. Report paired wall times
-and memory, with no replacement decision from a shared host.
+`cli_vocab_run(args, dst, err, info)` takes UTF-8 arguments following
+`vocab`, each terminated by NUL. An empty slice requests the card.
+One NUL is one empty argument. K sets three u32 words in `info` for the
+application exit code, stdout length and stderr length. Return -1 asks
+for the necessary capacity. The caller can reissue the same immutable
+input and discard the short attempt. An error exit from the command is
+a successful transport with status 1 or 2 in word zero.
+
+Three words are sufficient to collect separate streams. For interleaved
+writes pass 4 + 2 × argc words. Word 3 counts pairs of cumulative
+stdout and stderr ends following it. For each pair the host emits the
+next stdout bytes, then the next stderr bytes. Emit the remaining bytes
+at the end. Rust performs the OS writes and handles broken pipes. Message
+boundaries within a stream are free to coalesce.
+
+Single-key writers return zero for an absent name. The frame lookups
+and signature writer publish plain text. Recipe and pattern results
+contain a canonical key, NUL and the body or summary. The concept row
+contains four NUL-terminated fields in schema order, with aliases joined
+by comma and space. Contract blocks each end in NUL. Function data is
+the name, signature (empty for intrinsics), zero or more call, rule and
+example triples, then an empty call sentinel. Every field ends in NUL.
+`cli_vocab_names` projects distinct call-cell names. `cli_vocab_blocks`
+accepts a borrowed test document, including CRLF and Unicode padding.
+`cli_vocab_list` selects the full listing with its JSON flag.
+
+`cli_vocab_section` exposes private card projections for the original
+unit tests. K selects the sections and computes the content.
+
+| Kind | Contents |
+|---|---|
+| 0 | Rules body |
+| 1 | Override key and value pairs |
+| 2 | Indented function lines, then the intrinsic line |
+| 3 | Tag, attribute and event lists, three fields per row |
+| 4 | Indented step lines |
+| 5 | Operations text |
+| 6 | Part name and call pairs |
+| 7 | Title, rule, fence language and source for each example |
+
+Private indexes store little-endian u32 offsets followed by bytes. The
+first offset gives the end of the index. A final sentinel bounds the last
+field. The catalogue lists 669 attributes and carries nine additional
+spellings for direct lookup. Its 256 style rows use one-byte references.
+One u64 tracks 50 concepts and two track 71 recipes during a text command.
+The bounds suite checks these limits. A larger schema needs wider indexes
+before importing another snapshot.
+
+## Build and reproduce
+
+Run `./check.sh` with the environment in PORTING.md. Python 3, Node,
+the pinned Rust toolchain, Laser, Lean, Git and kmutate must be available.
+The default run writes evidence and exits nonzero on red integration
+tests. `./check.sh differential` runs the independent stages alone.
+`./check.sh mutate` and `./check.sh integrate` resume after that build.
+`./check.sh bench` prints alternating raw optimized measurements.
+
+The source order is in oracle/command_replay.py and oracle/stage.py.
+The join copies base snapshot 006, checks vendor files against the
+syntax and lower ports, converts their leading two-space indentation to
+tabs and joins helpers sharing private state. A K-only build needs no
+Exact3 Rust checkout. With the Cargo target directory already set, run
+
+```sh
+mkdir -p "$CARGO_TARGET_DIR/vocabulary"
+python3 oracle/prepare.py
+cd "$CARGO_TARGET_DIR/vocabulary"
+"$LASER" build tryout.lsrk --release --lean --static-lib libtryout.a --emit-abi tryabi
+```
+
+Only the oracle reads the Rust tree. Its immutable reference inputs are
+the pinned library, private modules, docs, operation help and tests.
+The harness checks both the original stdout and stderr bytes and their
+merged order. The stock and adapted integration runs use a disposable
+workspace and local Git index. The capture executable logs arguments,
+then replaces itself with the real CLI so descriptors and exit behavior
+are preserved. Missing tests after an abort are run separately. No
+retries erase the failed target. See research.md for evidence limits.
+
+## Scaffolding
+
+At this checkpoint the oracle has 1,621 physical source lines outside
+oracle/adapter, which has 252. check.sh is an additional 10 lines.
+These figures include the K-only boundary tests and timing analysis,
+exclude vectors and generated bindings and contribute zero Rust coverage.
+The 19 top-level K files have 2,450 physical lines. Vendors are separate.
+Immutable index declarations can be very wide. Inspect them by field
+offset and stride, or use the Rust declaration inventory to check the pin.

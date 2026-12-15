@@ -1,11 +1,18 @@
+vendor/num/decimal.lsrk
+vendor/num/utf8.lsrk
+vendor/num/writer.lsrk
+vendor/num/lib.lsrk
+vendor/num/digits.lsrk
+vendor/num/text.lsrk
+vendor/num/js.lsrk
+types.lsrk
 hue.lsrk
 named.lsrk
-decimal.lsrk
+platform.lsrk
 common.lsrk
 syntax.lsrk
 write.lsrk
 transfer.lsrk
-mix.lsrk
 parse.lsrk
 metadata.lsrk
 repair.lsrk
@@ -13,3 +20,4 @@ format.lsrk
 math.lsrk
 trig.lsrk
 conversions.lsrk
+mix.lsrk

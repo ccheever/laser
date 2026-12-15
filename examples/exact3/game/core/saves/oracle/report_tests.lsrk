@@ -114,3 +114,15 @@ pub fn test_gc_saves_report_limits() -> bool:
 	if e.code!=8: return false
 	let f=gd_removed_fields(initial: c, edit rows: rows.as_mut_slice(), edit nodes: nodes.as_mut_slice(), id: 10, tags: tags.as_slice())
 	return f.code==0 and f.fields==2 and rows[4]==1 and rows[5]==10 and rows[9]==1
+
+pub fn test_gc_saves_stable_migration_order() -> bool:
+	var words: FixedArray[u64, 10]=fixed_new()
+	var work: FixedArray[u64, 10]=fixed_new()
+	for i in 0..<5:
+		words[2*i+1]=as_u64(i)
+	words[0]=18446744073709551615
+	words[2]=9
+	words[6]=9
+	if gd_sort(edit values: words.as_mut_slice(), edit scratch: work.as_mut_slice().take_mut(9), reverse_equal: false): return false
+	if not gd_sort(edit values: words.as_mut_slice(), edit scratch: work.as_mut_slice(), reverse_equal: false): return false
+	return words[1]==2 and words[3]==4 and words[5]==1 and words[7]==3 and words[9]==0

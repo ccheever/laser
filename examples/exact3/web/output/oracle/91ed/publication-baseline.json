@@ -1,0 +1,175 @@
+{
+  "case": "output::tests::identical_artifacts_share_brotli_measurement",
+  "build": [
+    "cargo",
+    "test",
+    "--offline",
+    "--locked",
+    "--lib",
+    "-p",
+    "exact-static-web",
+    "--no-run",
+    "--message-format=json"
+  ],
+  "profile": "Unoptimized Rust test binary, release K",
+  "pairs": [
+    {
+      "mixed": {
+        "ns": 55638917,
+        "seconds": 0.05,
+        "rss_bytes": 16482304
+      },
+      "rust": {
+        "ns": 113859125,
+        "seconds": 0.1,
+        "rss_bytes": 16400384
+      },
+      "control": {
+        "ns": 56607833,
+        "seconds": 0.04,
+        "rss_bytes": 17154048
+      }
+    },
+    {
+      "rust": {
+        "ns": 67794000,
+        "seconds": 0.04,
+        "rss_bytes": 15564800
+      },
+      "mixed": {
+        "ns": 47678208,
+        "seconds": 0.04,
+        "rss_bytes": 16465920
+      },
+      "control": {
+        "ns": 24335250,
+        "seconds": 0.01,
+        "rss_bytes": 16416768
+      }
+    },
+    {
+      "mixed": {
+        "ns": 48432375,
+        "seconds": 0.04,
+        "rss_bytes": 16728064
+      },
+      "rust": {
+        "ns": 97003000,
+        "seconds": 0.08,
+        "rss_bytes": 16449536
+      },
+      "control": {
+        "ns": 79649041,
+        "seconds": 0.07,
+        "rss_bytes": 17154048
+      }
+    },
+    {
+      "rust": {
+        "ns": 51829416,
+        "seconds": 0.04,
+        "rss_bytes": 16990208
+      },
+      "mixed": {
+        "ns": 28496125,
+        "seconds": 0.02,
+        "rss_bytes": 15745024
+      },
+      "control": {
+        "ns": 95491500,
+        "seconds": 0.08,
+        "rss_bytes": 16138240
+      }
+    },
+    {
+      "mixed": {
+        "ns": 39882167,
+        "seconds": 0.03,
+        "rss_bytes": 17285120
+      },
+      "rust": {
+        "ns": 98105584,
+        "seconds": 0.09,
+        "rss_bytes": 16384000
+      },
+      "control": {
+        "ns": 187687333,
+        "seconds": 0.18,
+        "rss_bytes": 16695296
+      }
+    },
+    {
+      "rust": {
+        "ns": 59586417,
+        "seconds": 0.05,
+        "rss_bytes": 17006592
+      },
+      "mixed": {
+        "ns": 26669291,
+        "seconds": 0.01,
+        "rss_bytes": 16252928
+      },
+      "control": {
+        "ns": 31934917,
+        "seconds": 0.02,
+        "rss_bytes": 16384000
+      }
+    },
+    {
+      "mixed": {
+        "ns": 48149416,
+        "seconds": 0.03,
+        "rss_bytes": 17301504
+      },
+      "rust": {
+        "ns": 40934584,
+        "seconds": 0.03,
+        "rss_bytes": 15663104
+      },
+      "control": {
+        "ns": 26630709,
+        "seconds": 0.02,
+        "rss_bytes": 16334848
+      }
+    },
+    {
+      "rust": {
+        "ns": 74750708,
+        "seconds": 0.06,
+        "rss_bytes": 16433152
+      },
+      "mixed": {
+        "ns": 26735417,
+        "seconds": 0.01,
+        "rss_bytes": 15876096
+      },
+      "control": {
+        "ns": 23507042,
+        "seconds": 0.01,
+        "rss_bytes": 16384000
+      }
+    },
+    {
+      "mixed": {
+        "ns": 23363625,
+        "seconds": 0.01,
+        "rss_bytes": 16646144
+      },
+      "rust": {
+        "ns": 108335667,
+        "seconds": 0.1,
+        "rss_bytes": 15597568
+      },
+      "control": {
+        "ns": 68284125,
+        "seconds": 0.06,
+        "rss_bytes": 16449536
+      }
+    }
+  ],
+  "median_rss": {
+    "mixed": 16482304,
+    "rust": 16400384,
+    "control": 16416768
+  }
+}

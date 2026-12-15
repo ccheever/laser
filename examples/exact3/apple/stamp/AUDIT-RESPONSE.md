@@ -1,0 +1,52 @@
+# Apple stamp audit response
+
+The review used f871cbfb9 and compiler 2f0700f0. An archived run at 38b9b347a passed under 91ed8193. Compiler update 6 triggered a second run from a fresh archive at 9a860a4673. Both archives contain the same K, checker scripts and adapters. The current [evidence](evidence.json) records the compiler, host, Rust version, Exact3 pin and check results. This is a mixed port. The [coverage table](coverage.csv) assigns each Rust file one row and describes the work still in Rust.
+
+## 1. Clipboard depth
+
+At c36a8d026 I added probes before changing K. A root object with an unrelated array chain followed by the clipboard grant passed at depths 125 and 126 and failed at 127, 128 and 129. These counts refer to the nested arrays inside the outer container.
+
+In ec51699b2 the adapter walks the existing Value with an explicit work list. Rust still transports the data and encodes scalar tokens. The K clipboard entry retains the shared core-link arity, grant and error checks. On the shared reader's depth refusal K scans the serialized Value iteratively, skipping escaped strings and checking direct strings of the root grants array. This path assumes an already decoded Value. It does not change the JSON parser for app.json.
+
+The five original probes now pass. Additional K cases reject nested grants, the wrong field and a deep missing grant. In [audit.rs](oracle/audit.rs) the actual copyText plan is compared with the original crate on both granted and denied inputs through depth 512.
+
+## 2. Link classification
+
+The same first run passed depths 125 and 126 and returned the wrong reason for the three deeper arrays. The classifier now checks only direct string elements using the iterative K scan and accepts sqlite after a deep unrelated prefix. The regression probes include escaped quotes and a nested sqlite that must be ignored. All five depth probes now pass. The differential compares the original Rust classifier's full reasons, the adapted reasons and the K tag. Together with clipboard it runs 24 positive and negative cases.
+
+## 3. Rust-answer bypasses
+
+The old gate could shrink its required set by removing a call. It could also mistake an app lookup for proof of a top-level lookup. Commit 66b8fdb65 uses [an independent inventory](oracle/runtime.txt) checked against generated bindings. It observes completed foreign calls and separates top-level, app, platform and iOS lookups by the scope passed to the ABI. It also splits read and write, size and copy, stage and publish, start and done, and candidate counting and selection. Each route must fail a separate run when withheld on a witnessed input. Constant generation has three independent requirements.
+
+The check compiles each Rust-answer fault from the review separately in a scratch copy. It requires unchanged vectors and trace, checks that every other route still ran, and applies the same inventory check to reject the missing route. The gesture replacement removes ast_bridge. The shared-symbol replacement removes ast_impact/root while app_key and both host lookups still run. See generated.rust_fallbacks in the evidence. The original wrong-answer control already failed in the audit. Ordinary differential checks remain in force.
+
+## 4. webBrowser
+
+Commit 6ea6439e2 already covered both booleans after the audited revision. The default check now additionally seeds M9 verbatim in the implementation. The test test_ast_classify_refusals requires tag 0 for false and tag 3 for true. The [mutation log](oracle/mutations.tsv) and [equivalence notes](mutation-survivors.tsv) cover all 13 implementation files. Of 520 changes, 497 were refused immediately and 16 more were refused after new probes. The seven equivalent changes are documented individually. None timed out.
+
+## 5. Privacy scaling and long schema keys
+
+The repeated minimum scans are gone. K heap-sorts a single index of category and reason offsets, then emits each distinct string once. Grant generation uses the same index. Index storage grows linearly in fields and sorting takes O(n log n) comparisons. The check compares all XML bytes on reverse-ordered categories from 200 through 3,200 and records both timings for each size in generated.privacy. The times include transport and are observations on a shared host.
+
+Before the fix the schema probes passed at 120, 127 and 128 bytes and failed at 129 and 130. The frozen vocabulary fits in the decoding scratch. After syntax validation a name too long to match any entry follows the unknown-name path. It gives code 3 in a properties map and is ignored in unrelated metadata. The generator still uses input-sized loans. The five long-key probes now pass. The build row remains partial because syntax errors still lack serde's full location diagnostics.
+
+## 6. Vendor hygiene
+
+Commit 29e54a678 already moved the six listed stale copies to snapshot 006. Refreshing again copied zero files. Commit e9888fbed had added the base check since the reviewed revision. Every checkout run compares all 11 files with the latest snapshot and checks its identifier. The isolated mutation copy uses the already checked dependencies. The driver also checks all seven vendored libm files byte for byte. Commit ec51699b2 refreshed core-link/native.lsrk unchanged from the integration tree, including strict hex parsing and the cursor-progress guard.
+
+## Reproduction
+
+Run `./check.sh` with the environment described in [README.md](README.md). Evidence goes under the Cargo target directory. Run `./check.sh build` with RUST_TREE and EXACT3_BASE unset to check the standalone source join. The committed generated K tables are sufficient. The audited checkout and the reference workspace require no edits.
+## Recorded results
+
+The single check showed a timing spike at 1,600 categories. I also ran the same compiled `ast_work/generated 1` seven times. Each run uses the same five fixed privacy cases regardless of the generated grammar count. All XML comparisons passed. The [seven repeat samples](oracle/privacy-times.json) exclude the original check. Timings include the adapter.
+
+| Categories | Check Rust ms | Check K ms | Median Rust ms | Median K ms | Matching XML bytes |
+|---:|---:|---:|---:|---:|---:|
+| 200 | 0.107 | 0.245 | 0.138 | 0.284 | 42,991 |
+| 400 | 0.214 | 0.512 | 0.292 | 0.663 | 85,591 |
+| 800 | 0.434 | 1.147 | 0.563 | 1.359 | 170,791 |
+| 1,600 | 0.855 | 9.280 | 1.341 | 3.513 | 341,191 |
+| 3,200 | 5.210 | 13.574 | 2.479 | 6.430 | 681,991 |
+
+The archived check passed 186 tests on each of the four execution paths. All 14 isolated K changes, both Rust substitutions, 80 runtime withholds and 3 build withholds were refused. The original and mixed harnesses agreed on 1,211 vectors and 164 trace records. The generated run compared 26,112,064 results, plus the targeted cases above and 16 panic messages.

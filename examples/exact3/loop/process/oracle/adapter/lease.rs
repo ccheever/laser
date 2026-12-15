@@ -70,6 +70,9 @@ impl Driver {
             }
             op = lo_process_step(1, 4, &self.input, &mut self.state, &mut self.bytes, &reply).unwrap();
         }
+        // Drop has consumed every cleanup reply. A prior check error
+        // belongs to its caller. Never format it again during unwind.
+        if action==2 {return Ok(());}
         match self.state[15] {
             0 if self.state[11] != 3 => Ok(()),
             40 | 48 => Err(crate::process::lo_failure(self.state[15])),

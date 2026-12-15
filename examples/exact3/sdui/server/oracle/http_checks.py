@@ -7,6 +7,14 @@ def support():
     # local names. Avoid exporting a second set of base ABI symbols.
     text=Path("vendor/base/text.lsrk").read_text().replace("@export_abi\n","")
     request=Path("request.lsrk").read_text()+"\n"+Path("parser_messages.lsrk").read_text()
+    # Bring in only the two web functions used by the client script.
+    from mutate import functions
+    for module in ("digest","codec"):
+        text+="\n"+Path("vendor/base/"+module+".lsrk").read_text().replace("@export_abi\n","")
+    # K requires uniform indentation across a joined source. digest uses two spaces.
+    text=re.sub(r"^(?:  )+",lambda m:"\t"*(len(m[0])//2),text,flags=re.M)
+    for module,name in (("chunks/chunk_policy","web_inline_digest"),("surfaces/stream","web_sha256_b64")):
+        text+="\n"+functions(Path("vendor/web/"+module+".lsrk").read_text())[name]
     shared=re.sub(r"\bbase_", "ss_http_base_", text+"\n"+request)
     return "\n".join(Path(m+".lsrk").read_text() for m in ("transport","messages","scope","hub"))+"\n"+shared
 
@@ -54,6 +62,11 @@ fn wire(diag: JsonlDiagnostic)->u32{
     }
 }
 """+cut(diagnostics,'pub(crate) fn diag_to_wire_error','pub(crate) fn json_to_scalar')
+    stream=(Path(os.environ["RUST_TREE"])/"web/src/sdui/stream.rs").read_text()
+    integrity=cut(stream,"use base64::","use std::collections::")
+    integrity+=cut(stream,"pub fn sha256_b64(","/// Build-closed")
+    (work/'integrity.rs').write_text(integrity)
+    os.environ['HTTP_INTEGRITY']=str(work/'integrity.rs')
     (work/'source.rs').write_text(fixture)
     os.environ["HTTP_SOURCE"]=str(work/'source.rs')
     laser=os.environ["LASER"]
@@ -71,7 +84,8 @@ fn wire(diag: JsonlDiagnostic)->u32{
             if path.endswith((".rlib",".so",".dylib")):
                 flag="-Ldependency="+str(Path(path).parent)
                 if flag not in deps:deps.append(flag)
-            if path.endswith(".rlib") and unit["target"]["name"] in ("exact_sdui_server","exact_sdui_wire","serde_json"):
+            if path.endswith(".rlib") and unit["target"]["name"] in ("exact_sdui_server","exact_sdui_wire","serde_json","base64","sha2"):
+                if unit["target"]["name"]=="sha2" and "sha2@0.10." not in unit["package_id"]: continue
                 if any(x.startswith(unit["target"]["name"]+"=") for x in deps): continue
                 deps+=["--extern",unit["target"]["name"]+"="+path]
     run("rustc","--edition=2021","-Cpanic=abort","oracle/http.rs",*deps,"-o",work/'http')

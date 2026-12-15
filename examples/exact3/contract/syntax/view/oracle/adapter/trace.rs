@@ -39,6 +39,20 @@ impl Trace {
         t.bytes(context);
         Some(t)
     }
+    // A step K refused for short scratch, with the lengths it was given.
+    fn refused(mut self, dst: usize, events: usize, status: u32) {
+        use std::io::Write;
+        self.number(view_index(dst));
+        self.number(view_index(events));
+        self.number(status);
+        std::fs::OpenOptions::new()
+            .append(true)
+            .create(true)
+            .open("refusals.bin")
+            .unwrap()
+            .write_all(&self.0)
+            .unwrap();
+    }
     fn finish(mut self, s: u32, k: u32, f: &[u32], rows: &[u32], dst: &[u8], events: &[u32]) {
         use std::io::Write;
         self.number(s);

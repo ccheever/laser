@@ -13,8 +13,8 @@ fn main() {
     for p in &mut plans {p.resources.truncate(1);}
     let canvas=[plans[0].surfaces[0].name,plans[0].surfaces[1].name];
     let mut seed=0x291f27c5u32;
-    let mut counts=[0usize; 9];
-    let mut rejected=[0usize; 9];
+    let mut counts=[0usize; 11];
+    let mut rejected=[0usize; 11];
     let mut tmp=[0u8;4096];
     let mut dst=[0u8;4096];
     let mut tape=[0u32;4096];
@@ -88,7 +88,7 @@ fn main() {
             assert_eq!(&dst[..n as usize],sub.to_string().as_bytes(),"sub {i} {bytes}");
         }
         counts[2]+=1;
-        let mut path=key.into_bytes();
+        let mut path=key.clone().into_bytes();
         if i%11==0 {path.push(0xff)}
         let n=k::cli_publish_journal(0,1,seed&7,&path,b"slot",&mut dst).unwrap();
         if let Ok(s)=std::str::from_utf8(&path){
@@ -152,6 +152,33 @@ fn main() {
         let got=k::cli_publish_lock_index(b"/a/a/b/a.b/a0/b",&[0,2,2,4,6,4,10,3,13,2],path.as_bytes()).unwrap();
         assert_eq!(got,want,"lock {i} {path:?}");
         counts[6]+=1; rejected[6]+=usize::from(got<0);
+        // Compare the whole edited table and appended key, including
+        // unchanged loans when an existing path is supplied.
+        let mut data=b"/a/a/b/a.b/a0/b".to_vec();
+        let mut rows=vec![0,2,2,4,6,4,10,3,13,2];
+        let offset=data.len() as u32;
+        data.resize(data.len()+path.len(),0);
+        let mut expected=data.clone();
+        let mut ordered=rows.clone();
+        rows.extend([0,0]);
+        let inserted=k::cli_publish_lock_insert(&mut data,&mut rows,path.as_bytes()).unwrap();
+        assert_eq!(inserted,want,"lock insert {i}");
+        if want>0 {
+            let slot=2*(want as usize-1);
+            ordered.splice(slot..slot,[offset,path.len() as u32]);
+            expected[offset as usize..].copy_from_slice(path.as_bytes());
+        } else {ordered.extend([0,0]);}
+        assert_eq!(data,expected,"lock bytes {i}");
+        assert_eq!(rows,ordered,"lock order {i}");
+        counts[9]+=1; rejected[9]+=usize::from(inserted<0);
+        let names=["",key.as_str(),"é","é","read","Reader"];
+        let target=match tag%8 {6=>"Read",7=>"absent",j=>names[j as usize]};
+        let mut table=String::new();
+        let ends=names.map(|v| {table.push_str(v);table.len() as u32});
+        let expected=names.iter().position(|v| *v==target).map_or(0,|v|v as u32+1);
+        let found=k::cli_reach_tool(table.as_bytes(),&ends,target.as_bytes()).unwrap();
+        assert_eq!(found,expected,"tool lookup {i}");
+        counts[10]+=1; rejected[10]+=usize::from(found==0);
         let p=&mut plans[usize::from(seed&4!=0)];
         let ty=p.resources[0].ty.0 as usize;
         p.resources[0].args.len=if tag%7==0{0}else{1};

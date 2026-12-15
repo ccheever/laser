@@ -1,0 +1,23 @@
+// Display the conflict between a whole page read and a live column
+// writer. The caller supplies the two source locations. The actual
+// guard determines whether a row or the whole query owns the write.
+fn gc_page_reason(stack: Slice[u32], tickets: Slice[u64], loan: GcGuard, name, writer, reader: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not gc_guard_live(stack:, tickets:, loan:): return 0
+	let hold=gs_stack_get(stack:, slot: loan.slot)
+	if hold.mutable==0: return 0
+	var required=as_u64(name.len)+as_u64(writer.len)+as_u64(reader.len)+87
+	if hold.row==GS_NONE: required-=1
+	if required>as_u64(dst.len): return 0
+	var p=gd_copy(edit dst:, at: 0, src: b"`")
+	p=gd_copy(edit dst:, at: p, src: name)
+	p=gd_copy(edit dst:, at: p, src: b"` is written by the ")
+	if hold.row==GS_NONE:
+		p=gd_copy(edit dst:, at: p, src: b"query")
+	else:
+		p=gd_copy(edit dst:, at: p, src: b"borrow")
+	p=gd_copy(edit dst:, at: p, src: b" at ")
+	p=gd_copy(edit dst:, at: p, src: writer)
+	p=gd_copy(edit dst:, at: p, src: b", so it cannot be read by pages at ")
+	p=gd_copy(edit dst:, at: p, src: reader)
+	return gd_copy(edit dst:, at: p, src: b": end the write first")

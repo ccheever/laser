@@ -2,6 +2,15 @@
 import re
 from pathlib import Path
 
+# Perturb a successful result, leaving the real call and trace intact.
+wrong={
+    'eo_shape_id':'value^1','eo_bits':'value^1','eo_position':'0',
+    'eo_part_fits':'!value','eo_layout':'value-1','eo_field_kind':'0',
+    'eo_catalog':'{ dst[1]^=1; value }','eo_descriptor':'{ dst[1]^=1; value }',
+    'eo_record':'u32::MAX','eo_development':'u32::MAX','eo_running':'u32::MAX',
+    'eo_style_open':'u32::MAX','eo_style_host':'u64::MAX',
+}
+
 def wrap(work):
     source=(work/'abi/origin.rs').read_text()
     code='''#[path="abi/origin.rs"] mod raw;
@@ -27,7 +36,10 @@ fn hit(entry:&'static str) {
 '''
     for signature,fn,args in re.findall(r'^(pub fn (eo_\w+)\(([^)]*)\) -> Result<[^\n]+?\{)',source,re.M):
         actual=','.join(a.split(':')[0].strip() for a in args.split(',') if a)
-        code+=f'{signature}\n if skip("{fn}") {{ eprintln!("skipped {fn}"); return Err(LaserError::ContractViolation); }}\n let answer=raw::{fn}({actual}); if answer.is_ok() {{ hit("{fn}") }} answer\n}}\n'
+        code+=f'{signature}\n if skip("{fn}") {{ eprintln!("skipped {fn}"); return Err(LaserError::ContractViolation); }}\n let answer=raw::{fn}({actual}); if answer.is_ok() {{ hit("{fn}") }}\n'
+        if fn in wrong:
+            code+=f' if std::env::var("EO_WRONG").as_deref()==Ok("{fn}") {{ let value=answer?; let changed={wrong[fn]}; eprintln!("changed {fn} {{value}} -> {{changed}}"); return Ok(changed); }}\n'
+        code+=' answer\n}\n'
     (work/'origin-hits').write_text('')
     (work/'calls.rs').write_text(code)
 

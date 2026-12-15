@@ -22,7 +22,7 @@ class Loan(c.Structure):
 
 def build(source):
     file.write_text(source)
-    flags=['--owner','DoorStore'] if focus in ('owner','storage') else []
+    flags=['--owner','DoorStore'] if focus in ('owner','storage','catalog','transfer') else []
     subprocess.run([laser,'build',file,'--lean','--dev','--emit-abi',directory,*flags],
                    check=True, stdout=subprocess.DEVNULL)
     subprocess.run(['clang','-dynamiclib' if sys.platform=='darwin' else '-shared','-fPIC','-O0','-ffp-contract=off','mutation.c','-o','mutation.so'],
@@ -88,20 +88,20 @@ def replay():
                'streams':['door_latest','door_stream'], 'lease':['door_coordinator','door_lease','door_resume']}[module]
         lines=dispatch.splitlines()
         dispatch='\n'.join(l for l in lines[:next(i for i,l in enumerate(lines) if 'op==75' in l)]
-                           if 'edit r:,op:,x:' not in l or any(f in l for f in calls))
+                           if 'door_intern_key' not in l and ('door_stream_compare' not in l or module=='streams') and ('edit r:,op:,x:' not in l or any(f in l for f in calls)))
         dispatch+='\n\treturn 18446744073709551615\n'
         source=read('types')+'\n'+read(module)
     else:
         names=cases.keys()
-        source='\n'.join(read(x) for x in 'types handles streams views lease bytes values lib schema session reply'.split())
-    if focus in ('owner','storage'):
-        source='\n'.join(read(x) for x in 'vendor/base/text vendor/grants/text'.split())+'\n'+source+'\n'+read('symbols')+'\n'+read('storage')
+        source='\n'.join(read(x) for x in 'types handles streams views lease bytes values lib schema session transfer reply'.split())
+    if focus in ('owner','storage','catalog','transfer'):
+        source='\n'.join(read(x) for x in 'vendor/base/text vendor/grants/text vendor/base/radix door_fields'.split())+'\n'+source+'\n'+read('catalog')+'\n'+read('symbols')+'\n'+read('storage')
         dispatch=read('owner')
     source+='\n'+dispatch+'\n@export_abi\npub '+read('oracle/replay')
     check=Path('oracle/private')/(focus+'.lsrk')
     if check.exists(): source+='\n'+check.read_text()
     lib=build(source)
-    if focus in ('owner','storage'): native_checks.owner(lib,(directory/'mutation.c').read_text())
+    if focus in ('owner','storage','catalog','transfer'): native_checks.owner(lib,(directory/'mutation.c').read_text())
     if check.exists():
         name=check.read_text().split('pub fn ')[1].split('(')[0]
         result=c.c_bool()

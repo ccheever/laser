@@ -16,3 +16,18 @@ resource rows, view, functions, turn prelude, activation and wired runtime.
 The parent calls expr::script on accepted bytes. Select the nontransactional
 path with web_resource_script_path first. Routing and mutation keep their
 own script assemblies.
+
+For the joined build concatenate top-level files in lexical order.
+The WebScope call receives the parent's masks for turns, flat,
+instances and qualified keys. The scratch adapter uses 1, 128, 256
+and 512. web_resource_probe and web_resource_turn_query request the
+next fact with 2 plus its index and stop with 0 or 1. The probe never
+publishes or updates census. web_resource_fragment consumes the same
+length-prefixed arguments as web_expr_print. The original binding order
+is significant in web_resource_attribute_order and web_resource_style_order.
+
+web_resource_hook_error calls web_events_hook_error from events/edits
+with the failed anchor. For the isolated build diagnostic.lsrk stages
+the event owner's formatter, its byte writer and the diagnostic table.
+The isolated adapter also exposes web_expr_script, already present in
+the joined module, through oracle/adapter/siblings.lsrk.

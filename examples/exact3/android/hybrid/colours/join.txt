@@ -7,3 +7,4 @@ vendor/engine/paint/linear.lsrk
 vendor/engine/paint/inset.lsrk
 material.lsrk
 dynamic_colours.lsrk
+scopes.lsrk

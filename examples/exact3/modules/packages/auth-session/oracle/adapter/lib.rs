@@ -20,6 +20,15 @@ pub fn schema() -> ModuleSchema {
     serde_json::from_slice(&bytes).unwrap()
 }
 
+// Check the actual ABI extent before requesting memory. This includes
+// the expansion and framing bytes used by the K writer.
+fn abi_size(parts: &[usize], expansion: u32, extra: u32) -> Option<usize> {
+    let bytes = parts.iter().try_fold(0u32, |total, &len| {
+        total.checked_add(u32::try_from(len).ok()?)
+    })?;
+    usize::try_from(bytes.checked_mul(expansion)?.checked_add(extra)?).ok()
+}
+
 fn text(tag: u32) -> String {
     let mut b = [0; 128];
     let n = k::au_text(tag, &mut b).unwrap() as usize;
@@ -88,8 +97,10 @@ pub fn validate_request(
     let mut bytes = vec![];
     let mut ends = vec![];
     for item in grants {
+        let end =
+            abi_size(&[bytes.len(), item.len()], 1, 0).expect("grant list exceeds K capacity");
+        ends.push(u32::try_from(end).unwrap());
         bytes.extend_from_slice(item.as_bytes());
-        ends.push(bytes.len().try_into().unwrap())
     }
     let status = k::au_request(
         req.auth_url.as_bytes(),
@@ -109,7 +120,7 @@ pub fn verify_callback_redirect(
     url: &str,
 ) -> Result<AuthSessionResult, AuthSessionError> {
     use AuthSessionError::*;
-    let mut buf = vec![0; url.len() * 3];
+    let mut buf = vec![0; abi_size(&[url.len()], 3, 0).expect("redirect exceeds K capacity")];
     let mut ranges = [0; 7];
     let status = k::au_redirect(
         cb.as_bytes(),
@@ -146,7 +157,8 @@ pub fn verify_callback_redirect(
 }
 
 fn loop_url(addr: SocketAddr, path: &str, normalize: bool) -> String {
-    let mut dst = vec![0; path.len() + 24];
+    let mut dst =
+        vec![0; abi_size(&[path.len()], 1, 24).expect("loopback path exceeds K capacity")];
     let n = k::au_loopback(addr.port() as u32, path.as_bytes(), normalize, &mut dst).unwrap();
     dst.truncate(n as usize);
     String::from_utf8(dst).unwrap()
@@ -269,7 +281,11 @@ impl AuthSessionCore {
                     400 => 31,
                     _ => unreachable!(),
                 };
-                (status as u16, headers, text(body).into_bytes())
+                (
+                    u16::try_from(status).unwrap(),
+                    headers,
+                    text(body).into_bytes(),
+                )
             });
             let io = matches!(served, Err(LocalServerError::Io(_)));
             let action =
@@ -287,7 +303,7 @@ impl AuthSessionCore {
 #[derive(Clone, Default)]
 pub struct AuthSessionReducer;
 fn result(input: &str, flag: bool) -> serde_json::Value {
-    let mut wire = vec![0; input.len() * 6 + 64];
+    let mut wire = vec![0; abi_size(&[input.len()], 6, 64).expect("reply exceeds K capacity")];
     let n = k::au_reply(input.as_bytes(), flag, &mut wire).unwrap();
     serde_json::from_slice(&wire[..n as usize]).unwrap()
 }
@@ -321,7 +337,11 @@ impl L1Reducer for AuthSessionReducer {
                 1 => {
                     let get = |i| args.get(&text(i)).and_then(|v| v.as_str()).unwrap_or("");
                     let (cb, st) = (get(38), get(39));
-                    let mut dst = vec![0; cb.len() + st.len() + 32];
+                    let mut dst = vec![
+                        0;
+                        abi_size(&[cb.len(), st.len()], 1, 32)
+                            .expect("double exceeds K capacity")
+                    ];
                     let n = k::au_double(cb.as_bytes(), st.as_bytes(), &mut dst).unwrap();
                     next.session[key] = serde_json::Value::Null;
                     Ok(result(

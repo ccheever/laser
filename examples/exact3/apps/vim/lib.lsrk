@@ -224,7 +224,8 @@ pub fn vim_ex(s: Slice[u8], lines: u32, dirty: bool, edit result: Slice[u32]) ->
 		else: n=n*10+digit
 	if numeric and end==s.len:
 		if n>0: n-=1
-		if n>=as_u64(lines): n=as_u64(lines-1)
+		if lines==0: n=0
+		else if n>=as_u64(lines): n=as_u64(lines-1)
 		result[0]=as_u32(n)
 		return 1
 	let verb=s.take(end)

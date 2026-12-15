@@ -5,7 +5,8 @@ the lifetime of every shared store. [GROUPS.tsv](GROUPS.tsv) assigns the
 47 files. Root [coverage.csv](coverage.csv) covers the seven lead files.
 The lead also covers snapshot, text, calls, contracts, canvas, window and
 session. The gestures directory belongs to the separate lane that landed
-in 49a000de2. Each group keeps its own coverage rows. Shipping Rust
+in 49a000de2 and supplied the gesture and motion archives by 7ed7c602a.
+Each group keeps its own coverage rows. Shipping Rust
 stays in place. The interface below includes planned work.
 
 ## Interface
@@ -127,6 +128,7 @@ the same entries. The Rust tests retain their original symbols.
 | `src/native` — `native_input`, `exact_session_native`, `exact_session_native_decision`, `exact_session_webview_policy` | `apple_native_native_input`, `apple_session_native`, `apple_session_native_decision`, `apple_session_webview_policy` | Session loader |
 | `src/native` — `exact_session_webview_sizes` | `apple_session_webview_sizes` | Session loader |
 | `src/mac_markdown` — `exact_mac_markdown`, `exact_mac_markdown_free` | `apple_mac_markdown`, `apple_mac_markdown_free` | Session loader |
+| `src/no_std_rt` — `System::{alloc, alloc_zeroed, dealloc, realloc}` | `apple_session_allocator` | K selects each request and release order. The host owns the pointers. |
 | `src/no_std_rt` — `rust_eh_personality` | `apple_no_std_rt_rust_eh_personality` | Platform runtime |
 
 ## Implemented lead boundary
@@ -163,7 +165,9 @@ reference. No installed Rust file is edited.
   with Lean, calls landed groups in dependency order and force-loads the
   archives into one smoke executable. The lead-owned libraries need no
   Rust source to build. All 33 shared records cross a module boundary in
-  both directions during the check.
+  both directions during the check. The relay checks edited records and
+  caller-owned arenas as well. A native driver exercises read-only and
+  edited slices of each shared record, including a guard row.
 * `./check.sh differential` regenerates and compares the Rust answers,
   runs three-arm replay, exercises the persistent native owner, runs
   all 322 lead Wasm tests in Node, seeds source faults, compares a
@@ -176,6 +180,14 @@ reference. No installed Rust file is edited.
   [evidence.json](evidence.json) and exits nonzero on failure. At the
   pin, two Swift source-contract tests fail in both trees. The full log
   files are stock.log and adapted.log under CARGO_TARGET_DIR/apple-check.
+* The same command runs the native gesture profile with all nine groups
+  staged together. The full session and images test build fails in the
+  original image tests on six type mismatches and one borrow conflict.
+  The session library tests, native event tests and image ABI target
+  run independently. The visitor check skips each of its two K calls
+  in turn and requires the live session case to fail. The catalogue
+  check compares both scene schemas with their Rust providers. Logs
+  for these commands are in CARGO_TARGET_DIR/apple-joined/native.
 * `./check.sh mutate` reruns the slower kmutate sample, seed 1, at most
   40 faults per implementation. Add a file stem to select just one.
   The sample and its resolutions are in [mutations.tsv](oracle/mutations.tsv)
@@ -184,7 +196,8 @@ reference. No installed Rust file is edited.
   to the walk selection. See [research.md](research.md) for raw results,
   accuracy limits, ownership and compiler issues.
 
-The root harness comprises 1,226 Python lines, 306 Rust vector lines,
+The root harness comprises 1,466 Python lines, 306 Rust vector lines,
+30 Rust catalogue comparison lines,
 58 Rust generator lines, seven shared vector helper lines, 47 benchmark
 lines, 251 Rust adapter and projection lines, 93 private K test lines,
 11 Node lines and nine shell lines. Each added group lists its own oracle
@@ -204,10 +217,11 @@ interpreter arms and the separate Wasm run use the same fixed inputs.
 | [Contracts](contracts/README.md) | Ordered Swift filename exclusions | 126 | 3 | 1 |
 | [Canvas](canvas/README.md) | Command validity, backing policy, segment boundaries, input | 332 | 7 | 5 |
 | [Window](window/README.md) | Share word stream, UTF-8 admission, resize outcomes | 217 | 8 | 6 |
-| [Session](session/README.md) | URL conversion, keys, dispatch and verdict policy | 375 | 12 | 13 |
+| [Session](session/README.md) | URLs, keys, dispatch, verdicts and allocator requests | 621 | 15 | 14 |
 
 Run python3 -B oracle/features.py calls or python3 -B oracle/features.py
 canvas here for the opt-in Cargo comparisons. The platform configuration
-and release archives are independent of the default Cargo run. A group
-with only an inventory cannot supply an archive. The root check reports
-that absence as a failure and continues with the remaining groups.
+and release archives are independent of the default Cargo run. The [gestures group](gestures/README.md) also
+runs 187 tests on four backends and compares 179 adapted observations.
+The combined check copies all independently maintained sources to
+scratch before running them and preserves each writer's ledger.

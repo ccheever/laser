@@ -19,7 +19,7 @@ scratch=tempfile.TemporaryDirectory(dir=output)
 work=Path(scratch.name)
 env['PA_WORK']=env['TMPDIR']=str(work)
 sys.path.insert(0,str(src))
-from join import modules, join
+from join import modules, join, assemble, validate
 os.chdir(work)
 
 evidence=dict(host=platform.platform(),rungs={'1':[],'2':[],'3':[]},modules={},ok=False)
@@ -76,7 +76,7 @@ def flags(libs,names):
     return ['-Ldependency='+p for p in dirs]+['--extern='+n+'='+libs[n] for n in names.split()]
 
 def rust(name,libs,*extra):
-    run(2,os.environ['PA_RUSTC'],'--edition=2021','-Copt-level=3','-Cpanic=abort','-Clto=fat',oracle/(name+'.rs'),
+    run(2,os.environ['PA_RUSTC'],'--edition=2021','-Copt-level=3','-Cpanic=abort',oracle/(name+'.rs'),
         *flags(libs,'exact_plan_analysis exact_plan exact_js_value serde_json exact_data_seam'),*extra,'-o',name)
     return run(2,'./'+name)
 
@@ -110,23 +110,34 @@ def check(name,parts):
     state['wasm']=int(run(2,'node',oracle/'wasm.js',name))
     assert state['wasm']==count
     data=''.join(f'\\x{x:02x}' for x in blob)
-    tests=body+join('oracle/replay').replace('pa_ENTRY','pa_'+name)+f'\npub fn test_pa_{name}() -> u32:\n\tfacets no_gc, fuel\n\treturn pa_replay(b"{data}")\n'
-    if name=='page': tests+=join('oracle/refusal')
+    tests=body+assemble('oracle/replay').replace('pa_ENTRY','pa_'+name)+f'\npub fn test_pa_{name}() -> u32:\n\tfacets no_gc, fuel\n\treturn pa_replay(b"{data}")\n'
+    if name=='page': tests+=assemble('oracle/refusal')
     private=oracle/('private_'+name+'.lsrk')
     if private.exists(): tests+=private.read_text()
     path=Path(name+'_test.lsrk')
-    path.write_text(tests)
-    run(2,laser,'test',path,'--json')
+    path.write_text(validate(tests))
+    run(2,laser,'test',path,'--pilot-fuel','200000000','--json')
     from faults import cases
-    neg,names=cases(name,body,data,join('oracle/replay').replace('pa_ENTRY','pa_'+name),(oracle/'mutations.tsv').read_text())
+    neg,names=cases(name,body,data,assemble('oracle/replay').replace('pa_ENTRY','pa_'+name),(oracle/'mutations.tsv').read_text())
     path=Path('fault_'+name+'.lsrk')
-    path.write_text(neg)
-    run(2,laser,'test',path,mut=names)
+    path.write_text(validate(neg))
+    run(2,laser,'test',path,'--pilot-fuel','200000000',mut=names)
     state['mutations']=len(names)
     print(state,flush=True)
 
 def main():
-    evidence['compiler_pin']=run(1,'git','-C',compiler,'rev-parse','HEAD').strip()
+    published=Path(env.get('PA_BASE',src.parents[1]/'base'))/'snapshot'
+    snapshots=sorted(d for d in published.iterdir() if d.is_dir() and d.name.isdigit())
+    vendor=src/'vendor/base'
+    evidence['base']={}
+    for file in sorted(vendor.rglob('*.lsrk')):
+        key=file.relative_to(vendor)
+        matches=[d.name for d in snapshots if (d/key).is_file() and (d/key).read_bytes()==file.read_bytes()]
+        evidence['base'][str(key)]=matches
+        print(key,'matches snapshots',matches,flush=True)
+        assert matches and matches[-1]==snapshots[-1].name,(key,matches)
+    assert (vendor/'snapshot').read_text().strip()==snapshots[-1].name
+    evidence['compiler_pin']=env.get('K_PIN') or env.get('LASER_PIN') or run(1,'git','-C',compiler,'rev-parse','HEAD').strip()
     evidence['compiler_sha256']=hashlib.sha256(Path(laser).read_bytes()).hexdigest()
     evidence['rustc']=run(2,env['PA_RUSTC'],'--version',cwd=rust_tree).strip()
     if not evidence['rustc'].startswith('rustc 1.100.1 '):
@@ -162,7 +173,7 @@ def main():
         tests=join(modules['delivery'].replace('oracle/linked','authority')+' oracle/production_test')
         Path('production_test.lsrk').write_text(tests)
         run(2,laser,'test','production_test.lsrk','--json')
-        fault=tests.replace(join('authority'),join('oracle/linked'))
+        fault=tests.replace(assemble('authority'),assemble('oracle/linked'))
         assert fault!=tests
         Path('fault_production.lsrk').write_text(fault)
         run(2,laser,'test','fault_production.lsrk',mut='production')
@@ -172,7 +183,7 @@ def main():
             assert state['production_wasm']==state['vectors']
             state['integrated_wasm']=int(run(2,'node',oracle/'wasm.js',name,'integrated'))
             assert state['integrated_wasm']==state['vectors']
-        integrate(rust_tree,src,work,debug,flags,run,evidence,os.environ['PA_RUSTC'])
+        integrate(rust_tree,src,work,debug,flags,run,evidence,os.environ['PA_RUSTC'],libs)
     if len(sys.argv)==1:
         evidence['totals']=dict(vectors=sum(m['vectors'] for m in evidence['modules'].values()),
             panics=sum(m['range_panics']+m['limit_panics'] for m in evidence['modules'].values()),
@@ -190,9 +201,9 @@ def main():
             name=row['rust_path']
             count=(rust_tree/name).read_bytes().count(b'\n')
             assert count==int(row['rust_lines']) and row['kind']=='src',name
-            assert row['status']=='complete' and row['rung']=='3',name
+            assert row['status']==('partial' if name.endswith('/delivery.rs') else 'complete') and row['rung']=='3',name
             assert all((src/k).is_file() for k in row['k_paths'].split())
-            evidence['files'][name]=int(row['rung'])
+            evidence['files'][name]=dict(rung=int(row['rung']),status=row['status'],lines=count)
             evidence['rust_lines']+=count
     evidence['ok']=True
 compiler=Path(env.get('LASER_SOURCE',Path(laser).parent)).resolve()

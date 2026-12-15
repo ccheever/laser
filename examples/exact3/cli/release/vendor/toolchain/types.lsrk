@@ -1,0 +1,7 @@
+record tc_Number:
+	value: u32
+	end: u32
+
+record tc_Writer:
+	n: u64
+	escape: bool

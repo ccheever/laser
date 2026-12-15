@@ -1,6 +1,6 @@
 {
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
-  "library_sha256": "af240dce91ae6b191f0cdf6843afafbb1749bfa9b746039b1264556f1423ceaf",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "library_sha256": "899b3ec6383a8422c64f249f29f5502d6b02b990e836d79550875f674e4e3775",
   "rust_tree": false,
   "commands": [
     {
@@ -11,5 +11,30 @@
       "cmd": "$LASER build $WORK/pt.lsrk --release --lean --target=wasm32 -o $WORK/pt.wasm",
       "status": 0
     }
-  ]
+  ],
+  "vendor": {
+    "base": {
+      "codec.lsrk": "006",
+      "fields.lsrk": "006",
+      "libm/binary.lsrk": "006",
+      "libm/cube.lsrk": "006",
+      "libm/elementary.lsrk": "006",
+      "libm/fused.lsrk": "006",
+      "libm/integral.lsrk": "006",
+      "libm/libm-LICENSE.txt": "006",
+      "libm/logarithm.lsrk": "006",
+      "libm/power.lsrk": "006",
+      "libm/remainder.lsrk": "006",
+      "libm/roots.lsrk": "006",
+      "libm/selection.lsrk": "006",
+      "libm/single.lsrk": "006",
+      "libm/trig.lsrk": "006",
+      "number.lsrk": "006",
+      "radix.lsrk": "006",
+      "text.lsrk": "006"
+    },
+    "files": 243,
+    "published_sources": true,
+    "manifest_sha256": "7e203d5920b12e370511949f77ab77b5744f60c9e964c4f1f7160af155cf38d4"
+  }
 }

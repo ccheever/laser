@@ -1,0 +1,84 @@
+{
+  "exchange/aliases.lsrk": {
+    "refused": 39,
+    "SURVIVED": 1
+  },
+  "exchange/assemble.lsrk": {
+    "refused": 39,
+    "SURVIVED": 1
+  },
+  "exchange/bare.lsrk": {
+    "refused": 40
+  },
+  "exchange/blocks.lsrk": {
+    "refused": 39,
+    "SURVIVED": 1
+  },
+  "exchange/comments.lsrk": {
+    "refused": 40
+  },
+  "exchange/cycles.lsrk": {
+    "refused": 39,
+    "SURVIVED": 1
+  },
+  "exchange/dials.lsrk": {
+    "refused": 40
+  },
+  "exchange/index.lsrk": {
+    "refused": 39,
+    "SURVIVED": 1
+  },
+  "exchange/json.lsrk": {
+    "refused": 40
+  },
+  "exchange/landing.lsrk": {
+    "refused": 40
+  },
+  "exchange/layout.lsrk": {
+    "refused": 40
+  },
+  "exchange/literal.lsrk": {
+    "refused": 40
+  },
+  "exchange/narrow.lsrk": {
+    "refused": 40
+  },
+  "exchange/probe.lsrk": {
+    "refused": 40
+  },
+  "exchange/proposals.lsrk": {
+    "refused": 39,
+    "SURVIVED": 1
+  },
+  "exchange/reach.lsrk": {
+    "refused": 39,
+    "SURVIVED": 1
+  },
+  "exchange/reads.lsrk": {
+    "refused": 39,
+    "SURVIVED": 1
+  },
+  "exchange/reasons.lsrk": {
+    "refused": 40
+  },
+  "exchange/reconcile.lsrk": {
+    "refused": 39,
+    "SURVIVED": 1
+  },
+  "exchange/refusals.lsrk": {
+    "refused": 40
+  },
+  "exchange/selectors.lsrk": {
+    "refused": 40
+  },
+  "exchange/settle.lsrk": {
+    "refused": 40
+  },
+  "exchange/spelling.lsrk": {
+    "refused": 40
+  },
+  "exchange/winners.lsrk": {
+    "refused": 39,
+    "SURVIVED": 1
+  }
+}

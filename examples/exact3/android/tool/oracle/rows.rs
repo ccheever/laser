@@ -103,6 +103,65 @@ pub fn cases() {
         assert!(Ledger::read(&invalid).is_err());
         emit("toml",invalid.as_bytes(),"var m: FixedArray[u64,21]=fixed_new()|var c: FixedArray[u64,21]=fixed_new()|var text: FixedArray[u8,1800]=fixed_new()|return at_read_ledger(s:,edit text: text.as_mut_slice(),edit measured: m.as_mut_slice(),edit ceiling: c.as_mut_slice())==0xfffffffe".into())
     }
+    // Integers whose high or low word crosses 2^31, a key after every row,
+    // and renamed tables that keep the event count.
+    let set = |input: &str, section: &str, kind: &str, field: &str, value: &str| -> String {
+        let header = format!("[{section}.{kind}]");
+        let at = input.find(&header).unwrap();
+        let start = at + input[at..].find(&format!("{field} = ")).unwrap() + field.len() + 3;
+        let end = start + input[start..].find('\n').unwrap();
+        let mut out = input.to_owned();
+        out.replace_range(start..end, value);
+        out
+    };
+    let mut docs = Vec::new();
+    for (measured, ceiling) in [("4294967295", "9223372032559808512"), ("2147483648", "9223372032559808512"),
+        ("9223372032559808512", "9223372032559808512"), ("9223372036854771712", "9223372036854771712"),
+        ("2147483647", "2147483648"), ("4294967296", "8589934592")] {
+        for section in ["hello", "reference"] {
+            let doc = set(&set(original, section, "ceiling", "apk", ceiling), section, "measured", "apk", measured);
+            docs.push(doc);
+        }
+    }
+    docs.push(format!("{original}\n[extra]\nx = 1\n"));
+    docs.push(format!("{original}\nextra = 1\n"));
+    docs.push(format!("extra = 1\n{original}"));
+    docs.push(original.replace("9223372036854775807", "9223372036854775808"));
+    for (from, to) in [("[hello.measured]", "[hello.measuree]"), ("[hello.ceiling]", "[hello.ceilinh]"),
+        ("[reference.ceiling]", "[reference.ceilinh]"), ("[hello.measured]", "[hellp.measured]"),
+        ("[hello_delivery.measured]", "[hello_deliverz.measured]")] {
+        assert!(original.contains(from));
+        docs.push(original.replacen(from, to, 1));
+    }
+    let mut accepted = 0;
+    for input in docs {
+        let (mut actual, mut limits) = ([0; 21], [0; 21]);
+        let status = ffi::at_read_ledger(input.as_bytes(), &mut vec![0; input.len()], &mut actual, &mut limits).unwrap();
+        let mut answer = format!("var m: FixedArray[u64,21]=fixed_new()|var c: FixedArray[u64,21]=fixed_new()|var text: FixedArray[u8,1800]=fixed_new()|if at_read_ledger(s:,edit text: text.as_mut_slice(),edit measured: m.as_mut_slice(),edit ceiling: c.as_mut_slice())!=");
+        match (toml::from_str::<Ledger>(&input), Ledger::read(&input)) {
+            (Ok(raw), Ok(_)) => {
+                accepted += 1;
+                answer += "0: return false";
+                let rows = [raw.hello, raw.hello_delivery, raw.reference];
+                for (i, row) in rows.iter().enumerate() {
+                    for (j, ((_, v), (_, cap))) in row.measured.parts().into_iter().zip(row.ceiling.parts()).enumerate() {
+                        let ix = i * 7 + j;
+                        assert_eq!((actual[ix], limits[ix]), (v, cap));
+                        answer += &format!("|if m[{ix}]!={v} or c[{ix}]!={cap}: return false");
+                    }
+                }
+                assert_eq!(status, 0);
+            }
+            (Err(_), _) => {
+                assert_eq!(status, 0xfffffffe, "{input}");
+                answer += "0xfffffffe: return false";
+            }
+            (Ok(_), Err(e)) => panic!("{e}"),
+        }
+        answer += "|return true";
+        emit("toml", input.as_bytes(), answer);
+    }
+    assert!(accepted >= 8, "{accepted}");
     use super::{fixture::*, original_delivery::inputs};
     let dir = tempfile::tempdir().unwrap();
     let current = app_with(&signed_root(&key(), now() - DAY));
