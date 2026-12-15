@@ -1,4 +1,5 @@
 fn main() {
+    file_edges();
     examples();
     commands();
     history();
@@ -200,4 +201,53 @@ fn history() {
         esc(&b.text()),
         b.dirty
     );
+}
+
+fn file_edges() {
+    use exact_vim::buffer::Buffer;
+    use std::path::Path;
+    let dir = Path::new("not-a-file");
+    std::fs::create_dir_all(dir).unwrap();
+    let mut b = Buffer::default();
+    b.lines = vec!["a\nb".into(), "λ".into()];
+    b.insert_text(1, 1, "!");
+    let expected = b.text();
+    println!("vim_importcase(expected: b\"{}\")", esc(&expected));
+    for (write, error) in [
+        (false, Buffer::open_file(dir).unwrap_err()),
+        (true, b.save(Some(dir)).unwrap_err()),
+    ] {
+        let reason = error.split_once(": ").unwrap().1;
+        println!(
+            "vim_errorcase(write: {write},reason: b\"{}\",expected: b\"{}\")",
+            esc(reason),
+            esc(&error)
+        );
+    }
+    assert!(b.dirty && b.path.is_none());
+    for linewise in [false, true] {
+        for after in [false, true] {
+            for text in ["", "λ", "A\nB", "\nZ"] {
+                let mut b = Buffer::from_text("old\nnext", None);
+                b.register.text = text.to_owned();
+                b.register.linewise = linewise;
+                let (r, c) = b.paste(0, 1, after);
+                println!(
+                    "vim_pastecase(flags: {},s: b\"{}\",expected: b\"{}\",r: {r},c: {c},dirty: {})",
+                    linewise as u32 + 2 * after as u32,
+                    esc(text),
+                    esc(&b.text()),
+                    b.dirty
+                );
+            }
+        }
+    }
+    for (r, c) in [(0, 2), (1, 0), (0, 0)] {
+        let mut b = Buffer::from_text("aλ\nb", None);
+        let (row, col) = b.backspace(r, c);
+        println!(
+            "vim_backcase(r: {r},c: {c},expected: b\"{}\",row: {row},col: {col})",
+            esc(&b.text())
+        );
+    }
 }

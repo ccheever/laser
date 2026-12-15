@@ -1,0 +1,40 @@
+// Consume the default serde_json event stream. Each open collection
+// reserves a suffix of the offset stack. Scalars other than strings
+// need only their tag. Commit the image after the trailing-space event.
+fn ce_catalogue(s: Slice[u8], edit dst: Slice[u8], edit refs: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u32,135]=fixed_new()
+	var first: FixedArray[u32,128]=fixed_new()
+	var count: u32=0
+	var n: u32=1
+	while true:
+		let event=base_pull(s:,edit state:state.as_mut_slice())
+		if event==0: return count==1
+		if event>=16: return false
+		let depth=state[1]
+		if event==2 or event==4:
+			let start=first[depth+1]
+			let parent=refs[start-1]
+			if not sc_put_word(edit dst:,at:parent+1,value:count-start): return false
+			if not sc_put_word(edit dst:,at:parent+5,value:n): return false
+			for i in start..<count:
+				if not sc_put_word(edit dst:,at:n,value:refs[i]): return false
+				n+=4
+			count=start
+			continue
+		if count>=refs.len or n>=dst.len: return false
+		refs[count]=n
+		count+=1
+		dst[n]=s[state[3]]
+		if event==1 or event==3:
+			if dst.len-n<9: return false
+			first[depth]=count
+			n+=9
+		else if event==5 or event==6:
+			if dst.len-n<5: return false
+			let text=sc_json_string(s:,start:state[3]+1,edit dst:,at:n+5)
+			if text.a==0: return false
+			if not sc_put_word(edit dst:,at:n+1,value:text.b-n-5): return false
+			n=text.b
+		else: n+=1
+	return false

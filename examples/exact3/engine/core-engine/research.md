@@ -140,8 +140,8 @@ its returned prefix and releases scratch. No raw address is retained.
 [observed] The adapter still owns Vec backing and the shared debug Rc.
 Core-plan supplies declaration and reader lookups, core supplies layout
 and properties, and scene accepts the result rows. The K projection
-uses the unchanged schema node and paint_order helpers. Local ce_material
-and ce_can_change stand in for the schema vocabulary and the core-plan
+uses the unchanged schema node and paint_order helpers. The first local ce_material
+and ce_can_change stood in for the schema vocabulary and the core-plan
 literal predicate on validated plan bytes. The local role bounds, label
 IDs and diagnostic style IDs are pin-specific. ce_stack_read has private
 tests for z clamps, authored and policy interactions, invalid UTF-8 and
@@ -492,3 +492,257 @@ the windows source initially stopped the mutation pass with
 `AssertionError: ('closed revision', 'if not opened: return 0')`.
 The anchor now includes the indentation of the revision branch so that
 the windows modal check remains untouched. The extended audit is pending.
+
+## Product selection
+
+[observed] The product trace adds twelve initial host samples and four
+products made from the pinned TYPED routing fixture, including all three
+combinations in links_without_the_tabs_of_their_plan_are_refused. Both
+signed zeros give the generic size error. A negative font gives the
+font-range error only after the dimensions pass. The 302-row trace ran
+in 18 tests on all three arms. The isolated native and Wasm builds each
+had 267 approvals and 183 residual checks. The group mutation and
+integrated gates still need this revision.
+
+The local ce_plan_tabs implements the tab-presence query from
+core-plan/src/panels.rs until that query lands. It borrows one byte per
+route. The bridge pays for a temporary Vec to project the flags. The
+loan mask has private order tests. The harness still uses Rust to
+construct the actual window, check plan admission and own the reply
+epoch, generation and scene. The evidence does not establish a
+complete constructor or a performance win.
+
+## Reading literals with the core-plan scanner
+
+[observed] The merged bytecode group now supplies cp_literal. Both
+ce_can_change and ce_literal_id use it. The latter requires the string
+tag and keeps all 32 payload bits for the one-based string lookup.
+The old local instruction widths and two copies of the string shape
+check are gone. The immutable inputs in vendor/engine are exact copies
+of core-plan/types.lsrk, bytecode/scan.lsrk and the bytecode group's
+core-eval wire and strings files. The join selects ce_instruction,
+CE_WIDTH, CE_BAD and CE_SPACE as the bytecode writer does. State
+already supplies the two sentinel words in the full join.
+
+[observed] Comparing the committed vectors took 66 tests for stacking
+and 45 for border and palette together on all three arms and Wasm.
+Mutations of number recognition, effect classification, string lookup
+and the returned tag all failed. The scanner uses three caller-owned
+u64 output words. Scanning every instruction can cost more than the
+previous constant-time shape check on long nonliteral bindings.
+No integrated speedup is claimed. Rust still lends the binding range
+and bytecode and resolves the resulting string from its plan.
+
+## Joining 9a723f226
+
+[observed] The changed fields list relies on the lead to select scene,
+Markdown and integral providers. Its earlier explicit list included
+files that no longer exist. The lead now uses the group's Python
+selector if these providers are absent. A fresh interpreter prevents
+the two join.py modules from shadowing each other. State supplies the
+matching integral and ceiling functions. The result at this merge was
+93 inputs and 18,867 lines. The 2f0700f0 compiler reported zero
+diagnostics and removed 3,407 of 10,410 checks in laser check.
+These figures precede certification.
+
+[observed] The previous 302-observation standalone run and 122-input
+constructor build crossed the change of compiler on disk. They rejected
+62 targeted faults and passed the missing-tabs test and eight
+multi-window cases respectively. The earlier 286-observation runs were
+superseded before completion. None is current pin evidence.
+
+## Background material and index reuse
+
+[observed] The native group already supplied schema/rom.lsrk and
+schema/rows.lsrk. The rows file matches kernel/schema/build/rows.lsrk
+byte for byte. Decoding the two source spellings of SC_ROM produced
+the same 270,453 bytes, SHA-256
+15c87cd85f3d96c4f7ed064bc62027202250f8e17b3906d7252ed45cd40bf5e2.
+The paint reader uses sc_group and sc_locate with column zero. Only
+that column names the material. This removes the local word list. The
+full join shares the existing image. A separate paint build now carries
+its own image and looks up the group on every query.
+
+[observed] The material change replayed the 234 Rust observations and
+the provider's row check, 67 tests per arm including Wasm. Changing the
+column, policy or constant recognition failed a value test. The removed
+word list also removes the old empty-key mutation. The ordered index
+now lives in paint/index.lsrk and the lifecycle check uses it directly.
+The engine group no longer brings in the plan decoder and paint tests
+to exercise wake ownership. The stacking suite still checks both.
+
+## Whole record calls at 2f0700f0
+
+[observed] The one-field probes for parameter only, result only and
+both together passed laser test and a wasm32 build. In the full graph
+read.lsrk now inspects a record supplied by app.lsrk and returns one
+by value through a second function. Both modules import the same
+types.lsrk. All 68 tests passed on three arms and as Wasm exports,
+including every one of the 323 fields. Native builds with and without
+an explicit target also passed. All builds used Lean. The check now
+requires both explicit target builds to succeed.
+
+## Activity and admission history
+
+[observed] The activity trace now consumes after_turns, the last word
+of each observed step. For each logged activity the K replay appends
+and reads the entry, comparing turn, tag and verdict. Five more inputs
+post armed deadlines to the suspended wrapper. Two mismatched sessions
+fail before recording. Three retained wakes cover owner zero and the
+largest u64, a negative zero reading and distinct tolerance and times.
+The Rust driver checks the actual SessionRecord including the issued
+stamp. The vector omits that process-local identity. The reply ticket
+case is a private test.
+
+[observed] In addition to the used-word count the K history needs
+16 bytes per activity, 24 per reply and 72 per wake before spare
+capacity. The record counter is a cursor in the prefix. Growth doubles
+when possible. Short output, invalid tags, truncated rows and exhausted
+space fail without publishing a partial row. The Rust cache adds one
+typed SessionRecord per entry. It preserves the stamp for each wake and
+serves the public borrowed slice. This extra memory is an adapter cost.
+The K comparison alone cannot establish stamp validity.
+
+[observed] The fresh 307-row run passed 17 tests per arm including Wasm.
+The narrower provider closure accounts for the changed site counts,
+200 approved and 167 residual on each target. The two removed provider
+tests remain covered by stacking. The joined and mutation runs are
+tracked separately.
+
+## Plan tab flags at 9a723f226
+
+[observed] The sites group supplies cp_tabs. The lead copies its
+panels.lsrk verbatim and selects that one function from the copy for
+both builds. A projected sites image costs 104 header bytes plus four
+bytes per route. The engine writes the header into the scratch loan.
+The caller supplies the tab booleans. The earlier ce_plan_tabs scan
+and its configurable return bit are gone. The provider owns both.
+The comparison ran all 307 inputs on three arms and Wasm, 17 tests
+each. Changing the route count, result bit, missing-link refusal, route
+condition or scan request failed a value test. Both targets have 204
+approved sites and 173 residuals in this engine build.
+
+## Joining the state clock floor
+
+[observed] The 95-input graph built both targets with 6,527 approved
+sites and 7,278 residual checks each. Its first development adapter
+build failed with the following output.
+
+```text
+error[E0277]: `&InputQueue` is not an iterator
+   --> engine/core-engine/src/clock_arm.rs:217:21
+217 |         for item in &self.queue {
+    |                     ^^^^^^^^^^^ `&InputQueue` is not an iterator
+```
+
+The state clock adapter uses VecDeque in isolation. For the lead's
+physical ring the combined adapter borrows queue.iter(). That iterator
+asks K for each occupied slot in logical order. The arrival bits stay
+in the borrowed event payload.
+
+## Subsets after the scanner change
+
+[observed] Loading a group join.py before importing the lead assembler
+failed with `AttributeError: module 'join' has no attribute 'bytecode'`.
+The lead now imports ce_providers with no eager reads from the working
+directory. Both the native subset and the fields subset need window
+bounds. Fields also needs the schema image from native. Running the
+selector in the fields, native and state directories gave the same
+source hash per subset. The full graph is byte-identical to the
+96-input source before this fix. The independent graphs have 50 and
+51 inputs. Assembly alone does not establish a successful build.
+
+[observed] Retrying with that iterator and the same 95-input archive
+passed 94 development library tests with four ignored, all eight
+multi_window_1212 cases and all nine audit_p2p3_regressions cases.
+The three suites include overlapping subjects. The command log and
+source hash are in oracle/adapter/development.json. The file retains
+passed=false for the whole crate because these selected suites cannot
+establish the full gate. Adding cp_tabs made 96 inputs, 6,531 approved
+sites and 7,284 residual checks for each target.
+
+## Scene catalogue at the serde_json recursion boundary
+
+[observed] Tested the original Cargo build script, the earlier schema
+adapter and the new K adapter on a catalogue with an extra nested value.
+At 64 containers all three succeeded. At 65 and 127 the old adapter
+exited 101 while the original and the new adapter succeeded. At 128 all
+three exited 101. For an unused value of 1e999 the previous scanner
+accepted the number and returned zero. Stock and the new adapter both
+exited 101.
+
+The new visitor consumes base 004 pull events. Its 135-word parser state
+contains 127 container slots. Each container owns a suffix of the offset
+stack. On close the visitor writes the directory and releases that suffix.
+The lookup order continues to use the last field of each name, including
+escaped duplicate keys. Nonstring values for a row name or feature need
+only a tag. Nothing commits before the trailing-space event. The schema
+string decoder reads a span already accepted by base_pull. The unchanged
+pull.lsrk snapshot imports the same text and radix files as the rest of
+the build. An older schema compiler is still available to the group join.
+
+[observed] The generated Rust oracle copies the original sides_visit body
+to scratch and replaces only input and Cargo watch output. It treats an
+unwind as a refusal and a K trap as a failure. Using seed 55cf090b, all
+1,000,000 cases agreed, 585,410 exact visitors and 414,590 refusals.
+The corpus varies duplicate keys, escaped strings, malformed UTF-8,
+all byte values, nested arrays, skipped values, extreme numbers, flag
+types, sparse extensions and truncation. The original host comparisons
+still cover eight flag combinations, four host faults and 25 small inputs.
+The generator compares output and admission. It does not compare the
+wording of Rust panics.
+
+[observed] Both targets built with 531 approved and 359 residual sites.
+All 37 tests passed on three arms and Wasm and all 18 targeted faults
+failed value tests. The extra host probes compared 1e999, 1e-999 and
+the two documents just inside and outside the recursion limit.
+See oracle/catalogue-comparison.json for this slice.
+
+## Whole declaration invalidation
+
+[observed] ce_stack_bindings receives twelve bytes per binding and an
+unchanged bytecode pool. The Rust bridge projects identifier and style
+kind, offset and length in plan order. K checks the extents, walks the
+chosen instructions and stops at the first possible change. The bridge
+previously performed the any reduction. An empty declaration and list
+view both yield false. A malformed loan returns SC_NONE. The controller
+must discard that result. The bridge still pays for a temporary byte
+vector and asks Rust for the node and binding rows.
+
+[observed] The first seeded driver failed with
+`attempt to calculate the remainder with a divisor of zero`.
+The opacity-only fixture contains no string pool. The replacement
+uses opacity-label.contract and checks the pool before generation.
+Seed 7a0149c9 produced 400,268 dynamic bodies, 199,799 string literals
+and 399,933 other literals. All three K entries matched the Rust plan
+literal reader on these one million assembler expressions. The test
+includes a nonzero offset and trailing bytes outside the selected span.
+The Rust reader assumes validated instructions. Invalid descriptor
+spans have separate K tests. Number classification does not compare
+NaN payloads.
+
+## Shared check directories
+
+[observed] Independent root checks can meet in a group's fixed
+CARGO_TARGET_DIR subdirectory even when CE_CHECK_RUN differs.
+The 96-input run stopped at the second Windows check, which had
+replayed 117 cases. The earlier group run continued. Both group
+launches and root run IDs now take advisory file locks. Two processes
+using the same group passed an exclusive-directory probe. The snapshot
+wrapper still rejects evidence for a checkout that changed during a run.
+
+The state differential on this graph passed with 321 tests per arm.
+Stock contract still failed with E0063. The first worker run failed.
+
+```text
+---- tests::shutdown::queued_payload_destruction_leaves_terminal_mailbox_readable stdout ----
+engine/worker/src/tests/shutdown.rs:96:41:
+mailbox read waits for a queued destructor: Timeout
+test result: FAILED. 40 passed; 1 failed; 0 ignored
+```
+
+The same `cargo test --offline --locked -p exact-engine-worker`
+in the state scratch workspace passed all 41 on the next attempt.
+The retry used the existing two test threads and unchanged timeout.
+The cause of the first timeout is unknown. The full command remains
+unsuccessful. npm run check passed with 22 budget tests.

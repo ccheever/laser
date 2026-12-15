@@ -25,7 +25,10 @@ pub fn gr_next(src: Slice[u8], at: u32, suffix, unchecked: bool) -> GrSpan:
 	if src.len-at<7: return p
 	p.body=at+7
 	let n=src.read_u32_le(at+3)
-	if n>src.len-p.body: return p
+	if n>src.len-p.body:
+		p.detail=3
+		p.at=at+3
+		return p
 	p.end=p.body+n
 	if p.tag==255:
 		if p.end!=src.len and not suffix:

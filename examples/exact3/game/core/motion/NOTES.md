@@ -34,3 +34,14 @@ when the surrounding frame root is shared, with fresh staging.
 
 No shared types change is needed. The frame driver selects late staging
 only for the ReadAfterPublication fault (6), as in present/publish.rs.
+
+## Checked arithmetic
+
+For native calls with arbitrary words use gc_sampling_accept_past before
+gc_sampling_exact_track_past and gc_sampling_accept_fraction before
+gc_sampling_exact_track_fraction. False signals a checked subtraction
+underflow. The guards accept the early returns of the Rust shader even
+when a later subtraction would have failed. A known started track and a
+16-bit start phase respectively already satisfy these conditions.
+For deadline tables the ABI refuses any slice length above u32::MAX.
+Storage and key counts are checked before narrowing on both sides.

@@ -1,7 +1,7 @@
 import os,struct
 from collections import Counter
 from pathlib import Path
-s=Path(os.environ["LANE_ROOT"])/'scratch'
+s=Path(os.environ['S'])
 def rows():
  with open(s/'vectors','rb') as f:
     while header:=f.read(13):

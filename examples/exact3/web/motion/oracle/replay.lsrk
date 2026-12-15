@@ -2,8 +2,8 @@
 pub fn test_wm_trace() -> u32:
 	facets no_gc, fuel
 	let data=WM_TRACE
-	var s: FixedArray[u64, 4096]=fixed_new()
-	var a: FixedArray[u64, 96]=fixed_new()
+	var s: FixedArray[u64, 16384]=fixed_new()
+	var a: FixedArray[u64, 192]=fixed_new()
 	var b: FixedArray[u64, 32768]=fixed_new()
 	var pos=0
 	var row=0

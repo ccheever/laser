@@ -1,0 +1,452 @@
+// Fixed, bound and dynamic prepare share the row selector. Only the two
+// bound products have a bind dispatch entry.
+const CP_FIXED: u32=0
+const CP_BOUND: u32=1
+const CP_PAINT_DYNAMIC: u32=2
+
+fn cp_paint_fixed_with(rows: u32) -> u64:
+	return as_u64(rows)<<32
+fn cp_paint_bound_with(rows: u32) -> u64:
+	return (as_u64(rows)<<32)|1
+fn cp_paint_dynamic_bound_with(rows: u32) -> u64:
+	return (as_u64(rows)<<32)|2
+
+// One op is the declaration tag followed by six arguments. Scalar
+// arguments are the checked PaintOp row. Other ids address immutable
+// retained values in the writer, never host pointers.
+fn cp_paint_valid_op(ops: Slice[u32], id: u32) -> bool:
+	if id>=ops.len/7: return false
+	let at=id*7
+	let decl=ops[at]
+	let x=ops[at+1]
+	if decl==8:
+		var canonical: FixedArray[u32,6]=fixed_new()
+		let code=ops[at+6]
+		let tag=ops[at+2]
+		var sub: u32=0
+		if code==0: sub=ops[at+4]
+		if code==3 or code==4 or (code>=11 and code<=13): sub=x>>8
+		if code==5 or code==6 or code==23:
+			sub=tag
+			if tag==7: sub=3
+		if code==7: sub=x
+		if code==8:
+			if tag==0: return false
+			sub=tag-1
+			if tag==7: sub=2
+		if code==17: sub=ops[at+5]
+		if code==24 and tag==2: sub=1
+		if cp_paint_op(code:, a: ops[at+3], b: ops[at+4], sub:, edit op: canonical.as_mut_slice())!=0: return false
+		for i in 0..<6:
+			if canonical[i]!=ops[at+1+i]: return false
+		return true
+	if decl==6: return x<=1
+	if decl==7: return x!=CP_PAINT_MISSING and ops[at+2]<=1
+	if decl==3 or decl==4: return x!=CP_PAINT_MISSING
+	return decl==1 or decl==2 or decl==5 or decl==9
+
+// Deduplication compares immutable payload identities after interning.
+// Clear, EmptyShadow and EmptyAnim retain distinct declaration identities.
+fn cp_paint_same(ops: Slice[u32], a,b: u32) -> bool:
+	let at=a*7
+	let other=b*7
+	let decl=ops[at]
+	if decl!=ops[other]: return false
+	if decl==1 or decl==2: return true
+	if ops[at+1]!=ops[other+1]: return false
+	if decl==7 or decl==9: return ops[at+2]==ops[other+2]
+	if decl!=8: return true
+	for j in 2..<6:
+		if ops[at+j]!=ops[other+j]: return false
+	return true
+
+// A choice table carries count, unique count, then six words per input:
+// kind, low, high, alias id, choice, op. Missing raw values are kind 0,
+// numbers are 1 and canonical string keys 2. A raw key replaces an alias.
+// A resolved alias only fills a hole. Keep input order for stable indices.
+@export_abi
+pub fn cp_paint_bind(forms, ops: Slice[u32], edit keys: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if keys.len<2: return 2
+	keys[0]=0
+	keys[1]=0
+	if forms.len%5!=0 or ops.len%7!=0: return 1
+	let n=forms.len/5
+	if n>(keys.len-2)/6: return 2
+	var unique: u32=0
+	for i in 0..<n:
+		let at=5*i
+		let k=2+6*i
+		let kind=forms[at]
+		let op=forms[at+4]
+		if kind>2 or not cp_paint_valid_op(ops:, id: op): return 1
+		if kind!=1 and forms[at+2]!=0: return 1
+		if kind==0 and forms[at+1]!=0: return 1
+		if kind==2 and forms[at+1]==CP_PAINT_MISSING: return 1
+		if kind!=2 and forms[at+3]!=CP_PAINT_MISSING: return 1
+		var index=unique
+		for j in 0..<i:
+			let prior=2+6*j
+			if cp_paint_same(ops:, a: keys[prior+5], b: op):
+				index=keys[prior+4]
+				break
+		if index==unique: unique+=1
+		for j in 0..<4: keys[k+j]=forms[at+j]
+		keys[k+4]=index
+		keys[k+5]=op
+	keys[0]=n
+	keys[1]=unique
+	return 0
+
+@export_abi
+pub fn cp_paint_choice_index(keys: Slice[u32], kind,lo,hi: u32) -> u32:
+	facets no_gc, fuel
+	if keys.len<2 or kind>2: return CP_PAINT_MISSING
+	let n=keys[0]
+	if n>(keys.len-2)/6: return CP_PAINT_MISSING
+	var result=CP_PAINT_MISSING
+	for i in 0..<n:
+		let at=2+6*i
+		if keys[at]!=kind: continue
+		if kind==2 and lo!=CP_PAINT_MISSING and keys[at+3]==lo and result==CP_PAINT_MISSING: result=keys[at+4]
+		if keys[at+1]==lo and keys[at+2]==hi: result=keys[at+4]
+	return result
+
+@export_abi
+pub fn cp_paint_bind_dynamic(choices, guarded, paint: bool) -> u32:
+	if choices: return 1
+	if not guarded and paint: return 2
+	return 0
+
+// An intern miss returns 3 to request a parse. Repeating the request
+// with an op commits it once. None is synthesised before the parse.
+// Entries contain ordinal, written, kind, low, high and the seven op words.
+@export_abi
+pub fn cp_paint_intern_binding(edit store: Slice[u32], ordinal,written,kind,lo,hi: u32, parsed: Slice[u32], edit answer: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if store.len<1 or answer.len<1: return 2
+	if ordinal>65535 or written>1 or kind>2: return 1
+	if kind!=1 and hi!=0: return 1
+	if kind==2 and lo==CP_PAINT_MISSING: return 1
+	if kind==0 and lo!=0: return 1
+	let n=store[0]
+	if n>(store.len-1)/12: return 1
+	for i in 0..<n:
+		let base=1+12*i
+		if store[base]!=ordinal or store[base+1]!=written or store[base+2]!=kind: continue
+		if store[base+3]==lo and store[base+4]==hi:
+			answer[0]=i
+			return 0
+	if kind!=0:
+		if parsed.len==0: return 3
+		if parsed.len!=7 or not cp_paint_valid_op(ops: parsed, id: 0): return 1
+	if n==(store.len-1)/12: return 2
+	let at=1+n*12
+	store[at]=ordinal
+	store[at+1]=written
+	store[at+2]=kind
+	store[at+3]=lo
+	store[at+4]=hi
+	if kind==0:
+		for j in 0..<7: store[at+5+j]=0
+		store[at+5]=1
+		if ordinal==111 or ordinal==142: store[at+5]=6
+		if ordinal==142: store[at+6]=1
+	else:
+		for j in 0..<7: store[at+5+j]=parsed[j]
+	store[0]=n+1
+	answer[0]=n
+	return 0
+
+// Source rows (node, ordinal, kind, first, count, written). first points
+// into the op array for fixed rows, the choice-index array for closed
+// rows and the binding table for dynamic rows. Kind 4 holds a field tag.
+fn cp_paint_source(mode, flags, ordinal: u32) -> u32:
+	if (flags&3)!=1: return CP_PAINT_MISSING
+	if (flags&4)!=0: return 0
+	if mode==CP_FIXED: return CP_PAINT_MISSING
+	if (flags&8)!=0:
+		if (flags&16)!=0: return 2
+		return 1
+	if mode!=CP_PAINT_DYNAMIC or (flags&96)!=64: return CP_PAINT_MISSING
+	if ordinal==60 or ordinal==179 or ordinal==158: return 4
+	return 3
+
+fn cp_paint_inline_field(ordinal: u32) -> u32:
+	if ordinal==60: return 13
+	if ordinal==179: return 14
+	if ordinal==158: return 15
+	return CP_PAINT_MISSING
+
+// Binding words: node, ordinal, flags, parsed op/choice offset/binding,
+// count, written, metric op, unread mask. Flags: style, unread, literal,
+// has closed choices, regional, guarded, paint, metric+column available.
+// Candidate header: count, low/high mask, regional/dynamic flags.
+// Retain the last accepted binding, then remove fixed clears.
+@export_abi
+pub fn cp_paint_prepare(unit: u64, bindings, ops, choices: Slice[u32], edit rows: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if rows.len<4: return 2
+	for j in 0..<4: rows[j]=0
+	let mode=as_u32(unit)
+	let unread=as_u32(unit>>32)
+	if mode>2 or bindings.len%8!=0 or ops.len%7!=0: return 1
+	let n=bindings.len/8
+	var count: u32=0
+	var flags: u32=0
+	for i in 0..<n:
+		let base=i*8
+		let node=bindings[base]
+		let ordinal=bindings[base+1]
+		let facts=bindings[base+2]
+		if ordinal>65535 or facts>255 or bindings[base+5]>1: return 1
+		if (bindings[base+7]&unread)!=0: continue
+		let kind=cp_paint_source(mode:, flags: facts, ordinal:)
+		if kind==CP_PAINT_MISSING: continue
+		var first=bindings[base+3]
+		var size=bindings[base+4]
+		if kind==0:
+			if (facts&128)!=0 and bindings[base+6]!=CP_PAINT_MISSING: first=bindings[base+6]
+			if first==CP_PAINT_MISSING: continue
+			if not cp_paint_valid_op(ops:, id: first): continue
+			size=1
+		if kind==1 or kind==2:
+			if first>choices.len or size>choices.len-first: return 1
+			for j in 0..<size:
+				if not cp_paint_valid_op(ops:, id: choices[first+j]): return 1
+		if kind==2: flags=flags|1
+		if kind>=3: flags=flags|2
+		if kind==4: first=cp_paint_inline_field(ordinal)
+		var pos: u32=0
+		while pos<count:
+			let p=4+pos*6
+			if rows[p]>node or (rows[p]==node and rows[p+1]>=ordinal): break
+			pos+=1
+		let at=4+pos*6
+		if pos==count or rows[at]!=node or rows[at+1]!=ordinal:
+			if count>=(rows.len-4)/6: return 2
+			var off=4+count*6
+			while off>at:
+				off-=1
+				rows[off+6]=rows[off]
+			count+=1
+		rows[at]=node
+		rows[at+1]=ordinal
+		rows[at+2]=kind
+		rows[at+3]=first
+		rows[at+4]=size
+		rows[at+5]=bindings[base+5]
+	var kept: u32=0
+	var mask: u64=0
+	for i in 0..<count:
+		let at=4+i*6
+		if rows[at+2]==0:
+			let tag=ops[rows[at+3]*7]
+			if tag==1 or tag==2 or tag==6: continue
+		mask=mask|(as_u64(1)<<(rows[at]&63))
+		for j in 0..<6: rows[4+kept*6+j]=rows[at+j]
+		kept+=1
+	rows[1]=as_u32(mask)
+	rows[2]=as_u32(mask>>32)
+	if kept!=0: rows[3]=flags
+	rows[0]=kept
+	return 0
+
+@export_abi
+pub fn cp_paint_rows(rows: Slice[u32], declaration: u32) -> u64:
+	facets no_gc, fuel
+	if rows.len<4: return 0
+	if rows[0]>(rows.len-4)/6: return 0
+	let mask=as_u64(rows[1])|(as_u64(rows[2])<<32)
+	if (mask&(as_u64(1)<<(declaration&63)))==0: return 0
+	var lo: u32=0
+	var hi=rows[0]
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if rows[4+mid*6]<declaration: lo=mid+1
+		else: hi=mid
+	var end=lo
+	while end<rows[0]:
+		if rows[4+end*6]!=declaration: break
+		end+=1
+	return (as_u64(end-lo)<<32)|as_u64(lo+1)
+
+fn cp_paint_apply_op(op: Slice[u32], owned: bool, width,height,font: u32, edit dst: Slice[u32]) -> bool:
+	if not cp_paint_valid_op(ops: op, id: 0): return false
+	let tag=op[0]
+	let x=op[1]
+	if tag==1 or tag==2: return true
+	if tag==3: return cp_paint_set(edit dst:, slot: 3, present: 1, a: x, b: 0)
+	if tag==4: return cp_paint_shadow_layers(edit inputs: dst, id: x, owned:)
+	if tag==5:
+		var present: u32=1
+		if x==CP_PAINT_MISSING: present=0
+		return cp_paint_set(edit dst:, slot: 6, present:, a: x, b: 0)
+	if tag==6: return cp_paint_anims(edit inputs: dst, id: CP_PAINT_MISSING, exit: x==1, owned: false)
+	if tag==7: return cp_paint_anims(edit inputs: dst, id: x, exit: op[2]==1, owned:)
+	if tag==8: return cp_paint_apply_scalar(edit dst:, op: op.tail(1), width:, height:, font:)
+	return cp_paint_set(edit dst:, slot: 45, present: 1, a: x, b: op[2])
+
+fn cp_paint_property(properties: Slice[u32], ordinal: u32) -> u32:
+	facets no_gc, fuel
+	let props=properties.len/4
+	for j in 0..<props:
+		if properties[4*j]==ordinal: return 4*j
+	return CP_PAINT_MISSING
+
+fn cp_paint_read_source(rows,ops,choices,store,properties: Slice[u32], at,width,height,font: u32, edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let ordinal=rows[at+1]
+	let kind=rows[at+2]
+	let start=rows[at+3]
+	if kind>4 or ordinal>65535: return 1
+	var id=start
+	if kind!=0:
+		let p=cp_paint_property(properties:, ordinal:)
+		if p==CP_PAINT_MISSING: return 0
+		let words=properties[p+1]
+		let x=properties[p+2]
+		var y=properties[p+3]
+		if words==0: return 0
+		if words>2: return 1
+		if kind==4:
+			if start!=cp_paint_inline_field(ordinal) or start==CP_PAINT_MISSING: return 1
+			if start==15:
+				if words!=1: return 0
+				y=0
+			else:
+				if words!=2: return 0
+			if not cp_paint_set(edit dst:, slot: start, present: 1, a: x, b: y): return 1
+			return 0
+		if words!=1: return 0
+		if kind==3:
+			if store.len==0: return 0
+			if store[0]>(store.len-1)/12: return 1
+			if x>=store[0]: return 0
+			if not cp_paint_apply_op(op: store.tail(6+12*x).take(7), owned: true, width:, height:, font:, edit dst:): return 1
+			return 0
+		let n=rows[at+4]
+		if start>choices.len or n>choices.len-start: return 1
+		if x>=n: return 0
+		id=choices[start+x]
+	if id>=ops.len/7: return 1
+	if not cp_paint_apply_op(op: ops.tail(7*id).take(7), owned: false, width:, height:, font:, edit dst:): return 1
+	return 0
+
+// Properties are committed (ordinal, width in words, low, high) rows.
+// Work counts map and source comparisons, including unselected choices.
+// Status 4 means absent. Only success publishes the candidate projection.
+@export_abi
+pub fn cp_reader_paint(rows,ops,choices,store,properties: Slice[u32], declaration,width,height,font: u32, edit dst: Slice[u32], edit work: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if dst.len<144 or work.len==0: return 2
+	if properties.len%4!=0 or rows.len<4 or ops.len%7!=0: return 1
+	if rows[0]>(rows.len-4)/6: return 1
+	let span=cp_paint_rows(rows:, declaration:)
+	if span==0: return 4
+	work[0]=work[0]+1
+	let count=as_u32(span>>32)
+	if count==0: return 4
+	let first=as_u32(span)-1
+	for i in 0..<144: dst[i]=0
+	for i in 0..<6: dst[i]=CP_PAINT_MISSING
+	for i in 0..<count:
+		work[0]=work[0]+1
+		let at=4+(first+i)*6
+		if cp_paint_read_source(rows:, ops:, choices:, store:, properties:, at:, width:, height:, font:, edit dst:)!=0: return 1
+	return 0
+
+fn cp_paint_css_space(c: u8) -> bool:
+	return c==9 or c==10 or c==12 or c==13 or c==32
+
+fn cp_paint_none(text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var first: u32=0
+	var end=text.len
+	while first<end:
+		if not cp_paint_css_space(text[first]): break
+		first+=1
+	while end>first:
+		if not cp_paint_css_space(text[end-1]): break
+		end-=1
+	if end-first!=4: return false
+	return (text[first]|32)==110 and (text[first+1]|32)==111 and (text[first+2]|32)==110 and (text[first+3]|32)==101
+
+// Stage a core write as (ordinal, width, clear, a, b, journal).
+// Parse status 0 requests open components or a declaration, 1 supplies
+// five components, 2 supplies a declaration, 3 reports invalid text.
+@export_abi
+pub fn cp_paint_publish_inline_translate(ordinal,kind: u32, text: Slice[u8], status: u32, data: Slice[u32], journal: bool, edit write: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let field=cp_paint_inline_field(ordinal)
+	if field==CP_PAINT_MISSING or status>3: return 1
+	if write.len<6: return 2
+	if kind==2 and base_validate(text)!=as_u64(text.len): return 1
+	var clear=kind==0 or (kind==2 and cp_paint_none(text))
+	var warn: u32=0
+	var x: u32=0
+	var y: u32=0
+	var words: u32=2
+	if field==15: words=1
+	if not clear:
+		if status==0: return 3
+		if status==1:
+			if kind!=2 or data.len<5: return 1
+			let start=(field-13)*2
+			x=data[start]
+			if words==2: y=data[start+1]
+		if status==2:
+			if data.len<1: return 1
+			if data[0]==1: clear=true
+			else:
+				if not cp_paint_valid_op(ops: data, id: 0): return 1
+				if data[0]!=8 or data[1]!=field: return 1
+				x=data[3]
+				y=data[4]
+		if status==3:
+			if kind!=2: return 1
+			clear=true
+			if journal and field==13: warn=1
+	write[0]=ordinal
+	write[1]=words
+	write[2]=0
+	if clear: write[2]=1
+	write[3]=x
+	write[4]=y
+	write[5]=warn
+	return 0
+
+@export_abi
+pub fn cp_paint_publish_host_style(host: bool, ordinal,index: u32, edit write: Slice[u32]) -> u32:
+	if not host or ordinal>65535 or index==CP_PAINT_MISSING: return 1
+	if write.len<6: return 2
+	write[0]=ordinal
+	write[1]=1
+	write[2]=0
+	write[3]=index
+	write[4]=0
+	write[5]=0
+	return 0
+
+// Window reader completions are matched on the full slot identity.
+// The high word is presence so even u32::MAX is a valid count.
+fn cp_paint_window(windows: Slice[u32], slot: u64, column: u32) -> u64:
+	facets no_gc, fuel
+	if windows.len%6!=0: return 0
+	let n=windows.len/6
+	for i in 0..<n:
+		let at=6*i
+		if windows[at]!=as_u32(slot) or windows[at+1]!=as_u32(slot>>32): continue
+		if windows[at+column]!=1: return 0
+		return 0x100000000|as_u64(windows[at+column+1])
+	return 0
+
+@export_abi
+pub fn cp_reader_list_generation(windows: Slice[u32], slot: u64) -> u64:
+	facets no_gc, fuel
+	return cp_paint_window(windows:, slot:, column: 2)
+
+@export_abi
+pub fn cp_reader_list_total_count(windows: Slice[u32], slot: u64) -> u64:
+	facets no_gc, fuel
+	return cp_paint_window(windows:, slot:, column: 4)

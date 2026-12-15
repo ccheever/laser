@@ -66,7 +66,8 @@ pub fn cp_catalogue_row(group, i, flags: u32) -> u32:
 	if group==CP_SUPPORT:
 		if i==1 or v==(6|(12<<8)):
 			if not cp_catalogue_images(flags): return CP_CATALOGUE_NONE
-		if v==(6|(10<<8)) and (flags&3)==1: return CP_CATALOGUE_NONE
+		// SVG primitives also lower to Metadata. Only Head requires the scene.
+		if (flags&3)==1 and cp_catalogue_matches(group:,i:,key: b"node.Head"): return CP_CATALOGUE_NONE
 	return v
 
 @export_abi

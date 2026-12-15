@@ -23,7 +23,8 @@ pub fn ga_facts(rate: u32, samples: Slice[f32], levels, onsets: Slice[u64], drop
 		if r>rms: rms=r
 		clipped=ga_add(a: clipped, b: levels[i*4+2])
 		if levels[i*4+3]==0: silent=0
-	var total: f64=0.0
+	// Rust sums f64 from negative zero. Empty buffers still report +0.
+	var total: f64=f64_from_bits(0x8000000000000000)
 	for i in 0..<samples.len:
 		let x=samples[i]
 		total=total+f32_to_f64(x)

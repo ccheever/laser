@@ -81,3 +81,4 @@
 "3px/1.2 Inter"
 "italic 200 14px 'Inter', 'Arial'"
 "1px 1px rgb(1, 2, 3)"
+"baseface"

@@ -1,0 +1,44 @@
+pub fn test_pa_scan_bounds() -> bool:
+	facets no_gc, fuel
+	if pa_arg(s: b"\x0a\x34\x12", at: 0, next: 3)!=4660: return false
+	if pa_arg(s: b"\x28", at: 0, next: 1)!=0: return false
+	if pa_arg(s: b"abcd", at: 0, next: 4)!=0: return false
+	if pa_out_of(mask: 0x8000000000000000, depth: 64)!=PA_ALL_FRAMES: return false
+	var d: FixedArray[u8, 9]=fixed_new()
+	var w: FixedArray[u32, 1]=fixed_new()
+	var s: FixedArray[u8, 96]=fixed_new()
+	s[48]=56
+	s[56]=1
+	let none=pa_word(edit d: s.as_mut_slice(), p: 60, v: PA_FULL)
+	let root=pa_word(edit d: s.as_mut_slice(), p: 64, v: PA_FULL)
+	if pa_dependencies(s: s.as_slice(), id: 0, edit d: d.as_mut_slice().take_mut(8), edit w: w.as_mut_slice())!=PA_FULL: return false
+	return pa_dependencies(s: s.as_slice(), id: 0, edit d: d.as_mut_slice(), edit w: w.as_mut_slice())==9
+
+pub fn test_pa_settled_alias() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u8, 100]=fixed_new()
+	s[4]=6
+	s[24]=72
+	s[68]=88
+	s[72]=1
+	s[83]=1
+	s[92]=7
+	s[97]=40
+	let c=pa_resolve(s: s.as_slice(), row: 0)
+	return c.len==6 and c.offset==92
+
+pub fn test_pa_depth_and_order() -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[u8, 24]=fixed_new()
+	let a=pa_insert(edit d: d.as_mut_slice(), pos: 9, tag: 4, id: 2)
+	let b=pa_insert(edit d: d.as_mut_slice(), pos: a, tag: 4, id: 3)
+	let c=pa_insert(edit d: d.as_mut_slice(), pos: b, tag: 4, id: 1)
+	if c!=24 or d.as_slice().read_u32_le(15)!=2: return false
+	var s: FixedArray[u8, 112]=fixed_new()
+	s[48]=72
+	s[52]=64
+	s[84]=2
+	let root=pa_word(edit d: s.as_mut_slice(), p: 76, v: PA_FULL)
+	let owner=pa_word(edit d: s.as_mut_slice(), p: 80, v: 1)
+	let parent=pa_word(edit d: s.as_mut_slice(), p: 0, v: PA_FULL)
+	return pa_depth(s: s.as_slice(), r: 0, start: 1, count: 1)==1

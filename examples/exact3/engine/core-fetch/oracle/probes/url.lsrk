@@ -1,0 +1,66 @@
+@export_abi
+pub fn test_fetch_url_buffers() -> bool:
+	var clean: FixedArray[u8,256]=fixed_new()
+	var normalized: FixedArray[u8,256]=fixed_new()
+	var dst: FixedArray[u8,64]=fixed_new()
+	if fetch_hex(70)!=15 or fetch_hex(103)!=256: return false
+	if fetch_address(s: b"", edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if fetch_address(s: b"[::1]", edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(4))!=0: return false
+	if fetch_url_byte(c: 9, part: 0, p: 0, edit dst: dst.as_mut_slice())!=0: return false
+	if fetch_normalize(s: b"http://[::1]x80", edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	dst[0]=0
+	if fetch_normalize(s: b"http://x", edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(7))!=0 or dst[0]!=0: return false
+	if fetch_normalize(s: b"http://x/ ", edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(9))!=9: return false
+	if fetch_normalize(s: b"http://x/ a", edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(11))!=0: return false
+	if fetch_normalize(s: b"ht\ttp://a\nb/c\rd", edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=12 or not dst.as_slice().eq_at(0,b"http://ab/cd"): return false
+	if fetch_url(s: b"Zz://host", ftp: true, edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(4))!=4: return false
+	return dst.as_slice().eq_at(0,b"null")
+
+@export_abi
+pub fn test_fetch_protocol_origins() -> bool:
+	var clean: FixedArray[u8,256]=fixed_new()
+	var normalized: FixedArray[u8,256]=fixed_new()
+	var dst: FixedArray[u8, 48]=fixed_new()
+	if fetch_url(s: b"ws://x:80", ftp: true, edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=7 or not dst.as_slice().eq_at(0,b"ws://x/"): return false
+	if fetch_url(s: b"wss://x:443", ftp: true, edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=8 or not dst.as_slice().eq_at(0,b"wss://x/"): return false
+	if fetch_url(s: b"ftp://x:21", ftp: true, edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=8 or not dst.as_slice().eq_at(0,b"ftp://x/"): return false
+	if fetch_url(s: b"3x://x", ftp: true, edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	return fetch_url(s: b"x+y://x", ftp: true, edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())==4 and fetch_origin(s: dst.as_slice().take(4))==4
+
+@export_abi
+pub fn test_fetch_opaque_authorities() -> bool:
+	var dst: FixedArray[u8, 8]=fixed_new()
+	if fetch_opaque(s: b"x://:2", sep: 1, edit dst: dst.as_mut_slice())!=0: return false
+	if fetch_opaque(s: b"x://a:0/", sep: 1, edit dst: dst.as_mut_slice())!=4: return false
+	if fetch_opaque(s: b"x://a:65535", sep: 1, edit dst: dst.as_mut_slice())!=4: return false
+	if fetch_opaque(s: b"x://a:65536", sep: 1, edit dst: dst.as_mut_slice())!=0: return false
+	if fetch_opaque(s: b"x://a:9", sep: 1, edit dst: dst.as_mut_slice())!=4: return false
+	if fetch_opaque(s: b"x://a:xx", sep: 1, edit dst: dst.as_mut_slice())!=0: return false
+	if fetch_opaque(s: b"x://[::1]:3", sep: 1, edit dst: dst.as_mut_slice())!=4: return false
+	if fetch_opaque(s: b"x://[::1]", sep: 1, edit dst: dst.as_mut_slice())!=4: return false
+	if fetch_opaque(s: b"x://[::1]x", sep: 1, edit dst: dst.as_mut_slice())!=0: return false
+	if fetch_opaque(s: b"x://[:::]", sep: 1, edit dst: dst.as_mut_slice())!=0: return false
+	if fetch_opaque(s: b"x://[", sep: 1, edit dst: dst.as_mut_slice())!=0: return false
+	if fetch_opaque(s: b"x://a]", sep: 1, edit dst: dst.as_mut_slice())!=0: return false
+	return fetch_opaque(s: b"file://a:1", sep: 4, edit dst: dst.as_mut_slice())==0
+
+@export_abi
+pub fn test_fetch_forbidden_host_bytes() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	let bad=b" \x7f#%/:<>?@[\\]^|"
+	for i in 0..<bad.len:
+		if fetch_domain(host: bad.tail(i).take(1), edit dst: dst.as_mut_slice())!=0: return false
+	return true
+
+@export_abi
+pub fn test_fetch_raw_authority() -> bool:
+	var dst: FixedArray[u8,48]=fixed_new()
+	var clean: FixedArray[u8,48]=fixed_new()
+	var normalized: FixedArray[u8,48]=fixed_new()
+	if fetch_address(s: b"-a", edit normalized: normalized.as_mut_slice().take_mut(0), edit dst: dst.as_mut_slice())!=2: return false
+	if fetch_address(s: b"a-b", edit normalized: normalized.as_mut_slice().take_mut(0), edit dst: dst.as_mut_slice())!=3: return false
+	if fetch_normalize(s: b"http:\t//a", edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if fetch_normalize(s: b"http:\\/a", edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if fetch_normalize(s: b"http:/\\a", edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if fetch_normalize(s: b"http:/\t/a", edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	return fetch_normalize(s: b"http://x/y/", edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(10))==0

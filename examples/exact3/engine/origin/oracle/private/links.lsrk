@@ -1,0 +1,9 @@
+@export_abi
+pub fn test_eo_unconstructible_links() -> bool:
+	if eo_select(facts: 16, links: 16): return false
+	if eo_select(facts: 40, links: 8): return false
+	if eo_select(facts: 8, links: 40): return false
+	if not eo_select(facts: 40, links: 40): return false
+	if eo_for_admitted_plan(40)!=40: return false
+	if eo_select(facts: 80, links: 80): return false
+	return eo_for_plan(15)==8

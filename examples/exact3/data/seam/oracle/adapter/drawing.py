@@ -1,10 +1,10 @@
 def install(replace):
     replace("canvas","default",'''let mut fields=[0;3];
         assert!(seam_k::seam_canvas_limits(0,false,true,&mut fields).unwrap());
-        Self{max_side:fields[0] as u32,max_area:fields[1],budget:fields[2]}''')
+        Self{max_side:u32::try_from(fields[0]).unwrap(),max_area:fields[1],budget:fields[2]}''')
     replace("canvas","native",'''let mut fields=[0;3];
         assert!(seam_k::seam_canvas_limits(physical,ios,false,&mut fields).unwrap());
-        Self{max_side:fields[0] as u32,max_area:fields[1],budget:fields[2]}''')
+        Self{max_side:u32::try_from(fields[0]).unwrap(),max_area:fields[1],budget:fields[2]}''')
     replace("canvas","from_seam",'''let n=512+8*json.len();
         let mut dst=vec![0;n];
         let size=seam_k::seam_canvas_reply(json.as_bytes(),&mut vec![0;n],&mut vec![0;n],&mut dst).unwrap() as usize;
@@ -19,11 +19,11 @@ def install(replace):
     replace("canvas","json",'''let (mut names,mut keys,mut values,mut ends)=(vec![],vec![],vec![],vec![]);
         for name in self.names{
             names.extend_from_slice(name.as_bytes());
-            keys.push(names.len() as u32);
+            keys.push(crate::wire::table_size(names.len()));
         }
         for arg in self.args{
             crate::wire::wire_value(&mut values,arg,false);
-            ends.push(values.len() as u32);
+            ends.push(crate::wire::table_size(values.len()));
         }
         let mut tape=vec![0;2+keys.len()*5+names.len()+values.len()];
         let n=seam_k::seam_canvas_arguments(&names,&keys,&values,&ends,&mut tape).unwrap() as usize;
@@ -49,6 +49,6 @@ def install(replace):
         let error=crate::wire::text(n,|dst|seam_k::seam_canvas_read(r.status as u32,&r.body,&mut vec![0;n],&mut path,&mut media,&mut fields,dst));
         if !error.is_empty(){return Err(error)}
         path.truncate(fields[0] as usize);media.truncate(fields[1] as usize);
-        Ok(CapturedImage{path:String::from_utf8(path).unwrap(),width:fields[2] as u32,height:fields[3] as u32,scale:f64::from_bits(fields[4]),media_type:String::from_utf8(media).unwrap()})''')
+        Ok(CapturedImage{path:String::from_utf8(path).unwrap(),width:u32::try_from(fields[2]).unwrap(),height:u32::try_from(fields[3]).unwrap(),scale:f64::from_bits(fields[4]),media_type:String::from_utf8(media).unwrap()})''')
     replace("grants","normalized_json",'''let n=1024+128*spec.len();
         crate::wire::text(n,|dst|seam_k::seam_grants_normalized(spec.as_bytes(),&mut vec![0;n],&mut vec![0;n],&mut vec![0;n],&mut vec![0;n],dst))''')
