@@ -97,7 +97,7 @@ to regenerate [evidence](evidence.json). Outside the lane set LASER,
 LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR and RUST_TREE to the
 compiler, checker, cache, build directory and pinned source tree. Use a
 warm Cargo registry. The runner uses offline locked workspaces, Python 3,
-Rust, Clang, LLVM ar and Node. The native measurements use macOS time.
+Rust, Clang, ar and Node. The native measurements use macOS time.
 
 | Command | Scope |
 |---|---|
@@ -107,7 +107,22 @@ Rust, Clang, LLVM ar and Node. The native measurements use macOS time.
 | `./check.sh paragraph` | Reproduce two known paragraph corpus failures on both implementations. Returns nonzero. |
 | `./check.sh corpus` | Run the additional full corpus comparison, including the same failures. Returns nonzero. |
 
-The differential, build and measurement harness under oracle has 1,254 source lines
+The differential, build and measurement harness under oracle has 1,319 source lines
 excluding data and generated bindings. The forwarding adapter has 89.
 None count as K ownership. See [research](research.md) for the results,
 limits and the separate corpus failure.
+
+
+For the independent fault sweep, run the following per implementation
+file in bands/SOURCES, bands/wasm.lsrk and geometry/SOURCES. Use the
+path relative to this directory for `file`. Set TMPDIR under the build
+output first. The command reads only committed vectors.
+
+```sh
+kmutate "$file" --root . --run "python3 -B oracle/mutant.py $file" \
+    --max 40 --jobs 1 --timeout 75 --out "$TMPDIR/$(basename "$file").tsv"
+```
+
+[Equivalent mutations](mutation-survivors.tsv) lists each surviving
+edit that preserves the computation. Tests for any other survivor
+belong with the implementation.

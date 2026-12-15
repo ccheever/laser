@@ -43,11 +43,13 @@ def bands(name):
     stock=lzma.decompress(Path("oracle/stock.bin.xz").read_bytes())
     extra=vectors.fixture(Path("oracle/vectors.txt").read_bytes())
     source=join(production)
+    # A native arena initializes all newly reserved slots. The Wasm
+    # buffer also exercises the explicit first-root initialization.
+    out=compile_wasm(wasm.fixed(source))
+    (scratch/"stock").write_bytes(stock)
+    (scratch/"extra").write_bytes(vectors.batch(extra))
+    check("node","oracle/wasm.mjs",out,scratch/"extra",scratch/"stock")
     if name=="wasm":
-        out=compile_wasm(wasm.fixed(source))
-        (scratch/"stock").write_bytes(stock)
-        (scratch/"extra").write_bytes(vectors.batch(extra))
-        check("node","oracle/wasm.mjs",out,scratch/"extra",scratch/"stock")
         return
     p=0
     while p<len(stock):

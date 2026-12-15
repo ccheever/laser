@@ -85,7 +85,7 @@ if sys.argv[1] == "recording":
     body = body.replace("impl Bands {", "impl StockBands {")
     p.write_text(body + Path("oracle/trace.rs").read_text() + rust[offset:])
 
-if sys.argv[1]=="parity":
+if sys.argv[1] in ("parity","integrated"):
     sys.path.insert(0,"geometry/oracle")
     from overlay import install
     install(dst, False)

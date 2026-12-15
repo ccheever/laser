@@ -13,8 +13,9 @@ start with K fixtures. Only integrated evidence can raise a coverage row.
 In each group an optional SOURCES file lists production .lsrk paths relative
 to that group, in order. The [root runner](oracle/groups.py) otherwise
 selects sorted production paths, omitting oracle, fixtures, tests, vendor,
-test sources, bench and wasm files. It runs landed group checks from their
-directories. Omit shared and vendored sources from group lists. Keep the
+test sources, bench and wasm files. It runs sibling group checks from the same
+relative directories in disposable copies so their working files stay
+untouched. It collects check failures and still builds the joined library. Omit shared and vendored sources from group lists. Keep the
 original files unchanged and include them once at the crate join.
 
 ## Frozen exchange schema v1

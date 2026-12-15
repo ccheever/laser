@@ -332,3 +332,20 @@ raw one-axis pair. Comparing the unread text marker with 1 distinguishes
 it from a true text result and catches deletion of the children guard.
 An untyped zero offset failed compilation. An i32 mutation survived the
 small sample until it included successful nonzero strut and BFC offsets.
+
+## Joined runner and mutation audit
+
+The runner uses an isolated copy for each sibling check, collects failures
+in assignment order and still attempts the production link. In a temporary
+two-group probe, the first check returned 27. Both original evidence files
+were unchanged, the second check emitted its report and the joined archive
+was built before the runner reported the first failure. The ledger counted
+only the three assigned paths in a simulated claim over all 66 rows. This
+probe used no sibling code and earns no coverage.
+
+The first kmutate sweep tested the native index and its private tests.
+Starting promotion at one active node escaped the native traces because
+reserve initializes all arena rows. The same change skips root installation
+in a dirty Wasm table. The committed Wasm comparison rejected it with
+`AssertionError [ERR_ASSERTION]: Expected values to be strictly equal`.
+The runner now uses both storage models for shared index sources.

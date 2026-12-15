@@ -1,4 +1,4 @@
-"""Reproduce the evidence for the bands group. No Rust tree needed in build mode."""
+"""Reproduce block evidence and run landed groups. Build mode needs no Rust tree."""
 import hashlib
 import json
 import lzma
@@ -113,7 +113,8 @@ def main():
         bench.bench(run, binding(), tmp/"target-reference/release")
         return
     if mode in ("corpus","paragraph"):
-        corpus(binding(), mode=="corpus")
+        groups.combined()
+        corpus(binding(combined=True), mode=="corpus")
     builds = {"native_owner":built, "native_modules":modules(),
               "schema":groups.schema(), "combined":groups.combined(mode=="check"),
               "native64":verify("native64"), "wasm32_verification":verify("wasm32")}
