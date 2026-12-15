@@ -10,13 +10,15 @@ import platform
 from adapter.integrate import integrated
 from mutate import mutations, reader
 from replay import WIDTH, tests
-from run import API, LASER, OUT, ROOT, SOURCES, build, generate, join, run, verify
+from run import API, LASER, OUT, SOURCES, build, generate, join, run, rust, verify
 from workspace import RUST, harvest, suite
 
-PIN = Path(os.environ["KPORT"]) / "compiler-pin"
+PIN = (Path(os.environ["KPORT"]) / "compiler-pin" if "KPORT" in os.environ
+       else API / "oracle/compiler-pin")
 CLAIMS = {
     "types": [2,3,4,5,8,9,10,11,13], "ratio":[7],
-    "host":[1,12], "job":[6], "leaf":[1,16,17]
+    "host":[1,12], "job":[6], "leaf":[1,16,17],
+    "pages":[22,"marks"], "lib":[23]
 }
 
 
@@ -44,6 +46,12 @@ def scope():
 
 
 def main(e):
+    from groups import combined
+    from imports import probe
+    combined(e)
+    e["imports"]=probe()
+    if "RUST_TREE" not in os.environ:
+        raise RuntimeError("set RUST_TREE for the differential and integrated tests")
     e["rust_files_sha256"]=scope()
     e["joined_sources"]=SOURCES
     e["joined_sha256"]=digest(join().encode())
@@ -55,6 +63,12 @@ def main(e):
     trace=harvest()
     assert trace["passed"]==stock["passed"] and trace["ignored"]==stock["ignored"]==0
     wire=generate()
+    from storage.marks import tests as mark_tests
+    run("rustc",*rust(),API/"oracle/storage/session.rs","-o",OUT/"session",cwd=RUST)
+    run(OUT/"session",OUT)
+    marks=OUT/"marks.bin"
+    assert marks.read_bytes()==lzma.decompress(Path("oracle/storage/marks.xz").read_bytes())
+    mark_source, operations=mark_tests(marks.read_bytes())
     data=wire.read_bytes()
     assert data==lzma.decompress(Path("oracle/vectors.xz").read_bytes()),"Rust vectors changed"
     source,counts=tests(wire,WIDTH)
@@ -69,25 +83,29 @@ def main(e):
             "oracle/mutate.py rebuilds each vector seed with laser build --target=native64 --release --lean --static-lib liblayout.a, then ./read cases.bin",
             "laser test mutant/layout.lsrk --target=native64 --json for private seeds",
             "rustc --edition=2024 -Copt-level=3 -Lnative=. -lstatic=layout oracle/read.rs -o read",
-            "./read cases.bin", "node oracle/check.mjs layout.wasm cases.bin"],
+            "rustc --edition=2024 -Copt-level=3 -Cpanic=abort -Ccodegen-units=1 --extern exact_layout=<rlib> oracle/storage/session.rs -o session",
+            "./session .", "./read cases.bin marks.bin", "node oracle/check.mjs layout.wasm cases.bin marks.bin"],
         "stock":stock,"observed":trace,"vectors":total,"vectors_by_tag":counts,
-        "vectors_sha256":digest(data),
+        "vectors_sha256":digest(data),"marks":operations,"mark_sha256":digest(marks.read_bytes()),
         "lookup_trace":"Scratch cargo build plus rustc --cfg observed captures resolver queries. Stock lib supplies public results.",
     }
     test=OUT/"replay.lsrk"
-    test.write_text(join(["oracle/probe.lsrk","core/tests.lsrk","oracle/replay.lsrk"])+"\n"+source)
+    transport=["oracle/probe.lsrk","oracle/storage/marks.lsrk"]
+    test.write_text(join(transport+["core/tests.lsrk","oracle/replay.lsrk"])+"\n"+source+"\n"+mark_source)
     report=json.loads(run(LASER,"test",test,"--target=native64","--json",capture=True))
     assert report["ok"] and not report["failed"] and set(report["arms"])=={"native-o3","native-asan-ubsan","pilot"}
     print(report)
     e["rung2"]["laser_test"]={k:report[k] for k in ("arms","passed","failed")}
     e["rung2"]["laser_test"]["vector_batches"]=source.count("fn test_la_vectors_")
     e["rung2"]["laser_test"]["private_tests"]=Path("core/tests.lsrk").read_text().count("fn test_")
-    assert report["passed"]==source.count("fn test_la_vectors_")+e["rung2"]["laser_test"]["private_tests"]
+    batches=mark_source.count("fn test_la_marks_")
+    e["rung2"]["laser_test"]["mark_batches"]=batches
+    assert report["passed"]==source.count("fn test_la_vectors_")+batches+e["rung2"]["laser_test"]["private_tests"]
 
     core=OUT/"core.lsrk"
     probe=OUT/"layout.lsrk"
     core.write_text(join())
-    probe.write_text(join(["oracle/probe.lsrk"]))
+    probe.write_text(join(transport))
     os.environ["LA_BINDING"]=str(OUT/"layout.rs")
     e["rung1"]={"commands":[
         "laser verify {core,layout}.lsrk --target={native64,wasm32} --lean --json",
@@ -102,11 +120,11 @@ def main(e):
             if target=="native64":
                 build(probe,target,["--emit-abi",OUT,"--static-lib",OUT/"liblayout.a",*extra])
                 reader(OUT)
-                run(OUT/"read",wire)
+                run(OUT/"read",wire,marks)
             else:
                 build(probe,target,["-o",OUT/"layout.wasm",*extra])
-                run("node","oracle/check.mjs",OUT/"layout.wasm",wire)
-            e["rung2"]["cross_target"][target+("_forced" if force else "_release")]=total
+                run("node","oracle/check.mjs",OUT/"layout.wasm",wire,marks)
+            e["rung2"]["cross_target"][target+("_forced" if force else "_release")]={"vectors":total,"marks":operations}
     killed=mutations(wire)
     e["rung2"].update(mutations_rejected=len(killed),mutations=killed)
     runs=integrated()

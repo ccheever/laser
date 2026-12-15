@@ -23,12 +23,21 @@ pub fn table(p: &Plan) -> Vec<u8> {
                 }
             }
             TypeKind::Record | TypeKind::String => {
+                // Missing ranges and names use wire sentinels. K diagnoses
+                // them only if a shape query reaches the affected row.
+                let start = ty.fields.start as usize;
+                let Some(columns) = p.fields.get(start..start + ty.fields.len as usize) else {
+                    b.push(15);
+                    continue;
+                };
                 b.push(if ty.kind == TypeKind::String { 13 } else { 5 });
                 b.extend(ty.fields.len.to_le_bytes());
-                for f in ty.fields.iter() {
-                    let field = p.field(f);
+                for field in columns {
                     b.extend(field.ty.0.to_le_bytes());
-                    let k = p.str(field.name);
+                    let Some(k) = p.strings.get(field.name.0 as usize) else {
+                        b.extend(u32::MAX.to_le_bytes());
+                        continue;
+                    };
                     b.extend((k.len() as u32).to_le_bytes());
                     b.extend(k.as_bytes());
                 }
@@ -44,7 +53,7 @@ pub fn source(p: &Plan, row: &FetchesRow, ty: TypesId) -> Vec<u8> {
     for s in [
         p.str(p.sources[row.source.0 as usize].name),
         p.str(row.pointer),
-        p.str(p.type_(ty).name),
+        p.types.get(ty.0 as usize).map_or("", |t| p.str(t.name)),
     ] {
         b.extend((s.len() as u32).to_le_bytes());
         b.extend(s.as_bytes());

@@ -1,0 +1,94 @@
+const SW_SPT1_MAGIC: Slice[u8]=b"SPT1"
+const SW_MAX_STYLE_PRESETS: u32=64
+const SW_SURFACE: Slice[u8]=b"none|card|subtle|accent-soft|danger-soft|success-soft|bordered|elevated|"
+const SW_TONE: Slice[u8]=b"default|muted|accent|success|warning|danger|inverse|"
+const SW_EMPHASIS: Slice[u8]=b"body|title|subtitle|caption|metric|mono|strong|"
+const SW_SPACING: Slice[u8]=b"none|xs|sm|md|lg|xl|"
+const SW_ALIGN: Slice[u8]=b"stretch|start|center|end|between|"
+const SW_FIELDS: Slice[u8]=b"surface|tone|emphasis|padding|gap|align|"
+const SW_MAXIMA: Slice[u8]=b"\x07\x06\x06\x05\x05\x04"
+
+pub fn sw_style_name(field: u32, name: Slice[u8]) -> u32:
+	if field==0: return sw_lookup(t: SW_SURFACE, name:)
+	if field==1: return sw_lookup(t: SW_TONE, name:)
+	if field==2: return sw_lookup(t: SW_EMPHASIS, name:)
+	if field==3 or field==4: return sw_lookup(t: SW_SPACING, name:)
+	if field==5: return sw_lookup(t: SW_ALIGN, name:)
+	return 255
+
+// Each editable preset uses six full bytes until validation.
+pub fn sw_with(preset: u64, field, v: u32) -> u64:
+	if field>=6 or v>255: return 0xffffffffffffffff
+	let shift=field*8
+	return (preset&(~(as_u64(255)<<shift)))|(as_u64(v)<<shift)
+
+pub fn sw_empty(preset: u64) -> bool:
+	return preset==0
+
+pub fn sw_pack(preset: u64) -> u32:
+	var word: u32=0
+	for i in 0..<6:
+		let v=as_u32(preset>>(i*8))&255
+		if v>as_u32(SW_MAXIMA[i]): return 0xffffffff
+		word=word|(v<<(i*4))
+	return word
+
+@export_abi
+pub fn sw_unpack(word: u32) -> u64:
+	if (word>>24)!=0: return 0xffffffffffffffff
+	var x: u64=0
+	for i in 0..<6:
+		let v=(word>>(i*4))&15
+		if v>as_u32(SW_MAXIMA[i]): return 0xffffffffffffffff
+		x=sw_with(preset: x, field: i, v:)
+	return x
+
+// Length lives in slot zero. Reusing an entry costs no capacity.
+pub fn sw_intern(edit entries: Slice[u32], preset: u64) -> u32:
+	if sw_empty(preset): return 0
+	let word=sw_pack(preset)
+	if word==0xffffffff: return 0x104
+	let n=entries[0]
+	for i in 0..<n:
+		if entries[i+1]==word: return i+1
+	if n>=SW_MAX_STYLE_PRESETS or n+1>=entries.len: return 0x105
+	entries[n+1]=word
+	entries[0]=n+1
+	return n+1
+
+pub fn sw_get_word(entries: Slice[u32], rule: u32) -> u32:
+	if rule==0 or rule>entries[0]: return 0
+	return entries[rule]
+
+pub fn sw_style_encode(entries: Slice[u32], edit b: Slice[u8]) -> SwIO:
+	var c=sw_io()
+	let n=entries[0]
+	if n==0: return c
+	let _=sw_text(edit b:, edit c:, t: SW_SPT1_MAGIC)
+	let _=sw_byte(edit b:, edit c:, v: n)
+	for i in 0..<n:
+		let _=sw_put(edit b:, edit c:, x: as_u64(entries[i+1]), n: 4)
+	return c
+
+@export_abi
+pub fn sw_style_decode(b: Slice[u8], s: u64, edit entries: Slice[u32]) -> u32:
+	if not sw_fits(b:, s:): return 3
+	if entries.len==0: return 5
+	let size=sw_len(s)
+	if size==0:
+		entries[0]=0
+		return 0
+	if size<5: return 3
+	let p=as_u32(s)
+	if not sw_eq(b:, p:, text: SW_SPT1_MAGIC): return 15
+	let n=as_u32(b[p+4])
+	if n>SW_MAX_STYLE_PRESETS or n>=entries.len: return 5
+	if size<5+n*4: return 3
+	if size!=5+n*4: return 4
+	var c=SwIO(p: p+5, err: 0)
+	for i in 0..<n:
+		let word=sw_get(b:, edit c:, n: 4)
+		if sw_unpack(word)==0xffffffffffffffff: return 4
+		entries[i+1]=word
+	entries[0]=n
+	return 0

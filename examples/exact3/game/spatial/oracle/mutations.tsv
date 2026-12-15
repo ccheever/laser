@@ -10,5 +10,9 @@ query.lsrk	pick.far=reach.far	pick.far=reach.near
 search.lsrk	if seen.at(m.row)==stamp: continue	if seen.at(m.row)!=stamp: continue
 batch.lsrk	dst[at+1]=ans.generation	dst[at+1]=ans.generation+%1
 overlap.lsrk	if edge.a==id or edge.b==id: continue	if edge.a==id and edge.b==id: continue
-cells.lsrk	if game_space_same_key(a: key, b: cell.key): return i	if not game_space_same_key(a: key, b: cell.key): return i
+cells.lsrk	return dense.at(as_u32(at))	return 0
 world.lsrk	if row.id==id: return at	if row.id!=id: return at
+components.lsrk	if offsets: offset=c.offset	if not offsets: offset=c.offset
+digest.lsrk	return gd_digest(data: words)	return gd_digest(data: words)^1
+examples.lsrk	let three: f32=0.3	let three: f32=0.35
+examples.lsrk	b>1.1 or l>1.1	b>1.5 or l>1.5

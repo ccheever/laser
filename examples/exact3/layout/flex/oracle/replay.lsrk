@@ -1,0 +1,24 @@
+@export_abi
+fn fx_replay_axes(data: Slice[u8], count: u32) -> u32:
+	facets no_gc, fuel
+	if data.len!=count*48: return 1
+	for i in 0..<count:
+		let pos=i*48
+		let kind=data.read_u32_le(pos)
+		let free=as_i64(data.read_u64_le(pos+8))
+		let keyword=as_u32(free)
+		let index=data.read_u32_le(pos+16)
+		let n=data.read_u32_le(pos+24)
+		let d=data.read_u32_le(pos+32)
+		let reverse=d!=0
+		let expected=as_i64(data.read_u64_le(pos+40))
+		var result: i64=0
+		if kind==0: result=fx_share_prefix(free:, index:, count: n, reverse:)
+		if kind==1: result=as_i64(fx_justify(keyword:, reverse:))
+		if kind==2: result=as_i64(fx_lines(keyword:, reverse:))
+		if kind==3: result=as_i64(fx_cross_packing(keyword:, reverse:))
+		if kind==4: result=fx_before(pack: d, index:, count: n, free:)
+		if kind==5: result=as_i64(fx_static_alignment(pack: keyword, flex_reverse: index!=0, reverse:))
+		if kind==6: result=fx_cross_offset(alignment: index, reverse:, free:)
+		if kind>6 or result!=expected: return i+1
+	return 0

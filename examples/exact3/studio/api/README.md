@@ -25,3 +25,22 @@ for actual progress. The implementing studio owns scheduling and live hosts.
 
 Run `./check.sh` from here. The benchmark compares constructing and
 serializing a refusal, alternating optimized implementations and checking bytes.
+
+Use st_codec with a root id from board.lsrk to read and publish a typed
+document. Field order follows the Rust declarations. st_call takes phase
+0 for the operation, 1 for the successful answer or 2 for refusal. A
+nonnegative result is the published length. Retry -1 with a larger loan.
+Discard invalid input on -2. st_new takes a zero-based code ordinal.
+
+The adapter retains Rust field declarations and the abstract Studio trait.
+Serde remote derives marshal those fields. K owns document acceptance and
+canonical bytes, the constructor and the two bound values. This bridge
+targets the session JSON stream. Other Serde formats and error wording
+are untested. The session host plan has no Applied implementation here.
+Its three tags live in board.lsrk.
+
+Run `./check.sh bench` for the refusal baseline. Scaffolding comprises 113
+lines of vectors, 35 of measurement, 60 of Rust bridge and build helpers,
+34 of session client, 172 of Python and 11 of Node. The runner creates
+bindings in scratch from the original type declarations. It adds the
+already locked serde_json to the adapter's dependency list there.

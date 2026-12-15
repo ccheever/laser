@@ -1,0 +1,159 @@
+import hashlib,json,os,platform,re,shutil,subprocess,sys
+from pathlib import Path
+
+s=Path(os.environ['S'])
+lane=s.parent
+laser=os.environ['LASER']
+stock=s/'stock'
+pin=Path(os.environ['KPORT'])/'compiler-pin'
+start=pin.read_text().strip()
+commands=[]
+def run(*args,cwd=None,log=None,mutant=False):
+    commands.append(' '.join(map(str,args)).replace(str(s),'$S').replace(laser,'$LASER'))
+    print(commands[-1],flush=True)
+    proc=subprocess.run(args,cwd=cwd,capture_output=True,text=True)
+    result=proc.stdout+proc.stderr
+    if log: (s/log).write_text(result)
+    if mutant:
+        if proc.returncode and 'FAIL' in result and 'test_col_' in result: return
+    elif not proc.returncode: return proc.stdout
+    sys.exit(result[-3000:])
+
+def workspace(root):
+    root.mkdir(exist_ok=True)
+    shutil.copytree(lane/'rust/store',root/'store',dirs_exist_ok=True)
+    shutil.copyfile('oracle/Cargo.lock',root/'Cargo.lock')
+    (root/'Cargo.toml').write_text('''[workspace]
+members=["store/*"]
+resolver="2"
+[workspace.package]
+edition="2021"
+version="0.1.0"
+license="MIT"
+''')
+    ex=root/'store/collection/examples'
+    ex.mkdir(exist_ok=True)
+    return ex
+def literal(b):
+    return 'b"'+''.join('\\x%02x'%v for v in b)+'"'
+
+ex=workspace(stock)
+src='\n'.join(Path(f+'.lsrk').read_text() for f in 'vendor/base/002/digest vendor/collection-api/lib vendor/collection-api/digest storage layout checkpoint vendor/base/002/text coverage window_run origin_records served_page space job'.split())
+module=s/'col.lsrk'
+module.write_text(src)
+run(laser,'build',module,'--release','--lean','--target=native64','--emit-abi',s/'native','--static-lib',s/'native/libcol.a',log='native.log')
+if sys.argv[1:]==['bench']:
+    shutil.copyfile('oracle/bench.rs',ex/'bench.rs')
+    run('cargo','rustc','--offline','--locked','--release','-p','exact-collection','--example','bench','--','-L',s/'native','-l','static=col',cwd=stock,log='bench-build.log')
+    run('/usr/bin/time','-l',Path(os.environ['CARGO_TARGET_DIR'])/'release/examples/bench',log='bench.log')
+    print((s/'bench.log').read_text())
+    sys.exit()
+lean={}
+for target in ['native64','wasm32']:
+    j=json.loads(run(laser,'verify',module,'--lean','--target='+target,'--json',log=target+'.json'))
+    assert j['ok'] and j['lean_certify_ok'] and j['verification_mode']=='lean4'
+    a=j['lean_approved_sites']
+    lean[target]=dict(approved=a,residual=j['lean_total_sites']-a,functions=j['total_fns'])
+spans=Path('types.lsrk').read_text()+Path('bytes.lsrk').read_text()+Path('spans.lsrk').read_text()
+owner=s/'spans.lsrk'
+owner.write_text(spans)
+run(laser,'build',owner,'--owner','ColSpans','--release','--lean','--emit-abi',s/'native','--static-lib',s/'native/libspans.a')
+j=json.loads(run(laser,'verify',owner,'--lean','--json'))
+assert j['ok'] and j['lean_certify_ok'] and j['verification_mode']=='lean4'
+a=j['lean_approved_sites']
+lean['spans_native']=dict(approved=a,residual=j['lean_total_sites']-a,functions=j['total_fns'])
+writes='\n'.join(Path(f+'.lsrk').read_text() for f in 'vendor/api/types vendor/api/utf8 vendor/api/bytes vendor/api/api types bytes point'.split())
+wsrc=s/'writes.lsrk'
+wsrc.write_text(writes)
+run(laser,'build',wsrc,'--owner','ColWrites','--release','--lean','--emit-abi',s/'native','--static-lib',s/'native/libwrites.a')
+j=json.loads(run(laser,'verify',wsrc,'--lean','--json'))
+assert j['ok'] and j['lean_certify_ok'] and j['verification_mode']=='lean4'
+a=j['lean_approved_sites']
+lean['writes_native']=dict(approved=a,residual=j['lean_total_sites']-a,functions=j['total_fns'])
+r1=commands[:]
+commands.clear()
+shutil.copyfile('oracle/harvest.rs',ex/'harvest.rs')
+from private import generate
+generate(ex)
+vectors=run('cargo','run','--offline','--locked','--quiet','-p','exact-collection','--example','harvest',cwd=stock,log='harvest.log')
+Path('oracle/vectors.txt').write_text(vectors)
+from collections import defaultdict
+cases=defaultdict(list)
+for line in vectors.splitlines():
+    name,raw=line.split()
+    cases[name].append(bytes.fromhex(raw))
+test=Path('oracle/replay.lsrk').read_text()
+rows=cases['write']
+trace=b''.join(bytes([len(row)])+row for row in rows)
+wtest=Path('oracle/writes.lsrk').read_text().replace('TRACE',literal(trace)).replace('COUNT',str(len(rows)))
+wseeds=[('price.remaining-=1','price.remaining-=0'),('if collapse: price.submitted','if not collapse: price.submitted'),
+        ('price.packet+=8+bytes','price.packet+=9+bytes'),('entries[j-1]=next','entries[j]=next'),
+        ('if not deleted:','if deleted:'),('price.probe and packet>limit','price.probe and packet>1000')]
+for i,(a,b) in enumerate([('','')]+wseeds):
+    inp=s/'write_test.lsrk'
+    assert not a or writes.count(a)==1,a
+    inp.write_text(writes.replace(a,b)+wtest)
+    run(laser,'test',inp,'--target=native64',log=f'write{i}.log',mutant=i!=0)
+rows=cases['span']
+trace=b''.join(bytes([len(row)])+row for row in rows)
+span_test=Path('oracle/spans.lsrk').read_text().replace('TRACE',literal(trace)).replace('COUNT',str(len(rows)))
+span_seeds=[('not adjacent and end==0','not adjacent and end==1'),('item.lo, key: lo)<=0','item.lo, key: lo)<0'),('item.lo, key: hi)<0','item.lo, key: hi)<=0')]
+for i,(a,b) in enumerate([('','')]+span_seeds):
+    inp=s/'span_test.lsrk'
+    assert not a or spans.count(a)==1,a
+    inp.write_text(spans.replace(a,b)+span_test)
+    run(laser,'test',inp,'--target=native64',log=f'span{i}.log',mutant=i!=0)
+for name,rows in cases.items():
+    if name in ('span','write'): continue
+    data=b''.join(len(v).to_bytes(4,'big')+v for v in rows)
+    test+=f'''
+@export_abi
+pub fn test_col_{name}() -> bool:
+	let data={literal(data)}
+	var at: u32=0
+	for i in 0..<{len(rows)}:
+		let size=col_u32(src: data, at:)
+		let rest=data.tail(at+4)
+		if not col_case_{name}(rest.take(size)): return false
+		at+=4+size
+	return at==data.len
+'''
+replay=s/'replay.lsrk'
+replay.write_text(src+test)
+run(laser,'test',replay,'--target=native64',log='test.log')
+print((s/'test.log').read_text()[-400:])
+run(laser,'build',replay,'--target=wasm32','--release','--lean','-o',s/'replay.wasm',log='wasm.log')
+wasm=int(run('node','oracle/wasm.js'))
+seeds=[('tag: 67','tag: 66'),('b"head"','b"Head"'),('b"state"','b"State"'),
+       ('family: 7, ordered','family: 6, ordered'),('src[17]>1','src[17]>255'),
+       ('dst[0]=3','dst[0]=2'),('id>1 and (same','id>2 and (same'),
+       ('if prior[5]!=0: state[6]','if prior[5]==0: state[6]'),
+       ('high>=4294967294','high>=4294967295'),('page)>=prior[1]','page)>prior[1]'),
+       ('if more: dst[32]=1','if more: dst[32]=0'),('offset==4294967295','offset==4294967294'),
+       ('value: holding, width','value: shape+1, width'),('return col_eq(a: rows','return not col_eq(a: rows')]
+seeds.extend([("src[0]>1: return 0","src[0]>2: return 0"),("src.len<=8: return false","src.len<8: return false"),("COL_ROW_CAP: u32=256","COL_ROW_CAP: u32=257"),("forward and r>b","forward and r<b"),("src[8]>2","src[8]>255"),("(seq==0)!=","(seq==1)!="),("src[8]!=2","src[8]!=3"),("dst[8]=2","dst[8]=3")])
+seeds.extend([("if a!=b: return 0","if a!=b: return 1"),("dst[6]=11","dst[6]=12"),("charge+32>4096","charge+32>2048"),("state[1]>=1000","state[1]>=999"),("charge+17+","charge+18+")])
+seeds.extend([('version>=generation or displaced','version>generation or displaced'),('words[0]>=generation','words[0]>generation'),('if tag>5: return false','if tag>4: return false'),('dst[at]=as_u8(tag)','dst[at]=as_u8(tag+1)')])
+for i,(before,after) in enumerate(seeds):
+    assert src.count(before)==1
+    mutant=s/'mutant.lsrk'
+    mutant.write_text(src.replace(before,after)+test)
+    run(laser,'test',mutant,'--target=native64',log=f'mutant{i}.log',mutant=True)
+r2=commands[:]
+commands.clear()
+from adapter.build import setup
+root=s/'adapter'
+workspace(root)
+setup(root)
+run('cargo','test','--offline','--locked','--no-fail-fast','-p','exact-collection','-p','exact-collection-host',cwd=root,log='integrated.log')
+counts=re.findall(r'test result: ok. (\d+) passed; 0 failed; (\d+) ignored;', (s/'integrated.log').read_text())
+assert len(counts)==13,counts
+def totals(indices):
+    return dict(passed=sum(int(counts[i][0]) for i in indices),ignored=sum(int(counts[i][1]) for i in indices))
+assert pin.read_text().strip()==start
+evidence=dict(compiler_pin=start,rust_pin=(Path(os.environ['KPORT'])/'exact3-pin').read_text().strip(),
+    host=platform.platform(),rungs={1:dict(commands=r1,lean=lean),
+    2:dict(commands=r2,by_case={k:len(v) for k,v in cases.items()},three_arm_tests=int(re.search(r'(\d+)/\d+ passed',(s/'test.log').read_text())[1]),
+        writes_tests=1,spans_tests=1,wasm_tests=wasm,vectors=len(vectors.splitlines()),sha256=hashlib.sha256(vectors.encode()).hexdigest(),mutations=len(seeds)+len(span_seeds)+len(wseeds)),
+    3:dict(commands=commands,collection=totals([*range(8),11]),collection_host=totals([8,9,10,12]),scope="partial K replacements in oracle/adapter")})
+Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

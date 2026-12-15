@@ -192,7 +192,7 @@ fn tc_Pack_wire(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a: u32) -> 
 	let f0=tc_field(s:, a:, key: b"directory")
 	if f0==1: return false
 	let wrote185=tc_put(edit d:, edit w:, t: b"\"directory\":")
-	if not (s.at(f0)==5): return false
+	if not tc_path(s:, a: f0): return false
 	let wrote187=tc_json(edit d:, edit w:, s:, a: f0)
 	let f1=tc_field(s:, a:, key: b"commit")
 	if f1==1: return false
@@ -207,7 +207,7 @@ fn tc_Pack_wire(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a: u32) -> 
 	let f3=tc_field(s:, a:, key: b"origin")
 	if f3==1: return false
 	let wrote200=tc_put(edit d:, edit w:, t: b",\"origin\":")
-	if not (s.at(f3)==5): return false
+	if not tc_path(s:, a: f3): return false
 	let wrote202=tc_json(edit d:, edit w:, s:, a: f3)
 	let wrote203=tc_put(edit d:, edit w:, t: b"}")
 	return true
@@ -229,7 +229,7 @@ fn tc_Fetch_wire(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a: u32) ->
 	let f2=tc_field(s:, a:, key: b"cache")
 	if f2==1: return false
 	let wrote221=tc_put(edit d:, edit w:, t: b",\"cache\":")
-	if not (s.at(f2)==5): return false
+	if not tc_path(s:, a: f2): return false
 	let wrote223=tc_json(edit d:, edit w:, s:, a: f2)
 	let f3=tc_field(s:, a:, key: b"target")
 	if f3==1: return false

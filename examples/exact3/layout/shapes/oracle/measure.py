@@ -1,28 +1,31 @@
-"""Paired process measurements on macOS. Times are internal to the driver."""
+"""One paired sample. The driver times the loop and wait4 reports process RSS."""
 import os
 from pathlib import Path
-import re
-import subprocess
+import sys
 
-scratch = Path(os.environ["LANE_ROOT"]) / "scratch"
-exe = scratch / "release/compare"
-checksum = None
+exe = Path(os.environ["TMPDIR"]) / "release/compare"
 
 
 def sample(mode):
-    global checksum
-    run = subprocess.run(["/usr/bin/time", "-l", exe, mode], capture_output=True,
-                         text=True, check=True)
-    ns, actual = map(int, run.stdout.split())
-    if checksum is None:
-        checksum = actual
-    assert checksum == actual
-    fields = ["maximum resident set size", "instructions retired", "peak memory footprint"]
-    counters = [int(re.search(r"(\d+)\s+" + field, run.stderr).group(1)) for field in fields]
-    return [ns, *counters]
+    rd, wr = os.pipe()
+    pid = os.fork()
+    if pid == 0:
+        os.close(rd)
+        os.dup2(wr, 1)
+        os.execv(exe, [str(exe), mode])
+    os.close(wr)
+    with os.fdopen(rd) as stream:
+        result = stream.read()
+    _, status, usage = os.wait4(pid, 0)
+    assert status == 0
+    ns, checksum = map(int, result.split())
+    return ns, usage.ru_maxrss * (1 if sys.platform == "darwin" else 1024), checksum
 
 
 print("mixed 4096 sweeps x 16 band and edge pairs")
-print("mode ns peak_rss_bytes retired_instructions footprint_bytes checksum")
-for mode in ("rust", "k"):
-    print(mode, *sample(mode), checksum)
+print("mode ns peak_rss_bytes checksum")
+rust = sample("rust")
+k = sample("k")
+assert rust[-1] == k[-1]
+print("rust", *rust)
+print("k", *k)

@@ -1,0 +1,24 @@
+@export_abi
+pub fn co_allows(excluded: bool,mask,layers: u32,sensor,sensors,unlayered: bool,seeds: u32) -> bool:
+	if excluded: return false
+	let layered=unlayered or (mask&layers)!=0 or ((seeds&32)!=0 and layers!=0)
+	return layered and (not sensor or sensors or (seeds&16)!=0)
+
+fn co_float_key(distance: u32) -> u32:
+	if distance>=0x80000000: return distance^0xffffffff
+	return distance^0x80000000
+
+@export_abi
+pub fn co_order(x,y: u32,a,b: u64,has_a,has_b: bool,i,j: u64) -> u32:
+	if x!=y:
+		if co_float_key(x)<co_float_key(y): return 0
+		return 2
+	if a!=b:
+		if a<b: return 0
+		return 2
+	if has_a!=has_b:
+		if has_b: return 0
+		return 2
+	if not has_a or i==j: return 1
+	if i<j: return 0
+	return 2

@@ -1,0 +1,6 @@
+limit	count<65536	count<=65536
+code	return 1200	return 1201
+args	args[1]=65536	args[1]=65535
+vertex	indices[i]>=vertices	indices[i]>vertices
+triangles	%3!=0	%2!=0
+parts	n>256	n>=256

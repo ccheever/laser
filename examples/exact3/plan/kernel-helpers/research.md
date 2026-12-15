@@ -1,0 +1,90 @@
+# Kernel helper port study
+
+## Grant selection
+
+The nine inline tests were discovered in lib, uses and decorations despite
+the absence of separate test files. Stock Cargo passed all nine. The first
+slice covers both grant tests' grant strings, boundary lines and sixteen
+seeded combinations. Grant classification depends on trimming before
+checking exact names, prefixes with a literal space and Unicode words.
+K uses the unmodified grants text, paths, process and presence helpers
+and their types and SHA table. Local seam.lsrk supplies data-seam's
+own predicate. Only nonemptiness of io_grants is observable here.
+
+Primary baseline is a mixed four-line grant text passed 10,000 times in
+one process. Alternate order after warmup and record every elapsed ns
+and Rust heap bytes requested, comparing capability bits on every pair.
+K uses scalar locals and fixed scratch. The host clock, allocator and FFI
+are part of this diagnostic. There is no parity or shipping claim.
+
+An early dependent build lost its temporary directory during a move
+("could not parse/generate dep info ... No such file or directory").
+Rebuild in a separate stable workspace. The first Wasm probe used an
+unprefixed export ("symbol exported via --export not found: test_kh_grant").
+Use the emitted laser_ symbol and check both status and result in Node.
+
+55 three-arm replays, 55 Wasm replays, four mask mutations refused.
+Lean approved 418 of 553 sites, leaving 135 runtime checks. The retry
+of stock exact-apple-stamp passed including its three template icon cases.
+
+[Raw baseline](baseline.csv) covers 10,000 calls per sample. Initial
+medians were 5.65 ms Rust and 6.78 ms K. The Rust allocator counted
+1,860,000 bytes requested in the Rust arm and zero through that allocator
+in K. The K reader uses a one-byte scratch array for the unwanted name.
+This excludes native stack and compiler memory. Rust additionally folds
+its public iterator back to a bit mask. No optimization attempted.
+
+## Plan bindings
+
+Nineteen more vectors cover empty plans, binding kinds, repeated roles,
+closer keys without a back action, direct and nested arms, two results
+in node order and a settled versus executable alias. The 74 cases passed
+on three arms and Wasm, with nine mutations refused. The local plan
+projection reads little-endian fields and follows at most 64 aliases as
+Plan::read_code does. It borrows validated row and code ranges, so malformed
+foreign buffers are outside this interface. The adapter only relocates
+strings, copies fields and enumerates code. It allocates a packed loan on
+each call, a cost outside the grant baseline. The plan vendor's frozen
+types remain unchanged. No native-only record import replaces a join here
+because the same declarations and helpers must compile for Wasm.
+
+## Uses and activation
+
+260 three-arm and Wasm vectors and 18 refused mutations. Lean approved
+748 of 1,174 checks. The scan returns the 37 capability bits and separate
+high bits in the order sounds, MIDI, MIDI queue, picture in picture, locale,
+SVG filters and islands. The two activation queries use their own exports.
+The mixed native mask removes repeated traversals at the cost of work for
+a single query. The decoration and tool walks borrow a JSON tape. Capacity
+failure is distinct from a missing capability. No JSON value crosses from
+Rust. The tape parser from grants accepts JSON numeric lexemes without
+serde_json's range check. This leaves an extreme-number discrepancy to
+investigate. Additional unit bodies extend the low bits only.
+
+The plan bytecode dependency lacks an instruction iterator here. Local
+kh_size and kh_units use the pin's operand widths and stop at malformed
+tails. schema.lsrk carries wire IDs at the pin. The unavailable plan-analysis
+sources for viewport, surface and canvas are literal names in the scan.
+Tests include the inline kept-surface builder with both keep settings.
+One-time vendoring keeps the published modules intact. The check links
+only the needed declarations. An import cannot share the JSON document
+parameter across this join or build a freestanding test.
+
+## Decoration wire and role values
+
+322 three-arm and Wasm cases passed. The 33 mutations include a reversed
+light/dark choice, wrong role, invalid shape, nonfinite offset, missing
+field and style ID boundary. Lean approved 1,237 sites and retained 761.
+The base 002 parser now rejects extreme numbers before grants builds
+the object links. A tool and decoration at 1e500 cover this difference.
+The AST is stored in caller scratch with K-owned allocation indices.
+Only a returned prefix is readable. Value loans are preordered nodes with
+offsets, including explicit list and record tags and raw f64 bits.
+The library uses the SVG lane's color reader and a local kernel-style role
+lookup. It covers the inline roles and ordinary sRGB and light-dark paint.
+Scoped profiles, wide/platform colors and themed aliases still need the
+kernel-style session. The K table validates literal rows and supports
+lookup, but the Rust adapter still invokes the kernel's dynamic setter
+and materializes the typed StyleProps. Malformed JSON maps to one syntax
+status rather than serde_json's full source-location diagnostic. Exact
+rounding near integral thresholds needs more tests. Keep this row partial.

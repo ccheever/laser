@@ -1,0 +1,3 @@
+// Imported by provider.lsrk and app.lsrk in this directory.
+pub record MdCur:
+	pos: u32

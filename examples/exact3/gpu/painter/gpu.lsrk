@@ -1,0 +1,181 @@
+const gp_PAINTER_MEMORY_CAP_BYTES: u64=12582912
+const gp_SUBMISSION_STAGING_BYTES: u64=3145728
+
+// Session words 0..3 hold base, next id, resource presence and high water.
+// Slots at 4 and 6, creation at 8 and retirement at 11 are presence/id pairs.
+// 10 is trimming, 13 fatal, 14 fault, 15 pipelines and 16 optional resources.
+// 17 counts pending (id, pipeline mask, resource mask) triples starting at 18.
+// The caller lends space for one more triple before an encoding transaction.
+fn gp_has(s: Slice[u64],i: u32,id: u64) -> bool:
+	return s[i]!=0 and s[i+1]==id
+
+@export_abi
+pub fn gp_charged(live: bool) -> u64:
+	if not live: return 0
+	return 6291456+gp_SUBMISSION_STAGING_BYTES*2
+
+@export_abi
+pub fn gp_can_encode(s: Slice[u64]) -> bool:
+	if s.len<18: return false
+	return s[14]==0 and s[10]==0 and s[8]==0 and (s[4]==0 or s[6]==0)
+
+// 0 or 1 reserves a candidate slot without committing anything. 2 pending,
+// 3 complete, 4 stale, 5 exhausted handles, 6 fault and 7 invalid loan.
+@export_abi
+pub fn gp_begin(s: Slice[u64],empty,has_last: bool,last: u64,stale: bool) -> u32:
+	if s.len<18: return 7
+	if s[14]!=0: return 6
+	if s[10]!=0 or s[8]!=0: return 2
+	if empty:
+		if has_last and (gp_has(s:,i: 4,id: last) or gp_has(s:,i: 6,id: last)): return 2
+		return 3
+	if stale: return 4
+	if s[4]!=0 and s[6]!=0: return 2
+	if s[2]==0 and s[0]>as_u64(4294967295-gp_HANDLE_STRIDE): return 5
+	if s[4]==0: return 0
+	return 1
+
+@export_abi
+pub fn gp_commit(edit s: Slice[u64],slot: u32,pipelines,optional: u64) -> bool:
+	if s.len<18 or slot>1: return false
+	if s[17]>as_u64((s.len-18)/3): return false
+	let at=4+2*slot
+	if s[at]!=0 or s[1]==18446744073709551615: return false
+	let id=s[1]
+	var added=pipelines
+	var extra=optional
+	if s[2]!=0:
+		added=pipelines&(~s[15])
+		extra=optional&(~s[16])
+	if added!=0 or extra!=0:
+		let pos=18+3*as_u32(s[17])
+		if s.len-pos<3: return false
+		s[pos]=id
+		s[pos+1]=added
+		s[pos+2]=extra
+		s[17]=s[17]+1
+	if s[2]==0:
+		s[2]=1
+		s[8]=1
+		s[9]=id
+	s[1]=id+1
+	s[at]=1
+	s[at+1]=id
+	s[15]=pipelines
+	s[16]=optional
+	s[3]=gp_PAINTER_MEMORY_CAP_BYTES
+	return true
+
+@export_abi
+pub fn gp_trim(edit s: Slice[u64]) -> u32:
+	if s.len<18: return 7
+	if s[13]!=0 and s[14]!=0: return 6
+	if s[2]==0:
+		s[14]=0
+		s[10]=0
+		return 3
+	s[10]=1
+	if s[4]!=0 or s[6]!=0 or s[11]!=0: return 2
+	if s[1]==18446744073709551615: return 5
+	s[11]=1
+	s[12]=s[1]
+	s[1]=s[1]+1
+	return 0
+
+@export_abi
+pub fn gp_reset(edit s: Slice[u64],lost: bool) -> bool:
+	if s.len<18: return false
+	s[2]=0
+	for i in 4..<s.len:
+		s[i]=0
+	if lost:
+		s[13]=1
+		s[14]=1
+	return true
+
+@export_abi
+pub fn gp_rebind(edit s: Slice[u64],old,fresh: u64) -> bool:
+	if s.len<18 or s[17]>as_u64((s.len-18)/3): return false
+	for i in 0..<3:
+		let p=4+i*2
+		if s[p]!=0 and s[p+1]==old: s[p+1]=fresh
+	if s[11]!=0 and s[12]==old: s[12]=fresh
+	let n=as_u32(s[17])
+	for j in 0..<n:
+		let offset=18+j*3
+		if s[offset]==old: s[offset]=fresh
+	return true
+
+// Reply kinds in this adapter are 0 other, 1 committed, 2 refused,
+// 3 readback, 4 device lost and 5 fault. Result actions are additive
+// bits for retaining a reply, clearing the atlas and installing a fault.
+@export_abi
+pub fn gp_observe(edit s: Slice[u64],kind: u32,sub,tag: u64,embedded: bool) -> u32:
+	facets no_gc, fuel
+	if s.len<18 or s[17]>as_u64((s.len-18)/3): return 8
+	if kind==4:
+		let cleared=gp_reset(edit s:,lost: true)
+		if embedded: return 6
+		return 7
+	let by_tag=embedded and kind==3
+	let creating=s[8]!=0 and (s[9]==sub or (by_tag and s[9]==tag))
+	let retiring=s[11]!=0 and s[12]==sub
+	var slot: u32=0
+	for i in 0..<2:
+		let p=4+2*i
+		if s[p]!=0 and (s[p+1]==sub or (by_tag and s[p+1]==tag)):
+			slot=p
+			break
+	var actions: u32=0
+	var making=false
+	if kind==1 or kind==2 or by_tag:
+		let count=as_u32(s[17])
+		for j in 0..<count:
+			let pos=18+3*j
+			if s[pos]!=sub and not (by_tag and s[pos]==tag): continue
+			making=true
+			if kind==2:
+				s[15]=s[15]&(~s[pos+1])
+				s[16]=s[16]&(~s[pos+2])
+				if (s[pos+2]&2)!=0: actions=2
+			let end=18+count*3
+			var k=pos
+			while k+3<end:
+				s[k]=s[k+3]
+				k+=1
+			s[17]=s[17]-1
+			break
+	if slot==0 and not retiring and not creating:
+		if not embedded: return actions|1
+		if kind==2 and not making: return 0
+	if kind==3:
+		if slot!=0 and (embedded or tag==sub): s[slot]=0
+		if embedded and creating: s[8]=0
+	if kind==2:
+		if slot!=0: s[slot]=0
+		if creating:
+			s[2]=0
+			s[8]=0
+			actions=actions|2
+		if retiring:
+			s[13]=1
+			s[11]=0
+		s[14]=1
+		return actions|4
+	if kind==5:
+		s[13]=1
+		s[14]=1
+		return actions|4
+	if kind==1:
+		if creating: s[8]=0
+		if retiring and (embedded or not creating):
+			s[11]=0
+			s[10]=0
+			s[2]=0
+			let stride=as_u64(gp_HANDLE_STRIDE)
+			if s[0]<=4294967295-stride:
+				s[0]=s[0]+stride
+			else:
+				s[0]=4294967295
+			actions=actions|2
+	return actions
