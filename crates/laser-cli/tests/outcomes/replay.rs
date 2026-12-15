@@ -53,7 +53,11 @@ fn second_counted_loop_gets_only_proved_ranges() {
     let t = Trial::new("ranges");
     let w = witness(PREFIX);
     let good = replay(&t, &w);
-    assert!(good.contains("\"approved_sites\":[0,1,2,4]"), "{good}");
+    // @ref LLP 0043.025.008#revised-limits — both sums and the store now replay.
+    assert!(
+        good.contains("\"approved_sites\":[0,1,2,3,4,5,6]"),
+        "{good}"
+    );
     for edge in ["1 0", "1 1", "2 0"] {
         let start = format!("({edge} ((fcg ((");
         let (left, rest) = w.split_once(&start).unwrap();
@@ -243,4 +247,169 @@ fn direct_slice_and_arena_lengths_after_a_scan() {
         let report = verify(&t, &source, true);
         assert!(!report.contains("LEAN_CUTPOINT_FAIL"), "{report}");
     }
+}
+
+// @ref LLP 0043.025.009#decision-test — no source invariant is needed.
+const PACK: &str = r#"pub fn pack(xs:Slice[u32],ys:Slice[u32],edit dst:Slice[u32])->u32:
+  facets no_gc, fuel
+  if xs.len>0xfffffffd or ys.len>0xfffffffd-xs.len: return 0xffffffff
+  if dst.len<xs.len+ys.len: return 0xffffffff
+  var n:u32=0
+  for i in 0..<xs.len:
+    if xs[i]==0: continue
+    dst[n]=xs[i]
+    n+=1
+  for i in 0..<ys.len:
+    if ys[i]==0: continue
+    dst[n]=ys[i]
+    n+=1
+  return n
+"#;
+
+#[test]
+fn two_filters_use_the_same_capacity() {
+    let t = Trial::new("two_filters");
+    let full = |s: &str, last: usize| {
+        let w = witness(s);
+        let result = replay(&t, &w);
+        let ids = (0..=last)
+            .map(|x| x.to_string())
+            .collect::<Vec<_>>()
+            .join(",");
+        assert!(
+            result.contains(&format!("\"approved_sites\":[{ids}]")),
+            "{result}"
+        );
+    };
+    full(PACK, 9);
+    full(
+        &PACK.replace(
+            "xs.len>0xfffffffd or ys.len>0xfffffffd-xs.len",
+            "ys.len>0xfffffffd or xs.len>0xfffffffd-ys.len",
+        ),
+        9,
+    );
+    full(
+        &PACK.replace(" or ys.len>", ": return 0xffffffff\n  if ys.len>"),
+        9,
+    );
+    for extra in ["if xs[i]==1: continue", "if xs[i]==42: continue"] {
+        full(
+            &PACK.replace(
+                "    dst[n]=xs[i]",
+                &format!("    {extra}\n    dst[n]=xs[i]"),
+            ),
+            10,
+        );
+    }
+    full(
+        &PACK.replace(
+            "if xs[i]==0: continue",
+            "if xs[i]==0: break\n    if xs[i]==1: break",
+        ),
+        10,
+    );
+    full(
+        &PACK.replace(
+            "if xs[i]==0: continue\n    dst[n]=xs[i]\n    n+=1",
+            "if xs[i]!=0:\n      dst[n]=xs[i]\n      n+=1",
+        ),
+        9,
+    );
+    let stats = PACK
+        .replace("var n:u32=0", "var stats:u32=0\n  var n:u32=0")
+        .replace("dst[n]=xs[i]", "stats+=1\n    dst[n]=xs[i]");
+    let result = replay(&t, &witness(&stats));
+    assert!(
+        result.contains("\"approved_sites\":[0,1,2,4,5,6,7,8,9,10]"),
+        "{result}"
+    );
+    let mixed = PACK.replacen("    n+=1", "    n+=1\n    if xs[i]==1: continue", 1);
+    let result = replay(&t, &witness(&mixed));
+    assert!(
+        result.contains("\"approved_sites\":[0,1,2,3,4,5,6,7,8"),
+        "{result}"
+    );
+    let w = witness(PACK);
+    for changed in [
+        w.replacen("(assign 3 u32 (lit 0", "(assign 3 u32 (lit 1", 1),
+        w.replacen("(cont)", "((assign 3 u32 (lit 42 u32)) cont)", 1),
+        w.replacen(
+            "(bin 5 add (var 3 u32) (lit 1",
+            "(bin 5 add (var 3 u32) (lit 2",
+            1,
+        ),
+    ] {
+        assert_ne!(w, changed);
+        let bad = replay(&t, &changed);
+        assert!(
+            bad.contains("\"cutpoints_ok\":false") && bad.contains("\"approved_sites\":[]"),
+            "{bad}"
+        );
+    }
+}
+
+#[test]
+fn only_the_successful_store_can_assume_the_index_fits() {
+    let t = Trial::new("pack_edges");
+    let check = |s: &str, site: u32| {
+        let result = replay(&t, &witness(s));
+        assert!(result.contains("\"cutpoints_ok\":true"), "{s}\n{result}");
+        let (_, tail) = result.split_once("\"approved_sites\":[").unwrap();
+        let (ids, _) = tail.split_once(']').unwrap();
+        assert!(
+            !ids.split(',').any(|v| v == site.to_string()),
+            "{s}\n{result}"
+        );
+    };
+    let edited = format!(
+        "fn bump(edit n:u32) -> u32:\n  n+=1\n  return n\n{}",
+        PACK.replace("dst[n]=xs[i]", "let skip=bump(edit n:)\n    dst[n]=xs[i]")
+    );
+    let result = replay(&t, &witness(&edited));
+    assert!(
+        result.contains("\"approved_sites\":[1,2,3,4,5,7,8,9,11]"),
+        "{result}"
+    );
+    check(&PACK.replace("n:u32=0", "n:u32=1"), 4);
+    check(
+        &PACK.replacen("    n+=1", "    n+=1\n    dst[n]=xs[i]\n    n+=1", 1),
+        7,
+    );
+    check(
+        &PACK.replacen(
+            "    n+=1",
+            "    n+=1\n    if xs[i]==1:\n      n+=1\n      continue",
+            1,
+        ),
+        10,
+    );
+    check(
+        &PACK.replace(
+            "if xs[i]==0: continue",
+            "if xs[i]==0:\n      n=dst.len\n      break",
+        ),
+        8,
+    );
+    check(
+        &PACK.replace(
+            "if dst.len<xs.len+ys.len:",
+            "if dst.len<xs.len+ys.len and xs.len==0:",
+        ),
+        4,
+    );
+    check(
+        &PACK.replace(
+            "xs.len>0xfffffffd or ys.len>0xfffffffd-xs.len",
+            "ys.len>0xfffffffd-xs.len or xs.len>0xfffffffd",
+        ),
+        0,
+    );
+    check(
+        &PACK.replace(
+            "  if xs.len>0xfffffffd or ys.len>0xfffffffd-xs.len: return 0xffffffff\n",
+            "",
+        ),
+        0,
+    );
 }

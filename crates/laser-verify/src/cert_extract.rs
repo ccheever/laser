@@ -317,6 +317,7 @@ struct OctGraph {
     vars: usize,
     edges: Vec<OctEdge>,
     checked_vars: Option<usize>,
+    has_triples: bool,
 }
 
 fn prove_with_graph(
@@ -389,6 +390,7 @@ fn prove_with_graph(
             vars,
             edges,
             checked_vars: None,
+            has_triples: hyps.iter().any(|h| h.coeffs.len() == 3),
         }
     });
     let max_v = graph
@@ -535,6 +537,10 @@ fn prove_with_graph(
         if cert.verify(hyps, goal) {
             return Some(cert);
         }
+    }
+
+    if graph.has_triples && let Some(cert) = crate::capacity::prove(hyps, goal) {
+        return Some(cert);
     }
 
     // 4. General contradiction check: check if ANY variable has conflicting unary bounds (`x <= hi` & `-x <= -lo` with `hi < lo`)!
