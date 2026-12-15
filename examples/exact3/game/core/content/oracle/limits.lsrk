@@ -155,3 +155,30 @@ pub fn test_gc_content_private_listing() -> bool:
 	if gc_content_node_index(nodes: words.as_slice(), names: keys.as_slice(), members: keys.as_slice(), text: b"", edit ends: ends.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
 	words[10]=1
 	return gc_content_node_index(nodes: words.as_slice(), names: keys.as_slice(), members: keys.as_slice(), text: b"", edit ends: ends.as_mut_slice(), edit dst: dst.as_mut_slice())==1
+
+pub fn test_gc_content_private_setup() -> bool:
+	var plan: FixedArray[u64, 6]=fixed_new()
+	var ids: FixedArray[u64, 2]=fixed_new()
+	ids[0]=77
+	if not gc_registration_supplied(edit plan: plan.as_mut_slice(), id: 77, slot: 1, codec: 3, resolver: 42): return false
+	let p=plan.as_slice()
+	let starts=ids.as_slice()
+	let check=gc_content_setup_request(plan: p, starts:, state: 0, supplied: true, failed: false)
+	if check.action!=1: return false
+	let hook=gc_content_setup_request(plan: p, starts:, state: check.next, supplied: true, failed: false)
+	if hook.action!=2 or hook.hook!=42 or hook.start!=0: return false
+	let failed=gc_content_setup_request(plan: p, starts:, state: hook.next, supplied: true, failed: true)
+	if failed.action!=5: return false
+	let prepare=gc_content_setup_request(plan: p, starts:, state: hook.next, supplied: true, failed: false)
+	if prepare.action!=3: return false
+	let done=gc_content_setup_request(plan: p, starts:, state: prepare.next, supplied: true, failed: false)
+	if done.action!=0: return false
+	let pending=gc_content_setup_request(plan: p.take(0), starts:, state: 0, supplied: false, failed: false)
+	if pending.action!=4: return false
+	if gc_content_pending(ids: starts, id: 77, pending: false)!=0 or gc_content_pending(ids: starts, id: 77, pending: true)!=495 or gc_content_pending(ids: starts, id: 78, pending: true)!=496: return false
+	if gc_content_lookup_hook(plan: p, id: 77, supplied: true)!=42 or gc_content_lookup_hook(plan: p, id: 78, supplied: false)!=GC_CONTENT_NONE: return false
+	var work=gc_content_empty_work()
+	for i in 1..<5:
+		if not gc_content_charge(edit work:, stage: i, size: as_u64(i)): return false
+	if gc_content_charge(edit work:, stage: 5, size: 5): return false
+	return work.makers==1 and work.resolutions==1 and work.decoded==2 and work.hashed==3 and work.encoded==4

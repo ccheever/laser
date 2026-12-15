@@ -142,11 +142,12 @@ replace('content.rs','        let position = self.queued.partition_point','\n   
         table.resize(table.len()+5,0);
         let position=k::gc_content_enqueue(&mut table,0,self.queued.len() as u32,at.0,value.slot as u64,value.digest,value.slot as u32,0).unwrap() as usize;""")
 replace('content.rs','            let mut values = OrderedMap::new();','            Ok(Rc::new(session))',"""
+            let plan=hook_plan(schema);
             let mut handles=vec![];
             let mut values=vec![];
             for v in initial {
                 let id=schema.resources[v.slot].id;
-                if schema.registration.initialisers.iter().any(|i|i.id==id && i.supplied) {
+                if k::gc_content_lookup_hook(&plan,id,true).unwrap()!=u32::MAX {
                     handles.extend([0,id,v.digest,v.slot as u64,0]);
                     values.push(v.clone());
                 }
@@ -182,7 +183,8 @@ replace('content.rs','            session(&**s)\n                .queued','     
             queue.get(i as usize)
 """)
 replace('content.rs','    let init = schema\n        .registration','    (init.make)(&(),',"""
-    let selected=schema.registration.initialisers.iter().find(|init|init.id==id);
+    let hook=k::gc_content_lookup_hook(&hook_plan(schema),id,false).unwrap();
+    let selected=schema.registration.initialisers.get(hook as usize);
     let status=k::gc_content_gate(selected.is_some(),selected.is_some_and(|i|i.supplied),source.is_some(),true,true,true,true).unwrap();
     let name=schema.name(id).unwrap_or("unknown");
     match status {
@@ -205,12 +207,20 @@ replace('content.rs','    let active = starts','\n}',"""
         return Err(content_limit());
     }
     Ok(())""")
-sub('content.rs','    let values = schema','''    let ids=starts.iter().flat_map(|&(id,d)|[id,d]).collect::<Vec<_>>();
-    let values = schema''')
-replace('content.rs','            let digest = starts','            (init.make)(args',"""
-            let index=k::gc_content_start(&ids,init.id).unwrap();
-            let digest=starts.get(index as usize).map(|p|p.1);
-""")
+replace('content.rs','fn initialise(', 'pub(crate) fn refuse_pending(', (here/'setup.rs').read_text())
+replace('content.rs','    if let Some((_, id, _)) = pending.content().next()', '\n}', """
+    let edit=pending.content().next();
+    let id=edit.map_or(0, |e|e.1);
+    let name=||schema.name(id).unwrap_or("unknown");
+    match k::gc_content_pending(&schema.registration.content,id,edit.is_some()).unwrap(){
+        495=>Err(computed(id,name())),
+        496=>Err(not_content(id,name())),
+        _=>Ok(()),
+    }""")
+sub('content.rs','work.count(|w| w.makers += 1);','charge(work,1,0);')
+replace('content.rs','                work.count(|w| {','                let actual = value_digest','                charge(work,2,bytes.len());\n')
+sub('content.rs','work.count(|w| w.hashed += bytes.as_bytes().len() as u64);','charge(work,3,bytes.as_bytes().len());')
+sub('content.rs','work.count(|w| w.encoded += encoded.as_bytes().len() as u64);','charge(work,4,encoded.as_bytes().len());')
 sub('content.rs','if fault == crate::ContentFault::AdmitComputed {',
     '''let state=k::gc_registration_content_seeded(fault as u32,self.supplied_ops.is_some()).unwrap();
         if state.supplied {''')

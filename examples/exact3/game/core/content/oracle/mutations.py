@@ -148,3 +148,10 @@ faults.extend([
     (['gc_content_node_index'],'ends.len<count-1','ends.len<=count-1',433),
     (['gc_content_tool_rows'],'return 1+keys.len','return keys.len',433),
 ])
+faults.extend([
+    (['gc_content_setup_request'],'if failed or','if false or',434),
+    (['gc_content_setup_request'],'if step<=n','if step<n',434),
+    (['gc_content_lookup_hook'],'plan[j]==id','plan[j]!=id',434),
+    (['gc_content_pending'],'return 495','return 496',434),
+    (['gc_content_charge'],'work.encoded+size','work.encoded+1',434),
+])
