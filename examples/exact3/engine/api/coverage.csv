@@ -3,7 +3,7 @@ engine/api/src/collections.rs,184,src,partial,2,types.lsrk collections.lsrk depe
 engine/api/src/drawing.rs,211,src,partial,3,types.lsrk drawing.lsrk bindings.lsrk,K owns serial stamps and canvas acknowledgement. Rust supplies synchronization and serde
 engine/api/src/images.rs,23,src,partial,2,types.lsrk images.lsrk,K owns scoped batch and compact wire writer. Generic serde and scene publication remain Rust
 engine/api/src/lib.rs,903,src,partial,3,types.lsrk arrival.lsrk scene.lsrk engine.lsrk codec.lsrk dependencies.lsrk bindings.lsrk,K owns URL arrival scroll capture mapping and defaults. Rust owns generic serde and receiver dispatch
-engine/api/src/reply_authority.rs,320,src,partial,3,types.lsrk reply_authority.lsrk model.lsrk bindings.lsrk,Host supplies serialized access and process entropy. K uses no_std mixer
+engine/api/src/reply_authority.rs,320,src,complete,3,types.lsrk reply_authority.lsrk model.lsrk bindings.lsrk,K owns lock and callback order and minting and admissions. Host provides lock entropy and addressed lookup
 engine/api/src/viewport.rs,349,src,complete,3,types.lsrk viewport.lsrk bindings.lsrk,Layout belongs to receiver. Rust const constructors retained in adapter
 engine/api/tests/completions.rs,296,test,partial,2,oracle/replay.lsrk,Matrix API traces replayed. Configuration selection and inventory are Rust checks
 engine/api/tests/completions/borrowing.rs,248,test,untouched,0,,Rust source or compile probe. No runtime K input
