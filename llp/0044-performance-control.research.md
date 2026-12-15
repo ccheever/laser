@@ -1,0 +1,204 @@
+# LLP 0044 — Performance control with evidence
+
+**Type:** Research
+**Status:** Draft
+**Systems:** Compiler, Language, Verification, Exact3, Interop, Sunfish
+**Author:** Codex
+**Date:** 2026-12-15
+**Related:** LLP 0000.000, LLP 0034, LLP 0035, LLP 0041, LLP 0043
+
+## Question
+
+[confirmed] On 2026-12-15 Charlie Cheever asked for an engineering
+program for readable K with expert control over memory and hot code.
+The [performance priorities](0000.000-fire-goals.principles.md#performance-priorities-for-k)
+already call for fast ordinary code and control where it matters.
+
+[inferred] Can a developer start with the portable implementation,
+see the cost of a function including its callers, change one storage
+or instruction choice and establish precisely what still holds?
+Keep one source interface, tests and specification for the alternatives.
+Measure time to an answer after an edit as well as elapsed execution
+time. Treat the examples in the request as hypotheses. The proposed
+certificates and inspection output are not existing guarantees.
+
+## Reproduction on 6669d8f
+
+[observed] All paths below are relative to the compiler checkout.
+Run the release CLI once per row. For game math use the sources on
+port/exact3 at 57ddbe47c.
+
+| Probe | Result | Limit |
+| --- | --- | --- |
+| query effects examples/fixed_queue.lsrk drain --json | K_NO_ALLOC in portable K. No possible release or unknown provider reported. | The implementation in [effects.rs](../crates/laser-cli/src/effects.rs) follows local calls and imports with an allocation bound. The scanner in [contracts.rs](../crates/laser-verify/src/contracts.rs) distinguishes release and hidden cleanup. An explanatory query is separate from a successful build. |
+| Substitute u8 for the queue element and inputs in the same example | The private helper is refused at line 1. | [Fixed storage](../crates/laser-syntax/src/compact/fixed.rs) expands a lexical edit loan into a u32 slice, a private count and checked helpers. A bounded growable arena may still allocate. |
+| query layout examples/exact3/game/math/types.lsrk GMV2 --json | Eight bytes aligned to four, x at zero and y at four. | No target or revision appears. Passing --target=wasm32 or native64 to query is refused. |
+| Define Shape with one u32 field and a separate function returning missing() | check reports LSR0102. query layout still prints four bytes and exits successfully. | [The layout branch](../crates/laser-cli/src/verify_cmd.rs) checks dependency errors and can still answer from an invalid entry. |
+| Inspect the [Wasm emitter](../crates/laser-emit-c/src/wasm.rs) | The configured stack and a frame check constrain compilation. | A frame limit does not bound a chain of calls, recursion or the native stack. Local arrays can be optimized away. |
+
+[observed] The [alternative parser](../crates/laser-syntax/src/compact/assembly.rs)
+accepts one to six same-width scalar inputs, u32 or u64 results and
+one to twelve instructions. The CLI keeps portable, checked native
+and selected native modes distinct. The [builtin list](../crates/laser-ir/src/builtins.rs)
+contains vector operations including two mask widths. The
+[extent experiment](0034.012-native-evidence.research.md#evidence-from-k)
+matched 40 linked Arm64 bytes to ten modeled words.
+[Instruction checks](0034.012.001-instruction-checks.rfc.md#what-a-decoder-can-add)
+identify a missing store address and return semantics. Byte identity,
+finite agreement, and a proof about an abstract machine have distinct
+meanings. None proves general equivalence of optimized K.
+
+## Which cost
+
+[observed] In the [packed ring trial](0035-exact3-release-port.research.md#packed-release-ring)
+the retained queue backing after drain fell from 524,288 to 2,096
+bytes. In 21 paired rounds the ordinary ring took 23.0% less time
+on repeated edges and 18.8% more on burst than shipping Rust. The
+paged ring took 26.4% more on burst. Both lost to equivalent
+contiguous Rust on edges, mixed and burst. The
+[follow-up](0035-exact3-release-port.research.md#packed-ring-review-and-limits)
+found 135,056 retained bytes with payloads against 134,340 in
+shipping Rust and a directory copy of up to 524,288 bytes in a
+larger run. In [a later graph](0035-exact3-release-port.research.md#cost-of-owning-the-counts)
+the ordinary burst gap reached 35.8%. Keep the graphs separate.
+
+[inferred] A caller choosing a representation needs to know peak
+and idle bytes, movement of metadata and payloads, allocation and
+release counts including failure, and latency at growth boundaries.
+An input scanned in place, a per-frame scratch buffer and a queue
+whose entries survive the frame are three different problems. Start
+with the real need for placement. Do not infer a custom allocator
+interface from the queue results alone.
+
+## Investments to test
+
+[inferred] In order of priority, investigate the following.
+
+1. **Trustworthy answers.** Reuse existing effects, checks, layout
+   and source locations. Report the target, compilation stage,
+   source revision, assumptions, unavailable facts and one downstream
+   reason for a refusal. An invalid graph must not look like success.
+   Separate absence of acquisitions from absence of release, including
+   cleanup. Compare existing certificates with observed runtime calls.
+2. **Storage.** Make caller-owned space useful to another real
+   workload. Measure full, empty, refill and refusal. Test an explicit
+   fixed buffer before general allocators, relocation policies or
+   new layout syntax. Examine holes and alignment against emitted C.
+   Distinguish stack frame, transitive stack and scratch usage.
+   Never certify a numerical bound from the sum of local sizes.
+3. **Inspect generated work.** Connect one hot function to an actual
+   compiler product. Distinguish source copies, generated operations
+   and surviving traffic. Preserve unknown when counts for spills,
+   vectorization, removed checks or effects lack evidence. Measure
+   cold and warm cost of answering. Keep inspection opt-in.
+4. **Optimize selectively.** Compare a portable routine with one
+   existing intrinsic or scalar alternative. Include an independent
+   Rust answer and an intentionally wrong variant. Consider additional
+   SIMD and target-specific operations only for demonstrated gaps.
+   Retain portable fallback, defined failure and visible assumptions.
+5. **Longer term.** Test the need for register constraints, exact
+   encodings and specialized native lowering only after evidence of
+   an unresolved gap and a way to check results. Keep the existing
+   C and Clang path. No new general backend or claim of arbitrary
+   instruction verification.
+
+## Decision standard
+
+[inferred] Each experiment needs a workload, an independent check
+that catches a wrong answer, the smallest change, a withdrawal
+condition and the remaining trusted code. For performance include
+strictly equivalent Rust and shipping Rust where they differ, build
+flags, call boundaries, memory costs, paired intervals and integrated
+behavior. Include first failure, loans and post-success state. Require
+a fresh comparison after a changed dependency and on clean builds.
+A faster microbenchmark cannot authorize production. Use
+[LLP 0043](0043-simple-k-at-scale.research.md) for shared source
+semantics and authoring work. Extend the existing [memory](0034.000-memory-regions.rfc.md),
+[effects](0034.001-resource-effects.rfc.md), [layout](0034.005-layout-and-storage.rfc.md)
+and [optimized implementation](0034.008-validated-optimizations.rfc.md)
+experiments where their tests already discriminate.
+
+## Review and revised scope
+
+[observed] [Astra](reviews/0044-controls203.astra.md) asked for
+a precise evidence boundary and a measured developer workflow.
+[Neon](reviews/0044-controls203.neon.md) challenged attributing
+the Rust gap to storage without inspecting the optimized result.
+Fable's Anthropic plan reported a limit until December 19, 3 PM
+Pacific. That seat stays open for this series without substitution.
+
+[inferred] Focus the first cycle on rejected evidence, caller-owned
+bytes and an opt-in view of compiler output. Use grid name validation
+and game vector math as non-queue callers. Also exercise full and
+refused writes in a bounded queue. Compare caller storage charged on
+both sides, including clearing, segmentation and retained bytes.
+Do not turn a growable operation into a refusing one for speed.
+Compare optimized Rust free to choose its representation as well as
+a matching implementation. Preserve cleanup, timing of checks and
+return status. Measure one change at a time. Leave register controls,
+broad specialization, and alternative backends for separate evidence.
+Do not infer disjointness from an effect annotation.
+
+[inferred] Aim for a median under two seconds for warm source
+queries on each selected input. Include process startup. Measure
+backend work separately, including compilation and any missing
+tool. Record cold runs, source and dependency edits, output sizes
+and memory. No successful result from an invalid graph or an
+unidentified target. Require the upper 95% interval of paired
+time ratios at or below one on each primary integrated workload
+before proposing replacement, with ownership and correctness
+intact. Keep a useful inspection feature independently of whether
+the inspected routine wins. Distinguish IR estimates, verified site
+decisions, observations from a particular object, and linked behavior
+in human and machine-readable output.
+
+## Brainstorm and choice
+
+[observed] [Astra](reviews/0044-controls204.astra.md) and
+[Neon](reviews/0044-controls204.neon.md) chose trustworthy queries
+first, then observing the optimized product and a byte specialization.
+Astra suggested the borrowed scan already identified in LLP 0043.006.
+Neon proposed testing optimizer annotations against a manual control.
+
+[inferred] Use the following trials. Keep source and backend reports
+separate. Test optimizer ideas in isolation with actual edit and
+alias rules. Never infer that failure-free arithmetic, a borrowing
+rule or an allocation certificate permits an arbitrary C promise.
+
+- [0044.000 — Trust layout and resource queries](0044.000-targeted-resource-queries.rfc.md)
+
+- [0044.001 — Use a caller-owned byte cursor](0044.001-fixed-byte-storage.rfc.md)
+
+- [0044.002 — Show the optimized compiler product](0044.002-native-object-inspection.rfc.md)
+
+- [0044.003 — Check a local optimization independently](0044.003-local-optimization-controls.rfc.md)
+
+## Sub-RFC review
+
+[observed] [Astra](reviews/0044-controls205.astra.md) identified
+provider changes, partial progress, relocations and fallback as
+four ways to get plausible but misleading evidence. [Neon](reviews/0044-controls205.neon.md)
+challenged the ABI inference, byte loop, role of Lean in object
+inspection and cross-language boundaries.
+
+[inferred] Revise all four. Preserve the prior IR layout query
+with stronger attribution. Skip padding claims and never describe
+it as emitted ABI evidence. A single all-or-nothing push would
+change the first refusal, so use a matched prefix control. Include
+symbols and relocations in inspection. Require the deliberately
+wrong scalar path to be observably selected.
+
+## Second sub-RFC review
+
+[observed] [Astra](reviews/0044-controls206.astra.md) and
+[Neon](reviews/0044-controls206.neon.md) supported the revised
+query and object inspection trials. Astra identified a missing
+initial count in the byte control. Neon requested a bulk comparator
+and preferred checking the C boundary to expanding scalar assembly.
+
+[inferred] Use the nonempty rule in 0044.001. Include the concrete
+target selector and host platform alongside width. Use a fresh
+listing destination. Include the strict rounding case in math.
+Test an existing scalar example as a control for evidence labels,
+without extending assembly. Compare a scalar and bulk reference
+separately. No change to C alias semantics on this evidence.
