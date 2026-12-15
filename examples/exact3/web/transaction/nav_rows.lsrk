@@ -1,0 +1,40 @@
+// A borrowed route row carries exclusive name and pattern ends and the
+// not-found, parent and static-pages flags. Return the root count and
+// both dynamic-pattern predicates. Only root names enter the output.
+@export_abi
+pub fn web_transaction_nav_rows(text: Slice[u8], rows: Slice[u32], emit: bool, edit ends: Slice[u32], edit flags: Slice[u8], edit tmp: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if rows.len%5!=0: return -3
+	if flags.len<2: return -1
+	var n: u32=0
+	var count: u32=0
+	var start: u32=0
+	var dynamic=false
+	var unsafe_route=false
+	for i in 0..<rows.len/5:
+		let at=i*5
+		let mid=rows[at]
+		let end=rows[at+1]
+		if start>mid or mid>end or end>text.len: return -3
+		let name=text.tail(start).take(mid-start)
+		let pattern=text.tail(mid).take(end-mid)
+		if base_validate(name)!=as_u64(name.len) or base_validate(pattern)!=as_u64(pattern.len): return -2
+		if web_transaction_has(s: pattern, key: b":"):
+			dynamic=true
+			if rows[at+3]!=0 or rows[at+4]==0: unsafe_route=true
+		if emit and rows[at+2]==0 and rows[at+3]==0:
+			if count>=ends.len: return -1
+			let size=base_quote(s: name, edit dst: tmp)
+			if size<0: return size
+			let wrote=web_escape_inline_script(raw: tmp.take(as_u32(size)), edit dst: dst.tail_mut(n))
+			if wrote<0: return wrote
+			n+=as_u32(wrote)
+			ends[count]=n
+			count+=1
+		start=end
+	if start!=text.len: return -3
+	flags[0]=0
+	flags[1]=0
+	if dynamic: flags[0]=1
+	if unsafe_route: flags[1]=1
+	return as_i64(count)

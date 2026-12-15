@@ -1,0 +1,324 @@
+from "shared.lsrk" import DtReport, DtCount, DtPrecision, DtFailure, DtPredicate
+from "property_rows.lsrk" import dt_property_report_add, dt_property_report_find, dt_property_report_set, dt_property_count_add, dt_property_count_find, dt_property_count_set, dt_suggest_precision_add, dt_suggest_precision_find, dt_suggest_precision_set, DtJudgment, dt_judged_put, dt_judged_find, dt_property_failure_add, dt_property_failure_find, dt_property_failure_set, DtSuggestions, dt_suggestions_add, dt_suggestions_find, dt_suggestions_set, DtPropertyStep, dt_property_step_add, dt_property_step_find, dt_property_step_set, DtSlotValue, dt_slot_value_put, dt_slot_value_find, dt_pred_rank, dt_pred_insert, dt_finding_predicate_add, dt_finding_predicate_find, dt_finding_predicate_set, DtObservedValue, dt_observed_value_add, dt_observed_value_find, dt_observed_value_set, DtDropCount, dt_drop_count_put, dt_drop_count_find, DtFrame, dt_frame_row_put, dt_frame_row_find, DtSuggestionValues, dt_suggest_values_put, dt_suggest_values_find
+
+pub fn test_dt_property_report_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtReport]=arena_new(0)
+	let item=DtReport(counts: 5, failures: 6, judged: 7)
+	var tiny: Arena[DtReport]=arena_new(1)
+	if dt_property_report_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
+	if dt_property_report_find(rows:, counts: item.counts, start: 0)!=0xffffffff: return 1
+	if dt_property_report_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_property_report_add(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.counts=103
+	if dt_property_report_add(edit rows:, value: other, limit: 2)!=1: return 4
+	if dt_property_report_find(rows:, counts: item.counts, start: 1)!=0xffffffff: return 5
+	if dt_property_report_find(rows:, counts: other.counts, start: 0)!=1: return 6
+	if dt_property_report_add(edit rows:, value: other, limit: 2)!=0xffffffff or rows.len!=2: return 7
+	if not dt_property_report_set(edit rows:, id: 1, value: item): return 8
+	if dt_property_report_find(rows:, counts: item.counts, start: 1)!=1: return 9
+	if dt_property_report_find(rows:, counts: item.counts, start: 0)!=0: return 10
+	if rows.at(1).judged!=item.judged: return 11
+
+	return 0
+
+pub fn test_dt_property_count_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtCount]=arena_new(0)
+	let item=DtCount(checked: 5, counted: 6, falsified: 7)
+	var tiny: Arena[DtCount]=arena_new(1)
+	if dt_property_count_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
+	if dt_property_count_find(rows:, checked: item.checked, start: 0)!=0xffffffff: return 1
+	if dt_property_count_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_property_count_add(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.checked=103
+	if dt_property_count_add(edit rows:, value: other, limit: 2)!=1: return 4
+	if dt_property_count_find(rows:, checked: item.checked, start: 1)!=0xffffffff: return 5
+	if dt_property_count_find(rows:, checked: other.checked, start: 0)!=1: return 6
+	if dt_property_count_add(edit rows:, value: other, limit: 2)!=0xffffffff or rows.len!=2: return 7
+	if not dt_property_count_set(edit rows:, id: 1, value: item): return 8
+	if dt_property_count_find(rows:, checked: item.checked, start: 1)!=1: return 9
+	if dt_property_count_find(rows:, checked: item.checked, start: 0)!=0: return 10
+	if rows.at(1).falsified!=item.falsified: return 11
+
+	return 0
+
+pub fn test_dt_suggest_precision_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtPrecision]=arena_new(0)
+	let item=DtPrecision(observed: 5, printed: 6, widened: 7, covered: 8, dropped: 9, details: 10, seconds_bits: 11)
+	var tiny: Arena[DtPrecision]=arena_new(1)
+	if dt_suggest_precision_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
+	if dt_suggest_precision_find(rows:, observed: item.observed, start: 0)!=0xffffffff: return 1
+	if dt_suggest_precision_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_suggest_precision_add(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.observed=103
+	if dt_suggest_precision_add(edit rows:, value: other, limit: 2)!=1: return 4
+	if dt_suggest_precision_find(rows:, observed: item.observed, start: 1)!=0xffffffff: return 5
+	if dt_suggest_precision_find(rows:, observed: other.observed, start: 0)!=1: return 6
+	if dt_suggest_precision_add(edit rows:, value: other, limit: 2)!=0xffffffff or rows.len!=2: return 7
+	if not dt_suggest_precision_set(edit rows:, id: 1, value: item): return 8
+	if dt_suggest_precision_find(rows:, observed: item.observed, start: 1)!=1: return 9
+	if dt_suggest_precision_find(rows:, observed: item.observed, start: 0)!=0: return 10
+	if rows.at(1).seconds_bits!=item.seconds_bits: return 11
+
+	return 0
+
+pub fn test_dt_judged_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtJudgment]=arena_new(0)
+	var item=DtJudgment(property_id: 5, line: 6, step: 7, holds: 1)
+	var tiny: Arena[DtJudgment]=arena_new(1)
+	if dt_judged_put(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
+	if dt_judged_find(rows:, property_id: item.property_id, line: item.line, step: item.step, start: 0)!=0xffffffff: return 1
+	if dt_judged_put(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_judged_put(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.property_id=2
+	if dt_judged_put(edit rows:, value: other, limit: 2)!=0: return 4
+	if dt_judged_find(rows:, property_id: item.property_id, line: item.line, step: item.step, start: 0)!=1: return 5
+	if dt_judged_find(rows:, property_id: other.property_id, line: other.line, step: other.step, start: 0)!=0: return 6
+	item.holds=0
+	if dt_judged_put(edit rows:, value: item, limit: 2)!=1 or rows.len!=2: return 7
+	if rows.at(1).holds!=item.holds: return 8
+
+	other=item
+	other.line=0
+	if dt_judged_put(edit rows:, value: other, limit: 9)!=1: return 20
+	if dt_judged_find(rows:, property_id: other.property_id, line: other.line, step: other.step, start: 0)!=1: return 25
+
+	other=item
+	other.step=0
+	if dt_judged_put(edit rows:, value: other, limit: 9)!=2: return 21
+	if dt_judged_find(rows:, property_id: other.property_id, line: other.line, step: other.step, start: 0)!=2: return 26
+	return 0
+
+pub fn test_dt_property_failure_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtFailure]=arena_new(0)
+	let item=DtFailure(property: 5, line: 6, step: 7, observed: 8, previous: 9)
+	var tiny: Arena[DtFailure]=arena_new(1)
+	if dt_property_failure_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
+	if dt_property_failure_find(rows:, property: item.property, line: item.line, start: 0)!=0xffffffff: return 1
+	if dt_property_failure_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_property_failure_add(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.property=103
+	if dt_property_failure_add(edit rows:, value: other, limit: 2)!=1: return 4
+	if dt_property_failure_find(rows:, property: item.property, line: item.line, start: 1)!=0xffffffff: return 5
+	if dt_property_failure_find(rows:, property: other.property, line: other.line, start: 0)!=1: return 6
+	if dt_property_failure_add(edit rows:, value: other, limit: 2)!=0xffffffff or rows.len!=2: return 7
+	if not dt_property_failure_set(edit rows:, id: 1, value: item): return 8
+	if dt_property_failure_find(rows:, property: item.property, line: item.line, start: 1)!=1: return 9
+	if dt_property_failure_find(rows:, property: item.property, line: item.line, start: 0)!=0: return 10
+	if rows.at(1).previous!=item.previous: return 11
+
+	return 0
+
+pub fn test_dt_suggestions_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtSuggestions]=arena_new(0)
+	let item=DtSuggestions(values: 5, frames: 6, scripts: 7, steps: 8)
+	var tiny: Arena[DtSuggestions]=arena_new(1)
+	if dt_suggestions_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
+	if dt_suggestions_find(rows:, values: item.values, start: 0)!=0xffffffff: return 1
+	if dt_suggestions_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_suggestions_add(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.values=103
+	if dt_suggestions_add(edit rows:, value: other, limit: 2)!=1: return 4
+	if dt_suggestions_find(rows:, values: item.values, start: 1)!=0xffffffff: return 5
+	if dt_suggestions_find(rows:, values: other.values, start: 0)!=1: return 6
+	if dt_suggestions_add(edit rows:, value: other, limit: 2)!=0xffffffff or rows.len!=2: return 7
+	if not dt_suggestions_set(edit rows:, id: 1, value: item): return 8
+	if dt_suggestions_find(rows:, values: item.values, start: 1)!=1: return 9
+	if dt_suggestions_find(rows:, values: item.values, start: 0)!=0: return 10
+	if rows.at(1).steps!=item.steps: return 11
+
+	return 0
+
+pub fn test_dt_property_step_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtPropertyStep]=arena_new(0)
+	let item=DtPropertyStep(lines: 5, label: 6, ran: 7, config: 1, omitted: 1)
+	var tiny: Arena[DtPropertyStep]=arena_new(1)
+	if dt_property_step_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
+	if dt_property_step_find(rows:, label: item.label, start: 0)!=0xffffffff: return 1
+	if dt_property_step_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_property_step_add(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.label=103
+	if dt_property_step_add(edit rows:, value: other, limit: 2)!=1: return 4
+	if dt_property_step_find(rows:, label: item.label, start: 1)!=0xffffffff: return 5
+	if dt_property_step_find(rows:, label: other.label, start: 0)!=1: return 6
+	if dt_property_step_add(edit rows:, value: other, limit: 2)!=0xffffffff or rows.len!=2: return 7
+	if not dt_property_step_set(edit rows:, id: 1, value: item): return 8
+	if dt_property_step_find(rows:, label: item.label, start: 1)!=1: return 9
+	if dt_property_step_find(rows:, label: item.label, start: 0)!=0: return 10
+	if rows.at(1).ran!=item.ran: return 11
+
+	var bad0=item
+	bad0.config=2
+	if dt_property_step_add(edit rows:, value: bad0, limit: 3)!=0xffffffff: return 30
+	if dt_property_step_set(edit rows:, id: 0, value: bad0): return 31
+
+	var bad1=item
+	bad1.omitted=2
+	if dt_property_step_add(edit rows:, value: bad1, limit: 3)!=0xffffffff: return 32
+	if dt_property_step_set(edit rows:, id: 0, value: bad1): return 33
+	return 0
+
+pub fn test_dt_slot_value_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtSlotValue]=arena_new(0)
+	var item=DtSlotValue(slot: 5, value: 6)
+	var tiny: Arena[DtSlotValue]=arena_new(1)
+	if dt_slot_value_put(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
+	if dt_slot_value_find(rows:, slot: item.slot, start: 0)!=0xffffffff: return 1
+	if dt_slot_value_put(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_slot_value_put(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.slot=2
+	if dt_slot_value_put(edit rows:, value: other, limit: 2)!=0: return 4
+	if dt_slot_value_find(rows:, slot: item.slot, start: 0)!=1: return 5
+	if dt_slot_value_find(rows:, slot: other.slot, start: 0)!=0: return 6
+	item.value=71
+	if dt_slot_value_put(edit rows:, value: item, limit: 2)!=1 or rows.len!=2: return 7
+	if rows.at(1).value!=item.value: return 8
+
+	return 0
+
+pub fn test_dt_pred_rank() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtPredicate]=arena_new(0)
+	let some=DtPredicate(tag: 1, first: 1, second: 0)
+	var tiny: Arena[DtPredicate]=arena_new(1)
+	if dt_pred_insert(edit rows: tiny, value: some, limit: 1)!=0xffffffff or tiny.len!=0: return 90
+	let absent=DtPredicate(tag: 1, first: 1, second: 0xffffffff)
+	let prop=DtPredicate(tag: 0, first: 4, second: 5)
+	if dt_pred_insert(edit rows:, value: some, limit: 6)!=0: return 1
+	if dt_pred_insert(edit rows:, value: absent, limit: 6)!=0: return 2
+	if dt_pred_insert(edit rows:, value: prop, limit: 6)!=0: return 3
+	if dt_pred_insert(edit rows:, value: DtPredicate(tag: 0, first: 4, second: 2), limit: 6)!=0: return 4
+	if dt_pred_insert(edit rows:, value: DtPredicate(tag: 0, first: 3, second: 9), limit: 6)!=0: return 5
+	if dt_pred_insert(edit rows:, value: DtPredicate(tag: 1, first: 1, second: 1), limit: 6)!=5: return 6
+	if dt_pred_rank(rows:, value: absent)!=3 or dt_pred_rank(rows:, value: some)!=4: return 7
+	if dt_pred_insert(edit rows:, value: prop, limit: 6)!=2 or rows.len!=6: return 8
+	if dt_pred_insert(edit rows:, value: DtPredicate(tag: 1, first: 3, second: 0), limit: 6)!=0xffffffff: return 9
+	if dt_pred_insert(edit rows:, value: DtPredicate(tag: 2, first: 0, second: 0), limit: 7)!=0xffffffff: return 10
+	return 0
+
+pub fn test_dt_finding_predicate_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtPredicate]=arena_new(0)
+	let item=DtPredicate(tag: 0, first: 6, second: 7)
+	var tiny: Arena[DtPredicate]=arena_new(1)
+	if dt_finding_predicate_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
+	if dt_finding_predicate_find(rows:, tag: item.tag, first: item.first, start: 0)!=0xffffffff: return 1
+	if dt_finding_predicate_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_finding_predicate_add(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.tag=1
+	if dt_finding_predicate_add(edit rows:, value: other, limit: 2)!=1: return 4
+	if dt_finding_predicate_find(rows:, tag: item.tag, first: item.first, start: 1)!=0xffffffff: return 5
+	if dt_finding_predicate_find(rows:, tag: other.tag, first: other.first, start: 0)!=1: return 6
+	if dt_finding_predicate_add(edit rows:, value: other, limit: 2)!=0xffffffff or rows.len!=2: return 7
+	if not dt_finding_predicate_set(edit rows:, id: 1, value: item): return 8
+	if dt_finding_predicate_find(rows:, tag: item.tag, first: item.first, start: 1)!=1: return 9
+	if dt_finding_predicate_find(rows:, tag: item.tag, first: item.first, start: 0)!=0: return 10
+	if rows.at(1).second!=item.second: return 11
+
+	var bad0=item
+	bad0.tag=2
+	if dt_finding_predicate_add(edit rows:, value: bad0, limit: 3)!=0xffffffff: return 30
+	if dt_finding_predicate_set(edit rows:, id: 0, value: bad0): return 31
+	return 0
+
+pub fn test_dt_observed_value_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtObservedValue]=arena_new(0)
+	let item=DtObservedValue(tag: 0, bits: 6, text: 7)
+	var tiny: Arena[DtObservedValue]=arena_new(1)
+	if dt_observed_value_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
+	if dt_observed_value_find(rows:, tag: item.tag, start: 0)!=0xffffffff: return 1
+	if dt_observed_value_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_observed_value_add(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.tag=1
+	if dt_observed_value_add(edit rows:, value: other, limit: 2)!=1: return 4
+	if dt_observed_value_find(rows:, tag: item.tag, start: 1)!=0xffffffff: return 5
+	if dt_observed_value_find(rows:, tag: other.tag, start: 0)!=1: return 6
+	if dt_observed_value_add(edit rows:, value: other, limit: 2)!=0xffffffff or rows.len!=2: return 7
+	if not dt_observed_value_set(edit rows:, id: 1, value: item): return 8
+	if dt_observed_value_find(rows:, tag: item.tag, start: 1)!=1: return 9
+	if dt_observed_value_find(rows:, tag: item.tag, start: 0)!=0: return 10
+	if rows.at(1).text!=item.text: return 11
+
+	var bad0=item
+	bad0.tag=4
+	if dt_observed_value_add(edit rows:, value: bad0, limit: 3)!=0xffffffff: return 30
+	if dt_observed_value_set(edit rows:, id: 0, value: bad0): return 31
+	return 0
+
+pub fn test_dt_drop_count_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtDropCount]=arena_new(0)
+	var item=DtDropCount(rule: 5, count: 6)
+	var tiny: Arena[DtDropCount]=arena_new(1)
+	if dt_drop_count_put(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
+	if dt_drop_count_find(rows:, rule: item.rule, start: 0)!=0xffffffff: return 1
+	if dt_drop_count_put(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_drop_count_put(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.rule=2
+	if dt_drop_count_put(edit rows:, value: other, limit: 2)!=0: return 4
+	if dt_drop_count_find(rows:, rule: item.rule, start: 0)!=1: return 5
+	if dt_drop_count_find(rows:, rule: other.rule, start: 0)!=0: return 6
+	item.count=71
+	if dt_drop_count_put(edit rows:, value: item, limit: 2)!=1 or rows.len!=2: return 7
+	if rows.at(1).count!=item.count: return 8
+
+	return 0
+
+pub fn test_dt_frame_row_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtFrame]=arena_new(0)
+	var item=DtFrame(name: 5, count: 6, changed: 7)
+	var tiny: Arena[DtFrame]=arena_new(1)
+	if dt_frame_row_put(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
+	if dt_frame_row_find(rows:, name: item.name, start: 0)!=0xffffffff: return 1
+	if dt_frame_row_put(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_frame_row_put(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.name=2
+	if dt_frame_row_put(edit rows:, value: other, limit: 2)!=0: return 4
+	if dt_frame_row_find(rows:, name: item.name, start: 0)!=1: return 5
+	if dt_frame_row_find(rows:, name: other.name, start: 0)!=0: return 6
+	item.changed=71
+	if dt_frame_row_put(edit rows:, value: item, limit: 2)!=1 or rows.len!=2: return 7
+	if rows.at(1).changed!=item.changed: return 8
+
+	return 0
+
+pub fn test_dt_suggest_values_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtSuggestionValues]=arena_new(0)
+	var item=DtSuggestionValues(name: 5, kind: 6, enum_values: 7, seen: 8, writers: 9, not_some: 1, after_boot: 11, broken_stays: 12, became: 13)
+	var tiny: Arena[DtSuggestionValues]=arena_new(1)
+	if dt_suggest_values_put(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
+	if dt_suggest_values_find(rows:, name: item.name, start: 0)!=0xffffffff: return 1
+	if dt_suggest_values_put(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_suggest_values_put(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.name=2
+	if dt_suggest_values_put(edit rows:, value: other, limit: 2)!=0: return 4
+	if dt_suggest_values_find(rows:, name: item.name, start: 0)!=1: return 5
+	if dt_suggest_values_find(rows:, name: other.name, start: 0)!=0: return 6
+	item.became=71
+	if dt_suggest_values_put(edit rows:, value: item, limit: 2)!=1 or rows.len!=2: return 7
+	if rows.at(1).became!=item.became: return 8
+
+	return 0

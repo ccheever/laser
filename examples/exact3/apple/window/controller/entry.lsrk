@@ -1,0 +1,10 @@
+from "sessions.lsrk" import AppleControllerRequest, apple_shared_session_controller
+
+// Preserve every binary32 payload as a word. Missing inputs are conveyed
+// by presence bits, so a supplied zero keyboard height is distinct.
+@export_abi
+pub fn apple_control_update(flags: u32, src: Slice[u32], edit dst: Slice[u32]) -> i32:
+	facets fuel
+	if flags>=32 or src.len<33 or dst.len<34: return -2
+	let request=AppleControllerRequest(entry: flags&1, canvas: (flags>>1)&1, sample: (flags>>2)&1, keyboard: (flags>>3)&1, regions: (flags>>4)&1)
+	return apple_shared_session_controller(request:, src:, edit dst:)

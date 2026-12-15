@@ -1,0 +1,31 @@
+from "types.lsrk" import ApplePending, AppleCall
+from "calls.lsrk" import AppleLiveCall, apple_shared_call_start, apple_shared_call_find, apple_shared_call_propose, apple_shared_call_commit, apple_shared_call_take
+
+@export_abi
+pub fn test_apple_calls() -> bool:
+	facets fuel
+	var p=ApplePending(next_id: 0, inbox: 2, ordinary: 3, live: 0)
+	var rows: Arena[AppleLiveCall]=arena_new(0)
+	var tiny: Arena[AppleLiveCall]=arena_new(1)
+	if apple_shared_call_start(edit owner: p, edit rows: tiny, capability: 1, shape: 2, completion: 0)!=0 or p.next_id!=0: return false
+	if apple_shared_call_start(edit owner: p, edit rows:, capability: 1, shape: 2, completion: 0)!=1: return false
+	if apple_shared_call_start(edit owner: p, edit rows:, capability: 3, shape: 4, completion: 9)!=2: return false
+	if apple_shared_call_start(edit owner: p, edit rows:, capability: 5, shape: 6, completion: 0)!=3: return false
+	if p.live!=3 or apple_shared_call_find(rows:, ticket: 2)!=1 or apple_shared_call_find(rows:, ticket: 0)!=3: return false
+	if apple_shared_call_propose(rows:, ticket: 2)!=0 or apple_shared_call_propose(rows:, ticket: 4)!=0: return false
+	if apple_shared_call_propose(rows:, ticket: 1)!=1 or apple_shared_call_commit(edit rows:, ticket: 1, sequence: 1, accepted: false): return false
+	if apple_shared_call_commit(edit rows:, ticket: 2, sequence: 0, accepted: true): return false
+	if not apple_shared_call_commit(edit rows:, ticket: 1, sequence: 1, accepted: true): return false
+	if apple_shared_call_commit(edit rows:, ticket: 1, sequence: 1, accepted: true) or apple_shared_call_propose(rows:, ticket: 1)!=2: return false
+	var r=AppleCall(capability: 0, shape: 0, sequence: 0, completion: 0)
+	if not apple_shared_call_take(edit owner: p, edit rows:, ticket: 1, edit result: r): return false
+	if p.live!=2 or r.capability!=1 or r.shape!=2 or r.sequence!=1 or rows.at(0).ticket!=2 or rows.at(1).ticket!=3: return false
+	if apple_shared_call_take(edit owner: p, edit rows:, ticket: 1, edit result: r): return false
+	if not apple_shared_call_take(edit owner: p, edit rows:, ticket: 2, edit result: r) or r.completion!=9: return false
+	r.completion=0
+	r.sequence=18446744073709551615
+	rows[0]=AppleLiveCall(ticket: 3, call: r)
+	if apple_shared_call_propose(rows:, ticket: 3)!=0: return false
+	p.next_id=18446744073709551614
+	if apple_shared_call_start(edit owner: p, edit rows:, capability: 0, shape: 1, completion: 0)!=18446744073709551615: return false
+	return apple_shared_call_start(edit owner: p, edit rows:, capability: 0, shape: 1, completion: 0)==0 and p.live==2 and p.inbox==2 and p.ordinary==3

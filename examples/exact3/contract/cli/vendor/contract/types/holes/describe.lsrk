@@ -1,0 +1,23 @@
+fn ct_ho_label(s: Slice[u8],edit dst: Slice[u8]) -> u64:
+	return ct_ag_result(code: 0,n: ct_ag_put(edit dst:,pos: 0,s:))
+
+@export_abi
+pub fn ct_holes_describe(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let kind=p[0]
+	if kind==0: return ct_ho_label(s: b"any",edit dst:)
+	if kind==1:
+		let n=ct_ag_put(edit dst:,pos: 0,s: a)
+		if p[1]==12: return ct_ag_result(code: 0,n:)
+		return ct_ag_result(code: 1,n:)
+	if kind==2: return ct_ho_label(s: b"node",edit dst:)
+	if kind==3: return ct_ho_label(s: b"style value",edit dst:)
+	if kind==4: return ct_ho_label(s: b"number | string",edit dst:)
+	if kind==5: return ct_ho_label(s: b"T[]",edit dst:)
+	if kind==6: return ct_ho_label(s: b"option<T>",edit dst:)
+	var n=ct_ag_put(edit dst:,pos: 0,s: b"action(")
+	var at: u32=0
+	for i in 2..<p.len:
+		if i>2: n=ct_ag_put(edit dst:,pos: n,s: b", ")
+		n=ct_ag_put(edit dst:,pos: n,s: a.tail(at).take(p[i]))
+		at+=p[i]
+	return ct_ag_result(code: 0,n: ct_ag_put(edit dst:,pos: n,s: b")"))

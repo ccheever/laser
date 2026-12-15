@@ -1,0 +1,457 @@
+// Replay of the probe's session scripts. The harness plays the session's
+// part around the K graph exactly as src/lib.rs and src/demand/phases.rs
+// do: sticky turn faults, the phase guard, the overlay of action writes,
+// scoped roots, query revisions, settlement, rollback from the journal and
+// the reset of the turn. Each op's result, each mounted output, and after
+// every turn the hash of every row, the counters and the committed changes
+// must equal the unmodified Rust session's.
+//
+// Harness words `h`: protocol revision, reserved end, sticky fault,
+// journal entries, then counts of new roots, released cells, scope
+// entries, overlay writes, expected outputs and committed changes, and
+// those lists from word 16.
+const CORE_DH_CAP: u64=16
+const CORE_DH_PROTO: u32=0
+const CORE_DH_END: u32=1
+const CORE_DH_FAULT: u32=2
+const CORE_DH_NJ: u32=3
+const CORE_DH_NROOTS: u32=4
+const CORE_DH_NREL: u32=5
+const CORE_DH_NSCOPED: u32=6
+const CORE_DH_NOVER: u32=7
+const CORE_DH_NEXPECT: u32=8
+const CORE_DH_NCOMMIT: u32=9
+const CORE_DH_ROOTS: u32=16
+const CORE_DH_REL: u32=80
+const CORE_DH_SCOPED: u32=144
+const CORE_DH_OVER: u32=272
+const CORE_DH_EXPECT: u32=464
+const CORE_DH_COMMIT: u32=512
+const CORE_DH_WORDS: u32=800
+const CORE_DH_LIST: u64=64
+const CORE_DH_JOURNAL: u32=1856
+
+// Move the K call's log into the harness journal, as the adapter does.
+fn core_dh_forward(edit t: Slice[u64], w: Slice[u64], edit j: Slice[u64], edit h: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	let base=core_demand_log(cap: CORE_DH_CAP)
+	for k in 0..<as_u32(t[CORE_DT_NLOG]):
+		let n=h[CORE_DH_NJ]
+		if (n+1)*as_u64(CORE_LOG_WORDS)>as_u64(j.len): return false
+		for x in 0..<CORE_LOG_WORDS:
+			j[as_u32(n)*CORE_LOG_WORDS+x]=w[base+k*CORE_LOG_WORDS+x]
+		h[CORE_DH_NJ]=n+1
+	t[CORE_DT_NLOG]=0
+	return true
+
+fn core_dh_push(edit h: Slice[u64], count: u32, base: u32, width: u32, a, b, c: u64) -> bool:
+	facets no_gc
+	let n=h[count]
+	if n>=CORE_DH_LIST: return false
+	let at=base+as_u32(n)*width
+	h[at]=a
+	if width>1: h[at+1]=b
+	if width>2: h[at+2]=c
+	h[count]=n+1
+	return true
+
+// PreAdmissionReserve::next_revision.
+fn core_dh_next(h: Slice[u64], prev: u64) -> u64:
+	facets no_gc
+	if prev==0xffffffffffffffff or prev+1>h[CORE_DH_END]: return 0
+	return prev+1
+
+fn core_dh_root_count(g: Slice[u64], t: Slice[u64], w: Slice[u64], id, kind: u64) -> u64:
+	facets no_gc
+	var r: FixedArray[u64, 7]=fixed_new()
+	if core_demand_read(g:, t:, w:, id:, what: 2, arg: as_u32(kind), edit res: r.as_mut_slice())!=CORE_OK: return 0
+	return r[0]
+
+// CoreSession::attach.
+fn core_dh_attach(edit g: Slice[u64], edit t: Slice[u64], edit w: Slice[u64], edit j: Slice[u64], edit h: Slice[u64], id, kind: u64) -> u32:
+	facets no_gc, fuel
+	if kind==CORE_ROOT_ACTION or kind==CORE_ROOT_INTO_VIEW:
+		let s=core_demand_scope(edit g:, edit t:, edit w:, id:, kind:, add: true)
+		if s!=CORE_OK: return s
+		if not core_dh_push(edit h:, count: CORE_DH_NSCOPED, base: CORE_DH_SCOPED, width: 2, a: id, b: kind, c: 0): return 999
+		return CORE_OK
+	if not core_dh_push(edit h:, count: CORE_DH_NROOTS, base: CORE_DH_ROOTS, width: 1, a: id, b: 0, c: 0): return 999
+	let s=core_demand_root(edit g:, edit t:, edit w:, id:, kind:, add: true)
+	if not core_dh_forward(edit t:, w:, edit j:, edit h:): return 999
+	return s
+
+// CoreSession::root_read.
+fn core_dh_root_read(edit g: Slice[u64], edit t: Slice[u64], edit w: Slice[u64], edit j: Slice[u64], edit h: Slice[u64], id, kind: u64, edit res: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let s=core_dh_attach(edit g:, edit t:, edit w:, edit j:, edit h:, id:, kind:)
+	if s!=CORE_OK: return s
+	let live=core_dh_root_count(g:, t:, w:, id:, kind:)!=0
+	return core_demand_pull(edit g:, edit t:, edit w:, id:, demanded: live, edit res:)
+
+// CoreSession::end_scope(0): the drain empties the scope list even when an
+// entry faults.
+fn core_dh_end_scope(edit g: Slice[u64], edit t: Slice[u64], edit w: Slice[u64], edit h: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let n=as_u32(h[CORE_DH_NSCOPED])
+	h[CORE_DH_NSCOPED]=0
+	for k in 0..<n:
+		let s=core_demand_scope(edit g:, edit t:, edit w:, id: h[CORE_DH_SCOPED+k*2], kind: h[CORE_DH_SCOPED+k*2+1], add: false)
+		if s!=CORE_OK: return s
+	return CORE_OK
+
+fn core_dh_merge_source(edit g: Slice[u64], edit t: Slice[u64], edit w: Slice[u64], edit j: Slice[u64], edit h: Slice[u64], id, tag, value: u64) -> u32:
+	facets no_gc, fuel
+	let s=core_demand_merge_source(edit g:, edit t:, edit w:, id:, tag:, value:)
+	if not core_dh_forward(edit t:, w:, edit j:, edit h:): return 999
+	return s
+
+// CoreSession::merge_overlay: a refused write keeps itself and the writes
+// after it, and the phase and revision stay.
+fn core_dh_merge(edit g: Slice[u64], edit t: Slice[u64], edit w: Slice[u64], edit j: Slice[u64], edit h: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let next=core_dh_next(h:, prev: t[CORE_DT_REV])
+	if next==0: return CORE_RESOURCE_EXHAUSTED
+	var s=core_dh_end_scope(edit g:, edit t:, edit w:, edit h:)
+	if s!=CORE_OK: return s
+	let n=as_u32(h[CORE_DH_NOVER])
+	for k in 0..<n:
+		let at=CORE_DH_OVER+k*3
+		s=core_dh_merge_source(edit g:, edit t:, edit w:, edit j:, edit h:, id: h[at], tag: h[at+1], value: h[at+2])
+		if s!=CORE_OK:
+			for x in k..<n:
+				for y in 0..<3:
+					h[CORE_DH_OVER+(x-k)*3+y]=h[CORE_DH_OVER+x*3+y]
+			h[CORE_DH_NOVER]=as_u64(n-k)
+			return s
+	h[CORE_DH_NOVER]=0
+	t[CORE_DT_PHASE]=1
+	t[CORE_DT_REV]=next
+	return CORE_OK
+
+// Turn::guarded and Turn::stage keep the first fault of a turn.
+fn core_dh_sticky(edit h: Slice[u64], s: u32) -> u32:
+	facets no_gc
+	if s!=CORE_OK and h[CORE_DH_FAULT]==0: h[CORE_DH_FAULT]=as_u64(s)
+	return s
+
+fn core_dh_staged(t, h: Slice[u64]) -> u32:
+	facets no_gc
+	if h[CORE_DH_FAULT]!=0: return as_u32(h[CORE_DH_FAULT])
+	if t[CORE_DT_PHASE]!=0: return CORE_INVALID_PHASE
+	return CORE_OK
+
+// Turn::retain.
+fn core_dh_retain(edit g: Slice[u64], edit t: Slice[u64], edit w: Slice[u64], edit j: Slice[u64], edit h: Slice[u64], id, kind: u64) -> u32:
+	facets no_gc, fuel
+	if kind!=CORE_ROOT_SETTLEMENT and kind!=CORE_ROOT_MOUNTED and kind!=CORE_ROOT_LAYOUT: return CORE_INVALID_PLAN
+	var r: FixedArray[u64, 7]=fixed_new()
+	let s=core_demand_read(g:, t:, w:, id:, what: 6, arg: 0, edit res: r.as_mut_slice())
+	if s!=CORE_OK: return s
+	if kind==CORE_ROOT_MOUNTED and core_dh_root_count(g:, t:, w:, id:, kind:)==0:
+		let m=core_demand_mount(edit g:, t:, id:)
+		if m!=CORE_OK: return m
+	return core_dh_attach(edit g:, edit t:, edit w:, edit j:, edit h:, id:, kind:)
+
+// Turn::release.
+fn core_dh_release(edit g: Slice[u64], edit t: Slice[u64], edit w: Slice[u64], edit j: Slice[u64], edit h: Slice[u64], id, kind: u64) -> u32:
+	facets no_gc, fuel
+	if kind==CORE_ROOT_ACTION or kind==CORE_ROOT_INTO_VIEW or kind>CORE_ROOT_LAYOUT: return CORE_INVALID_PLAN
+	if not core_dh_push(edit h:, count: CORE_DH_NREL, base: CORE_DH_REL, width: 1, a: id, b: 0, c: 0): return 999
+	let s=core_demand_root(edit g:, edit t:, edit w:, id:, kind:, add: false)
+	if not core_dh_forward(edit t:, w:, edit j:, edit h:): return 999
+	return s
+
+// ViewQuery::write_cell: a changed value issues a query revision first.
+fn core_dh_query_write(edit g: Slice[u64], edit t: Slice[u64], edit w: Slice[u64], edit j: Slice[u64], edit h: Slice[u64], id, tag, value: u64) -> u32:
+	facets no_gc, fuel
+	var old: FixedArray[u64, 2]=fixed_new()
+	var s=core_demand_check_write(g:, id:, tag:, value:, edit res: old.as_mut_slice())
+	if s!=CORE_OK: return s
+	if old[1]==value: return CORE_OK
+	let proto=core_dh_next(h:, prev: h[CORE_DH_PROTO])
+	if proto==0: return CORE_RESOURCE_EXHAUSTED
+	h[CORE_DH_PROTO]=proto
+	let next=core_dh_next(h:, prev: t[CORE_DT_REV])
+	if next==0: return CORE_RESOURCE_EXHAUSTED
+	s=core_dh_merge_source(edit g:, edit t:, edit w:, edit j:, edit h:, id:, tag:, value:)
+	if s!=CORE_OK: return s
+	t[CORE_DT_REV]=next
+	return CORE_OK
+
+// CoreSession::settle_demand, with the mounted outputs compared in order.
+fn core_dh_settle(edit g: Slice[u64], edit t: Slice[u64], edit w: Slice[u64], edit j: Slice[u64], edit h: Slice[u64], edit outputs: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if t[CORE_DT_PHASE]==0:
+		let s=core_dh_merge(edit g:, edit t:, edit w:, edit j:, edit h:)
+		if s!=CORE_OK: return s
+	let next=core_dh_next(h:, prev: t[CORE_DT_REV])
+	if next==0: return CORE_RESOURCE_EXHAUSTED
+	t[CORE_DT_REV]=next
+	t[CORE_DT_PHASE]=2
+	var s: u32=0
+	if true:
+		s=core_demand_settle(edit g:, edit t:, edit w:, roots: h.tail(CORE_DH_ROOTS).take(as_u32(h[CORE_DH_NROOTS])))
+	if not core_dh_forward(edit t:, w:, edit j:, edit h:): return 999
+	let base=core_demand_outputs(cap: CORE_DH_CAP)
+	outputs[0]=t[CORE_DT_NOUT]
+	for k in 0..<as_u32(t[CORE_DT_NOUT])*3:
+		outputs[1+k]=w[base+k]
+	if s!=CORE_OK: return s
+	if true:
+		s=core_demand_reconcile(edit g:, edit t:, edit w:, released: h.tail(CORE_DH_REL).take(as_u32(h[CORE_DH_NREL])))
+	if not core_dh_forward(edit t:, w:, edit j:, edit h:): return 999
+	return s
+
+// The refused turn's journal replays newest first.
+fn core_dh_rollback(edit g: Slice[u64], j: Slice[u64], edit h: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	var n=h[CORE_DH_NJ]
+	while n>0:
+		n=n-1
+		let at=as_u32(n)*CORE_LOG_WORDS
+		if core_demand_restore(edit g:, id: j[at], image: j.tail(at+3).take(CORE_DEMAND_STATE), turn: j[at+1], watermark: j[at+2])!=CORE_OK: return false
+	h[CORE_DH_NJ]=0
+	return true
+
+// The rows' hashes, the counters and the committed changes after a turn.
+fn core_dh_dump(g: Slice[u64], t: Slice[u64], w: Slice[u64], h: Slice[u64], data: Slice[u8], at: u32) -> u32:
+	facets no_gc, fuel
+	var pos=at
+	let head=data.read_u64_le(pos)
+	pos=pos+8
+	let n=head&0xffffffff
+	if n!=g[CORE_DG_N]: return 0
+	var row: FixedArray[u64, 44]=fixed_new()
+	if ((head>>33)&1)!=0:
+		// Public observations only: committed sample, direct reads, roots.
+		for id in 0..<as_u32(n):
+			if core_demand_row(g:, id: as_u64(id), edit res: row.as_mut_slice())!=CORE_OK: return 0
+			for k in 0..<3:
+				if data.read_u64_le(pos+k*8)!=row[CORE_DC_MEMO+k]: return 0
+			var r0: u64=0
+			var r1: u64=0
+			if row[CORE_DC_MEMO]!=0:
+				r0=row[CORE_DC_READ]
+				r1=row[CORE_DC_READ+4]
+			if data.read_u64_le(pos+24)!=r0 or data.read_u64_le(pos+32)!=r1: return 0
+			for k in 0..<5:
+				if data.read_u64_le(pos+40+k*8)!=core_dh_root_count(g:, t:, w:, id: as_u64(id), kind: as_u64(k)): return 0
+			pos=pos+80
+		return pos
+	var h1: u64=0
+	var h2: u64=0
+	for id in 0..<as_u32(n):
+		if core_demand_row(g:, id: as_u64(id), edit res: row.as_mut_slice())!=CORE_OK: return 0
+		for k in 0..<CORE_DEMAND_ROW:
+			let v=row[k]
+			if (head>>32)!=0:
+				if data.read_u64_le(pos)!=v: return 0
+				pos=pos+8
+			h1=(h1*1000003+(v&0xffffffff))%2147483647
+			h2=(h2*999983+(v&0xffffffff))%2147483629
+			h1=(h1*1000003+(v>>32))%2147483647
+			h2=(h2*999983+(v>>32))%2147483629
+	if data.read_u64_le(pos)!=h1 or data.read_u64_le(pos+8)!=h2: return 0
+	pos=pos+16
+	var counters: FixedArray[u64, 7]=fixed_new()
+	if core_demand_read(g:, t:, w:, id: 0, what: 7, arg: 0, edit res: counters.as_mut_slice())!=CORE_OK: return 0
+	for k in 0..<7:
+		if data.read_u64_le(pos+k*8)!=counters[k]: return 0
+	pos=pos+56
+	let changes=data.read_u64_le(pos)
+	pos=pos+8
+	if changes!=h[CORE_DH_NCOMMIT]: return 0
+	for k in 0..<as_u32(changes)*CORE_CHANGE_WORDS:
+		if data.read_u64_le(pos)!=h[CORE_DH_COMMIT+k]: return 0
+		pos=pos+8
+	return pos
+
+// One file of scripts. Returns 0, or where the replay first differs:
+// script index <<40 | byte position.
+// A fresh graph, turn and harness state for the next script.
+fn core_dh_reset(edit g: Slice[u64], edit t: Slice[u64], edit h: Slice[u64]) -> unit:
+	facets no_gc, fuel
+	for k in 0..<g.len:
+		g[k]=0
+	g[CORE_DG_CAP]=CORE_DH_CAP
+	for k in 0..<t.len:
+		t[k]=0
+	for k in 0..<CORE_DH_WORDS:
+		h[k]=0
+
+// BEGIN: a fresh turn header at its revision and journal stamp.
+fn core_dh_begin(edit t: Slice[u64], edit h: Slice[u64], edit outputs: Slice[u64], rev, proto, stamp, end: u64) -> unit:
+	facets no_gc, fuel
+	for k in 0..<t.len:
+		t[k]=0
+	t[CORE_DT_REV]=rev
+	t[CORE_DT_STAMP]=stamp
+	t[CORE_DT_JTURN]=stamp
+	h[CORE_DH_PROTO]=proto
+	h[CORE_DH_END]=end
+	for k in CORE_DH_FAULT..<CORE_DH_NCOMMIT:
+		h[k]=0
+	outputs[0]=0
+
+// END: settle (unless a fault is sticky), compare the outputs, commit or roll
+// back, then compare the dump. The next position, or a failure code above 2^32.
+fn core_dh_end(data: Slice[u8], edit g: Slice[u64], edit t: Slice[u64], edit w: Slice[u64], edit j: Slice[u64], edit h: Slice[u64], edit outputs: Slice[u64], verdict, proto: u64, at: u32) -> u64:
+	facets no_gc, fuel
+	var got=h[CORE_DH_FAULT]
+	if got==0:
+		got=as_u64(core_dh_settle(edit g:, edit t:, edit w:, edit j:, edit h:, edit outputs:))
+	if outputs[0]!=h[CORE_DH_NEXPECT]: return 1<<32
+	for k in 0..<as_u32(outputs[0])*3:
+		if outputs[1+k]!=h[CORE_DH_EXPECT+k]: return 2<<32
+	if got==0:
+		if core_demand_commit(edit g:, t:, w:)!=CORE_OK: return 3<<32
+		let n=t[CORE_DT_NCHG]
+		if n>16: return 4<<32
+		let base=core_demand_changes(cap: CORE_DH_CAP)
+		for k in 0..<as_u32(n)*CORE_CHANGE_WORDS:
+			h[CORE_DH_COMMIT+k]=w[base+k]
+		h[CORE_DH_NCOMMIT]=n
+	else:
+		if not core_dh_rollback(edit g:, j:, edit h:): return 5<<32
+	h[CORE_DH_NJ]=0
+	for k in 0..<t.len:
+		t[k]=0
+	if got!=verdict: return 6<<32
+	h[CORE_DH_PROTO]=proto
+	let next=core_dh_dump(g:, t:, w:, h:, data:, at:)
+	if next==0: return 7<<32
+	return as_u64(next)
+
+fn core_demand_replay(data: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var g: FixedArray[u64, 720]=fixed_new()
+	var t: FixedArray[u64, 16]=fixed_new()
+	var w: FixedArray[u64, 2940]=fixed_new()
+	var j: FixedArray[u64, 1856]=fixed_new()
+	var h: FixedArray[u64, 800]=fixed_new()
+	var res: FixedArray[u64, 3]=fixed_new()
+	var outputs: FixedArray[u64, 49]=fixed_new()
+	return core_dh_replay(data:, edit g: g.as_mut_slice(), edit t: t.as_mut_slice(), edit w: w.as_mut_slice(), edit j: j.as_mut_slice(), edit h: h.as_mut_slice(), edit res: res.as_mut_slice(), edit outputs: outputs.as_mut_slice())
+
+fn core_dh_replay(data: Slice[u8], edit g: Slice[u64], edit t: Slice[u64], edit w: Slice[u64], edit j: Slice[u64], edit h: Slice[u64], edit res: Slice[u64], edit outputs: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	if data.len<8: return 1
+	let scripts=data.read_u64_le(0)
+	var pos: u32=8
+	var script: u64=0
+	while script<scripts:
+		core_dh_reset(edit g:, edit t:, edit h:)
+		var done=false
+		while not done:
+			if pos+64>data.len: return (script<<40)|as_u64(pos)
+			let code=data.read_u64_le(pos)
+			let a=data.read_u64_le(pos+8)
+			let b=data.read_u64_le(pos+16)
+			let c=data.read_u64_le(pos+24)
+			let d=data.read_u64_le(pos+32)
+			let want=data.read_u64_le(pos+40)
+			let wtag=data.read_u64_le(pos+48)
+			let wval=data.read_u64_le(pos+56)
+			let at=pos
+			pos=pos+64
+			var s: u32=0
+			var ok=true
+			if code==99: done=true
+			if code==1:
+				ok=core_demand_define(edit g:, op: 0, a: 0, b: 0, c: 0, output: false, tag: a, value: b, at: c)==d
+			if code==2:
+				ok=core_demand_define(edit g:, op: a, a: b, b: c, c: d, output: false, tag: 0, value: 0, at: 0)==want
+			if code==15:
+				ok=b==0 and core_demand_define(edit g:, op: CORE_EXPR_READ, a:, b: 0, c: 0, output: true, tag: 0, value: 0, at: 0)==c
+			if code==3: core_dh_begin(edit t:, edit h:, edit outputs:, rev: a, proto: b, stamp: c, end: d)
+			if code==4:
+				s=core_dh_staged(t:, h:)
+				if s==CORE_OK: s=core_dh_root_read(edit g:, edit t:, edit w:, edit j:, edit h:, id: a, kind: CORE_ROOT_ACTION, edit res:)
+				s=core_dh_sticky(edit h:, s:)
+				ok=as_u64(s)==want and (s!=CORE_OK or (res[0]==wtag and res[1]==wval))
+			if code==5:
+				s=core_dh_staged(t:, h:)
+				if s==CORE_OK:
+					var old: FixedArray[u64, 2]=fixed_new()
+					s=core_demand_check_write(g:, id: a, tag: b, value: c, edit res: old.as_mut_slice())
+					if s==CORE_OK and not core_dh_push(edit h:, count: CORE_DH_NOVER, base: CORE_DH_OVER, width: 3, a:, b:, c:): return (script<<40)|as_u64(at)
+				s=core_dh_sticky(edit h:, s:)
+				ok=as_u64(s)==want
+			if code==6:
+				s=core_dh_staged(t:, h:)
+				if s==CORE_OK: s=core_dh_retain(edit g:, edit t:, edit w:, edit j:, edit h:, id: a, kind: b)
+				s=core_dh_sticky(edit h:, s:)
+				ok=as_u64(s)==want
+			if code==7:
+				s=core_dh_staged(t:, h:)
+				if s==CORE_OK: s=core_dh_release(edit g:, edit t:, edit w:, edit j:, edit h:, id: a, kind: b)
+				s=core_dh_sticky(edit h:, s:)
+				ok=as_u64(s)==want
+			if code==8:
+				s=as_u32(h[CORE_DH_FAULT])
+				if s==CORE_OK and t[CORE_DT_PHASE]!=0: s=CORE_INVALID_PHASE
+				if s==CORE_OK: s=core_dh_merge(edit g:, edit t:, edit w:, edit j:, edit h:)
+				// A refused merge leaves the query unrun: no query op follows.
+				s=core_dh_sticky(edit h:, s:)
+				if s!=CORE_OK and data.read_u64_le(pos)!=12: ok=false
+			if code==9 or code==10:
+				s=as_u32(h[CORE_DH_FAULT])
+				var kind=CORE_ROOT_INTO_VIEW
+				if code==10: kind=CORE_ROOT_LAYOUT
+				if s==CORE_OK: s=core_dh_root_read(edit g:, edit t:, edit w:, edit j:, edit h:, id: a, kind:, edit res:)
+				s=core_dh_sticky(edit h:, s:)
+				ok=as_u64(s)==want and (s!=CORE_OK or (res[0]==wtag and res[1]==wval))
+				if s!=CORE_OK and data.read_u64_le(pos)!=12: ok=false
+			if code==11:
+				s=as_u32(h[CORE_DH_FAULT])
+				if s==CORE_OK: s=core_dh_query_write(edit g:, edit t:, edit w:, edit j:, edit h:, id: a, tag: b, value: c)
+				s=core_dh_sticky(edit h:, s:)
+				ok=as_u64(s)==want and t[CORE_DT_REV]==wtag
+				if s!=CORE_OK and data.read_u64_le(pos)!=12: ok=false
+			if code==12:
+				let cleanup=core_dh_end_scope(edit g:, edit t:, edit w:, edit h:)
+				s=as_u32(h[CORE_DH_FAULT])
+				if s==CORE_OK: s=core_dh_sticky(edit h:, s: cleanup)
+				ok=as_u64(s)==want
+			if code==13:
+				// The action returns its own fault; a sticky one still wins.
+				if h[CORE_DH_FAULT]==0: h[CORE_DH_FAULT]=as_u64(CORE_DIV_BY_ZERO)
+			if code==16:
+				let n=h[CORE_DH_NEXPECT]
+				if n>=16: return (script<<40)|as_u64(at)
+				h[CORE_DH_EXPECT+as_u32(n)*3]=a
+				h[CORE_DH_EXPECT+as_u32(n)*3+1]=b
+				h[CORE_DH_EXPECT+as_u32(n)*3+2]=c
+				h[CORE_DH_NEXPECT]=n+1
+			if code==14:
+				let next=core_dh_end(data:, edit g:, edit t:, edit w:, edit j:, edit h:, edit outputs:, verdict: a, proto: b, at: pos)
+				if (next>>32)!=0: return (script<<40)|as_u64(at)|next
+				pos=as_u32(next)
+			if not ok: return (script<<40)|as_u64(at)|(8<<32)
+		script=script+1
+	if pos!=data.len: return 2
+	return 0
+
+fn core_demand_scripts(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return core_demand_replay(data)==0
+
+fn core_demand_scripts_b(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return core_demand_replay(data)==0
+
+fn core_demand_scripts_c(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return core_demand_replay(data)==0
+
+fn core_demand_scripts_d(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return core_demand_replay(data)==0
+
+fn core_demand_values(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return core_demand_replay(data)==0
+
+fn core_demand_values_b(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return core_demand_replay(data)==0

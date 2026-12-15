@@ -1,0 +1,23 @@
+from "columns.lsrk" import TeCellColumn, te_column_push, te_column_find, te_column_change
+
+@export_abi
+fn test_te_column_order() -> bool:
+	var rows: Arena[TeCellColumn]=arena_new(0)
+	if te_column_push(edit rows:, byte: 2, limit: 3, source_start: 0, source_end: 3, style: 1): return false
+	if te_column_push(edit rows:, byte: 0, limit: 0, source_start: 0, source_end: 0, style: 1): return false
+	if te_column_push(edit rows:, byte: 0, limit: 5, source_start: 0, source_end: 0, style: 1): return false
+	if te_column_push(edit rows:, byte: 0, limit: 1, source_start: 1, source_end: 0, style: 1): return false
+	if not te_column_push(edit rows:, byte: 0, limit: 4, source_start: 4, source_end: 4, style: 1): return false
+	if te_column_push(edit rows:, byte: 3, limit: 5, source_start: 5, source_end: 6, style: 1): return false
+	if not te_column_push(edit rows:, byte: 4, limit: 5, source_start: 5, source_end: 6, style: 1): return false
+	if te_column_find(rows:, byte: 0)!=0 or te_column_find(rows:, byte: 2)!=1: return false
+	if te_column_find(rows:, byte: 4)!=1 or te_column_find(rows:, byte: 4294967296)!=2: return false
+	if rows.len<2: return false
+	if rows.len!=2: return false
+	if te_column_change(edit rows:, index: 0, start: 4, end: 3, style: 7): return false
+	if rows.len<2: return false
+	if rows.len!=2 or rows.at(0).style!=1: return false
+	if not te_column_change(edit rows:, index: 0, start: 8, end: 8, style: 3): return false
+	if rows.len<2: return false
+	let c=rows.at(0)
+	return c.source_start==8 and c.source_end==8 and c.style==3 and c.limit==4 and rows.at(1).style==1

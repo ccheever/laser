@@ -61,14 +61,16 @@ frozen descriptors across a module boundary and builds the landed
 groups in dependency order on both targets. It runs their combined
 portable suite on native O3, ASan/UBSan, Pilot and wasm32. See
 [joined.json](joined.json) and [suite.json](suite.json).
-It links the generated Rust interface for checks, archive, sources and editing against
+It links the generated Rust interface for checks, archive, sources, jobs and editing against
 one native archive in the scratch workspace. It regenerates the
 vectors from Rust, compares generated cases and tries skipped calls.
 It runs native, sanitizer, Pilot and wasm32 replays, seeded faults and
 the two Cargo suites against both the stock and adapted workspace.
+The hourly handle test runs separately with the local browser.
 It returns failure if a suite fails on either path. See
 [evidence](evidence.json) and the [command and failure log](checks/evidence.json).
-Each writer owns a single coverage table. The lead owns [checks](checks/coverage.csv), [editing](editing/coverage.csv)
+Each writer owns a single coverage table. The lead owns [checks](checks/coverage.csv),
+[jobs](jobs/coverage.csv), [editing](editing/coverage.csv)
 and [sources](sources/coverage.csv). The [archive](archive/coverage.csv),
 [waits](waits/coverage.csv) and [carriers](carriers/coverage.csv)
 groups also have implementations. No credit accrues from
@@ -90,7 +92,7 @@ and drops it when the writer publishes a different report. Use the
 default command after any implementation or test change.
 
 * `python3 oracle/test_index.py` checks report isolation and collection,
-  including rejection of an altered reproduction.
+  including rejection of altered reproductions and stale joined suites.
 * `python3 oracle/test_combined.py` exercises nested imports and the
   rejection of two different definitions of a transitive provider.
   It uses LASER and CARGO_TARGET_DIR from the build environment.
@@ -99,13 +101,22 @@ default command after any implementation or test change.
 * `./check.sh k-only` also builds that suite with Lean and runs wasm32
   under Node. [The suite report](suite.json) lists the group counts.
   Neither replay option needs Rust sources.
+* `./check.sh shared` tests the [published records and functions](EXPORTS.md)
+  from a separate K consumer, including invalid calls and native and
+  wasm32 row probes. Its default stack accommodates borrowed arenas.
+* `./check.sh seam` reruns that consumer and checks whether the existing
+  joined group report still applies. It rejects changes to the compiler,
+  group source, dependencies or generated replay text. Rerun
+  `./check.sh joined` and `./check.sh k-only` when a group adopts an import.
 * `./check.sh bench` prints raw paired samples and records peak RSS
   and timings in [checks/bench.json](checks/bench.json),
-  [sources/bench.json](sources/bench.json) and [editing/bench.json](editing/bench.json).
+  [sources/bench.json](sources/bench.json), [jobs/bench.json](jobs/bench.json)
+  and [editing/bench.json](editing/bench.json).
 
 The [checks interface](checks/README.md) describes the assertion packets
 and fault tables. The [sources interface](sources/README.md) describes
 the snapshot index, storage retries and selection movement. The
+[jobs interface](jobs/README.md) covers worker lifetimes and paint ingress. The
 [editing interface](editing/README.md) covers the candidate and writer.
 
 ## Physical lines
@@ -117,9 +128,10 @@ excluded.
 
 | Directory | K | Rust oracle | Rust adapter | Python including installer | K replay | Node |
 |---|---:|---:|---:|---:|---:|---:|
-| lead | 308 | 0 | 0 | 890 | 0 | 0 |
-| checks | 766 | 996 | 522 | 564 | 261 | 15 |
+| lead | 308 | 0 | 0 | 912 | 0 | 0 |
+| checks | 766 | 996 | 522 | 579 | 261 | 15 |
 | sources | 441 | 773 | 466 | 390 | 222 | 0 |
+| jobs | 289 | 441 | 406 | 318 | 111 | 0 |
 | editing | 259 | 435 | 290 | 301 | 186 | 0 |
 
 See [research](research.md) for the ownership limits and failed tests.

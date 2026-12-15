@@ -26,6 +26,47 @@ are Rust work. The compact vectors supplement the mounted traces and
 large integrated tests. No diagnostic comparison uses string prefixes
 in place of complete expected messages.
 
+## Second audit pass (2026-12-15)
+
+[observed] The vendored style API reader was an older copy of
+engine/style/api (R13). After the refresh the shared reader no longer
+caps depth, so es_parse applies serde_json Value's rules itself: finite
+numbers, no lone surrogate, and at most 127 nested containers. The K
+this session started from passes all 259 current tests. The old copy's
+cap enforced the same limit, so results did not change.
+
+[observed] The first kmutate sweep left 21 survivors over seven files.
+They were unasserted loan limits, two missing competing-field messages,
+u32 boundaries, an unreachable node-number path and the CSS default of
+an unmapped trace. Each now has a test or vector, or a line in
+mutation-survivors.tsv. The final table.lsrk sweep refused 60 of 60.
+
+[observed] Generated comparisons now use 32 atoms. These include
+out-of-range numbers, surrogates, 30-digit integers and nesting from 125
+to 130. There were 1,700,000 installs and property comparisons and at
+least 1,059,139 of every other stream, with no differences.
+
+[observed] The host needs the same macOS 27 toolchain workaround as the
+carrier: Apple clang for ASan and Xcode's ld behind `ld64.lld`.
+
+[inferred] Update 6 could move omitted.rs's backing Vecs and seed_scan
+flag into a K arena. Rust would then only project OmittedReader, and the
+row could become complete. That was not attempted in this pass.
+eval_at, Plan::decode and the serde_json Value views come from other
+crates and stay Rust.
+
+[observed] Timing under 335a4d45 ([oracle/timing-335a4d45.txt](oracle/timing-335a4d45.txt)).
+There were nine alternating pairs of 50,000 style_property hits.
+Medians were 7.54 ms for Rust and 110.78 ms for linked K. The paired
+K/Rust ratio had a median of 15.3, with a range of 7.2 to 19.4.
+Combined peak RSS was 2,211,840 bytes. The host was shared, with a
+load average of 28 to 68, so the absolute times are noisy. K stays
+far slower, as in the 2f0700f0 baseline (3.95 ms against 62.29 ms).
+Rust stays in place.
+
+Weak evidence: Linux x86-64 is untested. The timing has no quiet-host
+control.
+
 ## Earlier experiments
 
 The remaining sections are the historical measurements and failures

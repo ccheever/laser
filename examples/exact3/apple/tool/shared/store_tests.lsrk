@@ -1,0 +1,33 @@
+from "types.lsrk" import AtStore
+from "store_rows.lsrk" import AtStoreTicket, at_store_row, at_store_find, at_store_insert, at_store_try_disable, at_store_disable_ticket
+
+@export_abi
+pub fn test_at_store_rows() -> bool:
+	facets fuel
+	var stores: Arena[AtStore]=arena_new(0)
+	if at_store_find(stores:, root: 5)!=4294967295: return false
+	let a=at_store_insert(edit stores:, root: 5, bytes: 8589934592)
+	let b=at_store_insert(edit stores:, root: 7, bytes: 0)
+	if a.slot!=0 or a.root!=5 or b.slot!=1 or b.root!=7: return false
+	if at_store_find(stores:, root: 7)!=1 or at_store_find(stores:, root: 4)!=4294967295: return false
+	if at_store_disable_ticket(edit stores:, ticket: AtStoreTicket(slot: 1, root: 5)): return false
+	if at_store_disable_ticket(edit stores:, ticket: AtStoreTicket(slot: 2, root: 7)): return false
+	if not at_store_disable_ticket(edit stores:, ticket: a): return false
+	if at_store_disable_ticket(edit stores:, ticket: a): return false
+	let c=at_store_insert(edit stores:, root: 5, bytes: 12)
+	if c.slot!=0 or c.root!=5 or stores.len!=2: return false
+	let first=stores.at(0)
+	let next=stores.at(1)
+	if first.root!=5 or first.disabled!=1 or first.bytes!=8589934592: return false
+	let last=at_store_insert(edit stores:, root: 4294967294, bytes: 77)
+	if last.slot!=2 or last.root!=4294967294: return false
+	if not at_store_disable_ticket(edit stores:, ticket: last): return false
+	return next.root==7 and next.disabled==0 and next.bytes==0
+
+@export_abi
+pub fn test_at_store_flag() -> bool:
+	var row=at_store_row(root: 0, bytes: 0xffffffffffffffff)
+	if row.disabled!=0 or row.root!=0 or row.bytes!=0xffffffffffffffff: return false
+	if not at_store_try_disable(edit store: row): return false
+	if at_store_try_disable(edit store: row): return false
+	return row.disabled==1 and row.bytes==0xffffffffffffffff and row.root==0

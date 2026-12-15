@@ -1,0 +1,34 @@
+from "classes.lsrk" import ClClassSource, cl_classes_add, cl_classes_bind, cl_classes_span
+
+@export_abi
+pub fn cl_classes_guard(op, value: u32) -> bool:
+  facets fuel
+  var sources: Arena[ClClassSource]=arena_new(0)
+  var attrs: Arena[u32]=arena_new(0)
+  var ids: FixedArray[u32,1]=fixed_new()
+  let empty=ids.as_slice().take(0)
+  var span: u32=0
+  var declaration: u32=0
+  if op==0: declaration=value
+  if op==1: span=value
+  if op==2: return cl_classes_span(sources:, generation: 1, span: value)==4294967295
+  return cl_classes_add(edit sources:, edit attrs:, generation: 1, declaration:, span:, raw: ids.as_slice(), kept: empty, omitted: empty)==0
+
+@export_abi
+pub fn cl_classes_capacity() -> bool:
+  facets fuel
+  var sources: Arena[ClClassSource]=arena_new(0)
+  var attrs: Arena[u32]=arena_new(0)
+  var slots: Arena[u32]=arena_new(0)
+  var ids: FixedArray[u32,2]=fixed_new()
+  ids[0]=1
+  ids[1]=42
+  let ok=ids.as_slice().take(1)
+  let empty=ok.take(0)
+  if cl_classes_add(edit sources:, edit attrs:, generation: 1, declaration: 1, span: 2, raw: ok, kept: ok, omitted: empty)!=0: return false
+  if cl_classes_add(edit sources:, edit attrs:, generation: 1, declaration: 2, span: 3, raw: ok, kept: ok, omitted: ids.as_slice())!=4294967295: return false
+  if cl_classes_add(edit sources:, edit attrs:, generation: 1, declaration: 42, span: 4, raw: ok, kept: ok, omitted: empty)!=4294967295: return false
+  if sources.len!=1 or attrs.len!=2: return false
+  if cl_classes_add(edit sources:, edit attrs:, generation: 1, declaration: 3, span: 5, raw: ok, kept: ok, omitted: empty)!=1: return false
+  if cl_classes_bind(sources:, edit slots:, generation: 1, handle: 1, id: 1): return false
+  return slots.len==0 and sources.at(0).declaration==1 and attrs.at(0)==1

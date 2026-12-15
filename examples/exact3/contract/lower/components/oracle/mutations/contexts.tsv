@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+contexts.lsrk	5	1	or	and	refused	4	if cl_same(a: tag,b: b"canvas") or cl_same(a: tag,b: b"dialog") or cl_same(a: tag,b: b"dl"): return true
+contexts.lsrk	6	1	or	and	refused	3	if cl_same(a: tag,b: b"g") or cl_same(a: tag,b: b"ol") or cl_same(a: tag,b: b"option") or cl_same(a: tag,b: b"p"): return true
+contexts.lsrk	6	1	true	false	refused	3	if cl_same(a: tag,b: b"g") or cl_same(a: tag,b: b"ol") or cl_same(a: tag,b: b"option") or cl_same(a: tag,b: b"p"): return true
+contexts.lsrk	7	1	or	and	refused	7	if cl_same(a: tag,b: b"select") or cl_same(a: tag,b: b"svg") or cl_same(a: tag,b: b"table"): return true
+contexts.lsrk	7	1	or	and	refused	7	if cl_same(a: tag,b: b"select") or cl_same(a: tag,b: b"svg") or cl_same(a: tag,b: b"table"): return true
+contexts.lsrk	8	1	or	and	refused	2	if cl_same(a: tag,b: b"text") or cl_same(a: tag,b: b"time") or cl_same(a: tag,b: b"tr"): return true
+contexts.lsrk	16	1	or	and	refused	4	if button or cl_same(a: tag,b: b"view") or cl_same(a: tag,b: b"column") or cl_same(a: tag,b: b"row"): state=state|4
+contexts.lsrk	16	1	button or cl_same(a: tag,b: b"view") or cl_same(a: tag,b: b"column") or cl_same(a: tag,b: b"row")	false	refused	5	if button or cl_same(a: tag,b: b"view") or cl_same(a: tag,b: b"column") or cl_same(a: tag,b: b"row"): state=state|4
+contexts.lsrk	16	1	button or cl_same(a: tag,b: b"view") or cl_same(a: tag,b: b"column") or cl_same(a: tag,b: b"row")	true	refused	3	if button or cl_same(a: tag,b: b"view") or cl_same(a: tag,b: b"column") or cl_same(a: tag,b: b"row"): state=state|4
+contexts.lsrk	19	1	<	<=	refused	0	for i in 0..<attrs.len/5:
+contexts.lsrk	26	1	or	and	refused	3	if a>text.len or b>text.len-a or c>text.len or d>text.len-c: return CL_NONE
+contexts.lsrk	26	1	>	>=	refused	5	if a>text.len or b>text.len-a or c>text.len or d>text.len-c: return CL_NONE
+contexts.lsrk	26	1	>	>=	refused	4	if a>text.len or b>text.len-a or c>text.len or d>text.len-c: return CL_NONE
+contexts.lsrk	26	1	>	>=	refused	4	if a>text.len or b>text.len-a or c>text.len or d>text.len-c: return CL_NONE
+contexts.lsrk	26	1	a>text.len or b>text.len-a or c>text.len or d>text.len-c	false	refused	3	if a>text.len or b>text.len-a or c>text.len or d>text.len-c: return CL_NONE
+contexts.lsrk	26	1	or	and	refused	3	if a>text.len or b>text.len-a or c>text.len or d>text.len-c: return CL_NONE
+contexts.lsrk	29	1	(button and cl_same(a: name,b: b"appearance")) or (list and cl_same(a: name,b: b"listStyle"))	true	refused	4	if (button and cl_same(a: name,b: b"appearance")) or (list and cl_same(a: name,b: b"listStyle")):
+contexts.lsrk	31	1	>=	>	refused	4	if kind>=8: continue
+contexts.lsrk	31	1	kind>=8	false	refused	6	if kind>=8: continue
+contexts.lsrk	32	1	cl_same(a: name,b: b"a11y-merge")	false	refused	3	if cl_same(a: name,b: b"a11y-merge"):
+contexts.lsrk	33	1	kind==3	false	refused	3	if kind==3: state=state|1
+contexts.lsrk	33	1	kind==3	true	refused	3	if kind==3: state=state|1
+contexts.lsrk	34	1	!=	==	refused	3	else if kind!=2: state=state|8
+contexts.lsrk	37	1	(button or list) and not bare	true	refused	3	if (button or list) and not bare: state=state|8
+contexts.lsrk	43	1	or	and	refused	2	if nodes.len%5!=0 or attrs.len%5!=0 or not cl_text(data: text): return CL_NONE
+contexts.lsrk	43	1	or	and	refused	3	if nodes.len%5!=0 or attrs.len%5!=0 or not cl_text(data: text): return CL_NONE
+contexts.lsrk	43	1	nodes.len%5!=0 or attrs.len%5!=0 or not cl_text(data: text)	false	refused	4	if nodes.len%5!=0 or attrs.len%5!=0 or not cl_text(data: text): return CL_NONE
+contexts.lsrk	43	1	!=	==	refused	2	if nodes.len%5!=0 or attrs.len%5!=0 or not cl_text(data: text): return CL_NONE
+contexts.lsrk	56	1	>	>=	refused	6	if depth>limit or a>text.len or b>text.len-a: return CL_NONE
+contexts.lsrk	57	1	end<start or end>attrs.len/5	true	refused	3	if end<start or end>attrs.len/5: return CL_NONE
+contexts.lsrk	61	1	==	!=	refused	4	if state==CL_NONE: return CL_NONE
+contexts.lsrk	61	1	state==CL_NONE	true	refused	3	if state==CL_NONE: return CL_NONE
+contexts.lsrk	62	1	==	!=	refused	5	else if kind==2:
+contexts.lsrk	63	1	used>=keys.len	false	refused	3	if used>=keys.len: return CL_NONE
+contexts.lsrk	64	1	==	!=	refused	4	if (state&12)==4: keys[used]=state&3
+contexts.lsrk	67	1	==	!=	refused	3	else if kind==3:
+contexts.lsrk	67	1	kind==3	true	refused	3	else if kind==3:
+contexts.lsrk	72	1	limit==path.len	true	refused	5	if limit==path.len:
+contexts.lsrk	73	1	not path.push(state)	true	refused	4	if not path.push(state): return CL_NONE
+contexts.lsrk	77	1	start!=attrs.len/5	false	refused	4	if start!=attrs.len/5: return CL_NONE

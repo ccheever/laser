@@ -68,9 +68,9 @@
                         return Err(format!("wait4: {}",std::io::Error::last_os_error()));
                     }
                     ch.1=false;
-                    let micros=|t:libc::timeval|t.tv_sec as u64*1000000+t.tv_usec as u64;
                     r[1]=std::process::ExitStatus::from_raw(status).code().unwrap_or(-1) as u32 as u64;
-                    r[5]=micros(usage.ru_utime)+micros(usage.ru_stime);
+                    r[5]=k::ffi::lo_process_usage(usage.ru_utime.tv_sec as u64,usage.ru_utime.tv_usec as u64,
+                        usage.ru_stime.tv_sec as u64,usage.ru_stime.tv_usec as u64).unwrap();
                 }
                 123 => logs[s[2] as usize-2].as_mut().unwrap().rewind().map_err(|e|e.to_string())?,
                 124 => {

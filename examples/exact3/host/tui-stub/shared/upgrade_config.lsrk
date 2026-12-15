@@ -1,0 +1,29 @@
+pub record TuiUpgradeConfigRow:
+	owner: u64
+	token: u64
+	ingress: u32
+	max_pending: u64
+	max_payload: u64
+	max_outbound: u64
+
+pub fn tui_upgrade_config_create(edit rows: Arena[TuiUpgradeConfigRow],item: TuiUpgradeConfigRow) -> u32:
+	facets fuel
+	let slot=rows.len
+	if rows.push(item): return slot
+	return 0xffffffff
+
+pub fn tui_upgrade_config_find(rows: Arena[TuiUpgradeConfigRow],owner,token: u64) -> u32:
+	facets fuel
+	var i=rows.len
+	while i!=0:
+		i-=1
+		let r=rows.at(i)
+		if r.owner==owner and r.token==token: return i
+	return 0xffffffff
+
+pub fn tui_upgrade_config_edit(edit rows: Arena[TuiUpgradeConfigRow],slot: u32,item: TuiUpgradeConfigRow) -> bool:
+	requires slot<rows.len
+	let r=rows.at(slot)
+	if r.owner!=item.owner or r.token!=item.token: return false
+	rows[slot]=item
+	return true

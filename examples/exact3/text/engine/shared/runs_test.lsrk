@@ -1,0 +1,25 @@
+from "runs.lsrk" import TeRunRange, TeBoxRange, te_run_add, te_run_containing, te_box_enter, te_box_exit
+
+@export_abi
+fn test_te_runs() -> bool:
+	var runs: Arena[TeRunRange]=arena_new(0)
+	if te_run_add(edit rows: runs, start: 3, end: 3, run: 0): return false
+	if not te_run_add(edit rows: runs, start: 1, end: 3, run: 1): return false
+	if te_run_add(edit rows: runs, start: 2, end: 4, run: 3): return false
+	if not te_run_add(edit rows: runs, start: 4, end: 5, run: 4): return false
+	if te_run_containing(rows: runs, byte: 0)!=2 or te_run_containing(rows: runs, byte: 1)!=0: return false
+	if te_run_containing(rows: runs, byte: 3)!=2 or te_run_containing(rows: runs, byte: 4)!=1: return false
+	if te_run_containing(rows: runs, byte: 5)!=2: return false
+	var rows: Arena[TeBoxRange]=arena_new(0)
+	if te_box_enter(edit rows:, top: 0, start: 1, payload: 8): return false
+	if not te_box_enter(edit rows:, top: 0xffffffff, start: 1, payload: 8): return false
+	if te_box_enter(edit rows:, top: 0, start: 0, payload: 9): return false
+	if not te_box_enter(edit rows:, top: 0, start: 2, payload: 9): return false
+	if te_box_exit(edit rows:, top: 0, end: 3) or te_box_exit(edit rows:, top: 2, end: 3): return false
+	if te_box_exit(edit rows:, top: 1, end: 1): return false
+	if not te_box_exit(edit rows:, top: 1, end: 2): return false
+	if te_box_enter(edit rows:, top: 1, start: 2, payload: 0): return false
+	if te_box_exit(edit rows:, top: 1, end: 2) or te_box_exit(edit rows:, top: 0, end: 1): return false
+	if not te_box_exit(edit rows:, top: 0, end: 3): return false
+	if rows.len<2: return false
+	return rows.at(0).end==3 and rows.at(1).parent==0 and rows.at(1).payload==9 and rows.at(1).closed==1

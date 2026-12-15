@@ -9,6 +9,8 @@ fn main() {
     }
     key_edges();
     session_scripts();
+    session_directed();
+    stress_counts();
     examples();
     extra();
     blocks_by_segment();
@@ -590,6 +592,33 @@ fn session_scripts() {
     }
 }
 
+/// K defers the Markdown of assistant and notice entries to the adapter.
+/// Both sides compare such blocks as one Markdown text: text and code
+/// blocks written back as Markdown, checked to render to the same blocks.
+/// A list holding any other kind of block is compared in full.
+fn md_of(list: &Value) -> Option<String> {
+    let Value::List(blocks) = list else { return None };
+    let mut parts = vec![];
+    let mut fields = vec![];
+    for block in blocks.iter() {
+        let Value::Record(f) = block else { return None };
+        let f: Vec<&str> = f.iter().map(|x| x.as_str().unwrap()).collect();
+        match f[1] {
+            "text" => parts.push(f[3].to_string()),
+            "code" => parts.push(format!("```{}\n{}\n```", f[2], f[3])),
+            _ => return None,
+        }
+        fields.push(f.iter().map(|x| x.to_string()).collect::<Vec<_>>());
+    }
+    let md = parts.join("\n\n");
+    let again: Vec<Vec<String>> = harness_terminal::markdown_to_blocks(&md)
+        .into_iter()
+        .map(|b| vec![b.id, b.kind, b.lang, b.body])
+        .collect();
+    assert_eq!(again, fields, "blocks do not round-trip through {md:?}");
+    Some(md)
+}
+
 fn session_hash(h: u32, v: &Value, images: &[String]) -> u32 {
     fn enc(v: &Value, images: &[String], b: &mut Vec<u8>) {
         match v {
@@ -606,10 +635,12 @@ fn session_hash(h: u32, v: &Value, images: &[String]) -> u32 {
                     && matches!(items[8], Value::List(_))
                     && matches!(items[1].as_str(), Some("assistant" | "notice"));
                 for (j, item) in items.iter().enumerate() {
-                    if deferred && j == 8 {
-                        b.push(11);
-                    } else {
-                        enc(item, images, b)
+                    match (deferred && j == 8).then(|| md_of(item)).flatten() {
+                        Some(md) => {
+                            b.push(11);
+                            enc(&Value::str(&md), images, b)
+                        }
+                        _ => enc(item, images, b),
                     }
                 }
                 b.push(0)
@@ -681,6 +712,8 @@ fn blocks_by_segment() {
         "```\r\n\r\n\r\n",
         "```\nb\r",
         "t\r\n```\r\n```\r\n",
+        "```\r\na\r\nb\r\n```",
+        "x\r\n\r\n```exact-chart\r\n{}\r\n[]\r\n```\r\n",
         "```  rs  \nx\n```",
         "```x\ny\n``` trailing\nafter",
         "```a\n1\n```\n```b\n2\n```",
@@ -727,5 +760,144 @@ fn blocks_by_segment() {
         }
         let segs = segs.iter().map(|v| format!("\\x{v:02x}")).collect::<String>();
         println!("ha_segcase(segs: b\"{segs}\",expected: b\"{}\")", blocks_wire(doc));
+    }
+}
+
+/// Directed sessions for the printed-ID memo: a retire blocked by a pending
+/// tool, the same ID again after approval, and an empty, invalid or
+/// overflowing ID in between. Steps are (printed, kind, a1, a2) calls.
+/// The number of entries /stress adds for each argument, and selected
+/// lines of /stress 1000, from the public view.
+fn stress_counts() {
+    for arg in [
+        "", "+", "+5", "5", "9", "0", "-1", "1a", "/", ":", "2000", "2001", "1999",
+        "18446744073709551615", "18446744073709551616", "99999999999999999999", "+0",
+        "00012", "++5",
+    ] {
+        let data = HarnessData::new(Options::offline(None));
+        let before = data.entry_count();
+        let mut d = data.clone();
+        let input = [
+            Value::str("inline"), Value::str(""), Value::Unit, Value::Number(1.0),
+            Value::str("submit"), Value::str(&format!("/stress {arg}")), Value::str(""),
+        ];
+        d.call("session", &input).unwrap();
+        println!("ha_stresscase(s: b\"{}\",n: {})", bytes(arg), data.entry_count() - before);
+    }
+    let data = HarnessData::new(Options::offline(None));
+    let mut d = data.clone();
+    let input = [
+        Value::str("fullscreen"), Value::str(""), Value::Unit, Value::Number(1.0),
+        Value::str("submit"), Value::str("/stress 1000"), Value::str(""),
+    ];
+    let view = d.call("session", &input).unwrap();
+    let Value::Record(r) = &view else { panic!() };
+    let Value::List(entries) = &r[7] else { panic!() };
+    for i in [1, 9, 10, 99, 100, 999, 1000] {
+        let Value::Record(f) = &entries[i] else { panic!() };
+        let Value::List(blocks) = &f[8] else { panic!() };
+        let Value::Record(b) = &blocks[0] else { panic!() };
+        println!("ha_stressline(i: {i},text: b\"{}\")", bytes(b[3].as_str().unwrap()));
+    }
+}
+
+fn session_directed() {
+    let between = [
+        "", "abc", "03", "3a", "3/", "3:", "0", "4294967295", "4294967296", "42949672960",
+        "4294967290", "9999999999",
+    ];
+    let mut scripts: Vec<Vec<(&str, &str, &str, &str)>> = vec![vec![
+        ("", "submit", "run ls", ""),
+        ("3", "submit", "hello", ""),
+        ("3", "approve", "appr-4", "yes"),
+        ("3", "submit", "x", ""),
+        ("", "bogus", "", ""),
+        ("3", "bogus", "", ""),
+        ("abc", "bogus", "", ""),
+        ("3", "bogus", "", ""),
+    ]];
+    scripts.push(vec![
+        ("", "submit", "hello", ""),
+        ("", "submit", "world", ""),
+        ("4", "bogus", "", ""),
+        ("", "submit", "again", ""),
+        ("", "submit", "more", ""),
+        ("9", "bogus", "", ""),
+        ("", "submit", "ten", ""),
+        ("10", "submit", "eleven", ""),
+        ("011", "submit", "twelve", ""),
+        ("13", "bogus", "", ""),
+        ("19", "bogus", "", ""),
+    ]);
+    // Approval "always" finishes later tool turns at once.
+    scripts.push(vec![
+        ("", "submit", "run ls", ""),
+        ("", "approve", "appr-4", "always"),
+        ("", "submit", "bash it", ""),
+        ("", "submit", "run pwd", ""),
+        ("", "submit", "hello", ""),
+    ]);
+    // Prompts queued behind a pending tool start one per approval.
+    scripts.push(vec![
+        ("", "submit", "run ls", ""),
+        ("", "submit", "first", ""),
+        ("", "submit", "run second", ""),
+        ("", "submit", "third", ""),
+        ("", "approve", "appr-4", "yes"),
+        ("", "approve", "appr-9", "no"),
+        ("", "approve", "appr-9", "yes"),
+        ("", "submit", "fourth", ""),
+        ("", "interrupt", "", ""),
+        ("", "submit", "fifth", ""),
+    ]);
+    // Tool prompts match without case; each is interrupted.
+    let mut cases = vec![];
+    for prompt in [
+        "BASH", "bAsh", "APPROVE", "Run ls", "RUN ls", "run ", "bash", "approve", "Zbash",
+        "@bash", "[bash", "run  spaced ", "bas", "Bash\u{e9}",
+    ] {
+        cases.push(("", "submit", prompt, ""));
+        cases.push(("", "interrupt", "", ""));
+    }
+    scripts.push(cases);
+    for p in between {
+        scripts.push(vec![
+            ("", "submit", "run ls", ""),
+            ("3", "bogus", "", ""),
+            (p, "approve", "appr-4", "no"),
+            ("3", "bogus", "", ""),
+            ("2", "submit", "/clear", ""),
+            ("3", "bogus", "", ""),
+        ]);
+    }
+    for script in scripts {
+        let data = HarnessData::new(Options::offline(None));
+        let mut steps = vec![];
+        let mut hash = 0u32;
+        let images: Vec<String> = vec![];
+        for (seq, (p, kind, a, arg)) in script.into_iter().enumerate() {
+            let seq = seq as u8 + 1;
+            steps.extend([0, 0, seq]);
+            for t in [p, kind, a, arg] {
+                steps.push(t.len() as u8);
+                steps.extend(t.as_bytes());
+            }
+            let input = [
+                Value::str("inline"),
+                Value::str(p),
+                Value::Unit,
+                Value::Number(seq as f64),
+                Value::str(kind),
+                Value::str(a),
+                Value::str(arg),
+            ];
+            let mut d = data.clone();
+            let view = d.call("session", &input).unwrap();
+            hash = session_hash(hash, &view, &images);
+        }
+        println!(
+            "ha_play(steps: b\"{}\",expected: {hash})",
+            steps.iter().map(|x| format!("\\x{x:02x}")).collect::<String>()
+        );
     }
 }

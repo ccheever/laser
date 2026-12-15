@@ -1,0 +1,34 @@
+pub record TuiPromiseContextRow:
+	owner: u64
+	token: u64
+	plan: u32
+	capability: u32
+	source: u32
+	return_type: u32
+	pending_replies: u64
+	next_id: u64
+	reply_tx: u32
+	failures: u32
+	wake: u32
+
+pub fn tui_promise_context_create(edit rows: Arena[TuiPromiseContextRow],item: TuiPromiseContextRow) -> u32:
+	facets fuel
+	let slot=rows.len
+	if rows.push(item): return slot
+	return 0xffffffff
+
+pub fn tui_promise_context_find(rows: Arena[TuiPromiseContextRow],owner,token: u64) -> u32:
+	facets fuel
+	var i=rows.len
+	while i!=0:
+		i-=1
+		let r=rows.at(i)
+		if r.owner==owner and r.token==token: return i
+	return 0xffffffff
+
+pub fn tui_promise_context_edit(edit rows: Arena[TuiPromiseContextRow],slot: u32,item: TuiPromiseContextRow) -> bool:
+	requires slot<rows.len
+	let r=rows.at(slot)
+	if r.owner!=item.owner or r.token!=item.token: return false
+	rows[slot]=item
+	return true

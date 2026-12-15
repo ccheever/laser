@@ -1,0 +1,59 @@
+from "fields.lsrk" import canvas_Swatch
+
+// Eight FIFO entries. A zero key length marks unused space since empty
+// input cannot be a color. A hit leaves insertion order unchanged.
+@export_abi
+fn canvas_cached_color(s: Slice[u8],linked: bool,edit rows: Slice[canvas_Swatch],edit pool: Slice[u8],edit size: Slice[u32],edit rgba: Slice[f64],edit css: Slice[u8]) -> u64:
+	requires size.len==1 and rows.len==8 and rgba.len>=4 and css.len>=256
+	facets no_gc, fuel
+	var used=0
+	var count=0
+	var hit=8
+	for i in 0..<8:
+		let row=rows[i]
+		if row.key==0: break
+		if row.start!=used or row.key>pool.len-used: return 4
+		used+=row.key
+		if row.css>pool.len-used or row.css>css.len: return 4
+		used+=row.css
+		count+=1
+		if row.key==s.len:
+			var equal=true
+			for j in 0..<s.len:
+				if s[j]!=pool[row.start+j]:
+					equal=false
+					break
+			if equal: hit=i
+	size[0]=used
+	if hit<8:
+		let row=rows[hit]
+		rgba[0]=row.r
+		rgba[1]=row.g
+		rgba[2]=row.b
+		rgba[3]=row.a
+		if row.css==0: return 1
+		for j in 0..<row.css:
+			css[j]=pool[row.start+row.key+j]
+		return (as_u64(row.css)<<32)|2
+	// Invalid and currentColor never enter the cache.
+	let result=canvas_parse_color(s:,linked:,exact: false,edit rgba:,edit css:)
+	if as_u32(result)!=1 and as_u32(result)!=2: return result
+	let n=as_u32(result>>32)
+	if s.len>pool.len-used or n>pool.len-used-s.len: return 4
+	if count==8:
+		let drop=rows[1].start
+		used-=drop
+		for j in 0..<used:
+			pool[j]=pool[drop+j]
+		for j in 0..<7:
+			var row=rows[j+1]
+			row.start-=drop
+			rows[j]=row
+		count=7
+	rows[count]=canvas_Swatch(start: used,key: s.len,css: n,r: rgba[0],g: rgba[1],b: rgba[2],a: rgba[3])
+	for j in 0..<s.len:
+		pool[used+j]=s[j]
+	for j in 0..<n:
+		pool[used+s.len+j]=css[j]
+	size[0]=used+s.len+n
+	return result

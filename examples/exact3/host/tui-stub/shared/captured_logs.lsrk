@@ -1,0 +1,28 @@
+pub record TuiCapturedLogsRow:
+	owner: u64
+	token: u64
+	stderr: u32
+	text: u32
+	ordinal: u64
+
+pub fn tui_captured_logs_create(edit rows: Arena[TuiCapturedLogsRow],item: TuiCapturedLogsRow) -> u32:
+	facets fuel
+	let slot=rows.len
+	if rows.push(item): return slot
+	return 0xffffffff
+
+pub fn tui_captured_logs_find(rows: Arena[TuiCapturedLogsRow],owner,token: u64) -> u32:
+	facets fuel
+	var i=rows.len
+	while i!=0:
+		i-=1
+		let r=rows.at(i)
+		if r.owner==owner and r.token==token: return i
+	return 0xffffffff
+
+pub fn tui_captured_logs_edit(edit rows: Arena[TuiCapturedLogsRow],slot: u32,item: TuiCapturedLogsRow) -> bool:
+	requires slot<rows.len
+	let r=rows.at(slot)
+	if r.owner!=item.owner or r.token!=item.token: return false
+	rows[slot]=item
+	return true

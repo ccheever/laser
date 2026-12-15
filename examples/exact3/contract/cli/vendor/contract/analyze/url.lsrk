@@ -15,7 +15,10 @@ fn ca_normal(x: Slice[u8], i: u32, edit d: Slice[u8], pos: u32) -> u32:
 	let src=x.tail(i+25).take(ca_len(x:, i:))
 	let code=ct_normalize_http_origin(url: src, edit dst: d.tail_mut(pos))
 	if (code>>32)==7: return CA_FULL
-	return pos+as_u32(code)
+	let end=pos+as_u32(code)
+	for j in pos..<end:
+		d[j]=ca_encoded(ch: d[j])
+	return end
 
 fn ca_permitted(x: Slice[u8], app,url,size: u32, edit d: Slice[u8], pos: u32) -> u32:
 	facets no_gc, fuel

@@ -1,0 +1,375 @@
+{
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "fingerprints": {
+    "codegen.lsrk": "df4afe52a4831248b2d28dd5c877ad19830cde2078e27b311eafb7a9c8fd0ed8",
+    "wire.lsrk": "680ca8a08e423e896fdf510b108db7ca05044e4d01c81a4f32ae83becbc7a011",
+    "android.lsrk": "db1e3505cbfae542af5f47922a490557b656b48beb232d65e432c94afb2b649b",
+    "digest.lsrk": "ced144a4f76b038cf14da52b3fc9c814d1c6462db4c7eff84d1a8bde4cb46185",
+    "rows.lsrk": "0e130b763a0739acd7af12298e9612f81e01d36030d4ae7a66d1d67bea4be894",
+    "lib.lsrk": "dab7bfcdf5fb3bee1de3203aa85e2b3230e276d8009b5b8729b21b6c9f9ce1bd",
+    "unicode.lsrk": "643484309b67152723a4ade6b5d9cb27f5c741dfcc40f37accd3b917b01eb6db",
+    "debug.lsrk": "9bf9f8fd3ad23116db91c2d0b40117e381db96be3299aad8012e6e172073223b",
+    "local.lsrk": "35461b8f660b37f1518ddd085657c9c6720fe9d0baca896cef69774ae93290fc",
+    "export.lsrk": "02156528d67607bcdc2b5168a730cfef49a2fed30c33283b43564806966b97d7",
+    "type_name.lsrk": "52514d1d4402f21fb6f9f84cc361e6795612559daf52c94edf4b1cc3ab6f5297",
+    "reach.lsrk": "de9ac02de88c60415dc74a93de437e23d84e8bc791e64fbdaf69bf462af50a81",
+    "fields.lsrk": "6d3c8d3196cfd8d24b4f2c29aa31db925298982b5f33f6756b39cff0b2defc1b",
+    "json.lsrk": "f8fec0f94cd5f35dce29f47a51fd28a8a39c40727b1e14296092093ef7a21067",
+    "projection.lsrk": "92801e91b66f17d849b1a5c06285a3147194fd8036c0f25cff6d5e0be1f31071",
+    "format.lsrk": "46e1a264ec52f6005372926f672e304e980be519a81567b27cec83b2a6f2d22b",
+    "predicates.lsrk": "52771289a1c0bfadf8ffc3f25c42ab6c865f9c5c0bd4882172ee369414c34251",
+    "resources.lsrk": "442eb0b98de84fa38c25d26328f79ff5cca904731a1418d171d733c192b3a6ec",
+    "issues.lsrk": "e81a1e121343cfbf7368a569da587cc8f1740f717da874cedd610270fdeb5b1a",
+    "validate.lsrk": "4e96330df95a0256c131614feb6d7d2661f2ba292d9da574664776c079b47127",
+    "support.lsrk": "0be17d5a94be352804fbcc41e524ab4c9e53ca49bd62f802b576e34f3c1f430e",
+    "containment.lsrk": "e21bc4d6fe567e590b0cb5b6277dd0abef5da7d39ef41815f65d9a52d5e1c965",
+    "release.lsrk": "458bcd25be659ce9e9e9d7bcdbe1fe0c833fc6bc4002891ac6d9b11c908f8932",
+    "preflight.lsrk": "ed5de5446cb161ddc01cae4984e8361360b49ebabb418008bf4a8e50e94f7e46",
+    "closure.lsrk": "e282e302ada2bbbcdb82d3cd7b5783a7a50f0e1be31444f36249bbc746f7fbc4",
+    "closure_json.lsrk": "9b85c18e3d44e0abe29a5810d8b80fdd9f442276ead62c54a1c671bee5a16478",
+    "pretty.lsrk": "c43cd0e42594b5e9194394b5ab4b3dd4b0759ea70661bebfb9b7c1007a33a2fc",
+    "declaration.lsrk": "304fefe87db75b093d665fdf6cd6628c8bd9524218be3385826d2fc8fc81407f",
+    "generated.lsrk": "bb0e28cf28e9878ce1164d251ca72c671fecbcb5f7ddbf622ca60e590aa27c71",
+    "native.lsrk": "e2d3883b07c401affc05e66ac621db47ca8b38948fc531c70c45fcabf67a4644",
+    "names.lsrk": "27c12ca325e924acf315381d28a89c3636e614b2f11760710e501b4d50f0561e",
+    "manifest.lsrk": "4b325a39742cd31cfea6e4b9dabe137c887a08886e9848035d8d02b0827e24d1",
+    "apple.lsrk": "e5847ee51003b09d3f45ebcc944b67684e611f8ce0d459d64d6f13e427e3636d",
+    "permissions.lsrk": "31c85f68aa8c48bc770452c075170ca8e5667120e3df45aef9ae5aa9b45b8144",
+    "construct.lsrk": "c89e2b4403e6bd1193c00d0d0171e28a969a6364fccf371f495b93abea5f80e6",
+    "parse_type.lsrk": "97c828739b912dfbd8f7c4d4ac4236f097ccaf60b3a5e11c6d80bfbde125a736",
+    "parse.lsrk": "0313550533026a23d44aff05d85d8551278e60e2415a4d4e9b3aff7e6d4fff42",
+    "interface.lsrk": "ce36c4e7e606b641e8b4768ec2ab5fecc85d1ed6b278e3e9b2adea2a8683d868",
+    "imports.lsrk": "0971c449dd125cc12028491a204660a8c10d49408416f69e3e72d97b564d6e5d",
+    "filesystem.lsrk": "2e5137494d2a727aa15bfff25be9b327e138b164487eae7abc9360902be6749c",
+    "discovery.lsrk": "f5797804bdc2eb9c14a982a4915195216df789a2fb81be941a915073a20dc20f",
+    "sources.lsrk": "b6d029f21d4aedd1227b20f8e78e49c286ec9772d53afd330d8cf31355b9b4ba",
+    "implementation.lsrk": "c825fc9d75997d40c4cc1a16d5bf8508c85451a10e8dd07cdc1f16502d0e85af",
+    "record.lsrk": "d8ce89d49ce07244330822a0a8569ccf5ed44f40740071cef6170a9160eb1cc4",
+    "inspect.lsrk": "92bb3de86240e6f99c72661e91d58639671bb5abe11b5ce349df243779e32b5a",
+    "public.lsrk": "82558e2e558a92884188de4323f9cdd4386445549a173346a56b9c426b6b343b",
+    "invalid.lsrk": "00a3708f592adee05b71b0bb51e8c838def91674a961063be168fcf0ca15d0b4",
+    "toml.lsrk": "e986a67e2ad5d32bd329388864732d900d57c575b18fbd7ab41414f52a014092",
+    "toml_fields.lsrk": "faa607ed98238d6dcf8638b187185ac6d545113c8a37926a5a045beb8ec43f3c",
+    "toml_decode.lsrk": "207d3cea50dec8fc320e3380a4359140f3d6c33ca7cd51c909947890aa45094f",
+    "inputs.lsrk": "86f6f2fc8aaa64bb14436e127f21e516cb75f7adf8f0b0d94233b520f43475fc",
+    "literals.lsrk": "4ae6bd2a2036c7ae926789a6eba6a26cba7f62592e1bf97b10ed0f6e4567494e",
+    "materialize.lsrk": "7b6a38ceabb721f6939c5f058ee4e485be16272549f54af24c198f0295109121"
+  },
+  "refused": {
+    "android.lsrk": {
+      "line": 64,
+      "old": "==",
+      "new": "!=",
+      "failed": 2
+    },
+    "apple.lsrk": {
+      "line": 112,
+      "old": "size<0",
+      "new": "false",
+      "failed": 1
+    },
+    "closure.lsrk": {
+      "line": 47,
+      "old": "schema==MS_NONE",
+      "new": "true",
+      "failed": 10
+    },
+    "closure_json.lsrk": {
+      "line": 242,
+      "old": "false",
+      "new": "true",
+      "failed": 1
+    },
+    "codegen.lsrk": {
+      "line": 12,
+      "old": "n==dst.len",
+      "new": "false",
+      "failed": 1
+    },
+    "construct.lsrk": {
+      "line": 93,
+      "old": "not",
+      "new": "(removed)",
+      "failed": 17
+    },
+    "containment.lsrk": {
+      "line": 31,
+      "old": "change==1",
+      "new": "true",
+      "failed": 2
+    },
+    "debug.lsrk": {
+      "line": 34,
+      "old": "not ms_put(edit dst:, edit n:, v: b\"\\x5cu{\")",
+      "new": "true",
+      "failed": 1
+    },
+    "declaration.lsrk": {
+      "line": 128,
+      "old": "not ms_put(edit dst:, edit n:, v: b\",\")",
+      "new": "true",
+      "failed": 1
+    },
+    "digest.lsrk": {
+      "line": 34,
+      "old": "pos>=56",
+      "new": "false",
+      "failed": 2
+    },
+    "discovery.lsrk": {
+      "line": 167,
+      "old": "and",
+      "new": "or",
+      "failed": 3
+    },
+    "export.lsrk": {
+      "line": 11,
+      "old": "not ms_put(edit dst:, edit n:, v: s.tail(7))",
+      "new": "false",
+      "failed": 3
+    },
+    "fields.lsrk": {
+      "line": 50,
+      "old": "==",
+      "new": "!=",
+      "failed": 2
+    },
+    "filesystem.lsrk": {
+      "line": 108,
+      "old": "not ms_rows(s)",
+      "new": "false",
+      "failed": 1
+    },
+    "format.lsrk": {
+      "line": 15,
+      "old": "tag==1",
+      "new": "true",
+      "failed": 3
+    },
+    "generated.lsrk": {
+      "line": 197,
+      "old": "not ms_vocab_list(s:, col: 13, doc: 6, kind: b\"view\", heading: b\"\\n## Views\\n\\n\", md:, edit dst:, edit n:)",
+      "new": "true",
+      "failed": 3
+    },
+    "implementation.lsrk": {
+      "line": 93,
+      "old": "c==34",
+      "new": "false",
+      "failed": 4
+    },
+    "imports.lsrk": {
+      "line": 246,
+      "old": "written!=0",
+      "new": "true",
+      "failed": 5
+    },
+    "inputs.lsrk": {
+      "line": 33,
+      "old": "best==MS_NONE",
+      "new": "true",
+      "failed": 2
+    },
+    "inspect.lsrk": {
+      "line": 39,
+      "old": "not",
+      "new": "(removed)",
+      "failed": 2
+    },
+    "interface.lsrk": {
+      "line": 31,
+      "old": "not ms_open(tag: 20, edit dst:, edit n:)",
+      "new": "false",
+      "failed": 6
+    },
+    "invalid.lsrk": {
+      "line": 32,
+      "old": "==",
+      "new": "!=",
+      "failed": 75
+    },
+    "issues.lsrk": {
+      "line": 83,
+      "old": "issue==36",
+      "new": "false",
+      "failed": 1
+    },
+    "json.lsrk": {
+      "line": 6,
+      "old": "true",
+      "new": "false",
+      "failed": 2
+    },
+    "lib.lsrk": {
+      "line": 33,
+      "old": "==",
+      "new": "!=",
+      "failed": 5
+    },
+    "literals.lsrk": {
+      "line": 54,
+      "old": "!=",
+      "new": "==",
+      "failed": 6
+    },
+    "local.lsrk": {
+      "line": 30,
+      "old": "or",
+      "new": "and",
+      "failed": 3
+    },
+    "manifest.lsrk": {
+      "line": 55,
+      "old": "ch==34",
+      "new": "true",
+      "failed": 19
+    },
+    "materialize.lsrk": {
+      "line": 150,
+      "old": "child==MS_NONE and ((tag==30 and col==4) or (tag==32 and col>=4))",
+      "new": "false",
+      "failed": 2
+    },
+    "names.lsrk": {
+      "line": 23,
+      "old": "false",
+      "new": "true",
+      "failed": 1
+    },
+    "native.lsrk": {
+      "line": 161,
+      "old": "not",
+      "new": "(removed)",
+      "failed": 2
+    },
+    "parse.lsrk": {
+      "line": 331,
+      "old": "i<stop",
+      "new": "false",
+      "failed": 14
+    },
+    "parse_type.lsrk": {
+      "line": 161,
+      "old": "ms_is_text(a: s.take(p), b: b\"lossless\")",
+      "new": "true",
+      "failed": 2
+    },
+    "permissions.lsrk": {
+      "line": 18,
+      "old": "==",
+      "new": "!=",
+      "failed": 22
+    },
+    "predicates.lsrk": {
+      "line": 42,
+      "old": "(bits>>63)!=0 or bits!=ms_num(s:, p: b)",
+      "new": "false",
+      "failed": 2
+    },
+    "preflight.lsrk": {
+      "line": 41,
+      "old": "not ms_preflight_error(s:, code: b\"preflight.gradle-lockfile\", message: b\"Android build is missing pinned Gradle lockfile\", fix: b\"commit the pinned gradle.lockfile before building\", arg: 0, edit dst:, edit n:)",
+      "new": "false",
+      "failed": 5
+    },
+    "pretty.lsrk": {
+      "line": 64,
+      "old": "not ms_put(edit dst:, edit n:, v: b\"; \")",
+      "new": "true",
+      "failed": 2
+    },
+    "projection.lsrk": {
+      "line": 44,
+      "old": "not",
+      "new": "(removed)",
+      "failed": 5
+    },
+    "public.lsrk": {
+      "line": 23,
+      "old": "not",
+      "new": "(removed)",
+      "failed": 3
+    },
+    "reach.lsrk": {
+      "line": 42,
+      "old": "<",
+      "new": "<=",
+      "failed": 1
+    },
+    "record.lsrk": {
+      "line": 171,
+      "old": "not ms_string_map(s:, list: pins, edit dst:, edit n:)",
+      "new": "false",
+      "failed": 3
+    },
+    "release.lsrk": {
+      "line": 48,
+      "old": "not ms_fmt(s:, fmt: b\"$0: \", a: id, b: 0, c: 0, d: 0, edit dst:, edit n:)",
+      "new": "false",
+      "failed": 10
+    },
+    "resources.lsrk": {
+      "line": 70,
+      "old": "s[p+4]==1",
+      "new": "true",
+      "failed": 4
+    },
+    "rows.lsrk": {
+      "line": 39,
+      "old": "e-p!=6 or s[p+5]>1",
+      "new": "false",
+      "failed": 1
+    },
+    "sources.lsrk": {
+      "line": 47,
+      "old": "not ms_fmt(s:, fmt: b\"$0 needs a $1 implementation under modules/\", a: 10, b: MS_NONE-1-t, c: 0, d: 0, edit dst:, edit n:)",
+      "new": "true",
+      "failed": 6
+    },
+    "support.lsrk": {
+      "line": 71,
+      "old": "not ms_value(s:, p: os, edit dst:, edit n:)",
+      "new": "true",
+      "failed": 2
+    },
+    "toml.lsrk": {
+      "line": 104,
+      "old": "(v.len>=5 and v[2]==58) or (v.len>=10 and v[4]==45)",
+      "new": "false",
+      "failed": 6
+    },
+    "toml_decode.lsrk": {
+      "line": 110,
+      "old": "and",
+      "new": "or",
+      "failed": 38
+    },
+    "toml_fields.lsrk": {
+      "line": 125,
+      "old": "tag==8",
+      "new": "true",
+      "failed": 30
+    },
+    "type_name.lsrk": {
+      "line": 106,
+      "old": "k==7 and lang==0",
+      "new": "false",
+      "failed": 2
+    },
+    "validate.lsrk": {
+      "line": 324,
+      "old": "not",
+      "new": "(removed)",
+      "failed": 2
+    },
+    "wire.lsrk": {
+      "line": 45,
+      "old": "not base_whitespace(x: c)",
+      "new": "true",
+      "failed": 4
+    }
+  },
+  "no_candidates": [
+    "unicode.lsrk"
+  ]
+}

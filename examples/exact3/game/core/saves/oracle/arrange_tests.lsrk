@@ -1,0 +1,59 @@
+fn gc_saves_part(id: u64, pos, sealed: u32) -> GcSavesPart:
+	return GcSavesPart(id:, digest: 91, sealed:, shape: pos, size: 1, value: 4-pos, length: 1)
+
+pub fn test_gc_saves_arrange() -> bool:
+	var rows: FixedArray[GcSavesPart, 5]=fixed_new()
+	rows[0]=gc_saves_part(id: 9, pos: 0, sealed: 0)
+	rows[1]=gc_saves_part(id: 3, pos: 1, sealed: 0)
+	rows[2]=gc_saves_part(id: 18446744073709551615, pos: 2, sealed: 0)
+	rows[3]=gc_saves_part(id: 0, pos: 3, sealed: 1)
+	rows[4]=gc_saves_part(id: 18446744073709551615, pos: 4, sealed: 0)
+	var order: FixedArray[u64, 11]=fixed_new()
+	var scratch: FixedArray[u64, 10]=fixed_new()
+	var entries: FixedArray[u64, 15]=fixed_new()
+	var shapes: FixedArray[u8, 20]=fixed_new()
+	var values: FixedArray[u8, 20]=fixed_new()
+	let r=gc_saves_arrange(rows: rows.as_slice(), columns: 2, types: b"abcde", bodies: b"ABCDE", edit order: order.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit entries: entries.as_mut_slice(), edit shapes: shapes.as_mut_slice(), edit values: values.as_mut_slice())
+	if not r.ok or r.shapes!=20 or r.values!=20: return false
+	if entries[0]!=3 or entries[3]!=9 or entries[6]!=0 or entries[7]!=1 or entries[8]!=91: return false
+	if entries[9]!=18446744073709551615 or entries[12]!=entries[9] or entries[13]!=0: return false
+	if not shapes.as_slice().eq_at(0,b"\x01\x00\x00\x00b\x01\x00\x00\x00a\x01\x00\x00\x00c\x01\x00\x00\x00e"): return false
+	return values.as_slice().eq_at(0,b"\x01\x00\x00\x00D\x01\x00\x00\x00E\x01\x00\x00\x00C\x01\x00\x00\x00A")
+
+fn gc_saves_pack_limit(c, a, b, d, s, v, sealed: u32) -> bool:
+	var rows: FixedArray[GcSavesPart, 1]=fixed_new()
+	rows[0]=gc_saves_part(id: 7, pos: 0, sealed:)
+	var order: FixedArray[u64, 2]=fixed_new()
+	var scratch: FixedArray[u64, 2]=fixed_new()
+	var entries: FixedArray[u64, 3]=fixed_new()
+	var shapes: FixedArray[u8, 5]=fixed_new()
+	var values: FixedArray[u8, 5]=fixed_new()
+	let r=gc_saves_arrange(rows: rows.as_slice(), columns: c, types: b"a", bodies: b"ABCDE", edit order: order.as_mut_slice().take_mut(a), edit scratch: scratch.as_mut_slice().take_mut(b), edit entries: entries.as_mut_slice().take_mut(d), edit shapes: shapes.as_mut_slice().take_mut(s), edit values: values.as_mut_slice().take_mut(v))
+	return r.ok
+
+pub fn test_gc_saves_arrange_limits() -> bool:
+	var dst: FixedArray[u8, 8]=fixed_new()
+	if gc_saves_frame(src: b"\xff", first: 0, count: 1, at: 0, edit dst: dst.as_mut_slice())!=5: return false
+	if gc_saves_frame(src: b"ab", first: 1, count: 2, at: 0, edit dst: dst.as_mut_slice())!=GD_NONE: return false
+	if gc_saves_frame(src: b"ab", first: 3, count: 0, at: 0, edit dst: dst.as_mut_slice())!=GD_NONE: return false
+	if gc_saves_frame(src: b"ab", first: 2, count: 0, at: 4, edit dst: dst.as_mut_slice())!=8: return false
+	if not gc_saves_pack_limit(c: 1, a: 2, b: 2, d: 3, s: 5, v: 5, sealed: 0): return false
+	if not gc_saves_pack_limit(c: 0, a: 2, b: 2, d: 3, s: 0, v: 0, sealed: 1): return false
+	if gc_saves_pack_limit(c: 1, a: 2, b: 2, d: 3, s: 5, v: 5, sealed: 1): return false
+	if gc_saves_pack_limit(c: 0, a: 2, b: 2, d: 3, s: 5, v: 5, sealed: 2): return false
+	if gc_saves_pack_limit(c: 2, a: 2, b: 2, d: 3, s: 5, v: 5, sealed: 0): return false
+	if gc_saves_pack_limit(c: 1, a: 1, b: 2, d: 3, s: 5, v: 5, sealed: 0): return false
+	if gc_saves_pack_limit(c: 1, a: 2, b: 1, d: 3, s: 5, v: 5, sealed: 0): return false
+	if gc_saves_pack_limit(c: 1, a: 2, b: 2, d: 2, s: 5, v: 5, sealed: 0): return false
+	if gc_saves_pack_limit(c: 1, a: 2, b: 2, d: 3, s: 4, v: 5, sealed: 0): return false
+	if gc_saves_pack_limit(c: 1, a: 2, b: 2, d: 3, s: 5, v: 4, sealed: 0): return false
+	return true
+
+pub fn test_gc_saves_order() -> bool:
+	var rows: FixedArray[GcSavesPart, 2]=fixed_new()
+	rows[0]=gc_saves_part(id: 5, pos: 0, sealed: 0)
+	rows[1]=gc_saves_part(id: 5, pos: 1, sealed: 0)
+	var order: FixedArray[u64, 4]=fixed_new()
+	var scratch: FixedArray[u64, 4]=fixed_new()
+	if not gc_saves_permute(rows: rows.as_slice(), columns: 2, edit order: order.as_mut_slice(), edit scratch: scratch.as_mut_slice()): return false
+	return order[0]==5 and order[1]==0 and order[2]==5 and order[3]==1

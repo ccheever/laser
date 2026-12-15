@@ -1,0 +1,23 @@
+from "shared.lsrk" import CliPureAssertScope, CliResult
+from "pure_scope.lsrk" import cli_pure_new, cli_pure_slot, cli_pure_derive
+
+pub fn test_cli_pure_admission() -> bool:
+	let scope=cli_pure_new(plan: 0,cache: 1)
+	if scope.plan!=0 or scope.derive_cache!=1: return false
+	let top=cli_pure_new(plan: 4294967294,cache: 4294967294)
+	if top.plan!=4294967294 or top.derive_cache!=4294967294: return false
+	let invalid=cli_pure_slot(name: b"",code: 0,pc: 19)
+	if invalid.progress!=0 or invalid.remaining!=0: return false
+	let a=cli_pure_slot(name: b"#locale",code: 0,pc: 19)
+	let b=cli_pure_slot(name: b"#format",code: 17,pc: 19)
+	if a.progress!=0 or a.status!=4 or a.value!=0 or b.status!=4 or b.value!=17 or b.remaining!=1: return false
+	if cli_pure_slot(name: b"#locale!",code: 0,pc: 19).status!=1: return false
+	if cli_pure_slot(name: b"#format",code: 4294967295,pc: 19).status!=1: return false
+	if cli_pure_slot(name: b"#local",code: 0,pc: 19).value!=19: return false
+	if cli_pure_slot(name: b"@data_x",code: 0,pc: 19).status!=1: return false
+	if cli_pure_derive(name: b"@data_",code: 7,pc: 3,cached: 4294967295).status!=4: return false
+	if cli_pure_derive(name: b"@data_more",code: 7,pc: 3,cached: 4294967295).value!=7: return false
+	if cli_pure_derive(name: b"@data",code: 1,pc: 3,cached: 4294967295).status!=1: return false
+	if cli_pure_derive(name: b"#locale",code: 2,pc: 3,cached: 4294967295).value!=3: return false
+	let hit=cli_pure_derive(name: b"",code: 4294967295,pc: 3,cached: 0)
+	return hit.progress==0 and hit.status==0 and hit.value==0 and hit.remaining==0

@@ -1,0 +1,26 @@
+// gate::record. Associate input digest, version, program order and case list. Use the existing gate functions for framing.
+pub record DtGateRecord:
+	version: u32
+	inputs: u32
+	programs: u32
+	cases: u32
+
+pub fn dt_gate_record_find(rows: Arena[DtGateRecord], inputs: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.inputs==inputs: return i
+	return 0xffffffff
+
+pub fn dt_gate_record_add(edit rows: Arena[DtGateRecord], value: DtGateRecord, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_gate_record_set(edit rows: Arena[DtGateRecord], id: u32, value: DtGateRecord) -> bool:
+	requires id<rows.len
+	rows[id]=value
+	return true

@@ -73,7 +73,7 @@ Call owns matching and diagnostics. Report owns previews and errors.
 | `suggest_field` | `ss_suggest_field` |
 | `widget_schema_card` | `ss_widget_schema_card` |
 | `DryRunReport` | Six report words plus preview spans and a Rust error list |
-| `dry_run_widget` | `ss_dry_run_widget` |
+| `dry_run_widget` | `ss_preview_storage` and `ss_preview_scan` call the line compiler and `ss_dry_run_widget` |
 
 ### diagram
 
@@ -217,8 +217,8 @@ Template owns tree and styles. Compiled screen retains initial values. Session c
 | `CompiledScreen::encode_stream_with_deltas` | `ss_compiled_screen_encode_stream_with_deltas` |
 | `CompiledScreen::encode_stream_with_delta` | ss_compiled_screen_encode_stream_with_deltas, selected frame flags |
 | `CompiledScreen::encode_delta_stream` | ss_compiled_screen_encode_stream_with_deltas, selected frame flags |
-| `ScreenSession` | Value spans and sequence initialized from compiled rows |
-| `ScreenSession::new` | Value spans and sequence initialized from compiled rows |
+| `ScreenSession` | ss_session_seed binds initial value spans by public ordinal |
+| `ScreenSession::new` | ss_session_seed binds initial value spans by public ordinal |
 | `ScreenSession::compiled` | Rust accessor of retained session data |
 | `ScreenSession::skeleton_id` | Rust accessor of retained session data |
 | `ScreenSession::seq` | Rust accessor of retained session data |
@@ -238,6 +238,23 @@ oracle reads pinned inputs and builds the test programs separately.
   Heap growth and release of backing vectors are the ABI caller's job.
   The compiler stages edits past committed offsets and the scoped
   builder checks child counts before appending any subtree.
+* ss_jsonl_storage measures the line count and width in K and sizes the
+  lent heaps. ss_preview_scan compiles each line and copies rejected names,
+  causes and suggestions before the next line reuses the rejected spans.
+  The error list uses five words per row. The status selects the renderer
+  in ss_describe. The last committed directory remains authoritative for
+  patch suggestions. Invalid series and calc patch formulas preserve the
+  parser tape in unused arena words. The renderer uses an 8 KiB scratch
+  buffer for the inner cause. Longer causes remain outside the guarantee.
+* ss_session_seed reads K lowering output and the current public name map.
+  Anonymous nodes stay out of the session. Both the initial and current
+  tapes use the same ordinal order. Rust materializes the public map.
+* ss_site_store and ss_site_lookup maintain two sorted span directories
+  over binary file contents and UTF-8 policies. ss_site_apply validates
+  candidate HTML, injects assets and replaces rows. Rust traverses the OS
+  directory and invokes exact_static_web::build. Errors, URL messages and
+  field lists with a static lifetime use an immutable projection of K
+  literals after every call. The generated adapter keeps no result cache.
 * A formula uses the front of its word tape for operands and the back
   for pending operators. The adapter provides four words per input
   byte plus eight. A precedence frame moves its operand block once.
@@ -298,10 +315,14 @@ older versions before building.
   regenerates the main vector file when adding Rust inputs. The support
   harness separately uses the record argument to oracle/http_checks.py.
 * `./check.sh seeds` runs the separate kmutate sample. It tries the
-  first fault with seed 1 in each implementation file, with the
+  sampled fault with seed 1 in each implementation file, with the
   positive differential suite for that file as its control. See
   `oracle/kmutate.tsv` and `mutation-survivors.tsv`. `./check.sh all`
   runs that sample and the full differential and integration check.
+  Pass selected module names to `./check.sh seeds hints patch` to replace
+  only those results. `oracle/kmutate-pins.tsv` stores the compiler and
+  source digest for every row. A change to a file’s vectors or tests
+  also requires resampling that file.
 * `./check.sh bench` records alternating release samples on the 14
   first-party URL cases, plus a Rust control and process peak RSS.
 
@@ -313,6 +334,11 @@ Additional comparisons in `oracle/adapter/probe.rs` run separately against
 the original and adapted public API. Each named probe must call its
 own entries from `probes.tsv`. The generator checks the count of native
 parser calls and error renderings around every formula and interpolation.
+The example probe uses temporary files with a nested path, binary bytes,
+a non-string policy and an absent file. Its control uses the original
+policy loop. The overlay must call K for collection, policy parsing,
+publication and lookup. Repeated field, URL and error requests must
+re-enter the native bindings.
 These extra cases do not increase the original Cargo test count.
 The replayed rows also require a call on every named test thread in that
 file. The calls map records these invocations. The test count comes from
@@ -328,7 +354,10 @@ crate and the generated bindings. It exercises one million seeded cases
 per entry, with individual comparisons for URLs, diagram kinds, query
 decoding, host selection, request parsing, negotiation, formulas,
 interpolation, TeX ASTs and wire output, JSONL lines, whole documents,
-previews and policy maps. It compares the public wire error on line
+previews, policy maps and binary site directories. Generated session
+updates compare entire delta frames, including both signed zeros,
+infinities, NaNs and subnormals. The rejection checks compare all the
+public fields for generated patch, style and series diagnostics. It compares the public wire error on line
 refusal and checks the message and byte location for JSON syntax errors.
 The documents used for full preview comparison are valid and
 sealed. Exact malformed-input diagnostics remain partial. Text inputs
@@ -351,16 +380,16 @@ every possible mutation will be rejected.
 
 | Source | Lines |
 |---|---:|
-| K implementation | 6,233 |
+| K implementation | 6,732 |
 | Vendored K, including unused modules | 38,120 |
-| Rust oracle and timing | 3,331 |
-| K replay helpers | 867 |
-| K private regression tests | 232 |
-| Python runner | 505 |
+| Rust oracle and timing | 3,632 |
+| K replay helpers | 895 |
+| K private regression tests | 406 |
+| Python runner | 522 |
 | JavaScript runner | 11 |
 | Shell entry | 20 |
-| Rust adapter | 3,270 |
-| Python adapter | 236 |
+| Rust adapter | 3,389 |
+| Python adapter | 329 |
 
 Only the first row counts toward the port. These counts exclude generated
 bindings, captured vectors, tables and the scratch copy of the reference.

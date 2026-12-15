@@ -178,3 +178,21 @@ pub fn at_world_artifact(s: Slice[u8], edit e: Slice[u32], edit t: Slice[u8], ed
 			i=e[i+3]
 	at_world_put(edit d:, edit n:, s: b"Cargo did not report the world archive")
 	return at_world_done(n:,limit: d.len,bad: true)
+
+// A malformed app.json must name its path. Surface validation errors
+// already carry the original context and pass through unchanged.
+@export_abi
+pub fn at_world_app_contacts(s,keys,path: Slice[u8],edit e: Slice[u32],edit t: Slice[u8],edit d: Slice[u8]) -> i64:
+	facets fuel
+	let status=at_world_json(s:,edit e:,edit t:,edit d:)
+	if status<0: return status
+	if status!=0:
+		var n: u32=0
+		at_world_put(edit d:,edit n:,s: b"cannot parse ")
+		at_world_put(edit d:,edit n:,s: path)
+		at_world_put(edit d:,edit n:,s: b": ")
+		if n>d.len: return -as_i64(n)
+		let r=at_world_json(s:,edit e:,edit t:,edit d: d.tail_mut(n))
+		if r<0: return r-as_i64(n)
+		return r+as_i64(n)
+	return at_world_surfaces(e:,t:,keys:,edit d:)
