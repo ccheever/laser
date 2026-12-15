@@ -35,7 +35,7 @@ def source():
     files.extend(vendor/("api/core/"+n+".lsrk") for n in ("types","ratio","host","budget"))
     files.extend(vendor/("api/lengths/"+n+".lsrk") for n in ("core_power","percentage","calculation","resolve","style_forms"))
     files.append(vendor/"api/views/scroll.lsrk")
-    files.extend([grid/"shared.lsrk",*map(Path,Path("SOURCES").read_text().split()),Path("oracle/full/codec.lsrk"),Path("oracle/full/entry.lsrk")])
+    files.extend([grid/"shared.lsrk",*map(Path,Path("SOURCES").read_text().split()),Path("oracle/full/codec.lsrk"),Path("oracle/full/entry.lsrk"),Path("oracle/full/guards.lsrk")])
     text="\n".join(re.sub(r'(?m)^from "[^"]+" import [^\n]+$', "",f.read_text()) for f in files)
     names=re.findall(r"(?m)^(?:pub )?(?:fn|record|sum|const|owner) +(\w+)",text)
     assert len(names)==len(set(names))
@@ -120,7 +120,7 @@ def harvest():
 
 def tests(groups):
     text=Path("oracle/full/replay.lsrk").read_text()
-    count=0
+    count=1
     for tag,rows in groups.items():
         for i in range(0,len(rows),20):
             literal="".join(f"\\x{x:02x}" for x in b"".join(rows[i:i+20]))
@@ -137,7 +137,7 @@ def replay(groups):
     wasm=run("node","oracle/full/wasm.mjs",work/"geometry.wasm",work/"vectors.bin")
     total=sum(map(len,groups.values()))
     assert f"count: {total}," in wasm
-    e["rung2"]=dict(tests=count,arms=result["arms"],vectors=total,wasm=total,
+    e["rung2"]=dict(tests=count,arms=result["arms"],vectors=total,wasm=total,guard_tests=1,
                     by_operation={k:len(v) for k,v in groups.items()},
                     sha256=hashlib.sha256((work/"vectors.bin").read_bytes()).hexdigest())
     print(e["rung2"],flush=True)

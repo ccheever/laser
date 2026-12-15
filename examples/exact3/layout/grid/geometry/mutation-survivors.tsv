@@ -1,0 +1,2 @@
+file	line	was	became	reason
+natural.lsrk	130	used==0	true	After 65 visits there cannot be another pending node. The stack starts with one entry and each push spends a child credit before insertion. At most 64 credits are accepted. Each visit pops exactly one entry or returns early, including in live mode.

@@ -1,0 +1,35 @@
+// Inputs from a valid LayoutTree cannot express invalid loans. Exercise the
+// budget and shape guards separately, including the absent-root reply.
+@export_abi
+pub fn gd_geo_guards() -> u32:
+	facets fuel
+	var data: FixedArray[u32, 38]=fixed_new()
+	let nodes=data.as_slice()
+	let rows=nodes.take(0)
+	if gd_natural_walk(nodes:, rows:, root: 1, depth: 12, budget: 64, check_hint: true)!=128: return 1
+	if gd_natural_walk(nodes:, rows:, root: 1, depth: 13, budget: 64, check_hint: true)!=0: return 2
+	if gd_natural_walk(nodes:, rows:, root: 1, depth: 12, budget: 65, check_hint: true)!=0: return 3
+	if gd_natural_walk(nodes: nodes.take(37), rows:, root: 1, depth: 12, budget: 64, check_hint: true)!=0: return 4
+	if gd_row_track_independent(rows:, start: 1, count: 0): return 5
+	if gd_row_track_independent(rows:, start: 0, count: 1): return 6
+	// An invalid preferred length and margin must leave private slots intact.
+	var raw: FixedArray[u32, 124]=fixed_new()
+	raw[22]=LA_LENGTH_VALUE_PX
+	raw[23]=0x7fc00000
+	raw[52]=LA_LENGTH_VALUE_PX
+	raw[53]=0x7fc00000
+	let style=gd_read_style(raw.as_slice())
+	let kind=gd_read_input(raw.as_slice().tail(100))
+	let calc=raw.as_slice().tail(123)
+	let sentinel=gd_sides(top: 19, right: 23, bottom: 29, left: 31)
+	let geom=gd_box_slots(writing: 0, padding: 0, border: 1, ratio: 0, available_inline: 0, available_block: 1)
+	var draft=GdBoxDraft(geometry: geom, writing: kind.writing, padding: sentinel, border: sentinel, ratio: style.ratio, available: kind.available)
+	let box_result=gd_geo_box(style:, kind:, calc:, edit draft:)
+	if box_result.ok or box_result.diagnostic!=LA_UNIT_DIAGNOSTIC_NAN_INPUT: return 7
+	if draft.padding.top!=19 or draft.border.left!=31: return 8
+	let area=GdArea(start: 0, size: 15)
+	var item=GdItemDraft(geometry: gd_item_slot(3), space: gd_default_space(writing: kind.writing, env: 47))
+	let item_result=gd_geo_item(parent: kind.writing, env: 99, parent_style: style.item, style:, measured: false, inline: area, block: area, measure: false, calc:, edit draft: item)
+	if item_result.ok or item_result.diagnostic!=LA_UNIT_DIAGNOSTIC_NAN_INPUT: return 9
+	if item.space.env!=47 or item.geometry.space!=3: return 10
+	return 0

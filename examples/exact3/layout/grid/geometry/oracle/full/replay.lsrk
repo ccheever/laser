@@ -18,3 +18,7 @@ fn gd_geometry_replay(data: Slice[u8]) -> u32:
 			if dst[i]!=data.read_u32_le(offset): return seen
 			offset+=4
 	return 0
+
+pub fn test_gd_geo_guards() -> u32:
+	facets fuel
+	return gd_geo_guards()

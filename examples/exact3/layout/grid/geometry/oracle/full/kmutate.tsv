@@ -1,0 +1,29 @@
+file	line	class	was	became	result	seconds	source
+axes.lsrk	30	1	writing.mode==LA_WRITING_MODE_HORIZONTAL_TB	false	refused	6	if writing.mode==LA_WRITING_MODE_HORIZONTAL_TB: return LaUnitPair(first: size.width, second: size.height)
+axes.lsrk	69	1	==	!=	refused	6	return value.tag==LA_GRID_ALIGNMENT_STANDARD and value.align_self==LA_ALIGN_SELF_AUTO
+axes.lsrk	110	1	or	and	refused	5	if align==LA_ALIGN_SELF_END or align==LA_ALIGN_SELF_FLEX_END or align==LA_ALIGN_SELF_LAST_BASELINE: return start+%free
+axes.lsrk	133	1	!=	==	refused	5	if last!=reversed: return value|(as_u64(1)<<33)
+box.lsrk	99	1	code==LU_EMPTY_DENOMINATOR	true	refused	6	if code==LU_EMPTY_DENOMINATOR: return LA_UNIT_DIAGNOSTIC_ZERO_DENOMINATOR
+box.lsrk	123	1	mode==LA_WRITING_MODE_SIDEWAYS_LR	false	refused	5	if mode==LA_WRITING_MODE_SIDEWAYS_LR: mode=LA_WRITING_MODE_VERTICAL_LR
+box.lsrk	161	1	==	!=	refused	5	if (as_u32(geom.has_basis)&1)==0 and (display==LA_DISPLAY_GRID or display==LA_DISPLAY_GRID_LANES) and offer.first.tag==LA_AVAILABLE_DEFINITE:
+box.lsrk	182	1	!=	==	refused	5	if definite and (as_u32(geom.has_basis)&2)!=0: geom.definite_block=1
+item.lsrk	17	1	false	true	refused	5	if fixed.present or available.tag!=LA_AVAILABLE_DEFINITE or replaced: return false
+item.lsrk	98	1	!=	==	refused	5	if item.align_block!=LA_ALIGN_SELF_NORMAL or (as_u32(item.has_margin)&12)!=12: return gd_none()
+item.lsrk	99	1	!=	==	refused	5	if space.fixed_inline.present or space.available.second.tag!=LA_AVAILABLE_DEFINITE: return gd_none()
+item.lsrk	141	1	and	or	refused	5	if measured and not orthogonal and axis==0 and draft.align_block!=LA_ALIGN_SELF_STRETCH:
+limits.lsrk	33	1	gd_intrinsic(minimum)	false	refused	6	if gd_intrinsic(minimum):
+limits.lsrk	66	1	line.present	false	refused	5	if line.present: return false
+limits.lsrk	92	1	==	!=	refused	6	if authored.tag==LA_LENGTH_VALUE_AUTO or (lower and gd_zero_minimum(authored)): return gd_some(fallback)
+limits.lsrk	107	1	not lo.ok	true	refused	6	if not lo.ok: return lo
+live.lsrk	98	1	or	and	refused	7	if gd_geo_reads(v: size, calc:) or gd_geo_reads(v: minimum, calc:) or gd_geo_reads(v: maximum, calc:): reads=1
+live.lsrk	117	1	!=	==	refused	6	if padding.diagnostic!=0: return gd_geo_status(padding.diagnostic)
+live.lsrk	155	1	result.ok	true	refused	6	if result.ok: draft=GdBoxDraft(geometry: geom, writing: kind.writing, padding: padding.values, border:, ratio: style.ratio, available:)
+live.lsrk	155	1	result.ok	false	refused	5	if result.ok: draft=GdBoxDraft(geometry: geom, writing: kind.writing, padding: padding.values, border:, ratio: style.ratio, available:)
+natural.lsrk	26	1	>	>=	refused	5	if tag>LA_GRID_TRACK_SIZE_MIN_LENGTH: return false
+natural.lsrk	38	1	depth>12 or budget>64 or nodes.len%GD_NATURAL_WORDS!=0	false	refused	5	if depth>12 or budget>64 or nodes.len%GD_NATURAL_WORDS!=0: return 0
+natural.lsrk	106	1	display==LA_DISPLAY_GRID	false	refused	5	if display==LA_DISPLAY_GRID:
+natural.lsrk	130	1	used==0	true	SURVIVED	5	if used==0: return (left<<1)|1
+style.lsrk	33	1	==	!=	refused	6	if value.tag==LA_GRID_ALIGNMENT_STANDARD:
+style.lsrk	43	1	!=	==	refused	5	at_end=(value.tag==LA_GRID_ALIGNMENT_SELF_END)!=reversed
+style.lsrk	61	1	==	!=	refused	5	if value==LA_JUSTIFY_CONTENT_CENTER: return GD_CONTENT_CENTER
+style.lsrk	71	1	value==LA_ALIGN_CONTENT_CENTER	false	refused	6	if value==LA_ALIGN_CONTENT_CENTER: return GD_CONTENT_CENTER

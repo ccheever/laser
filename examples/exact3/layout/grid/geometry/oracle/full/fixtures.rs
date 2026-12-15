@@ -652,3 +652,25 @@ fn gd_transfer_and_track_boundaries() {
         natural_grid_item(&tree, root, &style);
     }
 }
+
+#[test]
+fn gd_sideways_stretch_saturation() {
+    // At MAX - 10 the order of the two signed subtractions is observable.
+    use LengthValue::*;
+    for index in [4, 9] {
+        let writing = writing_mode(index);
+        let style = BoxStyle {
+            writing,
+            size: [Keyword(SizeKeyword::Stretch), Auto],
+            margin: [Px(-1.), Px(1.), Px(1.), Px(-1.)],
+            ..Default::default()
+        };
+        let space = ConstraintSpace {
+            writing,
+            percent_basis: [Some(lu(i32::MAX - 10)), None],
+            ..Default::default()
+        };
+        let _ =
+            BoxGeometry::new(&style, &QuestionKind::Layout(space), &CalcTable::default()).unwrap();
+    }
+}

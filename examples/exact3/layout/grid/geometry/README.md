@@ -26,15 +26,61 @@ discards its draft and a trap discards the call with unknown charge.
 | box_edges, resolve_fit_inline_width | gd_box_edges, gd_resolve_fit_inline_width | Resolved units or first diagnostic |
 | apply_container_inline_keywords, clamp_stretch | gd_apply_container_inline_keywords, gd_clamp_stretch | LaMinMaxSizes and a fallible border size |
 | row_dependent_ratio, non_scrolling_overflow | gd_row_dependent_ratio, gd_non_scrolling_overflow | Boolean |
-| natural_grid_item, natural_box, min_h_unbounded, row_track_independent | gd_natural_grid_item, gd_natural_walk, gd_min_h_unbounded, gd_row_track_independent | K owns depth, remaining child count and track traversal. Tree retains every node. |
+| natural_grid_item, natural_box, min_h_unbounded, row_track_independent | gd_natural_grid_item, gd_natural_walk, gd_natural_decide, gd_min_h_unbounded, gd_row_track_independent | K owns depth, remaining child count and track traversal. Tree retains every node. |
 
-See [coverage](../coverage.csv) for the live adapter boundary. The six
-files in SOURCES build in both checks. Run ./check.sh for the Rust
-harvest, byte comparison through the native adapter, three test arms,
-Wasm replay and mutation checks.
-Run ./check.sh bench for alignment and a full grid solve.
+## Runtime boundary
 
-The earlier geometry lane captured 449 style inputs in oracle/vectors.bin.
-The current harvest compares those results to pinned Rust before including
-them in the same replay as the rest of geometry. The grid [study](../research.md)
-describes the current implementation and measurements.
+The seven files in [SOURCES](SOURCES) follow the shared grid join order.
+The new live.lsrk connects style projections and API calculation tables
+to the same routines used by the grid groups. A geometry frame borrows
+the style and tree. Its K drafts hold candidate values until success.
+In the Rust test overlay, the adapter stores the published return values
+in the original Rust field layout. Private helpers run inside the public
+operations. See [coverage.csv](coverage.csv) and [NOTES.md](NOTES.md).
+
+The host supplies tree facts and API replies for requested nodes.
+K selects each child, reserves all siblings against 64 credits, and
+checks the 12-level limit. In the streaming adapter each new node extends
+the prefix of visits. K reconstructs the bounded stack from that prefix.
+The direct K interface can also walk a contiguous tree projection once.
+Packing the input uses temporary Rust vectors. The K solver borrows their
+slices for one call and never retains a pointer across a return.
+
+## Reproduction
+
+Use the environment in the grid plan with LASER, LASER_LEAN_CHECK,
+LASER_CACHE_DIR, CARGO_TARGET_DIR, RUST_TREE, EXACT3_PIN, K_PIN and
+the pinned Rust toolchain. Run from this group.
+
+* `./check.sh` rebuilds the native library, verifies the private helper
+  probes and runs the full capture, replay, mutation and integration
+  checks. The group writes [evidence.json](evidence.json). The top
+  level retains the lead's helper results. The full harness has its
+  own commands and counts under `full`.
+* `./check.sh build` stages the ABI for the grid lead without a Rust
+  source dependency. `./check.sh bench` prints paired release samples
+  for alignment and a complete solve with both modules replaced.
+* `./check.sh refresh` intentionally regenerates the compressed full
+  vectors. Ordinary runs compare their decompressed bytes with a fresh
+  Rust capture. `bash oracle/full/sample.sh` runs the supplemental
+  kmutate sample separately.
+
+The existing helper harvest includes the original 449 style vectors.
+It retains a private Rust probe for the exact remaining child credit.
+The full harness removes both modules in its integration copy and runs
+the original grid and block tests. It captures the same interfaces in
+a different scratch copy using the original implementations.
+
+## Accounting
+
+The two assigned modules contain 1,094 source lines when counting the
+last unterminated line of each file. The grid inventory uses newline
+counts, 992 for geometry.rs and 100 for style.rs. Both rows are complete
+at rung 3. No Rust test files were assigned to this group.
+
+There are 1,079 lines of group production K. The Rust adapters contain
+1,241 lines across the two adapter directories, including capture-only
+branches. The remaining harness has 2,668 lines of K, Rust, Python,
+JavaScript and shell, including check.sh and the benchmark. These are
+newline counts excluding vectors, mutation data and generated bindings.
+The harness and adapters contribute no ported lines.

@@ -144,6 +144,10 @@ def main():
                            wasm=wasm_cases,rejected=rejected,
                            vector_sha256=hashlib.sha256(vectors.read_bytes()).hexdigest())
     evidence['rung3']='See ../evidence.json for integrated bypasses'
+    # Cargo can report the logical target path even when TMPDIR resolves
+    # a symlink. Keep both forms out of the replayable command list.
+    evidence['commands']=[cmd.replace(os.environ['CARGO_TARGET_DIR'],'$CARGO_TARGET_DIR')
+                          for cmd in evidence['commands']]
     (group/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
     print('Geometry mutations rejected',len(rejected),flush=True)
 
