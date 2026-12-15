@@ -19,7 +19,7 @@ fn grammar() {
     for s in ["", "not", "__R", "__RC", "__RC0", "__R0C1a$copy","__RCu2_é","__RC1é",
         "__RCs_3std","__RCsazAZ09_1a","__RCs!_1a","__RCsZZZZZZZZZZZZ_1a",
         "__RMC3stdm","__RYmC3std","__RIC1aB0_E","__RC1aB_","__RB_",
-        "__RC1aC1bC1c","__RC1aB2_","__RC1aB3_","__RC1aC0", "__RC1aQ",
+        "__RC1aC1bC1c","__RC1aB2_","__RC1aB3_","__RC1aC0", "__RC1aQ", "__RIC4DEL!B2_E",
         "__RN", "__RNC", "__RC999999999999999999999x","__RC1_0",
         "__RXs0_C1aNvC1b1fC1c","__RINvC1a0NvC1b0NtC1c0NvC1d0EC1g"] {
         cases.push(s.into());
@@ -108,7 +108,7 @@ mod tests;
 
 #[test]
 fn extra_maps(){
-    for map in [b"".as_slice(),b"# Symbols:\nx\t1\t[1] missing",b"# Symbols:\nx\t00\t[+] \xff",
+    for map in [b"".as_slice(),b"# Symbols:\nx\t1\t[1] missing",b"# Object files:\nx0] bad\n# Symbols:\nx\t1\t[0] x",b"# Symbols:\nx\t00\t[+] \xff",
         b"# Object files:\r\n[+1] /old\r\n[1] /new/./\r\n[0] b\n# Symbols:\r\nx\t0x0x+1\t[1] n\r\nx\t2\t[0] z\n",
         b"# Object files:\n[0] a\n# Symbols:\nx\tffffffffffffffff\t[0] a",
         b"# Object files:\n[4294967295] a\n# Symbols:\nx\t1\t[4294967295] a",
@@ -164,3 +164,4 @@ fn rules(){
         forbidden(format!("# Symbols:\na\tzz\t{s}").as_bytes());
     }
 }
+mod files;

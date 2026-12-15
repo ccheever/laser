@@ -1,0 +1,216 @@
+// One read-only effect per suspension. The driver keeps the immutable
+// input and completion log. A fresh replay consumes the exact prefix
+// before asking for the next operation. No completed effect is repeated.
+record AtSymbolsIo:
+	generation: u64
+	sequence: u64
+	pos: u32
+	result: u64
+	error: u64
+	start: u32
+	length: u32
+	pending: bool
+
+fn at_symbols_request(op, handle, flags: u32, path, log: Slice[u8], edit job: AtSymbolsIo, edit buf: Arena[u8]) -> bool:
+	facets fuel
+	if job.pos==log.len:
+		if not buf.push(2): return false
+		if not at_symbols_word(edit buf:,value: job.generation,width: 8): return false
+		if not at_symbols_word(edit buf:,value: job.sequence,width: 8): return false
+		if not at_symbols_word(edit buf:,value: as_u64(op),width: 8): return false
+		if not at_symbols_word(edit buf:,value: as_u64(handle),width: 8): return false
+		if not at_symbols_word(edit buf:,value: 65,width: 8): return false
+		if not at_symbols_word(edit buf:,value: 0,width: 8): return false
+		if not at_symbols_word(edit buf:,value: as_u64(path.len),width: 8): return false
+		if not at_symbols_word(edit buf:,value: as_u64(flags),width: 8): return false
+		if not at_symbols_put(edit buf:,s: path): return false
+		job.pending=true
+		return false
+	var cur=AtSymbolsCursor(pos: job.pos,ok: true)
+	if at_symbols_get(s: log,edit cur:,width: 8)!=job.generation: return false
+	if at_symbols_get(s: log,edit cur:,width: 8)!=job.sequence: return false
+	if at_symbols_get(s: log,edit cur:,width: 8)!=as_u64(op): return false
+	if at_symbols_get(s: log,edit cur:,width: 8)!=as_u64(handle): return false
+	let result=at_symbols_get(s: log,edit cur:,width: 8)
+	let error=at_symbols_get(s: log,edit cur:,width: 8)
+	let at=at_symbols_get(s: log,edit cur:,width: 8)
+	let count=at_symbols_get(s: log,edit cur:,width: 8)
+	if not cur.ok or at!=as_u64(cur.pos) or count>as_u64(log.len-cur.pos): return false
+	job.sequence+=1
+	job.pos=cur.pos+as_u32(count)
+	job.result=result
+	job.error=error
+	job.start=cur.pos
+	job.length=as_u32(count)
+	return true
+
+fn at_symbols_begin(generation: u64) -> AtSymbolsIo:
+	return AtSymbolsIo(generation:,sequence: 0,pos: 0,result: 0,error: 0,start: 0,length: 0,pending: false)
+
+fn at_symbols_read_error(path, msg: Slice[u8], product: bool, edit buf: Arena[u8]) -> bool:
+	facets fuel
+	if not buf.push(1) or not at_symbols_put(edit buf:,s: b"read "): return false
+	if not at_symbols_lossy(s: path,edit buf:): return false
+	if not at_symbols_put(edit buf:,s: b": ") or not at_symbols_put(edit buf:,s: msg): return false
+	if product: return at_symbols_put(edit buf:,s: b"; rebuild the product")
+	return true
+
+fn at_symbols_parent(s: Slice[u8]) -> u32:
+	facets fuel
+	var end=s.len
+	while end>0:
+		while end>0 and s[end-1]==47: end-=1
+		if end==0: return at_symbols_none
+		var start=end
+		while start>0 and s[start-1]!=47: start-=1
+		if start==0: return 0
+		if end-start==1 and s[start]==46:
+			end=start
+			continue
+		while start>1 and s[start-1]==47: start-=1
+		while start>1 and s[start-1]==46 and s[start-2]==47:
+			start-=1
+			while start>1 and s[start-1]==47: start-=1
+		return start
+	return at_symbols_none
+
+@export_abi
+pub fn at_ledger_product_link_map(s, log: Slice[u8], generation: u64, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let end=at_symbols_parent(s)
+	if end==at_symbols_none: return at_symbols_error(message: b"product has no build directory",edit dst:)
+	var path: Arena[u8]=arena_new(0)
+	if not at_symbols_put(edit buf: path,s: s.take(end)): return at_symbols_refused
+	if end>0 and s[end-1]!=47:
+		if not path.push(47): return at_symbols_refused
+	if not at_symbols_put(edit buf: path,s: b"link.map"): return at_symbols_refused
+	var job=at_symbols_begin(generation)
+	var buf: Arena[u8]=arena_new(0)
+	if at_symbols_request(op: 8,handle: 0,flags: 0,path: path.as_slice(),log:,edit job:,edit buf:):
+		if job.pos!=log.len: return at_symbols_refused
+		let msg=log.tail(job.start).take(job.length)
+		if job.error!=0:
+			if not at_symbols_read_error(path: path.as_slice(),msg:,product: true,edit buf:): return at_symbols_refused
+		else:
+			if not buf.push(0) or not at_symbols_put(edit buf:,s: msg): return at_symbols_refused
+	else if not job.pending: return at_symbols_refused
+	return at_symbols_publish(buf:,edit dst:)
+
+record AtSymbolsDir:
+	handle: u32
+	length: u32
+
+fn at_symbols_normal(path: Slice[u8], edit buf: Arena[u8]) -> bool:
+	facets fuel
+	if path.len>0 and path[0]==47:
+		if not buf.push(47): return false
+	var p: u32=0
+	while p<path.len:
+		let start=p
+		p=at_symbols_find(s: path,start:,c: 47)
+		let component=path.take(p).tail(start)
+		if p<path.len: p+=1
+		if component.len==0 or (start!=0 and at_symbols_eq(a: component,b: b".")): continue
+		if buf.len>0 and buf.at(buf.len-1)!=47:
+			if not buf.push(47): return false
+		if not at_symbols_put(edit buf:,s: component): return false
+	return true
+
+fn at_symbols_resources(bundle, exe, log: Slice[u8], edit job: AtSymbolsIo, edit rows: Arena[AtSymbolsRow], edit keys: Arena[u8], edit buf: Arena[u8]) -> bool:
+	facets fuel
+	var stack: Arena[AtSymbolsDir]=arena_new(0)
+	var path: Arena[u8]=arena_new(0)
+	var target: Arena[u8]=arena_new(0)
+	if not at_symbols_normal(path: exe,edit buf: target): return false
+	if not at_symbols_put(edit buf: path,s: bundle): return false
+	var relative=bundle.len
+	if relative>0 and bundle[relative-1]!=47: relative+=1
+	var normalized: Arena[u8]=arena_new(0)
+	var key: Arena[u8]=arena_new(0)
+	var open=true
+	var failed=false
+	var error=AtSpan(start: 0,length: 0)
+	while open or stack.len>0:
+		if open:
+			open=false
+			if not at_symbols_request(op: 2,handle: 0,flags: 1,path: path.as_slice(),log:,edit job:,edit buf:): return false
+			if job.error!=0:
+				failed=true
+				error=AtSpan(start: job.start,length: job.length)
+			else:
+				if job.result>0xffffffff: return false
+				if not stack.push(AtSymbolsDir(handle: as_u32(job.result),length: path.len)): return false
+			continue
+		let dir=stack.at(stack.len-1)
+		if not failed:
+			if not at_symbols_request(op: 12,handle: dir.handle,flags: 0,path: b"",log:,edit job:,edit buf:): return false
+			if job.error!=0:
+				failed=true
+				error=AtSpan(start: job.start,length: job.length)
+		if failed or job.result==0:
+			if not at_symbols_request(op: 3,handle: dir.handle,flags: 0,path: b"",log:,edit job:,edit buf:): return false
+			stack.pop()
+			continue
+		while path.len>dir.length: path.pop()
+		if path.len!=0 and path.at(path.len-1)!=47:
+			if not path.push(47): return false
+		let name=log.tail(job.start).take(job.length)
+		if name.len==0 or at_symbols_contains(s: name,word: b"/") or at_symbols_eq(a: name,b: b".") or at_symbols_eq(a: name,b: b".."): return false
+		if not at_symbols_put(edit buf: path,s: name): return false
+		if not at_symbols_request(op: 4,handle: 0,flags: 1,path: path.as_slice(),log:,edit job:,edit buf:): return false
+		if job.error==0 and job.result!=0:
+			open=true
+			continue
+		normalized.clear()
+		if not at_symbols_normal(path: path.as_slice(),edit buf: normalized): return false
+		if at_symbols_eq(a: normalized.as_slice(),b: target.as_slice()): continue
+		if not at_symbols_request(op: 4,handle: 0,flags: 0,path: path.as_slice(),log:,edit job:,edit buf:): return false
+		if job.error!=0:
+			failed=true
+			error=AtSpan(start: job.start,length: job.length)
+			continue
+		key.clear()
+		if not at_symbols_put(edit buf: key,s: b"resource:"): return false
+		if not at_symbols_lossy(s: path.as_slice().tail(relative),edit buf: key): return false
+		if not at_symbols_add(edit rows:,edit keys:,name: key.as_slice(),value: job.result,replace: true): return false
+	if failed:
+		if not buf.push(1): return false
+		return at_symbols_put(edit buf:,s: log.tail(error.start).take(error.length))
+	return true
+
+fn at_symbols_bundle(map, bundle, exe, log: Slice[u8], edit job: AtSymbolsIo, edit buf: Arena[u8]) -> bool:
+	facets fuel
+	if not at_symbols_request(op: 8,handle: 0,flags: 0,path: map,log:,edit job:,edit buf:): return false
+	let bytes=log.tail(job.start).take(job.length)
+	if job.error!=0: return at_symbols_read_error(path: map,msg: bytes,product: false,edit buf:)
+	if not at_symbols_request(op: 4,handle: 0,flags: 0,path: exe,log:,edit job:,edit buf:): return false
+	if job.error!=0:
+		if not buf.push(1): return false
+		return at_symbols_put(edit buf:,s: log.tail(job.start).take(job.length))
+	var text: Arena[u8]=arena_new(0)
+	var rows: Arena[AtSymbolsRow]=arena_new(0)
+	var keys: Arena[u8]=arena_new(0)
+	var error: Arena[u8]=arena_new(0)
+	if not at_symbols_lossy(s: bytes,edit buf: text): return false
+	if not at_symbols_map(s: text.as_slice(),total: job.result,edit rows:,edit keys:,edit error:): return false
+	if error.len!=0:
+		if not buf.push(1): return false
+		return at_symbols_put(edit buf:,s: error.as_slice())
+	if not at_symbols_resources(bundle:,exe:,log:,edit job:,edit rows:,edit keys:,edit buf:): return false
+	if buf.len!=0: return true
+	if not buf.push(0): return false
+	return at_symbols_rows(rows:,keys: keys.as_slice(),edit buf:)
+
+@export_abi
+pub fn at_ledger_bundle(s, log: Slice[u8],generation: u64,edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var cur=AtSymbolsCursor(pos: 0,ok: true)
+	let m=at_symbols_take(s:,edit cur:)
+	let b=at_symbols_take(s:,edit cur:)
+	if not cur.ok: return at_symbols_refused
+	var job=at_symbols_begin(generation)
+	var buf: Arena[u8]=arena_new(0)
+	if not at_symbols_bundle(map: s.tail(m.start).take(m.length),bundle: s.tail(b.start).take(b.length),exe: s.tail(cur.pos),log:,edit job:,edit buf:):
+		if not job.pending: return at_symbols_refused
+	else if job.pos!=log.len: return at_symbols_refused
+	return at_symbols_publish(buf:,edit dst:)

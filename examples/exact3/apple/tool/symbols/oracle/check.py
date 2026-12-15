@@ -30,7 +30,7 @@ def build():
 def rust():
     cmd = ["cargo","build","--offline","--locked","--lib","-p","exact-apple-tool","--message-format=json"]
     with (work/"cargo.jsonl").open("w") as out:
-        subprocess.run(cmd,cwd=tree,stdout=out,check=True)
+        subprocess.run(cmd,cwd=tree,stdout=out,check=True,env=dict(os.environ,CARGO_TARGET_DIR=str(work/"reference-target")))
     libs = [f for x in (work/"cargo.jsonl").read_text().splitlines() for f in json.loads(x).get("filenames",[]) if f.endswith((".rlib",".dylib",".so"))]
     lib, = [f for f in libs if Path(f).name.startswith("libexact_apple_tool")]
     return ["--extern","exact_apple_tool="+lib,*["-Ldependency="+d for d in sorted({str(Path(f).parent) for f in libs})]]
@@ -51,7 +51,7 @@ def literal(data):
 
 def vectors(flags):
     src=tree/"apple/tool/src"
-    for name in ["vectors.rs","common.rs"]:
+    for name in ["vectors.rs","common.rs","files.rs"]:
         shutil.copyfile(Path("oracle")/name,work/name)
     shutil.copyfile(src/"ledger/v0.rs",work/"v0.rs")
     shutil.copyfile(src/"ledger_tests.rs",work/"ledger_tests.rs")

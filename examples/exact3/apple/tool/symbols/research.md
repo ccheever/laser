@@ -30,3 +30,13 @@ name a callable before its defining crate. Recording roles before
 charging prevents double counting. All 500 replays, including the
 19 tests' captured calls and all four projections of a Forbidden
 value, passed on the three native arms and Wasm.
+
+The filesystem simulation follows the replay convention of the filesystem
+port. The Rust reference uses std::fs directly. Its iterator, metadata and
+read calls remain primitives in the shim. K consumes completions and emits
+one pending request at a time. It closes all outstanding directories after
+a failed nested stat. Replaying the history repeats K parsing and may be
+expensive on large bundles. The 552 replays passed in all four executions.
+The first optimized generated comparison agreed for a million inputs per
+operation. The original crate and its overlay need separate Cargo output
+directories: alternating them in parallel lost an exact_svg_parse rlib.
