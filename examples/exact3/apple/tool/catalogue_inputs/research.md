@@ -167,3 +167,32 @@ serialization and failure ordering over a K-owned snapshot. Private
 compiler probes rejected a public slice field and a direct external
 callback. Replacing these with spans and an explicit host protocol
 remains feasible. No language change is proposed on this evidence.
+
+## Update 6 ownership pass
+
+[observed] Before editing code the full check on 335a4d45 reproduced
+458 cases per build, 22 group and 12 SDK passes, 13 dependent passes,
+29 detected bypasses and the existing Swift size failure. The rerun
+retained both unchanged mutation samples with their original pin.
+
+[observed] The watch index now stores offsets into append-only byte and
+word windows. Reordering the index moves four u32 fields per entry.
+One million lookups matched a Rust BTreeMap using Unix Path keys. Tests
+include raw non-UTF-8 names, path components, repeated separators and
+missing observations. The first sweep exposed a component-class change
+and a missed stale insertion ticket. The ABI test now submits wrong
+neighbors and checks that all storage remains unchanged.
+
+[observed] The Cargo graph now takes unsorted, borrowed nodes and edges.
+K builds a linear-probe table, selects non-development edges via a named
+operation and walks their IDs in stack order. The first version used
+element counts as byte budgets for u32 arenas. It failed both K tests
+and the adapter cycle test. Using the invocation arena fixed the failure.
+The previous Rust map, dependency-kind predicate and binary searches
+are gone. Rust still parses the Cargo document, serializes the lock
+table and owns the rest of the package and directory sets.
+
+[inferred] A sorted watch index avoids a second ordering pass but
+inserting a new first row can move every live index entry. The graph
+rebuilds its table on each walk. These tradeoffs need measurement
+before adoption. No performance parity claim follows from this change.

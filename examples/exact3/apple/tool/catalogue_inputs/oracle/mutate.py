@@ -5,6 +5,10 @@ from pathlib import Path
 import replay
 
 def body(name):
+    if name=='graph':
+        return Path('graph.lsrk').read_text()+'\n'+Path('oracle/graph.lsrk').read_text()
+    if name=='watch':
+        return '\n'.join(Path(f).read_text() for f in ('loader.lsrk','watch.lsrk','oracle/watch.lsrk'))
     if name=='stream':
         text=Path('vendor/base/digest.lsrk').read_text()+'\n'+Path('stream.lsrk').read_text()+'\n'+''.join(replay.streams())
         return re.sub(r'^(?:  )+',lambda m:'\t'*(len(m[0])//2),text,flags=re.M)
@@ -37,4 +41,11 @@ if __name__=='__main__':
         (p/'probe.lsrk').write_text(s)
         if os.environ.get('AT_SDKROOT'): os.environ['SDKROOT']=os.environ['AT_SDKROOT']
         result=subprocess.run([os.environ['LASER'],'test','probe.lsrk'],cwd=p)
+        if sys.argv[1]=='watch' and result.returncode==0:
+            # Update 6 can lend mutable rows from the ABI. A local
+            # record array supports only a read-only slice in K tests.
+            subprocess.run([os.environ['LASER'],'build','probe.lsrk','--release','--lean','--static-lib','libprobe.a','--emit-abi','abi'],cwd=p,check=True)
+            shutil.copyfile(p/'abi/probe.rs',p/'abi/catalogue.rs')
+            subprocess.run(['rustc','--edition=2021','-O',Path('oracle/watch_compare.rs').resolve(),'-L',p,'-lstatic=probe','-o','watch_compare'],cwd=p,env=dict(os.environ,W=str(p)),check=True)
+            result=subprocess.run([p/'watch_compare'],cwd=p)
         sys.exit(result.returncode)

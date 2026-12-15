@@ -43,3 +43,11 @@ stream.lsrk	7	1	!=	==	refused	2	if size.len!=1 or words.len!=8 or pending.len!=6
 stream.lsrk	13	1	old>0x1fff_ffff_ffff_ffff-add	false	refused	3	if old>0x1fff_ffff_ffff_ffff-add: return false
 stream.lsrk	22	1	<	<=	refused	2	if at<prefix:
 stream.lsrk	41	1	or	and	refused	2	if size.len!=1 or words.len!=8 or pending.len!=64 or dst.len<32: return false
+watch.lsrk	11	1	and	or	refused	3	if s.len==1 and s[0]==46: return 2
+watch.lsrk	54	1	<	<=	refused	2	while lo<hi:
+watch.lsrk	59	1	==	!=	refused	2	if direction==1: return as_i64(mid)+1
+watch.lsrk	84	1	index<count and not at_ci_ordered(path:,names: names.take(start),row: rows[index],expected: 0)	false	refused	8	if index<count and not at_ci_ordered(path:,names: names.take(start),row: rows[index],expected: 0): return 0
+graph.lsrk	33	1	slot==table.len or table[slot]==0	false	refused	2	if slot==table.len or table[slot]==0: return 0xffffffff
+graph.lsrk	68	1	slot>=capacity	false	SURVIVED	1	if slot>=capacity: return 0
+graph.lsrk	93	1	j>0	false	refused	1	if j>0: begin=deps[j-1].end
+graph.lsrk	97	1	==	!=	refused	2	if use_edge==0: continue

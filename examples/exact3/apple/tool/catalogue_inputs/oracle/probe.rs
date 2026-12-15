@@ -9,15 +9,25 @@ fn at_ci_probe_jobs(){
 #[test]
 fn at_ci_probe_snapshot(){
     let mut snapshot=Snapshot::default();
-    snapshot.watch(&root().join("Cargo.toml")).unwrap();
+    let manifest=root().join("Cargo.toml");
+    snapshot.watch(&manifest).unwrap();
+    snapshot.watch(&root().join("./Cargo.toml")).unwrap();
+    snapshot.watch(&root().join(".at_ci_absent_probe")).unwrap();
+    assert_eq!(snapshot.watched(),2);
+    assert!(snapshot.present().eq([manifest.as_path()]));
     snapshot.verify().unwrap();
 }
 
 #[test]
 fn at_ci_probe_walk(){
-    let deps=Vec::new();
-    let nodes=BTreeMap::from([("pkg",&deps)]);
-    assert_eq!(catalogue_walk("pkg",&nodes).unwrap(),vec!["pkg"]);
+    let edge=|pkg:&str,kind:&str| Dependency{name:pkg.into(),pkg:pkg.into(),
+        dep_kinds:vec![Kind{kind:Some(kind.into()),target:None}]};
+    let node=|id:&str,deps|Node{id:id.into(),deps,features:vec![]};
+    let rows=[node("pkg", vec![edge("missing","dev"), edge("b","normal"), edge("a","build")]),
+              node("a",vec![edge("pkg","normal")]), node("b",vec![])];
+    let graph=CatalogueGraph::new(&rows);
+    assert_eq!(graph.walk("pkg").unwrap(),vec!["pkg","a","b"]);
+    assert!(graph.walk("absent").is_err());
 }
 
 #[test]
