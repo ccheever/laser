@@ -3,24 +3,30 @@ from pathlib import Path
 
 env = os.environ
 src = Path(__file__).resolve().parents[1]
-root = Path(env['LANE_ROOT'])
-pins = Path(env['KPORT'])
-work = root/'scratch'/'values'
+rust_tree = Path(env['RUST_TREE'])
+work = Path(env['TMPDIR'])/('bench' if sys.argv[1:]==['bench'] else 'values')
 work.mkdir(exist_ok=True)
 laser = env['LASER']
 os.chdir(work)
-receipt = dict(compiler_pin=(pins/'compiler-pin').read_text().strip(),
-               exact3_pin=(pins/'exact3-pin').read_text().strip(),
+receipt = dict(compiler_pin='dc92ac9bdf9c69cb80b57c2959c232341494323a',
+               exact3_pin='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
+               compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
                host=platform.platform(), rungs={'1':[], '2':[], '3':[]}, ok=False)
+
+def portable(s):
+    for path,key in [(work,'WORK'),(rust_tree,'RUST_TREE'),(src,'SRC'),(laser,'LASER'),
+                     (env['PLAN_RUSTC'],'PLAN_RUSTC'),(env['CARGO_TARGET_DIR'],'CARGO_TARGET_DIR')]:
+        s=s.replace(str(path),'$'+key)
+    return s
 
 def run(rung, *args, cwd=work, expect_fail=None):
     args = list(map(str, args))
     if args[0]==laser and '--target=native64' in args and Path(args[2]).read_text().startswith('from '):
         args.remove('--target=native64')
-    name = shlex.join(args).replace(str(root), '$LANE_ROOT')
+    name = portable(shlex.join(args))
     print(name,flush=True)
     p = subprocess.run(args, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-    track = dict(command=name, exit=p.returncode, cwd=str(cwd.relative_to(root)))
+    track = dict(command=name, exit=p.returncode, cwd=portable(str(cwd)))
     receipt['rungs'][str(rung)].append(track)
     if expect_fail and p.returncode and 'FAIL test_plan_'+expect_fail in p.stdout:
         track['rejected']=expect_fail
@@ -97,11 +103,11 @@ def integrate(name):
     import re
     from adapter.prepare import prepare
     dest=work/'integrated'
-    prepare(root/'rust',dest)
+    prepare(rust_tree,dest)
     run(3,env['PLAN_RUSTC'],'--edition=2024','-O','--crate-name','plan_values_k','--crate-type','rlib',
         name+'abi/'+name+'.rs','-Lnative='+str(work),'-lstatic='+name,'--out-dir',work)
     env['RUSTFLAGS']=env['RUSTDOCFLAGS']='-Ldependency='+str(work)+' --extern plan_values_k='+str(work/'libplan_values_k.rlib')
-    receipt['flags']=env['RUSTFLAGS'].replace(str(root),'$LANE_ROOT')
+    receipt['flags']=portable(env['RUSTFLAGS'])
     log=run(3,'cargo','test','--offline','--locked','--release','--target-dir',work/'integrated-target',
             '-p','exact-plan','-p','exact-plan-observe',cwd=dest)
     Path('integrated.log').write_text(log)
@@ -110,10 +116,12 @@ def integrate(name):
     receipt['rungs']['3'][-1].update(passed=sum(int(p) for p,_ in totals),ignored=sum(int(i) for _,i in totals))
 
 def main():
-    run(2,'cargo','build','--release','--offline','--locked','-p','exact-plan',cwd=root/'rust')
+    run(2,'cargo','build','--release','--offline','--locked','-p','exact-plan',cwd=rust_tree)
     page=join('../types','../entry','../reader','scalar','page')
     Path('slots.lsrk').write_text((src/'slots.lsrk').read_text())
-    core='from "slots.lsrk" import PlanValuesSlot\n'+join('../types','../entry','../reader','../writer','scalar','page','shared','text','value','encode')
+    core='from "slots.lsrk" import PlanValuesSlot\n'+join('../types','../entry','../reader','../writer','../debug','../pool','scalar','page','shared','text','value','encode')
+    num=['vendor/num/'+n for n in 'records decimal writer lib date digits text utf8 js piece'.split()]
+    full=core+join('shape',*num,'format','mismatch','page_debug','bridge')
     if sys.argv[1:]==['bench']:
         build('page',page)
         env['PLAN_BINDINGS']=str(work/'pageabi/page.rs')
@@ -121,6 +129,9 @@ def main():
         build('wire',core)
         env['PLAN_BINDINGS']=str(work/'wireabi/wire.rs')
         print(rust('wirebench','-L.','-lstatic=wire'))
+        build('values',full)
+        env['PLAN_BINDINGS']=str(work/'valuesabi/values.rs')
+        print(rust('pathbench','-L.','-lstatic=values'))
         return
     rust('harvest')
     page_test=replay('page',page,290)
@@ -139,8 +150,28 @@ def main():
     mutate('texts',texts,[('inline','s.len<=PLAN_INLINE_CAP: return plan_values_inline(s)\n\treturn plan_values_text_block(edit slots:, edit cells:, s:)\n\nfn plan_value_text_len','s.len<PLAN_INLINE_CAP: return plan_values_inline(s)\n\treturn plan_values_text_block(edit slots:, edit cells:, s:)\n\nfn plan_value_text_len'),('hash','return h|1','return h|3')])
     mutate('codec',codec,[('budget','if budget.nodes==0','if budget.nodes<=1'),('depth','frames.len>PLAN_MAX_VALUE_DEPTH','frames.len>=PLAN_MAX_VALUE_DEPTH'),('canonical','if t==4: return 3','if t==4: return 4'),('cache','budget.objects<64','budget.objects<8192'),('string_cache','budget.strings<64','budget.strings<4096')])
     mutate('values',tests,[('generation','old.generation+=1','old.generation+=0'),('retain','s.refs+=1','s.refs+=2'),('rollback','return plan_writer_rollback(edit dst:, mark:)\n\nfn plan_value_to_bytes','return false\n\nfn plan_value_to_bytes')])
-    integrate('wire')
-    receipt['files']={'plan/src/page.rs':3,'plan/src/shared.rs':2,'plan/src/value.rs':2}
+    build('values',full)
+    rust('shapes')
+    typed=full+join('oracle/codec','oracle/shape')
+    shape=batches('shape',typed,'plan_values_shapes')
+    display=batches('display',typed,'plan_values_displays')
+    traits=batches('traits',typed,'plan_values_traits')
+    items=batches('items',typed,'plan_values_items')
+    mutate('traits',traits,[('debug_page','b"background: "','b"foreground: "')])
+    mutate('items',items,[('debug_items','bare: true, edit dst:)','bare: false, edit dst:)')])
+    mutate('shape',shape,[
+        ('finite','not finite or plan_values_finite(v.payload)','plan_values_finite(v.payload)'),
+        ('maximum','span.len>limit','span.len>=limit'),
+        ('field_index','return i\n\treturn PLAN_NONE\n\nfn plan_values_member','return 0\n\treturn PLAN_NONE\n\nfn plan_values_member'),
+        ('path','b" answered"','b" answer"'),
+        ('truncate','chars==40','chars==39'),
+        ('enum','if n==0: return true\n\tfor i in 0..<n:\n\t\tlet field=fields','if n==0: return false\n\tfor i in 0..<n:\n\t\tlet field=fields')])
+    mutate('display',display,[
+        ('json_zero','if (bits<<1)==0: return dst.push(48)','if (bits<<1)==0: return dst.push(49)'),
+        ('pretty','s: b"    "): return false','s: b"   "): return false'),
+        ('escape','if cp==9: return dst.push(116)','if cp==9: return dst.push(110)')])
+    integrate('values')
+    receipt['files']={'plan/src/page.rs':3,'plan/src/shared.rs':3,'plan/src/value.rs':3,'plan/src/mismatch.rs':3}
     receipt['ok']=True
 
 try:

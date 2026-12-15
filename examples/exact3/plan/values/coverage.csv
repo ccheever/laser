@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-plan/src/mismatch.rs,86,src,untouched,0,,values group
-plan/src/page.rs,224,src,partial,3,page.lsrk scalar.lsrk,all methods via K; derived Rust debug remains
-plan/src/shared.rs,345,src,partial,2,slots.lsrk shared.lsrk text.lsrk,session-owned holds and ranges; Rust borrowed views remain
-plan/src/value.rs,1033,src,partial,2,scalar.lsrk text.lsrk value.lsrk encode.lsrk,codec and text; presentation pending
+plan/src/mismatch.rs,86,src,complete,2,shape.lsrk mismatch.lsrk format.lsrk,first path and reason over typed plan projections
+plan/src/page.rs,224,src,complete,3,page.lsrk scalar.lsrk page_debug.lsrk,all wire methods and field lookup; debug replay
+plan/src/shared.rs,345,src,partial,2,slots.lsrk shared.lsrk text.lsrk format.lsrk,session references and ranges; Rust ABI borrowed views remain
+plan/src/value.rs,1033,src,partial,2,scalar.lsrk text.lsrk value.lsrk encode.lsrk shape.lsrk format.lsrk,codec and rendering; Rust ABI carriers remain

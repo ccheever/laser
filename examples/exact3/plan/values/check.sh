@@ -1,10 +1,16 @@
-#!/bin/bash
-source /Users/ccheever/k-port/lanes/plan-values/lane-env.sh
+#!/usr/bin/env bash
 set -euo pipefail
-export TMPDIR="$LANE_ROOT/scratch" PYTHONDONTWRITEBYTECODE=1
-cd "$LANE_ROOT/rust"
+here="$(cd "$(dirname "$0")" && pwd)"
+if [[ -n "${LANE_ROOT:-}" && -f "$LANE_ROOT/lane-env.sh" ]]; then
+    source "$LANE_ROOT/lane-env.sh"
+fi
+export RUST_TREE="${RUST_TREE:-${LANE_ROOT:?set RUST_TREE}/rust}"
+export TMPDIR="$CARGO_TARGET_DIR/plan-values-scratch" PYTHONDONTWRITEBYTECODE=1
 mkdir -p "$TMPDIR/bin"
-ln -sf "$(command -v llvm-ar)" "$TMPDIR/bin/ar"
-export PATH="$TMPDIR/bin:$PATH"
+if command -v llvm-ar >/dev/null; then
+    ln -sf "$(command -v llvm-ar)" "$TMPDIR/bin/ar"
+    export PATH="$TMPDIR/bin:$PATH"
+fi
+cd "$RUST_TREE"
 export PLAN_RUSTC="$(rustup which rustc)"
-exec python3 "$LANE_ROOT/laser/examples/exact3/plan/values/oracle/check.py" "$@"
+exec python3 "$here/oracle/check.py" "$@"
