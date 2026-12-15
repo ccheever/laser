@@ -290,13 +290,163 @@
       }
     },
     "walk": {
-      "revision": "fa48748da",
+      "revision": "b464759cb",
       "command": "cd walk && ./check.sh",
-      "report_sha256": "058470b7b2072296203a2096b257a8afe3114e28c4ec03443a7eb7aa85d1b195",
-      "differential": {
-        "command": "laser test cases.lsrk",
-        "observations": 39,
-        "output": "3-arm parity test cases.lsrk: 16/16 passed (Native -O3 == ASan/UBSan == Pilot) in 16304.11 ms\n"
+      "exit": 0,
+      "report_sha256": "c3b08329d04ee7fc8d11e3d9d18b4fbb5ad46644b26b41bcdc73c0009ce5f242",
+      "rungs": {
+        "1": {
+          "commands": [
+            "laser verify walk.lsrk --lean --target=native64",
+            "laser build walk.lsrk --release --lean --target=native64 --emit-abi \"$here/abi\" --static-lib \"$here/libwalk.a\"",
+            "laser build walk.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_walk_collect --wasm-export laser_cs_step_span --wasm-export laser_cs_visit_spans --wasm-export laser_cs_span_request --wasm-export laser_cs_spans_commit",
+            "laser verify joined.lsrk --lean --target=native64",
+            "laser build joined.lsrk --release --lean --target=native64 --emit-abi joined_abi --static-lib libjoined.a",
+            "laser build joined.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_walk_collect --wasm-export laser_cs_visit_spans"
+          ],
+          "walk": {
+            "approved": 174,
+            "residual": 259,
+            "total": 433,
+            "sha256": "64228241eb478ea924755f6c20442dcf140b851555cd288f6d3af3868178381b",
+            "wasm_bytes": 18444
+          },
+          "joined": {
+            "approved": 1484,
+            "residual": 1035,
+            "total": 2519,
+            "sha256": "000263d3db64f39c69a29ce8359e2c141be1d00a648b76c879c578c791bae48c",
+            "wasm_bytes": 15812
+          },
+          "join": "python3 -B ../oracle/join.py <scratch> lex tree members walk"
+        },
+        "2": {
+          "commands": [
+            "cargo build --offline --locked --release -p contract-syntax --message-format=json",
+            "./driver vectors",
+            "./driver locations",
+            "./driver binds",
+            "node oracle/wasm.js",
+            "laser test cases.lsrk",
+            "python3 -B oracle/seeds.py",
+            "cargo test --offline --locked -p contract-syntax (boundary capture)",
+            "./driver corpus",
+            "./driver probe (reference)"
+          ],
+          "frozen": {
+            "binds.txt": {
+              "lines": 39,
+              "sha256": "fe9f47ffeaba952d09877e9a06adf957acabd760cd708c477a385b263a73c0a9"
+            },
+            "vectors.txt": {
+              "lines": 13,
+              "sha256": "96ba7ea9ce5a345e4621c0dcc21a27a9d4a737f4ee1c9ca91a4096ce0c76bd15"
+            },
+            "locations.txt": {
+              "lines": 6,
+              "sha256": "98bfa8b78df64c34f62e1fe1592452a2bbd0b47e77664f18242cfc7eb19963a7"
+            }
+          },
+          "three_arm": 28,
+          "output": "3-arm parity test cases.lsrk: 28/28 passed (Native -O3 == ASan/UBSan == Pilot) in 7375.34 ms",
+          "wasm": {
+            "queries": 309,
+            "locations": 158
+          },
+          "mutations": {
+            "count": 31,
+            "names": [
+              "empty",
+              "order",
+              "spelling",
+              "padding",
+              "fixed_limit",
+              "fixed_recovery",
+              "opposite",
+              "match",
+              "arm",
+              "gate",
+              "attr",
+              "template",
+              "arrow",
+              "slot",
+              "preorder",
+              "stack",
+              "step",
+              "component",
+              "capability",
+              "map",
+              "occurrence",
+              "empty_source",
+              "source_cmp",
+              "source",
+              "replies",
+              "list_exact",
+              "list_full",
+              "request_limit",
+              "maps_limit",
+              "opaque_map",
+              "dispatch"
+            ]
+          },
+          "capture": {
+            "calls": 159284,
+            "unique": 13142,
+            "producers": 162,
+            "bytes": 535990
+          },
+          "native_corpus": {
+            "inputs": 13142,
+            "trees": 13086,
+            "nodes": 21625,
+            "exprs": 190486,
+            "spans": 315517
+          },
+          "spelling": {
+            "endpoints": 6,
+            "comparisons": 1000000
+          }
+        },
+        "3": {
+          "commands": [
+            "python3 -B oracle/adapter/install.py",
+            "python3 -B oracle/adapter/bypass.py inject",
+            "cargo test --offline --locked -p contract-syntax -p contract-validate",
+            "cargo build --offline --locked -p contract-syntax --example walk_probe --message-format=json",
+            "python3 -B oracle/adapter/bypass.py compare"
+          ],
+          "replaced": [
+            "contract/syntax/src/spans.rs",
+            "contract/syntax/src/walk.rs"
+          ],
+          "syntax": 167,
+          "validate": 1,
+          "dependent_tests": [
+            "empty_write_allowlist_refuses_store_slot_in_actions_and_derives"
+          ],
+          "skipped_calls_refused": {
+            "count": 13,
+            "names": [
+              "cs_binds_is_empty",
+              "cs_binds_at",
+              "cs_binds_contains",
+              "cs_walk_arm",
+              "cs_walk_fixed_pop",
+              "cs_walk_pop",
+              "cs_walk_collect",
+              "cs_step_span",
+              "cs_span_request",
+              "cs_visit_spans",
+              "cs_spans_commit",
+              "cs_walk_dispatch",
+              "cs_walk_map_step"
+            ]
+          },
+          "matched_panics": [
+            "front",
+            "back"
+          ]
+        }
       }
     },
     "cursor": {
@@ -386,14 +536,31 @@
       }
     },
     "expr": {
-      "revision": "fa48748da",
+      "revision": "aea779b74",
       "command": "cd expr && ./check.sh",
-      "scope": "Earlier, smaller grammar than the completed group in the eleventh merge.",
-      "log_sha256": "f86ed227e1f6eeddaf289c7030f067a4a9313227ec58ad132abf0b0eb510bb18",
+      "log_sha256": "7db88456c6aa74677167984f08a7e4ff58c3998b6e2a817639063574ca165189",
+      "exit": 0,
+      "integrations": 168,
       "observations": [
-        "3-arm parity test tests.lsrk: 55/55 passed (Native -O3 == ASan/UBSan == Pilot) in 26087.91 ms",
+        "3-arm parity test tests.lsrk: 280/280 passed (Native -O3 == ASan/UBSan == Pilot) in 23495.48 ms",
         "2165 wasm observations",
-        "lookahead refused"
+        "140 wasm grammar cases",
+        "74 wasm surface cases",
+        "1016 wasm seeded cases"
+      ]
+    },
+    "decl": {
+      "revision": "aea779b74",
+      "command": "cd decl && ./check.sh",
+      "log_sha256": "fcda5fb62670df54d905406302ff5dc3229c1a8519ee1735c64b3ef64a01b3dd",
+      "exit": 0,
+      "integrations": 168,
+      "observations": [
+        "Wasm matched 2100 calls and 98 windows",
+        "3-arm parity test tests.lsrk: 2103/2103 passed (Native -O3 == ASan/UBSan == Pilot) in 59170.44 ms",
+        "Wasm matched 2100 calls and 98 windows",
+        "Semantic mutations refused 34 of 34",
+        "Evidence 2103 three-arm tests, 18 faults rejected, 168 integrated tests"
       ]
     }
   },
@@ -606,5 +773,107 @@
       "wasm_names": 120,
       "wasm_short_names": 65
     }
+  },
+  "repair-abi": {
+    "revision": "e14a5ca19",
+    "scope": "Focused rerun from Rust vectors with targeted mutations and both native integration suites. Full cursor sweep pending.",
+    "command": "cd cursor && ./check.sh",
+    "module_sha256": "a70730c3b72c6a5a6e672a2fe106513f6b8baffa48da6b61e7ffb8ae6c51bbf5",
+    "test_sha256": "cb12e4ddf8850beb5c8d40401804464d0a60fc58c9ddffe204ee986b988b6f6b",
+    "tests": 68,
+    "approved": 1575,
+    "sites": 2653,
+    "residual": 1078,
+    "integrations": 168,
+    "mutations": [
+      "line_budget rejected",
+      "digits rejected",
+      "arity rejected",
+      "depth rejected",
+      "trailing rejected",
+      "edits rejected",
+      "empty rejected",
+      "margin_column rejected",
+      "margin_break rejected",
+      "margin_fit rejected",
+      "margin_utf8 rejected",
+      "retired_when rejected",
+      "retired_edit rejected",
+      "retired_budget rejected",
+      "repair_row rejected",
+      "repair_lo rejected",
+      "repair_hi rejected",
+      "repair_n rejected",
+      "repair_margin rejected",
+      "repair_col rejected",
+      "repair_end rejected",
+      "repair_pos rejected",
+      "repair_arity rejected",
+      "repair_edit rejected"
+    ],
+    "wasm": [
+      "117 Wasm trees, 378 nodes matched",
+      "117 Wasm geometry reports matched",
+      "65 Wasm diagnostic streams matched",
+      "66 Wasm file close streams matched",
+      "88 Wasm node requests matched",
+      "115 Wasm statement requests, 53 closes, 1 cancelled",
+      "979 Wasm interval probes, 345 emitted",
+      "12 Wasm conditional suffixes matched",
+      "14 Wasm line operations, 9 binder sequences matched",
+      "100 Wasm token expectations, 93 short loans matched",
+      "120 Wasm name cases, 65 short loans matched",
+      "38 Wasm spelling cases, 74 numbers, 60 margins, 6 retired views, 36 method edits matched"
+    ]
+  },
+  "cst-query": {
+    "revision": "9e0dc45e7",
+    "scope": "Focused rerun from Rust vectors with targeted mutations and both native integration suites. Full cursor sweep pending.",
+    "command": "cd cursor && ./check.sh",
+    "module_sha256": "8e936ff2f6378572a203bb6ff840adab766228f6007e79b93b86c96e040e2000",
+    "test_sha256": "9bde6e3eeb898700f88e0a5b8522583f405f427fa84c37044f2419407edfbb0a",
+    "tests": 70,
+    "approved": 1613,
+    "sites": 2702,
+    "residual": 1089,
+    "integrations": 168,
+    "mutations": [
+      "balance rejected",
+      "at rejected",
+      "node_count rejected",
+      "token_count rejected",
+      "query_edges rejected",
+      "query_parent rejected",
+      "query_depth rejected",
+      "query_high rejected",
+      "query_last rejected",
+      "query_length rejected",
+      "query_order rejected",
+      "query_paren rejected",
+      "query_brace rejected",
+      "query_open rejected",
+      "query_close rejected",
+      "query_balance rejected",
+      "query_size rejected",
+      "query_unclosed rejected",
+      "query_prefix rejected",
+      "query_stack rejected",
+      "query_short rejected"
+    ],
+    "wasm": [
+      "117 Wasm trees, 378 nodes matched",
+      "117 Wasm geometry reports matched",
+      "65 Wasm diagnostic streams matched",
+      "66 Wasm file close streams matched",
+      "88 Wasm node requests matched",
+      "115 Wasm statement requests, 53 closes, 1 cancelled",
+      "979 Wasm interval probes, 345 emitted",
+      "12 Wasm conditional suffixes matched",
+      "14 Wasm line operations, 9 binder sequences matched",
+      "100 Wasm token expectations, 93 short loans matched",
+      "120 Wasm name cases, 65 short loans matched",
+      "38 Wasm spelling cases, 74 numbers, 60 margins, 6 retired views, 36 method edits matched",
+      "266 Wasm public CST queries matched"
+    ]
   }
 }
