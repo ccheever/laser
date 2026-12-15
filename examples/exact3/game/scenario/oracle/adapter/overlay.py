@@ -39,7 +39,7 @@ def overlay(src):
     code=code[:code.index('/// Replays `schedule`')]+code[code.index('pub fn shrink_schedule('):]
     p.write_text(body(code,'pub fn shrink_schedule(',(here/'shrink.rs').read_text()))
     p=src/'feedback.rs'
-    code=p.read_text().replace('responses: BTreeMap<Cause, Vec<(Tick, FeedbackChannel)>>,','causes: BTreeMap<Cause,u64>, rows: Vec<u64>, used:u32,').replace('responses: BTreeMap::new(),','causes:BTreeMap::new(),rows:Vec::new(),used:0,')
+    code=p.read_text().replace('responses: BTreeMap<Cause, Vec<(Tick, FeedbackChannel)>>,','causes: Vec<Cause>, rows: Vec<u64>, used:u32,').replace('responses: BTreeMap::new(),','causes:Vec::new(),rows:Vec::new(),used:0,')
     p.write_text(code[:code.index('    pub fn record_event_for')]+(here/'feedback.rs').read_text()+code[code.index('#[cfg(test)]'):])
     p=src/'why.rs'
     code=p.read_text()

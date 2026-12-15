@@ -49,3 +49,43 @@ pub fn sc_missing(mask: u32, explicit: bool, named,fallback: Slice[u8], edit dst
 			dst[count]=channel
 			count+=1
 	return count
+
+// The open Cause type supplies only comparisons. K chooses the first
+// matching slot or allocates the next one. Index n means insertion.
+@export_abi
+pub fn sc_cause(n: u32, equal: Slice[u8]) -> u32:
+	if equal.len!=n: return SC_NONE
+	for i in 0..<n:
+		if equal[i]==1: return i
+		if equal[i]!=0: return SC_NONE
+	return n
+
+// Each policy row holds a UTF-8 name and an ordered vector of channels,
+// both length-prefixed. An explicit empty row suppresses the wildcard.
+@export_abi
+pub fn sc_policy(mask: u32, event,data: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if not gd_utf8(event): return SC_NONE
+	var at: u32=0
+	var start: u32=0
+	var size: u32=0
+	var exact=false
+	while at<data.len:
+		let end=sc_end(data,at)
+		if end==SC_NONE or data.len-end<4: return SC_NONE
+		let row=data.tail(at+4)
+		let key=row.take(end-at-4)
+		let n=data.read_u32_le(end)
+		if n>data.len-end-4: return SC_NONE
+		let matches=base_compare(a: key,b: event)==0
+		if matches or (not exact and base_compare(a: key,b: b"*")==0):
+			start=end+4
+			size=n
+			exact=matches
+		at=end+4+n
+	let channels=data.tail(start)
+	return sc_missing(mask:,explicit: true,named: channels.take(size),fallback: b"",edit dst:)
+
+@export_abi
+pub fn sc_channels(mask: u32, edit dst: Slice[u8]) -> u32:
+	if mask>15: return SC_NONE
+	return sc_missing(mask: mask^15,explicit: true,named: b"\x00\x01\x02\x03",fallback: b"",edit dst:)
