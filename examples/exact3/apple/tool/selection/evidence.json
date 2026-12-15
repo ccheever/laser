@@ -6,13 +6,13 @@
   "rung1": {
     "library": {
       "command": "laser build selection.lsrk --release --lean --static-lib libselection.a --emit-abi abi",
-      "approved": 25,
-      "residual": 12
+      "approved": 88,
+      "residual": 45
     },
     "wasm_tests": {
       "command": "laser build selection_wasm.lsrk --release --lean --target=wasm32 -o selection.wasm",
-      "approved": 525,
-      "residual": 12
+      "approved": 2932,
+      "residual": 168
     }
   },
   "rung2": {
@@ -20,22 +20,42 @@
       "cargo run --offline --locked -p exact-apple-tool --example at_selection",
       "cmp actual.jsonl oracle/vectors.jsonl",
       "laser test selection_test.lsrk",
-      "node ../oracle/wasm.js selection.wasm 50",
-      "laser test seed.lsrk"
+      "node ../oracle/wasm.js selection.wasm 122",
+      "laser test seed.lsrk",
+      "python3 -B oracle/matrix.py"
     ],
-    "vectors": 50,
-    "native": 50,
-    "wasm": 50,
+    "vectors": 121,
+    "private_checks": 1,
+    "native": 122,
+    "wasm": 122,
     "refused": {
-      "timer": 46,
-      "list": 28,
+      "timer": 117,
+      "list": 98,
       "reports": 1,
       "submit": 2,
       "input": 2,
       "change": 2,
       "edges": 2,
       "field": 9,
-      "node": 28
+      "node": 97
+    },
+    "kmutate": {
+      "queries.lsrk": {
+        "attempted": 44,
+        "refused": 44
+      },
+      "fields.lsrk": {
+        "attempted": 94,
+        "refused": 94
+      },
+      "literals.lsrk": {
+        "attempted": 42,
+        "refused": 42
+      },
+      "editor.lsrk": {
+        "attempted": 151,
+        "refused": 151
+      }
     }
   },
   "rung3": {
