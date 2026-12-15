@@ -872,7 +872,7 @@ This pass replaces the fifteen partial dispositions above. The inventory
 uses one row per pinned file. K owns the cursors, checked storage and
 decisions. The integration still uses Rust for the Exact3 type system,
 Store and caller callbacks, VFS and database handles, and OS effects.
-The adapters are substantial. There are 6,588 lines of Rust fragments
+The adapters are substantial. There are 6,653 lines of Rust fragments
 and 691 lines in the adapter generator. The implementation has 6,349
 lines of local K including declarations, plus 5,542 vendored lines.
 The generated scratch crate keeps public types and signatures and
@@ -963,3 +963,42 @@ sites in the input loop of col_case_primary. Moving that loop into
 col_primary_words kept every record assertion and added an explicit
 capacity check. The full replay then certified 6,540 of 11,499 sites.
 The remaining checks run at execution time.
+
+### Allocation regression in the release supplement
+
+The ignored container_cost suite caught a regression the enabled gate
+missed. For the 1,000-row map with 128 point edits, the first release
+run reported `refused 14080 allocations against a bound of 13696`.
+The descriptor projection was built twice. Sharing the descriptor
+between the prior lookup and replacement removed three allocations per
+edit. The point count is back at the limit. The seeded extra allocation
+still raises it to 13,824 and the test rejects it at both sizes.
+
+That fix exposed the next failure, `refused 98449 allocations against
+a bound of 48200` for the map window workload. Lending stack buffers
+for short value pairs reduced it to 88,513. The frame and row codecs
+were still taking fresh loans for every position and row in both
+views. Reusing one growable projection, heap and output buffer across
+the diff reduced it to 46,114. The K encoders, validation and size
+checks still run for every record. The buffers are released when the
+diff returns. Neither the reference tests nor the bounds were edited.
+
+| Store | Retained rows | 128 point edits | Window | Point limit | Window limit |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Map | 1,000 | 13,696 | 46,114 | 13,696 | 48,200 |
+| Map | 8,000 | 13,696 | 46,114 | 13,696 | 48,200 |
+| SQLite | 1,000 | 14,450 | 46,245 | 15,124 | 48,300 |
+| SQLite | 8,000 | 14,448 | 46,245 | 15,124 | 48,300 |
+
+### Negative control for notices
+
+The first complete suite run after the change to the notice walk
+reported `363 K early returns detected. Unobserved: col_notice_actions`.
+The controller now calls col_notice_actions inside K. The integrated
+tests use col_notice_walk and cannot intercept its internal call by
+skipping a Rust binding. The boundary_changes test now calls that
+binding directly for affected, covered, unaffected and uncommitted
+inputs. It passed normally and failed when that one binding was skipped.
+I stopped the already running archive without this addition and made
+a fresh archive with the direct witness. All negative controls still
+require a skip marker and a failing process.
