@@ -1,0 +1,77 @@
+fit@direction	<=2.0e-6	<=0.25
+positive@direction	score>best.score	score<best.score
+closest@direction	if p3_source_fits(cuts:, dir: request):	if false:
+projection@direction	candidate: projection	candidate: cut
+axes@direction	candidate: gm_v3_neg(axis)	candidate: axis
+feature@direction	if feature==6:	if true:
+edge@direction	if feature>=3:	if false:
+corner@direction	let corner=feature%3	let corner=(feature+1)%3
+fan@direction	let start=s[at]+1	let start=s[at+1]
+across@direction	if k!=0xffffffff:	if false:
+normal@direction	p: gm_v3_neg(n)	p: n
+truncated@source_patch	if at!=end: return layout	if at==end: return layout
+face@source_patch	let eps: f32=1.0e-6	let eps: f32=2.0e-6
+empty@source_patch	if gm_v3_eq(a: n, b: gm_v3_zero()):	if false:
+short@source_patch	tmp.len<2*count	tmp.len<=2*count
+limit@source_patch	s.len<layout.words	s.len<=layout.words
+ghost@source_patch	s[a+2]=index	s[a+2]=v
+opposite@source_patch	s[m.neighbors.start+v]=ghost	s[m.neighbors.start+v]=i
+incident@source_patch	s[list+used]=ghost	s[list+used]=i
+shift@source_patch	mask|(1<<j)	mask|(2<<j)
+surface@source_patch	s[m.interior.start+i]=mask	s[m.interior.start+i]=0
+min@source_patch	p: lo)	p: hi)
+vertices@source_patch	s[m.triangles.start+v]=v	s[m.triangles.start+v]=j
+wide@window	16.0*eps	8.0*eps
+slop@window	return slop+16.0	return 0.0+16.0
+extent@window	f32_to_f64(span.y)	0.0
+origin@window	pc_abs64(origin)	origin
+mid@window	b: origin)	b: pc_point_zero())
+det@window	pc_point_dot(a:, b: normal)	1.25
+basis@window	pc_point_cross(a:, b:)	pc_point_cross(a: b, b: a)
+lo@window	x0: mx-rx	x0: mx+rx
+hi@window	z1: mz+rz	z1: mz-rz
+inactive@walk	if not active or cols==0:	if active or cols==0:
+ordinal@walk	at%as_u64(cols)	at/as_u64(cols)
+resume@walk	let at=first+as_u64(k)	let at=as_u64(k)
+cold@walk	j<at.j	j<=at.j
+direction@walk	if not field_low:	if field_low:
+accept@walk	if id>=as_u64(m.clusters.count): return false	if id>=as_u64(m.clusters.count): return true
+window@walk	return p3_mesh_intersects(s:, m:, g: p3_geometry(frame), cluster: as_u32(id), other: bound, slop:)	return true
+move@walk	if not indexed or keep==n:	if keep==n:
+record@walk	paths[7*(count-1)]==id	paths[7*(count-1)]!=id
+union@walk	area=p3_tree_union(a: p3_path_box(paths:, at: count), b: area)	area=p3_path_box(paths:, at: count)
+sift@walk	paths[7*i]>=paths[7*child]	paths[7*i]<=paths[7*child]
+sort@walk	paths[7*child]<paths[7*(child+1)]	paths[7*child]>paths[7*(child+1)]
+exposure@names	names[j]=features[2*j]	names[j]=features[2*j+1]
+names@names	return names[raw]	return names[0]
+side@names	if end==1 and b==4:	if false:
+surface_pair@names	if a==4 and b==4:	if false:
+facing@contact	if inside<0.0	if false
+reverse@contact	if reverse: last=gm_v3_neg(last)	if false: last=gm_v3_neg(last)
+flip@contact:1	if reverse: result.patch=p3_convex_flip(result.patch)	if false: result.patch=p3_convex_flip(result.patch)
+centre@contact	let mid=p3_mesh_project(p: local, n: normal, origin:)	let mid=local
+radius@contact	radius.total+1.0e-5	0.0
+round@contact	let rounded=shape.tag==1	let rounded=true
+skip@contact	if not p3_mesh_overlaps(a: query, b: area):	if true:
+facet@round	if not fit.found: return initial	if true: return initial
+response@round	dir=fit.dir	dir=c.normal
+separation@round	gm_v3_length(delta)-c.r>slop	gm_v3_length(delta)-c.r>1000.0
+nearest@round	if not (gap<initial.nearest):	if false:
+endpoints@round	for j in 0..<2:	for j in 0..<0:
+interval@round	t=interval.hi	t=interval.lo
+span@round	if p3_convex_spans_face(axis:, normal: c.normal):	if false:
+vertex_owner@poly	own=p3_convex_face(g: other, s: points, face: inc, j:)	own=0
+interior@poly	and own>=0x40000000	and true
+hit@poly	if not fit.found: continue	if true: continue
+slope@poly	dir=p3_convex_vector(g: c.g, v: fit.dir)	dir=c.n
+depth@poly	depth>=state.nearest	depth<state.nearest
+clip_capacity@poly	n>poly.len/3	n<poly.len/3
+append@poly	state.count=p3_geo_add_hit	state.count=0*p3_geo_add_hit
+seen@discover	if p3_window_matches(keys: sweeps, count: n, at: found, low:, high:, parts:):	if false:
+present@discover	if p3_window_matches(keys: extra, count:, at:, low:, high:, parts:):	if false:
+range@discover	if keys[3*end]!=low or keys[3*end+1]!=high:	if false:
+field@discover	if field_low: parts=parts<<32	if not field_low: parts=parts<<32
+shift_key@discover	extra[j+3]=extra[j]	extra[j+3]=0
+publish@discover	return count+1	return count
+search@discover	key==id	key!=id
+lookup@discover	key<id	key>id

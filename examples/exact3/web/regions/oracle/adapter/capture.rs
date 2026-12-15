@@ -6,7 +6,8 @@
     if tabs {
         let rows=plan.routes.iter().filter(|r|!r.notfound && r.parent.is_none())
             .map(|r|(plan.str(r.name),exact_location::url::canonical(plan.str(r.pattern)))).collect::<Vec<_>>();
-        roots=crate::sanitize::escape_inline_script(&serde_json::to_string(&rows).unwrap());
+        let (store,rows)=super::string_pairs(rows);
+        roots=super::write_k(|dst|regions_k::web_regions_pairs(&store,&rows,true,dst))?;
     }
     let kinds=scroll_kinds(plan);
     let selector=if kinds.is_empty(){String::new()}else{scroll_selector(plan,&kinds,true)};

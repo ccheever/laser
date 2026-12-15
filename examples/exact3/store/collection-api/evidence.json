@@ -8,10 +8,10 @@
   },
   "coverage": {
     "files": 22,
-    "lines": 7283,
+    "lines": 7261,
     "by_status": {
-      "complete": 14,
-      "replayed": 8
+      "complete": 13,
+      "replayed": 9
     },
     "by_rung": {
       "3": 22
@@ -27,30 +27,30 @@
       ],
       "lean": {
         "native64": {
-          "approved": 2393,
-          "residual": 2797,
+          "approved": 2396,
+          "residual": 2809,
           "functions": 401
         },
         "wasm32": {
-          "approved": 2393,
-          "residual": 2797,
+          "approved": 2396,
+          "residual": 2809,
           "functions": 401
         },
         "wide_native64": {
-          "approved": 2406,
-          "residual": 2816,
+          "approved": 2409,
+          "residual": 2828,
           "functions": 403
         },
         "wide_wasm32": {
-          "approved": 2406,
-          "residual": 2816,
+          "approved": 2409,
+          "residual": 2828,
           "functions": 403
         }
       },
       "wasm_tests": 18,
       "wide_wasm_tests": 18,
-      "module_sha256": "0cc4ff4c4258d5a8ff6c9cfd83d20236d677a320386173dd12fe1e93b7afc917",
-      "wide_module_sha256": "143e737eb14b17f2ca6a40e556d97cf4aabb8bfbfb9a1ce387bfb93be0634451"
+      "module_sha256": "bffb8b15273e1499d0775206e2266831172a57c44b645c87ceabb854a3ec9c04",
+      "wide_module_sha256": "3bac04d3f473f0b4f081766ee1ed73617ee3c866db5eb19da6cea44f7ac8a3d7"
     },
     "2": {
       "commands": [
@@ -85,7 +85,7 @@
         "gzip -dc oracle/vectors.gz | cmp - \"$S/vectors\"",
         "cmp oracle/witness.lsrk \"$S/witness.lsrk\"",
         "python3 oracle/audit.py",
-        "kmutate FILE --root . --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; python3 oracle/audit.py' --max 1 --seed 1 --jobs 1 --timeout 600"
+        "kmutate FILE --root . --run 'if [ -n \"${CA_SHELL_ENV:-}\" ]; then . \"$CA_SHELL_ENV\" || exit 1; fi; python3 oracle/audit.py' --max 1 --seed 1 --jobs 1 --timeout 600"
       ],
       "native_vectors": 19589,
       "wasm_vectors": 19589,
@@ -546,58 +546,58 @@
       "suites": {
         "replay": {
           "tests": 798,
-          "sha256": "f233d031cd00eaba722b98ba7f04e51f3df77b0cadccb95dc3f69cd1bfe54fab",
+          "sha256": "d6c0873e376d28fe26028f9b56527db5b09398050ef3b796743402fc021eb185",
           "vectors": 6567
         },
         "packets": {
           "tests": 327,
-          "sha256": "bf4f765fe59524a9bbea8edc2a542832e90ed7de6cc90942b173d40b1a4f3cb0",
+          "sha256": "4d4d5d7ff2c5b7b147e183336f0b9d1b5ec5ab2ac85f3401fd07b5a3b2860bce",
           "vectors": 2660
         },
         "traces": {
           "tests": 44,
-          "sha256": "e4b12ec4b63f2d22a2d52f7a1f9f1ba6d57d41cb3b821b1a0eebdcd26d02a926",
+          "sha256": "cb2c785b60eefb9bf0b381b00fe34d1d2a309686628b96a4c8ebf6a77b63e992",
           "vectors": 5164
         },
         "expanded": {
           "tests": 82,
-          "sha256": "1fd10816f361ecf01331e37fc174a62dfd31f31106338ca79a27691fc1840c02",
+          "sha256": "2264695743a909aff56dcca8c43c166fb7199b0c13246d15bb0da624336fdddb",
           "vectors": 64
         },
         "lexemes": {
           "tests": 26,
-          "sha256": "a3f9e2181599dcadbb4954432fe136dc43d4390333ee63f9623f86545d44aec7",
+          "sha256": "c72dc791971cb0b618c9ac266f8b012c6b5b290e3b47d8e2ba037a8b27d04592",
           "vectors": 8
         },
         "oversize": {
           "tests": 20,
-          "sha256": "27a674e54a454f3cac428b073f2c664614ec9380104369f37b500dda1d707e8f",
+          "sha256": "12958b4794b95b2fa954c7591a763445b733faac6c532d9651b8b9248faa3da1",
           "vectors": 3
         },
         "pages": {
           "tests": 21,
-          "sha256": "5a7123b3ba16cf3b2976fa28f855d23d476dbd72f4f3302408e06890f80ef0a0",
+          "sha256": "4a9420f59c9b747e2b7ef9f956cb6ab8e45a679858738bd8b88f7b1431c9417a",
           "vectors": 3
         },
         "counted": {
           "tests": 21,
-          "sha256": "e74e1e096a9b01c80a6136916e16da541cc760ef33effd252c46ce9b9366a685",
+          "sha256": "474b88ebe185fff313bc42007d528dfff03dff806110a7d119cb941ec0d5508f",
           "vectors": 3
         },
         "limit": {
           "tests": 19,
-          "sha256": "fa555aef8f15097fbfe76036ca6584cf14e40782d0e104faef625e35ccd6e931",
+          "sha256": "6991f92ba862d8afae1c66e8d2356eb10cc60eac3342a9b1fdd6c2357d2ec703",
           "vectors": 4
         },
         "retained": {
           "tests": 19,
-          "sha256": "a47b61e7524112e56b4aacf0b42747da1b4e4d33fa181dc6311d0672babd5427",
+          "sha256": "40aae0c0568038aa6ea32f1f2d1420656848fa484c4097621a1132c29e5eba31",
           "vectors": 2306
         }
       },
-      "three_arm_tests": 1439,
+      "three_arm_tests": 1446,
       "audit": {
-        "inputs": "21622407589822a9f89bde2153f843bb93f0a2cdc1caab3dbddb55da63b7c55f",
+        "inputs": "50d97a0b2d26a2b15de9f528c081c99815466f4f40a04f63dc473ad6fecbef36",
         "results": {
           "forward.lsrk": [
             {
@@ -619,19 +619,19 @@
           ],
           "apart.lsrk": [
             {
-              "line": "18",
+              "line": "258",
               "class": "1",
-              "was": "ca_byte(h:, p: key, i:)!=ca_byte(h:, p: prefix, i:)",
-              "became": "true",
+              "was": "<",
+              "became": "<=",
               "result": "refused"
             }
           ],
           "boundary.lsrk": [
             {
-              "line": "37",
+              "line": "77",
               "class": "1",
-              "was": ">",
-              "became": ">=",
+              "was": "<",
+              "became": "<=",
               "result": "refused"
             }
           ],
@@ -682,19 +682,19 @@
           ],
           "generic.lsrk": [
             {
-              "line": "95",
+              "line": "112",
               "class": "1",
-              "was": "a[0]>a[2] or (a[0]==a[2] and a[1]>=a[3])",
+              "was": "a[0]==a[2] and a[3]==0",
               "became": "false",
               "result": "refused"
             }
           ],
           "layout.lsrk": [
             {
-              "line": "112",
+              "line": "142",
               "class": "1",
-              "was": "layout.adopt",
-              "became": "false",
+              "was": "phase==0",
+              "became": "true",
               "result": "refused"
             }
           ],
@@ -828,7 +828,7 @@
           ],
           "wire.lsrk": [
             {
-              "line": "137",
+              "line": "141",
               "class": "1",
               "was": "remaining<room",
               "became": "false",
@@ -844,8 +844,8 @@
         }
       },
       "extra_rust_vectors": 11,
-      "owner_tests": 62,
-      "owner_sha256": "6fec2a489bd69267b55029ab8a787c99bb2415747827dc659d45fd28cc4e292e",
+      "owner_tests": 69,
+      "owner_sha256": "0adefa54f9d7ee39ee04214c7d0a09d3d7b3b5f166b2d293f67a74c6fcbd27ea",
       "mutations": 30,
       "work_seed_sizes": {
         "linear": [
@@ -913,7 +913,7 @@
         "ca_field_name": "mismatch",
         "ca_format_query": "mismatch",
         "ca_format_schema": "failed",
-        "ca_leaf_action": "mismatch",
+        "ca_leaf_action": "failed",
         "ca_origin_id": "mismatch",
         "ca_origin_text": "failed",
         "ca_prepare": "failed",
@@ -924,7 +924,7 @@
         "ca_seek": "failed",
         "ca_sequence": "mismatch",
         "ca_session": "failed",
-        "ca_storage": "mismatch",
+        "ca_storage": "failed",
         "ca_store_code": "mismatch",
         "ca_typed_status": "failed",
         "ca_validate_schema": "failed",

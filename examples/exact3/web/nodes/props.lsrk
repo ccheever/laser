@@ -1,0 +1,124 @@
+
+fn web_nodes_accepts(target: u8, tags, tag: Slice[u8], ns: u32) -> bool:
+	if target==0: return true
+	if target==1: return web_nodes_in(tags: b"input textarea", tag:)
+	if target==2: return web_nodes_in(tags: b"input textarea button select", tag:)
+	if target==3: return web_nodes_in(tags: b"input textarea button select option", tag:)
+	if target==4: return web_nodes_in(tags: b"input textarea select", tag:)
+	if target==5: return web_nodes_in(tags: b"input textarea select option progress", tag:)
+	if target==6: return web_nodes_in(tags: b"button input", tag:)
+	if target==7: return ns==0 and web_nodes_eq(a: tag, b: b"button")
+	if target==8: return web_nodes_eq(a: tag, b: b"dialog")
+	if target==9: return ns==0 and web_nodes_eq(a: tag, b: b"th")
+	if target==10: return web_nodes_eq(a: tag, b: b"img")
+	if target==11: return ns==0 and web_nodes_in(tags: b"video audio", tag:)
+	if target==12: return ns==0 and web_nodes_eq(a: tag, b: b"video")
+	if target==13: return web_nodes_in(tags: b"a use image", tag:)
+	return target==14 and ns==1 and web_nodes_in(tags:, tag:)
+
+fn web_nodes_known(id: u32) -> bool:
+	return id<WEB_NODES_PROP.len/15 and WEB_NODES_PROP[id*15]!=255
+
+@export_abi
+pub fn web_nodes_presence(id: u32) -> bool:
+	if not web_nodes_known(id) or WEB_NODES_PROP[id*15]!=0: return false
+	let printer=WEB_NODES_PROP[id*15+1]
+	return printer==3 or printer==4
+
+@export_abi
+pub fn web_nodes_omitted(id: u32, value: Slice[u8]) -> bool:
+	if not web_nodes_known(id): return false
+	if WEB_NODES_PROP[id*15]==2: return web_nodes_eq(a: value, b: b"false")
+	if not web_nodes_presence(id): return false
+	if WEB_NODES_PROP[id*15+1]==4: return web_nodes_eq(a: value, b: b"true")
+	return web_nodes_eq(a: value, b: b"false")
+
+@export_abi
+pub fn web_nodes_loading(explicit: bool, priority: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if not web_nodes_valid(priority): return -2
+	if explicit: return 0
+	if web_nodes_eq(a: priority, b: b"high"): return web_nodes_put(edit dst:, pos: 0, data: b"eager")
+	return web_nodes_put(edit dst:, pos: 0, data: b"lazy")
+
+fn web_nodes_escape(text: Slice[u8], edit dst: Slice[u8], pos: i64) -> i64:
+	var p=pos
+	var start: u32=0
+	for i in 0..<text.len:
+		let c=text[i]
+		if c!=38 and c!=60 and c!=62 and c!=34 and c!=39: continue
+		p=web_nodes_put(edit dst:, pos: p, data: text.tail(start).take(i-start))
+		if c==38: p=web_nodes_put(edit dst:, pos: p, data: b"&amp;")
+		if c==60: p=web_nodes_put(edit dst:, pos: p, data: b"&lt;")
+		if c==62: p=web_nodes_put(edit dst:, pos: p, data: b"&gt;")
+		if c==34: p=web_nodes_put(edit dst:, pos: p, data: b"&quot;")
+		if c==39: p=web_nodes_put(edit dst:, pos: p, data: b"&#39;")
+		start=i+1
+	return web_nodes_put(edit dst:, pos: p, data: text.tail(start))
+
+// Sink tags use the shared contract type order. No app-specific schemes.
+@export_abi
+pub fn web_nodes_url(raw: Slice[u8], sink: u32) -> u32:
+	if sink>3 or not web_nodes_valid(raw): return 6
+	if sink==1 and raw.len>=7 and raw.eq_at(0,b"symbol:"): return 8
+	var empty: FixedArray[u32,1]=fixed_new()
+	var scratch: FixedArray[u8,1]=fixed_new()
+	return as_u32(ct_admit_url_scheme(raw:, sink:, custom: b"", ends: empty.as_slice().take(0), edit dst: scratch.as_mut_slice())>>32)
+
+// The caller supplies typed scalar text and the mounted ID byte store.
+// A number is already in the scalar printer's canonical spelling.
+// Value types are 0 string, 1 Boolean and 2 finite number.
+@export_abi
+pub fn web_props_print(id, ns, ty: u32, tag, value, ids: Slice[u8], ends: Slice[u32], edit dst: Slice[u8]) -> i64:
+	if not web_nodes_valid(tag) or not web_nodes_valid(value): return -2
+	if not web_nodes_known(id) or ns>1 or ty>2: return -3
+	let base=id*15
+	let d=WEB_NODES_PROP[base]
+	if id==WEB_NODES_P_DATASET: return -3
+	if d==7 or d==8: return 0
+	let frame=ns==0 and web_nodes_in(tags: b"iframe exact-preview", tag:) and (id==WEB_NODES_P_SRC or id==WEB_NODES_P_SANDBOX)
+	var printer=WEB_NODES_PROP[base+1]
+	if frame:
+		printer=0
+	else if d==1:
+		if ns!=0 or not web_nodes_in(tags: b"div ul ol", tag:): return -3
+	else if d==0:
+		let list=web_nodes_field(table: WEB_NODES_PROP, index: id, field: 1)
+		if not web_nodes_accepts(target: WEB_NODES_PROP[base+2], tags: WEB_NODES_STRINGS.tail(list.start).take(list.count), tag:, ns:): return -3
+	else:
+		return -3
+	if printer==2 or printer==3 or printer==4:
+		if ty!=1 or not web_nodes_in(tags: b"true false", tag: value): return -3
+		if web_nodes_omitted(id:, value:): return 0
+	else if printer==1:
+		if ty!=2 or value.len==0: return -3
+	else if ty!=0:
+		return -3
+	if printer==6 or printer==7:
+		if web_nodes_references(value:, single: printer==6, ids:, ends:)!=0: return -3
+	if printer>=8:
+		var sink: u32=1
+		if printer==9: sink=2
+		if printer==10:
+			sink=0
+			if ns==1: sink=3
+		if web_nodes_url(raw: value, sink:)!=0: return -3
+	var p=web_nodes_put(edit dst:, pos: 0, data: b" ")
+	if frame and id==WEB_NODES_P_SANDBOX:
+		p=web_nodes_put(edit dst:, pos: p, data: b"sandbox")
+	else:
+		p=web_nodes_copy(span: web_nodes_field(table: WEB_NODES_PROP, index: id, field: 0), edit dst:, pos: p)
+	if printer==3 or printer==4: return p
+	p=web_nodes_put(edit dst:, pos: p, data: b"=\x22")
+	if printer==5:
+		var i: u32=0
+		while i<value.len:
+			let word=web_nodes_next(s: value, pos: i)
+			if word.count==0: break
+			if i!=0: p=web_nodes_put(edit dst:, pos: p, data: b" ")
+			p=web_nodes_escape(text: value.tail(word.start).take(word.count), edit dst:, pos: p)
+			i=word.start+word.count
+	else:
+		if (printer==8 or printer==9) and value.len>=7 and value.eq_at(0,b"assets/"):
+			p=web_nodes_put(edit dst:, pos: p, data: b"/")
+		p=web_nodes_escape(text: value, edit dst:, pos: p)
+	return web_nodes_put(edit dst:, pos: p, data: b"\x22")

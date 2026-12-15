@@ -1,13 +1,30 @@
+fn declaration_words(plan:&exact_plan::Plan)->Vec<u32>{
+    plan.resources.iter().flat_map(|r|[r.name.0,r.initial.offset,r.initial.len,
+        r.initial_args.offset,r.initial_args.len,r.reader as u32]).collect()
+}
+
 pub(crate) fn preserve_viewport_rows<T,E>(
     plan:&mut exact_plan::Plan,
     specialize:impl FnOnce(&mut exact_plan::Plan)->Result<T,E>
 )->Result<T,E>{
-    let (names,values):(Vec<_>,Vec<_>)=plan.resources.iter().filter(|r|platform(plan,r))
-        .map(|r|(r.name.0,(r.initial,r.initial_args,r.reader))).unzip();
-    let result=specialize(plan)?;
-    for row in &mut plan.resources {
-        let i=k::web_viewport_restore(&names,row.name.0).unwrap();
-        if i>=0 {(row.initial,row.initial_args,row.reader)=values[i as usize];}
+    let saved={
+        let columns=declaration_words(plan);
+        let platform=plan.resources.iter().map(|r|platform(plan,r) as u8).collect::<Vec<_>>();
+        let mut buf=vec![0;columns.len()];
+        let count=k::web_viewport_snapshot(&platform,&columns,&mut buf).unwrap();
+        buf.truncate(usize::try_from(count).unwrap());
+        buf
+    };
+    let result=specialize(plan);
+    let mut columns=declaration_words(plan);
+    let restored=k::web_viewport_resume(result.is_ok(),&saved,&mut columns).unwrap();
+    assert!(restored>=0);
+    if restored>0 {
+        for (r,c) in plan.resources.iter_mut().zip(columns.chunks_exact(6)) {
+            (r.initial.offset,r.initial.len)=(c[1],c[2]);
+            (r.initial_args.offset,r.initial_args.len)=(c[3],c[4]);
+            r.reader=c[5]!=0;
+        }
     }
-    Ok(result)
+    result
 }

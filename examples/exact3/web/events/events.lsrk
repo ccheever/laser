@@ -250,3 +250,31 @@ pub fn web_events_blur(multi: u32, edit dst: Slice[u8]) -> i64:
 	facets fuel
 	if multi==1: return web_events_copy(s: b"||document.activeElement._events?.['blur:Listener']", edit dst:)
 	return web_events_copy(s: b"||document.activeElement._retireBlur", edit dst:)
+
+// Request the matching plan string or the Dataset expression. No other
+// instruction or binding is interpreted as an index into those tables.
+@export_abi
+pub fn web_events_gesture_request(kind, value: u32) -> bool:
+	if kind==0: return value==2
+	if kind==1: return value==219
+	return false
+
+// A pan installs without consulting any node. Otherwise inspect only
+// nodes with a release handler and stop at the first unmarked one.
+@export_abi
+pub fn web_events_pan_request(kinds: Slice[u8]) -> u32:
+	facets fuel
+	if web_events_has(kinds:, kind: 34): return 1
+	if web_events_has(kinds:, kind: 39): return 2
+	return 0
+
+@export_abi
+pub fn web_events_edge(kinds: Slice[u8]) -> u32:
+	facets fuel
+	var needed: u32=0
+	for i in 0..<kinds.len:
+		let kind=as_u32(kinds[i])
+		let row=web_events_row(kind:, window: 1)
+		if row.dom!=0 and row.attachment==6: needed=needed|1
+		if kind==18: needed=needed|2
+	return needed

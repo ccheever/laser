@@ -1,0 +1,473 @@
+// Error codes for WebAssembly admission and validation, and their text as
+// wasmparser 0.228 and wasmi 2.0.5 print it. A failure is a WbRd: code, the
+// reported offset and two arguments. wb_wmsg renders the Refusal detail
+// "Invalid bake WebAssembly: {message} (at offset 0x{offset:x})".
+// @ref LLP 0041#parallel-handoff — K owns the refusal text it reports.
+
+const WE_EOF: u32=1
+const WE_U32_LONG: u32=2
+const WE_U64_LONG: u32=4
+const WE_I32_LONG: u32=6
+const WE_I64_LONG: u32=8
+const WE_S33_LONG: u32=10
+const WE_STRING_SIZE: u32=11
+const WE_UTF8: u32=12
+const WE_SIZE_BOUNDS: u32=13
+const WE_TYPE_LIMIT: u32=14
+const WE_BAD_ABSHEAP: u32=15
+const WE_BAD_HEAPTYPE: u32=16
+const WE_BAD_REFTYPE: u32=17
+const WE_BAD_VALTYPE: u32=18
+const WE_BAD_FUNCTYPE: u32=19
+const WE_ALIGN_LARGE: u32=20
+const WE_ORDERING: u32=21
+const WE_CAST_FLAGS: u32=22
+const WE_FB_SUB: u32=23
+const WE_FC_SUB: u32=24
+const WE_FE_SUB: u32=25
+const WE_FENCE: u32=26
+const WE_LEADING: u32=27
+const WE_ARITY: u32=28
+const WE_SIMD_OP: u32=29
+const WE_ILLEGAL: u32=30
+const WE_MAGIC: u32=31
+const WE_VERSION: u32=32
+const WE_SECTION_ID: u32=33
+const WE_UNKNOWN_SECTION: u32=34
+const WE_TRAILING_CODE: u32=35
+const WE_SECTION_MISMATCH: u32=36
+const WE_CONTENT: u32=37
+const WE_VERSION_NUM: u32=38
+const WE_ORDER: u32=40
+const WE_COUNT_LIMIT: u32=41
+const WE_DATA_COUNT_MISMATCH: u32=42
+const WE_FUNC_CODE_MISMATCH: u32=43
+const WE_CODE_NO_FUNC: u32=44
+const WE_CODE_EXCEEDS: u32=45
+const WE_DATA_COUNT_LIMIT: u32=46
+const WE_LIMITS: u32=47
+const WE_EXPORT_OOB: u32=48
+const WE_DUP_EXPORT: u32=49
+const WE_FUNC_M: u32=50
+const WE_GLOBAL_M: u32=51
+const WE_TABLE_M: u32=52
+const WE_MEMORY_M: u32=53
+const WE_TYPE_M: u32=54
+const WE_ELEM_TYPE: u32=55
+const WE_ELEM_COUNT: u32=56
+const WE_NON_DEFAULTABLE: u32=57
+const WE_TABLE_EXPR: u32=58
+const WE_REC_GROUP: u32=59
+const WE_SUBTYPES: u32=60
+const WE_ARRAY_GC: u32=61
+const WE_STRUCT_GC: u32=62
+const WE_CONT_TYPES: u32=63
+const WE_SHARED_COMPOSITE: u32=64
+const WE_FEATURE: u32=65
+const WE_MUTABILITY: u32=66
+const WE_TABLE_ENCODING: u32=67
+const WE_TABLE_FLAGS: u32=68
+const WE_MEMORY_FLAGS: u32=69
+const WE_ELEM_FLAGS: u32=70
+const WE_DATA_FLAGS: u32=71
+const WE_ELEM_KIND: u32=72
+const WE_TAGS: u32=73
+const WE_TAG_ATTR: u32=74
+const WE_TYPE_SIZE: u32=75
+const WE_GLOBAL_LOCAL: u32=76
+const WE_NOT_CONST: u32=77
+const WE_CONT_INDEX: u32=78
+const WE_GLOBAL_FLAGS: u32=79
+const WE_FIELD_MUT: u32=80
+const WE_COMPONENT: u32=81
+const WE_NOT_CONST_GC: u32=82
+const WE_NOTHING: u32=90
+const WE_MISMATCH: u32=91
+const WE_REMAINING: u32=93
+const WE_LABEL: u32=94
+const WE_BEYOND: u32=95
+const WE_FRAMES: u32=96
+const WE_ELSE: u32=97
+const WE_LOCAL: u32=98
+const WE_IMMUTABLE: u32=99
+const WE_SELECT_REF: u32=100
+const WE_SELECT_TYPES: u32=101
+const WE_BR_TABLE: u32=102
+const WE_MEMORY_OP: u32=103
+const WE_ALIGN_NATURAL: u32=104
+const WE_FUNC_OP: u32=105
+const WE_UNDECLARED: u32=106
+const WE_DATA_COUNT_REQ: u32=107
+const WE_DATA_OP: u32=108
+const WE_TYPE_MISMATCH: u32=109
+const WE_INDIRECT_TABLE: u32=110
+const WE_RETURN_CALL: u32=111
+const WE_PROPOSAL: u32=112
+const WE_TYPE_OP: u32=113
+const WE_GLOBAL_OP: u32=114
+const WE_ELEM_OP: u32=115
+const WE_LOCALS: u32=116
+const WE_REF_EXPECTED: u32=117
+// Internal: the program index cannot hold the translation.
+const WE_STORAGE: u32=200
+
+// Descriptions named by read_size and invalid_leading_byte.
+const WB_DESC_REC: u32=1
+const WB_DESC_SUPER: u32=2
+const WB_DESC_PARAMS: u32=3
+const WB_DESC_RESULTS: u32=4
+const WB_DESC_FIELDS: u32=5
+const WB_DESC_CATCHES: u32=6
+const WB_DESC_RESUME: u32=7
+const WB_DESC_BR_TABLE: u32=8
+const WB_DESC_TYPE: u32=9
+const WB_DESC_CATCH: u32=10
+const WB_DESC_ON: u32=11
+const WB_DESC_KIND: u32=12
+
+fn wb_desc(edit dst: Slice[u8], at: u32, d: u32) -> u32:
+	if d==WB_DESC_REC: return wb_put(edit dst:, at:, s: b"rec group types")
+	if d==WB_DESC_SUPER: return wb_put(edit dst:, at:, s: b"supertype idxs")
+	if d==WB_DESC_PARAMS: return wb_put(edit dst:, at:, s: b"function params")
+	if d==WB_DESC_RESULTS: return wb_put(edit dst:, at:, s: b"function returns")
+	if d==WB_DESC_FIELDS: return wb_put(edit dst:, at:, s: b"struct fields")
+	if d==WB_DESC_CATCHES: return wb_put(edit dst:, at:, s: b"catches")
+	if d==WB_DESC_RESUME: return wb_put(edit dst:, at:, s: b"resume table")
+	if d==WB_DESC_BR_TABLE: return wb_put(edit dst:, at:, s: b"br_table")
+	if d==WB_DESC_TYPE: return wb_put(edit dst:, at:, s: b"type")
+	if d==WB_DESC_CATCH: return wb_put(edit dst:, at:, s: b"catch")
+	if d==WB_DESC_ON: return wb_put(edit dst:, at:, s: b"on clause")
+	return wb_put(edit dst:, at:, s: b"external kind")
+
+// Counted entities for "{desc} count exceeds limit of {max}".
+fn wb_entity(edit dst: Slice[u8], at: u32, d: u32) -> u32:
+	if d==0: return wb_put(edit dst:, at:, s: b"types")
+	if d==1: return wb_put(edit dst:, at:, s: b"functions")
+	if d==2: return wb_put(edit dst:, at:, s: b"tables")
+	if d==3: return wb_put(edit dst:, at:, s: b"memories")
+	if d==4: return wb_put(edit dst:, at:, s: b"globals")
+	if d==5: return wb_put(edit dst:, at:, s: b"exports")
+	if d==6: return wb_put(edit dst:, at:, s: b"element segments")
+	if d==7: return wb_put(edit dst:, at:, s: b"data segments")
+	return wb_put(edit dst:, at:, s: b"tags")
+
+// Export kinds in "unknown {ty} {index}: exported {ty} index out of bounds".
+fn wb_kind(edit dst: Slice[u8], at: u32, k: u64) -> u32:
+	if k==0: return wb_put(edit dst:, at:, s: b"function")
+	if k==1: return wb_put(edit dst:, at:, s: b"table")
+	if k==2: return wb_put(edit dst:, at:, s: b"memory")
+	if k==3: return wb_put(edit dst:, at:, s: b"global")
+	return wb_put(edit dst:, at:, s: b"tag")
+
+// Decimal digits of x.
+fn wb_dec(edit dst: Slice[u8], at: u32, x: u64) -> u32:
+	facets fuel
+	var tmp: FixedArray[u8,20]=fixed_new()
+	var p: u32=20
+	var v=x
+	while p>0:
+		p-=1
+		tmp[p]=as_u8(48+(v%10))
+		v=v/10
+		if v==0: break
+	return wb_put(edit dst:, at:, s: tmp.as_slice().tail(p))
+
+// Lower-case hexadecimal digits of x, at least width digits.
+fn wb_hex(edit dst: Slice[u8], at: u32, x: u64, width: u32) -> u32:
+	facets fuel
+	var tmp: FixedArray[u8,16]=fixed_new()
+	var p: u32=16
+	var v=x
+	while p>0:
+		p-=1
+		let d=as_u32(v&15)
+		var c=48+d
+		if d>=10: c=87+d
+		tmp[p]=as_u8(c)
+		v=v>>4
+		if v==0 and 16-p>=width: break
+	return wb_put(edit dst:, at:, s: tmp.as_slice().tail(p))
+
+// ValType Display and ty_to_str for the types a module can name.
+fn wb_tyname(edit dst: Slice[u8], at: u32, t: u64) -> u32:
+	if t==1: return wb_put(edit dst:, at:, s: b"i32")
+	if t==2: return wb_put(edit dst:, at:, s: b"i64")
+	if t==3: return wb_put(edit dst:, at:, s: b"f32")
+	if t==4: return wb_put(edit dst:, at:, s: b"f64")
+	if t==6: return wb_put(edit dst:, at:, s: b"funcref")
+	if t==7: return wb_put(edit dst:, at:, s: b"externref")
+	if t==8: return wb_put(edit dst:, at:, s: b"(ref $type)")
+	return wb_put(edit dst:, at:, s: b"a type")
+
+// check_value_type and check_ref_type refusals for WB_T_V128..WB_T_CONT.
+fn wb_feature(edit dst: Slice[u8], at: u32, t: u64) -> u32:
+	if t==16: return wb_put(edit dst:, at:, s: b"SIMD support is not enabled")
+	if t==17: return wb_put(edit dst:, at:, s: b"function references required for index reference types")
+	if t==18: return wb_put(edit dst:, at:, s: b"function references required for non-nullable types")
+	if t==19: return wb_put(edit dst:, at:, s: b"shared reference types require the shared-everything-threads proposal")
+	if t==20: return wb_put(edit dst:, at:, s: b"heap types not supported without the gc feature")
+	if t==21: return wb_put(edit dst:, at:, s: b"exception refs not supported without the exception handling feature")
+	return wb_put(edit dst:, at:, s: b"continuation refs not supported without the stack switching feature")
+
+// The result types of a function type, space separated.
+fn wb_results(edit dst: Slice[u8], at: u32, idx: Slice[u32], ty: u64) -> u32:
+	facets fuel
+	if idx.len<WB_HDR2: return WB_BAD
+	let base=idx[WB_H_TYPES]
+	if ty>=as_u64(idx[WB_H_NTYPES]) or base>=idx.len or as_u32(ty)>=idx.len-base: return WB_BAD
+	let p=idx[base+as_u32(ty)]
+	if p>=idx.len-2: return WB_BAD
+	let np=idx[p]
+	let nr=idx[p+1]
+	if np>idx.len or nr>idx.len or p+3>idx.len-np-nr: return WB_BAD
+	var n=at
+	let start=p+3+np
+	for i in 0..<nr:
+		if i>0: n=wb_put(edit dst:, at: n, s: b" ")
+		n=wb_tyname(edit dst:, at: n, t: as_u64(idx[start+i]))
+	return n
+
+// The 4-byte magic number as {:#x?} prints a byte array.
+fn wb_bytes4(edit dst: Slice[u8], at: u32, x: u64, len: u32) -> u32:
+	facets fuel
+	var n=wb_put(edit dst:, at:, s: b"[\n")
+	for i in 0..<len:
+		n=wb_put(edit dst:, at: n, s: b"    0x")
+		n=wb_hex(edit dst:, at: n, x: (x>>(8*i))&255, width: 1)
+		n=wb_put(edit dst:, at: n, s: b",\n")
+	return wb_put(edit dst:, at: n, s: b"]")
+
+// Messages without arguments.
+fn wb_plain(code: u32, edit dst: Slice[u8], at: u32) -> u32:
+	if code==WE_EOF: return wb_put(edit dst:, at:, s: b"unexpected end-of-file")
+	if code==WE_U32_LONG: return wb_put(edit dst:, at:, s: b"invalid var_u32: integer representation too long")
+	if code==WE_U32_LONG+1: return wb_put(edit dst:, at:, s: b"invalid var_u32: integer too large")
+	if code==WE_U64_LONG: return wb_put(edit dst:, at:, s: b"invalid var_u64: integer representation too long")
+	if code==WE_U64_LONG+1: return wb_put(edit dst:, at:, s: b"invalid var_u64: integer too large")
+	if code==WE_I32_LONG: return wb_put(edit dst:, at:, s: b"invalid var_i32: integer representation too long")
+	if code==WE_I32_LONG+1: return wb_put(edit dst:, at:, s: b"invalid var_i32: integer too large")
+	if code==WE_I64_LONG: return wb_put(edit dst:, at:, s: b"invalid var_i64: integer representation too long")
+	if code==WE_I64_LONG+1: return wb_put(edit dst:, at:, s: b"invalid var_i64: integer too large")
+	if code==WE_S33_LONG: return wb_put(edit dst:, at:, s: b"invalid var_s33: integer representation too long")
+	if code==WE_STRING_SIZE: return wb_put(edit dst:, at:, s: b"string size out of bounds")
+	if code==WE_UTF8: return wb_put(edit dst:, at:, s: b"malformed UTF-8 encoding")
+	if code==WE_TYPE_LIMIT: return wb_put(edit dst:, at:, s: b"type index greater than implementation limits")
+	if code==WE_BAD_ABSHEAP: return wb_put(edit dst:, at:, s: b"invalid abstract heap type")
+	if code==WE_BAD_HEAPTYPE: return wb_put(edit dst:, at:, s: b"invalid heap type")
+	if code==WE_BAD_REFTYPE: return wb_put(edit dst:, at:, s: b"malformed reference type")
+	if code==WE_BAD_VALTYPE: return wb_put(edit dst:, at:, s: b"invalid value type")
+	if code==WE_BAD_FUNCTYPE: return wb_put(edit dst:, at:, s: b"invalid function type")
+	if code==WE_ALIGN_LARGE: return wb_put(edit dst:, at:, s: b"malformed memop alignment: alignment too large")
+	if code==WE_FENCE: return wb_put(edit dst:, at:, s: b"nonzero byte after `atomic.fence`")
+	if code==WE_ARITY: return wb_put(edit dst:, at:, s: b"invalid result arity")
+	if code==WE_SECTION_ID: return wb_put(edit dst:, at:, s: b"malformed section id")
+	if code==WE_TRAILING_CODE: return wb_put(edit dst:, at:, s: b"trailing bytes at end of section")
+	if code==WE_SECTION_MISMATCH: return wb_put(edit dst:, at:, s: b"section size mismatch: unexpected data at the end of the section")
+	if code==WE_ORDER: return wb_put(edit dst:, at:, s: b"section out of order")
+	if code==WE_DATA_COUNT_MISMATCH: return wb_put(edit dst:, at:, s: b"data count and data section have inconsistent lengths")
+	if code==WE_FUNC_CODE_MISMATCH: return wb_put(edit dst:, at:, s: b"function and code section have inconsistent lengths")
+	if code==WE_CODE_NO_FUNC: return wb_put(edit dst:, at:, s: b"code section without function section")
+	if code==WE_CODE_EXCEEDS: return wb_put(edit dst:, at:, s: b"code section entry exceeds number of functions")
+	if code==WE_DATA_COUNT_LIMIT: return wb_put(edit dst:, at:, s: b"data count section specifies too many data segments")
+	if code==WE_LIMITS: return wb_put(edit dst:, at:, s: b"size minimum must not be greater than maximum")
+	if code==WE_ELEM_COUNT: return wb_put(edit dst:, at:, s: b"number of elements is out of bounds")
+	if code==WE_NON_DEFAULTABLE: return wb_put(edit dst:, at:, s: b"type mismatch: non-defaultable element type")
+	if code==WE_TABLE_EXPR: return wb_put(edit dst:, at:, s: b"tables with expression initializers require the function-references proposal")
+	if code==WE_REC_GROUP: return wb_put(edit dst:, at:, s: b"rec group usage requires `gc` proposal to be enabled")
+	if code==WE_SUBTYPES: return wb_put(edit dst:, at:, s: b"gc proposal must be enabled to use subtypes")
+	if code==WE_ARRAY_GC: return wb_put(edit dst:, at:, s: b"array indexed types not supported without the gc feature")
+	if code==WE_STRUCT_GC: return wb_put(edit dst:, at:, s: b"struct indexed types not supported without the gc feature")
+	if code==WE_CONT_TYPES: return wb_put(edit dst:, at:, s: b"cannot define continuation types when stack switching is disabled")
+	if code==WE_SHARED_COMPOSITE: return wb_put(edit dst:, at:, s: b"shared composite types require the shared-everything-threads proposal")
+	if code==WE_MUTABILITY: return wb_put(edit dst:, at:, s: b"malformed mutability -- or shared globals require the shared-everything-threads proposal")
+	if code==WE_TABLE_ENCODING: return wb_put(edit dst:, at:, s: b"invalid table encoding")
+	if code==WE_TABLE_FLAGS: return wb_put(edit dst:, at:, s: b"invalid table resizable limits flags")
+	if code==WE_MEMORY_FLAGS: return wb_put(edit dst:, at:, s: b"invalid memory limits flags")
+	if code==WE_ELEM_FLAGS: return wb_put(edit dst:, at:, s: b"invalid flags byte in element segment")
+	if code==WE_DATA_FLAGS: return wb_put(edit dst:, at:, s: b"invalid flags byte in data segment")
+	if code==WE_ELEM_KIND: return wb_put(edit dst:, at:, s: b"only the function external type is supported in elem segment")
+	if code==WE_TAGS: return wb_put(edit dst:, at:, s: b"exceptions proposal not enabled")
+	if code==WE_TAG_ATTR: return wb_put(edit dst:, at:, s: b"invalid tag attributes")
+	if code==WE_TYPE_SIZE: return wb_put(edit dst:, at:, s: b"effective type size exceeds the limit of 1000000")
+	if code==WE_GLOBAL_LOCAL: return wb_put(edit dst:, at:, s: b"constant expression required: global.get of locally defined global")
+	if code==WE_FIELD_MUT: return wb_put(edit dst:, at:, s: b"malformed mutability byte for field type")
+	if code==WE_GLOBAL_FLAGS: return wb_put(edit dst:, at:, s: b"malformed global flags")
+	if code==WE_CONT_INDEX: return wb_put(edit dst:, at:, s: b"invalid continuation type")
+	if code==WE_REMAINING: return wb_put(edit dst:, at:, s: b"type mismatch: values remaining on stack at end of block")
+	if code==WE_LABEL: return wb_put(edit dst:, at:, s: b"unknown label: branch depth too large")
+	if code==WE_BEYOND: return wb_put(edit dst:, at:, s: b"operators remaining after end of function")
+	if code==WE_FRAMES: return wb_put(edit dst:, at:, s: b"control frames remain at end of function: END opcode expected")
+	if code==WE_ELSE: return wb_put(edit dst:, at:, s: b"else found outside of an `if` block")
+	if code==WE_IMMUTABLE: return wb_put(edit dst:, at:, s: b"global is immutable: cannot modify it with `global.set`")
+	if code==WE_SELECT_REF: return wb_put(edit dst:, at:, s: b"type mismatch: select only takes integral types")
+	if code==WE_SELECT_TYPES: return wb_put(edit dst:, at:, s: b"type mismatch: select operands have different types")
+	if code==WE_BR_TABLE: return wb_put(edit dst:, at:, s: b"type mismatch: br_table target labels have different number of types")
+	if code==WE_ALIGN_NATURAL: return wb_put(edit dst:, at:, s: b"malformed memop alignment: alignment must not be larger than natural")
+	if code==WE_UNDECLARED: return wb_put(edit dst:, at:, s: b"undeclared function reference")
+	if code==WE_DATA_COUNT_REQ: return wb_put(edit dst:, at:, s: b"data count section required")
+	if code==WE_TYPE_MISMATCH: return wb_put(edit dst:, at:, s: b"type mismatch")
+	if code==WE_INDIRECT_TABLE: return wb_put(edit dst:, at:, s: b"type mismatch: indirect calls must go through a table with type <= funcref")
+	if code==WE_TYPE_OP: return wb_put(edit dst:, at:, s: b"unknown type: type index out of bounds")
+	if code==WE_GLOBAL_OP: return wb_put(edit dst:, at:, s: b"unknown global: global index out of bounds")
+	if code==WE_LOCALS: return wb_put(edit dst:, at:, s: b"too many locals: locals exceed maximum")
+	if code==WE_STORAGE: return wb_put(edit dst:, at:, s: b"insufficient program storage")
+	return WB_BAD
+
+// "unknown {what} {x}: {what} index out of bounds" for module indices.
+fn wb_unknown(edit dst: Slice[u8], at: u32, what: Slice[u8], idx: u64, func: bool) -> u32:
+	var n=wb_put(edit dst:, at:, s: b"unknown ")
+	n=wb_put(edit dst:, at: n, s: what)
+	n=wb_put(edit dst:, at: n, s: b" ")
+	n=wb_dec(edit dst:, at: n, x: idx)
+	n=wb_put(edit dst:, at: n, s: b": ")
+	if func: return wb_put(edit dst:, at: n, s: b"func index out of bounds")
+	n=wb_put(edit dst:, at: n, s: what)
+	return wb_put(edit dst:, at: n, s: b" index out of bounds")
+
+// Messages with arguments.
+fn wb_formed(s: Slice[u8], idx: Slice[u32], r: WbRd, edit dst: Slice[u8], at: u32) -> u32:
+	facets fuel
+	let code=r.code
+	var n=at
+	if code==WE_SIZE_BOUNDS:
+		n=wb_desc(edit dst:, at: n, d: as_u32(r.x))
+		return wb_put(edit dst:, at: n, s: b" size is out of bounds")
+	if code==WE_ORDERING:
+		n=wb_put(edit dst:, at: n, s: b"invalid atomic consistency ordering ")
+		return wb_dec(edit dst:, at: n, x: r.x)
+	if code==WE_CAST_FLAGS:
+		n=wb_put(edit dst:, at: n, s: b"invalid cast flags: ")
+		for i in 0..<8:
+			if ((r.x>>(7-i))&1)==1: n=wb_put(edit dst:, at: n, s: b"1")
+			else: n=wb_put(edit dst:, at: n, s: b"0")
+		return n
+	if code==WE_FB_SUB or code==WE_FC_SUB or code==WE_FE_SUB:
+		n=wb_put(edit dst:, at: n, s: b"unknown 0x")
+		if code==WE_FB_SUB: n=wb_put(edit dst:, at: n, s: b"fb")
+		if code==WE_FC_SUB: n=wb_put(edit dst:, at: n, s: b"fc")
+		if code==WE_FE_SUB: n=wb_put(edit dst:, at: n, s: b"fe")
+		n=wb_put(edit dst:, at: n, s: b" subopcode: 0x")
+		return wb_hex(edit dst:, at: n, x: r.x, width: 1)
+	if code==WE_LEADING:
+		n=wb_put(edit dst:, at: n, s: b"invalid leading byte (0x")
+		n=wb_hex(edit dst:, at: n, x: r.x, width: 1)
+		n=wb_put(edit dst:, at: n, s: b") for ")
+		return wb_desc(edit dst:, at: n, d: as_u32(r.y))
+	if code==WE_SIMD_OP or code==WE_ILLEGAL:
+		if code==WE_SIMD_OP: n=wb_put(edit dst:, at: n, s: b"unexpected SIMD opcode: 0x")
+		else: n=wb_put(edit dst:, at: n, s: b"illegal opcode: 0x")
+		return wb_hex(edit dst:, at: n, x: r.x, width: 1)
+	if code==WE_MAGIC:
+		n=wb_put(edit dst:, at: n, s: b"magic header not detected: bad magic number - expected=")
+		n=wb_bytes4(edit dst:, at: n, x: 0x6d736100, len: 4)
+		n=wb_put(edit dst:, at: n, s: b" actual=")
+		return wb_bytes4(edit dst:, at: n, x: r.x, len: 4)
+	if code==WE_VERSION or code==WE_VERSION_NUM:
+		n=wb_put(edit dst:, at: n, s: b"unknown binary version: 0x")
+		if code==WE_VERSION: return wb_hex(edit dst:, at: n, x: r.x, width: 8)
+		return wb_hex(edit dst:, at: n, x: r.x, width: 1)
+	if code==WE_UNKNOWN_SECTION:
+		n=wb_put(edit dst:, at: n, s: b"malformed section id: ")
+		return wb_dec(edit dst:, at: n, x: r.x)
+	if code==WE_CONTENT:
+		n=wb_put(edit dst:, at: n, s: b"unexpected content in the ")
+		if r.x==0: n=wb_put(edit dst:, at: n, s: b"start")
+		else: n=wb_put(edit dst:, at: n, s: b"data count")
+		return wb_put(edit dst:, at: n, s: b" section")
+	if code==WE_COUNT_LIMIT:
+		n=wb_entity(edit dst:, at: n, d: as_u32(r.x))
+		n=wb_put(edit dst:, at: n, s: b" count exceeds limit of ")
+		return wb_dec(edit dst:, at: n, x: r.y)
+	if code==WE_EXPORT_OOB:
+		n=wb_put(edit dst:, at: n, s: b"unknown ")
+		n=wb_kind(edit dst:, at: n, k: r.x)
+		n=wb_put(edit dst:, at: n, s: b" ")
+		n=wb_dec(edit dst:, at: n, x: r.y)
+		n=wb_put(edit dst:, at: n, s: b": exported ")
+		n=wb_kind(edit dst:, at: n, k: r.x)
+		return wb_put(edit dst:, at: n, s: b" index out of bounds")
+	if code==WE_DUP_EXPORT:
+		n=wb_put(edit dst:, at: n, s: b"duplicate export name `")
+		let start=as_u32(r.x)
+		let len=as_u32(r.y)
+		if start>s.len or len>s.len-start: return WB_BAD
+		let tail=s.tail(start)
+		n=wb_put(edit dst:, at: n, s: tail.take(len))
+		return wb_put(edit dst:, at: n, s: b"` already defined")
+	if code==WE_FUNC_M: return wb_unknown(edit dst:, at: n, what: b"function", idx: r.x, func: true)
+	if code==WE_GLOBAL_M: return wb_unknown(edit dst:, at: n, what: b"global", idx: r.x, func: false)
+	if code==WE_TABLE_M: return wb_unknown(edit dst:, at: n, what: b"table", idx: r.x, func: false)
+	if code==WE_MEMORY_M: return wb_unknown(edit dst:, at: n, what: b"memory", idx: r.x, func: false)
+	if code==WE_TYPE_M: return wb_unknown(edit dst:, at: n, what: b"type", idx: r.x, func: false)
+	if code==WE_ELEM_TYPE:
+		n=wb_put(edit dst:, at: n, s: b"type mismatch: invalid element type `")
+		n=wb_tyname(edit dst:, at: n, t: r.x)
+		n=wb_put(edit dst:, at: n, s: b"` for table type `")
+		n=wb_tyname(edit dst:, at: n, t: r.y)
+		return wb_put(edit dst:, at: n, s: b"`")
+	if code==WE_FEATURE: return wb_feature(edit dst:, at: n, t: r.x)
+	if code==WE_COMPONENT:
+		n=wb_put(edit dst:, at: n, s: b"unknown binary version and encoding combination: 0x")
+		n=wb_hex(edit dst:, at: n, x: r.x, width: 1)
+		return wb_put(edit dst:, at: n, s: b" and 0x1, note: encoded as a component but the WebAssembly component model feature is not enabled - enable the feature to allow component validation")
+	if code==WE_NOT_CONST_GC:
+		n=wb_put(edit dst:, at: n, s: b"constant expression required: non-constant operator: ")
+		if r.x==0x1000: return wb_put(edit dst:, at: n, s: b"struct.new")
+		if r.x==0x1001: return wb_put(edit dst:, at: n, s: b"struct.new_default")
+		if r.x==0x1006: return wb_put(edit dst:, at: n, s: b"array.new")
+		if r.x==0x1007: return wb_put(edit dst:, at: n, s: b"array.new_default")
+		if r.x==0x1008: return wb_put(edit dst:, at: n, s: b"array.new_fixed")
+		if r.x==0x101c: return wb_put(edit dst:, at: n, s: b"ref.i31")
+		return wb_put(edit dst:, at: n, s: b"ref.i31_shared")
+	if code==WE_NOT_CONST:
+		n=wb_put(edit dst:, at: n, s: b"constant expression required: non-constant operator: ")
+		return wb_visit_name(op: as_u32(r.x), edit dst:, at: n)
+	if code==WE_NOTHING:
+		n=wb_put(edit dst:, at: n, s: b"type mismatch: expected ")
+		n=wb_tyname(edit dst:, at: n, t: r.x)
+		return wb_put(edit dst:, at: n, s: b" but nothing on stack")
+	if code==WE_MISMATCH:
+		n=wb_put(edit dst:, at: n, s: b"type mismatch: expected ")
+		n=wb_tyname(edit dst:, at: n, t: r.x)
+		n=wb_put(edit dst:, at: n, s: b", found ")
+		return wb_tyname(edit dst:, at: n, t: r.y)
+	if code==WE_LOCAL:
+		n=wb_put(edit dst:, at: n, s: b"unknown local ")
+		n=wb_dec(edit dst:, at: n, x: r.x)
+		return wb_put(edit dst:, at: n, s: b": local index out of bounds")
+	if code==WE_MEMORY_OP:
+		n=wb_put(edit dst:, at: n, s: b"unknown memory ")
+		return wb_dec(edit dst:, at: n, x: r.x)
+	if code==WE_FUNC_OP:
+		n=wb_put(edit dst:, at: n, s: b"unknown function ")
+		n=wb_dec(edit dst:, at: n, x: r.x)
+		return wb_put(edit dst:, at: n, s: b": function index out of bounds")
+	if code==WE_DATA_OP:
+		n=wb_put(edit dst:, at: n, s: b"unknown data segment ")
+		return wb_dec(edit dst:, at: n, x: r.x)
+	if code==WE_ELEM_OP:
+		n=wb_put(edit dst:, at: n, s: b"unknown elem segment ")
+		n=wb_dec(edit dst:, at: n, x: r.x)
+		return wb_put(edit dst:, at: n, s: b": segment index out of bounds")
+	if code==WE_RETURN_CALL:
+		n=wb_put(edit dst:, at: n, s: b"type mismatch: current function requires result type [")
+		n=wb_results(edit dst:, at: n, idx:, ty: r.x)
+		n=wb_put(edit dst:, at: n, s: b"] but callee returns [")
+		n=wb_results(edit dst:, at: n, idx:, ty: r.y)
+		return wb_put(edit dst:, at: n, s: b"]")
+	if code==WE_PROPOSAL:
+		n=wb_proposal_desc(k: as_u32(r.x), edit dst:, at: n)
+		return wb_put(edit dst:, at: n, s: b" support is not enabled")
+	if code==WE_REF_EXPECTED:
+		n=wb_put(edit dst:, at: n, s: b"type mismatch: expected ref but found ")
+		return wb_tyname(edit dst:, at: n, t: r.x)
+	return wb_plain(code:, edit dst:, at: n)
+
+// The complete refusal detail for a failed admission or validation.
+fn wb_wmsg(s: Slice[u8], idx: Slice[u32], r: WbRd, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var n=wb_put(edit dst:, at: 0, s: b"Invalid bake WebAssembly: ")
+	n=wb_formed(s:, idx:, r:, edit dst:, at: n)
+	n=wb_put(edit dst:, at: n, s: b" (at offset 0x")
+	n=wb_hex(edit dst:, at: n, x: as_u64(r.at), width: 1)
+	return wb_put(edit dst:, at: n, s: b")")

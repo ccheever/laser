@@ -14,7 +14,10 @@ import check as c
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--integrate", action="store_true", help="also run grid and block")
+    parser.add_argument("--output", type=Path, default=c.work / "retirement.json")
     args = parser.parse_args()
+    report = args.output.resolve()
+    os.environ["CARGO_PROFILE_RELEASE_LTO"] = "thin"
     stage = c.work / "place"
     shutil.copytree(c.root, stage)
     shutil.copyfile(c.root.parent / "shared.lsrk", c.work / "shared.lsrk")
@@ -37,7 +40,15 @@ def main():
           "-o", exe, cwd=c.rust)
     output = c.run(exe)
     print(output, flush=True)
-    c.evidence["prefixes"] = output.splitlines()
+    rows = output.splitlines()
+    assert all("mismatches=0" in row for row in rows)
+    # The grid audit consumes the original sparse/dense pair separately.
+    c.evidence["prefixes"] = [row for row in rows if ", prefixes=" in row and "column=" not in row]
+    c.evidence["additional_prefixes"] = [row for row in rows if "column=" in row]
+    assert len(c.evidence["prefixes"]) == 2 and c.evidence["additional_prefixes"]
+    counts = [int(row.split("prefixes=")[1].split(",")[0]) for row in rows[:-1]]
+    assert rows[-1] == f"total={sum(counts)}, mismatches=0"
+    c.evidence["total_prefixes"] = sum(counts)
     if args.integrate:
         # The overlay module resolves its adapter fragments relative to __file__.
         # Load the staged copy so Cargo links exactly the code compared above.
@@ -47,10 +58,8 @@ def main():
         c.evidence["rung3"] = integrate(c.run, c.rust, abi, c.work, ["repeat.rs", "placement.rs"])
         overlay = c.work / "overlay/layout/grid/src/placement.rs"
         assert "session.get_mut().retire(0, &mut sizes)" in overlay.read_text()
-    assert len(c.evidence["prefixes"]) == 2
-    assert all("mismatches=0" in line for line in c.evidence["prefixes"])
-    report = c.root / "oracle/stock/retirement.json"
     report.write_text(json.dumps(c.evidence, indent=2) + "\n")
+    print("Retirement evidence", report)
 
 
 if __name__ == "__main__":
