@@ -215,8 +215,9 @@ if __name__=='__main__':
     stage=ev['rung2']=dict(commands=[])
     if mode=='bench':reader()
     if mode!='k':
-        import engine
+        import engine,evaluator
         stage['evaluator']=engine.build(work,run)
+        stage['evaluator']['replay']=evaluator.test(work)
     if mode!='k':
         baseline()
         regenerate()
