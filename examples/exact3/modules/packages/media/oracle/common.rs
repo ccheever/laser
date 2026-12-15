@@ -57,5 +57,6 @@ fn step(
 fn reducers() {
     declarations();
     let init = MediaReducer.initial_state();
+    step("unrecognized", &init, 1, "other", 10, Target::Ios, json!(null));
     step("cancel", &init, 0, "", 10, Target::Ios, json!(null));
 }

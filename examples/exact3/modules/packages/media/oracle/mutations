@@ -39,3 +39,4 @@ fragment_ends:med_field	if i>=s.len or s[i]!=44: break	if i>s.len or s[i]!=44: b
 fragment_ends:med_field	i>=s.len or s[i]!=44: break	i>=s.len and s[i]!=44: break
 input_order	not med_valid(durable)	false
 input_order	base_validate(target)!=as_u64(target.len)	false
+unrecognized	base_compare(a: name, b: b"takePhoto")==0	true

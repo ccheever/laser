@@ -6,6 +6,11 @@ pub fn test_initial() -> bool:
 	var dst: FixedArray[u8, 132]=fixed_new()
 	if med_initial(edit dst: dst.as_mut_slice())!=132: return false
 	return base_compare(a: dst.as_slice(), b: b"{\"session\":{\"nextDeliverySeq\":1,\"nextProducerSeq\":1,\"pcmCapacity\":32,\"pcmRing\":[],\"pendingGap\":null,\"recording\":false},\"durable\":{}}")==0
+pub fn test_unrecognized() -> bool:
+	var dst: FixedArray[u8, 132]=fixed_new()
+	if med_step(tag: 1, name: b"other", id: 10, now: 10, target: b"ios", session: b"{\"nextDeliverySeq\":1,\"nextProducerSeq\":1,\"pcmCapacity\":32,\"pcmRing\":[],\"pendingGap\":null,\"recording\":false}", durable: b"{}", payload: b"null", edit dst: dst.as_mut_slice())!=112: return false
+	let buf=dst.as_slice()
+	return base_compare(a: buf.take(112), b: b"[{\"nextDeliverySeq\":1,\"nextProducerSeq\":1,\"pcmCapacity\":32,\"pcmRing\":[],\"pendingGap\":null,\"recording\":false},[]]")==0
 pub fn test_cancel() -> bool:
 	var dst: FixedArray[u8, 132]=fixed_new()
 	if med_step(tag: 0, name: b"", id: 10, now: 10, target: b"ios", session: b"{\"nextDeliverySeq\":1,\"nextProducerSeq\":1,\"pcmCapacity\":32,\"pcmRing\":[],\"pendingGap\":null,\"recording\":false}", durable: b"{}", payload: b"null", edit dst: dst.as_mut_slice())!=112: return false

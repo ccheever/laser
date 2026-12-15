@@ -34,3 +34,4 @@ fragment_ends	if i>=s.len or s[i]!=44: break	if i>s.len or s[i]!=44: break
 fragment_ends	i>=s.len or s[i]!=44: break	i>=s.len and s[i]!=44: break
 input_order	not dev_valid(durable)	false
 input_order	base_validate(target)!=as_u64(target.len)	false
+unrecognized	base_compare(a: name, b: b"getInfo")==0	true

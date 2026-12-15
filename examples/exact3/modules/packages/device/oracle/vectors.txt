@@ -6,6 +6,10 @@ pub fn test_initial() -> bool:
 	var dst: FixedArray[u8, 90]=fixed_new()
 	if dev_initial(edit dst: dst.as_mut_slice())!=90: return false
 	return base_compare(a: dst.as_slice(), b: b"{\"session\":{\"connection\":\"wifi\",\"isInternetReachable\":true,\"saveData\":false},\"durable\":{}}")==0
+pub fn test_unrecognized() -> bool:
+	var dst: FixedArray[u8, 70]=fixed_new()
+	if dev_step(tag: 1, name: b"other", id: 10, now: 10, target: b"ios", session: b"{\"connection\":\"wifi\",\"isInternetReachable\":true,\"saveData\":false}", durable: b"{}", payload: b"null", edit dst: dst.as_mut_slice())!=70: return false
+	return base_compare(a: dst.as_slice(), b: b"[{\"connection\":\"wifi\",\"isInternetReachable\":true,\"saveData\":false},[]]")==0
 pub fn test_cancel() -> bool:
 	var dst: FixedArray[u8, 70]=fixed_new()
 	if dev_step(tag: 0, name: b"", id: 10, now: 10, target: b"ios", session: b"{\"connection\":\"wifi\",\"isInternetReachable\":true,\"saveData\":false}", durable: b"{}", payload: b"null", edit dst: dst.as_mut_slice())!=70: return false
