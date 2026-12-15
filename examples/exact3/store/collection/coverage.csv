@@ -5,7 +5,7 @@ store/collection/probe/rows.rs,260,src,untouched,0,,
 store/collection/probe/store.rs,425,src,untouched,0,,
 store/collection/probe/tests.rs,864,test,untouched,0,,
 store/collection/src/coverage.rs,475,src,untouched,0,,
-store/collection/src/coverage/spans.rs,56,src,untouched,0,,
+store/collection/src/coverage/spans.rs,56,src,complete,3,types.lsrk spans.lsrk,Native persistent arenas. Wasm allocator unavailable
 store/collection/src/layout.rs,73,src,partial,3,layout.lsrk,Layout key integrated. Rust prepares layout
 store/collection/src/lib.rs,785,src,untouched,0,,
 store/collection/src/origin.rs,256,src,untouched,0,,

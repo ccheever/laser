@@ -23,11 +23,15 @@ edition="2021"
 path="lib.rs"
 """)
     shutil.copyfile(root.parent/'native/col.rs',boundary/'lib.rs')
+    shutil.copyfile(root.parent/'native/spans.rs',boundary/'spans.rs')
+    with open(boundary/'lib.rs','a') as f: print('pub mod spans;',file=f)
     (boundary/'build.rs').write_text("""fn main() {
  let d = std::env::var("S").unwrap();
  println!("cargo:rustc-link-search=native={d}/native");
  println!("cargo:rerun-if-changed={d}/native/libcol.a");
  println!("cargo:rustc-link-lib=static=col");
+ println!("cargo:rerun-if-changed={d}/native/libspans.a");
+ println!("cargo:rustc-link-lib=static=spans");
 }
 """)
     manifest=root/'store/collection/Cargo.toml'
@@ -35,6 +39,7 @@ path="lib.rs"
     lock=root/'Cargo.lock'
     lock.write_text(lock.read_text().replace('name = "exact-collection"\nversion = "0.1.0"\ndependencies = [','name = "exact-collection"\nversion = "0.1.0"\ndependencies = [\n "col-boundary",')+'\n[[package]]\nname = "col-boundary"\nversion = "0.1.0"\n')
     p=manifest.parent/'src'
+    shutil.copyfile('oracle/adapter/spans.rs',p/'coverage/spans.rs')
     shutil.copyfile('oracle/adapter/checkpoint.rs',p/'served_page/checkpoint.rs')
     replace(p/'storage.rs','collection_prefix','let mut dst=[0;6]; assert_eq!(col_boundary::col_collection_prefix(collection,&mut dst).unwrap(),6); dst')
     for file,name,args,size in [

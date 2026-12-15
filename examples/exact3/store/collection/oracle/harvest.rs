@@ -22,6 +22,7 @@ fn vector(name: &str, fields: &[&[u8]]) {
     println!();
 }
 fn main() {
+    intervals();
     let mut ids = BTreeSet::from([0, 1, 255, 256, 65535, 65536, 0x80000000, u32::MAX]);
     for schema in [
         &fixture::SCHEMA,
@@ -179,4 +180,57 @@ fn start(prior: Option<cp::Checkpoint>, next: &mut cp::Checkpoint, ack: bool) ->
         ],
     );
     result
+}
+
+struct SpanKeys {
+    prefix: Vec<u8>,
+    lo: Vec<u8>,
+    hi: Vec<u8>,
+}
+#[path = "../src/coverage/spans.rs"]
+mod spans;
+fn intervals() {
+    use exact_collection_api::Cut;
+    let c = fixture::SCHEMA.collection(fixture::MESSAGES).unwrap();
+    let prefix = fixture::all().prefix;
+    let key = |id, n| c.position(&fixture::message(id, n)).unwrap();
+    let cuts = [
+        Cut::Low,
+        Cut::Before(key("a", 1.)),
+        Cut::Before(key("b\0", 2.)),
+        Cut::After(key("b\0", 2.)),
+        Cut::Before(key("c", 3.)),
+        Cut::High,
+    ]
+    .map(|v| c.cut_key(&prefix, &v).unwrap());
+    let mut set = spans::Spans::default();
+    let mut x = 0x341u32;
+    for i in 0..128 {
+        x = x.wrapping_mul(1664525).wrapping_add(1013904223);
+        let first = (x % 5) as usize;
+        let end = first + 1 + ((x >> 5) as usize % (5 - first));
+        let mut p = c.prefix_key(&prefix).unwrap();
+        if i >= 20 {
+            p.push(((x >> 17) % 9) as u8);
+        }
+        let span = SpanKeys {
+            prefix: p,
+            lo: cuts[first].clone(),
+            hi: cuts[end].clone(),
+        };
+        let add = i % 4 == 0;
+        if add {
+            set.add(&span);
+        }
+        let query = if i % 2 == 0 { &span.lo } else { &span.hi };
+        let answer = [
+            add as u8,
+            set.intersects(&span) as u8,
+            set.contains(&span.prefix, query) as u8,
+            (i % 2) as u8,
+            span.prefix.len() as u8,
+            span.lo.len() as u8,
+        ];
+        vector("span", &[&answer, &span.prefix, &span.lo, &span.hi]);
+    }
 }

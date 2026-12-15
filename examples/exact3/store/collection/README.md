@@ -41,4 +41,4 @@ u32 IDs, using optimized builds and a checksum. Report alternating raw pairs
 and peak memory, with no adoption inference. The host owns ABI transport.
 An unexpected trap invalidates unpublished outputs and leaves charge unknown.
 
-Harness 430 lines including bench and driver. Adapter 217 lines.
+Harness 528 lines including bench and driver. Adapter 253 lines.

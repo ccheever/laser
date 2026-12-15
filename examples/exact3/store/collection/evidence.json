@@ -7,7 +7,9 @@
       "commands": [
         "$LASER build $S/col.lsrk --release --lean --target=native64 --emit-abi $S/native --static-lib $S/native/libcol.a",
         "$LASER verify $S/col.lsrk --lean --target=native64 --json",
-        "$LASER verify $S/col.lsrk --lean --target=wasm32 --json"
+        "$LASER verify $S/col.lsrk --lean --target=wasm32 --json",
+        "$LASER build $S/spans.lsrk --owner ColSpans --release --lean --emit-abi $S/native --static-lib $S/native/libspans.a",
+        "$LASER verify $S/spans.lsrk --lean --json"
       ],
       "lean": {
         "native64": {
@@ -19,12 +21,21 @@
           "approved": 357,
           "residual": 117,
           "functions": 55
+        },
+        "spans_native": {
+          "approved": 34,
+          "residual": 18,
+          "functions": 8
         }
       }
     },
     "2": {
       "commands": [
         "cargo run --offline --locked --quiet -p exact-collection --example harvest",
+        "$LASER test $S/span_test.lsrk --target=native64",
+        "$LASER test $S/span_test.lsrk --target=native64",
+        "$LASER test $S/span_test.lsrk --target=native64",
+        "$LASER test $S/span_test.lsrk --target=native64",
         "$LASER test $S/replay.lsrk --target=native64",
         "$LASER build $S/replay.lsrk --target=wasm32 --release --lean -o $S/replay.wasm",
         "node oracle/wasm.js",
@@ -44,6 +55,7 @@
         "$LASER test $S/mutant.lsrk --target=native64"
       ],
       "by_case": {
+        "span": 128,
         "key": 59,
         "declaration": 3,
         "digest": 8,
@@ -52,10 +64,11 @@
         "read": 169
       },
       "three_arm_tests": 7,
+      "spans_tests": 1,
       "wasm_tests": 6,
-      "vectors": 275,
-      "sha256": "38ab1860e703f2219919da755126d9899f796482456b1164789f03fb21727f5e",
-      "mutations": 14
+      "vectors": 403,
+      "sha256": "386331f4249708f76cd62be282e6ad5e6b3c9e102f5a44d9433fd7008278bca1",
+      "mutations": 17
     },
     "3": {
       "commands": [

@@ -38,3 +38,17 @@ use the pinned private module, fixture IDs, reload page sequences, corruption,
 rank and ID boundaries. All 14 mutants failed. The initial generated loop
 had an extra angle bracket (`K line 808: missing expression`), now fixed.
 Other engine bodies still run in Rust. No test file has full K coverage yet.
+
+## Interval ownership
+
+ColSpans uses the native owner ABI, a byte arena and sorted index arena.
+It searches by prefix and upper cut. Touching intervals coalesce, but
+touching alone does not count as intersection. On failed growth it rolls
+back the unpublished byte suffix. The generated session frees both arenas
+on discard. The original creates and removes ordered map entries. Here
+superseded endpoint bytes live until batch drop, and insertion can move
+the suffix. These costs are unmeasured. 128 seeded operations over the
+marks fixture cuts match, including the embedded zero. Three endpoint
+mutations fail. Native integration passed both suites. Wasm arena emission
+failed with `use of undeclared identifier 'LaserArena'`. The standalone
+portable runner deliberately excludes this owner. No 32-bit owner claim.
