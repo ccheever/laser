@@ -16,3 +16,26 @@ fn cs_tree_test_attr(mode: u32, a, b, expected: Slice[u8]) -> bool:
   else:
     n=cs_state_attr(state: a, property: b, edit dst: dst.as_mut_slice())
   return n==expected.len and cs_matches(data: dst.as_slice(), pos: 0, word: expected)
+
+fn cs_tree_test_suggestion(name, text, lengths: Slice[u8], expected: u32) -> bool:
+  var ends: FixedArray[u32, 8]=fixed_new()
+  var n: u32=0
+  for i in 0..<lengths.len:
+    n+=as_u32(lengths[i])
+    ends[i]=n
+  let all=ends.as_slice()
+  return cs_suggestion(name:, text:, ends: all.take(lengths.len))==expected
+
+pub fn test_cs_tree_malformed_candidates() -> bool:
+  var ends: FixedArray[u32, 3]=fixed_new()
+  ends[0]=1
+  ends[1]=0
+  ends[2]=1
+  if cs_suggestion(name: b"x", text: b"X", ends: ends.as_slice())!=CS_NONE: return false
+  ends[1]=2
+  if cs_suggestion(name: b"x", text: b"X", ends: ends.as_slice())!=CS_NONE: return false
+  ends[1]=1
+  if cs_suggestion(name: b"x", text: b"XX", ends: ends.as_slice())!=CS_NONE: return false
+  if cs_suggestion(name: b"\xff", text: b"X", ends: ends.as_slice())!=CS_NONE: return false
+  ends[2]=2
+  return cs_suggestion(name: b"x", text: b"X\xff", ends: ends.as_slice())==CS_NONE

@@ -17,6 +17,8 @@ def select(code, tests):
 seeds = [
     ("part", "dst[pos]=32", "dst[pos]=33", "failed_attribute"),
     ("state", "attr[0]!=58", "attr[0]==58", "vector_"),
+    ("spelling", "a.len>64", "a.len>=64", "vector_"),
+    ("suggest", "found=i", "found=0", "vector_"),
 ]
 if __name__=="__main__":
     with open('rejected','w') as log:
