@@ -93,6 +93,9 @@ fn script_digest(){
     use exact_game_core::{Sim,Identity};
     let mut sim=Sim::new::<script::Crowd>((),7,Identity::default()).unwrap();
     sim.step(script::TICKS);
+    let value=script::digest();
+    let raw=format!("{value:#018x}\n").bytes().map(|b|format!("\\x{b:02x}")).collect::<String>();
+    println!("kin_print_vector(script: {}, world: {}, expected: b\"{raw}\")",sim.world().resource::<script::Digest>().0,sim.hash());
     println!("kin_digest(script: {}, world: {})=={}",sim.world().resource::<script::Digest>().0,sim.hash(),script::digest());
 }
 

@@ -109,34 +109,42 @@
       "exit": 1
     },
     {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
       "command": "python3 oracle/adapter/run.py",
       "exit": 0
     }
   ],
   "audit": {
-    "declarations": 300,
+    "declarations": 303,
     "unresolved": [],
     "duplicates": [],
     "largest_fixed_locals_bytes": 20,
     "wasm_stack_bytes": 1048576
   },
-  "source_sha256": "d4ec178de5dd8229c3752ead3bef0cf296ec0067760efcbfb8fe72249e2d916e",
+  "source_sha256": "66f8d5dc8cc995fe57201957d640add501f74cc92d00327744464af40651cc71",
   "native64": {
-    "lean_approved_sites": 609,
-    "lean_total_sites": 797,
+    "lean_approved_sites": 619,
+    "lean_total_sites": 809,
     "lean_certify_ok": true,
-    "residual": 188
+    "residual": 190
   },
   "wasm32": {
-    "lean_approved_sites": 609,
-    "lean_total_sites": 797,
+    "lean_approved_sites": 619,
+    "lean_total_sites": 809,
     "lean_certify_ok": true,
-    "residual": 188
+    "residual": 190
   },
   "reference_passed": 116,
-  "vectors": 53,
+  "vectors": 54,
   "replay_audit": {
-    "declarations": 361,
+    "declarations": 366,
     "unresolved": [],
     "duplicates": [],
     "largest_fixed_locals_bytes": 96,
@@ -147,8 +155,8 @@
     "native-asan-ubsan",
     "pilot"
   ],
-  "three_arm_passed": 53,
-  "wasm_passed": 53,
+  "three_arm_passed": 54,
+  "wasm_passed": 54,
   "mutations": [
     [
       "a<b",
@@ -173,7 +181,7 @@
     [
       "word: world",
       "word: script",
-      1
+      2
     ],
     [
       "i%50<25",
@@ -218,6 +226,16 @@
     [
       "GMPose(t: translation, q: gm_identity()",
       "GMPose(t: gm_v3_zero(), q: gm_identity()",
+      1
+    ],
+    [
+      "as_u8(87+digit)",
+      "as_u8(88+digit)",
+      1
+    ],
+    [
+      "argument: 600)",
+      "argument: 599)",
       1
     ]
   ],
@@ -471,6 +489,12 @@
       "tests/kinematic/walking.rs": {
         "cases": 19,
         "unobserved": []
+      }
+    },
+    "examples": {
+      "kinematic_digest": {
+        "command": "cargo run --offline --locked -p exact-game-physics-kinematic --example kinematic_digest",
+        "value": 11507865375826531226
       }
     }
   }

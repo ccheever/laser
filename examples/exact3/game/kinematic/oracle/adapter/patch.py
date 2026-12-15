@@ -173,3 +173,5 @@ c=c[:c.index('    if !has(me.seeds(), Seed::EachAsGiven)')]+'''    let given=has
     for (dst,&i) in moves.iter_mut().zip(&me.move_order){*dst=me.moves[i as usize];}
 '''+c[c.index('    walked.clear();'):]
 (target/'src/character.rs').write_text(c)
+digest=Path('oracle/adapter/digest.rs').read_text()
+(target/'examples/kinematic_digest.rs').write_text(digest+Path('oracle/adapter/print.rs').read_text())

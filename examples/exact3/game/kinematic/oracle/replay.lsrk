@@ -78,3 +78,14 @@ fn kin_check_case(data: Slice[u8], planar, present, parent, transform: bool) -> 
 fn kin_placement_vector(bytes: Slice[u8]) -> bool:
 	let p=kin_body_placement(translation: GMV3(x: f32_from_bits(bytes.read_u32_le(0)), y: f32_from_bits(bytes.read_u32_le(4)), z: f32_from_bits(bytes.read_u32_le(8))))
 	return f32_to_bits(p.t.x)==bytes.read_u32_le(0) and f32_to_bits(p.t.y)==bytes.read_u32_le(4) and f32_to_bits(p.t.z)==bytes.read_u32_le(8) and f32_to_bits(p.q.x)==bytes.read_u32_le(12) and f32_to_bits(p.q.y)==bytes.read_u32_le(16) and f32_to_bits(p.q.z)==bytes.read_u32_le(20) and f32_to_bits(p.q.w)==bytes.read_u32_le(24) and f32_to_bits(p.s.x)==bytes.read_u32_le(28) and f32_to_bits(p.s.y)==bytes.read_u32_le(32) and f32_to_bits(p.s.z)==bytes.read_u32_le(36)
+
+fn kin_print_vector(script, world: u64, expected: Slice[u8]) -> bool:
+	let start=kin_script(phase: 0, script: 0, world: 0)
+	let step=kin_script(phase: start.request, script: 0, world: 0)
+	let done=kin_script(phase: step.request, script:, world:)
+	if start.argument!=7 or step.argument!=600 or done.request!=3: return false
+	var bytes: FixedArray[u8, 19]=fixed_new()
+	if kin_print(value: done.argument, edit dst: bytes.as_mut_slice())!=expected.len: return false
+	for i in 0..<expected.len:
+		if bytes.at(i)!=expected.at(i): return false
+	return true

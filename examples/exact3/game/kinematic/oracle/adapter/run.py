@@ -91,4 +91,10 @@ for f in [base/'src/character/placement.rs',*sorted((base/'tests').rglob('*.rs')
         tests[str(f.relative_to(base))]=dict(cases=len(cases),unobserved=[c for c in cases if not any(n.split('::')[-1]==c for n in names)])
 assert not any(row['unobserved'] for row in tests.values()), tests
 results['test_files']=tests
+cmd=['cargo','run','--offline','--locked','-p','exact-game-'+pkg,'--example','kinematic_digest']
+native=run(*cmd,cwd=game)
+expected=int(re.search(r'kin_digest\(script: \d+, world: \d+\)==(\d+)',Path('oracle/vectors.txt').read_text())[1])
+assert native.startswith(f'{expected:#018x}\n'),native[:500]
+assert 'K_BODY[kin_print]' in native and 'K_BODY[kin_script]' in native
+results['examples']={'kinematic_digest':dict(command=' '.join(cmd),value=expected)}
 print(json.dumps(results))
