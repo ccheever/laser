@@ -249,7 +249,7 @@ operations are needed for the finite scale and indentation calculations.
 
 ## Scaffolding
 
-The oracle and check harness occupy 4,044 lines (4,022 under oracle
+The oracle and check harness occupy 4,107 lines (4,085 under oracle
 excluding adapter and data, plus 22 in check.sh). The adapter occupies
 928 lines including installation and integration scripts. The two root
 K test files add 64 lines. Counts use newline bytes and exclude the

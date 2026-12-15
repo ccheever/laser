@@ -31,6 +31,15 @@ def replay(name,lib):
         if out!=expected:
             raise ValueError((op,src[:100],arg[:60],out[:130],expected[:130]))
 
+        return w
+
+    # An unmatched underscore records a lower bound in the first frame.
+    # Popping the surrounding star pair must clip it back to the empty stack.
+    scratch=call(16,0,0,0,b'*a_ b*',b'',b'',b'',b'',8192//banks)
+    if scratch[7]!=1 or scratch[scratch[24]+15]!=0:
+        raise ValueError('stale delimiter floor')
+    call(12,0,0,0,b'',b'',b'[{"name"="ok","prefix":"x"}]',b'',b';',8192//banks)
+
     # Dropping LF advancement can strand the block cursor indefinitely.
     # A Python exception cannot interrupt a non-returning foreign call.
     signal.alarm(30)
@@ -41,6 +50,11 @@ def replay(name,lib):
     # including the final one. A tiny loan must publish a retry minimum.
     n=65536
     call(11,0,0,0,bytes(n),b'',b'',b'',b'"'+b'\\u0000'*n+b'"',(7*n+4096)//banks)
+    # Exercise K reads through the final bank too. A heading argument
+    # admits leading ASCII zeroes. A missing bank reads NUL and fails.
+    width=4096
+    arg=b'0'*(width*banks-4096-len(b'heading')-1)+b'1'
+    call(17,0,0,0,b'heading',arg,b'',b'',b'6:1:',width)
     first=u()
     ret=u(99)
     empty=Slice()

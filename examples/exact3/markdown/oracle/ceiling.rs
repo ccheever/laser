@@ -117,3 +117,23 @@ fn slice_refusal() {
     port::wire::json_string(&mut dst, s);
     assert_eq!(dst, "same");
 }
+
+#[test]
+fn wide_witnesses() {
+    for banks in [8, 128] {
+        let arg = "0".repeat(4096 * banks - 4096 - "heading".len() - 1) + "1";
+        assert!(matches!(
+            stock::wire::command("heading", &arg),
+            Some(stock::Command::Heading(1))
+        ));
+        assert!(matches!(
+            port::wire::command("heading", &arg),
+            Some(port::Command::Heading(1))
+        ));
+    }
+    let bad = r#"[{"name"="ok","prefix":"x"}]"#;
+    assert!(stock::Atoms::parse(bad, "").is_empty());
+    assert!(port::Atoms::parse(bad, "").is_empty());
+    assert_eq!(stock::plain("a\nb"), "a\nb");
+    assert_eq!(stock::plain("*a_ b*"), "a_ b");
+}
