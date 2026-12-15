@@ -25,7 +25,7 @@ work = Path(tempfile.mkdtemp(prefix="base-proof-", dir=scratch))
 bin_dir = Path(os.environ["CARGO_TARGET_DIR"]) / "release"
 pin = Path(os.environ["KPORT"]) / "compiler-pin"
 commands = []
-modules = ["text", "vector", "number", "order", "table", "codec", "json", "digest"]
+modules = ["text", "vector", "number", "order", "table", "codec", "json", "digest", "radix", "cursor", "checksum"]
 report = {
     "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
     "compiler_pin": pin.read_text().strip(), "host": platform.platform(),
@@ -97,18 +97,26 @@ def check(name):
     (d / "vectors.lsrk").write_text(vectors)
     raw = Path(name + ".lsrk").read_text()
     info["source_sha256"] = sha(raw)
-    tests = (root / "oracle/regressions" / (name + ".lsrk")).read_text()
+    regression = root / "oracle/regressions" / (name + ".lsrk")
+    tests = regression.read_text() if regression.exists() else ""
     # Explicit target selection requires one standalone file. Also test
     # actual import resolution for the JSON entry before joining its bodies.
     deps = ""
+    if 'from "fields.lsrk"' in raw:
+        fields = Path("fields.lsrk")
+        shutil.copy(fields, d)
+        info["fields_sha256"] = sha(fields.read_text())
+        deps = fields.read_text().replace("pub record ", "record ") + "\n"
     if name == "json":
-        for dep in ["text", "number"]:
+        for dep in ["text", "number", "radix"]:
             path = Path(dep + ".lsrk")
             shutil.copy(path, d / path.name)
-            deps += path.read_text()
+            deps += re.sub(r"(?m)^from .*\n", "", path.read_text())
+    if raw.startswith("from "):
         imported = d / "imports.lsrk"
         imported.write_text(raw + "\n" + tests)
-        run(laser, "test", imported, "--json")
+        result = json.loads(run(laser, "test", imported, "--json"))
+        assert result["ok"] and result["passed"] == tests.count("pub fn test_base_")
         raw = re.sub(r"(?m)^from .*\n", "", raw)
     src = d / (name + ".lsrk")
     src.write_text(deps + raw + "\n" + tests + "\n" + vectors)
@@ -175,6 +183,7 @@ else:
         commands = report["consumer_commands"] = []
         client = work / "client"
         client.mkdir()
+        shutil.copy("fields.lsrk", client)
         for name in modules:
             shutil.copy(name + ".lsrk", client)
         shutil.copy("oracle/imports.lsrk", client)
