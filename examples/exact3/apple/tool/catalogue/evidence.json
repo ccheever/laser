@@ -3,41 +3,142 @@
   "compiler_sha256": "0952ace380d7d1cd688b3b02f40d45a9dbcdac2e7be4bc9d91c0b1dce7d13af2",
   "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "scope": "Non-Unix module compiled by path on the build host, plus Unix archive paths and Cargo flag helpers. No archive command executed.",
+  "scope": "Archive digest, key and file verification, lock name and eviction. Combined catalogue mutation rerun pending.",
+  "commands": [
+    "python3 -B oracle/check.py harvest",
+    "./check.sh build",
+    "python3 -B oracle/check.py",
+    "kmutate per source with oracle/check.py once"
+  ],
   "library": {
-    "command": "laser build catalogue.lsrk --release --lean --static-lib libcatalogue.a --emit-abi abi",
-    "approved": 55,
-    "residual": 48
+    "approved": 296,
+    "residual": 146
   },
   "wasm": {
-    "command": "laser build catalogue_wasm.lsrk --release --lean --target=wasm32 -o catalogue.wasm",
-    "approved": 1697,
-    "residual": 48
+    "approved": 5563,
+    "residual": 533
   },
-  "commands": [
-    "cargo rustc --offline --locked -p exact-apple-tool --example at_catalogue_reference --message-format=json -- -C opt-level=3 -C debug-assertions=no",
-    "cargo rustc --offline --locked -p exact-apple-tool --example at_catalogue_linked --message-format=json -- -C opt-level=3 -C debug-assertions=no -L native=$AT_WORK -l static=catalogue",
-    "laser test catalogue_test.lsrk",
-    "node ../oracle/wasm.js catalogue.wasm 50"
-  ],
-  "vectors": 48,
-  "sha256": "127a16afeb0b087a0628afdde7dcab947504efc91bfbf59cfa28e56e860214e4",
-  "native": 50,
-  "wasm_passed": 50,
-  "linked": 48,
-  "kmutate": {
-    "remote.lsrk": {
-      "seeded": 21,
-      "refused": 21,
-      "equivalent": 0,
-      "source_sha256": "41a30f79094d492e5ea3fe330e221c236c435065fd0da35d49a673dee6167fc4"
+  "wasm_stack": 262144,
+  "vectors": 183,
+  "linked": 183,
+  "native": 189,
+  "wasm_passed": 189,
+  "sha256": "37385fb68e743571ab112dfbdc5f61b2c7b0c41e4ebb902bcc6a43a15d1cae5c",
+  "store_overlay": [
+    {
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 build::catalogue::tests::catalogue_store_ build::catalogue::tests::catalogue_second_publication_refuses_different_archive_bytes build::catalogue::tests::catalogue_failed_activation_preserves_already_committed_archives build::catalogue::tests::catalogue_snapshot_clones_only_committed_entries_and_keeps_writes_private",
+      "exit": 0,
+      "suites": 1,
+      "passed": 10,
+      "failed": 0,
+      "ignored": 1,
+      "measured": 0,
+      "filtered": 457
     },
-    "arguments.lsrk": {
-      "seeded": 208,
-      "refused": 207,
-      "equivalent": 1,
-      "source_sha256": "98bcfa7a89873333f54cc3ecf274ed1f40c13e3ffad8cf39f54746ddd4f7a45e"
+    {
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 --ignored --exact build::catalogue::tests::catalogue_store_keeps_at_most_256_completed_entries",
+      "exit": 0,
+      "suites": 1,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 467
+    }
+  ],
+  "initial_sweeps": {
+    "store": {
+      "source_sha256": "59ebb61671523b02f25742c9a326b57bebb0c69b3efa5f9a97d2a379dcd4b434",
+      "entries_sha256": "a217829ab00a9a0e4b234f973bdaf5cf74857d3078d4cfc883aa1e338dfd5723",
+      "comparisons": 149,
+      "vectors_sha256": "dc41906845461660b2800e45e4970371a622a9b8a73288ce6e84c57836c6215b",
+      "attempted": 326,
+      "refused": 323,
+      "survived": 3,
+      "documented": 1,
+      "later_refused": 2
+    },
+    "prune": {
+      "source_sha256": "7d5a72eb9d92247e47218180735fbce358f72c132536179c8edb776fae12c56c",
+      "entries_sha256": "5e33449d86e310e4598e38adfb0513fa86e25331a190ee52cd5a44cfc2ae3026",
+      "comparisons": 189,
+      "vectors_sha256": "37385fb68e743571ab112dfbdc5f61b2c7b0c41e4ebb902bcc6a43a15d1cae5c",
+      "attempted": 129,
+      "refused": 123,
+      "survived": 6,
+      "documented": 6,
+      "later_refused": 0
     }
   },
-  "rung3": false
+  "dirty_state_reruns": [
+    {
+      "line": 0,
+      "original": "",
+      "change": "",
+      "refused": false
+    },
+    {
+      "line": 38,
+      "original": "state[1]=0",
+      "change": "state[2]=0",
+      "refused": true
+    },
+    {
+      "line": 39,
+      "original": "state[2]=0",
+      "change": "state[1]=0",
+      "refused": true
+    },
+    {
+      "line": 67,
+      "original": "0..<64",
+      "change": "0..<63",
+      "refused": false
+    }
+  ],
+  "prune_cases": 38,
+  "rung3": false,
+  "before_store": {
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "compiler_sha256": "0952ace380d7d1cd688b3b02f40d45a9dbcdac2e7be4bc9d91c0b1dce7d13af2",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "scope": "Non-Unix module compiled by path on the build host, plus Unix archive paths and Cargo flag helpers. No archive command executed.",
+    "library": {
+      "command": "laser build catalogue.lsrk --release --lean --static-lib libcatalogue.a --emit-abi abi",
+      "approved": 55,
+      "residual": 48
+    },
+    "wasm": {
+      "command": "laser build catalogue_wasm.lsrk --release --lean --target=wasm32 -o catalogue.wasm",
+      "approved": 1697,
+      "residual": 48
+    },
+    "commands": [
+      "cargo rustc --offline --locked -p exact-apple-tool --example at_catalogue_reference --message-format=json -- -C opt-level=3 -C debug-assertions=no",
+      "cargo rustc --offline --locked -p exact-apple-tool --example at_catalogue_linked --message-format=json -- -C opt-level=3 -C debug-assertions=no -L native=$AT_WORK -l static=catalogue",
+      "laser test catalogue_test.lsrk",
+      "node ../oracle/wasm.js catalogue.wasm 50"
+    ],
+    "vectors": 48,
+    "sha256": "127a16afeb0b087a0628afdde7dcab947504efc91bfbf59cfa28e56e860214e4",
+    "native": 50,
+    "wasm_passed": 50,
+    "linked": 48,
+    "kmutate": {
+      "remote.lsrk": {
+        "seeded": 21,
+        "refused": 21,
+        "equivalent": 0,
+        "source_sha256": "41a30f79094d492e5ea3fe330e221c236c435065fd0da35d49a673dee6167fc4"
+      },
+      "arguments.lsrk": {
+        "seeded": 208,
+        "refused": 207,
+        "equivalent": 1,
+        "source_sha256": "98bcfa7a89873333f54cc3ecf274ed1f40c13e3ffad8cf39f54746ddd4f7a45e"
+      }
+    },
+    "rung3": false
+  }
 }

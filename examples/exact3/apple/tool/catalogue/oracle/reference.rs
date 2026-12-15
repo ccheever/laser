@@ -30,4 +30,6 @@ fn main() {
         }
     }
     recipe_cases();
+    store_cases();
+    prune_cases();
 }

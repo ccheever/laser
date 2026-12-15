@@ -1,2 +1,7 @@
 remote.lsrk
 arguments.lsrk
+../vendor/base/digest.lsrk
+../vendor/base/radix.lsrk
+store.lsrk
+../vendor/base/merge.lsrk
+prune.lsrk

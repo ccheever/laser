@@ -1,2 +1,9 @@
 file	line	was	became	reason
 catalogue/arguments.lsrk	101	false	true	The cursor starts at one for the status tag. Join ignores slash at that offset. Every nonempty append sets slash from the last byte before the next join.
+catalogue/store.lsrk	67	64	63	The last byte of the second padding block is overwritten by base_pad256 along with all eight big-endian length bytes before compression.
+catalogue/prune.lsrk	30	<=	<	Only the exact budget tie can skip this shortcut. The eviction loop tests the original inequality at index zero and publishes no slots.
+catalogue/prune.lsrk	30	size<=budget and n<256	false	The first iteration checks the same limits before removing anything. An empty directory returns zero below as well. No scratch row is published when the count is zero.
+catalogue/prune.lsrk	30	256	255	With 255 existing entries and sufficient bytes the first loop test still returns zero before publishing any index.
+catalogue/prune.lsrk	33	pass==9	true	The first eight passes use ASCII hexadecimal bytes with high bit zero. Nanoseconds are u32. Signed ordering on these nonnegative keys agrees with unsigned ordering.
+catalogue/prune.lsrk	41	0	1	Eight successive shifts by eight remove every bit of the initial word before it is read by the stable sort.
+catalogue/prune.lsrk	44	8	7	Only keys accepted by at_store_stat reach this stage. Every ASCII hex character fits in seven bits so either fixed-width packing preserves the same lexicographic order.

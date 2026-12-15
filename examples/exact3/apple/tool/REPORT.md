@@ -8,15 +8,15 @@ exactly once across 34 groups in prerequisite order.
 
 | Highest rung | Lead files | Lead Rust lines |
 | --- | ---: | ---: |
-| 0 | 11 | 5,192 |
+| 0 | 10 | 4,881 |
 | 1 | 0 | 0 |
-| 2 | 14 | 4,484 |
+| 2 | 15 | 4,795 |
 | 3 | 0 | 0 |
 | 4 | 0 | 0 |
 
 Six source files are complete at rung 2. They cover control_hooks.rs,
 gesture_hooks.rs, selection/fields.rs, selection/canvas.rs, selection.rs
-and catalogue_remote.rs. Catalogue.rs is partial at rung 2. The lead has 25 paths and 9,676 lines across three tables. The
+and catalogue_remote.rs. Catalogue.rs and catalogue_store.rs are partial at rung 2. The lead has 25 paths and 9,676 lines across three tables. The
 other 249 paths and 107,990 lines are assigned to 31 open groups, 19
 marked ready. The windows and origin handoffs are in PLAN.md. Diagnostics, symbols and seeds have implementations.
 Admission can use the haptics completion in PLAN.md. Catalogue can begin
@@ -26,10 +26,10 @@ start on its independent registry, recipe and builder lease. Core can
 start on archive arguments and artifact selection. Swift can start
 on catalogue and argument selection, SDUI and row raster hooks.
 
-Including catalogue arguments, 250 files and 110,438 lines remain at rung 0. The
+Including catalogue storage, 249 files and 110,127 lines remain at rung 0. The
 seed_patches.rs slice accounts for one file and 189 lines at rung 1.
-The 23 paths at rung 2 cover 7,039 lines, including eleven complete
-files, eleven replayed test files and one partial source file.
+The 24 paths at rung 2 cover 7,350 lines, including eleven complete
+files, eleven replayed test files and two partial source files.
 Rungs 3 and 4 remain empty. All six cases of image_hit_selection_tests.rs and both
 cases of registry_selection_tests.rs are replayed. Both account tests
 and the six border inputs ran through K in the joined archive. All six
@@ -766,3 +766,27 @@ the documented occurrences, including both edits on catalogue line 69.
 No process timed out. See targeted_names.sweeps in selection/evidence.json.
 The repository gate passed 22 of 22 checks, as well as issue validation
 and 2,172 reference checks across 49,169 files at 1fc540581.
+
+## Catalogue store and eviction
+
+The reference and linked examples agreed on 183 rows, including 38
+eviction outcomes. Native, sanitizer, Pilot and Wasm each passed 189
+checks. The private overlay passed 10 original tests, then separately
+passed the ignored 256-entry limit test. The examples used the original
+check, digest, build_lock and prune bodies. The adapter lent only
+file bytes, metadata, physical storage and filesystem operations for
+those decisions. The store lifecycle is still partial.
+
+The first store sweep refused 323 of 326 mutations. Initializing the
+two counter words to distinct nonzero values caught both faulty resets
+on individual rerun. The remaining change leaves one padding byte
+for the subsequent length write. The prune sweep rejected 123 of 129.
+Its six equivalent changes are recorded in catalogue/mutation-survivors.tsv.
+The larger combined sweep is still in progress.
+
+Early builds reported mixed indentation, LSR1003 on dst and a reserved
+out binding. The first large-read Wasm build reported "stack frame size
+(131728) exceeds limit (65536)". The test module now uses 262144
+bytes. A first eviction fixture failed with OS error 17, "File exists",
+when two names differed only in case. A distinct mixed-case name fixed
+the input on this volume. See catalogue/research.md for details.
