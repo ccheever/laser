@@ -30,11 +30,15 @@ def capture(s,game,adapter):
         if adapter and target in ['Running tests/suite.rs','Running tests/tiles.rs','Running tests/allocations.rs']:
             binary=head.split(' (')[1].rstrip(')')
             symbols=subprocess.check_output(['nm',binary],text=True)
-            for fn in ['gt_set','gt_query','gt_plan','gt_changed','gt_payload','gt_bind','gt_scope','gt_digest','gt_sync']:
-                assert ' T laser_'+fn+'\n' in symbols, (target,fn)
+            for fn in ['gt_set','gt_query','gt_plan','gt_page','gt_resolve','gt_payload','gt_bind','gt_scope','gt_digest','gt_sync']:
+                assert re.search(r'(?m) T _?laser_'+fn+r'$',symbols), (target,fn)
             linked.append(target)
     if not counts or (adapter and len(linked)!=3):
         raise RuntimeError(raw[-2000:])
+    # A truncated transcript must not compare equal to another empty one.
+    assert sum(sum(row) for row in counts.values()) == len(outcomes)
+    for package in ('tiles','rigid-source','physics-sources'):
+        assert any(key.startswith(package+'/') for key in outcomes),package
     failures=sorted(k for k,v in outcomes.items() if v=='FAILED')
     print(name,counts,flush=True)
     total=sum(x[1] for x in counts.values())
@@ -46,6 +50,8 @@ def capture(s,game,adapter):
         output=output.replace(str(game.parent),'$RUST_TREE').replace(str(s),'$BUILD')
         output=re.sub(r'finished in [0-9.]+s','finished',output)
         Path('oracle/'+name+'-failures.txt').write_text(output)
+    else:
+        Path('oracle/'+name+'-failures.txt').unlink(missing_ok=True)
     return dict(exit=rc,passed=sum(v[0] for v in counts.values()),failed=total,ignored=sum(v[2] for v in counts.values()),
                 counts_pass_fail_ignore=counts,failures=failures,linked=linked),outcomes
 
@@ -73,11 +79,13 @@ def integrate(s,game):
     assert actual==os.environ['GT_FIXTURE']
     arrived=subprocess.check_output([examples/'arrival'],text=True)
     assert 'arrival modes passed 2' in arrived
-    return dict(commands=[' '.join(command)+' (stock)','python3 oracle/overlay.py',' '.join(command)+' (adapter)',
+    from skips import skips
+    faults=skips(s,s/'reference/game',examples,(s/'stock-witness').read_bytes())
+    return dict(skips=faults,commands=['rustc oracle/witness.rs','stock witness',' '.join(command)+' (stock)','python3 oracle/overlay.py',' '.join(command)+' (adapter)',
                           'nm <suite, allocations, rigid tiles>','debug/examples/fixture','debug/examples/formatted','debug/examples/arrival',
                           ' '.join(picture)+' [-- --cfg exact_picture_wait] (both modes on both trees)',
                           'ctypes.CDLL(...).picture_arrived()'],
                 icd=Path(os.environ.get("VK_ICD_FILENAMES","")).name,bun=subprocess.check_output(["bun","--version"],text=True).strip(),
                 stock=stock,adapter=adapted,stock_picture=stock_picture,adapter_picture=k_picture,same_results=one==two,
                 adapter_outcomes=dict(sorted(two.items())),invocation_count=len(two),fixture=actual.strip(),arrival_modes=2,
-                passed=one==two and stock['exit']==adapted['exit']==0)
+                passed=faults["passed"] and one==two and stock['exit']==adapted['exit']==0)

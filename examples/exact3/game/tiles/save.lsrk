@@ -66,3 +66,24 @@ pub fn gt_first(a,b: Slice[i32],edit key: Slice[i32]) -> bool:
 		key[0]=b[i]
 		key[1]=b[i+1]
 	return true
+
+// A standalone Cell has the same layout as a saved row element. Raw
+// flag bytes in a save are independent of the authoring mask on set.
+@export_abi
+pub fn gt_cell_from(src: Slice[u8]) -> i32:
+	if src.len!=3: return -1
+	return as_i32(as_u32(src[0])|(as_u32(src[1])<<8)|(as_u32(src[2])<<16))
+
+@export_abi
+pub fn gt_cell_to(cell: i32,edit dst: Slice[u8]) -> bool:
+	if dst.len!=3 or cell<0 or cell>16777215: return false
+	let word=as_u32(cell)
+	for i in 0..<3: dst[i]=as_u8(word>>(i*8))
+	return true
+
+@export_abi
+pub fn gt_difference_row(rows: Slice[i32],x,y: i32,edit cells: Slice[i32]) -> bool:
+	let at=gt_lookup(rows:,x:,y:)
+	if at==GT_NONE or cells.len!=64: return false
+	for i in 0..<64: cells[i]=rows[at+2+i]
+	return true
