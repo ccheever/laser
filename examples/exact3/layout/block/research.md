@@ -528,3 +528,18 @@ index in isolation, including the bridge. It gives no whole-layout result.
 
 On the same merge npm run check passed in 35.48 s including 22/22 tests,
 issue format and 1,538 references in 271 documents.
+
+## Adapter negative controls
+
+R9 of WORKAROUNDS.md asks whether bypassing an adapter entry can leave a
+passing answer. The final stage of the root check creates fresh copies of
+the stock and integrated crates after the unmodified suites. It appends
+the same extra unit test to each. A thread-local selector affects only
+the scratch adapter. Each route runs with its call enabled and then with
+that single call suppressed. Both Rust answers and the normal integrated
+answer must agree, and the bypass answer must differ. The first targeted
+run rejected all 14 skips, including owner creation, promotion, individual
+band queries, margin edges, metric and frame calls, placement and overflow.
+These are additional fault probes and do not increase the Rust suite counts.
+The adapter uses no serde derives. The private byte loans carry typed
+in-process layout fields. There is no text parser in the geometry group.
