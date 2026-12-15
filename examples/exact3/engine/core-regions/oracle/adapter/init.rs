@@ -2,7 +2,7 @@
                     let mut value=None;
                     let mut ok=true;
                     loop{
-                        let action=regions_k::ffi::cr_init(&mut state,bodies.len() as u32,ok).unwrap();
+                        let action=regions_k::ffi::cr_init(&mut state,crate::count32(bodies.len())?,ok).unwrap();
                         if action==4{break}
                         let (slot,body)=&bodies[state[0] as usize];
                         match action{
