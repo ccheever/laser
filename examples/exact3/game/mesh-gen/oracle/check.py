@@ -281,21 +281,40 @@ def integrated():
     info["rungs"][3]={pkg:cargo_tests(root/"game",pkg) for pkg in (package,cfg["dependent"])}
 
 def measure():
+    # Fork from a tiny native process. A fork from Python can include its
+    # interpreter's high-water mark in the child's peak even after exec.
+    (work/"measure.c").write_text(r"""
+#include <stdio.h>
+#include <unistd.h>
+#include <sys/resource.h>
+#include <sys/wait.h>
+
+int main(int argc, char **argv) {
+    if (argc != 2) return 1;
+    pid_t pid = fork();
+    if (pid < 0) return 1;
+    if (pid == 0) {
+        execl("./record", "record", argv[1], (char *)0);
+        _exit(127);
+    }
+    int status;
+    struct rusage usage;
+    if (wait4(pid, &status, 0, &usage) != pid || !WIFEXITED(status) || WEXITSTATUS(status)) return 1;
+    long peak = usage.ru_maxrss;
+#ifdef __APPLE__
+    peak = (peak + 1023) / 1024;
+#endif
+    printf("%ld\n", peak);
+    return 0;
+}
+""")
+    run(os.environ.get("CC","clang"),"-O2","measure.c","-o","measure")
     rows=["pair,engine,ns,checksum,peak_rss_kib"]
     for i in range(6):
         checks=[]
         for side in (["Rust","K"] if i%2 else ["K","Rust"]):
-            # wait4 returns the peak of this child only. Darwin reports bytes.
-            binary=str(work/"record")
-            with tempfile.TemporaryFile(dir=work) as output:
-                pid=os.posix_spawn(binary,[binary,side],os.environ,
-                    file_actions=[(os.POSIX_SPAWN_DUP2,output.fileno(),1)])
-                _,status,usage=os.wait4(pid,0)
-                if status: raise RuntimeError(f"{side} benchmark failed: {status}")
-                output.seek(0)
-                ns,h=output.read().decode().split()
-            rss=usage.ru_maxrss
-            if sys.platform=="darwin": rss=(rss+1023)//1024
+            ns,h,rss=run("./measure",side).stdout.split()
+            assert int(rss)>0
             rows.append(f"{i},{side},{ns},{h},{rss}")
             checks.append(h)
         assert checks[0]==checks[1]
