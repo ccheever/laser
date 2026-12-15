@@ -139,12 +139,16 @@ arenas when the session ends.
 Page and mismatch are complete for this pin. Rust still presents the
 public Page struct and its constants. K computes the page operations,
 debug text and mismatch result. The constants have separate Rust
-vectors. Two files remain partial.
+vectors. The shared store now runs through a persistent native owner.
 
-* In shared.rs, K constructs inline text and computes item equality and
-  debug output. Rust owns borrowed projections and its ArcStr and ThinArc
-  storage, addresses, counts, cloning and destruction. The K store's
-  equivalents have independent lifetime and differential checks.
+* In shared.rs, the adapter replaces all production Rust definitions.
+  The generated PlanValuesStore owns slots, cells, references, identity,
+  order and publication. The Rust test ABI routes calls to its session
+  thread so Str remains Send and Sync. Rust caches immutable UTF-8 and
+  Value projections for Borrow, Deref and AsRef. Its Arc and Rc protect
+  this cache. The K count alone answers strong_count and K decides
+  release. The adapter forwards format and hash output to the supplied
+  Rust Formatter or Hasher. Neither ArcStr nor ThinArc is used.
 * In value.rs, K owns the wire codec, sharing decisions, comparison,
   inline identity, type checks, field lookup and presentation. Rust
   retains the public enum, Rc, conversions, carrier constructors and
