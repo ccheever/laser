@@ -1073,3 +1073,12 @@ SVG comparison, which also tracks the single-precision square
 root against the system result. The temporary crate keeps the
 two command carriers distinct. See svg/research.md for scope
 and the additional comparisons on path prefixes and points.
+
+[observed] The combined root check on 9d7587d8 compared
+20,340 fixed records and 72,000,000 generated inputs across entries.
+All 850 tests passed on native O3, forced ASan with UBSan,
+Pilot and Node Wasm. The check rejected 566 seeded changes
+and distinguished all 172 skipped binding calls.
+The stock and integrated builds each passed 153 style tests
+and 30 SVG tests. Native had 4,410 approved and 1,826 residual
+sites. Wasm had 4,410 approved and 1,826 residual sites.
