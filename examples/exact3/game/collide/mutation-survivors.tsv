@@ -1,6 +1,6 @@
 file	line	was	became	equivalence
-wide.lsrk	80	rounded==0.0	false	In the upward branch rounded is strictly below x. If rounded is zero, x is positive, so the rounded bits are +0. The next raw+1 returns the same 1.
-wide.lsrk	81	<	<=	The preceding equality branch already returns for both signed zeros. Unordered values cannot pass the outer rounded<x comparison.
+wide.lsrk	89	rounded==0.0	false	In the upward branch rounded is strictly below x. If rounded is zero, x is positive, so the rounded bits are +0. The next raw+1 returns the same 1.
+wide.lsrk	90	<	<=	The preceding equality branch already returns for both signed zeros. Unordered values cannot pass the outer rounded<x comparison.
 pair.lsrk	5	c.kind==3	true	Only triangles read moved.r. Other tags read p, q or the box axes, and this temporary is never serialized. A triangle writes r in either version.
 near.lsrk	80	d!=0.0	true	With parallel motion the quotient is infinite or NaN. Neither is strictly inside (0,1), so both programs skip the cut. Now explicit in co_cut.
 terrain.lsrk	50	>	>=	Equal endpoints either return zero in the preceding guard or have both inclusive lengths equal to one.
@@ -9,3 +9,5 @@ near.lsrk	103	>	>=	Changing insertion order among equal cuts cannot change their
 near.lsrk	122	<	<=	The outer co_exterior guard already excludes m equal to -h for nonnegative box half extents.
 world.lsrk	17	<	<=	This comparison runs only inside a!=b, so adding equality cannot change it.
 world.lsrk	23	<	<=	An equal part index has already returned 1 on line 22.
+contact.lsrk	5	>	>=	Equal endpoints already return 311 on the previous line.
+contact.lsrk	9	>	>=	The enclosing a!=c branch excludes equality of the two unsigned keys.
