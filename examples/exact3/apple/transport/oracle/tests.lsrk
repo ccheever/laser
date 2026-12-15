@@ -1,0 +1,216 @@
+pub fn test_at_specimen() -> bool:
+  return at_specimen(index: 0,ok: true)==33 and at_specimen(index: 1,ok: true)==801 and at_specimen(index: 2,ok: true)==34 and at_specimen(index: 3,ok: true)==290 and at_specimen(index: 4,ok: true)==0 and at_specimen(index: 0,ok: false)==0
+
+fn at_case(prefix,decl,body: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var header: FixedArray[u8,2048]=fixed_new()
+  var swift: FixedArray[u8,2048]=fixed_new()
+  if at_binding(prefix:,aliases: false,edit dst: header.as_mut_slice())!=as_u64(decl.len): return false
+  if at_binding(prefix:,aliases: true,edit dst: swift.as_mut_slice())!=as_u64(body.len): return false
+  let a=header.as_slice()
+  let b=swift.as_slice()
+  return a.eq_at(0,decl) and b.eq_at(0,body)
+
+pub fn test_at_capacity() -> bool:
+  facets no_gc, fuel
+  var tiny: FixedArray[u8,3]=fixed_new()
+  let n=at_expand(pattern: b"@ab",prefix: b"X",start: 0,edit dst: tiny.as_mut_slice())
+  if n!=3 or tiny[0]!=88 or tiny[1]!=97 or tiny[2]!=98: return false
+  let m=at_expand(pattern: b"a@",prefix: b"XY",start: 1,edit dst: tiny.as_mut_slice())
+  if m!=4 or tiny[1]!=97 or tiny[2]!=88: return false
+  return at_expand(pattern: b"abcd",prefix: b"",start: 0,edit dst: tiny.as_mut_slice())==4 and tiny[2]==99
+
+fn at_trace(selected,archive,force,fetches: bool, want: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var state: u32=0
+  for i in 0..<want.len:
+    if at_build(state:,ok: false,selected:,archive:,force:,fetches:)!=10: return false
+    state=at_build(state:,ok: true,selected:,archive:,force:,fetches:)
+    if state!=as_u32(want[i]): return false
+  return state==0
+
+pub fn test_at_actions() -> bool:
+  facets no_gc, fuel
+  if not at_trace(selected: true,archive: false,force: false,fetches: false,want: b"\x00"): return false
+  if not at_trace(selected: false,archive: true,force: false,fetches: false,want: b"\x01\x04\x05\x07\x08\x00"): return false
+  if not at_trace(selected: false,archive: false,force: true,fetches: false,want: b"\x01\x04\x05\x07\x08\x09\x00"): return false
+  return at_trace(selected: true,archive: false,force: false,fetches: true,want: b"\x02\x03\x04\x05\x06\x07\x08\x09\x00")
+
+pub fn test_at_args_0_0() -> bool:
+  if at_arg(i: 0,selected: false,development: false)!=0: return false
+  if at_arg(i: 1,selected: false,development: false)!=1: return false
+  if at_arg(i: 2,selected: false,development: false)!=2: return false
+  if at_arg(i: 3,selected: false,development: false)!=3: return false
+  if at_arg(i: 4,selected: false,development: false)!=4: return false
+  if at_arg(i: 5,selected: false,development: false)!=5: return false
+  if at_arg(i: 6,selected: false,development: false)!=6: return false
+  if at_arg(i: 7,selected: false,development: false)!=7: return false
+  if at_arg(i: 8,selected: false,development: false)!=8: return false
+  if at_arg(i: 9,selected: false,development: false)!=9: return false
+  if at_arg(i: 10,selected: false,development: false)!=10: return false
+  if at_arg(i: 11,selected: false,development: false)!=11: return false
+  if at_arg(i: 12,selected: false,development: false)!=101: return false
+  if at_arg(i: 13,selected: false,development: false)!=13: return false
+  if at_arg(i: 14,selected: false,development: false)!=102: return false
+  if at_arg(i: 15,selected: false,development: false)!=15: return false
+  if at_arg(i: 16,selected: false,development: false)!=104: return false
+  if at_arg(i: 17,selected: false,development: false)!=17: return false
+  if at_arg(i: 18,selected: false,development: false)!=105: return false
+  if at_arg(i: 19,selected: false,development: false)!=19: return false
+  if at_arg(i: 20,selected: false,development: false)!=20: return false
+  if at_arg(i: 21,selected: false,development: false)!=110: return false
+  if at_arg(i: 22,selected: false,development: false)!=99: return false
+  if at_arg(i: 23,selected: false,development: false)!=99: return false
+  if at_arg(i: 24,selected: false,development: false)!=99: return false
+  if at_arg(i: 25,selected: false,development: false)!=25: return false
+  if at_arg(i: 26,selected: false,development: false)!=26: return false
+  if at_arg(i: 27,selected: false,development: false)!=27: return false
+  if at_arg(i: 28,selected: false,development: false)!=28: return false
+  if at_arg(i: 29,selected: false,development: false)!=29: return false
+  return true
+
+pub fn test_at_args_0_1() -> bool:
+  if at_arg(i: 0,selected: false,development: true)!=0: return false
+  if at_arg(i: 1,selected: false,development: true)!=1: return false
+  if at_arg(i: 2,selected: false,development: true)!=2: return false
+  if at_arg(i: 3,selected: false,development: true)!=3: return false
+  if at_arg(i: 4,selected: false,development: true)!=4: return false
+  if at_arg(i: 5,selected: false,development: true)!=5: return false
+  if at_arg(i: 6,selected: false,development: true)!=6: return false
+  if at_arg(i: 7,selected: false,development: true)!=7: return false
+  if at_arg(i: 8,selected: false,development: true)!=8: return false
+  if at_arg(i: 9,selected: false,development: true)!=9: return false
+  if at_arg(i: 10,selected: false,development: true)!=10: return false
+  if at_arg(i: 11,selected: false,development: true)!=11: return false
+  if at_arg(i: 12,selected: false,development: true)!=101: return false
+  if at_arg(i: 13,selected: false,development: true)!=13: return false
+  if at_arg(i: 14,selected: false,development: true)!=102: return false
+  if at_arg(i: 15,selected: false,development: true)!=15: return false
+  if at_arg(i: 16,selected: false,development: true)!=104: return false
+  if at_arg(i: 17,selected: false,development: true)!=17: return false
+  if at_arg(i: 18,selected: false,development: true)!=105: return false
+  if at_arg(i: 19,selected: false,development: true)!=19: return false
+  if at_arg(i: 20,selected: false,development: true)!=20: return false
+  if at_arg(i: 21,selected: false,development: true)!=110: return false
+  if at_arg(i: 22,selected: false,development: true)!=22: return false
+  if at_arg(i: 23,selected: false,development: true)!=23: return false
+  if at_arg(i: 24,selected: false,development: true)!=99: return false
+  if at_arg(i: 25,selected: false,development: true)!=25: return false
+  if at_arg(i: 26,selected: false,development: true)!=26: return false
+  if at_arg(i: 27,selected: false,development: true)!=27: return false
+  if at_arg(i: 28,selected: false,development: true)!=28: return false
+  if at_arg(i: 29,selected: false,development: true)!=29: return false
+  return true
+
+pub fn test_at_args_1_0() -> bool:
+  if at_arg(i: 0,selected: true,development: false)!=0: return false
+  if at_arg(i: 1,selected: true,development: false)!=1: return false
+  if at_arg(i: 2,selected: true,development: false)!=2: return false
+  if at_arg(i: 3,selected: true,development: false)!=3: return false
+  if at_arg(i: 4,selected: true,development: false)!=4: return false
+  if at_arg(i: 5,selected: true,development: false)!=5: return false
+  if at_arg(i: 6,selected: true,development: false)!=6: return false
+  if at_arg(i: 7,selected: true,development: false)!=7: return false
+  if at_arg(i: 8,selected: true,development: false)!=8: return false
+  if at_arg(i: 9,selected: true,development: false)!=9: return false
+  if at_arg(i: 10,selected: true,development: false)!=10: return false
+  if at_arg(i: 11,selected: true,development: false)!=11: return false
+  if at_arg(i: 12,selected: true,development: false)!=101: return false
+  if at_arg(i: 13,selected: true,development: false)!=13: return false
+  if at_arg(i: 14,selected: true,development: false)!=102: return false
+  if at_arg(i: 15,selected: true,development: false)!=15: return false
+  if at_arg(i: 16,selected: true,development: false)!=103: return false
+  if at_arg(i: 17,selected: true,development: false)!=17: return false
+  if at_arg(i: 18,selected: true,development: false)!=105: return false
+  if at_arg(i: 19,selected: true,development: false)!=19: return false
+  if at_arg(i: 20,selected: true,development: false)!=20: return false
+  if at_arg(i: 21,selected: true,development: false)!=110: return false
+  if at_arg(i: 22,selected: true,development: false)!=99: return false
+  if at_arg(i: 23,selected: true,development: false)!=99: return false
+  if at_arg(i: 24,selected: true,development: false)!=24: return false
+  if at_arg(i: 25,selected: true,development: false)!=25: return false
+  if at_arg(i: 26,selected: true,development: false)!=26: return false
+  if at_arg(i: 27,selected: true,development: false)!=27: return false
+  if at_arg(i: 28,selected: true,development: false)!=28: return false
+  if at_arg(i: 29,selected: true,development: false)!=29: return false
+  return true
+
+pub fn test_at_args_1_1() -> bool:
+  if at_arg(i: 0,selected: true,development: true)!=0: return false
+  if at_arg(i: 1,selected: true,development: true)!=1: return false
+  if at_arg(i: 2,selected: true,development: true)!=2: return false
+  if at_arg(i: 3,selected: true,development: true)!=3: return false
+  if at_arg(i: 4,selected: true,development: true)!=4: return false
+  if at_arg(i: 5,selected: true,development: true)!=5: return false
+  if at_arg(i: 6,selected: true,development: true)!=6: return false
+  if at_arg(i: 7,selected: true,development: true)!=7: return false
+  if at_arg(i: 8,selected: true,development: true)!=8: return false
+  if at_arg(i: 9,selected: true,development: true)!=9: return false
+  if at_arg(i: 10,selected: true,development: true)!=10: return false
+  if at_arg(i: 11,selected: true,development: true)!=11: return false
+  if at_arg(i: 12,selected: true,development: true)!=101: return false
+  if at_arg(i: 13,selected: true,development: true)!=13: return false
+  if at_arg(i: 14,selected: true,development: true)!=102: return false
+  if at_arg(i: 15,selected: true,development: true)!=15: return false
+  if at_arg(i: 16,selected: true,development: true)!=103: return false
+  if at_arg(i: 17,selected: true,development: true)!=17: return false
+  if at_arg(i: 18,selected: true,development: true)!=105: return false
+  if at_arg(i: 19,selected: true,development: true)!=19: return false
+  if at_arg(i: 20,selected: true,development: true)!=20: return false
+  if at_arg(i: 21,selected: true,development: true)!=110: return false
+  if at_arg(i: 22,selected: true,development: true)!=22: return false
+  if at_arg(i: 23,selected: true,development: true)!=23: return false
+  if at_arg(i: 24,selected: true,development: true)!=24: return false
+  if at_arg(i: 25,selected: true,development: true)!=25: return false
+  if at_arg(i: 26,selected: true,development: true)!=26: return false
+  if at_arg(i: 27,selected: true,development: true)!=27: return false
+  if at_arg(i: 28,selected: true,development: true)!=28: return false
+  if at_arg(i: 29,selected: true,development: true)!=29: return false
+  return true
+
+fn at_text(id: u32, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,64]=fixed_new()
+  if at_word(id:,edit dst: buf.as_mut_slice())!=as_u64(expected.len): return false
+  let got=buf.as_slice()
+  return got.eq_at(0,expected)
+
+pub fn test_at_arguments_and_paths() -> bool:
+  facets no_gc, fuel
+  if not at_text(id: 0,expected: b"swiftc"): return false
+  if not at_text(id: 1,expected: b"-Osize"): return false
+  if not at_text(id: 2,expected: b"-whole-module-optimization"): return false
+  if not at_text(id: 3,expected: b"-swift-version"): return false
+  if not at_text(id: 4,expected: b"5"): return false
+  if not at_text(id: 5,expected: b"-parse-as-library"): return false
+  if not at_text(id: 6,expected: b"-emit-library"): return false
+  if not at_text(id: 7,expected: b"-static"): return false
+  if not at_text(id: 8,expected: b"-emit-module"): return false
+  if not at_text(id: 9,expected: b"-module-name"): return false
+  if not at_text(id: 10,expected: b"ExactTransport"): return false
+  if not at_text(id: 11,expected: b"-sdk"): return false
+  if not at_text(id: 12,expected: b""): return false
+  if not at_text(id: 13,expected: b"-target"): return false
+  if not at_text(id: 14,expected: b""): return false
+  if not at_text(id: 15,expected: b"-import-objc-header"): return false
+  if not at_text(id: 16,expected: b""): return false
+  if not at_text(id: 17,expected: b"-I"): return false
+  if not at_text(id: 18,expected: b""): return false
+  if not at_text(id: 19,expected: b"-I"): return false
+  if not at_text(id: 20,expected: b"apple/include"): return false
+  if not at_text(id: 21,expected: b""): return false
+  if not at_text(id: 22,expected: b"-D"): return false
+  if not at_text(id: 23,expected: b"DEVELOPMENT"): return false
+  if not at_text(id: 24,expected: b"CarrierSelection.swift"): return false
+  if not at_text(id: 25,expected: b"apple/transport/Carrier.swift"): return false
+  if not at_text(id: 26,expected: b"-emit-module-path"): return false
+  if not at_text(id: 27,expected: b"ExactTransport.swiftmodule"): return false
+  if not at_text(id: 28,expected: b"-o"): return false
+  if not at_text(id: 29,expected: b"libExactTransport.a"): return false
+  if not at_text(id: 30,expected: b"Carrier.h"): return false
+  if not at_text(id: 31,expected: b"apple/transport/Carrier.h"): return false
+  if not at_text(id: 32,expected: b"apple/transport/TransportHost.swift"): return false
+  if not at_text(id: 33,expected: b"hello"): return false
+  if not at_text(id: 34,expected: b"notes"): return false
+  if not at_text(id: 35,expected: b""): return false
+  return true

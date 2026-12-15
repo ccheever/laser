@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/transport/build.rs,138,build,untouched,0,,
+apple/transport/build.rs,138,build,complete,2,build.lsrk,Original module with recorded Swift and product effects. No dependent linkage yet.
 apple/transport/carrier.rs,341,src,untouched,0,,
 apple/transport/lib.rs,5,src,untouched,0,,
 apple/transport/tests/bridge.rs,50,test,untouched,0,,

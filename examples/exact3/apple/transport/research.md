@@ -1,0 +1,5 @@
+# Apple transport research
+
+Draft under LLP 0042. The K build controller owns selection, worker specialization, argument order, effect ordering, error exits and specimen order. The driver borrows the tool's paths and passes the generated arguments to the parent. The comparison substitutes a recording Swift function and product constructor in both executions. It compares paths, header bytes, aliases, arguments and errors. A real SDK build and a test through the product tool remain unverified.
+
+The baseline is 2,000 pairs of worker declarations and aliases per sample. Each call returns two owned strings. Columns in evidence give optimized Rust, K through the driver and a second Rust run, in nanoseconds. Alternate the first timed implementation and require the whole observed ratio range below one before considering a change. Each K result starts with 256 bytes and may require a second fill. The byte loop and repeated allocation merit profiling. The observed median is slower. Retain shipping Rust. No new language feature is proposed. No independent reviews were permitted for this lane.

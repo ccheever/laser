@@ -1,0 +1,143 @@
+import hashlib, json, os, platform, re, shutil, subprocess, sys, tempfile
+from pathlib import Path
+env = os.environ
+root = Path.cwd()
+name = (root/'coverage.csv').read_text().splitlines()[1].split('/')[1]
+mode = sys.argv[1] if len(sys.argv)>1 else 'all'
+target = Path(env['CARGO_TARGET_DIR']).resolve()
+sample = mode=='sample'
+tmp = tempfile.TemporaryDirectory(dir=target) if sample else None
+work = Path(tmp.name) if sample else target/('audit-apple-'+name)
+work.mkdir(exist_ok=True)
+laser = env['LASER']
+report = dict(compiler=env['K_PIN'], rust_pin=env['EXACT3_PIN'], host=platform.platform(), commands=[])
+def run(*args, cwd=work, reject=False):
+    args = list(map(str,args))
+    line = ' '.join(args).replace(str(work),'$WORK').replace(str(target),'$TARGET').replace(str(root),'$PORT').replace(laser,'$LASER')
+    if 'RUST_TREE' in env: line=line.replace(env['RUST_TREE'],'$RUST_TREE')
+    print(line[:180],flush=True)
+    p = subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+    report['commands'].append(dict(command=line,status=p.returncode))
+    if (p.returncode==0)==reject:
+        print(p.stdout[-3000:])
+        raise SystemExit('unexpected result')
+    return p.stdout
+def source():
+    files = sorted(root.glob('vendor/**/*.lsrk'))+sorted(root.glob('*.lsrk'))
+    report['sources']={}
+    for f in files:
+        report['sources'][str(f.relative_to(root))]=hashlib.sha256(f.read_bytes()).hexdigest()
+        if f.parent.name=='base' and not sample:
+            snap=max((root.parent.parent/'base/snapshot').glob('[0-9]*'))
+            assert (snap/f.name).read_bytes()==f.read_bytes(),f
+            report['base']=snap.name
+            print(f.name,snap.name)
+    joined='\n'.join(f.read_text() for f in files)
+    tests=(root/'oracle/tests.lsrk').read_text()
+    vectors=(root/'oracle/vectors').read_text().splitlines()
+    report['vectors']=len(vectors)
+    for i,v in enumerate(vectors):
+        tests+=f'\npub fn test_case_{i}() -> bool:\n  facets no_gc, fuel\n  return {v}\n'
+    def normalize(s):
+        return '\n'.join(l.expandtabs(2) for l in s.splitlines() if not l.startswith('from '))+'\n'
+    return normalize(joined),normalize(tests)
+def wasm(s):
+    (work/'replay.lsrk').write_text(s)
+    msg=run(laser,'build','replay.lsrk','--target=wasm32','--lean','--release','-o','replay.wasm')
+    count=int(run('node',root/'oracle/wasm.js').strip())
+    assert count==s.count('pub fn test_') and count>0
+    return dict(tests=count,lean=re.search(r'LEAN (\d+/\d+)',msg)[1])
+def build(s,tests):
+    (work/'port.lsrk').write_text(s)
+    msg=run(laser,'build','port.lsrk','--release','--lean','--emit-abi','.', '--static-lib','libport.a')
+    report['lean']=re.search(r'\d+/\d+ CheckIr sites approved by Lean, \d+ residual',msg)[0]
+    report['wasm']=wasm(s+tests)
+    result=json.loads(run(laser,'test','replay.lsrk','--json','--pilot-fuel','200000000'))
+    assert result['ok'] and result['passed']==report['wasm']['tests'] and not result['fuel_exhausted']
+    report['laser_test']=result
+    for line in (root/'oracle/faults').read_text().splitlines():
+        orig,mut=line.split(' => ')
+        assert s.count(orig)==1,orig
+        (work/'fault.lsrk').write_text(s.replace(orig,mut)+tests)
+        run(laser,'build','fault.lsrk','--target=wasm32','--lean','--release','-o','replay.wasm')
+        assert 'mismatch' in run('node',root/'oracle/wasm.js',reject=True)
+    print(report['lean'],result)
+s,tests=source()
+if sample:
+    wasm(s+tests)
+    sys.exit()
+report['rustc']=run('rustc','--version').strip()
+build(s,tests)
+if mode=='k': sys.exit()
+import statistics
+tree = Path(env['RUST_TREE']).resolve()
+crate = tree/'apple'/name
+env.update(PORT=str(root),BINDINGS=str(work/'port.rs'),CARGO_MANIFEST_DIR=str(crate),RUST_TREE=str(tree),TMPDIR=str(work))
+libs={}
+dirs=set()
+def artifacts(pkg,features=()):
+    binaries=[]
+    data=run('cargo','test','--release','--offline','--locked','--no-run','--message-format=json','-p',pkg,*features,cwd=tree)
+    for row in data.splitlines():
+        if not row.startswith('{'): continue
+        r=json.loads(row)
+        if r['reason']!='compiler-artifact': continue
+        if r.get('executable') and r['profile']['test']: binaries.append(r['executable'])
+        for filename in r['filenames']:
+            dirs.add(Path(filename).parent)
+            if filename.endswith('.rlib'):
+                libs[r['target']['name'].replace('-','_')]=filename
+                dirs.add(Path(filename).parent)
+    report["stock"]=[case for b in binaries for case in tests(b)]
+    assert binaries
+def compile_rs(src,dst,deps,*flags):
+    args=['rustc','--edition=2021','-O',src,'-o',dst,'-L',work,'-lstatic=port',*flags]
+    for d in sorted(dirs): args+=['-L','dependency='+str(d)]
+    for dep in deps.split(): args+=['--extern',dep+'='+libs[dep]]
+    run(*args)
+    report['commands'][-1]['command']='rustc --edition=2021 -O '+Path(src).name+' '+' '.join(flags)+' --extern ['+deps+'] -lstatic=port'
+def tests(binary,*args):
+    data=run(binary,*args,'--test-threads=1')
+    return re.findall(r'^test (\S+) \.\.\. ok$',data,re.M)
+def probe(deps):
+    compile_rs(root/'oracle/probe.rs','probe',deps)
+    vectors=run('./probe','vectors')
+    assert vectors==(root/'oracle/vectors').read_text(),'Rust vectors changed'
+    report['generated']=run('./probe','compare').strip()
+    print(report['generated'])
+    samples=[list(map(int,l.split())) for l in run('./probe','bench').splitlines()]
+    ratios=sorted(k/r for r,k,_ in samples)
+    report['timing']=dict(columns=['rust_ns','k_ns','control_rust_ns'],pairs=samples,median_ratio=statistics.median(ratios),range=[min(ratios),max(ratios)])
+    print(report['timing'])
+def controls(entries,deps):
+    binding=Path(env['BINDINGS'])
+    source=binding.read_text()
+    for entry in entries:
+        pat=r'(pub fn '+entry+r'\([^\n]+?\{)'
+        source,n=re.subn(pat,r'\1\n    if std::env::var("OMIT").as_deref()==Ok("'+entry+'") { return Ok(Default::default()); }',source)
+        assert n==1,entry
+    path=work/'skipped.rs'
+    path.write_text(source)
+    env['BINDINGS']=str(path)
+    compile_rs(root/'oracle/probe.rs','skip',deps)
+    env['BINDINGS']=str(binding)
+    env['OMIT']=''
+    run('./skip','control')
+    report['skips_refused']=[]
+    for entry in entries:
+        env['OMIT']=entry
+        output=run('./skip','control',reject=True)
+        assert 'panicked' in output,entry
+        report['skips_refused'].append(entry)
+        report['commands'][-1]['command']='OMIT='+entry+' ./skip control'
+    del env['OMIT']
+
+def save():
+    for r in report['commands']:
+        r['command']=re.sub(r'\$TARGET/release/[^ ]+/(?:out/)?([\w-]+)$',r'$TARGET/release/.../\1',r['command'])
+    report['lines']={str(f.relative_to(root)):len(f.read_bytes().splitlines()) for f in sorted(root.rglob('*')) if f.suffix in {'.rs','.py','.js','.sh','.lsrk'}}
+    (root/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+
+probe('')
+controls('at_binding at_build at_word at_arg at_specimen'.split(),'')
+save()
