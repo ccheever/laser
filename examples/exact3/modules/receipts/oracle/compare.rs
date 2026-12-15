@@ -7,7 +7,7 @@ fn main() {
     let mut n = 0;
     let mut invalid = 0;
     let original = std::panic::take_hook();
-    std::panic::set_hook(Box::new(|info| {
+    std::panic::set_hook(Box::new(move |info| {
         if !info.to_string().contains("is not a char boundary") {
             original(info);
         }

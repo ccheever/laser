@@ -104,3 +104,15 @@ pub fn test_rc_index_comparison() -> bool:
   if rc_compare_key(s: data, a: asset, b: symbol)!=1: return false
   if rc_compare_key(s: data, a: symbol, b: asset)!=-1: return false
   return not rc_less(s: data, a: asset, b: asset, by_offset: false)
+
+pub fn test_rc_short_status_output() -> bool:
+  var dst: FixedArray[u8, 1]=fixed_new()
+  let input=b"\x01\x00\x00\x000\x00\x00\x00\x00\x01\x00\x00\x00C"
+  return rc_promote(s: input, edit dst: dst.as_mut_slice())==-1
+
+pub fn test_rc_partial_roster() -> bool:
+  var dst: FixedArray[u8, 4096]=fixed_new()
+  if rc_verify_beta_roster(s: b"\x01\x00\x00\x001\x01\x00\x00\x00S\x0c\x00\x00\x00@exact/oauth", edit dst: dst.as_mut_slice())!=-2: return false
+  let n=rc_verify_beta_roster(s: b"\x01\x00\x00\x001\x01\x00\x00\x00S\x0c\x00\x00\x00@exact/oauth\x03\x00\x00\x00ios\x01\x00\x00\x001\x01\x00\x00\x00R\x0c\x00\x00\x00@exact/oauth\x03\x00\x00\x00ios\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", edit dst: dst.as_mut_slice())
+  if n<=0: return false
+  return base_find(s: dst.as_slice().take(as_u32(n)), needle: b"@exact/oauth lacks a passing E7 qualification receipt on ios", start: 0)>=0

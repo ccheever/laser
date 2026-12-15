@@ -139,13 +139,6 @@ impl<T> Fifo<T> {
         let i = crate::k::nt_fifo(&mut self.header, 1).unwrap();
         self.values.insert(usize::try_from(i).unwrap() - 1, value);
     }
-    pub fn pop(&mut self) -> Option<T>
-    where
-        T: Copy,
-    {
-        let i = crate::k::nt_fifo(&mut self.header, 2).unwrap();
-        (i != 0).then(|| self.values[usize::try_from(i).unwrap() - 1])
-    }
     pub fn drain(&mut self) -> Vec<T> {
         let n = crate::k::nt_fifo(&mut self.header, 3).unwrap();
         self.values.drain(..usize::try_from(n).unwrap()).collect()

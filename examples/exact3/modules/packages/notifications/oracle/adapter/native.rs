@@ -265,7 +265,7 @@ impl NativeNotificationsHost {
         coords: &mut HostCoordinatorRegistry,
         woken: Woken,
     ) -> Woken {
-        let mut pending = Fifo::default();
+        let mut pending = WakeQueue::default();
         let mut others = vec![];
         for pair in woken {
             pending.push(pair)
@@ -384,4 +384,28 @@ impl NativeNotificationsHost {
 }
 fn reply(r: &Result<Json, DoorError>) -> Result<Json, String> {
     r.clone().map_err(|e| format!("{e:?}"))
+}
+
+// The allocation is an opaque loan. K alone publishes and consumes rows.
+#[derive(Default)]
+struct WakeQueue(Vec<u64>);
+impl WakeQueue {
+    fn push(&mut self, (request, lease): (u64, LeaseId)) {
+        loop {
+            match k::nt_wake_queue(&mut self.0, true, request, lease.0).unwrap() {
+                1 => return,
+                -1 => self
+                    .0
+                    .resize(self.0.len().checked_mul(2).unwrap().max(8), 0),
+                _ => unreachable!("invalid wake queue"),
+            }
+        }
+    }
+    fn pop(&mut self) -> Option<(u64, LeaseId)> {
+        match k::nt_wake_queue(&mut self.0, false, 0, 0).unwrap() {
+            0 | -1 => None,
+            1 => Some((self.0[2], LeaseId(self.0[3]))),
+            _ => unreachable!("invalid wake queue"),
+        }
+    }
 }
