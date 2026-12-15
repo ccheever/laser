@@ -14,7 +14,7 @@ for file in files:
     if file.startswith('vendor/'):continue
     out=s/(Path(file).stem+'.tsv')
     command='if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; python3 oracle/mutant.py '+file
-    cmd=['kmutate',file,'--root','.','--run',command,'--seed','1','--max','40' if file in complete else '4','--jobs','1','--timeout','60','--out',str(out)]
+    cmd=['kmutate',file,'--root','.','--run',command,'--seed','1','--max','40' if file in complete else '4','--jobs','2','--timeout','60','--out',str(out)]
     if out.exists():out.unlink()
     result=subprocess.run(cmd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     print(result.stdout[:1300],flush=True)
