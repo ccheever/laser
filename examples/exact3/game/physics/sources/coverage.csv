@@ -7,7 +7,7 @@ game/physics/sources/src/lib.rs,71,src,partial,0,transaction.lsrk,Rust input and
 game/physics/sources/src/prescribed.rs,248,src,untouched,0,,pending
 game/physics/sources/src/revise.rs,308,src,partial,0,transaction.lsrk,Rust buffers callbacks and World access
 game/physics/sources/src/saved.rs,236,src,partial,0,transaction.lsrk,Rust schema codecs and resources
-game/physics/sources/src/selection.rs,379,src,partial,2,selection.lsrk,scratch charges only
+game/physics/sources/src/selection.rs,379,src,partial,2,selection.lsrk,scratch and tile topology and selection decisions. Rust callback traversal
 game/physics/sources/src/slots.rs,292,src,partial,2,slots.lsrk,Rust PagedMap storage and edit application
 game/physics/sources/src/slots_tests.rs,102,test,untouched,0,,pending
 game/physics/sources/src/tier.rs,101,src,partial,0,transaction.lsrk,Rust registration and capability

@@ -7,3 +7,108 @@ pub fn ps_scratch(limit: u32, count, stride: u64, edit balance: Slice[u64]) -> u
 	balance[1]=total[0]
 	if status==0: balance[0]=total[0]
 	return status
+
+const PS_SIDES: Slice[u8]=b"\x00\x04\x06\x02\x01\x03\x07\x05\x00\x01\x05\x04\x02\x06\x07\x03\x00\x02\x03\x01\x04\x05\x07\x06"
+fn ps_corner_id(face, tri, i: u32) -> u32:
+	var j=i
+	if i!=0: j=i+tri
+	return as_u32(PS_SIDES[face*4+j])
+
+// Three groups of six indices: vertex, edge or 255, across or 255,
+// and the three neighboring vertices for the exposed fan.
+@export_abi
+pub fn ps_tile(face, tri: u32, edit dst: Slice[u32]) -> u32:
+	facets fuel
+	for i in 0..<3:
+		let a=ps_corner_id(face:, tri:, i:)
+		let b=ps_corner_id(face:, tri:, i: (i+1)%3)
+		let at=i*6
+		dst[at]=a
+		dst[at+1]=255
+		dst[at+2]=255
+		for axis in 0..<3:
+			let bit=as_u32(1)<<axis
+			dst[at+3+axis]=a^bit
+			if (a^b)==bit:
+				let bits=(a&(bit-1))|((a>>(axis+1))<<axis)
+				dst[at+1]=axis*4+bits
+				dst[at+2]=a^(as_u32(1)<<(face/2))
+	return 18
+
+// A missing edge changes direction. Returning to the original facet
+// closes the fan immediately. Request another receipt only for action 2.
+@export_abi
+pub fn ps_fan(forward, first: bool, edge: u32) -> u32:
+	if forward:
+		if first: return edge
+		return (edge+1)%3
+	return (edge+2)%3
+
+@export_abi
+pub fn ps_fan_action(present, same_part, same_piece: bool) -> u32:
+	if not present: return 0
+	if same_part and same_piece: return 1
+	return 2
+
+@export_abi
+pub fn ps_group(keys, key: Slice[u64]) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=keys.len/2
+	while lo<hi:
+		let j=lo+(hi-lo)/2
+		let k=j*2
+		if keys[k]<key[0] or (keys[k]==key[0] and keys[k+1]<key[1]): lo=j+1
+		else: hi=j
+	return lo
+
+fn ps_extent(p: GMV3) -> f32:
+	return gm_max(a: gm_max(a: gm_abs(p.x), b: gm_abs(p.y)), b: gm_abs(p.z))
+
+fn ps_intersects(a, b: PsWindow) -> bool:
+	return a.lo.x<=b.hi.x and a.lo.y<=b.hi.y and a.lo.z<=b.hi.z and b.lo.x<=a.hi.x and b.lo.y<=a.hi.y and b.lo.z<=a.hi.z
+
+@export_abi
+pub fn ps_query_window(motion, world, extent: Slice[u32], edit dst: Slice[u32]) -> bool:
+	var w=ps_read(a: world, i: 0)
+	if motion[0]!=0:
+		var at=ps_extent(ps_vec(a: motion, i: 12))
+		if motion[0]!=3: at=gm_max(a: at, b: ps_extent(ps_vec(a: motion, i: 2)))
+		let tolerance: f32=0.0000019073486328125
+		let pad=gm_v3_splat(at*tolerance)
+		w=PsWindow(lo: gm_v3_sub(a: w.lo, b: pad), hi: gm_v3_add(a: w.hi, b: pad))
+	if extent.len==0 or not ps_intersects(a: w, b: ps_read(a: extent, i: 0)): return false
+	let _=ps_write(edit dst:, i: 0, b: w)
+	return true
+
+// Sided order is solid, front, one-way. Material output 0 skips,
+// 1 is a box, 2 a top segment, 3 a top quad and 4 height facets.
+@export_abi
+pub fn ps_material(tiles, heights, planar, jump, exposed: bool, sided: u32) -> u32:
+	if sided==1:
+		if heights: return 4
+		return 0
+	if not tiles: return 0
+	if sided==0:
+		if jump or exposed: return 1
+		return 0
+	if planar: return 2
+	return 3
+
+// Bit 0 requests the closed-volume visitor before any listing charge.
+// Bit 1 retains this part in the borrowed listing.
+@export_abi
+pub fn ps_query(tiles, volumes, jump, solid, patched: bool) -> u32:
+	var action: u32=0
+	if tiles and (volumes or jump) and solid:
+		if volumes: return 1
+		action=1
+	if patched: action=action+2
+	return action
+
+@export_abi
+pub fn ps_surface(tiles, heights, planar, front: bool) -> u32:
+	if tiles and planar: return 1
+	if heights and (not tiles or front): return 2
+	if tiles: return 3
+	return 0

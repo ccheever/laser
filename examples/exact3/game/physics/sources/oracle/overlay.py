@@ -62,6 +62,8 @@ def adapter():
     scratch()
     import transaction
     transaction.install()
+    import selection
+    selection.install()
 
 def private():
     src=crate/'src'
@@ -88,3 +90,9 @@ def scratch():
             1=>Err(StepError::Overflow("scratch bytes")),
             _=>Err(StepError::Capacity{field:"max_scratch_bytes",required:b[1],limit:limit.into()}),
         }''')
+
+def geometry():
+    src=crate/'src'
+    shutil.copyfile(root/'geometry.rs',src/'geometry.rs')
+    with (src/'selection.rs').open('a') as f: f.write('\n#[cfg(test)] #[path="geometry.rs"] mod port_geometry;\n')
+    os.environ['PS_GEOM']=str(work/'geometry.lsrk')

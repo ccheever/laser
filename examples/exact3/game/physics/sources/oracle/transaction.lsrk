@@ -119,3 +119,13 @@ pub fn test_ps_root_motion() -> bool:
 	m[0]=3
 	m[2]=0
 	return not ps_continuous(previous: m.as_slice(), motion: m.as_slice())
+
+pub fn test_ps_continuity_retains_depth() -> bool:
+	var a: FixedArray[u32, 22]=fixed_new()
+	var b: FixedArray[u32, 22]=fixed_new()
+	a[0]=1
+	b[0]=1
+	a[14]=0x3f800000
+	if ps_continuous(previous: a.as_slice(), motion: b.as_slice()): return false
+	b[4]=0x3f800000
+	return ps_continuous(previous: a.as_slice(), motion: b.as_slice())

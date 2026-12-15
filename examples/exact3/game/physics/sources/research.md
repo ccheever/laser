@@ -51,3 +51,14 @@ of Rust objects. The private checks exercise refusal and publication
 decisions. Only the integrated tests exercise whole edit and retry paths.
 An early adapter build failed with Rust E0382 (consumed collider Ref).
 Borrowing it for the sensor read fixed the build.
+
+## Face selection
+
+The unmodified Rust tile builder supplied twelve triangles for an exposed
+unit tile. Every vertex, edge, opposite neighbor, missing diagonal and fan
+index is compared. In K the signed motion bounds feed an inclusive
+intersection test after expanding by the larger translation magnitude.
+The solver still owns support mapping. Receipt enumeration, geometry
+loans, closed-volume callbacks and typed Rust output buffers remain on
+the other side of the adapter. Tests for these effects use the live
+terrain fixtures.
