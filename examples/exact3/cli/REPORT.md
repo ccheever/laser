@@ -257,6 +257,12 @@ and fix model linked. Single-id explanation regressed by 45.6% with
 a 95% interval of +31.8% to +69.7%. No other request establishes parity.
 See oracle/process.json for raw data and research.md for memory costs.
 
+The six-workload admission comparison found +982.38% for stdin and
++398.08% for malformed buffer sets. Their peak RSS increased by
+393,216 and 835,584 bytes. The other four comparisons remain unresolved.
+See admission/research.md for paired intervals and memory, and
+admission/oracle/editor-timing.json for samples. Keep Rust in place.
+
 The lead took admission after the 10:33 Pacific fetch of 513a16a27.
 The 11:13 Pacific merge integrated 7ed7c602a. The remaining admission
 work covers target diagnostics, compilation and module. Dev, feedback,

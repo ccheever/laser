@@ -491,3 +491,12 @@ failures and the passing comparisons. Rust still resolves plan nodes
 and source metadata. No timing or adoption claim follows from a
 passing replay. The diagnostic loan keeps file storage live through
 the sort and the host moves ranges only on a complete result.
+
+## Cost of checking editor input
+
+[observed] The [paired handler baseline](admission/research.md)
+found median slowdowns of 982.38% in the bounded UTF-8 reader and
+398.08% rejecting a buffer set with trailing bytes. Peak process RSS
+rose by 393,216 and 835,584 bytes respectively. The other four paired
+intervals include slowdowns. Keep Rust for every workload. Revisit
+validation and the second parse in an integrated profiling pass.

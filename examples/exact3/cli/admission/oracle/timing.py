@@ -1,7 +1,7 @@
 """Measure formatter and editor commands in alternating Rust/K/Rust triples."""
 import json,os,random,statistics,sys
 
-def measure(w,oracle,report,tasks=('check','write','stdin','buffers','invalid','locations'),output='bench.json'):
+def measure(w,oracle,report,tasks=('check','write','stdin','buffers','invalid','locations'),output='editor-timing.json'):
     previous=os.getcwd()
     os.chdir(w)
     rng=random.Random(20261215)

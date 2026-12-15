@@ -114,3 +114,36 @@ would reduce allocation. The sort uses an in-place heap of ordinals.
 It orders by display path before offsets. Equal offsets within a file
 derive the same source location. Investigate the cost of copying files
 and sorting separately before drawing a conclusion about speed.
+
+## Editor and admission baseline on 91ed8193
+
+[observed] The [six-workload rerun](oracle/editor-timing.json) uses
+the 15 triples and 95% paired median bootstrap intervals described
+above. Each row includes the maximum resident bytes per program.
+The stdin case validates 4,096 repetitions of a UTF-8 source fragment
+through the real bounded reader. The buffer cases parse eight files,
+or reject the same input with a trailing period. Valid calls populate
+the Contract session and check each lookup. The location case renders
+128 unsorted uses across 17 files. Its timer starts after cloning the
+inputs and stops before verifying the text and related site order.
+The timer includes adapter setup and scratch inside each handler.
+Session and output destruction follow validation outside the timer.
+
+| Work | Rust / K ms | Paired change in % | Rust control in % | Peak bytes, Rust / K / control |
+|---|---:|---:|---:|---:|
+| 128 formatter checks | 58.540 / 46.305 | +4.42 [−45.45, +42.45] | +10.87 [−29.30, +92.75] | 4,407,296 / 4,390,912 / 4,407,296 |
+| 8 replacements | 901.217 / 693.274 | −16.48 [−28.74, +51.09] | −15.53 [−48.73, +9.19] | 3,981,312 / 4,014,080 / 3,997,696 |
+| 64 stdin reads | 3.464 / 37.811 | +982.38 [+520.16, +1693.47] | −17.17 [−48.40, +49.02] | 9,076,736 / 9,469,952 / 9,175,040 |
+| 32 buffer sets | 113.801 / 136.566 | +20.00 [−2.65, +38.43] | −16.17 [−45.56, +4.15] | 9,617,408 / 10,092,544 / 9,617,408 |
+| 32 invalid sets | 5.286 / 26.844 | +398.08 [+332.72, +491.82] | +4.44 [−22.74, +76.08] | 9,142,272 / 9,977,856 / 9,224,192 |
+| 128 finding lists | 4.407 / 4.762 | +38.64 [−32.79, +58.51] | −22.46 [−48.72, +19.76] | 15,007,744 / 15,253,504 / 15,024,128 |
+
+[inferred] The shared host shows substantial variance. Ratios of
+marginal medians can even reverse the paired direction. Stdin and
+invalid inputs show clear regressions and all other cases remain
+unresolved. The adapter performs an additional UTF-8 validation to
+construct a safe Rust String. The rejected buffer path also pays for
+serde to supply the exact error after K walks the document. Profile
+these passes separately, including the foreign allocation and transfer
+costs. These are optimized handler comparisons with ThinLTO disabled.
+A shipping process comparison with these bodies is still needed.
