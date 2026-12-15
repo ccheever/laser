@@ -343,3 +343,10 @@ Noise remains substantial. Integrated cost and adoption remain open.
 | Safe island | +131.36% | +129.58% to +873.66% | 0.23% |
 | Unicode module | +68.47% | −66.21% to +162.97% | 28.44% |
 | CSSOM write | −67.84% | −91.23% to −20.41% | 31.08% |
+
+[observed] A fresh [default campaign](audit.json) under update 6 ran
+all 200 publisher mutations with the full expanded test set. It refused
+191 and left exactly the nine entries previously identified as equivalent,
+with zero timeouts. Every unchanged copy passed. By file the 40 changes
+yielded 38 refusals in attach, 39 in files, 40 in hoist, 39 in publish
+and 35 in regions. This repeat confirms the individual retests.
