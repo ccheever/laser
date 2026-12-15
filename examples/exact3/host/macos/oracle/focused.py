@@ -15,7 +15,7 @@ if name in ['plist','validate']:
 else:
     if name=="options": paths.append("manifest")
     paths.append(name)
-for part in Path('oracle/protocol.lsrk').read_text().split('pub fn ')[1:]:
+for part in (Path('oracle/protocol.lsrk').read_text()+Path('oracle/sweep_vectors.lsrk').read_text()).split('pub fn ')[1:]:
     if part.startswith('test_mac_'+name+'_'):
         cases.append('pub fn '+part)
 if name=="plist":
