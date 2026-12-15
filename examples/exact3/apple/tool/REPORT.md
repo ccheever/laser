@@ -18,14 +18,15 @@ Four source files are complete at rung 2. They cover control_hooks.rs,
 gesture_hooks.rs, selection/fields.rs and selection/canvas.rs. Selection.rs
 is partial at rung 2. Counting the full file length does not imply all its code has
 moved. The lead has 17 paths and 5,775 lines across two tables. The
-other 257 paths and 111,891 lines are assigned to 32 open groups, 13
-marked ready. Diagnostics and symbols have implementations. The
-catalogue_inputs interface has landed without a production source yet.
+other 257 paths and 111,891 lines are assigned to 32 open groups, 14
+marked ready. Diagnostics, symbols and seeds have implementations.
+Admission can use the haptics completion in PLAN.md. Catalogue still
+needs its host-input provider.
 
-At 0b618a2e6, 253 files and 112,088 lines remain at rung 0. The seven
-replayed lib_tests.rs cases account for one file and 256 lines at
-rung 1. The 20 paths at rung 2 cover 5,322 lines, including eight
-complete files, ten replayed test files and two partial files.
+At 513a16a27, 252 files and 111,899 lines remain at rung 0. The
+seed_patches.rs slice accounts for one file and 189 lines at rung 1.
+The 21 paths at rung 2 cover 5,578 lines, including nine complete
+files, eleven replayed test files and one partial file.
 Rungs 3 and 4 remain empty. All six cases of image_hit_selection_tests.rs and both
 cases of registry_selection_tests.rs are replayed. Both account tests
 and the six border inputs ran through K in the joined archive. All six
@@ -351,3 +352,9 @@ On 91ed8193 the same gesture benchmark measured 1.220 ms in Rust and
 1.486 ms in K per 920,000 calls. The median paired cost was +21.85%
 over 21 pairs. Neither arm recorded a host allocation. See
 oracle/pairs-update5.csv.
+
+The 513a16a27 join built 184 sources in five groups. Lean approved
+6,558 of 10,398 sites. The diagnostics group's Rust control failed
+its one selected test. Its overlay passed 424, failed one and ignored
+43. Both reported “Swift has 23066 lines, ceiling 23000; reduce its
+source”. The symbols ledger now records 19 replayed test cases.

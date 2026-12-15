@@ -101,7 +101,29 @@ The 0b618a2e6 merge includes the interface and seven unchanged coverage
 rows. Keep the current declarations. The catalogue group still needs a
 working input slice before it can start.
 
+## admission
+
+Ready at 513a16a27. Use the single success or message completion in
+PLAN.md for Patterns::for_plan. The selection predicates are in the
+joined library. Keep manifest failure separate from haptic rejection.
+
+## haptics
+
+The 513a16a27 interface needs no new shared layout. Keep the resource
+and cue lists inside the job. Admission only borrows a failure message.
+
+## seeds
+
+The first hooks.lsrk joined with the four existing groups at 513a16a27.
+The 189-line seed_patches.rs remains partial at rung 1.
+
 ## diagnostics
+
+The 513a16a27 join used full base JSON before the smaller selection
+projection. Both ratchet failures remain in the report. The combined
+checker retains the two separate commands, counts and refusal text.
+No record change is needed.
+
 
 Confirmed the fix in the disposable workspace. A build script with
 rerun-if-env-changed=DIAG_ROOT linked the existing 09:15 archive
@@ -175,6 +197,12 @@ job records, at_failure_class and at_failure_outcome_of. Report any
 missing command or receipt operation in NOTES.md.
 
 ## symbols
+
+F3 accepted at 513a16a27. Regenerated aggregate.csv with combined.aggregate
+and checked all 274 unique paths. ledger.rs and ledger/v0.rs are complete
+at rung 2. ledger_tests.rs is replayed at rung 2 for all 19 inputs.
+The three rows come directly from symbols/coverage.csv.
+
 
 On 0b618a2e6, symbols/check.sh passed 575 cases per target, 20
 standalone adapter checks and 14 bypasses. It then failed at
