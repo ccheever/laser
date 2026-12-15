@@ -68,7 +68,7 @@ the same pin. Keep CARGO_TARGET_DIR and LASER_CACHE_DIR in scratch. Run
 `./check.sh` here to build, harvest and compare both Rust oracles, replay
 the vectors, seed faults, link the scratch tree, run the two package suites
 and compare publication with the stock crate. Then run the joined
-history and expression probe. The command records
+joined provider probe. The command records
 `evidence.json` and `providers.json` and exits nonzero on integration failure. The debug Cargo
 profile, explicit ignored publication walk and fresh workspace copy are
 expensive. Do not share the same scratch target across concurrent runs.
@@ -91,7 +91,7 @@ The raw benchmark includes call, allocation and UTF-8 costs. Keep Rust
 until paired primary and integrated results establish parity.
 
 The implementation has 2,070 top-level K lines. Scaffolding is separate. There are
-689 Rust adapter lines and 1,672 lines of oracle, private tests and drivers
+689 Rust adapter lines and 1,695 lines of oracle, private tests and drivers
 under oracle, excluding input vectors and diagnostics.
 
 ## Verification boundaries
@@ -120,5 +120,8 @@ See [provider reproducers](repro/README.md) and [handoff](NOTES.md).
 [Library reach](oracle/library.tsv) groups completed bindings by the
 original test thread. A dash identifies the active tests with no recorded
 K return. The seeded quadratic walk reaches field splitting while its
-deliberate linear search stays in Rust. The fixture reach file is
-collected from the joined publication run, including ignored tests.
+deliberate linear search stays in Rust. [Fixture reach](oracle/fixtures.tsv) uses the joined run, including
+ignored tests. The encoder matrix builds contracts in unnamed Rust
+workers. Its entries come from a separate invocation of the same test
+binary under --exact. Only those worker returns are attributed to the
+encoder test.

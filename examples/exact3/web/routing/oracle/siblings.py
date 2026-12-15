@@ -139,7 +139,7 @@ def exercise(w,rust,run,stage,clean):
                  published=len(files),differences=sorted(k for k in files.keys()|expected.keys() if files.get(k)!=expected.get(k)))
     print('with providers',stage.get('passed'),stage.get('failed'),stage['published'],len(stage['differences']),flush=True)
     from reach import fixtures
-    fixtures(res.stdout,trace)
+    stage['isolated_encoder']=fixtures(res.stdout,trace)
     assert calls['web_kept_session'] and calls['kept_session']
     assert calls['web_route_codec_emit'] and calls['codec']
     assert calls['history_scroll'] and calls['expr_script'] and calls['session'] and files==expected
