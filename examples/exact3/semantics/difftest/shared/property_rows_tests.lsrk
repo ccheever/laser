@@ -1,5 +1,5 @@
 from "shared.lsrk" import DtReport, DtCount, DtPrecision, DtFailure
-from "property_rows.lsrk" import dt_property_report_add, dt_property_report_find, dt_property_report_set, dt_property_count_add, dt_property_count_find, dt_property_count_set, dt_suggest_precision_add, dt_suggest_precision_find, dt_suggest_precision_set, DtJudgment, dt_judged_put, dt_judged_find, dt_property_failure_add, dt_property_failure_find, dt_property_failure_set, DtSuggestions, dt_suggestions_add, dt_suggestions_find, dt_suggestions_set, DtPropertyStep, dt_property_step_add, dt_property_step_find, dt_property_step_set
+from "property_rows.lsrk" import dt_property_report_add, dt_property_report_find, dt_property_report_set, dt_property_count_add, dt_property_count_find, dt_property_count_set, dt_suggest_precision_add, dt_suggest_precision_find, dt_suggest_precision_set, DtJudgment, dt_judged_put, dt_judged_find, dt_property_failure_add, dt_property_failure_find, dt_property_failure_set, DtSuggestions, dt_suggestions_add, dt_suggestions_find, dt_suggestions_set, DtPropertyStep, dt_property_step_add, dt_property_step_find, dt_property_step_set, DtSlotValue, dt_slot_value_put, dt_slot_value_find
 
 pub fn test_dt_property_report_rows() -> u32:
 	facets no_gc, fuel
@@ -155,4 +155,22 @@ pub fn test_dt_property_step_rows() -> u32:
 	bad1.omitted=2
 	if dt_property_step_add(edit rows:, value: bad1, limit: 3)!=0xffffffff: return 32
 	if dt_property_step_set(edit rows:, id: 0, value: bad1): return 33
+	return 0
+
+pub fn test_dt_slot_value_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtSlotValue]=arena_new(0)
+	var item=DtSlotValue(slot: 5, value: 6)
+	if dt_slot_value_find(rows:, slot: item.slot, start: 0)!=0xffffffff: return 1
+	if dt_slot_value_put(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_slot_value_put(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.slot=2
+	if dt_slot_value_put(edit rows:, value: other, limit: 2)!=0: return 4
+	if dt_slot_value_find(rows:, slot: item.slot, start: 0)!=1: return 5
+	if dt_slot_value_find(rows:, slot: other.slot, start: 0)!=0: return 6
+	item.value=71
+	if dt_slot_value_put(edit rows:, value: item, limit: 2)!=1 or rows.len!=2: return 7
+	if rows.at(1).value!=item.value: return 8
+
 	return 0

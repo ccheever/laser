@@ -176,3 +176,36 @@ pub fn dt_property_step_set(edit rows: Arena[DtPropertyStep], id: u32, value: Dt
 	if value.config>1 or value.omitted>1: return false
 	rows[id]=value
 	return true
+
+// property::slots. Keep one observation per slot name in key order.
+pub record DtSlotValue:
+	slot: u32
+	value: u32
+
+pub fn dt_slot_value_find(rows: Arena[DtSlotValue], slot: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.slot==slot: return i
+	return 0xffffffff
+
+pub fn dt_slot_value_put(edit rows: Arena[DtSlotValue], value: DtSlotValue, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	var at=rows.len
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.slot==value.slot:
+			rows[i]=value
+			return i
+		if (row.slot>value.slot):
+			at=i
+			break
+	let count=rows.len
+	if count==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	for j in 0..<count-at:
+		let prev=rows.at(count-j-1)
+		rows[count-j]=prev
+	rows[at]=value
+	return at

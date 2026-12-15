@@ -100,6 +100,7 @@ Import `shared/strings.lsrk` for `property.rs`, `suggest.rs`, `finding.rs`. Use 
 * For `property.rs`, replace `property::Failure` with `DtFailure` via `shared/property_rows.lsrk`. Use `dt_property_failure_` with add, find, set. Retain the failing step, observed text and optional prior text.
 * For `suggest.rs`, replace `suggest::Suggestions` with `DtSuggestions` via `shared/property_rows.lsrk`. Use `dt_suggestions_` with add, find, set. Retain independent value and writer maps with script and step counts.
 * For `property.rs`, `suggest.rs`, replace `property::Step` with `DtPropertyStep` via `shared/property_rows.lsrk`. Use `dt_property_step_` with add, find, set. Hold original lines, label, ran triples, configuration and omission flags.
+* For `property.rs`, `suggest.rs`, replace `property::slots` with `DtSlotValue` via `shared/property_rows.lsrk`. Use `dt_slot_value_` with put, find. Keep one observation per slot name in key order.
 
 ### semantics
 

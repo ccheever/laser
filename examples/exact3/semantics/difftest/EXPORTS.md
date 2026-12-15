@@ -89,3 +89,4 @@ beside each source shows exact call labels and imports.
 | `receipt::Semantics` | [receipts](shared/receipts.lsrk) | `DtReceiptSemantics` | `dt_receipt_semantics_` | add, find, set | Keep opt-out reason, counts, outside cases and trace disagreement. |
 | `Inputs.authored` | [walk_rows](shared/walk_rows.lsrk) | `DtAuthoredInput` | `dt_authored_input_` | put, find | Replace an input list by ranked name while retaining ordered alternatives. |
 | `walk::Walk` | [walk_rows](shared/walk_rows.lsrk) | `DtWalk` | `dt_walk_row_` | add, find, set | Tie a walk to its script, observation list and rendered set. |
+| `property::slots` | [property_rows](shared/property_rows.lsrk) | `DtSlotValue` | `dt_slot_value_` | put, find | Keep one observation per slot name in key order. |
