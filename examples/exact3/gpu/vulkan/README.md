@@ -65,6 +65,6 @@ No shipping performance conclusion follows from this microbenchmark.
 
 The vendor directory contains unchanged production K snapshots with their
 dependency subtrees. See its revisions file. The Rust harness and adapter
-are scaffolding and receive no K credit. At the interface checkpoint both
-are zero lines. The host retains Vulkan, allocation API, window, file and
+are scaffolding and receive no K credit. The first slice has 213 lines of oracle and benchmark code,
+with no integrated adapter yet. The host retains Vulkan, allocation API, window, file and
 thread calls. Per-file coverage records which decisions have moved.
