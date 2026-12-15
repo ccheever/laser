@@ -59,12 +59,12 @@ for method in ['roll', 'roll_n', 'roll_at', 'roll_n_at']:
 p.write_text(s)
 if joined:
     from owner import build
-    binding = build(out.resolve())
     with (src/'lib.rs').open('a') as f:
-        f.write(f"""
+        for stem, archive, binding in build(out.resolve()):
+            f.write(f"""
 #[allow(unsafe_code, unused_imports, dead_code)]
-mod break_owner {{
-    #[link(name = "breaks", kind = "static")]
+mod {stem} {{
+    #[link(name = "{archive}", kind = "static")]
     extern "C" {{}}
     include!(r#"{binding}"#);
 }}
@@ -185,21 +185,31 @@ mod break_owner {{
         assert s.count(before) == 1
         s = s.replace(before, before + '\n' + after)
     p.write_text(s)
-    p = src / 'staged.rs'
-    s = p.read_text()
-    for before, after in [
-        ('    staged: Staged,', '    staged: Staged,\n    count: u32,\n    occupied: Vec<Vec<u64>>,'),
-        ('        Some(Staging {', '        let occupied = vec![Vec::new(); self.schema.columns.len()];\n        Some(Staging {'),
-        ('            staged,', '            staged,\n            count: n,\n            occupied,'),
-        ('        self.staged.entity(k)', '        self.check_ordinal(k, false);\n        self.staged.entity(k)'),
-    ]:
-        assert s.count(before) == 1
-        s = s.replace(before, after)
-    s += (here / 'ordinals.rs').read_text()
-    start = s.index('        let found = schema')
-    end = s.index('\n    }', start)
-    p.write_text(s[:start] + (here / 'columns.rs').read_text() +
-                 (here / 'staging_keys.rs').read_text().rstrip() + s[end:])
+    staged = (src/'staged.rs').read_text()
+
+    def staging(storage, init, reader):
+        s = staged
+        for before, after in [
+            ('    staged: Staged,', f'    staged: Staged,\n    count: u32,\n    occupied: {storage},'),
+            ('        Some(Staging {', init + '\n        Some(Staging {'),
+            ('            staged,', '            staged,\n            count: n,\n            occupied,'),
+            ('        self.staged.entity(k)', '        self.check_ordinal(k, false);\n        self.staged.entity(k)'),
+        ]:
+            assert s.count(before) == 1
+            s = s.replace(before, after)
+        s += (here / 'ordinals.rs').read_text()
+        start = s.index('        let found = schema')
+        end = s.index('\n    }', start)
+        return s[:start] + (here/'columns.rs').read_text() + (here/reader).read_text().rstrip() + s[end:]
+
+    (out/'packed_staged.rs').write_text(staging('Vec<Vec<u64>>',
+        '        let occupied = vec![Vec::new(); self.schema.columns.len()];', 'staging_packed.rs'))
+    (src/'staged.rs').write_text(staging('crate::stage_owner::host::Session', """
+        let count = u32::try_from(self.schema.columns.len()).unwrap();
+        let mut occupied = crate::stage_owner::host::Session::new(count).unwrap();
+        for column in 0..count {
+            occupied.create(column).unwrap();
+        }""", 'staging_keys.rs'))
     # The host runs operations on its real histories. K schedules their
     # captures, steps, hashes, diagnostic and release, including early exit.
     p = src / 'scratch.rs'

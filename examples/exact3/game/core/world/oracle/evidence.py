@@ -414,6 +414,12 @@ assert '2/2 passed' in Path('staging_keys/tests.log').read_text()
 key_edits = [line.split()[1] for line in Path('staging_keys/mutations.log').read_text().splitlines()
              if line.startswith('rejected ')]
 assert len(set(key_edits)) == len(key_edits) == 16
+assert digest('staging_keys/owner/requests.bin') == digest('staging_keys/requests.bin')
+assert 'Wasm matched 4241 staging key bytes' in Path('staging_keys/owner/wasm.log').read_text()
+assert '3/3 passed' in Path('staging_keys/owner/tests.log').read_text()
+stage_owner_edits = [line.split()[1] for line in Path('staging_keys/owner/mutations.log').read_text().splitlines()
+                     if line.startswith('rejected ')]
+assert len(set(stage_owner_edits)) == len(stage_owner_edits) == 16
 pose_rows = Path('propagation/observed.txt').read_text().splitlines()
 assert pose_rows == (root/'oracle/propagation/observed.txt').read_text().splitlines()
 assert [sum(row.startswith(f'{n} ') for row in pose_rows) for n in range(3)] == [20, 3, 3]
@@ -646,6 +652,7 @@ mutations += [f'seal_{name}' for name in seal_edits]
 mutations += [f'cell_{name}' for name in cell_edits]
 mutations += [f'clone_retry_{name}' for name in clone_edits]
 mutations += [f'epoch_{name}' for name in epoch_edits]
+mutations += [f'stage_owner_{name}' for name in stage_owner_edits]
 mutations += [f'stage_key_{name}' for name in key_edits]
 mutations += [f'cursor_{name}' for name in pose_edits]
 mutations += [f'ordinal_{name}' for name in ordinal_edits]
@@ -670,7 +677,7 @@ assert tests and tests[1] == tests[2]
 # Include the separate order controls. Keep the per-log counts in the
 # receipt so adding a suite cannot silently change the meaning of the sum.
 native_tests = {}
-for path in ('tests', 'res-tests', 'lend-tests', 'dense/dense-tests', 'ordinary/tests', 'permuted/tests', 'interrupt/tests', 'readers/tests', 'checkpoints/tests', 'checkpoints/wire-tests', 'checkpoints/load-tests', 'diagnostics/tests', 'attribution/tests', 'emission/tests', 'resource_text/tests', 'missing/tests', 'pending_breaks/tests', 'break_pages/tests', 'break_pages/owner/tests', 'ordinals/tests', 'propagation/tests', 'staging_keys/tests', 'epochs/tests', 'clone_failure/tests', 'cells/tests', 'seals/tests', 'order/tests',
+for path in ('tests', 'res-tests', 'lend-tests', 'dense/dense-tests', 'ordinary/tests', 'permuted/tests', 'interrupt/tests', 'readers/tests', 'checkpoints/tests', 'checkpoints/wire-tests', 'checkpoints/load-tests', 'diagnostics/tests', 'attribution/tests', 'emission/tests', 'resource_text/tests', 'missing/tests', 'pending_breaks/tests', 'break_pages/tests', 'break_pages/owner/tests', 'ordinals/tests', 'propagation/tests', 'staging_keys/tests', 'staging_keys/owner/tests', 'epochs/tests', 'clone_failure/tests', 'cells/tests', 'seals/tests', 'order/tests',
              'order/control', 'fallback/fallback-tests', 'fallback/cost-tests', 'cow/tests', 'cow/large', 'entities/tests', 'entities/wide', 'notes/tests', 'transform/tests', 'transform_guard/tests', 'drift/tests', 'drift/frame-tests', 'drift/published-tests', 'anchors/tests', 'guards/tests', 'page_reason/tests', 'maps/map-tests', 'owned/tests',
              'callbacks/tests', 'construct/tests', 'capabilities/tests', 'difference/tests', 'games-tests', 'scratch_restore/tests', 'scratch_edges/tests', 'stage_frames_check/tests', 'proof-tests', 'hash-tests', 'restore-tests', 'columns-tests', 'fixed_rows/tests', 'text_rows/tests', 'string_resources/tests',
              'writes-tests', 'directory-tests'):
@@ -697,6 +704,9 @@ assert bypasses['gc_resource_unlisted'] == 'resource_refusals'
 assert bypasses['gc_seal_claim'] == 'resource_seals'
 assert bypasses['gc_resource_write_claim'] == 'failed_clone'
 assert bypasses['gc_scratch_epoch'] == 'scratch_epochs'
+for method in ('new','create','admit','finish'):
+    assert bypasses['stage_owner_'+method] == 'staging_keys'
+assert Path('staging_keys/owner/driver.lsrk').read_bytes().startswith(Path('stage-owner/stage_owner.lsrk').read_bytes())
 assert bypasses['gc_stage_admit'] == bypasses['gc_stage_finish'] == 'staging_keys'
 for operation in ('begin','finish','adopt'):
     assert bypasses[f'gc_world_{operation}_pose'] == 'pose_revision'
@@ -811,6 +821,9 @@ evidence = {
                                 'retries': clone_retries, 'sha256': digest('clone_failure/requests.bin')},
               'epochs': {'rows': len(epoch_rows), 'mutations': len(epoch_edits),
                          'failures': epoch_failures, 'sha256': digest('epochs/requests.bin')},
+              'stage_owner': {'rows': len(key_rows), 'mutations': len(stage_owner_edits),
+                              'wasm_bytes': Path('staging_keys/owner/driver.wasm').stat().st_size,
+                              'sha256': digest('staging_keys/owner/requests.bin')},
               'staging_keys': {'rows': len(key_rows), 'mutations': len(key_edits),
                                'duplicates': duplicates, 'sha256': digest('staging_keys/requests.bin')},
               'propagation': {'rows': len(pose_rows), 'mutations': len(pose_edits),

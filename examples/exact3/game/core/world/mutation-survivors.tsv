@@ -16,3 +16,5 @@ break_owner.lsrk	7	false	true	With zero initial rows a read fails in either stat
 break_owner.lsrk	14	>=	>	At 256 rows the arena has used all 2048 bytes. A further push returns false without modifying storage, which agrees with the early refusal.
 break_owner.lsrk	14	rows.len>=256	false	A 2048-byte arena admits exactly 256 GcEntity rows. The checked push returns the identical refusal on every full page.
 break_owner.lsrk	14	256	257	The only extra attempted push is at 256 rows. It fails on the byte budget and leaves the page unchanged.
+stage_owner.lsrk	12	64	65	The count argument bounds k modulo 64, so it admits exactly the same ordinals. With one word available the requested word already exists and the upper length guard accepts one for either count.
+stage_owner.lsrk	27	64	65	The count argument admits all local ordinals 0 through 63 and accepts the one-word loan with either value. The mask is computed from the unchanged local ordinal.

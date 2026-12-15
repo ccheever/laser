@@ -10,3 +10,6 @@ python3 "$here/vectors.py"
 "$LASER" build driver.lsrk --lean --release --target=wasm32 -o driver.wasm
 node "$here/wasm.mjs" | tee wasm.log
 python3 "$here/mutate.py" | tee mutations.log
+mkdir owner
+cd owner
+python3 "$here/session.py"

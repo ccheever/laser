@@ -42,28 +42,33 @@ def omit(name, error):
 '''
 
 
-# The native owner is separate from the joined scalar ABI. Instrument
-# every explicit method and both construction calls before they run.
-binding = out/'break-owner/abi/break_owner.rs'
-owner = binding.read_text()
-methods = set(re.findall(r'pub fn r#(\w+)\(', owner)) | {'new','create'}
-assert methods == {'new','create','append','take','read'}
-owner_sites = set()
-for method in sorted(methods):
-    name = 'owner_' + method
-    owner_sites.add(name)
-    prefix = '' if method in ('new','create') else 'r#'
-    start = owner.index('{', owner.index(f'pub fn {prefix}{method}(')) + 1
-    marker = f'''
-        static HIT: std::sync::Once = std::sync::Once::new();
-        HIT.call_once(|| std::fs::write("{name}.hit", std::thread::current().name().unwrap_or("")).unwrap());
-    '''
-    owner = owner[:start] + omit(name, 'Error::Trap') + marker + owner[start:]
-instrumented = work/'owner.rs'
-instrumented.write_text(owner)
+# Persistent owners have separate ABIs. Cover every explicit method
+# and both construction calls before they run.
 lib = src/'lib.rs'
-assert lib.read_text().count(str(binding)) == 1
-lib.write_text(lib.read_text().replace(str(binding), str(instrumented)))
+owner_sites = {}
+bindings = {}
+for kind, label, test, expected in [
+        ('break','owner','paged_breaks',{'append','take','read'}),
+        ('stage','stage_owner','staging_keys',{'admit','finish'})]:
+    binding = out/(kind+'-owner')/'abi'/(kind+'_owner.rs')
+    owner = binding.read_text()
+    methods = set(re.findall(r'pub fn r#(\w+)\(', owner)) | {'new','create'}
+    assert methods == expected | {'new','create'}
+    for method in sorted(methods):
+        name = label + '_' + method
+        owner_sites[name] = test
+        prefix = '' if method in ('new','create') else 'r#'
+        start = owner.index('{', owner.index(f'pub fn {prefix}{method}(')) + 1
+        marker = f'''
+            static HIT: std::sync::Once = std::sync::Once::new();
+            HIT.call_once(|| std::fs::write("{name}.hit", std::thread::current().name().unwrap_or("")).unwrap());
+        '''
+        owner = owner[:start] + omit(name, 'Error::Trap') + marker + owner[start:]
+    instrumented = work/(kind+'_owner.rs')
+    instrumented.write_text(owner)
+    bindings[instrumented] = binding
+    assert lib.read_text().count(str(binding)) == 1
+    lib.write_text(lib.read_text().replace(str(binding), str(instrumented)))
 
 for name in sorted(sites):
     assert f'pub fn {name}(' in abi, f'joined library lacks {name}'
@@ -163,12 +168,15 @@ def invoke(label, *args, target='run'):
 if invoke('control'):
     raise SystemExit(Path('control.log').read_text()[-1600:])
 assert Path('factories.txt').read_bytes() == (world/'construct/factories.txt').read_bytes()
-# Preserve all four checks of the packed ABI in a second executable
-# with the original page adapter. The ordinary suites use live owners.
+# Preserve the packed ABI checks in a second executable using the
+# earlier adapters. The ordinary suites use live owners.
 packed = set(re.findall(r'gc::(gc_pending_break_\w+)', (here/'packed.rs').read_text()))
 packed.remove('gc_pending_break_span')
 assert packed == {'gc_pending_break_'+s for s in ('words','push','take','entity')}
 assert packed <= sites
+stage = set(re.findall(r'gc::(gc_stage_\w+)', (here/'staging_packed.rs').read_text()))
+assert stage == {'gc_stage_admit','gc_stage_finish'} and stage <= sites
+packed.update(stage)
 
 
 def recorded(names):
@@ -178,18 +186,23 @@ def recorded(names):
 
 
 # Freeze each control's own observations before the next executable.
-hits = recorded((sites - packed) | owner_sites)
+hits = recorded((sites - packed) | owner_sites.keys())
 world_file = src/'world.rs'
 code = world_file.read_text()
 active = (here/'breaks.rs').read_text()
 assert code.count(active) == 1
 world_file.write_text(code.replace(active, (here/'packed.rs').read_text()))
+stage_file = src/'staged.rs'
+stage_code = stage_file.read_text()
+stage_file.write_text((out/'packed_staged.rs').read_text())
 try:
     compile_control('packed')
 finally:
     world_file.write_text(code)
-    lib.write_text(lib.read_text().replace(str(instrumented), str(binding)))
-for test in ('break_publication','paged_breaks'):
+    stage_file.write_text(stage_code)
+    for instrumented, binding in bindings.items():
+        lib.write_text(lib.read_text().replace(str(instrumented), str(binding)))
+for test in ('break_publication','paged_breaks','staging_keys'):
     assert not invoke('packed_'+test, '--exact', test, target='packed')
 sites.update(owner_sites)
 hits.update(recorded(packed))
@@ -218,7 +231,7 @@ for name in sorted(sites):
     assert test
     os.environ['GC_OMIT'] = name
     if name in owner_sites:
-        test = 'paged_breaks'
+        test = owner_sites[name]
     status = invoke(name, '--exact', test, target='packed' if name in packed else 'run')
     assert Path('omitted').read_text() == name
     assert status != 0 and 'test result: FAILED' in Path(name+'.log').read_text(), (name, test, status)

@@ -1,0 +1,61 @@
+// Each fresh owner is one column in one staging. Preserve that
+// column's original order including retries after failed decodes.
+fn gc_stage_owner_column(input: Slice[u8], id: u32) -> u32:
+	facets no_gc, fuel
+	var keys: GcStageKeys=GcStageKeys()
+	var reason: FixedArray[u8, 17]=fixed_new()
+	let text=reason.as_mut_slice()
+	var seen: u32=0
+	for i in 0..<704:
+		let at=i*6
+		if input[at]>1 or input[at+1]>1: return 2
+		if as_u32(input[at])*2+as_u32(input[at+1])!=id: continue
+		seen+=1
+		let k=as_u32(input[at+2])+256*as_u32(input[at+3])
+		let decoded=input[at+4]!=0
+		let expected=input[at+5]
+		text[0]=255
+		let reply=keys.admit(count: 267, k:, edit text:)
+		if expected==2:
+			if reply!=17: return 3
+			if not gd_match(src: input, pat: text, at: 4224): return 4
+		else:
+			if (expected==1)!=decoded or reply!=0 or text[0]!=255: return 5
+			if not keys.finish(count: 267, k:, decoded:): return 6
+	if seen!=176: return 7
+	return 0
+
+@export_abi
+pub fn gc_stage_keys_replay(input: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if input.len!=4241: return 1
+	for id in 0..<4:
+		let result=gc_stage_owner_column(input:, id:)
+		if result!=0: return result
+	return 0
+
+pub fn test_gc_stage_owner_edges() -> bool:
+	facets no_gc, fuel
+	var column: GcStageKeys=GcStageKeys()
+	var bytes: FixedArray[u8, 17]=fixed_new()
+	let text=bytes.as_mut_slice()
+	if column.admit(count: 0, k: 0, edit text:)!=4294967295: return false
+	if column.admit(count: 267, k: 267, edit text:)!=4294967295: return false
+	// A refused decode can inspect a previously reserved word without
+	// occupying its bit. It cannot reach a word we have yet to reserve.
+	if column.admit(count: 267, k: 0, edit text:)!=0: return false
+	if not column.finish(count: 267, k: 63, decoded: false): return false
+	if column.finish(count: 267, k: 64, decoded: false): return false
+	if column.admit(count: 267, k: 63, edit text:)!=0: return false
+	if column.finish(count: 267, k: 64, decoded: false): return false
+	if column.admit(count: 267, k: 64, edit text:)!=0: return false
+	if not column.finish(count: 267, k: 127, decoded: false): return false
+	if column.finish(count: 267, k: 128, decoded: false): return false
+	if column.finish(count: 267, k: 266, decoded: true): return false
+	if column.admit(count: 267, k: 266, edit text:)!=0: return false
+	if column.finish(count: 267, k: 267, decoded: true): return false
+	if not column.finish(count: 267, k: 266, decoded: true): return false
+	if column.finish(count: 267, k: 266, decoded: false): return false
+	if column.admit(count: 267, k: 266, edit text: text.take_mut(16))!=4294967295: return false
+	if column.admit(count: 267, k: 266, edit text:)!=17: return false
+	return gd_match(src: text, pat: b"a row staged once", at: 0)

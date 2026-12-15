@@ -1730,3 +1730,32 @@ passed on three native arms. The regenerated source matched
 the repaired replay byte for byte. Wasm passed 186 cases with
 3,663/4,507 approvals and 844 residual, 391,137 module bytes.
 This helper belongs to the Game Data dependency.
+
+[observed] On 335a4d45 [staged row occupancy](world/stage_owner.lsrk)
+lives in a K arena per physical column. A native session spans all
+calls into one staging. The owner grows only through the requested
+word. A duplicate returns the same reason before the decoder runs.
+The adapter supplies the selected column and typed reader result.
+The K methods keep the bit clear on a failed decode. Rust still
+decodes arbitrary payloads, drops their values and commits to Store.
+
+The u64 arena rejected as_slice and as_mut_slice with LSR0107.
+A one-word FixedArray lends the selected word to the same packed
+checks. The [observer](world/oracle/staging_keys/observe.rs) recorded
+704 attempts in two batches, 160 successful reads, 160 truncated
+values and 384 duplicates. Three tests passed on three arms.
+Wasm matched 4,241 bytes in a 5,629-byte module. The portable entry
+approved 84/123 with 39 residual on both targets. A second owner
+with eight bytes of capacity checks refusal without disturbing a
+previously occupied bit. All 16 targeted edits failed.
+
+The first automatic sweep refused 53/58 with one timeout and four
+survivors. Removing push left its loop unable to advance. Counted
+growth and adjacent word probes brought the sweep to 61/64 with no
+timeouts. The eight-byte budget then detected the changed exhaustion
+code. The last sweep refused 62/64 with no timeouts. Both
+[remaining changes](world/mutation-survivors.tsv) increase the local
+count from 64 to 65 while the ordinal remains modulo 64. Changing
+the modulus itself failed. The native adapter passed 38 controls
+with one ignored and refused 71 omissions. The full World receipt
+still predates both persistent owners.

@@ -202,6 +202,11 @@ if proof['2'].get('staging_keys', {}).get('duplicates') == 384 and all(
     paths, notes = changes['src/staged.rs']
     changes['src/staged.rs'] = (paths + ' staging_keys.lsrk',
         notes + ' K refuses duplicate ordinals per column before decoding and publishes on success.')
+if proof['2'].get('stage_owner', {}).get('rows') == 704 and all(
+        'stage_owner_'+method in proof['3']['adapter_bypasses_refused'] for method in ('new','create','admit','finish')):
+    paths, notes = changes['src/staged.rs']
+    changes['src/staged.rs'] = (paths + ' stage_owner.lsrk',
+        notes + ' A K arena retains occupancy across calls for each physical column.')
 if proof['2'].get('epochs', {}).get('failures') == 6 and 'gc_scratch_epoch' in proof['3']['adapter_bypasses_refused']:
     paths, notes = changes['src/scratch.rs']
     changes['src/scratch.rs'] = (paths + ' epochs.lsrk', notes + ' K refuses epoch exhaustion and emits the panic text.')

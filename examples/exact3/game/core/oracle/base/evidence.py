@@ -94,6 +94,9 @@ assert bypasses and all(v for v in bypasses.values())
 assert {'gs_allocator_matches', 'gs_listed_slot'} <= bypasses.keys()
 for method in ('new','create','append','take','read'):
     assert bypasses['owner_'+method] == 'paged_breaks'
+for method in ('new','create','admit','finish'):
+    assert bypasses['stage_owner_'+method] == 'staging_keys'
+assert Path('stage-owner/stage_owner.lsrk').read_bytes().endswith((g/'world/stage_owner.lsrk').read_bytes())
 assert digest('break-owner/break_owner.lsrk') == digest(g/'world/break_owner.lsrk')
 core = rust('exact-game-core.log')
 assert core == rust('harvest.log')
@@ -118,6 +121,11 @@ receipt = {
     'compiler_sha256': laser_hash, 'lean_checker_sha256': checker_hash,
     'crate': 'exact-game-core',
     'group': 'base',
+    'stage_keys': {
+        'owner_sha256': digest('stage-owner/stage_owner.lsrk'),
+        'binding_sha256': digest('stage-owner/abi/stage_owner.rs'),
+        'archive_sha256': digest('libstage.a'),
+    },
     'break_page': {
         'owner_sha256': digest('break-owner/break_owner.lsrk'),
         'source_fields_sha256': digest('break-owner/fields.lsrk'),

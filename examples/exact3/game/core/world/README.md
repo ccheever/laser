@@ -50,7 +50,7 @@ postorder for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 17,783 lines of oracle code include the Rust observers, K replay driver,
+Its 17,954 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. The current runtime
@@ -1032,7 +1032,16 @@ Keep the staging exclusive until gc_stage_finish receives the
 reader's result. It sets the bit only on success. A decoder error
 or panic leaves the row available for retry. Commit and cancel
 both release the bitsets. The [adapter](../oracle/adapter/staging_keys.rs)
-uses the selected physical slot. Store retains the typed payload
+uses the selected physical slot in a generated session.
+Each [GcStageKeys](stage_owner.lsrk) owns a growable arena of
+u64 words for one physical column. Admission grows it only as far
+as the requested word. The owner lends a single copied word at
+ordinal k modulo 64 to the same packed admission and completion
+functions. It writes the resulting word back after completion.
+The [owner replay](oracle/staging_keys/owner_replay.lsrk) and
+the separate packed control use the same Rust observations.
+
+Store retains the typed payload
 and checks its own table when it receives a fresh key. Duplicates
 never reach its decoder. Readers for arbitrary game types and the
 general move into Store still run in Rust.
