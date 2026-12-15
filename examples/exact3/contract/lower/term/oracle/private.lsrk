@@ -43,6 +43,9 @@ pub fn test_cl_term_projection_refusal() -> bool:
   var m: FixedArray[u64,159]=fixed_new()
   p[52]=60
   p[53]=1
+  p[57]=CL_TERM_NONE
+  p[58]=CL_TERM_NONE
+  p[59]=CL_TERM_NONE
   p[61]=1
   if cl_termination_check_new(edit m: m.as_mut_slice(), p: p.as_slice(), text: b"\xff", code: b"")!=5: return false
   if cl_termination_check_new(edit m: m.as_mut_slice(), p: p.as_slice(), text: b"x", code: b"")!=2: return false
@@ -57,3 +60,165 @@ pub fn test_cl_term_empty_region_counts() -> bool:
   p[15]=3
   let _=cl_term_expected(edit m: m.as_mut_slice(), p: p.as_slice())
   return m[88]==24 and m[84]==0
+
+fn cl_term_empty_projection(edit p: Slice[u32]) -> bool:
+  p[52]=60
+  p[53]=1
+  p[57]=CL_TERM_NONE
+  p[58]=CL_TERM_NONE
+  p[59]=CL_TERM_NONE
+  return true
+
+pub fn test_cl_term_capacity_precedence() -> bool:
+  var p: FixedArray[u32,62]=fixed_new()
+  let _=cl_term_empty_projection(edit p: p.as_mut_slice())
+  var m: FixedArray[u64,186]=fixed_new()
+  if cl_termination_check(edit m: m.as_mut_slice().take_mut(159), p: p.as_slice(), text: b"", code: b"", mode: 3, seed: 0)!=5: return false
+  if cl_termination_check(edit m: m.as_mut_slice().take_mut(159), p: p.as_slice(), text: b"", code: b"", mode: 2, seed: 7)!=5: return false
+  if cl_termination_check(edit m: m.as_mut_slice().take_mut(159), p: p.as_slice().take(59), text: b"", code: b"", mode: 2, seed: 6)!=5: return false
+  if cl_termination_check(edit m: m.as_mut_slice().take_mut(160), p: p.as_slice(), text: b"", code: b"", mode: 2, seed: 6)!=2: return false
+  if cl_termination_check(edit m: m.as_mut_slice().take_mut(185), p: p.as_slice(), text: b"", code: b"", mode: 2, seed: 6)!=2: return false
+  if m[51]!=0: return false
+  if cl_termination_check(edit m: m.as_mut_slice(), p: p.as_slice(), text: b"", code: b"", mode: 2, seed: 6)!=0: return false
+  return m[20]==186 and m[51]==186 and m[34]==1 and m[35]==0
+
+pub fn test_cl_term_site_refusal() -> bool:
+  var p: FixedArray[u32,69]=fixed_new()
+  let _=cl_term_empty_projection(edit p: p.as_mut_slice())
+  var m: FixedArray[u64,512]=fixed_new()
+  p[26]=62
+  p[27]=1
+  p[63]=CL_TERM_NONE
+  p[68]=CL_TERM_NONE
+  if cl_termination_bounds(edit m: m.as_mut_slice(), p: p.as_slice(), text: b"", code: b"")!=5: return false
+  p[62]=CL_TERM_NONE
+  if cl_termination_bounds(edit m: m.as_mut_slice(), p: p.as_slice(), text: b"", code: b"")!=0: return false
+  let site=cl_termination_check_bounds(m.as_slice())
+  let end=as_u32(m[51])
+  if cl_termination_replace_input(edit m: m.as_mut_slice(), site: 159, input: CL_TERM_PLAN)!=5: return false
+  if cl_termination_replace_input(edit m: m.as_mut_slice(), site: 160, input: CL_TERM_PLAN)!=5: return false
+  if cl_termination_replace_input(edit m: m.as_mut_slice(), site: 507, input: CL_TERM_PLAN)!=5: return false
+  if cl_termination_replace_input(edit m: m.as_mut_slice(), site: site+1, input: CL_TERM_PLAN)!=5: return false
+  if cl_termination_replace_input(edit m: m.as_mut_slice().take_mut(end), site:, input: CL_TERM_PLAN)!=2: return false
+  if cl_termination_bounds(edit m: m.as_mut_slice(), p: p.as_slice(), text: b"", code: b"")!=0: return false
+  if cl_termination_replace_input(edit m: m.as_mut_slice(), site:, input: CL_TERM_PLAN)!=0: return false
+  let used=m[20]
+  if cl_termination_replace_input(edit m: m.as_mut_slice(), site:, input: CL_TERM_PLAN)!=0: return false
+  return m[20]==used
+
+fn cl_term_test_spans(edit m: Slice[u64], p: Slice[u32], spans: Slice[u32], seed: u32) -> u32:
+  var b: FixedArray[u8,1]=fixed_new()
+  if cl_termination_bounds(edit m:, p:, text: b"", code: b"")!=0: return 99
+  return cl_termination_check_warnings(edit m:, edit b: b.as_mut_slice(), p:, text: b"", spans:, rows: false, seed:)
+
+pub fn test_cl_term_span_refusal() -> bool:
+  var p: FixedArray[u32,62]=fixed_new()
+  let _=cl_term_empty_projection(edit p: p.as_mut_slice())
+  var m: FixedArray[u64,256]=fixed_new()
+  var b: FixedArray[u8,1]=fixed_new()
+  var dirs: FixedArray[u32,45]=fixed_new()
+  if cl_termination_append_warnings(edit m: m.as_mut_slice(), edit b: b.as_mut_slice(), p: p.as_slice().take(0), text: b"", code: b"", spans: dirs.as_slice(), admitted: false)!=0: return false
+  if cl_termination_check_warnings(edit m: m.as_mut_slice(), edit b: b.as_mut_slice(), p: p.as_slice(), text: b"", spans: dirs.as_slice(), rows: false, seed: 0)!=5: return false
+  if cl_term_test_spans(edit m: m.as_mut_slice(), p: p.as_slice(), spans: dirs.as_slice().take(22), seed: 0)!=5: return false
+  dirs[5]=23
+  if cl_term_test_spans(edit m: m.as_mut_slice(), p: p.as_slice(), spans: dirs.as_slice().take(23), seed: 7)!=5: return false
+  if cl_term_test_spans(edit m: m.as_mut_slice(), p: p.as_slice(), spans: dirs.as_slice().take(23), seed: 6)!=0: return false
+  if cl_termination_check_warnings(edit m: m.as_mut_slice(), edit b: b.as_mut_slice(), p: p.as_slice(), text: b"", spans: dirs.as_slice(), rows: false, seed: 0)!=5: return false
+  dirs[5]=24
+  if cl_term_test_spans(edit m: m.as_mut_slice(), p: p.as_slice(), spans: dirs.as_slice().take(23), seed: 0)!=5: return false
+  dirs[5]=41
+  if cl_term_test_spans(edit m: m.as_mut_slice(), p: p.as_slice(), spans: dirs.as_slice().take(40), seed: 0)!=5: return false
+  dirs[6]=1
+  if cl_term_test_spans(edit m: m.as_mut_slice(), p: p.as_slice(), spans: dirs.as_slice().take(44), seed: 0)!=5: return false
+  return cl_term_test_spans(edit m: m.as_mut_slice(), p: p.as_slice(), spans: dirs.as_slice(), seed: 0)==0
+
+pub fn test_cl_term_buffer_edges() -> bool:
+  var m: FixedArray[u64,192]=fixed_new()
+  var b: FixedArray[u8,6]=fixed_new()
+  if not cl_term_put(edit m: m.as_mut_slice(), edit b: b.as_mut_slice(), word: b"abc"): return false
+  if not cl_term_copy_name(edit m: m.as_mut_slice(), edit b: b.as_mut_slice(), name: 3): return false
+  if cl_term_copy_name(edit m: m.as_mut_slice(), edit b: b.as_mut_slice(), name: 1): return false
+  if m[21]!=2 or m[52]!=6: return false
+  m[21]=0
+  if cl_term_put(edit m: m.as_mut_slice(), edit b: b.as_mut_slice(), word: b"z"): return false
+  if m[21]!=2 or m[52]!=6 or not b.as_slice().eq_at(0,b"abcabc"): return false
+  if cl_term_label(edit dst: b.as_mut_slice(), label: b"123456")!=6: return false
+  if cl_term_label(edit dst: b.as_mut_slice(), label: b"1234567")!=CL_TERM_NONE: return false
+  if cl_termination_warning_id(kind: 2, edit dst: b.as_mut_slice())!=CL_TERM_NONE: return false
+  return cl_termination_coverage_rows(kind: 14, edit dst: b.as_mut_slice())==CL_TERM_NONE
+
+// One row in every table. A byte in each list indexes a word in p.
+// Check all foreign keys and both ends of each borrowed range.
+pub fn test_cl_term_directory_fields() -> bool:
+  facets fuel
+  var p: FixedArray[u32,173]=fixed_new()
+  let bases=b"\x3c\x43\x49\x4d\x56\x59\x5b\x60\x71\x73\x75\x7c\x82\x8a\x91\x92\x95\x97\x9b\x9c\x9e\x9f\xa1\xa4\xa9\xaa\xab"
+  let required=b"\x38\x3c\x47\x48\x58\x5b\x60\x75\x76\x7c\x7d\x82\x83\x91\x92\x9b\x9c\x9d\x9e\x9f\xa0\xa1\xa4"
+  let optional=b"\x39\x3a\x3b\x45\x4d\x4e\x79\x8a\x8b\x90\x98\xa5\xa6\xa9"
+  let ranges=b"\x3d\x3f\x41\x43\x49\x50\x52\x54\x56\x59\x5c\x5e\x61\x63\x65\x67\x69\x6b\x6d\x6f\x71\x73\x77\x7e\x80\x84\x86\x88\x8c\x8e\x93\x95\x99\xa2\xa7\xab"
+  for i in 0..<27:
+    p[i*2]=as_u32(bases[i])
+    p[i*2+1]=1
+  if not cl_term_valid(p: p.as_slice(), text: b"x", code: b"x"): return false
+  for i in 0..<required.len:
+    let at=as_u32(required[i])
+    p[at]=1
+    if cl_term_valid(p: p.as_slice(), text: b"x", code: b"x"): return false
+    p[at]=0
+  for i in 0..<optional.len:
+    let at=as_u32(optional[i])
+    p[at]=1
+    if cl_term_valid(p: p.as_slice(), text: b"x", code: b"x"): return false
+    p[at]=CL_TERM_NONE
+    if not cl_term_valid(p: p.as_slice(), text: b"x", code: b"x"): return false
+    p[at]=0
+  for i in 0..<ranges.len:
+    let at=as_u32(ranges[i])
+    p[at]=1
+    if not cl_term_valid(p: p.as_slice(), text: b"x", code: b"x"): return false
+    p[at+1]=1
+    if cl_term_valid(p: p.as_slice(), text: b"x", code: b"x"): return false
+    p[at]=0
+    if at==p[44]+1: p[p[46]+4]=1
+    if not cl_term_valid(p: p.as_slice(), text: b"x", code: b"x"): return false
+    if at==p[44]+1: p[p[46]+4]=0
+    p[at+1]=2
+    if cl_term_valid(p: p.as_slice(), text: b"x", code: b"x"): return false
+    p[at+1]=0
+  p[p[44]+2]=1
+  return not cl_term_valid(p: p.as_slice(), text: b"x", code: b"x")
+
+pub fn test_cl_term_word_limits() -> bool:
+  if not cl_term_scope_fits(nodes: 715827881, regions: 1): return false
+  if cl_term_scope_fits(nodes: 715827882, regions: 1): return false
+  if cl_term_scope_fits(nodes: CL_TERM_NONE, regions: CL_TERM_NONE): return false
+  if not cl_term_fits(start: CL_TERM_NONE, count: 0, limit: CL_TERM_NONE): return false
+  if cl_term_fits(start: CL_TERM_NONE, count: 1, limit: CL_TERM_NONE): return false
+  if cl_term_fits(start: 1, count: 0, limit: 0): return false
+  var m: FixedArray[u64,192]=fixed_new()
+  if not cl_term_begin(edit m: m.as_mut_slice(), buckets: 1): return false
+  m[101]=2147483645
+  m[102]=2147483645
+  if cl_term_push(edit m: m.as_mut_slice(), stack: 100, v: 0) or m[21]!=2: return false
+  m[21]=0
+  m[101]+=1
+  m[102]+=1
+  if cl_term_push(edit m: m.as_mut_slice(), stack: 100, v: 0): return false
+  return m[21]==2 and m[20]==161
+
+pub fn test_cl_term_float_edges() -> bool:
+  let nan=cl_term_rem(x: 1.0, y: 0.0)
+  if nan==nan or cl_term_unsigned(nan)!=0: return false
+  if f64_to_bits(cl_term_rem(x: -4.0, y: 2.0))!=0x8000000000000000: return false
+  if f64_to_bits(cl_term_round(x: -0.5, op: 47))!=0x8000000000000000: return false
+  if cl_term_round(x: -0.5000000000000001, op: 47)!= -1.0: return false
+  if cl_term_round(x: 0.49999999999999994, op: 47)!=0.0: return false
+  if cl_term_round(x: 0.5, op: 47)!=1.0: return false
+  if cl_term_round(x: 1.25, op: 46)!=2.0: return false
+  if cl_term_round(x: -1.25, op: 45)!= -2.0: return false
+  if cl_term_unsigned(-1.0)!=0 or cl_term_unsigned(0.0)!=0 or cl_term_unsigned(1.0)!=1: return false
+  if cl_term_unsigned(9223372036854774784.0)!=9223372036854774784: return false
+  if cl_term_unsigned(9223372036854775808.0)!=9223372036854775808: return false
+  if cl_term_unsigned(18446744073709549568.0)!=18446744073709549568: return false
+  if cl_term_unsigned(18446744073709551616.0)!=CL_TERM_MAX: return false
+  return cl_term_unsigned(f64_from_bits(0x7ff0000000000000))==CL_TERM_MAX

@@ -1,5 +1,10 @@
 #!/usr/bin/env bash
-if [[ -n ${LANE_ROOT:-} ]]; then source "$LANE_ROOT/lane-env.sh"; fi
+if [[ -n ${LANE_ROOT:-} ]]; then
+  target=${CARGO_TARGET_DIR:-}
+  cache=${LASER_CACHE_DIR:-}
+  source "$LANE_ROOT/lane-env.sh"
+  export CARGO_TARGET_DIR="${target:-$CARGO_TARGET_DIR}" LASER_CACHE_DIR="${cache:-$LASER_CACHE_DIR}"
+fi
 set -euo pipefail
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}"
 if [[ -z ${CARGO_TARGET_DIR:-} ]]; then

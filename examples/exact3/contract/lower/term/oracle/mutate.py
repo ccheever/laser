@@ -11,7 +11,7 @@ def mutations(work,selected=()):
     (work/'prefix').write_text(library()[:-len(library(True))])
     cmd='python3 -B oracle/fault.py'
     if os.environ.get('LANE_ROOT'):
-        cmd='source "$LANE_ROOT/lane-env.sh" && '+cmd
+        cmd='. "$LANE_ROOT/lane-env.sh" && '+cmd
     allowed = [line.split('\t')[:4] for line in (src/'mutation-survivors.tsv').read_text().splitlines()[1:]]
     rows = []
     for file in selected or parts:
@@ -25,15 +25,21 @@ def mutations(work,selected=()):
         fault = [row[key] for key in ('file','line','was','became')]
         if row['result']!='refused' and not (row['result']=='SURVIVED' and fault in allowed):
             raise RuntimeError(row)
+        reason='equivalent'
         if row['result']=='refused':
             folder=work/(work/'last').read_text()
-            if file=='inputs.lsrk':
-                assert 'expected exclusive upper bound' in (folder/'build.log').read_text()
-            elif file=='render.lsrk':
-                assert 'FAIL test_cl_term_guard_operand_kind' in (folder/'private.log').read_text()
+            def output(name):
+                log = folder/(name+'.log')
+                return log.read_text() if log.exists() else ''
+            if 'expected exclusive upper bound' in output('build'):
+                reason='syntax'
+            elif 'AssertionError' in output('result'):
+                reason='wasm assertion'
+            elif 'FAIL test_cl_term_' in output('private'):
+                reason='private test'
             else:
-                assert 'AssertionError' in (folder/'result.log').read_text()
-        rows.append(fault+[row['result']])
+                raise RuntimeError(f'unexplained mutant failure in {folder}')
+        rows.append(fault+[reason,row['result']])
     return rows
 
 if __name__=='__main__':
