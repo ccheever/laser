@@ -16,7 +16,9 @@ macro_rules! compare { ($entry:literal,$expr:expr) => {{
         cli_k::clear_calls();
         let value=if skip {want.clone()} else {format!("{:?}",$expr)};
         if !skip {assert_eq!(value,want,"call {} {}",count,$entry);}
-        value==want && cli_k::called($entry)
+        let matches=|answer:&str|answer==want && $entry.split('+').all(cli_k::called);
+        if !skip {assert!(!matches(&(value.clone()+"!")),"accepted replacement {}",$entry);}
+        matches(&value)
     };
     assert!(!attempt(true),"accepted bypass {}",$entry);
     assert!(attempt(false),"missed call {} {}",count,$entry);
@@ -60,6 +62,6 @@ def live(work,tree,group):
     generated=re.search('generated clients ([0-9]+)',lines)
     row['generated_per_client']=int(generated[1]) if generated else 0
     if rc or not result or not generated: row['failure']=lines[-2000:]
-    if adapted: row['bypasses_refused']=row['answers']
+    if adapted: row['bypasses_refused']=row['replacements_refused']=row['answers']
     print(group,'runtime',row)
     return row

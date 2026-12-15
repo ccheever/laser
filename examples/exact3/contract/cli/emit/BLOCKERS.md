@@ -116,3 +116,17 @@ Both arms kept all original assertions. These are Rust test failures
 outside the emitter. There is no missing K syntax to reproduce here.
 See [the paired suite logs](oracle/suite-output.txt.gz). Separate from
 the correctness gate, all three integrated median times exceed Rust. The intervals for Post and TypeScript are inconclusive.
+
+## Shared driver build friction
+
+At 3214567e the lead's imported arena functions and a custom Wasm stack
+cannot be used together. In the former trial build the flag
+`--wasm-ld-arg=-zstack-size=262144` produced the following message.
+
+    error: Wasm arena loans between modules exclude custom shims and linker arguments
+
+Without the flag, two replay frames reached 77,024 bytes against the
+65,536 byte limit. I wanted a supported way to select the stack size
+for the test harness. The mutation command uses laser test on all three
+builds. The production Wasm exports fit the default and run in Node.
+This costs no coverage lines.

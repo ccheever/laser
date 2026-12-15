@@ -51,11 +51,11 @@ fn emit_runtime_calls() {
         crate::typescript_exporting(&p, Some(&[]), &["q".into()])
     );
     compare!(
-        "cli_emit_records",
+        "cli_emit_driver+cli_emit_lease+cli_emit_records",
         crate::compile_path_for_rust(&path).map(|(plan, names)| (plan.encode(), names))
     );
     compare!(
-        "cli_emit_resume",
+        "cli_emit_driver+cli_emit_batch",
         crate::compile_path_for_rust(&dir.join("missing.contract"))
             .err()
             .unwrap()

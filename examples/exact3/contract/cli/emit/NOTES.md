@@ -1,10 +1,29 @@
 ## For the lead
 
-No shared layout change. The emitter takes a synchronous view of a plan
+The emitter imports context, compile_call, source_graph, source_table
+and diagnostics from shared/. The file provider uses kind 1 and the
+shared stage 10 for read followed by stage 11 for root, load, records
+and lowering. The immutable raw path, canonical key and overlay triples
+stay live across the entire request chain. Each completion also echoes
+the operation in word 4, value ID in 5, stage in 7 and path ID in 8.
+On refusal word 6 is the batch length. The file call exposes the first
+error count but compile_path_for_rust must return the entire joined batch.
+
+The ordered units, packages and consulted paths fit the published
+records. For a K-only loader-to-lowerer handoff we still need a producer
+lease for the parsed File, private path index, import edges, manifests
+and bytes, package admissions, linked locals, endorsed declarations,
+watches, views, design source, motion sites and variable fallbacks of
+sources::Sources. cli_graph_seal publishes ranges and cli_source_table
+holds five IDs per unit. Neither provides a handle to those additional
+loader products or invokes compile_loaded. The current standalone
+boundary retains them in the producer. No emitter code interprets them.
+
+The emitter takes a synchronous view of a plan
 under an active lease. The first byte of a successful write discriminates
 Ok (0) from Err (1), followed by UTF-8 without a terminator. See order,
 oracle/join.py and oracle/adapter/view.rs for the join and table columns.
-The group vendors base 006 and the plan runner queries and opcode layout.
+The group vendors base 007 and the plan runner queries and opcode layout.
 Deduplicate those dependencies when joining the crate.
 
 cli_emit_resume takes request kind 0 for compilation, 1 for a design

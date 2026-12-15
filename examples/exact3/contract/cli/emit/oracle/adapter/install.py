@@ -15,6 +15,7 @@ def install(work,tree,source):
     (dest/'rust').mkdir(exist_ok=True)
     shutil.copyfile(here/'view.rs',dest/'rust/view.rs')
     shutil.copyfile(here/'errors.rs',dest/'rust/errors.rs')
+    shutil.copyfile(here/'driver.rs',dest/'rust/driver.rs')
     shutil.copyfile(here/'project.rs',dest/'rust/project.rs')
     txt=(src/'rust.rs').read_text()
     types=txt[txt.index('/// Crate providing'):txt.index('impl ValueCrate')]+txt[txt.index('/// Codegen options'):txt.index('impl Default')]
