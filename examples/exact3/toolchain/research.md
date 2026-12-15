@@ -1627,3 +1627,53 @@ removed a merge. Each edit failed before replay. With the original
 trace, 433 pinned and 433 fresh operations plus six controls gave 77
 distinct assertions on all three builds and Wasm. All seven seeded
 faults were detected.
+
+## Joined result at 335a4d45
+
+The full `./check.sh` run used Rust 1.100.1 at Exact3 fa6a2bcc.
+Each of the nine separate group commands returned zero. The linked
+payload run passed its differential checks. The native joined build
+certified 6,210 sites and kept 2,969 checks. Across the nine
+implementation groups, the three K builds and Wasm agreed on 8,283
+fixed inputs and nine private protocol tests. The native generators
+compared 86 million inputs. All 1,411 targeted edits were refused.
+Rotation separately refused seven edits. The 92 vendor K files were
+byte-identical to their origins, including base snapshot 006.
+
+Each of the 96 unchanged Unix tests passed and reached K in isolation.
+The ordinary run made 91,762 completed calls through 124 bindings.
+The isolated cases made 91,777 calls. Moving the scratch directory
+changes the number of path components visited. For example the two
+earlier linked runs differed by 2,504 xtc_entered_step calls. The
+identity checks on the test files, source graph, linked artifact and
+five case reports all agreed. The binding controls rejected each
+single missing call, a complete bypass and one stale artifact.
+
+The integration phase still returns 1. The uncalled host entries were
+xtc_admit_step, xtc_client_confirm, xtc_client_step, xtc_ledger_accept,
+xtc_ledger_line, xtc_publish_main, xtc_publish_name, xtc_publish_stage,
+xtc_release_decode, xtc_release_read_reason, xtc_roots_text,
+xtc_update_age, xtc_update_receipt and xtc_update_text. K-internal
+calls to the release decoder do not exercise its host binding.
+The separate oracles do not replace evidence from a caller.
+
+The exact-cli dependent made 31 K calls through nine bindings.
+It passed 166 cases and failed every_cli_id_is_produced_by_its_fixture
+at cli/tests/fixtures.rs:237. The unchanged Rust fixture has the same
+failure. Its persisted-state wording differs from the message emitted
+at cli/src/ops/release.rs:990. The earlier packed web trial had 1,041
+passes, 46 failures and 250 ignored cases, including missing Node
+tools and size or digest mismatches. See [CLI output](oracle/cli-diagnostics.json)
+and [web output](oracle/web-failures.json). Neither dependent qualifies
+the toolchain for rung 3.
+
+The [inventory](oracle/inventory.csv) contains 46 original files with
+25,967 physical lines. Rung 2 covers the tested portions of 28 partial
+source files and 14 replayed tests, together 25,487 lines. Four files
+with 480 lines stay at zero. The remaining Windows tests need NT
+lock streams, reparse points, a native x86-64 bootstrap, cmd.exe and
+where.exe. The Unix side of the lookup helper ran. No file earns a
+higher rung. Rust still owns parts of archive creation and decoding,
+typed state, signing, network execution, durable installation, catalog
+verification and recovery. The per-file notes name the remaining
+boundary. Crash injection demonstrates process recovery only.

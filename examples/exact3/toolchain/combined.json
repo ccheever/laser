@@ -240,8 +240,7 @@
       "landed": true,
       "sources": {},
       "command": "./check.sh",
-      "exit": 1,
-      "tail": "stock 7 passed\noverlay 7 passed\ntrust_r38_edges 4 2531 calls\ntrust_rotation_crash 3 4872 calls\nTraceback (most recent call last):\n  File \"$CRATE/rotation/oracle/check.py\", line 76, in <module>\n    check()\n  File \"$CRATE/rotation/oracle/check.py\", line 73, in check\n    verify(root,work,original,inputs,cases,env,meta,run,sha)\n  File \"$CRATE/rotation/oracle/replay_rotation.py\", line 55, in verify\n    assert Counter((t,r[0]) for t,r in seen)==by_test\nAssertionError\n"
+      "exit": 0
     },
     "publish": {
       "state": "lead",
@@ -261,9 +260,12 @@
     }
   },
   "failures": [
-    "group-rotation",
     "joined"
   ],
+  "tools_sha256": {
+    "LASER": "0952ace380d7d1cd688b3b02f40d45a9dbcdac2e7be4bc9d91c0b1dce7d13af2",
+    "LASER_LEAN_CHECK": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2"
+  },
   "records": {
     "records": 26,
     "fields": 145,
@@ -342,7 +344,7 @@
     "exit": 1,
     "tail": "Lean 6210 2969 residual\n519 native adapter comparisons and 6 live host pairs\n11000000 generated payload comparisons\n519 three-arm comparisons\nseed 0 refused\nseed 1 refused\nseed 2 refused\nseed 3 refused\nseed 4 refused\nseed 5 refused\nseed 6 refused\nseed 7 refused\nseed 8 refused\nseed 9 refused\nseed 10 refused\nseed 11 refused\nseed 12 refused\nseed 13 refused\nseed 14 refused\nseed 15 refused\nseed 16 refused\nseed 17 refused\nseed 18 refused\nseed 19 refused\nseed 20 refused\nseed 21 refused\nseed 22 refused\nseed 23 refused\nseed 24 refused\nseed 25 refused\n26 mutations refused\ncargo test --offline --locked --no-fail-fast -p exact-toolchain 96 passed 0 failed 120 payload calls 3792 storage calls\ncargo test --offline --locked --no-fail-fast -p exact-cli 166 passed 1 failed 0 payload calls 2 storage calls\nTraceback (most recent call last):\n  File \"$CRATE/oracle/check.py\", line 208, in <module>\n    check()\n  File \"$CRATE/oracle/check.py\", line 205, in check\n    if mode==['full']: integration('exact-cli')\n  File \"$CRATE/oracle/check.py\", line 112, in integration\n    raise RuntimeError('integration failed, see '+str(work))\nRuntimeError: integration failed, see $WORK\n",
     "source_sha256": "e5bbf4099831a98e2b98efa3e8f9c37a59ecfde976ef6c95692ab0e12dd59ee2",
-    "evidence_sha256": "e7ea06cabb00c5cc0bff4e8c1923fe8a563101c9e59d4bd4ed573657c626effc"
+    "evidence_sha256": "5fc8e355bdf2aac6aaebce5649f2d74916f25439aa9bcb11fa8df6b679211b3b"
   },
   "passed": false
 }
