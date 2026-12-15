@@ -22,3 +22,9 @@ pub fn test_pa_compat_limits() -> bool:
 	if pa_executors(s: b"[]", edit d: d.as_mut_slice().take_mut(3), pos: 0)!=PA_FULL: return false
 	if pa_update(s: b"{\"id\":\"\"}", key: b"id", old: b"A", store: true, edit d: d.as_mut_slice(), p: 0)!=5: return false
 	return pa_update(s: b"{\"id\":\"abcde\"}", key: b"id", old: b"A", store: true, edit d: d.as_mut_slice(), p: 0)==PA_FULL
+
+pub fn test_pa_store_fallback() -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[u8, 8]=fixed_new()
+	if pa_update(s: b"{\"L\":\"\"}", key: b"L", old: b"Q", store: true, edit d: d.as_mut_slice(), p: 0)!=5: return false
+	return d[4]==81

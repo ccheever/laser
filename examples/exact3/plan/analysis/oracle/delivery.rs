@@ -47,6 +47,8 @@ pub fn harvest() {
         r#"{"id":"\u00F1","embedded":{"trust":"development"}}"#,
         r#"{"id":"\u00g1"}"#,
         r#"{"id":"\u00f1"}"#,
+        r#"{"embedded":{"trust":"developmentX"}}"#,
+        r#"{"inputs":{"store":{"L":""}},"id":42}"#,
         "not json at all",
         "{\"id\":",
         "{not valid json",
