@@ -977,6 +977,27 @@ seam_canvas_capture_type(s: b"",edit dst: buf.as_mut_slice())==9 and gr_eq(a: bu
 seam_canvas_capture_quality(0.0)==true
 seam_canvas_capture_type(s: b"z",edit dst: buf.as_mut_slice())==1 and gr_eq(a: buf.as_slice().take(1),b: b"z")
 seam_canvas_capture_quality(1.0)==true
+seam_store_presence_key(name: b"token",edit dst: buf.as_mut_slice())==20 and gr_eq(a: buf.as_slice().take(20),b: b"exact.presence.token")
+seam_store_presence_capability(enabled: false,edit dst: buf.as_mut_slice())==0 and gr_eq(a: buf.as_slice().take(0),b: b"")
+seam_store_presence_capable(b"")==false
+seam_test_presence_select(name: b"exact.presence.key",selected: false)
+seam_test_presence_select(name: b"exact.presence.token",selected: true)
+seam_test_presence_select(name: b"plain",selected: false)
+seam_test_presence_select(name: b"token",selected: true)
+seam_store_presence_capability(enabled: true,edit dst: buf.as_mut_slice())==1 and gr_eq(a: buf.as_slice().take(1),b: b"1")
+seam_store_presence_capable(b"1")==true
+seam_test_presence_select(name: b"exact.presence.",selected: true)
+seam_test_presence_select(name: b"exact.presence.key",selected: false)
+seam_test_presence_select(name: b"exact.presence.token",selected: true)
+seam_test_presence_select(name: b"plain",selected: false)
+seam_test_presence_select(name: b"token",selected: true)
+seam_store_presence_message(name: b"key",locked: true,edit dst: buf.as_mut_slice())==83 and gr_eq(a: buf.as_slice().take(83),b: b"InvalidAccessError: secret key is locked: a locked secret is read with store.unlock")
+seam_store_presence_message(name: b"key",locked: false,edit dst: buf.as_mut_slice())==137 and gr_eq(a: buf.as_slice().take(137),b: b"NotSupportedError: secret key is kept locked, and this device keeps no locked secret now (no device credential, or a target without them)")
+seam_store_presence_locked(granted: true,occ: 4)==true
+seam_store_presence_locked(granted: true,occ: 2)==false
+seam_store_presence_locked(granted: false,occ: 0)==false
+seam_store_presence_take(present: false,name: b"key",edit dst: buf.as_mut_slice())==SEAM_NONE
+seam_store_presence_take(present: false,name: b"key",edit dst: buf.as_mut_slice())==SEAM_NONE
 seam_test_store(spec: b"secret.keep token",name: b"token",value: b"",arg: 0,op: 1,capable: false,expected: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x01\x05\x03\x00\x03\x00\x00\x01\x01\x05\x03\x00\x03\x00\x00\x00\x00\x05\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00")
 seam_test_store(spec: b"secret.keep token",name: b"token",value: b"",arg: 0,op: 1,capable: true,expected: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x01\x05\x03\x00\x03\x00\x00\x01\x01\x05\x03\x00\x03\x00\x00\x00\x00\x05\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00")
 seam_test_store(spec: b"secret.keep token",name: b"token",value: b"",arg: 0,op: 2,capable: false,expected: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00")

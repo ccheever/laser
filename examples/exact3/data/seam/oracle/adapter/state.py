@@ -139,3 +139,58 @@ def install(replace):
         }))''')
     replace("failure","error",'''let mut fields=[0;3];assert!(seam_k::seam_failure_new(message.as_bytes(),&mut fields).unwrap());
         Failure{code:FailureCode::ALL[fields[0] as usize-1],message:message[..fields[1] as usize].into(),reason:message[..fields[2] as usize].into()}''')
+    for fn,locked in [('locked_message','true'),('unsupported_message','false')]:
+        replace('store/presence',fn,f'crate::wire::text(160+name.len(),|dst|seam_k::seam_store_presence_message(name.as_bytes(),{locked},dst))')
+    replace('store/presence','entry_name','crate::wire::text(name.len()+Store::PRESENCE.len(),|dst|seam_k::seam_store_presence_key(name.as_bytes(),dst))')
+    index='''let mut names=vec![];
+        let mut ends=vec![];
+        for (k,_) in presence{names.extend_from_slice(k.as_bytes());ends.push(names.len() as u32);}
+        '''
+    for fn,mode in [('presence_entry',1),('admits_entry',2)]:
+        replace('store/presence',fn,index+f'seam_k::seam_store_presence_select({mode},name.as_bytes(),&names,&ends).unwrap()==1')
+    replace('store/presence','presence_of','let presence=&self.presence;'+index+'''let id=seam_k::seam_store_presence_select(0,name.as_bytes(),&names,&ends).unwrap();
+        presence.get(id as usize).map(|p|&p.1)''')
+    replace('store/presence','call_snapshot','''let mut names=vec![];
+        let mut ends=vec![];
+        for k in granted{names.extend_from_slice(k.as_bytes());ends.push(names.len() as u32);}
+        self.snapshot().into_iter().filter(|(k,_)|seam_k::seam_store_presence_select(3,k.as_bytes(),&names,&ends).unwrap()==1).collect()''')
+    replace('store/presence','occupancy','''self.presence_of(name)?;
+        let said=self.values.get(&entry_name(name)).and_then(|w|Occupancy::from_word(w)).map_or(0,|o|1+o as u32);
+        let id=seam_k::seam_store_presence_settle(2,said,self.values.contains_key(name)).unwrap();
+        [Occupancy::Absent,Occupancy::Plain,Occupancy::Pending,Occupancy::Locked].get(id as usize-1).copied()''')
+    replace('store/presence','presence_capable','seam_k::seam_store_presence_capable(self.values.get(Self::PRESENCE).map_or(&[],Vec::as_slice)).unwrap()')
+    replace('store/presence','set_presence_capable','''let mut marker=[0];
+        match seam_k::seam_store_presence_capability(capable,&mut marker).unwrap(){
+            0=>{self.values.remove(Self::PRESENCE);}
+            n=>{self.values.insert(Self::PRESENCE.into(),marker[..n as usize].to_vec());}
+        }''')
+    replace('store/presence','locked','''self.reads.set(self.reads.get()+1);
+        seam_k::seam_store_presence_locked(self.is_granted(name),self.occupancy(name).map_or(0,|o|o as u32+1)).unwrap()''')
+    replace('store/presence','take_locked_read','''let mut latch=self.locked_read.borrow_mut();
+        let name=latch.as_deref().unwrap_or("");
+        let copy=crate::wire::optional(name.len(),|dst|seam_k::seam_store_presence_take(latch.is_some(),name.as_bytes(),dst));
+        if copy.is_some(){*latch=None;}
+        copy''')
+    for fn,tag in [('set_locked',1),('written_plain',2),('absent',3)]:
+        change=f'''let mask=seam_k::seam_store_presence_change({tag},self.occupancy(name).map_or(0,|o|o as u32+1),self.presence_capable()).unwrap();
+        let key=entry_name(name);
+        '''
+        if tag==1:
+            change+='''if mask==u32::MAX{return Err(StoreError::NotSupported(name.into()))}
+        if mask&8!=0{
+            self.remember(name);
+            self.remember(&key);
+            self.values.remove(name);
+            self.revision+=1;
+        }
+        '''
+        change+='''if mask&7!=0{
+            let marker=[Occupancy::Absent,Occupancy::Plain,Occupancy::Pending,Occupancy::Locked][(mask&7) as usize-1];
+            if mask&8==0{self.remember(&key);}
+            self.values.insert(key,marker.word().as_bytes().to_vec());
+        }'''
+        if tag==1:
+            change+='''
+        if mask&16!=0{self.writes.push(StoreWrite{durable:false,name:name.to_owned(),value:Some(value.into())});}
+        Ok(())'''
+        replace('store/presence',fn,change)

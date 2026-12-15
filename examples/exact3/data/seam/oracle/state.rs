@@ -186,6 +186,35 @@ fn replies(many: bool, messages: &[&str], send: bool) {
 }
 
 pub fn harvest() {
+    let mut vault=Store::new("secret.keep token user-presence optional\nsecret.keep key user-presence\nsecret.keep plain",[("token".to_owned(),b"ok".to_vec()),("plain".to_owned(),b"value".to_vec())]);
+    let grants=["token".to_owned()];
+    let marker=format!("{}token",Store::PRESENCE);
+    bytes(format!("seam_store_presence_key(name: {},edit dst: buf.as_mut_slice())",lit("token")),marker.as_bytes());
+    for enabled in [false,true] {
+        vault.set_presence_capable(enabled);
+        let rows=vault.call_snapshot(&grants);
+        let raw=rows.iter().find(|(n,_)|n==Store::PRESENCE).map(|r|r.1.as_slice()).unwrap_or_default();
+        bytes(format!("seam_store_presence_capability(enabled: {enabled},edit dst: buf.as_mut_slice())"),raw);
+        println!("seam_store_presence_capable({})=={}",lit(raw),vault.presence_capable());
+        for (k,_) in vault.snapshot(){
+            println!("seam_test_presence_select(name: {},selected: {})",lit(&k),rows.iter().any(|(n,_)|*n==k));
+        }
+    }
+    for (locked,error) in [(true,StoreError::Locked("key".into())),(false,StoreError::NotSupported("key".into()))]{
+        let e=DataError::from(error);
+        bytes(format!("seam_store_presence_message(name: {},locked: {locked},edit dst: buf.as_mut_slice())",lit("key")),e.to_string().as_bytes());
+    }
+    vault.adopt_occupancy("key",Occupancy::Locked,||None);
+    for k in ["key","token","other"]{
+        let occ=vault.occupancy(k).map_or(0,|o|o as u32+1);
+        println!("seam_store_presence_locked(granted: {},occ: {occ})=={}",k!="other",vault.locked(k));
+    }
+    let _=vault.read("key");
+    for _ in 0..2 {
+        let latch=vault.take_locked_read();
+        let call=format!("seam_store_presence_take(present: {},name: {},edit dst: buf.as_mut_slice())",latch.is_some(),lit("key"));
+        if let Some(text)=latch{bytes(call,text.as_bytes());}else{println!("{call}==SEAM_NONE");}
+    }
     for (policy, v, marker) in [
         ("", None, None),
         ("", Some(""), None),

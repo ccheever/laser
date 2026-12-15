@@ -540,3 +540,9 @@ fn seam_test_socket_payload(r,kind: u64,code: u32,b: Slice[u8]) -> bool:
 	let n=seam_store_socket_payload(row: row.as_slice(),code:,payload: b,edit header: header.as_mut_slice(),edit dst: dst.as_mut_slice())
 	if n!=b.len or not gr_eq(a: b,b: dst.as_slice().take(n)): return false
 	return header[0]==r and header[1]==kind and header[2]==as_u64(code)
+
+fn seam_test_presence_select(name: Slice[u8],selected: bool) -> bool:
+	facets no_gc, fuel
+	var ends: FixedArray[u32,1]=fixed_new()
+	ends[0]=5
+	return (seam_store_presence_select(mode: 3,name:,names: b"token",ends: ends.as_slice())==1)==selected

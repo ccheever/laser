@@ -328,3 +328,35 @@ fn seam_guard_socket_rows() -> bool:
 	if seam_store_socket_amount(opened: opened.as_slice(),transport: pairs.as_slice().take(0),staged: staged.as_slice(),resource: 3,ticket: 9)!=0: return false
 	if seam_store_socket_send(opened: opened.as_slice(),transport: pairs.as_slice().take(0),edit staged: staged.as_mut_slice(),edit call: call.as_mut_slice(),resource: 3,ticket: 9,kind: 2,code: 1000,size: 0)!=0: return false
 	return seam_store_socket_send(opened: opened.as_slice(),transport: pairs.as_slice().take(0),edit staged: staged.as_mut_slice(),edit call: call.as_mut_slice(),resource: 3,ticket: 9,kind: 0,code: 0,size: 1)==6
+
+fn seam_guard_marker() -> bool:
+	facets no_gc, fuel
+	var ends: FixedArray[u32,1]=fixed_new()
+	ends[0]=5
+	if seam_store_presence_select(mode: 0,name: b"token",names: b"token",ends: ends.as_slice())!=0: return false
+	if seam_store_presence_select(mode: 1,name: b"token",names: b"token",ends: ends.as_slice())!=0: return false
+	if seam_store_presence_select(mode: 2,name: b"absent",names: b"token",ends: ends.as_slice())!=1: return false
+	if seam_store_presence_change(action: 1,occ: 1,capable: false)!=SEAM_NONE: return false
+	if seam_store_presence_change(action: 1,occ: 1,capable: true)!=28: return false
+	if seam_store_presence_change(action: 1,occ: 4,capable: true)!=24: return false
+	if seam_store_presence_change(action: 2,occ: 1,capable: true)!=2: return false
+	if seam_store_presence_change(action: 2,occ: 2,capable: true)!=0: return false
+	if seam_store_presence_change(action: 3,occ: 4,capable: false)!=1: return false
+	if seam_store_presence_change(action: 3,occ: 0,capable: false)!=0: return false
+	return not seam_store_presence_capable(b"10") and not seam_store_presence_locked(granted: false,occ: 4)
+
+fn seam_guard_presence_adopt() -> bool:
+	facets no_gc, fuel
+	if seam_store_presence_settle(policy: 1,said: 1,bytes: true)!=1: return false
+	if not seam_store_presence_has(admitted: true,bytes: false,occ: 4): return false
+	if seam_store_presence_has(admitted: false,bytes: true,occ: 2): return false
+	if seam_store_presence_has(admitted: true,bytes: false,occ: 0): return false
+	if seam_store_presence_adopt(before: 0,after: 1,bytes: true)!=0: return false
+	if seam_store_presence_adopt(before: 2,after: 2,bytes: false)!=5: return false
+	if seam_store_presence_adopt(before: 2,after: 2,bytes: true)!=0: return false
+	if seam_store_presence_adopt(before: 3,after: 3,bytes: false)!=0: return false
+	if seam_store_presence_adopt(before: 3,after: 1,bytes: false)!=11: return false
+	if seam_store_presence_adopt(before: 1,after: 4,bytes: false)!=3: return false
+	var ends: FixedArray[u32,1]=fixed_new()
+	ends[0]=5
+	return seam_store_presence_select(mode: 0,name: b"other",names: b"token",ends: ends.as_slice())==SEAM_NONE

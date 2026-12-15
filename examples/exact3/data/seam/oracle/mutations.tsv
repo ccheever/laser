@@ -125,3 +125,4 @@ listen	b"exactListen: maxConnections is 1 to 64"	b"other"
 request_preload	if end==SEAM_NONE: return 5	if end==SEAM_NONE: return 4
 canvas	if named: dst[0]=6	if named: dst[0]=5
 store/socket	b" exceeds 256 operations"	b" wrong count"
+store/presence	if mode==3 and	if mode==2 and

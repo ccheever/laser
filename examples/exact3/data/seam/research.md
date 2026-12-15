@@ -441,3 +441,11 @@ The parent Store owns the separate queues across calls. A named mapper
 overload overrides the result once and clears the call. Tests include a
 full queue and a second resource. With 162 replacements the integrated
 collector matched 1,675 records.
+
+### Store presence
+
+The K policy index returns a row, a boolean for a reserved key, or the
+snapshot inclusion decision. K issues marker and write receipts against
+the surrounding store, including whether an optional backend copy is
+needed. The integrated collector with 177 replacements matched 1,696
+records. Full Store retention and checkpoint storage are separate work.
