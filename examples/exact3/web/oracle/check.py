@@ -1,4 +1,5 @@
 """Rebuild the web lead's own K, replay Rust bytes and account for each gate."""
+import csv
 import hashlib
 import json
 import os
@@ -20,9 +21,11 @@ stage = evidence['rung1'] = {'commands': []}
 
 
 def clean(text):
-    for key in ('LASER', 'RUST_TREE', 'TMPDIR', 'CARGO_TARGET_DIR', 'LASER_CACHE_DIR'):
+    text = text.replace(str(Path.cwd()), '$WEB')
+    for key in ('LASER', 'RUST_TREE', 'TMPDIR', 'CARGO_TARGET_DIR', 'LASER_CACHE_DIR', 'HOME'):
         if env.get(key):
             text = text.replace(env[key], '$'+key)
+            text = text.replace(str(Path(env[key]).resolve()), '$'+key)
     return text
 
 
@@ -50,9 +53,41 @@ def stage_k():
     stage['base'] = copies
     shutil.copyfile('types.lsrk', work/'types.lsrk')
     src = work/'webembed.lsrk'
-    src.write_text(Path('embed/route_embed.lsrk').read_text())
+    src.write_text('\n'.join(Path('embed', f).read_text() for f in ['route_embed.lsrk', 'windows.lsrk']))
     stage['sha256'] = hashlib.sha256(src.read_bytes()).hexdigest()
     return src
+
+
+def inventory():
+    root = Path(env['RUST_TREE'])
+    package = root/'web'
+    files = {str(p.relative_to(root)): p.read_bytes().count(b'\n')
+             for p in package.rglob('*.rs')
+             if not any((d/'Cargo.toml').exists() for d in p.parents if package in d.parents)}
+    groups = {}
+    assigned, lead = set(), set()
+    with Path('GROUPS.tsv').open() as stream:
+        for row in csv.DictReader(stream, delimiter='\t'):
+            name = row['group']
+            assert re.fullmatch(r'[a-z0-9_]+', name) and name not in groups
+            assert row['ready'] in ('yes', 'no') and row['state'] in ('open', 'lead', 'done')
+            assert row['needs'] == '-' or set(row['needs'].split(',')) <= groups.keys()
+            paths = row['paths'].split(',')
+            assert len(paths) == len(set(paths)) and assigned.isdisjoint(paths)
+            groups[name] = sum(files[path] for path in paths)
+            assigned.update(paths)
+            if name == 'embed':
+                lead.update(paths)
+    assert assigned == files.keys() and len(files) == 342 and sum(files.values()) == 151241
+    with Path('coverage.csv').open() as stream:
+        for row in csv.DictReader(stream):
+            path = row['rust_path']
+            lead.remove(path)
+            assert int(row['rust_lines']) == files[path]
+            assert all(Path(p).is_file() for p in row['k_paths'].split())
+    assert not lead
+    evidence['inventory'] = dict(files=len(files), lines=sum(files.values()), groups=len(groups),
+                                 smallest=min(groups.values()), largest=max(groups.values()))
 
 
 def rust_libs():
@@ -114,16 +149,20 @@ def replay(src):
         ('invalid tag', 'mode>2:', 'mode>3:'),
         ('exact capacity', 'text.len>dst.len-pos', 'text.len>=dst.len-pos'),
         ('undersized reservation', 'need=52+', 'need=51+'),
+        ('lookahead', 'end-25', 'end-24'),
+        ('window overlap', 'if not first: skip=20', 'if not first: skip=19'),
+        ('hash framing', 'trim=27', 'trim=26'),
+        ('window offer', 'return 65536', 'return 65535'),
     ]
     stage['refused'] = []
-    baseline = closure(tests[0])
+    baseline = closure(tests[0], tests[1])
     path = work/'seeded.lsrk'
     path.write_text(baseline)
     control = json.loads(run(laser, 'test', path, '--json'))
     assert control['ok'] and control['passed'] == result['passed']
     for label, good, bad in faults:
         assert tests[0].count(good) == 1, good
-        path.write_text(closure(tests[0].replace(good, bad)))
+        path.write_text(closure(tests[0].replace(good, bad), tests[1]))
         refused = json.loads(run(laser, 'test', path, '--json', reject=True))
         assert refused['failed'] > 0 and not refused['ok']
         stage['refused'].append(label)
@@ -141,16 +180,22 @@ def verify_vectors():
     libs = rust_libs()
     harvest(libs)
     driver = native(libs)
-    good, invalid = map(int, run(driver, '1200000').split())
-    assert good >= 1000000 and invalid and good+invalid == 1200000
-    stage['generated'] = dict(valid_per_writer=good, invalid_per_writer=invalid, seed='121200234ac0')
+    windows, good, invalid = map(int, run(driver, '1200000').split())
+    assert windows and good >= 1000000 and invalid and good+invalid == 1200000
+    stage['generated'] = dict(windowed=windows, valid_per_writer=good, invalid_per_writer=invalid, seed='121200234ac0')
     stage['skipped_adapter_refused'] = bypass(work, run)
 
 
 def main():
     global stage
-    if mode not in (['harvest'], ['check'], ['bench'], ['k'], ['vectors']):
-        raise SystemExit('usage: ./check.sh [bench|k|harvest|vectors]')
+    if mode not in (['harvest'], ['check'], ['bench'], ['k'], ['vectors'], ['capture'], ['mutations']):
+        raise SystemExit('usage: ./check.sh [bench|k|harvest|vectors|capture|mutations]')
+    if mode == ['mutations']:
+        from audit import audit
+        audit(stage, work, clean)
+        return
+    if mode != ['k']:
+        inventory()
     src = stage_k()
     if mode == ['harvest']:
         harvest(rust_libs())
@@ -167,6 +212,10 @@ def main():
         a, t = map(int, re.search(r'LEAN (\d+)/(\d+)', log).groups())
         stage[target]['full_graph'] = dict(approved=a, residual=t-a)
     stage = evidence['rung2'] = {'commands': []}
+    if mode == ['capture']:
+        from integration import integrate
+        integrate(stage, work, Path(env['RUST_TREE']), clean, capture=True)
+        return
     if mode == ['bench']:
         from bench import benchmark
         benchmark(native(rust_libs()), evidence)
@@ -175,12 +224,25 @@ def main():
         verify_vectors()
     replay(src)
     stage['wasm'] = json.loads(run('node', 'oracle/wasm.mjs', work/'webembed.wasm'))
+    if mode == ['check']:
+        from integration import integrate
+        Path('evidence.json').write_text(json.dumps(evidence, indent=2)+'\n')
+        from audit import audit
+        from concurrent.futures import ThreadPoolExecutor
+        mutations = stage['mutations'] = {'commands': []}
+        stage = evidence['rung3'] = {'commands': []}
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            sweep = pool.submit(audit, mutations, work, clean)
+            try:
+                integrate(stage, work, Path(env['RUST_TREE']), clean)
+            finally:
+                sweep.result()
 
 
 try:
     main()
 except Exception as error:
-    evidence['failures'].append(clean(str(error)))
+    evidence['failures'].append(clean(str(error) or repr(error)))
     raise
 finally:
     if mode in (['check'], ['vectors']):

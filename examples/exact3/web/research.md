@@ -52,3 +52,65 @@ String capacity was 2,039 and 3,690 bytes respectively. Process peak RSS
 was identical at 18,087,936 bytes. That gauge includes startup and can be
 dominated by the process launcher. Result capacities exclude intermediate
 allocations. No claim about total live heap or performance parity follows.
+
+## Whole strings and loans
+
+A Rust str can exceed the range of a portable Slice. A single output can
+also exceed that range even if the input fits. The first prototype missed
+both. The new path uses u64 remaining bytes and bounded K-issued loans.
+A nonfinal window keeps 32 bytes of lookahead. The longest combined match
+is `@media (min-widthhtml,body` at 26 bytes, so inspecting the preceding
+25 start positions suffices. The scanner rolls back before a matching
+token or UTF-8 continuation. The same small writers emit each fragment.
+K chooses the offsets that remove duplicate framing, quotes and delimiters.
+The final byte string is published once. The input, output and progress
+loans are disjoint. No pointer persists between loans.
+
+The two embed sources are joined to share private helpers and constants.
+types.lsrk and the unedited base files remain separate. The 530 long
+comparisons cover both sides of 65,536 bytes, more than two loans and
+every split of the overlapping replacement patterns, escaped controls and
+a four-byte character. The u64 offer test reaches 2^32. No multi-gigabyte
+allocation was exercised. The differential generator checks malformed
+bytes using Rust UTF-8 admission. Rust str itself cannot carry malformed
+input. The serialization fallback in the Rust JS emitter is unreachable
+for str written into a growable String.
+
+## Inputs and comparison
+
+The original five tests calling these writers passed with 18 observed
+entries. Three distinct indirectly produced stylesheet and hash pairs
+added six byte vectors to the original 91. Only two of the seven cases
+in multi_window_1212 call this owner. The other five need publication,
+routing, authentication or layout work. A green Rust result alone cannot
+earn this file a replay row. The harness changes only the module binding
+and link instructions in a scratch copy. It records the arguments after
+successful direct writes and compares them with the committed inputs.
+
+An exploratory check stopped at the control-count assertion when an
+additional refusal test was added between the two builds (105 versus
+106 tests). The full and reduced graphs now share the same in-memory
+snapshot of the generated calls. The first mutation pass also found
+private errors whose caller mapped different values to the same status.
+Direct tests now check the failing helper itself. The split test covers
+a run of continuation bytes back to offset zero.
+
+## Updated benchmark
+
+The expanded batch has 96 writes, repeated 1,024 times per sample. On this
+shared host the median over nine alternating pairs was 186.08 ms for K
+and 152.75 ms for Rust. The K median was about 22 percent higher. The
+peak RSS reading was 19,660,800 bytes in both arms. Largest returned
+capacity was 2,039 bytes for K and 3,690 for Rust. Capacities across one
+batch summed to 34,215 and 60,184 bytes. These sums count sequential
+results, so they do not measure simultaneous heap usage. The new samples
+include the extra calls at the loan boundary and the harvested styles.
+The earlier timings used a different batch.
+
+The latest differential run passed 106 checks on each of native-o3,
+native-asan-ubsan and Pilot. The Wasm probe made 189 export calls. The
+full graph had 529 approved and 400 residual Lean sites on each target.
+The module alone had 60 approved and 36 residual sites. All 16 targeted
+K mutations and all five independently bypassed adapter entries were
+refused. These results cover the two embed source files. They give no
+evidence of K ownership for another group.

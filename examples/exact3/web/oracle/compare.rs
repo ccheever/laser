@@ -174,6 +174,46 @@ fn grammar(count: usize) {
     println!("{good} {invalid}");
 }
 
+fn window_boundaries() -> usize {
+    let mut runs = 0;
+    for n in [65535, 65536, 65537, 131099] {
+        let hash = "q".repeat(n);
+        let css = ":root".repeat(n / 5 + 1);
+        for (h, text) in [("", &hash[..]), (&hash[..], ""), (&hash[..], &css[..])] {
+            for op in 0..=4 {
+                assert_eq!(
+                    emit(true, op, h, text),
+                    emit(false, op, h, text),
+                    "{op} at {n}"
+                );
+                runs += 1;
+            }
+        }
+    }
+    for word in [
+        "html,body",
+        ":root",
+        "@media (min-width:",
+        "@media (min-width:root",
+        "@media (min-widthhtml,body",
+        "🪴",
+        "\"\t\n",
+    ] {
+        for split in 0..=word.len() {
+            let text = format!("{}{word}{}", "a".repeat(65504 - split), "🌐".repeat(12));
+            for op in 0..=4 {
+                assert_eq!(
+                    emit(true, op, &text, &text),
+                    emit(false, op, &text, &text),
+                    "{op} cut at {split} in {word:?}"
+                );
+                runs += 1;
+            }
+        }
+    }
+    runs
+}
+
 fn main() {
     let args: Vec<_> = std::env::args().collect();
     let cases = batch();
@@ -194,5 +234,6 @@ fn main() {
             assert_eq!(emit(k, c.kind, &c.hash, &c.text), c.expected);
         }
     }
+    print!("{} ", window_boundaries());
     grammar(args[1].parse().unwrap());
 }

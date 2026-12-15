@@ -189,15 +189,50 @@ retains text. Each call returns an i64 prefix length or an ordinary negative
 status as described in PLAN.md. The caller discards the buffer on failure.
 A trap loses the draft and the charge. The browser runs the generated JS.
 
-Run `./check.sh` with LASER, LASER_LEAN_CHECK, K_PIN, EXACT3_PIN, RUST_TREE,
-CARGO_TARGET_DIR and LASER_CACHE_DIR set. Use `./check.sh bench` for raw
-alternating samples. The named workload is history and stylesheet emission
-over the committed UTF-8 input batch, including production of owned strings
-and a checksum of their bytes. Compare paired elapsed times and process
-peak memory. These measurements do not establish replacement parity.
+K selects the standalone and mounted defaults, quotes URLs, chooses the
+script, rewrites selectors and owns the output size and all splice points.
+The Rust compatibility enums and option fields transport tags and owned
+text. The adapter loans initialized storage and moves the approved prefix
+into a String. For a long host string, web_embed_offer grants up to 65,536
+bytes at a time. web_embed_piece returns a length and two u32 words giving
+input consumed and output start. The adapter advances by those counts.
+K writes the light hash in phase 5 and its rules in phase 4. Phases 0–2
+write the corresponding history adapter and 3 writes shadow CSS. A bad
+phase, undersized progress array or incomplete nonfinal loan returns -3.
+Keep all pieces private until the last succeeds. Release a failed draft
+in full. There is no filesystem, network or browser request in this owner.
 
-The lead implements all three route_embed writers and both defaults with a
-single u32 loan per input and output at this checkpoint. The Rust adapter
-has 80 lines. The two Rust oracle drivers have 332 lines plus the bypass
-probe. K replay, Python orchestration, temporary bindings and Wasm probes
-are also scaffolding. None are counted as ported Rust.
+## Reproduction
+
+Set LASER, LASER_LEAN_CHECK, K_PIN or LASER_PIN, EXACT3_PIN, RUST_TREE,
+CARGO_TARGET_DIR and LASER_CACHE_DIR. Use the Rust tree's pinned toolchain.
+Build outputs go under CARGO_TARGET_DIR/webcheck. The commands require
+Python 3, Node, kmutate, the K toolchain and the local Cargo cache. The
+original integration tests have further tool and platform requirements.
+
+* `./check.sh` verifies native64 and wasm32 with Lean, links stock Rust,
+  regenerates and checks vectors, runs native comparisons and bypass
+  controls, replays all three K arms, runs Wasm and sweeps mutations. It
+  also links the adapter into a scratch copy of exact-static-web and runs
+  its original tests and exact-web-routes-check. Failures return nonzero
+  and stay in evidence.json. On this offline Linux lane use
+  `WEB_NO_NETWORK=1 ./check.sh` to deny Internet sockets with libseccomp.
+  There are no test filters in this full run. The Node fixture's fixed
+  temporary path is redirected into the assigned temporary directory.
+* `./check.sh vectors` checks through the fixed mutation suite and Wasm,
+  writing differential evidence only. `./check.sh k` builds and replays
+  with no Rust source tree. `./check.sh mutations` runs the exhaustive K
+  sweep separately against mutation-survivors.tsv.
+* `./check.sh capture` obtains the build-time stylesheet inputs from the
+  five original tests calling the writers. `./check.sh harvest` then
+  records the answers from the original release library. The normal check
+  compares the observed calls and the regenerated answers with both files.
+* `./check.sh bench` prints one warm pair and nine alternating pairs over
+  the history and stylesheet batch. Each arm returns owned strings and
+  consumes the same bytes. See baseline.json for raw timing and memory.
+
+The Rust adapter is 126 lines. The three Rust oracle drivers are 448 lines
+including the bypass probe. The private K replay is 156 lines, Python
+orchestration is 597, the Wasm and Node probes are 84 and the shell entry
+is 7. Generated bindings and temporary test sources stay in scratch.
+All of this scaffolding is excluded from coverage.

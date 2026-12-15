@@ -59,3 +59,98 @@ pub fn test_web_private_prefixes() -> bool:
 	for k in 0..<4:
 		if web_embed_adapter(mode: 2, initial_url: b"x", edit dst: buf.as_mut_slice().take_mut(end+k))!= -1: return false
 	return true
+
+pub fn test_web_private_errors() -> bool:
+	facets fuel
+	var buf: FixedArray[u8, 2]=fixed_new()
+	if web_embed_rules(css: b":root", scope: b":host", edit dst: buf.as_mut_slice())!= -1: return false
+	if web_embed_rules(css: b"xyz", scope: b":host", edit dst: buf.as_mut_slice())!= -1: return false
+	if web_embed_rules(css: b"@media (min-width:root", scope: b":host", edit dst: buf.as_mut_slice())!= -1: return false
+	return web_embed_script(left: b"a", url: b"wooo", right: b"", edit dst: buf.as_mut_slice())== -1
+
+fn web_test_crossing(token: Slice[u8]) -> bool:
+	facets fuel
+	for distance in 0..<token.len+1:
+		var buf: FixedArray[u8, 64]=fixed_new()
+		for i in 0..<token.len:
+			buf[32-distance+i]=token[i]
+		var expected: u32=32
+		if distance<token.len: expected-=distance
+		if web_embed_cut(s: buf.as_slice())!=expected: return false
+	return true
+
+pub fn test_web_cuts() -> bool:
+	facets fuel
+	if not web_test_crossing(token: b"@media (min-widthhtml,body"): return false
+	if not web_test_crossing(token: b"@media (min-width:root"): return false
+	if not web_test_crossing(token: b"@media (min-width:"): return false
+	if not web_test_crossing(token: b"html,body"): return false
+	if not web_test_crossing(token: b":root"): return false
+	if not web_test_crossing(token: b"\xf0\x9f\xaa\xb4"): return false
+	if not web_test_crossing(token: b"\xc2\x81"): return false
+	return web_test_crossing(token: b"\xe0\xa0\x80")
+
+pub fn test_web_offers() -> bool:
+	if web_embed_offer(0)!=0: return false
+	if web_embed_offer(65535)!=65535: return false
+	if web_embed_offer(65536)!=65536: return false
+	if web_embed_offer(65537)!=65536: return false
+	if web_embed_offer(4294967296)!=65536: return false
+	if web_embed_room(phase: 5, n: 41)!=93: return false
+	if web_embed_room(phase: 4, n: 41)!=103: return false
+	return web_embed_room(phase: 3, n: 41)==71
+
+pub fn test_web_piece_refusals() -> bool:
+	facets fuel
+	var data: FixedArray[u8, 63]=fixed_new()
+	var buf: FixedArray[u8, 2]=fixed_new()
+	var cursor: FixedArray[u32, 2]=fixed_new()
+	if web_embed_cut(s: data.as_slice())!=0: return false
+	if web_embed_piece(phase: 6, first: true, last: true, data: b"", edit dst: buf.as_mut_slice(), edit progress: cursor.as_mut_slice())!= -3: return false
+	if web_embed_piece(phase: 0, first: true, last: true, data: b"", edit dst: buf.as_mut_slice(), edit progress: cursor.as_mut_slice().take_mut(1))!= -3: return false
+	if web_embed_piece(phase: 0, first: true, last: false, data: data.as_slice(), edit dst: buf.as_mut_slice(), edit progress: cursor.as_mut_slice())!= -3: return false
+	if web_embed_piece(phase: 3, first: false, last: true, data: b"", edit dst: buf.as_mut_slice(), edit progress: cursor.as_mut_slice())!= -1: return false
+	return web_embed_piece(phase: 2, first: true, last: true, data: b"\xff", edit dst: buf.as_mut_slice(), edit progress: cursor.as_mut_slice())== -2
+
+// Check the splice protocol against one complete emission. Three pieces
+// exercise both seams and a middle loan in every phase including the hash.
+fn web_test_splice(kind: u32) -> bool:
+	facets fuel
+	let text=b"abcd:root\"abcdefhtml,body@media (min-width:rootabcdefghijklmnopqr:root\nqrstuvwxyz0123456789abcdefghijk"
+	var whole: FixedArray[u8, 4096]=fixed_new()
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	var cursor: FixedArray[u32, 2]=fixed_new()
+	let n=web_test_write(kind:, hash: text, data: text, edit dst: whole.as_mut_slice())
+	if n<0: return false
+	var at: u32=0
+	var phase=kind
+	if kind==4: phase=5
+	while phase>=kind:
+		var start: u32=0
+		while start<text.len:
+			var size=text.len-start
+			if size>64: size=64
+			let last=start+size==text.len
+			let count=web_embed_piece(phase:, first: start==0, last:, data: text.tail(start).take(size), edit dst: buf.as_mut_slice(), edit progress: cursor.as_mut_slice())
+			if count<0 or cursor[0]==0 or cursor[0]>size: return false
+			if last and cursor[0]!=size: return false
+			let part=buf.as_slice().tail(cursor[1]).take(as_u32(count))
+			if not whole.as_slice().eq_at(at, part): return false
+			at+=part.len
+			start+=cursor[0]
+		if phase==kind: return as_i64(at)==n
+		phase-=1
+	return false
+
+pub fn test_web_splice() -> bool:
+	facets fuel
+	for kind in 0..<5:
+		if not web_test_splice(kind:): return false
+	return true
+
+pub fn test_web_all_continuations() -> bool:
+	facets fuel
+	var bytes: FixedArray[u8, 64]=fixed_new()
+	for i in 0..<64:
+		bytes[i]=128
+	return web_embed_cut(s: bytes.as_slice())==0

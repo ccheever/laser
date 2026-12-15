@@ -61,4 +61,13 @@ for (const row of readFileSync("oracle/vectors.tsv", "utf8").trimEnd().split("\n
     if (expected.length) call(name, args, expected.length - 1, -1)
 }
 call("shadow_css", [Buffer.of(0xff)], 0, -2)
+const tests = Object.keys(k).filter(key => key.startsWith("laser_test_web_"))
+assert.equal(tests.length, Number(process.argv[3] ?? 0))
+for (const name of tests) {
+    const ram = Buffer.from(k.memory.buffer)
+    ram.writeUInt32LE(0, heap)
+    assert.equal(k[name](heap), 0, name)
+    assert.equal(ram[heap], 1, name)
+    calls++
+}
 console.log(JSON.stringify({calls, bytes: binary.length}))

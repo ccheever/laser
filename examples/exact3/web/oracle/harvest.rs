@@ -36,6 +36,16 @@ fn script(mode: HistoryMode, url: &str) {
     );
 }
 
+fn decode(text: &str) -> String {
+    String::from_utf8(
+        (0..text.len())
+            .step_by(2)
+            .map(|i| u8::from_str_radix(&text[i..i + 2], 16).unwrap())
+            .collect(),
+    )
+    .unwrap()
+}
+
 fn main() {
     // All direct calls in the two suites use literal UTF-8. Fail if that changes.
     for file in [
@@ -68,6 +78,12 @@ fn main() {
             count += 1;
         }
         assert!(count > 0);
+    }
+    // Distinct hash and root stylesheet pairs passed through build_embed in
+    // the original tests. Recompute both answers from the stock Rust crate.
+    for row in include_str!("indirect.tsv").lines() {
+        let (hash, css) = row.split_once('\t').unwrap();
+        styles(&decode(hash), &decode(css));
     }
     let defaults = EmbedBuild::default();
     vector(
