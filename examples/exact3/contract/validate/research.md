@@ -67,3 +67,13 @@ and lengths and typed AST children. There is no exhaustive generator for
 arbitrary AST and bytecode pairs. Malformed graphs fabricated outside the
 typed boundary, resource exhaustion of the host and Rust panics from
 out-of-contract table indices are outside this evidence.
+
+## Integration on Rust 1.100.1
+
+The release gate rejected all 36 explicit source mutations and checked
+1,740 smaller native workspaces. The original crate test and all 174
+public transcripts passed through the adapter. The unchanged dependent
+exact-session-verify reported 114 passed, 6 failed and 16 ignored. The
+stock run had identical counts and all six panic excerpts matched after
+normalizing process IDs. This is the only direct dependent at the pin.
+The gate exits nonzero and the three coverage rows remain at rung 2.
