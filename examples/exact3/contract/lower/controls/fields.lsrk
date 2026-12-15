@@ -121,8 +121,31 @@ fn cl_controls_blame(q: Slice[u8], list, row: u32) -> u32:
     p=q.read_u32_le(p)
   return 0
 
+// Disabling rows in the pinned vocabulary, in schema order.
+fn cl_controls_longhand(id: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if id==43: return cl_put(edit dst:, pos: 0, part: b"border-top-width")
+  if id==44: return cl_put(edit dst:, pos: 0, part: b"border-right-width")
+  if id==45: return cl_put(edit dst:, pos: 0, part: b"border-bottom-width")
+  if id==46: return cl_put(edit dst:, pos: 0, part: b"border-left-width")
+  if id==47: return cl_put(edit dst:, pos: 0, part: b"background-color")
+  if id==49: return cl_put(edit dst:, pos: 0, part: b"border-top-left-radius")
+  if id==50: return cl_put(edit dst:, pos: 0, part: b"border-top-right-radius")
+  if id==51: return cl_put(edit dst:, pos: 0, part: b"border-bottom-right-radius")
+  if id==52: return cl_put(edit dst:, pos: 0, part: b"border-bottom-left-radius")
+  if id==53: return cl_put(edit dst:, pos: 0, part: b"border-top-color")
+  if id==54: return cl_put(edit dst:, pos: 0, part: b"border-right-color")
+  if id==55: return cl_put(edit dst:, pos: 0, part: b"border-bottom-color")
+  if id==56: return cl_put(edit dst:, pos: 0, part: b"border-left-color")
+  if id==88: return cl_put(edit dst:, pos: 0, part: b"border-top-style")
+  if id==89: return cl_put(edit dst:, pos: 0, part: b"border-right-style")
+  if id==90: return cl_put(edit dst:, pos: 0, part: b"border-bottom-style")
+  if id==91: return cl_put(edit dst:, pos: 0, part: b"border-left-style")
+  if id==141: return cl_put(edit dst:, pos: 0, part: b"background-image")
+  return CL_NONE
+
 // First byte: native-font bit 0, implied appearance:none bit 1.
-// Remaining five-byte requests name the disabling row and blame handle.
+// Ordered diagnostics carry the blame handle, byte count and UTF-8 message.
 pub fn cl_fields_field_appearance(q: Slice[u8], list, bindings: u32, edit dst: Slice[u8]) -> u32:
   facets no_gc, fuel
   let a=cl_controls_find(q:, list: list, names: b"appearance", last: true)
@@ -147,6 +170,11 @@ pub fn cl_fields_field_appearance(q: Slice[u8], list, bindings: u32, edit dst: S
     if rows[i]==0: continue
     let at=cl_controls_blame(q:, list:, row: i)
     if n>=dst.len or at==CL_NONE: return CL_NONE
-    dst[n]=as_u8(i)
-    n=cl_controls_write(edit dst:, pos: n+1, word: at)
+    var name: FixedArray[u8,32]=fixed_new()
+    let size=cl_controls_longhand(id: i, edit dst: name.as_mut_slice())
+    if size==CL_NONE or dst.len-n<8: return CL_NONE
+    let pos=cl_controls_write(edit dst:, pos: n, word: at)
+    n=cl_controls_format(edit dst:, pos: pos+4, fmt: b"`\x01`: a native field draws its own background, border and corners; to draw your own, write `appearance=\"none\"`", x: name.as_slice().take(size), y: b"")
+    if n==CL_NONE: return CL_NONE
+    if cl_controls_write(edit dst:, pos:, word: n-pos-4)==CL_NONE: return CL_NONE
   return n

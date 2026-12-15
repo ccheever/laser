@@ -98,3 +98,10 @@ fn cl_controls_reserved(q: Slice[u8], list: u32, name: Slice[u8]) -> u32:
     if as_u32(q[p+4])==1 and cl_same(a: q.tail(p+9).take(q.read_u32_le(p+5)), b: name): return p
     p=q.read_u32_le(p)
   return 0
+
+// Class expansion can fail. The producer's error is observable only
+// when this element participates in a check that requests its class.
+fn cl_controls_class_error(q: Slice[u8], a: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let v=cl_controls_child(q:, p: a)
+  return cl_controls_error(edit dst:, at: a, fmt: b"\x01\x00\x02", x: q.tail(a+9).take(q.read_u32_le(a+5)), y: q.tail(v+9).take(q.read_u32_le(v+5)))

@@ -25,5 +25,32 @@ fn cl_controls_packets(raw: Slice[u8]) -> bool:
     let expected=raw.tail(i+4).take(bytes)
     let n=cl_controls_run(op:, q:, edit dst: dst.as_mut_slice())
     if n!=bytes or not cl_same(a: dst.as_slice().take(n), b: expected): return false
+    if bytes!=0 and cl_controls_run(op:, q:, edit dst: dst.as_mut_slice().take_mut(0))!=CL_NONE: return false
     i+=bytes+4
   return true
+
+pub fn test_cl_controls_admission() -> bool:
+  facets no_gc, fuel
+  var out: FixedArray[u8,2]=fixed_new()
+  if cl_controls_run(op: 11, q: b"", edit dst: out.as_mut_slice())!=CL_NONE-1: return false
+  var src: FixedArray[u8,28]=fixed_new()
+  src[0]=28
+  src[5]=1
+  src[9]=255
+  src[10]=19
+  src[19]=28
+  if cl_controls_run(op: 11, q: src.as_slice(), edit dst: out.as_mut_slice())!=CL_NONE-1: return false
+  src[9]=97
+  if cl_controls_run(op: 11, q: src.as_slice(), edit dst: out.as_mut_slice())!=1: return false
+  if cl_controls_run(op: 100, q: src.as_slice(), edit dst: out.as_mut_slice())!=CL_NONE-1: return false
+  src[10]=30
+  if cl_controls_valid(src.as_slice()): return false
+  src[10]=19
+  src[5]=255
+  if cl_controls_valid(src.as_slice()): return false
+  src[5]=1
+  src[19]=27
+  if cl_controls_valid(src.as_slice()): return false
+  let web=cl_fields_profile(false)
+  let terminal=cl_fields_profile(true)
+  return web.tag==0 and terminal.tag==1 and web.payload==CL_NONE and terminal.payload==CL_NONE

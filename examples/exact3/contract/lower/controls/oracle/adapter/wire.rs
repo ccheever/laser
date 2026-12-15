@@ -3,6 +3,7 @@ use contract_syntax::{Node, Expr, Attr, Span, TemplatePart, UnOp};
 
 #[derive(Default)]
 pub(crate) struct Packet {
+    pub blame_from:usize,
     pub data:Vec<u8>,
     pub spans: Vec<(usize,Span)>,
 }
@@ -57,7 +58,15 @@ impl Packet {
         self.close(i)
     }
     pub fn attrs(&mut self,attrs:&[Attr],class:&[Attr]){
+        self.attr_list(attrs,class,None);
+    }
+    fn attr_list(&mut self,attrs:&[Attr],class:&[Attr],error:Option<LowerError>){
         let i=self.open(0,"",Span::default());
+        if let Some(e)=error{
+            let j=self.open(4,e.id,e.span);
+            self.atom(1,&e.message,e.span);
+            self.close(j);
+        }
         for (c,a) in class.iter().map(|a|(2,a)).chain(attrs.iter().map(|a|(0,a))){
             let j=self.open(c+u8::from(a.written),&a.name,a.span);
             self.expr(&a.value);
@@ -72,8 +81,11 @@ impl Packet {
                 let p=self.open(1,tag,*span);
                 let stripped=lower.filter(|_|omit).and_then(|l|l.without_inherited(attrs));
                 let attrs=stripped.as_deref().unwrap_or(attrs);
-                let class=lower.and_then(|l|l.class_rows(attrs).ok().flatten());
-                self.attrs(attrs,class.as_ref().map_or(&[],|(_,a)|a.as_slice()));
+                match lower.map(|l|l.class_rows(attrs)){
+                    Some(Err(e)) if omit=>self.attr_list(attrs,&[],Some(e)),
+                    Some(Ok(Some((_,class))))=>self.attrs(attrs,&class),
+                    _=>self.attrs(attrs,&[]),
+                }
                 let pos=self.open(0,"",*span);
                 for e in positional{self.expr(e)}
                 self.close(pos);
@@ -109,46 +121,15 @@ impl Packet{
     pub fn span(&self,i:usize)->Span{self.spans.iter().find(|(p,_)|*p==i).unwrap().1}
 }
 impl Packet {
-    pub fn native(&mut self,lower:&Lowerer<'_>,attrs:&[Attr],children:&[Node]){
+    pub fn native(&mut self,lower:&Lowerer<'_>,_attrs:&[Attr],children:&[Node]){
         self.nodes(children,Some(lower),true);
         let at=self.open(0,"",Span::default());
         for ic in &lower.cx.icons{self.atom(0,&ic.name,Span::default())}
         self.close(at);
         let at=self.open(0,"",Span::default());
-        for a in attrs{
-            let i=self.open(0,"",a.span);
-            for row in crate::tags::rows(a){
-                use exact_kernel_style::StyleId;
-                if !matches!(row,StyleId::Transition|StyleId::Animation|StyleId::ExitAnimation){continue}
-                let mut todo=vec![&a.value];
-                while let Some(e)=todo.pop(){
-                    match e{
-                        Expr::Ternary(_,a,b,_)=>{todo.push(b);todo.push(a)}
-                        Expr::Let{body,..}=>todo.push(body),
-                        Expr::Str(s,_) if row==StyleId::Transition=>{
-                            if let Ok(t)=exact_motion::Transitions::parse(s){
-                                let r=self.open(1,"",a.span);
-                                for tr in t.0{
-                                    let code=match tr.property{exact_motion::TransitionProperty::Property(p)=>p as u8,_=>255};
-                                    self.atom(code,"",a.span)
-                                }
-                                self.close(r);
-                            }
-                        }
-                        Expr::Str(s,_)=>{
-                            if let Ok(anims)=exact_motion::Animations::parse(s){
-                                for anim in anims.0{
-                                    let r=self.open(2,&anim.name,a.span);
-                                    if let Some(ps)=lower.keyframes.get(&anim.name){for p in ps{self.atom(*p as u8,"",a.span)}}
-                                    else{self.atom(255,"",a.span)}
-                                    self.close(r);
-                                }
-                            }
-                        }
-                        _=>{}
-                    }
-                }
-            }
+        for (name,props) in &lower.keyframes{
+            let i=self.open(0,name,Span::default());
+            for prop in props{self.atom(*prop as u8,"",Span::default());}
             self.close(i);
         }
         self.close(at);

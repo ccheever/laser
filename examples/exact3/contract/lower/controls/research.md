@@ -31,3 +31,14 @@ The first instrumentation split the operation and newline into separate
 writes. Two concurrent writers could produce an empty line, causing
 ValueError in the trace reader after 205 passes. A single binary byte
 per operation fixed that failure. No tests were removed.
+
+The native comparison grew to 44,512 packets after binding and face
+checks. The first 49,500-packet pass failed on 128 cases. When explicit
+auto failed on an attribute, the recorder picked the matching span in
+the first list instead of the composed copy. Recording the reference's
+actual checked list fixed all 128. One development invocation of the
+comparison program opened a relative path after changing directories
+and returned OS error 2. Resolve the filename before spawning it.
+The 49,542-packet rerun also removes Rust motion parsing from the
+adapter. K uses the parent's vendored exact-motion grammar and the
+keyframe property declarations lent by the job.

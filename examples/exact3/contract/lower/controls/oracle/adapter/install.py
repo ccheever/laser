@@ -17,6 +17,8 @@ def install(lower,capture,probes=True):
             expr='Ok('+expect+')' if plain else 'answer.as_ref().map(|value|'+expect+').map_err(Clone::clone)'
             body='let answer=(||{ORIGINAL_BODY})();\np.record(OP,'+expr+');\nanswer'
             if op in [29,30]: body=body.replace("let answer=","let answer:Option<Vec<contract_syntax::Attr>>=")
+            if op==37: body=body.replace("let answer=","let answer:Result<Option<ButtonSite>,LowerError>=")
+            if op==38: body=body.replace("let answer=","let answer:Result<Option<Attr>,LowerError>=")
         else: body=decode
         replace(m,name,('use crate::controls_wire::{Packet,u,text};\n'+setup+'\n'+body).replace('OP',str(op)))
     def packet(tag='""',flags='0',arg='""',attrs='attrs',span='Default::default()'):
@@ -64,6 +66,43 @@ def install(lower,capture,probes=True):
         let roles=crate::symbols::roles(cx,&image.value);
         crate::symbols::check(cx,roles.as_ref().unwrap_or(&image.value),image.span)''')
     # MORE
+    # Capture producer outputs only where the reference actually requested them.
+    setup=packet('tag','(context.is_some() as u8)+2*(self.sites.is_some() as u8)','context.unwrap_or("")','&[]','span')+'''
+        p.data.truncate(18+tag.len()+context.unwrap_or("").len());
+        p.spans.truncate(2);
+        p.attrs(own,class);'''
+    compose='''
+        p.attrs(checked,&[]);
+        p.native(self,checked,children);
+        p.atom(self.button_context.is_some() as u8,self.button_context.unwrap_or(""),span);'''
+    if capture:
+        file=lower/'buttons.rs'
+        file.write_text(file.read_text().replace('let disabled = attrs.','let start_checked=p.data.len();'+compose+'let disabled = attrs.')
+            .replace('self.check_native_button(checked, children, span)?;', 'p.blame_from=start_checked;self.check_native_button(checked, children, span)?;')
+            .replace('if !self.paints_a_radio(children)?','p.nodes(children,Some(self),true); if !self.paints_a_radio(children)?'))
+    wrap('buttons','button_appearance',37,setup,
+        '''{let mut b=vec![];if let Some(row)=value{
+         b.push(if row.native{1+2*row.migrate as u8}else if row.bare_reason.is_some(){2}else{0});
+         if let Some(reason)=&row.bare_reason{b.extend(reason.as_bytes())}
+        }b}''',
+        '''let mut b=p.call(OP)?;
+        if b.is_empty(){return Ok(None)}
+        if b[0]==4{
+          let attrs:Vec<_>=class.iter().chain(own).cloned().collect();
+          let face=crate::grouped::unsheet(children);
+          let children=face.as_deref().unwrap_or(children);
+          let timed=crate::motion::attrs(&attrs,crate::theme::motion_tokens(&self.cx));
+          let timed=timed.as_deref().unwrap_or(&attrs);
+          let composed=self.compose_animation(timed)?;
+          let checked=composed.as_deref().unwrap_or(timed);'''+compose+'''
+          b=p.call(OP)?;
+        }
+        Ok(Some(ButtonSite{native:b[0]&1!=0,bare_reason:(b[0]==2).then(||text(&b[1..])),migrate:b[0]==3}))''')
+    wrap('buttons','painted_radio_group',38,packet(span='span')+'p.attrs(class,&[]);',
+        'vec![value.is_some() as u8]',
+        '''let mut b=p.call(OP)?;
+        if b[0]==4{p.nodes(children,Some(self),true);b=p.call(OP)?;}
+        Ok((b[0]!=0).then(||Attr{name:"appearance".into(),value:Expr::Str("none".into(),span),span,written:true}))''')
     wrap('controls','check_native_button',35,packet('"button"','self.button_context.is_some() as u8','self.button_context.unwrap_or("")',span='span')+'p.native(self,attrs,children);')
     wrap('controls','is_badge',36,packet(attrs='&[]')+'p.nodes(std::slice::from_ref(node),None,false);','vec![answer as u8]','p.call(OP).unwrap()[0]!=0',True)
     wrap('controls','canonical_type_attrs',29,packet('tag'),
@@ -182,15 +221,17 @@ def install(lower,capture,probes=True):
         let before=bindings.len();let errors=self.errors.len();''',
         '''{let mut b=vec![*value as u8+2*(bindings.len()>before) as u8];
         for e in &self.errors[errors..]{
-          let id=(0..=255).filter_map(StyleId::from_bit).find(|id|crate::vocab::style_longhand(*id).is_some_and(|s|e.message.starts_with(&format!("~{s}~")))).unwrap();
-          b.push(id as u8);
           b.extend((p.spans.iter().find(|(_,s)|*s==e.span).unwrap().0 as u32).to_le_bytes());
-        }b}'''.replace('~',chr(96)),
+          b.extend((e.message.len() as u32).to_le_bytes());
+          b.extend(e.message.as_bytes());
+        }b}''',
         '''let b=p.call(OP)?;
-        for row in b[1..].chunks_exact(5){
-           let name=crate::vocab::style_longhand(StyleId::from_bit(row[0].into()).unwrap()).unwrap();
-           self.errors.push(LowerError{id:"lower-appearance",span:p.span(u(&row[1..])),
-            message:format!(r#"~{}~: a native field draws its own background, border and corners; to draw your own, write ~appearance="none"~"#,name)});
+        let mut i=1;
+        while i<b.len(){
+           let n=u(&b[i+4..]);
+           self.errors.push(LowerError{id:"lower-appearance",span:p.span(u(&b[i..])),
+            message:text(&b[i+8..i+8+n])});
+           i+=8+n;
         }
         if b[0]&2!=0{let none=self.fixed(true,"none");bindings.push(crate::style_row(StyleId::Appearance,none,crate::IMPLIED));}
         Ok(b[0]&1!=0)'''.replace('~',chr(96)))

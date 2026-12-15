@@ -31,7 +31,7 @@ fn cl_controls_empty(q: Slice[u8], v: u32) -> u32:
       p=q.read_u32_le(p)
   return mask
 
-fn cl_controls_bad_attr(q: Slice[u8], list, a: u32, edit dst: Slice[u8]) -> u32:
+fn cl_controls_bad_attr(q: Slice[u8], list, frames, a: u32, edit dst: Slice[u8]) -> u32:
   facets no_gc, fuel
   let name=q.tail(a+9).take(q.read_u32_le(a+5))
   let v=cl_controls_child(q:, p: a)
@@ -69,6 +69,8 @@ fn cl_controls_bad_attr(q: Slice[u8], list, a: u32, edit dst: Slice[u8]) -> u32:
             var why: u32=18
             if row!=76: why=20
             return cl_controls_reason(edit dst:, at: a, code: why, x: name, y: b"")
+          let err=cl_controls_motion(q:, frames:, a:, transition: row==76, edit dst:)
+          if err!=0: return err
   if kind==3:
     let n=cl_tags_entry(ordinal: target, edit dst: tmp.as_mut_slice())
     if n==CL_NONE: return CL_NONE
@@ -80,22 +82,50 @@ fn cl_controls_bad_attr(q: Slice[u8], list, a: u32, edit dst: Slice[u8]) -> u32:
       return cl_controls_reason(edit dst:, at: a, code: 13, x: name, y: b"")
   return 0
 
-// Each motion producer response is a list of parsed properties in order.
-// A missing animation has a property outside the native set. An invalid
-// motion syntax has no rows and is diagnosed later by its own producer.
-fn cl_controls_motion(q: Slice[u8], reply, a: u32, edit dst: Slice[u8]) -> u32:
+// An animation name borrows its declaration's property sequence. The
+// native set occupies slots 0 through 3 in exact_motion::Property.
+fn cl_controls_keyframes(q, name: Slice[u8], frames: u32) -> bool:
   facets no_gc, fuel
-  var p=cl_controls_child(q:, p: reply)
-  while p<q.read_u32_le(reply):
-    let name=q.tail(p+9).take(q.read_u32_le(p+5))
-    var prop=cl_controls_child(q:, p: p)
-    while prop<q.read_u32_le(p):
-      if as_u32(q[prop+4])>3:
-        if as_u32(q[p+4])==1: return cl_controls_reason(edit dst:, at: a, code: 19, x: b"", y: b"")
-        if not cl_same(a: name, b: b"none"): return cl_controls_reason(edit dst:, at: a, code: 21, x: name, y: b"")
-      prop=q.read_u32_le(prop)
+  if cl_same(a: name, b: b"none"): return true
+  var p=cl_controls_child(q:, p: frames)
+  while p<q.read_u32_le(frames):
+    if cl_same(a: q.tail(p+9).take(q.read_u32_le(p+5)), b: name):
+      var prop=cl_controls_child(q:, p: p)
+      while prop<q.read_u32_le(p):
+        if as_u32(q[prop+4])>3: return false
+        prop=q.read_u32_le(prop)
+      return true
     p=q.read_u32_le(p)
+  return false
+
+// Both grammars publish up to eight rows plus one scratch row. The
+// longer row holds 17 scalars and up to 64 pairs for linear easing.
+// Syntax errors defer to the owning motion row's validation.
+fn cl_controls_motion(q: Slice[u8], frames, a: u32, transition: bool, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var rows: FixedArray[f64,1305]=fixed_new()
+  var meta: FixedArray[u32,9]=fixed_new()
+  var v=cl_controls_child(q:, p: a)
+  while v<q.read_u32_le(a):
+    if as_u32(q[v+4])==1:
+      let s=q.tail(v+9).take(q.read_u32_le(v+5))
+      var pos: u32=0
+      if transition:
+        let status=motion_transitions_parse(s:, edit dst: rows.as_mut_slice(), edit meta: meta.as_mut_slice())
+        if status==0:
+          for i in 0..<meta[2]:
+            if rows[pos]>3.0: return cl_controls_reason(edit dst:, at: a, code: 19, x: b"", y: b"")
+            pos+=11+2*motion_anim_index(rows[pos+10])
+      else:
+        let status=motion_animations_parse(s:, linked: true, edit rows: rows.as_mut_slice(), edit meta: meta.as_mut_slice())
+        if status==0:
+          for i in 0..<meta[7]:
+            let name=s.tail(motion_anim_index(rows[pos])).take(motion_anim_index(rows[pos+1]))
+            if not cl_controls_keyframes(q:, name:, frames:): return cl_controls_reason(edit dst:, at: a, code: 21, x: name, y: b"")
+            pos+=17+2*motion_anim_index(rows[pos+16])
+    v=cl_controls_child(q:, p: v)
   return 0
+
 
 pub fn cl_controls_is_badge(q: Slice[u8], p: u32) -> bool:
   facets no_gc, fuel
@@ -186,6 +216,7 @@ fn cl_controls_face(q: Slice[u8], p, icons: u32, edit mask: u32, edit dst: Slice
   if image and v<q.read_u32_le(pos): symbol=cl_controls_symbol(q:, v:, icons:)
   var a=cl_controls_child(q:, p: list)
   while a<q.read_u32_le(list):
+    if q[a+4]==4: return cl_controls_class_error(q:, a:, edit dst:)
     let code=cl_controls_face_row(q:, a:, image:, symbol: symbol!=0)
     if code==CL_NONE: return CL_NONE
     if code==27: return cl_controls_reason(edit dst:, at: a, code:, x: tag, y: q.tail(a+9).take(q.read_u32_le(a+5)))

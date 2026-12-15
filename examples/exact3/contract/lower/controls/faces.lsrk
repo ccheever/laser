@@ -75,16 +75,12 @@ pub fn cl_controls_check_native_button(q: Slice[u8], list, nodes, context: u32, 
   if context!=0: return cl_controls_reason(edit dst:, at: 0, code: 1, x: q.tail(context+9).take(q.read_u32_le(context+5)), y: b"")
   let icons=q.read_u32_le(nodes)
   let motion=q.read_u32_le(icons)
-  var response=cl_controls_child(q:, p: motion)
   var p=cl_controls_child(q:, p: list)
   var labelled=false
   var tab=false
   while p<q.read_u32_le(list):
-    let bad=cl_controls_bad_attr(q:, list:, a: p, edit dst:)
+    let bad=cl_controls_bad_attr(q:, list:, frames: motion, a: p, edit dst:)
     if bad!=0: return bad
-    let motion_error=cl_controls_motion(q:, reply: response, a: p, edit dst:)
-    if motion_error!=0: return motion_error
-    response=q.read_u32_le(response)
     if cl_same(a: q.tail(p+9).take(q.read_u32_le(p+5)), b: b"aria-label") and cl_controls_empty(q:, v: cl_controls_child(q:, p: p))==2: labelled=true
     if cl_same(a: q.tail(p+9).take(q.read_u32_le(p+5)), b: b"role"):
       var v=cl_controls_child(q:, p: p)

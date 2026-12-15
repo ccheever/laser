@@ -71,6 +71,8 @@ pub fn cl_controls_run(op: u32, q: Slice[u8], edit dst: Slice[u8]) -> u32:
   if op==32 and nodes<q.len: return cl_controls_derived_rows(q:, bindings: nodes, edit dst:)
   if op==33: return cl_controls_tag(kind: q.tail(9).take(q.read_u32_le(5)), edit dst:)
   if op==34: return cl_controls_native_tag(edit dst:)
+  if op==37: return cl_buttons_button_appearance(q:, arg:, list:, checked: nodes, edit dst:)
+  if op==38 and nodes<q.len: return cl_buttons_painted_radio_group(q:, list:, classes: nodes, edit dst:)
   if op==35 and nodes<q.len:
     var context: u32=0
     if flag: context=arg

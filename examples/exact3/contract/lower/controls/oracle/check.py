@@ -27,7 +27,7 @@ def program():
     prefix+='\n'+'\n'.join(joined(root/'vendor'/(k+'.lsrk')).expandtabs(2) for k in vendor_deps['styles'] if k.startswith('num/'))
     prefix+='\n'+joined(root/'values/literals.lsrk').split('@export_abi')[1]
     shutil.copy(root/'types.lsrk',work)
-    return import_records(prefix+'\n'+'\n'.join(joined(f) for f in sources(src))+'\n')
+    return import_records(prefix+'\n'+'\n'.join(joined(f).expandtabs(2) for f in sources(src))+'\n')
 
 def lit(s):
     return 'b"'+''.join(chr(b) if 32<=b<127 and b not in (34,92) else f'\\x{b:02x}' for b in bytes.fromhex(s))+'"'

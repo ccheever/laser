@@ -26,6 +26,7 @@ fn placements(){
 }
 #[test]
 fn implied(){
+    let bg=[a("background","red",5)];let _=popover_surface::implied(&[a("popover","auto",2),a("class","?",3),a("class","string",4)],sp(1),&|_|Some(&bg));
     for tag in ["dialog","button","text"]{
         for key in ["popovertarget","commandfor","id"]{
             let attrs=[a(key,"xyz",2),a("role","alertdialog",3)];
@@ -99,6 +100,10 @@ fn control_cases(){
     for ty in ["x-exact/abc","x-exact/","x-exact/*","?","bad","x-exact/0+._-A"]{
         let _=check_link_interactions("link",NodeType::View,&[a("drop","?",2),a("dropAccept",ty,3)]);
     }
+    for key in ["dropAccept","dropReject"]{
+        let _=check_link_interactions("link",NodeType::View,&[a(key,"x-exact/test",2)]);
+        let _=check_link_interactions("link",NodeType::View,&[a("drop","?",1),a("dropAccept","x-exact/test",2),a(key,"x-exact/test",3),a("dropReject","x-exact/test",4)]);
+    }
     let _=check_link_interactions("link",NodeType::Pressable,&[a("href","x",1),a("draggable","?",2),a("dataTransfer","?",3)]);
     let _=control("button",&[a("role","search",2),a("aria-controls","x",3)],false);
 }
@@ -138,6 +143,8 @@ fn notes_fields(){
 }
 #[test]
 fn edits(){
+    let mut mixed=a("type","",1);mixed.value=Expr::Ternary(Box::new(Expr::Bool(true,sp(2))),Box::new(Expr::Str("TEXT".into(),sp(3))),Box::new(Expr::Ident("x".into(),sp(4))),sp(1));
+    let _=controls::canonical_type_attrs("input",&[mixed]);
     for tag in ["input","x","progress"]{
        for v in ["TEXT","FILE","é","a?b","?","file"]{
            let _=controls::canonical_type_attrs(tag,&[a("type",v,1)]);

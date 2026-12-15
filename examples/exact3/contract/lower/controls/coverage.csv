@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/lower/src/alert_parts.rs,222,src,partial,1,alert_parts.lsrk view.lsrk dispatch.lsrk,Authored guard. Grouping tape replayed
-contract/lower/src/buttons.rs,300,src,untouched,0,,Rust owns this module
+contract/lower/src/buttons.rs,300,src,partial,1,buttons.lsrk native.lsrk faces.lsrk fields.lsrk dispatch.lsrk,Native packet comparison passed. Integration pending
 contract/lower/src/controls.rs,1433,src,partial,1,controls.lsrk view.lsrk dispatch.lsrk picker.lsrk interactions.lsrk menu_rows.lsrk bindings.lsrk faces.lsrk native.lsrk native_messages.lsrk,Admission and placement. Native faces and bindings in native replay
-contract/lower/src/fields.rs,196,src,partial,1,fields.lsrk view.lsrk dispatch.lsrk,Appearance policy and diagnostic row selection. ABI renders disabling longhands.
+contract/lower/src/fields.rs,196,src,partial,1,fields.lsrk view.lsrk dispatch.lsrk,Appearance policy and diagnostic row selection. K renders disabling longhands.
 contract/lower/src/headings.rs,123,src,partial,1,headings.lsrk dispatch.lsrk,Expression tapes replayed
 contract/lower/src/menu_rows.rs,156,src,partial,1,menu_rows.lsrk view.lsrk dispatch.lsrk,Parent step and notes in verification
 contract/lower/src/menus.rs,715,src,partial,1,menus.lsrk shapes.lsrk view.lsrk dispatch.lsrk,Grammar and closedby. Shape replayed

@@ -42,6 +42,10 @@ fn trees(){
             let _=l.alert_parts("dialog",&[a(label,"hello",42)],&nodes,true,sp(41),0);
         }
     }
+    for prop in ["width","margin","align-self","position","x"]{
+        let child=elem("text",vec![a(prop,"x",191)],vec![],192);
+        let _=l.alert_parts("dialog",&[a("aria-label","Title",193)],&[child,cancel.clone()],true,sp(194),0);
+    }
     for level in ["1","2","3","4","5","-1","1.5","bad","?","NaN","inf"," 1 ","a?b"]{
         let mut attrs=vec![a("role","heading",52),a("aria-level",level,53)];
         for value in [Expr::None(sp(55)),Expr::Str("x".into(),sp(56))]{
@@ -65,6 +69,14 @@ fn trees(){
     for (name,v) in [("href","x"),("type","submit"),("type","button"),("role","x"),("role","button"),("glassGroup","x"),("display","block"),("align-items","left"),("flex-direction","x"),("buttonStyle","?"),("buttonStyle","bad"),("buttonStyle","filled"),("background","red"),("toggle","?"),("change","?"),("transition","?"),("transition","height 1s"),("animation","bad 1s"),("animation","?"),("font-size","20"),("commandfor","foo"),("padding","2")]{
         let _=l.check_native_button(&[a(name,v,200)],std::slice::from_ref(&label),sp(100));
     }
+    l.keyframes.insert("fade".into(),vec![exact_motion::Property::Opacity]);
+    l.keyframes.insert("grow".into(),vec![exact_motion::Property::Height]);
+    for name in ["animation","-exact-exit-animation","transition"]{
+        for token in ["fade 1s","fade 1s, grow 1s","grow 1s","height 2s","opacity 2s","translate 2s, rotate 1s","scale 1s, height 1s","all 2s","none","unknown 1s","?"]{
+            let _=l.check_native_button(&[a(name,token,203)],std::slice::from_ref(&label),sp(204));
+        }
+    }
+    l.keyframes.clear();
     let badge=elem("box",vec![],vec![label.clone()],106);
     for nodes in [vec![],vec![badge.clone()],vec![badge.clone(),badge.clone()],vec![badge.clone(),label.clone()],vec![alt(label.clone(),image.clone())],vec![each(label.clone())],vec![label.clone();3],vec![image.clone();2],vec![label.clone(),image.clone()],vec![elem("text",vec![a("width","x",107)],vec![],108)],vec![elem("text",vec![],vec![label.clone()],109)]]{
         for attrs in [vec![],vec![a("role","tab",110),a("aria-controls","x",111)]]{
@@ -74,5 +86,36 @@ fn trees(){
     for pos in [vec![],vec![Expr::None(sp(120))],vec![Expr::Str(" ".into(),sp(121))]]{
         let mut n=label.clone();if let Node::Element{positional,..}=&mut n{*positional=pos;}
         let _=l.check_native_button(&[],&[n],sp(100));
+    }
+    for name in ["background-color","background-image","border-width","border-style","border-radius","border-color","padding","width","accent-color","display","other","href","buttonStyle","class"]{
+        let attrs=[a(name,"x",321)];
+        let face=elem("text",vec![a("font-size","20",322)],vec![],323);
+        let radio=elem("button",vec![a("role","radio",324),a(name,"x",325)],vec![],326);
+        let group=[a("role","radiogroup",327)];
+        for nodes in [vec![radio.clone()],vec![each(radio.clone())],vec![alt(label.clone(),radio.clone())],vec![label.clone()]]{
+            let _=l.painted_radio_group(&group,&[],&nodes,sp(328));
+            let _=l.painted_radio_group(&group,&[a("appearance","auto",329)],&nodes,sp(328));
+        }
+        for site in [false,true]{
+            l.sites=site.then(||Sites::declared(file,ex,CaptureSites::Mapped));
+            for own in [vec![],vec![a("appearance","none",330)],vec![a("appearance","auto",331)],vec![a("appearance","?",332)],vec![a("buttonStyle","filled",333)]]{
+                for nodes in [vec![face.clone()],vec![label.clone()],vec![field.clone()],vec![]]{
+                   for ctx in [None,Some("a container")]{
+                       let _=l.button_appearance("button",&attrs,&own,&nodes,ctx,sp(334));
+                   }
+                }
+            }
+        }
+        l.sites=None;
+    }
+    for id in (0..256).filter_map(exact_kernel_style::StyleId::from_bit).filter(|id|fields::disables(*id)){
+        let name=crate::vocab::style_longhand(id).unwrap();
+        let row=a(name,"x",340);
+        let _=l.button_appearance("button",&[],std::slice::from_ref(&row),&[],None,sp(341));
+        for v in ["auto","none","textfield","bad"]{
+            let e=l.fixed(true,"x");
+            let mut rows=vec![crate::style_row(id,e,true)];
+            let _=l.field_appearance("input",&[a("appearance",v,342),row.clone()],sp(343),&mut rows);
+        }
     }
 }

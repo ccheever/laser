@@ -6,7 +6,7 @@ impl Packet {
             Ok(data)=>data,
             Err(e)=>{
                 let mut bytes=vec![255];
-                let pos=self.spans.iter().find(|(_,s)|*s==e.span).unwrap().0;
+                let pos=self.spans.iter().find(|(i,s)|(*i==0 || *i>=self.blame_from) && *s==e.span).unwrap().0;
                 bytes.extend(u32::try_from(pos).unwrap().to_le_bytes());
                 bytes.extend(e.id.as_bytes());
                 bytes.push(0);

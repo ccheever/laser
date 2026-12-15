@@ -5,7 +5,7 @@ impl Packet {
         let n=cl_ffi::ffi::cl_controls_run(op,&self.data,&mut dst).unwrap();
         assert!(n as usize<=dst.len(),"control packet {op} refused");
         dst.truncate(n as usize);
-        if dst.first()==Some(&255) {
+        if !matches!(op,19|23|30) && !(op==9 && dst.len()==4) && dst.first()==Some(&255) {
             let at=u(&dst[1..]);
             let (id,msg)=dst[5..].split_at(dst[5..].iter().position(|&b|b==0).unwrap());
             return Err(LowerError{
