@@ -1,0 +1,100 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "note": "Pinned Rust without the overlay. The dependent run selected the failing fixture only.",
+  "suites": {
+    "exact-session-verify / lib and cli": {
+      "passed": 59,
+      "failed": 2,
+      "ignored": 8,
+      "failures": [
+        "seeded_lost_clear_replays_each_edit_and_reports_the_missing_patch",
+        "seeded_notes_save_reports_the_wire_body_and_replays_the_two_inputs"
+      ]
+    },
+    "exact-cli / fixtures": {
+      "passed": 0,
+      "failed": 1,
+      "ignored": 0,
+      "failures": [
+        "every_cli_id_is_produced_by_its_fixture"
+      ]
+    },
+    "exact-session-verify / device": {
+      "passed": 5,
+      "failed": 0,
+      "ignored": 1,
+      "failures": []
+    },
+    "exact-session-verify / exact_state": {
+      "passed": 15,
+      "failed": 1,
+      "ignored": 0,
+      "failures": [
+        "closed_statics_and_thread_local_inventory_covers_five_crates"
+      ]
+    },
+    "exact-session-verify / footprints_and_certify": {
+      "passed": 6,
+      "failed": 1,
+      "ignored": 0,
+      "failures": [
+        "q7_measurement_over_23_properties_on_in_tree_apps_triggers_certifier"
+      ]
+    },
+    "exact-session-verify / id_and_enum": {
+      "passed": 5,
+      "failed": 1,
+      "ignored": 0,
+      "failures": [
+        "notes_dropped_save_guards_are_caught"
+      ]
+    },
+    "exact-session-verify / readings": {
+      "passed": 0,
+      "failed": 0,
+      "ignored": 4,
+      "failures": []
+    },
+    "exact-session-verify / release": {
+      "passed": 1,
+      "failed": 0,
+      "ignored": 1,
+      "failures": []
+    },
+    "exact-session-verify / s4_protocol_validate_scene": {
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "failures": []
+    },
+    "exact-session-verify / served": {
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "failures": []
+    },
+    "exact-session-verify / verify": {
+      "passed": 17,
+      "failed": 1,
+      "ignored": 2,
+      "failures": [
+        "notes_reaches_each_route_and_names_each_control"
+      ]
+    }
+  },
+  "ignored_release": {
+    "command": "cargo test --offline --locked --release -p exact-session-verify --test release -- --ignored --test-threads=1",
+    "passed": 0,
+    "failed": 1,
+    "ignored": 0,
+    "failures": [
+      "hourly_a_release_session_names_a_panic_in_its_walk_and_answers_on"
+    ],
+    "mismatch": [
+      "  left: Array [String(\"open /items/1\"), String(\"press node 28\")]",
+      " right: Array [String(\"open /items/1\"), String(\"press node 26\")]"
+    ]
+  }
+}

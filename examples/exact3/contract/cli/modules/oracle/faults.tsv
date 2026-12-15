@@ -15,3 +15,18 @@ arity	if k==20: return n==29	if k==20: return n==28
 utf8	if base_validate(tail.take(n))!=as_u64(n): return 3	if base_validate(tail.take(n))>as_u64(n): return 3
 needle	if b[start+i]!=word[i]: return false	if b[start+i]==word[i]: return false
 schema_rows	else if t==9: t=4	else if t==9: t=3
+M3_wide_limit	or (cli_m_tag(d:, id: limit)==9 and (cli_m_bits(d:, v: limit)>>63)!=0)	or false
+M4_same_owner	prior!=CLI_M_NONE and not cli_m_equal(d:, b:, x: prior, y: package)	prior!=CLI_M_NONE
+M5_reserved	epoch incarnation error	epoch incarnatio error
+M6_last_key	"for i in 0..<s.len:
+		if s[i]==32:"	"for i in 0..<s.len-1:
+		if s[i]==32:"
+M7_first_item	id: first, i: n-1-i	id: first, i: i
+M8_window	if p>bytes.len or n>bytes.len-p: return 3	if n>(bytes.len-%p): return 3
+M9_last_event	id: pair, i: 1), reverse: true)	id: pair, i: 1), reverse: false)
+wire_kind	if cli_m_tag(d:, id: k)!=0: continue	if false: continue
+bool_true	if first==0: v=cli_m_json(edit d:, event: 12)	if true: v=cli_m_json(edit d:, event: 12)
+bool_false	if first==0: v=cli_m_json(edit d:, event: 12)	if false: v=cli_m_json(edit d:, event: 12)
+M1_limit	as_u64(n)>cli_m_bits(d:, v: id)	as_u64(n)>=cli_m_bits(d:, v: id)
+M2_signed_min	less=f64_to_i64_sat(n)<val	less=val<f64_to_i64_sat(n)
+M10_signed_end	n>=9223372036854775808.0	n>9223372036854775808.0

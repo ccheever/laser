@@ -47,3 +47,37 @@ pub fn test_cal_refuse() -> bool:
 	let _=cal_start(op: 3, edit state: s.as_mut_slice())
 	s[2]=0xffffffffffffffff
 	return cal_step(result: 0, count: 1, edit state: s.as_mut_slice())==12
+
+fn cal_equal(x, y: u32) -> bool:
+	return x==y or ((x&0x7fffffff)>0x7f800000 and (y&0x7fffffff)>0x7f800000)
+
+pub fn test_cal_short() -> bool:
+	var s: FixedArray[u64, 3]=fixed_new()
+	var m: FixedArray[u32, 2]=fixed_new()
+	var b: FixedArray[u8, 11]=fixed_new()
+	if cal_start(op: 1, edit state: s.as_mut_slice())!=12: return false
+	if cal_step(result: 0, count: 0, edit state: s.as_mut_slice())!=12: return false
+	if cal_measure(text: b"x", offer: 0, width_bits: 0, size_bits: 0, has_run: true, edit metrics: m.as_mut_slice()): return false
+	if cal_source(which: 0, edit dst: b.as_mut_slice())!=0: return false
+	if cal_source(which: 2, edit dst: b.as_mut_slice())!=0: return false
+	return cal_source(which: 3, edit dst: b.as_mut_slice())==0 and cal_input(5)==0
+
+pub fn test_cal_release_verdict() -> bool:
+	var s: FixedArray[u64, 4]=fixed_new()
+	for result in 2..<4:
+		s[1]=8
+		s[3]=1
+		let req=cal_step(result:, count: 0, edit state: s.as_mut_slice())
+		if (result==2 and req!=12) or (result==3 and req!=9): return false
+		s[1]=11
+		let ack=cal_step(result:, count: 0, edit state: s.as_mut_slice())
+		if (result==2 and ack!=12) or (result==3 and ack!=0): return false
+	return true
+
+pub fn test_cal_boundary_bytes_and_empty_delivery() -> bool:
+	var m: FixedArray[u32, 3]=fixed_new()
+	if not cal_measure(text: b"\x7f", offer: 2, width_bits: 0, size_bits: 0, has_run: false, edit metrics: m.as_mut_slice()): return false
+	if cal_measure(text: b"\x80", offer: 2, width_bits: 0, size_bits: 0, has_run: false, edit metrics: m.as_mut_slice()): return false
+	var s: FixedArray[u64, 4]=fixed_new()
+	s[1]=8
+	return cal_step(result: 0, count: 0, edit state: s.as_mut_slice())==12 and s[3]==0

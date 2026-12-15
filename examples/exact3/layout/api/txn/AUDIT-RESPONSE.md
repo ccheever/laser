@@ -1,3 +1,96 @@
+# Transaction group response to the third independent audit
+
+The reviewer tested 0b618a2e6 with transaction commit 00bb87652 and
+confirmed all nine rows, including the three partial rows. The fixes
+are in 137f92f27 and b906242d1 on integration 513a16a27. The environment
+now selects compiler update 5. There was no wrong answer in the
+unmodified K on the reviewer's inputs.
+
+## A. A patch below an unchanged layout answer
+
+The original replay accepted N2, which removes `or q.inside` from
+`la_txn_answer`. I reproduced that result with all 30 reachable tests.
+The eight combinations in `test_la_txn_patch_inside` cover a repeated
+ID, the patch bit, layout versus measurement, and an optional trailing
+intrinsic answer. The state must request a diff only with a layout and
+an interior patch. The existing unequal-ID and refusal cases still run.
+The full gate now seeds N2 as `seed_inside`.
+
+In `oracle/adapter/extra.rs` a live job warms the isolated cache and
+asks the question again at the same epoch. Both branches assert that
+the accepted ID equals the old one. The original Rust bodies report
+one revalidated node, one short circuit and zero emitted receipts in
+both cases. The distinguishing result is the new live patch on the
+boundary. Only the case with a patch below it installs one. A native
+library built with N2 changed exactly this row among 44 observations.
+
+## B. A range check could hide a discarded command
+
+I seeded the reviewer's fallback in a scratch example. It checked
+that the request was in 1..=8 and took the next command from a Rust
+match. The old 255 substitution triggered that assertion, which
+counted as a witness. Now the additional trial changes PRINT to DROP.
+It requires a normal exit and a change to the stock-checked output.
+The fallback printed the original 40 × 10 px both times, so the probe
+rejected it with `discarded successful K answer` for
+`valid_la_txn_run_request`. All 60 skip tests still passed against the
+seeded adapter, showing why the extra check matters.
+
+The traced bindings keep the earlier refusal and malformed-command
+tests. In addition, `oracle/adapter/faults.py` injects 26 alternate
+results and five changes to output slices after successful calls.
+This covers every command named in B, including publication, the undo
+and eviction programs, frame requests and the lengths and admission
+bridges. The seeded product uses the no-leaf program. It, the fixed
+frame and the seeded lookup also require different output with a
+normal exit. The other probes require a failed invocation or changed
+stock observations. They establish a dependency on the sampled
+answers. They cannot prove every caller uses every bit of every answer.
+
+## Additional mutations and ownership
+
+The new mutation sample exposed two missing guards. The hold test
+crosses active and ending for both headers and roots. The release
+test rejects a retained answer outside release and an empty release
+inside it, with a successful final release between them. The changed
+line number for the equivalent 64-entry append comparison is recorded
+in `mutation-survivors.tsv`.
+
+K now searches projected root keys in input order, determines patch
+batch sizes and completion, debits counts and selects eviction with
+or without a patch. Rust still owns the Vec and map writes and the
+job and tree operations listed in `coverage.csv`. All three source
+rows remain partial. The group has no vendored base copy. The check
+reports the lead table and lengths math at snapshot 006 and the two
+peer-owned text files at 001/002. Their owners have the refresh request
+in `NOTES.md`.
+
+## Clean rerun on update 5
+
+All nine focused changes from the review (R3 and N1 through N8)
+failed against the committed tests. The unchanged cases passed first.
+The full gate also seeded six changes independently. The record credit,
+detached insert, run serial, interior patch, seeded argument count and
+style changes failed 20, 1, 1, 1, 1 and 26 tests respectively. The
+15-file kmutate run refused 250 of 260 changes with no timeout. The
+ten equivalent changes are eight in products, one in retirement and
+one in undo. The older heap comparison is in the ledger but was
+absent from this draw.
+
+The separate build with no Rust tree supplied produced identical K.
+The parent joined check also passed, including 66,112 Wasm products
+with no imports and 35 private session cases. The group replay passed
+145 transaction and 130 style cases in all three test modes and 275
+cases on Wasm. The optional root and patch comparisons and queue
+baseline are in [research.md](research.md).
+
+The archive check finished in 8 minutes 22 seconds. Both overlays
+passed 115 layout tests, 65 grid tests and five example outputs.
+The traced overlay matched all 44 private observations and three
+panic messages, detected 60 skipped calls and rejected all 96
+changed successful answers. The generated [evidence](evidence.json)
+records the outcomes by entry. This run was on macOS arm64.
+
 # Transaction group response to the second independent audit
 
 The Linux reviewer tested integration 3b5476346 with transaction

@@ -1,5 +1,5 @@
 file	line	was	became	reason
-account.lsrk	34	>=	>	At equal lengths the second test compares the name length to zero and always refuses.
+account.lsrk	26	name.len>9	false	All field names have at most nine bytes. An exact lookup of a longer name also selects the unknown-field diagnostic.
 kept.lsrk	14	false	true	Decimal process IDs use only 0 to 9. Upper changes only hex digits above 9.
 kept.lsrk	18	false	true	Decimal attempt numbers use only 0 to 9. Upper changes only hex digits above 9.
 product.lsrk	27	>	>=	Startup handles step 5 in the preceding unconditional return for that step.

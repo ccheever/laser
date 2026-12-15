@@ -71,12 +71,18 @@ fn gs_table_end(data: Slice[u8], at: u32) -> u32:
 	let order=gs_vector(data:, at: offsets, width: 4)
 	return gs_vector(data:, at: order, width: 1)
 
+// The supplied-content limit also applies to a Reader that has not
+// materialized its bundle yet. Keep the full host length until comparison.
+@export_abi
+pub fn gs_content_fits(bytes: u64) -> bool:
+	return bytes<=as_u64(GD_CONTENT_BYTES)
+
 // A nonzero status publishes no offsets. The three offsets point at
 // length prefixes. Row and shape payloads remain in their original loan.
 @export_abi
 pub fn gs_bundle(data: Slice[u8]) -> GsBundle:
 	let bad=GsBundle(format: 0, hz: 0, schemas: 0, parts: 0, tables: 0, end: 0, status: 1)
-	if data.len>GD_CONTENT_BYTES or data.len<20: return bad
+	if not gs_content_fits(as_u64(data.len)) or data.len<20: return bad
 	let parts=gs_blobs(data:, at: 8, prefix: 8)
 	if parts==GS_NONE: return bad
 	if data.len-parts<4: return bad
@@ -94,6 +100,22 @@ pub fn gs_bundle(data: Slice[u8]) -> GsBundle:
 		if pos==GS_NONE: return bad
 	if pos!=data.len: return bad
 	return GsBundle(format: data.read_u32_le(0), hz: data.read_u32_le(4), schemas: 8, parts:, tables:, end: pos, status: 0)
+
+// Locate a table's rows without copying them into a typed-cell workspace.
+// This is also usable at the content limit where a byte-per-cell expansion
+// would require more than a wasm32 address space.
+@export_abi
+pub fn gs_table_bytes(data: Slice[u8], index: u32) -> u32:
+	let bundle=gs_bundle(data)
+	if bundle.status!=0: return GS_NONE
+	if index>=data.read_u32_le(bundle.tables): return GS_NONE
+	var at=bundle.tables+4
+	for i in 0..<index:
+		at=gs_table_end(data:, at:)
+	let keys=gs_vector(data:, at: at+8, width: 8)
+	let offsets=gs_vector(data:, at: keys, width: 4)
+	let rows=gs_vector(data:, at: offsets, width: 4)
+	return data.read_u32_le(rows)
 
 // Materialize a column of (wire kind, unmodified value) pairs in declaration
 // order. Every vector includes its count. Blobs are sequences of u8 fields.

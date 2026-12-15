@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-if [[ -n ${LANE_ROOT:-} ]]; then source "$LANE_ROOT/lane-env.sh"; fi
 set -eu
 # Additional type checks on the scratch adapter left by check.sh.
 export TMPDIR="$CARGO_TARGET_DIR/ce-viewport" CARGO_PROFILE_DEV_DEBUG=0

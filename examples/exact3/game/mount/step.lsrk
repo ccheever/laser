@@ -2,7 +2,7 @@
 // A request always returns before executing foreign code. Re-entering
 // for drop abandons the interrupted continuation after a host panic.
 @export_abi
-pub fn gm_step(edit s: Slice[u64], edit runs: Slice[u64], edit batch: Slice[u64], action: u32) -> u32:
+pub fn gm_step(edit s: Slice[u64], edit batch: Slice[u64], action: u32) -> u32:
 	facets no_gc, fuel
 	if action!=0:
 		s[GM_MODE_F]=as_u64(action)
@@ -40,12 +40,12 @@ pub fn gm_step(edit s: Slice[u64], edit runs: Slice[u64], edit batch: Slice[u64]
 		let pc=s[GM_PC_F]
 		var op: u32=0
 		if pc<100:
-			op=gm_mount(edit s:, edit runs:, pc:)
+			op=gm_mount(edit s:, pc:)
 		else:
 			if pc<250:
 				op=gm_lifecycle(edit s:, pc:)
 			else:
-				op=gm_replies(edit s:, runs:, edit b: batch, pc:)
+				op=gm_replies(edit s:, edit b: batch, pc:)
 		if s[GM_MODE_F]==3 and (op==GM_WAIT_OP or op==GM_FRAME_OP):
 			s[GM_PC_F]=20
 			continue

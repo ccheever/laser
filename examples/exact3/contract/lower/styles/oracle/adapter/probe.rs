@@ -170,6 +170,14 @@ fn lower_adapter_style_values_probe() {
     for (i, (id, value)) in rows.into_iter().enumerate() {
         assert_eq!((id, value), (ids[i], components[i % 3].clone()));
     }
+    let invalid = Expr::Str("solid secondary-label".into(), at);
+    let hint = crate::style_values("border", &invalid).unwrap_err();
+    assert_eq!(hint.id, "lower-css-shorthand");
+    assert_eq!(hint.span, at);
+    assert_eq!(
+        hint.message,
+        "write `border=\"solid -exact-secondary-label\"`: a role is spelled `-exact-<role>` (LLP 1081; the roles: `contract vocab color`)"
+    );
     let failure = crate::style_values("column-count", &Expr::Number(0.0, at)).unwrap_err();
     assert_eq!(failure.id, "lower-attr-value");
     assert_eq!(failure.span, at);
@@ -182,6 +190,25 @@ fn lower_adapter_style_values_probe() {
     assert_eq!(values[0].1, values[2].1);
     assert_eq!(values[1].1, values[3].1);
     assert_ne!(values[0].1, values[1].1);
+    let branch = Expr::Ternary(
+        Box::new(Expr::Ident("wide".into(), at)),
+        Box::new(Expr::Str("1px 2px".into(), at)),
+        Box::new(Expr::Str("3px 4px".into(), at)),
+        at,
+    );
+    let other = crate::style_values("padding", &Expr::Str("3px 4px".into(), at)).unwrap();
+    let projected = crate::style_values("padding", &branch).unwrap();
+    assert_eq!(projected.len(), 4);
+    for (i, (row, value)) in projected.iter().enumerate() {
+        assert_eq!(*row, values[i].0);
+        let Expr::Ternary(cond, yes, no, span) = value else {
+            panic!()
+        };
+        assert_eq!(**cond, Expr::Ident("wide".into(), at));
+        assert_eq!(**yes, values[i].1);
+        assert_eq!(**no, other[i].1);
+        assert_eq!(*span, at);
+    }
 }
 
 #[test]
@@ -198,11 +225,17 @@ fn lower_adapter_class_probe() {
     let choice = Expr::Ternary(ident("flag"), ident("Left"), ident("Right"), span);
     let left = [attr("padding", Expr::Str("4px 8px".into(), span))];
     let right = [attr("padding-left", Expr::Number(12., span))];
-    let styles = |name: &str| match name {
-        "Left" => Some(left.as_slice()),
-        "Right" => Some(right.as_slice()),
-        _ => None,
-    };
+    let mut registry = crate::lower_index_k::Classes::default();
+    registry.store("Right", 2, vec![], left.to_vec());
+    registry.store("Left", 1, left.to_vec(), vec![]);
+    assert!(registry.has_omissions());
+    assert_eq!(registry.omitted("Right").unwrap()[0].name, "padding");
+    assert!(registry.omitted("Left").is_none());
+    registry.store("Right", 1, right.to_vec(), vec![]);
+    assert!(!registry.has_omissions());
+    assert!(registry.omitted("Right").is_none());
+    assert!(registry.get("right").is_none());
+    let styles = |name: &str| registry.get(name).map(Vec::as_slice);
     let attrs = [
         attr("class", choice),
         attr("padding-bottom", Expr::Number(7., span)),
@@ -243,6 +276,39 @@ fn lower_adapter_limits_probe() {
     assert_eq!(call("paint").as_deref(), Some("blue"));
     assert_eq!(call("Paint"), None);
     assert_eq!(call("other"), None);
+    let file = contract_syntax::parse(concat!(
+        "fn a() -> string = \"a\"\nfn b() -> string = \"b\"\n",
+        "fn c() -> string = \"c\"\nfn d() -> string = \"d\"\n",
+        "fn e() -> string = \"e\"\nfn repeat() -> string = a() + b() + c() + d() + e() + a()\n",
+        "fn cycle() -> string = cycle()\n",
+    )).unwrap();
+    let seen = std::cell::RefCell::new(Vec::new());
+    let lookup = |name: &str| {
+        seen.borrow_mut().push(name.to_owned());
+        file.fns.iter().find(|f| f.name == name).map(|f| (f, &f.body))
+    };
+    assert_eq!(
+        crate::keyframes::computed_string(&file.fns[5].body, &lookup).as_deref(),
+        Some("abcdea")
+    );
+    assert_eq!(&*seen.borrow(), &["a", "e", "d", "c", "b"]);
+    seen.borrow_mut().clear();
+    assert_eq!(crate::keyframes::computed_string(&file.fns[6].body, &lookup), None);
+    assert_eq!(&*seen.borrow(), &["cycle"]);
+    seen.borrow_mut().clear();
+    let missing = contract_syntax::parse("fn missed() -> string = m() + m()\n").unwrap();
+    assert_eq!(crate::keyframes::computed_string(&missing.fns[0].body, &lookup), None);
+    assert_eq!(&*seen.borrow(), &["m"]);
+    let body = |name: &str| lookup(name).map(|(_, expr)| expr);
+    for (expr, expected) in [
+        (&file.fns[5].body, vec!["a", "e", "d", "c", "b"]),
+        (&file.fns[6].body, vec!["cycle"]),
+        (&missing.fns[0].body, vec!["m"]),
+    ] {
+        seen.borrow_mut().clear();
+        crate::shorthands::computed_list("padding", expr, &body).unwrap();
+        assert_eq!(&*seen.borrow(), &expected);
+    }
     for (limit, label) in [
         (Limit::Visits, "visits"),
         (Limit::Depth, "depth"),

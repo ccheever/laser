@@ -179,7 +179,13 @@ if not bench:
     # Enforce at least one tested entry for each private implementation.
     definition=r'(?m)^(?:pub )?fn (ms_\w+)\('
     own=set(re.findall(definition,body))
-    reachable=set().union(*(set(re.findall(definition,select(body,job))) for job in exports))
+    parts={job:select(body,job) for job in sorted(exports)}
+    reachable=set().union(*(set(re.findall(definition,part)) for part in parts.values()))
+    mutations=Path('oracle/mutations').read_text().splitlines()
+    assert len(set(mutations))==len(mutations)
+    for line in mutations:
+        job,old,new=line.split('\t')
+        assert old in parts[job] and old!=new,line
     assert not own-reachable, sorted(own-reachable)
     stage['reachable_functions']=len(reachable)
     tests=[replay(i,v) for i,v in enumerate(vectors)]
@@ -196,10 +202,9 @@ if not bench:
     stage['commands'].append('./oracle/faults.sh')
     sample_log=(scratch/'schema-mutations.log').open('w')
     samples=subprocess.Popen(['./oracle/faults.sh'],stdout=sample_log,stderr=subprocess.STDOUT)
-    for line in Path('oracle/mutations').read_text().splitlines():
+    for line in mutations:
         job,old,new=line.split('\t')
-        part=select(body,job)
-        assert old in part,old
+        part=parts[job]
         m=d/'mutant.lsrk'
         m.write_text(part.replace(old,new,1)+'\n'+'\n'.join(t for t,v in zip(tests,vectors) if v[0]==job))
         stage['refused'][line]=run(laser,'test',m,'--json',mutation=True)

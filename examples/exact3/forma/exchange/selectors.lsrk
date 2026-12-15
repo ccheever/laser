@@ -1,0 +1,141 @@
+@export_abi
+pub fn forma_import_reference(s: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if base_validate(s)!=as_u64(s.len): return 0
+	let start=forma_skip(s:,start: 0,stop: s.len)
+	let end=forma_trim(s:,start:,end: s.len)
+	if end-start<7 or not s.eq_at(start,b"var(") or s[end-1]!=41: return 0
+	let a=forma_skip(s:,start: start+4,stop: end-1)
+	let b=forma_trim(s:,start: a,end: end-1)
+	let name=s.tail(a).take(b-a)
+	if not forma_xprefix(s: name,w: b"--") or forma_xcontains(s: name,c: 44): return 0
+	return (as_u64(b)<<32)|as_u64(a)
+
+@export_abi
+pub fn forma_import_block(s: Slice[u8],theme,dark: bool,edit dst: Slice[u8]) -> u32:
+	if not theme and not dark: return forma_add(edit dst:,pos: 0,s: b":root")
+	if not theme: return forma_add(edit dst:,pos: 0,s: b".dark")
+	var p: u32=0
+	if dark: p=forma_add(edit dst:,pos: 0,s: b".dark ")
+	p=forma_add(edit dst:,pos: p,s: b".theme-")
+	return forma_add(edit dst:,pos: p,s:)
+
+fn forma_xselector_end(s: Slice[u8],start: u32,compound: bool) -> u32:
+	facets no_gc, fuel
+	var depth: i32=0
+	for i in start..<s.len:
+		let c=s[i]
+		if depth==0:
+			if compound and i>start and (c==91 or c==46 or c==58): return i
+			if not compound and c==44: return i
+		if c==40 or c==91: depth+=1
+		else if c==41 or c==93: depth-=1
+	return s.len
+
+@export_abi
+pub fn forma_import_compound(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var i: u32=0
+	var p: u32=0
+	for step in 0..<s.len+1:
+		i=forma_xselector_end(s:,start: i,compound: true)
+		p=forma_write(edit dst:,pos: p,v: i)
+		if i==s.len: break
+	return p
+
+// The destination for one candidate is bounded before it is allocated.
+// All ones means the selector set as a whole is refused.
+fn forma_xexpand(parent,alt: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var has=false
+	for i in 0..<alt.len:
+		if alt[i]==38:
+			has=true
+			break
+	var p: u32=0
+	if not has:
+		if parent.len!=0:
+			p=forma_add(edit dst:,pos: p,s: parent)
+			p=forma_add(edit dst:,pos: p,s: b" ")
+		return forma_add(edit dst:,pos: p,s: alt)
+	for i in 0..<alt.len:
+		if alt[i]==38: p=forma_add(edit dst:,pos: p,s: parent)
+		else: p=forma_add(edit dst:,pos: p,s: alt.tail(i).take(1))
+		if p==FORMA_SHORT: break
+	return p
+
+fn forma_xalts(s: Slice[u8],edit tab: Slice[u32],count: u32,edit spans: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	for j in 0..<count: tab[3*j+2]=0
+	var i: u32=0
+	var n: u32=0
+	while true:
+		let end=forma_xselector_end(s:,start: i,compound: false)
+		let a=forma_skip(s:,start: i,stop: end)
+		let b=forma_trim(s:,start: a,end:)
+		let slot=forma_bucket(data: s,key: s.tail(a).take(b-a),table: tab,start: 0,count:)
+		if slot==FORMA_SHORT: return slot
+		if tab[slot+2]==0:
+			if n>=spans.len/2: return FORMA_SHORT
+			spans[2*n]=a
+			spans[2*n+1]=b
+			n=forma_bucket_set(edit table: tab,p: slot,off: a,size: b-a,value: n+1)
+		if end==s.len: break
+		i=end+1
+	return n
+
+fn forma_xchildren(s,parent: Slice[u8],count,m,pos,total: u32,alts: Slice[u32],edit tab: Slice[u32],edit spans: Slice[u32],edit tmp: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,1024]=fixed_new()
+	var p=pos
+	var n=total
+	for j in 0..<m:
+		let a=alts[2*j]
+		let alt=s.tail(a).take(alts[2*j+1]-a)
+		let len=forma_xexpand(parent:,alt:,edit dst: buf.as_mut_slice())
+		if len==FORMA_SHORT: return 0xFFFFFFFFFFFFFFFE
+		let key=buf.as_slice().take(len)
+		let slot=forma_bucket(data: tmp,key:,table: tab,start: 0,count:)
+		if slot==FORMA_SHORT: return as_u64(FORMA_SHORT)
+		if tab[slot+2]!=0: continue
+		if n==1024: return 0xFFFFFFFFFFFFFFFE
+		if n>=spans.len/3: return as_u64(FORMA_SHORT)
+		spans[3*n]=p
+		n=forma_bucket_set(edit table: tab,p: slot,off: p,size: len,value: n+1)
+		p=forma_add(edit dst: tmp,pos: p,s: key)
+		if p==FORMA_SHORT: return as_u64(p)
+		spans[3*n-2]=p
+		spans[3*n-1]=p
+	return as_u64(p)|(as_u64(n)<<32)
+
+// Expand a single rule against a sorted set of parents, publishing
+// the sorted set of unique selectors. A zero byte result is refusal.
+// The one empty selector is encoded as one zero length word.
+@export_abi
+pub fn forma_import_nested(s,parents: Slice[u8],edit tab: Slice[u32],edit alts: Slice[u32],edit spans: Slice[u32],edit order: Slice[u32],edit tmp: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if base_validate(s)!=as_u64(s.len): return 0
+	let count=tab.len/3
+	if count==0: return FORMA_SHORT
+	let m=forma_xalts(s:,edit tab:,count:,edit spans: alts)
+	if m==FORMA_SHORT: return m
+	for i in 0..<count: tab[3*i+2]=0
+	var n: u32=0
+	var p: u32=0
+	var i: u32=0
+	while i<parents.len:
+		let size=parents.read_u32_le(i)
+		let parent=parents.tail(i+4).take(size)
+		i+=4+size
+		let pair=forma_xchildren(s:,parent:,count:,m:,pos: p,total: n,alts:,edit tab:,edit spans:,edit tmp:)
+		if pair==0xFFFFFFFFFFFFFFFE: return 0
+		p=as_u32(pair)
+		if p==FORMA_SHORT: return p
+		n=as_u32(pair>>32)
+	if not forma_conds_key(s: tmp.take(p),spans: spans.take(3*n),edit order:): return FORMA_SHORT
+	p=0
+	for j in 0..<n:
+		let index=3*order[j]
+		let start=spans[index]
+		p=forma_string(edit dst:,pos: p,s: tmp.tail(start).take(spans[index+1]-start))
+	return p

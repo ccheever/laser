@@ -1,0 +1,70 @@
+fn p3_ot_u(d: Slice[u8], i: u32) -> u32:
+	return d.read_u32_le(i*4)
+
+@export_abi
+pub fn p3_probe_solver(d: Slice[u8]) -> u32:
+	facets fuel
+	let m=p3_ot_u(d:, i: 0)
+	let n=p3_ot_u(d:, i: 1)
+	let extra=p3_ot_u(d:, i: 2)
+	if m>16 or n>32 or extra>4: return 1
+	var dyns: FixedArray[u32,16]=fixed_new()
+	var roots: FixedArray[u32,16]=fixed_new()
+	var pairs: FixedArray[u32,72]=fixed_new()
+	var data: FixedArray[u32,384]=fixed_new()
+	for i in 0..<m: dyns[i]=p3_ot_u(d:, i: 3+i)
+	let start=3+m
+	for i in 0..<(12*n): data[i]=p3_ot_u(d:, i: start+i)
+	for i in 0..<n:
+		pairs[2*i]=data[i*12]
+		pairs[2*i+1]=data[i*12+1]
+	for i in 0..<(2*extra): pairs[2*n+i]=p3_ot_u(d:, i: start+12*n+i)
+	let dynamic=dyns.as_slice().take(m)
+	if not p3_islands(dynamic:, pairs: pairs.as_slice().take(2*(n+extra)), edit roots: roots.as_mut_slice().take_mut(m)): return 2
+	let at=start+12*n+2*extra
+	for i in 0..<m:
+		if roots[i]!=p3_ot_u(d:, i: at+7+i): return 3
+	return p3_ot_order(d:, m:, n:, at:, dynamic:, root_ids: roots.as_slice().take(m), rows: data.as_slice().take(12*n))
+
+fn p3_ot_order(d: Slice[u8], m, n, at: u32, dynamic, root_ids, rows: Slice[u32]) -> u32:
+	facets fuel
+	var keys: FixedArray[u32,384]=fixed_new()
+	var tmp: FixedArray[u32,384]=fixed_new()
+	var buckets: FixedArray[u32,32]=fixed_new()
+	var islands: FixedArray[u32,32]=fixed_new()
+	var counts: FixedArray[u32,4096]=fixed_new()
+	var bridge: FixedArray[u32,32]=fixed_new()
+	var seq: FixedArray[u32,32]=fixed_new()
+	let charged=p3_order_rows(rows:, dynamic:, roots: root_ids, room: as_u64(p3_ot_u(d:, i: at+1)), compare: false, edit keys: keys.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit buckets: buckets.as_mut_slice(), edit islands: islands.as_mut_slice(), edit counts: counts.as_mut_slice(), edit bridge: bridge.as_mut_slice(), edit sequence: seq.as_mut_slice())
+	if charged!=as_u64(p3_ot_u(d:, i: at+4)): return 4
+	for i in 0..<n:
+		if seq[i]!=p3_ot_u(d:, i: at+7+m+i): return 5
+	return p3_ot_groups(d:, n:, m:, at:, rows:, sequence: seq.as_slice().take(n))
+
+fn p3_ot_groups(d: Slice[u8], n, m, at: u32, rows, sequence: Slice[u32]) -> u32:
+	facets fuel
+	var work: FixedArray[u32,64]=fixed_new()
+	let bytes=p3_wide_bytes(rows: as_u64(n), bodies: as_u64(m))
+	if bytes!=as_u64(p3_ot_u(d:, i: at+3)): return 6
+	var rolls: FixedArray[f32,1]=fixed_new()
+	rolls[0]=f32_from_bits(p3_ot_u(d:, i: at))
+	let wide=p3_wide(rows: as_u64(n), bodies: as_u64(m), room: as_u64(p3_ot_u(d:, i: at+2)), forced: false, rolls: rolls.as_slice())
+	if wide!=(p3_ot_u(d:, i: at+5)!=0) or wide!=(p3_ot_u(d:, i: at+6)!=0): return 7
+	var pos=at+7+m+n
+	if not wide:
+		if p3_ot_u(d:, i: pos)!=0: return 8
+		return 0
+	var ordered: FixedArray[u32,96]=fixed_new()
+	var batches: FixedArray[u32,68]=fixed_new()
+	var groups: FixedArray[u32,192]=fixed_new()
+	let size=p3_solver_groups(rows:, sequence:, bodies: m, edit ordered: ordered.as_mut_slice(), edit tmp: work.as_mut_slice(), edit batches: batches.as_mut_slice(), edit dst: groups.as_mut_slice())
+	if size!=p3_ot_u(d:, i: pos): return 9
+	pos=pos+1
+	for i in 0..<size:
+		let len=groups[6*i]
+		if len!=p3_ot_u(d:, i: pos) or groups[6*i+1]!=p3_ot_u(d:, i: pos+1): return 10
+		if (len>1)!=(p3_ot_u(d:, i: pos+2)!=0): return 11
+		for j in 0..<len:
+			if groups[6*i+2+j]!=p3_ot_u(d:, i: pos+3+j): return 12
+		pos=pos+3+len
+	return 0

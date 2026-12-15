@@ -143,7 +143,7 @@ def record_integration():
             report['failed_steps'].append(name)
 
     for name in ('stock_runtime','adapter_runtime'):
-        if results[name]['exit'] or not results[name]['answers']:
+        if results[name]['exit'] or not results[name]['answers'] or results[name]['generated_per_client']<1000000:
             report['failed_steps'].append(name)
     if results['stock_runtime']['answers']!=results['adapter_runtime']['answers']:
         report['failed_steps'].append('runtime count')
