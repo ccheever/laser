@@ -3,6 +3,8 @@ use std::{fs, path::PathBuf, process::Command};
 
 #[path = "outcomes/edits.rs"]
 mod edits;
+#[path = "outcomes/answers.rs"]
+mod answers;
 #[path = "outcomes/loans.rs"]
 mod loans;
 #[path = "outcomes/loops.rs"]
