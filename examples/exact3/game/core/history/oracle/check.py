@@ -129,7 +129,9 @@ if mode == 'check':
     print('Running unmodified core and Drift tests alongside the mutation suite', flush=True)
     pool = ThreadPoolExecutor(max_workers=1)
     adapter = pool.submit(run, 'bash', here / 'adapter/test.sh', work)
-mutations = [('word: 60,', 'word: 59,'), ('as_u64(ticks)', 'as_u64(ticks)+%1'),
+mutations = [('if not same and serial==GC_HISTORY_NONE: return GC_HISTORY_FULL', ''),
+             ('if s.revision==GC_HISTORY_NONE: return GC_HISTORY_FULL', ''),
+             ('word: 60,', 'word: 59,'), ('as_u64(ticks)', 'as_u64(ticks)+%1'),
              ('through>=now', 'through>now'), ('tick<confirmed', 'tick<=confirmed'),
              ('cost>GC_HISTORY_NONE-bytes', 'cost>=GC_HISTORY_NONE-bytes'),
              ('tag==7: return gd_copy', 'tag==12: return gd_copy'),
@@ -178,6 +180,8 @@ if mode == 'check':
     print(integration_log)
     assert 'adapter physics ' + str(wasm) in integration_log
     integration = {'physics': wasm, 'command': 'cargo test --offline --locked -p <package> in adapter scratch copy'}
+    content, = [line for line in integration_log.splitlines() if line.startswith('Content wasm32 probe ')]
+    integration['content'] = content
     entries = (work / 'entries').read_text().splitlines() + ['gc_physics_baseline']
     rejected = re.findall(r'^Rejected native bypass (\w+)$', integration_log, re.M)
     assert sorted(entries) == sorted(rejected)
