@@ -1092,3 +1092,9 @@ parses. Wide color publication and scoped reference lookup are
 still external to that protocol. The shared schema rotation
 provider and the existing SVG lexical and cell-width helpers
 supply their decisions without new local copies.
+
+[observed] The build through SVG reached K in five cases in
+grammar_and_recursion.rs. The font-stretch case did not reach K
+until the effects dispatch landed. An isolated run of every case
+after 33d225c5b passed and rejected a binding skip in each case.
+The root check now records the trace and the skip per case.

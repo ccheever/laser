@@ -750,3 +750,15 @@ palettes and shadows, transform parsing, typed scalar row
 selection, border widths and shading. See [the ABI](effects/NOTES.md)
 for the request sequence and [the ledger](effects/coverage.csv)
 for the linked grammars and value owners that remain in Rust.
+
+### Regression coverage
+
+After the ordinary style and dependent suites, the runner asks
+Cargo for the grammar_and_recursion test binary. It runs each
+original case in isolation with the integrated binding tracer.
+A second invocation skips a specific binding and must fail that
+test. The trace for repeated URLs must include the clip reader
+as well as the paint reader. See rung3.regressions for the calls
+and the denied binding in each case. This adds a Python driver
+and no handwritten Rust. Counts for the two suites exclude
+all these repeated runs.
