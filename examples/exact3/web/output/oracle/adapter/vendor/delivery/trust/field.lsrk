@@ -1,0 +1,98 @@
+// Variable-time arithmetic for verification of public inputs only.
+// Fifteen radix-2^17 limbs span 255 bits. A folded convolution
+// coefficient is below 15 * 19 * 2^34, well inside u64.
+fn trust_reduce(edit f: FixedArray[u64,405], at: u32) -> unit:
+  facets no_gc, fuel
+  // First pass leaves <2^32 in limb zero, second leaves at most
+  // one wrapped carry. The third settles that carry.
+  for pass in 0..<3:
+    var carry: u64=0
+    for i in 0..<15:
+      let v=f[at+i]+%carry
+      f[at+i]=v&131071
+      carry=v>>17
+    f[at]=f[at]+%(carry*%19)
+  if f[at]>=131053:
+    for i in 1..<15:
+      if f[at+i]!=131071: return
+    f[at]=f[at]-131053
+    for i in 1..<15:
+      f[at+i]=0
+
+fn trust_mul(edit f: FixedArray[u64,405], r,a,b: u32) -> unit:
+  facets no_gc, fuel
+  var wide: FixedArray[u64,30]=fixed_new()
+  for i in 0..<15:
+    let x=f[a+i]
+    for j in 0..<15:
+      wide[i+j]=wide[i+j]+%(x*%f[b+j])
+  for k in 0..<15:
+    f[r+k]=wide[k]+%(19*%wide[k+15])
+  let _=trust_reduce(edit f:,at: r)
+
+fn trust_add(edit f: FixedArray[u64,405], r,a,b: u32) -> unit:
+  facets no_gc, fuel
+  for i in 0..<15:
+    f[r+i]=f[a+i]+%f[b+i]
+  let _=trust_reduce(edit f:,at: r)
+
+fn trust_sub(edit f: FixedArray[u64,405], r,a,b: u32) -> unit:
+  facets no_gc, fuel
+  for i in 0..<15:
+    var bias: u64=262142
+    if i==0: bias=262106
+    f[r+i]=(f[a+i]+%bias)-%f[b+i]
+  let _=trust_reduce(edit f:,at: r)
+
+fn trust_fe_equal(f: FixedArray[u64,405], a,b: u32) -> bool:
+  facets no_gc, fuel
+  for i in 0..<15:
+    if f[a+i]!=f[b+i]: return false
+  return true
+
+fn trust_fe_load(edit f: FixedArray[u64,405], at: u32, data: Slice[u8]) -> unit:
+  facets no_gc, fuel
+  for i in 0..<15:
+    var x: u64=0
+    for j in 0..<17:
+      let bit=i*17+j
+      let v=as_u32(data[bit>>3])>>(bit&7)
+      x=x|(as_u64(v&1)<<j)
+    f[at+i]=x
+  let _=trust_reduce(edit f:,at:)
+
+// Inversion uses p-2, square root candidate uses (p+3)/8.
+fn trust_power(edit f: FixedArray[u64,405], r,a: u32, root: bool) -> unit:
+  facets no_gc, fuel
+  for i in 0..<15:
+    f[r+i]=f[210+i]
+  for j in 0..<255:
+    let bit=254-j
+    let _=trust_mul(edit f:,r:,a: r,b: r)
+    if (root and bit>0 and bit<252) or (not root and bit!=2 and bit!=4):
+      let _=trust_mul(edit f:,r:,a: r,b: a)
+
+// Extended Edwards coordinates X,Y,Z,T. Accumulator at 0, base at
+// 60, negated public key at 120, d and sqrt(-1) at 180 and 195.
+// Scratch from 240 permits complete addition even when doubling.
+fn trust_point_add(edit f: FixedArray[u64,405], q: u32) -> unit:
+  facets no_gc, fuel
+  let _=trust_sub(edit f:,r: 240,a: 15,b: 0)
+  let _=trust_sub(edit f:,r: 255,a: q+15,b: q)
+  let _=trust_mul(edit f:,r: 240,a: 240,b: 255)
+  let _=trust_add(edit f:,r: 255,a: 15,b: 0)
+  let _=trust_add(edit f:,r: 270,a: q+15,b: q)
+  let _=trust_mul(edit f:,r: 255,a: 255,b: 270)
+  let _=trust_mul(edit f:,r: 270,a: 45,b: q+45)
+  let _=trust_mul(edit f:,r: 270,a: 270,b: 180)
+  let _=trust_add(edit f:,r: 270,a: 270,b: 270)
+  let _=trust_mul(edit f:,r: 285,a: 30,b: q+30)
+  let _=trust_add(edit f:,r: 285,a: 285,b: 285)
+  let _=trust_sub(edit f:,r: 300,a: 255,b: 240)
+  let _=trust_sub(edit f:,r: 315,a: 285,b: 270)
+  let _=trust_add(edit f:,r: 330,a: 285,b: 270)
+  let _=trust_add(edit f:,r: 345,a: 255,b: 240)
+  let _=trust_mul(edit f:,r: 0,a: 300,b: 315)
+  let _=trust_mul(edit f:,r: 15,a: 330,b: 345)
+  let _=trust_mul(edit f:,r: 30,a: 315,b: 330)
+  let _=trust_mul(edit f:,r: 45,a: 300,b: 345)
