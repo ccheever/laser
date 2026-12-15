@@ -99,8 +99,8 @@
       "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
       "(cd $WORK && $LASER test $WORK/cases.lsrk --json)"
     ],
-    "vectors": 2776,
-    "tests": 466,
+    "vectors": 2782,
+    "tests": 470,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -165,7 +165,7 @@
       "signature",
       "capture"
     ],
-    "sha256": "78d246297bb955418e9fceb8961db453f420639964e5b75032891c52c9f16a78"
+    "sha256": "4914fc39701026b3fe6c706ef6dfd7a4b9547057e8f575cc13ad54dd577a1194"
   },
   "target": {
     "commands": [
@@ -175,9 +175,9 @@
     ]
   },
   "wasm": {
-    "approved": 3805,
+    "approved": 3878,
     "residual": 456,
-    "passed": 466
+    "passed": 470
   },
   "rung1": {
     "commands": [
@@ -208,7 +208,7 @@
       "CT_SUPPRESS=ct_ev_pages ./after",
       "CT_SUPPRESS=ct_ev_status ./after"
     ],
-    "observations": 2776,
+    "observations": 2782,
     "mismatches": [
       {
         "export": "ct_ev_declare",

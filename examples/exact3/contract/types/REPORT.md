@@ -94,13 +94,12 @@ All 78 type and two analyzer tests passed with only algebra installed.
 
 The command trial passed 693 observations in 117 tests per arm,
 including Wasm, and rejected 27 directed mutations. The full
-[events run](events/evidence.json) at 04:31 matched 2,776 vectors
-in 466 tests per arm including Wasm. It rejected 57 directed changes
-and all ten skipped exports. One million selector calls matched Rust.
-Native verification approved 943 sites with 444 residual. Wasm with
-tests had 3,805 approved and 456 residual. All 78 type tests and both
-analyzer tests passed with all eleven bodies replaced. Follow-up
-tests add six vectors and exercise malformed argument loans.
+[events run](events/evidence.json) in the clean root replay matched
+2,782 vectors in 470 tests per arm including Wasm. It rejected all
+57 directed changes and ten skipped exports. One million selector
+calls matched Rust. Native verification approved 943 sites with 444
+residual. Wasm with tests had 3,878 approved and 456 residual.
+All 78 type tests and both analyzer tests passed.
 
 Independent event checks refused 398 of 400 changes. Two redundant
 conditions have equivalence arguments in events/mutation-survivors.tsv.
