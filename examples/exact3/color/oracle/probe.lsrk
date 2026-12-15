@@ -1,0 +1,8 @@
+// Dependency checks only. These signatures are absent from the library.
+@export_abi
+fn color_math_probe(v,w,power: f64) -> ColorTriple:
+	return ColorTriple(x: color_cbrt(v),y: color_pow(x: v,y: power),z: color_atan2(y: v,x: w))
+
+@export_abi
+fn color_angle_probe(v: f64) -> ColorTriple:
+	return color_sincos(v)

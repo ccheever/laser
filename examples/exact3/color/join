@@ -10,3 +10,6 @@ parse.lsrk
 metadata.lsrk
 repair.lsrk
 format.lsrk
+math.lsrk
+trig.lsrk
+conversions.lsrk
