@@ -370,3 +370,16 @@ expression, E0599 on as_mut_flattened, then E0463 for exact_text. The
 stager now uses the closing brace, as_flattened_mut and both search
 paths. The test-name guard subsequently caught three te_record tests
 leaking from Cargo's cache. The probe build now has a separate target.
+
+## Itemization and shaping
+
+Run `"$LASER" check oracle/limits/request.lsrk` for the function value
+error and `"$LASER" check oracle/limits/loan.lsrk` for the borrowed
+field error. These affect fallback_window on dyn Shaper and the
+suspended IsolatedShape request. The Rust host still owns the glyph
+reply and typed ranges across waits. Reproduce the lifetime requirement
+with the unchanged test an_edit_that_cannot_fit_a_scalar_keeps_the_accepted_paragraph
+in itemize/check.sh. Neither partial row covers transferring the
+paragraph's style, box, context and cache owners to K. The scratch
+adapter projects the script and safety arrays and restricts offsets
+to u32. The Rust surface uses usize.

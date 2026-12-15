@@ -585,3 +585,32 @@ removed every sequence visit stopped making progress. The first
 mutant process was terminated. A replay now rejects zero progress before
 completion. The repeated campaign completed without a timeout. The
 adapter is limited to the paths in [bidi coverage](bidi/coverage.csv).
+
+## Script and shaping experiment
+
+The itemize group replaces the indexed bracket stack, ordered
+intersection of script extensions, byte commitment, fallback target
+and next byte, joining and hidden predicates, safety bit packing and
+line cache selection. The bracket index has 128 open-addressed slots.
+Each opener records two links so popping an unmatched inner bracket
+and restoring the previous opener for the same key both take bounded
+work. The state keeps the number of full discarded pages even at
+exact multiples of 256. A pending close costs a charge on each retry.
+The native suite retains the independent search over 262,144 strings.
+
+The 401 rows include 64 cache decisions and both sides of the 64-bit
+inline boundary. The fallback oracle evaluates the original target
+expression copied out of the pinned private function at recording time.
+The Rust implementation tests link unchanged. All ten kmutate samples
+and sixteen dedicated faults were refused. The K replay checks the
+committed byte and work residue as well as every script.
+
+The scalar ABI requires copying the boundary column and repacking
+the unsafe flags. An opener row costs 16 bytes for every scalar and
+the script state costs 2,080 bytes per active call. Rust allocates
+its bracket rows only for openers. Compare a K owner with sparse
+pages and a compact ordinal buffer before adoption. A typed loan
+of a contiguous scalar field inside a record slice would avoid the
+projection and reduce this cost. See the columns reproducer and
+the existing loan proposal. The local branch keeps Rust for all
+public operations. The earlier flow timings are in flow-baseline.json.
