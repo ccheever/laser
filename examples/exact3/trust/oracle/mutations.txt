@@ -50,3 +50,11 @@ private|if ((before+64)&127)!=0: return false|if ((before+64)&127)!=0: return tr
 private|if not last and (data.len&127)!=0: return false|if not last and (data.len&127)!=0: return true
 private|if need>2: return 255|if need>3: return 255
 private|if left>0:|if left>1:
+origin_1364|last-start>253|last-start>254
+origin_1376|if count>63: return false|if count>64: return false
+origin_1386|if i==at or i-at>4: return false|if i==at or i-at>5: return false
+origin_1398|      if n>255: return false|      if n>256: return false
+origin_1436|  if gap: return words<8|  if gap: return words<=8
+origin_1408|if at==i or (s[at]==48 and i-at>1): return false|if at==i: return false
+parse_1653|(x==1844674407370955161 and digit>5)|(x==1844674407370955161 and digit>6)
+parse_1622|if count>=TRUST_MAX_SIGS_PER_ROLE: return 9|if count>TRUST_MAX_SIGS_PER_ROLE: return 9

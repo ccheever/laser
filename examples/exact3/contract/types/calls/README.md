@@ -62,3 +62,15 @@ and the scope operations in `each_call`. Both application arms
 compile without those observers and compare ordinary results,
 including final action parameter tables. The case count therefore
 differs between the direct replay and application runs.
+
+## Action bodies
+
+The K index publishes ordinal slots with first-declaration priority.
+The block returns sites for declarations, reads, action-valued
+arguments, execution and generated IDs. A rejected preliminary check
+skips the rest of that site. The application lends syntax and
+sibling replies to K, including inference, unification, collection
+ownership and arm binding results. K chooses the visible declaration,
+diagnostic, target kind and write, and orders the branch visits. The
+adapter holds the original application scopes and applies the selected
+changes. Each block receives a separate scope and local frame.

@@ -1,0 +1,4 @@
+// Capture is an effect of evaluating the action in the command scope.
+// The same opcode stream cannot substitute for the resulting capture.
+pub fn test_web_events_command_capture() -> bool:
+	return web_commands_handler(bits: 1, kind: 0, node: 1, body: 7, captured: 0)==1 and web_commands_handler(bits: 1, kind: 0, node: 1, body: 7, captured: 1)==2

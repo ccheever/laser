@@ -42,3 +42,27 @@ pub fn cp_session_demands(resources: Slice[u32], tags: Slice[u8], edit order: Sl
 		output[n]=(as_u64(resource)<<32)|as_u64(tag)
 		n+=1
 	return n
+
+// Image.slot selects the owner before consulting the graph. Reading
+// the graph is required even if a pending host write wins afterwards.
+// A staged candidate takes precedence over that pending write.
+pub fn cp_session_slot_source(local, owned, readable, changed, pending: bool) -> u32:
+	facets no_gc
+	if local:
+		if owned: return 1
+		return 19
+	if not readable: return 8
+	if not changed and pending: return 3
+	return 2
+
+// A missing derive is malformed. Otherwise bit 0 requests the
+// forward-alias wait source, bit 1 a projection lookup. A miss in
+// that lookup falls back to the slot. Alias tags are absent, slot,
+// projection and missing derive.
+pub fn cp_session_alias(id, deriving, alias: u32, linked: bool) -> u32:
+	facets no_gc
+	if alias>2: return 8
+	var flags: u32=0
+	if id>deriving and alias!=0: flags=1
+	if linked and alias==2: flags+=2
+	return flags

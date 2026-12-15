@@ -54,6 +54,11 @@ fn cp_session_abi_trace(op: u32, key: Slice[u8], args: Slice[u64], edit msg: Sli
 		answer=cp_session_scalars(code: key.take(split), tags: key.tail(split), initial: args.take(root_count), args: args.tail(root_count), edit msg:, edit intents: stores.as_mut_slice())
 		let limit: u32=9
 		for i in 0..<limit: msg[1+i]=stores[i]
+	else if op==83:
+		let bits=msg[0]
+		msg[0]=as_u64(cp_session_slot_source(local: (bits&1)!=0, owned: (bits&2)!=0, readable: (bits&4)!=0, changed: (bits&8)!=0, pending: (bits&16)!=0))
+	else if op==84:
+		msg[0]=as_u64(cp_session_alias(id: as_u32(msg[0]), deriving: as_u32(msg[1]), alias: as_u32(msg[2]), linked: msg[3]!=0))
 	else: return 8
 	return answer
 

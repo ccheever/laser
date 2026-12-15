@@ -203,6 +203,22 @@ and pass that answer to ce_open_kept. Token 3 rejects an invalid cursor.
 Session presence, the data flag, account key and empty ordinary image
 can settle the initial request without reading the plan.
 
+For action 3, call ce_image_room with the original byte count and
+discard on CD_NONE. The returned number of u32 words backs a private
+index. Lend the image and account bytes, account presence and the
+admitted plan's type, field, resource and name tables to ce_image_decode.
+Each resource row contains counted name offset, type ID, flags and
+each length. Flags encode keep, transient, fetch and secret in bits
+0 through 3. Fold every fetch header value with ce_image_header.
+
+Discard the candidate on CD_NONE. Otherwise the returned count selects
+nine-word rows in wire order. Each row gives name offset and length,
+the offset of a 32-byte key, then three offset and length pairs for
+ETag, last modified and the validated plan value. Zero-length validators
+are absent. Copy the typed entries before releasing the bytes and index.
+The adapter still materializes Rust Values and a sorted map for the
+session and uses the Rust encoder on a dirty take.
+
 ## Product links and refusal text
 
 Pass the ordinal of the schema's host Column to ce_product_selection.

@@ -119,7 +119,6 @@ def integrate(run,work,target,tree):
     src=overlay/'game/2d/src'
     with (src/'lib.rs').open('a') as f:
         f.write(f'\nextern crate {native} as g2;\n')
-        f.write((work/'ties.rs').read_text())
     patch(src,run('./constants'))
     from .examples import patch as patch_examples
     patch_examples(src.parent/'examples',native)
@@ -138,6 +137,8 @@ def integrate(run,work,target,tree):
         key='CARGO_ENCODED_'+flag
         flags=os.environ[key].split('\x1f') if os.environ.get(key) else os.environ.get(flag,'').split()
         os.environ[key]='\x1f'.join(flags+['-L'+str(deps)])
+    from .flow import check as result_flow
+    flow=result_flow(run,overlay/"game",work)
     from .host import capabilities,arguments,registration
     host=capabilities(run,overlay/'game',tree,work)
     skip=arguments(host)
@@ -168,5 +169,5 @@ def integrate(run,work,target,tree):
     from .arrival import arrival
     visits=collect(work,log,timing)
     observed,probes,stdout=arrival(run,work,overlay,native)
-    return dict(console=stdout,adapter_probes=sites,bypass_entries=bypassed,packages=counts,host=host,timing_passed=measured,
+    return dict(console=stdout,result_flow=flow,adapter_probes=sites,bypass_entries=bypassed,packages=counts,host=host,timing_passed=measured,
                 archive_sha256=digest,visits=visits,arrival=observed,probes=probes)
