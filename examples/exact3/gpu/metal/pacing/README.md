@@ -8,4 +8,6 @@
 
 Run ./check.sh for the differential replay. Run the parent check for
 real callback, exception, resize, teardown and painter tests.
-Scaffolding includes 139 Rust oracle lines and 41 Rust adapter lines plus an isolated range observation in overlay.py.
+
+Scaffolding includes 155 Rust oracle lines and 41 Rust adapter lines.
+The [parent inventory](../README.md#scaffolding) also counts overlay edits.

@@ -1,0 +1,29 @@
+
+fn dt_directory_script(gate: bool, path, replies, expected: Slice[u8], status: u32) -> u32:
+	var job: FixedArray[u32,3]=fixed_new()
+	for i in 0..<expected.len:
+		let op=dt_directory(gate:, path:, reply: as_u32(replies[i]), edit job: job.as_mut_slice())
+		if op!=as_u32(expected[i]): return i+1
+	if job[1]!=0 or job[2]!=status: return 100
+	return 0
+
+pub fn test_dt_directory_gate() -> u32:
+	return dt_directory_script(gate: true, path: b"x", replies: b"\x00\x00\x00\x01\x00\x00\x00\x00\x01\x00\x01\x00", expected: b"\x02\x03\x04\x02\x03\x04\x05\x03\x06\x03\x06\x00", status: 0)
+
+pub fn test_dt_directory_error() -> u32:
+	return dt_directory_script(gate: true, path: b"x", replies: b"\x00\x00\x00\x01\x00\x02\x00\x00", expected: b"\x02\x03\x04\x02\x03\x06\x06\x07", status: 2)
+
+pub fn test_dt_directory_cancel() -> u32:
+	return dt_directory_script(gate: false, path: b"a.contract", replies: b"\x00\x00\x00\x00\x00\x01\x03\x02", expected: b"\x01\x02\x03\x04\x01\x05\x06\x07", status: 3)
+
+pub fn test_dt_directory_script() -> u32:
+	return dt_directory_script(gate: false, path: b"a.test.contract", replies: b"\x00\x00\x00\x00\x00\x01\x01\x00", expected: b"\x01\x02\x03\x04\x01\x03\x06\x00", status: 0)
+
+pub fn test_dt_directory_skip() -> u32:
+	return dt_directory_script(gate: false, path: b"a", replies: b"\x00\x00\x00\x00\x00\x01\x00", expected: b"\x01\x02\x03\x04\x03\x06\x00", status: 0)
+
+pub fn test_dt_directory_open_failed() -> u32:
+	return dt_directory_script(gate: false, path: b"a", replies: b"\x00\x00\x02", expected: b"\x01\x02\x07", status: 2)
+
+pub fn test_dt_directory_bare_sidecar() -> u32:
+	return dt_directory_script(gate: false, path: b".test.contract", replies: b"\x00\x01", expected: b"\x01\x00", status: 0)

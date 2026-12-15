@@ -1,0 +1,6 @@
+file	line	was	became	reason
+glows.lsrk	23	<	<=	The immediately preceding equality case returns the hit. Only unequal comparisons reach this branch.
+glow_shader.lsrk	53	length==GD_NONE	false	One anchor is required and the reservation includes the full replacement and every suffix. The unchanged provider cannot reject that replacement.
+glow_shader.lsrk	55	mix.status!=0	false	The mix size used in the reservation comes from a query to the same provider. Its full result fits the remaining loan.
+glow_shader.lsrk	59	end!=cap	false	The exact capacity is the input plus the three extra replacement bytes and four fixed suffix lengths. Each append fits by construction and ends at that capacity.
+effects.lsrk	53	>	>=	Equality at positive one writes 0x3f800000, the bit pattern already in the output. NaNs fail both comparisons.

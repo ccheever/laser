@@ -44,7 +44,7 @@ def integrate():
             calls[pkg+' '+name].update(captured)
 
     def tests(package):
-        log=run('cargo','test','--offline','--locked','-p',package,'--','--test-threads=2','--show-output',cwd=dest)
+        log=run('cargo','test','--offline','--locked','-p',package,'--','--test-threads=1','--show-output',cwd=dest)
         (work/(package+'.log')).write_text(log)
         counts=re.findall(r'test result: ok. (\d+) passed; 0 failed; (\d+) ignored',log)
         assert counts and int(counts[0][0])>0

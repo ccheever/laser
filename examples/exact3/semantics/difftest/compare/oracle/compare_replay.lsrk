@@ -1,0 +1,88 @@
+fn dt_cmp_ends(sizes: Slice[u8], edit ends: Slice[u32]) -> u32:
+	var n: u32=0
+	for i in 0..<sizes.len:
+		n+=as_u32(sizes[i])
+		ends[i]=n
+	return n
+
+fn dt_cmp_steps(text: Slice[u8], ends: Slice[u32], starts, omitted: Slice[u8]) -> u32:
+	var found: FixedArray[u32,64]=fixed_new()
+	if dt_chunks(text:, ends:, edit starts: found.as_mut_slice())!=starts.len: return 1
+	for i in 0..<starts.len:
+		if found[i]!=as_u32(starts[i]): return 2
+	var note: FixedArray[u32,3]=fixed_new()
+	for i in 0..<omitted.len:
+		if dt_omitted_at(text:, ends:, at: as_u64(i), edit note: note.as_mut_slice())!=(omitted[i]==49): return 3
+	return 0
+
+fn dt_cmp_reason(rust, lean, reason: Slice[u8], info: Slice[u32]) -> u32:
+	let n=info[3]-info[2]
+	if info[1]==2:
+		if n!=reason.len or not lean.eq_at(info[2],reason): return 4
+		return 0
+	if n>reason.len or not rust.eq_at(info[2],reason.take(n)): return 5
+	if info[1]==1:
+		if n!=reason.len: return 6
+		return 0
+	var suffix: FixedArray[u8,80]=fixed_new()
+	let extra=dt_compare_suffix(edit bytes: suffix.as_mut_slice())
+	if extra!=reason.len-n or not reason.eq_at(n,suffix.as_slice().take(extra)): return 7
+	return 0
+
+fn dt_cmp_filtered(text: Slice[u8], spans: Slice[u64], expected, sizes: Slice[u8]) -> u32:
+	if spans.len!=sizes.len: return 8
+	var p: u32=0
+	for i in 0..<sizes.len:
+		let start=as_u32(spans[i]>>32)
+		let size=as_u32(sizes[i])
+		if as_u32(spans[i]&0xffffffff)-start!=size: return 9
+		if not text.eq_at(start,expected.tail(p).take(size)): return 10
+		p+=size
+	if p!=expected.len: return 11
+	return 0
+
+fn dt_cmp_example(rust, lean, r, l, starts, omitted: Slice[u8], tag, at: u32, reason, flat, sizes: Slice[u8]) -> u32:
+	var re: FixedArray[u32,64]=fixed_new()
+	var le: FixedArray[u32,64]=fixed_new()
+	if dt_cmp_ends(sizes: r, edit ends: re.as_mut_slice())!=rust.len: return 12
+	if dt_cmp_ends(sizes: l, edit ends: le.as_mut_slice())!=lean.len: return 13
+	let right_ends=le.as_slice().take(l.len)
+	let left_ends=re.as_slice().take(r.len)
+	let steps=dt_cmp_steps(text: rust, ends: left_ends, starts:, omitted:)
+	if steps!=0: return steps
+	var left: FixedArray[u64,128]=fixed_new()
+	var right: FixedArray[u64,128]=fixed_new()
+	let a=dt_compare_flatten(text: rust, ends: left_ends, edit spans: left.as_mut_slice())
+	let b=dt_compare_flatten(text: lean, ends: right_ends, edit spans: right.as_mut_slice())
+	var info: FixedArray[u32,4]=fixed_new()
+	let got=dt_compare(rust:, lean:, re: left_ends, le: right_ends, left: left.as_slice().take(a), right: right.as_slice().take(b), edit detail: info.as_mut_slice())
+	if got!=tag: return 14
+	if tag==3:
+		if info[0]!=at: return 15
+		return dt_cmp_filtered(text: lean, spans: right.as_slice().take(b), expected: flat, sizes:)
+	if tag==5: return dt_cmp_reason(rust:, lean:, reason:, info: info.as_slice())
+	return 0
+
+fn dt_cmp_project(line, expected: Slice[u8], drop_line: bool, seed: u64) -> u32:
+	if dt_seed_of(line)!=seed: return 16
+	let span=dt_compare_project(line)
+	if drop_line:
+		if span!=0xffffffffffffffff: return 17
+		return 0
+	if span==0xffffffffffffffff: return 18
+	let start=as_u32(span>>32)
+	let end=as_u32(span&0xffffffff)
+	if line.len-(end-start)!=expected.len: return 19
+	if not expected.eq_at(0,line.take(start)) or not expected.eq_at(start,line.tail(end)): return 20
+	return 0
+
+pub fn test_dt_cmp_non_handler() -> u32:
+	if dt_compare_project(b"ran invalid name#1 tail")!=0: return 1
+	return 0
+
+pub fn test_dt_cmp_short_suffix() -> u32:
+	var buf: FixedArray[u8,1]=fixed_new()
+	buf[0]=255
+	let n=dt_compare_suffix(edit bytes: buf.as_mut_slice())
+	if n<=1 or buf[0]!=255: return 1
+	return 0

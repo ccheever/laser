@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+statics.lsrk	24	1	>=	>	refused	2	return s.len>=needle.len and s.eq_at(0,needle)
+statics.lsrk	33	1	quoted	true	refused	2	if quoted:
+statics.lsrk	34	1	escaped	false	refused	1	if escaped: escaped=false
+statics.lsrk	34	1	false	true	refused	2	if escaped: escaped=false
+statics.lsrk	35	1	true	false	refused	1	else if b==92: escaped=true
+statics.lsrk	36	1	b==34	true	refused	2	else if b==34: quoted=false
+statics.lsrk	36	1	b==34	false	refused	3	else if b==34: quoted=false
+statics.lsrk	38	1	b==34	true	refused	2	if b==34: quoted=true
+statics.lsrk	38	1	b==34	false	refused	2	if b==34: quoted=true
+statics.lsrk	47	1	vfy_prefix(s:, needle: b"pub(super) ")	false	refused	1	else if vfy_prefix(s:, needle: b"pub(super) "): at=11
+statics.lsrk	49	1	vfy_prefix(s:, needle: b"pub ")	false	refused	2	else if vfy_prefix(s:, needle: b"pub "): at=4
+statics.lsrk	51	1	not vfy_prefix(s: s.tail(at), needle: b"static ")	true	refused	1	if not vfy_prefix(s: s.tail(at), needle: b"static "): return 0
+statics.lsrk	54	1	at>=s.len or s[at]<65 or s[at]>90	false	refused	1	if at>=s.len or s[at]<65 or s[at]>90: return 0
+statics.lsrk	54	1	>=	>	refused	2	if at>=s.len or s[at]<65 or s[at]>90: return 0
+statics.lsrk	54	1	at>=s.len or s[at]<65 or s[at]>90	true	refused	1	if at>=s.len or s[at]<65 or s[at]>90: return 0
+statics.lsrk	56	1	p<s.len	false	refused	1	while p<s.len:
+statics.lsrk	58	1	and	or	refused	2	if not ((c>=65 and c<=90) or c==95 or (c>=48 and c<=57)): break
+statics.lsrk	58	1	>=	>	refused	1	if not ((c>=65 and c<=90) or c==95 or (c>=48 and c<=57)): break
+statics.lsrk	58	1	>=	>	refused	1	if not ((c>=65 and c<=90) or c==95 or (c>=48 and c<=57)): break
+statics.lsrk	58	1	<=	<	refused	2	if not ((c>=65 and c<=90) or c==95 or (c>=48 and c<=57)): break
+statics.lsrk	58	1	or	and	refused	2	if not ((c>=65 and c<=90) or c==95 or (c>=48 and c<=57)): break
+statics.lsrk	61	1	or	and	refused	3	if colon>=s.len or s[colon]!=58: return 0
+statics.lsrk	67	1	base_validate(source)!=as_u64(source.len)	false	refused	2	if base_validate(source)!=as_u64(source.len): return -1
+statics.lsrk	67	1	!=	==	refused	3	if base_validate(source)!=as_u64(source.len): return -1
+statics.lsrk	75	1	pos<source.len	false	refused	1	while pos<source.len:
+statics.lsrk	83	1	c==10	false	refused	1	if c==10: break
+statics.lsrk	83	1	==	!=	refused	3	if c==10: break
+statics.lsrk	84	1	and	or	refused	2	if c==47 and pos<source.len and source[pos]==47: comment=true
+statics.lsrk	84	1	==	!=	refused	2	if c==47 and pos<source.len and source[pos]==47: comment=true
+statics.lsrk	84	1	==	!=	refused	1	if c==47 and pos<source.len and source[pos]==47: comment=true
+statics.lsrk	84	1	c==47 and pos<source.len and source[pos]==47	false	refused	2	if c==47 and pos<source.len and source[pos]==47: comment=true
+statics.lsrk	88	1	left==end	false	refused	2	if left==end: continue
+statics.lsrk	88	1	left==end	true	refused	2	if left==end: continue
+statics.lsrk	94	1	skipping	false	refused	1	if skipping:
+statics.lsrk	95	1	<=	<	refused	1	if depth<=target: skipping=false
+statics.lsrk	97	1	vfy_prefix(s: text, needle: b"#[cfg(test)]")	false	refused	1	if vfy_prefix(s: text, needle: b"#[cfg(test)]"):
+statics.lsrk	103	1	delta>0	false	refused	3	if delta>0:
+statics.lsrk	109	1	name!=0	false	refused	2	if name!=0:
+statics.lsrk	109	1	name!=0	true	refused	2	if name!=0:
+statics.lsrk	110	1	count<rows.len/3	true	refused	2	if count<rows.len/3:

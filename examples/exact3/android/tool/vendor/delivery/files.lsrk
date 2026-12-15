@@ -1,0 +1,145 @@
+// Read protocols 0 bounded document, 1 checkpoint header, 2 identity,
+// 3 boot record. A read_exact request is a single host primitive. The
+// first stat supplies identity, the second enforces the checkpoint limit.
+// 1 open, 2 stat, 3 modified, 4 restat, 5 read, 6 decode, 7 make handle,
+// 8 check owner. Terminal results distinguish absence from changed files.
+@export_abi
+pub fn del_document(kind,done: u32,failed,value: bool,length,expected,limit: u64) -> u32:
+  facets no_gc
+  if kind>3 or done>8: return 19
+  if failed: return 11
+  if done==0: return 1
+  if done==1:
+    if not value: return 10
+    return 2
+  if done==2:
+    if kind==0:
+      if length>limit: return 12
+      return 5
+    if kind==2 and length!=expected: return 10
+    if kind==3:
+      if length!=1024: return 13
+      return 5
+    return 3
+  if done==3:
+    if kind==1: return 4
+    if value: return 7
+    return 10
+  if done==4:
+    if kind==1:
+      if length>limit: return 12
+      return 5
+    if length!=expected: return 14
+    return 6
+  if done==5:
+    if kind==0: return 4
+    if kind==1 and not value: return 15
+    return 6
+  if done==6:
+    if kind==1: return 7
+    if kind==3: return 8
+    return 9
+  if done==7 and kind==2 and not value: return 10
+  if done==8 and not value: return 16
+  return 9
+
+// Transfer preparation. Each file needs create, full write, fsync, close.
+// Files 0,1,2 are pin, manifest and compact receipt. The remaining files
+// contain lengths in digest order. Delay indexing until all three exist.
+@export_abi
+pub fn del_prepare(edit j: Slice[u32],done: u32,failed: bool,n: u32) -> u32:
+  facets no_gc
+  if j.len!=3 or j[0]!=done or done>8: return 11
+  var op=done+1
+  if done==6:
+    j[1]+=1
+    op=3
+    if j[1]==3: op=7
+    if j[1]>3 and j[1]-3==j[2]: op=8
+  if done==7:
+    j[2]=n
+    if n!=0: op=3
+  if failed: op=10
+  j[0]=op
+  return op
+
+// Fixed host sequences. New files create/write/sync. Blob preparation
+// reserves/creates/streams/syncs. Publication opens/ensures/renames/syncs
+// the child then the parent. Teardown always tries both removals.
+@export_abi
+pub fn del_effect(kind,done: u32,failed: bool) -> u32:
+  facets no_gc
+  if kind>3 or done>5: return 12
+  if failed and kind!=3: return 11
+  if (kind==0 and done==3) or (kind==1 and done==4): return 10
+  if (kind==2 and done==5) or (kind==3 and done==2): return 10
+  return done+1
+
+// Missing-blob inspection rechecks the checkpoint even for an empty list.
+// The generation request performs its second selection after reacquiring
+// the transaction and keeps the original pin across that interval.
+@export_abi
+pub fn del_missing(done: u32,failed,same: bool) -> u32:
+  facets no_gc
+  if failed: return 6
+  if done==4 and not same: return 7
+  return done+1
+
+@export_abi
+pub fn del_generation(done: u32,failed,embedded,matching,active,same_epoch: bool) -> u32:
+  facets no_gc
+  if failed: return 11
+  if done==0 and embedded: return 9
+  if done==1 and (not matching or not active): return 10
+  if done==6 and (not matching or not same_epoch): return 10
+  return done+1
+
+@export_abi
+pub fn del_bundle(edit j: Slice[u32],done: u32,failed,found: bool,n: u32) -> u32:
+  facets no_gc
+  if j.len!=3 or j[0]!=done or done>9: return 14
+  var op=done+1
+  if done==3:
+    j[1]=0
+    j[2]=n
+    if n==0: op=5
+  if done==4:
+    j[1]+=1
+    if j[1]<j[2]: op=4
+    if not found: op=11
+  if done==5:
+    j[1]=0
+    j[2]=n
+    if n==0: op=9
+  if done==6 and not found: op=12
+  if done==7:
+    j[1]+=1
+    op=9
+    if j[1]<j[2]: op=6
+  if failed: op=13
+  j[0]=op
+  return op
+
+@export_abi
+pub fn del_lookup(hashes,key: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let n=hashes.len/32
+  if key.len!=32: return n
+  for i in 0..<n:
+    var found=true
+    for j in 0..<32:
+      if hashes[i*32+j]!=key[j]:
+        found=false
+        break
+    if found: return i
+  return n
+
+// Lock completion. 0 acquired, 1 held elsewhere, 2 host error.
+// Under transaction semantics contention is a WouldBlock error.
+@export_abi
+pub fn del_lease(transaction: bool,status: u32) -> u32:
+  facets no_gc
+  if status==0: return 1
+  if status!=1: return 4
+  if transaction: return 3
+  return 2

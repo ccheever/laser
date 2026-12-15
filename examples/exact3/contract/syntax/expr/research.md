@@ -5,7 +5,7 @@
 The four files have 54 parser-visible methods or module functions.
 None is exported by the Rust crate. The group uses the lexer's token
 ABI, cursor helpers, checked tree writer, member vocabulary and the
-lead's copy of base snapshot 004. There are no direct exact-motion
+published base snapshot 006 in a disposable copy of the lead's join. There are no direct exact-motion
 calls in these modules. No private copy of that library is needed.
 The syntax join still needs nested records and boolean fields after
 the compiler's flat shared-record update. The 86-source checkout
@@ -148,34 +148,58 @@ does not measure whole-parser throughput. K was slower on this workload.
 ## Reproducibility
 
 The supplementary Wasm corpus uses seed 1196. The primary check uses
-18 batched edits with distinct failure witnesses. Isolation comes
-from a separate kmutate sweep, one sampled fault per production
+22 batched edits with distinct failure witnesses. Isolation comes
+from a separate kmutate sweep, two sampled faults per production
 file. This sample leaves substantial untested mutation space. A
 surviving fault is a coverage gap even when whole-file suites pass.
 The earlier failures and reruns are recorded in the lane report.
 
 The sweep results in oracle/mutations.tsv retain the sampled
-condition and outcome per file. The template and free-call faults are
-also in the primary batched check. The fixed seed and fault limit
+condition and outcome per file. The primary check also tests the
+template marker, free-call, ternary, percent and retired-edit faults. The fixed seed and fault limit
 are in oracle/sweep.sh.
 
-## Results at the pin
+## Independent audit follow-up
 
-The group build certified 3,171/4,961 sites on both targets. The
-remaining 1,790 sites retain runtime checks. The K-only build also
-passed with RUST_TREE unset in a clean archive. The three-arm replay
-passed 296 checks including 55 distinct streams from 75 input rows,
-151 grammar vectors, 74 surface projections and 16 private tests.
-Wasm matched 2,165 lookahead observations, 225 primary grammar and
-surface cases and 1,016 supplementary cases.
-The native comparison matched 38 million calls and the byte check
-matched one million inputs. Each of the 38 early returns was detected.
-All 18 targeted faults failed their designated test. Each of the
-16 sampled faults was rejected, including the individual rerun of
-store.lsrk. The sweep before that rerun exited with one survivor.
+The archived reference and trial disagreed on 14 of the 24 new
+regressions before the fixes. A completed ternary must return to the
+parent. Re-entering the binary loop reinterpreted an unconsumed unit
+suffix as modulo. A failed interpolation must restore the ranges and
+names from its own checkpoint. Deferred call and migration effects
+survive a trailing-token error only when the inner expression
+succeeded. An enclosing interpolation whose expression failed
+discards even those effects. A single status test on all frames could
+not distinguish the two paths.
 
-The archived check ran 167 syntax tests and one contract-validate
-test successfully on Linux x86-64. The nine syntax test files,
-dependent test and inline test module matched the reference bytes.
-All 61 files in the archived expr directory had the same hashes
-before and after the check. macOS arm64 was unavailable for this run.
+The additional generator uses seed 0x1028a51c77014421 and retries
+lexical errors. It varies numeric signs and spacing, follows a
+percentage with punctuation or a platform attribute, nests ternaries
+and interpolations, and combines them with discarded list entries,
+match arms, argument lists and view headers. It compares all of the
+private state observed by the main probes and checks K invocation.
+The fixed public parse cases compare complete SyntaxError values.
+
+## Results after the audit
+
+The final archive used the integration branch containing compiler
+update 4 and snapshot 006 in the group join. The compiler and Rust
+versions come from evidence.json. Both native and Wasm builds
+certified 3,648 of 5,575 sites. The remaining 1,927 keep runtime
+checks. A separate build with RUST_TREE unset emitted identical
+joined source and Wasm bytes.
+
+All 329 three-arm checks passed, covering 55 unique lookahead streams,
+171 grammar cases, 80 surface cases and 23 private checks. Wasm
+matched 2,165 lookahead observations, 171 grammar cases, 80 surface
+cases and 1,016 supplementary cases. All 22 targeted mutations
+failed their designated tests. The native run passed 30 audit
+regressions, 1.2 million mixed inputs including 952,416 refusals,
+38 million direct adapter comparisons and one million UTF-8 inputs.
+Each of the 38 early-return controls was detected.
+
+The integrated adapter passed 167 syntax tests and one dependent test.
+All nine syntax test files, the dependent test file and the inline
+test module were byte-identical to the reference. The second sweep
+rejected both sampled faults on every implementation file, 32 in
+total with zero timeouts. The archived expr directory retained all
+64 file hashes. This run used Linux x86-64. No macOS host was available.

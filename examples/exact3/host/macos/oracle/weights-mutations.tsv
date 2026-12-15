@@ -1,9 +1,9 @@
 file	line	class	was	became	result	seconds	source
-weights.lsrk	5	3	10	11	SURVIVED	6	var digits: FixedArray[u8, 10]=fixed_new()
-weights.lsrk	5	3	10	9	refused	7	var digits: FixedArray[u8, 10]=fixed_new()
-weights.lsrk	6	1	<	<=	refused	1	for i in 0..<weights.len:
-weights.lsrk	7	1	i!=0	true	refused	6	if i!=0: pos=mac_append(edit dst:, n: pos, value: b", ")
-weights.lsrk	7	1	i!=0	false	refused	6	if i!=0: pos=mac_append(edit dst:, n: pos, value: b", ")
-weights.lsrk	7	1	!=	==	refused	7	if i!=0: pos=mac_append(edit dst:, n: pos, value: b", ")
-weights.lsrk	7	3	0	1	refused	6	if i!=0: pos=mac_append(edit dst:, n: pos, value: b", ")
-weights.lsrk	8	1	false	true	SURVIVED	7	let used=base_digits(bits: as_u64(weights[i]), is_signed: false, edit dst: digits.as_mut_slice())
+weights.lsrk	5	3	10	11	SURVIVED	2	var digits: FixedArray[u8, 10]=fixed_new()
+weights.lsrk	5	3	10	9	refused	2	var digits: FixedArray[u8, 10]=fixed_new()
+weights.lsrk	6	1	<	<=	refused	0	for i in 0..<weights.len:
+weights.lsrk	7	1	i!=0	true	refused	2	if i!=0: pos=mac_append(edit dst:, n: pos, value: b", ")
+weights.lsrk	7	1	i!=0	false	refused	1	if i!=0: pos=mac_append(edit dst:, n: pos, value: b", ")
+weights.lsrk	7	1	!=	==	refused	2	if i!=0: pos=mac_append(edit dst:, n: pos, value: b", ")
+weights.lsrk	7	3	0	1	refused	1	if i!=0: pos=mac_append(edit dst:, n: pos, value: b", ")
+weights.lsrk	8	1	false	true	SURVIVED	2	let used=base_digits(bits: as_u64(weights[i]), is_signed: false, edit dst: digits.as_mut_slice())

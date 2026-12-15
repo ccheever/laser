@@ -119,10 +119,13 @@ pub fn test_sun_direction() -> bool:
 	return v.x>0.0
 ```
 
-The diagnostic with the scratch path elided is
+The diagnostic before update 4 with the scratch path elided was
 `fit.lsrk: K line 1: vector.lsrk: K line 2: public record fields require a fixed-width integer`.
-The same problem applies to the private math quaternion and vector
-operations in cascade fitting. They stay with the math provider.
+On 9d7587d8 this two-module check passed with no diagnostics and its
+test passed on all three arms. Public float fields no longer force the
+join. The vendor quaternion and vector records are private, so the library
+still stages them with the provider. The preceding writable-output
+example still reports LSR0203, LSR0102 and LSR0202 on 9d7587d8.
 
 ### Native linking on macOS
 

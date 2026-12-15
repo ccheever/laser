@@ -29,7 +29,7 @@ the synchronization, generic payloads, panic isolation and callback calls.
 The trace records actual FIFO changes under the original lock. Race order
 and hence the set of observed transitions can vary between runs.
 
-The first nine optimized samples in samples.json alternated the call
+The initial nine optimized samples alternated the call
 order. A loop of 4.5 million admissions took roughly 5 to 6 ms in Rust
 and 52 to 54 ms through the generated K ABI. Both reached 2048 KiB
 maximum RSS. This is a material slowdown in the scalar call experiment.
@@ -165,3 +165,48 @@ base_validate and added base snapshot 006. The writer already uses the
 upstream collection-api implementation from its pinned copy. There is no
 local UTF-8 stand-in to replace. Both sides of the long test run retain
 the same library and generated bindings.
+
+
+## Compiler change during the long sweep
+
+The Rust-only release run completed 230 tests in 10,974.11 seconds.
+That includes all 223 unit tests and seven observer probes. For the new
+compiler run I used the same observations and rebuilt the K artifacts.
+The version of the compiler executable is checked again after the
+replay and the build records SHA-256 for both compiler and archive.
+The new archive differed from the old one despite matching Lean counts.
+
+The old integration and the new one briefly shared a Cargo target.
+Both logs name the same debug test executable. The two tests that
+respawn the executable with current_exe failed on the old run while the
+new executable was being built. The output was
+
+```
+repairs_tests::a_reopen_finds_its_store_after_the_working_directory_moves
+repairs_tests::seeded_a_launch_that_keeps_a_relative_path
+engine/partition-writer/src/repairs_tests.rs:755:10:
+called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+test result: FAILED. 201 passed; 2 failed; 20 ignored; 0 measured; 0 filtered out
+```
+
+Both passed unchanged on the new run. Neither a test change nor an
+adapter change was needed. Run the default check sequentially. Use
+separate Cargo targets when comparing two concurrent debug builds.
+The failed run did not publish evidence.
+
+## Admission benchmark after the compiler update
+
+[Raw pairs](samples.json) use the same release archive as the integration
+on compiler 9d7587d8. The loop alternates which executable mode runs first
+in nine pairs. Each measures 500,000 iterations of an open, replace, page
+commit and six reads with limits 0, 1, 255, 256, 257 and usize::MAX.
+All 18 checksums equal 14,000,000.
+
+| 4.5 million decisions | Median elapsed | Highest process RSS |
+|---|---:|---:|
+| Rust | 5.87 ms | 2,048 KiB |
+| K through the generated binding | 54.14 ms | 2,176 KiB |
+
+The median paired slowdown was 9.22×. The shared machine was also
+running the extended tests and mutation checks. The loop calls K once
+per admission. A batch interface would measure a different workload.

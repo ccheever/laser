@@ -2,19 +2,37 @@
   "coverage_files": 30,
   "coverage_lines": 6920,
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung1": {
+    "base": [
+      "vendor/base/fields.lsrk matches 003,004,005,006",
+      "vendor/base/number.lsrk matches 006",
+      "vendor/base/radix.lsrk matches 006",
+      "vendor/base/table.lsrk matches 003,004,005,006",
+      "vendor/base/text.lsrk matches 005,006"
+    ],
     "commands": [
+      "python3 oracle/vendor.py",
       "laser build library.lsrk --release --lean --emit-abi abi",
       "laser build library.lsrk --release --lean --target=wasm32 -o library.wasm"
     ],
-    "lean": "949/1413 CheckIr sites approved by Lean, 464 residual, output writes completed",
-    "wasm": "built library (wasm32 freestanding, -O3, 223958 bytes, 49273.25 ms, elided=401, emitted=451, LEAN 949/1413)"
+    "lean": "972/1426 CheckIr sites approved by Lean, 454 residual, output writes completed",
+    "wasm": "built library (wasm32 freestanding, -O3, 221743 bytes, 6515.20 ms, elided=422, emitted=437, LEAN 972/1426)"
   },
   "rung2": {
+    "audit_mutants": [
+      "M6 refused by delta_wrap",
+      "M2 refused by max_insert",
+      "M11 refused by audit_per_node",
+      "M13 refused by audit_floor",
+      "M14 refused by audit_floor",
+      "M15 refused by audit_floor",
+      "notes_layout_body refused by requests3"
+    ],
     "commands": [
+      "python3 oracle/audit.py",
       "rustc --edition 2021 oracle/grid.rs",
       "rustc --edition 2021 source.rs",
       "bash oracle/build_trace.sh",
@@ -33,6 +51,7 @@
     "grid": 166,
     "source": 46,
     "generated": [
+      "generated Unicode counters 1000000",
       "generated text 1000000",
       "generated row options 1000000",
       "mode 1 refusals 23438",
@@ -44,6 +63,9 @@
       "mode 7 refusals 39063",
       "mode 8 refusals 39063",
       "generated 8000000",
+      "single-node frames 8192 historical ids 4096 map rebuilds 14",
+      "floating result comparisons 98",
+      "Unicode whitespace scalars 1112064",
       "bulk intervals 3 vs libm. Platform differences and max ULP for log10 and powf [0, 0] [0, 0]",
       "generated schedule names, phase labels and launch arguments 1000000 each. Schedule refusals 702596"
     ],
@@ -81,7 +103,7 @@
         "seeded": 40,
         "refused": 39,
         "survived": [
-          "79"
+          "82"
         ]
       },
       "judge.lsrk": {
@@ -96,10 +118,8 @@
       },
       "calibrate.lsrk": {
         "seeded": 8,
-        "refused": 7,
-        "survived": [
-          "21"
-        ]
+        "refused": 8,
+        "survived": []
       },
       "notes.lsrk": {
         "seeded": 8,
@@ -135,10 +155,8 @@
       },
       "accounting.lsrk": {
         "seeded": 8,
-        "refused": 7,
-        "survived": [
-          "29"
-        ]
+        "refused": 8,
+        "survived": []
       },
       "build.lsrk": {
         "seeded": 40,
@@ -176,8 +194,8 @@
       }
     },
     "grid_mutant": "FAIL test_cc_grid0: pilot=Ok(0) arm1=`test_cc_grid0 0 0` arm2=`test_cc_grid0 0 0`",
-    "tests": "182/182 passed (Native -O3 == ASan/UBSan == Pilot) in 78433.05 ms",
-    "wasm": "182 wasm replays"
+    "tests": "193/193 passed (Native -O3 == ASan/UBSan == Pilot) in 10201.21 ms",
+    "wasm": "193 wasm replays"
   },
   "rung3": {
     "commands": [
@@ -187,7 +205,8 @@
       "bash oracle/hold.sh {reference,adapter}",
       "bash oracle/heap.sh",
       "bash oracle/examples.sh {reference,adapter}",
-      "python3 oracle/bypass.py"
+      "python3 oracle/bypass.py",
+      "python3 oracle/laws.py"
     ],
     "runs": {
       "reference": {
@@ -212,11 +231,59 @@
           "launch_core passed"
         ],
         "profile": [
-          "HELD press-head 31785 times",
-          "HELD reply-one-head 145 times",
-          "HELD insert-tail 130 times",
-          "HELD move-head-to-tail 50 times",
-          "HELD notes-type 25064 times"
+          "HELD press-head 100815 times",
+          "HELD reply-one-head 305 times",
+          "HELD insert-tail 299 times",
+          "HELD move-head-to-tail 133 times",
+          "HELD notes-type 86254 times"
+        ],
+        "debug_edges": [
+          "LAW core x input 0.25 judged [(10, 100, 0.25, 1.25), (10, 1000, 0.25, 1.25), (10, 10000, 0.25, 1.25)]",
+          "LAW core x acknowledge 0.25 judged [(10, 100, 0.25, 1.25), (10, 1000, 0.25, 1.25), (10, 10000, 0.25, 1.25)]",
+          "LAW core x take 1 1 judged [(10, 100, 1.0, 1.25), (10, 1000, 1.0, 1.25), (10, 10000, 1.0, 1.25)]",
+          "LAW core x input 0.25 judged [(10, 100, 0.25, 1.25), (10, 1000, 0.25, 1.25), (10, 10000, 0.25, 1.25)]",
+          "LAW core x acknowledge 0.25 judged [(10, 100, 0.25, 1.25), (10, 1000, 0.25, 1.25), (10, 10000, 0.25, 1.25)]",
+          "LAW core x take 1 1 judged [(10, 100, 1.0, 1.25), (10, 1000, 1.0, 1.25), (10, 10000, 1.0, 1.25)]",
+          "LAW core x input 0.25 judged [(10, 100, 0.25, 1.25), (10, 1000, 0.25, 1.25), (10, 10000, 0.25, 1.25)]",
+          "LAW core x acknowledge 0.25 judged [(10, 100, 0.25, 1.25), (10, 1000, 0.25, 1.25), (10, 10000, 0.25, 1.25)]",
+          "LAW core x take 1 1 judged [(10, 100, 1.0, 1.25), (10, 1000, 1.0, 1.25), (10, 10000, 1.0, 1.25)]",
+          "LAW core x input 0.25 judged [(10, 100, 0.25, 1.25), (10, 1000, 0.25, 1.25), (10, 10000, 0.25, 1.25)]",
+          "LAW core x acknowledge 0.25 judged [(10, 100, 0.25, 1.25), (10, 1000, 0.25, 1.25), (10, 10000, 0.25, 1.25)]",
+          "LAW core x take 1 1 judged [(10, 100, 1.0, 1.25), (10, 1000, 1.0, 1.25), (10, 10000, 1.0, 1.25)]",
+          "ignored fifth reading",
+          "refused three readings",
+          "delta debug overflow",
+          "delta debug overflow",
+          "kind debug overflow",
+          "total debug overflow",
+          "independent total and kind",
+          "publication 0 18446744073709551615 0 0 [3]",
+          "publication 1 199 18446744073709551615 0 [3]",
+          "publication 2 199 3 18446744073709551615 [3]"
+        ],
+        "release_edges": [
+          "LAW core x input 0.25 judged [(10, 100, 0.25, 1.25), (10, 1000, 0.25, 1.25), (10, 10000, 0.25, 1.25)]",
+          "LAW core x acknowledge 0.25 judged [(10, 100, 0.25, 1.25), (10, 1000, 0.25, 1.25), (10, 10000, 0.25, 1.25)]",
+          "LAW core x take 1 1 judged [(10, 100, 1.0, 1.25), (10, 1000, 1.0, 1.25), (10, 10000, 1.0, 1.25)]",
+          "LAW core x input 0.25 judged [(10, 100, 0.25, 1.25), (10, 1000, 0.25, 1.25), (10, 10000, 0.25, 1.25)]",
+          "LAW core x acknowledge 0.25 judged [(10, 100, 0.25, 1.25), (10, 1000, 0.25, 1.25), (10, 10000, 0.25, 1.25)]",
+          "LAW core x take 1 1 judged [(10, 100, 1.0, 1.25), (10, 1000, 1.0, 1.25), (10, 10000, 1.0, 1.25)]",
+          "LAW core x input 0.25 judged [(10, 100, 0.25, 1.25), (10, 1000, 0.25, 1.25), (10, 10000, 0.25, 1.25)]",
+          "LAW core x acknowledge 0.25 judged [(10, 100, 0.25, 1.25), (10, 1000, 0.25, 1.25), (10, 10000, 0.25, 1.25)]",
+          "LAW core x take 1 1 judged [(10, 100, 1.0, 1.25), (10, 1000, 1.0, 1.25), (10, 10000, 1.0, 1.25)]",
+          "LAW core x input 0.25 judged [(10, 100, 0.25, 1.25), (10, 1000, 0.25, 1.25), (10, 10000, 0.25, 1.25)]",
+          "LAW core x acknowledge 0.25 judged [(10, 100, 0.25, 1.25), (10, 1000, 0.25, 1.25), (10, 10000, 0.25, 1.25)]",
+          "LAW core x take 1 1 judged [(10, 100, 1.0, 1.25), (10, 1000, 1.0, 1.25), (10, 10000, 1.0, 1.25)]",
+          "ignored fifth reading",
+          "refused three readings",
+          "delta release wrap",
+          "delta release wrap",
+          "kind release wrap",
+          "total release wrap",
+          "independent total and kind",
+          "publication 0 198 3 1 [3, 0]",
+          "publication 1 199 2 1 [3, 0]",
+          "publication 2 199 3 0 [3, 0]"
         ],
         "counted": {
           "exit": 0,
@@ -228,7 +295,7 @@
           "output": [
             "    notes_counted_work",
             "    rows_counted_work",
-            "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 29.89s"
+            "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.15s"
           ]
         },
         "table": {
@@ -254,7 +321,7 @@
             " right: 1",
             "    table_work_obeys_its_laws",
             "    the_laws_refuse_a_region_rendered_whole",
-            "test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 1 filtered out; finished in 66.01s",
+            "test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 1 filtered out; finished in 24.19s",
             "error: test failed, to rerun pass `-p exact-core-cost --test table`",
             "error: 1 target failed:"
           ]
@@ -283,7 +350,7 @@
             "PHASE {\"core_live\":82540630,\"core_peak\":82546017,\"n\":10000,\"phase\":\"type\"}",
             "PHASE {\"core_live\":82531506,\"core_peak\":82567064,\"n\":10000,\"phase\":\"back\"}",
             "CORE a note after typing: 8232 bytes, list-reply peak: 9223 bytes/note",
-            "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 1.65s"
+            "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.52s"
           ]
         }
       },
@@ -309,11 +376,59 @@
           "launch_core passed"
         ],
         "profile": [
-          "HELD press-head 37292 times",
-          "HELD reply-one-head 328 times",
-          "HELD insert-tail 327 times",
-          "HELD move-head-to-tail 73 times",
-          "HELD notes-type 28989 times"
+          "HELD press-head 88140 times",
+          "HELD reply-one-head 614 times",
+          "HELD insert-tail 638 times",
+          "HELD move-head-to-tail 162 times",
+          "HELD notes-type 89118 times"
+        ],
+        "debug_edges": [
+          "LAW core x input 0.25 judged [(10, 100, 0.25, 1.25), (10, 1000, 0.25, 1.25), (10, 10000, 0.25, 1.25)]",
+          "LAW core x acknowledge 0.25 judged [(10, 100, 0.25, 1.25), (10, 1000, 0.25, 1.25), (10, 10000, 0.25, 1.25)]",
+          "LAW core x take 1 1 judged [(10, 100, 1.0, 1.25), (10, 1000, 1.0, 1.25), (10, 10000, 1.0, 1.25)]",
+          "LAW core x input 0.25 judged [(10, 100, 0.25, 1.25), (10, 1000, 0.25, 1.25), (10, 10000, 0.25, 1.25)]",
+          "LAW core x acknowledge 0.25 judged [(10, 100, 0.25, 1.25), (10, 1000, 0.25, 1.25), (10, 10000, 0.25, 1.25)]",
+          "LAW core x take 1 1 judged [(10, 100, 1.0, 1.25), (10, 1000, 1.0, 1.25), (10, 10000, 1.0, 1.25)]",
+          "LAW core x input 0.25 judged [(10, 100, 0.25, 1.25), (10, 1000, 0.25, 1.25), (10, 10000, 0.25, 1.25)]",
+          "LAW core x acknowledge 0.25 judged [(10, 100, 0.25, 1.25), (10, 1000, 0.25, 1.25), (10, 10000, 0.25, 1.25)]",
+          "LAW core x take 1 1 judged [(10, 100, 1.0, 1.25), (10, 1000, 1.0, 1.25), (10, 10000, 1.0, 1.25)]",
+          "LAW core x input 0.25 judged [(10, 100, 0.25, 1.25), (10, 1000, 0.25, 1.25), (10, 10000, 0.25, 1.25)]",
+          "LAW core x acknowledge 0.25 judged [(10, 100, 0.25, 1.25), (10, 1000, 0.25, 1.25), (10, 10000, 0.25, 1.25)]",
+          "LAW core x take 1 1 judged [(10, 100, 1.0, 1.25), (10, 1000, 1.0, 1.25), (10, 10000, 1.0, 1.25)]",
+          "ignored fifth reading",
+          "refused three readings",
+          "delta debug overflow",
+          "delta debug overflow",
+          "kind debug overflow",
+          "total debug overflow",
+          "independent total and kind",
+          "publication 0 18446744073709551615 0 0 [3]",
+          "publication 1 199 18446744073709551615 0 [3]",
+          "publication 2 199 3 18446744073709551615 [3]"
+        ],
+        "release_edges": [
+          "LAW core x input 0.25 judged [(10, 100, 0.25, 1.25), (10, 1000, 0.25, 1.25), (10, 10000, 0.25, 1.25)]",
+          "LAW core x acknowledge 0.25 judged [(10, 100, 0.25, 1.25), (10, 1000, 0.25, 1.25), (10, 10000, 0.25, 1.25)]",
+          "LAW core x take 1 1 judged [(10, 100, 1.0, 1.25), (10, 1000, 1.0, 1.25), (10, 10000, 1.0, 1.25)]",
+          "LAW core x input 0.25 judged [(10, 100, 0.25, 1.25), (10, 1000, 0.25, 1.25), (10, 10000, 0.25, 1.25)]",
+          "LAW core x acknowledge 0.25 judged [(10, 100, 0.25, 1.25), (10, 1000, 0.25, 1.25), (10, 10000, 0.25, 1.25)]",
+          "LAW core x take 1 1 judged [(10, 100, 1.0, 1.25), (10, 1000, 1.0, 1.25), (10, 10000, 1.0, 1.25)]",
+          "LAW core x input 0.25 judged [(10, 100, 0.25, 1.25), (10, 1000, 0.25, 1.25), (10, 10000, 0.25, 1.25)]",
+          "LAW core x acknowledge 0.25 judged [(10, 100, 0.25, 1.25), (10, 1000, 0.25, 1.25), (10, 10000, 0.25, 1.25)]",
+          "LAW core x take 1 1 judged [(10, 100, 1.0, 1.25), (10, 1000, 1.0, 1.25), (10, 10000, 1.0, 1.25)]",
+          "LAW core x input 0.25 judged [(10, 100, 0.25, 1.25), (10, 1000, 0.25, 1.25), (10, 10000, 0.25, 1.25)]",
+          "LAW core x acknowledge 0.25 judged [(10, 100, 0.25, 1.25), (10, 1000, 0.25, 1.25), (10, 10000, 0.25, 1.25)]",
+          "LAW core x take 1 1 judged [(10, 100, 1.0, 1.25), (10, 1000, 1.0, 1.25), (10, 10000, 1.0, 1.25)]",
+          "ignored fifth reading",
+          "refused three readings",
+          "delta release wrap",
+          "delta release wrap",
+          "kind release wrap",
+          "total release wrap",
+          "independent total and kind",
+          "publication 0 198 3 1 [3, 0]",
+          "publication 1 199 2 1 [3, 0]",
+          "publication 2 199 3 0 [3, 0]"
         ],
         "counted": {
           "exit": 0,
@@ -325,7 +440,7 @@
           "output": [
             "    notes_counted_work",
             "    rows_counted_work",
-            "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 24.25s"
+            "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.42s"
           ]
         },
         "table": {
@@ -351,7 +466,7 @@
             " right: 1",
             "    table_work_obeys_its_laws",
             "    the_laws_refuse_a_region_rendered_whole",
-            "test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 1 filtered out; finished in 50.47s",
+            "test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 1 filtered out; finished in 21.47s",
             "error: test failed, to rerun pass `-p exact-core-cost --test table`",
             "error: 1 target failed:"
           ]
@@ -380,10 +495,52 @@
             "PHASE {\"core_live\":82540630,\"core_peak\":82546017,\"n\":10000,\"phase\":\"type\"}",
             "PHASE {\"core_live\":82531506,\"core_peak\":82567064,\"n\":10000,\"phase\":\"back\"}",
             "CORE a note after typing: 8232 bytes, list-reply peak: 9219 bytes/note",
-            "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.99s"
+            "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.55s"
           ]
         }
       }
+    },
+    "matched_law_inputs": 115,
+    "product_plans": [
+      "PLAN hello_core 242",
+      "PLAN rows_core 1581",
+      "PLAN notes_core 6271"
+    ],
+    "law_refusals": [
+      "REFUSAL 10 notes-open instruction measurements need macOS ri_instructions; run on a counter-capable host",
+      "REFUSAL 10 notes-list-reply instruction measurements need macOS ri_instructions; run on a counter-capable host",
+      "REFUSAL 10 notes-equal-reply instruction measurements need macOS ri_instructions; run on a counter-capable host",
+      "REFUSAL 10 notes-press-to-detail instruction measurements need macOS ri_instructions; run on a counter-capable host",
+      "REFUSAL 10 notes-type instruction measurements need macOS ri_instructions; run on a counter-capable host",
+      "REFUSAL 10 notes-back instruction measurements need macOS ri_instructions; run on a counter-capable host",
+      "REFUSAL 10 notes-save-and-refresh instruction measurements need macOS ri_instructions; run on a counter-capable host",
+      "REFUSAL 100 notes-open instruction measurements need macOS ri_instructions; run on a counter-capable host",
+      "REFUSAL 100 notes-list-reply instruction measurements need macOS ri_instructions; run on a counter-capable host",
+      "REFUSAL 100 notes-equal-reply instruction measurements need macOS ri_instructions; run on a counter-capable host",
+      "REFUSAL 100 notes-press-to-detail instruction measurements need macOS ri_instructions; run on a counter-capable host",
+      "REFUSAL 100 notes-type instruction measurements need macOS ri_instructions; run on a counter-capable host",
+      "REFUSAL 100 notes-back instruction measurements need macOS ri_instructions; run on a counter-capable host",
+      "REFUSAL 100 notes-save-and-refresh instruction measurements need macOS ri_instructions; run on a counter-capable host",
+      "REFUSAL 1000 notes-open instruction measurements need macOS ri_instructions; run on a counter-capable host",
+      "REFUSAL 1000 notes-list-reply instruction measurements need macOS ri_instructions; run on a counter-capable host",
+      "REFUSAL 1000 notes-equal-reply instruction measurements need macOS ri_instructions; run on a counter-capable host",
+      "REFUSAL 1000 notes-press-to-detail instruction measurements need macOS ri_instructions; run on a counter-capable host",
+      "REFUSAL 1000 notes-type instruction measurements need macOS ri_instructions; run on a counter-capable host",
+      "REFUSAL 1000 notes-back instruction measurements need macOS ri_instructions; run on a counter-capable host",
+      "REFUSAL 1000 notes-save-and-refresh instruction measurements need macOS ri_instructions; run on a counter-capable host",
+      "REFUSAL 10000 notes-open instruction measurements need macOS ri_instructions; run on a counter-capable host",
+      "REFUSAL 10000 notes-list-reply instruction measurements need macOS ri_instructions; run on a counter-capable host",
+      "REFUSAL 10000 notes-equal-reply instruction measurements need macOS ri_instructions; run on a counter-capable host",
+      "REFUSAL 10000 notes-press-to-detail instruction measurements need macOS ri_instructions; run on a counter-capable host",
+      "REFUSAL 10000 notes-type instruction measurements need macOS ri_instructions; run on a counter-capable host",
+      "REFUSAL 10000 notes-back instruction measurements need macOS ri_instructions; run on a counter-capable host",
+      "REFUSAL 10000 notes-save-and-refresh instruction measurements need macOS ri_instructions; run on a counter-capable host"
+    ],
+    "law_sizes": {
+      "10": 28,
+      "100": 29,
+      "1000": 30,
+      "10000": 28
     },
     "cell_probes": [
       "completed rows:baseline:10",
@@ -403,7 +560,19 @@
     "matched_counted_lines": 40,
     "matched_table_lines": 191,
     "negative_control": [
-      "112 early returns refused by cc_vectors"
+      "119 generated runtime bindings replaced",
+      "cc_vectors rejected bypass defaults",
+      "suite rejected bypass Fail(9165)",
+      "hello_core rejected bypass Fail(9165)",
+      "hello_core_all rejected bypass Fail(9165)",
+      "hello_core_flex rejected bypass Fail(9165)",
+      "hello_core_flex_buttons rejected bypass Fail(9165)",
+      "hello_core_inline rejected bypass Fail(9165)",
+      "notes_core rejected bypass Fail(9165)",
+      "rows_core rejected bypass Fail(9165)",
+      "launch_core rejected bypass Fail(9165)",
+      "build rejected bypass-build Fail(9166)",
+      "source rejected bypass-source Fail(9167)"
     ],
     "dependents": 0,
     "consumer_manifests": [],

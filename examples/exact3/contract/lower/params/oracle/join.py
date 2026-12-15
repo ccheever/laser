@@ -18,3 +18,20 @@ def library():
 
 if __name__ == '__main__':
     print(body() if sys.argv[1:] == ['--body'] else library())
+
+
+def check_snapshots():
+    """Require the published snapshot used by the shared foundation."""
+    snapshots = root.parents[2]/'base/snapshot'
+    latest = max(p for p in snapshots.iterdir() if p.name.isdigit())
+    result = {}
+    for file in sorted((root.parent/'vendor/base').glob('*.lsrk')):
+        if file.read_bytes() != (latest/file.name).read_bytes():
+            raise RuntimeError(f'{file.name} differs from base snapshot {latest.name}')
+        result[file.name] = latest.name
+        print('base', file.name, latest.name, flush=True)
+    for name in vendored:
+        file = root/name
+        if file.read_bytes() != (root.parents[2]/'num'/file.name).read_bytes():
+            raise RuntimeError(f'{name} differs from shared num')
+    return result

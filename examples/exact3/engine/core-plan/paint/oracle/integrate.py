@@ -24,7 +24,7 @@ fn main() {
     println!("cargo:rustc-link-search=native={abi}");
     println!("cargo:rustc-link-lib=static=cppaint");
     println!("cargo:rerun-if-changed={abi}/libcppaint.a");
-    std::fs::copy(format!("{abi}/paint.rs"),std::path::Path::new(&std::env::var("OUT_DIR").unwrap()).join("paint_ffi.rs")).unwrap();'''))
+    std::fs::copy(format!("{abi}/traced.rs"),std::path::Path::new(&std::env::var("OUT_DIR").unwrap()).join("paint_ffi.rs")).unwrap();'''))
     with (src/"lib.rs").open("a") as out:
         out.write('\n#[allow(unused_imports, dead_code)] mod paint_ffi {include!(concat!(env!("OUT_DIR"),"/paint_ffi.rs"));}\n')
     path=src/"paint_field.rs"
@@ -58,7 +58,28 @@ type Apply=[u32;6];''')
     s=replace(s,"pub fn press_opacity_active","#[derive",'''pub fn press_opacity_active(v:f32)->bool {crate::paint_ffi::cp_press_opacity_active(v.to_bits()).unwrap()}
 pub fn press_scale_active(v:f32)->bool {crate::paint_ffi::cp_press_scale_active(v.to_bits()).unwrap()}''')
     path.write_text(s+"use AnimEasing as E;\n"+word+entries+adapter("list"))
-    shutil.copytree(abi,dest.parent/"paint_abi")
+    target=dest.parent/"paint_abi"
+    shutil.copytree(abi,target)
+    # This binding is only linked into the disposable integration test
+    # libraries. The host build script uses the uninstrumented bindings.
+    def mark(match):
+        name=match[1]
+        return match[0]+r"""
+    #[cfg(not(exact_core_no_std))]
+    {
+        static HIT: std::sync::Once=std::sync::Once::new();
+        HIT.call_once(|| {
+            use std::io::Write;
+            if let Some(path)=std::env::var_os("CP_PAINT_TRACE") {
+                let mut file=std::fs::OpenOptions::new().create(true).append(true).open(path).unwrap();
+                file.write_all(b"NAME\n").unwrap();
+            }
+        });
+    }""".replace("NAME",name)
+    src=(target/"paint.rs").read_text()
+    traced,n=re.subn(r"pub fn (cp_\w+)\(.*?LaserError::from_status\(st\)\?;",mark,src,flags=re.S)
+    assert n==src.count("pub fn cp_") and n>0
+    (target/"traced.rs").write_text(traced)
 
 def integrated(work, rust, report):
     dest=work/"adapted"
@@ -71,7 +92,7 @@ def integrated(work, rust, report):
 
 def conclude(report):
     failures=[(r["tree"],r["command"].split("-p ")[1].split()[0]) for r in report
-              if r["exit"] or not r["passed"] or r["failed"] or not r.get("matches_stock",True)]
+              if (r["tree"]=="adapted" and not r["runtime_entries"]) or r["exit"] or not r["passed"] or r["failed"] or not r.get("matches_stock",True)]
     if failures: raise RuntimeError(f"Integration failures {failures}")
 
 def suites(work, mode, cwd, report, results):
@@ -88,6 +109,9 @@ def suites(work, mode, cwd, report, results):
     for package in ["exact-core-plan","exact-core-cost"]:
         cmd=["cargo","test","--offline","--locked","--no-fail-fast","-p",package,"--","--test-threads=2"]
         log=work/f"{mode}-{package}.log"
+        trace=work/f"{mode}-{package}.calls"
+        trace.write_text("")
+        env["CP_PAINT_TRACE"]=str(trace)
         print(mode,package,flush=True)
         with log.open("w") as stream:
             proc=subprocess.run(cmd,cwd=cwd,env=env,stdout=stream,stderr=subprocess.STDOUT)
@@ -100,6 +124,7 @@ def suites(work, mode, cwd, report, results):
         if package=="exact-core-plan" and census.exists():
             row["census_sha256"]=hashlib.sha256(census.read_bytes()).hexdigest()
         if mode=="adapted":
+            row["runtime_entries"]=sorted(set(trace.read_text().splitlines()))
             prior=results[package]
             row["matches_stock"]=(sorted(named.items()),row.get("census_sha256"))==(prior[0],prior[1])
         else:

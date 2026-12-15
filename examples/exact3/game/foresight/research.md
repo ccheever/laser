@@ -28,7 +28,7 @@ alongside the checkpoint handles. K's raw byte operations replace Rust's
 chunk assembly, endian read/write, CRC, Adler and stored-deflate helpers.
 
 The provider refresh replaces the initial offset insertion sort with
-base snapshot 002 base_sort32. It sorts the indices with original-position
+base snapshot 006 base_sort32. It sorts the indices with original-position
 tie breaking. The entity/tick result table still uses insertion.
 
 
@@ -42,20 +42,20 @@ version and payload length. All previous damaged inputs remain in the suite.
 
 K owns the carry request and completion transitions. It selects checkpoint slots by tick, and the host retains the leases. Both branch loops pass a ten-word state to fs_resume. K requests an input, step or sample, processes success or refusal and stops on the corresponding budget boundary. The host drives actual game forks, threads, closures and generic comparisons. K orders worker results. fs_decode now requests capacity and copies the validated save into the caller's buffer. Private tests exercise refusal, missing samples and carry transitions. The 11 original local and seven Chronobounce tests passed.
 
-The checks scan joined declarations and calls, literal byte comparisons, integer slices and fixed local arrays. Floating-point arithmetic was reviewed separately. Both K targets also built with the Rust source path absent. The shared input is provider revision ff3c572c6. The module list names the exact files used. Snapshot 002 and the provider files are copied unchanged where used. There is no local game engine substitute.
+The checks scan joined declarations and calls, literal byte comparisons, integer slices and fixed local arrays. Floating-point arithmetic was reviewed separately. Both K targets also built with the Rust source path absent. The shared input is provider revision 3b5476346. The module list names the exact files used. Snapshot 006 and the provider files are copied unchanged where used. There is no local game engine substitute.
 
 ## Compiler and mutation audit
 
 K writes the four carry errors including unpadded hexadecimal schema tags, full-width decimal ticks and host-supplied nested error details. Nine new Rust cases check tag mismatch, decode failure and missing checkpoints. The host owns the generic Data codecs and Sim handles. Wasm checks both sides of the 4 MiB limit with independently checksummed chunks, then inflates a multi-row image spanning a stored DEFLATE block boundary and compares every pixel. The original dynamic eq_at repro passes at this pin. Explicit byte comparisons remain in the replay.
 
-## Checkout audit
+## Independent audit response
 
-The check ran from a Git archive on macOS arm64 using Laser 378c10b8 and rustc 1.100.1 (20ddd0171 2026-11-25). Scratch contains the overlay and all generated outputs. The native and Wasm builds used the same joined K inputs with the Rust tree unset. Linux x86-64 was unavailable for execution. A separate native run with entry counters added to a scratch copy of the generated C reached all 39 package implementation functions through the vector and private test suite. Entry counts show reachability only.
+The archived run used Laser `9d7587d8` and `rustc 1.100.1 (20ddd0171 2026-11-25)` on macOS arm64. All 103 differential vectors and 11 private cases passed on optimized native, sanitizer, Pilot and Wasm. The gate detected all 35 fixed changes. The K overlay passed 11 default local tests and 7 in `chronobounce`. The full [evidence](evidence.json) includes the commands, tool identities, counts and negative control.
 
-The [sample log](oracle/kmutate.tsv) covers 40 seeded faults in each of 4 implementation files. Of 160 changes, the initial replay refused 142. Follow-up cases caught 13 more, including 3 with a runtime refusal or trap in the changed program. The other 5 have [equivalence arguments](mutation-survivors.tsv). For follow-up verification we ran separate Wasm entry points for the affected private tests with each changed function and its callers isolated by renaming. Each of the 13 changes was also rejected individually by the full Wasm replay in a fresh package copy. The fixed mutation suite runs independently in the ordinary check.
+The [finding-by-finding response](AUDIT-RESPONSE.md) describes the regressions and fixes. The fresh [mutation sample](oracle/kmutate.tsv) included 160 faults across 4 implementation files. Replay caught 151 immediately. Tests cover 4 more and 5 are equivalent. The ordinary gate runs the separate fixed list.
 
 ## Final measurements
 
-All 93 Rust vectors and 11 private tests passed on optimized native, sanitizer, Pilot and Wasm. All 30 fixed mutations were detected. Lean approved 464 of 773 sites per target under entry assumptions. The other 309 sites retain runtime checks.
+Lean approved 482 of 805 sites per target under entry assumptions. The other 323 sites retain runtime checks.
 
-For hitstop_10000, 11 paired release samples had matching checksums. Rust took a median 286,542 ns and K including the ABI took 306,000 ns. Joint peak RSS was 2,129,920 bytes. These samples cannot isolate per-language memory or predict frame times. See [raw samples](oracle/bench.txt).
+For hitstop_10000, 11 paired release samples had matching checksums. Rust took a median 441,500 ns and K including the ABI took 310,375 ns. Joint peak RSS was 2,129,920 bytes. These samples cannot isolate per-language memory or predict frame times. See [raw samples](oracle/bench.txt).

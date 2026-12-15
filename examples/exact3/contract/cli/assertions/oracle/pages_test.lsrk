@@ -1,0 +1,27 @@
+fn cli_check_page(mode, owner: u32, pattern, raw, url, key: Slice[u8], other, status: u32, edit h: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,128]=fixed_new()
+	let cursor=h[5]
+	let code=cli_eval_route_pages(mode:, owner:, kind: 0, pattern:, raw:, variants: b"", edit h:, edit dst: dst.as_mut_slice())
+	if code!=status: return false
+	if status!=0:
+		if h[5]!=cursor or h[3]!=other or h[4]!=url.len: return false
+		return dst.as_slice().eq_at(0,url)
+	if h[5]==cursor: return mode!=2
+	if h[5]!=cursor+4+key.len: return false
+	for i in 0..<key.len:
+		if h[cursor+4+i]!=as_u32(key[i]): return false
+	return true
+
+pub fn test_cli_page_capacity() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u32,512]=fixed_new()
+	var dst: FixedArray[u8,8]=fixed_new()
+	if cli_page_begin(edit h: words.as_mut_slice().take_mut(262)): return false
+	if not cli_page_begin(edit h: words.as_mut_slice().take_mut(263)): return false
+	if cli_eval_route_pages(mode: 2, owner: 1, kind: 0, pattern: b"/:slug", raw: b"ok", variants: b"", edit h: words.as_mut_slice().take_mut(269), edit dst: dst.as_mut_slice())!=18: return false
+	if words[5]!=263: return false
+	if cli_eval_route_pages(mode: 2, owner: 1, kind: 0, pattern: b"/:slug", raw: b"ok", variants: b"", edit h: words.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if cli_eval_route_pages(mode: 2, owner: 1, kind: 0, pattern: b"/:slug", raw: b"OK", variants: b"", edit h: words.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(2))!=18: return false
+	if cli_eval_route_pages(mode: 2, owner: 1, kind: 0, pattern: b"/:slug", raw: b"OK", variants: b"", edit h: words.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(3))!=16: return false
+	return words[5]==270
