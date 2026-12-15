@@ -380,5 +380,25 @@ fn main() {
             rect,
         ],
     );
+    // drawImage rejects exact zeros before clipping and narrowing.
+    for (sw, sh, dw, dh) in [
+        (1., 1., f64::from_bits(1), 4.),
+        (1., 1., 4., 1e-46),
+        (1e60, 1., 4., 4.),
+        (1., 1., 1e-30, 4.),
+        (1., 1e60, 4., 4.),
+        (1., 1., 0., 4.),
+        (1., 1., -1e-46, -1e-46),
+    ] {
+        cp_trace::init([8, 8]);
+        let mut cx = Context::new([8, 8]).unwrap();
+        let image = Image { width: 1, height: 1, pixels: vec![[9, 8, 7, 255]] };
+        cp_trace::add("s", &image);
+        cp_trace::added(&cx.add_image("s", image));
+        draw(&mut cx, &[
+            (ImageOp, &[7., 115.]),
+            (DrawImage, &[7., 0., 0., sw, sh, 2., 3., dw, dh]),
+        ]);
+    }
 }
 use Op::Image as ImageOp;
