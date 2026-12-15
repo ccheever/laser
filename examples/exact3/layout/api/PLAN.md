@@ -1,0 +1,116 @@
+# exact-layout handoff
+
+The lead owns `shared.lsrk`, the join order, the interface index and the combined coverage report.
+The table assigns **one writer per Rust file** at fa6a2bcc. Paths are relative to layout/api,
+under src/ unless marked tests/ or examples/. Each cell lists basenames without .rs.
+Tests inside a module travel with that module, including the two compile-fail examples.
+Each writer puts production sources in its group directory, tests and oracle support there too,
+and supplies its row updates to the integrator. Only the lead edits the root files.
+Keep evidence separate until an integrated run can demonstrate the handoffs.
+
+## Order and interfaces
+
+Read from top to bottom for link order. Peers with the same prerequisites can work in
+parallel. A prerequisite names the value or service contract needed for integrated testing.
+Use local K fixtures for unavailable producers, mark the gap, and omit fixtures at link time.
+Test a consumer both on a valid result and on its producer's refusal.
+
+| Group | Rust files | Needs | K API provided to the next group |
+|---|---|---|---|
+| core (lead) | types, ratio, host | local layout/unit subset | Key tagging, physical axes, baseline selection, static offer/offset and forwarding, dependency replacements, aspect validation and transfer, host measurement and style edits. See the shared values below. |
+| pages | pages, lib | core | LaPages over a high/low u64 key and typed payload index. Find, insert, remove, pop, mark and retire. Supply the collection operations used from lib and the FNV byte writer. Preserve the dense directory limit and radix fallback. |
+| lengths | percentage, calculation, style/resolve, style_forms, positioned | core | LaCalcTable stores linear expressions and bounded comparison programs. la_resolve_length(value, basis, table) returns optional raw units or diagnostic. Supply edge, text, alignment and relative positioning operations. Wire the host resolver queries here. |
+| text | shaper, lines, tests/line_records | core, pages | Paragraph storage, fallback, request validation, deterministic shaping, line hashing and interning. Poll with lookup identity and edit budget. Return pending or a retained lines ID. Release by ID. Test the arena calls with graph. |
+| space | space | core, pages | Normalize LaConstraintSpace with deps and hints. Intern, lookup, retain and release spaces, exclusions and tokens. Last space release returns both outgoing holds. |
+| lists | child_list, lanes | core, pages | LaChildList handle, indexed get, cursor, COW append/replace/shift, transfer and one-chunk release. Emit retain/release intents to graph. Optional lane snapshot table holds no fragment ref. |
+| tree | style, style/tree, style/children, style/admission, style/order, style/state, style/undo, style/tests, job_tree | core, lengths | LaSimpleTree slots, read by generation, child scan, turn, mutation, admission, ordinal/bitmap maintenance, field snapshots and restoration. Return old values to txn. Supply immutable style projections and text versions. |
+| graph | fragment, tests/publication, tests/reuse | pages, space, text, lists | LaFragmentArena owns insert/get/retain/release, cache lookup/store, per-node records and drain. Bind the list, interner and line protocols here. Test cross-arena installs and reacquisition during drain. Use tree for reuse tests. |
+| scene | canonical, canonical_bytes, receipt, interim, tests/fields, tests/receipts, tests/interim | graph | Postorder tables and little-endian bytes. LaReceiptDiffJob consumes one budgeted comparison at a time. Apply against base, fresh walk, root-only recomposition and publication. Use a borrowed override lookup for boundary patches. |
+| views | scroll, paint, sticky | lengths, graph, tree | LaScrollContent accumulation and scrollport, paint order and sticky constraints from one published root. Use job publication revision as a guard. |
+| leaf | leaf, tests/leaf | lengths, tree, graph | MeasureLeaf replies from a snapshot, constrained sizing, memo and frame answers. Use core shared metrics validation. Exercise installation with jobs. |
+| observe | incremental/children, incremental/observe, incremental/state, incremental/state/compare, incremental/unfinished | tree, graph, scene | Record, clone retaining, compare and release questions and run summaries. Store non-owning bookmarks, implement resume cursors, development turn checks and state dump. |
+| jobs | job, job/cold, job/shaping, retirement, tests/support/pair, tests/jobs, tests/frame_stack | graph, scene, tree, text, leaf, observe | LaLayoutJob starts, steps, polls, dispatches, queues writes and delivers tickets. Own cold frames, pools, retirement and release polling. Implement transaction hooks via explicit requests to txn. |
+| txn | incremental, incremental/revalidate, incremental/rollback | jobs, observe, tree, scene | Begin/edit/validate/commit/rollback. LaRevalidationResult carries receipts, retired keys, spent and visit counts. Handle isolated job requests through jobs. |
+| products | examples/common/mod, examples/no_leaf, examples/seeded_leaf_storage, examples/with_leaf, tests/paid_by_use, tests/style_forms | jobs, txn, views | Register the fixed solver, run with and without leaf support, preserve negative link seed, verify style admission and refusal across jobs. |
+
+The file group owns extensions even when their Rust receiver belongs elsewhere.
+For example, lists supplies the arena's lane-record operations and scene supplies
+published_child. Jobs owns scheduling, txn owns the journal. Keep the interface
+acyclic by passing actions and results between them. The integration step routes a
+request before resuming the requesting cursor. No closures or Rust callbacks should
+implement K logic. Product tests and cross-group cases run once their services join.
+
+## Shared contract
+
+Join `shared.lsrk` first, then the production files in group order, then the requested
+tests. Use one translation unit until record imports preserve identity. Prefix types
+with La, functions with la_, constants with LA_ and discoverable tests with test_la_.
+Use snake case receiver then method, e.g. la_node_key_owner. See README for the full
+name index. Keep helper names group-specific. Private storage records, cursor internals
+and group-specific success values stay with the writer. Request additions to shared
+through the lead. Do not fork shared types.
+
+* LaNodeKey contains index and generation u32. The anonymous bit is bit 31 of
+  generation. Tree looks up the owner with this bit removed. IDs are u32 by domain,
+  epochs and revisions u64. Optional IDs have independent presence, including ID 0.
+  Raw LayoutUnit is signed i32 with 64 units per pixel. Saturate at each operator.
+  LaLayoutPoint, LaLayoutSize, LaLayoutRect and LaLayoutSides use physical order.
+  Axis 0 is x or inline per the caller. Arrays of sides use top, right, bottom, left.
+* LaWriting, LaBaselines, LaOutOfFlow, LaSubtreeDeps, LaSubtreeHints and
+  LaAspectRatio are values. Never fold node-local hint flags into the child counts.
+  Forwarding reads only the needed parent and child style projections when no
+  containing block exists. LaHostBlock consumes one immutable LaLeafMetrics reply.
+  Root style works on a local copy. Resolve padding then requested insets and caps
+  against the specified basis. Commit both axes on success only.
+* Use explicit tags in stored records and at the ABI, in declaration order starting
+  at zero unless named constants specify otherwise. Match sums inside K. Use
+  LaLengthValue, LaBoxStyle, LaTextStyle, LaConstraintSpace, LaIntrinsicInput,
+  LaMinMaxSizes, LaPlacedChild, LaFragment, LaLineRecord, LaShapeTicket,
+  LaSceneKey, LaGeometry and LaPlacement for exchange. Variable collections are
+  owner-relative handles or LaSpan(start, count) indices into that owner's tables.
+  No slice survives a return. Validate UTF-8 once on entry, keep byte ranges u32
+  and aggregate byte counts u64. Preserve raw glyph float payloads in the codec.
+* LaBudget(remaining, spent) is edited by exactly one running call. Charge before
+  attempting work. Checkpoint polling offers at most one unit and restores withheld
+  credit. Distinguish yielded, needs shaping, done and refused. LaFrameStep
+  distinguishes continue, ask, shape, finish and refuse. LaFrameAnswer transfers
+  either one fragment hold or min/max values. LaLayoutRefusal preserves the
+  discriminant and payload, including named solvers, leaf failure and unit diagnostic.
+  Never read edited state or infer exact charge after a trap. Discard the unpublished
+  job and invalidate its outstanding tickets.
+
+## Ownership and cleanup
+
+1. One session owns the tree, arena and job directories. The tree is the sole writer
+   of generation, epoch, style, text, admission and measured-source slots. Resolve a
+   key and its generation at every resume. Tree edits transfer replaced records to
+   the transaction journal or retire them immediately outside a transaction. The
+   journal returns them on rollback and retires them on commit. Restore saved
+   dependencies, child order and ancestor proofs with the fields. Turns only advance.
+2. The graph allocates monotonically named immutable fragments. Reserve publication
+   storage, outgoing holds and queue capacity before exposing an ID or overwriting
+   a cache entry. Hold the space, its optional dependencies, explicit exclusions,
+   break and line references separately. Each held list chunk owns its child edges
+   once per arena. Detach on mutation or foreign installation. A displaced cache
+   entry releases once. Lookup borrows. A pending final release still counts.
+   Reacquire before drain can leave the fragment live. Charge bounded FIFO work in
+   order including new releases enqueued during a callback. Drop all table loans
+   before reentry. A refused reservation leaves the parent, holds and task order
+   available for retry. The queue retains unfinished iterators until requeue succeeds.
+3. Jobs hold active frames, current questions, provisional observations and shaping
+   batches until answer, cancellation or retirement. Validate session, generation,
+   job, node, epoch and run before consuming a reply. Cancel invalidates pending
+   work and releases drafts. Only accepted roots replace prior publications.
+   Bookmarks borrow by identity and require a matching held observation and space.
+   Revalidation stages patches and receipts under the journal. A receipt consumer
+   checks the base before applying ordered operations. Paint and sticky readers
+   borrow the published revision. Interim jobs retain base and result until drop.
+4. Closing hands the job to LaLayoutReleases once. It owns waiting and active jobs,
+   drains bounded batches and performs final synchronous shutdown at last drop.
+   Session-owned K arenas hold the actual tables. No process-global mutable state.
+   Value helpers allocate no persistent memory. A copied ID conveys no hold.
+
+The failure and handoff cases follow [LLP 0035](../../../../llp/0035-exact3-release-port.research.md#layout-lifetime-graph)
+and [LLP 0040](../../../../llp/0040-exact3-port.research.md#charging-a-batch-of-flex-work).
+The earlier queue, reference, cache and flex trials are design evidence only. They
+leave host duties and require rechecking against this pin before reuse.
