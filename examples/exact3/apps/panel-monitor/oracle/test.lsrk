@@ -180,3 +180,47 @@ pub fn test_panel_bad_utf8() -> bool:
 	if panel_stats(cpu: b"", load: b"", total_file: b"", available_file: b"\x80", uptime: b"", thermal: b"", hostname: b"", edit ring: ring.as_mut_slice(), edit dst: b.as_mut_slice(), edit fields: panel.as_mut_slice()): return false
 	if panel_stats(cpu: b"", load: b"", total_file: b"", available_file: b"", uptime: b"", thermal: b"", hostname: b"\x80", edit ring: ring.as_mut_slice(), edit dst: b.as_mut_slice(), edit fields: panel.as_mut_slice()): return false
 	return ring[1]==0
+
+pub fn test_panel_forward_error() -> bool:
+	var b: FixedArray[u8, 64]=fixed_new()
+	let n=panel_main_text(step: 8, path: b"out", detail: b"disconnected", edit dst: b.as_mut_slice())
+	return base_compare(a: b.as_slice().take(n), b: b"disconnected")==0
+
+pub fn test_panel_field_edges() -> bool:
+	var b: FixedArray[u8, 1]=fixed_new()
+	if panel_field(body: b"!x\x22:null", key: b"x", edit dst: b.as_mut_slice())!=-1: return false
+	if panel_field(body: b"\xff", key: b"x", edit dst: b.as_mut_slice())!=-4: return false
+	if panel_field(body: b"{}", key: b"\xff", edit dst: b.as_mut_slice())!=-4: return false
+	if panel_field(body: b"\x22", key: b"", edit dst: b.as_mut_slice())!=-1: return false
+	if panel_field(body: b"\x22x\x22:", key: b"x", edit dst: b.as_mut_slice())!=-1: return false
+	if panel_field(body: b"\x22x\x22:null", key: b"x", edit dst: b.as_mut_slice())!=-2: return false
+	if panel_field(body: b"\x22x\x22:nul", key: b"x", edit dst: b.as_mut_slice())!=-1: return false
+	if panel_field(body: b"\x22x\x22:\x22z\x22", key: b"x", edit dst: b.as_mut_slice())!=1 or b[0]!=122: return false
+	if panel_field(body: b"\x22x\x22:\x22\x5c", key: b"x", edit dst: b.as_mut_slice())!=-1: return false
+	if panel_field(body: b"\x22x\x22=\x22\x22", key: b"x", edit dst: b.as_mut_slice())!=-1: return false
+	return panel_field(body: b"\x22x!:null", key: b"x", edit dst: b.as_mut_slice())==-1
+
+pub fn test_panel_request_edges() -> bool:
+	var b: FixedArray[u8, 128]=fixed_new()
+	var title: FixedArray[u8, 21]=fixed_new()
+	var text: FixedArray[u8, 27]=fixed_new()
+	var short: FixedArray[u8, 2]=fixed_new()
+	var exact: FixedArray[u8, 3]=fixed_new()
+	if panel_encode(s: b"abc", edit dst: short.as_mut_slice())!=-1: return false
+	if panel_encode(s: b" ", edit dst: short.as_mut_slice())!=-1: return false
+	if panel_encode(s: b" ", edit dst: exact.as_mut_slice())!=3: return false
+	if panel_encode(s: b"\x80", edit dst: exact.as_mut_slice())!=-2: return false
+	if panel_encode(s: b"\x80", edit dst: short.as_mut_slice())!=-2: return false
+	if panel_encode(s: b"0AZaz9-._~", edit dst: b.as_mut_slice())!=10: return false
+	if panel_encode(s: b"/:@[\x60{", edit dst: b.as_mut_slice())!=18: return false
+	if panel_request(keyboard: true, title: b"a", text: b"", edit dst: short.as_mut_slice())!=-1: return false
+	if panel_request(keyboard: true, title: b"\xff", text: b"", edit dst: title.as_mut_slice())!=-2: return false
+	if panel_request(keyboard: true, title: b"", text: b"", edit dst: title.as_mut_slice())!=-1: return false
+	if panel_request(keyboard: true, title: b"", text: b"\xff", edit dst: text.as_mut_slice())!=-2: return false
+	if panel_request(keyboard: true, title: b"", text: b"\xff", edit dst: b.as_mut_slice())!=-2: return false
+	if panel_reply(keyboard: false, status: b"\xff", body: b"", edit dst: b.as_mut_slice())!=-4: return false
+	if panel_reply(keyboard: false, status: b"x 200", body: b"\xff", edit dst: b.as_mut_slice())!=-4: return false
+	if panel_reply(keyboard: false, status: b"200", body: b"", edit dst: b.as_mut_slice())!=-5: return false
+	if panel_reply(keyboard: false, status: b"x 20", body: b"", edit dst: b.as_mut_slice())!=-5: return false
+	if panel_reply(keyboard: false, status: b"x 200", body: b"", edit dst: b.as_mut_slice())!=0: return false
+	return panel_reply(keyboard: false, status: b"x 200x", body: b"", edit dst: b.as_mut_slice())==-5

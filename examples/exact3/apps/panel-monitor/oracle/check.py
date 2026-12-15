@@ -150,6 +150,9 @@ if portable:
     run(laser,'build','app.lsrk','--release','--lean','--target=wasm32','-o','library.wasm')
     sys.exit()
 if bench:
+    env['OUT_DIR']=str(work)
+    rust('bench_build',root/'oracle/adapter/build.rs',link=True)
+    run(work/'bench_build',cwd=src)
     rust('memory',root/'oracle/bench.rs',['--cfg','meter'],link=True)
     print(run('./memory',quiet=True),end='')
     rust('bench',root/'oracle/bench.rs',link=True)

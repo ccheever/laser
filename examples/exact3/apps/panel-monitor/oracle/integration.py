@@ -20,6 +20,7 @@ for suite in ['flipper','monitor']:
     rust(suite,src/f'tests/{suite}.rs',['--test'],True)
     result=run('./'+suite)
     data['rung3']['adapter']+=int(re.search(r'ok. (\d+) passed',result)[1])
+assert data["rung3"]["adapter"]==data["rust_tests"]
 rust('monitor_app',adapter/'main.rs',link=True)
 run('./monitor_app','--frame','k.ppm')
 run(original_bin,'--frame','rust.ppm')
