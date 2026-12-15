@@ -1,7 +1,7 @@
 group	paths	needs	ready	state
 lead	plan/src/entry.rs,plan/src/bytes.rs,plan/src/pool.rs	-	yes	done
 schema	plan/build.rs,plan/build/digest.rs,plan/build/rows.rs,plan/tests/digest.rs	lead	yes	done
-envelopes	plan/build/collection.rs,plan/build/account_origin.rs	schema	yes	lead
+envelopes	plan/build/collection.rs,plan/build/account_origin.rs	schema	yes	done
 code	plan/src/asm.rs,plan/src/bytecode.rs,plan/build/check_code.rs,plan/src/unsettled.rs	lead,schema	yes	done
 values	plan/src/shared.rs,plan/src/value.rs,plan/src/mismatch.rs,plan/src/page.rs	lead,schema	yes	done
 texts	plan/src/strings.rs,plan/src/i18n.rs,plan/src/surface_arguments.rs	lead,schema	yes	done
