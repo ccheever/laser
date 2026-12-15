@@ -50,17 +50,31 @@ def run(*args, reject=False, cwd=None):
         raise RuntimeError(p.stdout[-3500:])
     return p.stdout
 
+def provenance():
+    files=json.loads(P("oracle/vendor.json").read_text())
+    assert set(files)=={str(path) for path in P("vendor").rglob("*.lsrk")}
+    snapshots=P("../../base/snapshot")
+    published=sorted(path for path in snapshots.glob("[0-9][0-9][0-9]") if path.is_dir())
+    for name,entry in files.items():
+        path=P(name)
+        data=path.read_bytes()
+        assert hashlib.sha256(data).hexdigest()==entry["sha256"],name
+        if name.startswith("vendor/base/"):
+            if snapshots.exists():
+                assert published and (published[-1]/path.name).read_bytes()==data,name
+                assert entry["origin"]==str((published[-1]/path.name).relative_to("../..")),name
+            print(name,"matches",entry["origin"],"by bytes" if published else "by pinned SHA-256",flush=True)
+    report["vendor"]=files
+
 def build():
     stage("rung1")
+    provenance()
     if not mode:
         pin=report["compiler_pin"]
         assert pin and re.fullmatch("[0-9a-f]{40}",pin), "source the pinned compiler environment"
-        if P("../../../../.git").exists():
-            assert run("git","rev-parse","--verify",pin+"^{commit}").strip()==pin
-            run("git","diff","--exit-code",pin,"HEAD","--",":/crates",":/lean",":/std")
-            section["compiler_tree"]="matched pin"
-        else:
-            section["compiler_tree"]="archive without Git metadata"
+        # The installed compiler and the checkout can advance separately.
+        # Record the executable actually invoked, including in shallow clones.
+        assert not env.get("K_PIN") or pin==env["K_PIN"], "conflicting compiler pins"
         report["compiler_sha256"]=hashlib.sha256(P(shutil.which(laser)).read_bytes()).hexdigest()
     r=json.loads(run(laser,"verify",src,"--lean","--json"))
     assert r["ok"] and r["lean_certify_ok"]
@@ -89,7 +103,7 @@ def workspace():
     (crate/"examples").mkdir(exist_ok=True)
 
 def vectors():
-    return (P("oracle/boundaries.lsrk").read_text()+P("oracle/edges.lsrk").read_text()+P("oracle/vectors.lsrk").read_text()+P("oracle/private.lsrk").read_text()+P("oracle/trace_host.lsrk").read_text()+P("oracle/traces.lsrk").read_text()).replace("\t","  ")
+    return (P("oracle/sweep_cases.lsrk").read_text()+P("oracle/audit.lsrk").read_text()+P("oracle/boundaries.lsrk").read_text()+P("oracle/edges.lsrk").read_text()+P("oracle/vectors.lsrk").read_text()+P("oracle/private.lsrk").read_text()+P("oracle/trace_host.lsrk").read_text()+P("oracle/traces.lsrk").read_text()).replace("\t","  ")
 
 def test():
     stage("rung2")
@@ -103,11 +117,15 @@ def test():
     edges=run("cargo","run",*cargo,"--quiet","--example","edges",cwd=ws)
     assert edges==P("oracle/edges.lsrk").read_text()
     section["validation_order"]=edges.count("pub fn test_")
+    audit=run("cargo","run",*cargo,"--quiet","--example","audit",cwd=ws)
+    assert audit==P("oracle/audit.lsrk").read_text()
+    section["audit"]=audit.count("pub fn test_")
     traces=run("cargo","run",*cargo,"--quiet","--example","traces",cwd=ws)
     assert traces==P("oracle/traces.lsrk").read_text()
     section["traces"]=traces.count("pub fn test_")
     section["trace_sha256"]=hashlib.sha256(traces.encode()).hexdigest()
     section["boundaries"]=P("oracle/boundaries.lsrk").read_text().count("pub fn test_")
+    section["sweep_cases"]=P("oracle/sweep_cases.lsrk").read_text().count("pub fn test_")
     section["private"]=P("oracle/private.lsrk").read_text().count("pub fn test_")
     tests=work/"cases.lsrk"
     tests.write_text(raw+vectors())

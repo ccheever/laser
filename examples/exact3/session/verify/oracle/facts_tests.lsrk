@@ -1,0 +1,233 @@
+
+@export_abi
+pub fn test_vfy_fact_messages_1() -> bool:
+  var buf: FixedArray[u8,384]=fixed_new()
+  var job: FixedArray[u64,6]=fixed_new()
+  job[0]=10
+  job[1]=11
+  job[2]=12
+  job[3]=13
+  job[4]=14
+  job[5]=15
+  if vfy_fact_text(op: 1,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=4 or not buf.as_slice().eq_at(0,b"x; y"): return false
+  if vfy_fact_text(op: 2,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=4 or not buf.as_slice().eq_at(0,b"x, y"): return false
+  if vfy_fact_text(op: 3,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=3 or not buf.as_slice().eq_at(0,b"x\ny"): return false
+  if vfy_fact_text(op: 4,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=79 or not buf.as_slice().eq_at(0,b"the hostless engine's runner is the one a host runs (LLP 1172.024 §1.2 item 3)"): return false
+  if vfy_fact_text(op: 5,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=133 or not buf.as_slice().eq_at(0,b"a turn refused by name is not a runtime error: the closed list of refusals a source declares (LLP 1172.024 step 3) does not exist yet"): return false
+  if vfy_fact_text(op: 6,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=70 or not buf.as_slice().eq_at(0,b"no input the walk tried panicked the engine (99 inputs over 88 states)"): return false
+  if vfy_fact_text(op: 7,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=40 or not buf.as_slice().eq_at(0,b"x; 99 were refused by name, first `y`: z"): return false
+  if vfy_fact_text(op: 8,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=58 or not buf.as_slice().eq_at(0,b"the engine panicked on 99 input sequences, first on `x`: y"): return false
+  if vfy_fact_text(op: 9,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=54 or not buf.as_slice().eq_at(0,b"a counterexample that replays (the panic is at launch)"): return false
+  if vfy_fact_text(op: 10,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=33 or not buf.as_slice().eq_at(0,b"a counterexample that replays (x)"): return false
+  if vfy_fact_text(op: 11,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=102 or not buf.as_slice().eq_at(0,b"the scene's names and roles are what each host's accessibility tree exposes (V8; not device-qualified)"): return false
+  if vfy_fact_text(op: 12,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=41 or not buf.as_slice().eq_at(0,b"a scene for every reached state (x, at y)"): return false
+  if vfy_fact_text(op: 13,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=47 or not buf.as_slice().eq_at(0,b"99 of 88 states have no scene the walk can read"): return false
+  if vfy_fact_text(op: 14,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=65 or not buf.as_slice().eq_at(0,b"; 99 of 88 states have no scene the walk can read, first at x (y)"): return false
+  return true
+
+@export_abi
+pub fn test_vfy_fact_messages_15() -> bool:
+  var buf: FixedArray[u8,384]=fixed_new()
+  var job: FixedArray[u64,6]=fixed_new()
+  job[0]=10
+  job[1]=11
+  job[2]=12
+  job[3]=13
+  job[4]=14
+  job[5]=15
+  if vfy_fact_text(op: 15,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=223 or not buf.as_slice().eq_at(0,b"99 controls across 88 states each have a role and a non-empty name; the compiler refuses a control with no name it can see (LLP 1172.024 V11), so what the walk adds is each name bound to state, read in the states it reached"): return false
+  if vfy_fact_text(op: 16,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=32 or not buf.as_slice().eq_at(0,b"node 99 (x) at y has the name zu"): return false
+  if vfy_fact_text(op: 17,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=40 or not buf.as_slice().eq_at(0,b"each route parameter takes the value `1`"): return false
+  if vfy_fact_text(op: 18,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=79 or not buf.as_slice().eq_at(0,b"the scene's entry at a state's URL names the route on top of the selected stack"): return false
+  if vfy_fact_text(op: 19,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=8 or not buf.as_slice().eq_at(0,b"x by `y`"): return false
+  if vfy_fact_text(op: 20,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=34 or not buf.as_slice().eq_at(0,b"every declared route is reached: x"): return false
+  if vfy_fact_text(op: 21,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=39 or not buf.as_slice().eq_at(0,b"the active scene at every reached state"): return false
+  if vfy_fact_text(op: 22,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=59 or not buf.as_slice().eq_at(0,b"not reached from its URL or from launch within the bound: x"): return false
+  if vfy_fact_text(op: 23,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=19 or not buf.as_slice().eq_at(0,b"it reached no state"): return false
+  if vfy_fact_text(op: 24,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=57 or not buf.as_slice().eq_at(0,b"a counterexample that replays (opening `x` is refused: y)"): return false
+  if vfy_fact_text(op: 25,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=36 or not buf.as_slice().eq_at(0,b"a scene at `x` the walk can read (y)"): return false
+  if vfy_fact_text(op: 26,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=22 or not buf.as_slice().eq_at(0,b"x; `y` opens z instead"): return false
+  if vfy_fact_text(op: 27,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=8 or not buf.as_slice().eq_at(0,b"no route"): return false
+  if vfy_fact_text(op: 28,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=16 or not buf.as_slice().eq_at(0,b"main entry `app`"): return false
+  return true
+
+@export_abi
+pub fn test_vfy_fact_messages_29() -> bool:
+  var buf: FixedArray[u8,384]=fixed_new()
+  var job: FixedArray[u64,6]=fixed_new()
+  job[0]=10
+  job[1]=11
+  job[2]=12
+  job[3]=13
+  job[4]=14
+  job[5]=15
+  if vfy_fact_text(op: 29,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=5 or not buf.as_slice().eq_at(0,b"x `y`"): return false
+  if vfy_fact_text(op: 30,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=7 or not buf.as_slice().eq_at(0,b"x 99/88"): return false
+  if vfy_fact_text(op: 31,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=156 or not buf.as_slice().eq_at(0,b"x: y: Incomplete analysis of z (99 of 88 visited). This is a fault in the analysis, not in the app. Report this coverage mismatch with the entry and counts."): return false
+  if vfy_fact_text(op: 32,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=4 or not buf.as_slice().eq_at(0,b"x: y"): return false
+  if vfy_fact_text(op: 33,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=3 or not buf.as_slice().eq_at(0,b"x:y"): return false
+  if vfy_fact_text(op: 34,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=7 or not buf.as_slice().eq_at(0,b"x: y: z"): return false
+  if vfy_fact_text(op: 35,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=4 or not buf.as_slice().eq_at(0,b"99 x"): return false
+  if vfy_fact_text(op: 36,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=56 or not buf.as_slice().eq_at(0,b"Entries checked by kind (x). Bodies visited / in plan:\ny"): return false
+  if vfy_fact_text(op: 37,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=61 or not buf.as_slice().eq_at(0,b"The runner refuses an evaluation that exceeds x list steps. y"): return false
+  if vfy_fact_text(op: 38,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=55 or not buf.as_slice().eq_at(0,b"Constants and inferred cardinalities supply the bounds."): return false
+  if vfy_fact_text(op: 39,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=102 or not buf.as_slice().eq_at(0,b"Bounds use constants and inferred cardinalities, including declared list maxima (15 across the plans)."): return false
+  if vfy_fact_text(op: 40,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=223 or not buf.as_slice().eq_at(0,b"The compiler bounded 10 render loops (up to 11 instances of any loop per render) and 12 list iteration instructions across 13 list-step evaluation sites (up to 14 steps per evaluation, within the runner's x-step limit). y z"): return false
+  if vfy_fact_text(op: 41,job: job.as_slice(),x: b"x",y: b"y",z: b"z",u: b"u",n: 99,m: 88,edit dst: buf.as_mut_slice())!=52 or not buf.as_slice().eq_at(0,b"all values admitted by these plans (LLP 1172.024 V4)"): return false
+  return true
+
+fn vfy_fact_case(tag: u32,count,states: u64,detail: Slice[u8]) -> bool:
+  var b: FixedArray[u8,512]=fixed_new()
+  var j: FixedArray[u64,6]=fixed_new()
+  let n=vfy_fact_text(op: tag,job: j.as_slice(),x: b"",y: b"",z: b"",u: b"",n: count,m: states,edit dst: b.as_mut_slice())
+  return n==as_u64(detail.len) and b.as_slice().eq_at(0,detail)
+
+@export_abi
+pub fn test_vfy_fact_meter() -> bool:
+  return vfy_fact_case(tag: 60,count: 1000,states: 0,detail: b"1,000") and vfy_fact_case(tag: 60,count: 1009,states: 0,detail: b"1,009") and vfy_fact_case(tag: 60,count: 1010,states: 0,detail: b"1,010") and vfy_fact_case(tag: 60,count: 1099,states: 0,detail: b"1,099") and vfy_fact_case(tag: 60,count: 1100,states: 0,detail: b"1,100") and vfy_fact_case(tag: 61,count: 0,states: 0,detail: b"\"\"")
+
+@export_abi
+pub fn test_vfy_fact_select() -> bool:
+  var j: FixedArray[u64,6]=fixed_new()
+  if vfy_fact(edit job: j.as_mut_slice(),op: 0,a: false,b: false,n: 0,m: 0,x: b"",y: b"")!=1: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 0,a: false,b: false,n: 1,m: 0,x: b"",y: b"")!=2: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 0,a: false,b: false,n: 2,m: 0,x: b"",y: b"")!=3: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 0,a: false,b: false,n: 3,m: 0,x: b"",y: b"")!=4: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 0,a: false,b: false,n: 4,m: 0,x: b"",y: b"")!=5: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 0,a: false,b: false,n: 5,m: 0,x: b"",y: b"")!=6: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 0,a: false,b: false,n: 6,m: 0,x: b"",y: b"")!=0: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 3,a: false,b: false,n: 0,m: 0,x: b"",y: b"")!=5: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 10,a: false,b: false,n: 0,m: 0,x: b"",y: b"")!=19: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 1,a: false,b: false,n: 0,m: 0,x: b"",y: b"")!=1: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 4,a: false,b: false,n: 0,m: 0,x: b"",y: b"")!=9: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 9,a: false,b: false,n: 0,m: 0,x: b"",y: b"")!=15: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 9,a: false,b: false,n: 1,m: 0,x: b"",y: b"")!=16: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 1,a: false,b: true,n: 0,m: 0,x: b"",y: b"")!=1: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 4,a: false,b: true,n: 0,m: 0,x: b"",y: b"")!=8: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 9,a: false,b: true,n: 0,m: 0,x: b"",y: b"")!=15: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 9,a: false,b: true,n: 1,m: 0,x: b"",y: b"")!=17: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 3,a: true,b: false,n: 0,m: 0,x: b"",y: b"")!=4: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 10,a: true,b: false,n: 0,m: 0,x: b"",y: b"")!=18: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 1,a: true,b: false,n: 0,m: 0,x: b"",y: b"")!=1: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 4,a: true,b: false,n: 0,m: 0,x: b"",y: b"")!=7: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 9,a: true,b: false,n: 0,m: 0,x: b"",y: b"")!=14: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 9,a: true,b: false,n: 1,m: 0,x: b"",y: b"")!=16: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 1,a: true,b: true,n: 0,m: 0,x: b"",y: b"")!=2: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 4,a: true,b: true,n: 0,m: 0,x: b"",y: b"")!=6: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 9,a: true,b: true,n: 0,m: 0,x: b"",y: b"")!=14: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 9,a: true,b: true,n: 1,m: 0,x: b"",y: b"")!=17: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 2,a: true,b: false,n: 0,m: 0,x: b"",y: b"")!=3: return false
+  if j[0]!=0: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 2,a: true,b: false,n: 1,m: 0,x: b"",y: b"")!=1: return false
+  if j[0]!=0: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 2,a: false,b: false,n: 2,m: 0,x: b"",y: b"")!=1: return false
+  if j[0]!=2: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 2,a: true,b: false,n: 5,m: 0,x: b"",y: b"")!=1: return false
+  if j[0]!=4: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 8,a: false,b: false,n: 1,m: 1,x: b"",y: b"")!=2: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 8,a: true,b: false,n: 1,m: 1,x: b"",y: b"")!=1: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 8,a: true,b: false,n: 2,m: 1,x: b"",y: b"")!=2: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 11,a: false,b: false,n: 0,m: 0,x: b"url",y: b"url")!=1: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 11,a: false,b: false,n: 0,m: 0,x: b"URL",y: b"url")!=2: return false
+  return true
+
+@export_abi
+pub fn test_vfy_fact_controls_0() -> bool:
+  var j: FixedArray[u64,6]=fixed_new()
+  if vfy_fact(edit job: j.as_mut_slice(),op: 5,a: false,b: false,n: 1,m: 0,x: b"",y: b"")!=1: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 6,a: false,b: false,n: 0,m: 0,x: b" A",y: b"button")!=1: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 7,a: false,b: false,n: 0,m: 0,x: b"",y: b"")!=13: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 6,a: false,b: false,n: 3,m: 4,x: b"  ",y: b"button")!=1: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 7,a: false,b: false,n: 0,m: 0,x: b"",y: b"")!=11: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 5,a: true,b: false,n: 2,m: 0,x: b"",y: b"")!=1: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 5,a: true,b: false,n: 4,m: 0,x: b"",y: b"")!=1: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 6,a: false,b: false,n: 5,m: 6,x: b"",y: b"")!=1: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 7,a: false,b: false,n: 0,m: 0,x: b"",y: b"")!=10: return false
+  return j[0]==3 and j[1]==2 and j[2]==3 and j[3]==4 and j[4]==5
+
+@export_abi
+pub fn test_vfy_fact_controls_1() -> bool:
+  var j: FixedArray[u64,6]=fixed_new()
+  if vfy_fact(edit job: j.as_mut_slice(),op: 5,a: false,b: false,n: 1,m: 0,x: b"",y: b"")!=1: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 6,a: false,b: false,n: 0,m: 0,x: b" A",y: b"button")!=1: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 7,a: false,b: false,n: 0,m: 0,x: b"",y: b"")!=13: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 5,a: true,b: false,n: 2,m: 0,x: b"",y: b"")!=1: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 7,a: false,b: false,n: 0,m: 0,x: b"",y: b"")!=12: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 6,a: false,b: false,n: 3,m: 4,x: b"",y: b"ok")!=1: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 7,a: false,b: false,n: 0,m: 0,x: b"",y: b"")!=10: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 5,a: true,b: false,n: 4,m: 0,x: b"",y: b"")!=1: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 6,a: false,b: false,n: 5,m: 6,x: b"",y: b"")!=1: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 7,a: false,b: false,n: 0,m: 0,x: b"",y: b"")!=10: return false
+  return j[0]==3 and j[1]==2 and j[2]==3 and j[3]==4 and j[4]==5
+
+@export_abi
+pub fn test_vfy_fact_controls_2() -> bool:
+  var j: FixedArray[u64,6]=fixed_new()
+  if vfy_fact(edit job: j.as_mut_slice(),op: 5,a: false,b: false,n: 1,m: 0,x: b"",y: b"")!=1: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 6,a: false,b: false,n: 0,m: 0,x: b" A",y: b"button")!=1: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 7,a: false,b: false,n: 0,m: 0,x: b"",y: b"")!=13: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 6,a: false,b: false,n: 3,m: 4,x: b"a",y: b"absent")!=1: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 7,a: false,b: false,n: 0,m: 0,x: b"",y: b"")!=11: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 5,a: true,b: false,n: 2,m: 0,x: b"",y: b"")!=1: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 5,a: true,b: false,n: 4,m: 0,x: b"",y: b"")!=1: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 6,a: false,b: false,n: 5,m: 6,x: b"",y: b"")!=1: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 7,a: false,b: false,n: 0,m: 0,x: b"",y: b"")!=10: return false
+  return j[0]==3 and j[1]==2 and j[2]==3 and j[3]==4 and j[4]==5
+
+@export_abi
+pub fn test_vfy_fact_controls_3() -> bool:
+  var j: FixedArray[u64,6]=fixed_new()
+  if vfy_fact(edit job: j.as_mut_slice(),op: 5,a: false,b: false,n: 1,m: 0,x: b"",y: b"")!=1: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 6,a: false,b: false,n: 0,m: 0,x: b" A",y: b"button")!=1: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 7,a: false,b: false,n: 0,m: 0,x: b"",y: b"")!=13: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 5,a: true,b: false,n: 2,m: 0,x: b"",y: b"")!=1: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 7,a: false,b: false,n: 0,m: 0,x: b"",y: b"")!=12: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 6,a: false,b: false,n: 3,m: 4,x: b"b",y: b"none")!=1: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 7,a: false,b: false,n: 0,m: 0,x: b"",y: b"")!=10: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 5,a: true,b: false,n: 4,m: 0,x: b"",y: b"")!=1: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 6,a: false,b: false,n: 5,m: 6,x: b"",y: b"")!=1: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 7,a: false,b: false,n: 0,m: 0,x: b"",y: b"")!=10: return false
+  return j[0]==3 and j[1]==2 and j[2]==3 and j[3]==4 and j[4]==5
+
+@export_abi
+pub fn test_vfy_fact_controls_4() -> bool:
+  var j: FixedArray[u64,6]=fixed_new()
+  if vfy_fact(edit job: j.as_mut_slice(),op: 5,a: false,b: false,n: 1,m: 0,x: b"",y: b"")!=1: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 6,a: false,b: false,n: 0,m: 0,x: b" A",y: b"button")!=1: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 7,a: false,b: false,n: 0,m: 0,x: b"",y: b"")!=13: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 6,a: false,b: false,n: 3,m: 4,x: b"　",y: b"ok")!=1: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 7,a: false,b: false,n: 0,m: 0,x: b"",y: b"")!=11: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 5,a: true,b: false,n: 2,m: 0,x: b"",y: b"")!=1: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 5,a: true,b: false,n: 4,m: 0,x: b"",y: b"")!=1: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 6,a: false,b: false,n: 5,m: 6,x: b"",y: b"")!=1: return false
+  if vfy_fact(edit job: j.as_mut_slice(),op: 7,a: false,b: false,n: 0,m: 0,x: b"",y: b"")!=10: return false
+  return j[0]==3 and j[1]==2 and j[2]==3 and j[3]==4 and j[4]==5
+
+@export_abi
+pub fn test_vfy_fact_termination() -> bool:
+  var j: FixedArray[u64,6]=fixed_new()
+  var v: FixedArray[u64,6]=fixed_new()
+  if vfy_termination(edit totals: j.as_mut_slice(),op: 0,flag: false,n: 0,m: 0,kind: b"",values: v.as_slice())!=1: return false
+  if vfy_termination(edit totals: j.as_mut_slice(),op: 0,flag: true,n: 0,m: 0,kind: b"",values: v.as_slice())!=2: return false
+  if vfy_termination(edit totals: j.as_mut_slice(),op: 4,flag: false,n: 0,m: 0,kind: b"",values: v.as_slice())!=8: return false
+  if vfy_termination(edit totals: j.as_mut_slice(),op: 4,flag: false,n: 1,m: 0,kind: b"",values: v.as_slice())!=7: return false
+  for i in 0..<6: v[i]=3
+  if vfy_termination(edit totals: j.as_mut_slice(),op: 1,flag: false,n: 0,m: 0,kind: b"other",values: v.as_slice())!=4: return false
+  for i in 0..<6: v[i]=1
+  if vfy_termination(edit totals: j.as_mut_slice(),op: 1,flag: false,n: 0,m: 0,kind: b"main",values: v.as_slice())!=3: return false
+  for i in 0..<6: v[i]=4
+  if vfy_termination(edit totals: j.as_mut_slice(),op: 1,flag: false,n: 0,m: 0,kind: b"other",values: v.as_slice())!=4: return false
+  if vfy_termination(edit totals: j.as_mut_slice(),op: 2,flag: false,n: 3,m: 3,kind: b"",values: v.as_slice())!=1: return false
+  if vfy_termination(edit totals: j.as_mut_slice(),op: 2,flag: false,n: 3,m: 4,kind: b"",values: v.as_slice())!=5: return false
+  if vfy_termination(edit totals: j.as_mut_slice(),op: 3,flag: false,n: 1,m: 0,kind: b"",values: v.as_slice())!=6: return false
+  if vfy_termination(edit totals: j.as_mut_slice(),op: 3,flag: false,n: 0,m: 0,kind: b"",values: v.as_slice())!=1: return false
+  if vfy_termination(edit totals: j.as_mut_slice(),op: 4,flag: false,n: 0,m: 0,kind: b"",values: v.as_slice())!=9: return false
+  return j[0]==8 and j[1]==4 and j[2]==8 and j[3]==8 and j[4]==4 and j[5]==8
+
+@export_abi
+pub fn test_vfy_fact_minimum() -> bool:
+  var j: FixedArray[u64,5]=fixed_new()
+  var t: FixedArray[u64,6]=fixed_new()
+  if vfy_fact(edit job: j.as_mut_slice(),op: 0,a: false,b: false,n: 0,m: 0,x: b"",y: b"")!=1: return false
+  if vfy_fact(edit job: j.as_mut_slice().take_mut(4),op: 0,a: false,b: false,n: 0,m: 0,x: b"",y: b"")!=0: return false
+  return vfy_termination(edit totals: t.as_mut_slice(),op: 5,flag: false,n: 0,m: 0,kind: b"",values: j.as_slice())==0

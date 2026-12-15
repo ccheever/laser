@@ -80,7 +80,10 @@ fn ca_open_layouts(edit h: Slice[u64], d, keys: u32, allow_local: bool) -> CaAcc
 
 fn ca_probe_layout(edit h: Slice[u64], edit a: CaAccess, key, phase: u32) -> u32:
 	let n=as_u32(h[key])
-	if n<7: return ca_fail(edit h:, code: CA_LENGTH)
+	if phase==2:
+		if n<6: return ca_error(edit h:, code: CA_PREFIX, a: n, b: 6, c: 0)
+	else:
+		if n<7: return ca_error(edit h:, code: CA_INDEX, a: n, b: 6, c: 0)
 	let count=1+n/8+as_u32(n%8!=0)
 	let lo=ca_copy(edit h:, p: key, n: count)
 	let hi=ca_copy(edit h:, p: key, n: count)
@@ -96,7 +99,7 @@ fn ca_probe_layout(edit h: Slice[u64], edit a: CaAccess, key, phase: u32) -> u32
 				h[hi]=as_u64(at+1)
 				carry=false
 				break
-		if carry: return ca_fail(edit h:, code: CA_LENGTH)
+		if carry: return ca_fail(edit h:, code: CA_NO_END)
 	else:
 		var family: u8=1
 		if phase==4: family=6

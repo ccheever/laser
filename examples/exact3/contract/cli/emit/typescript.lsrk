@@ -1,0 +1,249 @@
+@export_abi
+pub fn cli_emit_parameter(s: Slice[u8]) -> bool:
+	facets fuel
+	return cli_emit_key(s) and not cli_emit_word(s:, words: CLI_EMIT_RESERVED)
+
+fn cli_emit_exportable(p: Slice[u8], id: u32) -> bool:
+	facets fuel
+	let typeCount=p.read_u32_le(12)
+	let span=cli_emit_str(p:, i: id)
+	let s=p.tail(p.read_u32_le(96)+span.offset).take(span.size)
+	if not cli_emit_parameter(s) or cli_emit_word(s:, words: CLI_EMIT_BUILTINS): return false
+	if s.len>1 and s.eq_at(0,b"__"): return false
+	if s.len>1 and s[0]==84:
+		var numeric=true
+		for j in 1..<s.len:
+			if not cli_emit_digit(s[j]): numeric=false
+		if numeric: return false
+	var seen=false
+	for i in 0..<typeCount:
+		let t=cli_emit_type(p:, i: i)
+		if t.kind==6 and cli_emit_compare(p:, a: id, b: t.name)==0:
+			if seen: return false
+			seen=true
+	return true
+
+fn cli_emit_types(p: Slice[u8], edit w: CliEmitWriter, edit dst: Slice[u8]) -> bool:
+	facets fuel
+	let typeCount=p.read_u32_le(12)
+	for i in 0..<typeCount:
+		let t=cli_emit_type(p:, i: i)
+		let _=cli_emit_put(edit w:, edit dst:, s: b"type T")
+		let _=cli_emit_dec(edit w:, edit dst:, x: i)
+		let _=cli_emit_put(edit w:, edit dst:, s: b" = ")
+		if t.kind<4:
+			let _=cli_emit_primitive(p:, edit w:, edit dst:, t:)
+		if t.kind==4 or t.kind==5:
+			if t.elem==CLI_EMIT_NONE:
+				let _=cli_emit_refuse(edit w:)
+				let _=cli_emit_put(edit w:, edit dst:, s: b"type ")
+				let _=cli_emit_dec(edit w:, edit dst:, x: i)
+				let _=cli_emit_put(edit w:, edit dst:, s: b" has no element")
+				return false
+			let _=cli_emit_put(edit w:, edit dst:, s: b"T")
+			let _=cli_emit_dec(edit w:, edit dst:, x: t.elem)
+			if t.kind==4:
+				let _=cli_emit_put(edit w:, edit dst:, s: b" | null")
+			else:
+				let _=cli_emit_put(edit w:, edit dst:, s: b"[]")
+		if t.kind==6:
+			let _=cli_emit_put(edit w:, edit dst:, s: b"{ ")
+			for j in 0..<t.size:
+				let f=cli_emit_field(p:, i: t.start+j)
+				let _=cli_emit_text(p:, edit w:, edit dst:, id: f.name, style: 3)
+				let _=cli_emit_put(edit w:, edit dst:, s: b": T")
+				let _=cli_emit_dec(edit w:, edit dst:, x: f.ty)
+				let _=cli_emit_put(edit w:, edit dst:, s: b"; ")
+			let _=cli_emit_put(edit w:, edit dst:, s: b"}")
+		let _=cli_emit_put(edit w:, edit dst:, s: b";\n")
+	var first=true
+	for i in 0..<typeCount:
+		let t=cli_emit_type(p:, i: i)
+		if t.kind!=6 or not cli_emit_exportable(p:, id: t.name): continue
+		if first:
+			let _=cli_emit_put(edit w:, edit dst:, s: b"\n")
+			first=false
+		let _=cli_emit_put(edit w:, edit dst:, s: b"export type ")
+		let _=cli_emit_text(p:, edit w:, edit dst:, id: t.name, style: 0)
+		let _=cli_emit_put(edit w:, edit dst:, s: b" = T")
+		let _=cli_emit_dec(edit w:, edit dst:, x: i)
+		let _=cli_emit_put(edit w:, edit dst:, s: b";\n")
+	return w.status==0
+
+// Ordering is over the JSON spelling, so a prefix and an escaped quote
+// can order differently from their unquoted keys.
+fn cli_emit_quoted_order(p: Slice[u8], a, b: u32) -> i32:
+	facets fuel
+	let x=cli_emit_str(p:, i: a)
+	let y=cli_emit_str(p:, i: b)
+	if as_u64(x.size)+as_u64(y.size)>715827881: return 2
+	let size=(x.size+y.size)*6+4
+	var scratch: Arena[u8]=arena_new(0)
+	for i in 0..<size:
+		if not scratch.push(0): return 2
+	var first: i64=0
+	var second: i64=0
+	if true:
+		let buf=scratch.as_mut_slice()
+		first=base_quote(s: p.tail(p.read_u32_le(96)+x.offset).take(x.size), edit dst: buf)
+		if first<0: return 2
+		second=base_quote(s: p.tail(p.read_u32_le(96)+y.offset).take(y.size), edit dst: buf.tail_mut(as_u32(first)))
+		if second<0: return 2
+	let keys=scratch.as_slice()
+	return base_compare(a: keys.take(as_u32(first)), b: keys.tail(as_u32(first)).take(as_u32(second)))
+
+fn cli_emit_add(p: Slice[u8], edit ids: Arena[u32], id: u32, filter: bool) -> bool:
+	facets fuel
+	if filter and not cli_emit_app(p:, id:, ts: true): return true
+	var at=ids.len
+	for i in 0..<ids.len:
+		let order=cli_emit_quoted_order(p:, a: id, b: ids.at(i))
+		if order==2: return false
+		if order==0: return true
+		if order<0:
+			at=i
+			break
+	if not ids.push(id): return false
+	var i=ids.len-1
+	while i>at:
+		ids[i]=ids.at(i-1)
+		i-=1
+	ids[at]=id
+	return true
+
+fn cli_emit_sends(p: Slice[u8], edit ids: Arena[u32], code: Slice[u8]) -> bool:
+	facets fuel
+	let strCount=p.read_u32_le(4)
+	var pc: u32=0
+	while pc<code.len:
+		let op=as_u32(code[pc])
+		pc+=1
+		let base=op*14
+		if base>=PLAN_CODE_LAYOUT.len: break
+		let count=as_u32(PLAN_CODE_LAYOUT[base])
+		var name=CLI_EMIT_NONE
+		for j in 0..<count:
+			let kind=PLAN_CODE_LAYOUT[base+2+j*4]
+			var width: u32=4
+			if kind==1 or kind==6: width=1
+			if kind==2: width=2
+			if kind==4: width=8
+			if width>code.len-pc: return true
+			if op==41 and j==1: name=code.read_u32_le(pc)
+			pc+=width
+		if op==41:
+			if name>=strCount: return false
+			if not cli_emit_add(p:, edit ids:, id: name, filter: true): return false
+	return true
+
+fn cli_emit_union(p: Slice[u8], edit w: CliEmitWriter, edit dst: Slice[u8], ids: Arena[u32]) -> bool:
+	facets fuel
+	if ids.len==0:
+		let _=cli_emit_put(edit w:, edit dst:, s: b"never")
+	for i in 0..<ids.len:
+		if i>0:
+			let _=cli_emit_put(edit w:, edit dst:, s: b" | ")
+		let _=cli_emit_text(p:, edit w:, edit dst:, id: ids.at(i), style: 3)
+	return w.status==0
+
+fn cli_emit_map(p: Slice[u8], edit w: CliEmitWriter, edit dst: Slice[u8]) -> bool:
+	facets fuel
+	let extraCount=p.read_u32_le(84)
+	let actionCount=p.read_u32_le(76)
+	let resourceCount=p.read_u32_le(60)
+	let sourceCount=p.read_u32_le(28)
+	var mutations: Arena[u32]=arena_new(0)
+	var resources: Arena[u32]=arena_new(0)
+	var delegated: Arena[u32]=arena_new(0)
+	for i in 0..<actionCount:
+		let span=cli_emit_action(p:, i: i)
+		if not cli_emit_sends(p:, edit ids: mutations, code: p.tail(p.read_u32_le(96)+span.offset).take(span.size)):
+			w.status=-2
+			return false
+	for i in 0..<resourceCount:
+		if not cli_emit_add(p:, edit ids: resources, id: cli_emit_resource(p:, i: i), filter: true):
+			w.status=-3
+			return false
+	for i in 0..<extraCount:
+		if not cli_emit_add(p:, edit ids: delegated, id: cli_emit_extra(p:, i: i), filter: false):
+			w.status=-3
+			return false
+	let _=cli_emit_put(edit w:, edit dst:, s: b"\n/** Sources called by compiled mutation sends. */\nexport type MutationSource = ")
+	let _=cli_emit_union(p:, edit w:, edit dst:, ids: mutations)
+	let _=cli_emit_put(edit w:, edit dst:, s: b";\n\n/** Sources called by compiled resources (valid arguments to `tui.invalidate`). */\nexport type ResourceSource = ")
+	let _=cli_emit_union(p:, edit w:, edit dst:, ids: resources)
+	let _=cli_emit_put(edit w:, edit dst:, s: b";\n\nexport interface SourceMap {\n")
+	for i in 0..<sourceCount:
+		let r=cli_emit_source(p:, i: i)
+		if not cli_emit_app(p:, id: r.name, ts: true): continue
+		let _=cli_emit_put(edit w:, edit dst:, s: b"  ")
+		let _=cli_emit_text(p:, edit w:, edit dst:, id: r.name, style: 3)
+		let _=cli_emit_put(edit w:, edit dst:, s: b": { args: [")
+		for j in 0..<r.size:
+			if j>0:
+				let _=cli_emit_put(edit w:, edit dst:, s: b", ")
+			let _=cli_emit_put(edit w:, edit dst:, s: b"T")
+			let _=cli_emit_dec(edit w:, edit dst:, x: cli_emit_param(p:, i: r.start+j))
+		let _=cli_emit_put(edit w:, edit dst:, s: b"]; result: T")
+		let _=cli_emit_dec(edit w:, edit dst:, x: r.ty)
+		let _=cli_emit_put(edit w:, edit dst:, s: b" };\n")
+	let _=cli_emit_put(edit w:, edit dst:, s: CLI_EMIT_MAP)
+	let _=cli_emit_put(edit w:, edit dst:, s: b"\n/** Sources this build delegates to TypeScript (LLP 1027 D8). */\nexport type TypeScriptSource = ")
+	if delegated.len==0:
+		let _=cli_emit_put(edit w:, edit dst:, s: b"Source")
+	else:
+		let _=cli_emit_put(edit w:, edit dst:, s: b"Exclude<Source, ")
+		let _=cli_emit_union(p:, edit w:, edit dst:, ids: delegated)
+		let _=cli_emit_put(edit w:, edit dst:, s: b">")
+	let _=cli_emit_put(edit w:, edit dst:, s: b";\n")
+	let _=cli_emit_put(edit w:, edit dst:, s: CLI_EMIT_DELEGATE)
+	return w.status==0
+
+fn cli_emit_token_match(s, line: Slice[u8], role: bool) -> bool:
+	facets fuel
+	if s.len==line.len and s.eq_at(0,line): return true
+	if not role: return false
+	if base_ascii_eq(a: s, b: line): return true
+	var at: u32=0
+	while s.len-at>=7 and s.eq_at(at,b"-exact-"): at+=7
+	return base_ascii_eq(a: s.tail(at), b: line)
+
+fn cli_emit_token_visible(p: Slice[u8], id: u32, role: bool) -> bool:
+	facets fuel
+	let exportCount=p.read_u32_le(92)
+	let span=cli_emit_str(p:, i: id)
+	let s=p.tail(p.read_u32_le(96)+span.offset).take(span.size)
+	for j in 0..<s.len:
+		if s[j]==40: return false
+	if p.read_u32_le(100)==0 or (s.len>=6 and s.eq_at(0,b"param.")): return true
+	for i in 0..<exportCount:
+		let line=cli_emit_str(p:, i: cli_emit_export(p:, i: i))
+		if cli_emit_token_match(s:, line: p.tail(p.read_u32_le(96)+line.offset).take(line.size), role:): return true
+	return false
+
+fn cli_emit_tokens(p: Slice[u8], edit w: CliEmitWriter, edit dst: Slice[u8], kind: u32, label, description: Slice[u8]) -> bool:
+	facets fuel
+	let themeCount=p.read_u32_le(68)
+	var ids: Arena[u32]=arena_new(0)
+	for i in 0..<themeCount:
+		let t=cli_emit_theme(p:, i: i)
+		if t.kind!=kind: continue
+		let role=not cli_emit_equals(p:, id: t.role, value: b"")
+		var id=t.name
+		if role: id=t.role
+		if not cli_emit_token_visible(p:, id:, role:): continue
+		var known=false
+		for j in 0..<ids.len:
+			if cli_emit_compare(p:, a: id, b: ids.at(j))==0: known=true
+		if not known and not ids.push(id):
+			w.status=-3
+			return false
+	if ids.len>0:
+		let _=cli_emit_put(edit w:, edit dst:, s: b"/** ")
+		let _=cli_emit_put(edit w:, edit dst:, s: description)
+		let _=cli_emit_put(edit w:, edit dst:, s: b" of the app's design, by its name (LLP 1121 D12). */\nexport type ")
+		let _=cli_emit_put(edit w:, edit dst:, s: label)
+		let _=cli_emit_put(edit w:, edit dst:, s: b" = ")
+		let _=cli_emit_union(p:, edit w:, edit dst:, ids:)
+		let _=cli_emit_put(edit w:, edit dst:, s: b";\n")
+	return w.status==0

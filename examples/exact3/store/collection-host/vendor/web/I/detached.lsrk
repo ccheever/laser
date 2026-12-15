@@ -1,0 +1,89 @@
+// The flush alone externalizes large values. Existing pointers and
+// inline values survive a merge without reading the data they name.
+// 0 tombstone or inline, 1 pointer already supplied, 2 append.
+@export_abi
+pub fn sw_value_form(present, log, pointer: bool, bytes, threshold: u64, never: bool) -> u32:
+	if not present: return 0
+	if pointer: return 1
+	if log and not never and bytes>=threshold: return 2
+	return 0
+
+@export_abi
+pub fn sw_value_through(key, boundary: Slice[u8], limited, immediate: bool) -> bool:
+	facets no_gc, fuel
+	return immediate or not limited or sa_compare(a: key, b: boundary)<=0
+
+// Applying changes stops at the first incorrect file or overflow.
+// Only the preceding changes are visible after refusal.
+@export_abi
+pub fn sw_value_account(edit live: Slice[u64], values, subtract: bool, bytes: u64) -> u32:
+	facets no_gc, fuel
+	if live.len!=1 or not values: return 1
+	if subtract:
+		if live[0]<bytes: return 2
+		live[0]-=bytes
+	else:
+		if live[0]>SW_LIMIT-bytes: return 2
+		live[0]+=bytes
+	return 0
+
+@export_abi
+pub fn sw_value_limits(window: u64, scan, alone, tight, uncharged: bool, edit limits: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if limits.len!=2: return false
+	limits[0]=0
+	limits[1]=0
+	if scan:
+		if not tight: limits[0]=4096
+		limits[1]=window+window/4
+	if uncharged: limits[1]=SW_LIMIT
+	return not alone
+
+// A window lends an extent only to multiple readers. A short
+// extent permanently falls back to one read per value.
+// 0 individual read, 1 load extent, 2 lend existing extent.
+@export_abi
+pub fn sw_value_route(count: u32, unread, short: bool) -> u32:
+	if count<=1 or short: return 0
+	if unread: return 1
+	return 2
+
+// Return the one-based extent to release on the next call.
+@export_abi
+pub fn sw_value_lend(edit left: Slice[u32], extent: u32) -> u32:
+	facets no_gc, fuel
+	if extent>=left.len or left[extent]==0: return SW_NONE
+	left[extent]-=1
+	if left[extent]==0: return extent+1
+	return 0
+
+@export_abi
+pub fn sw_value_valid(expected, actual: u32, unchecked: bool) -> bool:
+	return unchecked or actual==expected
+
+// A scatter read supplies 0 success, 1 short read or 2 host error.
+// 0 use all results, 1 retry individually, 2 defer a singleton
+// refusal to its turn, 3 propagate the failure immediately.
+@export_abi
+pub fn sw_value_outcome(code, count: u32, retries, trusts, immediate: bool) -> u32:
+	if code==0: return 0
+	if code==1:
+		if count>1:
+			if trusts: return 0
+			return 1
+		if immediate: return 3
+		return 2
+	if retries: return 1
+	return 3
+
+// Use the original file order returned by sw_detached_plan. Each
+// extent owns a consecutive interval of that permutation.
+@export_abi
+pub fn sw_value_span(first, count, size: u32) -> u32:
+	if first>size or count>size-first: return SW_NONE
+	return first+count
+
+@export_abi
+pub fn sw_value_resolve(outcomes: Slice[u32], extent: u32) -> u32:
+	if extent>=outcomes.len: return 1
+	return outcomes[extent]

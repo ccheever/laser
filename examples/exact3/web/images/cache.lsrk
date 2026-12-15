@@ -55,3 +55,52 @@ pub fn web_assets_inspect(name, data, old: Slice[u8], edit dst: Slice[u8], edit 
 	facts[0]=web_img_dims_decode(data)
 	facts[1]=as_u64(web_assets_installed(digest: digest.as_slice(), before: old))
 	return n+64
+
+// A reuse attempt has one installed-path handle. The first request asks
+// for a non-following stat. Only a matching identity may issue a hard link.
+// Reply codes 1 and 2 have stable diagnostics. Code 3 returns the host IO
+// error without loss of its OS code. A terminal row rejects every retry.
+@export_abi
+pub fn web_assets_link(serial, epoch: u64, handle, status: u32, old, current: Slice[u64], edit job: Slice[u64], edit message: Slice[u8]) -> u32:
+	if job.len!=6 or epoch==0: return 2
+	let op=as_u32(job[2])
+	if op>2: return 2
+	if op==0:
+		if serial!=0 or status!=0: return 2
+		job[0]=(as_u64(handle)<<32)|1
+		job[1]=epoch
+		job[3]=as_u64(handle)
+		job[4]=0
+		job[5]=0
+		if handle!=0:
+			job[2]=1
+			return 3
+	else:
+		let request=web_images_request(job)
+		if serial!=request.serial or epoch!=request.epoch or handle!=request.handle: return 2
+		if status==4:
+			job[1]=0
+			job[2]=5
+			return 4
+		if status!=0:
+			job[2]=4
+			job[4]=3
+			return 5
+		if op==2:
+			job[2]=3
+			return 0
+		if old.len!=6 or current.len!=6: return 2
+	let reason=web_assets_reuse(present: handle!=0, old:, current:)
+	if reason==0:
+		job[0]+=1
+		job[2]=2
+		job[5]=old[4]
+		return 3
+	var n: i64=0
+	if reason==1: n=web_images_put(edit dst: message, pos: 0, data: b"the asset has no installed artifact")
+	if reason==2: n=web_images_put(edit dst: message, pos: 0, data: b"the installed asset changed")
+	if n<0: return 1
+	job[2]=4
+	job[4]=as_u64(reason)
+	job[5]=as_u64(n)
+	return 5

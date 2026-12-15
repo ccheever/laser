@@ -707,3 +707,22 @@ pub fn test_co_wide_loans() -> bool:
 	if co_wide(op: 0,src: data,index: 0,edit dst: short.as_mut_slice()): return false
 	if co_wide(op: 0,src: data,index: 0,edit dst: long.as_mut_slice()): return false
 	return dst[0]==11 and dst[1]==0 and dst[2]==0
+
+pub fn test_co_work() -> bool:
+	var short: FixedArray[u64,5]=fixed_new()
+	var work: FixedArray[u64,6]=fixed_new()
+	if co_work(edit work: short.as_mut_slice(),field: 0,delta: 1): return false
+	if co_work(edit work: work.as_mut_slice(),field: 6,delta: 1): return false
+	for i in 0..<6:
+		if not co_work(edit work: work.as_mut_slice(),field: i,delta: as_u64(i+1)): return false
+	for i in 0..<6:
+		if work[i]!=as_u64(i+1): return false
+	if not co_work(edit work: work.as_mut_slice(),field: 5,delta: 0xfffffffffffffff9): return false
+	if co_work(edit work: work.as_mut_slice(),field: 5,delta: 1): return false
+	return work[5]==0xffffffffffffffff and co_work(edit work: work.as_mut_slice(),field: 5,delta: 0)
+
+pub fn test_co_previous_owner() -> bool:
+	if co_derive(collider: true,pose: true,marked: false,previous: true,matrix: false,seeds: 0x8000)!=5: return false
+	if co_derive(collider: true,pose: true,marked: true,previous: false,matrix: false,seeds: 0x8000)!=21: return false
+	if co_derive(collider: false,pose: false,marked: true,previous: false,matrix: false,seeds: 0x8000)!=0: return false
+	return co_derive(collider: false,pose: false,marked: false,previous: true,matrix: false,seeds: 0x8000)==2

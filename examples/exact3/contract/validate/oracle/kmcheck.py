@@ -27,8 +27,7 @@ with Path('mutation-survivors.tsv').open() as fp:
 
 results = Counter()
 survivors = Counter()
-run = 'if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh" || exit 2; fi; '
-run += 'python3 -B oracle/mutate.py ' + prefix
+run = 'python3 -B oracle/mutate.py ' + prefix
 for file in files:
     output = dest / Path(file).with_suffix('.tsv')
     output.unlink(missing_ok=True)

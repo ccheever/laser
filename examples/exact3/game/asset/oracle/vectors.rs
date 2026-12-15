@@ -26,6 +26,9 @@ fn main() {
     model_cases();
     audit_edges();
     second_audit();
+    fact_probes();
+    bundle_edges();
+    model_arrivals();
     for bytes in [models::triangle(),models::animated_triangle()] {
         let owner=exact_game_asset::animation::OwnedAnimatedModel::read(bytes).unwrap();
         let start=owner.view().geometry.vertices().as_ptr() as usize-owner.bytes().as_ptr() as usize;

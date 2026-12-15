@@ -61,15 +61,37 @@ fn at_symbols_rows(rows: Arena[AtSymbolsRow], keys: Slice[u8], edit buf: Arena[u
 		if not at_symbols_word(edit buf:,value: r.entry.bytes,width: 8): return false
 	return true
 
+// Decode each BTreeMap row once. The previous key is a span into the
+// same immutable frame. Even empty keys have a four-byte length prefix.
+record AtSymbolsReader:
+	pos: u32
+	key: AtSpan
+	value: u64
+
+fn at_symbols_reader() -> AtSymbolsReader:
+	return AtSymbolsReader(pos: 0,key: AtSpan(start: 0,length: 0),value: 0)
+
+fn at_symbols_next_row(s: Slice[u8],edit reader: AtSymbolsReader) -> bool:
+	facets fuel
+	var cur=AtSymbolsCursor(pos: reader.pos,ok: true)
+	let span=at_symbols_take(s:,edit cur:)
+	let value=at_symbols_get(s:,edit cur:,width: 8)
+	if not cur.ok: return false
+	let name=s.tail(span.start).take(span.length)
+	if base_validate(name)!=as_u64(name.len): return false
+	if reader.pos!=0:
+		let previous=s.tail(reader.key.start).take(reader.key.length)
+		if base_compare(a: previous,b: name)>=0: return false
+	reader=AtSymbolsReader(pos: cur.pos,key: span,value:)
+	return true
+
 fn at_symbols_components(s: Slice[u8], edit rows: Arena[AtSymbolsRow], edit keys: Arena[u8], edit totals: AtSymbolsTotals) -> bool:
 	facets fuel
-	var cur=AtSymbolsCursor(pos: 0,ok: true)
-	while cur.pos<s.len:
-		let span=at_symbols_take(s:, edit cur:)
-		let value=at_symbols_get(s:, edit cur:,width: 8)
-		if not cur.ok: return false
-		let name=s.tail(span.start).take(span.length)
-		if base_validate(name)!=as_u64(name.len): return false
+	var reader=at_symbols_reader()
+	while reader.pos<s.len:
+		if not at_symbols_next_row(s:,edit reader:): return false
+		let name=s.tail(reader.key.start).take(reader.key.length)
+		let value=reader.value
 		totals.bundle=totals.bundle+%value
 		if not at_symbols_starts(s: name,word: b"resource:"): totals.executable=totals.executable+%value
 		if at_symbols_starts(s: name,word: b"swift:"):
@@ -81,15 +103,12 @@ fn at_symbols_components(s: Slice[u8], edit rows: Arena[AtSymbolsRow], edit keys
 @export_abi
 pub fn at_ledger_executable_bytes(s: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets fuel
-	var cur=AtSymbolsCursor(pos: 0,ok: true)
+	var reader=at_symbols_reader()
 	var n: u64=0
-	while cur.pos<s.len:
-		let span=at_symbols_take(s:,edit cur:)
-		let v=at_symbols_get(s:,edit cur:,width: 8)
-		if not cur.ok: return at_symbols_refused
-		let name=s.tail(span.start).take(span.length)
-		if base_validate(name)!=as_u64(name.len): return at_symbols_refused
-		if not at_symbols_starts(s: name,word: b"resource:"): n=n+%v
+	while reader.pos<s.len:
+		if not at_symbols_next_row(s:,edit reader:): return at_symbols_refused
+		let name=s.tail(reader.key.start).take(reader.key.length)
+		if not at_symbols_starts(s: name,word: b"resource:"): n=n+%reader.value
 	if dst.len<8: return -8
 	for i in 0..<8: dst[i]=as_u8(n>>(8*i))
 	return 8
@@ -125,25 +144,24 @@ fn at_symbols_ceiling(app, name: Slice[u8], now, ceiling: u64, known: bool, edit
 
 fn at_symbols_check_rows(app, keys, recorded: Slice[u8], rows: Arena[AtSymbolsRow], edit buf: Arena[u8]) -> bool:
 	facets fuel
-	var cur=AtSymbolsCursor(pos: 0,ok: true)
+	var reader=at_symbols_reader()
 	for i in 0..<rows.len:
 		let r=rows.at(i)
 		let name=keys.tail(r.entry.name).take(r.length)
 		var known=false
-		var ceiling: u64=0
-		while cur.pos<recorded.len:
-			let before=cur.pos
-			let span=at_symbols_take(s: recorded,edit cur:)
-			ceiling=at_symbols_get(s: recorded,edit cur:,width: 8)
-			if not cur.ok: return false
-			let key=recorded.tail(span.start).take(span.length)
-			if base_validate(key)!=as_u64(key.len): return false
-			let order=base_compare(a: key,b: name)
-			if order<0: continue
-			known=order==0
-			if not known: cur.pos=before
-			break
-		if not at_symbols_ceiling(app:,name:,now: r.entry.bytes,ceiling:,known:,edit buf:): return false
+		while true:
+			if reader.pos!=0:
+				let key=recorded.tail(reader.key.start).take(reader.key.length)
+				let order=base_compare(a: key,b: name)
+				known=order==0
+				if order>=0: break
+			if reader.pos==recorded.len: break
+			if not at_symbols_next_row(s: recorded,edit reader:): return false
+		if not at_symbols_ceiling(app:,name:,now: r.entry.bytes,ceiling: reader.value,known:,edit buf:): return false
+	// Disappearing components do not incur a charge. Their keys and
+	// values must still be valid before any diagnostic is published.
+	while reader.pos<recorded.len:
+		if not at_symbols_next_row(s: recorded,edit reader:): return false
 	return true
 
 @export_abi

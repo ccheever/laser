@@ -168,9 +168,9 @@ def fixtures():
     for path in ('plan/tests/format.rs','plan/tests/query.rs','plan/tests/list_maxima.rs'):
         evidence['files'][path]=2
 
-EXPECTED_TESTS=27
+EXPECTED_TESTS=30
 EXPECTED_COUNTS={'count': 3, 'value': 199, 'jump': 1, 'digest': 1, 'read_value': 3073, 'conforms': 5,
-                 'check_code': 3, 'maximum': 3, 'shape': 3, 'sha': 4, 'query_clear': 2, 'query_invalid': 1}
+                 'check_code': 3, 'maximum': 3, 'shape': 3, 'arity': 3, 'sha': 4, 'query_clear': 2, 'query_invalid': 1}
 
 from replay import literal
 symbols()

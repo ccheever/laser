@@ -1,0 +1,162 @@
+// 0 configuration, 1 route, 2 path, 3 query, 4 shared, 5 identity,
+// 6 redirect, 7 plan guard, 8 slot, 9 static page, 10 reached,
+// 11 mapping pair, 12 compiled guard. Parent links are one-based.
+fn web_routespec_before(d: Slice[u8], rows: Arena[WebRoutespecRow], stop, tag: u32, name: Slice[u8], identity: bool) -> bool:
+	facets no_gc, fuel
+	for i in 0..<stop:
+		let r=rows.at(i)
+		if r.tag!=tag or (identity and (r.z&2)==0): continue
+		if web_routespec_same(d:, r:, name:): return true
+	return false
+
+fn web_routespec_paths(d: Slice[u8], rows: Arena[WebRoutespecRow], route: WebRoutespecRow, declared: bool, edit w: WebRoutespecWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let pattern=d.tail(route.b).take(route.c-route.b)
+	var p: u32=0
+	while p<pattern.len:
+		let part=web_routespec_segment(s: pattern, start: p, delim: 47)
+		let stop=p+part.count
+		if part.count>0 and pattern[p]==58:
+			let name=pattern.tail(p+1).take(part.count-1)
+			var matchIndex=rows.len
+			if declared:
+				for j in 0..<rows.len:
+					let q=rows.at(j)
+					if q.tag==2 and q.x==route.x and web_routespec_same(d:, r: q, name:):
+						matchIndex=j
+						break
+			if matchIndex<rows.len:
+				let q=rows.at(matchIndex)
+				let _=web_routespec_send(edit w:, edit dst:, tag: 2, x: route.x, y: q.y, z: 3, a: name, b: b"", c: d.tail(q.c).take(q.end-q.c))
+			else:
+				let _=web_routespec_send(edit w:, edit dst:, tag: 2, x: route.x, y: 0, z: 3, a: name, b: b"", c: b"")
+		if stop==pattern.len: break
+		p=stop+1
+	return w.err==0
+
+fn web_routespec_mappings(s: Slice[u8], idx: u32, edit w: WebRoutespecWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var p: u32=0
+	while p<s.len:
+		let part=web_routespec_segment(s:, start: p, delim: 44)
+		let end=p+part.count
+		let key=web_routespec_segment(s: s.take(end), start: p, delim: 61)
+		let eq=p+key.count
+		if eq<end:
+			let _=web_routespec_send(edit w:, edit dst:, tag: 11, x: idx, y: 0, z: 0, a: s.tail(p).take(key.count), b: s.tail(eq+1).take(end-eq-1), c: b"")
+		if end==s.len: break
+		p=end+1
+	return w.err==0
+
+@export_abi
+pub fn web_route_codec_read(d: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var rows: Arena[WebRoutespecRow]=arena_new(0)
+	let err=web_routespec_decode(d:, edit rows:)
+	if err!=0: return err
+	var w=web_routespec_writer()
+	var rid: u32=0
+	for i in 0..<rows.len:
+		let r=rows.at(i)
+		if r.tag==0 or r.tag==4 or r.tag==9:
+			let _=web_routespec_copy(edit w:, edit dst:, d:, r: r)
+		if r.tag==1:
+			let _=web_routespec_copy(edit w:, edit dst:, d:, r: r)
+			if (r.z&2)==0:
+				let _=web_routespec_paths(d:, rows:, route: r, declared: true, edit w:, edit dst:)
+			for j in 0..<rows.len:
+				let q=rows.at(j)
+				if q.tag==3 and q.x==r.x:
+					let _=web_routespec_copy(edit w:, edit dst:, d:, r: q)
+		if r.tag==3 and (r.z&2)!=0 and not web_routespec_before(d:, rows:, stop: i, tag: 3, name: d.tail(r.a).take(r.b-r.a), identity: true):
+			let _=web_routespec_send(edit w:, edit dst:, tag: 5, x: 0, y: 0, z: 0, a: d.tail(r.a).take(r.b-r.a), b: b"", c: b"")
+		if r.tag==6:
+			let target=web_routespec_find(rows:, tag: 1, x: r.x)
+			if target==rows.len: continue
+			let t=rows.at(target)
+			let _=web_routespec_send(edit w:, edit dst:, tag: 6, x: rid, y: r.y&65535, z: 0, a: d.tail(r.a).take(r.b-r.a), b: d.tail(t.a).take(t.b-t.a), c: b"")
+			let _=web_routespec_mappings(s: d.tail(r.b).take(r.c-r.b), idx: rid, edit w:, edit dst:)
+			rid+=1
+		if r.tag==7:
+			let src=web_routespec_find(rows:, tag: 1, x: r.x)
+			let dest=web_routespec_find(rows:, tag: 1, x: r.y)
+			if src==rows.len or dest==rows.len: continue
+			let fromRow=rows.at(src)
+			let target=rows.at(dest)
+			for j in 0..<rows.len:
+				let slot=rows.at(j)
+				if slot.tag==8 and web_routespec_same(d:, r: slot, name: d.tail(r.a).take(r.b-r.a)):
+					let _=web_routespec_send(edit w:, edit dst:, tag: 12, x: slot.x, y: 302, z: 0, a: d.tail(fromRow.a).take(fromRow.b-fromRow.a), b: d.tail(target.b).take(target.c-target.b), c: b"")
+					break
+	return web_routespec_done(w)
+
+record WebRoutespecFeatures:
+	path: bool
+	query: bool
+	typed: bool
+	scoped: bool
+	redirect: bool
+	identity: bool
+	fallback: bool
+	encoder: bool
+	contexts: bool
+	splits: bool
+	pages: bool
+	spell: bool
+	count: u32
+
+fn web_routespec_context(rows: Arena[WebRoutespecRow], r: WebRoutespecRow) -> bool:
+	facets no_gc, fuel
+	if r.tag!=1 or (r.z&3)!=1: return false
+	for i in 0..<rows.len:
+		let q=rows.at(i)
+		if q.x==r.x and (q.tag==2 or (q.tag==3 and (q.z&1)!=0)): return false
+	return true
+
+fn web_routespec_flags(d: Slice[u8], rows: Arena[WebRoutespecRow], plan: bool) -> WebRoutespecFeatures:
+	facets no_gc, fuel
+	var f=WebRoutespecFeatures(path: false, query: false, typed: false, scoped: false, redirect: false, identity: false, fallback: false, encoder: false, contexts: false, splits: false, pages: false, spell: false, count: 0)
+	var tabs: u32=0
+	var contexts: u32=0
+	for i in 0..<rows.len:
+		let r=rows.at(i)
+		if r.tag==0:
+			f.splits=r.x!=0
+			if r.y!=0: f.encoder=true
+		if r.tag==1:
+			f.count+=1
+			if (r.z&16)!=0: f.pages=true
+			if (r.z&2)!=0:
+				f.fallback=true
+				continue
+			if (r.z&1)!=0: tabs+=1
+			if web_routespec_context(rows:, r:): contexts+=1
+			let s=d.tail(r.b).take(r.c-r.b)
+			for j in 0..<s.len:
+				if s[j]==58 and (j==0 or s[j-1]==47): f.path=true
+		if r.tag==3:
+			f.scoped=true
+			if plan and (r.z&2)!=0: f.encoder=true
+		if (r.tag==2 or r.tag==3) and r.y!=0: f.typed=true
+		if r.tag==4 or (not plan and r.tag==3): f.query=true
+		if r.tag==5: f.identity=true
+		if r.tag==6: f.redirect=true
+		if r.tag==7 or r.tag==12: f.encoder=true
+	f.contexts=contexts>=2
+	f.encoder=f.encoder or f.query or f.identity or f.redirect or tabs>=2 or f.fallback or f.path
+	return f
+
+@export_abi
+pub fn web_routespec_features(d: Slice[u8], plan: u8) -> i64:
+	facets no_gc, fuel
+	if plan>1: return -3
+	var rows: Arena[WebRoutespecRow]=arena_new(0)
+	let err=web_routespec_decode(d:, edit rows:)
+	if err!=0: return err
+	let f=web_routespec_flags(d:, rows:, plan: plan==1)
+	var bits: i64=0
+	if f.encoder: bits+=1
+	if f.scoped: bits+=2
+	if f.typed: bits+=4
+	return bits
+
