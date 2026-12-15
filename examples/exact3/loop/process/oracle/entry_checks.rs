@@ -38,6 +38,12 @@ fn lo_entry_witness() {
                    "lock needs a parent directory");
     }
     if enabled("step_lease") || enabled("holder_error") {
+        // Rust derives the directory entry ".." for "..b". Publication
+        // must fail in this private subdirectory and leave no live holder.
+        let parent=dir.join("double-dot");
+        let invalid=crate::lease::Lease::acquire(&parent.join("..b"),Duration::ZERO);
+        assert!(invalid.is_err());
+        assert!(!parent.join("..holder.json").exists());
         let dot=dir.join(".lock");
         let max=crate::lease::Lease::acquire(&dot,Duration::from_secs(u64::MAX)).unwrap();
         let holder=dir.join(".lock.holder.json");
