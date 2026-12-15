@@ -23,3 +23,24 @@ pub fn test_ao_zero() -> bool:
 	let negative=f64_from_bits(9223372036854775808)
 	if f64_to_bits(ao_leeway(due_at: negative,now: 0.0,tolerance: -1.0))!=0: return false
 	return f64_to_bits(ao_leeway(due_at: 0.0,now: 0.0,tolerance: negative))==0
+
+pub fn test_ao_letters() -> bool:
+	var state: FixedArray[u32,1]=fixed_new()
+	if ao_message(edit state: state.as_mut_slice(),publish: true)!=0: return false
+	if ao_message(edit state: state.as_mut_slice(),publish: false)!=1: return false
+	if ao_message(edit state: state.as_mut_slice(),publish: false)!=1: return false
+	if ao_message(edit state: state.as_mut_slice(),publish: true)!=1: return false
+	return ao_message(edit state: state.as_mut_slice(),publish: true)==0
+
+pub fn test_ao_after() -> bool:
+	if ao_after(route: 1,accepted: false)!=0 or ao_after(route: 1,accepted: true)!=4: return false
+	if ao_after(route: 2,accepted: false)!=1 or ao_after(route: 2,accepted: true)!=3: return false
+	if ao_after(route: 3,accepted: false)!=0 or ao_after(route: 3,accepted: true)!=2: return false
+	return ao_after(route: 0,accepted: true)==0 and ao_after(route: 0,accepted: false)==0
+
+pub fn test_ao_utf8_boundary() -> bool:
+	var dst: FixedArray[u8,96]=fixed_new()
+	if ao_view_text(s: b"\xc2\xa0",edit msg: dst.as_mut_slice())!=0: return false
+	if ao_view_text(s: b"\xc2",edit msg: dst.as_mut_slice().take_mut(0))!=gr_NONE: return false
+	if ao_view_text(s: b"\xff",edit msg: dst.as_mut_slice().take_mut(1))!=gr_NONE: return false
+	return ao_view_text(s: b"",edit msg: dst.as_mut_slice())==0

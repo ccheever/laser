@@ -26,3 +26,44 @@ pub fn ao_leeway(due_at,now,tolerance: f64) -> f64:
 @export_abi
 pub fn ao_wake(present: bool,due,cutoff: f64) -> bool:
 	return present and due<=cutoff
+
+// A zero length admits the input. On refusal report both the malformed
+// width and the original byte position, as the view's public error does.
+@export_abi
+pub fn ao_view_text(s: Slice[u8],edit msg: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let valid=base_validate(s)
+	if valid==as_u64(s.len): return 0
+	let width=valid>>32
+	var n: u32=0
+	if width==0:
+		n=gr_put(edit dst: msg,p: 0,s: b"incomplete utf-8 byte sequence from index ")
+	else:
+		n=gr_put(edit dst: msg,p: 0,s: b"invalid utf-8 sequence of ")
+		n=gr_number(edit dst: msg,p: n,v: width,radix: 10)
+		n=gr_put(edit dst: msg,p: n,s: b" bytes from index ")
+	n=gr_number(edit dst: msg,p: n,v: valid&4294967295,radix: 10)
+	return gr_put(edit dst: msg,p: n,s: b"; supply UTF-8")
+
+// One slot holds the pending error, another the last string lent to C.
+// A second failure replaces only the pending slot. Taking twice empties it.
+@export_abi
+pub fn ao_message(edit state: Slice[u32],publish: bool) -> u32:
+	if not publish:
+		state[0]=1
+		return 1
+	let available=state[0]
+	state[0]=0
+	return available
+
+// An engine run always prunes. A successful run or clock advance
+// wakes the origin. A scroll observation runs only after it queued.
+@export_abi
+pub fn ao_after(route: u32,accepted: bool) -> u32:
+	if route==2:
+		if accepted: return 3
+		return 1
+	if not accepted: return 0
+	if route==3: return 2
+	if route==1: return 4
+	return 0

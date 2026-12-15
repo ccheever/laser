@@ -14,4 +14,13 @@ def adapt(text):
     text=text.replace('now - v.base','crate::k::ao_base(now,v.base).unwrap()')
     text=text.replace('if !due.flatten().is_some_and(|due| due <= cutoff)', '''let due=due.flatten();
     if !crate::k::ao_wake(due.is_some(),due.unwrap_or_default(),cutoff).unwrap()''')
-    return text
+    from pathlib import Path
+    text=text.replace('    error: String,','    pending: [u32;1],\n    error: String,').replace('            error: String::new(),','            pending:[0], error: String::new(),')
+    for name in ['self','v']:
+        text=text.replace(name+'.error = error;', 'if crate::k::ao_message(&mut '+name+'.pending,false).unwrap()==1 { '+name+'.error=error; }')
+    text=text.replace('v.output = std::mem::take(&mut v.error);','v.output = if crate::k::ao_message(&mut v.pending,true).unwrap()==1 {std::mem::take(&mut v.error)} else {String::new()};')
+    text=text.replace('self.prune();\n        if ran {','let action=crate::k::ao_after(2,ran).unwrap(); if action&1!=0 { self.prune(); } if action&2!=0 {')
+    text=text.replace('if ran {\n        v.origin()', 'if crate::k::ao_after(3,ran).unwrap()&2!=0 {\n        v.origin()')
+    text=text.replace('posted && v.run()', 'crate::k::ao_after(1,posted).unwrap()==4 && v.run()')
+    text=text.replace('std::str::from_utf8(bytes).map_err(|e| format!("{e}; supply UTF-8"))','view_text(bytes)')
+    return text+Path(__file__).with_name('utf8.rs').read_text().replace('pub fn view_text','fn view_text')

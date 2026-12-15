@@ -333,10 +333,34 @@ fn startup() {
 
 fn view() {
     use exact_apple_account_origin::{
-        exact_account_view_free, exact_account_view_resize, AccountOrigin, Startup,
+        exact_account_view_error, exact_account_view_free, exact_account_view_open,
+        exact_account_view_resize, AccountOrigin, Startup,
     };
     use exact_engine_api::{Engine, Verdict, Viewport};
     let world = support::World::local();
+    for (i, raw) in [
+        b"\xff".as_slice(),
+        b"x\xe2\x80",
+        b"x\xe2\x80!",
+        b"abcdefghij\xf0\x90\x80a",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let mut shown = world.launch(Startup::Active);
+        shown.settle();
+        unsafe {
+            let v = AccountOrigin::view((&mut shown.origin).into());
+            assert!(!exact_account_view_open(v, raw.as_ptr(), raw.len()));
+            let mut n = 0;
+            let ptr = exact_account_view_error(v, &mut n);
+            let msg = std::slice::from_raw_parts(ptr, n);
+            println!("pub fn test_ao_view_text_{i}() -> bool:\n\tvar buf: FixedArray[u8,{n}]=fixed_new()\n\tif ao_view_text(s: {},edit msg: buf.as_mut_slice())!={n}: return false\n\treturn buf.as_slice().eq_at(0,{})",literal(raw),literal(msg));
+            exact_account_view_error(v, &mut n);
+            assert_eq!(n, 0);
+            exact_account_view_free(v);
+        }
+    }
     for (i, width) in [390.0, 0.0, -1.0, 400.0].into_iter().enumerate() {
         let mut direct = world.launch(Startup::Active);
         let mut shown = world.launch(Startup::Active);

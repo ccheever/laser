@@ -74,6 +74,8 @@ build=json.loads(run(laser,'build','origin.lsrk','--release','--lean','--emit-ab
 assert build['ok'] and build['verification_mode']=='lean4'
 report['rung1']=dict(approved=build['lean_approved'],residual=build['lean_total']-build['lean_approved'],
                      source=hashlib.sha256(source.encode()).hexdigest())
+from silent import examine
+report['silent_scan']=examine(source)
 if mode==['build']: sys.exit()
 if mode==['swift']:
     from integration import swift
@@ -94,7 +96,7 @@ if mode in ([],['grammar']):
     cargo('rustc','--config','profile.dev.package.exact-apple-account-origin.opt-level=3','--example','ao_grammar','--','-O','-L',work/'abi','-lstatic=origin')
     count,h,r=map(int,run(work.parent/'debug/examples/ao_grammar').split())
     assert count>=1000000
-    report['grammar']=dict(seed=417,each=count,headers_valid=h,records_valid=r)
+    report['grammar']=dict(seed=417,each=count,entries=["encode_headers","decode_headers","read_record","write_record","lossy","view_text"],headers_valid=h,records_valid=r)
     if mode==['grammar']:
         print(report['grammar'])
         sys.exit()

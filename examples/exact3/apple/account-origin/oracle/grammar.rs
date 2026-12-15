@@ -4,6 +4,7 @@ mod k {
     include!(env!("AO_BINDINGS"));
 }
 mod port {
+    include!(concat!(env!("AO_ORACLE"), "/adapter/utf8.rs"));
     use super::AuthConfig;
     include!(concat!(env!("AO_ORACLE"), "/adapter/lossy.rs"));
     include!(concat!(env!("AO_ORACLE"), "/adapter/headers.rs"));
@@ -63,6 +64,11 @@ fn main() {
         assert_eq!(
             port::lossy(&bytes),
             String::from_utf8_lossy(&bytes),
+            "{i} {bytes:?}"
+        );
+        assert_eq!(
+            port::view_text(&bytes),
+            std::str::from_utf8(&bytes).map_err(|e| format!("{e}; supply UTF-8")),
             "{i} {bytes:?}"
         );
         let decoded = rust::decode_headers(&bytes);
