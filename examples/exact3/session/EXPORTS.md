@@ -304,3 +304,11 @@ ses_design_empty creates a vacant cache. ses_design_bind stores the
 path with a Forma name index. ses_design_get invalidates the cache for
 an expired predecessor or different host. ses_design_clear detaches
 the index at a barrier.
+
+## Paint permits
+
+Import SesPermit(generation, state, live) from `shared/permit.lsrk`.
+ses_permit_new creates a preparing permit. ses_permit_claim selects
+supersession (1) or publication (2) once. ses_permit_superseded checks
+a live matching generation. ses_permit_drop invalidates the cell.
+The host must serialize access to a shared cell.

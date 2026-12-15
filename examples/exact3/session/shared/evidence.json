@@ -14,6 +14,7 @@
     "module_factory.lsrk": "5cd06e864156b0e71ba60fc83855ee0e253fa28bf8848ebefc149135fda4e73e",
     "module_notice.lsrk": "328de57f6aa054874afa61cb49d0c8d98e60935232a0d49522e9e9d37dfbbab8",
     "open_worker.lsrk": "a495b588e48d8ecda8f653e156ea930ef6cf4d9b599a3bc97dafdfe3b0af8a9b",
+    "permit.lsrk": "72f7912184a80a7bf83023c3ee36aef48cf5e824dee5a9e6ec4f9625ee5e2323",
     "refusal.lsrk": "e4ae027fb19c30f570abbe14cae3e5b0f0217b307f31b8584da6345e9abf9658",
     "selected.lsrk": "ec20332bf3fe45f269bad5148aa16ff4d8faa9cd783e499d08adf44ef9fb033e",
     "shift_capture.lsrk": "803e7550e9466d81f457b4331e947787fe1544dfa8eda7f1dd15c9989e6a285f",
@@ -65,6 +66,8 @@
     "test_no_open_task",
     "test_no_open_host",
     "test_no_open_dir",
+    "test_preparing_transition",
+    "test_unknown_transition",
     "test_no_refusal_tag",
     "test_unknown_refusal_tag",
     "test_invalid_refusal_start",
@@ -92,13 +95,13 @@
     "ses_probe_rank",
     "ses_probe_index_contract"
   ],
-  "passed": 33,
+  "passed": 34,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "consumer": "4fa3d52418e1db58868a52daed24232890315588a388845a3d0197c510d0d843",
+  "consumer": "964bef671cc5bacd1772361b4efca75cda0450b77cbe82032cc1345f284e7af7",
   "native64": {
     "approved": 114,
     "residual": 26
@@ -107,5 +110,5 @@
     "approved": 114,
     "residual": 26
   },
-  "wasm": 33
+  "wasm": 34
 }

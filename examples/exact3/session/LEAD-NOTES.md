@@ -574,3 +574,12 @@ from shared/design.lsrk and SesSourcePath from shared/source_path.lsrk.
 Pair the path bytes with the Forma index from forma_edit_names. Use
 forma_edit_resolve only on that capture. Release its owner on a cache
 miss, a style request or a barrier. The role table remains in NEEDS.md.
+
+## jobs
+
+For Permit in paint_requests.rs import SesPermit, ses_permit_new,
+ses_permit_claim, ses_permit_superseded and ses_permit_drop from
+shared/permit.lsrk. Replace the weak reference with a checked generation
+in the predecessor. Serialize the entire claim including the state
+write. An ordinary load followed by a store is insufficient. A published
+request cannot be revoked.
