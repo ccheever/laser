@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+base="$CARGO_TARGET_DIR/shape-audit"
+mkdir -p "$base/src/oracle"
+export TMPDIR="$base"
+cp *.lsrk ../types.lsrk vendor/base/text.lsrk "$base/src/"
+cp oracle/{mutate.py,wasm.mjs,vectors.tsv,refusals.tsv} "$base/src/oracle/"
+for src in "$@"; do
+    kmutate "$base/src/$src" --root "$base/src" --seed 41 --jobs 1 --timeout 45 \
+        --out "$base/$src.tsv" --run 'if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; python3 -B oracle/mutate.py' || echo "Inspect $src"
+done

@@ -5,11 +5,20 @@ const base = Number(k.__heap_base.value)
 let calls=0
 for (const line of readFileSync("oracle/vectors.tsv","utf8").replace(/\n$/,"").split("\n")) {
     const [op,a,e,t,want]=line.split("\t")
+    check(op,a,e,t,want)
+    if (want.length) check(op,a,e,t,want.slice(2),-1)
+    calls++
+}
+for (const line of readFileSync("oracle/refusals.tsv","utf8").trim().split("\n")){
+    const [op,a,e,code,t]=line.split("\t")
+    check(op,a,e,t??"","",+code)
+}
+function check(op,a,e,t,want,code) {
     const words = s => s ? Uint32Array.from(s.split(","),Number) : new Uint32Array()
     const data = [words(a),words(e),Buffer.from(t,"hex"),Buffer.from(want,"hex")]
     const end = data.reduce((n,s)=>n+s.byteLength,base+80)
     if (end>k.memory.buffer.byteLength) k.memory.grow(Math.ceil((end-k.memory.buffer.byteLength)/65536))
-    const mem = Buffer.from(k.memory.buffer)
+    let mem = Buffer.from(k.memory.buffer)
     let cursor=base+64
     const args=data.map((s,i)=>{
         const p=base+i*8
@@ -23,9 +32,9 @@ for (const line of readFileSync("oracle/vectors.tsv","utf8").replace(/\n$/,"").s
     })
     mem.fill(0xa5,cursor,end)
     assert.equal(k.laser_web_shapes_emit(+op,...args,base+32),0)
-    assert.equal(Number(mem.readBigInt64LE(base+32)),data[3].length)
-    assert.deepEqual(mem.subarray(cursor,cursor+data[3].length),data[3])
+    mem=Buffer.from(k.memory.buffer)
+    assert.equal(Number(mem.readBigInt64LE(base+32)),code??data[3].length,op)
+    if (!code) assert.deepEqual(mem.subarray(cursor,cursor+data[3].length),data[3])
     assert.equal(mem[cursor+data[3].length],0xa5)
-    calls++
 }
 console.log(calls)

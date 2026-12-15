@@ -71,3 +71,20 @@ The 751-vector replay includes capture of all five renderings from each
 observed source and a small hand-selected syntax corpus. Separate
 measurements of the parser and presentation paths remain open. The
 shared declaration baseline cannot establish their performance.
+
+## Row readers, scopes and sharing
+
+[observed] The integrated facts include the six shape tests and the four
+row refusal tests. The replay reached 994 distinct rows before the
+text-binding extension. K computes projection paths, the nearest legal
+item frame, refusal ordering, hook replacements, stable sibling runs,
+environment names, lexical parameters and the shared runtime. The
+scratch arena in hooks avoids imposing the size of an intermediate
+replacement on the final output. Insertion sorting saves a second
+allocation on ordered candidates and remains quadratic on reversed
+siblings. The Rust adapter still supplies eligibility, authored node
+checks and map ownership. No integrated performance claim follows.
+
+[inferred] A checked library primitive for emitting framed strings could
+reduce the repeated decimal backfill and capacity branches. Test a local
+helper first. This does not warrant a language change yet.

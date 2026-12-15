@@ -52,10 +52,13 @@ def prepare(work, capture, run):
     println!("cargo:rerun-if-changed={}/libshapes_bridge.rlib",env!("TMPDIR"));'''))
     install(web/'src',capture)
     arms(web/"src",capture)
-    from patch import factories,markup,rows
+    from patch import factories,markup,rows,shapes,views,bindings
     factories(web/"src",capture)
     markup(web/"src",capture)
     rows(web/"src",capture)
+    shapes(web/"src",capture)
+    views(web/"src",capture)
+    bindings(web/"src",capture)
     if capture:
         with (web/'src/view-arms.rs').open('a') as f: f.write(Path('oracle/arm_cases.rs').read_text())
     path=web/"src/shapes.rs" 

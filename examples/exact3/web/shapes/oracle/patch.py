@@ -167,10 +167,219 @@ def rows(src,capture):
     stock=s[start:end+2].replace('fn inspect(', 'fn stock_inspect(') if capture else ''
     s=s[:at]+body.replace('// FRAME',first).replace('// RESULT',last)+'}\n'+stock+s[end+2:]
     s=section(s,'format!("Row Markdown {reason}', ';\n    let mut diagnostic',lambda b:emit(capture,43,'&[0]','&[reason]',b))
-    s=section(s,'"`markup=',',\n        "Keep Markdown',lambda b:emit(capture,43,'&[1]','&[""]',b))
+    s=section(s,'"`markup=',',\n        "Keep Markdown',lambda b:emit(capture,43,'&[1]','&[""]',b+'.to_owned()'))
     def tables(body):
         return """let ids=selected.iter().copied().collect::<Vec<_>>();
         let fields=ids.iter().map(|r|bake.subjects[r].as_str()).collect::<Vec<_>>();
         """+emit(capture,44,'&ids','&fields',body)
     s=section(s,'selected\n        .into_iter()', '\n}',tables)
+    path.write_text(s)
+
+def shapes(src,capture):
+    path=src/'shapes.rs'
+    s=path.read_text()
+    def hooks(body):
+        pre="""let mut fields=vec![runtime.as_str()];
+        for &(a,b) in rows {fields.extend([a,b]);}
+        """
+        if capture:
+            return pre+'let result='+body.replace('try_fold(runtime,','try_fold(runtime.clone(),')+""";
+        let answer=match &result {Ok(v)=>format!("O{v}"),Err(v)=>format!("E{v}")};
+        crate::observe::record(50,&[],&fields,&answer);
+        result"""
+        return pre+"""let data=crate::shapes_bridge::emit(50,&[],&fields);
+        if data.starts_with('E'){Err(data[1..].into())}else{Ok(data[1..].into())}"""
+    s=section(s,'rows.iter().try_fold(runtime,','\n}',hooks)
+    def groups(body):
+        # Keep the Rust candidate reader until binding graph facts are ported.
+        start=body.index('let mut siblings:')
+        stop=body.index('        for rows in siblings.')
+        pre=body[:start]+"""let mut args=vec![1u32];
+        let mut candidates=vec![];
+        let mut properties=vec![];
+        for (id,n) in plan.nodes.iter().enumerate().filter(|(_,n)|n.node_type==NodeType::View as u8 && crate::regions::included(plan,n.parent,n.arm)) {
+            if let Some(row)=column(plan,census,id) {
+                args.extend([n.parent.map_or(0,|p|p.0+1),n.arm.map_or(0,|a|a.0+1),n.order as u32,in_list(plan,n.parent,n.arm) as u32,
+                    row.key.stringify as u32,row.key.action.0,row.key.fast as u32]);
+                let facts=row.key.properties.iter().map(|(level,kind,id,v)|(*level,*kind as u32,*id,v.is_some(),v)).collect::<Vec<_>>();
+                properties.push(serde_json::to_string(&facts).unwrap());
+                candidates.push(row);
+            }
+        }
+        let fields=properties.iter().map(String::as_str).collect::<Vec<_>>();
+        """
+        if capture:
+            return pre+body[start:].rstrip().removesuffix('out')+""";
+        let mut answer=String::new();
+        for group in &out.groups {
+            for (i,r) in group.iter().enumerate() {
+                if i!=0 {answer.push(',')}
+                let pos=candidates.iter().position(|c|&c.record==r).unwrap();
+                answer.push_str(&pos.to_string());
+            }
+            answer.push(';');
+        }
+        crate::observe::record(51,&args,&fields,&answer);
+        out"""
+        return pre+"""let order=crate::shapes_bridge::emit(51,&args,&fields);
+        for run in order.split_terminator(';') {
+            let group=out.groups.len();
+            let mut records=vec![];
+            for (at,index) in run.split(',').enumerate() {
+                let row=&candidates[index.parse::<usize>().unwrap()];
+                for (level,id) in row.nodes.iter().enumerate(){
+                    out.sites.insert(*id,Site{level,group,first:at==0,fast:row.key.fast,stringify:row.key.stringify});
+                }
+                records.push(row.record.clone());
+            }
+            out.groups.push(records);
+        }
+        out"""
+    s=section(s,'let mut out = Self::default();','\n    }',groups)
+    for name in ['data','runtime']:
+        def runtime(body):
+            tag=name=='runtime'
+            pre="""let raw=if self.groups.is_empty(){String::new()}else{self.group_data()};
+            let mut fields=vec![raw.as_str()];
+            """
+            if tag:
+                pre+="""let mut args=vec![1,inline as u32,slots as u32,self.sites.values().any(|s|s.fast) as u32];
+                let bodies=self.bodies.borrow();
+                for ((_,body),idx) in bodies.iter(){args.push(*idx as u32);fields.push(body);}
+                """
+            else:
+                pre+='let args=[0,0,0,0];'
+            return pre+emit(capture,52,'&args','&fields','(||->String{'+body+'})()')
+        at=s.index('pub fn '+name+'(')
+        i=s.index('if self.groups.is_empty()',at)
+        j=s.index('\n    }',i)
+        s=s[:i]+runtime(s[i:j])+s[j:]
+    path.write_text(s)
+
+def views(src,capture):
+    path=src/'shapes.rs'
+    s=path.read_text()
+    def env(body):
+        pre="""let values=scope.values(plan);
+        let fields=values.iter().map(String::as_str).collect::<Vec<_>>();
+        let args=[scope.component_def.is_some() as u32,scope.component_def.map_or(0,|x|x.2 as u32),
+            scope.component_def_has_actions as u32,scope.component_def_has_slot as u32,
+            crate::routes::joined(plan) as u32,crate::expr::indexed(plan) as u32];
+        """
+        if capture:
+            return pre+'let out:Vec<String>=(||{'+body+"""})();
+            let answer=out.iter().map(|s|format!("{:010}{s}",s.len())).collect::<String>();
+            crate::observe::record(53,&args,&fields,&answer);
+            out"""
+        return pre+"""let answer=crate::shapes_bridge::emit(53,&args,&fields);
+        let mut result=vec![];
+        let mut tail=answer.as_str();
+        while !tail.is_empty(){
+            let n=tail[..10].parse::<usize>().unwrap();
+            result.push(tail[10..10+n].to_owned());
+            tail=&tail[10+n..];
+        }
+        result"""
+    s=section(s,'if let Some((_, _, len, _)) = scope.component_def', '\n}',env)
+    def inputs(body):
+        return """let names=environment(plan,scope);
+        let fields=deps.iter().chain(&names).map(String::as_str).collect::<Vec<_>>();
+        """+emit(capture,54,'&[scope.flat as u32,deps.len() as u32]','&fields','let mut deps=deps.clone();'+body)
+    s=section(s,'if scope.flat {\n        deps.', '\n}',inputs)
+    s=section(s,'match environment(plan, scope).as_slice()', '\n}',lambda body:
+        'let names=environment(plan,scope);'+emit(capture,55,'&[]','&names.iter().map(String::as_str).collect::<Vec<_>>()',body))
+    def reader(body,flag):
+        first='expr,flag' if flag else 'body,""'
+        setup=f"""let env=environment(plan,scope);
+        let mut fields=vec![{first}];
+        fields.extend(env.iter().map(String::as_str));
+        let start=self.bodies.len();
+        let args=[start as u32,{int(flag)}];
+        """
+        if capture:
+            return setup+'let name=(||{'+body+"""})();
+            crate::observe::record(56,&args,&fields,&self.bodies[start]);
+            name"""
+        return setup+"""let text=crate::shapes_bridge::emit(56,&args,&fields);
+        self.bodies.push(text);
+        format!("j{start}")"""
+    for method,flag in [('compute',False),('read_with',True)]:
+        i=s.index('let env = environment(',s.index('pub fn '+method+'('))
+        j=s.index('\n    }',i)
+        s=s[:i]+reader(s[i:j],flag)+s[j:]
+    def action(body):
+        stock=body[:body.index('self.function(')]+body[body.index('format!(\n'):body.rindex(',\n        )')]
+        return 'self.function(Some(handler.action),'+emit(capture,57,'&[handler.args.len,(handler.event==exact_plan::EventKind::Hover) as u32]','&[body,mode_arg]',stock)+')'
+    s=section(s,'let params = (0..handler.args.len)','\n    }',action)
+    def row(body):
+        pre="""let args=[site.level as u32,site.first as u32,site.group as u32,site.fast as u32];
+        """
+        if capture:
+            body=body.replace('let version = self.function','let version = self.function').replace('format!("leaf(', 'saved=version.clone();format!("leaf(')
+            return pre+"""let mut saved=String::new();
+            let result=(||{"""+body+"""})();
+            crate::observe::record(58,&args,&[&func,&saved],result.as_deref().unwrap_or(""));
+            result"""
+        return pre+"""let version=if site.fast&&site.level==2 {self.function(None,"(s){return [shapeSlot(s[5])]}".into())}else{String::new()};
+        let data=crate::shapes_bridge::emit(58,&args,&[&func,&version]);
+        (!data.is_empty()).then_some(data)"""
+    s=section(s,'let at = site.level;', '\n    }',row)
+    s=section(s,'let value = if site.stringify','        format!("kept(\'binding:',lambda b:
+        'let read=self.function(None,'+emit(capture,59,'&[site.stringify as u32,dev as u32]','&[]',b[:b.index('let read =')]+'format!("(s,k,env){{{count}return {value}}}")')+');\n')
+    path.write_text(s)
+
+def bindings(src,capture):
+    path=src/'markup.rs'
+    s=path.read_text()
+    def select(body):
+        pre="""let rows=plan.node(site).bindings.iter().map(|i|plan.binding(i)).collect::<Vec<_>>();
+        let mut args=vec![0,BindingKind::Prop as u32,PropId::Markup as u32,PropId::Text as u32];
+        for b in &rows {args.extend([b.kind as u32,b.id as u32]);}
+        """
+        if capture:
+            return pre+"""let found=rows.iter().position(|b|b.kind==BindingKind::Prop && b.id==PropId::Markup as u16);
+            let index=found.map(|i|i.to_string()).unwrap_or_default();
+            crate::observe::record(31,&args,&[""],&index);
+            let result=(||->Result<Option<exact_plan::BindingsRow>,String>{"""+body+"""})();
+            if let Some(i)=found {
+                if let Ok(v)=crate::lowering::lower(plan,rows[i].expr) {
+                    let name=if let Expr::Text(t)=v.value{t}else{String::new()};
+                    args[0]=1;
+                    let answer=match &result {
+                        Err(e)=>format!("E{e}"),
+                        Ok(Some(_))=>rows.iter().position(|b|b.kind==BindingKind::Prop && b.id==PropId::Text as u16).unwrap().to_string(),
+                        _=>unreachable!()
+                    };
+                    crate::observe::record(31,&args,&[&name],&answer);
+                }
+            }
+            result"""
+        return pre+"""let reader=crate::shapes_bridge::emit(31,&args,&[""]);
+        if reader.is_empty(){return Ok(None)}
+        let lower=crate::lowering::lower(plan,rows[reader.parse::<usize>().unwrap()].expr)?;
+        let name=if let Expr::Text(t)=lower.value{t}else{String::new()};
+        args[0]=1;
+        let result=crate::shapes_bridge::emit(31,&args,&[&name]);
+        if let Some(reason)=result.strip_prefix('E'){return Err(reason.to_owned())}
+        Ok(Some(rows.into_iter().nth(result.parse().unwrap()).unwrap()))"""
+    s=section(s,'let binding = |prop|','\n}',select)
+    def fixed(body):
+        pre="""let (kind,value)=match crate::lowering::lower(plan,code){
+            Ok(crate::lowering::Body{value:Expr::Text(text),..})=>(1,text),
+            Err(e)=>(2,e),
+            _=>(0,String::new())
+        };
+        let fixed=if kind==1 {None}else{crate::bindings::fixed_value(plan,code)};
+        let text=fixed.as_ref().and_then(|v|v.as_str());
+        let args=[kind,if text.is_some(){1}else if fixed.is_some(){2}else{0}];
+        let fields=[value.as_str(),text.unwrap_or("")];
+        """
+        if capture:
+            return pre+'let out=(||{'+body+"""})();
+            let result=match &out {Ok(Some(t))=>format!("T{t}"),Err(e)=>format!("E{e}"),_=>"N".into()};
+            crate::observe::record(32,&args,&fields,&result);
+            out"""
+        return pre+"""let result=crate::shapes_bridge::emit(32,&args,&fields);
+        match result.as_bytes()[0] {b'E'=>Err(result[1..].into()),b'T'=>Ok(Some(result[1..].into())),_=>Ok(None)}"""
+    s=section(s,'match crate::lowering::lower(plan, code) {','\n}',fixed)
     path.write_text(s)
