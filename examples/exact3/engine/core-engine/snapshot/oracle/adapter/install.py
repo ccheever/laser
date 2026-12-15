@@ -99,6 +99,31 @@ def attach(source):
                 if idx == u32::MAX { return; }
                 let idx = idx as usize;
                 ''')
+    text=splice(text,'        if key_code.len == 0','    fn emit_node(',snippet('key'))
+    text=splice(text,'        let mut tuple = parent_tuple;', '        let prev_tuple',snippet('pins'))
+    text=text.replace('for b_id in row.bindings.iter() {','for cmd in commands {\n            let b_id=ids[cmd[1] as usize];')
+    text=text.replace('match b.kind {','match cmd[0] {').replace('BindingKind::Prop => match','2 => match').replace('BindingKind::Style => {','_ => {')
+    text=splice(text,'                    if res.is_ok()', '        bridge::set_tuple(prev_tuple);', '''                    let effect=k::ce_snapshot_binding_result(false,true,res.is_ok(),!names.is_empty(),authored_text.is_some()).unwrap();
+                    if effect>=4 { has_style=true; }
+                    if effect>=5 {
+                        let names_vec:Vec<String>=names.into_iter().map(|s|s.into_string()).collect();
+                        let text=if effect==5 { authored_text.unwrap() } else { names_vec[0].clone() };
+                        self.tokens.insert((id,style_id),(names_vec,text));
+                    }
+                }
+            }
+        }
+        let effects=k::ce_snapshot_finish_patch(parent_tuple,tuple,style_patch.written.has(StyleId::TextColor),
+            has_style,style_patch.mask.has(StyleId::Animation),style_patch.mask.has(StyleId::ExitAnimation)).unwrap();
+        if effects&1!=0 {
+            style_patch.mask.set(StyleId::TextColor);
+            style_patch.written.clear(StyleId::TextColor);
+        }
+        if effects&2!=0 { self.journal.extend(self.keyframes.resolve(&mut style_patch.animation)); }
+        if effects&4!=0 { self.journal.extend(self.keyframes.resolve(&mut style_patch.rare.exit_animation)); }
+        if effects&8!=0 { self.ops.push(Op::SetStyle{id,patch:Box::new(style_patch)}); }
+
+''')
     f.write_text(text.replace('items.len().min(32)',
         'snapshot_abi::builder::ce_snapshot_list_cap(items.len() as u32).unwrap() as usize'))
 
