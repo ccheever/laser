@@ -888,3 +888,13 @@ projection and its other dependencies in manifest order. The existing
 base and vendor path checks admitted these copies without changes.
 The live checked occurrence map and shared builder are still required
 for the whole visitor. See LEAD-NOTES.md for the handoff contract.
+
+## Supplemental probe scheduling
+
+The 240-file adapter spent several minutes blocked at Cargo's build
+lock between spelling and decoration checks. After both stock suites
+and the five ignored cases, build all supplemental cases together with
+cargo test --lib --no-run. Select the contract_lower test executable
+from the compiler artifacts and run each exact name in the package
+directory. Each case must still pass alone, with its own trace and the
+same required K calls. This preserves the separation from stock counts.
