@@ -1,5 +1,11 @@
 # Scalar math observations
 
+The first-slice through debugging sections record the original macOS
+experiments. For the current toolchain, portability policy, new vectors
+and mutation results see [the audit response](AUDIT-RESPONSE.md).
+The current oracle compares NaN class on every host and preserves
+exact bits for all other values, including signed zeros.
+
 ## First slice
 
 The 330 hypot vectors include split-square corrections. Dropping both
@@ -127,16 +133,26 @@ Compiler flags still disable contraction and fast math. I used explicit
 u32 shift counts, typed f32 locals and little-endian byte strings to
 represent replay words. This keeps signaling NaNs intact at the ABI.
 
-The timed final native workload including allocated input and both
+The original timed native workload including allocated input and both
 implementations peaked at 8,454,144 bytes RSS under /usr/bin/time -l.
 The median of nine Rust/K/Rust rounds in that process was
 932,750 / 1,153,375 / 931,208 ns. Each arm produced the same checksum
 2309977667125742636. This is a shared-host baseline.
 
-The optimized native differential also compared every binary32 input
+With NaN-class comparison the new nine-round benchmark on 262,144
+hypot calls had medians of 1,094,125 / 1,313,792 / 1,347,209 ns and
+checksum 2742366292879487983 in all arms. The benchmark now adds
+the same sentinel for every NaN to make the checksum portable.
+A separate run of the same driver under /usr/bin/time -l reported
+8,486,912 bytes peak RSS. These runs overlapped other lane checks.
+The Rust controls varied by more than the gap between the first
+control and K.
+
+The original macOS optimized differential compared every binary32 input
 to the unmodified default libm::sqrtf with exact word equality. All
-4,294,967,296 matched. This separate exhaustive test covers the NaN
-payloads that the game test accepts as equivalent.
+4,294,967,296 matched. The x86-64 audit saw the opposite
+NaN sign on negative inputs. The current exhaustive differential
+accepts any NaN pair and rejects NaN versus number.
 
 ## Pilot limit
 
@@ -150,19 +166,20 @@ FAIL test_count: pilot=Err("Trap(FuelExhausted)") arm1=`test_count 0 1` arm2=`te
 ```
 
 The successful shards used 128 cases per test. The measured laser test
-time of 407.519 seconds for eight shards per function projects to 14.4
+time of 694.663 seconds for eight shards per function projects to 24.5
 days serially, excluding input generation and encoding. The remaining
 199,934,464 positions per entry have no Pilot result. See the continuation
-command in README.md. The long comparisons are sampling evidence, with
-the sole exhaustive bit claim restricted to native binary32 sqrt.
+command in README.md. These timings are on a shared machine.
+The other compiled targets stream inputs directly.
 
 ## Stream results
 
 For each of 76 entries, optimized native, forced ASan/UBSan native and
-Wasm matched all 200 million generated Rust words. That is 15.2 billion
-comparisons per target. The streams ran in four groups as K files were
-added. The log validator checks every source subset against the final
-files, the counts and Wasm completions, and the contiguous Pilot ranges.
+Wasm matched all 200 million generated Rust results under the shared
+NaN-class contract. That is 15.2 billion comparisons per target.
+The log validator checks the compiler, Rust, host and K source hash,
+counts, Wasm completions and contiguous Pilot ranges. The measurement
+build uses a local socket pair to avoid small pipe writes.
 The joined replay separately tests the final module on all four paths.
 [Volume results](volume.json) give the seed, target counts, per-function
 macOS differences and first counterexamples. The full command reruns the
@@ -177,4 +194,6 @@ result in cbe4. For cbrt the corresponding counts were 16,140,422 and
 16,103,830. Both widths of sqrt and fma had zero differences. The
 largest observed count was 60,452,502 for acosf. Results depend on
 the input distribution. The platform command produced 60 rows on a
-100,000-case local smoke run. Linux x86-64 is left to the coordinator.
+100,000-case local smoke run. The reviewer supplied the Linux x86-64 measurements
+reproduced in README.md. The reviewer's Rust std method table and the
+C-symbol run use distinct input sets.
