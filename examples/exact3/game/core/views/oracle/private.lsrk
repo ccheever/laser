@@ -322,3 +322,53 @@ pub fn test_gc_views_overlay_runs() -> bool:
 			next_k+=1
 			if not gc_views_retire(edit view:, retired: retired.as_slice(), edit claim:) or claim.token!=retired[k]: return false
 	return view.looks.slots==19
+
+// A failed preflight must leave all claims and the prior order live.
+// Retry with the original loans to check the exact-capacity boundary.
+pub fn test_gc_views_overlay_limits() -> bool:
+	var view=gc_views_fixture_view()
+	var rows: FixedArray[u64, 20]=fixed_new()
+	var order: FixedArray[u32, 2]=fixed_new()
+	var free_slots: FixedArray[u32, 2]=fixed_new()
+	var edits: FixedArray[u64, 20]=fixed_new()
+	var index: FixedArray[u32, 4]=fixed_new()
+	var log: FixedArray[u64, 32]=fixed_new()
+	var retired: FixedArray[u64, 2]=fixed_new()
+	var report=GcViewReport(added: 99, changed: 0, removed: 0, kept: 0)
+	let high=gc_view_tick_look(entity: GcEntity(index: 2, generation: 1), look: 1)
+	let low=gc_view_tick_look(entity: GcEntity(index: 1, generation: 1), look: 1)
+	let invalid=gc_view_tick_instance(key: GcSpan(first: 0, count: 1), look: 1)
+	if gc_views_declare(edit view:, rows: rows.as_slice(), order: order.as_slice(), free_slots: free_slots.as_slice(), keys: b"", edit edits: edits.as_mut_slice().take_mut(20), edit index: index.as_mut_slice().take_mut(0), key: high, value: 9)!=3: return false
+	if gc_views_begin(edit view:, rows: rows.as_slice(), order: order.as_slice(), edit retired: retired.as_mut_slice())!=0: return false
+	if gc_views_declare(edit view:, rows: rows.as_slice(), order: order.as_slice(), free_slots: free_slots.as_slice(), keys: b"", edit edits: edits.as_mut_slice().take_mut(20), edit index: index.as_mut_slice().take_mut(0), key: invalid, value: 9)!=3: return false
+	if gc_views_declare(edit view:, rows: rows.as_slice(), order: order.as_slice(), free_slots: free_slots.as_slice(), keys: b"", edit edits: edits.as_mut_slice().take_mut(20), edit index: index.as_mut_slice().take_mut(1), key: high, value: 9)!=2: return false
+	if gc_views_declare(edit view:, rows: rows.as_slice(), order: order.as_slice(), free_slots: free_slots.as_slice(), keys: b"", edit edits: edits.as_mut_slice().take_mut(20), edit index: index.as_mut_slice().take_mut(4), key: high, value: 9)!=0: return false
+	if gc_views_declare(edit view:, rows: rows.as_slice(), order: order.as_slice(), free_slots: free_slots.as_slice(), keys: b"", edit edits: edits.as_mut_slice().take_mut(20), edit index: index.as_mut_slice().take_mut(4), key: low, value: 9)!=0: return false
+	if gc_views_declare(edit view:, rows: rows.as_slice(), order: order.as_slice(), free_slots: free_slots.as_slice(), keys: b"", edit edits: edits.as_mut_slice().take_mut(20), edit index: index.as_mut_slice().take_mut(4), key: high, value: 9)!=4: return false
+	if index[0]!=1 or index[1]!=0: return false
+	if gc_views_apply(edit view:, edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice().take_mut(1), edit free_slots: free_slots.as_mut_slice(), keys: b"", edit edits: edits.as_mut_slice(), edit index: index.as_mut_slice(), edit log: log.as_mut_slice(), edit retired: retired.as_mut_slice(), edit report:): return false
+	if gc_views_apply(edit view:, edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice(), edit free_slots: free_slots.as_mut_slice(), keys: b"", edit edits: edits.as_mut_slice(), edit index: index.as_mut_slice(), edit log: log.as_mut_slice().take_mut(15), edit retired: retired.as_mut_slice(), edit report:): return false
+	if view.looks.serial!=0 or report.added!=99: return false
+	if not gc_views_apply(edit view:, edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice(), edit free_slots: free_slots.as_mut_slice(), keys: b"", edit edits: edits.as_mut_slice(), edit index: index.as_mut_slice(), edit log: log.as_mut_slice().take_mut(16), edit retired: retired.as_mut_slice(), edit report:): return false
+	if view.looks.serial!=1 or report.added!=2 or order[0]!=1 or order[1]!=0: return false
+	if gc_views_begin(edit view:, rows: rows.as_slice(), order: order.as_slice(), edit retired: retired.as_mut_slice())!=0: return false
+	let searches=view.looks.searches
+	if gc_views_declare(edit view:, rows: rows.as_slice(), order: order.as_slice(), free_slots: free_slots.as_slice(), keys: b"", edit edits: edits.as_mut_slice().take_mut(9), edit index: index.as_mut_slice().take_mut(4), key: low, value: 9)!=2: return false
+	if view.looks.searches!=searches: return false
+	if gc_views_apply(edit view:, edit rows: rows.as_mut_slice().take_mut(19), edit order: order.as_mut_slice(), edit free_slots: free_slots.as_mut_slice(), keys: b"", edit edits: edits.as_mut_slice(), edit index: index.as_mut_slice(), edit log: log.as_mut_slice(), edit retired: retired.as_mut_slice(), edit report:): return false
+	if gc_views_apply(edit view:, edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice().take_mut(1), edit free_slots: free_slots.as_mut_slice(), keys: b"", edit edits: edits.as_mut_slice(), edit index: index.as_mut_slice(), edit log: log.as_mut_slice(), edit retired: retired.as_mut_slice(), edit report:): return false
+	if gc_views_apply(edit view:, edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice(), edit free_slots: free_slots.as_mut_slice(), keys: b"", edit edits: edits.as_mut_slice().take_mut(19), edit index: index.as_mut_slice(), edit log: log.as_mut_slice(), edit retired: retired.as_mut_slice(), edit report:): return false
+	if gc_views_apply(edit view:, edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice(), edit free_slots: free_slots.as_mut_slice(), keys: b"", edit edits: edits.as_mut_slice(), edit index: index.as_mut_slice(), edit log: log.as_mut_slice(), edit retired: retired.as_mut_slice().take_mut(1), edit report:): return false
+	if gc_views_apply(edit view:, edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice(), edit free_slots: free_slots.as_mut_slice().take_mut(1), keys: b"", edit edits: edits.as_mut_slice(), edit index: index.as_mut_slice(), edit log: log.as_mut_slice(), edit retired: retired.as_mut_slice(), edit report:): return false
+	if gc_views_apply(edit view:, edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice(), edit free_slots: free_slots.as_mut_slice(), keys: b"", edit edits: edits.as_mut_slice(), edit index: index.as_mut_slice(), edit log: log.as_mut_slice().take_mut(15), edit retired: retired.as_mut_slice(), edit report:): return false
+	if gc_views_apply(edit view:, edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice(), edit free_slots: free_slots.as_mut_slice(), keys: b"", edit edits: edits.as_mut_slice(), edit index: index.as_mut_slice(), edit log: log.as_mut_slice().take_mut(31), edit retired: retired.as_mut_slice(), edit report:): return false
+	if view.looks.serial!=1 or report.added!=2 or rows[4]==0 or rows[14]==0: return false
+	if not gc_views_apply(edit view:, edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice(), edit free_slots: free_slots.as_mut_slice(), keys: b"", edit edits: edits.as_mut_slice(), edit index: index.as_mut_slice(), edit log: log.as_mut_slice(), edit retired: retired.as_mut_slice(), edit report:): return false
+	if view.looks.live!=0 or report.removed!=2 or view.looks.free_count!=2: return false
+	var claim=GcLooksClaim(token: 0)
+	if not gc_views_retire(edit view:, retired: retired.as_slice(), edit claim:): return false
+	if not gc_views_retire(edit view:, retired: retired.as_slice(), edit claim:): return false
+	if gc_views_begin(edit view:, rows: rows.as_slice(), order: order.as_slice(), edit retired: retired.as_mut_slice())!=0: return false
+	if gc_views_apply(edit view:, edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice(), edit free_slots: free_slots.as_mut_slice().take_mut(1), keys: b"", edit edits: edits.as_mut_slice(), edit index: index.as_mut_slice(), edit log: log.as_mut_slice(), edit retired: retired.as_mut_slice(), edit report:): return false
+	if not gc_views_apply(edit view:, edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice(), edit free_slots: free_slots.as_mut_slice(), keys: b"", edit edits: edits.as_mut_slice(), edit index: index.as_mut_slice(), edit log: log.as_mut_slice(), edit retired: retired.as_mut_slice(), edit report:): return false
+	return view.looks.serial==3 and report.removed==0 and view.looks.free_count==2
