@@ -1,0 +1,5 @@
+schema	@exact/device	@exact/other
+clock0	>=dev_bound_ms	>dev_bound_ms
+bat0	level/100.0	level/101.0
+getInfo	arm64	arm65
+network3_0	: b"cellular"	: b"wifi"
