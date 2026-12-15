@@ -4,7 +4,7 @@ web/src/active.rs,1029,src,partial,2,active_store.lsrk state/active_fields.lsrk 
 web/src/auth.rs,274,src,complete,2,auth.lsrk runtime.lsrk templates.lsrk,Contract supplies auth config and resources supplies quoted JS
 web/src/auth_tests.rs,139,test,replayed,0,oracle/adapter,4 original cases in the linked library
 web/src/live_reader.rs,50,src,complete,2,live_reader.lsrk vendor/markdown,Parse and resize with instance storage supplied by the Wasm ABI
-web/src/live_replies.rs,183,src,partial,2,live_replies.lsrk effects.lsrk templates.lsrk,Stream and site tables and callback jobs with Rust plan queries and census effects
+web/src/live_replies.rs,183,src,partial,2,reply_store.lsrk state/reply_fields.lsrk live_replies.lsrk effects.lsrk templates.lsrk,K owns reader sets and ordered stream records and clone contents and callback validation. Rust lends Contract SourceMap and Plan data and invokes Census::action_expression in turn scope
 web/tests/account_admission.rs,386,test,replayed,0,oracle/adapter,12 original cases against the linked publisher
 web/tests/reply_mount.rs,126,test,replayed,0,oracle/adapter,2 cases including the opt-in publisher under an isolated output directory
 web/tests/request_retirement_1247.rs,368,test,replayed,0,oracle/adapter,1 original book-size case in the linked publisher

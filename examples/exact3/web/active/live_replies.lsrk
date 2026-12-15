@@ -18,7 +18,12 @@ pub fn web_active_replies_enabled(sites, streams: u32) -> bool:
 @export_abi
 pub fn web_active_replies_content(sites: Slice[u32], site: u32, text: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets fuel
-	if web_active_index(ids: sites, key: site)>=0: return web_active_wrap(prefix: b"reader:true,text:", text:, suffix: b"", edit dst:)
+	return web_active_reply_text(selected: web_active_index(ids: sites, key: site)>=0, text:, edit dst:)
+
+@export_abi
+pub fn web_active_reply_text(selected: bool, text: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if selected: return web_active_wrap(prefix: b"reader:true,text:", text:, suffix: b"", edit dst:)
 	return web_active_wrap(prefix: b"text:", text:, suffix: b"", edit dst:)
 
 // The two sets grow independently. Check both capacities before writing either.
@@ -105,8 +110,7 @@ pub fn web_active_replies_fetch(paged, present, keep, args, body, params, pointe
 
 @export_abi
 pub fn web_active_replies_callback(id, params, refresh: u32) -> i64:
-	if params!=0 or refresh!=0: return -19
-	return as_i64(id)
+	return web_active_action_code(id: as_i64(id), params:, refresh:)
 
 @export_abi
 pub fn web_active_replies_error(code: i64, name: Slice[u8], edit dst: Slice[u8]) -> i64:
@@ -222,3 +226,20 @@ pub fn web_live_replies_emit(streams, names, ends: Slice[u32], bodies: Slice[u8]
 		pos+=n
 		let _=web_events_put(edit dst:, edit pos:, s: WEB_ACTIVE_LIVE_MARKDOWN.tail(as_u32(start)+marker.len))
 	return pos
+
+// Preserve all three outcomes, including a missing optional callback.
+// The owner checks errors in event, open, end order after plan access.
+@export_abi
+pub fn web_active_reply_candidates(data: Slice[u8], ends, present: Slice[u32], actions: Slice[u8], action_ends: Slice[u32], edit ids: Slice[i64]) -> bool:
+	facets fuel
+	if ends.len!=3 or present.len!=3 or ids.len!=3: return false
+	if present[0]==0: return false
+	var at: u32=0
+	for i in 0..<3:
+		let end=ends[i]
+		if end<at or end>data.len: return false
+		ids[i]=-1
+		if present[i]!=0:
+			ids[i]=web_active_replies_match(name: data.tail(at).take(end-at), data: actions, ends: action_ends, action: 1)
+		at=end
+	return at==data.len

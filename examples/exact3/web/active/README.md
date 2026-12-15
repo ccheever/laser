@@ -23,9 +23,9 @@ more space only for -1. Never reuse an index with a different generation.
 | declared, refusal | active_auth_declared, active_auth_refusal | read-only fetch names and publication constraints, first diagnostic |
 | factory, seen, reply_fields | active_auth_factory, active_auth_seen, active_auth_reply_fields | K owns JS wrapping and template checks |
 | runtime | active_auth_runtime | K prepares account script and applies ordered edits to activation |
-| Replies, Default, Clone, live, sites | WebReplies, active_replies_new, active_replies_clone | plan facts retain stream descriptors, site set, reader codes and opt-in flag |
+| Replies, Default, Clone, live, sites | WebReplyStore, save, restore, rows, count, contains | plan facts retain stream descriptors, site set, reader codes and opt-in flag |
 | Replies::read, actions | active_replies_read, active_replies_actions | K checks declarations and orders callbacks by name ID |
-| select_reader, reads_live_markdown, enabled | active_select_reader, active_reads_live_markdown, active_replies_enabled | K owns both reader sets and tests membership |
+| select_reader, reads_live_markdown, enabled | WebReplyStore.select, WebReplyStore.reads, active_replies_enabled | K owns both reader sets and tests membership |
 | patch, transport, content, emit | active_replies_patch, active_replies_transport, active_replies_content, live_replies_emit | K edits DOM and request templates and emits resource-order JS plus the reader module |
 | live_reader::prepare, parse, size | active_reader_prepare, active_reader_parse, active_reader_size | one instance lends input and output storage. K controls lengths, rejection and serialized bytes |
 | build::main | active_build | K sequences Cargo directives and compiler requests. Host runs commands and owns OS paths |
@@ -52,11 +52,13 @@ It supplies Cargo environment values and handles OS startup errors.
   The plan owner applies accepted rows. Contract supplies WebAuth and the
   resource owner supplies quoted strings. An error discards the private
   draft, including previously successful edits.
-* Live replies use sorted five-word stream rows, ordered sites and a
-  unique list of code ranges. K schedules callbacks in resource order,
-  checks fetches and renders both runtime scripts. Rust unpacks Contract
-  and serde values, supplies plan queries, stores loans in Vecs and drives
-  the census in turn scope. The caller still owns clone and lifetime.
+* Live replies use a WebReplyStore instance. It owns typed stream rows
+  keyed by name, wide site IDs and a unique set of packed Code values.
+  K checks fetches, resolves and validates callbacks in declaration
+  order, copies snapshots for cloning, schedules jobs by current resource
+  order and renders both runtime scripts. Rust lends the typed Contract
+  manifest and plan, supplies a temporary transfer buffer, projects the
+  live flag into plan facts and invokes Census::action_expression.
 * Active retains ordered keys and typed dependency rows in WebActiveStore.
   K selects live bindings, reached slots, controls and delivery targets.
   The store owns slot and control bytes and lends ordered projections.

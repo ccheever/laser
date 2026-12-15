@@ -55,14 +55,22 @@ live_reader.lsrk	42	1	!=	==	refused	16	if web_active_reader_forbidden(role: w[p+
 live_reader.lsrk	44	1	or	and	refused	18	if dst.len-size<11 or n>dst.len-size-11: return -1
 live_reader.lsrk	44	1	dst.len-size<11 or n>dst.len-size-11	false	refused	13	if dst.len-size<11 or n>dst.len-size-11: return -1
 live_reader.lsrk	44	1	>	>=	refused	14	if dst.len-size<11 or n>dst.len-size-11: return -1
-live_replies.lsrk	58	1	tag>2	true	refused	18	if tag>2: return -10
-live_replies.lsrk	68	1	base_validate(name)!=as_u64(name.len)	true	refused	12	if base_validate(name)!=as_u64(name.len): return -2
-live_replies.lsrk	89	1	==	!=	refused	13	if present==0: return -15
-live_replies.lsrk	114	1	==	!=	refused	16	"if code==-10: return web_events_copy(s: b""web_live_markdown must be a boolean"", edit dst:)"
-live_replies.lsrk	115	1	==	!=	refused	9	"if code==-11: return web_events_copy(s: b""Event streams cannot start as speculative requests"", edit dst:)"
-live_replies.lsrk	116	1	==	!=	refused	10	"if code==-12: return web_events_copy(s: b""event_streams requires scalar resources"", edit dst:)"
-live_replies.lsrk	166	1	<	<=	refused	2	for i in 0..<streams.len/5:
-live_replies.lsrk	200	1	streams[p+2+j]==0	true	refused	9	if streams[p+2+j]==0:
+live_replies.lsrk	10	1	streams==0	true	refused	12	"if streams==0: return web_active_wrap(prefix: b"""", text: src, suffix: b"""", edit dst:)"
+live_replies.lsrk	39	1	(fresh and ns==sites.len) or (add and nc==codes.len/2)	true	refused	21	if (fresh and ns==sites.len) or (add and nc==codes.len/2): return -1
+live_replies.lsrk	78	1	or	and	refused	15	if end<at or end>data.len: return -3
+live_replies.lsrk	86	1	found>=0	false	refused	13	if found>=0: return found
+live_replies.lsrk	94	1	present==0	false	refused	12	if present==0: return -15
+live_replies.lsrk	95	1	not	(removed)	refused	12	"if keep!=0 or args!=0 or method.len!=3 or not method.eq_at(0,b""GET"") or body!=0 or params!=0 or pointer!=0: return -16"
+live_replies.lsrk	123	1	code==-15	false	refused	12	"if code==-15: return web_active_wrap(prefix: b"""", text: name, suffix: b"" needs a declared HTTP source"", edit dst:)"
+live_replies.lsrk	159	1	<	<=	refused	1	for k in 2..<5:
+reply_store.lsrk	23	1	not keys.push(key)	true	refused	19	if not keys.push(key): return false
+reply_store.lsrk	43	1	not rows.push(row)	true	refused	17	if not rows.push(row): return false
+reply_store.lsrk	49	1	true	false	refused	15	return true
+reply_store.lsrk	74	1	>=	>	refused	13	if code>=4294967295: return -3
+reply_store.lsrk	94	1	not web_active_reply_add(edit keys: sites, key: site)	true	refused	14	if not web_active_reply_add(edit keys: sites, key: site): return false
+reply_store.lsrk	116	1	or	and	refused	15	if idle<100 or idle>3600000: return -3
+reply_store.lsrk	116	1	idle<100 or idle>3600000	true	refused	14	if idle<100 or idle>3600000: return -3
+reply_store.lsrk	151	1	not web_active_stream_put(edit rows: streams, row: r)	true	refused	14	if not web_active_stream_put(edit rows: streams, row: r): return false
 runtime.lsrk	38	1	gated!=0	false	refused	10	if gated!=0:
 runtime.lsrk	50	1	pos>1	false	refused	10	"if pos>1: let _=web_events_put(edit dst:, edit pos:, s: b"","")"
 runtime.lsrk	115	1	m==-4	false	refused	12	if m==-4: return -15

@@ -176,15 +176,21 @@ def main():
             owner=D/'active_store.lsrk'
             shutil.copy('active_store.lsrk',owner)
             run(L,'build',owner,'--owner','WebActiveStore','--release','--lean','--emit-abi',D,'--static-lib',D/'libpage.a')
+            owner=D/'reply_store.lsrk'
+            shutil.copy('reply_store.lsrk',owner)
+            run(L,'build',owner,'--owner','WebReplyStore','--release','--lean','--emit-abi',D,'--static-lib',D/'libreply.a')
             report['publication_wasm']=json.loads(run('node','oracle/publication.mjs',D/'publication.wasm'))
-        test(pub,vectors.publication(lit)+vectors.statements()+Path('oracle/store.lsrk').read_text()+Path('oracle/control.lsrk').read_text(),'publication',[
+        test(pub,vectors.publication(lit)+vectors.statements()+Path('oracle/store.lsrk').read_text()+Path('oracle/control.lsrk').read_text()+Path('oracle/replies.lsrk').read_text(),'publication',[
             ('if part==17 or part==18:', 'if part==17 or part==17:', 'writer'),
             ('if not early and kind==0: return pos','if not early and kind!=0: return pos','control_script'),
+            ('if i>0 and ids[i]==-1: continue','if i>0 and ids[i]!=-1: continue','reply_state'),
             ('if r.table!=WEB_ACTIVE_BINDING: continue','if r.table==WEB_ACTIVE_BINDING: continue','store'),
             ('b",raw:parsed"','b",raw:parse"','reply_'),
             ('b"resources.map(row=>row.pageLimit?null:row.value)"','b"resources.map(row=>row.value)"','script_'),
             ('b"if(row.reader)patchMarkdown(node,row);else if(row.text!==undefined){"','b"if(row.reader)patchMarkdown(node,row);"','patch_'),
-            ('if idle<100','if idle<=100','idle'),
+            ('if idle<100 or idle>3600000: return -17','if idle<=100 or idle>3600000: return -17','idle'),
+            ('dst[4]=r.closed\n\treturn true','dst[4]=r.closed\n\treturn false','reply_state'),
+            ('if ids.len!=3 or params.len!=3','if ids.len!=3 and params.len!=3','reply_rejections'),
             ('if step==1:', 'if step==0:', 'command_1'),
             ('if stages!=0 or uses>1','if stages!=0 or uses>2','capture'),
             ('if snapshot or guarded or trapping:', 'if guarded or trapping:', 'staging'),

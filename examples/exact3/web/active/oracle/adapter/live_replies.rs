@@ -6,17 +6,51 @@ use exact_plan::{ActionsId, Code, Opcode, ResourcesId};
 pub(crate) struct Replies {
     pub live: bool,
     pub sites: Sites,
-    codes: Vec<u32>,
-    streams: Vec<u32>,
 }
-#[derive(Clone, Default)]
-pub struct Sites(Vec<u32>);
+
+type Session = k::replies::host::Session;
+pub struct Sites(std::cell::RefCell<Session>);
+
+impl Default for Sites {
+    fn default() -> Self {
+        let mut owner = Session::new(1).unwrap();
+        owner.create(0).unwrap();
+        Self(owner.into())
+    }
+}
+impl Clone for Sites {
+    fn clone(&self) -> Self {
+        let mut nodes = vec![0; self.count(0) as usize];
+        let mut inputs = vec![0; self.count(1) as usize];
+        let rows = self.streams();
+        assert!(self
+            .0
+            .borrow_mut()
+            .save(0, &mut nodes, &mut inputs)
+            .unwrap());
+        let mut other = Self::default();
+        assert!(other
+            .0
+            .get_mut()
+            .restore(0, &nodes, &inputs, &rows)
+            .unwrap());
+        other
+    }
+}
 impl Sites {
+    fn count(&self, table: u32) -> u32 {
+        self.0.borrow_mut().count(0, table).unwrap()
+    }
+    fn streams(&self) -> Vec<u32> {
+        let mut dst = vec![0; 5 * self.count(2) as usize];
+        assert!(self.0.borrow_mut().rows(0, &mut dst).unwrap());
+        dst
+    }
     pub fn contains(&self, id: &usize) -> bool {
-        k::web_active_site(&self.0, size(*id)).unwrap()
+        self.0.borrow_mut().contains(0, *id as u64).unwrap()
     }
     pub fn is_empty(&self) -> bool {
-        self.0.is_empty()
+        self.count(0) == 0
     }
 }
 fn size(n: usize) -> u32 {
@@ -41,13 +75,13 @@ fn pack<'a>(values: impl Iterator<Item = &'a str>) -> (Vec<u8>, Vec<u32>) {
 }
 impl Replies {
     pub fn patch(&self, dom: String) -> Result<String, String> {
-        k::render(|d| k::web_active_replies_patch(size(self.sites.0.len()), dom.as_bytes(), d))
+        k::render(|d| k::web_active_replies_patch(self.sites.count(0), dom.as_bytes(), d))
             .map_err(|e| k::hook_error(e, "if(row.text!==undefined){"))
     }
     pub fn transport(&self, template: String, launch: bool) -> Result<String, String> {
         k::render(|d| {
             k::web_active_replies_transport(
-                size(self.streams.len() / 5),
+                self.sites.count(2),
                 launch as u32,
                 template.as_bytes(),
                 d,
@@ -62,35 +96,24 @@ impl Replies {
         })
     }
     pub fn select_reader(&mut self, site: usize, text: Code) {
-        let sites = &mut self.sites.0;
-        let (ns, nc) = (sites.len(), self.codes.len());
-        sites.push(0);
-        self.codes.extend([0, 0]);
-        let flags = k::web_active_select_reader(
-            size(site),
-            text.offset,
-            text.len,
-            size(ns),
-            size(nc / 2),
-            sites,
-            &mut self.codes,
-        )
-        .unwrap();
-        assert!(flags >= 0);
-        sites.truncate(ns + (flags as usize & 1));
-        self.codes.truncate(nc + (flags as usize & 2));
+        assert!(self
+            .sites
+            .0
+            .get_mut()
+            .select(0, site as u64, text.offset, text.len)
+            .unwrap());
     }
     pub fn reads_live_markdown(&self, codes: &[Code]) -> bool {
         let rows: Vec<_> = codes.iter().flat_map(|c| [c.offset, c.len]).collect();
-        k::web_active_reads_live_markdown(&self.codes, &rows).unwrap()
+        self.sites.0.borrow_mut().reads(0, &rows).unwrap()
     }
     pub fn enabled(&self) -> bool {
-        k::web_active_replies_enabled(size(self.sites.0.len()), size(self.streams.len() / 5))
-            .unwrap()
+        k::web_active_replies_enabled(self.sites.count(0), self.sites.count(2)).unwrap()
     }
     pub fn actions(&self) -> impl Iterator<Item = ActionsId> + '_ {
-        let mut rows = vec![0; self.streams.len()];
-        let n = k::web_active_replies_actions(&self.streams, &mut rows).unwrap();
+        let streams = self.sites.streams();
+        let mut rows = vec![0; streams.len()];
+        let n = k::web_active_replies_actions(&streams, &mut rows).unwrap();
         rows.truncate(n.try_into().unwrap());
         rows.into_iter().map(ActionsId)
     }
@@ -116,7 +139,7 @@ impl Replies {
             .unwrap(),
             "",
         )?;
-        let mut streams = vec![];
+        let mut sites = Sites::default();
         let (rdata, rends) = pack(plan.resources.iter().map(|r| plan.str(r.name)));
         let (adata, aends) = pack(plan.actions.iter().map(|r| plan.str(r.name)));
         for (name, spec) in list {
@@ -148,62 +171,52 @@ impl Replies {
                 .unwrap(),
                 name,
             )?;
-            let callback = |name: &str| -> Result<u32, String> {
-                let id = result(
-                    k::web_active_replies_match(name.as_bytes(), &adata, &aends, 1).unwrap(),
-                    name,
-                )?;
-                let action = &plan.actions[id as usize];
-                let refresh = crate::active::access(plan, action.body, Opcode::Refresh);
-                Ok(result(
-                    k::web_active_replies_callback(id, action.params.len, size(refresh.len()))
-                        .unwrap(),
-                    name,
-                )? + 1)
-            };
-            let n = streams.len() / 5;
-            streams.extend([0; 5]);
-            let used = k::web_active_replies_insert(
-                size(n),
-                row.name.0,
-                idle,
-                callback(&spec.on_event)?,
-                spec.on_open
-                    .as_deref()
-                    .map(callback)
-                    .transpose()?
-                    .unwrap_or(0),
-                spec.on_end
-                    .as_deref()
-                    .map(callback)
-                    .transpose()?
-                    .unwrap_or(0),
-                &mut streams,
-            )
-            .unwrap();
-            streams.truncate(5 * usize::try_from(used).unwrap());
+            let names = [
+                Some(spec.on_event.as_str()),
+                spec.on_open.as_deref(),
+                spec.on_end.as_deref(),
+            ];
+            let (data, ends) = pack(names.iter().map(|name| name.unwrap_or_default()));
+            let flags = names.map(|n| n.is_some() as u32);
+            let mut ids = [0i64; 3];
+            assert!(
+                k::web_active_reply_candidates(&data, &ends, &flags, &adata, &aends, &mut ids)
+                    .unwrap()
+            );
+            let (mut params, mut refresh) = ([0; 3], [0; 3]);
+            for (i, &action) in ids.iter().enumerate() {
+                if let Ok(index) = usize::try_from(action) {
+                    let row = &plan.actions[index];
+                    params[i] = row.params.len;
+                    refresh[i] = size(crate::active::access(plan, row.body, Opcode::Refresh).len());
+                }
+            }
+            let mut blame = [0u32];
+            let code = sites
+                .0
+                .get_mut()
+                .commit(0, row.name.0, idle, &ids, &params, &refresh, &mut blame)
+                .unwrap();
+            result(code, names[blame[0] as usize].unwrap_or_default())?;
         }
-        Ok(Self {
-            live,
-            streams,
-            ..Self::default()
-        })
+        Ok(Self { live, sites })
     }
 }
 
 pub fn content(plan: &Plan, site: usize, text: String) -> String {
     k::text(|d| {
-        k::web_active_replies_content(&plan.facts.replies.sites.0, size(site), text.as_bytes(), d)
+        k::web_active_reply_text(plan.facts.replies.sites.contains(&site), text.as_bytes(), d)
     })
 }
 pub fn emit(plan: &Plan, census: &mut Census, js: &mut String) {
     let replies = &plan.facts.replies;
+    let streams = replies.sites.streams();
     let module = include_bytes!(concat!(env!("OUT_DIR"), "/reader.wasm"));
     let names: Vec<_> = plan.resources.iter().map(|r| r.name.0).collect();
     let mut ends = vec![];
     let mut bodies = String::new();
     let mut jobs = vec![0; names.len() * 6];
-    let count = k::web_active_stream_jobs(&replies.streams, &names, &mut jobs).unwrap();
+    let count = k::web_active_stream_jobs(&streams, &names, &mut jobs).unwrap();
     for job in jobs[..usize::try_from(count).unwrap()].chunks_exact(2) {
         if let Some(action) = job[1].checked_sub(1) {
             let mut scope = crate::expr::Scope::default();
@@ -215,11 +228,11 @@ pub fn emit(plan: &Plan, census: &mut Census, js: &mut String) {
     }
     js.push_str(&k::text(|d| {
         k::web_live_replies_emit(
-            &replies.streams,
+            &streams,
             &names,
             &ends,
             bodies.as_bytes(),
-            size(replies.sites.0.len()),
+            replies.sites.count(0),
             module,
             d,
         )

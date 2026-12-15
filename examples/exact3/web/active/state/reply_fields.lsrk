@@ -1,0 +1,7 @@
+// Actions use one plus the plan index. Zero denotes an absent optional hook.
+pub record WebReplyStream:
+	name: u32
+	idle: u32
+	event: u32
+	opened: u32
+	closed: u32

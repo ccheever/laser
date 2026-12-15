@@ -10,6 +10,8 @@ page.managed 256
 page.project 96
 page.rows 400
 page.text 152
+reply.count 32
+reply.rows 32
 web_active_admits_text_plan 48
 web_active_assignment 192
 web_active_binding 1584

@@ -1,0 +1,5 @@
+// A call-site loan of the existing publisher's action renderer.
+// It must update the caller's diagnostic state in resource order.
+@export_abi
+pub fn web_active_turn(id: u32, render: fn(u32) -> u32) -> u32:
+	return render(id)

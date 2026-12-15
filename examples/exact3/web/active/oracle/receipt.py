@@ -14,7 +14,7 @@ def publish(report, full):
     for key,info in full['suites'].items():
         if 'failure' in info:
             report['failures'].append(f"{key} exited {info['exit']}, see integration.json")
-    for name in ['integration.json','controls.json','baseline.json','store-baseline.json','publication-baseline.json','wasm-baseline.json','sweep.tsv']:
+    for name in ['integration.json','controls.json','baseline.json','store-baseline.json','publication-baseline.json','wasm-baseline.json','sweep.tsv','sweep.json','oracle/calls.tsv','oracle/reply-calls.tsv']:
         file=Path(name)
         if file.exists():
             report.setdefault('artifacts',{})[name]=hashlib.sha256(file.read_bytes()).hexdigest()
@@ -36,8 +36,7 @@ def collect(directory,run,extra):
     report['publication_wasm']=json.loads(run('node','oracle/publication.mjs',directory/'publication.wasm'))
     report['commands'].extend(extra['commands'])
     report['mode']='separate focused and full runs'
-    report['full_run_scope']=('The full run predates the capture, guard, staging, cold replay and stream job extraction '
-        'and reader predicate refactor, plus the draw, timer and fixed-slot provider calls. The focused run uses the current sources.')
+    report['full_run_scope']='Separate runs. Verify the saved integration receipt against the intended adapter revision before using it.'
     full=json.loads(Path('integration.json').read_text())
     ok=publish(report,full)
     Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')

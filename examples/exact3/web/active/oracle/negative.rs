@@ -25,4 +25,19 @@ fn web_active_negative_controls() {
         assert!(!other.lines().any(|l| l.starts_with(fault)));
         assert_ne!(trace, other);
     }
+
+    let readers = |fault| {
+        let r = crate::live_replies::Replies::default();
+        k::trace(fault);
+        let answer = (r.sites.contains(&1), r.enabled());
+        (answer, k::finish())
+    };
+    let (answer, trace) = readers("");
+    for fault in ["reply.contains", "web_active_replies_enabled"] {
+        let (replacement, other) = readers(fault);
+        assert_eq!(replacement, answer);
+        assert!(trace.lines().any(|l| l == format!("{fault} 1")));
+        assert!(!other.lines().any(|l| l.starts_with(fault)));
+        assert_ne!(trace, other);
+    }
 }

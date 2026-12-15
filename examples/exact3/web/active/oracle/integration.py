@@ -1,4 +1,4 @@
-import instrument, hashlib, os, re, shutil, tempfile, active
+import filecmp, instrument, hashlib, os, re, shutil, tempfile, active
 from pathlib import Path
 
 D=Path(os.environ["TMPDIR"])
@@ -26,12 +26,14 @@ def harvest(run,record):
     reset()
     os.environ['WALK_VECTORS']=str(D/'walks.tsv')
     os.environ['ACTIVE_VECTORS']=str(D/'web.tsv')
+    os.environ.update(REPLY_OUTPUT=str(D/'rust-reply.bin'), REPLY_COUNTS=str(D/'reference-counts'))
     os.environ["OWNER_OUTPUT"]=str(D/"rust.tsv")
     with (src/'auth.rs').open('a') as f:
         f.write('\n'+Path('oracle/paired.rs').read_text())
+        f.write('\n'+Path('oracle/replies.rs').read_text())
         f.write(Path('oracle/harvest.rs').read_text())
     result=run('cargo','test','--offline','--locked','-p','exact-static-web','--lib','web_active_',cwd=tree)
-    assert '2 passed' in result
+    assert '3 passed' in result
     file=Path('oracle/web.tsv')
     answers=canonical((D/'web.tsv').read_bytes())
     assert file.read_bytes()==answers
@@ -43,9 +45,9 @@ def harvest(run,record):
 
 def install(run):
     reset()
-    os.environ.update(ACTIVE_PAGE=instrument.instrument(D,'active_store','page.'), ACTIVE_BINDINGS=instrument.instrument(D,'publication'), ACTIVE_DIR=str(D))
+    os.environ.update(ACTIVE_REPLIES=instrument.instrument(D,"reply_store","reply."), ACTIVE_PAGE=instrument.instrument(D,'active_store','page.'), ACTIVE_BINDINGS=instrument.instrument(D,'publication'), ACTIVE_DIR=str(D))
     run('rustc','--edition=2021','--crate-type=rlib','--crate-name','active_bindings','-O',
-        'oracle/adapter/lib.rs','-L',D,'-lstatic=publication','-lstatic=page','-o',D/'libactive_bindings.rlib')
+        'oracle/adapter/lib.rs','-L',D,'-lstatic=publication','-lstatic=page','-lstatic=reply','-o',D/'libactive_bindings.rlib')
     (web/'Cargo.toml').write_text((web/'Cargo.toml').read_text().replace('[package]','[package]\nbuild = "active_build.rs"'))
     shutil.copyfile('oracle/adapter/reader.c',D/'reader.c')
     shutil.copyfile('oracle/adapter/cargo.rs',web/'active_build.rs')
@@ -67,6 +69,7 @@ def install(run):
         if p.exists(): shutil.copyfile(p,src/name)
 
 def compare_owners(run):
+    os.environ.update(REPLY_OUTPUT=str(D/'linked-reply.bin'), REPLY_COUNTS=str(D/'linked-counts'), REPLY_TRACE=str(D/'reply-calls.tsv'))
     expected=(D/'rust.tsv').read_bytes()
     os.environ.update(OWNER_OUTPUT=str(D/'linked.tsv'), BYTE_OUTPUT=str(D/'byte-totals'), CALL_OUTPUT=str(D/'calls.tsv'))
     with (src/'auth.rs').open('a') as f:
@@ -74,23 +77,33 @@ def compare_owners(run):
         paired=paired.replace('let mut answers', 'k::trace(""); let mut answers')
         paired=paired.replace('std::fs::write(std::env::var_os("OWNER_OUTPUT")',
             'std::fs::write(std::env::var_os("CALL_OUTPUT").unwrap(),k::finish()).unwrap(); std::fs::write(std::env::var_os("OWNER_OUTPUT")')
-        for case in [paired,Path('oracle/bytes.rs').read_text(),Path('oracle/negative.rs').read_text()]:
+        replies=Path('oracle/replies.rs').read_text().replace('let mut file', 'k::trace(""); let mut file',1)
+        replies=replies.replace('    file.flush()', '    std::fs::write(std::env::var_os("REPLY_TRACE").unwrap(),k::finish()).unwrap(); file.flush()')
+        for case in [paired,replies,Path('oracle/bytes.rs').read_text(),Path('oracle/negative.rs').read_text()]:
             f.write('\n'+case)
     result=run('cargo','test','--offline','--locked','-p','exact-static-web','--lib','web_active_',cwd=tree)
     shutil.copyfile('oracle/adapter/auth.rs',src/'auth.rs')
-    assert '3 passed' in result
+    assert '4 passed' in result
+    assert filecmp.cmp(D/'rust-reply.bin',D/'linked-reply.bin',shallow=False)
+    assert (D/'reference-counts').read_bytes()==(D/'linked-counts').read_bytes()
+    accepted,rejected=map(int,(D/'linked-counts').read_text().split())
+    assert accepted+rejected==48
     actual=(D/'linked.tsv').read_bytes()
     assert len(expected.splitlines())==48
     if actual!=expected:
         i=next((i for i,(a,b) in enumerate(zip(expected,actual)) if a!=b),min(len(actual),len(expected)))
         raise AssertionError((i,expected[max(0,i-60):i+80],actual[max(0,i-60):i+80]))
     calls=(D/'calls.tsv').read_text()
+    replies=(D/'reply-calls.tsv').read_text()
+    assert Path('oracle/reply-calls.tsv').read_text()==replies,replies
     assert Path('oracle/calls.tsv').read_text()==calls, calls
     ok,bad,words=map(int,(D/'byte-totals').read_text().split())
     assert ok+bad==1000000 and ok and bad
     return dict(generated=len(expected.splitlines()),sha256=hashlib.sha256(expected).hexdigest(),
                 calls=dict((k,int(v)) for k,v in (r.split() for r in calls.splitlines())),
-                substitutions=['page.project','web_active_event_shape'],
+                replies=dict(accepted=accepted,refused=rejected,generated=1000000,sha256=hashlib.sha256((D/'linked-reply.bin').read_bytes()).hexdigest(),
+                    calls=dict((k,int(v)) for k,v in (r.split() for r in replies.splitlines()))),
+                substitutions=['page.project','web_active_event_shape','reply.contains','web_active_replies_enabled'],
                 bytecode=dict(accepted=ok,refused=bad,instructions=words))
 
 def tests(run,full=False):

@@ -65,9 +65,18 @@
   {
     "file": "live_replies.lsrk",
     "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "command": "kmutate live_replies.lsrk --root . --max 8 --seed 1 --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; export CARGO_TARGET_DIR=\"$ACTIVE_MUTATION_TARGET\"; ./check.sh mutation' --out $TMPDIR/live_replies.tsv",
-    "inputs": "2c62635c2b2c576789c1dbe53a55e5af5ae1715739ed693684d9536f3782d132",
-    "sampled": "d35d2e09298046d1b8b8b371dd7a9aaf35e73b64f080ed693c67b720d395aba4",
+    "command": "kmutate live_replies.lsrk --root . --max 8 --seed 1 --run 'source \"$LANE_ROOT/lane-env.sh\" && export CARGO_TARGET_DIR=\"$ACTIVE_MUTATION_TARGET\" && ./check.sh mutation' --out '$TMPDIR/live_replies.tsv'",
+    "inputs": "cd7a3ecd3f8ccbe01dc61013471e243d5533b9b8b901e9f718ef45c9b83f035c",
+    "sampled": "a0576daad84635524b253a5403f444e7fd8fe33c5d0a6b7963a1977d7aa03859",
+    "tried": 8,
+    "refused": 8
+  },
+  {
+    "file": "reply_store.lsrk",
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "command": "kmutate reply_store.lsrk --root . --max 8 --seed 1 --run 'source \"$LANE_ROOT/lane-env.sh\" && export CARGO_TARGET_DIR=\"$ACTIVE_MUTATION_TARGET\" && ./check.sh mutation' --out '$TMPDIR/reply_store.tsv'",
+    "inputs": "65111550f3b996fb91328d903c7e8f9d56a27ce48dc5ee12b23cae8cd08f4393",
+    "sampled": "852e8d03d663019ef2df1aa4a8b7bf7938203ba679b923bfd830c0d5d69faf20",
     "tried": 8,
     "refused": 8
   },

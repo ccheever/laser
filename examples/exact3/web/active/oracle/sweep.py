@@ -18,7 +18,7 @@ def fingerprint(file):
             'control':['oracle/control.lsrk'],
             'active_store':['state/active_fields.lsrk','oracle/store.lsrk'],
             'reply_store':['state/reply_fields.lsrk','oracle/replies.lsrk'],
-            'live_replies':base,
+            'live_replies':base+['oracle/replies.lsrk','state/reply_fields.lsrk','reply_store.lsrk'],
             'writer':[],
         }.get(stem,base)
         if stem=='writer':

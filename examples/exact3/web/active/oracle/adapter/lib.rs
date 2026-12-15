@@ -24,3 +24,7 @@ pub fn hook_error(e: i64, hook: &str) -> String {
 pub mod page {
     include!(env!("ACTIVE_PAGE"));
 }
+
+pub mod replies {
+    include!(env!("ACTIVE_REPLIES"));
+}

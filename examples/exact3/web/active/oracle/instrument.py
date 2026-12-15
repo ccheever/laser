@@ -13,7 +13,7 @@ def instrument(d, module, prefix=''):
         body=m[0]
         # Supply a Rust result before the FFI for two otherwise-equivalent
         # runs. No call below this branch may be credited in those runs.
-        value={'page.project':'0', 'web_active_event_shape':'if form==0 && count>1 {-14} else {0}'}.get(name)
+        value={'reply.contains':'false','web_active_replies_enabled':'sites!=0 || streams!=0','page.project':'0', 'web_active_event_shape':'if form==0 && count>1 {-14} else {0}'}.get(name)
         if value is not None:
             body=body.replace('{\n','{\n        if crate::substituted("'+name+'") {return Ok('+value+');}\n',1)
         at=body.rindex(')?;')+3
