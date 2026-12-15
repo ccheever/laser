@@ -1,3 +1,4 @@
+mod audit;
 // Rust owns all expectations. Each record is an executable K predicate
 // with literal input and literal answer, grouped by the source behavior.
 use exact_schema as r;
@@ -60,7 +61,7 @@ fn symbols(){
     }
 }
 fn main(){
-    fonts();symbols();more();trees();tables();audit_trim();
+    fonts();symbols();more();trees();tables();audit_trim();audit::record();
     for (t,a,c) in [(1,1,1),(2,2,1),(0,1,1),(1,1,0),(1,1,2),(1,3,1),(1,0,1),(1,u32::MAX as usize,1)] {
         row("confirmation",format!("sc_is_alert(texts:{t},actions:{a},cancels:{c})=={}",r::confirmation::is_alert(t,a,c)));
     }
