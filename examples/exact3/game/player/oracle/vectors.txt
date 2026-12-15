@@ -1,0 +1,49 @@
+ply_check_queue(step: 0, status: 1, count: 0, dropped: 0)
+ply_check_queue(step: 1, status: 2, count: 0, dropped: 0)
+ply_check_queue(step: 2, status: 0, count: 1, dropped: 0)
+ply_check_queue(step: 3, status: 0, count: 2, dropped: 0)
+ply_check_queue(step: 4, status: 3, count: 2, dropped: 1)
+(ply_volume(level: 0, stopped: false)<=1000)==true
+(ply_volume(level: 1, stopped: false)<=1000)==true
+(ply_volume(level: 999, stopped: false)<=1000)==true
+(ply_volume(level: 1000, stopped: false)<=1000)==true
+(ply_volume(level: 1001, stopped: false)<=1000)==false
+(ply_volume(level: 65535, stopped: false)<=1000)==false
+ply_silence(n: 0, idle: 0, digest: 6430443921827041953)
+ply_silence(n: 1, idle: 1, digest: 6430443921827041953)
+ply_silence(n: 17, idle: 17, digest: 6430443921827041953)
+ply_silence(n: 513, idle: 513, digest: 6430443921827041953)
+ply_configure(previous: 0, rate: 48000)==4295015296
+ply_configure(previous: 1, rate: 48000)==8589982592
+ply_configure(previous: 2, rate: 44100)==12884945988
+ply_configure(previous: 3, rate: 24000)==17179893184
+ply_configure(previous: 4, rate: 7999)==0
+ply_configure(previous: 4, rate: 192001)==0
+ply_stretch(0)==1
+ply_stretch(1)==1
+ply_stretch(999)==1
+ply_stretch(1000)==1
+ply_stretch(1999)==1
+ply_stretch(2000)==2
+ply_stretch(8000)==8
+ply_stretch(24000)==24
+ply_stretch(44100)==44
+ply_stretch(48000)==48
+ply_stretch(192000)==192
+ply_stretch(4294967295)==4294967
+ply_stretch(1068833548)==1068833
+ply_stretch(1167334139)==1167334
+ply_stretch(1782010910)==1782010
+ply_stretch(3819973861)==3819973
+ply_stretch(1621195008)==1621195
+ply_stretch(1272453215)==1272453
+ply_stretch(2439318066)==2439318
+ply_stretch(3749864425)==3749864
+ply_stretch(1268636724)==1268636
+ply_stretch(2051267075)==2051267
+ply_stretch(3305715590)==3305715
+ply_stretch(1444686125)==1444686
+ply_stretch(3651795112)==3651795
+ply_stretch(1267434471)==1267434
+ply_stretch(2325852186)==2325852
+ply_stretch(3847831729)==3847831

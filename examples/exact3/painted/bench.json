@@ -3,7 +3,7 @@
   "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "crate": "exact-painted",
-  "sha256": "1c200cb59d01ada8ce094cbbbc2c39430752b46239ddbfbe745d2f065d86f733",
+  "sha256": "41079881b96ad2e085f3517c773318e947b71f67204ec7223e435c497f3a95fa",
   "rung1": {
     "commands": [
       "$LASER verify $LANE_ROOT/scratch/painted/painted.lsrk --lean --target=native64 --json",
@@ -11,12 +11,12 @@
       "$LASER build $LANE_ROOT/scratch/painted/painted.lsrk --lean --release --emit-abi $LANE_ROOT/scratch/painted --static-lib $LANE_ROOT/scratch/painted/libpainted.a"
     ],
     "native64": {
-      "approved": 133,
-      "residual": 103
+      "approved": 165,
+      "residual": 139
     },
     "wasm32": {
-      "approved": 133,
-      "residual": 103
+      "approved": 165,
+      "residual": 139
     }
   },
   "bench": {
@@ -27,29 +27,29 @@
       "/usr/bin/time -l $LANE_ROOT/scratch/target/release/examples/lane_bench paired"
     ],
     "rust": {
-      "max_rss_bytes": 2031616,
+      "max_rss_bytes": 1998848,
       "samples": [
-        "822166"
+        "1011000"
       ]
     },
     "k": {
-      "max_rss_bytes": 2048000,
+      "max_rss_bytes": 2031616,
       "samples": [
-        "1761125"
+        "2180625"
       ]
     },
     "paired": {
       "max_rss_bytes": 2048000,
       "samples": [
-        "1039334 1872750",
-        "829791 1905250",
-        "830791 1906167",
-        "816500 1927833",
-        "827042 2013084",
-        "836583 1958125",
-        "837666 1881333",
-        "959334 1751458",
-        "958625 1751917"
+        "988792 2035708",
+        "1126667 2123417",
+        "1186667 2085458",
+        "956292 2077750",
+        "947125 2185334",
+        "960125 2196416",
+        "947084 2205084",
+        "951125 2271291",
+        "1148458 2166291"
       ]
     }
   }

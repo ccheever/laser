@@ -1,0 +1,257 @@
+fn lc_holds(boxes: Arena[LcBox],id: u32,at: LcBreak) -> bool:
+	facets no_gc, fuel
+	if not at.valid: return false
+	let f=boxes.at(id)
+	let n=boxes.len
+	for i in 0..<n:
+		let b=boxes.at(i)
+		if not lc_here(at:,node: b.node): continue
+		var j=i
+		while j!=LC_NONE and j<n:
+			let c=boxes.at(j)
+			if lc_same(a: c.node,b: f.node): return true
+			if j==0 or c.parent>=j: break
+			j=c.parent
+		return false
+	return false
+
+fn lc_check_sides(boxes: Arena[LcBox], cut: LcCut, f,p: LcBox, top,bottom: i32, index: u32, later,holds: bool) -> u32:
+	facets no_gc, fuel
+	let at=cut.stop.at
+	let flex=f.display==2
+	let grid=f.display==3
+	let n=f.n
+	if later and not at.forced and top>=cut.at.start and top<cut.end and bottom>cut.end and not (f.columns and f.avoid):
+		let error=lc_crossing(boxes:,cut:,f:,continues: false)
+		if error!=0: return error
+	if not later and flex and f.direction>=2 and not lc_monolithic(f) and not lc_stacked(boxes:,f:):
+		for i in 1..<n:
+			if lc_edge_break(boxes:,id: f.first+i-1,last: true)==2 or lc_edge_break(boxes:,id: f.first+i,last: false)==2: return 118
+	if f.parent==0 and not later and not holds and top>cut.at.start and top>=cut.end and bottom>top: return 119
+	if later and not at.forced and cut.stop.pos==top and top>cut.end and (flex or grid) and not f.text and lc_here(at:,node: p.node) and at.ordinal==index:
+		var all_whole=true
+		for i in 0..<n:
+			if not lc_monolithic(boxes.at(f.first+i)): all_whole=false
+		if all_whole: return 120
+	if at.forced and holds and f.display==1 and cut.purpose==3 and boxes.at(0).intrinsic_item: return 121
+	if at.forced and holds and flex: return 122
+	if at.forced and later and top<cut.end and cut.end<bottom and (grid or flex) and not lc_stacked(boxes:,f:):
+		for i in 0..<n:
+			let item=boxes.at(f.first+i)
+			if item.before==2 and item.scroll_h>=0 and lu_add(a: lu_add(a: lu_add(a: top,b: item.y),b: item.scroll_y),b: item.scroll_h)>cut.end: return 123
+	return 0
+
+fn lc_divisible(boxes: Arena[LcBox],cut: LcCut,f: LcBox,top,bottom: i32,continues,has_open: bool) -> u32:
+	facets no_gc, fuel
+	if cut.purpose==0: return 0
+	let single=cut.left==0 and cut.right==boxes.at(0).n
+	let local=single and f.parent==0 and lc_can_place(f:,root: boxes.at(0))
+	let n=f.n
+	for i in 0..<n:
+		let c=boxes.at(f.first+i)
+		if not local and c.position>=2 and (c.y<0 or lu_add(a: c.y,b: c.h)>f.h): return 129
+	if continues and f.display==1:
+		let edge=lc_max(x: f.w,y: lu_add(a: f.overflow.x,b: f.overflow.width))
+		for i in 0..<n:
+			let c=boxes.at(f.first+i)
+			let y=lu_add(a: top,b: c.y)
+			let r=lc_visible(f: c,rect: c.overflow,h: c.h)
+			if c.position<2 and c.h==0 and r.height==0 and y>=cut.at.start and y<=cut.stop.pos and lu_add(a: lu_add(a: c.x,b: r.x),b: r.width)>edge: return 130
+	if f.clone_edges and (continues or has_open): return 131
+	let at=cut.stop.at
+	if not continues or at.forced: return 0
+	if f.display==2 and f.text and not lc_flex_line(boxes:,cut:,f:): return 132
+	if f.position<2 and f.percent_h and not lc_supported_percentage(boxes:,f:): return 133
+	if f.lines and lc_here(at:,node: f.node):
+		if f.normal and at.ordinal!=0 and at.ordinal!=LC_NONE:
+			if f.height!=0: return 134
+			if bottom<=cut.end: return 135
+		if at.ordinal==0 and ((cut.stop.pos==top and top>cut.at.start and f.normal) or cut.stop.pos>=cut.end or f.height!=0): return 136
+	return 0
+
+fn lc_keep(boxes: Arena[LcBox],edit pieces: Arena[LcPiece],edit parent: LcPiece,cut: LcCut,f: LcBox,top: i32,piece: LcPiece) -> u32:
+	facets no_gc, fuel
+	var child=piece
+	if cut.purpose!=0 and f.parent==0:
+		if cut.at.start>0 and f.position==1 and f.display==2 and not f.scroll and boxes.at(0).scroll:
+			let n=f.n
+			for i in 0..<n:
+				let c=boxes.at(f.first+i)
+				if c.position>=2 and c.n!=0 and lu_add(a: c.x,b: c.w)>f.w: return 126
+		if f.columns and f.auto_fill and f.height==0 and not f.scroll:
+			let extent=lc_max(x: 0,y: lu_sub(a: lc_max(x: cut.end,y: lu_add(a: cut.at.start,b: 64)),b: top))
+			let small=lu_add(a: f.overflow.y,b: f.overflow.height)<extent
+			if lc_inner(f):
+				if small: return 127
+			else:
+				if extent<=f.h and extent>lu_sub(a: f.h,b: f.bb): return 128
+			if small:
+				var r=f.overflow
+				r.height=lu_sub(a: extent,b: r.y)
+				child.overflow=r
+				child.kind=2
+	if not lc_link(edit pieces:,edit parent:,child:): return LC_FULL
+	return 0
+
+fn lc_child(boxes: Arena[LcBox],edit pieces: Arena[LcPiece],opened: Arena[LcOpen],cut: LcCut,edit visit: LcVisit,edit stack: Arena[LcVisit],id,index: u32) -> u32:
+	facets no_gc, fuel
+	let root=boxes.at(0)
+	let f=boxes.at(id)
+	let p=boxes.at(f.parent)
+	let absolute=f.position>=2
+	let start=cut.at.start
+	let top=lu_add(a: visit.top,b: f.y)
+	let bottom=lu_add(a: top,b: f.h)
+	let stop=cut.stop.pos
+	let at=cut.stop.at
+	let after=cut.at.after
+	let single=cut.left==0 and cut.right==root.n
+	var parent=visit.piece
+	var piece=lc_borrow(f:,id:,x: f.x,y: lu_sub(a: top,b: visit.local))
+	if absolute:
+		if f.parent==0 or cut.purpose==0 or (single and p.parent==0 and lc_can_place(f: p,root:)): return 0
+		if top>=stop or (top<start and bottom<=start): return 0
+		if (top>=start or cut.first) and bottom<=stop:
+			if not lc_link(edit pieces:,edit parent:,child: piece): return LC_FULL
+			visit.piece=parent
+			return 0
+		if (f.n!=0 and not lc_aligned_leaf(boxes:,f:)) or f.lines or lc_monolithic(f) or f.clone_edges: return 117
+	let holds=lc_holds(boxes:,id:,at:)
+	var later=at.valid and (top>stop or (top==stop and not holds))
+	if lc_here(at:,node: p.node) and at.ordinal!=LC_NONE and not f.floating: later=index>=at.ordinal
+	let boundary=lc_here(at: after,node: p.node) and after.ordinal!=LC_NONE and not f.floating
+	var earlier=bottom<=start and top<start and not cut.first and not visit.lifted
+	if boundary: earlier=index<after.ordinal
+	if not absolute:
+		if cut.purpose!=0 and not earlier:
+			let error=lc_check_sides(boxes:,cut:,f:,p:,top:,bottom:,index:,later:,holds:)
+			if error!=0: return error
+		if earlier or later: return 0
+	let continues=(at.valid and bottom>stop) or holds
+	var has_open=false
+	let n=cut.at.length
+	for i in 0..<n:
+		let item=opened.at(cut.at.open+i)
+		if lc_same(a: item.node,b: f.node):
+			has_open=true
+			piece.index=item.index
+			break
+	let whole=lc_monolithic(f)
+	let lifted=cut.first or visit.lifted or (boundary and index>=after.ordinal and top<start)
+	let before=top<start and not lifted
+	if whole and before: return 0
+	if cut.purpose!=0 and bottom>cut.end and top<cut.end:
+		if whole and f.parent==0 and index==0 and cut.first and top>start and (f.n!=0 or f.lines): return 124
+		if not continues and not whole and f.display==1:
+			let count=f.n
+			for j in 0..<count:
+				let c=boxes.at(f.first+j)
+				let y=lu_add(a: top,b: c.y)
+				if c.position<2 and y<cut.end and lu_add(a: y,b: c.h)>cut.end and lc_monolithic(c): return 125
+		let err=lc_crossing(boxes:,cut:,f:,continues:)
+		if err!=0: return err
+	if not before and (whole or not continues) and not has_open:
+		let result=lc_keep(boxes:,edit pieces:,edit parent:,cut:,f:,top:,piece:)
+		visit.piece=parent
+		return result
+	let err=lc_divisible(boxes:,cut:,f:,top:,bottom:,continues:,has_open:)
+	if err!=0: return err
+	if not has_open and before: return 137
+	if stack.len>LC_DEPTH: return 110
+	var local=top
+	var first: u32=0
+	if not lifted:
+		local=lc_max(x: top,y: start)
+		first=lc_first(boxes:,f:,top:,y: start)
+	if not has_open: piece.index=0
+	piece.kind=1
+	piece.continues=continues
+	piece.y=lu_sub(a: local,b: visit.local)
+	piece.h=lu_sub(a: bottom,b: local)
+	if continues: piece.h=lu_sub(a: lc_max(x: cut.end,y: local),b: local)
+	piece.from_y=lu_sub(a: start,b: top)
+	if at.valid: piece.to_y=lu_sub(a: stop,b: top)
+	piece.dy=lu_sub(a: top,b: local)
+	if not stack.push(LcVisit(piece:,i: first,top:,local:,lifted:)): return LC_FULL
+	return 0
+
+fn lc_translate(r: LaLayoutRect,x,y: i32) -> LaLayoutRect:
+	facets no_gc
+	return LaLayoutRect(x: lu_add(a: r.x,b: x),y: lu_add(a: r.y,b: y),width: r.width,height: r.height)
+
+fn lc_finish_piece(boxes: Arena[LcBox],lines: Arena[LcLine],pieces: Arena[LcPiece],edit opened: Arena[LcOpen],v: LcVisit) -> LcPiece:
+	facets no_gc, fuel
+	var p=v.piece
+	let f=boxes.at(p.source)
+	let n=f.length
+	var held=LU_MIN
+	var bases=lc_empty_bases()
+	for i in 0..<n:
+		let l=lines.at(f.line+i)
+		if l.y<p.from_y or l.y>=p.to_y: continue
+		let y=lu_add(a: l.y,b: p.dy)
+		let b=LaOptionalUnit(present: true,raw: lu_add(a: y,b: l.base))
+		if not bases.first.present: bases.first=b
+		bases.last=b
+		held=lc_max(x: held,y: lu_add(a: y,b: l.h))
+	var j=p.first
+	while j!=LC_NONE:
+		let c=pieces.at(j)
+		held=lc_max(x: held,y: lu_add(a: c.y,b: c.h))
+		j=c.next
+	if p.continues:
+		if held!=LU_MIN: p.h=lc_max(x: p.h,y: lu_sub(a: lu_add(a: v.local,b: held),b: v.local))
+		if not opened.push(LcOpen(node: f.node,index: p.index+1)): p.kind=LC_FULL
+	var bounds=lc_rect(w: f.w,h: p.h)
+	for i in 0..<n:
+		let l=lines.at(f.line+i)
+		if l.y>=p.from_y and l.y<p.to_y: bounds=lc_union(a: bounds,b: lc_translate(r: l.bounds,x: 0,y: p.dy))
+	j=p.first
+	while j!=LC_NONE:
+		let c=pieces.at(j)
+		let child=boxes.at(c.source)
+		if not lc_beside(child): bases=lc_include(group: bases,child: c.bases,y: c.y)
+		let r=lc_visible(f: child,rect: c.overflow,h: c.h)
+		bounds=lc_union(a: bounds,b: lc_translate(r:,x: c.x,y: c.y))
+		j=c.next
+	p.bases=bases
+	p.overflow=bounds
+	return p
+
+fn lc_pieces(boxes: Arena[LcBox],lines: Arena[LcLine],edit pieces: Arena[LcPiece],edit opened: Arena[LcOpen],cut: LcCut,edit parent: LcPiece) -> u32:
+	facets no_gc, fuel
+	var stack: Arena[LcVisit]=arena_new(0)
+	let root=boxes.at(0)
+	var i=cut.left
+	if not cut.first:
+		let j=lc_first(boxes:,f: root,top: 0,y: cut.at.start)
+		if j>i: i=j
+	if not stack.push(LcVisit(piece: parent,i:,top: 0,local: cut.at.start,lifted: false)): return LC_FULL
+	while stack.len>0:
+		let slot=stack.len-1
+		var v=stack.at(slot)
+		let f=boxes.at(v.piece.source)
+		var end=f.n
+		if slot==0: end=cut.right
+		if v.i<end:
+			let id=f.first+v.i
+			let c=boxes.at(id)
+			if not cut.stop.at.valid or lu_add(a: v.top,b: c.y)<=cut.stop.pos or lc_beside(c):
+				let index=v.i
+				v.i+=1
+				let err=lc_child(boxes:,edit pieces:,opened:,cut:,edit visit: v,edit stack:,id:,index:)
+				if err!=0: return err
+				stack[slot]=v
+				continue
+		if slot==0:
+			parent=v.piece
+			return 0
+		let child=lc_finish_piece(boxes:,lines:,pieces:,edit opened:,v:)
+		if child.kind==LC_FULL: return LC_FULL
+		stack.pop()
+		var up=stack.at(slot-1)
+		var p=up.piece
+		if not lc_link(edit pieces:,edit parent: p,child:): return LC_FULL
+		up.piece=p
+		stack[slot-1]=up
+	return 0

@@ -1,0 +1,28 @@
+const GR_MAX_CAPSULE_BYTES: u64=16777216
+const GR_MAGIC: Slice[u8]=b"EX3CAP04"
+
+// Scan the entire envelope before interpreting a single part. Unknown
+// optional facts participate in the digest in their original positions.
+@export_abi
+pub fn gr_envelope(src: Slice[u8]) -> u32:
+	if as_u64(src.len)>GR_MAX_CAPSULE_BYTES: return 900
+	if src.len<8: return 901
+	if not gd_match(src:, pat: GR_MAGIC, at: 0): return 902
+	var at: u32=8
+	for i in 0..<src.len:
+		if at==src.len: break
+		if src.len-at<7: return 901
+		let tag=src.read_u16_le(at)
+		let flag=src[at+2]
+		if flag>1: return 901
+		let n=src.read_u32_le(at+3)
+		let body=at+7
+		if n>src.len-body: return 901
+		if tag==255:
+			if body+n!=src.len: return 903
+			if flag==0: return 904
+			if n!=8: return 901
+			if src.read_u64_le(body)!=gr_digest(src.take(at)): return 904
+			return 0
+		at=body+n
+	return 905

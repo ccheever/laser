@@ -1,0 +1,4 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+layout/api/src/child_list.rs,886,src,untouched,0,shared.lsrk,lists group. Shared declarations only. Rust owns behavior.
+layout/api/src/lanes.rs,224,src,untouched,0,shared.lsrk,lists group. Shared declarations only. Rust owns behavior.
+layout/api/src/space.rs,587,src,partial,2,space.lsrk,Normalization only. Rust owns hashing and interning.

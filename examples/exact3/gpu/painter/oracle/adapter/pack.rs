@@ -62,3 +62,15 @@ pub fn mask_words(mask: &SparseStripMask) -> Vec<u32> {
     }
     dst
 }
+
+pub fn state_words(state: &ClipState) -> Vec<u32> {
+    match state {
+        ClipState::Unclipped => vec![0],
+        ClipState::ScissorRect(r) => vec![1, r.x, r.y, r.width, r.height],
+        ClipState::Mask(m) => {
+            let mut words = vec![2];
+            words.extend(mask_words(m));
+            words
+        }
+    }
+}

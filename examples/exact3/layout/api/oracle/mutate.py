@@ -3,10 +3,24 @@ import json
 import os
 import re
 import subprocess
-from run import API, LASER, OUT, ROOT, build, join, run
+from run import API, LASER, OUT, RUST, build, join, run
 
 # Each source span must occur exactly once. A failed build never counts.
 seeds = [
+    ("node key generation", "as_u64(node.generation)<<32", "as_u64(node.generation)<<31"),
+    ("fragment slot", "return la_u32_page_key_slot(id)", "return la_u32_page_key_slot(0)"),
+    ("plain key", "lo: as_u64(index), hi: 0", "lo: as_u64(index), hi: 1"),
+    ("scene index", "hi: as_u64(key.index)", "hi: 0"),
+    ("hash seed", "LaDefaultHasher(state: 0xcbf29ce484222325)", "LaDefaultHasher(state: 0)"),
+    ("hash order", "(hash^as_u64(bytes[i]))*%0x100000001b3", "(hash*%0x100000001b3)^as_u64(bytes[i])"),
+    ("hash continuation", "var hash=hasher.state", "var hash: u64=0xcbf29ce484222325"),
+    ("hash finish", "return hasher.state", "return 0"),
+    ("mark membership", "nodes[at+1]==word and", "false and"),
+    ("duplicate marks", "return LA_MARK_DUPLICATE", "return LA_MARK_INSERTED"),
+    ("mark split", "marks.count=marks.count+1", "marks.count=marks.count+2"),
+    ("mark clear", "marks.count=0", "marks.count=1"),
+    ("mark empty", "return marks.count==0", "return marks.count!=0"),
+    ("mark length", "return marks.count\n", "return 0\n"),
     ("measurement count", "source.reads+1", "source.reads+2"),
     ("source failure", "failure: source.failure", "failure: LA_LEAF_FAILURE_HAS_CHILDREN"),
     ("negative extent", "size>=0 and limits.min_content>=0", "size>=-1 and limits.min_content>=-1"),
@@ -54,6 +68,8 @@ seeds = [
     ("transfer clamp", "limit=LU_MIN", "limit=LU_MAX"),
 ]
 private = [
+    ("mark reserve", "nodes.len-old<6", "nodes.len-old<7"),
+    ("mark reclamation", "if chunks>8", "if chunks>=8"),
     ("request order", "ready==0: return 1", "ready==0: return 2"),
     ("unconstrained host", "let absent=LaOptionalUnit(present: false", "let absent=LaOptionalUnit(present: true"),
     ("authored bits", "return LaAspectRatio(width:, height:)", "return LaAspectRatio(width: width&0x7fffffff, height:)"),
@@ -63,7 +79,7 @@ private = [
 
 def reader(folder):
     run("rustc","--edition=2024","-Copt-level=3",f"-Lnative={folder}","-lstatic=layout",
-        API/"oracle/read.rs","-o",folder/"read",cwd=ROOT/"rust")
+        API/"oracle/read.rs","-o",folder/"read",cwd=RUST)
 
 
 def mutations(wire):
@@ -72,7 +88,7 @@ def mutations(wire):
     path=folder/"layout.lsrk"
     result={}
     for name,old,new in seeds+private:
-        source=join(["core/tests.lsrk" if (name,old,new) in private else "oracle/probe.lsrk"])
+        source=join(["core/tests.lsrk"] if (name,old,new) in private else ["oracle/probe.lsrk","oracle/storage/marks.lsrk"])
         assert source.count(old)==1,(name,source.count(old))
         path.write_text(source.replace(old,new))
         if (name,old,new) in private:
@@ -83,10 +99,10 @@ def mutations(wire):
         else:
             build(path,"native64",["--static-lib",folder/"liblayout.a"])
             reader(folder)
-            p=subprocess.run([folder/"read",wire],capture_output=True,text=True)
+            p=subprocess.run([folder/"read",wire,OUT/"marks.bin"],capture_output=True,text=True)
             mismatch=re.search(r"failed: case (\d+) input",p.stderr)
             assert p.returncode and mismatch,(name,p.stderr[:600])
-            result[name]={"first_mismatch":int(mismatch[1])}
+            result[name]={"first_mark_batch" if "input marks" in p.stderr else "first_mismatch":int(mismatch[1])}
         print("rejected",name,result[name],flush=True)
     return result
 

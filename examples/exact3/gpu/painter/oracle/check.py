@@ -1,3 +1,6 @@
+import copies
+import engine
+import exgl
 import adapter
 import replay
 import json, os, platform, re, subprocess, sys
@@ -78,10 +81,13 @@ cases=list(replay.generate("\n".join(lines)))
 body=src+"\n"+Path("oracle/replay.lsrk").read_text()
 test(body+"\n".join(cases),"geometry")
 e["rung2"]["geometry"]=len(cases)
-for j,(old,new,idx) in enumerate([("left=left-n","left=left",0),("gp_tol2: f32=0.000244140625","gp_tol2: f32=0.25",7),("sum.y+err+f","gp_z",40),("t.a*p.x+t.c*p.y","t.a*p.x-t.c*p.y",3),("if turn>gp_zero","if turn<gp_zero",59),("if i+1==segments: b=","if i==0: b=",98),("winding&1","winding&0",113),("clamped*gp_float(255)","clamped*gp_float(254)",112),("s.y==y and s.x+s.width==x","false and s.x+s.width==x",112),("+127)/255","+0)/255",145),("gp_max(a: s.x, b: r.x)","s.x",142),("3*(d/2+1)\n\tvar verbs","2*(d/2+1)\n\tvar verbs",146),("if sigma<gp_two:", "if sigma<gp_one:",161),("sum/size","sum/(size+gp_one)",163),("sum=sum+(gp_d1+gp_d1)*w","sum=sum+gp_d1*w",170),("if column:","if not column:",181),("src[52]&65535","src[52]&255",188)]):
+for j,(old,new,idx) in enumerate([("left=left-n","left=left",0),("gp_tol2: f32=0.000244140625","gp_tol2: f32=0.25",7),("sum.y+err+f","gp_z",40),("t.a*p.x+t.c*p.y","t.a*p.x-t.c*p.y",3),("if turn>gp_zero","if turn<gp_zero",59),("if i+1==segments: b=","if i==0: b=",98),("winding&1","winding&0",113),("clamped*gp_float(255)","clamped*gp_float(254)",112),("s.y==y and s.x+s.width==x","false and s.x+s.width==x",112),("+127)/255","+0)/255",145),("gp_max(a: s.x, b: r.x)","s.x",142),("3*(d/2+1)\n\tvar verbs","2*(d/2+1)\n\tvar verbs",146),("if sigma<gp_two:", "if sigma<gp_one:",161),("sum/size","sum/(size+gp_one)",163),("sum=sum+(gp_d1+gp_d1)*w","sum=sum+gp_d1*w",170),("if column:","if not column:",181),("src[52]&65535","src[52]&255",188),("if mode==1: r=gp_intersect","if mode==0: r=gp_intersect",190),("stack[0]=start-1","stack[0]=0",195)]):
     assert body.count(old)==1,old
     test(body.replace(old,new)+cases[idx],f"geom_seed{j}",True)
     e["rung2"]["mutations"]+=1
+exgl.check(s,r,target,run,test,e,laser)
+engine.check(s,r,target,run,test,e,laser)
+copies.check(s,r,target,run,test,e,laser)
 adapter.integrate(s,r,run,e)
 Path("evidence.json").write_text(json.dumps(e,indent=2)+"\n")
 if any(v["exit"] for v in e["integration"].values()):

@@ -1,0 +1,63 @@
+@export_abi
+pub fn gc_scratch_replay(data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var memory: FixedArray[u64, 1056]=fixed_new()
+	var keys: FixedArray[u64, 3]=fixed_new()
+	var pos: u32=0
+	while pos<data.len:
+		let err=pos+1
+		let op=data.read_u32_le(pos)
+		let w=data.read_u32_le(pos+4)
+		pos+=8
+		if op==0:
+			for i in 0..<1056:
+				memory[i]=0
+			continue
+		let rest=memory.as_mut_slice().tail_mut(w*22)
+		let slots=rest.take_mut(22)
+		if op==1:
+			if not gc_scratch_begin(edit slots:): return err
+			if slots[0]!=data.read_u64_le(pos): return err
+			pos+=8
+		else if op==2:
+			let key=as_u64(data.read_u32_le(pos))
+			let slot=data.read_u32_le(pos+4)
+			let repeated=data[pos+8]!=0
+			let fresh=data[pos+9]!=0
+			let clear=data[pos+10]!=0
+			let busy=as_u32(data[pos+11])
+			let charges=slots[3]
+			let loan=gc_world_with_scratch(edit slots:, key:, repeated:, fresh:)
+			if loan.status!=busy or loan.slot!=slot: return err
+			if busy==0:
+				if loan.clear!=clear or loan.fresh!=(clear and fresh): return err
+				if clear:
+					if not gc_scratch_clear(edit slots:, loan:): return err
+					if slots[3]!=charges+1: return err
+				else if slots[3]!=charges: return err
+			else if slots[3]!=charges: return err
+			pos+=12
+		else if op==3:
+			let slot=data.read_u32_le(pos)
+			let success=data.read_u32_le(pos+4)==0
+			let at=gc_scratch_at(slot)
+			let ticket=slots[at+2]
+			if not gc_scratch_return(edit slots:, slot:, ticket:, success:): return err
+			if slots[at+1]!=data.read_u64_le(pos+8): return err
+			pos+=16
+		else if op==4:
+			let tick=data.read_u64_le(pos)
+			let kept=data.read_u64_le(pos+8)
+			let loaded=data.read_u64_le(pos+16)
+			let opened=data.read_u64_le(pos+24)
+			let failed=data.read_u32_le(pos+32)!=0
+			let count=data.read_u32_le(pos+36)
+			let r=gc_sim_prove_scratch(slots:, tick:, kept:, loaded:, opened:, edit keys: keys.as_mut_slice())
+			if r.tick!=tick or r.failed!=failed or r.count!=count: return err
+			pos+=40
+			for i in 0..<count:
+				if keys.at(i)!=as_u64(data.read_u32_le(pos)): return err
+				pos+=4
+		else:
+			return err
+	return 0

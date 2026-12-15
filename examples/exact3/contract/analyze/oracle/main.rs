@@ -1,0 +1,141 @@
+#[cfg(ca_bench)] mod bench;
+#[path="adapter/wire.rs"] mod wire;
+use wire::Doc;
+use contract_analyze as ca;
+use std::fmt::Write;
+fn hex(bytes:&[u8])->String {
+    let mut s=String::new();
+    for b in bytes {write!(s,"{b:02x}").unwrap()}
+    s
+}
+fn emit(op:u32,d:&Doc,errors:Vec<ca::AnalyzeError>) {
+    let mut out=Vec::new();
+    for e in errors {
+        for (id,span,msg) in std::iter::once((e.id,e.span,e.message))
+            .chain(e.related.into_iter().map(|r|("",r.span,r.note))) {
+            out.extend(id.as_bytes());
+            out.push(0);
+            let index=d.spans.iter().position(|&s|s==span).expect("missing span");
+            out.extend((index as u32).to_le_bytes());
+            out.extend(msg.as_bytes());
+            out.push(0);
+        }
+    }
+    println!("{op}:{}:{}",hex(&d.data),hex(&out));
+}
+fn main(){
+    #[cfg(ca_bench)] if std::env::args().len()>1 {return bench::bench()}
+    let app="component App:\n  view:\n    text \"ok\"\n";
+    let mut state=7103u32;
+    for flags in (0..16).chain((0..8).map(|_|{state=state.wrapping_mul(1664525).wrapping_add(1013904223);state>>28})){
+        let src=format!("{}{}{}",if flags&1!=0 {"app App uses [routes]\n"}else{""},
+            if flags&2!=0 {"routes nav\n  home \"/\"\n"}else{""},app);
+        let mut f=contract_syntax::parse(&src).unwrap();
+        if flags&4!=0 {f.components.clear()}
+        if flags&8!=0 {f.theme=Some(contract_syntax::ThemeDecl{entries:vec![],span:contract_syntax::Span::point(20,1)})}
+        let d=Doc::file(&f);
+        for root in [false,true] {emit(root as u32,&d,ca::check_routes_root(&f,root).err().into_iter().collect())}
+    }
+    let dir=std::path::PathBuf::from(std::env::var("LANE_ROOT").unwrap()).join("rust/contract/cli/tests/fixtures/read-after-write");
+    let mut paths:Vec<_>=dir.read_dir().unwrap().map(|x|x.unwrap().path()).collect();
+    paths.sort();
+    for path in paths{
+        let s=std::fs::read_to_string(&path).unwrap();
+        let f=contract_syntax::parse(&s).unwrap();
+        let checked=contract_types::check(&f, |_|false).unwrap();
+        let d=Doc::expanded(&f,&checked.expanded);
+        emit(3,&d,ca::read_after_assign(&checked))
+    }
+    for body in [
+        "send saved = keep(count)\n    send saved = keep(count)",
+        "send saved = keep(count)\n    saved = none",
+        "saved = none\n    send saved = keep(count)",
+        "send saved = keep(count)\n    clear()",
+        "if count == 1:\n      send saved = keep(count)\n    if count == 2:\n      send saved = keep(count)",
+        "if count == 1:\n      send saved = keep(count)\n    send saved = keep(count)",
+        "if count == 1:\n      send saved = keep(count)\n    else:\n      saved = none",
+        "send saved = keep(count)\n    submit()",
+    ]{
+        let src=format!("component App:
+  mutation saved as shape string
+  state count = 0
+  action clear:
+    saved = none
+  action submit:
+    send saved = keep(count)
+  action go:
+    {body}
+  view:
+    button \"go\" press=go
+");
+        let f=contract_syntax::parse(&src).unwrap();
+        let checked=contract_types::check(&f, |_|false).unwrap();
+        let d=Doc::expanded(&f,&checked.expanded);
+        emit(7,&Doc::checked(&checked),ca::check_all(&checked).err().unwrap_or_default());
+        emit(5,&d,ca::send_assigned(&checked))
+    }
+    for binding in ["zero","one","one(1)","two(1)"]{
+        for wrap in [false,true]{
+            let widget=if wrap{"Wrap"}else{"Button"};
+            let extra=if wrap{"component Wrap\n  props\n    callback: action\n  view\n    Button(callback=callback)\n"}else{""};
+            let src=format!("component App\n  state n = 0\n  action zero\n    n = 0\n  action one(x: number)\n    n = x\n  action two(x: number, y: number)\n    n = x + y\n  view\n    {widget}(callback={binding})\n{extra}component Button\n  props\n    callback: action\n  view\n    button \"run\" press=callback()\n");
+            let f=contract_syntax::parse(&src).unwrap();
+            let ck=contract_types::check(&f,|_|false).unwrap();
+            emit(7,&Doc::checked(&ck),ca::check_all(&ck).err().unwrap_or_default())
+        }
+    }
+    for cap in ["clipboard", "camera", "http(\"https://ExAMPLE:443/a\")", "http(\"bad\")", "other"]{
+        let src=format!("app App uses [{cap}]\ncomponent App\n  action copy\n    copyText(\"hi\")\n  view\n    button \"go\" press=copy\n");
+        let f=contract_syntax::parse(&src).unwrap();
+        let ck=contract_types::check(&f,|_|false).unwrap();
+        emit(7,&Doc::checked(&ck),ca::check_all(&ck).err().unwrap_or_default());
+        emit(8,&Doc::checked(&ck),ca::check(&ck).err().into_iter().collect())
+    }
+    for args in ["World(a=1)","World(b=1)","World(1, 2)","Other(1)"]{
+        let src=format!("component App\n  view\n    canvas surface={args}\n");
+        let f=contract_syntax::parse(&src).unwrap();
+        let m=std::collections::BTreeMap::from([("World".into(),vec!["a".into()])]);
+        emit(9,&Doc::surfaces(&f,&m),ca::check_surface_arguments(&f,&m).err().unwrap_or_default());
+    }
+    {
+        use contract_syntax::*;
+        let f=parse("component App\n  state n = 0\n  derive tick = performanceNow()\n  derive later = tick + 1\n  resource feed = fetch(later) as shape number\n  view\n    text \"ok\"\n").unwrap();
+        emit(12,&Doc::file(&f),ca::resource_clock_warnings(&f));
+        let e=expand(&f).unwrap();
+        for name in ["n","later","tick","feed","missing"]{
+            let at=Span::point(9,4);
+            let p=PropertyDecl{name:"probe".into(),span:at,kind:PropertyKind::Always,lines:vec![
+                PropertyLine{span:at,form:PropertyForm::Hold{name:name.into(),test:PropertyTest::Whole}},
+                PropertyLine{span:at,form:PropertyForm::OnlyWrites(vec![name.into()])}]};
+            let mut d=Doc::expanded(&f,&e);
+            d.add_properties(std::slice::from_ref(&p));
+            emit(11,&d,ca::check_properties(&e.root,&f.fns,&[p]));
+        }
+    }
+    for s in feeds(){
+        let f=contract_syntax::parse(&s).unwrap();
+        let checked=contract_types::check(&f, |_|false).unwrap();
+        let d=Doc::expanded(&f,&checked.expanded);
+        emit(7,&Doc::checked(&checked),ca::check_all(&checked).err().unwrap_or_default())
+    }
+}
+fn feeds()->Vec<String>{
+    let capture="some(page + step)";
+    let action="action advance\n    more feed";
+    [(capture,action),("some(feed.length)",action),
+        ("some(size)","derive size = feed.length"),
+        ("some(tick)","derive tick = performanceNow()"),
+        (capture,"task load key=hasMore(feed):\n    change(increase)\n  action increase\n    step = step + 1"),
+        (capture,"task tick when performanceNow() > 1:\n    every(100, advance)\n  action advance\n    more feed")
+    ].map(|(next,extra)|format!("component App:
+  state step = 1
+  resource feed = fetch(cursor)
+    pages cursor: number
+    next (page, prev) => {next}
+    limit 4
+    as shape number
+  {extra}
+  view:
+    text \"ok\"
+")).into()
+}

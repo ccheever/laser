@@ -1,0 +1,18 @@
+// Restore flags are requests to core. A fork without a revision cannot
+// inherit marks from its parent. Never rebuild a shared index eagerly.
+@export_abi
+pub fn kin_restore(since, walked, outside, keep_bodies, fork, rebuild, keep_seen: bool) -> u32:
+	if outside: return 0
+	var flags: u32=2
+	if since or (walked and not keep_bodies) or fork: flags=flags|1
+	if not rebuild: flags=flags|4
+	if not keep_seen: flags=flags|8
+	return flags
+
+@export_abi
+pub fn kin_inject(seeds: u64, seed: u32) -> u64:
+	return seeds|(as_u64(1)<<seed)
+
+@export_abi
+pub fn kin_has(seeds: u64, seed: u32) -> bool:
+	return (seeds&(as_u64(1)<<seed))!=0

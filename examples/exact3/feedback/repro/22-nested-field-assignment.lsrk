@@ -1,0 +1,10 @@
+// laser check 22-nested-field-assignment.lsrk -> K line 9: invalid assignment target.
+record NsInner:
+	x: u32
+record NsOuter:
+	inner: NsInner
+	n: u32
+pub fn test_ns_assign() -> bool:
+	var o=NsOuter(inner: NsInner(x: 1), n: 2)
+	o.inner.x=5
+	return o.inner.x==5
