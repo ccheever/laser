@@ -25,6 +25,12 @@ def literal(raw):
     return 'b"'+''.join(f'\\x{c:02x}' for c in raw)+'"'
 
 def test(i,name,data,want):
+    import decisions
+    if name=="directory":
+        from directory import directory_test
+        return directory_test(i,data,want,literal)
+    decision=decisions.replay(i,name,data,want,literal)
+    if decision: return decision
     call = f"at_packages_{name}({'flags' if name=='pump' else 'kind'}: {data[0]}, edit dst: buf.as_mut_slice()"
     if name not in ('pump','fragment'):
         mode='' if name=='url_schemes' else f'mode: {data[0]}, '
@@ -60,6 +66,7 @@ def bench():
 
 def main():
     source="\n".join(Path(p).read_text() for p in Path("order").read_text().splitlines())
+    source=re.sub(r"^from .*$","",source,flags=re.M)
     (work/'packages.lsrk').write_text(source)
     evidence['compiler']=run([laser,'--version']).strip()
     evidence['rustc']=run(['rustc','--version']).strip()

@@ -30,6 +30,10 @@ def collect():
     (src/'bridge.rs').write_text('include!("frames.rs");\n')
     append(src/'routes.rs','pub(super) fn oracle_mapper(r:&BTreeMap<String,String>,c:&BTreeSet<String>,m:bool)->String{mapper(r,c,m)}')
     append(src.with_suffix('.rs'),'#[cfg(test)] mod probe;')
+    append(src/'frameworks.rs','#[cfg(test)] pub(super) fn oracle_version(s:&str)->Result<[u32;3],String>{version(s)}')
+    append(src/'local.rs',Path('oracle/flags.rs').read_text())
+    shutil.copyfile('oracle/extra.rs',src/'extra.rs')
+    shutil.copyfile('oracle/directory.rs',src/'directory_vectors.rs')
     shutil.copyfile('oracle/probe.rs',src/'probe.rs')
     v=work/'vectors.tsv'
     v.unlink(missing_ok=True)
@@ -68,10 +72,43 @@ def install():
     routes=src/'routes.rs'
     routes.write_text((adapter/'routes.rs').read_text()+'\n'+'#[cfg(all(test'+routes.read_text().split('#[cfg(all(test',1)[1])
     calls=src/'calls.rs'
+    shutil.copyfile(adapter/'views.rs',src/'views.rs')
     original=calls.read_text()
+    original=original[:original.index('fn record(')]+(adapter/'calls.rs').read_text()+original[original.index('pub(super) struct Operation'):]
     calls.write_text(original.split('pub(super) fn registry')[0]+(adapter/'registry.rs').read_text()
                      +original[original.index('pub const VIEW_ONLY_ACK'):original.index('pub(crate) fn pump')]
                      +(adapter/'pump.rs').read_text())
+
+    append(src/'bridge.rs',(adapter/'directory.rs').read_text())
+    f=src/'sdk.rs'
+    txt=f.read_text()
+    f.write_text(txt[:txt.index("pub(super) fn entries")]+(adapter/'entries.rs').read_text()+txt[txt.index('\nfn unique'):])
+    f=src.with_suffix('.rs')
+    txt=f.read_text()
+    txt=txt[:txt.index('pub fn discover_swift_sources')]+(adapter/'discover.rs').read_text()+txt[txt.index('/// Discover and validate'):]
+    a=txt.index('    if !packages.selected()')
+    b=txt.index('\n}',a)
+    f.write_text(txt[:a]+(adapter/'select.rs').read_text()+txt[b:])
+    for file,name in [('frameworks','version'),('local','local')]:
+        f=src/(file+'.rs')
+        txt=f.read_text()
+        for piece in (adapter/(name+'.rs')).read_text().rstrip().split('\n\n'):
+            head=piece.split('(')[0]+'('
+            a=txt.index(head)
+            indent=head[:len(head)-len(head.lstrip())]
+            b=txt.index('\n'+indent+'}',a)+len(indent)+2
+            txt=txt[:a]+piece+txt[b:]
+        f.write_text(txt)
+
+    f=src/'reuse.rs'
+    txt=f.read_text()
+    a=txt.index('    if flags')
+    b=txt.index('        command.extend',a)
+    txt=txt[:a]+'    if super::bridge::ffi::at_packages_cache_flags(help.as_bytes()).unwrap() {\n'+txt[b:]
+    txt=txt.replace('help.contains("-fcache-compile-job") && help.contains("-fcas-path")','super::bridge::ffi::at_packages_clock_object(help.as_bytes()).unwrap()')
+    a=txt.index('    let mut command = Vec::new();',txt.index('fn host_command'))
+    b=txt.index('    if !command.iter()',a)
+    f.write_text(txt[:a]+(adapter/'reuse.rs').read_text()+txt[b:])
 
 def integrated():
     install()

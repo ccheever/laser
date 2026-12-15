@@ -44,3 +44,29 @@ validated by base 006 and modules/schema. The scalar cursor preflight
 uses no output storage. Both passes traverse the same ordered inputs.
 No speed claim for these writers. An initial fault reversing the scheme
 cursor guard hung in native test. See lane BLOCKERS.md.
+
+## Typed provider declarations
+
+[observed] The in-crate harvest emitted 140 vectors. They passed all
+native arms, together with two misuse cases. The linked library
+passed eight native_views tests and both active native_views integration
+tests. K owns the schema traversal, byte conversion plan, declarations,
+dispatch and rollback of empty record layouts. It borrows a projection
+of the schema owner's typed row format. See vendor/modules/schema for
+the copied Pascal spelling, Swift type, reachability and row readers.
+vendor/base contains snapshot 006. The provider loader still owns the
+validated schema. The adapter pads unused fields and cannot accept
+untrusted schemas. Keep that invariant at the boundary.
+
+[observed] The first mutation sample missed two list closers on byte
+layouts. Added a nested named payload to the Rust fixture probe.
+The scalar frame reader had one unreachable final comparison. Both
+callers establish start <= length and ms_text never returns a position
+past length. Removed the comparison. A seed that prevents invalid
+frame rejection timed out. No correctness credit from timeout alone.
+
+[inferred] K's explicit stack costs code but makes rollback visible.
+The geometric stage starts at 1024 bytes and repeats generation on
+capacity misses. This adds a copy and can double peak storage compared
+with the final string. No integrated measurement isolates the cost.
+Try reserving from a measured high-water mark before proposing syntax.

@@ -1,0 +1,142 @@
+// Emit declaration fields, structured keys, enum parameters or value
+// arguments. Only direct strings and bytes pass through the props bridge raw.
+fn at_packages_props(s: Slice[u8], list, style: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets fuel
+	var p=list+5
+	let end=ms_next(s:, p: list)
+	var comma=false
+	while p<end:
+		let name=p+5
+		let ty=ms_next(s:, p: name)
+		let optional=ms_next(s:, p: ty)
+		p=ms_next(s:, p:)
+		if style==1:
+			var inner=ty
+			while ms_variant(s:, p: inner)==6:
+				inner=ms_at(s:, p: inner, i: 1)
+			let kind=ms_variant(s:, p: inner)
+			if kind==4 or kind==5: continue
+		if comma:
+			if not ms_put(edit dst:, edit n:, v: b", "): return false
+		if style==1:
+			if not ms_put(edit dst:, edit n:, v: b"\""): return false
+			if not ms_write(edit dst:, edit n:, s:, p: name): return false
+			if not ms_put(edit dst:, edit n:, v: b"\""): return false
+		else if style==3:
+			if not ms_write(edit dst:, edit n:, s:, p: name): return false
+			if not ms_put(edit dst:, edit n:, v: b": value."): return false
+			if not ms_write(edit dst:, edit n:, s:, p: name): return false
+		else:
+			if style==0:
+				if not ms_put(edit dst:, edit n:, v: b"    let "): return false
+			if not ms_write(edit dst:, edit n:, s:, p: name): return false
+			if not ms_put(edit dst:, edit n:, v: b": "): return false
+			if ms_type_name(s:, root: ty, lang: 1, enums: MS_NONE, optional: s[optional+5]==1, edit dst:, edit n:)<0: return false
+			if style==0:
+				if not ms_put(edit dst:, edit n:, v: b"\n"): return false
+		comma=style!=0
+	return true
+
+fn at_packages_commands(s: Slice[u8], shapes, list: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets fuel
+	let end=ms_next(s:, p: list)
+	if end==list+5: return true
+	if not ms_put(edit dst:, edit n:, v: b"  enum Command {\n"): return false
+	var p=list+5
+	while p<end:
+		let name=p+5
+		let args=ms_next(s:, p: name)
+		if not ms_put(edit dst:, edit n:, v: b"    case "): return false
+		if not ms_write(edit dst:, edit n:, s:, p: name): return false
+		if s.read_u32_le(args)>1:
+			if not ms_put(edit dst:, edit n:, v: b"("): return false
+			if not at_packages_props(s:, list: args, style: 2, edit dst:, edit n:): return false
+			if not ms_put(edit dst:, edit n:, v: b")"): return false
+		if not ms_put(edit dst:, edit n:, v: b"\n"): return false
+		p=ms_next(s:, p:)
+	if not ms_put(edit dst:, edit n:, v: b"  }\n  func perform(_ command: Command) throws {\n    throw ModuleCallError.declaredRefusal(reason: \"Unhandled command\")\n  }\n  final override func command(_ name: String, args: [String: Any]) throws {\n    switch name {\n"): return false
+	p=list+5
+	while p<end:
+		let name=p+5
+		let args=ms_next(s:, p: name)
+		if not ms_put(edit dst:, edit n:, v: b"    case \""): return false
+		if not ms_write(edit dst:, edit n:, s:, p: name): return false
+		if not ms_put(edit dst:, edit n:, v: b"\":\n"): return false
+		if s.read_u32_le(args)==1:
+			if not ms_put(edit dst:, edit n:, v: b"      try perform(."): return false
+			if not ms_write(edit dst:, edit n:, s:, p: name): return false
+			if not ms_put(edit dst:, edit n:, v: b")\n"): return false
+		else:
+			if not ms_put(edit dst:, edit n:, v: b"  struct "): return false
+			if not at_packages_pascal(s:, p: name, edit dst:, edit n:): return false
+			if not ms_put(edit dst:, edit n:, v: b"Args: Decodable {\n"): return false
+			if not at_packages_props(s:, list: args, style: 0, edit dst:, edit n:): return false
+			if not ms_put(edit dst:, edit n:, v: b"  }\n      let bytes = try JSONSerialization.data(withJSONObject: args)\n      let value = try JSONDecoder().decode("): return false
+			if not at_packages_pascal(s:, p: name, edit dst:, edit n:): return false
+			if not ms_put(edit dst:, edit n:, v: b"Args.self, from: "): return false
+			if not at_packages_conversion(s:, shapes:, root: args, fields: true, edit dst:, edit n:): return false
+			if not ms_put(edit dst:, edit n:, v: b")\n      try perform(."): return false
+			if not ms_write(edit dst:, edit n:, s:, p: name): return false
+			if not ms_put(edit dst:, edit n:, v: b"("): return false
+			if not at_packages_props(s:, list: args, style: 3, edit dst:, edit n:): return false
+			if not ms_put(edit dst:, edit n:, v: b"))\n"): return false
+		p=ms_next(s:, p:)
+	if not ms_put(edit dst:, edit n:, v: b"    default: throw ModuleCallError.declaredRefusal(reason: name)\n    }\n  }\n"): return false
+	return true
+
+fn at_packages_view_rows(s: Slice[u8], module, stem, shapes: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets fuel
+	let views=ms_at(s:, p: 5, i: 13)
+	let end=ms_next(s:, p: views)
+	var p=views+5
+	while p<end:
+		let name=p+5
+		let props=ms_at(s:, p:, i: 2)
+		let commands=ms_next(s:, p: props)
+		let events=ms_next(s:, p: commands)
+		if not ms_put(edit dst:, edit n:, v: b"\n@MainActor class "): return false
+		if not ms_write(edit dst:, edit n:, s:, p: module): return false
+		if not ms_put(edit dst:, edit n:, v: b"_"): return false
+		if not at_packages_pascal(s:, p: name, edit dst:, edit n:): return false
+		if not ms_put(edit dst:, edit n:, v: b": ExactNativeInstance {\n  static let tag = \""): return false
+		if not ms_write(edit dst:, edit n:, s:, p: name): return false
+		if not ms_put(edit dst:, edit n:, v: b"\"\n  static func factory(_ make: @escaping ("): return false
+		if not ms_write(edit dst:, edit n:, s:, p: stem): return false
+		if not ms_put(edit dst:, edit n:, v: b"Module, ExactNativeEvents) -> "): return false
+		if not ms_write(edit dst:, edit n:, s:, p: module): return false
+		if not ms_put(edit dst:, edit n:, v: b"_"): return false
+		if not at_packages_pascal(s:, p: name, edit dst:, edit n:): return false
+		if not ms_put(edit dst:, edit n:, v: b") -> ExactNativeFactory {\n    ExactNativeFactory(for: "): return false
+		if not ms_write(edit dst:, edit n:, s:, p: stem): return false
+		if not ms_put(edit dst:, edit n:, v: b"Module.self, firstFrame: true) { module, props, events in\n      let instance = make(module,events)\n      do {\n        try instance.setProps(props)\n        return instance\n      } catch {\n        instance.destroy()\n        throw error\n      }\n    }\n  }\n  struct Props: Decodable {\n"): return false
+		if not at_packages_props(s:, list: props, style: 0, edit dst:, edit n:): return false
+		if not ms_put(edit dst:, edit n:, v: b"  }\n  func update(_ props: Props) throws {}\n  final override func setProps(_ raw: [String: String]) throws {\n    let bytes = try ExactNativeInstance.encodeProps(raw, structured: ["): return false
+		if not at_packages_props(s:, list: props, style: 1, edit dst:, edit n:): return false
+		if not ms_put(edit dst:, edit n:, v: b"])\n    try update(JSONDecoder().decode(Props.self, from: "): return false
+		if not at_packages_conversion(s:, shapes:, root: props, fields: true, edit dst:, edit n:): return false
+		if not ms_put(edit dst:, edit n:, v: b"))\n  }\n"): return false
+		var event=events+5
+		while event<ms_next(s:, p: events):
+			let label=event+5
+			let ty=ms_next(s:, p: label)
+			if ms_variant(s:, p: ty)==0:
+				if not ms_put(edit dst:, edit n:, v: b"  func emit"): return false
+				if not at_packages_pascal(s:, p: label, edit dst:, edit n:): return false
+				if not ms_put(edit dst:, edit n:, v: b"() throws { try events.event(\""): return false
+				if not ms_write(edit dst:, edit n:, s:, p: label): return false
+				if not ms_put(edit dst:, edit n:, v: b"\") }\n"): return false
+			else:
+				if not ms_put(edit dst:, edit n:, v: b"  func emit"): return false
+				if not at_packages_pascal(s:, p: label, edit dst:, edit n:): return false
+				if not ms_put(edit dst:, edit n:, v: b"(_ result: "): return false
+				if ms_type_name(s:, root: ty, lang: 1, enums: MS_NONE, optional: false, edit dst:, edit n:)<0: return false
+				if not ms_put(edit dst:, edit n:, v: b") throws { try events.event(\""): return false
+				if not ms_write(edit dst:, edit n:, s:, p: label): return false
+				if not ms_put(edit dst:, edit n:, v: b"\", encoded: "): return false
+				if not at_packages_conversion(s:, shapes:, root: ty, fields: false, edit dst:, edit n:): return false
+				if not ms_put(edit dst:, edit n:, v: b") }\n"): return false
+			event=ms_next(s:, p: event)
+		if not at_packages_commands(s:, shapes:, list: commands, edit dst:, edit n:): return false
+		if not ms_put(edit dst:, edit n:, v: b"}\n"): return false
+		p=ms_next(s:, p:)
+	return true

@@ -22,5 +22,4 @@ fn at_packages_fields(s: Slice[u8], start: u32) -> u32:
 		p=ms_text(s:, p:)
 		if p==0: return 0xffffffff
 		count+=1
-	if p!=s.len: return 0xffffffff
 	return count

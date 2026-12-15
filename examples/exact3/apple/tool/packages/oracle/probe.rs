@@ -64,6 +64,8 @@ fn harvest_packages(){
         }
     }
     schemas();
+    decisions();
+    filesystem_vectors();
 }
 
 mod fixture {
@@ -77,6 +79,7 @@ fn schemas() {
     for (id,stem) in [("local/first","First"),("local/other","Other"),("local/first","First")] {
         let module=format!("Local{stem}");
         let schema=local::load(root,id,Target::Macos).unwrap();
+        if !schema.operations.is_empty() && !schema.views[0].events.is_empty() { nested(schema.clone()); }
         let bytes=super::schema::schema_bytes(&schema,&module,stem);
         let mut v=String::new();
         super::views::emit(&schema,&module,stem,&mut v);
@@ -87,3 +90,6 @@ fn schemas() {
         std::fs::write(root.join("modules/first/module.contract"),"module:\n  async echo(value: bytes) -> bytes\n  stream progress: string latest-value\n  view order-card:\n    prop label: string\n    command focus() once\n").unwrap();
     }
 }
+
+include!("extra.rs");
+include!("directory_vectors.rs");
