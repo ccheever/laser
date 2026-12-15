@@ -722,3 +722,47 @@ pair,rust_ns,k_ns
 6,1448054,1653792
 7,1427343,1674173
 ```
+
+### Final check and limitations
+
+The [group evidence](evidence.json) is from the Core archive at
+cc4317946b with LANE, LANE_ROOT, KPORT and EXACT3_BASE unset. The
+first post-change process at e23f915aa1 was stopped after its
+17 million comparisons when the independent sweep exposed two
+projection gaps. The rerun includes both new vectors and a further
+million reader diagnostics. All 18 million generated comparisons,
+twelve refusal comparisons and the wide native case agreed. The
+primary vectors and generated test bodies were byte-identical to
+those used to collect the mutation samples. The native and Wasm
+production builds approved 3,176 of 5,996 sites apiece. The build
+without the Rust tree had the same static archive, Wasm and K bytes.
+
+The separate module test passed on three arms. The main 138 cases
+and 87 fixture cases passed on all three arms and Wasm. The generated
+tests are native comparisons with Rust. Only the replay cases run on
+Wasm. The two profiles cover different inputs and are counted separately.
+
+The unmodified parent build failed on its GcProgress probe before
+compilation. The isolated declaration referenced an unknown GcStatus
+and the probe expected the old diagnostic. The lead has the request
+in NOTES.md. Direct Lean verification and release builds of the
+unchanged 202-source production join passed on both targets with
+6,845 of 12,458 sites approved and 5,613 retained. The Wasm module
+was 815,776 bytes. The parent command remains a failed check.
+
+The unoptimized bypass run rejected all ten new omissions. A separate
+offline, locked cargo check in release mode passed for Core and
+Session with the generated adapter. It checks release-only branches
+for compilation. All full suite counts below use the optimized
+development profile with debug assertions.
+
+Core passed 887 tests with 19 ignored. Session passed 261 with none
+ignored. The driver rejected 28 Core and two Session bypasses. The
+82 main and twelve fixture-stage negative controls all failed their
+target, including two ProbeScene test switches. The private oracle
+produced 18 records from 20 tests. The main and Held streams supplied
+810 and 84 records. File hashes for the extracted Core archive were
+unchanged after the check. The lead's individual aggregate ledger
+accepted all eleven rows with the newline convention. The two
+production rows remain partial at rung 2 because arbitrary typed
+operations and storage still run in Rust.
