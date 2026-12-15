@@ -229,3 +229,10 @@ fn st_guard(v,start,goal: GMV3,l: StLimits,avoid: bool,radius: f64) -> GMV3:
 		if st_bad(v: trial,start:,goal:,l:,avoid:,r2:): hi=mid
 		else: lo=mid
 	return st_cap(v: gm_v3_scale(a: dir,k: lo),cap: l.speed,p:)
+
+// Select the first failing field before asking the host to deliver a panic.
+@export_abi
+pub fn st_pose(a: Slice[u32]) -> u32:
+	if a.len!=7: return 1
+	if st_vector(x: a[0],y: a[1],z: a[2])!=0: return 343
+	return st_rotation(x: a[3],y: a[4],z: a[5],w: a[6])

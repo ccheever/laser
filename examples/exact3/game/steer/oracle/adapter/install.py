@@ -119,3 +119,11 @@ t=p.read_text().replace('raise($code, vec![$($arg.into()),*]);','{let args=vec![
 t=t.replace('Fragment::new(format!($message), $code, vec![$($arg.into()),*])','{let args=vec![$($arg.into()),*];Fragment::new(format!($message),diagnostic(stringify!($name),args.len()),args)}')
 t=t.replace('Fragment::delivery($code, vec![$($arg.into()),*])','{let args=vec![$($arg.into()),*];Fragment::delivery(diagnostic(stringify!($name),args.len()),args)}')
 p.write_text(t+Path('oracle/adapter/diagnostic.rs').read_text())
+p=src/'motion.rs'
+t=body(p.read_text(),'pub(crate) fn check_pose(','''let t=p.translation;
+let q=p.rotation;
+match port_ffi::st_pose(&[t.x,t.y,t.z,q.x,q.y,q.z,q.w].map(f32::to_bits)).unwrap(){
+    0=>{},343=>crate::refusal::non_finite_translation(name,t.x,t.y,t.z),
+    344=>crate::refusal::bad_rot(name,q),_=>unreachable!()
+}''')
+p.write_text(t)

@@ -114,3 +114,12 @@ fn st_wire_case(args,wire: Slice[u8],expected: u32) -> bool:
 fn st_coincidence(a,b: u64,x,y,z: u32) -> bool:
 	let v=st_coincident(a:,b:,p: 0)
 	return f32_to_bits(v.x)==x and f32_to_bits(v.y)==y and f32_to_bits(v.z)==z
+
+pub fn test_st_pose_precedence() -> bool:
+	var a: FixedArray[u32,7]=fixed_new()
+	a[1]=0x7fc00000
+	if st_pose(a.as_slice())!=343: return false
+	a[1]=0
+	if st_pose(a.as_slice())!=344: return false
+	a[6]=0x3f800000
+	return st_pose(a.as_slice())==0

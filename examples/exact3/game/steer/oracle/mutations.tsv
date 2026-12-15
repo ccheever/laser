@@ -23,3 +23,4 @@ st_one-z*z	st_one+z*z
 slot==0 and arity==	slot==99 and arity==
 if kind!=1: return 2	if kind==1: return 2
 if kind==0: return 1	if kind==0: return 0
+return 343	return 344
