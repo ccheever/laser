@@ -12,3 +12,8 @@ harness now reads artifact paths from Cargo.
 Measure 20,000 calls over one 1028-byte encoded lifecycle Blob per sample,
 alternating order for nine pairs after a warmup. Compare checksums. Count
 borrowed bytes and process peak RSS. This is a shared-host baseline only.
+
+[Observed] The first nine pairs in oracle/baseline.txt gave median Rust
+6.05 ms and K 7.71 ms, with identical checksums. Peak RSS 10752 KiB
+covers the whole paired process including launch overhead. Each side
+borrowed the same 1028 bytes and used scalar SipHash state. No parity claim.

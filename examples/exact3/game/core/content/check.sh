@@ -19,8 +19,16 @@ done
 "$LASER" build content.lsrk --lean --target=wasm32 --release -o content.wasm
 if [[ ${1:-} == build ]]; then exit; fi
 cd "${RUST_TREE:?}/game"
-cargo build --offline --locked -p exact-game-core --message-format=json > "$TMPDIR/artifacts"
+profile=debug
+opt=()
+if [[ ${1:-} == bench ]]; then profile=release; opt=(--release); fi
+cargo build "${opt[@]}" --offline --locked -p exact-game-core --message-format=json > "$TMPDIR/artifacts"
 mapfile -t libs < <(python3 -c 'import sys,json,os;print(*sorted({"-Ldependency="+os.path.dirname(f) for l in sys.stdin for f in json.loads(l).get("filenames",[])}),sep="\n")' < "$TMPDIR/artifacts")
+if [[ $profile == release ]]; then
+    CONTENT_ABI="$TMPDIR/abi/content.rs" rustc --edition 2021 -O -C overflow-checks=yes -C codegen-units=1 "${libs[@]}" --extern "exact_game_core=$CARGO_TARGET_DIR/release/libexact_game_core.rlib" -Lnative="$TMPDIR" -lstatic=content "$GROUP/oracle/bench.rs" -o "$TMPDIR/bench"
+    python3 -c 'import subprocess,sys,resource; subprocess.run([sys.argv[1]],check=True);print("peak_rss_kib",resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)' "$TMPDIR/bench"
+    exit
+fi
 rustc --edition 2021 "${libs[@]}" --extern "exact_game_core=$CARGO_TARGET_DIR/debug/libexact_game_core.rlib" "$GROUP/oracle/reference.rs" -o "$TMPDIR/reference"
 cd "$TMPDIR"
 ./reference > vectors
