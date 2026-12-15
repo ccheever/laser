@@ -1,0 +1,129 @@
+// Roster types are nested list<T> or a literal parameter spelling.
+fn cli_v_written(edit dst: Slice[u8], edit w: CliVWriter, ty: Slice[u8]) -> unit:
+	facets fuel
+	var lo: u32=0
+	var hi=ty.len
+	while hi-lo>=6 and ty.eq_at(lo,b"list<") and ty[hi-1]==62:
+		lo+=5
+		hi=hi-1
+	cli_v_put(edit dst:, edit w:, s: ty.tail(lo).take(hi-lo))
+	let depth=ty.len-hi
+	for i in 0..<depth:
+		cli_v_put(edit dst:, edit w:, s: b"[]")
+
+fn cli_v_signature(edit dst: Slice[u8], edit w: CliVWriter, id: u32) -> unit:
+	facets fuel
+	let name_id=id
+	let name=CLI_V_STDLIB.tail(cli_v_start(t: CLI_V_STDLIB, id: name_id)).take(cli_v_size(t: CLI_V_STDLIB, id: name_id))
+	let params_id=id+1
+	let params=CLI_V_STDLIB.tail(cli_v_start(t: CLI_V_STDLIB, id: params_id)).take(cli_v_size(t: CLI_V_STDLIB, id: params_id))
+	let result_id=id+2
+	let result=CLI_V_STDLIB.tail(cli_v_start(t: CLI_V_STDLIB, id: result_id)).take(cli_v_size(t: CLI_V_STDLIB, id: result_id))
+	let defaults_id=id+3
+	let defaults=CLI_V_STDLIB.tail(cli_v_start(t: CLI_V_STDLIB, id: defaults_id)).take(cli_v_size(t: CLI_V_STDLIB, id: defaults_id))
+	if cli_v_eq(a: name, b: b"sortBy"):
+		cli_v_put(edit dst:, edit w:, s: b"sortBy(list, (item, index) => key[, \"asc\" | \"desc\"]) -> list")
+		return
+	var pos: u32=0
+	let property=cli_v_eq(a: name, b: b"length")
+	if property or cs_is_method(name):
+		let end=cli_v_end(s: params, at: 0, c: 9)
+		cli_v_written(edit dst:, edit w:, ty: params.take(end))
+		cli_v_put(edit dst:, edit w:, s: b".")
+		pos=end+1
+	cli_v_put(edit dst:, edit w:, s: name)
+	if not property:
+		cli_v_put(edit dst:, edit w:, s: b"(")
+		var count: u32=0
+		if pos<params.len:
+			count=1
+			for i in pos..<params.len:
+				if params[i]==9: count+=1
+		let optional=as_u32(defaults[0])-48
+		var close: u32=0
+		for i in 0..<count:
+			let end=cli_v_end(s: params, at: pos, c: 9)
+			if count-i<=optional:
+				cli_v_put(edit dst:, edit w:, s: b"[")
+				close+=1
+			if i!=0:
+				cli_v_put(edit dst:, edit w:, s: b", ")
+			cli_v_written(edit dst:, edit w:, ty: params.tail(pos).take(end-pos))
+			pos=end+1
+		for i in 0..<close:
+			cli_v_put(edit dst:, edit w:, s: b"]")
+		cli_v_put(edit dst:, edit w:, s: b")")
+	cli_v_put(edit dst:, edit w:, s: b" -> ")
+	cli_v_written(edit dst:, edit w:, ty: result)
+
+@export_abi
+pub fn cli_signature(name: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if not cli_v_valid(name): return -2
+	let id=cli_v_lookup(t: CLI_V_STDLIB, stride: 4, name:)
+	if id==CLI_V_NONE: return 0
+	var w=cli_v_writer()
+	cli_v_signature(edit dst:, edit w:, id:)
+	return cli_v_done(w:, cap: dst.len)
+
+// A grammar row may name several functions or repeat the same name.
+// Test membership once per row, independent of the number of matching spans.
+fn cli_v_names(call, name: Slice[u8]) -> bool:
+	facets fuel
+	if name.len==0: return false
+	var p: u32=0
+	while p<call.len:
+		let left=cli_v_end(s: call, at: p, c: 96)
+		if left==call.len: break
+		let end=cli_v_end(s: call, at: left+1, c: 96)
+		let span=call.tail(left+1).take(end-left-1)
+		let paren=cli_v_end(s: span, at: 0, c: 40)
+		if paren<span.len:
+			var first: u32=0
+			for i in 0..<paren:
+				if span[i]==46: first=i+1
+			if paren-first==name.len and span.eq_at(first,name): return true
+		else if span.len>=7 and span.eq_at(span.len-7,b".length") and cli_v_eq(a: name, b: b"length"):
+			return true
+		p=end+1
+	return false
+
+fn cli_v_matches(row: u32, name: Slice[u8]) -> bool:
+	let call_id=row
+	let call=CLI_V_ROWS.tail(cli_v_start(t: CLI_V_ROWS, id: call_id)).take(cli_v_size(t: CLI_V_ROWS, id: call_id))
+	return cli_v_names(call:, name:)
+
+fn cli_v_function_row(edit dst: Slice[u8], edit w: CliVWriter, name: Slice[u8], id: u32) -> unit:
+	cli_v_put(edit dst:, edit w:, s: name)
+	cli_v_byte(edit dst:, edit w:, c: 0)
+	if id!=CLI_V_NONE:
+		cli_v_signature(edit dst:, edit w:, id:)
+	cli_v_byte(edit dst:, edit w:, c: 0)
+	for i in 0..<CLI_V_ROWS_COUNT:
+		let row=i*3
+		if cli_v_matches(row:, name:):
+			for j in 0..<3:
+				cli_v_field(edit dst:, edit w:, t: CLI_V_ROWS, id: row+j)
+				cli_v_byte(edit dst:, edit w:, c: 0)
+	cli_v_byte(edit dst:, edit w:, c: 0)
+
+@export_abi
+pub fn cli_function(name: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if not cli_v_valid(name): return -2
+	let id=cli_v_lookup(t: CLI_V_STDLIB, stride: 4, name:)
+	if id==CLI_V_NONE and cli_v_lookup(t: CLI_V_INTRINSICS, stride: 1, name:)==CLI_V_NONE: return 0
+	var w=cli_v_writer()
+	cli_v_function_row(edit dst:, edit w:, name:, id:)
+	return cli_v_done(w:, cap: dst.len)
+
+@export_abi
+pub fn cli_functions(edit dst: Slice[u8]) -> i64:
+	var w=cli_v_writer()
+	for i in 0..<CLI_V_STDLIB_COUNT:
+		let key_id=i*4
+		let key=CLI_V_STDLIB.tail(cli_v_start(t: CLI_V_STDLIB, id: key_id)).take(cli_v_size(t: CLI_V_STDLIB, id: key_id))
+		cli_v_function_row(edit dst:, edit w:, name: key, id: i*4)
+	for i in 0..<CLI_V_INTRINSICS_COUNT:
+		let key_id=i
+		let key=CLI_V_INTRINSICS.tail(cli_v_start(t: CLI_V_INTRINSICS, id: key_id)).take(cli_v_size(t: CLI_V_INTRINSICS, id: key_id))
+		cli_v_function_row(edit dst:, edit w:, name: key, id: CLI_V_NONE)
+	return cli_v_done(w:, cap: dst.len)

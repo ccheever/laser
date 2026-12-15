@@ -25,9 +25,10 @@ record CliVWriter:
 	n: u64
 	depth: u32
 	escape: bool
+	fresh: bool
 
 fn cli_v_writer() -> CliVWriter:
-	return CliVWriter(n: 0, depth: 0, escape: false)
+	return CliVWriter(n: 0, depth: 0, escape: false, fresh: false)
 
 fn cli_v_done(w: CliVWriter, cap: u32) -> i64:
 	if w.n>4294967295: return -3

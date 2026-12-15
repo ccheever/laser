@@ -42,3 +42,22 @@ owners in directory and layout_graph. K can return the canonical name
 beside the text without pinning caller memory. The K constants hold
 the sections and aliases at the pin. They are a static snapshot, so a
 guide edit requires refreshing the table and rerunning the oracle.
+
+## Roster and card
+
+[observed] The 144 roster and card vectors include every signature,
+the whole collection, individual lookups, misses and the complete
+12,243-byte card. Each of three edits to the optional argument,
+method receiver and operations heading failed. The grammar cells and
+first-occurrence intrinsic index are static K data. K identifies each
+row's call spans at run time, handles methods and optional tails,
+and produces ordered entry fields. Card prose, example fences, parts and
+tag lines are indexed declarations. The tests recipe supplies the steps.
+The syntax dependency supplies method membership and idiom messages.
+Its two-space indentation is normalized during the join only.
+
+[inferred] Prefer one operation publishing the card to a host loop over
+rows. The shared types use IDs, so no shared record import is needed for
+a byte writer. Indexed data avoids repeating the scan of the Markdown
+section on every call. A performance study needs a Rust implementation
+with the same index in addition to the shipping Rust baseline.

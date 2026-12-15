@@ -20,6 +20,12 @@
         "exit": 0,
         "approved": 242,
         "residual": 121
+      },
+      {
+        "command": "$LASER build catalogue.lsrk --release --lean --static-lib libcatalogue.a --emit-abi catabi",
+        "exit": 0,
+        "approved": 789,
+        "residual": 418
       }
     ],
     "2": [
@@ -98,6 +104,38 @@
         "exit": 1,
         "passed": 157,
         "tests": 158,
+        "refused": true
+      },
+      {
+        "command": "cargo build --offline --locked --release --manifest-path $RUST_TREE/Cargo.toml -p contract --bin contract --message-format=json",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 -Cpanic=abort -O functions.rs @link.args",
+        "exit": 0
+      },
+      {
+        "command": "./functions $CARGO_TARGET_DIR/release/contract",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test funcs.lsrk --pilot-fuel 200000000",
+        "exit": 0,
+        "passed": 144,
+        "tests": 144
+      },
+      {
+        "command": "$LASER test fm.lsrk --pilot-fuel 200000000",
+        "exit": 1,
+        "passed": 6,
+        "tests": 8,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fm.lsrk --pilot-fuel 200000000",
+        "exit": 1,
+        "passed": 7,
+        "tests": 8,
         "refused": true
       }
     ],

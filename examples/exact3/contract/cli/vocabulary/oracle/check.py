@@ -1,5 +1,5 @@
 from pathlib import Path
-import replay
+import replay, stage
 import json, os, platform, random, re, shlex, shutil, subprocess, sys
 
 root = Path.cwd()
@@ -20,6 +20,7 @@ report = dict(host=platform.platform(), rustc_version=subprocess.check_output(['
 
 def run(rung, *cmd, mutant=False):
     command = shlex.join([str(x) for x in cmd]).replace(laser,'$LASER').replace(str(root),'$GROUP').replace(str(rust),'$RUST_TREE')
+    command=command.replace(str(work.parent),'$CARGO_TARGET_DIR')
     print(command,flush=True)
     r = subprocess.run(cmd, cwd=work, capture_output=True, text=True)
     log = r.stdout + r.stderr
@@ -86,6 +87,9 @@ def check():
     src = '\n'.join((root/path).read_text() for path in ['bytes.lsrk','frames.lsrk'])
     (work/'v.lsrk').write_text(src)
     run(1,laser,'build','v.lsrk','--release','--lean','--static-lib','libv.a','--emit-abi','abi')
+    if 'roster' in sys.argv:
+        stage.functions(root,work,rust,run,lit,False)
+        return
     cases = frames()
     if bench: return
     src+='\n'+'\n'.join((root/(name+'.lsrk')).read_text() for name in ['writer','guides','recipes','concepts'])
@@ -110,7 +114,9 @@ def check():
         (work/'fault.lsrk').write_text(mutant+'\n'+cases)
         run(2,laser,'test','fault.lsrk',mutant=True)
 
+    stage.functions(root,work,rust,run,lit,False)
+
 try:
     check()
 finally:
-    if not bench: (root/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+    if not bench: (root/('roster-evidence.json' if 'roster' in sys.argv else 'evidence.json')).write_text(json.dumps(report,indent=2)+'\n')
