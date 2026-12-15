@@ -1,4 +1,5 @@
 from "json.lsrk" import base_quote
+from "sanitize.lsrk" import web_escape_inline_script
 
 // Type words are kind (scalar, list, option, record), element or
 // PLAN_NONE, first field, field count and maximum or zero. Field words
@@ -87,32 +88,25 @@ fn web_facts_list_uint(edit dst: Arena[u8], x: u32) -> bool:
 		if n==0: break
 	return plan_writer_bytes(edit dst:, b: digits.as_slice().tail(first))
 
-// The inline script escape is local until the sanitize group lands.
+// Quote the path as JSON, then apply the sanitize owner's inline-script
+// escape. Each input byte grows to at most six bytes in either step.
 fn web_facts_list_quote(edit dst: Arena[u8], path: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	if path.len>(PLAN_NONE-2)/6: return false
-	var tmp: Arena[u8]=arena_new(0)
+	if path.len>(PLAN_NONE-2)/36: return false
+	var quoted: Arena[u8]=arena_new(0)
 	let size=path.len*6+2
 	for i in 0..<size:
-		if not tmp.push(0): return false
-	let count=base_quote(s: path, edit dst: tmp.as_mut_slice())
+		if not quoted.push(0): return false
+	let count=base_quote(s: path, edit dst: quoted.as_mut_slice())
 	if count<0: return false
 	let stop=as_u32(count)
-	var i: u32=0
-	while i<stop:
-		let b=tmp.at(i)
-		if b==60:
-			if not plan_writer_bytes(edit dst:, b: b"\\u003c"): return false
-		else if b==62 and i>=2 and tmp.at(i-2)==45 and tmp.at(i-1)==45:
-			if not plan_writer_bytes(edit dst:, b: b"\\u003e"): return false
-		else if b==226 and stop-i>=3 and tmp.at(i+1)==128 and (tmp.at(i+2)==168 or tmp.at(i+2)==169):
-			if not plan_writer_bytes(edit dst:, b: b"\\u202"): return false
-			if not dst.push(tmp.at(i+2)-112): return false
-			i+=2
-		else:
-			if not dst.push(b): return false
-		i+=1
-	return true
+	var escaped: Arena[u8]=arena_new(0)
+	let room=stop*6
+	for i in 0..<room:
+		if not escaped.push(0): return false
+	let n=web_escape_inline_script(raw: quoted.as_slice().take(stop), edit dst: escaped.as_mut_slice())
+	if n<0: return false
+	return plan_writer_bytes(edit dst:, b: escaped.as_slice().take(as_u32(n)))
 
 fn web_facts_list_limit(edit dst: Arena[u8], maximum: u32, value, path: Slice[u8], quote: bool) -> bool:
 	facets no_gc, fuel

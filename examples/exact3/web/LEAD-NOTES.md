@@ -32,8 +32,12 @@ constants. The lead harness runs this group from the web root.
 The baked branch and marker operations, immutable plan descriptors,
 timer projection, child index and view lookup, route-arm lookup and
 constant hash are now available. See [the facts interface](facts/README.md)
-for row shapes. Use the same frozen WebPlan and WebTimers. The published
-slice does not yet include engine boot, settlement or the list writer.
+for row shapes. Use the same frozen WebPlan and WebTimers. The checked
+list writer (web_list_maximum, web_list_visit, web_list_runtime,
+web_list_route_helpers, web_list_contains) is published and calls
+sanitize's web_escape_inline_script. Engine boot and settlement are not
+published yet. Consumers of the list writer: pass the resource owner's
+extended decision and the expression owner's finite helper bytes.
 
 ## chunks
 
