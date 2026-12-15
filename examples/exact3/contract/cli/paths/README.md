@@ -144,3 +144,11 @@ features out of the stock and adapted CLI. Only the two resolver
 calls use the alias cli_local_schema. The original crate remains the
 reference. Rust source and all generated bindings stay in scratch
 for the overlay. The published adapter itself is vendored unchanged.
+
+The SDK harness reads each build call in tests/it/sdk_root.rs and
+preserves the absence of both environment variables, any explicit
+checkout override and the distinction between an executable inside
+the tree and one copied out. It substitutes stable directory names
+for the test process and scratch checkout. Every lookup and refusal
+is recorded from Rust and replayed in K. The full suite separately
+runs both original tests against the installed executable.
