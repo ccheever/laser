@@ -65,7 +65,14 @@ def cases(info,literal):
         if size: assert len(data)==n*size
         code+=literal('G3_ANIM_'+name.upper(),data)
         info['vectors'][name]=n
-    return code+'\n'+(base/'replay.lsrk').read_text()
+    # Only the test unit gets this second entry. The real stage is also
+    # exercised as-is. Dirty output before each repeat so skipping the
+    # second composition cannot silently reuse the warm-up matrices.
+    body=(base.parent/'workload.lsrk').read_text().split('pub fn g3_palette_work(',1)[1]
+    marker='else if stage==1:\n'
+    assert body.count(marker)==1
+    probe=body.replace(marker,marker+'\t\t\tworlds[0]=42.0\n\t\t\tpalette[0]=42.0\n')
+    return code+'\n'+(base/'replay.lsrk').read_text()+'\n@export_abi\npub fn g3_probe_recompose('+probe
 
 mutations=[]
 mutations += [

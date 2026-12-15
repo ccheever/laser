@@ -1569,3 +1569,14 @@ The second sweep of the refactored bundle reader caught 37 of 40.
 The added cases check a zero-length catalogue, a digest shorter
 than eight bytes and the original native-only device vector shared
 with the map tests. The latter exercises the native encoding policy.
+
+The cluster projection resweep matched its previous result at 37 of
+40 with the same three equivalent edits. The first full Wasm workload
+check increased the result from 13 to 38 of 40. The remaining changes
+skip one repeated composition and use world rows for both halves of
+a checksum. The amended client scales one inverse bind and also calls
+a test-only copy with stale output. Its ordinary call still checks
+all original matrices, bytes and commands. Both the amended animation
+and model bundle replays passed at 13:22. The 13:22 merge had no new
+requests, providers or compiler changes. The fresh aggregate includes
+both extended clients.

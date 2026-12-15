@@ -32,9 +32,9 @@ const desc = sizes.map((n, i) => {
   return p
 })
 assert(next <= ram.length)
-function work(stage, frames, status) {
+function work(stage, frames, status, invoke = k.laser_g3_palette_work) {
   for (const b of buffers.slice(1)) b.fill(0xa5)
-  assert.equal(k.laser_g3_palette_work(desc[0], stage, frames, ...desc.slice(1), result), 0)
+  assert.equal(invoke(desc[0], stage, frames, ...desc.slice(1), result), 0)
   assert.equal(ram.readUInt32LE(result), status)
   if (status === 0) assert.equal(ram.readBigUInt64LE(result + 8), BigInt(frames))
   return ram.readUInt32LE(result + 4)
@@ -93,3 +93,20 @@ for (let i = 0; i < 64; ++i) {
   assert(device.subarray(start, start + 64).equals(identity))
   command(i + 1, [1, i * 64, start, 64])
 }
+
+// The stock inverse binds have the same first coefficient as the
+// world rows. Scale the first joint's x column to distinguish them.
+const bind = 40 + model.readUInt32LE(8) + 64 * 56 + 8
+assert.equal(model.readFloatLE(bind), 1)
+buffers[0].writeFloatLE(0.5, bind)
+const scaled = Buffer.alloc(4)
+scaled.writeFloatLE(world.readFloatLE(0) * 0.5)
+const different = (sum - palette.readUInt32LE(0) + scaled.readUInt32LE(0)) >>> 0
+assert.notEqual(sum, different)
+assert.equal(work(1, 128, 0), different)
+// In the probe, stage one has to replace stale matrices after the
+// warm-up even when every owner retains the same input pose.
+assert.equal(typeof k.laser_g3_probe_recompose, 'function')
+assert.equal(work(1, 128, 0, k.laser_g3_probe_recompose), different)
+assert(worlds.subarray(0, bytes).equals(world))
+assert.equal(palettes.readUInt32LE(0), scaled.readUInt32LE(0))
