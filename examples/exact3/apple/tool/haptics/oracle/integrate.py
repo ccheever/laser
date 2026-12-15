@@ -26,11 +26,13 @@ def install(work,tree,root):
 def record(log,row):
     summaries=re.findall(r"test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored; \d+ measured; (\d+) filtered out",log)
     if summaries:
-        row.update(zip(("passed","failed","ignored","filtered"),map(int,summaries[-1])))
+        if "--no-fail-fast" not in row["command"]: summaries=summaries[-1:]
+        row.update(zip(("passed","failed","ignored","filtered"),[sum(map(int,col)) for col in zip(*summaries)]))
+        row["suites"]=len(summaries)
     if row["exit"] or not summaries:
         row["failures"]=[x for x in log.splitlines() if x.endswith(" ... FAILED")]
         row["output"]=log[-1500:].replace(os.environ["AH_WORK"],"$WORK")
-    print(row["command"],summaries[-1:] or "no summary",flush=True)
+    print(row["command"],row.get("passed"),"passed",row.get("failed"),"failed",flush=True)
     return summaries and not row["exit"] and row["passed"]>0
 
 def suites(work,tree,root,run):
@@ -46,8 +48,11 @@ def suites(work,tree,root,run):
         cmd=["cargo","test","--offline","--locked","-p"]
         tests=[("scoped",["exact-apple-tool","--lib","--","build::ahap::","build::haptics::"]),
                ("dependent",["exact-macos","--lib","--"]),
-               ("library",["exact-apple-tool","--lib","--"])]
+               # Match the lead checker. The unrelated signal test calls kill(1, SIGTERM).
+               ("library",["exact-apple-tool","--lib","--","--skip",
+                           "terminating_an_exited_process_is_done_and_a_refused_signal_is_not"])]
         if sys.platform=="darwin":
+            tests.insert(2,("dependent_all",["exact-macos","--no-fail-fast","--"]))
             tests.insert(1,("playback",["exact-apple-tool","--test","haptic_playback","--"]))
         passed=True
         for name,flags in tests:

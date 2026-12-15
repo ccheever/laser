@@ -1,5 +1,5 @@
 from pathlib import Path
-import os, json, platform, re, subprocess as sp, sys, shutil
+import hashlib, os, json, platform, re, subprocess as sp, sys, shutil
 env = os.environ
 work = Path(env["CARGO_TARGET_DIR"]).resolve() / "at_haptics"
 work.mkdir(parents=True, exist_ok=True)
@@ -28,6 +28,8 @@ def run(cmd, name, cwd=work, expected=True):
     (work/(name+".log")).write_text(proc.stdout)
     row=dict(command=" ".join(map(str,cmd)).replace(laser,"laser").replace(str(work),"$WORK").replace(str(Path.cwd()),".").replace(env["CARGO_TARGET_DIR"],"$TARGET"),
              exit=proc.returncode)
+    row["step"]=name
+    row["rung"]=1 if name=="lean" else 3 if name in ("stock","scoped","playback","dependent","dependent_all","library","probe_build","probes","bypass_build") or name.startswith("skip_") else 2
     evidence["checks"].append(row)
     if expected is not None and (proc.returncode==0)!=expected:
         row["output"]=proc.stdout[-2200:].replace(str(work),"$WORK").replace(str(Path.cwd()),".").replace(env["CARGO_TARGET_DIR"],"$TARGET")
@@ -142,6 +144,7 @@ def replay(source,vectors):
     row["passed"]=int(log.split()[0])
 def main():
     source=assemble()
+    evidence["joined_sha256"]=hashlib.sha256(source.encode()).hexdigest()
     from integrate import stamp
     build(source+"\n"+stamp()+"\n"+Path("oracle/probe.lsrk").read_text())
     from compare import compare
@@ -149,6 +152,7 @@ def main():
     replay(source,harvest())
     from playback import playback
     playback(work,root,source,lit,run)
+    evidence["vectors_sha256"]=hashlib.sha256(Path("oracle/vectors.jsonl").read_bytes()).hexdigest()
     compare(work,root,run,False)
     from integrate import suites,stock,bypass
     (tool/"build.rs").unlink(missing_ok=True)

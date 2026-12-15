@@ -30,3 +30,17 @@ def compare(work,root,run,bench):
         print(sample,flush=True)
         samples.append(sample)
     Path("baseline.json").write_text(json.dumps(samples,indent=2)+"\n")
+    noise(binary)
+
+def noise(binary):
+    # Time a second pairing of the same optimized Rust program to show host variation.
+    pairs=[]
+    for _ in range(7):
+        pair=[]
+        for _ in range(2):
+            ns,count=map(int,sp.check_output([binary,"rust"],text=True).split())
+            assert count==20000
+            pair.append(ns)
+        pairs.append(pair)
+    Path("noise.json").write_text(json.dumps(pairs,indent=2)+"\n")
+    print("Rust/Rust noise pairs in ns",pairs,flush=True)
