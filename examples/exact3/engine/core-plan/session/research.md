@@ -202,3 +202,20 @@ owner runs the action on committed data and the derive on proposed
 data. It publishes only after both pass.
 The bridge still uses the real Rust graph to schedule derives and propagate text. This trace gives
 no credit for the whole Rust test file.
+
+### Adapted action harvest
+
+At the public boundary the Rust projection borrows a dense numeric root
+snapshot. If the graph has any local or non-numeric root, a hook, more
+than 256 slots or more than 512 parameters and declared writes together,
+the original path remains. The projection also returns control to Rust
+when K rejects the subset, including unsupported opcodes. No such
+fallback earns replacement credit. In the diagnostic run the bridge
+reported 17 K evaluations and 30 stores, including refused turns.
+All 775 operations matched the unmodified Rust harvest byte for byte.
+The SHA-256 was c437e5ff826b7e81758efde615a1fdad2755d1cf3d1a198357e770226fa98b7f.
+The additional unmodified expressions integration suite passed 4/4.
+
+The 29/29 three-arm replay covered 25 public traces and four private
+checks. Lean certified 474 sites and retained 411. The existing core
+loop handles graph dependencies and mounted text in the overlay.
