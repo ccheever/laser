@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+eligibility.lsrk	28	1	supported	true	refused	36	if supported:
+eligibility.lsrk	49	1	and	or	refused	47	if op==33 and (arg&255)>=8 and (arg&255)<=15: flags=6
+eligibility.lsrk	68	1	ops[p]!=12 or ops[p+1]!=field	true	SURVIVED	34	if ops[p]!=12 or ops[p+1]!=field: continue
+eligibility.lsrk	68	1	!=	==	SURVIVED	44	if ops[p]!=12 or ops[p+1]!=field: continue
+eligibility.lsrk	71	1	true	false	SURVIVED	37	if ops[p-3]==33 and ops[p-2]==16: return true
+eligibility.lsrk	80	1	nodes.len%2!=0 or arms.len%3!=0	false	SURVIVED	34	if nodes.len%2!=0 or arms.len%3!=0: return -3
+eligibility.lsrk	85	1	<	<=	refused	41	if visible<0: return visible
+eligibility.lsrk	97	1	<	<=	refused	1	for i in 0..<subjects.len:
+eligibility.lsrk	104	1	visible<0	true	refused	46	if visible<0: return -3
+eligibility.lsrk	125	1	!=	==	refused	31	if flags<0 or spans.len%3!=0: return -3
+eligibility.lsrk	139	1	>	>=	SURVIVED	47	if off>bodies.len or count>bodies.len-off or count%3!=0: return -3
+eligibility.lsrk	145	1	writes.at(id)!=0	false	refused	31	if writes.at(id)!=0:
