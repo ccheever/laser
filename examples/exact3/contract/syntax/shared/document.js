@@ -8,3 +8,8 @@ for(const id of cases) {
   assert.equal(new Uint32Array(api.memory.buffer,ptr,1)[0],id===0?0:42)
 }
 console.log(cases.length,"Wasm expression leases matched")
+for(const written of [0,1,2,0xffffffff]) {
+  assert.equal(api.laser_cs_probe_attrs(written,ptr),0)
+  assert.equal(new Uint32Array(api.memory.buffer,ptr,1)[0],42)
+}
+console.log("4 Wasm attribute leases matched")

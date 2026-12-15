@@ -385,3 +385,53 @@ pub fn cs_ast_spelling(span: CsAstSpan, source_id: u32, source: Slice[u8], edit 
     if source[i]==10: return CS_DOC_NONE
   for i in lo..<hi: dst[i-lo]=source[i]
   return hi-lo
+
+pub record CsAttrView:
+  node: u32
+  body: u32
+  name: u32
+  value: u32
+  span: u32
+  written: u32
+
+// Return the authored child ID, even if a replacement is already
+// committed for that child. Index is zero for a single-valued field.
+pub fn cs_ast_child(lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], node, field, index: u32) -> u32:
+  let id=cs_ast_resolve(lease:, edit entries:, node:)
+  if id==CS_DOC_NONE: return CS_DOC_NONE
+  let row=entries.at(id)
+  if row.first>links.len or row.count>links.len-row.first: return CS_DOC_NONE
+  let n=row.count
+  for i in 0..<n:
+    let edge=links.at(row.first+i)
+    if edge.field>field: break
+    if edge.field==field and edge.index==index: return edge.child
+  return CS_DOC_NONE
+
+pub fn cs_attr_read(lease: CsAstLease, edit entries: Arena[CsAstEntry], cells: Slice[u64], node: u32) -> CsAttrView:
+  let id=cs_ast_resolve(lease:, edit entries:, node:)
+  let bad=CsAttrView(node:, body: CS_DOC_NONE, name: CS_DOC_NONE, value: CS_DOC_NONE, span: CS_DOC_NONE, written: 0)
+  if id==CS_DOC_NONE or cells.len<lease.cells: return bad
+  let row=entries.at(id)
+  if row.kind!=55: return bad
+  let origin=entries.at(node)
+  let i=row.start
+  return CsAttrView(node:, body: id, name: as_u32(cells[i]), value: as_u32(cells[i+1]), span: origin.site, written: as_u32(cells[i+3]))
+
+// Attribute ordinal is local to the parent. Do not fold duplicate keys
+// or flatten attributes of nested elements into their parent.
+pub fn cs_attr_at(lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], parent, index: u32) -> u32:
+  let id=cs_ast_resolve(lease:, edit entries:, node: parent)
+  if id==CS_DOC_NONE: return CS_DOC_NONE
+  let row=entries.at(id)
+  if row.first>links.len or row.count>links.len-row.first: return CS_DOC_NONE
+  let n=row.count
+  var seen: u32=0
+  for i in 0..<n:
+    let edge=links.at(row.first+i)
+    if edge.child>=lease.rows: return CS_DOC_NONE
+    let child=entries.at(edge.child)
+    if child.kind!=55: continue
+    if seen==index: return edge.child
+    seen+=1
+  return CS_DOC_NONE

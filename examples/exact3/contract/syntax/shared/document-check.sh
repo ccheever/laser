@@ -9,5 +9,5 @@ sed 's/CS_TREE_/CS_DOC_/g' "$src/../tree/schema.lsrk" >schema.txt
 head -n "$(wc -l <schema.txt)" document.lsrk | cmp - schema.txt
 "$LASER" test document_tests.lsrk
 "$LASER" build document_tests.lsrk --release --lean --target=native64 --emit-abi "$work/abi" --static-lib "$work/libdocument.a"
-"$LASER" build document_tests.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_probe_expr
+"$LASER" build document_tests.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_probe_expr --wasm-export laser_cs_probe_attrs
 node "$src/document.js"

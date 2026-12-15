@@ -116,3 +116,17 @@ Each edge carries the zero-based field, element index and child ID.
 The immutable pools can therefore serve lower's existing member and
 walk readers while edits are staged. Consumers of committed edits
 must resolve through the same lease.
+
+## Ordered attributes for contract/lower
+
+Vendor **shared/document.lsrk** with the same lease as the expression
+reader. cs_attr_at returns the requested zero-based attribute ID on
+a parent, preserving duplicates and authored list order. It returns
+0xffffffff after the last row. cs_attr_read returns CsAttrView with
+the original node and span, resolved body, name text ID, value
+expression ID and written flag. Zero means implicit and one means
+written. Resolve name bytes with cs_ast_text. To edit one attribute,
+append a new type-55 row and stage its ID against the old attribute
+ID, then commit. To change only the value of an expression shared
+by several attributes, stage against its expression ID instead.
+cs_ast_child looks up a child at a particular field and list index.

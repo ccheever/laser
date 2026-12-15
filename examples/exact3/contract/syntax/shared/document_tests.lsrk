@@ -1,4 +1,4 @@
-from "document.lsrk" import CsAstLease, CsAstEntry, CsAstEdge, CsAstSpan, CsExprView, cs_ast_open, cs_ast_release, cs_ast_field, cs_ast_span, cs_ast_text, cs_ast_stage, cs_ast_cancel, cs_ast_commit, cs_expr_read, cs_expr_children, cs_ast_spelling
+from "document.lsrk" import CsAstLease, CsAstEntry, CsAstEdge, CsAstSpan, CsExprView, cs_ast_open, cs_ast_release, cs_ast_field, cs_ast_span, cs_ast_text, cs_ast_stage, cs_ast_cancel, cs_ast_commit, cs_expr_read, cs_expr_children, cs_ast_spelling, CsAttrView, cs_ast_child, cs_attr_read, cs_attr_at
 
 @export_abi
 pub fn cs_probe_expr(generation: u32) -> u32:
@@ -76,3 +76,66 @@ pub fn test_cs_live_literal() -> bool:
   if cs_ast_spelling(span: s, source_id: 8, source: src, edit dst: dst.as_mut_slice())!=4294967295: return false
   s.line=1
   return cs_ast_spelling(span: s, source_id: 7, source: src, edit dst: dst.as_mut_slice())==4294967295
+
+// A real Element row with an empty positional list, two attributes
+// in reverse allocation order and an empty child list.
+@export_abi
+pub fn cs_probe_attrs(written: u32) -> u32:
+  var rows: FixedArray[u32, 20]=fixed_new()
+  var cells: FixedArray[u64, 21]=fixed_new()
+  var ranges: FixedArray[u32, 8]=fixed_new()
+  var edges: FixedArray[u32, 2]=fixed_new()
+  rows[0]=2
+  rows[3]=5
+  rows[4]=58
+  rows[5]=3
+  rows[6]=5
+  rows[7]=7
+  rows[8]=55
+  rows[10]=7
+  rows[11]=11
+  rows[12]=55
+  rows[14]=11
+  rows[15]=15
+  rows[16]=54
+  rows[18]=15
+  rows[19]=21
+  cells[0]=2
+  cells[1]=1
+  cells[2]=5
+  cells[3]=91
+  cells[5]=1
+  cells[8]=1
+  cells[10]=as_u64(written)
+  cells[11]=1
+  cells[12]=1
+  cells[16]=2
+  cells[17]=3
+  cells[18]=2
+  ranges[1]=1
+  ranges[2]=1
+  ranges[3]=2
+  ranges[7]=2
+  edges[0]=3
+  edges[1]=2
+  var entries: Arena[CsAstEntry]=arena_new(0)
+  var links: Arena[CsAstEdge]=arena_new(0)
+  var lease=cs_ast_open(generation: 2, edit entries:, edit links:, rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: b"\x00\x00\x01\x01", edges: edges.as_slice(), text: b"ab")
+  if written>1:
+    if lease.generation==0: return 42
+    return 1
+  if lease.generation!=2: return 2
+  if cs_attr_at(lease:, edit entries:, edit links:, parent: 4, index: 0)!=3: return 3
+  if cs_attr_at(lease:, edit entries:, edit links:, parent: 4, index: 1)!=2: return 4
+  if cs_attr_at(lease:, edit entries:, edit links:, parent: 4, index: 2)!=4294967295: return 5
+  if cs_ast_child(lease:, edit entries:, edit links:, node: 4, field: 2, index: 1)!=2: return 6
+  let old=cs_attr_read(lease:, edit entries:, cells: cells.as_slice(), node: 2)
+  if old.name!=0 or old.value!=1 or old.written!=written or old.span!=0: return 7
+  if not cs_ast_stage(lease:, edit entries:, generation: 2, revision: 0, node: 3, replacement: 2): return 8
+  if not cs_ast_commit(edit lease:, edit entries:, edit links:): return 9
+  let attr=cs_attr_read(lease:, edit entries:, cells: cells.as_slice(), node: 3)
+  if attr.node!=3 or attr.body!=2 or attr.name!=0 or attr.value!=1 or attr.written!=written: return 10
+  return 42
+
+pub fn test_cs_live_attrs() -> bool:
+  return cs_probe_attrs(0)==42 and cs_probe_attrs(1)==42 and cs_probe_attrs(2)==42
