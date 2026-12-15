@@ -2143,3 +2143,21 @@ The Update 7 test invocation audit found one named K entry per command
 in the ten groups, the shared probes and the root. Each requires a
 successful process and checks its test count. There is no multi-file
 command that used to skip a later file.
+
+### Signed head ledger
+
+Rank 26 covers 1,329 overlapping lines in ledger.rs and publish.rs.
+The K cursor checks each slot and requests the latest commit first.
+Frame length is computed before the host lends a tail of its Vec.
+The K call fills the complete tail including the line terminator.
+The authenticated ReleaseHead array still belongs to the API owner.
+
+The pinned lookup and append prefix matched one million cases with
+duplicate names, empty commits and absent rows. The publish harvest
+passed 25 million comparisons. The 1,282 native and Wasm replays
+passed. The first probe missed an inconsistent phase and cursor.
+Added both combinations before rerunning all six shared samples.
+Those and all six bridge samples were refused. The maximum u64 cursor
+and two invalid phase contracts ran in the probe. The linked build
+and Wasm replay passed on 3214567e, with 6,487 approved sites and
+3,111 residual. See BLOCKERS.md for the imported u64 precondition.

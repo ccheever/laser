@@ -50,6 +50,7 @@ pub fn test_xtc_publish_private() -> bool:
 	facets no_gc, fuel
 	if not xtc_trustledger_private(): return false
 	if not xtc_durable_private(): return false
+	if not xtc_headlog_private(): return false
 	if not xtc_receipt_install_private(): return false
 	if not xtc_publish_private_signer(): return false
 	if not xtc_publish_private_reader(): return false
@@ -479,3 +480,28 @@ fn xtc_durable_private() -> bool:
 			if xtc_publish_durable(append:,reply: 3,edit token: token.as_mut_slice().take_mut(3))!=255: return false
 			if token[3]!=123: return false
 	return true
+
+fn xtc_headlog_private() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u64,3]=fixed_new()
+	if xtc_publish_lookup(count: 1,first: true,commit: b"",key: b"",edit cursor: words.as_mut_slice()): return false
+	words[2]=101
+	for n in 0..<4:
+		words[0]=0
+		words[1]=0
+		if not xtc_publish_lookup(count: as_u64(n),first: true,commit: b"",key: b"a",edit cursor: words.as_mut_slice().take_mut(2)): return false
+		if words[0]!=as_u64(n) or words[1]!=0: return false
+		if n>0 and xtc_publish_lookup(count: as_u64(n),first: true,commit: b"",key: b"a",edit cursor: words.as_mut_slice().take_mut(2)): return false
+		if n>0 and xtc_publish_lookup(count: 0,first: false,commit: b"a",key: b"a",edit cursor: words.as_mut_slice().take_mut(2)): return false
+		for i in 0..<n:
+			if i+1==n:
+				if not xtc_publish_lookup(count: as_u64(n),first: false,commit: b"a",key: b"a",edit cursor: words.as_mut_slice().take_mut(2)): return false
+				if words[1]!=1: return false
+			else:
+				if not xtc_publish_lookup(count: as_u64(n),first: false,commit: b"ab",key: b"a",edit cursor: words.as_mut_slice().take_mut(2)): return false
+			if words[0]!=as_u64(n-i-1): return false
+		if xtc_publish_lookup(count: as_u64(n),first: false,commit: b"",key: b"",edit cursor: words.as_mut_slice().take_mut(2)): return false
+		if words[2]!=101: return false
+	var tail: FixedArray[u8,3]=fixed_new()
+	if xtc_publish_frame(head: b"ab",edit tail: tail.as_mut_slice())!=3: return false
+	return tail.as_slice().eq_at(0,b"ab\n")

@@ -59,6 +59,11 @@ def install_publish(base,replace):
     file.write_text(s[:i]+'    let action=xtc_publish::action(args);\n    match (action,args) {'+arms+s[j:])
     file=src/'ledger.rs'
     s=file.read_text()
+    s=replace(s,'recorded','        self.xtc_recorded(commit)')
+    i=s.index('        self.bytes.extend_from_slice(head);')
+    j=s.index('        observe("write"',i)
+    s=s[:i]+'        self.xtc_extend(head);\n'+s[j:]
+    s+='\n'+Path(__file__).with_name('headlog_driver.rs').read_text()
     i=s.index('        staged_file(parent, &self.bytes')
     j=s.index('\n    }',i)
     s=s[:i]+'        Durable::append(parent,&self.bytes,path,home)'+s[j:]

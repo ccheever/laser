@@ -83,3 +83,9 @@ publish/durable.lsrk	18	1	>	>=	refused	4	if op<row.pending or op>row.pending+2: 
 publish/durable.lsrk	19	1	reply>2	false	refused	4	if reply>2: return 255
 publish/durable.lsrk	21	1	==	!=	refused	5	let _=xtc_durable_finish(edit row:,op:,ok: reply==1)
 publish/durable.lsrk	25	1	row.pending==4	true	refused	4	if row.pending==4: token[2]=384
+publish/headlog.lsrk	6	1	cursor.len!=2 or cursor[1]!=0	true	refused	4	if cursor.len!=2 or cursor[1]!=0: return false
+publish/headlog.lsrk	11	1	cursor[0]>count	true	refused	4	if cursor[0]>count: return false
+publish/headlog.lsrk	11	1	false	true	refused	4	if cursor[0]>count: return false
+publish/headlog.lsrk	13	1	not xtc_ledger_visit(edit row:,slot: cursor[0],commit:,key:)	false	refused	0	if not xtc_ledger_visit(edit row:,slot: cursor[0],commit:,key:): return false
+publish/headlog.lsrk	13	1	not xtc_ledger_visit(edit row:,slot: cursor[0],commit:,key:)	true	refused	0	if not xtc_ledger_visit(edit row:,slot: cursor[0],commit:,key:): return false
+publish/headlog.lsrk	13	1	not	(removed)	refused	4	if not xtc_ledger_visit(edit row:,slot: cursor[0],commit:,key:): return false

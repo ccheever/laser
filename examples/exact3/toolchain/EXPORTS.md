@@ -393,3 +393,15 @@ code and success flag to `xtc_durable_finish(edit row, op, ok)`.
 functions require pending in 1 through 9. Operations 1 to 3 settle,
 4 to 6 append, 7 is ready, 8 failed and 9 consumed. Keep the row private
 to the locked signer. Run `./shared/durable/check.sh`.
+
+## shared/headlog/xtc_headlog.lsrk
+
+`xtc_ledger_new(count)` starts an XtcLedger at the newest authenticated
+ReleaseHead. Keep the API array unchanged. While request is nonzero
+lend that one-based slot's commit to
+`xtc_ledger_visit(edit row, slot, commit, key)`. Phase 0 is exhausted,
+1 is searching and 2 is found. A wrong slot is refused without advancing.
+The result is the latest matching one-based slot or zero.
+`xtc_ledger_frame(head, edit tail)` returns the required byte count
+including the newline, leaving a short loan untouched.
+Run `./shared/headlog/check.sh`.

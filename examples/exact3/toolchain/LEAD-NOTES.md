@@ -782,3 +782,16 @@ operation. Both return the state words. Move the result to expose
 and consume it before observing a head write. A failed sync issues
 no permit. Storage of the borrowed signed heads still needs the API
 owner. Do not expose the state words to an untrusted caller.
+
+## Signed head ledger
+
+### publish
+
+Import XtcLedger, xtc_ledger_new, xtc_ledger_visit and xtc_ledger_frame
+from shared/headlog/xtc_headlog.lsrk. In src/ledger.rs use
+xtc_publish_lookup in recorded and xtc_publish_frame in append. The
+caller in src/publish.rs must use the last matching commit, even when
+the same commit appears twice. An append changes the stored bytes
+only. Keep the authenticated row array unchanged until the next load.
+The ReleaseHead array is still an API loan. The ledger file and its
+directory are host resources.
