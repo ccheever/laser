@@ -10,16 +10,16 @@
       "$LASER build $TMPDIR/transaction.lsrk --release --lean --target=wasm32 -o $TMPDIR/tx.wasm"
     ],
     "native64": {
-      "approved": 2214,
-      "residual": 1211
+      "approved": 2452,
+      "residual": 1406
     },
     "wasm32": {
-      "approved": 2214,
-      "residual": 1211
+      "approved": 2452,
+      "residual": 1406
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "production_sha256": "d406de5223a37dda372a521b6162706fa1004f2f7cf9a09281538b6da2444bc9",
+  "production_sha256": "771f51e4ff6268fef34bf168644f71a92dcd1411a61d975b1834e2fbff98c03d",
   "rung2": {
     "commands": [
       "cargo build --release --locked --offline --manifest-path $RUST_TREE/Cargo.toml -p exact-static-web --message-format=json",
@@ -34,13 +34,13 @@
       "$TMPDIR/probe",
       "$LASER build $TMPDIR/replay.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=2097152 -o $TMPDIR/probe.wasm",
       "node oracle/run.mjs $TMPDIR/probe.wasm",
-      "oracle/mutations.sh"
+      "bash oracle/mutations.sh"
     ],
     "fixture_count": 28,
-    "writer_records": 72,
+    "writer_records": 92,
     "patch_vectors": 32,
-    "writer_vectors": 81,
-    "tests": 200,
+    "writer_vectors": 101,
+    "tests": 226,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -48,8 +48,8 @@
     ],
     "span_vectors": 408,
     "generated_comparisons": 5000000,
-    "probe_tests": 200,
-    "wasm_tests": 200,
+    "probe_tests": 226,
+    "wasm_tests": 226,
     "mutation_seed": 1,
     "mutation_max_per_file": 4,
     "mutations": {
@@ -61,6 +61,16 @@
           5,
           20,
           24
+        ]
+      },
+      "batch": {
+        "seeded": 4,
+        "refused": 4,
+        "sites": [
+          49,
+          66,
+          103,
+          112
         ]
       },
       "navigation": {
@@ -117,10 +127,10 @@
         "seeded": 4,
         "refused": 4,
         "sites": [
-          88,
-          96,
-          102,
-          113
+          31,
+          82,
+          83,
+          155
         ]
       },
       "tx_patch": {
@@ -149,7 +159,9 @@
   "rung3": {
     "commands": [
       "python3 -B oracle/adapter/stage.py",
-      "cargo test --offline --locked --no-fail-fast -p exact-static-web --lib --test tx_split_adoption -- tx_ activation_cache region_tx"
+      "cargo test --offline --locked --no-fail-fast -p exact-static-web --lib --test tx_split_adoption -- tx_ activation_cache region_tx",
+      "cargo test --offline --locked --no-fail-fast -p exact-web-bake",
+      "cargo test --offline --locked --no-fail-fast -p exact-web-routes-check"
     ],
     "suites": {
       "assigned": {
@@ -159,6 +171,30 @@
         "passed": 25,
         "failed": 0,
         "ignored": 0
+      },
+      "bake": {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-web-bake",
+        "code": 0,
+        "suites": 5,
+        "passed": 7,
+        "failed": 0,
+        "ignored": 0
+      },
+      "routes": {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-web-routes-check",
+        "code": 101,
+        "suites": 1,
+        "passed": 86,
+        "failed": 5,
+        "ignored": 21,
+        "failures": [
+          "awaited::seeded_routes_awaited_stale_missing_and_wrong_reason",
+          "declared_split::declared_split_byte_record",
+          "keyboard::seeded_keyboard_hostless_comparison",
+          "routes_publication_awaits_named_lowering",
+          "tabs::routes_tabs_script_cost"
+        ],
+        "output": "thread 'awaited::seeded_routes_awaited_stale_missing_and_wrong_reason' (1026612865) panicked at web/tests/routes/awaited.rs:12:85:\nmissing record for known key regions/DQZvoESu1TZiCLyQdLNhKqjpyve5Eezi-cfgNqmYCGM.js; run its recorder\nmissing record for known key regions/HghsoehJZL6xul-u4nRhSBFn1WKBao-5gfixZfVBHrg.js; run its recorder\nmissing record for known key regions/_NkeReez6ZPC3amEM18P0_C7YD3BiUYSEkaXI_ok3zM.js; run its recorder\nmissing record for known key regions/iU4ng8GKAr1KSpmVIHt1KUjDkfFI0Zwfqr0qbxxo_Q\nthread 'declared_split::declared_split_byte_record' (1026613329) panicked at web/tests/routes/declared_split.rs:92:5:\npaired split byte delta differs in [\"release\"]\n\n---- keyboard::seeded_keyboard_hostless_comparison stdout ----\n\nthread 'keyboard::seeded_keyboard_hostless_comparison' (1026615790) panicked at web/tests/routes/keyboard.rs:193:13:\nseed not-focusable needs \"{tag:'button',key:'n2'+k,attrs:{type:\\\"button\\\",\"\n\n---- routes_publication_awaits_named_lowering stdout ----\n\nthread 'routes\nroutes/2.html\",\"raw\":11169},{\"brotli\":883,\"file\":\"search/index.html\",\"raw\":3355}]\nroutes source: 5944 lines\n\nthread 'tabs::routes_tabs_script_cost' (1026641604) panicked at web/tests/routes/tabs.rs:415:5:\nassertion failed: source <= limits[\"routes_source\"][\"lines\"].as_integer().unwrap() as usize\n\n\nfailures:\n    awaited::seeded_routes_awaited_stale_missing_and_wrong_reason\n    declared_split::declared_split_byte_record\n    keyboard::seeded_keyboard_hostless_comparison\n    routes_publication_awaits_named_lowering\n    tabs::routes_tabs_script_cost\n\ntest result: FAILED. 86 passed; 5 failed; 21 ignored; 0 measured; 0 filtered out; finished in 42.89s\n\nerror: test failed, to rerun pass `-p exact-web-routes-check --test routes`\nerror: 1 target failed:\n    `-p exact-web-routes-check --test routes`\n"
       }
     }
   }
