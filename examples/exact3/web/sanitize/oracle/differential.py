@@ -6,15 +6,16 @@ from vectors import OPS
 
 
 def compare(stage,run,args):
-    env = dict(os.environ,REPLACE_RS=str(w/'REPLACE_RS'), WRAP_RS=str(w/'WRAP_RS'),
+    env = dict(os.environ,TEXT_BINDINGS=str(w/'text.rs'),REPLACE_RS=str(w/'REPLACE_RS'), WRAP_RS=str(w/'WRAP_RS'),
                SANITIZE_CONSTANTS=str(w/'constants.rs'),
                SANITIZE_SCRIPT=str(Path('oracle/adapter/script.rs').resolve()))
     src = Path('oracle/compare.rs')
     driver = w/'compare'
     flags = [*args,'-L',w,'--extern','web_sanitize_k='+str(w/'libweb_sanitize_k.rlib')]
     run('rustc',src,*flags,'-o',driver,env=env)
-    count,bad = map(int, run(driver,'1000000').split())
-    assert count>=1000000 and bad>0
+    count,bad,scalars = map(int, run(driver,'1000000').split())
+    assert count>=1000000 and bad>0 and scalars>0
+    stage['unicode'] = dict(scalars=scalars, properties=['is_control','is_whitespace'])
     stage['generated'] = dict(seed='0x119112101184',valid_per_entry=count,
                               entries=[name for name in OPS[:18] if name not in OPS[2:4]],
                               invalid_utf8_batches=bad)

@@ -59,3 +59,16 @@ pub fn base_map_bytes(edit slots: Slice[u64], data: Slice[u8], at, n, op, value:
 	facets no_gc, fuel
 	let key=(as_u64(n)<<32)|as_u64(at)
 	return base_probe(edit slots:, data:, key:, bytes: true, op:, value:)
+
+// Dense membership. Like map operations, 0 tests, 1 inserts and 2 removes.
+// Return the previous membership or 2 on invalid arguments.
+@export_abi
+pub fn base_bit(edit words: Slice[u64], id, op: u32) -> u32:
+	let i=id>>6
+	if i>=words.len or op>2: return 2
+	let bit=as_u64(1)<<(id&63)
+	let old=words[i]
+	if op==1: words[i]=old|bit
+	if op==2: words[i]=old&(~bit)
+	if (old&bit)!=0: return 1
+	return 0

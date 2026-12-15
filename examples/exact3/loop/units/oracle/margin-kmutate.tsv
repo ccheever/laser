@@ -1,0 +1,109 @@
+file	line	class	was	became	result	seconds	source
+margin.lsrk	8	1	or	and	refused	1	if count==0 or coverage!=count or not measured or ms<=3000: return 0
+margin.lsrk	8	1	or	and	refused	1	if count==0 or coverage!=count or not measured or ms<=3000: return 0
+margin.lsrk	8	1	count==0 or coverage!=count or not measured or ms<=3000	false	refused	1	if count==0 or coverage!=count or not measured or ms<=3000: return 0
+margin.lsrk	8	1	not	(removed)	refused	2	if count==0 or coverage!=count or not measured or ms<=3000: return 0
+margin.lsrk	8	1	==	!=	refused	2	if count==0 or coverage!=count or not measured or ms<=3000: return 0
+margin.lsrk	8	1	<=	<	refused	2	if count==0 or coverage!=count or not measured or ms<=3000: return 0
+margin.lsrk	8	1	or	and	refused	1	if count==0 or coverage!=count or not measured or ms<=3000: return 0
+margin.lsrk	8	1	count==0 or coverage!=count or not measured or ms<=3000	true	refused	1	if count==0 or coverage!=count or not measured or ms<=3000: return 0
+margin.lsrk	8	1	!=	==	refused	1	if count==0 or coverage!=count or not measured or ms<=3000: return 0
+margin.lsrk	8	3	3000	3001	refused	1	if count==0 or coverage!=count or not measured or ms<=3000: return 0
+margin.lsrk	8	3	0	1	refused	1	if count==0 or coverage!=count or not measured or ms<=3000: return 0
+margin.lsrk	8	3	0	1	refused	1	if count==0 or coverage!=count or not measured or ms<=3000: return 0
+margin.lsrk	8	3	3000	2999	refused	1	if count==0 or coverage!=count or not measured or ms<=3000: return 0
+margin.lsrk	12	3	20	21	SURVIVED	1	var decimal: FixedArray[u8,20]=fixed_new()
+margin.lsrk	12	3	20	19	refused	1	var decimal: FixedArray[u8,20]=fixed_new()
+margin.lsrk	13	1	false	true	refused	1	let n=as_u32(base_digits(bits: ms, is_signed: false, edit dst: decimal.as_mut_slice()))
+margin.lsrk	14	1	false	true	refused	2	let width=lo_units_debug(path: check, write: false, edit dst:)
+margin.lsrk	15	1	width==0xffffffffffffffff	true	refused	1	if width==0xffffffffffffffff: return width
+margin.lsrk	15	1	width==0xffffffffffffffff	false	refused	1	if width==0xffffffffffffffff: return width
+margin.lsrk	15	1	==	!=	refused	2	if width==0xffffffffffffffff: return width
+margin.lsrk	15	3	0xffffffffffffffff	0x10000000000000000	refused	0	if width==0xffffffffffffffff: return width
+margin.lsrk	15	3	0xffffffffffffffff	0xfffffffffffffffe	refused	1	if width==0xffffffffffffffff: return width
+margin.lsrk	16	2	+	-	refused	1	let size=as_u64(id.len)+as_u64(opening.len)+width+as_u64(description.len)+as_u64(n)+as_u64(closing.len)
+margin.lsrk	16	2	+	-	refused	1	let size=as_u64(id.len)+as_u64(opening.len)+width+as_u64(description.len)+as_u64(n)+as_u64(closing.len)
+margin.lsrk	16	2	+	-	refused	1	let size=as_u64(id.len)+as_u64(opening.len)+width+as_u64(description.len)+as_u64(n)+as_u64(closing.len)
+margin.lsrk	16	2	+	-	refused	1	let size=as_u64(id.len)+as_u64(opening.len)+width+as_u64(description.len)+as_u64(n)+as_u64(closing.len)
+margin.lsrk	16	2	+	-	refused	1	let size=as_u64(id.len)+as_u64(opening.len)+width+as_u64(description.len)+as_u64(n)+as_u64(closing.len)
+margin.lsrk	17	1	>	>=	refused	1	if size>as_u64(dst.len): return size
+margin.lsrk	17	1	size>as_u64(dst.len)	false	refused	2	if size>as_u64(dst.len): return size
+margin.lsrk	17	1	size>as_u64(dst.len)	true	refused	1	if size>as_u64(dst.len): return size
+margin.lsrk	18	3	0	1	refused	1	let a=lo_units_append(at: 0, text: id, edit dst:)
+margin.lsrk	20	1	true	false	refused	1	let bytes=lo_units_debug(path: check, write: true, edit dst: dst.tail_mut(b))
+margin.lsrk	21	2	+	-	refused	1	let c=lo_units_append(at: b+as_u32(bytes), text: description, edit dst:)
+margin.lsrk	27	3	0	1	refused	1	var offset: u64=0
+margin.lsrk	28	1	<	<=	refused	0	for i in 0..<keys.len:
+margin.lsrk	29	1	!=	==	refused	2	if i!=0:
+margin.lsrk	29	1	i!=0	true	refused	1	if i!=0:
+margin.lsrk	29	1	i!=0	false	refused	1	if i!=0:
+margin.lsrk	29	3	0	1	refused	1	if i!=0:
+margin.lsrk	30	1	write	false	refused	1	if write:
+margin.lsrk	30	1	write	true	refused	2	if write:
+margin.lsrk	31	3	44	43	refused	1	dst[as_u32(offset)]=44
+margin.lsrk	31	3	44	45	refused	1	dst[as_u32(offset)]=44
+margin.lsrk	32	2	+	-	refused	1	dst[as_u32(offset)+1]=32
+margin.lsrk	32	3	1	2	refused	1	dst[as_u32(offset)+1]=32
+margin.lsrk	32	3	32	31	refused	1	dst[as_u32(offset)+1]=32
+margin.lsrk	32	3	1	0	refused	1	dst[as_u32(offset)+1]=32
+margin.lsrk	32	3	32	33	refused	1	dst[as_u32(offset)+1]=32
+margin.lsrk	33	3	2	3	refused	1	offset+=2
+margin.lsrk	33	3	2	1	refused	1	offset+=2
+margin.lsrk	35	2	>>	<<	refused	1	let word=text.tail(as_u32(item>>32)).take(as_u32(item))
+margin.lsrk	35	3	32	31	refused	1	let word=text.tail(as_u32(item>>32)).take(as_u32(item))
+margin.lsrk	35	3	32	33	refused	1	let word=text.tail(as_u32(item>>32)).take(as_u32(item))
+margin.lsrk	36	1	write	false	refused	2	if write:
+margin.lsrk	36	1	write	true	refused	1	if write:
+margin.lsrk	37	3	34	33	refused	1	dst[as_u32(offset)]=34
+margin.lsrk	37	3	34	35	refused	1	dst[as_u32(offset)]=34
+margin.lsrk	38	1	true	false	refused	2	let n=lo_units_debug(path: word, write: true, edit dst: dst.tail_mut(as_u32(offset)+1))
+margin.lsrk	38	2	+	-	refused	1	let n=lo_units_debug(path: word, write: true, edit dst: dst.tail_mut(as_u32(offset)+1))
+margin.lsrk	38	3	1	2	refused	1	let n=lo_units_debug(path: word, write: true, edit dst: dst.tail_mut(as_u32(offset)+1))
+margin.lsrk	38	3	1	0	refused	1	let n=lo_units_debug(path: word, write: true, edit dst: dst.tail_mut(as_u32(offset)+1))
+margin.lsrk	39	2	+	-	refused	1	offset+=n+2
+margin.lsrk	39	3	2	1	refused	1	offset+=n+2
+margin.lsrk	39	3	2	3	refused	1	offset+=n+2
+margin.lsrk	40	2	-	+	refused	2	dst[as_u32(offset)-1]=34
+margin.lsrk	40	3	1	2	refused	1	dst[as_u32(offset)-1]=34
+margin.lsrk	40	3	34	35	refused	1	dst[as_u32(offset)-1]=34
+margin.lsrk	40	3	1	0	refused	1	dst[as_u32(offset)-1]=34
+margin.lsrk	40	3	34	33	refused	1	dst[as_u32(offset)-1]=34
+margin.lsrk	42	1	false	true	refused	2	let n=lo_units_debug(path: word, write: false, edit dst:)
+margin.lsrk	43	1	==	!=	refused	1	if n==0xffffffffffffffff: return n
+margin.lsrk	43	1	n==0xffffffffffffffff	false	refused	2	if n==0xffffffffffffffff: return n
+margin.lsrk	43	1	n==0xffffffffffffffff	true	refused	1	if n==0xffffffffffffffff: return n
+margin.lsrk	43	3	0xffffffffffffffff	0xfffffffffffffffe	refused	1	if n==0xffffffffffffffff: return n
+margin.lsrk	43	3	0xffffffffffffffff	0x10000000000000000	refused	0	if n==0xffffffffffffffff: return n
+margin.lsrk	44	2	+	-	refused	1	offset+=n+2
+margin.lsrk	44	3	2	3	refused	1	offset+=n+2
+margin.lsrk	44	3	2	1	refused	1	offset+=n+2
+margin.lsrk	53	1	false	true	refused	2	let list=lo_units_check_list(keys:, text:, write: false, edit dst:)
+margin.lsrk	54	1	list==0xffffffffffffffff	false	refused	1	if list==0xffffffffffffffff: return list
+margin.lsrk	54	1	list==0xffffffffffffffff	true	refused	1	if list==0xffffffffffffffff: return list
+margin.lsrk	54	1	==	!=	refused	1	if list==0xffffffffffffffff: return list
+margin.lsrk	54	3	0xffffffffffffffff	0x10000000000000000	refused	0	if list==0xffffffffffffffff: return list
+margin.lsrk	54	3	0xffffffffffffffff	0xfffffffffffffffe	refused	1	if list==0xffffffffffffffff: return list
+margin.lsrk	55	2	+	-	refused	1	let head=as_u64(path.len)+as_u64(prefix.len)+as_u64(total.len)+as_u64(middle.len)+as_u64(margin.len)+as_u64(start.len)
+margin.lsrk	55	2	+	-	refused	1	let head=as_u64(path.len)+as_u64(prefix.len)+as_u64(total.len)+as_u64(middle.len)+as_u64(margin.len)+as_u64(start.len)
+margin.lsrk	55	2	+	-	refused	1	let head=as_u64(path.len)+as_u64(prefix.len)+as_u64(total.len)+as_u64(middle.len)+as_u64(margin.len)+as_u64(start.len)
+margin.lsrk	55	2	+	-	refused	1	let head=as_u64(path.len)+as_u64(prefix.len)+as_u64(total.len)+as_u64(middle.len)+as_u64(margin.len)+as_u64(start.len)
+margin.lsrk	55	2	+	-	refused	1	let head=as_u64(path.len)+as_u64(prefix.len)+as_u64(total.len)+as_u64(middle.len)+as_u64(margin.len)+as_u64(start.len)
+margin.lsrk	56	2	+	-	refused	1	let size=head+list+as_u64(end.len)
+margin.lsrk	56	2	+	-	refused	1	let size=head+list+as_u64(end.len)
+margin.lsrk	57	1	>	>=	refused	1	if size>as_u64(dst.len): return size
+margin.lsrk	57	1	size>as_u64(dst.len)	false	refused	1	if size>as_u64(dst.len): return size
+margin.lsrk	57	1	size>as_u64(dst.len)	true	refused	2	if size>as_u64(dst.len): return size
+margin.lsrk	59	1	true	false	refused	1	let n=lo_units_check_list(keys:, text:, write: true, edit dst: dst.tail_mut(as_u32(wrote)))
+margin.lsrk	60	2	+	-	refused	1	return as_u64(lo_units_append(at: as_u32(wrote+n), text: end, edit dst:))
+margin.lsrk	65	1	sum<=limit	false	refused	1	if sum<=limit: return 0
+margin.lsrk	65	1	sum<=limit	true	refused	1	if sum<=limit: return 0
+margin.lsrk	65	1	<=	<	refused	1	if sum<=limit: return 0
+margin.lsrk	65	3	0	1	refused	1	if sum<=limit: return 0
+margin.lsrk	66	3	20	19	refused	1	var amount: FixedArray[u8,20]=fixed_new()
+margin.lsrk	66	3	20	21	SURVIVED	1	var amount: FixedArray[u8,20]=fixed_new()
+margin.lsrk	67	3	20	21	SURVIVED	1	var maximum: FixedArray[u8,20]=fixed_new()
+margin.lsrk	67	3	20	19	refused	1	var maximum: FixedArray[u8,20]=fixed_new()
+margin.lsrk	68	1	false	true	refused	1	let a=as_u32(base_digits(bits: sum, is_signed: false, edit dst: amount.as_mut_slice()))
+margin.lsrk	69	1	false	true	refused	1	let b=as_u32(base_digits(bits: limit, is_signed: false, edit dst: maximum.as_mut_slice()))
+margin.lsrk	72	1	copied	true	refused	1	if copied:
+margin.lsrk	72	1	copied	false	refused	1	if copied:

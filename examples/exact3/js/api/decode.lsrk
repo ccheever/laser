@@ -3,6 +3,16 @@
 @export_abi
 pub fn ja_decode(data: Slice[u8], edit nodes: Slice[u64]) -> u32:
 	facets no_gc, fuel
+	return ja_scan(data:, edit nodes:, sizing: false)
+
+@export_abi
+pub fn ja_node_count(data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var unused: FixedArray[u64, 1]=fixed_new()
+	return ja_scan(data:, edit nodes: unused.as_mut_slice(), sizing: true)
+
+fn ja_scan(data: Slice[u8], edit nodes: Slice[u64], sizing: bool) -> u32:
+	facets no_gc, fuel
 	if data.len==0 or data[0]!=6: return 0
 	var left: FixedArray[u32, 65]=fixed_new()
 	left[0]=1
@@ -15,7 +25,7 @@ pub fn ja_decode(data: Slice[u8], edit nodes: Slice[u64]) -> u32:
 			depth-=1
 			continue
 		left[depth]=left[depth]-1
-		if n>=nodes.len/2: return 0
+		if not sizing and n>=nodes.len/2: return 0
 		let tag=as_u32(plan_reader_u8(edit r:, data:))
 		var bits: u64=0
 		var children: u32=0
@@ -33,8 +43,9 @@ pub fn ja_decode(data: Slice[u8], edit nodes: Slice[u64]) -> u32:
 			children=plan_reader_count(edit r:, data:)
 			bits=as_u64(children)
 		if plan_sticky_failed(r): return 0
-		nodes[n*2]=as_u64(tag)
-		nodes[n*2+1]=bits
+		if not sizing:
+			nodes[n*2]=as_u64(tag)
+			nodes[n*2+1]=bits
 		n+=1
 		if children!=0:
 			if depth==64: return 0

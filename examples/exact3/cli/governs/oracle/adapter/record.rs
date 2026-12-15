@@ -23,23 +23,24 @@ pub fn is_number(s: &str) -> bool {
     host::gv_is_number(s.as_bytes()).unwrap()
 }
 
-#[derive(Debug, Default, serde::Deserialize)]
+#[derive(Debug, Default)]
 pub struct Record {
     pub documents: Vec<Document>,
     pub problems: Vec<Problem>,
-    #[serde(skip)]
     pub(crate) session: RefCell<Session>,
 }
 impl Record {
     fn load(root: &Path, op: u32, input: serde_json::Value) -> std::io::Result<Self> {
         let mut host = Session::default();
-        let data = host.call(root, op, input);
+        let mut data = host.call(root, op, input);
         if let Some(msg) = data.as_str() {
             return Err(std::io::Error::other(msg.to_owned()));
         }
-        let mut rec: Self = serde_json::from_value(data)?;
-        rec.session = RefCell::new(host);
-        Ok(rec)
+        Ok(Record {
+            documents: crate::host::field(&mut data, "documents"),
+            problems: crate::host::field(&mut data, "problems"),
+            session: RefCell::new(host),
+        })
     }
     pub fn read(root: &Path) -> std::io::Result<Self> {
         Self::load(root, 2, json!(null))

@@ -6,4 +6,11 @@ export RUST_TREE="${RUST_TREE:-${LANE_ROOT:?}/rust}"
 export TMPDIR="$CARGO_TARGET_DIR/web_routing_suite"
 export CARGO_NET_OFFLINE=true
 mkdir -p "$TMPDIR" "$LASER_CACHE_DIR"
-python3 -B oracle/check.py "${1:-check}"
+mode=${1:-check}
+if [[ "$mode" == check ]]; then
+    result=0
+    python3 -B oracle/check.py check || result=$?
+    python3 -B oracle/check.py siblings || result=$?
+    exit "$result"
+fi
+python3 -B oracle/check.py "$mode"

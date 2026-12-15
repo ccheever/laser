@@ -227,6 +227,9 @@ fn web_records_harvest() {
         ]));
     }
     for data in [
+        r#"[1,"",{}]"#,
+        r#"[1,"",{"x":["a",0,2,1,1]}]"#,
+        r#"{"elements":{"x":{"end":3,"column":1,"file":"a","start":1,"line":1}},"version":1,"inputs_sha256":""}"#,
         r#"{"version":?}"#,
         r#"{"inputs_sha256":"\q"}"#,
         r#"{"version":1e999}"#,
@@ -247,6 +250,7 @@ fn web_records_harvest() {
         };
         cases.push(json!(["why", data, "x", reply]));
     }
+    crate::build_record::web_records_stage_trace::trace();
     projections(&mut cases);
     crate::build_record::web_records_receipt::vectors(&mut cases);
     std::fs::write(

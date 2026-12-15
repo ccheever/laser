@@ -71,7 +71,9 @@ are listed in PLAN.md and GROUPS.tsv.
   authorities, publication, scene and turn log. K chooses the order of navigation, boot, projection and refusal,
   with layout handoff before a refused projection enters the journal.
   The new K scheduler calls
-  the corresponding Rust operations in the scratch overlay. The saved-image
+  the corresponding Rust operations in the scratch overlay. BorderGrid
+  carries a private resolver and the root settings store is a plan-owned
+  trait object. These two setters still need typed plan support. The saved-image
   state machine leaves decoding and resource conformance to core-plan.
   The cold and repeated takes in the adapter also require its real store.
 * The row-pair owner now uses the scene matcher. The Rust bridge

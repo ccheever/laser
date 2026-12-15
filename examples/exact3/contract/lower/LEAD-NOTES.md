@@ -528,3 +528,20 @@ owner. No change to the foundation prefix is needed.
 
 The new interface and ten untouched paths are included in the
 inventory. The driver will pick up production files when published.
+
+## 74a884c05
+
+### Warnings layout
+
+Accepted the synchronous visitor API and the ten completed rows.
+The join reads sources.txt in order, coalesces the seven num files
+and two shared syntax files by content and adds tree/spelling once.
+No shared record changes. The aggregate inventory uses the same
+newline split as the rest of the crate, giving 3,544 lines.
+
+Diagnostics should keep all input generations live through the call.
+Discard the entire destination on CL_NONE and retry with more space.
+CL_NONE-1 signals invalid input. Apply suppression and merge the
+published prefix only after success. The hosted projection still
+needs the checked syntax, class and kernel-style providers described
+in warnings_layout/NOTES.md for end-to-end K lowering.

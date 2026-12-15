@@ -66,17 +66,29 @@ fn gv_calendar(edit p: DgState, edit b: Slice[u8], e: Slice[u32], n: u32) -> u64
 	return gv_view(lo:, hi: p.used)
 
 // Parse TOML 1.1 via vendor/base/toml/reader.lsrk and project into the node pool.
-fn gv_toml(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], edit ev: Slice[u32], s: Slice[u8]) -> u32:
+// On a syntax error t[18] holds the view of the toml crate's message.
+fn gv_toml(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], edit ev: Slice[u32], s: Slice[u8], lazy: bool) -> u32:
 	facets no_gc, fuel
 	if b.len<p.used or b.len-p.used<s.len:
 		p.err=1
 		return 0
 	let base=p.used
 	let parsed=base_toml_sorted(s:, edit events: ev, edit text: b.tail_mut(base))
-	if parsed==bt_full:
+	if parsed==bt_full or ev.len<4:
 		p.err=1
 		return 0
-	if parsed<0:
+	// A number that does not convert fails only where serde visits it when
+	// the target is a typed struct (`lazy`); the reader then still publishes
+	// the whole sorted tree, each such number an event of kind 15.
+	let late=parsed<0 and (ev[0]==17 or ev[0]==18)
+	if parsed<0 and not (lazy and late):
+		// The toml crate's own message for the first error, as `e.message()` gives it.
+		let n=base_toml_diagnostic(s:, events: ev, full: false, edit dst: b.tail_mut(base))
+		if n>b.len-base:
+			p.err=1
+			return 0
+		p.used=base+n
+		t[18]=gv_view(lo: base, hi: base+n)
 		p.err=2
 		return 0
 	p.used=base+s.len
@@ -122,6 +134,35 @@ fn gv_toml(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], edit ev: Slic
 			kind=4
 		let node=dg_add(edit p:, edit t:, parent: cur_par, key:, kind:, val:)
 		if node==0: return 0
+		t[node+14]=as_u64(tag)
+		if tag==8: t[node+15]=as_u64(ev[cur_ev+8])|(as_u64(ev[cur_ev+9])<<32)
+		if tag==15:
+			var head: FixedArray[u32, 4]=fixed_new()
+			head[0]=ev[cur_ev+7]
+			head[1]=ev[cur_ev+5]
+			head[2]=ev[cur_ev+6]-ev[cur_ev+5]
+			let at=p.used
+			let n=base_toml_diagnostic(s:, events: head.as_slice(), full: false, edit dst: b.tail_mut(at))
+			if n>b.len-at:
+				p.err=1
+				return 0
+			p.used=at+n
+			t[node+15]=gv_view(lo: at, hi: at+n)
+			// What serde's visitors make of it: 0 fails everywhere; 1 fits u64
+			// (word 15 then holds its decimal digits); 2 fits i128 or u128, and
+			// the message ends in the toml::Value visitor's expectation.
+			let msg=gv_view(lo: at, hi: at+n)
+			if gv_eq(b:, a: msg, x: b"u64 value was too large"):
+				t[node+13]=1
+				let digits=gv_toml_u64(s: s.tail(ev[cur_ev+5]).take(ev[cur_ev+6]-ev[cur_ev+5]))
+				let lo=p.used
+				let w=base_digits(bits: digits, is_signed: false, edit dst: b.tail_mut(lo))
+				if w<0 or as_u32(w)>b.len-lo:
+					p.err=1
+					return 0
+				p.used=lo+as_u32(w)
+				t[node+15]=gv_view(lo:, hi: p.used)
+			else if gv_starts(b:, a: msg, x: b"invalid type: integer `"): t[node+13]=2
 		if tag>=10 and tag<=13:
 			let dt=gv_calendar(edit p:, edit b:, e: ev, n: cur_ev)
 			if p.err!=0: return 0
@@ -150,29 +191,160 @@ fn gv_missing(edit p: DgState, edit b: Slice[u8], key: Slice[u8]) -> u64:
 	facets no_gc, fuel
 	return gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"missing field `"), z: gv_str(edit p:, edit b:, v: key)), z: gv_str(edit p:, edit b:, v: b"`"))
 
+// Rust `{:?}` of a str, as serde's `Unexpected::Str` writes it; the escape
+// table is base_toml's (bp_escape, Unicode 18).
+fn gv_debug(edit p: DgState, edit b: Slice[u8], v: u64) -> bool:
+	facets no_gc, fuel
+	if not dg_save(edit p:, edit b:, x: 34): return false
+	var j=as_u32(v)
+	let hi=gv_end(a: v)
+	while j<hi:
+		let scalar=base_scalar(s: b, at: j)
+		let c=as_u32(scalar)
+		let next=as_u32(scalar>>32)
+		if c==0xffffffff or next>hi: return false
+		var ok=true
+		if c==10: ok=dg_save(edit p:, edit b:, x: 92) and dg_save(edit p:, edit b:, x: 110)
+		else if c==13: ok=dg_save(edit p:, edit b:, x: 92) and dg_save(edit p:, edit b:, x: 114)
+		else if c==9: ok=dg_save(edit p:, edit b:, x: 92) and dg_save(edit p:, edit b:, x: 116)
+		else if c==0: ok=dg_save(edit p:, edit b:, x: 92) and dg_save(edit p:, edit b:, x: 48)
+		else if bp_escape(x: c):
+			ok=gv_str(edit p:, edit b:, v: b"\\u{")!=0
+			var shift: u32=20
+			while (c>>shift)==0 and shift!=0:
+				shift-=4
+			while ok:
+				let d=as_u8((c>>shift)&15)
+				var digit=48+d
+				if d>=10: digit=87+d
+				ok=dg_save(edit p:, edit b:, x: digit)
+				if shift==0: break
+				shift-=4
+			ok=ok and dg_save(edit p:, edit b:, x: 125)
+		else:
+			if c==34 or c==92: ok=dg_save(edit p:, edit b:, x: 92)
+			var k=j
+			while ok and k<next:
+				let x=b[k]
+				ok=dg_save(edit p:, edit b:, x:)
+				k+=1
+		if not ok: return false
+		j=next
+	return dg_save(edit p:, edit b:, x: 34)
+
+// serde's `invalid type: <unexpected>, expected <want>` for a TOML node.
 fn gv_invalid_type(edit p: DgState, t: Slice[u64], edit b: Slice[u8], node: u32, want: Slice[u8]) -> u64:
 	facets no_gc, fuel
-	var got=gv_str(edit p:, edit b:, v: b"value")
+	let lo=p.used
+	var ok=gv_str(edit p:, edit b:, v: b"invalid type: ")!=0
 	let kind=t[node]
-	if kind==1:
-		got=gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"string \x22"), z: t[node+2]), z: gv_str(edit p:, edit b:, v: b"\x22"))
-	else if kind==3: got=gv_str(edit p:, edit b:, v: b"sequence")
-	else if kind==4: got=gv_str(edit p:, edit b:, v: b"map")
+	let tag=t[node+14]
+	if tag==7:
+		ok=ok and gv_str(edit p:, edit b:, v: b"integer `")!=0 and gv_append(edit p:, edit b:, a: t[node+2]) and dg_save(edit p:, edit b:, x: 96)
+	else if tag==8:
+		ok=ok and gv_str(edit p:, edit b:, v: b"floating point `")!=0
+		if ok:
+			let at=p.used
+			let n=bp_number(edit dst: b.tail_mut(at), at: 0, bits: t[node+15], real: true)
+			if n>b.len-at: ok=dg_fail(edit p:, code: 1)
+			else: p.used=at+n
+		ok=ok and dg_save(edit p:, edit b:, x: 96)
+	else if kind==1: ok=ok and gv_str(edit p:, edit b:, v: b"string ")!=0 and gv_debug(edit p:, edit b:, v: t[node+2])
+	else if kind==3: ok=ok and gv_str(edit p:, edit b:, v: b"sequence")!=0
 	else if kind==6:
-		if t[node+2]!=0: got=gv_str(edit p:, edit b:, v: b"boolean `true`")
-		else: got=gv_str(edit p:, edit b:, v: b"boolean `false`")
-	return gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"invalid type: "), z: got), z: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b", expected "), z: gv_str(edit p:, edit b:, v: want)))
+		if t[node+2]!=0: ok=ok and gv_str(edit p:, edit b:, v: b"boolean `true`")!=0
+		else: ok=ok and gv_str(edit p:, edit b:, v: b"boolean `false`")!=0
+	else: ok=ok and gv_str(edit p:, edit b:, v: b"map")!=0
+	ok=ok and gv_str(edit p:, edit b:, v: b", expected ")!=0 and gv_str(edit p:, edit b:, v: want)!=0
+	if not ok:
+		if p.err==0: p.err=1
+		return 0
+	return gv_view(lo:, hi: p.used)
 
+// A TOML integer literal that fits u64: its value. Radix prefixes, a plus
+// sign and underscores as the reader accepted them.
+fn gv_toml_u64(s: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var i: u32=0
+	if s.len>0 and s[0]==43: i=1
+	var radix: u64=10
+	if s.len-i>=2 and s[i]==48:
+		if s[i+1]==120: radix=16
+		if s[i+1]==111: radix=8
+		if s[i+1]==98: radix=2
+		if radix!=10: i+=2
+	var v: u64=0
+	while i<s.len:
+		let c=s[i]
+		i+=1
+		var d: u64=99
+		if c>=48 and c<=57: d=as_u64(c)-48
+		else if c>=97 and c<=102: d=as_u64(c)-87
+		else if c>=65 and c<=70: d=as_u64(c)-55
+		if d<radix: v=v*%radix+%d
+	return v
+
+// serde's error for a number that did not convert, where a visitor
+// expecting `want` meets it; zero where an ignored value accepts it.
+fn gv_conversion(edit p: DgState, t: Slice[u64], edit b: Slice[u8], node: u32, want: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let class=t[node+13]
+	let msg=t[node+15]
+	if class==0: return msg
+	if want.len==0: return 0
+	let lo=p.used
+	var ok=true
+	if class==1: ok=gv_str(edit p:, edit b:, v: b"invalid type: integer `")!=0 and gv_append(edit p:, edit b:, a: msg) and gv_str(edit p:, edit b:, v: b"`, expected ")!=0
+	else: ok=gv_append(edit p:, edit b:, a: gv_view(lo: as_u32(msg), hi: gv_end(a: msg)-20))
+	ok=ok and gv_str(edit p:, edit b:, v: want)!=0
+	if not ok:
+		if p.err==0: p.err=1
+		return 0
+	return gv_view(lo:, hi: p.used)
+
+// The first number that fails to convert in a subtree, in serde's visiting
+// order (sorted keys, array order): its message view, or zero.
+fn gv_unconverted(t: Slice[u64], n: u32) -> u64:
+	facets no_gc, fuel
+	var j=n
+	while true:
+		if t[j+14]==15 and t[j+13]==0: return t[j+15]
+		let c=gv_first(t:, n: j)
+		if c!=0:
+			j=c
+			continue
+		while j!=n and gv_next(t:, n: j)==0:
+			j=as_u32(t[j+6])
+		if j==n: return 0
+		j=gv_next(t:, n: j)
+	return 0
+
+// The first error serde's derive meets in a `[[copy]]` entry: a field of
+// the wrong type, in sorted key order, then a missing field in declaration order.
 fn gv_copy_error(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], item: u32) -> u64:
 	facets no_gc, fuel
+	if t[item+14]==15: return gv_conversion(edit p:, t:, edit b:, node: item, want: b"struct Copy")
 	if t[item]!=4: return gv_invalid_type(edit p:, t:, edit b:, node: item, want: b"struct Copy")
+	var j=gv_first(t:, n: item)
+	while j!=0:
+		let key=t[j+1]
+		let known=gv_eq(b:, a: key, x: b"gate") or gv_eq(b:, a: key, x: b"path") or gv_eq(b:, a: key, x: b"from") or gv_eq(b:, a: key, x: b"oracle") or gv_eq(b:, a: key, x: b"check")
+		if known and t[j+14]==15:
+			if gv_eq(b:, a: key, x: b"gate"): return gv_conversion(edit p:, t:, edit b:, node: j, want: b"a boolean")
+			return gv_conversion(edit p:, t:, edit b:, node: j, want: b"a string")
+		if not known:
+			let skipped=gv_unconverted(t:, n: j)
+			if skipped!=0: return skipped
+		if gv_eq(b:, a: key, x: b"gate"):
+			if t[j]!=6: return gv_invalid_type(edit p:, t:, edit b:, node: j, want: b"a boolean")
+		else if gv_eq(b:, a: key, x: b"path") or gv_eq(b:, a: key, x: b"from") or gv_eq(b:, a: key, x: b"oracle") or gv_eq(b:, a: key, x: b"check"):
+			if t[j]!=1: return gv_invalid_type(edit p:, t:, edit b:, node: j, want: b"a string")
+		j=gv_next(t:, n: j)
 	if gv_get(t:, b:, n: item, key: b"path")==0: return gv_missing(edit p:, edit b:, key: b"path")
 	if gv_get(t:, b:, n: item, key: b"from")==0: return gv_missing(edit p:, edit b:, key: b"from")
 	if gv_get(t:, b:, n: item, key: b"oracle")==0: return gv_missing(edit p:, edit b:, key: b"oracle")
 	if gv_get(t:, b:, n: item, key: b"check")==0: return gv_missing(edit p:, edit b:, key: b"check")
 	if gv_get(t:, b:, n: item, key: b"gate")==0: return gv_missing(edit p:, edit b:, key: b"gate")
-	if t[gv_get(t:, b:, n: item, key: b"path")]!=1 or t[gv_get(t:, b:, n: item, key: b"from")]!=1 or t[gv_get(t:, b:, n: item, key: b"oracle")]!=1 or t[gv_get(t:, b:, n: item, key: b"check")]!=1: return gv_str(edit p:, edit b:, v: b"invalid type: expected a string")
-	if t[gv_get(t:, b:, n: item, key: b"gate")]!=6: return gv_str(edit p:, edit b:, v: b"invalid type: expected a boolean")
 	return 0
 
 fn gv_read_error(edit p: DgState, edit b: Slice[u8], s: Slice[u8], rc: u32, what: u64) -> u64:
@@ -185,13 +357,11 @@ fn gv_read_error(edit p: DgState, edit b: Slice[u8], s: Slice[u8], rc: u32, what
 		i+=n
 	return 0
 
-fn gv_parse_error(edit p: DgState, edit b: Slice[u8]) -> u64:
+fn gv_parse_error(edit p: DgState, t: Slice[u64]) -> u64:
 	facets no_gc, fuel
 	if p.err==1: return 0
-	let code=p.err
 	p.err=0
-	if code==3: return gv_str(edit p:, edit b:, v: b"duplicate key")
-	return gv_str(edit p:, edit b:, v: b"invalid key-value pair")
+	return t[18]
 
 fn gv_copies(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], edit ev: Slice[u32], f: u32, stage: u32, rc: u32, s: Slice[u8]) -> u32:
 	facets no_gc, fuel
@@ -220,19 +390,27 @@ fn gv_copies(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], edit ev: Sl
 		let err=gv_read_error(edit p:, edit b:, s:, rc:, what: gv_str(edit p:, edit b:, v: b"a copy record"))
 		if err!=0: let wrote203=gv_malformed(edit p:, edit t:, edit b:, list: errors, file:, msg: err)
 		else:
-			let parsed=gv_toml(edit p:, edit t:, edit b:, edit ev:, s:)
+			let parsed=gv_toml(edit p:, edit t:, edit b:, edit ev:, s:, lazy: true)
 			let items=gv_get(t:, b:, n: parsed, key: b"copy")
 			var why: u64=0
-			if parsed==0: why=gv_parse_error(edit p:, edit b:)
-			else if items!=0 and t[items]!=3: why=gv_invalid_type(edit p:, t:, edit b:, node: items, want: b"a sequence")
-			var row=gv_first(t:, n: items)
-			while row!=0 and why==0:
-				why=gv_copy_error(edit p:, edit t:, edit b:, item: row)
-				row=gv_next(t:, n: row)
+			if parsed==0: why=gv_parse_error(edit p:, t:)
+			// serde's derive visits root keys in order; `copy` is the list,
+			// every other key is skipped by visiting all of it.
+			var k=gv_first(t:, n: parsed)
+			while k!=0 and why==0:
+				if not gv_eq(b:, a: t[k+1], x: b"copy"): why=gv_unconverted(t:, n: k)
+				else if t[k+14]==15: why=gv_conversion(edit p:, t:, edit b:, node: k, want: b"a sequence")
+				else if t[k]!=3: why=gv_invalid_type(edit p:, t:, edit b:, node: k, want: b"a sequence")
+				else:
+					var row=gv_first(t:, n: k)
+					while row!=0 and why==0:
+						why=gv_copy_error(edit p:, edit t:, edit b:, item: row)
+						row=gv_next(t:, n: row)
+				k=gv_next(t:, n: k)
 			if why!=0:
 				let wrote215=gv_malformed(edit p:, edit t:, edit b:, list: errors, file:, msg: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"a copy record is `[[copy]]` with path, from, oracle, check and gate: "), z: why))
 			else:
-				row=gv_first(t:, n: items)
+				var row=gv_first(t:, n: items)
 				while row!=0 and p.err==0:
 					let obj=gv_node(edit p:, edit t:, parent: list, kind: 4, val: 0)
 					let wrote220=gv_clone_field(edit p:, edit t:, edit b:, src: row, dest: obj, key: b"path")
@@ -291,8 +469,8 @@ fn gv_owner(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], edit ev: Sli
 	else:
 		var err=gv_read_error(edit p:, edit b:, s:, rc:, what: gv_str(edit p:, edit b:, v: b"the ownership map"))
 		if err==0:
-			let tree=gv_toml(edit p:, edit t:, edit b:, edit ev:, s:)
-			if tree==0: err=gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"the ownership map does not parse: "), z: gv_parse_error(edit p:, edit b:))
+			let tree=gv_toml(edit p:, edit t:, edit b:, edit ev:, s:, lazy: false)
+			if tree==0: err=gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"the ownership map does not parse: "), z: gv_parse_error(edit p:, t:))
 			else:
 				let best=gv_best_owner(edit p:, edit t:, b:, tree:, path: t[f+2])
 				let wrote288=gv_put(edit p:, edit t:, edit b:, n: obj, key: b"map", a: gv_str(edit p:, edit b:, v: b"owners.toml"))

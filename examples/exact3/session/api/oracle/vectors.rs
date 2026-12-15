@@ -1,6 +1,7 @@
 use exact_session_api::*;
 use std::io::{Cursor, ErrorKind};
 fn main() {
+    second_audit();
     let deep = format!("{}0{}", "[".repeat(500), "]".repeat(500));
     wire::<OpenVerdict>(
         119,
@@ -630,4 +631,48 @@ fn audit_cases() {
             lit(expected)
         );
     }
+}
+
+fn send_vector<T: serde::Serialize>(id: usize, kind: u32, value: &T) {
+    let mut bytes = Vec::new();
+    send(&mut bytes, value).unwrap();
+    let src = lit(&bytes[..bytes.len() - 1]);
+    let line = lit(&bytes);
+    let len = bytes.len();
+    let output_kind = kind | (1 << 31);
+    println!(
+        "pub fn test_send_depth_{id}() -> bool:\n\tvar buf: FixedArray[u8, 1024]=fixed_new()\n\tvar line: FixedArray[u8, 1024]=fixed_new()\n\tlet n=sa_wire(kind: {output_kind}, s: {src}, edit dst: buf.as_mut_slice())\n\tif n!={}: return false\n\tif sa_send(value: buf.as_slice().take(as_u32(n)), edit line: line.as_mut_slice())!={len}: return false\n\treturn line.as_slice().eq_at(0, {line})\n",
+        len - 1
+    );
+}
+
+fn second_audit() {
+    for (i, depth) in [126, 127, 128, 129, 200].into_iter().enumerate() {
+        let value = (0..depth).fold(serde_json::json!(1), |v, _| {
+            serde_json::Value::Array(vec![v])
+        });
+        send_vector(i * 2, 0, &value);
+        send_vector(
+            i * 2 + 1,
+            41,
+            &OpenVerdict {
+                result: value,
+                text: "t".into(),
+                findings: vec![],
+            },
+        );
+    }
+    for (i, op) in [
+        r#"{"design":null}"#,
+        r#"{"design":[]}"#,
+        r#"{"design":0}"#,
+        r#"{"close":{}}"#,
+        r#"{"record":{"last":true}}"#,
+    ]
+    .iter()
+    .enumerate()
+    {
+        wire::<Request>(124 + i, 10, &format!(r#"{{"seq":1,"op":{op}}}"#));
+    }
+    wire::<Request>(129, 10, "{\"seq\":1,\"op\":{\"mounted\":[1,2\n");
 }

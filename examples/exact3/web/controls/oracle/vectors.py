@@ -45,6 +45,9 @@ def needs():
     for i,line in enumerate(Path('oracle/needs.jsonl').read_text().splitlines()):
         _,doc,rows,masks,combined=json.loads(line)
         n=max(1,len(rows))
+        expected=[(i%34+1) if combined&512 else 0,0,0,0,0,0]
+        for site,part in enumerate(masks):
+            if part:expected.extend([site,part,0,0,0])
         cases.append(f'''pub fn test_web_controls_needs_{i}() -> bool:
 	facets fuel
 	var rows: FixedArray[u32,{n}]=fixed_new()
@@ -56,6 +59,11 @@ def needs():
 	if n!={combined}: return false
 	for j in 0..<{len(rows)}:
 		if parts[j]!=want.read_u32_le(j*4): return false
+	var image: FixedArray[u32,{len(expected)}]=fixed_new()
+	let compact={words(expected)}
+	if web_control_index(combined: as_u32(n), decision: {i%34+1}, masks: parts.as_slice().take({len(rows)}), edit data: image.as_mut_slice())!={len(expected)}: return false
+	for j in 0..<{len(expected)}:
+		if image[j]!=compact.read_u32_le(j*4): return false
 	return true
 ''')
     return '\n'.join(cases)

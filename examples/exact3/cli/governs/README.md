@@ -1,85 +1,119 @@
 # exact-governs in Laser K
 
-Experimental port of the Exact3 `cli/governs` (`exact-governs`) crate at
-`fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f`. All nine Rust source files are
-ported to Laser K; see `coverage.csv` for per-file status and evidence rungs.
-Keep shipping Rust in place regardless of timing.
+Experimental port of the Exact3 `cli/governs` crate (`exact-governs`) at
+`fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f`. All nine Rust source files have
+K counterparts that own their logic and data; the two Rust test files stay
+Rust and are replayed. `coverage.csv` gives each file's status and rung, and
+`evidence.json` the run behind it. Shipping Rust stays in place.
 
-## Running checks
+## Running the check
 
-`check.sh` runs from any checkout and takes its tools and trees from the
-environment (`LASER`, `LASER_LEAN_CHECK`, `RUST_TREE` or `EXACT3_BASE`,
-`RUSTUP_TOOLCHAIN`, `WORK_DIR`, `CARGO_TARGET_DIR`, `LASER_CACHE_DIR`):
+`check.sh` takes its tools and trees from the environment and names no lane
+or absolute path: `LASER`, `RUST_TREE` (or `EXACT3_BASE`), `RUSTUP_TOOLCHAIN`,
+and optionally `WORK_DIR`, `CARGO_TARGET_DIR`, `LASER_CACHE_DIR`.
 
 ```bash
-source "$LANE_ROOT/lane-env.sh" # or ~/k-port/env.sh with RUST_TREE set
-./check.sh
+source ~/k-port/env.sh          # or a lane's lane-env.sh
+RUST_TREE=/path/to/exact3 ./check.sh
+./check.sh bench                # paired citation-scan timing, oracle/bench.json
 ```
 
-Use `./check.sh bench` for the paired citation-scan workload (`oracle/bench.json`).
-It compares complete ordered spans on the same UTF-8 corpus, alternates Rust
-and K across six pairs, and records nanoseconds and peak RSS in KiB.
+In order, it:
 
-`check.sh` verifies Lean4 certification, runs 3-arm `laser test` (`native-o3`,
-`native-asan-ubsan`, `pilot`), checks all 1,112,064 Unicode scalars against
-`rustc`'s `char::is_alphabetic` and `char::is_alphanumeric`, replays all 154
-vectors on Wasm32 via `node oracle/wasm.mjs`, compares unfiltered stock and
-adapter runs of `exact-governs`, `exact-cli`, and the full repository sweep,
-and confirms all 44 seeded mutations are refused. It writes `evidence.json`
-and exits non-zero only when the unmodified integration suites fail (on
-`fa6a2bcc`, stock and adapter produce bit-for-bit identical failure logs in
-`oracle/failures/`).
+1. Checks every file under `vendor/` against the published copies under
+   `examples/exact3/` and fails if one equals none (R13). `evidence.json`
+   `vendored` lists the copies each one equals.
+2. Certifies the citation slice and the joined crate with Lean (`--lean`).
+3. Builds the pinned Rust, harvests the vectors and fails if they differ from
+   `oracle/vectors.jsonl` (`GV_BLESS=1` rewrites the file for review).
+4. Replays the citation vectors and the joined trace vectors under
+   `laser test` (native `-O3`, native ASan/UBSan with forced checks, Pilot).
+5. Compares `gv_unicode_class` with `char::is_alphabetic` and
+   `char::is_alphanumeric` on every Unicode scalar under the pinned rustc.
+6. Builds for wasm32 and replays every vector there against Rust's answers
+   (`oracle/wasm.mjs`); the traces it records are what step 4 replays.
+7. Runs the unmodified `exact-governs` and `exact-cli` test suites on stock
+   Rust and through the adapter, unfiltered, and the whole-repository sweep
+   (`oracle/repository.rs`) on both (rung 3).
+8. R9: builds an adapter variant in which any one K entry returns early,
+   logs the entries the two suites reach, and requires each skipped entry to
+   make a test fail.
+9. R11: compares K with the unmodified crate on 1,000,000 seeded generated
+   inputs for each of 11 entry points (`oracle/fuzz.rs`).
+10. Seeds the mutations in `oracle/mutations.tsv` and requires each to be
+    refused by a vector.
+
+It writes `evidence.json` and exits non-zero while the unmodified suites fail
+on stock Rust: four tests fail on this Exact3 pin with or without K (see
+`BLOCKERS.md` in the lane root). Stock and adapter failure logs are compared
+byte for byte and kept in `oracle/failures/`.
+
+`kmutate FILE.lsrk --root . --run 'bash oracle/kcheck.sh'` runs one file's
+faults against the committed vectors on wasm32. Survivors that are the same
+program are listed with the reason in `mutation-survivors.tsv`.
+
+NaN results: owner entries carry TOML floats as JSON, where a NaN is `null`
+on both sides; no NaN bits are compared (R4). Every other float is compared
+bit for bit.
 
 ## Layout and line counts
 
-- **Ported K (`*.lsrk`, 2,974 lines across 11 files):** `cite.lsrk`,
-  `pool.lsrk`, `record.lsrk`, `tree.lsrk`, `copied.lsrk`, `answer.lsrk`,
-  `discover.lsrk`, `unicode.lsrk`, `checks.lsrk`, `cli.lsrk`, `lib.lsrk`.
-- **Vendored K (`vendor/diag/*.lsrk`, 800 lines across 5 files):**
-  `text.lsrk`, `pool.lsrk`, `parse.lsrk`, `json.lsrk`, `record.lsrk` copied
-  unchanged from the local `diag` port.
-- **Scaffolding (not counted as ported):**
-  - `oracle/` (1,091 lines across 10 files): `check.py` (177),
-    `integrate.py` (99), `mutate.py` (29), `record_inputs.py` (17),
-    `replay.py` (65), `fixtures.rs` (364), `harvest.rs` (166),
-    `repository.rs` (42), `wasm.mjs` (94), `mutations.tsv` (38).
-  - `oracle/adapter/` (520 lines across 10 files): `build.py` (39),
-    `host.rs` (152), `checks.rs` (90), `record.rs` (57), `answer.rs` (49),
-    `tree.rs` (45), `discover.rs` (33), `cli.rs` (20), `copied.rs` (19),
-    `cite.rs` (16).
-- **Mutation audit:** `mutation-survivors.tsv` records every remaining
-  `kmutate` survivor with its equivalence or defensive-guard rationale.
-- Generated ABI bindings in `$WORK_DIR/abi/` are build output. No
-  independent review (Rung 4) is claimed.
+- Ported K, 11 files: `cite`, `pool`, `record`, `tree`, `copied`, `answer`,
+  `discover`, `unicode`, `checks`, `cli`, `lib` (`.lsrk`).
+- Vendored K, byte copies: `vendor/diag/` (`types`, `text`, `pool`, `parse`,
+  `json`, `record` from `examples/exact3/diag/`); `vendor/base/` (`fields`,
+  `text`, `number`, `radix` from base snapshot 006); `vendor/base/toml/`
+  (`reader`, `position`, `diagnostic`, `render`, `projection` from the live
+  `examples/exact3/base/toml/`, which is newer than snapshot 006 and is the
+  only published source of toml's refusal text).
+- Scaffolding, not counted as ported: `oracle/` (harvest, fixtures, fuzzer,
+  replay, wasm runner, R9 and integration drivers) and `oracle/adapter/`.
+  Line counts are in `research.md`. Generated ABI bindings are build output.
 
-## Interface and ownership
+The build joins the files in the fixed order of `oracle/join.py`, because
+records (`DgState`) cannot yet cross K files.
 
-The eight public modules of `lib.rs` correspond to the eight groups below.
-K owns indices, byte spans, ordered node lists, scratch allocation, errors,
-the target cache, and the decision to publish a result. The host lends
-contiguous storage (`t: Slice[u64]`, `b: Slice[u8]`, `dst: Slice[u8]`),
-performs requested filesystem and `git ls-files` operations, returns raw
-completions, and frees the loans on drop. A short loan permits a retry from
-the previous published state. Discard unpublished work on a trap. No async
-cancellation or credit API exists in the source. Indices and lengths are
-`u32`, byte totals `u64`. Text enters as UTF-8 bytes; no borrowed text
-survives a call.
+## What K owns and what the host owns
 
-| Module and Rust item | K counterpart | Owner and state |
+K owns every decision of the crate: parsing the design record, citations,
+manifests, copy records and the ownership map; the TOML and serde refusal
+text; the module walk and lexer; target resolution and its cache; the answer
+and its rendering. It owns its storage: the host lends three slices (`t`
+words, `b` bytes, `ev` TOML events) and an output window, and K allocates in
+them, publishes a result, or reports short storage (`~0`) before publishing
+anything. Indices and lengths are `u32`.
+
+K reaches the file system through a state machine (`gv_step` in `lib.lsrk`):
+it returns a request (read a file, list a directory, stat a path, run
+`git ls-files` or `git check-ignore`) and resumes with the completion. The
+host shim (`oracle/adapter/host.rs`) only performs the operation.
+
+Rust still owns, at rung 3:
+
+- The file and `git` operations themselves, through that shim.
+- Decoding K's JSON reply into the crate's public types (serde derives in
+  the adapter, over `oracle/adapter/kjson.rs`, which reads numbers with
+  Rust's correctly rounded parser) and, in `exact-cli`, encoding the answer's
+  public types to the envelope's JSON (the stock `Serialize` derives,
+  copied onto the adapter's types). K produces the same JSON tree; it is
+  compared structurally, not byte for byte (key order is not compared).
+- Growing the loans when K reports short storage. Offsets are `u32`, so a
+  run whose working text exceeds 4 GiB is refused where Rust would answer;
+  the adapter stops growing at 2 GiB. No input in the checks comes near it.
+
+## Rust items and their K counterparts
+
+| Module and Rust item | K counterpart | State and owner |
 |---|---|---|
-| `cite::Cite {number, section, start, end}`, `scan` | `gv_scan` | K orders byte ranges into the input, caller retains the original text |
-| `record::is_number`, `Status {Holds, Fails, Unmeasured}`, `word` | `gv_number`, `gv_status` | K validates and maps immutable spellings |
-| `Pattern {text, line}`, `is_dir`, `contains`, `within` | `gv_matches` (`op` 0..2) | K compares components, record owns patterns |
-| `Property`, `Document`, `Problem` | `gv_document`, `gv_properties`, `gv_problem` | K record pool (`pool.lsrk`) holds strings, optional checks, line ranges and ordered errors |
-| `Record {documents, problems}`, `default`, `read`, `parse`, `get` | `gv_read_record`, `gv_record`, `gv_lookup` | K builds a first-wins index, validates converse links and requests sorted file reads |
-| `tree::find_root`, `relative` | `gv_root`, `gv_relative` | K owns ancestor search and lexical stack |
-| `Ignore`, `read`, `Kind {File, Directory, Absent}`, `of`, `word`, `Source {Git, Walk}`, `word`, `Listing {files, source}`, `files` | `gv_ignore`, `gv_skips`, `gv_kind`, `gv_source`, `gv_files` | K requests metadata, git and directory operations, owns filters, pending directories, fallback and sort |
-| `copied::Copy`, `touches`, `Malformed`, `read_copies` | `gv_matches` (`op` 3), `gv_copies` | K owns listing, local TOML subset parsing, required fields, serde-compatible type errors and error order |
-| `Owner {Absent, Entry, Malformed}`, `owner` | `gv_owner` | K owns map traversal, longest match, nullable JSON and refusal |
-| `answer::Scope`, `PropertyAnswer`, `Governing`, `governing` | `gv_governing` | K selects patterns and sorts stably by scope, proximity and stub |
-| `Decision`, `Unknown`, `decisions` | `gv_decisions` | K requests bytes, skips unreadable files, groups citations and ranges by number |
-| `Check`, `checks` | `gv_checks` | K merges commands and first known gate, preserves judge order |
-| `Answer`, `answer` | `gv_answer` | K assembles result with private diagnostic lists, projects public JSON |
-| `discover::Kind`, `Target`, `Test`, `targets` | `gv_targets`, `gv_lex`, `gv_unicode_class` | K owns manifest interpretation, roots, module stack, borrowed-slice lexer with Unicode 18 tables (`unicode.lsrk`), and test order |
-| `checks::Workspace`, `read`, `package`, `resolve`, `resolve_piece` | `gv_workspace`, `gv_package`, `gv_resolve` | K owns package mapping, target cache across nested manifests, flags, filters, hints and failures |
-| `cli::render`, `run` | `gv_render`, `gv_run` | K owns row ordering, clipping, screen allocation, refusal and findings. `Request` and `Outcome` are thin host ABI projections |
+| `cite::Cite`, `scan` | `gv_scan` | K writes ordered byte-range triples into the caller's slice |
+| `record::is_number`, `Status`, `word` | `gv_number`, `gv_status` | K, immutable spellings |
+| `Pattern`, `is_dir`, `contains`, `within` | `gv_matches` (op 0..2) | K compares components |
+| `Property`, `Document`, `Problem`, `Record`, `read`, `parse`, `get` | `gv_read_record`, `gv_record`, `gv_document`, `gv_lookup` | K's node pool holds documents, properties, problems and the first-wins index |
+| `tree::find_root`, `relative`, `Ignore`, `Kind`, `Source`, `Listing`, `files` | `gv_root`, `gv_relative`, `gv_ignore`, `gv_skips`, `gv_kind`, `gv_files` | K requests metadata, directory and `git` work, owns filters, fallback and sort |
+| `copied::Copy`, `touches`, `Malformed`, `read_copies` | `gv_matches` (op 3), `gv_copies`, `gv_copy_error` | K parses with the base TOML reader and owns toml's and serde's refusal text and order |
+| `Owner`, `owner` | `gv_owner` | K owns map traversal, longest match and the JSON entry |
+| `answer::Scope`, `PropertyAnswer`, `Governing`, `governing` | `gv_governing` | K selects and orders |
+| `Decision`, `Unknown`, `decisions`, `Check`, `checks`, `Answer`, `answer` | `gv_decisions`, `gv_checks`, `gv_answer` | K reads, groups and assembles |
+| `discover::Kind`, `Target`, `Test`, `targets` | `gv_targets`, `gv_manifest`, `gv_lex`, `gv_module` | K owns manifest reading, module walk and lexer (Unicode 18 from base) |
+| `checks::Workspace`, `read`, `package`, `resolve`, `resolve_piece` | `gv_workspace`, `gv_resolve`, `gv_resolve_test` | K owns package map, target cache, flags and refusals |
+| `cli::render`, `run` | `gv_render`, `gv_run` | K owns ordering, clipping, findings; `exact-op`'s `Request` and `Outcome` are projected by the adapter |

@@ -43,7 +43,9 @@ fn encoded(n:i64,buf:&[u8],stock:Vec<u8>,s:&[u8]){
     assert!(n>=0,"wire refused {s:?} {n}");
     assert_eq!(&buf[..n as usize],stock,"wire for {s:?}");
 }
+mod depth;
 fn main(){
+    depth::check();
     let mut seed=Seed(0xadd1357);
     let mut accepted=[0usize;9];
     let mut wire=vec![0u8;131072];

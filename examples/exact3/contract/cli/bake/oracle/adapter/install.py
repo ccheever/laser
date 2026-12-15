@@ -122,3 +122,50 @@ session.write_text(s[:a]+'''
         dst[..usize::try_from(n).unwrap()].chunks_exact(4).map(|x|u32::from_le_bytes(x.try_into().unwrap())).collect()
     }
 '''+s[b:])
+
+def loan(name):
+    shutil.copyfile(here/(name+'.rs'),src/(name+'.rs'))
+    with (src/'lib.rs').open('a') as f:
+        f.write('mod '+name+';\n')
+
+loan('frame_loan')
+tree_rs=src/'bake/tree.rs'
+s=tree_rs.read_text()
+a=s.index('        match r.kind {',s.index('    fn emit_region('))
+b=s.index('    fn emit_node(',a)
+s=s[:a]+(here/'frames.rs').read_text()+'\n'+s[b:]
+a=s.index('        let Ok(Value::List(items))',s.index('    fn emit_list_children('))
+tree_rs.write_text(s[:a]+'''
+        let mut children=Vec::new();
+        if let Ok(subject)=self.eval.eval_in(self.plan,r.subject,frames) {
+            self.expand_frames(region_id,frames,tuple,&subject,true,&mut children);
+        }
+        children
+    }
+}
+''')
+loan('dimension_loan')
+layout_rs=src/'bake/layout.rs'
+s=layout_rs.read_text()
+layout_rs.write_text(s[:s.index('fn lower_dim(')]+(here/'dimension.rs').read_text()+'\n'+s[s.index('fn lower_overflow('):])
+
+loan('scope_loan')
+s=session.read_text()
+a=s.index('    fn component_arg(')
+b=s.index('\n}',a)
+s=s[:a]+(here/'scope.rs').read_text()+s[b:]
+a=s.index('    fn cut(')
+b=s.index('\n}',a)
+session.write_text(s[:a]+(here/'scope_read.rs').read_text()+s[b:])
+
+s=session.read_text()
+a=s.index('    fn resource(&mut self,')
+b=s.index('    fn executable(',a)
+session.write_text(s[:a]+'''
+    fn resource(&mut self,index:u32,part:ResourcePart,_pc:usize)->Result<Value,Trap>{
+        self.read_part(index as usize,part as u8)
+    }
+    fn resource_failure(&mut self,index:usize,_pc:usize)->Result<Value,Trap>{self.read_part(index,9)}
+    fn mutation(&mut self,index:usize,_failed:bool,_pc:usize)->Result<Value,Trap>{self.read_part(index,10)}
+    fn mutation_failure(&mut self,index:usize,_pc:usize)->Result<Value,Trap>{self.read_part(index,11)}
+'''+s[b:]+'\n'+(here/'resource_loan.rs').read_text()+(here/'resource.rs').read_text())
