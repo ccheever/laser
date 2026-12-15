@@ -65,3 +65,17 @@ pub fn test_ost_wait_intervals() -> bool:
 	if ost_launch(stage: 27, result: 300)!=99 or ost_launch(stage: 27, result: 316)!=99: return false
 	if ost_launch(stage: 99, result: 3)!=99: return false
 	return ost_launch(stage: 21, result: 3)==99 and ost_launch(stage: 27, result: 1)==99
+
+pub fn test_ost_admission_conflicts() -> bool:
+	if ost_admit(stage: 0, account: false, empty: true, absolute: false, partition: true, projected: true, writer: false, source: true, pages: true, ok: false)!=2: return false
+	if ost_admit(stage: 0, account: false, empty: false, absolute: false, partition: true, projected: true, writer: false, source: true, pages: true, ok: false)!=10: return false
+	if ost_admit(stage: 0, account: true, empty: false, absolute: true, partition: false, projected: true, writer: false, source: true, pages: true, ok: false)!=1: return false
+	if ost_admit(stage: 20, account: false, empty: false, absolute: true, partition: true, projected: true, writer: true, source: true, pages: true, ok: false)!=305: return false
+	if ost_admit(stage: 21, account: false, empty: false, absolute: true, partition: false, projected: true, writer: true, source: false, pages: true, ok: false)!=3: return false
+	if ost_capacity(name: 4294967135, detail: 0, app: 0)!=4294967295: return false
+	return ost_capacity(name: 4294967136, detail: 0, app: 0)==2
+
+pub fn test_ost_oversize_key() -> bool:
+	if ost_path_header(absolute: false, key_bytes: 4294967296)!=10: return false
+	if ost_path_header(absolute: true, key_bytes: 4294967360)!=11: return false
+	return ost_path_header(absolute: true, key_bytes: 64)==0

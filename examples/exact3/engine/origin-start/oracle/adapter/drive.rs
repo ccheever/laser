@@ -16,7 +16,7 @@ pub struct Started<E: Collection, D = Writer<<E as Collection>::Capability>> {
     answers: mpsc::Sender<Report<E::Capability>>,
     pub outstanding: usize,
     pub refused: usize,
-    frame: [u64; 19],
+    frame: [u64; 20],
 }
 pub struct Closing<E: Collection, D = Writer<<E as Collection>::Capability>> {
     started: Started<E, D>,
@@ -41,7 +41,11 @@ impl<E: Collection, D: Door<E::Capability>> Started<E, D> {
             answers,
             outstanding: 0,
             refused: 0,
-            frame: [0; 19],
+            frame: {
+                let mut frame = [0; 20];
+                frame[19] = u64::from(!cfg!(debug_assertions));
+                frame
+            },
         }
     }
     pub fn with_door<W: Door<E::Capability>>(self, f: impl FnOnce(D) -> W) -> Started<E, W> {
@@ -63,7 +67,7 @@ impl<E: Collection, D: Door<E::Capability>> Started<E, D> {
     }
     pub fn pump(&mut self) -> usize {
         self.drive(1, Duration::ZERO, |_, _, _| unreachable!());
-        self.frame[4] as usize
+        usize::try_from(self.frame[4]).unwrap()
     }
     pub fn post_released(&mut self) {
         self.drive(2, Duration::ZERO, |_, _, _| unreachable!());
@@ -72,9 +76,9 @@ impl<E: Collection, D: Door<E::Capability>> Started<E, D> {
         self.drive(3, wait, |_, _, _| unreachable!()).unwrap()
     }
     pub fn hand(&mut self, capability: &E::Capability, reply: CollectionReply) {
-        self.frame[1] = self.refused as u64;
+        self.frame[1] = u64::try_from(self.refused).unwrap();
         self.deliver(capability, reply);
-        self.refused = self.frame[1] as usize;
+        self.refused = usize::try_from(self.frame[1]).unwrap();
     }
     fn deliver(&mut self, capability: &E::Capability, reply: CollectionReply) {
         let tag = match &reply {
@@ -84,7 +88,11 @@ impl<E: Collection, D: Door<E::Capability>> Started<E, D> {
             _ => 0,
         };
         let verdict = self.engine.deliver_collection(capability, reply);
-        k::ost_hand(&mut self.frame, tag, verdict as u32).unwrap();
+        match k::ost_hand(&mut self.frame, tag, verdict as u32).unwrap() {
+            0 => {}
+            97 => panic!("attempt to add with overflow"),
+            _ => unreachable!("invalid delivery frame"),
+        }
     }
     fn drive(
         &mut self,
@@ -92,8 +100,8 @@ impl<E: Collection, D: Door<E::Capability>> Started<E, D> {
         wait: Duration,
         mut asynchronous: impl FnMut(&mut D, u32, &mut Option<Refused>) -> u64,
     ) -> Option<Ended> {
-        self.frame[0] = self.outstanding as u64;
-        self.frame[1] = self.refused as u64;
+        self.frame[0] = u64::try_from(self.outstanding).unwrap();
+        self.frame[1] = u64::try_from(self.refused).unwrap();
         let mut report = None;
         let mut batch = Vec::new().into_iter();
         let mut returned = None;
@@ -103,13 +111,15 @@ impl<E: Collection, D: Door<E::Capability>> Started<E, D> {
         let mut step = k::ost_run(&mut self.frame, command, 0, 0, 0).unwrap();
         let answer = loop {
             let (mut a, mut b, mut c) = (0, 0, 0);
+            self.outstanding = usize::try_from(self.frame[0]).unwrap();
+            self.refused = usize::try_from(self.frame[1]).unwrap();
             match step {
                 10 => self.door.pumped(),
                 11 | 24 => {
                     report = match step {
                         11 => self.reports.try_recv().ok(),
                         _ => {
-                            let deadline = began.unwrap() + wait;
+                            let deadline = deadline(began.unwrap(), wait);
                             self.reports
                                 .recv_timeout(deadline.saturating_duration_since(Instant::now()))
                                 .ok()
@@ -131,7 +141,7 @@ impl<E: Collection, D: Door<E::Capability>> Started<E, D> {
                 }
                 13 => {
                     batch = self.engine.take_collection_work().into_iter();
-                    a = batch.len() as u64
+                    a = u64::try_from(batch.len()).unwrap()
                 }
                 14 => {
                     if let Err(not) = self.door.post(Posted::Origin(batch.next().unwrap())) {
@@ -180,8 +190,8 @@ impl<E: Collection, D: Door<E::Capability>> Started<E, D> {
                 20 | 27..=29 => a = asynchronous(&mut self.door, step, &mut error),
                 21 => self.engine.close_served(),
                 22 => {
-                    a = self.engine.rollbacks_owed() as u64;
-                    b = self.engine.unshown_refusals() as u64
+                    a = u64::try_from(self.engine.rollbacks_owed()).unwrap();
+                    b = u64::try_from(self.engine.unshown_refusals()).unwrap()
                 }
                 23 => began = Some(Instant::now()),
                 25 => {
@@ -191,10 +201,10 @@ impl<E: Collection, D: Door<E::Capability>> Started<E, D> {
                         2 => wait,
                         _ => unreachable!(),
                     };
-                    c = self.engine.unstored_replies() as u64;
-                    a = self.engine.unsaved() as u64;
-                    b = self.engine.unconfirmed() as u64;
                 }
+                30 => a = u64::try_from(self.engine.unstored_replies()).unwrap(),
+                31 => a = u64::try_from(self.engine.unsaved()).unwrap(),
+                32 => a = u64::try_from(self.engine.unconfirmed()).unwrap(),
                 26 => {
                     error = self.door.close().err();
                     a = if error.is_some() { 2 } else { 1 }
@@ -203,10 +213,10 @@ impl<E: Collection, D: Door<E::Capability>> Started<E, D> {
                 41 => break Some(Ended::default()),
                 42 => {
                     break Some(Ended {
-                        unsaved: self.frame[13] as usize,
-                        refused: self.frame[14] as usize,
-                        unconfirmed: self.frame[15] as usize,
-                        unstored_replies: self.frame[16] as usize,
+                        unsaved: usize::try_from(self.frame[13]).unwrap(),
+                        refused: usize::try_from(self.frame[14]).unwrap(),
+                        unconfirmed: usize::try_from(self.frame[15]).unwrap(),
+                        unstored_replies: usize::try_from(self.frame[16]).unwrap(),
                         waited,
                         store_close: match self.frame[17] {
                             1 => None,
@@ -216,13 +226,13 @@ impl<E: Collection, D: Door<E::Capability>> Started<E, D> {
                         },
                     })
                 }
+                96 => panic!("attempt to subtract with overflow"),
+                97 => panic!("attempt to add with overflow"),
                 98 => panic!("the writer gave back a post"),
                 _ => unreachable!("unexpected report"),
             }
             step = k::ost_run(&mut self.frame, step, a, b, c).unwrap();
         };
-        self.outstanding = self.frame[0] as usize;
-        self.refused = self.frame[1] as usize;
         answer
     }
 }

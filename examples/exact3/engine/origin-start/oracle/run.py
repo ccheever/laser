@@ -36,12 +36,26 @@ def run(rung, args, cwd=None):
         (S/"failure.log").write_text(log.stdout)
         print(log.stdout[-4000:])
         sys.exit(1)
-    if args[:2]==["cargo","test"]:
+    if args[:2]==["cargo","test"] and "--no-run" not in args:
         counts=re.findall(r'test result: ok\. (\d+) passed; 0 failed; (\d+) ignored',log.stdout)
         row["passed"]=sum(int(p) for p,_ in counts)
         row["ignored"]=sum(int(i) for _,i in counts)
         assert row["passed"]>0
     return log.stdout
+
+
+def coverage():
+    root=Path(os.environ["RUST_TREE"])
+    paths=sorted(p for folder in ("src","tests")
+                 for p in (root/"engine/origin-start"/folder).rglob("*.rs"))
+    rows=list(csv.DictReader(Path("coverage.csv").open()))
+    assert sorted(r["rust_path"] for r in rows)==[str(p.relative_to(root)) for p in paths]
+    for row in rows:
+        p=root/row["rust_path"]
+        assert int(row["rust_lines"])==p.read_bytes().count(b"\n"),p
+        assert row["status"]==("replayed" if "tests" in p.relative_to(root).parts else "complete")
+        assert all(Path(k).is_file() for k in row["k_paths"].split())
+    return dict(files=len(rows),lines=sum(int(row["rust_lines"]) for row in rows))
 
 
 def mirror():
@@ -55,13 +69,15 @@ def mirror():
 
 
 def compare(path,actual):
-    if mode=="harvest": path.write_bytes(actual)
     expected=path.read_bytes()
     if path.name=="cases.txt" and platform.system()=="Linux":
         # Additional Linux-only test of the strace parser, with no startup call.
         extra=b"case accounts::work::trace_resolves_failed_and_directory_opens_separately_from_listings\n"
         assert actual.count(extra)==1
         actual=actual.replace(extra,b"")
+    if mode=="harvest":
+        (S/path.name).write_bytes(actual)
+        return
     assert actual==expected, f"oracle drift in {path}, see {S/path.name}"
 
 
@@ -70,6 +86,11 @@ def observe(label):
     (S/"cases.txt").write_text(cases)
     commands[-1]["provider"]=label
     compare(O/"cases.txt",cases.encode())
+    tests=["boundaries","selected_directory"]
+    result=run(2,["cargo","test","--locked","--offline","-p","exact-origin-start","--test","state",
+                  "--","--exact",*tests],tree)
+    assert test_results(result)==[(name,"ok") for name in tests]
+    commands[-1]["provider"]=label
     for name,(key,vectors) in targets.items():
         os.environ[key]=str(S/vectors)
         target="harvest" if name=="harvest" else "harvest_"+name
@@ -117,18 +138,59 @@ def parity(source):
     return n
 
 
+packages={"exact-origin-start":"engine/origin-start","exact-auth-door":"auth/door"}
+stock={}
+
+
+def test_results(log):
+    tests=sorted(re.findall(r"^test (.+?) \.\.\. (ok|ignored)",log,re.M))
+    assert tests and len(tests)==commands[-1]["passed"]+commands[-1]["ignored"]
+    return tests
+
+
+def reference():
+    for package in packages:
+        result=run(2,["cargo","test","--locked","--offline","-p",package],tree)
+        commands[-1]["provider"]="Rust"
+        stock[package]=test_results(result)
+        (S/(package+"-rust.log")).write_text(result)
+
+
+def generated():
+    data=crate/"tests/data/reference"
+    shutil.copytree(Path(os.environ["RUST_TREE"])/"engine/origin-start/src",data)
+    test=crate/"tests/generated.rs"
+    shutil.copyfile(O/"generated.rs",test)
+    try:
+        log=run(2,["cargo","test","--locked","--offline","-p","exact-origin-start","--test","generated",
+                   "--","--nocapture"],tree)
+        row=re.search(r"generated (\d+) (\d+) (\d+) (\d+) (\d+)",log)
+        seed,valid,relative,key,messages=map(int,row.groups())
+        assert valid+relative+key==messages>=1_000_000
+        commands[-1].update(seed=seed,valid=valid,relative=relative,invalid_key=key,messages=messages)
+        print(row[0],flush=True)
+    finally:
+        test.unlink()
+        shutil.rmtree(data)
+
+
 def integrated():
     integrate.install(tree,S)
     observe("K adapter")
+    generated()
+    import skip
+    rejected=skip.exercise(tree,S,run)
+    commands[-1].update(skipped_entries=rejected,refused=len(rejected))
     for name in targets:
         (crate/"tests"/(name+".rs")).unlink()
     shutil.rmtree(crate/"tests/data")
-    for package,folder,minimum in [("exact-origin-start","engine/origin-start",41),("exact-auth-door","auth/door",65)]:
+    for package,folder in packages.items():
         for p in (tree/folder/"tests").rglob("*.rs"):
             assert p.read_bytes()==(Path(os.environ["RUST_TREE"])/p.relative_to(tree)).read_bytes()
         result=run(3,["cargo","test","--locked","--offline","-p",package],tree)
+        commands[-1]["provider"]="K adapter"
         (S/(package+".log")).write_text(result)
-        assert commands[-1]["passed"]>=minimum
+        assert test_results(result)==stock[package],package
         print(package,commands[-1]["passed"],flush=True)
 
 
@@ -144,7 +206,7 @@ def mutations():
         commands[-1]["refused"]=len(rows)
         for row in rows:
             report.append("\t".join(row[k] for k in ("file","line","was","became","result")))
-    Path("mutation-results.tsv").write_text("file\tline\twas\tbecame\tresult\n"+"\n".join(report)+"\n")
+    (S/"mutation-results.tsv").write_text("file\tline\twas\tbecame\tresult\n"+"\n".join(report)+"\n")
 
 
 def main():
@@ -158,11 +220,13 @@ def main():
     if mode=="k":
         parity(source)
         return
+    inventory=coverage()
     mirror()
     if mode=="bench":
         import bench
         bench.measure(crate,tree,S)
         return
+    if mode!="harvest": reference()
     harness()
     observe("Rust")
     count=parity(source)
@@ -180,10 +244,10 @@ def main():
     evidence=dict(host=platform.platform(),compiler=os.environ["K_PIN"],exact3=exact,
                   compiler_sha256=hashlib.sha256(Path(L).read_bytes()).hexdigest(),
                   rustc=run(1,["rustc","--version"]).strip(), commands=commands, parity=count,
-                  lean=proof, vectors={p:len((O/p).read_text().splitlines()) for _,p in targets.values()},
+                  coverage=inventory, lean=proof, vectors={p:len((O/p).read_text().splitlines()) for _,p in targets.values()},
                   source_sha256=hashlib.sha256(source.encode()).hexdigest())
-    assert evidence["rustc"].startswith("rustc 1.100.1 ")
-    Path("evidence.json").write_text(json.dumps(evidence,indent=2)+'\n')
+    assert evidence["rustc"].split()[1]==os.environ["RUSTUP_TOOLCHAIN"]
+    (S/"evidence.json").write_text(json.dumps(evidence,indent=2)+'\n')
 
 
 main()

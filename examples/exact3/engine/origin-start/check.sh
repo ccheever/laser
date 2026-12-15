@@ -10,13 +10,21 @@ if [[ ${1:-} == mutant ]]; then
     trap 'rm -rf "$S"' EXIT
 fi
 export TMPDIR="$S" PYTHONDONTWRITEBYTECODE=1
-if [[ -z ${RUST_TREE:-} && -n ${LANE_ROOT:-} ]]; then export RUST_TREE="$LANE_ROOT/rust"; fi
-if [[ -n ${RUST_TREE:-} ]]; then export RUST_TREE=$(cd "$RUST_TREE" && pwd); fi
-# lld 21 cannot parse the targets in SDK 27. Discover the previous
-# Command Line Tools SDK from its receipt when installed.
-if command -v pkgutil >/dev/null && [[ ${1:-} != mutant ]]; then
+case ${1:-all} in
+    k|mutant) unset RUST_TREE ;;
+    *) : "${RUST_TREE:?set RUST_TREE to the pinned Exact3 checkout}"
+       RUST_TREE=$(cd "$RUST_TREE" && pwd)
+       export RUST_TREE ;;
+esac
+# Resolve environment-supplied tools before entering the crate.
+for tool in LASER LASER_LEAN_CHECK; do
+    path=$(command -v "${!tool}")
+    export "$tool=$(cd "$(dirname "$path")" && pwd)/$(basename "$path")"
+done
+# Respect an explicit SDK. Older lld versions may need the prior CLT SDK.
+if command -v pkgutil >/dev/null && [[ -z ${SDKROOT:-} && ${1:-} != mutant ]]; then
     receipt=com.apple.pkg.CLTools_SDK_macOS_LMOS
-    sdk=$(pkgutil --files "$receipt" 2>/dev/null | awk '/MacOSX26([.][0-9]+)?[.]sdk$/ && !seen++ {print}' || true)
+    sdk=$(pkgutil --files "$receipt" 2>/dev/null | awk '/[.]sdk$/ && !seen++ {print}' || true)
     if [[ -n $sdk ]]; then
         volume=$(pkgutil --pkg-info "$receipt" | awk '/^volume:/ {print $2}')
         if [[ -d $volume$sdk ]]; then export SDKROOT="$volume$sdk"; fi

@@ -31,10 +31,10 @@ unsafe impl GlobalAlloc for Count {
 }
 fn laser(base: &Path, key: &str) -> PathBuf {
     let b = base.as_os_str().as_bytes();
-    let mut d = vec![0; k::ost_path_size(b, key.as_bytes()).unwrap() as usize];
+    let mut d = vec![0; usize::try_from(k::ost_path_size(b, key.as_bytes()).unwrap()).unwrap()];
     let n = k::ost_path(b, key.as_bytes(), &mut d).unwrap();
     assert!(n > 11);
-    d.truncate(n as usize);
+    d.truncate(usize::try_from(n).unwrap());
     std::ffi::OsString::from_vec(d).into()
 }
 fn rust(base: &Path, key: &str) -> PathBuf {

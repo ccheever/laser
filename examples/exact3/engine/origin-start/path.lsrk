@@ -2,10 +2,16 @@
 // K requests exact capacity, including a separator only when needed.
 // The small results cannot alias a path (at least 81 bytes).
 @export_abi
+pub fn ost_path_header(absolute: bool, key_bytes: u64) -> u32:
+	if not absolute: return 10
+	if key_bytes!=64: return 11
+	return 0
+
+@export_abi
 pub fn ost_path_size(base, key: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	if base.len==0 or base[0]!=47: return 10
-	if key.len!=64: return 11
+	let header=ost_path_header(absolute: base.len!=0 and base[0]==47, key_bytes: as_u64(key.len))
+	if header!=0: return header
 	for i in 0..<key.len:
 		let c=key[i]
 		if (c<48 or c>57) and (c<97 or c>102): return 11

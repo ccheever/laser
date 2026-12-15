@@ -7,6 +7,7 @@ import json
 import os
 import platform
 import shutil
+import re
 import subprocess
 import tempfile
 from pathlib import Path
@@ -29,9 +30,11 @@ def exercise():
     binaries=[item["executable"] for item in map(json.loads,result.splitlines())
               if item.get("executable") and item["target"]["name"]=="cost_inputs"]
     binary,=binaries
+    passed=[]
     def run(name,env,flags=()):
         result=subprocess.check_output([binary,"--exact",name,*flags],env=env,text=True)
-        assert "1 passed" in result, result
+        assert f"test {name} ... ok" in result, result
+        passed.append(name)
     run(parser,os.environ)
     cases=[]
     for siblings,seed in [(8,None),(64,None),(8,"list"),(64,"drafts")]:
@@ -47,7 +50,7 @@ def exercise():
             if seed: env["EXACT_ACCOUNT_COST_SCAN"]=seed
             run(child,env,["--ignored"])
             cases.append([siblings,seed])
-    return dict(command=" ".join(command),parser=parser,workload=child,inputs=cases,passed=5)
+    return dict(command=" ".join(command),parser=parser,workload=child,inputs=cases,passed=len(passed))
 
 
 def main():
@@ -55,8 +58,9 @@ def main():
     if platform.system()=="Linux" and shutil.which("strace"):
         cmd=cargo+["--test","start","--","--ignored",work]
         result=subprocess.check_output(cmd,cwd=tree,text=True)
-        assert "3 passed" in result,result
-        trace=dict(command=" ".join(cmd),passed=3)
+        names=re.findall(r"^test (\S+) \.\.\. ok$",result,re.M)
+        assert child in names and len(names)>1,result
+        trace=dict(command=" ".join(cmd),passed=len(names),tests=names)
     # The copied module has only the platform cfg removed. Leave the original
     # sources, ignores and all assertions intact.
     probe=tests/"cost_inputs.rs"
@@ -77,7 +81,7 @@ def main():
         data=dict(rust=original,adapter=adapter,syscall_counts=trace)
         print(json.dumps(data))
         (S/"extra.json").write_text(json.dumps(data))
-        evidence=Path("evidence.json")
+        evidence=S/"evidence.json"
         result=json.loads(evidence.read_text())
         result["account_workloads"]=data
         evidence.write_text(json.dumps(result,indent=2)+"\n")

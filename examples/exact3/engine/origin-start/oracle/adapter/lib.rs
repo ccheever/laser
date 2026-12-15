@@ -24,19 +24,44 @@ mod k {
 mod drive;
 mod tags;
 use std::os::unix::ffi::{OsStrExt, OsStringExt};
+fn deadline(since: Instant, wait: Duration) -> Instant {
+    let at = since.checked_add(wait);
+    match k::ost_deadline(at.is_some()).unwrap() {
+        0 => at.unwrap(),
+        97 => panic!("overflow when adding duration to instant"),
+        _ => unreachable!(),
+    }
+}
+fn width(len: usize) -> u32 {
+    let value = u64::try_from(len).unwrap();
+    let n = k::ost_width(value).unwrap();
+    assert_eq!(u64::from(n), value, "length exceeds the K slice ABI");
+    n
+}
 pub fn account_directory(base: &Path, key: &str) -> Result<PathBuf, StartRefused> {
     let bytes = base.as_os_str().as_bytes();
-    let size = k::ost_path_size(bytes, key.as_bytes()).unwrap();
-    let mut dst = vec![0; size as usize];
-    match k::ost_path(bytes, key.as_bytes(), &mut dst).unwrap() {
+    let header = k::ost_path_header(base.is_absolute(), u64::try_from(key.len()).unwrap()).unwrap();
+    let size = match header {
+        0 => {
+            width(bytes.len());
+            k::ost_path_size(bytes, key.as_bytes()).unwrap()
+        }
+        code => code,
+    };
+    let mut dst = vec![0; usize::try_from(size).unwrap()];
+    let result = match size {
+        2 | 10 | 11 => size,
+        _ => k::ost_path(bytes, key.as_bytes(), &mut dst).unwrap(),
+    };
+    match result {
         code @ (10 | 11) => Err(StartRefused {
             name: "origin".into(),
             path: base.into(),
             why: Why::from_code(code, "origin"),
         }),
-        2 => unreachable!("path buffer too small"),
+        2 => panic!("path exceeds the K slice ABI"),
         n => {
-            dst.truncate(n as usize);
+            dst.truncate(usize::try_from(n).unwrap());
             Ok(std::ffi::OsString::from_vec(dst).into())
         }
     }
@@ -44,7 +69,7 @@ pub fn account_directory(base: &Path, key: &str) -> Result<PathBuf, StartRefused
 fn reason(account: bool) -> String {
     let mut dst = vec![0; 128];
     let n = k::ost_reason(account, &mut dst).unwrap();
-    dst.truncate(n as usize);
+    dst.truncate(usize::try_from(n).unwrap());
     String::from_utf8(dst).unwrap()
 }
 pub trait Collection {
@@ -241,10 +266,15 @@ pub fn check_installation_directory(
     plan: &CollectionPlan,
     path: &Path,
 ) -> Result<(), StartRefused> {
-    let source = plan.plan().account_call();
-    let why = match k::ost_install(plan.account_partition().is_some(), source.is_some()).unwrap() {
-        0 => return Ok(()),
-        6 => Why::AccountSource(source.unwrap().into()),
+    let why = match k::ost_install(plan.account_partition().is_some(), false).unwrap() {
+        0 => {
+            let source = plan.plan().account_call();
+            match k::ost_install(false, source.is_some()).unwrap() {
+                0 => return Ok(()),
+                6 => Why::AccountSource(source.unwrap().into()),
+                _ => unreachable!(),
+            }
+        }
         code => Why::from_code(code, ""),
     };
     Err(StartRefused {
@@ -355,7 +385,11 @@ where
         1 => return Err(fail(Why::Envelope(reason(true)))),
         code => return Err(fail(Why::from_code(code, &name))),
     };
-    let selected = checked.as_ref().ok().map(|x| x.borrow());
+    let selected = checked
+        .as_ref()
+        .ok()
+        .filter(|_| !account)
+        .map(|x| x.borrow());
     let request = step(
         20,
         selected.is_some_and(|p: &CollectionPlan| p.account_partition().is_some()),
@@ -371,8 +405,17 @@ where
         other => other,
     };
     let schema = match request {
-        21 => catalog(selected.unwrap(), &app_id),
-        6 => return Err(fail(Why::AccountSource(source.unwrap().into()))),
+        21 => catalog(checked.as_ref().ok().unwrap().borrow(), &app_id),
+        5 | 6 => {
+            return Err(StartRefused {
+                name: selected.unwrap().declaration().name.clone(),
+                path,
+                why: match request {
+                    5 => Why::AccountDirectory,
+                    _ => Why::AccountSource(source.unwrap().into()),
+                },
+            })
+        }
         code => return Err(fail(Why::from_code(code, &name))),
     };
     let worker_kind = step(21, partition, false, schema.is_ok());
@@ -449,7 +492,7 @@ impl<E: Collection> Starting<E> {
         self
     }
     pub fn deadline(&self) -> Instant {
-        self.since + self.silent
+        deadline(self.since, self.silent)
     }
     pub fn pump(mut self) -> Progress<E> {
         let mut action = k::ost_launch(self.phase, 0).unwrap();

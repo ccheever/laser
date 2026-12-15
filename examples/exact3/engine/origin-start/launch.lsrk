@@ -47,3 +47,9 @@ pub fn ost_launch(stage, result: u32) -> u32:
 		if result==306: return 9
 		if result>=301 and result<=315: return 17
 	return 99
+
+// Instant is opaque. The host reports the result of checked_add.
+@export_abi
+pub fn ost_deadline(fits: bool) -> u32:
+	if not fits: return 97
+	return 0

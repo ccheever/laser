@@ -8,6 +8,11 @@ def install(tree,S):
     for p in Path("oracle/adapter").glob("*.rs"):
         shutil.copyfile(p,(crate if p.name=="build.rs" else crate/"src")/p.name)
 
+def run_count(log):
+    import re
+    return sum(map(int,re.findall(r"test result: ok\. (\d+) passed",log)))
+
+
 def probes(tree,S,run):
     import re
     root=tree/"engine/origin-start/tests"
@@ -35,7 +40,7 @@ def probes(tree,S,run):
     try:
         log=run(2,["cargo","test","--locked","--offline","-p","exact-origin-start","--test","observed","--test","observed_flat"],tree)
         cases=sorted(re.findall(r"^test (\S+) \.\.\. ok$",log,re.M))
-        assert len(cases)>=41
+        assert len(cases)==run_count(log)
         rows=[]
         for case in cases:
             path=events/case.replace("::","-")

@@ -4,7 +4,7 @@ import subprocess
 
 FAULTS = [
     ('directory', 'b"Accounts/"', 'b"AccountS/"'),
-    ('key', 'key.len!=64', 'key.len!=63'),
+    ('key', 'key_bytes!=64', 'key_bytes!=63'),
     ('retry', 'cause<=6', 'cause<6'),
     ('redaction', 'code==SAPI_DENIED:', 'code==SAPI_NOT_STORE:'),
     ('link text', 'family==2 and code==305', 'family==3 and code==305'),
@@ -15,13 +15,13 @@ FAULTS = [
     ('timeout', 'nanos>=fraction', 'nanos>fraction'),
     ('new clock', 'return 26\n\tif stage==26', 'return 27\n\tif stage==26'),
     ('opening', 'if result==304: return 8', 'if result==304: return 17'),
-    ('post', 's[0]+=1', 's[0]+=0'),
+    ('post', 'x: outstanding, y: 1', 'x: outstanding, y: 0'),
     ('give back', 'if a==5: return 19', 'if a==5: return 18'),
-    ('delivery', 's[4]+=1', 's[4]+=2'),
+    ('delivery', 'x: count, y: 1', 'x: count, y: 2'),
     ('untaken', 'verdict==EA_CANCELLED', 'verdict==EA_ACCEPTED'),
     ('close debts', 's[7]=a', 's[7]=b'),
     ('close receipt', 's[10]=1', 's[10]=0'),
-    ('end count', 's[13]=a+s[14]', 's[13]=a+s[15]'),
+    ('end count', 'let refused=s[14]', 'let refused=s[15]'),
     ('notification', 'return delivered', 'return not delivered'),
 ]
 
