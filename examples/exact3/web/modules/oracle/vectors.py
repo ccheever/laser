@@ -7,14 +7,15 @@ from pathlib import Path
 def harvest(run, tmp, save):
     root=Path(os.environ["RUST_TREE"])
     src=root/"web/src"
-    for filename, func, name in [("modules/local","shape","shape"),("world","zero_value","zero"),("world","surface_decode","decode"),("list_maximum","limit","limit"),("preview","url_origin","origin"),("resource","quote","quote"),("routes","select_template","select")]:
+    for filename, func, name in [("modules","runtime","runtime_body"),("modules/local","shape","shape"),("world","zero_value","zero"),("world","surface_decode","decode"),("list_maximum","limit","limit"),("preview","url_origin","origin"),("resource","quote","quote"),("routes","select_template","select")]:
         text=(src/(filename+".rs")).read_text()
         start=text.index("fn "+func+"(")
         start=text.rfind("\n",0,start)+1
         (tmp/(name+".rs")).write_text(text[start:text.index("\n}",start)+2])
     shutil.copy(src/"world_message.rs",tmp/"message.rs")
-    for script in ("world","preview","modules"):
+    for script in ("world","preview","modules","world-mount","world-send"):
         shutil.copy(src/(script+".js"),tmp)
+    shutil.copy("oracle/runtime.rs",tmp)
     shutil.copy("oracle/harvest.rs",tmp)
     log=run("cargo","test","--manifest-path",root/"Cargo.toml","--offline","--locked","-p","exact-static-web","--test","pinned_modules","--test","products","--lib","--no-run","--message-format=json")
     crates={}
@@ -27,7 +28,7 @@ def harvest(run, tmp, save):
             paths.add(p.parent)
             crates[item["target"]["name"]]=p
     libs=[]
-    for dep in ("exact_static_web","exact_plan","url","serde_json"):
+    for dep in ("exact_static_web","exact_plan","url","serde_json","base64"):
         libs.extend(["--extern",dep+"="+str(crates[dep])])
     for path in sorted(paths):
         libs.extend(["-L","dependency="+str(path)])
@@ -92,6 +93,13 @@ def replay():
                 yield '\tvar buf: FixedArray[u8, 256]=fixed_new()'
                 yield '\treturn '+call+'edit dst: buf.as_mut_slice())== -5\n'
                 continue
+        if op=='runtime':
+            parts=[s for pair in sorted(r['loaders'].items()) for s in pair]
+            yield from array('offsets',[len(''.join(parts[:j+1]).encode()) for j in range(len(parts))])
+            call=f'web_modules_runtime(routes: {int(r["routed"])}, embed: 0, fragment: 0, has_views: 1, loaders: {literal("".join(parts))}, ends: offsets.as_slice(), configs: {literal(r["configs"])}, views: {literal(r["views"])}, grants: {literal(r["grants"])}, '
+        if op=='mount':
+            args=', '.join(f'{k}: {str(bool(r["mask"]&(1<<j))).lower()}' for j,k in enumerate(('metrics','scale','shortcuts','late','frames','send')))
+            call=f'web_modules_mount({args}, '
         if op=='host': call=f'web_modules_host(has_local: {int(r["local"])}, '
         if op=='asset': call='web_preview_asset('
         if op=='world':

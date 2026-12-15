@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/modules.rs,746,src,partial,1,modules.lsrk runtime.lsrk scripts.lsrk,Package selection and runtime. Publication effects pending.
+web/src/modules.rs,746,src,partial,1,modules.lsrk runtime.lsrk scripts.lsrk grants.lsrk,Package selection and runtime. Provider discovery and directory walk remain in Rust.
 web/src/modules/local.rs,239,src,partial,1,local.lsrk shapes.lsrk,Event schema and asset pinning. Provider effects pending.
 web/src/modules/local_tests.rs,199,test,replayed,0,oracle/integration.py,Both unmodified cases exercised K through local_bundle.
 web/src/preview.rs,210,src,partial,1,preview.lsrk scripts.lsrk,ASCII origins and frame policy. IDNA and manifest decoding pending.
 web/src/world.rs,530,src,partial,1,world.lsrk shapes.lsrk runtime.lsrk scripts.lsrk,Canvas and surface decoder. World state installation pending.
-web/src/world_bundle.rs,223,src,partial,1,bundle.lsrk,Selection and address emission. Bridge decoding and file effects pending.
+web/src/world_bundle.rs,223,src,partial,1,bundle.lsrk bridge.lsrk,Manifest and read jobs and digest. Platform directory and option folding remain in Rust.
 web/src/world_message.rs,109,src,partial,1,message.lsrk common.lsrk,Projection and command bytes. Verify deep inputs and linked calls.
 web/tests/pinned_modules.rs,71,test,partial,0,oracle/integration.py,2 passed. Unsupported target refuses upstream.
 web/tests/products.rs,358,test,partial,0,oracle/integration.py,8 passed. Two stock size failures. Engine case outside group.

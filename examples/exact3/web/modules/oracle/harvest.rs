@@ -19,6 +19,8 @@ mod resource {
     include!("quote.rs");
 }
 mod message;
+mod runtime;
+mod census { pub struct Census {pub embed:Option<()>,pub fragment:Option<()>} }
 include!("origin.rs");
 use resource::quote;
 include!("shape.rs");
@@ -124,6 +126,8 @@ fn main() {
                    "http://[::1]", "https://domain.test:443/path", "HTTPS://EXAMPLE.ORG:0444?x",
                    "https://127.0.0.256", "https://foo.13", "https://a.b.", "https://a..b", "http://localhost:65536",
                    "https://foo_bar", "ftp://localhost", "https://u:p@host", "https://@host", "https://a-1.com",
+                   "https://exa%6dple.com/a", "http://127.1.", "https://exa%mple.test", "https://%2fhost.test",
+                   "https://%40host", "https://a%2eb", "https://:@a.com", "h\nttps:\r//a\tb.com",
                    "https://12345", "https://0", "https://4294967296", "https://0xffffffff", "https://0.0.0.0.0"] {
         println!("{}",json!({"op":"origin","source":source,"answer":url_origin(source)}));
     }
@@ -131,6 +135,32 @@ fn main() {
         let mut answer=select_template(include_str!("modules.js"),"local",local);
         if local { answer.insert_str(0,&format!("{}\n",sanitize::href_runtime_js(&[]))); }
         println!("{}",json!({"op":"host","local":local,"answer":answer}));
+    }
+    for routed in [false,true] {
+        let mut loaders=BTreeMap::new();
+        loaders.insert("app".into(),"exact-app-modules/index.js".into());
+        loaders.insert("keyboard".into(),"exact-pkg/keyboard/keyboard.mjs".into());
+        loaders.insert("local/one".into(),format!("exact-pkg/local/one/{}.mjs","0123456789abcdef".repeat(4)));
+        let modules=runtime::Modules{
+            loaders,
+            configs:BTreeMap::from([("app".into(),json!({"x":"</script>"}))]),
+            views:BTreeMap::from([("map-view".into(),("app".into(),"map-view".into()))]),
+            grants:"clipboard.write\nmedia.microphone".into()
+        };
+        let plan=runtime::Plan{facts:runtime::Facts{modules},routes:vec![();routed as usize]};
+        let answer=runtime::runtime(&plan,&census::Census{embed:None,fragment:None});
+        let m=&plan.facts.modules;
+        println!("{}",json!({"op":"runtime","routed":routed,"loaders":m.loaders,"configs":json!(m.configs).to_string(),
+                               "views":json!(m.views).to_string(),"grants":m.grants,"answer":answer}));
+    }
+    for mask in [0,1,2,4,8,16,32,63] {
+        let mut js=include_str!("world-mount.js").to_string();
+        for (bit,flag) in ["metrics","scale","shortcuts","late","frames","send"].iter().enumerate() {
+            js=select_template(&js,flag,mask&(1<<bit)!=0);
+        }
+        if mask&32!=0 { js.push_str(include_str!("world-send.js")); }
+        let answer:String=js.lines().map(str::trim).collect();
+        println!("{}",json!({"op":"mount","mask":mask,"answer":answer}));
     }
     for cursor in [false,true] {
         let src=select_template(include_str!("world.js"),"bundle",false);

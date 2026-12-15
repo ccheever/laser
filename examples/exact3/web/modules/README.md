@@ -45,3 +45,25 @@ A successful length selects command bytes. A result at most -10 selects
 compiler verbatim. Its Plan contains the real exact-plan rows and a delivery
 map. The harness also reads the original template selector, quote and URL
 origin functions. No Rust source is needed for `./check.sh k`.
+
+### Bridge and providers
+
+`web_world_bridge` decodes bridge files in input order and writes a compact
+inbound map. Name offsets are exclusive ends. `web_world_request` takes a
+zeroed request and a borrowed directory handle. Index zero requests the
+manifest. One-based file indices refer to the pinned declaration. Action
+3 means perform the read. Action 0 reuses bridge.json. Action 5 refuses a
+duplicate (detail zero) or bad relative name (detail index). The owner
+assigns a fresh serial for each attempted read and retains the exact
+request until `web_world_complete`. That call clears the serial only after
+a matching completion or cancellation. Only the owner can retry or commit.
+`web_world_bundle_emit` returns a URL and optional readiness marker pair
+plus an ordered index table. The Rust adapter still owns the platform
+directory, map transfer and diagnostic envelope.
+
+`web_modules_grants` preserves grant order and duplicates. Its two flags
+indicate clipboard.write and the presence of local loaders. The caller
+provides schema capability names and expression bytes. The host performs
+esbuild work and the Rust site still supplies graph and import metadata.
+`web_modules_local_schema` emits an event parameter array. Surface rows
+use the same type index and return a bounded-list demand bit after success.

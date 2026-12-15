@@ -65,3 +65,32 @@ the unchanged source check. The type walk uses an explicit depth cap,
 retains caller-owned scratch for a bounded list path, and publishes
 list-maximum demand only with successful output. This still needs a
 matched integrated measurement. No new language proposal.
+
+## Providers and delivery
+
+[observed] The mounted-world and loader scripts now have byte comparisons
+for eight feature masks and two routing modes, including pinned digest
+conversion and inline escaping. K reads bridge structs with base_pull,
+canonicalizes the topic map with base_json and rejects duplicate known
+fields. Missing embed.mjs, nonobject messagesIn, stale identity, excess
+bytes, double completion, late NotFound and cancellation have targeted tests.
+The declaration owner lends a directory handle. Only one outstanding read
+per job is allowed. Retries have fresh serials.
+
+[observed] The local reader checks the relative component grammar from
+exact-filesystem. Its existing K fs_relative is private to the filesystem
+join and takes an offset into a length-prefixed owner buffer. The web
+version consumes a UTF-8 name slice directly. Actual confined descriptor
+traversal is still exact-filesystem in Rust. The admission adapter uses
+URL normalization, sandbox checks, membership and head emission in K.
+The origin reader accepts compact, percent-encoded and ASCII whitespace
+variants. Full IDNA, JS parsing for import edges, schema discovery,
+Contract provider resolution, expression collection and tool discovery
+remain outside this slice. In particular, schema's local.lsrk depends on
+its private joined row format. The modules group consumes lowered provider
+metadata and web_dataset_emit results through the expressions interface.
+
+[inferred] Keep the 135-word pull stack from base. The mutable WebRequest
+and immutable WebCompletion work across the new compiler's ABI. No
+language change is needed here. Extend negative tests for each provider
+branch before relying on this implementation for publication.
