@@ -105,6 +105,7 @@ fn gr_check_grow(row: Slice[u8]) -> bool:
 	return as_u64(g.keep)==row.read_u64_le(56) and as_u64(g.hashed)==row.read_u64_le(64)
 
 fn gr_check_request(row: Slice[u8]) -> bool:
+	if not gr_replay_edges(): return false
 	if gr_recovery(panicked: true, refused: false, forget: true, poisoned: false)!=7: return false
 	if gr_recovery(panicked: true, refused: false, forget: false, poisoned: true)!=5: return false
 	if gr_recovery(panicked: false, refused: true, forget: false, poisoned: false)!=1: return false
@@ -729,6 +730,7 @@ fn gr_check_confirm(row: Slice[u8]) -> bool:
 	return false
 
 fn gr_check_shape(row: Slice[u8]) -> bool:
+	if not gr_shape_edges(): return false
 	var left: FixedArray[u64, 448]=fixed_new()
 	var right: FixedArray[u64, 448]=fixed_new()
 	var pairs: FixedArray[u64, 112]=fixed_new()
@@ -1060,3 +1062,76 @@ fn gr_event_edges() -> bool:
 	if gr_sequence(word: b"1", left: 0, empty: true).code!=956: return false
 	if gr_sequence(word: b"0", left: 0, empty: true).code!=0: return false
 	return gr_sequence(word: b"4294967295", left: GD_NONE, empty: false).written==GD_NONE
+
+fn gr_replay_edges() -> bool:
+	if gr_spacing(every: 0)!=0: return false
+	if gr_spacing(every: 3)!=66: return false
+	if gr_spacing(every: 64)!=64: return false
+	if gr_spacing(every: 65)!=0: return false
+	if gr_replay_contract(identity: false, schema: false, shape_error: 510, chance: false, rate: false)!=967: return false
+	if gr_replay_contract(identity: true, schema: false, shape_error: 510, chance: false, rate: false)!=968: return false
+	if gr_replay_contract(identity: true, schema: true, shape_error: 510, chance: false, rate: false)!=510: return false
+	if gr_replay_contract(identity: true, schema: true, shape_error: 0, chance: false, rate: false)!=969: return false
+	if gr_replay_contract(identity: true, schema: true, shape_error: 0, chance: true, rate: false)!=970: return false
+	if gr_replay_contract(identity: true, schema: true, shape_error: 0, chance: true, rate: true)!=0: return false
+	if gr_checkpoint_contract(identity: false, schema: false, rate: false, args: false, seed: false, tick: 1, start: 1, end: 2)!=972: return false
+	if gr_checkpoint_contract(identity: true, schema: false, rate: true, args: false, seed: false, tick: 1, start: 1, end: 2)!=973: return false
+	if gr_checkpoint_contract(identity: true, schema: true, rate: false, args: true, seed: true, tick: 2, start: 1, end: 2)!=973: return false
+	if gr_checkpoint_contract(identity: true, schema: true, rate: true, args: false, seed: false, tick: 1, start: 1, end: 2)!=974: return false
+	if gr_checkpoint_contract(identity: true, schema: true, rate: true, args: false, seed: false, tick: 2, start: 1, end: 2)!=975: return false
+	if gr_checkpoint_contract(identity: true, schema: true, rate: true, args: false, seed: true, tick: 2, start: 1, end: 2)!=0: return false
+	if gr_checkpoint_contract(identity: true, schema: true, rate: true, args: true, seed: true, tick: 0, start: 1, end: 2)!=975: return false
+	if gr_checkpoint_contract(identity: true, schema: true, rate: true, args: true, seed: true, tick: 3, start: 1, end: 2)!=975: return false
+	if gr_replay_step(tick: 2, after: 2, panic: false, refusal: 0)!=993: return false
+	if gr_replay_step(tick: 2, after: 2, panic: false, refusal: 970)!=970: return false
+	if gr_replay_step(tick: 2, after: 2, panic: true, refusal: 970)!=980: return false
+	if gr_boundary(has_hash: true, hash: 2, actual: 2, has_emitted: true, emitted: 3, observed: 3, checkpoint: true)!=0: return false
+	if gr_boundary(has_hash: true, hash: 2, actual: 3, has_emitted: false, emitted: 0, observed: 0, checkpoint: false)!=982: return false
+	if gr_boundary(has_hash: false, hash: 2, actual: 3, has_emitted: false, emitted: 0, observed: 0, checkpoint: false)!=0: return false
+	if gr_boundary(has_hash: false, hash: 2, actual: 2, has_emitted: true, emitted: 3, observed: 3, checkpoint: true)!=983: return false
+	if gr_boundary(has_hash: true, hash: 2, actual: 2, has_emitted: false, emitted: 3, observed: 3, checkpoint: true)!=983: return false
+	if gr_boundary(has_hash: true, hash: 2, actual: 2, has_emitted: true, emitted: 3, observed: 4, checkpoint: false)!=982: return false
+	if gr_open_mode(saved: true, source: true)!=1: return false
+	if gr_open_mode(saved: true, source: false)!=2: return false
+	if gr_open_mode(saved: false, source: true)!=3: return false
+	if gr_open_mode(saved: false, source: false)!=4: return false
+	if gr_compatible(before: 2, pos: 1, saved: 2, current: 3, left: b"a", right: b"b", mode: 0)!=1: return false
+	if gr_compatible(before: 1, pos: 1, saved: 2, current: 3, left: b"a", right: b"a", mode: 0)!=2: return false
+	if gr_compatible(before: 1, pos: 1, saved: 2, current: 3, left: b"a", right: b"a", mode: 4)!=0: return false
+	if gr_compatible(before: 1, pos: 1, saved: 0, current: 3, left: b"", right: b"b", mode: 0)!=510: return false
+	if gr_compatible(before: 1, pos: 1, saved: 3, current: 3, left: b"a", right: b"b", mode: 0)!=3: return false
+	if gr_compatible(before: 1, pos: 1, saved: 3, current: 3, left: b"", right: b"b", mode: 0)!=0: return false
+	if gr_compatible(before: 1, pos: 1, saved: 3, current: 3, left: b"", right: b"b", mode: 3)!=3: return false
+	let done=gr_run(now: 4, target: 4, steps: 1)
+	if done.request!=0 or done.halted!=0: return false
+	if gr_run_result(state: done, now: 5, boundary: true, panicked: true, refused: 1).halted!=0: return false
+	var drive=gr_run(now: 3, target: 4, steps: 0)
+	drive=gr_run_result(state: drive, now: 3, boundary: false, panicked: false, refused: 0)
+	if drive.request!=2: return false
+	drive=gr_run_result(state: drive, now: 4, boundary: true, panicked: false, refused: 0)
+	if drive.request!=3: return false
+	drive=gr_run_result(state: drive, now: 4, boundary: true, panicked: false, refused: 0)
+	if drive.request!=4: return false
+	var ticks: FixedArray[u64, 2]=fixed_new()
+	ticks[0]=2
+	ticks[1]=4
+	if gr_restore(ticks: ticks.as_slice(), target: 1, retained: 0)!=GD_NONE: return false
+	if gr_restore(ticks: ticks.as_slice(), target: 3, retained: 0)!=0: return false
+	if gr_restore(ticks: ticks.as_slice(), target: 3, retained: 2)!=GD_NONE: return false
+	return gr_restore(ticks: ticks.as_slice(), target: 4, retained: 2)==1
+
+fn gr_shape_edges() -> bool:
+	var left: FixedArray[u64, 32]=fixed_new()
+	var right: FixedArray[u64, 32]=fixed_new()
+	var pairs: FixedArray[u64, 8]=fixed_new()
+	let trailing=b"\x00\x00"
+	if gr_shape_match(a: trailing, b: b"\x00", edit left: left.as_mut_slice(), edit right: right.as_mut_slice(), edit pairs: pairs.as_mut_slice()).code!=984: return false
+	if gr_shape_match(a: b"\x00", b: trailing, edit left: left.as_mut_slice(), edit right: right.as_mut_slice(), edit pairs: pairs.as_mut_slice()).code!=984: return false
+	let one=b"\x0f\x09\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x04\x00\x00\x00\x0d\x01\x00\x00\x00\x01"
+	let two=b"\x0f\x09\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x04\x00\x00\x00\x0d\x02\x00\x00\x00\x01"
+	let size=gr_shape_match(a: one, b: two, edit left: left.as_mut_slice(), edit right: right.as_mut_slice(), edit pairs: pairs.as_mut_slice())
+	if size.code!=985 or size.id!=9: return false
+	let inner=b"\x0e\x0f\x03\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	let extra=b"\x0e\x0f\x03\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x01"
+	let diff=gr_shape_match(a: inner, b: extra, edit left: left.as_mut_slice(), edit right: right.as_mut_slice(), edit pairs: pairs.as_mut_slice())
+	return diff.code==985 and diff.id==3
