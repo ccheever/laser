@@ -15,4 +15,5 @@ case "${1:-}" in
        case "$RUST_TREE" in /*) ;; *) export RUST_TREE="$PWD/$RUST_TREE" ;; esac ;;
 esac
 cd "$(dirname "$0")"
+python3 -B oracle/base_check.py
 exec python3 -B oracle/check.py "$@"
