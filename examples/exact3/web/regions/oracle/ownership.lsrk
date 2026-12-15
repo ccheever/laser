@@ -280,3 +280,39 @@ pub fn test_web_regions_window() -> bool:
 	if not web_regions_at(s: b"/route", off: 6, word: b""): return false
 	if web_regions_at(s: b"/route", off: 7, word: b""): return false
 	return not web_regions_at(s: b"/route", off: 4294967295, word: b"x")
+
+pub fn test_web_regions_guard_vm() -> bool:
+	if web_regions_guard_step(is_when: false, direct: -1, indirect: -1, quiet: true)!=0: return false
+	if web_regions_guard_step(is_when: true, direct: -1, indirect: -1, quiet: false)!=5: return false
+	if web_regions_guard_step(is_when: true, direct: 0, indirect: -1, quiet: false)!=6: return false
+	if web_regions_guard_step(is_when: true, direct: 0, indirect: 1, quiet: false)!=2: return false
+	if web_regions_guard_step(is_when: true, direct: 0, indirect: 2, quiet: false)!=3: return false
+	if web_regions_guard_step(is_when: true, direct: 1, indirect: -1, quiet: false)!=1: return false
+	if web_regions_guard_step(is_when: true, direct: 1, indirect: -1, quiet: true)!=4: return false
+	if web_regions_complete_guard(view: 1, value: 2)!=2: return false
+	if web_regions_complete_guard(view: 0, value: 2)!=-1: return false
+	if web_regions_complete_guard(view: 1, value: 3)!=-1: return false
+	if web_regions_complete_guard(view: 1, value: 0)!=1: return false
+	return web_regions_complete_guard(view: 0, value: 1)==0
+
+pub fn test_web_regions_quiet_site() -> bool:
+	var rows: FixedArray[u32,16]=fixed_new()
+	var dst: FixedArray[u32,5]=fixed_new()
+	let tags=b"\x04\x02\x04\x03"
+	rows[3]=1
+	rows[10]=1
+	rows[11]=1
+	rows[12]=1
+	let full=web_regions_requests(tags:, store: b"ab", rows: rows.as_slice(), known: false, name: b"", edit dst: dst.as_mut_slice())
+	if full!=4 or dst[0]!=1 or dst[1]!=3 or dst[2]!=0 or dst[3]!=2: return false
+	let n=web_regions_requests(tags:, store: b"ab", rows: rows.as_slice(), known: true, name: b"b", edit dst: dst.as_mut_slice())
+	if n!=4 or dst[0]!=1 or dst[1]!=3 or dst[2]!=2 or dst[3]!=4294967295: return false
+	var keys: FixedArray[u32,2]=fixed_new()
+	keys[0]=2
+	keys[1]=4294967295
+	let size=web_regions_site(tags:, store: b"ab", rows: rows.as_slice(), keys: keys.as_slice(), parent: 0, arm: 0, scan: false, edit dst: dst.as_mut_slice())
+	if size!=2 or dst[0]!=1 or dst[1]!=2: return false
+	if web_regions_site(tags:, store: b"ab", rows: rows.as_slice(), keys: keys.as_slice().take(1), parent: 0, arm: 0, scan: false, edit dst: dst.as_mut_slice())!=-2: return false
+	if web_regions_site(tags:, store: b"ab", rows: rows.as_slice(), keys: keys.as_slice(), parent: 0, arm: 0, scan: true, edit dst: dst.as_mut_slice())!=-2: return false
+	if web_regions_site(tags:, store: b"a", rows: rows.as_slice(), keys: keys.as_slice(), parent: 0, arm: 0, scan: false, edit dst: dst.as_mut_slice())!=-3: return false
+	return web_regions_guard_test(tags:, id: 3, request: 1) and not web_regions_guard_test(tags:, id: 4, request: 0)

@@ -63,13 +63,9 @@ def install(d):
     patch("regions/loader.rs","    crate::sanitize::escape_inline_script", "\n}",(adapter/"values.rs").read_text())
     with (tree/"web/src/regions.rs").open("a") as f:
         f.write("\n"+(adapter/"bridge.rs").read_text())
-    patch("regions/name_guards.rs","    let mut candidates =","    Some(candidates)",'''
-    let a:Vec<_>=kept.iter().map(|&i|i as u32).collect();
-    let b:Vec<_>=quiet.iter().map(|&i|i as u32).collect();
-    let mut ids=vec![0;a.len()+b.len()];
-    let n=regions_k::web_regions_candidates(&a,&b,&mut ids).unwrap();
-    let candidates=ids[..usize::try_from(n).unwrap()].iter().map(|&i|i as usize).collect();
-''')
+    patch("regions/name_guards.rs","#[derive(Default)]","pub(super) fn direct_name_guard",(adapter/"guards.rs").read_text())
+    patch("regions/eligibility.rs","guards.indexed.contains","\n                {",
+          "regions_k::web_regions_guard_test(&guards.tags,region.0,2).unwrap()")
     patch("region_cold.rs","    let body = page","    Ok((\n        script,",'''
     let ids=resource::slots(&cold_plan).iter().map(|id|resource::slots(plan).binary_search(id).unwrap() as u32).collect::<Vec<_>>();
     let mut handoff=String::new();

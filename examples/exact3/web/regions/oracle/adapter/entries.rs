@@ -38,7 +38,7 @@ let result=regions_k::web_regions_name_guard(router_id(plan),&wire(&ops)).unwrap
 (result>=0).then_some(result==1)
 // regions/name_guards.rs unmatched_name_guard
 plan.facts.route_arms.as_ref().is_some_and(|arms|regions_k::web_regions_unmatched(
-    arms.contains_key(&SPARSE_NAME_GUARDS),arms.contains_key(&id),name_guards(plan).indexed.contains(&id)).unwrap())
+    arms.contains_key(&SPARSE_NAME_GUARDS),arms.contains_key(&id),regions_k::web_regions_guard_test(&name_guards(plan).tags,id,0).unwrap()).unwrap())
 // region_cold.rs sri
 super::write_k(|dst|regions_k::web_regions_sri(path.as_bytes(),dst)).unwrap()
 // region_cold.rs verified
@@ -109,3 +109,42 @@ dst[..usize::try_from(n).unwrap()].iter().map(|&e|exact_plan::EventKind::from_wi
 let path=write_k(|dst|regions_k::web_regions_chunk(source.as_bytes(),dst)).unwrap();
 files.insert(path.clone(),source.as_bytes().to_vec());
 path
+// regions/name_guards.rs template_selection
+let cache=name_guards(plan);
+arms.retain(|id,_|!regions_k::web_regions_guard_test(&cache.tags,*id,1).unwrap());
+arms
+// regions/name_guards.rs selection
+let cache=name_guards(plan);
+let name=route_name(runner).ok();
+#[cfg(test)]
+let name=name.filter(|_|!plan.facts.publication_work.scan_name_guards);
+let mut ids=vec![0;cache.tags.len()+1];
+let n=regions_k::web_regions_requests(&cache.tags,&cache.store,&cache.rows,name.is_some(),
+    name.as_deref().unwrap_or_default().as_bytes(),&mut ids).unwrap();
+let mut selected=BTreeMap::new();
+for &id in &ids[..usize::try_from(n).unwrap()] {
+    if id==SPARSE_NAME_GUARDS {selected.insert(id,0);continue;}
+    #[cfg(test)] {
+        let count=&plan.facts.publication_work.name_guard_evaluations;
+        count.set(count.get()+1);
+    }
+    let subject=plan.regions[id as usize].subject;
+    let tag=|v:Option<Value>| match v {Some(Value::Bool(b))=>b as u32,None=>2,_=>3};
+    let view=runner.roots().first().and_then(|&v|runner.eval_at_view(v,subject).ok());
+    let mut arm=regions_k::web_regions_complete_guard(1,tag(view)).unwrap();
+    if arm==2 {arm=regions_k::web_regions_complete_guard(0,tag(runner.eval_root(subject).ok())).unwrap();}
+    if arm>=0 {selected.insert(id,arm as usize);}
+}
+#[cfg(test)] {
+    let count=&plan.facts.publication_work.name_guard_selections;
+    count.set(count.get()+selected.len());
+}
+selected
+// regions.rs has_multi_route_guards
+route_guard_regions(plan).len()>=2
+// regions.rs route_guard_regions
+let cache=name_guards(plan);
+let mut ids=vec![0;cache.tags.len()+1];
+let n=regions_k::web_regions_guards(&cache.tags,&mut ids).unwrap();
+ids.truncate(usize::try_from(n).unwrap());
+ids

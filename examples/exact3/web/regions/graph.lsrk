@@ -79,8 +79,8 @@ pub fn web_regions_guards(kinds: Slice[u8], edit dst: Slice[u32]) -> i64:
 	for pass in 0..<2:
 		for i in 0..<kinds.len:
 			let kind=kinds[i]
-			if kind>3: return -3
-			if kind==0 or (pass==0 and kind!=1) or (pass==1 and kind==1): continue
+			if kind>4: return -3
+			if kind==0 or (pass==0 and not web_regions_indexed(kind)) or (pass==1 and web_regions_indexed(kind)): continue
 			if pos==dst.len: return -1
 			dst[pos]=i
 			pos+=1
