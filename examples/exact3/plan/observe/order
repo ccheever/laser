@@ -1,8 +1,8 @@
-vendor/base/002/text
-vendor/base/002/number
-vendor/base/002/json
+vendor/base/006/text
+vendor/base/006/number
+vendor/base/006/json
 quote
-vendor/base/002/digest
+vendor/base/006/digest
 vendor/num/records
 vendor/num/decimal
 vendor/num/writer

@@ -1,9 +1,9 @@
-vendor/base/002/text
-vendor/base/002/number
-vendor/base/002/json
+vendor/base/006/text
+vendor/base/006/number
+vendor/base/006/json
 json
 matching
 lib
 index
-vendor/base/002/order
+vendor/base/006/order
 http_decoder_size
