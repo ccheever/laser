@@ -32,6 +32,11 @@ fn capture_fe_export() {
         let root = std::env::temp_dir().join(format!("capture-keep-{}", std::process::id()));
         std::fs::create_dir_all(&root).unwrap();
         let path = keep(&root.join("app.forma"), &doc.to_string()).unwrap();
+        write_steps(
+            &mut rows,
+            digest,
+            path.file_name().unwrap().to_str().unwrap(),
+        );
         rows.push((
             "keep",
             digest.as_bytes().to_vec(),
@@ -63,7 +68,45 @@ fn capture_fe_export() {
             .map(|x| (all.iter().position(|p| p == x).unwrap() as u8) as char)
             .collect();
         rows.push(("kept", entries(&all), order));
+        for pinned in ["00.json", "02.json", "missing.json"] {
+            let mut files = kept_files(&dir);
+            let kept = dir.join(pinned);
+            files.retain(|(path, _)| *path != kept);
+            let removed: String = files
+                .drain(KEPT.saturating_sub(1).min(files.len())..)
+                .map(|x| (all.iter().position(|p| p == &x).unwrap() as u8) as char)
+                .collect();
+            rows.push(("fe_evict", eviction_fields(&all, pinned), removed));
+        }
     }
     std::fs::remove_dir_all(dir).unwrap();
     crate::fe::save("export.json", rows);
+}
+
+fn write_steps(rows: &mut Vec<(&str, Vec<u8>, String)>, digest: &str, kept: &str) {
+    for pid in [0, 42, u32::MAX] {
+        for phase in 0..=8 {
+            let name = if phase < 4 { ".gitignore" } else { kept };
+            let tmp = format!(".{name}.{pid}.tmp");
+            let (op, a, b) = match phase {
+                0 | 4 => (1, &tmp[..], ""),
+                1 | 5 => (2, &tmp[..], ""),
+                2 => (3, "*\n", ""),
+                6 => (4, "", ""),
+                3 | 7 => (5, &tmp[..], name),
+                _ => (6, name, ""),
+            };
+            let answer = format!(
+                "{}{}{}{a}{b}",
+                op as u8 as char,
+                crate::fe::width(a.len()),
+                crate::fe::width(b.len())
+            );
+            rows.push((
+                "fe_commit",
+                crate::fe::packet(pid as usize, phase, &[digest]),
+                answer,
+            ));
+        }
+    }
 }

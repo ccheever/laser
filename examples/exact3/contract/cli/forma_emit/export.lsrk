@@ -62,22 +62,21 @@ fn cli_fe_older(s: Slice[u8], a, b: u32) -> bool:
 	let y=s.tail(cli_fe_start(s:, i: b)).take(cli_fe_size(s:, i: b))
 	return base_compare(a: x, b: y)<0
 
-fn cli_fe_sink(s: Slice[u8], edit heap: Slice[u32], from_id, n: u32) -> bool:
+fn cli_fe_sink(s: Slice[u8], edit heap: Arena[u32], from_id, n: u32) -> bool:
 	facets fuel
 	var root=from_id
 	while root<n/2:
 		var child=2*root+1
-		if child+1<n and cli_fe_older(s:, a: heap[child+1], b: heap[child]):
+		if child+1<n and cli_fe_older(s:, a: heap.at(child+1), b: heap.at(child)):
 			child+=1
-		if not cli_fe_older(s:, a: heap[child], b: heap[root]): break
-		let old=heap[root]
-		heap[root]=heap[child]
+		if not cli_fe_older(s:, a: heap.at(child), b: heap.at(root)): break
+		let old=heap.at(root)
+		heap[root]=heap.at(child)
 		heap[child]=old
 		root=child
 	return true
 
-@export_abi
-pub fn cli_kept(s: Slice[u8], edit ids: Slice[u32]) -> i64:
+fn cli_fe_sorted(s: Slice[u8], edit ids: Arena[u32]) -> i64:
 	facets fuel
 	if s.len<12: return -2
 	let n=s.read_u32_le(0)
@@ -88,8 +87,7 @@ pub fn cli_kept(s: Slice[u8], edit ids: Slice[u32]) -> i64:
 		let end=cli_fe_end(s:, i:)
 		if end<at or end>s.len or end-at<12: return -2
 		if end-at>17 and s.eq_at(end-5,b".json"):
-			if used==ids.len: return -1
-			ids[used]=i
+			if not ids.push(i): return -3
 			used+=1
 		at=end
 	if at!=s.len: return -2
@@ -98,8 +96,19 @@ pub fn cli_kept(s: Slice[u8], edit ids: Slice[u32]) -> i64:
 		let _=cli_fe_sink(s:, edit heap: ids, from_id: half-j-1, n: used)
 	for j in 0..<used:
 		let end=used-j-1
-		let oldest=ids[0]
-		ids[0]=ids[end]
+		let oldest=ids.at(0)
+		ids[0]=ids.at(end)
 		ids[end]=oldest
 		let _=cli_fe_sink(s:, edit heap: ids, from_id: 0, n: end)
 	return as_i64(used)
+
+@export_abi
+pub fn cli_kept(s: Slice[u8], edit ids: Slice[u32]) -> i64:
+	facets fuel
+	var sorted: Arena[u32]=arena_new(0)
+	let count=cli_fe_sorted(s:, edit ids: sorted)
+	if count<0: return count
+	if sorted.len>ids.len: return -1
+	for i in 0..<sorted.len:
+		ids[i]=sorted.at(i)
+	return count

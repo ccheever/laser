@@ -15,3 +15,10 @@ fn entries(all: &[(PathBuf, std::time::SystemTime)]) -> Vec<u8> {
     }
     bytes
 }
+
+fn eviction_fields(all: &[(PathBuf, std::time::SystemTime)], pin: &str) -> Vec<u8> {
+    let mut data = entries(all);
+    data[4..8].copy_from_slice(&u32::try_from(pin.len()).unwrap().to_le_bytes());
+    data.extend_from_slice(pin.as_bytes());
+    data
+}

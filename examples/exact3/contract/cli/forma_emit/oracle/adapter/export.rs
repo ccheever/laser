@@ -7,6 +7,9 @@ pub fn baselines(design: &Path) -> PathBuf {
 }
 
 fn kept_files(dir: &Path) -> Vec<(PathBuf, std::time::SystemTime)> {
+    baseline_files(dir, None)
+}
+fn baseline_files(dir: &Path, pin: Option<&str>) -> Vec<(PathBuf, std::time::SystemTime)> {
     let all: Vec<_> = std::fs::read_dir(dir)
         .into_iter()
         .flatten()
@@ -14,9 +17,13 @@ fn kept_files(dir: &Path) -> Vec<(PathBuf, std::time::SystemTime)> {
         .filter(|e| e.file_type().is_ok_and(|t| t.is_file()))
         .filter_map(|e| Some((e.path(), e.metadata().ok()?.modified().ok()?)))
         .collect();
-    let data = entries(&all);
+
     let mut ids = vec![0; all.len()];
-    let count = usize::try_from(ffi::cli_kept(&data, &mut ids).unwrap()).unwrap();
+    let count = usize::try_from(match pin {
+        Some(name) => ffi::cli_fe_evict(&eviction_fields(&all, name), &mut ids).unwrap(),
+        None => ffi::cli_kept(&entries(&all), &mut ids).unwrap(),
+    })
+    .unwrap();
     ids[..count]
         .iter()
         .map(|&i| all[i as usize].clone())

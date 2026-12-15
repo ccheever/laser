@@ -83,20 +83,15 @@ def install():
     replace('forma_export','const KEPT_BYTES:', '/// The baselines kept','')
     replace('forma_export','pub fn baselines','/// A directory','')
     replace('forma_export','fn kept_files','#[cfg(test)]','')
-    replace('forma_export','    let digest = exact_forma','    // A new file','''    let digest = exact_forma::export::digest(exported).unwrap_or_default();
-    let mut bytes=vec![0;digest.len()+5];
-    let len=ffi::cli_keep(digest.as_bytes(),&mut bytes).unwrap();
-    if len<0 {return Err(std::io::Error::other("the export names no digest"));}
-    let file=String::from_utf8(bytes).unwrap();''')
-    replace('forma_export','    let file = format!','    let kept =','')
+    replace('forma_export','/// Keep '+chr(96)+'exported','/// The baselines kept','')
     replace('forma_export','        if n > left','        // (a read','''        let remaining=ffi::cli_fe_charge(left,n).unwrap();
         if remaining<0 { break; }
         left=remaining as u64;''')
     f=dest/'forma_export.rs'
-    f.write_text(f.read_text().replace('KEPT.saturating_sub(1)','(ffi::cli_fe_retained(true).unwrap() as usize)')
+    f.write_text(f.read_text()
                  .replace('take(KEPT)','take(ffi::cli_fe_retained(false).unwrap() as usize)')
                  .replace('kept_within(design, KEPT_BYTES)','kept_within(design, ffi::cli_fe_limit().unwrap())'))
-    append('forma_export','adapter/entries.rs','adapter/export.rs')
+    append('forma_export','adapter/entries.rs','adapter/export.rs','adapter/commit.rs')
     replace('forma_import','pub(crate) fn marks_only','/// One import','')
     replace('forma_import','/// An operation as','#[cfg(test)]','')
     replace('forma_import','    // A held re-import recomputed:', '    if !request["marks"]', (adapter/'request.rs').read_text())
