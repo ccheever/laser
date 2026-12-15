@@ -32,3 +32,17 @@ The executable bridge in `handles/directory.lsrk` sets the next operation
 and compares paths by Unix components. Its Rust driver keeps the returned
 ABI data opaque between calls. The remaining native directory code has
 not yet adopted the entire session table.
+
+## Shared modules by adoption priority
+
+The modules below provide the listed operations. For a type imported from
+`types.lsrk`, use that same declaration at every call site. Tokens for the
+API, web, faults and other providers are opaque to file-host. A miss in a
+numbered map returns u32::MAX as an index. File numbers themselves can
+use the full u32 range. Keep the companion arena with its owner.
+
+### native::Volume
+
+[`shared/volume_owner.lsrk`](shared/volume_owner.lsrk) exports `VolumeSession`, `volume_blank`, `volume_find`, `volume_register`, `volume_begin`, `volume_end`, `volume_anchor`.
+
+Use volume_blank and volume_register for Volume::blank and the session table. Pair volume_begin and volume_end around a call. Publish the root and head indices with volume_anchor after the last required barrier.

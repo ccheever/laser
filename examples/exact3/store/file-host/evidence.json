@@ -739,26 +739,29 @@
           "native-asan-ubsan",
           "pilot"
         ],
-        "passed": 19,
-        "sha256": "766215a5d1d2e6087d8a0a633bf5cbcc2faf9595031ef7f7a950e1b581d9ad40",
+        "passed": 20,
+        "sha256": "eaef7d2a9e0ba024cab7f80dccbc23693f59a13e15b78e2449119ab8237c649a",
         "modules": [
           "shared/name_journal.lsrk",
           "shared/name_ops.lsrk",
           "types.lsrk",
-          "shared/name_session.lsrk"
+          "shared/name_session.lsrk",
+          "shared/volume_owner.lsrk"
         ]
       },
       "fixtures": {
         "approved": 82,
-        "residual": 69,
-        "counterexamples": 6,
+        "residual": 71,
+        "counterexamples": 8,
         "unsupported_cross_module_probes": [
           "test_fh_name_session",
           "test_fh_journal_retry",
           "refuse_fh_row",
           "refuse_fh_sixth",
           "refuse_fh_event",
-          "refuse_fh_frame"
+          "refuse_fh_frame",
+          "refuse_fh_root",
+          "refuse_fh_head"
         ]
       },
       "modules": {
@@ -773,9 +776,17 @@
         "name_session.lsrk": {
           "approved": 4,
           "residual": 0
+        },
+        "volume_owner.lsrk": {
+          "approved": 2,
+          "residual": 0
         }
       },
-      "reused_proofs": [],
+      "reused_proofs": [
+        "name_journal.lsrk",
+        "name_ops.lsrk",
+        "name_session.lsrk"
+      ],
       "retirement": {
         "snapshots": 525,
         "generated_paths": 1000000,
@@ -798,15 +809,16 @@
         "if false:"
       ],
       "wasm32": {
-        "passed": 1535,
+        "passed": 1536,
         "node": "v24.20.0",
-        "contracts": 4,
-        "sha256": "d73a3f947af0175c65b47722581676bdf3acad1f20e74ab79691d5de1c598ab3",
+        "contracts": 6,
+        "sha256": "e6e30ecf67d488d32519c80a43b1b70c513c32e22d9865c18ab6342412f4c48f",
         "modules": [
           "types.lsrk",
           "shared/name_journal.lsrk",
           "shared/name_ops.lsrk",
-          "shared/name_session.lsrk"
+          "shared/name_session.lsrk",
+          "shared/volume_owner.lsrk"
         ],
         "build": "wasm32 --release --lean",
         "vectors": 46065,

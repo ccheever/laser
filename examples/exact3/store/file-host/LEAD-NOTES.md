@@ -178,3 +178,52 @@ In src/native/volume.rs bind blank to names_open and names_insert in `shared/nam
 ### native
 
 In src/native/mod.rs use `shared/name_session.lsrk` names_open for NativeDirectory::names, copying the shared observer tokens and the identity sequence. Use names_insert once per incarnation. Keep the staging directory and active directory distinct until the rename succeeds.
+
+## Other imports by group
+
+These are the original call sites in SEAMS.tsv. The retirement driver now
+accepts file and log arguments by value from its caller. That caller can
+use the new maps without another change to the driver. The other rows
+keep their coverage status until their adapters invoke the shared owners.
+
+### disk
+
+| Rust path | Import | Change at the call site |
+|---|---|---|
+| `src/disk.rs` | [`shared/volume_owner.lsrk`](shared/volume_owner.lsrk) | Use volume_blank and volume_register for Volume::blank and the session table. Pair volume_begin and volume_end around a call. Publish the root and head indices with volume_anchor after the last required barrier. |
+
+### handles
+
+| Rust path | Import | Change at the call site |
+|---|---|---|
+| `src/native/handles.rs`, `src/native/retire.rs` | [`shared/volume_owner.lsrk`](shared/volume_owner.lsrk) | Use volume_blank and volume_register for Volume::blank and the session table. Pair volume_begin and volume_end around a call. Publish the root and head indices with volume_anchor after the last required barrier. |
+
+### segments
+
+| Rust path | Import | Change at the call site |
+|---|---|---|
+| `src/native/segments.rs` | [`shared/volume_owner.lsrk`](shared/volume_owner.lsrk) | Use volume_blank and volume_register for Volume::blank and the session table. Pair volume_begin and volume_end around a call. Publish the root and head indices with volume_anchor after the last required barrier. |
+
+### recovery
+
+| Rust path | Import | Change at the call site |
+|---|---|---|
+| `src/native/heads.rs`, `src/native/open.rs` | [`shared/volume_owner.lsrk`](shared/volume_owner.lsrk) | Use volume_blank and volume_register for Volume::blank and the session table. Pair volume_begin and volume_end around a call. Publish the root and head indices with volume_anchor after the last required barrier. |
+
+### fill
+
+| Rust path | Import | Change at the call site |
+|---|---|---|
+| `src/native/fill.rs`, `src/native/witness.rs` | [`shared/volume_owner.lsrk`](shared/volume_owner.lsrk) | Use volume_blank and volume_register for Volume::blank and the session table. Pair volume_begin and volume_end around a call. Publish the root and head indices with volume_anchor after the last required barrier. |
+
+### volume
+
+| Rust path | Import | Change at the call site |
+|---|---|---|
+| `src/native/volume.rs` | [`shared/volume_owner.lsrk`](shared/volume_owner.lsrk) | Use volume_blank and volume_register for Volume::blank and the session table. Pair volume_begin and volume_end around a call. Publish the root and head indices with volume_anchor after the last required barrier. |
+
+### native
+
+| Rust path | Import | Change at the call site |
+|---|---|---|
+| `src/native/mod.rs` | [`shared/volume_owner.lsrk`](shared/volume_owner.lsrk) | Use volume_blank and volume_register for Volume::blank and the session table. Pair volume_begin and volume_end around a call. Publish the root and head indices with volume_anchor after the last required barrier. |
