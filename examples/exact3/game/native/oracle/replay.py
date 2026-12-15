@@ -140,11 +140,52 @@ def replay(line):
         yield f'if gn_script(line: {literal(row[1])}, edit state: s.as_mut_slice(), edit data: data.as_mut_slice())!={row[2]}: return false'
         if row[-1]!='-': yield f'if not data.as_slice().eq_at(0,{literal(row[-1])}): return false'
         yield 'return '+' and '.join(f's[{i}]=={v}' for i,v in enumerate(row[3:7]))
+    elif op in ('opening','blob'):
+        if op=='opening':
+            fn,keys='gn_open_case','seed missing trash status barriers left created'
+        else:
+            fn,keys='gn_blob_case','op seed existed name status flushed'
+            row[3]=literal(row[3].encode().hex())
+        yield 'return '+fn+'('+', '.join(k+': '+v for k,v in zip(keys.split(),row))+')'
+    elif op=='order':
+        names='z Z a _ a.a a2 a- Aa b 0 9 aa'.split()
+        packed=b''.join(bytes([len(n)])+n.encode().ljust(64,b'\0') for n in names)
+        yield 'var dst: FixedArray[u32, 12]=fixed_new()'
+        yield f'if not gn_store_order(names: {literal(packed.hex())},edit order: dst.as_mut_slice()): return false'
+        yield 'return '+' and '.join(f'dst[{i}]=={x}' for i,x in enumerate(row))
+    elif op=='atlas':
+        yield 'var buf: FixedArray[u8, 128]=fixed_new()'
+        yield f'if not gn_atlas(sheet: {row[0]},red: {row[1]},edit page: buf.as_mut_slice()): return false'
+        yield f'if gn_ink(pixels: buf.as_slice(),edits: 0)!={str(row[0]==row[1]).lower()}: return false'
+        yield f'return buf.as_slice().eq_at(0,{literal(row[2])})'
+    elif op=='verify':
+        yield f'return gn_verify_edit(check: {row[0]},resized: {row[1]},checked: {row[2]},edits: {row[3]})=={row[4]}'
+    elif op=='key':
+        i='ArrowLeft KeyA ArrowRight KeyD Space ArrowDown KeyS'.split().index(row[1])
+        action='left right drop'.split().index(row[0])+1
+        yield f'return gn_wharf_key({i})=={256*(i+1)+action}'
+    elif op=='pin':
+        yield f'return gn_wharf_pin(manifest: {literal(row[0])},pin: {literal(row[2])},present: {row[1]})=={row[-1]}'
+    elif op=='bundle':
+        yield f'return gn_bundle(request: 1,ok: {row[0]},missing: {row[1]},required: false)=={row[2]}'
+    elif op=='admit':
+        yield f'return gn_metal_admit(made: {row[0]},apple: {row[1]})=={row[2]}'
+    elif op=='prepare':
+        args=', '.join(k+': '+v for k,v in zip('lost attached read expired held pace get calls status'.split(),row))
+        yield f'return gn_prepare_case({args})'
+    elif op=='measured':
+        for name,values in [('r',row[:3]+[row[4]]),('p',[0,1,2,0,2,4,3,23])]:
+            yield f'var {name}: FixedArray[u32, {len(values)}]=fixed_new()'
+            for i,v in enumerate(values):yield f'{name}[{i}]={v}'
+        yield f'return gn_vulkan_measured(reported: {row[3]},candidate: r.as_slice(),population: p.as_slice())=={row[-1]}'
+    elif op=='restore':
+        args=', '.join(k+': '+v for k,v in zip('store blob empty fault trace outcome'.split(),row))
+        yield f'return gn_restore_case({args})'
     else:
         raise ValueError(op)
 
 def joined(files):
-    deps={'script':['vendor/base/fields','vendor/base/number','vendor/base/codec','vendor/base/text','vendor/game/input/control'],'shelf':['vendor/base/codec'],'names':['vendor/base/codec','vendor/game/durable/name'],'command':['vendor/base/fields','vendor/base/number'],'pacing':['types'],'png':['vendor/base/checksum']}
+    deps={'examples':['vendor/base/text','vendor/base/codec','vendor/gpu/manifest/bytes','vendor/gpu/manifest/hash'],'store':['vendor/base/text','vendor/game/durable/name'],'script':['vendor/base/fields','vendor/base/number','vendor/base/codec','vendor/base/text','vendor/game/input/control'],'shelf':['vendor/base/codec'],'names':['vendor/base/codec','vendor/game/durable/name'],'command':['vendor/base/fields','vendor/base/number'],'pacing':['types'],'png':['vendor/base/checksum']}
     names=list(dict.fromkeys(d for f in files for d in deps.get(f,[])))+files
     return ''.join(line+'\n' for f in names for line in Path(f+'.lsrk').read_text().splitlines() if not line.startswith('from '))
 

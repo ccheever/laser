@@ -129,3 +129,35 @@ def install(src):
     body('shelf.rs','    let mut content', '/// A host that hands',P('oracle/adapter/shelf.rs').read_text())
     body('shelf.rs','        for p in rows.chunks_exact_mut', '        exact_game_2d::write_rows','        gn::gn_premultiply(&mut rows).unwrap();')
     body('held.rs','fn line(words:', 'const KEPT:',P('oracle/adapter/script.rs').read_text())
+    body('durable.rs','        #[cfg(debug_assertions)]\n        let unresolved','    pub fn directory(',P('oracle/adapter/store.rs').read_text())
+    body('durable.rs','        exact_game_durable::valid_name(name)?;', '\n    }','''        let (skip,fail)=self.faults();
+        let dir=&self.dir;
+        Self::blob(&self.dir,&self.lock,skip,fail,1,name,bytes,||self.writer.replace(&dir.join(file_name(name)),bytes,through),||{}).map(|_|())''')
+    body('durable.rs','        exact_game_durable::valid_name(name)?;', '\n    }','''        Self::blob(&self.dir,&self.lock,false,false,2,name,&[],||unreachable!(),||{})''')
+    body('durable.rs','        exact_game_durable::valid_name(name)?;', '\n    }','''        let (skip,fail)=self.faults();
+        Self::blob(&self.dir,&self.lock,skip,fail,3,name,&[],||unreachable!(),||self.writer.record(Step::DirectoryFlush)).map(|_|())''')
+    body('durable.rs','        names.sort_unstable();','\n    }','''        let mut slots=vec![0;names.len()*65];
+        for (slot,name) in slots.chunks_exact_mut(65).zip(&names){
+            slot[0]=name.len()as u8;
+            slot[1..1+name.len()].copy_from_slice(name.as_bytes());
+        }
+        let mut order=vec![0;names.len()];
+        assert!(gn::gn_store_order(&slots,&mut order).unwrap());
+        Ok(order.into_iter().map(|i|std::mem::take(&mut names[i as usize])).collect())''')
+    body('durable.rs','fn create_durable(', 'fn refused(','''fn gn_failure(status:u32,size:usize)->Refusal{
+    match status {101=>Refusal::Unavailable,102=>Refusal::Quota{size},103=>Refusal::Fault,104=>Refusal::Name,_=>unreachable!()}
+}
+''')
+    from .examples import install_examples
+    install_examples(src.parent/'examples')
+    body('metal.rs','    fn prepare(', '\n}\n\nfn presents_window',P('oracle/adapter/prepare.rs').read_text())
+    body('metal.rs','    match gpu {\n        Ok((true, _))', '\n}', '''    match gn::gn_metal_admit(gpu.is_ok(),gpu.as_ref().is_ok_and(|(apple,_)|*apple)).unwrap(){
+        0=>None,
+        1=>Some(format!("this Mac's GPU ({}) is not Apple's, and the Metal executor is admitted on Apple GPUs",gpu.as_ref().unwrap().1)),
+        _=>Some(format!("the Metal executor refuses this system ({})",gpu.as_ref().unwrap_err())),
+    }''')
+    body('vulkan.rs','    let measured = driver.is_some_and','    let driver = driver.map_or_else', '''    let encode=|r:PopulationRow,d:DriverId|[r.0,r.1,r.2.as_raw() as u32,d.as_raw() as u32];
+    let population=system.population().iter().flat_map(|&(r,d)|encode(r,d)).collect::<Vec<_>>();
+    let candidate=driver.map(|d|encode(row,d)).unwrap_or_default();
+    let measured=gn::gn_vulkan_measured(driver.is_some(),&candidate,&population).unwrap();''')
+    body('start.rs','        let mut session = sized(seed);','\n}\n\n/// The default application-data',P('oracle/adapter/restore.rs').read_text())

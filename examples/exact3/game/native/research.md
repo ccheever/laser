@@ -112,3 +112,30 @@ The first Rust isolation scaffold missed Copy on Phase (E0508). Matching
 the source derive fixed it. In an early link probe, indexing libraries by
 name dropped distinct versions of objc2 and rustc reported E0463. Passing
 all Cargo artifact directories fixed the probe.
+
+## Store, restore and examples
+
+Open walks missing ancestors, requests each creation in reverse, and
+requests the parent barriers before cleanup under lock. The directory
+trace uses a normalized count after Rust checks one barrier per parent.
+The blob oracle includes missing files, malformed names, the skipped
+flush fault and failed directory opens. K keeps the first error across
+unlock. An unsuccessful unlock after put never undoes a published blob.
+The filenames are lent as fixed 65-byte slots. K orders the index array
+by binary insertion. This costs quadratic moves on large directories.
+The actual test tree and original Rust library run in separate roots.
+
+The example fixtures supply Drift's seed and Wharf's dimensions. K
+owns initial options, the Wharf binding table, the bundle result and
+pin comparison using gpu/manifest bytes and hash, and editor image and
+resize decisions. The platform gates in three wrappers have weak
+evidence. Rust cfg still determines what a binary can link. No Linux
+Vulkan device or interactive editor has been exercised. The macOS
+admission and prepare oracle uses the original functions and a scripted
+device. The Windows/Linux executor types in screens.rs are platform
+surface. Image equality does not prove the application presentation path.
+
+The restore harness runs the actual restore body with fault-injecting
+session, settings and store operations. Its trace checks when malformed
+content gets deleted and when the session is remade. No generated game
+registration code is considered ported.
