@@ -1,0 +1,99 @@
+     Running tests/feed.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/60287eefd88ef0ff/out/feed-60287eefd88ef0ff)
+
+running 12 tests
+test feed_closure_and_handwritten_bytes ... FAILED
+test seeded_feed_hostless_forced_refresh ... FAILED
+
+failures:
+
+---- feed_closure_and_handwritten_bytes stdout ----
+feed.raw = 17901
+feed.brotli = 5052
+feed.script = 16812
+feed.script_brotli = 4777
+
+thread 'feed_closure_and_handwritten_bytes' (1851978) panicked at web/tests/feed.rs:69:5:
+feed.raw = 17901: growth needs a recorded exception
+feed.brotli = 5052: growth needs a recorded exception
+feed.script = 16812: growth needs a recorded exception
+feed.script_brotli = 4777: growth needs a recorded exception
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- seeded_feed_hostless_forced_refresh stdout ----
+{"schedules":1,"checkpoints":0,"failures":[{"name":"keys0-gate0-nest0-style0-gated1-word0","error":"ReferenceError: structuredClone is not defined"}]}
+
+
+
+thread 'seeded_feed_hostless_forced_refresh' (1852327) panicked at web/tests/feed.rs:313:5:
+feed hostless batches: [1]
+
+
+failures:
+    feed_closure_and_handwritten_bytes
+    seeded_feed_hostless_forced_refresh
+
+test result: FAILED. 9 passed; 2 failed; 1 ignored; 0 measured; 0 filtered out; finished in 5.76s
+
+error: test failed, to rerun pass `-p exact-static-web --test feed`
+     Running tests/form.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/1b26823ea9463a77/out/form-1b26823ea9463a77)
+
+running 8 tests
+test standalone_form_and_static_items_keep_their_script_bounds ... FAILED
+
+failures:
+
+---- standalone_form_and_static_items_keep_their_script_bounds stdout ----
+
+thread 'standalone_form_and_static_items_keep_their_script_bounds' (1852731) panicked at web/tests/form.rs:364:5:
+standalone form ships 9664 bytes, above 8,909
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    standalone_form_and_static_items_keep_their_script_bounds
+
+test result: FAILED. 3 passed; 1 failed; 4 ignored; 0 measured; 0 filtered out; finished in 6.03s
+
+error: test failed, to rerun pass `-p exact-static-web --test form`
+     Running tests/list_decl.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/5d8503672513527e/out/list_decl-5d8503672513527e)
+
+running 11 tests
+test control_publication_matches_main_bytes ... FAILED
+test long_list_fixture_writes_both_declarations_and_zero_extra_script_logic ... FAILED
+test static_long_list_emits_declarations_and_zero_script ... FAILED
+
+failures:
+
+---- control_publication_matches_main_bytes stdout ----
+
+thread 'control_publication_matches_main_bytes' (1855594) panicked at web/tests/list_decl.rs:521:5:
+assertion `left == right` failed: control variant release publication differs from main's recorded SHA-256 digests
+  left: "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265  286  404.html\n16c230f61c42b6422fa01e58d6b7c398bdaeb58eba15c4c18b0e486e57ecaa0b  27184  index.html\n"
+ right: "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265  286  404.html\n0cac56ac1788c8846e6a4fef8dd573558a9c5d518ba46776a4c4b5dd740e8933  29720  index.html\n"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- long_list_fixture_writes_both_declarations_and_zero_extra_script_logic stdout ----
+
+thread 'long_list_fixture_writes_both_declarations_and_zero_extra_script_logic' (1855691) panicked at web/tests/list_decl.rs:112:73:
+called `Result::unwrap()` on an `Err` value: "expected 1 occurrence of style:\"color:unset;\"+\"height:36px;\", got 0"
+
+---- static_long_list_emits_declarations_and_zero_script stdout ----
+
+thread 'static_long_list_emits_declarations_and_zero_script' (1855853) panicked at web/tests/list_decl.rs:159:5:
+assertion `left == right` failed
+  left: 1
+ right: 250
+
+
+failures:
+    control_publication_matches_main_bytes
+    long_list_fixture_writes_both_declarations_and_zero_extra_script_logic
+    static_long_list_emits_declarations_and_zero_script
+
+test result: FAILED. 7 passed; 3 failed; 1 ignored; 0 measured; 0 filtered out; finished in 3.73s
+
+error: test failed, to rerun pass `-p exact-static-web --test list_decl`
+error: 3 targets failed:
+    `-p exact-static-web --test feed`
+    `-p exact-static-web --test form`
+    `-p exact-static-web --test list_decl`

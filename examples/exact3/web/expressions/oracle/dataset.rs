@@ -36,3 +36,68 @@ pub(super) fn harvest(dst:&mut std::fs::File,plan:&Plan) {
         }
     }
 }
+
+#[cfg(test)]
+pub(super) fn harvest_constants(dst:&mut std::fs::File) {
+    use super::web_harvest::emit;
+    use exact_plan::{asm::Asm,builder::PlanBuilder};
+    let mut builder=PlanBuilder::new(0,1);
+    let mut inputs=vec![];
+    for s in [r#"{}"#,r#"{"b":"old","a":"1","b":"2"}"#,
+        r#"{"z":"🙂","a":"<tag>-->" }"#,r#"{"name":"\uD83D\uDE00"}"#,
+        r#"{"\u007a":"1","a":"\t\n\r","z":"2"}"#,r#"{"exact-selection-color":"blue"}"#,
+        "  { \n \"label\" \t:\r \"x\" } ",r#"{"name":"a\u0000b"}"#,
+        r#"{"x":"bad"}"#,r#"{"a":42}"#,r#"{"key":"x",}"#,r#"{"a":"\uD800"}"#,
+        r#"{"a":"b"}[]"#,"{","[]","null",""] {
+        let mut asm=Asm::new();
+        asm.str(builder.str(s));
+        inputs.push((s,builder.code(asm)));
+    }
+    let compiled=builder.finish().unwrap();
+    let plan=Plan::new(&compiled);
+    for (s,code) in inputs {
+        let folded=constant_dataset(&plan,code);
+        emit(dst,"constant",0,&[s],folded.clone().unwrap_or_else(||Err("live".into())));
+        let native=if folded.is_some() {
+            collect_native_props(&plan,code,&super::Scope::default())
+        }else{Err("live".into())};
+        emit(dst,"constant",1,&[s],native);
+    }
+}
+
+#[cfg(test)]
+pub(super) fn harvest_status(dst:&mut std::fs::File) {
+    use super::web_harvest::emit;
+    use exact_plan::{asm::Asm,builder::PlanBuilder,ResourcesId};
+    let mut builder=PlanBuilder::new(0,1);
+    let mut codes=vec![];
+    let id=ResourcesId(0);
+    for which in 0..3 {
+        for n in 0..3 {
+            let mut code=Asm::new();
+            match which {
+                0=>code.pending_resource(id),
+                1=>code.failed_resource(id),
+                _=>code.failure_resource(id)
+            };
+            if n!=0 { code.call(Stdlib::ToString); }
+            if n==2 { code.simple(Opcode::Not); }
+            codes.push(builder.code(code));
+        }
+    }
+    for (local,field) in [(0,0),(0,1),(1,0)] {
+        let mut code=Asm::new();
+        let no=code.label();
+        let done=code.label();
+        code.failure_resource(id).jump_if_none(no).simple(Opcode::Unwrap)
+            .bind_local().load_local(local).field(field).drop_local().jump(done)
+            .place(no).simple(Opcode::Pop).str(builder.str("")).place(done);
+        codes.push(builder.code(code));
+    }
+    let compiled=builder.finish().unwrap();
+    let plan=Plan::new(&compiled);
+    for code in codes {
+        let data:String=plan.code(code).iter().map(|b|format!("{b:02x}")).collect();
+        emit(dst,"status",0,&[&data],Ok(if status_text(&plan,code){"1"}else{"0"}.to_owned()));
+    }
+}

@@ -58,3 +58,15 @@ pub fn test_web_expressions_script_inputs() -> bool:
 	if web_expr_script(script: start, head: b"", helpers: b"", encoder: b"\xff", edit dst: buf.as_mut_slice())!=-2: return false
 	if web_expr_script(script: b"bad", head: b"", helpers: b"", encoder: b"", edit dst: buf.as_mut_slice())!=-3: return false
 	return web_expr_script(script: start, head: b"A", helpers: b"B", encoder: b"C", edit dst: buf.as_mut_slice())==17 and buf.as_slice().eq_at(14,b"ABC")
+
+fn web_expressions_test_constant(native: bool, s, expected: Slice[u8], failure: i64) -> bool:
+	facets fuel
+	var scratch: FixedArray[u8,256]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	var meta: FixedArray[u32,2]=fixed_new()
+	var n=web_dataset_constant(native:, runtime: false, s:, edit scratch: scratch.as_mut_slice().take_mut(s.len), edit meta: meta.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if failure!=0:
+		if failure!=n: return false
+		if n==-9: return true
+		n=web_dataset_error(native:, reason: n, name: scratch.as_slice().tail(meta[0]).take(meta[1]), edit dst: dst.as_mut_slice())
+	return n==as_i64(expected.len) and dst.as_slice().eq_at(0,expected)

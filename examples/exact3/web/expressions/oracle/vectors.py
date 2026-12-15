@@ -24,6 +24,10 @@ def tests(two,only=None):
         a=list(items(raw))
         expected=bytes.fromhex(answer)
         head=f'pub fn test_web_expressions_{kind}_{i}() -> bool:\n\tfacets fuel\n'
+        if kind=='constant':
+            failure=0 if status=='0' else -9 if expected==b'live' else -8 if b'reserved' in expected else -5
+            yield head+f'\treturn web_expressions_test_constant(native: {str(bool(tag)).lower()}, s: {lit(a[0])}, expected: {lit(expected)}, failure: {failure})\n'
+            continue
         if kind=='runtime':
             yield head+f'\treturn web_expressions_test_runtime(runtime: {lit(a[0])}, resources: {tag%4}, gated: {str(bool(tag&4)).lower()}, reads: {str(bool(tag&8)).lower()}, expected: {lit(expected)}, error: {str(status=="1").lower()})\n'
             continue
@@ -45,7 +49,13 @@ def tests(two,only=None):
         if kind=='arity':
             yield head+f'\treturn web_expr_arity({tag})=={expected[0]}\n'
             continue
-        if kind=='turn': call=f'web_dataset_turn(slots: {tag%256}, finite: {str(bool(tag&256)).lower()}, gated: {str(bool(tag&512)).lower()}'
+        if kind=='status':
+            yield head+f'\treturn web_dataset_status({lit(bytes.fromhex(a[0].decode()))})=={str(expected==b"1").lower()}\n'
+            continue
+        if kind=='stepped': call=f'web_expr_page_call(id: {tag}, args: {lit(raw)}'
+        elif kind=='scope': call=f'web_expr_scope(mode: {tag%16}, flags: {(tag>>4)%16}, shift: {(tag>>8)%256}, depth: {tag>>16}, frames: {lit(raw)}'
+        elif kind=='policy': call=f'web_expr_policy(op: {tag%256}, id: {(tag>>8)%256}, checked: {str(bool(tag>>16)).lower()}'
+        elif kind=='turn': call=f'web_dataset_turn(slots: {tag%256}, finite: {str(bool(tag&256)).lower()}, gated: {str(bool(tag&512)).lower()}'
         elif kind=='disposition': call=f'web_expr_disposition(row: {tag}'
         elif kind=='page': call=f'web_expr_page(op: {tag}, id: {int(a[0])}'
         elif kind=='finite': call=f'web_expr_finite_helper(enabled: {str(bool(tag)).lower()}'

@@ -11,6 +11,7 @@ def install(work,run,stage):
     src=tree/'web/src'
     orig=Path(os.environ['RUST_TREE'])/'web/src'
     adapter=Path('oracle/adapter')
+    shutil.copyfile(orig/'dataset.rs',src/'dataset.rs')
     for name in ['expr_script.rs','number_rows.rs','dataset-format.rs']:
         shutil.copyfile(adapter/name,src/name)
     start=re.search(r'WEB_SCRIPT_START: Slice\[u8\]=b"([^"]+)"',Path('expr_script.lsrk').read_text())[1]

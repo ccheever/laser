@@ -86,6 +86,10 @@ fn web_expressions_harvest() {
     let plan=Plan::new(&empty);
     let census=crate::census::Census::default();
     dataset::harvest(dst,&plan);
+    dataset::harvest_constants(dst);
+    facts(dst,&plan);
+    page_cases(dst,&plan);
+    dataset::harvest_status(dst);
     super::read_harvest::harvest(dst);
     for flag in [false,true] {
         plan.facts.expr_finite.set(flag);

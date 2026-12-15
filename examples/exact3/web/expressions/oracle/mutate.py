@@ -9,7 +9,11 @@ os.chdir(root)
 file=os.environ['EXPR_FILE']
 full=join(copy)
 changed=(copy/file).read_text()
-if file in ['expr.lsrk','dataset_turn.lsrk']:
+if file=='dataset_map.lsrk':
+    original=Path(file).read_text().split('\n',1)[1]
+    assert original in full
+    code=full.replace(original,changed.split('\n',1)[1])
+elif file in ['expr.lsrk','dataset_turn.lsrk','scope.lsrk','page.lsrk']:
     original=Path(file).read_text()
     assert original in full
     code=full.replace(original,changed)
@@ -30,6 +34,7 @@ else:
         code=full[:full.index('const PLAN_NONE')]+decl('base_scalar')+'\n'+decl('base_validate')+'\n'+code
     else:
         code='from "types.lsrk" import WebSpan\n'+'\n'.join([decl(n) for n in deps]+[code])
+if "base_unit(" not in code: code=code.replace('from "radix.lsrk" import base_hex4_strict',"")
 if "WebSpan(" not in code: code=code.replace('from "types.lsrk" import WebSpan',"")
 if "base_display(" not in code: code=code.replace('from "number.lsrk" import base_display',"")
 path=copy/'mutant.lsrk'

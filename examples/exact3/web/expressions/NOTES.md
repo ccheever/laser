@@ -8,14 +8,14 @@ lengths are bytes. The caller owns its scratch reservation.
 The group build uses order plus the dependency closure in oracle/join.py.
 Please stage vendor/base/006/number.lsrk and its siblings. Include one
 copy of the joined num, stdlib numeric parser, plan decoder, base text
-and JSON escape declarations listed there in the web compilation unit.
+and JSON string codec declarations listed there in the web compilation unit.
 The artifacts must share plan and num private constants. Import WebSpan
 from the frozen types file. No changes to existing records.
 
 The reader still needs lowering facts for calls, choices, helpers,
 slot owners, nested derives and ordered failures. Proposed rows for
 sharing with lower, facts and projection follow. Optional handles
-reference the caller's immutable tables. Flags follow Scope declaration
+reference the caller's immutable tables. Please add an optional options: u32 to WebScope referencing WebExprScopeOptions. WebScope.frames indexes an owner list of WebExprFrame. Flags follow Scope declaration
 order with non-boolean fields skipped. Frames are outermost first.
 
 ```k
@@ -25,17 +25,10 @@ pub record WebExprFrame:
 	failure: u8
 	region: u32
 
-pub record WebExprScope:
-	flags: u32
-	frames_start: u32
-	frames_count: u32
-	shift: u32
+pub record WebExprScopeOptions:
 	authored_data: u8
 	svg_length: u32
 	numeric_style: u32
-	command_site: u32
-	command_args: u32
-	component_def: u32
 	enclosing_kept: u32
 
 pub record WebExprFact:

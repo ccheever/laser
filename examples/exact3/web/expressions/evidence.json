@@ -10,40 +10,55 @@
       "$LASER build $TMPDIR/expressions.lsrk --release --lean --target=wasm32 -o $TMPDIR/expressions.wasm"
     ],
     "native64": {
-      "approved": 16,
-      "residual": 12
+      "approved": 1028,
+      "residual": 457
     },
     "wasm32": {
-      "approved": 16,
-      "residual": 12
+      "approved": 1028,
+      "residual": 457
     }
   },
   "rung2": {
     "commands": [
       "rustc --version",
+      "rustc --edition=2021 $TMPDIR/turn.rs -o $TMPDIR/turn",
+      "$TMPDIR/turn",
+      "$EXPR_HARVEST web_expressions_harvest",
       "$LASER test $TMPDIR/replay.lsrk --json",
-      "node oracle/wasm.mjs $TMPDIR/expressions.wasm",
-      "$LASER test $TMPDIR/replay.lsrk --json",
-      "$LASER test $TMPDIR/replay.lsrk --json",
-      "$LASER test $TMPDIR/replay.lsrk --json"
+      "node oracle/wasm.mjs $TMPDIR/expressions.wasm"
     ],
-    "vectors": 70,
-    "passed": 71,
+    "oracle": "Rust test binary from oracle/quick.py using Cargo --offline --locked test dependencies",
+    "vectors": 1079,
+    "by_kind": {
+      "wire": 70,
+      "disposition": 124,
+      "arity": 61,
+      "page": 67,
+      "primitive": 28,
+      "print": 39,
+      "conditional": 3,
+      "definitions": 1,
+      "dataset": 74,
+      "constant": 34,
+      "policy": 126,
+      "scope": 90,
+      "read": 254,
+      "finite": 2,
+      "script": 34,
+      "scalar": 47,
+      "runtime": 13,
+      "turn": 12
+    },
+    "passed": 1081,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
     "wasm": {
-      "calls": 148,
-      "bytes": 120393
-    },
-    "refused": [
-      "hits!=1",
-      "flags&3",
-      "$retain(row.value,"
-    ]
+      "calls": 2181,
+      "bytes": 124990
+    }
   },
-  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "origin": "Standalone Rust number_rows.rs and events::replace_once with plan flags. Full Cargo verification pending."
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
 }

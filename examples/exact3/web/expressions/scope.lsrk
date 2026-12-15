@@ -1,0 +1,110 @@
+// Frame names alternate value/index, outermost first. An empty name
+// means no binding. The invisible suffix remains present in routed JS.
+fn web_expressions_number(edit dst: Slice[u8], p: i64, value: u64) -> i64:
+	facets no_gc, fuel
+	if p<0: return -1
+	let n=num_unsigned(edit dst:, pos: as_u64(p), v: value)
+	if n>as_u64(dst.len): return -1
+	return as_i64(n)
+
+fn web_expressions_route(edit dst: Slice[u8], pos: i64, index: bool, depth: u64) -> i64:
+	facets no_gc, fuel
+	var p=pos
+	if index:
+		p=web_expressions_put(edit dst:, pos: p, text: b"indices[")
+	else:
+		p=web_expressions_put(edit dst:, pos: p, text: b"items[")
+	p=web_expressions_number(edit dst:, p:, value: depth)
+	return web_expressions_put(edit dst:, pos: p, text: b"]")
+
+// mode 0 next name, 1 item, 2 comma-separated values, 3 slot, 4 index.
+// Flags: routed, indexed, local instance, owned slot, active component.
+@export_abi
+pub fn web_expr_scope(mode, flags, shift, depth: u32, frames: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let n=web_expressions_valid(frames)
+	if n<0: return n
+	let total=as_u32(n)/2
+	if n%2!=0 or shift>total or flags>31 or mode>4: return -3
+	let visible=total-shift
+	let routed=(flags&17)==1
+	var p: i64=0
+	if mode==0:
+		p=web_expressions_put(edit dst:, pos: p, text: b"v")
+		if visible==0 or routed: return p
+		return web_expressions_number(edit dst:, p:, value: as_u64(visible))
+	if mode==3:
+		if (flags&20)!=0 and (flags&8)!=0:
+			p=web_expressions_put(edit dst:, pos: p, text: b"(routeLocal(")
+			p=web_expressions_number(edit dst:, p:, value: as_u64(depth))
+			return web_expressions_put(edit dst:, pos: p, text: b",k).value)")
+		p=web_expressions_put(edit dst:, pos: p, text: b"s")
+		return web_expressions_number(edit dst:, p:, value: as_u64(depth))
+	if mode==1 or mode==4:
+		if routed: return web_expressions_route(edit dst:, pos: p, index: mode==4, depth: as_u64(depth)+as_u64(shift))
+		if depth>=visible: return -4
+		var index=(visible-depth-1)*2
+		if mode==4: index+=1
+		let s=web_expressions_span(data: frames, index:)
+		if s.count==0: return -4
+		return web_expressions_put(edit dst:, pos: p, text: frames.tail(s.start).take(s.count))
+	for i in 0..<visible*2:
+		if routed:
+			if i%2==1 and (flags&2)==0: continue
+			if p>0: p=web_expressions_put(edit dst:, pos: p, text: b",")
+			p=web_expressions_route(edit dst:, pos: p, index: i%2==1, depth: as_u64(total-1-i/2))
+		else:
+			let s=web_expressions_span(data: frames, index: i)
+			if s.count==0: continue
+			if p>0: p=web_expressions_put(edit dst:, pos: p, text: b",")
+			p=web_expressions_put(edit dst:, pos: p, text: frames.tail(s.start).take(s.count))
+		if p<0: return -1
+	return p
+
+// Region handles are one based, zero for an unbound frame.
+// Publish flattened (ancestor, child) edges in innermost-first order.
+@export_abi
+pub fn web_expr_outer_reads(regions: Slice[u32], shift, depth: u32, flat: bool, edit edges: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if shift>regions.len: return -3
+	if not flat or depth>=regions.len-shift: return 0
+	let span=depth+shift
+	let ancestor=regions[regions.len-span-1]
+	if ancestor==0: return 0
+	var n: u32=0
+	for i in 0..<span:
+		let child=regions[regions.len-1-i]
+		if child==0: continue
+		if edges.len-n<2: return -1
+		edges[n]=ancestor
+		edges[n+1]=child
+		n+=2
+	return as_i64(n/2)
+
+// Budget flags are accumulated over the whole expression before printing.
+@export_abi
+pub fn web_expr_budget(callbacks, stepped: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not callbacks and not stepped: return 0
+	let p=web_expressions_put(edit dst:, pos: 0, text: b"let $left=pageSteps;const $step=n=>{if(($left-=n)<0)throw Error('IterationLimit');};")
+	if not callbacks: return p
+	return web_expressions_put(edit dst:, pos: p, text: b"const $each=(items,filter,fn)=>{let size;const kept=[];for(let i=0;i<items.length;i++){$step(1);const v=fn(items[i],i);if(filter&&!v)continue;const item=filter?items[i]:v;size=pageSize(item,size);kept.push(item)}return kept};")
+
+// Bit 0 runtime read, 1 join, 2 ordered, 3 may refuse, 4 optional.
+// The lower group supplies the call or derive refusal fact.
+@export_abi
+pub fn web_expr_policy(op, id: u32, checked: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if op>60 or (op==33 and id>=63): return -3
+	if dst.len==0: return -1
+	var bits: u8=0
+	if web_dataset_runtime(op:, id:): bits=1
+	if op==33 and id==28: bits+=2
+	let refuses=op==28 or op==32 or (op==14 and id>1) or ((op==33 or op==7) and checked)
+	if refuses: bits+=8
+	if refuses or op==18 or op==19: bits+=4
+	if op==33 and plan_bytecode_stdlib_returns_option(as_u8(id)): bits+=16
+	dst[0]=bits
+	let n=web_expr_budget(callbacks: op==48 or op==49, stepped: op==33 and plan_bytecode_stdlib_list_stepped(as_u8(id)), edit dst: dst.tail_mut(1))
+	if n<0: return n
+	return n+1

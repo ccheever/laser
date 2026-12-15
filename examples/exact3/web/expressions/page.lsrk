@@ -1,0 +1,73 @@
+// A stepped call spends from the single counter emitted by web_expr_budget.
+// This writer is given evaluated JS arguments, in source order.
+@export_abi
+pub fn web_expr_page_call(id: u32, args: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if id>=WEB_EXPRESSIONS_ARITY.len or not plan_bytecode_stdlib_list_stepped(as_u8(id)): return -3
+	let n=web_expressions_valid(args)
+	if n<0: return n
+	if n!=as_i64(WEB_EXPRESSIONS_ARITY[id]): return -3
+	let check=id==39 or id==58 or id==41
+	var p: i64=0
+	if check: p=web_expressions_put(edit dst:, pos: p, text: b"pageValue(")
+	if id==28:
+		p=web_expressions_put(edit dst:, pos: p, text: b"((a,b)=>{$step(a.length);return $checkedJoin(a,b,67108864)})(")
+	else:
+		p=web_expressions_put(edit dst:, pos: p, text: b"((a,b,c)=>{")
+		if id==57: p=web_expressions_put(edit dst:, pos: p, text: b"if(Number.isInteger(a)&&a>=0)$step(a);return $range(a)")
+		if id==54: p=web_expressions_put(edit dst:, pos: p, text: b"$step(a.length);return a.reduce((s,x)=>s+x,0)")
+		if id==39: p=web_expressions_put(edit dst:, pos: p, text: b"$step(a.length+b.length);return a.concat(b)")
+		if id==58: p=web_expressions_put(edit dst:, pos: p, text: b"$step(a.length);for(const list of a)$step(list.length);return a.flat()")
+		if id==41: p=web_expressions_put(edit dst:, pos: p, text: b"const parts=a.split(b,$left+1);$step(parts.length);return parts.map(p=>p.toWellFormed())")
+		if id==36: p=web_expressions_put(edit dst:, pos: p, text: b"if(typeof a==='string')return a.slice(b,c).toWellFormed();const index=n=>{n=Math.trunc(n)||0;return n<0?Math.max(a.length+n,0):Math.min(n,a.length)};$step(Math.max(0,index(c)-index(b)));return a.slice(b,c)")
+		if id==22: p=web_expressions_put(edit dst:, pos: p, text: b"if(typeof a==='string')return a.includes(b);for(const x of a){$step(1);if(x===b||x!==x&&b!==b)return true}return false")
+		if id==40: p=web_expressions_put(edit dst:, pos: p, text: b"if(typeof a==='string')return a.indexOf(b);for(let i=0;i<a.length;i++){$step(1);if(a[i]===b)return i}return -1")
+		p=web_expressions_put(edit dst:, pos: p, text: b"})(")
+	for i in 0..<as_u32(n):
+		if i!=0: p=web_expressions_put(edit dst:, pos: p, text: b",")
+		let a=web_expressions_span(data: args, index: i)
+		p=web_expressions_put(edit dst:, pos: p, text: args.tail(a.start).take(a.count))
+	if check: p=web_expressions_put(edit dst:, pos: p, text: b")")
+	return web_expressions_put(edit dst:, pos: p, text: b")")
+
+// A resource status binding may be skipped in the recovery walk only
+// when every instruction and both option-branch targets match.
+const WEB_EXPRESSIONS_STATUS: Slice[u8]=b"\x1f\x20\x25\x26\x0c\x27\x1d\x24\x02\x28"
+
+@export_abi
+pub fn web_dataset_status(code: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var reader=plan_reader_new()
+	let status=plan_bytecode_instructions(edit r: reader, data: code)
+	if status.op==43 or status.op==45:
+		let call=plan_bytecode_instructions(edit r: reader, data: code)
+		if call.op!=33 or call.arg0!=4: return false
+		let end=plan_bytecode_instructions(edit r: reader, data: code)
+		return not plan_sticky_failed(reader) and end.op==40 and reader.pos==code.len
+	if status.op!=50: return false
+	var no: u64=0
+	var done: u64=0
+	for i in 0..<WEB_EXPRESSIONS_STATUS.len:
+		let ins=plan_bytecode_instructions(edit r: reader, data: code)
+		if ins.op!=WEB_EXPRESSIONS_STATUS[i]: return false
+		if i==0: no=ins.arg0
+		if i==6: done=ins.arg0
+		if i==7 and no!=as_u64(ins.pc): return false
+		if i==9 and done!=as_u64(ins.pc): return false
+		if (i==3 or i==4) and ins.arg0!=0: return false
+	return not plan_sticky_failed(reader) and reader.pos==code.len
+
+// Scan a single reachable instruction stream. The active walk supplies
+// nested bodies separately. Bits indicate runtime and status reads.
+@export_abi
+pub fn web_dataset_reads(code: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var reader=plan_reader_new()
+	var bits: i64=0
+	while reader.pos<code.len:
+		let ins=plan_bytecode_instructions(edit r: reader, data: code)
+		if plan_sticky_failed(reader): return -3
+		let op=as_u32(ins.op)
+		if web_dataset_runtime(op:, id: as_u32(ins.arg0)): bits=bits|1
+		if op==43 or op==45 or op==50 or op==53 or (op>=56 and op<=60): bits=bits|2
+	return bits
