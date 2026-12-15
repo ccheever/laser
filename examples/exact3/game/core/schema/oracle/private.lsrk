@@ -169,3 +169,95 @@ pub fn test_gc_schema_term_bounds() -> bool:
 	if gc_schema_game_terms(writers: w.take(7), terms: w.take(7), bundle: false): return false
 	if not gc_schema_game_terms(writers: w.take(8), terms: w.take(8), bundle: true): return false
 	return not gc_schema_game_terms(writers: w, terms: w, bundle: true)
+
+pub fn test_gc_schema_layout_tail() -> bool:
+	var work: FixedArray[u64, 3]=fixed_new()
+	let arr=gc_schema_index_layouts(src: b"\x0d\xff\xff\xff\xff\x03", edit work: work.as_mut_slice())
+	if arr!=0: return false
+	if gc_schema_index_layouts(src: b"\x0c", edit work: work.as_mut_slice())!=GC_SCHEMA_NONE: return false
+	var two: FixedArray[u64, 6]=fixed_new()
+	let truncated=gc_schema_index_layouts(src: b"\x0f12345678\x01\x00\x00\x00\x01\x00\x00\x00", edit work: two.as_mut_slice())
+	if truncated!=GC_SCHEMA_NONE: return false
+	if gc_schema_index_layouts(src: b"\x0f12345678", edit work: work.as_mut_slice())!=GC_SCHEMA_NONE: return false
+	if gc_schema_index_layouts(src: b"\x0d1234", edit work: work.as_mut_slice())!=GC_SCHEMA_NONE: return false
+	return gc_schema_index_layouts(src: b"\x0d123", edit work: work.as_mut_slice())==GC_SCHEMA_NONE
+
+pub fn test_gc_schema_page_boundaries() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	let bad=gc_engine_marks_changed_pages(rows: 32, index: 0, drain: false, edit run: a.as_mut_slice())
+	if bad.code!=2: return false
+	let first=gc_engine_marks_changed_pages(rows: 64, index: 63, drain: false, edit run: a.as_mut_slice())
+	let previous=gc_engine_marks_changed_pages(rows: 64, index: 64, drain: false, edit run: a.as_mut_slice())
+	if first.code!=0 or previous.code!=1 or previous.first!=63 or previous.end!=64 or previous.page!=0: return false
+	let duplicate=gc_engine_marks_changed_pages(rows: 64, index: 64, drain: false, edit run: a.as_mut_slice())
+	let old=gc_engine_marks_changed_pages(rows: 64, index: 3, drain: false, edit run: a.as_mut_slice())
+	if duplicate.code!=2 or old.code!=2: return false
+	let second=gc_engine_marks_changed_pages(rows: 64, index: 65, drain: false, edit run: a.as_mut_slice())
+	let last=gc_engine_marks_changed_pages(rows: 64, index: 4294967295, drain: false, edit run: a.as_mut_slice())
+	if second.code!=0 or last.code!=1 or last.page!=1 or last.first!=0 or last.end!=2: return false
+	let full=gc_engine_marks_changed_pages(rows: 64, index: 0, drain: true, edit run: a.as_mut_slice())
+	let empty=gc_engine_marks_changed_pages(rows: 64, index: 0, drain: true, edit run: a.as_mut_slice())
+	return full.page==67108863 and full.first==63 and full.end==64 and empty.code==0
+
+fn gc_schema_event(event: u32, edit state: Slice[u64]) -> u32:
+	return gc_engine_activity_step(columns: 2, resources: 2, skip: false, event:, index: 5, generation: 3, edit state:)
+
+pub fn test_gc_schema_activity_edges() -> bool:
+	var a: FixedArray[u64, 12]=fixed_new()
+	var small: FixedArray[u64, 11]=fixed_new()
+	if gc_schema_event(event: 0, edit state: small.as_mut_slice())!=4: return false
+	if gc_engine_activity_step(columns: 1, resources: 1, skip: true, event: 0, index: 0, generation: 0, edit state: a.as_mut_slice())!=0: return false
+	if gc_schema_event(event: 1, edit state: a.as_mut_slice())!=4: return false
+	if gc_schema_event(event: 0, edit state: a.as_mut_slice())!=1: return false
+	if gc_schema_event(event: 4, edit state: a.as_mut_slice())!=4: return false
+	if gc_schema_event(event: 3, edit state: a.as_mut_slice())!=1: return false
+	if gc_schema_event(event: 2, edit state: a.as_mut_slice())!=1: return false
+	if gc_schema_event(event: 3, edit state: a.as_mut_slice())!=3: return false
+	if gc_schema_event(event: 3, edit state: a.as_mut_slice())!=4: return false
+	if a[0]!=1 or a[1]!=1 or a[2]!=1 or a[4]!=12884901893: return false
+	if gc_schema_event(event: 5, edit state: a.as_mut_slice())!=2: return false
+	if gc_schema_event(event: 2, edit state: a.as_mut_slice())!=4: return false
+	if gc_schema_event(event: 3, edit state: a.as_mut_slice())!=2: return false
+	if gc_schema_event(event: 4, edit state: a.as_mut_slice())!=3: return false
+	if a[0]!=3 or a[1]!=1 or a[2]!=0: return false
+	if gc_schema_event(event: 5, edit state: a.as_mut_slice())!=0: return false
+	let invalid=gc_engine_derived_capability_invalidate(4)
+	return invalid.status==1 and invalid.invalidate==0 and invalid.bytes==0
+
+pub fn test_gc_schema_bad_descriptors() -> bool:
+	var words: FixedArray[u64, 16]=fixed_new()
+	var table: FixedArray[u32, 32]=fixed_new()
+	var short: FixedArray[u64, 5]=fixed_new()
+	let odd=gc_schema_new(hz: 1, page_rows: 64, rows: short.as_slice(), text: b"", makers: 0, edit table: table.as_mut_slice())
+	if odd.code!=12: return false
+	words[4]=13
+	let unknown=gc_schema_new(hz: 1, page_rows: 64, rows: words.as_slice(), text: b"", makers: 0, edit table: table.as_mut_slice())
+	if unknown.code!=12 or unknown.first!=1: return false
+	words[4]=3
+	words[5]=20
+	words[8]=11
+	words[9]=20
+	words[12]=6
+	let paged=gc_schema_new(hz: 1, page_rows: 64, rows: words.as_slice(), text: b"", makers: 0, edit table: table.as_mut_slice())
+	if paged.code!=0: return false
+	words[12]=10
+	words[13]=20
+	let clash=gc_schema_new(hz: 1, page_rows: 64, rows: words.as_slice(), text: b"", makers: 0, edit table: table.as_mut_slice())
+	if clash.code!=10 or clash.first!=2: return false
+	var page: FixedArray[u8, 8]=fixed_new()
+	let no_default=gc_resource_entry_of(mode: 0, name: b"xyz", short_name: b"x", declared: b"xyz", units: b"", value: b"abc", has_default: false, outer: 1, inner: 2, edit page: page.as_mut_slice())
+	return no_default.end==4 and not no_default.defaulted
+
+pub fn test_gc_schema_collision_order() -> bool:
+	var words: FixedArray[u64, 16]=fixed_new()
+	for i in 0..<4:
+		words[i*4]=1
+		words[i*4+1]=8
+		words[i*4+2]=as_u64(i)
+		words[i*4+3]=1
+	let abc=gc_schema_duplicates(rows: words.as_slice(), text: b"dcba")
+	if abc.code!=4 or abc.first!=3 or abc.second!=2: return false
+	words[5]=7
+	words[13]=7
+	let next=gc_schema_duplicates(rows: words.as_slice(), text: b"abcd")
+	return next.first==1 and next.second==3
