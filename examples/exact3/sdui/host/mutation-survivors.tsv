@@ -3,3 +3,4 @@ leaf_scene.lsrk	pt>106.0 to pt>=106.0	The extra assignment overwrites 106.0 with
 leaf_scene.lsrk	as_u32(enc)!=0 to false	The math tape uses a constant short label and at most 256 five-point rule paths. Its valid shapes always fit the 65536-byte wire and all record counts fit u16.
 scene_project.lsrk	kind<6 to kind<5	Kind 5 falls through to subtraction and still maps to 2.
 shapes.lsrk	r[3] r[4] r[5] zero stores redirected within 3..5	All three header bytes start zero in fresh fixed arrays.
+remote_runtime.lsrk	id>s[2] to id>=s[2]	The extra assignment leaves the closed generation identical.

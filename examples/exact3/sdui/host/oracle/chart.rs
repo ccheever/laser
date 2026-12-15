@@ -10,6 +10,9 @@ fn chart() {
         println!("\tif not sh_compare_chart(mark: {i}, raw: pts.as_slice().take(16), wire: {}, hits: {}, flags: {}, base: {}): return false",
             literal(&c.wire),literal(c.hit_targets_wire.as_bytes()),c.flags,literal(c.wire_b64.as_bytes()));
     }
+    let c=lower_chart(ChartMark::Pie,0,"revenue",&points[..1],NumFmt::Usd,300.,150.).unwrap();
+    println!("\tif not sh_compare_chart(mark: 4, raw: pts.as_slice().take(2), wire: {}, hits: {}, flags: {}, base: {}): return false",
+        literal(&c.wire),literal(c.hit_targets_wire.as_bytes()),c.flags,literal(c.wire_b64.as_bytes()));
     for (n,w) in [(0,300.),(1,0.),(121,300.),(1,100001.)] {
         let bad=vec![SeriesPoint{x:1.,y:100.};n];
         let err=lower_chart(ChartMark::Bar,0,"revenue",&bad,NumFmt::Usd,w,150.).unwrap_err();

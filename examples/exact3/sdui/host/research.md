@@ -43,3 +43,28 @@ by the lane or other selected declarations. The published base is snapshot
 006, including libm. No copy of Directory or LayoutGraph is needed.
 Single-owner value updates and deliberate publication after reservation
 follow those examples. K source here has no dependency on the Rust tree.
+
+## Projection and parsers
+
+A 29-word node retains fields invisible to PRJ1, including slot generation,
+the semantic tag and the hash of the chart series. The K commit plan
+removes obsolete slots, sets quota, and emits ordered writes inside one
+core turn. It uses a zeroed 65536-word direct index, trading 512 KiB per
+commit for constant-time keyed lookups. The adapter supplies the borrowed
+storage and calls CoreSession through the existing Rust API. There is no
+K sub-arena transaction implementation at the initial merge base.
+
+The original mark mutation survived because the chart vectors supplied
+tags directly. Replay now exercises sh_mark too. Initial rejection log
+was an unexpected success (15 passed, 0 failed, all three arms). A
+second batch added u16 capacity cases, duplicate sinks, visibility,
+nonfinite flags, empty overrides, a one-sector pie and a stale cancel.
+The JSON encoder emits keys in the workspace's serde_json map order using
+the vendored quoted string and shortest decimal routines.
+
+Native parser replay uses xorshift seed 0x1222facecafe with mutations
+of four harvested inputs. It verifies errors and successful output, with
+a separate comparison against Rust libm 0.2.16 for trigonometry and pie
+wire. On arm64 Darwin the initial sample had 2697 sine differences
+(maximum 1 ULP), 2733 cosine differences (1 ULP), and 26146 tangent
+differences (3 ULP). The K values matched libm on all 196608 inputs.

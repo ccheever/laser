@@ -120,3 +120,31 @@ s,n=re.subn(r'if ([\w.]+).len\(\) > (out_(?:name_)?cap) \{\s*return SDUI_ERR_BUF
 assert n==7,n
 s=re.sub(r'if (out_(?:name_)?ptr).is_null\(\) \{\s*return SDUI_ERR_INVALID_ARG;\s*\}','',s)
 path.write_text(s)
+replace(project,'to_json_bytes','json(self)')
+transform('ffi','        self.last_texts_json =','        let prev =','''
+        let mut data=vec![];
+        let spans:Vec<_>=texts.iter().map(|s|crate::bridge::put(&mut data,s.as_bytes())).collect();
+        let mut buf=vec![0;2+3*spans.len()+6*data.len()];
+        let n=crate::k::sh_texts(&spans,&data,&mut buf).unwrap();
+        self.last_texts_json=crate::bridge::finish(buf,n).unwrap();
+''')
+transform('ffi','        if self.widgets.contains_key','        if self.remotes.contains_key','''
+        let profile=self.host.arenas.profile(SubArenaId(arena_id)).map_or(0,|p|p as u32+1);
+        let rc=crate::k::sh_profile(self.widgets.contains_key(&arena_id),profile,1).unwrap();
+        if rc!=0{return Err(rc);}
+''','fn ensure_remote(')
+transform('ffi','        if h.remotes.contains_key','        if let Some(existing)','''
+        let profile=h.host.arenas.profile(SubArenaId(arena_id)).map_or(0,|p|p as u32+1);
+        let rc=crate::k::sh_profile(h.remotes.contains_key(&arena_id),profile,2).unwrap();
+        if rc!=0{return rc;}
+''','fn exact_sdui_mount_x3wd_widget(')
+transform(project,'fn project_action(','pub fn commit_projected_scene(', (adapter/'nodes.rs').read_text())
+replace(project,'commit_projected_scene',(adapter/'commit.rs').read_text())
+replace('runtime','lower_charts','''
+    let graph=self.graph.as_ref().ok_or(WireError::InvalidTag)?;
+    crate::scene_project::charts(&self.nodes,graph,&self.style_presets)?.into_iter().filter_map(|n|n.chart)
+        .map(|c|lower_chart(ChartMark::from_u8(c.mark).ok_or(WireError::InvalidTag)?,c.series_idx,
+              graph.series_name(c.series_idx).unwrap_or("series"),
+              graph.series_points(c.series_idx).ok_or(WireError::InvalidTag)?,c.fmt,viewport_w,viewport_h)
+              .map_err(|_|WireError::BudgetExceeded)).collect()
+''')

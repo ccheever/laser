@@ -61,7 +61,7 @@ if not bench:
     if mode==['replay']: sys.exit()
     for i,line in enumerate(Path('oracle/mutations.tsv').read_text().splitlines()):
         old,new,test=line.split('\t')
-        assert code.count(old)==1,old
+        assert new!=old and code.count(old)==1,old
         (work/'fault.lsrk').write_text(code.replace(old,new)+'\n'+tests)
         result=replay('fault',True)
         assert test in str(result['failures']),result
@@ -89,6 +89,8 @@ if bench:
     save()
 
 if full:
+    from compare import compare
+    compare(run,root,work)
     from integrate import integrate
     integrate(run,root,work)
 ev['passed']=True

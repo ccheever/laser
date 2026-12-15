@@ -7,3 +7,6 @@ if parent!=65535: t[1]=parent	if parent==65535: t[1]=parent	test_sh_projection
 if count>64: return 5	if count>=64: return 5	test_sh_stream
 if size>1024: return 5	if size>=1024: return 5	test_sh_requests
 if code==1: return -2	if code==1: return -3	test_sh_requests
+if remote and flags[idx]==1: return false	if remote and flags[idx]==1: return true	test_sh_node_plan
+if slot==0: sh_request(edit ops:,edit n:,i:,op: 7)	if slot!=0: sh_request(edit ops:,edit n:,i:,op: 7)	test_sh_node_plan
+if a[25]==1:	if a[25]==2:	test_sh_projection

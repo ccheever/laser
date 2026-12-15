@@ -1,6 +1,8 @@
 fn projected(sc:&ProjectedScene) {
     let full=sc.to_prj1_bytes(None,0).unwrap();
     println!("\tif not sh_recode(b: {},profile: {},want: {}): return false",literal(&full),literal(sc.profile.as_bytes()),literal(&full));
+    let json=ProjectedScene::from_prj1_bytes(&full).unwrap().1.to_json_bytes();
+    println!("\tif not sh_json_case(b: {},profile: {},want: {}): return false",literal(&full),literal(sc.profile.as_bytes()),literal(&json));
     let mut next=sc.clone();
     next.revision+=1;
     next.nodes[0].style+=1;

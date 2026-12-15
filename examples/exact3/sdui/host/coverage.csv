@@ -7,6 +7,6 @@ sdui/host/src/leaf_scene.rs,349,src,partial,3,leaf_scene.lsrk shapes.lsrk types.
 sdui/host/src/lib.rs,36,src,untouched,0,,Interface planned
 sdui/host/src/remote_runtime.rs,1008,src,partial,1,remote_runtime.lsrk,Stream fences restore identity dispatch and patch policies. Staging and maps remain Rust.
 sdui/host/src/runtime.rs,782,src,partial,1,runtime.lsrk,Ledger revision acknowledgment and edit checks. Region and graph lifecycle remain Rust.
-sdui/host/src/scene_project.rs,1138,src,partial,1,scene_project.lsrk prj1.lsrk,Role tag hash visible and PRJ1. Projection and JSON remain Rust.
+sdui/host/src/scene_project.rs,1138,src,partial,1,scene_project.lsrk prj1.lsrk json.lsrk,Visibility attributes slot requests PRJ1 and JSON. Rust stores the public projection and executes core turns.
 sdui/host/tests/hardening_1222.rs,1289,test,untouched,0,,Interface planned
 sdui/host/tests/scene_projection.rs,1420,test,untouched,0,,Interface planned

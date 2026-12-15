@@ -39,6 +39,7 @@ pub fn test_sh_capacity() -> bool:
 	return true
 
 fn sh_compare_chart(mark: u32, raw: Slice[u64], wire,hits: Slice[u8], flags: u32, base: Slice[u8]) -> bool:
+	if sh_mark(mark)!=mark or sh_mark(6)!=255: return false
 	var m: FixedArray[u64,18]=fixed_new()
 	var t: FixedArray[u64,840]=fixed_new()
 	var b: FixedArray[u8,16384]=fixed_new()
@@ -149,6 +150,7 @@ pub fn test_sh_stream() -> bool:
 	s[7]=2
 	if sh_stream(op: 2,id: 1,epoch: 0,edit s: s.as_mut_slice())!=0 or s[6]!=1: return false
 	if sh_stream(op: 2,id: 2,epoch: 0,edit s: s.as_mut_slice())!=0 or s[6]!=0: return false
+	if sh_stream(op: 2,id: 1,epoch: 0,edit s: s.as_mut_slice())!=0 or s[0]!=3: return false
 	s[3]=1
 	s[4]=2
 	if sh_stream(op: 4,id: 2,epoch: 0,edit s: s.as_mut_slice())!=1: return false
@@ -166,3 +168,90 @@ pub fn test_sh_stream() -> bool:
 	s[0]=sh_span(b"send")
 	if sh_dispatch(found: true,digest: 1,local: 1,action: b"send",allowed: b"send",names: s.as_slice().take(1))!=0: return false
 	return sh_dispatch(found: true,digest: 1,local: 2,action: b"send",allowed: b"send",names: s.as_slice().take(1))==1
+
+fn sh_json_case(b,profile,want: Slice[u8]) -> bool:
+	var rows: FixedArray[u64,128]=fixed_new()
+	var data: FixedArray[u8,2048]=fixed_new()
+	var dst: FixedArray[u8,4096]=fixed_new()
+	let a=sh_prj_decode(b:,edit t: rows.as_mut_slice())
+	if as_u32(a)!=0: return false
+	let count=sw_len(a)
+	for i in 0..<b.len:
+		data[i]=b[i]
+	for i in 0..<profile.len:
+		data[b.len+i]=profile[i]
+	rows[1]=sw_span(p: b.len,n: profile.len)
+	var p=b.len+profile.len
+	for i in 0..<count:
+		let pos=4+i*SH_STRIDE
+		for j in 0..<SH_STRIDE:
+			rows[pos+j]=rows[pos+j+1]
+		let n=sh_tag(kind: as_u32(rows[pos+4]),edit dst: data.as_mut_slice().tail_mut(p))
+		rows[pos+5]=sw_span(p:,n:)
+		p+=n
+	let result=sh_json(t: rows.as_slice().take(4+count*SH_STRIDE),data: data.as_slice(),edit b: dst.as_mut_slice())
+	return sh_check(answer: result,b: dst.as_slice(),code: 0,want:)
+
+pub fn test_sh_node_plan() -> bool:
+	var f: FixedArray[u8,4]=fixed_new()
+	sh_fallback(kind: 128,idx: 1,known: true,edit flags: f.as_mut_slice())
+	if sh_parent(remote: true,idx: 1,parent: 65535,flags: f.as_slice()): return false
+	sh_fallback(kind: 128,idx: 1,known: false,edit flags: f.as_mut_slice())
+	if not sh_parent(remote: true,idx: 1,parent: 65535,flags: f.as_slice()): return false
+	if sh_show(parent: true,conditions: b"\x01\x00",edit flag: f.as_mut_slice()): return false
+	if sh_parent(remote: false,idx: 1,parent: 0,flags: f.as_slice()): return false
+	if not sh_show(parent: true,conditions: b"\x00\x01",edit flag: f.as_mut_slice()): return false
+	if not sh_parent(remote: false,idx: 1,parent: 0,flags: f.as_slice()): return false
+	var a: FixedArray[u64,29]=fixed_new()
+	var attr: FixedArray[u64,15]=fixed_new()
+	var count: FixedArray[u32,1]=fixed_new()
+	var action: FixedArray[u64,3]=fixed_new()
+	attr[0]=1
+	attr[2]=sh_span(b"title")
+	attr[5]=3
+	attr[6]=7
+	attr[7]=sh_span(b"value")
+	attr[8]=1
+	attr[9]=0x4000000000000000
+	attr[10]=5
+	attr[11]=3
+	attr[12]=8
+	sh_node(remote: false,idx: 0,parent: 65535,kind: 14,style: 2,slot: SH_ABSENT,attrs: attr.as_slice(),action: action.as_slice(),edit count: count.as_mut_slice(),edit a: a.as_mut_slice())
+	if a[7]!=attr[2] or a[14]!=7 or a[9]!=attr[7] or a[10]!=attr[9] or a[20]!=3 or a[21]!=8 or a[24]!=0 or count[0]!=1: return false
+	if (sh_flags(a.as_slice())&8)==0: return false
+	a[10]=0x7ff0000000000000
+	if (sh_flags(a.as_slice())&8)!=0: return false
+	a[10]=0
+	a[28]=0
+	if (sh_flags(a.as_slice())&8)!=0: return false
+	sh_node(remote: true,idx: 0,parent: 65535,kind: 4,style: 2,slot: 0,attrs: attr.as_slice(),action: action.as_slice(),edit count: count.as_mut_slice(),edit a: a.as_mut_slice())
+	if a[7]!=0 or a[14]!=SH_ABSENT or a[20]!=SH_ABSENT: return false
+	var map: FixedArray[u64,4]=fixed_new()
+	var old: FixedArray[u64,2]=fixed_new()
+	old[1]=1
+	var ops: FixedArray[u64,12]=fixed_new()
+	var vals: FixedArray[u64,3]=fixed_new()
+	let n=sh_commit(cur: a.as_slice(),prev: a.as_slice(),old: old.as_slice(),data: b"",edit map: map.as_mut_slice(),edit ops: ops.as_mut_slice(),edit values: vals.as_mut_slice())
+	if n!=3 or ops[0]!=0x100000001 or ops[1]!=2 or ops[2]!=4: return false
+	if sh_arena(actual: 0,want: 1,done: true,ok: false)!=18: return false
+	if sh_arena(actual: 1,want: 2,done: false,ok: false)!=1: return false
+	if sh_profile(occupied: true,actual: 0,want: 1)!=-2 or sh_profile(occupied: false,actual: 2,want: 1)!=-2: return false
+	return sh_profile(occupied: false,actual: 0,want: 1)==0 and sh_profile(occupied: false,actual: 1,want: 1)==0
+
+pub fn test_sh_bounds() -> bool:
+	var r: FixedArray[u64,4]=fixed_new()
+	r[2]=f64_to_bits(1.0e-12)
+	let d=sh_domain(mark: 1,raw: r.as_slice(),vw: 10.0,vh: 15.0)
+	if d.dx!=1.0e-12 or d.dy!=1.0: return false
+	var m: FixedArray[u64,18]=fixed_new()
+	var t: FixedArray[u64,14]=fixed_new()
+	var b: FixedArray[u8,1024]=fixed_new()
+	var v: FixedArray[u8,1024]=fixed_new()
+	if sh_lower_chart(mark: 6,series: 0,name: b"",raw: r.as_slice(),fmt: 0,vw: 15.0,vh: 15.0,edit m: m.as_mut_slice(),edit t: t.as_mut_slice(),edit b: b.as_mut_slice(),edit wire: v.as_mut_slice())!=6: return false
+	var c=sw_io()
+	sh_coord(edit b: b.as_mut_slice(),edit c:,bits: 0x7f7fffff)
+	if not b.as_slice().eq_at(0,b"340282346638528859811704183484516925440.00"): return false
+	var rows: FixedArray[u64,29]=fixed_new()
+	c=sw_io()
+	let island=b"\x00\x00\xff\xff\x00\x00\x00\x00\x04\x00\x00\x00\x00\x00\x02\x00\x00"
+	return sh_read_node(b: island,edit c:,sandbox: true,edit t: rows.as_mut_slice())==1

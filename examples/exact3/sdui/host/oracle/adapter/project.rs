@@ -97,3 +97,10 @@ fn visible(sc:&ProjectedScene)->Vec<String> {
     let n=k::sh_visible(&cur[4..],&data,&mut spans).unwrap();
     spans[..n as usize].iter().map(|s|string(&data,*s)).collect()
 }
+fn json(sc:&ProjectedScene)->Vec<u8>{
+    let mut data=vec![];
+    let cur=pack(sc,&mut data);
+    let mut buf=vec![0;160+sc.nodes.len()*640+6*data.len()];
+    let n=k::sh_json(&cur,&data,&mut buf).unwrap();
+    finish(buf,n).unwrap()
+}
