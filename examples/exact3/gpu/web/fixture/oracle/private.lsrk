@@ -28,3 +28,10 @@ pub fn test_wf_wrapped_slot() -> bool:
 	if dst.as_slice().read_u32_le(20)!=1073741824: return false
 	if wf_scene_wrapping(g: 0, surface: 0, width: 0, height: 0, slot: 42949673, edit dst: dst.as_mut_slice())!=4672: return false
 	return dst.as_slice().read_u32_le(20)==4
+
+pub fn test_wf_one_short() -> bool:
+	var d: FixedArray[u8, 64]=fixed_new()
+	d[0]=197
+	if wf_case(g: 0, kind: 3, k: 4, edit dst: d.as_mut_slice().take_mut(63))!=64: return false
+	if d[0]!=197: return false
+	return wf_case(g: 0, kind: 3, k: 4, edit dst: d.as_mut_slice())==64 and d[0]!=197
