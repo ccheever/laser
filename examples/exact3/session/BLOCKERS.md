@@ -43,7 +43,7 @@ The case names and captured output are in checks/evidence.json.
 ### Remaining owners
 
 The 15 open rows in GROUPS.tsv are reserved for the coordinator's
-writers. At 74a884c05 archive retains public projections, file operations
+writers. At 0b618a2e6 archive retains public projections, file operations
 and buffer loans in Rust. Waits needs the contract frontend and a dedicated
 iOS simulator. The carriers writer reports an answer timeout on both
 control and linked runs. See carriers/oracle/pipe-initial.txt. The other
@@ -73,7 +73,7 @@ in Rust. The edit test module does not have complete input replay.
 * In session/src/request_json.rs the decimal scanner has three runs
   of digits and then traverses the coefficient. I wanted to keep the
   range from the first digit to the exponent across the other loops.
-  The loop.lsrk reproducer fails on 2f0700f0c and 9d7587d8.
+  The loop.lsrk reproducer fails on 2f0700f0c, 9d7587d8 and 91ed8193.
 
 ```text
 pub fn scan(s: Slice[u8], pos: u32) -> u32:
@@ -112,9 +112,9 @@ Lean certify gate failed on `session` (312 residual site(s)): ses_decimal (funct
 
   The diagnostic was `[LSR0107] Error line 2:2 (31..64): unsupported call target in K`.
   Binding `let raw=b"source/0/item"` and taking `raw.take(n)` works.
-  Update 4 still reports LSR0107 on the direct literal.
+  Update 5 still reports LSR0107 on the direct literal.
 
-### Module boundaries on update 4
+### Module boundaries on updates 4 and 5
 
 The earlier scalar-only assumption at the Rust boundary was too
 conservative. The pinned compiler emitted Rust bindings for all 49
@@ -177,7 +177,7 @@ Public functions and the fixed descriptors need no such join.
 
 Plan's plan_utf8 calls base_validate and certifies no_alloc. The
 session join with the imported validator failed on both plan_utf8
-and plan_reader_str. This reproduces the failure at 9d7587d8.
+and plan_reader_str. This reproduces the failure at 9d7587d8 and 91ed8193.
 
 In provider.lsrk
 

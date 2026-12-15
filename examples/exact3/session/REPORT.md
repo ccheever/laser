@@ -1,7 +1,7 @@
 # Session lead report
 
 The writer plan and frozen interface cover 109 files and 46,576 lines.
-The lead owns checks, sources and editing. At coordinator tip 74a884c05,
+The lead owns checks, sources and editing. At coordinator tip 0b618a2e6,
 archive, waits and carriers have published runnable slices. Twelve
 groups covering 86 files have no published directory yet.
 The adjacent api, host, ios, verify and web crates are separate assignments.
@@ -22,15 +22,16 @@ replay. checks/evidence.json retains unfiltered Cargo failure output.
 ## Results
 
 * The inventory check accounted for each Rust file exactly once.
-  Compiler 9d7587d8 passed the 49 cross-file record calls on all
-  three native test arms, wasm32 and through generated Rust bindings.
-  The joined library had 3,105 Lean approvals and 2,024 residual sites
+  Compiler 91ed8193 passed 49 cross-file record calls on all three
+  native test arms, wasm32 and through generated Rust bindings.
+  The joined library had 3,109 Lean approvals and 2,020 residual sites
   per target.
-* The six-group suite has 870 cases. Native O3, ASan/UBSan, Pilot and wasm32
-  passed all 870. The suite includes 109 archive cases, 140 waits
-  cases and 19 carriers cases. The archive and waits reports at the
-  coordinator tip still count 103 and 135. The joined suite uses the
-  current committed vectors.
+* All 872 cases passed on native O3, ASan/UBSan, Pilot and wasm32.
+  This includes 109 archive cases, 140 waits cases, 21 carriers
+  cases and 602 cases across the three lead groups.
+
+### Update 4 measurements pending replacement on update 5
+
 * For checks, native64 and wasm32 each had 247 Lean approvals and 252 residual sites.
   All 283 tests passed on native O3, ASan/UBSan, Pilot and wasm32 via Node.
   There were 273 regenerated Rust vectors and ten private checks.
@@ -63,12 +64,14 @@ replay. checks/evidence.json retains unfiltered Cargo failure output.
   changed_lines calls was 67.20 ms in Rust and 102.75 ms in K. Both
   peaked at 1.5 MiB. See editing/bench.json.
 * The last repository gate passed 22 cap tests, issue formatting
-  and 1,978 references with zero errors or unchecked items.
+  and 2,028 references with zero errors or unchecked items.
 
 ## Open integration gate
 
 The Cargo comparison exits 1. With the K overlay and with stock Rust,
-exact-session had 433 passes, 11 failures and 73 ignored. The dependent
+the original exact-session tally included 433 passes, 11 failures and
+73 ignored. This included a passing origin_session child. The separate
+archive control confirmed 432 passes, 11 failures and 73 ignored. The dependent
 exact-session-verify had 114 passes, six failures and 16 ignored.
 The failure names match on both paths. A filtered child failure
 captured in the output of one failed parent is reported separately.
