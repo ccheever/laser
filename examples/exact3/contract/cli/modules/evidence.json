@@ -8,18 +8,561 @@
       {
         "name": "build",
         "command": "$LASER build modules.lsrk --release --lean --static-lib libmodules.a --emit-abi abi",
+        "cwd": "$WORK",
         "exit": 0,
-        "approved": 1906,
-        "residual": 516
+        "approved": 1942,
+        "residual": 530
+      },
+      {
+        "name": "wasm_build",
+        "command": "$LASER build wasm.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=1048576 --wasm-export laser_test_cli_modules_exhaustion --wasm-export laser_test_cli_modules_malformed --wasm-export laser_test_cli_modules_arities --wasm-export laser_test_cli_modules_publish --wasm-export laser_test_cli_modules_schema_0 --wasm-export laser_test_cli_modules_reason_1 --wasm-export laser_test_cli_modules_written_2 --wasm-export laser_test_cli_modules_schema_3 --wasm-export laser_test_cli_modules_written_4 --wasm-export laser_test_cli_modules_schema_5 --wasm-export laser_test_cli_modules_written_6 --wasm-export laser_test_cli_modules_reason_7 --wasm-export laser_test_cli_modules_written_8 --wasm-export laser_test_cli_modules_schema_9 --wasm-export laser_test_cli_modules_written_10 --wasm-export laser_test_cli_modules_schema_11 --wasm-export laser_test_cli_modules_written_12 --wasm-export laser_test_cli_modules_schema_13 --wasm-export laser_test_cli_modules_written_14 --wasm-export laser_test_cli_modules_schema_15 --wasm-export laser_test_cli_modules_written_16 --wasm-export laser_test_cli_modules_schema_17 --wasm-export laser_test_cli_modules_written_18 --wasm-export laser_test_cli_modules_schema_19 --wasm-export laser_test_cli_modules_written_20 --wasm-export laser_test_cli_modules_schema_21 --wasm-export laser_test_cli_modules_written_22 --wasm-export laser_test_cli_modules_schema_23 --wasm-export laser_test_cli_modules_written_24 --wasm-export laser_test_cli_modules_schema_25 --wasm-export laser_test_cli_modules_written_26 --wasm-export laser_test_cli_modules_reason_27 --wasm-export laser_test_cli_modules_written_28 --wasm-export laser_test_cli_modules_reason_29 --wasm-export laser_test_cli_modules_written_30 --wasm-export laser_test_cli_modules_reason_31 --wasm-export laser_test_cli_modules_written_32 --wasm-export laser_test_cli_modules_schema_33 --wasm-export laser_test_cli_modules_written_34 --wasm-export laser_test_cli_modules_schema_35 --wasm-export laser_test_cli_modules_written_36 --wasm-export laser_test_cli_modules_schema_37 --wasm-export laser_test_cli_modules_written_38 --wasm-export laser_test_cli_modules_schema_39 --wasm-export laser_test_cli_modules_written_40 --wasm-export laser_test_cli_modules_schema_41 --wasm-export laser_test_cli_modules_written_42 --wasm-export laser_test_cli_modules_schema_43 --wasm-export laser_test_cli_modules_written_44 --wasm-export laser_test_cli_modules_schema_45 --wasm-export laser_test_cli_modules_written_46 --wasm-export laser_test_cli_modules_schema_47 --wasm-export laser_test_cli_modules_written_48 --wasm-export laser_test_cli_modules_schema_49 --wasm-export laser_test_cli_modules_written_50 --wasm-export laser_test_cli_modules_schema_51 --wasm-export laser_test_cli_modules_written_52 --wasm-export laser_test_cli_modules_reason_53 --wasm-export laser_test_cli_modules_written_54 --wasm-export laser_test_cli_modules_schema_55 --wasm-export laser_test_cli_modules_schema_56 --wasm-export laser_test_cli_modules_reason_57 --wasm-export laser_test_cli_modules_reason_58 --wasm-export laser_test_cli_modules_reason_59 --wasm-export laser_test_cli_modules_schema_60 --wasm-export laser_test_cli_modules_expand_61 --wasm-export laser_test_cli_modules_expand_62 --wasm-export laser_test_cli_modules_expand_63 --wasm-export laser_test_cli_modules_expand_64 --wasm-export laser_test_cli_modules_expand_65 --wasm-export laser_test_cli_modules_outer_66 --wasm-export laser_test_cli_modules_bind_67 --wasm-export laser_test_cli_modules_expand_68 --wasm-export laser_test_cli_modules_outer_69 --wasm-export laser_test_cli_modules_bind_70 --wasm-export laser_test_cli_modules_expand_71 --wasm-export laser_test_cli_modules_outer_72 --wasm-export laser_test_cli_modules_bind_73 --wasm-export laser_test_cli_modules_expand_74 --wasm-export laser_test_cli_modules_outer_75 --wasm-export laser_test_cli_modules_bind_76 --wasm-export laser_test_cli_modules_expand_77 --wasm-export laser_test_cli_modules_outer_78 --wasm-export laser_test_cli_modules_bind_79 --wasm-export laser_test_cli_modules_expand_80 --wasm-export laser_test_cli_modules_outer_81 --wasm-export laser_test_cli_modules_bind_82 --wasm-export laser_test_cli_modules_expand_83 --wasm-export laser_test_cli_modules_outer_84 --wasm-export laser_test_cli_modules_bind_85 --wasm-export laser_test_cli_modules_expand_86 --wasm-export laser_test_cli_modules_expand_87 --wasm-export laser_test_cli_modules_expand_88 --wasm-export laser_test_cli_modules_expand_89 --wasm-export laser_test_cli_modules_expand_90 --wasm-export laser_test_cli_modules_expand_91 --wasm-export laser_test_cli_modules_expand_92 --wasm-export laser_test_cli_modules_expand_93 --wasm-export laser_test_cli_modules_expand_94 --wasm-export laser_test_cli_modules_expand_95 --wasm-export laser_test_cli_modules_expand_96 --wasm-export laser_test_cli_modules_expand_97 --wasm-export laser_test_cli_modules_expand_98 --wasm-export laser_test_cli_modules_expand_99 --wasm-export laser_test_cli_modules_expand_100 --wasm-export laser_test_cli_modules_expand_101 --wasm-export laser_test_cli_modules_expand_102 --wasm-export laser_test_cli_modules_expand_103 --wasm-export laser_test_cli_modules_expand_104 --wasm-export laser_test_cli_modules_expand_105 --wasm-export laser_test_cli_modules_expand_106 --wasm-export laser_test_cli_modules_expand_107 --wasm-export laser_test_cli_modules_expand_108 --wasm-export laser_test_cli_modules_expand_109 --wasm-export laser_test_cli_modules_expand_110 --wasm-export laser_test_cli_modules_expand_111 --wasm-export laser_test_cli_modules_expand_112 --wasm-export laser_test_cli_modules_expand_113 --wasm-export laser_test_cli_modules_expand_114 --wasm-export laser_test_cli_modules_expand_115 --wasm-export laser_test_cli_modules_expand_116 --wasm-export laser_test_cli_modules_expand_117 --wasm-export laser_test_cli_modules_same_118 --wasm-export laser_test_cli_modules_same_119 --wasm-export laser_test_cli_modules_same_120 --wasm-export laser_test_cli_modules_same_121 --wasm-export laser_test_cli_modules_same_122 --wasm-export laser_test_cli_modules_same_123 --wasm-export laser_test_cli_modules_same_124 --wasm-export laser_test_cli_modules_same_125 --wasm-export laser_test_cli_modules_same_126 --wasm-export laser_test_cli_modules_same_127 --wasm-export laser_test_cli_modules_same_128 --wasm-export laser_test_cli_modules_same_129 --wasm-export laser_test_cli_modules_same_130 --wasm-export laser_test_cli_modules_same_131 --wasm-export laser_test_cli_modules_same_132 --wasm-export laser_test_cli_modules_same_133 --wasm-export laser_test_cli_modules_same_134 --wasm-export laser_test_cli_modules_same_135 --wasm-export laser_test_cli_modules_same_136 --wasm-export laser_test_cli_modules_same_137 --wasm-export laser_test_cli_modules_same_138 --wasm-export laser_test_cli_modules_same_139 --wasm-export laser_test_cli_modules_same_140 --wasm-export laser_test_cli_modules_same_141 --wasm-export laser_test_cli_modules_same_142 --wasm-export laser_test_cli_modules_same_143 --wasm-export laser_test_cli_modules_same_144 --wasm-export laser_test_cli_modules_same_145 --wasm-export laser_test_cli_modules_same_146 --wasm-export laser_test_cli_modules_same_147 --wasm-export laser_test_cli_modules_same_148 --wasm-export laser_test_cli_modules_same_149 --wasm-export laser_test_cli_modules_same_150 --wasm-export laser_test_cli_modules_same_151 --wasm-export laser_test_cli_modules_same_152 --wasm-export laser_test_cli_modules_same_153 --wasm-export laser_test_cli_modules_same_154 --wasm-export laser_test_cli_modules_same_155 --wasm-export laser_test_cli_modules_same_156 --wasm-export laser_test_cli_modules_same_157 --wasm-export laser_test_cli_modules_same_158 --wasm-export laser_test_cli_modules_same_159 --wasm-export laser_test_cli_modules_same_160 --wasm-export laser_test_cli_modules_same_161 --wasm-export laser_test_cli_modules_same_162 --wasm-export laser_test_cli_modules_same_163 --wasm-export laser_test_cli_modules_same_164 --wasm-export laser_test_cli_modules_same_165 --wasm-export laser_test_cli_modules_same_166 --wasm-export laser_test_cli_modules_same_167 --wasm-export laser_test_cli_modules_same_168 --wasm-export laser_test_cli_modules_same_169 --wasm-export laser_test_cli_modules_same_170 --wasm-export laser_test_cli_modules_same_171 --wasm-export laser_test_cli_modules_same_172 --wasm-export laser_test_cli_modules_same_173 --wasm-export laser_test_cli_modules_same_174 --wasm-export laser_test_cli_modules_same_175 --wasm-export laser_test_cli_modules_same_176 --wasm-export laser_test_cli_modules_same_177 --wasm-export laser_test_cli_modules_same_178 --wasm-export laser_test_cli_modules_same_179 --wasm-export laser_test_cli_modules_same_180 --wasm-export laser_test_cli_modules_same_181 --wasm-export laser_test_cli_modules_same_182 --wasm-export laser_test_cli_modules_same_183 --wasm-export laser_test_cli_modules_same_184 --wasm-export laser_test_cli_modules_same_185 --wasm-export laser_test_cli_modules_same_186 --wasm-export laser_test_cli_modules_same_187 --wasm-export laser_test_cli_modules_same_188 --wasm-export laser_test_cli_modules_same_189 --wasm-export laser_test_cli_modules_same_190 -o modules.wasm",
+        "cwd": "$WORK",
+        "exit": 0,
+        "approved": 2223,
+        "residual": 561
+      },
+      {
+        "name": "roundtrip_build",
+        "command": "$LASER build roundtrip.lsrk --release --lean --static-lib libroundtrip.a --emit-abi abi",
+        "cwd": "$WORK",
+        "exit": 0,
+        "approved": 1954,
+        "residual": 535
       }
     ],
     "2": [
       {
+        "name": "artifacts",
+        "command": "cargo build --offline --locked --message-format=json -p contract --lib",
+        "cwd": "$RUST_TREE",
+        "exit": 0
+      },
+      {
+        "name": "compile_oracle",
+        "command": "rustc @rust.args",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "name": "harvest",
+        "command": "./harvest",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "name": "link",
+        "command": "rustc --crate-name cli_k --edition=2024 --crate-type=rlib -O abi/modules.rs -L native=. -l static=modules -o libcli_k.rlib",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "name": "compile_native",
+        "command": "rustc @native.args",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "name": "compile_verified",
+        "command": "rustc @verified.args",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "name": "verified",
+        "command": "./verified",
+        "cwd": "$WORK",
+        "exit": 0,
+        "cases": 118
+      },
+      {
+        "name": "probe",
+        "command": "./native probe",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "name": "build_skip_cli_desugar",
+        "command": "rustc @native.args",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_desugar",
+        "command": "./native probe",
+        "cwd": "$WORK",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "build_skip_cli_bind",
+        "command": "rustc @native.args",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_bind",
+        "command": "./native probe",
+        "cwd": "$WORK",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "build_skip_cli_module_query",
+        "command": "rustc @native.args",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_module_query",
+        "command": "./native probe",
+        "cwd": "$WORK",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "restore",
+        "command": "rustc @native.args",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "name": "cycles",
+        "command": "./native cycles",
+        "cwd": "$WORK",
+        "exit": 0,
+        "cases": 40
+      },
+      {
         "name": "replay",
         "command": "$LASER test tests.lsrk",
-        "passed": 184,
-        "tests": 184,
+        "cwd": "$WORK",
+        "exit": 0,
+        "passed": 195,
+        "tests": 195
+      },
+      {
+        "name": "wasm",
+        "command": "node $GROUP/oracle/wasm.js modules.wasm 195",
+        "cwd": "$WORK",
+        "exit": 0,
+        "passed": 195
+      },
+      {
+        "name": "compile_generated",
+        "command": "rustc @generate.args",
+        "cwd": "$WORK",
         "exit": 0
+      },
+      {
+        "name": "generated",
+        "command": "./generate",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "name": "fault_same",
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 183,
+        "tests": 195,
+        "refused": true
+      },
+      {
+        "name": "fault_schema",
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 190,
+        "tests": 195,
+        "refused": true
+      },
+      {
+        "name": "fault_written",
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 187,
+        "tests": 195,
+        "refused": true
+      },
+      {
+        "name": "fault_handler",
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 193,
+        "tests": 195,
+        "refused": true
+      },
+      {
+        "name": "fault_tools",
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 194,
+        "tests": 195,
+        "refused": true
+      },
+      {
+        "name": "fault_rewrite",
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 193,
+        "tests": 195,
+        "refused": true
+      },
+      {
+        "name": "fault_order",
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 149,
+        "tests": 195,
+        "refused": true
+      },
+      {
+        "name": "fault_notification",
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 194,
+        "tests": 195,
+        "refused": true
+      },
+      {
+        "name": "fault_bound",
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 193,
+        "tests": 195,
+        "refused": true
+      },
+      {
+        "name": "fault_options",
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 161,
+        "tests": 195,
+        "refused": true
+      },
+      {
+        "name": "fault_state",
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 194,
+        "tests": 195,
+        "refused": true
+      },
+      {
+        "name": "fault_empty_json",
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 194,
+        "tests": 195,
+        "refused": true
+      },
+      {
+        "name": "fault_dispatch",
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 194,
+        "tests": 195,
+        "refused": true
+      },
+      {
+        "name": "fault_arity",
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 194,
+        "tests": 195,
+        "refused": true
+      },
+      {
+        "name": "fault_utf8",
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 194,
+        "tests": 195,
+        "refused": true
+      },
+      {
+        "name": "audit_store.lsrk",
+        "command": "kmutate store.lsrk --root . --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prelude.lsrk store.lsrk types.lsrk lists.lsrk texts.lsrk written.lsrk json.lsrk schema.lsrk walk.lsrk events.lsrk rewrite.lsrk declarations.lsrk bounds.lsrk calls.lsrk expand.lsrk api.lsrk suite.lsrk > mutated.lsrk && exec \"$LASER\" test mutated.lsrk' --max 1 --seed 1 --timeout 240 --out $WORK/store.lsrk.tsv",
+        "exit": 0,
+        "results": [
+          {
+            "file": "store.lsrk",
+            "line": "61",
+            "class": "1",
+            "was": "b[a+i]!=b[c+i]",
+            "became": "true",
+            "result": "refused",
+            "seconds": "25",
+            "source": "if b[a+i]!=b[c+i]: return false"
+          }
+        ],
+        "log": ""
+      },
+      {
+        "name": "audit_types.lsrk",
+        "command": "kmutate types.lsrk --root . --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prelude.lsrk store.lsrk types.lsrk lists.lsrk texts.lsrk written.lsrk json.lsrk schema.lsrk walk.lsrk events.lsrk rewrite.lsrk declarations.lsrk bounds.lsrk calls.lsrk expand.lsrk api.lsrk suite.lsrk > mutated.lsrk && exec \"$LASER\" test mutated.lsrk' --max 1 --seed 1 --timeout 240 --out $WORK/types.lsrk.tsv",
+        "exit": 0,
+        "results": [
+          {
+            "file": "types.lsrk",
+            "line": "16",
+            "class": "1",
+            "was": "n!=cli_m_len(d:, id: y)",
+            "became": "false",
+            "result": "refused",
+            "seconds": "28",
+            "source": "if n!=cli_m_len(d:, id: y): return false"
+          }
+        ],
+        "log": ""
+      },
+      {
+        "name": "audit_lists.lsrk",
+        "command": "kmutate lists.lsrk --root . --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prelude.lsrk store.lsrk types.lsrk lists.lsrk texts.lsrk written.lsrk json.lsrk schema.lsrk walk.lsrk events.lsrk rewrite.lsrk declarations.lsrk bounds.lsrk calls.lsrk expand.lsrk api.lsrk suite.lsrk > mutated.lsrk && exec \"$LASER\" test mutated.lsrk' --max 1 --seed 1 --timeout 240 --out $WORK/lists.lsrk.tsv",
+        "exit": 0,
+        "results": [
+          {
+            "file": "lists.lsrk",
+            "line": "31",
+            "class": "1",
+            "was": "n==0",
+            "became": "false",
+            "result": "refused",
+            "seconds": "22",
+            "source": "if n==0: return CLI_M_NONE"
+          }
+        ],
+        "log": ""
+      },
+      {
+        "name": "audit_texts.lsrk",
+        "command": "kmutate texts.lsrk --root . --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prelude.lsrk store.lsrk types.lsrk lists.lsrk texts.lsrk written.lsrk json.lsrk schema.lsrk walk.lsrk events.lsrk rewrite.lsrk declarations.lsrk bounds.lsrk calls.lsrk expand.lsrk api.lsrk suite.lsrk > mutated.lsrk && exec \"$LASER\" test mutated.lsrk' --max 1 --seed 1 --timeout 240 --out $WORK/texts.lsrk.tsv",
+        "exit": 0,
+        "results": [
+          {
+            "file": "texts.lsrk",
+            "line": "75",
+            "class": "1",
+            "was": "field",
+            "became": "true",
+            "result": "refused",
+            "seconds": "28",
+            "source": "if field: name=cli_m_get(d:, id: name, i: 0)"
+          }
+        ],
+        "log": ""
+      },
+      {
+        "name": "audit_written.lsrk",
+        "command": "kmutate written.lsrk --root . --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prelude.lsrk store.lsrk types.lsrk lists.lsrk texts.lsrk written.lsrk json.lsrk schema.lsrk walk.lsrk events.lsrk rewrite.lsrk declarations.lsrk bounds.lsrk calls.lsrk expand.lsrk api.lsrk suite.lsrk > mutated.lsrk && exec \"$LASER\" test mutated.lsrk' --max 1 --seed 1 --timeout 240 --out $WORK/written.lsrk.tsv",
+        "exit": 0,
+        "results": [
+          {
+            "file": "written.lsrk",
+            "line": "28",
+            "class": "1",
+            "was": "first==CLI_M_NONE",
+            "became": "false",
+            "result": "refused",
+            "seconds": "40",
+            "source": "if first==CLI_M_NONE: continue"
+          }
+        ],
+        "log": ""
+      },
+      {
+        "name": "audit_json.lsrk",
+        "command": "kmutate json.lsrk --root . --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prelude.lsrk store.lsrk types.lsrk lists.lsrk texts.lsrk written.lsrk json.lsrk schema.lsrk walk.lsrk events.lsrk rewrite.lsrk declarations.lsrk bounds.lsrk calls.lsrk expand.lsrk api.lsrk suite.lsrk > mutated.lsrk && exec \"$LASER\" test mutated.lsrk' --max 1 --seed 1 --timeout 240 --out $WORK/json.lsrk.tsv",
+        "exit": 0,
+        "results": [
+          {
+            "file": "json.lsrk",
+            "line": "130",
+            "class": "1",
+            "was": "event==11",
+            "became": "false",
+            "result": "refused",
+            "seconds": "49",
+            "source": "if event==11:"
+          }
+        ],
+        "log": ""
+      },
+      {
+        "name": "audit_schema.lsrk",
+        "command": "kmutate schema.lsrk --root . --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prelude.lsrk store.lsrk types.lsrk lists.lsrk texts.lsrk written.lsrk json.lsrk schema.lsrk walk.lsrk events.lsrk rewrite.lsrk declarations.lsrk bounds.lsrk calls.lsrk expand.lsrk api.lsrk suite.lsrk > mutated.lsrk && exec \"$LASER\" test mutated.lsrk' --max 1 --seed 1 --timeout 240 --out $WORK/schema.lsrk.tsv",
+        "exit": 0,
+        "results": [
+          {
+            "file": "schema.lsrk",
+            "line": "24",
+            "class": "1",
+            "was": "mode==2",
+            "became": "true",
+            "result": "refused",
+            "seconds": "33",
+            "source": "if mode==2:"
+          }
+        ],
+        "log": ""
+      },
+      {
+        "name": "audit_walk.lsrk",
+        "command": "kmutate walk.lsrk --root . --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prelude.lsrk store.lsrk types.lsrk lists.lsrk texts.lsrk written.lsrk json.lsrk schema.lsrk walk.lsrk events.lsrk rewrite.lsrk declarations.lsrk bounds.lsrk calls.lsrk expand.lsrk api.lsrk suite.lsrk > mutated.lsrk && exec \"$LASER\" test mutated.lsrk' --max 1 --seed 1 --timeout 240 --out $WORK/walk.lsrk.tsv",
+        "exit": 0,
+        "results": [
+          {
+            "file": "walk.lsrk",
+            "line": "28",
+            "class": "1",
+            "was": "k==0",
+            "became": "false",
+            "result": "refused",
+            "seconds": "32",
+            "source": "if k==0: cli_m_push(edit d:, id: hits, value: node)"
+          }
+        ],
+        "log": ""
+      },
+      {
+        "name": "audit_events.lsrk",
+        "command": "kmutate events.lsrk --root . --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prelude.lsrk store.lsrk types.lsrk lists.lsrk texts.lsrk written.lsrk json.lsrk schema.lsrk walk.lsrk events.lsrk rewrite.lsrk declarations.lsrk bounds.lsrk calls.lsrk expand.lsrk api.lsrk suite.lsrk > mutated.lsrk && exec \"$LASER\" test mutated.lsrk' --max 1 --seed 1 --timeout 240 --out $WORK/events.lsrk.tsv",
+        "exit": 0,
+        "results": [
+          {
+            "file": "events.lsrk",
+            "line": "45",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "refused",
+            "seconds": "35",
+            "source": "if cli_m_len(d:, id: params)>cli_m_len(d:, id: args):"
+          }
+        ],
+        "log": ""
+      },
+      {
+        "name": "audit_rewrite.lsrk",
+        "command": "kmutate rewrite.lsrk --root . --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prelude.lsrk store.lsrk types.lsrk lists.lsrk texts.lsrk written.lsrk json.lsrk schema.lsrk walk.lsrk events.lsrk rewrite.lsrk declarations.lsrk bounds.lsrk calls.lsrk expand.lsrk api.lsrk suite.lsrk > mutated.lsrk && exec \"$LASER\" test mutated.lsrk' --max 1 --seed 1 --timeout 240 --out $WORK/rewrite.lsrk.tsv",
+        "exit": 0,
+        "results": [
+          {
+            "file": "rewrite.lsrk",
+            "line": "21",
+            "class": "1",
+            "was": "not cli_m_is(d:, b:, id: cli_m_lookup(d:, b:, obj: meta, key: b\"handlers\"), word: b\"tools[].name\")",
+            "became": "false",
+            "result": "refused",
+            "seconds": "37",
+            "source": "if not cli_m_is(d:, b:, id: cli_m_lookup(d:, b:, obj: meta, key: b\"handlers\"), word: b\"tools[].name\"): continue"
+          }
+        ],
+        "log": ""
+      },
+      {
+        "name": "audit_declarations.lsrk",
+        "command": "kmutate declarations.lsrk --root . --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prelude.lsrk store.lsrk types.lsrk lists.lsrk texts.lsrk written.lsrk json.lsrk schema.lsrk walk.lsrk events.lsrk rewrite.lsrk declarations.lsrk bounds.lsrk calls.lsrk expand.lsrk api.lsrk suite.lsrk > mutated.lsrk && exec \"$LASER\" test mutated.lsrk' --max 1 --seed 1 --timeout 240 --out $WORK/declarations.lsrk.tsv",
+        "exit": 0,
+        "results": [
+          {
+            "file": "declarations.lsrk",
+            "line": "140",
+            "class": "1",
+            "was": "cli_m_equal(d:, b:, x: cli_m_get(d:, id: item, i: 0), y: name)",
+            "became": "false",
+            "result": "refused",
+            "seconds": "41",
+            "source": "if cli_m_equal(d:, b:, x: cli_m_get(d:, id: item, i: 0), y: name):"
+          }
+        ],
+        "log": ""
+      },
+      {
+        "name": "audit_bounds.lsrk",
+        "command": "kmutate bounds.lsrk --root . --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prelude.lsrk store.lsrk types.lsrk lists.lsrk texts.lsrk written.lsrk json.lsrk schema.lsrk walk.lsrk events.lsrk rewrite.lsrk declarations.lsrk bounds.lsrk calls.lsrk expand.lsrk api.lsrk suite.lsrk > mutated.lsrk && exec \"$LASER\" test mutated.lsrk' --max 1 --seed 1 --timeout 240 --out $WORK/bounds.lsrk.tsv",
+        "exit": 0,
+        "results": [
+          {
+            "file": "bounds.lsrk",
+            "line": "66",
+            "class": "1",
+            "was": "t==0 or t==12",
+            "became": "true",
+            "result": "refused",
+            "seconds": "40",
+            "source": "if t==0 or t==12:"
+          }
+        ],
+        "log": ""
+      },
+      {
+        "name": "audit_calls.lsrk",
+        "command": "kmutate calls.lsrk --root . --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prelude.lsrk store.lsrk types.lsrk lists.lsrk texts.lsrk written.lsrk json.lsrk schema.lsrk walk.lsrk events.lsrk rewrite.lsrk declarations.lsrk bounds.lsrk calls.lsrk expand.lsrk api.lsrk suite.lsrk > mutated.lsrk && exec \"$LASER\" test mutated.lsrk' --max 1 --seed 1 --timeout 240 --out $WORK/calls.lsrk.tsv",
+        "exit": 0,
+        "results": [
+          {
+            "file": "calls.lsrk",
+            "line": "95",
+            "class": "1",
+            "was": "cli_m_member(edit d:, edit b:, name:, ty: cli_m_get(d:, id: f, i: 1), value:) and cli_m_admit(edit d:, edit b:, m:, meta:, option: name, value:, surfaces:)",
+            "became": "true",
+            "result": "refused",
+            "seconds": "45",
+            "source": "else if cli_m_member(edit d:, edit b:, name:, ty: cli_m_get(d:, id: f, i: 1), value:) and cli_m_admit(edit d:, edit b:, m:, meta:, option: name, value:, surfaces:):"
+          }
+        ],
+        "log": ""
+      },
+      {
+        "name": "audit_expand.lsrk",
+        "command": "kmutate expand.lsrk --root . --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prelude.lsrk store.lsrk types.lsrk lists.lsrk texts.lsrk written.lsrk json.lsrk schema.lsrk walk.lsrk events.lsrk rewrite.lsrk declarations.lsrk bounds.lsrk calls.lsrk expand.lsrk api.lsrk suite.lsrk > mutated.lsrk && exec \"$LASER\" test mutated.lsrk' --max 1 --seed 1 --timeout 240 --out $WORK/expand.lsrk.tsv",
+        "exit": 0,
+        "results": [
+          {
+            "file": "expand.lsrk",
+            "line": "80",
+            "class": "1",
+            "was": "s[i]==32",
+            "became": "false",
+            "result": "refused",
+            "seconds": "45",
+            "source": "if s[i]==32:"
+          }
+        ],
+        "log": ""
+      },
+      {
+        "name": "audit_api.lsrk",
+        "command": "kmutate api.lsrk --root . --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prelude.lsrk store.lsrk types.lsrk lists.lsrk texts.lsrk written.lsrk json.lsrk schema.lsrk walk.lsrk events.lsrk rewrite.lsrk declarations.lsrk bounds.lsrk calls.lsrk expand.lsrk api.lsrk suite.lsrk > mutated.lsrk && exec \"$LASER\" test mutated.lsrk' --max 1 --seed 1 --timeout 240 --out $WORK/api.lsrk.tsv",
+        "exit": 0,
+        "results": [
+          {
+            "file": "api.lsrk",
+            "line": "102",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "refused",
+            "seconds": "0",
+            "source": "for i in 0..<count:"
+          }
+        ],
+        "log": ""
       }
     ],
     "3": [
@@ -27,7 +570,9 @@
         "name": "stock",
         "command": "cargo test --offline --locked --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2",
         "exit": 101,
-        "error": "hed in 0.00s\n\nerror: 5 targets failed:\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n",
+        "stage": "python3 $CLI/oracle/adapter/integrate.py stock",
+        "cwd": "$WORK/tree",
+        "error": "ed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 5 targets failed:\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n",
         "contract": {
           "passed": 2275,
           "failed": 116,
@@ -173,7 +718,9 @@
         "name": "adapter",
         "command": "cargo test --offline --locked --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2",
         "exit": 101,
-        "error": "failed:\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n    `-p exact-agent-mcp --doc`\n",
+        "stage": "python3 $GROUP/oracle/adapter/install.py",
+        "cwd": "$WORK/tree",
+        "error": " 'cfg(docsrs,test)' --check-cfg 'cfg(feature, values())' --error-format human` (exit status: 1)\nnote: test exited abnormally; to see the full output pass --no-capture to the harness.\nerror: 6 targets failed:\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n    `-p exact-agent-mcp --doc`\n",
         "contract": {
           "passed": 2275,
           "failed": 116,
@@ -317,5 +864,26 @@
       }
     ]
   },
-  "vectors": 184
+  "failed_steps": [
+    "integration"
+  ],
+  "base": {
+    "fields.lsrk": "006",
+    "json.lsrk": "006",
+    "libm/cube.lsrk": "006",
+    "libm/integral.lsrk": "006",
+    "libm/power.lsrk": "006",
+    "libm/roots.lsrk": "006",
+    "libm/single.lsrk": "006",
+    "libm/trig.lsrk": "006",
+    "number.lsrk": "006",
+    "pull.lsrk": "006",
+    "radix.lsrk": "006",
+    "text.lsrk": "006"
+  },
+  "vectors": 191,
+  "json": "seed 1133004 generated 1000000 invalid 219293",
+  "new_failures": [],
+  "removed_failures": [],
+  "run_note": "Full run supplemented by fresh Rust harvest, native adapter comparisons, four additional targeted mutations and updated native/sanitized/Pilot and Wasm replay after adding a truncated UTF-8 assertion. Implementation and reference vectors unchanged."
 }

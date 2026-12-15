@@ -67,6 +67,23 @@ the space for a directory and an error list. The correct loan takes
 eight header words, 31 payload words and four five-word entries. The
 test requires success with 59 words and refusal with 58.
 
+The first UTF-8 fault run printed `195/195 passed` after replacing the
+validation check for inequality with a greater-than comparison. An
+invalid leading byte sets the high bits of the validator result. A
+truncated multibyte sequence can instead return a short prefix. Adding
+a lone byte 0xc3 to the malformed input test caught the mutation on
+all three arms, leaving `194/195 passed` in the faulty build. The
+15 targeted K faults include both dispatch and the original empty-string
+fault so that moving a seeded mutation to another line cannot hide
+either regression.
+
+The per-file audit ran one sample with seed 1 for each of the 15
+implementation files. All were refused. In api.lsrk the mutator changed
+a range token. A direct replay of that change exited 2 with
+`seed.lsrk: K line 3613: expected exclusive upper bound '..<'`.
+That refusal establishes no runtime behavior. The separate targeted
+dispatch, width and UTF-8 mutations compiled and failed tests.
+
 ## Authoring friction
 
 K cannot put borrowed slices in a record. The traversal helpers pass
@@ -86,3 +103,8 @@ back. The K adapter's output loans occupied 2,176 bytes. The Rust result
 string had capacity 76 bytes. These are retained buffer sizes. They omit
 input loans and transient allocations and cannot establish peak memory.
 Shared-machine variance is high. This small query lost time and space.
+
+The original and adapted contract suites both fail on the pinned tree.
+[The integration report](REPORT.md) lists the failing targets and a
+sample refusal. Keeping the failing exit status distinguishes a matched
+baseline from a clean integration run.
