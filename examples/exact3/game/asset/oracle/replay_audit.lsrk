@@ -50,3 +50,21 @@ fn ga_replay_faultsound(b: Slice[u8]) -> bool:
 	if info[3]*2!=want.len or info[4]!=ga_samples(b: wire, frames: true): return false
 	if ga_pcm(b: wire, edit dst: samples.as_mut_slice().take_mut(want.len))!=0: return false
 	return ga_same(a: want, b: samples.as_slice().take(want.len))
+
+fn ga_replay_zerowidth(b: Slice[u8]) -> bool:
+	var buf: FixedArray[u8,2080]=fixed_new()
+	var rects: FixedArray[u32,1]=fixed_new()
+	let size=ga_write_picture(w: 0, h: 2, sampling: 0, border: 0, form: 0, a: 1, rows: 1, rects: rects.as_slice().take(0), src: b.tail(1), edit dst: buf.as_mut_slice())
+	if size==0: return b[0]==3
+	var info: FixedArray[u32,12]=fixed_new()
+	return b[0]==4 and ga_picture(b: buf.as_slice().take(size), seed: 0, edit info: info.as_mut_slice())==825
+
+fn ga_replay_mipoverflow(b: Slice[u8]) -> bool:
+	let enc=as_u32(b[0])
+	let chain=b[1]!=0
+	let side=b.read_u32_le(3)
+	let err=ga_mip_overflow(enc:, side:, chain:)
+	if err!=as_u32(b[2]): return false
+	if err!=0: return true
+	if chain: return ga_chain_bytes(enc:, side:)==ga_long(b:, p: 7)
+	return ga_level_bytes(enc:, side:)==ga_long(b:, p: 7)

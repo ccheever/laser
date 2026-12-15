@@ -13,7 +13,7 @@ pub fn ga_unit(enc: u32) -> u32:
 pub fn ga_level_bytes(enc, side: u32) -> u64:
 	let width=as_u64(ga_block(enc))
 	let blocks=(as_u64(side)+width-1)/width
-	return blocks*blocks*as_u64(ga_unit(enc))
+	return blocks*blocks*%as_u64(ga_unit(enc))
 
 @export_abi
 pub fn ga_chain_bytes(enc, side: u32) -> u64:
@@ -21,7 +21,7 @@ pub fn ga_chain_bytes(enc, side: u32) -> u64:
 	for i in 0..<32:
 		let size=side>>i
 		if size==0: break
-		total+=ga_level_bytes(enc:, side: size)
+		total=total+%ga_level_bytes(enc:, side: size)
 	return total
 
 @export_abi
@@ -117,4 +117,21 @@ fn ga_mip_plan(enc, size, srgb, length, capacity: u32) -> u32:
 	if cls==GA_NONE or enc>3 or srgb>1: return 824
 	if as_u64(length)!=ga_chain_bytes(enc:, side: size): return 827
 	if capacity<length+16: return 838
+	return 0
+
+// 64-bit Rust usize wraps in release. Debug builds ask for the first
+// failing operation before taking the wrapped result from the same ABI.
+@export_abi
+pub fn ga_mip_overflow(enc, side: u32, chain: bool) -> u32:
+	let width=as_u64(ga_block(enc))
+	let unit=as_u64(ga_unit(enc))
+	let blocks=(as_u64(side)+width-1)/width
+	if blocks*blocks>0xffffffffffffffff/unit: return 1
+	if not chain: return 0
+	var total: u64=0
+	for i in 0..<32:
+		let size=side>>i
+		let add=ga_level_bytes(enc:, side: size)
+		if add>0xffffffffffffffff-total: return 2
+		total+=add
 	return 0

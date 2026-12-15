@@ -1,4 +1,14 @@
 use crate::{k, result};
+fn check_size(enc: Encoding, side: u32, chain: bool) {
+    if cfg!(debug_assertions) {
+        match k::ga_mip_overflow(enc as _, side, chain).unwrap() {
+            0 => (),
+            1 => panic!("attempt to multiply with overflow"),
+            2 => panic!("attempt to add with overflow"),
+            _ => unreachable!(),
+        }
+    }
+}
 impl Encoding {
     pub const PRIORITY: [Self; 4] = [Self::Astc4x4, Self::Astc8x8, Self::Bc7, Self::Rgba8];
     pub fn from_byte(x: u8) -> Option<Self> {
@@ -16,9 +26,11 @@ impl Encoding {
         k::ga_unit(self as _).unwrap()
     }
     pub fn level_bytes(self, n: u32) -> usize {
+        check_size(self, n, false);
         k::ga_level_bytes(self as _, n).unwrap() as _
     }
     pub fn chain_bytes(self, n: u32) -> usize {
+        check_size(self, n, true);
         k::ga_chain_bytes(self as _, n).unwrap() as _
     }
 }
