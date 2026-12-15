@@ -185,3 +185,21 @@ The gate does not establish semantic equivalence or termination.
   information. The reader diagnostics now exercise every ordinary
   syntax-error category from the shared parser. File read failures
   during streaming and all malformed inputs have not been shown equal.
+
+## Audit scope
+
+[The final mutation samples](oracle/sweeps) contain 154 refused
+changes across 17 implementation files. They include 40 in lib.lsrk,
+eight per runtime and serialization file, and six per publication and
+guest file. Each file was sampled separately, with failed samples
+repeated after adding missing tests. The two equivalent changes from
+the earlier larger formatting sample remain in mutation-survivors.tsv.
+The check compares ordinary Debug output. Alternate pretty formatting,
+custom Serde serializers, allocation failure and platform path behavior
+outside the tested host have no differential evidence.
+
+The test-only selection generator includes the original private Rust
+projection in its oracle process. Cargo can produce multiple libraries
+named syn and quote. The harness selects syn 2 with extra-traits, then
+matches the quote dependency using the pinned Cargo fingerprint layout.
+A future change to that layout may require a harness update.

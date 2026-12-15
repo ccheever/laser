@@ -334,6 +334,13 @@
     },
     {
       "rung": 2,
+      "command": "rustc @link.args -o json_inputs",
+      "exit": 0,
+      "source": "json_inputs.rs",
+      "dependencies": "serde_json"
+    },
+    {
+      "rung": 2,
       "command": "rustc @link.args -o cli_oracle",
       "exit": 0,
       "source": "cli.rs",
@@ -346,8 +353,18 @@
     },
     {
       "rung": 2,
+      "command": "./json_inputs",
+      "exit": 0
+    },
+    {
+      "rung": 2,
       "command": "$LASER test cli_test.lsrk --json",
       "exit": 0
+    },
+    {
+      "rung": 2,
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1
     },
     {
       "rung": 2,
@@ -397,12 +414,12 @@
   ],
   "lean": {
     "wb_native": {
-      "approved": 1749,
-      "residual": 969
+      "approved": 1777,
+      "residual": 991
     },
     "wb_wasm32": {
-      "approved": 1749,
-      "residual": 969
+      "approved": 1777,
+      "residual": 991
     },
     "guest_native": {
       "approved": 69,
@@ -418,8 +435,8 @@
     "wasm": 2,
     "work": 16,
     "refusal": 19,
-    "vm": 60,
-    "cli": 22,
+    "vm": 64,
+    "cli": 46,
     "unit": 3,
     "refusals": 3,
     "cargo_reuse": 1,
@@ -470,6 +487,11 @@
       "vm",
       "if code==106:",
       "if code==107:"
+    ],
+    [
+      "cli",
+      "if code==19: return wb_put",
+      "if code==29: return wb_put"
     ],
     [
       "cli",
@@ -561,12 +583,16 @@
       "sha256": "2c9ae216afd404969fc20c9a4ae46e85f1c92f756878d2ea42df0aeffd26e8ca"
     },
     "modules": {
-      "count": 45,
-      "sha256": "3d321a0622a70d9fc9d5603a2d6a57d9cbfa6753ebc24911002979bbaa575005"
+      "count": 47,
+      "sha256": "ca0df2cfed15608ba844031da2a4fb871231151606ef0b5d74d005b4bcd9913c"
     },
     "publication": {
       "count": 12,
       "sha256": "036118688fc1d4d1f048f515972db1f7e866b362428c97a9897f1d10540bee8b"
+    },
+    "diagnostics": {
+      "count": 21,
+      "sha256": "e2ce62769d2b8d0ad32921e5722e52c2f9179f0d5eb607b8a2a36cb955ebe8d6"
     }
   }
 }

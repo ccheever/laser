@@ -28,7 +28,7 @@ LLP 0041.004, One decision before verification.
 
 ## Replacement boundary
 
-The five implementation areas have 1,881 lines of local K. The K
+The five implementation areas have 1,880 lines of local K. The K
 library builds from these files and vendored K alone. Generated
 bindings and native objects stay under CARGO_TARGET_DIR.
 
