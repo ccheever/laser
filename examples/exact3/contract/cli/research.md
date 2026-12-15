@@ -3,13 +3,13 @@
 ## Scope and dependencies
 
 The render group consumes base UTF-8 scalar decoding, validation,
-comparison, whitespace and decimal output. After the merge at a4758abd
-the vendor tree includes 262 K sources from the 21 direct Exact3
+comparison, whitespace and decimal output. After the merge at e1c90be60
+the vendor tree includes 410 K sources from the 21 direct Exact3
 dependencies, with their published schemas unchanged. None of those
 21 crates is needed by these two files. No local Exact3 stand-in is
-needed. The K render build uses [base snapshot 003](vendor/base/)
-unchanged. It supersedes 002, which lacked whitespace classification.
-The update removed cli_white. Support code specific to Rust here
+needed. The K render build uses [base snapshot 004](vendor/base/)
+unchanged. Its three active dependencies are byte-identical to 003.
+Moving from 002 to 003 replaced cli_white with base_whitespace. Support code specific to Rust here
 includes byte-to-scalar column conversion, Unix path comparison,
 ordered hash slots, three-line anchoring and grow-and-retry output.
 No dependency's test or coverage result transfers to this crate.
@@ -108,8 +108,8 @@ also samples boundary and seeded inputs. TSV fields use hex for
 bytes and a dash for the empty byte string. Index words are little
 endian. Each regeneration must match the committed bytes.
 
-Of 173 vectors, 53 cover quoted lines, 27 file excerpts, 16 ordered
-diagnostic lists and 77 diffs. The K-only cases check request order,
+Of 178 vectors, 53 cover quoted lines, 27 file excerpts, 17 ordered
+diagnostic lists and 81 diffs. The K-only cases check request order,
 malformed rows and text, exact capacity, overflow and retries. The
 synchronous excerpt API has no cancellation operation. A failed disk
 read and invalid disk UTF-8 both end with empty output. A malformed
@@ -119,7 +119,7 @@ also puts every Unicode scalar after a tab and compares exact output
 with a destination sized to the Rust answer. The sweeps are native
 only. They supplement the three-arm and Wasm vector comparisons.
 
-The [003 samples](oracle/bench.csv) use the same release workload
+The [003 samples](oracle/bench-003.csv) use the same release workload
 and allocator. Median batch times were 2.057 ms Rust and 15.053 ms K,
 a 7.32-fold slowdown by ratio of medians. Allocation counts and bytes
 were unchanged from 002. Neither run isolates CPU contention. The
@@ -167,7 +167,7 @@ mutation. It earned no credit. Keeping the call and allowing only
 ASCII space to trim caused 11 of the 81 excerpt checks to fail. The
 full run was restarted with the corrected mutation.
 
-## Replay and integration
+## Replay and integration on dc92ac9b
 
 | Module | Local sites approved | Residual | Three-arm tests | Rust vectors |
 |---|---:|---:|---:|---:|
@@ -201,7 +201,7 @@ publication, symbol and flag handling. Only the renderer inputs were
 captured here. Both test files remain at rung 0 pending edits, session,
 driver, command and their dependencies. The other 368 paths are
 assigned in [GROUPS.tsv](GROUPS.tsv) to 47 coordinator groups. Those
-implementations are absent at a4758abd. Their rows stay at rung 0.
+implementations are absent at e1c90be60. Their rows stay at rung 0.
 
 The first 003 comparison passed 2,272 Contract cases on stock and
 2,273 with K. There were 119 and 118 failures respectively and 4
@@ -220,11 +220,11 @@ component `target` to distinguish a build cache from a source tree.
 It got `the gallery can't reach the app's packages from here` where
 it expected `never among sources`. This was a harness error.
 
-## Final comparison
+## Corrected comparison on dc92ac9b
 
 After moving the integration fixtures to a sibling of the Cargo target
 directory, I reran the integration stage against the same three native
-archives. Rungs 1 and 2 in [evidence.json](evidence.json) come from
+archives. Rungs 1 and 2 in commit 1ccecc2a came from
 the preceding full check. Rung 3 records the two complete reruns.
 The gallery, timing and file-watcher cases passed on both sides.
 The final failing test names are identical to the first stock baseline.
@@ -245,3 +245,41 @@ The checks refused 19 excerpt mutations, 15 cap mutations and 21 diff
 mutations with actual failing test cases. Thus 2 files (297 Rust
 lines) reach rung 2. The remaining 370 files (168,225 lines) stay at
 rung 0. No row reaches rung 3. Keep the shipping Rust implementation.
+
+## Compiler 378c10b8 and base 004
+
+The pin changed at the end of the earlier comparison. The driver now
+reads the live compiler and reference pins, records rustc --version
+and checks it against rust-toolchain.toml. The compiler now diagnoses
+unknown calls. The three unchecked invariants in the shared findings
+are in the unchanged vendored route/codec, route/index and route/table.
+None is in the renderer's import graph. The route owner must correct
+them in the upstream files before a consumer builds those modules.
+All local input checks, seeded changes and integration were rerun
+against the new compiler.
+
+The first automatic mutation sample found two coverage gaps. A test
+that omitted ID byte comparison still passed. Using the distinct
+six-byte IDs syntax and syntaz in a two-slot table forces the same
+initial bucket and exposes the omission. The first diff sample missed
+three-line anchors exactly at a search bound and an over-allocation
+when the right side is shorter. Four more Rust vectors put the only
+matching three-line run on either side of the change. The retry test
+now supplies just nine words to delete three lines. The required
+storage is observable even when a larger loan would give correct text.
+
+A change to the cap probe's wrap condition caused a 90-second timeout.
+This earned no refusal credit. The K table can contain at most i items
+when testing input i, so i+1 probes suffice to find an empty slot or a
+matching key. A bounded loop expresses this invariant directly. The
+specific wrap mutation now fails a behavioral test. The additional
+named mutations cover both search directions and the 140-scalar edge.
+The [survivor table](mutation-survivors.tsv) explains equivalent changes
+in the fixed sample. Only the sampled faults were tried. Passing these
+checks does not establish that all possible faults are detected.
+
+The [004 samples](oracle/bench.csv) gave 4.183 ms for Rust and 22.744 ms
+for K, a ratio of 5.44 by batch medians. The same 28,000 and 2,000 Rust
+allocation calls requested 9,998,000 and 426,000 bytes respectively.
+Compare the two arms within a run. Load on the shared machine changed
+between samples and between compiler versions.

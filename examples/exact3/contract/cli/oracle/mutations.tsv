@@ -53,3 +53,10 @@ id_utf8	cap	if not cli_key_text(buf:, lo: k.id_start, hi: k.id_end): return fals
 file_absent	cap	return k.file_end==CLI_ABSENT	return true
 message_range	cap	if not cli_key_text(buf:, lo: k.message_start, hi: k.message_end): return false	if not cli_key_text(buf:, lo: k.message_start, hi: k.message_end): return true
 file_range	cap	k.file_end<=buf.len	true
+exact_window	excerpt	if count>140	if count>=140
+id_bytes	cap	if base_compare(a: buf.tail(a.id_start).take(id), b: buf.tail(b.id_start).take(id))!=0: return false	if false: return false
+shorter	diff	if nb<shorter: shorter=nb	if false: shorter=nb
+three	diff	if end-prefix<3: return true	if end-prefix<=3: return true
+left_limit	diff	while ae-x>=3 and be-y>=3:	while ae-x>3 and be-y>=3:
+right_limit	diff	while ae-x>=3 and be-y>=3:	while ae-x>=3 and be-y>3:
+wrap	cap	if slot==slots.len: slot=0	if slot!=slots.len: slot=0

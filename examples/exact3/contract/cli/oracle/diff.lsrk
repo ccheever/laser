@@ -24,6 +24,9 @@ pub fn test_cli_diff_retry() -> bool:
 	if bytes==0 or bytes>64: return false
 	let size=cli_unified(path: b"x", a: b"a\n", b: b"b\n", edit words: words.as_mut_slice().take_mut(10), edit dst: dst.as_mut_slice().take_mut(bytes), edit need: need.as_mut_slice())
 	if size!=as_i64(bytes): return false
+	// Deleting three lines needs no extra change row for a common anchor.
+	if cli_unified(path: b"x", a: b"x\ny\nz\n", b: b"", edit words: words.as_mut_slice().take_mut(9), edit dst: dst.as_mut_slice(), edit need: need.as_mut_slice())<=0: return false
+	if need[0]!=9: return false
 	if cli_unified(path: b"\xff", a: b"", b: b"", edit words: words.as_mut_slice(), edit dst: dst.as_mut_slice(), edit need: need.as_mut_slice())!=-2: return false
 	if cli_unified(path: b"", a: b"\x80", b: b"", edit words: words.as_mut_slice(), edit dst: dst.as_mut_slice(), edit need: need.as_mut_slice())!=-2: return false
 	return cli_unified(path: b"", a: b"", b: b"\xc3", edit words: words.as_mut_slice(), edit dst: dst.as_mut_slice(), edit need: need.as_mut_slice())==-2

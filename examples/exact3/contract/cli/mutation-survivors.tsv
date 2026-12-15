@@ -1,0 +1,7 @@
+file	line	was	became	reason
+cap.lsrk	46	<	<=	Both paths exhausted is the only new iteration. Both components are empty then, so the loop returns true just as falling through does.
+excerpt.lsrk	31	or	and	The private put is called only after preflighting the whole quoted output. Each call fits and leaves at least one caret byte. Both comparisons are always false.
+excerpt.lsrk	31	>	>=	The preflight includes the final nonempty caret run. Neither the offset nor the end of any private put can equal the full destination size.
+excerpt.lsrk	40	>	>=	At equality the clamp assigns first its existing value.
+excerpt.lsrk	44	>	>=	At first equal to 46, assigning first minus 46 leaves start at zero. The other comparison on this line, count greater than 140, is distinguished by the exact_window mutation.
+excerpt.lsrk	46	>	>=	When count minus start equals 140, start plus 140 is count, which is already the value of stop.

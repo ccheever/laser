@@ -119,6 +119,18 @@ fn main() {
     unified("repeat", "x\nx\n", "x\n");
     unified("repeat", "x\n", "x\nx\n");
     overlay_refusals();
+    // Two six-byte IDs collide in the smallest two-slot table.
+    let mut other = error();
+    other.id = "syntaz".into();
+    cap(vec![error(), other]);
+    // Put the only three-line anchor exactly on either search bound.
+    for (a, b) in [
+        ("d\nx\ny\nz\n", "x\ny\nz\nD\n"),
+        ("a\nx\ny\nz\nc\n", "x\ny\nz\n"),
+    ] {
+        unified("edge", a, b);
+        unified("edge", b, a);
+    }
 }
 
 fn key_bytes(buf: &mut Vec<u8>, s: &[u8]) -> [u32; 2] {
