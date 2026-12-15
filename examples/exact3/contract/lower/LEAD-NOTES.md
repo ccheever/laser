@@ -491,3 +491,8 @@ exact_core_engine` at engine/origin/src/lib.rs:25:9, on
 was in use by several overlays. Please include a full origin test
 with doctests in the replay and report any failure in isolation.
 The lead will recheck this in the next combined run.
+
+The isolated collections overlay passed all 177 origin tests, including
+the doctest, with two ignored. The lead now gives this wrapper its own
+Cargo target per combined run. The missing mutation selector at index
+44 still needs a group change.

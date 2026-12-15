@@ -845,3 +845,7 @@ expression service. They check the first and second cancellation
 points, both written bits and preservation of the first publication.
 The 64 focused tests all passed. Rust still builds the paint-key map
 and stores the declaration index.
+
+All 1,641 three-arm and Wasm tests passed on 25,219 answers. Fourteen
+of the 15 renderer and publisher faults were caught in the first
+window. The icon size key mutation was caught in the second.

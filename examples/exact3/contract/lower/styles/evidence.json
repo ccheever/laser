@@ -4196,7 +4196,10 @@
     "commands": [
       "laser verify styles.lsrk --lean",
       "laser build styles.lsrk --release --lean --static-lib libstyles.a --emit-abi abi",
-      "laser test new.lsrk (oracle/check.py replay with the listed vector families and all private probes)"
+      "laser test new.lsrk (oracle/check.py replay with the listed vector families and all private probes)",
+      "laser test suite.lsrk",
+      "laser build portable.lsrk --target=wasm32 --release --lean -o suite.wasm --wasm-export laser_test_* (each test)",
+      "node oracle/wasm.js 1641"
     ],
     "source_sha256": "e361a7ab123f0e071e5be2084f71e406ade986fd12a955fc5e2656ab11cbdca4",
     "vectors_sha256": "3af8b43941b9e8fda8ac159326ec718f7bbcf8c19b3d4f0be1c30a3b373d0449",
@@ -4206,6 +4209,78 @@
     "vectors": {
       "atom_json": 385,
       "atom_publish": 6
+    },
+    "full_tests": 1641,
+    "full_vectors": 25219,
+    "wasm_tests": 1641,
+    "wasm_approved": 29894,
+    "wasm_residual": 2745,
+    "mutation_replay": {
+      "command": "oracle/faults.py exercise with mutations.py seeds[508:523], numbered locally from 0, laser test mutant.lsrk",
+      "mutations_refused": 15,
+      "first_seed": 508,
+      "mutation_witnesses": [
+        {
+          "test": "test_cl_styles_seed0_atom_json_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed1_atom_json_0",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed2_atom_json_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed3_atom_json_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed4_atom_json_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed5_atom_json_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed6_atom_json_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed7_atom_json_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed8_atom_json_16",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed9_atom_json_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed10_atom_json_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed11_atom_publish_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed12_atom_publish_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed13_atom_publish_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed14_atom_publish_0",
+          "first_input": 0
+        }
+      ]
     }
   }
 }

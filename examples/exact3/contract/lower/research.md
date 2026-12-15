@@ -702,3 +702,10 @@ measurement, row and scope functions. The result includes both
 properties, ordered JSON rows and measured width. The first stock
 reference build used mismatched dependency profiles (E0308).
 Rebuilding all eight dependencies together resolved it.
+
+The 3b5476346 collections overlay passed the full origin suite on
+an empty dedicated Cargo target with the same wrapper, flags and
+unmodified source. This includes the doctest that failed with E0463
+on the shared target. No isolated failure remains for the doctest.
+The root runner now gives this group its own per-run target. Its
+mutation selector at index 44 remains stale.
