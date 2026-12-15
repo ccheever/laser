@@ -16,8 +16,10 @@ fn test(label: &str, i: usize, expr: String) {
     println!("pub fn test_ss_{label}_{i}() -> bool:\n\treturn {expr}")
 }
 include!("messages.rs");
+include!("scope.rs");
 fn main() {
     messages();
+    scope::cases();
     for (i, (section, accept, epoch, id, seq)) in [
         (
             "finance",

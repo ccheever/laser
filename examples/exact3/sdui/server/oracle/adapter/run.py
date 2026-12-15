@@ -50,6 +50,8 @@ d=(src/"diagnostics.rs").read_text()
 from push import push
 (src/"push.rs").write_text(push(ref("push"))+(base/"channel.rs").read_text())
 raw=ref("template")
+raw=raw[:raw.index("pub struct NodeScope")]+(base/"scope.rs").read_text()+raw[raw.index("/// Top-level declarative"):]
+raw=raw.replace("roots: Vec<ScreenNode>","roots: Forest").replace("roots: Vec::new()","roots: Forest::default()").replace("roots: vec![root]","roots: {let mut f=Forest::default(); f.push(root); f}")
 definition=raw[raw.index("/// Sealed, fingerprinted"):raw.index("impl CompiledScreen")]
 (src/"template.rs").write_text(raw[:raw.index("    /// Lower the nested tree")]+ "}\n"+definition+
     "".join((base/(file+".rs")).read_text() for file in ("template","constants","tree","lower")))

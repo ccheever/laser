@@ -15,7 +15,7 @@ messages	v=v/10	v=v/11	display_3
 messages	s.len>b.len-at	s.len>=b.len-at	display_0
 messages	return 5	return 4	display_5
 messages	return 3	return 4	display_3
-messages	status==2: return ss_append(edit b:,at:,s: b"JSONL	status==1: return ss_append(edit b:,at:,s: b"JSONL	message_0
+messages	status==2: return ss_msg_put(edit b:,at:,s: b"JSONL	status==1: return ss_msg_put(edit b:,at:,s: b"JSONL	message_0
 messages	status==3 and op.len==0	status==4 and op.len==0	message_1
 messages	b"unknown op '"	b"known op '"	message_2
 messages	b"forbidden non-text string sink '"	b"non-text string sink '"	message_3
@@ -23,3 +23,12 @@ messages	b"raw CSS string	b"CSS string	message_4
 messages	b"unrecognized field '"	b"unknown field '"	message_5
 messages	b"cannot finalize	b"can finalize	message_7
 messages	b"append {	b"prepend {	message_8
+scope	op<=2	op<2	scope_2
+scope	op<=4	op<4	scope_4
+scope	op==5	op==6	scope_5
+scope	op<=7	op<7	scope_7
+scope	return 129	return 128	scope_9
+scope	rows[start+1]-=1	rows[start+1]-=0	scope_8
+scope	span+as_u64(base)	span+0	scope_10
+scope	cursor[2]+=1	cursor[2]+=2	scope_0
+scope	kids.len>rows.len-start-prefix	kids.len>=rows.len-start-prefix	scope_1

@@ -11,7 +11,7 @@ suites={
     "demo_payload":"payload","lib":"batch",
 }
 def program(module):
-    if module in ("transport","messages"):return "\n".join(Path(s).read_text() for s in ("transport.lsrk","messages.lsrk","oracle/http_replay.lsrk","oracle/http.txt"))
+    if module in ("transport","messages","scope"):return "\n".join(Path(s).read_text() for s in ("transport.lsrk","messages.lsrk","scope.lsrk","oracle/http_replay.lsrk","oracle/http.txt"))
     sources=[Path(m+".lsrk") for m in Path("order").read_text().split()]
     sources += [Path("oracle/replay.lsrk"),Path("oracle/vectors.txt")]
     raw="\n".join(re.sub(r"^from .* import .*\n|^@export_abi\n","",p.read_text(),flags=re.M) for p in sources)
