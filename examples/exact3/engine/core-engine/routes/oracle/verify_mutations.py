@@ -1,5 +1,5 @@
 from collections import Counter
-import re,csv,hashlib,os
+import re,csv,hashlib,os,subprocess,sys
 from pathlib import Path as P
 
 def verify(src):
@@ -27,7 +27,27 @@ def verify(src):
         assert body.count(before)==1 and body in src
         yield file,src.replace(body,body.replace(before,after))
 
+def digest(path):
+    return hashlib.sha256(P(path).read_bytes()).hexdigest()
+
+pins=P('oracle/sweep-pins.tsv')
+
+def load_pins():
+    with pins.open() as stream:
+        return {r['file']:r for r in csv.DictReader(stream,delimiter='\t')}
+
+def record(files,compiler):
+    rows=load_pins() if pins.exists() else {}
+    for file in files:
+        result=P('oracle',P(file).stem+'.tsv')
+        rows[file]=dict(file=file,compiler=compiler,source=digest(file),sweep=digest(result))
+    with pins.open('w') as stream:
+        writer=csv.DictWriter(stream,['file','compiler','source','sweep'],delimiter='\t',lineterminator='\n')
+        writer.writeheader()
+        writer.writerows(rows[file] for file in sorted(rows))
+
 def results():
+    records=load_pins()
     summary={}
     with open('mutation-survivors.tsv') as stream:
         known=Counter((r['file'],r['line']) for r in csv.DictReader(stream,delimiter='\t'))
@@ -44,7 +64,17 @@ def results():
             key=(file,row['line'])
             assert row['result'].lower()=='survived' and known[key]>0,row
             known[key]-=1
-        summary[file]=dict(compiler='335a4d4504eec71fe52b2eec6c4cfcbad0c7b039' if file in ('names.lsrk','covered.lsrk','cache.lsrk','routing.lsrk','navigation.lsrk','dialogs.lsrk','guards.lsrk','diagnostic.lsrk') else os.environ.get('K_PIN',os.getenv('LASER_PIN')),seeded=len(rows),refused=sum(r['result']=='refused' for r in rows),
-            sha256=hashlib.sha256(P(file).read_bytes()).hexdigest())
+        saved=records.pop(file)
+        assert saved['source']==digest(file) and saved['sweep']==digest(path),file
+        assert re.fullmatch('[a-f0-9]{40}',saved['compiler'])
+        summary[file]=dict(compiler=saved['compiler'],seeded=len(rows),
+            refused=sum(r['result']=='refused' for r in rows),sha256=saved['source'],sweep_sha256=saved['sweep'])
+    assert not records
     assert not +known
     return summary
+
+
+if __name__=='__main__':
+    pin=os.environ.get('K_PIN') or os.environ['LASER_PIN']
+    assert pin in subprocess.check_output([os.environ['LASER'],'--version'],text=True)
+    record(sys.argv[1:],pin)

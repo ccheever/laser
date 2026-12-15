@@ -2,6 +2,13 @@
 
 ## For the lead
 
+The aggregate at e8e8008207 stops on the input group's local_drag.rs.
+The fixed oracle/inventory.tsv gives it kind src and input/coverage.csv
+gives it kind test. Please reconcile those labels with input. The six
+routes rows pass inventory.aggregate in isolation. Each of the six
+fixed inventory counts includes one more line than the brief's newline
+count, which the lead's aggregate explicitly accepts.
+
 Please publish the CeRoutesVisit declaration in rows.lsrk verbatim for
 the publisher, state and routes groups. CeEntries.rows should address
 the occupied slice and CeEntries.inspector the seven control words

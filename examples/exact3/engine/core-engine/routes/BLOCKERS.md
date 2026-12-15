@@ -62,3 +62,17 @@ the strings and typed containers. A shared consumer of the same view
 would remove the mirror without changing the compiler. See NOTES.md
 for the exact lead request. The session, journal and queue are external
 engine services. The line count is the file affected, not unported LOC.
+
+## Crate inventory at e8e8008207
+
+The merged lead checker stops before completing the crate totals.
+
+```
+$ python3 -B oracle/inventory.py
+AssertionError: engine/core-engine/src/routing_tests/local_drag.rs
+```
+
+The fixed inventory records src and input/coverage.csv records test.
+Both files belong to other writers. The six rows of this group pass
+the same aggregate function in isolation. This affects the merged
+inventory only. See the request in NOTES.md.

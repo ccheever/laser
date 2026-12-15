@@ -80,6 +80,9 @@ Use a fresh target directory when changing the Rust checkout.
 * `./oracle/mutations.sh visits actions packet spelling mounts cursor flight reader selection`
   regenerates the nine added sweeps. The eight unchanged implementations
   keep their recorded TSVs and compiler pin. Each trial uses a private copy.
+  oracle/sweep-pins.tsv binds the compiler and both SHA-256 digests to
+  each sweep. The script keeps kmutate's nonzero exit on survivors.
+  The normal check requires every survivor to have a recorded explanation.
 * `./check.sh bench` runs the live entry selector. See research.md for
   the paired measurements and limitations.
 
@@ -90,7 +93,7 @@ submodule and nine in declarative_scene_1209.rs. The brief treats
 heading.rs as kind src even though it contains only tests.
 
 Scaffolding counts use newline counts. The top-level py, rs, lsrk,
-js and sh files in oracle contain 3,189 lines, plus nine in check.sh.
+js and sh files in oracle contain 3,226 lines, plus nine in check.sh.
 Direct files in oracle/adapter contain 1,220 lines. The two unchanged
 core-route adapter files contribute 540 more. These counts exclude
 vectors, measurements, mutation logs, vendored production sources,
