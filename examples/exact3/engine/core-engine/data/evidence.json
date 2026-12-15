@@ -215,7 +215,7 @@
   },
   "joined": {
     "command": "lead oracle/combined.py assemble, laser check joined.lsrk",
-    "sha256": "3445586f6493ca69097cfde6c5b9cf2228b85b032cf0bc0be3126778431ffe0d"
+    "sha256": "70031f1592444def8b83f15d8e441057dbcfcbe607fcde544c359bd145cdb3ce"
   },
   "integration": {
     "RUSTFLAGS": "--cfg exact_native --cfg exact_typography --cfg exact_app_calls --cfg exact_canvas_images",
@@ -341,6 +341,44 @@
         "passed": 0,
         "failed": 1,
         "ignored": 0
+      },
+      "stock-development": {
+        "cmd": "cargo test --offline --locked --no-fail-fast -p exact-core-engine --features exact-core-engine/app-modules,exact-core-engine/ibex-carrier --features exact-core-engine/development --lib --test ibex_app_calls --test local_modules --test pages_engine --test surface_messages",
+        "exit": 101,
+        "passed": 100,
+        "failed": 2,
+        "ignored": 0,
+        "panic": [
+          "engine/core-engine/src/development/tests.rs:137:68:\ncalled `Result::unwrap()` on an `Err` value: \"implement missing format-7 constructs: {\\\"command.copyText\\\": 2, \\\"command.writeText\\\": 1, \\\"modules.send\\\": 1}\"",
+          "engine/core-engine/src/development/tests.rs:84:68:\ncalled `Result::unwrap()` on an `Err` value: \"implement missing format-7 constructs: {\\\"command.copyText\\\": 2}\""
+        ]
+      },
+      "stock-clipboard": {
+        "cmd": "cargo test --offline --locked --no-fail-fast -p exact-core-engine --features exact-core-engine/app-modules,exact-core-engine/ibex-carrier --features exact-core-engine/development --lib clipboard",
+        "exit": 0,
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "RUSTFLAGS": ""
+      },
+      "adapter-development": {
+        "cmd": "cargo test --offline --locked --no-fail-fast -p exact-core-engine --features exact-core-engine/app-modules,exact-core-engine/ibex-carrier --features exact-core-engine/development --lib --test ibex_app_calls --test local_modules --test pages_engine --test surface_messages",
+        "exit": 101,
+        "passed": 100,
+        "failed": 2,
+        "ignored": 0,
+        "panic": [
+          "engine/core-engine/src/development/tests.rs:137:68:\ncalled `Result::unwrap()` on an `Err` value: \"implement missing format-7 constructs: {\\\"command.copyText\\\": 2, \\\"command.writeText\\\": 1, \\\"modules.send\\\": 1}\"",
+          "engine/core-engine/src/development/tests.rs:84:68:\ncalled `Result::unwrap()` on an `Err` value: \"implement missing format-7 constructs: {\\\"command.copyText\\\": 2}\""
+        ]
+      },
+      "adapter-clipboard": {
+        "cmd": "cargo test --offline --locked --no-fail-fast -p exact-core-engine --features exact-core-engine/app-modules,exact-core-engine/ibex-carrier --features exact-core-engine/development --lib clipboard",
+        "exit": 0,
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "RUSTFLAGS": ""
       }
     },
     "cases": {
@@ -600,7 +638,37 @@
       ]
     },
     "engine_passed": 97,
-    "worker_passed": 41
+    "worker_passed": 41,
+    "worker_thread": [
+      "cd_kept_declared",
+      "ce_accepts_reply",
+      "ce_cancelled_work",
+      "ce_capability_info",
+      "ce_capability_ticket",
+      "ce_check_reply_admitted",
+      "ce_clock_due_armed",
+      "ce_data_advance",
+      "ce_data_delivery_step",
+      "ce_data_due_finish",
+      "ce_data_due_result",
+      "ce_data_firing",
+      "ce_data_keep_commit",
+      "ce_data_land",
+      "ce_data_limit_total",
+      "ce_data_lookup",
+      "ce_data_path_cancelled_work",
+      "ce_data_path_check_reply_admitted",
+      "ce_data_path_deliver_reply",
+      "ce_data_path_released_http",
+      "ce_data_routed",
+      "ce_data_sample_reply",
+      "ce_deliver_reply",
+      "ce_work_events"
+    ],
+    "clipboard_calls": [
+      "development::tests::authored_tests_record_committed_clipboard_text_in_order",
+      "development::tests::clipboard_package_writes_share_the_committed_command_order"
+    ]
   },
-  "rung3": "blocked by stock contract fixture and stock Lean comparison failures"
+  "rung3": "blocked by stock contract, scene mirror and native development failures"
 }

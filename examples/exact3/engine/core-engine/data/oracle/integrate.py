@@ -1,7 +1,7 @@
 """Rebuild stock first. Keep stock failure and adapted failure separately."""
-import hashlib,os,re,shutil,subprocess
+import os,re,shutil,subprocess
 from pathlib import Path
-import capture,live,stage
+import capture,live,profiles,stage
 from adapter import install
 
 tests=['ibex_app_calls','local_modules','pages_engine','surface_messages']
@@ -71,6 +71,7 @@ def exercise(tmp,rust,report):
     stock=cargo('stock',selected)
     cargo('stock-contract',['--test','contract'],fixture=True)
     cargo('stock-oracle',['--test','oracle','--','--test-threads=1'])
+    profiles.exercise(tmp,tree,env,'stock',record,selected)
     capture.instrument(package)
     observed=list(capture.cases(package))
     cargo('stock-observed',selected+['--','--exact']+observed)
@@ -89,6 +90,7 @@ def exercise(tmp,rust,report):
     for line in trace.read_text().splitlines():
         case,method=line.rsplit(' ',1)
         seen.setdefault(case,set()).add(method)
+    profiles.worker(trace,record)
     subjects={}
     for path in paths:
         source=(package/path).read_text()
@@ -113,3 +115,4 @@ def exercise(tmp,rust,report):
         ('ce_deliver_reply','pages_engine','only_demand_advances'),
         ('ce_data_keep_bind',None,'kept_conditional_304')]:
         cargo('skip-'+symbol,(['--test',target] if target else ['--lib'])+[case],skip=symbol)
+    profiles.exercise(tmp,tree,env,'adapter',record,selected)

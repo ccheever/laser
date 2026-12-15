@@ -60,3 +60,6 @@ The cases are authored_tests_record_committed_clipboard_text_in_order
 and clipboard_package_writes_share_the_committed_command_order. The
 native flag is required for tests/local_modules.rs. The portable check
 uses the same Rust cases with RUSTFLAGS cleared in a separate run.
+Both portable cases passed on stock Rust and with the adapter. Both
+traces include ce_take_clipboard_writes. This rules out a difference in
+the observed clipboard command order for those portable inputs.

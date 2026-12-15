@@ -135,3 +135,21 @@ There is no one-to-one claim between those calls and the 41 worker
 tests. The native development comparison produced two construction
 failures before command draining, with identical messages on both sides.
 See BLOCKERS.md for all stock failures. No no_std result is claimed.
+
+## Joining the group
+
+The merge at 549c1a092f changed the overall engine graph. Reassembling
+the data module with the new state prerequisite file preserved its
+SHA-256 exactly. The new joined graph also checks cleanly. The
+335a4d45 cross-module arena loans are confined to one invocation. The
+pending capability and sample rows survive many host calls, so their
+backing store continues to be lent by the engine. A private function
+parameter cannot close over a live Rust session visitor. The unmet
+dependency is the actual session provider. No duplicate record layout
+is required here.
+
+Both clipboard tests passed without exact_native on stock and K. The
+witness records confirm that both called ce_take_clipboard_writes.
+This supplemental comparison covers command order, independent of the
+native configuration's app construction failure. It does not replace
+the native test configuration used for the app-module cases.

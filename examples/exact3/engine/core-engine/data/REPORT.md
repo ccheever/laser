@@ -25,5 +25,15 @@ The remaining ownership gap is the live session boundary. The clock
 visitor and typed answer settlement still use Rust. The core-plan group
 has no joined K implementation of those operations. Integration needs
 that provider, the engine journal and typed values, plus upstream fixes
-for the test fixtures. No shared layout change requested. The portable
-clipboard check is in progress.
+for the test fixtures. No shared layout change requested. Both clipboard
+tests passed on stock Rust and with the K adapter when RUSTFLAGS were
+cleared. Each ran ce_take_clipboard_writes. This supplemental run leaves
+the native failures on record.
+
+The paired sample baseline measured 1.183 ms for Rust and 1.213 ms for K
+at the median. See research.md for memory and workload limits. The
+repository check passed, including 22 budget tests. The final joined
+graph was checked after merging 549c1a092f. The development and portable
+commands ran separately from the main check and are now included in it.
+The next integration step depends on the session owner and upstream
+test corrections. No rung 3 claim.

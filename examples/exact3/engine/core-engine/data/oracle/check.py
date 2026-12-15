@@ -91,7 +91,8 @@ def main():
     mutations.check(report,program,by_file,probe)
     join.assemble(tmp,report)
     integrate.exercise(tmp,rust,report)
-    report['rung3']='blocked by stock contract fixture and stock Lean comparison failures'
+    report['rung3']='blocked by stock contract, scene mirror and native development failures'
+    print(report['rung3'])
     P('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
     print(report['replay'],report['native64'],report['wasm32'])
 if __name__=='__main__':

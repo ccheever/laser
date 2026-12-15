@@ -58,8 +58,11 @@ RUST_TREE, RUSTUP_TOOLCHAIN, K_PIN and EXACT3_PIN. The runner stages a
 private Rust copy, checks the unmodified cases, observes a separate
 Rust run, then installs bindings and verifies the tests are unchanged.
 It records the stock contract compile error and the three stock mirror
-panics alongside the adapted results. Matching known failures permit the
-evidence run to finish. Rung 3 remains blocked. Logs live under
+panics alongside the adapted results. It also checks the development
+feature, which enables SSR. It reproduces both clipboard failures under
+exact_native and runs the clipboard tests separately with RUSTFLAGS
+cleared to reach the portable test writer. Matching known failures permit
+the evidence run to finish. Rung 3 remains blocked. Logs live under
 `$CARGO_TARGET_DIR/ce-data`. The unmodified checkout stays read-only.
 
 Run `./check.sh bench` for the paired sample baseline. The normal check
@@ -70,6 +73,6 @@ The equivalent survivor is described in [mutation-survivors.tsv](mutation-surviv
 
 Line counts exclude generated code. The eight group modules have 598
 lines, with 81 dependency selection lines under support. The test
-harness adds 833 Rust, Python and shell lines and 425 K test lines.
+harness adds 894 Rust, Python and shell lines and 425 K test lines.
 The separate adapter adds 690 lines including its installer and test
 instrumentation. None of the scaffolding is counted in coverage.

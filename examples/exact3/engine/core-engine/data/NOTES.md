@@ -17,3 +17,6 @@ validator helpers are qualified to coexist with the lead's image reader.
 The state UTF-8 helper and base_whitespace must be present. The isolated
 installer has been exercised on std with app-modules and ibex-carrier.
 The installer needs the generated cd_ bindings as well as ce_.
+The native development comparison includes SSR. The two clipboard
+tests need the portable test writer to reach ce_take_clipboard_writes.
+The check exercises both configurations and retains the native failures.
