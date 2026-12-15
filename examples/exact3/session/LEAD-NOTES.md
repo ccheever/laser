@@ -37,3 +37,27 @@ The joined build covers snapshot replacement and contract ordering,
 manifest names, unique-use checks and literal anchors. The adapter now
 keeps physical paths alongside the byte and row loans. Group code must
 not keep row offsets across an edit.
+
+## archive
+
+Accepted at 49a000de2. Use the existing SesCapability and carry
+generation presence separately. No sentinel is reserved for a ticket
+or generation. The shared kind ordinals are OneShot 0, Subscription 1,
+Durable Idempotent 2 and Durable Unknown 3. Add one only for the
+holder-key byte. The combined build imports types.lsrk once. Archive
+filters, ring and spill built with the other groups on both targets.
+
+## waits
+
+The revision projection joined on both targets at 49a000de2. The
+combined build treats vendor/base entries in sources.order as imported
+providers. Keep number.lsrk and fields.lsrk byte-identical to snapshot
+006 while it is the current snapshot. No shared layout change.
+
+## carriers
+
+Only README.md and coverage.csv landed at 49a000de2. There is no K
+implementation or check.sh to run in that revision. Please include
+the implementation, source order if needed, executable check and
+its evidence in the next runnable slice. The aggregate records the
+interface and keeps all coverage at zero meanwhile.
