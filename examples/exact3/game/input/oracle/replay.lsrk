@@ -69,6 +69,48 @@ fn gi_replay(data: Slice[u8]) -> u32:
 		if status==0 and (op==1 or op==3 or op==5):
 			len=gi_text(h:,edit d: buf.as_mut_slice())
 		// HUB_CALLS
+		if op>=10 and op<=29:
+			let _=gi_clear_events(edit h:)
+		if op==10:
+			status=gi_parse(edit h:,s:,fault: 0)
+			if status==0: status=gi_index(edit h:)
+		if op==11:
+			let _=gi_fault(edit h:,fault: a)
+		if op==12: status=gi_join(edit h:,id:,at: tick,p: a,kind: b,s:)
+		if op==13 or op==14: status=gi_lifecycle(edit h:,id:,at: tick,mode: op-13,p: a)
+		if op==15:
+			var candidate: FixedArray[u32,8192]=fixed_new()
+			if gi_parse(edit h: candidate.as_mut_slice(),s:,fault: 0)!=0: return step*10+5
+			status=gi_rebind(edit h:,edit b: candidate.as_mut_slice(),at: tick)
+		if op==16: status=gi_lifecycle(edit h:,id:,at: tick,mode: 2,p: 256)
+		if op==17:
+			var ptr: FixedArray[u32,13]=fixed_new()
+			if np!=0:
+				for j in 0..<13:
+					ptr[j]=payload.read_u32_le(j*4)
+			status=gi_raw(edit h:,id:,at: tick,tag: a,a: b,b: c,s:,ptr: ptr.as_slice())
+		if op==18: status=gi_holding(edit h:,at: tick)
+		if op==19: status=gi_let_go(edit h:,p: a,s:)
+		if op==20:
+			scalar=0
+			if gi_down(h:,id:,c: gi_parse_control(s),s:): scalar=1
+		if op==21: scalar=h[GI_VISITS]
+		if op==22: scalar=gi_player_of(h:,id:)
+		if op==23:
+			let r=gi_prompt(h:,p: a,s:)
+			scalar=3
+			if r!=GI_NONE:
+				scalar=gi_kind(h[r+2])
+				len=gi_label(h:,r:,edit d: buf.as_mut_slice())
+		if op==27:
+			let _=gi_let_go_contact(edit h:,p: a,view: b)
+		if op==28:
+			scalar=0
+			if gi_has_contact(h:,id:,view: a): scalar=1
+		if op==29: scalar=gi_axis(h:,id:,axis: a)
+		if op>=12 and op<=18 and code==0 and status==0:
+			if v.read_u32_le(0)!=h[GI_EVENTS]: return step*10+6
+			if not gi_same_words(h:,x: h[9],n: gi_len(h:,section: 9),v: v.tail(4)): return step*10+7
 		if status!=code: return step*10+1
 		if status!=0:
 			len=gi_display(h:,edit d: buf.as_mut_slice(),delivery: false,fault:)

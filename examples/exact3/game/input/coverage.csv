@@ -1,11 +1,11 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/input/src/bindings.rs,504,src,partial,0,bindings.lsrk parser.lsrk,Initial bindings replay passed. Full evidence pending
-game/input/src/control.rs,280,src,partial,0,control.lsrk,Device and raw payloads pending
+game/input/src/control.rs,280,src,partial,0,control.lsrk,Device and raw payloads replayed
 game/input/src/errors.rs,98,src,partial,0,errors.lsrk,Initial bindings replay passed. Full evidence pending
-game/input/src/hub.rs,807,src,partial,0,quantize.lsrk,Remaining hub state and events in Rust
-game/input/src/index.rs,119,src,untouched,0,,
-game/input/src/lib.rs,26,src,untouched,0,,
-game/input/src/refusal.rs,45,src,partial,0,refusal.lsrk,Pending lifecycle
+game/input/src/hub.rs,807,src,partial,0,quantize.lsrk devices.lsrk hub.lsrk axis.lsrk events.lsrk,Replayed awaiting adapter
+game/input/src/index.rs,119,src,partial,0,index.lsrk,Replayed awaiting mutations
+game/input/src/lib.rs,26,src,partial,0,modules,Pending adapter
+game/input/src/refusal.rs,45,src,partial,0,refusal.lsrk,Lifecycle replayed
 game/input/src/validation_tests.rs,140,test,partial,0,tests/finite.lsrk tests/control.lsrk,Bindings and suggestions pending
 game/input/tests/fixes.rs,371,test,untouched,0,,"Harvested, awaiting replay"
 game/input/tests/input.rs,1058,test,untouched,0,,"Harvested, awaiting replay"

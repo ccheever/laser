@@ -28,3 +28,14 @@ a replay function. The manifest maps every recorded owner to it.
 shortest writer and UTF-8 walker. The first 110 checks on the bindings
 subset passed all three arms including the vendor tests. All string and
 numeric work stays in K. The shared Unicode tables increase source size.
+
+[observed] First full replay failed with
+`FAIL test_gi_trace_127: pilot=Ok(0) arm1=... 0 0 arm2=... 0 0`,
+179/180 passed. The LostDoubleRelease seed duplicated each release
+immediately. Rust appends the duplicates to the entire original batch.
+Moved the seeded duplication after sync and kept the vector unchanged.
+
+[observed] All 180 checks passed the second run with the unchanged
+vectors. The first Wasm execution returned `RuntimeError: memory access
+out of bounds` in function 173. The two fixed owner arrays alone exceed
+the default stack. The linker option requires a separate argument.

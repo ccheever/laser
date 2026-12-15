@@ -4,3 +4,7 @@ types.lsrk
 refusal.lsrk errors.lsrk
 bindings.lsrk
 parser.lsrk
+index.lsrk
+devices.lsrk
+events.lsrk axis.lsrk
+hub.lsrk
