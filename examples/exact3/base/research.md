@@ -18,3 +18,10 @@ order across nine pairs after warmup, add a second Rust run for noise.
 Report nanoseconds per batch, median paired relative change and range.
 Include the generated boundary. Record storage and working memory.
 This baseline cannot establish adoption parity. Keep shipping Rust.
+
+[observed] First slice, 256 equal-prefix bytes differing at the last byte.
+[Raw samples](oracle/thin.txt) include 4,096 comparisons. No heap in either
+call, 512 shared input bytes. Combined peak RSS 2,949,120 bytes. K took
+roughly 17 times as long. Lean approved 8 of 10 sites on each target.
+The strict prefix mutation failed. Apple's ar rejected rcsD with
+`illegal option -- D`. The runner selects llvm-ar locally.

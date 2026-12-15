@@ -1,0 +1,15 @@
+@export_abi
+pub fn base_compare(a, b: Slice[u8]) -> i32:
+	facets no_gc, fuel
+	certify no_alloc
+	for i in 0..<a.len:
+		if i==b.len: return 1
+		if a[i]<b[i]: return -1
+		if a[i]>b[i]: return 1
+	if a.len<b.len: return -1
+	return 0
+
+@export_abi
+pub fn test_base_compare() -> bool:
+	facets no_gc, fuel
+	return base_compare(a: b"ab", b: b"abc")==-1 and base_compare(a: b"z", b: b"a")==1 and base_compare(a: b"", b: b"")==0
