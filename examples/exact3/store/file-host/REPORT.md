@@ -6,10 +6,10 @@ Rust cases that have no evidence for every input remain uncredited.
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
-| 0 | 70 | 33,128 |
+| 0 | 69 | 33,031 |
 | 1 | 0 | 0 |
-| 2 | 4 | 2,939 |
-| 3 | 36 | 14,385 |
+| 2 | 3 | 1,979 |
+| 3 | 38 | 15,442 |
 | 4 | 0 | 0 |
 | Total | 110 | 50,452 |
 
@@ -214,7 +214,8 @@ without another probe.
 
 The log, service cells and web handle remain in Rust. The adapter
 performs each callback, stores the updated cells and propagates error
-payloads. The browser debt path is external to this crate.## Probes
+payloads. The browser debt path is external to this crate.
+## Probes
 
 K reads the decimal edit grammar as a byte stream. Each field accepts
 one optional leading plus and at least one digit. A delete uses a
