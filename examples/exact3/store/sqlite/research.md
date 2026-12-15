@@ -212,3 +212,9 @@ and all 34 bypasses were detected. The two stock observations passed.
 The nine paired samples in oracle/paired-91ed8193.csv give medians
 of 3.629 ms for Rust and 4.740 ms for K. The placement checksum
 matches the fourth update and both sides still allocate zero bytes.
+
+The full Linux run passed on 91ed8193. Lean approved 273 sites and
+retained 126 runtime checks. All six unchanged schema cases passed
+on CPU 76 in 800.04 seconds. The command list, test counts, ten
+million generated comparisons and both sets of 34 runtime witnesses
+matched the fourth update.
