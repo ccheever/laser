@@ -25,6 +25,17 @@ def record(e):
     run(compiler,'build','extra.lsrk','--target=wasm32','--release','--lean','-o','suite.wasm')
     run('node',Path('oracle/wasm.mjs').absolute())
     e['boundary_checks']=dict(commands=calls,native=results,wasm=len(names),tests=names)
+    # Also test the full source inventory. Its dormant vendor functions
+    # depend on more primitives than the runtime transitive closure.
+    calls=[]
+    full=''.join(Path(p).read_text() for p in Path('modules').read_text().split())
+    (s/'all.lsrk').write_text(full+Path('oracle/manifest.lsrk').read_text())
+    results=json.loads(run(compiler,'test','all.lsrk','--target=native64','--json'))
+    assert results['ok'] and results['passed']==3,results
+    run(compiler,'build','all.lsrk','--target=wasm32','--lean','--release',
+        '--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576','-o','suite.wasm')
+    run('node',Path('oracle/wasm.mjs').absolute())
+    e['manifest_checks']=dict(commands=calls,native=results,wasm=3,sha256=sha256(full.encode()).hexdigest())
     audit=json.load(open('oracle/audit.json'))
     assert set(audit)=={p for p in Path('modules').read_text().split() if not p.startswith('vendor/')}
     assert all(not r['exit'] or (r['exit']==1 and any('equivalence' in x for x in r['rows'])) for r in audit.values())
