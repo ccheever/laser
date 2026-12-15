@@ -104,3 +104,4 @@ fn la_simple_tree_touch(edit m: Slice[u64], key: LaNodeKey) -> bool:
 	if not la_tree_writable(m:, key:): return false
 	let _=la_tree_touch(edit m:, parent: key.index+1, local: false)
 	return true
+

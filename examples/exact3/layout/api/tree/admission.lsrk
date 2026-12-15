@@ -137,3 +137,40 @@ fn la_tree_advance_refusal(edit m: Slice[u64], edit h: Slice[u64], edit w: LaTre
 		w.parent=as_u32(m[r+2])
 		if m[r+27]==1: w.parent=0
 	return true
+
+// Write the name into the session pool at start. The caller adds the
+// returned span length to its published high water mark only on success.
+fn la_tree_name(reason: u32, edit pool: Slice[u8], start: u32) -> LaOptionalSpan:
+	facets fuel
+	if reason==3: return la_tree_name_bytes(bytes: b"text-transform", edit pool:, start:)
+	if reason==4: return la_tree_name_bytes(bytes: b"text-indent", edit pool:, start:)
+	if reason==5: return la_tree_name_bytes(bytes: b"tab-size", edit pool:, start:)
+	if reason==6: return la_tree_name_bytes(bytes: b"line-height", edit pool:, start:)
+	if reason==7: return la_tree_name_bytes(bytes: b"min-content", edit pool:, start:)
+	if reason==8: return la_tree_name_bytes(bytes: b"max-content", edit pool:, start:)
+	if reason==9: return la_tree_name_bytes(bytes: b"fit-content", edit pool:, start:)
+	if reason==10: return la_tree_name_bytes(bytes: b"stretch", edit pool:, start:)
+	if reason==11: return la_tree_name_bytes(bytes: b"content", edit pool:, start:)
+	return la_tree_name_bytes(bytes: b"", edit pool:, start:)
+
+fn la_tree_name_bytes(bytes: Slice[u8], edit pool: Slice[u8], start: u32) -> LaOptionalSpan:
+	facets fuel
+	let span=LaSpan(start:, count: bytes.len)
+	if start>pool.len or bytes.len>pool.len-start: return LaOptionalSpan(present: false, value: span)
+	for i in 0..<bytes.len:
+		pool[start+i]=bytes[i]
+	return LaOptionalSpan(present: true, value: span)
+
+record LaTreeAdmission:
+	ok: bool
+	refused: bool
+	value: LaRefusal
+
+fn la_tree_refusal_value(reason: u32, edit pool: Slice[u8], start: u32) -> LaTreeAdmission:
+	facets fuel
+	let name=la_tree_name(reason:, edit pool:, start:)
+	var tag=LaLayoutRefusal.UnlinkedSolver
+	if reason==1: tag=LaLayoutRefusal.UnsupportedWritingMode
+	if reason==2: tag=LaLayoutRefusal.InvalidLength
+	if reason==12: tag=LaLayoutRefusal.UnknownNode
+	return LaTreeAdmission(ok: name.present, refused: reason!=0, value: LaRefusal(tag:, name: name.value, detail: 0))

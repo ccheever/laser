@@ -72,7 +72,7 @@ def vectors():
     return "\n".join(tests)
 
 def check():
-    src=sources()+"\n"+Path("oracle/order.lsrk").read_text()
+    src=sources()+"\n"+Path("oracle/order.lsrk").read_text()+"\n"+Path("oracle/adapter/order.lsrk").read_text()
     Path(out/"tree.lsrk").write_text(src)
     evidence["rung1"]={}
     for target in ["native64","wasm32"]:
@@ -91,7 +91,7 @@ def check():
         run("rustc",*flags(),here/"oracle/bench.rs",f"-Lnative={out}","-lstatic=tree","-o",out/"bench",cwd=rust)
         print(run("./bench"))
         return
-    replay=src+"\n"+Path("oracle/trace.lsrk").read_text()+"\n"+Path("oracle/children.lsrk").read_text()+"\n"+vectors()
+    replay=src+"\n"+Path("oracle/trace.lsrk").read_text()+"\n"+Path("oracle/rollback.lsrk").read_text()+"\n"+Path("oracle/children.lsrk").read_text()+"\n"+vectors()
     (out/"replay.lsrk").write_text(replay)
     r=json.loads(run(laser,"test","replay.lsrk","--json"))
     assert r["ok"] and r["passed"]==replay.count("pub fn test_la_") and len(r["arms"])==3
@@ -107,11 +107,27 @@ def check():
     seeds.extend([("m[a+22]=as_u64(start)", "m[a+22]=1"),
                   ("shifted=(part<<1)|b.carry", "shifted=part<<2"),
                   ("h[at]=h[at]|mask", "h[at]=h[at]")])
+    seeds.extend([("m[0]=m[0]+1","m[0]=m[0]+2"),
+                  ("m[la_tree_row(key.index)+3]=epoch", "m[la_tree_row(key.index)+3]=0"),
+                  ("m[6]=1", "m[6]=0"),
+                  ("m[r+9]=snap.version", "m[r+9]=0"),
+                  ("if rule==4: return class!=1", "if rule==4: return false"),
+                  ("bit=la_tree_next(m:, h:, r:, start: bit+1)", "bit=LA_TREE_NONE")])
     for a,b in seeds:
-        assert replay.count(a)==1
+        assert replay.count(a)==1,(a,replay.count(a))
+        print("Mutating",a,flush=True)
         import re
         # Run the relevant witnesses against each mutant, retaining the full clean suite above.
         focused=re.sub(r"pub fn test_la_tree_order_(129|257|128|64)\(",r"fn la_tree_trim_\1(",replay)
+        if a.startswith("bit=") or "snap." in a:
+            keep=r"rollback_one"
+        elif a in [x for x,y in seeds[:4]]:
+            keep=r"(scan_\d+|render_\d+|new|measured)"
+        elif a in [x for x,y in seeds[4:7]]:
+            keep=r"order_(16|65)"
+        else:
+            keep="trace"
+        focused=re.sub(r"pub fn test_la_tree_("+r"(?!"+keep+r"\().+?)\(",r"fn la_tree_unused_\1(",focused)
         (out/"mutant.lsrk").write_text(focused.replace(a,b))
         m=json.loads(run(laser,"test","mutant.lsrk","--json",fail=True))
         assert m["failed"]>0
@@ -119,7 +135,7 @@ def check():
     if "quick" in sys.argv: return
     sys.modules["run_tree"]=sys.modules[__name__]
     from adapter.integrate import integrate
-    evidence["rung3"]={"suites":integrate(),"bypassed":["style/children.rs","TextScan","renders_text"]}
+    evidence["rung3"]={"suites":integrate(),"bypassed":["style/children.rs","TextScan","renders_text","job_tree.rs","style/order.rs","RefusingChildren","classify_part","Display"]}
     Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
 
 if __name__=="__main__":

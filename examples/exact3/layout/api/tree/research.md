@@ -49,3 +49,20 @@ turns. Exact tests for allocator failure and restoration supplement this
 hash. A hash can conceal collisions. The Rust debug rendering includes
 pointer identities. The K dump uses explicit handles and hex fields for
 comparison inside one session.
+
+The private rollback probe checks the two-stage downward move under
+one and maximum credit, zero-credit polling, orphaning, restoration,
+repeated restore rejection, and single-field damage to refusal bits and
+counts. The Rust suite through the additional order projections passed
+48 debug unit tests. That adapter marshals ordinals and lists for
+non-append operations in linear space. A fast tail projection keeps
+ordinary appends constant time. No performance inference follows from
+adapter execution.
+
+The first wide mutation run found a missing source pattern for flag
+growth. A second found a stale epoch pattern. Both failed in the harness
+before the mutant ran. Subsequent seeds change the actual flag write and
+the epoch assignment. The initial Rust runner also selected rustc 1.93.1
+outside the workspace and looked for dependencies in release/deps.
+The pinned tree uses 1.100.1 and per-package directories. Running rustc
+in the tree with paths from Cargo JSON resolved both errors.
