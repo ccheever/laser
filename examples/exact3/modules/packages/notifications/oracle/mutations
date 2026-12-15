@@ -1,0 +1,4 @@
+s.len>2048|s.len>=2048
+if c==47 or c==92|if c==99 or c==92
+if close<0: return -2|if close<0: return -3
+if not nt_allowed(value: host|if nt_allowed(value: host

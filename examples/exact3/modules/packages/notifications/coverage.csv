@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-modules/packages/notifications/src/lib.rs,720,src,untouched,0,,Rust reference
-modules/packages/notifications/src/native.rs,515,src,untouched,0,,Rust reference
+modules/packages/notifications/src/lib.rs,720,src,partial,2,schema.lsrk,Package declaration only
+modules/packages/notifications/src/native.rs,515,src,partial,2,native.lsrk wire.lsrk,Tap URL validation only
 modules/packages/notifications/src/swift_tests.rs,162,test,untouched,0,,Rust reference
 modules/packages/notifications/src/tests.rs,1259,test,untouched,0,,Rust reference

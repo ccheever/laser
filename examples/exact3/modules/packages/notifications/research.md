@@ -1,0 +1,3 @@
+# Notifications
+
+The first slice compares complete URL successes and error text and the immutable schema. The locked declaration includes the Android manifest. Host allowlists use length-prefixed fields and the validator scans percent-decoded segments in a 2048-byte stack buffer. Base snapshot 002 provides UTF-8 validation, scalar decoding and search. The trim, bracket comparison, u16 port parser and traversal detection are local. No URL loader or network access is needed. The benchmark compares a prepacked session allowlist to Rust string slices and includes the owned return string. See oracle/baseline.json for raw process samples.

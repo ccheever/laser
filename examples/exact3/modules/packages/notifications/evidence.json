@@ -1,0 +1,51 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "setup": [
+    "cargo tree --offline",
+    "cargo run --offline --locked --quiet -p exact-pkg-notifications --example vectors"
+  ],
+  "source_sha256": "6c738b79d3fb9fe0ee0a1eeb0e1426429431b2e8026b628013e181b1523f8c42",
+  "rung2": {
+    "vectors": 52,
+    "sha256": "07f15ffa9d620b8480dd9bdf0445b988c2e9e2344b562fc3588653745875c56e",
+    "commands": [
+      "$LASER test $SCRATCH/notifications/replay.lsrk --json",
+      "$LASER test $SCRATCH/notifications/mutant.lsrk --json",
+      "$LASER test $SCRATCH/notifications/mutant.lsrk --json",
+      "$LASER test $SCRATCH/notifications/mutant.lsrk --json",
+      "$LASER test $SCRATCH/notifications/mutant.lsrk --json"
+    ],
+    "refused": [
+      "s.len>2048|s.len>=2048",
+      "if c==47 or c==92|if c==99 or c==92",
+      "if close<0: return -2|if close<0: return -3",
+      "if not nt_allowed(value: host|if nt_allowed(value: host"
+    ],
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 52
+  },
+  "rung1": {
+    "commands": [
+      "$LASER verify $SCRATCH/notifications/port.lsrk --lean --target=native64 --json",
+      "$LASER build $SCRATCH/notifications/port.lsrk --target=native64 --lean --release --emit-abi $SCRATCH/notifications --static-lib $SCRATCH/notifications/libport.a",
+      "$LASER verify $SCRATCH/notifications/port.lsrk --lean --target=wasm32 --json",
+      "$LASER build $SCRATCH/notifications/replay.lsrk --target=wasm32 --lean --release -o replay.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js replay.wasm"
+    ],
+    "native64": {
+      "approved": 168,
+      "residual": 97
+    },
+    "wasm32": {
+      "approved": 168,
+      "residual": 97
+    },
+    "wasm_tests": 52
+  }
+}
