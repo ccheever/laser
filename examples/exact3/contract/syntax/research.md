@@ -783,3 +783,12 @@ A short side loan preserves the input position for retry. A missing
 closing parenthesis occurs after named_ident, so the name remains
 visible even on failure. A disabled arm keeps its local option slot,
 while its entry in the parser name map goes away.
+
+The corrected 79-source build on 2f0700f0 approved 4,002 of 6,456
+sites on both targets and in both module arrangements. The imported
+Wasm build passed four queries and matched 1,641,450 raw tokens in
+17,332 saved inputs. Including assembly.lsrk in coverage originally
+made the per-group fallback select it twice. The fallback now leaves
+it to the final join. Lex with cursor, declaration and expression
+selections all generated their own independent inputs without it.
+The final combined graph remained byte-identical.
