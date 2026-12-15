@@ -1,5 +1,5 @@
 {
-  "command": "EXPR_TRACE=1 python3 -B $WEB/oracle/offline.py $CARGO_TARGET_DIR/debug/build/exact-static-web/90e2c429f6c41fe9/out/exact_static_web-90e2c429f6c41fe9 --nocapture --test-threads=1 --include-ignored expr_tests:: dataset::tests:: number_rows::tests::",
+  "command": "EXPR_TRACE=1 python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --lib -- --nocapture --test-threads=1 --include-ignored expr_tests:: dataset::tests:: number_rows::tests::",
   "observed": {
     "expr::dataset::tests::generated_dataset_expressions_carry_their_helpers": {
       "web_dataset_color": 30,

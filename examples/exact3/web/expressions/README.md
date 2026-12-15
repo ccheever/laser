@@ -105,7 +105,8 @@ lead's sanitize, facts, edits, lower and expressions join. Only this
 join includes paint.lsrk, which calls web_part_rule from edits. `./check.sh mutate` uses
 kmutate and the wasm probe. `./check.sh focused` additionally traces
 the test bindings on this Linux Cargo build layout after the target and
-library have been built. The trace is in oracle/calls.json. On a busy
+library have been built. The full Cargo trace is in oracle/calls.json. A focused relink writes
+oracle/calls-focused.json. On a busy
 shared target the optional oracle/quick.py links the private harvest
 against the pinned Cargo test dependencies without waiting for an active
 Cargo invocation. The full clean command uses Cargo directly.
