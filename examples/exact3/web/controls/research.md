@@ -220,7 +220,8 @@ and fixture assumptions. The earlier routes dependent passed 85 with
 six failures and 21 ignored. With the final library, two additional
 failures came from missing report directories on both sides. Creating
 the checkout-relative target directory restored the result to 85, six
-and 21 with 33,405 K returns. See evidence.json and oracle/failures
+and 21 with 33,405 K returns. On the corrected stock checkout the same
+six failures reached the same sites. See evidence.json and oracle/failures
 for names, filters, case counts and outputs. No baseline was changed.
 
 [observed] Three runs of npm run check exhausted the global 60 second

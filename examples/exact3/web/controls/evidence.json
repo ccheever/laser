@@ -434,7 +434,8 @@
       "cargo test --offline --locked --no-fail-fast -p exact-web-routes-check -j 1",
       "stock cargo test --offline --locked --no-fail-fast -p exact-web-routes-check -j 1 <missing_target_stock.flags>",
       "stock cargo test --offline --locked --no-fail-fast -p exact-static-web <stock_comparison.flags>",
-      "with target/ cargo test --offline --locked --no-fail-fast -p exact-web-routes-check -j 1"
+      "with target/ cargo test --offline --locked --no-fail-fast -p exact-web-routes-check -j 1",
+      "stock with target/ cargo test --offline --locked --no-fail-fast -p exact-web-routes-check -j 1 <stock_dependent.flags>"
     ],
     "scope": "Full run before the report and cold additions. Final library checked separately on the assigned and private suites and dependent.",
     "full_joined_sha256": "5389cf5357049f229934b77a81c062783f73dd240f9a66551fb07dbba23fc1f2",
@@ -966,6 +967,37 @@
         ]
       },
       "output": "oracle/failures/routes-final.txt"
+    },
+    "stock_dependent": {
+      "passed": 0,
+      "failed": 6,
+      "ignored": 0,
+      "targets": 1,
+      "exit": 101,
+      "failures": {
+        "routes": [
+          "awaited::seeded_routes_awaited_stale_missing_and_wrong_reason",
+          "declared_split::declared_split_byte_record",
+          "keyboard::seeded_keyboard_hostless_comparison",
+          "reference_server_refuses_the_seeded_root_fallback",
+          "routes_publication_awaits_named_lowering",
+          "tabs::routes_tabs_script_cost"
+        ]
+      },
+      "output": "oracle/failures/stock-dependent.txt",
+      "same_assertion_site": 6,
+      "other_sites": {},
+      "flags": [
+        "--test=routes",
+        "--",
+        "--exact",
+        "awaited::seeded_routes_awaited_stale_missing_and_wrong_reason",
+        "declared_split::declared_split_byte_record",
+        "keyboard::seeded_keyboard_hostless_comparison",
+        "reference_server_refuses_the_seeded_root_fallback",
+        "routes_publication_awaits_named_lowering",
+        "tabs::routes_tabs_script_cost"
+      ]
     }
   }
 }

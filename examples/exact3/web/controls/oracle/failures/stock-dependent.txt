@@ -1,0 +1,129 @@
+Running check.rs ($CARGO_TARGET_DIR/debug/build/exact-web-routes-check/feb2e7d099948d09/out/routes-feb2e7d099948d09)
+
+running 6 tests
+test awaited::seeded_routes_awaited_stale_missing_and_wrong_reason ... FAILED
+test declared_split::declared_split_byte_record ... FAILED
+test keyboard::seeded_keyboard_hostless_comparison ... FAILED
+test reference_server_refuses_the_seeded_root_fallback ... bun test v1.4.2 (744846f84)
+
+web/tests/saves-recorder.test.mjs:
+(pass) saves slow recorder waits for the server event [0.40ms]
+(pass) a counted seed refuses an absent or duplicate hook [0.21ms]
+
+web/tests/routes-publication.test.mjs:
+ 8 |   const [output,error]=await Promise.all([new Response(child.stdout).text(),new Response(child.stderr).text()]);
+ 9 |   assert.equal(await child.exited,0,error);const line=output.split('\n').find(s=>s.startsWith('ROUTES_JSON='));
+10 |   assert.ok(line,'engine payload');return JSON.parse(line.slice(12));
+11 | }
+12 | export async function siteFor(handler,run) {
+13 |   const server=createServer(handler);await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+               ^
+error: Failed to start server. Is port 0 in use?
+ syscall: "listen",
+   errno: 0,
+    code: "EADDRINUSE"
+
+      at <anonymous> (node:_http_server:359:39)
+      at <anonymous> (node:_http_server:332:33)
+      at new Promise (1:11)
+      at siteFor ($TMPDIR/stock-routes/web/tests/routes-browser.mjs:13:44)
+      at compare ($TMPDIR/stock-routes/web/tests/routes-publication.test.mjs:14:11)
+      at <anonymous> ($TMPDIR/stock-routes/web/tests/routes-publication.test.mjs:21:13)
+(fail) routes table serves pattern documents and refuses a root fallback [2.51ms]
+(pass) route commands refuse unexpected, passing, reference and harness failures [5.15ms]
+
+ 3 pass
+ 1 fail
+ 5 expect() calls
+Ran 4 tests across 2 files. [426.00ms]
+FAILED
+test routes_publication_awaits_named_lowering ... FAILED
+test tabs::routes_tabs_script_cost ... FAILED
+
+failures:
+
+---- awaited::seeded_routes_awaited_stale_missing_and_wrong_reason stdout ----
+
+thread 'awaited::seeded_routes_awaited_stale_missing_and_wrong_reason' (1017045820) panicked at web/tests/routes/awaited.rs:12:85:
+missing record for known key regions/DQZvoESu1TZiCLyQdLNhKqjpyve5Eezi-cfgNqmYCGM.js; run its recorder
+missing record for known key regions/HghsoehJZL6xul-u4nRhSBFn1WKBao-5gfixZfVBHrg.js; run its recorder
+missing record for known key regions/_NkeReez6ZPC3amEM18P0_C7YD3BiUYSEkaXI_ok3zM.js; run its recorder
+missing record for known key regions/iU4ng8GKAr1KSpmVIHt1KUjDkfFI0Zwfqr0qbxxo_QQ.js; run its recorder
+record for unknown key regions/3wcXx2PbE0PbaYpBeXS_zULzZv1swGiYl3zbilD37aI.js; remove it
+record for unknown key regions/8MiNzmcW6rtI5wmVY4x4yXqvAUJVDPqRFS0SpMNm9fE.js; remove it
+record for unknown key regions/lRa6dk70SRacbP8CVgMJh95u_b0mg6oRyqYRN0I9fJ4.js; remove it
+record for unknown key regions/w5BBXT84wEEsZunkaNjCY7-6BR_CXcybJdT4wd1U0Sc.js; remove it
+"404.html" raw: 2541; record what the growth buys beside its ceiling
+"index.html" brotli: 3099; record what the growth buys beside its ceiling
+"regions/DQZvoESu1TZiCLyQdLNhKqjpyve5Eezi-cfgNqmYCGM.js" raw: 28839; record what the growth buys beside its ceiling
+"regions/DQZvoESu1TZiCLyQdLNhKqjpyve5Eezi-cfgNqmYCGM.js" brotli: 9139; record what the growth buys beside its ceiling
+"regions/HghsoehJZL6xul-u4nRhSBFn1WKBao-5gfixZfVBHrg.js" raw: 17118; record what the growth buys beside its ceiling
+"regions/HghsoehJZL6xul-u4nRhSBFn1WKBao-5gfixZfVBHrg.js" brotli: 4821; record what the growth buys beside its ceiling
+"regions/_NkeReez6ZPC3amEM18P0_C7YD3BiUYSEkaXI_ok3zM.js" raw: 14429; record what the growth buys beside its ceiling
+"regions/_NkeReez6ZPC3amEM18P0_C7YD3BiUYSEkaXI_ok3zM.js" brotli: 4548; record what the growth buys beside its ceiling
+"regions/iU4ng8GKAr1KSpmVIHt1KUjDkfFI0Zwfqr0qbxxo_QQ.js" raw: 17715; record what the growth buys beside its ceiling
+"regions/iU4ng8GKAr1KSpmVIHt1KUjDkfFI0Zwfqr0qbxxo_QQ.js" brotli: 5594; record what the growth buys beside its ceiling
+"routes/1.html" raw: 9228; record what the growth buys beside its ceiling
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- declared_split::declared_split_byte_record stdout ----
+
+thread 'declared_split::declared_split_byte_record' (1017046079) panicked at web/tests/routes/declared_split.rs:92:5:
+paired split byte delta differs in ["release"]
+
+---- keyboard::seeded_keyboard_hostless_comparison stdout ----
+
+thread 'keyboard::seeded_keyboard_hostless_comparison' (1017048755) panicked at web/tests/routes/keyboard.rs:193:13:
+seed not-focusable needs "{tag:'button',key:'n2'+k,attrs:{type:\"button\","
+
+---- reference_server_refuses_the_seeded_root_fallback stdout ----
+
+thread 'reference_server_refuses_the_seeded_root_fallback' (1017049639) panicked at web/tests/routes/check.rs:551:5:
+assertion failed: std::process::Command::new("bun").args(["test",
+                            "web/tests/routes-publication.test.mjs",
+                            "web/tests/saves-recorder.test.mjs"]).current_dir(generate::root()).status().unwrap().success()
+
+---- routes_publication_awaits_named_lowering stdout ----
+
+thread 'routes_publication_awaits_named_lowering' (1017050875) panicked at web/tests/routes/awaited.rs:12:85:
+missing record for known key regions/DQZvoESu1TZiCLyQdLNhKqjpyve5Eezi-cfgNqmYCGM.js; run its recorder
+missing record for known key regions/HghsoehJZL6xul-u4nRhSBFn1WKBao-5gfixZfVBHrg.js; run its recorder
+missing record for known key regions/_NkeReez6ZPC3amEM18P0_C7YD3BiUYSEkaXI_ok3zM.js; run its recorder
+missing record for known key regions/iU4ng8GKAr1KSpmVIHt1KUjDkfFI0Zwfqr0qbxxo_QQ.js; run its recorder
+record for unknown key regions/3wcXx2PbE0PbaYpBeXS_zULzZv1swGiYl3zbilD37aI.js; remove it
+record for unknown key regions/8MiNzmcW6rtI5wmVY4x4yXqvAUJVDPqRFS0SpMNm9fE.js; remove it
+record for unknown key regions/lRa6dk70SRacbP8CVgMJh95u_b0mg6oRyqYRN0I9fJ4.js; remove it
+record for unknown key regions/w5BBXT84wEEsZunkaNjCY7-6BR_CXcybJdT4wd1U0Sc.js; remove it
+"404.html" raw: 2541; record what the growth buys beside its ceiling
+"index.html" brotli: 3099; record what the growth buys beside its ceiling
+"regions/DQZvoESu1TZiCLyQdLNhKqjpyve5Eezi-cfgNqmYCGM.js" raw: 28839; record what the growth buys beside its ceiling
+"regions/DQZvoESu1TZiCLyQdLNhKqjpyve5Eezi-cfgNqmYCGM.js" brotli: 9139; record what the growth buys beside its ceiling
+"regions/HghsoehJZL6xul-u4nRhSBFn1WKBao-5gfixZfVBHrg.js" raw: 17118; record what the growth buys beside its ceiling
+"regions/HghsoehJZL6xul-u4nRhSBFn1WKBao-5gfixZfVBHrg.js" brotli: 4821; record what the growth buys beside its ceiling
+"regions/_NkeReez6ZPC3amEM18P0_C7YD3BiUYSEkaXI_ok3zM.js" raw: 14429; record what the growth buys beside its ceiling
+"regions/_NkeReez6ZPC3amEM18P0_C7YD3BiUYSEkaXI_ok3zM.js" brotli: 4548; record what the growth buys beside its ceiling
+"regions/iU4ng8GKAr1KSpmVIHt1KUjDkfFI0Zwfqr0qbxxo_QQ.js" raw: 17715; record what the growth buys beside its ceiling
+"regions/iU4ng8GKAr1KSpmVIHt1KUjDkfFI0Zwfqr0qbxxo_QQ.js" brotli: 5594; record what the growth buys beside its ceiling
+"routes/1.html" raw: 9228; record what the growth buys beside its ceiling
+
+---- tabs::routes_tabs_script_cost stdout ----
+tabs release script: 624 raw, 354 Brotli; documents: [{"brotli":891,"file":"404.html","raw":3491},{"brotli":883,"file":"cart/index.html","raw":3351},{"brotli":881,"file":"index.html","raw":3351},{"brotli":8908,"file":"regions/bOR1PxQATGK1Mrem_BbMssE-iaKRSOIKOjAx1CrUcRg.js","raw":31413},{"brotli":4921,"file":"regions/oCueegI0vgUdHcD7YSgnZIfL0xXHnAAdvcTCt1AUtCw.js","raw":14672},{"brotli":4073,"file":"regions/yZ2HAMu3VcxD9-OxG3UcDHgEq8WU4TdyRZRpsESSfCU.js","raw":12485},{"brotli":133,"file":"routes.json","raw":444},{"brotli":886,"file":"routes/1.html","raw":3471},{"brotli":3553,"file":"routes/2.html","raw":11169},{"brotli":883,"file":"search/index.html","raw":3355}]
+routes source: 5944 lines
+
+thread 'tabs::routes_tabs_script_cost' (1017051041) panicked at web/tests/routes/tabs.rs:415:5:
+assertion failed: source <= limits["routes_source"]["lines"].as_integer().unwrap() as usize
+
+
+failures:
+    awaited::seeded_routes_awaited_stale_missing_and_wrong_reason
+    declared_split::declared_split_byte_record
+    keyboard::seeded_keyboard_hostless_comparison
+    reference_server_refuses_the_seeded_root_fallback
+    routes_publication_awaits_named_lowering
+    tabs::routes_tabs_script_cost
+
+test result: FAILED. 0 passed; 6 failed; 0 ignored; 0 measured; 106 filtered out; finished in 2.64s
+
+error: test failed, to rerun pass `-p exact-web-routes-check --test routes`
+error: 1 target failed:
+    `-p exact-web-routes-check --test routes`
