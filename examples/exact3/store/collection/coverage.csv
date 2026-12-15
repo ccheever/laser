@@ -5,13 +5,13 @@ store/collection/probe/rows.rs,260,src,untouched,0,,
 store/collection/probe/store.rs,425,src,untouched,0,,
 store/collection/probe/tests.rs,864,test,untouched,0,,
 store/collection/src/coverage.rs,475,src,partial,3,coverage.lsrk,Cover and version codecs and boundary tests integrated. Query and staging in Rust
-store/collection/src/coverage/spans.rs,56,src,complete,3,types.lsrk spans.lsrk,Native persistent arenas. Wasm allocator unavailable
+store/collection/src/coverage/spans.rs,56,src,complete,3,types.lsrk bytes.lsrk spans.lsrk,Native persistent arenas. Wasm allocator unavailable
 store/collection/src/layout.rs,73,src,partial,3,layout.lsrk,Layout key integrated. Rust prepares layout
 store/collection/src/lib.rs,785,src,untouched,0,,
 store/collection/src/origin.rs,256,src,untouched,0,,
 store/collection/src/origin/records.rs,482,src,partial,3,origin_records.lsrk,Head codec and catalog shape and stamp validation. Rust stages edits
 store/collection/src/pages.rs,248,src,untouched,0,,
-store/collection/src/point.rs,411,src,untouched,0,,
+store/collection/src/point.rs,411,src,partial,3,point.lsrk bytes.lsrk types.lsrk,K pending write owner and charges. Rust still gathers rows and stages point edits
 store/collection/src/reclaim.rs,382,src,untouched,0,,
 store/collection/src/reclaim/job.rs,241,src,untouched,0,,
 store/collection/src/served_page.rs,568,src,partial,3,served_page.lsrk,Paged head framing and UTF8. Rust serves and commits

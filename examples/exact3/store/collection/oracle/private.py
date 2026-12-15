@@ -16,4 +16,6 @@ use super::vector;
     text+=section('origin/records','fn shape_reads_whole','/// What a point')
     text+=section('served_page','const PAGED_HEAD','#[inline')
     text+=section('served_page','fn paged_head','/// A whole-collection')
+    text+='use exact_collection_api::ordered::Map; use exact_store_api::{ENTRY_HEADER_BYTES,MAX_BATCH_BYTES};'
+    text+=section('point','pub(crate) struct Writes','pub(crate) fn source_records')+'}'+section('point','fn oversize','pub(crate) struct Point')
     (ex/'private.inc').write_text(text+open('oracle/private.rs').read())

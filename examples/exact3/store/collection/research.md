@@ -76,3 +76,24 @@ the reload fixture store. K does not yet own the shown-space cell,
 visitor's logical key projection or batch construction. Rust still
 selects the two ranges. A failed assertion locating the LEAD constant
 in the private oracle generator was corrected to match its visibility.
+
+## Pending writes
+
+The native ColWrites owner holds copied keys and values in a byte log,
+a sorted directory, remaining visit credit and two different byte counts.
+Replaced writes remain charged to submission except when collapsing a
+mark. Successful rekey transfers that debt. Rejection after an attempted
+write preserves the charge through discard. The Rust adapter maps the
+directory back to StoreBatch and maps codes to refusal variants. A
+96-step differential trace compares all entries, order, amounts, credit
+and results, including deletes, duplicates, bounded visits and oversize.
+Each of six mutations failed. The experiment retains superseded payloads
+until drop and copies current entries at finalization. Rust allocator
+instrumentation cannot see K's C arena allocation.
+
+An eager owner failed container_cost. Exact assertions were
+`largest allocation for a 1048576-byte component ... left: 2240 right: 0`
+and `left: [(1, 2240), (4, 2268)] right: [(0, 0), (4, 2268)]`.
+The adapter now creates an unmetered session only on first storage use.
+Both tests passed unchanged. A scratch driver temporarily shadowed the
+adapter package (`'adapter' is not a package`), fixed by renaming it.

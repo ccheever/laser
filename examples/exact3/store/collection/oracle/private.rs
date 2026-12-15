@@ -23,6 +23,7 @@ fn inspect(name: &str, bytes: &[u8]) {
 }
 
 pub fn harvest() {
+    writes();
     for generation in [0, 1, u32::MAX as u64, u64::MAX] {
         for loaded in [false, true] {
             let bytes = Cover { generation, loaded }.encode();
@@ -95,5 +96,60 @@ pub fn harvest() {
             }
             vector("trim", &[&result]);
         }
+    }
+}
+
+fn writes() {
+    let mut w = Writes::new(Some(64));
+    let mut x = 0x2acdu32;
+    for i in 0..96 {
+        x = x.wrapping_mul(1664525).wrapping_add(1013904223);
+        let key = if i == 10 {
+            vec![]
+        } else {
+            vec![1, (x % 7) as u8]
+        };
+        let value = vec![(x >> 8) as u8; (x % 19) as usize];
+        let op = if i < 10 { 0 } else { 1 + ((x >> 16) % 5) as u8 };
+        let result = match op {
+            0 => w.visit(),
+            1 => w.put(key.clone(), value.clone()),
+            2 => w.delete(key.clone()),
+            3 => w.mark(key.clone(), Some(value.clone())),
+            4 => w.mark(key.clone(), None),
+            _ => {
+                w.forget_mark(&key);
+                Ok(())
+            }
+        };
+        let (code, actual) = match result {
+            Ok(()) => (0, 0),
+            Err(Refusal::WrongKey) => (1, 0),
+            Err(Refusal::OversizeBatch(size)) => (2, size.actual),
+            _ => unreachable!(),
+        };
+        let mut trace = vec![
+            op,
+            code,
+            key.len() as u8,
+            value.len() as u8,
+            w.entries.len() as u8,
+            w.probe.as_ref().unwrap().remaining as u8,
+        ];
+        for v in [w.packet, w.submitted, actual as usize] {
+            trace.extend((v as u32).to_be_bytes());
+        }
+        trace.extend(key);
+        trace.extend(value);
+        for (key, v) in w.entries.iter() {
+            trace.extend(key);
+            if let Some(v) = v {
+                trace.push(v.len() as u8);
+                trace.extend(v);
+            } else {
+                trace.push(255);
+            }
+        }
+        vector("write", &[&trace]);
     }
 }

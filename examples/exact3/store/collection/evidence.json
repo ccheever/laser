@@ -9,7 +9,9 @@
         "$LASER verify $S/col.lsrk --lean --target=native64 --json",
         "$LASER verify $S/col.lsrk --lean --target=wasm32 --json",
         "$LASER build $S/spans.lsrk --owner ColSpans --release --lean --emit-abi $S/native --static-lib $S/native/libspans.a",
-        "$LASER verify $S/spans.lsrk --lean --json"
+        "$LASER verify $S/spans.lsrk --lean --json",
+        "$LASER build $S/writes.lsrk --owner ColWrites --release --lean --emit-abi $S/native --static-lib $S/native/libwrites.a",
+        "$LASER verify $S/writes.lsrk --lean --json"
       ],
       "lean": {
         "native64": {
@@ -26,12 +28,24 @@
           "approved": 34,
           "residual": 18,
           "functions": 8
+        },
+        "writes_native": {
+          "approved": 123,
+          "residual": 83,
+          "functions": 43
         }
       }
     },
     "2": {
       "commands": [
         "cargo run --offline --locked --quiet -p exact-collection --example harvest",
+        "$LASER test $S/write_test.lsrk --target=native64",
+        "$LASER test $S/write_test.lsrk --target=native64",
+        "$LASER test $S/write_test.lsrk --target=native64",
+        "$LASER test $S/write_test.lsrk --target=native64",
+        "$LASER test $S/write_test.lsrk --target=native64",
+        "$LASER test $S/write_test.lsrk --target=native64",
+        "$LASER test $S/write_test.lsrk --target=native64",
         "$LASER test $S/span_test.lsrk --target=native64",
         "$LASER test $S/span_test.lsrk --target=native64",
         "$LASER test $S/span_test.lsrk --target=native64",
@@ -71,6 +85,7 @@
         "bounds": 102,
         "space": 3,
         "slice": 140,
+        "write": 96,
         "cover": 48,
         "origin": 16,
         "shape": 57,
@@ -85,11 +100,12 @@
         "read": 169
       },
       "three_arm_tests": 15,
+      "writes_tests": 1,
       "spans_tests": 1,
       "wasm_tests": 14,
-      "vectors": 928,
-      "sha256": "dfa32224e4a0b37ac2a54f31d83f203d0b27c135f2db302f538db6834f2dc3d3",
-      "mutations": 30
+      "vectors": 1024,
+      "sha256": "be6f1d6b36ed272662322aa9fcf913457f10c83abc89d8449eab271c3a866940",
+      "mutations": 36
     },
     "3": {
       "commands": [

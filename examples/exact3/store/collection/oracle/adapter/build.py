@@ -111,3 +111,14 @@ path="lib.rs"
         Ok(([each(range.lo),each(range.hi)],code==2))''')
     original=spaces.read_text()
     spaces.write_text(original[:original.index('pub(super) fn job_key')]+Path('oracle/adapter/space.rs').read_text()+original[original.index('#[cfg(test)]'):])
+    shutil.copyfile(root.parent/'native/writes.rs',boundary/'writes.rs')
+    with open(boundary/'lib.rs','a') as f: print('pub mod writes;',file=f)
+    build=boundary/'build.rs'
+    build.write_text(build.read_text().replace(' println!("cargo:rustc-link-lib=static=spans");',''' println!("cargo:rustc-link-lib=static=spans");
+ println!("cargo:rerun-if-changed={d}/native/libwrites.a");
+ println!("cargo:rustc-link-lib=static=writes");'''))
+    point=p/'point.rs'
+    original=point.read_text()
+    point.write_text(original[:original.index('pub(crate) struct Writes')]+Path('oracle/adapter/writes.rs').read_text()+
+        'impl Writes {\n'+original[original.index('    pub(crate) fn row_payload'):original.index('    pub(crate) fn forget_mark')]+
+        original[original.index('    pub(crate) fn source_records'):original.index('    pub(crate) fn orders')]+'}\n'+original[original.index('fn oversize'):])
