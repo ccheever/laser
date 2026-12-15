@@ -5,6 +5,7 @@ fn main() {
     let mut reply = [0; 5];
     let track = [0, 7, 0, 0, 0, 7, 0, 0, 7, 1, 7, 0, 0, 0];
     guards(&track);
+    let mut cycles = 0;
     for round in 0..96 {
         s.create(0).unwrap();
         assert!(!s.init(0, 0, -1, 0, false, 0, 0, 100, false, 0).unwrap());
@@ -41,8 +42,9 @@ fn main() {
         }
         s.destroy(0).unwrap();
         assert!(s.request_line(0, &mut [0]).is_err());
+        cycles += 1;
     }
-    println!("96");
+    println!("{cycles}");
 }
 
 fn request(s: &mut host::Session) -> i64 {
