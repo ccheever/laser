@@ -1,7 +1,4 @@
 // Deliberate floating storage in the negative example. Keep it out of the library.
-record LuStored:
-	width: f32
-
 fn lu_scaled(gap: f64, n: i64) -> f64:
 	return gap*i64_to_f64(n)
 

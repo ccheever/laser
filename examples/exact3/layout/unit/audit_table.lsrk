@@ -1,14 +1,4 @@
 // Each group owns nine consecutive counters in the same order as Kind.
-record LuGroup:
-	file: LuText
-	item: LuText
-	at: u32
-
-record LuEntry:
-	file: LuText
-	class_id: u32
-	reason: LuText
-
 fn lu_class(s: Slice[u8],t: LuText) -> u32:
 	facets no_gc, fuel
 	if lu_eq(s:,t:,w: b"advance"): return 0
@@ -182,13 +172,6 @@ fn lu_by_item(s: Slice[u8],edit sites: Arena[LuAuditSite],edit groups: Arena[LuG
 		let k=at+%site.kind
 		counts[k]=counts[k]+1
 	return true
-
-record LuRefusal:
-	file: LuText
-	item: LuText
-	observed: u32
-	listed: u32
-	reason: u32
 
 fn lu_differs(counts: Arena[u64],a,b: u32,compiled: bool) -> bool:
 	facets no_gc, fuel

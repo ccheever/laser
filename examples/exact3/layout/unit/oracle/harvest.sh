@@ -24,3 +24,7 @@ open(p,'w').write(s)
 PY
 rustc -O --edition 2021 "$d/seed.rs" -o "$d/seed"
 "$d/seed" >"$d/seed.txt"
+python3 oracle/vectors.py >"$d/vectors.json"
+cat types.lsrk lib.lsrk distribution.lsrk seeded_float_sum.lsrk oracle/replay.lsrk "$d/vectors.lsrk" >"$d/replay.lsrk"
+"$LASER" test "$d/replay.lsrk" --target=native64 --json >"$d/replayed.json"
+cat "$d/vectors.json" "$d/replayed.json"
