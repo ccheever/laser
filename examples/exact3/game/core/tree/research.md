@@ -229,3 +229,18 @@ production build directory. The receipt writer compares the production
 source, generated bindings and static library byte for byte, checks the
 vector and test digests and requires matching case counts. The default
 `./check.sh` runs both phases in one directory.
+
+The unmodified reference supplied 90 passing case names. Replay
+matched 261 cursor steps, 14 saved relations, ten messages, 31
+interpolations, two registrations, three source inspections and 60
+state transitions. In the seeded run 116 test variants failed across
+82 distinct changes. The other 310 tests in that run passed. Every
+unmodified test passed and every changed implementation caused at
+least one named failure. This includes all 27 non-equivalent survivors.
+
+The overlay passed 887 core tests with 19 ignored and 147 camera
+tests with none ignored. The separate hierarchy suite passed 88 of
+88 with ignored cases enabled. It overlaps the core suite. Both
+internal tests passed and the ordered comparison of sorted case names
+matched all 90 reference entries. Camera exercises reparenting in
+tests/bounds.rs. The byte comparison between the two builds passed.
