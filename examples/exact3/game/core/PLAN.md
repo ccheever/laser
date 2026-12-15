@@ -382,3 +382,22 @@ All paths are relative to `game/core/`. Inline tests and cfg arms stay with thei
 | integration | `tests/measure_lists.rs` | test | 88 |
 | integration | `tests/slice.rs` | test | 1321 |
 | integration | `tests/suite.rs` | test | 137 |
+
+## Shared K interfaces after Update 6
+
+[SEAMS.tsv](SEAMS.tsv) ranks Rust-held values and operations by the full
+size of their waiting rows. A file can wait on several providers. Count
+its lines once within a seam and once across the union. The totals use
+the inventory above, including the final empty line. The first inventory
+used every landed coverage ledger, the group notes, Content's blocker
+file and the corresponding declarations in the pinned Rust source.
+Tools and Integration have no group ledger yet. Their untouched rows are
+outside this inventory. Check the current table with
+`python3 oracle/ledger.py --groups | python3 oracle/seams.py`.
+
+An open entry needs a K provider. Published means consumers can import
+a tested contract for the documented specialization. Adopted means a
+consumer has replaced the corresponding Rust work and checked the result.
+Remove a waiting path only when its work has actually moved. A publication
+does not promote a coverage row. See [NEEDS.md](NEEDS.md) for other
+crates' providers. Keep types.lsrk and each published layout fixed.
