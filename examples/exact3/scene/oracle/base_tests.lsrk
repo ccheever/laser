@@ -24,3 +24,14 @@ pub fn test_base_codec() -> bool:
 	if base_decode64(s: b"Zh==", edit dst: buf.as_mut_slice())!=-2: return false
 	return base_decode64(s: b"Zg==", edit dst: buf.as_mut_slice())==1 and buf[0]==102
 
+
+@export_abi
+pub fn test_base_unicode18() -> bool:
+	var buf: FixedArray[u8, 4]=fixed_new()
+	if base_case(s: b"\xea\x9f\x9d", upper: false, edit dst: buf.as_mut_slice())!=2 or buf[0]!=201 or buf[1]!=183: return false
+	return base_case(s: b"\xc9\xb7", upper: true, edit dst: buf.as_mut_slice())==3 and buf[0]==234 and buf[1]==159 and buf[2]==157
+
+@export_abi
+pub fn test_base_plus() -> bool:
+	var buf: FixedArray[u8, 1]=fixed_new()
+	return base_unhex(s: b"+a", edit dst: buf.as_mut_slice())==1 and buf[0]==10

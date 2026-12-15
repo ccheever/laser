@@ -42,9 +42,15 @@ pub fn run() {
         let value=c.encode_utf8(&mut buf);
         let blank=ffi::scene_authored(value.as_bytes(),false).unwrap()==u32::MAX-1;
         assert_eq!(blank,c.is_whitespace(),"U+{:04X}",c as u32);
+        for (upper,expected) in [(false,c.to_lowercase().to_string()),(true,c.to_uppercase().to_string())] {
+            let mut mapped=[0;12];
+            let n=ffi::base_case(value.as_bytes(),upper,&mut mapped).unwrap();
+            assert_eq!(n,expected.len() as i64,"{c:?} upper={upper}");
+            assert_eq!(&mapped[..n as usize],expected.as_bytes(),"{c:?} upper={upper}");
+        }
         scalars+=1;
     }
-    println!("{scalars} Unicode White_Space answers matched");
+    println!("{scalars} Unicode White_Space and upper/lower mappings matched");
     let mut styles=0;
     let mut seed=33;
     for i in 0..1024 {

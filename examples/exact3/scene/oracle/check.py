@@ -27,6 +27,17 @@ results = {
     "compiler_sha256": hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
     "rungs": {str(n): [] for n in range(1,4)},
 }
+snapshots = sorted(p for p in (src.parent/"base/snapshot").iterdir() if p.name.isdigit())
+vendor = src/"vendor/base"
+results["base"] = {}
+for path in sorted(vendor.glob("*.lsrk")):
+    matches = [p.name for p in snapshots if (p/path.name).is_file()
+               and (p/path.name).read_bytes() == path.read_bytes()]
+    print(path.name, "matches base snapshots", matches, flush=True)
+    if not matches or matches[-1] != snapshots[-1].name or matches[-1] != (vendor/"SNAPSHOT").read_text().strip():
+        sys.exit(f"refresh {path.name} from base {snapshots[-1].name}")
+    results["base"][path.name] = matches[-1]
+
 dest = src/"evidence.json"
 def save():
     if not bench and not build:
