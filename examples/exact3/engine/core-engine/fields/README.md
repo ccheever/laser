@@ -33,3 +33,62 @@ The benchmark workload is a batch of video flag combinations. Compare
 identical Boolean inputs and output checksums, alternating optimized K and
 Rust first. Record elapsed nanoseconds and scratch bytes. No shipping
 performance claim.
+
+## Running the checks
+
+Use the lane environment or supply LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
+CARGO_TARGET_DIR, RUST_TREE, EXACT3_PIN, the pinned RUSTUP_TOOLCHAIN and
+either COMPILER_PIN or KPORT with compiler-pin. The check writes temporary
+files under CARGO_TARGET_DIR/fields. It never edits the reference tree.
+
+* `./check.sh build` verifies and builds native64 and wasm32 from K alone.
+* `./check.sh differential` also compiles the Rust oracle, checks the
+  committed vectors, runs the three K arms and Wasm, and seeds faults.
+* `./check.sh` adds a scratch stock build and a separate binding crate
+  linked to K. It runs the engine worker, engine library, full crate and
+  all integration targets outside contract. It writes evidence.json and
+  returns failure if any command fails, including the stock contract.
+* `./check.sh quick sites` runs one K replay against committed answers.
+  The other selectors are video, publication, carried, controls, effects,
+  projection, markdown and sides. Use these with kmutate.
+* `./check.sh lead` uses the lead's production assembler with paint,
+  fields and engine and writes lead.json. It also checks each local
+  dependency excerpt against its upstream K file.
+* `./check.sh bench` prints the paired video timings. Columns in bench.tsv
+  are workload, calls, pair, Rust ns, K ns and checksum.
+
+## Current boundaries
+
+K owns XST parsing, validation, offsets, lookup and source ordering.
+The adapter supplies storage, copies out Rust strings and fills constant
+empty Site fields. ce_fields_entry, ce_fields_public_path, checked byte
+ranges and base_sha256 cover the private reader helpers. The video test
+body stays Rust. All three reads in that test also execute against K.
+
+The first table describes the target interface. ce_fields_properties
+takes parallel slot and generation data. The actual CoreEngine reader,
+numbering, lifetime of retained strings, session mutations and plan
+lookups still belong to Rust in the integrated build. ce_place and
+ce_windowed_children operate on a resolved row. The side store requires
+a common pool of interned typed tuples. The engine does not yet provide
+that K pool. Paint and form inputs are borrowed fields. Product-specific
+selection, scene insertion and keyframe input conversion remain outside
+these functions. See research.md for the tested subset.
+
+The scratch adapter routes DevelopmentSites, carried value formatting,
+button policy, video flags, video source, native payloads, keyboard
+records, range bounds and snapping, shortcuts, Markdown, image edges,
+loading, progress, header/editor flags, navigation predicates, extent,
+faults and removal order through K where their Rust cfg is active.
+The Linux defaults do not enable every native or AppKit branch. Rust
+still owns Sites::kind, Site::with_styles, section_header, the embedded
+Keyed maps and all other integrated paths.
+
+## Size accounting
+
+There are 1,148 lines in the nine implementation files. The 65 lines
+in integration/ are selected dependency definitions. The oracle contains
+1,600 lines outside adapter/ (750 Rust, 659 Python, 176 K tests, 15 JS).
+The adapter adds 426 lines. The check driver adds 14 shell lines.
+All these counts exclude generated FFI files and vector data. Only
+coverage.csv counts original Rust paths.

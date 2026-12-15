@@ -10,4 +10,5 @@ host=$(rustc -vV | sed -n "s/^host: //p")
 mkdir -p "$TMPDIR/bin"
 ln -sf "$(rustc --print sysroot)/lib/rustlib/$host/bin/rust-lld" "$TMPDIR/bin/wasm-ld-$(clang -dumpversion | cut -d. -f1)"
 export PATH="$TMPDIR/bin:$PATH"
+if [[ ${1:-} == lead ]]; then exec python3 -B oracle/lead.py; fi
 exec python3 -B oracle/check.py "$@"
