@@ -40,6 +40,10 @@ fn main() {
         let Stmt::Command{name,args,..}=&file.components[0].actions[0].body[0] else { panic!() };
         save(name,args);
     }
+    let span=Span::default();
+    let distractors:Vec<_>=["tItle","texT","Title","title","text"].into_iter().enumerate()
+        .map(|(i,name)|Expr::NamedArg(name.into(),Box::new(Expr::Number(i as f64,span)),span)).collect();
+    save("share",&distractors);
     let mut seed=1243u32;
     for (name, keys) in [
         ("scrollIntoView","block inline behavior row offset"), ("openWindow","reuse"),

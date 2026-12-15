@@ -106,6 +106,7 @@ command	scrollIntoView	-,-	0,2,-,-,-,-,-
 command	scrollIntoView	-	0,-,-,-
 command	scrollIntoView	-,-	0,2,-,-,-,-,-
 command	scrollIntoView	-,-,row	0,2,-,-,-,5,-
+command	share	tItle,texT,Title,title,text	7,9,-,-
 command	scrollIntoView		-,-,-,-,-
 command	scrollIntoView	-	0,-,-,-
 command	scrollIntoView	-,-	0,2,-,-,-,-,-
