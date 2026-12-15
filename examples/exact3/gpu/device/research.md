@@ -44,3 +44,13 @@ cached answers and records expected bytes. The disposable build adds a
 field to one manually constructed private test view. It is not integrated
 evidence. The initial set contains 63,595 distinct vectors. The first
 300 passed all three arms. Pilot uses a fresh fuel allowance per entry.
+
+[observed] Validation stages hash entries separately from committed
+entries. The maps own numeric indices into the same allocation as the
+frame. This avoids cloning the base on validation and charges zero entries
+for an empty frame. The first native replay of all 63,595 distinct vectors
+matched including counts, command indices and complete reasons. The
+43,106 non-validation vectors passed the three arms. Repeated generated
+scenes can share one committed prefix in a Pilot entry because each
+candidate is cancelled or refused before the next. Full independent
+prefixes are used in native replay.

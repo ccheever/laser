@@ -9,11 +9,11 @@ python3 oracle/harvest.py >"$S/harvest.log"
 cargo build --offline --locked --manifest-path "$R/Cargo.toml" --lib
 rustc --edition 2021 -O oracle/vectors.rs --extern exact_gpu_device="$CARGO_TARGET_DIR/debug/libexact_gpu_device.rlib" -o "$S/vectors-bin"
 "$S/vectors-bin"
-cat schema.lsrk types.lsrk lifecycle.lsrk pacing.lsrk shader.lsrk wire.lsrk table.lsrk javascript.lsrk oracle/replay.lsrk tests/*.lsrk >"$S/device.lsrk"
+cat schema.lsrk types.lsrk lifecycle.lsrk pacing.lsrk shader.lsrk wire.lsrk table.lsrk commands.lsrk bindings.lsrk compute.lsrk render.lsrk errors.lsrk validate.lsrk javascript.lsrk oracle/validate_replay.lsrk oracle/replay.lsrk tests/*.lsrk >"$S/device.lsrk"
 "$LASER" test "$S/device.lsrk" --target=native64 | tee "$S/direct.log"
 "$LASER" build "$S/device.lsrk" --release --lean --target=native64 --emit-abi "$S/abi" --static-lib "$S/libgd.a" | tee "$S/build.log"
 cargo build --manifest-path "$R/Cargo.toml" --locked --offline --release --lib
-for case in metrics life codec frames; do
+for case in metrics life codec frames play; do
 rustc --edition=2021 -O oracle/$case.rs --extern exact_gpu_device="$CARGO_TARGET_DIR/release/libexact_gpu_device.rlib" -L "$S" -l static=gd -o "$S/$case"
 "$S/$case"
 done
