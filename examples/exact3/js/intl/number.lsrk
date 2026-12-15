@@ -48,7 +48,7 @@ fn intl_percent(data, value: Slice[u8], negative: bool, edit dst: Slice[u8]) -> 
 		return intl_pattern(pattern: data.tail(signed).take(stop-signed), value:, sign: data.tail(minus).take(tail-minus), double: true, edit dst:)
 	return intl_pattern(pattern: data.tail(plain).take(end-plain), value:, sign: b"", double: false, edit dst:)
 
-fn intl_decimal(symbols, digits, value: Slice[u8], grouping, negative: bool, edit dst: Slice[u8]) -> i64:
+fn intl_decimal(symbols, digits, value: Slice[u8], grouping, compact, negative: bool, edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
 	var c=IntlCursor(at: 0, err: 0)
 	let start=intl_span(src: symbols, edit c:, text: false)
@@ -70,6 +70,7 @@ fn intl_decimal(symbols, digits, value: Slice[u8], grouping, negative: bool, edi
 	if c.err!=0: return -2
 	if secondary==0: secondary=primary
 	if min_group==0: min_group=1
+	if compact and min_group<2: min_group=2
 	var offsets: FixedArray[u32, 20]=fixed_new()
 	c.at=0
 	for i in 0..<10:
@@ -129,7 +130,7 @@ pub fn intl_number(symbols, digits, percent: Slice[u8], bits: u64, style: u32, g
 		if n<0: return n
 		let value=ascii.as_slice().take(as_u32(n))
 		if style==0:
-			return intl_decimal(symbols:, digits:, value:, grouping:, negative:, edit dst:)
-		size=intl_decimal(symbols:, digits:, value:, grouping:, negative: false, edit dst: buf.as_mut_slice())
+			return intl_decimal(symbols:, digits:, value:, grouping:, compact: false, negative:, edit dst:)
+		size=intl_decimal(symbols:, digits:, value:, grouping:, compact: false, negative: false, edit dst: buf.as_mut_slice())
 	if size<0: return size
 	return intl_percent(data: percent, value: buf.as_slice().take(as_u32(size)), negative:, edit dst:)

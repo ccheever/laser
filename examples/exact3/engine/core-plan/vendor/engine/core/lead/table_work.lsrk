@@ -1,0 +1,27 @@
+// Instantiate a counter site with a private candidate. Only count publishes
+// the candidate. A nested read still observes the last published value.
+fn core_table_zero() -> CoreTableCounters:
+	facets no_gc
+	return CoreTableCounters(rows_rendered: 0, rows_reconciled: 0, bindings_run: 0, keys_compared: 0, rows_visited: 0, window_item_comparisons: 0, ports_visited: 0, port_schedule_entries: 0, port_subscriber_entries: 0, port_subscriber_cells: 0, port_registry_entries: 0, sites_projected: 0, pending_projected: 0, entries_compared: 0, commit_reclaims: 0, acknowledgement_visits: 0, bytes_copied: 0, positions_shifted: 0, positions_visited: 0, whole_projections: 0, orders_recomposed: 0)
+
+fn core_table_work_new() -> CoreTableWork:
+	facets no_gc
+	return CoreTableWork(counts: core_table_zero())
+
+fn core_table_work_read(work: CoreTableWork) -> CoreTableCounters:
+	facets no_gc
+	return work.counts
+
+fn core_table_work_count(edit work: CoreTableWork, next: CoreTableCounters) -> unit:
+	facets no_gc
+	work.counts=next
+
+// Specialize release sites without a work field or a candidate computation.
+@export_abi
+pub fn core_table_count_enabled(debug: bool) -> bool:
+	facets no_gc
+	return debug
+
+fn core_table_work_read_release() -> CoreTableCounters:
+	facets no_gc
+	return core_table_zero()

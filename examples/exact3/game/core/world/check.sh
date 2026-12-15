@@ -1,0 +1,37 @@
+#!/bin/bash
+set -euo pipefail
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+: "${CARGO_TARGET_DIR:?}" "${LASER_CACHE_DIR:?}" "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${RUST_TREE:?}"
+mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"
+export CARGO_TARGET_DIR="$(realpath "$CARGO_TARGET_DIR")" LASER_CACHE_DIR="$(realpath "$LASER_CACHE_DIR")"
+export RUST_TREE="$(realpath "$RUST_TREE")" PYTHONDONTWRITEBYTECODE=1
+out=$(mktemp -d "$CARGO_TARGET_DIR/core_world.XXXXXXXX")
+export TMPDIR="$out"
+echo "World results in $out"
+cd "$out"
+pin() {
+    if [[ -n ${KPORT:-} && -f $KPORT/compiler-pin ]]; then
+        cat "$KPORT/compiler-pin"
+    elif [[ -n ${COMPILER_PIN:-} ]]; then
+        printf '%s\n' "$COMPILER_PIN"
+    else
+        printf 'binary-sha256-%s\n' "$(sha256sum "$LASER" | cut -d' ' -f1)"
+    fi
+}
+pin > compiler-pin
+bash "$here/oracle/record.sh" "$out"
+cmp staging.txt "$here/oracle/staging.txt"
+bash "$here/oracle/scratch/record.sh" "$out"
+python3 "$here/oracle/scratch/vectors.py"
+python3 "$here/oracle/assemble.py"
+"$LASER" test tests.lsrk --target=native64 | tee tests.log
+python3 "$here/oracle/mutate.py" | tee mutations.log
+for target in native64 wasm32; do
+    "$LASER" verify library.lsrk --lean --target="$target" --json > "$target.json"
+done
+"$LASER" build library.lsrk --lean --release --target=native64 --emit-abi abi --static-lib libworld.a > build.log
+"$LASER" build library.lsrk --lean --release --target=wasm32 -o library.wasm
+"$LASER" build driver.lsrk --lean --release --target=wasm32 -o driver.wasm
+node "$here/oracle/wasm.mjs"
+cmp compiler-pin <(pin)
+python3 "$here/oracle/evidence.py"

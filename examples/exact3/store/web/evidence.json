@@ -18,21 +18,23 @@
     "A/layout",
     "A/slot",
     "A/heads",
+    "A/work",
     "C/manifest",
     "C/log",
-    "C/frame"
+    "C/frame",
+    "C/replay"
   ],
-  "sha256": "4bc1d5470e9cd6c86b53d6c733806ef5ffc4e3abcd52c0d7046bdf45e656d719",
+  "sha256": "e4e7f4bdf9732620ec8a0c3d77daf9221af0b5fd88b69c7a31f06510d077b210",
   "rung1": {
     "commands": [
       "$LASER verify $LANE_ROOT/scratch/web/web.lsrk --lean --target=native64 --json",
       "$LASER build $LANE_ROOT/scratch/web/web.lsrk --target=native64 --release --lean --emit-abi $LANE_ROOT/scratch/web --static-lib $LANE_ROOT/scratch/web/libweb.a"
     ],
-    "named_calls_checked": 598,
-    "approved": 611,
-    "residual": 352,
-    "fully_discharged": 60,
-    "functions": 131
+    "named_calls_checked": 738,
+    "approved": 799,
+    "residual": 531,
+    "fully_discharged": 63,
+    "functions": 158
   },
   "rung2": {
     "commands": [
@@ -120,13 +122,40 @@
       "$LASER test $LANE_ROOT/scratch/web/prefix.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/web/frame_crc.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/web/frame_key.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/web/frame_tail.lsrk --json"
+      "$LASER test $LANE_ROOT/scratch/web/frame_tail.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/read_offset.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/replay_length.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/replay_checksum.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/replay_padding.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/replay_chain.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/replay_number.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/replay_near.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/replay_probe.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/replay_entry.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/replay_copy.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/replay_keep.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/replay_progress.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/replay_io.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/read_span.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/carry_length.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/grow_window.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/charge_seal.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/charge_selector.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/charge_run.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/charge_root.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/charge_all.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/read_work.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/bad_table.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/finish_sum.lsrk --json"
     ],
     "suite_counts": {
       "arch": 1,
       "bounds": 1,
+      "charge": 49,
+      "corrupt": 3,
       "crc": 84,
       "entry": 15,
+      "finish": 3,
       "frame": 11,
       "header": 44,
       "heads": 24,
@@ -141,19 +170,22 @@
       "matrix": 8,
       "meter": 1,
       "prefix": 3,
+      "readwork": 1,
       "recover": 118,
       "repair": 20,
+      "scan": 54,
       "token": 1,
       "wide": 1,
+      "window": 3,
       "words": 7
     },
-    "tests": 455,
+    "tests": 568,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "vectors_sha256": "9631d6265b0079a769e920777f83b57f645d9c2a89dd09910f09c824b8c5116a",
+    "vectors_sha256": "f17c63e951ce92c65d005c232f3e5dcd31603d88b699aa31693b8a185de524dc",
     "rejected": [
       {
         "name": "IEEE",
@@ -482,6 +514,102 @@
       {
         "name": "frame_tail",
         "failed": 11
+      },
+      {
+        "name": "read_offset",
+        "failed": 47
+      },
+      {
+        "name": "replay_length",
+        "failed": 27
+      },
+      {
+        "name": "replay_checksum",
+        "failed": 35
+      },
+      {
+        "name": "replay_padding",
+        "failed": 20
+      },
+      {
+        "name": "replay_chain",
+        "failed": 23
+      },
+      {
+        "name": "replay_number",
+        "failed": 22
+      },
+      {
+        "name": "replay_near",
+        "failed": 1
+      },
+      {
+        "name": "replay_probe",
+        "failed": 1
+      },
+      {
+        "name": "replay_entry",
+        "failed": 19
+      },
+      {
+        "name": "replay_copy",
+        "failed": 19
+      },
+      {
+        "name": "replay_keep",
+        "failed": 1
+      },
+      {
+        "name": "replay_progress",
+        "failed": 18
+      },
+      {
+        "name": "replay_io",
+        "failed": 2
+      },
+      {
+        "name": "read_span",
+        "failed": 2
+      },
+      {
+        "name": "carry_length",
+        "failed": 2
+      },
+      {
+        "name": "grow_window",
+        "failed": 2
+      },
+      {
+        "name": "charge_seal",
+        "failed": 2
+      },
+      {
+        "name": "charge_selector",
+        "failed": 4
+      },
+      {
+        "name": "charge_run",
+        "failed": 4
+      },
+      {
+        "name": "charge_root",
+        "failed": 5
+      },
+      {
+        "name": "charge_all",
+        "failed": 8
+      },
+      {
+        "name": "read_work",
+        "failed": 1
+      },
+      {
+        "name": "bad_table",
+        "failed": 3
+      },
+      {
+        "name": "finish_sum",
+        "failed": 3
       }
     ]
   },
@@ -491,11 +619,11 @@
       "$LASER build $LANE_ROOT/scratch/web/replay.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/web/web.wasm",
       "node oracle/wasm.js $LANE_ROOT/scratch/web/web.wasm"
     ],
-    "approved": 611,
-    "residual": 352,
-    "fully_discharged": 60,
-    "functions": 131,
-    "passed": 455
+    "approved": 799,
+    "residual": 531,
+    "fully_discharged": 63,
+    "functions": 158,
+    "passed": 568
   },
   "rung3": {
     "commands": [
@@ -504,7 +632,7 @@
     "passed": 456,
     "workspace": "$LANE_ROOT/scratch/web/overlay",
     "adapter": "oracle/adapter",
-    "scope": "Manifest I/O loop, log head, initialization, repair, framing, codecs, options and native slot selection. Other paths remain Rust.",
+    "scope": "Manifest I/O loop, log validation, head, initialization, repair, framing, codecs, options and native slot selection. Other paths remain Rust.",
     "targets": {
       "store": {
         "passed": 347,
@@ -523,5 +651,9 @@
         "ignored": 0
       }
     }
+  },
+  "inventory": {
+    "rust_files": 97,
+    "rust_lines": 44322
   }
 }

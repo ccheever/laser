@@ -1,3 +1,4 @@
+from adapter.install import integrated
 from harvest import harvest
 import hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
 from pathlib import Path
@@ -13,6 +14,7 @@ examples.mkdir(exist_ok=True)
 laser = os.environ["LASER"]
 abi = scratch/"bindings"
 lib = scratch/"libcd.a"
+os.environ["CD_HARNESS"]=str(Path("oracle").resolve())
 os.environ["CD_ABI"] = str(abi/"data.rs")
 cargo = ["--offline","--locked","-p","exact-core-data"]
 report = dict(host=platform.platform(), rust_pin=os.environ["EXACT3_PIN"],
@@ -51,12 +53,12 @@ def check():
     vectors=run("cargo","run","--quiet",*cargo,"--example","core_vectors",cwd=work)
     Path("oracle/vectors.lsrk").write_text(vectors)
     hosted_vectors=harvest(run,work,crate,lane/"rust/engine/core-data")
-    portable_vectors=vectors
+    portable_vectors,question_vectors=vectors.split("pub fn test_cd_question_0",1)
     vectors+=hosted_vectors
     test=scratch/"replay.lsrk"
     test.write_text(raw+vectors)
     verdict=json.loads(run(laser,"test",test,"--json"))
-    assert verdict["ok"] and verdict["passed"]==vectors.count("pub fn test_cd_")>0
+    assert verdict["ok"] and verdict["passed"]==(raw+vectors).count("pub fn test_")>0
     assert set(verdict["arms"])=={"native-o3","native-asan-ubsan","pilot"}
     refused=[]
     for line in Path("oracle/mutations.tsv").read_text().splitlines():
@@ -79,7 +81,8 @@ def check():
     assert n==portable_vectors.count("pub fn test_cd_")
     report["wasm32"]=dict(commands=commands.copy(),passed=n)
     commands.clear()
-    report["rung3"]=dict(commands=[],passed=0,complete=False)
+    counts=integrated(run,work,crate,lane/"rust/engine/core-data",scratch)
+    report["rung3"]=dict(commands=commands.copy(),partial_overlay_passes=counts,complete=False)
     Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
 
 def bench():

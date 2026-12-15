@@ -1,0 +1,47 @@
+// The failure link and the page envelope use the same error format.
+// For a rejected page the reader already projected data and charged it.
+fn fetch_envelope(body, source, name, path: Slice[u8], graphql: bool, maximum: u32, edit dst: Arena[u8]) -> bool:
+	if maximum!=0:
+		if not dst.push(1) or not jv_prefix(edit dst:, source:): return false
+		if not jv_append(edit buf: dst, s: b"list exceeds the declared maximum "): return false
+		return jv_uint(edit buf: dst, x: as_u64(maximum))
+	var t: Arena[JvNode]=arena_new(0)
+	var pool: Arena[u8]=arena_new(0)
+	var c=JvCursor(native: true, at: 0, back: 0)
+	let e=jv_parse(s: body, edit t:, edit pool:, edit c:)
+	if e==JV_END: return false
+	if e!=0:
+		if not dst.push(2) or not jv_put(edit buf: dst, x: 0): return false
+		if not jv_prefix(edit dst:, source:): return false
+		if not jv_append(edit buf: dst, s: b"the reply is not JSON: "): return false
+		return jv_error_text(edit buf: dst, s: body, c:, code: e)
+	if graphql:
+		let errors=jv_get(t:, pool:, id: 0, key: b"errors")
+		if jv_item(t:, id: errors, index: 0)!=JV_END:
+			var message: Arena[u8]=arena_new(0)
+			var code: Arena[u8]=arena_new(0)
+			if not jv_graphql_error(t:, pool:, edit message:, edit code:): return false
+			if not dst.push(2) or not jv_put(edit buf: dst, x: code.len): return false
+			if not jv_copy(edit buf: dst, pool: code, at: 0, n: code.len): return false
+			if not jv_prefix(edit dst:, source:): return false
+			return jv_copy(edit buf: dst, pool: message, at: 0, n: message.len)
+	if not dst.push(1) or not jv_prefix(edit dst:, source:): return false
+	if jv_pointer(t:, pool:, root: 0, path:)==JV_END:
+		if not jv_append(edit buf: dst, s: b"the reply has nothing at `"): return false
+		if not jv_append(edit buf: dst, s: path): return false
+		return dst.push(96)
+	if not jv_append(edit buf: dst, s: b"the reply does not match "): return false
+	return jv_append(edit buf: dst, s: name)
+
+@export_abi
+pub fn fetch_failure(spec, name, source, path, body: Slice[u8], ty: u32, graphql, page: bool, maximum: u32, edit dst: Slice[u8]) -> u32:
+	var buf: Arena[u8]=arena_new(0)
+	if page:
+		if not fetch_envelope(body:, source:, name:, path:, graphql:, maximum:, edit dst: buf): return 0
+	else:
+		if not jv_project(spec:, name:, source:, path:, body:, ty:, graphql:, edit dst: buf): return 0
+	if buf.len>dst.len: return buf.len
+	let size=buf.len
+	for i in 0..<size:
+		dst[i]=buf[i]
+	return size

@@ -62,7 +62,7 @@ fn fs_parse(data: Slice[u8], pos: u32, check: bool, logic,content: u64) -> FsRes
 // entire stream, drops every old moment and inserts once before IEND.
 @export_abi
 pub fn fs_scan(src,save: Slice[u8], edit dst: MutSlice[u8], inject,check: bool, logic,content,tick: u64) -> FsResult:
-	if src.len<8 or not src.eq_at(0,FS_SIG): return fs_result(code: 1,size: 0)
+	if src.len<8 or not src.eq_at(0,b"\x89PNG\x0d\x0a\x1a\x0a"): return fs_result(code: 1,size: 0)
 	var written: u32=0
 	if inject:
 		if save.len>FS_MAX-34: return fs_result(code: 7,size: 34+as_u64(save.len))

@@ -3,13 +3,14 @@
 fn ja_run(s: Slice[u8], origin, grants: u32, rewrite: bool, edit t: Slice[u32], edit buf: Slice[u8], edit dst: Slice[u8]) -> u32:
   facets no_gc, fuel
   certify no_alloc
-  if origin>1 or grants>7 or s.len>238609292 or dst.len==JA_BAD: return 1
+  if origin>1 or grants>7 or s.len==JA_BAD or dst.len==JA_BAD: return 1
   if not ja_utf8(s): return 2
-  if buf.len<s.len or t.len/JA_STRIDE<s.len*2+4: return 3
+  if buf.len<s.len or t.len/JA_STRIDE<ja_initial_rows(s.len): return 3
   if dst.len<28: return 4
   var report=JaReport(refused:0,traps:0,bridges:0,probes:0,used:28)
   var cur=JaCursor(pos:0,line:1,used:0,count:0)
   let err=ja_tokenize(s:,edit cur:,edit buf:,edit t:)
+  if err==JA_BAD: return 3
   if err!=0:
     let tok=ja_at(t:,i:0)
     var site=ja_site(tok:,inside:false,next:0)

@@ -12,6 +12,8 @@ fn gp_replay(mode: u32,src: Slice[u32],credit,left: u64,answer: Slice[u8],refuse
 	remaining[0]=credit
 	dst[0]=0x12345678
 	var size: u64=0
+	if mode==11: size=gp_push_clip(current: src.tail(1).take(src[0]),src: src.tail(1+src[0]),rule: 0,w: 12,h: 9,debug: false,edit dst: dst.as_mut_slice())
+	if mode==12: size=gp_stack_case(src:,edit dst: dst.as_mut_slice())
 	if mode==8:
 		var array: FixedArray[u32,36]=fixed_new()
 		let radius=gp_gaussian_weights(sigma: f32_from_bits(src[0]),edit dst: array.as_mut_slice())
@@ -50,3 +52,21 @@ fn gp_replay(mode: u32,src: Slice[u32],credit,left: u64,answer: Slice[u8],refuse
 	for j in 0..<n:
 		if dst[j]!=answer.read_u32_le(j*4): return false
 	return true
+
+fn gp_stack_case(src: Slice[u32],edit dst: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	var stack: FixedArray[u32,4096]=fixed_new()
+	var pos: u32=0
+	while pos<src.len:
+		let n=src[pos]
+		let state=src.tail(pos+1).take(n)
+		if not gp_save(edit stack: stack.as_mut_slice(),current: state): return 18446744073709551615
+		pos+=1+n
+	pos=0
+	while pos<dst.len:
+		let n=gp_restore(edit stack: stack.as_mut_slice(),edit dst: dst.tail_mut(pos+1))
+		if n==0: return as_u64(pos)
+		if n>=as_u64(dst.len-pos): return 18446744073709551615
+		dst[pos]=as_u32(n)
+		pos+=1+as_u32(n)
+	return 18446744073709551615

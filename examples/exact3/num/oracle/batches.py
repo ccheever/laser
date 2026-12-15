@@ -7,7 +7,7 @@ import os
 import struct
 import subprocess
 
-d = Path(os.environ['LANE_ROOT']) / "scratch"
+d = Path(os.environ['d'])
 laser = os.environ['LASER']
 source = (d/"tests.lsrk").read_bytes() + Path("oracle/batch.lsrk").read_bytes()
 data = (d/"cases.bin").read_bytes()
