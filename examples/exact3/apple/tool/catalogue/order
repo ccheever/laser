@@ -37,3 +37,4 @@ stream.lsrk
 ../shared/cargo_dependency.lsrk
 ../shared/cargo_kind.lsrk
 ../shared/archive_inputs.lsrk
+../shared/file_state.lsrk

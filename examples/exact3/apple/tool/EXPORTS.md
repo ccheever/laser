@@ -186,3 +186,7 @@ result, including after a successful rename.
 ## Archive verification inputs
 
 `shared/archive_inputs.lsrk` exports `AtArchiveInputs(hash, roots, watch, listing)`, `at_archive_inputs_new`, `at_archive_inputs_scope`, `at_archive_inputs_publish` and `at_archive_inputs_find` by hash. Empty path selections clear the listing. Empty scoped names can still belong to a present listing. Invalid ranges and unknown listing slots cannot be published.
+
+## File observations and optional digests
+
+`shared/file_state.lsrk` exports `AtFileState`, `at_file_state_new`, `at_file_state_digest`, `at_file_state_publish`, `at_file_state_find` and `at_file_state_write`. Digest words are little endian. The destination receives the existing 12-word or 16-word observation including presence and link identity. Short output returns zero unchanged. A missing slot returns u32 MAX.

@@ -1091,3 +1091,7 @@ Published `catalogue_inputs::Kind` for the same 1,487-line catalogue_inputs.rs r
 ## Archive verification inputs
 
 Published `catalogue_inputs::ArchiveInputs` for the same 1,487-line catalogue_inputs.rs row. 1 cases per target, 44 mutations refused. The combined `./check.sh targets` joined 372 files on native and wasm32, with 13923 Lean approvals and 7809 residuals on each. Five joined Wasm calls passed. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.
+
+## File observations and optional digests
+
+Published `catalogue_inputs::FileState` for the same 1,487-line catalogue_inputs.rs row. 1 cases per target, 56 mutations refused. The combined `./check.sh targets` joined 373 files on native and wasm32, with 13935 Lean approvals and 7813 residuals on each. Five joined Wasm calls passed. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.

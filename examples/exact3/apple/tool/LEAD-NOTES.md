@@ -308,6 +308,8 @@ consumer only. No shared record changed.
 
 ## catalogue_inputs
 
+For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/file_state.lsrk`. Replace `at_ci_observation` and Rust `FileState` storage with `at_file_state_new` using target stat fields and the symlink entry fields separately. Keep the bits of signed timestamps. Use your `at_catalogue_recent` before `at_file_state_digest`. Publish to the job, store its slot on `AtWatchedInput` and write the observation with `at_file_state_write` for `at_catalogue_watch` and `at_catalogue_snapshot`. A missing file has no state slot and borrows zero words.
+
 For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/archive_inputs.lsrk`. In the per-package collection in `Inputs::load_from`, call `at_archive_inputs_new` with the digest handle and sorted root and watch ranges. Call `at_archive_inputs_scope` with `paths.len()` and the listing pair’s slot. Use `at_archive_inputs_publish` before inserting the package’s slot. In `verify_archive` run the git listing comparison only for a present listing. The package map determines identity even when two digests match.
 
 For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/cargo_kind.lsrk`. Map `None` to MAX and intern `dev` once per job. Use `at_cargo_kind_new` and `at_cargo_kind_append` for `dep_kinds`, `at_cargo_kind_used` when framing individual edges in `locked_packages` and `at_cargo_kinds_used` when scheduling dependencies for `Inputs::load_from`. Empty and dev-only ranges schedule nothing.
