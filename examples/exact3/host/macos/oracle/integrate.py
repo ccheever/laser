@@ -70,7 +70,9 @@ def integration(rust, work, scratch):
             record['failures'] = re.findall(r'^test (.+) \.\.\. FAILED$', text, re.M)
             record['diagnostics'] = [line.replace(str(tree), '$OVERLAY').replace(str(scratch), '$SCRATCH')
                                      for line in text.splitlines() if 'Precondition failed:' in line
-                                     or line.startswith(('error:', 'error[', 'assertion failed:'))][:40]
+                                     or line.startswith(('error:', 'error[', 'assertion failed:', 'push.evolution-refused:'))
+                                     or 'The candidate failed the ' in line][:40]
+            record['diagnostics']=[line[:400] for line in record['diagnostics']]
         print(record, flush=True)
         results[package] = record
     return results

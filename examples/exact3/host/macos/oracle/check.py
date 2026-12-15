@@ -1,4 +1,7 @@
+import gzip
 import json
+import collections
+import csv
 import os
 import re
 from pathlib import Path
@@ -75,9 +78,13 @@ def oracle():
     output = run('./harvest', rust / 'host/macos')
     for file in [*work.glob('case*.*'), work/'links.tsv', work/'config.tsv', work/'extra.tsv']:
         path = Path('oracle') / file.name
+        compressed=path.suffix=='.swift'
+        if compressed: path=path.with_suffix('.swift.gz')
         if 'record' in sys.argv:
-            path.write_bytes(file.read_bytes())
-        assert file.read_bytes() == path.read_bytes()
+            data=file.read_bytes()
+            path.write_bytes(gzip.compress(data,mtime=0) if compressed else data)
+        expected=path.read_bytes()
+        assert file.read_bytes()==(gzip.decompress(expected) if compressed else expected),path
     if 'native' in sys.argv:
         print('native differential', (work/'link_count').read_text())
         return 0
@@ -128,6 +135,24 @@ def replay(code, mutate=False):
     return result
 
 
+def sweep_summary():
+    summary={}
+    for path in sorted(Path('oracle').glob('*-mutations.tsv')):
+        rows=list(csv.DictReader(path.open(), delimiter='\t'))
+        summary[path.name.split('-')[0]]=dict(collections.Counter(r['result'] for r in rows))
+    return summary
+
+
+def integrated():
+    result=integration(rust,work,scratch)
+    Path('integration.json').write_text(json.dumps(result,indent=2)+'\n')
+    return result
+
+
+def failed(result):
+    return any(r['status'] or not r['passed'] for r in result.values())
+
+
 def main():
     code = source()
     if 'replay' in sys.argv:
@@ -141,9 +166,8 @@ def main():
     if 'bench' in sys.argv:
         return
     if 'integrate' in sys.argv:
-        result = integration(rust, work, scratch)
-        Path('integration.json').write_text(json.dumps(result, indent=2)+'\n')
-        if any(r['status'] or not r['passed'] for r in result.values()):
+        result = integrated()
+        if failed(result):
             raise SystemExit(1)
         return
     count = oracle()
@@ -152,17 +176,26 @@ def main():
     assert result['passed'] >= count
     mutations = {}
     for original, change in [('c==95', 'c==94'), ('b"ExactApp"', 'b"exactApp"')]:
-        assert code.count(original) == 1
-        mutations[original] = replay(code.replace(original, change), True)['failed']
-    evidence = dict(rust=env['EXACT3_PIN'], compiler=env['LASER_PIN'], rustc=run('rustc', '--version').strip(),
-                    host=platform.platform(), commands=commands, rung1=lean,
-                    rung2=dict(native_links=int((work/'link_count').read_text()), generated=generated, names=count, replay=result, refused=mutations,
-                               emitter_cases=len(Path('oracle/emit.tsv').read_text().splitlines()),
-                               sweeps={p.stem: len(p.read_text().splitlines())-1
-                                       for p in sorted(Path("oracle").glob("*-mutations.tsv"))}),
-                    rung3='pending')
-    Path('evidence.json').write_text(json.dumps(evidence, indent=2) + '\n')
-    print(lean, result, mutations)
+        segment=Path('config.lsrk').read_text()
+        assert segment.count(original) == 1 and code.count(segment)==1
+        mutant=code.replace(segment,segment.replace(original,change))
+        mutations[original] = replay(mutant, True)['failed']
+    vectors={key:len(Path('oracle/'+key+'.tsv').read_text().splitlines())
+             for key in ['config','extra','emit','links','names']}
+    evidence=dict(rust=env['EXACT3_PIN'], compiler=env['LASER_PIN'], rustc=run('rustc','--version').strip(),
+                  host=platform.platform(), commands=commands, rung1=lean,
+                  rung2=dict(native_links=int((work/'link_count').read_text()), generated=generated,
+                             vectors=vectors, replay=result, refused=mutations,
+                             sweep_commands=['./check.sh sweeps'], recorded_sweeps=sweep_summary()),
+                  rung3='unverified')
+    print(lean,result,mutations,flush=True)
+    if 'differential' in sys.argv or 'record' in sys.argv:
+        (scratch/'differential.json').write_text(json.dumps(evidence,indent=2)+'\n')
+        return
+    evidence['rung3']=integrated()
+    evidence['rung3_passed']=not failed(evidence['rung3'])
+    Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    if not evidence['rung3_passed']: raise SystemExit(1)
 
 
 if __name__ == '__main__':

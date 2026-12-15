@@ -1,3 +1,4 @@
+import gzip
 from pathlib import Path
 
 
@@ -79,6 +80,7 @@ pub fn test_mac_valid_truncated() -> bool:
 	if mac_contains(names: b"\\x01",value: b""): return false
 	if mac_contains(names: b"\\x01\\x00\\x00\\x00aXXX",value: b"b"): return false
 	if mac_contains(names: b"\\x01\\x00\\x00\\x00",value: b""): return false
+	if mac_contains(names: b"\\x01\\x00\\x00\\x00",value: b"x"): return false
 	if not mac_contains(names: b"\\x00\\x00\\x00\\x00",value: b""): return false
 	return true
 '''
@@ -123,7 +125,8 @@ def link_cases():
         assign = ''.join(f'\tw[{i//4}]={int.from_bytes(weights[i:i+4],"little")}\n'
                          for i in range(0,len(weights),4))
         for header, extension in [('true','.h'),('false','.swift')]:
-            data = prefix.with_suffix(extension).read_bytes()
+            data = (gzip.decompress(prefix.with_suffix('.swift.gz').read_bytes()) if extension=='.swift'
+                    else prefix.with_suffix(extension).read_bytes())
             args = f'header:{header}, flags:{flags}, weights:w.as_slice(), names:b"", sources:b"", delivery:false, ibex:{str(index==1).lower()}'
             yield f'''pub fn test_mac_links_{index}_{header}() -> bool:
 	facets fuel

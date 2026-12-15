@@ -14,7 +14,7 @@ pub(crate) fn executable(name: &str) -> String {
 
 use crate::select::SelectedPlan;
 
-fn render(f: impl Fn(&mut [u8]) -> Result<u64, k::LaserError>) -> String {
+pub(crate) fn render(f: impl Fn(&mut [u8]) -> Result<u64, k::LaserError>) -> String {
     let n = usize::try_from(f(&mut []).unwrap()).unwrap();
     let mut data = vec![0; n];
     assert_eq!(f(&mut data).unwrap(), n as u64);

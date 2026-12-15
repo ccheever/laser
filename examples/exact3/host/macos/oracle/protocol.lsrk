@@ -145,3 +145,55 @@ pub fn test_mac_manifest_precedence() -> bool:
 	if mac_manifest(s:b"{}",edit tape:tape.as_mut_slice().take_mut(1),edit slots:slots.as_mut_slice())!=1: return false
 	if mac_manifest(s:b"{}",edit tape:tape.as_mut_slice(),edit slots:slots.as_mut_slice().take_mut(21))!=1: return false
 	return mac_manifest(s:b"[] 9",edit tape:tape.as_mut_slice(),edit slots:slots.as_mut_slice())==2
+
+pub fn test_mac_launch_sources() -> bool:
+	facets fuel
+	var st: FixedArray[u32,2]=fixed_new()
+	var buf: FixedArray[u8,22]=fixed_new()
+	if mac_launch_dir(name:b"a", edit dst:buf.as_mut_slice())!=22: return false
+	if not buf.as_slice().eq_at(0,b"modules/a/apple/launch"): return false
+	if mac_launch_step(reply:0,path:b"",edit state:st.as_mut_slice())!=1: return false
+	for i in 0..<5:
+		if mac_launch_step(reply:1,path:b"",edit state:st.as_mut_slice())!=i+2: return false
+	if mac_launch_step(reply:1,path:b"/.swift",edit state:st.as_mut_slice())!=6: return false
+	if mac_launch_step(reply:1,path:b"a.SWIFT",edit state:st.as_mut_slice())!=6: return false
+	if mac_launch_step(reply:1,path:b"a.swift",edit state:st.as_mut_slice())!=7: return false
+	if mac_launch_step(reply:1,path:b"a.swift",edit state:st.as_mut_slice())!=6: return false
+	if mac_launch_step(reply:3,path:b"",edit state:st.as_mut_slice())!=8: return false
+	let files=b"\x01\x00\x00\x00a\x01\x00\x00\x00c"
+	if mac_launch_insert(previous:files,path:b"b")!=1: return false
+	if mac_launch_insert(previous:files,path:b"0")!=0: return false
+	return mac_launch_insert(previous:files,path:b"d")==2
+
+pub fn test_mac_launch_refused() -> bool:
+	facets fuel
+	var st: FixedArray[u32,2]=fixed_new()
+	st[0]=1
+	if mac_launch_step(reply:2,path:b"",edit state:st.as_mut_slice())!=9: return false
+	st[0]=5
+	if mac_launch_step(reply:2,path:b"",edit state:st.as_mut_slice())!=12: return false
+	st[0]=6
+	if mac_launch_step(reply:3,path:b"",edit state:st.as_mut_slice())!=11: return false
+	st[0]=6
+	if mac_launch_step(reply:2,path:b"",edit state:st.as_mut_slice())!=12: return false
+	st[0]=7
+	if mac_launch_step(reply:1,path:b"\xff.swift",edit state:st.as_mut_slice())!=10: return false
+	st[0]=7
+	return mac_launch_step(reply:2,path:b"link.swift",edit state:st.as_mut_slice())==10
+
+pub fn test_mac_admit_tracks() -> bool:
+	facets fuel
+	var actions: FixedArray[u8,3]=fixed_new()
+	if mac_present(refresh:0,press:0,animations:0,edit dst:actions.as_mut_slice())!=0: return false
+	if mac_present(refresh:1,press:1,animations:1,edit dst:actions.as_mut_slice())!=3: return false
+	if not actions.as_slice().eq_at(0,b"\x01\x02\x03"): return false
+	if mac_opacity(forms_available:false,tracks:b""): return false
+	if mac_opacity(forms_available:true,tracks:b"\x00\x00\x01\x00"): return false
+	return mac_opacity(forms_available:true,tracks:b"\x00\x00\x00\x00")
+
+pub fn test_mac_manifest_scalar() -> bool:
+	facets fuel
+	if mac_matches(s:b"",offset:0,word:b""): return false
+	if mac_matches(s:b"xabc\"",offset:0,word:b"abc"): return false
+	if mac_documents_mode(s:b"\"auto\"",offset:0): return false
+	return mac_documents_mode(s:b"\"navigate-new\"",offset:0)

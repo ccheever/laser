@@ -102,3 +102,37 @@ def metadata(src, replace):
     p=src/'build.rs'
     p.write_text(p.read_text().replace('hash.update(crate::links::IMAGE_PIXELS);',
                                       'hash.update(crate::adapter::image_pixels());'))
+    p=src/'launch.rs'
+    p.write_text(p.read_text().split('pub(crate) fn sources(')[0]+open('oracle/adapter/sources.rs').read())
+    p=src/'admit.rs'
+    replace(p,'    let supported = |d: &Declaration|','    let parse = exact_core_link::parse_style;',
+    '''    let supported = |d: &Declaration| {
+        let mut tracks=Vec::<u8>::new();
+        let available=match d{
+            Declaration::EmptyAnim(_)=>true,
+            Declaration::KeyframeAnims(list)=>{
+                for entry in list.entries().iter(){
+                    for s in entry.stops.iter(){
+                        tracks.extend([s.translate.is_some(),s.scale.is_some(),s.rotate.is_some(),s.background.is_some()].map(u8::from));
+                    }
+                }
+                true
+            }
+            _=>false
+        };
+        crate::adapter::k::mac_opacity(available,&tracks).unwrap()
+    };
+''')
+    p=src/'workspace.rs'
+    text=p.read_text().replace('for id in workspace.identifiers() {','for (index,id) in workspace.identifiers().enumerate() {')
+    p.write_text(text)
+    replace(p,'            let expected = if workspace.panes.contains(id)', '                return Err(format!("host.macos.workspace testId {id:?} requires',
+    '''            let tag=match kind {
+                Some(NodeType::View)=>1,Some(NodeType::Control)=>2,
+                Some(NodeType::ScrollView)=>3,Some(NodeType::TextInput)=>4,_=>0
+            };
+            let error=crate::adapter::k::mac_workspace_kind(index as u32,workspace.panes.len() as u32,
+                workspace.dividers.len() as u32,tag,ty.unwrap_or_default().as_bytes()).unwrap();
+            if error!=0 {
+                let description=["","pane","range input","scroll","text field"][error as usize];
+''')
