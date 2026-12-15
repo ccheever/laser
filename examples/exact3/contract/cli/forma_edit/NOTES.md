@@ -91,3 +91,13 @@ spelling. Please supply handles for per-file joined designs and icons,
 folded entries, range and vocabulary diagnostics, and relocation spans.
 The published AppParams fields only identify these lists. Rust still
 performs the design fold and validates the resulting values.
+
+### forma_rows.rs
+
+The selected rows now occupy a shared AtRow arena through digest
+validation, duplicate checks, descending order and refusal. Each ordinal
+refers to the same immutable row, state and value loan. To remove the
+remaining view, please expose a shared transaction arena across calls
+and the syntax traversal, lowered property tags and formatter used
+after admission. An AtRow identifies a selection, not the attribute it
+resolves to or the lowered longhands.
