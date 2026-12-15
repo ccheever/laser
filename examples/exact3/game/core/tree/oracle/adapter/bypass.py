@@ -31,9 +31,21 @@ def instrument(game):
     abi=Path("abi/tree.rs").read_text()
     for name in sorted(used):
         pat=r"(?m)^pub fn "+name+r"\([^\n]*\{\n"
-        bypass="Default::default()"
-        if name=="gc_world_set_parent":
-            bypass="GcParentRefused { code: 7, ..Default::default() }"
+        # Empty cursors and links must terminate even when the owner
+        # was skipped. A zero handle is a live entity, not absence.
+        bypass={
+            "gc_world_set_parent":"GcParentRefused { code: 7, ..Default::default() }",
+            "gc_world_parent":"u64::MAX",
+            "gc_world_pose_now":"u64::MAX",
+            "gc_world_children":"GcChildren { front: u64::MAX, back: u64::MAX }",
+            "gc_world_descendants":"GcTreeVisit { value: u64::MAX, climb: u64::MAX }",
+            "gc_tree_next":"GcTreeYield { value: u64::MAX, front: u64::MAX, back: u64::MAX }",
+            "gc_tree_next_back":"GcTreeYield { value: u64::MAX, front: u64::MAX, back: u64::MAX }",
+            "gc_tree_links":"GcTreeLinks { parent: u64::MAX, prev: u64::MAX, next: u64::MAX, first: u64::MAX, last: u64::MAX }",
+            "gc_tree_patch":"GcTreePatch { entity: u64::MAX, ..Default::default() }",
+            "gc_tree_root":"GcTreeRoot { status: 3, ..Default::default() }",
+            "gc_tree_walk":"1",
+        }.get(name,"Default::default()")
         code=f'''    static FIRST: std::sync::Once = std::sync::Once::new();
     if super::tree_skip("{name}") {{return Ok({bypass});}}
 '''
@@ -45,7 +57,12 @@ def instrument(game):
     abi+='''
 fn tree_skip(name: &str) -> bool {
     static SKIP: std::sync::OnceLock<String> = std::sync::OnceLock::new();
-    SKIP.get_or_init(|| std::env::var("TREE_SKIP").unwrap_or_default()) == name
+    let skipping=SKIP.get_or_init(|| std::env::var("TREE_SKIP").unwrap_or_default()) == name;
+    if skipping {
+        static MARK: std::sync::Once = std::sync::Once::new();
+        MARK.call_once(|| tree_hit("bypassed"));
+    }
+    skipping
 }
 fn tree_hit(name: &str) {
     if let Some(dir) = std::env::var_os("TREE_HITS") {
@@ -63,18 +80,58 @@ fn tree_hit(name: &str) {
     return used
 
 def check(game,cases):
-    env=os.environ.copy()
-    env.pop("TREE_HITS")
-    refused=[]
-    for name,part in NEGATIVES.items():
-        case,=[c for c in cases if c.startswith("hier::"+part)]
-        env["TREE_SKIP"]=name
-        cmd=["cargo","test","--offline","--locked","-p","exact-game-core","--test","suite","--",case,"--exact"]
+    expected=set(Path(__file__).with_name("entries.txt").read_text().splitlines())
+    suite=Path(re.search(r"Running tests/suite\.rs \((.+)\)",Path("wide.log").read_text())[1])
+    if not suite.is_absolute():
+        suite=game/suite
+    runs=Path.cwd()/"bypass"
+    runs.mkdir(exist_ok=True)
+    by_entry={}
+    def invoke(case,skip=None):
+        key=skip or case.replace("::","_")
+        folder=runs/key
+        folder.mkdir(exist_ok=True)
+        for marker in folder.iterdir():
+            marker.unlink()
+        env=dict(os.environ,TREE_HITS=str(folder))
+        if skip:
+            env["TREE_SKIP"]=skip
+        cmd=[str(suite),case,"--exact","--include-ignored"] if case!="adapted" else [str(Path.cwd()/"adapted")]
         result=subprocess.run(cmd,cwd=game,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,timeout=180)
-        Path(name+".log").write_text(result.stdout)
-        if not result.returncode or f"test {case} ... FAILED" not in result.stdout:
-            print(result.stdout[-1600:])
+        (runs/(key+".log")).write_text(result.stdout)
+        return result,{m.name for m in folder.iterdir()}
+
+    # Prefer fast, directly relevant tests, then find a witness for every
+    # other entry. A normal run must pass before its negative counts.
+    selected={name:next(c for c in cases if c.startswith("hier::"+part))
+              for name,part in NEGATIVES.items()}
+    positive={}
+    for case in dict.fromkeys([*selected.values(),"adapted",*sorted(cases)]):
+        if case.startswith("hier_tests::"):
+            continue
+        result,hits=invoke(case)
+        assert not result.returncode and (case=="adapted" or f"test {case} ... ok" in result.stdout),case
+        positive[case]=result.stdout
+        for name in hits:
+            if name not in by_entry or selected.get(name)==case:
+                by_entry[name]=case
+        if by_entry.keys()==expected and selected.values() and all(c in positive for c in selected.values()):
+            break
+    assert by_entry.keys()==expected,expected-by_entry.keys()
+
+    refused=[]
+    for name,case in sorted(by_entry.items()):
+        result,hits=invoke(case,name)
+        assert "bypassed" in hits and name not in hits,(name,hits)
+        # Reapply the same success and coverage criteria as the normal
+        # check. Some operations (reset, resume) already return all zeros.
+        if case=="adapted":
+            wrong=result.returncode!=0 or result.stdout!=positive[case]
+        else:
+            wrong=bool(result.returncode and f"test {case} ... FAILED" in result.stdout)
+            assert wrong or result.returncode==0,(name,result.stdout[-800:])
+        if name in NEGATIVES and not wrong:
             raise RuntimeError(f"unconfirmed bypass of {name} in {case}")
-        refused.append(dict(skipped=name,case=case,command=" ".join(cmd)))
-        print("rejected bypass",name,flush=True)
+        refused.append(dict(skipped=name,case=case,detected="result" if wrong else "missing call"))
+        print("rejected bypass",name,refused[-1]["detected"],flush=True)
     return refused
