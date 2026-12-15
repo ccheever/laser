@@ -12,3 +12,6 @@ bands/tree.lsrk	140	<	<=	An equal candidate reassigns the same best bottom.
 bands/tree.lsrk	149	minimum above point	false	Without the early return the same minimum is found by examining exact endpoints and right siblings on the path to the point. At most 33 levels.
 bands/tree.lsrk	157	<	<=	An equal sibling minimum reassigns the same best bottom.
 geometry/geometry.lsrk	8	<	<=	Equal signed operands have the same representation, so selecting either one returns the same minimum.
+geometry/resolution.lsrk	43	<	<=	Exactly eight bytes contain the header and zero rows. The following ID check rejects every u32 when count is zero, returning the same invalid ID.
+geometry/resolution.lsrk	47	>	>=	The extra assignment at exactly 64 nodes sets n to its current value of 64.
+geometry/trim.lsrk	133	<	<=	Stack and edge word counts are both multiples of three below u32 overflow. Their maximum cannot equal 1073741824, which has remainder one.
