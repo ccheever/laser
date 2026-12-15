@@ -1,9 +1,9 @@
 fn manifest_part(text: &str, base: &Path, mode: u32) -> Result<String, String> {
     let root = base.as_os_str().as_encoded_bytes();
     let mut dst = vec![0; (text.len() + root.len() + 128) * 8];
-    let mut buf = vec![0; text.len() + root.len() + 2];
+    let mut buf = vec![0; dst.len()];
     let mut events = vec![0; 13 * (text.len() + 2)];
-    let mut decoded = vec![0; text.len()];
+    let mut decoded = vec![0; text.len() + root.len() + 2];
     let n = ffi::ec_cargo(
         text.as_bytes(),
         root,

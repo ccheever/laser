@@ -92,3 +92,7 @@ if stopped: return STYLE_BAD => if true: return STYLE_BAD
 if stopped: return 4 => if true: return 4
 if x>=4294967295.0: return STYLE_BAD => if false: return STYLE_BAD
 if end<at or end>names.len: return STYLE_BAD => if end<=at or end>names.len: return STYLE_BAD
+if stack.len<3: return STYLE_BAD => if false: return STYLE_BAD
+if e[path]!=14: return STYLE_BAD-1 => if e[path]==14: return STYLE_BAD-1
+if j!=path: => if j==path:
+if path!=0 or j!=e[row+10] => if path!=0 and j!=e[row+10]
