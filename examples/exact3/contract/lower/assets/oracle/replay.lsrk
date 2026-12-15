@@ -112,6 +112,11 @@ fn cl_assets_colorerr(attr: Slice[u8], missing: bool, why: Slice[u8]) -> bool:
 
 fn cl_assets_svg(s,view,path: Slice[u8], odd: bool, why,fix,error: Slice[u8]) -> bool:
   facets no_gc, fuel
+  if not cl_assets_svg_buffers(s:,view:,path:,odd:,why:,fix:,error:,size: 384): return false
+  return cl_assets_svg_buffers(s:,view:,path:,odd:,why:,fix:,error:,size: 0)
+
+fn cl_assets_svg_buffers(s,view,path: Slice[u8], odd: bool, why,fix,error: Slice[u8], size: u32) -> bool:
+  facets no_gc, fuel
   var decoded: FixedArray[u8,384]=fixed_new()
   var rows: FixedArray[u32,192]=fixed_new()
   var stack: FixedArray[u64,40]=fixed_new()
@@ -123,7 +128,7 @@ fn cl_assets_svg(s,view,path: Slice[u8], odd: bool, why,fix,error: Slice[u8]) ->
   var c: FixedArray[u8,512]=fixed_new()
   var d: FixedArray[u8,768]=fixed_new()
   var m: FixedArray[u32,5]=fixed_new()
-  let rc=cl_icon_svg_read(s:,edit decoded: decoded.as_mut_slice(),edit rows: rows.as_mut_slice(),edit stack: stack.as_mut_slice(),edit rules: rules.as_mut_slice(),edit ranges: ranges.as_mut_slice(),edit buf: buf.as_mut_slice(),edit view: a.as_mut_slice(),edit path: b.as_mut_slice(),edit why: c.as_mut_slice(),edit fix: d.as_mut_slice(),edit meta: m.as_mut_slice())
+  let rc=cl_icon_svg_read(s:,edit decoded: decoded.as_mut_slice().take_mut(size),edit rows: rows.as_mut_slice(),edit stack: stack.as_mut_slice(),edit rules: rules.as_mut_slice(),edit ranges: ranges.as_mut_slice(),edit buf: buf.as_mut_slice(),edit view: a.as_mut_slice(),edit path: b.as_mut_slice(),edit why: c.as_mut_slice(),edit fix: d.as_mut_slice(),edit meta: m.as_mut_slice())
   let text=a.as_slice()
   if error.len!=0: return rc==1 and svg_eq(s: text.take(m[0]),t: error)
   if rc!=0 or not svg_eq(s: text.take(m[0]),t: view): return false

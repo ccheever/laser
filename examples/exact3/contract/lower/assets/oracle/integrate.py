@@ -20,6 +20,8 @@ def workspace(tree,work):
 corruptions={
     'cl_font_axes_read': ('out_ret>0 && out_ret<4','out_ret=0'),
     'cl_icons_read_confined': ('out_ret==0 && job[7]==0 && job[6]>0','job[6]=0'),
+    'cl_images_check_value': ('out_ret>0','out_ret=0'),
+    'cl_declare_color_profiles': ('state[0]!=0','state[0]=0'),
 }
 
 def stage(tree,work,oracle):
@@ -180,6 +182,7 @@ def integrate(tree,work,oracle,run):
     require(remaining,results['contract-lower']['entries'],'unit')
     skip(work/'trace/contract-lower',remaining,run,copy/'contract/lower',['--test-threads=1'])
     for name in corruptions:
+        if name=='cl_declare_color_profiles': continue
         exe=(work/'trace/contract-lower'/name).read_text()
         os.environ['ASSET_CORRUPT']=name
         try:
@@ -190,6 +193,16 @@ def integrate(tree,work,oracle,run):
     trace=tracing(work,'supplement')
     adapted=runtime(copy,work,oracle,run,'adapted')
     assert stock==adapted, 'compare stock.log with adapted.log'
+    # Profile declaration is observed in the public plan bytes. Remove
+    # the instrumentation line before comparing those bytes with stock.
+    name='cl_declare_color_profiles'
+    os.environ['ASSET_CORRUPT']=name
+    try:
+        changed=run('./adapted',log='corrupt_'+name)
+        marker='CORRUPT '+name+'\n'
+        assert marker in changed and changed.replace(marker,'')!=stock,name
+    finally:
+        del os.environ['ASSET_CORRUPT']
     entries=sorted(p.name for p in trace.iterdir())
     results['supplement']=dict(observations=len(stock.splitlines()),entries=entries)
     trace=tracing(work,'private')

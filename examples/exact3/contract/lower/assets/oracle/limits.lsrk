@@ -95,8 +95,12 @@ pub fn test_cl_assets_icon_names() -> bool:
   if not cl_icons_role_or_accessory(direct: false,role: b"info") or cl_icons_role_or_accessory(direct: false,role: b"other"): return false
   if not cl_icons_role_or_accessory(direct: true,role: b"other"): return false
   if cl_icons_used(used: b"ab",ends: e,name: b"a") or not cl_icons_used(used: b"ab",ends: e,name: b"x"): return false
-  if not cl_icons_kept(used: b"ab",ends: e,computed: false,name: b"a") or cl_icons_kept(used: b"ab",ends: e,computed: false,name: b"c"): return false
-  if not cl_icons_kept(used: b"ab",ends: e,computed: true,name: b"c"): return false
+  var selected: FixedArray[u32,2]=fixed_new()
+  if cl_icons_kept(used: b"ab",ends: e,computed: false,names: b"ac",labels: e,edit selected: selected.as_mut_slice())!=1 or selected[0]!=0: return false
+  if cl_icons_kept(used: b"ab",ends: e,computed: true,names: b"ac",labels: e,edit selected: selected.as_mut_slice())!=2 or selected[1]!=1: return false
+  // a and c collide modulo two. Preserve the declaration order.
+  if cl_icons_kept(used: b"ac",ends: e,computed: false,names: b"ca",labels: e,edit selected: selected.as_mut_slice())!=2 or selected[0]!=0 or selected[1]!=1: return false
+  if cl_icons_kept(used: b"ac",ends: e,computed: false,names: b"ca",labels: e,edit selected: selected.as_mut_slice().take_mut(1))!=CL_NONE: return false
   if cl_assets_append_refused(text: b"aa",ends: e,edit dst: dst.as_mut_slice(),edit ranges: ranges.as_mut_slice())!=2 or ranges[2]!=1 or ranges[3]!=2 or not dst.as_slice().eq_at(0,b"aa"): return false
   if cl_assets_append_refused(text: b"a",ends: e,edit dst: dst.as_mut_slice(),edit ranges: ranges.as_mut_slice())!=CL_NONE: return false
   return cl_assets_dir(i: 3,edit dst: dst.as_mut_slice())==7 and dst.as_slice().eq_at(0,b"windows") and cl_assets_dir(i: 4,edit dst: dst.as_mut_slice())==0
@@ -509,3 +513,23 @@ pub fn test_cl_assets_sound_windows() -> bool:
   if cl_declare_sounds(s: data.take(64),length: 120,edit state: state.as_mut_slice(),edit wav: wav.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE-2 or state[0]!=64: return false
   if cl_declare_sounds(s: data.tail(64),length: 120,edit state: state.as_mut_slice(),edit wav: wav.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
   return dst.as_slice().eq_at(0,b"48fcc393a54c82416439a652ebd2f5f7bd2ce7e08aae1c23897d74018ba9a0d6")
+
+@export_abi
+pub fn test_cl_assets_duplicate_bounds() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,256]=fixed_new()
+  var ends: FixedArray[u32,1]=fixed_new()
+  var ranges: FixedArray[u32,2]=fixed_new()
+  ends[0]=2
+  if cl_assets_duplicate(first: b"\xff",name: b"b",edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_assets_duplicate(first: b"a",name: b"\xff",edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_assets_duplicate(first: b"a",name: b"b",edit dst: dst.as_mut_slice())==CL_NONE: return false
+  if cl_assets_append_refused(text: b"ab",ends: ends.as_slice(),edit dst: dst.as_mut_slice().take_mut(2),edit ranges: ranges.as_mut_slice())!=1 or ranges[1]!=2: return false
+  if cl_assets_append_refused(text: b"ab",ends: ends.as_slice(),edit dst: dst.as_mut_slice().take_mut(1),edit ranges: ranges.as_mut_slice())!=CL_NONE: return false
+  return cl_assets_append_refused(text: b"ab",ends: ends.as_slice(),edit dst: dst.as_mut_slice(),edit ranges: ranges.as_mut_slice().take_mut(1))==CL_NONE
+
+@export_abi
+pub fn test_cl_assets_empty_path_data() -> bool:
+  facets no_gc, fuel
+  if not cl_assets_svg(s: b"<svg><path d=''/></svg>",view: b"",path: b"",odd: false,why: b"",fix: b"",error: b"a `<path>` has no `d`"): return false
+  return cl_assets_svg(s: b"<svg><path d='  '/></svg>",view: b"",path: b"",odd: false,why: b"",fix: b"",error: b"a `<path>` has no `d`")
