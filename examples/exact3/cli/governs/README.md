@@ -23,15 +23,23 @@ In order, it:
 1. Checks every file under `vendor/` against the published copies under
    `examples/exact3/` and fails if one equals none (R13). `evidence.json`
    `vendored` lists the copies each one equals.
-2. Certifies the citation slice and the joined crate with Lean (`--lean`).
-3. Builds the pinned Rust, harvests the vectors and fails if they differ from
-   `oracle/vectors.jsonl` (`GV_BLESS=1` rewrites the file for review).
-4. Replays the citation vectors and the joined trace vectors under
-   `laser test` (native `-O3`, native ASan/UBSan with forced checks, Pilot).
-5. Compares `gv_unicode_class` with `char::is_alphabetic` and
+2. Certifies the citation slice with Lean (`--lean`), builds the pinned Rust,
+   harvests the vectors and fails if they differ from `oracle/vectors.jsonl`
+   (`GV_BLESS=1` rewrites the file for review). Most vectors come from the
+   public API; the lexer, `#[path]` reader and ignore lists are private, so
+   their answers come from the pinned file compiled with one appended
+   accessor (`oracle/fuzz.py` checks the prefix byte for byte).
+3. Runs the citation vectors under `laser test` (native `-O3`, native
+   ASan/UBSan with forced checks, Pilot) and requires six seeded faults in
+   `cite.lsrk` to fail.
+4. Compares `gv_unicode_class` with `char::is_alphabetic` and
    `char::is_alphanumeric` on every Unicode scalar under the pinned rustc.
-6. Builds for wasm32 and replays every vector there against Rust's answers
-   (`oracle/wasm.mjs`); the traces it records are what step 4 replays.
+5. Builds the joined crate for wasm32 and runs every vector there against
+   Rust's answer (`oracle/wasm.mjs`). Its host serves the vector's files, and
+   answers `git` with the outputs the real `git` gave when the vector was
+   recorded.
+6. Certifies the joined crate with Lean and replays the request transcripts
+   step 5 recorded under `laser test` on the three arms.
 7. Runs the unmodified `exact-governs` and `exact-cli` test suites on stock
    Rust and through the adapter, unfiltered, and the whole-repository sweep
    (`oracle/repository.rs`) on both (rung 3).
@@ -49,8 +57,11 @@ on stock Rust: four tests fail on this Exact3 pin with or without K (see
 byte for byte and kept in `oracle/failures/`.
 
 `kmutate FILE.lsrk --root . --run 'bash oracle/kcheck.sh'` runs one file's
-faults against the committed vectors on wasm32. Survivors that are the same
-program are listed with the reason in `mutation-survivors.tsv`.
+faults against the committed vectors on wasm32. It was run on all 11 files,
+40 faults each. Every survivor got a vector, except those listed in
+`mutation-survivors.tsv`: a timeout, a stock test that catches it, or why
+the changed program is the same program. One line (`lib.lsrk:130`) is an
+unreached guard, and says so.
 
 NaN results: owner entries carry TOML floats as JSON, where a NaN is `null`
 on both sides; no NaN bits are compared (R4). Every other float is compared
@@ -91,12 +102,14 @@ host shim (`oracle/adapter/host.rs`) only performs the operation.
 Rust still owns, at rung 3:
 
 - The file and `git` operations themselves, through that shim.
-- Decoding K's JSON reply into the crate's public types (serde derives in
-  the adapter, over `oracle/adapter/kjson.rs`, which reads numbers with
-  Rust's correctly rounded parser) and, in `exact-cli`, encoding the answer's
-  public types to the envelope's JSON (the stock `Serialize` derives,
-  copied onto the adapter's types). K produces the same JSON tree; it is
-  compared structurally, not byte for byte (key order is not compared).
+- Copying K's JSON reply into the crate's public types, and test-built
+  values into K's input. This is hand-written, field by field, with no serde
+  derive (R10): `oracle/adapter/kv.rs`, plus impls `build.py` writes from the
+  stock declarations. Numbers are read with Rust's correctly rounded parser
+  (`kjson.rs`). The public types keep exactly the stock derives (`Copy`
+  derives `Deserialize`, the answer types `Serialize`, as in the stock crate);
+  nothing in the adapter calls them. K reads every `.toml`, `.md` and `.rs`
+  input, and K writes the `exact-cli` result JSON, text and findings.
 - Growing the loans when K reports short storage. Offsets are `u32`, so a
   run whose working text exceeds 4 GiB is refused where Rust would answer;
   the adapter stops growing at 2 GiB. No input in the checks comes near it.
