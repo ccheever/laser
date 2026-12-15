@@ -50,11 +50,12 @@ impl Input {
         let fault = self.event_fault();
         if let Some((slot, p)) = event.kind.pointer_sample() {
             let index = |s: Option<ContactSlot>| s.map_or(2, |x| x as u32);
-            self.moves.retain(|e| {
+            for i in (0..self.moves.len()).rev() {
+                let e = &self.moves[i];
                 let Some((old, q)) = e.kind.pointer_sample() else {
-                    return true;
+                    continue;
                 };
-                !k::gc_events_supersedes(
+                if k::gc_events_supersedes(
                     event.at.0,
                     e.at.0,
                     event.player.0,
@@ -66,7 +67,22 @@ impl Input {
                     fault,
                 )
                 .unwrap()
-            });
+                {
+                    let bytes = encode(&self.moves);
+                    let mut dst = vec![0; bytes.len()];
+                    let res = k::gc_events_edit_moves(
+                        &bytes,
+                        &[],
+                        i.try_into().unwrap(),
+                        false,
+                        cfg!(exact_game_two_contacts),
+                        &mut dst,
+                    )
+                    .unwrap();
+                    assert_eq!(res.status, 0);
+                    self.moves = crate::data::decode(&dst[..res.length as usize]).unwrap();
+                }
+            }
         }
         let q = &mut self.pending.queue;
         let ticks: Vec<_> = q.iter().map(|e| e.at.0).collect();
@@ -163,5 +179,23 @@ impl PlayerInput<'_> {
                 String::decode(&mut r).unwrap(),
             ));
         }
+    }
+}
+
+impl InputKind {
+    fn projects(&self, index: usize, wanted: u32) -> bool {
+        let name = match self {
+            Self::Pressed(_) => "Pressed",
+            Self::Released(_) => "Released",
+            Self::Axis(..) => "Axis",
+            Self::Pointer(_) => "Pointer",
+            Self::Arguments(_) => "Arguments",
+            Self::Message(_) => "Message",
+            Self::Content { .. } => "Content",
+            #[cfg(exact_game_two_contacts)]
+            Self::Contact(..) => "Contact",
+        };
+        let row = k::gc_events_project(name.as_bytes(), index.try_into().unwrap(), wanted).unwrap();
+        row.count == 1 && row.first as usize == index
     }
 }

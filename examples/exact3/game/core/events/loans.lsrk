@@ -1,0 +1,71 @@
+// Fields exposed to callers are ranges in owner-local tables, never
+// pointers. A new frame revokes the previous frame's ranges.
+@export_abi
+pub fn gc_events_player_index(player: u8, tick: u64) -> u8:
+	let input=gc_input_player(player:, tick:)
+	let owner=input.player
+	return owner.value
+
+@export_abi
+pub fn gc_events_messages(count: u32) -> GcSpan:
+	if not gc_input_messages(count:, i: 0): return GcSpan(first: 0, count: 0)
+	return GcSpan(first: 0, count:)
+
+@export_abi
+pub fn gc_events_primary_anchor(src: Slice[u8], player: u8, view: u32) -> u32:
+	var r=gc_events_start()
+	let a=gc_events_read_anchors(src:, edit r:, slots: false)
+	if r.error!=0 or r.pos!=src.len: return GC_EVENTS_BAD
+	let count=a.primary
+	for i in 0..<count:
+		let at=4+13*i
+		if src[at]==player and src.read_u32_le(at+1)==view: return at+5
+	return GC_EVENTS_BAD
+
+// Each visitor receives the next matching row index. GcSpan.count==0
+// means exhaustion. Names are from the game's enum declaration.
+@export_abi
+pub fn gc_events_project(name: Slice[u8], index, wanted: u32) -> GcSpan:
+	if gc_events_kind_is(tag: wanted, name:, slots: true): return GcSpan(first: index, count: 1)
+	return GcSpan(first: index, count: 0)
+
+// Debug exposes only admitted state. The order and inclusion decision
+// are independent of tap tracking, pending queues and fold bookkeeping.
+@export_abi
+pub fn gc_events_debug(edit fields: Slice[u8]) -> u32:
+	let keys=b"\x00\x01\x02\x03\x04\x05\x06\x07"
+	return gd_copy(edit dst: fields, at: 0, src: keys)
+
+// Open a mutable input loan by row index. A successful replacement
+// produces a fresh queue. Refusal leaves the borrowed queue untouched.
+// insert==true inserts before index, including at the end. Otherwise an
+// empty replacement removes the row and a nonempty one replaces it.
+@export_abi
+pub fn gc_events_edit_moves(src, event: Slice[u8], index: u32, insert, slots: bool, edit dst: Slice[u8]) -> GcBlockResult:
+	var r=gc_events_start()
+	let n=gc_events_count(src:, edit r:)
+	if r.error!=0: return gc_events_result(r:, size: src.len, written: 0)
+	if index>n or (not insert and index==n): return GcBlockResult(status: 11, at: index, length: 0)
+	var first=src.len
+	var end=first
+	for i in 0..<n:
+		let p=r.pos
+		if not gc_events_event(src:, edit r:, slots:): return gc_events_result(r:, size: src.len, written: 0)
+		if i==index:
+			first=p
+			end=r.pos
+	if r.pos!=src.len: return gc_events_result(r:, size: src.len, written: 0)
+	var count=n
+	if insert:
+		end=first
+		count+=1
+	if event.len!=0 or insert:
+		var s=gc_events_start()
+		if not gc_events_event(src: event, edit r: s, slots:) or s.pos!=event.len:
+			return gc_events_result(r: s, size: event.len, written: 0)
+	else: count-=1
+	let p=gc_events_word(edit dst:, at: 0, value: count)
+	let q=gc_events_copy(edit dst:, at: p, src:, first: 4, n: first-4)
+	let t=gd_copy(edit dst:, at: q, src: event)
+	let result=gc_events_copy(edit dst:, at: t, src:, first: end, n: src.len-end)
+	return gc_events_result(r:, size: src.len, written: result)

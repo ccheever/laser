@@ -1,0 +1,32 @@
+pub fn test_gc_events_loan_projection() -> bool:
+	let a=gc_events_messages(5)
+	if a.first!=0 or a.count!=5: return false
+	if gc_events_player_index(player: 255, tick: 17)!=255: return false
+	let b=gc_events_project(name: b"Arguments", index: 8, wanted: 4)
+	let c=gc_events_project(name: b"Content", index: 8, wanted: 4)
+	if b.first!=8 or b.count!=1 or c.count!=0: return false
+	let src=b"\x01\x00\x00\x00P\x01\x00\x00\x00abcdefgh"
+	if gc_events_primary_anchor(src:, player: 80, view: 1)!=9: return false
+	if gc_events_primary_anchor(src:, player: 1, view: 1)!=GC_EVENTS_BAD: return false
+	var fields: FixedArray[u8, 8]=fixed_new()
+	if gc_events_debug(edit fields: fields.as_mut_slice())!=8: return false
+	for i in 0..<8:
+		if fields[i]!=as_u8(i): return false
+	return true
+
+pub fn test_gc_events_loan_move_changes() -> bool:
+	let empty=b"\x00\x00\x00\x00"
+	let src=b"\x01\x00\x00\x00abcdefghP\x03\x00\x00\x00abcdefghijklmnopqrst\x01\x00\x00\x00\x00"
+	let event=src.tail(4)
+	var dst: FixedArray[u8, 42]=fixed_new()
+	var short: FixedArray[u8, 41]=fixed_new()
+	let full=gc_events_edit_moves(src: empty, event:, index: 0, insert: true, slots: false, edit dst: short.as_mut_slice())
+	if full.status!=9 or full.length!=0: return false
+	let added=gc_events_edit_moves(src: empty, event:, index: 0, insert: true, slots: false, edit dst: dst.as_mut_slice())
+	if added.status!=0 or not gc_events_test_bytes(got: dst.as_slice(), want: src, n: added.length): return false
+	let same=gc_events_edit_moves(src:, event:, index: 0, insert: false, slots: false, edit dst: dst.as_mut_slice())
+	if same.status!=0 or not gc_events_test_bytes(got: dst.as_slice(), want: src, n: same.length): return false
+	let bad=gc_events_edit_moves(src:, event: b"", index: 1, insert: false, slots: false, edit dst: dst.as_mut_slice())
+	if bad.status!=11 or bad.length!=0: return false
+	let removed=gc_events_edit_moves(src:, event: b"", index: 0, insert: false, slots: false, edit dst: dst.as_mut_slice())
+	return removed.status==0 and gc_events_test_bytes(got: dst.as_slice(), want: empty, n: removed.length)

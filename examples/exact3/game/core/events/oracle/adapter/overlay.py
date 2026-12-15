@@ -183,3 +183,45 @@ writer = writer.replace('self.bytes[at..at + 4].copy_from_slice(&len.to_le_bytes
             self.bytes[at..at + 4].copy_from_slice(&len.to_le_bytes());
         }''', 1)
 codec.write_text(writer)
+
+# Keep the Rust type and its borrows. Let K choose the projections.
+s=p.read_text()
+replace('            None => self\n                .input\n                .anchors', '\n        };', '''            None => {
+                let src=encode(&self.input.anchors.primary);
+                let at=k::gc_events_primary_anchor(&src,player.0,view).unwrap();
+                (at!=u32::MAX).then(||crate::data::decode(&src[at as usize..][..8]).unwrap())
+            },''')
+s=s.replace('        &self.messages\n', '''        let span=k::gc_events_messages(self.messages.len().try_into().unwrap()).unwrap();
+        &self.messages[span.first as usize..][..span.count as usize]
+''')
+s=s.replace('            input: self,\n            player,', '''            input: self,
+            player: Player(k::gc_events_player_index(player.0,self.tick.0).unwrap()),''')
+replace('        self.queue.iter().filter_map(|e| match e.kind {','\n    }', '''        self.queue.iter().enumerate().filter_map(|(i,e)| {
+            if !e.kind.projects(i,6) {return None}
+            let InputKind::Content{resource,digest}=e.kind else{unreachable!()};
+            Some((e.at,resource,digest))
+        })''')
+replace('        self.queue\n            .iter()\n            .filter(|e| matches!(e.kind, InputKind::Arguments', '\n    }', '''        self.queue.iter().enumerate().filter_map(|(i,e)| e.kind.projects(i,4).then_some(e.at))''')
+replace('        self.queue\n            .iter_mut()\n            .filter_map(|event|', '\n    }', '''        self.queue.iter_mut().enumerate().filter_map(|(i,e)| {
+            if !e.kind.projects(i,4) {return None}
+            let InputKind::Arguments(bytes)=&mut e.kind else{unreachable!()};
+            Some(bytes)
+        })''')
+replace('        f.debug_struct("Input")', '\n    }', '''        let mut fields=[0;8];
+        let n=k::gc_events_debug(&mut fields).unwrap();
+        let mut debug=f.debug_struct("Input");
+        for field in &fields[..n as usize] {
+            match field {
+                0=>debug.field("held",&self.pending.held),
+                1=>debug.field("tick",&self.tick),
+                2=>debug.field("buffered",&self.pending.presses),
+                3=>debug.field("consumed",&self.consumed.borrow()),
+                4=>debug.field("messages",&self.messages),
+                5=>debug.field("pressed",&self.pressed),
+                6=>debug.field("released",&self.released),
+                7=>debug.field("pointers",&self.pointers),
+                _=>unreachable!(),
+            };
+        }
+        debug.finish()''')
+p.write_text(s)
