@@ -1,5 +1,5 @@
 from pathlib import Path
-import replay, stage
+import replay, stage, command_replay
 import json, os, platform, random, re, shlex, shutil, subprocess, sys
 
 root = Path.cwd()
@@ -18,7 +18,7 @@ report = dict(host=platform.platform(), rustc_version=subprocess.check_output(['
               compiler_pin=pin('LASER_PIN','compiler-pin',Path(laser).parent),
               exact3_pin=pin('EXACT3_PIN','exact3-pin',rust),rungs={'1':[], '2':[], '3':[]})
 
-def run(rung, *cmd, mutant=False):
+def run(rung, *cmd, mutant=False, bypass=False):
     command = shlex.join([str(x) for x in cmd]).replace(laser,'$LASER').replace(str(root),'$GROUP').replace(str(rust),'$RUST_TREE')
     command=command.replace(str(work.parent),'$CARGO_TARGET_DIR')
     print(command,flush=True)
@@ -32,6 +32,9 @@ def run(rung, *cmd, mutant=False):
         row.update(passed=int(m[1]), tests=int(m[2]))
     if mutant:
         row['refused'] = r.returncode != 0 and 'FAIL test_cli_' in log and 'tests' in row
+    if bypass:
+        row['refused']=r.returncode==7 and log.count('mismatch ')==2
+        mutant=True
     if not (row['refused'] if mutant else r.returncode == 0):
         row['error'] = log[-2000:].replace(str(work),'$WORK')
         raise RuntimeError(row['error'])
@@ -87,11 +90,16 @@ def check():
     src = '\n'.join((root/path).read_text() for path in ['bytes.lsrk','frames.lsrk'])
     (work/'v.lsrk').write_text(src)
     run(1,laser,'build','v.lsrk','--release','--lean','--static-lib','libv.a','--emit-abi','abi')
-    if 'roster' in sys.argv:
-        stage.functions(root,work,rust,run,lit,False)
+    if 'commands' in sys.argv:
+        command_replay.cli(root,work,rust,run,report)
         return
     cases = frames()
-    if bench: return
+    if bench:
+        os.environ['CARGO_PROFILE_RELEASE_LTO']='false'
+        msgs=run(2,'cargo','build','--offline','--locked','--release','--manifest-path',rust/'Cargo.toml','-p','contract','--bin','contract','--message-format=json')
+        (work/'build.jsonl').write_text(msgs)
+        command_replay.cli(root,work,rust,run,report,True)
+        return
     src+='\n'+'\n'.join((root/(name+'.lsrk')).read_text() for name in ['writer','guides','recipes','concepts'])
     (work/'guides_k.lsrk').write_text(src)
     run(1,laser,'build','guides_k.lsrk','--release','--lean','--static-lib','libguides.a','--emit-abi','guidesabi')
@@ -114,9 +122,10 @@ def check():
         (work/'fault.lsrk').write_text(mutant+'\n'+cases)
         run(2,laser,'test','fault.lsrk',mutant=True)
 
-    stage.functions(root,work,rust,run,lit,False)
+    stage.functions(root,work,rust,run,lit,'capture' in sys.argv)
+    command_replay.cli(root,work,rust,run,report)
 
 try:
     check()
 finally:
-    if not bench: (root/('roster-evidence.json' if 'roster' in sys.argv else 'evidence.json')).write_text(json.dumps(report,indent=2)+'\n')
+    if not bench: (root/('commands-evidence.json' if 'commands' in sys.argv else 'evidence.json')).write_text(json.dumps(report,indent=2)+'\n')

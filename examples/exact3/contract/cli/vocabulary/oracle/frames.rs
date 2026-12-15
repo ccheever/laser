@@ -20,11 +20,19 @@ fn bench(keys: &str) {
     use std::{hint::black_box, time::Instant};
     let mut dst = [0u8; 2048];
     for key in keys.lines() {
-        for (reference, k) in [
-            (frames::command(key), ffi::cli_frame_command(key.as_bytes(), &mut dst)),
-            (frames::note(key), ffi::cli_frame_note(key.as_bytes(), &mut [0; 2048])),
-        ] {
-            assert_eq!(k.unwrap() as usize, reference.unwrap_or_default().len());
+        for cmd in [false, true] {
+            let f = if cmd {
+                ffi::cli_frame_command
+            } else {
+                ffi::cli_frame_note
+            };
+            let reference = if cmd {
+                frames::command(key)
+            } else {
+                frames::note(key)
+            };
+            let n = f(key.as_bytes(), &mut dst).unwrap() as usize;
+            assert_eq!(&dst[..n], reference.unwrap_or_default().as_bytes());
         }
     }
     eprintln!("scratch_bytes_per_arm={}", dst.len());
@@ -37,7 +45,11 @@ fn bench(keys: &str) {
                 for key in keys.lines() {
                     for cmd in [false, true] {
                         let n = if k {
-                            let f = if cmd { ffi::cli_frame_command } else { ffi::cli_frame_note };
+                            let f = if cmd {
+                                ffi::cli_frame_command
+                            } else {
+                                ffi::cli_frame_note
+                            };
                             f(black_box(key.as_bytes()), &mut dst).unwrap() as usize
                         } else {
                             let f = if cmd { frames::command } else { frames::note };
@@ -49,7 +61,13 @@ fn bench(keys: &str) {
                     }
                 }
             }
-            eprintln!("pair={} k={} ns={} bytes={}", pair,k,start.elapsed().as_nanos(),total);
+            eprintln!(
+                "pair={} k={} ns={} bytes={}",
+                pair,
+                k,
+                start.elapsed().as_nanos(),
+                total
+            );
         }
     }
 }

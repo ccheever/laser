@@ -1,7 +1,7 @@
-#[path = "src/vocab/recipes.rs"]
-mod recipes;
 #[path = "src/vocab/concepts.rs"]
 mod concepts;
+#[path = "src/vocab/recipes.rs"]
+mod recipes;
 
 fn vector(kind: &str, key: &str, value: &str) {
     print!("{kind}\t{key}\t");
@@ -14,7 +14,13 @@ fn vector(kind: &str, key: &str, value: &str) {
 fn main() {
     let mut all = String::new();
     for c in concepts::concepts() {
-        let row = format!("{}\0{}\0{}\0{}\0", c.name, c.title, c.names.join(", "), c.answer);
+        let row = format!(
+            "{}\0{}\0{}\0{}\0",
+            c.name,
+            c.title,
+            c.names.join(", "),
+            c.answer
+        );
         all.push_str(&row);
         for name in std::iter::once(&c.name).chain(&c.names) {
             let found = concepts::concept(name).unwrap();

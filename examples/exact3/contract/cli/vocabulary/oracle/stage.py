@@ -26,6 +26,7 @@ def functions(root,work,rust,run,lit,capture):
     os.environ['CARGO_PROFILE_RELEASE_LTO']='false'
     os.environ['EXACT_ROOT']=str(rust)
     msgs=run(2,'cargo','build','--offline','--locked','--release','--manifest-path',rust/'Cargo.toml','-p','contract','--bin','contract','--message-format=json')
+    (work/'build.jsonl').write_text(msgs)
     args=link(msgs.splitlines(),['contract','exact_plan'])
     (work/'link.args').write_text('\n'.join(args)+'\n')
     shutil.copy(root/'oracle/functions.rs',work)
@@ -47,6 +48,7 @@ def functions(root,work,rust,run,lit,capture):
 
 def full(root,work,modules):
     src=join(root,work,modules)
+    assert (root/'vendor/syntax/tree/state.lsrk').read_bytes()==(root/'../../syntax/tree/state.lsrk').read_bytes()
     src+='\n'+re.sub('^( +)',lambda m:'\t'*(len(m[1])//2),(root/'vendor/syntax/tree/state.lsrk').read_text(),flags=re.M)
     lower=['foundation/bytes','foundation/style_table','foundation/style_names','tags/tables','tags/lookup','tags/spelling']
     for name in lower:
@@ -55,4 +57,4 @@ def full(root,work,modules):
         data=re.sub('^from .*\n','',path.read_text(),flags=re.M)
         src+='\n'+re.sub('^( +)',lambda m:'\t'*(len(m[1])//2),data,flags=re.M)
     src=re.sub('^from "text.lsrk".*\n','',src,flags=re.M)+'\n'+(root/'vendor/base/text.lsrk').read_text()
-    return 'from "cursor.lsrk" import base_append\n'+src.replace('import base_nibble','import base_nibble, base_padded').replace('import base_validate,','import base_validate, base_find,')
+    return 'from "cursor.lsrk" import base_append\n'+src.replace('import base_nibble','import base_nibble, base_padded')
