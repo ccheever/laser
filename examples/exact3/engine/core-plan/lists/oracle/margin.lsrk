@@ -1,3 +1,7 @@
+fn cp_lists_distance_matches(actual,expected:u64) -> bool:
+	if actual==expected: return true
+	return (actual&0x7fffffffffffffff)>0x7ff0000000000000 and (expected&0x7fffffffffffffff)>0x7ff0000000000000
+
 fn cp_lists_compare(s:Slice[u8],port:u64,status:u32,a,b,x,y,r,t:u64) -> bool:
 	var m:FixedArray[u64,4]=fixed_new()
 	var v:FixedArray[u64,2]=fixed_new()
@@ -6,7 +10,7 @@ fn cp_lists_compare(s:Slice[u8],port:u64,status:u32,a,b,x,y,r,t:u64) -> bool:
 	if status!=0: return m[0]==42
 	if m[0]!=a or m[1]!=b or m[2]!=x or m[3]!=y: return false
 	if cp_margin_resolve(m:m.as_slice(),port:,edit dst:v.as_mut_slice())!=0: return false
-	return v[0]==r and v[1]==t
+	return cp_lists_distance_matches(actual:v[0],expected:r) and cp_lists_distance_matches(actual:v[1],expected:t)
 
 @export_abi
 pub fn test_cp_lists_margin_guards() -> u32:

@@ -24,6 +24,17 @@ fn sample(seed: &mut u64, n: usize) -> usize {
     *seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
     (*seed >> 32) as usize % n
 }
+// Resolved distances may be NaN, even when both margin lengths are finite.
+// Compare by class on both architectures and keep every other bit.
+fn normalized(mut row: [u64; 6]) -> [u64; 6] {
+    for bits in &mut row[4..] {
+        if f64::from_bits(*bits).is_nan() {
+            *bits = 0x7ff8_0000_0000_0000;
+        }
+    }
+    row
+}
+
 fn main() {
     let mode = std::env::args().nth(1).unwrap();
     let mut corpus = std::fs::read_to_string("inputs")
@@ -103,7 +114,15 @@ fn main() {
     ];
     let mut seed = 8876;
     let mut rejected = 0;
-    for i in 0..if mode == "vectors" { 96 } else { 1000000 } {
+    let more = [
+        ("0% 12px", f64::INFINITY),
+        ("10% 0%", f64::NEG_INFINITY),
+        ("50% 1px", f64::from_bits(0xfff8_0000_0000_002a)),
+        ("-0% 0%", -0.0),
+    ];
+    let mut compared = 0;
+    let base: usize = if mode == "vectors" { 96 } else { 1_000_000 };
+    for i in 0..base + more.len() {
         let mut s = vec![];
         if i < corpus.len() {
             s = corpus[i].clone();
@@ -133,7 +152,12 @@ fn main() {
             }
         }
         let port = [0., -0., 123.25, 512., 1e150, 17.1][i % 6];
-        let r = rust(&s, port);
+        let (s, port) = match i.checked_sub(base).and_then(|j| more.get(j)) {
+            Some(&(word, port)) => (word.as_bytes().to_vec(), port),
+            None => (s, port),
+        };
+        let r = rust(&s, port).map(normalized);
+        compared += 1;
         if r.is_none() {
             rejected += 1;
         }
@@ -149,10 +173,10 @@ fn main() {
             }
             println!();
         } else {
-            assert_eq!(r, laser(&s, port), "{i} {s:?} {port}");
+            assert_eq!(r, laser(&s, port).map(normalized), "{i} {s:?} {port}");
         }
     }
     if mode != "vectors" {
-        println!("1000000 {rejected}");
+        println!("{compared} {rejected}");
     }
 }
