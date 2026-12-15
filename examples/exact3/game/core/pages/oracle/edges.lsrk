@@ -338,3 +338,25 @@ pub fn test_gc_pages_root_leaf() -> bool:
 	if gc_pages_block_write(edit p: p.as_mut_slice(), h: b, slot: 0, op: 0).action!=1: return false
 	if not gc_pages_release(edit p: p.as_mut_slice(), h: b): return false
 	return gc_pages_release(edit p: p.as_mut_slice(), h:) and p[0]==p[2]
+
+pub fn test_gc_pages_cell_tags() -> bool:
+	for old in 0..<6:
+		for next in 0..<6:
+			let ok=gc_pages_accept_cell(old:, next:)
+			if old==5:
+				if ok: return false
+			else if old==0:
+				if ok!=(next>=1 and next<=4): return false
+			else:
+				if ok!=(next==old or next==0): return false
+	return true
+
+pub fn test_gc_pages_cell_address() -> bool:
+	let p=gc_pages_address(0x12345678)
+	if p.a!=1 or p.b!=2 or p.c!=3 or p.d!=4: return false
+	if p.e!=5 or p.f!=6 or p.g!=7 or p.h!=8: return false
+	let hi=gc_pages_address(4294967295)
+	if hi.a!=15 or hi.b!=15 or hi.c!=15 or hi.d!=15: return false
+	if hi.e!=15 or hi.f!=15 or hi.g!=15 or hi.h!=15: return false
+	let lo=gc_pages_address(0)
+	return lo.a==0 and lo.b==0 and lo.c==0 and lo.d==0 and lo.e==0 and lo.f==0 and lo.g==0 and lo.h==0

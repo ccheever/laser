@@ -122,8 +122,7 @@ impl<K: Data + Copy + Ord + 'static, V: Data + Copy + 'static> PagedMap<K, V> {
     }
     fn at<'a>(&'a self, key: &'a K, slot: u32) -> (&'a K, &'a V) {
         if gc_pages_uses_rows(self.state).unwrap() {
-            let row = self.rows().get(slot).unwrap();
-            (&row.key, &row.value)
+            self.rows().fields(slot).unwrap()
         } else {
             (key, self.unit.as_ref().unwrap())
         }
@@ -224,7 +223,7 @@ impl<K: Data + Copy + Ord + 'static, V: Data + Copy + 'static> PagedMap<K, V> {
                 }
                 6 => present = self.index.first_key().is_some_and(accept.take().unwrap()),
                 7 => update.take().unwrap()(self.unit.as_mut().unwrap()),
-                8 => update.take().unwrap()(&mut self.rows_mut().get_mut(t.slot).unwrap().value),
+                8 => update.take().unwrap()(self.rows_mut().get_mut(t.slot).unwrap()),
                 9 => self.index.update_slot(&moved.take().unwrap(), t.slot),
                 11 => old = Some((key.unwrap(), self.unit.unwrap())),
                 12 => panic!("seeded allocation failure"),
@@ -243,10 +242,7 @@ impl<K: Data + Copy + Ord + 'static, V: Data + Copy + 'static> PagedMap<K, V> {
                 16 => {
                     old = Some((
                         key.unwrap(),
-                        std::mem::replace(
-                            &mut self.rows_mut().get_mut(t.slot).unwrap().value,
-                            value.unwrap(),
-                        ),
+                        self.rows_mut().replace(t.slot, value.unwrap()),
                     ))
                 }
                 17 => self.unit = value,
@@ -595,6 +591,16 @@ include!(env!("PAGES_CONSTANTS"));
 struct Entry<K, V> {
     key: K,
     value: V,
+}
+impl<K: Data + Copy + 'static, V: Data + Copy + 'static> blocks::Payload for Entry<K, V> {
+    type Key = K;
+    type Value = V;
+    fn split(self) -> (K, V) {
+        (self.key, self.value)
+    }
+    fn pair(key: K, value: V) -> Self {
+        Self { key, value }
+    }
 }
 impl<K: Data, V: Data> Data for Entry<K, V> {
     fn encode(&self, w: &mut Writer) {

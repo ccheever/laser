@@ -28,3 +28,8 @@ with tempfile.TemporaryDirectory() as w:
     output=subprocess.check_output([os.environ['LASER'],'run','vectors.lsrk','--entry','verify_pages'],cwd=w,text=True,timeout=30)
     print(output)
     assert output.strip()=='0',output
+
+if os.environ.get('PAGES_CELLS')=='1':
+    with tempfile.TemporaryDirectory() as w:
+        subprocess.run([os.environ['LASER'],'build',g/'cells.lsrk','--release','--target=wasm32','--lean','-o',Path(w)/'pages.wasm'],cwd=w,check=True,timeout=30)
+        subprocess.run(['node',o/'cell_wasm.mjs'],cwd=w,check=True,timeout=10)

@@ -523,3 +523,30 @@ new raw trials. At 64,000 initial entries, the median map edit took
 1,419 ns and requested 15,394 bytes. Set medians were 243 ns and
 1,941 bytes stock, 557 ns and 1,344 bytes linked. The allocation
 growth check passed for both types on both libraries.
+
+## Update 6, map columns
+
+I ran the complete unchanged check first at 549c1a092f under 335a4d45.
+Commit be1d5232c9 has the unmodified receipt. Both targets approved
+670 sites and kept 818 checks. All 68 Pages and ten Store replays,
+the 60 focused Pages edits and both Store edits passed. The two full
+suite failures were the Bun version check and release column counts.
+
+A retained leaf now holds two columns of the public K record
+GcPagesCell. The tag selects u32, i32, f32, a vacant cell or a game
+loan. Numeric fields in the generated ABI record are the actual
+storage. No second array of typed values exists for these columns.
+K validates transitions, exchanges a field, copies columns and splits
+the loan address. Rust must still supply memory with a lifetime long
+enough for the public references. Game-defined values use extra typed
+cells and the host executes capturing closures. That keeps the map
+partial. None of the new code casts an arbitrary Rust object's bytes.
+
+The native block comparison matched 36,876 edits at widths 64 and 512.
+The Wasm record-slice run checked 146 writes and refusals. The cross-file
+client imports the production record and functions. Its out-of-bounds
+precondition leaves the destination untouched on both targets. The
+generated client compared all 30 operations with stock Rust, including
+a signed-key run with 130 generated float values and retained forks.
+The 40 sampled changes in cells.lsrk all failed the native replay or
+the Wasm slice checks.
