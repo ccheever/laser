@@ -1,5 +1,6 @@
 import hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
 from pathlib import Path
+from entries import complete
 
 env = os.environ
 work = Path(env['TMPDIR'])
@@ -96,6 +97,7 @@ pub fn test_web_split_runtime_{i}() -> bool:
     path=work/'replay.lsrk'
     path.write_text(src.read_text()+'\n'+tests)
     result=json.loads(run(laser,'test',path,'--json'))
+    stage['complete_tests']=complete(result,path)
     print(result['passed'], result['arms'])
     assert result['ok'] and result['passed']==tests.count('pub fn test_')
     assert result['arms']==['native-o3','native-asan-ubsan','pilot']

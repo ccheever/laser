@@ -1,6 +1,7 @@
 """Require runnable counterexamples, distinct from syntax rejections by kmutate."""
 import hashlib, json, os, re, subprocess
 from pathlib import Path
+from entries import complete
 
 def verify(work):
     src=(work/'websplit.lsrk').read_text()
@@ -31,6 +32,7 @@ def verify(work):
         p=subprocess.run([os.environ['LASER'],'test',path,'--json'],text=True,capture_output=True)
         if not p.stdout.startswith('{'): raise RuntimeError(p.stderr[-600:]+p.stdout[-600:])
         r=json.loads(p.stdout)
+        complete(r,path)
         assert p.returncode and r['failed'] and not r['fuel_exhausted'] and r['failed']+r['passed']==len(cases),(tag,p.stdout[:450])
         failed=[row['test'] for row in r['failures']
                 if row['pilot']=='Ok(0)' and row['o3_success'] and row['checked_success']
