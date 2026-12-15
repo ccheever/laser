@@ -34,7 +34,7 @@ def render(kind,x,y):
     if kind=='plan':
         return exact('ec_rows_plan(edit d: buf.as_mut_slice())',y)
     if kind=='font':
-        return ['var dst: FixedArray[u32, 3]=fixed_new()',f'if not ec_font(text: {literal(x[0])}, size: f32_from_bits({x[1]}), width: f32_from_bits({x[2]}), offer: 0, edit dst: dst.as_mut_slice()): return false','return '+' and '.join(f'dst[{j}]=={v}' for j,v in enumerate(y))]
+        return ['var dst: FixedArray[u32, 3]=fixed_new()',f'if not ec_font(text: {literal(x[0])}, size: f32_from_bits({x[1]}), width: f32_from_bits({x[2]}), offer: 0, edit dst: dst.as_mut_slice()): return false','return '+' and '.join((f'(dst[{j}]&0x7fffffff)>0x7f800000' if v&0x7fffffff>0x7f800000 else f'dst[{j}]=={v}') for j,v in enumerate(y))]
     if kind=='summary':
         expected=[c[k] for c in [y]+y['phases'] for k in ['instructions','wall_ns_median','wall_ns_min']]
         return array(x)+[f'var dst: FixedArray[u64, {len(expected)}]=fixed_new()',f'var scratch: FixedArray[u64, {y["repetitions"]}]=fixed_new()','if not ec_summary(rows: a.as_slice(), edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice()): return false','return '+' and '.join(f'dst[{j}]=={v}' for j,v in enumerate(expected))]

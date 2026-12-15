@@ -120,6 +120,7 @@ fn cli_m_expand(edit d: Slice[u64], edit b: Slice[u8], file, scopes: u32) -> uni
 		let body=cli_m_walk(edit d:, component: cli_m_get(d:, id: comps, i:), view: false)
 		cli_m_push(edit d:, id: bodies, value: body)
 	cli_m_declare(edit d:, edit b:, modules:, bodies:, subs:)
+	if d[3]!=0: return
 	let placed=cli_m_surfaces(edit d:, b:, comps:)
 	cli_tool_inputs(edit d:, edit b:, modules:, bodies:, shapes:, subs:)
 	if d[3]!=0: return

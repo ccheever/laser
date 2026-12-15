@@ -1,0 +1,28 @@
+from "types.lsrk" import TuiControl
+
+from "control_msg.lsrk" import TuiControlMsgRow, tui_control_msg_create, tui_control_msg_find, tui_control_msg_edit
+
+pub fn test_tui_control_msg_rows() -> bool:
+	facets fuel
+	var rows: Arena[TuiControlMsgRow]=arena_new(0)
+	var full: Arena[TuiControlMsgRow]=arena_new(1)
+	var item=TuiControlMsgRow(owner: 1, token: 1, data: TuiControl(kind: 1, seq: 2, pid: 3, profile: 4, mode: 5, auto_reload: 6, payload: 7, plan: 8, ibc: 9, diagnostics: 10))
+	if tui_control_msg_find(rows:,owner: 1,token: 1)!=0xffffffff: return false
+	if tui_control_msg_create(edit rows: full,item:)!=0xffffffff: return false
+	if tui_control_msg_create(edit rows:,item:)!=0: return false
+	if tui_control_msg_find(rows:,owner: 1,token: 1)!=0: return false
+	if tui_control_msg_find(rows:,owner: 0,token: 1)!=0xffffffff: return false
+	if tui_control_msg_find(rows:,owner: 1,token: 0)!=0xffffffff: return false
+	item.data.kind=2
+	item.owner=2
+	if tui_control_msg_edit(edit rows:,slot: 0,item:): return false
+	item.owner=1
+	item.token=2
+	if tui_control_msg_edit(edit rows:,slot: 0,item:): return false
+	if rows.at(0).data.kind!=1: return false
+	if tui_control_msg_create(edit rows:,item:)!=1: return false
+	item.token=1
+	if not tui_control_msg_edit(edit rows:,slot: 0,item:): return false
+	if rows.at(0).data.kind!=2: return false
+	if tui_control_msg_create(edit rows:,item:)!=2: return false
+	return tui_control_msg_find(rows:,owner: 1,token: 1)==2 and tui_control_msg_find(rows:,owner: 1,token: 2)==1

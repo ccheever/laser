@@ -114,13 +114,13 @@
       "view/entry.lsrk",
       "cursor/assembly.lsrk"
     ],
-    "sha256": "e233f374f592ccc5d37c2c351b2e75e6dab0addba65bf7a12a65207b1dbeda76",
+    "sha256": "76f96fbb28d06f5db1509724b491a06b5139cc91a7bb29f238e7531960f03ee8",
     "groups": {
       "lex": "See root rungs",
       "tree": {
         "command": "cd tree && ./check.sh",
         "exit": 0,
-        "sha256": "eb8abaa55ef7844fe706f4731b98ef4f67289df5088ad6773a0661fb18f33dac",
+        "sha256": "7ec7ee51d4f6a312f99a29363c896b5a32a31a7bca44baf310973cab8868d0ec",
         "detail": {
           "reference_lines": {
             "contract/syntax/src/ast.rs": 1424,
@@ -135,9 +135,9 @@
             "contract/syntax/src/state.rs": 20
           },
           "scope": "tree",
-          "compiler_sha256": "f6fc6201a7929e4bb081d61aedc31f8ed9d14e48a2cbc25bdbbf844c15048cb4",
+          "compiler_sha256": "3e9bb2f90da658b4b05873084183f03fc5a8df51c62a91e55829ec83c96195a9",
           "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
-          "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+          "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
           "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
           "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
           "module_sha256": "c4567aa7cb649585fcca0be16d6d291af99852636a7e07651e55e6b17adf6506",
@@ -170,8 +170,8 @@
               },
               "stock_behavior_probes": 5,
               "early_returns_rejected": {
-                "assertion": 59,
-                "trace": 9
+                "assertion": 60,
+                "trace": 8
               },
               "exports": 68,
               "syntax_validate_calls": [
@@ -371,12 +371,12 @@
               "calls": 2505,
               "unique": 1250,
               "conflict_timings": {
-                "growth_2000_ordered_ns": 2895,
-                "growth_2000_unordered_ns": 36375,
-                "growth_10000_ordered_ns": 17125,
-                "growth_10000_unordered_ns": 183065,
-                "growth_30000_ordered_ns": 42974,
-                "growth_30000_unordered_ns": 569445
+                "growth_2000_ordered_ns": 6690,
+                "growth_2000_unordered_ns": 60521,
+                "growth_10000_ordered_ns": 30055,
+                "growth_10000_unordered_ns": 349084,
+                "growth_30000_ordered_ns": 90125,
+                "growth_30000_unordered_ns": 1117868
               },
               "generated_per_entry": {
                 "cs_component_missing_props_message": 1000000,
@@ -509,11 +509,11 @@
       "members": {
         "command": "cd members && ./check.sh",
         "exit": 0,
-        "sha256": "e96704a5c6bcabaf4ab48fa831c8694e7bbb5d6c08c70f804fe320b73473133f",
+        "sha256": "c19c92a35f7b1706c803572bc146a23d45b0e0e8b2e5f0f5a1732d9267384a74",
         "detail": {
-          "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+          "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
           "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-          "laser_sha256": "f6fc6201a7929e4bb081d61aedc31f8ed9d14e48a2cbc25bdbbf844c15048cb4",
+          "laser_sha256": "3e9bb2f90da658b4b05873084183f03fc5a8df51c62a91e55829ec83c96195a9",
           "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
           "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
           "module": "f5b6b95abe1d3a01c026f3b56b7e52f9dc61c9fffcca781ca708282c0faa86f0",
@@ -572,13 +572,13 @@
       "walk": {
         "command": "cd walk && ./check.sh",
         "exit": 0,
-        "sha256": "62f80757ad697220eecee161a0eb09c1bb1adec45c4b4d346467260c009e3e80",
+        "sha256": "a70364e89d735a420fa72bc638120762cb1b53cf7de85466ecb70a476fd625c6",
         "detail": {
           "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
           "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
           "scope": "walk",
-          "compiler_sha256": "f6fc6201a7929e4bb081d61aedc31f8ed9d14e48a2cbc25bdbbf844c15048cb4",
-          "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+          "compiler_sha256": "3e9bb2f90da658b4b05873084183f03fc5a8df51c62a91e55829ec83c96195a9",
+          "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
           "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
           "reproduce": "./check.sh",
           "rungs": {
@@ -634,8 +634,8 @@
                   "sha256": "98bfa8b78df64c34f62e1fe1592452a2bbd0b47e77664f18242cfc7eb19963a7"
                 }
               },
-              "three_arm": 28,
-              "output": "3-arm parity test cases.lsrk: 28/28 passed (Native -O3 == ASan/UBSan == Pilot) in 9166.22 ms",
+              "three_arm": 31,
+              "output": "3-arm parity test cases.lsrk: 31/31 passed (Native -O3 == ASan/UBSan == Pilot) in 10757.49 ms",
               "wasm": {
                 "queries": 309,
                 "locations": 158
@@ -744,16 +744,16 @@
       "cursor": {
         "command": "cd cursor && ./check.sh",
         "exit": 0,
-        "sha256": "014bc9766720268f579e0bf1d67dc14c2afbe9bd04f1fe642c4b8a2180890096",
+        "sha256": "dbd7a892180a1a8c5a8de192586efe6bfe7de9bd8e969514107ae3c3e975a0ff",
         "detail": {
-          "scope": "cursor. K builds CST intervals, projects leaves, queries edited trees and measures edit geometry, dispatches view nodes and statement heads and conditional suffixes, checks item ends, checks names and property placement, produces source repairs, and orders file and lexer diagnostics. Rust still parses the full grammar.",
+          "scope": "cursor. K builds CST intervals, projects leaves, queries edited trees and measures edit geometry, dispatches view nodes and statement heads and conditional suffixes, checks item ends, checks names and property placement, handles import rows, call arguments, literal and element lines, recovers from rejected declarations, resolves free calls and methods, produces source repairs, and orders file and lexer diagnostics. Rust still parses the full grammar.",
           "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
           "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-          "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+          "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
           "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-          "module_sha256": "98ea8d3ab6e37f90d0fe518ebd3ca87a068c5c60ddcd95e979e19bacf174cc0f",
+          "module_sha256": "0c78c62fe13e4bffdac96ea57c4a1131eccd1ca01df285c8cfc93bd69dda869d",
           "vectors_sha256": {
-            "trees.bin": "6af0f0e7ec2df621bc77f02bd0c60e3701d3f6b9bd9545017cf34537fe81e10c",
+            "trees.bin": "d04b0509d71403661baf13645775abfe6c6711a51bee9f353294bdbf9905560a",
             "edited.bin": "91219bc1d19d6d1b4889e64f947ee551b94cfc07ef045d10756fba823b62cb28",
             "digits.bin": "aaba3efd7095c1d7ba907c769a8fdeaeb49b1a79010379815c213a3ba4db9685",
             "methods.bin": "2ffe942b4d1b6997895c1c7657fca0f78a6a90f3ef1891f89cb9bf416000d03b",
@@ -785,9 +785,9 @@
                 "laser verify syntax.lsrk --lean --target=native64",
                 "laser build syntax.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libsyntax.a"
               ],
-              "sites": 2943,
-              "approved": 1796,
-              "residual": 1147
+              "sites": 3119,
+              "approved": 1924,
+              "residual": 1195
             },
             "2": {
               "commands": [
@@ -799,10 +799,10 @@
                 "laser test cursor_tests.lsrk",
                 "python3 oracle/negative.py"
               ],
-              "tests": 78,
-              "cst_vectors": 117,
+              "tests": 88,
+              "cst_vectors": 122,
               "public_queries": 266,
-              "geometry_vectors": 117,
+              "geometry_vectors": 122,
               "repair_vectors": {
                 "method": 36,
                 "number": 38,
@@ -830,7 +830,7 @@
               "multiline_margins": 24,
               "retired_views": 6,
               "resolved_calls": 128,
-              "mutations_rejected": 372
+              "mutations_rejected": 434
             },
             "3": {
               "commands": [
@@ -838,8 +838,30 @@
                 "python3 oracle/install.py",
                 "cargo test --offline --locked -j 1 -p contract-syntax -p contract-validate",
                 "source ../oracle/adapter/compare.sh",
-                "source oracle/check_matches.sh"
+                "source oracle/check_matches.sh",
+                "bash omissions.sh $work",
+                "source oracle/generated.sh"
               ],
+              "generated": {
+                "inputs": 1000000,
+                "leaves": 17768127,
+                "nodes": 1848342,
+                "refusals": 496809
+              },
+              "omissions": {
+                "detected": 64,
+                "differences": 34,
+                "panics": 30
+              },
+              "installed_expectations": 145,
+              "installed_duplicates": 10,
+              "installed_signatures": 54,
+              "installed_call_plans": 128,
+              "installed_imports": 99,
+              "installed_declarations": 140,
+              "installed_literals": 126,
+              "installed_elements": 64,
+              "numeric_attributes": 70,
               "installed_match_vectors": 91,
               "installed_branch_vectors": 87,
               "installed_argument_lists": 58,
@@ -855,9 +877,45 @@
           },
           "wasm": {
             "commands": [
-              "laser build syntax.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_p_import_line --wasm-export laser_cs_p_element_next --wasm-export laser_cs_p_element_name --wasm-export laser_cs_p_literal_step --wasm-export laser_cs_p_attr_fold --wasm-export laser_cs_p_attr_unit --wasm-export laser_cs_p_call_step --wasm-export laser_cs_p_optional_pass --wasm-export laser_cs_p_recovery_result --wasm-export laser_cs_p_attribute_boundary --wasm-export laser_cs_p_position --wasm-export laser_cs_p_lookahead --wasm-export laser_cs_p_word --wasm-export laser_cs_p_side_frame --wasm-export laser_cs_p_if_return --wasm-export laser_cs_p_if_chain --wasm-export laser_cs_p_if_then --wasm-export laser_cs_p_body_step --wasm-export laser_cs_cst_query --wasm-export laser_cs_p_source_text --wasm-export laser_cs_p_method_plan --wasm-export laser_cs_p_view_plan --wasm-export laser_cs_p_name_policy --wasm-export laser_cs_p_read_key --wasm-export laser_cs_p_named_row --wasm-export laser_cs_is_platform --wasm-export laser_cs_timer_hint --wasm-export laser_cs_unique_attrs --wasm-export laser_cs_p_duplicate_attr --wasm-export laser_cs_section_hint --wasm-export laser_cs_reserved_message --wasm-export laser_cs_p_consume --wasm-export laser_cs_p_line --wasm-export laser_cs_p_option_binder --wasm-export laser_cs_p_if_suffix --wasm-export laser_cs_p_interval_mark --wasm-export laser_cs_p_interval_end --wasm-export laser_cs_p_merge_refusals --wasm-export laser_cs_p_file_refusals --wasm-export laser_cs_p_property_errors --wasm-export laser_cs_is_reserved --wasm-export laser_cs_build_cst --wasm-export laser_cs_cst_address --wasm-export laser_cs_p_statement --wasm-export laser_cs_p_statement_close --wasm-export laser_cs_p_node --wasm-export laser_cs_lex --wasm-export laser_cs_lex_cst --wasm-export laser_cs_measure_edit_geometry --wasm-export laser_cs_wrap_diff_lines --wasm-export laser_cs_scan_raw",
+              "laser build syntax.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_p_expr_effects --wasm-export laser_cs_p_decl_conflict --wasm-export laser_cs_p_file_outcome --wasm-export laser_cs_p_spelling --wasm-export laser_cs_p_repeated --wasm-export laser_cs_p_indent --wasm-export laser_cs_p_required --wasm-export laser_cs_p_signature_step --wasm-export laser_cs_p_decl_head --wasm-export laser_cs_p_timeline_row --wasm-export laser_cs_p_call_plans --wasm-export laser_cs_p_method_error --wasm-export laser_cs_p_decl_result --wasm-export laser_cs_p_import_line --wasm-export laser_cs_p_element_next --wasm-export laser_cs_p_element_name --wasm-export laser_cs_p_literal_step --wasm-export laser_cs_p_attr_fold --wasm-export laser_cs_p_attr_unit --wasm-export laser_cs_p_call_step --wasm-export laser_cs_p_optional_pass --wasm-export laser_cs_p_recovery_result --wasm-export laser_cs_p_attribute_boundary --wasm-export laser_cs_p_position --wasm-export laser_cs_p_lookahead --wasm-export laser_cs_p_word --wasm-export laser_cs_p_side_frame --wasm-export laser_cs_p_if_return --wasm-export laser_cs_p_if_chain --wasm-export laser_cs_p_if_then --wasm-export laser_cs_p_body_step --wasm-export laser_cs_cst_query --wasm-export laser_cs_p_source_text --wasm-export laser_cs_p_method_plan --wasm-export laser_cs_p_view_plan --wasm-export laser_cs_p_name_policy --wasm-export laser_cs_p_read_key --wasm-export laser_cs_p_named_row --wasm-export laser_cs_is_platform --wasm-export laser_cs_timer_hint --wasm-export laser_cs_unique_attrs --wasm-export laser_cs_p_duplicate_attr --wasm-export laser_cs_section_hint --wasm-export laser_cs_reserved_message --wasm-export laser_cs_p_consume --wasm-export laser_cs_p_line --wasm-export laser_cs_p_option_binder --wasm-export laser_cs_p_if_suffix --wasm-export laser_cs_p_interval_mark --wasm-export laser_cs_p_interval_end --wasm-export laser_cs_p_merge_refusals --wasm-export laser_cs_p_file_refusals --wasm-export laser_cs_p_property_errors --wasm-export laser_cs_is_reserved --wasm-export laser_cs_build_cst --wasm-export laser_cs_cst_address --wasm-export laser_cs_p_statement --wasm-export laser_cs_p_statement_close --wasm-export laser_cs_p_node --wasm-export laser_cs_lex --wasm-export laser_cs_lex_cst --wasm-export laser_cs_measure_edit_geometry --wasm-export laser_cs_wrap_diff_lines --wasm-export laser_cs_scan_raw",
               "node oracle/wasm.js"
             ],
+            "expression_effects": 12,
+            "short_effects": 6,
+            "conflicts": 128,
+            "file_outcomes": 24,
+            "spellings": 22,
+            "duplicates": 10,
+            "indents": 69,
+            "required_blocks": 5,
+            "short_prints": 37,
+            "signatures": 54,
+            "parameters": 42,
+            "signature_errors": 37,
+            "short_signatures": 79,
+            "declaration_heads": 47,
+            "timelines": 6,
+            "short_heads": 8,
+            "plans": 128,
+            "method_diagnostics": 56,
+            "short_plans": 60,
+            "declaration_completions": 320,
+            "short_declarations": 24,
+            "imports": 99,
+            "import_names": 63,
+            "short_imports": 99,
+            "element_requests": 36,
+            "element_names": 28,
+            "short_elements": 42,
+            "literal_lines": 126,
+            "literal_rows": 76,
+            "short_literals": 114,
+            "numeric_folds": 48,
+            "unit_checks": 20,
+            "short_units": 5,
+            "argument_lists": 58,
+            "argument_count": 171,
+            "short_arguments": 144,
             "blocks": 78,
             "short_blocks": 11,
             "discarded_items": 56,
@@ -880,9 +938,9 @@
             "statement_closes": 53,
             "cancelled": 1,
             "node_requests": 88,
-            "trees": 117,
-            "nodes": 378,
-            "geometry": 117,
+            "trees": 122,
+            "nodes": 388,
+            "geometry": 122,
             "file_close": 66,
             "diagnostics": 65
           }
@@ -891,18 +949,18 @@
       "expr": {
         "command": "cd expr && ./check.sh",
         "exit": 0,
-        "sha256": "6920b7aea3d1899cdbbf26250a2035556639d849ff65fdd3ba40a7af44eaeffb",
+        "sha256": "012771032c31ebf3211d404b56c687d157ffb9be9ce904dc09c318f2868798cb",
         "detail": {
-          "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+          "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
           "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
           "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
           "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
           "hashes": {
-            "joined.lsrk": "575b16365b7d4a18828bf0735663534236d1af2ec8a23c84093bb648a267f4ef",
-            "tests.lsrk": "31212c97719d23485cccca09e605dd5a32bf49fc46ea7db42a1371a79ff7b6f7",
+            "joined.lsrk": "205312db1f770bebdcdc6a6d0fc3b512ae8d8377f25680af11c4c608cd070f79",
+            "tests.lsrk": "3916922b7b9ddbf6bbda41c854e5794eff9ee5893a771907a1139c1e91a58de6",
             "vectors.txt": "46d8c1fbc5046ef8a44a8c484629313b1c865624d92fee5c8b406c8703f58261",
-            "grammar.out": "406d33424b991d3ed3d27d26669ad870a6569c889e55bcb835d9497ef52aa830",
-            "surface.out": "0bfc6c69a18fc7733eb490167ed9cc33ae7fb141b8ad0df1a34097cc1ba27fbd",
+            "grammar.out": "e99cd790f86d2ab7d0c9cd926234d613f55ecb2aa1335b3354563a3313624dfd",
+            "surface.out": "384492afc0df99cc5ab4005531176d54c3fc83e4bfd3b167d24ee92d42c94a84",
             "seeded.out": "2ff4a38795a9b51eaf4905ac722d9609c3255d5a98f23035d1d9a14e930e2800"
           },
           "base_snapshot": "006",
@@ -920,9 +978,9 @@
                 "laser build joined.lsrk --release --lean --target=native64 --emit-abi \"abi\" --static-lib \"libjoined.a\"",
                 "laser build joined.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_lex --wasm-export laser_cs_ex_look --wasm-export laser_cs_ex_parse --wasm-export laser_cs_ex_expand --wasm-export laser_cs_ex_next --wasm-export laser_cs_p_canonical_html_tag --wasm-export laser_cs_ex_bound"
               ],
-              "approved": 3734,
-              "sites": 5681,
-              "residual": 1947
+              "approved": 3864,
+              "sites": 5859,
+              "residual": 1995
             },
             "2": {
               "commands": [
@@ -934,15 +992,21 @@
                 "node oracle/wasm.js",
                 "python3 oracle/mutate.py"
               ],
-              "tests": 316,
+              "tests": 382,
               "lookahead_inputs": 75,
               "unique_streams": 55,
               "wasm_observations": 2165,
               "wasm_extra": 1016,
-              "grammar": 171,
-              "surface": 74,
-              "private_tests": 16,
+              "grammar": 215,
+              "surface": 88,
+              "private_tests": 24,
               "batched_faults": [
+                "R1 nullish right precedence refused by ast_180",
+                "R2 logical precedence refused by ast_181",
+                "R11 percent before list close refused by ast_186",
+                "nullish completion refused by ast_172",
+                "unary completion refused by ast_189",
+                "bare style name refused by style_shorthand",
                 "ternary completion refused by ast_152",
                 "percent column adjacency refused by ast_158",
                 "fragment holes refused by ast_155",
@@ -964,7 +1028,12 @@
                 "vocabulary default refused by surface_41",
                 "positional slot refused by positional_request",
                 "slot lowering refused by surface_70",
-                "empty loop branches refused by constructor_capacity"
+                "empty loop branches refused by constructor_capacity",
+                "A1 retired or in coalescing refused by ast_193",
+                "A3 indented ternary colon refused by ast_198",
+                "A4 percent before semicolon refused by ast_210",
+                "B2 final dollar refused by ast_203",
+                "equal-length field names refused by surface_82"
               ]
             },
             "3": {
@@ -979,9 +1048,9 @@
                 "contract-syntax": 167,
                 "contract-validate": 1
               },
-              "audit_regressions": 24,
+              "audit_regressions": 82,
               "mixed_inputs": 1200000,
-              "mixed_refusals": 952416,
+              "mixed_refusals": 998354,
               "generated_per_entry": {
                 "apply_optional_suffix": 1000000,
                 "apply_physical_unit": 1000000,
@@ -1022,6 +1091,10 @@
                 "view_rest_let": 1000000,
                 "wrap_for_empty": 1000000
               },
+              "rust_header_bypasses": [
+                "parse_view_let_header",
+                "view_rest_let"
+              ],
               "skipped_calls_detected": 38,
               "byte_inputs": 1000000
             }
@@ -1031,22 +1104,22 @@
       "decl": {
         "command": "cd decl && ./check.sh",
         "exit": 0,
-        "sha256": "fca3ab20a4f440691d70313de74972d345f94218ff26968421319e6ac1d8a8bc",
+        "sha256": "d0a03c0ed90e6830861d3392adce74012f9f0059ad562410b969812e8734bcfd",
         "detail": {
-          "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+          "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
           "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
           "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
           "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
-          "module_sha256": "a5d1d3049b87814ec374054639c3df035cdd9365eadefa75cb515c8bbb019c33",
+          "module_sha256": "4c1627401713005b04a6e26563680f69e173098c197271664c6725e425db5cb6",
           "rungs": {
             "1": {
               "commands": [
                 "\"$LASER\" build joined.lsrk --release --lean --target=native64 --emit-abi abi --static-lib \"$here/libdecl.a\" >build.log",
                 "\"$LASER\" build joined.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_decl_clause --wasm-export laser_cs_decl_parse --wasm-export laser_cs_decl_query | tee wasm.log"
               ],
-              "approved": 3710,
-              "sites": 6009,
-              "residual": 2299
+              "approved": 3838,
+              "sites": 6185,
+              "residual": 2347
             },
             "2": {
               "commands": [
@@ -1226,17 +1299,18 @@
       "view": {
         "command": "cd view && ./check.sh",
         "exit": 0,
-        "sha256": "25889338fe71dacd75226b140b9f6d6f3c88571a1b44190fc7e97658c4a393c9",
+        "sha256": "b0e609cc33b99334fec3946de785f1d781e1749d212f81fa71a6fdca2db56512",
         "detail": {
           "crate": "contract-syntax",
           "group": "view",
-          "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+          "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
           "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
           "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
           "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
           "rungs": {
             "1": {
               "commands": [
+                "python3 oracle/stage.py",
                 "python3 ../oracle/join.py . lex tree members cursor view",
                 "laser verify joined.lsrk --lean --target=native64",
                 "laser build joined.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libview.a",
@@ -1247,8 +1321,8 @@
                 "laser build graph.lsrk --release --lean --target=native64 --emit-abi \"$here/graph-abi\" --static-lib \"$here/libgraph.a\"",
                 "laser build graph.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_view_end --wasm-export laser_cs_view_step --wasm-export laser_cs_view_probe"
               ],
-              "approved": 3703,
-              "residual": 2130,
+              "approved": 3837,
+              "residual": 2189,
               "builds": 4
             },
             "2": {
@@ -1257,6 +1331,7 @@
                 "cargo build --offline --locked --release --message-format=json -p contract-syntax",
                 "./vectors",
                 "source oracle/compare.sh",
+                "source oracle/scale.sh",
                 "python3 oracle/edges.py",
                 "node oracle/wasm.js",
                 "node oracle/wasm.js graph.wasm",
@@ -1267,6 +1342,7 @@
                 "laser test requests.lsrk",
                 "laser test mutant.lsrk",
                 "laser test changes.lsrk",
+                "python3 -B oracle/audit.py",
                 "kmutate FILE --root . --run \"python3 -B oracle/trial.py\" --max 1 --seed 1139"
               ],
               "harvest": "boundary calls 159284 unique 13142 producers 162 max bytes 535990",
@@ -1295,7 +1371,7 @@
                 "timeout after 1 seconds",
                 "timeout after 1 seconds"
               ],
-              "three_arm_checks": 4297,
+              "three_arm_checks": 4299,
               "wasm": [
                 "224 wasm extents passed",
                 "4072 wasm requests passed"
@@ -1342,7 +1418,7 @@
                 }
               },
               "boundaries": 203,
-              "guard_tests": 7,
+              "guard_tests": 9,
               "generated": {
                 "skips": 34,
                 "seed": 1139,
@@ -1392,8 +1468,57 @@
                   1000000
                 ]
               },
-              "mutations_rejected": 50,
+              "base_snapshot": "006",
+              "scale": {
+                "flat500": {
+                  "bytes": 9913,
+                  "ns": 1470477,
+                  "allocated": 1332836,
+                  "peak": 650643,
+                  "rust_ns": 516936,
+                  "rust_allocated": 977517,
+                  "rust_peak": 574819
+                },
+                "flat5000": {
+                  "bytes": 103913,
+                  "ns": 14249240,
+                  "allocated": 14309324,
+                  "peak": 8212788,
+                  "rust_ns": 3675057,
+                  "rust_allocated": 10800981,
+                  "rust_peak": 7477876
+                },
+                "literal1": {
+                  "bytes": 1048626,
+                  "ns": 7585136,
+                  "allocated": 9451075,
+                  "peak": 6295370,
+                  "rust_ns": 3374956,
+                  "rust_allocated": 8399601,
+                  "rust_peak": 6295370
+                },
+                "literal250": {
+                  "bytes": 1114611,
+                  "ns": 8526490,
+                  "allocated": 10680326,
+                  "peak": 6723264,
+                  "rust_ns": 3747946,
+                  "rust_allocated": 9314311,
+                  "rust_peak": 6723264
+                },
+                "siblings250": {
+                  "bytes": 1106413,
+                  "ns": 7163884,
+                  "allocated": 11297864,
+                  "peak": 6660495,
+                  "rust_ns": 2542266,
+                  "rust_allocated": 9569749,
+                  "rust_peak": 6660495
+                }
+              },
+              "mutations_rejected": 52,
               "extent_mutations": 1,
+              "audit_mutations": 2,
               "operation_mutations": 30,
               "kmutate": [
                 {
@@ -1482,8 +1607,8 @@
                 },
                 {
                   "file": "function.lsrk",
-                  "line": "74",
-                  "was": "f[0]==3 and cs_p_at_ident(p:, tokens:, text:, word: b\"let\") and cs_p_peek2(p:, tokens:)==CS_T_IDENT",
+                  "line": "81",
+                  "was": "name.status!=0",
                   "became": "true"
                 },
                 {
@@ -1506,8 +1631,8 @@
                 },
                 {
                   "file": "entry.lsrk",
-                  "line": "73",
-                  "was": "byte_count>=limit",
+                  "line": "54",
+                  "was": "current>(CS_NONE-1)/2",
                   "became": "true"
                 }
               ]
@@ -1533,42 +1658,48 @@
             }
           },
           "sha256": {
-            "joined.lsrk": "c18fc8cf141751ae77a9206e89d51acdb5399177712fb26d61e64dfa23c95097",
-            "graph.lsrk": "e882abd8bcba8b71fee105a307a4f02b62baf1f458ae768e1da35c76ed2fd103",
-            "syntax_fields.lsrk": "1009cdb5d614e93102463f5bcdb3674e614e6e76df9ed8858924b1ede32a36e9",
+            "joined.lsrk": "401fb6b3e8f3f5149812ab57f7c51448024632b4a3c357efddc20982252995a1",
+            "graph.lsrk": "b89c8fc122d40630a66f8a10595294c4cb4bb5c8ef219453065e8935686335bf",
+            "syntax_fields.lsrk": "b4e3fb2343ef568f42da406633c11483cf7e57ff561f53976cd3624907215d91",
             "generated.log": "ca54449bb4d9305e4cf3676507d30656fe704d8d8eed4e50e45987365ae08a75",
-            "tight.lsrk": "2a7a092896d17d80360bba99654cd23a8534e6a2e09879fc04e9d301b369ffa0",
+            "tight.lsrk": "54f3761d473b63783e2f8d93e9b9901a9876c7e22379ab531b44625e295c5725",
             "extents.txt": "550b040c5d1a8ac9cce9b5c02637e599a4ba1991bb064d8cae1fad5b898cb242",
             "inputs.bin": "47548298b30fb502723735617ab944d7d2cbccfcaadfa4e2ec9e6f9f1821d8c7",
             "stock.out": "ddf41ecf925e3bd446046a4581eca2567012f11a5486299ae33f2d40693cb9f0",
             "cases.bin": "a81a783b505d351d3fecbba50f68164820fe3665b95aeb03febd604ed2b30c94",
             "expected.out": "e068bce27d19ac7e2a095a35ba43f81f6cd96b91787bb811a758c8d24a80ff66",
             "exits.txt": "c58eb652224c15908f953b85d5451df113bfd73d16b95ab49ff69a1d7f6a75b5",
-            "calls.bin": "e37de675331bafd99d2a62db0805f2b534b971ae8c291606939cfd98d10c29a9"
+            "calls.bin": "9d393759eafd9dc6937f45025729107a61a90e44c2af4f00252dabb2e66afd87"
           }
         }
       }
     },
     "graph": {
-      "approved": 6821,
-      "sites": 10762,
-      "residual": 3941,
+      "approved": 7014,
+      "sites": 11068,
+      "residual": 4054,
       "imports": [
         "CsRange",
         "CsSpan",
+        "CsRow",
         "CsDocument",
         "CsResult",
         "CsRawToken",
         "CsRawResult",
+        "CsToken",
+        "CsLexError",
         "CsLexResult",
+        "CsLexer",
         "CsEscape",
         "CsCstToken",
+        "CsEditGeometryReport",
+        "CsParser",
         "CsBinds",
         "CsWalk"
       ],
       "sha256": {
-        "graph.lsrk": "f23a7166634369c2dbc0856bfe6a96e8e6af08c7560d8e3e09020422cd8881ab",
-        "syntax_fields.lsrk": "1009cdb5d614e93102463f5bcdb3674e614e6e76df9ed8858924b1ede32a36e9"
+        "graph.lsrk": "60e193871224bca27623aeff6760e3ce6f7ab7760bdfebebf596aae4057d3058",
+        "syntax_fields.lsrk": "b4e3fb2343ef568f42da406633c11483cf7e57ff561f53976cd3624907215d91"
       },
       "commands": [
         "laser verify graph.lsrk --lean --target=native64",
@@ -1576,6 +1707,12 @@
         "laser build graph.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_known_unit_static --wasm-export laser_cs_scan_raw --wasm-export laser_cs_lex --wasm-export laser_cs_p_action_line"
       ],
       "replay": "node oracle/wasm.js graph.wasm",
+      "records": {
+        "command": "python3 -B oracle/imports.py",
+        "declared": 123,
+        "passed": 123,
+        "local_sums": 48
+      },
       "actions": {
         "commands": [
           "node oracle/actions.js actions.bin",
@@ -1593,18 +1730,18 @@
           "laser test assembled.lsrk",
           "python3 oracle/assembly.py"
         ],
-        "sha256": "2af382f4ec02ee359db9edbd73819e408a15ed580f800edc2162a33b94db222b",
-        "tests": 11,
-        "mutations_rejected": 29
+        "sha256": "c3ad43aeb8bef20f3b85aeaf33a67950d1190cf4ac3d84966b5589a9dafdef9f",
+        "tests": 18,
+        "mutations_rejected": 59
       }
     },
-    "approved": 6821,
-    "sites": 10762,
-    "residual": 3941
+    "approved": 7014,
+    "sites": 11068,
+    "residual": 4054
   },
   "scope": "Root rungs cover the lex group. Integrated bodies replaced in grammar_table.rs, lex_raw.rs and lexer.rs. K also handles span coordinates, type display and typed events. Rust retains parsing and downstream operations.",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "host": {
     "system": "Linux",
     "release": "6.8.0-149-generic",
@@ -1619,8 +1756,8 @@
   },
   "coverage": {
     "complete at rung 3": {
-      "files": 43,
-      "lines": 10856
+      "files": 46,
+      "lines": 13149
     },
     "complete at rung 2": {
       "files": 3,
@@ -1635,8 +1772,8 @@
       "lines": 1096
     },
     "partial at rung 1": {
-      "files": 4,
-      "lines": 3723
+      "files": 1,
+      "lines": 1430
     }
   },
   "rungs": {
@@ -1700,7 +1837,32 @@
         "python3 oracle/adapter/install.py",
         "rustc --edition 2024 --crate-name syntax_ffi --crate-type rlib ffi/abi/syntax.rs -O -L . -l static=syntax -o libsyntax_ffi.rlib",
         "cargo test --offline --locked -j 1 -p contract-syntax -p contract-validate",
-        "source oracle/adapter/compare.sh"
+        "source oracle/adapter/compare.sh",
+        "source oracle/paired.sh",
+        "source oracle/generate.sh"
+      ],
+      "generated_sources": 1000000,
+      "generated_refusals": 792153,
+      "generated_messages": 934674,
+      "malformed_bytes": 1000000,
+      "rejected_omissions": [
+        "cs_coordinate_order",
+        "cs_coordinate_text",
+        "cs_coordinate_words",
+        "cs_escape_query",
+        "cs_is_known_unit",
+        "cs_is_top_level_keyword",
+        "cs_known_unit_static",
+        "cs_lex",
+        "cs_scan_raw",
+        "cs_split_unit_number",
+        "cs_template_query",
+        "cs_text_query",
+        "cs_token_position",
+        "cs_trivia_query",
+        "cs_type_expr_fmt",
+        "cs_typed_event",
+        "cs_vendor_query"
       ],
       "coordinate_pairs": 64,
       "event_selections": 48,

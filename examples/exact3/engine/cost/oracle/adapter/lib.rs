@@ -19,9 +19,9 @@ mod resident;
 mod tests;
 
 pub struct Font;
-fn font(text: &[u8], size: f32, width: f32, offer: u32) -> Metrics {
-    let mut d = [0; 3];
-    assert!(ffi::ec_font(text, size, width, offer, &mut d).unwrap());
+// The observer checks this convention against the target's actual Rust min.
+const WIDTH_ON_TIE: bool = cfg!(target_arch = "x86_64");
+fn metrics(d: [u32; 3]) -> Metrics {
     let [width, height, baseline] = d.map(f32::from_bits);
     Metrics {
         width,
@@ -31,7 +31,9 @@ fn font(text: &[u8], size: f32, width: f32, offer: u32) -> Metrics {
 }
 impl Platform for Font {
     fn measure(&self, text: &str, size: f32, width: f32) -> Metrics {
-        font(text.as_bytes(), size, width, 0)
+        let mut d = [0; 3];
+        assert!(ffi::ec_plain(text.as_bytes(), size, width, WIDTH_ON_TIE, &mut d).unwrap());
+        metrics(d)
     }
 }
 impl exact_scene::text::StyledPlatform for Font {
@@ -42,8 +44,15 @@ impl exact_scene::text::StyledPlatform for Font {
             MinContent => (1, 0.),
             MaxContent => (2, 0.),
         };
-        let s: String = r.runs.iter().map(|run| run.text.as_ref()).collect();
-        font(s.as_bytes(), r.runs[0].style.font_size, w, tag)
+        let mut runs = Vec::new();
+        for run in r.runs {
+            runs.extend(run.style.font_size.to_le_bytes());
+            runs.extend(u32::try_from(run.text.len()).unwrap().to_le_bytes());
+            runs.extend(run.text.as_bytes());
+        }
+        let mut d = [0; 3];
+        assert!(ffi::ec_styled(&runs, w, tag, WIDTH_ON_TIE, &mut d).unwrap());
+        metrics(d)
     }
 }
 

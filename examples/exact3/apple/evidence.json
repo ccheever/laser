@@ -1,6 +1,6 @@
 {
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "commands": [
     {
@@ -225,15 +225,15 @@
       "exit": 101
     }
   ],
-  "base_snapshot": "006",
+  "base_snapshot": "007",
   "unmodified_providers": 48,
   "apple": {
     "approved": 92,
     "residual": 72
   },
   "admit": {
-    "approved": 1012,
-    "residual": 618
+    "approved": 1014,
+    "residual": 616
   },
   "names": {
     "approved": 32,
@@ -269,7 +269,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 4369.736
+    "elapsed_ms": 3640.523
   },
   "portable_wasm": 311,
   "admission_tests": {
@@ -284,7 +284,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 9558.745
+    "elapsed_ms": 7583.931
   },
   "admission_wasm": 11,
   "seeds": [

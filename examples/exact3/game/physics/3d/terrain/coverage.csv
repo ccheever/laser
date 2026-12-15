@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/physics/3d/src/part_walk.rs,58,src,partial,1,walk.lsrk,K enumerates all part pairs in batches. Trait dispatch remains in the caller.
+game/physics/3d/src/part_walk.rs,58,src,complete,2,../shared/geometry.lsrk ../shared/part_walk.lsrk ordinary.lsrk walk.lsrk,"K owns the ordinary walk plan, placed part counts, active product, resumable cursor, cold and rediscovery answers. 837 vectors and 17 adapter challenges. Indexed walks belong to mesh_windows.rs."
 game/physics/3d/src/mesh_windows.rs,229,src,partial,1,window.lsrk walk.lsrk discover.lsrk,"K merges paths, filters clusters, orders ordinals, resumes a cold walk and stores newly discovered sweep keys. Rust retains the index callback, registration, digest and step transaction."
 game/physics/3d/src/source_geometry.rs,131,src,partial,1,names.lsrk contact.lsrk source_patch.lsrk,K builds source topology and feature names and selects source or ordinary contact. World access and proxy publication remain in Rust.
 game/physics/3d/src/geometry/mesh_window.rs,40,src,partial,1,window.lsrk,Binary64 inverse projection. The client supplies Index::read.
@@ -7,7 +7,7 @@ game/physics/3d/src/geometry/source_mesh.rs,157,src,partial,1,source_patch.lsrk 
 game/physics/3d/tests/common/field.rs,77,test,untouched,0,,Rust
 game/physics/3d/tests/common/ground.rs,12,test,untouched,0,,Rust
 game/physics/3d/tests/common/play_surface.rs,15,test,untouched,0,,Rust
-game/physics/3d/tests/source_ground.rs,34,test,replayed,1,,All cases through the terrain projection with ignored tests enabled. Original Rust drives the step and index.
-game/physics/3d/tests/heightfield.rs,258,test,replayed,1,,All cases through the terrain projection with ignored tests enabled. Original Rust drives the step and index.
-game/physics/3d/tests/unit/mesh_cost.rs,311,test,replayed,1,,All cases through the terrain projection with ignored tests enabled. Original Rust drives the step and index.
-game/physics/3d/tests/mesh_sweeps.rs,785,test,replayed,1,,All cases through the terrain projection with ignored tests enabled. Original Rust drives the step and index.
+game/physics/3d/tests/source_ground.rs,34,test,replayed,1,direction.lsrk source_patch.lsrk window.lsrk walk.lsrk names.lsrk round.lsrk poly.lsrk contact.lsrk discover.lsrk,All cases through the terrain projection with ignored tests enabled. Original Rust drives the step and index.
+game/physics/3d/tests/heightfield.rs,258,test,replayed,1,direction.lsrk source_patch.lsrk window.lsrk walk.lsrk names.lsrk round.lsrk poly.lsrk contact.lsrk discover.lsrk,All cases through the terrain projection with ignored tests enabled. Original Rust drives the step and index.
+game/physics/3d/tests/unit/mesh_cost.rs,311,test,replayed,1,direction.lsrk source_patch.lsrk window.lsrk walk.lsrk names.lsrk round.lsrk poly.lsrk contact.lsrk discover.lsrk,All cases through the terrain projection with ignored tests enabled. Original Rust drives the step and index.
+game/physics/3d/tests/mesh_sweeps.rs,785,test,replayed,1,direction.lsrk source_patch.lsrk window.lsrk walk.lsrk names.lsrk round.lsrk poly.lsrk contact.lsrk discover.lsrk,All cases through the terrain projection with ignored tests enabled. Original Rust drives the step and index.

@@ -61,12 +61,23 @@ def replay(work):
     assert count==passed
     return dict(three_arm=passed,wasm=count)
 
+def coverage(tree):
+    rows=list(csv.DictReader(Path('coverage.csv').open()))
+    actual={str(p.relative_to(tree)):p.read_bytes().count(b'\n')
+            for p in (tree/'apple/inputs').rglob('*.rs')}
+    assert len(rows)==len(actual)
+    assert {r['rust_path']:int(r['rust_lines']) for r in rows}==actual
+    for r in rows:
+        if r['kind']=='test': assert r['status']!='complete'
+        for f in r['k_paths'].split(): assert Path(f).is_file()
+    return actual
+
 def main():
     global stage
     if mode=='mutant':
         return mutants.replay(sys.argv[2],root,laser,run)
     if mode=='seeds':
-        return mutants.seeds(root,run)
+        return mutants.seeds(root,run,refresh=True)
     if mode=='replay':
         with tempfile.TemporaryDirectory(dir=root) as d:
             return replay(Path(d))
@@ -83,6 +94,7 @@ def main():
     if mode!='bench': proof['json']=fixture.build(root,laser,run)
     if mode=='build': return
     tree=Path(env['RUST_TREE']).resolve()
+    counts=coverage(tree)
     arm.prepare(tree,root)
     if mode=='bench':
         run('rustc','--edition=2021','-O','--cfg','bench',root/'arm.rs','-L',root,'-l','static=inputs','-o',root/'bench')
@@ -100,7 +112,7 @@ def main():
     diff=dict(private_observations=len(observations.splitlines()),isolated_rust=len(answers.splitlines()),**replay(root))
     diff['json']=fixture.replay(root,laser,run)
     evidence=dict(exact3=env['EXACT3_PIN'],compiler=env['K_PIN'],rustc=run('rustc','--version').strip(),
-                  host=platform.platform(),rung1=proof,rung2=diff,rung3=None,commands_by_rung=commands)
+                  host=platform.platform(),rust_lines=counts,rung1=proof,rung2=diff,rung3=None,commands_by_rung=commands)
     if mode in ('full','local'): diff['mutations']=mutants.seeds(root,run)
     if mode in ('full','integrate'):
         diff['linked_rust']=linked.compare(run,tree,root)
@@ -108,9 +120,11 @@ def main():
         diff['generated']=fixture.compare(tree,root,run,flags,libs)
         stage='3'
         evidence['rung3']=integration.integrated(run,tree,root)
-    (root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
-    Path('evidence.json').write_bytes((root/'evidence.json').read_bytes())
-    print('Evidence written',flush=True)
+    document=json.dumps(evidence,indent=2)+'\n'
+    for location in (Path.cwd(),root,tree):
+        assert str(location) not in document,location
+    (root/'evidence.json').write_text(document)
+    print('Evidence written to',root/'evidence.json',flush=True)
 
 if __name__=='__main__':
     main()

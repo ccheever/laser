@@ -1,0 +1,191 @@
+// Cells after the shared request are owned flag, live UDID handle,
+// attempts remaining, boot mode (0 normal, 1 automation, 2 restart),
+// deadline, bundle count, next bundle, PID count, next PID and saved
+// cleanup error. A nonzero acquired handle is retained on create.
+// Command phases are stable argument table slots for the host shim.
+fn at_devices_effect(edit job: Slice[u64], phase: u64) -> u32:
+	var op: u64=21
+	var limit: u64=30
+	if phase==3: limit=240
+	if phase==5:
+		op=25
+		limit=2000000000
+	if phase==9: op=23
+	let status=at_devices_request(edit job:, phase:, op:, count: limit)
+	job[12]=job[18]
+	job[13]=phase
+	if phase==8: job[13]=job[23]
+	if phase==9: job[13]=job[25]
+	return status
+
+fn at_devices_end(edit job: Slice[u64], error: u64) -> u32:
+	job[4]=error
+	job[8]=1
+	if job[5]!=0: return 4
+	return 0
+
+fn at_devices_discard(edit job: Slice[u64]) -> u32:
+	if job[17]==0 or job[18]==0: return at_devices_end(edit job:, error: job[4])
+	return at_devices_effect(edit job:, phase: 6)
+
+fn at_devices_boot_failed(edit job: Slice[u64], error: u64) -> u32:
+	job[4]=error
+	return at_devices_discard(edit job:)
+
+fn at_devices_drain(edit job: Slice[u64]) -> u32:
+	if job[25]<job[24]: return at_devices_effect(edit job:, phase: 9)
+	job[24]=0
+	job[25]=0
+	if job[20]==2 and job[5]==0: return at_devices_effect(edit job:, phase: 10)
+	return at_devices_discard(edit job:)
+
+// Successful delete wins over a failed shutdown. A failed delete keeps
+// the device handle so a later owner release may retry cleanup.
+@export_abi
+pub fn at_dispose(edit job: Slice[u64], done: Slice[u64]) -> u32:
+	if job.len<27: return 1
+	if job[8]!=0: return 2
+	if not at_devices_ack(edit job:, done:): return 3
+	if job[2]==0: return at_devices_discard(edit job:)
+	if job[2]==6:
+		job[26]=done[5]
+		return at_devices_effect(edit job:, phase: 7)
+	if done[5]==0:
+		job[18]=0
+		job[17]=0
+		job[26]=0
+	return at_devices_end(edit job:, error: done[5])
+
+fn at_devices_running(s: Slice[u8]) -> bool:
+	facets fuel
+	var lo: u32=0
+	while lo<s.len:
+		var hi=lo
+		while hi<s.len and s[hi]!=10: hi+=1
+		let line=s.take(hi).tail(lo)
+		let r=at_devices_trim(line)
+		if at_devices_same(a: line.take(r.hi).tail(r.lo), b: b"state = running"): return true
+		if hi==s.len: break
+		lo=hi+1
+	return false
+
+// Enter after pin validation and optional checked borrowing. Each
+// completion belongs to one outstanding request, including retries.
+@export_abi
+pub fn at_simulator_step(edit job: Slice[u64], done: Slice[u64], answer: Slice[u8], now: u64) -> u32:
+	facets fuel
+	if job.len<27: return 1
+	if job[8]!=0: return 2
+	if not at_devices_ack(edit job:, done:): return 3
+	let phase=job[2]
+	if phase==0:
+		if job[20]==2 and job[17]==0: return at_devices_end(edit job:, error: 1)
+		if job[20]>=2: return at_devices_drain(edit job:)
+		if job[5]!=0 or job[18]!=0: return at_devices_end(edit job:, error: 0)
+		return at_devices_effect(edit job:, phase: 1)
+	let error=done[5]
+	if phase==9:
+		job[25]+=1
+		return at_devices_drain(edit job:)
+	if phase==6:
+		job[26]=error
+		return at_devices_effect(edit job:, phase: 7)
+	if phase==7:
+		if error!=0:
+			job[26]=error
+			if job[4]==0: job[4]=error
+			return at_devices_end(edit job:, error: job[4])
+		job[26]=0
+		job[17]=0
+		job[18]=0
+		if job[19]==0 or job[20]==3 or job[5]!=0: return at_devices_end(edit job:, error: job[4])
+		job[4]=0
+		return at_devices_effect(edit job:, phase: 1)
+	if phase==1:
+		if error!=0: return at_devices_end(edit job:, error:)
+		job[17]=1
+		job[18]=done[6]
+		if job[19]>0: job[19]-=1
+	if job[5]!=0: return at_devices_discard(edit job:)
+	if phase==10:
+		if error!=0: return at_devices_end(edit job:, error:)
+		return at_devices_effect(edit job:, phase: 2)
+	if phase==1: return at_devices_effect(edit job:, phase: 2)
+	if phase==2:
+		if error!=0: return at_devices_boot_failed(edit job:, error:)
+		if job[20]==1:
+			if now>18446743773709551615: return at_devices_boot_failed(edit job:, error: 2)
+			job[21]=now+300000000000
+			return at_devices_effect(edit job:, phase: 4)
+		return at_devices_effect(edit job:, phase: 3)
+	if phase==3:
+		if error!=0: return at_devices_boot_failed(edit job:, error:)
+		if job[20]==2 and job[19]==0 and job[22]>0: return at_devices_effect(edit job:, phase: 8)
+		return at_devices_end(edit job:, error: 0)
+	if phase==4:
+		if error==0 and at_devices_running(answer): return at_devices_end(edit job:, error: 0)
+		if now>=job[21]: return at_devices_boot_failed(edit job:, error: 3)
+		return at_devices_effect(edit job:, phase: 5)
+	if phase==5: return at_devices_effect(edit job:, phase: 4)
+	if phase==8:
+		if error!=0: return at_devices_end(edit job:, error:)
+		job[23]+=1
+		if job[23]<job[22]: return at_devices_effect(edit job:, phase: 8)
+		return at_devices_end(edit job:, error: 0)
+	return 3
+
+@export_abi
+pub fn at_simulator_named(edit job: Slice[u64], borrowed: u32) -> u32:
+	facets fuel
+	if job.len<27 or job[3]!=0 or job[2]!=0 or job[8]!=0: return 1
+	job[17]=0
+	job[18]=as_u64(borrowed)
+	job[19]=2
+	job[20]=0
+	var empty: FixedArray[u64,1]=fixed_new()
+	return at_simulator_step(edit job:, done: empty.as_slice().take(0), answer: b"", now: 0)
+
+@export_abi
+pub fn at_simulator_fresh_named(edit job: Slice[u64]) -> u32:
+	facets fuel
+	if job.len<27 or job[3]!=0 or job[2]!=0 or job[8]!=0: return 1
+	job[17]=0
+	job[18]=0
+	job[19]=1
+	job[20]=0
+	var empty: FixedArray[u64,1]=fixed_new()
+	return at_simulator_step(edit job:, done: empty.as_slice().take(0), answer: b"", now: 0)
+
+@export_abi
+pub fn at_simulator_named_for_automation(edit job: Slice[u64], borrowed: u32) -> u32:
+	facets fuel
+	if job.len<27 or job[3]!=0 or job[2]!=0 or job[8]!=0: return 1
+	job[17]=0
+	job[18]=as_u64(borrowed)
+	job[19]=1
+	job[20]=1
+	var empty: FixedArray[u64,1]=fixed_new()
+	return at_simulator_step(edit job:, done: empty.as_slice().take(0), answer: b"", now: 0)
+
+@export_abi
+pub fn at_simulator_create(pid: u32, edit d: Slice[u8]) -> u32:
+	facets fuel
+	let n=at_devices_put(edit d:, p: 0, s: b"applier-")
+	return at_devices_decimal(edit d:, p: n, x: as_u64(pid))
+
+@export_abi
+pub fn at_simulator_restart(edit job: Slice[u64]) -> u32:
+	facets fuel
+	if job.len<27 or job[3]!=0 or job[2]!=0 or job[8]!=0: return 1
+	job[19]=1
+	job[20]=2
+	var empty: FixedArray[u64,1]=fixed_new()
+	return at_simulator_step(edit job:, done: empty.as_slice().take(0), answer: b"", now: 0)
+
+@export_abi
+pub fn at_simulator_delete(edit job: Slice[u64]) -> u32:
+	facets fuel
+	if job.len<27 or job[3]!=0 or job[2]!=0 or job[8]!=0: return 1
+	job[19]=0
+	job[20]=3
+	return at_devices_drain(edit job:)

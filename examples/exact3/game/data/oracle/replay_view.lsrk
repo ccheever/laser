@@ -55,3 +55,28 @@ fn gd_replay_view(v: Slice[u8]) -> bool:
 	let s=gd_shape_decode(src: x.take(a), edit nodes: tab.as_mut_slice())
 	if s.code!=0: return false
 	return gd_check_views(nodes: tab.as_slice(), names: y.take(b), x: z.take(c), y: w.take(d), v: w.tail(d))
+
+// Rust's path_names on a caller-supplied path.
+fn gd_replay_pathname(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let a=v.read_u32_le(0)
+	let x=v.tail(4)
+	let b=x.read_u32_le(a)
+	let y=x.tail(a+4)
+	let rest=y.tail(b)
+	let n=rest.read_u32_le(0)
+	if n>16: return false
+	var tags: FixedArray[u32, 16]=fixed_new()
+	for i in 0..<n:
+		tags[i]=rest.read_u32_le(4+4*i)
+	var tab: FixedArray[u64, 256]=fixed_new()
+	let s=gd_shape_decode(src: x.take(a), edit nodes: tab.as_mut_slice())
+	if s.code!=0: return false
+	var label: FixedArray[u8, 256]=fixed_new()
+	let t=tags.as_slice()
+	let bytes=gd_path_names(nodes: tab.as_slice(), names: y.take(b), path: t.take(n), edit dst: label.as_mut_slice())
+	return gd_view_matches(v: rest, text: label.as_slice(), pos: 4+4*n, len: bytes)
+
+fn gd_replay_debugview(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return gd_replay_view(v)

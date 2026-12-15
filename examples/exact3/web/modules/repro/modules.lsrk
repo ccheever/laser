@@ -1,0 +1,6 @@
+// The Contract source map must determine which of these answers applies.
+pub fn test_web_modules_repro_provider() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 64]=fixed_new()
+	if web_modules_read(ext: b"thermo", pkg: b"vendor/t", slice: b"", provider: 0, index: 0, edit dst: dst.as_mut_slice())!= -5: return false
+	return web_modules_read(ext: b"thermo", pkg: b"vendor/t", slice: b"", provider: 1, index: 0, edit dst: dst.as_mut_slice())>0

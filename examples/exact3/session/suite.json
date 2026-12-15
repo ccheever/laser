@@ -1,12 +1,14 @@
 {
-  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "cases": {
-    "checks": 283,
-    "archive": 109,
+    "shared": 23,
+    "checks": 287,
+    "archive": 122,
     "sources": 250,
-    "waits": 140,
-    "carriers": 22,
-    "editing": 69
+    "waits": 143,
+    "carriers": 25,
+    "jobs": 66,
+    "editing": 71
   },
   "commands": [
     "$LASER test suite.lsrk --pilot-fuel 300000000 --json",
@@ -41,6 +43,10 @@
       "ses_fault_word",
       "ses_fault_slot",
       "ses_fault_order",
+      "ses_fault_save",
+      "ses_fault_header",
+      "ses_fault_view",
+      "ses_fault_release",
       "ses_body_parse",
       "ses_parse_expected",
       "ses_body_equal",
@@ -75,8 +81,10 @@
       "ses_archive_defaults",
       "ses_archive_directory",
       "ses_archive_name_for",
+      "ses_archive_route",
       "ses_archive_begin",
       "ses_archive_retain",
+      "ses_archive_receive",
       "ses_archive_extent",
       "ses_archive_project",
       "ses_archive_encode",
@@ -84,6 +92,8 @@
       "ses_archive_segment"
     ],
     "sources": [
+      "ses_sources_path_add",
+      "ses_sources_path_rank",
       "ses_shift_range",
       "ses_shift_new",
       "ses_shift_advance",
@@ -165,7 +175,10 @@
       "ses_carrier_continue",
       "ses_carrier_grow",
       "ses_carrier_message",
+      "ses_carrier_begin",
+      "ses_carrier_finish",
       "ses_carrier_wake",
+      "ses_carrier_owned",
       "ses_carrier_new",
       "ses_carrier_ask",
       "ses_carrier_started",
@@ -175,13 +188,36 @@
       "ses_carrier_cancel",
       "ses_carrier_heard",
       "ses_carrier_loss",
-      "ses_carrier_retire"
+      "ses_carrier_retire",
+      "ses_carrier_save",
+      "ses_carrier_take"
+    ],
+    "jobs": [
+      "ses_paint_publish",
+      "ses_paint_offer",
+      "ses_paint_record",
+      "ses_paint_barrier",
+      "ses_handle_valid",
+      "ses_handle_key",
+      "ses_handle_start",
+      "ses_handle_info",
+      "ses_handle_blocked",
+      "ses_handle_finish",
+      "ses_handle_elapsed",
+      "ses_handle_wait",
+      "ses_handle_deadline",
+      "ses_handle_wake",
+      "ses_handle_message"
     ],
     "editing": [
       "ses_edit_stage",
       "ses_edit_commit",
       "ses_edit_reply",
       "ses_edit_file_error",
+      "ses_edit_capacity",
+      "ses_edit_image",
+      "ses_edit_writer",
+      "ses_edit_resource",
       "ses_edit_offset",
       "ses_edit_line_start",
       "ses_edit_removal",
@@ -200,15 +236,22 @@
     "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
     "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
     "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+    "source_index.lsrk": "761858deb7e23c18044544f718488cee572baa15672406501e06e7b92ee14179",
+    "source_path.lsrk": "2efd233454c781d3ef17a4df1ce39c853d55f346823522c48225c61ed75b1e28",
+    "staged.lsrk": "6ad226ef94b83018602c919137815ebc020cfd1315ab3431559356cb589aa023",
     "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
     "types.lsrk": "e12aff96f27d3abc1c80ae6b9c87a86b95a9b7ffde2e69e8572a34a5b38fd9e2"
   },
-  "sha256": "bcbe980df7ba3c7c502acb8cfc792fa6300b18b87ff35db7d00009411847e159",
-  "passed": 873,
+  "sha256": "726010bc167065a266599ee15547c665e0c5650ac9208a1009848406e6cf20b9",
+  "shared": "e1e175f5b64c9789037b77f0611022e1f846af5c74e26c30e188d2b4f7dbfa52",
+  "replay_sha256": "225441b4a5d4ec5a558e0e3ae2ca9742e6ced1ac1f26ba6cdd3e4264dbf63a8f",
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "wasm": 873
+  "group_passed": 964,
+  "group_wasm": 964,
+  "passed": 987,
+  "wasm": 987
 }

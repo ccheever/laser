@@ -17,6 +17,8 @@ from run import LASER, RUST, SOURCES, build, join, run, rust, verify
 from groups import production, names
 from compile import library
 from harvest import collect
+from offline import checkout
+from vendor import check as vendor_check
 from integrate import integrate
 import mutations
 import replay
@@ -61,6 +63,8 @@ def scope():
 
 
 def check(e):
+    snapshots = Path(os.environ.get("BASE_SNAPSHOTS", here.parents[2]/"base/snapshot"))
+    e["base"] = vendor_check(snapshots=snapshots)
     mode = sys.argv[1:]
     assert mode in ([], ["build"], ["bench"], ["adapter"], ["mutate"])
     if mode == ["mutate"]:
@@ -81,7 +85,7 @@ def check(e):
     if mode == ["adapter"]:
         integrate(out, bindings, True)
         return
-    flags = rust()
+    flags = rust(checkout(RUST, out/"reference"), env=dict(os.environ, CARGO_PROFILE_RELEASE_LTO="false"))
     if mode == ["bench"]:
         from bench import bench
         bench(out, bindings, run, RUST, flags)
@@ -102,6 +106,8 @@ def check(e):
     tests = prod + Path("oracle/replay.lsrk").read_text() + source
     tests += Path("oracle/private.lsrk").read_text() + replay.root_tests(roots)
     tests += Path("oracle/fault.lsrk").read_text()
+    tests += Path("oracle/regressions.lsrk").read_text()
+    tests += Path("oracle/protocol.lsrk").read_text()
     test = out / "replay.lsrk"
     test.write_text(tests)
     # The Rust overlay and the K replays consume the same immutable
@@ -117,7 +123,7 @@ def confirm(e, test, tests, raw, vectors, roots, wasm, counts, suites):
     assert result["ok"] and not result["failed"] and result["passed"] == tests.count("pub fn test_la_")
     assert set(result["arms"]) == {"native-o3", "native-asan-ubsan", "pilot"}
     e["rung2"] = dict(commands=[
-        "cargo build --offline --locked --release -p exact-layout --message-format=json",
+        "CARGO_PROFILE_RELEASE_LTO=false cargo build --release --offline --locked -p exact-layout --message-format=json",
         "rustc --edition=2024 -Copt-level=3 -Cpanic=abort -Ccodegen-units=1 --extern exact_layout=<rlib> observe.rs -o observe",
         "./observe", "node oracle/wasm.mjs scene.wasm wasm-input.json", "laser test replay.lsrk --json",
         "laser test mutated.lsrk (each seeded copy must return false on every arm)"],
@@ -126,12 +132,15 @@ def confirm(e, test, tests, raw, vectors, roots, wasm, counts, suites):
         vector_tests=sum(counts.values())+len(roots), private_tests=result["passed"]-sum(counts.values())-len(roots), test=result)
     e["rung2"]["mutations"] = mutations.check(LASER, out, prod, tests)
     e["rung2"]["mutations_rejected"] = e["rung2"]["mutations"]["rejected"]
-    e["rung3"] = dict(commands=[
-        "rustc --edition=2024 --crate-type=rlib --crate-name=scene_k -Copt-level=3 scene.rs -Lnative=. -lstatic=scene",
+    commands = [
+        "rustc --edition=2024 --crate-type=rlib --crate-name=scene_k -Copt-level=3 scene.rs -Lnative=. -lstatic=scene"]
+    results = suites.result()
+    if "not_run" not in results[1]:
+        commands.extend([
         "clang --target=wasm32-unknown-unknown -ffreestanding -DLASER_FREESTANDING -ffp-contract=off -std=c11 -O3 -c scene.c -o wasm/scene.o",
         "llvm-ar rcs wasm/libscene.a wasm/scene.o",
-        "repeat binding build for wasm32-unknown-unknown using wasm/libscene.a"],
-        suites=suites.result())
+        "repeat binding build for wasm32-unknown-unknown using wasm/libscene.a"])
+    e["rung3"] = dict(commands=commands, suites=results)
 
 
 evidence = dict(exact3=os.environ["EXACT3_PIN"],

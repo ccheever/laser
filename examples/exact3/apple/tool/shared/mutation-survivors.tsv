@@ -1,0 +1,15 @@
+file	line	was	became	reason
+shared/store_rows.lsrk	31	1	2	Weakens the precondition only. The constructor emits 0 and the sole transition sets 1. On the published domain 0..1 the body and result are unchanged.
+shared/recipe_rows.lsrk	15	>	>=	Only weakens the published nonempty cuts precondition. For every legal argument the comparison and unmodified function body agree.
+shared/recipe_rows.lsrk	31	<	<=	Only weakens the index precondition. No valid call can read the next row, and all in-range calls return the same span.
+shared/recipe_set.lsrk	13	1	2	The private comparator is used only for sign and equality. Replacing magnitude one by two preserves both.
+shared/recipe_set.lsrk	16	1	2	The private comparator is used only for sign and equality. Replacing magnitude one by two preserves both.
+shared/recipe_set.lsrk	17	1	2	The private comparator is used only for sign and equality. Replacing magnitude one by two preserves both.
+shared/recipe_set.lsrk	18	1	2	The private comparator is used only for sign and equality. Replacing magnitude one by two preserves both.
+shared/recipe_set.lsrk	60	and	or	Weakens the precondition only. Both output arenas are empty for every legal call.
+shared/input_rows.lsrk	35	<	<=	Weakens the index precondition only. All in-range callers read the same arena element.
+shared/recipe_read.lsrk	45	1	2	Only relaxes the precondition for a mode the constructor cannot emit. Required and optional reads are unchanged.
+shared/snapshot_rows.lsrk	34	<	<=	The weaker slot precondition adds a caller outside the domain. It does not change the returned state of a valid observation.
+shared/publication.lsrk	16	1	2	Only weakens the disabled-flag precondition. Enabled and disabled stores produce the same readiness as before.
+shared/restore.lsrk	35	and	or	Weakens only the precondition requiring both handles. All valid build and destination handle pairs follow the same path.
+shared/restore.lsrk	44	4	5	Only adds an invalid action to the precondition. The constructor and transitions produce actions zero through four.

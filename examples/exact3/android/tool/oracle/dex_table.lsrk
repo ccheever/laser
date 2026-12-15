@@ -1,0 +1,114 @@
+// DEX table vectors from oracle/dex.rs. A record holds Rust's answers for
+// one DEX: the collect_dex_classes status (29 for a duplicate class), the
+// numbers its error text shows, defines_checked for targets x and y, and the
+// only class name when there is exactly one (0xff otherwise):
+//   code u8, args 3 x u64, x u8, y u8, name length u8, name bytes.
+// Buffers are sized as oracle/adapter/game.rs sizes them.
+
+fn tv_dex_args(code: u32, info: Slice[u32], t: Slice[u8], k: u32) -> bool:
+	let a=as_u64(info[2])
+	let b=as_u64(info[3])
+	let c=as_u64(info[4])
+	let x=tv_u64(t:,k:)
+	let y=tv_u64(t:,k: k+8)
+	let z=tv_u64(t:,k: k+16)
+	if code==3 or code==4 or code==5 or code==24: return a==x and b==y
+	if code==6 or code==12: return a==x
+	if code>=7 and code<=9: return a==x and a+b*c==y
+	if code==10 or code==11: return a==x and b==y and c==z
+	return true
+
+fn tv_dex_defines(a, target: Slice[u8]) -> u32:
+	var buffer: FixedArray[u8,1024]=fixed_new()
+	var slots: FixedArray[u32,65]=fixed_new()
+	var info: FixedArray[u32,5]=fixed_new()
+	return at_defines(dex: a,target:,edit buffer: buffer.as_mut_slice().take_mut(a.len),edit slots: slots.as_mut_slice().take_mut(a.len/16+1),edit info: info.as_mut_slice())
+
+fn tv_dex_one(a, t: Slice[u8], k: u32, x, y: Slice[u8]) -> u32:
+	if a.len>1024: return 0
+	var info: FixedArray[u32,5]=fixed_new()
+	var name: FixedArray[u8,1024]=fixed_new()
+	let want=tv_u8(t:,k:)
+	let n=tv_u8(t:,k: k+27)
+	var code: u32=0
+	var index: u32=0
+	while true:
+		code=at_dex(dex: a,index:,edit name: name.as_mut_slice().take_mut(a.len),edit info: info.as_mut_slice())
+		if code!=0 or info[0]==0: break
+		if index==0 and n!=255:
+			if info[1]!=n: return 0
+			for i in 0..<n:
+				if name[i]!=as_u8(tv_u8(t:,k: k+28+i)): return 0
+		index+=1
+		if index==info[0]: break
+	if want==29:
+		if code!=0: return 0
+	else if code!=want: return 0
+	if code!=0 and not tv_dex_args(code:,info: info.as_slice(),t:,k: k+1): return 0
+	if tv_dex_defines(a:,target: x)!=tv_u8(t:,k: k+25): return 0
+	if tv_dex_defines(a:,target: y)!=tv_u8(t:,k: k+26): return 0
+	if n==255: return k+28
+	return k+28+n
+
+// Records of (j u16, flip u8, answer) against the DEX s.
+pub fn tv_dex_flips(s, t: Slice[u8], records: u32, x, y: Slice[u8]) -> bool:
+	if s.len>1024: return false
+	var buf: FixedArray[u8,1024]=fixed_new()
+	for i in 0..<s.len:
+		buf[i]=s[i]
+	var k: u32=0
+	for r in 0..<records:
+		let j=tv_u16(t:,k:)
+		let f=as_u8(tv_u8(t:,k: k+2))
+		buf[j]=buf[j]^f
+		let next=tv_dex_one(a: buf.as_slice().take(s.len),t:,k: k+3,x:,y:)
+		buf[j]=buf[j]^f
+		if next==0: return false
+		k=next
+	return 2*k==t.len
+
+// Records of (u16 length, DEX bytes, answer).
+pub fn tv_dex_list(t: Slice[u8], records: u32, x, y: Slice[u8]) -> bool:
+	var buf: FixedArray[u8,1024]=fixed_new()
+	var k: u32=0
+	for r in 0..<records:
+		let len=tv_u16(t:,k:)
+		if len>1024: return false
+		for i in 0..<len:
+			buf[i]=as_u8(tv_u8(t:,k: k+2+i))
+		let next=tv_dex_one(a: buf.as_slice().take(len),t:,k: k+2+len,x:,y:)
+		if next==0: return false
+		k=next
+	return 2*k==t.len
+
+// Buffers smaller than the adapter lends: the K API refuses with 26.
+pub fn test_dex_abi_edges() -> bool:
+	var d: FixedArray[u8,160]=fixed_new()
+	let head=b"dex\x0a035\x00"
+	for i in 0..<8: d[i]=head[i]
+	let words=b"\x24\x70\x28\x78\x38\x01\x3c\x70\x40\x01\x44\x74\x60\x01\x64\x78"
+	for i in 0..<8:
+		let at=as_u32(words[2*i])
+		d[at]=words[2*i+1]
+	d[0x29]=0x56
+	d[0x2a]=0x34
+	d[0x2b]=0x12
+	d[0x20]=160
+	d[0x70]=0x98
+	let desc=b"\x05La/b;\x00"
+	for i in 0..<7: d[0x98+i]=desc[i]
+	var info: FixedArray[u32,5]=fixed_new()
+	var name: FixedArray[u8,160]=fixed_new()
+	var buffer: FixedArray[u8,160]=fixed_new()
+	var slots: FixedArray[u32,11]=fixed_new()
+	if at_dex(dex: d.as_slice(),index: 0,edit name: name.as_mut_slice(),edit info: info.as_mut_slice())!=0: return false
+	if info[0]!=1 or info[1]!=3 or name[0]!=97 or name[1]!=46 or name[2]!=98: return false
+	if at_dex(dex: d.as_slice(),index: 0,edit name: name.as_mut_slice().take_mut(2),edit info: info.as_mut_slice())!=26: return false
+	if at_dex(dex: d.as_slice(),index: 0,edit name: name.as_mut_slice(),edit info: info.as_mut_slice().take_mut(4))!=26: return false
+	if at_dex(dex: d.as_slice(),index: 1,edit name: name.as_mut_slice(),edit info: info.as_mut_slice())!=27: return false
+	if at_defines(dex: d.as_slice(),target: b"a.b",edit buffer: buffer.as_mut_slice(),edit slots: slots.as_mut_slice(),edit info: info.as_mut_slice())!=0: return false
+	if at_defines(dex: d.as_slice(),target: b"a.c",edit buffer: buffer.as_mut_slice(),edit slots: slots.as_mut_slice(),edit info: info.as_mut_slice())!=28: return false
+	if at_defines(dex: d.as_slice(),target: b"a.b",edit buffer: buffer.as_mut_slice(),edit slots: slots.as_mut_slice(),edit info: info.as_mut_slice().take_mut(4))!=26: return false
+	if at_defines(dex: d.as_slice(),target: b"\xff",edit buffer: buffer.as_mut_slice(),edit slots: slots.as_mut_slice(),edit info: info.as_mut_slice())!=26: return false
+	if at_defines(dex: d.as_slice(),target: b"a.b",edit buffer: buffer.as_mut_slice(),edit slots: slots.as_mut_slice().take_mut(3),edit info: info.as_mut_slice())!=0: return false
+	return at_defines(dex: d.as_slice(),target: b"a.b",edit buffer: buffer.as_mut_slice(),edit slots: slots.as_mut_slice().take_mut(2),edit info: info.as_mut_slice())==26

@@ -10,36 +10,67 @@ pub fn space(px: f32, cell: f32) -> f32 {
 pub fn gap(env: &Env, px: f32, cell: f32) -> f32 {
     f32::from_bits(k::ks_style_cells_gap(env.cell_spaces, px.to_bits(), cell.to_bits()).unwrap())
 }
+fn projection(d: &Dimension) -> k::KsDimension {
+    let (tag, a, b) = match d {
+        Dimension::Points(v) => (2, *v, 0.),
+        Dimension::Calc(p, v) => (4, *p, *v),
+        Dimension::Env(..) => (5, 0., 0.),
+        Dimension::Region(..) => (6, 0., 0.),
+        Dimension::Segment(..) => (7, 0., 0.),
+        Dimension::Viewport(..) => (8, 0., 0.),
+        Dimension::Compare(_) => (9, 0., 0.),
+        Dimension::Auto => (0, 0., 0.),
+        Dimension::Intrinsic(_) => (1, 0., 0.),
+        Dimension::Percent(v) => (3, *v, 0.),
+    };
+    k::KsDimension {
+        tag,
+        aBits: a.to_bits(),
+        bBits: b.to_bits(),
+        ..Default::default()
+    }
+}
 impl Dimension {
     pub fn spaced(&self, env: &Env, cell: f32) -> Dimension {
-        let (tag, a, b, mask) = match self.resolve(env) {
-            Dimension::Points(v) => (2, v, 0., 0),
-            Dimension::Calc(p, v) => (4, p, v, 0),
-            Dimension::Compare(c) if env.cell_spaces => {
-                let a = c.value(env, Some(0.0));
-                let b = c.value(env, Some(1e4));
-                (
-                    9,
-                    a.unwrap_or_default(),
-                    b.unwrap_or_default(),
-                    u32::from(a.is_some()) + 2 * u32::from(b.is_some()),
-                )
-            }
-            _ => (0, 0., 0., 0),
-        };
-        match u32::try_from(
-            k::ks_dimension_spaced(
-                env.cell_spaces,
+        let mut current = std::borrow::Cow::Borrowed(self);
+        let mut reply =
+            k::ks_cells_request(env.cell_spaces, cell.to_bits(), &projection(self), false).unwrap();
+        if reply >> 32 == 2 {
+            current = std::borrow::Cow::Owned(self.resolve(env));
+            reply =
+                k::ks_cells_request(env.cell_spaces, cell.to_bits(), &projection(&current), true)
+                    .unwrap();
+        }
+        if reply >> 32 == 3 {
+            let Dimension::Compare(c) = current.as_ref() else {
+                unreachable!()
+            };
+            let tree = super::calc::bridge::flattened(
+                c.node().expect("resolved comparison tree"),
+                Some(env),
+            );
+            let xy = |x: f32, y: f32| x.to_bits() as u64 | ((y.to_bits() as u64) << 32);
+            let ctx = [
+                2 * u64::from(env.screen.is_some()),
+                0,
+                xy(env.viewport_width, env.viewport_height),
+                env.screen.map_or(0, |(x, y)| xy(x, y)),
+                env.root_font_size.to_bits() as u64,
+            ];
+            reply = k::ks_cells_comparison(
+                c.identity() as u64,
                 cell.to_bits(),
-                tag,
-                a.to_bits(),
-                b.to_bits(),
-                mask,
+                &tree,
+                &ctx,
+                &mut vec![0; tree.len() + 2],
+                &mut vec![0; tree.len() / 2],
             )
-            .unwrap(),
-        ) {
-            Ok(n) => Dimension::Points(f32::from_bits(n)),
-            Err(_) => self.clone(),
+            .unwrap();
+        }
+        match reply >> 32 {
+            0 => Dimension::Points(f32::from_bits(reply as u32)),
+            1 => self.clone(),
+            _ => unreachable!(),
         }
     }
 }
@@ -69,9 +100,14 @@ pub fn of(id: StyleId, value: &StyleValue) -> Result<Option<StyleValue<'static>>
                     String::from_utf8(dst).unwrap().into(),
                 )));
             }
-            3 => "no length: `ch` and `lh` are lengths",
-            4 => "px: `ch` and `lh` are not built on this row",
-            5 => "a nonnegative length",
+            3..=5 => {
+                let mut reason = [0; 64];
+                let index = (reply >> 32) as u32;
+                let len = k::ks_cells_reason(index, &mut reason).unwrap();
+                let value = EXPECTED[index as usize - 3];
+                assert_eq!(&reason[..len as usize], value.as_bytes());
+                value
+            }
             _ => unreachable!(),
         };
         return Err(StyleValueError::WrongKind {

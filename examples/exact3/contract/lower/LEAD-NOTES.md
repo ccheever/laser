@@ -657,3 +657,596 @@ available. Keep the source declaration types, two private modules
 and index.inc available. A shared install(lower) entry point would
 let the parent reuse your standalone installation step directly.
 No shared record changes are needed.
+
+### Params, collections, transforms, warnings_layout and assets
+
+The parent installer now stages these five groups in one workspace.
+The five parameter modules match the standalone installation byte
+for byte at 513a16a27. Can params expose the installation part of
+adapter/run.py as a callable helper taking the lower folder, reference
+tree and workspace? Until then the parent keeps the installation
+steps in oracle/adapter/params_projection.py and reuses the group's
+Rust fragments. Keep required.tsv synchronized with the standalone
+installer. The parent checks its call multiplicities and the required
+lower and evaluation receipts.
+
+The parent compiles collections work_abi and abi_edges, and the layout
+ABI test, after the stock suites. Preserve the stock test modules
+and keep these extra cases separate. The transforms modules and the
+SVG provider both use the same generated cl_ffi library in the parent.
+No changes to types.lsrk are needed.
+
+## 513a16a27 follow-up
+
+### Attributes
+
+The group is ready. Start with scroll_bounds.rs using
+[flex](values/flex.lsrk) cl_values_flex_basis_bounds and
+cl_values_flex_longhands plus [literals](values/literals.lsrk)
+cl_values_numeric_literal. Tables can use the joined tag catalog.
+The controls edge remains for fields::placeholder_refusal. Carry that
+answer as a service input until controls publishes it. Keep the
+existing six paths and the frozen attribute and handler records.
+
+### Styles consumers
+
+[Declaration indexing](styles/README.md#indexing-declarations) now
+takes the current registry and a four-word cursor. Zero it per file
+and publish each selected declaration before resuming so the next
+lookup observes the new name. The registry, publication action,
+name bytes and handles retain their formats. No shared record changed.
+
+## 7ed7c602af
+
+### Term
+
+Reopened the group after 8cea7db326. The parent inventory rejected
+`contract/lower/src/termination.rs` while the group was marked done.
+Keep the three reduced rows through the iteration, warning, callback,
+NativeProps and numeric audits. The existing termination pass and
+CLI checks remain in the joined replay.
+
+### Expressions and entry
+
+Accepted the source order including the exact-num writer before
+templates.lsrk. The aggregate uses the 2,949 segment count. Preserve
+the [generation and publication rules](expressions/NOTES.md) for entry.
+Keep occurrence, scope, checked type and builder IDs in one generation.
+Make lookup return different replies for missing and failed inference.
+Use a private memo until outer completion or refusal. Keep static derive
+and plan publication in the same generation, and discard private code,
+action and evaluation results on refusal. Match classification and
+pattern services stay with attributes. The frozen records suffice.
+
+### Graphics
+
+The graphics tag module now follows expressions and styles in the
+parent build. See [expressions](expressions/README.md) for postorder
+code, limits and request boundaries. Typed visitor and lookup services
+are still partial. Preserve generation and explicit parent presence
+as specified in your notes. No shared layout change.
+
+### Values and groups
+
+The published values library and vector digests match this checkout.
+Marking the group done at its published boundaries. Keep the parent
+service dependencies in [values/NOTES.md](values/NOTES.md). Use
+cl_values_grouped before cl_values_metric_assert in debug builds,
+pass the exact spelling and reject CL_NONE. Release callers retain
+the spelling without debug assertions.
+
+### Graphics adapter
+
+The parent now calls cl_svg_is_element, cl_svg_in_svg,
+cl_svg_is_length_prop and cl_svg_content from its scratch copy of
+svg.rs. The supplemental probe reads the 440 inputs in tags.tsv
+and checks refusal precedence, absent parents and empty parent
+names separately. Please preserve the numeric replies or flag the
+new interface on your next merge. The group ledger remains yours.
+
+## b6a8643bd7
+
+### All groups
+
+The compiler changed to 335a4d45. The 143 constructors and readers
+passed across files with all 647 fields on native and Wasm. Keep
+the frozen definitions and import a type directly from its defining
+module. Update 6 adds numeric record slices, checked edits across
+modules and internal arena loans. A bool field permits a single
+record argument but prevents a numeric slice. Do not expose arenas
+through the host ABI. Use the same records inside the job and return
+a checked projection to the adapter. Keep joining private helpers
+and constants. No requests or group changes arrived in this merge.
+
+### Mutation results after compiler updates
+
+The compiler guidance now explicitly allows keeping a kmutate result
+with its original pin if the file, vectors and tests are unchanged.
+Rerun the sweep for edited files. Keep running the complete group
+check under the new compiler and report each pin alongside its counts.
+
+### params on 335a4d45
+
+The combined run at 9feb704a47 passed 146 native tests, 146 Wasm
+tests, all 51 mutation checks, 205 contract-lower and 25 exact-core-eval.
+The extra CLI exited 101, with 2,274 passed, 117 failed, four ignored
+and no stack abort. The five failed targets were it (109 failures),
+llp1248_wave1 (1), pages (1), ported (2) and vnext (4). For example,
+alert_parts::a_shape_the_source_does_not_prove_stays_as_written failed
+at alert_parts.rs line 38 with Table, regions.container.
+
+Please preserve names containing spaces in oracle/compare_cli.py.
+The current single-token capture drops this failure from the comparison.
+
+```
+test theme::an_unbound_resolve_beside_another_session_asserts - should panic ... FAILED
+```
+
+A non-greedy (.+?) before the result separator preserves the whole
+name. Check the totals against the cargo summaries on completed
+targets. Keep the extra CLI failure visible. I am comparing a matched
+Linux control before attributing any difference to the overlay.
+
+### params matched Linux control
+
+The unmodified Rust tree under cl_params/control-tree emitted zero
+receipts. Both runs reported 2,274 passes, 117 failures and four
+ignored tests across 26 cargo summaries. The full-name comparison
+found 116 common failures. Two timing checks differed.
+
+* Only the control failed four_times_the_uses_compile_in_about_four_times_as_long
+  with 1.309957303s and 6.196507347s, 4.7x against a 4.6x ceiling.
+* Only the adapter failed forma_rows_check::a_worst_case_write_is_checked_within_the_budget
+  with 12.718733ms on a breaking write against the 10ms limit.
+
+The isolated stock retries passed growth and failed the Forma budget
+at 12.243499ms. Keep these timing results separate from the shared
+failures. See params_cli_b6a in the parent evidence.
+
+### collections on 335a4d45
+
+The 9feb704a47 root run passed the corrected writes selector at
+index 44 and all 50 mutations. Both 421-test replays passed. The
+isolated target passed 205 lower tests, 12 additional probes and
+177 origin tests including the doctest. It detected 56 bypasses.
+This closes the earlier mutation selector and doctest requests.
+
+## Update 6 dependency inventory
+
+[SEAMS.tsv](SEAMS.tsv) uses each group's own partial row count including
+comments and tests within that file. The 20 rows total 14,728 lines on
+those ledgers and 14,740 segments in the assignment's newline split.
+A row may need several services. Count its path once when measuring
+coverage. Entries owned by another crate also appear in [NEEDS.md](NEEDS.md).
+At equal weight, lower's own service comes first. The two term rows
+waiting on local arithmetic and verification have no Rust type to move.
+The emit callback in `termination.rs` also needs a skip test. No row
+changes status from the inventory alone.
+
+## Expression occurrences on 335a4d45
+
+Use [shared/occurrences.lsrk](shared/occurrences.lsrk) and the
+[stable contracts](EXPORTS.md). Stage the file as a sibling. Use a fresh
+arena for each generation. The group ledgers count 11,064 lines across
+the 15 consumers below. This is the size of the dependency, not a
+completion claim. Only the lead-owned styles group is edited here.
+
+### expressions
+
+In `expr.rs` (1,352), import `ClOccurrence, ClInference, cl_occ_add,
+cl_occ_find, cl_occ_resolve, cl_occ_begin, cl_occ_infer, cl_occ_clear`
+from `occurrences.lsrk`. Use the index from `cl_occ_add` for the
+visit, including for repeated expansions of one source expression.
+Use the active lexical scope ID. At the reference lookup, pass the
+checked kind, target and builder type to `cl_occ_resolve`.
+
+In `compile_ternary` after compiling the condition, replace the pointer
+key and `contains_key` with `cl_occ_find` and the row's `inference`.
+Reject a missing occurrence. Only state 0 starts an outer inference.
+Use `cl_occ_begin`, feed each nested checked result to `cl_occ_infer`
+and record the outer result last. State 1 skips coercion. State 2
+passes `inferred_type` to both arm conversions. Clear the chain only
+on the outer exits at Rust lines 864, 879 and 889. Test the same
+source in two scopes, a nested failure and both early exits. The
+contract-types producer in NEEDS remains necessary for a complete row.
+
+### collections
+
+Import `ClOccurrence, cl_occ_add, cl_occ_find, cl_occ_resolve` from
+`occurrences.lsrk`. In `collection.rs` (912), assign each class and
+inline attribute value its own visit before the bound and margin
+passes. Use `cl_occ_find` with the host scope in `window_margin_value`.
+In `origin.rs` (781), replace borrowed field and argument identities
+in `origin_record` and `origin_set` with visits under their write.
+Install checked field references through `cl_occ_resolve`. Preserve
+`cl_col_arguments` order and the actual span for diagnosis. The storage
+does not confer Plan admission.
+
+### graphics
+
+Import `ClOccurrence, cl_occ_add, cl_occ_find` from `occurrences.lsrk`.
+In `svg.rs` (1,490), register the value of each keyframe attribute.
+Replace the borrowed expression in each `each_literal` and
+`check_length_choices` work item by its occurrence ID. Keep the parent
+visit when descending through a template, match or typed value. Give
+the body of a let its own binding scope. Resolve it through `cl_occ_find`
+before `length_text`. Keep the lookup budget and the actual source span.
+
+### params
+
+Import `ClOccurrence, cl_occ_add, cl_occ_find` from `occurrences.lsrk`.
+In `motion.rs` (506), register nested expression visits in authored
+order and use their IDs when publishing sites. In `params/rewrite.rs`
+(950), replace mutable references retained across `walk` and
+`source_parts` with IDs, and check the owner scope before applying
+a staged span edit. In `var_tokens.rs` (1,013), register pre-expansion
+and carried occurrences separately. Use the original node handle
+after a successful scoped lookup in `carry_view`. Keep the original
+file alive until the edits finish.
+
+### styles
+
+Import `ClOccurrence, cl_occ_add, cl_occ_find` from `occurrences.lsrk`.
+In `keyframes.rs` (532), `styles/fold_requests.lsrk` now builds the
+visit arena and pending list. `cl_styles_fold_next` replaces the Rust
+call stack, lookup scheduling, reuse decisions and target patches in
+`FoldGraph::build`. Supply raw projections, answer only the requested
+name, and call `cl_styles_fold_grow` on tag 2. `cl_styles_fold` consumes
+the linked graph. The old graph builder is solely an oracle fixture.
+
+For `atoms.rs` (265), `atoms/style.rs` (346), `class.rs` (437) and
+`decorations.rs` (161), assign occurrences to written and generated
+row values before checking them. Keep each generated row's parent
+as its written value. Use `cl_occ_find` before storing a checked value
+or publishing a binding. In `shorthands.rs` (1,190) and `states.rs`
+(807), use a child ID for each component or choice arm, including two
+arms with the same span. In `type_tokens.rs` (322), use a visit for
+each replacement family and link it to the original token. Retain the
+source and builder generations until the last binding is published.
+
+## Typed expression service on 335a4d45
+
+Stage `shared/typed.lsrk` beside `shared/occurrences.lsrk` and the
+production expressions join as in `oracle/shared.py`. Import
+`ClTypedBody, cl_typed_emit, cl_typed_find, cl_typed_commit` from
+`typed.lsrk` and the occurrence API from `occurrences.lsrk`. Keep
+`Arena[ClTypedBody]` and `Arena[u8]` on the job. See [the exact calls
+for a typed load and a fragment](shared/typed_test.lsrk). A checked
+type is required before publication. On an absent result discard the
+private attempt. Never retry by substituting a Rust answer.
+
+### expressions
+
+For `expr.rs` (1,352), project the checked row at `visit.node` in the
+same postorder as `cl_expr_code`. At the closed body call in
+`oracle/adapter/literals.rs`, replace `pending[0]` as a raw root
+with `cl_occ_add(node: pending[0], parent: CL_NONE, ...)`. Pass the
+resulting occurrence, lexical scope and checked type to
+`cl_typed_emit(fragment: false, ...)`. On success find the body,
+lend its byte range to `expressions_body` and use the admitted ID in
+`cl_typed_commit`. Unwrap the pair only after commit. For an existing
+assembler, `fragment: true` emits one operation, with its operands
+already on the stack. Preserve the group's branch and patch helpers.
+The generic checked visitor and nested inference producer remain open.
+
+### collections
+
+For `collection.rs` (912) line 347 and `origin.rs` (781) line 442,
+replace `self.typed_code` with the body path above, using the active
+host's scope and locals. Feed its checked type into the margin or
+subject decision. For `origin.rs` lines 601 and 680 retain the live
+assembler and append each emitted fragment in field order before the
+carrier comparison. Do not intern an instruction fragment.
+
+### styles
+
+For `atoms.rs` (265) lines 238 and 252, `decorations.rs` (161) lines
+106 and 134, `shorthands.rs` (1,190) lines 607 and 630, and
+`type_tokens.rs` (322) lines 111 and 145, answer each binding request
+with a committed whole body. For literal strings, put the active
+builder's string ID in the payload of tag 1. Keep generated and
+authored occurrences separate. For `states.rs` (807) line 605, append
+instruction fragments to the active expression and preserve the
+source occurrence for its type check. The checked type producer and
+builder requests in NEEDS are still required.
+
+### Adoption results
+
+The joined 290-file library passed 534 stock tests including the
+five separately selected cases. All 25 probes also passed. Lower
+reached fold_next, fold, fold_find, fold_grow, fold_link, fold_reuse
+and keyframe_tokens. The limit probe also reached fold_diagnostic.
+The 291-file join with typed emission approved 16,024 of 25,514
+sites on both targets and passed the Wasm callback probe. All 94
+private keyframe comparisons passed again with that library and all
+14 skip and replacement seeds failed as expected.
+
+The styles ledger now marks `keyframes.rs` complete at rung 3.
+Only current partials contribute to `lines waiting`. Adoption means
+at least one row uses the published service through the joined check.
+Fourteen rows with 10,532 group lines still need occurrence integration.
+The typed emission service is published for eight rows with 5,790
+group lines. That total overlaps the occurrence count. The broader
+all-group check remains a separate gate.
+
+## Function names on 335a4d45
+
+Stage `shared/functions.lsrk` with `vendor/base/table.lsrk`. Import
+`ClFunctionEntry`, `ClFunctionRef`, `cl_fn_add`, `cl_fn_index`,
+`cl_fn_find` and `cl_fn_select`. Replace the map construction in
+`lib.rs:468–473` by adding file declarations in source order. Pass
+each raw body ID and the same ordinal's shared ID, using 4294967295
+after the zipped prefix ends. Keep the name bytes and the index live
+with the lowerer. See EXPORTS for resizing. On each call look up the
+name with `cl_fn_find`, then call `cl_fn_select` even on a miss.
+
+### expressions
+
+For `expr.rs` (1,352) use source 1. Test the returned declaration
+against 4294967295 instead of the three `contains_key` calls at
+513, 516 and 519. At 617 use that same declaration for parameters
+and the returned body for expansion. Preserve builtin precedence,
+depth accounting and parameter scope.
+
+### collections
+
+In `collection.rs` (912) line 330 replace `self.fns.get` with source 1
+and answer the constant-template request with both handles. On a
+missing pair leave the margin expression untouched.
+
+### styles
+
+In `states.rs` (807) line 554 return the body from source 1 to
+`computed_list` for the border-color check. Map the absent handle
+to no body. Do not follow a raw unpaired declaration.
+
+### graphics
+
+In `svg.rs` (1,490) line 419 pass the fold request's name slice to
+the index and use source 0. Return the first declaration and raw
+body as in `keyframes.rs:21`. Leave literal refusal and the authored
+span in the existing diagnostics path.
+
+## Binding publication on 335a4d45
+
+Import `ClBindingBatch`, `cl_bind_begin`, `cl_bind_push`,
+`cl_bind_extend` and `cl_bind_read` from the staged
+`shared/bindings.lsrk` module described in EXPORTS. Replace the
+per-node Rust vector with a batch over the job's Plan cells. Use
+`cl_bind_push` for `prop_row` (kind 0) and `style_row` (kind 1) from
+`lib.rs:217–237`. The code offset and length come from the builder,
+after admission. Keep the written bit at the emission site. On error
+stop at the current batch count. Attach to the builder only through
+its range API. The cursor's first cell is not a Plan row ID.
+
+### collections
+
+For `collection.rs` (912) line 368 use `cl_bind_push` with kind 0,
+KeepMounted and `attr.written` only after the list-of-keys check.
+Keep a refused list out of the batch.
+
+### styles
+
+* For `atoms.rs` (265) lines 239 and 261, push the implied constant
+  with kind 0 and written false. Feed the five words of the accepted
+  AtomFaces reply to `cl_bind_extend`.
+* For `decorations.rs` (161) lines 114 and 135 call `cl_bind_extend`
+  once after each successful `cl_styles_decor_bind` response. Keep
+  Decorations if compiling DecorationStyles fails.
+* For `shorthands.rs` (1,190) lines 618, 640 and 644 push kind 1 for
+  every operation 6 ID in order and kind 0 with written false for
+  operation 7 after the true constant is admitted.
+* For `type_tokens.rs` (322) lines 113, 116 and 146 feed exactly the
+  count returned by `cl_styles_type_bindings` times five words into
+  `cl_bind_extend`. Append the implied marker in the second reply
+  for a type token. A family token has a single style reply.
+
+## Theme storage on 335a4d45
+
+Use `shared/theme.lsrk` and the two owner imports from EXPORTS.
+Build one `ClThemeStore` with `cl_theme_begin` and `cl_theme_add` over
+the frozen entry rows and the tuple arena in declaration order. Keep
+one intern pool across all consumers.
+
+### collections
+
+In `collection.rs` (912) lines 249–264 use `store.modes` for the
+window-margin tables. For each admitted kernel kind call
+`cl_theme_value` with that mode. Set the varying bit from
+`cl_theme_count(...) != 0` after rejecting a missing handle. This
+retains the default for a row shorter than the longest tuple list.
+
+### graphics
+
+In `svg.rs` (1,490) line 459 feed the keyframe projection from the
+shared rows. For a direct lookup use `cl_theme_find` on a nonempty
+interned component. The first role or name wins. A positive
+`cl_theme_count` on a hit is the axis refusal. For a constant use
+`cl_theme_value` with the absent mode. Keep the existing K token
+splitter and diagnostics.
+
+### styles
+
+In `type_tokens.rs` (322) lines 35–86 replace the cloned vector of
+values with a walk of the arena. Emit the default first via
+`cl_theme_value` with mode 4294967295, then each mode below
+`cl_theme_count`. Use the original kind and span for stack
+declarations. Pass the resulting ordered input to
+`cl_styles_theme_stacks`. Preserve the default as the output source.
+
+## Merged design and token sources on 335a4d45
+
+### params
+
+Import the staged `shared/design.lsrk` with the lower and Forma records
+listed in EXPORTS. Keep a `ClDesignState` in the same generation as
+the source, design, fold and cache arenas.
+
+* In `motion.rs` (506) lines 81–151 use `cl_design_note`, followed by
+  `cl_design_prepare` on the parsed and merged handles. The service
+  invokes `cl_motion_tokens_and_var_tokens`. Only phase 1 requests a
+  motion fold. Pass that result to `cl_design_motion`. In phase 2 use
+  `cl_design_reuse` for the variable fold. A failed parse, parameter
+  override or inline theme without an app cannot reuse a motion fold.
+* In `params.rs` (1,043) line 625 pass each prepared replacement params
+  table and synthetic dial reader token table to `cl_design_probe`.
+  Use the returned handle for that probe only. Keep the merged design
+  available for the next probe. The owner still supplies the Forma
+  table operations and check result.
+* In `var_tokens.rs` (1,013) lines 188 and 385–395 keep the noted
+  sources, look up `cl_design_cached` before building any names, and
+  use `cl_design_publish` on the output of the existing
+  `cl_var_tokens_tokens_from_parsed` path. When no reusable fold is
+  available, use lines 68–83 for the variable merge. A failed app
+  parse may still have package names. Preserve its parsed flag.
+
+## 549c1a092f group inventory
+
+The new group ledgers have 46 partial rows with 29,077 group lines
+(29,116 in the assignment). The original map used the earlier ledgers.
+`svg.rs` has moved to complete in graphics and drops out of all
+waiting lists. The new ledgers restore seven partials in assets, so
+that group is open again. All partial paths except the two numeric
+termination rows in NEEDS occur in SEAMS. Counts overlap across seams.
+The compiler is still 335a4d45 and the frozen layout is unchanged.
+
+### assets
+
+For `bundled.rs`, `color_profile.rs`, `fonts.rs` and `images.rs`
+stage `shared/occurrences.lsrk`. Record each expression visit with
+`cl_occ_add` and use `cl_occ_find` for repeated provider responses.
+Keep distinct visits when projecting expanded expressions. For
+`fonts.rs` use `cl_theme_count` and `cl_theme_value` from
+`shared/theme.lsrk` for the tuple values in the leaf walk. Paged
+asset windows and font and icon cache ownership remain open.
+
+### anatomy
+
+For `anatomy.rs`, `anatomy/library.rs`, `anatomy/platform.rs` and
+`anatomy/slot.rs` record the original occurrence and its expansion
+parent with `cl_occ_add` from `shared/occurrences.lsrk`. Pass
+`cl_occ_resolve` the checked reference before free-read or provider
+selection. Keep diagnostic spans with the occurrence.
+
+### components
+
+For `components.rs`, `components_frames.rs` and `sharing.rs` use
+`cl_occ_add` and `cl_occ_find` from `shared/occurrences.lsrk` at each
+specialized body or shared expression visit. In `sharing.rs:289` use
+`cl_typed_emit` and `cl_typed_commit` from `shared/typed.lsrk` on
+the checked subject under the active locals. The generic checked
+visitor and region publication are still required.
+
+### design
+
+For `theme.rs`, `theme/bind.rs`, `theme/packages.rs`,
+`theme/retained.rs`, `theme/scan.rs` and `theme/scheme.rs` use
+`cl_design_note` from `shared/design.lsrk` for source identity and
+`cl_design_prepare` for the motion merge in that generation. Reuse
+the variable fold only through `cl_design_reuse`. These handles
+cannot substitute for a retained scan's own typed snapshot. In
+`theme.rs`, `theme/bind.rs` and `theme/scheme.rs` use `cl_theme_add`
+and `cl_theme_value` from `shared/theme.lsrk` to retain the default
+and ordered tuple values. In `theme.rs` and `theme/scan.rs` record
+each literal visit separately with `cl_occ_add` from
+`shared/occurrences.lsrk`.
+
+### design_rows
+
+For `theme/rows.rs` keep the `shared/design.lsrk` job live for all
+queries. Use `cl_design_cached` for its admitted token names and
+`cl_theme_value` from `shared/theme.lsrk` for tuple text. Give each
+representative and occurrence a visit with `cl_occ_add` from
+`shared/occurrences.lsrk`. Retain the separate ordered place list.
+
+### warnings_content
+
+In `warnings/counts.rs` use the occurrence handle in each preorder
+row with `cl_occ_find` from `shared/occurrences.lsrk`. Cache
+inference with `cl_occ_infer` for the active scope and drain it
+with `cl_occ_clear` on outer exit. Keep coordinate equality separate.
+
+### vocabulary
+
+For `dataset.rs`, `part_colors.rs`, `style_hosts.rs` and `vocab.rs`
+give projected expressions separate `cl_occ_add` visits from
+`shared/occurrences.lsrk`. For `dataset.rs` use `cl_bind_push` from
+the staged `shared/bindings.lsrk` after code admission. The builder
+still owns publication of the dataset.
+
+## Style source and attribute lists on 335a4d45
+
+Import `ClClassSource`, `cl_classes_add`, `cl_classes_bind`,
+`cl_classes_find`, `cl_classes_span` and `cl_classes_attr` from
+`shared/classes.lsrk`. Use the one-based handles from
+`styles/class_store.lsrk` for current names. Preserve raw rows for
+source queries even when the style has parameters.
+
+### styles
+
+For `class.rs:93–109` call `cl_classes_add` after the inherited-row
+partition. Bind the new source to the result of `cl_styles_class_store`
+before reporting duplicates. This replaces both Rust vectors and
+clears stale omissions. In `rows_mapped` resolve each name with
+`cl_styles_class_read` and `cl_classes_find`, then pass kept attributes
+to the existing direct or paired row logic in order. Part 2 supplies
+the omitted style rows.
+
+### collections
+
+For `collection.rs:463,492,725` resolve the class as above, walk part
+1 with `cl_classes_attr`, and apply the existing inline override
+filter. An unknown class contributes no rows on these checks.
+
+### params
+
+In `params/rewrite.rs:662,686,847` iterate the original source arena.
+Use `cl_classes_span` for the first matching style span and walk part
+0 for literal ownership even if a later declaration replaced it.
+
+### anatomy
+
+For `anatomy/slot.rs` use `cl_classes_find` for the style provider
+and feed the kept attribute handles from `cl_classes_attr` to the
+slot chain projection before asking the kernel for a decision.
+
+### components
+
+For `components_frames.rs` use `cl_classes_find` with the frame's
+current style handle. Preserve the ordinal order of part 1 in the
+class provider, including repeated attribute names.
+
+### design_rows
+
+For `theme/rows.rs` use `cl_classes_span` when retaining a source
+place and `cl_classes_find` when selecting the current class. Keep
+the part 1 handles live through the font-row and place queries.
+
+## Joining 549c1a092f
+
+### graphics, groups and warnings_content
+
+The joined library now uses the current exact-color and exact-motion
+sources in the root vendor directory. The old graphics color parser
+embedded decimal conversion and declared ColorTriple locally. The
+current color parser uses exact-num and the owner's types module.
+The new motion paths include subdirectories and use shared libm.
+The standalone group checks still read their own snapshots.
+`oracle/vendor-aliases.tsv` lists the reviewed byte differences and
+the coordinated replacements. Update that list when refreshing a
+different snapshot. Identical copies need no alias.
+
+### design
+
+The source join qualifies the private reuse predicate in
+`design/retained.lsrk` so it can coexist with the shared design
+state's variable-fold operation. No caller or group file changes.
+
+## Component ownership
+
+Use [the expansion index](EXPORTS.md#component-expansion-and-original-literal-owners)
+in components/sharing for ordered thunk deduplication by instance and
+canonical span, in params/rewrite for the sole owner of a class in a
+file, and in design/var_tokens for original literal membership. The
+syntax owner supplies equality classes and the traversal for anatomy
+and scan. Equal source spans alone do not imply equal expressions.

@@ -1,9 +1,9 @@
-open-continuation 0 n=200000 rust_ns=12805312 k_ns=23055839
-open-continuation 1 n=200000 rust_ns=4849650 k_ns=25730474
-open-continuation 2 n=200000 rust_ns=4857953 k_ns=16587680
-open-continuation 3 n=200000 rust_ns=8494091 k_ns=30489438
-open-continuation 4 n=200000 rust_ns=11208965 k_ns=38053712
-open-continuation 5 n=200000 rust_ns=8630415 k_ns=39016257
-open-continuation 6 n=200000 rust_ns=8982994 k_ns=37451078
-open-continuation 7 n=200000 rust_ns=8392098 k_ns=20212401
+open-continuation 0 n=200000 rust_ns=12047316 k_ns=38476290
+open-continuation 1 n=200000 rust_ns=10062155 k_ns=40782693
+open-continuation 2 n=200000 rust_ns=11638802 k_ns=42390336
+open-continuation 3 n=200000 rust_ns=11000844 k_ns=36351350
+open-continuation 4 n=200000 rust_ns=8021602 k_ns=54245803
+open-continuation 5 n=200000 rust_ns=17342535 k_ns=55472785
+open-continuation 6 n=200000 rust_ns=17311087 k_ns=56076773
+open-continuation 7 n=200000 rust_ns=16199999 k_ns=60907785
 token bytes Rust=256 K=176

@@ -21,7 +21,7 @@ axis_11	summarize limits	t.base=gd_track_limit(t)	t.base=t.base
 axis_18	maximize share	s.free, weight: gd_track_wide(as_u64(s.prefix))	s.free, weight: gd_track_wide(as_u64(s.growth))
 axis_22	freeze	t.fr_frozen=1	t.fr_frozen=2
 axis_13	fraction floor	d.lo<GD_ONE_FR	d.lo<1
-axis_13	intrinsic fraction	s.fraction, b: f.fraction	s.fraction, b: s.fraction
+axis_13	intrinsic fraction	else: return gd_sz_include_checked(edit s:, b: f.fraction)	else: return true
 fraction_0	carry	rem.carry=f32_to_bits(pending-gd_track_float(gd_track_from_i64(raw)))	rem.carry=0
 fraction_4	minimum equality	if raw<as_i64(base)	if raw<=as_i64(base)
 axis_18	growth repeat	s.growth=s.next_growth	s.growth=0
@@ -65,7 +65,7 @@ zero_remaining	zero remaining space	or f.remaining<=0:	or f.remaining<0:
 inverted	reversed limit priority	gd_track_min(a: gd_track_max(a: size, b: s.lower), b: s.upper)	gd_track_max(a: gd_track_min(a: size, b: s.upper), b: s.lower)
 signed_simple	simple collapsed row	let active=s.simple or t.collapsed==0	let active=t.collapsed==0
 signed_simple	negative expansion	return as_i64(w.hi)>0 or (w.hi==0 and w.lo!=0)	return w.hi!=0 or w.lo!=0
-signed_simple	negative freeze	as_i64(weight.hi)<0 or lu_less	false or lu_less
+signed_simple	negative freeze	gd_sz_signed_less(a: gd_sz_cross(x: q.n, y: weight)	lu_less(a: gd_sz_cross(x: q.n, y: weight)
 wrap	line before subtraction	as_i64(i)<0 or tracks.len	line<s.first or tracks.len
 initial	initial change flag	changed: false, count: 0)	changed: true, count: 0)
 initial	empty around distribution	align==4 and count>0:	align==4 and count>=0:
@@ -74,3 +74,32 @@ plan_state	blank preference	preferred: false, dirty: false	preferred: true, dirt
 plan_state	preferred maxima	p.stage==2 or p.stage==3: entry.preferred	p.stage==2 and p.stage==3: entry.preferred
 plan_state	only adjust flexible weights	p.targets==0 and p.flexible and lu_less	p.targets==0 or p.flexible and lu_less
 plan_state	propagate dirty exhaustion	if not gd_sz_distribute(edit p:, edit entry:, edit dirty:): return false	if not gd_sz_distribute(edit p:, edit entry:, edit dirty:): return true
+negative_sum	M2 negative denominator	as_i64(d.hi)<0 or (d.hi==0 and d.lo<GD_ONE_FR)	(d.hi==0 and d.lo<GD_ONE_FR)
+saturated	M4 high product wrap	x*%y.hi	x*y.hi
+saturated	wrapped sign in freeze	gd_sz_signed_less(a: gd_sz_cross(x: q.n, y: weight)	lu_less(a: gd_sz_cross(x: q.n, y: weight)
+cross	wrapped sign in include	gd_sz_signed_less(a: gd_sz_cross(x: a.n, y: b.d)	lu_less(a: gd_sz_cross(x: a.n, y: b.d)
+cross	signed numerator	negative: x<0)	negative: false)
+cross	negative overflow threshold	hi==LU_SIGN and (low.lo!=0 or (x<0)==negative)	hi==LU_SIGN and (x<0)==negative
+limit_plan	growth limit group exception	p.stage<4 or (spanning	p.stage<=4 or (spanning
+limit_plan	fit beyond minimum limit	p.stage==2 or p.stage>=4: entry.beyond	p.stage==2 or p.stage>4: entry.beyond
+limit_plan	general preference	if p.stage==2 or p.stage==3: entry.preferred	if true: entry.preferred
+limit_plan	high limb spread factor	entry.room==0 or (w.lo==0 and w.hi==0)	entry.room==0 or (w.lo==0 and w.hi!=0)
+stage_target	max-content eligibility	max_content: not s.definite and not s.min_content	max_content: not s.definite or not s.min_content
+summary_product	summarize fraction	if not gd_sz_include_checked(edit s:, b: gd_sz_fraction(n: as_i64(t.base), d: w)): return false	if false: return false
+checked_search	third limb loss	high.hi!=0 or hi<low.hi or hi>LU_SIGN	high.hi!=0 and hi<low.hi or hi>LU_SIGN
+checked_search	default release mode	checked: false, freezing: false	checked: true, freezing: false
+checked_search	negation overflow	weight.hi==LU_SIGN and weight.lo==0	weight.hi==LU_SIGN and weight.lo!=0
+checked_search	freeze subtraction guard	f.checked and not definite and ((old.hi	f.checked or not definite and ((old.hi
+checked_search	weight addition mode	f.checked and not definite and ((before.hi	f.checked or not definite and ((before.hi
+checked_search	weight addition overflow	f.checked and not definite and ((before.hi	f.checked and not definite or ((before.hi
+fit_bounds	fit range first line	line>=a.fit_start and	line>a.fit_start and
+fit_bounds	fit range end line	line<a.fit_end:	line<=a.fit_end:
+indefinite_free	free space only with a basis	\t\tif s.definite:\n\t\t\tlet free=	\t\tif true:\n\t\t\tlet free=
+release_default	kernel starts unchecked	simple: false, checked: false, overflow: false	simple: false, checked: true, overflow: false
+beyond_stages	beyond cap at max-auto	if p.stage==2 or p.stage>=4: entry.beyond	if p.stage!=2 or p.stage>=4: entry.beyond
+distribute_room	skip entries without room	if entry.room==0 or (w.lo==0 and w.hi==0): return true	if false: return true
+distribute_room	zero share stays clean	\tif inc==0: return true	\tif false: return true
+distribute_room	zero share result	\tif inc==0: return true	\tif inc==0: return false
+last_target	stop after last target class	if p.targets==3: return true	if false: return true
+empty_span	refuse empty span	span.end>=slots.len or span.start>=span.end: return false	span.end>=slots.len or span.start>span.end: return false
+scan_refusal	limit scan refusal	if not gd_sz_scan(edit p:, edit entry:, t: tracks[at], edit dirty:): return false	if not gd_sz_scan(edit p:, edit entry:, t: tracks[at], edit dirty:): return true

@@ -1,0 +1,27 @@
+// Stage zero prepares the families, one encodes and two decodes.
+// Return 1 for catalogue and bundle errors, 2 for picture records.
+@export_abi
+pub fn ab_bundle_error(stage,code: u32, digest: u64, edit msg: Slice[u8], edit fix: Slice[u8], edit ends: Slice[u32]) -> u32:
+	if code==0 or stage>2 or msg.len<192 or fix.len<128 or ends.len<2: return 0
+	if stage==0 and code>=11 and code<=14:
+		if not ab_texture_fault(code:, found:0, expected:0, reason:b"", edit dst:msg, edit fix:, edit ends:): return 0
+		return 2
+	var p: u32=0
+	if stage==0 and code==1:
+		p=ab_text(edit dst:msg, pos:0, s:b"missing record ")
+		var name: FixedArray[u8,24]=fixed_new()
+		let _=ab_record_name(digest:, edit dst:name.as_mut_slice())
+		p=ab_text(edit dst:msg, pos:p, s:name.as_slice().tail(8))
+	else:
+		var value=code
+		if stage==0 and value==2826: value=826
+		if stage==1 or code==2826: p=ab_text(edit dst:msg, pos:0, s:b"asset bundle encode refused: E")
+		else if stage==2: p=ab_text(edit dst:msg, pos:0, s:b"asset bundle decode refused: E")
+		else: p=ab_text(edit dst:msg, pos:0, s:b"invalid baked catalogue: E")
+		for i in 0..<4:
+			msg[p+3-i]=as_u8(48+value%10)
+			value=value/10
+		p+=4
+	ends[0]=p
+	ends[1]=ab_text(edit dst:fix, pos:0, s:b"supply a valid baked catalogue and its records")
+	return 1

@@ -46,6 +46,18 @@ def prepare():
     });""".replace("EXPORT",match[1])
     source,n=re.subn(r"(?ms)^pub fn (la_jobs_\w+)\((?:(?!^\}).)*?LaserError::from_status\(st\)\?;",record,source)
     assert n==len(re.findall(r"^pub fn la_jobs_",source,re.M))>0
+    # Only fault runs set this selector. Each rerun must fail a named
+    # behavioural assertion, not merely lose an export marker.
+    def seed(name,where,mode,answer):
+        nonlocal source
+        start=source.index("pub fn "+name+"(")
+        pos=source.index(where,start)
+        assert pos < source.index("\n}",start)
+        source=source[:pos]+f'    if std::env::var("LA_JOBS_SEED").as_deref()==Ok("{mode}") {{return Ok({answer})}}\n'+source[pos:]
+    seed("la_jobs_compare","    let st =", "skip-compare","0")
+    seed("la_jobs_compare","    Ok(out_ret)", "discard-compare","0")
+    seed("la_jobs_poll_release","    let st =", "skip-release","25")
+    seed("la_jobs_poll_release","    Ok(out_ret)", "discard-release","25")
     traced=out/"jobs_traced.rs"
     traced.write_text(source)
     digest=hashlib.sha256((out/"libjobs.a").read_bytes()+traced.read_bytes()).hexdigest()
@@ -64,18 +76,46 @@ def integrated():
             report["runtime_calls"]=sorted(p.name for p in Path(hits).iterdir())
             assert {"la_jobs_open","la_jobs_enter","la_jobs_action","la_jobs_poll_release"}<=set(report["runtime_calls"])
             reports.append(report)
-    return reports, probes(work,env)
+    extra=probes(work,env)
+    return reports, extra, fault_checks(work,env)
+
+def fault_checks(work,env):
+    from workspace import OUT
+    checks=[]
+    for label,name,test,reason in [
+        ("compare","la_jobs_compare","reuse_equal_allocations","equal allocation must reuse the checked shape"),
+        ("release","la_jobs_poll_release","release_requires_credit","waiting release requires credit")]:
+        for kind in ("skip","discard"):
+            seed=kind+"-"+label
+            cmd=["cargo","test","--offline","--locked","--release","-p","exact-layout","--lib","jobs_audit::"+test,"--","--test-threads=1"]
+            with tempfile.TemporaryDirectory(dir=out) as hits:
+                run=subprocess.run(cmd,cwd=work,env={**os.environ,**env,"LA_JOBS_HITS":hits,
+                     "LA_JOBS_SEED":seed,"CARGO_TARGET_DIR":str(OUT/("target-"+work.name))},
+                     stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+                (out/(seed+".log")).write_text(run.stdout)
+                called=(Path(hits)/name).exists()
+                assert run.returncode==101 and reason in run.stdout and "1 failed" in run.stdout, (seed,run.stdout[-1500:])
+                assert called==(kind=="discard"), (seed,called)
+                checks.append(dict(seed=seed,command=" ".join(cmd),called=called,refused=True,assertion=reason))
+    print("Integrated faults refused",len(checks))
+    return checks
 
 def probes(work,env):
     results=[]
     for role,target,flags in [("control",mirror("jobs_control"),{}),("adapter",work,env)]:
         path=target/"layout/api/src/job/cold.rs"
         with path.open("a") as f:
-            f.write("\n"+(here/"probes.rs").read_text())
+            source=(here/"probes.rs").read_text()
+            if role=="adapter":
+                source=source.replace("// CHECK_RELEASE_SIZE","assert_eq!(owner.jobs_storage(),(2,6));")
+                source=source.replace("// CHECK_TICKET_SIZE","""let t=j.state.shaping.as_ref().unwrap().tables();
+                assert_eq!((t.directory[0],t.directory[2],t.pending.len()),(8,0,15));""")
+            f.write("\n"+source)
         with tempfile.TemporaryDirectory(dir=out) as hits:
             result=suite(target,"exact-layout","--lib","jobs_audit::","--","--test-threads=1",
                          env={**flags,"LA_JOBS_HITS":hits},label="audit")
-            assert result["passed"]==5
+            assert result["passed"]>0 and result["ignored"]==0
+            if results: assert result["passed"]==results[0]["passed"]
             result["role"]=role
             result["runtime_calls"]=sorted(p.name for p in Path(hits).iterdir())
             results.append(result)

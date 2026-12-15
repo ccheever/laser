@@ -81,6 +81,8 @@ def main():
         Path("bench.json").write_text(json.dumps(report,indent=2)+"\n")
         return
     if mode=="all":
+        from paths import sample
+        report.setdefault(phase,{})["path_operations"]=sample(dest,run)
         from differential import compare
         report.setdefault(phase,{}).update(compare(run,tree,target,dest))
     tests=replay()

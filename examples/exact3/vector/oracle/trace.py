@@ -41,10 +41,18 @@ mod port_probe {
     use super::*;
     use crate as subject;
     include!(env!("PORT_PROBE"));
+    use std::collections::BTreeMap;
     include!(env!("PORT_LINE"));
     #[test]
     fn compare_line_coordinates() {
-        let line = shape(NodeType::SvgLine, &line_input(), &BTreeMap::new()).unwrap();
+        let mut coords=Strings::default();
+        assert_eq!(number_text(-0.0), "-0");
+        assert_eq!(number_text(37.0), "37");
+        for (k,v) in line_input() {
+            coords.insert(k as u32,v);
+        }
+        coords.table.index(true);
+        let line = shape(NodeType::SvgLine, &coords, &Table::default()).unwrap();
         assert_eq!(format!("{line:?}"), include_str!(env!("PORT_LINE_ORIGINAL")));
     }
     #[test]

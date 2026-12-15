@@ -254,10 +254,10 @@ def stress(stock):
                    "--", "-Lnative="+str(abi), "-lstatic=forma")
         log = run(target_dir/"release/examples/fuzz_grammar")
         write(work / "grammar-stress.log", log)
-        matched = re.fullmatch(r"(\d+) comparisons, 0 failures", log.strip())
-        assert matched and int(matched[1]) >= 2_000_000, log
+        matched = re.fullmatch(r"(\d+) comparisons, (\d+) failures", log.strip())
+        assert matched and int(matched[1]) >= 2_000_000 and int(matched[2]) == 0, log
         comparisons = int(matched[1])
-        stage["stress"] = {"seed": 1773, "inputs": comparisons // 2, "comparisons": comparisons, "failures": 0}
+        stage["stress"] = {"seed": 1773, "inputs": comparisons // 2, "comparisons": comparisons, "failures": int(matched[2])}
     finally:
         source.unlink()
 
@@ -310,9 +310,10 @@ def suites(folder, env=None):
     width = cargo(folder, "test", "-p", "contract-lower", "--test", "operand_limits",
                   "--", "--ignored", "--test-threads=1", env=env)
     write(work / f"{folder.name}-operand-limits.log", width)
-    assert "test result: ok. 3 passed; 0 failed; 0 ignored;" in width, width
-    stage.setdefault("extra_operand_limits", {})[folder.name] = 3
-    print(folder.name, counts, "and 3 full-width operand tests", flush=True)
+    limits = re.findall(r"test result: ok\. (\d+) passed; 0 failed; 0 ignored;", width)
+    assert limits == ["3"], width
+    stage.setdefault("extra_operand_limits", {})[folder.name] = int(limits[0])
+    print(folder.name, counts, "and", limits[0], "full-width operand tests", flush=True)
     return counts
 
 

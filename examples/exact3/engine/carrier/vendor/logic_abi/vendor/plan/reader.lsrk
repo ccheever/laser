@@ -6,27 +6,8 @@ pub fn plan_utf8(data: Slice[u8], offset, len: u32) -> bool:
 	certify no_alloc
 	if offset>data.len: return false
 	if len>data.len-offset: return false
-	let end=offset+len
-	var p=offset
-	while p<end:
-		let lead=as_u32(data[p])
-		p+=1
-		if lead<128: continue
-		if lead<194 or lead>244: return false
-		var extra: u32=1
-		if lead>=224: extra=2
-		if lead>=240: extra=3
-		if extra>end-p: return false
-		let first=as_u32(data[p])
-		if lead==224 and first<160: return false
-		if lead==237 and first>=160: return false
-		if lead==240 and first<144: return false
-		if lead==244 and first>=144: return false
-		for i in 0..<extra:
-			let c=as_u32(data[p])
-			if c<128 or c>191: return false
-			p+=1
-	return true
+	let tail=data.tail(offset)
+	return base_validate(tail.take(len))==as_u64(len)
 
 fn plan_reader_new() -> PlanReader:
 	facets no_gc

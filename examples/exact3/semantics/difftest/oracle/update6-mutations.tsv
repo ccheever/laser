@@ -1,0 +1,883 @@
+file	line	class	was	became	result	seconds	source
+shared/strings.lsrk	12	1	<=	<	refused	1	requires rows.start<=rows.end and rows.end<=data.len
+shared/strings.lsrk	12	1	and	or	SURVIVED	1	requires rows.start<=rows.end and rows.end<=data.len
+shared/strings.lsrk	12	1	<=	<	refused	1	requires rows.start<=rows.end and rows.end<=data.len
+shared/strings.lsrk	14	1	>=	>	refused	1	if rows.end-p>=4:
+shared/strings.lsrk	14	1	rows.end-p>=4	false	refused	1	if rows.end-p>=4:
+shared/strings.lsrk	14	1	rows.end-p>=4	true	refused	2	if rows.end-p>=4:
+shared/strings.lsrk	14	2	-	+	refused	1	if rows.end-p>=4:
+shared/strings.lsrk	14	3	4	5	refused	1	if rows.end-p>=4:
+shared/strings.lsrk	14	3	4	3	refused	1	if rows.end-p>=4:
+shared/strings.lsrk	16	1	n<=rows.end-p-4	true	refused	1	if n<=rows.end-p-4:
+shared/strings.lsrk	16	1	n<=rows.end-p-4	false	refused	1	if n<=rows.end-p-4:
+shared/strings.lsrk	16	1	<=	<	refused	1	if n<=rows.end-p-4:
+shared/strings.lsrk	16	2	-	+	refused	1	if n<=rows.end-p-4:
+shared/strings.lsrk	16	2	-	+	refused	1	if n<=rows.end-p-4:
+shared/strings.lsrk	16	3	4	5	refused	1	if n<=rows.end-p-4:
+shared/strings.lsrk	16	3	4	3	refused	1	if n<=rows.end-p-4:
+shared/strings.lsrk	17	2	+	-	refused	1	rows.start=p+4+n
+shared/strings.lsrk	17	2	+	-	refused	1	rows.start=p+4+n
+shared/strings.lsrk	17	3	4	5	refused	1	rows.start=p+4+n
+shared/strings.lsrk	17	3	4	3	refused	1	rows.start=p+4+n
+shared/strings.lsrk	18	2	+	-	refused	1	return DtStrings(start: p+4, end: rows.start)
+shared/strings.lsrk	18	3	4	3	refused	1	return DtStrings(start: p+4, end: rows.start)
+shared/strings.lsrk	18	3	4	5	refused	1	return DtStrings(start: p+4, end: rows.start)
+shared/strings.lsrk	20	3	0xffffffff	0xfffffffe	refused	1	return DtStrings(start: 0xffffffff, end: 0xffffffff)
+shared/strings.lsrk	20	3	0xffffffff	0x100000000	refused	0	return DtStrings(start: 0xffffffff, end: 0xffffffff)
+shared/strings.lsrk	20	3	0xffffffff	0xfffffffe	refused	1	return DtStrings(start: 0xffffffff, end: 0xffffffff)
+shared/strings.lsrk	20	3	0xffffffff	0x100000000	refused	0	return DtStrings(start: 0xffffffff, end: 0xffffffff)
+shared/strings.lsrk	23	1	<=	<	refused	1	requires rows.start<=rows.end and rows.end<=data.len
+shared/strings.lsrk	23	1	and	or	refused	1	requires rows.start<=rows.end and rows.end<=data.len
+shared/strings.lsrk	23	1	<=	<	refused	1	requires rows.start<=rows.end and rows.end<=data.len
+shared/strings.lsrk	25	3	0	1	refused	1	var i: u32=0
+shared/strings.lsrk	26	1	scan.start<scan.end	false	refused	2	while scan.start<scan.end:
+shared/strings.lsrk	26	1	<	<=	SURVIVED	1	while scan.start<scan.end:
+shared/strings.lsrk	28	1	item.start==0xffffffff	true	refused	1	if item.start==0xffffffff: break
+shared/strings.lsrk	28	1	item.start==0xffffffff	false	refused	18	if item.start==0xffffffff: break
+shared/strings.lsrk	28	1	==	!=	refused	1	if item.start==0xffffffff: break
+shared/strings.lsrk	28	3	0xffffffff	0xfffffffe	refused	20	if item.start==0xffffffff: break
+shared/strings.lsrk	28	3	0xffffffff	0x100000000	refused	0	if item.start==0xffffffff: break
+shared/strings.lsrk	29	1	==	!=	refused	2	if item.end-item.start==value.len and data.eq_at(item.start,value): return i
+shared/strings.lsrk	29	1	item.end-item.start==value.len and data.eq_at(item.start,value)	false	refused	1	if item.end-item.start==value.len and data.eq_at(item.start,value): return i
+shared/strings.lsrk	29	1	and	or	refused	1	if item.end-item.start==value.len and data.eq_at(item.start,value): return i
+shared/strings.lsrk	29	1	item.end-item.start==value.len and data.eq_at(item.start,value)	true	refused	2	if item.end-item.start==value.len and data.eq_at(item.start,value): return i
+shared/strings.lsrk	29	2	-	+	refused	1	if item.end-item.start==value.len and data.eq_at(item.start,value): return i
+shared/strings.lsrk	30	3	1	2	refused	1	i+=1
+shared/strings.lsrk	30	3	1	0	refused	1	i+=1
+shared/strings.lsrk	31	3	0xffffffff	0x100000000	refused	0	return 0xffffffff
+shared/strings.lsrk	31	3	0xffffffff	0xfffffffe	refused	1	return 0xffffffff
+shared/strings.lsrk	34	1	<=	<	refused	1	requires at+4<=data.len
+shared/strings.lsrk	34	2	+	-	refused	1	requires at+4<=data.len
+shared/strings.lsrk	34	3	4	3	SURVIVED	1	requires at+4<=data.len
+shared/strings.lsrk	34	3	4	5	refused	1	requires at+4<=data.len
+shared/strings.lsrk	35	1	<	<=	refused	0	for i in 0..<4:
+shared/strings.lsrk	35	3	4	5	refused	1	for i in 0..<4:
+shared/strings.lsrk	35	3	4	3	refused	1	for i in 0..<4:
+shared/strings.lsrk	36	2	+	-	refused	1	data[at+i]=as_u8(n>>(8*i))
+shared/strings.lsrk	36	2	>>	<<	refused	2	data[at+i]=as_u8(n>>(8*i))
+shared/strings.lsrk	36	3	8	7	refused	1	data[at+i]=as_u8(n>>(8*i))
+shared/strings.lsrk	36	3	8	9	refused	1	data[at+i]=as_u8(n>>(8*i))
+shared/strings.lsrk	39	1	<=	<	refused	1	requires rows.start<=rows.end and rows.end<=data.len
+shared/strings.lsrk	39	1	<=	<	refused	1	requires rows.start<=rows.end and rows.end<=data.len
+shared/strings.lsrk	39	1	and	or	refused	2	requires rows.start<=rows.end and rows.end<=data.len
+shared/strings.lsrk	41	1	>	>=	refused	1	if data.len-at<4 or value.len>data.len-at-4: return false
+shared/strings.lsrk	41	1	<	<=	refused	8	if data.len-at<4 or value.len>data.len-at-4: return false
+shared/strings.lsrk	41	1	false	true	refused	2	if data.len-at<4 or value.len>data.len-at-4: return false
+shared/strings.lsrk	41	1	data.len-at<4 or value.len>data.len-at-4	true	refused	1	if data.len-at<4 or value.len>data.len-at-4: return false
+shared/strings.lsrk	41	1	or	and	refused	1	if data.len-at<4 or value.len>data.len-at-4: return false
+shared/strings.lsrk	41	1	data.len-at<4 or value.len>data.len-at-4	false	refused	1	if data.len-at<4 or value.len>data.len-at-4: return false
+shared/strings.lsrk	41	2	-	+	refused	1	if data.len-at<4 or value.len>data.len-at-4: return false
+shared/strings.lsrk	41	2	-	+	refused	1	if data.len-at<4 or value.len>data.len-at-4: return false
+shared/strings.lsrk	41	2	-	+	refused	1	if data.len-at<4 or value.len>data.len-at-4: return false
+shared/strings.lsrk	41	3	4	3	refused	1	if data.len-at<4 or value.len>data.len-at-4: return false
+shared/strings.lsrk	41	3	4	5	refused	1	if data.len-at<4 or value.len>data.len-at-4: return false
+shared/strings.lsrk	41	3	4	5	refused	1	if data.len-at<4 or value.len>data.len-at-4: return false
+shared/strings.lsrk	41	3	4	3	refused	1	if data.len-at<4 or value.len>data.len-at-4: return false
+shared/strings.lsrk	43	1	<	<=	refused	0	for i in 0..<value.len:
+shared/strings.lsrk	44	2	+	-	refused	1	data[at+4+i]=value[i]
+shared/strings.lsrk	44	2	+	-	refused	1	data[at+4+i]=value[i]
+shared/strings.lsrk	44	3	4	5	refused	1	data[at+4+i]=value[i]
+shared/strings.lsrk	44	3	4	3	refused	1	data[at+4+i]=value[i]
+shared/strings.lsrk	45	2	+	-	refused	2	rows.end=at+4+value.len
+shared/strings.lsrk	45	2	+	-	refused	1	rows.end=at+4+value.len
+shared/strings.lsrk	45	3	4	5	refused	1	rows.end=at+4+value.len
+shared/strings.lsrk	45	3	4	3	refused	1	rows.end=at+4+value.len
+shared/strings.lsrk	46	1	true	false	refused	2	return true
+shared/strings.lsrk	50	1	<=	<	refused	1	requires rows.start<=rows.end and rows.end<=data.len
+shared/strings.lsrk	50	1	<=	<	refused	2	requires rows.start<=rows.end and rows.end<=data.len
+shared/strings.lsrk	50	1	and	or	SURVIVED	1	requires rows.start<=rows.end and rows.end<=data.len
+shared/strings.lsrk	51	1	!=	==	refused	1	if dt_strings_find(data:, rows:, value:)!=0xffffffff: return true
+shared/strings.lsrk	51	1	dt_strings_find(data:, rows:, value:)!=0xffffffff	true	refused	1	if dt_strings_find(data:, rows:, value:)!=0xffffffff: return true
+shared/strings.lsrk	51	1	dt_strings_find(data:, rows:, value:)!=0xffffffff	false	refused	3	if dt_strings_find(data:, rows:, value:)!=0xffffffff: return true
+shared/strings.lsrk	51	1	true	false	refused	1	if dt_strings_find(data:, rows:, value:)!=0xffffffff: return true
+shared/strings.lsrk	51	3	0xffffffff	0xfffffffe	refused	1	if dt_strings_find(data:, rows:, value:)!=0xffffffff: return true
+shared/strings.lsrk	51	3	0xffffffff	0x100000000	refused	0	if dt_strings_find(data:, rows:, value:)!=0xffffffff: return true
+shared/strings.lsrk	57	1	<=	<	refused	1	requires rows.start<=rows.end and rows.end<=data.len
+shared/strings.lsrk	57	1	and	or	SURVIVED	1	requires rows.start<=rows.end and rows.end<=data.len
+shared/strings.lsrk	57	1	<=	<	refused	2	requires rows.start<=rows.end and rows.end<=data.len
+shared/strings.lsrk	58	1	<=	<	refused	1	requires inner.start<=inner.end and inner.end<=data.len
+shared/strings.lsrk	58	1	and	or	refused	1	requires inner.start<=inner.end and inner.end<=data.len
+shared/strings.lsrk	58	1	<=	<	refused	2	requires inner.start<=inner.end and inner.end<=data.len
+shared/strings.lsrk	59	1	false	true	refused	1	if rows.end-rows.start<4 or inner.start!=rows.end: return false
+shared/strings.lsrk	59	1	!=	==	refused	1	if rows.end-rows.start<4 or inner.start!=rows.end: return false
+shared/strings.lsrk	59	1	or	and	refused	1	if rows.end-rows.start<4 or inner.start!=rows.end: return false
+shared/strings.lsrk	59	1	rows.end-rows.start<4 or inner.start!=rows.end	false	refused	1	if rows.end-rows.start<4 or inner.start!=rows.end: return false
+shared/strings.lsrk	59	1	<	<=	refused	2	if rows.end-rows.start<4 or inner.start!=rows.end: return false
+shared/strings.lsrk	59	1	rows.end-rows.start<4 or inner.start!=rows.end	true	refused	1	if rows.end-rows.start<4 or inner.start!=rows.end: return false
+shared/strings.lsrk	59	2	-	+	refused	1	if rows.end-rows.start<4 or inner.start!=rows.end: return false
+shared/strings.lsrk	59	3	4	3	refused	1	if rows.end-rows.start<4 or inner.start!=rows.end: return false
+shared/strings.lsrk	59	3	4	5	refused	1	if rows.end-rows.start<4 or inner.start!=rows.end: return false
+shared/strings.lsrk	60	1	data.read_u32_le(rows.end-4)!=0	false	refused	1	if data.read_u32_le(rows.end-4)!=0: return false
+shared/strings.lsrk	60	1	data.read_u32_le(rows.end-4)!=0	true	refused	1	if data.read_u32_le(rows.end-4)!=0: return false
+shared/strings.lsrk	60	1	false	true	refused	1	if data.read_u32_le(rows.end-4)!=0: return false
+shared/strings.lsrk	60	1	!=	==	refused	3	if data.read_u32_le(rows.end-4)!=0: return false
+shared/strings.lsrk	60	2	-	+	refused	1	if data.read_u32_le(rows.end-4)!=0: return false
+shared/strings.lsrk	60	3	4	5	refused	1	if data.read_u32_le(rows.end-4)!=0: return false
+shared/strings.lsrk	60	3	4	3	refused	1	if data.read_u32_le(rows.end-4)!=0: return false
+shared/strings.lsrk	60	3	0	1	refused	1	if data.read_u32_le(rows.end-4)!=0: return false
+shared/strings.lsrk	61	2	-	+	refused	1	dt_strings_length(edit data:, at: rows.end-4, n: inner.end-inner.start)
+shared/strings.lsrk	61	2	-	+	refused	1	dt_strings_length(edit data:, at: rows.end-4, n: inner.end-inner.start)
+shared/strings.lsrk	61	3	4	5	refused	1	dt_strings_length(edit data:, at: rows.end-4, n: inner.end-inner.start)
+shared/strings.lsrk	61	3	4	3	refused	1	dt_strings_length(edit data:, at: rows.end-4, n: inner.end-inner.start)
+shared/strings.lsrk	63	1	true	false	refused	1	return true
+generate/reads.lsrk	5	3	0	1	refused	2	var scan=DtStrings(start: 0, end: table.len)
+generate/reads.lsrk	6	1	<	<=	SURVIVED	1	while scan.start<scan.end:
+generate/reads.lsrk	6	1	scan.start<scan.end	false	refused	2	while scan.start<scan.end:
+generate/reads.lsrk	9	1	value.start==0xffffffff	true	refused	1	if value.start==0xffffffff: break
+generate/reads.lsrk	9	1	==	!=	refused	2	if value.start==0xffffffff: break
+generate/reads.lsrk	9	1	value.start==0xffffffff	false	refused	1	if value.start==0xffffffff: break
+generate/reads.lsrk	9	3	0xffffffff	0xfffffffe	refused	2	if value.start==0xffffffff: break
+generate/reads.lsrk	9	3	0xffffffff	0x100000000	refused	0	if value.start==0xffffffff: break
+generate/reads.lsrk	10	1	key.end-key.start==name.len and table.eq_at(key.start,name)	true	refused	1	if key.end-key.start==name.len and table.eq_at(key.start,name): return value
+generate/reads.lsrk	10	1	and	or	refused	2	if key.end-key.start==name.len and table.eq_at(key.start,name): return value
+generate/reads.lsrk	10	1	key.end-key.start==name.len and table.eq_at(key.start,name)	false	refused	1	if key.end-key.start==name.len and table.eq_at(key.start,name): return value
+generate/reads.lsrk	10	1	==	!=	refused	1	if key.end-key.start==name.len and table.eq_at(key.start,name): return value
+generate/reads.lsrk	10	2	-	+	refused	1	if key.end-key.start==name.len and table.eq_at(key.start,name): return value
+generate/reads.lsrk	11	3	0	1	refused	2	return dt_strings_new(0)
+generate/reads.lsrk	15	1	>=	>	refused	2	return end>=0xfffffffe
+generate/reads.lsrk	15	3	0xfffffffe	0xfffffffd	refused	2	return end>=0xfffffffe
+generate/reads.lsrk	15	3	0xfffffffe	0xffffffff	refused	2	return end>=0xfffffffe
+generate/reads.lsrk	18	1	and	or	SURVIVED	1	requires part.start<=part.end and part.end<=src.len
+generate/reads.lsrk	18	1	<=	<	refused	1	requires part.start<=part.end and part.end<=src.len
+generate/reads.lsrk	18	1	<=	<	refused	1	requires part.start<=part.end and part.end<=src.len
+generate/reads.lsrk	19	1	<=	<	refused	1	requires rows.start<=rows.end and rows.end<=dst.len
+generate/reads.lsrk	19	1	<=	<	refused	1	requires rows.start<=rows.end and rows.end<=dst.len
+generate/reads.lsrk	19	1	and	or	SURVIVED	1	requires rows.start<=rows.end and rows.end<=dst.len
+generate/reads.lsrk	21	1	<	<=	refused	2	while scan.start<scan.end:
+generate/reads.lsrk	21	1	scan.start<scan.end	false	refused	2	while scan.start<scan.end:
+generate/reads.lsrk	23	1	item.start==0xffffffff	false	refused	2	if item.start==0xffffffff: return 0xfffffffe
+generate/reads.lsrk	23	1	item.start==0xffffffff	true	refused	1	if item.start==0xffffffff: return 0xfffffffe
+generate/reads.lsrk	23	1	==	!=	refused	2	if item.start==0xffffffff: return 0xfffffffe
+generate/reads.lsrk	23	3	0xfffffffe	0xffffffff	refused	2	if item.start==0xffffffff: return 0xfffffffe
+generate/reads.lsrk	23	3	0xffffffff	0x100000000	refused	0	if item.start==0xffffffff: return 0xfffffffe
+generate/reads.lsrk	23	3	0xffffffff	0xfffffffe	refused	1	if item.start==0xffffffff: return 0xfffffffe
+generate/reads.lsrk	23	3	0xfffffffe	0xfffffffd	refused	2	if item.start==0xffffffff: return 0xfffffffe
+generate/reads.lsrk	24	2	-	+	refused	2	let s=src.tail(item.start).take(item.end-item.start)
+generate/reads.lsrk	25	1	not dt_strings_include(edit data: dst, edit rows:, value: s)	false	refused	2	if not dt_strings_include(edit data: dst, edit rows:, value: s): return 0xffffffff
+generate/reads.lsrk	25	1	not dt_strings_include(edit data: dst, edit rows:, value: s)	true	refused	1	if not dt_strings_include(edit data: dst, edit rows:, value: s): return 0xffffffff
+generate/reads.lsrk	25	1	not	(removed)	refused	1	if not dt_strings_include(edit data: dst, edit rows:, value: s): return 0xffffffff
+generate/reads.lsrk	25	3	0xffffffff	0x100000000	refused	0	if not dt_strings_include(edit data: dst, edit rows:, value: s): return 0xffffffff
+generate/reads.lsrk	25	3	0xffffffff	0xfffffffe	refused	1	if not dt_strings_include(edit data: dst, edit rows:, value: s): return 0xffffffff
+generate/reads.lsrk	33	3	0	1	refused	2	var scan=DtStrings(start: 0, end: table.len)
+generate/reads.lsrk	34	3	0	1	refused	2	var outer=dt_strings_new(0)
+generate/reads.lsrk	35	1	scan.start<scan.end	false	refused	1	while scan.start<scan.end:
+generate/reads.lsrk	35	1	<	<=	refused	1	while scan.start<scan.end:
+generate/reads.lsrk	38	1	value.start==0xffffffff	true	refused	1	if value.start==0xffffffff: return 0xfffffffe
+generate/reads.lsrk	38	1	value.start==0xffffffff	false	refused	2	if value.start==0xffffffff: return 0xfffffffe
+generate/reads.lsrk	38	1	==	!=	refused	1	if value.start==0xffffffff: return 0xfffffffe
+generate/reads.lsrk	38	3	0xffffffff	0x100000000	refused	0	if value.start==0xffffffff: return 0xfffffffe
+generate/reads.lsrk	38	3	0xfffffffe	0xffffffff	refused	2	if value.start==0xffffffff: return 0xfffffffe
+generate/reads.lsrk	38	3	0xffffffff	0xfffffffe	refused	2	if value.start==0xffffffff: return 0xfffffffe
+generate/reads.lsrk	38	3	0xfffffffe	0xfffffffd	refused	1	if value.start==0xffffffff: return 0xfffffffe
+generate/reads.lsrk	39	2	-	+	refused	2	let k=table.tail(key.start).take(key.end-key.start)
+generate/reads.lsrk	40	1	==	!=	refused	2	if k.len==name.len and k.eq_at(0,name): continue
+generate/reads.lsrk	40	1	and	or	refused	2	if k.len==name.len and k.eq_at(0,name): continue
+generate/reads.lsrk	40	1	k.len==name.len and k.eq_at(0,name)	true	refused	1	if k.len==name.len and k.eq_at(0,name): continue
+generate/reads.lsrk	40	1	k.len==name.len and k.eq_at(0,name)	false	refused	2	if k.len==name.len and k.eq_at(0,name): continue
+generate/reads.lsrk	40	3	0	1	refused	1	if k.len==name.len and k.eq_at(0,name): continue
+generate/reads.lsrk	41	1	not	(removed)	refused	2	if not dt_strings_push(edit data: dst, edit rows: outer, value: k): return 0xffffffff
+generate/reads.lsrk	41	1	not dt_strings_push(edit data: dst, edit rows: outer, value: k)	true	refused	2	if not dt_strings_push(edit data: dst, edit rows: outer, value: k): return 0xffffffff
+generate/reads.lsrk	41	1	not dt_strings_push(edit data: dst, edit rows: outer, value: k)	false	refused	2	if not dt_strings_push(edit data: dst, edit rows: outer, value: k): return 0xffffffff
+generate/reads.lsrk	41	3	0xffffffff	0x100000000	refused	0	if not dt_strings_push(edit data: dst, edit rows: outer, value: k): return 0xffffffff
+generate/reads.lsrk	41	3	0xffffffff	0xfffffffe	refused	1	if not dt_strings_push(edit data: dst, edit rows: outer, value: k): return 0xffffffff
+generate/reads.lsrk	42	2	-	+	refused	1	let v=table.tail(value.start).take(value.end-value.start)
+generate/reads.lsrk	43	1	not dt_strings_push(edit data: dst, edit rows: outer, value: v)	true	refused	2	if not dt_strings_push(edit data: dst, edit rows: outer, value: v): return 0xffffffff
+generate/reads.lsrk	43	1	not dt_strings_push(edit data: dst, edit rows: outer, value: v)	false	refused	1	if not dt_strings_push(edit data: dst, edit rows: outer, value: v): return 0xffffffff
+generate/reads.lsrk	43	1	not	(removed)	refused	2	if not dt_strings_push(edit data: dst, edit rows: outer, value: v): return 0xffffffff
+generate/reads.lsrk	43	3	0xffffffff	0x100000000	refused	0	if not dt_strings_push(edit data: dst, edit rows: outer, value: v): return 0xffffffff
+generate/reads.lsrk	43	3	0xffffffff	0xfffffffe	refused	1	if not dt_strings_push(edit data: dst, edit rows: outer, value: v): return 0xffffffff
+generate/reads.lsrk	44	1	not	(removed)	refused	2	if not dt_strings_push(edit data: dst, edit rows: outer, value: name): return 0xffffffff
+generate/reads.lsrk	44	1	not dt_strings_push(edit data: dst, edit rows: outer, value: name)	true	refused	1	if not dt_strings_push(edit data: dst, edit rows: outer, value: name): return 0xffffffff
+generate/reads.lsrk	44	1	not dt_strings_push(edit data: dst, edit rows: outer, value: name)	false	refused	2	if not dt_strings_push(edit data: dst, edit rows: outer, value: name): return 0xffffffff
+generate/reads.lsrk	44	3	0xffffffff	0xfffffffe	refused	2	if not dt_strings_push(edit data: dst, edit rows: outer, value: name): return 0xffffffff
+generate/reads.lsrk	44	3	0xffffffff	0x100000000	refused	0	if not dt_strings_push(edit data: dst, edit rows: outer, value: name): return 0xffffffff
+generate/reads.lsrk	45	1	"not dt_strings_push(edit data: dst, edit rows: outer, value: b"""")"	true	refused	2	"if not dt_strings_push(edit data: dst, edit rows: outer, value: b""""): return 0xffffffff"
+generate/reads.lsrk	45	1	"not dt_strings_push(edit data: dst, edit rows: outer, value: b"""")"	false	refused	1	"if not dt_strings_push(edit data: dst, edit rows: outer, value: b""""): return 0xffffffff"
+generate/reads.lsrk	45	1	not	(removed)	refused	2	"if not dt_strings_push(edit data: dst, edit rows: outer, value: b""""): return 0xffffffff"
+generate/reads.lsrk	45	3	0xffffffff	0xfffffffe	refused	2	"if not dt_strings_push(edit data: dst, edit rows: outer, value: b""""): return 0xffffffff"
+generate/reads.lsrk	45	3	0xffffffff	0x100000000	refused	0	"if not dt_strings_push(edit data: dst, edit rows: outer, value: b""""): return 0xffffffff"
+generate/reads.lsrk	47	1	<	<=	refused	0	for i in 0..<spans.len:
+generate/reads.lsrk	48	2	>>	<<	refused	2	let at=as_u32(spans[i]>>32)
+generate/reads.lsrk	48	3	32	33	refused	1	let at=as_u32(spans[i]>>32)
+generate/reads.lsrk	48	3	32	31	refused	2	let at=as_u32(spans[i]>>32)
+generate/reads.lsrk	50	1	or	and	refused	2	if at>text.len or n>text.len-at: return 0xfffffffe
+generate/reads.lsrk	50	1	at>text.len or n>text.len-at	true	refused	1	if at>text.len or n>text.len-at: return 0xfffffffe
+generate/reads.lsrk	50	1	at>text.len or n>text.len-at	false	refused	1	if at>text.len or n>text.len-at: return 0xfffffffe
+generate/reads.lsrk	50	1	>	>=	refused	2	if at>text.len or n>text.len-at: return 0xfffffffe
+generate/reads.lsrk	50	1	>	>=	refused	2	if at>text.len or n>text.len-at: return 0xfffffffe
+generate/reads.lsrk	50	2	-	+	refused	1	if at>text.len or n>text.len-at: return 0xfffffffe
+generate/reads.lsrk	50	3	0xfffffffe	0xfffffffd	refused	2	if at>text.len or n>text.len-at: return 0xfffffffe
+generate/reads.lsrk	50	3	0xfffffffe	0xffffffff	refused	2	if at>text.len or n>text.len-at: return 0xfffffffe
+generate/reads.lsrk	52	1	not dt_strings_include(edit data: dst, edit rows:, value: word)	true	refused	2	if not dt_strings_include(edit data: dst, edit rows:, value: word): return 0xffffffff
+generate/reads.lsrk	52	1	not	(removed)	refused	1	if not dt_strings_include(edit data: dst, edit rows:, value: word): return 0xffffffff
+generate/reads.lsrk	52	1	not dt_strings_include(edit data: dst, edit rows:, value: word)	false	refused	2	if not dt_strings_include(edit data: dst, edit rows:, value: word): return 0xffffffff
+generate/reads.lsrk	52	3	0xffffffff	0x100000000	refused	0	if not dt_strings_include(edit data: dst, edit rows:, value: word): return 0xffffffff
+generate/reads.lsrk	52	3	0xffffffff	0xfffffffe	refused	1	if not dt_strings_include(edit data: dst, edit rows:, value: word): return 0xffffffff
+generate/reads.lsrk	55	1	dt_gen_problem(end)	true	refused	1	if dt_gen_problem(end): return end
+generate/reads.lsrk	55	1	dt_gen_problem(end)	false	refused	2	if dt_gen_problem(end): return end
+generate/reads.lsrk	56	1	not dt_strings_close(edit data: dst, edit rows: outer, inner: rows)	false	refused	0	if not dt_strings_close(edit data: dst, edit rows: outer, inner: rows): return 0xfffffffe
+generate/reads.lsrk	56	1	not	(removed)	refused	2	if not dt_strings_close(edit data: dst, edit rows: outer, inner: rows): return 0xfffffffe
+generate/reads.lsrk	56	1	not dt_strings_close(edit data: dst, edit rows: outer, inner: rows)	true	refused	0	if not dt_strings_close(edit data: dst, edit rows: outer, inner: rows): return 0xfffffffe
+generate/reads.lsrk	56	3	0xfffffffe	0xfffffffd	SURVIVED	1	if not dt_strings_close(edit data: dst, edit rows: outer, inner: rows): return 0xfffffffe
+generate/reads.lsrk	56	3	0xfffffffe	0xffffffff	SURVIVED	1	if not dt_strings_close(edit data: dst, edit rows: outer, inner: rows): return 0xfffffffe
+generate/reads.lsrk	62	1	<=	<	refused	3	requires used<=dst.len
+generate/reads.lsrk	63	3	0	1	refused	2	var rows=DtStrings(start: 0, end: used)
+generate/reads.lsrk	64	1	not dt_strings_include(edit data: dst, edit rows:, value: slot)	true	refused	2	if not dt_strings_include(edit data: dst, edit rows:, value: slot): return 0xffffffff
+generate/reads.lsrk	64	1	not	(removed)	refused	2	if not dt_strings_include(edit data: dst, edit rows:, value: slot): return 0xffffffff
+generate/reads.lsrk	64	1	not dt_strings_include(edit data: dst, edit rows:, value: slot)	false	refused	2	if not dt_strings_include(edit data: dst, edit rows:, value: slot): return 0xffffffff
+generate/reads.lsrk	64	3	0xffffffff	0xfffffffe	refused	2	if not dt_strings_include(edit data: dst, edit rows:, value: slot): return 0xffffffff
+generate/reads.lsrk	64	3	0xffffffff	0x100000000	refused	0	if not dt_strings_include(edit data: dst, edit rows:, value: slot): return 0xffffffff
+generate/reads.lsrk	70	1	<=	<	refused	1	requires used<=dst.len
+generate/reads.lsrk	71	3	0	1	refused	2	var rows=DtStrings(start: 0, end: used)
+generate/reads.lsrk	72	3	0	1	refused	1	return dt_gen_union(src: arm, part: DtStrings(start: 0, end: arm.len), edit dst:, edit rows:)
+generate/reads.lsrk	77	3	0	1	refused	1	let writes=DtStrings(start: 0, end: written.len)
+generate/reads.lsrk	78	1	!=	==	refused	2	if dt_strings_find(data: written, rows: writes, value: name)!=0xffffffff: return true
+generate/reads.lsrk	78	1	true	false	refused	2	if dt_strings_find(data: written, rows: writes, value: name)!=0xffffffff: return true
+generate/reads.lsrk	78	1	dt_strings_find(data: written, rows: writes, value: name)!=0xffffffff	true	refused	1	if dt_strings_find(data: written, rows: writes, value: name)!=0xffffffff: return true
+generate/reads.lsrk	78	1	dt_strings_find(data: written, rows: writes, value: name)!=0xffffffff	false	refused	1	if dt_strings_find(data: written, rows: writes, value: name)!=0xffffffff: return true
+generate/reads.lsrk	78	3	0xffffffff	0x100000000	refused	0	if dt_strings_find(data: written, rows: writes, value: name)!=0xffffffff: return true
+generate/reads.lsrk	78	3	0xffffffff	0xfffffffe	refused	2	if dt_strings_find(data: written, rows: writes, value: name)!=0xffffffff: return true
+generate/reads.lsrk	80	1	<	<=	SURVIVED	1	while scan.start<scan.end:
+generate/reads.lsrk	80	1	scan.start<scan.end	false	refused	2	while scan.start<scan.end:
+generate/reads.lsrk	82	1	item.start==0xffffffff	true	refused	2	if item.start==0xffffffff: break
+generate/reads.lsrk	82	1	==	!=	refused	1	if item.start==0xffffffff: break
+generate/reads.lsrk	82	1	item.start==0xffffffff	false	refused	2	if item.start==0xffffffff: break
+generate/reads.lsrk	82	3	0xffffffff	0x100000000	refused	0	if item.start==0xffffffff: break
+generate/reads.lsrk	82	3	0xffffffff	0xfffffffe	refused	1	if item.start==0xffffffff: break
+generate/reads.lsrk	83	2	-	+	refused	1	let s=table.tail(item.start).take(item.end-item.start)
+generate/reads.lsrk	84	1	!=	==	refused	2	if dt_strings_find(data: written, rows: writes, value: s)!=0xffffffff: return true
+generate/reads.lsrk	84	1	dt_strings_find(data: written, rows: writes, value: s)!=0xffffffff	true	refused	2	if dt_strings_find(data: written, rows: writes, value: s)!=0xffffffff: return true
+generate/reads.lsrk	84	1	true	false	refused	2	if dt_strings_find(data: written, rows: writes, value: s)!=0xffffffff: return true
+generate/reads.lsrk	84	1	dt_strings_find(data: written, rows: writes, value: s)!=0xffffffff	false	refused	2	if dt_strings_find(data: written, rows: writes, value: s)!=0xffffffff: return true
+generate/reads.lsrk	84	3	0xffffffff	0xfffffffe	refused	2	if dt_strings_find(data: written, rows: writes, value: s)!=0xffffffff: return true
+generate/reads.lsrk	84	3	0xffffffff	0x100000000	refused	0	if dt_strings_find(data: written, rows: writes, value: s)!=0xffffffff: return true
+generate/reads.lsrk	85	1	false	true	refused	2	return false
+generate/reads.lsrk	88	1	<=	<	refused	1	requires at<=dst.len
+generate/reads.lsrk	89	1	text.len>dst.len-at	false	refused	2	if text.len>dst.len-at: return false
+generate/reads.lsrk	89	1	>	>=	refused	1	if text.len>dst.len-at: return false
+generate/reads.lsrk	89	1	text.len>dst.len-at	true	refused	1	if text.len>dst.len-at: return false
+generate/reads.lsrk	89	1	false	true	refused	1	if text.len>dst.len-at: return false
+generate/reads.lsrk	89	2	-	+	refused	2	if text.len>dst.len-at: return false
+generate/reads.lsrk	90	1	<	<=	refused	0	for i in 0..<text.len:
+generate/reads.lsrk	91	2	+	-	refused	2	dst[at+i]=text[i]
+generate/reads.lsrk	93	1	true	false	refused	2	return true
+generate/reads.lsrk	98	1	<=	<	refused	2	requires used<=saved.len
+generate/reads.lsrk	99	3	0	1	refused	1	var dot: u32=0
+generate/reads.lsrk	100	1	dot<path.len and path[dot]!=46	false	refused	1	while dot<path.len and path[dot]!=46:
+generate/reads.lsrk	100	1	!=	==	refused	1	while dot<path.len and path[dot]!=46:
+generate/reads.lsrk	100	1	and	or	refused	1	while dot<path.len and path[dot]!=46:
+generate/reads.lsrk	100	1	<	<=	refused	1	while dot<path.len and path[dot]!=46:
+generate/reads.lsrk	100	3	46	45	refused	1	while dot<path.len and path[dot]!=46:
+generate/reads.lsrk	100	3	46	47	refused	2	while dot<path.len and path[dot]!=46:
+generate/reads.lsrk	101	3	1	2	refused	2	dot+=1
+generate/reads.lsrk	101	3	1	0	timeout	20	dot+=1
+generate/reads.lsrk	103	3	0	1	refused	1	var at: u32=0
+generate/reads.lsrk	104	1	not dt_gen_emit(edit dst:, edit at:, text: root)	false	refused	1	if not dt_gen_emit(edit dst:, edit at:, text: root): return 0xffffffff
+generate/reads.lsrk	104	1	not dt_gen_emit(edit dst:, edit at:, text: root)	true	refused	2	if not dt_gen_emit(edit dst:, edit at:, text: root): return 0xffffffff
+generate/reads.lsrk	104	1	not	(removed)	refused	1	if not dt_gen_emit(edit dst:, edit at:, text: root): return 0xffffffff
+generate/reads.lsrk	104	3	0xffffffff	0xfffffffe	refused	1	if not dt_gen_emit(edit dst:, edit at:, text: root): return 0xffffffff
+generate/reads.lsrk	104	3	0xffffffff	0x100000000	refused	0	if not dt_gen_emit(edit dst:, edit at:, text: root): return 0xffffffff
+generate/reads.lsrk	105	1	and	or	refused	2	let stale=not bypass and dt_gen_stale(table:, written:, name: root)
+generate/reads.lsrk	105	1	not	(removed)	refused	1	let stale=not bypass and dt_gen_stale(table:, written:, name: root)
+generate/reads.lsrk	106	1	"stale and not dt_gen_emit(edit dst:, edit at:, text: b""Was"")"	true	refused	1	"if stale and not dt_gen_emit(edit dst:, edit at:, text: b""Was""): return 0xffffffff"
+generate/reads.lsrk	106	1	not	(removed)	refused	2	"if stale and not dt_gen_emit(edit dst:, edit at:, text: b""Was""): return 0xffffffff"
+generate/reads.lsrk	106	1	and	or	refused	1	"if stale and not dt_gen_emit(edit dst:, edit at:, text: b""Was""): return 0xffffffff"
+generate/reads.lsrk	106	1	"stale and not dt_gen_emit(edit dst:, edit at:, text: b""Was"")"	false	refused	1	"if stale and not dt_gen_emit(edit dst:, edit at:, text: b""Was""): return 0xffffffff"
+generate/reads.lsrk	106	3	0xffffffff	0xfffffffe	refused	2	"if stale and not dt_gen_emit(edit dst:, edit at:, text: b""Was""): return 0xffffffff"
+generate/reads.lsrk	106	3	0xffffffff	0x100000000	refused	0	"if stale and not dt_gen_emit(edit dst:, edit at:, text: b""Was""): return 0xffffffff"
+generate/reads.lsrk	107	1	not	(removed)	refused	1	if not dt_gen_emit(edit dst:, edit at:, text: path.tail(dot)): return 0xffffffff
+generate/reads.lsrk	107	1	not dt_gen_emit(edit dst:, edit at:, text: path.tail(dot))	false	refused	1	if not dt_gen_emit(edit dst:, edit at:, text: path.tail(dot)): return 0xffffffff
+generate/reads.lsrk	107	1	not dt_gen_emit(edit dst:, edit at:, text: path.tail(dot))	true	refused	1	if not dt_gen_emit(edit dst:, edit at:, text: path.tail(dot)): return 0xffffffff
+generate/reads.lsrk	107	3	0xffffffff	0x100000000	refused	0	if not dt_gen_emit(edit dst:, edit at:, text: path.tail(dot)): return 0xffffffff
+generate/reads.lsrk	107	3	0xffffffff	0xfffffffe	refused	1	if not dt_gen_emit(edit dst:, edit at:, text: path.tail(dot)): return 0xffffffff
+generate/reads.lsrk	108	1	stale	true	refused	2	if stale:
+generate/reads.lsrk	108	1	stale	false	refused	2	if stale:
+generate/reads.lsrk	110	1	==	!=	refused	2	if end==0xffffffff: return end
+generate/reads.lsrk	110	1	end==0xffffffff	false	refused	2	if end==0xffffffff: return end
+generate/reads.lsrk	110	1	end==0xffffffff	true	refused	2	if end==0xffffffff: return end
+generate/reads.lsrk	110	3	0xffffffff	0x100000000	refused	0	if end==0xffffffff: return end
+generate/reads.lsrk	110	3	0xffffffff	0xfffffffe	refused	2	if end==0xffffffff: return end
+generate/reads.lsrk	117	1	<=	<	refused	1	requires used<=saved.len
+generate/reads.lsrk	118	3	0	1	refused	1	var scan=DtStrings(start: 0, end: used)
+generate/reads.lsrk	119	3	0	1	refused	2	var at: u32=0
+generate/reads.lsrk	120	1	<	<=	refused	1	while scan.start<scan.end:
+generate/reads.lsrk	120	1	scan.start<scan.end	false	refused	2	while scan.start<scan.end:
+generate/reads.lsrk	122	1	==	!=	refused	2	if item.start==0xffffffff: return 0xfffffffe
+generate/reads.lsrk	122	1	item.start==0xffffffff	true	refused	1	if item.start==0xffffffff: return 0xfffffffe
+generate/reads.lsrk	122	1	item.start==0xffffffff	false	refused	1	if item.start==0xffffffff: return 0xfffffffe
+generate/reads.lsrk	122	3	0xffffffff	0x100000000	refused	0	if item.start==0xffffffff: return 0xfffffffe
+generate/reads.lsrk	122	3	0xfffffffe	0xffffffff	refused	1	if item.start==0xffffffff: return 0xfffffffe
+generate/reads.lsrk	122	3	0xffffffff	0xfffffffe	refused	2	if item.start==0xffffffff: return 0xfffffffe
+generate/reads.lsrk	122	3	0xfffffffe	0xfffffffd	refused	2	if item.start==0xffffffff: return 0xfffffffe
+generate/reads.lsrk	123	2	-	+	refused	1	let name=saved.tail(item.start).take(item.end-item.start)
+generate/reads.lsrk	124	1	not dt_gen_emit(edit dst:, edit at:, text: pad)	false	refused	2	if not dt_gen_emit(edit dst:, edit at:, text: pad): return 0xffffffff
+generate/reads.lsrk	124	1	not	(removed)	refused	1	if not dt_gen_emit(edit dst:, edit at:, text: pad): return 0xffffffff
+generate/reads.lsrk	124	1	not dt_gen_emit(edit dst:, edit at:, text: pad)	true	refused	2	if not dt_gen_emit(edit dst:, edit at:, text: pad): return 0xffffffff
+generate/reads.lsrk	124	3	0xffffffff	0x100000000	refused	0	if not dt_gen_emit(edit dst:, edit at:, text: pad): return 0xffffffff
+generate/reads.lsrk	124	3	0xffffffff	0xfffffffe	refused	2	if not dt_gen_emit(edit dst:, edit at:, text: pad): return 0xffffffff
+generate/reads.lsrk	125	1	not	(removed)	refused	1	"if not dt_gen_emit(edit dst:, edit at:, text: b""let ""): return 0xffffffff"
+generate/reads.lsrk	125	1	"not dt_gen_emit(edit dst:, edit at:, text: b""let "")"	true	refused	1	"if not dt_gen_emit(edit dst:, edit at:, text: b""let ""): return 0xffffffff"
+generate/reads.lsrk	125	1	"not dt_gen_emit(edit dst:, edit at:, text: b""let "")"	false	refused	1	"if not dt_gen_emit(edit dst:, edit at:, text: b""let ""): return 0xffffffff"
+generate/reads.lsrk	125	3	0xffffffff	0xfffffffe	refused	2	"if not dt_gen_emit(edit dst:, edit at:, text: b""let ""): return 0xffffffff"
+generate/reads.lsrk	125	3	0xffffffff	0x100000000	refused	0	"if not dt_gen_emit(edit dst:, edit at:, text: b""let ""): return 0xffffffff"
+generate/reads.lsrk	126	1	not dt_gen_emit(edit dst:, edit at:, text: name)	true	refused	1	if not dt_gen_emit(edit dst:, edit at:, text: name): return 0xffffffff
+generate/reads.lsrk	126	1	not	(removed)	refused	2	if not dt_gen_emit(edit dst:, edit at:, text: name): return 0xffffffff
+generate/reads.lsrk	126	1	not dt_gen_emit(edit dst:, edit at:, text: name)	false	refused	2	if not dt_gen_emit(edit dst:, edit at:, text: name): return 0xffffffff
+generate/reads.lsrk	126	3	0xffffffff	0xfffffffe	refused	1	if not dt_gen_emit(edit dst:, edit at:, text: name): return 0xffffffff
+generate/reads.lsrk	126	3	0xffffffff	0x100000000	refused	0	if not dt_gen_emit(edit dst:, edit at:, text: name): return 0xffffffff
+generate/reads.lsrk	127	1	"not dt_gen_emit(edit dst:, edit at:, text: b""Was = "")"	false	refused	2	"if not dt_gen_emit(edit dst:, edit at:, text: b""Was = ""): return 0xffffffff"
+generate/reads.lsrk	127	1	"not dt_gen_emit(edit dst:, edit at:, text: b""Was = "")"	true	refused	2	"if not dt_gen_emit(edit dst:, edit at:, text: b""Was = ""): return 0xffffffff"
+generate/reads.lsrk	127	1	not	(removed)	refused	2	"if not dt_gen_emit(edit dst:, edit at:, text: b""Was = ""): return 0xffffffff"
+generate/reads.lsrk	127	3	0xffffffff	0x100000000	refused	0	"if not dt_gen_emit(edit dst:, edit at:, text: b""Was = ""): return 0xffffffff"
+generate/reads.lsrk	127	3	0xffffffff	0xfffffffe	refused	2	"if not dt_gen_emit(edit dst:, edit at:, text: b""Was = ""): return 0xffffffff"
+generate/reads.lsrk	128	1	not dt_gen_emit(edit dst:, edit at:, text: name)	false	refused	2	if not dt_gen_emit(edit dst:, edit at:, text: name): return 0xffffffff
+generate/reads.lsrk	128	1	not dt_gen_emit(edit dst:, edit at:, text: name)	true	refused	1	if not dt_gen_emit(edit dst:, edit at:, text: name): return 0xffffffff
+generate/reads.lsrk	128	1	not	(removed)	refused	1	if not dt_gen_emit(edit dst:, edit at:, text: name): return 0xffffffff
+generate/reads.lsrk	128	3	0xffffffff	0xfffffffe	refused	1	if not dt_gen_emit(edit dst:, edit at:, text: name): return 0xffffffff
+generate/reads.lsrk	128	3	0xffffffff	0x100000000	refused	0	if not dt_gen_emit(edit dst:, edit at:, text: name): return 0xffffffff
+generate/reads.lsrk	129	1	"not dt_gen_emit(edit dst:, edit at:, text: b""\n"")"	true	refused	2	"if not dt_gen_emit(edit dst:, edit at:, text: b""\n""): return 0xffffffff"
+generate/reads.lsrk	129	1	"not dt_gen_emit(edit dst:, edit at:, text: b""\n"")"	false	refused	2	"if not dt_gen_emit(edit dst:, edit at:, text: b""\n""): return 0xffffffff"
+generate/reads.lsrk	129	1	not	(removed)	refused	2	"if not dt_gen_emit(edit dst:, edit at:, text: b""\n""): return 0xffffffff"
+generate/reads.lsrk	129	3	0xffffffff	0x100000000	refused	0	"if not dt_gen_emit(edit dst:, edit at:, text: b""\n""): return 0xffffffff"
+generate/reads.lsrk	129	3	0xffffffff	0xfffffffe	refused	2	"if not dt_gen_emit(edit dst:, edit at:, text: b""\n""): return 0xffffffff"
+generate/reads.lsrk	130	3	0	1	refused	2	used=0
+shared/cases.lsrk	7	1	<=	<	refused	1	requires rows.len<=limit
+shared/cases.lsrk	9	1	or	and	refused	1	if id==limit or value.has_seed>1 or value.stored>1 or value.prerendered>1: return 0xffffffff
+shared/cases.lsrk	9	1	or	and	refused	1	if id==limit or value.has_seed>1 or value.stored>1 or value.prerendered>1: return 0xffffffff
+shared/cases.lsrk	9	1	or	and	refused	1	if id==limit or value.has_seed>1 or value.stored>1 or value.prerendered>1: return 0xffffffff
+shared/cases.lsrk	15	1	<	<=	refused	0	for i in start..<rows.len:
+shared/cases.lsrk	16	1	rows.at(i).name==name	true	refused	1	if rows.at(i).name==name: return i
+shared/cases.lsrk	29	1	<=	<	refused	1	requires id<rows.len and rows.len<=limit
+shared/cases.lsrk	29	1	<	<=	SURVIVED	1	requires id<rows.len and rows.len<=limit
+shared/cases.lsrk	32	1	stored	false	refused	1	if stored:
+shared/cases.lsrk	44	1	<	<=	refused	0	for i in start..<rows.len:
+shared/cases.lsrk	46	1	row.tag==tag	true	refused	1	if row.tag==tag: return i
+shared/cases.lsrk	54	1	==	!=	refused	1	if id==limit: return 0xffffffff
+shared/cases.lsrk	54	1	id==limit	false	refused	1	if id==limit: return 0xffffffff
+shared/cases.lsrk	55	1	not rows.push(value)	true	refused	1	if not rows.push(value): return 0xffffffff
+shared/cases.lsrk	60	1	false	true	refused	1	if value.tag>=6: return false
+shared/cases.lsrk	67	1	<	<=	refused	0	for i in start..<rows.len:
+shared/cases.lsrk	69	1	row.case_id==case_id	false	refused	1	if row.case_id==case_id: return i
+shared/cases.lsrk	69	1	==	!=	refused	1	if row.case_id==case_id: return i
+shared/cases.lsrk	74	1	<=	<	refused	1	requires rows.len<=limit
+shared/cases.lsrk	76	1	==	!=	refused	1	if id==limit: return 0xffffffff
+shared/cases.lsrk	77	1	not rows.push(value)	false	refused	1	if not rows.push(value): return 0xffffffff
+shared/cases.lsrk	81	1	<	<=	SURVIVED	1	requires id<rows.len
+shared/cases.lsrk	90	1	row.events==events	false	refused	1	if row.events==events: return i
+shared/cases.lsrk	95	1	<=	<	refused	1	requires rows.len<=limit
+shared/cases.lsrk	97	1	id==limit	false	refused	1	if id==limit: return 0xffffffff
+shared/cases.lsrk	102	1	<	<=	SURVIVED	1	requires id<rows.len
+shared/cases.lsrk	104	1	true	false	refused	1	return true
+shared/cases.lsrk	111	1	row.tag==tag	true	refused	1	if row.tag==tag: return i
+shared/cases.lsrk	111	1	==	!=	refused	1	if row.tag==tag: return i
+shared/cases.lsrk	116	1	<=	<	refused	1	requires rows.len<=limit
+shared/cases.lsrk	117	1	value.tag>=5	true	refused	1	if value.tag>=5: return 0xffffffff
+shared/cases.lsrk	119	1	==	!=	refused	1	if id==limit: return 0xffffffff
+shared/cases.lsrk	119	1	id==limit	false	refused	1	if id==limit: return 0xffffffff
+shared/cases.lsrk	119	1	id==limit	true	refused	1	if id==limit: return 0xffffffff
+shared/cases.lsrk	124	1	<	<=	SURVIVED	1	requires id<rows.len
+shared/cases.lsrk	125	1	value.tag>=5	true	refused	1	if value.tag>=5: return false
+shared/cases.lsrk	134	1	==	!=	refused	1	if row.tag==tag: return i
+shared/cases.lsrk	142	1	id==limit	true	refused	1	if id==limit: return 0xffffffff
+shared/cases.lsrk	148	1	value.tag>=3	false	refused	1	if value.tag>=3: return false
+shared/cases.lsrk	148	1	value.tag>=3	true	refused	1	if value.tag>=3: return false
+shared/generator.lsrk	8	1	row.depth==depth	false	refused	1	if row.depth==depth: return i
+shared/generator.lsrk	13	1	<=	<	refused	1	requires rows.len<=limit
+shared/generator.lsrk	57	1	<=	<	refused	1	requires start<=rows.len
+shared/generator.lsrk	68	1	id==limit	false	refused	1	if id==limit: return 0xffffffff
+shared/generator.lsrk	95	1	==	!=	refused	1	if id==limit: return 0xffffffff
+shared/generator.lsrk	103	1	true	false	refused	1	return true
+shared/generator.lsrk	109	1	ty.tag>4 or ty.child>=id	true	refused	1	if ty.tag>4 or ty.child>=id: return false
+shared/generator.lsrk	115	1	cursor<rows.len	false	refused	1	while cursor<rows.len:
+shared/generator.lsrk	117	1	ty.tag==4	true	refused	1	if ty.tag==4: return true
+shared/generator.lsrk	117	1	ty.tag==4	false	refused	1	if ty.tag==4: return true
+shared/generator.lsrk	120	1	false	true	SURVIVED	1	return false
+shared/generator.lsrk	138	1	>	>=	refused	1	if value.now>1: return 0xffffffff
+shared/generator.lsrk	138	1	value.now>1	true	refused	1	if value.now>1: return 0xffffffff
+shared/generator.lsrk	140	1	id==limit	false	refused	1	if id==limit: return 0xffffffff
+shared/generator.lsrk	140	1	id==limit	true	refused	1	if id==limit: return 0xffffffff
+shared/generator.lsrk	145	1	<	<=	SURVIVED	1	requires id<rows.len
+shared/generator.lsrk	168	1	not	(removed)	refused	1	if not rows.push(value): return 0xffffffff
+shared/generator.lsrk	183	1	<	<=	refused	0	for i in start..<rows.len:
+shared/generator.lsrk	193	1	not rows.push(value)	false	refused	1	if not rows.push(value): return 0xffffffff
+shared/generator.lsrk	222	1	<	<=	SURVIVED	2	requires id<rows.len
+shared/generator.lsrk	239	1	row.decls==decls	true	refused	1	if row.decls==decls: return i
+shared/generator.lsrk	246	1	id==limit	false	refused	1	if id==limit: return 0xffffffff
+shared/generator.lsrk	272	1	value.clock>1	true	refused	1	if value.clock>1: return 0xffffffff
+shared/generator.lsrk	280	1	false	true	refused	1	if value.clock>1: return false
+shared/generator.lsrk	294	1	==	!=	refused	1	if row.slots==slots: return i
+shared/generator.lsrk	308	1	or	and	refused	1	if value.send>1 or value.nav>1: return false
+shared/generator.lsrk	310	1	true	false	refused	2	return true
+shared/generator.lsrk	351	1	<=	<	refused	1	requires rows.len<=limit
+shared/generator.lsrk	358	1	(row.name>value.name)	false	refused	1	if (row.name>value.name):
+shared/generator.lsrk	358	1	(row.name>value.name)	true	refused	1	if (row.name>value.name):
+shared/generator.lsrk	362	1	==	!=	refused	1	if count==limit: return 0xffffffff
+shared/generator.lsrk	364	1	<	<=	refused	0	for j in 0..<count-at:
+shared/generator.lsrk	381	1	row.name==name	true	refused	1	if row.name==name: return i
+shared/generator.lsrk	389	1	id==limit	false	refused	1	if id==limit: return 0xffffffff
+shared/generator.lsrk	397	1	true	false	refused	1	return true
+shared/generator.lsrk	410	1	<	<=	refused	0	for i in start..<rows.len:
+shared/generator.lsrk	419	1	id==limit	true	refused	1	if id==limit: return 0xffffffff
+shared/generator.lsrk	426	1	true	false	refused	1	return true
+shared/generator.lsrk	439	1	==	!=	refused	1	if row.env==env: return i
+shared/generator.lsrk	446	1	==	!=	refused	1	if id==limit: return 0xffffffff
+shared/jobs.lsrk	10	1	!=	==	refused	1	return cached!=0xffffffff
+shared/jobs.lsrk	10	3	0xffffffff	0x100000000	refused	0	return cached!=0xffffffff
+shared/jobs.lsrk	13	1	false	true	refused	1	return false
+shared/jobs.lsrk	16	1	accept(cached)	true	refused	0	if accept(cached):
+shared/jobs.lsrk	16	1	accept(cached)	false	refused	0	if accept(cached):
+shared/jobs.lsrk	17	3	0xffffffff	0xfffffffe	refused	0	return DtMemo(request: 0xffffffff, result: cached, phase: 2, cache: 0)
+shared/jobs.lsrk	17	3	2	3	refused	1	return DtMemo(request: 0xffffffff, result: cached, phase: 2, cache: 0)
+shared/jobs.lsrk	18	1	enabled	false	refused	1	if enabled: return DtMemo(request: module_id, result: 0xffffffff, phase: 1, cache: 1)
+shared/jobs.lsrk	18	1	enabled	true	refused	1	if enabled: return DtMemo(request: module_id, result: 0xffffffff, phase: 1, cache: 1)
+shared/jobs.lsrk	22	1	enabled	false	refused	1	if enabled: return dt_memo_once(module_id:, enabled:, cached:, accept: dt_memo_reuse)
+shared/jobs.lsrk	22	1	enabled	true	refused	0	if enabled: return dt_memo_once(module_id:, enabled:, cached:, accept: dt_memo_reuse)
+shared/jobs.lsrk	26	1	<=	<	refused	1	requires state.phase<=3
+shared/jobs.lsrk	27	1	state.phase!=1	false	refused	1	if state.phase!=1: return false
+shared/jobs.lsrk	27	1	false	true	refused	1	if state.phase!=1: return false
+shared/jobs.lsrk	27	1	state.phase!=1	true	refused	1	if state.phase!=1: return false
+shared/jobs.lsrk	27	1	!=	==	refused	1	if state.phase!=1: return false
+shared/jobs.lsrk	27	3	1	2	refused	1	if state.phase!=1: return false
+shared/jobs.lsrk	31	1	not	(removed)	refused	1	if not success:
+shared/jobs.lsrk	31	1	not success	false	refused	1	if not success:
+shared/jobs.lsrk	31	1	not success	true	refused	1	if not success:
+shared/jobs.lsrk	34	1	true	false	refused	1	return true
+shared/jobs.lsrk	54	1	==	!=	refused	1	return script_errors==0
+shared/jobs.lsrk	57	1	==	!=	refused	1	return script_errors==0 and expectation_errors==0
+shared/jobs.lsrk	57	1	==	!=	refused	1	return script_errors==0 and expectation_errors==0
+shared/jobs.lsrk	57	1	and	or	refused	1	return script_errors==0 and expectation_errors==0
+shared/jobs.lsrk	60	1	and	or	refused	1	return passed and accept(script_errors: job.script_errors, expectation_errors: job.expectation_errors)
+shared/jobs.lsrk	69	1	!=	==	refused	1	if job.tag!=0: return false
+shared/jobs.lsrk	69	1	job.tag!=0	true	refused	1	if job.tag!=0: return false
+shared/jobs.lsrk	69	1	job.tag!=0	false	refused	1	if job.tag!=0: return false
+shared/jobs.lsrk	69	1	false	true	refused	1	if job.tag!=0: return false
+shared/jobs.lsrk	76	1	job.tag!=1	false	refused	1	if job.tag!=1: return false
+shared/jobs.lsrk	76	1	job.tag!=1	true	refused	1	if job.tag!=1: return false
+shared/jobs.lsrk	76	1	!=	==	refused	1	if job.tag!=1: return false
+shared/jobs.lsrk	76	1	false	true	refused	1	if job.tag!=1: return false
+shared/jobs.lsrk	76	3	1	2	refused	1	if job.tag!=1: return false
+shared/jobs.lsrk	83	1	job.tag!=2	true	refused	1	if job.tag!=2: return false
+shared/jobs.lsrk	83	1	!=	==	refused	1	if job.tag!=2: return false
+shared/jobs.lsrk	83	1	false	true	refused	0	if job.tag!=2: return false
+shared/jobs.lsrk	83	1	job.tag!=2	false	refused	1	if job.tag!=2: return false
+shared/jobs.lsrk	87	3	16	17	refused	1	return DtCommandJob(tag: 2, cases:, label:, batch: 16, strict: 1, build_first: 0, script_errors: errors, expectation_errors: 0)
+shared/oracles.lsrk	5	1	<=	<	refused	1	requires start<=rows.len
+shared/oracles.lsrk	13	1	<=	<	refused	1	requires rows.len<=limit
+shared/oracles.lsrk	14	1	value.prerendered>1	true	refused	1	if value.prerendered>1: return 0xffffffff
+shared/oracles.lsrk	16	1	id==limit	true	refused	1	if id==limit: return 0xffffffff
+shared/oracles.lsrk	17	1	not rows.push(value)	false	refused	1	if not rows.push(value): return 0xffffffff
+shared/oracles.lsrk	22	1	false	true	refused	1	if value.prerendered>1: return false
+shared/oracles.lsrk	22	1	value.prerendered>1	true	refused	1	if value.prerendered>1: return false
+shared/oracles.lsrk	22	1	>	>=	refused	1	if value.prerendered>1: return false
+shared/oracles.lsrk	32	1	program.stored!=0	true	refused	1	if program.stored!=0: value.stored=persisted
+shared/oracles.lsrk	41	1	<=	<	refused	1	requires start<=rows.len
+shared/oracles.lsrk	42	1	<	<=	refused	0	for i in start..<rows.len:
+shared/oracles.lsrk	44	1	row.name==name	false	refused	1	if row.name==name: return i
+shared/oracles.lsrk	44	1	row.name==name	true	refused	1	if row.name==name: return i
+shared/oracles.lsrk	51	1	id==limit	true	refused	1	if id==limit: return 0xffffffff
+shared/oracles.lsrk	52	1	not	(removed)	refused	1	if not rows.push(value): return 0xffffffff
+shared/oracles.lsrk	67	1	<	<=	refused	0	for i in start..<rows.len:
+shared/oracles.lsrk	69	1	==	!=	refused	1	if row.source==source: return i
+shared/oracles.lsrk	76	1	id==limit	false	refused	1	if id==limit: return 0xffffffff
+shared/oracles.lsrk	76	1	id==limit	true	refused	1	if id==limit: return 0xffffffff
+shared/oracles.lsrk	81	1	<	<=	SURVIVED	1	requires id<rows.len
+shared/oracles.lsrk	90	1	row.source==source	false	refused	1	if row.source==source: return i
+shared/oracles.lsrk	90	1	==	!=	refused	1	if row.source==source: return i
+shared/oracles.lsrk	97	1	==	!=	refused	1	if id==limit: return 0xffffffff
+shared/oracles.lsrk	98	1	not	(removed)	refused	1	if not rows.push(value): return 0xffffffff
+shared/oracles.lsrk	102	1	<	<=	SURVIVED	1	requires id<rows.len
+shared/oracles.lsrk	116	1	row.name==name	false	refused	1	if row.name==name: return i
+shared/oracles.lsrk	123	1	==	!=	refused	1	if id==limit: return 0xffffffff
+shared/oracles.lsrk	123	1	id==limit	false	refused	1	if id==limit: return 0xffffffff
+shared/oracles.lsrk	142	1	row.name==name	true	refused	1	if row.name==name: return i
+shared/oracles.lsrk	142	1	==	!=	refused	1	if row.name==name: return i
+shared/oracles.lsrk	149	1	id==limit	false	refused	1	if id==limit: return 0xffffffff
+shared/oracles.lsrk	167	1	<	<=	refused	0	for i in start..<rows.len:
+shared/oracles.lsrk	174	1	<=	<	refused	1	requires rows.len<=limit
+shared/oracles.lsrk	175	1	>	>=	refused	1	if value.failed>1: return 0xffffffff
+shared/oracles.lsrk	179	1	==	!=	refused	1	if row.epoch==value.epoch and row.zone==value.zone:
+shared/oracles.lsrk	182	1	(row.epoch>value.epoch) or (row.epoch==value.epoch and row.zone>value.zone)	true	refused	1	if (row.epoch>value.epoch) or (row.epoch==value.epoch and row.zone>value.zone):
+shared/oracles.lsrk	182	1	==	!=	refused	1	if (row.epoch>value.epoch) or (row.epoch==value.epoch and row.zone>value.zone):
+shared/oracles.lsrk	182	1	>	>=	refused	1	if (row.epoch>value.epoch) or (row.epoch==value.epoch and row.zone>value.zone):
+shared/oracles.lsrk	186	1	==	!=	refused	1	if count==limit: return 0xffffffff
+shared/oracles.lsrk	186	1	count==limit	true	refused	1	if count==limit: return 0xffffffff
+shared/ordered.lsrk	12	1	<=	<	refused	1	requires paths.rows.start<=paths.rows.end and paths.rows.end<=data.len
+shared/ordered.lsrk	12	1	and	or	SURVIVED	1	requires paths.rows.start<=paths.rows.end and paths.rows.end<=data.len
+shared/ordered.lsrk	14	1	false	true	refused	1	if not dt_strings_push(edit data:, edit rows: part, value: name): return false
+shared/ordered.lsrk	14	1	not dt_strings_push(edit data:, edit rows: part, value: name)	true	refused	1	if not dt_strings_push(edit data:, edit rows: part, value: name): return false
+shared/ordered.lsrk	17	1	true	false	refused	1	return true
+shared/ordered.lsrk	24	1	and	or	SURVIVED	1	requires paths.rows.start<=paths.rows.end and paths.rows.end<=data.len
+shared/ordered.lsrk	24	1	<=	<	refused	1	requires paths.rows.start<=paths.rows.end and paths.rows.end<=data.len
+shared/ordered.lsrk	24	1	<=	<	refused	1	requires paths.rows.start<=paths.rows.end and paths.rows.end<=data.len
+shared/ordered.lsrk	25	1	paths.count==0	false	refused	1	if paths.count==0: return dt_strings_new(0xffffffff)
+shared/ordered.lsrk	25	1	paths.count==0	true	refused	1	if paths.count==0: return dt_strings_new(0xffffffff)
+shared/ordered.lsrk	25	1	==	!=	refused	1	if paths.count==0: return dt_strings_new(0xffffffff)
+shared/ordered.lsrk	28	1	next.start!=0xffffffff	true	refused	1	if next.start!=0xffffffff:
+shared/ordered.lsrk	28	1	!=	==	refused	1	if next.start!=0xffffffff:
+shared/ordered.lsrk	28	1	next.start!=0xffffffff	false	refused	1	if next.start!=0xffffffff:
+shared/ordered.lsrk	37	1	>=	>	refused	1	if i>=b.len: return false
+shared/ordered.lsrk	37	1	false	true	refused	1	if i>=b.len: return false
+shared/ordered.lsrk	37	1	i>=b.len	false	refused	1	if i>=b.len: return false
+shared/ordered.lsrk	38	1	a[i]!=b[i]	true	refused	1	if a[i]!=b[i]: return a[i]<b[i]
+shared/ordered.lsrk	38	1	<	<=	SURVIVED	1	if a[i]!=b[i]: return a[i]<b[i]
+shared/ordered.lsrk	38	1	a[i]!=b[i]	false	refused	1	if a[i]!=b[i]: return a[i]<b[i]
+shared/ordered.lsrk	39	1	<	<=	SURVIVED	1	return a.len<b.len
+shared/ordered.lsrk	42	1	<=	<	refused	1	requires rows.start<=rows.end and rows.end<=data.len
+shared/ordered.lsrk	42	1	and	or	SURVIVED	1	requires rows.start<=rows.end and rows.end<=data.len
+shared/ordered.lsrk	42	1	<=	<	refused	1	requires rows.start<=rows.end and rows.end<=data.len
+shared/ordered.lsrk	46	1	scan.start<scan.end	false	refused	1	while scan.start<scan.end:
+shared/ordered.lsrk	46	1	<	<=	refused	1	while scan.start<scan.end:
+shared/ordered.lsrk	49	1	item.start==0xffffffff	true	refused	1	if item.start==0xffffffff: return 0xffffffff
+shared/ordered.lsrk	49	1	item.start==0xffffffff	false	refused	1	if item.start==0xffffffff: return 0xffffffff
+shared/ordered.lsrk	51	1	==	!=	refused	1	if s.len==value.len and s.eq_at(0,value): return rank
+shared/ordered.lsrk	51	1	s.len==value.len and s.eq_at(0,value)	false	refused	1	if s.len==value.len and s.eq_at(0,value): return rank
+shared/ordered.lsrk	51	1	and	or	refused	1	if s.len==value.len and s.eq_at(0,value): return rank
+shared/ordered.lsrk	52	1	dt_set_before(a: value, b: s)	true	refused	1	if dt_set_before(a: value, b: s):
+shared/ordered.lsrk	56	1	>	>=	refused	1	if data.len-rows.end<4 or value.len>data.len-rows.end-4: return 0xffffffff
+shared/ordered.lsrk	56	1	data.len-rows.end<4 or value.len>data.len-rows.end-4	false	refused	1	if data.len-rows.end<4 or value.len>data.len-rows.end-4: return 0xffffffff
+shared/ordered.lsrk	56	1	or	and	refused	1	if data.len-rows.end<4 or value.len>data.len-rows.end-4: return 0xffffffff
+shared/ordered.lsrk	56	1	<	<=	refused	1	if data.len-rows.end<4 or value.len>data.len-rows.end-4: return 0xffffffff
+shared/ordered.lsrk	58	1	<	<=	refused	0	for i in 0..<rows.end-at:
+shared/ordered.lsrk	62	1	not dt_strings_push(edit data:, edit rows: part, value:)	false	refused	1	if not dt_strings_push(edit data:, edit rows: part, value:): return 0xffffffff
+shared/ordered.lsrk	62	1	not dt_strings_push(edit data:, edit rows: part, value:)	true	refused	2	if not dt_strings_push(edit data:, edit rows: part, value:): return 0xffffffff
+shared/ordered.lsrk	67	1	<=	<	refused	1	requires rows.start<=rows.end and rows.end<=data.len
+shared/outcomes.lsrk	5	1	<=	<	refused	1	requires start<=rows.len
+shared/outcomes.lsrk	8	1	row.case_id==case_id	false	refused	1	if row.case_id==case_id: return i
+shared/outcomes.lsrk	13	1	<=	<	refused	1	requires rows.len<=limit
+shared/outcomes.lsrk	16	1	not rows.push(value)	false	refused	1	if not rows.push(value): return 0xffffffff
+shared/outcomes.lsrk	16	1	not rows.push(value)	true	refused	1	if not rows.push(value): return 0xffffffff
+shared/outcomes.lsrk	20	1	<	<=	SURVIVED	1	requires id<rows.len
+shared/outcomes.lsrk	22	1	true	false	refused	1	return true
+shared/outcomes.lsrk	29	1	==	!=	refused	1	if row.tag==tag: return i
+shared/outcomes.lsrk	29	1	row.tag==tag	true	refused	1	if row.tag==tag: return i
+shared/outcomes.lsrk	29	1	row.tag==tag	false	refused	1	if row.tag==tag: return i
+shared/outcomes.lsrk	35	1	>=	>	refused	1	if value.tag>=6: return 0xffffffff
+shared/outcomes.lsrk	35	1	value.tag>=6	true	refused	1	if value.tag>=6: return 0xffffffff
+shared/outcomes.lsrk	38	1	not rows.push(value)	false	refused	1	if not rows.push(value): return 0xffffffff
+shared/outcomes.lsrk	38	1	not rows.push(value)	true	refused	1	if not rows.push(value): return 0xffffffff
+shared/outcomes.lsrk	42	1	<	<=	SURVIVED	1	requires id<rows.len
+shared/outcomes.lsrk	43	1	>=	>	refused	1	if value.tag>=6: return false
+shared/outcomes.lsrk	52	1	==	!=	refused	1	if row.name==name: return i
+shared/outcomes.lsrk	59	1	==	!=	refused	1	if id==limit: return 0xffffffff
+shared/outcomes.lsrk	60	1	not rows.push(value)	false	refused	1	if not rows.push(value): return 0xffffffff
+shared/outcomes.lsrk	60	1	not	(removed)	refused	1	if not rows.push(value): return 0xffffffff
+shared/outcomes.lsrk	74	1	<=	<	refused	1	requires start<=rows.len
+shared/outcomes.lsrk	77	1	row.done==done	false	refused	1	if row.done==done: return i
+shared/outcomes.lsrk	77	1	==	!=	refused	1	if row.done==done: return i
+shared/outcomes.lsrk	84	1	id==limit	false	refused	1	if id==limit: return 0xffffffff
+shared/outcomes.lsrk	84	1	id==limit	true	refused	1	if id==limit: return 0xffffffff
+shared/outcomes.lsrk	84	1	==	!=	refused	1	if id==limit: return 0xffffffff
+shared/outcomes.lsrk	85	1	not	(removed)	refused	1	if not rows.push(value): return 0xffffffff
+shared/outcomes.lsrk	85	1	not rows.push(value)	false	refused	1	if not rows.push(value): return 0xffffffff
+shared/outcomes.lsrk	95	1	<=	<	refused	1	requires start<=rows.len
+shared/outcomes.lsrk	96	1	<	<=	refused	0	for i in start..<rows.len:
+shared/outcomes.lsrk	98	1	row.lean==lean	true	refused	1	if row.lean==lean: return i
+shared/outcomes.lsrk	103	1	<=	<	refused	1	requires rows.len<=limit
+shared/outcomes.lsrk	106	1	id==limit	true	refused	1	if id==limit: return 0xffffffff
+shared/outcomes.lsrk	106	1	id==limit	false	refused	1	if id==limit: return 0xffffffff
+shared/outcomes.lsrk	106	1	==	!=	refused	1	if id==limit: return 0xffffffff
+shared/outcomes.lsrk	107	1	not rows.push(value)	true	refused	1	if not rows.push(value): return 0xffffffff
+shared/outcomes.lsrk	107	1	not rows.push(value)	false	refused	1	if not rows.push(value): return 0xffffffff
+shared/outcomes.lsrk	107	1	not	(removed)	refused	1	if not rows.push(value): return 0xffffffff
+shared/outcomes.lsrk	112	1	value.has_component_defs>1	false	refused	1	if value.has_component_defs>1: return false
+shared/outcomes.lsrk	112	1	false	true	refused	1	if value.has_component_defs>1: return false
+shared/outcomes_gate.lsrk	9	1	<=	<	refused	1	requires start<=rows.len
+shared/outcomes_gate.lsrk	10	1	<	<=	refused	0	for i in start..<rows.len:
+shared/outcomes_gate.lsrk	12	1	==	!=	refused	1	if row.inputs==inputs: return i
+shared/outcomes_gate.lsrk	12	1	row.inputs==inputs	true	refused	1	if row.inputs==inputs: return i
+shared/outcomes_gate.lsrk	12	1	row.inputs==inputs	false	refused	1	if row.inputs==inputs: return i
+shared/outcomes_gate.lsrk	13	3	0xffffffff	0xfffffffe	refused	1	return 0xffffffff
+shared/outcomes_gate.lsrk	13	3	0xffffffff	0x100000000	refused	0	return 0xffffffff
+shared/outcomes_gate.lsrk	17	1	<=	<	refused	1	requires rows.len<=limit
+shared/outcomes_gate.lsrk	19	1	id==limit	true	refused	0	if id==limit: return 0xffffffff
+shared/outcomes_gate.lsrk	19	1	id==limit	false	refused	1	if id==limit: return 0xffffffff
+shared/outcomes_gate.lsrk	19	1	==	!=	refused	1	if id==limit: return 0xffffffff
+shared/outcomes_gate.lsrk	19	3	0xffffffff	0x100000000	refused	0	if id==limit: return 0xffffffff
+shared/outcomes_gate.lsrk	19	3	0xffffffff	0xfffffffe	refused	1	if id==limit: return 0xffffffff
+shared/outcomes_gate.lsrk	20	1	not rows.push(value)	false	refused	1	if not rows.push(value): return 0xffffffff
+shared/outcomes_gate.lsrk	20	1	not rows.push(value)	true	refused	1	if not rows.push(value): return 0xffffffff
+shared/outcomes_gate.lsrk	20	1	not	(removed)	refused	1	if not rows.push(value): return 0xffffffff
+shared/outcomes_gate.lsrk	20	3	0xffffffff	0xfffffffe	refused	1	if not rows.push(value): return 0xffffffff
+shared/outcomes_gate.lsrk	20	3	0xffffffff	0x100000000	refused	0	if not rows.push(value): return 0xffffffff
+shared/outcomes_gate.lsrk	24	1	<	<=	SURVIVED	0	requires id<rows.len
+shared/outcomes_gate.lsrk	26	1	true	false	refused	1	return true
+shared/property_rows.lsrk	6	1	<	<=	refused	0	for i in start..<rows.len:
+shared/property_rows.lsrk	8	1	row.counts==counts	false	refused	1	if row.counts==counts: return i
+shared/property_rows.lsrk	15	1	id==limit	false	refused	1	if id==limit: return 0xffffffff
+shared/property_rows.lsrk	16	1	not	(removed)	refused	1	if not rows.push(value): return 0xffffffff
+shared/property_rows.lsrk	16	1	not rows.push(value)	true	refused	1	if not rows.push(value): return 0xffffffff
+shared/property_rows.lsrk	36	1	id==limit	false	refused	1	if id==limit: return 0xffffffff
+shared/property_rows.lsrk	37	1	not rows.push(value)	true	refused	1	if not rows.push(value): return 0xffffffff
+shared/property_rows.lsrk	48	1	<	<=	refused	0	for i in start..<rows.len:
+shared/property_rows.lsrk	57	1	==	!=	refused	1	if id==limit: return 0xffffffff
+shared/property_rows.lsrk	74	1	<=	<	refused	1	requires start<=rows.len
+shared/property_rows.lsrk	87	1	==	!=	refused	1	if row.property_id==value.property_id and row.line==value.line and row.step==value.step:
+shared/property_rows.lsrk	90	1	or	and	refused	1	if (row.property_id>value.property_id) or (row.property_id==value.property_id and row.line>value.line) or (row.property_id==value.property_id and row.line==value.line and row.step>value.step):
+shared/property_rows.lsrk	96	1	<	<=	refused	0	for j in 0..<count-at:
+shared/property_rows.lsrk	107	1	row.property==property and row.line==line	false	refused	1	if row.property==property and row.line==line: return i
+shared/property_rows.lsrk	115	1	not rows.push(value)	false	refused	1	if not rows.push(value): return 0xffffffff
+shared/property_rows.lsrk	134	1	==	!=	refused	1	if row.values==values: return i
+shared/property_rows.lsrk	168	1	value.config>1 or value.omitted>1	false	refused	1	if value.config>1 or value.omitted>1: return 0xffffffff
+shared/property_rows.lsrk	168	1	or	and	refused	1	if value.config>1 or value.omitted>1: return 0xffffffff
+shared/property_rows.lsrk	170	1	id==limit	true	refused	1	if id==limit: return 0xffffffff
+shared/property_rows.lsrk	171	1	not rows.push(value)	false	refused	1	if not rows.push(value): return 0xffffffff
+shared/property_rows.lsrk	178	1	true	false	refused	1	return true
+shared/property_rows.lsrk	205	1	==	!=	refused	2	if count==limit: return 0xffffffff
+shared/property_rows.lsrk	217	1	a.first!=b.first	false	refused	1	if a.first!=b.first: return a.first<b.first
+shared/property_rows.lsrk	226	1	==	!=	refused	1	if row.tag==value.tag and row.first==value.first and row.second==value.second: return i
+shared/property_rows.lsrk	226	1	and	or	refused	1	if row.tag==value.tag and row.first==value.first and row.second==value.second: return i
+shared/property_rows.lsrk	226	1	row.tag==value.tag and row.first==value.first and row.second==value.second	false	refused	1	if row.tag==value.tag and row.first==value.first and row.second==value.second: return i
+shared/property_rows.lsrk	237	1	not	(removed)	refused	1	if not rows.push(value): return 0xffffffff
+shared/property_rows.lsrk	252	1	==	!=	refused	1	if row.tag==tag and row.first==first: return i
+shared/property_rows.lsrk	260	1	id==limit	true	refused	1	if id==limit: return 0xffffffff
+shared/property_rows.lsrk	260	1	==	!=	refused	1	if id==limit: return 0xffffffff
+shared/property_rows.lsrk	286	1	value.tag>=4	false	refused	1	if value.tag>=4: return 0xffffffff
+shared/property_rows.lsrk	288	1	id==limit	false	refused	1	if id==limit: return 0xffffffff
+shared/property_rows.lsrk	312	1	<=	<	refused	1	requires rows.len<=limit
+shared/property_rows.lsrk	323	1	count==limit	false	refused	1	if count==limit: return 0xffffffff
+shared/property_rows.lsrk	324	1	not	(removed)	refused	1	if not rows.push(value): return 0xffffffff
+shared/property_rows.lsrk	341	1	row.name==name	true	refused	1	if row.name==name: return i
+shared/property_rows.lsrk	353	1	(row.name>value.name)	false	refused	1	if (row.name>value.name):
+shared/property_rows.lsrk	381	1	row.name==name	false	refused	2	if row.name==name: return i
+shared/property_rows.lsrk	391	1	row.name==value.name	true	refused	1	if row.name==value.name:
+shared/property_rows.lsrk	394	1	(row.name>value.name)	false	refused	1	if (row.name>value.name):
+shared/receipts.lsrk	5	1	<=	<	refused	1	requires start<=rows.len
+shared/receipts.lsrk	8	1	row.walks==walks	false	refused	1	if row.walks==walks: return i
+shared/receipts.lsrk	14	1	>	>=	refused	1	if value.types>1 or value.runner_only>1 or value.has_seed>1: return 0xffffffff
+shared/receipts.lsrk	17	1	not rows.push(value)	false	refused	1	if not rows.push(value): return 0xffffffff
+shared/receipts.lsrk	17	1	not rows.push(value)	true	refused	1	if not rows.push(value): return 0xffffffff
+shared/receipts.lsrk	22	1	>	>=	refused	1	if value.types>1 or value.runner_only>1 or value.has_seed>1: return false
+shared/receipts.lsrk	22	1	>	>=	refused	1	if value.types>1 or value.runner_only>1 or value.has_seed>1: return false
+shared/receipts.lsrk	40	1	<=	<	refused	1	requires start<=rows.len
+shared/receipts.lsrk	50	1	id==limit	true	refused	1	if id==limit: return 0xffffffff
+shared/receipts.lsrk	50	1	id==limit	false	refused	1	if id==limit: return 0xffffffff
+shared/receipts.lsrk	51	1	not rows.push(value)	true	refused	1	if not rows.push(value): return 0xffffffff
+shared/receipts.lsrk	70	1	==	!=	refused	1	if row.app==app: return i
+shared/receipts.lsrk	77	1	==	!=	refused	1	if id==limit: return 0xffffffff
+shared/receipts.lsrk	78	1	not rows.push(value)	false	refused	1	if not rows.push(value): return 0xffffffff
+shared/receipts.lsrk	78	1	not rows.push(value)	true	refused	1	if not rows.push(value): return 0xffffffff
+shared/receipts.lsrk	82	1	<	<=	SURVIVED	1	requires id<rows.len
+shared/receipts.lsrk	105	1	<=	<	refused	1	requires start<=rows.len
+shared/receipts.lsrk	108	1	row.file==file	true	refused	1	if row.file==file: return i
+shared/receipts.lsrk	108	1	==	!=	refused	1	if row.file==file: return i
+shared/receipts.lsrk	113	1	<=	<	refused	1	requires rows.len<=limit
+shared/receipts.lsrk	115	1	==	!=	refused	1	if id==limit: return 0xffffffff
+shared/receipts.lsrk	116	1	not rows.push(value)	true	refused	1	if not rows.push(value): return 0xffffffff
+shared/receipts.lsrk	135	1	<=	<	refused	1	requires start<=rows.len
+shared/receipts.lsrk	136	1	<	<=	refused	0	for i in start..<rows.len:
+shared/receipts.lsrk	138	1	row.reason==reason	true	refused	1	if row.reason==reason: return i
+shared/receipts.lsrk	146	1	==	!=	refused	1	if id==limit: return 0xffffffff
+shared/receipts.lsrk	147	1	not rows.push(value)	true	refused	1	if not rows.push(value): return 0xffffffff
+shared/receipts.lsrk	164	1	<=	<	refused	1	requires start<=rows.len
+shared/receipts.lsrk	165	1	<	<=	refused	0	for i in start..<rows.len:
+shared/receipts.lsrk	167	1	row.located==located	false	refused	1	if row.located==located: return i
+shared/receipts.lsrk	167	1	==	!=	refused	1	if row.located==located: return i
+shared/receipts.lsrk	173	1	>	>=	refused	1	if value.store_only>1: return 0xffffffff
+shared/receipts.lsrk	175	1	id==limit	true	refused	1	if id==limit: return 0xffffffff
+shared/receipts.lsrk	176	1	not	(removed)	refused	1	if not rows.push(value): return 0xffffffff
+shared/receipts.lsrk	180	1	<	<=	SURVIVED	1	requires id<rows.len
+shared/receipts.lsrk	181	1	>	>=	refused	1	if value.store_only>1: return false
+shared/receipts.lsrk	194	1	row.scripted==scripted	true	refused	1	if row.scripted==scripted: return i
+shared/receipts.lsrk	201	1	id==limit	true	refused	1	if id==limit: return 0xffffffff
+shared/receipts.lsrk	202	1	not rows.push(value)	false	refused	1	if not rows.push(value): return 0xffffffff
+shared/receipts.lsrk	206	1	<	<=	SURVIVED	1	requires id<rows.len
+shared/runner.lsrk	5	1	<=	<	refused	1	requires start<=rows.len
+shared/runner.lsrk	13	1	<=	<	refused	1	requires rows.len<=limit
+shared/runner.lsrk	15	1	id==limit	false	refused	1	if id==limit: return 0xffffffff
+shared/runner.lsrk	16	1	not rows.push(value)	true	refused	1	if not rows.push(value): return 0xffffffff
+shared/runner.lsrk	26	1	<=	<	refused	1	requires start<=rows.len
+shared/runner.lsrk	27	1	<	<=	refused	0	for i in start..<rows.len:
+shared/runner.lsrk	29	1	row.id==id	true	refused	1	if row.id==id: return i
+shared/runner.lsrk	34	1	<=	<	refused	1	requires rows.len<=limit
+shared/runner.lsrk	43	1	true	false	refused	1	return true
+shared/runner.lsrk	51	1	<=	<	refused	1	requires start<=rows.len
+shared/runner.lsrk	52	1	<	<=	refused	0	for i in start..<rows.len:
+shared/runner.lsrk	59	1	<=	<	refused	1	requires rows.len<=limit
+shared/runner.lsrk	63	1	row.name==value.name	false	refused	1	if row.name==value.name:
+shared/runner.lsrk	71	1	not	(removed)	refused	1	if not rows.push(value): return 0xffffffff
+shared/runner.lsrk	90	1	==	!=	refused	1	if id==limit: return 0xffffffff
+shared/runner.lsrk	91	1	not rows.push(value)	true	refused	1	if not rows.push(value): return 0xffffffff
+shared/runner.lsrk	95	1	<	<=	SURVIVED	1	requires id<rows.len
+shared/runner.lsrk	106	1	<	<=	refused	0	for i in start..<rows.len:
+shared/runner.lsrk	108	1	==	!=	refused	1	if row.tag==tag: return i
+shared/runner.lsrk	108	1	row.tag==tag	true	refused	1	if row.tag==tag: return i
+shared/runner.lsrk	113	1	<=	<	refused	1	requires rows.len<=limit
+shared/runner.lsrk	114	1	value.tag>=2	true	refused	1	if value.tag>=2: return 0xffffffff
+shared/runner.lsrk	117	1	not rows.push(value)	false	refused	1	if not rows.push(value): return 0xffffffff
+shared/runner.lsrk	122	1	value.tag>=2	true	refused	1	if value.tag>=2: return false
+shared/runner.lsrk	122	1	value.tag>=2	false	refused	1	if value.tag>=2: return false
+shared/runner.lsrk	122	1	false	true	refused	1	if value.tag>=2: return false
+shared/runner.lsrk	124	1	true	false	refused	1	return true
+shared/runner.lsrk	147	1	id==limit	false	refused	1	if id==limit: return 0xffffffff
+shared/runner.lsrk	148	1	not rows.push(value)	true	refused	1	if not rows.push(value): return 0xffffffff
+shared/runner.lsrk	161	1	row.tag==tag	true	refused	1	if row.tag==tag: return i
+shared/runner.lsrk	167	1	value.tag>=16	true	refused	1	if value.tag>=16: return 0xffffffff
+shared/runner.lsrk	169	1	id==limit	true	refused	1	if id==limit: return 0xffffffff
+shared/runner.lsrk	169	1	==	!=	refused	1	if id==limit: return 0xffffffff
+shared/runner.lsrk	170	1	not rows.push(value)	true	refused	1	if not rows.push(value): return 0xffffffff
+shared/runner.lsrk	175	1	value.tag>=16	true	refused	1	if value.tag>=16: return false
+shared/runner.lsrk	175	1	false	true	refused	1	if value.tag>=16: return false
+shared/runner.lsrk	182	1	<	<=	refused	0	for i in start..<rows.len:
+shared/runner.lsrk	190	1	value.needs_apply>1	false	refused	1	if value.needs_apply>1: return 0xffffffff
+shared/runner.lsrk	192	1	id==limit	false	refused	1	if id==limit: return 0xffffffff
+shared/runner.lsrk	198	1	value.needs_apply>1	true	refused	1	if value.needs_apply>1: return false
+shared/semantic_rows.lsrk	12	1	<=	<	refused	1	requires start<=rows.len
+shared/semantic_rows.lsrk	15	1	row.label==label	false	refused	1	if row.label==label: return i
+shared/semantic_rows.lsrk	20	1	<=	<	refused	1	requires rows.len<=limit
+shared/semantic_rows.lsrk	23	1	not rows.push(value)	false	refused	1	if not rows.push(value): return 0xffffffff
+shared/semantic_rows.lsrk	23	1	not rows.push(value)	true	refused	1	if not rows.push(value): return 0xffffffff
+shared/semantic_rows.lsrk	27	1	<	<=	SURVIVED	1	requires id<rows.len
+shared/semantic_rows.lsrk	29	1	true	false	refused	1	return true
+shared/semantic_rows.lsrk	36	1	==	!=	refused	1	if row.tag==tag: return i
+shared/semantic_rows.lsrk	36	1	row.tag==tag	true	refused	1	if row.tag==tag: return i
+shared/semantic_rows.lsrk	36	1	row.tag==tag	false	refused	1	if row.tag==tag: return i
+shared/semantic_rows.lsrk	42	1	>=	>	refused	1	if value.tag>=7: return 0xffffffff
+shared/semantic_rows.lsrk	42	1	value.tag>=7	true	refused	1	if value.tag>=7: return 0xffffffff
+shared/semantic_rows.lsrk	45	1	not rows.push(value)	false	refused	1	if not rows.push(value): return 0xffffffff
+shared/semantic_rows.lsrk	45	1	not rows.push(value)	true	refused	1	if not rows.push(value): return 0xffffffff
+shared/semantic_rows.lsrk	50	1	>=	>	refused	1	if value.tag>=7: return false
+shared/semantic_rows.lsrk	62	1	==	!=	refused	1	if row.tag==tag: return i
+shared/semantic_rows.lsrk	70	1	id==limit	false	refused	1	if id==limit: return 0xffffffff
+shared/semantic_rows.lsrk	70	1	==	!=	refused	1	if id==limit: return 0xffffffff
+shared/semantic_rows.lsrk	71	1	not rows.push(value)	false	refused	1	if not rows.push(value): return 0xffffffff
+shared/semantic_rows.lsrk	71	1	not	(removed)	refused	1	if not rows.push(value): return 0xffffffff
+shared/semantic_rows.lsrk	76	1	value.tag>=3	false	refused	1	if value.tag>=3: return false
+shared/semantic_rows.lsrk	76	1	value.tag>=3	true	refused	1	if value.tag>=3: return false
+shared/semantic_rows.lsrk	76	1	>=	>	refused	1	if value.tag>=3: return false
+shared/semantic_rows.lsrk	76	1	false	true	refused	1	if value.tag>=3: return false
+shared/semantic_rows.lsrk	92	1	<=	<	refused	1	requires start<=rows.len
+shared/semantic_rows.lsrk	93	1	<	<=	refused	0	for i in start..<rows.len:
+shared/semantic_rows.lsrk	95	1	row.numeral==numeral	false	refused	1	if row.numeral==numeral: return i
+shared/semantic_rows.lsrk	95	1	==	!=	refused	1	if row.numeral==numeral: return i
+shared/semantic_rows.lsrk	102	1	==	!=	refused	1	if id==limit: return 0xffffffff
+shared/semantic_rows.lsrk	102	1	id==limit	true	refused	1	if id==limit: return 0xffffffff
+shared/semantic_rows.lsrk	103	1	not	(removed)	refused	1	if not rows.push(value): return 0xffffffff
+shared/semantic_rows.lsrk	113	1	<=	<	refused	1	requires start<=rows.len
+shared/semantic_rows.lsrk	116	1	row.left==left	true	refused	1	if row.left==left: return i
+shared/semantic_rows.lsrk	116	1	row.left==left	false	refused	1	if row.left==left: return i
+shared/semantic_rows.lsrk	121	1	<=	<	refused	1	requires rows.len<=limit
+shared/semantic_rows.lsrk	123	1	id==limit	true	refused	1	if id==limit: return 0xffffffff
+shared/semantic_rows.lsrk	123	1	id==limit	false	refused	1	if id==limit: return 0xffffffff
+shared/semantic_rows.lsrk	123	1	==	!=	refused	1	if id==limit: return 0xffffffff
+shared/semantic_rows.lsrk	124	1	not rows.push(value)	false	refused	1	if not rows.push(value): return 0xffffffff
+shared/semantic_rows.lsrk	124	1	not	(removed)	refused	1	if not rows.push(value): return 0xffffffff
+shared/validation_rows.lsrk	10	1	<=	<	refused	1	requires start<=rows.len
+shared/validation_rows.lsrk	13	1	row.case_id==case_id	false	refused	1	if row.case_id==case_id: return i
+shared/validation_rows.lsrk	18	1	<=	<	refused	1	requires rows.len<=limit
+shared/validation_rows.lsrk	21	1	not	(removed)	refused	1	if not rows.push(value): return 0xffffffff
+shared/validation_rows.lsrk	38	1	row.tag==tag	true	refused	1	if row.tag==tag: return i
+shared/validation_rows.lsrk	44	1	>=	>	refused	1	if value.tag>=3: return 0xffffffff
+shared/validation_rows.lsrk	46	1	id==limit	true	refused	1	if id==limit: return 0xffffffff
+shared/validation_rows.lsrk	46	1	id==limit	false	refused	1	if id==limit: return 0xffffffff
+shared/validation_rows.lsrk	47	1	not	(removed)	refused	1	if not rows.push(value): return 0xffffffff
+shared/validation_rows.lsrk	47	1	not rows.push(value)	false	refused	1	if not rows.push(value): return 0xffffffff
+shared/validation_rows.lsrk	62	1	<=	<	refused	1	requires start<=rows.len
+shared/validation_rows.lsrk	65	1	row.lean==lean	true	refused	1	if row.lean==lean: return i
+shared/validation_rows.lsrk	65	1	row.lean==lean	false	refused	1	if row.lean==lean: return i
+shared/validation_rows.lsrk	72	1	==	!=	refused	1	if id==limit: return 0xffffffff
+shared/validation_rows.lsrk	89	1	<	<=	refused	0	for i in start..<rows.len:
+shared/validation_rows.lsrk	91	1	==	!=	refused	1	if row.lines==lines: return i
+shared/validation_rows.lsrk	91	1	row.lines==lines	false	refused	1	if row.lines==lines: return i
+shared/validation_rows.lsrk	97	1	value.boot_refused>1	false	refused	1	if value.boot_refused>1: return 0xffffffff
+shared/validation_rows.lsrk	99	1	id==limit	true	refused	1	if id==limit: return 0xffffffff
+shared/validation_rows.lsrk	100	1	not	(removed)	refused	1	if not rows.push(value): return 0xffffffff
+shared/validation_rows.lsrk	119	1	row.name==name	false	refused	1	if row.name==name: return i
+shared/validation_rows.lsrk	119	1	==	!=	refused	1	if row.name==name: return i
+shared/validation_rows.lsrk	128	1	==	!=	refused	1	if row.name==value.name:
+shared/validation_rows.lsrk	136	1	not rows.push(value)	true	refused	1	if not rows.push(value): return 0xffffffff
+shared/validation_rows.lsrk	148	1	row.case_id==case_id	false	refused	1	if row.case_id==case_id: return i
+shared/validation_rows.lsrk	156	1	not rows.push(value)	false	refused	1	if not rows.push(value): return 0xffffffff
+shared/validation_rows.lsrk	160	1	<	<=	SURVIVED	1	requires id<rows.len
+shared/validation_rows.lsrk	177	1	row.flat==flat	false	refused	1	if row.flat==flat: return i
+shared/validation_rows.lsrk	183	1	>	>=	refused	1	if value.has_component_defs>1: return 0xffffffff
+shared/validation_rows.lsrk	183	1	value.has_component_defs>1	false	refused	1	if value.has_component_defs>1: return 0xffffffff
+shared/validation_rows.lsrk	186	1	not rows.push(value)	false	refused	1	if not rows.push(value): return 0xffffffff
+shared/validation_rows.lsrk	191	1	value.has_component_defs>1	true	refused	1	if value.has_component_defs>1: return false
+shared/validation_rows.lsrk	191	1	false	true	refused	1	if value.has_component_defs>1: return false
+shared/validation_rows.lsrk	193	1	true	false	refused	1	return true
+shared/validation_rows.lsrk	206	1	value.tag>=6	false	refused	1	if value.tag>=6: return 0xffffffff
+shared/validation_rows.lsrk	208	1	id==limit	false	refused	1	if id==limit: return 0xffffffff
+shared/validation_rows.lsrk	209	1	not	(removed)	refused	1	if not rows.push(value): return 0xffffffff
+shared/validation_rows.lsrk	214	1	false	true	refused	1	if value.tag>=6: return false
+shared/validation_rows.lsrk	214	1	value.tag>=6	true	refused	1	if value.tag>=6: return false
+shared/validation_rows.lsrk	216	1	true	false	refused	1	return true
+shared/visitors.lsrk	17	1	>=	>	refused	1	if at>=log.len: return 0xffffffff
+shared/visitors.lsrk	17	1	at>=log.len	true	refused	1	if at>=log.len: return 0xffffffff
+shared/visitors.lsrk	35	1	false	true	refused	1	if next==0xffffffff: return false
+shared/visitors.lsrk	37	1	true	false	refused	1	return true
+shared/visitors.lsrk	47	1	>=	>	refused	1	if at>=log.len: return false
+shared/visitors.lsrk	47	1	at>=log.len	true	refused	1	if at>=log.len: return false
+shared/visitors.lsrk	49	1	true	false	refused	1	return true
+shared/visitors.lsrk	52	1	state.active==0	false	refused	1	if state.active==0: return true
+shared/visitors.lsrk	53	1	not emit(line:, at: state.used, edit log:)	true	refused	0	if not emit(line:, at: state.used, edit log:): return false
+shared/visitors.lsrk	53	1	not	(removed)	refused	1	if not emit(line:, at: state.used, edit log:): return false
+shared/visitors.lsrk	58	1	and	or	SURVIVED	1	requires state.used<=log.len and state.active<=1
+shared/visitors.lsrk	58	1	<=	<	refused	1	requires state.used<=log.len and state.active<=1
+shared/visitors.lsrk	78	1	==	!=	refused	1	return expected==0xffffffff or expected==actual
+shared/visitors.lsrk	78	1	==	!=	refused	1	return expected==0xffffffff or expected==actual
+shared/visitors.lsrk	83	1	row.tag==target.tag and row.first==target.first	false	refused	1	if row.tag==target.tag and row.first==target.first:
+shared/visitors.lsrk	83	1	==	!=	refused	1	if row.tag==target.tag and row.first==target.first:
+shared/visitors.lsrk	84	1	accept(expected: target.second, actual: row.second)	false	refused	0	if accept(expected: target.second, actual: row.second): return true
+shared/visitors.lsrk	84	1	true	false	refused	1	if accept(expected: target.second, actual: row.second): return true
+shared/visitors.lsrk	85	1	false	true	refused	1	return false
+shared/visitors.lsrk	93	1	<=	<	refused	1	requires target.tag<=1
+shared/visitors.lsrk	94	1	target.tag==0	false	refused	1	if target.tag==0: return dt_hold_kind(target:, rows:, kind: DtPredicateKind.Property)
+shared/visitors.lsrk	94	1	target.tag==0	true	refused	1	if target.tag==0: return dt_hold_kind(target:, rows:, kind: DtPredicateKind.Property)
+shared/visitors.lsrk	117	1	item.index!=0	false	refused	1	if item.index!=0: item.pinned=1
+shared/visitors.lsrk	127	1	<=	<	refused	1	requires item.pinned<=1 and count<=3
+shared/visitors.lsrk	127	1	<=	<	refused	1	requires item.pinned<=1 and count<=3
+shared/visitors.lsrk	128	1	false	true	refused	1	if item.index>=count: return false
+shared/visitors.lsrk	128	1	>=	>	refused	1	if item.index>=count: return false
+shared/visitors.lsrk	128	1	item.index>=count	false	refused	1	if item.index>=count: return false
+shared/visitors.lsrk	129	1	==	!=	refused	1	if item.tag==0: return dt_list_dispatch(edit item:, kind: DtItemBody.Leaf)
+shared/visitors.lsrk	129	1	item.tag==0	true	refused	1	if item.tag==0: return dt_list_dispatch(edit item:, kind: DtItemBody.Leaf)
+shared/visitors.lsrk	130	1	==	!=	refused	1	if item.tag==1: return dt_list_dispatch(edit item:, kind: DtItemBody.Expr)
+shared/visitors.lsrk	146	1	false	true	refused	1	return false
+shared/visitors.lsrk	152	1	stop(index: state.seen, target: state.target)	true	refused	0	if stop(index: state.seen, target: state.target):
+shared/visitors.lsrk	154	1	true	false	refused	1	return true
+shared/visitors.lsrk	165	1	true	false	refused	1	if state.found!=0xffffffff: return true
+shared/visitors.lsrk	165	1	state.found!=0xffffffff	false	refused	1	if state.found!=0xffffffff: return true
+shared/visitors.lsrk	166	1	not applies	false	refused	1	if not applies: return false
+shared/visitors.lsrk	166	1	not	(removed)	refused	1	if not applies: return false
+shared/visitors.lsrk	166	1	not applies	true	refused	1	if not applies: return false
+shared/visitors.lsrk	167	1	state.phase==0	false	refused	1	if state.phase==0: return dt_site_dispatch(edit state:, node:, phase: DtVisitorPhase.Count)
+shared/walk_rows.lsrk	10	1	<	<=	refused	0	for i in start..<rows.len:
+shared/walk_rows.lsrk	12	1	row.authored==authored	false	refused	1	if row.authored==authored: return i
+shared/walk_rows.lsrk	19	1	id==limit	false	refused	1	if id==limit: return 0xffffffff
+shared/walk_rows.lsrk	20	1	not	(removed)	refused	1	if not rows.push(value): return 0xffffffff
+shared/walk_rows.lsrk	24	1	<	<=	SURVIVED	1	requires id<rows.len
+shared/walk_rows.lsrk	37	1	row.name==name	false	refused	1	if row.name==name: return i
+shared/walk_rows.lsrk	37	1	==	!=	refused	1	if row.name==name: return i
+shared/walk_rows.lsrk	37	1	row.name==name	true	refused	1	if row.name==name: return i
+shared/walk_rows.lsrk	44	1	<	<=	refused	0	for i in 0..<rows.len:
+shared/walk_rows.lsrk	46	1	row.name==value.name	false	refused	1	if row.name==value.name:
+shared/walk_rows.lsrk	46	1	row.name==value.name	true	refused	1	if row.name==value.name:
+shared/walk_rows.lsrk	49	1	(row.name>value.name)	true	refused	1	if (row.name>value.name):
+shared/walk_rows.lsrk	53	1	==	!=	refused	1	if count==limit: return 0xffffffff
+shared/walk_rows.lsrk	54	1	not rows.push(value)	true	refused	1	if not rows.push(value): return 0xffffffff
+shared/walk_rows.lsrk	63	1	<=	<	refused	1	requires start<=rows.len
+shared/walk_rows.lsrk	66	1	==	!=	refused	1	if row.scripted==scripted: return i
+shared/walk_rows.lsrk	66	1	row.scripted==scripted	false	refused	1	if row.scripted==scripted: return i
+shared/walk_rows.lsrk	74	1	not	(removed)	refused	1	if not rows.push(value): return 0xffffffff
+shared/walk_rows.lsrk	80	1	true	false	refused	1	return true
+shared/walk_rows.lsrk	87	1	<=	<	refused	1	requires start<=rows.len
+shared/walk_rows.lsrk	90	1	==	!=	refused	1	if row.cursor==cursor: return i
+shared/walk_rows.lsrk	95	1	<=	<	refused	1	requires rows.len<=limit
+shared/walk_rows.lsrk	97	1	id==limit	true	refused	1	if id==limit: return 0xffffffff
+shared/walk_rows.lsrk	97	1	id==limit	false	refused	1	if id==limit: return 0xffffffff
+shared/walk_rows.lsrk	98	1	not rows.push(value)	true	refused	1	if not rows.push(value): return 0xffffffff
+shared/walk_rows.lsrk	98	1	not rows.push(value)	false	refused	1	if not rows.push(value): return 0xffffffff
+shared/walk_rows.lsrk	98	1	not	(removed)	refused	1	if not rows.push(value): return 0xffffffff
+shared/walk_rows.lsrk	102	1	<	<=	SURVIVED	1	requires id<rows.len
+shared/walk_rows.lsrk	115	1	==	!=	refused	1	if row.id==id: return i
+shared/walk_rows.lsrk	115	1	row.id==id	false	refused	1	if row.id==id: return i
+shared/walk_rows.lsrk	120	1	<=	<	refused	1	requires rows.len<=limit
+shared/walk_rows.lsrk	124	1	==	!=	refused	1	if row.id==value.id:
+shared/walk_rows.lsrk	127	1	(row.id>value.id)	false	refused	1	if (row.id>value.id):
+shared/walk_rows.lsrk	127	1	(row.id>value.id)	true	refused	1	if (row.id>value.id):
+shared/walk_rows.lsrk	131	1	count==limit	false	refused	1	if count==limit: return 0xffffffff
+shared/walk_rows.lsrk	131	1	count==limit	true	refused	1	if count==limit: return 0xffffffff
+shared/walk_rows.lsrk	131	1	==	!=	refused	1	if count==limit: return 0xffffffff
+shared/walk_rows.lsrk	132	1	not rows.push(value)	false	refused	1	if not rows.push(value): return 0xffffffff
+shared/walk_rows.lsrk	132	1	not rows.push(value)	true	refused	1	if not rows.push(value): return 0xffffffff
+shared/walk_rows.lsrk	132	1	not	(removed)	refused	1	if not rows.push(value): return 0xffffffff

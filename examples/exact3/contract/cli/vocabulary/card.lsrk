@@ -1,0 +1,187 @@
+fn cli_v_plain(edit dst: Slice[u8], edit w: CliVWriter, s: Slice[u8]) -> unit:
+	for i in 0..<s.len:
+		if s[i]!=96:
+			cli_v_byte(edit dst:, edit w:, c: s[i])
+
+fn cli_v_card_call(edit dst: Slice[u8], edit w: CliVWriter, name: Slice[u8], id: u32) -> unit:
+	let over=cli_v_lookup(t: CLI_V_OVERRIDES, stride: 2, name:)
+	if over!=CLI_V_NONE:
+		let text_id=over+1
+		let text=CLI_V_OVERRIDES.tail(cli_v_start(t: CLI_V_OVERRIDES, id: text_id)).take(cli_v_size(t: CLI_V_OVERRIDES, id: text_id))
+		if text[0]!=40:
+			cli_v_put(edit dst:, edit w:, s: text)
+			return
+	for i in 0..<CLI_V_ROWS_COUNT:
+		if not cli_v_matches(row: i*3, name:): continue
+		let call_id=i*3
+		let call=CLI_V_ROWS.tail(cli_v_start(t: CLI_V_ROWS, id: call_id)).take(cli_v_size(t: CLI_V_ROWS, id: call_id))
+		cli_v_plain(edit dst:, edit w:, s: call)
+		if id==CLI_V_NONE: return
+		let result_id=id+2
+		let result=CLI_V_STDLIB.tail(cli_v_start(t: CLI_V_STDLIB, id: result_id)).take(cli_v_size(t: CLI_V_STDLIB, id: result_id))
+		cli_v_put(edit dst:, edit w:, s: b" -> ")
+		var replaced=false
+		if cli_v_eq(a: result, b: b"any"):
+			let rule_id=i*3+1
+			let rule=CLI_V_ROWS.tail(cli_v_start(t: CLI_V_ROWS, id: rule_id)).take(cli_v_size(t: CLI_V_ROWS, id: rule_id))
+			var end=rule.len
+			for j in 0..<rule.len:
+				if rule[j]==59 or rule[j]==58:
+					end=j
+					break
+			if end>=2 and rule[0]==96 and rule[end-1]==96:
+				cli_v_plain(edit dst:, edit w:, s: rule.take(end))
+				replaced=true
+		if not replaced:
+			cli_v_written(edit dst:, edit w:, ty: result)
+		if over!=CLI_V_NONE:
+			cli_v_put(edit dst:, edit w:, s: b"  ")
+			cli_v_field(edit dst:, edit w:, t: CLI_V_OVERRIDES, id: over+1)
+		return
+
+fn cli_v_standard_lines(wire: bool, edit dst: Slice[u8], edit w: CliVWriter) -> unit:
+	let order=CLI_V_SORTED
+	for i in 0..<order.len:
+		let id=as_u32(order[i])
+		let name_id=id
+		let name=CLI_V_STDLIB.tail(cli_v_start(t: CLI_V_STDLIB, id: name_id)).take(cli_v_size(t: CLI_V_STDLIB, id: name_id))
+		if not wire: cli_v_put(edit dst:, edit w:, s: b"  ")
+		cli_v_card_call(edit dst:, edit w:, name:, id:)
+		if wire: cli_v_byte(edit dst:, edit w:, c: 0)
+		else: cli_v_byte(edit dst:, edit w:, c: 10)
+
+fn cli_v_intrinsic_line(edit dst: Slice[u8], edit w: CliVWriter) -> unit:
+	for i in 0..<CLI_V_INTRINSICS_COUNT:
+		let name_id=i
+		let name=CLI_V_INTRINSICS.tail(cli_v_start(t: CLI_V_INTRINSICS, id: name_id)).take(cli_v_size(t: CLI_V_INTRINSICS, id: name_id))
+		if i>0: cli_v_put(edit dst:, edit w:, s: b"  ")
+		cli_v_card_call(edit dst:, edit w:, name:, id: CLI_V_NONE)
+
+fn cli_function_lines(edit dst: Slice[u8], edit w: CliVWriter) -> unit:
+	cli_v_standard_lines(wire: false, edit dst:, edit w:)
+	cli_v_put(edit dst:, edit w:, s: b"  ")
+	cli_v_intrinsic_line(edit dst:, edit w:)
+	cli_v_put(edit dst:, edit w:, s: b"\n\n")
+
+fn cli_tag_lines(edit dst: Slice[u8], edit w: CliVWriter) -> unit:
+	facets fuel
+	for i in 0..<CLI_V_TAG_LINES_COUNT:
+		let tags_id=i*3
+		let tags=CLI_V_TAG_LINES.tail(cli_v_start(t: CLI_V_TAG_LINES, id: tags_id)).take(cli_v_size(t: CLI_V_TAG_LINES, id: tags_id))
+		cli_v_put(edit dst:, edit w:, s: b" ")
+		var start: u32=0
+		while start<tags.len:
+			let end=cli_v_end(s: tags, at: start, c: 32)
+			let key=tags.tail(start).take(end-start)
+			cli_v_put(edit dst:, edit w:, s: b" ")
+			cli_v_put(edit dst:, edit w:, s: key)
+			if cli_v_lookup(t: CLI_V_POS, stride: 1, name: key)!=CLI_V_NONE:
+				cli_v_put(edit dst:, edit w:, s: b" \"\xe2\x80\xa6\"")
+			start=end+1
+		cli_v_put(edit dst:, edit w:, s: b": ")
+		cli_v_field(edit dst:, edit w:, t: CLI_V_TAG_LINES, id: i*3+1)
+		let events_id=i*3+2
+		let events=CLI_V_TAG_LINES.tail(cli_v_start(t: CLI_V_TAG_LINES, id: events_id)).take(cli_v_size(t: CLI_V_TAG_LINES, id: events_id))
+		if events.len!=0:
+			cli_v_put(edit dst:, edit w:, s: b"; on ")
+			cli_v_put(edit dst:, edit w:, s: events)
+		cli_v_put(edit dst:, edit w:, s: b"\n")
+
+fn cli_v_steps(wire: bool, edit dst: Slice[u8], edit w: CliVWriter) -> unit:
+	facets fuel
+	let id=cli_v_recipe_id(b"tests")
+	let tests_id=id+1
+	let tests=CLI_RECIPES.tail(cli_v_start(t: CLI_RECIPES, id: tests_id)).take(cli_v_size(t: CLI_RECIPES, id: tests_id))
+	var pos: u32=0
+	var state: u32=0
+	while pos<tests.len:
+		let end=cli_v_end(s: tests, at: pos, c: 10)
+		let line=tests.tail(pos).take(end-pos)
+		if state==0:
+			if line.len>=8 and line.eq_at(0,b"| Step |"): state=1
+		else if state==1:
+			state=2
+		else:
+			if line.len==0 or line[0]!=124: break
+			let cut=cli_v_end(s: line, at: 2, c: 124)
+			if not wire: cli_v_put(edit dst:, edit w:, s: b"  ")
+			cli_v_plain(edit dst:, edit w:, s: line.tail(2).take(cut-3))
+			if wire: cli_v_byte(edit dst:, edit w:, c: 0)
+			else: cli_v_byte(edit dst:, edit w:, c: 10)
+		pos=end+1
+
+fn cli_steps(edit dst: Slice[u8], edit w: CliVWriter) -> unit:
+	cli_v_steps(wire: false, edit dst:, edit w:)
+
+fn cli_operations(edit dst: Slice[u8], edit w: CliVWriter) -> unit:
+	let ops=CLI_V_OPS
+	for i in 9..<ops.len:
+		if ops[i]==96 and ops[i+1]==44:
+			cli_v_put(edit dst:, edit w:, s: b"ops: ")
+			cli_v_put(edit dst:, edit w:, s: ops.tail(9).take(i-9))
+			return
+
+fn cli_part_calls(edit dst: Slice[u8], edit w: CliVWriter) -> unit:
+	for i in 0..<CLI_V_PARTS_COUNT:
+		cli_v_put(edit dst:, edit w:, s: b"  ")
+		cli_v_field(edit dst:, edit w:, t: CLI_V_PARTS, id: i*4+2)
+		cli_v_put(edit dst:, edit w:, s: b"\n")
+
+fn cli_hows(edit dst: Slice[u8], edit w: CliVWriter) -> unit:
+	facets fuel
+	for i in 0..<CLI_V_HOW_COUNT:
+		cli_v_field(edit dst:, edit w:, t: CLI_V_HOW, id: i*4)
+		cli_v_put(edit dst:, edit w:, s: b": ")
+		cli_v_field(edit dst:, edit w:, t: CLI_V_HOW, id: i*4+1)
+		cli_v_put(edit dst:, edit w:, s: b"\n")
+		let code_id=i*4+3
+		let code=CLI_V_HOW.tail(cli_v_start(t: CLI_V_HOW, id: code_id)).take(cli_v_size(t: CLI_V_HOW, id: code_id))
+		var pos: u32=0
+		while pos<code.len:
+			let end=cli_v_end(s: code, at: pos, c: 10)
+			cli_v_put(edit dst:, edit w:, s: b"  ")
+			cli_v_put(edit dst:, edit w:, s: code.tail(pos).take(end-pos))
+			cli_v_put(edit dst:, edit w:, s: b"\n")
+			pos=end+1
+
+fn cli_v_card(edit dst: Slice[u8], edit w: CliVWriter) -> unit:
+	cli_v_put(edit dst:, edit w:, s: CLI_V_INTRO)
+	cli_v_put(edit dst:, edit w:, s: b"\n\nfunctions: call -> result\n")
+	cli_function_lines(edit dst:, edit w:)
+	cli_v_put(edit dst:, edit w:, s: b"tags: attributes; on events. Every tag also takes CSS style attributes and colour roles (`contract vocab <style>`)\n")
+	cli_tag_lines(edit dst:, edit w:)
+	cli_v_put(edit dst:, edit w:, s: b"\nparts: use X from \"exact:content\"; an option is none or some(\xe2\x80\xa6)\n")
+	cli_part_calls(edit dst:, edit w:)
+	cli_v_put(edit dst:, edit w:, s: b"\ntest steps (app.test.contract; every other form: docs/contract-grammar.md)\n")
+	cli_steps(edit dst:, edit w:)
+	cli_v_put(edit dst:, edit w:, s: b"\n")
+	cli_operations(edit dst:, edit w:)
+	cli_v_put(edit dst:, edit w:, s: b"\n\nhow (snippets compile)\n")
+	cli_hows(edit dst:, edit w:)
+	cli_v_put(edit dst:, edit w:, s: b"\nrules\n")
+	cli_v_put(edit dst:, edit w:, s: CLI_V_RULES)
+	cli_v_put(edit dst:, edit w:, s: b"\nidioms with code (vocab <name>):")
+	for i in 0..<CLI_V_CONCEPTS_COUNT:
+		cli_v_put(edit dst:, edit w:, s: b" ")
+		cli_v_field(edit dst:, edit w:, t: CLI_V_CONCEPTS, id: i*4)
+	cli_v_put(edit dst:, edit w:, s: b"\nsymbol roles:")
+	for pass in 0..<2:
+		if pass==1:
+			cli_v_put(edit dst:, edit w:, s: b"; with a <role>-fill:")
+		for i in 0..<CLI_V_SYMBOLS_COUNT:
+			let role_id=i
+			let role=CLI_V_SYMBOLS.tail(cli_v_start(t: CLI_V_SYMBOLS, id: role_id)).take(cli_v_size(t: CLI_V_SYMBOLS, id: role_id))
+			let filled=role.len>=5 and role.eq_at(role.len-5,b"-fill")
+			if filled and pass==1:
+				cli_v_put(edit dst:, edit w:, s: b" ")
+				cli_v_put(edit dst:, edit w:, s: role.take(role.len-5))
+			if not filled and pass==0:
+				cli_v_put(edit dst:, edit w:, s: b" ")
+				cli_v_put(edit dst:, edit w:, s: role)
+	cli_v_put(edit dst:, edit w:, s: b"\n")
+
+@export_abi
+pub fn cli_card(edit dst: Slice[u8]) -> i64:
+	var w=cli_v_writer()
+	cli_v_card(edit dst:, edit w:)
+	return cli_v_done(w:, cap: dst.len)

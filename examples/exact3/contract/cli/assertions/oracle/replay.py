@@ -5,10 +5,13 @@ def lit(s):
     return 'b"'+''.join(f'\\x{x:02x}' for x in bytes.fromhex(s))+'"'
 
 def generate(subject=None):
-    families={'vendor/lower/asserts.lsrk':['selection'],'matches.lsrk':['select','refs'],'turns.lsrk':['turnerr','turn'],'assert_flow.lsrk':['assert'],'page_pass.lsrk':['pageerr','pagepass'],'page_errors.lsrk':['pageerr'],'snapshots.lsrk':['message'],'why.lsrk':['blast'],'previews.lsrk':['preview'],'segment.lsrk':['segment'],'route_pages.lsrk':['typed','credit','path'],
+    families={'leases.lsrk':['lease'],'links.lsrk':['links'],'payloads.lsrk':['payload'],'vendor/lower/asserts.lsrk':['selection'],'matches.lsrk':['select','refs'],'turns.lsrk':['turnerr','turn'],'assert_flow.lsrk':['assert'],'page_pass.lsrk':['pageerr','pagepass'],'page_errors.lsrk':['pageerr'],'snapshots.lsrk':['message'],'why.lsrk':['blast'],'previews.lsrk':['preview'],'segment.lsrk':['segment'],'route_pages.lsrk':['typed','credit','path'],
               'vnext.lsrk':['assert','compare','format','derive','slot'],
               'assert_scenarios.lsrk':['finite','effect','turn','lift','snapshot']}
     lines=[]
+    if subject in (None,'leases.lsrk'): lines.append(Path('leases_test.lsrk').read_text())
+    if subject in (None,'links.lsrk'): lines.append(Path('links_test.lsrk').read_text())
+    if subject in (None,'payloads.lsrk'): lines.append(Path('payload_test.lsrk').read_text())
     if subject in (None,'vendor/lower/asserts.lsrk'): lines.append(Path('selection_test.lsrk').read_text())
     if subject in (None,'matches.lsrk'): lines.append(Path('matches_test.lsrk').read_text())
     if subject in (None,'turns.lsrk'): lines.append(Path('turns_test.lsrk').read_text())
@@ -34,6 +37,15 @@ def generate(subject=None):
             paths.append(f'\tif not cli_check_page(mode: {mode},owner: {owner},pattern: {lit(pattern)},raw: {lit(raw)},url: {lit(url)},key: {lit(key)},other: {other},status: {want},edit h: words.as_mut_slice()): return false')
             continue
         lines += [f'pub fn test_cli_{kind}_{i}() -> bool:', '\tfacets no_gc, fuel']
+        if kind=='lease':
+            lines.append(f'\treturn cli_test_list(value: {lit(args[0])},expected: {lit(args[1])},status: {want})')
+            continue
+        if kind=='links':
+            lines.append(f'\treturn cli_test_links(text: {lit(args[0])},raw: {lit(args[1])},name: {lit(args[2])},answer: {lit(args[3])},span: {want})')
+            continue
+        if kind=='payload':
+            lines.append(f'\treturn cli_test_payload(value: {lit(args[0])},expected: {lit(want)})')
+            continue
         if kind=='selection':
             lines.append(f'\treturn cli_check_selection(names: {lit(args[0])},fields: {lit(args[1])},expected: {lit(args[2])},count: {want})')
             continue

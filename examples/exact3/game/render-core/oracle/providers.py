@@ -52,7 +52,7 @@ def receipts(standalone=False):
     source='\n'.join([(vendor/'base/text.lsrk').read_text(),text,(data/'codec.lsrk').read_text(),(data/'refusal.lsrk').read_text()])
     return ('\n'+none+'\n' if standalone else '\n')+functions(source,[
         'base_scalar','base_validate','gd_utf8','gd_copy','gd_width','gd_canonical32',
-        'gd_canonical64','gd_put','gd_len','gd_refusal','gd_argument'])
+        'gd_canonical64','gd_put','gd_limit','gd_len','gd_refusal','gd_argument'])
 
 
 def functions(source,names):

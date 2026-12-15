@@ -1,0 +1,14 @@
+// Clone under the source lock. The destination owns independent storage
+// before self-addition or a subsequent edit can change the source.
+@export_abi
+fn canvas_path_snapshot(bytes: Slice[u8],outline: Slice[u32],cursor: Slice[f64],edit dst: Slice[u8],edit shape: Slice[u32],edit point: Slice[f64]) -> bool:
+	requires outline.len==12 and shape.len==12 and cursor.len==4 and point.len==4
+	facets no_gc, fuel
+	if dst.len<bytes.len: return false
+	for j in 0..<bytes.len:
+		dst[j]=bytes[j]
+	for j in 0..<12:
+		shape[j]=outline[j]
+	for j in 0..<4:
+		point[j]=cursor[j]
+	return true

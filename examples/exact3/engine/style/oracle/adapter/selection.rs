@@ -74,3 +74,9 @@ fn selection_error(code: u32) -> String {
     dst.truncate(n as usize);
     String::from_utf8(dst).unwrap()
 }
+
+#[test]
+fn refusal_through_selection() {
+    assert_eq!(selection_error(17), "missing development selection program");
+    assert_eq!(selection_error(5), "declaration guard is not boolean");
+}

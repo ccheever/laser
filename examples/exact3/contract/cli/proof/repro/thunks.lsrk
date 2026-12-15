@@ -1,0 +1,4 @@
+// A leased checked expansion is unavailable. Ask its owner for one row.
+@export_abi
+pub fn cli_proof_thunk(row: u32, read: fn(u32) -> u64) -> u64:
+	return read(row)

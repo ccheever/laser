@@ -1,0 +1,61 @@
+file	line	class	was	became	result	seconds	source
+jobs.lsrk	7	1	==	!=	refused	2	let negative=value[0]==45
+jobs.lsrk	9	1	negative or value[0]==43	true	refused	3	if negative or value[0]==43: start=1
+jobs.lsrk	15	1	ch<48 or ch>57	false	refused	2	if ch<48 or ch>57: return 0
+jobs.lsrk	22	1	>	>=	SURVIVED	7	if n>cores: return cores
+schedule.lsrk	24	1	==	!=	refused	4	if jobs==1: group=0
+schedule.lsrk	40	1	j>0	false	refused	2	while j>0:
+schedule.lsrk	69	1	item==0	false	refused	2	if item==0:
+schedule.lsrk	71	1	>=	>	refused	2	if group>=n: return 0
+recipe.lsrk	23	1	and	or	refused	2	return a.len>=b.len and a.eq_at(0,b)
+recipe.lsrk	33	1	index==0	true	refused	1	if index==0: return at_ci_copy(AT_CI_RELEASE, edit dst:)
+recipe.lsrk	34	1	==	!=	refused	2	if index==1: return at_ci_copy(AT_CI_REMAP, edit dst:)
+recipe.lsrk	35	1	index==2	false	refused	1	if index==2: return at_ci_copy(AT_CI_LOADER, edit dst:)
+archive.lsrk	9	1	"at_ci_prefix(a: s,b: b""rust-vectors"")"	true	refused	4	"if at_ci_prefix(a: s,b: b""rust-vectors""): bits=1"
+archive.lsrk	89	1	<	<=	SURVIVED	5	if i>=24 and i<31: level=2
+archive.lsrk	104	1	simulator	false	refused	5	if simulator: at_ci_add(edit c:,edit dst:,s: AT_CI_SIM)
+archive.lsrk	137	1	==	!=	refused	7	if index==next: return 1
+output.lsrk	21	1	>	>=	refused	6	if not white or c.n>0: at_ci_add(edit c:,edit dst:,s: s.tail(i).take(next-i))
+output.lsrk	21	1	not white or c.n>0	false	refused	5	if not white or c.n>0: at_ci_add(edit c:,edit dst:,s: s.tail(i).take(next-i))
+output.lsrk	42	1	==	!=	refused	6	if outcome==0: return at_catalogue_output(data: stdout,edit dst:)
+output.lsrk	56	1	args[j]==0	false	refused	6	if args[j]==0:
+inputs.lsrk	19	1	true	false	refused	0	"if at_ci_prefix(a: name,b: b""CARGO_FEATURE_""): return true"
+inputs.lsrk	46	1	"base_find(s: value,needle: b""auto-profile"",start: 0)>=0"	true	refused	0	"if base_find(s: value,needle: b""auto-profile"",start: 0)>=0: return true"
+inputs.lsrk	115	1	before[i]!=after[i]	false	refused	6	if before[i]!=after[i]: return false
+inputs.lsrk	146	1	"at_ci_equal(a: name,b: b""contract"")"	true	refused	1	"if at_ci_equal(a: name,b: b""contract""):"
+keys.lsrk	8	1	true	false	refused	3	return true
+keys.lsrk	21	1	<	<=	refused	4	if dst.len<64: return -64
+keys.lsrk	26	1	not	(removed)	refused	6	if not at_ci_bytes(edit stream:,data: sources): return 0
+keys.lsrk	52	1	base_sha256(s: pair.as_slice(),edit dst: sources.as_mut_slice())!=32	false	refused	3	if base_sha256(s: pair.as_slice(),edit dst: sources.as_mut_slice())!=32: return 0
+loader.lsrk	50	1	false	true	refused	2	if (options&2)!=0 and at_ci_path(path: first,root: dispatcher,exact: false) and at_ci_path(path: first,root: parent,exact: true): strip=true
+loader.lsrk	58	1	>	>=	refused	3	if end<pos or end>paths.len or stop<base or stop>absolute.len: return 0
+loader.lsrk	70	1	and	or	refused	2	if strip and remaining==1:
+loader.lsrk	82	1	==	!=	refused	3	if j==0 and not at_ci_path(path: p,root: home,exact: true): return as_i64(count)
+scope.lsrk	18	1	>	>=	refused	3	if stop<pos or stop>paths.len: return 0
+scope.lsrk	47	1	or	and	refused	3	"if at_ci_equal(a: s,b: b""tests"") or at_ci_equal(a: s,b: b""benches"") or at_ci_equal(a: s,b: b""target""): return 0"
+scope.lsrk	56	1	!=	==	refused	3	if dev.len!=edges.len or root>=ends.len: return 0
+scope.lsrk	77	1	top<pending.len	true	refused	2	if top<pending.len:
+config.lsrk	25	1	"mode==2 and not at_ci_prefix(a: data,b: b""build.rustflags="")"	false	refused	9	"if mode==2 and not at_ci_prefix(a: data,b: b""build.rustflags=""): return 0"
+config.lsrk	33	1	==	!=	refused	5	if mode==2:
+config.lsrk	42	1	release	false	refused	5	if release:
+config.lsrk	51	1	!=	==	refused	5	"if at_ci_get(events:,text:,parent: build,key: b""build-dir"")!=0: return 5"
+stream.lsrk	7	1	!=	==	refused	2	if size.len!=1 or words.len!=8 or pending.len!=64: return false
+stream.lsrk	13	1	old>0x1fff_ffff_ffff_ffff-add	false	refused	3	if old>0x1fff_ffff_ffff_ffff-add: return false
+stream.lsrk	22	1	<	<=	refused	2	if at<prefix:
+stream.lsrk	41	1	or	and	refused	2	if size.len!=1 or words.len!=8 or pending.len!=64 or dst.len<32: return false
+watch.lsrk	11	1	and	or	refused	3	if s.len==1 and s[0]==46: return 2
+watch.lsrk	54	1	<	<=	refused	2	while lo<hi:
+watch.lsrk	59	1	==	!=	refused	2	if direction==1: return as_i64(mid)+1
+watch.lsrk	84	1	index<count and not at_ci_ordered(path:,names: names.take(start),row: rows[index],expected: 0)	false	refused	8	if index<count and not at_ci_ordered(path:,names: names.take(start),row: rows[index],expected: 0): return 0
+graph.lsrk	44	1	begin>0	true	refused	58	if begin>0: pos=ends[begin-1]
+graph.lsrk	71	1	prev!=deps.len	true	refused	199	if prev!=deps.len: return 0
+graph.lsrk	104	1	j>0	true	refused	175	if j>0: begin=deps[j-1].end
+graph.lsrk	108	1	==	!=	refused	4	if use_edge==0: continue
+publish.lsrk	11	1	and	or	refused	1	return jobs!=1 and count>1
+publish.lsrk	29	1	or	and	refused	2	if worker>=rows.len or ticket==0 or ticket>rows.len: return 0
+publish.lsrk	29	1	worker>=rows.len or ticket==0 or ticket>rows.len	false	refused	2	if worker>=rows.len or ticket==0 or ticket>rows.len: return 0
+publish.lsrk	53	1	<	<=	refused	0	for i in 0..<workers:
+command.lsrk	8	1	launched and accepted	false	refused	2	if launched and accepted:
+command.lsrk	12	1	launched	false	refused	2	if launched: outcome=2
+command.lsrk	12	1	launched	true	refused	3	if launched: outcome=2
+command.lsrk	14	1	size>=0	false	refused	2	if size>=0: kind[0]=outcome+1

@@ -3,7 +3,8 @@
 @export_abi
 pub fn plan_schema_generate(input: Slice[u8], mode: u32, edit ends: Slice[u32], edit canonical, edit tmp, edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
-	let n=plan_schema_read(input:, edit ends:, edit dst: canonical)
+	// The enum map includes names starting with an underscore.
+	let n=plan_schema_declarations(input:, edit ends:, edit dst: canonical)
 	if n<0: return n
 	let s=canonical.take(as_u32(n))
 	let status=plan_schema_validate(s:, ends:)

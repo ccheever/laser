@@ -1,0 +1,112 @@
+from pathlib import Path as P
+import hashlib, json, os, platform, re, subprocess, sys
+
+work=P(os.environ['TMPDIR'])
+rust=P(os.environ['RUST_TREE'])
+engine=rust/'engine/core-engine'
+laser=os.environ['LASER']
+abi=work/'abi'
+abi.mkdir(exist_ok=True)
+commands=[]
+def run(*args,cwd=None,negative=False):
+    command=' '.join(map(str,args)).replace(laser,'laser').replace(str(work),'$TMPDIR').replace(str(rust),'$RUST_TREE')
+    print(command,flush=True)
+    commands.append(command)
+    env=dict(os.environ)
+    if args[:2]==(laser,'test') and sys.platform=='darwin':
+        def sdk(flag):
+            return subprocess.check_output(['xcrun','--sdk','macosx']+flag,text=True).strip()
+        env.update(CCC_OVERRIDE_OPTIONS='#x-fuse-ld=lld',SDKROOT=sdk(['--show-sdk-path']),
+                   PATH=str(P(sdk(['--find','clang'])).parent)+os.pathsep+env['PATH'])
+    p=subprocess.run(args,cwd=cwd,env=env,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+    if negative and p.returncode and 'FAIL test_ce_' in p.stdout: return p.stdout
+    if negative or p.returncode: raise RuntimeError(command+'\n'+p.stdout[-3500:])
+    return p.stdout
+
+def harvest():
+    src=(engine/'src/publisher.rs').read_text()
+    start=src.index('    pub fn acknowledge(')
+    method=src[start:src.index('\n    }',start)+6]
+    (work/'method.rs').write_text('impl Publisher {\n'+method+'\n}\n')
+    run('rustc','--edition=2021','-O','oracle/ack.rs','-o',work/'ack')
+    return run(work/'ack')
+
+def replays(rows):
+    cases=[]
+    for i,line in enumerate(rows.splitlines()):
+        base,flight,s,g,r,status,b,f=line.split()
+        cases.append(f"""
+@export_abi
+fn test_ce_publish_receipt_{i}() -> bool:
+    var h: FixedArray[u64,6]=fixed_new()
+    h[0]=1
+    h[1]=1
+    h[2]={max(int(flight),int(base))}
+    h[3]={base}
+    h[4]={flight}
+    let result=ce_publish_ack(edit state:h.as_mut_slice(),session:{s},generation:{g},revision:{r})
+    return result=={status} and h[3]=={b} and h[4]=={f}
+""".replace("    ","\t"))
+    return ''.join(cases)
+
+def build(source):
+    src=work/'publish.lsrk'
+    src.write_text(source)
+    info={}
+    for target in ['native64','wasm32']:
+        flags=['--target='+target,'--lean']
+        data=json.loads(run(laser,'verify',src,*flags,'--json'))
+        assert data['ok'] and data['lean_certify_ok'] and data['verification_mode']=='lean4'
+        n=data['lean_approved_sites']
+        info[target]=dict(approved=n,residual=data['lean_total_sites']-n)
+        out=['--emit-abi',abi,'--static-lib',abi/'libpublish.a'] if target=='native64' else ['-o',work/'publish.wasm']
+        run(laser,'build',src,*flags,'--release',*out)
+    return info
+
+def main():
+    source='\n'.join(P(p).read_text() for p in P('join.list').read_text().splitlines())
+    import pairs, mutations, deltas
+    info=build(source) if "k" not in sys.argv else {}
+    vectors=P('oracle/receipts.txt')
+    if 'k' not in sys.argv:
+        values=harvest()
+        if 'bench' in sys.argv:
+            import bench
+            bench.bench(work,run)
+            return bench.integrated(work,run,rust)
+        if 'record' in sys.argv: vectors.write_text(values)
+        assert vectors.read_text()==values
+        assert P('oracle/pairs.txt').read_text()==pairs.harvest(engine,work,run)
+    tests=source+replays(vectors.read_text())+pairs.tests(P('oracle/pairs.txt').read_text())+deltas.tests()+P('oracle/limits.lsrk').read_text()
+    path=work/'tests.lsrk'
+    path.write_text(tests)
+    result=run(laser,'test',path)
+    print(result[-250:])
+    n,total=map(int,re.search(r'(\d+)/(\d+) passed',result).groups())
+    assert n==total and n>0
+    if 'k' in sys.argv: return
+    wasm=work/'tests.wasm'
+    run(laser,'build',path,'--lean','--target=wasm32','--release','-o',wasm)
+    assert int(run('node','../oracle/wasm_test.js',wasm))==n
+    bad=work/'mutant.lsrk'
+    packet,denied=mutations.generate(tests)
+    bad.write_text(packet)
+    failed=run(laser,'test',bad,negative=True)
+    assert set(re.findall(r'FAIL (test_ce_\w+): pilot=Ok\(0\)',failed))==set(denied),failed[-2000:]
+    report=dict(host=platform.platform(),compiler=run(laser,'--version').strip(),
+        rustc=run('rustc','--version').strip(),exact3=os.environ['EXACT3_PIN'],
+        sha256=hashlib.sha256(source.encode()).hexdigest(),
+        rungs={1:info,2:dict(tests=n,wasm=n,mutants=len(denied),faults=mutations.faults)},commands=commands)
+    P('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+
+    if 'unit' not in sys.argv:
+        import integrate
+        results=integrate.check(rust,work,abi)
+        report['rungs'][3]=results
+        P('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+        required=['stock','comparison','engine','dependent','ignored_pairs']
+        failures=[name for name,r in results.items() if isinstance(r,dict) and r['exit']!=0]
+        if not results['equal'] or failures or not all(results[name]['passed'] for name in required):
+            raise SystemExit('Unresolved integration checks: '+', '.join(failures))
+
+if __name__=='__main__': main()

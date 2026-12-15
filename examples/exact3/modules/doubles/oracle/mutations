@@ -1,7 +1,8 @@
 var j=i+1|var j=i+2
 as_u64(i)>=bound|as_u64(i)>bound
 times[i]>since|times[i]>=since
-times[last]<times[i]|times[last]>times[i]
+t1<t2|t1>t2
+id1<id2|id1>id2
 if phase==1: return 6|if phase==1: return 7
 if available: return 12|if available: return 13
 exact-door-snapshot-v1|exact-door-snapshot-v2

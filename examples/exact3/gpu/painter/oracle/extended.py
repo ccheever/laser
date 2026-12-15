@@ -10,7 +10,25 @@ def check(s,r,target,run,test,e,laser,math_deps):
         test(body,'boundary_'+name)
         totals[name]=e['runs'][-1]['passed']
     e['boundaries']=totals
+    portable={}
+    for name in ('color','inbox','cache','journal'):
+        unit='boundary_'+name
+        run(laser,'build',s/(unit+'.lsrk'),'--release','--lean','--target=wasm32','-o',s/(unit+'.wasm'))
+        run('node','oracle/engine_wasm.js',totals[name],unit)
+        portable[name]=totals[name]
+    e['boundary_wasm']=portable
     for index,(name,before,after) in enumerate([
+                              ('refusal','4096 copies','4095 copies'),
+                              ('refusal','prefix: b"Multiply"','prefix: b"Overlay"'),
+                              ('color','alpha|0x00400000','0x7fc00000'),
+                              ('journal','i+=t.assemble','i+=0'),
+                              ('journal','slab[at+6]=c.dy','slab[at+6]=c.dx'),
+                              ('journal','dst[base+2]=src[at+12]','dst[base+2]=src[at+1]'),
+                              ('journal','alpha: src[at+11]','alpha: src[at+10]'),
+                              ('cache','if resident: return 0','if false: return 0'),
+                              ('cache','let charge=gp_staging(w: g.w,h: g.h','let charge=gp_staging(w: g.w,h: g.w'),
+                              ('inbox','q.count=index+1','q.count=index'),
+                              ('inbox','row=next','row=rows[0]'),
                               ('driver','used=used+data.len','used=data.len'),
                               ('driver','phase=action+1','phase=action'),
                               ('driver','slot*dim*dim/2','slot*dim*dim/4'),

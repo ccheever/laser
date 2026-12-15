@@ -1,0 +1,83 @@
+{
+  "pins": {
+    "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
+  },
+  "compiler_sha256": "e9f79d2493c8f9fe6ecff1545f2255cadd1cbaeaf888cc0112f23058d095e706",
+  "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "source_sha256": "095a0becdc52f5f0a7fdb125d4cad7220b7e661e56f3ce8263a1f559d6f6b5af",
+  "vectors_sha256": "46c3e491309f5076a8f76fc93808ad427437c11b8d1e6962fccb76a6e4bf5ec9",
+  "rung1": {
+    "commands": [
+      "laser build --release --lean --static-lib --emit-abi"
+    ],
+    "approved": 2780,
+    "residual": 1657
+  },
+  "rung2": {
+    "commands": [
+      "cargo build --release --offline --locked -p contract-lower",
+      "rustc -O oracle/reference.rs",
+      "laser test parity.lsrk --pilot-fuel 200000000",
+      "laser build suite.lsrk --release --lean --target=wasm32",
+      "node oracle/wasm.js",
+      "laser test mutated.lsrk --pilot-fuel 200000000"
+    ],
+    "declarations": 7,
+    "passed": 113,
+    "vectors": 1935,
+    "wasm": 108,
+    "mutations": [
+      [
+        "dataset.lsrk",
+        "c>=97",
+        "c>97"
+      ],
+      [
+        "part_colors.lsrk",
+        "n!=2",
+        "n!=1"
+      ],
+      [
+        "editor_grammar.lsrk",
+        "code+3",
+        "code+2"
+      ],
+      [
+        "vocab.lsrk",
+        "row==213",
+        "row==212"
+      ],
+      [
+        "style_hosts.lsrk",
+        "b\"tvos\"",
+        "b\"xvos\""
+      ],
+      [
+        "bindings.lsrk",
+        "if cmp==0",
+        "if cmp!=0"
+      ],
+      [
+        "build.lsrk",
+        "if tok.kind!=256",
+        "if tok.kind==256"
+      ],
+      [
+        "motion.lsrk",
+        "scratch[0]==22.0",
+        "scratch[0]==23.0"
+      ]
+    ]
+  },
+  "rung3": null,
+  "applications": {
+    "cmd": "rustc oracle/corpus.rs against original and adapted lower",
+    "matched": 77,
+    "sha256": "89e0c548262a0455aa21dd6c3db0593ad8c0745638b2bfc73d3f44d5f3392b7c"
+  }
+}

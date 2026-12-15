@@ -19,12 +19,14 @@ fn compare(input: &mut &[u8], words: &[u32]) {
 }
 
 fn main() {
+    parser_loans();
     let stream = std::fs::read("actions.bin").unwrap();
     let mut input = stream.as_slice();
     let mut seen = 0;
     while !input.is_empty() {
         let n = word(&mut input);
         let depth = word(&mut input);
+        let origin = word(&mut input);
         let src = take(&mut input, n as usize);
         let mut tokens = [0; 4096];
         let mut text = [0; 2048];
@@ -33,7 +35,7 @@ fn main() {
             src,
             1,
             1,
-            87,
+            origin,
             0,
             &mut [0; 4096],
             &mut tokens,
@@ -57,7 +59,8 @@ fn main() {
         let mut events = [0; 1024];
         let mut msg = [0; 2048];
         let mut maps = [0; 1024];
-        let r = cs_p_action_line(
+        let parse = if origin == 87 { cs_p_action_line } else { cs_p_action };
+        let r = parse(
             &tokens,
             &text,
             &[],
@@ -93,6 +96,35 @@ fn main() {
         compare(&mut input, &maps[..size[21] * 4]);
         seen += 1;
     }
-    assert_eq!(seen, 115);
+    assert_eq!(seen, 293);
     println!("{seen} native statement traces matched");
+}
+
+// Exercise sibling calls with an edited session and two typed arenas
+// using the same inputs as the freestanding session.js replay.
+fn parser_loans() {
+    let mut state = [0; 9];
+    let request = cs_p_file_request(false, 17, 8, 5, &mut state).unwrap();
+    assert_eq!(request, 2);
+    assert_eq!(
+        cs_p_session_finish(request, 6, 9, 3, 4, false, &mut state).unwrap(),
+        6
+    );
+    assert_eq!(state, [17, 8, 6, 6, 5, u32::MAX, 3, 4, 1]);
+    let changes = [2, 2, 2, 4, 1, 2, 1, 2, 1, 1, 2, 1, 2, 1, 1];
+    let mut dst = [0; 10];
+    let n = cs_p_apply_optional("é\r\nabcd".as_bytes(), &changes, b"x12", &mut dst).unwrap();
+    assert_eq!(&dst[..n as usize], "é\r\n12axd".as_bytes());
+    let keys = [
+        7, 3, 5, 12, 1, 2, 3, 99, 1, 4,
+        6, 3, 5, 12, 1, 2, 3, 99, 1, 4,
+        7, 3, 5, 12, 1, 2, 3, 99, 2, 4,
+        7, 3, 5, 12, 0, 2, 3, 99, 1, 4,
+    ];
+    let mut values = [0; 20];
+    let map = cs_p_margin_map(b"abc\r\ndef", &keys, &mut [0; 4], &mut values, &mut dst).unwrap();
+    assert_eq!((map.status, map.value), (0, 2));
+    assert_eq!(&values[..10], &[1, 1, 4, 2, 4, 0, 2, 4, 4, 10]);
+    assert_eq!(&dst, b"bcbcbc\ndef");
+    println!("native session loans matched");
 }

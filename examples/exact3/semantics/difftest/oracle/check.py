@@ -1,5 +1,6 @@
 """Rebuild from K and compare the committed streams with a fresh Rust harvest."""
 import verify
+import proof
 import overlay
 from assemble import assemble
 import fcntl
@@ -170,6 +171,8 @@ def main():
             assert Path('vendor/base/SNAPSHOT').read_text().strip()==latest.name
             target=latest/path.name
         assert target.read_bytes()==path.read_bytes(),path
+    evidence['checked_provider']=proof.probe(run,build/'proof')
+    print('Contract provider',evidence['checked_provider'],flush=True)
     evidence['library']=verify.build_all(run,build)
     print(evidence['library'],flush=True)
     if portable:

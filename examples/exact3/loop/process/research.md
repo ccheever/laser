@@ -142,7 +142,7 @@ The underlying ps output was sampled in a private group. The failure is
 retained. No dependent crate appears in Cargo metadata. A rung 3 claim
 also needs the rest of the crate. See evidence.json and NOTES.md.
 
-## Mutation samples
+## Update 4 mutation samples
 
 [observed] The older oracle/*.tsv logs retain 140 sampled trials across
 11 files. 134 were refused and six equivalent edits are documented in
@@ -152,18 +152,17 @@ split. For a current sample from this directory run
 `kmutate FILE.lsrk --root . --run 'bash check.sh fault' --max 10`.
 The samples do not exhaust any of the files.
 
-[observed] The 70 new trials under oracle/steer span seven files, ten
+[observed] The 70 trials under oracle/steer span seven files, ten
 edits each. The 42-test checkpoint refused 46. Seven new boundary tests
 cover the survivors. The 49-test control passed all three arms and the
 rerun refused 23 of the remaining 24 edits. One lease change writes zero
 only when the word is already zero. The TSV records this equivalence.
 The first malformed-path capacity case put a valid byte last, leaving an
 equality mutation alive. Moving the final replacement to the end caught
-it. Run `python3 -B oracle/recheck.py` for the new survivor rerun. Its
+it. Run `python3 -B oracle/recheck.py steer` to repeat this earlier sample. Its
 report includes two trials for the two occurrences of or on reap.lsrk:171
 because the original log identifies only the line. The 24 refused trials
-therefore represent 23 original survivor records. These are sampled
-checkpoints, not 210 distinct mutations of a single tree.
+therefore represent 23 original survivor records. The two historical samples may overlap.
 
 ## Reproductions and benchmark
 
@@ -176,12 +175,12 @@ with "ld: library 'process' not found". The harness now gives the
 diagnostic overlay its own target directory. The reference capture
 contains no K bindings.
 
-[observed] The updated seven pairs in oracle/bench.csv have medians of
+[observed] The seven pairs before the audit had medians of
 20.591 ms in Rust and 40.281 ms in K. Both reported peak RSS 2,113,536
 bytes and 1,480,000 positive decisions in each sample. These measurements
 use the same workload on a shared machine. They include call overhead.
 
-## Lead run
+## Update 4 lead run
 
 [observed] The full lead check at integration revision 49a000de2 ran in
 a disposable copy. It used the 42-test process checkpoint with the same
@@ -192,3 +191,173 @@ test passed on all three arms. The Wasm comparison covered 89 records,
 503 fields, 978 scheduler and 4,897 unit observations. Units exited 0.
 The process check exited 1 on the same stock and adapter assertion.
 The lead ended with `Group checks incomplete: ['process']`.
+
+
+## Audit follow-up and compiler update 5
+
+[observed] See AUDIT-RESPONSE.md for the control, the two accepted audit
+mutations and the additional wrong paths found while investigating them.
+The process and lease rows still describe partial Unix implementations.
+K now supplies the fixed refusals for codes 40, 48, 106, 107, 117 and
+131. On a short destination the returned length lets the host retry.
+The caller retains the original OS errors and stop reasons.
+
+[observed] Running `bash check.sh build` from outside a clean checkout
+with the Rust and lane variables absent produced native and Wasm Lean
+results of 1,657 approved and 1,353 residual each. Base digest reported
+142 and 17. Fixture reported 24 and 21. The new code checks the path
+extent, uses the shared component scanner and conditionally emits
+diagnostics. Its additional checks remain enabled. The separate joined
+probe passed all five walks with 1,836 approved and 1,643 residual on
+the common native graph. The bare checkout replay passed all 60 tests
+on native O3, ASan/UBSan and Pilot.
+
+[observed] The seeded native check now also drives the initial lease
+request on one million paths. It checks the original Path::parent span
+and Path::with_extension bytes, including non-UTF-8 names, extra slashes,
+leading dots and trailing directory components. 23,436 cases had no
+parent and all returned code 40. These calls do no IO on generated names.
+Real publication and refusal cases run separately in temporary directories.
+The 15 million total includes the Holder sample and 13 process projections.
+
+[observed] The seven new alternating pairs in oracle/bench.csv used
+4.1 million environment names per arm per pair. Every arm matched
+1,480,000 times. Medians were 16.124 ms for Rust and 37.490 ms for K.
+Both reported a peak RSS of 2,113,536 bytes. This narrow timing baseline
+includes ABI overhead on the shared machine.
+
+[observed] oracle/audit contains the new seed-23 samples. Two batches
+started after the lease path changes and before the fixed refusal
+messages. The third included the new diagnostics module. Each log
+references unchanged production lines in the final tree. The final
+recheck used the complete 60-test suite. Of 96 samples, 82 were refused
+at first and 13 more on recheck. The last one preserves the result.
+One new test initially expected a 255-byte loan to grow to 256 bytes.
+The four-way layout doubles a 63-byte region to 126 bytes. The test
+now starts with four 32-byte regions and checks 255 and 256 bytes on
+return. No production capacity check changed.
+
+[observed] The 60-test control also rejected the non-equivalent edits
+in the older steer recheck, including both candidate positions on
+reap.lsrk line 171. The script uses the unique original line when a
+source edit has shifted the corresponding line number. Its archived
+49-test results remain as the earlier checkpoint.
+
+[observed] The first full check in the fresh checkout stopped during
+the failure_text bypass. The adapter attempted to render the check's
+error again inside Drop, causing a second panic on unwind. The corrected
+driver still performs all cleanup requests. It skips the obsolete error
+conversion only after the last release completion. Rerunning the bypass
+test in isolation then rejected all 23 entries, including failure_text.
+
+[observed] The lead check in the disposable joined tree used the
+earlier 97c891a5a process snapshot. Native and Wasm Lean each reported
+1,836 approved sites and 1,643 residual. The record probe passed on
+three arms. It covered 89 records and 503 fields. Five joined walks
+and four channel cases passed. The combined adapter passed 19/19
+cases and both contracts. The units group exited 0. The process group
+stopped at the inconclusive failure_text bypass described above, so
+the aggregate exited 1 with `Group checks incomplete: ['process']`.
+The full corrected process run at ede97c054 rejected all 23 bypasses
+and reached the matching Darwin assertion in both builds. The aggregate
+was not rerun after the Drop change.
+
+## Update 6 baseline
+
+[observed] 549c1a092f includes snapshot 007. The unmodified check
+failed the latest-snapshot assertion against 006. Only the TOML reader
+changed. After copying it and updating the pin in an archive of that
+merge, the whole process check at 335a4d45 recorded 399 vectors, 278
+Wasm comparisons, 60 passes per arm, 27 refused edits, 15 million
+matching projections and 23 refused bypasses. Native and Wasm Lean
+each approved 1,767 sites with 1,427 residual. The digest had 142/17
+and the fixture 24/21. Stock and adapter failed the same assertion at
+process_tests.rs:314, both 12/13. The full command exited 1.
+The earlier 96-sample audit sweep used 91ed8193. Keep its archive
+for unchanged implementation files. The numbered TOML reader now
+needs 16 words per row. The initial estimate of 13 still allowed
+growth on -86. The adapter now starts at 16. The separate joined probe
+also needs the lead's new base_module staging before group_source.
+
+[observed] In the process pass, new vectors capture complete Rust
+configuration failures and the names from Path::ancestors. All three
+arms first failed on vector 409. For root //, K tried /.cargo/config
+and Rust tried //.cargo/config. K now pushes the original root last
+and skips interior current-directory components in its parent walk.
+All 65 tests passed after the fix. The first generated comparisons
+for the formatter, rustup arguments and blocking environment each
+matched a million cases. The 66th test covers Cargo home and wait4.
+At 549c1a092f, staging the merged base and disambiguating two unit
+filenames fixed the standalone joined probe. See NOTES.md.
+
+[observed] Holder error vectors first failed on rows 420 and 431
+on all three arms. Typed scanning rejected an ignored surrogate and
+formatted a scalar without the expected struct name. After fixing
+these, 128 ignored arrays followed by truX gave recursion limit at
+132 instead of expected ident at 137. The rescan now tracks container
+kinds in the K byte stack, exposing one frame at a time to base_pull.
+The 71-test replay passed. The pinned Rust Debug implementation
+generates a transition table over every non-ASCII scalar for the
+unexpected string message. The full check regenerates it and requires
+byte equality. The host now retains a single OS error rather than an
+error vector. Cleanup replies never replace the primary cause.
+
+## Update 6 ownership and verification
+
+[observed] The process driver now supplies opaque registration tokens,
+the atomic flag, wait4 fields, file contents and environment bytes. K
+orders registration and cleanup, selects the toolchain file, constructs
+rustup arguments, publishes environment assignments and removals and
+sums CPU time. The shared LoInterrupts row uses generation zero for
+a pending token. A second request before success names the same slot.
+After rollback it must return zero. The lease driver now passes the
+temporary directory span from K to tempfile and preserves the single
+pending read through growth. See coverage.csv for outstanding host work.
+
+[observed] The five edited implementations had 35 immediate refusals
+in 40 samples. Additional tests caught four more changes. At exactly
+224 bytes the lease growth condition is unchanged by replacing < with
+<= because the remaining condition is true for every reachable input.
+See [the current sweep](oracle/update6/README.md). A separate replay
+with the stricter registration assertions passed all 72 tests per arm.
+
+[observed] The local joined probe passed on a5d38333dd. Both joined
+builds reported 3,655 approved and 3,253 residual sites. The ABI probe
+covered 89 records and 503 fields, with three group round trips on
+native O3, sanitizers, Pilot and Wasm. Wasm also compared 278 process
+and 17 text results. Five configuration walks passed, including 1,100
+aliases. The aggregate retry using the system linker received SIGTERM
+during units. Running the original combined stage separately failed
+at units.lsrk line 2908 with LSR0102 for base_toml_write. Only the
+local probe renames the two staged fragments. See NOTES.md.
+
+[observed] Seven alternating pairs on this host compared 4.1 million
+names per arm. Every sample counted 1,480,000 matches. Median wall
+time was 14,615,916 ns in Rust and 29,417,125 ns in K. Each reported
+peak RSS of 2,113,536 bytes. This measures the override filter only.
+The byte storage probes exactly reproduced repro/observed.txt.
+
+[observed] The clean checkout of a5d38333dd regenerated 435 Rust
+vectors. It passed 72 tests in each of native O3, native ASan/UBSan
+and Pilot, compared 278 results directly on Wasm and refused all
+27 named faults including the nine audit cases. Native and Wasm
+each reported 2,063 Lean approvals and 1,552 residual checks.
+The digest reported 142 and 17, the fixture 24 and 21. The standalone
+build and replay also ran without a Rust checkout. Recomputing the
+source, vector and debug table hashes after the additional subscription
+assertions gave the same three hashes as the full run.
+
+[observed] All 22 million generated comparisons matched. Nineteen
+process projections had one million apiece. These include ancestor
+names, Cargo home, wait4 microseconds, tool arguments, environment
+edits and the configuration diagnostic for sampled inputs. The three
+lease series are one million parent and holder path checks, one million
+path messages and one million typed JSON results including refusal text.
+23,436 paths lacked a parent. The typed sample accepted 288,552 and
+refused 711,448. The harness detected all 31 skipped calls.
+
+[observed] The process check exited 1. Stock and adapter each passed
+12 of 13 selected tests. The wide ps assertion at process_tests.rs:314
+expected Some(true) and observed Some(false) on Darwin. Both copies
+of the test are unchanged. Cargo metadata reported no dependent.
+The two production rows remain partial at rung 2.

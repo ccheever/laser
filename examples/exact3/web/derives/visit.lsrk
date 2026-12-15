@@ -79,3 +79,94 @@ pub fn web_derives_excluded_indices(reached: Slice[u32], excluded: Slice[u8], ed
 			dst[n]=i
 			n+=1
 	return as_i64(n)
+
+// A private handler exposes all of its explicit slot writes and every
+// parameter. Action rows contain params, frame, write offset and count.
+// Vertices are the plan's slot/action prefix, before temporary values.
+@export_abi
+pub fn web_derives_seeds(handlers, actions, writes: Slice[u32], edit roots: Slice[u8]) -> i64:
+	facets fuel
+	if actions.len%4!=0: return -3
+	for i in 0..<roots.len: roots[i]=0
+	var n: i64=0
+	var seen: Arena[u8]=arena_new(0)
+	for i in 0..<actions.len/4:
+		if not seen.push(0): return -1
+	for i in 0..<handlers.len:
+		let id=handlers[i]
+		if id>=seen.len: return -3
+		if seen.at(id)!=0: continue
+		seen[id]=1
+		let at=id*4
+		let params=actions[at]
+		let frame=actions[at+1]
+		let first=actions[at+2]
+		let count=actions[at+3]
+		if params>frame or first>writes.len or count>writes.len-first: return -3
+		if frame>roots.len: return -1
+		for j in params..<frame:
+			if roots[j]==0:
+				roots[j]=1
+				n+=1
+		for j in 0..<count:
+			let slot=writes[first+j]
+			if slot>=roots.len: return -1
+			if roots[slot]==0:
+				roots[slot]=1
+				n+=1
+	return n
+
+// Sink keys follow Rust enum order. Compare the tag and three padded
+// payload words. Vertex identity (the fifth word) never affects ordering.
+fn web_derives_sink_cmp(rows: Slice[u32], a, b: u32) -> i32:
+	facets fuel
+	for i in 0..<4:
+		let x=rows[a*5+i]
+		let y=rows[b*5+i]
+		if x<y: return -1
+		if x>y: return 1
+	return 0
+
+fn web_derives_sift(rows: Slice[u32], edit order: Arena[u32], start, end: u32) -> bool:
+	facets fuel
+	var parent=start
+	while parent<end/2:
+		var child=parent*2+1
+		if child+1<end and web_derives_sink_cmp(rows:, a: order.at(child), b: order.at(child+1))<0: child+=1
+		let item=order.at(parent)
+		if web_derives_sink_cmp(rows:, a: item, b: order.at(child))>=0: break
+		order[parent]=order.at(child)
+		order[child]=item
+		parent=child
+	return true
+
+// Address payloads supplies sites in enumeration order. Sort one site's
+// reached sinks, coalescing duplicate keys even across distinct vertices.
+@export_abi
+pub fn web_derives_sinks(rows: Slice[u32], marked: Slice[u8], edit dst: Slice[u32]) -> i64:
+	facets fuel
+	if rows.len%5!=0: return -3
+	var order: Arena[u32]=arena_new(0)
+	for i in 0..<rows.len/5:
+		let vertex=rows[i*5+4]
+		if rows[i*5]>3 or vertex>=marked.len: return -3
+		if marked[vertex]!=0 and not order.push(i): return -1
+	var end=order.len
+	var start=end/2
+	while start>0:
+		start-=1
+		let _=web_derives_sift(rows:, edit order:, start:, end:)
+	while end>1:
+		end-=1
+		let item=order.at(0)
+		order[0]=order.at(end)
+		order[end]=item
+		let _=web_derives_sift(rows:, edit order:, start: 0, end:)
+	var count: u32=0
+	for i in 0..<order.len:
+		let next=order.at(i)
+		if count!=0 and web_derives_sink_cmp(rows:, a: dst[count-1], b: next)==0: continue
+		if count>=dst.len: return -1
+		dst[count]=next
+		count+=1
+	return as_i64(count)

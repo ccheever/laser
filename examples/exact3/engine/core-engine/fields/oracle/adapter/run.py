@@ -47,7 +47,7 @@ fn main() {
     helpers=(source/'publication_helpers.rs').read_text()
     (package/'src/publication_helpers.rs').write_text(calls.publication(helpers)+probes.test_module(source))
     sites=(source/'sites.rs').read_text()
-    (package/'src/sites.rs').write_text(Path('oracle/adapter/sites.rs').read_text()+'\n'+sites[sites.index('#[cfg(test)]'):])
+    (package/'src/sites.rs').write_text(Path('oracle/adapter/sites.rs').read_text()+'\n'+Path('oracle/adapter/wide.rs').read_text()+'\n'+sites[sites.index('#[cfg(test)]'):])
     return root
 
 
@@ -93,7 +93,9 @@ def integrated(rust, scratch, abi):
         if label=='library' and not result.returncode:
             report[label]['runtime']=probes.check(output,root)
             report[label]['probe_passed']=output.count('fields_adapter_probe ... ok')
-            report[label]['passed']-=report[label]['probe_passed']
+            report[label]['navigation_probe_passed']=output.count('fields_navigation_probe ... ok')
+            assert report[label]['navigation_probe_passed']==report[label]['probe_passed']==1
+            report[label]['passed']-=report[label]['probe_passed']+report[label]['navigation_probe_passed']
         if result.returncode:
             begin=output.find('error[')
             error=output[begin:begin+1600] if begin>=0 else output[-1600:]

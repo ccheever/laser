@@ -1,3 +1,33 @@
+from "types.lsrk" import SsLineBudget
+
+// The caller lends storage. Only K interprets the directory and sets
+// the line heap, scratch and publication extents.
+@export_abi
+pub fn ss_jsonl_storage(s: Slice[u8],batch: bool,d: Slice[u64],edit plan: Slice[u32]) -> bool:
+	if d.len<1825 or plan.len<7: return false
+	let budget=ss_measure_lines(s:,batch:)
+	let n=as_u64(s.len)
+	let lines=as_u64(budget.count)
+	let width=as_u64(budget.width)
+	var bytes: u64=0
+	var words: u64=0
+	if not batch:
+		bytes=d[7]
+		words=d[8]
+	if bytes>4294967295 or words>4294967295: return false
+	let pool=bytes+n+8*lines+82696
+	let arena=words+8*n+64*lines
+	let frames=4*lines+1
+	if pool>4294967295 or arena>4294967295 or frames>4294967295: return false
+	plan[0]=as_u32(pool)
+	plan[1]=as_u32(arena)
+	plan[2]=budget.width
+	plan[3]=as_u32(width*8+64)
+	plan[4]=as_u32(width*3+3)
+	plan[5]=1048576
+	plan[6]=as_u32(frames)
+	return true
+
 // Copy the selected live rows into the vendored wire tape. Old versions
 // beyond the directory are unreachable after the directory swaps.
 fn ss_copy_words(a: Slice[u64],word: u64,edit dst: Slice[u64],n: u32) -> u32:

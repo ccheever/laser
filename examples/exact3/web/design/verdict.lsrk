@@ -1,0 +1,34 @@
+from "text.lsrk" import base_validate
+
+// Between calls the host pins these buffers. Used lengths are the row
+// count and the sum of key lengths. The third word counts *all* compared
+// bytes. Only file names survive, never a candidate's script bytes.
+@export_abi
+pub fn web_design_verdict(file: Slice[u8], same: u8, cost: u64, edit names: Slice[u8], edit sizes: Slice[u32], edit seen: Slice[u8], edit totals: Slice[u64]) -> u32:
+	facets fuel
+	if totals.len<3: return 1
+	if same>1 or base_validate(file)!=as_u64(file.len): return 2
+	if totals[0]>as_u64(sizes.len) or totals[0]>as_u64(seen.len): return 2
+	if totals[1]>as_u64(names.len): return 2
+	if cost>0xffffffffffffffff-totals[2]: return 1
+	let n=as_u32(totals[0])
+	let end=as_u32(totals[1])
+	var slot=n
+	var pos: u32=0
+	for i in 0..<n:
+		let size=sizes[i]
+		if size>end-pos or seen[i]>1: return 2
+		if size==file.len and names.eq_at(pos,file):
+			if slot!=n: return 2
+			slot=i
+		pos+=size
+	if pos!=end: return 2
+	if slot==n:
+		if n==sizes.len or n==seen.len or file.len>names.len-end: return 1
+		let used=web_design_write(edit dst: names, pos: end, src: file)
+		sizes[n]=file.len
+		totals[0]+=1
+		totals[1]=as_u64(used)
+	seen[slot]=same
+	totals[2]+=cost
+	return 0

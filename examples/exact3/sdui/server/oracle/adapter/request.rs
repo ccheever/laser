@@ -1,11 +1,3 @@
-fn inject_demo_assets(html: &str, sri: &str) -> String {
-    let mut b = vec![0; html.len() + sri.len() + 160];
-    let n = route::ss_inject_demo_assets(html.as_bytes(), sri.as_bytes(), &mut b).unwrap();
-    assert_ne!(n, u32::MAX);
-    b.truncate(n as usize);
-    String::from_utf8(b).unwrap()
-}
-
 fn read_request(stream: &mut TcpStream) -> Option<(String, String, BTreeMap<String, String>)> {
     let mut reader = BufReader::new(stream.try_clone().ok()?);
     let mut line = String::new();

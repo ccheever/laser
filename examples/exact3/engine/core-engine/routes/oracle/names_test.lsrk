@@ -1,0 +1,19 @@
+pub fn test_ce_routes_names() -> bool:
+	var a: FixedArray[u8,5]=fixed_new()
+	var b: FixedArray[u32,4]=fixed_new()
+	if ce_routes_intern(name: b"aa", count: 0, edit ends: b.as_mut_slice(), edit data: a.as_mut_slice())!=1: return false
+	if b[0]!=2 or a[0]!=97 or a[1]!=97: return false
+	if ce_routes_intern(name: b"ab", count: 1, edit ends: b.as_mut_slice(), edit data: a.as_mut_slice())!=2: return false
+	if ce_routes_intern(name: b"", count: 2, edit ends: b.as_mut_slice(), edit data: a.as_mut_slice())!=3: return false
+	if ce_routes_intern(name: b"xy", count: 3, edit ends: b.as_mut_slice(), edit data: a.as_mut_slice())!=0: return false
+	if b[2]!=4 or b[3]!=0 or a[4]!=0: return false
+	if ce_routes_intern(name: b"a", count: 3, edit ends: b.as_mut_slice(), edit data: a.as_mut_slice())!=4: return false
+	if b[3]!=5 or a[4]!=97: return false
+	if ce_routes_intern(name: b"a", count: 4, edit ends: b.as_mut_slice(), edit data: a.as_mut_slice())!=4: return false
+	if ce_routes_intern(name: b"ab", count: 4, edit ends: b.as_mut_slice(), edit data: a.as_mut_slice())!=2: return false
+	if ce_routes_intern(name: b"b", count: 4, edit ends: b.as_mut_slice(), edit data: a.as_mut_slice())!=0: return false
+	if ce_routes_intern(name: b"aa", count: 5, edit ends: b.as_mut_slice(), edit data: a.as_mut_slice())!=0: return false
+	b[1]=1
+	if ce_routes_intern(name: b"a", count: 2, edit ends: b.as_mut_slice(), edit data: a.as_mut_slice())!=0: return false
+	b[1]=6
+	return ce_routes_intern(name: b"a", count: 2, edit ends: b.as_mut_slice(), edit data: a.as_mut_slice())==0

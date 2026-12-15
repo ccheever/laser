@@ -68,6 +68,7 @@ pub fn gc_authoring_description_check_command_value(nodes, members: Slice[u64], 
 		if r.depth>=total or r.node>=total: return r
 		let p=r.node*6
 		let tag=nodes[p]
+		if nodes[p+1]>0xffffffff or nodes[p+2]>0xffffffff: return r
 		let a=as_u32(nodes[p+1])
 		let b=as_u32(nodes[p+2])
 		let flags=nodes[p+3]
@@ -150,6 +151,7 @@ pub fn gc_authoring_description_check_command_value(nodes, members: Slice[u64], 
 			r.node=a
 			if tag==5 or tag==6:
 				if a>members.len/2 or next>=(members.len/2)-a: return r
+				if members[(a+next)*2+1]>0xffffffff: return r
 				r.node=as_u32(members[(a+next)*2+1])
 				stack[frame+4]=1
 			if tag==2 or tag==3: stack[frame+4]=2
@@ -183,6 +185,7 @@ pub fn gc_content_command_text(r: GcContentCommand, nodes, spans: Slice[u64], na
 		let j=i*6
 		if stack[j+4]==1:
 			if stack[j]>=nodes.len/6: return GC_CONTENT_NONE
+			if nodes[stack[j]*6+1]>0xffffffff: return GC_CONTENT_NONE
 			let first=as_u32(nodes[stack[j]*6+1])
 			if first>spans.len or stack[j+5]>=spans.len-first: return GC_CONTENT_NONE
 			let span=spans[first+stack[j+5]]

@@ -1,0 +1,256 @@
+// Refuse stale completions, avoid reissuing a committed file read on
+// growth, preserve both options and publish only after child success.
+pub fn test_at_world_target_job() -> bool:
+	facets fuel
+	var j: FixedArray[u64,17]=fixed_new()
+	var c: FixedArray[u64,8]=fixed_new()
+	var d: FixedArray[u8,64]=fixed_new()
+	var t: FixedArray[u8,64]=fixed_new()
+	var e: FixedArray[u32,256]=fixed_new()
+	j[0]=8
+	for i in 0..<5:
+		if i==2: c[7]=20
+		if i==3: c[7]=20
+		if i==4: c[7]=0
+		let result=at_world_job_test_step(i:, edit j: j.as_mut_slice(),c: c.as_slice(),edit e: e.as_mut_slice(),edit t: t.as_mut_slice(),edit d: d.as_mut_slice())
+		if i==0 and (result!=8 or j[3]!=4 or not d.as_slice().eq_at(0,b"app.json")): return false
+		if i==1 and (result!=0 or j[3]!=8): return false
+		if i==2 and (result!= -10 or j[3]!=8 or j[1]!=2): return false
+		if i==3 and (result!=10 or j[3]!=19 or j[16]!=3 or j[8]!=0): return false
+		if i==4 and (result!=0 or j[3]!=0 or j[8]!=2): return false
+		if at_world_identity(j: j.as_slice(),c: c.as_slice())!=(i==2): return false
+		for k in 0..<4: c[k]=j[9+k]
+		c[4]=1
+	return true
+
+fn at_world_job_test_step(i: u32, edit j: Slice[u64], c: Slice[u64], edit e: Slice[u32], edit t: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	if i==2: return at_build_target_world_archive(edit j:,c:,s: b"{\"worlds\":{\"a\":\"b\"}}",debug: false,snapshot: false,edit e:,edit t:,edit d: d.take_mut(1))
+	if i==3: return at_build_target_world_archive(edit j:,c:,s: b"{\"worlds\":{\"a\":\"b\"}}",debug: false,snapshot: false,edit e:,edit t:,edit d:)
+	return at_build_target_world_archive(edit j:,c:,s: b"",debug: true,snapshot: true,edit e:,edit t:,edit d:)
+
+pub fn test_at_world_walk_order() -> bool:
+	facets fuel
+	var j: FixedArray[u64,17]=fixed_new()
+	var c: FixedArray[u64,8]=fixed_new()
+	var d: FixedArray[u8,64]=fixed_new()
+	j[0]=42
+	let r=at_world_walk(edit j: j.as_mut_slice(), c: c.as_slice(), pending: b"",entries: b"\x01\x00\x00\x00a",edit d: d.as_mut_slice())
+	if r!=10 or j[3]!=12 or not d.as_slice().eq_at(5,b"a/src"): return false
+	for i in 0..<4: c[i]=j[9+i]
+	let next=at_world_walk(edit j: j.as_mut_slice(),c: c.as_slice(),pending: b"",entries: b"\x00\x03\x00\x00\x00.rs\x00\x04\x00\x00\x00t.rs\x00\x04\x00\x00\x00t.js",edit d: d.as_mut_slice())
+	if next!=9 or j[3]!=8 or not d.as_slice().eq_at(5,b"t.rs"): return false
+	for i in 0..<4: c[i]=j[9+i]
+	let last=at_world_walk(edit j: j.as_mut_slice(),c: c.as_slice(),pending: b"",entries: b"",edit d: d.as_mut_slice())
+	return last==0 and j[3]==0 and j[8]==1
+
+fn at_world_pipeline_test(sequence: Slice[u8], darwin, assets, baked, fallback: bool, abort: u32) -> bool:
+	facets fuel
+	var j: FixedArray[u64,17]=fixed_new()
+	var c: FixedArray[u64,8]=fixed_new()
+	j[0]=3
+	var verified: FixedArray[u8,1]=fixed_new()
+	verified[0]=99
+	for i in 0..<sequence.len:
+		let r=at_world_archive(edit j: j.as_mut_slice(),c: c.as_slice(),target: b"aarch64-apple-ios-sim",count: 1,darwin:,debug: true,snapshot: true,edit verified: verified.as_mut_slice())
+		if i==abort: return r==1 and j[8]==0 and j[3]==0 and j[4]!=0
+		if j[12]==1 and j[3]!=19: return false
+		if r!=0 or j[12]!=as_u64(sequence[i]) or j[8]!=0 or j[1]!=as_u64(i)+1: return false
+		for k in 0..<4: c[k]=j[9+k]
+		c[4]=1
+		if j[12]==3 and baked: c[4]=0
+		if j[12]==4 and not assets: c[4]=0
+		if j[12]==18 and fallback: c[4]=0
+		if i+1==abort: c[5]=2
+		if j[12]==16 and (j[16]&28)!=28: return false
+	let r=at_world_archive(edit j: j.as_mut_slice(),c: c.as_slice(),target: b"",count: 1,darwin:,debug: false,snapshot: false,edit verified: verified.as_mut_slice())
+	if not baked and verified[0]!=0: return false
+	if baked and assets and verified[0]!=3: return false
+	if baked and not assets and verified[0]!=1: return false
+	return r==0 and j[8]==1 and j[7]==0 and j[6]==1
+
+pub fn test_at_world_phases() -> bool:
+	facets fuel
+	let all=b"\x01\x02\x03\x04\x05\x06\x07\x08\x09\x0a\x0b\x0c\x0d\x0e\x0f\x10\x11\x12\x13\x14\x15\x16\x17\x18\x19\x1a\x1b"
+	if not at_world_pipeline_test(sequence: all,darwin: true,assets: true,baked: true,fallback: true,abort: 99): return false
+	for i in 1..<27:
+		if i==18 or i==21: continue
+		if not at_world_pipeline_test(sequence: all,darwin: true,assets: true,baked: true,fallback: true,abort: i): return false
+	let bare=b"\x01\x02\x03\x0b\x0c\x0d\x0e\x0f\x10\x11"
+	if not at_world_pipeline_test(sequence: bare,darwin: false,assets: false,baked: false,fallback: false,abort: 99): return false
+	let direct=b"\x01\x02\x03\x04\x07\x08\x09\x0a\x0b\x0c\x0d\x0e\x0f\x10\x11\x12\x14\x15\x16\x17\x18\x19\x1a\x1b"
+	return at_world_pipeline_test(sequence: direct,darwin: true,assets: false,baked: true,fallback: false,abort: 99)
+
+// No stale, forged or duplicated completion may advance the job. A short
+// loan on either the request or the error path leaves the identity live.
+pub fn test_at_world_retries() -> bool:
+	facets fuel
+	var j: FixedArray[u64,17]=fixed_new()
+	var c: FixedArray[u64,8]=fixed_new()
+	var d: FixedArray[u8,64]=fixed_new()
+	var t: FixedArray[u8,64]=fixed_new()
+	var e: FixedArray[u32,256]=fixed_new()
+	j[0]=7
+	c[2]=1
+	if at_world_identity(j: j.as_slice(),c: c.as_slice()): return false
+	c[2]=0
+	let short=at_world_walk(edit j: j.as_mut_slice(),c: c.as_slice(),pending: b"",entries: b"\x02\x00\x00\x00a/",edit d: d.as_mut_slice().take_mut(2))
+	if short!= -10 or j[1]!=0: return false
+	for i in 0..<4:
+		var limit: u32=32
+		if i==2:
+			limit=2
+			c[7]=6
+		let message=b"denied"
+		let r=at_build_target_world_archive(edit j: j.as_mut_slice(),c: c.as_slice(),s: message.take(as_u32(c[7])),debug: false,snapshot: false,edit e: e.as_mut_slice(),edit t: t.as_mut_slice(),edit d: d.as_mut_slice().take_mut(limit))
+		if i==0 and r!=8: return false
+		if i==1 and (r!=0 or j[3]!=8): return false
+		if i==2 and (r!= -6 or j[3]!=8 or j[1]!=2): return false
+		if i==3: return r==4294967302 and j[4]==1 and j[3]==0 and d.as_slice().eq_at(0,b"denied")
+		for k in 0..<4: c[k]=j[9+k]
+		for k in 0..<4:
+			c[k]+=1
+			if at_world_identity(j: j.as_slice(),c: c.as_slice()): return false
+			c[k]-=1
+		c[4]=1
+		if i==1: c[5]=1
+	return false
+
+fn at_world_stage_case(sequence: Slice[u8],app, local, game, exists: bool, stop: u32) -> bool:
+	facets fuel
+	var j: FixedArray[u64,17]=fixed_new()
+	var c: FixedArray[u64,8]=fixed_new()
+	j[0]=4
+	for i in 0..<sequence.len:
+		let result=at_world_stage(edit j: j.as_mut_slice(),c: c.as_slice(),count: 2)
+		if i==stop: return result==1 and j[4]!=0 and j[8]==0 and j[11]==0
+		if result!=0 or j[12]!=as_u64(sequence[i]) or j[3]==0: return false
+		for k in 0..<4: c[k]=j[9+k]
+		c[4]=0
+		if (j[2]==1 and app) or (j[2]==8 and local) or (j[2]==9 and game) or (j[2]==10 and exists): c[4]=1
+		if j[2]==11 and (j[16]==1)!=local: return false
+		if (j[2]==1 or (j[2]>=8 and j[2]<=10)) and j[3]!=4: return false
+		if j[2]==5 and j[3]!=6: return false
+		if (j[2]==6 or j[2]==7) and j[3]!=13: return false
+		if i+1==stop: c[5]=1
+	let r=at_world_stage(edit j: j.as_mut_slice(),c: c.as_slice(),count: 2)
+	return r==0 and j[8]==1 and j[6]==2 and j[7]==0 and j[11]==0
+
+pub fn test_at_world_stage() -> bool:
+	facets fuel
+	let all=b"\x01\x02\x03\x04\x04\x05\x06\x07\x08\x09\x0a\x0b"
+	for i in 1..<12:
+		if not at_world_stage_case(sequence: all,app: true,local: false,game: true,exists: false,stop: i): return false
+	if not at_world_stage_case(sequence: all,app: true,local: false,game: true,exists: false,stop: 99): return false
+	if not at_world_stage_case(sequence: b"\x01\x03\x04\x04\x05\x06\x07\x08\x0a\x0b",app: false,local: true,game: true,exists: false,stop: 99): return false
+	if not at_world_stage_case(sequence: b"\x01\x02\x03\x04\x04\x05\x06\x07\x08\x0a",app: true,local: true,game: false,exists: true,stop: 99): return false
+	return at_world_stage_case(sequence: all.take(10),app: true,local: false,game: false,exists: false,stop: 99)
+
+pub fn test_at_world_metadata() -> bool:
+	facets fuel
+	var d: FixedArray[u8,256]=fixed_new()
+	var t: FixedArray[u8,64]=fixed_new()
+	var e: FixedArray[u32,1024]=fixed_new()
+	for kind in 0..<4:
+		var j: FixedArray[u64,17]=fixed_new()
+		var c: FixedArray[u64,8]=fixed_new()
+		j[0]=1
+		let text=b"[package]\nname='example'\n"
+		for i in 0..<3:
+			var end=text.len
+			if kind==3: end=2
+			let r=at_world_metadata(edit j: j.as_mut_slice(),c: c.as_slice(),s: text.take(end),package: b"example",path: b"app/Cargo.toml",assets: kind==1,edit e: e.as_mut_slice(),edit t: t.as_mut_slice(),edit d: d.as_mut_slice())
+			if i==0 and (j[3]!=8 or r!=10 or not d.as_slice().eq_at(0,b"Cargo.toml")): return false
+			if i==1:
+				if kind>=2:
+					if j[4]!=1 or j[3]!=0 or r<AT_WORLD_ERROR: return false
+					break
+				if kind==1:
+					if r!=1 or d[0]!=0 or j[8]!=1: return false
+					break
+				if j[3]!=4 or r!=24 or not d.as_slice().eq_at(0,b"examples/bake_shaders.rs"): return false
+			if i==2 and (r!=1 or d[0]!=0 or j[8]!=1): return false
+			for k in 0..<4: c[k]=j[9+k]
+			c[4]=1
+			if kind==2: c[5]=1
+	return true
+
+pub fn test_at_world_members() -> bool:
+	facets fuel
+	var j: FixedArray[u64,17]=fixed_new()
+	var c: FixedArray[u64,8]=fixed_new()
+	var d: FixedArray[u8,64]=fixed_new()
+	let op=b"\x13\x13\x08\x13\x08\x13\x00"
+	let handles=b"\x00\x01\x02\x02\x02\x02"
+	let replies=b"\x00\x01\x02\x00\x03\x00\x00b"
+	let members=b"\x01\x00\x00\x00a\x01\x00\x00\x00b"
+	j[0]=7
+	for i in 0..<op.len:
+		let r=at_world_lookup(edit j: j.as_mut_slice(),c: c.as_slice(),reply: replies.tail(i),members:,edit d: d.as_mut_slice())
+		if j[3]!=as_u64(op[i]): return false
+		if i==6: return r==1 and d[0]==98 and j[8]==1
+		if j[12]!=as_u64(handles[i]): return false
+		if i==2 and (r!=1 or d[0]!=97): return false
+		if i==4 and (r!=1 or d[0]!=98): return false
+		for k in 0..<4: c[k]=j[9+k]
+		c[4]=1
+	return false
+
+pub fn test_at_world_json_capacity() -> bool:
+	facets fuel
+	var e: FixedArray[u32,8]=fixed_new()
+	var t: FixedArray[u8,8]=fixed_new()
+	var d: FixedArray[u8,160]=fixed_new()
+	let valid=at_world_manifest(s: b"0",edit e: e.as_mut_slice(),edit t: t.as_mut_slice(),edit d: d.as_mut_slice())
+	if valid!=0: return false
+	let bare=at_world_manifest(s: b"{",edit e: e.as_mut_slice(),edit t: t.as_mut_slice(),edit d: d.as_mut_slice())
+	if bare<=AT_WORLD_ERROR or bare>AT_WORLD_ERROR+140: return false
+	let n=as_u32(bare-AT_WORLD_ERROR)
+	let short=at_world_app_contacts(s: b"{",keys: b"",path: b"p",edit e: e.as_mut_slice(),edit t: t.as_mut_slice(),edit d: d.as_mut_slice().take_mut(n))
+	if short!= -as_i64(n+16): return false
+	let exact=at_world_app_contacts(s: b"{",keys: b"",path: b"p",edit e: e.as_mut_slice(),edit t: t.as_mut_slice(),edit d: d.as_mut_slice().take_mut(n+16))
+	return exact==bare+16 and d.as_slice().eq_at(0,b"cannot parse p: ")
+
+pub fn test_at_world_diagnostic_capacity() -> bool:
+	facets fuel
+	var e: FixedArray[u32,256]=fixed_new()
+	var t: FixedArray[u8,16]=fixed_new()
+	var d: FixedArray[u8,512]=fixed_new()
+	let prefix=b"cannot parse world manifest Cargo.toml for pkg: "
+	let r=at_world_renderer(s: b"bad = [",package: b"pkg",path: b"Cargo.toml",example: false,assets: false,failed: false,edit e: e.as_mut_slice(),edit t: t.as_mut_slice(),edit d: d.as_mut_slice())
+	if r<=AT_WORLD_ERROR or r>AT_WORLD_ERROR+512: return false
+	let short=at_world_renderer(s: b"bad = [",package: b"pkg",path: b"Cargo.toml",example: false,assets: false,failed: false,edit e: e.as_mut_slice(),edit t: t.as_mut_slice(),edit d: d.as_mut_slice().take_mut(prefix.len))
+	return short==AT_WORLD_ERROR-r and d.as_slice().eq_at(0,prefix)
+
+pub fn test_at_world_cancel() -> bool:
+	facets fuel
+	var j: FixedArray[u64,17]=fixed_new()
+	var c: FixedArray[u64,8]=fixed_new()
+	var verified: FixedArray[u8,1]=fixed_new()
+	j[0]=1
+	let first=at_world_archive(edit j: j.as_mut_slice(),c: c.as_slice(),target: b"aarch64-apple-darwin",count: 1,darwin: true,debug: false,snapshot: false,edit verified: verified.as_mut_slice())
+	if first!=0 or j[11]!=19: return false
+	for k in 0..<4: c[k]=j[9+k]
+	j[5]=1
+	let cancel=at_world_archive(edit j: j.as_mut_slice(),c: c.as_slice(),target: b"",count: 1,darwin: true,debug: false,snapshot: false,edit verified: verified.as_mut_slice())
+	return cancel==2 and j[11]==0 and j[4]!=0 and j[8]==0 and not at_world_identity(j: j.as_slice(),c: c.as_slice())
+
+pub fn test_at_world_storage() -> bool:
+	facets fuel
+	var state: FixedArray[u32,2]=fixed_new()
+	var space: FixedArray[u8,64]=fixed_new()
+	var d: FixedArray[u8,8]=fixed_new()
+	let empty=at_world_capture(edit state: state.as_mut_slice(),s: b"",edit space: space.as_mut_slice())
+	if empty!=4 or state[0]!=4 or state[1]!=1: return false
+	let retry=at_world_capture(edit state: state.as_mut_slice(),s: b"abcd",edit space: space.as_mut_slice().take_mut(11))
+	if retry!= -12 or state[0]!=4 or state[1]!=1: return false
+	let saved=at_world_capture(edit state: state.as_mut_slice(),s: b"abcd",edit space: space.as_mut_slice().take_mut(12))
+	if saved!=12 or state[0]!=12 or state[1]!=2: return false
+	let r=at_world_borrow(state: state.as_slice(),space: space.as_slice(),index: 1,edit d: d.as_mut_slice())
+	if r!=4 or not d.as_slice().eq_at(0,b"abcd"): return false
+	let first=at_world_borrow(state: state.as_slice(),space: space.as_slice(),index: 0,edit d: d.as_mut_slice())
+	if first!=0: return false
+	let miss=at_world_borrow(state: state.as_slice(),space: space.as_slice(),index: 2,edit d: d.as_mut_slice())
+	if miss!= -4294967296: return false
+	space[4]=5
+	return at_world_borrow(state: state.as_slice(),space: space.as_slice(),index: 1,edit d: d.as_mut_slice())== -4294967296

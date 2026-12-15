@@ -1,0 +1,41 @@
+file	line	class	was	became	result
+wake_callback.lsrk	16	1	rows.push(item)	false	refused
+wake_callback.lsrk	16	1	rows.push(item)	true	refused
+wake_callback.lsrk	17	3	0xffffffff	0xfffffffe	refused
+wake_callback.lsrk	22	1	!=	==	refused
+wake_callback.lsrk	22	1	i!=0	false	refused
+wake_callback.lsrk	22	3	0	1	refused
+wake_callback.lsrk	23	3	1	0	refused
+wake_callback.lsrk	25	1	and	or	refused
+wake_callback.lsrk	25	1	==	!=	refused
+wake_callback.lsrk	25	1	r.owner==owner and r.token==token	false	refused
+wake_callback.lsrk	25	1	==	!=	refused
+wake_callback.lsrk	25	1	r.owner==owner and r.token==token	true	refused
+wake_callback.lsrk	26	3	0xffffffff	0x100000000	refused
+wake_callback.lsrk	29	1	<	<=	SURVIVED
+wake_callback.lsrk	31	1	!=	==	refused
+wake_callback.lsrk	31	1	r.owner!=item.owner or r.token!=item.token	false	refused
+wake_callback.lsrk	31	1	!=	==	refused
+wake_callback.lsrk	31	1	or	and	refused
+wake_callback.lsrk	31	1	r.owner!=item.owner or r.token!=item.token	true	refused
+wake_callback.lsrk	31	1	false	true	refused
+wake_callback.lsrk	33	1	true	false	refused
+wake_callback.lsrk	41	1	hook==1	false	refused
+wake_callback.lsrk	41	1	hook==1	true	refused
+wake_callback.lsrk	41	1	==	!=	refused
+wake_callback.lsrk	41	3	1	2	refused
+wake_callback.lsrk	41	3	1	0	refused
+wake_callback.lsrk	42	1	==	!=	refused
+wake_callback.lsrk	42	1	hook==2	true	refused
+wake_callback.lsrk	42	1	hook==2	false	refused
+wake_callback.lsrk	42	3	2	3	refused
+wake_callback.lsrk	46	1	!=	==	refused
+wake_callback.lsrk	46	3	0xffffffff	0x100000000	refused
+wake_callback.lsrk	52	3	0	1	refused
+wake_callback.lsrk	53	1	item.owner==owner and tui_wake_callback_allowed(item.target,tui_wake_callback_present)	true	refused
+wake_callback.lsrk	53	1	and	or	refused
+wake_callback.lsrk	53	1	item.owner==owner and tui_wake_callback_allowed(item.target,tui_wake_callback_present)	false	refused
+wake_callback.lsrk	53	1	==	!=	refused
+wake_callback.lsrk	56	3	0	1	refused
+wake_callback.lsrk	57	3	1	2	refused
+wake_callback.lsrk	57	3	1	0	refused

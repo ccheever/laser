@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
 decode.lsrk	6	1	false	true	refused	1	return ja_scan(data:, edit nodes:, sizing: false)
-decode.lsrk	12	1	true	false	refused	1	return ja_scan(data:, edit nodes: unused.as_mut_slice(), sizing: true)
+decode.lsrk	12	1	true	false	refused	2	return ja_scan(data:, edit nodes: unused.as_mut_slice(), sizing: true)
 decode.lsrk	16	1	!=	==	refused	1	if data.len==0 or data[0]!=6: return 0
 decode.lsrk	16	1	data.len==0 or data[0]!=6	true	refused	2	if data.len==0 or data[0]!=6: return 0
-decode.lsrk	16	1	or	and	refused	1	if data.len==0 or data[0]!=6: return 0
+decode.lsrk	16	1	or	and	refused	2	if data.len==0 or data[0]!=6: return 0
 decode.lsrk	16	1	==	!=	refused	1	if data.len==0 or data[0]!=6: return 0
 decode.lsrk	22	1	true	false	refused	1	while true:
-decode.lsrk	22	1	true	false	refused	2	while true:
+decode.lsrk	22	1	true	false	refused	1	while true:
 decode.lsrk	23	1	left[depth]==0	true	refused	1	if left[depth]==0:
 decode.lsrk	23	1	left[depth]==0	false	refused	1	if left[depth]==0:
 decode.lsrk	24	1	==	!=	refused	1	if depth==0: break
-decode.lsrk	24	1	depth==0	false	refused	2	if depth==0: break
+decode.lsrk	24	1	depth==0	false	refused	1	if depth==0: break
 decode.lsrk	28	1	not	(removed)	refused	1	if not sizing and n>=nodes.len/2: return 0
-decode.lsrk	32	1	>	>=	refused	2	if tag>7: return 0
+decode.lsrk	32	1	>	>=	refused	1	if tag>7: return 0
 decode.lsrk	32	1	tag>7	false	refused	1	if tag>7: return 0
-decode.lsrk	32	1	tag>7	true	refused	1	if tag>7: return 0
-decode.lsrk	33	1	==	!=	refused	2	if tag==0:
+decode.lsrk	32	1	tag>7	true	refused	2	if tag>7: return 0
+decode.lsrk	33	1	==	!=	refused	1	if tag==0:
 decode.lsrk	33	1	tag==0	true	refused	1	if tag==0:
 decode.lsrk	33	1	tag==0	false	refused	1	if tag==0:
-decode.lsrk	35	1	((bits>>52)&2047)==2047	false	refused	2	if ((bits>>52)&2047)==2047: return 0
+decode.lsrk	35	1	((bits>>52)&2047)==2047	false	refused	1	if ((bits>>52)&2047)==2047: return 0
 decode.lsrk	36	1	==	!=	refused	1	if tag==1:
-decode.lsrk	36	1	tag==1	true	refused	2	if tag==1:
-decode.lsrk	36	1	tag==1	false	refused	1	if tag==1:
+decode.lsrk	36	1	tag==1	true	refused	1	if tag==1:
+decode.lsrk	36	1	tag==1	false	refused	2	if tag==1:
 decode.lsrk	37	1	!=	==	refused	1	if plan_reader_u8(edit r:, data:)!=0: bits=1
-decode.lsrk	37	1	plan_reader_u8(edit r:, data:)!=0	true	refused	1	if plan_reader_u8(edit r:, data:)!=0: bits=1
-decode.lsrk	38	1	tag==2	false	refused	2	if tag==2:
-decode.lsrk	38	1	tag==2	true	refused	1	if tag==2:
+decode.lsrk	37	1	plan_reader_u8(edit r:, data:)!=0	true	refused	2	if plan_reader_u8(edit r:, data:)!=0: bits=1
+decode.lsrk	38	1	tag==2	false	refused	1	if tag==2:
+decode.lsrk	38	1	tag==2	true	refused	2	if tag==2:
 decode.lsrk	41	1	tag==5	false	refused	1	if tag==5: children=1
 decode.lsrk	41	1	tag==5	true	refused	1	if tag==5: children=1
 decode.lsrk	42	1	tag>=6	true	refused	1	if tag>=6:
-decode.lsrk	42	1	>=	>	refused	1	if tag>=6:
-decode.lsrk	42	1	tag>=6	false	refused	1	if tag>=6:
+decode.lsrk	42	1	>=	>	refused	2	if tag>=6:
+decode.lsrk	42	1	tag>=6	false	refused	2	if tag>=6:
 decode.lsrk	46	1	not	(removed)	refused	1	if not sizing:
-decode.lsrk	46	1	not sizing	true	refused	2	if not sizing:
-decode.lsrk	50	1	children!=0	true	refused	2	if children!=0:
+decode.lsrk	46	1	not sizing	true	refused	1	if not sizing:
+decode.lsrk	50	1	children!=0	true	refused	1	if children!=0:
 decode.lsrk	50	1	!=	==	refused	1	if children!=0:
-decode.lsrk	51	1	depth==64	false	refused	2	if depth==64: return 0
-decode.lsrk	54	1	r.pos!=data.len	false	refused	2	if r.pos!=data.len: return 0
+decode.lsrk	51	1	depth==64	false	refused	1	if depth==64: return 0
+decode.lsrk	54	1	r.pos!=data.len	false	refused	1	if r.pos!=data.len: return 0
 decode.lsrk	54	1	r.pos!=data.len	true	refused	1	if r.pos!=data.len: return 0
 decode.lsrk	54	1	!=	==	refused	1	if r.pos!=data.len: return 0

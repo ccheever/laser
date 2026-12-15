@@ -1,5 +1,10 @@
+    pub fn new(base:usize)->Self{
+        let mut state=[0;3];
+        assert!(ab_bridge::ab_open_budget(base as u64,&mut state).unwrap());
+        Self{used:state[0]as usize,limit:state[1]as usize,#[cfg(debug_assertions)]allocated:state[2]as usize}
+    }
     pub fn preflight(&mut self, json:&Json, bin:&[u8], nodes:usize) -> Result<(), Fault> {
-        let Json::Document(_,t,text)=json else {unreachable!()};
+        let Json(t,text)=json;
         let mut state=[self.used as u64,self.limit as u64,0,0,0,0,0];
         let code=ab_bridge::ab_preflight(t,text,bin,nodes as u64,&mut state).unwrap();
         self.used=state[0] as usize;

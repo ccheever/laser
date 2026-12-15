@@ -1,0 +1,62 @@
+{
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "kmutate": [
+    {
+      "command": [
+        "kmutate",
+        "rotation/friction.lsrk",
+        "--root",
+        ".",
+        "--run",
+        "./check.sh audit",
+        "--max",
+        "150"
+      ],
+      "exit": 1,
+      "tried": 25,
+      "refused": 23,
+      "survived": 2,
+      "source_sha256": "755c24835b80270314b9bec779a04f03b17a756c9b42df982d4f8d73b2adc7b3"
+    },
+    {
+      "command": [
+        "kmutate",
+        "rotation/spatial_math.lsrk",
+        "--root",
+        ".",
+        "--run",
+        "./check.sh audit",
+        "--max",
+        "150"
+      ],
+      "exit": 0,
+      "tried": 22,
+      "refused": 22,
+      "survived": 0,
+      "source_sha256": "930014c00d1754baf7a7f035ce34b5188c12e5338e0574068e472f1763289aa7"
+    },
+    {
+      "command": [
+        "kmutate",
+        "rotation/tumble.lsrk",
+        "--root",
+        ".",
+        "--run",
+        "./check.sh audit",
+        "--max",
+        "150"
+      ],
+      "exit": 1,
+      "tried": 115,
+      "refused": 114,
+      "survived": 1,
+      "source_sha256": "3b5ff4a23029f8459fb4bc09dc0359768df46e29d0aa65fe79f50a4300953bc3"
+    }
+  ],
+  "inputs": {
+    "oracle/audit.mjs": "8a05ad1e08e687b0c3899ed2127786a60541a7ecb7b76a812c28ef9e3e0aa20d",
+    "oracle/replay.lsrk": "82635210ae8bbac45d7951e4c76e5af3831e08806f8454391db559b5848eba7b",
+    "oracle/vectors.txt": "a6548c1626c894b8f94ba4e3f2452391fdb43ca43603d7f42343de3e7d25592d",
+    "mutation-survivors.tsv": "8b3885f268489d017b48110cbcf6fc195642191a3c2c2744a8a7bff26b0d8b8f"
+  }
+}

@@ -4,18 +4,30 @@ The interface is in README.md. Shared definitions stay in types.lsrk.
 
 ## For the lead
 
-Keep types.lsrk unchanged. Stage vendor/base/text.lsrk once as text.lsrk
-beside the joined process module, as the units build currently does.
+At 549c1a092f group_source drops imports when a local fragment
+shares a basename with a base module. In units, diagnostic.lsrk and
+projection.lsrk hide base_toml_write, base_toml_diagnostic,
+base_toml_context and base_toml_project from decode.lsrk. Check the
+base module names before dropping local imports. Our joined probe
+stages byte-identical unit fragments under distinct names in scratch.
+The process services now stage the 007 reader with 16-word events,
+position and the published TOML diagnostic formatter. The group
+imports LoInterrupts, LoSpan and LoBlockingEnvironment directly from
+types.lsrk. Both group and nested builds need that unchanged sibling.
+
+Keep types.lsrk unchanged. The lead now stages fields, number and text
+from base 006 once beside the shared graph. These three files are
+byte-identical in the process group’s 007 snapshot.
 The production step requests two nested K operations. Flag 83 needs
 lo_process_includes and flag 89 needs base_sha256. Toolchain lookup
 also needs lo_process_channel. For a standalone process library,
 oracle/check.py joins order plus services and builds digest separately.
 For the combined host, stage the same auxiliary library with a distinct
 symbol prefix to avoid collisions with the main graph, or share the
-reader with its text dependency in the same module. The record probe
-does not execute these callbacks. The standalone adapter does. See joined_probe() in oracle/check.py for
+reader with its text dependency in the same module. The lead's services probe
+executes the reader callbacks and checks the channel projections. See joined_probe() in oracle/check.py for
 a working combined link using --symbol-prefix nested_ and re-exporting
-only the include entry point alongside the joined process driver.
+the include and configuration error entry points alongside the joined process driver.
 
 The inventory group owns read_json and write_json. Please expose the
 read path, error text, line and column as text spans and u32 positions,
@@ -47,7 +59,9 @@ Call lo_process_holder_error before retiring the slab. Flag 49 with op zero is a
 there requests check 48 and action 2 releases. Flags 50–53 remove the holder,
 unlock, close and discard an unpublished temp. Errors use word 15. Values
 40, 42, 48, 54 and 55 identify invalid parent, busy, expired, corrupt and
-storage or read failure. Host errors use IDs from 100. Missing file is 2.
+storage or read failure. Call lo_process_failure_text for 40 and 48 and
+for command errors 106, 107, 117 and 131. The result is the required
+length. A short buffer stays untouched. Other codes return zero. Host errors use IDs from 100. Missing file is 2.
 
 Operations 1 and 2 receive two little-endian words for merged and lossy.
 The driver lends a prepared command. Registrations, logs, watcher, candidate
@@ -83,7 +97,7 @@ result into the error word. K emits children in reverse order. At 89
 the adapter calls base_sha256 in an independent K library built unchanged
 from vendor/base/digest.lsrk. Please stage this dependency separately
 for the complete adapter. Its indentation differs from the group's source.
-The 006 JSON files are in order, the TOML reader in services. K divides the byte slab
+The 007 JSON files are in order, the TOML reader in services. K divides the byte slab
 into four regions for frames, canonical paths, hash input and replies.
 The adapter starts each at 64 KiB. Flag 88 grows before traversal.
 Flag 86 grows during traversal. Preserve old bytes and extend to the size
@@ -106,3 +120,42 @@ All slots start in generation one inside a fresh, single-use host table.
 The fixture module under oracle/ is test-only. Its generated ABI is linked
 only in the overlay. The adapter redirects test_environment in the copied
 lib.rs and still uses the original support file for filesystem setup.
+
+## Update 6 calls
+
+The two rows in lo_process_subscription have three u32 words each.
+Zero-initialize the six words. Action 0 requests the next registration,
+1 acknowledges success and 2 releases each live token once, even on
+partial registration. Handle 1 denotes SIGINT and 2 denotes SIGTERM.
+The host maps each handle to a signal_hook token. A pending registration
+uses generation zero with a nonzero handle. A stopped row blocks
+new requests following rollback. lo_process_usage adds user and system time in
+microseconds before the run machine rounds to milliseconds.
+
+lo_process_pin_file selects the next read or parser. Result 1 requests
+the legacy file, 2 skips the pin and 3 and 4 select TOML and plain text
+respectively. Parsing a present file never falls back to the other file.
+lo_process_tool returns file names for kinds 0 and 1, argv for 2 and 3,
+a decorated failure for 4 and the trimmed stat span for 5. Split argv at
+most four times. Preserve NUL in the final argument. lo_process_environment
+projects the resolver's two spans into an ordered list of NUL-separated
+bindings. Split each on the first equals sign. A bare name requests
+removal. The returned length is negative for a resolver refusal.
+lo_process_home returns zero for no home, otherwise the size plus one.
+
+lo_process_config_error borrows the failed original tape and document.
+Use 1 for tool TOML, 2 for the missing channel, 82 for an OS message,
+83 for invalid UTF-8 or TOML, 84 for a malformed include and 85 for the
+storage limit. Retry a short destination before releasing the inputs.
+
+## Lease diagnostic storage
+
+Word 33 retains the parent length for the temporary file request.
+At flag 44, words 7 and 8 lend this directory from the original input.
+The K decoder owns the traversal and diagnostics. A malformed ignored
+field is rescanned with one container kind per level. No ignored
+number or complete ignored string undergoes typed conversion on this
+path. The Rust Debug transition table comes from oracle/debug.rs.
+A zero return for a long quoted diagnostic asks for more scratch.
+lo_process_lease_failure applies lossy display to opaque path bytes
+and combines that path with the K refusal or the host IO message.

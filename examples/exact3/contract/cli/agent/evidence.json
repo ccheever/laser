@@ -1,6 +1,6 @@
 {
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rungs": {
     "1": [
@@ -95,32 +95,32 @@
         "cwd": "$WORK",
         "command": "$LASER verify web.lsrk --lean",
         "exit": 0,
-        "approved": 26,
-        "residual": 51
+        "approved": 25,
+        "residual": 53
       },
       {
         "name": "build_web",
         "cwd": "$WORK",
         "command": "$LASER build web.lsrk --symbol-prefix cli_agent_ --release --lean --emit-abi abi --static-lib libweb.a",
         "exit": 0,
-        "approved": 1076,
-        "residual": 793
+        "approved": 1075,
+        "residual": 795
       },
       {
         "name": "verify_face_read",
         "cwd": "$WORK",
         "command": "$LASER verify face_read.lsrk --lean",
         "exit": 0,
-        "approved": 20,
-        "residual": 47
+        "approved": 21,
+        "residual": 48
       },
       {
         "name": "build_face_read",
         "cwd": "$WORK",
         "command": "$LASER build face_read.lsrk --symbol-prefix cli_agent_ --release --lean --emit-abi abi --static-lib libface_read.a",
         "exit": 0,
-        "approved": 790,
-        "residual": 632
+        "approved": 791,
+        "residual": 633
       },
       {
         "name": "verify_effects",
@@ -199,8 +199,8 @@
         "cwd": "$WORK",
         "command": "$LASER build agent_manifest.lsrk --symbol-prefix cli_agent_ --release --lean --emit-abi abi --static-lib libagent_manifest.a",
         "exit": 0,
-        "approved": 1343,
-        "residual": 1166
+        "approved": 1344,
+        "residual": 1167
       }
     ],
     "2": [
@@ -246,8 +246,8 @@
         "cwd": "$WORK",
         "command": "$LASER test values_test.lsrk",
         "exit": 0,
-        "passed": 18,
-        "tests": 18
+        "passed": 19,
+        "tests": 19
       },
       {
         "name": "replay_faces",
@@ -309,7 +309,7 @@
         "cwd": "$WORK",
         "command": "./projections",
         "exit": 0,
-        "cases": 98
+        "cases": 154
       },
       {
         "name": "generate_projects",
@@ -322,24 +322,24 @@
         "cwd": "$WORK",
         "command": "$LASER test manifest_value_test.lsrk",
         "exit": 0,
-        "passed": 43,
-        "tests": 43
+        "passed": 67,
+        "tests": 67
       },
       {
         "name": "replay_projection",
         "cwd": "$WORK",
         "command": "$LASER test projection_test.lsrk",
         "exit": 0,
-        "passed": 39,
-        "tests": 39
+        "passed": 63,
+        "tests": 63
       },
       {
         "name": "replay_web",
         "cwd": "$WORK",
         "command": "$LASER test web_test.lsrk",
         "exit": 0,
-        "passed": 13,
-        "tests": 13
+        "passed": 21,
+        "tests": 21
       },
       {
         "name": "replay_mcp",
@@ -457,7 +457,7 @@
         "cwd": "$WORK",
         "command": "./reader_vectors",
         "exit": 0,
-        "cases": 31
+        "cases": 34
       },
       {
         "name": "generate_reader",
@@ -470,8 +470,8 @@
         "cwd": "$WORK",
         "command": "$LASER test face_read_test.lsrk",
         "exit": 0,
-        "passed": 32,
-        "tests": 32
+        "passed": 35,
+        "tests": 35
       },
       {
         "name": "compile_reader_sweep",
@@ -513,8 +513,8 @@
         "cwd": "$WORK",
         "command": "$LASER test effects_test.lsrk",
         "exit": 0,
-        "passed": 32,
-        "tests": 32
+        "passed": 33,
+        "tests": 33
       },
       {
         "name": "generated_effects",
@@ -536,7 +536,7 @@
         "cwd": "$WORK",
         "command": "./manifest_cases",
         "exit": 0,
-        "cases": 22,
+        "cases": 30,
         "refusals": 9
       },
       {
@@ -550,8 +550,8 @@
         "cwd": "$WORK",
         "command": "$LASER test agent_manifest_test.lsrk",
         "exit": 0,
-        "passed": 22,
-        "tests": 22
+        "passed": 38,
+        "tests": 38
       },
       {
         "name": "control_manifest",
@@ -581,30 +581,13 @@
         "cwd": "$WORK/audit",
         "command": "kmutate values.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/values-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test values_test.lsrk'",
         "exit": 1,
+        "reused": true,
+        "inputs_sha256": "6054c0ec34111001c80b120c3173a32bf811bb5c20901624e3450fd624631aea",
+        "audit_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
         "possible": 450,
         "seeded": 40,
-        "refused": 37,
+        "refused": 39,
         "survivors": [
-          {
-            "file": "values.lsrk",
-            "line": "25",
-            "class": "1",
-            "was": "or",
-            "became": "and",
-            "result": "SURVIVED",
-            "seconds": "9",
-            "source": "if at>rows.len or rows.len-at<6 or start>buf.len or key.len>buf.len-start or s.len>buf.len-start-key.len:"
-          },
-          {
-            "file": "values.lsrk",
-            "line": "109",
-            "class": "1",
-            "was": "or",
-            "became": "and",
-            "result": "SURVIVED",
-            "seconds": "10",
-            "source": "if rows.len<6 or rows.len%6!=0 or rows[5]!=rows.len: return -2"
-          },
           {
             "file": "values.lsrk",
             "line": "170",
@@ -612,7 +595,7 @@
             "was": "<",
             "became": "<=",
             "result": "SURVIVED",
-            "seconds": "10",
+            "seconds": "20",
             "source": "if k<0: return k"
           }
         ],
@@ -623,6 +606,9 @@
         "cwd": "$WORK/audit",
         "command": "kmutate faces.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/faces-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test faces_test.lsrk'",
         "exit": 1,
+        "reused": true,
+        "inputs_sha256": "8cdb08698bcd17e64bfb563df73124dba7ebec50fa125f402ea8cac0334265c9",
+        "audit_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
         "possible": 356,
         "seeded": 40,
         "refused": 35,
@@ -634,7 +620,7 @@
             "was": "<",
             "became": "<=",
             "result": "SURVIVED",
-            "seconds": "10",
+            "seconds": "16",
             "source": "if plan.len<8 or plan[7]!=plan.len: return -2"
           },
           {
@@ -644,7 +630,7 @@
             "was": "<",
             "became": "<=",
             "result": "SURVIVED",
-            "seconds": "10",
+            "seconds": "15",
             "source": "if plan.len<8 or plan[7]!=plan.len or used.len<3: return -2"
           },
           {
@@ -654,7 +640,7 @@
             "was": "<",
             "became": "<=",
             "result": "SURVIVED",
-            "seconds": "10",
+            "seconds": "15",
             "source": "if n<0: return n"
           },
           {
@@ -664,7 +650,7 @@
             "was": "<",
             "became": "<=",
             "result": "SURVIVED",
-            "seconds": "10",
+            "seconds": "16",
             "source": "if a<0: return a"
           },
           {
@@ -674,7 +660,7 @@
             "was": "false",
             "became": "true",
             "result": "SURVIVED",
-            "seconds": "11",
+            "seconds": "17",
             "source": "let b=cli_canonical(skip_digest: false, rows: signature, buf: fields, edit stack:, edit order:, edit tmp:, edit dst: body.tail_mut(n))"
           }
         ],
@@ -684,144 +670,28 @@
         "name": "audit_manifest_value",
         "cwd": "$WORK/audit",
         "command": "kmutate manifest_value.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/manifest_value-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test manifest_value_test.lsrk'",
-        "exit": 1,
+        "exit": 0,
+        "reused": true,
+        "inputs_sha256": "f126a6280d3a67e284eedb0439208c93fa944b037b39e9d31ea39653fc8f3943",
+        "audit_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
         "possible": 458,
         "seeded": 40,
-        "refused": 31,
-        "survivors": [
-          {
-            "file": "manifest_value.lsrk",
-            "line": "56",
-            "class": "1",
-            "was": "false",
-            "became": "true",
-            "result": "SURVIVED",
-            "seconds": "10",
-            "source": "if not cli_member(src:, data:, obj:, index: 2, key: b\"url_template\", edit used:, edit rows:, edit buf:): return false"
-          },
-          {
-            "file": "manifest_value.lsrk",
-            "line": "59",
-            "class": "1",
-            "was": "false",
-            "became": "true",
-            "result": "SURVIVED",
-            "seconds": "12",
-            "source": "if not cli_member(src:, data:, obj:, index: 5, key: b\"tab\", edit used:, edit rows:, edit buf:): return false"
-          },
-          {
-            "file": "manifest_value.lsrk",
-            "line": "67",
-            "class": "1",
-            "was": "false",
-            "became": "true",
-            "result": "SURVIVED",
-            "seconds": "12",
-            "source": "if not cli_member(src:, data:, obj:, index: 0, key: b\"name\", edit used:, edit rows:, edit buf:): return false"
-          },
-          {
-            "file": "manifest_value.lsrk",
-            "line": "68",
-            "class": "1",
-            "was": "false",
-            "became": "true",
-            "result": "SURVIVED",
-            "seconds": "12",
-            "source": "if not cli_member(src:, data:, obj:, index: 1, key: b\"schema\", edit used:, edit rows:, edit buf:): return false"
-          },
-          {
-            "file": "manifest_value.lsrk",
-            "line": "76",
-            "class": "1",
-            "was": "false",
-            "became": "true",
-            "result": "SURVIVED",
-            "seconds": "11",
-            "source": "if not cli_member(src:, data:, obj:, index: 2, key: b\"untrusted_content_hint\", edit used:, edit rows:, edit buf:): return false"
-          },
-          {
-            "file": "manifest_value.lsrk",
-            "line": "82",
-            "class": "1",
-            "was": "false",
-            "became": "true",
-            "result": "SURVIVED",
-            "seconds": "10",
-            "source": "if not cli_member(src:, data:, obj:, index: 0, key: b\"name\", edit used:, edit rows:, edit buf:): return false"
-          },
-          {
-            "file": "manifest_value.lsrk",
-            "line": "93",
-            "class": "1",
-            "was": "false",
-            "became": "true",
-            "result": "SURVIVED",
-            "seconds": "10",
-            "source": "if not cli_member(src:, data:, obj:, index: 11, key: b\"output_schema\", edit used:, edit rows:, edit buf:): return false"
-          },
-          {
-            "file": "manifest_value.lsrk",
-            "line": "133",
-            "class": "1",
-            "was": "used.len<3 or src.len<6 or src[0]!=7 or src[5]!=src.len or kind<1 or kind>6",
-            "became": "false",
-            "result": "SURVIVED",
-            "seconds": "11",
-            "source": "if used.len<3 or src.len<6 or src[0]!=7 or src[5]!=src.len or kind<1 or kind>6: return -2"
-          },
-          {
-            "file": "manifest_value.lsrk",
-            "line": "133",
-            "class": "1",
-            "was": "or",
-            "became": "and",
-            "result": "SURVIVED",
-            "seconds": "12",
-            "source": "if used.len<3 or src.len<6 or src[0]!=7 or src[5]!=src.len or kind<1 or kind>6: return -2"
-          }
-        ],
+        "refused": 40,
+        "survivors": [],
         "timeouts": []
       },
       {
         "name": "audit_projection",
         "cwd": "$WORK/audit",
         "command": "kmutate projection.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/projection-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test projection_test.lsrk'",
-        "exit": 1,
+        "exit": 0,
+        "reused": true,
+        "inputs_sha256": "c680849005ac379dac138ce71012101ffc810decef3ea3a4c99b1ac670b5c56b",
+        "audit_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
         "possible": 371,
         "seeded": 40,
-        "refused": 37,
-        "survivors": [
-          {
-            "file": "projection.lsrk",
-            "line": "8",
-            "class": "1",
-            "was": "<",
-            "became": "<=",
-            "result": "SURVIVED",
-            "seconds": "13",
-            "source": "while d<src[doors+5]:"
-          },
-          {
-            "file": "projection.lsrk",
-            "line": "48",
-            "class": "1",
-            "was": "n>dst.len",
-            "became": "false",
-            "result": "SURVIVED",
-            "seconds": "12",
-            "source": "if n>dst.len: return -1"
-          },
-          {
-            "file": "projection.lsrk",
-            "line": "73",
-            "class": "1",
-            "was": "<",
-            "became": "<=",
-            "result": "SURVIVED",
-            "seconds": "13",
-            "source": "if n<0: return n"
-          }
-        ],
+        "refused": 40,
+        "survivors": [],
         "timeouts": []
       },
       {
@@ -829,20 +699,13 @@
         "cwd": "$WORK/audit",
         "command": "kmutate mcp.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/mcp-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test mcp_test.lsrk'",
         "exit": 1,
+        "reused": true,
+        "inputs_sha256": "4a32a538fbab46567487121bb4e05811811d565cd668054e34526b7c74e20c32",
+        "audit_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
         "possible": 576,
         "seeded": 40,
-        "refused": 33,
+        "refused": 35,
         "survivors": [
-          {
-            "file": "mcp.lsrk",
-            "line": "32",
-            "class": "1",
-            "was": "false",
-            "became": "true",
-            "result": "SURVIVED",
-            "seconds": "15",
-            "source": "if not cli_finish_value(at: item10, used:, edit rows:): return false"
-          },
           {
             "file": "mcp.lsrk",
             "line": "45",
@@ -850,7 +713,7 @@
             "was": "false",
             "became": "true",
             "result": "SURVIVED",
-            "seconds": "14",
+            "seconds": "16",
             "source": "if not cli_finish_value(at: item26, used:, edit rows:): return false"
           },
           {
@@ -870,7 +733,7 @@
             "was": "false",
             "became": "true",
             "result": "SURVIVED",
-            "seconds": "17",
+            "seconds": "16",
             "source": "if not cli_finish_value(at: item43, used:, edit rows:): return false"
           },
           {
@@ -880,7 +743,7 @@
             "was": "false",
             "became": "true",
             "result": "SURVIVED",
-            "seconds": "13",
+            "seconds": "15",
             "source": "if not cli_finish_value(at: item71, used:, edit rows:): return false"
           },
           {
@@ -892,16 +755,6 @@
             "result": "SURVIVED",
             "seconds": "15",
             "source": "if not cli_finish_value(at: item121, used:, edit rows:): return false"
-          },
-          {
-            "file": "mcp.lsrk",
-            "line": "156",
-            "class": "1",
-            "was": "false",
-            "became": "true",
-            "result": "SURVIVED",
-            "seconds": "15",
-            "source": "if not cli_finish_value(at: item138, used:, edit rows:): return false"
           }
         ],
         "timeouts": []
@@ -911,256 +764,62 @@
         "cwd": "$WORK/audit",
         "command": "kmutate web.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/web-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test web_test.lsrk'",
         "exit": 1,
-        "possible": 194,
+        "reused": true,
+        "inputs_sha256": "158760595fa2168362f5cd06c4e574044bba13208e23b1726e56178e17c1d5bf",
+        "audit_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "possible": 203,
         "seeded": 40,
-        "refused": 26,
+        "refused": 38,
         "survivors": [
           {
             "file": "web.lsrk",
-            "line": "7",
+            "line": "30",
             "class": "1",
             "was": "<",
             "became": "<=",
             "result": "SURVIVED",
             "seconds": "14",
-            "source": "while i<src[obj+5]:"
-          },
-          {
-            "file": "web.lsrk",
-            "line": "9",
-            "class": "1",
-            "was": "and",
-            "became": "or",
-            "result": "SURVIVED",
-            "seconds": "15",
-            "source": "if src[i+2]-a==key.len and data.eq_at(a,key): return i"
-          },
-          {
-            "file": "web.lsrk",
-            "line": "19",
-            "class": "1",
-            "was": "<",
-            "became": "<=",
-            "result": "SURVIVED",
-            "seconds": "16",
-            "source": "while i<src[schema+5]:"
-          },
-          {
-            "file": "web.lsrk",
-            "line": "22",
-            "class": "1",
-            "was": "src[node]!=8",
-            "became": "false",
-            "result": "SURVIVED",
-            "seconds": "17",
-            "source": "if src[node]!=8: continue"
-          },
-          {
-            "file": "web.lsrk",
-            "line": "26",
-            "class": "1",
-            "was": "or",
-            "became": "and",
-            "result": "SURVIVED",
-            "seconds": "15",
-            "source": "if title==src.len or src[title]!=6 or src[title+3]==src[title+4]: continue"
-          },
-          {
-            "file": "web.lsrk",
-            "line": "26",
-            "class": "1",
-            "was": "title==src.len or src[title]!=6 or src[title+3]==src[title+4]",
-            "became": "false",
-            "result": "SURVIVED",
-            "seconds": "16",
-            "source": "if title==src.len or src[title]!=6 or src[title+3]==src[title+4]: continue"
-          },
-          {
-            "file": "web.lsrk",
-            "line": "46",
-            "class": "1",
-            "was": "or",
-            "became": "and",
-            "result": "SURVIVED",
-            "seconds": "14",
-            "source": "if src.len<48 or src[0]!=7 or src[5]!=src.len or counts.len<2: return -2"
-          },
-          {
-            "file": "web.lsrk",
-            "line": "46",
-            "class": "1",
-            "was": "src.len<48 or src[0]!=7 or src[5]!=src.len or counts.len<2",
-            "became": "false",
-            "result": "SURVIVED",
-            "seconds": "16",
-            "source": "if src.len<48 or src[0]!=7 or src[5]!=src.len or counts.len<2: return -2"
-          },
-          {
-            "file": "web.lsrk",
-            "line": "48",
-            "class": "1",
-            "was": "<",
-            "became": "<=",
-            "result": "SURVIVED",
-            "seconds": "15",
-            "source": "if keep.len<cap or queue.len<cap or ids.len<cap: return -1"
-          },
-          {
-            "file": "web.lsrk",
-            "line": "48",
-            "class": "1",
-            "was": "keep.len<cap or queue.len<cap or ids.len<cap",
-            "became": "false",
-            "result": "SURVIVED",
-            "seconds": "15",
-            "source": "if keep.len<cap or queue.len<cap or ids.len<cap: return -1"
-          },
-          {
-            "file": "web.lsrk",
-            "line": "48",
-            "class": "1",
-            "was": "or",
-            "became": "and",
-            "result": "SURVIVED",
-            "seconds": "16",
-            "source": "if keep.len<cap or queue.len<cap or ids.len<cap: return -1"
-          },
-          {
-            "file": "web.lsrk",
-            "line": "48",
-            "class": "1",
-            "was": "<",
-            "became": "<=",
-            "result": "SURVIVED",
-            "seconds": "20",
-            "source": "if keep.len<cap or queue.len<cap or ids.len<cap: return -1"
+            "source": "while at<src[shapes+5]:"
           },
           {
             "file": "web.lsrk",
             "line": "74",
             "class": "1",
-            "was": "<",
-            "became": "<=",
+            "was": "pending!=0",
+            "became": "false",
             "result": "SURVIVED",
             "seconds": "15",
-            "source": "while i<src[shapes+5]:"
+            "source": "if pending!=0: return -2"
           }
         ],
-        "timeouts": [
-          {
-            "file": "web.lsrk",
-            "line": "31",
-            "class": "1",
-            "was": "keep[at/6]==0 and cli_same(src:, data:, at: at+6, s: name)",
-            "became": "true",
-            "result": "timeout",
-            "seconds": "180",
-            "source": "if keep[at/6]==0 and cli_same(src:, data:, at: at+6, s: name):"
-          }
-        ]
+        "timeouts": []
       },
       {
         "name": "audit_face_read",
         "cwd": "$WORK/audit",
         "command": "kmutate face_read.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/face_read-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test face_read_test.lsrk'",
-        "exit": 1,
-        "possible": 208,
+        "exit": 0,
+        "reused": true,
+        "inputs_sha256": "73b046e69ce915e779bfcc6c1d5cc1c96c4523ff6e1c8af299f15031864c1b4e",
+        "audit_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "possible": 213,
         "seeded": 40,
-        "refused": 37,
-        "survivors": [
-          {
-            "file": "face_read.lsrk",
-            "line": "55",
-            "class": "1",
-            "was": "amount<0",
-            "became": "false",
-            "result": "SURVIVED",
-            "seconds": "23",
-            "source": "if amount<0: return -2"
-          },
-          {
-            "file": "face_read.lsrk",
-            "line": "55",
-            "class": "1",
-            "was": "<",
-            "became": "<=",
-            "result": "SURVIVED",
-            "seconds": "20",
-            "source": "if amount<0: return -2"
-          }
-        ],
-        "timeouts": [
-          {
-            "file": "face_read.lsrk",
-            "line": "10",
-            "class": "1",
-            "was": "<",
-            "became": "<=",
-            "result": "timeout",
-            "seconds": "180",
-            "source": "while i<end:"
-          }
-        ]
+        "refused": 40,
+        "survivors": [],
+        "timeouts": []
       },
       {
         "name": "audit_effects",
         "cwd": "$WORK/audit",
         "command": "kmutate effects.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/effects-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test effects_test.lsrk'",
         "exit": 1,
+        "reused": true,
+        "inputs_sha256": "decf8058d265724138f90dd5cfaf446d7dec6affc9c3e4f7caf6411da29db4bc",
+        "audit_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
         "possible": 35,
         "seeded": 35,
-        "refused": 28,
+        "refused": 33,
         "survivors": [
-          {
-            "file": "effects.lsrk",
-            "line": "8",
-            "class": "1",
-            "was": "<",
-            "became": "<=",
-            "result": "SURVIVED",
-            "seconds": "6",
-            "source": "if scan.len<96: return -2"
-          },
-          {
-            "file": "effects.lsrk",
-            "line": "8",
-            "class": "3",
-            "was": "96",
-            "became": "97",
-            "result": "SURVIVED",
-            "seconds": "8",
-            "source": "if scan.len<96: return -2"
-          },
-          {
-            "file": "effects.lsrk",
-            "line": "10",
-            "class": "2",
-            "was": ">>",
-            "became": "<<",
-            "result": "SURVIVED",
-            "seconds": "10",
-            "source": "scan[92+i]=as_u8((index>>(i*8))&255)"
-          },
-          {
-            "file": "effects.lsrk",
-            "line": "10",
-            "class": "3",
-            "was": "8",
-            "became": "9",
-            "result": "SURVIVED",
-            "seconds": "7",
-            "source": "scan[92+i]=as_u8((index>>(i*8))&255)"
-          },
-          {
-            "file": "effects.lsrk",
-            "line": "10",
-            "class": "3",
-            "was": "8",
-            "became": "7",
-            "result": "SURVIVED",
-            "seconds": "5",
-            "source": "scan[92+i]=as_u8((index>>(i*8))&255)"
-          },
           {
             "file": "effects.lsrk",
             "line": "11",
@@ -1168,7 +827,7 @@
             "was": "1",
             "became": "2",
             "result": "SURVIVED",
-            "seconds": "9",
+            "seconds": "5",
             "source": "var d: FixedArray[u8, 1]=fixed_new()"
           },
           {
@@ -1178,7 +837,7 @@
             "was": "1",
             "became": "2",
             "result": "SURVIVED",
-            "seconds": "6",
+            "seconds": "5",
             "source": "var w: FixedArray[u32, 1]=fixed_new()"
           }
         ],
@@ -1188,42 +847,14 @@
         "name": "audit_schema",
         "cwd": "$WORK/audit",
         "command": "kmutate schema.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/schema-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test schema_test.lsrk'",
-        "exit": 1,
+        "exit": 0,
+        "reused": true,
+        "inputs_sha256": "1c86102681c97f614dbaeb357a7527c448fc883ad2cec2c6e0945c06332fc202",
+        "audit_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
         "possible": 431,
         "seeded": 40,
-        "refused": 37,
-        "survivors": [
-          {
-            "file": "schema.lsrk",
-            "line": "43",
-            "class": "1",
-            "was": "frames.len<4",
-            "became": "false",
-            "result": "SURVIVED",
-            "seconds": "64",
-            "source": "if frames.len<4: return -1"
-          },
-          {
-            "file": "schema.lsrk",
-            "line": "109",
-            "class": "1",
-            "was": "kind==4",
-            "became": "false",
-            "result": "SURVIVED",
-            "seconds": "67",
-            "source": "if kind==4:"
-          },
-          {
-            "file": "schema.lsrk",
-            "line": "126",
-            "class": "1",
-            "was": "<",
-            "became": "<=",
-            "result": "SURVIVED",
-            "seconds": "41",
-            "source": "if frames.len-depth<4: return -1"
-          }
-        ],
+        "refused": 40,
+        "survivors": [],
         "timeouts": []
       },
       {
@@ -1231,80 +862,13 @@
         "cwd": "$WORK/audit",
         "command": "kmutate tool_schema.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/tool_schema-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test tool_schema_test.lsrk'",
         "exit": 1,
+        "reused": true,
+        "inputs_sha256": "d43f459b5fe61e195b3a42991f27096acfb31d57d05f1f5f2cb96a92f02e353a",
+        "audit_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
         "possible": 395,
         "seeded": 40,
-        "refused": 30,
+        "refused": 38,
         "survivors": [
-          {
-            "file": "tool_schema.lsrk",
-            "line": "25",
-            "class": "1",
-            "was": "==",
-            "became": "!=",
-            "result": "SURVIVED",
-            "seconds": "38",
-            "source": "if kind==4 or kind==5:"
-          },
-          {
-            "file": "tool_schema.lsrk",
-            "line": "25",
-            "class": "1",
-            "was": "kind==4 or kind==5",
-            "became": "false",
-            "result": "SURVIVED",
-            "seconds": "37",
-            "source": "if kind==4 or kind==5:"
-          },
-          {
-            "file": "tool_schema.lsrk",
-            "line": "27",
-            "class": "1",
-            "was": "elem!=CLI_NO_RESULT and work[elem]==0",
-            "became": "false",
-            "result": "SURVIVED",
-            "seconds": "36",
-            "source": "if elem!=CLI_NO_RESULT and work[elem]==0:"
-          },
-          {
-            "file": "tool_schema.lsrk",
-            "line": "27",
-            "class": "1",
-            "was": "!=",
-            "became": "==",
-            "result": "SURVIVED",
-            "seconds": "34",
-            "source": "if elem!=CLI_NO_RESULT and work[elem]==0:"
-          },
-          {
-            "file": "tool_schema.lsrk",
-            "line": "27",
-            "class": "1",
-            "was": "==",
-            "became": "!=",
-            "result": "SURVIVED",
-            "seconds": "34",
-            "source": "if elem!=CLI_NO_RESULT and work[elem]==0:"
-          },
-          {
-            "file": "tool_schema.lsrk",
-            "line": "27",
-            "class": "1",
-            "was": "and",
-            "became": "or",
-            "result": "SURVIVED",
-            "seconds": "37",
-            "source": "if elem!=CLI_NO_RESULT and work[elem]==0:"
-          },
-          {
-            "file": "tool_schema.lsrk",
-            "line": "31",
-            "class": "1",
-            "was": "==",
-            "became": "!=",
-            "result": "SURVIVED",
-            "seconds": "33",
-            "source": "if kind==6:"
-          },
           {
             "file": "tool_schema.lsrk",
             "line": "55",
@@ -1312,7 +876,7 @@
             "was": "<",
             "became": "<=",
             "result": "SURVIVED",
-            "seconds": "36",
+            "seconds": "28",
             "source": "if n<0: return n"
           },
           {
@@ -1322,17 +886,7 @@
             "was": "<",
             "became": "<=",
             "result": "SURVIVED",
-            "seconds": "41",
-            "source": "if n<0: return n"
-          },
-          {
-            "file": "tool_schema.lsrk",
-            "line": "117",
-            "class": "1",
-            "was": "n<0",
-            "became": "false",
-            "result": "SURVIVED",
-            "seconds": "31",
+            "seconds": "26",
             "source": "if n<0: return n"
           }
         ],
@@ -1343,20 +897,13 @@
         "cwd": "$WORK/audit",
         "command": "kmutate routes.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/routes-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test routes_test.lsrk'",
         "exit": 1,
+        "reused": true,
+        "inputs_sha256": "e5a942cdf44d1e9e59f5299ed970666de1ce09114e6ac0de346e3c22accf9b71",
+        "audit_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
         "possible": 460,
         "seeded": 40,
-        "refused": 33,
+        "refused": 39,
         "survivors": [
-          {
-            "file": "routes.lsrk",
-            "line": "84",
-            "class": "1",
-            "was": "ids.len>0",
-            "became": "true",
-            "result": "SURVIVED",
-            "seconds": "31",
-            "source": "if ids.len>0:"
-          },
           {
             "file": "routes.lsrk",
             "line": "129",
@@ -1364,58 +911,8 @@
             "was": "end==pattern.len",
             "became": "false",
             "result": "SURVIVED",
-            "seconds": "40",
+            "seconds": "27",
             "source": "if end==pattern.len: break"
-          },
-          {
-            "file": "routes.lsrk",
-            "line": "148",
-            "class": "1",
-            "was": "or",
-            "became": "and",
-            "result": "SURVIVED",
-            "seconds": "32",
-            "source": "if plan.len<8 or plan[7]!=plan.len or routes.len%7!=0 or used.len<5: return -2"
-          },
-          {
-            "file": "routes.lsrk",
-            "line": "148",
-            "class": "1",
-            "was": "or",
-            "became": "and",
-            "result": "SURVIVED",
-            "seconds": "29",
-            "source": "if plan.len<8 or plan[7]!=plan.len or routes.len%7!=0 or used.len<5: return -2"
-          },
-          {
-            "file": "routes.lsrk",
-            "line": "148",
-            "class": "1",
-            "was": "<",
-            "became": "<=",
-            "result": "SURVIVED",
-            "seconds": "36",
-            "source": "if plan.len<8 or plan[7]!=plan.len or routes.len%7!=0 or used.len<5: return -2"
-          },
-          {
-            "file": "routes.lsrk",
-            "line": "152",
-            "class": "1",
-            "was": "<",
-            "became": "<=",
-            "result": "SURVIVED",
-            "seconds": "46",
-            "source": "if n<0: return n"
-          },
-          {
-            "file": "routes.lsrk",
-            "line": "155",
-            "class": "1",
-            "was": "used[2]!=0",
-            "became": "false",
-            "result": "SURVIVED",
-            "seconds": "46",
-            "source": "if used[2]!=0: return -1"
           }
         ],
         "timeouts": []
@@ -1425,50 +922,13 @@
         "cwd": "$WORK/audit",
         "command": "kmutate agent_manifest.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/agent_manifest-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test agent_manifest_test.lsrk'",
         "exit": 1,
+        "reused": true,
+        "inputs_sha256": "d794ca3512f8c7f348e8fabc65726376d1cbb6334b5d1eb10eafe1d77b6f6b5e",
+        "audit_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
         "possible": 441,
         "seeded": 40,
-        "refused": 30,
+        "refused": 37,
         "survivors": [
-          {
-            "file": "agent_manifest.lsrk",
-            "line": "20",
-            "class": "1",
-            "was": ">",
-            "became": ">=",
-            "result": "SURVIVED",
-            "seconds": "45",
-            "source": "if n>err.len: return -1"
-          },
-          {
-            "file": "agent_manifest.lsrk",
-            "line": "28",
-            "class": "1",
-            "was": "or",
-            "became": "and",
-            "result": "SURVIVED",
-            "seconds": "59",
-            "source": "if plan.len<8 or plan[7]!=plan.len or used.len<5 or meta.len<2: return -2"
-          },
-          {
-            "file": "agent_manifest.lsrk",
-            "line": "28",
-            "class": "1",
-            "was": "plan.len<8 or plan[7]!=plan.len or used.len<5 or meta.len<2",
-            "became": "false",
-            "result": "SURVIVED",
-            "seconds": "55",
-            "source": "if plan.len<8 or plan[7]!=plan.len or used.len<5 or meta.len<2: return -2"
-          },
-          {
-            "file": "agent_manifest.lsrk",
-            "line": "30",
-            "class": "1",
-            "was": ">=",
-            "became": ">",
-            "result": "SURVIVED",
-            "seconds": "53",
-            "source": "if index>=(plan[7]-plan[6])/11: return -2"
-          },
           {
             "file": "agent_manifest.lsrk",
             "line": "47",
@@ -1476,18 +936,8 @@
             "was": "<",
             "became": "<=",
             "result": "SURVIVED",
-            "seconds": "49",
+            "seconds": "24",
             "source": "if ns<0: return ns"
-          },
-          {
-            "file": "agent_manifest.lsrk",
-            "line": "49",
-            "class": "1",
-            "was": "nd<0",
-            "became": "false",
-            "result": "SURVIVED",
-            "seconds": "48",
-            "source": "if nd<0: return nd"
           },
           {
             "file": "agent_manifest.lsrk",
@@ -1496,7 +946,7 @@
             "was": "false",
             "became": "true",
             "result": "SURVIVED",
-            "seconds": "39",
+            "seconds": "28",
             "source": "if not cli_finish_value(at: list, used:, edit rows:): return false"
           },
           {
@@ -1506,28 +956,8 @@
             "was": "<",
             "became": "<=",
             "result": "SURVIVED",
-            "seconds": "54",
+            "seconds": "22",
             "source": "if inputs<0: return inputs"
-          },
-          {
-            "file": "agent_manifest.lsrk",
-            "line": "132",
-            "class": "1",
-            "was": "or",
-            "became": "and",
-            "result": "SURVIVED",
-            "seconds": "57",
-            "source": "if plan.len<8 or used.len<5 or used[4]!=(plan[7]-plan[6])/11: return -2"
-          },
-          {
-            "file": "agent_manifest.lsrk",
-            "line": "132",
-            "class": "1",
-            "was": "plan.len<8 or used.len<5 or used[4]!=(plan[7]-plan[6])/11",
-            "became": "false",
-            "result": "SURVIVED",
-            "seconds": "47",
-            "source": "if plan.len<8 or used.len<5 or used[4]!=(plan[7]-plan[6])/11: return -2"
           }
         ],
         "timeouts": []
@@ -1540,17 +970,5 @@
     "TMPDIR": "$WORK"
   },
   "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "failed_steps": [
-    "audit_values",
-    "audit_manifest_value",
-    "audit_projection",
-    "audit_mcp",
-    "audit_web",
-    "audit_face_read",
-    "audit_effects",
-    "audit_schema",
-    "audit_tool_schema",
-    "audit_routes",
-    "audit_agent_manifest"
-  ]
+  "failed_steps": []
 }

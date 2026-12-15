@@ -1,7 +1,3 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
 warning: unused import: `Selection`
  --> web/src/list_window_lazy.rs:2:26
   |
@@ -78,7 +74,7 @@ warning: method `estimated` is never used
     |                   ^^^^^^^^^
 
 warning: `exact-static-web` (lib) generated 8 warnings (run `cargo fix --lib -p exact-static-web` to apply 6 suggestions)
-    Finished `test` profile [unoptimized] target(s) in 1m 03s
+    Finished `test` profile [unoptimized] target(s) in 0.34s
      Running tests/keyed-stack.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/522c9192b442e6ce/out/keyed_stack-522c9192b442e6ce)
 
 running 1 test
@@ -88,7 +84,7 @@ failures:
 
 ---- publish_keyed_stack_cases stdout ----
 
-thread 'publish_keyed_stack_cases' (2789839) panicked at web/tests/keyed-stack.rs:17:5:
+thread 'publish_keyed_stack_cases' (3859206) panicked at web/tests/keyed-stack.rs:17:5:
 assertion `left == right` failed:             if visit.name == "start"
               button press=increment testId="increment"
                 text "Increment"

@@ -1,0 +1,56 @@
+@export_abi
+pub fn web_output_revision(data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if dst.len<64: return -1
+	var hash: FixedArray[u8,32]=fixed_new()
+	if base_sha256(s: data, edit dst: hash.as_mut_slice())!=32: return -3
+	let digits=b"0123456789abcdef"
+	for i in 0..<32:
+		dst[2*i]=digits[as_u32(hash[i])>>4]
+		dst[2*i+1]=digits[as_u32(hash[i])&15]
+	return 64
+
+// Quality and window are one policy. Zero means do no compression.
+@export_abi
+pub fn web_brotli_bytes(policy: u32) -> u32:
+	let measure=WebMeasure(tag: policy)
+	if measure.tag==1: return 0
+	if measure.tag!=0: return 4294967295
+	return (11<<8)|22
+
+// First occurrence owns each revision. Dispatch by decreasing raw
+// length then increasing revision bytes. Refusal publishes no schedule.
+@export_abi
+pub fn web_measure_brotli_parallel(revisions: Slice[u8], ends: Slice[u32], sizes: Slice[u64], policy, available: u32, edit jobs: Slice[u32], edit totals: Slice[u64]) -> i64:
+	facets no_gc, fuel
+	if ends.len!=sizes.len or policy>1: return -3
+	if totals.len<2: return -1
+	var total: u64=0
+	var count: u32=0
+	var start: u32=0
+	for i in 0..<ends.len:
+		if ends[i]<start or ends[i]>revisions.len: return -3
+		let key=revisions.tail(start).take(ends[i]-start)
+		if base_validate(key)!=as_u64(key.len): return -2
+		start=ends[i]
+		if policy==1 or web_output_find(data: revisions, ends:, stop: i, key:)!=0: continue
+		if count==jobs.len: return -1
+		if sizes[i]>(as_u64(0)-%1)-total: return -3
+		total+=sizes[i]
+		var slot=count
+		while slot>0:
+			let prev=jobs[slot-1]
+			if sizes[prev]>sizes[i]: break
+			let at=web_output_start(ends:, i: prev)
+			if sizes[prev]==sizes[i] and web_output_less(a: revisions.tail(at).take(ends[prev]-at), b: key): break
+			jobs[slot]=prev
+			slot-=1
+		jobs[slot]=i
+		count+=1
+	if start!=revisions.len: return -3
+	var workers=available
+	if workers==0: workers=1
+	if workers>8: workers=8
+	if workers>count: workers=count
+	totals[0]=total
+	totals[1]=as_u64(workers)
+	return as_i64(count)

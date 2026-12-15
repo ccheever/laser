@@ -343,3 +343,48 @@ stale press. The browser package remains unavailable.
 
 [decision] Keep the topology source at complete, rung 2, and the list,
 row and pointer sources at partial, rung 2. Keep Rust in production.
+
+## Audit follow-up on compiler 335a4d45
+
+[observed] With update 6 the unchanged snapshot 006 formatter verifies.
+The ABI changes use a local record for the three derive offsets, a
+borrowed arena for declaration lookup and mutable slices for the caller's
+plan columns. The type checker caught a missing edit on the second buffer
+and a test keeping a shared view alive over an exclusive call. Passing a
+short-lived view to the matcher fixed the test. The specialization
+callback is generic over Rust result and error types, takes the mutable
+Rust plan and may capture other state. A named scalar K function parameter
+does not express that interface. Snapshot before the call and restore on
+success still gives the owner one point to apply the changes.
+
+[inferred] For d saved declarations, indexing needs 2d+1 u32 slots in
+addition to six words per saved row, before arena capacity rounding.
+An allocation failure switches to the reverse scan. Linear probing may
+still cost quadratic time on colliding names. For n derives, the packed
+store needs 3n+1 offsets and n availability bytes plus the encoded
+payload. Rust owns capacity across ABI calls. Copying the replies and
+marshalling the entire node and region table for a single containment
+query remain costs to measure. A shared plan generation could lend these
+columns once, with invalidation when the plan changes.
+
+[observed] baseline.json records 21 alternating pairs, 498,000 calls per
+arm, with the original 166 inputs occupying 2,094 bytes. The extra 32
+field cases are correctness inputs only. Median optimized Rust cost was
+4.49 ns per lookup and K through the ABI took 22.91 ns. The median paired
+difference was +18.38 ns with a 95% bootstrap interval of +18.24 to
++19.07 ns. The Rust self-comparison was -0.002 ns with an interval of
+-0.010 to +0.070 ns. Both lookups borrow the same bytes and allocate
+nothing per call. This measures the shipping field match with UTF-8
+validation against the K byte boundary. It includes ABI overhead and
+does not isolate the cost of validation. The shared host and small fixed
+corpus limit generalization. No integrated parity or peak memory claim
+follows. Keep Rust and profile a batched lookup and plan packing separately.
+
+[observed] The linked publisher called the writers 54,138 times. All
+43 failing web tests also failed on the pinned stock build. All five
+route failures reproduced there too. The first diagnostics and locations
+match after temporary path normalization. The measured K-only replay
+repeated after integration moved from snapshot 006 to 007. The five
+archives and Wasm bytes matched. AUDIT-RESPONSE.md gives the input
+pins and the limits of this comparison. The current evidence supports
+rung 2 and further experiments only.

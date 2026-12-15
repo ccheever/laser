@@ -24,7 +24,7 @@ def sample(adapter=None,skip=False):
         a=original.index("        let b = &mut self.bodies;",original.index("    pub fn solve("))
         source=original[a:original.index("        let counted = self.order_rows",a)]
         observer=observer.replace("// ISLANDS","compute_islands(&mut state);" if adapter else source.replace("self.","state."))
-    if name=="drift":
+    if name in ("drift","commit","step"):
         sys.path.insert(0,str(harness.resolve()))
         from observe import observe
         observer=observe(crate,adapter)
@@ -222,31 +222,9 @@ def check():
     assert sample()==vectors.read_text()
     evidence["rust_vectors"]=len(lines)
     if (harness/"project.py").exists(): project()
-    evidence["rejected"]=[]
-    survivors=[]
-    for row in (harness/"mutations.tsv").read_text().splitlines():
-        label,before,after=row.split("\t")
-        if "@" in label:
-            label,module=label.split("@")
-            module,_,occurrence=module.partition(":")
-            original=(group/(module+".lsrk")).read_text()
-            parts=original.split(before)
-            if not occurrence: assert len(parts)==2,(label,before)
-            index=int(occurrence or "0")+1
-            assert index<len(parts),(label,before)
-            after=before.join(parts[:index])+after+before.join(parts[index:])
-            before=original
-        assert before!=after and production.count(before)==1 and code.count(before)==1,label
-        try:
-            wasm(code.replace(before,after),True)
-        except RuntimeError:
-            if evidence["commands"][-1]["exit"]!=0: raise
-            print("SURVIVED",label,flush=True)
-            survivors.append(label)
-            continue
-        evidence["rejected"].append(label)
-        print("refused",label,flush=True)
-    assert not survivors,survivors
+    from targeted import targeted
+    from seed_cache import check_seeds
+    evidence["rejected"]=check_seeds(group,code,evidence,lambda:targeted(group,production,code,entry,wasm))
     (group/"evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
 
 if __name__=="__main__": start()

@@ -1,0 +1,123 @@
+// Expression rows in preorder: kind, exclusive end (word offset), byte
+// range, source and line. Conditions have no source arms of their own.
+const CL_GRAPHICS_EXPR: u32=6
+const CL_GRAPHICS_ATTR: u32=8
+const CL_GRAPHICS_TINT: Slice[u8]=b"-exact-tint-color"
+
+fn cl_graphics_named(text: Slice[u8], rows: Slice[u32], p: u32, name: Slice[u8]) -> bool:
+  return rows[p+1]==name.len and text.eq_at(rows[p],name)
+
+fn cl_graphics_pair(text: Slice[u8], rows: Slice[u32], a, b: u32) -> bool:
+  return cl_graphics_named(text:,rows:,p: a,name: text.tail(rows[b]).take(rows[b+1]))
+
+fn cl_graphics_ranges(text: Slice[u8], rows: Slice[u32], stride, field: u32) -> bool:
+  facets no_gc, fuel
+  if rows.len%stride!=0: return false
+  for i in 0..<rows.len/stride:
+    let p=i*stride+field
+    if rows[p]>text.len or rows[p+1]>text.len-rows[p]: return false
+  return true
+
+fn cl_graphics_exprs(text: Slice[u8], e: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  if not cl_text(text) or not cl_graphics_ranges(text:,rows: e,stride: 6,field: 2): return false
+  for i in 0..<e.len/6:
+    let p=i*6
+    let end=e[p+1]
+    if end<=p or end>e.len or end%6!=0 or e[p]>5: return false
+    if e[p]==4:
+      if end-p<18: return false
+      let right=e[p+7]
+      if right%6!=0 or right>=end or e[right+1]!=end: return false
+    else if e[p]!=2 and end-p!=6: return false
+  return true
+
+fn cl_graphics_attrs(text: Slice[u8], e, rows: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  if not cl_graphics_exprs(text:,e:) or not cl_graphics_ranges(text:,rows:,stride: 8,field: 0): return false
+  for i in 0..<rows.len/8:
+    let v=rows[i*8+2]
+    if v>=e.len or v%6!=0: return false
+  return true
+
+@export_abi
+pub fn cl_symbols_tinted(name: Slice[u8]) -> bool:
+  if cl_graphics_eq(s: name,t: CL_GRAPHICS_TINT): return true
+  return name.len>=19 and name[0]==58 and name.eq_at(name.len-18,b" -exact-tint-color")
+
+// 0 unknown, 1 symbol, 2 definitely raster. A ternary of files
+// still takes the dynamic guard in the reference.
+fn cl_graphics_source(text: Slice[u8], e: Slice[u32], root: u32) -> u32:
+  facets no_gc, fuel
+  let stop=e[root+1]
+  var p=root
+  while p<stop:
+    if e[p]==4:
+      p+=6
+      continue
+    var id=p
+    if e[p]==2:
+      id+=6
+      if id>=e[p+1] or e[id]!=3: return 0
+    else if e[p]!=1: return 0
+    let s=text.tail(e[id+2]).take(e[id+3])
+    if s.len<7 or not s.eq_at(0,b"symbol:"):
+      if p!=root: return 0
+      let prefix=b"symbol:"
+      if e[p]==2 and s.len<=7 and prefix.eq_at(0,s): return 0
+      return 2
+    p=e[p+1]
+  return 1
+
+@export_abi
+pub fn cl_symbols_symbol(text: Slice[u8], e: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  if e.len==0 or not cl_graphics_exprs(text:,e:): return false
+  return cl_graphics_source(text:,e:,root: 0)==1
+
+// Output pairs are the expression constructor and source attribute ordinal.
+// 1 sets base tint, 2 retains its state prefix, 3 guards the last value.
+@export_abi
+pub fn cl_symbols_ink(tag, text: Slice[u8], e, rows: Slice[u32], face, guard: bool, edit dst: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if face or not cl_graphics_eq(s: tag,t: b"image") or e.len==0: return 0
+  if not cl_graphics_attrs(text:,e:,rows:): return CL_NONE
+  let kind=cl_graphics_source(text:,e:,root: 0)
+  if kind==2 or (kind==0 and not guard): return 0
+  let count=rows.len/8
+  var n: u32=0
+  if kind==1:
+    var color=CL_NONE
+    var base=CL_NONE
+    var any_base=false
+    for i in 0..<count:
+      let p=i*8
+      if cl_graphics_named(text:,rows:,p:,name: CL_GRAPHICS_TINT):
+        any_base=true
+        if rows[p+3]!=0: base=i
+      if cl_graphics_named(text:,rows:,p:,name: b"color"): color=i
+    if not any_base: base=color
+    if base!=CL_NONE:
+      if dst.len<2: return CL_NONE
+      dst[0]=1
+      dst[1]=base
+      n=2
+  for i in 0..<count:
+    let p=i*8
+    if rows[p+3]==0: continue
+    let name=text.tail(rows[p]).take(rows[p+1])
+    if not cl_symbols_tinted(name): continue
+    if kind==1 and cl_graphics_eq(s: name,t: CL_GRAPHICS_TINT): continue
+    var duplicate=false
+    var last=i
+    for j in 0..<count:
+      if cl_graphics_pair(text:,rows:,a: p,b: j*8):
+        if j<i and rows[j*8+3]!=0: duplicate=true
+        last=j
+    if duplicate: continue
+    if dst.len-n<2: return CL_NONE
+    dst[n]=2
+    if kind==0: dst[n]=3
+    dst[n+1]=last
+    n+=2
+  return n

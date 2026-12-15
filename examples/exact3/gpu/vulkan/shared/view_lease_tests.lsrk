@@ -1,0 +1,32 @@
+from "view_lease.lsrk" import GvViewLease, gv_view_lease_find, gv_view_lease_store, gv_view_lease_release
+
+@export_abi
+pub fn test_gv_view_lease_table() -> bool:
+	facets fuel
+	var rows: Arena[GvViewLease]=arena_new(0)
+	var item=GvViewLease(descriptor: 4294967400, pool: 4294967401, source: 4294967402, destination: 4294967403, framebuffer: 4294967404, serial: 4294967405, submitted: 21, held: 1)
+	if not gv_view_lease_store(edit rows:, item:): return false
+	let alt0=GvViewLease(descriptor: 1, pool: 4294967401, source: 4294967402, destination: 4294967403, framebuffer: 4294967404, serial: 4294967405, submitted: 21, held: 1)
+	if not gv_view_lease_store(edit rows:, item: alt0): return false
+	if gv_view_lease_find(rows:, descriptor: alt0.descriptor)!=1: return false
+	item.held=0
+	if not gv_view_lease_store(edit rows:, item:) or rows.len!=2: return false
+	if gv_view_lease_find(rows:, descriptor: item.descriptor)!=0: return false
+	let saved=rows.at(0)
+	let other=rows.at(1)
+	if saved.held!=0 or other.held!=1: return false
+	item.held=1
+	item.submitted=1
+	if gv_view_lease_release(edit row: item, completed: 4294967404): return false
+	if not gv_view_lease_release(edit row: item, completed: 4294967405) or item.held!=0: return false
+	if gv_view_lease_release(edit row: item, completed: 4294967406): return false
+	item.submitted=0
+	item.held=1
+	return gv_view_lease_release(edit row: item, completed: 0)
+
+@export_abi
+pub fn reject_2_view_lease(n: u32) -> bool:
+	facets fuel
+	var rows: Arena[GvViewLease]=arena_new(0)
+	let item=GvViewLease(descriptor: 4294967400, pool: 4294967401, source: 4294967402, destination: 4294967403, framebuffer: 4294967404, serial: 4294967405, submitted: 21, held: n)
+	return gv_view_lease_store(edit rows:, item:)

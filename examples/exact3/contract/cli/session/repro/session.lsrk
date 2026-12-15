@@ -1,0 +1,3 @@
+from "shared.lsrk" import CliCompileSession
+fn cli_visit(op: fn(edit s: CliCompileSession) -> u32, edit s: CliCompileSession) -> u32:
+	return op(edit s:)

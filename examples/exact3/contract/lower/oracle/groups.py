@@ -4,6 +4,7 @@ from contextlib import contextmanager
 import csv,fcntl,hashlib,json,os,re,shutil
 from join import import_records,joined,parts,src,syntax_parts
 from records import portable,probe
+from shared import PLAN_ROWS, shared_checks
 
 def entries(root, name):
     manifest=root/name
@@ -47,10 +48,33 @@ def sources(folder):
     return ranked+[p for p in sorted(folder.glob('*.lsrk')) if p not in ranked if not p.stem.startswith(('test_', 'check_'))
             and not p.stem.endswith(('_tests','_test')) and p.stem!='tests']
 
+def canonical_vendor(path, key, aliases):
+    # Motion's new tree nests the same modules by group. The lower
+    # vendor directory keeps the original single namespace.
+    if key.parts[0]=='motion':
+        key=Path('motion')/key.name
+    target=src/'vendor'/key
+    if target.is_file() and target.read_bytes()==path.read_bytes():
+        return target,key
+    # During the migration to exact-num and shared libm, keep both
+    # snapshots pinned. Never silently substitute a new group copy.
+    old=aliases.get(path.relative_to(src))
+    if not old or hashlib.sha256(path.read_bytes()).hexdigest()!=old['group_sha256']:
+        raise ValueError(f'unreviewed vendor difference: {path} versus {target}')
+    if path.relative_to(src)==Path('graphics/vendor/color/decimal.lsrk') and old['joined_copy']=='-':
+        # The old decimal parser is absent from the new color library.
+        return None,key
+    if target!=src/old['joined_copy'] or hashlib.sha256(target.read_bytes()).hexdigest()!=old['joined_sha256']:
+        raise ValueError(f'changed vendor replacement: {target}')
+    return target,key
+
+
 def assemble():
+    with (src/'oracle/vendor-aliases.tsv').open() as manifest:
+        aliases={Path(row['group_copy']):row for row in csv.DictReader(manifest,delimiter='\t')}
     base=['fields.lsrk','text.lsrk','checksum.lsrk','radix.lsrk','cursor.lsrk']
     group_paths={}
-    deps=[]
+    deps=list(PLAN_ROWS)
     for folder in groups():
         for module in vendor_deps.get(folder.name,[]):
             if module not in deps:
@@ -71,11 +95,16 @@ def assemble():
     paths=list(dict.fromkeys(paths))
     shared={p.relative_to(src/'vendor'):p for p in paths}
     paths.append(src/'types.lsrk')
+    paths.extend(sorted(p for p in (src/'shared').glob('*.lsrk') if not p.stem.endswith('_test')))
     for group,files in group_paths.items():
         for path in files:
             root=src/group/'vendor'
             if path.is_relative_to(root):
                 key=path.relative_to(root)
+                if key.parts[0] in ('motion','color'):
+                    path,key=canonical_vendor(path,key,aliases)
+                    if path is None:
+                        continue
                 if key==Path('plan/sources.lsrk'):
                     key=Path('plan/semantics/sources.lsrk')
                 if key==Path('plan/paths.lsrk'):
@@ -134,6 +163,14 @@ def stage_groups(work):
     stage=work/'stage/contract/lower'
     shutil.copytree(src,stage,ignore=shutil.ignore_patterns('__pycache__'))
     shutil.copytree(src.parents[1]/'base/snapshot',stage.parents[1]/'base/snapshot')
+    # Params compares its vendored numbers with the exact upstream
+    # files. Stage that independent source alongside the base snapshots.
+    for rel in entries(src/'params','vendor.txt'):
+        path=Path(rel)
+        assert path.parent==Path('vendor/num') and path.suffix=='.lsrk',rel
+        target=stage.parents[1]/'num'/path.name
+        target.parent.mkdir(exist_ok=True)
+        shutil.copyfile(src.parents[1]/'num'/path.name,target)
     return stage
 
 
@@ -198,6 +235,15 @@ def check(run,work,laser):
             if p.returncode:
                 print(p.stdout[-1800:],flush=True)
                 failures.append(folder.name+' check failed')
+    report=build_join(run,work,laser,source,paths)
+    report.update(groups=results,failures=failures)
+    (work/'combined.json').write_text(json.dumps(report,indent=2)+'\n')
+    return report
+
+
+def build_join(run,work,laser,source,paths):
+    """Check record imports and compile the exact same joined library in both runs."""
+    services=shared_checks(run,src,work,laser)
     records,fields=probe(src,work)
     run(laser,'build','records.lsrk','--release','--lean','--static-lib','librecords.a',log='records_build')
     output=run(laser,'test','records.lsrk',log='records').stdout
@@ -212,15 +258,23 @@ def check(run,work,laser):
     approved,sites=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',verify.stdout).groups())
     run(laser,'build','combined.lsrk','--release','--lean','--static-lib','libcombined.a',
         '--emit-abi','combined_abi',log='combined_build')
+    wasm=run(laser,'build','combined.lsrk','--release','--lean','--target=wasm32',
+             '--wasm-export','laser_cl_styles_fold_next','--wasm-export','laser_cl_styles_fold',
+             log='combined_wasm').stdout
+    wa,wt=map(int,re.search(r'LEAN (\d+)/(\d+)',wasm).groups())
+    smoke=run('node',src/'oracle/combined.js',log='combined_node').stdout.strip()
+    print(smoke,flush=True)
     print('Combined library',len(paths),'files, Lean',approved,'/',sites,flush=True)
-    report=dict(groups=results,paths=paths,records=records,fields=fields,
+    return dict(paths=paths,records=records,fields=fields,shared=services,
+                wasm_approved=wa,wasm_residual=wt-wa,wasm_probe=smoke,
                 types_sha256=hashlib.sha256((work/'types.lsrk').read_bytes()).hexdigest(),
-                commands=['laser build records.lsrk --release --lean --static-lib librecords.a',
+                commands=['laser build combined.lsrk --release --lean --target=wasm32 --wasm-export laser_cl_styles_fold_next --wasm-export laser_cl_styles_fold',
+                          'node oracle/combined.js',
+                          'laser build records.lsrk --release --lean --static-lib librecords.a',
                           'laser test records.lsrk',
+                          'node oracle/combined.js',
                           'laser build records.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cl_import_* (per record)',
                           'node oracle/records.js '+str(records), 'laser verify combined.lsrk --lean',
                           'laser build combined.lsrk --release --lean --static-lib libcombined.a --emit-abi combined_abi'],
                 source_sha256=hashlib.sha256(source.encode()).hexdigest(),
-                approved=approved,residual=sites-approved,failures=failures)
-    (work/'combined.json').write_text(json.dumps(report,indent=2)+'\n')
-    return report
+                approved=approved,residual=sites-approved)

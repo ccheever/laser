@@ -1,0 +1,52 @@
+const SVG_BAD: u32=0xffffffff
+
+fn svg_space(b: u8) -> bool:
+	return b==32 or b==9 or b==10 or b==12 or b==13
+
+// White_Space as used by str::trim and split_whitespace.
+fn svg_ws(s: Slice[u8], i: u32) -> u32:
+	if i>=s.len: return 0
+	let c=s[i]
+	if svg_space(c) or c==11: return 1
+	if c==194 and s.len-i>=2:
+		if s[i+1]==133 or s[i+1]==160: return 2
+	if s.len-i>=3:
+		let b=s[i+1]
+		let a=s[i+2]
+		if c==225 and b==154 and a==128: return 3
+		if c==226 and b==128 and ((a>=128 and a<=138) or a==168 or a==169 or a==175): return 3
+		if c==226 and b==129 and a==159: return 3
+		if c==227 and b==128 and a==128: return 3
+	return 0
+
+fn svg_trim(s: Slice[u8], lo,hi: u32) -> SvgSpan:
+	facets fuel
+	var a=lo
+	var b=hi
+	while a<b:
+		let n=svg_ws(s:,i: a)
+		if n==0: break
+		a+=n
+	while b>a:
+		var j=b-1
+		while j>a and (as_u32(s[j])&192)==128: j-=1
+		if svg_ws(s:,i: j)==0: break
+		b=j
+	return SvgSpan(lo: a,hi: b)
+
+fn svg_find(s: Slice[u8], start: u32,c: u8) -> u32:
+	for i in start..<s.len:
+		if s[i]==c: return i
+	return s.len
+
+fn svg_put(edit dst: Slice[u8], pos: u32, text: Slice[u8]) -> u32:
+	if pos>dst.len or text.len>dst.len-pos: return SVG_BAD
+	for i in 0..<text.len:
+		dst[pos+i]=text[i]
+	return pos+text.len
+
+fn svg_equal(s: Slice[u8], i: u32, word: Slice[u8]) -> bool:
+	if i>s.len or word.len>s.len-i: return false
+	for j in 0..<word.len:
+		if s[i+j]!=word[j]: return false
+	return true
