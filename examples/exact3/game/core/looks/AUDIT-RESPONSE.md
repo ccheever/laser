@@ -138,3 +138,10 @@ Cargo artifacts from JSON, compares regenerated records with committed
 data, and requires a failing original test for each individual K binding
 bypass. See [README](README.md) for the commands and [research](research.md)
 for run details and the two outstanding integration limits.
+
+The final single-archive check at 6ceb72125 passed 138 main and 71
+fixture cases, 887 core and 261 session tests, and all 18 bypass
+controls. Core ignored 19 tests. The 11 group rows pass individual
+ownership checks. The aggregate validator stops earlier on Delivery's
+Update 3 compiler receipt. [The lead handoff](NOTES.md) includes the
+command and diagnostic.

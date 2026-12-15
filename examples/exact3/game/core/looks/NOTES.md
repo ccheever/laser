@@ -69,3 +69,14 @@ exhausts the log reservation after interning the replacement, verifies
 rollback of the token and retries. The table for mutable game values
 and the Data declaration producer remain outstanding. The lead confirmed
 that its CSV is derived, leaving this ledger authoritative for these paths.
+
+The aggregate validator at 3b5476346 stops before Looks during the
+compiler transition. With 9d7587d8 in compiler-pin, the command
+`python3 -B ../oracle/ledger.py --groups --newlines` reports
+
+    AssertionError: ('delivery', '2f0700f0c59dbe568fb89bcc0548a577065dcede')
+
+The sibling receipts still use Update 3. Please account for that
+version during the Update 4 transition or rerun after they refresh.
+The 11 Looks rows pass a separate assignment, inventory, reference,
+evidence and duplicate-path check.

@@ -468,3 +468,59 @@ file, line and both spellings. The eleven samples span compiler updates
 3 and 4. A replacement track scan after propagating the scalar overflow
 flag replaces an earlier 39 of 40 sample. The earlier equivalent entry
 remains documented.
+
+## Verification on compiler 9d7587d8
+
+The native64 and wasm32 builds each approve 2,909 of 5,465 sites.
+The 2,556 residual checks stay enabled. Filtering by the 136 functions
+declared in Looks gives 536 retained sites per target, up from 440 in
+the previous group archive. There are 288 arithmetic checks, 235 bounds
+checks, nine slice checks, two division checks and two call preconditions.
+The two division sites both halve a search size with the constant 2.
+The call sites in gc_looks_sample forward to the request and field
+helpers. The wide directory accounts for 31 retained sites. Membership
+accounts for 62, including bank offsets and bitmap masks.
+
+The 188-source combined core build also passed both targets with
+6,463 of 11,696 sites approved and 5,233 retained. I compared the
+separate group build with RUST_TREE, EXACT3_BASE, EXACT3_PIN and KPORT
+unset to the full group build. The joined K, native archive and Wasm
+module matched byte for byte. The compiler reproducers for game value
+operations and Data dispatch still fail at the same lines as before.
+
+The separate observer benchmark on this compiler ran eight alternating
+pairs of 50,000 restores. Every checksum was 1,250,025,000. The median
+Rust time was 1.558 ms and K took 1.664 ms. The Rust observer uses
+16 bytes plus a lazy 112-byte state. K takes one 128-byte loan. The
+run is a shared-host baseline. It excludes general frame costs.
+
+| Pair | Rust ns | K ns |
+|---|---:|---:|
+| 0 | 1540663 | 1692500 |
+| 1 | 1531058 | 1725701 |
+| 2 | 1563808 | 1667012 |
+| 3 | 1560462 | 1644979 |
+| 4 | 1557869 | 1640713 |
+| 5 | 1604759 | 1708986 |
+| 6 | 1558280 | 1641945 |
+| 7 | 1552300 | 1660773 |
+
+The full check used one clean git archive of 6ceb72125. It ran with
+RUST_TREE set and LANE, LANE_ROOT, KPORT and EXACT3_BASE unset.
+The file paths, modes and contents hashed identically before and
+afterward. The committed receipt is that run's complete evidence.
+The 138 main and 71 fixture cases passed native -O3, ASan/UBSan,
+Pilot and Wasm. The generated differential compared nine million
+operations. Ten panic results matched. Of 63 targeted controls,
+61 change production K and two check ProbeScene's fault switches.
+The latter are separate from the two changes to the production
+increment and birth logic. All nine independent audit edits were
+also refused by name on the final sources.
+
+The original core tests passed 887 cases with 19 ignored. The session
+consumer passed 261 with none ignored. All 16 core and two session
+binding bypasses failed their original tests. A separate inventory
+check verified all 11 paths against GROUPS.tsv, the lead's inventory,
+the pinned Rust sources and the port-wide CSVs. The lead's aggregate
+validator stopped on Delivery's Update 3 receipt as described in
+NOTES.md. No sibling files or validator changes are included here.
