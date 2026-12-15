@@ -30,6 +30,7 @@ seeds = {
     "unix_reply": ("buf[dst]=buf[src]", "buf[dst]=0"),
     "vt": ("delta-rows", "delta+rows"),
     "vt_progress": ("bytes[i]==10","bytes[i]==13"),
+    "vt_storage": ("data[at]=10", "data[at]=13"),
 }
 seeds.update({
     "grid_links": ("data[used+i]=url[i]","data[used+i]=0"),

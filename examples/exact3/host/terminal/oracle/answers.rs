@@ -114,6 +114,15 @@ fn answers() {
         term_inline_history(1, 0, 0, 2, true, 0, b"id", &mut [0; 2], &mut [0; 2]).unwrap(),
         0x100000002
     );
+    assert_eq!(term_vt_trim(b"abc ").unwrap(), 3);
+    let mut line = [0; 4];
+    let mut offset = [0];
+    assert_eq!(
+        term_vt_store(b"abc ", 0, &mut line, &mut offset).unwrap(),
+        4
+    );
+    assert_eq!(term_vt_since(&line, &offset, 0, &mut [0; 4]).unwrap(), 4);
+    assert_eq!(&line, b"abc\n");
     let x = i32::MAX;
     assert!(term_grid_cell_rect_overflows(x, 0, 1, 1, x, 0).unwrap());
     // A vertical sum can fail before the horizontal difference.

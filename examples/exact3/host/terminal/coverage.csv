@@ -19,7 +19,7 @@ host/terminal/src/reload.rs,432,src,partial,3,reload.lsrk,K bytewise authored an
 host/terminal/src/surface.rs,587,src,partial,3,surface.lsrk,K key lookup and persistent slot words and frame validation and parsers. Rust mutex and atomics and Arc frame lifetime and ID storage
 host/terminal/src/term.rs,8,src,untouched,0,,Unix namespace gate and reexports
 host/terminal/src/term/unix.rs,706,src,partial,3,unix.lsrk,K polls and terminal size and guard sequence and OSC 11 startup byte preservation. Original tests exercise poll only. Rust rustix and signal-hook and live driver loop
-host/terminal/src/vt.rs,238,src,partial,3,vt.lsrk,K feed progress and text trimming and scrollback window and queries. Rust vt100 emulator and retained history
+host/terminal/src/vt.rs,238,src,partial,3,vt.lsrk,K scrollback payloads and offsets and missed-row formatting and feed progress and queries. Rust vt100 Parser and screen row iteration
 host/terminal/tests/notes.rs,112,test,replayed,3,oracle/adapter,Every test has a successful K return in the integrated trace
 host/terminal/tests/regressions.rs,710,test,replayed,3,oracle/adapter,Every test has a successful K return in the integrated trace
 host/terminal/tests/reload.rs,525,test,replayed,3,oracle/adapter,Every test has a successful K return in the integrated trace

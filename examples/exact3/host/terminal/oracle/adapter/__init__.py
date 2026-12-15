@@ -410,15 +410,32 @@ fn plane(rects: impl Iterator<Item=CellRect>) -> Vec<i32> {
     swap("inline","let mut through = lead;","")
     swap("inline","through = settled;","")
     swap("vt",r'out.matches("\x1b[6n").count()', 'crate::k::term_vt_queries(out.as_bytes()).unwrap() as usize')
-    section("vt","let new = len.saturating_sub","self.parser.screen_mut().set_scrollback(readable);","""
+    swap("vt","scrolled: Vec<String>,","scrolled: Vec<u32>, history: Vec<u8>,")
+    swap("vt","scrolled: Vec::new(),","scrolled: Vec::new(), history: Vec::new(),")
+    with (src/"vt.rs").open("a") as f:
+        f.write(Path("oracle/adapter/scroll.rs").read_text())
+    section("vt","let new = len.saturating_sub","self.parser.screen_mut().set_scrollback(0);","""
         let span=crate::k::term_vt_collect(u32::try_from(self.seen).unwrap(),u32::try_from(len).unwrap(),rows.get().into()).unwrap();
         let readable=span as u32 as usize;
-        let missed=span>>32;
-        if span!=0 {
-            if missed>0 {
-                self.scrolled.push(format!("[{missed} rows scrolled past unread]"));
+        let missed=(span>>32) as u32;
+        if missed>0 {append_row(&mut self.history,&mut self.scrolled,"",missed);}
+        if readable>0 {
+            self.parser.screen_mut().set_scrollback(readable);
+            for line in self.parser.screen().rows(0,cols.get()).take(readable) {
+                append_row(&mut self.history,&mut self.scrolled,&line,0);
             }
-            """)
+        }
+        """)
+    body("vt","pub fn text_since(", """
+        let (_,cols)=self.parser.screen().size();
+        let mut bytes=vec![0;self.history.len()];
+        let n=crate::k::term_vt_since(&self.history,&self.scrolled,from as u64,&mut bytes).unwrap();
+        bytes.truncate(n as usize);
+        let mut ends=vec![n];
+        for line in self.parser.screen().rows(0,cols.get()) {
+            append_row(&mut bytes,&mut ends,&line,0);
+        }
+        String::from_utf8(bytes).unwrap()""")
     section("term/unix","if let Some((dark, start, end)) = parse_osc11_dark(&buf)", "\n                }\n            },", """
                     let reply=crate::k::term_unix_reply(&mut buf).unwrap();
                     if reply!=0 {
@@ -612,7 +629,6 @@ fn ibex_message(init:bool,error:&str)->String {
             self.collect();
             start=end;
         }""")
-    swap("vt","out.push_str(line.trim_end());","out.push_str(&line[..crate::k::term_vt_trim(line.as_bytes()).unwrap() as usize]);")
     section("term/unix","let cols = ws.map_or(80", "\n    }\n}", """
         let (c,r,x,y)=ws.map_or((0,0,0,0),|w|(w.ws_col,w.ws_row,w.ws_xpixel,w.ws_ypixel));
         let mut d=[0;4];

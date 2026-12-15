@@ -433,6 +433,15 @@ fn texts(count: usize) {
             name.trim_end().len(),
             "vt trim {i} {name:?}"
         );
+        let mut stored = vec![0; s.len() + 1];
+        let mut ends = [0];
+        let size = k::term_vt_store(s, 0, &mut stored, &mut ends).unwrap();
+        assert_eq!(ends, [size]);
+        assert_eq!(
+            &stored[..size as usize],
+            format!("{}\n", name.trim_end()).as_bytes(),
+            "VT row {i}"
+        );
         rows(i, &name);
         edits(i, &name);
         field::compare(i, &name);

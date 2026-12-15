@@ -331,3 +331,22 @@ pub fn test_term_history() -> bool:
 	if term_inline_history(op: 1,count: 1,used: 2,limit: 2,authored: true,node: 1,id: b"yz",edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice())!=8589934596: return false
 	if term_inline_history(op: 1,count: 2,used: 4,limit: 2,authored: false,node: 3,id: b"",edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice())!=8589934594: return false
 	return data.as_slice().eq_at(0,b"yz") and rows[1]==4294967299
+
+pub fn test_term_scrolled() -> bool:
+	facets fuel
+	var data: FixedArray[u8,64]=fixed_new()
+	var ends: FixedArray[u32,2]=fixed_new()
+	let line=b"a \x09"
+	if term_vt_store(line:,missed: 0,edit data: data.as_mut_slice().take_mut(1),edit ends: ends.as_mut_slice().take_mut(1))!=0xffffffff: return false
+	if term_vt_store(line:,missed: 0,edit data: data.as_mut_slice().take_mut(2),edit ends: ends.as_mut_slice().take_mut(1))!=2: return false
+	let msg=b"[10 rows scrolled past unread]\x0a"
+	let n=msg.len+2
+	if term_vt_store(line:,missed: 10,edit data: data.as_mut_slice().take_mut(n-1),edit ends: ends.as_mut_slice())!=0xffffffff: return false
+	if ends[1]!=0: return false
+	if term_vt_store(line:,missed: 10,edit data: data.as_mut_slice().take_mut(n),edit ends: ends.as_mut_slice())!=n: return false
+	if ends[1]!=n or ends[0]!=2 or not data.as_slice().eq_at(0,b"a\x0a"): return false
+	var dst: FixedArray[u8,64]=fixed_new()
+	if term_vt_since(data: data.as_slice().take(n),ends: ends.as_slice(),skip: 1,edit dst: dst.as_mut_slice())!=msg.len: return false
+	if not dst.as_slice().eq_at(0,msg): return false
+	if term_vt_since(data: data.as_slice().take(n),ends: ends.as_slice(),skip: 0,edit dst: dst.as_mut_slice())!=n: return false
+	return term_vt_since(data: data.as_slice(),ends: ends.as_slice(),skip: 0x100000000,edit dst: dst.as_mut_slice())==0

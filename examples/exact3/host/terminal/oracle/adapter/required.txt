@@ -70,4 +70,5 @@ term_unix_ready
 term_vt_collect
 term_vt_piece
 term_vt_queries
-term_vt_trim
+term_vt_since
+term_vt_store
