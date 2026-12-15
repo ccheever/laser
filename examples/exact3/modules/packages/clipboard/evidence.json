@@ -1,0 +1,76 @@
+{
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "compiler_sha256": "2c6b0d6a8e11d7635e9d881d4c8535c324725a8dd305ec9841af6dc0c93f2e9a",
+  "rung1": {
+    "commands": [
+      "rustc --version",
+      "$LASER build clipboard.lsrk --lean --release --emit-abi $WORK --static-lib libclipboard.a",
+      "$LASER verify clipboard.lsrk --lean --json"
+    ],
+    "source_sha256": "a727bc560bb94e090d3d6678135dff046fca1b8465e9d7536d5a4e03cc48beb8",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "approved": 299,
+    "residual": 189
+  },
+  "rung2": {
+    "commands": [
+      "cargo run --offline --locked -p exact-pkg-clipboard -q --example vectors",
+      "$LASER test replay.lsrk --json",
+      "$LASER build wasmtest.lsrk --target=wasm32 --lean --release --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o test.wasm",
+      "node wasm.js",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json"
+    ],
+    "vectors": 229,
+    "vectors_sha256": "6246567b4401dd16429a8eca72828efdb819f8b34e4952b08ff69ebd4277d69b",
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 231,
+    "refused": {
+      "castagnoli: false": 20,
+      "size>chunk.len-12": 13,
+      "chunk[4]<=90": 3,
+      "p==8 and not": 11,
+      "0x500000000": 2,
+      "@exact/clipboard": 1,
+      "size<=CLIP_LIMIT": 1,
+      "ClipboardText": 1,
+      "depth>=CLIP_DEPTH": 1,
+      "if not safe: return true": 22,
+      "v>0x10ffff": 1,
+      "tag.href==0": 9,
+      "n>0 and dst[n-1]!=10": 28,
+      "b\"<!--\"": 1,
+      "0x900000000": 4,
+      "state[3]+=1": 7,
+      "request!=state[4]": 13,
+      "text or size==0": 1,
+      "index==11": 3,
+      "not input and size!=0": 2
+    },
+    "wasm_passed": 231
+  }
+}
