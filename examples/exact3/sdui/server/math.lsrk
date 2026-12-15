@@ -412,12 +412,21 @@ pub fn ss_compile_tex_to_wire(s: Slice[u8],edit dst: Slice[u8]) -> u64:
 // Try-encode checks precede the runtime limits. Count the exact encoded
 // size before allocating the bounded scene. Each surviving path uses a
 // fixed 18 bytes plus a verb and two coordinates per point.
+fn ss_rule_coords(s: Slice[u8],n: u32,edit c: SwIO) -> u32:
+	let max_coord: f32=100000.0
+	let lower: f32=-100000.0
+	for i in 0..<n:
+		let x=f32_from_bits(sw_get(b: s,edit c:,n: 4))
+		if not vector_finite(x): return 107
+		if x>max_coord or x<lower: return 108
+	return 0
+
 fn ss_rule_check(s: Slice[u8]) -> u64:
 	var c=sw_io()
 	var err: u32=0
 	let max_coord: f32=100000.0
-	let lower: f32=-100000.0
-	for i in 0..<2:
+	let count: u32=2
+	for i in 0..<count:
 		let size=f32_from_bits(sw_get(b: s,edit c:,n: 4))
 		if size>max_coord and err==0:
 			err=108
@@ -436,12 +445,9 @@ fn ss_rule_check(s: Slice[u8]) -> u64:
 			if err==0 and width!=width: err=107
 			if err==0 and points>2048: err=119
 			if err==0 and nodes<=256:
-				for i in 0..<2*n:
-					let x=f32_from_bits(sw_get(b: s,edit c:,n: 4))
-					if err==0:
-						if not vector_finite(x): err=107
-						else if x>max_coord or x<lower: err=108
-				continue
+				let start=c.p
+				err=ss_rule_coords(s:,n: 2*n,edit c:)
+				c.p=start
 		c.p+=8*n
 	if nodes>65535: return (as_u64(nodes)<<32)|25
 	if bad_path!=0: return (as_u64(bad_path)<<32)|30
