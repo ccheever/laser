@@ -37,7 +37,7 @@ With the pinned port environment and RUST_TREE pointing at Exact3, run
 `bash check.sh`. This builds the library, harvests fresh replies, compares
 both committed files, tests native, sanitizers, Pilot and Wasm, runs both
 crates through the adapter, checks bypass detection and seeds K faults.
-The command writes [evidence.json](evidence.json). The optional
+The command writes [evidence.json](evidence.json). The full run also invokes the three normally ignored operand-limit cases in both binaries and checks that every observed packet was replayed. The optional
 `bash check.sh bench` stops after the optimized media workload.
 `bash check.sh k-only` uses the committed inputs without the Rust checkout.
 Only `bash check.sh harvest` updates the committed TSVs.
@@ -97,7 +97,7 @@ without the observer or extra probes for both stock suites. Afterwards
 it adds the probes, traces the generated bindings and deliberately blocks
 each of 40 operations separately. These probes are counted separately.
 
-Scaffolding has 1,432 lines directly under oracle, 834 in oracle/adapter
-including capture, and 10 in check.sh. The two TSVs hold data. Generated
+Scaffolding has 1,505 lines directly under oracle, 834 in oracle/adapter
+including capture, and 13 in check.sh. The two TSVs hold data. Generated
 bindings and the vendored dependencies are excluded from the 1,998 lines
 of controls K and from coverage credit.

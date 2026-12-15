@@ -118,3 +118,43 @@ The observer, Rust loans, conversion code and tests earn no K credit.
   for every style ID. The hr guard's redundant comparison is documented
   in mutation-survivors.tsv. Randomly sampled mutations remain limited
   evidence. The extra selector build checks reachability separately.
+
+## Final workload and verification
+
+On this Linux host the release workload alternated order across seven
+pairs of 800,000 calls over eight media token shapes. Both engines accepted
+300,000 cases in each sample. Rust took 10.104–11.020 ms with median
+10.466 ms. K including generated FFI took 4.810–5.662 ms with median
+5.163 ms. The combined process peak recorded by wait4 was 49,164 KiB.
+The parent process can affect this high-water reading. This figure cannot
+attribute any difference to one implementation. The sample range is a
+description of scheduling noise, without a separate noise control. There
+is no timing claim for the integrated AST projection, memory comparison
+between engines or shipping replacement. Raw pairs are in evidence.json.
+
+All 49,545 private packets matched native K, and an independent fresh
+harvest compared byte-for-byte equal. The 209 public vectors bring the
+total to 49,754. All 6,236 batches passed on optimized native, sanitizer,
+Pilot and Wasm builds. The separate anatomy fixture passed one three-arm
+test. The actual generated bindings recorded 1,120,242 calls in the lower
+suite and 125 in exact-core-eval. The seven added probes recorded 5,865
+calls and failed independently when each of 40 operations was blocked.
+Three additional operand-limit tests run serially passed on each of the
+observer and adapted binaries. The observer saw 100 distinct packets
+already present in vectors.tsv. The adapted binary made 102 calls.
+
+There were 1,268 private refusal replies. Diagnostic instrumentation
+assigned a different incorrect blame handle at each of the 96 literal K
+error constructors. A native rebuild changed 1,265 replies. Every marker
+was seen and all other bytes of each changed diagnostic matched. Three
+errors forwarded from class expansion keep the producer's error identity.
+The selector and wildcard negative build printed 22/63 passed. All 38
+selector witnesses, two wildcard cases and the admission test failed as
+intended. The forced per-operation bypass checks and these marked replies
+are separate from the seed 41 kmutate sweep.
+
+The private TSV has an empty third field when a call succeeds without a
+payload. A raw git diff --check reports the required final tab on those
+34,424 records. The other files pass that check. The checked-in reader
+splits each line into exactly three fields. Trimming these tabs corrupts
+the data.
