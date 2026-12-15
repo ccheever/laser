@@ -11,9 +11,9 @@ js/ibex/src/runtime.rs,112,src,untouched,0,,Rust reference
 js/ibex/src/tests.rs,1237,test,untouched,0,,Rust reference
 js/ibex/src/turn_host.rs,197,src,untouched,0,,Rust reference
 js/ibex/src/web_events.rs,831,src,untouched,0,,Rust reference
-js/ibex/src/wire.rs,1475,src,untouched,0,,Rust reference
-js/ibex/src/wire/string_tests.rs,128,test,replayed,2,strings.lsrk,All five fixtures at writer boundary. VM fuel in integration only
-js/ibex/src/wire/strings.rs,130,src,partial,2,strings.lsrk,K sizing and conversion. Vec reservation differs
+js/ibex/src/wire.rs,1475,src,partial,3,wire.lsrk,K untyped framing and reply growth plus metering and index formatting. Rust owns typed traversal and VM
+js/ibex/src/wire/string_tests.rs,128,test,replayed,3,strings.lsrk,All five fixtures at writer boundary. VM fuel in integration only
+js/ibex/src/wire/strings.rs,130,src,partial,3,strings.lsrk,K sizing and conversion. Vec reservation differs
 js/ibex/tests/burst_and_pay_for_use.rs,1223,test,untouched,0,,Rust reference
 js/ibex/tests/capsec_phase_b.rs,1174,test,untouched,0,,Rust reference
 js/ibex/tests/carrier_direct_bytes.rs,474,test,untouched,0,,Rust reference

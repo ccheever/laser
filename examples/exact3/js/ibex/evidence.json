@@ -7,31 +7,41 @@
     "commands": [
       "$LASER verify $LANE_ROOT/scratch/ibx.lsrk --lean --target=native64 --json",
       "$LASER verify $LANE_ROOT/scratch/ibx.lsrk --lean --target=wasm32 --json",
-      "$LASER build $LANE_ROOT/scratch/ibx.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/replay-abi --static-lib $LANE_ROOT/scratch/replay-abi/libibx.a"
+      "$LASER build $LANE_ROOT/scratch/ibx.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/native --static-lib $LANE_ROOT/scratch/native/libibx.a"
     ],
-    "sha256": "c7f1081f6124a563df8ab369bc8e8bba855e45d09e03877f5aa033adc3993404",
+    "sha256": "a566cda44749ec329472c9cb7180e5d054ca5b346c95a8ceed88ed5edef82185",
     "native64": {
-      "approved": 16,
-      "residual": 30
+      "approved": 89,
+      "residual": 82
     },
     "wasm32": {
-      "approved": 16,
-      "residual": 30
+      "approved": 89,
+      "residual": 82
     }
   },
   "rung2": {
     "commands": [
+      "(cd $LANE_ROOT/scratch/overlay && cargo test --offline --locked -p exact-js-ibex --all-features --lib harvest:: -- --test-threads=1)",
       "$LASER test $LANE_ROOT/scratch/text.lsrk --json",
       "$LASER build $LANE_ROOT/scratch/text.lsrk --lean --release --target=wasm32 -o $LANE_ROOT/scratch/text.wasm",
       "node oracle/wasm.js $LANE_ROOT/scratch/text.wasm",
       "$LASER test $LANE_ROOT/scratch/textmut0.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/textmut1.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/textmut2.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/textmut3.lsrk --json"
+      "$LASER test $LANE_ROOT/scratch/textmut3.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/wire.lsrk --json",
+      "$LASER build $LANE_ROOT/scratch/wire.lsrk --lean --release --target=wasm32 -o $LANE_ROOT/scratch/wire.wasm",
+      "node oracle/wasm.js $LANE_ROOT/scratch/wire.wasm",
+      "$LASER test $LANE_ROOT/scratch/wiremut0.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/wiremut1.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/wiremut2.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/wiremut3.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/wiremut4.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/wiremut5.lsrk --json"
     ],
     "writer_inputs": 149,
     "writer_limits": 447,
-    "rust_tests": 0,
+    "rust_tests": 7,
     "vectors_sha256": "ce14b859bae7aa629fb430b32fe061cc240e9aad42b8cb76af6b5037e8b72dcb",
     "text": {
       "arms": [
@@ -60,9 +70,56 @@
           "if not wide: return as_u32(raw[i])&127"
         ]
       ]
+    },
+    "wire": {
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 72,
+      "wasm_passed": 72,
+      "replay_sha256": "598e15ff48345bb9c77ede5440446b572c5364b56547774c5b0e60a1a0b4eb9f",
+      "rejected": [
+        [
+          "if d==64:",
+          "if d==63:"
+        ],
+        [
+          "==2047: return 3",
+          "==2046: return 3"
+        ],
+        [
+          "count>67108864",
+          "count>=67108864"
+        ],
+        [
+          "if target>limit: return limit",
+          "if target>limit: return target"
+        ],
+        [
+          "state[0]&1023",
+          "state[0]&511"
+        ],
+        [
+          "48+as_u8(v%10)",
+          "49+as_u8(v%10)"
+        ]
+      ]
     }
   },
   "rung3": {
-    "commands": []
+    "commands": [
+      "(cd $LANE_ROOT/scratch/overlay && cargo test --offline --locked -p exact-js-ibex --no-fail-fast --all-features)",
+      "(cd $LANE_ROOT/scratch/overlay && cargo test --offline --locked -p exact-android-session --no-fail-fast --features ibex-carrier,delivery)"
+    ],
+    "exact-js-ibex": {
+      "passed": 170,
+      "ignored": 1
+    },
+    "exact-android-session": {
+      "passed": 41,
+      "ignored": 1
+    }
   }
 }

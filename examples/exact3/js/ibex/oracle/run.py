@@ -95,16 +95,18 @@ def strings(body):
     if sys.argv[1:] != ["replay"]:
         prepare.harvest()
         path.unlink(missing_ok=True)
+        os.environ["IBX_WIRE"] = str(work/"wire_cases.lsrk")
         os.environ["IBX_CASES"] = str(path)
         log = run(*cargo, "--all-features", "--lib", "harvest::", "--", "--test-threads=1", cwd=overlay)
-        assert "6 passed" in log
+        assert "7 passed" in log
+        shutil.copy(work/"wire_cases.lsrk","oracle/wire_cases.txt")
         Path("oracle/writer.bin").write_bytes(path.read_bytes())
     else:
         path = Path("oracle/writer.bin")
     data = path.read_bytes()
     inputs = [s.replace("    ", "\t") for s in cases.vectors(data)]
     assert len(inputs) == 149
-    phase.update(writer_inputs=len(inputs), writer_limits=3*len(inputs), rust_tests=0 if sys.argv[1:] == ["replay"] else 6,
+    phase.update(writer_inputs=len(inputs), writer_limits=3*len(inputs), rust_tests=0 if sys.argv[1:] == ["replay"] else 7,
                  vectors_sha256=sha(data))
     helper = Path("oracle/replay.lsrk").read_text()
     small = helper + ''.join(inputs[:12]+inputs[74:81]+inputs[83:85])
@@ -133,12 +135,21 @@ def integration():
 
 
 body = Path("strings.lsrk").read_text()
-build(body)
+combined = Path("vendor/base/text.lsrk").read_text()+body+Path("wire.lsrk").read_text()
+build(combined)
 if sys.argv[1:]==["bench"]:
     bench()
 else:
     phase = report["rung2"] = dict(commands=[])
     strings(body)
+    wire_cases = Path("oracle/wire_cases.txt").read_text()
+    replay("wire", combined, wire_cases, [
+        ("if d==64:", "if d==63:",wire_cases),
+        ("==2047: return 3","==2046: return 3",wire_cases),
+        ("count>67108864","count>=67108864",wire_cases),
+        ("if target>limit: return limit","if target>limit: return target",wire_cases),
+        ("state[0]&1023","state[0]&511",wire_cases),
+        ("48+as_u8(v%10)","49+as_u8(v%10)",wire_cases)])
     phase = report["rung3"] = dict(commands=[])
     if not sys.argv[1:]:
         integration()

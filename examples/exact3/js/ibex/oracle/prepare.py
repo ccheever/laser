@@ -25,7 +25,8 @@ def harvest():
     let frame =""").replace("    for limit in [expected.", """
     capture(&raw, true);
     for limit in [expected.""")
-    (src / "wire/harvest.rs").write_text(inputs + Path("oracle/harvest.rs").read_text())
+    (src / "wire/harvest.rs").write_text(inputs + Path("oracle/harvest.rs").read_text()
+        + '\nmod wire_vectors { use super::super::*;\n' + Path("oracle/wire.rs").read_text().replace("use super::*;", "") + "}\n")
     with (src / "wire.rs").open("a") as f:
         print("#[cfg(test)] mod harvest;", file=f)
 
@@ -42,3 +43,19 @@ def adapt(abi):
     shutil.copy('oracle/adapter/strings.rs', src / 'wire/strings.rs')
     (src.parent / "build.rs").write_text(
         'fn main() {println!("cargo:rustc-link-search=native=' + str(abi) + '");}\n')
+    replace_bodies('wire')
+
+
+def replace_bodies(stem):
+    import re
+    path = src / (stem + '.rs')
+    code = path.read_text()
+    patch = Path('oracle/adapter',stem+'.rs').read_text()
+    for fn in re.finditer(r'^fn (\w+)\(.*?^}',patch,re.S|re.M):
+        name = fn[1]
+        old = re.compile(r'^( *)[^\n]*?\bfn '+name+r'\(.*?^\1}',re.S|re.M).search(code,code.index('impl ReplyWriter') if name=='finish' else 0)
+        assert old,name
+        opening = code.index('{',old.start())
+        body = fn[0].split('{',1)[1]
+        code = code[:opening+1]+body+code[old.end():]
+    path.write_text(code)

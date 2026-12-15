@@ -68,3 +68,28 @@ base text from snapshot 002. Only explicitly joined files participate
 in the checks. No exact-js-api K is present. The earlier directory and
 break token examples informed reserve-before-publication and slot reuse.
 No example body was copied.
+
+[observed] A separate run of exact-engine-js-carrier without the unified
+intl feature also failed the missing-runner case. The account test
+reported `FAILED. 19 passed; 2 failed` for
+`a_pump_never_waits_on_a_retired_runtime` and
+`a_pump_never_waits_on_a_runtime_blocked_in_its_wake`.
+No assertion or test budget was changed.
+
+## Wire framing and charging
+
+[observed] The integrated adapter passes 170 Ibex and 41 Android session
+tests, each with one upstream ignore. The unchanged K writer and 72
+wire replays ran on all three arms and Wasm. The list walk uses 65 u32
+counters (260 bytes) instead of recursive calls. base_validate replaces
+the unchecked allocation effect of validate_utf8_range. No heap storage
+is needed for the traversal. A mutation allowing growth above the limit
+initially survived all 72 tests. Added the Rust 64-to-65 capacity case to
+the limits vector. That same edit now fails. K owns the growth policy
+and the decision to flush pending charges. The VM still consumes them.
+
+[inferred] Per-step crossings and a 24-byte charge buffer are likely
+expensive. Keep the paired text timing as the lane baseline. No speed
+evidence for the VM loop. Prefer moving the whole loop before tuning.
+The absence of a native record parameter across K files does not justify
+a language change for three counters.
