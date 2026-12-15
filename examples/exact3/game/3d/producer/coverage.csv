@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/3d/examples/lit3d_wasm.rs,35,example,untouched,0,,Interface published
 game/3d/src/faults.rs,263,src,complete,2,faults.lsrk,"K owns 48 diagnostic bits, 27 ordered source substitutions, missing targets and host seed selection."
-game/3d/src/producer.rs,679,src,untouched,0,,Interface published
-game/3d/src/producer_config.rs,309,src,untouched,0,,Interface published
+game/3d/src/producer.rs,679,src,partial,2,config.lsrk faults.lsrk,"Initial control words, registration guard and fault query only."
+game/3d/src/producer_config.rs,309,src,complete,2,config.lsrk faults.lsrk,"K admits mesh and material rows, controls hook installation and owns each view fit, invalidation and retirement."
 game/3d/src/producer_impl.rs,467,src,untouched,0,,Interface published
 game/3d/tests/device/mod.rs,93,test,untouched,0,,Interface published
 game/3d/tests/example.rs,150,test,untouched,0,,Interface published

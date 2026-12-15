@@ -29,3 +29,132 @@ pub fn test_g3_producer_bad_edit() -> bool:
 	if g3_solids_fault_text(flags: 0, src: b"aa", host: false, edit dst: dst.as_mut_slice().take_mut(1), edit work: work.as_mut_slice()).status!=1: return false
 	let q=g3_solids_fault_text(flags: 0, src: b"3.14159265;", host: true, edit dst: dst.as_mut_slice(), edit work: work.as_mut_slice())
 	return q.status==0 and q.detail==10 and dst.as_slice().eq_at(0,b"3.1415926;")
+
+@export_abi
+pub fn test_g3_producer_config() -> bool:
+	facets fuel
+	var state: FixedArray[u32,11]=fixed_new()
+	if not g3_solids_new(edit state: state.as_mut_slice()): return false
+	if state[6]!=0x3f800000 or state[7]!=1 or state[10]!=1: return false
+	if g3_solids_open(true) or not g3_solids_open(false): return false
+	for i in 1..<10:
+		if g3_solids_config(op: i, arg: 0, edit state: state.as_mut_slice())!=i: return false
+		let again=g3_solids_config(op: i, arg: 1, edit state: state.as_mut_slice())
+		if i==3 or i==5 or i==6:
+			if again!=0: return false
+		else:
+			if again!=i: return false
+	if state[10]!=0 or state[1]!=1022: return false
+	for i in 0..<16:
+		let b=G3_PRODUCER_MIP.tail(i*12)
+		let was=state[6]
+		let code=g3_solids_config(op: 10, arg: b.read_u32_le(0), edit state: state.as_mut_slice())
+		if b.read_u32_le(4)==0:
+			if code!=GD_NONE or state[6]!=was: return false
+		else:
+			if code!=10 or state[6]!=b.read_u32_le(8): return false
+	if not g3_solids_new(edit state: state.as_mut_slice()): return false
+	if g3_solids_config(op: 8, arg: 0, edit state: state.as_mut_slice())!=8 or state[1]!=264: return false
+	if g3_solids_config(op: 7, arg: 0, edit state: state.as_mut_slice())!=7 or state[1]!=392: return false
+	if g3_solids_config(op: 11, arg: 0, edit state: state.as_mut_slice())!=GD_NONE: return false
+	if g3_solids_config(op: 0, arg: 0, edit state: state.as_mut_slice())!=GD_NONE: return false
+	state[0]=1
+	return g3_solids_config(op: 3, arg: 0, edit state: state.as_mut_slice())==GD_NONE
+
+@export_abi
+pub fn test_g3_producer_shadows() -> bool:
+	facets fuel
+	for i in 0..<96:
+		let b=G3_PRODUCER_SHADOW.tail(24*i)
+		let s=G3Shadows(cascades: b.read_u32_le(0), size: b.read_u32_le(4), distance: b.read_u32_le(8), quality: b.read_u32_le(12), filter_radius: b.read_u32_le(16))
+		if g3_solids_shadows(s)!=b.read_u32_le(20): return false
+	var a: FixedArray[u32,3]=fixed_new()
+	var d: FixedArray[u32,3]=fixed_new()
+	a[1]=0xc0000000
+	if not g3_solids_toward(direction: a.as_slice(), edit dst: d.as_mut_slice()) or d[1]!=0x3f800000: return false
+	if g3_solids_fit_flags(flags: 0, enabled: false, has_sun: true, casts: true)!=GD_NONE: return false
+	if g3_solids_fit_flags(flags: 0, enabled: true, has_sun: false, casts: true)!=GD_NONE: return false
+	if g3_solids_fit_flags(flags: 0, enabled: true, has_sun: true, casts: false)!=GD_NONE: return false
+	for i in 0..<8:
+		if g3_solids_fit_flags(flags: as_u64(i)<<23, enabled: true, has_sun: true, casts: true)!=7-i: return false
+	return true
+
+@export_abi
+pub fn test_g3_producer_shape() -> bool:
+	facets fuel
+	var state: FixedArray[u32,11]=fixed_new()
+	var v: FixedArray[u32,7]=fixed_new()
+	var ix: FixedArray[u32,3]=fixed_new()
+	var next: u32=0
+	for i in 0..<20:
+		let b=G3_PRODUCER_MESH.tail(32*i)
+		for j in 0..<5: v[j]=b.read_u32_le(4*j)
+		for j in 0..<3: ix[j]=b.read_u32_le(24)
+		let q=g3_solids_shape(v: v.as_slice(), ix: ix.as_slice().take(b.read_u32_le(20)), edit state: state.as_mut_slice())
+		if q.status!=b.read_u32_le(28): return false
+		if q.status==0:
+			if q.detail!=next or q.completed!=as_u64(next*3) or q.remaining!=as_u64(next): return false
+			next+=1
+		if state[2]!=next or state[4]!=next*3 or state[5]!=next: return false
+	state[2]=0x1000000
+	if g3_solids_shape(v: v.as_slice(), ix: ix.as_slice(), edit state: state.as_mut_slice()).status!=1: return false
+	state[2]-=1
+	if g3_solids_shape(v: v.as_slice(), ix: ix.as_slice(), edit state: state.as_mut_slice()).status!=0: return false
+	state[0]=1
+	return g3_solids_shape(v: v.as_slice(), ix: ix.as_slice(), edit state: state.as_mut_slice()).status==6
+
+@export_abi
+pub fn test_g3_producer_material() -> bool:
+	facets fuel
+	var state: FixedArray[u32,11]=fixed_new()
+	var m=g3_material_new(r: 0, g: 0, b: 0)
+	m.cutoff=0x40000000
+	m.pattern=8
+	if g3_solids_material(m:, edit state: state.as_mut_slice())!=0 or state[9]!=0: return false
+	m.alpha=1
+	if g3_solids_material(m:, edit state: state.as_mut_slice())!=GD_NONE or state[3]!=1: return false
+	m.cutoff=0x3f800000
+	m.pattern=9
+	if g3_solids_material(m:, edit state: state.as_mut_slice())!=1 or state[9]!=1 or state[8]!=0: return false
+	m.alpha=2
+	m.pattern=11
+	state[9]=0
+	if g3_solids_material(m:, edit state: state.as_mut_slice())!=2 or state[9]!=1 or state[8]!=1: return false
+	state[0]=1
+	return g3_solids_material(m:, edit state: state.as_mut_slice())==GD_NONE
+
+@export_abi
+pub fn test_g3_producer_cache() -> bool:
+	facets fuel
+	var fits: FixedArray[u32,143]=fixed_new()
+	var key: FixedArray[u32,21]=fixed_new()
+	key[0]=1
+	key[20]=512
+	let first=g3_solids_fit(view: 7, key: key.as_slice(), again: false, edit fits: fits.as_mut_slice())
+	if first.status!=0 or first.detail!=23 or first.completed!=1 or fits[0]!=1: return false
+	key[3]=0x80000000
+	if g3_solids_fit(view: 7, key: key.as_slice(), again: false, edit fits: fits.as_mut_slice()).completed!=0: return false
+	for i in 0..<21:
+		key[i]=0x3f800001
+		if g3_solids_fit(view: 7, key: key.as_slice(), again: false, edit fits: fits.as_mut_slice()).completed!=1: return false
+		if g3_solids_fit(view: 7, key: key.as_slice(), again: false, edit fits: fits.as_mut_slice()).completed!=0: return false
+	let second=g3_solids_fit(view: 3, key: key.as_slice(), again: true, edit fits: fits.as_mut_slice())
+	if second.detail!=94 or second.completed!=2 or fits[0]!=2: return false
+	fits[142]=987
+	if g3_solids_fit(view: 8, key: key.as_slice(), again: false, edit fits: fits.as_mut_slice()).status!=1: return false
+	if g3_solids_forget_view(view: 7, keep: true, edit fits: fits.as_mut_slice())!=2: return false
+	if g3_solids_forget_view(view: 7, keep: false, edit fits: fits.as_mut_slice())!=1: return false
+	if fits[1]!=3 or fits[71]!=987 or fits[0]!=1: return false
+	return g3_solids_forget_view(view: 3, keep: false, edit fits: fits.as_mut_slice())==0
+
+@export_abi
+pub fn test_g3_producer_publish() -> bool:
+	facets fuel
+	var fits: FixedArray[u32,72]=fixed_new()
+	var matrices: FixedArray[f32,48]=fixed_new()
+	matrices[47]=1.0
+	if g3_solids_publish_fit(at: 23, count: 3, replace: true, present: true, matrices: matrices.as_slice(), edit fits: fits.as_mut_slice())!=3 or fits[71]!=0x3f800000: return false
+	if g3_solids_publish_fit(at: 23, count: 2, replace: false, present: false, matrices: matrices.as_slice(), edit fits: fits.as_mut_slice())!=2: return false
+	if g3_solids_publish_fit(at: 23, count: 3, replace: true, present: true, matrices: matrices.as_slice().take(47), edit fits: fits.as_mut_slice())!=GD_NONE: return false
+	if g3_solids_publish_fit(at: 24, count: 3, replace: true, present: true, matrices: matrices.as_slice(), edit fits: fits.as_mut_slice())!=GD_NONE: return false
+	return g3_solids_publish_fit(at: 23, count: 3, replace: true, present: false, matrices: matrices.as_slice(), edit fits: fits.as_mut_slice())==0

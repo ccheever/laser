@@ -44,7 +44,7 @@
       "exit": 0
     },
     {
-      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_producer_edits laser_test_g3_producer_bad_edit",
+      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_producer_edits laser_test_g3_producer_bad_edit laser_test_g3_producer_config laser_test_g3_producer_shadows laser_test_g3_producer_shape laser_test_g3_producer_material laser_test_g3_producer_cache laser_test_g3_producer_publish",
       "exit": 0
     },
     {
@@ -172,7 +172,7 @@
           ]
         }
       ],
-      "passed": 12,
+      "passed": 18,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -304,7 +304,7 @@
           ]
         }
       ],
-      "passed": 12,
+      "passed": 18,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -436,7 +436,7 @@
           ]
         }
       ],
-      "passed": 12,
+      "passed": 18,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -494,9 +494,530 @@
             "test_g3_producer_bad_edit",
             "test_g3_producer_edits"
           ]
+        },
+        {
+          "check": "test_g3_refuse_34",
+          "target": "g3_solids_new",
+          "mutation": [
+            "state[6]=0x3f800000",
+            "state[6]=0"
+          ],
+          "cases": [
+            "test_g3_producer_config"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_35",
+          "target": "g3_solids_new",
+          "mutation": [
+            "state[7]=1\n\tstate[10]=1",
+            "state[7]=2\n\tstate[10]=1"
+          ],
+          "cases": [
+            "test_g3_producer_config"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_36",
+          "target": "g3_solids_open",
+          "mutation": [
+            "return not registered",
+            "return registered"
+          ],
+          "cases": [
+            "test_g3_producer_config"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_37",
+          "target": "g3_solids_config",
+          "mutation": [
+            "op==0 or op>10",
+            "op==0 or op>=10"
+          ],
+          "cases": [
+            "test_g3_producer_config"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_38",
+          "target": "g3_solids_config",
+          "mutation": [
+            "if op==4: state[10]=0",
+            "if op==4: state[10]=1"
+          ],
+          "cases": [
+            "test_g3_producer_config"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_39",
+          "target": "g3_solids_config",
+          "mutation": [
+            "op==7 or op==8",
+            "op==7 and op==8"
+          ],
+          "cases": [
+            "test_g3_producer_config"
+          ]
         }
       ],
-      "passed": 6,
+      "passed": 18,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "command": "$LASER test faults_40.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_40",
+          "target": "g3_solids_config",
+          "mutation": [
+            "old!=0 and (op==3",
+            "old==0 and (op==3"
+          ],
+          "cases": [
+            "test_g3_producer_config"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_41",
+          "target": "g3_solids_config",
+          "mutation": [
+            "bias< -4.0",
+            "bias<= -4.0"
+          ],
+          "cases": [
+            "test_g3_producer_config"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_42",
+          "target": "g3_solids_config",
+          "mutation": [
+            "or bias>0.0: return GD_NONE",
+            "or bias>=0.0: return GD_NONE"
+          ],
+          "cases": [
+            "test_g3_producer_config"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_43",
+          "target": "g3_solids_config",
+          "mutation": [
+            "gm_powf(x: 2.0, y: bias)",
+            "gm_powf(x: 1.0, y: bias)"
+          ],
+          "cases": [
+            "test_g3_producer_config"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_44",
+          "target": "g3_solids_shadows",
+          "mutation": [
+            "s.cascades<1 or s.cascades>3",
+            "s.cascades<1 or s.cascades>=3"
+          ],
+          "cases": [
+            "test_g3_producer_shadows"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_45",
+          "target": "g3_solids_shadows",
+          "mutation": [
+            "s.size<16: return 0",
+            "s.size<=16: return 0"
+          ],
+          "cases": [
+            "test_g3_producer_shadows"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_46",
+          "target": "g3_solids_shadows",
+          "mutation": [
+            "not g3_values_finite(s.distance) or",
+            "false or"
+          ],
+          "cases": [
+            "test_g3_producer_shadows"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_47",
+          "target": "g3_solids_shadows",
+          "mutation": [
+            "f32_from_bits(s.distance)<=0.0",
+            "f32_from_bits(s.distance)<0.0"
+          ],
+          "cases": [
+            "test_g3_producer_shadows"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_48",
+          "target": "g3_solids_shadows",
+          "mutation": [
+            "if s.quality==0: return 1",
+            "if s.quality==0: return 2"
+          ],
+          "cases": [
+            "test_g3_producer_shadows"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_49",
+          "target": "g3_solids_shadows",
+          "mutation": [
+            "radius<f32_from_bits(g3_sun_constant(1))",
+            "radius<=f32_from_bits(g3_sun_constant(1))"
+          ],
+          "cases": [
+            "test_g3_producer_shadows"
+          ]
+        }
+      ],
+      "passed": 18,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "command": "$LASER test faults_50.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_50",
+          "target": "g3_solids_shadows",
+          "mutation": [
+            "radius>f32_from_bits(g3_sun_constant(2))",
+            "radius>=f32_from_bits(g3_sun_constant(2))"
+          ],
+          "cases": [
+            "test_g3_producer_shadows"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_51",
+          "target": "g3_solids_shadows",
+          "mutation": [
+            "2.0*f32_from_bits(g3_cascade_room(s))>=",
+            "2.0*f32_from_bits(g3_cascade_room(s))>"
+          ],
+          "cases": [
+            "test_g3_producer_shadows"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_52",
+          "target": "g3_solids_shape",
+          "mutation": [
+            "state[2]>=0x1000000",
+            "state[2]>0x1000000"
+          ],
+          "cases": [
+            "test_g3_producer_shape"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_53",
+          "target": "g3_solids_shape",
+          "mutation": [
+            "ix.len==0 or ix.len%3!=0",
+            "ix.len==0 and ix.len%3!=0"
+          ],
+          "cases": [
+            "test_g3_producer_shape"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_54",
+          "target": "g3_solids_shape",
+          "mutation": [
+            "ix[j]>=n: return g3_solids_bad",
+            "ix[j]>n: return g3_solids_bad"
+          ],
+          "cases": [
+            "test_g3_producer_shape"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_55",
+          "target": "g3_solids_shape",
+          "mutation": [
+            "not g3_values_finite(v[i*7+j])",
+            "g3_values_finite(v[i*7+j])"
+          ],
+          "cases": [
+            "test_g3_producer_shape"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_56",
+          "target": "g3_solids_shape",
+          "mutation": [
+            "length<low*low or length>high*high",
+            "length<=low*low or length>high*high"
+          ],
+          "cases": [
+            "test_g3_producer_shape"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_57",
+          "target": "g3_solids_shape",
+          "mutation": [
+            "length>high*high: return g3_solids_bad",
+            "length>=high*high: return g3_solids_bad"
+          ],
+          "cases": [
+            "test_g3_producer_shape"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_58",
+          "target": "g3_solids_shape",
+          "mutation": [
+            "state[4]+=ix.len",
+            "state[4]+=n"
+          ],
+          "cases": [
+            "test_g3_producer_shape"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_59",
+          "target": "g3_solids_shape",
+          "mutation": [
+            "state[5]+=n\n\treturn G3Progress",
+            "state[5]+=ix.len\n\treturn G3Progress"
+          ],
+          "cases": [
+            "test_g3_producer_shape"
+          ]
+        }
+      ],
+      "passed": 18,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "command": "$LASER test faults_60.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_60",
+          "target": "g3_solids_material",
+          "mutation": [
+            "if m.alpha==1: cutoff=m.cutoff",
+            "if m.alpha==0: cutoff=m.cutoff"
+          ],
+          "cases": [
+            "test_g3_producer_material"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_61",
+          "target": "g3_solids_material",
+          "mutation": [
+            "if not g3_check(m:, cutoff:): return GD_NONE",
+            "if g3_check(m:, cutoff:): return GD_NONE"
+          ],
+          "cases": [
+            "test_g3_producer_material"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_62",
+          "target": "g3_solids_material",
+          "mutation": [
+            "if m.alpha==2: state[8]=1",
+            "if m.alpha==1: state[8]=1"
+          ],
+          "cases": [
+            "test_g3_producer_material"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_63",
+          "target": "g3_solids_material",
+          "mutation": [
+            "m.pattern>=9 and m.pattern<=11",
+            "m.pattern>9 and m.pattern<=11"
+          ],
+          "cases": [
+            "test_g3_producer_material"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_64",
+          "target": "g3_solids_material",
+          "mutation": [
+            "m.pattern<=11: state[9]=1",
+            "m.pattern<11: state[9]=1"
+          ],
+          "cases": [
+            "test_g3_producer_material"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_65",
+          "target": "g3_solids_fit",
+          "mutation": [
+            "if fits[at]==view:",
+            "if fits[at]!=view:"
+          ],
+          "cases": [
+            "test_g3_producer_cache"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_66",
+          "target": "g3_solids_fit",
+          "mutation": [
+            "f32_from_bits(fits[at+1+j])!=f32_from_bits(key[j])",
+            "fits[at+1+j]!=key[j]"
+          ],
+          "cases": [
+            "test_g3_producer_cache"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_67",
+          "target": "g3_solids_fit",
+          "mutation": [
+            "if fits.len-at<71:",
+            "if fits.len-at<=71:"
+          ],
+          "cases": [
+            "test_g3_producer_cache"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_68",
+          "target": "g3_solids_fit",
+          "mutation": [
+            "if changed or again: calls+=1",
+            "if changed and again: calls+=1"
+          ],
+          "cases": [
+            "test_g3_producer_cache"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_69",
+          "target": "g3_solids_forget_view",
+          "mutation": [
+            "if not keep and fits[at]==view",
+            "if keep and fits[at]==view"
+          ],
+          "cases": [
+            "test_g3_producer_cache"
+          ]
+        }
+      ],
+      "passed": 18,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "command": "$LASER test faults_70.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_70",
+          "target": "g3_solids_forget_view",
+          "mutation": [
+            "fits[1+used*71+j]=fits[at+j]",
+            "fits[1+used*71+j]=0"
+          ],
+          "cases": [
+            "test_g3_producer_cache"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_71",
+          "target": "g3_solids_fit_flags",
+          "mutation": [
+            "7-as_u32((flags>>23)&7)",
+            "7-as_u32((flags>>22)&7)"
+          ],
+          "cases": [
+            "test_g3_producer_shadows"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_72",
+          "target": "g3_solids_toward",
+          "mutation": [
+            "gm_v3_unit(gm_v3_neg(d)), at: 0, edit dst:",
+            "gm_v3_unit(d), at: 0, edit dst:"
+          ],
+          "cases": [
+            "test_g3_producer_shadows"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_73",
+          "target": "g3_solids_publish_fit",
+          "mutation": [
+            "fits.len-at<49",
+            "fits.len-at<=49"
+          ],
+          "cases": [
+            "test_g3_producer_publish"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_74",
+          "target": "g3_solids_publish_fit",
+          "mutation": [
+            "present and matrices.len<48",
+            "present and matrices.len<=48"
+          ],
+          "cases": [
+            "test_g3_producer_publish"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_75",
+          "target": "g3_solids_publish_fit",
+          "mutation": [
+            "fits[at+1+j]=f32_to_bits(matrices[j])",
+            "fits[at+1+j]=0"
+          ],
+          "cases": [
+            "test_g3_producer_publish"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_76",
+          "target": "g3_solids_publish_fit",
+          "mutation": [
+            "if fits[at]==0: return 0",
+            "if fits[at]!=0: return 0"
+          ],
+          "cases": [
+            "test_g3_producer_publish"
+          ]
+        }
+      ],
+      "passed": 15,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -507,18 +1028,18 @@
   "rungs": {
     "1": {
       "native64": {
-        "approved": 180,
-        "residual": 89
+        "approved": 284,
+        "residual": 152
       },
       "wasm32": {
-        "approved": 180,
-        "residual": 89
+        "approved": 284,
+        "residual": 152
       }
     },
     "2": {
       "test": {
         "ok": true,
-        "passed": 2,
+        "passed": 8,
         "failed": 0,
         "pilot_fuel": 5000000,
         "fuel_exhausted": 0,
@@ -528,9 +1049,9 @@
           "pilot"
         ],
         "failures": [],
-        "wasm": 2
+        "wasm": 8
       },
-      "mutations_refused": 34
+      "mutations_refused": 77
     }
   },
   "base_snapshots": {
@@ -555,10 +1076,14 @@
       "producer"
     ],
     "sources": [
-      "producer/faults.lsrk"
+      "producer/faults.lsrk",
+      "producer/config.lsrk"
     ]
   },
   "vectors": {
-    "shaders": 48
+    "shaders": 48,
+    "shadow": 96,
+    "mip": 16,
+    "mesh": 20
   }
 }
