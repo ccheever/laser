@@ -70,3 +70,24 @@ pub fn test_jp_components() -> bool:
 	var msg: FixedArray[u8, 64]=fixed_new()
 	let n=jp_locale_error(collator: true, tag: b"en-", status: 2, edit dst: msg.as_mut_slice())
 	return n==43 and msg.as_slice().eq_at(0,b"invalid BCP 47 locale `en-`: Invalid subtag")
+
+@export_abi
+pub fn test_jp_pack_collisions() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 64]=fixed_new()
+	if jp_write(edit dst: dst.as_mut_slice(), pos: 64, src: b"", start: 0, len: 0)!=64: return false
+	var ids: FixedArray[u32, 2]=fixed_new()
+	var order: FixedArray[u32, 3]=fixed_new()
+	let bank=b"\x00\x00\x00\x00\x05\x00\x00\x00\x01\x00\x00\x00\x03\x01\x00\x00\x00\x05"
+	if jp_intern(bank:, slots: 2, slot: 0, next: 1, ids: ids.as_slice(), edit map: order.as_mut_slice())!=1: return false
+	ids[0]=1
+	if jp_intern(bank:, slots: 2, slot: 1, next: 2, ids: ids.as_slice(), edit map: order.as_mut_slice())!=2: return false
+	if order[2]!=1 or order[0]!=2: return false
+	for i in 0..<3: order[i]=8*i
+	let sorted=jp_sort(index: b"\x01\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x03\x00\x00\x00\x00\x00\x00\x00", edit order: order.as_mut_slice(), n: 3)
+	if order[0]!=0 or order[1]!=8 or order[2]!=16: return false
+	var one: FixedArray[u32, 1]=fixed_new()
+	var keep: FixedArray[u8, 545]=fixed_new()
+	// Two selected rows refer to the same slot. One slot is sufficient
+	// to intern but not to sort both rows.
+	return jp_pack(index: b"\x01\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", bank: b"\x00\x00\x00\x00\x02\x00\x00\x00\x00\x03", coll: false, all: true, calendar: 0, keep: keep.as_slice(), edit ids: ids.as_mut_slice(), edit order: one.as_mut_slice(), edit dst: dst.as_mut_slice())==0
