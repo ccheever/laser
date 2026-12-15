@@ -169,8 +169,8 @@ def integrate():
             f.write('\n#[cfg(test)] mod runtime;\n')
         result = cargo('test','--lib','-p',name,'--','runtime::')
         print(result,flush=True)
-        info['runtime'] = re.findall(r'test (runtime::\S+) \.\.\. ok',result)
-        assert info['runtime']
+        info['runtime'] = re.findall(r'test (runtime::\S+)(?: - should panic)? \.\.\. ok',result)
+        assert len(info['runtime']) == int(re.search(r'test result: ok. (\d+) passed',result)[1]) == 2
     finally:
         (source/'runtime.rs').unlink(missing_ok=True)
         shutil.copyfile(rust/'modules'/root.name/'src/lib.rs',original)
