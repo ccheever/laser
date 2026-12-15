@@ -28,6 +28,8 @@ def run(*args, reject=False, **kw):
     cmd = shlex.join(list(map(str, args))).replace(laser, "$LASER")
     for root,token in [(s,"$TMPDIR"),(Path.cwd(),"."),(rust,"$RUST_TREE"),(Path(os.environ["CARGO_TARGET_DIR"]),"$CARGO_TARGET_DIR")]:
         cmd=cmd.replace(str(root),token)
+    if "RUST_SYSROOT" in report:
+        cmd=cmd.replace(report["RUST_SYSROOT"],"$RUST_SYSROOT")
     phase["commands"].append(cmd)
     p = sp.run(args, text=True, capture_output=True, **kw)
     if bool(p.returncode) != reject or (reject and not p.stdout.startswith("{")):
@@ -235,13 +237,26 @@ def check():
         suite, label, old, new = row.split("\t")
         assert old in body, label
         mutant = s/("mutant"+str(rows.index(row))+".lsrk")
-        cases = [case for case in re.split(r"(?=^pub fn test_efs_)", vectors, flags=re.M)
+        tests = helpers if suite.startswith("private_") else vectors
+        cases = [case for case in re.split(r"(?=^pub fn test_efs_)", tests, flags=re.M)
                  if case.startswith("pub fn test_efs_"+suite)]
         assert cases, suite
         selected = "".join(cases).expandtabs(2)
         if label=="publish before sync":
-            selected+=re.search(r"(?m)^pub fn test_efs_private.*\n(?:  .*\n)+",helpers)[0]
-        mutant.write_text(focused(body.replace(old,new,1),selected))
+            selected+=re.search(r"(?m)^pub fn test_efs_private_cleanup.*\n(?:  .*\n)+",helpers)[0]
+        # Pin the function when several declarations contain a snippet.
+        scope = {"publish before sync":"efs_atomic","atomic rollback":"efs_atomic",
+                 "regular source":"efs_create_step","guest redaction":"efs_guest",
+                 "IO context":"efs_from_io","extension":"efs_extend","grant diagnostic":"efs_line_error","document atomic":"efs_doc_atomic"}
+        if label in scope:
+            start = body.index("fn "+scope[label]+"(")
+            end = body.index("\n\n",start)
+            assert old in body[start:end], label
+            changed = body[:start]+body[start:end].replace(old,new,1)+body[end:]
+        else:
+            assert body.count(old)==1,label
+            changed = body.replace(old,new,1)
+        mutant.write_text(focused(changed,selected))
         result = json.loads(run(laser,"test",mutant,"--json",reject=True))
         assert result["failed"], label
         return label
@@ -261,6 +276,7 @@ def check():
             native()
         else:
             sysroot = Path(run("rustc","--print","sysroot",cwd=rust).strip())
+            report["RUST_SYSROOT"]=str(sysroot)
             rt = next((sysroot/"lib/rustlib/wasm32-unknown-unknown/lib").glob("libcompiler_builtins-*.rlib"))
             run(laser,"build",replay,"--target=wasm32","--lean","--release","--wasm-ld-arg",rt,"--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=1048576","-o",s/"efs.wasm")
             phase["passed"] = int(run("node","oracle/wasm.js",s/"efs.wasm").split()[-1])
@@ -281,4 +297,5 @@ else:
         report["failure"] = str(e)
         raise
     finally:
+        report.pop("RUST_SYSROOT",None)
         Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")

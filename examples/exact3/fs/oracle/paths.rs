@@ -241,3 +241,74 @@ pub fn unix_cases() {
         println!("pub fn test_efs_unix_{i}() -> bool:\n\tfacets no_gc, fuel\n\tvar dst: FixedArray[u8,80]=fixed_new()\n\tlet n=efs_app_error(path: {},edit dst: dst.as_mut_slice())\n\treturn gr_eq(a: dst.as_slice().take(n),b: {})",bytes(p.as_bytes()),bytes(detail.as_bytes()));
     }
 }
+
+pub fn native_cases() {
+    let dir = tempfile::tempdir().unwrap();
+    let base = dir.path().to_str().unwrap();
+    for (i, p) in ["/../x", "relative"].iter().enumerate() {
+        let detail = normalize(p).unwrap_err().to_string();
+        let code = if i == 0 { 6 } else { 8 };
+        println!("pub fn test_efs_path_error_{i}() -> bool:\n\tfacets no_gc, fuel\n\tvar dst: FixedArray[u8,80]=fixed_new()\n\tlet n=efs_path_error(code: {code},path: {},edit dst: dst.as_mut_slice())\n\treturn gr_eq(a: dst.as_slice().take(n),b: {})",bytes(p.as_bytes()),bytes(detail.as_bytes()));
+    }
+    for (i, name) in ["file", "with space"].iter().enumerate() {
+        let file = format!("{base}/{name}");
+        fs::write(&file, b"x").unwrap();
+        let g = GrantSet::parse(&format!("fs.read \"{file}\"")).unwrap();
+        let detail = run(&g, None, FsOp::ReadFile, &file, None, None)
+            .unwrap_err()
+            .to_string()
+            .replace(base, "/d");
+        println!("pub fn test_efs_line_{i}() -> bool:\n\tfacets no_gc, fuel\n\tvar dst: FixedArray[u8,768]=fixed_new()\n\tvar state: FixedArray[u32,2]=fixed_new()\n\tlet action=efs_link_step(edit state: state.as_mut_slice(),target: b\"\",rest: b\"\",notdir: true,regular: true,refused: false)\n\tlet path={}\n\tlet n=efs_line_error(action:,family: 1,path:,line: path,file: path,protected: false,edit dst: dst.as_mut_slice())\n\treturn action==4 and gr_eq(a: dst.as_slice().take(n),b: {})",bytes(format!("/d/{name}").as_bytes()),bytes(detail.as_bytes()));
+    }
+    let g = GrantSet::parse(&format!("fs.read {base}")).unwrap();
+    for cap in [16, 17, 20, 21] {
+        let ok = run_with_limits(
+            &g,
+            None,
+            None,
+            ResultLimits { bytes: cap },
+            FsOp::ReadFile,
+            &format!("{base}/file"),
+            None,
+            None,
+        )
+        .is_ok();
+        println!("pub fn test_efs_finish_{cap}() -> bool:\n\tfacets no_gc, fuel\n\treturn (efs_finish(tag: 1,n: 1,limit: {cap})==0)=={ok}");
+    }
+}
+
+pub fn routing() {
+    use FsOp::*;
+    let g = GrantSet::none();
+    let roots = FsRoots {
+        home: Some("/".into()),
+        bundle: Some("/".into()),
+        known_folder: None,
+    };
+    for (i, (op, p, to, configured)) in [
+        (ReadFile, "music:/file", None, false),
+        (CopyFile, "doc:/1/x", Some("doc:/1/y"), false),
+        (ReadFile, "app:/data/f", None, false),
+        (Unlock, "1", None, false),
+        (ReadFile, "home:/f", None, false),
+        (ReadFile, "bundle:/f", None, false),
+        (WriteFile, "bundle:/f", None, true),
+        (Rename, "home:/x", Some("bundle:/y"), true),
+        (CopyFile, "home:/x", Some("/y"), false),
+        (ReadFile, "home:/../file", None, true),
+        (CopyFile, "/x", None, false),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let ctx = FsContext {
+            roots: configured.then_some(&roots),
+            ..FsContext::new(&g)
+        };
+        let detail = run_with_context(&ctx, op, p, to, None)
+            .unwrap_err()
+            .to_string();
+        let context = if configured { 6 } else { 0 };
+        println!("pub fn test_efs_routing_{i}() -> bool:\n\tfacets no_gc, fuel\n\tvar dst: FixedArray[u8,128]=fixed_new()\n\tlet path={}\n\tlet to={}\n\tlet has={}\n\tlet op: u32={}\n\tlet route=efs_route(op:,a: efs_namespace(path),b: efs_namespace(to),direct: false)\n\tlet status=efs_dispatch(op:,path:,to:,has:,context: {context},rights: 0,other: 0,limit: 100,direct: false)\n\tlet n=efs_dispatch_error(route:,status:,op:,context: {context},path:,to:,has:,edit dst: dst.as_mut_slice())\n\treturn status!=0 and gr_eq(a: dst.as_slice().take(n),b: {})",bytes(p.as_bytes()),bytes(to.unwrap_or("").as_bytes()),to.is_some(),op as u32,bytes(detail.as_bytes()));
+    }
+}

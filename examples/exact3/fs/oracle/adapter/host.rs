@@ -126,33 +126,39 @@ pub fn read_bounded_file(
     let mut state = [0; 4];
     let mut event = 0;
     let mut dst = Vec::new();
+    let mut failure = None;
     loop {
-        let (kind, n) = match event {
-            0 => (0, 0),
-            1 => {
-                let m = file.metadata()?;
-                (kind(&m), m.len())
-            }
-            2 => (0, cancel() as u64),
+        let reply: io::Result<(u32, u64)> = match event {
+            0 => Ok((0, 0)),
+            1 => file.metadata().map(|m| (kind(&m), m.len())),
+            2 => Ok((0, cancel() as u64)),
             3 => {
                 let pos = state[1] as usize;
                 dst.resize(pos + state[2] as usize, 0);
-                (0, file.read(&mut dst[pos..])? as u64)
+                file.read(&mut dst[pos..]).map(|n| (0, n as u64))
             }
             4 => {
                 dst.truncate(state[1] as usize);
                 return Ok(dst);
             }
             5 => {
-                return Err(match state[3] {
+                return Err(failure.unwrap_or_else(|| match state[3] {
                     12 => io::Error::other(RESULT_LIMIT),
                     13 => io::Error::new(io::ErrorKind::Interrupted, "read abandoned"),
                     _ => io::Error::other("read needs a regular file"),
-                })
+                }))
             }
             _ => unreachable!(),
         };
-        event = efs_read(&mut state, cap, event, 0, kind, n).unwrap();
+        let (kind, n, err) = match reply {
+            Ok((k, n)) => (k, n, 0),
+            Err(e) => {
+                let status = efs_io_error(code(&e)).unwrap();
+                failure = Some(e);
+                (0, 0, status)
+            }
+        };
+        event = efs_read(&mut state, cap, event, err, kind, n).unwrap();
     }
 }
 pub fn digest(mut f: File, alg: &str) -> Result<String, String> {
@@ -266,7 +272,7 @@ pub(crate) fn execute(
     let mut meta = None;
     let mut target = None;
     let mut result = FsResult::Done;
-    let limit = ctx.limits.bytes as u64;
+    let limit = budget();
     match efs_leaf_check(op, doc, !source.1.is_empty(), ctx.locks.is_some(), data).unwrap() {
         0 => {}
         1 => {
@@ -616,7 +622,7 @@ pub fn perform(
                 .custom_flags(libc::O_NONBLOCK | libc::O_NOFOLLOW)
                 .open(path)
                 .map_err(failed)?;
-            return read_bounded_file(f, READ_BYTES as u64, &|| false)
+            return read_bounded_file(f, efs_limit(budget()).unwrap(), &|| false)
                 .map(FsResult::Bytes)
                 .map_err(failed);
         }
@@ -671,7 +677,7 @@ pub fn perform(
         16 => {
             disk::copy(path, destination.unwrap()).map_err(failed)?;
         }
-        17 => return collect_names(disk::read_dir(path).map_err(failed)?, RESULT_BYTES as u64),
+        17 => return collect_names(disk::read_dir(path).map_err(failed)?, budget()),
         18 => disk::create_dir_all(path).map_err(failed)?,
         19 => {
             let dir = match File::open(parent.unwrap()) {

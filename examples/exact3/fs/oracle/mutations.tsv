@@ -30,7 +30,7 @@ read	read bound	state[2]=65536	state[2]=32768
 limit	envelope	(bytes-13)	(bytes-12)
 extend	extension	dst[n]=46	dst[n]=47
 drive	native controls	if gr_control(part): return as_u64(6)	if gr_control(part): return as_u64(1)
-denied	denial text	b"denied: "	b"denied "
+denied	denial text	let n=gr_put(edit dst:,p: 0,s: b"denied: "	let n=gr_put(edit dst:,p: 0,s: b"denied "
 message	IO context	b": "	b":-"
 general	finite module ops	if row.mask==128 or gr_eq	if row.mask==128 and gr_eq
 general	method permission	if method!=0: n.mask	if method==7: n.mask
@@ -80,3 +80,14 @@ rows	retain role	rows[j+4]=rows[j]	rows[j+4]=0
 tree	child progress	if next==7: stack[2]=1	if next==7: stack[2]=0
 unix	unknown app	b"filesystem: unknown app directory"	b"filesystem: unknown directory"
 sort	name arena	starts[i+1]=gr_put(edit dst: data,p: pos,s: name)	starts[i+1]=pos
+path_error	absolute path message	b"TypeError: path must be absolute: "	b"path must be absolute: "
+line	grant diagnostic	if action==4:	if action==5:
+finish	result envelope	size=((n+2)/3)*4+13	size=((n+2)/3)*4+12
+private_restore	budget restore	stack[n]=limit	stack[n]=limit+1
+private_link	link count	if state[0]>=40: return 7	if state[0]>40: return 7
+routing	known route	if a==5 or b==5: return 1	if a==5 or b==5: return 3
+routing	readonly destination	if b==4: return gr_put	if b==3: return gr_put
+routing	doc pair	b"unsupported: two-path document operation"	b"unsupported: document operation"
+private_read_fault	read failure	state[3]=as_u64(err)	state[3]=as_u64(0)
+private_open	directory collision	if event==1 and err==9: return 2	if event==1 and err==9: return 3
+private_open	document atomic	if kind==1: return 0	if kind==3: return 0

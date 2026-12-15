@@ -18,7 +18,7 @@ pub fn gr_is_service_type(s: Slice[u8]) -> bool:
 const gr_LOCAL_NETWORK: Slice[u8]=b"local-network"
 const gr_DEVELOPMENT: Slice[u8]=b"development"
 
-fn gr_empty_label(s: Slice[u8]) -> bool:
+pub fn gr_empty_label(s: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	if s.len==0 or s[0]==46: return true
 	for i in 1..<s.len:

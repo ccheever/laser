@@ -182,7 +182,7 @@ pub fn normalize(s: &str) -> Answer<PathBuf> {
     let mut dst = vec![0; s.len()];
     let r = efs_normalize(s.as_bytes(), &mut dst).unwrap();
     if r >> 32 != 0 {
-        return Err(error((r >> 32) as u32, s));
+        return Err(path_error((r >> 32) as u32, s));
     }
     dst.truncate(r as usize);
     Ok(String::from_utf8(dst).unwrap().into())
@@ -366,6 +366,42 @@ pub fn copy_document(
 ) -> Answer<FsResult> {
     run_with_documents(g, d, docs, FsOp::CopyFile, p, Some(to), None)
 }
+fn path_error(status: u32, s: &str) -> FsError {
+    let mut dst = vec![0; s.len() + 96];
+    let n = efs_path_error(status, s.as_bytes(), &mut dst).unwrap();
+    dst.truncate(n as usize);
+    error(
+        if status == 12 { 8 } else { status },
+        String::from_utf8(dst).unwrap(),
+    )
+}
+thread_local! {
+    static LOAN: std::cell::RefCell<Vec<u64>> = std::cell::RefCell::new(vec![0]);
+}
+struct Restore;
+impl Drop for Restore {
+    fn drop(&mut self) {
+        LOAN.with(|loan| {
+            let mut s = loan.borrow_mut();
+            efs_budget(&mut s, 2, 0).unwrap();
+            s.pop();
+        })
+    }
+}
+fn enter(limit: usize) -> Answer<Restore> {
+    LOAN.with(|loan| {
+        let mut s = loan.borrow_mut();
+        s.push(0);
+        if efs_budget(&mut s, 1, limit as u64).unwrap() == u64::MAX {
+            s.pop();
+            return Err(path_error(12, ""));
+        }
+        Ok(Restore)
+    })
+}
+fn budget() -> u64 {
+    LOAN.with(|loan| efs_budget(&mut loan.borrow_mut(), 0, 0).unwrap())
+}
 pub fn run_with_context(
     ctx: &FsContext,
     op: FsOp,
@@ -373,22 +409,29 @@ pub fn run_with_context(
     to: Option<&str>,
     data: Option<&[u8]>,
 ) -> Answer<FsResult> {
+    let _restore = enter(ctx.limits.bytes)?;
     let r = dispatch(ctx, op, p, to, data, false)?;
-    let size = match &r {
-        FsResult::Stat(st) => efs_stat_size(
-            st.size,
-            st.modified_ms,
-            st.mode,
-            st.is_file,
-            st.is_directory,
-            st.is_symlink,
-        )
-        .unwrap(),
-        FsResult::Text(s) => efs_quote_size(s.as_bytes()).unwrap(),
-        _ => 0, // byte and name budgets checked incrementally
+    let (tag, size) = match &r {
+        FsResult::Stat(st) => (
+            4,
+            efs_stat_size(
+                st.size,
+                st.modified_ms,
+                st.mode,
+                st.is_file,
+                st.is_directory,
+                st.is_symlink,
+            )
+            .unwrap(),
+        ),
+        FsResult::Text(s) => (2, efs_quote_size(s.as_bytes()).unwrap()),
+        FsResult::Bytes(b) => (1, b.len() as u64),
+        FsResult::Names(_) => (3, 0),
+        FsResult::Done => (0, 0),
     };
-    if size > ctx.limits.bytes as u64 {
-        return Err(error(12, ""));
+    let status = efs_finish(tag, size, budget()).unwrap();
+    if status != 0 {
+        return Err(error(status, ""));
     }
     Ok(r)
 }
@@ -400,15 +443,17 @@ fn dispatch(
     data: Option<&[u8]>,
     direct: bool,
 ) -> Answer<FsResult> {
-    let limit = ctx.limits.bytes as u64;
+    let limit = budget();
+    let route = efs_route(
+        op as u32,
+        efs_namespace(p.as_bytes()).unwrap(),
+        to.map_or(0, |d| efs_namespace(d.as_bytes()).unwrap()),
+        direct,
+    )
+    .unwrap();
     let normalized;
     let destination;
-    let (p, to) = if !direct
-        && op != FsOp::Unlock
-        && (16..=RESULT_BYTES as u64).contains(&limit)
-        && efs_namespace(p.as_bytes()).unwrap() == 0
-        && to.is_none_or(|d| efs_namespace(d.as_bytes()).unwrap() == 0)
-    {
+    let (p, to) = if route == 6 {
         normalized = normalize(p)?;
         destination = to.map(normalize).transpose()?;
         (
@@ -434,13 +479,27 @@ fn dispatch(
         return Err(guest(status - 100, p));
     }
     if status != 0 {
-        return Err(error(status, p));
+        let target = to.unwrap_or("");
+        let mut dst = vec![0; 128 + p.len() + target.len()];
+        let n = efs_dispatch_error(
+            route,
+            status,
+            op as u32,
+            ctx.flags(),
+            p.as_bytes(),
+            target.as_bytes(),
+            to.is_some(),
+            &mut dst,
+        )
+        .unwrap();
+        dst.truncate(n as usize);
+        return Err(error(status, String::from_utf8(dst).unwrap()));
     }
     let data = data.unwrap_or_default();
-    if efs_namespace(to.unwrap_or(p).as_bytes()).unwrap() == 5 {
+    if route == 1 {
         return ctx.roots.unwrap().create_known(ctx, op, p, to, data);
     }
-    if op == FsOp::Unlock && efs_namespace(p.as_bytes()).unwrap() != 2 {
+    if route == 4 {
         return ctx
             .locks
             .ok_or_else(|| error(7, p))?
@@ -449,7 +508,7 @@ fn dispatch(
             .map_err(FsError::failed);
     }
     let dest = to.map(|t| parent(ctx, t, false, 2)).transpose()?;
-    if efs_namespace(p.as_bytes()).unwrap() == 2 {
+    if route == 2 {
         let n = efs_doc_platform(op as u32, true, p.as_bytes(), &mut []).unwrap();
         debug_assert_eq!(n, 0);
         let mode = if efs_provider(op as u32, dest.is_some()).unwrap() == 2 {
