@@ -1,0 +1,7 @@
+pub fn test_gm_binding_compatibility() -> bool:
+	facets no_gc
+	if not gm_binding_kind_compatible(layout: 2, reflected: 2): return false
+	if not gm_binding_kind_compatible(layout: 2, reflected: 11): return false
+	if not gm_binding_kind_compatible(layout: 11, reflected: 11): return false
+	if gm_binding_kind_compatible(layout: 11, reflected: 2): return false
+	return not gm_binding_kind_compatible(layout: 12, reflected: 2)
