@@ -156,3 +156,23 @@ only the scalar API. The K owner has a separate generated status decoder.
 The test now observes both after success, requires instrumentation of
 each generated method and still injects an early return into each C entry.
 The run was restarted with those changes.
+
+## Timing and memory on 335a4d45
+
+The stock and adapted drivers each register a detent DSL, send down,
+move, move and up, drain both queues and drop the session 1,000 times.
+Each process reported checksum 27,000. Both drivers use optimized rustc,
+abort-on-panic and one codegen unit. Stock motion uses the release
+profile. The adapted driver links both Lean release archives. The timed
+interval covers the transactions. Peak RSS covers the whole process.
+
+| Median of seven pairs | Time in ns | Peak RSS in bytes |
+|---|---:|---:|
+| Stock Rust | 281306625 | 2785280 |
+| K and typed adapters | 646281459 | 3014656 |
+
+One warmup pair preceded the seven alternating pairs in baseline.json.
+The measured K path took 2.30 times as long and used 229,376 additional
+bytes at the median. The host was shared and busy. The driver includes
+FFI calls, owner creation and temporary column copies. This experiment
+does not separate those costs.
