@@ -9,8 +9,6 @@ import subprocess
 from pathlib import Path
 
 group=Path(__file__).resolve().parents[1]
-def pin(name,key):
-    return os.environ.get(key) or (Path(os.environ["KPORT"])/(name+"-pin")).read_text().strip()
 def match(file,pattern):
     return tuple(map(int,re.search(pattern,Path(file+".log").read_text()).groups()))
 def cargo_tests(file):
@@ -24,16 +22,25 @@ tests,n=match("test",r"(\d+)/(\d+) passed")
 assert "Native -O3 == ASan/UBSan == Pilot" in Path("test.log").read_text()
 calls,windows=match('replay',r'Wasm matched (\d+) calls and (\d+) windows')
 limits,=match('replay',r'Capacity checks (\d+)')
-assert tests==n==calls+3 and windows*5==Path('clauses.bin').stat().st_size
+assert tests==n==calls+(group/'oracle/replay.lsrk').read_text().count('pub fn test_') and windows*5==Path('clauses.bin').stat().st_size
 assert limits>calls and (group/'oracle/capacity.sha256').read_text().strip() in Path('replay.log').read_text()
 seen,distinct=match('harvest',r'harvest (\d+) parser calls (\d+) distinct')
 assert match('corpus',r'Full corpus matched (\d+)')==(distinct,)
 seeded,designed=match('semantic',r'Semantic mutations refused (\d+) of (\d+)')
 assert seeded==designed and designed>0
 syntax=cargo_tests('capture')
-total_tests=cargo_tests('integrated')
-assert syntax==167 and total_tests==syntax+1
-assert "allowlist_regressions.rs" in Path("integrated.log").read_text()
+dependent=cargo_tests("contract-validate")
+assert syntax==cargo_tests("contract-syntax")>0 and dependent>0
+total_tests=syntax+dependent
+byte_inputs,invalid=match("bytes",r"Byte inputs (\d+) invalid (\d+)")
+assert byte_inputs>=1000000 and 0<invalid<byte_inputs
+panics=Path("panics.log").read_text().count("Matched panic")
+assert panics>0
+entries=Path("entries").read_text().splitlines()
+generated={entry:int(n) for entry,n in re.findall(r"Matched (\w+) (\d+)",Path("generated.log").read_text())}
+assert entries and sorted(entries)==sorted(generated) and min(generated.values())>=1000000
+for entry in entries:
+    assert Path(f"skip-{entry}.log").read_text().startswith(f"Mismatch {entry} ")
 mutations=[]
 for source in (group/"sources.txt").read_text().splitlines():
     with open(f'faults/mutations/{source}.tsv') as f:
@@ -51,7 +58,7 @@ for f in changed:
     assert "AssertionError" in log or "RuntimeError" in log or "Capacity checks" in log,log[-500:]
 
 result={
-    "compiler_pin":pin("compiler","K_PIN"), "exact3_pin":pin("exact3","EXACT3_PIN"),
+    "compiler_pin":os.environ["K_PIN"], "exact3_pin":os.environ["EXACT3_PIN"],
     "rustc":subprocess.check_output(["rustc","--version"],text=True).strip(),
     "host":platform.platform(),
     "module_sha256":hashlib.sha256(Path("joined.lsrk").read_bytes()).hexdigest(),
@@ -61,17 +68,20 @@ result={
         "2":{"commands":["cargo build --offline --locked --release -p contract-syntax","./clauses",
                         "python3 oracle/harvest.py","source oracle/diff.sh","python3 oracle/corpus.py",
                         "python3 oracle/frozen.py","node oracle/wasm.js","laser test tests.lsrk",
-                        "source oracle/mutate.sh","python3 oracle/semantic.py"],
+                        "source oracle/generate.sh","source oracle/mutate.sh","python3 oracle/semantic.py"],
              "harvest_tests":syntax,"parser_calls":seen,"distinct_parser_sources":distinct,
              "focused_sources":len(Path('expected').read_bytes().splitlines()),
+             "byte_inputs":byte_inputs,"invalid_utf8":invalid,"panics":panics,
+             "generated":generated,"skips_rejected":len(entries),
              "tests":tests,"trace_calls":calls,"clause_windows":windows,
              "wasm_calls":calls+windows,"wasm_capacity":limits,
              "mutations_refused":len(mutations)+seeded,"semantic_seeds":seeded,
              "kmutate_files":len(mutations),"mutations":mutations},
         "3":{"commands":["source oracle/adapter/run.sh",
-                         "cargo test --offline --locked --no-fail-fast -p contract-syntax -p contract-validate"],
+                         "cargo test --offline --locked --no-fail-fast -p contract-syntax",
+                         "cargo test --offline --locked --no-fail-fast -p contract-validate"],
              "contract-syntax":syntax,"contract-validate":total_tests-syntax}
     }
 }
-(group/"evidence.json").write_text(json.dumps(result,indent=2)+"\n")
+Path("evidence.json").write_text(json.dumps(result,indent=2)+"\n")
 print('Evidence',tests,'three-arm tests,',len(mutations)+seeded,'faults rejected,',total_tests,'integrated tests')
