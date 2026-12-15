@@ -5,8 +5,8 @@ Run ./check.sh with the lane environment. Use ./check.sh bench for paired sample
 
 | Rust | K | Ownership |
 |---|---|---|
-| web_entry_url, canonical_url, check_open_patterns | cr_web, cr_canonical, cr_patterns | K builds declarations and borrows Plan rows |
-| Routes, new, table | cr_new and route table | K owns checked configuration and shape validation |
+| web_entry_url, canonical_url, check_open_patterns | cr_canonical modes 1, 0 or 2, 3 | K builds declarations and borrows Plan rows |
+| Routes, new, table | cr_new and cr_table | K owns checked configuration and shape validation |
 | presentations, splits, window_policies, detents, identity_queries | cr_metadata | views into route configuration |
 | Routes::canonical_url, entity_key, resolve_redirect | cr_canonical, cr_resolve | K owns resolution, policy and fallback |
 | from_launch, from_launch_rooted, launch_refusal, launch, launch_rooted | cr_launch | K chooses root mode and keeps refusal |

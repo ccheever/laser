@@ -15,8 +15,8 @@
   },
   "rung2": {
     "vectors": 338,
-    "tests": 343,
-    "seeds": 14,
+    "tests": 345,
+    "seeds": 16,
     "killed": [
       {
         "seed": "if held==63:",
@@ -73,6 +73,14 @@
       {
         "seed": "receipt[1]=0",
         "failures": 1
+      },
+      {
+        "seed": "counts[4]=cost[5]+(keys-prior)",
+        "failures": 1
+      },
+      {
+        "seed": "var limit=as_u64(width)*6+2",
+        "failures": 1
       }
     ]
   },
@@ -100,6 +108,8 @@
     "cd $CRATE && $LASER test $K_OUT/seed.lsrk",
     "cd $CRATE && $LASER test $K_OUT/seed.lsrk",
     "cd $CRATE && $LASER test $K_OUT/seed.lsrk",
+    "cd $CRATE && $LASER test $K_OUT/seed.lsrk",
+    "cd $CRATE && $LASER test $K_OUT/seed.lsrk",
     "cd $CRATE && clang -O3 -std=c11 -ffp-contract=off -fstack-usage -c $K_OUT/port.c -o $K_OUT/port.o",
     "cd $CRATE && llvm-ar rcsD $K_OUT/libport.a $K_OUT/port.o",
     "cd $CRATE && $LASER build $K_OUT/suite.lsrk --release --lean --target=wasm32 -o $K_OUT/suite.wasm",
@@ -108,16 +118,18 @@
     "cd $K_OUT/workspace && cargo test --offline --locked --no-fail-fast -p exact-core-fetch -- --test-threads=1",
     "cd $K_OUT/workspace && cargo test --offline --locked --release --no-fail-fast -p exact-core-http",
     "cd $K_OUT/workspace && cargo run --offline --locked --release -p exact-core-http --example http_decoder_size",
-    "cd $K_OUT/workspace && cargo run --offline --locked --release -p exact-core-http --example k_http_decoder_size"
+    "cd $K_OUT/workspace && cargo run --offline --locked --release -p exact-core-http --example k_http_decoder_size",
+    "cd $K_OUT/stock && cargo test --offline --locked -p exact-core-http --test k_cost_inputs -- --exact replay_http_inputs --nocapture",
+    "cd $K_OUT/workspace && cargo test --offline --locked -p exact-core-http --test k_cost_inputs -- --exact replay_http_inputs --nocapture"
   ],
-  "wasm": 343,
+  "wasm": 345,
   "rung3": {
     "exact-core-http": {
       "passed": 6,
       "failed": 1,
       "ignored": 0,
       "errors": [
-        "thread 'extra_linear_row_work' (988295331) panicked at engine/core-http/tests/cost_controls.rs:385:21:",
+        "thread 'extra_linear_row_work' (988568743) panicked at engine/core-http/tests/cost_controls.rs:385:21:",
         "  left: (2, 4, 0, 1)",
         " right: (2, 10, 0, 1)",
         "error: test failed, to rerun pass `-p exact-core-http --test cost_controls`",
@@ -132,5 +144,6 @@
     }
   },
   "release_passed": 7,
-  "examples": 2
+  "examples": 2,
+  "cost_comparisons": 58
 }

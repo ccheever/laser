@@ -142,3 +142,35 @@ pub fn test_http_receipt_cancel() -> bool:
 		if i==1 and (code!=0 or r[1]!=0): return false
 		if http_collect(event: 2, capacity: 1, edit receipt: r.as_mut_slice())!=0: return false
 	return true
+
+pub fn test_http_counts() -> bool:
+	var cost: FixedArray[u64,7]=fixed_new()
+	var totals: FixedArray[u64,7]=fixed_new()
+	for i in 1..<6: cost[i]=as_u64(i)
+	if not http_counts(used: 8, start: 7, steps: 10, prior: 9, keys: 14, cost: cost.as_slice(), edit counts: totals.as_mut_slice()): return false
+	if totals[0]!=8 or totals[1]!=4 or totals[2]!=2 or totals[3]!=3 or totals[4]!=10 or totals[5]!=3 or totals[6]!=1: return false
+	if http_operations(totals.as_slice())!=31: return false
+	return not http_counts(used: 0, start: 3, steps: 1, prior: 0, keys: 0, cost: cost.as_slice(), edit counts: totals.as_mut_slice())
+
+pub fn test_http_loan_bounds() -> bool:
+	var grammar: FixedArray[u32,6]=fixed_new()
+	var positions: FixedArray[u32,1]=fixed_new()
+	grammar[2]=7
+	if http_hold(edit grammar: grammar.as_mut_slice(), edit staged: positions.as_mut_slice().take_mut(0))!=6: return false
+	if grammar[4]!=0: return false
+	if http_hold(edit grammar: grammar.as_mut_slice(), edit staged: positions.as_mut_slice())!=1: return false
+	if positions[0]!=7 or grammar[4]!=1: return false
+	var ends: FixedArray[u32,2]=fixed_new()
+	var desc: FixedArray[u32,4]=fixed_new()
+	var limits: FixedArray[u64,2]=fixed_new()
+	ends[0]=1
+	ends[1]=2
+	desc[2]=5
+	desc[3]=512
+	if http_schema(names: b"aa", ends: ends.as_slice(), desc: desc.as_slice(), budget: 0, edit limits: limits.as_mut_slice()): return false
+	if not http_schema(names: b"ab", ends: ends.as_slice(), desc: desc.as_slice(), budget: 0, edit limits: limits.as_mut_slice()): return false
+	if limits[0]!=1 or limits[1]!=3074: return false
+	if http_inline(name: true, maximum: 33) or not http_inline(name: true, maximum: 32): return false
+	if http_peak(prior: 3, capacity: 2)!=3 or http_peak(prior: 2, capacity: 3)!=3: return false
+	if http_seed(enabled: false, hint: 99, cursor: limits.as_slice())!=0: return false
+	return http_seed(enabled: true, hint: 99, cursor: limits.as_slice())==100
