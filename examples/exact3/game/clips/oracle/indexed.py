@@ -2,7 +2,7 @@
 import struct
 
 def check_indexed():
-    source="\n".join((here/f).read_text() for f in (here/"indexed.modules").read_text().split())
+    source=joined(here,"indexed.modules")
     names=re.findall(r"^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)",source,re.M)
     assert len(names)==len(set(names))
     model=bytes.fromhex((game/"clips/tests/fixtures/indexed.hex").read_text())
@@ -16,6 +16,15 @@ def check_indexed():
         lean[target]=dict(approved=j["lean_approved_sites"],residual=j["lean_total_sites"]-j["lean_approved_sites"])
     from model_tests import model_tests
     tests,names,cases=model_tests(source,vectors)
+    run(laser,"build",path,"--release","--lean","--target=native64","--emit-abi","indexed-abi")
+    run(os.environ.get("CC","clang"),"-O3","-std=c11","-ffp-contract=off","-c","indexed-abi/indexed_port.c","-o","indexed.o")
+    os.environ["MODEL_ABI"]=str(out/"indexed-abi/indexed_port.rs")
+    small=re.search(r'let small=b"([^"]+)"',tests)[1]
+    (out/"small-model.bin").write_bytes(bytes.fromhex(small.replace("\\x","")))
+    rustc("indexed_generated.rs","generated-model","-C","link-arg="+str(out/"indexed.o"))
+    total,valid=map(int,run(out/"generated-model").stdout.split())
+    assert total>=1_000_000
+    evidence["model_reader"]=dict(seed="d133f00d",inputs=total,accepted=valid)
     check=out/"indexed_tests.lsrk"
     check.write_text(tests)
     log=run(laser,"test",check,"--target=native64").stdout

@@ -10,9 +10,10 @@ replace_body("spawn","fn is_path(", "crate::laser_lane::gs_is_path(text.as_bytes
 replace_body("spawn","fn continued(", "crate::laser_lane::gs_continued(hash, bytes).unwrap()")
 replace_body("keys","fn words(","[crate::laser_lane::gs_roll_kind().unwrap(),self.0]")
 replace_body("keys","pub fn keyed(","self.key(Key(crate::laser_lane::gs_keyed(path.as_bytes()).unwrap()))")
-replace_body("tables","fn distance(","""
-let mut row=vec![0;b.len()+1];
-crate::laser_lane::gs_distance(a,b,&mut row).unwrap() as usize""")
+# K's nearest search already calls gs_distance. No direct Rust caller remains.
+table=src/"tables.rs"
+text=table.read_text()
+table.write_text(text[:text.index("/// The edit distance between two byte strings")])
 replace_body("lib","pub(crate) fn find(","""
 let probe=crate::laser_lane::gs_search(&self.bundle.tables[t].keys,key,self.seeded(Seed::KeysScanned)).unwrap();
 self.count(|w|w.compared+=probe.compared);
@@ -164,3 +165,24 @@ fn render(code:&'static str,args:Vec<exact_game_core::data::refusal::Argument>)-
     Fragment::new(String::from_utf8(out).unwrap(),code,args)
 }
 """)
+
+# Decode through K, then copy only validated spans into the retained OnceLock.
+p=src/"tables.rs"
+s=p.read_text()
+a=s.index("        let Ok(KeyTexts")
+b=s.index("        let ours =",a)
+s=s[:a]+"""        if crate::laser_lane::gs_names(texts,0,false,false).unwrap()!=0 {return false;}
+"""+s[b:]
+s=s.replace("        if checked && digest != ours {","""        let status=crate::laser_lane::gs_names(texts,ours,checked,self.resolved.texts.get().is_some()).unwrap();
+        if status==2 {""")
+s=s.replace("        self.resolved.texts.set(texts).is_ok()","""        if status!=0 {return false;}
+        let mut labels=Vec::new();
+        let mut cursor=0;
+        while (cursor as usize)<texts.len() {
+            let label=crate::laser_lane::gs_label(texts,cursor).unwrap();
+            if label.end==u32::MAX {break;}
+            labels.push(String::from_utf8(texts[label.begin as usize..label.end as usize].to_vec()).unwrap());
+            cursor=label.end;
+        }
+        self.resolved.texts.set(labels).is_ok()""")
+p.write_text(s)

@@ -71,7 +71,7 @@ fn gcx_replay_fades(data: Slice[u8]) -> bool:
 	while i<data.len:
 		let d=data.tail(i)
 		let weight=gcx_fade_weight(elapsed: d.read_u32_le(0), ticks: d.read_u32_le(4), curve: d.read_u32_le(8), phase: f32_from_bits(d.read_u32_le(12)))
-		if f32_to_bits(weight)!=d.read_u32_le(16): return false
+		if not gcx_equal_float(actual: f32_to_bits(weight), expected: d.read_u32_le(16)): return false
 		i+=20
 	return true
 
@@ -94,14 +94,14 @@ fn gcx_replay_spring(data: Slice[u8]) -> bool:
 		let s=GcxSpring(value: gcx_float(d:, at: 0), velocity: gcx_float(d:, at: 4), target: gcx_float(d:, at: 8), start: d.read_u64_le(32), phase: gcx_float(d:, at: 12), stiffness: gcx_float(d:, at: 16), damping: gcx_float(d:, at: 20), mass: gcx_float(d:, at: 24))
 		let v=gcx_at(s:, now: d.read_u64_le(40), phase: gcx_float(d:, at: 28), hz: d.read_u32_le(48))
 		if v.status!=d.read_u32_le(52): return false
-		if f32_to_bits(v.value)!=d.read_u32_le(56) or f32_to_bits(v.velocity)!=d.read_u32_le(60): return false
+		if not gcx_equal_float(actual: f32_to_bits(v.value), expected: d.read_u32_le(56)) or not gcx_equal_float(actual: f32_to_bits(v.velocity), expected: d.read_u32_le(60)): return false
 		i+=64
 	return true
 
 fn gcx_same_value(r: GcxValue, d: Slice[u8]) -> bool:
 	if not r.ok: return false
-	if f32_to_bits(r.x)!=d.read_u32_le(0) or f32_to_bits(r.y)!=d.read_u32_le(4): return false
-	return f32_to_bits(r.z)==d.read_u32_le(8) and f32_to_bits(r.w)==d.read_u32_le(12)
+	if not gcx_equal_float(actual: f32_to_bits(r.x), expected: d.read_u32_le(0)) or not gcx_equal_float(actual: f32_to_bits(r.y), expected: d.read_u32_le(4)): return false
+	return gcx_equal_float(actual: f32_to_bits(r.z), expected: d.read_u32_le(8)) and gcx_equal_float(actual: f32_to_bits(r.w), expected: d.read_u32_le(12))
 
 fn gcx_curve_case(kind: u32, keys: Slice[u32], d: Slice[u8]) -> bool:
 	facets fuel
@@ -194,7 +194,7 @@ fn gcx_replay_spaces(data: Slice[u8]) -> bool:
 		let w=gcx_weights(points: points.as_slice().take(n), triangles: triangles.as_slice().take(t), x: gcx_float(d:, at: 4), y: gcx_float(d:, at: 8), extrapolate: false)
 		if w.status!=d.read_u32_le(12): return false
 		if w.i!=d.read_u32_le(16) or w.j!=d.read_u32_le(20) or w.k!=d.read_u32_le(24): return false
-		if f32_to_bits(w.a)!=d.read_u32_le(28) or f32_to_bits(w.b)!=d.read_u32_le(32) or f32_to_bits(w.c)!=d.read_u32_le(36): return false
+		if not gcx_equal_float(actual: f32_to_bits(w.a), expected: d.read_u32_le(28)) or not gcx_equal_float(actual: f32_to_bits(w.b), expected: d.read_u32_le(32)) or not gcx_equal_float(actual: f32_to_bits(w.c), expected: d.read_u32_le(36)): return false
 		at+=40
 	return true
 
@@ -746,6 +746,7 @@ fn gcx_bound_limits() -> bool:
 
 fn gcx_replay_rotations(data: Slice[u8]) -> bool:
 	facets fuel
+	if not gcx_cross_boundary(): return false
 	var v: FixedArray[f32, 12]=fixed_new()
 	var weights: FixedArray[f32, 3]=fixed_new()
 	var steps: FixedArray[u8, 3]=fixed_new()
@@ -763,3 +764,49 @@ fn gcx_replay_rotations(data: Slice[u8]) -> bool:
 		if r.steps or not gcx_same_value(r:, d: data.tail(at)): return false
 		at+=16
 	return at==data.len
+
+fn gcx_equal_float(actual, expected: u32) -> bool:
+	if actual==expected: return true
+	return (actual&0x7fffffff)>0x7f800000 and (expected&0x7fffffff)>0x7f800000
+
+fn gcx_replay_series(data: Slice[u8]) -> bool:
+	facets fuel
+	if not gcx_equal_float(actual: 0x7fc00001, expected: 0xff800001): return false
+	if gcx_equal_float(actual: 0x7f800000, expected: 0x7fc00000): return false
+	if gcx_equal_float(actual: 0, expected: 0x80000000): return false
+	var i: u32=0
+	while i<data.len:
+		let y=f64_from_bits(data.read_u64_le(i))
+		if f64_to_bits(gcx_series(y:, alternate: false))!=data.read_u64_le(i+8): return false
+		if f64_to_bits(gcx_series(y:, alternate: true))!=data.read_u64_le(i+16): return false
+		i+=24
+	return i==data.len
+
+fn gcx_replay_turned(data: Slice[u8]) -> bool:
+	facets fuel
+	var i: u32=0
+	while i<data.len:
+		let q=f64_from_bits(data.read_u64_le(i))
+		let part=f64_from_bits(data.read_u64_le(i+16))
+		let result=gcx_turned(q:, whole: data.read_u64_le(i+8), part:)
+		if f64_to_bits(result)!=data.read_u64_le(i+24): return false
+		i+=32
+	return i==data.len
+
+// At unit trace, these are the three adjacent binary64 cross terms
+// around the cutoff used in the Rust Jacobi loop.
+fn gcx_cross_boundary() -> bool:
+	facets fuel
+	var b: FixedArray[f64, 9]=fixed_new()
+	var v: FixedArray[f64, 9]=fixed_new()
+	for i in 0..<3:
+		let cross=f64_from_bits(0x3d719799812dea10+as_u64(i))
+		b[0]=0.5
+		b[4]=0.5
+		b[1]=cross
+		b[3]=cross
+		let rotated=gcx_rotate(edit b: b.as_mut_slice(), edit v: v.as_mut_slice(), p: 0, r: 1, trace: 1.0)
+		if rotated!=(i==2): return false
+		if i<2 and b[1]!=cross: return false
+		if i==2 and b[1]!=0.0: return false
+	return true

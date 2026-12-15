@@ -55,3 +55,8 @@ half_series	if y<0.5:	if y<=0.5:
 sweeps_2	for sweep in 0..<6:	for sweep in 0..<2:
 sweeps_3	for sweep in 0..<6:	for sweep in 0..<3:
 tie_widened	top-second<=0.001*top	top-second<=0.002*top
+skip_cross	1.0e-12*trace	1.0e-6*trace
+series_terms	for n in 1..<13:	for n in 1..<11:
+split_unit	gcx_abs(part)>1.0	gcx_abs(part)>=1.0
+turn_product	if exponent>947:	if exponent>948:
+skip_equal	gcx_abs(cross)<=1.0e-12*trace	gcx_abs(cross)<1.0e-12*trace

@@ -66,7 +66,7 @@ ee26d99778b8f5b2. Pilot and the mutation suite exercise a window from each
 128 KiB and check the text rendering. This tests the hash of the complete
 stream, with Rust still producing the samples. It is not independent K
 generation of that table. The data text implementation uses base snapshot
-002 without edits.
+006 without edits.
 
 The frame bridge now uses the same two-word clock arithmetic as the tick
 path. The mixed trace additionally checks two captured positions at phase
@@ -80,7 +80,7 @@ checks. The main production join has no eq_at calls, signed i64 slices, arena ex
 or nonzero arena budgets. I checked f32 arithmetic against workaround
 03. The duration and coefficient calculations that use inline decimal
 literals operate in f64. The Wasm library and replay request a one MiB
-stack and the runtime checks the heap base. The harness queries the compiler checkout with Git and records
+stack and the runtime checks the heap base. The harness takes the compiler revision from `K_PIN` and records
 the executable hash and the output of `rustc --version`.
 
 The 216 segment comparisons invoke the original interpolation macro
@@ -104,8 +104,8 @@ and an earlier data text module. Keeping its dependencies unchanged in
 a second join avoids mixing two cursor layouts. The asset library comes
 from the same indexed dependency snapshot. Mixing the later UTF-8
 provider into that join also failed the gc_draw no_trap certificate.
-The exact provider dependencies pass both Lean gates with 759 approved
-and 511 residual sites on each target. The two eq_at needles here are
+The exact provider dependencies pass both Lean gates with 778 approved
+and 524 residual sites on each target. The two eq_at needles here are
 literal EXAR magic bytes.
 
 The second module passes nine checks on all four execution paths. Five
@@ -144,17 +144,21 @@ records the reason for each unchanged result.
 ## Recorded run
 
 The following totals cover the main join. The indexed module is reported
-separately above. The full check used Laser 378c10b8 and rustc 1.100.1 (20ddd0171 2026-11-25).
-It passed 24 groups on optimized native, ASan/UBSan, Pilot and Wasm,
-with 5,081 comparison units including fields, records and calls.
-All 54 targeted K edits caused replay failures. Lean reported
-994 approved and 392 residual sites per target. The remaining
-checks run at runtime.
+separately above. The full check used Laser 91ed8193 and rustc 1.100.1 (20ddd0171 2026-11-25).
+It passed 27 groups on optimized native, ASan/UBSan, Pilot and Wasm,
+with 5,334 comparison units including fields, records and calls.
+All 62 targeted parity edits caused replay failures.
+Lean reported 1011 approved and 407 residual sites on native64,
+and 1011 approved and 407 residual sites on wasm32.
+Runtime checks remain at residual sites.
+
+The early-return experiment refused 29 skipped runtime calls.
+The [audit response](AUDIT-RESPONSE.md) covers the other probes.
 
 | Implementation | Median ns per million calls | Median maximum RSS in bytes |
 |---|---:|---:|
-| Rust | 6,072,750.0 | 1,966,080 |
-| K | 17,141,021.0 | 1,966,080 |
+| Rust | 6,372,979.0 | 1,949,696 |
+| K | 22,184,000.5 | 1,949,696 |
 
 These measurements include K ABI overhead and whole-process RSS.
 They do not predict the cost of a game tick. Both implementations

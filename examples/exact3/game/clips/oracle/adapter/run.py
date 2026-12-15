@@ -51,3 +51,30 @@ for name in [package,*dependents]:
         record["output"]=re.sub(r"\(\d{6,}\) panicked","(thread) panicked",record["output"])
     evidence["adapter"][name]=record
     print(name,record,flush=True)
+rotation=next(row for row in vectors.splitlines() if row.startswith("rotations "))
+(src/"audit_rotations.bin").write_bytes(bytes.fromhex(rotation.split()[2]))
+(src/"audit_rotations.rs").write_text((here/"oracle/rotations.rs").read_text().replace("use exact_game_clips::","use crate::"))
+exec((here/"oracle/adapter/bypass.py").read_text())
+
+# The unmodified upstream suite accepted two sweeps. Exercise the same
+# public blend entry on the extra Rust cases, with and without that edit.
+target="audit_probe::rotation_words_match_stock"
+def rotation_test(allow=False):
+    return run("cargo","test","--lib","--locked","--offline","-p",package,
+               target,"--","--exact",cwd=workspace/"game",allow=allow)
+assert "1 passed" in rotation_test().stdout
+fault=out/"reduced"
+fault.mkdir()
+assert source.count("for sweep in 0..<6:")==1
+(fault/"gcx.lsrk").write_text(source.replace("for sweep in 0..<6:","for sweep in 0..<2:"))
+run(laser,"build",fault/"gcx.lsrk","--release","--lean","--target=native64","--emit-abi","abi",cwd=fault)
+run(os.environ.get("CC","clang"),"-O3","-std=c11","-ffp-contract=off","-c",fault/"abi/gcx.c","-o",fault/"native.o")
+run(os.environ.get("AR","ar"),"rcs",fault/"libgcx.a",fault/"native.o")
+# The generated bridge packages its static library in the Rust rlib.
+# Rebuild only that package and the test binary against the mutant.
+shutil.copyfile(fault/"libgcx.a",out/"libgcx.a")
+with (bridge/"lib.rs").open("a") as f:
+    f.write("\n// Repack the two-sweep object.\n")
+failed=rotation_test(allow=True)
+assert failed.returncode and target+" ... FAILED" in failed.stdout and "assertion" in failed.stdout
+evidence["integrated_sweep_mutation"]=dict(test=target,refused=True)
