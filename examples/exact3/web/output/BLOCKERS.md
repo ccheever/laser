@@ -64,3 +64,22 @@
   Moving the unmodified adapter-only vendor trees under oracle/adapter
   separated that search from the public web imports. A five-group join
   now passes. No new shared record or language request.
+
+## Update 6 cases
+
+The spans below are entire Rust file sizes counted once, including code
+already verified at a lower rung. The K probes use 335a4d45. Host or
+dependency gaps are identified separately from compiler defects.
+
+### web/tests/delivery.rs, 993 lines
+
+The missing capability is an authorized local browser server. The signed
+test reached the loopback bind at line 360 after the K calls and received
+PermissionDenied on both builds. The two ignored cases need real browsers.
+The mutation case reads the script from disk. It has no output call.
+Running laser check on repro/delivery-host.lsrk gives the following.
+
+    repro/delivery-host.lsrk: K line 2: expected fn or pub fn
+
+A direct extern would still require the host permission. The check leaves
+the Rust harness intact and the IP restriction in effect.

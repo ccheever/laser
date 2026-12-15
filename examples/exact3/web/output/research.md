@@ -333,3 +333,15 @@ mismatch. The last seven stock controls used the same IP restriction
 and returned 101. See oracle/stock-controls-7.txt and
 oracle/control-comparison.json. This evidence identifies shared
 failures. It leaves equivalence on the blocked paths unresolved.
+
+## Update 6 steering pass
+
+[observed] The active compiler matched the last pin. Before any source
+change I reran the full driver on 335a4d45 with the unchanged sweep
+collected from commit 64939d03f. All 267 cases passed on every arm, with
+1,053 of 1,754 sites approved for each release target. Native generators,
+the 24 bypasses and the five-group join passed. The same web and routes
+totals recurred, including the failures. See oracle/update6-before.
+The first file examined was the 993-line delivery suite. It cannot be
+promoted while its signed test cannot bind and the browser cases remain
+ignored. The original test source and case selection are unchanged.

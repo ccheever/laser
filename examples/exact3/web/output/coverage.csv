@@ -6,4 +6,4 @@ web/src/local_delivery.rs,218,src,complete,2,local_delivery.lsrk,All tokenizatio
 web/src/output.rs,472,src,partial,2,document.lsrk folded.lsrk unicode.lsrk paths.lsrk inventory.lsrk publish.lsrk measure.lsrk,K owns document bytes and sorted output index plus staged effect order. Rust holds payloads and receipts
 web/src/output_measure.rs,116,src,partial,2,measure.lsrk,K schedules distinct revisions. Rust workers and brotlic
 web/src/output_tests.rs,258,test,partial,0,document.lsrk paths.lsrk folded.lsrk,All six passed. Five reached output K. One checks the bake refusal before output
-web/tests/delivery.rs,993,test,partial,0,delivery.lsrk config.lsrk browser.lsrk,Three passed. Signed build reached K then IP bind failed. Browser cases ignored upstream
+web/tests/delivery.rs,993,test,partial,0,delivery.lsrk config.lsrk browser.lsrk,Three passed. Signed build reached K then TcpListener::bind refused. Two hourly browser cases ignored. JavaScript mutation test reads delivery.js directly
