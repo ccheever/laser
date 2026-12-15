@@ -22,13 +22,17 @@ def mutations(names, folder, run=True):
             result = subprocess.run(cmd,env=env)
         rows = list(csv.DictReader(path.open(),delimiter='\t'))
         refused = sum(r['result']=='refused' for r in rows)
-        yield dict(command=shlex.join(cmd).replace(str(folder),'$FAULTS'),
-                   exit=result.returncode if run else int(refused!=limit),
+        row = dict(command=shlex.join(cmd).replace(str(folder),'$FAULTS'),
                    mutation=name,seeded=len(rows),refused=refused,expected=limit)
+        if run:
+            row['exit']=result.returncode
+        else:
+            row['log']=str(path)
+        yield row
 
 
 def passed(row):
-    return row['exit']==0 and row['seeded']==row['refused']==row['expected']
+    return row.get('exit',0)==0 and row['seeded']==row['refused']==row['expected']
 
 
 if __name__=='__main__':

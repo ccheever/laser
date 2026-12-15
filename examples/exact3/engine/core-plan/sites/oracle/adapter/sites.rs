@@ -4,7 +4,6 @@ use crate::{
 };
 use exact_core::layout_seam::LayoutKind;
 use exact_plan::{ArmsId, BindingsId, BindingsRow, NodesId, NodesRow, Opcode, Plan, StrId};
-use std::collections::BTreeSet;
 
 pub fn clock_minutes(value: &str) -> Option<u16> {
     u16::try_from(k::cp_clock_minutes(value.as_bytes()).unwrap()).ok()
@@ -32,26 +31,26 @@ pub fn ancestor_nodes(p: &Plan, start: Option<NodesId>, arm: Option<ArmsId>) -> 
         .map(NodesId)
         .collect()
 }
-pub(super) fn native_paragraph(
-    p: &Plan,
-    id: NodesId,
-    glyph_sites: &mut Option<BTreeSet<u32>>,
-) -> bool {
-    let promotions = glyph_sites.get_or_insert_with(|| {
-        crate::tier2_text_promotions(p, &Default::default())
-            .into_iter()
-            .map(|r| r.node)
-            .collect()
-    });
-    let f = Facts::new(
-        p,
-        None,
-        &[],
-        &promotions.iter().copied().collect::<Vec<_>>(),
-        None,
-        false,
-    );
-    f.run(32, id.0, 0, 0, 3 + 2 * p.nodes.len() + p.arms.len())[0] != 0
+pub(super) fn native_paragraph(p: &Plan, id: NodesId, glyph_sites: &mut Option<Vec<u32>>) -> bool {
+    let f = Facts {
+        data: glyph_sites.take().unwrap_or_else(|| {
+            let ids: Vec<_> = crate::tier2_text_promotions(p, &Default::default())
+                .into_iter()
+                .map(|r| r.node)
+                .collect();
+            let mut view = Facts::new(p, None, &[], &[], None, false);
+            assert_eq!(
+                k::cp_sites_promote(&ids, view.code.len().try_into().unwrap(), &mut view.data)
+                    .unwrap(),
+                0
+            );
+            view.data
+        }),
+        code: &p.code,
+    };
+    let answer = f.run(32, id.0, 0, 0, 3 + 2 * p.nodes.len() + p.arms.len())[0] != 0;
+    *glyph_sites = Some(f.data);
+    answer
 }
 pub(super) fn foreground_text(p: &Plan, id: NodesId) -> bool {
     Facts::new(p, None, &[], &[], Some(p.node(id)), false).scalar(24, id.0, 0, 0) != 0

@@ -31,7 +31,7 @@ def result(work,mode):
     counts={}
     package=None
     for line in data.splitlines():
-        if 'Running ' in line or 'Doc-tests ' in line:
+        if line.strip().startswith(('Running ', 'Doc-tests ')):
             if 'core_cost' in line or 'engine/core-cost/' in line or 'exact-core-cost' in line:
                 package='exact-core-cost'
             else:
@@ -43,9 +43,15 @@ def result(work,mode):
             c.update(dict(zip(('passed','failed','ignored'),map(int,m.groups()))))
     report.update(packages=counts,failures=[t for pkg,t,status in outcomes if status=='FAILED'])
     path=work/(mode+'.tsv')
-    if path.exists(): report['census_sha256']=hashlib.sha256(path.read_bytes()).hexdigest()
+    if path.exists():
+        report['census_sha256']=hashlib.sha256(path.read_bytes()).hexdigest()
+        report['census_first_line']=path.read_text().splitlines()[0]
     if report['exit']:
-        report['diagnostics']=[line for line in data.splitlines() if 'census differs at line' in line or line.startswith('error') or 'panicked at' in line]
+        report['diagnostics']=[
+            re.sub(r' \(\d+\) panicked', ' panicked', line.replace(str(work),'$BUILD'))
+            for line in data.splitlines()
+            if 'census differs at line' in line or line.startswith('error') or 'panicked at' in line
+        ]
         if not counts: print(data[-1700:])
     return report,outcomes
 
@@ -56,6 +62,11 @@ def collect(work,evidence):
         if mode=='stock':
             original=outcomes
             digest=row.get('census_sha256')
+        if mode=='probe':
+            added=Counter({('exact-core-plan','sites_probe::sites_boundary_vectors','ok'):1})
+            row.update(original_tests_preserved=outcomes==original+added,
+                       same_census=bool(digest and digest==row.get('census_sha256')))
+            passed &= row['original_tests_preserved'] and row['same_census']
         if mode=='adapter':
             row.update(same_tests=outcomes==original,same_census=bool(digest and digest==row.get('census_sha256')))
             passed &= row['same_tests'] and row['same_census']

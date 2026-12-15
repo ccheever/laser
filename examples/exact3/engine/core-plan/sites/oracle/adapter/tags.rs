@@ -22,7 +22,7 @@ pub(super) fn inspect(
     let f = Facts::new(p, Some(*n), &[], &[], None, false);
     let id = p.nodes.len() as u32;
     let mut next = 0;
-    let mut reported = 0;
+    let mut reported = false;
     loop {
         let binding = f.scalar(27, id, next, 0);
         if binding == NONE {
@@ -44,7 +44,7 @@ pub(super) fn inspect(
                             )
                     }
                     flags => {
-                        reported |= flags;
+                        reported = k::cp_sites_report(reported, flags).unwrap();
                         if flags & 8 != 0 {
                             missing(format!("value.prop.semanticTag.{}", s.unwrap()), 1);
                         }
@@ -62,7 +62,7 @@ pub(super) fn inspect(
             feed(None);
         }
     }
-    reported & 4 != 0
+    reported
 }
 pub(super) fn defaults<const REGIONAL: bool>(p: &Plan, n: &NodesRow, rules: &mut Vec<StyleRule>) {
     let dst = Facts::new(p, Some(*n), &[], &[], None, false).run(
