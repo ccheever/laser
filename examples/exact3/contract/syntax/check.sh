@@ -31,11 +31,13 @@ grep "LEAN " joined.verify.log
 "$LASER" verify graph.lsrk --lean --target=native64 > graph.verify.log || { tail -30 graph.verify.log; exit 1; }
 grep "LEAN " graph.verify.log
 "$LASER" build graph.lsrk --release --lean --target=native64 --emit-abi "$here/graph_abi" --static-lib "$here/libgraph.a" > graph.native.log
-"$LASER" build graph.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_known_unit_static --wasm-export laser_cs_scan_raw --wasm-export laser_cs_lex --wasm-export laser_cs_p_action_line > graph.wasm.log
+"$LASER" build graph.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_known_unit_static --wasm-export laser_cs_scan_raw --wasm-export laser_cs_lex --wasm-export laser_cs_p_action_line --wasm-export laser_cs_p_action > graph.wasm.log
 python3 -B "$src/oracle/graph.py"
 if [[ ${1:-} == build ]]; then exit 0; fi
 : "${RUST_TREE:?point RUST_TREE at the pinned Exact3 checkout}"
 if [[ $# == 0 ]]; then
+    mkdir records
+    (cd records && python3 -B "$src/oracle/imports.py") | tee records.log
     node "$src/oracle/actions.js" actions.bin | tee actions.log
     K_ACTION_ABI="$here/graph_abi/graph.rs" rustc --edition 2024 -O -L "$here" -l static=graph "$src/oracle/actions.rs" -o actions
     ./actions | tee -a actions.log
@@ -43,7 +45,7 @@ if [[ $# == 0 ]]; then
     python3 -B "$src/oracle/groups.py"
     export K_PIN=$(cat compiler-pin) EXACT3_PIN=$(cat exact3-pin)
     failed=()
-    cat graph.lsrk "$src/oracle/assembly.lsrk" > assembled.lsrk
+    python3 -B "$src/oracle/assembly.py" --prepare
     echo "Checking cursor, tree and expression integration"
     if "$LASER" test assembled.lsrk 2>&1 | tee assembled.log; then
         python3 -B "$src/oracle/assembly.py" | tee assembly.negative.log || failed+=(assembly_mutations)

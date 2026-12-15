@@ -2,11 +2,11 @@
   "scope": "cursor. K builds CST intervals, projects leaves, queries edited trees and measures edit geometry, dispatches view nodes and statement heads and conditional suffixes, checks item ends, checks names and property placement, handles import rows, call arguments, literal and element lines, recovers from rejected declarations, resolves free calls and methods, produces source repairs, and orders file and lexer diagnostics. Rust still parses the full grammar.",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "module_sha256": "932fc3de03d7e11b7cda4acc8e6320778b67f6ff359effafa9b25b8aab980e7e",
+  "module_sha256": "0c78c62fe13e4bffdac96ea57c4a1131eccd1ca01df285c8cfc93bd69dda869d",
   "vectors_sha256": {
-    "trees.bin": "6af0f0e7ec2df621bc77f02bd0c60e3701d3f6b9bd9545017cf34537fe81e10c",
+    "trees.bin": "d04b0509d71403661baf13645775abfe6c6711a51bee9f353294bdbf9905560a",
     "edited.bin": "91219bc1d19d6d1b4889e64f947ee551b94cfc07ef045d10756fba823b62cb28",
     "digits.bin": "aaba3efd7095c1d7ba907c769a8fdeaeb49b1a79010379815c213a3ba4db9685",
     "methods.bin": "2ffe942b4d1b6997895c1c7657fca0f78a6a90f3ef1891f89cb9bf416000d03b",
@@ -38,9 +38,9 @@
         "laser verify syntax.lsrk --lean --target=native64",
         "laser build syntax.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libsyntax.a"
       ],
-      "sites": 3106,
-      "approved": 1915,
-      "residual": 1191
+      "sites": 3119,
+      "approved": 1924,
+      "residual": 1195
     },
     "2": {
       "commands": [
@@ -53,9 +53,9 @@
         "python3 oracle/negative.py"
       ],
       "tests": 88,
-      "cst_vectors": 117,
+      "cst_vectors": 122,
       "public_queries": 266,
-      "geometry_vectors": 117,
+      "geometry_vectors": 122,
       "repair_vectors": {
         "method": 36,
         "number": 38,
@@ -83,7 +83,7 @@
       "multiline_margins": 24,
       "retired_views": 6,
       "resolved_calls": 128,
-      "mutations_rejected": 433
+      "mutations_rejected": 434
     },
     "3": {
       "commands": [
@@ -91,8 +91,21 @@
         "python3 oracle/install.py",
         "cargo test --offline --locked -j 1 -p contract-syntax -p contract-validate",
         "source ../oracle/adapter/compare.sh",
-        "source oracle/check_matches.sh"
+        "source oracle/check_matches.sh",
+        "bash omissions.sh $work",
+        "source oracle/generated.sh"
       ],
+      "generated": {
+        "inputs": 1000000,
+        "leaves": 17768127,
+        "nodes": 1848342,
+        "refusals": 496809
+      },
+      "omissions": {
+        "detected": 64,
+        "differences": 34,
+        "panics": 30
+      },
       "installed_expectations": 145,
       "installed_duplicates": 10,
       "installed_signatures": 54,
@@ -178,9 +191,9 @@
     "statement_closes": 53,
     "cancelled": 1,
     "node_requests": 88,
-    "trees": 117,
-    "nodes": 378,
-    "geometry": 117,
+    "trees": 122,
+    "nodes": 388,
+    "geometry": 122,
     "file_close": 66,
     "diagnostics": 65
   }

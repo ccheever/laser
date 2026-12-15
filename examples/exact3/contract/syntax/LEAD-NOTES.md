@@ -454,3 +454,21 @@ rows before the nine-word preorder node rows. Its source, wrapped
 text, slip flag and result layout are unchanged. Only the cursor
 adapter and replays use this entry in the landed groups. No shared
 record changes. See case 1246 in research.md.
+
+## Compiler 335a4d45
+
+All 123 numbered records now qualify for sibling imports, including
+CsToken, CsRow, CsLexer, CsParser and CsLexError. The production
+graph imports 17 directly and the standalone build keeps the same
+layout. No change to shared.lsrk. Keep the 48 sums in the consumer
+module. Records with booleans can travel individually across files.
+Slices of such records still fail LSR1003. See PLAN.md.
+
+## Joined action control at b6a8643bd7
+
+No new shared type requests. Use cs_p_action to consume nested if,
+elif, else and match statements into the document. Its loans match
+cs_p_action_line. Status 201 identifies a collection write anywhere
+in the statement. In that case the input state stays unchanged and
+the entire statement still needs a collection-aware caller. Existing
+cs_p_action_line callers retain the original dispatch behavior.

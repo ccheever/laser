@@ -1,9 +1,35 @@
 """Inject faults only into the combined cursor and tree commit operations."""
+import gzip
 from pathlib import Path
+import sys
 from seeds import run
 
-tests=Path("joined.lsrk").read_text()+Path(__file__).with_suffix(".lsrk").read_text()
+# The cursor check regenerates these two constants from the Rust oracle.
+# Here every item runs through the actual expression and statement owners.
+fixture = Path(__file__).parent / "vectors/repairs.lsrk.gz"
+with gzip.open(fixture,"rt") as source:
+    captures=[s for s in source if s.startswith(("const CS_CURSOR_BRANCHES:", "const CS_CURSOR_MATCHES:"))]
+assert len(captures)==2
+body="".join(captures)+Path(__file__).with_suffix(".lsrk").read_text()
+if sys.argv[1:]==["--prepare"]:
+    Path("assembled.lsrk").write_text(Path("graph.lsrk").read_text()+body)
+    sys.exit(0)
+tests=Path("joined.lsrk").read_text()+body
 seeds=[
+    ("control_if_depth","p.stmt_depth=f.depth-1","p.stmt_depth=f.depth","joint_controls_branches"),
+    ("control_first","let first=f.items==f.base+8","let first=false","joint_controls_branches"),
+    ("control_else","count: x.top-f.items","count: x.top-f.items+1","joint_controls_branches"),
+    ("control_match_kind","f.multi=cs_p_is_enum_match_ahead(p:, tokens:, text:)","f.multi=false","joint_controls_matches"),
+    ("control_match_arm","at=cs_ex_token_span(tokens:, i: f.site)","at=cs_ex_token_span(tokens:, i: f.head)","joint_controls_matches"),
+    ("control_match_slots","slots[i]=stk[f.base+5+i]","slots[i]=CS_NONE","joint_controls_matches"),
+    ("control_match_skip","retain: f.phase==CS_AC_ARMS and not f.multi","retain: false","joint_controls_matches"),
+    ("nested_skip_tree","if not retain: x.tree=saved.tree","if false: x.tree=saved.tree","joint_nested_discard"),
+    ("nested_skip_side","x.logs=saved.expr","x.logs=0","joint_nested_discard"),
+    ("nested_skip_maps","logs=saved.maps","logs=0","joint_nested_discard"),
+    ("nested_skip_error","saved: f.disabled, retain: false","saved: f.disabled, retain: true","joint_nested_discard"),
+    ("nested_step","f=pending.at(count)","f=pending.at(0)","joint_nested_retry"),
+    ("nested_write","if control and done.status==CS_ACTION_CHILD: return done","if false: return done","joint_nested_write"),
+    ("nested_capacity","stk.len-x.top<8","stk.len-x.top<=192","joint_nested_retry"),
     ("fold_span","idx: arms[index*3]","idx: arms[0]","joint_fold"),
     ("fold_retry","if tail==CS_NONE: return CS_NONE\n  t=work","if tail==CS_NONE: return CS_NONE\n  work=t","joint_fold"),
     ("fold_outer","item[0]=id\n    if index>0","item[0]=span\n    if index>0","joint_fold"),
