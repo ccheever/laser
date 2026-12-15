@@ -5,7 +5,7 @@ gpu/wgpu/src/checks.rs,636,src,untouched,0,,Pending
 gpu/wgpu/src/convert.rs,259,src,partial,2,convert.lsrk,All converters. Host constructs typed descriptors and formats errors. 40 mutations refused.
 gpu/wgpu/src/execute.rs,1000,src,partial,1,execute.lsrk,Timing source positions layout and unpadding. Host owns command objects callbacks and diagnostics.
 gpu/wgpu/src/lib.rs,604,src,partial,1,lib.lsrk,K session identity loss recovery FIFO pending and feature decisions. Host holds resources sources and channels.
-gpu/wgpu/src/submit.rs,591,src,partial,1,lib.lsrk,Staged identity ordering and cancellation. Remaining execution in Rust.
+gpu/wgpu/src/submit.rs,591,src,partial,1,submit.lsrk lib.lsrk,Limits grouping readiness barriers slots and rollback. Host retains futures pipeline workers and table lookup.
 gpu/wgpu/src/surfaces.rs,137,src,partial,2,surfaces.lsrk,Canvas actions and attachment edit gate. Host retains attachments and diagnostics.
 gpu/wgpu/src/surfaces_tests.rs,95,test,replayed,2,surfaces.lsrk,Four Rust cases and canvas answer vectors.
 gpu/wgpu/src/upload.rs,190,src,partial,1,upload.lsrk,K owns copy planning bytes credits and trim. Host owns Vec growth mapping channel submission and debug injection.

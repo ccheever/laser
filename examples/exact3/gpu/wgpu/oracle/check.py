@@ -38,11 +38,14 @@ impl=assemble()
 vectors=Path('oracle/vectors.txt')
 mode=sys.argv[1] if len(sys.argv)>1 else 'check'
 if mode=='replay':
-    lines=vectors.read_text().splitlines()
+    lines=vectors.read_text().splitlines()+Path('oracle/batches.txt').read_text().splitlines()
     if 'WG_FILE' in env:
         impl=Path(env['WG_FILE']).read_text()
         if env["WG_FILE"]=="execute.lsrk": impl="\n".join(Path(p).read_text() for p in ["types.lsrk","vendor/device/types.lsrk","vendor/base/005/text.lsrk"])+impl
         names=set(re.findall(r'pub fn (wg_\w+)',impl))
+        if env['WG_FILE']=='submit.lsrk':
+            impl=assemble()
+            names=set(re.findall(r'pub fn (wg_\w+)',Path('submit.lsrk').read_text()))
         if env['WG_FILE']=='lib.lsrk': names.add('wg_cancel_trace')
         lines=[v for v in lines if v.split('(')[0] in names]
     import tempfile
@@ -80,6 +83,7 @@ lines=re.findall(r'VECTOR (.+)',raw)
 assert lines and '1 passed' in raw
 if mode=='record': vectors.write_text('\n'.join(lines)+'\n')
 assert lines==vectors.read_text().splitlines()
+lines+=Path('oracle/batches.txt').read_text().splitlines()
 out=run(laser,'test',replay(impl,lines))
 mutant=impl.replace('if got<2:', 'if got<1:')
 assert mutant!=impl

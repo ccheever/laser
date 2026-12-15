@@ -124,3 +124,54 @@ pub fn test_wg_adapter() -> bool:
 		if i<15 and result!=2: return false
 		if i==15 and result!=1: return false
 	return true
+
+pub fn test_wg_plan() -> bool:
+	var plan: FixedArray[u32, 8]=fixed_new()
+	let tags=b"\x00\x0c\x0d\x17\x09\x20\x25\x0a\x00\x0a\x19"
+	if wg_queries(tags:, limit: 3, enabled: true, drop_queries: false)!=2: return false
+	if wg_queries(tags:, limit: 3, enabled: false, drop_queries: false)!=0: return false
+	if wg_queries(tags:, limit: 3, enabled: true, drop_queries: true)!=0: return false
+	plan[3]=wg_queries(tags:, limit: 1, enabled: true, drop_queries: false)
+	if plan[3]!=1: return false
+	if wg_drive(tags:, edit plan: plan.as_mut_slice(), flush_each: false)!=0: return false
+	if wg_drive(tags:, edit plan: plan.as_mut_slice(), flush_each: false)!=1: return false
+	if plan[2]!=1 or plan[4]!=1 or plan[5]!=1 or plan[6]!=4 or plan[7]!=0: return false
+	if wg_drive(tags:, edit plan: plan.as_mut_slice(), flush_each: false)!=3: return false
+	if wg_drive(tags:, edit plan: plan.as_mut_slice(), flush_each: false)!=2: return false
+	if plan[2]!=1 or plan[4]!=1 or plan[7]!=4294967295: return false
+	if wg_drive(tags:, edit plan: plan.as_mut_slice(), flush_each: false)!=8: return false
+	if plan[0]!=7 or plan[1]!=0: return false
+	if wg_drive(tags:, edit plan: plan.as_mut_slice(), flush_each: false)!=4: return false
+	if plan[5]!=7 or plan[6]!=10: return false
+	if wg_drive(tags:, edit plan: plan.as_mut_slice(), flush_each: false)!=5: return false
+	if wg_drive(tags:, edit plan: plan.as_mut_slice(), flush_each: false)!=6: return false
+	plan[0]=0
+	if wg_drive(tags: b"\x0c", edit plan: plan.as_mut_slice(), flush_each: false)!=7: return false
+	return plan[0]==0 and wg_batch(tags: b"", start: 1)==6
+
+pub fn test_wg_schedule() -> bool:
+	if not wg_earlier(has_refusal: false, old: 0, index: 99): return false
+	if not wg_earlier(has_refusal: true, old: 7, index: 6): return false
+	if wg_earlier(has_refusal: true, old: 7, index: 7) or wg_earlier(has_refusal: true, old: 7, index: 8): return false
+	if wg_workers(total: 1, available: 5, serial: false)!=1: return false
+	if wg_workers(total: 10, available: 5, serial: true)!=1: return false
+	if wg_workers(total: 10, available: 1, serial: false)!=2: return false
+	if wg_workers(total: 10, available: 8, serial: false)!=6: return false
+	if wg_workers(total: 5, available: 8, serial: false)!=5: return false
+	if wg_workers(total: 3, available: 5, serial: false)!=3: return false
+	if wg_workers(total: 6, available: 6, serial: false)!=6: return false
+	if wg_chunk(total: 7, workers: 3)!=3 or wg_chunk(total: 6, workers: 3)!=2: return false
+	if wg_settle(tag: 8, refused: false)!=2 or wg_settle(tag: 8, refused: true)!=1: return false
+	if wg_settle(tag: 9, refused: false)!=0 or wg_settle(tag: 9, refused: true)!=0: return false
+	if not wg_present_limit(window: false, usage: 0) or not wg_present_limit(window: true, usage: 4): return false
+	if wg_present_limit(window: true, usage: 8): return false
+	return not wg_read_limit(width: 4294967295, height: 4294967295, fmt: 6, limit: 18446744073709551615)
+
+pub fn test_wg_create_tags() -> bool:
+	let all=b"\x00\x01\x02\x03\x04\x05\x06\x07\x08\x1a\x1c\x1f\x27\x28"
+	for i in 0..<all.len:
+		if not wg_create(all[i]): return false
+	let rest=b"\x09\x0a\x0b\x0c\x0d\x0e\x0f\x10\x11\x12\x13\x14\x15\x16\x17\x18\x19\x1b\x1d\x1e\x20\x21\x22\x23\x24\x25\x26"
+	for i in 0..<rest.len:
+		if wg_create(rest[i]): return false
+	return true

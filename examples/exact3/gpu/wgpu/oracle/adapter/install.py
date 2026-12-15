@@ -133,3 +133,5 @@ def install(src):
         p.write_text(replace(s,'self.uploads.stats.','self.uploads.'))
     from .session import session
     session(src)
+    from .submit import submit
+    submit(src)

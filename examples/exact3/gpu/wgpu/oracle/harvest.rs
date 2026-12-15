@@ -7,6 +7,7 @@ fn vectors() {
     window::collect(); edits();
     execute::collect();
     session_vectors();
+    limits();
     crate::conversions::collect(); crate::conversions::descriptors(); masks();
     use surfaces::{CanvasGot, CanvasStep, canvas_step};
     use wgpu::CurrentSurfaceTexture as Got;
@@ -115,4 +116,30 @@ fn session_vectors(){
     }).collect();
     assert_eq!(cancelled.len(),4);
     println!("VECTOR wg_cancel_trace(first: 70, second: 20, third: 99, a: {}, b: {}, c: {}, last: {})",cancelled[0],cancelled[1],cancelled[2],cancelled[3]);
+}
+
+fn limits(){
+    let d=pollster::block_on(WgpuDevice::new(Capabilities::default())).unwrap();
+    let limits=wgpu::Limits{max_texture_dimension_2d:32,max_texture_array_layers:8,max_buffer_size:1024,..Default::default()};
+    let texture=Handle::new(0,1);
+    for width in [0,1,16,32,33] {
+        for height in [0,1,4,5,16,32,33] {
+            for layers in [0,8,9]{
+                let mut frame=Frame{commands:vec![Command::CreateTexture(texture,TextureDesc{
+                    size:Size{width,height},format:Format::Rgba16Float,usage:TextureUsage::COPY_SRC,samples:SampleCount::One,layers})],bytes:vec![]};
+                let code=match d.check_limits(&frame,&limits){
+                    Ok(())=>0,Err(e) if e.reason.starts_with("texture array layers")=>2,Err(e) if e.reason.starts_with("resource exceeds")=>1,other=>panic!("{other:?}")
+                };
+                println!("VECTOR wg_dimensions(width: {width}, height: {height}, layers: {layers}, dimension: 32, max_layers: 8)=={code}");
+                if code==0 && layers==0 {
+                    frame.commands.push(Command::ReadTexture{texture,into:1});
+                    println!("VECTOR wg_read_limit(width: {width}, height: {height}, fmt: 6, limit: 1024)=={}",d.check_limits(&frame,&limits).is_ok());
+                }
+            }
+        }
+    }
+    for size in [0,1,1023,1024,1025,u64::MAX]{
+        let f=Frame{commands:vec![Command::CreateBuffer(Handle::new(0,1),BufferDesc{size,usage:BufferUsage::COPY_DST})],bytes:vec![]};
+        println!("VECTOR wg_limit(size: {size}, limit: 1024)=={}",d.check_limits(&f,&limits).is_ok());
+    }
 }

@@ -73,3 +73,20 @@ loan. It compacts consumed ids before asking for additional backing space.
 The private oracle cancels submissions 70, 20, 99 in that order before
 the unsolicited loss reply, including a repeated loss. The stream of
 2,120 vectors includes all 128 combinations of pending sources.
+
+## Submission
+
+The unmodified tests drove a scratch copy with a boundary observer around
+each iteration of finish. It logged the actual exclusive stop cursor and
+operation. The harness retains the preceding and following tags so it can
+detect a write group crossing a barrier. After a package clean the full
+reference, including both ignored upload workloads, observed 192,361
+nonempty successful dispatch traces and 172 distinct spans on this host.
+This covers grouping decisions, not entire payloads or all aborted frames.
+The first collection reused a Cargo test artifact from a different scratch
+copy and mixed in an extra harvest test. That collection was discarded.
+Regeneration must isolate the package and check that no observer test leaks
+into the suite. The adapter consumes K requests for the pass boundaries,
+encoder flush barriers, timestamp slots, rollback and readiness. Resource
+creation scopes, thread execution and calls on the wgpu encoder stay in
+the host driver.

@@ -1362,6 +1362,141 @@ wg_generation(generation: 4294967295, loss: 0, physical: false)==0
 wg_generation(generation: 4294967295, loss: 1, physical: false)==0
 wg_generation(generation: 4294967295, loss: 2, physical: false)==0
 wg_cancel_trace(first: 70, second: 20, third: 99, a: 70, b: 20, c: 99, last: 0)
+wg_dimensions(width: 0, height: 0, layers: 0, dimension: 32, max_layers: 8)==0
+wg_read_limit(width: 0, height: 0, fmt: 6, limit: 1024)==true
+wg_dimensions(width: 0, height: 0, layers: 8, dimension: 32, max_layers: 8)==0
+wg_dimensions(width: 0, height: 0, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 0, height: 1, layers: 0, dimension: 32, max_layers: 8)==0
+wg_read_limit(width: 0, height: 1, fmt: 6, limit: 1024)==true
+wg_dimensions(width: 0, height: 1, layers: 8, dimension: 32, max_layers: 8)==0
+wg_dimensions(width: 0, height: 1, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 0, height: 4, layers: 0, dimension: 32, max_layers: 8)==0
+wg_read_limit(width: 0, height: 4, fmt: 6, limit: 1024)==true
+wg_dimensions(width: 0, height: 4, layers: 8, dimension: 32, max_layers: 8)==0
+wg_dimensions(width: 0, height: 4, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 0, height: 5, layers: 0, dimension: 32, max_layers: 8)==0
+wg_read_limit(width: 0, height: 5, fmt: 6, limit: 1024)==true
+wg_dimensions(width: 0, height: 5, layers: 8, dimension: 32, max_layers: 8)==0
+wg_dimensions(width: 0, height: 5, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 0, height: 16, layers: 0, dimension: 32, max_layers: 8)==0
+wg_read_limit(width: 0, height: 16, fmt: 6, limit: 1024)==true
+wg_dimensions(width: 0, height: 16, layers: 8, dimension: 32, max_layers: 8)==0
+wg_dimensions(width: 0, height: 16, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 0, height: 32, layers: 0, dimension: 32, max_layers: 8)==0
+wg_read_limit(width: 0, height: 32, fmt: 6, limit: 1024)==true
+wg_dimensions(width: 0, height: 32, layers: 8, dimension: 32, max_layers: 8)==0
+wg_dimensions(width: 0, height: 32, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 0, height: 33, layers: 0, dimension: 32, max_layers: 8)==1
+wg_dimensions(width: 0, height: 33, layers: 8, dimension: 32, max_layers: 8)==1
+wg_dimensions(width: 0, height: 33, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 1, height: 0, layers: 0, dimension: 32, max_layers: 8)==0
+wg_read_limit(width: 1, height: 0, fmt: 6, limit: 1024)==true
+wg_dimensions(width: 1, height: 0, layers: 8, dimension: 32, max_layers: 8)==0
+wg_dimensions(width: 1, height: 0, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 1, height: 1, layers: 0, dimension: 32, max_layers: 8)==0
+wg_read_limit(width: 1, height: 1, fmt: 6, limit: 1024)==true
+wg_dimensions(width: 1, height: 1, layers: 8, dimension: 32, max_layers: 8)==0
+wg_dimensions(width: 1, height: 1, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 1, height: 4, layers: 0, dimension: 32, max_layers: 8)==0
+wg_read_limit(width: 1, height: 4, fmt: 6, limit: 1024)==true
+wg_dimensions(width: 1, height: 4, layers: 8, dimension: 32, max_layers: 8)==0
+wg_dimensions(width: 1, height: 4, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 1, height: 5, layers: 0, dimension: 32, max_layers: 8)==0
+wg_read_limit(width: 1, height: 5, fmt: 6, limit: 1024)==false
+wg_dimensions(width: 1, height: 5, layers: 8, dimension: 32, max_layers: 8)==0
+wg_dimensions(width: 1, height: 5, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 1, height: 16, layers: 0, dimension: 32, max_layers: 8)==0
+wg_read_limit(width: 1, height: 16, fmt: 6, limit: 1024)==false
+wg_dimensions(width: 1, height: 16, layers: 8, dimension: 32, max_layers: 8)==0
+wg_dimensions(width: 1, height: 16, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 1, height: 32, layers: 0, dimension: 32, max_layers: 8)==0
+wg_read_limit(width: 1, height: 32, fmt: 6, limit: 1024)==false
+wg_dimensions(width: 1, height: 32, layers: 8, dimension: 32, max_layers: 8)==0
+wg_dimensions(width: 1, height: 32, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 1, height: 33, layers: 0, dimension: 32, max_layers: 8)==1
+wg_dimensions(width: 1, height: 33, layers: 8, dimension: 32, max_layers: 8)==1
+wg_dimensions(width: 1, height: 33, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 16, height: 0, layers: 0, dimension: 32, max_layers: 8)==0
+wg_read_limit(width: 16, height: 0, fmt: 6, limit: 1024)==true
+wg_dimensions(width: 16, height: 0, layers: 8, dimension: 32, max_layers: 8)==0
+wg_dimensions(width: 16, height: 0, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 16, height: 1, layers: 0, dimension: 32, max_layers: 8)==0
+wg_read_limit(width: 16, height: 1, fmt: 6, limit: 1024)==true
+wg_dimensions(width: 16, height: 1, layers: 8, dimension: 32, max_layers: 8)==0
+wg_dimensions(width: 16, height: 1, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 16, height: 4, layers: 0, dimension: 32, max_layers: 8)==0
+wg_read_limit(width: 16, height: 4, fmt: 6, limit: 1024)==true
+wg_dimensions(width: 16, height: 4, layers: 8, dimension: 32, max_layers: 8)==0
+wg_dimensions(width: 16, height: 4, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 16, height: 5, layers: 0, dimension: 32, max_layers: 8)==0
+wg_read_limit(width: 16, height: 5, fmt: 6, limit: 1024)==false
+wg_dimensions(width: 16, height: 5, layers: 8, dimension: 32, max_layers: 8)==0
+wg_dimensions(width: 16, height: 5, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 16, height: 16, layers: 0, dimension: 32, max_layers: 8)==0
+wg_read_limit(width: 16, height: 16, fmt: 6, limit: 1024)==false
+wg_dimensions(width: 16, height: 16, layers: 8, dimension: 32, max_layers: 8)==0
+wg_dimensions(width: 16, height: 16, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 16, height: 32, layers: 0, dimension: 32, max_layers: 8)==0
+wg_read_limit(width: 16, height: 32, fmt: 6, limit: 1024)==false
+wg_dimensions(width: 16, height: 32, layers: 8, dimension: 32, max_layers: 8)==0
+wg_dimensions(width: 16, height: 32, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 16, height: 33, layers: 0, dimension: 32, max_layers: 8)==1
+wg_dimensions(width: 16, height: 33, layers: 8, dimension: 32, max_layers: 8)==1
+wg_dimensions(width: 16, height: 33, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 32, height: 0, layers: 0, dimension: 32, max_layers: 8)==0
+wg_read_limit(width: 32, height: 0, fmt: 6, limit: 1024)==true
+wg_dimensions(width: 32, height: 0, layers: 8, dimension: 32, max_layers: 8)==0
+wg_dimensions(width: 32, height: 0, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 32, height: 1, layers: 0, dimension: 32, max_layers: 8)==0
+wg_read_limit(width: 32, height: 1, fmt: 6, limit: 1024)==true
+wg_dimensions(width: 32, height: 1, layers: 8, dimension: 32, max_layers: 8)==0
+wg_dimensions(width: 32, height: 1, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 32, height: 4, layers: 0, dimension: 32, max_layers: 8)==0
+wg_read_limit(width: 32, height: 4, fmt: 6, limit: 1024)==true
+wg_dimensions(width: 32, height: 4, layers: 8, dimension: 32, max_layers: 8)==0
+wg_dimensions(width: 32, height: 4, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 32, height: 5, layers: 0, dimension: 32, max_layers: 8)==0
+wg_read_limit(width: 32, height: 5, fmt: 6, limit: 1024)==false
+wg_dimensions(width: 32, height: 5, layers: 8, dimension: 32, max_layers: 8)==0
+wg_dimensions(width: 32, height: 5, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 32, height: 16, layers: 0, dimension: 32, max_layers: 8)==0
+wg_read_limit(width: 32, height: 16, fmt: 6, limit: 1024)==false
+wg_dimensions(width: 32, height: 16, layers: 8, dimension: 32, max_layers: 8)==0
+wg_dimensions(width: 32, height: 16, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 32, height: 32, layers: 0, dimension: 32, max_layers: 8)==0
+wg_read_limit(width: 32, height: 32, fmt: 6, limit: 1024)==false
+wg_dimensions(width: 32, height: 32, layers: 8, dimension: 32, max_layers: 8)==0
+wg_dimensions(width: 32, height: 32, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 32, height: 33, layers: 0, dimension: 32, max_layers: 8)==1
+wg_dimensions(width: 32, height: 33, layers: 8, dimension: 32, max_layers: 8)==1
+wg_dimensions(width: 32, height: 33, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 33, height: 0, layers: 0, dimension: 32, max_layers: 8)==1
+wg_dimensions(width: 33, height: 0, layers: 8, dimension: 32, max_layers: 8)==1
+wg_dimensions(width: 33, height: 0, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 33, height: 1, layers: 0, dimension: 32, max_layers: 8)==1
+wg_dimensions(width: 33, height: 1, layers: 8, dimension: 32, max_layers: 8)==1
+wg_dimensions(width: 33, height: 1, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 33, height: 4, layers: 0, dimension: 32, max_layers: 8)==1
+wg_dimensions(width: 33, height: 4, layers: 8, dimension: 32, max_layers: 8)==1
+wg_dimensions(width: 33, height: 4, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 33, height: 5, layers: 0, dimension: 32, max_layers: 8)==1
+wg_dimensions(width: 33, height: 5, layers: 8, dimension: 32, max_layers: 8)==1
+wg_dimensions(width: 33, height: 5, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 33, height: 16, layers: 0, dimension: 32, max_layers: 8)==1
+wg_dimensions(width: 33, height: 16, layers: 8, dimension: 32, max_layers: 8)==1
+wg_dimensions(width: 33, height: 16, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 33, height: 32, layers: 0, dimension: 32, max_layers: 8)==1
+wg_dimensions(width: 33, height: 32, layers: 8, dimension: 32, max_layers: 8)==1
+wg_dimensions(width: 33, height: 32, layers: 9, dimension: 32, max_layers: 8)==2
+wg_dimensions(width: 33, height: 33, layers: 0, dimension: 32, max_layers: 8)==1
+wg_dimensions(width: 33, height: 33, layers: 8, dimension: 32, max_layers: 8)==1
+wg_dimensions(width: 33, height: 33, layers: 9, dimension: 32, max_layers: 8)==2
+wg_limit(size: 0, limit: 1024)==true
+wg_limit(size: 1, limit: 1024)==true
+wg_limit(size: 1023, limit: 1024)==true
+wg_limit(size: 1024, limit: 1024)==true
+wg_limit(size: 1025, limit: 1024)==false
+wg_limit(size: 18446744073709551615, limit: 1024)==false
 wg_format(tag: 0)==14
 wg_format(tag: 1)==15
 wg_format(tag: 2)==6
