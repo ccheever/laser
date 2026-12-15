@@ -5,8 +5,8 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "lean": {
     "command": "laser verify joined.lsrk --lean --target=native64",
-    "approved": 2647,
-    "residual": 1527
+    "approved": 3187,
+    "residual": 1596
   },
   "replay": {
     "command": "laser test tests.lsrk",

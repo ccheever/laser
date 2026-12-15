@@ -1,1 +1,7 @@
 launch.lsrk
+storage.lsrk
+sounds.lsrk
+media_session.lsrk
+layout_step.lsrk
+midi.lsrk
+json.lsrk

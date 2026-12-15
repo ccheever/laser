@@ -1,0 +1,91 @@
+fn cs_st_media_action(edit p: CsParser, edit s: CsSteps, tokens: Slice[u32], text: Slice[u8], edit msg: Slice[u8]) -> u32:
+  let idx=cs_p_str_lit(edit p:, edit s:, tokens:, text:, edit msg:, what: b"a media session action, as \x22seekforward\x22")
+  if s.code!=0: return CS_NONE
+  let token=cs_token_at(tokens:, idx: idx)
+  let rest=text.tail(token.text.start)
+  let word=rest.take(token.text.end-token.text.start)
+  let action=cs_table_index(table: b"play\x00pause\x00seekbackward\x00seekforward\x00seekto\x00previoustrack\x00nexttrack\x00stop\x00", word:)
+  if action==CS_NONE:
+    var message0: u32=0
+    message0=cs_bytes(edit dst: msg, pos: message0, src: b"`")
+    message0=cs_bytes(edit dst: msg, pos: message0, src: word)
+    message0=cs_bytes(edit dst: msg, pos: message0, src: b"` is not a media session action: play, pause, seekbackward, seekforward, seekto, previoustrack, nexttrack, stop")
+    cs_st_error(edit s:, code: 501, idx: idx, end: message0)
+    return CS_NONE
+  return idx
+
+fn cs_p_tap_media_session(edit p: CsParser, edit s: CsSteps, tokens: Slice[u32], text: Slice[u8], src: Slice[u8], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit side: Slice[u32], edit msg: Slice[u8], edit stack: Slice[u32], edit lines: Slice[u32]) -> u32:
+  let keyword=cs_p_next(edit p:, tokens:)
+  let idx=cs_st_media_action(edit p:, edit s:, tokens:, text:, edit msg:)
+  if s.code!=0: return CS_NONE
+  let token=cs_token_at(tokens:, idx: idx)
+  var seconds=CS_NONE
+  if cs_p_peek_kind(p:, tokens:)==CS_T_NUMBER or cs_p_at_punct(p:, tokens:, text:, word: b"-"):
+    if not cs_token_word(t: token, text:, word: b"seekto") and not cs_token_word(t: token, text:, word: b"seekbackward") and not cs_token_word(t: token, text:, word: b"seekforward"):
+      var message1: u32=0
+      message1=cs_bytes(edit dst: msg, pos: message1, src: b"`mediasession \x22")
+      message1=cs_p_print_atom(t: cs_token_at(tokens:, idx: idx), text:, edit dst: msg, pos: message1)
+      message1=cs_bytes(edit dst: msg, pos: message1, src: b"\x22` takes no seconds")
+      cs_st_error(edit s:, code: 501, idx: p.pos, end: message1)
+      return CS_NONE
+    let n=cs_p_step_number(edit p:, edit s:, tokens:, text:, edit msg:, what: b"seconds")
+    if s.code!=0: return CS_NONE
+    if n<0.0:
+      var message2: u32=0
+      message2=cs_bytes(edit dst: msg, pos: message2, src: b"`mediasession \x22")
+      message2=cs_p_print_atom(t: cs_token_at(tokens:, idx: idx), text:, edit dst: msg, pos: message2)
+      message2=cs_bytes(edit dst: msg, pos: message2, src: b"\x22` takes seconds of 0 or more, not ")
+      message2=cs_st_fmt(value: n, edit dst: msg, pos: message2)
+      cs_st_error(edit s:, code: 501, idx: idx, end: message2)
+      return CS_NONE
+    var payload3: FixedArray[u64, 1]=fixed_new()
+    payload3[0]=f64_to_bits(n)
+    seconds=cs_st_row(edit s:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 179, tag: 0, payload: payload3.as_slice())
+    if s.code!=0: return CS_NONE
+  else if cs_token_word(t: token, text:, word: b"seekto"):
+    var message4: u32=0
+    message4=cs_bytes(edit dst: msg, pos: message4, src: b"`mediasession \x22seekto\x22` takes the time to seek to, in seconds: `mediasession \x22seekto\x22 600`")
+    cs_st_error(edit s:, code: 501, idx: idx, end: message4)
+    return CS_NONE
+  let action=cs_st_token(edit s:, edit ranges:, edit kinds:, edit buf:, tokens:, text:, idx: idx)
+  if s.code!=0: return CS_NONE
+  var payload5: FixedArray[u64, 2]=fixed_new()
+  payload5[0]=as_u64(action)
+  payload5[1]=as_u64(seconds)
+  return cs_st_row(edit s:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 157, tag: 8, payload: payload5.as_slice())
+
+fn cs_p_expect_media_session(edit p: CsParser, edit s: CsSteps, tokens: Slice[u32], text: Slice[u8], src: Slice[u8], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit side: Slice[u32], edit msg: Slice[u8], edit stack: Slice[u32], edit lines: Slice[u32], span: u32) -> u32:
+  if cs_st_in(t: cs_p_peek(p:, tokens:), text:, words: b"has missing"):
+    let present=cs_p_at_ident(p:, tokens:, text:, word: b"has")
+    let mode=cs_p_next(edit p:, tokens:)
+    let idx=cs_st_media_action(edit p:, edit s:, tokens:, text:, edit msg:)
+    if s.code!=0: return CS_NONE
+    let action=cs_st_token(edit s:, edit ranges:, edit kinds:, edit buf:, tokens:, text:, idx: idx)
+    if s.code!=0: return CS_NONE
+    var payload6: FixedArray[u64, 3]=fixed_new()
+    payload6[0]=as_u64(action)
+    payload6[1]=as_u64(cs_st_bool(present))
+    payload6[2]=as_u64(span)
+    return cs_st_row(edit s:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 163, tag: 38, payload: payload6.as_slice())
+  if not cs_st_in(t: cs_p_peek(p:, tokens:), text:, words: b"owner title artist album artwork playbackState"):
+    var message7: u32=0
+    message7=cs_bytes(edit dst: msg, pos: message7, src: b"`expect mediasession title == \x22\xe2\x80\xa6\x22` (owner, title, artist, album, artwork, playbackState), or `has \x22seekto\x22` / `missing \x22seekto\x22`")
+    cs_st_error(edit s:, code: 501, idx: p.pos, end: message7)
+    return CS_NONE
+  let idx=p.pos
+  let name=cs_p_next(edit p:, tokens:)
+  cs_st_expect(edit p:, edit s:, tokens:, text:, edit msg:, punct: true, word: b"==")
+  if s.code!=0: return CS_NONE
+  var value=CS_NONE
+  if not (cs_token_word(t: name, text:, word: b"owner") and cs_st_eat(edit p:, tokens:, text:, word: b"none")):
+    let raw=cs_p_str_lit(edit p:, edit s:, tokens:, text:, edit msg:, what: b"a string")
+    if s.code!=0: return CS_NONE
+    value=cs_st_token(edit s:, edit ranges:, edit kinds:, edit buf:, tokens:, text:, idx: raw)
+    if s.code!=0: return CS_NONE
+  let field=cs_st_token(edit s:, edit ranges:, edit kinds:, edit buf:, tokens:, text:, idx: idx)
+  if s.code!=0: return CS_NONE
+  var payload8: FixedArray[u64, 3]=fixed_new()
+  payload8[0]=as_u64(field)
+  payload8[1]=as_u64(value)
+  payload8[2]=as_u64(span)
+  return cs_st_row(edit s:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 163, tag: 37, payload: payload8.as_slice())
