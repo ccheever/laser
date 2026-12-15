@@ -206,3 +206,15 @@ The 1,097 production lines are listed in sources.txt. Scaffolding is
 1,101 lines in oracle/adapter and 36 lines in check.sh. The first
 count includes projection code reused at integration. Measurements,
 TSV data and imported sibling projections are excluded.
+
+## Shared thunk registry
+
+cl_sharing_registry consumes owner triples and bucket lengths. It
+reports a high water mark and sorted distinct SVG arm tags.
+cl_sharing_route searches the generation's sorted region-instance
+pairs. cl_sharing_alias compares owner triples before registration and
+cl_sharing_owner chooses search, owner lookup and scoped reads.
+cl_sharing_receipt applies cl_sharing_body and binds a cache hit to a
+checked type from the append-only result loan. The adapter no longer
+keeps an optional type per thunk. SVG consumers still require a Rust
+set and Scope and Ty payloads are borrowed from their live producers.

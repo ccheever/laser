@@ -3,6 +3,11 @@ import re
 
 # Function, old source, replacement, test, optional replay helper.
 seeds=[
+    ('sharing_alias','if not equal','if equal','registry_routes',''),
+    ('sharing_registry','if owners[p]!=2','if owners[p]==2','registry_routes',''),
+    ('sharing_route','return routes[mid*2+1]','return routes[mid*2]','registry_routes',''),
+    ('sharing_owner','if depth>=48','if depth>48','registry_owner',''),
+    ('sharing_receipt','state[3]=types[id]-1','state[3]=types[id]','registry_types',''),
     ('groups','let j=ids.len-i-1','let j=i','prepare_groups',''),
     ('mark','if i>=root','if i>root','prepare_groups',''),
     ('parameter','x: most','x: index','prepare_param',''),

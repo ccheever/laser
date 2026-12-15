@@ -36,6 +36,12 @@ fn main(){
     assert!(cl_components_parameter(b"x",b"a",4,3,&mut [0;80]).unwrap()>0);
     m.fill(0);
     t.fill(0);
+    let owners=[2,3,1,2,3,1];
+    assert_eq!(cl_sharing_registry(&owners,&[1,1,1],&mut [0;2],&mut [0;3]).unwrap(),2);
+    assert!(cl_sharing_alias(&owners,0,1,true).unwrap());
+    assert_eq!(cl_sharing_route(&[1,4],1,3).unwrap(),4);
+    assert_eq!(cl_sharing_owner(1,0,2,2,true,false).unwrap(),3);
+    assert_eq!(cl_sharing_receipt(&mut [0;2],&mut [0;5],&mut [0;4],&mut [0;1],0,0,3,4,0).unwrap(),3);
     let vertices=[1,1,3,1];
     assert_eq!(cl_components_counts(&vertices,&[1],&mut d).unwrap(),0);
     assert_eq!(d[1],1);

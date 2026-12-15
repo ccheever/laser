@@ -5,15 +5,18 @@ from check import tests,join,group,root,work,parent
 
 def single(name):
     prefix='const CL_NONE: u32=4294967295\n'
-    if name in ('names','projection','frames','contexts','calls','regions','catalog','directory','preparation'):
+    if name in ('names','projection','frames','contexts','calls','regions','catalog','directory','preparation','registry'):
         base=['fields','text','checksum','radix','cursor']
         prefix='\n'.join(join.joined(parent/'vendor/base'/(f+'.lsrk')).expandtabs(2) for f in base)
         prefix+='\n'+join.joined(parent/'foundation/bytes.lsrk')
-    if name in ('catalog','directory','preparation'):
+    if name in ('catalog','directory','preparation','registry'):
         prefix+='\n'+join.joined(parent/'types.lsrk')
+        if name=='registry':
+            prefix+='\n'+join.joined(parent/'foundation/operand.lsrk').split('@export_abi')[0]
+            for dep in ['catalog','sharing']:prefix+='\n'+join.joined(group/(dep+'.lsrk'))
         path=group/'fault.lsrk'
         path.write_text(prefix+'\n'+join.joined(group/(name+'.lsrk'))+'\n'+(root/(name+'.lsrk')).read_text())
-        if name in ('catalog','directory'):
+        if name in ('catalog','directory','registry'):
             # Local fixed arrays cannot be loaned as imported record
             # slices. Run the same K cases plus real writes via the ABI.
             import re

@@ -16,3 +16,5 @@ preparation.lsrk	47	n==CL_NONE	false	base_padded rejects the poisoned offset sin
 preparation.lsrk	48	false	true	Changing upper while hex is false cannot affect decimal digits. The hex change was independently refused.
 preparation.lsrk	49	b<0	false	The only negative return is -1 whose u32 conversion is the same CL_NONE returned explicitly.
 preparation.lsrk	49	<	<=	A successful decimal includes at least one digit. The return is either positive or -1.
+catalog.lsrk	34	<	<=	With n greater than one the loop breaks before doubling past half. With one value this adds an identity copy.
+catalog.lsrk	39	<	<=	At equality lo+width already equals the initialized midpoint n.

@@ -222,3 +222,12 @@ and two divisions. A separate trace assertion failed on cl_sharing_region.
 The old trace directory combined exact-core-eval and the later
 operand_limits tests. The dependent run alone records cl_sharing_nodes.
 Width now has its own trace and must demonstrate cl_sharing_region.
+
+## Update 6, sharing.rs
+
+The registry reads the same owner order as the thunk table for the
+thunk prefix and uses a stable merge for the union of SVG tags. Plan
+and syntax still supply structural comparisons and frame cuts. Type
+indices refer to completed results in publication order. Re-entry,
+failure and hits use the original cl_sharing_body transaction. The
+test-only global bucket and wrong sibling seeds remain active.
