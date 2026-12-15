@@ -1,17 +1,16 @@
 use crate::k;
+fn words(f: &Fact) -> [u64; 6] {
+    [
+        f.handle,
+        f.asked.into(),
+        f.frames.into(),
+        f.width.into(),
+        f.height.into(),
+        f.ticks.into(),
+    ]
+}
 fn values(rows: &[Fact]) -> Vec<u64> {
-    rows.iter()
-        .flat_map(|f| {
-            [
-                f.handle,
-                f.asked.into(),
-                f.frames.into(),
-                f.width.into(),
-                f.height.into(),
-                f.ticks.into(),
-            ]
-        })
-        .collect()
+    rows.iter().flat_map(words).collect()
 }
 impl Facts {
     pub fn new(rows: Vec<Fact>) -> Self {
@@ -27,10 +26,15 @@ impl Facts {
     }
     fn get(&self, id: u64, bit: u8) -> [u32; 2] {
         let mut answer = [0; 2];
-        if k::ga_fact(&values(&self.rows), id, bit.into(), &mut answer).unwrap() != 0 {
-            not_asked(id, bit)
+        let mut range = [0, self.rows.len().try_into().unwrap(), 0, 0];
+        let mut row = [0; 6];
+        loop {
+            match k::ga_probe(id, bit.into(), &row, &mut range, &mut answer).unwrap() {
+                1 => row = words(&self.rows[range[2] as usize]),
+                0 => return answer,
+                _ => not_asked(id, bit),
+            }
         }
-        answer
     }
     pub fn frames(&self, p: Picture) -> u32 {
         self.get(p.0, FRAMES)[0]

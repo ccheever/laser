@@ -2,7 +2,7 @@
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "laser": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
-  "source_sha256": "115123e2cbf2d144570bfb5c8e313dd604ca9675d2de0239081e39e62bc40739",
+  "source_sha256": "e14f817a4690c946f5da9267230b5835513ed7ccc22a2efd286d8796e580e879",
   "1": {
     "commands": [
       "laser build --release --lean --target=native64 --emit-abi",
@@ -10,36 +10,56 @@
       "laser build --release --lean --target=wasm32"
     ],
     "native64": {
-      "approved": 897,
-      "residual": 1254,
-      "functions": 169
+      "approved": 1062,
+      "residual": 1394,
+      "functions": 209
     },
     "wasm32": {
-      "approved": 897,
-      "residual": 1254,
-      "functions": 169
+      "approved": 1062,
+      "residual": 1394,
+      "functions": 209
     }
   },
   "2": {
     "commands": [
       "cargo build --offline --locked -p exact-game-asset -p exact-game-core",
+      "python3 oracle/harvest.py",
       "rustc oracle/vectors.rs + run",
       "python3 oracle/replay.py",
       "laser test suite.lsrk --target=native64",
+      "cargo build --target wasm32-unknown-unknown --offline --locked -p exact-game-asset --example asset_refusals_wasm --release",
       "node oracle/wasm.mjs",
       "python3 oracle/mutate.py"
     ],
     "vectors": {
-      "wire": 148,
+      "wire": 159,
       "pixel": 3,
       "lookup": 6,
       "pcm": 4,
+      "paint": 4,
+      "delivery": 4,
+      "bundle": 176,
+      "transfer": 2,
+      "facts": 5,
+      "decl": 3,
+      "rectangle": 3,
+      "errors": 20,
+      "compose": 3,
+      "writer": 1,
+      "schema": 6,
+      "registration": 1,
+      "verdicts": 1,
+      "model_verdicts": 1,
+      "motion_counts": 1,
+      "variants": 16,
+      "levels": 24,
+      "geometry": 1,
       "model": 398,
       "motion": 22,
       "chain": 268
     },
-    "parity_tests": 34,
-    "wasm": "wasm32 34 passed",
+    "parity_tests": 62,
+    "wasm": "wasm32 62 passed\nverdicts 8554509716166034186 matches Rust\nmodel_verdicts -1904745631231060854 matches Rust\nmotion_counts 3 matches Rust",
     "mutations": [
       "refused model",
       "refused motion",
@@ -48,8 +68,31 @@
       "refused lookup",
       "refused pcm",
       "refused pixel",
-      "refused chain"
-    ]
+      "refused chain",
+      "refused levels",
+      "refused variants",
+      "refused facts",
+      "refused decl",
+      "refused rectangle",
+      "refused schema",
+      "refused registration",
+      "refused errors",
+      "refused bundle",
+      "refused credit",
+      "refused admission",
+      "refused publication",
+      "refused cancel",
+      "refused animated",
+      "refused writer",
+      "refused compose",
+      "refused example",
+      "refused geometry",
+      "refused paint",
+      "refused header"
+    ],
+    "vector_count": 1132,
+    "vectors_sha256": "362a54fb7ac12d03af171f558fbdb769c572f8a48f577511d458d191071512b1",
+    "mutation_count": 28
   },
   "3": {
     "commands": [

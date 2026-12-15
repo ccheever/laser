@@ -8,7 +8,7 @@ use crate::{
 
 impl Curve<'_> {
     pub fn len(self) -> usize {
-        self.0.len() / 56
+        k::ga_count(self.0.len() as _, 12).unwrap() as usize
     }
     pub fn is_empty(self) -> bool {
         self.0.is_empty()
@@ -27,7 +27,7 @@ impl Curve<'_> {
 }
 impl<'a> AnimationClip<'a> {
     pub fn node_count(self) -> u32 {
-        (self.curves.len() / 24) as _
+        k::ga_count(self.curves.len() as _, 11).unwrap()
     }
     pub fn curve(self, node: u32, track: u32) -> Option<Curve<'a>> {
         let mut span = [0; 2];
@@ -68,13 +68,13 @@ impl<'a> AnimatedModel<'a> {
         })
     }
     pub fn node_count(self) -> u32 {
-        (self.sections[0].len() / 56) as _
+        k::ga_count(self.sections[0].len() as _, 6).unwrap()
     }
     pub fn joint_count(self) -> u32 {
-        (self.sections[1].len() / 56) as _
+        k::ga_count(self.sections[1].len() as _, 7).unwrap()
     }
     pub fn clip_count(self) -> u32 {
-        (self.sections[2].len() / 24) as _
+        k::ga_count(self.sections[2].len() as _, 8).unwrap()
     }
     fn text(self, at: u32, len: u32) -> &'a str {
         std::str::from_utf8(&self.sections[7][at as usize..][..len as usize]).unwrap()

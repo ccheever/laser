@@ -24,9 +24,7 @@ impl<'a> ModelRecord<'a> {
         self.sections[1]
     }
     pub fn counts(&self) -> [u32; 6] {
-        std::array::from_fn(|i| {
-            (self.sections[i].len() / [VERTEX, 4, PART, MATERIAL, NODE, 8][i]) as _
-        })
+        std::array::from_fn(|i| k::ga_count(self.sections[i].len() as _, i as _).unwrap())
     }
     pub fn part(&self, i: u32) -> Option<Part> {
         let a = row::<12>(self.sections[2], i as _, false)?;

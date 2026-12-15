@@ -1,6 +1,9 @@
 extern crate ga_ffi as k;
 fn result(code: u32) -> Result<(), Refused> {
     use Refused::*;
+    if code == 840 {
+        panic!("a seeded reader indexed outside its record");
+    }
     if code == 0 {
         return Ok(());
     }

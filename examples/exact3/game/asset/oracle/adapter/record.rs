@@ -69,7 +69,7 @@ impl PictureRecord<'_> {
         self.lookup(1, name)
     }
     pub fn pixel_bytes(&self) -> usize {
-        self.width as usize * self.height as usize * 4
+        k::ga_pixel_bytes(self.width, self.height).unwrap() as usize
     }
     pub fn pixels_into(&self, dst: &mut [u8]) -> Result<(), Refused> {
         result(k::ga_pixels(self.data, &self.info, 0, self.height, 0, &[], dst).unwrap())

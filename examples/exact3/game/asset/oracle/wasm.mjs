@@ -12,3 +12,13 @@ for(const name of tests){
   if(status || result[0]!==1) throw Error(name+" status "+status+" value "+result[0])
 }
 console.log("wasm32",tests.length,"passed")
+const rust=readFileSync(process.env.CARGO_TARGET_DIR+"/wasm32-unknown-unknown/release/examples/asset_refusals_wasm.wasm")
+const {instance:{exports:oracle}}=await WebAssembly.instantiate(rust)
+for(const name of ["verdicts","model_verdicts","motion_counts"]){
+  const status=e["laser_ga_example_"+name](ptr)
+  const bytes=new DataView(e.memory.buffer,ptr)
+  const actual=name==="motion_counts"?bytes.getUint32(0,true):bytes.getBigInt64(0,true)
+  const expected=oracle[name]()
+  if(status || actual!==expected) throw Error(name+" "+status+" "+actual+" != "+expected)
+  console.log(name,actual.toString(),"matches Rust")
+}

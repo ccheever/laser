@@ -104,6 +104,7 @@ mod models;
 fn model_cases() {
     use exact_game_asset::{animation::AnimatedModel, model::ModelRecord};
     let bytes = models::triangle();
+    send("geometry", &bytes);
     for end in 0..=bytes.len() {
         let b = &bytes[..end];
         send("model", &[&[code(ModelRecord::read(b))][..], b].concat());

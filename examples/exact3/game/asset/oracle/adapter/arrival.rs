@@ -32,15 +32,25 @@ impl Shelf {
     }
     pub fn keep(&self, handle: u64, size: [u32; 2]) -> &'static str {
         let s = &mut *self.0.borrow_mut();
-        match k::ga_keep(&s.cat,&mut s.state,handle,size[0],size[1],cfg!(debug_assertions)).unwrap(){
- 838=>panic!("more pictures are kept as producers' own textures than there are arrays for them (8): bake tiles drawn together into one atlas, and glyph sets into one picture"),
- 832=>{
- let keepers=s.view().and_then(|c|c.find(handle)).map_or(0,|e|e.keepers);
- let kept=s.state[2];
- panic!("the picture {handle:#018x} is kept by more producers than its settings state ({keepers}), each an array the bake's ledger counts: write `keepers {}` beside its `tiles` or `glyphs`", kept+1)
- }
- i=>KEPT[i as usize]
- }
+        let slot = k::ga_keep(
+            &s.cat,
+            &mut s.state,
+            handle,
+            size[0],
+            size[1],
+            cfg!(debug_assertions),
+        )
+        .unwrap();
+        match slot {
+            838 => panic!("more pictures are kept as producers' own textures than there are arrays for them (8): bake tiles drawn together into one atlas, and glyph sets into one picture"),
+            832 => {
+                let keepers=s.view().and_then(|c|c.find(handle)).map_or(0, |e|e.keepers);
+                let mut indices=[0;8];
+                let kept=k::ga_owners(&s.state,handle,false,false,&mut indices).unwrap();
+                panic!("the picture {handle:#018x} is kept by more producers than its settings state ({keepers}), each an array the bake's ledger counts: write `keepers {}` beside its `tiles` or `glyphs`", kept+1)
+            }
+            i => KEPT[i as usize],
+        }
     }
     fn list(&self, id: u64, all: bool) -> Vec<Owned> {
         let s = self.0.borrow();

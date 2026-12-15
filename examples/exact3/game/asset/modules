@@ -1,5 +1,9 @@
-vendor/game/core/vendor/game/data/text.lsrk
-vendor/game/core/vendor/game/data/digest.lsrk
+vendor/base/002/text.lsrk
+vendor/game/data/text.lsrk
+vendor/game/data/types.lsrk
+vendor/game/data/digest.lsrk
+vendor/game/data/codec.lsrk
+vendor/game/data/shape.lsrk
 vendor/game/core/types.lsrk
 vendor/game/core/chance.lsrk
 vendor/gpu/device/schema.lsrk
