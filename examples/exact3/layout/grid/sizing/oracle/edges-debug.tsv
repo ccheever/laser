@@ -1,3 +1,7 @@
+E01	panic
+E03	panic
+E29	10	[(0, 0, false, false), (10, 0, false, false)]
+E30	10	[(0, 0, false, false), (10, 0, false, false)]
 F02	100	[(10, 0, false, false), (0, 45, false, true), (20, 80, false, false)]
 F03	10	[(-100, 0, false, false)]
 mixed	10	[(-100, 0, false, false), (20, -100, false, false)]
