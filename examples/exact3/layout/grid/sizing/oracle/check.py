@@ -125,18 +125,25 @@ def trace_suite(raw):
 def mutations(prefix,suite):
     prod=source()
     tests={m[1]:m[0] for m in re.finditer(r"(?ms)^pub fn test_gd_sz_(\w+)\(\).*?(?=^pub fn test_gd_sz_|\Z)",suite)}
-    rejected=[]
-    for row in Path("oracle/mutations.tsv").read_text().splitlines():
+    from concurrent.futures import ThreadPoolExecutor
+    def reject(task):
+        number,row=task
         case,name,old,new=row.split("\t")
         old=old.replace("\\n","\n").replace("\\t","\t")
         new=new.replace("\\n","\n").replace("\\t","\t")
         assert prod.count(old)==1,name
-        src=work/("mut_"+case+".lsrk")
+        src=work/f"mut_{number:02}_{case}.lsrk"
         src.write_text(prod.replace(old,new)+prefix+tests[case])
         output=run(laser,"test",src,reject=True)
         assert "FAIL test_gd_sz_"+case+":" in output and "0/1 passed" in output,output
-        rejected.append(dict(mutation=name,refused_by=case))
         print("rejected",name,flush=True)
+        return dict(mutation=name,refused_by=case)
+
+    rows=Path("oracle/mutations.tsv").read_text().splitlines()
+    start=len(evidence["commands"])
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        rejected=list(pool.map(reject,enumerate(rows)))
+    evidence["commands"][start:]=sorted(evidence["commands"][start:])
     return rejected
 
 
