@@ -257,3 +257,12 @@ u32 fixed the generator. The adapter uses runtime calls for GrowTrack
 construction and end_tick, so it cannot serve Rust const evaluation.
 The two affected source files remain partial until integrated results
 are available. The combined receipt at the top predates update 4.
+
+A run that started before compiler update 4 finished its Rust tests and
+its comparisons. The root and clusters named 2f0700f0, while the sun
+and effects checks named 9d7587d8. This run earns no coverage. The
+integration gate now compares both pins before accepting each lead
+receipt and defers publication until the joined checks pass. The guard
+accepted both group receipts from the earlier consistent run and
+rejected the two mismatches with `compiler pin 9d7587d8… differs from
+joined pin 2f0700f0…`.

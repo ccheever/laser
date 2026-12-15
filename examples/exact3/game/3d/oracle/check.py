@@ -212,7 +212,7 @@ def replay(code,tests):
 if mode not in ('build','replay','check','harvest','integrate','bench'):
     sys.exit('usage: check.sh [build|replay|harvest|integrate|bench]')
 if mode=='check' and not focus:
-    groups.checks(run,info)
+    receipts=groups.checks(run,info)
 if mode in ('harvest','check'):
     from schema import audit
     if not focus: info['handoff']=audit(tree,work,run,laser)
@@ -251,5 +251,7 @@ if not focus and mode in ('integrate','check'):
         from bypass import exercise
         info['rungs'][3]['early_returns_refused']=exercise(run,work,src,flags)
 if mode=='check':
+    if not focus:
+        for group,raw in receipts.items(): (group/'evidence.json').write_bytes(raw)
     Path(f'{focus}/evidence.json' if focus else 'evidence.json').write_text(json.dumps(info,indent=2)+'\n')
 print(info['rungs'])
