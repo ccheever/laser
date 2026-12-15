@@ -193,7 +193,7 @@ test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fin
 running 3 tests
 test cold_entries_match_full_publications_in_chromium ... 77 |   return address.startsWith('/detail/') ? '/test-resource/' + address.slice('/detail/'.length) : null;
 78 | }
-79 | 
+79 |
 80 | function resourceServer() {
 81 |   const seen = new Map();
 82 |   const server = Bun.serve({
@@ -210,7 +210,7 @@ Bun v1.3.12 (Linux x64)
 FAILED
 test cold_entry_browser_subset ... 77 |   return address.startsWith('/detail/') ? '/test-resource/' + address.slice('/detail/'.length) : null;
 78 | }
-79 | 
+79 |
 80 | function resourceServer() {
 81 |   const seen = new Map();
 82 |   const server = Bun.serve({

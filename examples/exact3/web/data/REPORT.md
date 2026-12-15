@@ -6,8 +6,8 @@ These six rows reach rung 1. Three test files (2,164 lines) remain
 uncredited at rung 0. No whole file reaches rung 2, 3 or 4. Narrower
 differentials are recorded in evidence.json. The port is experimental.
 
-* Native64 and wasm32 release builds passed Lean with 1,445 approved
-  and 757 residual sites each across the facts and data join.
+* Native64 and wasm32 release builds passed Lean with 1,695 approved
+  and 923 residual sites each across the facts and data join.
 * All 197 cases passed on native-o3, ASan and UBSan, Pilot and Node
   wasm32. The three private Rust harvests yielded 11 plan, 92 ESM and
   27 argument cases. Count contributed 46 more. The remaining 21

@@ -46,7 +46,7 @@ def collect(work):
     vectors(work,stage)
     assert stage['passed']==Path(work/'production/replay.lsrk').read_text().count('pub fn test_web_data_')
     from replay import cases
-    assert Path(work/'production/replay.lsrk').read_text().endswith(cases())
+    assert Path(work/'production/replay.lsrk').read_text().endswith(cases().replace('\t','  '))
     audit(work,report)
     suite=report['rung3']=json.loads((work/'suite.json').read_text())
     if os.environ.get('WEB_RECHECK_DIR'):

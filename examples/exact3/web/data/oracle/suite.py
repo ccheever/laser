@@ -45,7 +45,7 @@ def suite(work,rust,run,clean,stage,full=True,resume=False):
             err=re.sub(r'(?m)^test [^\n]+ \.\.\. (?:ok|ignored[^\n]*)\n','',text)
             out=Path('oracle/failures',label+'.txt')
             out.parent.mkdir(exist_ok=True)
-            out.write_text(clean(err))
+            out.write_text('\n'.join(line.rstrip() for line in clean(err).splitlines())+'\n')
             info['output']=str(out)
         (work/'suite.json').write_text(json.dumps(stage,indent=2)+'\n')
         print(label,info,flush=True)

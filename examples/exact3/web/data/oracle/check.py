@@ -77,7 +77,7 @@ def count():
 
 
 def replay():
-    tests=cases()
+    tests=cases().replace('\t','  ')
     path=src.parent/'replay.lsrk'
     code=src.read_text()
     path.write_text(code+'\n'+tests)

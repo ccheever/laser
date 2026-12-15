@@ -105,7 +105,7 @@ cycle test instead of growing the work queue without limit.
 
 The final 197 tests comprise 176 Rust rows and 21 private tests. All
 passed under optimized native, ASan and UBSan, Pilot and Node wasm32.
-The Lean run approved 1,445 sites on each target and retained 757
+The Lean run approved 1,695 sites on each target and retained 923
 runtime checks, including shared dependencies. Of 96 sampled mutations,
 94 were rejected. The remaining comparisons have equivalence arguments
 in mutation-survivors.tsv. The four dedicated Count mutations also failed
@@ -138,3 +138,11 @@ independent Cargo target. The dependency updates in contract/cli/bake
 cover scheduling and finite arguments. The Rust evaluator still owns
 session callbacks and answers. The active group does not yet expose
 the matching resource input spans.
+
+The original join certified 1,445 sites and retained 757 runtime checks
+per target. With the larger facts group the totals rose to 1,695 and
+923. The lead's revised assembly also normalizes leading tabs to pairs
+of spaces. Mixing the new assembly with the original test indentation
+was rejected at the first test body. The replay harness now follows the
+lead's indentation before appending the tests. Native, Pilot and wasm
+all passed the same 197 cases afterwards.
