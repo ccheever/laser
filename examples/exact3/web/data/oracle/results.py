@@ -54,6 +54,7 @@ def collect(work):
     assert Path(work/'production/replay.lsrk').read_text().endswith(cases().replace('\t','  '))
     audit(work,report)
     suite=report['rung3']=json.loads((work/'suite.json').read_text())
+    linked=work/'libwebdata.a'
     if os.environ.get('WEB_RECHECK_DIR'):
         # A lead merge can land while the earlier archive is still linked
         # into integration binaries. Keep both builds and their exact scopes.
@@ -68,7 +69,16 @@ def collect(work):
                 'boundary':'First list-limit adapter before adding sanitize to the shared assembly.'}
         suite=report['rung3']=json.loads((final/'suite.json').read_text())
         suite['boundary']='Baked guards and list-limit diagnostics from facts. Lane tests, library and dependent.'
-    if suite.get('compiler_pin')!=report['compiler_pin'] or suite.get('archive_sha256')!=hashlib.sha256((work/'libwebdata.a').read_bytes()).hexdigest():
+        if (final/'linked-vectors.json').exists():
+            replay=json.loads((final/'linked-vectors.json').read_text())
+            assert not replay['failures'] and replay['compiler_pin']==report['compiler_pin']
+            assert replay['rust_pin']==report['rust_pin']
+            assert replay['rung2']['passed']==stage['passed']
+            linked=work/'last-archive.a'
+            assert linked.read_bytes()==(final/'libwebdata.a').read_bytes()
+            suite['linked_replay']=replay
+    stage['archive_sha256']=hashlib.sha256((work/'libwebdata.a').read_bytes()).hexdigest()
+    if suite.get('compiler_pin')!=report['compiler_pin'] or suite.get('archive_sha256')!=hashlib.sha256(linked.read_bytes()).hexdigest():
         report['failures'].append('Integrated build differs from the replay build.')
     if not suite.get('complete'):
         report['failures'].append('Integrated suite incomplete or failing. See rung3.')

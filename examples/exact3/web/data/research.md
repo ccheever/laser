@@ -18,8 +18,8 @@ over seven pairs. The first median elapsed times were 14.63 ms Rust and
 Process peak includes launch overhead and is too coarse for heap claims.
 K validates UTF-8 and also counts visits. Rust borrows a str. This is a
 boundary baseline under shared load and establishes no replacement parity.
-On 91ed8193 the medians were 7.96 ms for Rust and 45.60 ms for K.
-Both peak RSS readings were 25,988 KiB. See baseline.json. Keep shipping Rust.
+On 91ed8193 the medians were 8.95 ms for Rust and 45.12 ms for K.
+Both peak RSS readings were 26,440 KiB. See baseline.json. Keep shipping Rust.
 
 ## Entry and fold
 
@@ -106,7 +106,7 @@ cycle test instead of growing the work queue without limit.
 
 The final 197 tests comprise 176 Rust rows and 21 private tests. All
 passed under optimized native, ASan and UBSan, Pilot and Node wasm32.
-The Lean run approved 1,957 sites on each target and retained 1,030
+The latest Lean run approved 2,273 sites on each target and retained 1,240
 runtime checks, including shared dependencies. Of 96 sampled mutations,
 94 were rejected. The remaining comparisons have equivalence arguments
 in mutation-survivors.tsv. The four dedicated Count mutations also failed
@@ -154,8 +154,8 @@ matrix of six limits, six types, four paths and three reasons gives
 432 native comparisons. The original record field order matters for
 the first refusal. This probe is supplemental to the 197 portable tests.
 
-The lead added the script escaper to the facts dependencies. The final
-assembly includes sanitize first, with a single copy of each imported
+The lead added the script escaper to the facts dependencies. The next
+assembly included sanitize first, with a single copy of each imported
 base definition. With compiler 9d7587d8 that assembly had 1,956 approved
 sites. Compiler 91ed8193 approved one more on each target. The lane
 records the pin separately for each integration stage and mutation file.
@@ -191,3 +191,18 @@ publication hashes, size caps, list declarations and a style script
 parse error. No reference parity is claimed for the wider set.
 The scope rerun checks the assigned cases, exports, dependent, web
 library and doc test. It keeps the crate result incomplete.
+
+The subsequent lead merge added facts/list_hint.lsrk to the join without
+changing the data group or its providers for guards and list diagnostics.
+The additional functions emit long-list publication metadata. The updated
+K replay and native comparisons use that assembly with 2,273 approved
+and 1,240 residual sites per target. The integrated tests and baseline
+use the preceding assembly with 1,957 approved and 1,030 residual sites
+per target. Both use 91ed8193, the same Rust pin and the same 197 cases.
+The two K replay logs are distinct in evidence.json. The integrated
+archive hash is checked against the archive saved before the lead update.
+
+Running the benchmark originally removed the staged replay file because
+both modes used one assembly directory. The benchmark now stages its
+assembly under a separate subdirectory. The compiled archive matched
+the corresponding replay archive byte for byte.

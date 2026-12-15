@@ -1,4 +1,4 @@
-import json, os, platform, re, shlex, shutil, subprocess, sys
+import hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
 from pathlib import Path
 from replay import cases
 import results
@@ -124,7 +124,7 @@ def main():
     if mode!='k':
         assert report['rustc'].split()[1] in (rust/'rust-toolchain.toml').read_text()
     build()
-    stage=report['rung2']=dict(commands=[])
+    stage=report['rung2']=dict(commands=[],archive_sha256=hashlib.sha256((work/'libwebdata.a').read_bytes()).hexdigest())
     if mode!='k': count()
     if mode in ['harvest','check']: harvest()
     if mode!='bench': replay()

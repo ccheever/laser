@@ -92,7 +92,7 @@ A failing test is never treated as an expected pass.
 
 The Rust adapter fragments under oracle/adapter total 448 lines.
 The other Rust harness files total 240 lines. The wasm runner is 14
-lines. The 818 lines of Python stage inputs, install the adapter, construct
+lines. The 828 lines of Python stage inputs, install the adapter, construct
 test cases, invoke the tools and collect results. All are scaffolding.
 The generated Rust bindings stay in the target directory.
 
@@ -111,9 +111,10 @@ python3 -B oracle/limits.py,
 python3 -B oracle/reference.py for the stock authored-data comparison.
 ./check.sh collect combines the scratch phase reports into evidence.json.
 Use one unchanged checkout and one target directory for those phases.
+The benchmark has a separate scratch directory to preserve replay inputs.
 The --scope option on suite.py runs the lane, library and dependent
 tests. It always leaves full integration incomplete. The --resume option
 continues the remaining batches from an existing scratch suite.
 
-check.sh adds 17 shell lines. The private K tests currently have 329
+check.sh adds 18 shell lines. The private K tests currently have 329
 lines. None of those files count toward source ownership.
