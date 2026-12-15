@@ -1,6 +1,6 @@
 # Layout corpus lead report
 
-The lead has taken fifteen groups in dependency order. Equivalence remains open.
+The lead has taken all sixteen groups in dependency order. No group remains open.
 The pinned corpus fails the paragraph checks in stock Rust and with K.
 That failure prevents rung 3. The tables below track the highest passing
 evidence for each file.
@@ -9,20 +9,32 @@ The record declarations were frozen in 5f1f9f83f before the plan in
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
-| 0 | 4 | 1,252 |
+| 0 | 1 | 12 |
 | 1 | 0 | 0 |
-| 2 | 98 | 28,690 |
+| 2 | 101 | 29,930 |
 | 3 | 0 | 0 |
 | 4 | 0 | 0 |
 | Total | 102 | 29,942 |
 
-Coverage by status includes 17 complete (3,838 lines), 80 partial (24,564 lines), 2 replayed (300 lines), 3 untouched (1,240 lines).
+Coverage by status includes 17 complete (3,838 lines), 83 partial (25,804 lines), 2 replayed (300 lines).
 
 Each source or test appears in one group only. The root coverage table
 contains frames. Every other table is under the named directory. Rung 2
 on a partial row applies to the described behavior only.
 
 ## Group results
+
+### Equivalence
+
+All 635 vectors passed on optimized native, sanitizer, Pilot and Wasm.
+The native sweep checked 244 templates and three offline cases. Changing
+the terminal bound failed eleven tests. Bypassing any of eleven selectors,
+four tree builders or four rewrite operations also failed the check.
+The independent rule comparison visited 96,294 nodes in 11,692 documents.
+For 11,577 documents it compared all four solver outcomes, including each
+refusal. The other 115 checked boundary inputs without invoking the solver.
+Malformed maps produced matching panics. Rust retains the typed tree
+construction outside the four builders, rule dispatch and engine reads.
 
 ### Replaced elements
 

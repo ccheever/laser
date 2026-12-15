@@ -48,7 +48,7 @@ selects the system linker for native tests.
   and replay its independent Rust recordings. Root `build` and `replay`
   exercise frames within the integrated K library.
 * Run `styles/check.sh`, `generator/check.sh`, `engine/check.sh`,
-  `captures/check.sh`, `computed/check.sh`, `ledger/check.sh`, `controls/check.sh`, `blocks/check.sh`, `columns/check.sh`, `grid/check.sh`, `flex/check.sh`, `position/check.sh` or `replaced/check.sh` for
+  `captures/check.sh`, `computed/check.sh`, `ledger/check.sh`, `controls/check.sh`, `blocks/check.sh`, `columns/check.sh`, `grid/check.sh`, `flex/check.sh`, `position/check.sh`, `replaced/check.sh` or `equivalence/check.sh` for
   the standalone behavior, native differential, Wasm and mutation checks.
   Each group keeps its local coverage, evidence and research beside the
   launcher. Optional `replay` uses the committed inputs only.
@@ -162,9 +162,10 @@ Run `python3 -B oracle/counts.py` from this directory to refresh both tables.
 | blocks | 0 | 39 | 21 | 189 |
 | columns | 0 | 1 | 0 | 150 |
 | grid | 0 | 1 | 22 | 146 |
-| flex | 48 | 124 | 42 | 297 |
+| flex | 48 | 124 | 44 | 297 |
 | position | 12 | 29 | 29 | 156 |
 | replaced | 20 | 22 | 0 | 128 |
+| equivalence | 59 | 233 | 80 | 157 |
 
 The full command also runs the debug-only
 `scrollbar_measurement_observes_each_scroller_once_per_round` test after
