@@ -51,8 +51,8 @@ pub fn cases() {
         .unwrap();
     println!("pub fn test_efs_lock() -> bool:
 \tfacets no_gc, fuel
-\tvar slots: FixedArray[u64,4]=fixed_new()
-\tvar other: FixedArray[u64,4]=fixed_new()
+\tvar slots: FixedArray[u64,12]=fixed_new()
+\tvar other: FixedArray[u64,12]=fixed_new()
 \tlet i=efs_locks(edit slots: slots.as_mut_slice(),command: 0,handle: b\"\")
 \tif i<2 or slots[i]!={first}: return false
 \tif efs_wait(completion: 1,elapsed: 0,timeout: 0)!=5: return false
@@ -134,6 +134,6 @@ pub fn completions() {
                 .unwrap();
         }
         let ok = t.take(key).is_some();
-        println!("pub fn test_efs_take_{i}() -> bool:\n\tfacets no_gc, fuel\n\tvar slots: FixedArray[u64,12]=fixed_new()\n\tfor j in 0..<10:\n\t\tlet _=efs_locks(edit slots: slots.as_mut_slice(),command: 0,handle: b\"\")\n\treturn (efs_locks(edit slots: slots.as_mut_slice(),command: 1,handle: {})>=2)=={ok} and efs_lock_count(slots.as_slice())=={}",bytes(key.as_bytes()),t.len());
+        println!("pub fn test_efs_take_{i}() -> bool:\n\tfacets no_gc, fuel\n\tvar slots: FixedArray[u64,36]=fixed_new()\n\tfor j in 0..<10:\n\t\tlet _=efs_locks(edit slots: slots.as_mut_slice(),command: 0,handle: b\"\")\n\treturn (efs_locks(edit slots: slots.as_mut_slice(),command: 1,handle: {})>=2)=={ok} and efs_lock_count(slots.as_slice())=={}",bytes(key.as_bytes()),t.len());
     }
 }
