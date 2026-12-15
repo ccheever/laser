@@ -79,7 +79,8 @@ return (clip_edge(edit edge: edge.as_mut_slice(), event: 2)==2)=={boolean(ok)} a
         return '\n'.join(steps)
     if op in ("tracker","path"):
         steps=['var rows: FixedArray[u32, 96]=fixed_new()', 'var keys: FixedArray[u8, 512]=fixed_new()']
-        events=args[0] if op=="tracker" else [(1,0,key,None,state,None) for key,state in zip(*args,strict=True)]
+        if op=="path": assert len(args)==2 and len(args[0])==len(args[1])
+        events=args[0] if op=="tracker" else [(1,0,key,None,state,None) for key,state in zip(*args)]
         for action,time,key,before,after,removed in events:
             snapshot=b''.join(bytes([len(k.encode())])+k.encode() for k in after)
             assert len(key.encode())<32 and len(after)<16
