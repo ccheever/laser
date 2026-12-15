@@ -216,6 +216,8 @@ pub fn harvest() {
         p.bindings.to_mut()[0].expr = code(&mut p, &b);
         f.case(3, pack(&p, 0), trace(row_dependencies(&p, RegionsId(0))));
     }
+    p.regions[1].kind = RegionKind::Match;
+    f.case(3, pack(&p, 0), trace(row_dependencies(&p, RegionsId(0))));
     for x in random().take(16).chain([0, 1, 63, 255]) {
         let mut b = vec![33, 0, 10, x as u8, 0, 11, 1, 0];
         for op in [43, 45, 50, 53, 8, 44, 51, 52, 6] {
