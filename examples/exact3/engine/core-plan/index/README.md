@@ -239,3 +239,25 @@ UTF-8 return 8. Both refusals leave the last range loan readable.
 The test harness uses private frame 51 with the first string length
 and concatenated bytes. The native entry borrows two slices so the
 host can preserve their separate lifetimes and avoid concatenation.
+
+## Cumulative work
+
+The test host creates one CpSizeIndex handle per thread for op 52.
+Leave this handle without a tree. Word 0 supplies the charge from
+a completed index call and receives the new u64 total. Supply zero
+to sample without incrementing. Attempting to charge an initialized
+tree returns 8. The observer never reports work of its own.
+
+## Test fingerprint
+
+The owner entry fingerprint returns the number of u64 words needed
+without writing to a short buffer. A zero result signals a missing
+tree or inconsistent positions. K walks the bucket chains and sorts
+the positions by the original UTF-8 bytes. The result starts with
+length, generation and epoch, followed by the sorted positions.
+Each row in logical order contributes the height bits, generation
+and measured epoch or zero. Next come all sums and all minimum epochs,
+including unused cells. The final word counts the shared key reads
+and central rows. The adapter applies Rust Debug formatting to this
+loan and to the existing order snapshot. Op 53 in the harness records
+both the textual result and each word of the original observation.

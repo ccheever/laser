@@ -8,22 +8,12 @@ fn ms_patch32(edit dst: Slice[u8], p, value: u32) -> unit:
 
 fn ms_doc_string(s: Slice[u8], edit i: u32, edit dst: Slice[u8], edit n: u32) -> bool:
 	facets no_gc, fuel
-	i+=1
-	while i<s.len:
-		let unit=base_unit(s:, at: i)
-		if unit==0: return false
-		i=as_u32(unit>>32)
-		if as_u32(unit)==0: return true
-		let cp=as_u32(unit)-1
-		if cp<128:
-			if n==dst.len: return false
-			dst[n]=as_u8(cp)
-			n+=1
-		else:
-			let next=base_escape(edit dst:, at: n, x: cp)
-			if next<0: return false
-			n=as_u32(next)
-	return false
+	var next: FixedArray[u32,1]=fixed_new()
+	let size=base_unquote(s:, start: i, edit next: next.as_mut_slice(), edit dst: dst.tail_mut(n))
+	if size<0: return false
+	n+=as_u32(size)
+	i=next[0]
+	return true
 
 fn ms_parse_doc(s: Slice[u8], edit dst: Slice[u8], edit n: u32) -> i64:
 	facets no_gc, fuel
@@ -216,7 +206,7 @@ pub fn ms_protocol_routes(s: Slice[u8], edit work: Slice[u8], edit dst: Slice[u8
 	if not ms_rows(s): return -2
 	if s[4]==0: return 0
 	let len=ms_document(s:, raw: 0, edit work:)
-	if len==-2: return ms_error(edit dst:, prefix: b"invalid JSON", why: b"")
+	if len==-2: return ms_bad_doc(s:, raw: 0, prefix: b"", edit dst:)
 	if len<0: return len
 	let doc=work.take(as_u32(len))
 	let list=ms_get(s: doc, obj: s.len, key: b"protocol_handlers")
