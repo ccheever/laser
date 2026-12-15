@@ -233,6 +233,21 @@ The [data modules](vendor/data) are types, text, digest, codec and refusal from 
 
 Each group owns one ledger. Run its check.sh to rebuild the shared program and Rust workspace, including all dependencies. The root invokes the group checks against those fresh results. Each evidence file records the local source hashes, tested operations, input counts, mutations, and bypasses alongside the overlapping whole-workspace commands. The root coverage.csv is header only. Check the coverage section in evidence.json for the aggregate.
 
+## Operations exercised by the expanded groups
+
+| Rust entry or operation | K entry or file | Retained host work |
+|---|---|---|
+| Sparse lookup, staging, band commit, slot reservation and prepared epochs | [Index transitions](index/coverage.csv) | Typed keys, ordering, returned references and callbacks |
+| Mut dereference and drop | gs_guard_action | Row addresses and watch hooks |
+| Shared component changes and fallback registration | gs_change, gs_advance, gs_bind | Pointer identity, layout metadata, typed callbacks and unwinding |
+| Store::install and Column::encode_span | gs_capture_match, gs_restore_charge, gs_span_header | Retaining, replacing and dropping typed tables, row encoding |
+| Page::get and mixed Page::for_each_run | gs_page_origin, gs_backed_run | Borrowed slices and visitor |
+| derive_pages, watch_run and observe | gs_derive_whole, gs_derive_rows, gs_derive_insert, gs_watch_batch, gs_watch_close | Typed computation, registration and encoded before and after values |
+| Plan terms, filters, writer conflicts and OtherRows reads | gs_plan_add, gs_plan_clash, gs_lend_read | Column identities and generational liveness under a hold, user callbacks |
+| PagedVec::differing_rows and native PagedDifference display | gs_paged_visit, gs_paged_different, gs_paged_display | Persistent nodes, encoding, shape rendering and string ownership |
+
+The check compares every copy under vendor/base with the published snapshots. It prints the matching versions and rejects a file that differs from the newest one.
+
 ## Base integration
 
 The wrapper runs the original Rust harness with the lockfile in oracle and compares the output byte for byte with committed CSV before generating K tests. Every numeric vector field occupies one little-endian u32. Wide fields take two words, low first. Walks pack two visited row indices per word. The host never computes expected answers from K. For integration the driver builds a static library and patches only method bodies and backing fields in a scratch workspace. Rust owns generic callbacks, the row allocations, Rc handles, static location references and private witness types. A K session holds settings and counter values. Counters handed out to a reader are independent snapshots. The unsafe injection entry remains behind Rust's existing unsafe API. Use the [evidence](evidence.json) for the executed calls and counts. Rung 3 on a partial file applies only to the K operations listed in the ledger.

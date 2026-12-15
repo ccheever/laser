@@ -32,9 +32,26 @@ Checks on compiler `2f0700f0` produced group evidence for base, index, holds, st
 
 The combined library built 466 declarations with 11 imports. Lean approved 532 of 733 sites in the combined library, 472 of 638 on portable native and 472 of 638 on portable Wasm. Unproved sites retain runtime checks.
 
-The [latest rounded-key sample](bench.json) showed a median paired K change of -20.19% and a repeat Rust change of +0.06%. Peak RSS was 2,015,232 bytes for Rust and 2,015,232 for K. The [initial sample](bench-initial.json) gave +20.47%. The direction varies on the shared host. These samples cover one scalar boundary only.
+The [latest rounded-key sample](bench.json) recorded a median paired K time change of +30.85% and a Rust repeat change of -0.17%. Peak RSS was 1,998,848 bytes for Rust and 1,998,848 bytes for K. The [initial sample](bench-initial.json) gave +20.47%. These figures cover only one million rounded numeric keys. Shared-host timing varies.
 
-Repository checks passed all 22 cap cases, issue format and 1,639 references. The remaining sections preserve earlier measurements and failed checks. Use [evidence.json](evidence.json) for the current build.
+Repository checks passed all 22 cap cases, issue format and 1,707 references. The remaining sections preserve earlier measurements and failed checks. Use [evidence.json](evidence.json) for the current build.
+
+## Results by group
+
+All eight groups remain assigned to the lead. Each has passed its integrated checks and has [documented blockers](BLOCKERS.md#group-reproductions-on-2f0700f0) for the remaining work. Only present_work.rs is complete. The two full test replays cover tests/hash.rs and tests/lifecycle.rs. The 29 untouched files comprise 27 tests and two examples.
+
+| Group ledger | Files reaching rung 3 | Portable families | Portable rows | Detected call skips |
+|---|---:|---:|---:|---:|
+| [base](base/coverage.csv) | 6 of 7 | 22 | 2,560 | 66 |
+| [index](index/coverage.csv) | 5 of 7 | 5 | 231 | 8 |
+| [holds](holds/coverage.csv) | 3 of 9 | 2 | 44 | 8 |
+| [store](store/coverage.csv) | 3 of 7 | 4 | 343 | 8 |
+| [save](save/coverage.csv) | 4 of 10 | 6 | 1,432 | 7 |
+| [marks](marks/coverage.csv) | 5 of 7 | 5 | 204 | 11 |
+| [query](query/coverage.csv) | 3 of 6 | 5 | 281 | 8 |
+| [paged](paged/coverage.csv) | 3 of 8 | 5 | 957 | 7 |
+
+Store and save both exercise the same 316 allocator vectors. The integrated totals count that family once. The group tables count portable families separately from native owner checks. The shared build also verifies the three files copied from base snapshot 006 against their published bytes before running the checks.
 
 ## Coordinated port
 
@@ -70,6 +87,7 @@ Earlier failed probes and their resolutions are in BLOCKERS.md and research.md. 
 
 * K cannot retain or return the typed references required by guards, page readers, dense callbacks or sparse entries. It also lacks generic Rust trait and function parameters. The host owns registered native values, Clone, Drop, arbitrary comparisons, callbacks, lifetimes, panic unwinding and poison cleanup. A panicking destructor can leave a quarantined allocation unreclaimed.
 * The adjacent game/data port is partial. The store now uses five unchanged modules from a04b82624 and three supporting files from base snapshot 006. General Data codecs, typed maps and arbitrary shape rendering remain in Rust.
+* The generated native owner binding limits a single debug key loan to i32::MAX bytes. The queue also uses u32 text offsets. Static source locations, panic delivery and refusal hooks remain host responsibilities.
 * Dynamic Arena storage is unavailable in freestanding Wasm. The bounded storage replay establishes behavior for the given capacities. It cannot establish equivalence of dynamic allocation or the full Wasm host.
 * Nested records, sum fields and shared record calls with preconditions still require joining source text. The driver checks for duplicate declarations. Update 2 fixes native arena byte budgets. K enforces logical capacity separately.
 

@@ -812,6 +812,16 @@
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=ties.gs_copy $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_tie_is_reported_once_a_call_site_with_both_entities_the_key_and_the_line",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=ties.gs_header $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_tie_is_reported_once_a_call_site_with_both_entities_the_key_and_the_line",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=ties.gs_party $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/f04b34bc184c4800/out/tools-f04b34bc184c4800 --test-threads=1 --nocapture --exact a_tie_is_reported_once_a_call_site_with_both_entities_the_key_and_the_line"
+    ],
+    "sections": [
+      "cd $LANE_ROOT/laser/examples/exact3/game/store/base && ./check.sh --joined $LANE_ROOT/scratch/store-joined-check/combined.json",
+      "cd $LANE_ROOT/laser/examples/exact3/game/store/index && ./check.sh --joined $LANE_ROOT/scratch/store-joined-check/combined.json",
+      "cd $LANE_ROOT/laser/examples/exact3/game/store/holds && ./check.sh --joined $LANE_ROOT/scratch/store-joined-check/combined.json",
+      "cd $LANE_ROOT/laser/examples/exact3/game/store/store && ./check.sh --joined $LANE_ROOT/scratch/store-joined-check/combined.json",
+      "cd $LANE_ROOT/laser/examples/exact3/game/store/save && ./check.sh --joined $LANE_ROOT/scratch/store-joined-check/combined.json",
+      "cd $LANE_ROOT/laser/examples/exact3/game/store/marks && ./check.sh --joined $LANE_ROOT/scratch/store-joined-check/combined.json",
+      "cd $LANE_ROOT/laser/examples/exact3/game/store/query && ./check.sh --joined $LANE_ROOT/scratch/store-joined-check/combined.json",
+      "cd $LANE_ROOT/laser/examples/exact3/game/store/paged && ./check.sh --joined $LANE_ROOT/scratch/store-joined-check/combined.json"
     ]
   }
 }

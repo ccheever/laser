@@ -449,7 +449,7 @@ The first needs a typed result loan tied to a live storage handle. The second ne
 
 ## Remaining ownership by file
 
-These limits concern faithful replacement of the open Rust interface and its state. Closed specializations and additional transitions are possible. The listed partial rows have their specific retained responsibilities in coverage.csv.
+These limits concern faithful replacement of the open Rust interface and its state. Closed specializations and additional transitions are possible. The listed partial rows have their specific retained responsibilities in their group ledgers.
 
 | Files relative to game/store | Missing part |
 |---|---|
@@ -461,7 +461,7 @@ These limits concern faithful replacement of the open Rust interface and its sta
 | src/sparse.rs, src/staging.rs, src/prepared.rs, src/indexed.rs, src/indexed/bands.rs | Entries return references into generic storage. Sorting, removal, settle and rollback invoke arbitrary Key, Ord, Clone, Default and Drop, including callbacks on live values. The supplied data index does not transport these Rust keys and references. No u64-only map is counted as their replacement. |
 | src/paged.rs, src/paged_cursor.rs, src/paged_difference.rs | Shared typed leaves, guard writes and retained slices need the row ABI. Canonical differences additionally require rendering arbitrary declared shapes. |
 | examples/limits.rs, examples/paged_bars.rs | The limit entry points use shared typed blobs and the full dynamic Wasm store. The timing example compares typed PagedVec and Vec on the host clock, including slice guards. |
-| Remaining Rust test files | See the one-writer assignment for each in PLAN.md. They exercise the same retained features as their source groups. Selected fixtures and a passing integration run do not establish complete differential input coverage. Only tests/hash.rs has every case replayed. |
+| Remaining Rust test files | See the one-writer assignment for each in PLAN.md. They exercise the same retained features as their source groups. Selected fixtures and a passing integration run do not establish complete differential input coverage. The two complete input replays are tests/hash.rs and tests/lifecycle.rs. |
 
 ## Group reproductions on 2f0700f0
 
