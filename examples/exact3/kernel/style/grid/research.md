@@ -24,3 +24,10 @@ boundary and a short repeat opener, six of the eight failed
 on reapplication. The other two produced equivalent values
 as explained in mutation-survivors.tsv. The 66 focused tests
 passed on native O3, ASan with UBSan, Pilot and Node Wasm.
+
+[observed] The separate short input run checked 1,889,568
+sequences. The reference accepted 359,667 placements. All
+statuses, emitted bytes and word tags matched. The build with
+the Rust source environment removed produced a 932,432-byte
+native archive and a 958,424-byte module. The repository check
+passed 22 tests, issue format and 1,840 references in 299 LLPs.

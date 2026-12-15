@@ -32,3 +32,10 @@ integrated example also compares final template CSS. The token
 transport and typed adapters use 260 Rust lines. Fixed and
 generated oracle examples and shared helpers use 651 more.
 Scaffolding is excluded from the ledger.
+
+With the same CARGO_TARGET_DIR after a group check, run
+`python3 -B extra/run.py` from this directory for all five-part
+combinations of 18 short fragments. This optional Rust oracle
+adds 59 lines. It compares raw placement, canonical output, words,
+identifier validity and identifier serialization with the stock
+parser using the same compiled bindings.
