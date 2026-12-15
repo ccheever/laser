@@ -65,6 +65,12 @@ at rung 2. All six cases of image_hit_selection_tests.rs are replayed.
   See evidence.json, integration.json and research.md for scope, commands,
   the original baseline, the additional probes and corrected failures.
 
+The older 38-source refresh failed in both macOS overlays with
+"path must be shorter than SUN_LEN" at resources_tests.rs:136. Each
+had 12 passes, 1 failure and 1 ignore. With a shorter temporary path
+each rerun passed 13 and ignored 1. The original failure is preserved
+in research.md. Its successful selection sweep is in selection/evidence.json.
+
 ## Blockers and remaining coverage
 
 * The Apple tool library passed 423, failed 1, ignored 43 and filtered 1.

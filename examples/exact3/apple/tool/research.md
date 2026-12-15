@@ -211,3 +211,21 @@ returns over 82 cases and rejected 35 adapter bypasses across selection.
 In the same archive, the original Rust suite passed 125 filtered Apple
 tool tests and 13 macOS library tests. The full sweep in check.sh is
 independent of this targeted join.
+
+## Nested build path
+
+The combined check in a deeper scratch directory passed the 272
+selection replays and rejected the expected 753 of 757 mutations, all
+nine directed changes and all 34 bypasses. Both exact-macos library
+runs failed in resources::tests::refuses_links_secrets_special_files_and_recursive_output.
+The failing line was host/macos/src/resources_tests.rs:136:64.
+
+    called `Result::unwrap()` on an `Err` value: Error { kind: InvalidInput, message: "path must be shorter than SUN_LEN" }
+    test result: FAILED. 12 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out
+
+The fixture creates an actual Unix socket under runtime/link. The
+nested target directory exceeded the socket address limit. The macOS
+test driver now gives temporary files a shorter scratch root. Both
+the joined and controls-only reruns passed 13 and ignored one with the
+same scratch build path, test command, filters and original assertions.
+The earlier failed combined run is not counted as an integrated pass.
