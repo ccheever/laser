@@ -199,3 +199,23 @@ single mechanisms and every pair. The named matrix thread recorded
 2,694 measurement requests. ABI trace counts include capacity retries
 and omit work on unnamed worker threads from the named-test breakdown.
 They prove invocation, not complete ownership.
+
+## Compiler update 6
+
+The compiler changed during integration. The earlier evidence names
+91ed8193. The new implementation uses a private K arena for the exact
+published-path union. Each row has a representative key and two optional
+one-based handles. A lower-bound search finds a path or insertion point.
+The latest asset with an identical published path replaces the previous
+fingerprint handle. File data and a fingerprint can coexist at one path.
+This removes a Rust BTreeMap and BTreeSet from publication. Revisions now
+use the same row order. Rust still owns the source buffers and mutable
+fingerprint objects. Making these private rows a shared type would not
+transfer the upstream build's file and receipt resources.
+
+Eight more vectors compare the exact map construction in output.rs.
+The private tests cover invalid spans, capacity, invalid text and repeated
+keys. The index is optimized for files arriving already sorted. A reverse
+asset list can still take quadratic moves. The adapter aggregates its
+per-thread trace counters at thread exit to avoid one filesystem open
+per call. Counts include only completed ABI calls.

@@ -55,6 +55,7 @@ if mode=='bench':
     benchmark(run,work,report)
     sys.exit(0)
 elif mode=='check':
+    (work/'standalone.json').write_text(json.dumps(report,indent=2)+'\n')
     from integration import integrate
     contract.build(work)
     bootstrap.build(work)
@@ -63,13 +64,16 @@ elif mode=='check':
     bootstrap.install_bootstrap(tree,P(env['RUST_TREE']),work)
     report['dependencies']=['contract/cli agent', 'delivery startup', 'trust']
     report['commands'].append('python3 -B oracle/adapter/contract.py && python3 -B oracle/adapter/bootstrap.py')
-    integrate(tree,work,report)
-    prior(report)
-    passed=verify_trace(report)
+    from concurrent.futures import ThreadPoolExecutor
     import sweep,join_check
     report['joined']=join_check.verify(work)
     report['commands'].append('python3 -B oracle/join_check.py')
-    report['mutations']=sweep.run(work,sweep.files)
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        mutations=pool.submit(sweep.run,work,sweep.files)
+        integrate(tree,work,report)
+        report['mutations']=mutations.result()
+    prior(report)
+    passed=verify_trace(report)
     report['commands'].append('python3 -B oracle/sweep.py')
 destination=P('evidence.json') if mode=='check' else work/'standalone.json'
 destination.write_text(json.dumps(report,indent=2)+'\n')

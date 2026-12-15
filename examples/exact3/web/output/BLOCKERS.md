@@ -12,7 +12,7 @@
   receipt, ordered file table and outcome. The joined images and records
   modules provide group functions. They do not hand this adapter the
   Rust build's live fingerprint and temp-directory handles. The mixed
-  adapter still bridges Rust maps, paths, diagnostics, byte counts and
+  adapter still bridges file buffers, paths, diagnostics, byte counts and
   JSON. It passes each completion to K for the next decision. K owns
   no persistent host handle. That leaves publication partial.
 - `web/src/agent_manifest.rs` still enters the Rust build and census,

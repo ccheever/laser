@@ -13,17 +13,11 @@ def install(tree,rust,work):
     }''')
     shutil.copy(work/'liboutput.a',pkg)
     def observe(m):
-        return m[0]+'''
-    if let Some(path)=std::env::var_os("WEB_OUTPUT_TRACE"){
-        use std::io::Write;
-        let mut file=std::fs::OpenOptions::new().create(true).append(true).open(path).unwrap();
-        let line=format!("{}\\t'''+m[1]+'''\\n",std::thread::current().name().unwrap_or("-"));
-        file.write_all(line.as_bytes()).unwrap();
-    }'''
+        return m[0]+'\n    output_observe("'+m[1]+'");'
     abi=(work/'output.rs').read_text()
     abi,count=re.subn(r'pub fn (web_\w+)\([^\n]+\{[^}]*?let st = unsafe \{[^\n]+\n    LaserError::from_status\(st\)\?;',observe,abi)
     assert count==abi.count('pub fn web_')
-    (pkg/'lib.rs').write_text(abi)
+    (pkg/'lib.rs').write_text(abi+'\n'+(adapter/'trace.rs').read_text())
     (tree/'web/Cargo.toml').write_text((rust/'web/Cargo.toml').read_text().replace('[dependencies]','[dependencies]\nweb-output-k={path="output-k"}'))
     s=(rust/'Cargo.lock').read_text()
     i=s.index('dependencies = [',s.index('name = "exact-static-web"'))+len('dependencies = [')
@@ -39,7 +33,7 @@ def install(tree,rust,work):
     replace('pub(crate) fn plan_has_tabpanel','#[cfg(test)]',read('doc.rs'))
     replace('/// The name a case','pub(crate) fn publish_recorded','')
     replace('    let mut assets: BTreeMap','#[cfg(test)]\nmod tests',read('publish.rs'))
-    (src/'output.rs').write_text(s.replace('use crate::projection::{escape, Page};','use crate::projection::Page;').replace('use sha2::{Digest, Sha256};',''))
+    (src/'output.rs').write_text(s.replace('BTreeMap, BTreeSet','BTreeMap').replace('use crate::projection::{escape, Page};','use crate::projection::Page;').replace('use sha2::{Digest, Sha256};',''))
     s=original('output_measure.rs')
     replace('    if blobs.is_empty()', '    if threads <= 1',read('measure.rs'))
     s=s.replace('    let encoder =','    let params=web_output_k::web_brotli_bytes(0).unwrap();\n    let encoder =').replace('Quality::best()', 'Quality::new((params>>8) as _).unwrap()').replace('WindowSize::new(22)','WindowSize::new((params&255) as _)')
@@ -63,7 +57,7 @@ pub(crate) fn prepare(app_dir:&Path)->Result<Option<Vec<u8>>,Box<Diagnostic>> {
 ''')
     replace('    let canonical = serde_json', '    Ok(Some(canonical))',read('config.rs'))
     (src/'delivery.rs').write_text(s)
-    s=original('agent_manifest.rs')
+    s=original('agent_manifest.rs').replace('usage, INPUT, IO','usage, INPUT')
     replace('    if options.fragment','    build_for(','''    let flags=output::bytes(|dst|match recording{
         None=>web_output_k::web_build_with_agent_manifest(options.fragment.is_some(),dst),
         Some(_)=>web_output_k::web_build_recorded_with_agent_manifest(options.fragment.is_some(),true,dst)

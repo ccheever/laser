@@ -43,7 +43,7 @@ def collect(dest,files):
             for line in data[1:]:print(line,file=out)
     return dict(counts=result,unexplained=unknown)
 
-files=['agent_manifest','config','delivery','document','folded','local_delivery','measure','paths','publish']
+files=['agent_manifest','config','delivery','document','folded','inventory','local_delivery','measure','paths','publish']
 if __name__=='__main__':
     status=run(Path(os.environ['TMPDIR']),sys.argv[1:] or files)
     print(status)

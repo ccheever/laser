@@ -28,3 +28,11 @@ oracle/adapter/vendor so their private imports cannot enter the web join.
   publishes. Cancellation is signalled when draining a pending call.
   The host may retire the job after status 0, 4 or 5. Never reset the
   epoch for another job with the same resources.
+
+- Before web_output_write, pack in-memory names followed by published
+  asset paths in authored-key order. web_output_inventory returns the
+  number of distinct exact paths in byte order. Rows contain alternating
+  one-based file and fingerprint handles, each relative to its own input.
+  Zero is absent. The last fingerprint for a repeated path wins. Pass
+  the corresponding prefix of flags to the writer. Check folded conflicts
+  on the resulting exact names before starting a publication job.

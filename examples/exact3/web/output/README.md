@@ -12,7 +12,8 @@ Only the caller may publish a successful prefix.
 | covering_css, covering_script_if | web_covering_css, web_covering_script_if | Caller retains rendered prefix |
 | append_scheme, document_sheet, open_document | web_append_scheme, web_document_sheet, web_open_document | Output composes escaped page pieces into caller storage |
 | folded, check_document_assets | web_output_folded, web_check_document_assets | K owns canonical keys and first conflicting name, images owns fingerprints |
-| publish, publish_with_measure (tests), publish_recorded | web_output_write | K orders effects and cleanup. Rust retains sorted maps, files, fingerprints, receipt handles, diagnostics and outcome |
+| published path map and names | web_output_inventory | K arena merges file and fingerprint handles, chooses the final fingerprint and marks each path |
+| publish, publish_with_measure (tests), publish_recorded | web_output_write | K owns the sorted publication index, effects and cleanup. Rust retains file data, fingerprints, receipt handles, diagnostics and outcome |
 | output_measure::Measure::{ExactBrotli,RawOnly} | WebMeasure.tag 0, 1 | Immutable policy held by publication |
 | measure_brotli_parallel, brotli_bytes | web_measure_brotli_parallel, web_brotli_bytes | K chooses unique work, order, worker cap and codec settings. Rust runs workers and collects brotlic results |
 | agent_manifest::SIDECAR_PATH | WEB_OUTPUT_SIDECAR | Immutable path |
@@ -53,11 +54,11 @@ checks the emitted document. It supplies no bytes to the result.
 
 ## Scaffolding and ownership
 
-The 815 top-level K lines include two generated Unicode table lines and
+The 863 top-level K lines include two generated Unicode table lines and
 the browser module literal. They exclude the shared types, base snapshot
-006 and adapter dependencies. The oracle sources total 1,153 lines of
+006 and adapter dependencies. The oracle sources total 1,217 lines of
 Python, Rust, JavaScript and K, plus 14 in check.sh. The adapter adds
-441 lines of Python and Rust, plus 1,547 lines of unchanged vendored
+480 lines of Python and Rust, plus 1,547 lines of unchanged vendored
 Python and Rust. These counts exclude generated bindings, data and logs.
 None of the harness, adapters or dependency sources counts toward the
 2,370 Rust lines assigned to this group.

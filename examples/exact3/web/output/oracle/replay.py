@@ -11,6 +11,10 @@ def tests(report):
         kind,*args=line.split(' ')
         expected=args.pop()
         prefix=''
+        if kind=='inventory':
+            import schedule
+            yield schedule.inventory(i,args,expected)
+            continue
         if kind=='schedule':
             import schedule
             yield schedule.replay(i,args,expected)

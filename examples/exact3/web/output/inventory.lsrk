@@ -1,0 +1,48 @@
+// One private table keyed by published UTF-8 bytes. Both input maps
+// use one-based handles. A repeated asset key keeps the last fingerprint.
+record WebOutputEntry:
+	key: u32
+	file: u32
+	asset: u32
+
+@export_abi
+pub fn web_output_inventory(names: Slice[u8], ends: Slice[u32], files: u32, edit rows: Slice[u32], edit flags: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if files>ends.len: return -3
+	var entries: Arena[WebOutputEntry]=arena_new(0)
+	var start: u32=0
+	for i in 0..<ends.len:
+		if ends[i]<start or ends[i]>names.len: return -3
+		let name=names.tail(start).take(ends[i]-start)
+		if base_validate(name)!=as_u64(name.len): return -2
+		start=ends[i]
+		var lo: u32=0
+		var hi=entries.len
+		while lo<hi:
+			let mid=lo+(hi-lo)/2
+			let index=entries.at(mid).key
+			let off=web_output_start(ends:, i: index)
+			if web_output_less(a: names.tail(off).take(ends[index]-off), b: name): lo=mid+1
+			else: hi=mid
+		var row=WebOutputEntry(key: i, file: 0, asset: 0)
+		if lo<entries.len:
+			let candidate=entries.at(lo)
+			let off=web_output_start(ends:, i: candidate.key)
+			if ends[candidate.key]-off==name.len and names.eq_at(off,name): row=candidate
+		if i<files: row.file=i+1
+		else: row.asset=i-files+1
+		if row.key==i:
+			if not entries.push(row): return -1
+			var j=entries.len-1
+			while j>lo:
+				entries[j]=entries.at(j-1)
+				j-=1
+		entries[lo]=row
+	if start!=names.len: return -3
+	if entries.len>flags.len or entries.len>rows.len/2: return -1
+	for i in 0..<entries.len:
+		let item=entries.at(i)
+		rows[2*i]=item.file
+		rows[2*i+1]=item.asset
+		flags[i]=as_u8(item.file!=0)+2*as_u8(item.asset!=0)
+	return as_i64(entries.len)

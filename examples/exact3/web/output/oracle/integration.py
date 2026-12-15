@@ -49,12 +49,13 @@ def integrate(tree,work,report):
         named=collections.defaultdict(collections.Counter)
         seen=set()
         for line in trace.read_text().splitlines():
-            case,entry=line.rsplit('\t',1)
+            case,entry,total=line.rsplit('\t',2)
+            count=int(total)
             if case.startswith(('hello_without_delivery_config','opt_in_web_delivery_integrates','p9_comparison',
                                 'every_mechanism_and_pair','agent_manifest_tests::','output::')):
-                named[case][entry]+=1
+                named[case][entry]+=count
             seen.add(case)
-            calls[entry]+=1
+            calls[entry]+=count
         result.update(exit=code,selected_tests=named,calls=dict(sorted(calls.items())),reached_names=len(seen))
         if code:
             path=Path('oracle')/(package+'.txt')

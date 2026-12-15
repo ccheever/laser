@@ -127,3 +127,18 @@ pub fn test_web_output_config_empty_sets() -> bool:
 	if web_output_integer(value: 10, pos: 1, edit dst: tiny.as_mut_slice())!=-1: return false
 	let n=web_output_config(data: b"", ends: ends.as_slice(), numbers: numbers.as_slice(), grants: 0, flags: 0, edit dst: dst.as_mut_slice())
 	return n>0 and dst.as_slice().eq_at(0,b"{\"domain\":\"\",\"channel\":\"\"")
+
+pub fn test_web_output_inventory() -> bool:
+	var ends: FixedArray[u32,6]=fixed_new()
+	var rows: FixedArray[u32,8]=fixed_new()
+	var flags: FixedArray[u8,4]=fixed_new()
+	for i in 0..<6: ends[i]=i+1
+	if web_output_inventory(names: b"acdbca", ends: ends.as_slice(), files: 2, edit rows: rows.as_mut_slice(), edit flags: flags.as_mut_slice())!=4: return false
+	if rows[0]!=1 or rows[1]!=4 or rows[2]!=0 or rows[3]!=2: return false
+	if rows[4]!=2 or rows[5]!=3 or rows[6]!=0 or rows[7]!=1: return false
+	if not flags.as_slice().eq_at(0,b"\x03\x02\x03\x02"): return false
+	if web_output_inventory(names: b"abcdef", ends: ends.as_slice(), files: 2, edit rows: rows.as_mut_slice(), edit flags: flags.as_mut_slice())!=-1: return false
+	if web_output_inventory(names: b"abbbbb", ends: ends.as_slice(), files: 2, edit rows: rows.as_mut_slice(), edit flags: flags.as_mut_slice())!=2 or rows[3]!=4: return false
+	if web_output_inventory(names: b"abcdef", ends: ends.as_slice(), files: 7, edit rows: rows.as_mut_slice(), edit flags: flags.as_mut_slice())!=-3: return false
+	if web_output_inventory(names: b"\xffbcdef", ends: ends.as_slice(), files: 0, edit rows: rows.as_mut_slice(), edit flags: flags.as_mut_slice())!=-2: return false
+	return web_output_inventory(names: b"abcde", ends: ends.as_slice(), files: 0, edit rows: rows.as_mut_slice(), edit flags: flags.as_mut_slice())==-3

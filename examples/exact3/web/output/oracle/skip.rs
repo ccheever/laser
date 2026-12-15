@@ -27,5 +27,6 @@ fn main() {
     assert_eq!(web_measure_brotli_parallel(b"a",&[1],&[8],0,1,&mut [0],&mut [0;2]).unwrap(),1);
     assert_eq!(web_check_document_assets(b"aa",&[1,2],1,false,&mut [0;2]).unwrap(),1);
     assert_eq!(web_output_conflict(2,b"x",b"X",&mut dst).unwrap(),34);
+    assert_eq!(web_output_inventory(b"aba",&[1,2,3],1,&mut [0;4],&mut [0;2]).unwrap(),2);
     assert_eq!(web_output_write(1,b"",false,false,false,&[],&mut [0;8]).unwrap(),3);
 }

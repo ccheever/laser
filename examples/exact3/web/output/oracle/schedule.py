@@ -9,6 +9,16 @@ def prepare(work,rust):
     code+='    let threads = available\n'
     code+=original[original.index('        .min(8)'):original.index('    if threads <= 1')]
     code+='    (work,total_bytes,threads)\n}\n'
+    publication=(rust/'output.rs').read_text()
+    code+='fn collect_names(files:BTreeMap<String,usize>,assets:&mut BTreeMap<usize,Asset>)->String {\n'
+    code+=publication[publication.index('    let mut assets: BTreeMap'):publication.index('    let mut keys = BTreeMap::new();',publication.index('pub(crate) fn publish_recorded'))]
+    code+='''    names.iter().map(|n|{
+        let f=files.get(n).copied().unwrap_or(0);
+        let a=assets.get(n).map_or(0,|x|x.handle);
+        format!("{f},{a},{}",(f!=0) as u8+2*(a!=0) as u8)
+    }).collect::<Vec<_>>().join(",")
+}
+'''
     (work/'order.rs').write_text(code)
     shutil.copy('oracle/schedule.rs',work/'main.rs')
 
@@ -29,4 +39,21 @@ def replay(i,args,expected):
 '''
     for index,job in enumerate(expected.split(',')):
         code+=f'\tif jobs[{index}]!={int(job)}: return false\n'
+    return code+'\treturn true\n'
+
+def inventory(i,args,expected):
+    names,count=args
+    n=len(names)
+    values=expected.split(',')
+    code=f'''pub fn test_web_output_{i}() -> bool:
+	var ends: FixedArray[u32,{n}]=fixed_new()
+	var flags: FixedArray[u8,{n}]=fixed_new()
+	var rows: FixedArray[u32,{2*n}]=fixed_new()
+	for i in 0..<{n}: ends[i]=i+1
+	let n=web_output_inventory(names: b"{names}", ends: ends.as_slice(), files: {count}, edit rows: rows.as_mut_slice(), edit flags: flags.as_mut_slice())
+	if n!={len(values)//3}: return false
+'''
+    for k in range(len(values)//3):
+        f,a,tag=values[k*3:k*3+3]
+        code+=f'\tif rows[{2*k}]!={f} or rows[{2*k+1}]!={a} or flags[{k}]!={tag}: return false\n'
     return code+'\treturn true\n'

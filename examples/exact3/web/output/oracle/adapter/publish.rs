@@ -1,14 +1,22 @@
-    let mut assets:BTreeMap<_,_>=assets.values_mut().map(|v|(v.published_path.clone(),v)).collect();
-    let names:Vec<_>=files.keys().chain(assets.keys()).cloned().collect::<BTreeSet<_>>().into_iter().collect();
+    let mut assets:Vec<_>=assets.values_mut().collect();
+    let (keys,ends)=pack(files.keys().chain(assets.iter().map(|v|&v.published_path)).map(String::as_str));
+    let mut rows=vec![0;ends.len()*2];
+    let mut flags=vec![0;ends.len()];
+    let n=k::web_output_inventory(&keys,&ends,files.len().try_into().unwrap(),&mut rows,&mut flags).unwrap();
+    flags.truncate(usize::try_from(n).unwrap());
+    let files:Vec<_>=files.into_iter().collect();
+    let names:Vec<_>=(0..flags.len()).map(|i| {
+        let (file,asset)=(rows[2*i],rows[2*i+1]);
+        if file!=0 {files[file as usize-1].0.clone()} else {assets[asset as usize-1].published_path.clone()}
+    }).collect();
     collisions(names.iter().map(String::as_str).collect(),0,true)?;
-    let flags:Vec<u8>=names.iter().map(|n|files.contains_key(n) as u8+2*assets.contains_key(n) as u8).collect();
     let parent=out.parent().filter(|p|!p.as_os_str().is_empty()).unwrap_or(Path::new("."));
     let raw_only=measure==Measure::RawOnly;
     let recorded=receipt.is_some();
     let mut receipt=receipt;
     let mut stage=None;
     let mut staged_receipt=None;
-    let mut revisions=BTreeMap::new();
+    let mut revisions=vec![String::new();names.len()];
     let mut compressed=BTreeMap::new();
     let mut compression_bytes=0;
     let mut artifacts=Vec::new();
@@ -37,37 +45,42 @@
                     .map_err(|e|refusal(IO,format!("Cannot create staging directory: {e}"),"Choose a writable output parent"))?),
                 4=>{
                     let mut blobs=Vec::new();
-                    for (name,data) in &files {
-                        let revision=assets.get(name).map_or_else(
-                            ||text(|dst|k::web_output_revision(data,dst)),|v|v.digest.clone());
+                    for i in 0..names.len() {
+                        let (file,asset)=(rows[2*i],rows[2*i+1]);
+                        if file==0 {continue}
+                        let data=&files[file as usize-1].1;
+                        let revision=if asset==0 {text(|dst|k::web_output_revision(data,dst))}
+                            else {assets[asset as usize-1].digest.clone()};
                         blobs.push((revision.clone(),data.as_slice()));
-                        revisions.insert(name,revision);
+                        revisions[i]=revision;
                     }
                     (compressed,compression_bytes)=crate::output_measure::schedule(blobs,measure)?;
                 }
                 5..=10=>{
-                    let name=&names[job[3] as usize];
+                    let i=job[3] as usize;
+                    let name=&names[i];
+                    let (file,asset)=(rows[2*i],rows[2*i+1]);
                     let path=stage.as_ref().unwrap().path().join(name);
                     let published=out.join(name);
                     let refused=|e|refusal(IO,format!("Cannot write artifact {name}: {e}"),"Restore output write access and free disk space, then retry");
                     match op {
                         5=>std::fs::create_dir_all(path.parent().unwrap()).map_err(|e|refusal(IO,format!("Cannot create artifact directory: {e}"),"Restore write access to the output parent and retry"))?,
                         6=>{
-                            let data=&files[name];
+                            let data=&files[file as usize-1].1;
                             OpenOptions::new().write(true).create_new(true).open(&path)
                                 .and_then(|mut f|f.write_all(data)).map_err(refused)?;
                             raw=data.len() as u64;
-                            brotli=compressed.get(&revisions[name]).copied();
+                            brotli=compressed.get(&revisions[i]).copied();
                         }
                         7=>{
-                            (raw,brotli)=assets[name].reuse(&path).map_err(refused)?;
+                            (raw,brotli)=assets[asset as usize-1].reuse(&path).map_err(refused)?;
                             cached=brotli.is_some();
                             if raw_only {brotli=None}
                         }
                         8=>brotli=Some(brotli_bytes(&std::fs::read(&path).map_err(refused)?)?),
-                        9=>assets.get_mut(name).unwrap().installed(&path,published,brotli).map_err(refused)?,
+                        9=>assets[asset as usize-1].installed(&path,published,brotli).map_err(refused)?,
                         10=>{
-                            let revision=revisions.remove(name).unwrap_or_else(||assets[name].digest.clone());
+                            let revision=if file==0 {assets[asset as usize-1].digest.clone()} else {std::mem::take(&mut revisions[i])};
                             artifacts.push(Artifact{path:published.to_string_lossy().into_owned(),revision,bytes:raw});
                             measured.push(match brotli{
                                 Some(b)=>json!({"file":name,"raw":raw,"brotli":b}),
