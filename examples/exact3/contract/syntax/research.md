@@ -621,3 +621,18 @@ message loan. The 27-source cursor join certified 1,336/2,365 sites,
 leaving 1,029 checks. Native integration and mutation results follow
 separately. The adapter allocates a new token vector, a text buffer
 and a message buffer per call. This run measures correctness only.
+
+## Seventh merge group replay
+
+Tree checked 1,876 vectors and 723 assertions, passed 46 three-arm
+checks plus 46 Wasm checks and rejected 37 mutations. All 168 tests
+passed through the tree adapter. Walk passed 39 observations in one
+parity test. Members built with 955/1,513 sites approved on both
+targets, then failed at layouts.rs:41:49 with
+``error[E0277]: the trait bound `contract_syntax::params::ParamValue: Default` is not satisfied``.
+The adapter fixture asks for the default before visiting ParamValue.
+LEAD-NOTES.md records the sample needed. No integrated members replay
+is claimed from this run. Previously any group failure prevented
+the final independent lexer run. The root check now records group
+statuses, runs lex even after failures, and refuses aggregate evidence
+unless every group succeeded.

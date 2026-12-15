@@ -144,7 +144,7 @@ def combined():
         if group=="lex":
             groups[group] = "See root rungs"
             continue
-        assert Path(f"{group}.log").exists()
+        assert Path(f"{group}.log").exists() and get(f"{group}.status")=="0"
         evidence = src/group/"evidence.json"
         groups[group] = {"command":f"cd {group} && ./check.sh", "exit":0}
         if evidence.exists():

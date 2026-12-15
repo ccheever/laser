@@ -51,4 +51,10 @@ if [[ -n ${KPORT:-} && -f $KPORT/compiler-pin ]]; then
     cmp compiler-pin "$KPORT/compiler-pin"
     cmp exact3-pin "$KPORT/exact3-pin"
 fi
+# Always run the independent lexer checks, even after a group failure.
+# Only publish an aggregate if every component succeeded in this run.
+if [[ ${#failed[@]} != 0 ]]; then
+    echo "Failed syntax groups: ${failed[*]}. Logs in $here" >&2
+    exit 1
+fi
 python3 "$src/oracle/evidence.py"

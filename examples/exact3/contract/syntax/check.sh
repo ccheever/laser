@@ -28,12 +28,12 @@ if [[ ${1:-} == build ]]; then exit 0; fi
 : "${RUST_TREE:?point RUST_TREE at the pinned Exact3 checkout}"
 if [[ $# == 0 ]]; then
     python3 -B "$src/oracle/evidence.py" --ledger
-    failed=0
+    failed=()
     while read -r group; do
         if [[ $group == lex ]]; then continue; fi
         if [[ ! -f $src/$group/check.sh ]]; then
             echo "Missing $group/check.sh" >&2
-            failed=1
+            failed+=("$group")
             continue
         fi
         echo "Checking $group"
@@ -47,12 +47,13 @@ if [[ $# == 0 ]]; then
         ) </dev/null > "$here/$group.log" 2>&1
         status=$?
         set -e
+        printf '%s\n' "$status" > "$here/$group.status"
         if [[ $status != 0 ]]; then
             tail -30 "$here/$group.log" | cut -c1-300
-            failed=1
+            failed+=("$group")
         fi
     done < "$here/groups.txt"
-    if [[ $failed != 0 ]]; then exit 1; fi
+    echo "Checking lex"
 fi
 cd "$RUST_TREE"
 source "$src/oracle/lexer.sh"
