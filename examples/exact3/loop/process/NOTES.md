@@ -16,8 +16,8 @@ imports LoInterrupts, LoSpan and LoBlockingEnvironment directly from
 types.lsrk. Both group and nested builds need that unchanged sibling.
 
 Keep types.lsrk unchanged. The lead now stages fields, number and text
-from base 006 once beside the shared graph. The process group retains
-the same files in its standalone build.
+from base 006 once beside the shared graph. These three files are
+byte-identical in the process group’s 007 snapshot.
 The production step requests two nested K operations. Flag 83 needs
 lo_process_includes and flag 89 needs base_sha256. Toolchain lookup
 also needs lo_process_channel. For a standalone process library,
@@ -128,9 +128,13 @@ Zero-initialize the six words. Action 0 requests the next registration,
 1 acknowledges success and 2 releases each live token once, even on
 partial registration. Handle 1 denotes SIGINT and 2 denotes SIGTERM.
 The host maps each handle to a signal_hook token. A pending registration
-does not own a token. lo_process_usage adds user and system time in
+uses generation zero with a nonzero handle. A stopped row blocks
+new requests following rollback. lo_process_usage adds user and system time in
 microseconds before the run machine rounds to milliseconds.
 
+lo_process_pin_file selects the next read or parser. Result 1 requests
+the legacy file, 2 skips the pin and 3 and 4 select TOML and plain text
+respectively. Parsing a present file never falls back to the other file.
 lo_process_tool returns file names for kinds 0 and 1, argv for 2 and 3,
 a decorated failure for 4 and the trimmed stat span for 5. Split argv at
 most four times. Preserve NUL in the final argument. lo_process_environment
@@ -143,3 +147,15 @@ lo_process_config_error borrows the failed original tape and document.
 Use 1 for tool TOML, 2 for the missing channel, 82 for an OS message,
 83 for invalid UTF-8 or TOML, 84 for a malformed include and 85 for the
 storage limit. Retry a short destination before releasing the inputs.
+
+## Lease diagnostic storage
+
+Word 33 retains the parent length for the temporary file request.
+At flag 44, words 7 and 8 lend this directory from the original input.
+The K decoder owns the traversal and diagnostics. A malformed ignored
+field is rescanned with one container kind per level. No ignored
+number or complete ignored string undergoes typed conversion on this
+path. The Rust Debug transition table comes from oracle/debug.rs.
+A zero return for a long quoted diagnostic asks for more scratch.
+lo_process_lease_failure applies lossy display to opaque path bytes
+and combines that path with the K refusal or the host IO message.

@@ -1,7 +1,7 @@
 {
   "control": {
     "command": "laser test replay.lsrk --json",
-    "passed": 70,
+    "passed": 72,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -30,6 +30,35 @@
       [
         "test_lo_process_frame_growth"
       ]
+    ],
+    [
+      "launch.lsrk",
+      "20",
+      "row.stopped==1",
+      "false",
+      "refused",
+      6,
+      [
+        "test_lo_process_subscription"
+      ]
+    ],
+    [
+      "launch.lsrk",
+      "24",
+      "row.generation==0",
+      "true",
+      "refused",
+      6,
+      [
+        "test_lo_process_subscription"
+      ]
+    ],
+    [
+      "process/lease.lsrk",
+      "142",
+      "<",
+      "<=",
+      "equivalent"
     ]
   ]
 }

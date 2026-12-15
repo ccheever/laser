@@ -28,7 +28,7 @@ No speed claim or shipping substitution follows from this microbenchmark.
 | reap_child_groups | lo_process_step 3 | Reaper holds verified group identities and deadline until drained or refused |
 | Lease, acquire, check, Drop | lo_process_step 4, lo_process_read_holder, lo_process_holder_error | K derives the holder path, computes saturated expiry and orders publication and release. Rust performs OS calls |
 | Fixed lease, interruption, deadline and UTF-8 errors | lo_process_failure_text | K selects the public text. The host lends a buffer and handles OS-specific failures |
-| BlockingEnvironment, resolve, shell | lo_process_tool, lo_process_channel, lo_process_resolve, lo_process_environment | K constructs the argument list and environment changes. Command borrows the published bytes |
+| BlockingEnvironment, resolve, shell | lo_process_pin_file, lo_process_tool, lo_process_channel, lo_process_resolve, lo_process_environment | K constructs the argument list and environment changes. Command borrows the published bytes |
 | tail | lo_process_tail | K returns the start byte of the suffix. The caller retains UTF-8 text |
 | scrubbed | lo_process_scrubbed | Borrows one environment name without retaining it |
 | cargo_configuration, configuration_digest | lo_process_home, lo_process_step 5, lo_process_config_error | K owns search order, canonical seen set, digest material and refusal rendering |
@@ -62,20 +62,30 @@ The high-level entries retain the original Rust calling conventions.
 Run `bash check.sh joined` to stage the lead's schedule, process and
 units graph and link its generated Rust ABI with the two auxiliary K
 libraries. This probe covers the record layout and five configuration
-traversals. See [joined results](oracle/joined.json).
+traversals. It renames two staged unit fragments to keep their imports
+distinct from base modules. The lead driver still encounters a name
+collision. See [joined results](oracle/joined.json).
 
 Use `bash check.sh generate` to repeat the differential on a scratch copy
 with the original Rust implementations. `bash check.sh bypass` tests the
 witness with each generated entry skipped in turn. `bash check.sh repro`
-prints known diagnostic differences. The repro fragments and generated
-bindings never enter production order. See research.md for harness size,
-sample scope, benchmarks and remaining failures.
+checks storage boundaries and the deep ignored-field diagnostic. The repro fragments and generated
+bindings never enter production order. See research.md for the sample scope,
+benchmarks and remaining failures.
 
-The oracle harness has 1,242 lines in its Python, JavaScript and Rust
-sources, including the mutation recheck. There are 670 lines in adapter.py,
-commands.py and adapter/*.rs, 1,062 lines of K tests, 67 in the K fixture
-module, 22 in check.sh and 37 source lines in repro/. None of these
-counts enter the production totals. Generated bindings stay in scratch.
+The oracle harness has 1,490 lines of Python, JavaScript and Rust,
+including the table generator and mutation recheck. The adapter has
+775 lines in adapter.py, commands.py and adapter/*.rs. The K tests
+have 1,268 lines. There are 67 in the K fixture module, 22 in check.sh
+and 68 source lines in repro/. These counts exclude generated bindings
+and do not enter production coverage.
+
+The standalone build stages the lead's unchanged ../types.lsrk.
+The current check verifies the ten vendored 007 files against the
+numbered snapshot and the additional TOML diagnostic module against
+the base TOML port. The generated debug_table.lsrk is regenerated with
+the pinned compiler for the full check. There are no floating-point
+parameters on the process or lease interface.
 
 See [the audit response](AUDIT-RESPONSE.md) for the lease regressions
-and how to reproduce the mutation checks.
+and [the Update 6 samples](oracle/update6/README.md) for the current mutation commands.

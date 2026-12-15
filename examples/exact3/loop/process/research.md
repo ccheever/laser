@@ -301,3 +301,38 @@ generates a transition table over every non-ASCII scalar for the
 unexpected string message. The full check regenerates it and requires
 byte equality. The host now retains a single OS error rather than an
 error vector. Cleanup replies never replace the primary cause.
+
+## Update 6 ownership and verification
+
+[observed] The process driver now supplies opaque registration tokens,
+the atomic flag, wait4 fields, file contents and environment bytes. K
+orders registration and cleanup, selects the toolchain file, constructs
+rustup arguments, publishes environment assignments and removals and
+sums CPU time. The shared LoInterrupts row uses generation zero for
+a pending token. A second request before success names the same slot.
+After rollback it must return zero. The lease driver now passes the
+temporary directory span from K to tempfile and preserves the single
+pending read through growth. See coverage.csv for outstanding host work.
+
+[observed] The five edited implementations had 35 immediate refusals
+in 40 samples. Additional tests caught four more changes. At exactly
+224 bytes the lease growth condition is unchanged by replacing < with
+<= because the remaining condition is true for every reachable input.
+See [the current sweep](oracle/update6/README.md). A separate replay
+with the stricter registration assertions passed all 72 tests per arm.
+
+[observed] The local joined probe passed on a5d38333dd. Both joined
+builds reported 3,655 approved and 3,253 residual sites. The ABI probe
+covered 89 records and 503 fields, with three group round trips on
+native O3, sanitizers, Pilot and Wasm. Wasm also compared 278 process
+and 17 text results. Five configuration walks passed, including 1,100
+aliases. The aggregate retry using the system linker received SIGTERM
+during units. Running the original combined stage separately failed
+at units.lsrk line 2908 with LSR0102 for base_toml_write. Only the
+local probe renames the two staged fragments. See NOTES.md.
+
+[observed] Seven alternating pairs on this host compared 4.1 million
+names per arm. Every sample counted 1,480,000 matches. Median wall
+time was 14,615,916 ns in Rust and 29,417,125 ns in K. Each reported
+peak RSS of 2,113,536 bytes. This measures the override filter only.
+The byte storage probes exactly reproduced repro/observed.txt.

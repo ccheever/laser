@@ -16,6 +16,7 @@ pub fn test_lo_process_subscription() -> u32:
 	if lo_process_subscription(action: 0, edit slots: s)!=1 or s[1]!=0 or s[2]!=0: return 2
 	if lo_process_subscription(action: 0, edit slots: s)!=1: return 3
 	if lo_process_subscription(action: 1, edit slots: s)!=2 or s[1]!=1 or s[4]!=0 or s[5]!=0: return 4
+	if lo_process_subscription(action: 0, edit slots: s)!=2: return 14
 	if lo_process_subscription(action: 1, edit slots: s)!=0: return 5
 	if lo_process_subscription(action: 2, edit slots: s)!=1: return 6
 	if lo_process_subscription(action: 0, edit slots: s)!=0: return 7
@@ -27,6 +28,8 @@ pub fn test_lo_process_subscription() -> u32:
 	if lo_process_subscription(action: 1, edit slots: s)!=2: return 11
 	if lo_process_subscription(action: 2, edit slots: s)!=1: return 12
 	if lo_process_subscription(action: 2, edit slots: s)!=0: return 13
+	// A rolled-back pair cannot offer the pending second slot again.
+	if lo_process_subscription(action: 0, edit slots: s)!=0: return 15
 	return 0
 
 fn lo_process_tool_test(kind: u32, src, want: Slice[u8]) -> bool:
