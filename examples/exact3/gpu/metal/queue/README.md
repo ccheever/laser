@@ -9,3 +9,4 @@
 Run ./check.sh for differential replay and the parent check for the
 original suites. Encoding, completion, callback, recovery and storage
 lifetime still require the Rust graph and Metal runtime.
+Scaffolding includes 309 Rust oracle lines and 150 Rust adapter lines plus splices in overlay.py.
