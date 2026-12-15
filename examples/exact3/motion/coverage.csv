@@ -11,11 +11,11 @@ motion/src/engine/animate.rs,485,src,untouched,0,,Group 11 playback
 motion/src/engine/clock.rs,280,src,untouched,0,,Group 11 playback
 motion/src/engine/first_frame.rs,173,src,untouched,0,,Group 11 playback
 motion/src/engine/hold.rs,953,src,untouched,0,,Group 13 holds
-motion/src/engine/links.rs,278,src,untouched,0,,Group 10 engine
+motion/src/engine/links.rs,278,src,partial,0,engine_links.lsrk,"K dispatch, settled changes and validation. Repeat after pin change"
 motion/src/engine/path.rs,179,src,untouched,0,,Group 12 tracks
 motion/src/engine/played.rs,249,src,untouched,0,,Group 12 tracks
 motion/src/engine/schedule.rs,64,src,untouched,0,,Group 11 playback
-motion/src/engine/slots.rs,168,src,untouched,0,,Group 10 engine
+motion/src/engine/slots.rs,168,src,partial,0,engine_slots.lsrk,K sparse table edits and release. Rust slot projections. Repeat after pin change
 motion/src/engine/timeline.rs,283,src,untouched,0,,Group 11 playback
 motion/src/gesture/arena/mod.rs,899,src,untouched,0,,Group 15 arena
 motion/src/gesture/arena/step.rs,1309,src,untouched,0,,Group 15 arena

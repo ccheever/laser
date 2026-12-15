@@ -182,3 +182,24 @@ animation_parse	quote	if motion_anim_ident(name): return num_bytes	if true: retu
 animation_parse	abscissa	x: curves[at+8+2*j]*100.0	x: curves[at+8+2*j]*10.0
 animation_parse	separator	if at>0: p=num_bytes(edit dst:, pos: p, s: b", ")	if at>0: p=num_bytes(edit dst:, pos: p, s: b",")
 animation_parse	diagnostic	b"` has a third time: an animation takes a duration, then a delay"	b"timing"
+engine_slots	identity	if id.value==0.0: return MOTION_SLOTS_ZERO	if id.value==0.0: return MOTION_SLOTS_ONE
+engine_slots	signed_zero	f64_to_bits(id.value)==f64_to_bits(target.x)	id.value==target.x
+engine_slots	space	if live or target.oklab: return false	if live: return false
+engine_slots	live	if live or target.oklab: return false	if target.oklab: return false
+engine_slots	held	meta[2]+=1	meta[2]+=2
+engine_slots	entries	meta[1]=n+1	meta[1]=n
+engine_slots	compact	if not motion_engine_slots_implied(p:, target:, live:): return false	if true: return false
+engine_slots	remove_node	mask=mask&(mask-1)	mask=0
+engine_slots	materialize	if kind<2: return prior	if kind<4: return prior
+engine_slots	remove	if held[2*a+1]==0:	if held[2*a+1]!=0:
+engine_slots	threshold	if capacity>512 and capacity>2*used	if capacity>=512 and capacity>2*used
+engine_slots	growth	if n<8: return 8	if n<8: return 7
+engine_links	default	return motion_engine_linked(MOTION_ENGINE_LINKS_ALL)	return motion_engine_linked(MOTION_ENGINE_LINKS_SETTLE)
+engine_links	dispatch	if mode==MOTION_ENGINE_LINKS_ALL: return 0	if mode==MOTION_ENGINE_LINKS_ALL: return 3
+engine_links	name	s: b"SETTLE"	s: b"STOP"
+engine_links	clock	if next<now: return MotionNumber	if next<=now: return MotionNumber
+engine_links	finite	if not motion_finite(next)	if next==0.0
+engine_links	shape	if not motion_value_fits(v:, p:): return 2	if false: return 2
+engine_links	velocity	if moving:	if false:
+engine_links	unchanged	v.oklab==prior.oklab and v.x==prior.x	v.x==prior.x
+engine_links	first	if not observed: return 4	if not observed: return 3

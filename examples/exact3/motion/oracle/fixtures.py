@@ -3,6 +3,25 @@ import re
 
 
 def fixture(d, entry):
+    if entry=="engine_links":
+        body=(d/"stock/motion/src/engine/links.rs").read_text()
+        tables=[]
+        for mode in ("ALL","SETTLE"):
+            init=body.split("pub const "+mode+": EngineLinks = EngineLinks {")[1].split("};")[0]
+            labels=re.findall(r"^        (\w+): (.*),$",init,re.M)
+            assert len(labels)==28
+            tags=[]
+            for method,value in labels[1:]:
+                if value=="Engine::"+method+"_full": tag=0
+                elif value=="settle_observe": tag=1
+                elif value=="settle_advance": tag=2
+                else:
+                    answer=value.rsplit("|",1)[1].strip()
+                    tag={"None":3,"{}":4,"Ok(())":5,"Ok(engine.now)":6,"Ok(None)":7,"Ok(false)":8,"false":9}[answer]
+                tags.append(tag)
+            tables.append("&"+str(tags))
+        (d/"engine_routes.rs").write_text("["+",".join(tables)+"]")
+        return
     if entry=="color":
         # Include every inline input verbatim, including lists of bad forms.
         import json
