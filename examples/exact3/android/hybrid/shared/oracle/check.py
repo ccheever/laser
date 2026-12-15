@@ -1,5 +1,6 @@
 """Rebuild each shared module with its real sibling imports."""
 import csv
+from labels import labels
 import json
 import os
 from pathlib import Path
@@ -73,7 +74,11 @@ def build(kind,compare):
     for file in folder.glob("*.lsrk"):
         shutil.copyfile(file,work/file.name)
     shutil.copyfile(root/"vendor/base/order.lsrk",work/"order.lsrk")
-    (work/"cases.lsrk").write_text((folder/(kind+"_api.lsrk")).read_text()+"\n"+(oracle/(kind+".lsrk")).read_text())
+    src=(folder/(kind+"_api.lsrk")).read_text()
+    if kind=="error":
+        header,body=src.split("\n",1)
+        src=header+"\n"+labels(root)+body
+    (work/"cases.lsrk").write_text(src+"\n"+(oracle/(kind+".lsrk")).read_text())
     out=run(laser,"test","cases.lsrk")
     passed,total=map(int,re.search(r"(\d+)/(\d+) passed",out).groups())
     assert passed==total>0 and "Native -O3 == ASan/UBSan == Pilot" in out
@@ -95,11 +100,14 @@ nodes["native"]=dict(comparisons=n,short=short,clears=clears,growths=growths)
 frame,(n,short,cancelled,growths,repeated)=build("frame","frame_compare.rs")
 assert n>=1000000 and min(short,cancelled,growths,repeated)>0
 frame["native"]=dict(comparisons=n,short=short,cancelled=cancelled,growths=growths,repeated=repeated)
+error,(n,short,kinds)=build("error","error_compare.rs")
+assert n>=1000000 and short>0 and kinds==79
+error["native"]=dict(comparisons=n,short=short,kinds=kinds)
 if mode=="probe":
     sys.exit(0)
 reasons=trials(folder/"mutation-survivors.tsv")
 assert all(x["reason"].strip() for x in reasons)
 mechanical={file.name:audit(file,file.stem.split("_")[0]) for file in sorted(folder.glob("*.lsrk"))}
-report=dict(compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],nodes=nodes,frame=frame,
+report=dict(compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],nodes=nodes,frame=frame,error=error,
             mechanical=mechanical,fresh=mode=="audit",commands=commands)
 (work/"evidence.json").write_text(json.dumps(report,indent=2)+"\n")

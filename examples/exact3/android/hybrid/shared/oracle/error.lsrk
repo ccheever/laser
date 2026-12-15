@@ -1,0 +1,71 @@
+fn ah_error_check(tag,code: u32,text,fix,want: Slice[u8]) -> bool:
+	facets fuel
+	var st: FixedArray[u32,3]=fixed_new()
+	var bank: FixedArray[u8,96]=fixed_new()
+	let n=ah_message_write(edit st:st.as_mut_slice(),edit dst:bank.as_mut_slice(),tag:,code:,text:,fix:)
+	if n!=as_u64(want.len) or st[0]!=tag or st[1]!=code or st[2]!=want.len: return false
+	if ah_message_view(st:st.as_slice(),space:want.len)!=n: return false
+	for i in 0..<want.len:
+		if bank[i]!=want[i]: return false
+	return true
+
+@export_abi
+pub fn test_ah_diagnostic_deadlines() -> bool:
+	facets fuel
+	if not ah_error_check(tag:1,code:0,text:b"",fix:b"",want:b"pre-wake turn refused: Accepted"): return false
+	if not ah_error_check(tag:2,code:4,text:b"",fix:b"",want:b"deadline post refused: Dropped"): return false
+	return ah_error_check(tag:3,code:21,text:b"",fix:b"",want:b"deadline wake refused: ReplyRefused")
+
+@export_abi
+pub fn test_ah_diagnostic_flight() -> bool:
+	facets fuel
+	if not ah_error_check(tag:0,code:0,text:b"terminal",fix:b"unused",want:b"terminal"): return false
+	return ah_error_check(tag:4,code:0,text:b"",fix:b"",want:b"scene emitted colour roles without --cfg exact_dynamic_colours")
+
+@export_abi
+pub fn test_ah_diagnostic_window() -> bool:
+	facets fuel
+	if not ah_error_check(tag:5,code:1,text:b"https:",fix:b"repair",want:b"open https: failed: Table (repair)"): return false
+	return ah_error_check(tag:5,code:11,text:b"file:",fix:b"",want:b"open file: failed: Limit ()")
+
+@export_abi
+pub fn test_ah_diagnostic_retry() -> bool:
+	facets fuel
+	var st: FixedArray[u32,3]=fixed_new()
+	var bank: FixedArray[u8,4]=fixed_new()
+	if ah_message_write(edit st:st.as_mut_slice(),edit dst:bank.as_mut_slice(),tag:0,code:11,text:b"kept",fix:b"")!=4: return false
+	if ah_message_view(st:st.as_slice(),space:3)!=0xffffffffffffffff: return false
+	if ah_message_write(edit st:st.as_mut_slice(),edit dst:bank.as_mut_slice(),tag:0,code:0,text:b"extra",fix:b"")!=5: return false
+	if ah_message_write(edit st:st.as_mut_slice(),edit dst:bank.as_mut_slice(),tag:6,code:0,text:b"",fix:b"")!=0xffffffffffffffff: return false
+	if ah_message_write(edit st:st.as_mut_slice(),edit dst:bank.as_mut_slice(),tag:1,code:22,text:b"",fix:b"")!=0xffffffffffffffff: return false
+	if ah_message_write(edit st:st.as_mut_slice(),edit dst:bank.as_mut_slice(),tag:5,code:0,text:b"",fix:b"")!=0xffffffffffffffff: return false
+	if st[0]!=0 or st[1]!=11 or st[2]!=4: return false
+	if bank[0]!=107 or bank[1]!=101 or bank[2]!=112 or bank[3]!=116: return false
+	if ah_message_write(edit st:st.as_mut_slice(),edit dst:bank.as_mut_slice(),tag:0,code:0,text:b"",fix:b"")!=0: return false
+	return ah_message_view(st:st.as_slice(),space:0)==0
+
+@export_abi
+pub fn test_ah_diagnostic_short() -> bool:
+	facets fuel
+	var st: FixedArray[u32,2]=fixed_new()
+	var bank: FixedArray[u8,4]=fixed_new()
+	if ah_message_view(st:st.as_slice(),space:0)!=0xffffffffffffffff: return false
+	return ah_message_write(edit st:st.as_mut_slice(),edit dst:bank.as_mut_slice(),tag:0,code:0,text:b"",fix:b"")==0xffffffffffffffff
+
+@export_abi
+pub fn test_ah_diagnostic_create() -> bool:
+	let s=ah_diagnostic_create()
+	return s.source==0 and s.code==0 and s.used==0
+
+@export_abi
+pub fn test_ah_diagnostic_bounds() -> bool:
+	facets fuel
+	var st: FixedArray[u32,3]=fixed_new()
+	var bank: FixedArray[u8,2]=fixed_new()
+	if ah_error_bound(0xffffffff)!=0xffffffff: return false
+	if ah_error_bound(0x100000000)!=0xffffffffffffffff: return false
+	if ah_error_format(edit dst:bank.as_mut_slice(),form:AhErrorForm.Post,code:22,text:b"",fix:b"",copy:false)!=0xffffffffffffffff: return false
+	if ah_error_format(edit dst:bank.as_mut_slice(),form:AhErrorForm.Open,code:12,text:b"",fix:b"",copy:false)!=0xffffffffffffffff: return false
+	if ah_message_write(edit st:st.as_mut_slice(),edit dst:bank.as_mut_slice(),tag:3,code:3,text:b"",fix:b"")!=30: return false
+	if ah_message_write(edit st:st.as_mut_slice(),edit dst:bank.as_mut_slice(),tag:5,code:1,text:b"",fix:b"")!=22: return false
+	return bank[0]==0 and bank[1]==0

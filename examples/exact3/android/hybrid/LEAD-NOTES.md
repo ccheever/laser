@@ -218,3 +218,40 @@ The snapshot and engine acknowledgement are still separate calls.
 Import `shared/frame_api.lsrk`. In jni.rs use `ah_buffer_view` on
 the selected flight before lending bytes to the VM. Never expose
 spare capacity. Java references and copying remain host operations.
+
+## Session diagnostics
+
+### Effects
+
+Import `shared/error_api.lsrk` in the deadlines.rs release.
+Forward the failure slot from `ah_deadline_step` and the model
+verdict to `ah_message_write`. K replaces all three formatted
+messages. The clock and deadline token still need their own stores.
+
+### Flight
+
+Import `shared/error_api.lsrk` in flight.rs. Use
+`ah_message_write` with source zero for a rejected engine revision
+or snapshot, and source four for missing colour support. Engine
+calls and the scene allocation remain outside this crate.
+
+### Window
+
+Import `shared/error_api.lsrk` in window.rs. Pass the result of
+`ah_window_url_named` with the location reason and repair to
+`ah_message_write` for source five. Source zero accepts the restore
+failure. The registered app and intent callbacks are still external.
+
+### Session
+
+Import `shared/error.lsrk` for lib.rs. Keep the header created by
+`ah_diagnostic_create` and its byte bank together. Read last_error
+through `ah_message_view` instead of storing an owned Rust String.
+The engine handle and the other caches are independent of this change.
+
+### JNI
+
+Import `shared/error_api.lsrk`. In jni.rs lend only the
+`ah_message_view` prefix to new_jstring. Copy before the next write.
+This removes the Rust-owned error string behind the current getter.
+The VM owns the Java allocation.

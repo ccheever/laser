@@ -58,3 +58,30 @@ writes or `ah_buffer_write` for a separate section. The readable
 suffix length comes from `ah_buffer_view`. All ones rejects an
 invalid offset, a short loan or an unfinished frame. Release both
 loans on session drop.
+
+## Session diagnostics
+
+[shared/error.lsrk](shared/error.lsrk) exports
+`AhDiagnostic(source: u32, code: u32, used: u32)`. Create with
+`ah_diagnostic_create`, publish a completed message with
+`ah_diagnostic_publish` and get its readable length with
+`ah_diagnostic_find`. Keep one byte loan for the session.
+
+[shared/error_api.lsrk](shared/error_api.lsrk) supplies
+`ah_message_write` and `ah_message_view` on three words in field
+order. Join the model and location providers with the writer using
+[the label selector](shared/oracle/labels.py). Write returns the
+required length. On a short loan, grow and retry. A bad source,
+unknown provider code or overflow returns all ones. Either failure
+leaves the previous message untouched. Lend UTF-8 bytes for text
+and repair. Only pass the scheme description produced by
+`ah_window_url_named` for a refused URL.
+
+| Source | Code | Text | Repair |
+|---|---|---|---|
+| 0 | 0 | Engine message or empty to clear | Unused |
+| 1 | Model verdict ordinal | Pre-wake refusal, no input | Unused |
+| 2 | Model verdict ordinal | Post refusal, no input | Unused |
+| 3 | Model verdict ordinal | Wake refusal, no input | Unused |
+| 4 | 0 | Missing colour support, no input | Unused |
+| 5 | One-based location reason | Scheme description | Provider fix |

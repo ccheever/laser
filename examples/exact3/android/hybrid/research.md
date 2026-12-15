@@ -881,3 +881,41 @@ Their archives contain 2,022 refusals in 2,053 trials. Shared stores and
 callbacks added 12 three-arm and wasm32 tests, 2,000,000 comparisons
 and 344 refusals in 355 trials.
 No additional file changed status or rung.
+
+## Session diagnostics on compiler update 6
+
+The model and location crates own the verdict and reason labels.
+The release joins the unchanged model tag constant, the location
+literal allocator and the reason function using a common indentation
+style. The first direct join failed on mixed indentation. All
+vendored files remain byte identical to the provider sources.
+The K sum selects the appropriate prefix, validates the provider
+code and computes the required capacity before the first write.
+The caller lends only the existing URL scheme description. The
+full URL never enters this writer.
+
+The first window adapter build had E0599 at window.rs:941 because
+the extra fixture calls clear. The corrected adapter clears by
+publishing an empty engine message. It passed 92 tests with two
+ignored. The deadline adapter passed 76 with one ignored. Each
+rejected a missing write and a missing view in an original test.
+The seven shared tests passed three-arm parity and wasm32. The
+two builds each had 86 approved and 40 residual sites. A million
+native comparisons used the variant names at the Rust pin across
+all 79 source and code combinations. There were 74,872 short loans.
+The final sweep rejected 125 of 133 faults. The eight equivalent
+edits concern a checked tag, an overwritten initializer, spare
+provider storage and unused fields during readback. The deadline,
+window and flight rows still require independent state or engine work.
+
+The optional incremental command writes successful standalone
+group runs under the scratch target. A key covers the reference
+tree, compiler and host, common oracle, pinned snapshots, group
+files, joined standalone source and imported modules, vendored
+inputs and the shared adapter code in use. The combined evidence
+identifies every group with its input digest and a reuse flag.
+An invalid digest or an absent record reruns the group. The
+default command and audit mode always run every group. A local
+check computed matching digests twice for each of the 13 groups,
+changed an imported frame function and observed a different key,
+and confirmed that corrupted results were rejected.
