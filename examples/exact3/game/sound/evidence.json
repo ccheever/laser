@@ -1,28 +1,29 @@
 {
   "package": "exact-game-sound",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
-  "compiler_sha256": "ade63872c4b153fa8cbb71e1b70680e888ccc237652f9268d648f6bf4415976a",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_sha256": "a7d665759fefdc0892c568f8a148424bbe80347816699d603f9899db0a6bc524",
   "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
   "rungs": {
     "1": {
       "native64": {
-        "approved": 13,
-        "residual": 35
+        "approved": 55,
+        "residual": 76
       },
       "wasm32": {
-        "approved": 13,
-        "residual": 35
+        "approved": 55,
+        "residual": 76
       }
     },
     "2": {
       "vectors": [
         "cursor_and_refusal",
+        "stream_loan",
         "bank",
         "history"
       ],
-      "three_arm": 3,
-      "wasm": 3,
+      "three_arm": 4,
+      "wasm": 4,
       "rejected": [
         "bank",
         "lost",
@@ -35,7 +36,9 @@
         "accept",
         "pause",
         "count",
-        "close"
+        "close",
+        "begin",
+        "room"
       ],
       "sha256": "04c06826071e89ac30fa639820e189ef5d2ef26f89a736d692f3eb5d159dea3a"
     },
@@ -53,6 +56,10 @@
     }
   },
   "commands": [
+    {
+      "command": "rustc --version",
+      "code": 0
+    },
     {
       "command": "laser verify port.lsrk --lean --target=native64 --json",
       "code": 0
@@ -110,55 +117,119 @@
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_cursor_and_refusal laser_test_bank laser_test_history",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_cursor_and_refusal laser_test_stream_loan laser_test_bank laser_test_history",
       "code": 0
     },
     {
-      "command": "laser test mutant.lsrk",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_cursor_and_refusal laser_test_stream_loan laser_test_bank laser_test_history",
       "code": 1
     },
     {
-      "command": "laser test mutant.lsrk",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_cursor_and_refusal laser_test_stream_loan laser_test_bank laser_test_history",
       "code": 1
     },
     {
-      "command": "laser test mutant.lsrk",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_cursor_and_refusal laser_test_stream_loan laser_test_bank laser_test_history",
       "code": 1
     },
     {
-      "command": "laser test mutant.lsrk",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_cursor_and_refusal laser_test_stream_loan laser_test_bank laser_test_history",
       "code": 1
     },
     {
-      "command": "laser test mutant.lsrk",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_cursor_and_refusal laser_test_stream_loan laser_test_bank laser_test_history",
       "code": 1
     },
     {
-      "command": "laser test mutant.lsrk",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_cursor_and_refusal laser_test_stream_loan laser_test_bank laser_test_history",
       "code": 1
     },
     {
-      "command": "laser test mutant.lsrk",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_cursor_and_refusal laser_test_stream_loan laser_test_bank laser_test_history",
       "code": 1
     },
     {
-      "command": "laser test mutant.lsrk",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_cursor_and_refusal laser_test_stream_loan laser_test_bank laser_test_history",
       "code": 1
     },
     {
-      "command": "laser test mutant.lsrk",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_cursor_and_refusal laser_test_stream_loan laser_test_bank laser_test_history",
       "code": 1
     },
     {
-      "command": "laser test mutant.lsrk",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_cursor_and_refusal laser_test_stream_loan laser_test_bank laser_test_history",
       "code": 1
     },
     {
-      "command": "laser test mutant.lsrk",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_cursor_and_refusal laser_test_stream_loan laser_test_bank laser_test_history",
       "code": 1
     },
     {
-      "command": "laser test mutant.lsrk",
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_cursor_and_refusal laser_test_stream_loan laser_test_bank laser_test_history",
+      "code": 1
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_cursor_and_refusal laser_test_stream_loan laser_test_bank laser_test_history",
+      "code": 1
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152",
+      "code": 0
+    },
+    {
+      "command": "node $HERE/oracle/wasm.mjs laser_test_cursor_and_refusal laser_test_stream_loan laser_test_bank laser_test_history",
       "code": 1
     },
     {
@@ -174,8 +245,11 @@
       "code": 0
     }
   ],
-  "source_sha256": "da4ce85d17790200f557100766bf9c3f5aacf9dcd008d221f3cda03593fbdeef",
+  "unique_declarations": 38,
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "source_sha256": "7e70271c82993449b22ff19befa88c9e688116c2cb73d07491e6b247b012c74a",
   "adapter_vectors_equal": true,
+  "unique_suite_declarations": 42,
   "stock": {
     "passed": 0,
     "failed": 0,

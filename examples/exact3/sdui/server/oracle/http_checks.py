@@ -1,0 +1,97 @@
+"""Build the separate transport module and replay the original example fragments."""
+from pathlib import Path
+import os,sys,subprocess,re,json,tempfile,hashlib
+base=Path(__file__).resolve().parent
+def exercise(work,record=False):
+    source=(Path(os.environ["RUST_TREE"])/"sdui/server/examples/sdui_demo_server.rs").read_text()
+    def cut(s,a,b):
+        i=s.index(a)
+        return s[i:s.index(b,i)]
+    action=source[source.index('if path == "/api/action"'):]
+    chunk=cut(source,"fn write_http_chunk(","fn repo_root(").replace("stream: &mut TcpStream","stream: &mut Vec<u8>")
+    query=cut(action,"let clean_sec = match","let name = query")
+    fields=cut(action,"let wants_stream = headers","// Hold DemoState")
+    update=cut(action,"st.revision += 1;","let (summary_text, island_note)")
+    rotate=cut(action,"let latest_delta = if "," {\n").split("if ",1)[1]
+    routes=re.findall(r'    if (path == "/api/[^\n]+?) \{',source)
+    assert len(routes)==9
+    fixture=chunk+"""
+fn negotiate(headers:&BTreeMap<String,String>,query:&BTreeMap<String,String>)->(&'static str,bool,Option<u64>,Option<u64>,Option<u64>){
+"""+query+fields+"""
+(clean_sec,wants_stream,client_epoch,client_skel,client_last_seq)
+}
+fn action(st:&mut DemoState,name:&str)->bool{
+"""+update+rotate+"""
+}
+fn route(path:&str,method:&str,sandbox:bool)->u32{
+if sandbox {return if """+cut(source,'if path == "/artifact/pendulum"',' {\n')[3:]+""" {10}else{0}}
+"""+''.join(f'if {test}{{return {i+1}}}\n' for i,test in enumerate(routes))+"0\n}\n"
+    root=Path(os.environ["RUST_TREE"])/"sdui/server"
+    diagnostics=(root/"src/diagnostics.rs").read_text()
+    fixture+="""
+use exact_sdui_wire::WireError;
+fn wire(diag: JsonlDiagnostic)->u32{
+    match diag_to_wire_error(diag){
+        WireError::NonTextStringSink=>1,WireError::UnsupportedNodeKind=>2,
+        WireError::CyclicParent=>3,WireError::CyclicFormula=>4,
+        WireError::BudgetExceeded=>5,WireError::InvalidTag=>0,_=>unreachable!(),
+    }
+}
+"""+cut(diagnostics,'pub(crate) fn diag_to_wire_error','pub(crate) fn json_to_scalar')
+    (work/'source.rs').write_text(fixture)
+    os.environ["HTTP_SOURCE"]=str(work/'source.rs')
+    laser=os.environ["LASER"]
+    evidence=dict(commands=[],lean={},mutations=[],compiler=os.environ["K_PIN"])
+    def run(*args,bad=False):
+        args=list(map(str,args))
+        evidence["commands"].append(' '.join(args).replace(str(work),'$HTTP').replace(laser,'$LASER').replace(os.environ["RUST_TREE"],"$RUST_TREE").replace(os.environ["CARGO_TARGET_DIR"],"$CARGO_TARGET_DIR"))
+        result=subprocess.run(args,capture_output=True,text=True)
+        if bool(result.returncode)!=bad: raise RuntimeError(result.stdout[:500]+result.stderr[-1000:])
+        return result.stdout
+    deps=[]
+    build=run("cargo","build","--manifest-path",root/"Cargo.toml","--offline","--locked","--release","-p","contract","-p","exact-sdui-server","--lib","--message-format=json")
+    for unit in map(json.loads,build.splitlines()):
+        for path in unit.get("filenames",[]):
+            if path.endswith((".rlib",".so",".dylib")):
+                flag="-Ldependency="+str(Path(path).parent)
+                if flag not in deps:deps.append(flag)
+            if path.endswith(".rlib") and unit["target"]["name"] in ("exact_sdui_server","exact_sdui_wire"):
+                deps+=["--extern",unit["target"]["name"]+"="+path]
+    run("rustc","--edition=2021","-Cpanic=abort","oracle/http.rs",*deps,"-o",work/'http')
+    data=run(work/'http')
+    saved=Path("oracle/http.txt")
+    if record:saved.write_text(data)
+    assert saved.read_text()==data
+    impl=Path("transport.lsrk").read_text()+"\n"+Path("messages.lsrk").read_text()+"\n"+Path("scope.lsrk").read_text()+"\n"+Path("hub.lsrk").read_text()
+    src=work/"transport.lsrk"
+    src.write_text(impl)
+    evidence["source_sha256"]=hashlib.sha256(impl.encode()).hexdigest()
+    evidence["vectors_sha256"]=hashlib.sha256(data.encode()).hexdigest()
+    program=impl+"\n"+Path("oracle/http_replay.lsrk").read_text()+"\n"
+    f=work/"http.lsrk"
+    f.write_text(program+data)
+    for target in ["native64","wasm32"]:
+        v=json.loads(run(laser,"verify",src,"--lean","--target="+target,"--json"))
+        assert v['ok'] and v["lean_certify_ok"]
+        evidence["lean"][target]={"approved":v["lean_approved_sites"],"residual":v["lean_total_sites"]-v["lean_approved_sites"]}
+    r=json.loads(run(laser,"test",f,"--json"))
+    assert r["ok"] and r["passed"]==data.count("pub fn test_ss_")
+    evidence["passed"]=r["passed"]
+    evidence["arms"]=r["arms"]
+    run(laser,"build",f,"--target=wasm32","--release","--lean","-o",work/"http.wasm")
+    evidence["wasm"]=int(run("node","oracle/wasm.js",work/"http.wasm").split()[-1])
+    assert evidence["wasm"]==r["passed"]
+    from mutate import mutations
+    table=[s.split("\t") for s in Path("oracle/http.tsv").read_text().splitlines()]
+    fault=work/"http_fault.lsrk"
+    fault.write_text(program+mutations(program+data,table))
+    r=json.loads(run(laser,"test",fault,"--json",bad=True))
+    assert r["failed"]==len(table),r
+    evidence["mutations"]=table
+    run(laser,"build",src,"--release","--lean","--emit-abi",work,"--static-lib",work/"libtransport.a")
+    (work/"http.json").write_text(json.dumps(evidence,indent=2)+"\n")
+    print("Transport",evidence["passed"],evidence["lean"],len(table),flush=True)
+if __name__=="__main__":
+    work=Path(tempfile.mkdtemp())
+    print(work,flush=True)
+    exercise(work,"record" in sys.argv)

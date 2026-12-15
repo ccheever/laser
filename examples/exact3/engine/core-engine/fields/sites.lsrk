@@ -1,0 +1,125 @@
+// Both indexes store a count followed by offsets into one immutable XST.
+// Entry offsets are private to a successful read. Files are interned on
+// first node lookup, so order can differ from order in the bundle.
+fn ce_fields_public_path(s: Slice[u8]) -> bool:
+	facets fuel
+	if base_validate(s)!=as_u64(s.len): return false
+	var start: u32=0
+	for i in 0..<s.len:
+		if s[i]==92: return false
+		if s[i]==47:
+			if i==start or (i-start==2 and s.eq_at(start,b"..")): return false
+			start=i+1
+	return start<s.len and (s.len-start!=2 or not s.eq_at(start,b".."))
+
+fn ce_fields_entry(s: Slice[u8]) -> u32:
+	if s.len<37 or s[0]>8: return 0
+	let n=s.read_u32_le(9)
+	if n>s.len-37: return 0
+	if not ce_fields_public_path(s.tail(13).take(n)): return 0
+	let r=s.tail(13+n)
+	if r.read_u32_le(0)>r.read_u32_le(4): return 0
+	let l=r.read_u32_le(8)
+	let c=r.read_u32_le(12)
+	let last=r.read_u32_le(16)
+	let col=r.read_u32_le(20)
+	if l==0 or c==0 or last==0 or col==0: return 0
+	if l>last or (l==last and c>col): return 0
+	return 37+n
+
+fn ce_fields_digest(data, expected: Slice[u8]) -> bool:
+	var hash: FixedArray[u8,32]=fixed_new()
+	let _=base_sha256(s:data,edit dst:hash.as_mut_slice())
+	return expected.eq_at(0,hash.as_slice())
+
+// 0 success, 1 needs a larger index, 2 corrupt, 3 plan mismatch.
+// The caller lends a fresh index and publishes only on success.
+@export_abi
+pub fn ce_site_read(data, plan: Slice[u8], edit index: Slice[u32]) -> u32:
+	facets fuel
+	if data.len<68 or not data.eq_at(0,b"XST\x01"): return 2
+	if not ce_fields_digest(data:plan,expected:data.tail(4)): return 3
+	let end=data.len-32
+	let body=data.take(end)
+	if not ce_fields_digest(data:body,expected:data.tail(end)): return 2
+	if index.len==0: return 1
+	var pos: u32=36
+	var count: u32=0
+	while pos<end:
+		if body[pos]==9:
+			if end-pos!=33: return 2
+			break
+		let rest=body.tail(pos)
+		let size=ce_fields_entry(rest)
+		if size==0: return 2
+		let used=count
+		for i in 0..<used:
+			let prev=index[i+1]
+			if body[prev]==rest[0] and body.read_u64_le(prev+1)==rest.read_u64_le(1): return 2
+		count+=1
+		if count>=index.len: return 1
+		index[count]=pos
+		pos+=size
+	index[0]=count
+	return 0
+
+// Result words are declaration, file number, byte start and byte end.
+// 5 means no node. Capacity failure leaves the previous file list intact.
+@export_abi
+pub fn ce_site_node(data: Slice[u8], index: Slice[u32], decl: u32, edit files: Slice[u32], edit result: Slice[u32]) -> u32:
+	facets fuel
+	if files.len==0 or result.len<4: return 1
+	if index.len==0 or index[0]>=index.len or files[0]>=files.len: return 2
+	let count=index[0]
+	for i in 0..<count:
+		let p=index[i+1]
+		if p>=data.len: return 2
+		let row=data.tail(p)
+		if row.len<70: return 2
+		if row[0]!=0 or row.read_u64_le(1)!=as_u64(decl): continue
+		let n=row.read_u32_le(9)
+		if n>row.len-37: return 2
+		let path=row.tail(13).take(n)
+		let used=files[0]
+		var file=used
+		for j in 0..<used:
+			let q=files[j+1]
+			if q>data.len: return 2
+			let old=data.tail(q)
+			if old.len<13: return 2
+			if old.read_u32_le(9)==n and n<=old.len-13 and old.eq_at(13,path):
+				file=j
+				break
+		if file==used:
+			if used+1>=files.len: return 1
+			files[used+1]=p
+			files[0]=used+1
+		result[0]=decl
+		result[1]=file
+		result[2]=row.read_u32_le(13+n)
+		result[3]=row.read_u32_le(17+n)
+		return 0
+	return 5
+
+// Iterate source numbers until the first absent span. A public path
+// cannot be empty, so the all-zero span denotes absence unambiguously.
+@export_abi
+pub fn ce_site_sources(data: Slice[u8], files: Slice[u32], file: u32) -> u64:
+	if files.len==0 or files[0]>=files.len or file>=files[0]: return 0
+	let p=files[file+1]
+	if p>data.len: return 0
+	let row=data.tail(p)
+	if row.len<13: return 0
+	let n=row.read_u32_le(9)
+	if n>row.len-13: return 0
+	return (as_u64(p+13)<<32)|as_u64(n)
+
+fn ce_fields_copy(text: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if dst.len<text.len: return 0
+	for i in 0..<text.len: dst[i]=text[i]
+	return text.len
+
+@export_abi
+pub fn ce_site_error(status: u32, edit dst: Slice[u8]) -> u32:
+	if status==3: return ce_fields_copy(text:b"development sites: plan digest mismatch; rebuild the development bundle",edit dst:)
+	return ce_fields_copy(text:b"development sites: corrupt table; rebuild the development bundle",edit dst:)

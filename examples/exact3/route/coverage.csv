@@ -1,9 +1,9 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-route/src/lib.rs,302,src,complete,3,values.lsrk codec.lsrk api.lsrk vendor/base/text.lsrk,K region values and JSON. Rust traits bridge Rust callers only.
+route/src/lib.rs,302,src,complete,3,values.lsrk codec.lsrk api.lsrk vendor/base/text.lsrk,K values and typed JSON. Rust retains serde traits and borrowed iterators for ABI conversion.
 route/src/location.rs,52,src,complete,3,location.lsrk vendor/location,K uses vendored location URL operations.
-route/src/project.rs,1218,src,complete,3,geometry.lsrk project.lsrk,K owns viewport geometry and projection.
+route/src/project.rs,1218,src,complete,3,geometry.lsrk project.lsrk,K owns runtime geometry and projection. Rust const evaluation is outside this adapter.
 route/src/router.rs,737,src,complete,3,router.lsrk runner.lsrk,K owns transitions and restore plus checked publication.
-route/src/table.rs,1085,src,partial,2,table.lsrk index.lsrk chain.lsrk,Audit F1 to F3 unchecked table discrepancies.
+route/src/table.rs,1085,src,complete,3,table.lsrk index.lsrk chain.lsrk,K owns checked and unchecked paths. Host lends memory. K returns route-capacity on budget exhaustion.
 route/tests/corpus.rs,927,test,replayed,3,oracle/compare.py oracle/navigation.py oracle/tables.py,24 Rust cases including laws and VM seam through K.
 route/tests/scale_200_screens.rs,66,test,replayed,3,oracle/navigation.py,Both original 200-screen cases through K.
 route/tests/support_router.rs,169,test,replayed,3,oracle/adapter,Fixture used by corpus. No standalone cases. VM stays Rust.

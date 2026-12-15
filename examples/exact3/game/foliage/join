@@ -1,6 +1,9 @@
 vendor/math/types.lsrk
 vendor/math/scalar.lsrk:gm_sqrt
 vendor/math/vector.lsrk:gm_finite,gm_valid_length,gm_v3_div,gm_v3_dot,gm_v3_length,gm_v3_unit
-vendor/base/003/text.lsrk:base_scalar,base_validate
+vendor/base/004/text.lsrk:base_scalar,base_validate
+vendor/terrain/road.lsrk:TrRoad,tr_validate,tr_max,tr_width,tr_pack
 field.lsrk
 producer.lsrk
+vendor/terrain/shader.lsrk:TR_ROAD
+shader.lsrk

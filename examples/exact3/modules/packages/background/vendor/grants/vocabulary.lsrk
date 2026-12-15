@@ -1,4 +1,4 @@
-fn gr_method(s: Slice[u8]) -> u32:
+pub fn gr_method(s: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if gr_ci(a: s,b: b"GET"): return 1
 	if gr_ci(a: s,b: b"HEAD"): return 2
@@ -9,7 +9,7 @@ fn gr_method(s: Slice[u8]) -> u32:
 	if gr_ci(a: s,b: b"OPTIONS"): return 7
 	return 0
 
-fn gr_method_word(id: u32,edit dst: Slice[u8],p: u32) -> u32:
+pub fn gr_method_word(id: u32,edit dst: Slice[u8],p: u32) -> u32:
 	facets no_gc, fuel
 	if id==1: return gr_put(edit dst:,p:,s: b"GET")
 	if id==2: return gr_put(edit dst:,p:,s: b"HEAD")

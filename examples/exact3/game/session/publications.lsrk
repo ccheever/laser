@@ -1,0 +1,12 @@
+@export_abi
+pub fn gs_history(epoch, held, reset: u64, changed: bool) -> u64:
+	if changed or held!=reset: return epoch+%1
+	return epoch
+
+@export_abi
+pub fn gs_changed(reset: bool, old_born, born: u64, before, after: Slice[u8]) -> bool:
+	facets fuel
+	if reset or old_born!=born or before.len!=after.len: return true
+	for i in 0..<before.len:
+		if before[i]!=after[i]: return true
+	return false

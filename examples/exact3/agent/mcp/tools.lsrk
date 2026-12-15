@@ -257,3 +257,26 @@ fn mcp_probe(s: Slice[u8], c: McpCall, edit dst: Slice[u8]) -> u64:
 		n=mcp_copy(edit dst:, at: n, s:, p: outcome)
 		n=mcp_put(edit dst:, at: n, text: b",false,null,0,0,0,null]")
 	return mcp_done(tag: 2, n:)
+
+// Names for the typed effects, verdicts and denials on the operation boundary.
+@export_abi
+pub fn mcp_symbol(code: u32, edit dst: Slice[u8]) -> u32:
+	if code==0: return mcp_put(edit dst:, at: 0, text: b"read_only")
+	if code==1: return mcp_put(edit dst:, at: 0, text: b"mutating")
+	if code==2: return mcp_put(edit dst:, at: 0, text: b"changed")
+	if code==3: return mcp_put(edit dst:, at: 0, text: b"unchanged")
+	if code==4: return mcp_put(edit dst:, at: 0, text: b"refused")
+	if code==5: return mcp_put(edit dst:, at: 0, text: b"not_held")
+	if code==6: return mcp_put(edit dst:, at: 0, text: b"arguments")
+	if code==7: return mcp_put(edit dst:, at: 0, text: b"stored")
+	if code==8: return mcp_put(edit dst:, at: 0, text: b"fault")
+	if code==9: return mcp_put(edit dst:, at: 0, text: b"receipt_drifted")
+	if code==10: return mcp_put(edit dst:, at: 0, text: b"receipt_required")
+	if code==11: return mcp_put(edit dst:, at: 0, text: b"write_not_permitted")
+	if code==12: return mcp_put(edit dst:, at: 0, text: b"collection_not_allowed")
+	if code==13: return mcp_put(edit dst:, at: 0, text: b"row_budget_exceeded")
+	if code==14: return mcp_put(edit dst:, at: 0, text: b"field_budget_exceeded")
+	if code==15: return mcp_put(edit dst:, at: 0, text: b"ready")
+	if code==16: return mcp_put(edit dst:, at: 0, text: b"invalid_arguments")
+	if code==17: return mcp_put(edit dst:, at: 0, text: b"stored_mismatch")
+	return 0

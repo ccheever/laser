@@ -17,6 +17,11 @@ case ${1:-check} in
 esac
 out=$(mktemp -d "$CARGO_TARGET_DIR/core.XXXXXXXX")
 export TMPDIR="$out"
+# Groups pass the top-level libexact_game_core.rlib to rustc with a
+# dependency search path from Cargo's JSON. Another profile can replace
+# that link between the build and a later probe. Share only within this run.
+export CARGO_TARGET_DIR="$out/cargo"
+mkdir "$CARGO_TARGET_DIR"
 echo "Results in $out"
 if [[ ${1:-check} == bench ]]; then
     exec bash "$GC_ROOT/oracle/base/check.sh" "$out" bench

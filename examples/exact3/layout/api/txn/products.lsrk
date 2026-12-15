@@ -1,0 +1,112 @@
+// The examples register a single Block factory. The optional measurement
+// path stays outside the fixed product's call graph.
+fn la_txn_registry() -> u32:
+	return LA_SOLVER_BLOCK
+
+fn la_txn_fixed(node: LaNodeKey, space: u32, epoch: u64) -> LaFragment:
+	var f=la_graph_blank()
+	f.node=node
+	f.key=LaFragmentKey(space:, epoch:)
+	f.size=LaLayoutSize(width: 40*64, height: 10*64)
+	return f
+
+// The product has one childless root. The local driver supplies the
+// default question, transfers its space hold, reads publication and
+// drains the two outgoing releases before returning raw dimensions.
+fn la_txn_run(m,h: Slice[u64], root: LaNodeKey, solver: u32, measured: bool, size: LaUnitPair) -> u64:
+	facets fuel
+	if solver!=LA_SOLVER_BLOCK or la_layout_tree_check_subtree(m:, h:, node: root)!=0: return 0
+	var spaces: FixedArray[u64, 256]=fixed_new()
+	var input: FixedArray[u64, 37]=fixed_new()
+	input[0]=as_u64(LA_AVAILABLE_MAX_CONTENT)
+	input[2]=as_u64(LA_AVAILABLE_MAX_CONTENT)
+	input[18]=1
+	let space=la_space_interner_intern_for(edit a: spaces.as_mut_slice(), value: la_space_read(input.as_slice()), deps: la_layout_tree_deps(m:, node: root), hints: la_layout_tree_hints(m:, node: root))
+	if space==LA_LISTS_NONE: return 0
+	var slots: FixedArray[u32, 9]=fixed_new()
+	var rows: FixedArray[u64, 26]=fixed_new()
+	var fifo: FixedArray[u64, 4]=fixed_new()
+	var children: FixedArray[u32, 1]=fixed_new()
+	let _=la_fragment_arena_default(session: 1, edit slots: slots.as_mut_slice(), edit fifo: fifo.as_mut_slice())
+	var f=la_txn_fixed(node: root, space:, epoch: la_layout_tree_epoch(m:, node: root))
+	if measured:
+		f.size=LaLayoutSize(width: size.first, height: size.second)
+		f.overflow=LaLayoutRect(x: 0, y: 0, width: size.first, height: size.second)
+	let id=la_fragment_arena_insert(edit slots: slots.as_mut_slice(), edit rows: rows.as_mut_slice(), fragment: f, children: children.as_slice().take(0), reserved: true)
+	if id==LA_GRAPH_NONE:
+		let _=la_space_interner_release(edit a: spaces.as_mut_slice(), id: space)
+		return 0
+	let answer=la_fragment_arena_get(slots: slots.as_slice(), rows: rows.as_slice(), id:)
+	if not la_fragment_arena_release(edit slots: slots.as_mut_slice(), edit fifo: fifo.as_mut_slice(), id:): return 0
+	let drain=la_release_queue_drain(edit slots: slots.as_mut_slice(), rows: rows.as_slice(), edit fifo: fifo.as_mut_slice(), limit: 64)
+	if drain.refused or drain.request!=la_graph_pair(hi: LA_GRAPH_SPACE, lo: space): return 0
+	let edges=la_space_interner_release_edges(edit a: spaces.as_mut_slice(), id: space)
+	if edges.status!=2 or not la_graph_complete(edit fifo: fifo.as_mut_slice(), request: drain.request, first: edges.exclusions, second: edges.token, directory: false): return 0
+	if not la_release_queue_is_empty(fifo.as_slice()) or la_fragment_arena_fragment_count(slots.as_slice())!=0: return 0
+	return la_graph_xy(x: answer.size.width, y: answer.size.height)
+
+fn la_txn_example_root(edit m: Slice[u64], edit h: Slice[u64]) -> LaOptionalNode:
+	facets fuel
+	if not la_simple_tree_new(edit m:, edit h:, identity: 1): return la_tree_none()
+	var crossed: FixedArray[u64, 2]=fixed_new()
+	return la_simple_tree_insert(edit m:, edit h:, parent: la_tree_none(), style: la_box_style_default(), edit crossed: crossed.as_mut_slice(), local: false)
+
+@export_abi
+pub fn la_txn_no_leaf() -> u64:
+	facets fuel
+	var m: FixedArray[u64, 80]=fixed_new()
+	var h: FixedArray[u64, 256]=fixed_new()
+	let root=la_txn_example_root(edit m: m.as_mut_slice(), edit h: h.as_mut_slice())
+	if not root.present: return 0
+	return la_txn_run(m: m.as_slice(), h: h.as_slice(), root: root.node, solver: la_txn_registry(), measured: false, size: LaUnitPair(first: 0, second: 0))
+
+// A single source slot suffices for the one-node products. A present
+// source can have slot zero and a measurement of zero on both axes.
+fn la_txn_leaf_storage(key: LaNodeKey, install: bool, size: LaUnitPair) -> LaLeafReply:
+	facets fuel
+	var meta: FixedArray[u64, 128]=fixed_new()
+	var pool: FixedArray[u64, 1024]=fixed_new()
+	var links: FixedArray[u64, 4]=fixed_new()
+	var undo: FixedArray[u64, 1]=fixed_new()
+	var result: FixedArray[u64, 3]=fixed_new()
+	let _=la_pages_default(edit meta: meta.as_mut_slice())
+	if install:
+		let status=la_leaf_table_edit(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit links: links.as_mut_slice(), edit undo: undo.as_mut_slice(), edit result: result.as_mut_slice(), op: LA_LEAF_SET, index: key.index, generation: key.generation, keep: 0)
+		if status!=0: return la_leaf_failed(LA_LEAF_FAILURE_INVALID_REPLY)
+	let stored=la_simple_tree_measured_leaf(meta: meta.as_slice(), pool: pool.as_slice(), links: links.as_slice(), index: key.index, generation: key.generation)
+	var reply=la_leaf_failed(LA_LEAF_FAILURE_UNAVAILABLE)
+	if stored!=0:
+		reply=la_leaf_metrics_measure_leaf_measure(metrics: la_leaf_metrics_fixed(size), known: la_host_measure_request())
+	let status=la_leaf_table_edit(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit links: links.as_mut_slice(), edit undo: undo.as_mut_slice(), edit result: result.as_mut_slice(), op: LA_LEAF_REMOVE, index: key.index, generation: key.generation, keep: 0)
+	if status!=0 or result[0]!=stored: return la_leaf_failed(LA_LEAF_FAILURE_INVALID_REPLY)
+	return reply
+
+@export_abi
+pub fn la_txn_with_leaf() -> u64:
+	facets fuel
+	var m: FixedArray[u64, 80]=fixed_new()
+	var h: FixedArray[u64, 256]=fixed_new()
+	var crossed: FixedArray[u64, 2]=fixed_new()
+	let root=la_txn_example_root(edit m: m.as_mut_slice(), edit h: h.as_mut_slice())
+	if not root.present: return 0
+	let leaf=LaTreeLeaf(member: true, ready: true, source: 0, final_height: true)
+	if not la_tree_leaf_edit(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), key: root.node, leaf:, edit crossed: crossed.as_mut_slice(), local: false): return 0
+	let reply=la_txn_leaf_storage(key: root.node, install: true, size: LaUnitPair(first: 12*64, second: 7*64))
+	if not reply.ok: return 0
+	return la_txn_run(m: m.as_slice(), h: h.as_slice(), root: root.node, solver: la_txn_registry(), measured: true, size: reply.metrics.size)
+
+@export_abi
+pub fn la_txn_seeded_leaf_storage(argc: u32, edit extra: Slice[u32]) -> u64:
+	facets fuel
+	if extra.len<3: return 0
+	var m: FixedArray[u64, 80]=fixed_new()
+	var h: FixedArray[u64, 256]=fixed_new()
+	let root=la_txn_example_root(edit m: m.as_mut_slice(), edit h: h.as_mut_slice())
+	if not root.present: return 0
+	let reply=la_txn_leaf_storage(key: root.node, install: argc>8, size: LaUnitPair(first: 0, second: 0))
+	if reply.ok!=(argc>8): return 0
+	extra[0]=as_u32(la_tree_bit(reply.ok))
+	if reply.ok:
+		extra[1]=as_u32(reply.metrics.size.first)
+		extra[2]=as_u32(reply.metrics.size.second)
+	return la_txn_run(m: m.as_slice(), h: h.as_slice(), root: root.node, solver: la_txn_registry(), measured: false, size: LaUnitPair(first: 0, second: 0))

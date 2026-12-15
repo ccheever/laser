@@ -1,0 +1,3 @@
+file	line	was	became	reason
+request_socket_native.lsrk	11	0	1	Both arms assign n from gr_put before the first read. The initializer has no effect.
+request_socket_native.lsrk	14	n>dst.len	n>=dst.len	Only equality differs. At equality the remaining space is zero and the quoted name always contains at least the opening and closing quote. Both versions refuse. A separate exact-fit case kills >= on the second comparison.

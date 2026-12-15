@@ -123,3 +123,92 @@ pub fn harvest() {
         values.join(",")
     );
 }
+
+struct Unowned;
+impl Game for Unowned {
+    type Args = ();
+    fn registration() -> Registration {
+        Registration::new()
+            .list(fixtures::list())
+            .capability(None, |k| Box::new(Loose(k)))
+    }
+    fn setup(_: &mut World, _: &()) {}
+    fn tick(_: &mut World, _: &Input, _: &()) {}
+}
+
+fn denied<C: exact_game_core::Stored>(
+    w: &mut World,
+    key: engine::EngineKey,
+    e: Entity,
+    owner: u32,
+    cap: &str,
+) {
+    let payload = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        drop(engine::get_mut::<C>(w, &key, e));
+    }))
+    .unwrap_err();
+    let message = payload.downcast_ref::<String>().unwrap();
+    println!(
+        "deny {owner} {} {} {}",
+        hex(std::any::type_name::<C>().as_bytes()),
+        hex(cap.as_bytes()),
+        hex(message.as_bytes())
+    );
+}
+
+pub fn marks() {
+    let mut game = Sim::new::<WorldGame>((), 1, Identity::default()).unwrap();
+    game.edit(|w| {
+        let loose = w.capability::<Loose>().0;
+        let key = w.capability::<Bound>().0;
+        let e = w.spawn(());
+        denied::<Transform>(w, loose, e, 0, "");
+        denied::<Gauge>(w, loose, e, 1, "z");
+        let entities: Vec<_> = (0..1030).map(|_| w.spawn(())).collect();
+        let since = engine::marks(w, &key).revision();
+        for i in [
+            0, 2, 4, 8, 10, 20, 30, 40, 50, 51, 60, 61, 62, 63, 64, 511, 512, 1025,
+        ] {
+            w.insert(entities[i], Gauge(i as u32));
+        }
+        w.despawn(entities[2]);
+        w.remove::<Gauge>(entities[4]);
+        w.insert_resource(Extra(42));
+        let m = engine::marks(w, &key);
+        let ids = m.marked::<Gauge>(since).collect::<Vec<_>>();
+        let mut pages = Vec::new();
+        for (page, run) in m.changed_pages::<Gauge>(since) {
+            pages.extend([page as u64, run.start as u64, run.end as u64]);
+        }
+        let rows = m.pages::<Gauge>().rows();
+        println!(
+            "pages {rows} {} {}",
+            words(&ids.iter().map(|&i| i as u64).collect::<Vec<_>>()),
+            words(&pages)
+        );
+        let mut activity = Vec::new();
+        for i in ids {
+            let item = m.entity(i);
+            activity.extend([i as u64, item.map_or(u64::MAX, |e| e.generation as u64)]);
+        }
+        print!("activity {}", words(&activity));
+    });
+    let wake = game.why_awake();
+    for id in [Gauge::ID, Extra::ID] {
+        let name = game.registered_name(id).unwrap();
+        let m = wake.marked.iter().find(|m| m.name == name).unwrap();
+        let items: Vec<_> = m
+            .entities
+            .iter()
+            .map(|e| (e.generation as u64) << 32 | e.index as u64)
+            .collect();
+        print!(" {} {}", m.rows, words(&items));
+    }
+    println!();
+    let mut free = Sim::new::<Unowned>((), 1, Identity::default()).unwrap();
+    free.edit(|w| {
+        let loose = w.capability::<Loose>().0;
+        let e = w.spawn(());
+        denied::<Gauge>(w, loose, e, 2, "");
+    });
+}

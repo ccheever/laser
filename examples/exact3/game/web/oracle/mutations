@@ -1,0 +1,132 @@
+stamp stamp_20|==0x7ff|!=0x7ff
+status status_9|poisoned: return 2|poisoned: return 1
+reserve seed|requested-as_u32(current)|requested
+seed seed|src.len<8|src.len<=8
+reset lifecycle|op==1|op==0
+view visibility|id==0|id!=0
+wants visibility|not ok|ok
+next next_1|18446744073709551615|0
+visible visibility|if poisoned|if not poisoned
+release visibility|not poisoned|poisoned
+clock lifecycle|how&1|how&2
+admit lifecycle|world and|world or
+order queue|>time|>=time
+ns time|+0.5|+0.0
+time time|now<0.0|now< -1.0
+due flush|return 255|return 254
+dispatch queue|state[2]+1|state[2]+0
+dispatch queue|state[1]+1|state[1]+0
+dispatch queue|if paused|if not paused
+dispatch flush|if k==0: return 0|if k==0: return 1
+waiting lifecycle|and not paused|and paused
+stage stage|tag<=gd_Command_CreateRenderPipeline|tag<gd_Command_CreateRenderPipeline
+stage stage|tag==gd_Command_CreateAnisotropicSampler|tag==41
+word word_166|8*i|7*i
+size size_4|<<32|<<31
+turn turn_70|flags+2|flags+1
+state state_8|tick\":|tock\":
+packet limit_173|payload+13>65536|payload+13>=65536
+packet limit_174|payload+13>65536|payload+13>65537
+packet boundaries|total>262144|total>=262144
+packet boundaries|total>262144|total>262145
+packet boundaries|as_u64(used)>65536|as_u64(used)>=65536
+packet boundaries|previous>size|previous<size
+packet boundaries|next-as_u64(previous)|next
+held held|if op==3:|if op==2:
+held held|return map.read_u32_le(p)|return 0
+held held|map[end+i]|map[p+i]
+refusal errors|dst[0]=unit|dst[0]=0
+reject reject_176|name+%len+%13|name+%len+%12
+reject errors|held-%previous|held+%previous
+row wire_168|count+1|count+0
+offer snapshot|if omitted|if not omitted
+offer snapshot|if refused|if not refused
+take snapshot|old!=epoch|old==epoch
+take snapshot|if room|if not room
+take snapshot|if pending|if not pending
+claim visibility|not taken|taken
+receipt receipt_244|<=1024-state|<1024-state
+receipt receipt_247|n=n-1|n=n-2
+receipt typed_250|E0002|E0001
+control control_48|index<5|index<=5
+control control_45|index<4|index<=4
+control control_62|index<17|index<=17
+control control_55|index<6|index<=6
+control buttons|!=0x7f800000|==0x7f800000
+wheel buttons|not wanted|wanted
+buttons buttons|0..<17|0..<16
+binding binding_21|return 6|return 2
+binding binding_19|return 2|return 8
+binding binding_20|words==5|words==4
+adopt staging|return 2|return 3
+adopt adopt_10|return 1|return 3
+adopt adopt_13|return 3|return 1
+diagnostic diagnostic_11|shorter|longer
+quote quote|escaped=110|escaped=111
+adopted adopted_16|null|true
+budget staging|8388608|8388609
+probe probe_17|ticks_run|ticks
+actions actions|and idx<=255 and|and idx<255 and
+actions actions|src[end-1]==13|src[end-1]==12
+holding actions|b"\t"|b" "
+scope scope|if inside|if not inside
+key scope|b"0x"|b"0X"
+index ordering|cmp<0|cmp>0
+collision ordering|not equal|equal
+include scope|maps>1|maps>=1
+name name_149|table==2|table==1
+name name_151|return 1|return 0
+name name_145|return 3|return 0
+name payload|return 5|return 0
+payload payload|parent==14|parent==15
+payload payload|parent==18|parent==17
+shape payload|cap=str_limit|cap=4095
+shape payload|cap=seq_limit|cap=255
+export export_125|developmentCommands|commands
+walk walk_271|^256|^0
+walk walk_edges|x>7|x>8
+canvas walk_edges|return 60|return 61
+replay replay_272|score|coins
+num word_bounds|width=16|width=1
+consume consume|pending[0]=0x7ff8000000000000|pending[0]=0
+reason reason_275|invalid|broken
+reason diagnostics|65506|65505
+clash clash_273|different shapes|similar shapes
+clash diagnostics|code==1|code==3
+turn word_bounds|dst.len<9|false
+label canvas_host|sprite|Sprite
+register canvas_host|step==1|step==2
+world canvas_host|left!=right|left==right
+sprite canvas_host|<<8|<<7
+initial canvas_host|x: 0|x: 1
+mode replay_requests|--replay|--replax
+demo replay_requests|return 259|return 258
+demo replay_requests|if not ok|if ok
+hook hook_effects|if immediate: return 3|if immediate: return 2
+hook hook_effects|and not dropped|and dropped
+sink sink_effects|E0001|E0003
+sink sink_effects|131072|262144
+reload reload_steps|if failed|if not failed
+reload reload_steps|return 14|return 15
+reload_room reload_loans|160|161
+restart reload_loans|!=0|==0
+reload_code reload_loans|E0198|E0197
+visit tree|kind<12|kind<11
+declare tree|return 4|return 3
+registry tree|cursor>=roots|cursor>roots
+root tree|i==0|i==1
+column_width tree|64|65
+label_text labels|ch==0|ch==1
+part labels|mode==4|mode==7
+commands labels| and | or 
+scoped labels|==47|==48
+maps labels|==1|==2
+page labels|cursor>=6|cursor>6
+limit limits|4096|4095
+table tables|step<=9|step<9
+namespace tables|slot==1|slot==4
+validate tables|code!=0|code==0
+payload_reason tables|+5|+4
+physical physical|return 5|return 4
+bindings physical|return 6|return 5
+device physical|return 4|return 3

@@ -44,8 +44,10 @@ fn ga_replay_rectangle(b: Slice[u8]) -> bool:
 	return ga_same(a: encoded.take(12), b: wire.as_slice())
 
 fn ga_replay_facts(b: Slice[u8]) -> bool:
+	if not ga_fact_edges(): return false
 	let expected=b.read_u32_le(0)
 	let n=as_u32(b[4])
+	if ga_fact_rows(as_u64(n))!=n or ga_fact_rows(715827882)!=715827882 or ga_fact_rows(715827883)!=GA_NONE: return false
 	var rows: FixedArray[u64,12]=fixed_new()
 	var ids: FixedArray[u64,2]=fixed_new()
 	var order: FixedArray[u32,2]=fixed_new()
@@ -68,6 +70,7 @@ fn ga_replay_facts(b: Slice[u8]) -> bool:
 	return ga_same(a: b.tail(at), b: wire.as_slice().take(size))
 
 fn ga_replay_compose(b: Slice[u8]) -> bool:
+	if not ga_hierarchy(): return false
 	var pose: FixedArray[f32,10]=fixed_new()
 	var v: FixedArray[f32,3]=fixed_new()
 	var point: FixedArray[f32,3]=fixed_new()
@@ -99,6 +102,7 @@ fn ga_replay_compose(b: Slice[u8]) -> bool:
 	return true
 
 fn ga_replay_writer(b: Slice[u8]) -> bool:
+	if not ga_joint_edges() or not ga_key_edges(): return false
 	var nodes: FixedArray[u32,13]=fixed_new()
 	var joints: FixedArray[u32,14]=fixed_new()
 	var bindings: FixedArray[u32,2]=fixed_new()
@@ -116,7 +120,8 @@ fn ga_replay_writer(b: Slice[u8]) -> bool:
 	let none=empty.as_slice().take(0)
 	let rest=b.tail(40)
 	let code=ga_write_animation(geo: rest.take(384), nodes: nodes.as_slice(), joints: joints.as_slice(), clips: none, bindings: bindings.as_slice(), weights: none, curves: none, keys: none, names: b"root", edit dst: dst.as_mut_slice(), edit need: need.as_mut_slice())
-	return code==0 and need[0]==b.len and ga_same(a: b, b: dst.as_slice())
+	if code!=0 or need[0]!=b.len or not ga_same(a: b, b: dst.as_slice()): return false
+	return ga_writer_edges(geo: rest.take(384), edit nodes: nodes.as_mut_slice(), joints: joints.as_slice(), bindings: bindings.as_slice())
 
 
 fn ga_replay_schema(b: Slice[u8]) -> bool:
@@ -145,6 +150,7 @@ fn ga_replay_schema(b: Slice[u8]) -> bool:
 	return ga_same(a: src, b: dst.as_slice().take(bytes))
 
 fn ga_replay_registration(b: Slice[u8]) -> bool:
+	if not ga_lib_edges(): return false
 	var resource: FixedArray[u64,3]=fixed_new()
 	if ga_register(edit resource: resource.as_mut_slice())!=ga_long(b:, p: 0): return false
 	var rows: FixedArray[u64,12]=fixed_new()

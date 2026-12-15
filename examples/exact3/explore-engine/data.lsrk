@@ -18,15 +18,15 @@ const EE_KNOWN: Slice[u8]=b"# Runner findings and recovery gaps (LLP 1172.005 E1
 @export_abi
 pub fn ee_catalogue(row, field: u32, edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	if not ee_empty_findings(EE_KNOWN): return 4294967295
-	if row==0:
+	let result=ee_findings(s: EE_KNOWN, row:, field:, edit dst:)
+	if result==4294967294:
 		if field==0: return ee_copy(edit dst:, text: b"stream-skips-sequence")
 		if field==1: return ee_copy(edit dst:, text: b"discard")
 		if field==2: return ee_copy(edit dst:, text: b"exact-schedule 2 4 0\ncreate 0 Visit 1\ncreate 1 Component 2\ncreate 2 Argument 3\ncall post 3 0\ndrain\ndeliver 1 1 value 1\n")
 		if field==3: return ee_copy(edit dst:, text: b"exact-schedule 2 4 0\ncreate 0 Visit 1\ncreate 1 Component 2\ncreate 2 Argument 3\ncall post 3 0\ndrain\ndeliver 1 0 value 1\n")
-	if row==1:
+	if result==4294967293:
 		if field==0: return ee_copy(edit dst:, text: b"stream-repeats-sequence")
 		if field==1: return ee_copy(edit dst:, text: b"discard")
 		if field==2: return ee_copy(edit dst:, text: b"exact-schedule 2 4 0\ncreate 0 Visit 1\ncreate 1 Component 2\ncreate 2 Argument 3\ncall post 3 0\ndrain\ndeliver 1 0 value 1\ndeliver 1 0 value 1\n")
 		if field==3: return ee_copy(edit dst:, text: b"exact-schedule 2 4 0\ncreate 0 Visit 1\ncreate 1 Component 2\ncreate 2 Argument 3\ncall post 3 0\ndrain\ndeliver 1 0 value 1\ndeliver 1 1 value 1\n")
-	return 0
+	return result

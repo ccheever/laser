@@ -46,3 +46,39 @@ pub fn cd_landing(code: Slice[u8], rows: Slice[u32], pool: Slice[u8], pages, res
 		view=plan_bytecode_page_projection(body: code, pages:, resources:, types:, fields:)
 	if view.item==CD_NONE: return none
 	return (as_u64(view.resource)<<32)|as_u64(view.field)
+
+// Index into the retained plan pool. The new list acquires a hold on
+// every projected item before the source page graph can be released.
+fn cd_flatten(edit slots: Arena[PlanValuesSlot], edit cells: Arena[PlanValue], pages: PlanValue, field: u32) -> PlanValue:
+	facets fuel
+	if plan_value_tag(pages)!=6: return plan_values_bad()
+	let span=plan_items_as_slice(slots:, v: pages)
+	var items: Arena[PlanValue]=arena_new(0)
+	for i in 0..<span.len:
+		let page=cells.at(span.start+i)
+		if plan_value_tag(page)!=7: return plan_values_bad()
+		let fields=plan_items_as_slice(slots:, v: page)
+		if field>=fields.len: return plan_values_bad()
+		let list=cells.at(fields.start+field)
+		if plan_value_tag(list)!=6: return plan_values_bad()
+		let chunk=plan_items_as_slice(slots:, v: list)
+		for j in 0..<chunk.len:
+			if not items.push(cells.at(chunk.start+j)): return plan_values_bad()
+	return plan_value_list(edit slots:, edit cells:, src: items)
+
+@export_abi
+pub fn cd_collect_projection(pages: Slice[u8], field: u32, edit dst: Slice[u8]) -> u32:
+	var slots: Arena[PlanValuesSlot]=arena_new(0)
+	var cells: Arena[PlanValue]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var r=plan_reader_new()
+	let source=plan_value_from_bytes(edit slots:, edit cells:, edit r:, data: pages)
+	if r.pos!=pages.len or plan_value_tag(source)!=6: return 0
+	let flat=cd_flatten(edit slots:, edit cells:, pages: source, field:)
+	if not plan_value_release(edit slots:, cells:, v: source): return 0
+	if plan_value_tag(flat)!=6: return 0
+	if not plan_value_to_bytes(slots:, cells:, v: flat, edit dst: bytes): return 0
+	if not plan_value_release(edit slots:, cells:, v: flat): return 0
+	if bytes.len>dst.len: return 0
+	for i in 0..<bytes.len: dst[i]=bytes.at(i)
+	return bytes.len

@@ -133,6 +133,12 @@ fn main() {
     assert!(!s.begin(0, b"", 3, &[1, 2], false, 0).unwrap());
     assert!(!s.begin(0, b"", 1, &[1, 2, 3], false, 0).unwrap());
     assert_eq!(s.advance(0, b"", false, 3).unwrap(), -3);
+    let mut ascii = new_session();
+    assert!(ascii.begin(0, b"xyz", 1, &[], true, 255).unwrap());
+    assert_eq!(ascii.advance(0, b"xyz", false, 4).unwrap(), 1);
+    assert_eq!(ascii.steps(0).unwrap(), 2);
+    assert_eq!(ascii.advance(0, b"xyz", false, 4).unwrap(), 0);
+    compare(&mut ascii, &[0, 1, 2, 3]);
     let mut cancellations = 0;
     for mode in [1, 4] {
         let bytes = vec![b'x'; 8192];

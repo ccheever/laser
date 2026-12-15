@@ -62,6 +62,9 @@ smoke = tests.copy()
 tests.extend(admissions)
 source_tests = (root/'oracle/replay.lsrk').read_text()
 source_tests += (root/'oracle/contact_limits.lsrk').read_text()
+source_tests += (root/'oracle/wire_limits.lsrk').read_text()
+source_tests += (root/'oracle/state_limits.lsrk').read_text()
+source_tests += (root/'oracle/development_limits.lsrk').read_text()
 program = source + source_tests + (root/'oracle/large.lsrk').read_text() + '\n'.join(tests) + '\n'
 Path('replay.lsrk').write_text(program)
 cmd = [laser, 'test', 'replay.lsrk', '--target=native64']

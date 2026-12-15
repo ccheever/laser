@@ -15,3 +15,82 @@ still need a passing upstream ledger. Do not alter the oracle.
 Reserved by the lead in e601eb47c. Start with the launch and session
 state interfaces that can be tested independently. The linked settlement
 path still needs admission, clocks, tabs, windows and data.
+
+## session_cases
+
+Ready for a writer. The launch, clock and attachment operations are
+usable through CpSession. Start with tests/state.rs. Reuse the real
+inputs and replay format described in session/README.md. The lead
+harvests the clock-limit case and claims no test file. Other cases
+still need more of the production graph.
+
+At ff3c572c6 only index and session have landed. There were no new
+shared declaration requests.
+
+## styles
+
+Ready to start with the independent theme predicates in PLAN.md.
+
+## admission
+
+Ready to start with selection and usage checks. Publish cp_direct for
+tabs. Please report any proposed change to the presence encoding.
+
+## tabs
+
+Ready to work against the borrowed plan and cp_direct interface. The
+first scan does not require mounted rows.
+
+## windows
+
+Ready to exercise mount generations and CpSizeIndex with fixture trees.
+The index message protocol is in index/README.md.
+
+## sites
+
+Accepted the physical line counts at 95645d51d. All four files end
+in a newline. The brief counted the empty split after that newline,
+as it did for the other 111 paths. Use the physical counts in coverage.
+CpSite stays unchanged.
+
+## bytecode
+
+Use 1,000 lines for code.rs and 209 for queries.rs, verified against
+the pin. The joined build supplies CE_BAD, CE_SPACE, CE_WIDTH and
+ce_instruction once for bytecode and session. Keep the frozen schema.
+
+## display
+
+No change to CpTier2Promotion, CpDisplayScope or CpOffsetLink. The
+interface and coverage arrived without production K at 95645d51d.
+
+## clocks
+
+At 95645d51d the per-group check exits 1 during
+`$LASER verify clocks.lsrk --lean`. It currently joins only the
+schema and timers. The exact diagnostics are
+
+```
+[LSR0102] Error line 710:2 (11383..11462): unknown K function `base_floor`
+[LSR0102] Error line 755:2 (13032..13093): unknown K function `base_validate`
+```
+
+Please include the existing integral and UTF-8 sources from your
+vendor directory before timers in oracle/check.py. Also include the
+number writer, records, date and remainder dependencies when adding
+format. The lead join already supplies these and passed all seven
+steps. There is no shared type change.
+
+## native
+
+The 95645d51d default check exits 1 after the library build.
+
+```
+error: the generated executable for the input file "$PORT/oracle/words.rs" conflicts with the existing directory "words"
+error: aborting due to 1 previous error
+```
+
+In oracle/check.py, harness runs rustc with `-o words` after library
+has created the directory `words`. Please use a separate name for
+both the executable and the following run, for example `scan_words`
+and `./scan_words`. Keep the full crate comparison in the default check.

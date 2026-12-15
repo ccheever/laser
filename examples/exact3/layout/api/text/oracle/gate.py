@@ -1,4 +1,4 @@
-import os, json, platform, subprocess, sys
+import shutil, os, json, platform, subprocess, sys
 from pathlib import Path
 from hashlib import sha256
 
@@ -7,9 +7,7 @@ API = HERE.parent
 OUT = Path(os.environ["TMPDIR"]).resolve()
 RUST = Path(os.environ.get("RUST_TREE", ".")).resolve()
 LASER = os.environ["LASER"]
-pin = Path(os.environ["KPORT"])/"compiler-pin" if "KPORT" in os.environ else HERE/"oracle/compiler-pin"
-e = dict(exact3_pin="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f", compiler_pin=pin.read_text().strip(),
-         host=platform.platform(), passed=False)
+e = dict(host=platform.platform(), passed=False)
 sys.path.insert(0,str(API/"oracle"))
 from run import SOURCES
 sys.path.insert(0,str(HERE/'oracle'))
@@ -88,7 +86,14 @@ def binding():
         OUT/"text.rs",f"-Lnative={OUT}","-lstatic=text","-o",lib,cwd=RUST)
     return [f"-Ldependency={OUT}",f"--extern=text_k={lib}"]
 
+def compiler():
+    binary=Path(shutil.which(LASER)).resolve()
+    commit=run("git","-C",binary.parent,"rev-parse","HEAD").strip()
+    return dict(compiler_pin=commit,laser_sha256=sha256(binary.read_bytes()).hexdigest())
+
 def main():
+    if "build" not in sys.argv:
+        e.update(compiler(),exact3_pin=os.environ.get("EXACT3_PIN"),rustc=run("rustc","--version",cwd=RUST).strip())
     source=join()+Path("oracle/shape_abi.lsrk").read_text()+Path("oracle/line_abi.lsrk").read_text()
     path=OUT/"text.lsrk"
     path.write_text(source)
@@ -125,8 +130,14 @@ def main():
     e["rung2"]["wasm_vectors"]=count
     e["rung2"]["vectors_sha256"]=sha256(data.encode()).hexdigest()
     e["rung2"]["line_vectors"]=data.count('{"data"')
-    graph=API/"graph"
-    joined=join()+"".join((graph/p).read_text()+"\n" for p in (graph/"SOURCES").read_text().splitlines())
+    joined=join()
+    for group in ("lengths","lists","tree","graph"):
+        directory=API/group
+        for path in (directory/"SOURCES").read_text().split():
+            code=(directory/path).read_text()
+            if path.startswith("vendor/") and code==Path("vendor/base/text.lsrk").read_text():
+                continue
+            joined+=code+"\n"
     e["rung2"]["graph"]=test(joined+Path("oracle/graph.lsrk").read_text())
     e["rung2"]["commands"].append("laser test replay.lsrk --json (text joined with graph/SOURCES)")
     from adapter.integrate import integrated
@@ -136,11 +147,11 @@ def main():
                     "relink oracle/check.rs against the release overlay and compare all public vectors"],
         "suites":integrated(),
         "scope":"K line and shaping bodies at runtime. Stock graph, external trait dispatch and Rust API representations remain in the overlay."}
-    assert pin.read_text().strip()==e["compiler_pin"]
+    assert compiler().items() <= e.items()
     e["passed"]=True
 
 if __name__=="__main__":
     try: main()
     finally:
         if len(sys.argv)==1:
-            Path("evidence.json").write_text(json.dumps(e,indent=2)+"\n")
+            (OUT/"evidence.json").write_text(json.dumps(e,indent=2)+"\n")

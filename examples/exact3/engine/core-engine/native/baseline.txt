@@ -1,0 +1,8 @@
+encoder capacities in bytes, Rust 64 K 36
+spec 50000 rust_ns 11053193 k_ns 7306078
+spec 50000 rust_ns 10184340 k_ns 7373104
+spec 50000 rust_ns 10462653 k_ns 7221669
+spec 50000 rust_ns 15547423 k_ns 7323771
+spec 50000 rust_ns 12599080 k_ns 7035619
+spec 50000 rust_ns 13769801 k_ns 10487520
+spec 50000 rust_ns 17433800 k_ns 12489684
