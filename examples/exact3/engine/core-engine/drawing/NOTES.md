@@ -25,3 +25,15 @@ and Apple failures. This is intentional. Preserve the failing gate
 when aggregating the results. The 41 worker tests do not require
 drawing. The 7 motion tests reach the core-link predicates, and both
 Apple Canvas session input tests and the engine cancellation test pass.
+
+## Shared lifecycle integration
+
+The posted viewport path now imports CeLifecycle and CeCoreDrawing
+from types.lsrk and ce_hook_drawing and ce_hook_resize from
+shared/hooks.lsrk. The single selected engine and its drawing each
+use slot one. Only action two refreshes a committed viewport.
+The ordinary engine still lends the committed reader, evaluator
+and scene producer. For the lead, the remaining need is a loan
+of the evaluated surfaces, their layout reader and the authenticated
+DrawStamp from the API owner. No change to the shared record
+layouts is requested.

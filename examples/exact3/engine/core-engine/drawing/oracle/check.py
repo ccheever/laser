@@ -1,6 +1,7 @@
 """Drawing differential, with all generated sources in the Cargo scratch area."""
 import hashlib
 import bridge
+import owners
 import motion
 import values
 import csv
@@ -36,10 +37,12 @@ def run(cmd, cwd=root, fail=False):
     return p.stdout
 
 
-def stock_args():
+def stock_args(overlay=None):
     cmd = ["cargo","test","--target-dir",str(work/"stock"),"--config",'profile.dev.package."*".opt-level=0',"--no-run","--offline","--locked","-p","exact-core-engine",
            *features,"--lib","--test","motion_press_keyframes","--message-format=json"]
-    messages = run(cmd,rust)
+    if overlay:
+        cmd=cmd[:2]+cmd[6:]
+    messages = run(cmd,overlay or rust)
     libs = {}
     paths = set()
     for line in messages.splitlines():
@@ -58,6 +61,30 @@ def stock_args():
                  "contract","exact_core_plan","exact_canvas","exact_core_link"]:
         args += ["--extern", f"{name}={libs[name]}"]
     return cmd,args
+
+
+def public_cases(overlay=None):
+    cmd,args=stock_args(overlay)
+    driver=work/"public.rs"
+    driver.write_text(Path("oracle/capture.rs").read_text().split("fn constructors(")[0]+
+                      Path("oracle/publication.rs").read_text()+Path("oracle/posted.rs").read_text())
+    exe=work/("public_adapted" if overlay else "public_stock")
+    run([*args,driver,"-L",abi,"-o",exe])
+    if not overlay:
+        return run([exe])
+    expected=public_cases()
+    def probe(**flags):
+        return subprocess.run([exe],env=dict(os.environ,**flags),text=True,capture_output=True,timeout=30)
+    good=probe(CE_REQUIRE_TRACE="1")
+    (work/"public.stdout").write_text(good.stdout)
+    (work/"public.expected").write_text(expected)
+    assert good.returncode==0 and good.stdout==expected,good.stderr[-800:]
+    entries=["remember","restore","count","acknowledgement","ce_drawing_posted","ce_drawing_event","ce_drawing_commit"]
+    for entry in entries:
+        assert "DRAW_CALL "+entry+"\n" in good.stderr,entry
+        skipped=probe(CE_DRAW_SKIP=entry)
+        assert skipped.returncode!=0 or skipped.stdout!=expected,entry
+    return dict(passed=len(expected.splitlines()),rejected=entries,command="rustc public.rs against stock and adapted libraries")
 
 
 def capture():
@@ -175,6 +202,7 @@ def test():
     body = source.read_text()+"\n"+probes()+replay()+resources()+records.records(extra)+flight.flight(rows)
     for path in sorted(Path("oracle").glob("draw*_tests.lsrk"))+[Path("oracle/inputs_tests.lsrk")]:
         body+="\n"+path.read_text()
+    body+="\n"+Path("oracle/events_tests.lsrk").read_text()
     driver = work/"replay.lsrk"
     driver.write_text(body)
     output = run([laser,"test",driver])
@@ -204,6 +232,7 @@ def test():
                ("name.len==10","name.len==9"),("0x42800000","0x42000000")]
     faults += [("if bypass: result[1]=0","if not bypass: result[1]=0"),
                ("reads+=scratch[2]","reads+=0"),("return words*2+2","return words*2+1")]
+    faults += [("if tag==1: return 1","if tag==1: return 0")]
     for old,new in faults:
         assert old in body, old
         driver.write_text(body.replace(old,new))
@@ -236,19 +265,21 @@ def sweeps():
         return tuple(row[c] for c in ("file","line","was","became"))
     known={key(row) for row in read(Path("mutation-survivors.tsv"))}
     totals={}
-    for file in Path("join.list").read_text().splitlines()+["oracle/adapter/values.lsrk"]:
+    for file in Path("join.list").read_text().splitlines()+["oracle/adapter/values.lsrk"]+["retained/"+n+".lsrk" for n in owners.owners]:
         lines=Path(file).read_text().splitlines()
         rows=read(Path("oracle/sweeps")/Path(file).with_suffix(".tsv").name)
-        assert len(rows)==40 or (file=="oracle/adapter/values.lsrk" and rows)
+        assert len(rows)==40 or (file in ("oracle/adapter/values.lsrk","actions.lsrk") and rows)
         for row in rows:
             assert row["file"]==file and row["source"]==lines[int(row["line"])-1].strip(),row
             if row["result"]=="SURVIVED":
                 known.remove(key(row))
             else:
                 assert row["result"]=="refused",row
-        totals[file]=dict(sample=len(rows),refused=sum(row["result"]=="refused" for row in rows))
+        pin=Path("oracle/sweeps")/Path(file).with_suffix(".pin").name
+        if not pin.exists(): pin=Path("oracle/sweeps/compiler.txt")
+        totals[file]=dict(compiler=pin.read_text().strip(),sample=len(rows),refused=sum(row["result"]=="refused" for row in rows))
     assert not known
-    return dict(command="./oracle/mutate.sh draw_resources draw_controls draw_records drawing inputs oracle/adapter/values",seed=1,compiler=Path("oracle/sweeps/compiler.txt").read_text().strip(),results=totals)
+    return dict(command="./oracle/mutate.sh draw_resources draw_controls draw_records drawing inputs oracle/adapter/values actions events "+" ".join("retained/"+n for n in owners.owners),seed=1,results=totals)
 
 
 def boundary():
@@ -269,16 +300,27 @@ def boundary():
 
 def integrate():
     report["rungs"].pop("3",None)
+    report["owners"]=owners.build(work,abi,run,laser)
     report["dependencies"]=integrated.dependencies(work,abi,run,laser,deps.select())
     boundary()
     report["rungs"][3]=integrated.check(rust,work,abi,features)
+    if report["rungs"][3]["motion"]["exit"]==0:
+        report["rungs"][3]["public"]=public_cases(work/"integrated")
     Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
     if not report["rungs"][3]["passed"] or not report["rungs"][3]["bypass_refused"]:
         raise SystemExit(1)
 
 
 def main():
-    source.write_text("\n".join(Path(p).read_text() for p in Path("join.list").read_text().splitlines()))
+    source.write_text("\n".join(Path(p).read_text() for p in Path("join.list").read_text().splitlines() if p!="actions.lsrk"))
+    if mode=="public-probe":
+        os.environ["CE_PROBE_BINDINGS"]="1"
+        tree=integrated.install(rust,work,abi)
+        return print(public_cases(tree))
+    if mode=="public":
+        return print(public_cases())
+    if mode=="owners":
+        return owners.build(work,abi,run,laser)
     if mode=="bridge":
         return print(bridge.replay(work,abi,stock_args()[1],run))
     if mode in ("integrate","boundary"):

@@ -20,15 +20,20 @@ path = "lib.rs"
     module = dict(draw_k="drawing",draw_deps="deps")[name]
     from .probe import fault
     src=(abi/(module+".rs")).read_text()
+    from owners import extras
+    modules=extras() if name=="draw_k" else []
+    for extra in modules:
+        src+='\npub mod '+extra+' {\n'+(abi/(extra+'.rs')).read_text()+'\n}\n'
     if os.environ.get("CE_PROBE_BINDINGS"): src=fault(src)
     if not (dep/"lib.rs").is_file() or (dep/"lib.rs").read_text()!=src:
         (dep/"lib.rs").write_text(src)
+    links="".join(f'    println!("cargo:rustc-link-lib=static={extra}");\n    println!("cargo:rerun-if-changed={{}}/lib{extra}.a",env!("CE_DRAW_ABI"));\n' for extra in modules)
     (dep/"build.rs").write_text(f"""
 fn main() {{
     println!("cargo:rerun-if-changed={{}}/lib{module}.a",env!("CE_DRAW_ABI"));
     println!("cargo:rustc-link-search=native={{}}",env!("CE_DRAW_ABI"));
     println!("cargo:rustc-link-lib=static={module}");
-}}
+{links}}}
 """)
     for package in (["core-engine","core-link"] if name=="draw_deps" else [consumer]):
         manifest = tree/"engine"/package/"Cargo.toml"
