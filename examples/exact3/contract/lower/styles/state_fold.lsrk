@@ -1,0 +1,58 @@
+// Return the source kind above the one-based ordinal. A previous fold
+// masks the base service. CL_NONE in found means that service is still
+// pending. An absent service result falls through to the last implicit
+// longhand, then the unset expression at the current row.
+@export_abi
+pub fn cl_styles_state_under(key, implied: Slice[u8], previous, found: u32) -> u64:
+  facets no_gc, fuel
+  if not cl_text(key) or previous==CL_NONE: return CL_TAGS_BAD
+  if previous!=0: return cl_tags_failure(p: 1, size: previous)
+  if found==CL_NONE: return 0
+  if found!=0: return cl_tags_failure(p: 2, size: found)
+  var p: u32=0
+  var index: u32=0
+  var last: u32=0
+  while p<implied.len:
+    if implied.len-p<4: return CL_TAGS_BAD
+    let size=implied.read_u32_le(p)
+    p+=4
+    if size>implied.len-p: return CL_TAGS_BAD
+    let name=implied.tail(p).take(size)
+    if not cl_text(name): return CL_TAGS_BAD
+    index+=1
+    if cl_same(a: name, b: key): last=index
+    p+=size
+  if last!=0: return cl_tags_failure(p: 3, size: last)
+  return as_u64(4)<<32
+
+// Input bits describe written base, written row, metric underlay,
+// site mapping, existing selection and a class part. Output bits 0
+// and 1 retain base and row attribution. Bits 2..4 select the source
+// of the false branch and bits 5..6 the true branch. A nonzero high
+// word asks the caller for the choice stored at the output label.
+@export_abi
+pub fn cl_styles_state_source(row: Slice[u8], phase, flags, reply: u32, edit label: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if phase<1 or phase>2 or flags>63 or reply>2 or not cl_text(row): return CL_TAGS_BAD
+  var action=flags&3
+  if (flags&4)!=0: action=0
+  if (flags&8)==0: return as_u64(action)
+  if (flags&16)!=0:
+    action=action|4
+  else:
+    if (action&1)!=0:
+      action=action|8
+    else:
+      action=action|16
+  if (flags&32)!=0:
+    if reply==0:
+      var n: u32=0
+      if phase==1:
+        n=cl_put(edit dst: label, pos: 0, part: b":checked ")
+      else:
+        n=cl_put(edit dst: label, pos: 0, part: b":disabled ")
+      n=cl_put(edit dst: label, pos: n, part: row)
+      if n==CL_NONE: return CL_TAGS_BAD
+      return as_u64(n)<<32
+    if reply==1: return as_u64(action|64)
+  return as_u64(action|32)

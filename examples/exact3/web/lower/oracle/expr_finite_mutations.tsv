@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+expr_finite.lsrk	50	1	!=	==	refused	6	if offsets.len==0 or offsets.len-1!=n or ops.len%2!=0: return -3
+expr_finite.lsrk	58	1	!=	==	refused	8	if dst[root]!=0: continue
+expr_finite.lsrk	66	1	or	and	refused	4	if (f&2)!=0 or (f&28)==24: value=value|2
+expr_finite.lsrk	100	1	==	!=	refused	5	return byte==32 or byte==9 or byte==10 or byte==12 or byte==13
+expr_finite.lsrk	117	1	base_validate(shape)!=as_u64(shape.len)	false	SURVIVED	8	if base_validate(shape)!=as_u64(shape.len): return false
+expr_finite.lsrk	128	1	not	(removed)	refused	9	if not web_lower_dimension(part: shape.tail(start).take(i-start), translate:): return false
+expr_finite.lsrk	134	1	!=	==	refused	7	if base_validate(js)!=as_u64(js.len) or base_validate(prop)!=as_u64(prop.len): return -2
+expr_finite.lsrk	136	1	not signed	true	refused	14	if not signed: p=web_lower_put(edit dst:, pos: p, s: b"||v<0")

@@ -160,10 +160,10 @@ pub fn test_ce_lexical_edges() -> bool:
 
 pub fn test_ce_branch_edges() -> bool:
 	var f=ce_frame(n: 3, limit: 2, depth: 0)
-	var mem: FixedArray[u32, 17]=fixed_new()
+	var mem: FixedArray[u32, 19]=fixed_new()
 	var steps: FixedArray[u64, 6]=fixed_new()
 	steps[4]=0x0000002a00000000
-	f.cp=17
+	f.cp=19
 	mem[4]=2
 	f.next=1
 	if ce_branch(edit f:, mem: mem.as_slice(), steps: steps.as_slice(), target: 0)!=9: return false

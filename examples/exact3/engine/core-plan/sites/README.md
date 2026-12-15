@@ -2,7 +2,7 @@
 
 The sites group owns the four files below. The table defines the target
 interface. See coverage.csv for what is implemented and evidence.json for
-the last check. Public names in the K column have the prefix `cp_`.
+the last check. [The audit response](AUDIT-RESPONSE.md) maps each finding to a test. Public names in the K column have the prefix `cp_`.
 
 | Rust module and item | K name after cp_ | State and lifetime |
 |---|---|---|
@@ -45,14 +45,26 @@ pinned Exact3 checkout with its pinned Rust toolchain on PATH.
 
 * `./check.sh quick` exercises the K targets, the committed sample and
   the clock reference. It leaves the full evidence untouched.
-* `./check.sh` also copies the Rust tree to scratch, runs the stock
-  packages, builds the observer with harvesting disabled, runs the test
+* `./check.sh` first runs `python3 -B oracle/seeded.py` for the
+  independent audit edits and their combined library. The separate
+  [audit log](oracle/seeded.json) includes the compiler and test hashes.
+  The main gate runs the repository checks, copies the Rust tree to
+  scratch, runs the stock packages, builds the observer with harvesting disabled, runs the test
   binaries with harvesting enabled, replaces all four Rust modules for
   the integration run, checks the census and per-test outcomes, mutates
-  all eight K files and compares every harvested reply in native K.
+  all eight K files with 24 samples apiece and compares every harvested
+  reply in native K. The check compares the vendored base text against
+  the published snapshots and requires the newest match.
   Cargo uses offline locked builds. A failing upstream test still makes
   the command fail. Logs, candidate censuses and full traces stay in
-  scratch. The check writes evidence.json even on failure.
+  scratch. The main gate writes evidence.json even on failure. Set
+  K_PIN or LASER_PIN to the compiler commit. EXACT3_PIN supplies the
+  Rust commit for a source tree without Git metadata. The gate uses
+  Python 3, Node, npm, kmutate, rustc and Cargo from PATH.
+* To reproduce a single sample set, run
+  `python3 -B oracle/mutate.py sites`. The driver supplies CP_SCHEMA
+  pointing to the parent directory for the frozen declarations. The
+  worker joins and tests its own copy with the committed vectors.
 * `./check.sh bench` prints nine rotating triples of 452,000 calls each.
   Each checksum must equal the first. The Linux process high-water mark
   includes both implementations, input storage, bindings and executable.
@@ -71,17 +83,22 @@ instrumented methods then return early. The gate requires that invocation
 to fail and name every missing entry, including ones whose expected answer
 already equals the default. The integration comparison accounts separately
 for the added tests and checks every original name and outcome.
+The adapter build also replays committed replies with the linked
+library and requires coverage of all 36 operation IDs.
 
 The generator uses seed 0x5be11. It exercises the clock grammar, bytecode,
 progress queries, key lists, vocabulary and refusal text. The Rust clock,
 visibility, bytecode, literal-property and progress bodies come directly
-from the pin. The observer defines the word ordinals. The diagnostic
+from the pin. The observer defines the word ordinals. Two further
+tests put generated text in the plan string pool and compare table_part
+and form_control with the pinned Rust bodies. The K side classifies
+the words independently. The diagnostic
 reference formats the keys emitted by the original callbacks. For byte
 sequences outside Rust's string domain, the reference first checks UTF-8
 per string. The K side receives the raw bytes. The counter named negative
 records absent times, invalid vocabulary bytes, false visibility,
 unpublished diagnostics, possible None instructions or absent progress
-kinds as appropriate. For floating-point inputs, height results are
+or layout kinds as appropriate. For floating-point inputs, height results are
 integer units or absence. There are no floating-point results to compare
 by NaN class.
 

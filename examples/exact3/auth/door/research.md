@@ -134,7 +134,10 @@ private helpers and public traces. The test support runs unmodified in
 the linked suites. No independent vector transcript of every asynchronous
 event exists. Reaching a K function is evidence of integration for that
 function and says nothing about ownership of the Rust payload around it.
-The 5 manifest checks never enter a door. No independent review was run.
+The five manifest checks never enter a door. An independent audit on
+Linux x86-64 reproduced the earlier run and found the discrepancies
+described in the [audit response](AUDIT-RESPONSE.md). The revised
+integration has been run locally on macOS arm64.
 
 ## Failures and costs
 
@@ -152,7 +155,7 @@ that module. The original three-arm double-callback failure is described
 above. Negative capability probes and full diagnostics are in the lane
 blocker report.
 
-Unchanged headers currently incur a new byte buffer. Typed plan fields
+Literal headers reuse the input. Expansion still needs a draft. Typed plan fields
 are packed once per projection and short outputs can force a second pass.
 Tracing adds a file write for each test thread's first successful call to
 each entry point. The mixed suites are unsuitable for timing. The label
@@ -162,7 +165,8 @@ the crate or justify changing shipping Rust.
 
 ## Evidence by file
 
-Nine source files use K implementations. The tenth, lib.rs, reexports
+Nine source files are partial. They run K decision functions and retain
+Rust operations, payloads or portable length limits described per file. The tenth, lib.rs, reexports
 the same Rust API. The five runtime test files and two support files
 run unchanged in the linked overlay. Three additional cases live inside
 the door module. Only the five Cargo dependency assertions in links.rs
@@ -179,9 +183,9 @@ have private tests. The original capture still uses the stock dependency.
 ## Replay and fault sample
 
 The [check record](evidence.json) includes 255 rows of stock output
-and 294 executable tests on each of native O3, ASan/UBSan, Pilot and
-wasm32. All 30 fixed source changes failed the three-build runner.
-Lean approved 525 sites and retained 169 runtime checks. A separate
+and 301 executable tests on each of native O3, ASan/UBSan, Pilot and
+wasm32. All 39 fixed source changes failed the three-build runner.
+Lean approved 530 sites and retained 169 runtime checks. A separate
 build from a Git archive with empty target and cache directories and a
 clean environment with both Rust tree variables unset reproduced the
 joined source digest. The base comparison accepted the ASCII and text
@@ -189,12 +193,14 @@ files from snapshots 005 and 006 and the radix file from 006. It refused
 individual edits to all three copies and a substitution of radix 005.
 All three shipped files match 006 byte for byte.
 
-The complete check ran from a fresh Git archive of `0e3eeefae` with
-the pinned Rust root supplied separately. The archive had 33,964 regular
+The complete check ran from a fresh Git archive of `10a31438a` with
+the pinned Rust root supplied separately. The archive had 41,598 regular
 files. A second inventory found the same paths, sizes, SHA-256 hashes and
 modification times. The driver wrote the evidence and per-test traces to
 the configured build directory. I copied those records here after the run.
-This host was macOS arm64. Linux x86-64 remains unverified.
+The earlier Linux x86-64 run used compiler update 3. The new results
+use update 4 on macOS arm64. The number of residual checks stayed at
+169 as the number of verification sites grew from 694 to 699.
 
 Each of ten generated comparisons runs a million times from a fixed seed.
 The header and projection runs compare public Rust calls including the
@@ -208,9 +214,15 @@ Transport is a host operation. No generated case contacts a remote service.
 
 The [per-file sample](mutation-results.tsv) used kmutate seed 1 with
 40 faults per module. Each worker joined its own copy and ran the
-committed vector replay on wasm32. Of 400 changes, 393 were refused
-and seven had [equivalence explanations](mutation-survivors.tsv).
-None timed out. The sample found missing checks for invalid continuations,
+committed vector replay on wasm32. Of 400 changes, 395 were refused
+and five had [equivalence explanations](mutation-survivors.tsv).
+None timed out. The default check now includes this sample. Adding
+the literal scanner changed which header faults were selected. Two
+equivalent changes in the previous header sample dropped out. A seal
+occupying the entire tail leaves no room for a name, and a capacity
+minimum equal to 16 yields 16 from either branch.
+
+Earlier samples found missing checks for invalid continuations,
 a second flight, short arrays and an unknown failure tag. A new header
 sample let two more faults through. Replacing the first UTF-8 guard's
 `or` with `and` let malformed bytes through, and removing `reply!=1`
@@ -314,29 +326,36 @@ does not establish that the caller used every returned field.
 
 ## Limits and error order
 
-Fourteen additional stock examples exercise competing header failures.
-The recorded result includes the error text and the order of provider
-calls, so a later failure cannot mask an earlier one. Wide queue and
-header capacity arguments allow the tests to cross the u32 limit without
-allocating a buffer of that size. Public projection and header adapters
-report length errors before converting counts. Physical allocations
-over 4 GiB remain untested.
+The stock examples include fourteen competing header failures. Each
+result includes the error text and the order of provider calls. Wide
+queue and header capacity arguments exercise the u32 limit. The audit
+then found a 4 GiB literal that Rust could fill. A new vector reproduced
+the erroneous refusal before the fix. The implementation now checks
+literal windows in K and reuses the original allocation. The native
+comparison checks every returned byte and that no provider ran. Three
+more cases move the delimiter across a 1 MiB window boundary.
 
-The last sign-in and refresh tickets and the last visit increment succeed.
-The next increment returns a distinct refusal and preserves the prior
-state. The adapter restores the panic produced by checked Rust arithmetic.
-Four additional fixed faults exercise counter and capacity boundaries.
-The K-only tests observe the refusals directly.
+Expansion with handles, the number of headers and account projection
+still have u32 limits. The full packet comparisons cover three readers
+with names one byte below and exactly at 16 MiB. Truncated packets
+isolate the high length byte in the portable suite.
+
+Three counter comparisons run at each of three initial values in four
+build configurations. K reports exhaustion before mutation. Native Rust
+addition either panics or permits K to resume at zero. Release builds
+without debug assertions do not count visits. The profile probe uses
+the exact installed helpers and tests the counter operations in isolation.
+It does not drive an entire door for 2^64 attempts.
 
 ## Final integration and timing
 
 The linked build matched all 255 rows from the unmodified Rust capture.
 The door passed 65 cases. All 60 runtime cases had at least one completed
-K call on their named thread. The suite covered 86 door exports including
+K call on their named thread. The suite covered 87 door exports including
 worker calls. The Apple account origin dependent passed 43 cases, with 32
-named traces and 82 exports. Three upstream Swift checks were ignored.
-The linked example covered 74 exports. The union reached all 89 door
-entries and each of 89 early returns failed its selected control.
+named traces and 83 exports. Three upstream Swift checks were ignored.
+The linked example covered 75 exports. The union reached all 90 door
+entries and each of 90 early returns failed its selected control.
 The tables record one completion per entry per thread. They provide no
 frequency counts or attribution of a background worker to one test.
 
@@ -346,14 +365,14 @@ bytes from one million calls on each side. A paired sample includes the
 FFI boundary on the K side. The peak RSS covers both sides together.
 
 ```
-state_name	0	4042917	2867875	9000000
-state_name	1	3832042	2621834	9000000
-state_name	2	4398166	1431042	9000000
-state_name	3	3023833	2380000	9000000
-state_name	4	5117458	1550208	9000000
-state_name	5	2520500	1349000	9000000
-state_name	6	2484292	1394875	9000000
-state_name	7	2279000	1395167	9000000
-state_name	8	2276541	1351000	9000000
+state_name	0	2418750	1395375	9000000
+state_name	1	3392584	1316584	9000000
+state_name	2	5025958	3920958	9000000
+state_name	3	2396416	1886084	9000000
+state_name	4	3297834	2735250	9000000
+state_name	5	2288250	2021209	9000000
+state_name	6	2314458	1213584	9000000
+state_name	7	2200166	1346834	9000000
+state_name	8	2197959	1214917	9000000
              5914624  maximum resident set size
 ```

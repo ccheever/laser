@@ -1,5 +1,5 @@
 rustc --version > "$here/rustc"
-cargo build --offline --locked --release -p contract-syntax
+cargo build --offline --locked --release -p contract-syntax --message-format=json-render-diagnostics >"$here/release.jsonl"
 cd "$here"
 source "$src/oracle/compile.sh"
 if [[ $# == 0 ]]; then
@@ -46,6 +46,8 @@ fi
 link_driver compare
 ./compare | tee compare.log
 source "$src/oracle/adapter/test.sh"
+source "$src/oracle/paired.sh"
+source "$src/oracle/generate.sh"
 "$LASER" build syntax.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_known_unit_static --wasm-export laser_cs_scan_raw --wasm-export laser_cs_lex | tee wasm.log
 node "$src/oracle/wasm.js" | tee -a wasm.log
 if [[ -n ${KPORT:-} && -f $KPORT/compiler-pin ]]; then

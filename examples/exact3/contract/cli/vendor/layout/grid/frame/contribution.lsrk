@@ -1,0 +1,127 @@
+const GD_FRAME_NONE: i64=2147483648
+fn gd_frame_add(a,b: i64) -> i64:
+	return as_i64(lu_add(a: as_i32(a),b: as_i32(b)))
+fn gd_frame_sub(a,b: i64) -> i64:
+	return as_i64(lu_sub(a: as_i32(a),b: as_i32(b)))
+
+@export_abi
+fn gd_frame_minimum(a: Slice[i64]) -> i64:
+	if a.len!=3: return GD_FRAME_NONE
+	if a[2]==GD_FRAME_NONE: return a[0]
+	var min=a[0]
+	if min==GD_FRAME_NONE: min=0
+	var transferred=a[2]
+	if a[1]!=GD_FRAME_NONE and a[1]<transferred: transferred=a[1]
+	if transferred>min: min=transferred
+	return min
+
+// Projection slots 0..6 give axis, orthogonality, block basis, margins
+// and measured content. Slots 7..16 hold resolved border-box limits and
+// minimum policy. Slots 17..25 describe the baseline and cache state.
+// Ask for baseline distances only after clamping both sizes.
+@export_abi
+fn gd_frame_contribution(a: Slice[i64],edit dst: Slice[i64]) -> u32:
+	facets fuel
+	if a.len!=26 or dst.len<14: return 0
+	let margins=gd_frame_add(a: a[3],b: a[4])
+	var min=a[5]
+	var max=a[6]
+	if a[0]==1 and a[1]!=0 and a[2]!=GD_FRAME_NONE:
+		var avail=gd_frame_sub(a: a[2],b: margins)
+		if avail<0: avail=0
+		if max>avail: max=avail
+		if max<min: max=min
+	let low=a[7]
+	var high=a[8]
+	if high==GD_FRAME_NONE: high=2147483647
+	if high<low: high=low
+	if a[9]!=GD_FRAME_NONE and a[10]==0:
+		min=a[9]
+		max=a[9]
+	if min<low: min=low
+	if min>high: min=high
+	if max<min: max=min
+	if max>high: max=high
+	let specified=a[9]!=GD_FRAME_NONE
+	let automatic=a[11]!=0 and not specified and a[12]!=0
+	var explicit=low
+	if specified or a[13]!=0: explicit=min
+	var minimum=explicit
+	if automatic and a[14]==0: minimum=min
+	dst[0]=as_i64(specified)
+	dst[1]=as_i64(automatic)
+	dst[2]=gd_frame_add(a: minimum,b: margins)
+	dst[3]=gd_frame_add(a: a[15],b: margins)
+	dst[4]=gd_frame_add(a: explicit,b: margins)
+	dst[5]=gd_frame_add(a: min,b: margins)
+	dst[6]=gd_frame_add(a: max,b: margins)
+	dst[7]=min
+	dst[8]=max
+	dst[9]=as_i64(a[0]==0 and a[24]==0)
+	dst[10]=as_i64(a[25]!=0 or a[1]!=0)
+	dst[11]=0
+	dst[12]=0
+	dst[13]=0
+	if a[16]!=1 or (a[17]==0 and (a[0]!=1 or a[18]==0)): return 1
+	if a[19]==0 or a[20]!=0 or (a[17]!=0 and a[21]!=0): return 1
+	let last=a[19]==2
+	dst[11]=1
+	dst[12]=as_i64(last!=(a[17]!=0 and a[22]!=0))
+	dst[13]=as_i64(last)
+	if a[17]!=0: return 2
+	return 3
+
+@export_abi
+fn gd_frame_distance(size,offset,margin: i32,last: u32) -> i32:
+	facets fuel
+	var distance=offset
+	if last!=0: distance=lu_sub(a: size,b: offset)
+	return lu_add(a: distance,b: margin)
+
+@export_abi
+fn gd_frame_keep(measured,proved,empty,scroll,non_scrolling,saved: u32) -> u32:
+	var mask: u32=0
+	if measured!=0 and proved!=0: mask=1
+	if saved!=0 and proved!=0 and empty!=0 and (scroll==0 or non_scrolling!=0): mask=mask|2
+	return mask
+
+@export_abi
+fn gd_frame_ratio(a: Slice[i64],edit dst: Slice[i64]) -> u32:
+	facets fuel
+	if a.len!=6 or dst.len<3: return 0
+	dst[0]=0
+	dst[1]=a[0]
+	if a[1]!=0:
+		dst[0]=gd_frame_sub(a: a[2],b: a[4])
+		dst[1]=gd_frame_sub(a: a[0],b: gd_frame_sub(a: a[3],b: a[5]))
+	return 1
+
+@export_abi
+fn gd_frame_revision(a: Slice[i64],edit dst: Slice[i64]) -> u32:
+	facets fuel
+	if a.len!=7 or dst.len<3: return 0
+	let minimum=gd_frame_add(a: gd_frame_add(a: a[0],b: a[1]),b: a[2])
+	dst[0]=minimum
+	dst[1]=a[6]
+	if a[3]!=0:
+		if a[4]>minimum: dst[0]=a[4]
+		if minimum>a[6]: dst[1]=minimum
+	dst[2]=gd_frame_sub(a: gd_frame_sub(a: dst[0],b: a[1]),b: a[2])
+	if dst[0]==a[4] and dst[0]==a[5] and dst[1]==a[6]: return 1
+	return 2
+
+@export_abi
+fn gd_frame_record(a: Slice[i64]) -> i64:
+	facets fuel
+	if a.len!=6: return 0
+	var v=a[2]+a[3]
+	if a[0]!=0: v=gd_frame_sub(a: a[1],b: a[2])+a[3]
+	if a[4]!=0 and v<a[5]: return a[5]
+	return v
+
+@export_abi
+fn gd_frame_align(align,cyclic,flex,reverse: u32) -> u32:
+	if align!=LA_ALIGN_SELF_BASELINE and align!=LA_ALIGN_SELF_LAST_BASELINE: return 0
+	if cyclic==0 or flex==0: return 0
+	if (align==LA_ALIGN_SELF_LAST_BASELINE)!=(reverse!=0): return 2
+	return 1

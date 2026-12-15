@@ -25,3 +25,40 @@ pub fn test_gc_events_contact_reject() -> bool:
 	dst[0]=77
 	let r=gc_events_anchors(src: short, slots: true, edit dst: dst.as_mut_slice())
 	return r.status==1 and r.length==0 and dst[0]==77
+
+
+// ContactSlot has two cases. Slot index 2 of an even view would share
+// its key with the first slot of the next view, so both entry points
+// refuse it outright.
+pub fn test_gc_events_contact_slot_bound() -> bool:
+	var dst: FixedArray[u8, 128]=fixed_new()
+	// One held contact: player 3, slot First, view 7, no ray, anchor (1,2).
+	let src=b"\x00\x00\x00\x00\x01\x00\x00\x00\x03\x00\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x03\x00\x00\x00\x04\x00\x00\x00\x07\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x01"
+	let ok=gc_events_anchors(src:, slots: true, edit dst: dst.as_mut_slice())
+	if ok.status!=0 or ok.length!=src.len: return false
+	if gc_events_slot_anchor(src:, player: 3, view: 7, slot: 0)!=38: return false
+	if gc_events_slot_anchor(src:, player: 3, view: 7, slot: 1)!=GC_EVENTS_BAD: return false
+	if gc_events_slot_anchor(src:, player: 3, view: 6, slot: 2)!=GC_EVENTS_BAD: return false
+	if gc_events_slot_anchor(src:, player: 3, view: 7, slot: 2)!=GC_EVENTS_BAD: return false
+	// A move of view 6 in slot 1 is ignored; in slot 2 it is refused.
+	let sample=b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x06\x00\x00\x00\x01\x00\x00\x00\x00"
+	let one=gc_events_contact_admit(src:, sample:, player: 3, slot: 1, owned: true, edit dst: dst.as_mut_slice())
+	if one.status!=0 or one.at!=0 or one.length!=src.len: return false
+	let two=gc_events_contact_admit(src:, sample:, player: 3, slot: 2, owned: true, edit dst: dst.as_mut_slice())
+	if two.status!=5 or two.at!=0 or two.length!=0: return false
+	// A refusal of the source list or of the sample comes before the slot.
+	let bad=gc_events_contact_admit(src: src.take(src.len-1), sample:, player: 3, slot: 2, owned: true, edit dst: dst.as_mut_slice())
+	if bad.status!=1 or bad.length!=0: return false
+	let late=gc_events_contact_admit(src:, sample: sample.take(24), player: 3, slot: 2, owned: true, edit dst: dst.as_mut_slice())
+	return late.status==1 and late.length==0
+
+// A lookup finds nothing in a list the reader refuses: one with a
+// trailing byte (no reader error) and one whose only contact is lifted
+// (an error found after the last byte).
+pub fn test_gc_events_contact_lookup_refused() -> bool:
+	let trailing=b"\x00\x00\x00\x00\x01\x00\x00\x00\x03\x00\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x03\x00\x00\x00\x04\x00\x00\x00\x07\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x01\x00"
+	let lifted=b"\x00\x00\x00\x00\x01\x00\x00\x00\x03\x00\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x03\x00\x00\x00\x04\x00\x00\x00\x07\x00\x00\x00\x02\x00\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x01"
+	let fine=b"\x00\x00\x00\x00\x01\x00\x00\x00\x03\x00\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x03\x00\x00\x00\x04\x00\x00\x00\x07\x00\x00\x00\x01\x00\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x01"
+	if gc_events_slot_anchor(src: fine, player: 3, view: 7, slot: 0)!=38: return false
+	if gc_events_slot_anchor(src: trailing, player: 3, view: 7, slot: 0)!=GC_EVENTS_BAD: return false
+	return gc_events_slot_anchor(src: lifted, player: 3, view: 7, slot: 0)==GC_EVENTS_BAD
