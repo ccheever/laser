@@ -424,3 +424,26 @@ pub fn test_cc_parameter_tags() -> bool:
 	let v=cc_get(h: h.as_slice(), rows: h[st+6], name: 102)
 	let d=cc_find(h: h.as_slice(), rows: h[st], name: 102)
 	return h[v]==1 and d!=0 and h[d+1]==1 and h[2]==0
+
+pub fn test_cc_safe_check_refusal() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 139]=fixed_new()
+	h[1]=100
+	h[90]=1
+	h[94]=1
+	let v=cc_arith(edit h: h.as_mut_slice(), st: 80, op: 0, x: 90, y: 94)
+	return v==0 and h[1]==139 and h[2]==1 and h[85]==0
+
+pub fn test_cc_hook_target() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 128]=fixed_new()
+	var check: FixedArray[u32, 64]=fixed_new()
+	var tmp: FixedArray[u8, 64]=fixed_new()
+	var errors: FixedArray[u8, 64]=fixed_new()
+	h[1]=118
+	h[12]=80
+	h[80]=88
+	h[88]=1
+	h[89]=120
+	let v=cc_hook(edit h: h.as_mut_slice(), edit check: check.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit errors: errors.as_mut_slice(), st: 102, s: 92)
+	return v==1 and h[13]==0 and h[1]==118
