@@ -1250,3 +1250,28 @@ canonical span, in params/rewrite for the sole owner of a class in a
 file, and in design/var_tokens for original literal membership. The
 syntax owner supplies equality classes and the traversal for anatomy
 and scan. Equal source spans alone do not imply equal expressions.
+
+## contract/cli consumers
+
+[The three exports](EXPORTS.md#contractcli) cover 8,619, 2,636 and
+1,090 CLI lines respectively, with overlap. They have their own
+entries in SEAMS.tsv. They add no contract/lower coverage credit.
+
+* In assert_scenarios.rs near 318 use a wrapper job after analysis.
+  At vnext.rs:139 and route_pages.rs:29, use the temporary expression
+  protocol, keeping selected route ordinals for diagnostics. Keep
+  the pre-delete expansion in lean.rs:137 and apply the delete
+  recipe to the typed projection. At the entry boundary, the owner
+  of the checked file supplies expansions and the view builder
+  supplies its admission result. The ordinary and warning views may
+  differ after fallback.
+* In forma_rows.rs keep written locations separate from implicit
+  ones. For shorthand comparisons lend the same expression with
+  each candidate name to cl_cli_row_styles. Keep all occurrences
+  until diagnostics are projected back to the authored row. The
+  design_rows group still owns whole-design judgment.
+* In forma_ops.rs:153 build one resolver per app. Associate status
+  zero entries from cl_cli_params_lines with their source ordinals.
+  Resolve against the immutable generation throughout the edit
+  batch. A component with no parameters can still prevent a short
+  name from resolving.

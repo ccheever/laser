@@ -12,11 +12,13 @@ oracle=Path(__file__).resolve().parent
 def check_faults(root, name):
     service, count = {'occurrences': ('occ', 7), 'typed': ('typed', 6), 'functions': ('fn', 2),
                       'bindings': ('bind', 3), 'theme': ('theme', 3), 'design': ('design', 3),
-                      'classes': ('classes', 3), 'expansion': ('expansion', 3)}[name]
+                      'classes': ('classes', 3), 'expansion': ('expansion', 3),
+                      'cli_plan': ('cli_plan', 2), 'cli_rows': ('cli_rows', 3), 'cli_params': ('cli_params', 2)}[name]
     with tempfile.TemporaryDirectory(dir=root) as folder:
         work=Path(folder)
         for part in ('occurrences', 'typed', 'expressions', 'types', 'functions', 'table', 'bindings', 'theme', 'forma_types',
-                     'design', 'params', 'classes', 'expansion'):
+                     'design', 'params', 'classes', 'expansion', 'lower_ops', 'cli_plan', 'rows_ops', 'cli_rows',
+                     'params_ops', 'cli_params'):
             path=root/(part+'.lsrk')
             if path.exists():
                 shutil.copyfile(path,work/path.name)
@@ -24,7 +26,9 @@ def check_faults(root, name):
         body=source.read_text()
         # Substitute only the reported length or allocation result. The
         # response, cursor changes and rollback are the production logic.
-        if service=='expansion':
+        if service=='cli_rows':
+            changes=[('if not places.push(ClCliPlace(', 'if attr==42 or not places.push(ClCliPlace(')]
+        elif service=='expansion':
             changes=[('if not rows.push(link):','if original==42 or not rows.push(link):')]
         elif service=='classes':
             changes=[('or not attrs.push(input[i]):','or input[i]==42 or not attrs.push(input[i]):'),
@@ -37,7 +41,7 @@ def check_faults(root, name):
             changes=[('if not values.push(tuples.len):','if name==41 or not values.push(tuples.len):'),
                      ('or not values.push(tuples[i]):','or (name==42 and i==1) or not values.push(tuples[i]):'),
                      ('if not rows.push(row):','if name==43 or not rows.push(row):')]
-        elif service=='bind':
+        elif service in ('bind','cli_plan','cli_params'):
             # The Plan append API takes an explicit cell limit.
             changes=[]
         elif service=='occ':
@@ -50,7 +54,7 @@ def check_faults(root, name):
             changes=[('if not bytes.push(code[i]):','if (type_id==41 and i==1) or not bytes.push(code[i]):'),
                      ('if not bodies.push(row):','if type_id==42 or not bodies.push(row):')]
         for old,new in changes:
-            assert body.count(old)==1
+            assert body.count(old)==(2 if service=='cli_rows' else 1)
             body=body.replace(old,new)
         source.write_text(body)
         shutil.copyfile(oracle/(name+'_faults.lsrk'),work/'faults.lsrk')

@@ -1440,3 +1440,22 @@ contract probes and a timeout on accepting a self-link. The timeout
 is separate from refusals. The 444-source assembly verified, then
 archive creation failed on a missing cache object during concurrent
 builds. Subsequent aggregate checks use an isolated scratch cache.
+
+## CLI sibling modules
+
+The CLI asks for three operations with overlapping coverage. Generate
+siblings with oracle/cli.py. The source selector starts at the imports
+and includes the complete declarations they call, including generated
+schema data. It uses the group's existing dependency recipe. The
+aggregate checks the corresponding original source bodies once.
+The sibling build also exposes the chrome, accessibility and swipe
+operations used to fulfill plan requests. Separate helper modules keep
+schema constants off the assertion and resolver compilation paths.
+
+Plan publication requires a successful checked-file and builder
+completion in the same generation. The app scheduler owns pass order
+and fallback, and the temporary evaluator calls the K bytecode writer.
+The entry and elements groups still own the body of general view
+lowering. Likewise a source-linked row is no evidence for the
+design-wide verdict, and a resolved token is no evidence for a
+whole-file rewrite. No Rust row changed status for these exports.

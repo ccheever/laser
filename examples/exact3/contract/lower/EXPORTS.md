@@ -225,3 +225,112 @@ slots per distinct key. The absent handle is 4294967295.
   Any foreign initializer precludes carrying the row.
 
 [Tests](shared/expansion_test.lsrk) exercise these three uses.
+
+## contract/cli
+
+From this crate run `python3 -B oracle/cli.py "$LANE_ROOT/scratch/lower-cli"`
+with a new destination directory. Vendor the resulting sibling files
+unchanged. Use the same frozen [types.lsrk](types.lsrk) for all three
+services. The generator selects entire K declarations from the producing
+groups and their dependencies. Never concatenate the generated helpers
+into the aggregate lower build, which includes those bodies already.
+
+| Requested operation | Files to vendor beside types.lsrk | K entry points |
+|---|---|---|
+| Plan lowering | [shared/cli_plan.lsrk](shared/cli_plan.lsrk), generated `lower_ops.lsrk` | `ClPlanLowering`, `cl_cli_plan_begin`, `cl_cli_plan_reply`, `cl_cli_plan_finish`, `cl_cli_plan_find`, `cl_cli_plan_warnings`, `cl_cli_eval_*`, `cl_cli_routes`, `cl_cli_delete`, `cl_cli_row_identity` |
+| rows::Row | [shared/cli_rows.lsrk](shared/cli_rows.lsrk), generated `rows_ops.lsrk`, [table.lsrk](vendor/base/table.lsrk) | `ClRow`, `ClPlace`, `ClCliRowKey`, `ClCliRow`, `ClCliPlace`, `cl_cli_row_add`, `cl_cli_row_find`, `cl_cli_row_error`, `cl_cli_row_styles`, `cl_cli_row_controls` |
+| params::Resolver | [shared/cli_params.lsrk](shared/cli_params.lsrk), generated `params_ops.lsrk` | `ClParamToken`, `ClCliResolver`, `ClCliFold`, `cl_cli_params_new`, `cl_cli_params_resolve`, `cl_cli_params_names`, `cl_cli_params_lines`, `cl_cli_params_fold` |
+
+Import each named record directly from its defining file, including
+nested records. All these layouts and entry points are fixed. Reserve
+4294967295 for absence. A generation identifies a single check with
+its immutable inputs. Release the private results on any failure.
+
+### Checked apps and temporary plans
+
+Use one [job](shared/cli_plan_test.lsrk) per app or wrapper. Supply the
+checked handle and flags for mapped sites (1), instances (2), unexpanded
+definitions (4), inline tier (8), chrome (16), accessibility (32),
+asset root (64), retention stop (128) and origin (256). Scenario wrappers
+use web defaults. Dispatch the job's phase and submit one matching reply.
+A stale or out-of-order reply leaves the job unchanged.
+
+| Phase | Request and reply value |
+|---|---|
+| 1, 2 | Refuse typed holes, then missing provenance when required. Phase 2 always refuses. |
+| 3, 9 | Check inline initially or after selective expansion declined. Supply the new checked handle. |
+| 4, 10 | Carry original variables. A nonzero reply to 4 requests carry on the replacement view. |
+| 5, 11 | Apply `cl_lower_chrome`. |
+| 6, 12 | Apply `cl_lower_a11y_merge`, with `cl_lower_a11y_merge_with_templates` for selected components. |
+| 7 | Check bundled assets. Retain refusals while continuing the other checks. |
+| 8 | Prepare components. Absence requests fallback when unexpanded definitions remain. |
+| 13 | Lower to the private builder. On success supply the validated plan handle. |
+| 14 | Call `cl_cli_plan_finish` with asset errors followed by builder and unnamed-control refusals. The split counts asset rows. |
+| 15, 16 | Published or refused. Only a published plan can be retrieved by `cl_cli_plan_find`. |
+
+`cl_cli_plan_warnings` orders the ranked prefix, keeps up to twenty
+and appends the remaining notices in encounter order. Its output and
+the refusal output hold ordinals into nine-word diagnostic rows. Use
+ID start/end, message start/end, source, line, column, end column and
+occurrence. Apply final displayed-message deduplication before adding
+termination warnings. See [the diagnostic helpers](foundation/error.lsrk).
+
+`cl_cli_routes` selects the first pages field per route, skipping external
+calls. Lend four words per field (route, name offset, byte length, external).
+`cl_cli_eval_begin` takes counts and a twelve-word preset. For assertions
+and selected route expressions use `cl_cli_eval_step` with one RHS flag per
+item, a zeroed five-word cursor, three words per result and one per error.
+The high word requests left (1), right (2), bake (3), finish (4), discard
+(5), absent (6) or invalid (7). Submit code or error handles with reply
+1 or 2 after initial reply 0. `cl_cli_eval_code` emits actual Plan bytecode
+from the [expression projection](expressions/README.md).
+`cl_cli_eval_reply` handles declaration, bake and final validation.
+
+Use [the transform tree](transforms/tree.lsrk) and four-word attributes.
+`cl_cli_delete` returns the traversal step above a recipe length, or all
+ones on failure. The generated `lower_ops.lsrk` includes the
+[swipe operations](transforms/swipe_rows.lsrk) to walk lists, instantiate
+literal rows, order and remove attributes, and compute warnings.
+`cl_cli_row_identity` marks matching ID expressions in the fourth
+attribute word on a private copy. Expressions use triples and one
+offset per attribute plus the final end. Typed wrappers are transparent.
+
+These operations require the checked-generation producer, declaration
+and view lowering, the Plan builder and its admission result. A job
+alone cannot turn an arbitrary Contract source file into a plan.
+
+### Row sources
+
+Start fresh arenas for [rows and places](shared/cli_rows_test.lsrk)
+and a zeroed u64 table with at least two words per distinct name and
+value pair. Intern names, typed structural values and font environments
+within one generation. Kind 0 is a plain literal, 1 a choice arm and
+2 a whole row such as a computed value, font family or shorthand.
+Supply a type handle exactly when supplying a computed handle.
+`cl_cli_row_add` returns the occurrence ID. Each occurrence keeps its
+own attribute, written bit and source spans. Find the representative
+with `cl_cli_row_find` and iterate from `row.places` through `next`.
+`cl_cli_row_error` maps its refusal span back to a source occurrence.
+
+`cl_cli_row_styles` accepts the bare name and [preorder value triples](tags/valued.lsrk).
+It emits one byte per physical StyleId. `cl_cli_row_controls` uses the
+[control traversal](design_rows/control_roles.lsrk) and [host diagnostics](design_rows/diagnostics.lsrk).
+Supply attribute, leaf, class, element, target and role slices with
+5, 3, 4, 7, 6 and 3 words per row respectively. Output triples hold
+warning kind, source span ID and cumulative message byte end.
+
+### Parameter batches
+
+Pack declarations and identities as in [params/NOTES.md](params/NOTES.md).
+Keep the same bytes and slot buffer together for the entire generation.
+Reserve five u32 words per bucket, with 1 + 8 per parameter + 2 per
+component identity buckets. A failed admission invalidates the batch.
+`cl_cli_params_resolve` writes declaration ordinal, diagnostic byte
+length and membership into three words. Status 0 means found, 1 unknown,
+2 capacity, 3 ambiguous and 5 invalid. Membership includes tokens and
+ambiguous short names. `cl_cli_params_lines` emits four words per source
+entry with the first line for each token distinguished from duplicates
+(status 4). Allow two additional scratch words per declaration.
+`cl_cli_params_fold` retains the declaration, chooses the default owner,
+and returns binary64 bound bits or the range diagnostic length. Status
+3 here means an absent attribute. See [the tests](shared/cli_params_test.lsrk).
