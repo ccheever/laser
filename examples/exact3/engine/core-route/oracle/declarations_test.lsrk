@@ -100,3 +100,12 @@ pub fn test_cr_policy_override() -> bool:
   if forced==0 or a[1]!=0 or a[2]!=0: return false
   let auto=cr_canonical(plan: p.as_slice(), raw:, mode: 4, origin: b"", edit a: a.as_mut_slice())
   return auto==0 and a[1]==0 and a[2]==0
+
+pub fn test_cr_mapping_ignores_bare_key() -> bool:
+  var p: FixedArray[u32,128]=fixed_new()
+  var a: FixedArray[u32,128]=fixed_new()
+  p[0]=32
+  a[0]=32
+  let s=loc_lit(edit a: p.as_mut_slice(), b: b"ignored,id=x,tail")
+  let result=cr_map(p: p.as_slice(), s:, edit a: a.as_mut_slice())
+  return loc_is(a: a.as_slice(), s: result, b: b"id:x")
