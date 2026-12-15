@@ -1,4 +1,5 @@
 """Rebuild in scratch. Only evidence is written to the source directory."""
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import os
@@ -136,10 +137,14 @@ lean = build()
 if mode == 'build':
     sys.exit()
 clock_rows = clock()
-harvest()
-data = replay(clock_rows)
-print('Running unmodified core and Drift tests with the K adapter', flush=True)
-subprocess.run(['bash',home/'oracle/adapter/check.sh'], check=True)
+# Each Cargo workspace has its own output tree. The adapter only uses the
+# verified library and bindings. Both transcripts must pass before publication.
+with ThreadPoolExecutor(max_workers=1) as pool:
+    print('Running unmodified core and Drift tests with the K adapter', flush=True)
+    adapter = pool.submit(subprocess.run, ['bash', home/'oracle/adapter/check.sh'], check=True)
+    harvest()
+    data = replay(clock_rows)
+    adapter.result()
 integrated = integration()
 assert compiler == pin('compiler', digest(laser))
 evidence = dict(group='reads', compiler_pin=compiler,

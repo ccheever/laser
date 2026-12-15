@@ -185,3 +185,20 @@ binding. The median paired difference was +45.85%, with a range from
 at the end. Peak process RSS remained 2,304 KiB. These timings are too
 variable to estimate the cost of the new join. The earlier 378c10b8
 measurement used the same predicate before the provider update.
+
+## Compiler update 3
+
+[observed] The coordinator published 2f0700f0 during the 378c10b8
+mutation pass. I stopped that pass before evidence publication. The
+driver reported `oracle/mutate.py ... died with <Signals.SIGTERM: 15>`.
+The old candidate is excluded from the counts. I merged 9a723f226,
+which includes the two Tree caller changes, and restarted the full check.
+The independent integration and reference workspaces can now run
+concurrently after the binding and native comparison succeed. Each
+uses its own Cargo target with two build jobs in this lane. Both must
+finish successfully before comparing the transcripts.
+
+[observed] With update 3 the import probe accepts the target option.
+The boolean field in the private recorder still precludes using
+native shared declarations for its layout on both targets. The
+production sources continue to use the lead's ordered join.
