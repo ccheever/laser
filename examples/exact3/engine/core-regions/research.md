@@ -994,3 +994,15 @@ no completion marker for that call. The three successful default
 returns also caused assertion failures. After the five caps explained
 in the [response](AUDIT-RESPONSE.md), [functions.csv](functions.csv)
 records 59 functions at rung 3, 25 at rung 2 and one at rung 1.
+
+## Compiler update 6
+
+[observed] Before changing any implementation or test, I reran the
+full check at 549c1a092f on compiler 335a4d45 and Rust 1.100.1. The
+104 tests passed on native O3, ASan/UBSan, Pilot and Wasm. Rust and
+the adapter agreed on 1,044 comparisons and the unchanged suites
+passed 3, 21 and 195 tests. Lean approved 988 sites and retained 916
+checks. All 101 directed mutations failed. The archived samples for
+the original 14 implementation files are unchanged. Their latest
+sweep ran on 9d7587d8. The check replayed the distinguished survivors
+on 335a4d45. The eight base copies match snapshot 007 byte for byte.

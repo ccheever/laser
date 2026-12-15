@@ -72,7 +72,7 @@ The runner prefers `K_PIN` when both are set. It hashes the executable
 before and after verification. Use Python 3.9 or later and native build tools.
 Keep the published base snapshots in the Laser checkout. Both modes match
 each vendored base source against them byte for byte, report the newest
-match and reject private edits. This run uses base 006. Other vendored
+match and reject private edits. This run uses base 007. Other vendored
 sources must match the current copies under engine/core, engine/core-eval,
 plan, num and js/value. Both modes record those hashes.
 
