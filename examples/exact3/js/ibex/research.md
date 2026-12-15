@@ -59,3 +59,12 @@ The workspace lacks that directory and the exact-runner package.
 The account result remains unresolved. Keep both failures. For the
 required dependent run use exact-android-session with ibex-carrier
 and delivery, including worker execution and bundle replacement.
+
+## Dependency snapshot
+
+[observed] vendor holds unchanged top-level K files from data/crypto,
+engine/api, js/intl, js/value, grants and plan at Laser 310118ca, and
+base text from snapshot 002. Only explicitly joined files participate
+in the checks. No exact-js-api K is present. The earlier directory and
+break token examples informed reserve-before-publication and slot reuse.
+No example body was copied.
