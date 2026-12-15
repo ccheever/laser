@@ -7854,6 +7854,69 @@
     "indices_seed": "0x11212026",
     "wasm_tests": 84,
     "portable_approved": 6854,
-    "portable_residual": 3854
+    "portable_residual": 3854,
+    "mutation_replay": {
+      "command": "oracle/faults.py exercise with mutations.py seeds selected by seed_indices, numbered locally from 0, laser test mutant.lsrk",
+      "mutations_refused": 11,
+      "seed_indices": [
+        523,
+        524,
+        525,
+        526,
+        527,
+        528,
+        529,
+        897,
+        898,
+        899,
+        900
+      ],
+      "mutation_witnesses": [
+        {
+          "test": "test_cl_styles_seed0_atom_paint_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed1_atom_paint_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed2_atom_paint_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed3_atom_paint_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed4_atom_paint_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed5_atom_paint_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed6_atom_paint_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed7_atom_paint_0",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed8_atom_paint_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed9_atom_paint_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed10_atom_paint_0",
+          "first_input": 0
+        }
+      ]
+    }
   }
 }
