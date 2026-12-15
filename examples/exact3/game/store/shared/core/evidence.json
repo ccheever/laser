@@ -6,15 +6,17 @@
     "shared/core/detached.lsrk": "49559336a3b463066d0712201093b5d6e044f9f8f2d74c3028f3318a55046f77",
     "shared/core/effective.lsrk": "533744566e740169aeeffebfc0af34ce6965a4eec00261edb4d8008e59c66af2",
     "shared/core/fetch.lsrk": "f1ab3f233ac61d5d4612fcb171b6946de187d5c0a07e02dadf938dc271f4314c",
+    "shared/core/meter.lsrk": "eb2bfd5e3fd088bc958281e41b26caf7b8be21232cdfcabab11e54079d53c18b",
     "shared/core/versions.lsrk": "e1d9591782e2762b5d434e954eebca98a17427bab3c3cb6aea42c3eba37954b0",
     "shared/kind.lsrk": "f5db923f6ab02e5e32a29d8926ca803a443acd53de0eecf32d232acbf449e14c",
     "shared/core/banks_test.lsrk": "ba4700975020e271216d0c1c0658ba865e808809f2d570a72cc8b80d6d91babd",
     "shared/core/detached_test.lsrk": "2b54a65b8eeb3e2eeacb49b08df912d8c0d604ed4dec837cf0c8e08b8871f98b",
     "shared/core/effective_test.lsrk": "7970072a5fa49287098ad703ccce91631e5298c5f0c62c4d904bf50ce688f153",
     "shared/core/fetch_test.lsrk": "7eec35ccf81209f92ca5053152440770633a402a15e9ed4ae1ed4e1ccb8ee062",
+    "shared/core/meter_test.lsrk": "03062486da200c0fdb81f6f2b1a1263269ed09ace529854a3f9abd96a778c38b",
     "shared/core/versions_test.lsrk": "bf0ddd74fb779225d9d729c1291dbe335d383a16475a4cac03807d16208f2db5"
   },
-  "client_sha256": "3327801a46d7ac3bbda60c08b9a35492a278b5f3117c60b0a7a6d3ab078db183",
+  "client_sha256": "51c08c3775684e287d81d6b79a9490eac823a9426f87cebe2bf1d658719173ca",
   "exports": [
     "test_gs_banks_publish",
     "test_gs_banks_abort",
@@ -24,6 +26,8 @@
     "test_gs_effective_probes",
     "test_gs_effective_sparse",
     "test_gs_fetch_collect",
+    "test_gs_meter_store",
+    "test_gs_meter_faults",
     "test_gs_capture_runs",
     "test_gs_restore_detached"
   ],
@@ -32,6 +36,6 @@
     "native-asan-ubsan",
     "pilot"
   ],
-  "passed": 10,
-  "wasm_tests": 10
+  "passed": 12,
+  "wasm_tests": 12
 }

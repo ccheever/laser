@@ -13,7 +13,7 @@ component::Listed	object	game/store/src/component.rs,game/store/src/lib.rs,game/
 holds::Shape	object	game/store/src/holds.rs,game/store/src/query.rs,game/store/src/column.rs,game/store/src/guard.rs,game/store/src/pages.rs,game/store/src/dense.rs	2902	open
 work::Inner	object	game/store/src/work.rs,game/store/src/lib.rs,game/store/src/column.rs,game/store/src/paged.rs	2879	open
 game/core · Marks / ChangedPages	object	game/core/src/engine.rs,game/core/src/present/targets.rs,game/core/src/read.rs,game/core/tests/dense.rs,game/core/tests/gather.rs,game/core/tests/present_fixes.rs	2648	published
-game/core · Work / PresentWork	object	game/core/src/present.rs,game/core/src/present/targets.rs,game/core/src/tests/instance_edits.rs,game/core/src/tests/present_table.rs,game/core/tests/cow_paging_020.rs,game/core/tests/gather.rs,game/core/tests/present_cost.rs	2353	open
+game/core · Work / PresentWork	object	game/core/src/present.rs,game/core/src/present/targets.rs,game/core/src/tests/instance_edits.rs,game/core/src/tests/present_table.rs,game/core/tests/cow_paging_020.rs,game/core/tests/gather.rs,game/core/tests/present_cost.rs	2353	published
 holds::Conflict	object	game/store/src/holds.rs,game/store/src/refusal.rs,game/store/src/column.rs,game/store/src/query.rs	2240	open
 capture::Capture	object	game/store/src/capture.rs,game/store/src/column.rs,game/store/src/lib.rs	2068	open
 column::Side	storage	game/store/src/column.rs,game/store/src/column/codec.rs,game/store/src/column/marks.rs,game/store/src/marks.rs,game/store/src/column/derive.rs,game/store/src/dense.rs	2063	open
