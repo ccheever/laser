@@ -1,3 +1,4 @@
+import csv
 import hashlib, json, os, platform, re, shlex, subprocess, sys
 from pathlib import Path
 from shutil import which
@@ -50,6 +51,21 @@ if sys.argv[1:]==['build']:
     sys.exit()
 e['rustc']=run('rustc','--version',cwd=game).strip()
 assert e['rustc'].startswith('rustc 1.100.1 ')
+
+with (here/'coverage.csv').open() as stream:
+    rows=list(csv.DictReader(stream))
+sources={str(f.relative_to(game.parent)):f for directory in ['src','tests','examples']
+         for f in (game/'collide/rigid'/directory).rglob('*.rs')}
+assert len(rows)==len(sources)==19 and {r['rust_path'] for r in rows}==set(sources)
+for row in rows:
+    path=sources[row['rust_path']]
+    kind={'src':'src','tests':'test','examples':'example'}[path.relative_to(game/'collide/rigid').parts[0]]
+    assert row['kind']==kind and row['rung']=='3',row
+    assert row['status']==('replayed' if kind=='test' else 'complete'),row
+    assert path.read_bytes().count(b'\n')==int(row['rust_lines']),path
+    assert row['k_paths'] and all((here/f).exists() for f in row['k_paths'].split()),row
+e['coverage']={'files':len(rows),'lines':sum(int(r['rust_lines']) for r in rows),
+               'replayed':sum(r['status']=='replayed' for r in rows)}
 
 pkgs=['rigid-source','core','tiles','collide']
 run('cargo','build','--offline','--locked','--release',*sum([['-p','exact-game-'+p] for p in pkgs],[]),cwd=game)
@@ -131,6 +147,8 @@ run(laser,'build',tests,'--release','--lean','--target=wasm32','-o',s/'suite.was
 run('node',here/'oracle/wasm.mjs',expected.strip())
 e['wasm_example']=expected.strip()
 e['wasm_passed']=len(vectors)
+from runtime import exercise
+e['runtime']=exercise(run,laser,s,tests,body)
 if sys.argv[1:]==['quick']: sys.exit()
 from concurrent.futures import ThreadPoolExecutor
 from audit import audit
