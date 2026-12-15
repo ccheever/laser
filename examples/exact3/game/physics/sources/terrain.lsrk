@@ -86,7 +86,9 @@ pub fn ps_lowest(x, y, z: f32, heights: Slice[f64], edit dst: Slice[f64]) -> u32
 	facets fuel
 	var height=f64_from_bits(0x7ff0000000000000)
 	for i in 0..<heights.len:
-		if heights[i]<height: height=heights[i]
+		let v=heights[i]
+		if v<height: height=v
+		else if v==height: height=f64_from_bits(f64_to_bits(v)|f64_to_bits(height))
 	dst[0]=f32_to_f64(x)*height
 	dst[1]=f32_to_f64(y)*height
 	dst[2]=f32_to_f64(z)*height

@@ -75,6 +75,11 @@ def harvest():
 def suite(data):
     cases=list(rows(data))
     txt=(root/'replay.lsrk').read_text()
+    edge=(root/'zero.bin').read_bytes()
+    literal=''.join('\\x%02x'%b for b in edge)
+    txt+=f'\npub fn test_ps_zero_words() -> bool:\n\treturn ps_replay(b"{literal}")\n'
+    evidence['zero_vectors']=len(list(rows(edge)))
+    evidence['zero_sha256']=hashlib.sha256(edge).hexdigest()
     for i in range(0,len(cases),64):
         literal=''.join('\\x%02x'%b for b in b''.join(cases[i:i+64]))
         txt+=f'\npub fn test_ps_batch_{i}() -> bool:\n\treturn ps_replay(b"{literal}")\n'
@@ -116,6 +121,7 @@ def main():
     evidence['three_arm_tests']=ok
     evidence['wasm_rows']=int(run('node',root/'wasm.js',vectors))
     assert evidence['wasm_rows']==evidence['window_vectors']
+    assert int(run('node',root/'wasm.js',root/'zero.bin'))==evidence['zero_vectors']
     from wasm_suite import wasm_suite
     evidence['wasm_tests']=wasm_suite(run,laser,src+tests)
     assert evidence['wasm_tests']==ok

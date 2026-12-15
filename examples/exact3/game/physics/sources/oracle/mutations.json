@@ -12,8 +12,8 @@
     "if planar: t.z=1.0"
   ],
   [
-    "gm_min(a: a.lo.x",
-    "gm_max(a: a.lo.x"
+    "ps_min(a: a.lo.x",
+    "ps_max(a: a.lo.x"
   ],
   [
     "far+one",
@@ -238,5 +238,17 @@
   [
     "if ids[i]==id: return i",
     "if ids[i]!=id: return i"
+  ],
+  [
+    "\tvar far: f32=0.0\n\tfor i in 0..<8:",
+    "\tvar far: f32=0.0\n\tfor i in 0..<7:"
+  ],
+  [
+    "\tvar result=b\n\tfor j in 0..<8:",
+    "\tvar result=b\n\tfor j in 0..<7:"
+  ],
+  [
+    "\tvar radius: f32=0.0\n\tfor i in 0..<8:",
+    "\tvar radius: f32=0.0\n\tfor i in 0..<7:"
   ]
 ]

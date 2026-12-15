@@ -23,7 +23,11 @@ pub fn ps_feature(x, y: i32, ordinal: u32, edit block: Slice[u64]) -> bool:
 
 @export_abi
 pub fn ps_rows(contacts, assigned, far: u64) -> u64:
-	return contacts+assigned+far
+	let limit: u64=0xffffffffffffffff
+	if assigned>limit-contacts: return limit
+	let count=contacts+assigned
+	if far>limit-count: return limit
+	return count+far
 
 fn ps_same(a: Slice[u64], i: u32, b: Slice[u64], j: u32) -> bool:
 	return a[i]==b[j] and a[i+1]==b[j+1] and a[i+2]==b[j+2]
@@ -81,7 +85,10 @@ pub fn ps_assign(rows, added, key: Slice[u64], last: u64, edit state: Slice[u64]
 
 @export_abi
 pub fn ps_refs(users: u64, retain: bool) -> u64:
-	if retain: return users+1
+	if retain:
+		if users==0xffffffffffffffff: return users
+		return users+1
+	if users==0: return 0
 	return users-1
 
 // Preserve the first occurrence of each patch across both pieces.

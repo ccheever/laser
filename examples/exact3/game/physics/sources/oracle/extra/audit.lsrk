@@ -26,3 +26,12 @@ pub fn test_ps_sign_tie() -> bool:
 	v[1]=f64_from_bits(0)
 	let _=ps_lowest(x: 1.0, y: 1.0, z: 1.0, heights: v.as_slice(), edit dst: dst.as_mut_slice())
 	return f64_to_bits(dst[0])==0x8000000000000000
+
+pub fn test_ps_abi_neighbors() -> bool:
+	if ps_refs(users: 0xfffffffffffffffe, retain: true)!=0xffffffffffffffff: return false
+	if ps_refs(users: 1, retain: false)!=0 or ps_refs(users: 2, retain: false)!=1: return false
+	if ps_rows(contacts: 0xfffffffffffffffe, assigned: 1, far: 0)!=0xffffffffffffffff: return false
+	if ps_rows(contacts: 0xfffffffffffffffe, assigned: 1, far: 1)!=0xffffffffffffffff: return false
+	if ps_rows(contacts: 0xfffffffffffffffe, assigned: 0, far: 1)!=0xffffffffffffffff: return false
+	if ps_release(used: 512, listed: 1)!=0 or ps_release(used: 511, listed: 1)!=0: return false
+	return ps_release(used: 12, listed: 0xffffffffffffffff)==0 and ps_open(store: 3, input: 0xffffffff, prior: 2)==0

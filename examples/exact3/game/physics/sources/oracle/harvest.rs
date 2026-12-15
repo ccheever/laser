@@ -160,21 +160,17 @@ fn audit_edges() {
             }
         }
     }
-    let point = |v| Window {
-        min: Vec3::splat(v),
-        max: Vec3::splat(v),
-    };
-    for (a, b) in [(0., -0.), (-0., 0.)] {
-        union(point(a), point(b));
-        union(
-            Window {
-                min: Vec3::splat(a),
-                max: Vec3::new(10., 20., 30.),
-            },
-            Window {
-                min: Vec3::splat(b),
-                max: Vec3::splat(a),
-            },
-        );
-    }
+    // Use the same tie orientation on hardware with minNum and on
+    // hardware that selects the second operand. The four mixed-order
+    // observations are also retained separately in zero.bin.
+    union(
+        Window {
+            min: Vec3::splat(0.),
+            max: Vec3::new(10., 20., 30.),
+        },
+        Window {
+            min: Vec3::splat(-0.),
+            max: Vec3::splat(0.),
+        },
+    );
 }
