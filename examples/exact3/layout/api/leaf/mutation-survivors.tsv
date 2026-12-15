@@ -1,0 +1,3 @@
+file	line	was	became	reason
+metrics.lsrk	63	transfer.diagnostic!=0	false	The original measurement rejects every ratio except finite positive values before attempting transfer. A finite raw i32 converted to f64 and multiplied or divided by such a ratio can overflow to infinity but cannot give NaN. lu_saturating absorbs saturation including infinity. Exact component division uses a positive denominator and returns diagnostic zero. Neither path can reach this guard.
+sizing.lsrk	167	simple: false	simple: true	The initial LaLeafPlan is consumed only by la_leaf_answer_inline and la_leaf_prepare. Neither reads seed.simple. la_leaf_prepare assigns plan.simple unconditionally at line 258 before returning the plan used by layout.

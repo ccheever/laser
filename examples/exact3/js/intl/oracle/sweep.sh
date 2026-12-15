@@ -5,10 +5,13 @@ export INTL_PILOT="$CARGO_TARGET_DIR/intl-pilot"
 source oracle/pilot.sh
 results="${INTL_RESULTS:-$CARGO_TARGET_DIR/intl-mutations}"
 mkdir -p "$results"
-if [ "$#" = 0 ]; then set -- *.lsrk; fi
+if [ "$#" = 0 ]; then set -- *.lsrk vendor/*.lsrk vendor/base/*.lsrk; fi
 rc=0
 for file in "$@"; do
+    extra=""
+    case "$file" in vendor/*) extra=" --vendor" ;; esac
+    mkdir -p "$results/$(dirname "$file")"
     kmutate "$file" --root . --jobs "${INTL_JOBS:-2}" --out "$results/${file%.lsrk}.tsv" \
-        --run "${INTL_ENV:-}python3 -B oracle/mutate.py" || rc=1
+        --run "${INTL_ENV:-}python3 -B oracle/mutate.py$extra" || rc=1
 done
 exit "$rc"

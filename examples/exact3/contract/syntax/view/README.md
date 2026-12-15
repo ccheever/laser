@@ -48,7 +48,7 @@ error location. Cancel discards scratch and a retry starts with fresh lengths.
 | vnext_decls | `parse_data_decl` | `cs_p_parse_data_decl` | Declaration payloads, bindings and side tables |
 
 Run `./check.sh` with the environment in PORTING.md and RUST_TREE pointing
-at Exact3. The first implementation slice will replay authored extents.
+at Exact3. The first implementation slice replays authored extents.
 The benchmark compares the same trailing structural token runs on optimized
 Rust and K, alternating pair order and retaining raw timings and peak RSS.
-Scaffolding at interface freeze is zero lines.
+See oracle for the test projection and benchmark. No adapter in this slice.

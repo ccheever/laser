@@ -17,7 +17,8 @@ def prepare(work, abi, module, suite=False):
         if name not in ids:
             return match[0]
         pending.remove(name)
-        return match[0]+f' visited[{ids[name]}]=1;'
+        counter = ' pieces++;' if name=='plan_texts_piece' else ''
+        return match[0]+counter+f' visited[{ids[name]}]=1;'
 
     code = re.sub(r'(?m)^(?:static )?uint32_t laser_(\w+)\(.*\) \{$', mark, code)
     assert not pending, pending

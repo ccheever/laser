@@ -6,7 +6,4 @@ History is pending. The saves manifest excludes these prerequisites.
 
 ## For the lead
 
-Move delivery/reader.lsrk and delivery/vendor/game/data/{codec,shape}.lsrk
-to the base join when integrating saves, removing the corresponding three
-delivery entries. Saves needs them after delivery as currently ordered.
-No shared record changes requested.
+The base/data.join change supplies all requested definitions. Archives owns gc_compact_save and gc_assemble_autosave.

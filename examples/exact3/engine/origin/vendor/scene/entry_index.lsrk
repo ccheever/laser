@@ -1,0 +1,113 @@
+// One row is five words. Visit, node/outlet, order/column,
+// modal group/presentation and selected stack. Visit IDs are unique.
+fn scene_outlet(rows: Slice[u64], i: u32) -> u64:
+	return ((rows[i+1]>>32)<<2)|((rows[i+2]>>32)&3)
+
+fn scene_order(rows: Slice[u64], i: u32) -> u32:
+	return scene_stack_order(as_u32(rows[i+2]))
+
+fn scene_after(rows: Slice[u64], a, b: u32) -> bool:
+	let x=scene_order(rows:, i: a)
+	let y=scene_order(rows:, i: b)
+	return x>y or (x==y and rows[a]>rows[b])
+
+fn scene_ordered_entries(rows: Slice[u64], edit order: Slice[u32], n: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<n:
+		var j=i
+		while j!=0:
+			let previous=order[j-1]
+			if not scene_after(rows:, a: previous, b: 5*i): break
+			order[j]=previous
+			j-=1
+		order[j]=5*i
+	return true
+
+fn scene_mode(rows: Slice[u64], order: Slice[u32], n: u32, native: bool) -> SceneMode:
+	facets no_gc, fuel
+	var mode=SceneMode(tabbed: false, pending: false, modal: 0)
+	for j in 0..<n:
+		let i=order[j]
+		if native and rows[i+4]!=0:
+			if not mode.tabbed: mode.modal=0
+			mode.tabbed=true
+			mode.pending=(rows[i+1]>>32)==0
+		else:
+			if mode.tabbed: continue
+		let group=as_u32(rows[i+3])
+		if group!=0:
+			let key=scene_node_key(node: scene_order(rows:, i:), generation: group)
+			if key>mode.modal: mode.modal=key
+	return mode
+
+// Portable unplaced entries inherit the last placed outlet in stack
+// order. Native pending rows name their own outlet.
+fn scene_partition(rows: Slice[u64], order: Slice[u32], edit parts: Slice[u64], n: u32, native: bool) -> bool:
+	facets no_gc, fuel
+	var previous: u64=0
+	for j in 0..<n:
+		let i=order[j]
+		if native or as_u32(rows[i+1])!=0: previous=scene_outlet(rows:, i:)
+		parts[j]=previous
+	return true
+
+fn scene_entry_effect(rows: Slice[u64], order: Slice[u32], parts: Slice[u64], n, i: u32, mode: SceneMode) -> u32:
+	facets no_gc, fuel
+	if as_u32(rows[i+1])==0: return 0
+	if mode.pending or (mode.tabbed and rows[i+4]==0): return 1
+	let group=as_u32(rows[i+3])
+	let position=scene_order(rows:, i:)
+	if mode.modal!=0:
+		if mode.modal!=scene_node_key(node: position, generation: group): return 1
+	else:
+		let part=scene_outlet(rows:, i:)
+		var j=n
+		while j!=0:
+			j-=1
+			let other=order[j]
+			if mode.tabbed and rows[other+4]==0: continue
+			if parts[j]==part:
+				if scene_order(rows:, i: other)!=position: return 1
+				break
+	if group!=0 or (rows[i+3]>>32)==1: return 2
+	return 0
+
+// 1 is covered, 2 is a visible modal boundary, 0 has no effect.
+// The output is indexed in input order. Order and parts are scratch.
+@export_abi
+fn scene_snapshot_covered_entry_roots(rows: Slice[u64], native: bool, edit order: Slice[u32], edit parts: Slice[u64], edit effects: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	let n=rows.len/5
+	if rows.len%5!=0 or n>order.len or n>parts.len or n>effects.len: return false
+	let sorted=scene_ordered_entries(rows:, edit order:, n:)
+	let mode=scene_mode(rows:, order:, n:, native:)
+	let prepared=scene_partition(rows:, order:, edit parts:, n:, native:)
+	for i in 0..<n:
+		let effect=scene_entry_effect(rows:, order:, parts:, n:, i: 5*i, mode:)
+		effects[i]=effect
+	return true
+
+fn scene_unbound(unbound: bool) -> u32:
+	facets no_gc, fuel
+	var rows: FixedArray[u64, 10]=fixed_new()
+	var order: FixedArray[u32, 2]=fixed_new()
+	var parts: FixedArray[u64, 2]=fixed_new()
+	var effects: FixedArray[u32, 2]=fixed_new()
+	rows[0]=1
+	rows[1]=scene_node_key(node: 1, generation: 9)
+	rows[2]=1
+	rows[5]=2
+	if not unbound: rows[6]=as_u64(9)<<32
+	rows[7]=2
+	if not scene_snapshot_covered_entry_roots(rows: rows.as_slice(), native: true, edit order: order.as_mut_slice(), edit parts: parts.as_mut_slice(), edit effects: effects.as_mut_slice()): return 3
+	return effects[0]
+
+@export_abi
+fn test_scene_unvisited_tab_does_not_cover_the_selected_outlet() -> bool:
+	facets no_gc, fuel
+	return scene_unbound(true)==0
+
+@export_abi
+fn test_scene_seeded_pending_entry_in_the_selected_outlet_covers_it() -> bool:
+	facets no_gc, fuel
+	return scene_unbound(false)==1

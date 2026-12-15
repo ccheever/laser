@@ -1,0 +1,80 @@
+// All host reads here are synchronous. Attempt 0 consumes the admitted
+// value if present. An unreadable or malformed manifest advances to the
+// next attempt. No path is issued after the first successfully parsed file.
+// Commands 0 done, 1 project admitted JSON, 2 read the returned relative path.
+@export_abi
+pub fn cl_assets_manifest(attempt: u32, admitted,root: bool, edit path: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if admitted:
+    if attempt==0: return cl_assets_span(a: 1,b: 0)
+    return 0
+  if not root or attempt>=2: return 0
+  var n: u32=0
+  if attempt==0: n=cl_put(edit dst: path,pos: 0,part: b".shells/")
+  n=cl_put(edit dst: path,pos: n,part: b"app.json")
+  if n==CL_NONE: return CL_ASSETS_ABSENT
+  return cl_assets_span(a: 2,b: n)
+
+// Commit the declaration set after all callbacks return. Unresolved
+// declarations append to the existing refusals. The kept list replaces
+// the previous one. Both outputs are ordinals into the borrowed lists.
+@export_abi
+pub fn cl_assets_icon_commit(names: Slice[u8], ends: Slice[u32], resolved: Slice[u8], labels: Slice[u32], exported: Slice[u8], edit refused: Slice[u32], edit kept: Slice[u32], edit header: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  if header.len<4 or refused.len<ends.len or kept.len<labels.len or exported.len!=labels.len: return false
+  var n: u32=0
+  var at: u32=0
+  for i in 0..<ends.len:
+    let end=ends[i]
+    if end<at or end>names.len: return false
+    let name=names.take(end).tail(at)
+    if not cl_text(name): return false
+    if cl_icons_mark_refused(resolved:,ends: labels,name:):
+      refused[n]=i
+      n+=1
+    at=end
+  if at!=names.len or n>CL_NONE-header[1]: return false
+  var count: u32=0
+  at=0
+  for i in 0..<labels.len:
+    let end=labels[i]
+    if end<at or end>resolved.len or exported[i]>1: return false
+    if not cl_text(resolved.take(end).tail(at)): return false
+    at=end
+    if exported[i]!=0:
+      kept[count]=i
+      count+=1
+  if at!=resolved.len: return false
+  header[0]=labels.len
+  header[1]+=n
+  header[2]=count
+  header[3]=0
+  return true
+
+// Resolve a list cache hit first. Otherwise request each member's single
+// stack in order, then reuse that stack or ask the builder for a composite.
+// The caller lends the builder's returned IDs. Only a final command writes
+// a stack back into the expression. A clear keeps its original string.
+@export_abi
+pub fn cl_assets_stack_step(cached,total: u32, ids: Slice[u32]) -> u64:
+  if cached!=CL_NONE: return cl_assets_span(a: 1,b: cached)
+  if ids.len>total: return CL_ASSETS_ABSENT
+  if total==0: return 0
+  if ids.len<total: return cl_assets_span(a: 2,b: ids.len)
+  let id=cl_assets_stack_id(members: ids)
+  if id!=CL_NONE: return cl_assets_span(a: 3,b: id)
+  return cl_assets_span(a: 4,b: total)
+
+// Retain the last bundled occurrence as the diagnostic origin, including
+// when a runtime arm was encountered before that occurrence.
+@export_abi
+pub fn cl_assets_bundled_arm(names: Slice[u8], ends: Slice[u32], declared: Slice[u8], labels: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  var at: u32=0
+  var found=CL_NONE
+  for i in 0..<ends.len:
+    let end=ends[i]
+    if end<at or end>names.len: return CL_NONE
+    if cl_assets_find(text: declared,ends: labels,key: names.take(end).tail(at),fold: true)!=CL_NONE: found=i
+    at=end
+  return found

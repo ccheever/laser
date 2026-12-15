@@ -35,10 +35,10 @@ pub fn answer(r: Result<(&[Contour], &[Point]), &Refusal>) -> (u32, Vec<u32>) {
     let mut words = vec![0];
     for run in runs {
         assert!(!run.closed);
-        words.push(run.points.len() as u32);
+        words.push(u32::try_from(run.points.len()).unwrap());
         words.extend(run.points.iter().flatten().map(|x| x.to_bits()));
     }
-    words[0] = words.len() as u32;
+    words[0] = u32::try_from(words.len()).unwrap();
     for p in dots {
         words.push(1);
         words.extend(p.map(f32::to_bits));
@@ -70,9 +70,9 @@ pub fn save(
     for w in [
         op,
         caps as u32 + 2 * rect as u32,
-        input.len() as u32,
-        src.len() as u32,
-        dst.len() as u32,
+        u32::try_from(input.len()).unwrap(),
+        u32::try_from(src.len()).unwrap(),
+        u32::try_from(dst.len()).unwrap(),
         status,
     ] {
         data.extend(w.to_le_bytes());
@@ -99,7 +99,7 @@ pub fn save(
         .append(true)
         .open("vectors.bin")
         .unwrap();
-    file.write_all(&(data.len() as u32).to_le_bytes()).unwrap();
+    file.write_all(&(u32::try_from(data.len()).unwrap()).to_le_bytes()).unwrap();
     file.write_all(&data).unwrap();
     writeln!(
         std::fs::OpenOptions::new()
