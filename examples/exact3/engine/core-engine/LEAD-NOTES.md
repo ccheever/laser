@@ -161,3 +161,11 @@ layout change. The earlier native cutpoint failures did not recur in
 the previous joined verification. The current 121 inputs pass laser
 check with zero diagnostics. The full command retains failed group exits
 and their separate evidence.
+
+### viewport and windows
+
+The lead now uses ce_windows_point from windows/bounds.lsrk to admit
+posted samples. Preserve this function in the production graph until
+the corresponding common core routine is available. The admission
+result does not replace viewport's conversion to constraints. No layout
+change is needed.

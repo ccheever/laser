@@ -471,3 +471,24 @@ paint output in 33,554,432 native inset calls. The 264-vector comparison
 passed all 18 tests per arm including Wasm, refusing nine targeted
 mutations. The committed table still occupies 1,024 bytes. Generation
 cost is outside the runtime measurement.
+
+## Raw viewport admission
+
+[observed] The lifecycle replay had used an input-validity boolean and a
+comparison against one NaN payload. The new path passes the three raw
+words to K. It calls ce_windows_point from windows/bounds.lsrk for each
+dimension and tests the positive word interval of BodyFont::at. That
+interval is a local substitute for core/src/style_ir/range.rs until the
+core group publishes the same predicate. No allocation or extra retained
+state is needed. The wrapper can refuse without querying the event count.
+
+[observed] The stock lifecycle accepted 16 of 48 admission requests.
+The 48 rows include null, negative, subnormal and nonfinite sizes, both
+sides of the representable point and font limits, queue exhaustion and
+invalid samples after exhaustion. The entire trace contains 286 rows.
+The 17-test replay passed all three arms. The isolated engine built on
+both targets with 264 approvals and 183 residual checks each. Adding
+the windows source initially stopped the mutation pass with
+`AssertionError: ('closed revision', 'if not opened: return 0')`.
+The anchor now includes the indentation of the revision branch so that
+the windows modal check remains untouched. The extended audit is pending.
