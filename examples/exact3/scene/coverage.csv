@@ -35,7 +35,7 @@ scene/src/text.rs,47,src,complete,2,text.lsrk vendor/schema/types.lsrk,Hosted an
 scene/src/walk_stub.rs,34,src,complete,2,walk_stub.lsrk,Tracked Facts counters and role parsing including diagnostics
 scene/tests/apply.rs,303,test,replayed,2,snapshot.lsrk read.lsrk vector_build.lsrk,All 14 inputs including walked revisions and 32 catalogue masks and native refresh flags
 scene/tests/cfg_matrix.rs,149,test,untouched,0,,Platform source generation or platform test orchestration remains Rust
-scene/tests/exgl_wire.rs,424,test,partial,2,exgl.lsrk,Wire fixtures only. Platform readers still Rust tests
+scene/tests/exgl_wire.rs,424,test,partial,2,exgl.lsrk exgl_source.lsrk,Wire fixtures and checked-in Android source. Swift driver still needs xcrun on macOS
 scene/tests/kotlin_layout.rs,35,test,untouched,0,,Platform source generation or platform test orchestration remains Rust
 scene/tests/kotlin_layout/compiler.rs,131,test,untouched,0,,Platform source generation or platform test orchestration remains Rust
 scene/tests/kotlin_layout/drift.rs,305,test,untouched,0,,Platform source generation or platform test orchestration remains Rust
