@@ -13,7 +13,7 @@ fn wm_call(edit s: Slice[u64], a: Slice[u64], text: Slice[u8], edit b: Slice[u64
 			var need=1
 			if op==31:
 				for i in 0..<text.len:
-					if text[i]==59 and need<256: need+=1
+					if (text[i]==59 or text[i]==44) and need<256: need+=1
 			memory+=need*WM_PROGRAM
 			let n=wm_find(s:,id: a[1])
 			if n==required or s[n]!=a[1]: memory+=WM_ROW
