@@ -176,7 +176,8 @@ pub fn gr_public_prefix(drive: u8,parts: Slice[u8],count: u64,component: bool,ed
 	if component: return n
 	n=gr_put(edit dst:,p: n,s: b":/")
 	var p: u32=0
-	for i in 0..<as_u32(count):
+	let limit=as_u32(count)
+	for i in 0..<limit:
 		if p>=parts.len: return gr_NONE
 		let len=gr_find(s: parts.tail(p),c: 255)
 		if len==parts.len-p: return gr_NONE

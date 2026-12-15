@@ -847,6 +847,8 @@ fn fixtures_and_seed() {
             json!({"kind":"?"}),
             json!({"kind":"scheme"}),
             json!({"kind":"scheme","scheme":"ftp"}),
+            json!({"kind":"scheme","scheme":"http"}),
+            json!({"kind":"scheme","scheme":""}),
             json!({"kind":"scheme","scheme":"wss:"}),
             json!({"kind":"localNetwork","loopback":null}),
             json!({"kind":"localNetwork","extra":1}),
@@ -1222,6 +1224,15 @@ fn fixtures_and_seed() {
     ] {
         policy(text);
     }
+    for prefix in ["a", "1", "-"] {
+        for len in [999, 1000, 1001] {
+            origin(&format!("https://{prefix}{}.א", "a".repeat(len - 1)));
+        }
+    }
+    for middle in ["\u{200c}", "\u{200d}"] {
+        origin(&format!("https://ب{middle}َب.test"));
+        origin(&format!("https://क्{middle}क.test"));
+    }
     let mut seed = 3650401u32;
     for i in 0..64 {
         seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
@@ -1254,11 +1265,40 @@ fn fixtures_and_seed() {
     g.packages.insert("helper".into(), "h".into());
     g.edges.insert("app".into(), ["sdk".into()].into());
     g.edges.insert("sdk".into(), ["helper".into()].into());
+    let mut with_empty = g.clone();
+    with_empty
+        .edges
+        .insert("helper".to_owned(), Default::default());
+    for doc in [
+        r#"{"version":1,"app":[{"cap":"device.camera","target":"z"},{"cap":"device.camera","target":"a"},{"cap":"runtime.demo","target":"b"}]}"#,
+        r#"{"version":1,"app":[{"cap":"native.module","module":"alpha","ops":["one"]},{"cap":"native.module","module":"beta","ops":["two"]}]}"#,
+        r#"{"version":1,"app":[{"cap":"native.module","module":"alpha","ops":["one"]},{"cap":"native.module","module":"alpha","ops":["two"]}]}"#,
+        r#"{"version":1,"app":[{"cap":"secret.keep","name":"token","presence":{"policy":"user-presence"}}]}"#,
+    ] {
+        let policy = AppGrantPolicy::parse_json(doc).unwrap();
+        let _ = policy.resolve(&with_empty);
+    }
     let empty = AppGrantPolicy::parse_json(r#"{"version":1}"#)
         .unwrap()
         .resolve(&g)
         .unwrap();
     let doc = r#"{"version":1,"app":[{"cap":"fs.read","path":"/a"},{"cap":"device.camera","target":"photo"}],"packages":{"sdk":{"injectGlobals":["WebSocket"],"grants":[{"cap":"fs.read","path":"/a/b"}]}}}"#;
+    let mut prior = empty.clone();
+    for src in [
+        r#"{"version":1,"app":[{"cap":"secret.keep","name":"a","presence":{"policy":"device-credential"}}]}"#,
+        r#"{"version":1,"app":[{"cap":"secret.keep","name":"a","presence":{"policy":"biometry-any"}}]}"#,
+        r#"{"version":1,"app":[{"cap":"secret.keep","name":"b","presence":{"policy":"user-presence"}}]}"#,
+        r#"{"version":1,"app":[{"cap":"env.read","name":"X"}]}"#,
+        r#"{"version":1,"app":[{"cap":"env.read","name":"Y"}]}"#,
+    ] {
+        let next = AppGrantPolicy::parse_json(src)
+            .unwrap()
+            .resolve(&g)
+            .unwrap();
+        let _ = diff_resolved(&prior, &next);
+        let _ = diff_resolved(&next, &prior);
+        prior = next;
+    }
     let rich = AppGrantPolicy::parse_json(doc).unwrap();
     let resolved = rich.resolve(&g).unwrap();
     let _ = diff_resolved(&empty, &resolved);
