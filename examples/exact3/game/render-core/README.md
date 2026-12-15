@@ -154,7 +154,7 @@ copies and generated build outputs earn no ownership credit.
 
 | Group | Rust oracle and bench | Adapter | K replay | Other drivers |
 |---|---:|---:|---:|---:|
-| root | 935 | 1,072 | 247 | 1,287 |
+| root | 935 | 1,073 | 247 | 1,263 |
 | values | 234 | 189 | 213 | 10 |
 | keys | 340 | 158 | 197 | 57 |
 | storage | 470 | 1,293 | 1,065 | 468 |
@@ -167,7 +167,7 @@ copies and generated build outputs earn no ownership credit.
 | sync | 159 | 93 | 88 | 57 |
 | passes | 232 | 154 | 102 | 56 |
 | frame | 201 | 139 | 93 | 53 |
-| Total | 4,422 | 4,099 | 2,738 | 2,384 |
+| Total | 4,422 | 4,100 | 2,738 | 2,360 |
 
 ## Public interface contract
 

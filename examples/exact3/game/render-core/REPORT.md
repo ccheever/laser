@@ -469,3 +469,12 @@ The pass root check rejected 245 early returns through the unchanged
 test programs. The suite included 23 direct pass cases, 15 attachment
 cases and eight round3 cases. Both signed-depth unit tests passed.
 The two Draw calls first appear in the following frame integration.
+
+## Mesh readback count correction
+
+The first frame run passed the default suites, delivery and shelf
+tests, then stopped at the mesh readback name assertion. Cargo matched
+both mesh:: and round2_mesh:: for a substring filter. It ran all
+eleven successfully while the check expected the first six. The
+corrected call uses the exact names from each suite group and
+continues to require both the full name list and real device output.
