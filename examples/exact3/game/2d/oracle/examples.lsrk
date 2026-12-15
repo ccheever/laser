@@ -17,3 +17,26 @@ fn g2_check_packet(s: Slice[u8]) -> bool:
 	for j in 0..<size:
 		if dst[j]!=s[4+n+j]: return false
 	return true
+
+@export_abi
+pub fn test_g2_lantern_requests() -> bool:
+	var r: FixedArray[u32, 3]=fixed_new()
+	if g2_lantern(entry: 0, value: 0, edit request: r.as_mut_slice().take_mut(2)): return false
+	if g2_lantern(entry: 4, value: 1, edit request: r.as_mut_slice()): return false
+	for i in 0..<4:
+		r[2]=1
+		if not g2_lantern(entry: i, value: 0xffffffff, edit request: r.as_mut_slice()): return false
+		if r[0]!=i+1 or r[2]!=0: return false
+		if i==0 and r[1]!=0: return false
+		if i!=0 and r[1]!=0xffffffff: return false
+	return true
+
+@export_abi
+pub fn test_g2_page_sizes() -> bool:
+	for op in 0..<9:
+		let n=g2_packet_size(op:, body: 0)
+		if op==1 or (op>=5 and op<=7):
+			if n!=4: return false
+		else:
+			if n!=0: return false
+	return g2_packet_size(op: 1, body: 0xfffffffb)==0xffffffff and g2_packet_size(op: 1, body: 0xfffffffc)==0

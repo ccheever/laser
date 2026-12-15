@@ -1,0 +1,58 @@
+// Also used in a native probe. Inspect the slice before narrowing its
+// address to the wasm32 export width.
+use crate::k;
+#[path = "../tests/lantern_frames/mod.rs"]
+mod lantern;
+
+fn packet(op: u32, body: Vec<u8>) -> &'static [u8] {
+    let n = k::g2_packet_size(op, body.len().try_into().unwrap()).unwrap();
+    assert_ne!(n, 0);
+    let mut dst = vec![0; n as usize];
+    assert!(k::g2_frame_packet(&body, &mut dst).unwrap());
+    Box::leak(dst.into_boxed_slice())
+}
+
+fn lantern_request(entry: u32, value: u32) -> [u32; 3] {
+    let mut r = [0; 3];
+    assert!(k::g2_lantern(entry, value, &mut r).unwrap());
+    r
+}
+
+fn lantern_packet() -> &'static [u8] {
+    let [op, _, _] = lantern_request(0, 0);
+    match op {
+        1 => packet(op, lantern::encoded()),
+        _ => unreachable!(),
+    }
+}
+pub extern "C" fn lantern_frames() -> u32 {
+    lantern_packet().as_ptr() as usize as u32
+}
+fn prepare(tick: u32) -> Box<lantern::Reading> {
+    let [2, t, _] = lantern_request(1, tick) else { unreachable!() };
+    Box::new(lantern::prepare(t.into()))
+}
+pub extern "C" fn lantern_prepare(tick: u32) -> *mut lantern::Reading {
+    Box::into_raw(prepare(tick))
+}
+pub extern "C" fn lantern_measure(r: &mut lantern::Reading, repeats: u32) {
+    let [3, n, _] = lantern_request(2, repeats) else { unreachable!() };
+    lantern::measure(r, n);
+}
+pub extern "C" fn lantern_report(tick: u32) -> u64 {
+    let [4, t, omit] = lantern_request(3, tick) else { unreachable!() };
+    lantern::report_digest(t.into(), omit != 0)
+}
+
+fn compare(bytes: &[u8], expected: Vec<u8>) {
+    assert_eq!(&bytes[..4], &(expected.len() as u32).to_le_bytes());
+    assert_eq!(&bytes[4..], expected);
+}
+
+#[test]
+fn lantern_page() {
+    compare(lantern_packet(), lantern::encoded());
+    let mut r = prepare(41);
+    lantern_measure(&mut r, 1);
+    assert_eq!(lantern_report(41), lantern::report_digest(41, false));
+}
