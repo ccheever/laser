@@ -944,3 +944,15 @@ The observations, assembled module hashes and test driver sources
 matched the archive submitted to the scheduled combined check.
 The repository checks passed 22 regression cases and 2,028 LLP
 references in 299 documents.
+
+### Current timing baseline
+
+Seven alternating 500,000-call process pairs on 91ed8193 with the
+250bd08bb sources gave a median of 6,579,375 ns in K, 2,937,833 ns
+in Rust and 2,932,750 ns in the Rust repeat. Median peak RSS was
+6,062,080 bytes for K and 6,045,696 for both Rust runs. The arm64
+Mach-O device acceptance path includes the K binding call. K took
+about 2.24 times as long here. These are shared-machine observations
+on a single input. They do not time the archive codecs or installations.
+See oracle/bench-91ed8193.txt for each pair. The corresponding joined
+build approved 5,091 sites and retained 2,446.
