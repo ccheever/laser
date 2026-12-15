@@ -93,3 +93,36 @@ fn cl_term_entry(edit m: Slice[u64], space: u32, x: u64, y: u64) -> u32:
   m[at+3]=y
   m[slot]=as_u64(at)
   return at+4
+
+// Immutable frame chain. Resource members are pairs of resource and value.
+fn cl_term_scope(frame: u32) -> ClScope:
+  return ClScope(action: CL_TERM_NONE, frames: frame, member: 0, previous_cursor: 0, code_offset: 0)
+
+fn cl_term_action(id: u32) -> ClScope:
+  var s=cl_term_scope(0)
+  s.action=id
+  return s
+
+fn cl_term_slot(m: Slice[u64], id: u32) -> u32:
+  return as_u32(m[27])+id*5
+
+fn cl_term_derive(m: Slice[u64], id: u32) -> u32:
+  return as_u32(m[28])+id*2
+
+fn cl_term_visit(edit m: Slice[u64], kind: u32, id: u64) -> bool:
+  if m[34]==0: return true
+  m[22]+=1
+  let e=cl_term_entry(edit m:, space: 3, x: as_u64(kind), y: id)
+  if m[e]==0:
+    m[64+kind]+=1
+    m[e]=1
+  return true
+
+fn cl_term_iter(edit m: Slice[u64], pc: u32) -> bool:
+  if m[34]==0: return true
+  m[22]+=1
+  let e=cl_term_entry(edit m:, space: 4, x: as_u64(pc), y: 0)
+  if m[e]==0:
+    m[38]+=1
+    m[e]=1
+  return true

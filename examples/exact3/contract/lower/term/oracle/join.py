@@ -1,6 +1,6 @@
 from pathlib import Path
 src = Path(__file__).resolve().parents[1]
-parts = ['limit','tables','graph','values','calls']
+parts = (src/'sources.txt').read_text().splitlines()
 deps = ['vendor/base/fields','vendor/base/text','vendor/plan/types','vendor/plan/reader',
         'vendor/plan/code/layout','vendor/plan/code/decode','types']
 def library(body=False):
