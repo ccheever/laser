@@ -17,7 +17,7 @@ if [[ $# == 0 ]]; then
     compile_driver vectors
     ./vectors | tee vectors.txt
 fi
-cat "$src"/shared.lsrk "$src"/lex/{grammar_table,text,lex_raw}.lsrk > syntax.lsrk
+cat "$src"/vendor/base/{text,number}.lsrk "$src"/shared.lsrk "$src"/lex/{grammar_table,text,lib,lex_raw,literals,rows,cook,lexer,queries}.lsrk | expand -i -t 2 > syntax.lsrk
 export K_ABI="$here/abi"
 link_driver() {
     compile_driver "$@" -L "$here" -l static=syntax
@@ -32,7 +32,10 @@ if [[ $# == 1 && "$1" == bench ]]; then
     ./bench
     exit 0
 fi
+python3 "$src/oracle/replay.py" | tee pilot.txt
+cat syntax.lsrk "$src/lex/tests.lsrk" "$src/oracle/replay.lsrk" replay_data.lsrk > cases.lsrk
+"$LASER" test cases.lsrk 2>&1 | tee parity.log
 link_driver compare
 ./compare | tee compare.log
-"$LASER" build syntax.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_known_unit_static --wasm-export laser_cs_scan_raw | tee wasm.log
+"$LASER" build syntax.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_known_unit_static --wasm-export laser_cs_scan_raw --wasm-export laser_cs_lex | tee wasm.log
 node "$src/oracle/wasm.js" | tee -a wasm.log

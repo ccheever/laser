@@ -26,8 +26,8 @@ contract/syntax/src/inline/tests.rs,860,test,untouched,0,,inline
 contract/syntax/src/inline/use_node.rs,1167,src,untouched,0,shared.lsrk,inline group. Declarations only. No behavior claimed.
 contract/syntax/src/inline/vnext.rs,506,src,untouched,0,,inline
 contract/syntax/src/lex_raw.rs,304,src,complete,1,shared.lsrk shared.lsrk lex/lex_raw.lsrk lex/text.lsrk,Raw rows and helpers on valid inputs. Non-ASCII last separator refused.
-contract/syntax/src/lexer.rs,788,src,partial,1,shared.lsrk shared.lsrk lex/text.lsrk,Nested template ends only. Logical lexing pending.
-contract/syntax/src/lib.rs,369,src,partial,1,shared.lsrk lex/grammar_table.lsrk,HOST_COMMANDS and Span layout. Other logic pending.
+contract/syntax/src/lexer.rs,788,src,complete,1,shared.lsrk lex/lexer.lsrk lex/literals.lsrk lex/cook.lsrk lex/rows.lsrk lex/text.lsrk lex/queries.lsrk,"K scans, decodes, recovers and publishes. Caller loans bounded storage."
+contract/syntax/src/lib.rs,369,src,partial,1,shared.lsrk lex/lib.lsrk lex/grammar_table.lsrk,"K owns span operations, HOST_COMMANDS and typed_event. Rust still displays TypeExpr."
 contract/syntax/src/members.rs,121,src,untouched,0,shared.lsrk,members group. Declarations only. No behavior claimed.
 contract/syntax/src/midi.rs,47,src,untouched,0,shared.lsrk,members group. Declarations only. No behavior claimed.
 contract/syntax/src/migrate.rs,153,src,untouched,0,shared.lsrk,migrate group. Declarations only. No behavior claimed.

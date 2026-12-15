@@ -7,7 +7,7 @@ cases=[
     (r'px\x00ms',r'zz\x00ms','unit_suffixes'),
     ('rt.kind=CS_BOM','rt.kind=CS_ERROR','raw'),
     ('if b==34: quoted=false','if b==34: quoted=true','template'),
-    ('cp>=55296','cp>55296','raw_retry'),
+    ('if valid==as_u64(src.len): return CS_NONE','if valid!=0: return CS_NONE','raw_retry'),
     ('if idx>=raw.len/5: return false','if idx+1>=raw.len/5: return false','raw_retry'),
     ('if pos==0 or src[pos-1]>=128','if pos<=5 or src[pos-1]>=128','tables'),
 ]

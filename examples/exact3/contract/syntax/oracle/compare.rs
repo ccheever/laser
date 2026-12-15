@@ -22,7 +22,7 @@ fn units() {
     println!("{} matched unit queries", cases.len());
 }
 
-use contract_syntax::HOST_COMMANDS;
+use contract_syntax::{lex_raw,HOST_COMMANDS};
 
 
 fn tables() {
@@ -57,6 +57,14 @@ fn tables() {
 fn main(){
     units();
     tables();
+    for event in ["selectionchange","navigate","click",""] {
+        for control in [None,Some("iframe"),Some("field"),Some("markdown"),Some("input")] {
+            let mut out=[0u8;32];
+            let n=k::cs_typed_event(event.as_bytes(),control.unwrap_or("").as_bytes(),&mut out).unwrap();
+            assert_eq!(&out[..n as usize],contract_syntax::typed_event(event, control).as_bytes());
+        }
+    }
+    println!("20 typed events matched");
     let data=std::fs::read("cases.bin").unwrap();
     let mut bytes=data.as_slice();
     let mut count=0;
@@ -80,7 +88,25 @@ fn main(){
         for (i,w) in expected.chunks_exact(4).enumerate() {
             assert_eq!(raw[i],u32::from_le_bytes(w.try_into().unwrap()),"vector {count} word {i}");
         }
-        let _=(line,col,sid);
+        let mut tokens=vec![0;11*(4*n+3)];
+        let mut errors=vec![0;140];
+        let mut text=vec![0;len+8192];
+        let why=||format!("vector {count} {:?}",String::from_utf8_lossy(&s[..len.min(500)]));
+        let result=k::cs_lex(s,line as u32,col as u32,sid as u32,0,&mut raw,&mut tokens,&mut errors,&mut text,&mut stack).unwrap_or_else(|e|panic!("{} {e:?}",why()));
+        assert_eq!((result.status,result.raw_count as usize,result.count as usize,result.errors as usize,result.bytes as usize),(0,n,t,e,b),"{}",why());
+        assert_eq!((result.progress as usize,result.raw_left,result.tokens_left as usize,result.errors_left as usize,result.text_left as usize),(len,0,tokens.len()/11-t,20-e,text.len()-b));
+        for (i,w) in bytes[raw_end..end-b].chunks_exact(4).enumerate() {
+            let got=if e!=0 {errors[i]} else {tokens[11*(i/10)+i%10+usize::from(i%10>=5)]};
+            assert_eq!(got,u32::from_le_bytes(w.try_into().unwrap()),"{} word {i}",why());
+        }
+        assert_eq!(&text[..b],&bytes[end-b..end],"{}",why());
+        if e!=0 {
+            let expected=errors[..7].to_vec();
+            let first=k::cs_lex(s,line as u32,col as u32,sid as u32,1,&mut raw,&mut tokens,&mut errors,&mut text,&mut stack).unwrap();
+            assert_eq!((first.status,first.count,first.errors,first.bytes),(0,0,1,expected[6]));
+            assert_eq!(&errors[..7],expected);
+            assert_eq!(&text[..first.bytes as usize],&bytes[end-b..end-b+first.bytes as usize]);
+        }
         count+=1;
         bytes=&bytes[end..];
     }
