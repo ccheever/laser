@@ -1,13 +1,13 @@
 # Contract compiler CLI in Laser K
 
 This experimental port targets Exact3 fa6a2bcc. Shipping Rust remains
-the reference. [Coverage](coverage.csv) records actual implementation
-and evidence by file. [PLAN](PLAN.md) defines ownership, lifetimes,
+the reference. Each group has its own coverage.csv with one row per assigned file.
+The root check compares all tables against the pinned tree. [PLAN](PLAN.md) defines ownership, lifetimes,
 failure and the group interfaces. See [GROUPS](GROUPS.tsv) for writers.
 
 ## Current implementation
 
-The lead owns the render group. K implements the two source files
+The lead owns render and has taken paths. K implements the two source files
 `src/excerpt.rs` and `src/diff.rs`. All other production paths still
 use Rust. The 149 public record declarations in [shared.lsrk](shared.lsrk)
 are interface commitments. They do not establish coverage. The K build
@@ -58,7 +58,8 @@ The first command rebuilds the Rust oracle, compares its output to
 runs all three test arms, a native sweep, Wasm, 62 targeted mutations,
 40 more sampled mutations per implementation file with kmutate, and
 the original and adapted Rust suites. It records both pins, counts,
-commands and failures in [evidence.json](evidence.json). Each sampled
+commands and failures in [render/evidence.json](render/evidence.json).
+The root [evidence.json](evidence.json) indexes group checks and their exits. Each sampled
 mutation uses the same three-arm vector check in an isolated copy.
 [Survivors](mutation-survivors.tsv) require an equivalence explanation.
 An unexpected survivor fails the command. The native driver also

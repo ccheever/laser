@@ -382,3 +382,24 @@ vnext. Both Cargo commands exited 101. The [evidence](evidence.json)
 includes the failed probe compilation under prior_attempts and the
 successful sweep retry in rung 2. It retains both failed Cargo steps.
 The failing suite and the remaining unported groups prevent rung 3.
+
+## Group handoff and generated input checks
+
+Each GROUPS.tsv row has a directory with a local coverage table. A table
+alone reserves no work. The state in GROUPS.tsv is authoritative. The
+root check enumerates the available check scripts and propagates failures.
+The render check retains the original oracle under the crate root.
+
+In addition to the exhaustive small sets the native sweep now feeds one
+million seeded cases to each of cli_unified, cli_quoted, cli_excerpt and
+cli_cap_diagnostics. It varies line breaks, controls, multibyte delimiters,
+clipping around 140 scalars, empty and missing files, arbitrary path bytes,
+dot and parent components, malformed disk input and column endpoints. The
+first trial of seed a32b11e8 matched all cases, including 683,479 malformed
+UTF-8 inputs. Rust str parameters have no malformed UTF-8 domain. Those
+bytes are checked separately at the K boundary and as failed disk decoding.
+
+An SDK test deliberately unsets both checkout variables. Cargo's former
+test target directory sat outside the temporary checkout, so its binary
+correctly failed to find a checkout in both test arms. The test target
+now lives inside the scratch checkout. The tests still run unchanged.

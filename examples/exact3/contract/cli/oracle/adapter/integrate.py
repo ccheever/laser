@@ -18,12 +18,16 @@ def stock():
     if tree.exists():
         if not (tree / '.cli-scratch-copy').exists():
             raise SystemExit('existing directory is not this harness’s scratch tree')
+        if (tree / 'target').is_dir():
+            (tree / 'target').rename(work / 'test-target')
         shutil.rmtree(tree)
     shutil.copytree(source, tree, symlinks=True,
                     ignore=lambda p, files: ['.git', 'target'] if Path(p) == source else [])
     subprocess.run(['git', 'init', '-q'], cwd=tree, check=True)
     subprocess.run(['git', 'add', '-f', '.'], cwd=tree, check=True)
     (tree / '.cli-scratch-copy').touch()
+    if (work / 'test-target').exists():
+        (work / 'test-target').rename(tree / 'target')
     # Restoring reference files with old mtimes can reuse an adapted build.
     for module in ('excerpt.rs', 'diff.rs'):
         (tree / 'contract/cli/src' / module).touch()

@@ -1,0 +1,6 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/cli/src/resolve.rs,872,src,untouched,0,,paths
+contract/cli/src/root.rs,62,src,untouched,0,,paths
+contract/cli/src/workspace_policy.rs,520,src,untouched,0,,paths
+contract/cli/tests/it/asset_paths.rs,421,test,untouched,0,,paths
+contract/cli/tests/it/sdk_root.rs,109,test,untouched,0,,paths

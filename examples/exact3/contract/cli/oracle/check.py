@@ -86,12 +86,17 @@ def run(rung, name, args, cwd=work, mutant=False, audit=False, bypass=None):
 
 def save():
     evidence['failed_steps'] = list(failures)
-    (repo / 'evidence.json').write_text(json.dumps(evidence, indent=2)+'\n')
+    (repo / 'render/evidence.json').write_text(json.dumps(evidence, indent=2)+'\n')
 
 
 def inventory():
-    rows = list(csv.DictReader((repo / 'coverage.csv').open()))
+    rows = []
     groups = list(csv.DictReader((repo / 'GROUPS.tsv').open(), delimiter='\t'))
+    for group in groups:
+        table = repo / group['group'] / 'coverage.csv'
+        local = list(csv.DictReader(table.open()))
+        assert sorted(row['rust_path'] for row in local) == sorted(group['paths'].split(',')), table
+        rows.extend(local)
     expected = {p.relative_to(rust).as_posix(): p.read_bytes().count(b'\n')+1
                 for p in (rust / 'contract/cli').rglob('*.rs')}
     counts = {r['rust_path']: int(r['rust_lines']) for r in rows}
@@ -319,6 +324,11 @@ def sweep():
     for entry in entries:
         run(2, 'bypass_'+entry, ['./sweep', entry], bypass=entry)
     result = run(2, 'sweep', ['./sweep'])
+    match = re.search(r'^seed (\w+) generated (\d+) invalid (\d+)$', result, re.M)
+    if not match or int(match[2]) < 1_000_000 or int(match[3]) == 0:
+        failures.append('missing generated render comparisons')
+    else:
+        evidence['rungs']['2'][-1].update(seed=match[1], per_entry=int(match[2]), invalid_utf8=int(match[3]))
     if match := re.search(r'^sweep (\d+) (\d+) (\d+)$', result, re.M):
         evidence['rungs']['2'][-1].update(documents=int(match[1]), paths=int(match[2]), scalars=int(match[3]))
     else:
@@ -338,6 +348,9 @@ def integrate():
     fixtures = target.parent / 'contract-fixtures'
     fixtures.mkdir(exist_ok=True)
     os.environ['TMPDIR'] = str(fixtures)
+    # The binary must actually sit inside the checkout for sdk_root.rs.
+    os.environ['CARGO_TARGET_DIR'] = str(work / 'tree/target')
+    evidence['integration_target'] = '$WORK/tree/target'
     evidence['integration_tmpdir'] = '$CARGO_TARGET_DIR/../contract-fixtures'
     helper = oracle / 'adapter' / 'integrate.py'
     command = ['cargo', 'test', '--offline', '--locked', '--no-fail-fast',
