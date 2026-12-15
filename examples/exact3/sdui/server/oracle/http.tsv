@@ -74,3 +74,7 @@ messages	b" visibility expression failed: "	b" expression failed: "	message_0
 hub	dir[row+4-side]=dir[link]	dir[row+4-side]=0	directory_3
 request	dst.len<51	dst.len<=51	integrity_0
 request	b"sha256-"	b"sha257-"	integrity_1
+messages	status>=60 and status<=69	status>60 and status<=69	patchmsg_0
+messages	status>=60 and status<=69	status>=60 and status<69	patchmsg_9
+messages	b"unknown calc '"	b"unknown cell '"	patchmsg_4
+messages	b"preserve the original	b"Preserve the original	patchmsg_6

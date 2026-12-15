@@ -25,3 +25,7 @@ record SsExpr:
 	word: u64
 	n: u32
 	sp: u32
+
+pub record SsLineBudget:
+	width: u32
+	count: u32

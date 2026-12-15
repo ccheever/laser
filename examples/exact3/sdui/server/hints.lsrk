@@ -71,6 +71,65 @@ fn ss_json_message(reason: u32,t: Slice[u64],edit dst: Slice[u8]) -> u32:
 	if c.err!=0: return 0
 	return c.p
 
+// BTreeMap iteration is lexical. Prefer exact-case edits before any
+// ASCII-folded match regardless of declaration order.
+fn ss_directory_hint(p: Slice[u64],op: u32,pool: Slice[u8],key: u64,edit dst: Slice[u8]) -> u32:
+	let start=ss_index(op)
+	if p.len<start or p[op]>as_u64((p.len-start)/2): return 0
+	let needle=pool.tail(as_u32(key)).take(sw_len(key))
+	let n=as_u32(p[op])
+	for attempt in 0..<2:
+		var best=SS_NONE
+		for k in 0..<n:
+			let candidate=p[start+2*k]
+			if candidate==SS_NONE or (op==6 and sw_len(candidate)==0): continue
+			let value=pool.tail(as_u32(candidate)).take(sw_len(candidate))
+			if not ss_edit(a: needle,b: value,fold: attempt==1): continue
+			if best==SS_NONE or base_compare(a: value,b: pool.tail(as_u32(best)).take(sw_len(best)))<0: best=candidate
+		if best!=SS_NONE:
+			return ss_format_did_you_mean(s: pool.tail(as_u32(best)).take(sw_len(best)),edit dst:)
+	return 0
+
+// A failed patch carries its key's tape position across rollback.
+// The directory is still the published one, so suggestions never
+// depend on a partially applied edit.
+fn ss_patch_detail(code,pos: u32,t,p: Slice[u64],pool: Slice[u8],edit dst: Slice[u8],edit spans: Slice[u64]) -> u32:
+	requires spans.len>=3
+	for j in 0..<3:
+		var at=ss_key(t:,pool:,at: 0,name: b"cells")
+		var op: u32=1
+		if j==1:
+			at=ss_key(t:,pool:,at: 0,name: b"calcs")
+			op=4
+		if j==2:
+			at=ss_key(t:,pool:,at: 0,name: b"nodes")
+			op=6
+		if at==0 or pos<at or pos>=as_u32(t[at]): continue
+		if pos==at:
+			spans[2]=60+as_u64(j)
+			return 0
+		let key=t[pos+2]
+		spans[1]=key
+		if code==11:
+			spans[2]=63+as_u64(j)
+			return ss_directory_hint(p:,op:,pool:,key:,edit dst:)
+		if code==12:
+			spans[2]=66+as_u64(j)
+			return 0
+		var i=at+3
+		while i<as_u32(t[at]):
+			let end=as_u32(t[i+3])
+			if pos<end:
+				let name=t[i+2]
+				var c=sw_io()
+				let _=sw_put(edit b: dst,edit c:,x: as_u64(sw_len(name)),n: 4)
+				let _=sw_copy(edit b: dst,edit c:,src: pool,s: name)
+				if c.err!=0: return 0
+				spans[2]=69
+				return c.p+ss_hint(words: b"text|label|placeholder|when|min|max|step|style|",pool:,key:,edit dst: dst.tail_mut(c.p))
+			i=end
+	return 0
+
 // Reuse the rejected JSON tape before the next line reclaims its pool.
 @export_abi
 pub fn ss_diagnostic(r: u64,t,p,a: Slice[u64],pool: Slice[u8],edit dst: Slice[u8],edit spans: Slice[u64]) -> u32:
@@ -83,6 +142,9 @@ pub fn ss_diagnostic(r: u64,t,p,a: Slice[u64],pool: Slice[u8],edit dst: Slice[u8
 	let word=pool.tail(as_u32(op)).take(sw_len(op))
 	if spans.len>=3:
 		let tag=sw_lookup(t: SS_CANONICAL_OPS,name: word)
+		if tag==7 and (r>>32)!=0 and (code==11 or code==12 or code==6):
+			let n=ss_patch_detail(code:,pos: as_u32(r>>32),t:,p:,pool:,edit dst:,edit spans:)
+			if spans[2]>=60: return n
 		if code==3:
 			if tag==1 or tag==2 or tag==4 or tag==5:
 				spans[2]=50

@@ -230,3 +230,47 @@ pub fn test_ss_presetguard_2() -> bool:
 	if r==0 or not sw_eq(b: dst.as_slice(),p: as_u32(r),text: b"did you mean 'caption'?"): return false
 	let s=ss_template_error(kind: 2,detail: 3,name: b"captio",screen: b"",hint: b"",edit dst: dst.as_mut_slice())
 	return s!=0 and as_u32(s)==sw_len(s)
+
+pub fn test_ss_workspace_0() -> bool:
+	var d: FixedArray[u64,1825]=fixed_new()
+	var plan: FixedArray[u32,7]=fixed_new()
+	let doc=b"x\r\nabc\nz"
+	if ss_jsonl_storage(s: doc,batch: true,d: d.as_slice(),edit plan: plan.as_mut_slice().take_mut(6)): return false
+	if ss_jsonl_storage(s: doc,batch: true,d: d.as_slice().take(1824),edit plan: plan.as_mut_slice()): return false
+	if not ss_jsonl_storage(s: doc,batch: true,d: d.as_slice(),edit plan: plan.as_mut_slice()): return false
+	if plan[0]!=82728 or plan[1]!=256 or plan[2]!=3 or plan[3]!=88 or plan[4]!=12 or plan[5]!=1048576 or plan[6]!=13: return false
+	d[7]=4294967295-82712
+	d[8]=4294967295-128
+	if not ss_jsonl_storage(s: doc,batch: false,d: d.as_slice(),edit plan: plan.as_mut_slice()): return false
+	if plan[0]!=4294967295 or plan[1]!=4294967295 or plan[2]!=8: return false
+	d[8]+=1
+	if ss_jsonl_storage(s: doc,batch: false,d: d.as_slice(),edit plan: plan.as_mut_slice()): return false
+	d[8]=0
+	d[7]+=1
+	if ss_jsonl_storage(s: doc,batch: false,d: d.as_slice(),edit plan: plan.as_mut_slice()): return false
+	d[7]=4294967296
+	if ss_jsonl_storage(s: doc,batch: false,d: d.as_slice(),edit plan: plan.as_mut_slice()): return false
+	return ss_jsonl_storage(s: b"",batch: true,d: d.as_slice(),edit plan: plan.as_mut_slice()) and plan[6]==5 and plan[2]==0
+
+pub fn test_ss_patchguard_0() -> bool:
+	var d: FixedArray[u64,1825]=fixed_new()
+	var pool: FixedArray[u8,1024]=fixed_new()
+	var a: FixedArray[u64,1024]=fixed_new()
+	var links: FixedArray[u32,128]=fixed_new()
+	var json: FixedArray[u8,1024]=fixed_new()
+	var t: FixedArray[u64,128]=fixed_new()
+	var tmp: FixedArray[u64,1024]=fixed_new()
+	var dst: FixedArray[u8,1024]=fixed_new()
+	var sizes: FixedArray[u32,2]=fixed_new()
+	var spans: FixedArray[u64,3]=fixed_new()
+	if not ss_jsonl_new(edit d: d.as_mut_slice()): return false
+	let r=ss_jsonl_feed_line_checked(line: b"{\"op\":\"patch\",\"cells\":{\"cat\":1}}",edit state: d.as_mut_slice(),edit pool: pool.as_mut_slice(),edit a: a.as_mut_slice(),edit links: links.as_mut_slice(),edit json: json.as_mut_slice(),edit t: t.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice(),edit sizes: sizes.as_mut_slice())
+	if as_u32(r)!=11 or (r>>32)==0: return false
+	let _=ss_diagnostic(r:,t: t.as_slice(),p: d.as_slice(),a: a.as_slice(),pool: pool.as_slice(),edit dst: dst.as_mut_slice(),edit spans: spans.as_mut_slice())
+	if spans[2]!=63 or sw_len(spans[1])!=3 or not sw_eq(b: pool.as_slice(),p: as_u32(spans[1]),text: b"cat"): return false
+	d[1]=3
+	d[16]=sw_span(p: 3,n: 3)
+	d[18]=sw_span(p: 6,n: 3)
+	d[20]=sw_span(p: 9,n: 3)
+	let n=ss_directory_hint(p: d.as_slice(),op: 1,pool: b"catcazcarCAT",key: sw_span(p: 0,n: 3),edit dst: dst.as_mut_slice())
+	return n==19 and dst.as_slice().eq_at(0,b"did you mean 'car'?")

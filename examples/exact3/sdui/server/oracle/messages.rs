@@ -85,4 +85,42 @@ fn messages() {
         };
         test("message",i,format!("ss_check_message(status: {status},op: {},key: {},hint: {},code: {},field: {},msg: {},repair: {})",b(&d.op),b(key),b(hint),b(&d.code),b(&d.field),b(&d.message),b(repair)));
     }
+    for (i, (raw, key)) in [
+        (r#"{"op":"patch","cells":[]}"#, ""),
+        (r#"{"op":"patch","calcs":0}"#, ""),
+        (r#"{"op":"patch","nodes":false}"#, ""),
+        (r#"{"op":"patch","cells":{"cat":1}}"#, "cat"),
+        (r#"{"op":"patch","calcs":{"do":1}}"#, "do"),
+        (r#"{"op":"patch","nodes":{"αβ":{}}}"#, "αβ"),
+        (r#"{"op":"patch","cells":{"car":false}}"#, "car"),
+        (r#"{"op":"patch","calcs":{"dog":1}}"#, "dog"),
+        (r#"{"op":"patch","nodes":{"α":"bad"}}"#, "α"),
+        (r#"{"op":"patch","nodes":{"α":{"tetx":"hi"}}}"#, "tetx"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let mut c = JsonlCompiler::new();
+        for line in [
+            r#"{"op":"init","id":"w"}"#,
+            r#"{"op":"cell","id":"car","value":2}"#,
+            r#"{"op":"calc","id":"dog","expr":"car+1"}"#,
+            r#"{"op":"node","id":"α","kind":"text","text":"{dog}"}"#,
+            r#"{"op":"done"}"#,
+        ] {
+            c.feed_line_checked(line).unwrap();
+        }
+        let d = c.feed_line_checked(raw).unwrap_err();
+        let mut hint = Vec::new();
+        if i == 9 {
+            hint.extend(2u32.to_le_bytes());
+            hint.extend("α".as_bytes());
+        }
+        let fix = d.fix.as_deref().unwrap_or("");
+        if i != 6 {
+            hint.extend(fix.as_bytes());
+        }
+        let b = |s: &str| bytes(s.as_bytes());
+        test("patchmsg",i,format!("ss_check_message(status: {},op: {},key: {},hint: {},code: {},field: {},msg: {},repair: {})",60+i,b(&d.op),b(key),bytes(&hint),b(&d.code),b(&d.field),b(&d.message),b(fix)));
+    }
 }

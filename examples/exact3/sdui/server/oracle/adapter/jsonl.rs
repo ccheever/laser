@@ -33,14 +33,16 @@ impl JsonlCompiler {
         self.feed_line_checked(line).map_err(diag_to_wire_error)
     }
     pub fn feed_line_checked(&mut self, line: &str) -> Result<Vec<StreamFrame>, JsonlDiagnostic> {
-        let n = line.len();
-        self.arena.resize(self.dir[8] as usize + 8 * n + 64, 0);
-        self.pool.resize(self.dir[7] as usize + n + 82192 + 512, 0);
-        let mut links = vec![0; n];
-        let mut json = vec![0; 8 * n + 64];
-        let mut t = vec![0; 3 * n + 3];
-        let mut tmp = vec![0; self.arena.len()];
-        let mut dst = vec![0; 1 << 20];
+        let mut plan = [0; 7];
+        assert!(line_ffi::ss_jsonl_storage(line.as_bytes(), false, &self.dir, &mut plan).unwrap());
+        let [pool, words, links, json, tape, limit, _] = plan.map(|n| n as usize);
+        self.arena.resize(words, 0);
+        self.pool.resize(pool, 0);
+        let mut links = vec![0; links];
+        let mut json = vec![0; json];
+        let mut t = vec![0; tape];
+        let mut tmp = vec![0; words];
+        let mut dst = vec![0; limit];
         let mut sizes = [0; 2];
         let r = line_ffi::ss_jsonl_feed_line_checked(
             line.as_bytes(),
@@ -91,17 +93,19 @@ impl JsonlCompiler {
     }
     pub fn compile_document(jsonl: &str) -> Result<(Vec<StreamFrame>, usize), WireError> {
         let mut compiler = Self::new();
-        let n = jsonl.len();
-        let len = jsonl.split('\n').map(str::len).max().unwrap_or(0);
-        let count = jsonl.as_bytes().iter().filter(|v| **v == 10).count() + 1;
-        compiler.pool.resize(n + count * 8 + 82464, 0);
-        compiler.arena.resize(n * 8 + count * 64, 0);
-        let mut links = vec![0; len];
-        let mut json = vec![0; 8 * len + 64];
-        let mut t = vec![0; 3 * len + 3];
-        let mut tmp = vec![0; compiler.arena.len()];
-        let mut dst = vec![0; 1 << 20];
-        let mut offsets = vec![0; 4 * count + 1];
+        let mut plan = [0; 7];
+        assert!(
+            line_ffi::ss_jsonl_storage(jsonl.as_bytes(), true, &compiler.dir, &mut plan).unwrap()
+        );
+        let [pool, words, links, json, tape, limit, frames] = plan.map(|n| n as usize);
+        compiler.arena.resize(words, 0);
+        compiler.pool.resize(pool, 0);
+        let mut links = vec![0; links];
+        let mut json = vec![0; json];
+        let mut t = vec![0; tape];
+        let mut tmp = vec![0; words];
+        let mut dst = vec![0; limit];
+        let mut offsets = vec![0; frames];
         let r = line_ffi::ss_jsonl_compile_document(
             jsonl.as_bytes(),
             &mut compiler.dir,

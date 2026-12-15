@@ -161,10 +161,11 @@ fn line(s: &str) {
     let mut dst = [0; 1024];
     let mut sizes = [0; 2];
     let mut rejected = [0; 1536];
+    let mut pool = [0; 1024];
     let r = ffi::ss_jsonl_feed_line_checked(
         s.as_bytes(),
         &mut state,
-        &mut [0; 1024],
+        &mut pool,
         &mut [0; 3072],
         &mut [0; 512],
         &mut [0; 4096],
@@ -182,6 +183,41 @@ fn line(s: &str) {
         let n = ffi::ss_diagnostic(r, &rejected, &state, &[], &[], &mut buf, &mut [0; 3]).unwrap();
         assert_eq!(e.message.as_bytes(), &buf[..n as usize], "syntax {s:?}");
     }
+    if matches!(r as u32, 11 | 12) {
+        let original = reference::JsonlCompiler::new()
+            .feed_line_checked(s)
+            .unwrap_err();
+        let mut spans = [0, 0, r as u32 as u64];
+        let mut hint = [0; 512];
+        let n =
+            ffi::ss_diagnostic(r, &rejected, &state, &[], &pool, &mut hint, &mut spans).unwrap();
+        let bytes = |v: u64| &pool[v as u32 as usize..v as u32 as usize + (v >> 32) as usize];
+        let mut ends = [0; 4];
+        let mut out = [0; 1024];
+        assert!(
+            ss_bindings::routes::ffi::ss_describe(
+                spans[2] as u32,
+                bytes(spans[0]),
+                bytes(spans[1]),
+                &hint[..n as usize],
+                &mut out,
+                &mut ends
+            )
+            .unwrap(),
+            "{s:?}"
+        );
+        assert_eq!(original.op.as_bytes(), bytes(spans[0]), "{s:?}");
+        let mut start = 0;
+        for (end, text) in ends.into_iter().zip([
+            original.code.as_str(),
+            original.field.as_str(),
+            original.message.as_str(),
+            original.fix.as_deref().unwrap_or(""),
+        ]) {
+            assert_eq!(text.as_bytes(), &out[start..end as usize], "{s:?}");
+            start = end as usize;
+        }
+    }
     let got = match r as u32 {
         0 => Ok(sizes
             .into_iter()
@@ -196,7 +232,7 @@ fn line(s: &str) {
             })
             .collect()),
         7 => Err(exact_sdui_wire::WireError::BudgetExceeded),
-        1..=4 | 6 => Err(exact_sdui_wire::WireError::InvalidTag),
+        1..=4 | 6 | 11 | 12 => Err(exact_sdui_wire::WireError::InvalidTag),
         _ => panic!("unexpected status {r} for {s:?}"),
     };
     assert_eq!(expected, got, "line {s:?}");
@@ -460,6 +496,14 @@ fn main() {
             _ => format!(r#"{{"op":"init","id":"{i}","title":"\u03bb\n{digit}"}}"#),
         };
         line(&doc);
+        let section = ["cells", "calcs", "nodes"][z % 3];
+        let bad = if x & 4 == 0 {
+            format!(r#"{{"λ{i}.{digit}":0}}"#)
+        } else {
+            ["null", "false", "42", "[]"][z % 4].to_owned()
+        };
+        let patch = format!(r#"{{"op":"patch","{section}":{bad}}}"#);
+        line(&patch);
         batch(i, x);
         policy(i, x);
         count += 1;
@@ -469,7 +513,7 @@ fn main() {
         serde_json::json!({"seed":seed,"cases_per_entry":count,"entries":[
             "validate_first_party_url","diagram_kind","parse_query","request_host_name",
             "read_request","negotiate","parse_formula","parse_interp","parse_tex_to_math_ast",
-            "compile_tex_to_wire","feed_line","compile_document","dry_run_widget","site_policies"
+            "compile_tex_to_wire","feed_line","patch_diagnostic","compile_document","dry_run_widget","site_policies"
         ]})
     );
 }

@@ -22,6 +22,7 @@ ss_jsonl_compile_document
 ss_jsonl_counter
 ss_jsonl_feed_line_checked
 ss_jsonl_new
+ss_jsonl_storage
 ss_layout_diagram
 ss_line_span
 ss_listen

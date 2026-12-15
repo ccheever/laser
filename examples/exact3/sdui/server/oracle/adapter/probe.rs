@@ -77,6 +77,43 @@ fn public_results() {
             JsonlCompiler::new().feed_line_checked(s).err()
         );
     }
+    println!(
+        "PROBE {:?}",
+        JsonlCompiler::new().feed_line_checked(r#"{"op":"patch","cells":{"x":1}}"#)
+    );
+    for raw in [
+        r#"{"op":"patch","cells":[]}"#,
+        r#"{"op":"patch","calcs":0}"#,
+        r#"{"op":"patch","nodes":false}"#,
+        r#"{"op":"patch","cells":{"cat":1}}"#,
+        r#"{"op":"patch","calcs":{"do":1}}"#,
+        r#"{"op":"patch","nodes":{"αβ":{}}}"#,
+        r#"{"op":"patch","cells":{"car":false}}"#,
+        r#"{"op":"patch","calcs":{"dog":1}}"#,
+        r#"{"op":"patch","nodes":{"α":"bad"}}"#,
+        r#"{"op":"patch","nodes":{"α":{"tetx":"hi"}}}"#,
+    ] {
+        let mut c = JsonlCompiler::new();
+        for line in [
+            r#"{"op":"init","id":"w"}"#,
+            r#"{"op":"cell","id":"car","value":2}"#,
+            r#"{"op":"calc","id":"dog","expr":"car+1"}"#,
+            r#"{"op":"node","id":"α","kind":"text","text":"{dog}"}"#,
+            r#"{"op":"done"}"#,
+        ] {
+            c.feed_line_checked(line).unwrap();
+        }
+        println!(
+            "PROBE {:?} {} {}",
+            c.feed_line_checked(raw).err(),
+            c.version(),
+            c.line_no()
+        );
+        println!(
+            "PROBE {:?}",
+            c.feed_line_checked(r#"{"op":"patch","cells":{"car":3}}"#)
+        );
+    }
     for n in [512, 513, 600] {
         let doc = [
             r#"{"op":"init","id":"ovf","title":"Ovf"}"#.to_owned(),
