@@ -1,5 +1,14 @@
 # Response to the contract-analyze audits
 
+## Follow-up on the checked wrapper
+
+The results below describe the earlier commits. The new checked
+wrapper export and regression cases are documented in [research.md](research.md).
+Declared fields, including nested paths rooted at component bindings,
+now have type lookup in K. Computed receivers and local scopes still
+need general inference. The current [evidence](evidence.json) tracks
+the compiler and comparison counts for the updated tree.
+
 ## Rounds 2 and 3
 
 The two reports cover the same analyzer tree at aa1a78cb and 513a16a27.

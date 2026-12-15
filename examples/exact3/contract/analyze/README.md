@@ -118,7 +118,7 @@ bindings and computed receivers remain incomplete. The partial rows
 are lib.rs, rereads.rs and suggestions.rs.
 
 The local implementation has 4,938 lines across 38 K modules, plus a
-two-line generated Unicode table. The oracle has 3,441 lines of Rust,
+two-line generated Unicode table. The oracle has 3,448 lines of Rust,
 Python, JS and K in its top directory and 1,354 lines in the adapter
 directory. These counts exclude manifests, lockfiles, vectors, logs,
 generated bindings and copied reference modules.
