@@ -153,9 +153,8 @@ fn write_node<T: Table>(
                 dst.resize(dst.len().checked_mul(2).unwrap(), 0);
                 continue;
             }
-            -4 => return None,
             -3..=-2 => panic!("invalid node projection {n}"),
-            0.. => {
+            -4 | 0.. => {
                 for &item in &found[1..1 + found[0] as usize] {
                     let i = item as usize;
                     let key = table[1][i * 5 + 4] as usize * 2;
@@ -165,6 +164,9 @@ fn write_node<T: Table>(
                         .names
                         .push(String::from_utf8(bytes[start..start + len].to_vec()).unwrap());
                     shapes.order.push(ids[i].clone());
+                }
+                if n == -4 {
+                    return None;
                 }
                 dst.truncate(n as usize);
                 return Some(String::from_utf8(dst).unwrap());

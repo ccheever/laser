@@ -20,6 +20,7 @@ impl Table for Checked {
             7 => Node::Bool,
             8 => Node::Unit,
             9 => Node::List(4),
+            11 => Node::Record("", vec![("first", 2), ("missing", 10)]),
             _ => return None,
         })
     }
@@ -78,6 +79,12 @@ fn emit_runtime_calls() {
     );
     compare!("cli_emit_parameter", parameter("default"));
     compare!("cli_emit_parameter", parameter("abc"));
+    let mut partial = Noted::default();
+    compare!(
+        "cli_emit_editor",
+        (record(&Checked, &11, &mut partial), partial.order.clone())
+    );
+    assert_eq!(partial.order, vec![2]);
     let mut seen = Noted::default();
     for id in [6, 0, 1, 4, 9, 10] {
         compare!(
