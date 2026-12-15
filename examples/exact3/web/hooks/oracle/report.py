@@ -1,6 +1,6 @@
 from pathlib import Path
 from hashlib import sha256
-import json, os, re
+import json, os
 import integration
 work=Path(os.environ['TMPDIR'])
 
@@ -13,7 +13,13 @@ def summarize(e):
     assert len(faults)==len(list(Path('.').glob('*.lsrk')))
     for row in survived:
         assert row['file']=='emission.lsrk' and row['line']=='165' and row['became']=='true' and row['was']=='false',row
+    assert all(f['tried']==6 for f in faults.values())
     r=e['rung2']
+    r['vectors_sha256']=sha256(Path('oracle/vectors.tsv').read_bytes()).hexdigest()
+    r['wasm']['inputs']=['oracle/vectors.tsv','oracle/observed.tsv']
+    r['generated_checks']=sum(int(s.split('=')[-1]) for s in r['generated'])
+    assert r['generated_checks']==10106496
+    r['cases_per_arm']=r['tests']['passed']+r['captured_tests']['passed']
     r['kmutate']=dict(command='python3 -B oracle/mutate.py 6',seed=1172,
                       tried=sum(f['tried'] for f in faults.values()),survivors=survived,files=sorted(faults))
     r['combined']=read('combined')
@@ -29,7 +35,11 @@ def summarize(e):
     e['rung3']['adapter']='rustc --edition=2021 -O --crate-type=rlib --crate-name hook_ffi -L native=$TMPDIR -l static=hooks $TMPDIR/observed.rs -o $TMPDIR/libhook_ffi.rlib'
     e['rung3']['fixture_command']='node oracle/fixtures.mjs <scratch>/fixtures.json'
     e['rung3']['history']=['First adapter build of web/tests/events.rs failed with E0432 unresolved import crate::hook_ffi. Retried with module-local extern crate.']
-    Path('evidence.json').write_text(json.dumps(e,indent=2)+'\n')
+    encoded=json.dumps(e,indent=2)
+    for k in ('TMPDIR','CARGO_TARGET_DIR','HOME'):
+        if os.environ.get(k):
+            encoded=encoded.replace(os.environ[k],'$'+k)
+    Path('evidence.json').write_text(encoded+'\n')
     print('Compared files',e['rung3']['outputs'],flush=True)
     print('Whole web', {k:v for k,v in e['rung3']['web'].items() if k!='failures'})
     if not e['rung3']['ok']:

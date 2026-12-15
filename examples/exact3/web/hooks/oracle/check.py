@@ -8,7 +8,7 @@ laser = env['LASER']
 mode = sys.argv[1:] or ['check']
 commands = []
 def run(*args, reject=False):
-    label = shlex.join(list(map(str,args)))
+    label = shlex.join(list(map(str,args))).replace(sys.executable,'python3')
     for key in ('LASER','RUST_TREE','TMPDIR','CARGO_TARGET_DIR','HOME'):
         if env.get(key):
             label = label.replace(env[key], '$'+key)

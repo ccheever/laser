@@ -2,10 +2,10 @@
 from collections import Counter
 from hashlib import sha256
 from pathlib import Path
-import json, re, subprocess, os
-from suites import work,src,rust,tree,checkout,assigned,runtime,suite
+import json, re
+from suites import work,src,rust,checkout,assigned,runtime,suite
 from adapter.install import install
-import capture, full
+import browser, capture, full
 
 def adapter():
     checkout()
@@ -16,6 +16,7 @@ def adapter():
     env['HOOK_CALLS']=str(calls)
     data=assigned('adapter',env)
     (work/'adapter.json').write_text(json.dumps(data,indent=2))
+    browser.browser()
     full.check('adapter-full')
 
 def files(label):
@@ -39,22 +40,34 @@ def results():
                 for test,at,message in problems]
     a,b=files('stock'),files('adapter')
     changed=sorted(k for k in a.keys()|b.keys() if a.get(k)!=b.get(k))
-    out=dict(stock=load('stock'),adapter=load('adapter'),dependent=load('adapter-full-dependent'),
+    out=dict(browser=load('browser'),stock=load('stock'),adapter=load('adapter'),dependent=load('adapter-full-dependent'),
         dependent_stock=load('stock-full-dependent'),web=load('adapter-full-web'),
         assigned_trace=trace(work/'adapter.calls'),full_trace=trace(work/'adapter-full.calls'),
         outputs=dict(stock=len(a),adapter=len(b),differences=len(changed),examples=changed[:10],
                      digest=sha256(json.dumps(a,sort_keys=True).encode()).hexdigest()))
     out['diagnostics']={name:output(name) for name in ['stock-form','adapter-form','adapter-full-web',
                                                          'stock-full-dependent','adapter-full-dependent']}
-    out['same_dependent_failures']=out['dependent'].get('failures')==out['dependent_stock'].get('failures')
-    out['same_form_failures']=out['diagnostics']['stock-form']==out['diagnostics']['adapter-form']
+    def failures(label):
+        text=(work/(label+'.log')).read_text(errors='replace')
+        return sorted(re.findall(r'^test (.+) \.\.\. FAILED$',text,re.M))
+    out['web']['failed_tests']=failures('adapter-full-web')
+    out['same_dependent_failures']=failures('adapter-full-dependent')==failures('stock-full-dependent')
+    out['same_dependent_assertions']=sorted(out['diagnostics']['stock-full-dependent'])==sorted(out['diagnostics']['adapter-full-dependent'])
+    out['publications']={}
+    for label in ['stock','adapter']:
+        text=(work/(label+'-exchange.log')).read_text()
+        accepted,total=map(int,re.search(r'(\d+)/(\d+) fixture publications accepted',text).groups())
+        out['publications'][label]=dict(accepted=accepted,total=total)
+        assert total==2*out[label]['fixtures'] and total-accepted==out[label]['refused']
+    assert len(a)>0 and len(b)>0
+    out['same_form_failures']=sorted(out['diagnostics']['stock-form'])==sorted(out['diagnostics']['adapter-form'])
     from adapter.trace import check,skip_mutations
     calls=set(out['assigned_trace']['calls'])|set(out['full_trace']['calls'])
     missing=check(calls)
     out['unseen']=missing
     out['trace_omissions_detected']=skip_mutations(calls)
-    out['ok']=not changed and not missing and not out['web']['exit'] and not out['dependent']['exit'] and all(
-        out['adapter'].get(n,{}).get('exit')==0 for n in ['hooks','form','submit','exchange'])
+    out['ok']=not out['browser']['exit'] and not changed and not missing and not out['web']['exit'] and not out['dependent']['exit'] and not out['dependent_stock']['exit'] and all(
+        out[label].get(n,{}).get('exit')==0 for label in ['stock','adapter'] for n in ['hooks','form','submit','exchange'])
     return out
 
 def before():

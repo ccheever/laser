@@ -52,7 +52,7 @@ def assigned(label,env):
                EXACT_ROUTE_LOADING_BUILD=json.dumps([str(tree/'apps/web-fixture/form'),str(temp/'out'),False,False]))
     out={}
     for name,args in [('hooks','--lib control::tests:: -- --include-ignored'),
-                      ('submit','--test root-submit'),('form','--test form -- --include-ignored'),
+                      ('submit','--test root-submit'),('form','--test form -- --include-ignored --skip form_uses_the_runner_answers_in_chromium'),
                       ('exchange','--test control_differential -- --ignored --nocapture')]:
         out[name]=suite(label+'-'+name,args,env)
         if out[name]['exit'] and not out[name]['failed']: break

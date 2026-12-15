@@ -19,7 +19,8 @@ function slice(data){
     cursor=(cursor+7)&~7;
     return ptr;
 }
-for(const line of readFileSync('oracle/vectors.tsv','utf8').trimEnd().split('\n')){
+for(const file of ['vectors','observed'])
+for(const line of readFileSync('oracle/'+file+'.tsv','utf8').split('\n').filter(Boolean)){
     const [op,a,b,n,s]=line.split('\t');
     const [name,...args]=op.replace(/^audit/,'').split(' ');
     const audit=Number(op.startsWith('audit'));

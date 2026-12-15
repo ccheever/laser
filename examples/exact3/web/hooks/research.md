@@ -97,3 +97,53 @@ The remaining change has no effect on the property-free placement text,
 as recorded in mutation-survivors.tsv. The early-return test in skip.py
 separately refused all 27 deleted binding calls. This does not exhaust
 the possible mutations or prove that a Cargo test reached each call.
+
+## Reassessment for LLP 0042
+
+[observed] Keeping the first-input ordinal in the event word and packing
+the reader alongside the hook mask avoided aliasing the plan through
+page edits. Flags in declaration order are compact but an insertion can
+silently move every bit. The scratch adapter derives the order from the
+pinned structs. Keep the mask tests and compare it again on a pin change.
+The controls group supplies its writer, queue and reader join. Events
+supplies the byte sink and diagnostic. The local replacement scanner,
+decimal writer and arena splice are specific to the control templates.
+Only text.lsrk is vendored from base 006.
+
+[observed] Growing before shifting and splitting the shrinking pop loop
+from the copy let Lean check both loops. An explicit bound on the final
+size was useful. This is a candidate for a library helper if other groups
+also need a fallible byte splice. No language change is proposed here.
+Astra, Fable and Neon seats remain open because the lane excludes reviews.
+
+[observed] The six paired rounds in baseline.txt gave the following
+relative changes, computed per pair before taking the median.
+
+| Workload | Median | Minimum | Maximum |
+|---|---:|---:|---:|
+| Visit, K vs Rust | +32.4% | −11.4% | +157.7% |
+| Writers, K vs Rust | −41.1% | −71.7% | +28.9% |
+| Writers, repeat Rust vs Rust | −20.6% | −41.7% | +30.8% |
+
+The combined process peaked at 4,456,448 bytes RSS. Both timings include
+byte checks. The visit run prepackages K pairs and reuses the destination.
+The writers run copies the accepted bytes into Strings. Neither includes
+plan projection, Rust adapter tracing, browser startup or publication.
+The Rust control moved substantially between repeats. The measured ranges
+are too wide to establish parity. Measure each process separately and
+profile repeated draft copies in the integrated release pass before any
+adoption decision.
+
+[observed] With captured cases added, wasm32 executed 5,705 calls and
+checked the byte following each destination. Exact capacity and one byte
+short cover nonempty results. The library compiled with 1,438 approvals
+and 159 residual checks on each target. The combined embed, events,
+controls and hooks build retained all 27 hooks functions on both targets.
+Its 189 runtime comparisons cover embed. The hooks runtime cases used
+the isolated library with sibling dependencies.
+
+A second invocation of `./check.sh bench` on the same build is in
+repeat.txt. The median visit change reversed to −7.3% (−11.1% to
++12.2%). Writers measured −64.1% (−69.3% to −58.6%), against a repeat
+Rust change of +1.6% (−4.9% to +10.0%). Combined RSS was 4,603,904
+bytes. Retaining both runs makes the reversal visible.
