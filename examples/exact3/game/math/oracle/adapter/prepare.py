@@ -3,9 +3,8 @@ import os, re, shutil
 from pathlib import Path
 
 here = Path(__file__).resolve().parent
-root = Path(os.environ["LANE_ROOT"])
-pin = root/'rust'
-out = root/'scratch'
+pin = Path(os.environ["RUST_TREE"])
+out = Path(os.environ["O"])
 ws = out/'integrated'
 if ws.exists():
     shutil.rmtree(ws)

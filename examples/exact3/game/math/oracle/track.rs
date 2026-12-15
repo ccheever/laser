@@ -1,6 +1,5 @@
 // Compile the pinned downstream invocation using the unmodified Rust macro.
-#[path = "../../../../../../rust/game/core/src/sampling.rs"]
-mod sampling;
+mod sampling { include!(concat!(env!("O"), "/sampling.rs")); }
 
 use crate::ffi as k;
 pub fn check() {

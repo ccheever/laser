@@ -56,7 +56,7 @@ receipt = {
     'exact3_pin': 'fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
     'compiler_pin': os.environ['GM_PIN'],
     'host': dict(system=platform.system(), macos=platform.mac_ver()[0], architecture=platform.machine(),
-                 rustc=subprocess.check_output(['rustc','--version'], cwd=Path(os.environ['LANE_ROOT'])/'rust/game',text=True).strip()),
+                 rustc=subprocess.check_output(['rustc','--version'], cwd=Path(os.environ['RUST_TREE'])/'game',text=True).strip()),
     'entry': 'bash check.sh',
     'math_source_sha256': hashlib.sha256(Path('math.lsrk').read_bytes()).hexdigest(),
     'rungs': {
@@ -109,5 +109,5 @@ receipt = {
         },
     },
 }
-(crate/'evidence.json').write_text(json.dumps(receipt, indent=2)+'\n')
+Path('evidence.json').write_text(json.dumps(receipt, indent=2)+'\n')
 print('Evidence written',targets)
