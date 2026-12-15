@@ -1,0 +1,21 @@
+"""Publish only after all three runs succeeded in this fresh build directory."""
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+
+root = Path(os.environ["SCHEMA_DIR"])
+receipt = json.loads(Path("differential.json").read_text())
+receipt["rung2"]["mutations"] = json.loads(Path("mutations.json").read_text())
+counts = json.loads(Path("integration.json").read_text())
+assert all(counts[crate]["passed"] > 0 for crate in ("exact-game-core", "exact-game-drift"))
+receipt["rung3"] = {
+    "commands": ["python3 oracle/adapter/overlay.py"] + [
+        "cargo test --offline --locked --no-fail-fast -p "+crate for crate in counts],
+    "adapter": "schema decisions and engine predicates only",
+    "results": counts,
+}
+receipt["sha256"] = {name: sha256(Path(name).read_bytes()).hexdigest()
+                     for name in ("schema.lsrk", "replay.lsrk", "vectors.txt")}
+(root/"evidence.json").write_text(json.dumps(receipt, indent=2)+"\n")
+print("Schema evidence written", counts)

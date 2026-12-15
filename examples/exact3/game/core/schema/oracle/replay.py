@@ -7,6 +7,10 @@ def array(name, values, kind='u64'):
         f'{name}[{i}]={v}' for i,v in enumerate(values) if int(v)]
 
 def fixture(op,v):
+    if op=='layout':
+        return ['var work: FixedArray[u64, 64]=fixed_new()',
+            f'let s=gc_schema_check_layouts(src: {literal(v[0])}, one_map: {v[1]}, edit work: work.as_mut_slice())',
+            f'return s.code=={v[2]} and (s.code==0 or (s.first==2 and s.second==1))']
     if op=='metadata': return metadata_test(v)
     if op=='path': return path_test(v)
     if op=='evolve': return evolve_test(v)

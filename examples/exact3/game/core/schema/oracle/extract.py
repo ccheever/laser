@@ -11,7 +11,7 @@ def harvest_values(run, rust, work, here, game):
             text=text.replace('decode::<','crate::observe::<')+(here/'extra.rs').read_text()
             text=text.replace('    let mut wire = Wire::default();',
                 ''.join(f'    crate::evolve::<{t}>(&Old::shape(),&bytes);\n' for t in ['New','Wider','Narrower'])+'    let mut wire = Wire::default();')
-            name='values' 
+            name='values'
         (work/(name+'.rs')).write_text(text)
     run(*rust,'--test',work/'cases.rs','-o',work/'cases',cwd=game,log='cases-build.log')
     run('./cases','--test-threads=1',log='cases.log')

@@ -21,6 +21,7 @@ fn policy<const HZ: u32, const ROWS: usize>() {
 }
 
 fn main() {
+    layout::<0>(); layout::<1>(); layout::<2>(); layout::<3>(); layout::<4>(); layout::<5>();
     engine_vectors::harvest();
     let d = Sim::describe::<Unconstructible>();
     policy::<0, 0>();
@@ -153,3 +154,49 @@ fn admission<const N:u32>() {
 
 #[path="engine.rs"]
 mod engine_vectors;
+
+#[derive(Default,Clone)]
+struct Pair<const MODE:u32>;
+impl<const M:u32> Data for Pair<M> {
+    fn encode(&self,w:&mut data::Writer) {
+        w.bool(false);
+        w.bool(false);
+    }
+    fn decode(r:&mut data::Reader)->Result<Self,data::DecodeError> {
+        r.bool()?;
+        r.bool()?;
+        Ok(Self)
+    }
+    fn shape()->data::Shape {
+        use data::{Record,Field,Shape};
+        let id=match M {
+            2|3=>data::fnv1a(b"exact.paged.map"),
+            4|5=>data::fnv1a(b"exact.paged.entry"),
+            _=>7
+        };
+        let row=|id,name,fields|Shape::Record(Record{id,name,fields,retired:Default::default()});
+        let field=|tag,shape|Field{tag,name:"n",shape,default:None};
+        let a=row(id,"left",vec![field(0,Shape::Bool)]);
+        let b=row(id,"right",vec![field(0,if M==0 {Shape::Bool}else{Shape::U32})]);
+        row(123,"pair",vec![field(0,Shape::Option(Box::new(a))),field(1,Shape::Option(Box::new(b)))])
+    }
+}
+impl<const M:u32> Game for Pair<M> {
+    type Args=Self;
+    fn registration()->Registration {
+        let reg=Registration::new();
+        if M==3 || M==5 {reg.seed_one_map_identity()} else {reg}
+    }
+    fn setup(_: &mut World, _: &Self) {}
+    fn tick(_: &mut World, _: &Input, _: &Self) {}
+}
+fn layout<const M:u32>() {
+    let code=match Sim::new::<Pair<M>>(Pair,0,Identity::default()) {
+        Ok(_)=>0,
+        Err(SimError::DuplicateId{name:"right",other:"left"})=>4,
+        Err(e)=>panic!("{e}"),
+    };
+    let mut w=data::Writer::new();
+    Pair::<M>::shape().encode(&mut w);
+    println!("layout {} {} {code}",hex(w.as_bytes()),M==3 || M==5);
+}

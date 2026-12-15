@@ -85,14 +85,20 @@ Path('replay.lsrk').write_text(base+lib+test)
 log = run(laser,'test','replay.lsrk','--target=native64',log='tests.log')
 print(log[-300:])
 assert f'{total}/{total} passed' in log
-mutations = [('hz==0','hz==1'),('rows!=64','rows!=63'),('rows!=512','rows!=513'),('hz: 60','hz: 59')]
-for i,(old,new) in enumerate(mutations):
-    assert old in lib
-    Path('mutant.lsrk').write_text(base+lib.replace(old,new,1)+test)
-    res = subprocess.run([laser,'test','mutant.lsrk'],capture_output=True,text=True)
-    report = res.stdout+res.stderr
-    Path(f'mutant{i}.log').write_text(report)
-    assert res.returncode and 'FAIL test_gc_' in report and 'passed' in report, report[:500]
-evidence['rung2'] = dict(commands=['rustc oracle/harvest.rs and compare vectors.txt',
-    'laser test replay.lsrk --target=native64','laser test mutant.lsrk'],vectors=len(tests),mutations=len(mutations))
-(root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+portable=(base+lib+test).replace('pub fn test_gc_','@export_abi\npub fn test_gc_')
+Path('portable.lsrk').write_text(portable)
+wasm=run(laser,'build','portable.lsrk','--lean','--target=wasm32','--release','-o','replay.wasm',log='wasm.log')
+print(run('node',here/'wasm.mjs',str(total),log='node.log'),flush=True)
+evidence['rung2'] = dict(commands=[
+    'cargo build --offline --locked -p exact-game-core -p exact-game-drift',
+    'rustc oracle/harvest.rs and rustc --test cases.rs, compare oracle/vectors.txt',
+    'laser test replay.lsrk --target=native64',
+    'laser build portable.lsrk --lean --target=wasm32 --release -o replay.wasm',
+    'node oracle/wasm.mjs '+str(total),'laser test mutants_N.lsrk --target=native64'],
+    vectors=len(tests),private=total-len(tests),three_arm=total,wasm=total,
+    cases=re.search(r'test result: .*',Path('cases.log').read_text())[0].split('finished')[0].strip(),
+    by_operation={key:sum(line.split()[0]==key for line in vectors.splitlines()) for key in sorted({line.split()[0] for line in vectors.splitlines()})})
+Path('differential.json').write_text(json.dumps(evidence,indent=2))
+subprocess.run([sys.executable,here/'adapter/test.py'],check=True)
+subprocess.run([sys.executable,here/'mutate.py'],check=True)
+subprocess.run([sys.executable,here/'receipt.py'],check=True)
