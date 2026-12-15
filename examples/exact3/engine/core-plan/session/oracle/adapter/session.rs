@@ -1536,3 +1536,55 @@ pub(super) fn answer_order(
     }
     order
 }
+
+// The graph API writes woken reader ids into a BTreeSet. Drain each
+// callback's loan into the session owner before choosing another id.
+pub(super) struct Agenda(Port);
+
+impl Agenda {
+    fn request(port:&Port, op:u32, input:u64, ids:&[u64]) -> Result<u64,super::CoreFault> {
+        let mut msg=[0u64;10];
+        msg[0]=input;
+        let status=port.0.borrow_mut().send(0,op,&[],ids,&mut msg).unwrap();
+        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+            std::eprintln!("K agenda {op} {input} {ids:?} {status} {}",msg[0]);
+        }
+        match status {
+            0=>Ok(msg[0]),
+            6=>Err(super::CoreFault::AllocationRefused),
+            _=>Err(super::CoreFault::InvalidPlan),
+        }
+    }
+
+    pub(super) fn begin(port:&Port,n:usize) -> Result<Self,super::CoreFault> {
+        Self::request(port,103,n as u64,&[])?;
+        Ok(Self(port.clone()))
+    }
+    pub(super) fn next(&self,woken:&mut super::BTreeSet<usize>) -> Result<Option<usize>,super::CoreFault> {
+        let mut ids=[0u64;64];
+        let mut n=0;
+        for id in core::mem::take(woken) {
+            ids[n]=id as u64;
+            n+=1;
+            if n==ids.len() {
+                Self::request(&self.0,104,0,&ids)?;
+                n=0;
+            }
+        }
+        if n>0 { Self::request(&self.0,104,0,&ids[..n])?; }
+        let id=Self::request(&self.0,105,0,&[])?;
+        Ok((id!=u64::MAX).then_some(id as usize))
+    }
+    pub(super) fn defer(&self,id:usize) -> Result<(),super::CoreFault> {
+        Self::request(&self.0,106,0,&[id as u64]).map(drop)
+    }
+    pub(super) fn resume(&self) -> Result<(),super::CoreFault> {
+        Self::request(&self.0,107,0,&[]).map(drop)
+    }
+}
+
+impl Drop for Agenda {
+    fn drop(&mut self) {
+        Self::request(&self.0,108,0,&[]).expect("close pending binding set");
+    }
+}

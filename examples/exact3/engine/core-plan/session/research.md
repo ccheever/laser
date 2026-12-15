@@ -1232,3 +1232,21 @@ timer requests, 374,867 book preparations, 125,093 overwrite
 queries, 828,164 style requests and 874,337 effect batches. The
 mounted check maps each call back to the original truth table.
 Rust still prepares the selected payloads and applies the styles.
+
+## Pending bindings
+
+The graph writes wakeups to a BTreeSet supplied by the caller.
+The original settlement drains the lowest id and can stage writes
+which reinsert it. A deferred id may also appear before the guard
+runs again. Two bits per id distinguish the current and deferred
+memberships. A single min-heap sorts by pass followed by id. Clearing
+the bit on removal permits another wake. Switching passes changes
+the active tag without rebuilding the heap. This also coalesces
+repeat deferrals as the original set extension does.
+
+The owner borrows the suffix of its walk arena. A one-word header
+identifies the domain. The first nonempty batch reserves the bitmap
+and all space for that batch before changing any bits. Closing pops
+through the header and leaves anchors and any suspended walk in
+place. The Rust drop guard also closes the set on early return.
+The small fixed-capacity case exercises refusal before a retry.

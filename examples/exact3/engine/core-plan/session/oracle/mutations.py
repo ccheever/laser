@@ -664,3 +664,16 @@ EDITS.update({
     'effects_update': ('commands!=0 or updates!=0 or live', 'commands!=0 or live'),
     'effects_command': ('commands!=0 or updates!=0 or live', 'updates!=0 or live'),
 })
+
+EDITS.update({
+    'agenda_once': ('if (bits&mask)!=0: continue', 'if (bits&mask)!=0: return 8'),
+    'agenda_left': ('if prior<=key: break', 'if prior>=key: break'),
+    'agenda_child': ('if child+1<n and items.at(first+child+1)<items.at(first+child)', 'if child+1<n and items.at(first+child+1)>items.at(first+child)'),
+    'agenda_sink': ('if last<=next: break', 'if last>=next: break'),
+    'agenda_member': ('items[at]=bits^mask', 'items[at]=bits'),
+    'agenda_hold': ('if (key>>32)!=phase: return 0xffffffffffffffff', 'if (key>>32)==phase: return 0xffffffffffffffff'),
+    'agenda_wait': ('if items.len>first and (items.at(first)>>32)==0: return 8', 'if items.len>first and (items.at(first)>>32)==1: return 8'),
+    'agenda_limit': ('if ids[i]>=count: return 8', 'if ids[i]>count: return 8'),
+    'agenda_release': ('while items.len>=offset: items.pop()', 'while items.len>offset: items.pop()'),
+    'agenda_resume': ('items[offset-1]=count|0x100000000', 'items[offset-1]=count'),
+})

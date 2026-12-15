@@ -247,6 +247,7 @@ def install(root):
     install_urls(state, directory)
     install_answers(directory)
     install_effects(directory / "settlement.rs")
+    install_agenda(directory / "settlement.rs")
     install_intents(state, directory / "actions.rs")
     install_live_time(root, state, directory / "turns.rs")
     install_settings(directory)
@@ -1147,3 +1148,21 @@ def install_effects(path):
             }
             let effects = effects
 """)
+
+
+def install_agenda(path):
+    source = path.read_text()
+    for before, after, count in [
+        ("            // Phase 1 & 2 for guarded plans", """            let agenda = port::Agenda::begin(
+                state.session_port.as_ref().unwrap(), state.graph.bindings.len(),
+            )?;
+            // Phase 1 & 2 for guarded plans""", 1),
+        ("                let mut deferred = Vec::new();\n", "", 1),
+        ("while let Some(index) = affected.pop_first() {", "while let Some(index) = agenda.next(&mut affected)? {", 2),
+        ("deferred.push(index);", "agenda.defer(index)?;", 1),
+        ("affected.extend(deferred);", "agenda.resume()?;", 1),
+        ("            turn.table_work().count(|c| c.bindings_run", "            drop(agenda);\n            turn.table_work().count(|c| c.bindings_run", 1),
+    ]:
+        assert source.count(before)==count, before
+        source=source.replace(before,after)
+    path.write_text(source)

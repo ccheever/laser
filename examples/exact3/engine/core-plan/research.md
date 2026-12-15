@@ -1447,3 +1447,9 @@ older copies remain with native and clocks. The vendor refresh
 added plan/account/classify and units and replaced the two
 launch readers debug and derive. The standalone session source
 compared identical to the op 102 replay.
+
+Settlement now orders ready bindings and delays dependent readers
+inside the K session. The graph API still takes a BTreeSet to emit
+wakeups. A stack loan moves them across the boundary after each
+callback. K chooses what runs next, including earlier id wakeups
+and readers held for the second pass. See session/research.md.

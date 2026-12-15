@@ -780,3 +780,17 @@ pane. Repeat the query with 1 for an unchanged pane or 2 for an
 overwrite. Result 1 requests column styles, subject to geometry.
 Result 0 skips the update. cp_session_effects selects whether to
 save the commands, timer updates and live clock in Prepared.
+
+Ops 103 to 108 operate on a single settlement's pending bindings.
+Open with op 103 and the binding count in word zero. Offer a batch
+of indices through the argument slice on op 104. Op 105 returns
+the lowest active index in word zero, or u64::MAX when empty. The
+same index can be offered again after removal. Op 106 offers indices
+for the second pass only. Op 107 switches passes after the first
+drains. Unguarded plans run a single pass. Closing with op 108
+discards pending entries even on refusal. While the set is live the
+caller cannot mutate attachments or advance a document traversal.
+
+The adapter drains each graph callback's Rust set into loans of
+up to 64 ids. The graph supplies reader subscriptions. K owns the
+heap, membership flags, deferrals and choice of next binding.

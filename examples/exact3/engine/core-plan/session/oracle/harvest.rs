@@ -162,6 +162,7 @@ include!("changes.rs");
 include!("urls.rs");
 include!("answers.rs");
 include!("effects.rs");
+include!("agenda.rs");
 fn main() {
     if cfg!(cp_appkit) { return delivered_args(); }
     scalar_turns();
@@ -231,6 +232,7 @@ fn main() {
     boot_partitions();
     parent_cases();
     scalar_intents();
+    agenda_cases(&stateful);
     modal_bounds("bounds_empty", &empty);
     for (name, plan) in [("empty", &empty), ("stateful", &stateful)] {
         let mut s = launch(name, plan, exact_core_plan::MAX_CLOCK - 1., true).unwrap();

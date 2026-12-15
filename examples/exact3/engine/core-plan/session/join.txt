@@ -27,5 +27,6 @@ mount.lsrk
 window.lsrk
 url.lsrk
 effects.lsrk
+agenda.lsrk
 dispatch.lsrk
 owner.lsrk

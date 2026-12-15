@@ -215,6 +215,39 @@ def adapted_session(work, dest, env, records):
             if table.get(key(call[:-results])) != call[-results:]:
                 raise RuntimeError(f"unexpected {case} {call}")
         item[case] = len(calls)
+    agenda = re.findall(r"^K agenda (\d+) (\d+) (\[.*?\]) (\d+) (\d+)$", log, re.M)
+    active = None
+    deferred = []
+    actions = Counter()
+    for op, argument, loan, status, result in agenda:
+        ids = json.loads(loan)
+        if status != "0":
+            raise RuntimeError(f"agenda request {op} refused with {status}")
+        actions[op] += 1
+        if op == "103":
+            assert active is None
+            active = set()
+            deferred = []
+            size = int(argument)
+        elif active is None or any(i >= size for i in ids):
+            raise RuntimeError(f"invalid binding loan {op} {ids}")
+        elif op == "104":
+            active.update(ids)
+        elif op == "105":
+            first = min(active, default=(1 << 64)-1)
+            if int(result) != first:
+                raise RuntimeError(f"expected binding {first}, got {result}")
+            active.discard(first)
+        elif op == "106":
+            deferred.extend(ids)
+        elif op == "107":
+            assert not active
+            active.update(deferred)
+        elif op == "108":
+            active = None
+    if active is not None or any(actions[str(op)]==0 for op in range(103,109)):
+        raise RuntimeError(f"incomplete binding queue {actions}")
+    item.update(agenda=actions)
     parents = re.findall(r"^K parent (\d+) (\d+) ([01])$", log, re.M)
     direct = [answer for mask, _, answer in parents if mask == str(1 << 16)]
     expected_parent = [row.split("\t")[6] for row in expected.splitlines()

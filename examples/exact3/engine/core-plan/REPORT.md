@@ -10,7 +10,7 @@ and mutable arena loans still require a join. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead owns index
-and session, 1,770 and 2,539 production K lines respectively. All twenty
+and session, 1,770 and 2,641 production K lines respectively. All twenty
 other groups can start from the published interfaces and linked slices.
 Nine collaborator directories have landed through 7ed7c602af. The
 lead answered their notes without changing the shared layout. All
@@ -675,3 +675,9 @@ All ten joined checks passed at 7ed7c602af with the new index
 and session op 102. Lean certified 7,525 of 14,756 joined sites.
 The next slice moves the pending binding order and deferral queue
 across the route guard boundary.
+
+Ops 103 to 108 order ready bindings and retain deferrals in the
+session arena. The native three-arm run passed 309/309. The
+additional 99 operations include closing a pending set before
+drain, reopening, and waking the same id again. The 19:39 UTC
+fetch found no newer group or compiler changes.

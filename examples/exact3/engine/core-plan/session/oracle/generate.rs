@@ -69,6 +69,7 @@ impl Seed {
 }
 
 fn main() {
+    differential_agenda();
     differential_effects();
     differential_answers();
     differential_urls();
@@ -929,4 +930,67 @@ fn differential_effects() {
     }
     print!("1000000 ");
     for total in totals {print!("{total} ");}
+}
+
+fn differential_agenda() {
+    use std::collections::BTreeSet;
+    let mut rng=Seed(0xda7a55c014fd);
+    let mut k=host::Session::new(1).unwrap();
+    k.create(0).unwrap();
+    assert_eq!(k.send(0,0,&[],&[],&mut [0,1,1,u32::MAX as u64,0,0,0,0,0,0]).unwrap(),0);
+    let mut calls=0usize;
+    let mut deferred=0usize;
+    let mut duplicates=0usize;
+    let mut popped=0usize;
+    for batch in 0..8192 {
+        let n=1+rng.next()%1024;
+        let mut active=BTreeSet::<u64>::new();
+        let mut later=Vec::new();
+        let mut call=|op:u32,rows:&[u64]| {
+            let mut msg=[0u64;10];
+            if op==103 {msg[0]=n;}
+            let status=k.send(0,op,&[],rows,&mut msg).unwrap();
+            assert_eq!(status,0,"agenda batch {batch} step {calls} op {op} len {n} {rows:?}");
+            calls+=1;
+            msg[0]
+        };
+        call(103,&[]);
+        for phase in 0..2 {
+            for _ in 0..32 {
+                let mut wake=[0u64;12];
+                let loan=&mut wake[..(rng.next()%13) as usize];
+                for id in loan.iter_mut() {
+                    *id=rng.next()%n;
+                    duplicates+=usize::from(!active.insert(*id));
+                }
+                call(104,loan);
+                for _ in 0..rng.next()%6 {
+                    let head=active.pop_first();
+                    assert_eq!(call(105,&[]),head.unwrap_or(u64::MAX),"agenda batch {batch} phase {phase} {n} {loan:?}");
+                    if let Some(id)=head {
+                        popped+=1;
+                        if phase==0 && rng.next()%3==0 {
+                            later.push(id);
+                            call(106,&[id]);
+                            deferred+=1;
+                        }
+                    }
+                }
+            }
+            if phase==0 || batch%2==0 {
+                while let Some(id)=active.pop_first() {
+                    assert_eq!(call(105,&[]),id,"finish batch {batch} phase {phase} {n}");
+                    popped+=1;
+                }
+                assert_eq!(call(105,&[]),u64::MAX);
+            }
+            if phase==0 {
+                call(107,&[]);
+                active.extend(later.drain(..));
+            }
+        }
+        // Every other batch closes while there may still be active work.
+        call(108,&[]);
+    }
+    print!("{calls} {popped} {duplicates} {deferred} ");
 }
