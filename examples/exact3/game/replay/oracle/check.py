@@ -1,4 +1,5 @@
 from pathlib import Path
+from audit import scan, controls
 import os, sys, platform, struct, json, subprocess, shutil, collections, re, hashlib
 s=Path(os.environ['S'])
 r=Path(os.environ['R'])
@@ -97,9 +98,11 @@ def reachable(source, root):
     return '\n'.join(decls+[v for k,v in funcs.items() if k in live])
 
 def main():
+    controls()
     body='\n'.join(Path(f).read_text() for f in Path('modules').read_text().split())
     evidence['source_sha256']=hashlib.sha256(body.encode()).hexdigest()
     src=s/'gr.lsrk'
+    evidence['audit']={'production':scan(body)}
     src.write_text(body)
     verified={}
     for arch in ('native64','wasm32'):
@@ -113,6 +116,7 @@ def main():
     owner=s/'pins.lsrk'
     owner.write_text(Path('types.lsrk').read_text()+keeper+Path('owner.lsrk').read_text())
     evidence['keeper_sha256']=hashlib.sha256(owner.read_bytes()).hexdigest()
+    evidence['audit']['owner']=scan(owner.read_text())
     info=json.loads(run(laser,'verify',owner,'--lean','--json'))
     approved=info['lean_approved_sites']
     verified['owner']=dict(approved=approved,residual=info['lean_total_sites']-approved)
@@ -126,6 +130,8 @@ def main():
     body+=keeper
     replay+=Path('oracle/pins.lsrk').read_text()
     suite.write_text(body+replay+''.join(tests.values()))
+    evidence['audit']['tests']=scan(suite.read_text())
+    evidence['audit']['portable']=scan(portable)
     result=run(laser,'test',suite)
     print(result[-800:],flush=True)
     assert '3-arm parity test' in result and 'Native -O3 == ASan/UBSan == Pilot' in result

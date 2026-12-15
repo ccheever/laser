@@ -216,3 +216,17 @@ The first repository check passed but npm's automatic update notifier
 made an unintended GET to registry.npmjs.org/npm, contrary to the lane's
 network restriction. No package was installed. Rerunning with npm offline
 and the update notifier disabled passed with zero HTTP fetches.
+
+## Silent result audit after the steering update
+
+I checked the production, native owner, test and Wasm joins before
+editing them. The largest individual local was 780 bytes in production
+and 4,096 in the tests. The largest function allocated 1,920 local
+array bytes in production. There were no duplicate declarations,
+unresolved calls or methods, computed eq_at needles, signed i64 slices,
+budgeted arenas, exported edit arenas or f32 constants used in arithmetic.
+The vendored decimal code converts x and p into locals before f32
+arithmetic. All remaining f32 declarations were fields of frozen records.
+The preflight now checks the joins and runs negative controls on each
+build. Its explicit builtin and container method list was checked against
+the compiler registry and lowering code.
