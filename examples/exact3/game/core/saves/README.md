@@ -34,10 +34,14 @@ publish the candidate and release the old capture.
 | Sim::identity_acceptance, accepts_identity | accepts | Rust exposes the optional function and forwards registered queries. |
 | Sim::load_migration_work, load_reported, load_reported_with | plan, prepare, rewrite, change, field, nested, removed, defaulted, write | K selects steps and actions, accumulates counts via Data and writes the new frame. Rust supplies transform dispatch, shape evolution, column rewrite, recursive traversal, sorting and construction. |
 | AdoptRefusal (reason, saved_identity, identity_changed), Display | step, adopt, refusal | K selects the borrowed error or formats identity rejection and sets both identity flags. Display writes the selected reason verbatim. |
-| AdoptOutcome (Continued, Restored, Restarted), as_str, refusal, report | outcome, label, payload | K selects the result tag and payload loan. A build step calls label for each tag and emits a Rust constant table, preserving const fn. |
-| Sim::adopt_save | step, adopt, outcome | K orders inspect, register, load, describe and selects the terminal result. The driver lends canonical Data fields and report rows and holds the candidate until K accepts or refuses. |
+| AdoptOutcome (Continued, Restored, Restarted), as_str, refusal, report | outcome, label, payload | K selects the result tag and payload loan. Each as_str call runs label. The adapter interns its output for the static reference. Const callers remain unsupported. |
+| Sim::adopt_save | step, adopt, outcome | K orders inspect, register, load, describe and selects the terminal result. The Rust driver encodes the typed description and lends canonical Data fields and report rows and holds the candidate until K accepts or refuses. |
 | LoadWork (order, removed, scan_order, scan_removed) | parse, removed | K performs and counts comparisons, including both seeded scans. Test cells store counts. |
 
+The adapter checks host counts through `gc_saves_fits` before conversion
+and preserves the Rust length panic on writes. Oversized read loans
+produce a length refusal. The generated binding also checks every slice
+length before the ABI call. Public decoder offsets retain all 64 bits.
 A parser table uses three u32 offsets per entry, in column, resource
 and capability order. A successful entry selects its header, end of
 metadata and length-prefixed body. Codes 12 and 13 request more table
@@ -54,7 +58,9 @@ It defaults to EXACT3_BASE. The build needs LASER and LASER_LEAN_CHECK.
 Unset target and cache paths receive temporary directories. Set K_PIN
 and supply KPORT with the pin files, or use
 COMPILER_PIN and EXACT3_PIN. The full check uses the pinned Rust toolchain,
-offline Cargo, Python, Node and the game's pinned Bun.
+offline Cargo, Python 3.10 or later, Node and the game's pinned Bun.
+The Bun executable comes from PATH, a BUN override or the versioned
+installation described by the Rust tree's packageManager pin.
 
 - `./check.sh build` verifies and builds native64 and wasm32 without Rust.
 - `./check.sh differential` also harvests and compares seven tables, runs
@@ -64,18 +70,25 @@ offline Cargo, Python, Node and the game's pinned Bun.
 - `./check.sh` additionally runs the unmodified core and Drift tests
   against the static library in a scratch copy, compares adoption traces,
   rejects a separate early return at every used ABI entry and writes
-  [evidence.json](evidence.json). It also builds eleven
+  `evidence.json` in the printed results directory. The [committed
+  receipt](evidence.json) is copied only after reviewing a passing run.
+  The command also builds eleven
   save-check test files directly. Additional probes compare a debug
   migration report and candidate hash, the public diagnostics and
   output buffers one byte too short. The Guide file needs the native audio
   development package. Drift is the complete dependent suite.
+- `./check.sh harvest` leaves the Rust tables in the results directory.
+- `bash oracle/mutate.sh` builds the checked interpreter from this checkout,
+  applies kmutate to each file in [join](join), and checks the results
+  against [the equivalence table](mutation-survivors.tsv). It runs
+  separately from the full three-arm comparison.
 - `./check.sh bench` prints raw paired identity-reader times and peak RSS.
 
 The [group plan](../PLAN.md) determines the production order. The shared
 base, reader, Events, Tree index and History Data wire helpers precede
-[join](join). The group has 950 K lines including the two Data
+[join](join). The group has 972 K lines including the two Data
 record projections, plus 217 unchanged
-vendored Data lines. The oracle has 2,071 lines of scripts, Rust and K tests,
-excluding generated tables. The adapter has 1,136 lines. Neither count
+vendored Data lines. The oracle has 2,409 lines of scripts, Rust and K tests,
+excluding generated tables. The adapter has 1,148 lines. Neither count
 contributes to the K port. See [research](research.md) for failure history,
 the mutation sample and the performance baseline.
