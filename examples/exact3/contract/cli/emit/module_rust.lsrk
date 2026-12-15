@@ -24,7 +24,9 @@ fn cli_emit_module_record(p: Slice[u8], edit w: CliEmitWriter, edit dst: Slice[u
 		let _=cli_emit_put(edit w:, edit dst:, s: b"`.\n        pub ")
 		let _=cli_emit_text(p:, edit w:, edit dst:, id: f.name, style: 1)
 		let _=cli_emit_put(edit w:, edit dst:, s: b": ")
-		if cli_emit_dictionary(p:, extension:, shape: t.name, id: f.name):
+		let whole=cli_emit_dictionary(p:, edit w:, extension:, shape: t.name, id: f.name)
+		if w.status<0: return false
+		if whole:
 			let _=cli_emit_rtype(p:, edit w:, edit dst:, id: f.ty, mode: 2)
 		else:
 			let _=cli_emit_rtype(p:, edit w:, edit dst:, id: f.ty, mode: 1)
@@ -154,7 +156,7 @@ fn cli_emit_at(p: Slice[u8], edit w: CliEmitWriter, edit dst: Slice[u8], m: CliE
 fn cli_emit_answer(p: Slice[u8], edit w: CliEmitWriter, edit dst: Slice[u8], m: CliEmitModule) -> bool:
 	facets fuel
 	let r=cli_emit_source(p:, i: m.source)
-	if cli_emit_whole(p:, m:, id: 0, answer: true):
+	if cli_emit_whole(p:, edit w:, m:, id: 0, answer: true):
 		let _=cli_emit_rtype(p:, edit w:, edit dst:, id: r.ty, mode: 2)
 	else:
 		let _=cli_emit_rtype(p:, edit w:, edit dst:, id: r.ty, mode: 1)

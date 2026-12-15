@@ -1,0 +1,25 @@
+file	line	class	was	became	result	seconds	source
+view.lsrk	63	2	+	-	refused	11	return CliEmitModule(source: p.read_u32_le(at+0), extension: p.read_u32_le(at+4), declared: p.read_u32_le(at+8), send: p.read_u32_le(at+12), live: p.read_u32_le(at+16), substitute: p.read_u32_le(at+20))
+view.lsrk	99	2	+	-	refused	16	let at=p.read_u32_le(80)+4*i
+names.lsrk	26	1	true	false	refused	18	var boundary=true
+names.lsrk	34	1	c>=128 and c<192	false	refused	13	if c>=128 and c<192: continue
+common.lsrk	72	1	p.len<104	true	refused	19	if p.len<104: return false
+common.lsrk	101	1	>=	>	refused	16	if t.kind>6 or t.name>=strCount: return false
+texts.lsrk	27	1	cli_emit_nonprint(c)	true	refused	13	if cli_emit_nonprint(c):
+texts.lsrk	67	1	<	<=	refused	0	for j in start..<w.pos:
+reach.lsrk	14	1	true	true	SURVIVED	17	if true:
+reach.lsrk	168	1	t.elem==CLI_EMIT_NONE	false	refused	22	if t.elem==CLI_EMIT_NONE:
+rust.lsrk	193	1	w.status<0	false	refused	11	if w.status<0: return w.status
+rust.lsrk	194	1	==	!=	refused	12	if dst.len==0: return -1
+substitute.lsrk	21	1	pending	true	refused	17	if pending:
+substitute.lsrk	74	1	and	or	refused	16	if n==as_i64(key.len) and decoded.as_slice().eq_at(0,key): return true
+module_rust.lsrk	170	1	>	>=	refused	21	if r.size>0:
+module_rust.lsrk	233	1	not	(removed)	refused	15	if not cli_emit_reach(p:, edit w:, edit dst:, edit named:, root: cli_emit_param(p:, i: r.start+j)): return false
+summary.lsrk	88	1	t.size!=0	true	refused	15	if t.size!=0:
+summary.lsrk	111	1	j>0	true	refused	12	if j>0:
+typescript.lsrk	136	1	not	(removed)	refused	11	if not cli_emit_add(p:, edit ids:, id: name, filter: true): return false
+typescript.lsrk	205	1	not	(removed)	refused	10	if not role: return false
+tools.lsrk	52	1	!=	==	refused	19	if tools.tag!=1: return true
+tools.lsrk	52	1	true	false	refused	17	if tools.tag!=1: return true
+requests.lsrk	17	1	==	!=	refused	14	if completed==9: return 0
+requests.lsrk	17	1	completed==9	false	refused	13	if completed==9: return 0

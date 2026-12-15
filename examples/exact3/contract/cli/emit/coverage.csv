@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/cli/src/module_rust.rs,299,src,partial,1,module_rust.lsrk substitute.lsrk reach.lsrk,Owns extension and request binding output. Mutation audit pending
-contract/cli/src/rust.rs,602,src,partial,1,names.lsrk reach.lsrk rust.lsrk,Driver and plan redecode remain Rust
-contract/cli/src/typescript.rs,752,src,partial,1,summary.lsrk typescript.lsrk tools.lsrk requests.lsrk,Plan printer in K. Symbols and Plan validation in Rust
-contract/cli/tests/it/rust_shapes.rs,294,test,replayed,1,oracle/harvest.rs,All six cases. Mutation audit pending
-contract/cli/tests/it/typescript.rs,415,test,partial,1,oracle/harvest.rs,All direct emitter calls. Other cases need driver and command
-contract/cli/tests/it/typescript_refusals.rs,190,test,untouched,0,,Compiler and runner only. No call to an emitter
+contract/cli/src/module_rust.rs,299,src,complete,2,module_rust.lsrk substitute.lsrk reach.lsrk,K owns the full binding writer on borrowed Plan rows. Host packs the input and copies the answer
+contract/cli/src/rust.rs,602,src,partial,2,rust.lsrk names.lsrk reach.lsrk texts.lsrk requests.lsrk,All writer options in K. Rust supplies module and compilation results and Plan revalidation
+contract/cli/src/typescript.rs,752,src,partial,2,summary.lsrk typescript.lsrk tools.lsrk declarations.lsrk requests.lsrk,Plan writer in K. Rust supplies validation and code view and Forma parsing. Generic symbol helpers remain Rust
+contract/cli/tests/it/rust_shapes.rs,294,test,replayed,2,oracle/harvest.rs oracle/vectors.py,All six cases replayed with thirteen whole answers
+contract/cli/tests/it/typescript.rs,415,test,partial,2,oracle/harvest.rs oracle/vectors.py,Eight direct cases replayed with nineteen answers. Two subprocess cases need command. Two cases check docs and analysis
+contract/cli/tests/it/typescript_refusals.rs,190,test,untouched,0,,Three compiler and runner cases with no emitter call

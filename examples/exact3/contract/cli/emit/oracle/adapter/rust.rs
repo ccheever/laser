@@ -93,7 +93,10 @@ pub(crate) fn emit(
     extra: &[String],
     exports: Option<&[String]>,
 ) -> Result<String, String> {
-    let bytes = if mode == 16 || (mode < 16 && mode & 6 == 4) {
+    let bytes = if mode < 16 && mode & 6 == 4 {
+        // The writer diagnoses the incompatible flags before it borrows a plan.
+        Vec::new()
+    } else if mode == 16 {
         view::view(plan, extra, exports)
     } else {
         match plan.redecode() {

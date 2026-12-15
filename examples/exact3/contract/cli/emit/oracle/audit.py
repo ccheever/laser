@@ -23,8 +23,9 @@ if __name__=='__main__':
     for f in files:
         if f in ('declarations.lsrk','escapes.lsrk'): continue
         dest=work/(f+'.tsv')
+        dest.unlink(missing_ok=True)
         args=['kmutate',f,'--root','.','--max','2','--run',cmd,'--out',str(dest)]
         print(' '.join(args),flush=True)
         result=subprocess.run(args,cwd=d)
         print(f,result.returncode,flush=True)
-        if not dest.exists(): break
+        if result.returncode not in (0,1) or not dest.exists(): raise RuntimeError(f)

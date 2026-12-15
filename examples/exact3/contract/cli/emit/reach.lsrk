@@ -160,7 +160,7 @@ fn cli_emit_rtype(p: Slice[u8], edit w: CliEmitWriter, edit dst: Slice[u8], id, 
 	facets fuel
 	let typeCount=p.read_u32_le(12)
 	var i=id
-	
+
 	let limit=typeCount+1
 	for step in 0..<limit:
 		let t=cli_emit_type(p:, i: i)
@@ -176,7 +176,7 @@ fn cli_emit_rtype(p: Slice[u8], edit w: CliEmitWriter, edit dst: Slice[u8], id, 
 				let _=cli_emit_put(edit w:, edit dst:, s: b"::core::option::Option<")
 			else:
 				let _=cli_emit_put(edit w:, edit dst:, s: b"::std::vec::Vec<")
-			
+
 			i=t.elem
 			continue
 		if not cli_emit_base_type(p:, edit w:, edit dst:, i:, mode:): return false

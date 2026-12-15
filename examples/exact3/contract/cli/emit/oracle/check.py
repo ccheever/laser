@@ -13,6 +13,7 @@ from integration import stock, suites, counts, diff
 from capture import harvest
 from sweep import run_sweep
 from measure import bench
+from directed import directed
 
 report = dict(host=platform.platform(),failed_steps=[], compiler_pin=os.environ['K_PIN'],
               exact3_pin=(Path(os.environ['KPORT'])/'exact3-pin').read_text().strip(),
@@ -69,6 +70,8 @@ def replay(code):
     report['vectors']=len(cases)
     report['refusals']=sum(1-ok for _,_,_,ok,_ in cases)
     assert len(cases)>0 and report['refusals']>0
+    report['direct_cases']={group:sorted({label.split('::',1)[1] for label,*_ in cases if label.startswith(group+'::')})
+                            for group in ('rust_shapes','typescript')}
     report['vector_sha256']=hashlib.sha256(data).hexdigest()
     code+=Path('oracle/protocol.lsrk').read_text()
     code+=''.join(tests(cases))+''.join(invalid(cases))
@@ -96,6 +99,8 @@ pub fn test_cli_emit_field_{i}() -> bool:
     s=run_sweep(work,rust)
     report['name_pairs']=int(s.split()[-1])
     assert report['name_pairs']>=1000000
+    report['rungs']['2'].append(dict(command='rustc -O -Awarnings --edition=2024 sweep.rs -L . -lstatic=emit -o sweep && ./sweep',
+                                     exit=0, pairs=report['name_pairs']))
     run(2,['rustc','-O',root/'oracle/debug.rs','-o','debug'])
     assert subprocess.check_output([work/'debug'])==Path('escapes.lsrk').read_bytes()
 
@@ -104,7 +109,7 @@ def audit_results():
     for f in Path('order').read_text().split():
         if f in ('escapes.lsrk','declarations.lsrk'): continue
         entries=list(csv.DictReader((work/(f+'.tsv')).open(),delimiter='\t'))
-        assert len(entries)>0
+        assert len(entries)==2 and all(r['file']==f for r in entries)
         jobs.extend(entries)
     known={tuple(row[:4]) for row in list(csv.reader(Path('mutation-survivors.tsv').open(),delimiter='\t'))[1:] if row[4]}
     equivalent=[r for r in jobs if r['result']=='SURVIVED' and tuple(r[k] for k in ('file','line','was','became')) in known]
@@ -116,6 +121,8 @@ def audit_results():
         writer.writeheader()
         writer.writerows(jobs)
     if report['audit']['survivors']: report['failed_steps'].append('mutations')
+    report['rungs']['2'].append(dict(command=report['audit']['command'],refused=report['audit']['refused'],
+                                    equivalent=len(equivalent),survived=len(report['audit']['survivors'])))
 
 def record_integration():
     results=report['integration']
@@ -139,12 +146,15 @@ def main(mode):
     replay(code)
     if mode=='replay': return
     rustc(root/'oracle/fields.rs','fields')
-    assert run(2,['./fields'])==Path('oracle/fields.tsv').read_text()
+    fields=run(2,['./fields'])
+    assert fields==Path('oracle/fields.tsv').read_text()
+    report['rungs']['2'][-1]['fields']=len(fields.splitlines())
     target=os.environ['CARGO_TARGET_DIR']
     tree=stock(work,rust)
     path=harvest(work,tree)
     report['rungs']['2'].append(dict(command='cargo test --offline --locked -p contract --test emit_capture -- --test-threads=1',exit=0))
     assert path.read_bytes()==(work/'pinned.jsonl').read_bytes()
+    report['rungs']['2'][-1]['matched']=report['vectors']
     tests_dir=tree/'contract/cli/tests'
     for tmp in ('emit_capture.rs','it/capture_typescript.rs','it/capture_rust_shapes.rs','emit_view/view.rs'):
         (tests_dir/tmp).unlink()
@@ -155,6 +165,8 @@ def main(mode):
     os.environ['CARGO_TARGET_DIR']=target
     subprocess.run(['python3','-B','oracle/audit.py'],check=True,cwd=root)
     audit_results()
+    report['directed']=directed(work)
+    report['rungs']['2'].append(dict(command=report['directed']['command'],refused=report['directed']['refused']))
 
 if __name__=='__main__':
     mode=sys.argv[1] if len(sys.argv)>1 else 'check'

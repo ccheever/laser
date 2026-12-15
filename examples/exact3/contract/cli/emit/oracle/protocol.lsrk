@@ -96,3 +96,70 @@ pub fn test_cli_emit_empty_record() -> bool:
 	var dst: FixedArray[u8,3]=fixed_new()
 	if not cli_emit_inline(p: p.as_slice(), edit w:, edit dst: dst.as_mut_slice(), edit noted:, id: 0, body: true): return false
 	return w.pos==2 and dst.as_slice().eq_at(0,b"{}")
+
+pub fn test_cli_emit_token_role() -> bool:
+	facets fuel
+	if cli_emit_token_match(s: b"Paper", line: b"paper", role: false): return false
+	if not cli_emit_token_match(s: b"Paper", line: b"paper", role: true): return false
+	if not cli_emit_token_match(s: b"-exact-Paper", line: b"paper", role: true): return false
+	return cli_emit_token_match(s: b"Paper", line: b"Paper", role: false)
+
+pub fn test_cli_emit_cycle() -> bool:
+	facets fuel
+	var p: FixedArray[u8,40]=fixed_new()
+	p[8]=20
+	p[12]=1
+	p[20]=4
+	var dst: FixedArray[u8,96]=fixed_new()
+	var w=CliEmitWriter(pos: 1, status: 0)
+	var noted: Arena[u32]=arena_new(0)
+	if cli_emit_inline(p: p.as_slice(), edit w:, edit dst: dst.as_mut_slice(), edit noted:, id: 0, body: false): return false
+	if w.status!=-2: return false
+	w.status=0
+	if cli_emit_reach(p: p.as_slice(), edit w:, edit dst: dst.as_mut_slice(), edit named: noted, root: 0): return false
+	return w.status==-2 and noted.len==0
+
+pub fn test_cli_emit_short_tape() -> bool:
+	facets fuel
+	var tape: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,8]=fixed_new()
+	var w=CliEmitWriter(pos: 1, status: 0)
+	var seen: Arena[CliEmitSpan]=arena_new(0)
+	if cli_emit_tool_set(s: b"{}", edit w:, edit dst: dst.as_mut_slice(), edit tape: tape.as_mut_slice(), edit seen:): return false
+	return w.status==-1 and w.pos==1 and seen.len==0
+
+pub fn test_cli_emit_view_offsets() -> bool:
+	facets fuel
+	var p: FixedArray[u8,113]=fixed_new()
+	p[0]=104
+	p[4]=1
+	for i in 1..<13:
+		p[i*8]=112
+	p[108]=1
+	p[112]=97
+	if not cli_emit_valid(p.as_slice()): return false
+	p[112]=255
+	if cli_emit_valid(p.as_slice()): return false
+	p[112]=97
+	p[100]=2
+	if cli_emit_valid(p.as_slice()): return false
+	p[100]=1
+	p[96]=114
+	if cli_emit_valid(p.as_slice()): return false
+	p[96]=111
+	if cli_emit_valid(p.as_slice()): return false
+	p[96]=112
+	p[88]=111
+	if cli_emit_valid(p.as_slice()): return false
+	p[88]=112
+	p[92]=1
+	return not cli_emit_valid(p.as_slice())
+
+pub fn test_cli_emit_substitute_overwrite() -> bool:
+	facets fuel
+	let owner=cli_emit_member(s: b"{\"owner\":null,\"owner\":\"x\"}", key: b"owner")
+	if owner.tag!=6: return false
+	let invalid=cli_emit_member(s: b"{\"owner\":\"valid\"}!", key: b"owner")
+	if invalid.tag!=0: return false
+	let nested=cli_emit_member(s: b"{\"a\":{\"owner\":\"x\"}}", key: b"owner")
+	return nested.tag==0

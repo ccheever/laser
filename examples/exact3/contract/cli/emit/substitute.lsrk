@@ -57,12 +57,14 @@ fn cli_emit_owner(p: Slice[u8], edit w: CliEmitWriter, edit dst: Slice[u8], m: C
 		return false
 	return cli_emit_debug(edit w:, edit dst:, s: scratch.as_slice().take(as_u32(n)))
 
-fn cli_emit_has_key(s, key: Slice[u8]) -> bool:
+fn cli_emit_has_key(edit w: CliEmitWriter, s, key: Slice[u8]) -> bool:
 	facets fuel
 	var state: FixedArray[u32,135]=fixed_new()
 	var decoded: Arena[u8]=arena_new(0)
 	for i in 0..<key.len:
-		if not decoded.push(0): return false
+		if not decoded.push(0):
+			w.status=-3
+			return false
 	while true:
 		let tag=base_pull(s:, edit state: state.as_mut_slice())
 		if tag==0 or tag>=16: break
@@ -72,7 +74,7 @@ fn cli_emit_has_key(s, key: Slice[u8]) -> bool:
 			if n==as_i64(key.len) and decoded.as_slice().eq_at(0,key): return true
 	return false
 
-fn cli_emit_whole(p: Slice[u8], m: CliEmitModule, id: u32, answer: bool) -> bool:
+fn cli_emit_whole(p: Slice[u8], edit w: CliEmitWriter, m: CliEmitModule, id: u32, answer: bool) -> bool:
 	facets fuel
 	let span=cli_emit_str(p:, i: m.substitute)
 	let s=p.tail(p.read_u32_le(96)+span.offset).take(span.size)
@@ -85,9 +87,9 @@ fn cli_emit_whole(p: Slice[u8], m: CliEmitModule, id: u32, answer: bool) -> bool
 	let options=cli_emit_member(s: data, key: b"options")
 	if options.tag!=1: return false
 	let name=cli_emit_str(p:, i: id)
-	return cli_emit_has_key(s: data.tail(options.start).take(options.end-options.start), key: p.tail(p.read_u32_le(96)+name.offset).take(name.size))
+	return cli_emit_has_key(edit w:, s: data.tail(options.start).take(options.end-options.start), key: p.tail(p.read_u32_le(96)+name.offset).take(name.size))
 
-fn cli_emit_dictionary(p: Slice[u8], extension, shape, id: u32) -> bool:
+fn cli_emit_dictionary(p: Slice[u8], edit w: CliEmitWriter, extension, shape, id: u32) -> bool:
 	facets fuel
 	let moduleCount=p.read_u32_le(44)
 	for i in 0..<moduleCount:
@@ -96,5 +98,11 @@ fn cli_emit_dictionary(p: Slice[u8], extension, shape, id: u32) -> bool:
 		let r=cli_emit_source(p:, i: m.source)
 		for j in 0..<r.size:
 			let t=cli_emit_type(p:, i: cli_emit_param(p:, i: r.start+j))
-			if cli_emit_order(p:, a: shape, b: t.name, field: false)==0 and cli_emit_whole(p:, m:, id:, answer: false): return true
+			let order=cli_emit_order(p:, a: shape, b: t.name, field: false)
+			if order==2:
+				w.status=-3
+				return false
+			if order==0:
+				if cli_emit_whole(p:, edit w:, m:, id:, answer: false): return true
+				if w.status<0: return false
 	return false
