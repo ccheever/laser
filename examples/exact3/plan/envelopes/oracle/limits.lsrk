@@ -35,3 +35,21 @@ pub fn test_plan_env_root() -> bool:
 	let array=b"[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]"
 	if not plan_schema_index(s: array, edit ends: tape.as_mut_slice()): return false
 	return not plan_env_root(s: array, ends: tape.as_slice())
+
+pub fn test_plan_env_header_limits() -> bool:
+	facets no_gc, fuel
+	let s=b"[{},{\x22codec\x22:\x22opt:slots\x22},{\x22codec\x22:\x22opt:slots\x22}]"
+	var start: Arena[u8]=arena_new(1)
+	if plan_env_header(edit dst: start, s:, header: 0): return false
+	var separator: Arena[u8]=arena_new(91)
+	if plan_env_header(edit dst: separator, s:, header: 0): return false
+	return separator.len==91 and separator.at(90)==48
+
+pub fn test_plan_env_unknown_width() -> bool:
+	facets no_gc, fuel
+	let s=b"[{\x22name\x22:\x22extra\x22,\x22codec\x22:\x22bad\x22},{\x22name\x22:\x22next\x22,\x22codec\x22:\x22u8\x22}]"
+	var dst: Arena[u8]=arena_new(0)
+	if plan_env_offset(edit dst:, s:, fields: 0, name: b"next", codec: b"u8", label: b"NEXT"): return false
+	if plan_env_offset(edit dst:, s: b"[]", fields: 0, name: b"x", codec: b"u8", label: b"X"): return false
+	if plan_env_table(edit dst:, s: b"[]", tables: 0, name: b"unused", label: b"L")!=2: return false
+	return dst.len==0
