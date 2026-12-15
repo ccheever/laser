@@ -512,3 +512,11 @@ gmsh_limit definition is linked. The original limit error is
 raised with the returned arguments. Cargo uses a fresh integration
 target to avoid a path-dependency artifact predating the receipt
 adapter. Bypass witnesses are mandatory for both affected entries.
+
+## Pass integration
+
+[The pass study](passes/research.md) records signed indexing,
+depth sorting, raster and post findings. The key microbenchmark
+excludes marshaling and sorting. Both comparisons regress.
+Retain Rust until the order owner and its producer and device
+dependencies can be measured as a unit.

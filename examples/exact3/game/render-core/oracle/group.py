@@ -7,6 +7,7 @@ from join import sources
 def source(group):
     root=group.parent
     pieces=[(root/'types.lsrk').read_text()]
+    if group.name=='passes':pieces.extend([pose_math(),receipts(True)])
     if group.name=='arrival':
         from providers import index_data
         pieces.extend([index_data(),(root/'producer/sync.lsrk').read_text()])

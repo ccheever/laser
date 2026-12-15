@@ -537,3 +537,17 @@ one-seat sink. To reproduce LSR1003, pass edit row: row.as_mut_slice()
 and then producer: row[0] to rc_subscription. Bind the ID before
 the loan. A snapshot argument before an edit in the same call
 would avoid the temporary.
+
+## Pass ownership
+
+Run passes/check.sh and inspect the generated phases.rs and pixel.rs
+in the root check's overlay. The K depth key consumes raw endpoints.
+Building the order also requires the host's borrowed draw iterator,
+producer-specific closures and live geometry index. A saved iterator
+would outlive its borrow. Reproduce with the signed_zero_order fixture in
+tests/unit/blended_depth.rs. It passes a live producer registration
+and a batch list through the Rust order builder for each run.
+Keep the Rust ordering container and callbacks until a shared owner
+can publish that complete input snapshot. For pixel and post, the
+named GPU tables in the device blocker and the owning seat are also
+needed. Read the per-file boundaries in passes/coverage.csv.

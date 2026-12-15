@@ -10,9 +10,9 @@ shipping Rust. The whole renderer is incomplete.
 
 | Highest rung | Sources | Tests and fixtures | Files | Rust lines |
 |---|---:|---:|---:|---:|
-| 0 | 10 | 39 | 49 | 17,159 |
+| 0 | 5 | 39 | 44 | 15,126 |
 | 1 | 0 | 0 | 0 | 0 |
-| 2 | 12 | 0 | 12 | 5,194 |
+| 2 | 17 | 0 | 17 | 7,227 |
 | 3 | 31 | 36 | 67 | 19,063 |
 | 4 | 0 | 0 | 0 | 0 |
 | Total | 53 | 75 | 128 | 41,416 |
@@ -367,3 +367,16 @@ an edit. Binding them before the call fixed it. Seven tests replay
 sampled edits were refused. The two equivalent cases are documented.
 The standalone packed page comparison regressed against shipping
 Rust. See sync/research.md for memory and uncertainty.
+
+## Device accounting and pass differential
+
+The first device root run passed the program tests and failed
+readback accounting at the assertion on the GPU count. It matched
+19 names across binaries against 13 suite cases. Five belong to
+the dependent and one to a unit test. The rerun scopes the list to
+the suite and checks exact names before checking pixel output.
+
+The pass differential compares 712 rows across ten tests on
+all native arms and Wasm. It rejected 21 directed and 180 of 181
+sampled edits. See passes/research.md for the two additional
+regression checks, the equivalent survivor and the timing loss.
