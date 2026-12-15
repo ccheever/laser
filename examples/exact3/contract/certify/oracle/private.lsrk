@@ -28,3 +28,74 @@ pub fn test_cc_unbound_domain() -> bool:
 	h[97]=name
 	let call=cc_atom(edit h: h.as_mut_slice(), st: 80, e: 90)
 	return call==0 and cc_is(h: h.as_slice(), a: h[3], t: b"outside linear fragment")
+
+// A short document must leave its parent open. The header must not touch
+// even its first byte when the remaining capacity is below 25.
+pub fn test_cc_frame_sizes() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 90]=fixed_new()
+	var x: FixedArray[u8, 26]=fixed_new()
+	var w: FixedArray[u32, 64]=fixed_new()
+	var d: FixedArray[u8, 77]=fixed_new()
+	var buf: FixedArray[u8, 1]=fixed_new()
+	let n=cc_header(edit d: d.as_mut_slice(), pos: 54, parent: 1, tag: 9, s: b"", visited: 0)
+	if n!=CA_FULL or d[54]!=0: return false
+	h[77]=1
+	h[80]=1
+	h[81]=82
+	h[82]=1
+	h[83]=97
+	let full=cc_frame_doc(h: h.as_slice(), x: x.as_slice(), w: w.as_slice(), kind: 0, action: 0, allowed: 80, edit d: d.as_mut_slice(), edit buf: buf.as_mut_slice())
+	if full!=77 or d[76]!=97: return false
+	h[82]=2
+	var two: FixedArray[u8, 2]=fixed_new()
+	let a=cc_frame_doc(h: h.as_slice(), x: x.as_slice(), w: w.as_slice(), kind: 0, action: 0, allowed: 80, edit d: d.as_mut_slice(), edit buf: two.as_mut_slice())
+	if a!=CA_FULL or d[6]!=26: return false
+	let b=cc_frame_doc(h: h.as_slice(), x: x.as_slice(), w: w.as_slice(), kind: 2, action: 0, allowed: 80, edit d: d.as_mut_slice(), edit buf: two.as_mut_slice())
+	return b==CA_FULL and d[6]==26
+
+pub fn test_cc_frame_close() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 90]=fixed_new()
+	var x: FixedArray[u8, 26]=fixed_new()
+	var w: FixedArray[u32, 64]=fixed_new()
+	var d: FixedArray[u8, 75]=fixed_new()
+	var buf: FixedArray[u8, 1]=fixed_new()
+	h[77]=1
+	let n=cc_frame_doc(h: h.as_slice(), x: x.as_slice(), w: w.as_slice(), kind: 2, action: 0, allowed: 0, edit d: d.as_mut_slice(), edit buf: buf.as_mut_slice())
+	return n==CA_FULL and d[6]==26
+
+pub fn test_cc_frame_answer_space() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 96]=fixed_new()
+	var x: FixedArray[u8, 26]=fixed_new()
+	var w: FixedArray[u32, 64]=fixed_new()
+	var tmp: FixedArray[u8, 128]=fixed_new()
+	var short: FixedArray[u8, 4]=fixed_new()
+	var buf: FixedArray[u8, 128]=fixed_new()
+	h[1]=96
+	h[66]=1
+	h[77]=1
+	let n=cc_only(edit h: h.as_mut_slice(), edit check: w.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit errors: short.as_mut_slice(), x: x.as_slice(), kind: 2, allowed: 0, name: 0)
+	if n!=0 or h[2]!=1 or h[1]!=96: return false
+	h[2]=0
+	let v=cc_only(edit h: h.as_mut_slice(), edit check: w.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit errors: buf.as_mut_slice(), x: x.as_slice(), kind: 2, allowed: 0, name: 0)
+	return v==0 and h[2]==1 and h[1]==96
+
+// An always property must ignore action lookup even if a projected
+// action has the same empty name as the unused lookup key.
+pub fn test_cc_frame_kind() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 196]=fixed_new()
+	var x: FixedArray[u8, 51]=fixed_new()
+	var w: FixedArray[u32, 128]=fixed_new()
+	var tmp: FixedArray[u8, 128]=fixed_new()
+	var buf: FixedArray[u8, 128]=fixed_new()
+	let root=cc_header(edit d: x.as_mut_slice(), pos: 1, parent: 0, tag: 5, s: b"", visited: 0)
+	let act=cc_header(edit d: x.as_mut_slice(), pos: root, parent: 1, tag: CA_ACTION, s: b"", visited: 0)
+	let end=ca_word(edit d: x.as_mut_slice(), p: 6, v: act)
+	h[1]=80
+	h[66]=1
+	h[77]=26
+	let v=cc_only(edit h: h.as_mut_slice(), edit check: w.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit errors: buf.as_mut_slice(), x: x.as_slice(), kind: 0, allowed: 0, name: 0)
+	return v==0 and h[2]==0 and h[3]!=0 and w[16]==0
