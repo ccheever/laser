@@ -95,3 +95,13 @@ child failing after the first replacement, an invalid cached stretch
 after measuring the line, equal adjacent x positions and an untouched
 last baseline of zero. All nine original column and row survivors
 failed in a direct repeat.
+
+[observed] A further minimum-width mutation counted all four margins
+in the horizontal contribution. A child with four nonzero margins
+now distinguishes it. The [staged audit](oracle/kmutate.tsv) sampled
+40 changes per source on its positive checkpoints. Of 280, 279 were
+rejected. The [remaining change](mutation-survivors.tsv) alters
+the presence bit of an error result that every caller discards.
+The 37 explicit faults are rebuilt against the full fixture by the
+group check. Both the mutation replay and the linked suite retain
+the original expected results.

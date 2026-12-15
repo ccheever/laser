@@ -741,3 +741,23 @@ controls operate on the K source and committed answers.
 1.746 and 1.140 against shipping Rust for line resolution, absolute
 layout and the edge driver. Against matched Rust the ratios are 2.337,
 1.802 and 0.992. The last interval spans 1. Keep Rust on all three.
+
+## Incremental edits and the row declaration
+
+[observed] The [patch study](patch/research.md) measures eight
+column edits and eight row edits in repeat drivers over the same
+dependencies. The median paired cost was 2.114 times matched Rust
+on columns and 1.549 on wrapped rows. Both arms paid for the same
+K support library. The 1.007 ratio on share_edges against that
+control remains unresolved. The shipping baseline is faster on
+both patch drivers. The transaction projects a complete row for
+every child even when the edited span is short. Profile this
+projection in the joined solver before proposing adoption.
+
+[observed] On 9d7587d8 a mutable slice requires its element type
+in the calling module. The production join already does this. For
+the separate two-module build we now split the frozen declarations
+in the build directory, placing FxTarget in distribution and leaving
+the other imports in shared. The independent sibling test imports
+all 30 records and reads all 287 fields. The [array
+trial](record-arrays.rfc.md) documents the local capacity limit.

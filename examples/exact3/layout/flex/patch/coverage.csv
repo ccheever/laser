@@ -1,2 +1,2 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-layout/flex/src/simple_inline/patch.rs,1469,src,complete,2,rules.lsrk minimum.lsrk header.lsrk line.lsrk column.lsrk row.lsrk transaction.lsrk,K owns observation eligibility and rollback plus minimum width and all patch decisions. It commands cache and solver requests and assigns and releases each loan. Rust holds opaque API handles.
+layout/flex/src/simple_inline/patch.rs,1469,src,complete,3,rules.lsrk minimum.lsrk header.lsrk line.lsrk column.lsrk row.lsrk transaction.lsrk,K owns observation eligibility and rollback plus minimum width and all patch decisions. It commands cache and solver requests and assigns and releases each loan. Rust holds opaque API handles.

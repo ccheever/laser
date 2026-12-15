@@ -310,6 +310,18 @@ fn min_trials() {
     child.size[0] = px;
     tree.insert(Some(n), child);
     let _ = simple_min_content_width(&tree, n, EnvRevision(0), &mut Pages::default(), 4);
+    let n = tree.insert(
+        None,
+        BoxStyle {
+            display: Display::Block,
+            ..Default::default()
+        },
+    );
+    let mut child = BoxStyle::default();
+    child.size[0] = px;
+    child.margin = [px, px, px, px];
+    tree.insert(Some(n), child);
+    let _ = simple_min_content_width(&tree, n, EnvRevision(0), &mut Pages::default(), 4);
     for i in 0..2240 {
         let mut tree = SimpleTree::default();
         let mut s = BoxStyle::default();

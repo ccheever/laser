@@ -123,4 +123,4 @@ of these lines count as ported code.
 | measure/oracle | 720 | 142 |
 | layout/oracle | 3,745 | 1,778 |
 | support/oracle | 1,822 | 844 |
-| patch/oracle | 1,667 | 731 |
+| patch/oracle | 1,679 | 731 |

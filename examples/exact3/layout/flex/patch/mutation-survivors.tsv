@@ -1,3 +1,2 @@
 file	line	was	became	equivalence
 patch/line.lsrk	41	false	true	A nonzero diagnostic makes la_length_answer return ok=false. Every caller of fx_p_size rejects that result before reading its presence bit. The invalid padding fixture reaches this branch.
-patch/minimum.lsrk	36	false	true	la_lengths_edge promotes an absent Calc basis to zero. Other percentages give either absent or zero and the padding result is zero for both. Invalid percentages still fail and other terms ignore the basis. The padding Calc fixture retains the nonzero pixel term on both paths.

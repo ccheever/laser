@@ -67,13 +67,13 @@ children. The production limit on a wrapped line is 32, and columns
 accept four changes within eight positions. See [research](research.md)
 for the cost of projecting the whole list.
 
-The final stream has 14,958 distinct calls, including 1,506 line
+The final stream has 14,960 distinct calls, including 1,506 line
 transactions. The [replay](oracle/replay.lsrk) checks exact event
 order. Commands 5 and 6 consume a loan. A replacement in the trace
 has a separate release event. This distinguishes returning a retained
 list from leaving an extra reference in scratch.
 
-The oracle has 1,667 lines of handwritten probes, drivers and replay
+The oracle has 1,679 lines of handwritten probes, drivers and replay
 code and 731 lines under oracle/adapter. Counts exclude generated
 bindings, the fixture, the shell launcher, mutation tables and
 benchmark samples.
