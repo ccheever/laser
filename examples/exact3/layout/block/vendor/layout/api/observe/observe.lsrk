@@ -1,0 +1,263 @@
+// One cache loan holds 14 header words, then six 10-word questions.
+// Header: has parent, key, epoch, parent run, serial, pending epoch/run/count,
+// ineligible, patched, count, standing, lost, optional accepted fragment.
+// An optional ID has bit 32 set when present. Node index occupies the low half.
+const LA_OBS_WORDS: u32=74
+const LA_OBS_SOME: u64=4294967296
+const LA_OBS_HEADER: u32=14
+const LA_OBS_WIDTH: u32=10
+const LA_OBS_LIMIT: u32=6
+
+record LaObservedNode:
+	slot: u32
+
+record LaIntrinsicAnswer:
+	input: LaIntrinsicInput
+	sizes: LaMinMaxSizes
+
+record LaObservedAnswer:
+	kind: u32
+	space: u32
+	fragment: u32
+	intrinsic: LaIntrinsicAnswer
+
+fn la_obs_flag(b: bool) -> u64:
+	if b: return 1
+	return 0
+
+fn la_obs_next(serial: u64) -> u64:
+	let n=serial+%1
+	if n==0: return 1
+	return n
+
+fn la_obs_at(i: u32) -> u32:
+	return LA_OBS_HEADER+i*LA_OBS_WIDTH
+
+// Stage all requests before publishing the row. The caller reserves up to
+// 16 graph operations and a journal slot. Clone, clear and replace may
+// address the same fragment more than once. Preserve order and multiplicity.
+fn la_obs_effect(edit ops: Slice[u64], action, id: u64) -> void:
+	let n=as_u32(ops[2])
+	ops[3+n]=(action<<32)|(id&4294967295)
+	ops[2]=as_u64(n+1)
+
+fn la_observed_answer_retain(q: Slice[u64], at: u32, edit ops: Slice[u64]) -> void:
+	if q[at+1]==2: return
+	let _=la_obs_effect(edit ops:, action: 1, id: q[at+2])
+	let _=la_obs_effect(edit ops:, action: 2, id: q[at+9])
+
+fn la_observed_answer_release(q: Slice[u64], at: u32, edit ops: Slice[u64]) -> void:
+	if q[at+1]==2: return
+	let _=la_obs_effect(edit ops:, action: 3, id: q[at+2])
+	let _=la_obs_effect(edit ops:, action: 4, id: q[at+9])
+
+fn la_obs_drain(edit row: Slice[u64], keep: u32, edit ops: Slice[u64]) -> void:
+	facets fuel
+	let n=as_u32(row[10])
+	for i in keep..<n:
+		let at=la_obs_at(i)
+		let _=la_observed_answer_release(q: row, at:, edit ops:)
+		for k in 0..<10: row[at+k]=0
+	row[10]=as_u64(keep)
+	row[7]=0
+
+fn la_observed_node_end_run(edit row: Slice[u64], edit ops: Slice[u64]) -> void:
+	facets fuel
+	let standing=as_u32(row[11])
+	let _=la_obs_drain(edit row:, keep: standing, edit ops:)
+
+fn la_observed_node_clear_questions(edit row: Slice[u64], edit ops: Slice[u64]) -> void:
+	facets fuel
+	let _=la_observed_node_end_run(edit row:, edit ops:)
+	let _=la_obs_drain(edit row:, keep: 0, edit ops:)
+	row[11]=0
+
+fn la_observed_node_release_all(edit row: Slice[u64], edit ops: Slice[u64]) -> void:
+	facets fuel
+	let _=la_observed_node_clear_questions(edit row:, edit ops:)
+	if row[13]!=0:
+		let _=la_obs_effect(edit ops:, action: 4, id: row[13])
+		row[13]=0
+
+// The input is a value copy of the source. Only the new owner is edited.
+fn la_observed_node_clone_retaining(edit row: Slice[u64], edit ops: Slice[u64]) -> void:
+	facets fuel
+	let count=as_u32(row[10])
+	for i in 0..<count:
+		let _=la_observed_answer_retain(q: row, at: la_obs_at(i), edit ops:)
+	if row[13]!=0:
+		let _=la_obs_effect(edit ops:, action: 2, id: row[13])
+	row[5]=0
+	row[6]=0
+	row[7]=0
+
+fn la_obs_valid(row: Slice[u64], ops: Slice[u64]) -> bool:
+	return row.len>=74 and ops.len>=19 and row[10]<=6 and row[11]<=row[10] and row[7]<=row[10]
+
+@export_abi
+pub fn la_obs_lifetime(edit row: Slice[u64], edit ops: Slice[u64], mode: u32) -> bool:
+	facets fuel
+	if not la_obs_valid(row:, ops:) or mode>5: return false
+	ops[2]=0
+	if mode==0: let _=la_observed_node_clone_retaining(edit row:, edit ops:)
+	if mode==1: let _=la_observed_node_end_run(edit row:, edit ops:)
+	if mode==2: let _=la_observed_node_clear_questions(edit row:, edit ops:)
+	if mode==3: let _=la_observed_node_release_all(edit row:, edit ops:)
+	if mode==4: let _=la_observed_answer_retain(q: row, at: 14, edit ops:)
+	if mode==5: let _=la_observed_answer_release(q: row, at: 14, edit ops:)
+	return true
+
+fn la_obs_accept(edit row: Slice[u64], fragment: u64, edit ops: Slice[u64]) -> void:
+	let old=row[13]
+	if old==(LA_OBS_SOME|fragment): return
+	let _=la_obs_effect(edit ops:, action: 2, id: fragment)
+	if old!=0:
+		let _=la_obs_effect(edit ops:, action: 4, id: old)
+	row[13]=LA_OBS_SOME|fragment
+
+fn la_obs_ineligible(e: Slice[u64]) -> bool:
+	if e[18]!=0 or e[13]==as_u64(LA_SOLVER_COLUMNS) or e[19]==as_u64(LA_DISPLAY_CONTENTS): return true
+	return e[19]==as_u64(LA_DISPLAY_INLINE) and e[20]!=as_u64(LA_POSITION_ABSOLUTE) and e[20]!=as_u64(LA_POSITION_FIXED) and e[13]!=as_u64(LA_SOLVER_FLEX) and e[13]!=as_u64(LA_SOLVER_GRID)
+
+fn la_obs_question(row, e: Slice[u64], i: u32) -> bool:
+	facets fuel
+	let at=la_obs_at(i)
+	for k in 0..<9:
+		if row[at+k]!=e[k]: return false
+	return true
+
+fn la_obs_same(row, e: Slice[u64], i: u32) -> bool:
+	facets fuel
+	if e[1]==0 and row[13]!=(LA_OBS_SOME|e[9]): return false
+	return row[la_obs_at(i)+9]==e[9] and la_obs_question(row:, e:, i:)
+
+// A replay can update the header only once the entire ordered run matches.
+// Requests already matched in this run do not advance the cursor twice.
+fn la_obs_replay_match(edit row: Slice[u64], e: Slice[u64], edit ops: Slice[u64]) -> bool:
+	facets fuel
+	if e[16]!=0 or e[11]==0 or e[15]==0 or la_obs_ineligible(e): return false
+	if row[0]==0 or row[1]!=e[12] or row[8]!=0 or row[12]!=0 or row[11]!=0 or row[10]==0: return false
+	if (e[1]==2)!=(e[27]==1): return false
+	let id=LA_OBS_SOME|e[9]
+	if e[1]==0 and (e[21]==id or e[23]==id): return false
+	let n=as_u32(row[10])
+	var prefix: u32=0
+	if row[2]==e[14] and row[3]==e[15]:
+		prefix=n
+	else:
+		if row[5]==e[14] and row[6]==e[15]: prefix=as_u32(row[7])
+		if prefix<n and la_obs_same(row:, e:, i: prefix):
+			if prefix+1==n:
+				row[2]=e[14]
+				row[3]=e[15]
+				row[7]=0
+				if e[26]!=0: ops[0]=2
+			else:
+				row[5]=e[14]
+				row[6]=e[15]
+				row[7]=as_u64(prefix+1)
+			return true
+	for i in 0..<prefix:
+		if la_obs_same(row:, e:, i: i): return true
+	return false
+
+fn la_obs_switch(edit row: Slice[u64], e: Slice[u64], edit ops: Slice[u64]) -> void:
+	var serial=e[17]
+	if e[16]==0:
+		if e[27]!=0: return
+		let id=LA_OBS_SOME|e[9]
+		if id==e[21]:
+			serial=e[22]
+		else if id==e[23]:
+			serial=e[24]
+		else:
+			if id==row[13]: return
+			serial=la_obs_next(e[25])
+			ops[1]=serial
+	if e[1]==0: row[4]=serial
+
+fn la_obs_start_run(edit row: Slice[u64], e: Slice[u64], edit ops: Slice[u64]) -> void:
+	facets fuel
+	let same=row[0]!=0 and row[1]==e[12]
+	if same and row[7]>0 and row[5]==e[14] and row[6]==e[15]:
+		let keep=as_u32(row[7])
+		let _=la_obs_drain(edit row:, keep:, edit ops:)
+		if row[11]>as_u64(keep): row[11]=as_u64(keep)
+	else if not same or row[2]!=e[14]:
+		let _=la_observed_node_clear_questions(edit row:, edit ops:)
+	else:
+		if e[15]!=0 and row[3]!=e[15]:
+			let _=la_observed_node_end_run(edit row:, edit ops:)
+			row[3]=e[15]
+			row[8]=row[12]
+		return
+	row[0]=1
+	row[1]=e[12]
+	row[2]=e[14]
+	row[3]=e[15]
+	row[8]=0
+	row[12]=0
+
+fn la_obs_store(edit row: Slice[u64], e: Slice[u64], edit ops: Slice[u64]) -> void:
+	facets fuel
+	let n=as_u32(row[10])
+	var pos=n
+	for i in 0..<n:
+		if la_obs_question(row:, e:, i: i):
+			pos=i
+			break
+	if pos==n and n==LA_OBS_LIMIT:
+		row[8]=1
+		if e[15]==0: row[12]=1
+		return
+	let _=la_observed_answer_retain(q: e, at: 0, edit ops:)
+	if pos<n:
+		let _=la_observed_answer_release(q: row, at: la_obs_at(pos), edit ops:)
+	else:
+		row[10]=as_u64(n+1)
+	let boundary=as_u32(row[11])
+	if e[15]==0 and pos>=boundary:
+		while pos>boundary:
+			let dst=la_obs_at(pos)
+			for k in 0..<10: row[dst+k]=row[dst-10+k]
+			pos=pos-1
+		row[11]=as_u64(boundary+1)
+	let at=la_obs_at(pos)
+	for k in 0..<10: row[at+k]=e[k]
+
+@export_abi
+pub fn la_layout_job_record_observation_inner(edit row: Slice[u64], e: Slice[u64], edit ops: Slice[u64]) -> bool:
+	facets fuel
+	if e.len<28 or not la_obs_valid(row:, ops:): return false
+	ops[0]=0
+	ops[1]=e[25]
+	ops[2]=0
+	if (e[10]>>63)!=0 or (e[11]!=0 and e[10]==e[12]): return true
+	if la_obs_replay_match(edit row:, e:, edit ops:): return true
+	ops[0]=1
+	let _=la_obs_switch(edit row:, e:, edit ops:)
+	if e[11]==0:
+		row[0]=0
+		row[1]=0
+		row[2]=0
+		row[3]=0
+		let _=la_observed_node_clear_questions(edit row:, edit ops:)
+		row[8]=0
+		if e[27]==0:
+			let _=la_obs_accept(edit row:, fragment: e[9], edit ops:)
+		return true
+	let _=la_obs_start_run(edit row:, e:, edit ops:)
+	if la_obs_ineligible(e): row[8]=1
+	if (e[1]==2)!=(e[27]==1): return true
+	if e[1]==0:
+		let _=la_obs_accept(edit row:, fragment: e[9], edit ops:)
+	if row[8]!=0:
+		if e[15]==0: row[12]=1
+		return true
+	let _=la_obs_store(edit row:, e:, edit ops:)
+	return true
+
+fn la_layout_job_record_observation(edit row: Slice[u64], e: Slice[u64], edit ops: Slice[u64]) -> bool:
+	facets fuel
+	if e.len<28 or e[18]!=0: return false
+	return la_layout_job_record_observation_inner(edit row:, e:, edit ops:)
