@@ -254,3 +254,47 @@ pub fn test_web_surfaces_final_rename_round() -> bool:
 	if not web_surfaces_insert(edit heap: heap.as_mut_slice(), edit table: table.as_mut_slice(), edit draft:, path: b"regions/3.js", data: b"regions/2.js"): return false
 	if not web_surfaces_regions(store: b"", docs: empty.as_slice().take(0), edit heap: heap.as_mut_slice(), edit table: table.as_mut_slice(), edit draft:, edit keys: keys.as_mut_slice(), edit changes: changes.as_mut_slice(), edit next: next.as_mut_slice(), edit a: a.as_mut_slice(), edit b: b.as_mut_slice()): return false
 	return draft.count==4 and table[1]==54 and table[5]==54 and table[9]==54 and table[13]==54
+
+pub fn test_web_surfaces_module_separator() -> bool:
+	// The first entry of the Rust manifest ends at byte 184, just
+	// before the comma. Neither a missing comma nor a missing next
+	// entry can count as a successful module list.
+	var heap: FixedArray[u8,12000]=fixed_new()
+	var table: FixedArray[u32,8]=fixed_new()
+	var manifest: FixedArray[u8,185]=fixed_new()
+	var buf: FixedArray[u8,6600]=fixed_new()
+	var store: FixedArray[u8,512]=fixed_new()
+	var rows: FixedArray[u32,46]=fixed_new()
+	var draft=WebSurfacesDraft(used: 0, count: 0)
+	var n: u32=0
+	if web_surfaces_modules(edit heap: heap.as_mut_slice(), edit table: table.as_mut_slice(), edit draft:, edit manifest: manifest.as_mut_slice().take_mut(184), edit n:, edit buf: buf.as_mut_slice(), edit store: store.as_mut_slice(), edit rows: rows.as_mut_slice()): return false
+	if n!=184 or draft.count!=2: return false
+	n=0
+	draft=WebSurfacesDraft(used: 0, count: 0)
+	if web_surfaces_modules(edit heap: heap.as_mut_slice(), edit table: table.as_mut_slice(), edit draft:, edit manifest: manifest.as_mut_slice(), edit n:, edit buf: buf.as_mut_slice(), edit store: store.as_mut_slice(), edit rows: rows.as_mut_slice()): return false
+	return n==185 and manifest[184]==44
+
+pub fn test_web_surfaces_hash_admission() -> bool:
+	var hashes: FixedArray[u8,44]=fixed_new()
+	var spans: FixedArray[u32,2]=fixed_new()
+	var n: u32=0
+	spans[1]=999
+	if web_surfaces_add_hash(body: b"a", script: false, edit hashes: hashes.as_mut_slice(), edit spans: spans.as_mut_slice().take_mut(1), edit count: n): return false
+	if web_surfaces_add_hash(body: b"a", script: false, edit hashes: hashes.as_mut_slice().take_mut(43), edit spans: spans.as_mut_slice(), edit count: n): return false
+	if n!=0 or spans[1]!=999: return false
+	if not web_surfaces_add_hash(body: b"a", script: false, edit hashes: hashes.as_mut_slice(), edit spans: spans.as_mut_slice(), edit count: n): return false
+	return n==1 and spans[1]==44
+
+pub fn test_web_surfaces_attach_error_precedence() -> bool:
+	var rows: FixedArray[u32,1]=fixed_new()
+	var heap: FixedArray[u8,1]=fixed_new()
+	var table: FixedArray[u32,1]=fixed_new()
+	var manifest: FixedArray[u8,1]=fixed_new()
+	var a: FixedArray[u8,1]=fixed_new()
+	var b: FixedArray[u8,1]=fixed_new()
+	var c: FixedArray[u8,1]=fixed_new()
+	var dst: FixedArray[u8,1]=fixed_new()
+	var spans: FixedArray[u32,1]=fixed_new()
+	var changes: FixedArray[u32,1]=fixed_new()
+	var next: FixedArray[u32,1]=fixed_new()
+	return web_surfaces_attach(store: b"", rows: rows.as_slice(), files: 0, edit heap: heap.as_mut_slice(), edit table: table.as_mut_slice(), edit manifest: manifest.as_mut_slice(), edit a: a.as_mut_slice(), edit b: b.as_mut_slice(), edit c: c.as_mut_slice(), edit dst: dst.as_mut_slice(), edit spans: spans.as_mut_slice(), edit changes: changes.as_mut_slice(), edit next: next.as_mut_slice())==-3
