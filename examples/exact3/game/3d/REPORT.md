@@ -1,17 +1,19 @@
 # Game 3D lead results
 
-This is a values integration in a mixed game workspace. The frozen
-layout and 13-way assignment cover all 142 Rust files. The lead's six
-files account for 820 of 37,373 physical lines. The split follows
-WORKAROUNDS R6. Every other file belongs to one of 12 open groups in
-GROUPS.tsv, so none of those paths is claimed a second time here.
+The mixed game workspace replaces values and directional shadows.
+The lead also owns the active clusters group (22 files, 3,386 lines).
+The frozen layout and 13-way assignment cover 142 files. The two
+implemented groups have 13 files and 2,963 of 37,373 physical Rust
+lines. The root ledger holds values. The sun ledger holds the other
+seven paths. The cluster ledger records two more files in progress.
+Each Rust file appears in one assignment.
 
 | Highest rung reached | Files | Rust lines | Scope |
 |---|---:|---:|---|
-| No evidence in this lane | 136 | 36,553 | 37 sources, 91 tests, eight examples in other groups |
+| No evidence in this lane | 127 | 33,945 | 33 sources, 86 tests and eight examples in other groups |
 | 1 only | 0 | 0 | |
-| 2 only | 0 | 0 | |
-| 3, release | 6 | 820 | Four complete source files (782), two replayed test files (38) |
+| 2 only | 2 | 465 | Illuminance and the current part of clusters.rs |
+| 3, integrated | 13 | 2,963 | Six complete source files (1,355), seven replayed test files (1,608) |
 | 4 | 0 | 0 | Reserved for the coordinator |
 
 ## Verification
@@ -21,22 +23,39 @@ evidence.json. All build output is in scratch. No reference source,
 shipping code or compiler was edited.
 
 * The 142 paths, file counts, 13 groups, dependency order, single-writer
-  rule, six lead rows, 218 vendor checksums and frozen schema passed
+  rule, two coverage ledgers, 263 vendor checksums and frozen schema passed
   validation. The 91 record tests read all 502 fields on native optimized,
   sanitizer and Pilot builds. The independent multi-file test also passed
   on all three builds and Wasm. A separate build with RUST_TREE set
   to an absent directory produced both libraries and ran the graph.
-* Lean verified the library for native64 and wasm32. Each has 150 approved
-  sites and 48 residual checks. The three-arm differential passed 30
-  batches over 1,189 vector rows. Node executed the 30 Wasm batches.
-* The full gate refused all 21 directed edits. Across the independent
-  five-file sweep, 199 of 200 mutations were refused. The one equivalent
+* Lean verified the library for native64 and wasm32. Each has 342 approved
+  sites and 90 residual checks. The three-arm differential passed 30
+  values batches over 1,189 rows and 43 sun batches over 272 rows.
+  Node ran the same 73 batches on Wasm.
+* The gate refused 21 directed values edits and 21 sun edits. The
+  independent sweeps refused 199 of 200 values edits and 155 of 155
+  sun edits. The one equivalent
   case is in mutation-survivors.tsv. No final trial timed out.
 * The native shader comparison covered 16 shaders at six output lengths
   each. The integrated release run passed 232 3D tests with 31 ignored
   and five sky tests with none ignored. All eight test programs finished.
   The additional wire example compared all 325 ordinary records and 15
   declaration rows with stock and checked 258 evolution cases.
+* All 39 development tests in the five sun modules returned through K.
+  Of those, 31 reached the sun functions and eight used the values layer
+  alone. The full development and release probes recorded 810 and 79 fit
+  calls respectively. Every matrix word and publication decision matched
+  stock. The combined release and targeted debug run independently
+  rechecked 161 live fit calls. The two direct consumers of the receiver shader passed four
+  terrain and four foliage tests in release.
+* The differential used a million generated inputs per reader, including
+  invalid UTF-8, malformed flags, missing shader anchors and partial
+  fields. A separate million-camera probe matched all inputs, including
+  15,626 near-plane refusals. All 72 lead binding bypasses failed their
+  Rust comparisons.
+* For 8,192 three-cascade fits the median was 1.670 ms for Rust and
+  2.642 ms for K. Peak RSS was 2,113,536 bytes each. The repeat Rust
+  measurement varied by 49%. Raw results are in sun/oracle/bench.json.
 * Stock release passed 232 3D and three mesh-gen tests with 31 ignored
   in 3D. The sky suite is the dependent used for the adapter.
 * The named benchmark recorded 11 pairs, two warmups and three separate
@@ -78,9 +97,37 @@ shipping code or compiler was edited.
   compares byte-identical with its provider. The brief requires unchanged
   vendor copies. The check excluding vendor passes.
 
+* The first sun adapter had five E0599 diagnostics. Rigid and moving
+  solids have separate method implementations. The adapter now uses
+  typed callbacks for both. The first combined mutation run stopped at
+  `assert code.count(old)==1` because the baked guard appeared three
+  times. Matching the return expression identifies the intended site.
+* The first named-call probe failed with
+  `FileNotFoundError: test-entries.tsv`. The instrumenter stopped at the
+  closing brace of the generated unsafe call. It now checks coverage
+  of the generated wrappers before Cargo runs. A second development
+  probe matched the complete set of 39 test names.
+* CPU fitting initially rejected a fourth cascade. Rust computed three
+  matrices and used all four split boundaries. The new CPU guard and
+  ten boundary vectors preserve this while the renderer keeps its limit.
+* The subsequent repository check passed in 12.04 seconds, including
+  22 regression cases, 271 LLP documents and 1,641 references.
+
+## Local lights
+
+The first native spotlight call failed with `expected G3Spot, found
+&G3Spot`. The generated interface passes this small record by value.
+The corrected release run passed 232 3D and five sky tests. The combined
+gate is still pending for this addition. The first 301 stock rows cover
+illuminance, projection, light packing and cell ranking. The larger
+31-batch replay also checks 14 frames and one stable distance sort.
+Every frame compares binding, offset, length, every data word and all
+seven work counts. Its mutation sweep and integrated gate are in progress.
+
 ## Remaining work
 
-The coordinator can staff all 12 ready groups. Their path lists, owners,
+Ten ready groups remain open. The lead is connecting the grid to the
+renderer and porting lamp admission and per-view storage. Their path lists, owners,
 prerequisites and K entry points are in GROUPS.tsv, PLAN.md and README.md.
 Their code and test adapters have not landed here. Integrate them in
 provider order before claiming any whole-crate rung. The separate

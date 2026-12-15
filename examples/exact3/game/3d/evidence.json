@@ -4,7 +4,7 @@
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
   "commands": [
     {
-      "command": "bash ./check.sh",
+      "command": "env G3_JOIN_CHECK=1 bash ./check.sh",
       "exit": 0,
       "cwd": "sun"
     },
@@ -620,12 +620,12 @@
   "rungs": {
     "1": {
       "native64": {
-        "approved": 340,
-        "residual": 92
+        "approved": 342,
+        "residual": 90
       },
       "wasm32": {
-        "approved": 340,
-        "residual": 92
+        "approved": 342,
+        "residual": 90
       }
     },
     "2": {
@@ -1640,7 +1640,7 @@
       "passed": 237,
       "ignored": 31,
       "programs": 8,
-      "archive_sha256": "e01bbd39a0ddb3cfe102d532929e02669c4f432aa5029fb0cce1b0b58c87ccd6",
+      "archive_sha256": "d090d96b5c30869d4f03644d2e6eba49cda43e9b720be507f8d40d09dedd2cf0",
       "live_fits": 161,
       "early_returns_refused": 72
     }
@@ -1648,31 +1648,36 @@
   "group_checks": {
     "sun": {
       "command": 0,
-      "sha256": "bf50b4d5956fb948b807402c5721f660e09033cf8a08da43bdecc7b7ee49bb86",
+      "sha256": "fa279a6b637753624309a310e62958ed63186a3297f539b9bcd4e580604759e0",
       "rungs": {
         "1": {
           "native64": {
-            "approved": 340,
-            "residual": 92
+            "approved": 342,
+            "residual": 90
           },
           "wasm32": {
-            "approved": 340,
-            "residual": 92
+            "approved": 342,
+            "residual": 90
           }
         },
         "2": {
           "test": {
             "ok": true,
-            "passed": 41,
+            "passed": 43,
             "failed": 0,
             "arms": [
               "native-o3",
               "native-asan-ubsan",
               "pilot"
             ],
-            "wasm": 41
+            "wasm": 43
           },
-          "mutations_refused": 20
+          "mutations_refused": 21,
+          "generated_cameras": {
+            "seed": "286ab3e178de0321",
+            "rows": 1000000,
+            "refused": 15626
+          }
         }
       }
     }
@@ -1688,15 +1693,20 @@
         "files": 6,
         "lines": 820
       },
+      "clusters": {
+        "files": 22,
+        "lines": 3386
+      },
       "sun": {
         "files": 7,
         "lines": 2143
       }
     },
-    "vendor_files": 221,
+    "vendor_files": 263,
     "sha256": "a8554a6b0ed1e11a251645767d45c769cc68e98d27e10aa93a603a1a45d67520",
     "fields": 502,
     "records_tested": 91,
+    "cross_file_roundtrips": 91,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
