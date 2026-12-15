@@ -105,6 +105,12 @@ also cost retries. Calls now follow declaration order and snapshot
 s.top before editing s. Much of the K source repeats disjoint slice
 arguments. Grouping loans with checked disjointness would help.
 
+The first archived audit stopped when all 57 deliberately faulty calls
+passed. The new named entry points selected their normal operation,
+losing the encoded fault ID. The test transformation now forwards that
+ID through each named entry and checks every injection site. The original
+requirement that every seeded call fail is unchanged.
+
 The first mutation run missed selector equality and a wrong sound
 keyword. The Wasm replay now checks every selector pair and the private
 probe calls sound_decl on the wrong keyword. The final kmutate sample

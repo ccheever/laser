@@ -18,6 +18,17 @@ s=Path('joined.lsrk').read_text()
 s=s.replace('record CsSteps:', 'record CsSteps:\n  fault: u32')
 s=s.replace('CsSteps(tree: t,','CsSteps(fault: op/10, tree: t,')
 before,entry=s.split("fn cs_st_parse(",1)
+# The ABI carries the selector in the upper decimal digits. The named
+# wrappers normally choose a constant operation, so forward the selector
+# through them too. A missing injection must fail the negative control.
+for op,name in enumerate(("step","test_decl","font_decl","sound_decl")):
+    wrapper=f"cs_p_{name}("
+    assert entry.count(wrapper)==2
+    entry=entry.replace("fn "+wrapper,"fn "+wrapper+"seed: u32, ")
+    entry=entry.replace("r="+wrapper,"r="+wrapper+"seed: op/10, ")
+    plain=f"op: {op}, context:"
+    assert entry.count(plain)==1
+    entry=entry.replace(plain,f"op: seed*10+{op}, context:")
 s=before+"fn cs_st_parse("+entry.replace("if op==","if op%10==")
 s=s.replace('  s.code=code\n  s.idx=idx','  s.code=code\n  if s.fault==code: s.code=599\n  s.idx=idx')
 s=s.replace('  let id=cs_tree_put(edit t:, edit rows:, edit cells:, ranges:, edges:, kinds:, kind:, tag:, payload:)', '''  var variant=tag

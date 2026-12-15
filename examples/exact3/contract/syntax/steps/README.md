@@ -115,7 +115,7 @@ passes stay Rust in this integration. The launch vocabulary is a constant
 at the adapter boundary. The parser logic and AST construction in K
 build independently of Rust. The other groups own their coverage.
 
-The oracle directory contains 1,349 lines of test and build code outside
+The oracle directory contains 1,360 lines of test and build code outside
 the adapter and 791 lines under adapter, including test-only tracing,
 skip controls and installation scripts. Neither total counts as K port
 coverage. The harness links stock Rust for public comparisons. A second
