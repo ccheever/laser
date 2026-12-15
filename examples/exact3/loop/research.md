@@ -282,3 +282,13 @@ test result: FAILED. 12 passed; 1 failed; 0 ignored; 0 measured; 495 filtered ou
 
 LOOP_FIXTURE_DIR allows the temporary test repositories to use the
 larger local volume. The disk test and the fixture are unchanged.
+
+The rerun with the alternate fixture directory passed all 13 stock cases,
+15 capture cases and the adapter checks. It exercised 771 distinct
+scheduler observations in 78 batches per arm and 1,956 calls in Wasm.
+The units replay passed 228 batches per arm. See units/research.md for
+its scope. The joined builds now include Active and report 164 approvals
+and 161 remaining sites on each target. The same Wasm module replayed
+978 scheduler calls, 4,897 unit queries and 828 price events, plus all
+503 fields across 89 records. No other group directories or requests had
+landed as of 3b5476346.

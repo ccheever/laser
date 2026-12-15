@@ -4,41 +4,49 @@
   "laser": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "source_sha256": "b3b266a58288fa1abb28d77e3f01fc90aec5929913ab7ccfc6858ab011968b83",
+  "source_sha256": "66e8baef2e511d16a0aa6f01b54a45ad5b9f6a0a752401d8f7285c0161778126",
+  "events_sha256": "1c74f7613cbd95ffbdb9f3c889cf5847f36c795c86a41526089d20027876f332",
   "vectors_sha256": "078924035a8f7d1ad5433c1ded4c7aeadd2259cb5ce244d888046ca4fd5ab112",
   "rung1": {
     "native": {
       "command": "laser build units.lsrk --release --lean --static-lib libunits.a --emit-abi abi --json",
-      "approved": 44,
-      "residual": 13
+      "approved": 86,
+      "residual": 121
     },
     "wasm32": {
       "command": "laser build units.lsrk --release --lean --target=wasm32 -o units.wasm --json",
-      "approved": 44,
-      "residual": 13
+      "approved": 86,
+      "residual": 121
     }
   },
   "oracle": {
-    "command": "cargo test --offline --locked -p exact-loop --lib -- units::lo_boundaries units::table_checks::blocking_policy_refuses_each_invariant units::table_checks::blocking_trigger_paths:: units::table_checks::blocking_selection_margin_refuses_a_seeded_overlap_and_deduplicates_commands --test-threads=1",
-    "passed": 4,
+    "command": "cargo test --offline --locked -p exact-loop --lib -- units::budget::lo_price_cases units::lo_boundaries units::table_checks::blocking_policy_refuses_each_invariant units::table_checks::blocking_trigger_paths:: units::table_checks::blocking_selection_margin_refuses_a_seeded_overlap_and_deduplicates_commands --test-threads=1",
+    "passed": 5,
     "cases": [
+      "units::budget::lo_price_cases",
       "units::lo_boundaries",
       "units::table_checks::blocking_policy_refuses_each_invariant",
       "units::table_checks::blocking_selection_margin_refuses_a_seeded_overlap_and_deduplicates_commands",
       "units::table_checks::blocking_trigger_paths::seeded_dead_triggers_are_each_refused_and_live_ones_kept"
     ],
-    "recorded": 4899
+    "recorded": 4916
   },
   "comparison": {
     "command": "laser test replay.lsrk --json",
-    "passed": 205,
+    "passed": 228,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "distinct": 4899,
-    "wasm": 9796,
+    "budget": {
+      "cases": 23,
+      "events": 828,
+      "wasm_events": 1656,
+      "wasm_command": "node oracle/budget.js units.wasm oracle/events.jsonl events.jsonl"
+    },
+    "distinct": 4916,
+    "wasm": 9813,
     "wasm_command": "node oracle/wasm.js units.wasm vectors.jsonl live.jsonl"
   },
   "prior_sweep": {
@@ -47,6 +55,21 @@
     "refused": 269,
     "explained": 6,
     "timeout": 0
+  },
+  "budget_faults": {
+    "command": "laser build fault.lsrk --dev --lean --target=wasm32 -o fault.wasm && node oracle/budget.js fault.wasm oracle/events.jsonl",
+    "refused": [
+      "empty_prepare",
+      "ignore_command",
+      "same_amount",
+      "charge_twice",
+      "early_leave",
+      "last_active",
+      "rollback",
+      "backward",
+      "short",
+      "winner_price"
+    ]
   },
   "mutations": {
     "command": "laser build fault.lsrk --dev --lean --target=wasm32 -o fault.wasm && node oracle/wasm.js fault.wasm oracle/vectors.jsonl",
@@ -74,6 +97,7 @@
   "generated": {
     "command": "cargo build --release --offline --locked -p exact-loop --example compare_units --message-format=json && compare_units compare",
     "iterations": 1000000,
+    "price_events": 1000000,
     "entries": [
       "gate",
       "hourly_host",
@@ -106,7 +130,9 @@
       "control",
       "game_path",
       "literal",
-      "read_only_prepare"
+      "read_only_prepare",
+      "price_start",
+      "price_event"
     ]
   },
   "stock_diagnostic": {
