@@ -28,3 +28,17 @@ round,Rust ns,K ns,control ns,Rust KiB,K KiB,control KiB
 9,15462653,17800667,15361622,2048,2048,2048
 10,19138800,17783415,15616324,1920,2048,1920
 ```
+
+## Rendering
+
+[observed] The first differential run failed at seed 456, case 0.
+Screen x returned bits 1063217661 instead of 1063217662. The emitted
+C multiplied the normalized coordinate by a double literal. Binding
+half, bias and thresholds to f32 fixed the mismatch. The same 10000
+cases passed. Lean initially reported "function 15 failed Lean cutpoint
+check, function 19 failed Lean cutpoint check" for gh_get and its caller.
+Binding the table count before the loop fixed it. The 10-test build
+approved 116/164 sites and retained 48 checks. The K table uses five
+words per row in fixed storage. An undersized destination refuses
+before writing. The open plan preserves the two attempts without
+requiring a callable value. Platform opening remains external.
