@@ -1,17 +1,27 @@
 struct Door {
     epoch: ReplyEpoch,
-    log: Vec<u64>,
+    log: Vec<Vec<u64>>,
 }
 
 impl Door {
     fn reserve(&mut self, kind: u32, op: Option<OperationId>, read: u64) -> Ticket {
         let (epoch,counter)=op.map_or((0,0),|op|(op.epoch,op.counter));
         loop {
-            let ticket=k::eo_mint(&mut self.log,kind,epoch,counter,read).unwrap();
-            if ticket!=0 { return ticket }
-            let n=self.log.len().checked_mul(2).unwrap().max(6);
-            self.log.resize(n,0);
+            if self.log.is_empty() { self.log.push(vec![0;1+256*5]) }
+            let last=self.log.len()-1;
+            let local=k::eo_mint(&mut self.log[last],kind,epoch,counter,read).unwrap();
+            if local!=0 {
+                let ticket=k::eo_global(last as u64,local).unwrap();
+                assert_ne!(ticket,0);
+                return ticket
+            }
+            self.log.push(vec![0;1+256*5]);
         }
+    }
+
+    fn page(&self,ticket:Ticket)->&[u64] {
+        let page=k::eo_ticket_page(ticket).unwrap();
+        self.log.get(page as usize).map_or(&[],Vec::as_slice)
     }
 
     fn verdict(code:u32) -> Verdict {

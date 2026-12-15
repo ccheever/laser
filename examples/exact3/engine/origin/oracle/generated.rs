@@ -74,7 +74,110 @@ fn schemas()->Vec<Schema> {
         Some(Schema{metadata:s[..28].to_vec(),tail,parts,want})
     }).collect()
 }
+include!("adapter/cursors.rs");
+
+fn wide_inputs(){
+    let mut seen=Cursors::default();
+    let mut set=std::collections::HashSet::new();
+    for n in [0,65535,65536,70000,16777215,16777216] {
+        let text="x".repeat(n);
+        let mut frame=vec![0;n+4];
+        assert!(k::eo_store_cursor(&mut frame,0,text.as_bytes()).unwrap());
+        assert_eq!(word(&frame,0) as usize,n);
+        assert_eq!(k::eo_cursor(&frame,text.as_bytes()).unwrap(),1);
+        assert!(!seen.contains(&text));
+        seen.insert(text.clone());
+        assert!(seen.contains(&text));
+    }
+    for i in 0..24000 {
+        let text=format!("cursor-{}",i%16000);
+        assert_eq!(seen.contains(&text),set.contains(&text));
+        seen.insert(text.clone());
+        set.insert(text);
+    }
+    assert_eq!(seen.count,set.len()+6);
+    assert!(seen.bins.iter().map(Vec::len).max().unwrap()<32);
+    for t in set {assert!(seen.contains(&t))}
+    let mut keys=vec![0;16000];
+    let mut heads=vec![0;16000];
+    let mut links=vec![0;16000];
+    for i in 0..16000 {
+        let offset=i*256;
+        assert_eq!(k::eo_prepare(&mut keys,&mut heads,&mut links,i,offset,7).unwrap(),2);
+        assert_eq!(k::eo_prepare(&mut keys,&mut heads,&mut links,i+1,offset,7).unwrap(),1);
+    }
+    for i in 0..16000 {
+        assert_eq!(k::eo_executable(&keys,&heads,&links,i*256,7).unwrap(),1+u64::from(i));
+    }
+    let mut pages=vec![vec![0;1281];3];
+    for i in 0..768 {
+        let page=i/256;
+        let local=k::eo_mint(&mut pages[page],3,0,0,i as u64).unwrap();
+        let t=k::eo_global(page as u64,local).unwrap();
+        assert_eq!(t,(1<<48)+i as u64);
+        let at=k::eo_ticket_page(t).unwrap() as usize;
+        assert_eq!(k::eo_read(&pages[at],k::eo_local(t).unwrap()).unwrap(),i as u64);
+    }
+}
+
+// Generate the logical plan and the expected parts together, independently
+// of the K reader. Spread key indices through and beyond the enum records.
+fn fresh(i:u32, mut r:u64)->Schema {
+    fn push(bytes:&mut Vec<u8>,s:&str){
+        bytes.extend((s.len() as u32).to_le_bytes());
+        bytes.extend(s.as_bytes())
+    }
+    let n=2+(r%8) as u32;
+    let key=i%n;
+    let pair=r&16!=0;
+    let ranked=r&32!=0;
+    let served=pair||ranked||r&64!=0;
+    let flags=64*u32::from(served)+4*u32::from(ranked);
+    let other=(key+1)%n;
+    let second=if pair {other+1}else{0};
+    let start=i%43;
+    let metadata=[flags,start,n,start+key,if pair{start+other}else{u32::MAX},u32::MAX,0]
+        .into_iter().flat_map(u32::to_le_bytes).collect();
+    let name=|j|format!("f{j}-λ-{i}");
+    let mut parts=vec![name(key)];
+    if pair||ranked {
+        parts.extend(["served-v2",if pair{"2"}else{"1"},if ranked{"position"}else{"key"}].map(str::to_string));
+        if pair {parts.push(name(other))}
+    } else if served { parts.push("served".into()) }
+    let mut tail=vec![];
+    let total=n+u32::from(ranked);
+    let mut want=vec![0,0,1,total,1+u32::from(pair),key+1,second,
+        1+u32::from(pair&&!ranked),if ranked{total}else{key+1},0,if ranked{0}else{second},u32::from(served),0,1];
+    for j in 0..n {
+        let x=random(&mut r);
+        let is_key=j==key||pair&&j==other;
+        let opt=u32::from(served&&!is_key&&x&8!=0);
+        let kind=if is_key{2+2*(x as u32&1)}else{[2,3,4,4][x as usize%4]};
+        let entity=if kind!=3&&x&16!=0{"entity"}else{""};
+        let count=if kind==4&&entity.is_empty(){[0u32,1,2,3,9,10,11,19,99,100][(x>>8) as usize%10]}else{0};
+        tail.extend((kind as u32).to_le_bytes());
+        tail.extend(opt.to_le_bytes());
+        push(&mut tail,&name(j));push(&mut tail,entity);
+        tail.extend(count.to_le_bytes());
+        if opt!=0 {parts.push("option".into())}
+        parts.push(name(j));
+        if !entity.is_empty(){parts.extend(["id".into(),entity.into()])}
+        if count==0 {parts.push(["number","bool","string"][kind as usize-2].into())}
+        else {
+            parts.extend(["enum".into(),count.to_string()]);
+            for a in 0..count {
+                let m=format!("m{a}");
+                push(&mut tail,&m); parts.push(m);
+            }
+        }
+        want.extend([j+1,if served&&is_key&&kind==2{1}else{kind},opt]);
+    }
+    if ranked {want.extend([total,0,0])}
+    Schema{metadata,tail,parts,want}
+}
+
 fn main() {
+    wide_inputs();
     const SEED:u64=0x87a5_2103_433e_d471;
     let mut seed=SEED;
     let plans=schemas();
@@ -98,6 +201,14 @@ fn main() {
             _=>{}
         }
         macro_rules! same {($actual:expr,$expected:expr)=>{assert_eq!($actual,$expected,"{} input {i} rng {start:#x} bytes {bytes:?}",stringify!($actual))}}
+        let scheme=if r&1==0 {"http"} else {"https"};
+        let host=["","a","a:","[::1]:","a:80","x@y:","a:9","127.0.0.1:"][i as usize%8];
+        let control=["","\t","\r","\n","\r\n","\t\t","\t\r","\n\t"][i as usize/8%8];
+        let url=format!("{scheme}://{host}{control}/site{i}.example/a?b=1#c");
+        let mut corrected=vec![0;url.len()];
+        let len=k::eo_authority(url.as_bytes(),&mut corrected).unwrap() as usize;
+        let changed=if len==0{&url}else{std::str::from_utf8(&corrected[..len]).unwrap()};
+        assert_eq!(exact_core_fetch::normalized_request_url(changed),exact_core_fetch::normalized_request_url(&url),"url {url:?} => {changed:?}");
         same!(k::eo_wall(&bytes).unwrap(),bytes==b"exactTime");
         same!(k::eo_prohibited(&bytes).unwrap(),bytes.eq_ignore_ascii_case(b"Authorization"));
         same!(k::eo_elapsed(&bytes).unwrap(),bytes.chunks_exact(2).any(|op|op==[33,0]));
@@ -200,7 +311,10 @@ fn main() {
         let mut result=vec![0;kinds.len()];
         same!(k::eo_row(i,actual,version,ranked,&kinds,&tags,&mut result).unwrap(),valid);
         if valid {converted[0]=tags[0]|(kinds[0]&8);same!(result,converted)}else{row_errors+=1}
-        let spec=&plans[(r as usize)%plans.len()];
+        let hash=bytes.iter().fold(r,|h,b|(h^u64::from(*b)).wrapping_mul(1099511628211));
+        same!(k::eo_hash(r,&bytes).unwrap(),hash);
+        let fresh_plan=fresh(i,r);
+        for spec in [&fresh_plan,&plans[(r as usize)%plans.len()]] {
         let name=format!("{}-{i}",["","\r\n","例","👩‍💻","\0","key","{[<>]}","\u{1f}"][i as usize%8]);
         let mut s=spec.metadata.clone();
         s.extend((u32::try_from(name.len()).unwrap()).to_le_bytes());s.extend(name.as_bytes());s.extend(&spec.tail);
@@ -212,13 +326,14 @@ fn main() {
         let mut want=spec.want.clone();
         let mut got=vec![0;want.len()];
         let n=if let Ok(a)=app {want[0]=collection_id(a,&name).unwrap();want[1]=shape;u32::try_from(want.len()).unwrap()}
-              else {invalid+=1;want.fill(0);0};
+              else {if std::ptr::eq(spec,&fresh_plan) {invalid+=1} want.fill(0);0};
         same!(k::eo_descriptor(&s,&bytes,&mut got).unwrap(),n);
         same!(&got,&want);
         if n!=0 {want[1]=i}
         got.fill(0);
         same!(k::eo_catalog(&s,&bytes,i,&mut got).unwrap(),n);
         same!(&got,&want);
+        }
         count+=1;
     }
     println!("{SEED} {count} {invalid} {row_errors} {}",plans.len());

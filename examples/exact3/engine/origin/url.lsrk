@@ -1,0 +1,39 @@
+// The raw spelling is checked before URL preprocessing. Dropping ASCII
+// tabs and line breaks can expose an empty port or additional slashes.
+// Preserve the raw refusal for a literal trailing colon or empty authority.
+// Return zero when the original spelling should go to the URL parser.
+@export_abi
+pub fn eo_authority(s: Slice[u8], edit dst: Slice[u8]) -> u32:
+	var start: u32=0
+	if s.len>=7 and s.eq_at(0,b"http://"): start=7
+	if s.len>=8 and s.eq_at(0,b"https://"): start=8
+	if start==0: return 0
+	var end=start
+	var last=start
+	while end<s.len:
+		let c=s[end]
+		if c==47 or c==35 or c==63: break
+		if c==64: return 0
+		end+=1
+		if c!=9 and c!=10 and c!=13: last=end
+	if last==end: return 0
+	var left=start
+	if last==start:
+		end=eo_slashes(s:, pos: end)
+	else:
+		if s[last-1]!=58: return 0
+		left=last-1
+	return eo_remove(s:, left:, end:, edit dst:)
+
+fn eo_remove(s: Slice[u8], left, end: u32, edit dst: Slice[u8]) -> u32:
+	let n=left+(s.len-end)
+	if dst.len<n: return 0
+	for i in 0..<left: dst[i]=s[i]
+	for i in 0..<s.len-end: dst[left+i]=s[end+i]
+	return n
+
+fn eo_slashes(s: Slice[u8], pos: u32) -> u32:
+	var p=pos
+	while p<s.len and s[p]==47:
+		p+=1
+	return p

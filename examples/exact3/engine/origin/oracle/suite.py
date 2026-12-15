@@ -2,11 +2,12 @@ import os, re
 from pathlib import Path
 import adapter, observe, reach
 
-def suite(run,stage,name):
+def suite(run,stage,name,extra=None):
     work=Path(os.environ['TMPDIR'])
     cmd=['cargo','test','--offline','--locked','-p','exact-engine-origin','-p',
          'exact-engine-origin-development','--all-features','--','--test-threads=1']
     overrides={'CARGO_TARGET_DIR':str(work/'integration'),'EO_OUT':str(work),'EO_TRACE':str(work/'observations')}
+    overrides.update(extra or {})
     log=run(*cmd,cwd=stage,overrides=overrides)
     (work/(name+'.log')).write_text(log)
     counts=re.findall(r'test result: ok\. (\d+) passed; 0 failed; (\d+) ignored',log)
@@ -21,7 +22,16 @@ def harvest(run):
     observe.observe()
     path=Path(os.environ['TMPDIR'])/'observations'
     path.write_text('')
-    result=suite(run,observe.stage,'observer')
+    import refusals,shutil,json
+    folder=refusals.observe(path.parent,observe.tree,observe.stage)
+    try:
+        result=suite(run,observe.stage,'observer',{'EO_CANDIDATES':str(folder)})
+    finally:
+        shutil.copyfile(observe.tree/'plan/src/collection.rs',observe.stage/'plan/src/collection.rs')
+    candidates=refusals.snapshots(folder)
+    assert candidates==json.loads(Path('oracle/plan-inputs.json').read_text())
+    for name in refusals.names:
+        assert f'test {name} ... ok' in (path.parent/'observer.log').read_text()
     expected=fixtures(run)
     rows=[line.rstrip() for line in path.read_text().splitlines()]
     data=''.join(line+'\n' for line in sorted(set(rows)))
@@ -71,7 +81,7 @@ def endpoints(run,name,native=False):
     args=[]
     if native:
         name+='-native'
-        args=['--exact','origin_native']
+        args=['origin_native']
         overrides.update(CARGO_TARGET_DIR=str(work/'native'),
                          RUSTFLAGS='--cfg exact_native --cfg exact_typography --cfg exact_canvas_images')
     extra=observe.crate/'tests/eo_endpoints.rs'

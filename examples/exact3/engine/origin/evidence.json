@@ -1,11 +1,37 @@
 {
+  "plan": {
+    "tests": 4,
+    "sha256": "a559fb31d4bb42e6b89ceb012ec313ebb8fa58652fec9ea26da17e8e821e289e",
+    "wasm": {
+      "approved": 1572,
+      "sites": 2271,
+      "residual": 699,
+      "tests": 4
+    },
+    "mutations": [
+      [
+        "r.error=plan_error(tag: PLAN_BAD_MAGIC",
+        "r.error=plan_error(tag: PLAN_INVALID"
+      ],
+      [
+        "r.pos!=site.statement_offset or r.pos<end",
+        "r.pos!=site.statement_offset"
+      ],
+      [
+        "if (as_u32(hit)&1073741824)!=0: return PLAN_REFUSE_ARGUMENT",
+        "if false: return PLAN_REFUSE_ARGUMENT"
+      ]
+    ]
+  },
   "generated": {
     "seed": 9774254864174339185,
     "per_entry": 1000000,
     "invalid_utf8": 687977,
     "row_refusals": 905195,
     "schemas": 31,
+    "fresh_schemas": 1000000,
     "entries": [
+      "eo_authority",
       "eo_bits",
       "eo_catalog",
       "eo_clocks",
@@ -14,6 +40,7 @@
       "eo_elapsed",
       "eo_envelope",
       "eo_field_number",
+      "eo_hash",
       "eo_launch",
       "eo_layout",
       "eo_position",
@@ -45,7 +72,7 @@
       "the_ordinary_core_refuses_a_collection_envelope"
     ]
   },
-  "successful_call_traces": 191,
+  "successful_call_traces": 192,
   "fixtures": {
     "notebook-origin-host": "Ok(Texts([\"a\"]))\n",
     "notebook-projected-host": "Ok(Texts([\"a\"]))\n",
@@ -59,23 +86,23 @@
   },
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rung1": {
-    "approved": 450,
-    "sites": 722,
-    "residual": 272,
-    "sha256": "96cc13cee34ec8817ef7b2a3a9bd0f7f391e2e5ae6fc32aeb65bac916e540293",
+    "approved": 482,
+    "sites": 759,
+    "residual": 277,
+    "sha256": "4a2db13b88dbbf7a67dada48f7cbd745b5f0f1b450309c59c6fcc2315fca0a45",
     "wasm_tests": {
-      "approved": 3586,
-      "sites": 4476,
-      "residual": 890,
-      "tests": 520
+      "approved": 4002,
+      "sites": 5242,
+      "residual": 1240,
+      "tests": 544
     },
     "wasm": {
-      "approved": 450,
-      "sites": 722,
-      "residual": 272
+      "approved": 482,
+      "sites": 759,
+      "residual": 277
     }
   },
   "rung2": {
@@ -87,7 +114,7 @@
       "dependent": 5,
       "ignored": 2
     },
-    "passed": 520,
+    "passed": 544,
     "mutations": [
       [
         "place+1",
@@ -158,8 +185,8 @@
         "ids[i]!=slot"
       ],
       [
-        "pairs[i*2+1]==size",
-        "pairs[i*2+1]!=size"
+        "keys[i-1]==key",
+        "keys[i-1]!=key"
       ],
       [
         "checked<sites",
@@ -178,8 +205,8 @@
         "n>=9007199254740991"
       ],
       [
-        "state[8]+=value",
-        "state[8]+=1"
+        "state[8]=state[8]+%value",
+        "state[8]=state[8]+%1"
       ],
       [
         "if paged: state[4]=0",
@@ -222,8 +249,8 @@
         "sample>0.0"
       ],
       [
-        "log.eq_at(p,token)",
-        "not log.eq_at(p,token)"
+        "eo_token_matches(log:, p:, token:)",
+        "not eo_token_matches(log:, p:, token:)"
       ],
       [
         "ops[i*2]==33",
@@ -310,8 +337,28 @@
         "if names.len+p<4"
       ],
       [
-        "if count>pairs.len/2",
-        "if count>=pairs.len/2"
+        "if count>keys.len",
+        "if count>=keys.len"
+      ],
+      [
+        "48+x%10",
+        "48+x%16"
+      ],
+      [
+        "for j in 0..<count: p=eo_after(s:, at: p)\n\treturn p+8",
+        "\n\treturn p+8"
+      ],
+      [
+        "as_u8(n>>16)",
+        "0"
+      ],
+      [
+        "as_u8(n>>24)",
+        "0"
+      ],
+      [
+        "0..<4: code[i+1]",
+        "0..<3: code[i+1]"
       ]
     ]
   },
@@ -350,7 +397,8 @@
       "ORACLE styled 23 24 \"Truncated { needed: 4, available: 0 }\""
     ],
     "native": [
-      "ORACLE native 0 0 0 0 Err(StaleGeneration) Idle"
+      "ORACLE native 0 0 0 0 Err(StaleGeneration) Idle",
+      "ORACLE native_image Accepted Idle"
     ],
     "skipped_call_failures": {
       "eo_account": [
@@ -361,6 +409,10 @@
         "exact_engine_origin",
         "development_tests::reply_tests::an_equal_reply_retries_a_nonfinite_derive"
       ],
+      "eo_bins": [
+        "exact_engine_origin",
+        "paged::paged_tests::the_window_law_refuses_a_page_that_hands_the_window_the_whole_load"
+      ],
       "eo_bits": [
         "eo_endpoints",
         "origin_endpoints"
@@ -368,6 +420,10 @@
       "eo_bound": [
         "exact_engine_origin",
         "served_tests::a_source_with_a_kept_secret_is_refused_at_admission"
+      ],
+      "eo_bucket": [
+        "exact_engine_origin",
+        "paged::paged_tests::the_window_law_refuses_a_page_that_hands_the_window_the_whole_load"
       ],
       "eo_capture": [
         "exact_engine_origin",
@@ -421,6 +477,10 @@
         "exact_engine_origin",
         "development_tests::reply_tests::an_equal_http_reply_wakes_the_projection"
       ],
+      "eo_field_kind": [
+        "exact_engine_origin",
+        "served_outcome_tests::existing_collection_shapes_keep_their_ids"
+      ],
       "eo_field_number": [
         "eo_endpoints",
         "origin_limits"
@@ -436,6 +496,14 @@
       "eo_for_plan": [
         "eo_endpoints",
         "origin_endpoints"
+      ],
+      "eo_global": [
+        "exact_engine_origin",
+        "served_tests::the_request_is_cancelled_at_close"
+      ],
+      "eo_hash": [
+        "exact_engine_origin",
+        "paged::paged_tests::the_window_law_refuses_a_page_that_hands_the_window_the_whole_load"
       ],
       "eo_http_ok": [
         "exact_engine_origin",
@@ -457,6 +525,10 @@
         "exact_engine_origin",
         "served_tests::a_source_with_a_kept_secret_is_refused_at_admission"
       ],
+      "eo_local": [
+        "exact_engine_origin",
+        "development_tests::reply_tests::an_equal_reply_retries_a_nonfinite_derive"
+      ],
       "eo_matches": [
         "exact_engine_origin",
         "styled::tests::a_link_only_a_write_argument_needs_refuses_the_styled_selected_origin_engine"
@@ -471,7 +543,7 @@
       ],
       "eo_next": [
         "exact_engine_origin",
-        "paged::paged_tests::the_repeated_place_check_refuses_a_loop_that_follows_one_again"
+        "paged::paged_tests::the_window_law_refuses_a_page_that_hands_the_window_the_whole_load"
       ],
       "eo_override": [
         "exact_engine_origin",
@@ -483,7 +555,7 @@
       ],
       "eo_page_result": [
         "exact_engine_origin",
-        "paged::paged_tests::the_repeated_place_check_refuses_a_loop_that_follows_one_again"
+        "paged::paged_tests::the_window_law_refuses_a_page_that_hands_the_window_the_whole_load"
       ],
       "eo_part_fits": [
         "exact_engine_origin",
@@ -567,7 +639,7 @@
       ],
       "eo_store_cursor": [
         "exact_engine_origin",
-        "paged::paged_tests::the_repeated_place_check_refuses_a_loop_that_follows_one_again"
+        "paged::paged_tests::the_window_law_refuses_a_page_that_hands_the_window_the_whole_load"
       ],
       "eo_style_host": [
         "exact_engine_origin",
@@ -576,6 +648,10 @@
       "eo_style_open": [
         "exact_engine_origin",
         "styled::tests::a_link_only_a_write_argument_needs_refuses_the_styled_selected_origin_engine"
+      ],
+      "eo_ticket_page": [
+        "exact_engine_origin",
+        "development_tests::reply_tests::an_equal_reply_retries_a_nonfinite_derive"
       ],
       "eo_turn": [
         "exact_engine_origin",
@@ -595,11 +671,65 @@
       ],
       "eo_with": [
         "exact_engine_origin",
-        "paged::paged_tests::the_repeated_place_check_refuses_a_loop_that_follows_one_again"
+        "paged::paged_tests::the_window_law_refuses_a_page_that_hands_the_window_the_whole_load"
       ],
       "eo_write": [
         "exact_engine_origin",
         "development_tests::reply_tests::an_equal_http_reply_wakes_the_projection"
+      ]
+    },
+    "wrong_results": {
+      "eo_bits": [
+        "eo_endpoints",
+        "origin_endpoints"
+      ],
+      "eo_catalog": [
+        "eo_endpoints",
+        "origin_endpoints"
+      ],
+      "eo_descriptor": [
+        "eo_endpoints",
+        "origin_endpoints"
+      ],
+      "eo_development": [
+        "exact_engine_origin",
+        "development_tests::reply_tests::an_equal_reply_retries_a_nonfinite_derive"
+      ],
+      "eo_field_kind": [
+        "eo_endpoints",
+        "origin_endpoints"
+      ],
+      "eo_layout": [
+        "eo_endpoints",
+        "origin_endpoints"
+      ],
+      "eo_part_fits": [
+        "eo_endpoints",
+        "origin_endpoints"
+      ],
+      "eo_position": [
+        "exact_engine_origin",
+        "served_tests::nested_composite_served_order_law_holds_at_32_256_2048"
+      ],
+      "eo_record": [
+        "exact_engine_origin",
+        "served_outcome_tests::a_recorded_delivery_is_admitted_before_it_is_saved"
+      ],
+      "eo_running": [
+        "exact_engine_origin",
+        "development::tests::running_plan_opens_the_compiled_account_envelope"
+      ],
+      "eo_shape_id": [
+        "eo_endpoints",
+        "origin_endpoints"
+      ],
+      "eo_style_host": [
+        "exact_engine_origin",
+        "styled::tests::a_link_only_a_write_argument_needs_refuses_the_styled_selected_origin_engine"
+      ],
+      "eo_style_open": [
+        "exact_engine_origin",
+        "styled::tests::a_link_only_a_write_argument_needs_refuses_the_styled_selected_origin_engine"
       ]
     }
   },
@@ -618,7 +748,7 @@
       "cwd": "$RUST_TREE"
     },
     {
-      "command": "rustc --edition=2021 ./oracle/generated.rs -o generated [Cargo artifact search paths] --extern exact_engine_origin=$CARGO_TARGET_DIR/debug/libexact_engine_origin.rlib -O -L native=. -lstatic=origin --extern exact_collection_api=$CARGO_TARGET_DIR/debug/build/exact-collection-api/baab3ed8bcb9d708/out/libexact_collection_api-baab3ed8bcb9d708.rlib",
+      "command": "rustc --edition=2021 ./oracle/generated.rs -o generated [Cargo artifact search paths] --extern exact_engine_origin=$CARGO_TARGET_DIR/debug/libexact_engine_origin.rlib -O -L native=. -lstatic=origin --extern exact_collection_api=$CARGO_TARGET_DIR/debug/build/exact-collection-api/baab3ed8bcb9d708/out/libexact_collection_api-baab3ed8bcb9d708.rlib --extern exact_core_fetch=$CARGO_TARGET_DIR/debug/build/exact-core-fetch/d5e3a65654a7346b/out/libexact_core_fetch-d5e3a65654a7346b.rlib",
       "exit": 0
     },
     {
@@ -660,7 +790,8 @@
       "environment": {
         "CARGO_TARGET_DIR": "$WORK/integration",
         "EO_OUT": "$WORK",
-        "EO_TRACE": "$WORK/observations"
+        "EO_TRACE": "$WORK/observations",
+        "EO_CANDIDATES": "$WORK/candidates"
       }
     },
     {
@@ -755,7 +886,7 @@
       }
     },
     {
-      "command": "cargo test --offline --locked -p exact-engine-origin --all-features --test eo_endpoints -- --test-threads=1 --show-output --exact origin_native",
+      "command": "cargo test --offline --locked -p exact-engine-origin --all-features --test eo_endpoints -- --test-threads=1 --show-output origin_native",
       "exit": 0,
       "cwd": "$WORK/mirror",
       "environment": {
@@ -1063,6 +1194,59 @@
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
     {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1,
+      "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1,
+      "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1,
+      "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1,
+      "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1,
+      "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 0,
+      "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
+    },
+    {
+      "command": "$LASER build cases.lsrk --target=wasm32 --release --lean -o cases.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.js cases.wasm",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1,
+      "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1,
+      "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1,
+      "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
+    },
+    {
       "command": "rustc --edition=2021 --crate-name eo_k --crate-type rlib -O -L native=. -l static=origin calls.rs -o libeo_k.rlib",
       "exit": 0
     },
@@ -1087,7 +1271,7 @@
       }
     },
     {
-      "command": "cargo test --offline --locked -p exact-engine-origin --all-features --test eo_endpoints -- --test-threads=1 --show-output --exact origin_native",
+      "command": "cargo test --offline --locked -p exact-engine-origin --all-features --test eo_endpoints -- --test-threads=1 --show-output origin_native",
       "exit": 0,
       "cwd": "$WORK/mirror",
       "environment": {

@@ -11,7 +11,7 @@ def span(module, first, last, replacement):
 def door():
     span('lib','#[derive(Clone, Copy)]\nstruct Issued','struct Pending',Path('oracle/adapter/door.rs').read_text()+'\n')
     replace('lib','next: FIRST_TICKET,\n                issued: BTreeMap::new(),','log: Vec::new(),')
-    span('lib','        let read = self\n            .door','        let answer = self.answer', '        let read=k::eo_read(&self.door.log,capability.ticket).unwrap();\n')
+    span('lib','        let read = self\n            .door','        let answer = self.answer', '        let read=k::eo_read(self.door.page(capability.ticket),k::eo_local(capability.ticket).unwrap()).unwrap();\n')
     span('lib','        let ticket = self.door.next;', '        CollectionCapability {','''        let ticket=self.door.reserve(kind as u32+1,op,read);
         let (info, stamp) = self.door.epoch.issue_for_owner(self.session, ticket, OWNER);
 ''')
@@ -215,25 +215,24 @@ def callbacks(body):
     p=src/'links.rs'
     p.write_text(p.read_text().replace('hook::capture::<false>','false'))
     span('hook','use std::collections::{BTreeMap, BTreeSet};','use std::rc::Rc;', '''use std::collections::BTreeSet;
-pub(crate) struct Arguments { pairs:Vec<u32>, steps:Vec<Vec<Step>> }
+pub(crate) struct Arguments { keys:Vec<u64>, heads:Vec<u32>, links:Vec<u32>, steps:Vec<Vec<Step>> }
 ''')
     p=src/'hook.rs'
     p.write_text(p.read_text().replace('BTreeMap<(u32, u32), Vec<Step>>','Arguments'))
-    span('hook','                    let arg_steps =','                    let mut snap', '''                    let index=k::eo_executable(&args.pairs,arg_code.offset,arg_code.len).unwrap();
+    span('hook','                    let arg_steps =','                    let mut snap', '''                    let index=k::eo_executable(&args.keys,&args.heads,&args.links,arg_code.offset,arg_code.len).unwrap();
                     if index>>63!=0 {return Err(Trap::Malformed{pc:index as u32 as usize})}
                     let arg_steps=&args.steps[index as usize-1];
 ''')
     span('hook','        let mut args = BTreeMap::new();','        Ok(Self {','''        let sites=&state.declaration().sites;
-        let mut args=Arguments{pairs:vec![0;2*sites.len()],steps:Vec::new()};
+        let mut args=Arguments{keys:vec![0;sites.len()],heads:vec![0;sites.len()],links:vec![0;sites.len()],steps:Vec::new()};
         for site in sites {
             let code=site.argument;
-            match k::eo_prepare(&mut args.pairs,args.steps.len().try_into().expect("argument count"),code.offset,code.len).unwrap(){
+            match k::eo_prepare(&mut args.keys,&mut args.heads,&mut args.links,args.steps.len().try_into().expect("argument count"),code.offset,code.len).unwrap(){
                 1=>continue,
                 2=>args.steps.push(exact_core_eval::lower(plan.code(code))?),
                 _=>unreachable!("one loan per site"),
             }
         }
-        args.pairs.truncate(2*args.steps.len());
 ''')
     body('hook','fn eval_marked(','''        let mut previous=0;
         let mut result=None;

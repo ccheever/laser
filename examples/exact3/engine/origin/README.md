@@ -61,14 +61,14 @@ process-wide state is shared between sessions.
 
 | Module | What crosses the boundary |
 |---|---|
-| catalog | eo_layout, eo_position, eo_descriptor, eo_catalog, eo_part_fits and eo_shape_id operate on an admitted schema. K hashes and lays out the 14-word header, projections and field triples. Rust supplies typed plan facts and the static Rust view |
+| catalog | eo_field_kind, eo_layout, eo_position, eo_descriptor, eo_catalog, eo_part_fits and eo_shape_id operate on an admitted schema. K hashes and lays out the 14-word header, projections and field triples. Rust supplies typed plan facts and the static Rust view |
 | links, clock, opening | eo_with preserves builder order. eo_reader and eo_envelope choose dependency decoders. eo_resources and eo_elapsed scan byte projections. eo_bits, eo_unbits and eo_clocks encode clock choices. Rust binds selected slots, reads admitted instructions and queries never_wakes. Exported functions cannot run during Rust const evaluation |
 | lib, rows | eo_drive, eo_write, eo_field_number, eo_set_places, eo_turn, eo_window, eo_row, eo_signed, eo_measure and eo_run drive delivery, select point fields and reads, generate code, convert rows and prepare text. Rust owns live core operations and typed values |
-| door | eo_mint, eo_read, eo_admit and eo_settle own the five-word ticket slots. Rust grows the loan, checks ReplyEpoch and asks whether the origin state accepts the answer |
+| door | eo_mint, eo_read, eo_admit and eo_settle own the five-word ticket slots. K selects a 256-ticket page and a local offset. Rust lends the page, checks ReplyEpoch and asks whether the origin state accepts the answer |
 | session | eo_debt, eo_publish, eo_launch and eo_scroll own pending causes, fallback and log requests, sample checks and scroll effects. The core calls back while Rust holds the live backup |
 | served | eo_source, eo_unstored_replies, eo_delivery, eo_decode, eo_account, eo_inexact, eo_key_error and eo_http_ok decide flight, refusal precedence, retry and cost. Rust retains typed requests, source conversion, formatting and dependency calls |
-| paged | eo_first, eo_next, eo_page_result, eo_recover, eo_cursor, eo_store_cursor and eo_page control cursor history, routing, counters, commit and settlement. URL normalization and the decoded page come from core-fetch |
-| hook | eo_prepare, eo_executable, eo_argument, eo_override and eo_capture order lowering and capture, select indices, report malformed PCs and govern write publication. Rust lends typed Step and Scope values to nested dependency operations |
+| paged | eo_first, eo_next, eo_page_result, eo_recover, eo_hash, eo_bins, eo_bucket, eo_cursor, eo_store_cursor and eo_page control cursor history, routing, counters, commit and settlement. The linked build calls eo_authority before core-fetch normalization. Rust lends buckets and per-token frames |
+| hook | eo_prepare, eo_executable, eo_argument, eo_override and eo_capture hash code ranges, order lowering and capture, select indices, report malformed PCs and govern write publication. Rust lends typed Step and Scope values to nested dependency operations |
 | development, styled | eo_development, eo_record, eo_running, eo_style_open and eo_style_host choose every host request and completion. Rust supplies native trait objects and carries the requested values. A second Rust build selects native dialogs and canvas images |
 
 Inputs such as names, text runs, cursor tokens and resource names are
@@ -97,16 +97,26 @@ The checked-in copies record the last verified run.
   wasm32 tests, refuses the named faults and compares the two Cargo
   suites and nine example programs. It also runs both ignored model
   tests. See [evidence](evidence.json) and [runtime calls](oracle/reach.tsv).
+* `./check.sh refresh` runs the full suite and writes candidate evidence
+  under $WORK after tool or source changes. The ordinary check compares
+  its fresh compiler pin, source digest, Lean counts, generator statistics
+  and mutations with the committed evidence.
 * `./check.sh generate` runs the seeded byte and scalar differential alone.
   The normal check also runs it, compares endpoint outputs and requires
-  each direct adapter entry to fail a real test when skipped.
+  each direct adapter entry to fail a real test when skipped. Thirteen
+  challenges also replace a successful result after K runs. Every command
+  verifies all shared base files against the latest published snapshot.
 * `./check.sh linked` runs a separate combined build with the vendored
   K core-eval, origin-state and core-fetch adapters. This uses a second
   disposable mirror below $WORK/linked. See [combined results](oracle/linked.json).
 * `python3 repro/check.py` checks availability of the pending entries and
   compares both sides of the URL limit. The old cleaned-path limit now passes.
-  The empty-port and authority comparison exits 101. See [the reproducer](repro/paged.rs).
+  The cleaned empty port and authority cases also agree. See [the reproducer](repro/paged.rs).
 * `./check.sh replay` uses the committed corpus without a Rust checkout.
+  This includes 544 origin checks and four additional Plan cases.
+* `./check.sh plan` runs the Plan replay and three negative controls.
+  The full suite also regenerates these candidate inputs from the three
+  original Rust tests that return before any origin entry runs.
 * `./check.sh all` runs the Core controls, normal check, automatic audit,
   combined dependency suite and timing benchmark.
 * `./check.sh mutate` repeats the additional kmutate audit, one fault per
@@ -130,9 +140,8 @@ wrapped value. The clock clamp maps NaN input to positive zero. No
 floating operation under test produces NaN. The text protocol copies
 raw font and width bits, including any NaN payload, without arithmetic.
 
-The 889 local K lines exclude scaffolding. The adapter, wire projection,
-call recorder, endpoint probes and linked installer occupy 1,317 lines.
-The oracle, driver, private checks and benchmark occupy 1,847 lines.
+The 1,026 local K lines exclude scaffolding. The adapter, wire projection,
+call recorder, endpoint probes and linked installer occupy 1,441 lines.
+The oracle, driver, private checks and benchmark occupy 2,383 lines.
 The launcher, diagnostic reproducers, generated bindings and data are
-separate. The 587 unchanged dependency inputs include their own
-4,325 lines of Python and Rust scaffolding.
+separate. The 637 vendored inputs include 4,642 lines of Python and Rust.

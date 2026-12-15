@@ -28,6 +28,39 @@ fn eo_scalar(edit h: FixedArray[u32, 8], edit w: FixedArray[u32, 64], n: u64, ki
 	if kind==3: return eo_part(edit h:, edit w:, n:, s: b"bool")
 	return eo_part(edit h:, edit w:, n:, s: b"string")
 
+// Validate before advancing even for private, possibly truncated ABI loans.
+// A zero result from eo_skip cannot be a byte position after a length.
+fn eo_skip(s: Slice[u8], p: u32) -> u32:
+	if s.len-p<4: return 0
+	let n=s.read_u32_le(p)
+	if n>s.len-p-4: return 0
+	return p+4+n
+
+fn eo_schema(s: Slice[u8]) -> bool:
+	if s.len<32: return false
+	let fields=s.read_u32_le(8)
+	let start=s.read_u32_le(4)
+	for i in 0..<3:
+		let index=s.read_u32_le(12+4*i)
+		if i==0 or index!=0xffffffff:
+			if index<start or index-start>=fields: return false
+	var p=eo_skip(s:, p: 28)
+	if p==0: return false
+	for i in 0..<fields:
+		if s.len-p<8: return false
+		let tag=s.read_u32_le(p)
+		if tag<2 or tag>4 or s.read_u32_le(p+4)>1: return false
+		p=eo_skip(s:, p: p+8)
+		if p==0: return false
+		p=eo_skip(s:, p:)
+		if p==0 or s.len-p<4: return false
+		let count=s.read_u32_le(p)
+		p+=4
+		for j in 0..<count:
+			p=eo_skip(s:, p:)
+			if p==0: return false
+	return p==s.len
+
 fn eo_after(s: Slice[u8], at: u32) -> u32:
 	return at+4+s.read_u32_le(at)
 
@@ -43,6 +76,7 @@ fn eo_name(s: Slice[u8], index: u32) -> u32:
 
 @export_abi
 pub fn eo_shape_id(s: Slice[u8]) -> u32:
+	if not eo_schema(s): return 0
 	let flags=s.read_u32_le(0)
 	let start=s.read_u32_le(4)
 	let fields=s.read_u32_le(8)
@@ -100,6 +134,7 @@ pub fn eo_shape_id(s: Slice[u8]) -> u32:
 // holding. Field triples follow in declaration order.
 @export_abi
 pub fn eo_catalog(s, app: Slice[u8], shape: u32, edit dst: Slice[u32]) -> u32:
+	if not eo_schema(s): return 0
 	let flags=s.read_u32_le(0)
 	let start=s.read_u32_le(4)
 	let fields=s.read_u32_le(8)
@@ -162,12 +197,14 @@ fn eo_id_ok(id: u64) -> bool:
 // layout and borrowed subranges for the descriptor and Parts views.
 @export_abi
 pub fn eo_layout(s: Slice[u8]) -> u64:
+	if not eo_schema(s): return 0
 	let position=(s.read_u32_le(0)&4)!=0
 	let count=as_u64(s.read_u32_le(8))+as_u64(as_u32(position))
 	return 14+count*3
 
 @export_abi
 pub fn eo_position(s: Slice[u8]) -> u32:
+	if not eo_schema(s): return 0
 	if (s.read_u32_le(0)&4)==0: return 0
 	return s.read_u32_le(8)+1
 
@@ -182,3 +219,11 @@ pub fn eo_descriptor(s, app: Slice[u8], edit dst: Slice[u32]) -> u32:
 @export_abi
 pub fn eo_part_fits(bytes: u64) -> bool:
 	return bytes<=0xffffffff
+
+// Wire tags are raw plan kinds. Only an explicitly served Option may
+// unwrap, and its immediate element must itself be scalar.
+@export_abi
+pub fn eo_field_kind(kind, elem: u32, served: bool) -> u32:
+	if kind>=2 and kind<=4: return kind
+	if kind==5 and served and elem>=2 and elem<=4: return elem+8
+	return 0

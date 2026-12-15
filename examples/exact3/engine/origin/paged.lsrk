@@ -30,8 +30,8 @@ pub fn eo_page(edit state: Slice[u64], event: u32, value: u64, number: u32, fina
 		state[9]=1
 		return 1
 	if event==5:
-		state[2]+=1
-		state[5]+=1
+		state[2]=state[2]+%1
+		state[5]=state[5]+%1
 		if state[5]>state[4]: state[4]=state[5]
 		state[10]=state[0]
 		return 1+as_u32(state[9]==0)
@@ -48,16 +48,16 @@ pub fn eo_page(edit state: Slice[u64], event: u32, value: u64, number: u32, fina
 	if event==8:
 		let ask=state[11]!=0 and state[9]!=0 and state[6]==0
 		state[11]=0
-		state[3]+=1
+		state[3]=state[3]+%1
 		if state[5]!=0: state[5]-=1
 		state[10]=0
 		state[9]=0
 		if not ask: return 1
 		state[7]=1
 		state[8]=state[12]
-		state[0]+=1
-		state[1]+=1
-		state[5]+=1
+		state[0]=state[0]+%1
+		state[1]=state[1]+%1
+		state[5]=state[5]+%1
 		if state[5]>state[4]: state[4]=state[5]
 		return 2
 	return 0

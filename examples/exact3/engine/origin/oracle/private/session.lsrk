@@ -39,3 +39,25 @@ pub fn test_eo_cursor_loan() -> bool:
 	if eo_cursor(log: buf.as_slice(), token: b"")!=1: return false
 	if eo_cursor(log: buf.as_slice(), token: b"abd")!=2: return false
 	return eo_cursor(log: buf.as_slice(), token: b"ab")==2
+
+@export_abi
+pub fn test_eo_prefix_width() -> bool:
+	var b: FixedArray[u8, 5]=fixed_new()
+	b[0]=19
+	for i in 0..<4:
+		let n: u32=1<<(i*8)
+		eo_prefix(edit buf: b.as_mut_slice(), at: 1, n: n-1)
+		if b.as_slice().read_u32_le(1)!=n-1: return false
+		eo_prefix(edit buf: b.as_mut_slice(), at: 1, n:)
+		if b.as_slice().read_u32_le(1)!=n: return false
+	eo_prefix(edit buf: b.as_mut_slice(), at: 1, n: 0xffffffff)
+	return b[0]==19 and b.as_slice().read_u32_le(1)==0xffffffff and eo_cursor(log: b"\x03\x00\x00\x00abc", token: b"xbc")==2
+
+@export_abi
+pub fn test_eo_cursor_bins() -> bool:
+	let h=eo_hash(seed: 0xcbf29ce484222325, bytes: b"a")
+	let full=eo_hash(seed: h, bytes: b"bc")
+	if full!=16654208175385433931 or eo_hash(seed: full, bytes: b"")!=full: return false
+	if eo_bucket(hash: full, bins: 0)!=0 or eo_bucket(hash: full, bins: 7)!=6: return false
+	if eo_bins(count: 0, current: 0)!=8 or eo_bins(count: 7, current: 8)!=8: return false
+	return eo_bins(count: 8, current: 8)==16 and eo_bins(count: 9, current: 8)==16

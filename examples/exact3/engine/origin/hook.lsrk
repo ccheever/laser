@@ -5,24 +5,31 @@ pub fn eo_override(ids: Slice[u32], slot: u32) -> u32:
 		if ids[i]==slot: return i
 	return ids.len
 
-@export_abi
-pub fn eo_argument(pairs: Slice[u32], offset, size: u32) -> u32:
-	let count=pairs.len/2
-	for i in 0..<count:
-		if pairs[i*2]==offset and pairs[i*2+1]==size: return i
-	return count
+// One slot per write site suffices even when every argument is distinct.
+// Hash both halves of the code range. Chains store one-based Step indices.
+fn eo_site(key: u64, bins: u32) -> u32:
+	let m=(key^(key>>30))*%0xbf58476d1ce4e5b9
+	let h=(m^(m>>27))*%0x94d049bb133111eb
+	return as_u32((h^(h>>31))%as_u64(bins))
 
-// Lower a distinct argument once. The caller retains the lowered Step
-// objects at the returned ordinal. A failed lower discards the whole
-// unpublished table. Pairs are the only persistent lookup structure.
+fn eo_argument(keys: Slice[u64], heads, links: Slice[u32], key: u64) -> u32:
+	if heads.len==0: return 0
+	var i=heads[eo_site(key:, bins: heads.len)]
+	while i!=0:
+		if keys[i-1]==key: return i
+		i=links[i-1]
+	return 0
+
 @export_abi
-pub fn eo_prepare(edit pairs: Slice[u32], count, offset, size: u32) -> u32:
-	if count>pairs.len/2: return 0
-	for i in 0..<count:
-		if pairs[2*i]==offset and pairs[2*i+1]==size: return 1
-	if count==pairs.len/2: return 0
-	pairs[2*count]=offset
-	pairs[2*count+1]=size
+pub fn eo_prepare(edit keys: Slice[u64], edit heads: Slice[u32], edit links: Slice[u32], count, offset, size: u32) -> u32:
+	if count>keys.len or heads.len==0 or links.len<keys.len: return 0
+	let key=(as_u64(offset)<<32)|as_u64(size)
+	if eo_argument(keys:, heads:, links:, key:)!=0: return 1
+	if count==keys.len: return 0
+	let slot=eo_site(key:, bins: heads.len)
+	keys[count]=key
+	links[count]=heads[slot]
+	heads[slot]=count+1
 	return 2
 
 // Start ordinary/stamped capture, propagate a trap without appending,
@@ -38,7 +45,7 @@ pub fn eo_capture(stamped: bool, previous: u32, ok: bool) -> u32:
 // Return a one-based executable index, or the malformed PC with the
 // high bit set. PC zero must not look like a successful lookup.
 @export_abi
-pub fn eo_executable(pairs: Slice[u32], offset, size: u32) -> u64:
-	let i=eo_argument(pairs:, offset:, size:)
-	if i==pairs.len/2: return 0x8000000000000000|as_u64(offset)
-	return as_u64(i)+1
+pub fn eo_executable(keys: Slice[u64], heads, links: Slice[u32], offset, size: u32) -> u64:
+	let i=eo_argument(keys:, heads:, links:, key: (as_u64(offset)<<32)|as_u64(size))
+	if i==0: return 0x8000000000000000|as_u64(offset)
+	return as_u64(i)

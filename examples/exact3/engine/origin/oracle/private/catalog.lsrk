@@ -18,12 +18,12 @@ pub fn test_eo_entity_precedence() -> bool:
 	let b=b"\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\xff\xff\xff\xff\xff\xff\xff\xff\x00\x00\x00\x00\x01\x00\x00\x00a\x04\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00k\x01\x00\x00\x00E\x00\x00\x00\x00"
 	return eo_shape_id(a)==eo_shape_id(b)
 
-// Exercise the layout writer independently at the empty header boundary.
+// A header without any field cannot name a primary key.
 @export_abi
 pub fn test_eo_header_capacity() -> bool:
 	let input=b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xff\xff\xff\xff\xff\xff\xff\xff\x00\x00\x00\x00\x01\x00\x00\x00a\x04\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00k\x00\x00\x00\x00\x00\x00\x00\x00"
 	var dst: FixedArray[u32, 14]=fixed_new()
-	return eo_catalog(s: input, app: b"x", shape: 1, edit dst: dst.as_mut_slice())==14
+	return eo_catalog(s: input, app: b"x", shape: 1, edit dst: dst.as_mut_slice())==0
 
 @export_abi
 pub fn test_eo_short_descriptor() -> bool:
@@ -35,3 +35,66 @@ pub fn test_eo_short_descriptor() -> bool:
 @export_abi
 pub fn test_eo_name_limit() -> bool:
 	return eo_part_fits(0) and eo_part_fits(4294967295) and not eo_part_fits(4294967296)
+
+@export_abi
+pub fn test_eo_unicode_18() -> bool:
+	var outbuf: FixedArray[u8, 8]=fixed_new()
+	return base_case(s: b"\xc9\xb7", upper: true, edit dst: outbuf.as_mut_slice())==3 and outbuf.as_slice().eq_at(0,b"\xea\x9f\x9d")
+
+@export_abi
+pub fn test_eo_empty_shape() -> bool:
+	return eo_shape_id(b"")==0
+
+@export_abi
+pub fn test_eo_empty_layout() -> bool:
+	return eo_layout(b"")==0
+
+@export_abi
+pub fn test_eo_empty_position() -> bool:
+	return eo_position(b"")==0
+
+@export_abi
+pub fn test_eo_bad_tag() -> bool:
+	var dst: FixedArray[u32, 17]=fixed_new()
+	let data=b"\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\xff\xff\xff\xff\xff\xff\xff\xff\x00\x00\x00\x00\x01\x00\x00\x00a\x09\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00k\x00\x00\x00\x00\x00\x00\x00\x00"
+	return eo_catalog(s: data, app: b"a", shape: 1, edit dst: dst.as_mut_slice())==0
+
+@export_abi
+pub fn test_eo_field_kinds() -> bool:
+	for t in 0..<7:
+		let direct=eo_field_kind(kind: t, elem: 4, served: false)
+		let opt=eo_field_kind(kind: 5, elem: t, served: true)
+		if t==2 or t==3 or t==4:
+			if direct!=t or opt!=t+8: return false
+		else:
+			if direct!=0 or opt!=0: return false
+	return eo_field_kind(kind: 6, elem: 3, served: true)==0 and eo_field_kind(kind: 5, elem: 2, served: false)==0
+
+@export_abi
+pub fn test_eo_schema_extents() -> bool:
+	let good=b"\x00\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\xff\xff\xff\xff\xff\xff\xff\xff\x00\x00\x00\x00\x01\x00\x00\x00a\x04\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00k\x00\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00x"
+	for i in 0..<good.len:
+		if eo_schema(good.take(i)): return false
+	var copy: FixedArray[u8, 64]=fixed_new()
+	for j in 0..<good.len: copy[j]=good[j]
+	if eo_schema(copy.as_slice()) or not eo_schema(good): return false
+	for j in 0..<good.len:
+		if j==12 or j==16 or j==20 or j==28 or j==33 or j==37 or j==41 or j==46 or j==50 or j==54:
+			copy[j]=0
+			if eo_schema(copy.as_slice().take(good.len)) and j!=37 and j!=46: return false
+			copy[j]=254
+			if eo_schema(copy.as_slice().take(good.len)): return false
+			copy[j]=good[j]
+	return true
+
+// The header also spells five field records if a bad length silently
+// resets the reader to byte zero. It must never restart there.
+@export_abi
+pub fn test_eo_bad_name_length() -> bool:
+	var data: FixedArray[u8, 105]=fixed_new()
+	data[0]=2
+	data[8]=5
+	data[25]=2
+	data[29]=1
+	for i in 0..<3: data[45+i*20]=4
+	return not eo_schema(data.as_slice())
