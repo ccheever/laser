@@ -93,7 +93,7 @@ def mutate():
     for name in ["bridge","queues","snapshot","reorder"]:
         rows=(d/(name+".tsv")).read_text().splitlines()
         faults[name]=rows
-    assert all("SURVIVED" not in row and "TIMEOUT" not in row for rows in faults.values() for row in rows)
+    assert all(len(rows)==4 and all(row.split("\t")[5]=="refused" for row in rows[1:]) for rows in faults.values())
 
 def main():
     assert sys.argv[1:] in ([],["build"],["bench"],["record"],["differential"])

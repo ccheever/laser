@@ -154,3 +154,18 @@ pub fn test_gesture_reorder_requests() -> bool:
 	if apple_gesture_reorder_available_actions(up: false, down: true)!=2 or apple_gesture_reorder_available_actions(up: true, down: false)!=1: return false
 	if apple_gesture_reorder_step_action(0)!=330 or apple_gesture_reorder_step_action(2)!=332 or apple_gesture_reorder_step_action(3)!=0: return false
 	return true
+
+@export_abi
+pub fn test_gesture_height_boundary() -> bool:
+	var rows: FixedArray[u32,18]=fixed_new()
+	var order: FixedArray[u32,4]=fixed_new()
+	rows[0]=0xffffffff
+	rows[10]=1
+	rows[11]=0xffffffff
+	if apple_gesture_reorder_sync_snapshot(rows: rows.as_slice(), mounted: true, edit order: order.as_mut_slice())!=1: return false
+	rows[17]=0x00000001
+	if apple_gesture_reorder_sync_snapshot(rows: rows.as_slice(), mounted: true, edit order: order.as_mut_slice())!=2: return false
+	rows[17]=0x7f800000
+	if apple_gesture_reorder_sync_snapshot(rows: rows.as_slice(), mounted: true, edit order: order.as_mut_slice())!=1: return false
+	rows[17]=0xbf800000
+	return apple_gesture_reorder_sync_snapshot(rows: rows.as_slice(), mounted: true, edit order: order.as_mut_slice())==1
