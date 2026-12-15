@@ -141,3 +141,12 @@ EDITS.update({
     "charge_gap": ("msg[2]=s.gap", "msg[2]=s.leading"),
     "charge_borrow": ("s.entries+=1\n\t\t\tmsg[0]=1", "s.entries+=0\n\t\t\tmsg[0]=1"),
 })
+
+EDITS.update({
+    "ends_growth": ("if status!=0 and status!=5:", "if status!=0:"),
+    "ends_pop_reads": ("s.entries+=depth_work/5", "s.entries+=0"),
+    "ends_restore_leaf": ("s.rollback_work+=depth_work", "s.rollback_work+=depth_work+1"),
+    "ends_restore_tree": ("work+=5", "work+=4"),
+    "ends_restore_charge": ("s.entries=restored", "s.entries=0"),
+    "ends_checkpoint": ("s.rollback_work=0", "s.rollback_work=1"),
+})

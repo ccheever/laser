@@ -1,7 +1,7 @@
 trace	back	0			4631389266797133824	0	-
 trace	back	4	6f6c64	3	4294967295	0	4294967295,0,0,0,0,0,0,0,0,3
 trace	back	1				0	-
-trace	back	5	6e6577			0	-
+trace	back	5	6e6577			0	24
 trace	back	36	6f6c646e6577	3,6		0	6,2
 trace	back	10				0	2
 trace	back	14				0	4635892866424504320,0,0,4635892866424504320,0,1,2,4,1
@@ -21,7 +21,7 @@ trace	back	35			5	0	4631389266797133824,0
 trace	back	35			6	0	4631389266797133824,0
 trace	back	35			7	0	0,18446744073709551615
 trace	back	11	6e6577			0	1,0,0,0,0,0,0,0,0,1
-trace	back	3				0	-
+trace	back	3				0	11
 trace	back	36	6f6c64	3		0	3,1
 trace	back	10				0	1
 trace	back	14				0	4631389266797133824,0,0,4631389266797133824,0,1,1,1,0
@@ -38,7 +38,7 @@ edge 4631389266797133824 old new 1 4631389266797133824 4635892866424504320 46313
 trace	front	0			4631389266797133824	0	-
 trace	front	4	6f6c64	3	4294967295	0	4294967295,0,0,0,0,0,0,0,0,3
 trace	front	1				0	-
-trace	front	6	6e6577			0	-
+trace	front	6	6e6577			0	24
 trace	front	36	6e65776f6c64	3,6		0	6,2
 trace	front	10				0	2
 trace	front	14				0	4635892866424504320,0,0,4635892866424504320,0,1,2,4,0
@@ -58,7 +58,7 @@ trace	front	35			5	0	4631389266797133824,0
 trace	front	35			6	0	0,18446744073709551615
 trace	front	35			7	0	0,18446744073709551615
 trace	front	11	6e6577			0	0,0,0,0,0,0,0,0,0,1
-trace	front	3				0	-
+trace	front	3				0	11
 trace	front	36	6f6c64	3		0	3,1
 trace	front	10				0	1
 trace	front	14				0	4631389266797133824,0,0,4631389266797133824,0,1,1,1,0
@@ -151,7 +151,7 @@ trace	indexed	35			4	0	4615626668101337088,1
 trace	indexed	35			5	0	4612248968380809216,0
 trace	indexed	35			6	0	0,1
 trace	indexed	35			7	0	4612248968380809216,0
-trace	indexed	6	6669727374			0	-
+trace	indexed	6	6669727374			0	51
 trace	indexed	1				0	-
 trace	indexed	42	6162e99baaf0908080646669727374	2,2,5,4,9,3,10,0,15,1		0	0,0,0,0,0,0,0,0,0,43
 trace	indexed	36	6466697273746162f0908080e99baa	1,6,8,12,15		0	15,5
@@ -191,7 +191,7 @@ trace	indexed	11	6162			0	2,0,0,0,0,0,0,0,0,1
 trace	indexed	11	6669727374			0	1,0,0,0,0,0,0,0,0,1
 trace	indexed	11	e99baa			0	4,0,0,0,0,0,0,0,0,1
 trace	indexed	11	f0908080			0	3,0,0,0,0,0,0,0,0,1
-trace	indexed	3				0	-
+trace	indexed	3				0	0
 trace	indexed	36	6669727374e99baa616264	5,8,8,10,11		0	11,5
 trace	indexed	10				0	5
 trace	indexed	14				0	4622100592565682176,0,0,4622100592565682176,0,1,5,8,1
@@ -227,7 +227,7 @@ trace	indexed	35			15	0	0,18446744073709551615
 trace	indexed	42	616264	2,2,2,0,3,1		0	0,0,0,0,0,0,0,0,0,22
 trace	indexed	42				0	0,0,0,0,0,0,0,0,0,1
 trace	indexed	42	e99baa	3,0		0	0,0,0,0,0,0,0,0,0,3
-trace	indexed	5	7461696c			0	-
+trace	indexed	5	7461696c			0	24
 trace	indexed	42	e99baa7461696c	3,1,7,0,7,2		0	0,0,0,0,0,0,0,0,0,20
 trace	indexed	4	7461696ce99baa	4,4,7	4294967295	0	4294967295,0,0,0,0,0,0,0,0,26
 trace	indexed	4	7461696ce99baa	4,4,7	4294967295	0	4294967295,0,0,0,0,0,0,0,0,3
@@ -269,8 +269,8 @@ trace	committed_copy	40	616273656e74			0	4,4294967295,0,0,0
 trace	committed_copy	4	61c3b8736e6f77	1,3,3,7	4294967295	0	4294967295,0,0,0,0,0,0,0,0,21
 trace	committed_copy	20			1,1,2,4615626668101337088	0	1,14
 trace	committed_copy	40	c3b8			0	24,1,2,4615626668101337088,4626815298425585664
-trace	committed_copy	5	6166746572			0	-
-trace	committed_copy	6	6265666f7265			0	-
+trace	committed_copy	5	6166746572			0	51
+trace	committed_copy	6	6265666f7265			0	15
 trace	committed_copy	40	6265666f7265			0	42,0,6,4609434218613702656,4628293042053316608
 trace	committed_copy	40	6166746572			0	42,5,5,4609434218613702656,4628293042053316608
 trace	committed_copy	1				0	-
@@ -316,8 +316,8 @@ trace	armed_copy	41	61			0	24,4621819117588971520,0,4621819117588971520,0,4,1,4,
 trace	armed_copy	20			1,1,2,4622945017495814144	0	1,14
 trace	armed_copy	20			1,1,2,4622382067542392832	0	1,14
 trace	armed_copy	41	c3b8			0	24,4625900504751276032,1,4621819117588971520,1,4,1,4,4625900504751276032
-trace	armed_copy	5	6166746572			0	-
-trace	armed_copy	6	6265666f7265			0	-
+trace	armed_copy	5	6166746572			0	51
+trace	armed_copy	6	6265666f7265			0	15
 trace	armed_copy	41	6265666f7265			0	58,4627307879634829312,0,4621819117588971520,4294967295,4,1,4,4627307879634829312
 trace	armed_copy	4	6264c3b8	1,2,4	4294967295	0	4294967295,0,0,0,0,0,0,0,0,20
 trace	armed_copy	41	e99baa			0	80,4625196817309499392,4294967295,4621819117588971520,3,4,1,4,4625196817309499392
@@ -325,7 +325,7 @@ trace	armed_copy	9	6f74686572	5,4294967295	1,2	0	1,2,0,0,0,0,0,0,0,42
 trace	armed_copy	41	6f74686572			0	102,4625196817309499392,1,4621819117588971520,4294967295,4,1,4,4625196817309499392
 trace	armed_copy	26			4616189618054758400,4602678819172646912	0	41
 trace	armed_copy	41	c3b8			0	124,4622663542519103488,2,4621819117588971520,1,4,1,4,4622663542519103488
-trace	armed_copy	3				0	-
+trace	armed_copy	3				0	54
 trace	armed_copy	36	61c3b8e99baa	1,3,3,6		0	6,4
 trace	armed_copy	10				0	4
 trace	armed_copy	14				0	4621819117588971520,0,0,4621819117588971520,0,1,4,4,0
@@ -363,8 +363,8 @@ trace	hash_collision	30			4611686018427387904,4617315517961601024,0	0	0,0,461168
 trace	hash_collision	4	6f74686572323935376162333962353864	5,17	0,0,4611686018427387904,0,0,4611686018427387904	0	1,4616189618054758400,13835058055282163712,0,0,4611686018427387904,0,0,0,18
 trace	hash_collision	11	333030663363303663363536			0	4294967295,0,0,0,0,0,0,0,0,1
 trace	hash_collision	11	323935376162333962353864			0	1,0,0,0,0,0,0,0,0,1
-trace	hash_collision	6	333030663363303663363536			0	-
-trace	hash_collision	5	323935376162333962353864			3	-
+trace	hash_collision	6	333030663363303663363536			0	26
+trace	hash_collision	5	323935376162333962353864			3	0
 trace	hash_collision	36	3330306633633036633635366f74686572323935376162333962353864	12,17,29		0	29,3
 trace	hash_collision	10				0	3
 trace	hash_collision	14				0	4628011567076605952,0,0,4628011567076605952,0,1,4,4,0
@@ -476,17 +476,17 @@ trace	membership	4	f09f8d8e6c656674726967687478	0,4,8,13,14	4294967295	0	4294967
 trace	membership	4	f09f8d8e6c656674726967687478	0,4,8,13,14	4294967295	0	4294967295,0,0,0,0,0,0,0,0,5
 trace	membership	4	787978	1,2,3	4294967295	3	0
 trace	membership	4	f09f8d8e6c6566747878	0,4,8,9,10	4294967295	3	4
-trace	membership	7				0	0
-trace	membership	8				0	0
+trace	membership	7				0	0,0
+trace	membership	8				0	0,0
 trace	membership	1				0	-
 trace	membership	1				0	-
-trace	membership	5	f09f8d8e			3	-
-trace	membership	5	65			0	-
-trace	membership	6	66			0	-
-trace	membership	7				0	1
-trace	membership	8				0	1
-trace	membership	6	6669727374			0	-
-trace	membership	5	6c617374			0	-
+trace	membership	5	f09f8d8e			3	0
+trace	membership	5	65			0	15
+trace	membership	6	66			0	15
+trace	membership	7				0	1,16
+trace	membership	8				0	1,16
+trace	membership	6	6669727374			0	15
+trace	membership	5	6c617374			0	15
 trace	membership	11				0	1,0,0,0,0,0,0,0,0,1
 trace	membership	11	f09f8d8e			0	2,0,0,0,0,0,0,0,0,1
 trace	membership	20			2,1,2,4619567317775286272	0	1,19
@@ -526,7 +526,7 @@ trace	membership	35			12	0	4611686018427387904,0
 trace	membership	35			13	0	4611686018427387904,0
 trace	membership	35			14	0	4611686018427387904,0
 trace	membership	35			15	0	0,18446744073709551615
-trace	membership	3				0	-
+trace	membership	3				0	110
 trace	membership	36	f09f8d8e6c656674726967687478	0,4,8,13,14		0	14,5
 trace	membership	10				0	5
 trace	membership	14				0	4621819117588971520,0,0,4621819117588971520,0,1,5,8,1
@@ -560,9 +560,9 @@ trace	membership	35			13	0	4611686018427387904,0
 trace	membership	35			14	0	0,18446744073709551615
 trace	membership	35			15	0	0,18446744073709551615
 trace	membership	1				0	-
-trace	membership	6	6e6577			0	-
+trace	membership	6	6e6577			0	15
 trace	membership	2				0	-
-trace	membership	3				0	-
+trace	membership	3				0	0
 trace	membership	36	6e6577f09f8d8e6c656674726967687478	3,3,7,11,16,17		0	17,6
 trace	membership	10				0	6
 trace	membership	14				0	4622945017495814144,0,0,4622945017495814144,0,1,6,8,0
@@ -600,7 +600,7 @@ trace	membership	35			15	0	0,18446744073709551615
 trace	membership	1				0	-
 trace	membership	4	f09f8d8e787a	4,5,6	4294967295	0	4294967295,0,0,0,0,0,0,0,0,21
 trace	membership	4	7a797177	1,2,3,4	4294967295	0	4294967295,0,0,0,0,0,0,0,0,22
-trace	membership	3				0	-
+trace	membership	3				0	0
 trace	membership	36	6e6577f09f8d8e6c656674726967687478	3,3,7,11,16,17		0	17,6
 trace	membership	10				0	6
 trace	membership	14				0	4622945017495814144,0,0,4622945017495814144,0,1,6,8,0
@@ -755,7 +755,7 @@ trace	splice	35			12	0	4617315517961601024,1
 trace	splice	35			13	0	4613937818241073152,0
 trace	splice	35			14	0	0,18446744073709551615
 trace	splice	35			15	0	0,18446744073709551615
-trace	splice	3				0	-
+trace	splice	3				0	0
 trace	splice	36	6172656d6f7665642d6e616d65626364	1,13,14,15,16		0	16,5
 trace	splice	10				0	5
 trace	splice	14				0	4625478292286210048,0,0,4625478292286210048,0,1,5,8,1
@@ -871,7 +871,7 @@ trace	refused_splice	13			3	0	0,0,0,0,0,0,0,0,0,0
 trace	refused_splice	35			1	0	9218868437227405311,0
 trace	refused_splice	35			2	0	4607182418800017408,1
 trace	refused_splice	35			3	0	9218868437227405311,0
-trace	refused_splice	3				0	-
+trace	refused_splice	3				0	0
 trace	refused_splice	36	6f6e6574776f	3,6		0	6,2
 trace	refused_splice	10				0	2
 trace	refused_splice	14				0	9218868437227405311,0,0,9218868437227405311,0,1,2,2,0
@@ -904,27 +904,27 @@ trace	refused_splice	35			2	0	4607182418800017408,1
 trace	refused_splice	35			3	0	9218868437227405311,0
 trace	refused_ends	0			4616189618054758400	0	-
 trace	refused_ends	4	6162	1,2	4294967295	0	4294967295,0,0,0,0,0,0,0,0,9
-trace	refused_ends	5	7461696c			0	-
-trace	refused_ends	6	68656164			0	-
+trace	refused_ends	5	7461696c			0	26
+trace	refused_ends	6	68656164			0	10
 trace	refused_ends	1				0	-
 trace	refused_ends	9	ceb27461696c	2,4294967295,6,4294967295	1,2	3	23
-trace	refused_ends	7				0	0
-trace	refused_ends	8				0	0
-trace	refused_ends	3				0	-
-trace	refused_ends	7				0	1
-trace	refused_ends	8				0	1
-trace	refused_ends	5	7461696c			0	-
-trace	refused_ends	6	68656164			0	-
+trace	refused_ends	7				0	0,0
+trace	refused_ends	8				0	0,0
+trace	refused_ends	3				0	0
+trace	refused_ends	7				0	1,11
+trace	refused_ends	8				0	1,11
+trace	refused_ends	5	7461696c			0	10
+trace	refused_ends	6	68656164			0	10
 trace	refused_ends	26			9221120237041090560,0	1	0
-trace	refused_ends	7				0	1
-trace	refused_ends	5	7461696c			0	-
+trace	refused_ends	7				0	1,11
+trace	refused_ends	5	7461696c			0	10
 trace	refused_ends	1				0	-
 trace	refused_ends	26			9218868437227405311,0	5	43
-trace	refused_ends	7				0	0
-trace	refused_ends	8				0	0
-trace	refused_ends	3				0	-
-trace	refused_ends	7				0	1
-trace	refused_ends	8				0	1
+trace	refused_ends	7				0	0,0
+trace	refused_ends	8				0	0,0
+trace	refused_ends	3				0	0
+trace	refused_ends	7				0	1,11
+trace	refused_ends	8				0	1,11
 trace	refused_ends	36	6162	1,2		0	2,2
 trace	refused_ends	10				0	2
 trace	refused_ends	14				0	4620693217682128896,0,0,4620693217682128896,0,1,7,4,1
@@ -943,10 +943,101 @@ trace	refused_ends	35			4	0	0,18446744073709551615
 trace	refused_ends	35			5	0	4616189618054758400,0
 trace	refused_ends	35			6	0	4616189618054758400,0
 trace	refused_ends	35			7	0	0,18446744073709551615
+trace	refused_growth	0			9218868437227405311	0	-
+trace	refused_growth	4	6f6e65	3	4294967295	0	4294967295,0,0,0,0,0,0,0,0,3
+trace	refused_growth	1				0	-
+trace	refused_growth	5	7461696c			5	16
+trace	refused_growth	36	6f6e65	3		0	3,1
+trace	refused_growth	10				0	1
+trace	refused_growth	14				0	9218868437227405311,0,0,9218868437227405311,0,1,1,4,1
+trace	refused_growth	12			0	0	1,9218868437227405311,1,1,0,3
+trace	refused_growth	13			0	0	1,0,0,0,0,0,0,0,2,4
+trace	refused_growth	12			1	0	0
+trace	refused_growth	13			1	0	1,9218868437227405311,0,0,0,0,0,0,0,1
+trace	refused_growth	12			2	0	0
+trace	refused_growth	13			2	0	0,0,0,0,0,0,0,0,0,0
+trace	refused_growth	35			1	0	9218868437227405311,0
+trace	refused_growth	35			2	0	9218868437227405311,0
+trace	refused_growth	35			3	0	0,18446744073709551615
+trace	refused_growth	35			4	0	0,18446744073709551615
+trace	refused_growth	35			5	0	9218868437227405311,0
+trace	refused_growth	35			6	0	0,18446744073709551615
+trace	refused_growth	35			7	0	0,18446744073709551615
+trace	refused_growth	19			5170132371684458496	0	0
+trace	refused_growth	6	68656164			5	2
+trace	refused_growth	36	6f6e65	3		0	3,1
+trace	refused_growth	10				0	1
+trace	refused_growth	14				0	9218868437227405311,0,0,9218868437227405311,0,1,1,4,1
+trace	refused_growth	12			0	0	1,9218868437227405311,1,1,0,3
+trace	refused_growth	13			0	0	1,0,0,0,0,0,0,0,2,4
+trace	refused_growth	12			1	0	0
+trace	refused_growth	13			1	0	1,9218868437227405311,0,0,0,0,0,0,0,1
+trace	refused_growth	12			2	0	0
+trace	refused_growth	13			2	0	0,0,0,0,0,0,0,0,0,0
+trace	refused_growth	35			1	0	9218868437227405311,0
+trace	refused_growth	35			2	0	9218868437227405311,0
+trace	refused_growth	35			3	0	0,18446744073709551615
+trace	refused_growth	35			4	0	0,18446744073709551615
+trace	refused_growth	35			5	0	9218868437227405311,0
+trace	refused_growth	35			6	0	0,18446744073709551615
+trace	refused_growth	35			7	0	0,18446744073709551615
+trace	refused_growth	3				0	0
+trace	refused_growth	36	6f6e65	3		0	3,1
+trace	refused_growth	10				0	1
+trace	refused_growth	14				0	9218868437227405311,0,0,9218868437227405311,0,1,1,1,0
+trace	refused_growth	12			0	0	1,9218868437227405311,1,1,0,3
+trace	refused_growth	13			0	0	1,0,0,0,0,0,0,0,0,1
+trace	refused_growth	12			1	0	0
+trace	refused_growth	13			1	0	1,9218868437227405311,0,0,0,0,0,0,0,1
+trace	refused_growth	12			2	0	0
+trace	refused_growth	13			2	0	0,0,0,0,0,0,0,0,0,0
+trace	refused_growth	35			1	0	9218868437227405311,0
+trace	refused_growth	19			5170132371684458496	0	1
+trace	refused_growth	6	68656164			5	16
+trace	refused_growth	36	6f6e65	3		0	3,1
+trace	refused_growth	10				0	1
+trace	refused_growth	14				0	9218868437227405311,0,0,9218868437227405311,0,1,1,4,1
+trace	refused_growth	12			0	0	1,9218868437227405311,1,1,0,3
+trace	refused_growth	13			0	0	1,0,0,0,0,0,0,0,2,4
+trace	refused_growth	12			1	0	0
+trace	refused_growth	13			1	0	1,9218868437227405311,0,0,0,0,0,0,0,1
+trace	refused_growth	12			2	0	0
+trace	refused_growth	13			2	0	0,0,0,0,0,0,0,0,0,0
+trace	refused_growth	35			1	0	9218868437227405311,0
+trace	refused_growth	35			2	0	9218868437227405311,0
+trace	refused_growth	35			3	0	0,18446744073709551615
+trace	refused_growth	35			4	0	0,18446744073709551615
+trace	refused_growth	35			5	0	9218868437227405311,0
+trace	refused_growth	35			6	0	0,18446744073709551615
+trace	refused_growth	35			7	0	0,18446744073709551615
+trace	refused_growth	20			0,1,1,0	0	1,14
+trace	refused_growth	5	7461696c			0	10
+trace	refused_growth	1				0	-
+trace	refused_growth	7				0	1,11
+trace	refused_growth	6	68656164			0	10
+trace	refused_growth	3				0	21
+trace	refused_growth	36	6f6e657461696c	3,7		0	7,2
+trace	refused_growth	10				0	2
+trace	refused_growth	14				0	9218868437227405311,0,0,9218868437227405311,0,1,2,4,1
+trace	refused_growth	12			0	0	1,0,1,1,1,3
+trace	refused_growth	13			0	0	1,0,0,0,0,0,0,0,2,3
+trace	refused_growth	12			1	0	1,9218868437227405311,1,2,0,4
+trace	refused_growth	13			1	0	1,0,0,0,0,0,0,0,2,4
+trace	refused_growth	12			2	0	0
+trace	refused_growth	13			2	0	1,9218868437227405311,0,0,0,0,0,0,0,1
+trace	refused_growth	12			3	0	0
+trace	refused_growth	13			3	0	0,0,0,0,0,0,0,0,0,0
+trace	refused_growth	35			1	0	9218868437227405311,0
+trace	refused_growth	35			2	0	0,1
+trace	refused_growth	35			3	0	9218868437227405311,0
+trace	refused_growth	35			4	0	0,18446744073709551615
+trace	refused_growth	35			5	0	0,1
+trace	refused_growth	35			6	0	9218868437227405311,0
+trace	refused_growth	35			7	0	0,18446744073709551615
 trace	accessors	0			4617315517961601024	0	-
 trace	accessors	4	6f6e65ceb2666f7572	3,3,5,9	4294967295	0	4294967295,0,0,0,0,0,0,0,0,21
-trace	accessors	5	7461696c			0	-
-trace	accessors	6	68656164			0	-
+trace	accessors	5	7461696c			0	51
+trace	accessors	6	68656164			0	15
 trace	accessors	23			4611686018427387904	0	-
 trace	accessors	24			4609434218613702656	0	-
 trace	accessors	47				0	4611686018427387904,4609434218613702656,0,0
@@ -1021,8 +1112,8 @@ trace	accessors	35			14	0	4616189618054758400,0
 trace	accessors	35			15	0	0,18446744073709551615
 trace	spread_work	0			4616189618054758400	0	-
 trace	spread_work	4	6f6e6574776f7468726565	3,6,11	4294967295	0	4294967295,0,0,0,0,0,0,0,0,19
-trace	spread_work	5	7461696c			0	-
-trace	spread_work	6	68656164			0	-
+trace	spread_work	5	7461696c			0	10
+trace	spread_work	6	68656164			0	51
 trace	spread_work	1				0	-
 trace	spread_work	20			1,1,1,4616189618054758400	0	1,20
 trace	spread_work	20			1,1,1,4616189618054758400	0	1,3
@@ -1065,7 +1156,7 @@ trace	spread_work	35			12	0	0,0
 trace	spread_work	35			13	0	0,0
 trace	spread_work	35			14	0	0,18446744073709551615
 trace	spread_work	35			15	0	0,18446744073709551615
-trace	spread_work	3				0	-
+trace	spread_work	3				0	192
 trace	spread_work	36	686561646f6e6574776f74687265657461696c	4,7,10,15,19		0	19,5
 trace	spread_work	10				0	5
 trace	spread_work	14				0	4626322717216342016,0,0,4626322717216342016,0,1,5,8,1
@@ -1123,7 +1214,7 @@ trace	spread_overflow	35			4	0	9214364837600034815,0
 trace	spread_overflow	35			5	0	9214364837600034815,1
 trace	spread_overflow	35			6	0	0,0
 trace	spread_overflow	35			7	0	0,18446744073709551615
-trace	spread_overflow	3				0	-
+trace	spread_overflow	3				0	22
 trace	spread_overflow	36	6f6e6574776f7468726565	3,6,11		0	11,3
 trace	spread_overflow	10				0	3
 trace	spread_overflow	14				0	9214364837600034815,0,0,9214364837600034815,0,1,3,4,0
@@ -1213,7 +1304,7 @@ trace	preview	13			3	0	0,0,0,0,0,0,0,0,0,0
 trace	preview	35			1	0	4617315517961601024,0
 trace	preview	35			2	0	4612811918334230528,0
 trace	preview	35			3	0	4612811918334230528,0
-trace	preview	3				0	-
+trace	preview	3				0	0
 trace	preview	28	6d697373696e67			0	0
 trace	preview	28	62			0	1,1,2,0
 trace	preview	29	62		0,1,2,4623507967449235456	0	1,20
@@ -1320,7 +1411,7 @@ trace	measure	35			4	0	4616189618054758400,0
 trace	measure	35			5	0	4627448617123184640,2
 trace	measure	35			6	0	4616189618054758400,0
 trace	measure	35			7	0	0,18446744073709551615
-trace	measure	3				0	-
+trace	measure	3				0	0
 trace	measure	36	616263	1,2,3		0	3,3
 trace	measure	10				0	3
 trace	measure	14				0	4631530004285489152,0,0,4631530004285489152,0,2,4,4,0
@@ -1369,8 +1460,8 @@ trace	overflow	0			9218868437227405311	0	-
 trace	overflow	4	6162	1,2	4294967295	5	9
 trace	overflow	4	61	1	4294967295	0	4294967295,0,0,0,0,0,0,0,0,3
 trace	overflow	1				0	-
-trace	overflow	5	62			5	-
-trace	overflow	3				0	-
+trace	overflow	5	62			5	16
+trace	overflow	3				0	0
 trace	overflow	36	61	1		0	1,1
 trace	overflow	10				0	1
 trace	overflow	14				0	9218868437227405311,0,0,9218868437227405311,0,1,1,1,0
@@ -1400,7 +1491,7 @@ trace	random_1	13			3	0	1,4627800460844072960,0,0,0,0,0,0,3,7
 trace	random_1	33			4624070917402656768,4613937818241073152,4611686018427387904,4607182418800017408,4294967295,4294967295	0	4624070917402656768,4294967299,4294967299,1,4294967295,4294967295,0,0,12
 trace	random_1	34			0	0	4294967299
 trace	random_1	13			0	0	1,0,0,0,0,0,0,0,3,6
-trace	random_1	3				0	-
+trace	random_1	3				0	64
 trace	random_1	1				0	-
 trace	random_1	20			1,1,2,4621959855077326848	0	1,19
 trace	random_1	13			1	0	1,4614500768194494464,0,0,0,0,0,0,3,7
@@ -1433,7 +1524,7 @@ trace	random_1	21				0	-
 trace	random_1	13			2	0	1,4627589354611539968,0,0,0,0,0,0,3,7
 trace	random_1	16			4612248968380809216	0	0,0,0,0,0,0,0,0,3
 trace	random_1	13			2	0	1,4627589354611539968,0,0,0,0,0,0,3,7
-trace	random_1	3				0	-
+trace	random_1	3				0	48
 trace	random_1	1				0	-
 trace	random_1	20			0,2,1,4610560118520545280	0	1,19
 trace	random_1	13			0	0	1,0,0,0,0,0,0,0,3,6
@@ -1501,7 +1592,7 @@ trace	random_2	20			1,3,2,4619848792751996928	0	1,19
 trace	random_2	13			1	0	1,4614500768194494464,0,0,0,0,0,0,3,7
 trace	random_2	20			2,3,3,4607182418800017408	0	1,19
 trace	random_2	13			2	0	1,4622100592565682176,0,0,0,0,0,0,3,7
-trace	random_2	3				0	-
+trace	random_2	3				0	64
 trace	random_2	1				0	-
 trace	random_2	20			1,1,2,4619004367821864960	0	1,19
 trace	random_2	13			1	0	1,4614500768194494464,0,0,0,0,0,0,3,7
@@ -1534,7 +1625,7 @@ trace	random_2	16			4611686018427387904	0	0,0,0,0,0,0,0,0,3
 trace	random_2	13			0	0	1,0,0,0,0,0,0,0,3,6
 trace	random_2	20			3,4,4,4617315517961601024	0	1,19
 trace	random_2	13			3	0	1,4628011567076605952,0,0,0,0,0,0,3,7
-trace	random_2	3				0	-
+trace	random_2	3				0	64
 trace	random_2	1				0	-
 trace	random_2	20			2,2,3,4608308318706860032	0	1,19
 trace	random_2	13			2	0	1,4621678380100616192,0,0,0,0,0,0,3,7
@@ -1603,7 +1694,7 @@ trace	random_3	13			4	0	1,4628222673309138944,0,0,0,0,0,0,3,7
 trace	random_3	33			4616189618054758400,4613937818241073152,4611686018427387904,4607182418800017408,4294967295,4294967295	0	4616189618054758400,4294967298,2,1,4294967295,4294967295,0,0,12
 trace	random_3	34			0	0	2
 trace	random_3	13			0	0	1,0,0,0,0,0,0,0,3,6
-trace	random_3	3				0	-
+trace	random_3	3				0	48
 trace	random_3	1				0	-
 trace	random_3	20			2,1,3,4616189618054758400	0	1,19
 trace	random_3	13			2	0	1,4619004367821864960,0,0,0,0,0,0,3,7
@@ -1639,7 +1730,7 @@ trace	random_3	20			4,2,5,4618159942891732992	0	1,19
 trace	random_3	13			4	0	1,4627378248379006976,0,0,0,0,0,0,3,7
 trace	random_3	20			4,2,5,4620411742705418240	0	1,19
 trace	random_3	13			4	0	1,4627378248379006976,0,0,0,0,0,0,3,7
-trace	random_3	3				0	-
+trace	random_3	3				0	96
 trace	random_3	1				0	-
 trace	random_3	20			3,2,4,4624211654891012096	0	1,19
 trace	random_3	13			3	0	1,4624070917402656768,0,0,0,0,0,0,3,7
@@ -1707,7 +1798,7 @@ trace	random_4	20			3,2,4,4607182418800017408	0	1,19
 trace	random_4	13			3	0	1,4625548661030387712,0,0,0,0,0,0,3,7
 trace	random_4	20			1,2,2,4618159942891732992	0	1,19
 trace	random_4	13			1	0	1,4614500768194494464,0,0,0,0,0,0,3,7
-trace	random_4	3				0	-
+trace	random_4	3				0	80
 trace	random_4	1				0	-
 trace	random_4	20			2,1,3,4598175219545276416	0	1,19
 trace	random_4	13			2	0	1,4619004367821864960,0,0,0,0,0,0,3,7
@@ -1742,7 +1833,7 @@ trace	random_4	34			0	0	8589934596
 trace	random_4	13			3	0	1,4621537642612260864,0,0,0,0,0,0,3,7
 trace	random_4	20			0,4,1,4622100592565682176	0	1,19
 trace	random_4	13			0	0	1,0,0,0,0,0,0,0,3,6
-trace	random_4	3				0	-
+trace	random_4	3				0	48
 trace	random_4	1				0	-
 trace	random_4	20			0,2,1,4623930179914301440	0	1,19
 trace	random_4	13			0	0	1,0,0,0,0,0,0,0,3,6

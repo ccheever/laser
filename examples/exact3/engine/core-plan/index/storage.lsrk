@@ -32,6 +32,7 @@ record CpIndexState:
 	gap: u64
 	armed: bool
 	journal_work: u64
+	rollback_work: u64
 	entries: u64
 	visits: u64
 
@@ -41,7 +42,7 @@ record CpIndexUndo:
 
 fn cp_index_empty() -> CpIndexState:
 	facets no_gc
-	return CpIndexState(start: 0, base: 0, head: 0, length: 0, zeros: 0, front: 0, back: 0, text: 0, text_end: 0, active_bytes: 0, epoch: 1, generation: 0, estimate: 0, leading: 0, trailing: 0, gap: 0, armed: false, journal_work: 0, entries: 0, visits: 0)
+	return CpIndexState(start: 0, base: 0, head: 0, length: 0, zeros: 0, front: 0, back: 0, text: 0, text_end: 0, active_bytes: 0, epoch: 1, generation: 0, estimate: 0, leading: 0, trailing: 0, gap: 0, armed: false, journal_work: 0, rollback_work: 0, entries: 0, visits: 0)
 
 fn cp_index_vacant() -> CpIndexNode:
 	facets no_gc
@@ -199,6 +200,18 @@ fn cp_index_fits(edit s: CpIndexState, nodes: Arena[CpIndexNode], at: u32, value
 		p=p/2
 	return cp_index_finite(total)
 
+// Rust replays row writes and both end edits through the sum tree.
+// Each ancestor reads one sibling before publication and four children
+// for the height and epoch updates. Pop and row writes read the old leaf.
+fn cp_index_restore_work(base: u32) -> u64:
+	facets no_gc, fuel
+	var span=base
+	var work: u64=0
+	while span>1:
+		span=span/2
+		work+=5
+	return work
+
 fn cp_index_arm(edit s: CpIndexState, edit saved: CpIndexState) -> u32:
 	facets no_gc
 	if not s.armed:
@@ -215,9 +228,9 @@ fn cp_index_rollback(edit s: CpIndexState, saved: CpIndexState, edit nodes: Aren
 		let p=entry.at
 		nodes[p]=entry.old
 		undo.pop()
-	let visits=s.entries
+	let restored=s.rollback_work
 	s=saved
-	s.entries=visits
+	s.entries=restored
 	let trimmed=cp_index_trim(edit nodes:, edit bytes:, n: s.base*2, m: s.text_end)
 	return 0
 
@@ -294,6 +307,7 @@ fn cp_index_disarm(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], edit by
 	facets no_gc, fuel
 	s.armed=false
 	s.journal_work=0
+	s.rollback_work=0
 	while undo.len>0: undo.pop()
 	let compacted=cp_index_compact(edit s:, edit nodes:, edit bytes:)
 	return 0

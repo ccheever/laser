@@ -692,3 +692,24 @@ order, gap and padding, keyed tokens, measurements, denoising,
 padded fit, windows and estimate spreading. The 12 interleaved
 preview edits and both refused replacements also passed. All ten
 targeted preview mutations were detected on the preceding build.
+
+## Extent refusal after end growth
+
+One row at the largest finite double has a one-leaf tree. Appending
+another item first grows to four leaves with head one, then fails the
+extent test. Rust keeps the four-leaf tree and reads 16 logical entries.
+A second refused push needs only two sibling reads. Operation 19 with
+one eighth of the largest finite f32 switches from true to false.
+Rollback restores the one-leaf tree and the original answer.
+
+The old K implementation discarded the entire working state on
+refusal. It now keeps the recentred tree on extent failure. Blocked
+capacity and invalid input still leave that state unpublished. K also
+retains the work owed by undo records at the depth where each was
+created. This reproduces the observer even though K can restore its
+preimages without walking the Rust sum and epoch arrays. Undoing the
+final pop and push in the new trace costs 21 entries.
+
+The direct replay passed 29/29 with 560/1,149 Lean approvals. The
+native membership count rose to 187. The earlier measurement build
+caught seven new work mutations and the more specific splice seed.

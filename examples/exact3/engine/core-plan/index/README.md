@@ -185,3 +185,10 @@ The native adapter keeps a borrowed key snapshot from order. A shared
 key access charges one entry even when the cache is warm. The cache
 preserves the key contents and the borrow lifetime. Pointer identity
 with an Rc passed in by the caller is outside this projection.
+
+A push can enlarge and recenter the tree before failing with status 5.
+The new tree still holds the old keys, but a capacity-dependent answer
+such as op 19 may change. The original tree is kept for rollback while
+armed. Ops 3 and 5–8 also report logical work in word 9. An undo of a
+row measurement or a push reads one old leaf plus five entries per
+ancestor. Undoing a pop only reads the five entries per ancestor.

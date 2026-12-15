@@ -368,7 +368,7 @@ impl Trace {
             }
             _ => unreachable!(),
         };
-        if matches!(op, 20 | 22 | 25 | 29 | 47 | 48) {
+        if matches!(op, 3 | 5..=8 | 20 | 22 | 25 | 29 | 47 | 48) {
             let code = res.as_ref().err().map_or(0, status);
             let mut answer = res.unwrap_or_default();
             answer.push(work::entries() - before);
@@ -744,6 +744,26 @@ pub fn traces() {
     t.do_op(3, &[]);
     t.do_op(7, &[]);
     t.do_op(8, &[]);
+    t.inspect();
+    let mut t = Trace::new("refused_growth", f64::MAX);
+    t.replace(&["one"],None);
+    t.do_op(1,&[]);
+    t.step(5,"tail",&[]);
+    t.inspect();
+    t.do_op(19,&[bits(f32::MAX as f64/8.)]);
+    t.step(6,"head",&[]);
+    t.inspect();
+    t.do_op(3,&[]);
+    t.inspect();
+    t.do_op(19,&[bits(f32::MAX as f64/8.)]);
+    t.step(6,"head",&[]);
+    t.inspect();
+    t.measure(0,0.);
+    t.step(5,"tail",&[]);
+    t.do_op(1,&[]);
+    t.do_op(7,&[]);
+    t.step(6,"head",&[]);
+    t.do_op(3,&[]);
     t.inspect();
     let mut t = Trace::new("accessors", 5.);
     t.replace(&["one","", "β", "four"],None);

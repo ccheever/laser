@@ -68,7 +68,13 @@ fn main() {
         "{} measurement and geometry operations matched",
         methods.iter().sum::<usize>()
     );
-    let membership = ["indexed", "indexed_overflow", "refused_ends"].map(replay_membership);
+    let membership = [
+        "indexed",
+        "indexed_overflow",
+        "refused_ends",
+        "refused_growth",
+    ]
+    .map(replay_membership);
     assert!(membership.iter().all(|n| *n != 0));
     println!(
         "{} membership operations matched",
@@ -305,7 +311,12 @@ fn replay_membership(trace: &str) -> usize {
         }
         if matches!(
             row[2],
-            "4" | "9"
+            "3" | "4"
+                | "5"
+                | "6"
+                | "7"
+                | "8"
+                | "9"
                 | "11"
                 | "13"
                 | "15"
