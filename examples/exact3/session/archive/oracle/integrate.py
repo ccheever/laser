@@ -1,5 +1,5 @@
 """Install only the archive adapter in an independent scratch workspace."""
-import os, re, shutil
+import os, re, shutil, hashlib
 from pathlib import Path
 
 def install(ws, work, abi):
@@ -54,8 +54,18 @@ def summarize(out, code, work):
     stripped=re.sub(r"\nfailures:\n.*?test result: FAILED[^\n]*; 0 filtered out;[^\n]*","",out,flags=re.S)
     names=sorted(re.findall(r"^test (.*?) \.\.\. FAILED$",stripped,re.M))
     assert len(names)==failed,(len(names),failed,names)
+    # Split by target first. A subprocess can print its own result for
+    # the same named test, and failed test diagnostics contain child logs.
+    inventory=[]
+    for part in re.split(r"^ +(?:Running |Doc-tests )",out,flags=re.M)[1:]:
+        target=part.splitlines()[0].split(" (")[0]
+        body=part.split("\nfailures:\n",1)[0]
+        cases=set(re.findall(r"^test (.*?) \.\.\. (ok|ignored|FAILED)(?:, .*|)$",body,re.M))
+        inventory.extend(f"{target}\t{name}\t{status}" for name,status in sorted(cases))
+    assert len(inventory)==passed+failed+ignored,(len(inventory),results)
+    results["inventory_sha256"]=hashlib.sha256("\n".join(sorted(inventory)).encode()).hexdigest()
+    results["archive_passed"]=sorted(re.findall(r"^test abandoned::tests::(\w+) \.\.\. ok$",stripped,re.M))
     results["failures"]=names
-    results["archive_passed"]=re.findall(r"^test abandoned::tests::(\w+) \.\.\. ok$",out,re.M)
     if code:
         text="\n".join(diagnostics) or out[-2500:]
         for d in [str(work.parent),str(work.parent.resolve()),os.environ["TMPDIR"]]:
@@ -119,3 +129,23 @@ def skip_controls(ws,work,report):
             rejected[name]=dict(case=case,exit=p.returncode,leak=leaked)
     report["skip_rejected"]=rejected
     print(len(rejected),"skipped bindings rejected",flush=True)
+
+def compare(ctrl,tested):
+    tested["only_with_k"]=sorted(set(tested["failures"])-set(ctrl["failures"]))
+    tested["only_in_stock"]=sorted(set(ctrl["failures"])-set(tested["failures"]))
+    keys=("exit","passed","failed","ignored","archive_passed","failures","inventory_sha256")
+    return [k for k in keys if ctrl[k]!=tested[k]]
+
+def comparison(report):
+    changes={}
+    for name in ("exact-session","exact-session-host-engine"):
+        ctrl=report["stock"][name]
+        tested=report["rung3"][name]
+        changes[name]=compare(ctrl,tested)
+        # Replacing one failure while preserving counts must fail too.
+        extra=dict(ctrl,failures=ctrl["failures"][:-1]+["injected_failure"])
+        assert "failures" in compare(ctrl,extra) and extra["only_with_k"]
+        assert "inventory_sha256" in compare(ctrl,dict(ctrl,inventory_sha256="changed"))
+    archive=report["rung3"]["exact-session"]
+    ok=not any(changes.values()) and bool(archive["archive_passed"]) and bool(report["rung3"]["skip_rejected"])
+    return dict(ok=ok,changed=changes)
