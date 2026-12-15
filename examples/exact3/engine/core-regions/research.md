@@ -36,3 +36,18 @@ result to a Rust String. Median elapsed times for 100,000 round trips
 were about 6.2 ms K, 3.6 ms validating Rust and 2.0 ms shipping Rust.
 The adapter crosses the ABI four times. No parity. The Rust comparison
 does not duplicate K's zero fill or every check.
+
+## Delivered keys
+
+[observed] The test generator extracts the original body constructor
+and runs it over every opcode and library index. The Rust crate supplies
+the resource and independence verdicts. The 519 comparisons include
+truncated operands and random trailing instructions. Six tests passed
+all three arms and Wasm, five mutations failed. The wire decoder comes
+unchanged from core-eval. Its four-word temporary holds an opcode and
+three operands. No heap or escaping views. See the address baseline for
+the shared benchmark. No standalone bytecode speed claim.
+
+[inferred] A positive wire list plus exhaustive replay makes additions
+fail closed. Keep the present syntax. Avoid calling an item-only key
+index independent solely because the caller happened to pass zero.

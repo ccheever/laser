@@ -21,3 +21,6 @@ pub fn test_cr_refusal() -> bool:
 	if dst[0]!=88: return false
 	if cr_address(path: b"\xff", key: b"", edit dst: dst.as_mut_slice())!=18446744073709551615: return false
 	return cr_address(path: b"", key: b"", edit dst: dst.as_mut_slice())==3 and dst[0]==58
+
+pub fn test_cr_shift() -> bool:
+	return not cr_own(body: b"\x2f\x00\x00\x28", index: false)

@@ -74,6 +74,10 @@ def digest(data):
     return hashlib.sha256(data.encode()).hexdigest()
 
 reset()
+original=(rust/"engine/core-regions/src/template/delivered.rs").read_text()
+body=original[original.index("    fn body("):original.index("    /// Each instruction")]
+(crate/"examples/harvest").mkdir(exist_ok=True)
+(crate/"examples/harvest/body.rs").write_text(body)
 raw = join()
 src.write_text(raw)
 report["source_sha256"]=digest(raw)

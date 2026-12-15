@@ -4,4 +4,4 @@ engine/core-regions/src/lib.rs,990,src,untouched,0,,Rust
 engine/core-regions/src/mounted.rs,167,src,untouched,0,,Rust
 engine/core-regions/src/template.rs,1429,src,partial,2,template.lsrk,Address formatting and iteration only
 engine/core-regions/src/template/components.rs,256,src,untouched,0,,Rust
-engine/core-regions/src/template/delivered.rs,397,src,untouched,0,,Rust
+engine/core-regions/src/template/delivered.rs,397,src,partial,2,delivered.lsrk,Resource and own bytecode tests. Rust owns landing.

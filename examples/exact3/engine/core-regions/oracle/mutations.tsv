@@ -1,2 +1,5 @@
 dst[end]=58	dst[end]=59
 if pos==first: return 0	if pos==first: return 1
+id==62	id==61
+body[0]!=8	body[0]!=9
+op==10 or	op==11 or

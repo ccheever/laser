@@ -29,6 +29,7 @@ fn parse_case(s: &str) {
 }
 
 fn main() {
+    delivered();
     println!("pub fn test_cr_template() -> bool:");
     for (path,key) in [("", ""), ("/0","n:1"), ("/0:3:n:7/1","s:a key of more than nine bytes"),("/1:0:/99","s:海/🌲:")] {
         path_case(path, key);
@@ -43,6 +44,48 @@ fn main() {
     for _ in 0..16 {
         x=x.wrapping_mul(1664525).wrapping_add(1013904223);
         path_case(&format!("/{x}"), &"x".repeat((x%31) as usize));
+    }
+    println!("\treturn true");
+}
+
+use exact_core_regions::template::delivered::{own, resource};
+use exact_plan::{Opcode, Operand, Stdlib};
+include!("harvest/body.rs");
+
+fn wire(code: &[u8]) {
+    let src = lit(code);
+    let value = resource(code).map_or(0, |n| n as u64 + 1);
+    println!("\tif cr_own(body: {src}, index: true)!={}: return false", own(code));
+    println!("\tif cr_resource({src})!={value}: return false");
+}
+
+fn delivered() {
+    println!("pub fn test_cr_opcodes() -> bool:");
+    for op in Opcode::ALL {
+        if op!=Opcode::Call {wire(&body(op,0));}
+    }
+    wire(&[Opcode::LoadItem as u8]);
+    for op in [Opcode::LoadItem, Opcode::LoadIndex] {
+        let mut outer=body(op,0);
+        outer[1]=1;
+        wire(&outer);
+    }
+    println!("\treturn true\npub fn test_cr_roster() -> bool:");
+    for id in 0..Stdlib::ALL.len() {
+        wire(&body(Opcode::Call,id as u8));
+    }
+    for id in [0, 1, 0x8000007f, u32::MAX] {
+        let mut buf=body(Opcode::LoadResource,0);
+        buf[1..5].copy_from_slice(&id.to_le_bytes());
+        for i in 0..=buf.len() {wire(&buf[..i]);}
+    }
+    println!("\treturn true\npub fn test_cr_random() -> bool:");
+    let mut x=782_u64;
+    for i in 0..64 {
+        x=x.wrapping_mul(6364136223846793005).wrapping_add(1);
+        let mut buf=body(Opcode::Call,x as u8);
+        buf.extend_from_slice(&x.to_le_bytes()[..i%9]);
+        wire(&buf);
     }
     println!("\treturn true");
 }

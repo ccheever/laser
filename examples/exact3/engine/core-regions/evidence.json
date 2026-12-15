@@ -9,11 +9,14 @@
       "$LANE_ROOT/scratch/target/debug/examples/vectors",
       "$LASER test $LANE_ROOT/scratch/regions/test.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/regions/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/regions/mutant.lsrk --json"
     ],
-    "vectors_sha256": "bd2f1fb4b83558680ea75ac8519704aee10cab23f153cdae38b831bdf8f5365e",
-    "comparisons": 83,
-    "tests": 2,
+    "vectors_sha256": "b3483dc3205478dd439ff2ce86cea72148d00360006cd80e425d19068f7578e1",
+    "comparisons": 519,
+    "tests": 6,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -29,23 +32,38 @@
         "if pos==first: return 0",
         "if pos==first: return 1",
         1
+      ],
+      [
+        "id==62",
+        "id==61",
+        1
+      ],
+      [
+        "body[0]!=8",
+        "body[0]!=9",
+        2
+      ],
+      [
+        "op==10 or",
+        "op==11 or",
+        1
       ]
     ]
   },
-  "source_sha256": "5344818a94242db7dcc3780c1d598df6a90524033b4a4879497c9863df4218b4",
+  "source_sha256": "8b4080b7fc97fdfe262b2982f68976d969459563ecd2cf1d5a3ed22354e8a1b0",
   "rung1": {
     "commands": [
       "$LASER verify $LANE_ROOT/scratch/regions/regions.lsrk --lean --json",
       "$LASER build $LANE_ROOT/scratch/regions/regions.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/regions/abi --static-lib $LANE_ROOT/scratch/regions/abi/libregions.a"
     ],
-    "approved": 25,
-    "residual": 37
+    "approved": 49,
+    "residual": 48
   },
   "wasm32": {
     "commands": [
       "$LASER build $LANE_ROOT/scratch/regions/test.lsrk --target=wasm32 --lean --release -o $LANE_ROOT/scratch/regions/regions.wasm",
       "node oracle/wasm.js $LANE_ROOT/scratch/regions/regions.wasm"
     ],
-    "passed": 2
+    "passed": 6
   }
 }
