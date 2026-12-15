@@ -67,7 +67,7 @@ fn lo_process_configuration(input: Slice[u8], edit s: Slice[u64], edit b: Slice[
 
 fn lo_process_hash_part(edit s: Slice[u64], edit b: Slice[u8], tag: Slice[u8], start, size: u32) -> bool:
 	facets no_gc, fuel
-	if as_u64(tag.len)+as_u64(size)+24>(s[20]*3)-s[23]: return false
+	if as_u64(tag.len)+as_u64(size)+16>(s[20]*3)-s[23]: return false
 	var pos=as_u32(s[23])
 	if tag.len!=0:
 		for j in 0..<8: b[pos+j]=as_u8(as_u64(tag.len)>>(j*8))
@@ -76,9 +76,6 @@ fn lo_process_hash_part(edit s: Slice[u64], edit b: Slice[u8], tag: Slice[u8], s
 	pos+=8
 	for j in 0..<size: b[pos+j]=b[start+j]
 	pos+=size
-	if tag.len==4 and tag.eq_at(0,b"path"):
-		for j in 0..<8: b[pos+j]=0
-		pos+=8
 	s[23]=as_u64(pos)
 	return true
 
@@ -136,15 +133,15 @@ fn lo_process_config_reply(edit s: Slice[u64], edit b: Slice[u8], r: Slice[u64])
 	if s[4]==81:
 		s[21]=s[24]
 		if r[2]!=0: return lo_process_config_next(edit s:, edit b:)
-		if not lo_process_hash_part(edit s:, edit b:, tag: b"path", start: pos, size: n): return lo_process_reap_error(edit s:, code: 85)
 		let seen=lo_process_seen(edit s:, edit b:, count:)
 		if seen==2: return lo_process_reap_error(edit s:, code: 85)
-		if seen==1: return lo_process_config_next(edit s:, edit b:)
+		if seen==1:
+			if not lo_process_hash_part(edit s:, edit b:, tag: b"seen", start: pos, size: n): return lo_process_reap_error(edit s:, code: 85)
+			if not lo_process_hash_part(edit s:, edit b:, tag: b"", start: as_u32(s[20]*3), size: count): return lo_process_reap_error(edit s:, code: 85)
+			return lo_process_config_next(edit s:, edit b:)
 		return lo_process_path_request(edit s:, op: 3, stage: 82)
 	if r[2]!=0: return lo_process_reap_error(edit s:, code: 82)
-	let canonical=as_u32(s[27])
-	let size=as_u32(s[28])
-	if not lo_process_hash_part(edit s:, edit b:, tag: b"file", start: canonical, size: size): return lo_process_reap_error(edit s:, code: 85)
+	if not lo_process_hash_part(edit s:, edit b:, tag: b"file", start: pos, size: n): return lo_process_reap_error(edit s:, code: 85)
 	let offset=as_u32(s[20]*3)
 	if not lo_process_hash_part(edit s:, edit b:, tag: b"", start: offset, size: count): return lo_process_reap_error(edit s:, code: 85)
 	let op=lo_process_request(edit s:, op: 20, stage: 83, slot: 0)

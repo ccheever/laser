@@ -5,7 +5,7 @@ root = Path.cwd()
 work = Path(os.environ['CARGO_TARGET_DIR']).resolve() / 'lo_process'
 laser = os.environ['LASER']
 mode = sys.argv[1] if len(sys.argv)>1 else 'check'
-if not __debug__ or mode not in ('check','bench','integration','fault','harvest','joined'):
+if not __debug__ or mode not in ('check','bench','integration','fault','harvest','joined','generate'):
     raise RuntimeError('Expected enabled assertions and a supported check mode')
 vectors = Path('oracle/vectors.json')
 def module():
@@ -186,6 +186,32 @@ def bench():
     print(data)
     Path('oracle/bench.csv').write_text(data)
 
+def generated():
+    dest=overlay('generated')
+    src=dest/'loop/src'
+    shutil.copy(d/'abi/process.rs',src/'lo_generated_k.rs')
+    shutil.copy(d/'libprocess.a',dest/'loop')
+    with (src/'lib.rs').open('a') as f: f.write('\n#[cfg(test)] mod lo_generated_k;\n')
+    build=dest/'loop/build.rs'
+    build.write_text(build.read_text().replace('fn main() {','fn main() {\n'
+        '    println!("cargo:rustc-link-search=native={}",std::env::var("CARGO_MANIFEST_DIR").unwrap());\n'
+        '    println!("cargo:rustc-link-lib=static=process");'))
+    files={'lease':'holder'}
+    for module,kind in files.items():
+        with (src/(module+'.rs')).open('a') as f:
+            f.write('\n'+Path('oracle/'+kind+'_cases.rs').read_text())
+    cmd=cargo+['lo_generated_', '--test-threads=1']
+    env={'LO_'+kind.upper():str(d/(kind+'.json')) for kind in files.values()}
+    output=run(cmd,dest,CARGO_TARGET_DIR=str(work/'generated-target'),
+               CARGO_PROFILE_TEST_OPT_LEVEL='2',**env)
+    counts={}
+    for kind in files.values():
+        counts[kind]=json.loads((d/(kind+'.json')).read_text())
+        for key,value in counts[kind].items():
+            if key=='first_difference' and value: print(value,flush=True)
+        print(kind,counts[kind],flush=True)
+    return dict(command=' '.join(cmd),tests=len(re.findall(r'^test .+ \.\.\. ok$',output,re.M)),results=counts)
+
 def integration():
     import adapter
     dest=overlay('adapter')
@@ -250,6 +276,9 @@ def main():
     shutil.copy('vendor/base/text.lsrk',d)
     if mode!='fault':
         shutil.copy('../types.lsrk',d)
+    if mode=='generate':
+        build()
+        return generated()
     if mode=='joined': return joined_probe()
     if mode=='integration':
         build()
@@ -291,7 +320,7 @@ def main():
     replay=exercise(source)
     faults=[('b"RUSTFLAGS"','b"RUSTFLAGx"'),('exceeded"): return 2','exceeded"): return 1'),('i>0 and left>0','i>0 and left>1'),('r[1]>=s[22]','r[1]>s[22]'),('s[28]=r[5]/1000','s[28]=r[5]/2000'),('src: b"\\xef\\xbf\\xbd"','src: b"\\xef\\xbf\\xbc"')]
     faults.extend([('pid>2147483647','pid>=2147483647'),('r[1]<s[20]','r[1]<=s[20]')])
-    faults.extend([('tag: b"path", start: pos','tag: b"Path", start: pos')])
+    faults.extend([('tag: b"seen", start: pos','tag: b"Seen", start: pos')])
     faults.extend([('b"exact-watch-"','b"exact-watcH-"'),('b"sh\\x00-c\\x00"','b"sh\\x00-e\\x00"'),
                    ('b"channel"','b"chenNEl"'),('if phase==121: s[24]=2','if phase==121: s[24]=1')])
     for old,new in faults:

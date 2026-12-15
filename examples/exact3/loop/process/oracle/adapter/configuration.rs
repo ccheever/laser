@@ -45,7 +45,7 @@
     }
     let path=Path::new(std::ffi::OsStr::from_bytes(&bytes[s[24] as usize..][..s[25] as usize]));
     let cause=match s[15] {
-        82=>message.as_str(),83=>"invalid TOML",84=>"include names a path, a list of paths or a list of tables with a path",
+        82=>message.as_str(),83=>"invalid TOML",84=>"include names a path, a list of paths or tables with a path",
         _=>"configuration storage exhausted",
     };
     Err(format!("{}: {cause}; Cargo reads this configuration, so it must be a readable file",path.display()))

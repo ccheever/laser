@@ -85,20 +85,38 @@ fn lo_process_vectors() {
     for name in ["", "0", "42", "1234", "2147483647","2147483648","-1","+1","01"," 42","42 ", "42x", "é"] {
         rows.push(json!(["pid",name,name.parse::<i32>().ok().filter(|n|*n>0).unwrap_or(0)]));
     }
-    for (doc,child,err) in [("",false,0),("[build]\nrustflags=['x']",false,0),
-        ("include='f'",true,0),("include=['missing','f']",true,0),
-        ("[[include]]\npath='f'\noptional=true",true,0),
-        ("include=7",false,84),("bad=",false,83)] {
-        let mut parts=Vec::new();
-        let mut entry=|tag,path,data| parts.extend([tag,path,data]);
-        entry("path","/h/config.toml","");
-        entry("file","/h/config.toml",doc);
-        if child {
-            entry("path","/h/f","");
-            entry("file","/h/f","include='config.toml'");
-            entry("path","/h/config.toml","");
+    // Obtain traversal, tags, alias policy and refusals from the original
+    // recursive walker. Normalize just the random temporary prefix before
+    // submitting the observed parts to the original digest implementation.
+    let top=temp.path().canonicalize().unwrap();
+    let home=top.join("h");
+    std::fs::create_dir(&home).unwrap();
+    std::fs::write(home.join("f"),"include='config.toml'").unwrap();
+    for doc in ["","[build]\nrustflags=['x']","include='f'","include=['missing','f']",
+        "[[include]]\npath='f'\noptional=true","include=7","bad=",
+        "include=['f','f']","include={path='f'}","include=[]"] {
+        let root=home.join("config.toml");
+        std::fs::write(&root,doc).unwrap();
+        let mut files=vec![];
+        let mut seen=std::collections::BTreeSet::new();
+        let result=configuration_file(&root,&mut seen,&mut files);
+        let err=match result {
+            Ok(())=>0,
+            Err(msg) if msg.contains("include names a path")=>84,
+            Err(msg) if msg.contains("TOML parse error")=>83,
+            Err(msg)=>panic!("{msg}"),
+        };
+        let prefix=top.to_str().unwrap();
+        let mut parts:Vec<Vec<u8>>=Vec::new();
+        let mut child=false;
+        for (tag,path,bytes) in files {
+            let relative=path.strip_prefix(prefix).unwrap();
+            if relative=="/h/f" {child=true;}
+            parts.push(tag.to_vec());
+            parts.push(relative.as_bytes().to_vec());
+            parts.push(if tag==b"seen" {bytes.strip_prefix(prefix.as_bytes()).unwrap().to_vec()} else {bytes});
         }
-        let hash=crate::tree::digest(parts.iter().map(|s|s.as_bytes()));
+        let hash=crate::tree::digest(parts.iter().map(Vec::as_slice));
         rows.push(json!(["config",doc,child,err,hash]));
     }
     for script in ["","echo witness","printf '  err  '; exit 2","printf 'é'"] {
