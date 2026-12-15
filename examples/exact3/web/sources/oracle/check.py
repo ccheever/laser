@@ -91,6 +91,7 @@ def main():
             print(file.name,'matches base 006')
         shutil.copyfile(file,work/file.name)
     if mode=='replay':
+        if Path('../types.lsrk').exists(): shutil.copyfile('../types.lsrk',work/'types.lsrk')
         replay(code)
         return
     shutil.copyfile('../types.lsrk',work/'types.lsrk')
@@ -111,6 +112,8 @@ def main():
         stage[target]=dict(approved=a,residual=t-a)
     stage=info['rung2']={'commands':[]}
     if mode=="bench": return rust()
+    stage['wasm_passed']=int(run('node','oracle/wasm.js',work/'websources.wasm'))
+    assert stage['wasm_passed']==64
     vectors=Path('oracle/carrier.tsv')
     if mode!='k':
         page_rows=pages.harvest(Path(env['RUST_TREE']),work,run)
@@ -123,11 +126,29 @@ def main():
         stage['carrier_vectors']=len(data.splitlines())
     replay(code)
     stage['refused']=[]
-    for a,b in [('tag==3','tag==2'),('tag>7','tag>8'),('dst.len<WEB_SOURCES_SECRET.len','dst.len<=WEB_SOURCES_SECRET.len')]:
+    for a,b in [
+        ('if tag==3: return 1','if tag==2: return 1'),
+        ('tag>7','tag>8'),
+        ('dst.len<WEB_SOURCES_SECRET.len','dst.len<=WEB_SOURCES_SECRET.len'),
+        ('if b<0: return err-1','if b<=0: return err-1'),
+        ('if fields[i]>=count: return false','if fields[i]>=count: return true'),
+        ('duplicate=true','duplicate=false'),
+        ('if op==59 or op==60: return 17','if op==59 or op==60: return 9'),
+        ('if keyed==1: k=web_sources_put','if false: k=web_sources_put'),
+        ('if not app:\n\t\tn=web_sources_put','if false:\n\t\tn=web_sources_put'),
+        ('if code==-78:', 'if true:'),
+        ('if n<0: return n\n\t\tvar kind: u32=6','if n<=0: return n\n\t\tvar kind: u32=6'),
+    ]:
         assert code.count(a)==1
         replay(code.replace(a,b),True)
         stage['refused'].append(a)
-    info['rung3']={'commands':[], 'passed':0}
+    if mode!='k':
+        root=Path(env['RUST_TREE'])
+        source_rows=adapter.harvest(root,work,run)
+        assert source_rows==Path('oracle/vectors.jsonl').read_text()
+        stage['fixture_vectors']=len(source_rows.splitlines())
+        stage=info['rung3']={'commands':[], 'passed':0}
+        adapter.integrate(root,work,run,stage)
 
 try:
     main()

@@ -1,15 +1,67 @@
 use web_sources_abi as k;
 
-fn write_k(size: usize, mut call: impl FnMut(&mut [u8]) -> Result<i64,k::LaserError>) -> Checked<String> {
+// A per-process witness prevents a cached stock executable from counting.
+fn witnessed() {
+    static FIRST: std::sync::Once = std::sync::Once::new();
+    FIRST.call_once(|| {
+        if let Some(path) = std::env::var_os("WEB_SOURCES_HIT") {
+            use std::io::Write;
+            writeln!(
+                std::fs::OpenOptions::new()
+                    .create(true)
+                    .append(true)
+                    .open(path)
+                    .unwrap(),
+                "{}",
+                std::process::id()
+            )
+            .unwrap();
+        }
+    });
+}
+
+// Adapt the vendored K plan reader to the expression owner's opcode API.
+struct Instruction {
+    pc: usize,
+    op: exact_plan::Opcode,
+    args: [u64; 3],
+}
+fn instructions(data: &[u8]) -> impl Iterator<Item = Result<Instruction, usize>> + '_ {
+    let mut pos = 0;
+    std::iter::from_fn(move || {
+        if pos >= data.len() {
+            return None;
+        }
+        let mut row = [0; 6];
+        let pc = pos;
+        let status = k::project::plan_code_decode(data, pos.try_into().unwrap(), &mut row).unwrap();
+        if status != 0 {
+            pos = data.len();
+            return Some(Err(pc));
+        }
+        pos = row[0] as usize;
+        Some(Ok(Instruction {
+            pc,
+            op: exact_plan::Opcode::from_wire(row[1] as u8).unwrap(),
+            args: [row[2], row[3], row[4]],
+        }))
+    })
+}
+
+fn write_k(
+    size: usize,
+    mut call: impl FnMut(&mut [u8]) -> Result<i64, k::LaserError>,
+) -> Checked<String> {
     let mut buf = vec![0; size.max(128)];
     loop {
         let n = call(&mut buf).expect("K emission trapped");
+        witnessed();
         if n == -1 {
             buf.resize(buf.len().checked_mul(2).unwrap(), 0);
             continue;
         }
         if n < 0 {
-            let mut message = [0;512];
+            let mut message = [0; 512];
             let size = k::web_sources_error(n, &mut message).unwrap();
             assert!(size > 0, "unexpected K result {n}");
             return Err(String::from_utf8(message[..size as usize].into()).unwrap());
@@ -19,7 +71,10 @@ fn write_k(size: usize, mut call: impl FnMut(&mut [u8]) -> Result<i64,k::LaserEr
 }
 
 pub(crate) fn selected(plan: &Plan, pointer: exact_plan::StrId, value: &str) -> String {
-    write_k(128, |out| k::web_sources_selected(plan.str(pointer).as_bytes(),value.as_bytes(),out)).unwrap()
+    write_k(128, |out| {
+        k::web_sources_selected(plan.str(pointer).as_bytes(), value.as_bytes(), out)
+    })
+    .unwrap()
 }
 
 pub(crate) fn carrier(row: Carrier) -> Result<(), &'static str> {
@@ -33,447 +88,827 @@ pub(crate) fn carrier(row: Carrier) -> Result<(), &'static str> {
     }
 }
 
-pub(crate) fn helpers(plan:&Plan) -> String {
-    let pointer=plan.fetches.iter().any(|f| !plan.str(f.pointer).is_empty());
-    write_k(2048,|out|k::web_sources_helpers(pointer as u8,request_helpers(plan) as u8,out)).unwrap()
+pub(crate) fn helpers(plan: &Plan) -> String {
+    let pointer = plan.fetches.iter().any(|f| !plan.str(f.pointer).is_empty());
+    write_k(2048, |out| {
+        k::web_sources_helpers(pointer as u8, request_helpers(plan) as u8, out)
+    })
+    .unwrap()
 }
 
-pub(crate) fn request_mount(template:&str,plan:&Plan) -> Checked<String> {
-    let rows=plan.resources.iter().map(|r| platform(plan,r) as u8
-        | ((crate::world::resource(plan,r) as u8)<<1)
-        | ((crate::app_data::esm::resource(plan,r) as u8)<<2)).collect::<Vec<_>>();
-    write_k(template.len()+64,|out|
-        k::web_sources_request_mount(template.as_bytes(),plan.mutations.len() as u32,&rows,out))
+pub(crate) fn request_mount(template: &str, plan: &Plan) -> Checked<String> {
+    let rows = plan
+        .resources
+        .iter()
+        .map(|r| {
+            platform(plan, r) as u8
+                | ((crate::world::resource(plan, r) as u8) << 1)
+                | ((crate::app_data::esm::resource(plan, r) as u8) << 2)
+        })
+        .collect::<Vec<_>>();
+    write_k(template.len() + 64, |out| {
+        k::web_sources_request_mount(template.as_bytes(), plan.mutations.len() as u32, &rows, out)
+    })
 }
 
-fn scalar_gate_rows(plan:&Plan, runtime:&str) -> Checked<String> {
-    write_k(runtime.len()+256, |out| k::web_sources_scalar_gate_rows(runtime.as_bytes(),
-        platforms(plan) as u8,plan.facts.worlds.enabled() as u8,crate::app_data::esm::enabled(plan) as u8,
-        crate::routes::repeat_page_gates(plan) as u8,out))
+fn scalar_gate_rows(plan: &Plan, runtime: &str) -> Checked<String> {
+    write_k(runtime.len() + 256, |out| {
+        k::web_sources_scalar_gate_rows(
+            runtime.as_bytes(),
+            platforms(plan) as u8,
+            plan.facts.worlds.enabled() as u8,
+            crate::app_data::esm::enabled(plan) as u8,
+            crate::routes::repeat_page_gates(plan) as u8,
+            out,
+        )
+    })
 }
 
-fn spent(plan:&Plan,runtime:String,reuse:bool,instances:&crate::routes::InstanceSlots<'_>,late:bool) -> Checked<String> {
-    let mutations=plan.mutations.iter().map(|m| (!m.refreshes.is_empty()) as u8
-        | (((m.mode==exact_plan::MutationMode::Queue) as u8)<<1)
-        | ((m.then.is_some() as u8)<<2)).collect::<Vec<_>>();
-    write_k(runtime.len()+1024, |out| k::web_sources_spent(runtime.as_bytes(), retry_turn(plan) as u8,
-        reuse as u8,crate::admission::clock::enabled(plan) as u8,read_only(plan) as u8,
-        keyed(plan) as u8,(!plan.fetches.is_empty()) as u8,crate::viewport_list::enabled(plan) as u8,
-        instances.ordinary as u8,instances.keeps() as u8,late as u8,plan.facts.binding_graph.get() as u8,&mutations,out))
+fn spent(
+    plan: &Plan,
+    runtime: String,
+    reuse: bool,
+    instances: &crate::routes::InstanceSlots<'_>,
+    late: bool,
+) -> Checked<String> {
+    let mutations = plan
+        .mutations
+        .iter()
+        .map(|m| {
+            (!m.refreshes.is_empty()) as u8
+                | (((m.mode == exact_plan::MutationMode::Queue) as u8) << 1)
+                | ((m.then.is_some() as u8) << 2)
+        })
+        .collect::<Vec<_>>();
+    write_k(runtime.len() + 1024, |out| {
+        k::web_sources_spent(
+            runtime.as_bytes(),
+            retry_turn(plan) as u8,
+            reuse as u8,
+            crate::admission::clock::enabled(plan) as u8,
+            read_only(plan) as u8,
+            keyed(plan) as u8,
+            (!plan.fetches.is_empty()) as u8,
+            crate::viewport_list::enabled(plan) as u8,
+            instances.ordinary as u8,
+            instances.keeps() as u8,
+            late as u8,
+            plan.facts.binding_graph.get() as u8,
+            &mutations,
+            out,
+        )
+    })
 }
 
-fn wire_unhandled_failure_log(plan:&Plan,runtime:String) -> Checked<String> {
-    use exact_plan::{Opcode,Operand};
-    let mut flags=plan.resources.iter().enumerate().map(|(i,r)|
-        (platform(plan,r)||crate::world::resource(plan,r)) as u8
-        | ((crate::app_data::esm::resource(plan,r) as u8)<<1)
-        | ((plan.pagination(exact_plan::ResourcesId(i as u32)).is_some() as u8)<<2)).collect::<Vec<_>>();
+fn wire_unhandled_failure_log(plan: &Plan, runtime: String) -> Checked<String> {
+    let mut flags = plan
+        .resources
+        .iter()
+        .enumerate()
+        .map(|(i, r)| {
+            (platform(plan, r) || crate::world::resource(plan, r)) as u8
+                | ((crate::app_data::esm::resource(plan, r) as u8) << 1)
+                | ((plan.pagination(exact_plan::ResourcesId(i as u32)).is_some() as u8) << 2)
+        })
+        .collect::<Vec<_>>();
     plan.each_code(&mut |body| {
-        for ins in exact_plan::bytecode::instructions(&plan.code[body.offset as usize..(body.offset + body.len) as usize]).flatten() {
-            let bit=match ins.op {
-                Opcode::FailedResource | Opcode::FailureResource=>8,
-                Opcode::FailedMoreResource | Opcode::FailureMoreResource=>16,
-                _=>continue
-            };
-            for (operand,arg) in ins.op.operands().iter().zip(ins.args) {
-                if *operand==Operand::Idx("resources") { flags[arg as usize]|=bit; }
+        for ins in instructions(&plan.code[body.offset as usize..(body.offset + body.len) as usize])
+            .flatten()
+        {
+            let bit = k::web_sources_reference(ins.op as u8).unwrap() & !1;
+            if bit != 0 {
+                flags[ins.args[0] as usize] |= bit;
             }
         }
     });
-    write_k(runtime.len()+512, |out| k::web_sources_log(runtime.as_bytes(),&flags,
-        keyed(plan) as u8,out,&mut vec![0;out.len()]))
+    write_k(runtime.len() + 512, |out| {
+        k::web_sources_log(
+            runtime.as_bytes(),
+            &flags,
+            keyed(plan) as u8,
+            out,
+            &mut vec![0; out.len()],
+        )
+    })
 }
 
-pub(crate) fn wire(plan:&Plan,runtime:String,instances:&crate::routes::InstanceSlots<'_>,
-                   late:bool,development:bool) -> Checked<String> {
+pub(crate) fn wire(
+    plan: &Plan,
+    runtime: String,
+    instances: &crate::routes::InstanceSlots<'_>,
+    late: bool,
+    development: bool,
+) -> Checked<String> {
     use crate::app_data::esm;
-    let reads=read_only(plan) as u8;
-    let family=keyed(plan);
-    let pages=!plan.resource_pages.is_empty();
-    let platform=platforms(plan) as u8;
-    let world=plan.facts.worlds.enabled() as u8;
-    let app=esm::enabled(plan) as u8;
-    let routed=k::web_sources_routed(crate::routes::activated(plan,development) as u8,
-        pages as u8,retry_turn(plan) as u8,reads,family as u8,app,platform,world).unwrap();
-    let modules=plan.resources.iter().any(|r| !r.each.is_empty() && esm::resource(plan,r));
-    let depends=family && !pages && plan.resources.iter().any(|r|
-        r.each.is_empty() && !esm::resource(plan,r) && r.args.iter().any(|a|
-            crate::active::depends(plan,plan.arg(a).expr)));
-    let mut runtime=write_k(runtime.len()+4096,|out|k::web_sources_emit(runtime.as_bytes(),reads,
-        routed as u8,family as u8,pages as u8,modules as u8,depends as u8,platform,world,app,
-        crate::routes::repeat_page_gates(plan) as u8,out,&mut vec![0;out.len()]))?;
-    runtime=platform_wire(plan,runtime)?;
-    if !routed { runtime=crate::mutation::guard_gates(plan,runtime,family)?; }
-    if pages { runtime=pages::wire(runtime,family,esm::page_calls(plan))?; }
-    let (names,offsets)=strings(graphql(plan));
-    runtime=write_k(runtime.len()+512,|out|k::web_sources_graphql(runtime.as_bytes(),&names,&offsets,out))?;
-    if development { runtime=wire_unhandled_failure_log(plan,runtime)?; }
-    let rich=extended(plan);
-    let runtime=spent(plan,runtime,k::web_sources_reuse(rich,request_helpers(plan),family,pages).unwrap(),instances,late)?;
-    if !rich { return Ok(runtime); }
-    let (data,offsets)=strings(plan.fetches.iter().map(|f|plan.str(f.pointer)));
-    write_k(runtime.len()+512,|out|k::web_sources_finish(runtime.as_bytes(),&data,&offsets,out))
+    let reads = read_only(plan) as u8;
+    let family = keyed(plan);
+    let pages = !plan.resource_pages.is_empty();
+    let platform = platforms(plan) as u8;
+    let world = plan.facts.worlds.enabled() as u8;
+    let app = esm::enabled(plan) as u8;
+    let routed = k::web_sources_routed(
+        crate::routes::activated(plan, development) as u8,
+        pages as u8,
+        retry_turn(plan) as u8,
+        reads,
+        family as u8,
+        app,
+        platform,
+        world,
+    )
+    .unwrap();
+    let modules = plan
+        .resources
+        .iter()
+        .any(|r| !r.each.is_empty() && esm::resource(plan, r));
+    let depends = family
+        && !pages
+        && plan.resources.iter().any(|r| {
+            r.each.is_empty()
+                && !esm::resource(plan, r)
+                && r.args
+                    .iter()
+                    .any(|a| crate::active::depends(plan, plan.arg(a).expr))
+        });
+    let mut runtime = write_k(runtime.len() + 4096, |out| {
+        k::web_sources_emit(
+            runtime.as_bytes(),
+            reads,
+            routed as u8,
+            family as u8,
+            pages as u8,
+            modules as u8,
+            depends as u8,
+            platform,
+            world,
+            app,
+            crate::routes::repeat_page_gates(plan) as u8,
+            out,
+            &mut vec![0; out.len()],
+        )
+    })?;
+    runtime = platform_wire(plan, runtime)?;
+    if !routed {
+        runtime = crate::mutation::guard_gates(plan, runtime, family)?;
+    }
+    if pages {
+        runtime = pages::wire(runtime, family, esm::page_calls(plan))?;
+    }
+    let (names, offsets) = strings(graphql(plan));
+    runtime = write_k(runtime.len() + 512, |out| {
+        k::web_sources_graphql(runtime.as_bytes(), &names, &offsets, out)
+    })?;
+    if development {
+        runtime = wire_unhandled_failure_log(plan, runtime)?;
+    }
+    let rich = extended(plan);
+    let runtime = spent(
+        plan,
+        runtime,
+        k::web_sources_reuse(rich, request_helpers(plan), family, pages).unwrap(),
+        instances,
+        late,
+    )?;
+    if !rich {
+        return Ok(runtime);
+    }
+    let (data, offsets) = strings(plan.fetches.iter().map(|f| plan.str(f.pointer)));
+    write_k(runtime.len() + 512, |out| {
+        k::web_sources_finish(runtime.as_bytes(), &data, &offsets, out)
+    })
 }
 
-pub(crate) fn decode(plan:&Plan,ty:TypesId,value:&str,path:Option<&str>)->Checked<String> {
-    decode_reply(plan,ty,value,path,false)
+pub(crate) fn decode(plan: &Plan, ty: TypesId, value: &str, path: Option<&str>) -> Checked<String> {
+    decode_reply(plan, ty, value, path, false)
 }
 
-fn decode_reply(plan:&Plan,ty:TypesId,value:&str,path:Option<&str>,page:bool)->Checked<String> {
-    let t=Types::new(plan);
-    let structured=transactional(plan)||plan.facts.development||crate::routes::enabled(plan);
-    let mut mark=[0];
-    let result=write_k(1024, |out|k::web_sources_decode(ty.0,&t.rows,&t.fields,&t.offsets,&t.names,
-        value.as_bytes(),path.unwrap_or_default().as_bytes(),path.is_some() as u8,extended(plan) as u8,
-        structured as u8,page as u8,out,&mut vec![0;out.len()],&mut mark));
-    if mark[0]!=0 {plan.facts.list_maximum.set(true);}
+fn decode_reply(
+    plan: &Plan,
+    ty: TypesId,
+    value: &str,
+    path: Option<&str>,
+    page: bool,
+) -> Checked<String> {
+    let t = Types::new(plan);
+    let structured = transactional(plan) || plan.facts.development || crate::routes::enabled(plan);
+    let mut mark = [0];
+    let result = write_k(1024, |out| {
+        k::web_sources_decode(
+            ty.0,
+            &t.rows,
+            &t.fields,
+            &t.offsets,
+            &t.names,
+            value.as_bytes(),
+            path.unwrap_or_default().as_bytes(),
+            path.is_some() as u8,
+            extended(plan) as u8,
+            structured as u8,
+            page as u8,
+            out,
+            &mut vec![0; out.len()],
+            &mut mark,
+        )
+    });
+    if mark[0] != 0 {
+        plan.facts.list_maximum.set(true);
+    }
     result
 }
 
-pub(crate) fn carried(plan:&Plan,f:&exact_plan::FetchesRow)->bool {
-    let (names,offsets)=strings(plan.fetch_parts(f.params).map(|(name,_)|name));
-    let kinds=plan.sources[f.source.0 as usize].params.iter()
-        .map(|id|plan.type_(plan.source_params[id.0 as usize].ty).kind as u32).collect::<Vec<_>>();
-    let status=k::web_sources_carried(plan.str(f.origin).as_bytes(),plan.str(f.pointer).as_bytes(),
-        plan.str(f.body).as_bytes(),&names,&offsets,&kinds,f.headers.len).unwrap();
-    assert!(status>=0);
-    status==1
+pub(crate) fn carried(plan: &Plan, f: &exact_plan::FetchesRow) -> bool {
+    let (names, offsets) = strings(plan.fetch_parts(f.params).map(|(name, _)| name));
+    let kinds = plan.sources[f.source.0 as usize]
+        .params
+        .iter()
+        .map(|id| plan.type_(plan.source_params[id.0 as usize].ty).kind as u32)
+        .collect::<Vec<_>>();
+    let status = k::web_sources_carried(
+        plan.str(f.origin).as_bytes(),
+        plan.str(f.pointer).as_bytes(),
+        plan.str(f.body).as_bytes(),
+        &names,
+        &offsets,
+        &kinds,
+        f.headers.len,
+    )
+    .unwrap();
+    assert!(status >= 0);
+    status == 1
 }
 
-pub(crate) fn request(plan:&Plan,f:&exact_plan::FetchesRow)->Checked<String> {
-    let mut t=Types::new(plan);
-    let (headers,cuts)=strings(plan.fetch_parts(f.headers).flat_map(|(n,v)|[n,v]));
-    let start=plan.sources[f.source.0 as usize].params.start as usize;
-    for (i,(name,_)) in plan.fetch_parts(f.params).enumerate() {
-        t.fields.push(plan.source_params[start+i].ty.0);
+pub(crate) fn request(plan: &Plan, f: &exact_plan::FetchesRow) -> Checked<String> {
+    let mut t = Types::new(plan);
+    let (headers, cuts) = strings(plan.fetch_parts(f.headers).flat_map(|(n, v)| [n, v]));
+    let start = plan.sources[f.source.0 as usize].params.start as usize;
+    for (i, (name, _)) in plan.fetch_parts(f.params).enumerate() {
+        t.fields.push(plan.source_params[start + i].ty.0);
         t.names.extend_from_slice(name.as_bytes());
         t.offsets.push(t.names.len().try_into().unwrap());
     }
-    write_k(1024, |out|k::web_sources_request(plan.str(f.method).as_bytes(),plan.str(f.url).as_bytes(),
-        plan.str(f.origin).as_bytes(),plan.str(f.body).as_bytes(),plan.str(f.document).as_bytes(),
-        &headers,&cuts,f.params.len,&t.rows,&t.fields,&t.offsets,&t.names,out,
-        &mut vec![0;out.len()],&mut vec![0;out.len()]))
+    write_k(1024, |out| {
+        k::web_sources_request(
+            plan.str(f.method).as_bytes(),
+            plan.str(f.url).as_bytes(),
+            plan.str(f.origin).as_bytes(),
+            plan.str(f.body).as_bytes(),
+            plan.str(f.document).as_bytes(),
+            &headers,
+            &cuts,
+            f.params.len,
+            &t.rows,
+            &t.fields,
+            &t.offsets,
+            &t.names,
+            out,
+            &mut vec![0; out.len()],
+            &mut vec![0; out.len()],
+        )
+    })
 }
 
-pub(crate) fn can_reask(plan:&Plan)->bool {
-    k::web_sources_can_reask(plan.handlers.len() as u32,plan.regions.len() as u32,
-        &plan.resources.iter().map(|r|r.gate.len).collect::<Vec<_>>()).unwrap()
+pub(crate) fn can_reask(plan: &Plan) -> bool {
+    k::web_sources_can_reask(
+        plan.handlers.len() as u32,
+        plan.regions.len() as u32,
+        &plan
+            .resources
+            .iter()
+            .map(|r| r.gate.len)
+            .collect::<Vec<_>>(),
+    )
+    .unwrap()
 }
 
-pub(crate) fn read_only(plan:&Plan)->bool {
-    k::web_sources_read_only(plan.mutations.len() as u32,plan.resources.len() as u32).unwrap()
+pub(crate) fn read_only(plan: &Plan) -> bool {
+    k::web_sources_read_only(plan.mutations.len() as u32, plan.resources.len() as u32).unwrap()
 }
 
-fn retry_turn(plan:&Plan)->bool {
-    k::web_sources_retry(plan.resource_pages.len() as u32,plan.fetches.len() as u32,
-        plan.facts.covered_regions.get()).unwrap()
+fn retry_turn(plan: &Plan) -> bool {
+    k::web_sources_retry(
+        plan.resource_pages.len() as u32,
+        plan.fetches.len() as u32,
+        plan.facts.covered_regions.get(),
+    )
+    .unwrap()
 }
 
-pub(crate) fn extended(plan:&Plan)->bool {
-    let t=Types::new(plan);
-    let size=plan.types.len();
-    let status=k::web_sources_extended(&t.rows,&t.fields,
-        &plan.resources.iter().map(|r|r.ty.0).collect::<Vec<_>>(),
-        &plan.mutations.iter().map(|r|r.ty.0).collect::<Vec<_>>(),
-        !plan.resource_pages.is_empty(),request_helpers(plan),
-        plan.fetches.iter().any(|f|!plan.str(f.pointer).is_empty()),
-        transactional(plan),crate::routes::enabled(plan),&mut vec![0;size],&mut vec![0;size]).unwrap();
-    assert!(status>=0);
-    status==1
+pub(crate) fn extended(plan: &Plan) -> bool {
+    let t = Types::new(plan);
+    let size = plan.types.len();
+    let status = k::web_sources_extended(
+        &t.rows,
+        &t.fields,
+        &plan.resources.iter().map(|r| r.ty.0).collect::<Vec<_>>(),
+        &plan.mutations.iter().map(|r| r.ty.0).collect::<Vec<_>>(),
+        !plan.resource_pages.is_empty(),
+        request_helpers(plan),
+        plan.fetches.iter().any(|f| !plan.str(f.pointer).is_empty()),
+        transactional(plan),
+        crate::routes::enabled(plan),
+        &mut vec![0; size],
+        &mut vec![0; size],
+    )
+    .unwrap();
+    assert!(status >= 0);
+    status == 1
 }
 
-pub(crate) fn has_record(plan:&Plan)->bool {
-    let t=Types::new(plan);
-    plan.resources.iter().any(|r|k::web_sources_has_record(r.ty.0,&t.rows).unwrap()==1)
+pub(crate) fn has_record(plan: &Plan) -> bool {
+    let t = Types::new(plan);
+    plan.resources
+        .iter()
+        .any(|r| k::web_sources_has_record(r.ty.0, &t.rows).unwrap() == 1)
 }
 
-pub(crate) fn keyed(plan:&Plan)->bool {
-    *plan.facts.keyed_resources.get_or_init(||plan.resources.iter().any(|r|{
-        let fetch=plan.fetch_named(plan.str(r.source));
-        let args=r.args.iter().map(|a|{
-            let e=plan.arg(a).expr;
-            crate::active::depends(plan,e) as u8 | ((crate::active::reads_state(plan,e) as u8)<<1)
-        }).collect::<Vec<_>>();
-        k::web_sources_keyed(!r.each.is_empty(),plan.router.is_some(),!plan.resource_pages.is_empty(),
-            fetch.is_some(),fetch.is_some_and(|f|carried(plan,f)),
-            fetch.is_some_and(|f|!plan.str(f.body).is_empty()),&args).unwrap()
-    }))
+pub(crate) fn keyed(plan: &Plan) -> bool {
+    *plan.facts.keyed_resources.get_or_init(|| {
+        plan.resources.iter().any(|r| {
+            let fetch = plan.fetch_named(plan.str(r.source));
+            let args = r
+                .args
+                .iter()
+                .map(|a| {
+                    let e = plan.arg(a).expr;
+                    crate::active::depends(plan, e) as u8
+                        | ((crate::active::reads_state(plan, e) as u8) << 1)
+                })
+                .collect::<Vec<_>>();
+            k::web_sources_keyed(
+                !r.each.is_empty(),
+                plan.router.is_some(),
+                !plan.resource_pages.is_empty(),
+                fetch.is_some(),
+                fetch.is_some_and(|f| carried(plan, f)),
+                fetch.is_some_and(|f| !plan.str(f.body).is_empty()),
+                &args,
+            )
+            .unwrap()
+        })
+    })
 }
 
-pub(crate) fn platform(plan:&exact_plan::Plan,r:&exact_plan::ResourcesRow)->bool {
-    k::web_sources_platform(plan.str(r.source).as_bytes()).unwrap()==1
+pub(crate) fn platform(plan: &exact_plan::Plan, r: &exact_plan::ResourcesRow) -> bool {
+    k::web_sources_platform(plan.str(r.source).as_bytes()).unwrap() == 1
 }
 
-pub(crate) fn viewport_field(name:&str)->bool {
-    k::web_sources_viewport_field(name.as_bytes()).unwrap()>0
+pub(crate) fn viewport_field(name: &str) -> bool {
+    k::web_sources_viewport_field(name.as_bytes()).unwrap() > 0
 }
 
-fn viewport_size(name:&str)->Option<&'static str> {
+fn viewport_size(name: &str) -> Option<&'static str> {
     match k::web_sources_viewport_field(name.as_bytes()).unwrap() {
-        1=>Some("Math.round(innerWidth)"),
-        2=>Some("Math.round(innerHeight)"),
-        _=>None
+        1 => Some("Math.round(innerWidth)"),
+        2 => Some("Math.round(innerHeight)"),
+        _ => None,
     }
 }
 
-pub(crate) fn viewport_placeholder(r:&exact_plan::ResourcesRow)->bool {
-    k::web_sources_viewport_placeholder(r.placeholder.is_some(),r.placeholder_value.len).unwrap()
+pub(crate) fn viewport_placeholder(r: &exact_plan::ResourcesRow) -> bool {
+    k::web_sources_viewport_placeholder(r.placeholder.is_some(), r.placeholder_value.len).unwrap()
 }
 
-pub(crate) fn constant(plan:&Plan,slot:&exact_plan::SlotsRow)->bool {
-    let code=exact_plan::bytecode::instructions(plan.code(slot.init))
-        .map(|i|i.map_or(255,|i|i.op as u8)).collect::<Vec<_>>();
+pub(crate) fn constant(plan: &Plan, slot: &exact_plan::SlotsRow) -> bool {
+    let code = instructions(plan.code(slot.init))
+        .map(|i| i.map_or(255, |i| i.op as u8))
+        .collect::<Vec<_>>();
     k::web_sources_constant(&code).unwrap()
 }
 
-pub(crate) fn delayed(plan:&Plan,slot:&exact_plan::SlotsRow)->bool {
-    let code=exact_plan::bytecode::instructions(plan.code(slot.init))
-        .map(|i|i.map_or(255,|i|i.op as u8)).collect::<Vec<_>>();
-    k::web_sources_delayed(slot.owner.is_some(),slot.late,&code).unwrap()
+pub(crate) fn delayed(plan: &Plan, slot: &exact_plan::SlotsRow) -> bool {
+    let code = instructions(plan.code(slot.init))
+        .map(|i| i.map_or(255, |i| i.op as u8))
+        .collect::<Vec<_>>();
+    k::web_sources_delayed(slot.owner.is_some(), slot.late, &code).unwrap()
 }
 
-pub(crate) fn state(plan:&Plan,slot:&exact_plan::SlotsRow)->Checked<()> {
-    use exact_plan::Opcode;
+pub(crate) fn state(plan: &Plan, slot: &exact_plan::SlotsRow) -> Checked<()> {
     use crate::expr::Disposition;
-    let index=plan.slots.iter().position(|s|s.name==slot.name).map_or(u32::MAX,|i|i as u32);
-    let mut code=vec![];
-    let mut args=vec![];
-    let mut flags=vec![];
-    let mut error=None;
-    for i in exact_plan::bytecode::instructions(plan.code(slot.init)) {
-        let i=match i {Ok(i)=>i,Err(e)=>{ error=Some(format!("source state initializer instruction: {e:?}")); break; }};
-        let arg=i.args.first().copied().unwrap_or_default() as u32;
+    use exact_plan::Opcode;
+    let index = plan
+        .slots
+        .iter()
+        .position(|s| s.name == slot.name)
+        .map_or(u32::MAX, |i| i as u32);
+    let mut code = vec![];
+    let mut args = vec![];
+    let mut flags = vec![];
+    let mut error = None;
+    for i in instructions(plan.code(slot.init)) {
+        let i = match i {
+            Ok(i) => i,
+            Err(e) => {
+                error = Some(format!(
+                    "source state initializer instruction: DecodeError {{ pc: {e} }}"
+                ));
+                break;
+            }
+        };
+        let arg = i.args.first().copied().unwrap_or_default() as u32;
         code.push(i.op as u8);
         args.push(arg);
-        let mode=if i.op==Opcode::Call {
+        let mode = if i.op == Opcode::Call {
             exact_plan::Stdlib::from_wire(arg as u8).map(crate::expr::function)
-        } else { Some(crate::expr::opcode(i.op)) };
-        let disposition=match mode {
-            Some(Disposition::Lowered(_))=>1,
-            Some(Disposition::Elsewhere(_))=>2,
-            _=>0
+        } else {
+            Some(crate::expr::opcode(i.op))
         };
-        let root=i.op==Opcode::LoadSlot && plan.slots.get(arg as usize)
-            .is_some_and(|s|s.owner.is_none()&&!s.late);
-        flags.push(disposition | ((root as u8)<<2));
+        let disposition = match mode {
+            Some(Disposition::Lowered(_)) => 1,
+            Some(Disposition::Elsewhere(_)) => 2,
+            _ => 0,
+        };
+        let root = i.op == Opcode::LoadSlot
+            && plan
+                .slots
+                .get(arg as usize)
+                .is_some_and(|s| s.owner.is_none() && !s.late);
+        flags.push(disposition | ((root as u8) << 2));
     }
-    let status=k::web_sources_state(index,plan.router.map_or(u32::MAX,|id|id.0),
-        slot.owner.is_some(),slot.late,slot.persist,&code,&flags,&args).unwrap();
-    if status<0 {
-        let why=write_k(256,|out|k::web_sources_error(status,out))?;
-        return Err(if status== -81 {crate::list_maximum::without_carrier(plan,slot.ty,plan.str(slot.name),&why)}else{why});
+    let status = k::web_sources_state(
+        index,
+        plan.router.map_or(u32::MAX, |id| id.0),
+        slot.owner.is_some(),
+        slot.late,
+        slot.persist,
+        &code,
+        &flags,
+        &args,
+    )
+    .unwrap();
+    if status < 0 {
+        let why = write_k(256, |out| k::web_sources_error(status, out))?;
+        return Err(if status == -81 {
+            crate::list_maximum::without_carrier(plan, slot.ty, plan.str(slot.name), &why)
+        } else {
+            why
+        });
     }
-    if status==0 {return error.map_or(Ok(()),Err);}
-    let at=status as usize-1;
-    let ins=exact_plan::bytecode::instructions(plan.code(slot.init)).nth(at).unwrap().unwrap();
-    let operand=match ins.op {
-        Opcode::LoadSlot=>plan.str(plan.slots[args[at] as usize].name).into(),
-        Opcode::LoadResource=>plan.str(plan.resources[args[at] as usize].source).into(),
-        op=>format!("{op:?}")
+    if status == 0 {
+        return error.map_or(Ok(()), Err);
+    }
+    let at = status as usize - 1;
+    let ins = instructions(plan.code(slot.init)).nth(at).unwrap().unwrap();
+    let operand = match ins.op {
+        Opcode::LoadSlot => plan.str(plan.slots[args[at] as usize].name).into(),
+        Opcode::LoadResource => plan.str(plan.resources[args[at] as usize].source).into(),
+        op => format!("{op:?}"),
     };
-    Err(write_k(256, |out|k::web_sources_initial(plan.str(slot.name).as_bytes(),operand.as_bytes(),code[at],out))?)
+    Err(write_k(256, |out| {
+        k::web_sources_initial(
+            plan.str(slot.name).as_bytes(),
+            operand.as_bytes(),
+            code[at],
+            out,
+        )
+    })?)
 }
 
-pub(crate) fn resource(plan:&Plan,row:&exact_plan::ResourcesRow)->Checked<String>{
-    let status=k::web_sources_resource(row.placeholder.is_some(),row.reader,row.keep,
-        plan.fetch_named(plan.str(row.source)).is_some(),row.initial.len!=0).unwrap();
-    if status<0 {
-        let why=write_k(128,|out|k::web_sources_error(status,out))?;
-        return Err(crate::list_maximum::without_carrier(plan,row.ty,plan.str(row.name),&why));
+pub(crate) fn resource(plan: &Plan, row: &exact_plan::ResourcesRow) -> Checked<String> {
+    let status = k::web_sources_resource(
+        row.placeholder.is_some(),
+        row.reader,
+        row.keep,
+        plan.fetch_named(plan.str(row.source)).is_some(),
+        row.initial.len != 0,
+    )
+    .unwrap();
+    if status < 0 {
+        let why = write_k(128, |out| k::web_sources_error(status, out))?;
+        return Err(crate::list_maximum::without_carrier(
+            plan,
+            row.ty,
+            plan.str(row.name),
+            &why,
+        ));
     }
-    let v=exact_plan_analysis::resource_placeholder(plan,row,&[],false)
+    let v = exact_plan_analysis::resource_placeholder(plan, row, &[], false)
         .ok_or("resource placeholder has no source value representation")?;
     value(&v)
 }
 
-pub(crate) fn value(v:&exact_plan::Value)->Checked<String>{
+pub(crate) fn value(v: &exact_plan::Value) -> Checked<String> {
     use exact_plan::Value::*;
-    let mut values=vec![v];
-    let mut tags=vec![];
-    let mut payload=vec![];
-    let mut words=vec![];
-    while let Some(val)=values.pop() {
-        let (tag,bits)=match val {
-            Number(n)=>(0,n.to_bits()),
-            Bool(b)=>(1,*b as u64),
-            Unit=>(4,0),
-            Option(None)=>(5,0),
-            Option(Some(child))=>{values.push(child); (5,1)},
-            List(items)|Record(items)=>{
-                values.extend(items.iter().rev());
-                (if matches!(val,List(_)){6}else{7},items.len() as u64)
+    let mut values = vec![v];
+    let mut tags = vec![];
+    let mut payload = vec![];
+    let mut words = vec![];
+    while let Some(val) = values.pop() {
+        let (tag, bits) = match val {
+            Number(n) => (0, n.to_bits()),
+            Bool(b) => (1, *b as u64),
+            Unit => (4, 0),
+            Option(None) => (5, 0),
+            Option(Some(child)) => {
+                values.push(child);
+                (5, 1)
             }
-            _=>{
-                words.push(val.as_str().ok_or("resource placeholder has no source value representation")?);
-                (if matches!(val,HeapStr(_)){2}else{3},(words.len()-1) as u64)
+            List(items) | Record(items) => {
+                values.extend(items.iter().rev());
+                (
+                    if matches!(val, List(_)) { 6 } else { 7 },
+                    items.len() as u64,
+                )
+            }
+            _ => {
+                words.push(
+                    val.as_str()
+                        .ok_or("resource placeholder has no source value representation")?,
+                );
+                (
+                    if matches!(val, HeapStr(_)) { 2 } else { 3 },
+                    (words.len() - 1) as u64,
+                )
             }
         };
         tags.push(tag);
         payload.push(bits);
     }
-    let (text,offsets)=strings(words.into_iter());
-    write_k(128,|out|k::web_sources_value(&tags,&payload,&text,&offsets,out,&mut vec![0;tags.len()]))
+    let (text, offsets) = strings(words.into_iter());
+    write_k(128, |out| {
+        k::web_sources_value(
+            &tags,
+            &payload,
+            &text,
+            &offsets,
+            out,
+            &mut vec![0; tags.len()],
+        )
+    })
 }
 
-pub(crate) fn arguments(plan:&Plan,row:&exact_plan::ResourcesRow)->Checked<String> {
-    let pages=!plan.resource_pages.is_empty();
-    let routes=crate::routes::enabled(plan);
-    let family=keyed(plan);
-    let written=crate::active::writable(plan);
-    let changing=row.args.iter().any(|a|
-        crate::active::access(plan,plan.arg(a).expr,exact_plan::Opcode::LoadSlot)
-            .iter().any(|s|written.contains(s)));
-    let mut values=vec![];
-    let admission=k::web_sources_arguments(pages,routes,family,changing,&[],&[0],&mut []).unwrap();
-    if admission<0 {return Err(write_k(256,|out|k::web_sources_error(admission,out))?);}
-    for id in row.args.iter() {
-        values.push(request_expr(plan,plan.arg(id).expr)?);
+pub(crate) fn arguments(plan: &Plan, row: &exact_plan::ResourcesRow) -> Checked<String> {
+    let pages = !plan.resource_pages.is_empty();
+    let routes = crate::routes::enabled(plan);
+    let family = keyed(plan);
+    let written = crate::active::writable(plan);
+    let changing = row.args.iter().any(|a| {
+        crate::active::access(plan, plan.arg(a).expr, exact_plan::Opcode::LoadSlot)
+            .iter()
+            .any(|s| written.contains(s))
+    });
+    let mut values = vec![];
+    let admission =
+        k::web_sources_arguments(pages, routes, family, changing, &[], &[0], &mut []).unwrap();
+    if admission < 0 {
+        return Err(write_k(256, |out| k::web_sources_error(admission, out))?);
     }
-    let (bytes,offsets)=strings(values.iter().map(String::as_str));
-    write_k(256,|out|k::web_sources_arguments(pages,routes,family,changing,&bytes,&offsets,out))
+    for id in row.args.iter() {
+        values.push(request_expr(plan, plan.arg(id).expr)?);
+    }
+    let (bytes, offsets) = strings(values.iter().map(String::as_str));
+    write_k(256, |out| {
+        k::web_sources_arguments(pages, routes, family, changing, &bytes, &offsets, out)
+    })
 }
 
-pub(crate) fn family_member(plan:&Plan,row:&exact_plan::ResourcesRow)->Checked<exact_plan::ResourcesRow>{
-    let id=k::web_sources_family_member(!row.each.is_empty(),row.ty.0,
-        plan.type_(row.ty).elem.map_or(u32::MAX,|e|e.0)).unwrap();
-    if id<0 {return Err(write_k(128,|out|k::web_sources_error(id,out))?);}
-    let mut member=row.clone();
-    member.ty=TypesId(id as u32);
-    if !row.each.is_empty() {member.each=Default::default();}
+pub(crate) fn family_member(
+    plan: &Plan,
+    row: &exact_plan::ResourcesRow,
+) -> Checked<exact_plan::ResourcesRow> {
+    let id = k::web_sources_family_member(
+        !row.each.is_empty(),
+        row.ty.0,
+        plan.type_(row.ty).elem.map_or(u32::MAX, |e| e.0),
+    )
+    .unwrap();
+    if id < 0 {
+        return Err(write_k(128, |out| k::web_sources_error(id, out))?);
+    }
+    let mut member = row.clone();
+    member.ty = TypesId(id as u32);
+    if !row.each.is_empty() {
+        member.each = Default::default();
+    }
     Ok(member)
 }
 
-pub(crate) fn keyed_row(plan:&Plan,row:&exact_plan::ResourcesRow)->Checked<String>{
+pub(crate) fn keyed_row(plan: &Plan, row: &exact_plan::ResourcesRow) -> Checked<String> {
     use crate::app_data::esm;
-    let member=family_member(plan,row)?;
-    let (list,key)=if let Some((list,key))=plan.resource_each(row){
-        (request_expr(plan,list)?,request_expr(plan,key)?)
-    } else {Default::default()};
-    let initial=resource(plan,&member)?;
-    let app=esm::resource(plan,row);
-    let name=plan.str(row.source);
-    let (idx,params,args,input,origin)=if app{
-        (0,0,esm::arguments(plan,row)?,"v".to_owned(),"")
-    }else{
-        let i=source_index(plan,name,false)?;
-        let f=&plan.fetches[i];
-        if f.params.len!=row.args.len {return Err("resource source argument count".into());}
-        (i as u32,f.params.len,arguments(plan,row)?,selected(plan,f.pointer,"v"),plan.str(f.origin))
+    let member = family_member(plan, row)?;
+    let (list, key) = if let Some((list, key)) = plan.resource_each(row) {
+        (request_expr(plan, list)?, request_expr(plan, key)?)
+    } else {
+        Default::default()
     };
-    let gate=crate::mutation::keyed_gate(&gates(plan,row)?);
-    let decoder=decode(plan,member.ty,&input,Some(plan.str(row.name)))?;
-    write_k(1024,|out|k::web_sources_keyed_row(!row.each.is_empty(),app,!plan.resource_pages.is_empty(),
-        idx,params,row.args.len,list.as_bytes(),key.as_bytes(),initial.as_bytes(),args.as_bytes(),
-        gate.as_bytes(),decoder.as_bytes(),name.as_bytes(),origin.as_bytes(),out))
+    let initial = resource(plan, &member)?;
+    let app = esm::resource(plan, row);
+    let name = plan.str(row.source);
+    let (idx, params, args, input, origin) = if app {
+        (0, 0, esm::arguments(plan, row)?, "v".to_owned(), "")
+    } else {
+        let i = source_index(plan, name, false)?;
+        let f = &plan.fetches[i];
+        let status = k::web_sources_arity(f.params.len, row.args.len).unwrap();
+        if status < 0 {
+            return Err(write_k(128, |out| k::web_sources_error(status, out))?);
+        }
+        (
+            i as u32,
+            f.params.len,
+            arguments(plan, row)?,
+            selected(plan, f.pointer, "v"),
+            plan.str(f.origin),
+        )
+    };
+    let gate = crate::mutation::keyed_gate(&gates(plan, row)?);
+    let decoder = decode(plan, member.ty, &input, Some(plan.str(row.name)))?;
+    write_k(1024, |out| {
+        k::web_sources_keyed_row(
+            !row.each.is_empty(),
+            app,
+            !plan.resource_pages.is_empty(),
+            idx,
+            params,
+            row.args.len,
+            list.as_bytes(),
+            key.as_bytes(),
+            initial.as_bytes(),
+            args.as_bytes(),
+            gate.as_bytes(),
+            decoder.as_bytes(),
+            name.as_bytes(),
+            origin.as_bytes(),
+            out,
+        )
+    })
 }
 
-pub(crate) fn root_initializers(plan:&Plan,census:&mut crate::census::Census)->Option<String>{
-    let mut indices=vec![];
-    let mut values=vec![];
-    for (i,id) in crate::resource::slots(plan).iter().enumerate() {
-        let slot=&plan.slots[*id as usize];
-        if slot.owner.is_none()&&delayed(plan,slot){
-            let value=census.expression(plan,slot.init,&crate::expr::Scope::default(),&format!("slot:{id}"));
-            values.push(crate::list_maximum::admit(plan,slot.ty,value,plan.str(slot.name)));
+pub(crate) fn root_initializers(plan: &Plan, census: &mut crate::census::Census) -> Option<String> {
+    let mut indices = vec![];
+    let mut values = vec![];
+    for (i, id) in crate::resource::slots(plan).iter().enumerate() {
+        let slot = &plan.slots[*id as usize];
+        if slot.owner.is_none() && delayed(plan, slot) {
+            let value = census.expression(
+                plan,
+                slot.init,
+                &crate::expr::Scope::default(),
+                &format!("slot:{id}"),
+            );
+            values.push(crate::list_maximum::admit(
+                plan,
+                slot.ty,
+                value,
+                plan.str(slot.name),
+            ));
             indices.push(i as u32);
         }
     }
-    let (data,offsets)=strings(values.iter().map(String::as_str));
-    let text=write_k(256,|out|k::web_sources_root_initializers(&indices,&data,&offsets,out)).unwrap();
+    let (data, offsets) = strings(values.iter().map(String::as_str));
+    let text = write_k(256, |out| {
+        k::web_sources_root_initializers(&indices, &data, &offsets, out)
+    })
+    .unwrap();
     (!text.is_empty()).then_some(text)
 }
 
-pub(crate) fn omit_unread_viewport(plan:&mut exact_plan::Plan) {
-    use exact_plan::Operand;
-    let mut bodies=vec![];
+pub(crate) fn omit_unread_viewport(plan: &mut exact_plan::Plan) {
+    let mut bodies = vec![];
     if crate::viewport_pointer::declared(plan) {
-        plan.each_code(&mut |body|bodies.push((body.offset,body.len)));
-    } else {bodies.push((0,plan.code.len() as u32));}
-    let mut refs=vec![];
-    let mut positions=vec![];
-    for (start,len) in bodies {
-        for instruction in exact_plan::bytecode::instructions(&plan.code[start as usize..(start+len) as usize]) {
-            let Ok(i)=instruction else{return;};
-            let mut at=start as usize+i.pc+1;
-            for (operand,arg) in i.op.operands().iter().zip(i.args) {
-                if *operand==Operand::Idx("resources") {
-                    refs.push(arg as u32);
-                    positions.push(at);
-                }
-                at+=match operand {Operand::U8|Operand::Enum(_)=>1,Operand::U16=>2,Operand::F64=>8,_=>4};
+        plan.each_code(&mut |body| bodies.push((body.offset, body.len)));
+    } else {
+        bodies.push((0, plan.code.len() as u32));
+    }
+    let mut refs = vec![];
+    let mut positions = vec![];
+    for (start, len) in bodies {
+        for instruction in instructions(&plan.code[start as usize..(start + len) as usize]) {
+            let Ok(i) = instruction else {
+                return;
+            };
+            if k::web_sources_reference(i.op as u8).unwrap() != 0 {
+                refs.push(i.args[0] as u32);
+                positions.push(start + u32::try_from(i.pc).unwrap() + 1);
             }
         }
     }
-    refs.extend(plan.resources.iter().filter_map(|r|r.placeholder.map(|id|id.0)));
-    refs.extend(plan.mutation_refreshes.iter().map(|r|r.resource.0));
-    let platforms=plan.resources.iter().map(|r|platform(plan,r) as u8).collect::<Vec<_>>();
-    let pages=plan.resource_pages.iter().map(|r|r.resource.0).collect::<Vec<_>>();
-    let mut map=vec![0;platforms.len()];
-    let count=k::web_sources_omit_unread_viewport(&platforms,&refs,&pages,&mut map).unwrap();
-    assert!(count>=0);
-    for (at,id) in positions.into_iter().zip(refs) {
-        plan.code.to_mut()[at..at+4].copy_from_slice(&map[id as usize].to_le_bytes());
+    refs.extend(
+        plan.resources
+            .iter()
+            .filter_map(|r| r.placeholder.map(|id| id.0)),
+    );
+    refs.extend(plan.mutation_refreshes.iter().map(|r| r.resource.0));
+    let platforms = plan
+        .resources
+        .iter()
+        .map(|r| platform(plan, r) as u8)
+        .collect::<Vec<_>>();
+    let pages = plan
+        .resource_pages
+        .iter()
+        .map(|r| r.resource.0)
+        .collect::<Vec<_>>();
+    let mut map = vec![0; platforms.len()];
+    let count = k::web_sources_omit_unread_viewport(&platforms, &refs, &pages, &mut map).unwrap();
+    assert!(count >= 0);
+    witnessed();
+    positions.sort_unstable();
+    positions.dedup();
+    if !positions.is_empty() {
+        assert_eq!(
+            k::web_sources_rewrite(&positions, &map, plan.code.to_mut()).unwrap(),
+            0
+        );
     }
     for r in &mut plan.resources {
-        if let Some(id)=&mut r.placeholder {id.0=map[id.0 as usize];}
+        if let Some(id) = &mut r.placeholder {
+            id.0 = map[id.0 as usize];
+        }
     }
-    for r in &mut plan.mutation_refreshes {r.resource.0=map[r.resource.0 as usize];}
-    for r in &mut plan.resource_pages {r.resource.0=map[r.resource.0 as usize];}
-    let mut ids=map.into_iter();
-    plan.resources.retain(|_|ids.next().unwrap()!=u32::MAX);
-    assert_eq!(plan.resources.len(),count as usize);
+    for r in &mut plan.mutation_refreshes {
+        r.resource.0 = map[r.resource.0 as usize];
+    }
+    for r in &mut plan.resource_pages {
+        r.resource.0 = map[r.resource.0 as usize];
+    }
+    let mut ids = map.into_iter();
+    plan.resources.retain(|_| ids.next().unwrap() != u32::MAX);
+    assert_eq!(plan.resources.len(), count as usize);
 }
 
-pub(crate) fn form(kind:TypeKind)->Form {
+pub(crate) fn form(kind: TypeKind) -> Form {
     match k::web_sources_form(kind as u8).unwrap() {
-        0=>Form::Scalar(["number","boolean","string"][kind as usize]),
-        1=>Form::Option,
-        2=>Form::List,
-        3=>Form::Record,
-        4=>Form::Refused("resource unit needs an authored field and expression representation"),
-        _=>unreachable!()
+        0 => Form::Scalar(["number", "boolean", "string"][kind as usize]),
+        1 => Form::Option,
+        2 => Form::List,
+        3 => Form::Record,
+        4 => Form::Refused("resource unit needs an authored field and expression representation"),
+        _ => unreachable!(),
     }
 }
 
-pub(crate) fn graphql<'a>(plan:&'a Plan<'_>)->impl Iterator<Item=&'a str>+'a {
-    plan.fetches.iter().filter(|f|k::web_sources_graphql_body(plan.str(f.body).as_bytes()).unwrap())
-        .map(|f|plan.str(plan.sources[f.source.0 as usize].name))
+pub(crate) fn graphql<'a>(plan: &'a Plan<'_>) -> impl Iterator<Item = &'a str> + 'a {
+    plan.fetches
+        .iter()
+        .filter(|f| k::web_sources_graphql_body(plan.str(f.body).as_bytes()).unwrap())
+        .map(|f| plan.str(plan.sources[f.source.0 as usize].name))
 }
 
-fn request_helpers(plan:&Plan)->bool {
-    plan.fetches.iter().any(|f|k::web_sources_request_helpers(carried(plan,f),transactional(plan),
-        !plan.str(f.body).is_empty()).unwrap())
+fn request_helpers(plan: &Plan) -> bool {
+    plan.fetches.iter().any(|f| {
+        k::web_sources_request_helpers(
+            carried(plan, f),
+            transactional(plan),
+            !plan.str(f.body).is_empty(),
+        )
+        .unwrap()
+    })
 }
 
-pub(crate) fn platforms(plan:&Plan)->bool {
-    k::web_sources_platforms(&plan.resources.iter().map(|r|platform(plan,r) as u8).collect::<Vec<_>>()).unwrap()
+pub(crate) fn platforms(plan: &Plan) -> bool {
+    k::web_sources_platforms(
+        &plan
+            .resources
+            .iter()
+            .map(|r| platform(plan, r) as u8)
+            .collect::<Vec<_>>(),
+    )
+    .unwrap()
 }
 
-fn source_index(plan:&Plan,name:&str,pages:bool)->Checked<usize>{
-    let (data,offsets)=strings(plan.fetches.iter().map(|f|plan.str(plan.sources[f.source.0 as usize].name)));
-    let id=k::web_sources_fetch(name.as_bytes(),&data,&offsets,pages).unwrap();
-    if id<0 {return Err(write_k(128,|out|k::web_sources_error(id,out))?);}
+fn source_index(plan: &Plan, name: &str, pages: bool) -> Checked<usize> {
+    let (data, offsets) = strings(
+        plan.fetches
+            .iter()
+            .map(|f| plan.str(plan.sources[f.source.0 as usize].name)),
+    );
+    let id = k::web_sources_fetch(name.as_bytes(), &data, &offsets, pages).unwrap();
+    if id < 0 {
+        return Err(write_k(128, |out| k::web_sources_error(id, out))?);
+    }
     Ok(id as usize)
 }
 
-pub(crate) fn gates(plan:&Plan,row:&exact_plan::ResourcesRow)->Checked<Vec<String>>{
-    let mut values=vec![];
+pub(crate) fn gates(plan: &Plan, row: &exact_plan::ResourcesRow) -> Checked<Vec<String>> {
+    let mut values = vec![];
     loop {
-        let id=k::web_sources_gates(row.gate.start,row.gate.len,values.len() as u32).unwrap();
-        if id== -1 {return Ok(values);}
-        values.push(request_expr(plan,plan.arg(exact_plan::ArgsId(id.try_into().unwrap())).expr)?);
+        let id = k::web_sources_gates(row.gate.start, row.gate.len, values.len() as u32).unwrap();
+        if id == -1 {
+            return Ok(values);
+        }
+        values.push(request_expr(
+            plan,
+            plan.arg(exact_plan::ArgsId(id.try_into().unwrap())).expr,
+        )?);
     }
 }
 
-pub(crate) fn initial(plan:&Plan,id:u32,census:&mut crate::census::Census)->String {
-    let slot=&plan.slots[id as usize];
-    let site=format!("slot:{id}");
-    let admission=state(plan,slot);
-    match k::web_sources_init_action(admission.is_err(),delayed(plan,slot)).unwrap() {
-        0=>crate::list_maximum::admit(plan,slot.ty,
-            census.expression(plan,slot.init,&crate::expr::Scope::default(),&site),plan.str(slot.name)),
-        1=>"null".into(),
-        2=>{census.refuse(site,admission.unwrap_err()); "null".into()},
-        _=>unreachable!()
+pub(crate) fn initial(plan: &Plan, id: u32, census: &mut crate::census::Census) -> String {
+    let slot = &plan.slots[id as usize];
+    let site = format!("slot:{id}");
+    let admission = state(plan, slot);
+    match k::web_sources_init_action(admission.is_err(), delayed(plan, slot)).unwrap() {
+        0 => crate::list_maximum::admit(
+            plan,
+            slot.ty,
+            census.expression(plan, slot.init, &crate::expr::Scope::default(), &site),
+            plan.str(slot.name),
+        ),
+        1 => "null".into(),
+        2 => {
+            census.refuse(site, admission.unwrap_err());
+            "null".into()
+        }
+        _ => unreachable!(),
     }
 }

@@ -177,3 +177,37 @@ pub fn web_sources_init_action(refused, delayed: bool) -> u8:
 	if refused: return 2
 	if delayed: return 1
 	return 0
+
+// The format at the pin gives every resource instruction one operand,
+// a little-endian u32 immediately after the opcode. Bit zero marks a
+// reference. The high bits identify independent failure observers.
+pub fn web_sources_reference(op: u8) -> u8:
+	if op==45 or op==50: return 9
+	if op==59 or op==60: return 17
+	if op==8 or op==42 or op==43 or (op>=53 and op<=58): return 1
+	return 0
+
+pub fn web_sources_rewrite(positions, mapping: Slice[u32], edit code: Slice[u8]) -> i64:
+	facets fuel
+	// Validate against the old table before changing any operand.
+	for i in 0..<positions.len:
+		let at=positions[i]
+		if at==0 or at>code.len or code.len-at<4: return -3
+		if web_sources_reference(code[at-1])==0: return -3
+		let old=code.read_u32_le(at)
+		if old>=mapping.len or mapping[old]==4294967295: return -3
+		if i>0 and (at<=positions[i-1] or at-positions[i-1]<5): return -3
+	for i in 0..<positions.len:
+		let at=positions[i]
+		let id=mapping[code.read_u32_le(at)]
+		for j in 0..<4:
+			code[at+j]=as_u8((id>>(8*j))&255)
+	return 0
+
+pub fn web_sources_element(elem: u32) -> i64:
+	if elem==4294967295: return -83
+	return as_i64(elem)
+
+pub fn web_sources_arity(params, argc: u32) -> i64:
+	if params!=argc: return -77
+	return 0

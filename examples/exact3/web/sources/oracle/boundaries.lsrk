@@ -65,3 +65,57 @@ pub fn test_web_sources_value_stack() -> bool:
 	if n!=11 or not dst.as_slice().eq_at(0,b"[-0.0,null]"): return false
 	payload[2]=0x7ff0000000000000
 	return web_sources_value(tags: b"\x07\x05\x00\x05", payload: payload.as_slice(), text: b"", offsets: offsets.as_slice(), edit dst: dst.as_mut_slice(), edit remaining: stack.as_mut_slice())== -79
+
+pub fn test_web_sources_check_order() -> bool:
+	var views: FixedArray[u32,16]=fixed_new()
+	views[1]=2
+	views[5]=10
+	views[9]=2
+	views[13]=1
+	views[14]=1
+	views[15]=4
+	var dst: FixedArray[u8,256]=fixed_new()
+	let expected=b"check:row=>{if(pageView(row,1).length>4)throw Error('ValueTooLarge');pageView(row,10);pageView(row,2);},"
+	let n=web_sources_projection_checks(resource: 0, views: views.as_slice(), edit dst: dst.as_mut_slice())
+	return n==as_i64(expected.len) and dst.as_slice().eq_at(0,expected)
+
+pub fn test_web_sources_origin() -> bool:
+	var dst: FixedArray[u8,512]=fixed_new()
+	let n=web_sources_keyed_row(each: false, app: false, pages: true, source: 0, params: 0, argc: 0, list: b"", key: b"", initial: b"0", args: b"", gate: b"p0=>true", decode: b"v", name: b"read", origin: b"serving", edit dst: dst.as_mut_slice())
+	let suffix=b",origin:\"serving\"}"
+	return n>=as_i64(suffix.len) and dst.as_slice().eq_at(as_u32(n)-suffix.len,suffix)
+
+pub fn test_web_sources_nonidentity() -> bool:
+	var order: FixedArray[u32,2]=fixed_new()
+	order[0]=1
+	var dst: FixedArray[u8,256]=fixed_new()
+	let expected=b"[1, 0].forEach(family=>{const f=resources[family];"
+	let n=web_sources_order_gates(text: b"resources.forEach((f,family)=>{", order: order.as_slice(), keyed: 1, part: 0, edit dst: dst.as_mut_slice())
+	return n==as_i64(expected.len) and dst.as_slice().eq_at(0,expected)
+
+pub fn test_web_sources_keyed_log() -> bool:
+	var dst: FixedArray[u8,512]=fixed_new()
+	var tmp: FixedArray[u8,512]=fixed_new()
+	let hook=b"row.failed=!success;row.failure=answer.failure||null;"
+	let n=web_sources_log(runtime: hook, flags: b"\x00", keyed: 1, edit dst: dst.as_mut_slice(), edit tmp: tmp.as_mut_slice())
+	let row=b"row.family??entry.resource"
+	return n>0 and web_sources_once(s: dst.as_slice().take(as_u32(n)), hook: row)>=0
+
+pub fn test_web_sources_rewrite_all_or_none() -> bool:
+	var code: FixedArray[u8,10]=fixed_new()
+	var map: FixedArray[u32,2]=fixed_new()
+	var positions: FixedArray[u32,2]=fixed_new()
+	code[0]=8
+	code[1]=1
+	code[5]=59
+	positions[0]=1
+	positions[1]=6
+	map[0]=4294967295
+	if web_sources_rewrite(positions: positions.as_slice(), mapping: map.as_slice(), edit code: code.as_mut_slice())!= -3 or code[1]!=1: return false
+	map[0]=513
+	if web_sources_rewrite(positions: positions.as_slice(), mapping: map.as_slice(), edit code: code.as_mut_slice())!=0: return false
+	if code[1]!=0 or code[6]!=1 or code[7]!=2: return false
+	return web_sources_reference(50)==9 and web_sources_reference(60)==17 and web_sources_reference(6)==0
+
+pub fn test_web_sources_bad_shape() -> bool:
+	return web_sources_element(4294967295)== -83 and web_sources_element(3)==3 and web_sources_arity(params: 2, argc: 1)== -77

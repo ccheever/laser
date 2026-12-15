@@ -1,5 +1,5 @@
 from pathlib import Path
-import os, shutil, re
+import json, os, shutil, re
 
 def shadow(root, work):
     # Resolve relative paths for include_str! without touching the oracle.
@@ -29,28 +29,69 @@ def shadow(root, work):
         code[code.index('#[cfg(test)]\nmod viewport_tests'):],
     ]
     declarations+=re.findall(r'^pub\(crate\) const (?:GATES_END|REQUEST_HELPERS): .*$',code,re.M)
-    code='\n'.join(declarations)
+    code='\n'.join(declarations).replace('use crate::active::events::replace_once;', '')
     assert 'fn wire(' not in code and 'fn request(' not in code
     (folder/'sources.rs').write_text(code+'\n'+adapter+Path('oracle/adapter/input.rs').read_text())
 
 def integrate(root,work,run,stage):
     shadow(root,work)
+    from plan import projection
+    project=work/'planproject.lsrk'
+    project.write_text(projection())
+    laser=os.environ['LASER']
+    run(laser,'build',project,'--release','--lean','--emit-abi',work,'--static-lib',work/'libplanproject.a')
+    run(laser,'build',project,'--target=wasm32','--release','--lean','-o',work/'planproject.wasm')
+    for target in ['native64','wasm32']:
+        v=json.loads(run(laser,'verify',project,'--target='+target,'--lean','--json'))
+        assert v['ok'] and v['lean_certify_ok']
+        a,t=v['lean_approved_sites'],v['lean_total_sites']
+        stage['plan_'+target]=dict(approved=a,residual=t-a)
+    bridge=work/'bridge.rs'
+    bridge.write_text('include!("websources.rs"); pub mod project { include!("planproject.rs"); }')
     run('rustc','--edition=2021','--crate-name','web_sources_abi','--crate-type=rlib',
-        work/'websources.rs','-L',work,'-lstatic=websources','-o',work/'libweb_sources_abi.rlib')
+        bridge,'-L',work,'-lstatic=websources','-lstatic=planproject','-o',work/'libweb_sources_abi.rlib')
     cfg=dict(os.environ,WEB_SOURCES_BUILD=str(work),RUST_TEST_THREADS='2',RUSTDOCFLAGS='-L '+str(work),
              RUSTC_WRAPPER=str(Path('oracle/adapter/wrapper.py').resolve()))
+    if not cfg.get("CHROME") and not (root/'node_modules/playwright-core').exists():
+        cache=Path.home()/'Library/Caches/ms-playwright'
+        shells=sorted(cache.glob('chromium_headless_shell-*/*/chrome-headless-shell'))
+        if shells:
+            cfg['CHROME']=str(shells[-1])
+            stage['browser']=shells[-1].parent.parent.name
+    if not (root/'node_modules/playwright-core').exists():
+        # Expose an existing local module to Bun. Never fetch a package.
+        cached=sorted((Path.home()/'.bun/install/cache').glob('playwright-core@*/index.js'))
+        if cached:
+            modules=work/'js-deps'
+            modules.mkdir(exist_ok=True)
+            link=modules/'playwright-core'
+            if link.is_symlink(): link.unlink()
+            link.symlink_to(cached[-1].parent)
+            cfg['NODE_PATH']=os.pathsep.join(filter(None,[str(modules),cfg.get('NODE_PATH')]))
+            stage['playwright']=cached[-1].parent.name
     commands=[
         ['-p','exact-static-web','--lib','--','resource::sources::','--include-ignored'],
         ['-p','exact-static-web','--test','sources','--test','sources-requests','--test','sources-status','--','--include-ignored'],
-        ['-p','exact-session-web']]
+        ['-p','exact-painted','--','--include-ignored']]
     stage['passes']=[]
+    stage['suites']=[]
+    hits=work/'k-hits.txt'
+    cfg['WEB_SOURCES_HIT']=str(hits)
+    stage['processes_in_k']=[]
     for args in commands:
+        hits.unlink(missing_ok=True)
         out=run('cargo','test','--offline','--locked','--no-fail-fast','--config',
                 'profile.test.package.exact-static-web.codegen-units=31',*args,cwd=root,env=cfg)
+        witnesses=len(hits.read_text().splitlines()) if hits.exists() else 0
+        stage['processes_in_k'].append(witnesses)
+        assert witnesses>0, 'No runtime K calls in '+str(args)
         counts=re.findall(r'test result: ok. (\d+) passed',out)
         assert sum(map(int,counts))>0
+        stage['suites'].extend(re.findall(r'test result: ok\. .*?filtered out',out))
         stage['passes'].append(sum(map(int,counts)))
         print('passed',stage['passes'][-1],flush=True)
+    assert stage['passes'][:2]==[41,44]
+    stage['passed']=sum(stage['passes'])
 
 def harvest(root,work,run):
     work=work/'original'
