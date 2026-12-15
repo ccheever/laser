@@ -41,6 +41,9 @@ pub fn test_g2_sprite_bounds() -> bool:
 	if g2_sprite_set(field: 8, value: b.as_slice(), edit row: a.as_mut_slice()): return false
 	if g2_sprite_set(field: 0, value: b.as_slice(), edit row: a.as_mut_slice().take_mut(17)): return false
 	if g2_sprite_set(field: 1, value: b.as_slice().take(1), edit row: a.as_mut_slice()): return false
+	b[0]=3
+	if not g2_sprite_set(field: 0, value: b.as_slice(), edit row: a.as_mut_slice()): return false
+	if a[0]!=3: return false
 	b[0]=4
 	if g2_sprite(region: b.as_slice(), x: 0, y: 0, edit row: a.as_mut_slice()): return false
 	return not g2_sprite_set(field: 0, value: b.as_slice(), edit row: a.as_mut_slice())
