@@ -14,6 +14,8 @@ fn cl_grid_sep(s: Slice[u8], sep: u8) -> u32:
 		if s[i]==41:
 			if depth==0: return s.len
 			depth-=1
+	// The reference closes a word only at depth zero, including at EOF.
+	if depth!=0 and sep==32: return CP_DISPLAY_NONE
 	return s.len
 
 fn cl_grid_unit(s: Slice[u8]) -> u64:
@@ -95,6 +97,7 @@ fn cl_grid_group(s: Slice[u8], mode: u32, edit dst: Slice[u32]) -> u32:
 			at+=1
 			continue
 		let len=cl_grid_sep(s: s.tail(at), sep: 32)
+		if len==CP_DISPLAY_NONE: break
 		if n>=dst.len/5: return 0
 		if not cl_grid_one(s: s.tail(at).take(len), mode:, edit dst: dst.tail_mut(n*5)): return 0
 		n+=1
@@ -113,6 +116,7 @@ pub fn cl_tracks(s: Slice[u8], edit dst: Slice[u32]) -> u32:
 			at+=1
 			continue
 		let len=cl_grid_sep(s: s.tail(at), sep: 32)
+		if len==CP_DISPLAY_NONE: break
 		let word=s.tail(at).take(len)
 		if n>=4096 or n>=dst.len/5: return 0xffffffff
 		if cl_func(s: word, prefix: b"repeat("):
