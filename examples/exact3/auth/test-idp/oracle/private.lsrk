@@ -503,3 +503,58 @@ pub fn test_id_read_header_edges() -> bool:
 	if id_headers(s: crlf, end: crlf.len-1, edit spans: spans.as_mut_slice()): return false
 	if id_headers(s: crlf, end: crlf.len-2, edit spans: spans.as_mut_slice()): return false
 	return id_headers(s: crlf, end: crlf.len, edit spans: spans.as_mut_slice())
+
+pub fn test_id_store_ties() -> bool:
+	var m: FixedArray[u64, 20]=fixed_new()
+	var db: FixedArray[u8, 128]=fixed_new()
+	if not id_insert(edit m: m.as_mut_slice(), edit d: db.as_mut_slice(), kind: 2, until: 7, key: b"a", client: b"", subject: b"", uri: b"", challenge: b""): return false
+	if not id_insert(edit m: m.as_mut_slice(), edit d: db.as_mut_slice(), kind: 1, until: 7, key: b"z", client: b"", subject: b"", uri: b"", challenge: b""): return false
+	if db[20]!=122 or db[57]!=97: return false
+	if not id_remove(edit m: m.as_mut_slice(), edit d: db.as_mut_slice(), at: 0): return false
+	if m[5]!=37 or db[20]!=97: return false
+	let cfg=b"\x04\x05\x00\x00\x00NoTeS"
+	return id_match(cfg:, tag: 4, value: b"noTES", any: false)==1
+
+pub fn test_id_bytes_exact_end() -> bool:
+	var dst: FixedArray[u8, 4]=fixed_new()
+	if id_put(edit d: dst.as_mut_slice(), p: 4, s: b"")!=4: return false
+	if id_num(edit d: dst.as_mut_slice(), p: 3, x: 0)!=4 or dst[3]!=48: return false
+	if id_quote(edit d: dst.as_mut_slice(), p: 2, s: b"")!=4: return false
+	return dst[2]==34 and dst[3]==34 and not id_ci(s: b"@", value: b"`") and not id_ci(s: b"`", value: b"@")
+
+pub fn test_id_cli_repeated_options() -> bool:
+	var state: FixedArray[u32, 3]=fixed_new()
+	for i in 0..<2:
+		if id_arg(edit state: state.as_mut_slice(), arg: b"--wrong-iss", done: false)!=0: return false
+		if id_arg(edit state: state.as_mut_slice(), arg: b"--wrong-state", done: false)!=0: return false
+		if state[2]!=3: return false
+	if id_arg(edit state: state.as_mut_slice(), arg: b"--port", done: false)!=0: return false
+	if id_arg(edit state: state.as_mut_slice(), arg: b"65535", done: false)!=0 or state[1]!=65535 or state[0]!=0: return false
+	if id_arg(edit state: state.as_mut_slice(), arg: b"--port", done: false)!=0: return false
+	if id_arg(edit state: state.as_mut_slice(), arg: b"65536", done: false)!=4: return false
+	return state[1]==65535 and state[0]==1 and state[2]==3
+
+pub fn test_id_redirect_syntax() -> bool:
+	var d: FixedArray[u8, 128]=fixed_new()
+	if id_escape(s: b" \x22<>", mode: 1, start: 0, edit dst: d.as_mut_slice())!=12: return false
+	if not d.as_slice().eq_at(0,b"%20%22%3C%3E"): return false
+	if id_space_char(8) or id_space_char(14) or not id_space_char(9) or not id_space_char(13): return false
+	if id_space_char(8191) or not id_space_char(8192) or not id_space_char(8202) or id_space_char(8203): return false
+	if id_redirect(uri: b"notes:a\x01b", cfg: b"", edit dst: d.as_mut_slice())!=0: return false
+	if id_redirect(uri: b"notes:a\x7fb", cfg: b"", edit dst: d.as_mut_slice())!=0: return false
+	if id_redirect(uri: b"notes:a\x5cb", cfg: b"", edit dst: d.as_mut_slice())!=0: return false
+	if id_redirect(uri: b"notes:a#b", cfg: b"", edit dst: d.as_mut_slice())!=0: return false
+	if id_redirect(uri: b"notes://login:/cb", cfg: b"", edit dst: d.as_mut_slice())!=17: return false
+	if not d.as_slice().eq_at(0,b"notes://login/cb?"): return false
+	let cfg=b"\x04\x05\x00\x00\x00z+.-9"
+	if id_redirect(uri: b"Z+.-9:/cb", cfg:, edit dst: d.as_mut_slice())!=10: return false
+	return d.as_slice().eq_at(0,b"z+.-9:/cb?")
+
+pub fn test_id_redirect_maximum() -> bool:
+	var uri: FixedArray[u8, 16385]=fixed_new()
+	var dst: FixedArray[u8, 16386]=fixed_new()
+	let n=id_put(edit d: uri.as_mut_slice(), p: 0, s: b"notes:/")
+	for i in n..<16385:
+		uri[i]=97
+	if id_redirect(uri: uri.as_slice(), cfg: b"", edit dst: dst.as_mut_slice())!=0: return false
+	return id_redirect(uri: uri.as_slice().take(16384), cfg: b"", edit dst: dst.as_mut_slice())==16385 and dst[16384]==63
