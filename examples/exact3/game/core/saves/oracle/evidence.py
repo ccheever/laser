@@ -105,7 +105,7 @@ bypass=json.loads((integration/'bypass.json').read_text())
 assert bypass and set(bypass)==set((integration/'entries').read_text().splitlines())
 release = [json.loads(line) for line in (integration/'release.jsonl').read_text().splitlines()]
 assert release[-1]=={'reason':'build-finished','success':True}
-assert any(entry.get('target',{}).get('name')=='exact_game_core' and
+assert any(entry['reason']=='compiler-artifact' and entry['target']['name']=='exact_game_core' and
            not entry['profile']['debug_assertions'] for entry in release)
 head_results=json.loads((integration/'head-results.json').read_text())
 assert head_results['rows']==len(lines('heads')) and all(head_results['changed'].values())
