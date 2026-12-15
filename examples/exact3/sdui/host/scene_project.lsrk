@@ -1,0 +1,9 @@
+// NodeKind tags follow exact-sdui-wire. Zero denotes an unknown role.
+pub fn sh_role(kind: u32) -> u32:
+	if kind<4: return 1
+	if kind<6: return 2
+	if kind<13: return kind-3
+	if kind==13: return 1
+	if kind<=16: return 10
+	if kind==17 or kind==128 or kind==129: return 1
+	return 0

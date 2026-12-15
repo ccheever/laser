@@ -7,6 +7,6 @@ sdui/host/src/leaf_scene.rs,349,src,untouched,0,,Interface planned
 sdui/host/src/lib.rs,36,src,untouched,0,,Interface planned
 sdui/host/src/remote_runtime.rs,1008,src,untouched,0,,Interface planned
 sdui/host/src/runtime.rs,782,src,untouched,0,,Interface planned
-sdui/host/src/scene_project.rs,1138,src,untouched,0,,Interface planned
+sdui/host/src/scene_project.rs,1138,src,partial,2,scene_project.lsrk,Role lookup only. Rust owns projection and codecs.
 sdui/host/tests/hardening_1222.rs,1289,test,untouched,0,,Interface planned
 sdui/host/tests/scene_projection.rs,1420,test,untouched,0,,Interface planned
