@@ -14,8 +14,15 @@ fn main() {
         model.step(command);
     }
     let o = model.observe();
-    let expected = exact_explore::alphabet(&o, app);
-    assert_eq!(alphabet(&o, app), expected);
+    let side = std::env::args().nth(1);
+    let expected = if side.as_deref() == Some("K") {
+        alphabet(&o, app)
+    } else {
+        exact_explore::alphabet(&o, app)
+    };
+    if side.is_none() {
+        assert_eq!(alphabet(&o, app), expected);
+    }
     let sample = |k: bool| {
         let start = Instant::now();
         let mut count = 0;
@@ -30,6 +37,10 @@ fn main() {
         assert_eq!(count, 20000 * expected.len());
         start.elapsed().as_nanos()
     };
+    if let Some(name) = side {
+        println!("{name} RSS run, {} ns", sample(name == "K"));
+        return;
+    }
     println!("subscription alphabet x20000, Rust ns,K ns");
     for i in 0..6 {
         let a = sample(i % 2 == 1);

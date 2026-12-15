@@ -23,7 +23,7 @@ and which results to publish. Unpublished scratch storage dies with the invocati
 Source lane-env.sh in the lane shell. Run `./check.sh` here with the pinned
 compiler and workspace, Node, llvm-ar and Cargo's cached dependencies.
 `./check.sh record` replaces the snapshot. Normal mode compares it byte for
-byte. `./check.sh bench` prints paired alphabet timings and combined peak RSS.
+byte. `./check.sh bench` prints paired alphabet timings and combined and separate peak RSS.
 The full check writes evidence.json and exits nonzero for failed suites,
 including the stock-reproducible failures in the engine census.
 
@@ -59,7 +59,7 @@ The model test build links those bindings as a separate rlib and keeps its lint.
 ## Size
 
 The five K sources total 1,395 lines. Excluding snapshots and order files,
-the adapter is 622 lines, local oracle, replay and benchmark are 490 lines,
+the adapter is 622 lines, local oracle, replay and benchmark are 501 lines,
 and model and CLI integration helpers are 67 lines. check.sh has 11 lines.
-Shared by both ports, run.py, integrate.py and wasm.js total 181 lines.
+Shared by both ports, run.py, integrate.py and wasm.js total 184 lines.
 None of that scaffolding, generated bindings or vendor code counts as ported.
