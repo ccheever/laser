@@ -14,6 +14,6 @@ fi
 export RUST_TREE="${RUST_TREE:-${EXACT3_BASE:?Exact3 source root}}"
 if [[ ${1:-} == audit ]]; then
     echo "$WORK"
-    exec python3 -B oracle/audit.py
+    exec python3 -B oracle/audit.py full
 fi
 exec python3 -B oracle/check.py "$@"

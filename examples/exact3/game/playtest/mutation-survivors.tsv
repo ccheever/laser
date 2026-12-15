@@ -1,0 +1,3 @@
+file	line	was	became	reason
+gestures.lsrk	6	<=	<	The only different branch is for exactly one rounded tick. Its integer conversion is also one.
+encode.lsrk	51	<	<=	base_digits returns -1 or a decimal length starting at one, so count cannot be zero.
