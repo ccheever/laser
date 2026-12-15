@@ -7,21 +7,21 @@
     "macOS-27.2.1-arm64-arm-64bit",
     "rustc 1.100.1 (20ddd0171 2026-11-25)"
   ],
-  "source_sha256": "1e0aafaff69d3273f75a8f68553151ff0984202ff66ead956e9a82318f7d6183",
+  "source_sha256": "7bd3b86261bc2568bded3253e6cfa7e4b8f3af097e80fe6e924a32507e481568",
   "rungs": {
     "1": {
       "native64": {
-        "approved": 470,
-        "residual": 294
+        "approved": 685,
+        "residual": 457
       },
       "wasm32": {
-        "approved": 470,
-        "residual": 294
+        "approved": 685,
+        "residual": 457
       }
     },
     "2": {
       "vectors": {
-        "receipts": 18,
+        "receipts": 21,
         "names": 78,
         "fields": 1863,
         "bundle": 2502,
@@ -34,7 +34,7 @@
         "lantern": 36,
         "sidecars": 49
       },
-      "sha256": "98a83ee7a78407af867011caaee9e1e328d33a6d9b010bd98afc0c2d93ce10fd",
+      "sha256": "1b774f92e462e702753b2b8cbacac21e6a48fa153473c35f059d6cb323e78f99",
       "three_arm": 12,
       "wasm": 12,
       "mutations_rejected": [
@@ -59,11 +59,16 @@
         "identity",
         "once",
         "splice",
-        "resolved"
+        "resolved",
+        "used",
+        "callback",
+        "sentence_hex",
+        "sentence_order"
       ]
     },
     "3": {
-      "claimed": false
+      "claimed": false,
+      "reason": "The adapter still links unported bodies."
     }
   },
   "commands": [
@@ -208,6 +213,22 @@
       "code": 1
     },
     {
+      "command": "laser test $OUT/used.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/callback.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/sentence_hex.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/sentence_order.lsrk --target=native64",
+      "code": 1
+    },
+    {
       "command": "cargo test --locked --offline -p exact-game-scene",
       "code": 101
     },
@@ -224,14 +245,14 @@
     "passed": 122,
     "failed": 1,
     "ignored": 2,
-    "output": "cene_bundle_starts_a_world ... ok\n\nfailures:\n\n---- every_test_file_is_registered stdout ----\n\nthread 'every_test_file_is_registered' (12788268) panicked at scene/tests/../../render-core/tests/suite/registered.rs:13:5:\n 6 | export function assertBunVersion(running = process.versions.bun, packageManager = JSON.parse(readFileSync(PACKAGE, 'utf8')).packageManager, options = {}) {\n 7 |   const pinned = /^bun@(\\d+\\.\\d+\\.\\d+)$/.exec(packageManager)?.[1], parts = version => version.split('.').map(Number);\n 8 |   if (!pinned) throw Error(`packageManager ${JSON.stringify(packageManager)} is not a Bun version; fix: write bun@<major>.<minor>.<patch> in package.json`);\n 9 |   if (parts(running).reduce((order, n, i) => order || n - parts(pinned)[i], 0) >= 0) return;\n10 |   const { home = process.env.HOME, argv = process.argv.slice(1) } = options, executable = `.bun-${pinned}/bin/bun`, quote = value => `'${String(value).replaceAll(\"'\", \"'\\\\''\")}'`;\n11 |   if (!home || !existsSync(`${home}/${executable}`)) throw Error(`Bun ${running} is older than the pinned Bun ${pinned}; fix: install it from game/GUIDE.md under \u201cPinned Bun\u201d, then run this command again`);\n                                                                ^\nerror: Bun 1.3.14 is older than the pinned Bun 1.4.5; fix: install it from game/GUIDE.md under \u201cPinned Bun\u201d, then run this command again\n      at assertBunVersion ($RUST_TREE/game/web/bun-pin.mjs:11:60)\n      at $RUST_TREE/game/web/bun-pin.mjs:15:1\n\nBun v1.3.14 (macOS arm64)\n\n\n\nfailures:\n    every_test_file_is_registered\n\ntest result: FAILED. 122 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 6.69s\n\nerror: test failed, to rerun pass `-p exact-game-scene --test suite`\n"
+    "output": "cene_bundle_starts_a_world ... ok\n\nfailures:\n\n---- every_test_file_is_registered stdout ----\n\nthread 'every_test_file_is_registered' (thread) panicked at scene/tests/../../render-core/tests/suite/registered.rs:13:5:\n 6 | export function assertBunVersion(running = process.versions.bun, packageManager = JSON.parse(readFileSync(PACKAGE, 'utf8')).packageManager, options = {}) {\n 7 |   const pinned = /^bun@(\\d+\\.\\d+\\.\\d+)$/.exec(packageManager)?.[1], parts = version => version.split('.').map(Number);\n 8 |   if (!pinned) throw Error(`packageManager ${JSON.stringify(packageManager)} is not a Bun version; fix: write bun@<major>.<minor>.<patch> in package.json`);\n 9 |   if (parts(running).reduce((order, n, i) => order || n - parts(pinned)[i], 0) >= 0) return;\n10 |   const { home = process.env.HOME, argv = process.argv.slice(1) } = options, executable = `.bun-${pinned}/bin/bun`, quote = value => `'${String(value).replaceAll(\"'\", \"'\\\\''\")}'`;\n11 |   if (!home || !existsSync(`${home}/${executable}`)) throw Error(`Bun ${running} is older than the pinned Bun ${pinned}; fix: install it from game/GUIDE.md under \u201cPinned Bun\u201d, then run this command again`);\n                                                                ^\nerror: Bun 1.3.14 is older than the pinned Bun 1.4.5; fix: install it from game/GUIDE.md under \u201cPinned Bun\u201d, then run this command again\n      at assertBunVersion ($RUST_TREE/game/web/bun-pin.mjs:11:60)\n      at $RUST_TREE/game/web/bun-pin.mjs:15:1\n\nBun v1.3.14 (macOS arm64)\n\n\n\nfailures:\n    every_test_file_is_registered\n\ntest result: FAILED. 122 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 6.67s\n\nerror: test failed, to rerun pass `-p exact-game-scene --test suite`\n"
   },
   "adapter": {
     "exact-game-scene": {
       "passed": 122,
       "failed": 1,
       "ignored": 2,
-      "output": "test every_test_file_is_registered ... FAILED\nfailures:\nthread 'every_test_file_is_registered' (12793426) panicked at scene/tests/../../render-core/tests/suite/registered.rs:13:5:\nerror: Bun 1.3.14 is older than the pinned Bun 1.4.5; fix: install it from game/GUIDE.md under \u201cPinned Bun\u201d, then run this command again\nfailures:\ntest result: FAILED. 122 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 6.63s\nerror: test failed, to rerun pass `-p exact-game-scene --test suite`"
+      "output": "test every_test_file_is_registered ... FAILED\nfailures:\nthread 'every_test_file_is_registered' (thread) panicked at scene/tests/../../render-core/tests/suite/registered.rs:13:5:\nerror: Bun 1.3.14 is older than the pinned Bun 1.4.5; fix: install it from game/GUIDE.md under \u201cPinned Bun\u201d, then run this command again\nfailures:\ntest result: FAILED. 122 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 8.98s\nerror: test failed, to rerun pass `-p exact-game-scene --test suite`"
     },
     "exact-game-scene-text": {
       "passed": 211,
