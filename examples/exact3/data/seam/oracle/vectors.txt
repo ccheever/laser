@@ -1463,6 +1463,15 @@ seam_test_pointer(raw: b"{\x22a\x22:{\x22b/c\x22:[1,{\x22~d\x22:2}]},\x22\x22:3}
 seam_test_pointer(raw: b"{\x22data\x22:null,\x22errors\x22:[{\x22message\x22:\x22no repo\x22,\x22extensions\x22:{\x22code\x22:\x22NOT_FOUND\x22}},{\x22message\x22:\x22x\x22}]}",path: b"",graphql: true,ok: true,want: b"\x07\x00\x00\x00no repoNOT_FOUND")
 seam_test_pointer(raw: b"{\x22data\x22:1}",path: b"",graphql: true,ok: false,want: b"")
 seam_test_pointer(raw: b"{\x22errors\x22:[]}",path: b"",graphql: true,ok: false,want: b"")
+seam_test_preload_launch(name: b"fixture",when: 0)
+seam_test_parts(safe: true,found: false,missing: false,expected: b"https://x.test/secret-secret",first: 16,status: 0)
+seam_test_parts(safe: false,found: false,missing: false,expected: b"https://x.test/x-YZ",first: 0,status: 0)
+seam_request_preload_field(i: 0,headers: 1,body: true)==1
+seam_request_preload_field(i: 1,headers: 1,body: true)==2
+seam_request_preload_field(i: 2,headers: 1,body: true)==3
+seam_request_preload_field(i: 3,headers: 1,body: true)==0
+seam_test_parts(safe: true,found: false,missing: true,expected: b"https://x.test/secret-secret",first: 16,status: 0)
+seam_test_parts(safe: false,found: false,missing: true,expected: b"",first: 0,status: 5)
 seam_test_preload(index: 0,missing: false,trace: b"\x01\x01\x01\x03",terminal: 0)
 seam_test_preload(index: 0,missing: true,trace: b"\x01\x01\x01\x03",terminal: 5)
 seam_test_preload(index: 1,missing: false,trace: b"\x01\x01\x01",terminal: 4)

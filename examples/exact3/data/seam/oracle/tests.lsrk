@@ -452,3 +452,46 @@ fn seam_test_listener_view(ticket: u64,present: bool,address: Slice[u8],id,recei
 	if not present: return v==0
 	if as_u32(v)!=2 or not gr_eq(a: dst.as_slice().take(as_u32(v>>32)),b: address): return false
 	return id==result[0] and received==result[1] and sent==result[2]
+
+fn seam_test_preload_launch(name: Slice[u8],when: u64) -> bool:
+	facets no_gc, fuel
+	var slot: FixedArray[u64,2]=fixed_new()
+	var dst: FixedArray[u8,32]=fixed_new()
+	let n=seam_request_preload_launch(name:,handle: 3,edit slot: slot.as_mut_slice(),edit dst: dst.as_mut_slice())
+	return n==name.len and gr_eq(a: name,b: dst.as_slice().take(n)) and slot[0]==3 and slot[1]==when
+
+fn seam_test_parts(safe,found,missing: bool,expected: Slice[u8],first,status: u32) -> bool:
+	facets no_gc, fuel
+	var ends: FixedArray[u32,6]=fixed_new()
+	ends[0]=1
+	ends[1]=1
+	ends[2]=3
+	ends[3]=3
+	ends[4]=4
+	ends[5]=4
+	var cursor: FixedArray[u32,2]=fixed_new()
+	var dst: FixedArray[u8,64]=fixed_new()
+	for i in 0..<4:
+		var tag: u32=0
+		var a: u32=0
+		var n: u32=15
+		if i==1:
+			tag=1
+			a=15
+			n=1
+		if i==2:
+			tag=2
+			a=17
+			n=7
+		if i==3:
+			tag=1
+			a=15
+			n=2
+			if missing:
+				a=24
+				n=4
+		let keys=b"https://x.test/keinvalidmiss"
+		let key=keys.tail(a).take(n)
+		let action=seam_request_preload_part(tag:,key:,build: b"-",safe:,read: true,found:,env: b"+",names: b"kkek",values: b"0YZx",ends: ends.as_slice(),edit cursor: cursor.as_mut_slice(),edit dst: dst.as_mut_slice())
+		if action!=0: return status==action and i==3
+	return status==0 and first==cursor[1] and gr_eq(a: dst.as_slice().take(cursor[0]),b: expected)

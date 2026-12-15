@@ -414,3 +414,13 @@ The default, spellings and all refusal text come from K. Reader replies use
 a ticket and triples of unsigned counts. The source declares a reader alias
 only. The K protocol also tests stale replies and malformed or short rows.
 The integrated collector matched 1,601 records after 149 substitutions.
+
+### Manifest filling
+
+The driver lends cumulative secret name and value ends with their bytes.
+K selects the last match, as collecting repeated keys into a BTreeMap
+does. It makes the placeholder, tracks the first insertion point, asks
+for the environment or parser as needed and renders fields in order.
+The launch entry point is a host callback held by slot. The Rust source
+provides no implementation of the external launch context. The integration
+run with both constructors replaced matched all 1,610 records.
