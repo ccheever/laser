@@ -1834,3 +1834,20 @@ at the last mutation batch and stopped the first provider refresh
 during clusters. Both exited 143. Neither establishes a pass. The
 replacement checks use the compiler merged at e8e8008207, the same
 provider manifest and the same base snapshot for each revision.
+
+## Initial model work result and the version 2 audit
+
+The first model check finished at 15:58 with exit 0. Across 13 groups
+it counted 368 batches, 1,517 directed edits and 441 early returns.
+The three suppressed K calls failed the original stand-in comparison.
+The native library and the Wasm suite predate the compiler switch,
+but the last mutation batches ran across it. This is a diagnostic
+result only. Adoption uses the replacement run.
+
+Compiler 3214567e reports each entry and test status. All test calls
+here name one file. The new validator rejected a missing entry, a
+wrong path, a skipped test, an invalidated entry, a mismatched count,
+an entry error, a false success flag and a rejected entry. The first
+geometry check on this compiler ran 45 tests plus 158 directed edits.
+Lean approved 1,202 sites with 415 residuals on each target. This
+is one more approval than the earlier geometry run.
