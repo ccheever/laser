@@ -30,7 +30,7 @@ def capture(run,s,here,game,target,e):
         run('cargo','build','--offline','--locked','--target-dir',base,*sum([['-p','exact-game-'+p] for p in packages],[]),cwd=work)
         libs=base/'debug'
         flags=['-L','dependency='+str(libs/'deps')]
-        for p in libs.glob('build/*/*/out'):flags+=['-L','dependency='+str(p)]
+        for p in sorted(libs.glob('build/*/*/out')):flags+=['-L','dependency='+str(p)]
         for p in packages:
             crate='exact_game_'+p.replace('-','_')
             flags+=['--extern',f'{crate}={libs}/lib{crate}.rlib']
@@ -55,7 +55,7 @@ def capture(run,s,here,game,target,e):
                     frames[key]=[len(rows),data.count(b'\n'),hashlib.sha256(data).hexdigest()]
                 else:
                     assert data==(folder/'rust'/key).read_bytes(),key
-    Path('oracle/cases.json').write_text(json.dumps(frames,indent=2)+'\n')
+    (s/'cases.json').write_text(json.dumps(frames,indent=2)+'\n')
     e['trace']={'cases':len(frames),'events':sum(n for _,n,_ in frames.values()),'test_vectors':sum(n for n,_,_ in frames.values()),'distinct_test_vectors':len(packets),'matched':True}
     print(e['trace'])
-    Path('oracle/harvest.txt').write_text('\n'.join(packets)+'\n')
+    (s/'harvest.txt').write_text('\n'.join(packets)+'\n')
