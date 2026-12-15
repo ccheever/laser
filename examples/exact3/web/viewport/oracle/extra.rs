@@ -4,6 +4,11 @@ fn record(op:u32,f:u32,id:u32,s:&str,x:&str,result:Result<String,String>){
 }
 fn main(){
     topology::vectors();
+    let mut source=DOM_HOOKS.iter().map(|r|r.0).collect::<String>();
+    source.push_str("cursor=cursor.nextElementSibling;cursor=cursor.nextElementSibling;");
+    for extra in ["/*viewport.remove*/","/*viewport.copy*/","/*viewport.style*/","/*viewport.flatten*/"] {
+        record(3,15,0,&source,extra,dom(source.clone(),extra));
+    }
     for (op,v) in [(6,TOP),(7,STABLE_CURSOR)]{record(op,0,0,"","",Ok(v.to_owned()));}
     for flags in 0..8{
         for (id,source) in [(0,"...[]"),(4294967295,"...[row,other]"),(3,"..")]{

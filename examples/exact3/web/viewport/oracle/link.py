@@ -45,6 +45,7 @@ def install(work,root,capture):
     for name in ['enabled','retained','adopt_rows','dom','preserve','finish']:
         code=swapped(code,name,capture)
     if not capture:
+        code=code[:code.index('    let mut codes =')]+read('dependencies.rs')+code[code.index('    let deps ='):]
         a=code.index('    let rows = value')
         b=code.index('\n}',a)
         code=code[:a]+'''    let f=flags(&[plan.facts.development,crate::routes::split::active(plan,census),scope.flat]);
@@ -56,13 +57,20 @@ def install(work,root,capture):
     code=src('viewport_topology.rs')
     for name in ['paint_guard','viewport_comparison']:
         code=swapped(code,name,capture)
+    if not capture:
+        code=code[:code.index('    pub(super) fn named')]+'''
+    pub(super) fn named(name:&str)->Option<Self>{
+        Self::ALL.get(usize::try_from(vp::k::web_viewport_field(name.as_bytes()).unwrap()).ok()?).copied()
+    }
+}
+'''
     write('src/viewport_topology.rs',code+'\n'+glue('topology'))
     code=src('viewport_rows.rs')
     for name in ['viewport_admit','platform_row','platform_wire','platform_helpers']:
         code=swapped(code,name,capture)
     if not capture:
         a=code.index('pub(crate) fn preserve_viewport_rows')
-        code=code[:a]+read('restore.rs')+code[code.index('fn shared_viewport',a):]
+        code=code[:a]+read('restore.rs')+read('platforms.rs')+code[code.index('const PLATFORM_RUNTIME:',a):]
     write('src/viewport_rows.rs',code+'\n'+glue('rows'))
     from pointer import pointer
     write("src/viewport_pointer.rs",pointer(src("viewport_pointer.rs"),read,swapped,capture))

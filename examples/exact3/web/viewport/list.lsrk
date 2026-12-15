@@ -113,6 +113,8 @@ fn web_viewport_dom(source, retire: Slice[u8], flags: u32, edit dst: Slice[u8]) 
 	p+=as_i64(2*grow)
 	let base=as_u32(p)
 	let result=web_viewport_runtime(flags:,retire:,edit dst: dst.tail_mut(base))
+	if result<=-4:
+		for j in 0..<as_u32(-4-result): dst[j]=dst[base+j]
 	if result<0: return result
 	return p+result
 
@@ -142,11 +144,18 @@ fn web_viewport_runtime(flags: u32, retire: Slice[u8], edit dst: Slice[u8]) -> i
 	else: p=web_viewport_hook(edit dst:,p:,anchor: b"/*viewport.transfer*/",replacement: b"")
 	if dev: p=web_viewport_hook(edit dst:,p:,anchor: b"/*viewport.flatten*/",replacement: b"$work.patchRows+=rows.length;")
 	else: p=web_viewport_hook(edit dst:,p:,anchor: b"/*viewport.flatten*/",replacement: b"")
-	if (flags&4)!=0:
-		p=web_viewport_put(edit dst:,p:,s: WEB_VIEWPORT_STYLE_RUNTIME)
-		if dev: p=web_viewport_hook(edit dst:,p:,anchor: b"/*viewport.style*/",replacement: b"$work.patchRows+=rows.length;")
-		else: p=web_viewport_hook(edit dst:,p:,anchor: b"/*viewport.style*/",replacement: b"")
+	if p>=0 and (flags&4)!=0:
+		let base=as_u32(p)
+		let n=web_viewport_style_runtime(dev:,edit dst: dst.tail_mut(base))
+		if n<0: return n
+		p+=n
 	return p
+
+fn web_viewport_style_runtime(dev: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let p=web_viewport_put(edit dst:,p: 0,s: WEB_VIEWPORT_STYLE_RUNTIME)
+	if dev: return web_viewport_hook(edit dst:,p:,anchor: b"/*viewport.style*/",replacement: b"$work.patchRows+=rows.length;")
+	return web_viewport_hook(edit dst:,p:,anchor: b"/*viewport.style*/",replacement: b"")
 
 fn web_viewport_preserve(source, retire, anchor: Slice[u8], flags: u32, edit dst: Slice[u8]) -> i64:
 	facets fuel

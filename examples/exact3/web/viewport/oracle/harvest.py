@@ -47,6 +47,13 @@ def extra(root,work,run):
     forms=re.findall(r'Ok\((format!\("viewportList.*?\))\)',listing)
     for name,form in zip(['flat','inline'],forms):
         code+='fn '+name+'(id:u32,inputs:&str,compute:&str)->String{'+form.replace('{name}','{compute}')+'}\n'
+    events=(src/'events.rs').read_text()
+    code+=events[events.index("pub(crate) fn replace_once("):events.index("/// The runner appends")]
+    code+=listing[listing.index('const RUNTIME:'):listing.index('#[cfg(test)]')]
+    code+='fn dom(mut source:String, retire:&str)->Result<String,String>{\n'
+    dom=listing[listing.index('    let hook = crate::active'):listing.index('    Ok(source)')+len('    Ok(source)')]
+    code+=dom.replace('crate::active::events::replace_once','replace_once').replace('plan.facts.flat_view.get()', 'true').replace('plan.facts.development','true').replace('crate::list_window::containment(plan)','true')+'\n}\n'
+    code+=listing[listing.index('const DOM_HOOKS:'):listing.index('pub(crate) fn dom(')]
     pointer=(src/'viewport_pointer.rs').read_text()
     analysis=(root/'plan/analysis/src/viewport.rs').read_text()
     code+='# [derive(Clone,Copy,Default)]\n'+analysis[analysis.index('pub enum Pointer {'):analysis.index('    }\n',analysis.index('        match self {',analysis.index('impl Pointer {')))+5]+'\n}}\n'

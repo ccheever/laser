@@ -102,3 +102,36 @@ pub fn test_web_viewport_page_shape() -> bool:
 	if n<=0 or status[0]!=0: return false
 	let rejected=web_viewport_emit(op: 15,flags: 128,id: 1,source: b"platform",extra: b"",meta: m.as_slice(),edit status: status.as_mut_slice(),edit dst: dst.as_mut_slice())
 	return rejected>0 and status[0]==5
+
+pub fn test_web_viewport_plan_tables() -> bool:
+	facets fuel
+	var inputs: FixedArray[u64,4]=fixed_new()
+	inputs[0]=4294967298
+	inputs[1]=13
+	inputs[2]=17
+	var codes: FixedArray[u64,4]=fixed_new()
+	if web_viewport_dependencies(subject: 7,key: 11,arms: inputs.as_slice(),edit codes: codes.as_mut_slice())!=4294967300: return false
+	if codes[0]!=7 or codes[1]!=11 or codes[2]!=13 or codes[3]!=17: return false
+	if web_viewport_insert(edit rows: codes.as_mut_slice(),count: 4,key: 12)!=-1: return false
+	if web_viewport_insert(edit rows: codes.as_mut_slice(),count: 4,key: 11)!=4: return false
+	if web_viewport_insert(edit rows: codes.as_mut_slice(),count: 3,key: 9)!=4: return false
+	if codes[1]!=9 or codes[2]!=11 or codes[3]!=13: return false
+	if web_viewport_style(flags: 1,declaration: b"a:b;")!=3: return false
+	if web_viewport_style(flags: 1,declaration: b"a:b;c:d;")!=-3: return false
+	if web_viewport_style(flags: 1,declaration: b"")!=-3: return false
+	if web_viewport_style(flags: 3,declaration: b"a:b;")!=-3: return false
+	var moves: FixedArray[u32,2]=fixed_new()
+	moves[0]=2
+	var orders: FixedArray[u32,3]=fixed_new()
+	orders[2]=12
+	var arms: FixedArray[u32,3]=fixed_new()
+	arms[1]=2
+	arms[2]=1
+	var siblings: FixedArray[u32,2]=fixed_new()
+	if web_viewport_relocate(old_count: 2,moves: moves.as_slice(),edit arms: arms.as_mut_slice(),edit orders: orders.as_mut_slice(),edit siblings: siblings.as_mut_slice())!=0: return false
+	if orders[2]!=24 or arms[1]!=3 or arms[2]!=1 or siblings[0]!=3 or siblings[1]!=0: return false
+	if not web_viewport_shared(b"\x01\x00\x01") or web_viewport_shared(b"\x00\x01"): return false
+	if not web_viewport_gated(platforms: b"\x00\x00\x01",gates: b"\x00\x00\x00",refreshes: moves.as_slice()): return false
+	if web_viewport_gated(platforms: b"\x00\x01\x00",gates: b"\x00\x00\x00",refreshes: moves.as_slice()): return false
+	if not web_viewport_isolate(name: 1,alternate: 77,names: arms.as_slice(),platforms: b"\x00\x01\x01",edit sources: orders.as_mut_slice()): return false
+	return orders[0]==0 and orders[1]==77 and orders[2]==24

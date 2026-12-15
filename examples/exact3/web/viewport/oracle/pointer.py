@@ -31,6 +31,19 @@ def pointer(code,read,swapped,capture):
     code=code[:a]+'    let visibility=visibility_plan(&view,&inputs,&mut sheet);\n'+code[b:]
     if not capture:
         code=swapped(code,'passive',False)
+        code=swapped(code,'mount_visible_arms',False)
+        code=code[:code.index('#[derive(Default)]')]+read('sheet.rs')+code[code.index("struct Inputs"):]
+        code=code.replace('sheet.bindings.insert(id.0)','add(&mut sheet.bindings,id.0.into())')
+        code=code.replace('sheet.styles.insert((site, style))','add(&mut sheet.styles,pair(site,style))')
+        data=data.replace('self.nodes.insert(site)','add(&mut self.nodes,site.into())')
+        a=code.index('                applied.ok()?;')
+        b=code.index('            };',a)
+        code=code[:a]+"""
+                let f=flags(&[applied.is_ok(),!names.is_empty(),styles::root_value(&patch),styles::paired_shadow(&patch)]);
+                let text=styles::declaration(&patch,style,&view).ok()?;
+                let len=k::web_viewport_style(f,text.as_bytes()).unwrap();
+                Some(text[..usize::try_from(len).ok()?].to_owned())
+"""+code[b:]
         a=code.index('    for (id, value) in baked')
         b=code.index('\n}',a)+2
         code=code[:a]+read('bake.rs')+code[b:]
