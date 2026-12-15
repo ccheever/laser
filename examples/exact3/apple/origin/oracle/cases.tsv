@@ -1,5 +1,4 @@
 features	test	observed_K_calls
-default	attempt::ao_samples_host	ao_attempt ao_collection ao_message ao_partition ao_product ao_remaining ao_retry ao_session ao_start apple_links_origin apple_links_scan
 default	directory::tests::checked_open_forwards_admission_before_claiming_the_epoch	ao_directory
 default	directory::tests::refusing_a_missing_nested_path_creates_no_directories	ao_directory
 default	directory::the_carrier_leaves_ancestor_publication_to_the_store	ao_directory

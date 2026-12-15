@@ -3,6 +3,8 @@ import csv, re
 from pathlib import Path
 
 SEEDS=[
+    ("begin","if not loaded","if loaded"),
+    ("path","dst[pos+1]=191","dst[pos+1]=190"),
     ('boot','offset+elapsed','offset-elapsed'),
     ('bracket','span>1.0','span>10.0'),
     ('wall','-elapsed','+elapsed'),

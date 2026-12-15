@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/origin/src/attempt.rs,265,src,partial,2,attempt.lsrk,K poll and retry and message. Rust owns filesystem calls and callback lifetime
+apple/origin/src/attempt.rs,265,src,partial,2,attempt.lsrk begin.lsrk,K path conversion and read requests and poll and retry and message. Rust owns filesystem calls and callback lifetime
 apple/origin/src/clock.rs,226,src,partial,2,clock.lsrk,Boot and bracket retries and wall arithmetic. Rust retains clock callbacks and launch scope
 apple/origin/src/collection.rs,65,src,partial,2,collection.lsrk,Pre-lease requests and partition. Rust retains typed plans and launch closures
 apple/origin/src/directory.rs,171,src,partial,1,directory.lsrk,Store dispatch. Rust performs native calls with typed admission

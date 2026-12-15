@@ -16,7 +16,7 @@ fn bracket_wall(
 fn boot_clock(offset: f64, elapsed: f64) -> Result<f64, String> {
     match ao_boot(offset, elapsed).unwrap() {
         u64::MAX => {
-            let start=ao_live(offset, elapsed).unwrap();
+            let start = ao_live(offset, elapsed).unwrap();
             Err(format!(
                 "the launch clock reads {start} ms as the boot starts, past the clock range of {MAX_CLOCK_MS} ms; launch with a smaller clock"
             ))

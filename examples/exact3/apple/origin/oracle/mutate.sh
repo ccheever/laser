@@ -4,8 +4,9 @@ cd "$(dirname "$0")/.."
 export TMPDIR="$CARGO_TARGET_DIR/apple_origin_mutate"
 mkdir -p "$TMPDIR"
 table="$TMPDIR/sweep.tsv"
-for file in attempt clock collection directory lib location owner presentation queue; do
+for file in attempt begin clock collection directory lib location owner presentation queue; do
   case "$file" in
+    begin) mode=begin ;;
     clock) mode=clock ;;
     location) mode=url ;;
     owner) mode=owner ;;

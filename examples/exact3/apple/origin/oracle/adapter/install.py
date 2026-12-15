@@ -128,6 +128,22 @@ def attempt(src):
     assert_eq!(ao_attempt(&mut state,initial).unwrap(),initial);
     let phase = match result {''')
     s=replace(s,'        phase,','        state, phase,')
+    i=s.index('    let path = PathBuf::from(CStr')
+    j=s.index('            Box::new(PlatformStyledMeasure',i)
+    s=s[:i]+"""    let path=host_path(path);
+    let mut frame=[0;3];
+    let read=match ao_begin(&mut frame,false).unwrap() {
+        1=>std::fs::read(host_path(envelope_path)),
+        _=>unreachable!(),
+    };
+    let result=match ao_begin(&mut frame,read.is_ok()).unwrap() {
+        2=>exact_apple_origin_start(
+            read.unwrap(),path,frame[1],
+"""+s[j:]
+    s=replace(s,'Duration::from_secs(2)','Duration::from_secs(frame[2])')
+    s=replace(s,'Err(error) => Err(StartRefused {','3=>Err(StartRefused {')
+    s=replace(s,'format!("{error}; embed origin.plan and rebuild")','format!("{}; embed origin.plan and rebuild",read.unwrap_err())')
+    s=replace(s,'        }),\n    };\n    let mut state','        }),\n        _=>unreachable!(),\n    };\n    let mut state')
     s=body(s,'exact_origin_pump','    pump(&mut *raw,ready)')
     s=body(s,'exact_origin_deadline_ns','''    let deadline=(*raw).waiting().expect("waiting").deadline();
     let d=deadline.checked_duration_since(Instant::now());

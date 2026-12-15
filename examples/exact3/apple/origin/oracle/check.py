@@ -49,6 +49,7 @@ def source():
         Path('types.lsrk').read_text(),
         Path('queue.lsrk').read_text(),
         Path('presentation.lsrk').read_text(),
+        Path('begin.lsrk').read_text(),
         Path('attempt.lsrk').read_text(),
         Path('directory.lsrk').read_text(),
         Path('clock.lsrk').read_text()
@@ -84,7 +85,7 @@ def replay(rows,private=True):
             continue
         tests.append(f'pub fn test_ao_{kind}_{i}() -> bool:\n\treturn {expr}\n')
     if not private: return '\n'.join(tests)
-    return '\n'.join(tests)+Path('oracle/presentation.lsrk').read_text()+'\n'+Path('oracle/private.lsrk').read_text()+Path("oracle/queue.lsrk").read_text()
+    return '\n'.join(tests)+Path('oracle/begin.lsrk').read_text()+Path('oracle/presentation.lsrk').read_text()+'\n'+Path('oracle/private.lsrk').read_text()+Path("oracle/queue.lsrk").read_text()
 
 def test(src,negative=False):
     file=work/'ao_tests.lsrk'
@@ -118,15 +119,13 @@ def artifacts(tree,features):
     assert active is not None
     return libs,paths,active
 
-def overlay(tree,features,additions,adapt=False,optimized=False):
+def overlay(tree,features,additions,adapt=False,optimized=False,native=False):
     # Resolve Cargo's actual dependency filenames for each feature selection.
     libs,paths,active=artifacts(tree,features)
     crate=tree/'apple/origin'
     out=work/'overlay'
     if out.exists(): shutil.rmtree(out)
     shutil.copytree(crate,out)
-    for name,addition in additions.items():
-        with (out/'src'/name).open('a') as f: f.write('\n'+addition)
     args=['rustc','--test','--edition=2021','--crate-name','exact_apple_origin',out/'src/lib.rs','-o',work/'suite']
     if adapt:
         from adapter.install import install
@@ -137,6 +136,9 @@ def overlay(tree,features,additions,adapt=False,optimized=False):
             assert (crate/rel).read_bytes()==(out/rel).read_bytes()
         assert (out/'src/directory.rs').read_text().split('mod tests {')[1].startswith((crate/'src/directory.rs').read_text().split('mod tests {')[1])
         args+=['-Ldependency='+str(work),'-Lnative='+str(work),'-lstatic=ao','-lstatic=queue']
+    for name,addition in additions.items():
+        with (out/'src'/name).open('a') as f: f.write('\n'+addition)
+    if native: args+=integration.FLAGS.split()
     if optimized: args.append("-O")
     for feature in active: args+=['--cfg',f'feature="{feature}"']
     for name in re.findall(r'^([\w-]+) = [\{"\d]',(crate/'Cargo.toml').read_text(),re.M):
@@ -145,11 +147,11 @@ def overlay(tree,features,additions,adapt=False,optimized=False):
     for d in sorted(paths): args+=['-L','dependency='+str(d)]
     env=dict(os.environ,CARGO_MANIFEST_DIR=str(crate))
     run(args,cwd=crate,env=env)
-    if adapt and not features and not optimized: report['adapter_docs']=integration.docs(work,args,run,env)
+    if adapt and not features and not optimized and not native: report['adapter_docs']=integration.docs(work,args,run,env)
     return work/'suite'
 
 def harvest(tree):
-    exe=overlay(tree,[],{'directory.rs':Path('oracle/directory.rs').read_text(),'presentation.rs':Path('oracle/view.rs').read_text(),'attempt.rs':Path('oracle/attempt.rs').read_text()+Path('oracle/host.rs').read_text(),'lib.rs':Path('oracle/product.rs').read_text(),'clock.rs':Path('oracle/clock.rs').read_text()})
+    exe=overlay(tree,[],{'directory.rs':Path('oracle/directory.rs').read_text(),'presentation.rs':'use exact_engine_api::scroll_observation as scroll;\n'+Path('oracle/view.rs').read_text(),'attempt.rs':Path('oracle/attempt.rs').read_text()+Path('oracle/host.rs').read_text(),'lib.rs':Path('oracle/product.rs').read_text(),'clock.rs':Path('oracle/clock.rs').read_text()})
     log=run([exe,'ao_samples','--nocapture','--test-threads=1'],tree,2,env=dict(os.environ,TZ='UTC-2'))
     rows=re.findall(r'AO (.+)',log)
     assert rows
@@ -185,7 +187,7 @@ def vendor():
 
 def main():
     src=source()
-    if mode in ('view','url','clock'):
+    if mode in ('view','url','clock','begin'):
         import focus
         return focus.focused(mode,src,replay,test)
     if mode=="fifo": return test(fifo.source())
@@ -206,6 +208,8 @@ def main():
         import bench
         bench.measure(tree,work,run)
         return bench.integrated(tree,work,overlay)
+    if mode=='native':
+        return integration.native(tree,work,run,overlay,report,[])
     if mode=='matrix':
         integration.run_matrix(tree,work,run,overlay,report)
         print(report['integration'])
@@ -220,6 +224,16 @@ def main():
     generated(tree)
     seeds.check(src,replay(rows),test,report)
     integration.run_matrix(tree,work,run,overlay,report)
+    import csv
+    with Path('coverage.csv').open() as f:
+        ledger=list(csv.DictReader(f))
+    files={str(p.relative_to(tree)) for p in (tree/'apple/origin').rglob('*.rs')}
+    assert len(files)==len(ledger) and files=={row['rust_path'] for row in ledger}
+    for row in ledger:
+        assert sum(1 for _ in (tree/row['rust_path']).open())==int(row['rust_lines'])
+        assert all(Path(k).exists() for k in row['k_paths'].split())
+        assert int(row['rung'])<=2
+    report['coverage']={str(i):sum(int(r['rung'])==i for r in ledger) for i in range(5)}
     Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
 
 if __name__=='__main__': main()

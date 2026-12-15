@@ -36,6 +36,8 @@ fn main() {
         let control = sample(reference);
         assert_eq!(r.1, k.1);
         assert_eq!(r.1, control.1);
-        if i >= 2 { println!("{} {} {}", r.0, k.0, control.0); }
+        if i >= 2 {
+            println!("{} {} {}", r.0, k.0, control.0);
+        }
     }
 }

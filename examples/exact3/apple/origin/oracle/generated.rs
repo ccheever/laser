@@ -1,53 +1,85 @@
 // Link the original session dependency for location parsing. Run separately
 // from the three-arm vectors so the Rust oracle has no effect on K output.
 use std::borrow::Cow;
-#[path="abi/ao.rs"] mod k;
+#[path = "abi/ao.rs"]
+mod k;
 
 fn main() {
-    let mut seed=0xbadecafeu32;
-    let mut random=||{
-        seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
-        seed>>8
+    let mut seed = 0xbadecafeu32;
+    let mut random = || {
+        seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        seed >> 8
     };
-    let schemes=["http:", "HTTPS:", "exact3://", "a:b:", "X:/", "/", "a/b:", "", ":", "x:", "HttP:", "hTtPs:", "x.y-z:"];
-    let parts=["", "/", "a", "?#","?a=b", "%2e", ".", "..", "#a", "é","筆", " ","\r\n", "\\x", "\0", "a/b", ":", "%a9","//", "a=b&c=d"];
-    let mut scratch=[0u32;4096];
-    let mut dst=[0u8;512];
-    let mut raw=Vec::new();
-    let mut checked=0;
-    let mut rewritten=0;
-    let mut invalid=0;
+    let schemes = [
+        "http:",
+        "HTTPS:",
+        "exact3://",
+        "a:b:",
+        "X:/",
+        "/",
+        "a/b:",
+        "",
+        ":",
+        "x:",
+        "HttP:",
+        "hTtPs:",
+        "x.y-z:",
+    ];
+    let parts = [
+        "", "/", "a", "?#", "?a=b", "%2e", ".", "..", "#a", "é", "筆", " ", "\r\n", "\\x", "\0",
+        "a/b", ":", "%a9", "//", "a=b&c=d",
+    ];
+    let mut scratch = [0u32; 4096];
+    let mut dst = [0u8; 512];
+    let mut raw = Vec::new();
+    let mut checked = 0;
+    let mut rewritten = 0;
+    let mut invalid = 0;
     for index in 0..1_000_000 {
         raw.clear();
-        raw.extend_from_slice(schemes[random() as usize%schemes.len()].as_bytes());
-        for _ in 0..random()%10 {
-            raw.extend_from_slice(parts[random() as usize%parts.len()].as_bytes());
+        raw.extend_from_slice(schemes[random() as usize % schemes.len()].as_bytes());
+        for _ in 0..random() % 10 {
+            raw.extend_from_slice(parts[random() as usize % parts.len()].as_bytes());
         }
-        let url=std::str::from_utf8(&raw).unwrap();
-        let expected=exact_apple_session::strip_app_scheme(url);
-        let strip=k::ao_scheme(&raw).unwrap();
-        assert_eq!(strip,matches!(expected,Cow::Owned(_)),"{index}: {url:?}");
+        let url = std::str::from_utf8(&raw).unwrap();
+        let expected = exact_apple_session::strip_app_scheme(url);
+        let strip = k::ao_scheme(&raw).unwrap();
+        assert_eq!(strip, matches!(expected, Cow::Owned(_)), "{index}: {url:?}");
         if strip {
-            let n=k::ea_location_of(&raw,&mut scratch,&mut dst).unwrap();
-            assert!(n>=0,"{index}: {url:?}");
-            assert_eq!(&dst[..n as usize],expected.as_bytes(),"{index}: {url:?}");
-            rewritten+=1;
+            let n = k::ea_location_of(&raw, &mut scratch, &mut dst).unwrap();
+            assert!(n >= 0, "{index}: {url:?}");
+            assert_eq!(&dst[..n as usize], expected.as_bytes(), "{index}: {url:?}");
+            rewritten += 1;
         }
-        let need=k::ao_message(&raw,&mut dst).unwrap();
-        let c=url.replace('\0',"�")+"\0";
-        assert_eq!(&dst[..need as usize],c.as_bytes(),"{index}: {url:?}");
-        let pos=random() as usize%(raw.len()+1);
-        raw.insert(pos,index as u8);
-        let word=std::str::from_utf8(&raw).map(|_|raw.len() as u64).unwrap_or_else(|e|{
-            invalid+=1;
-            e.valid_up_to() as u64 | (e.error_len().unwrap_or(0) as u64)<<32
-        });
-        assert_eq!(k::ao_read(&raw).unwrap(),word,"{index}: {raw:?}");
-        let start=random() as usize%(raw.len()+2);
-        let n=random() as usize%(raw.len()+1);
-        let ok=raw.get(start..start+n).is_some_and(|b|std::str::from_utf8(b).is_ok());
-        assert_eq!(k::ao_image(&raw,start as u32,n as u32).unwrap(),ok,"{index}: {raw:?} {start} {n}");
-        checked+=1;
+        let need = k::ao_message(&raw, &mut dst).unwrap();
+        let c = url.replace('\0', "�") + "\0";
+        assert_eq!(&dst[..need as usize], c.as_bytes(), "{index}: {url:?}");
+        let pos = random() as usize % (raw.len() + 1);
+        raw.insert(pos, index as u8);
+        let path = k::ao_path(&raw, &mut dst).unwrap();
+        assert_eq!(
+            &dst[..path as usize],
+            String::from_utf8_lossy(&raw).as_bytes(),
+            "{index}: {raw:?}"
+        );
+        let word = std::str::from_utf8(&raw)
+            .map(|_| raw.len() as u64)
+            .unwrap_or_else(|e| {
+                invalid += 1;
+                e.valid_up_to() as u64 | (e.error_len().unwrap_or(0) as u64) << 32
+            });
+        assert_eq!(k::ao_read(&raw).unwrap(), word, "{index}: {raw:?}");
+        let start = random() as usize % (raw.len() + 2);
+        let n = random() as usize % (raw.len() + 1);
+        let ok = raw
+            .get(start..start + n)
+            .is_some_and(|b| std::str::from_utf8(b).is_ok());
+        assert_eq!(
+            k::ao_image(&raw, start as u32, n as u32).unwrap(),
+            ok,
+            "{index}: {raw:?} {start} {n}"
+        );
+        checked += 1;
     }
     println!("{checked} {rewritten} {invalid}");
 }

@@ -56,14 +56,27 @@ def run_matrix(tree, work, run, overlay, report):
         stock=run(cmd+['--','--test-threads=2'],tree)
         expected=set(re.findall(r'^test (\S+) \.\.\. ok$',stock,re.M))
         assert expected and 'FAILED' not in stock
-        extras={} if features else {'attempt.rs':Path('oracle/host.rs').read_text()}
+        extras={}
+        if not features:
+            common=Path('oracle/product.rs').read_text()
+            extras={'lib.rs':common[common.index('fn hex('):],
+                    'clock.rs':Path('oracle/clock.rs').read_text(),
+                    'directory.rs':Path('oracle/directory.rs').read_text(),
+                    'presentation.rs':Path('oracle/view.rs').read_text(),
+                    'attempt.rs':Path('oracle/attempt.rs').read_text()+Path('oracle/host.rs').read_text()}
         exe=overlay(tree,features,extras,True)
         log=work/'calls'
         log.write_text('')
-        actual=run([exe,'--test-threads=2'],tree,env=dict(os.environ,AO_OBSERVE=str(log)))
+        actual=run([exe,'--test-threads=2','--exact',*sorted(expected)],tree,env=dict(os.environ,AO_OBSERVE=str(log)))
         passed=set(re.findall(r'^test (\S+) \.\.\. ok$',actual,re.M))
-        assert expected==passed-{'attempt::ao_samples_host'},(expected-passed,passed-expected)
+        assert expected==passed,(expected-passed,passed-expected)
         if not features:
+            sample=run([exe,'ao_samples','--nocapture','--test-threads=1'],tree,2,env=dict(os.environ,TZ='UTC-2'))
+            reference=[line for line in Path('oracle/vectors.txt').read_text().splitlines()
+                       if not line.startswith(('start ','partition ','registry '))]
+            assert re.findall(r'AO (.+)',sample)==reference
+            report['adapter_probe_vectors']=len(reference)
+            report['adapter_probes']=int(re.search(r'ok\. (\d+) passed',sample).group(1))
             case='presentation::timer_tests::a_launch_clock_past_the_clock_range_refuses_the_open'
             bypass=run([exe,'--exact',case],tree,env=dict(os.environ,AO_SKIP_BOOT='1'),negative=True)
             assert case+' ... FAILED' in bypass and '1 failed' in bypass
@@ -77,4 +90,49 @@ def run_matrix(tree, work, run, overlay, report):
             cases.append('\t'.join([key,name,' '.join(sorted(calls[name]))]))
         results[key]=dict(stock=len(expected),through_adapter=len(passed),with_K_calls=len(passed & set(calls)),
                           stock_doc=sum(map(int,re.findall(r'ok\. (\d+) passed',stock)))-len(expected))
+    native(tree,work,run,overlay,report,cases)
     Path('oracle/cases.tsv').write_text('features\ttest\tobserved_K_calls\n'+'\n'.join(cases)+'\n')
+
+FLAGS='--cfg exact_typography --cfg exact_native --cfg exact_canvas_images'
+
+def native(tree,work,run,overlay,report,cases):
+    """Build the Apple tool's rust-native-images selection in isolation."""
+    import unittest.mock
+    target=Path(os.environ['CARGO_TARGET_DIR'])/'apple_origin_native'
+    report['native_flags']=FLAGS
+    with unittest.mock.patch.dict(os.environ,RUSTFLAGS=FLAGS,CARGO_TARGET_DIR=str(target)):
+        cmd=['cargo','test','--locked','--offline','-p','exact-apple-origin','--','--test-threads=2']
+        stock=run(cmd,tree)
+        expected=set(re.findall(r'^test (\S+) \.\.\. ok$',stock,re.M))
+        assert expected and 'FAILED' not in stock
+        for adapt in (False,True):
+            lib=Path('oracle/product.rs').read_text()
+            view=Path('oracle/view.rs').read_text()
+            if not adapt: view='use exact_engine_api::scroll_observation as scroll;\n'+view
+            exe=overlay(tree,[],{'lib.rs':lib[lib.index('fn hex('):],'presentation.rs':view},adapt,native=True)
+            log=work/'native_calls'
+            log.write_text('')
+            env=dict(os.environ,AO_OBSERVE=str(log))
+            output=run([exe,'ao_samples_deadline','--nocapture'],tree,2,env=env)
+            rows=re.findall(r'AO (.+)',output)
+            if not adapt:
+                reference=rows
+                continue
+            assert rows==reference and rows[-1].startswith('optional ')
+            observed={line.split()[-1] for line in log.read_text().splitlines()}
+            assert {'ao_native','ao_image','ao_images'}<=observed
+            report['native_probe']={'answers':rows,'bindings':sorted(observed)}
+            log.write_text('')
+            actual=run([exe,'--test-threads=2','--exact',*sorted(expected)],tree,env=env)
+            passed=set(re.findall(r'^test (\S+) \.\.\. ok$',actual,re.M))
+            assert expected==passed
+            calls={}
+            for line in log.read_text().splitlines():
+                thread,func=line.rsplit(' ',1)
+                calls.setdefault(thread,set()).add(func)
+            assert passed<=set(calls)
+            key='rust-native-images'
+            for name in sorted(passed):
+                cases.append('\t'.join([key,name,' '.join(sorted(calls[name]))]))
+            report.setdefault('integration',{})[key]=dict(stock=len(expected),through_adapter=len(passed),
+                with_K_calls=len(passed & set(calls)),stock_doc=sum(map(int,re.findall(r'ok\. (\d+) passed',stock)))-len(expected))

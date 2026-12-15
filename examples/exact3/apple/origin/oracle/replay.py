@@ -67,7 +67,7 @@ def case(kind,a):
         assert count=='1'
         return f'''let request=ao_directory(operation: 0, explicit_epoch: false, admission: {checked})
 \tif (request==2)!={checked}: return false
-\tif not {checked} and request!={count}: return false
+\tif not {checked} and request!=1: return false
 \tif {opened} and ao_directory(operation: 1, explicit_epoch: false, admission: false)!=4: return false
 \treturn request==1 or request==2'''
     raise ValueError(kind)
