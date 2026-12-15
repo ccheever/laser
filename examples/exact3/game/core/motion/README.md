@@ -79,7 +79,7 @@ do not count as a port of that group.
 ## Scaffolding
 
 The differential harness, benchmark, generators, receipts and K tests
-directly under oracle/ contain 2,023 source lines. The forwarding adapter
+directly under oracle/ contain 2,025 source lines. The forwarding adapter
 under oracle/adapter/ contains 332 lines. The check driver adds 58 lines.
 These counts exclude generated build output, pinned data and production K.
 The [frame vectors](oracle/frames.csv) include a digest of every staged and

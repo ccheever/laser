@@ -207,10 +207,29 @@ The run host was Linux x86-64. macOS arm64 was unavailable. The harness
 uses standard Python file operations and shell read loops and converts
 macOS peak RSS from bytes to KiB.
 
-[observed] The [current benchmark](oracle/audit-bench.csv) repeated the
+[observed] The [Update 2 benchmark](oracle/audit-bench.csv) repeated the
 fraction workload from the same archive with compiler 378c10b8. All ten
 paired checksums matched. The medians were 35.17 ms Rust and 46.54 ms
 K, with a median paired K/Rust ratio of 1.61 and a measured peak of
 10,752 KiB on both sides. The large variation between pairs on this
 shared host precludes attributing the change in elapsed time to the
 compiler.
+
+## Compiler change during the archive run
+
+[observed] The compiler changed from 378c10b8 to 2f0700f0 while the
+deadline mutations were running in d2fc05b64. Both Cargo suites passed
+against the library built at the start, including the 672-case adapter
+probe. The receipt correctly refused this run with
+`AssertionError: compiler-pin changed during run`. The archive file
+hashes still matched. The new driver checks the compiler binary digest
+as well as the pin, runs the supplemental cases in the full replay and
+limits simultaneous K replays to two. The next archive uses 01a52eee4,
+which contains 2f0700f0. Its Rust-free build again approved 236 of 522
+sites on both targets.
+
+[observed] The [Update 3 benchmark](oracle/update3-bench.csv) ran in the
+same fresh archive. Its medians were 20.92 ms Rust and 29.42 ms K, with
+a median paired ratio of 1.39. Peak process RSS was 10,752 KiB for each
+arm. All ten checksums matched. As before, individual times varied under
+load and this microbenchmark includes the cost of the ABI boundary.
