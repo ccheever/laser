@@ -374,3 +374,35 @@ The raw benchmark includes the K descriptor to provider conversion.
 The command is `./motion/check.sh bench`. Signed zeros and infinities
 compare by bits. Floating NaNs compare by class. During capture two
 signaling NaNs became quiet when widened to Rust doubles.
+
+## Dynamic colours and material
+
+The schema image supplies every material and neutral role. The engine
+inset provider supplies border shading. Luminance uses the single
+precision power routine from base 006. An independent native comparison
+uses the Cargo graph's libm 0.2.16. All one million results matched. The
+platform powf path produced 81,866 different luminance words, with at
+most three units in the last place between the floating point results
+on this machine. Both ends of the contrast switch between grey channel
+117 and 118 are exercised.
+
+For 200,000 palette imports per sample the medians were 2.226 ms in
+Rust and 3.535 ms through the generated K ABI. The input and result
+each take 96 bytes. The session lends another 96 bytes when comparing
+a previous palette. Each material record takes five words. A projection
+loans twelve words per ancestor, bounded by the original depth of 256.
+The unoptimized snapshot bridge also retains the original ancestor
+maps, dirty sets and scene accesses. The paired nanosecond samples from
+`./colours/check.sh bench` were
+
+```
+1419000 3426715
+1427373 3842489
+2485692 3404191
+1494103 5077243
+1406692 3381026
+2953504 3504591
+2282917 3608597
+2225581 3614026
+2295996 3534606
+```
