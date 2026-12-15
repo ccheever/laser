@@ -116,6 +116,7 @@ fn narrowing(id: FnId, name: &str, from: ScalarTy, to: ScalarTy, span: Span) -> 
             is_mut: false,
             is_param: true,
             is_project: false,
+            is_temp: false,
             field_snapshot: false,
             mode: ParamMode::In,
             span,

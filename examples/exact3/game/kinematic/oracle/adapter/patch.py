@@ -173,3 +173,14 @@ c=c[:c.index('    if !has(me.seeds(), Seed::EachAsGiven)')]+'''    let given=has
     for (dst,&i) in moves.iter_mut().zip(&me.move_order){*dst=me.moves[i as usize];}
 '''+c[c.index('    walked.clear();'):]
 (target/'src/character.rs').write_text(c)
+digest=Path('oracle/adapter/digest.rs').read_text()
+(target/'examples/kinematic_digest.rs').write_text(digest+Path('oracle/adapter/print.rs').read_text())
+(target/'examples/kinematic_digest_wasm.rs').write_text(digest+'''
+#[no_mangle]
+pub extern "C" fn kinematic_digest()->u64 {
+    let (script,world)=observe();
+    k::kinematic_digest(script,world).unwrap()
+}
+''')
+bench=(base/'examples/kinematic_bench.rs').read_text().split('        let (n, side)')[0]
+(target/'examples/kinematic_bench.rs').write_text(bench+Path('oracle/adapter/bench.rs').read_text())

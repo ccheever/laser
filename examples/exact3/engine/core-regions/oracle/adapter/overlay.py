@@ -147,3 +147,5 @@ def apply(src):
         "                    let bodies=&self.initializers[next];\n"+snippet("init").replace("FRAME","frame").replace("INIT","frame.initializing"))
     from adapter.forest import wire
     wire(template,replace)
+    template.write_text(template.read_text().replace("BindingsId, NodesId, Opcode, Plan,", "BindingsId, NodesId, Plan,")
+        .replace("fn push_decimal(", "#[cfg(test)]\nfn push_decimal(")+"\n#[cfg(test)]\nuse exact_plan::Opcode;\n")

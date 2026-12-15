@@ -1,0 +1,63 @@
+// Inputs are UTF-8. Refusal leaves no publishable prefix.
+fn fx_space(c: u8) -> bool:
+	return c==32 or c==9 or c==10 or c==12 or c==13
+
+fn fx_word(c: u8) -> bool:
+	return (c>=48 and c<=57) or (c>=65 and c<=90) or (c>=97 and c<=122) or c==95
+
+fn fx_pair(c: u8) -> bool:
+	return c==43 or c==45 or c==47 or c==60 or c==62 or c==38 or c==124
+
+fn fx_name(src: Slice[u8], i: u32, n: u32) -> u8:
+	if n==10 and gm_matches(s: src, at: i, token: b"dimensions"): return 97
+	if n==11 and gm_matches(s: src, at: i, token: b"start_phase"): return 98
+	if n==8 and gm_matches(s: src, at: i, token: b"quotient"): return 99
+	if n==12 and gm_matches(s: src, at: i, token: b"phase_borrow"): return 100
+	if n==8 and gm_matches(s: src, at: i, token: b"velocity"): return 101
+	if n==8 and gm_matches(s: src, at: i, token: b"fraction"): return 102
+	return 0
+
+@export_abi
+pub fn fx_text(src: Slice[u8], n: u32) -> bool:
+	if n>src.len: return false
+	return gd_utf8(src.take(n))
+
+@export_abi
+pub fn fx_compact(src: Slice[u8], shorten: bool, edit dst: Slice[u8]) -> u64:
+	if not gd_utf8(src): return 0xffffffffffffffff
+	var pos: u32=0
+	var end: u32=0
+	for i in 0..<src.len:
+		if i<end: continue
+		end=i+1
+		if fx_space(src[i]):
+			for j in end..<src.len:
+				if not fx_space(src[j]): break
+				end=j+1
+			if pos==0 or end==src.len: continue
+			let a=dst[pos-1]
+			let b=src[end]
+			if (fx_word(a) and fx_word(b)) or (a==b and fx_pair(a)):
+				if pos==dst.len: return 0xfffffffffffffffe
+				dst[pos]=32
+				pos+=1
+			continue
+		if fx_word(src[i]):
+			for j in end..<src.len:
+				if not fx_word(src[j]): break
+				end=j+1
+		var name: u8=0
+		if shorten: name=fx_name(src: src, i: i, n: end-i)
+		if name!=0:
+			if dst.len-pos<2: return 0xfffffffffffffffe
+			dst[pos]=95
+			dst[pos+1]=name
+			pos+=2
+		else:
+			if dst.len-pos<end-i: return 0xfffffffffffffffe
+			for j in i..<end:
+				dst[pos]=src[j]
+				pos+=1
+	for i in pos..<dst.len:
+		dst[i]=0
+	return as_u64(pos)

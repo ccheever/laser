@@ -82,6 +82,64 @@ def replay(src):
         run(laser,'test',path,reject=True)
     evidence['refused_mutations']=len(mutations)
 
+def install():
+    adapter=oracle/'adapter'
+    for path in adapter.glob('*.rs'):
+        shutil.copy(path,crate/'src'/path.name)
+    if (adapter/'examples').exists():
+        shutil.copytree(adapter/'examples',crate/'examples',dirs_exist_ok=True)
+    with (crate/'src/lib.rs').open('a') as f:
+        f.write('\n#[doc(hidden)] pub mod k { include!(concat!(env!("OUT_DIR"),"/port.rs")); }\n')
+    shutil.copy(work/'native/port.rs',crate/'port.rs')
+    shutil.copy(work/'libport.a',crate/'libport.a')
+    (crate/'build.rs').write_text('''fn main() {
+        let dir = std::path::PathBuf::from(std::env::var("OUT_DIR").unwrap());
+        std::fs::copy("port.rs",dir.join("port.rs")).unwrap();
+        std::fs::copy("libport.a",dir.join("libport.a")).unwrap();
+        println!("cargo:rustc-link-search=native={}",dir.display());
+        println!("cargo:rustc-link-lib=static=port");
+    }''')
+
+def integrated():
+    overlay()
+    dep=(oracle/'dependent').read_text().strip()
+    install()
+    args=['test','--no-fail-fast']
+    if dep: args+=['-p',dep]
+    text=cargo(*args)
+    evidence['integrated']={'dependent':dep or None,'passed':evidence['commands'][-1]['passed']}
+    if (oracle/'extra.py').exists(): exec((oracle/'extra.py').read_text(),globals())
+
+def measure():
+    overlay()
+    (crate/'examples').mkdir(exist_ok=True)
+    shutil.copy(oracle/'bench.rs',crate/'examples/portbench.rs')
+    for arm in ['rust','k']:
+        if arm=='k': install()
+        out=cargo('build','--release','--example','portbench','--message-format=json')
+        exe=next(j['executable'] for j in map(json.loads,(line for line in out.splitlines() if line.startswith('{'))) if j.get('executable') and j['target']['name']=='portbench')
+        shutil.copy(exe,work/arm)
+    pairs=[]
+    for i in range(7):
+        pair={}
+        for arm in (['k','rust'] if i%2 else ['rust','k']):
+            output=run('/usr/bin/time','-l',work/arm)
+            ns,digest=output.splitlines()[0].split()
+            rss=int(re.search(r'(\d+)\s+maximum resident set size',output)[1])
+            pair[arm]={'ns':int(ns),'digest':digest,'peak_rss_bytes':rss}
+        assert pair['k']['digest']==pair['rust']['digest']
+        pairs.append(pair)
+        print(pair)
+    (root/'bench.json').write_text(json.dumps(pairs,indent=2)+'\n')
+
+import fcntl
+lock=(work.parent/'overlay.lock').open('a')
+fcntl.flock(lock,fcntl.LOCK_EX)
 src=build()
-replay(src)
-(root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+if bench:
+    measure()
+else:
+    run('node',oracle/'wasm.mjs')
+    replay(src)
+    integrated()
+    (root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

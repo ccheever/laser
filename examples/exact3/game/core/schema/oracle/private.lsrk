@@ -139,3 +139,33 @@ pub fn test_gc_schema_scratch() -> bool:
 	if extra.code!=2 or extra.why!=8 or extra.at!=1: return false
 	let ok=gc_registration_read_rows(shape: b"\x01", caps: caps.as_slice(), count: 1, src: b"a", store_run: false, edit nodes: nodes.as_mut_slice(), edit scratch: dst.as_mut_slice())
 	return ok.code==0 and ok.written==1 and dst[0]==97
+
+pub fn test_gc_schema_builder_bounds() -> bool:
+	var b=gc_schema_builder()
+	var lists: FixedArray[u32, 2]=fixed_new()
+	var small: FixedArray[u32, 1]=fixed_new()
+	var caps: FixedArray[u32, 3]=fixed_new()
+	if gc_registration_lists(b:, lists: lists.as_slice(), index: 1)!=GC_SCHEMA_NONE: return false
+	if not gc_registration_capability(edit b:, edit lists: lists.as_mut_slice(), edit caps: caps.as_mut_slice(), item: 7, maker: 2): return false
+	if b.hooks!=0 or b.makers!=1 or b.lists!=2: return false
+	if gc_registration_lists(b:, lists: small.as_slice(), index: 1)!=GC_SCHEMA_NONE: return false
+	if gc_registration_capability(edit b:, edit lists: lists.as_mut_slice(), edit caps: caps.as_mut_slice(), item: GC_SCHEMA_NONE, maker: 3): return false
+	if b.makers!=1 or caps[1]!=2: return false
+	b.hooks=1
+	b.makers=2
+	caps[2]=9
+	if gc_schema_next_hook(b:, caps: caps.as_slice(), start: 0)!=GC_SCHEMA_NONE: return false
+	return not gc_registration_pause(edit b:, index: GC_SCHEMA_NONE, name: b"ok")
+
+pub fn test_gc_schema_term_bounds() -> bool:
+	if gc_schema_game_terms(writers: b"", terms: b"", bundle: false): return false
+	if not gc_schema_game_terms(writers: b"", terms: b"", bundle: true): return false
+	if gc_schema_game_terms(writers: b"\x00\x00", terms: b"\x00", bundle: true): return false
+	if gc_schema_game_terms(writers: b"\x00", terms: b"\x03", bundle: false): return false
+	if gc_schema_game_terms(writers: b"\x02", terms: b"\x00", bundle: false): return false
+	var writers: FixedArray[u8, 9]=fixed_new()
+	let w=writers.as_slice()
+	if not gc_schema_game_terms(writers: w.take(6), terms: w.take(6), bundle: false): return false
+	if gc_schema_game_terms(writers: w.take(7), terms: w.take(7), bundle: false): return false
+	if not gc_schema_game_terms(writers: w.take(8), terms: w.take(8), bundle: true): return false
+	return not gc_schema_game_terms(writers: w, terms: w, bundle: true)

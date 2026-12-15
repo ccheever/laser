@@ -65,6 +65,7 @@ fn la_leaf_wire_cache(w: Slice[u64], edit d: Slice[u64]) -> u32:
 	d[3]=la_leaf_pack(hit.metrics.block_sizes.max_content)
 	d[4]=la_graph_option(hit.metrics.baseline)
 	let _=la_leaf_wire_save(edit d:, start: 5, slot:)
+	if d.len>32: d[32]=la_leaf_bit(slot.dirty)
 	return 17
 
 fn la_leaf_wire_sides(w: Slice[u64]) -> LaLayoutSides:
@@ -116,6 +117,7 @@ fn la_leaf_wire_frame(w: Slice[u64], edit d: Slice[u64]) -> u32:
 	d[10]=la_leaf_bit(answer.maximum)
 	d[11]=as_u64(r.used)
 	let _=la_leaf_wire_save(edit d:, start: 12, slot: r.slot)
+	if d.len>32: d[32]=la_leaf_bit(r.slot.dirty)
 	if r.status!=LA_LEAF_INSTALL: return 24
 	d[24]=la_leaf_pack(f.padding.top)
 	d[25]=la_leaf_pack(f.padding.right)

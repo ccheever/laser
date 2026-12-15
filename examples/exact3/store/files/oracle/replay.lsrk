@@ -1,4 +1,4 @@
-fn sf_emit(edit dst: Slice[u8], pos: u32, v: u64) -> u32:
+fn sfl_emit(edit dst: Slice[u8], pos: u32, v: u64) -> u32:
 	facets no_gc, fuel
 	for i in 0..<8:
 		let shift=i*8
@@ -6,7 +6,7 @@ fn sf_emit(edit dst: Slice[u8], pos: u32, v: u64) -> u32:
 	return pos+8
 
 @export_abi
-pub fn sf_replay(input: Slice[u8], edit dst: Slice[u8], edit work: Slice[u8]) -> u32:
+pub fn sfl_replay(input: Slice[u8], edit dst: Slice[u8], edit work: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	var i: u32=0
 	var p: u32=0
@@ -23,21 +23,21 @@ pub fn sf_replay(input: Slice[u8], edit dst: Slice[u8], edit work: Slice[u8]) ->
 		i+=20+m+n
 		if op==0:
 			dst[p]=0
-			if sf_handshake(a!=0): dst[p]=1
+			if sfl_handshake(a!=0): dst[p]=1
 			p+=1
 			continue
 		let from=x.read_u64_le(0)
 		let to=y.read_u64_le(0)
-		var action=sf_publish_name(from:, to:)
-		if op==2: action=sf_retire_name(from)
+		var action=sfl_publish_name(from:, to:)
+		if op==2: action=sfl_retire_name(from)
 		for j in 1..<4:
 			if action.op==0: break
 			dst[p]=as_u8(action.op)
-			p=sf_emit(edit dst:, pos: p+1, v: action.name)
-			if action.op==SF_RENAME: p=sf_emit(edit dst:, pos: p, v: action.to)
-			action=sf_resume(action:, failed: a==j, error: as_u64(b))
+			p=sfl_emit(edit dst:, pos: p+1, v: action.name)
+			if action.op==SFL_RENAME: p=sfl_emit(edit dst:, pos: p, v: action.to)
+			action=sfl_resume(action:, failed: a==j, error: as_u64(b))
 		if action.op!=0: return 0
 		dst[p]=0
 		if action.failed: dst[p]=1
-		p=sf_emit(edit dst:, pos: p+1, v: action.error)
+		p=sfl_emit(edit dst:, pos: p+1, v: action.error)
 	return p
