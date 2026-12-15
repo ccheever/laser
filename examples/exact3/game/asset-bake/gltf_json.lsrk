@@ -199,3 +199,57 @@ pub fn ab_json(s: Slice[u8], edit t: Slice[u32], edit text: Slice[u8]) -> u32:
 			if p!=s.len: return 2
 			return 0
 	return 255
+
+// Borrowed projections for callers working through the private document
+// ABI. Offset zero is the null sentinel for an absent member.
+@export_abi
+pub fn ab_member(t: Slice[u32], text: Slice[u8], node: u32, key: Slice[u8]) -> u32:
+	return ab_get(t:, text:, node:, key:)
+
+@export_abi
+pub fn ab_children(t: Slice[u32], node: u32, optional: bool, edit list: Slice[u32]) -> u32:
+	if optional and t[node]==0: return 0
+	if t[node]!=5: return GA_NONE
+	let n=t[node+4]
+	if list.len<n: return n
+	var next=node+6
+	for i in 0..<n:
+		list[i]=next
+		next=t[next+1]
+	return n
+
+@export_abi
+pub fn ab_scalar(t: Slice[u32], node,kind: u32, edit values: Slice[u32]) -> u32:
+	let tag=t[node]
+	if kind==0:
+		values[0]=tag
+		return 0
+	if kind==1:
+		if tag!=4: return 30
+		values[0]=t[node+4]
+		values[1]=t[node+5]
+		return 0
+	if kind==2 or kind==3:
+		if kind==3 and tag==0: return 0
+		let index=ab_index(t:, node:)
+		if index<0: return 37
+		values[0]=as_u32(index)
+		return 0
+	if kind==4 or kind==5:
+		if kind==5 and tag==0: return 0
+		let v=ab_f32_word(t:, node:)
+		if (v&0x7fffffff)>=0x7f800000: return 9
+		values[0]=v
+		return 0
+	if kind==6:
+		if tag>2: return 10
+		values[0]=0
+		if tag==2: values[0]=1
+		return 0
+	if kind==7:
+		if tag!=5: return 47
+		let index=ab_at(t:, node:, index:values[0])
+		if index==0: return 11
+		values[0]=index
+		return 0
+	return ab_read_floats(t:, node:, count:values.len, edit dst:values)

@@ -6,6 +6,53 @@ use exact_plan_analysis::{
 };
 
 fn main() {
+    use exact_plan_analysis as a;
+    macro_rules! rom {
+        ($($path:path),+) => { $(println!("{} {:?}",stringify!($path),$path);)+ };
+    }
+    rom!(
+        a::canvas_performance::MAX_BYTES,
+        a::canvas_performance::SOURCE,
+        a::canvas_performance::NUMBERS,
+        a::canvas_performance::STRINGS,
+        a::page::FIELDS,
+        a::page::SOURCE,
+        a::page::GPU_TIERS,
+        a::page::NAVIGATION_TYPES,
+        a::delivery::SOURCE,
+        a::delivery::FIELDS,
+        a::device::DEVICES,
+        a::orientation::WORDS,
+        a::orientation::ALL,
+        a::orientation::ORIENTATIONS,
+        a::midi::SOURCE,
+        a::midi::FIELDS,
+        a::midi::SENT_FIELDS,
+        a::midi::PORT_FIELDS,
+        a::transport::SOURCE,
+        a::transport::FIELDS,
+        a::TIMER_FIRE_LIMIT,
+        a::surface_record::SOURCE,
+        a::surface_record::HOST_FIELDS,
+        a::surface_record::MAX_BYTES,
+        a::viewport::SOURCE,
+        a::viewport::FIELDS,
+        a::viewport::Fold::FLAT,
+        a::viewport::Preferences::NONE
+    );
+    println!(
+        "page default {:?}",
+        exact_plan_analysis::page::Page::default()
+    );
+    for cols in [1023, 1024, 1025, 2051] {
+        let grid = exact_plan_analysis::viewport::even_segments(8192., 1., cols, 1, 0.).unwrap();
+        println!(
+            "grid {cols} {:?}",
+            grid.iter()
+                .map(|cell| cell.map(f64::to_bits))
+                .collect::<Vec<_>>()
+        );
+    }
     let fold = exact_plan_analysis::viewport::Fold::default();
     println!("default fold {fold:?} {:?}", fold.validate());
     for bits in [0, 1, 128, 256, 512, 768, u32::MAX] {

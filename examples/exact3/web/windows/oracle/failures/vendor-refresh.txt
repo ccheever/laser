@@ -1,0 +1,14 @@
+windows.lsrk: K line 5216: [LSR0102] unknown K function `ColorTriple`
+windows.lsrk: K line 5222: [LSR0102] unknown K function `ColorTriple`
+windows.lsrk: K line 5232: [LSR0101] unknown type `ColorTriple`
+windows.lsrk: K line 5237: [LSR0101] unknown type `ColorTriple`
+windows.lsrk: K line 5243: [LSR0101] unknown type `ColorTriple`
+windows.lsrk: K line 5248: [LSR0102] unknown K function `ColorTriple`
+windows.lsrk: K line 5249: [LSR0102] unknown K function `ColorPixel`
+windows.lsrk: K line 5251: [LSR0101] unknown type `ColorTriple`
+windows.lsrk: K line 5367: [LSR0101] unknown type `ColorTriple`
+windows.lsrk: K line 5369: [LSR0102] unknown K function `ColorWide`
+windows.lsrk: K line 5374: [LSR0102] unknown K function `ColorParsed`
+windows.lsrk: K line 5376: [LSR0101] unknown type `ColorParsed`
+windows.lsrk: K line 5377: [LSR0102] unknown K function `ColorWide`
+windows.lsrk: K line 5383: [LSR0102] unknown K function `ColorTriple`

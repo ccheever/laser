@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+atlas.lsrk	3	1	checked and pixels>0x3fffffffffffffff	false	refused	9	if checked and pixels>0x3fffffffffffffff: return 2
+atlas.lsrk	3	1	checked and pixels>0x3fffffffffffffff	true	refused	10	if checked and pixels>0x3fffffffffffffff: return 2
+atlas.lsrk	5	1	==	!=	refused	8	if cols==0 or rows==0: return 201
+atlas.lsrk	5	1	cols==0 or rows==0	false	refused	7	if cols==0 or rows==0: return 201
+atlas.lsrk	5	1	cols==0 or rows==0	true	refused	19	if cols==0 or rows==0: return 201
+atlas.lsrk	6	1	!=	==	refused	7	if w%cols!=0 or h%rows!=0: return 201
+atlas.lsrk	18	1	columns==0 or cell==0 or size.len<3	false	refused	9	if columns==0 or cell==0 or size.len<3: return 200
+atlas.lsrk	18	1	<	<=	refused	11	if columns==0 or cell==0 or size.len<3: return 200
+atlas.lsrk	20	1	count>0	true	refused	10	if count>0: rows=1+(count-1)/columns
+atlas.lsrk	20	1	count>0	false	refused	7	if count>0: rows=1+(count-1)/columns
+atlas.lsrk	21	1	>	>=	SURVIVED	11	if cell>0xffffffff/columns or cell>0xffffffff/rows: return 200
+atlas.lsrk	21	1	or	and	refused	11	if cell>0xffffffff/columns or cell>0xffffffff/rows: return 200
+atlas.lsrk	24	1	>	>=	refused	11	if w>0x3fffffff/h: return 200
+atlas.lsrk	35	1	g2_flat_plan(cell:, columns:, count:, checked:, edit dims: size.as_mut_slice())!=0	false	refused	10	if g2_flat_plan(cell:, columns:, count:, checked:, edit dims: size.as_mut_slice())!=0: return false
+atlas.lsrk	38	1	>	>=	SURVIVED	9	if w>0x3fffffff/h or rgba.len!=w*h*4: return false
+atlas.lsrk	40	1	or	and	refused	11	if supplied>count or (supplied<count and supplied<as_u64(columns)*%as_u64(size[2])): return false
+atlas.lsrk	40	1	and	or	refused	9	if supplied>count or (supplied<count and supplied<as_u64(columns)*%as_u64(size[2])): return false
+atlas.lsrk	40	1	<	<=	refused	8	if supplied>count or (supplied<count and supplied<as_u64(columns)*%as_u64(size[2])): return false
+atlas.lsrk	47	1	src<colours.len	true	refused	10	if src<colours.len: channel=colours[src+c]
+atlas.lsrk	47	1	src<colours.len	false	refused	9	if src<colours.len: channel=colours[src+c]
+atlas.lsrk	49	1	true	false	refused	9	return true
+atlas.lsrk	57	1	dst.len<5	true	refused	9	if dst.len<5: return 1
+atlas.lsrk	59	1	admission!=0	false	refused	15	if admission!=0: return admission
+atlas.lsrk	64	1	kind==0	false	refused	9	if kind==0:
+atlas.lsrk	65	1	cell>=g2_cells(cols:, rows:)	true	refused	8	if cell>=g2_cells(cols:, rows:): return 202
+atlas.lsrk	82	1	or	and	refused	7	if row.len!=18 or region.len!=7 or region[0]>3: return false
+atlas.lsrk	82	1	!=	==	refused	9	if row.len!=18 or region.len!=7 or region[0]>3: return false
+atlas.lsrk	82	1	or	and	refused	8	if row.len!=18 or region.len!=7 or region[0]>3: return false
+atlas.lsrk	103	1	row.len!=18 or field>8	false	refused	11	if row.len!=18 or field>8: return false
+atlas.lsrk	103	1	>	>=	refused	7	if row.len!=18 or field>8: return false
+atlas.lsrk	106	1	!=	==	refused	10	if value.len!=1: return false
+atlas.lsrk	108	1	true	false	refused	7	return true
+atlas.lsrk	112	1	>	>=	refused	11	if field==0 and value[0]>3: return false
+atlas.lsrk	112	1	field==0 and value[0]>3	true	refused	7	if field==0 and value[0]>3: return false
+atlas.lsrk	112	1	and	or	refused	10	if field==0 and value[0]>3: return false
+atlas.lsrk	129	1	cell==0	false	refused	10	if cell==0: return 200
+atlas.lsrk	137	1	!=	==	refused	8	if n!=0: rows=(n-1)/columns+1
+atlas.lsrk	153	1	and	or	refused	11	if checked and y>0xffffffff: return 0xffffffffffffffff
+atlas.lsrk	157	1	start>rgba.len	false	refused	7	if start>rgba.len: return 0x200000000+as_u64(start)
+atlas.lsrk	158	1	start==rgba.len	false	refused	10	if start==rgba.len: return 0x100000000+as_u64(start)+4

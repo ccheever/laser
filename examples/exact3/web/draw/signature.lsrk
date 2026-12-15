@@ -1,4 +1,4 @@
-from "ignore.lsrk" import base_skip_field
+from "ignore.lsrk" import base_skip_field, base_ignore
 from "pull.lsrk" import base_pull
 from "json.lsrk" import base_unquote
 
@@ -29,6 +29,15 @@ fn web_draw_key(s: Slice[u8],state: Slice[u32],name: Slice[u8]) -> bool:
 	let length=base_unquote(s:,start: state[3],edit next: next.as_mut_slice(),edit dst: tmp.as_mut_slice())
 	return length==as_i64(name.len) and web_draw_matches(s: tmp.as_slice(),at: 0,word: name)
 
+// serde_json consumes the closing brace of an externally tagged enum
+// directly. A stray byte there is diagnosed before advancing past it.
+fn web_draw_enum_end(s: Slice[u8],edit state: Slice[u32]) -> bool:
+	if base_pull(s:,edit state:)==4: return true
+	if state[7]==22 and state[0]>0:
+		state[0]=state[0]-1
+		state[7]=24
+	return false
+
 fn web_draw_read_scalar(s: Slice[u8],edit state: Slice[u32],edit buf: Arena[u8]) -> bool:
 	let tag=base_pull(s:,edit state:)
 	if tag==2: return web_draw_parse_issue(edit state:,code: 50)
@@ -38,7 +47,7 @@ fn web_draw_read_scalar(s: Slice[u8],edit state: Slice[u32],edit buf: Arena[u8])
 		if web_draw_key(s:,state:,name: b"Boolean"): return buf.push(3)
 		return web_draw_parse_issue(edit state:,code: 46)
 	if tag!=3 or base_pull(s:,edit state:)!=5: return false
-	if not web_draw_key(s:,state:,name: b"Enum"): return false
+	if not web_draw_key(s:,state:,name: b"Enum"): return web_draw_parse_issue(edit state:,code: 46)
 	if base_pull(s:,edit state:)!=1: return false
 	if not buf.push(2): return false
 	let at=buf.len
@@ -49,7 +58,7 @@ fn web_draw_read_scalar(s: Slice[u8],edit state: Slice[u32],edit buf: Arena[u8])
 		if word==2: break
 		if word!=6 or not web_draw_string(s:,state:,edit buf:): return false
 		n+=1
-	return web_draw_set32(edit buf:,at:,n:) and base_pull(s:,edit state:)==4
+	return web_draw_set32(edit buf:,at:,n:) and web_draw_enum_end(s:,edit state:)
 
 fn web_draw_skip(s: Slice[u8],edit state: Slice[u32]) -> bool:
 	let depth=state[1]
@@ -61,7 +70,7 @@ fn web_draw_skip(s: Slice[u8],edit state: Slice[u32]) -> bool:
 
 fn web_draw_read_item(s: Slice[u8],edit state: Slice[u32],edit buf: Arena[u8]) -> bool:
 	if web_draw_key(s:,state:,name: b"Scalar"):
-		return web_draw_read_scalar(s:,edit state:,edit buf:) and base_pull(s:,edit state:)==4
+		return web_draw_read_scalar(s:,edit state:,edit buf:) and web_draw_enum_end(s:,edit state:)
 	if not web_draw_key(s:,state:,name: b"Record"): return web_draw_parse_issue(edit state:,code: 47)
 	if base_pull(s:,edit state:)!=1: return false
 	if not buf.push(7): return false
@@ -79,7 +88,19 @@ fn web_draw_read_item(s: Slice[u8],edit state: Slice[u32],edit buf: Arena[u8]) -
 		if not web_draw_read_scalar(s:,edit state:,edit buf:): return false
 		if base_pull(s:,edit state:)!=2: return false
 		n+=1
-	return web_draw_set32(edit buf:,at:,n:) and base_pull(s:,edit state:)==4
+	return web_draw_set32(edit buf:,at:,n:) and web_draw_enum_end(s:,edit state:)
+
+// An untagged ListItem buffers a whole JSON value before trying either
+// shape. Report the failed outer match at the end of that value. Keep
+// lexer errors from the JSON reader, including its own recursion limit.
+fn web_draw_list_error(s: Slice[u8],edit state: Slice[u32],start: u32) -> bool:
+	if state[7]!=0 and state[7]<40: return false
+	var stack: FixedArray[u8,128]=fixed_new()
+	let end=base_ignore(s:,start:,edit stack: stack.as_mut_slice())
+	if end>=0:
+		state[0]=as_u32(end)
+		state[7]=48
+	return false
 
 fn web_draw_read_args(s: Slice[u8],edit state: Slice[u32],edit buf: Arena[u8]) -> bool:
 	let start=base_pull(s:,edit state:)
@@ -89,19 +110,24 @@ fn web_draw_read_args(s: Slice[u8],edit state: Slice[u32],edit buf: Arena[u8]) -
 	while true:
 		let object=base_pull(s:,edit state:)
 		if object==2: return true
+		if object==6: return web_draw_parse_issue(edit state:,code: 47)
 		if object!=3 or base_pull(s:,edit state:)!=5: return false
 		var depth: u32=0
+		var outer: u32=0
 		while web_draw_key(s:,state:,name: b"List"):
 			// base_pull enforces serde_json's 128-container recursion limit.
 			if not buf.push(6) or depth>=128: return false
 			var open=base_pull(s:,edit state:)
+			if depth==0: outer=state[3]
 			legacy[depth]=0
 			if open==1:
 				legacy[depth]=1
 				open=base_pull(s:,edit state:)
 			depth+=1
-			if open!=3 or base_pull(s:,edit state:)!=5: return web_draw_parse_issue(edit state:,code: 48)
-		if not web_draw_read_item(s:,edit state:,edit buf:): return false
+			if open!=3 or base_pull(s:,edit state:)!=5: return web_draw_list_error(s:,edit state:,start: outer)
+		if not web_draw_read_item(s:,edit state:,edit buf:):
+			if depth==0: return false
+			return web_draw_list_error(s:,edit state:,start: outer)
 		while depth!=0:
 			depth-=1
 			if legacy[depth]!=0:
@@ -178,6 +204,8 @@ fn web_draw_problem(edit buf: Arena[u8],s: Slice[u8],state: Slice[u32]) -> bool:
 	if code==28: return web_draw_put(edit buf:,s: b"invalid unicode code point")
 	if code==29: return web_draw_put(edit buf:,s: b"control character (\\u0000-\\u001F) found while parsing a string")
 	if code==30: return web_draw_put(edit buf:,s: b"key must be a string")
+	if code==31: return web_draw_put(edit buf:,s: b"lone leading surrogate in hex escape")
+	if code==34: return web_draw_put(edit buf:,s: b"unexpected end of hex escape")
 	if code==32: return web_draw_put(edit buf:,s: b"trailing comma")
 	if code==33: return web_draw_put(edit buf:,s: b"trailing characters")
 	if code==35: return web_draw_put(edit buf:,s: b"recursion limit exceeded")
@@ -200,7 +228,9 @@ fn web_draw_problem(edit buf: Arena[u8],s: Slice[u8],state: Slice[u32]) -> bool:
 	if code==48: return web_draw_put(edit buf:,s: b"data did not match any variant of untagged enum ListItem")
 	if code<100: return web_draw_put(edit buf:,s: b"invalid layout")
 	let tag=(code-100)%16
-	if not web_draw_put(edit buf:,s: b"invalid type: "): return false
+	if code==125 or code==126:
+		if not web_draw_put(edit buf:,s: b"invalid value: "): return false
+	else if not web_draw_put(edit buf:,s: b"invalid type: "): return false
 	if tag==7:
 		if not web_draw_put(edit buf:,s: b"null"): return false
 	else if tag==1:

@@ -72,13 +72,22 @@ unset. Run them from this directory.
   generated comparisons, deliberate bypasses, targeted mutations and
   both unfiltered Cargo suites. The supplied-content provider client
   checks eight additional bypasses across two commits.
-* `./check.sh audit` runs six seeded kmutate changes per implementation
-  using the three-way test for each case. It compares oracle/audit.tsv.
-* `./oracle/sweep.sh` first runs the three-way replay including the
-  additional boundaries, then uses the native K runner for 40 seeded
-  changes per file. It compares oracle/sweep.tsv. The smaller sample
-  is part of this set. A timeout or unexplained survivor fails either
-  command. See mutation-survivors.tsv for equivalence arguments.
+* `./check.sh audit` (six seeded kmutate changes per implementation,
+  compared with oracle/audit.tsv) and `./oracle/sweep.sh` (40 changes
+  per file, compared with oracle/sweep.tsv) are the round-1 samples.
+  Their tables predate the round-2 change to writer.lsrk and were not
+  regenerated; they are superseded by the exhaustive run below.
+* `oracle/kmutate.sh RESULTS FILE.lsrk...` is the exhaustive run:
+  `kmutate FILE.lsrk --root . --run 'bash oracle/mutant.sh "$AR_BASE"'`
+  with `ARCHIVE_SWEEP=1`, once for each of the eleven implementation
+  files. The sweep command builds every three-arm test, the whole corpus
+  and the recorded writes natively into one executable.
+  oracle/kmutate.tsv has the per-file totals (2,777 seeded, 2,663
+  refused, 114 equivalent); mutation-survivors.tsv gives the reason for
+  each equivalent change, and oracle/regmut.py, run by the check, refuses
+  the six faults only a provider-level driver can see. The sweep ran
+  under compiler 91ed8193 (update 5) on implementation files unchanged
+  since; update 6 (335a4d45) keeps that result for unchanged files.
 
 The production manifest contains 1,485 K lines. The adapter has 1,151 Rust
 lines and 69 script lines. Other oracle sources, including vector literals,

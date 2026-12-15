@@ -1,16 +1,61 @@
 file	line	class	was	became	result	seconds	source
-access.lsrk	188	1	known==0	true	refused	31	if known==0: return 1
-container.lsrk	38	1	!=	==	refused	22	count=cl_wl_kind(d:, i: num)!=30 or cl_wl_num(d:, i: num)!=0.0
-dispatch.lsrk	9	1	op==4	true	refused	75	if op==4: return cl_warnings_scroll_bound(d:, edit o:)
-fixed_beside.lsrk	66	1	and	or	refused	35	if cl_wl_is(d:, i: i, s: b"list") or (cl_wl_is(d:, i: i, s: b"scroll") and not cl_wl_word_is(d:, i: overflow, s: b"hidden", mode: 0)):
-geometry.lsrk	53	1	==	!=	refused	34	if cl_wl_kind(d:, i: test)==31 and not tests.push(test): return CL_NONE
-line_height.lsrk	23	1	!=	==	refused	36	if number.status!=0: return CL_NONE
-own_list.lsrk	17	1	true	false	refused	29	if cl_wl_kind(d:, i: i)==32: return true
-reads.lsrk	90	1	and	or	refused	32	if x.kind==33 and y.kind==33: return cl_wl_boolean(false)
-rows.lsrk	107	1	==	!=	refused	28	if p==CL_NONE: return p
-scroll_bound.lsrk	199	1	or	and	refused	29	let bounded=definite or cap==1 or (cap==2 and parent.definite)
-text_width.lsrk	83	1	limit>0.0 and cl_wl_x(d:, i: bound)!=0	true	refused	45	if limit>0.0 and cl_wl_x(d:, i: bound)!=0: return bound
-transform.lsrk	207	1	or	and	refused	32	if not frame.known or frame.count>1: repeated=true
-transform_drag.lsrk	129	1	code==10	true	refused	23	if code==10:
-tree.lsrk	50	1	!=	==	refused	21	if d.len<48 or cl_wl_kind(d:, i: 0)!=0: return false
-width.lsrk	37	1	false	true	refused	28	if not cl_wl_pad(s:, index: 0): return false
+access.lsrk	5	1	<	<=	refused	4	while begin<words.len:
+access.lsrk	123	1	base_whitespace(as_u32(n))	true	refused	4	if base_whitespace(as_u32(n)):
+access.lsrk	183	1	a==0	false	refused	5	if a==0: return 0
+access.lsrk	193	1	p==CL_NONE	true	refused	4	if p==CL_NONE: return p
+container.lsrk	8	1	(cl_wl_y(d:, i: a)&1)!=0	false	refused	2	if (cl_wl_y(d:, i: a)&1)!=0: return true
+container.lsrk	42	1	cl_wl_is(d:, i: a, s: b"column-count")	false	refused	3	if cl_wl_is(d:, i: a, s: b"column-count"): count=not cl_wl_word_is(d:, i: v, s: b"auto", mode: 1)
+container.lsrk	66	1	cl_wl_x(d:, i: a)==0	false	refused	2	if cl_wl_x(d:, i: a)==0: continue
+container.lsrk	74	1	and	or	refused	3	grid=grid and g
+dispatch.lsrk	7	1	op==2	true	refused	5	if op==2: return cl_warnings_width(d:, edit o:)
+dispatch.lsrk	11	1	op==7	false	refused	5	if op==7: return cl_warnings_text_px_width(d:, edit o:)
+dispatch.lsrk	11	1	==	!=	refused	5	if op==7: return cl_warnings_text_px_width(d:, edit o:)
+dispatch.lsrk	14	1	==	!=	refused	5	if op==11: return cl_warnings_transform(d:, edit o:)
+fixed_beside.lsrk	48	1	and	or	refused	3	if c.scroll and f.first==0: f.first=j
+fixed_beside.lsrk	117	1	!=	==	refused	3	if initial and cl_wl_kind(d:, i: j)!=15 and not item.meta:
+fixed_beside.lsrk	121	1	and	or	refused	2	if j!=chosen and span!=0:
+fixed_beside.lsrk	137	1	not	(removed)	refused	3	if not cl_wl_box(d:, i: chosen) or cl_wl_is(d:, i: chosen, s: b"header"): continue
+geometry.lsrk	6	1	!=	==	refused	5	return cs_suggestion_step(name: a.take(cl_wl_len(d:, i: i)), word: b.take(cl_wl_len(d:, i: j)), previous: c.take(cl_wl_len(d:, i: prev)), second: pass!=0, have: prev!=0, done: false)
+geometry.lsrk	12	1	<	<=	refused	0	for j in 0..<ids.len:
+geometry.lsrk	23	1	true	false	refused	5	if cl_wl_same(d:, i:, j: ids.at(j)): return true
+geometry.lsrk	53	1	==	!=	refused	4	if cl_wl_kind(d:, i: test)==31 and not tests.push(test): return CL_NONE
+line_height.lsrk	15	1	==	!=	refused	3	if (kind==34 or kind==35) and i+1<cl_wl_end(d:, i:):
+line_height.lsrk	20	1	<	<=	refused	4	if f64_from_bits(bits)>=CL_WL_IMPLAUSIBLE and bits<0x7ff0000000000000:
+line_height.lsrk	23	1	!=	==	refused	4	if number.status!=0: return CL_NONE
+line_height.lsrk	38	1	p==CL_NONE	false	SURVIVED	4	if p==CL_NONE: return p
+own_list.lsrk	16	1	not	(removed)	refused	2	if cl_wl_kind(d:, i: i)!=cl_wl_kind(d:, i: j) or not cl_wl_same(d:, i:, j:): return false
+own_list.lsrk	99	1	and	or	refused	4	if cl_wl_kind(d:, i: j)==32 and cl_wl_same(d:, i: j, j: param) and cl_wl_receiver(d:, i:, arg:, depth:, memo:): return true
+own_list.lsrk	107	1	false	true	refused	3	if name==0: return false
+own_list.lsrk	110	1	cl_wl_kind(d:, i: j)==14	false	refused	2	if cl_wl_kind(d:, i: j)==14:
+reads.lsrk	188	1	==	!=	refused	4	else if k==41 or k==42 or k==43 or k==34 or k==39:
+reads.lsrk	210	1	b==0	true	refused	5	if b==0: return 0
+reads.lsrk	247	1	s.kind==31	false	refused	6	if s.kind==31:
+reads.lsrk	269	1	hole.kind!=31 and hole.kind!=32	true	refused	5	if hole.kind!=31 and hole.kind!=32: return false
+rows.lsrk	14	1	<	<=	refused	1	for i in 1..<n:
+rows.lsrk	67	1	value==0	false	refused	5	if value==0: return true
+rows.lsrk	89	1	k==1	true	refused	4	if k==1:
+rows.lsrk	118	1	cl_wl_kind(d:, i: j)==20 and cl_wl_holding(d:, i: j)	false	refused	2	if cl_wl_kind(d:, i: j)==20 and cl_wl_holding(d:, i: j):
+scroll_bound.lsrk	38	1	false	true	refused	3	auto_width=false
+scroll_bound.lsrk	122	1	cl_wl_word_is(d:, i: y, s: b"auto|scroll", mode: 1)	true	refused	3	if cl_wl_word_is(d:, i: y, s: b"auto|scroll", mode: 1): return 2
+scroll_bound.lsrk	256	1	==	!=	refused	3	if cl_wl_kind(d:, i: j)==1 and cl_wl_end(d:, i: j)>i and states.at(j).named:
+scroll_bound.lsrk	256	1	cl_wl_kind(d:, i: j)==1 and cl_wl_end(d:, i: j)>i and states.at(j).named	true	refused	3	if cl_wl_kind(d:, i: j)==1 and cl_wl_end(d:, i: j)>i and states.at(j).named:
+text_width.lsrk	44	1	cl_wl_finite(n)	false	refused	2	if cl_wl_finite(n): return n
+text_width.lsrk	48	1	==	!=	refused	3	if amount==0.0: return 0.0
+text_width.lsrk	60	1	not absolute and not cl_wl_flow(d:, i: pos)	false	refused	3	if not absolute and not cl_wl_flow(d:, i: pos): return 0
+text_width.lsrk	77	1	not	(removed)	refused	3	if minimum!=0 and not cl_wl_word_is(d:, i: v, s: b"auto", mode: 2) and not cl_wl_unsets(d:, i: minimum, bit: 2):
+transform.lsrk	84	1	x==0.0	true	refused	3	if x==0.0: return 0
+transform.lsrk	132	1	not items.push(0)	true	refused	3	if not items.push(0): return CL_NONE
+transform.lsrk	143	1	item==CL_NONE	true	refused	2	if item==CL_NONE: continue
+transform.lsrk	181	1	==	!=	refused	3	if cl_wl_kind(d:, i: j)==59: break
+transform_drag.lsrk	98	1	and	or	refused	5	if cl_wl_moved(d:, i: percent) or (not target and cl_wl_moved(d:, i: translate)): mask=mask|8
+transform_drag.lsrk	150	1	==	!=	refused	8	if code==12:
+transform_drag.lsrk	182	1	==	!=	refused	5	if cl_wl_kind(d:, i: id)==31:
+transform_drag.lsrk	238	1	==	!=	refused	6	if (mask&(1<<bit))==0: continue
+tree.lsrk	50	1	!=	==	refused	5	if d.len<48 or cl_wl_kind(d:, i: 0)!=0: return false
+tree.lsrk	55	1	i>=cl_wl_end(d:, i: parent)	false	refused	6	while i>=cl_wl_end(d:, i: parent):
+tree.lsrk	71	1	<	<=	refused	1	for a in 0..<k:
+tree.lsrk	131	1	not	(removed)	refused	5	if not seen.push(ClWlKey(node: 0, name: 0, code: 0, next: 0)): return CL_NONE
+width.lsrk	63	1	cl_wl_is(d:, i: a, s: b"border-right")	true	refused	4	if cl_wl_is(d:, i: a, s: b"border-right"): mask=8
+width.lsrk	80	1	==	!=	refused	5	if count==1:
+width.lsrk	88	1	cl_wl_is(d:, i: a, s: b"padding-inline") and count==2	true	refused	4	else if cl_wl_is(d:, i: a, s: b"padding-inline") and count==2:
+width.lsrk	90	1	cl_wl_pad(s:, index: 1)	false	refused	6	if cl_wl_pad(s:, index: 1): set=set|2

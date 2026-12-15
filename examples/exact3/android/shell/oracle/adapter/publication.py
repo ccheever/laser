@@ -80,6 +80,14 @@ def patch(data, replace):
             }
         }
 ''')
+    data=replace(data,'        // An already awake frame', '    pub(super) fn has_offered_activity', """        assert_eq!(ash::ash_begin_help(0,false).unwrap(),1);
+        let waking=self.activity_waking.load();
+        if ash::ash_begin_help(1,waking.is_some()).unwrap()==2 {
+            waking.as_ref().unwrap().frame_helping.store(true,Ordering::Release);
+        }
+    }
+
+""")
     return data[:data.index('        // An early consumer')]+'''        let mut notify=Some(published);
         let mut receipt=None;
         for step in 0.. {

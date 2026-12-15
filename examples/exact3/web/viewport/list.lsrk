@@ -211,3 +211,31 @@ pub fn web_viewport_region_action(retained, flat: bool) -> u32:
 	if not retained: return 0
 	if flat: return 2
 	return 1
+
+// Parent and enclosing-arm handles are one-based. An arm points to the
+// zero-based region that owns it. Return site indices nearest first.
+@export_abi
+pub fn web_viewport_ancestry(id: u32, nodes, regions, owners: Slice[u32], edit sites: Slice[u32]) -> i64:
+	facets fuel
+	if nodes.len%2!=0 or regions.len%2!=0 or id>=regions.len/2: return -3
+	var parent=regions[2*id]
+	var arm=regions[2*id+1]
+	var count: u32=0
+	var jumps: u32=0
+	while parent!=0 or arm!=0:
+		if parent!=0:
+			if parent>nodes.len/2 or count>=nodes.len/2: return -3
+			if count>=sites.len: return -1
+			let site=parent-1
+			sites[count]=site
+			count+=1
+			parent=nodes[site*2]
+			arm=nodes[site*2+1]
+		else:
+			if arm>owners.len or jumps>=owners.len: return -3
+			let region=owners[arm-1]
+			if region>=regions.len/2: return -3
+			jumps+=1
+			parent=regions[region*2]
+			arm=regions[region*2+1]
+	return as_i64(count)

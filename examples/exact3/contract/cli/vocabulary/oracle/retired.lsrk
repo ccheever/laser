@@ -1,0 +1,29 @@
+// Mirror the five independent assertions in tests/it/vocab/entries.rs.
+// A bit per term retains all matches, even after the first stock failure.
+fn cli_v_retired(s: Slice[u8]) -> u32:
+	facets fuel
+	var flags: u32=0
+	if base_find(s:, needle: b"exact.mjs", start: 0)>=0: flags=flags|1
+	if base_find(s:, needle: b"ExactModule", start: 0)>=0: flags=flags|2
+	if base_find(s:, needle: b"agent ios", start: 0)>=0: flags=flags|4
+	if base_find(s:, needle: b"agent web", start: 0)>=0: flags=flags|8
+	if base_find(s:, needle: b"agent macos", start: 0)>=0: flags=flags|16
+	return flags
+
+fn cli_v_retired_check(name: Slice[u8], flags: u32) -> bool:
+	facets fuel
+	let key=cli_v_recipe_id(name)
+	if key==CLI_V_NONE: return false
+	let id=key+1
+	let source=CLI_RECIPES.tail(cli_v_start(t: CLI_RECIPES, id:)).take(cli_v_size(t: CLI_RECIPES, id:))
+	return cli_v_retired(source)==flags
+
+pub fn test_cli_retired_terms() -> bool:
+	facets fuel
+	if cli_v_retired(b"exact.mj ExactModul agent io agent we agent maco")!=0: return false
+	if cli_v_retired(b"exact.mjs")!=1: return false
+	if cli_v_retired(b"ExactModule")!=2: return false
+	if cli_v_retired(b"agent ios")!=4: return false
+	if cli_v_retired(b"agent web")!=8: return false
+	if cli_v_retired(b"agent macos")!=16: return false
+	return cli_v_retired(b"exact.mjs ExactModule agent ios agent web agent macos")==31

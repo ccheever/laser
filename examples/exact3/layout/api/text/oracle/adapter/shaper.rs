@@ -53,13 +53,23 @@ fn index(n: usize) -> u32 {
     n.try_into().unwrap()
 }
 fn request_view(i: &ShapeInput) -> ShapeRequest<'_> {
+    let mut ranges = [0; 4];
+    let bounds = [i.target.start, i.target.end, i.context.start, i.context.end]
+        .map(|x| u64::try_from(x).unwrap());
+    assert_eq!(
+        text_k::la_text_wide_request(1, &bounds, &mut ranges, &[], &[]).unwrap(),
+        1
+    );
+    let [a, b, c, d] = ranges.map(|x| usize::try_from(x).unwrap());
+    let target = a..b;
+    let context = c..d;
     let d = call(
         &[
             13,
-            index(i.target.start),
-            index(i.target.end),
-            index(i.context.start),
-            index(i.context.end),
+            0,
+            0,
+            0,
+            0,
             i.font.0,
             i.font.1,
             i.features.0,
@@ -74,8 +84,8 @@ fn request_view(i: &ShapeInput) -> ShapeRequest<'_> {
     ShapeRequest {
         paragraph: &i.paragraph[d[11] as usize..][..d[12] as usize],
         shared: (d[10] != 0).then_some(&i.paragraph),
-        target: d[0] as usize..d[1] as usize,
-        context: d[2] as usize..d[3] as usize,
+        target,
+        context,
         font: FontInstance(d[4], d[5]),
         features: FeatureSetId(d[6]),
         level: BidiLevel(d[7].try_into().unwrap()),
@@ -83,12 +93,23 @@ fn request_view(i: &ShapeInput) -> ShapeRequest<'_> {
         lang: Lang(d[9]),
     }
 }
-fn key(r: &ShapeRequest<'_>, revision: u64) -> [u32; 12] {
+fn bounds(r: &ShapeRequest<'_>) -> [u64; 4] {
+    [r.target.start, r.target.end, r.context.start, r.context.end]
+        .map(|x| u64::try_from(x).unwrap())
+}
+fn accepted(r: &ShapeRequest<'_>, glyph: &Glyph, previous: Option<u32>) -> bool {
+    let mut args = metadata(r, 0).to_vec();
+    args.extend([previous.is_some() as _, previous.unwrap_or(0)]);
+    args.extend(glyph_words(glyph));
+    text_k::la_text_wide_request(2, &bounds(r), &mut [], &args, r.paragraph.as_bytes()).unwrap()
+        != 0
+}
+fn metadata(r: &ShapeRequest<'_>, revision: u64) -> [u32; 12] {
     [
-        index(r.target.start),
-        index(r.target.end),
-        index(r.context.start),
-        index(r.context.end),
+        0,
+        0,
+        0,
+        0,
         r.font.0,
         r.font.1,
         r.features.0,
@@ -101,7 +122,13 @@ fn key(r: &ShapeRequest<'_>, revision: u64) -> [u32; 12] {
 }
 fn encode(op: u32, r: &ShapeRequest<'_>) -> Vec<u32> {
     let mut v = vec![op];
-    v.extend(key(r, 0));
+    let mut fields = metadata(r, 0);
+    if op != 14 {
+        for (word, n) in fields.iter_mut().zip(bounds(r)) {
+            *word = n.try_into().expect("invalid shaping bounds");
+        }
+    }
+    v.extend(fields);
     v
 }
 fn glyph_words(g: &Glyph) -> [u32; 5] {
@@ -115,8 +142,15 @@ fn glyph_words(g: &Glyph) -> [u32; 5] {
 }
 fn compare(a: &ShapeInput, b: &ShapeInput, op: u32) -> core::cmp::Ordering {
     let mut v = vec![op];
-    v.extend(key(&a.request(), a.metric_revision));
-    v.extend(key(&b.request(), b.metric_revision));
+    let (x, y) = (a.request(), b.request());
+    let mut both = bounds(&x).to_vec();
+    both.extend(bounds(&y));
+    let order = text_k::la_text_wide_request(0, &both, &mut [], &[], &[]).unwrap();
+    if order != 0 {
+        return order.cmp(&0);
+    }
+    v.extend(metadata(&x, a.metric_revision));
+    v.extend(metadata(&y, b.metric_revision));
     let mut text = a.paragraph.as_str().to_owned();
     v.push(index(text.len()));
     text.push_str(&b.paragraph);
@@ -128,10 +162,15 @@ fn compare(a: &ShapeInput, b: &ShapeInput, op: u32) -> core::cmp::Ordering {
 fn shape_run(em: f32, r: &ShapeRequest<'_>) -> ShapedRun {
     let mut v = encode(8, r);
     v.push(em.to_bits());
-    let capacity = r.paragraph.len() * 5 + 3;
+    let bytes = r
+        .target
+        .end
+        .saturating_sub(r.target.start)
+        .min(r.paragraph.len());
+    let capacity = bytes * 5 + 3;
     index(capacity);
     let mut words = vec![0; capacity];
-    let mut flags = vec![0; r.paragraph.len() * 2];
+    let mut flags = vec![0; bytes * 2];
     let n =
         text_k::la_text_call(&v, r.paragraph.as_bytes(), &mut words, &mut flags).unwrap() as usize;
     assert!(n >= 3, "invalid shaping bounds");
@@ -168,32 +207,18 @@ fn metrics_for(em: f32) -> FontMetrics {
 }
 
 fn append(p: &mut ShapeParagraph, ch: char) {
-    let count = p.len();
-    let mut store = p.as_bytes().to_vec();
+    // K emits just the suffix and updates the rolling hash. Only a
+    // shared Rust view needs a copy of the preceding bytes.
+    let mut store = [0; 4];
     let shared = alloc::rc::Rc::strong_count(&p.0) > 1;
-    index(count * 2 + 4);
-    store.resize(count * 2 + 4, 0);
     let mut dst = [0; 5];
-    assert!(
-        text_k::la_text_append(
-            &mut store,
-            index(count),
-            p.hash(),
-            shared,
-            ch as u32,
-            &mut dst
-        )
-        .unwrap()
-    );
-    let start = dst[0] as usize;
-    let end = start + dst[1] as usize;
-    let updated = ParagraphBytes {
-        text: core::str::from_utf8(&store[start..end]).unwrap().into(),
-        hash: wide(&dst[2..]),
-    };
-    if dst[4] != 0 {
-        *alloc::rc::Rc::get_mut(&mut p.0).unwrap() = updated;
-    } else {
-        p.0 = alloc::rc::Rc::new(updated);
+    assert!(text_k::la_text_append(&mut store, 0, p.hash(), shared, ch.into(), &mut dst).unwrap());
+    if dst[4] == 0 {
+        p.0 = alloc::rc::Rc::new((*p.0).clone());
     }
+    let bytes = alloc::rc::Rc::get_mut(&mut p.0).unwrap();
+    bytes
+        .text
+        .push_str(core::str::from_utf8(&store[..dst[1] as usize]).unwrap());
+    bytes.hash = wide(&dst[2..]);
 }

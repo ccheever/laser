@@ -3,6 +3,8 @@ fn position_cases(buf: &mut String) {
     let lit = |v: &str| Expr::Str(v.into(), span);
     for name in [
         "transform",
+        "perspective",
+        "perspective-origin",
         "scale",
         "backgroundMaterial",
         "navigationKey",

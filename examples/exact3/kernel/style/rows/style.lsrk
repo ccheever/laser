@@ -1,0 +1,130 @@
+// Dimension tags match the wire. Only the resolved Compare arm needs
+// a tree read. The narrow operation is shared with the calc evaluator.
+@export_abi
+fn ks_rows_basis(tag,a,b: u32,basis: f32,wide: u64) -> u32:
+	if tag==1: return a
+	if tag==24: return ks_style_calc_narrow(wide)
+	if tag!=2 and tag!=7: return 0
+	var value=f32_to_f64(basis)*f32_to_f64(f32_from_bits(a))/100.0
+	if tag==7: value+=f32_to_f64(f32_from_bits(b))
+	return ks_style_calc_narrow(f64_to_bits(value))
+
+@export_abi
+fn ks_rows_dim(tag,a,b: u32,treePercent: bool) -> u32:
+	if tag>28: return 0
+	var flags: u32=0
+	if tag==0 or tag>=26 or tag==24 or (ks_rows_single(a) and (tag!=7 or ks_rows_single(b))): flags=1
+	if tag==2 or tag==7 or (tag==24 and treePercent): flags+=2
+	if tag==0 or (tag==1 and a==0) or (tag==2 and f32_to_bits(f32_from_bits(a)/100.0)==0): flags+=4
+	return flags
+
+@export_abi
+fn ks_rows_intrinsic(id: u32) -> bool:
+	return id==0 or id==1 or id==22
+
+@export_abi
+fn ks_rows_takes(id,codec: u32) -> bool:
+	if codec==1:
+		if (ks_len_policy(id)&1)!=0: return true
+		return id==99 or id==104 or id==62 or id==158 or id==159 or id==164 or id==154 or id==94 or id==216
+	if codec==2: return id==168
+	return codec!=3 and codec!=4
+
+// Inheritance is a schema property of the destination row. A metric
+// substitution supplies the effective text before CSS keyword matching.
+@export_abi
+fn ks_rows_unsets(id: u32,inherited: bool,text: Slice[u8]) -> bool:
+	facets fuel
+	let part=ks_shape_trim(text)
+	let s=text.tail(part.first).take(part.count)
+	if s.len==0 or ks_shape_word(s:,pattern: b"unset"): return true
+	if inherited and ks_shape_word(s:,pattern: b"inherit"): return true
+	if id==75 and ks_shape_word(s:,pattern: b"currentcolor"): return true
+	if (id==62 or id==157) and ks_shape_word(s:,pattern: b"none"): return true
+	return id==192 and ks_shape_word(s:,pattern: b"normal")
+
+// The upper word selects normal, number or length. All ones refuses.
+@export_abi
+fn ks_rows_line(kind: u32,n: f64,text: Slice[u8]) -> u64:
+	facets fuel
+	let bad= ~as_u64(0)
+	if kind==0:
+		let bits=f32_to_bits(f64_to_f32(n))
+		if n>=0.0 and ks_rows_single(bits): return (as_u64(1)<<32)|as_u64(bits)
+		return bad
+	if kind!=1: return bad
+	let part=ks_shape_trim(text)
+	let s=text.tail(part.first).take(part.count)
+	if ks_shape_word(s:,pattern: b"normal"): return 0
+	if s.len<=2 or not ks_word(text: s,first: s.len-2,end: s.len,pattern: b"px"): return bad
+	let v=ks_style_parse_pixel_length(s)
+	if f32_from_bits(v)>=0.0: return (as_u64(2)<<32)|as_u64(v)
+	return bad
+
+@export_abi
+fn ks_rows_height(tag,bits: u32,font: f32) -> u64:
+	if tag==0: return as_u64(3)<<32
+	let n=f32_from_bits(bits)
+	var flags: u64=4
+	if ks_rows_single(bits):
+		flags+=1
+		if n>=0.0: flags+=2
+	var result=bits
+	if tag==1: result=f32_to_bits(n*font)
+	return (flags<<32)|as_u64(result)
+
+@export_abi
+fn ks_rows_absolute(s: Slice[u8]) -> u64:
+	facets fuel
+	let bad= ~as_u64(0)
+	if s.len<2: return bad
+	if s[s.len-1]==37:
+		let percent=ks_pixel_number(number: s.take(s.len-1),pixels: true)
+		if percent==0xffffffff: return bad
+		return (as_u64(2)<<32)|as_u64(percent)
+	let unit=s.tail(s.len-2)
+	var scale: f32=96.0
+	if ks_shape_word(s: unit,pattern: b"cm"): scale=scale/2.54
+	else if ks_shape_word(s: unit,pattern: b"mm"): scale=scale/25.4
+	else if ks_shape_word(s: unit,pattern: b"pt"): scale=scale/72.0
+	else if ks_shape_word(s: unit,pattern: b"pc"): scale=16.0
+	else if not ks_shape_word(s: unit,pattern: b"in"): return bad
+	let n=ks_pixel_number(number: s.take(s.len-2),pixels: true)
+	if n==0xffffffff: return bad
+	return (as_u64(1)<<32)|as_u64(f32_to_bits(f32_from_bits(n)*scale))
+
+// 0 integer, 1 wrong kind, 2 out of range. Check fractional inputs
+// before applying the caller's interval, as in the public error order.
+@export_abi
+fn ks_rows_integer(kind: u32,n,low,high: f64,edit dst: Slice[u64]) -> u32:
+	let bits=f64_to_bits(n)
+	if kind!=0 or (bits&0x7fffffffffffffff)>=0x7ff0000000000000 or base_trunc(bits)!=bits: return 1
+	if n<low or n>high: return 2
+	if dst.len==0: return 3
+	dst[0]=as_u64(f64_to_i64_sat(n))
+	return 0
+
+// A signed decimal string uses the entire trimmed span, including
+// leading zeros. The negative endpoint has one more unit of magnitude.
+@export_abi
+fn ks_rows_auto(text: Slice[u8]) -> u64:
+	facets fuel
+	let part=ks_shape_trim(text)
+	let s=text.tail(part.first).take(part.count)
+	if ks_shape_word(s:,pattern: b"auto"): return as_u64(1)<<32
+	let bad= ~as_u64(0)
+	if s.len==0: return bad
+	let negative=s[0]==45
+	var first: u32=0
+	if negative or s[0]==43: first=1
+	if first==s.len: return bad
+	var limit: u64=2147483647
+	if negative: limit+=1
+	var n: u64=0
+	for i in first..<s.len:
+		let c=as_u32(s[i])
+		if c<48 or c>57: return bad
+		n=n*10+as_u64(c-48)
+		if n>limit: return bad
+	if negative: n=(4294967296-n)&0xffffffff
+	return n

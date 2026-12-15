@@ -1,0 +1,70 @@
+# Session group
+
+Stage the modules in order, with the unmodified shared schema and base
+helpers available as siblings. Each observation records Path IDs in the
+workspace's component ordering. The parent resumes with the child's
+returned end index, even after an ordinary refusal. On a short loan grow
+the backing before retrying the record operation. A trap invalidates it.
+
+## For the lead
+
+No shared schema change requested. The group needs synchronous artifact
+leases from the parser, graph, Forma and lowering passes at integration.
+
+## Call interface
+
+Read the modules in `order`. Hoist imports once when joining groups,
+using shared.lsrk once. `cli_session_request` reserves the next sequence
+on an idle CliRequest. Its handle is a pinned argument tuple. Pass the
+fresh context from cli_compile_session_with_cx. Flags 0 and 1 select the
+mapped, editor or development option for the appropriate call, and bit
+1 enables warning capture for op 24. For 25, bits 0 through 3 select
+admission, diagnostic source capture, non-Android lowering and explicit
+ported target. For 31, flags 0, 1 and 2 select View, Refusal and retention.
+The caller retains the original overlay loan. Op 34 flag 1 reads the
+staged prefix of req.length pairs. Release staging on every exit.
+
+Return a matching CliCompletion. errno carries 0 for a result, 1 for a
+refusal or 5 for cancellation. result is the corresponding pinned row
+except on cancellation. Stale completions leave the request pending.
+A full graph request yields a tail call only on successful base load.
+The callback interface is ready for the driver join. The adapter still
+calls Rust for the driver, graph, symbols, publication and edit passes.
+
+## Paths and cache loans
+
+For raw paths, pass cli_session_observe_paths a blob and N+1 monotone
+offsets, then consume the returned prefix of path IDs. For IDs already
+in Unix component order, pass an empty offset loan. Paths in different
+nested frames must refer to the same pinned table for the outer finish.
+Stage the paths group's root.lsrk beside shared.lsrk. cli_cx_key_step
+drives canonicalization (1), symlink metadata (2), canonical parent (3)
+and is_dir (4). Preserve the parent reply across the last request. The
+join test independently checks cli_missing from the paths group.
+
+Keep one private 7-word stats block and three zeroed u64 tables per
+session. Reserve 9 + 6 × 2048 words for files, 9 + 6 × 1024 each for
+designs and data. Only one file traversal is live. A pending miss
+(0xffffffff) requires cli_session_cache_complete, including on parse
+failure. 0xfffffffe means invalid UTF-8 and 0xfffffffd means a conflict
+or short loan. Other results select the destination in bits 0–11, a
+one-based swap index in bits 12–23 and spill release in bit 24. Retire
+all remaining spill holds when the traversal ends.
+
+Use cli_cache_start for the file traversal. Pass this state to
+cli_cache_acquire for the combined path and content lookup. Data
+publication is immediate. Pass a completed action to cli_cache_transfer
+to decode its slot, swap, retirement and fresh data flags. The low-level
+ID operations remain available for paths interned by a caller.
+Lend one packed pool per table and zeroed offsets for each possible
+row plus a pending ID and an endpoint (2,050 for files, 1,026 for
+data). On 0xfffffffb grow just the byte loan and retry. No borrowed
+path survives the call. Recycle the pool and offsets together on
+clear. While a key is pending the table refuses a second allocation.
+
+Stage overlay_rows.lsrk unchanged beside shared.lsrk. The entry imports
+cli_overlay_open_pair. Each overlay is a path/text pair of CliRanges in
+one packed byte loan. Keep store, row and byte loans private together.
+On status 2, value is the requested row capacity and remaining the byte
+capacity. Neither prefix has changed. Observation frames must close in
+reverse order. Copy returned paths before reusing the outermost loan.

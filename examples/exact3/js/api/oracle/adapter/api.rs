@@ -73,7 +73,7 @@ pub fn decode_arg_list(data: &[u8]) -> Result<Vec<Value>, RuntimeFault> {
     }
     let mut tags = vec![0; n];
     let mut values = vec![0; n];
-    if k::ja_plan_columns(data, &mut tags, &mut values).unwrap() as usize != n {
+    if k::ja_plan_columns(data, &mut tags, &mut values).map_err(|_| bad())? as usize != n {
         return Err(bad());
     }
     // Project the K node tape into exact_plan's public Rust variants.
@@ -139,16 +139,15 @@ impl<E: JsEngine, F: FnMut(&EngineConfig) -> Result<E, RuntimeFault>> StatelessD
             config.agent_seed.is_some() as u64,
             config.agent_seed.unwrap_or_default(),
         ];
-        assert!(
-            s.configure(
+        assert!(s
+            .configure(
                 0,
                 &words,
                 module.name.as_bytes(),
                 &module.bytes,
                 module.format as u32
             )
-            .unwrap()
-        );
+            .unwrap());
         assert_eq!(s.factory_request(0).unwrap(), 2);
         let engine = factory(&read_config(&mut s));
         assert_eq!(s.init(0, engine.is_ok()).unwrap(), engine.is_ok());
@@ -255,10 +254,9 @@ impl<E: JsEngine, F: FnMut(&EngineConfig) -> Result<E, RuntimeFault>> StatelessD
             fault = Some(bad())
         }
         let (_, num, text) = fault.as_ref().map_or((0, 0, ""), RuntimeFault::parts);
-        assert!(
-            s.publish(0, call.source.as_bytes(), text.as_bytes(), &lines, num)
-                .unwrap()
-        );
+        assert!(s
+            .publish(0, call.source.as_bytes(), text.as_bytes(), &lines, num)
+            .unwrap());
         let record = read_record(
             s,
             u32::try_from(self.records.len()).expect("record index overflow"),

@@ -16,7 +16,7 @@ groups={
     "motion_source":"motion_source", "shadow_source":"shadow_source","exgl_source":"exgl_source",
     "sides":"apply", "read":"tabs apply", "snapshot":"apply refresh", "shadow":"wire",
     "motion":"wire","row_pairs":"pairs image_pairs", "native_build":"traits",
-    "native_source":"ui", "tier":"tiers", "vector_build":"features catalogue","text":"rich measure",
+    "debug_table":"ui", "native_source":"ui", "tier":"tiers", "vector_build":"features catalogue","text":"rich measure",
 }
 
 def replay(module):

@@ -1,0 +1,232 @@
+{
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "command": "kmutate FILE.lsrk --root . --run \"./check.sh mutant\" --out REPORT.tsv",
+  "repeat": "./check.sh audit",
+  "files": {
+    "attach.lsrk": {
+      "seeded": 40,
+      "initially_refused": 33,
+      "refused_after_new_tests": 5,
+      "equivalent": 2
+    },
+    "files.lsrk": {
+      "seeded": 40,
+      "initially_refused": 38,
+      "refused_after_new_tests": 1,
+      "equivalent": 1
+    },
+    "hoist.lsrk": {
+      "seeded": 40,
+      "initially_refused": 38,
+      "refused_after_new_tests": 2,
+      "equivalent": 0
+    },
+    "publish.lsrk": {
+      "seeded": 40,
+      "initially_refused": 39,
+      "refused_after_new_tests": 0,
+      "equivalent": 1
+    },
+    "regions.lsrk": {
+      "seeded": 40,
+      "initially_refused": 29,
+      "refused_after_new_tests": 6,
+      "equivalent": 5
+    }
+  },
+  "targeted_retests": [
+    {
+      "file": "attach.lsrk",
+      "line": "73",
+      "was": "false",
+      "became": "true",
+      "source": "if not web_surfaces_put(edit dst: manifest, edit at: n, text: b\",\"): return false",
+      "clean_exit": 0,
+      "mutant_exit": 1
+    },
+    {
+      "file": "attach.lsrk",
+      "line": "87",
+      "was": ">=",
+      "became": ">",
+      "source": "if count>=spans.len/2 or count>=hashes.len/44: return false",
+      "comparison": "spans",
+      "clean_exit": 0,
+      "mutant_exit": 1
+    },
+    {
+      "file": "attach.lsrk",
+      "line": "87",
+      "was": ">=",
+      "became": ">",
+      "source": "if count>=spans.len/2 or count>=hashes.len/44: return false",
+      "comparison": "hashes",
+      "clean_exit": 0,
+      "mutant_exit": 1
+    },
+    {
+      "file": "attach.lsrk",
+      "line": "87",
+      "was": "or",
+      "became": "and",
+      "source": "if count>=spans.len/2 or count>=hashes.len/44: return false",
+      "clean_exit": 0,
+      "mutant_exit": 1
+    },
+    {
+      "file": "attach.lsrk",
+      "line": "184",
+      "was": "valid<0",
+      "became": "false",
+      "source": "if valid<0: return valid",
+      "clean_exit": 0,
+      "mutant_exit": 1
+    },
+    {
+      "file": "files.lsrk",
+      "line": "57",
+      "was": "false",
+      "became": "true",
+      "source": "if not web_surfaces_put(edit dst: heap, edit at: n, text: data): return false",
+      "clean_exit": 0,
+      "mutant_exit": 1
+    },
+    {
+      "file": "hoist.lsrk",
+      "line": "72",
+      "was": "b>=48 and b<=57",
+      "became": "true",
+      "source": "if b>=48 and b<=57: digit=b-48",
+      "clean_exit": 0,
+      "mutant_exit": 1
+    },
+    {
+      "file": "hoist.lsrk",
+      "line": "126",
+      "was": "false",
+      "became": "true",
+      "source": "if not web_surfaces_put(edit dst:, edit at: n, text: b\" \"): return false",
+      "clean_exit": 0,
+      "mutant_exit": 1
+    },
+    {
+      "file": "regions.lsrk",
+      "line": "9",
+      "was": "n>=keys.len/2",
+      "became": "false",
+      "source": "if n>=keys.len/2: return -1",
+      "clean_exit": 0,
+      "mutant_exit": 1
+    },
+    {
+      "file": "regions.lsrk",
+      "line": "9",
+      "was": ">=",
+      "became": ">",
+      "source": "if n>=keys.len/2: return -1",
+      "clean_exit": 0,
+      "mutant_exit": 1
+    },
+    {
+      "file": "regions.lsrk",
+      "line": "43",
+      "was": "size<0",
+      "became": "false",
+      "source": "if size<0: return -1",
+      "clean_exit": 0,
+      "mutant_exit": 1
+    },
+    {
+      "file": "regions.lsrk",
+      "line": "53",
+      "was": "false",
+      "became": "true",
+      "source": "if change.len<8: return false",
+      "clean_exit": 0,
+      "mutant_exit": 1
+    },
+    {
+      "file": "regions.lsrk",
+      "line": "107",
+      "was": "false",
+      "became": "true",
+      "source": "if n<0 or as_u64(n)>as_u64(changes.len): return false",
+      "clean_exit": 0,
+      "mutant_exit": 1
+    },
+    {
+      "file": "regions.lsrk",
+      "line": "123",
+      "was": ">=",
+      "became": ">",
+      "source": "return n>=0",
+      "clean_exit": 0,
+      "mutant_exit": 1
+    }
+  ],
+  "equivalent": [
+    {
+      "file": "attach.lsrk",
+      "line": "51",
+      "was": "<",
+      "became": "<=",
+      "source": "if m<0: return false"
+    },
+    {
+      "file": "attach.lsrk",
+      "line": "192",
+      "was": "size<0",
+      "became": "false",
+      "source": "if size<0: return size"
+    },
+    {
+      "file": "files.lsrk",
+      "line": "67",
+      "was": "<",
+      "became": "<=",
+      "source": "if j<files*2 and j%2==1: continue"
+    },
+    {
+      "file": "publish.lsrk",
+      "line": "53",
+      "was": "source[i]==105",
+      "became": "true",
+      "source": "if source[i]==105:"
+    },
+    {
+      "file": "regions.lsrk",
+      "line": "8",
+      "was": "<",
+      "became": "<=",
+      "source": "if path.len<8 or not path.eq_at(0,b\"regions/\") or not path.eq_at(path.len-3,b\".js\"): continue"
+    },
+    {
+      "file": "regions.lsrk",
+      "line": "19",
+      "was": "<",
+      "became": "<=",
+      "source": "while i<s.len:"
+    },
+    {
+      "file": "regions.lsrk",
+      "line": "58",
+      "was": "false",
+      "became": "true",
+      "source": "if not web_surfaces_sri(bytes: heap.tail(data.start).take(data.count), edit dst: sri.as_mut_slice()): return false"
+    },
+    {
+      "file": "regions.lsrk",
+      "line": "59",
+      "was": "false",
+      "became": "true",
+      "source": "if not web_surfaces_sri(bytes: updated, edit dst: sri.as_mut_slice().tail_mut(51)): return false"
+    },
+    {
+      "file": "regions.lsrk",
+      "line": "89",
+      "was": "not web_surfaces_exists(heap:, table:, count: draft.count, slot:, path: heap.tail(key.start).take(key.count))",
+      "became": "false",
+      "source": "if not web_surfaces_exists(heap:, table:, count: draft.count, slot:, path: heap.tail(key.start).take(key.count)): continue"
+    }
+  ]
+}

@@ -1,28 +1,28 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
-  "compiler_sha256": "188edfbe1ee7b6a7431f3b819ae9c5719d3f175851bedd9ead837aa2aa796b68",
+  "compiler_sha256": "e901a43708d40f899e6e955cca060350909b8dbbf65eb864543729b06f11bdf9",
   "rungs": {
     "1": [
       {
         "command": "$LASER build lists.lsrk --release --lean --emit-abi abi --static-lib abi/libcplists.a",
         "exit": 0,
-        "approved": 632,
-        "residual": 575
+        "approved": 634,
+        "residual": 580
       },
       {
         "command": "$LASER verify suite.lsrk --lean",
         "exit": 0,
-        "approved": 1892,
-        "residual": 639
+        "approved": 1930,
+        "residual": 650
       },
       {
         "command": "$LASER build suite.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=2097152 -o suite.wasm",
         "exit": 0,
-        "approved": 1892,
-        "residual": 639
+        "approved": 1930,
+        "residual": 650
       }
     ],
     "2": [
@@ -59,6 +59,17 @@
         "refused_entries": 12
       },
       {
+        "command": "rustc --edition=2021 -O chains.rs -L abi -lstatic=cplists",
+        "exit": 0
+      },
+      {
+        "command": "./chains",
+        "exit": 0,
+        "chains": 8,
+        "largest": 32000,
+        "cycle_and_range_refusals": 16
+      },
+      {
         "command": "cargo test --locked --offline --no-run --message-format=json -p exact-core-plan -p exact-core-cost",
         "exit": 0,
         "purpose": "resolve original Cargo artifacts"
@@ -77,17 +88,17 @@
       {
         "command": "$LASER test suite.lsrk --pilot-fuel 200000000",
         "exit": 0,
-        "plans": 815,
-        "replies": 16190,
+        "plans": 821,
+        "replies": 16440,
         "margin_vectors": 100,
         "advice_rows": 41,
-        "passed": 824,
-        "total": 824
+        "passed": 832,
+        "total": 832
       },
       {
         "command": "node $PORT/oracle/wasm.js suite.wasm",
         "exit": 0,
-        "passed": 824
+        "passed": 832
       },
       {
         "command": "rustc --edition=2021 -O replay.rs -L abi -lstatic=cplists",
@@ -96,8 +107,8 @@
       {
         "command": "./replay",
         "exit": 0,
-        "plans": 815,
-        "replies": 16190,
+        "plans": 821,
+        "replies": 16440,
         "mismatches": 0
       },
       {
@@ -129,6 +140,41 @@
         "first_line": "apps\t83",
         "original_outcomes": true,
         "same_census": true
+      },
+      {
+        "command": "python3 -B oracle/audit_faults.py M0",
+        "exit": 0,
+        "expected_failure": false,
+        "replay": "821 16440 0",
+        "witness": ""
+      },
+      {
+        "command": "python3 -B oracle/audit_faults.py M4",
+        "exit": 101,
+        "expected_failure": true,
+        "replay": "821 16440 2",
+        "witness": "8 0 arg=0: expected [2, 0, 1, 0]"
+      },
+      {
+        "command": "python3 -B oracle/audit_faults.py M7",
+        "exit": 101,
+        "expected_failure": true,
+        "replay": "821 16440 1",
+        "witness": "9 0 arg=0: expected [1, 24, 0, 0] got 1 [0,"
+      },
+      {
+        "command": "python3 -B oracle/audit_faults.py M11",
+        "exit": 101,
+        "expected_failure": true,
+        "replay": "821 16440 154",
+        "witness": "arg=2: expected"
+      },
+      {
+        "command": "python3 -B oracle/audit_faults.py M6",
+        "exit": 101,
+        "expected_failure": true,
+        "replay": "821 16440 0",
+        "witness": "test_cp_lists_rule_wrap"
       },
       {
         "command": "kmutate margin.lsrk --root . --run 'python3 -B oracle/mutant.py' --max 40 --jobs 2",
@@ -204,11 +250,11 @@
       },
       {
         "command": "kmutate query.lsrk --root . --run 'python3 -B oracle/mutant.py' --max 12 --jobs 2",
-        "exit": 1,
+        "exit": 0,
         "file": "query.lsrk",
         "tried": 12,
-        "refused": 11,
-        "equivalent": 1
+        "refused": 12,
+        "equivalent": 0
       }
     ],
     "3": [

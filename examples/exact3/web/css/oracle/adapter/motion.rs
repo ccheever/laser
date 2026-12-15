@@ -46,6 +46,7 @@ impl Motion {
             })
             .collect();
         let flags = k::web_css_motion_detect(&handlers, &bindings).unwrap();
+        crate::css_sheet::observed();
         Self {
             enabled: k::web_css_motion_enabled(flags).unwrap(),
             flags,

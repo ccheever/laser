@@ -5,3 +5,8 @@ replies.lsrk	28	true	false	gd_encode receives only variants and widths already s
 replies.lsrk	23	129	130	The fixed arena has spare words. Moving the allocation cursor one word forward leaves an unused cell. The wire encoder follows the stored references and emits no arena offsets.
 replies.lsrk	20	4096	4097	One extra unused word in the fixed reply arena does not affect its used cells or encoded bytes.
 replies.lsrk	27	0	1	The sampled change to start or end cannot change the example tree. Operation 2 reads no input and uses no input extent. The subsequent encoder resets its byte cursor.
+replies.lsrk	21	8192	8191	The fixed binary corpus uses 2628 bytes. One byte less still leaves 5563 unused bytes and the encoded bytes do not change.
+replies.lsrk	27	0	1	The mutated zero is the failure return after gd_tree. gd_tree returns 0 for every example of the fixed reply tree so the branch never runs. Mutating the comparison to !=1 fails replay (checked by hand on 2026-12-15).
+replies.lsrk	28	0	1	The mutated zero is the failure return after gd_encode. The fixed tree always encodes into 8192 bytes so the branch never runs. Mutating the comparison to !=1 fails replay (checked by hand on 2026-12-15).
+frame.lsrk	193	true	true	kmutate reports a replacement of true by true. The source does not change.
+frame.lsrk	242	true	false	wf_case always passes slot 0. The checked flag only guards slot>42949672 so both values take the same path.

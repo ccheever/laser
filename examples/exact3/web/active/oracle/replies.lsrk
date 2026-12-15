@@ -1,0 +1,182 @@
+
+pub fn test_web_active_reply_state() -> bool:
+	facets fuel
+	var r: WebReplyStore=WebReplyStore()
+	var copy: WebReplyStore=WebReplyStore()
+	var nodes: FixedArray[u64,2]=fixed_new()
+	var codes: FixedArray[u64,2]=fixed_new()
+	var rows: FixedArray[u32,10]=fixed_new()
+	var ids: FixedArray[i64,3]=fixed_new()
+	var params: FixedArray[u32,3]=fixed_new()
+	var refresh: FixedArray[u32,3]=fixed_new()
+	var blame: FixedArray[u32,1]=fixed_new()
+	if r.contains(site: 1) or r.reads(codes: rows.as_slice()) or r.count(table: 0)!=0: return false
+	let high=as_u64(1)<<40
+	if not r.select(site: high, offset: 7, size: 4) or not r.select(site: 1, offset: 7, size: 4): return false
+	if not r.select(site: 1, offset: 7, size: 3) or not r.select(site: 1, offset: 7, size: 3): return false
+	if not r.contains(site: high) or not r.contains(site: 1) or r.contains(site: 0) or r.contains(site: high+1): return false
+	if r.count(table: 0)!=2 or r.count(table: 1)!=2 or r.count(table: 2)!=0: return false
+	rows[2]=7
+	rows[3]=5
+	if r.reads(codes: rows.as_slice()): return false
+	rows[3]=3
+	if not r.reads(codes: rows.as_slice()): return false
+	if r.save(edit nodes: nodes.as_mut_slice().take_mut(1), edit codes: codes.as_mut_slice()): return false
+	if r.save(edit nodes: nodes.as_mut_slice(), edit codes: codes.as_mut_slice().take_mut(1)): return false
+	if not r.save(edit nodes: nodes.as_mut_slice(), edit codes: codes.as_mut_slice()): return false
+	if nodes[0]!=1 or nodes[1]!=high or codes[0]>=codes[1]: return false
+	ids[0]=2
+	ids[1]=-1
+	ids[2]=5
+	if r.commit(name: 9, idle: 99, ids: ids.as_slice(), params: params.as_slice(), refresh: refresh.as_slice(), edit blame: blame.as_mut_slice())!=-3: return false
+	if r.commit(name: 9, idle: 3600001, ids: ids.as_slice(), params: params.as_slice(), refresh: refresh.as_slice(), edit blame: blame.as_mut_slice())!=-3: return false
+	if r.commit(name: 9, idle: 100, ids: ids.as_slice(), params: params.as_slice(), refresh: refresh.as_slice(), edit blame: blame.as_mut_slice())!=0: return false
+	if r.commit(name: 2, idle: 3600000, ids: ids.as_slice(), params: params.as_slice(), refresh: refresh.as_slice(), edit blame: blame.as_mut_slice())!=0: return false
+	ids[1]=7
+	ids[2]=-1
+	if r.commit(name: 9, idle: 101, ids: ids.as_slice(), params: params.as_slice(), refresh: refresh.as_slice(), edit blame: blame.as_mut_slice())!=0: return false
+	ids[2]=-18
+	params[0]=1
+	if r.commit(name: 9, idle: 102, ids: ids.as_slice(), params: params.as_slice(), refresh: refresh.as_slice(), edit blame: blame.as_mut_slice())!=-19 or blame[0]!=0: return false
+	params[0]=0
+	refresh[1]=1
+	if r.commit(name: 9, idle: 102, ids: ids.as_slice(), params: params.as_slice(), refresh: refresh.as_slice(), edit blame: blame.as_mut_slice())!=-19 or blame[0]!=1: return false
+	refresh[1]=0
+	if r.commit(name: 9, idle: 102, ids: ids.as_slice(), params: params.as_slice(), refresh: refresh.as_slice(), edit blame: blame.as_mut_slice())!=-18 or blame[0]!=2: return false
+	if r.count(table: 2)!=2 or r.rows(edit dst: rows.as_mut_slice().take_mut(9)): return false
+	if not r.rows(edit dst: rows.as_mut_slice()): return false
+	if rows[0]!=2 or rows[1]!=3600000 or rows[2]!=3 or rows[3]!=0 or rows[4]!=6: return false
+	if rows[5]!=9 or rows[6]!=101 or rows[7]!=3 or rows[8]!=8 or rows[9]!=0: return false
+	if copy.restore(nodes: nodes.as_slice(), codes: codes.as_slice(), rows: rows.as_slice().take(9)): return false
+	if not copy.restore(nodes: nodes.as_slice(), codes: codes.as_slice(), rows: rows.as_slice()): return false
+	if copy.restore(nodes: nodes.as_slice(), codes: codes.as_slice(), rows: rows.as_slice()): return false
+	if not copy.select(site: 3, offset: 0, size: 0) or r.contains(site: 3) or copy.count(table: 0)!=3: return false
+	return copy.contains(site: high) and copy.count(table: 1)==3 and copy.count(table: 2)==2
+
+pub fn test_web_active_reply_candidates() -> bool:
+	facets fuel
+	var ends: FixedArray[u32,3]=fixed_new()
+	var flags: FixedArray[u32,3]=fixed_new()
+	var ids: FixedArray[i64,3]=fixed_new()
+	var names: FixedArray[u32,3]=fixed_new()
+	ends[0]=1
+	ends[1]=1
+	ends[2]=2
+	names[0]=1
+	names[1]=2
+	names[2]=3
+	if web_active_reply_candidates(data: b"yz", ends: ends.as_slice(), present: flags.as_slice(), actions: b"xyz", action_ends: names.as_slice(), edit ids: ids.as_mut_slice()): return false
+	flags[0]=1
+	flags[2]=1
+	if not web_active_reply_candidates(data: b"yz", ends: ends.as_slice(), present: flags.as_slice(), actions: b"xyz", action_ends: names.as_slice(), edit ids: ids.as_mut_slice()): return false
+	if ids[0]!=1 or ids[1]!=-1 or ids[2]!=2: return false
+	if not web_active_reply_candidates(data: b"yz", ends: ends.as_slice(), present: flags.as_slice(), actions: b"yyx", action_ends: names.as_slice(), edit ids: ids.as_mut_slice()): return false
+	if ids[0]!=-19 or ids[1]!=-1 or ids[2]!=-18: return false
+	if web_active_reply_candidates(data: b"yz", ends: ends.as_slice(), present: flags.as_slice().take(2), actions: b"xyz", action_ends: names.as_slice(), edit ids: ids.as_mut_slice()): return false
+	ends[1]=0
+	if web_active_reply_candidates(data: b"yz", ends: ends.as_slice(), present: flags.as_slice(), actions: b"xyz", action_ends: names.as_slice(), edit ids: ids.as_mut_slice()): return false
+	ends[1]=3
+	return not web_active_reply_candidates(data: b"yz", ends: ends.as_slice(), present: flags.as_slice(), actions: b"xyz", action_ends: names.as_slice(), edit ids: ids.as_mut_slice())
+
+pub fn test_web_active_reply_rejections() -> bool:
+	facets fuel
+	var r: WebReplyStore=WebReplyStore()
+	var ids: FixedArray[i64,3]=fixed_new()
+	var words: FixedArray[u32,5]=fixed_new()
+	var blame: FixedArray[u32,1]=fixed_new()
+	var data: FixedArray[u64,1]=fixed_new()
+	var one: Arena[u64]=arena_new(1)
+	var tiny: Arena[WebReplyStream]=arena_new(1)
+	if web_active_reply_add(edit keys: one, key: 1): return false
+	let row=WebReplyStream(name: 0, idle: 100, event: 1, opened: 2, closed: 0)
+	if web_active_stream_put(edit rows: tiny, row:): return false
+	for i in 0..<4:
+		var ni: u32=3
+		var np: u32=3
+		var nr: u32=3
+		var nb: u32=1
+		if i==0: ni=2
+		if i==1: np=2
+		if i==2: nr=2
+		if i==3: nb=0
+		if r.commit(name: 2, idle: 100, ids: ids.as_slice().take(ni), params: words.as_slice().take(np), refresh: words.as_slice().take(nr), edit blame: blame.as_mut_slice().take_mut(nb))!=-3: return false
+	ids[0]=4294967295
+	if r.commit(name: 2, idle: 100, ids: ids.as_slice(), params: words.as_slice().take(3), refresh: words.as_slice().take(3), edit blame: blame.as_mut_slice())!=-3: return false
+	for i in 0..<3:
+		words[1]=100
+		words[2]=1
+		if i==0: words[2]=0
+		if i==1: words[1]=99
+		if i==2: words[1]=3600001
+		if r.restore(nodes: data.as_slice().take(0), codes: data.as_slice().take(0), rows: words.as_slice()): return false
+	return r.count(table: 2)==0
+
+pub fn test_web_active_reply_fetch_guards() -> bool:
+	facets fuel
+	var ends: FixedArray[u32,2]=fixed_new()
+	ends[0]=1
+	ends[1]=2
+	for i in 0..<8:
+		var paged: u32=0
+		var present: u32=1
+		var keep: u32=0
+		var args: u32=0
+		var body: u32=0
+		var params: u32=0
+		var pointer: u32=0
+		var want: i64=-16
+		if i==0:
+			paged=1
+			want=-14
+		if i==1:
+			present=0
+			want=-15
+		if i==2: keep=1
+		if i==3: args=1
+		if i==4: body=1
+		if i==5: params=1
+		if i==6: pointer=1
+		if i==7: want=60000
+		if web_active_replies_fetch(paged:, present:, keep:, args:, body:, params:, pointer:, method: b"GET", headers: b"ab", ends: ends.as_slice(), specified: 0, idle: 0)!=want: return false
+	if web_active_replies_fetch(paged: 0, present: 1, keep: 0, args: 0, body: 0, params: 0, pointer: 0, method: b"POST", headers: b"ab", ends: ends.as_slice(), specified: 0, idle: 0)!=-16: return false
+	if web_active_replies_fetch(paged: 0, present: 1, keep: 0, args: 0, body: 0, params: 0, pointer: 0, method: b"PUT", headers: b"ab", ends: ends.as_slice(), specified: 0, idle: 0)!=-16: return false
+	if web_active_replies_fetch(paged: 0, present: 1, keep: 0, args: 0, body: 0, params: 0, pointer: 0, method: b"GET", headers: b"a", ends: ends.as_slice(), specified: 0, idle: 0)!=-3: return false
+	ends[1]=0
+	if web_active_replies_fetch(paged: 0, present: 1, keep: 0, args: 0, body: 0, params: 0, pointer: 0, method: b"GET", headers: b"ab", ends: ends.as_slice(), specified: 0, idle: 0)!=-3: return false
+	if web_active_replies_callback(id: 31, params: 0, refresh: 0)!=31: return false
+	if web_active_replies_callback(id: 0, params: 1, refresh: 0)!=-19: return false
+	return web_active_replies_callback(id: 2, params: 0, refresh: 2)==-19
+
+pub fn test_web_active_reply_writer_guards() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,512]=fixed_new()
+	var w: FixedArray[u32,5]=fixed_new()
+	var names: FixedArray[u32,1]=fixed_new()
+	var ends: FixedArray[u32,3]=fixed_new()
+	if web_active_replies_insert(n: 1, name: 1, idle: 100, event: 1, opened: 0, closed: 0, edit streams: w.as_mut_slice().take_mut(4))!=-3: return false
+	if web_active_replies_insert(n: 0, name: 1, idle: 99, event: 1, opened: 0, closed: 0, edit streams: w.as_mut_slice())!=-3: return false
+	if web_active_replies_insert(n: 0, name: 1, idle: 3600001, event: 1, opened: 0, closed: 0, edit streams: w.as_mut_slice())!=-3: return false
+	if web_active_replies_insert(n: 0, name: 1, idle: 100, event: 0, opened: 0, closed: 0, edit streams: w.as_mut_slice())!=-3: return false
+	if web_active_replies_insert(n: 0, name: 0, idle: 100, event: 1, opened: 0, closed: 0, edit streams: w.as_mut_slice())!=1: return false
+	if web_active_replies_insert(n: 1, name: 0, idle: 101, event: 2, opened: 0, closed: 0, edit streams: w.as_mut_slice())!=1: return false
+	if w[1]!=101 or w[2]!=2: return false
+	if web_active_replies_actions(streams: w.as_slice().take(4), edit dst: names.as_mut_slice())!=-3: return false
+	if web_active_replies_actions(streams: w.as_slice(), edit dst: names.as_mut_slice().take_mut(0))!=-1: return false
+	if web_live_replies_emit(streams: w.as_slice().take(4), names: names.as_slice(), ends: ends.as_slice(), bodies: b"", sites: 0, module: b"", edit dst: dst.as_mut_slice())!=-3: return false
+	if web_live_replies_emit(streams: w.as_slice(), names: names.as_slice(), ends: ends.as_slice().take(2), bodies: b"", sites: 0, module: b"", edit dst: dst.as_mut_slice())!=-3: return false
+	if web_live_replies_emit(streams: w.as_slice(), names: names.as_slice(), ends: ends.as_slice(), bodies: b"x", sites: 0, module: b"", edit dst: dst.as_mut_slice())!=-3: return false
+	ends[0]=1
+	if web_live_replies_emit(streams: w.as_slice(), names: names.as_slice(), ends: ends.as_slice(), bodies: b"", sites: 0, module: b"", edit dst: dst.as_mut_slice())!=-3: return false
+	if web_live_replies_emit(streams: w.as_slice(), names: names.as_slice(), ends: ends.as_slice(), bodies: b"x", sites: 0, module: b"", edit dst: dst.as_mut_slice())!=-3: return false
+	if web_live_replies_emit(streams: w.as_slice(), names: names.as_slice(), ends: ends.as_slice(), bodies: b"\xff", sites: 0, module: b"", edit dst: dst.as_mut_slice())!=-2: return false
+	ends[1]=2
+	ends[2]=2
+	if web_live_replies_emit(streams: w.as_slice(), names: names.as_slice(), ends: ends.as_slice(), bodies: b"xy", sites: 0, module: b"", edit dst: dst.as_mut_slice())!=-3: return false
+	if web_live_replies_emit(streams: w.as_slice().take(0), names: names.as_slice(), ends: ends.as_slice(), bodies: b"", sites: 0, module: b"", edit dst: dst.as_mut_slice())!=-3: return false
+	if web_live_replies_emit(streams: w.as_slice().take(0), names: names.as_slice(), ends: ends.as_slice().take(0), bodies: b"", sites: 1, module: b"x", edit dst: dst.as_mut_slice().take_mut(0))!=-1: return false
+	if web_active_replies_error(code: -20, name: b"", edit dst: dst.as_mut_slice())!=-3: return false
+	for i in 0..<10:
+		let n=web_active_replies_error(code: -10-as_i64(i), name: b"z", edit dst: dst.as_mut_slice())
+		if n<=0: return false
+		if web_active_replies_error(code: -10-as_i64(i), name: b"z", edit dst: dst.as_mut_slice().take_mut(as_u32(n)-1))!=-1: return false
+	return true

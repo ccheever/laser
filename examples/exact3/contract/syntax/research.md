@@ -1723,3 +1723,105 @@ new cursor generator passed one million cases on 91ed8193 with
 refusals. Both this generator and omissions.sh are now in the
 cursor check. The Debug comparison observes the parts of the
 partial parse that Rust prints, with no claim on opaque fields.
+
+## Compiler 335a4d45 and shared records
+
+[observed] The pin moved at 19:45 UTC while the tree check ran.
+Merged b6a8643bd7. All 123 isolated readers passed. Constructing
+each record with typed arguments and checking every scalar, including
+the nested fields, passed 123 three-arm checks. Both target builds
+succeeded. The joined graph uses 17 distinct records of the 123.
+Its native and Wasm builds agree on 7,014/11,068 approved sites.
+
+[observed] Repeated the CsFlag import from the original experiment.
+A public sum import is still outside the supported surface, LSR0203.
+Passing Slice[CsMark] to a sibling with an active boolean field
+fails LSR1003. A single CsMark can be imported. The schema therefore
+keeps the existing storage layout and imports all used records. The
+full join also tests every record even when unused by the landed
+groups. The 48 sums and private functions remain local. The new
+private operation arguments cannot accept the typed capturing Rust
+callbacks used by the remaining parser stages.
+
+[observed] The full cursor check at 1f1d42eb45 on 335a4d45
+approved 1,924/3,119 sites with 1,195 residual. Its 88 parity
+tests, 434 mutations, 122 Wasm trees and geometry reports and
+168 integration tests passed. The one million generated partial
+parses, lossless scans and geometry comparisons reproduced the
+91ed8193 counts. Omitting each of 64 installed cursor operations
+produced 34 output differences and 30 panics, as before.
+
+## Lexer measurement on 335a4d45
+
+[observed] The same 900-byte forma-starter file returned 158 tokens
+in the release builds. The table shows microseconds per 2,000 calls
+with the first pair alternating order, followed by the Rust control.
+The combined lexer check was running on the same host.
+
+```csv
+workload,sample,rust_us,k_us,repeat_rust_us
+forma-starter/lex,0,25121,44441,21793
+forma-starter/lex,1,21293,40329,20930
+forma-starter/lex,2,22745,34358,22278
+forma-starter/lex,3,25315,33454,25530
+forma-starter/lex,4,27306,42802,24987
+forma-starter/lex,5,25715,46751,29133
+forma-starter/lex,6,25265,40780,25220
+forma-starter/lex,7,18746,39930,20097
+forma-starter/lex,8,25074,37250,20813
+```
+
+[observed] The median paired K/Rust ratio was 1.61, ranging from
+1.32 to 2.13. The column medians were 25,121, 40,329 and 22,278
+microseconds. The trace build recorded 189,228 peak requested
+heap bytes in four K driver allocations and 25,070 bytes in 85
+Rust allocations. The K library used the driver loans. These
+figures omit stack space and do not measure a complete parse.
+
+## Complete combined run at 1f1d42eb45
+
+[observed] On Linux x86-64, compiler 335a4d45, Exact3 fa6a2bcc,
+base 006, the root check exited zero with fresh reports for seven
+groups. The 105 sources were the same across the last four merges.
+Verification, release builds and the imported graph agreed on 7,014
+of 11,068 sites. The 4,054 residual checks remain at runtime. Both
+ABIs matched 115 action traces. The assembly suite passed 18 tests
+and caught all 59 mutations. All 123 record readers passed.
+
+| Group | Three-arm tests | Selected comparisons |
+| --- | ---: | --- |
+| lex | 62 | 17,332 native and Wasm vectors, 25 mutations, 17 omissions |
+| tree | 70 | 70 Wasm parity tests, 68 early returns detected |
+| members | 567 | 65 negative tests, 38 targeted faults |
+| walk | 31 | 1,000,000 spelling comparisons |
+| cursor | 88 | 434 mutations, 64 omissions, 122 tree and geometry cases |
+| expr | 382 | 82 audit comparisons, 1,200,000 mixed inputs, 38 million direct calls |
+| decl | 2,115 | 52 rejected faults, 20 skipped calls detected |
+| view | 4,299 | 4,072 Wasm requests, 52 mutations, 34 skipped calls detected |
+
+[observed] The lexer saw 1,641,450 raw tokens, 1,174,578 public
+tokens and 4,756 diagnostics. All 52 shards ran from scratch on
+335a4d45 while the group checks were in progress. This produced
+2,439 passing batches. The combined check regenerated identical
+case bytes, verified every shard key and reused their passing
+logs. The generator matched one million UTF-8 inputs containing
+792,153 refusal cases and 934,674 diagnostics. The additional
+million malformed inputs agreed. The installed lexer passed 167
+contract-syntax and one contract-validate test. The same suites
+run against several adapters and are counted once per adapter.
+
+[observed] The tree CLI comparison again found 28 passes and
+three failures with equal diagnostic hashes. The affected tests
+are plain_plans_keep_their_wire_image,
+contextual_attributes_are_refused_elsewhere and
+miswiring::a_template_location_names_its_path. These remain
+failures in stock Rust. The view group separately diagnosed
+18 inputs where reference execution stalled. None counts as a
+matching successful parse.
+
+[inferred] The landed work still cannot replace the entire crate.
+Typed child scheduling, file finalization and expansion depend on
+unlanded groups. Storage loans, tree row IDs and publication
+boundaries do not provide the missing operations. The ledger
+therefore retains four partial source rows and 40 untouched files,
+including all 12 test rows.

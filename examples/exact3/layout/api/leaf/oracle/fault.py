@@ -14,11 +14,28 @@ def sources(base):
 
 
 def join(api, core, group, compact=False):
+    # The group runner lends published snapshots to isolated API copies.
+    base = api.parents[1] / "base/snapshot"
+    if not base.is_dir():
+        base = Path(os.environ["BASE_SNAPSHOTS"])
+    latest = max((p for p in base.iterdir() if p.name.isdigit() and p.is_dir()),
+                 key=lambda p: int(p.name))
     paths = [api / p for p in core]
     for name in ("lengths", "lists", "tree", "graph"):
         if name == "tree":
-            paths.append(api / "tree/vendor/base/002/text.lsrk")
+            paths.append(latest / "text.lsrk")
         paths.extend(sources(api / name))
+    if not compact:
+        for path in paths:
+            rel = path.relative_to(api) if api in path.parents else None
+            if rel and "vendor/base/" in rel.as_posix():
+                suffix = rel.parts[rel.parts.index("base")+1:]
+                if suffix[0].isdigit():
+                    suffix = suffix[1:]
+                if path.read_bytes() != latest.joinpath(*suffix).read_bytes():
+                    raise ValueError(f"{rel} differs from base snapshot {latest.name}")
+                print(rel, "matches base snapshot", latest.name)
+        print("tree validator from base snapshot", latest.name)
     dependencies = "\n".join(p.read_text() for p in paths)
     local = "\n".join(p.read_text() for p in [
         *sources(group), group / "oracle/transport.lsrk", group / "oracle/wire.lsrk"])
