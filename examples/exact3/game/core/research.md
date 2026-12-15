@@ -1988,3 +1988,38 @@ and after a nonempty allocation.
 The final sweep rejected 188/190 with no timeouts. Initializing spare
 capacity that is overwritten before publication and compacting a
 zero-byte span are equivalent edits. Both are recorded in shared.
+
+## 2026-12-15 · Prepared declarations on 335a4d45
+
+[observed] LSR1003 requires an editable variable at a sibling call.
+Pass the candidate and spare as locals and store each result back
+before testing the cleanup status. Otherwise a failed destructor could
+run twice. LSR0203 also limits sibling preconditions to u32 and bool.
+The entry checks the 64-bit epoch and serial directly. The first
+consumer needed all nested record types in its import list.
+
+[observed] Three tests passed on all native arms and Wasm with 56/105
+approved per target. They cover retained and changed rows, failed clones,
+cancellation, retry, a competing reservation, a full pool and stale
+births. The physical hint is useful on a retained key. The initial
+linear search remains an expense for large tables.
+
+[observed] All 144 observations of Field from the original
+present_cost.rs matched on native and Wasm. Four entity counts and
+nine presentations per game cover initial insertion, a change, equal
+values and multiple ticks between presentations. The native harness
+rejected a skipped call and a substituted value. The first automatic
+sweep rejected 174 of 182 edits. A fallback scan can produce the
+same result as a retained hint at higher cost. Added a public probe
+result and checked exact reads for a hit, stale birth and missing hint.
+Also tested conflicts on both a live row and a reserved empty row.
+
+[observed] The revised joined build at core.uByKtHyn approved
+6,992/12,660 on both targets with 5,668 residual checks. All 821
+public Wasm entries were present in 545,265 bytes. The original
+declaration version built at 6,991/12,657 before the probe count.
+The current ledger has six published providers for 23 overlapping
+partial paths totaling 13,813 unique Rust lines.
+The revised automatic run rejected 186 of 189 edits with zero
+timeouts. All three survivors affect unused bookkeeping on the
+temporary right operand of a comparison. See the survivor table.

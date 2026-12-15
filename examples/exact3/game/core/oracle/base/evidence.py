@@ -140,6 +140,7 @@ def shared_checks():
     reports = {}
     for driver in sorted((g/'shared').glob('*_test.lsrk')):
         name = driver.stem.removesuffix('_test')
+        assert digest(driver) == digest(Path('shared')/driver.name)
         count = tests(f'shared/{name}.tests')
         assert text(f'shared/{name}.run').splitlines()[0] == f'{name} Wasm passed {count} imported tests'
         targets = {}
@@ -151,34 +152,31 @@ def shared_checks():
         reports[name] = dict(three_arm=count, wasm=count, lean=targets,
                              sha256=digest(driver), wasm_sha256=digest(f'shared/{name}.wasm'))
     assert reports['look']['three_arm'] >= 5
-    assert reports['payload']['three_arm'] >= 5
-    reference = digest(g/'oracle/base/payload.txt')
-    assert reference == digest('payload-rust.txt') == digest('payload-k.txt')
-    for fault in ('skip', 'replace'):
-        assert reference != digest(f'payload-{fault}.txt')
-    assert 'Wasm matched 160 Rust resource observations' in text('shared/payload.run')
-    reports['payload'].update(bytes=160, trace_sha256=reference, refused=['skip', 'replace'])
-    assert reports['arguments']['three_arm'] >= 4
-    reference = digest(g/'oracle/base/arguments.txt')
-    assert reference == digest('arguments-rust.txt') == digest('arguments-k.txt')
-    for fault in ('skip', 'replace'):
-        assert reference != digest(f'arguments-{fault}.txt')
-    assert 'Wasm matched 192 Rust argument observations' in text('shared/arguments.run')
-    reports['arguments'].update(words=192, trace_sha256=reference, refused=['skip', 'replace'])
-    assert reports['equality']['three_arm'] >= 3
-    comparison = digest(g/'oracle/base/compare.txt')
-    assert comparison == digest('compare/reference.txt') == digest('compare/actual.txt')
-    for fault in ('skip', 'replace'):
-        assert comparison != digest(f'compare/{fault}.txt')
-    assert 'Wasm matched 378 Rust comparison and retry cases' in text('shared/equality.run')
-    reports['equality'].update(cases=378, trace_sha256=comparison, refused=['skip', 'replace'])
-    assert reports['boxes']['three_arm'] >= 4
-    boxes = digest(g/'oracle/base/boxes.txt')
-    assert boxes == digest('compare/box-reference.txt') == digest('compare/box-actual.txt')
-    for fault in ('skip', 'replace'):
-        assert boxes != digest(f'compare/box-{fault}.txt')
-    assert 'Wasm matched 29 Rust clone and cleanup histories' in text('shared/boxes.run')
-    reports['boxes'].update(cases=29, trace_sha256=boxes, refused=['skip', 'replace'])
+
+    def verify_trace(name, tests_min, metric, expected, description, prefix=None, reference_name=None):
+        assert reports[name]['three_arm'] >= tests_min
+        if prefix is None:
+            prefix = name + '-'
+            reference, actual = prefix+'rust.txt', prefix+'k.txt'
+        else:
+            reference, actual = prefix+'reference.txt', prefix+'actual.txt'
+        checked = digest(g/'oracle/base'/((reference_name or name)+'.txt'))
+        assert checked == digest(reference) == digest(actual)
+        refused = []
+        for fault in ('skip', 'replace'):
+            assert checked != digest(prefix+fault+'.txt')
+            refused.append(fault)
+        observed = len(text(reference).splitlines())
+        assert observed == expected
+        assert f'Wasm matched {observed} Rust {description}' in text(f'shared/{name}.run')
+        reports[name][metric] = observed
+        reports[name].update(trace_sha256=checked, refused=refused)
+
+    verify_trace('payload', 5, 'bytes', 160, 'resource observations')
+    verify_trace('declaration', 3, 'words', 144, 'declaration observations')
+    verify_trace('arguments', 4, 'words', 192, 'argument observations')
+    verify_trace('equality', 3, 'cases', 378, 'comparison and retry cases', 'compare/', 'compare')
+    verify_trace('boxes', 4, 'cases', 29, 'clone and cleanup histories', 'compare/box-')
     manifest = text(g/'shared/join').splitlines()
     for name in manifest:
         assert digest(g/'shared'/name) == digest(Path('shared')/name)

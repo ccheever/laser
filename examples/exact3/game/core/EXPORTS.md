@@ -136,3 +136,31 @@ Start the arenas empty. Keep the live byte count within the limit.
 A failed reservation can increase spare capacity and leaves every live
 claim and byte intact. Do not mix pools. The kind and handle are internal
 to the game. World owns the borrow, marks, content policy and digest.
+
+## Staged look declarations
+
+Import [declaration.lsrk](shared/declaration.lsrk) with its siblings
+look_buffer, boxes and equality. One table stores one published
+value per owner and look. The game supplies a stable owner ID for the
+entity or interned instance and one registered comparison and lifetime
+policy for each look. Changing those policies would invalidate claims.
+
+| Name | Contract |
+|---|---|
+| GcLookSlot | Holds the current and previous boxes, owner, birth, last change serial and reservation flag. Zero birth denotes an unpublished slot. |
+| GcResolved | Carries physical slot, birth, added and changed flags, comparison and spare box. Comparison is 0 for no previous value, 1 for equal and 2 for different. |
+| GcDeclaration | A stable owner with staged value, resolution and preparation state. Store in a K arena and move the row back after an edit. |
+| gc_decl_new | Create an idle declaration for the given owner and look. |
+| GcDeclProbe, gc_decl_probe | Report the matching slot or table length, actual row reads and whether the physical hint matched. |
+| gc_decl_find | Check the physical hint, then search by the full key on a miss. Returns the table length for absence. A pending insertion reserves its key. |
+| gc_decl_prepare | Return 1 after successful reservation, 2 on game failure, 3 on misuse or conflict and 4 on exhaustion. Requires a nonzero epoch. |
+| gc_decl_publish | Commit by moving existing claims. Use a fresh nonzero presentation serial. No callbacks run during commit. |
+| gc_decl_clear | Cancel a reservation or retire after publication. Uses the same statuses as gc_box_clear. Retry after an interrupted cleanup. |
+
+Prepare each key once. Keep the table and prepared declarations private
+and unchanged from the last successful preparation through commit. On
+failed preparation clear all candidates including the one that failed.
+After full success clear displaced values. Read before only when the
+slot's changed serial equals the requested presentation and before has
+a live token. Reuse an idle declaration for the next presentation of
+that key. The linear fallback serves small tables or a stale hint.

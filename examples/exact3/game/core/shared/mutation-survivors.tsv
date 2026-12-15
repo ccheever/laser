@@ -7,3 +7,6 @@ boxes.lsrk	91	3	2	The live lookup already succeeded. No change to rows occurs be
 boxes.lsrk	91	3	4	The same live lookup makes the release error branch unreachable.
 payload.lsrk	40	0	1	The reservation fills spare bytes only. Both callers overwrite the complete span before returning the new claim.
 payload.lsrk	129	>	>=	Releasing a zero-length value with compaction enabled copies each byte to itself and subtracts zero from later offsets.
+declaration.lsrk	88	0	1	The temporary value passed to gc_look_same is never stored. Its generation is never read.
+declaration.lsrk	88	0	1	The same temporary value has no free-list membership. Its next field is never read.
+declaration.lsrk	88	1	2	Comparison only checks that the temporary right operand has a nonzero claim count. Both one and two satisfy it.

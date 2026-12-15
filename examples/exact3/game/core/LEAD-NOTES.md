@@ -1995,3 +1995,54 @@ change that would exceed the limit.
 
 This merge includes the qualified crate::PointerPhase in the
 adapter. Earlier failing combined runs use the old snapshot.
+
+## K declarations and resolved slots
+
+Eight waiting paths hold 4,841 lines. Import GcLookSlot, GcResolved,
+GcDeclaration and the gc_decl operations from
+[shared/declaration.lsrk](shared/declaration.lsrk). Also import
+GcLookBuffer, GcLookPool, GcLookBox, GcLookLife and GcLookRule from
+their respective sibling files. See [EXPORTS.md](EXPORTS.md).
+
+### Looks
+
+For `src/looks.rs`, replace the closed Declaration tuple and Resolved
+with one GcDeclaration row. gc_decl_find validates the retained birth.
+gc_decl_prepare acquires the insertion copy before commit. For a changed
+row gc_decl_publish moves old current into before and sends displaced
+before to the declaration. Retire only after the whole publication.
+A live before token with an older change serial stays hidden.
+
+### Frames
+
+For `src/present.rs`, keep the declaration arena across presentations
+and overwrite the edited row before advancing used. For
+`src/present/publish.rs`, run gc_decl_prepare across unique keys,
+then gc_decl_publish across all prepared rows, then gc_decl_clear.
+Keep duplicate declarations within one run coalesced by the existing
+index. A competing scope receives status 3 at reservation. On failure,
+cancel every prepared key and the partially populated candidate.
+Resume gc_decl_clear after a destructor failure without redoing publish.
+
+For `src/tests/instance_edits.rs`, use the interned owner for each
+instance and test the same birth after a key reorder. For
+`src/tests/scope_turns.rs`, put two declarations on one key in separate
+scopes and verify the second cannot claim a busy row. For
+`tests/present_fixes.rs`, reuse the physical slot and force an old
+birth before staging. For `tests/present_cost.rs`, gc_decl_trace in
+shared/declaration_test.lsrk now drives the Field value sequence and
+checks the four observations per presentation. Keep the large warm
+cases and cost controls described earlier. Only the retained path
+should run on the timed steps. The linear search on a fresh table
+is unsuitable for the 64,000-row initial fill. Use the existing
+ordered insertion index for that fill.
+Record gc_decl_probe reads while validating the retained path. A
+matching physical hint costs one read. A rejected hint incurs its
+read as well as the fallback scan.
+
+### Views
+
+For `src/view.rs`, keep overlay slots in a table with its own owner
+namespace. Prepare against the retained birth, commit once per serial
+and keep the pending cleanup list if clearing aborts. Share immutable
+values with a proof only through a new claim.

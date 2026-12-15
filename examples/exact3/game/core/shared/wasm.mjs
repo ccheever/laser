@@ -72,3 +72,19 @@ if (name === 'payload') {
   }
   console.log('Wasm matched', values.length, 'Rust resource observations')
 }
+
+if (name === 'declaration') {
+  const values = readFileSync(new URL('../oracle/base/declaration.txt', import.meta.url), 'utf8')
+    .trim().split(/\s+/).map(BigInt)
+  assert.equal(values.length, 144)
+  for (const [i, n] of [1, 2, 7, 64].entries()) {
+    const view = new DataView(k.memory.buffer)
+    view.setUint32(ret + 8, ret + 16, true)
+    view.setUint32(ret + 12, 36, true)
+    new Uint8Array(k.memory.buffer, ret + 16, 36 * 8).fill(0xff)
+    assert.equal(k.laser_gc_decl_trace(n, ret + 8, ret), 0)
+    assert.equal(new DataView(k.memory.buffer).getUint8(ret), 1)
+    assert.deepEqual([...new BigUint64Array(k.memory.buffer, ret + 16, 36)], values.slice(i * 36, i * 36 + 36))
+  }
+  console.log('Wasm matched', values.length, 'Rust declaration observations')
+}
