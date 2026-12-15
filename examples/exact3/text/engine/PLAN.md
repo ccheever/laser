@@ -65,9 +65,15 @@ checks tags and bounds before constructing or accepting any private state.
   Reserve 0xffffffff for absent row IDs. ID zero is valid. Options over
   unrestricted scalars use an optional row. TeOpportunity and TeCssBreak
   name TeBreakState rows before and after lookahead, both retained.
-* Native scalar/slice exports can import their schema directly. Stage the
-  unmodified base text module alongside them. For tests and record, edit,
-  arena or sum calls, join once in scratch. Order is base text, Unicode ROM
+* Use sibling imports for native scalar and slice entry points. Copy the
+  frozen shared.lsrk unchanged beside the consumer. Import only used
+  names, e.g. `from "shared.lsrk" import TeCell, TeItem`. Stage the
+  unmodified base text module alongside it. Run `laser test unit.lsrk`
+  without a target and `laser build unit.lsrk --release --lean --emit-abi api`.
+  The native experiment in oracle/schema.py constructs and reads all 380
+  fields of all 78 records and checks the linked C result. No type layout
+  changed. For explicit targets, owners, record arguments (including edit),
+  record results and layout sums, join once in scratch. Order is base text, Unicode ROM
   and table functions (oracle/assemble.py), vendor/layout/shared.lsrk
   and used layout helpers, shared.lsrk, requested groups as above, tests.
   Remove only resolved sibling imports. Layout's nested types and sums
@@ -94,8 +100,8 @@ checks tags and bounds before constructing or accepting any private state.
 ## Ownership
 
 One paragraph session owns the arenas and generation checks. Builders reserve
-before linking. The items owner invalidates UTF-16 and contiguous views on
-append. Preparation takes items and owns unpublished analysis, page chains,
+before linking. The items owner invalidates UTF-16 and extends any existing contiguous
+view on append. Preparation takes items and owns unpublished analysis, page chains,
 shape tickets and TeWork through suspension. The outer poll charges one
 LaBudget unit before polling, never on an empty budget. Inner work yields
 on every 256th step or crossing chunk. Paint has its own 128-step bound.

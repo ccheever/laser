@@ -14,7 +14,7 @@ def source():
     unit = "\n".join((
         layout[layout.index("record LaOptionalId:"):layout.index("record LaOptionalRevision:")],
         lifetime[:lifetime.index("fn la_fragment_arena_default(")],
-        lifetime[lifetime.index("fn la_graph_room("):lifetime.index("fn la_graph_grow_queue(")],
+        lifetime[lifetime.index("fn la_graph_room("):lifetime.index("@export_abi\npub fn la_graph_grow_queue(")],
         lifetime[lifetime.index("fn la_graph_append("):lifetime.index("fn la_fragment_arena_release(")],
         drain[:drain.index("fn la_fragment_arena_release_lines(")],
         drain[drain.index("fn la_graph_complete("):drain.index("record LaGraphDrain:")],

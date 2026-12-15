@@ -14,6 +14,8 @@ import line_cases
 import parts
 import scan
 import retire
+import groups
+import schema
 
 laser = os.environ["LASER"]
 rust_pin = "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
@@ -23,7 +25,7 @@ assert os.environ.get("EXACT3_PIN", rust_pin) == rust_pin
 def compiler_pin():
     if "KPORT" in os.environ:
         return (Path(os.environ["KPORT"]) / "compiler-pin").read_text().strip()
-    return os.environ.get("LASER_PIN", "dc92ac9bdf9c69cb80b57c2959c232341494323a")
+    return os.environ["LASER_PIN"]
 
 
 pin = compiler_pin()
@@ -132,6 +134,12 @@ def budget_probe():
 
 def main():
     evidence.write_text('{"ok":false,"reason":"check not completed"}\n')
+    rustc = run("rustc", "--version").strip()
+    assert rustc.startswith("rustc 1.100.1 "), rustc
+    combined = groups.check(run)
+    combined["schema"] = schema.check(run)
+    combined["commands"] = commands.copy()
+    commands.clear()
     counts = record()
     source = assemble()
     tests = replay(source, counts)
@@ -204,7 +212,7 @@ def main():
     probe = budget_probe()
     assert pin == compiler_pin()
     results = dict(
-        ok=True, scope="core implementation only", crate="exact-text",
+        ok=True, scope="core, group checks and joined build", combined=combined, rustc=rustc, crate="exact-text",
         compiler_pin=pin, rust_pin=rust_pin, host=platform.platform(),
         compiler_probes=dict(commands=commands, tiny_arena=probe),
         rungs={

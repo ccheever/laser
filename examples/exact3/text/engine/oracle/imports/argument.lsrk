@@ -1,0 +1,4 @@
+from "fields.lsrk" import Row
+from "provider.lsrk" import read_row
+pub fn demo() -> u32:
+	return read_row(Row(value: 1))

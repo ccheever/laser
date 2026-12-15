@@ -351,3 +351,17 @@ The unmodified Rust tests agree by name and outcome. Full-crate rung 3
 requires the other eleven groups in [the plan](PLAN.md). No other
 engine group was present at the last local merge. Keep the module
 root and the two test shapers with their Rust consumers until that join.
+
+## Shared record experiment on 378c10b8
+
+[observed] In the native sibling graph the linked consumer read 380
+fields of all 78 records. The aggregate matched the seed. A separate
+three-arm sibling test passed. Scalar APIs can use this recipe directly.
+A typed call still failed at the import boundary even when both modules
+used the same declaration. See [minimal cases](BLOCKERS.md#friction).
+Explicit targets and owners require closed programs. The combined build
+stages each declared producer once, checks for name collisions, verifies
+the joint unit and compiles its C output. Separate owner builds retain
+the closed allocation and destruction boundary. The initial joint unit
+had 951 symbols and no counterexamples. The FIFO selector now accounts
+for the export annotation added by layout. No layout code was forked.

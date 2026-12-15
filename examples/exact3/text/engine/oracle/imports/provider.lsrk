@@ -1,0 +1,8 @@
+from "fields.lsrk" import Row
+pub fn read_row(row: Row) -> u32:
+	return row.value
+pub fn make_row(x: u32) -> Row:
+	return Row(value: x)
+pub fn change_row(edit row: Row) -> u32:
+	row.value=4
+	return row.value

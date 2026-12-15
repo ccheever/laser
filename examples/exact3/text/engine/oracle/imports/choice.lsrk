@@ -1,0 +1,5 @@
+sum ResultTag:
+	Ready
+	Pending
+fn dummy(n: u32) -> u32:
+	return n

@@ -1,0 +1,3 @@
+from "choice.lsrk" import ResultTag
+fn demo(r: ResultTag) -> u32:
+	return 1
