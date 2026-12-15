@@ -31,10 +31,10 @@ fn scope(v: &V) -> Scope {
 fn walk(v: &V) -> Walked {
     Walked {
         roots: strings(&v["roots"]),
-        depth: u(&v["depth"]) as u32,
+        depth: u32::try_from(u(&v["depth"])).unwrap(),
         budget: u(&v["budget"]),
         states: u(&v["states"]),
-        deepest: u(&v["deepest"]) as u32,
+        deepest: u32::try_from(u(&v["deepest"])).unwrap(),
         events: u(&v["events"]),
         cut: u(&v["cut"]),
         merge: match v["merge"].as_str().unwrap() {
@@ -212,8 +212,24 @@ fn answer(v: V) -> Result<String, String> {
 }
 #[cfg(not(harvest))]
 mod slice;
+fn valid_widths(v: &V) -> bool {
+    match v {
+        V::Array(items) => items.iter().all(valid_widths),
+        V::Object(fields) => fields.iter().all(|(name, value)| {
+            if matches!(name.as_str(), "depth" | "deepest") && fields.contains_key("merge") {
+                value.as_u64().is_some_and(|n| u32::try_from(n).is_ok())
+            } else {
+                valid_widths(value)
+            }
+        }),
+        _ => true,
+    }
+}
 fn main() {
     #[cfg(not(harvest))]
     if std::env::args().nth(1).as_deref() == Some("slice") { return slice::run() }
-    driver::run(|s| Some(answer(serde_json::from_str(s).ok()?).unwrap_or_else(|e| e)))
+    driver::run(|s| {
+        let v = serde_json::from_str(s).ok()?;
+        valid_widths(&v).then(|| answer(v).unwrap_or_else(|e| e))
+    })
 }

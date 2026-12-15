@@ -1,15 +1,15 @@
 include!(concat!(env!("K_ABI"), "/op.rs"));
 include!(concat!(
-    env!("LANE_ROOT"),
-    "/laser/examples/exact3/engine/wire/oracle/measure.rs"
+    env!("EXACT3_DIR"),
+    "/engine/wire/oracle/measure.rs"
 ));
 use exact_op::*;
 use serde_json::to_string as encode;
 #[allow(dead_code)]
 mod reference {
     include!(concat!(
-        env!("LANE_ROOT"),
-        "/laser/examples/exact3/cli/op/oracle/vectors.rs"
+        env!("EXACT3_DIR"),
+        "/cli/op/oracle/vectors.rs"
     ));
     use exact_diag::{ids, Fix};
     fn harvest() {}

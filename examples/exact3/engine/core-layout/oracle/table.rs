@@ -1,0 +1,62 @@
+// Appended to the scratch table module to read the private Area fields.
+pub fn group(src: &[u32]) -> Vec<u32> {
+    use exact_core::layout_seam::LayoutDriver;
+    let mut driver = crate::inspectable_driver();
+    driver.begin();
+    let table = SlotId::initial(1);
+    let style = ComputedStyle::default();
+    assert!(driver
+        .mount(table, None, LayoutKind::Table, &style, "", None)
+        .unwrap());
+    let mut cells = src[1..].chunks_exact(3).peekable();
+    for i in 0..src[0] {
+        let row = SlotId::initial(i + 2);
+        assert!(driver
+            .mount(row, Some(table), LayoutKind::TableRow, &style, "", None)
+            .unwrap());
+        while cells.peek().is_some_and(|cell| cell[0] == i) {
+            let cell = cells.next().unwrap();
+            let id = SlotId::initial(src[0] + 2 + cells.len() as u32);
+            assert!(driver
+                .mount(id, Some(row), LayoutKind::TableCell, &style, "", None)
+                .unwrap());
+            driver.table_set_span(id, false, Some(cell[1]));
+            driver.table_set_span(id, true, Some(cell[2]));
+        }
+    }
+    assert!(cells.next().is_none());
+    let (f, items) = driver.form_grid(table, &driver.dom_children_of(table), Some(Context::Table));
+    let mut dst = vec![f.columns];
+    for item in items {
+        if driver.part_of(item.slot) == Some(Part::Cell) {
+            dst.extend([item.area.column, item.area.rows]);
+        }
+    }
+    assert_eq!(dst.len(), 1 + 2 * (src.len() / 3));
+    while driver.rollback().is_none() {}
+    dst
+}
+
+pub fn placement(s: &[u32]) -> Vec<u32> {
+    let area = Area {
+        row: s[0],
+        rows: s[1],
+        column: s[2],
+        columns: s[3],
+    };
+    let mut style = BoxStyle::default();
+    place(area, s[4], &mut style);
+    let [col, row] = style.grid_item.placement;
+    let line = |v: &GridLine| match v {
+        GridLine::Line(x) => *x as u32,
+        GridLine::Span(n) => *n,
+        _ => unreachable!(),
+    };
+    vec![
+        line(&row[0]),
+        line(&row[1]),
+        line(&col[0]),
+        line(&col[1]),
+        u32::from(style.display == Display::None),
+    ]
+}

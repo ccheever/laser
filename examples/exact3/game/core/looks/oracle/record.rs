@@ -1,3 +1,6 @@
+mod publications;
+mod hints;
+mod tracks;
 mod limits;
 mod names;
 use exact_game_core::Tick;
@@ -40,4 +43,8 @@ fn main() {
     }
     names::record();
     limits::record();
+    hints::record();
+    tracks::record();
+    publications::record();
+    tracks::boundary();
 }

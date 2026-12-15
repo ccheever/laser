@@ -7,6 +7,8 @@ scratch.lsrk
 resources.lsrk
 boundary.lsrk
 lending.lsrk
+vendor/game/store/base/column_stats.lsrk
+column.lsrk
 vendor/game/store/query/dense.lsrk
 dense/geometry.lsrk
 dense/twins.lsrk

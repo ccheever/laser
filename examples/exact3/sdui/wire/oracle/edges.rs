@@ -54,3 +54,104 @@ pub fn names() {
         let _=tap::StylePresetTable::decode(b);
     }
 }
+
+pub fn events(){
+    let v=ScalarValue::Number(1.);
+    let _=tap::encode_widget_event_json(&[("a",&v),("a",&v)]);
+    let _=tap::encode_widget_event_json(&[("\"\\\x08\t\n\x0c\r\x01",&ScalarValue::Str("\x00\x1f".into()))]);
+    for n in [4089,4090,4091]{ let _=tap::encode_widget_event_json(&[(&"x".repeat(n),&v)]); }
+    for (a,n) in [("",0),("foo",0),("a",4096)]{
+        let b=tap::encode_length_prefixed_event(a,&"x".repeat(n)).unwrap();
+        let _=tap::decode_length_prefixed_event(&b);
+        for i in [0,1,2,3,4,5,6,b.len()-1] {let _=tap::decode_length_prefixed_event(&b[..i]);}
+    }
+}
+fn read(p:Profile, raw:&[u8]){
+    let sandbox=p==Profile::Sandboxed;
+    let mut q=if sandbox{DecodeBudget::sandboxed_widget()}else{DecodeBudget::first_party_remote()}.track();
+    let _=decode(raw,&mut q,sandbox,false);
+}
+fn check(f:Frame){
+    for p in [Profile::Sandboxed,Profile::FirstParty]{
+        let _=encode(p,&f,true);
+        read(p,&r::encode_frame(p,&f));
+    }
+}
+fn node()->WireNode{
+    WireNode{parent:u16::MAX,kind:NodeKind::Text,template_id:0,style_rule:0,attrs:vec![],action:NodeAction::None}
+}
+fn tree(nodes:Vec<WireNode>,tables:Vec<StaticTable>,expr:Vec<FormulaExpr>)->Frame{
+    Frame::Skeleton{skeleton_id:0,version:0,cells:vec![CellDef{name:"c".into(),init:ScalarValue::Bool(true)}],tables,
+    calcs:expr.into_iter().enumerate().map(|(i,expr)|CalcDef{name:i.to_string(),expr}).collect(),series:vec![],nodes,style_ir:vec![]}
+}
+pub fn frames(){
+    use FormulaExpr::*;
+    use NodeAttr::*;
+    for n in [16,17,18,32,33,34]{
+        check(tree((0..n).map(|i|WireNode{parent:if i==0{u16::MAX}else{i-1},..node()}).collect(),vec![],vec![]));
+    }
+    for parent in [0,1,65534]{check(tree(vec![WireNode{parent,..node()}],vec![],vec![]));}
+    let table=|cols,rows|StaticTable{name:"t".into(),cols:vec!["x".into();cols],rows:vec![vec![ScalarValue::Bool(true);cols];rows]};
+    for (cols,rows) in [(0,0),(1,256),(1,257),(8,1),(9,1)]{check(tree(vec![],vec![table(cols,rows)],vec![]));}
+    for n in [4,5]{check(tree(vec![],vec![table(1,1);n],vec![]));}
+    for n in [8,9]{check(tree(vec![],vec![table(1,1)],vec![TableCount{table:0,col:0,op:BinaryOp::from_tag(11).unwrap(),rhs:Box::new(Cell(0))};n]));}
+    for n in [32,33]{check(tree(vec![],vec![],vec![Interp(vec![InterpPart::Literal(".".into());n])]))}
+    for expr in [Calc(0),Calc(1),Cell(1),TableLookup{table:0,col:0,row_idx:Box::new(Cell(0))},Math(MathFn::Abs,vec![])]{
+        check(tree(vec![],vec![],vec![expr]));
+    }
+    for depth in [15,16,17,18]{
+        let mut x=Cell(0);for _ in 0..depth{x=Unary(UnaryOp::Neg,Box::new(x))}
+        check(tree(vec![],vec![],vec![x]));
+    }
+    for attr in [NumericProp{prop:1,value:f64::INFINITY},NumericProp{prop:1,value:-0.},NumericProp{prop:1,value:1.5},
+        TextSink{sink:5,expr:Cell(0)},TextSink{sink:6,expr:Cell(0)},BindingCell(1),BindingCell(0),EachTable(0),VectorScene(vec![1]),DiagramSpec(vec![1]),MathAst(vec![1])]{
+        let w=WireNode{attrs:vec![attr],..node()};
+        check(tree(vec![w.clone()],vec![],vec![]));check(Frame::AppendNode(w));
+    }
+    for kind in [NodeKind::ComponentIsland,NodeKind::Select,NodeKind::DeferredSlot]{check(Frame::AppendNode(WireNode{kind,..node()}));}
+    for keys in [vec!["x","x"],vec!["x","xy"],vec!["";17]]{
+        let action=NodeAction::Local{assignments:vec![],emit:Some(("e".into(),keys.into_iter().map(|x|(x.into(),Cell(0))).collect()))};
+        check(tree(vec![WireNode{action,..node()}],vec![],vec![]));
+    }
+    for targets in [vec![0],vec![1],vec![0,0],vec![0;5]]{
+        let action=NodeAction::Local{assignments:targets.into_iter().map(|target_cell|AssignOp{target_cell,expr:Cell(0)}).collect(),emit:None};
+        check(tree(vec![WireNode{action,..node()}],vec![],vec![]));
+    }
+    for n in [16,17]{
+        check(Frame::AppendRow{table_idx:0,values:vec![ScalarValue::Bool(true);n]});
+        check(Frame::AppendNode(WireNode{attrs:vec![BindingCell(0);n],..node()}));
+    }
+    for n in [256,257]{check(Frame::Init{id:"i".into(),title:"x".repeat(n),envelope_digest:0});}
+    for n in [1024,1025,4096,4097]{check(Frame::WidgetEvent{action:"x".into(),payload_json:"y".repeat(n)});}
+    for p in [Profile::Sandboxed,Profile::FirstParty]{
+        let mut b=r::encode_frame(p,&Frame::Done{skeleton_id:1});b.push(3);read(p,&b);b[4]=2;read(p,&b);
+        let mut b=r::encode_frame(p,&Frame::AppendNode(WireNode{attrs:vec![BindingCell(0)],..node()}));
+        for tag in [12,255]{b[16]=tag;read(p,&b)}
+        let mut b=r::encode_frame(p,&Frame::AppendRow{table_idx:0,values:vec![ScalarValue::Bool(true)]});
+        *b.last_mut().unwrap()=2;read(p,&b);let n=b.len();b[n-2]=3;read(p,&b);
+        let cap=if p==Profile::Sandboxed{16384u32}else{65536};
+        let mut f=tree(vec![],vec![],vec![]);
+        if let Frame::Skeleton{style_ir,..}=&mut f{*style_ir=vec![0;1030]}
+        for (frame,max,tail) in [(f,cap,0),(Frame::AppendNode(WireNode{attrs:vec![MathAst(vec![0;1030])],..node()}),16384,1),
+            (Frame::AppendNode(WireNode{attrs:vec![VectorScene(vec![0;1030])],..node()}),65536,1)]{
+            let mut raw=r::encode_frame(p,&frame);
+            let pos=raw.len()-tail-1034;
+            for n in [max,max+1,u32::MAX]{raw[pos..pos+4].copy_from_slice(&n.to_le_bytes());read(p,&raw)}
+        }
+        let max=if p==Profile::Sandboxed{131072u32}else{1048576};
+        for n in [max-1,max,max+1]{
+            let mut d=tap::StreamDecoder::new(p);
+            let _=d.push(&n.to_le_bytes());let _=d.finish();
+        }
+    }
+    for cap in [3usize,4]{
+        let mut q=DecodeBudget::sandboxed_widget().track_with_strings(cap);
+        let b=r::encode_frame(Profile::Sandboxed,&Frame::WidgetEvent{action:"ab".into(),payload_json:"{}".into()});
+        let a=r::decode_x3wd(&b,&mut q);
+        record(33,cap as u64,&b,&[],status(&a),&[],&[q.items_used()as u64,q.alloc_used()as u64,q.strings_used()as u64]);
+    }
+    let b=r::try_encode_frame(Profile::FirstParty,&Frame::AppendNode(WireNode{attrs:vec![VectorScene(vec![0;65536])],..node()})).unwrap();
+    let mut q=DecodeBudget::first_party_remote().track();
+    let f=r::decode_x3rs(&b,&mut q).unwrap();
+    record(34,0,&b,&[],0,&r::encode_frame(Profile::FirstParty,&f),&[q.items_used()as u64,q.alloc_used()as u64,q.strings_used()as u64]);
+}

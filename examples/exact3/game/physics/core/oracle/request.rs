@@ -3,6 +3,7 @@ use exact_game_math::{Vec3,Pose};
 use super::{wide::{v,f},geometry::shape};
 fn key(index:u32)->EntityKey{EntityKey{index,generation:1}}
 pub fn cases(){
+    let all=QueryFilter::ALL;println!("pc_all_test(layers: {}, sensors: {}, has_except: {})",all.layers,all.include_sensors,all.except.is_some());
     let z=Vec3::ZERO;
     let x=Vec3::X;
     let y=Vec3::Y;

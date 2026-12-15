@@ -1,0 +1,179 @@
+// Positions address canonical JSON from base_json or the typed host transport.
+// Byte zero is reserved for an absent optional field. Objects have sorted keys.
+fn mcp_tag(s: Slice[u8], p: u32) -> u8:
+	if p==0 or p>=s.len: return 0
+	return s[p]
+
+fn mcp_present(s: Slice[u8], p: u32) -> bool:
+	return p!=0 and mcp_tag(s:, p:)!=110
+
+fn mcp_end(s: Slice[u8], p: u32) -> u32:
+	facets fuel
+	if p==0: return 0
+	var i=p
+	var depth: u32=0
+	var quoted=false
+	while i<s.len:
+		let c=s[i]
+		i+=1
+		if quoted:
+			if c==92:
+				i+=1
+			else:
+				if c==34:
+					quoted=false
+					if depth==0: return i
+			continue
+		if c==34:
+			quoted=true
+			continue
+		if c==91 or c==123: depth+=1
+		if c==93 or c==125:
+			if depth==0: return i-1
+			depth-=1
+			if depth==0: return i
+		if depth==0 and (c==44 or c==58): return i-1
+	return i
+
+fn mcp_begin(s: Slice[u8], p: u32) -> u32:
+	if mcp_tag(s:, p:)!=91 and mcp_tag(s:, p:)!=123: return 0
+	let c=mcp_tag(s:, p: p+1)
+	if c==93 or c==125: return 0
+	return p+1
+
+fn mcp_next(s: Slice[u8], p: u32) -> u32:
+	let q=mcp_end(s:, p:)
+	if mcp_tag(s:, p: q)==44: return q+1
+	return 0
+
+fn mcp_is(s: Slice[u8], p: u32, word: Slice[u8]) -> bool:
+	if mcp_tag(s:, p:)!=34: return false
+	let rest=s.tail(p+1)
+	if word.len>=rest.len or rest[word.len]!=34: return false
+	return base_compare(a: rest.take(word.len), b: word)==0
+
+fn mcp_equal(s: Slice[u8], a, b: u32) -> bool:
+	if a==0 or b==0: return false
+	return base_compare(a: s.tail(a).take(mcp_end(s:, p: a)-a), b: s.tail(b).take(mcp_end(s:, p: b)-b))==0
+
+fn mcp_get(s: Slice[u8], p: u32, key: Slice[u8]) -> u32:
+	facets fuel
+	if mcp_tag(s:, p:)!=123: return 0
+	var i=mcp_begin(s:, p:)
+	while i!=0:
+		let v=mcp_end(s:, p: i)+1
+		if mcp_is(s:, p: i, word: key): return v
+		i=mcp_next(s:, p: v)
+	return 0
+
+fn mcp_find(s: Slice[u8], p, key: u32) -> u32:
+	facets fuel
+	if mcp_tag(s:, p:)!=123: return 0
+	var i=mcp_begin(s:, p:)
+	while i!=0:
+		let v=mcp_end(s:, p: i)+1
+		if mcp_equal(s:, a: i, b: key): return v
+		i=mcp_next(s:, p: v)
+	return 0
+
+fn mcp_item(s: Slice[u8], p, index: u32) -> u32:
+	facets fuel
+	var i=mcp_begin(s:, p:)
+	for j in 0..<index:
+		if i==0: return 0
+		i=mcp_next(s:, p: i)
+	return i
+
+fn mcp_count(s: Slice[u8], p: u32) -> u32:
+	facets fuel
+	var i=mcp_begin(s:, p:)
+	var n: u32=0
+	while i!=0:
+		n+=1
+		if mcp_tag(s:, p:)==123: i=mcp_end(s:, p: i)+1
+		i=mcp_next(s:, p: i)
+	return n
+
+fn mcp_has(s: Slice[u8], p, v: u32) -> bool:
+	facets fuel
+	var i=mcp_begin(s:, p:)
+	while i!=0:
+		if mcp_equal(s:, a: i, b: v): return true
+		i=mcp_next(s:, p: i)
+	return false
+
+fn mcp_extra(s: Slice[u8], obj: u32, keys: Slice[u8]) -> u32:
+	facets fuel
+	var k=mcp_begin(s:, p: obj)
+	while k!=0:
+		var found=false
+		var start: u32=0
+		for i in 0..<keys.len:
+			if keys[i]==32:
+				if mcp_is(s:, p: k, word: keys.tail(start).take(i-start)): found=true
+				start=i+1
+		if not found and not mcp_is(s:, p: k, word: keys.tail(start)): return k
+		k=mcp_next(s:, p: mcp_end(s:, p: k)+1)
+	return 0
+
+fn mcp_width(s: Slice[u8], p: u32) -> u32:
+	if p==0: return 4
+	return mcp_end(s:, p:)-p
+
+fn mcp_decoded(s: Slice[u8], p: u32) -> u32:
+	facets fuel
+	var n: u32=0
+	var i=p+1
+	while i<s.len and s[i]!=34:
+		if s[i]==92:
+			i+=1
+			if s[i]==117: i+=4
+		i+=1
+		n+=1
+	return n
+
+fn mcp_uint(s: Slice[u8], p: u32) -> u64:
+	facets fuel
+	let end=mcp_end(s:, p:)
+	var x: u64=0
+	for i in p..<end:
+		if s[i]<48 or s[i]>57: return 0
+		x=x*%10+%(as_u64(s[i])-48)
+	return x
+
+fn mcp_unsigned(s: Slice[u8], p: u32) -> bool:
+	let end=mcp_end(s:, p:)
+	for i in p..<end:
+		if s[i]<48 or s[i]>57: return false
+	return p!=0
+
+// Measure the entire output even after capacity runs out. Only a fitting
+// prefix of exactly the returned length may be published by the caller.
+fn mcp_put(edit dst: Slice[u8], at: u32, text: Slice[u8]) -> u32:
+	for i in 0..<text.len:
+		if at+i>=dst.len: break
+		dst[at+i]=text[i]
+	return at+text.len
+
+fn mcp_num(edit dst: Slice[u8], at: u32, v: u64) -> u32:
+	var tmp: FixedArray[u8, 20]=fixed_new()
+	let count=base_digits(bits: v, is_signed: false, edit dst: tmp.as_mut_slice())
+	return mcp_put(edit dst:, at:, text: tmp.as_slice().take(as_u32(count)))
+
+fn mcp_bool(edit dst: Slice[u8], at: u32, value: bool) -> u32:
+	if value: return mcp_put(edit dst:, at:, text: b"true")
+	return mcp_put(edit dst:, at:, text: b"false")
+
+fn mcp_copy(edit dst: Slice[u8], at: u32, s: Slice[u8], p: u32) -> u32:
+	if p==0: return mcp_put(edit dst:, at:, text: b"null")
+	return mcp_put(edit dst:, at:, text: s.tail(p).take(mcp_width(s:, p:)))
+
+fn mcp_inner(edit dst: Slice[u8], at: u32, s: Slice[u8], p: u32) -> u32:
+	if mcp_tag(s:, p:)!=34: return at
+	return mcp_put(edit dst:, at:, text: s.tail(p+1).take(mcp_width(s:, p:)-2))
+
+fn mcp_quote(edit dst: Slice[u8], at: u32, text: Slice[u8]) -> u32:
+	if at>dst.len: return at
+	let size=base_quote(s: text, edit dst: dst.tail_mut(at))
+	if size<0: return dst.len+1
+	return at+as_u32(size)

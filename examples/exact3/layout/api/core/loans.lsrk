@@ -7,6 +7,12 @@ fn la_pg_reserve(current, minimum: u32) -> u64:
 	if current<=0x7fffffff and (current<<1)>minimum: return as_u64(current<<1)
 	return as_u64(minimum)
 
+fn la_pg_index_size(current, minimum: u32) -> u64:
+	facets no_gc
+	let grown=la_pg_reserve(current: current-LA_PG_HEADER, minimum: minimum-LA_PG_HEADER)+as_u64(LA_PG_HEADER)
+	if grown>0xffffffff: return as_u64(minimum)
+	return grown
+
 // Insert, fresh insert, removal or pop. A nonzero reply requests a new
 // loan (1 index, 2 slots, 3 handles) of reply[0] words, or reports failure
 // (4). A successful reply gives the value token and a possible trim size.
@@ -34,7 +40,7 @@ fn la_table_change(edit meta: Slice[u64], edit pool: Slice[u64], edit spare: Sli
 			return 3
 		let status=la_pages_insert(edit meta:, edit pool:, key:, value: handle)
 		if (status>>32)==2:
-			reply[0]=la_pg_reserve(current: meta.len-LA_PG_HEADER, minimum: as_u32(status)-LA_PG_HEADER)+as_u64(LA_PG_HEADER)
+			reply[0]=la_pg_index_size(current: meta.len, minimum: as_u32(status))
 			return 1
 		if (status>>32)==3:
 			reply[0]=la_pg_reserve(current: pool.len, minimum: as_u32(status))
@@ -89,3 +95,25 @@ fn la_table_next(meta, pool: Slice[u64], edit reply: Slice[u64]) -> u64:
 	reply[1]=key.lo
 	reply[2]=key.hi
 	return answer
+
+// Call after lending the last removed value back to its owner. No token
+// remains live. Release both handle loans and all pool storage except the
+// one partial dense chunk that allows the next page to keep appending.
+// Keep the original base and end so a lower insertion stays sparse.
+@export_abi
+fn la_table_drain(edit meta: Slice[u64], edit pool: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	if meta.len<LA_PG_HEADER or meta[LA_PG_PAGES]!=0: return 0
+	let dense=la_pg_dense_count(meta)
+	if dense>1 or (dense==1 and pool.len<257): return LA_PAGE_LIMIT
+	for i in 0..<9:
+		meta[LA_PG_FREE+i]=0
+	meta[LA_PG_HANDLES]=0
+	meta[LA_PG_TOP]=0
+	if dense==0: return LA_PAGE_SOME
+	let at=LA_PG_RING+as_u32(meta[LA_PG_BASE]&63)
+	for i in 0..<256:
+		pool[i+1]=0
+	meta[at]=1
+	meta[LA_PG_TOP]=257
+	return LA_PAGE_SOME|257
