@@ -1,0 +1,35 @@
+"""Join the transitive K dependencies of each focused test in the trial copy."""
+import os, re, sys, tempfile, subprocess
+from pathlib import Path
+from join import join
+
+def focus(paths):
+    parts = {}
+    pattern = r"(?m)^(?:@export_abi\n)?(?:pub )?(?:fn|const|record|sum) (\w+)"
+    source = join(paths)
+    headers = list(re.finditer(pattern,source))
+    for i, h in enumerate(headers):
+        end = headers[i+1].start() if i+1<len(headers) else len(source)
+        parts[h[1]] = source[h.start():end]
+    needed = {n for n in parts if n.startswith("test_loader_")}
+    assert needed
+    todo = list(needed)
+    while todo:
+        key = todo.pop()
+        for name in re.findall(r"\b\w+\b",parts[key]):
+            if name in parts and name not in needed:
+                needed.add(name)
+                todo.append(name)
+    return "\n".join(s for n,s in parts.items() if n in needed)
+
+name = Path(sys.argv[1]).stem
+if name == 'types': name='url'
+paths = Path('modules').read_text().split()
+if name == 'loaded': paths.append("oracle/history.lsrk")
+paths += [f'oracle/boundaries/{name}.lsrk']
+with tempfile.TemporaryDirectory() as work:
+    src = Path(work)/"trial.lsrk"
+    src.write_text(focus(paths))
+    wasm = src.with_suffix(".wasm")
+    subprocess.run([os.environ['LASER'],'build',src,'--target=wasm32','--lean','-o',wasm],check=True)
+    subprocess.run(['node','oracle/wasm.mjs',wasm],check=True,timeout=8)
