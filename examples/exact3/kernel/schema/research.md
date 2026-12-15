@@ -7,3 +7,5 @@ The first link failed with `ld64.lld: error: could not load TAPI file ... libSys
 Baseline plan before measuring: alternate optimized Rust and native K on the same seeded batch of alert decisions, compare every checksum, report paired wall times, process peak RSS and zero-work control. No parity claim for the integrated kernel.
 
 [observed] The two Rust confirmation tests now pass in all three arms and Wasm. The first version retained a shared read of the result through a later write (LSR1003). A lexical block ends the read before reusing the buffer. Title and message lengths encode absence separately. No heap crosses the interface.
+
+[observed] Control, gradient, paint order and safe-area checks passed on the seed in oracle/main.rs. The first control test failed in all arms (6/7 tests passed). A dynamic eq_at needle compiled to zero bytes, so “other” matched “range”. See the lane BLOCKERS.md. The explicit byte loop also compares empty slices. Paint decisions use a single forward scan with no heap or callbacks. Inputs include signed z limits and random float payloads, with NaNs compared by class.

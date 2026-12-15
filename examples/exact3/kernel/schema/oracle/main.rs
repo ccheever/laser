@@ -1,3 +1,4 @@
+mod core;
 use exact_schema as r;
 mod k { include!(concat!(env!("S"),"/native/schema.rs")); }
 fn random(seed:&mut u32) -> u32 {
@@ -11,4 +12,5 @@ fn main() {
         assert_eq!(k::sc_is_alert(t,a,c).unwrap(),r::confirmation::is_alert(t as _,a as _,c as _));
     }
     println!("alert 4096");
+    core::check(&mut seed);
 }
