@@ -46,6 +46,10 @@ def main():
     shutil.copyfile(parent/'types.lsrk',work/'types.lsrk')
     k=source()
     (work/'rows.lsrk').write_text(k)
+    if sys.argv[1:]==['bench']:
+        from bench import bench
+        run(laser,'build','rows.lsrk','--release','--lean','--static-lib','librows.a','--emit-abi','abi')
+        return bench(run,tree,target,work,here)
     committed=here/'vectors.jsonl'
     data=oracle()
     if sys.argv[1:]==['harvest']: committed.write_text(data)
