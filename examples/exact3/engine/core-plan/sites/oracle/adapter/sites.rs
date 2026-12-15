@@ -31,29 +31,60 @@ pub fn ancestor_nodes(p: &Plan, start: Option<NodesId>, arm: Option<ArmsId>) -> 
         .map(NodesId)
         .collect()
 }
-pub(super) fn native_paragraph(p: &Plan, id: NodesId, glyph_sites: &mut Option<Vec<u32>>) -> bool {
-    let f = Facts {
-        data: glyph_sites.take().unwrap_or_else(|| {
-            let ids: Vec<_> = crate::tier2_text_promotions(p, &Default::default())
-                .into_iter()
-                .map(|r| r.node)
+pub(super) fn native_paragraph(
+    p: &Plan,
+    id: NodesId,
+    glyph_sites: &mut Option<std::collections::BTreeSet<u32>>,
+) -> bool {
+    let provider = glyph_sites.get_or_insert_with(|| {
+        crate::tier2_text_promotions(p, &Default::default())
+            .into_iter()
+            .map(|item| item.node)
+            .collect()
+    });
+    // Project the caller's cache as dense IDs, including an unreachable
+    // row for promotions outside this branch. K builds the bitmap.
+    let (mut f, at, ids) =
+        if let Some((mut f, mut ids)) = Facts::branch(p, &p.node(id), false, false) {
+            ids[0] = id.0;
+            let mut mapped: Vec<u32> = ids
+                .iter()
+                .enumerate()
+                .filter(|(_, key)| provider.contains(*key))
+                .map(|(i, _)| i as u32)
                 .collect();
-            let mut view = Facts::new(p, None, &[], None, false);
-            assert_eq!(
-                k::cp_sites_promote(&ids, view.code.len().try_into().unwrap(), &mut view.data)
-                    .unwrap(),
-                0
-            );
-            view.data
-        }),
-        code: &p.code,
-    };
-    let answer = f.run(32, id.0, 0, 0, 3 + 2 * p.nodes.len() + p.arms.len())[0] != 0;
-    *glyph_sites = Some(f.data);
-    answer
+            if mapped.len() < provider.len() {
+                mapped.push(f.data[0]);
+                let start = f.data[3] as usize;
+                f.data
+                    .splice(start..start, [NONE, NONE, 0, 0, 0, 0, 0, 0, 0, 0]);
+                f.data[0] += 1;
+                for i in [3, 17] {
+                    f.data[i] += 10;
+                }
+            }
+            (f, 0, mapped)
+        } else {
+            (
+                Facts::new(p, None, &[], None, false),
+                id.0,
+                provider.iter().copied().collect(),
+            )
+        };
+    assert_eq!(
+        k::cp_sites_promote(&ids, f.code.len().try_into().unwrap(), &mut f.data).unwrap(),
+        0
+    );
+    f.run(
+        32,
+        at,
+        0,
+        0,
+        3 + 2 * f.data[0] as usize + f.data[4] as usize,
+    )[0] != 0
 }
 pub(super) fn foreground_text(p: &Plan, id: NodesId) -> bool {
-    Facts::new(p, None, &[], Some(p.node(id)), false).scalar(24, id.0, 0, 0) != 0
+    row(p, &p.node(id), 24, 0, 0) != 0
 }
 #[derive(Copy, Clone)]
 pub struct Site {
