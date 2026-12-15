@@ -438,6 +438,66 @@ pub fn harvest() {
         f.targets_or_error();
     }
     {
+        // kmutate on cli.lsrk: cli::render (op 19) on real answers. Clip
+        // widths met exactly and with multibyte text, the `--json` command's
+        // quoting, the status counts, the order of the Within section, the
+        // row budget, and a path with a line break; then an unreadable llp/.
+        let t54 = "T".repeat(54);
+        let e54 = "\u{e9}".repeat(54);
+        let mut f = Fixture::new(&[("src/a/b.rs", "LLP 1000 LLP 1001\n"), ("src/c.rs", "")]);
+        let props = |n: &str, statuses: &[&str]| {
+            let mut t = String::from("## Properties\n| Id | Statement | Check | Status |\n|---|---|---|---|\n");
+            for (i, s) in statuses.iter().enumerate() {
+                t += &format!("| `{n}/p{i}` | Statement {i} | `cargo test -p x t{i}` | {s} |\n");
+            }
+            t
+        };
+        let head = |n: &str, title: &str, governs: &str| {
+            format!("# LLP {n}: {title}\n**Type:** RFC\n**Status:** Draft\n**Governs:** {governs}\n")
+        };
+        f.add("llp/1000-a.rfc.md", &(head("1000", &t54, "`src/a/b.rs`, `src/aaaaaaaaaaaaaaaaaaaaaaaaaa/`") + &props("1000", &["holds", "holds"])));
+        f.add("llp/1001-a.rfc.md", &(head("1001", &e54, "`src/a/`") + &props("1001", &["fails"])));
+        f.add("llp/1002-a.rfc.md", &(head("1002", "Within, all hold", "`src/a/b.rs`") + &props("1002", &["holds"])));
+        f.add("llp/1003-a.rfc.md", &(head("1003", "Within, open", "`src/a/x/`") + &props("1003", &["unmeasured", "holds"])));
+        for n in 1100..1112 {
+            f.add(&format!("llp/{n}-a.rfc.md"), &(head(&n.to_string(), &format!("Doc {n}"), "`src/`") + &props(&n.to_string(), &["fails", "unmeasured"])));
+        }
+        let record = Record::read(&f.dir).unwrap();
+        for (path, asked) in [
+            ("src/a/b.rs", "src/a/b.rs"),
+            ("src/a", "src/a"),
+            ("src", "a-b_c.d/e:f=g@h%i+j,k"),
+            ("src", "it's here"),
+            ("src", "x\ny"),
+            ("src", "a\\b\nc'd\re"),
+            ("src", ""),
+            ("src", "\u{e9}"),
+        ] {
+            let mut a = answer::answer(&f.dir, &record, path);
+            if asked == "x\ny" {
+                a.path = "x\ny".into();
+            }
+            let text = cli::render(&a, asked);
+            println!("{}", json!(["trace", {"files": {}, "ops": [[19, [serde_json::to_value(&a).unwrap(), asked]]]}, text]));
+        }
+        drop(f);
+        // Sections of every size around their share of the row budget.
+        for k in 1..=14 {
+            let mut f = Fixture::new(&[("src/x.rs", "")]);
+            for i in 0..k {
+                let n = 2000 + i;
+                f.add(&format!("llp/{n}-a.rfc.md"), &(head(&n.to_string(), "W", &format!("`src/w{i}/`")) + &props(&n.to_string(), &["fails"])));
+            }
+            let record = Record::read(&f.dir).unwrap();
+            let a = answer::answer(&f.dir, &record, "src");
+            let text = cli::render(&a, "src");
+            println!("{}", json!(["trace", {"files": {}, "ops": [[19, [serde_json::to_value(&a).unwrap(), "src"]]]}, text]));
+        }
+        let mut g = Fixture::new(&[("src/x.rs", "")]);
+        g.add("llp", "not a directory");
+        g.run("src");
+    }
+    {
         // kmutate on answer.lsrk: governing documents arriving out of order,
         // with equal keys (a stable sort), a citation after `_`, and a
         // malformed owners.toml and copy file in the findings.
