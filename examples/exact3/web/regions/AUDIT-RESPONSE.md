@@ -122,3 +122,23 @@ literal actions and bindings, candidate merging, non-Boolean guard
 results, scalar emission and restricted opcodes. The production graph
 walker uses an unlimited arena. Two test-only copies set its budget
 to one and four bytes and receive the same mutation as the original.
+
+## Recheck of the refuted row
+
+The full run regenerated 108 Rust vectors and 565 observations. The same
+565 results matched through the adapter. All 747 K cases passed in the
+three laser test arms and on wasm32, without exhausted fuel. The loader
+stream compared 1,000,000 inputs including 200,000 deliberate shared
+slashes with zero mismatches. All 97 deterministic mutations were
+refused. The isolated build recorded 2,199 approved and 1,029 residual
+checks with a 300,703-byte Wasm module. The 25 active unchanged region
+tests passed with one ignored. These results restore the loader to
+complete at rung 2 within the stated ABI. All 13 Rust paths occur once
+across the port's coverage tables. No row claims rung 3 or 4.
+
+The full invocation began at base 006. After the integration merge,
+`python3 -B ../../base/refresh.py vendor/base` found all nine files
+identical to 007 and copied zero. The isolated sibling files are unchanged
+copies from b6a8643bd. The six-group build also checked the newer pages
+and sanitizer from 549c1a092f. That build passed both Lean targets and
+189 embed calls.
