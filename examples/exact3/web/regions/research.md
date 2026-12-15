@@ -40,3 +40,22 @@ The result uses caller storage. Cold script staging borrows route, clock
 and control outputs. It retains no references after return. The existing
 wire tags suffice for opcodes. A reusable library template selector would
 reduce duplicated code once routing lands. No syntax change proposed.
+
+## Script and continuation checkpoint
+
+[observed] The scalar renderer borrows lowered values and emits all
+reads before DOM writes. The dynamic bridge builds a getter for every
+slot and schedules teardown on retirement. The continuation checks
+the script wrapper and each exact edit and uses a fallible stable order
+arena. One combined writer failed its Lean cutpoint check. Moving the
+splice loop to its own function passed. A lexical loan over a test
+array prevented a subsequent assignment (LSR1003). Initialize first.
+These checks support keeping K unchanged.
+
+[observed] The scoped adapter with scalar and continuation writers passed
+25 and ignored one. The optimized generator compared one million inputs
+each for SRI, collision, template point and loader substitution. The first
+two cold mutations exposed missing capacity and malformed-wrapper
+tests. The mutation run is sampled. [inferred] Stable insertion can cost
+quadratic time on reverse-sorted edits. Profile it before deciding to
+change the algorithm. Activation and publication costs remain unresolved.

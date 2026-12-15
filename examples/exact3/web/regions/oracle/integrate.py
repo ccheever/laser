@@ -81,6 +81,23 @@ def install(d):
         stop.as_bytes(),hooks.as_bytes(),&ids,module_url,press,submit,dst)).map_err(|_|"cold region wrapper")?;
     let script=ColdScript{code,module_url};
 ''')
+    patch("scalar_region.rs","    let mut js = String::new();","    let mut urls", "")
+    patch("scalar_region.rs","    if literal_build {\n        js.push_str", "    let finite =", (adapter/"scalar.rs").read_text())
+    patch("region_drafts.rs","        if cold.is_none()","            let shell = format!",(adapter/"drafts.rs").read_text())
+    patch("region_drafts.rs","            let needs_cover = joined","            cold_documents.push",'''
+            let needs_cover=regions_k::web_regions_cover(joined,document.covered,dynamic_url,crate::routes::split::active(plan,census)).unwrap();
+''')
+    patch("region_drafts.rs","    let mut samples =","    let targets:",'''
+    let matches=documents.iter().map(|(url,_)|plan.route_pattern(url).map_or(u32::MAX,|i|i as u32)).collect::<Vec<_>>();
+    let mut result=vec![0;plan.routes.len()];
+    let n=regions_k::web_regions_samples(&matches,fallback.map_or(u32::MAX,|i|i as u32),&mut result).unwrap();
+    assert_eq!(n,result.len() as i64);
+    let samples=result.into_iter().map(|v|v.checked_sub(1).map(|i|(&documents[i as usize].0,&documents[i as usize].1)));
+''')
+    patch("regions.rs","        let mut matches = template.match_indices", "        Ok(Self::at(start + offset",'''
+        let offset=usize::try_from(regions_k::web_regions_template(template.as_bytes(),source.as_bytes()).unwrap())
+            .map_err(|_|format!("Continuation template needs one {source:?} point"))?;
+''')
     return dict(RUSTC_WRAPPER=str(adapter/"wrapper.py"),REGION_LIBRARY=str(d))
 
 def integrated(d,quick=False):

@@ -112,7 +112,16 @@ def main(d):
         print(output,end="")
         Path("baseline.csv").write_text(output)
         return
+    program=reference()
+    for filename,name in [("region_cold.rs","digest"),("region_cold.rs","sri"),("literal_regions.rs","overlaps")]:
+        program+=original(filename,"pub(super) fn "+name+"(")
+    (d/"generate.rs").write_text(program+Path("oracle/generate.rs").read_text())
+    run("rustc","-O","--edition=2021",d/"generate.rs","-L",d,"-lstatic=regions","-o",d/"generate")
+    generated=int(run(d/"generate"))
+    assert generated>=1000000
     result=replay(d,src,True)
+    result["generated_per_entry"]=generated
+    result["generated_entries"]=["sri","overlap","template","loader_from"]
     result["refused"]=[]
     for old,new in [("i<as_i64(at)","i<=as_i64(at)"),("needle.len)>=0","needle.len)>99999")]:
         assert src.count(old)==1

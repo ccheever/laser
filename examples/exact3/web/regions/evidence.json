@@ -5,13 +5,13 @@
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rung1": {
     "command": "laser build regions.lsrk --release --lean --static-lib libregions.a --emit-abi abi + --target=wasm32",
-    "approved": 94,
-    "residual": 52,
-    "wasm_bytes": 119832
+    "approved": 1209,
+    "residual": 614,
+    "wasm_bytes": 223501
   },
   "rung2": {
     "ok": true,
-    "passed": 105,
+    "passed": 268,
     "failed": 0,
     "pilot_fuel": 5000000,
     "fuel_exhausted": 0,
@@ -21,8 +21,8 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 3211.15,
-    "wasm_passed": 105,
+    "elapsed_ms": 11506.17,
+    "wasm_passed": 268,
     "refused": [
       "i<as_i64(at) -> i<=as_i64(at)",
       "needle.len)>=0 -> needle.len)>99999"
