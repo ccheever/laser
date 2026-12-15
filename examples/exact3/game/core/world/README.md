@@ -27,7 +27,7 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 2,409 lines of oracle code include the Rust observers, K replay driver,
+Its 2,677 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. No Rust
@@ -48,6 +48,11 @@ Only a successful return makes the contents live for the current epoch.
 The vector specialization partitions a separate stable u64 loan evenly
 among all available slots. Keep its capacity fixed across calls. Clear
 resets logical length. A fresh request also resets retained capacity.
+gc_scratch_resize refuses stale tickets and sizes past the partition
+before writing. On growth it fills only the newly visible suffix.
+Shrink keeps the high-water capacity. The [callback replay](oracle/callbacks/replay.lsrk)
+specializes CostGame and Panics. It advances epochs, applies the fault
+flag for repeated clears and checks retry after both kinds of failure.
 The proof comparison receives the three hash words from history and
 returns all type keys used at the first mismatch. A short key output
 reports the full count for retry. The simulation caller creates and

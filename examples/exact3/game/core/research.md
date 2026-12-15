@@ -331,8 +331,8 @@ All 49 shared record probes gave the same results on this pin.
 
 [observed] Delivery passed its 23 initial replay tests, 129,318 folds,
 Wasm and 49 mutants before the first new adapter build stopped with
-`error[E0425]: cannot find function \`gc_resource_digest\` in module
-\`crate::gc\`` and the same error for gc_world_tick, gc_world_hz and
+``error[E0425]: cannot find function `gc_resource_digest` in module
+`crate::gc``` and the same error for gc_world_tick, gc_world_hz and
 gc_world_dt. The lead overlay assumed every caller supplied libjoined.a.
 Delivery supplies libgc.a. The root runner now requests --joined and
 keeps those extra four calls specific to the combined production build.

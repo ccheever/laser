@@ -23,6 +23,12 @@ bash "$here/oracle/record.sh" "$out"
 bash "$here/oracle/dense/check.sh" "$out"
 bash "$here/oracle/cow/check.sh" "$out"
 bash "$here/oracle/guards/check.sh" "$out"
+bash "$here/oracle/callbacks/record.sh" "$out"
+cmp callbacks/callbacks.txt "$here/oracle/callbacks/callbacks.txt"
+python3 "$here/oracle/callbacks/vectors.py"
+"$LASER" test callback_tests.lsrk --target=native64 | tee callbacks/tests.log
+"$LASER" build callbacks.lsrk --lean --release --target=wasm32 -o callbacks.wasm
+python3 "$here/oracle/mutate.py" callbacks | tee callbacks/mutations.log
 cmp staging.txt "$here/oracle/staging.txt"
 bash "$here/oracle/lending/record.sh" "$out"
 cmp lending.txt "$here/oracle/lending/lending.txt"
@@ -47,6 +53,6 @@ done
 "$LASER" build driver.lsrk --lean --release --target=wasm32 -o driver.wasm
 "$LASER" build res_driver.lsrk --lean --release --target=wasm32 -o res_driver.wasm
 "$LASER" build lend_driver.lsrk --lean --release --target=wasm32 -o lend_driver.wasm
-node "$here/oracle/wasm.mjs"
+node "$here/oracle/wasm.mjs" | tee wasm.log
 cmp compiler-pin <(pin)
 python3 "$here/oracle/evidence.py"

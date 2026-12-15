@@ -2,6 +2,7 @@
 import os
 from pathlib import Path
 import subprocess
+import sys
 
 edits = {
     'epoch': ('slots[0]+=1', 'slots[0]+=2'),
@@ -49,7 +50,31 @@ edits = {
     'immutable': ('store[3]!=0 or store[4]>=', 'false or store[4]>='),
     'abort': ('let released=gc_staging_cancel(edit store:)', 'let released=false'),
 }
-text = Path('tests.lsrk').read_text()
+suite = 'tests'
+if sys.argv[1:] == ['callbacks']:
+    suite = 'callback_tests'
+    edits = {
+        'resize_stale': ('ticket: loan.ticket): return false\n\tlet width=data.len/((slots.len-4)/6)\n\tif size',
+                         'ticket: loan.ticket): return true\n\tlet width=data.len/((slots.len-4)/6)\n\tif size'),
+        'resize_full': ('if size>width:', 'if size>=width:'),
+        'resize_refusal': ('if size>width: return false', 'if size>width: return true'),
+        'resize_grow': ('if size>old:', 'if size<old:'),
+        'resize_keep': ('in old..<size:', 'in 0..<size:'),
+        'resize_fill': ('data[start+i]=fill', 'data[start+i]=0'),
+        'resize_partition': ('data[start+i]=fill', 'data[i]=fill'),
+        'resize_capacity': ('if as_u64(size)>slots[at+4]:', 'if as_u64(size)!=slots[at+4]:'),
+        'resize_length': ('slots[at+3]=as_u64(size)', 'slots[at+3]=as_u64(old)'),
+        'resize_offset': ('slots[at+5]=as_u64(start)\n\tslots[at+3]=as_u64(size)',
+                          'slots[at+5]=0\n\tslots[at+3]=as_u64(size)'),
+        'even_tick': ('if tick%2!=0:', 'if tick%2==0:'),
+        'cost_repeat': ('key: 1, repeated:, fresh: false', 'key: 1, repeated: false, fresh: false'),
+        'retry_clear': ('let clear_failed=armed', 'let clear_failed=false'),
+        'retry_take': ('\n\t\tarmed=false', '\n\t\tarmed=true'),
+        'retry_release': ('success: failure==0', 'success: true'),
+        'retry_order': ('failure=2', 'failure=1'),
+        'retry_push': ('slots[at+3]=used+1', 'slots[at+3]=used'),
+    }
+text = Path(suite+'.lsrk').read_text()
 for name, (old, new) in edits.items():
     assert text.count(old) == 1, (name, old)
     f = Path(f'mut_{name}.lsrk')

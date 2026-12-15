@@ -4,6 +4,7 @@ import { strict as assert } from 'node:assert'
 for (const [file, module, method] of [
   ['lending.bin', 'lend_driver.wasm', 'laser_gc_lending_replay'],
   ['staging.bin', 'driver.wasm', 'laser_gc_world_replay'],
+  ['callbacks.bin', 'callbacks.wasm', 'laser_gc_callback_replay'],
   ['loans.bin', 'driver.wasm', 'laser_gc_scratch_replay'],
   ['resources.bin', 'res_driver.wasm', 'laser_gc_resources_replay'],
 ]) {

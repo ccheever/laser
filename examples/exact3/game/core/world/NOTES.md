@@ -189,3 +189,19 @@ ten seeded cost runs, each resize, both caught failures, the lengths
 before clearing, and each retry. A callback panic leaves one element
 for the retry to clear. A clear panic leaves the flag reset. The first
 capture alone earns no coverage.
+
+[observed] The replay places each cost run's arguments ahead of its
+individual observations. K decides which ticks use the buffer, how
+often to clear, what to initialize and when to publish the length.
+The backing starts nonzero so omitted fills are visible. Retention,
+shrink and regrowth, two disjoint partitions, a stale ticket and
+exhaustion have a separate private test. A caught failure returns the
+loan with success false. The trace distinguishes the two failure
+sites by both panic code and retained state before the retry.
+
+[observed] Nine debug Rust tests passed with one upstream ignore.
+All 189 callback observations matched under the three test arms and
+Wasm. Both K tests passed and all 17 mutations were rejected by
+tests. The callback Wasm driver approved 67/185 Lean sites. This
+does not establish the enclosing history, derived-cache or poison
+semantics. Those observations use the original simulation.

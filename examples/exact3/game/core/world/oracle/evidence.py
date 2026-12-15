@@ -20,6 +20,14 @@ def digest(name):
     return hashlib.sha256(Path(name).read_bytes()).hexdigest()
 
 
+callback_events = len(Path('callbacks/callbacks.txt').read_text().splitlines())
+assert callback_events == 189 and '9 passed; 0 failed; 1 ignored' in Path('callbacks/rust.log').read_text()
+assert 'Wasm matched callbacks.bin' in Path('wasm.log').read_text()
+callback_tests = re.search(r'(\d+)/(\d+) passed', Path('callbacks/tests.log').read_text())
+assert callback_tests and callback_tests[1] == callback_tests[2] == '2'
+callback_edits = [line.split()[1] for line in Path('callbacks/mutations.log').read_text().splitlines()
+                  if line.startswith('rejected ')]
+assert len(set(callback_edits)) == len(callback_edits) == 17
 guard_events = len(Path('guards/holds.txt').read_text().splitlines())
 assert guard_events == 373 and '8 passed; 0 failed' in Path('guards/rust.log').read_text()
 assert 'Wasm matched the guard trace' in Path('guards/wasm.log').read_text()
@@ -74,6 +82,7 @@ lend_mutations = [line.split()[1] for line in Path('lend-mutants.log').read_text
 assert len(set(lend_mutations)) == len(lend_mutations) >= 12
 mutations += [f'lending_{name}' for name in lend_mutations]
 mutations += [f'resource_{name}' for name in res_mutations]
+mutations += [f'callback_{name}' for name in callback_edits]
 mutations += [f'guard_{name}' for name in guard_edits]
 mutations += [f'cow_{name}' for name in cow_edits]
 mutations += [f'dense_{name}' for name in dense_edits]
@@ -91,9 +100,11 @@ evidence = {
               'commands': ['laser verify library.lsrk --lean --target={native64,wasm32} --json',
                            'laser build library.lsrk --lean --release --target=native64 --emit-abi abi --static-lib libworld.a',
                            'laser build library.lsrk --lean --release --target=wasm32 -o library.wasm']},
-        '2': {'files': ['game/core/src/world.rs', 'game/core/src/staged.rs', 'game/core/tests/staged.rs', 'game/core/tests/boundary.rs', 'game/core/tests/lending.rs', 'game/core/src/scratch.rs', 'game/core/src/resources.rs', 'game/core/examples/dense_digest.rs', 'game/core/tests/dense/twins.rs', 'game/core/tests/cow_paging_020.rs', 'game/core/tests/miri.rs'],
-              'scope': 'empty bundles and Transform staging, leaf removal, breaks, scratch loans and proof comparison, Counter resource transactions, clock, capability boundaries, Value lending, a copy-on-write Hot column, Anchor guard conflicts and the dense digest example',
-              'partial': ['game/core/src/world.rs', 'game/core/src/staged.rs', 'game/core/src/scratch.rs', 'game/core/src/resources.rs', 'game/core/tests/dense/twins.rs', 'game/core/tests/cow_paging_020.rs', 'game/core/tests/miri.rs'],
+        '2': {'files': ['game/core/src/world.rs', 'game/core/src/staged.rs', 'game/core/tests/staged.rs', 'game/core/tests/boundary.rs', 'game/core/tests/lending.rs', 'game/core/src/scratch.rs', 'game/core/src/resources.rs', 'game/core/examples/dense_digest.rs', 'game/core/tests/dense/twins.rs', 'game/core/tests/cow_paging_020.rs', 'game/core/tests/miri.rs', 'game/core/tests/scratch.rs', 'game/core/tests/scratch_boundaries.rs'],
+              'scope': 'empty bundles and Transform staging, leaf removal, breaks, scratch loans, proof comparison, retained resize and caught clear or callback failures, Counter resource transactions, clock, capability boundaries, Value lending, a copy-on-write Hot column, Anchor guard conflicts and the dense digest example',
+              'partial': ['game/core/src/world.rs', 'game/core/src/staged.rs', 'game/core/src/scratch.rs', 'game/core/src/resources.rs', 'game/core/tests/dense/twins.rs', 'game/core/tests/cow_paging_020.rs', 'game/core/tests/miri.rs', 'game/core/tests/scratch.rs', 'game/core/tests/scratch_boundaries.rs'],
+              'callback_events': callback_events, 'callback_sha256': digest('callbacks.bin'),
+              'callback_rust': {'passed': 9, 'ignored': 1},
               'guard_events': guard_events, 'guard_sha256': digest('guards/guards.bin'),
               'copy': cow, 'copy_sha256': digest('cow/cow.bin'),
               'dense': dense, 'dense_sha256': digest('dense/dense.txt'),
@@ -103,14 +114,17 @@ evidence = {
               'scratch_traces': loans, 'staging_events': sum(sum(row.values()) for row in traces.values()),
               'resource_events': resources, 'resource_vectors_sha256': digest('resources.bin'),
               'lending_traversals': lending, 'lending_vectors_sha256': digest('lending.bin'),
-              'events_per_arm': guard_events + cow['small_snapshots'] + sum(dense['three_arm'].values()) + sum(lending.values()) + sum(resources.values()) + loan_events + sum(sum(row.values()) for row in traces.values()),
+              'events_per_arm': callback_events + guard_events + cow['small_snapshots'] + sum(dense['three_arm'].values()) + sum(lending.values()) + sum(resources.values()) + loan_events + sum(sum(row.values()) for row in traces.values()),
               'staging_cases': len(traces)-1, 'boundary_cases': 3, 'lending_cases': 3, 'seeded_worlds': traces['seeded']['0'],
               'counts_by_operation': traces, 'vectors_sha256': digest('staging.bin'),
               'arms': ['native-O3', 'ASan/UBSan with forced checks', 'Pilot', 'wasm32'],
-              'native_tests': int(guard_tests[1]) + int(cow_tests[1]) + int(tests[1]) + int(res_tests[1]) + int(lend_tests[1]) + int(dense_tests[1]), 'mutations_rejected': len(mutations),
+              'native_tests': int(callback_tests[1]) + int(guard_tests[1]) + int(cow_tests[1]) + int(tests[1]) + int(res_tests[1]) + int(lend_tests[1]) + int(dense_tests[1]), 'mutations_rejected': len(mutations),
               'mutations_survived': 0, 'rejected': mutations,
               'commands': ['bash oracle/record.sh $out', 'bash oracle/dense/check.sh $out',
-                           'bash oracle/guards/check.sh $out', 'laser test guard-tests.lsrk --target=native64',
+                           'bash oracle/callbacks/record.sh $out', 'python3 oracle/callbacks/vectors.py',
+                           'laser test callback_tests.lsrk --target=native64',
+                           'laser build callbacks.lsrk --lean --release --target=wasm32 -o callbacks.wasm',
+                           'python3 oracle/mutate.py callbacks', 'bash oracle/guards/check.sh $out', 'laser test guard-tests.lsrk --target=native64',
                            'node oracle/guards/wasm.mjs', 'python3 oracle/guards/mutate.py',
                            'bash oracle/cow/check.sh $out', 'laser test tests.lsrk --target=native64 (cow)',
                            './native', 'node oracle/cow/wasm.mjs', 'python3 oracle/cow/mutate.py',

@@ -125,3 +125,21 @@ fn gc_sim_prove_scratch(slots: Slice[u64], tick, kept, loaded, opened: u64, edit
 				if count<keys.len: keys[count]=slots[at]
 				count+=1
 	return GcScratchMismatch(tick:, failed:, count:)
+
+// Resize a live vector in its own partition. Publish length only after
+// initialization. Shrinking preserves capacity but drops the suffix.
+fn gc_scratch_resize(edit slots: Slice[u64], edit data: Slice[u64], loan: GcScratch, size: u32, fill: u64) -> bool:
+	facets no_gc
+	if not gc_scratch_live(slots:, slot: loan.slot, ticket: loan.ticket): return false
+	let width=data.len/((slots.len-4)/6)
+	if size>width: return false
+	let at=gc_scratch_at(loan.slot)
+	let start=loan.slot*width
+	let old=as_u32(slots[at+3])
+	if size>old:
+		for i in old..<size:
+			data[start+i]=fill
+	if as_u64(size)>slots[at+4]: slots[at+4]=as_u64(size)
+	slots[at+5]=as_u64(start)
+	slots[at+3]=as_u64(size)
+	return true
