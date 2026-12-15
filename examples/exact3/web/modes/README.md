@@ -17,11 +17,11 @@ the returned prefix. A negative byte count discards the whole draft
 | fixed_pin, folded, control_tuples | web_modes_fixed, web_modes_folded, web_modes_control | Modes owns the reversed chain and tuple selection |
 | inputs, attached, attached_children | web_modes_inputs, web_modes_attached, web_modes_children | Modes orders direct children and pin expressions |
 | paint, child_runtime | web_modes_paint, web_modes_child_runtime | Modes writes DOM updates and mounting logic |
-| words, compose | web_modes_words, web_modes_compose | Modes owns tuple digits, alternatives and trap fallback |
-| read | web_mode_read | Modes schedules tuple and axis reads and returns names or diagnostic |
-| Ink (reads, pin, carries, resets, slots), ink_reach | web_modes_pending, web_modes_ink_reach, web_modes_union | Modes owns per-site flags and slot unions |
+| words, compose | web_modes_words, web_modes_compose, WebModesVisitor, web_modes_callback | Modes owns tuple digits, alternatives and trap fallback |
+| read | web_mode_read, web_modes_bridge | Modes schedules tuple and axis reads and returns names or diagnostic |
+| Ink (reads, pin, carries, resets, slots), ink_reach | web_modes_start_ink, web_modes_pending, web_modes_ink_reach, web_modes_union | Modes owns per-site flags and slot unions |
 | Ink::color, boundary_ink | web_modes_color, web_modes_boundary | Modes writes declarations and layer deltas |
-| Declaration (text, root_height, paired), leaf | web_modes_leaf | Modes checks shape and produces CSS and census deltas |
+| Declaration (text, root_height, paired), leaf | web_modes_leaf_step, web_modes_leaf | Modes checks shape and produces CSS and census deltas |
 
 | Rust item in window_mode | K counterpart | State owner |
 |---|---|---|
@@ -42,18 +42,21 @@ stay in the caller's plan. The caller supplies exclusive scratch and
 discards it on refusal. K owns both turn drafts and the traversal stacks,
 the order of evaluation within each supplied alternative, the tuple map,
 the ink path, slot union, CSS decisions, and the output cursors. K arenas
-expire on return. A -4 status or lower designates a domain refusal.
-The adapter publishes only successful prefixes. An empty CSS delta
-commits nothing. The original census checks for duplicate selector keys
-using the K equality decision.
+expire on return. Status -4 signals a domain refusal. Composition
+returns -5 for the next deferred expression and -6 for an expression
+error after replaying its preceding callbacks. K can reject a nested
+pin before returning that error. The adapter publishes only successful
+prefixes. An empty CSS delta commits nothing. The original census checks
+for duplicate selector keys using the K equality decision.
 
-The Rust publisher still owns caches, scope and expression lowering,
-theme recording, bridge calls, style values and the existing public Rust
-containers. In particular, finite alternatives are obtained before K
-assembles a template. This may change the first error if multiple levels
-fail. The adapter retains generic bridge Debug formatting and maps reads
-and commits into the sibling APIs. The full link is a compatibility test.
-These responsibilities keep mode.rs partial.
+The caller retains its caches, scope, public containers and plan.
+The sibling APIs supply expression lowering, the finite JS printer,
+theme recording, bridge calls and style declarations. A callback
+records a value and returns K's marker or empty ink result. K walks the
+alternatives, generates fallback branches and schedules further requests.
+The adapter packs typed error facts. K formats the diagnostic, including
+nested values. A shape check in K precedes each further style print and
+tuple request.
 
 ## Reproduction
 
@@ -66,7 +69,8 @@ The Linux fallback requires libseccomp.
 * `./check.sh` builds the K library, replays committed cases, checks
   generated inputs and script mutations, harvests the Rust reference in
   scratch, links K in place of the two modules, runs the matrix, census,
-  dependent and package, samples faults and writes evidence.json. Expect
+  dependent and package, tests 34 adapter entries against stock Rust and
+  a skipped-call control, samples faults and writes evidence.json. Expect
   a nonzero exit while the recorded suite failures remain.
 * `./check.sh k` builds and tests the committed vectors without Exact
   sources. `./check.sh bench` records nine alternating optimized process
@@ -81,7 +85,7 @@ The check compares the remaining joined dependency definitions against
 their source selections in oracle/stage.py. The standalone build imports
 the base modules beside the unchanged shared types file.
 
-The adapter contains 760 Rust lines. Other scaffolding in oracle
-contains 1,678 lines of Python, Rust, JavaScript and K tests. Counts
+The adapter contains 932 Rust lines. Other scaffolding in oracle
+contains 2,418 lines of Python, Rust, JavaScript and K tests. Counts
 exclude vectors, logs, generated bindings, check.sh and vendored code.
-There are 1,055 lines of production K in this group.
+There are 1,250 lines of production K in this group.
