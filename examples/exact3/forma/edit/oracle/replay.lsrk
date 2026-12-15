@@ -69,6 +69,65 @@ fn forma_edit_guard(row: Slice[u8]) -> bool:
 	let n=forma_edit_valid(p:, i: 0, edit words: words.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit err: err.as_mut_slice())
 	return n==expected.len and err.as_slice().eq_at(0,expected)
 
+fn forma_edit_copy_into(edit dst: Slice[u8], src: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if src.len>dst.len: return false
+	for k in 0..<src.len: dst[k]=src[k]
+	return true
+
+// A batch mode driven as the adapter drives it: a speculative mode (4 to
+// 6) settles in one call, a stepping mode (2, 3) carries the text from
+// segment to segment. Kind 0 is no answer, 1 text, 2 a refusal.
+fn forma_edit_batch_probe(row: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let mode=as_u32(row[1])
+	let src=row.tail(2+4).take(row.read_u32_le(2))
+	let a=6+src.len
+	let p=row.tail(a+4).take(row.read_u32_le(a))
+	let b=a+4+p.len
+	let roles=row.tail(b+4).take(row.read_u32_le(b))
+	let c=b+4+roles.len
+	let kind=row.read_u32_le(c)
+	let text=row.tail(c+8).take(row.read_u32_le(c+4))
+	let d=c+8+text.len
+	let count=row.read_u32_le(d)
+	let error=row.tail(d+8).take(row.read_u32_le(d+4))
+	var scan: FixedArray[u32,6144]=fixed_new()
+	var words: FixedArray[u32,12288]=fixed_new()
+	var tmp: FixedArray[u8,12288]=fixed_new()
+	var tape: FixedArray[u8,49152]=fixed_new()
+	var buf: FixedArray[u8,16384]=fixed_new()
+	var dst: FixedArray[u8,16384]=fixed_new()
+	var inv: FixedArray[u8,16384]=fixed_new()
+	var err: FixedArray[u8,16384]=fixed_new()
+	var res: FixedArray[u64,7]=fixed_new()
+	var cur: FixedArray[u8,16384]=fixed_new()
+	if not forma_edit_copy_into(edit dst: cur.as_mut_slice(), src:): return false
+	var used: u32=src.len
+	var start: u32=0
+	var single=false
+	for round in 0..<64:
+		let status=forma_apply_all_with(src: cur.as_slice().take(used), p:, roles:, start:, mode:, single:, edit scan: scan.as_mut_slice(), edit words: words.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit tape: tape.as_mut_slice(), edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice(), edit inverse: inv.as_mut_slice(), edit err: err.as_mut_slice(), edit result: res.as_mut_slice())
+		if status==7 and not single:
+			single=true
+		else if status==1 and kind==2:
+			return res[3]==as_u64(error.len) and err.as_slice().eq_at(0,error)
+		else if status==1 or status==6:
+			return kind==0 and mode>=4
+		else if status!=0:
+			return false
+		else:
+			if res[5]!=0 or res[6]!=0: return false
+			let n=as_u32(res[2])
+			if not forma_edit_copy_into(edit dst: cur.as_mut_slice(), src: dst.as_slice().take(n)): return false
+			used=n
+			start=as_u32(res[0])
+			if res[1]==0 or mode>=4:
+				if kind!=1 or used!=text.len or not cur.as_slice().eq_at(0,text): return false
+				return mode==4 or mode==6 or start==count
+			single=false
+	return false
+
 fn forma_edit_replay(s: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	var pos: u32=0
@@ -119,6 +178,8 @@ fn forma_edit_replay(s: Slice[u8]) -> bool:
 			if n!=expected.len or not result.as_slice().eq_at(0,expected): return false
 		else if tag==5:
 			if not forma_edit_guard(row): return false
+		else if tag==6:
+			if not forma_edit_batch_probe(row): return false
 		else: return false
 	return true
 
