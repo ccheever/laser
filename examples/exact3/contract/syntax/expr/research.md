@@ -178,3 +178,28 @@ and interpolations, and combines them with discarded list entries,
 match arms, argument lists and view headers. It compares all of the
 private state observed by the main probes and checks K invocation.
 The fixed public parse cases compare complete SyntaxError values.
+
+## Results after the audit
+
+The final archive used the integration branch containing compiler
+update 4 and snapshot 006 in the group join. The compiler and Rust
+versions come from evidence.json. Both native and Wasm builds
+certified 3,648 of 5,575 sites. The remaining 1,927 keep runtime
+checks. A separate build with RUST_TREE unset emitted identical
+joined source and Wasm bytes.
+
+All 329 three-arm checks passed, covering 55 unique lookahead streams,
+171 grammar cases, 80 surface cases and 23 private checks. Wasm
+matched 2,165 lookahead observations, 171 grammar cases, 80 surface
+cases and 1,016 supplementary cases. All 22 targeted mutations
+failed their designated tests. The native run passed 30 audit
+regressions, 1.2 million mixed inputs including 952,416 refusals,
+38 million direct adapter comparisons and one million UTF-8 inputs.
+Each of the 38 early-return controls was detected.
+
+The integrated adapter passed 167 syntax tests and one dependent test.
+All nine syntax test files, the dependent test file and the inline
+test module were byte-identical to the reference. The second sweep
+rejected both sampled faults on every implementation file, 32 in
+total with zero timeouts. The archived expr directory retained all
+64 file hashes. This run used Linux x86-64. No macOS host was available.

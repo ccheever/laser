@@ -97,3 +97,19 @@ the test added for it.
 | nodes.lsrk 2 | Skip the discarded child | discard_node checks the child request and CST interval |
 | nodes.lsrk 83 | Request a second style body | style_completion checks the final constructor |
 | dispatch.lsrk 69 | Drop the field descriptor | K and Wasm check the field and variant descriptors |
+
+## Verification
+
+A fresh archive of 6005bfd4a passed the complete check on Linux
+x86-64. All 64 files in the archived group kept their hashes.
+The native and Wasm builds also passed without RUST_TREE. The
+full run used Rust 1.100.1 and compiler 9d7587d8. See evidence.json
+for the recorded pins, hashes and counts.
+
+All 329 three-arm checks and 22 targeted faults passed. The native
+comparison matched every directed case, all 1.2 million mixed inputs
+and 38 million direct calls. The Cargo suites passed 167 syntax tests
+and one contract-validate test. The complete repeated mutation sweep
+rejected all 32 changes with zero timeouts. Its per-file results are
+in oracle/mutations.tsv. No sampled mutation remains unexplained.
+macOS arm64 was unavailable for this run.
