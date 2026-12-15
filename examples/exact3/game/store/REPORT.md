@@ -71,3 +71,7 @@ The 02:00 Pacific merge was already up to date. The joined native library built 
 ## Fifth and sixth merges
 
 The fifth check added 528 wire header and backing window cases, 90 row address cases, 90 width cases and 60 equality cases. It picked up three extra hold tests during the run. The production operations were unchanged during the run. A separate fresh check began on the sixth merge with the extended portable and paged replays. The [base mutation audit](base/mutations.json) refused 534 of 545 sampled changes with eleven equivalent changes and zero timeouts. These counts include compile failures. They are separate from the manual changes and probes on shared operations. All file statuses and the frozen interface stayed unchanged.
+
+## Additional probes of inherited operations
+
+The separate audit of twelve original group files sampled 421 changes. Including follow-ups, 403 were refused, twelve preserve behavior for valid callers and six timed out after 90 seconds. The timeouts involve two dense scans, three column hash loops and one hold scan. [Integration notes](LEAD-NOTES.md) list the exact edits and requested changes. Unmodified controls passed. Only selected changes were rerun for marks, the page directory, the hold scan and the column codec. This tally excludes the lead's base audit and the manual mutations.

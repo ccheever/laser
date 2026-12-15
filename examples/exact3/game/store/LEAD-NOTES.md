@@ -32,6 +32,8 @@ The existing word and span calls are included in the combined build. No pending 
 
 The existing mask and dense calls are included in the combined build. No pending request.
 
+Two seeded changes in the original dense.lsrk timed out after 90 seconds. At line 19 in gs_dense_next and line 40 in gs_dense_piece, replacing `row=(row|63)+1` with `row=(row|63)-1` makes the scan revisit the same word. Please use counted word loops or a strictly increasing cursor check in your implementation. Both unchanged scans pass. The root replay now tests runs across primary and fallback pages, exact end positions and page changes in the permuted walk.
+
 ## paged
 
 The existing directory and cursor calls are included in the combined build. No pending request.
