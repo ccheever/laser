@@ -23,12 +23,12 @@ apple/src/snapshot.rs	snapshot	hooks,reorder,revisions
 apple/src/tests.rs	session	exchanges,hooks,revisions,sessions
 apple/src/text.rs	text	hooks,labels,sessions
 apple/src/tier2_text.rs	text	revisions,sessions
-apple/src/viewport.rs	window	revisions,sessions,windows
+apple/src/viewport.rs	window	columns,revisions,sessions
 apple/src/window.rs	window	hooks,labels,revisions,sessions,wakes,windows
 apple/src/window/launch.rs	window	hooks,wakes,windows
 apple/tests/core_product.rs	session	hooks,revisions,sessions
 apple/tests/ibex_carrier.rs	calls	calls,completions,hooks,jobs,mailbox,notices,revisions,sessions,wakes
-apple/tests/layout_env_abi_1245.rs	window	revisions,sessions,windows
+apple/tests/layout_env_abi_1245.rs	window	columns,revisions,sessions
 apple/tests/native.rs	session	revisions,sessions
 apple/tests/styled.rs	text	hooks,labels,sessions
 apple/tests/window_abi_1212.rs	window	hooks,revisions,sessions,wakes,windows

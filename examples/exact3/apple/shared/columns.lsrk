@@ -1,0 +1,24 @@
+from "types.lsrk" import AppleColumnRect
+
+// The engine lends settled geometry. Apple owns the ordered output rows.
+// visible is a C bool on the wire, represented as 0 or 1 in the K row.
+pub fn apple_shared_column_push(edit rows: Arena[AppleColumnRect], column, x_px, width_px: u32, visible: bool) -> bool:
+	var bit: u8=0
+	if visible: bit=1
+	return rows.push(AppleColumnRect(column:, x_px:, width_px:, visible: bit))
+
+pub fn apple_shared_column_at(rows: Arena[AppleColumnRect], index: u32) -> AppleColumnRect:
+	requires index<rows.len
+	return rows.at(index)
+
+// The output arena represents an already allocated caller buffer. Keep
+// untouched slots after the returned count, even on short writes.
+pub fn apple_shared_column_copy(session, output, loaded, supported: bool, rows: Arena[AppleColumnRect], cap: u64, edit dst: Arena[AppleColumnRect]) -> u32:
+	facets fuel
+	if not session or not output or not loaded or not supported: return 0
+	var n: u32=0
+	for i in 0..<rows.len:
+		if i>=dst.len or as_u64(i)>=cap: break
+		dst[i]=rows.at(i)
+		n+=1
+	return n

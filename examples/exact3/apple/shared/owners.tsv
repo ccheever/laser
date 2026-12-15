@@ -3,7 +3,7 @@ AppHandle	windows
 AppleGestureSession.queues	queues
 Cancel	hooks
 ClipboardEmit	hooks
-ColumnRectC	windows
+ColumnRectC	columns
 ControllerRequest	sessions
 ExactReorderRow	reorder
 ExactReorderRowEmit	reorder

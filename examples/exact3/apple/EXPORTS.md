@@ -23,6 +23,19 @@ pub pub fn apple_shared_call_commit(edit rows: Arena[AppleLiveCall], ticket, seq
 pub pub fn apple_shared_call_take(edit owner: ApplePending, edit rows: Arena[AppleLiveCall], ticket: u64, edit result: AppleCall) -> bool:
 ```
 
+## columns
+
+[shared/columns.lsrk](shared/columns.lsrk) · [Client](shared/tests/columns.lsrk)
+
+Copy settled columns in engine order up to the smaller of the loan length and capacity. Never write the unused suffix.
+
+```text
+pub pub fn apple_shared_column_push(edit rows: Arena[AppleColumnRect], column, x_px, width_px: u32, visible: bool) -> bool:
+pub pub fn apple_shared_column_at(rows: Arena[AppleColumnRect], index: u32) -> AppleColumnRect:
+	requires index<rows.len
+pub pub fn apple_shared_column_copy(session, output, loaded, supported: bool, rows: Arena[AppleColumnRect], cap: u64, edit dst: Arena[AppleColumnRect]) -> u32:
+```
+
 ## completions
 
 [shared/completions.lsrk](shared/completions.lsrk) · [Client](shared/tests/completions.lsrk)

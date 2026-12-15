@@ -105,7 +105,7 @@ the caller and its Rust comparison use it.
 | session | calls, exchanges, frames, hooks, labels, reorder, revisions, sessions, wakes, windows |
 | snapshot | hooks, reorder, revisions |
 | text | hooks, labels, revisions, sessions |
-| window | hooks, labels, revisions, sessions, wakes, windows |
+| window | columns, hooks, labels, revisions, sessions, wakes, windows |
 | contracts | No shared type change. The tests inspect source directly. |
 
 ### Session, window, calls, text and canvas
@@ -502,6 +502,15 @@ Import from [shared/wakes.lsrk](shared/wakes.lsrk). Hold through notification an
 ## Window
 
 The controller consumer in `apple/src/window/controller.rs` (76 lines) now uses `window/controller/entry.lsrk` and `apple_shared_session_controller` from `shared/sessions.lsrk`. Replace both macro bodies with the call in `window/oracle/controller_shim.rs`. K selects the operation, keyboard presence, layout defaults and payload. Keep the engine operation and resize recorder in their own rows. See the skip and replacement results in window/evidence.json.
+
+### columns
+
+Import from [shared/columns.lsrk](shared/columns.lsrk). Copy settled columns in engine order up to the smaller of the loan length and capacity. Never write the unused suffix.
+
+`apple_shared_column_push`, `apple_shared_column_at`, `apple_shared_column_copy`.
+
+- `apple/src/viewport.rs` (359) — `ColumnRectC`
+- `apple/tests/layout_env_abi_1245.rs` (354) — `ColumnRectC`
 
 ### hooks
 
