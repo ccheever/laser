@@ -4,3 +4,4 @@ owners.lsrk	20	end>n to end>=n	When end equals n the extra assignment writes its
 owners.lsrk	33	true to false	The sort has finished writing the index. The token builder ignores its return value.
 sync.lsrk	41	priority<work[slot] to priority<=work[slot]	The added assignment on equality stores exactly the priority already present.
 sync.lsrk	159	i<3 to i<=3	The extra read at i=3 is within the part at word 18. The next statement unconditionally replaces that word with tint before it is written to the output.
+sync.lsrk	48	rows[r+4]>=rank to rows[r+4]>rank	Each canonical owner has a distinct rank below GMSH_NONE. Only its last row can set rank. A subsequent row at the same rank would have to belong to the same owner after its last row.

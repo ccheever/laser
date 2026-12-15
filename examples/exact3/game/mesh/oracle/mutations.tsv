@@ -52,3 +52,7 @@ merge-exhausted	a<mid and gmsh_compare	a<=mid and gmsh_compare
 empty-keys	if n==0: return 0\n\tlet stride=pool.len/4	if false: return 0\n\tlet stride=pool.len/4
 late-conflict	if p[at+14]!=0 and (p[at+14]!=owner or not gmsh_same_scope(p: p.tail(0), at:, scope:)):	if false:
 bound-result	p[slot*GMSH_PART+11]=1\n\treturn true	p[slot*GMSH_PART+11]=1\n\treturn false
+model-end	model<models.len/4 and part<	model<=models.len/4 and part<
+release-empty	if work[head]==0: return true	if work[head]==0: return false
+sync-empty	if count==0: return 0\n\tlet indexed=gmsh_claims_by_owner	if false: return 0\n\tlet indexed=gmsh_claims_by_owner
+repeat-link	if early and p[at+14]==0:	if true:

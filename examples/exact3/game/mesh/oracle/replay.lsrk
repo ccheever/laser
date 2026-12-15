@@ -410,6 +410,7 @@ fn replay_gmsh_producer(d: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	if not gmsh_sorted_claims(): return false
 	if not gmsh_merge_edges(): return false
+	if not gmsh_link_edges(): return false
 	if not gmsh_transfer_edges(): return false
 	if not gmsh_projection(): return false
 	if not gmsh_preflight_edges(): return false
@@ -548,3 +549,30 @@ fn gmsh_merge_edges() -> bool:
 	for i in 0..<5: scratch[i]=i*5
 	let sorted=gmsh_sort(pool: data, n: 5, stride: 5, edit work: scratch)
 	return scratch[0]==0 and scratch[1]==10 and scratch[2]==5 and scratch[3]==15 and scratch[4]==20
+
+// A retained claim must occupy exactly one link even in single-pass mode.
+// The normal adapter lends no work words when there are no tint rows.
+fn gmsh_link_edges() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u32,7]=fixed_new()
+	var models: FixedArray[u32,4]=fixed_new()
+	var p: FixedArray[u32,25]=fixed_new()
+	var rows: FixedArray[u32,6]=fixed_new()
+	var log: FixedArray[u32,9]=fixed_new()
+	var work: FixedArray[u32,4]=fixed_new()
+	models[3]=1
+	let model=models.as_slice()
+	let empty=model.take(0)
+	if gmsh_held(models: model, model: 1, part: 0): return false
+	if not gmsh_held(models: model, model: 0, part: 0): return false
+	p[14]=1
+	let scratch=work.as_mut_slice()
+	if gmsh_sync(s: s.as_slice(), models: model, edit p: p.as_mut_slice(), meshes: empty, rows: empty, scope: 0, edit log: log.as_mut_slice(), edit work: scratch.take_mut(0))!=0: return false
+	if p[14]!=1 or log[2]!=0: return false
+	s[1]=8
+	rows[0]=1
+	rows[5]=1
+	if gmsh_sync(s: s.as_slice(), models: model, edit p: p.as_mut_slice(), meshes: empty, rows: rows.as_slice(), scope: 0, edit log: log.as_mut_slice(), edit work: scratch)!=0: return false
+	if scratch[2]!=1 or scratch[0]!=0: return false
+	if not gmsh_release(edit p: p.as_mut_slice(), owner: 2, keep: GMSH_NONE, edit log: log.as_mut_slice(), edit work: scratch): return false
+	return p[14]==1 and log[2]==0
