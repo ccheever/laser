@@ -28,3 +28,13 @@ pub fn test_gc_utf8_roll_boundary() -> bool:
 	if both.status!=1 or both.draw!=0: return false
 	let invalid=gc_draw(seed: 4, tick: 3, index: 2, selector: 4, kind: 1, value: 0, name: b"", purpose: b"")
 	return invalid.status==3
+
+pub fn test_gc_clock_boundary() -> bool:
+	facets no_gc
+	let plain=gc_clock_draw(seed: 1, now: 0, at: 912, kind: 2, value: 0, index: 1, explicit_tick: false, numbered: false, fault: false, purpose: b"growth")
+	let delayed=gc_clock_draw(seed: 1, now: 912, at: 0, kind: 2, value: 0, index: 1, explicit_tick: true, numbered: false, fault: false, purpose: b"growth")
+	let fault=gc_clock_draw(seed: 1, now: 912, at: 0, kind: 2, value: 0, index: 1, explicit_tick: true, numbered: false, fault: true, purpose: b"growth")
+	if plain.draw!=delayed.draw or fault.draw==plain.draw: return false
+	if plain.draw!=1293872004330071347: return false
+	let invalid=gc_name_words(b"\xc0\xbf")
+	return invalid.kind==0

@@ -10,7 +10,8 @@ fn gc_mix(h, word: u64) -> u64:
 	let z=(y^(y>>27))*%0x94d049bb133111eb
 	return z^(z>>31)
 
-fn gc_roll_key_words_u64(value: u64) -> GcRollKey:
+@export_abi
+pub fn gc_roll_key_words_u64(value: u64) -> GcRollKey:
 	facets no_gc
 	return GcRollKey(kind: 2, value:)
 
@@ -66,3 +67,14 @@ pub fn gc_chance_id() -> u64:
 	facets no_gc
 	certify no_alloc, no_trap
 	return GC_CHANCE_ID
+
+@export_abi
+pub fn gc_entity_words(index, generation: u32) -> GcRollKey:
+	facets no_gc
+	return gc_roll_key_words_entity(GcEntity(index:, generation:))
+
+@export_abi
+pub fn gc_name_words(text: Slice[u8]) -> GcRollKey:
+	facets no_gc
+	if not gd_utf8(text): return GcRollKey(kind: 0, value: 0)
+	return gc_roll_key_words_str(text)

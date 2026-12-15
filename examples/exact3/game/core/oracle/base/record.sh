@@ -24,3 +24,8 @@ rustc --edition 2021 -O -C overflow-checks=yes -C codegen-units=1 \
     "${libs[@]}" "$out/vectors.rs" -o "$out/record"
 cd "$out"
 ./record
+cd "$LANE_ROOT/rust/game"
+rustc --edition 2021 -O -C overflow-checks=yes -C codegen-units=1 \
+    --extern exact_game_core="$CARGO_TARGET_DIR/release/libexact_game_core.rlib" \
+    "${libs[@]}" "$g/oracle/base/reference.rs" -o "$out/addresses"
+"$out/addresses" > "$out/reference.txt"

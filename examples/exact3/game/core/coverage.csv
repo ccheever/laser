@@ -49,7 +49,7 @@ game/core/src/save/autosave.rs,863,src,untouched,0,,archives
 game/core/src/save/autosave/assemble.rs,241,src,untouched,0,,archives
 game/core/src/save/autosave/format.rs,498,src,untouched,0,,archives
 game/core/src/save/frozen.rs,411,src,untouched,0,,archives
-game/core/src/save/lz.rs,217,src,partial,0,base/lz.lsrk,base. Initial compressor. Oracle replay and decompression pending.
+game/core/src/save/lz.rs,217,src,complete,0,base/lz.lsrk base/lz_decode.lsrk base/sections.lsrk,"base. K selects capacity, encodes, decodes, validates and publishes ranges in a loan. The adapter supplies the Rust Vec backing."
 game/core/src/save/migration.rs,915,src,untouched,0,,saves
 game/core/src/scratch.rs,173,src,untouched,0,,world
 game/core/src/sim.rs,869,src,untouched,0,,history
@@ -78,7 +78,7 @@ game/core/src/view.rs,1218,src,untouched,0,,views
 game/core/src/warn.rs,144,src,untouched,0,,tools
 game/core/src/watch.rs,262,src,untouched,0,,tools
 game/core/src/why.rs,117,src,untouched,0,,tools
-game/core/src/world.rs,388,src,partial,0,base/world_chance.lsrk,"world. Four clock projections implemented by base. Rust owns storage, simulation and fault injection."
+game/core/src/world.rs,388,src,partial,0,base/world_chance.lsrk,"world. Four roll methods in K. Rust still owns World storage, updates, resources, capabilities and store fault flags."
 game/core/tests/autosave_019.rs,657,test,untouched,0,,archives
 game/core/tests/before.rs,141,test,untouched,0,,reads
 game/core/tests/boundary.rs,173,test,untouched,0,,world

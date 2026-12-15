@@ -71,3 +71,40 @@ with the purpose literal in its body against the public Rust method.
 Inlining, constant propagation, ABI costs and World access may differ.
 The measurements include neither simulation setup time nor a full game.
 They do not establish replacement parity.
+
+## Transition to recorded replay
+
+[observed] At the ede7efbc integration snapshot, game/data provides
+gd_fnv1a and gd_utf8. Vendored text and digest replace both local
+implementations. Earlier timing and verification numbers describe
+the previous join. Keep their source revision fbc43a51 for comparison.
+
+[observed] The reference harvest runs all default test binaries with
+three input logging calls inserted into a private copy. It records
+per-thread order and interns exact repeats of these pure calls only.
+No Rust test is edited. A separate program links the untouched release
+library and includes the original private save/lz.rs by path to obtain
+answers. It checks Invalid's message as well as recording the offset.
+Rust source and inputs stay outside the generated K implementation.
+The initial vector reader failed to compile with E0599 for
+`split_off_first_chunk`. Taking a checked prefix with split_off fixed it.
+
+[observed] The compressor join initially failed with
+`Lean certify gate failed on \`lz\` (72 residual site(s)): function 8 failed Lean cutpoint check, function 9 failed Lean cutpoint check, function 10 failed Lean cutpoint check`.
+Binding the division before the loop fixed it. The resulting isolated
+encoder approved 36/75 sites. The decoder uses forward copying for both
+overlapping and disjoint matches. It validates even with no space for
+output, so the first malformed offset still wins. The section prefix
+stays committed through a failed write. The discarded suffix may have
+changed. The next call can reuse it.
+
+[observed] The largest decoded fixture, 1,048,581 bytes, exceeded
+`FixedArray[T, N] requires positive integer length N <= 1048576`.
+One replay instantiates the same decoder over a K byte arena. It does
+not change any operations in the loop. The original slice version runs
+on that fixture in Wasm and the adapter. See lane BLOCKERS.md for the
+arena and Wasm limitations. The adapter allocates a Vec of K's selected
+capacity for returning bytes to Rust. K owns the logical allocation,
+hash table, format, validation, rejection and publication. There is no
+Rust algorithm fallback. The adapter and reference byte loans must fit
+the u32 slice ABI. Portable offsets are independent of host usize.
