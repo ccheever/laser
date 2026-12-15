@@ -257,6 +257,7 @@ pub fn test_cl_bodies_order_and_refusals() -> bool:
 	rows[1]=1
 	rows[2]=1
 	rows[3]=1
+	order[1]=99
 	if cl_body_order(rows: rows.as_slice(),pool: b"ba",edit order: order.as_mut_slice())!=2: return false
 	if order[0]!=1 or order[1]!=0: return false
 	if cl_body_order(rows: rows.as_slice().take(3),pool: b"ba",edit order: order.as_mut_slice())!=CE_BAD: return false
@@ -268,3 +269,36 @@ pub fn test_cl_bodies_order_and_refusals() -> bool:
 	if cl_body_pattern(body: b"\x01\x02",edit dst: dst.as_mut_slice().take_mut(10),edit w:): return false
 	var t=ce_writer(4294967295)
 	return not cl_body_pattern(body: b"\xff",edit dst: dst.as_mut_slice().take_mut(9),edit w: t)
+
+@export_abi
+pub fn test_cl_native_scopes() -> bool:
+	facets fuel
+	if cl_json_word(s: b"\"g",lo: 0,hi: 2,word: b"grants"): return false
+	if cl_grant(b"[")!=4: return false
+	if cl_grant(b"{\"grants\":[\"clipboard.write\"],\"extra\":{\"grants\":null}}")!=1: return false
+	if cl_grant(b"{\"grants\":[],\"other\":[\"clipboard.write\"]}")!=3: return false
+	return cl_grant(b"{\"grants\":[\"grants\",\"clipboard.write\"]}")==1
+
+@export_abi
+pub fn test_cl_fonts_no_face_payload() -> bool:
+	facets fuel
+	var rows: FixedArray[u32, 5]=fixed_new()
+	var dst: FixedArray[u8, 128]=fixed_new()
+	rows[1]=1
+	rows[4]=1
+	return cl_serialize_custom_font_stacks(rows: rows.as_slice(),pool: b"",edit dst: dst.as_mut_slice())==CP_DISPLAY_NONE
+
+@export_abi
+pub fn test_cl_cli_query_spans() -> bool:
+	facets fuel
+	var st: FixedArray[u32, 6]=fixed_new()
+	var ends: FixedArray[u32, 3]=fixed_new()
+	var answers: FixedArray[u8, 2]=fixed_new()
+	st[0]=2
+	st[2]=1
+	if cl_step(args: b"", ends: ends.as_slice(), result: 0,edit state: st.as_mut_slice(),edit answers: answers.as_mut_slice())!=11: return false
+	st[0]=2
+	ends[1]=1
+	if cl_step(args: b"", ends: ends.as_slice(), result: 0,edit state: st.as_mut_slice(),edit answers: answers.as_mut_slice())!=CP_DISPLAY_NONE: return false
+	ends[0]=2
+	return cl_step(args: b"ab", ends: ends.as_slice(), result: 0,edit state: st.as_mut_slice(),edit answers: answers.as_mut_slice())==CP_DISPLAY_NONE
