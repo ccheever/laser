@@ -14,7 +14,7 @@ from pathlib import Path
 
 # Resolve paths relative to the caller before switching to the crate.
 root=Path(__file__).resolve().parent.parent
-for name in ("CARGO_TARGET_DIR","LASER_CACHE_DIR","RUST_TREE","KPORT"):
+for name in ("CARGO_TARGET_DIR","LASER_CACHE_DIR","RUST_TREE"):
     if os.environ.get(name):
         os.environ[name]=str(Path(os.environ[name]).resolve())
 for name in ("LASER","LASER_LEAN_CHECK"):
@@ -30,14 +30,7 @@ abi=work/"abi"
 src=work/"regions.lsrk"
 
 def compiler_id():
-    # Prefer the rollout manifest to an older shell's cached environment.
-    pin=Path(os.environ["KPORT"])/"compiler-pin" if "KPORT" in os.environ else None
-    if pin and pin.is_file():
-        commit=pin.read_text().strip()
-    elif os.environ.get("COMPILER_PIN"):
-        commit=os.environ["COMPILER_PIN"]
-    else:
-        commit=subprocess.check_output(["git","-C",Path(laser).parent,"rev-parse","HEAD"],text=True).strip()
+    commit=os.environ.get("K_PIN") or os.environ["LASER_PIN"]
     assert re.fullmatch("[0-9a-f]{40}",commit)
     return commit,hashlib.sha256(Path(laser).read_bytes()).hexdigest()
 
@@ -114,7 +107,7 @@ if sys.argv[1:]==["k"]:
 rust=Path(os.environ["RUST_TREE"])
 if not report["rust_pin"]:
     report["rust_pin"]=subprocess.check_output(["git","-C",rust,"rev-parse","HEAD"],text=True).strip()
-if work.is_relative_to(rust) or root.is_relative_to(work):
+if target.is_relative_to(rust) or target.is_relative_to(root) or root.is_relative_to(work):
     raise ValueError("Use a private target outside the input trees")
 copies=tempfile.TemporaryDirectory(dir=work)
 copies_dir=Path(copies.name)
@@ -133,6 +126,12 @@ template=(rust/"engine/core-regions/src/template.rs").read_text()
 (crate/"examples/harvest/predicates.rs").write_text(template[template.index("fn is_literal_code("):template.index("/// The panel link")])
 (crate/"examples/harvest").mkdir(exist_ok=True)
 (crate/"examples/harvest/body.rs").write_text(body)
+lib=(rust/"engine/core-regions/src/lib.rs").read_text()
+harvest=crate/"examples/harvest"
+(harvest/"counts.rs").write_text(lib[lib.index("fn counted<"):lib.index("pub mod mounted;")])
+(harvest/"own.rs").write_text(original[original.index("fn own_with("):original.index("impl Forest {")])
+held=template[template.index("let held = match *p.code(r.subject)"):template.index("                Ok(Region {",template.index("let held = match *p.code(r.subject)"))]
+(harvest/"held.rs").write_text("fn held(p:&exact_plan::Plan, code:&[u8])->bool {"+held.replace("p.code(r.subject)","code")+"held }")
 cargo = ["--offline","--locked","-p","exact-core-regions"]
 if sys.argv[1:]==["bench"]:
     build()
@@ -140,7 +139,11 @@ if sys.argv[1:]==["bench"]:
     run("cargo","rustc",*cargo,"--release","--example","bench","--","-L",abi,cwd=ws)
     print(run(Path(os.environ["CARGO_TARGET_DIR"])/"release/examples/bench"))
     sys.exit()
-run("cargo","build",*cargo,"--features","app-modules","--example","vectors",cwd=ws)
+# Distinguish example inputs even when Cargo still remembers a disposable
+# workspace with a different path and an earlier set of vectors.
+vector_id=digest(Path("oracle/vectors.rs").read_text())
+run("cargo","rustc",*cargo,"--features","app-modules","--example","vectors",
+    "--","--cfg","regions_reference_"+vector_id,cwd=ws)
 program = Path(os.environ["CARGO_TARGET_DIR"])/"debug/examples/vectors"
 vectors = run(program)
 (work/"vectors.lsrk").write_text(vectors)
@@ -189,6 +192,18 @@ with ThreadPoolExecutor(max_workers=2) as pool:
 # committed campaign locally so an independent build needs no lane tools.
 section["kmutate"]=json.loads(run("python3","oracle/recheck.py").splitlines()[-1])
 verify()
+section=report["generated"]={}
+os.environ["REGIONS_BINDING"]=str(abi/"regions.rs")
+run("cargo","rustc",*cargo,"--features","app-modules","--release","--example","generated","--","-L",abi,
+    "--cfg","regions_generated_"+digest(Path("oracle/generated.rs").read_text()+raw+binary),cwd=ws)
+stats=run(target/"release/examples/generated").strip()
+summary={k:int(v) for k,v in re.findall(r"(\w+)=(\d+)",stats)}
+assert summary["cases"]>=summary["arguments"]>=1_000_000
+section.update(seed=summary["seed"],generator_sha256=digest(Path("oracle/generated.rs").read_text()))
+section["comparisons"]={name:summary["cases"] for name in (
+    "cr_own(index=true)","cr_own(index=false)","cr_resource","cr_literal_argument",
+    "cr_external","cr_held","cr_next","cr_numbered","cr_named_event","cr_prepare")}
+section["comparisons"]["cr_argument"]=summary["arguments"]
 section=report["wasm32"]={}
 wasm=work/"regions.wasm"
 run(laser,"build",test,"--target=wasm32","--lean","--release","-o",wasm)

@@ -453,7 +453,7 @@ pub fn test_cr_mut_mounted() -> bool:
 	var trie: FixedArray[u64, 21]=fixed_new()
 	if cr_control_id(rows: trie.as_slice().take(0), slot: 1, gen: 0)!=CR_NONE: return false
 	trie[0]=1
-	trie[1]=1
+	trie[1]=3
 	if cr_find_site(rows: trie.as_slice(), count: 3, id: 0, stop: 0)!=CR_NONE: return false
 	trie[1]=0
 	if cr_find_site(rows: trie.as_slice(), count: 3, id: 0, stop: 0)!=CR_NONE: return false
@@ -613,6 +613,7 @@ pub fn test_cr_mut_lib() -> bool:
 	if cr_numbered(data: b"d18446744073709551614:xx", offset: 23, kept: false, edit slots: more.as_mut_slice(), edit dst: full.as_mut_slice())!=-4: return false
 	var seq: FixedArray[u64, 2]=fixed_new()
 	if cr_numbered(data: b"x", offset: 0, kept: true, edit slots: seq.as_mut_slice(), edit dst: full.as_mut_slice())!=0: return false
+	if seq[1]!=1: return false
 	if cr_numbered(data: b"xd1:x", offset: 1, kept: true, edit slots: seq.as_mut_slice(), edit dst: full.as_mut_slice())!=0: return false
 	if cr_numbered(data: b"xd1:xx", offset: 5, kept: false, edit slots: seq.as_mut_slice(), edit dst: full.as_mut_slice())!=4: return false
 	if not cr_equal(a: full.as_slice(), b: b"d2:x"): return false

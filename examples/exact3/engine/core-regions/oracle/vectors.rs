@@ -39,6 +39,8 @@ fn parse_case(s: &str) {
 }
 
 fn main() {
+    member_cases();
+    descending();
     audit_edges();
     leaf_descent();
     delivered();
@@ -1059,6 +1061,18 @@ fn audit_edges() {
     println!("\treturn cr_node(rows: rows.as_slice().take(3), slot: 0, gen: 0)==4294967296");
     let p = simple_plan();
     let f = forest(&p);
+    for name in ["d18446744073709551615:s:a", "d18446744073709551614:s:a"] {
+        let hook=std::panic::take_hook();
+        std::panic::set_hook(Box::new(|_|{}));
+        let result=std::panic::catch_unwind(std::panic::AssertUnwindSafe(||{
+            let items=Value::list(vec![Value::str("a"),Value::str("a")]);
+            f.occurrences(0,&p,&mut Landing {items,record:Value::Unit},&Wide(name))
+        }));
+        std::panic::set_hook(hook);
+        let Err(e)=result else {panic!("expected checked addition overflow for {name}")};
+        let msg=e.downcast_ref::<&str>().copied().or_else(||e.downcast_ref::<String>().map(String::as_str));
+        assert_eq!(msg,Some("attempt to add with overflow"));
+    }
     for (i, n) in ["4294967294","4294967295","4294967296","+4294967296","18446744073709551613","18446744073709551616"].iter().enumerate() {
         let name = format!("d{n}:s:a");
         let items = Value::list(vec![Value::str("a"),Value::str("a")]);
@@ -1091,6 +1105,55 @@ fn leaf_descent() {
         let found = f.prepare_leaf_plan(0, 1, &p).is_some();
         assert_eq!(found, !external);
         println!("\tif cr_nested_leaf(code: {})!={found}: return false", lit(p.code(subject)));
+    }
+    println!("\treturn true");
+}
+
+// The private member walk gets its expected constructor stream from Rust.
+fn member_cases() {
+    use exact_js_value::{from_json,Shape};
+    use exact_plan::Value;
+    let shape=Shape::record(vec![
+        ("a".into(),Shape::Option(Shape::List(Shape::Number.into()).into())),
+        ("b".into(),Shape::String)
+    ]);
+    println!("pub fn test_cr_record_oracle() -> bool:");
+    for raw in [r#"{"b":"x","a":[1.5,1.5]}"#, r#"{"\u0061":null,"b":"x"}"#] {
+        let Value::Record(values)=from_json(&serde_json::from_str(raw).unwrap(),&shape).unwrap() else {unreachable!()};
+        let mut events=Vec::new();
+        for v in values.iter() {
+            match v {
+                Value::Option(None)=>events.push(5),
+                Value::Option(Some(list))=>{
+                    let Value::List(xs)=&**list else {unreachable!()};
+                    for x in xs.iter(){assert_eq!(x.as_number(),Some(1.5));events.push(1)}
+                    events.extend([7,6]);
+                }
+                _=>{assert_eq!(v.as_str(),Some("x"));events.push(3)}
+            }
+        }
+        events.extend([8,9]);
+        println!("\tif not cr_arg_case(s: {}, wanted: {}): return false",lit(raw.as_bytes()),lit(&events));
+    }
+    println!("\treturn true");
+}
+
+fn descending() {
+    use exact_plan::{Plan,NodesId};
+    let p=Plan::default();
+    let mut sites=exact_core_regions::mounted::Sites::default();
+    for i in (0..4096).rev() {
+        sites.mount(&p,exact_core::SlotId::initial(i),NodesId(u32::MAX-i),None).unwrap();
+    }
+    for i in 0..4096 {
+        assert_eq!(sites.node(exact_core::SlotId::initial(i)).unwrap().0,u32::MAX-i);
+    }
+    println!("pub fn test_cr_descending() -> bool:");
+    println!("\tvar rows: FixedArray[u64, 384]=fixed_new()\n\tvar count: u32=0");
+    println!("\tfor j in 0..<64:\n\t\tlet i=63-j\n\t\tcount=cr_sites_mount(edit rows: rows.as_mut_slice(), count:, slot: i, gen: 0, node: CR_NONE-i, control: CR_NONE, text: b\"\")\n\t\tif count!=3+j*6: return false");
+    for i in 0..64 {
+        let node = sites.node(exact_core::SlotId::initial(i)).unwrap().0;
+        println!("\tif cr_node(rows: rows.as_slice(), slot: {i}, gen: 0)!={}: return false",u64::from(node)+1);
     }
     println!("\treturn true");
 }

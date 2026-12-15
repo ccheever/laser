@@ -1,3 +1,79 @@
+pub fn test_cr_record_oracle() -> bool:
+	if not cr_arg_case(s: b"\x7b\x22\x62\x22\x3a\x22\x78\x22\x2c\x22\x61\x22\x3a\x5b\x31\x2e\x35\x2c\x31\x2e\x35\x5d\x7d", wanted: b"\x01\x01\x07\x06\x03\x08\x09"): return false
+	if not cr_arg_case(s: b"\x7b\x22\x5c\x75\x30\x30\x36\x31\x22\x3a\x6e\x75\x6c\x6c\x2c\x22\x62\x22\x3a\x22\x78\x22\x7d", wanted: b"\x05\x03\x08\x09"): return false
+	return true
+pub fn test_cr_descending() -> bool:
+	var rows: FixedArray[u64, 384]=fixed_new()
+	var count: u32=0
+	for j in 0..<64:
+		let i=63-j
+		count=cr_sites_mount(edit rows: rows.as_mut_slice(), count:, slot: i, gen: 0, node: CR_NONE-i, control: CR_NONE, text: b"")
+		if count!=3+j*6: return false
+	if cr_node(rows: rows.as_slice(), slot: 0, gen: 0)!=4294967296: return false
+	if cr_node(rows: rows.as_slice(), slot: 1, gen: 0)!=4294967295: return false
+	if cr_node(rows: rows.as_slice(), slot: 2, gen: 0)!=4294967294: return false
+	if cr_node(rows: rows.as_slice(), slot: 3, gen: 0)!=4294967293: return false
+	if cr_node(rows: rows.as_slice(), slot: 4, gen: 0)!=4294967292: return false
+	if cr_node(rows: rows.as_slice(), slot: 5, gen: 0)!=4294967291: return false
+	if cr_node(rows: rows.as_slice(), slot: 6, gen: 0)!=4294967290: return false
+	if cr_node(rows: rows.as_slice(), slot: 7, gen: 0)!=4294967289: return false
+	if cr_node(rows: rows.as_slice(), slot: 8, gen: 0)!=4294967288: return false
+	if cr_node(rows: rows.as_slice(), slot: 9, gen: 0)!=4294967287: return false
+	if cr_node(rows: rows.as_slice(), slot: 10, gen: 0)!=4294967286: return false
+	if cr_node(rows: rows.as_slice(), slot: 11, gen: 0)!=4294967285: return false
+	if cr_node(rows: rows.as_slice(), slot: 12, gen: 0)!=4294967284: return false
+	if cr_node(rows: rows.as_slice(), slot: 13, gen: 0)!=4294967283: return false
+	if cr_node(rows: rows.as_slice(), slot: 14, gen: 0)!=4294967282: return false
+	if cr_node(rows: rows.as_slice(), slot: 15, gen: 0)!=4294967281: return false
+	if cr_node(rows: rows.as_slice(), slot: 16, gen: 0)!=4294967280: return false
+	if cr_node(rows: rows.as_slice(), slot: 17, gen: 0)!=4294967279: return false
+	if cr_node(rows: rows.as_slice(), slot: 18, gen: 0)!=4294967278: return false
+	if cr_node(rows: rows.as_slice(), slot: 19, gen: 0)!=4294967277: return false
+	if cr_node(rows: rows.as_slice(), slot: 20, gen: 0)!=4294967276: return false
+	if cr_node(rows: rows.as_slice(), slot: 21, gen: 0)!=4294967275: return false
+	if cr_node(rows: rows.as_slice(), slot: 22, gen: 0)!=4294967274: return false
+	if cr_node(rows: rows.as_slice(), slot: 23, gen: 0)!=4294967273: return false
+	if cr_node(rows: rows.as_slice(), slot: 24, gen: 0)!=4294967272: return false
+	if cr_node(rows: rows.as_slice(), slot: 25, gen: 0)!=4294967271: return false
+	if cr_node(rows: rows.as_slice(), slot: 26, gen: 0)!=4294967270: return false
+	if cr_node(rows: rows.as_slice(), slot: 27, gen: 0)!=4294967269: return false
+	if cr_node(rows: rows.as_slice(), slot: 28, gen: 0)!=4294967268: return false
+	if cr_node(rows: rows.as_slice(), slot: 29, gen: 0)!=4294967267: return false
+	if cr_node(rows: rows.as_slice(), slot: 30, gen: 0)!=4294967266: return false
+	if cr_node(rows: rows.as_slice(), slot: 31, gen: 0)!=4294967265: return false
+	if cr_node(rows: rows.as_slice(), slot: 32, gen: 0)!=4294967264: return false
+	if cr_node(rows: rows.as_slice(), slot: 33, gen: 0)!=4294967263: return false
+	if cr_node(rows: rows.as_slice(), slot: 34, gen: 0)!=4294967262: return false
+	if cr_node(rows: rows.as_slice(), slot: 35, gen: 0)!=4294967261: return false
+	if cr_node(rows: rows.as_slice(), slot: 36, gen: 0)!=4294967260: return false
+	if cr_node(rows: rows.as_slice(), slot: 37, gen: 0)!=4294967259: return false
+	if cr_node(rows: rows.as_slice(), slot: 38, gen: 0)!=4294967258: return false
+	if cr_node(rows: rows.as_slice(), slot: 39, gen: 0)!=4294967257: return false
+	if cr_node(rows: rows.as_slice(), slot: 40, gen: 0)!=4294967256: return false
+	if cr_node(rows: rows.as_slice(), slot: 41, gen: 0)!=4294967255: return false
+	if cr_node(rows: rows.as_slice(), slot: 42, gen: 0)!=4294967254: return false
+	if cr_node(rows: rows.as_slice(), slot: 43, gen: 0)!=4294967253: return false
+	if cr_node(rows: rows.as_slice(), slot: 44, gen: 0)!=4294967252: return false
+	if cr_node(rows: rows.as_slice(), slot: 45, gen: 0)!=4294967251: return false
+	if cr_node(rows: rows.as_slice(), slot: 46, gen: 0)!=4294967250: return false
+	if cr_node(rows: rows.as_slice(), slot: 47, gen: 0)!=4294967249: return false
+	if cr_node(rows: rows.as_slice(), slot: 48, gen: 0)!=4294967248: return false
+	if cr_node(rows: rows.as_slice(), slot: 49, gen: 0)!=4294967247: return false
+	if cr_node(rows: rows.as_slice(), slot: 50, gen: 0)!=4294967246: return false
+	if cr_node(rows: rows.as_slice(), slot: 51, gen: 0)!=4294967245: return false
+	if cr_node(rows: rows.as_slice(), slot: 52, gen: 0)!=4294967244: return false
+	if cr_node(rows: rows.as_slice(), slot: 53, gen: 0)!=4294967243: return false
+	if cr_node(rows: rows.as_slice(), slot: 54, gen: 0)!=4294967242: return false
+	if cr_node(rows: rows.as_slice(), slot: 55, gen: 0)!=4294967241: return false
+	if cr_node(rows: rows.as_slice(), slot: 56, gen: 0)!=4294967240: return false
+	if cr_node(rows: rows.as_slice(), slot: 57, gen: 0)!=4294967239: return false
+	if cr_node(rows: rows.as_slice(), slot: 58, gen: 0)!=4294967238: return false
+	if cr_node(rows: rows.as_slice(), slot: 59, gen: 0)!=4294967237: return false
+	if cr_node(rows: rows.as_slice(), slot: 60, gen: 0)!=4294967236: return false
+	if cr_node(rows: rows.as_slice(), slot: 61, gen: 0)!=4294967235: return false
+	if cr_node(rows: rows.as_slice(), slot: 62, gen: 0)!=4294967234: return false
+	if cr_node(rows: rows.as_slice(), slot: 63, gen: 0)!=4294967233: return false
+	return true
 pub fn test_cr_full_node() -> bool:
 	var rows: FixedArray[u64, 9]=fixed_new()
 	if cr_sites_mount(edit rows: rows.as_mut_slice(), count: 0, slot: 0, gen: 0, node: 4294967295, control: CR_NONE, text: b"")!=3: return false
