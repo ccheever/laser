@@ -108,3 +108,9 @@ fn sc_replay_name(id: u32,s: Slice[u8]) -> bool:
 	let count=sc_pack(family:b"NodeType",edit names:names.as_mut_slice(),edit ends:ends.as_mut_slice())
 	if count!=38: return false
 	return sc_packed_find(names:names.as_slice().take(ends[count-1]),ends:ends.as_slice().take(count),key:s)==id
+
+fn sc_audit_trim(trim,h,b,over,under,et,eh,eb: u32) -> bool:
+	let m=ScTextMetrics(width:5.0,height:f32_from_bits(h),has_baseline:true,baseline:f32_from_bits(b),pending:false)
+	let e=ScEdges(text_over:f32_from_bits(over),cap_over:0.0,ex_over:0.0,alphabetic_under:0.0,text_under:f32_from_bits(under))
+	let r=sc_trimmed(trim:,edge:0,m:,e:)
+	return f32_to_bits(r.top)==et and f32_to_bits(r.metrics.height)==eh and f32_to_bits(r.metrics.baseline)==eb and r.metrics.has_baseline and not r.metrics.pending
