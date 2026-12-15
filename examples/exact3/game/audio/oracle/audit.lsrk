@@ -479,3 +479,23 @@ pub fn test_ga_ledger_clear_overflow() -> bool:
 	if last!=4096 or ga_ledger_beyond(state.as_slice())!=904: return false
 	let clear=ga_ledger_clear(edit state: state.as_mut_slice())
 	return state[0]==0 and ga_ledger_beyond(state.as_slice())==0 and state[2]==39 and state[3]==20480
+
+@export_abi
+pub fn test_ga_receipt_boundary() -> bool:
+	var args: FixedArray[u64,6]=fixed_new()
+	var w: FixedArray[u64,10]=fixed_new()
+	var data: FixedArray[u8,237]=fixed_new()
+	var dst: FixedArray[u8,257]=fixed_new()
+	for i in 0..<237:
+		data[i]=97
+	// Code E0475, one unsigned id and a length-prefixed text use 20 bytes.
+	for i in 0..<3:
+		let n=ga_receipt(code: 475, args: args.as_slice(), why: 0, nested: args.as_slice(), text: data.as_slice().take(235+i), edit dst: dst.as_mut_slice())
+		if i<2 and (n!=255+i or dst[254+i]!=97): return false
+		if i==2 and (n!=6 or dst[5]!=50): return false
+	args[3]=457
+	if ga_refused(code: 457, args: args.as_slice(), edit dst: w.as_mut_slice())!=GD_NONE: return false
+	if ga_refused_same(a: w.as_slice(), b: w.as_slice(), x: b"a", y: b"b"): return false
+	if ga_refused_same(a: w.as_slice(), b: w.as_slice(), x: b"a", y: b"ab"): return false
+	if ga_refused_same(a: w.as_slice().take(9), b: w.as_slice(), x: b"", y: b""): return false
+	return not ga_refused_same(a: w.as_slice(), b: w.as_slice().take(9), x: b"", y: b"")
