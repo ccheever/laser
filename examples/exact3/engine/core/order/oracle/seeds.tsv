@@ -36,3 +36,13 @@ limits	if row.refs!=1: return false	if false: return false
 blocks_budget	while rows.len>at:	while rows.len>at+1:
 blocks_budget	store.live-=1	store.live-=0
 blocks_budget	if r.status==0:	if true:
+moves	while pos<n:	while pos<=n:
+contributions	value.insert=children	value.insert=CoreSpan(offset: 0, count: 0)
+contributions	value.remove=r.width	value.remove=0
+contributions	value.dest_after_removal=r.dest	value.dest_after_removal=r.start
+contributions	present=core_order_visible(count: r.width, start: r.start, dest: r.dest)	present=true
+moves	if op==2: count=e.count	if false: count=e.count
+moves	if p.moved!=CORE_NO_SLOT:	if false:
+moves	if orig.left==CORE_NO_SLOT:	if orig.left!=CORE_NO_SLOT:
+splice_budget	if p.moved==CORE_NO_SLOT: return CORE_ALLOCATION_REFUSED	if false: return CORE_ALLOCATION_REFUSED
+splice_budget	if p.order==CORE_NO_SLOT or p.spans==CORE_NO_SLOT:	if false:

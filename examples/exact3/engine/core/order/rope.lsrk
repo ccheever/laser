@@ -180,6 +180,11 @@ fn core_rope_replace(edit nodes: Arena[CoreRopeNode], root, index, count, replac
 	let next_root=core_rope_join(edit nodes:, a: start, b: rest.right)
 	return CoreRopeSplit(left: next_root, right: rest.left)
 
+fn core_rope_remainder(size, pos: u32) -> u32:
+	facets no_gc
+	requires pos<size
+	return size-pos
+
 // Return the remaining portion of the leaf at a valid position.
 fn core_rope_chunk(nodes: Arena[CoreRopeNode], root, index: u32) -> CoreRopeNode:
 	facets no_gc, fuel
@@ -192,6 +197,6 @@ fn core_rope_chunk(nodes: Arena[CoreRopeNode], root, index: u32) -> CoreRopeNode
 		else:
 			pos-=l.size
 			t=nodes.at(t.right-1)
-	t.size-=pos
+	t.size=core_rope_remainder(size: t.size, pos:)
 	if t.kind!=CORE_ROPE_NEW: t.offset+=pos
 	return t

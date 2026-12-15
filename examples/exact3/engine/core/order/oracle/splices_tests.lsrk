@@ -20,9 +20,15 @@ fn core_order_input(data: Slice[u8], pos, count: u32, edit edits: Arena[CoreSpli
 		for j in 0..<size:
 			if not supplied.push(core_slot_id_bits(core_order_id(start+j))): return false
 		var kind=CoreSpliceKind.Require
-		if op==1: kind=CoreSpliceKind.Replace
-		if op==2: kind=CoreSpliceKind.Move
-		let e=CoreSpliceEdit(kind:, index:, handle: core_order_id(n), remove: n, insert: span, count: n, dest_after_removal: start)
+		var remove: u32=0
+		var carried: u32=0
+		if op==1:
+			kind=CoreSpliceKind.Replace
+			remove=n
+		if op==2:
+			kind=CoreSpliceKind.Move
+			carried=n
+		let e=CoreSpliceEdit(kind:, index:, handle: core_order_id(n), remove:, insert: span, count: carried, dest_after_removal: start)
 		if not edits.push(e): return false
 	return true
 
@@ -87,11 +93,11 @@ fn core_order_step(edit p: CorePendingSplices, edit nodes: Arena[CoreRopeNode], 
 
 fn core_order_splices(data: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	return core_order_trace(data:, expected: 108)
+	return core_order_trace(data:, expected: 130)
 
 fn core_order_moves(data: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	return core_order_trace(data:, expected: 11)
+	return core_order_trace(data:, expected: 13)
 
 fn core_order_trace(data: Slice[u8], expected: u32) -> bool:
 	facets no_gc, fuel
@@ -112,6 +118,7 @@ fn core_order_trace(data: Slice[u8], expected: u32) -> bool:
 
 pub fn test_core_order_splice_budget() -> bool:
 	facets no_gc, fuel
+	if not core_order_short_move(145) or not core_order_short_move(270): return false
 	var nodes: Arena[CoreRopeNode]=arena_new(1)
 	var ids: Arena[u64]=arena_new(0)
 	var p=core_pending_splices_new(edit nodes:, base: core_order_initial(), parent: core_order_parent(), order: 0)
@@ -132,3 +139,16 @@ pub fn test_core_order_splice_budget() -> bool:
 	var inserted: Arena[u64]=arena_new(0)
 	let refusal=core_pending_splices_records(p:, nodes: room, ids:, edit records: rec, edit inserted:)
 	return refusal==CORE_ALLOCATION_REFUSED and rec.len==0 and inserted.len==0
+
+// Move the first half to the end. Three nodes suffice for the
+// insertion and original roots. Six also hold the permuted origins.
+// Neither budget can publish the move.
+fn core_order_short_move(limit: u32) -> bool:
+	facets no_gc, fuel
+	var nodes: Arena[CoreRopeNode]=arena_new(limit)
+	let root=core_rope_leaf(edit nodes:, kind: CORE_ROPE_IDS, offset: 0, size: 4)
+	var p=core_pending_splices_new(edit nodes:, base: core_order_initial(), parent: core_order_parent(), order: root)
+	let status=core_order_move(edit p:, edit nodes:, at: 0, count: 2, dest: 2)
+	if status!=CORE_ALLOCATION_REFUSED: return false
+	if limit==145: return p.order==root and p.moved==CORE_NO_SLOT
+	return p.moved!=CORE_NO_SLOT and p.order==CORE_NO_SLOT

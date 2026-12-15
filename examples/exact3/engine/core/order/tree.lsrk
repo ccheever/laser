@@ -109,3 +109,24 @@ fn core_order_next(t: CoreCountedOrderTree, nodes: Arena[CoreDirNode], links: Ar
 		cursor.id=e.target
 		cursor.index=0
 	return CoreOptionalSlot(present: false, id: core_slot_id_initial(0))
+
+// A contribution borrows the caller's child span. A hidden occurrence
+// still changes the logical order, but issues no splice.
+record CoreOrderContribution:
+	status: u32
+	present: bool
+	value: CoreSpliceEdit
+
+fn core_order_contribution(edit tree: CoreCountedOrderTree, edit store: CoreOrderStore, edit nodes: Arena[CoreDirNode], edit links: Arena[u32], edit rows: Arena[CoreOrderEntry], op, index: u32, handle: CoreSlotId, children: CoreSpan) -> CoreOrderContribution:
+	facets no_gc, fuel
+	let r=core_order_change(edit tree:, edit store:, edit nodes:, edit links:, edit rows:, op:, index:, handle: core_slot_id_bits(handle), width: children.count)
+	var value=CoreSpliceEdit(kind: CoreSpliceKind.Replace, index: r.start, handle:, remove: 0, insert: CoreSpan(offset: 0, count: 0), count: 0, dest_after_removal: 0)
+	var present=r.status==0 and r.width!=0
+	if op==0: value.insert=children
+	if op==1: value.remove=r.width
+	if op==2:
+		present=core_order_visible(count: r.width, start: r.start, dest: r.dest)
+		value.kind=CoreSpliceKind.Move
+		value.count=r.width
+		value.dest_after_removal=r.dest
+	return CoreOrderContribution(status: r.status, present:, value:)

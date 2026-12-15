@@ -181,6 +181,7 @@ impl Replay {
 mod tree;
 fn main() {
     tree::collect();
+    tree::contributions();
     header();
     let mut r = Replay {
         p: PendingSplices::new(base(), PARENT, ChildOrder::default()),
@@ -226,6 +227,9 @@ fn main() {
             shift(2, 3, 8),
         ],
     );
+    // Replace part of a moved span before the base is monotone again.
+    r.step(&[], &[replace(1, 2, 403, 2)]);
+    r.step(&[], &[shift(31, 2, 0)]);
     save("moves", r.data.clone());
     let mut seed = 0x9abc7654u32;
     let mut roll = |n| {

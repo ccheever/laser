@@ -15,3 +15,5 @@ focus_keys["rank"]=focus_keys["tree"]
 focus_keys["balance"]=["tree"]
 native_cases.append("rotations")
 focus_keys["rope"].append("rotations")
+native_cases.append("contributions")
+focus_keys["tree"].append("contributions")

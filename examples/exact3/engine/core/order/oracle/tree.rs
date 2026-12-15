@@ -137,3 +137,56 @@ pub fn collect() {
     }
     save("tree", trace.data);
 }
+
+pub fn contributions() {
+    use exact_core::splices::SpliceEdit::*;
+    let id = |slot| SlotId {
+        slot,
+        generation: 7,
+    };
+    let mut t = CountedOrderTree::default();
+    let mut data = vec![];
+    for (op, index, slot, first, n) in [
+        (0, 0, 10, 0, 1),
+        (0, 1, 11, 0, 0),
+        (0, 2, 12, 1, 3),
+        (0, 3, 13, 4, 1),
+        (2, 3, 11, 0, 0),
+        (2, 2, 12, 0, 0),
+        (2, 2, 12, 0, 0),
+        (1, 0, 11, 0, 0),
+        (1, 0, 12, 0, 0),
+        (1, 0, 12, 0, 0),
+        (0, 1, 13, 6, 2),
+        (2, 3, 10, 0, 0),
+        (0, 2, 14, 100, 2),
+        (1, 0, 10, 0, 0),
+    ] {
+        let handle = id(slot);
+        let result = match op {
+            0 => t.insert_contribution(index, handle, (first..first + n).map(id).collect()),
+            1 => t.remove_contribution(handle),
+            _ => t.move_contribution(handle, index),
+        };
+        data.extend([op, index, slot, first, n]);
+        data.extend(match result {
+            Err(e) => [error(e), 0, 0, 0, 0],
+            Ok(None) => [0; 5],
+            Ok(Some(Replace {
+                index,
+                remove,
+                insert,
+            })) => {
+                assert_eq!(insert, (first..first + n).map(id).collect::<Vec<_>>());
+                [0, 1, index, remove, insert.len() as u32]
+            }
+            Ok(Some(Move {
+                index,
+                count,
+                dest_after_removal,
+            })) => [0, 2, index, count, dest_after_removal],
+            _ => unreachable!(),
+        });
+    }
+    save("contributions", data);
+}

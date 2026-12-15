@@ -15,9 +15,9 @@ permitted sequence. Insertions store one contiguous payload per run.
 Adjacent retained spans across join boundaries count as one record.
 Origin monotonicity detects when a permutation has been undone.
 
-The 108 turns compare the pinned private Rust keeps method including
+The 110 turns compare the pinned private Rust keeps method including
 its comparison count, every current and previous child, head,
-encoded size and each D2 splice. The shorter first 11 turns supply
+encoded size and each D2 splice. The shorter first 13 turns supply
 the focused mutation replay. The budget test covers refusal during
 path construction, retry, and publication to a short output arena.
 
@@ -47,3 +47,9 @@ The K native trace compares each edit result, both sizes, id selection,
 both ranks and a second lookup in the retained root. Its 215 steps
 include splitting, removal, redistribution, moves and collapse. A
 second 14-step trace checks refusal priority at the width limit.
+
+core_order_contribution projects a successful edit into an optional
+replacement or move using the caller's child span. Hidden children
+produce no edit. The allocation boundary is described in the parent
+research notes. The native oracle includes 444 lines of Rust and
+19 lines of Python. The scratch overlay adds 59 lines of setup.

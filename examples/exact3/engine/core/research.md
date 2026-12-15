@@ -778,3 +778,14 @@ a header. It does not expose a borrowed Rust Ref or shrink partially
 empty physical pages. The 14-step limits replay, 215-step tree replay
 and tiny-budget retry all passed three arms. Lean approved 204 sites
 in the tree trace, with 242 residual.
+
+The allocation sweep in order_allocation.rs refuses requests through
+a Rust GlobalAlloc, including shrinking reallocation. At 2f0700f0 a
+K arena test grew to 2048 u64s while a counting global allocator
+recorded zero requests. The generated runtime uses malloc and realloc.
+This prevents replacing the original allocator in the integration
+sweep. Keep the predicate adapter narrow and report K budget tests
+separately. A caller-selectable allocator could preserve that test.
+The first focused splice survey also exposed a nonterminating end
+mutation. Require a positive remainder before yielding a leaf suffix.
+The same mutant now fails at the core_rope_remainder precondition.
