@@ -1,0 +1,507 @@
+// What the session scripts cannot show: refusals of short or malformed
+// tables, full lists, counter limits, growth of the tables, journal
+// restore, the depth budget and the edge tests of src/demand/edges.rs and
+// src/demand/phases.rs.
+
+fn core_dh_fresh(edit g: Slice[u64], edit t: Slice[u64], cap: u64) -> unit:
+	facets no_gc, fuel
+	for k in 0..<g.len:
+		g[k]=0
+	for k in 0..<t.len:
+		t[k]=0
+	g[CORE_DG_CAP]=cap
+
+fn core_dh_source(edit g: Slice[u64], value: u64) -> u64:
+	facets no_gc, fuel
+	return core_demand_define(edit g:, op: 0, a: 0, b: 0, c: 0, output: false, tag: CORE_DEMAND_INT, value:, at: 0)
+
+fn core_dh_body(edit g: Slice[u64], op, a, b, c: u64) -> u64:
+	facets no_gc, fuel
+	return core_demand_define(edit g:, op:, a:, b:, c:, output: false, tag: 0, value: 0, at: 0)
+
+@export_abi
+pub fn test_core_demand_graph_edges() -> bool:
+	facets no_gc, fuel
+	var gs: FixedArray[u64, 192]=fixed_new()
+	var ts: FixedArray[u64, 16]=fixed_new()
+	var ws: FixedArray[u64, 2100]=fixed_new()
+	var ng: FixedArray[u64, 192]=fixed_new()
+	var nw: FixedArray[u64, 2100]=fixed_new()
+	return core_dh_graph_edges(edit g: gs.as_mut_slice(), edit t: ts.as_mut_slice(), edit w: ws.as_mut_slice(), edit ng: ng.as_mut_slice(), edit nw: nw.as_mut_slice())
+
+fn core_dh_graph_edges(edit g: Slice[u64], edit t: Slice[u64], edit w: Slice[u64], edit ng: Slice[u64], edit nw: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	// Table sizes, and the addressable limit.
+	if core_demand_graph_words(cap: 4)!=192 or core_demand_work_words(cap: 4)!=4*78+2+65*26: return false
+	if core_demand_graph_words(cap: 55063661)!=2422801100 or core_demand_graph_words(cap: 55063662)!=0: return false
+	if core_demand_work_words(cap: 55063661)!=4294967250 or core_demand_work_words(cap: 55063662)!=0: return false
+	if core_demand_max_cap()!=55063661 or core_demand_work_words(cap: core_demand_max_cap())==0: return false
+	if core_demand_area(cap: 55063662, which: 0)!=0 or core_demand_area(cap: 55063661, which: 2)==0: return false
+	core_dh_fresh(edit g:, edit t:, cap: 4)
+	// Malformed definitions; then the fifth cell does not fit four rows.
+	if core_demand_define(edit g:, op: 9, a: 0, b: 0, c: 0, output: false, tag: 0, value: 0, at: 0)!=((1<<32)|13): return false
+	if core_demand_define(edit g:, op: 0, a: 0, b: 0, c: 0, output: false, tag: 3, value: 0, at: 0)!=((1<<32)|13): return false
+	if core_dh_source(edit g:, value: 5)!=0 or core_dh_body(edit g:, op: 1, a: 0, b: 0, c: 0)!=1: return false
+	if core_dh_body(edit g:, op: 1, a: 1, b: 0, c: 0)!=2 or core_dh_body(edit g:, op: 1, a: 0, b: 0, c: 0)!=3: return false
+	if core_dh_source(edit g:, value: 1)!=((1<<32)|11) or g[CORE_DG_N]!=4: return false
+	// Short tables are refused before any word is read.
+	var res: FixedArray[u64, 7]=fixed_new()
+	if true:
+		if core_demand_pull(edit g:, edit t:, edit w: w.take_mut(100), id: 1, demanded: true, edit res: res.as_mut_slice())!=13: return false
+	if true:
+		if core_demand_pull(edit g: g.take_mut(100), edit t:, edit w:, id: 1, demanded: true, edit res: res.as_mut_slice())!=13: return false
+	if true:
+		if core_demand_pull(edit g:, edit t: t.take_mut(15), edit w:, id: 1, demanded: true, edit res: res.as_mut_slice())!=13: return false
+	if true:
+		if core_demand_read(g:, t:, w:, id: 0, what: 8, arg: 0, edit res: res.as_mut_slice())!=13: return false
+	if true:
+		if core_demand_read(g:, t:, w:, id: 0, what: 2, arg: 5, edit res: res.as_mut_slice())!=13: return false
+	if true:
+		if core_demand_read(g:, t:, w:, id: 4, what: 0, arg: 0, edit res: res.as_mut_slice())!=10: return false
+	// A first touch logs the state once per journal stamp; a new
+	// watermark logs it again, and restore brings both back.
+	t[CORE_DT_JTURN]=1
+	if core_demand_root(edit g:, edit t:, edit w:, id: 2, kind: 1, add: true)!=0 or t[CORE_DT_NLOG]!=1: return false
+	let log=core_demand_log(cap: 4)
+	if w[log]!=2 or w[log+3+CORE_DC_ROOTS+1]!=0 or g[core_demand_at(id: 2)+CORE_DC_ROOTS+1]!=1: return false
+	// The proof walks inputs[0]: the body at 2 reads 1 reads 0 only once
+	// linked, so here it stops at 2; links come next.
+	if g[core_demand_at(id: 2)+CORE_DC_PROVEN]!=1: return false
+	if core_demand_root(edit g:, edit t:, edit w:, id: 2, kind: 1, add: true)!=0 or t[CORE_DT_NLOG]!=1: return false
+	t[CORE_DT_JWM]=1
+	if core_demand_root(edit g:, edit t:, edit w:, id: 2, kind: 1, add: false)!=0 or t[CORE_DT_NLOG]!=2: return false
+	if true:
+		if core_demand_restore(edit g:, id: 2, image: w.tail(log+CORE_LOG_WORDS+3).take(26), turn: w[log+CORE_LOG_WORDS+1], watermark: w[log+CORE_LOG_WORDS+2])!=0: return false
+	if g[core_demand_at(id: 2)+CORE_DC_ROOTS+1]!=2 or g[core_demand_at(id: 2)+CORE_DC_MARK_WM]!=0: return false
+	if true:
+		if core_demand_restore(edit g:, id: 2, image: w.tail(log+3).take(25), turn: 0, watermark: 0)!=13: return false
+	if true:
+		if core_demand_restore(edit g:, id: 4, image: w.tail(log+3).take(26), turn: 0, watermark: 0)!=10: return false
+	// A full log refuses the touch.
+	t[CORE_DT_NLOG]=4
+	t[CORE_DT_JWM]=2
+	if core_demand_root(edit g:, edit t:, edit w:, id: 0, kind: 1, add: true)!=12: return false
+	t[CORE_DT_NLOG]=0
+	// Root counts stop at both ends; Action and IntoView are scoped.
+	g[core_demand_at(id: 0)+CORE_DC_ROOTS+4]=0xffffffff
+	if core_demand_root(edit g:, edit t:, edit w:, id: 0, kind: 4, add: true)!=13: return false
+	if core_demand_root(edit g:, edit t:, edit w:, id: 1, kind: 4, add: false)!=13: return false
+	if core_demand_root(edit g:, edit t:, edit w:, id: 1, kind: 5, add: true)!=13: return false
+	g[core_demand_at(id: 0)+CORE_DC_ROOTS+4]=0
+	// The proof count stops at both ends.
+	g[core_demand_at(id: 3)+CORE_DC_PROVEN]=0xffffffffffffffff
+	if core_demand_root(edit g:, edit t:, edit w:, id: 3, kind: 4, add: true)!=16: return false
+	g[core_demand_at(id: 3)+CORE_DC_PROVEN]=0
+	g[core_demand_at(id: 3)+CORE_DC_ROOTS+4]=1
+	if core_demand_root(edit g:, edit t:, edit w:, id: 3, kind: 4, add: false)!=16: return false
+	g[core_demand_at(id: 3)+CORE_DC_ROOTS+4]=0
+	// Links: two readers of cell 0 form its list newest first; the proof
+	// of a proven reader's first operand flows to the input.
+	t[CORE_DT_JWM]=3
+	t[CORE_DT_NLOG]=0
+	if core_demand_wire(edit g:, edit t:, edit w:, reader: 1, index: 0, input: 0, link: true)!=0: return false
+	if core_demand_wire(edit g:, edit t:, edit w:, reader: 3, index: 1, input: 0, link: true)!=0: return false
+	if g[core_demand_at(id: 0)+CORE_DC_HEAD]!=core_demand_port(reader: 3, index: 1): return false
+	if g[core_demand_at(id: 3)+CORE_DC_EDGE+3+2]!=core_demand_port(reader: 1, index: 0): return false
+	if g[core_demand_at(id: 1)+CORE_DC_EDGE+1]!=core_demand_port(reader: 3, index: 1): return false
+	if core_demand_wire(edit g:, edit t:, edit w:, reader: 2, index: 0, input: 1, link: true)!=0: return false
+	if g[core_demand_at(id: 1)+CORE_DC_PROVEN]!=1 or g[core_demand_at(id: 0)+CORE_DC_PROVEN]!=1: return false
+	if core_demand_wire(edit g:, edit t:, edit w:, reader: 2, index: 2, input: 1, link: true)!=13: return false
+	if core_demand_wire(edit g:, edit t:, edit w:, reader: 2, index: 0, input: 4, link: true)!=10: return false
+	if core_demand_wire(edit g:, edit t:, edit w:, reader: 4, index: 0, input: 1, link: false)!=10: return false
+	if core_demand_wire(edit g:, edit t:, edit w:, reader: 3, index: 0, input: 0, link: false)!=13: return false
+	// Unlinking the middle of a list mends both neighbours.
+	if core_demand_wire(edit g:, edit t:, edit w:, reader: 2, index: 1, input: 0, link: true)!=0: return false
+	if core_demand_wire(edit g:, edit t:, edit w:, reader: 3, index: 1, input: 0, link: false)!=0: return false
+	if g[core_demand_at(id: 0)+CORE_DC_HEAD]!=core_demand_port(reader: 2, index: 1): return false
+	if g[core_demand_at(id: 2)+CORE_DC_EDGE+3+2]!=core_demand_port(reader: 1, index: 0): return false
+	if g[core_demand_at(id: 1)+CORE_DC_EDGE+1]!=core_demand_port(reader: 2, index: 1): return false
+	if g[CORE_DG_RETIRED]!=1: return false
+	// Unlinking the proven reader's first operand withdraws the proof.
+	if core_demand_wire(edit g:, edit t:, edit w:, reader: 2, index: 0, input: 0, link: false)!=0: return false
+	if g[core_demand_at(id: 1)+CORE_DC_PROVEN]!=0 or g[core_demand_at(id: 0)+CORE_DC_PROVEN]!=0: return false
+	// Growth moves the rows and the turn's work, and refuses shrinking.
+	t[CORE_DT_NCAND]=1
+	w[core_demand_cand(cap: 4)]=3
+	w[core_demand_front(cap: 4)]=2
+	if core_demand_grow(g:, w:, edit ng:, edit nw:, cap: 3)!=13: return false
+	if true:
+		if core_demand_grow(g:, w:, edit ng: ng.take_mut(191), edit nw:, cap: 4)!=13: return false
+	if core_demand_grow(g:, w:, edit ng:, edit nw:, cap: 4)!=0: return false
+	if ng[CORE_DG_N]!=4 or ng[core_demand_at(id: 2)+CORE_DC_ROOTS+1]!=2: return false
+	if nw[core_demand_cand(cap: 4)]!=3 or nw[core_demand_front(cap: 4)]!=2: return false
+	return true
+
+@export_abi
+pub fn test_core_demand_eval_edges() -> bool:
+	facets no_gc, fuel
+	var gs: FixedArray[u64, 368]=fixed_new()
+	var ts: FixedArray[u64, 16]=fixed_new()
+	var ws: FixedArray[u64, 2950]=fixed_new()
+	return core_dh_eval_edges(edit g: gs.as_mut_slice(), edit t: ts.as_mut_slice(), edit w: ws.as_mut_slice())
+
+fn core_dh_eval_arith(edit g: Slice[u64], edit t: Slice[u64], edit w: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	var res: FixedArray[u64, 3]=fixed_new()
+	var two: FixedArray[u64, 2]=fixed_new()
+	// Arithmetic at the edges of i64.
+	if core_demand_combine(op: 2, atag: 1, aval: 0x7fffffffffffffff, btag: 1, bval: 1, edit res: two.as_mut_slice())!=16: return false
+	if core_demand_combine(op: 2, atag: 1, aval: 0x7fffffffffffffff, btag: 1, bval: 0, edit res: two.as_mut_slice())!=0 or two[1]!=0x7fffffffffffffff: return false
+	if core_demand_combine(op: 2, atag: 1, aval: 0x8000000000000000, btag: 1, bval: 0xffffffffffffffff, edit res: two.as_mut_slice())!=16: return false
+	if core_demand_combine(op: 2, atag: 1, aval: 0x8000000000000001, btag: 1, bval: 0xffffffffffffffff, edit res: two.as_mut_slice())!=0 or two[1]!=0x8000000000000000: return false
+	if core_demand_combine(op: 2, atag: 1, aval: 3, btag: 2, bval: 1, edit res: two.as_mut_slice())!=8: return false
+	if core_demand_combine(op: 3, atag: 1, aval: 0x8000000000000000, btag: 1, bval: 0xffffffffffffffff, edit res: two.as_mut_slice())!=16: return false
+	if core_demand_combine(op: 3, atag: 1, aval: 7, btag: 1, bval: 0, edit res: two.as_mut_slice())!=1: return false
+	if core_demand_combine(op: 3, atag: 1, aval: 7, btag: 1, bval: 0xfffffffffffffffe, edit res: two.as_mut_slice())!=0 or two[1]!=0xfffffffffffffffd: return false
+	if core_demand_combine(op: 4, atag: 1, aval: 1, btag: 2, bval: 1, edit res: two.as_mut_slice())!=0 or two[0]!=2 or two[1]!=0: return false
+	if core_demand_combine(op: 6, atag: 2, aval: 1, btag: 1, bval: 1, edit res: two.as_mut_slice())!=8: return false
+	if core_demand_combine(op: 7, atag: 2, aval: 0, btag: 2, bval: 1, edit res: two.as_mut_slice())!=0 or two[0]!=2 or two[1]!=1: return false
+	if core_demand_combine(op: 5, atag: 2, aval: 1, btag: 1, bval: 9, edit res: two.as_mut_slice())!=0 or two[0]!=1 or two[1]!=9: return false
+	return true
+
+fn core_dh_eval_pull(edit g: Slice[u64], edit t: Slice[u64], edit w: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	var res: FixedArray[u64, 3]=fixed_new()
+	var two: FixedArray[u64, 2]=fixed_new()
+	// The depth budget: 64 bodies over a source read; 65 do not. A
+	// second pull of the same revision returns the memo without depth.
+	core_dh_fresh(edit g:, edit t:, cap: 8)
+	if core_dh_source(edit g:, value: 5)!=0: return false
+	for k in 1..<8:
+		if core_dh_body(edit g:, op: 1, a: as_u64(k-1), b: 0, c: 0)!=as_u64(k): return false
+	t[CORE_DT_REV]=4
+	t[CORE_DT_STAMP]=1
+	if core_demand_pull(edit g:, edit t:, edit w:, id: 7, demanded: true, edit res: res.as_mut_slice())!=0 or res[1]!=5 or res[2]!=4: return false
+	if g[CORE_DG_BODIES]!=7 or g[CORE_DG_DORMANT]!=0: return false
+	// Every candidate is memoized at this revision: no body runs again.
+	if core_demand_pull(edit g:, edit t:, edit w:, id: 7, demanded: false, edit res: res.as_mut_slice())!=0 or g[CORE_DG_BODIES]!=7: return false
+	// A new revision validates each memo by its reads and runs no body.
+	t[CORE_DT_REV]=5
+	if core_demand_pull(edit g:, edit t:, edit w:, id: 7, demanded: false, edit res: res.as_mut_slice())!=0 or g[CORE_DG_BODIES]!=7: return false
+	if g[CORE_DG_RECHECKS]!=0 or g[CORE_DG_DORMANT]!=0: return false
+	// A changed source runs every body above it, each one dormant here.
+	g[core_demand_at(id: 0)+CORE_DC_SRC_VAL]=6
+	t[CORE_DT_REV]=6
+	if core_demand_pull(edit g:, edit t:, edit w:, id: 7, demanded: false, edit res: res.as_mut_slice())!=0 or res[1]!=6: return false
+	if g[CORE_DG_BODIES]!=14 or g[CORE_DG_DORMANT]!=7: return false
+	// The candidate table is full at the capacity.
+	t[CORE_DT_REV]=7
+	t[CORE_DT_STAMP]=2
+	t[CORE_DT_NCAND]=8
+	if core_demand_pull(edit g:, edit t:, edit w:, id: 7, demanded: true, edit res: res.as_mut_slice())!=11: return false
+	t[CORE_DT_NCAND]=0
+	return true
+
+fn core_dh_eval_cycle(edit g: Slice[u64], edit t: Slice[u64], edit w: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	var res: FixedArray[u64, 3]=fixed_new()
+	var two: FixedArray[u64, 2]=fixed_new()
+	// A cycle and a source without a value.
+	core_dh_fresh(edit g:, edit t:, cap: 8)
+	if core_dh_body(edit g:, op: 1, a: 1, b: 0, c: 0)!=0 or core_dh_body(edit g:, op: 1, a: 0, b: 0, c: 0)!=1: return false
+	t[CORE_DT_REV]=1
+	t[CORE_DT_STAMP]=1
+	if core_demand_pull(edit g:, edit t:, edit w:, id: 0, demanded: true, edit res: res.as_mut_slice())!=2: return false
+	var trace: FixedArray[u64, 3]=fixed_new()
+	if true:
+		if core_demand_trace_of(g:, t:, w:, id: 0, edit res: trace.as_mut_slice())!=0 or trace[0]!=1 or trace[1]!=1: return false
+	// Both candidates are inactive after the fault, so a retry faults the same way.
+	if core_demand_pull(edit g:, edit t:, edit w:, id: 0, demanded: true, edit res: res.as_mut_slice())!=2: return false
+	// A trace keeps an id past every cell, even the last one.
+	if core_dh_body(edit g:, op: 1, a: 0xffffffffffffffff, b: 0, c: 0)!=2: return false
+	if core_demand_pull(edit g:, edit t:, edit w:, id: 2, demanded: true, edit res: res.as_mut_slice())!=10: return false
+	if true:
+		if core_demand_trace_of(g:, t:, w:, id: 2, edit res: trace.as_mut_slice())!=0 or trace[0]!=1 or trace[1]!=0xffffffffffffffff: return false
+	return true
+
+fn core_dh_eval_live(edit g: Slice[u64], edit t: Slice[u64], edit w: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	var res: FixedArray[u64, 3]=fixed_new()
+	var two: FixedArray[u64, 2]=fixed_new()
+	// The live walk refuses a reverse cycle and, repaired, finds no root:
+	// the test of src/demand/edges.rs.
+	core_dh_fresh(edit g:, edit t:, cap: 8)
+	if core_dh_body(edit g:, op: 1, a: 1, b: 0, c: 0)!=0 or core_dh_body(edit g:, op: 1, a: 0, b: 0, c: 0)!=1: return false
+	t[CORE_DT_REV]=1
+	t[CORE_DT_STAMP]=1
+	t[CORE_DT_JTURN]=1
+	if core_demand_wire(edit g:, edit t:, edit w:, reader: 0, index: 0, input: 1, link: true)!=0: return false
+	if core_demand_wire(edit g:, edit t:, edit w:, reader: 1, index: 0, input: 0, link: true)!=0: return false
+	t[CORE_DT_NLOG]=0
+	if core_demand_live(edit g:, edit t:, edit w:, id: 0, edit res: res.as_mut_slice())!=2: return false
+	if core_demand_wire(edit g:, edit t:, edit w:, reader: 1, index: 0, input: 0, link: false)!=0: return false
+	if core_demand_live(edit g:, edit t:, edit w:, id: 0, edit res: res.as_mut_slice())!=0 or res[0]!=0: return false
+	t[CORE_DT_TRAV]=0xffffffffffffffff
+	if core_demand_live(edit g:, edit t:, edit w:, id: 1, edit res: res.as_mut_slice())!=12: return false
+	// Scope entries: a missing candidate, a non-scoped kind, a zero count.
+	t[CORE_DT_TRAV]=0
+	if core_demand_scope(edit g:, edit t:, edit w:, id: 0, kind: 0, add: false)!=13: return false
+	if core_demand_scope(edit g:, edit t:, edit w:, id: 0, kind: 1, add: true)!=13: return false
+	if core_demand_scope(edit g:, edit t:, edit w:, id: 9, kind: 0, add: true)!=10: return false
+	if core_demand_scope(edit g:, edit t:, edit w:, id: 0, kind: 3, add: true)!=0: return false
+	// The scoped IntoView count is its own, apart from the Action count.
+	var seven: FixedArray[u64, 7]=fixed_new()
+	if true:
+		if core_demand_read(g:, t:, w:, id: 0, what: 2, arg: 3, edit res: seven.as_mut_slice())!=0 or seven[0]!=1: return false
+	if true:
+		if core_demand_read(g:, t:, w:, id: 0, what: 2, arg: 0, edit res: seven.as_mut_slice())!=0 or seven[0]!=0: return false
+	if core_demand_scope(edit g:, edit t:, edit w:, id: 0, kind: 1, add: false)!=3: return false
+	if core_demand_scope(edit g:, edit t:, edit w:, id: 0, kind: 0, add: false)!=13: return false
+	if core_demand_scope(edit g:, edit t:, edit w:, id: 0, kind: 3, add: false)!=0: return false
+	if core_demand_scope(edit g:, edit t:, edit w:, id: 0, kind: 3, add: false)!=13: return false
+	let at=core_demand_cand(cap: 8)+CORE_CAND_SCOPED
+	w[at]=0xffffffff
+	if core_demand_scope(edit g:, edit t:, edit w:, id: 0, kind: 0, add: true)!=16: return false
+	return true
+
+fn core_dh_eval_retire(edit g: Slice[u64], edit t: Slice[u64], edit w: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	var res: FixedArray[u64, 3]=fixed_new()
+	var two: FixedArray[u64, 2]=fixed_new()
+	// Retirement leaves a cell that a reader still holds, and retires one
+	// that nothing reads or roots: its memo and its inputs' links go.
+	core_dh_fresh(edit g:, edit t:, cap: 8)
+	if core_dh_source(edit g:, value: 5)!=0 or core_dh_body(edit g:, op: 1, a: 0, b: 0, c: 0)!=1: return false
+	if core_dh_body(edit g:, op: 1, a: 1, b: 0, c: 0)!=2: return false
+	t[CORE_DT_JTURN]=1
+	if core_demand_wire(edit g:, edit t:, edit w:, reader: 1, index: 0, input: 0, link: true)!=0: return false
+	if core_demand_wire(edit g:, edit t:, edit w:, reader: 2, index: 0, input: 1, link: true)!=0: return false
+	g[core_demand_at(id: 1)+CORE_DC_MEMO]=1
+	g[core_demand_at(id: 1)+CORE_DC_MEMO+1]=5
+	var released: FixedArray[u64, 1]=fixed_new()
+	released[0]=1
+	if true:
+		if core_demand_reconcile(edit g:, edit t:, edit w:, released: released.as_slice())!=0: return false
+	if g[core_demand_at(id: 1)+CORE_DC_MEMO]!=1 or g[core_demand_at(id: 1)+CORE_DC_EDGE]!=1: return false
+	if core_demand_wire(edit g:, edit t:, edit w:, reader: 2, index: 0, input: 1, link: false)!=0: return false
+	if true:
+		if core_demand_reconcile(edit g:, edit t:, edit w:, released: released.as_slice())!=0: return false
+	if g[core_demand_at(id: 1)+CORE_DC_MEMO]!=0 or g[core_demand_at(id: 1)+CORE_DC_EDGE]!=0: return false
+	if g[core_demand_at(id: 0)+CORE_DC_HEAD]!=0 or g[CORE_DG_RETIRED]!=2: return false
+	return true
+
+fn core_dh_eval_writes(edit g: Slice[u64], edit t: Slice[u64], edit w: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	var res: FixedArray[u64, 3]=fixed_new()
+	var two: FixedArray[u64, 2]=fixed_new()
+	// Writes keep the source's type; a body has no source.
+	core_dh_fresh(edit g:, edit t:, cap: 8)
+	if core_dh_source(edit g:, value: 5)!=0 or core_dh_body(edit g:, op: 1, a: 0, b: 0, c: 0)!=1: return false
+	if core_demand_check_write(g:, id: 0, tag: 2, value: 1, edit res: two.as_mut_slice())!=8: return false
+	if core_demand_check_write(g:, id: 1, tag: 1, value: 1, edit res: two.as_mut_slice())!=8: return false
+	if core_demand_check_write(g:, id: 2, tag: 1, value: 1, edit res: two.as_mut_slice())!=10: return false
+	t[CORE_DT_STAMP]=1
+	t[CORE_DT_JTURN]=1
+	if core_demand_merge_source(edit g:, edit t:, edit w:, id: 0, tag: 1, value: 5)!=0 or t[CORE_DT_NSRC]!=0: return false
+	if core_demand_merge_source(edit g:, edit t:, edit w:, id: 0, tag: 1, value: 6)!=0 or t[CORE_DT_NSRC]!=1: return false
+	if core_demand_merge_source(edit g:, edit t:, edit w:, id: 0, tag: 1, value: 7)!=0 or t[CORE_DT_NSRC]!=1: return false
+	if g[core_demand_at(id: 0)+CORE_DC_SRC_VAL]!=7 or t[CORE_DT_NLOG]!=1: return false
+	return true
+
+// Expr::second checks the first operand's type before it reads the second:
+// Add and Divide over a Bool refuse with TypeMismatch, not with the fault of
+// the operand they never read.
+fn core_dh_eval_types(edit g: Slice[u64], edit t: Slice[u64], edit w: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	var res: FixedArray[u64, 3]=fixed_new()
+	core_dh_fresh(edit g:, edit t:, cap: 8)
+	if core_demand_define(edit g:, op: 0, a: 0, b: 0, c: 0, output: false, tag: CORE_DEMAND_BOOL, value: 1, at: 0)!=0: return false
+	if core_dh_source(edit g:, value: 0)!=1: return false
+	if core_dh_body(edit g:, op: CORE_EXPR_DIVIDE, a: 1, b: 1, c: 0)!=2: return false
+	if core_dh_body(edit g:, op: CORE_EXPR_ADD, a: 0, b: 2, c: 0)!=3: return false
+	if core_dh_body(edit g:, op: CORE_EXPR_DIVIDE, a: 0, b: 2, c: 0)!=4: return false
+	t[CORE_DT_REV]=1
+	t[CORE_DT_STAMP]=1
+	if core_demand_pull(edit g:, edit t:, edit w:, id: 2, demanded: true, edit res: res.as_mut_slice())!=CORE_DIV_BY_ZERO: return false
+	t[CORE_DT_REV]=2
+	t[CORE_DT_STAMP]=2
+	if core_demand_pull(edit g:, edit t:, edit w:, id: 3, demanded: true, edit res: res.as_mut_slice())!=CORE_TYPE_MISMATCH: return false
+	t[CORE_DT_REV]=3
+	t[CORE_DT_STAMP]=3
+	return core_demand_pull(edit g:, edit t:, edit w:, id: 4, demanded: true, edit res: res.as_mut_slice())==CORE_TYPE_MISMATCH
+
+// The live walk's port rule: a proven reader keeps its first operand live;
+// its second only where the first selects this cell. A reader proven not
+// live passes the walk on to the next reader in the list.
+fn core_dh_eval_walk(edit g: Slice[u64], edit t: Slice[u64], edit w: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	var res: FixedArray[u64, 3]=fixed_new()
+	for guard in 0..<2:
+		core_dh_fresh(edit g:, edit t:, cap: 8)
+		if core_demand_define(edit g:, op: 0, a: 0, b: 0, c: 0, output: false, tag: CORE_DEMAND_BOOL, value: as_u64(guard), at: 0)!=0: return false
+		if core_dh_source(edit g:, value: 5)!=1 or core_dh_source(edit g:, value: 6)!=2: return false
+		if core_dh_body(edit g:, op: CORE_EXPR_IF, a: 0, b: 1, c: 2)!=3: return false
+		t[CORE_DT_REV]=1
+		t[CORE_DT_STAMP]=1
+		t[CORE_DT_JTURN]=1
+		if core_demand_wire(edit g:, edit t:, edit w:, reader: 3, index: 0, input: 0, link: true)!=0: return false
+		if core_demand_wire(edit g:, edit t:, edit w:, reader: 3, index: 1, input: 1, link: true)!=0: return false
+		g[core_demand_at(id: 3)+CORE_DC_PROVEN]=1
+		t[CORE_DT_NLOG]=0
+		// The guard is live through the If's first operand either way.
+		if core_demand_live(edit g:, edit t:, edit w:, id: 0, edit res: res.as_mut_slice())!=0 or res[0]!=1: return false
+		// `yes` is live only while the guard selects it.
+		if core_demand_live(edit g:, edit t:, edit w:, id: 1, edit res: res.as_mut_slice())!=0 or res[0]!=as_u64(guard): return false
+	core_dh_fresh(edit g:, edit t:, cap: 8)
+	if core_dh_source(edit g:, value: 5)!=0: return false
+	if core_dh_body(edit g:, op: CORE_EXPR_READ, a: 0, b: 0, c: 0)!=1 or core_dh_body(edit g:, op: CORE_EXPR_READ, a: 0, b: 0, c: 0)!=2: return false
+	t[CORE_DT_REV]=1
+	t[CORE_DT_STAMP]=1
+	t[CORE_DT_JTURN]=1
+	// The proven reader links first, so the unread one heads the list.
+	if core_demand_wire(edit g:, edit t:, edit w:, reader: 1, index: 0, input: 0, link: true)!=0: return false
+	g[core_demand_at(id: 1)+CORE_DC_PROVEN]=1
+	if core_demand_wire(edit g:, edit t:, edit w:, reader: 2, index: 0, input: 0, link: true)!=0: return false
+	t[CORE_DT_NLOG]=0
+	if core_demand_live(edit g:, edit t:, edit w:, id: 2, edit res: res.as_mut_slice())!=0 or res[0]!=0: return false
+	return core_demand_live(edit g:, edit t:, edit w:, id: 0, edit res: res.as_mut_slice())==0 and res[0]==1
+
+// Settlement wakes the readers of a source whose value changed under the
+// same type: a rooted reader runs again and holds the new value.
+fn core_dh_eval_wake(edit g: Slice[u64], edit t: Slice[u64], edit w: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	var res: FixedArray[u64, 3]=fixed_new()
+	var roots: FixedArray[u64, 1]=fixed_new()
+	core_dh_fresh(edit g:, edit t:, cap: 8)
+	if core_dh_source(edit g:, value: 5)!=0 or core_dh_body(edit g:, op: CORE_EXPR_READ, a: 0, b: 0, c: 0)!=1: return false
+	t[CORE_DT_REV]=1
+	t[CORE_DT_STAMP]=1
+	t[CORE_DT_JTURN]=1
+	if core_demand_root(edit g:, edit t:, edit w:, id: 1, kind: CORE_ROOT_SETTLEMENT, add: true)!=0: return false
+	roots[0]=1
+	if true:
+		if core_demand_settle(edit g:, edit t:, edit w:, roots: roots.as_slice())!=0: return false
+		if core_demand_reconcile(edit g:, edit t:, edit w:, released: roots.as_slice().take(0))!=0: return false
+	if core_demand_commit(edit g:, t:, w:)!=0: return false
+	let bodies=g[CORE_DG_BODIES]
+	if bodies==0 or g[core_demand_at(id: 1)+CORE_DC_MEMO+1]!=5: return false
+	for k in 0..<t.len:
+		t[k]=0
+	t[CORE_DT_REV]=2
+	t[CORE_DT_STAMP]=2
+	t[CORE_DT_JTURN]=2
+	if core_demand_merge_source(edit g:, edit t:, edit w:, id: 0, tag: CORE_DEMAND_INT, value: 6)!=0 or t[CORE_DT_NSRC]!=1: return false
+	if true:
+		if core_demand_settle(edit g:, edit t:, edit w:, roots: roots.as_slice().take(0))!=0: return false
+		if core_demand_reconcile(edit g:, edit t:, edit w:, released: roots.as_slice().take(0))!=0: return false
+	if core_demand_commit(edit g:, t:, w:)!=0: return false
+	return g[CORE_DG_BODIES]==bodies+1 and g[core_demand_at(id: 1)+CORE_DC_MEMO+1]==6
+
+// Commit keeps the memo of a candidate only where its cell still has a
+// reader or a root: a body pulled once and read by nothing holds none.
+fn core_dh_eval_commit(edit g: Slice[u64], edit t: Slice[u64], edit w: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	var res: FixedArray[u64, 3]=fixed_new()
+	core_dh_fresh(edit g:, edit t:, cap: 8)
+	if core_dh_source(edit g:, value: 5)!=0 or core_dh_body(edit g:, op: CORE_EXPR_READ, a: 0, b: 0, c: 0)!=1: return false
+	t[CORE_DT_REV]=1
+	t[CORE_DT_STAMP]=1
+	t[CORE_DT_JTURN]=1
+	if core_demand_pull(edit g:, edit t:, edit w:, id: 1, demanded: true, edit res: res.as_mut_slice())!=0 or res[1]!=5: return false
+	if core_demand_commit(edit g:, t:, w:)!=0: return false
+	return g[core_demand_at(id: 1)+CORE_DC_MEMO]==0 and g[core_demand_at(id: 0)+CORE_DC_MEMO]==CORE_DEMAND_INT
+
+fn core_dh_eval_edges(edit g: Slice[u64], edit t: Slice[u64], edit w: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if not core_dh_eval_arith(edit g:, edit t:, edit w:): return false
+	if not core_dh_eval_pull(edit g:, edit t:, edit w:): return false
+	if not core_dh_eval_cycle(edit g:, edit t:, edit w:): return false
+	if not core_dh_eval_live(edit g:, edit t:, edit w:): return false
+	if not core_dh_eval_retire(edit g:, edit t:, edit w:): return false
+	if not core_dh_eval_writes(edit g:, edit t:, edit w:): return false
+	if not core_dh_eval_types(edit g:, edit t:, edit w:): return false
+	if not core_dh_eval_walk(edit g:, edit t:, edit w:): return false
+	if not core_dh_eval_wake(edit g:, edit t:, edit w:): return false
+	if not core_dh_eval_commit(edit g:, edit t:, edit w:): return false
+	return true
+
+// A chain one body past the budget, which needs more rows than the
+// portable stack holds.
+@export_abi
+pub fn test_core_demand_depth() -> bool:
+	facets no_gc, fuel
+	var gs: FixedArray[u64, 2920]=fixed_new()
+	var ts: FixedArray[u64, 16]=fixed_new()
+	var ws: FixedArray[u64, 6840]=fixed_new()
+	return core_dh_depth(edit g: gs.as_mut_slice(), edit t: ts.as_mut_slice(), edit w: ws.as_mut_slice())
+
+fn core_dh_depth(edit g: Slice[u64], edit t: Slice[u64], edit w: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	var res: FixedArray[u64, 3]=fixed_new()
+	core_dh_fresh(edit g:, edit t:, cap: 66)
+	if core_dh_source(edit g:, value: 5)!=0: return false
+	for k in 1..<66:
+		if core_dh_body(edit g:, op: 1, a: as_u64(k-1), b: 0, c: 0)!=as_u64(k): return false
+	t[CORE_DT_REV]=1
+	t[CORE_DT_STAMP]=1
+	if core_demand_pull(edit g:, edit t:, edit w:, id: 65, demanded: true, edit res: res.as_mut_slice())!=5: return false
+	if core_demand_pull(edit g:, edit t:, edit w:, id: 64, demanded: true, edit res: res.as_mut_slice())!=0 or res[1]!=5: return false
+	// With 64 memoized, 65 now reads it at depth one.
+	return core_demand_pull(edit g:, edit t:, edit w:, id: 65, demanded: true, edit res: res.as_mut_slice())==0
+
+// Guards the kmutate survey found unreached: a body defined with a value
+// keeps an empty sample, growth from tables of exactly the old size, the
+// counter of an unlink that withdraws a proof, and a short reader result.
+@export_abi
+pub fn test_core_demand_survey_edges() -> bool:
+	facets no_gc, fuel
+	var gs: FixedArray[u64, 192]=fixed_new()
+	var ts: FixedArray[u64, 16]=fixed_new()
+	var ws: FixedArray[u64, 2004]=fixed_new()
+	var ng: FixedArray[u64, 368]=fixed_new()
+	var nw: FixedArray[u64, 4010]=fixed_new()
+	return core_dh_survey_edges(edit g: gs.as_mut_slice(), edit t: ts.as_mut_slice(), edit w: ws.as_mut_slice(), edit ng: ng.as_mut_slice(), edit nw: nw.as_mut_slice())
+
+fn core_dh_survey_edges(edit g: Slice[u64], edit t: Slice[u64], edit w: Slice[u64], edit ng: Slice[u64], edit nw: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if as_u64(w.len)!=core_demand_work_words(cap: 4) or as_u64(ng.len)!=core_demand_graph_words(cap: 8) or as_u64(nw.len)<core_demand_work_words(cap: 8): return false
+	core_dh_fresh(edit g:, edit t:, cap: 4)
+	if core_dh_source(edit g:, value: 5)!=0: return false
+	if core_demand_define(edit g:, op: 1, a: 0, b: 0, c: 0, output: false, tag: 0, value: 5, at: 7)!=1: return false
+	let row=core_demand_at(id: 1)
+	for k in 0..<5:
+		if g[row+k]!=0: return false
+	if core_dh_body(edit g:, op: 1, a: 1, b: 0, c: 0)!=2: return false
+	var res: FixedArray[u64, 7]=fixed_new()
+	if true:
+		if core_demand_read(g:, t:, w:, id: 0, what: 0, arg: 0, edit res: res.as_mut_slice().take_mut(6))!=13: return false
+	if true:
+		if core_demand_read(g: g.take(100), t:, w:, id: 0, what: 0, arg: 0, edit res: res.as_mut_slice())!=13: return false
+	if core_demand_read(g:, t:, w:, id: 0, what: 4, arg: 0, edit res: res.as_mut_slice())!=0 or res[1]!=5: return false
+	// A proven reader's first operand, unlinked: the proof goes and the
+	// retirement is counted.
+	t[CORE_DT_JWM]=1
+	if core_demand_wire(edit g:, edit t:, edit w:, reader: 1, index: 0, input: 0, link: true)!=0: return false
+	if core_demand_wire(edit g:, edit t:, edit w:, reader: 2, index: 0, input: 1, link: true)!=0: return false
+	g[core_demand_at(id: 1)+CORE_DC_PROVEN]=1
+	g[core_demand_at(id: 0)+CORE_DC_PROVEN]=1
+	t[CORE_DT_NLOG]=0
+	if core_demand_wire(edit g:, edit t:, edit w:, reader: 1, index: 0, input: 0, link: false)!=0: return false
+	if g[CORE_DG_RETIRED]!=1 or g[core_demand_at(id: 0)+CORE_DC_PROVEN]!=0: return false
+	if g[core_demand_at(id: 1)+CORE_DC_EDGE]!=0 or g[core_demand_at(id: 0)+CORE_DC_HEAD]!=0: return false
+	// Guards of the turn calls: a header with no cells, a short turn
+	// header or work area, a body among the changed sources, and a
+	// candidate past the last cell.
+	if true:
+		if core_demand_check_write(g: g.take(16), id: 0, tag: CORE_DEMAND_INT, value: 1, edit res: res.as_mut_slice())!=CORE_OUT_OF_BOUNDS: return false
+	if true:
+		if core_demand_mount(edit g:, t: t.take(5), id: 0)!=CORE_INVALID_PLAN: return false
+	var none: FixedArray[u64, 1]=fixed_new()
+	if true:
+		if core_demand_settle(edit g:, edit t:, edit w: w.take_mut(100), roots: none.as_slice().take(0))!=CORE_INVALID_PLAN: return false
+	g[core_demand_at(id: 1)+CORE_DC_MEMO]=CORE_DEMAND_INT
+	t[CORE_DT_NSRC]=1
+	w[core_demand_sources(cap: 4)]=1
+	if core_demand_settle(edit g:, edit t:, edit w:, roots: none.as_slice().take(0))!=CORE_INVALID_PLAN: return false
+	t[CORE_DT_NSRC]=0
+	g[core_demand_at(id: 1)+CORE_DC_MEMO]=0
+	t[CORE_DT_NCAND]=1
+	w[core_demand_cand(cap: 4)]=9
+	w[core_demand_cand(cap: 4)+1]=t[CORE_DT_REV]
+	w[core_demand_cand(cap: 4)+2]=1
+	if core_demand_reconcile(edit g:, edit t:, edit w:, released: none.as_slice().take(0))!=CORE_OUT_OF_BOUNDS: return false
+	t[CORE_DT_NCAND]=0
+	// Growth from tables of exactly the old size.
+	t[CORE_DT_NLOG]=0
+	if core_demand_grow(g:, w:, edit ng:, edit nw:, cap: 8)!=0: return false
+	return ng[CORE_DG_N]==3 and ng[CORE_DG_CAP]==8

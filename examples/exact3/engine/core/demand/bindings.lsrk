@@ -1,0 +1,71 @@
+// The decisions of src/demand/bindings.rs: the dependency order of compiled
+// bodies and the staging rule of a changed source. The generic payloads,
+// reader sets and subscription maps stay with the host.
+
+// DependencyOrder: bodies 0..n, `edges` as (body, source) pairs in the
+// order they were declared. Writes the bodies whose dependencies resolve,
+// in Kahn order (ready bodies by index, then each one's dependents in
+// declaration order), to `order`. Returns how many resolved, or a fault
+// above 2^32. `work` holds 2n+1+edges words, which bounds n below 2^31.
+@export_abi
+pub fn core_demand_order(n: u64, edges: Slice[u64], edit work: Slice[u64], edit order: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	if edges.len%2!=0: return (1<<32)|as_u64(CORE_INVALID_PLAN)
+	let e=edges.len/2
+	if as_u64(work.len)<2*n+1+as_u64(e) or as_u64(order.len)<n: return (1<<32)|as_u64(CORE_OUT_OF_BOUNDS)
+	let count=as_u32(n)
+	let start=count
+	let succ=2*count+1
+	for i in 0..<succ:
+		work[i]=0
+	// Needed counts, and successor counts by source.
+	for k in 0..<e:
+		let body=edges[2*k]
+		let source=edges[2*k+1]
+		if body>=n or source>=n: return (1<<32)|as_u64(CORE_OUT_OF_BOUNDS)
+		work[as_u32(body)]=work[as_u32(body)]+1
+		work[start+as_u32(source)+1]=work[start+as_u32(source)+1]+1
+	for i in 0..<count:
+		work[start+i+1]=work[start+i+1]+work[start+i]
+	// Successors by source, each in declaration order; the start words end
+	// one source further on and are walked back below.
+	for k in 0..<e:
+		let source=as_u32(edges[2*k+1])
+		let at=as_u32(work[start+source])
+		work[succ+at]=edges[2*k]
+		work[start+source]=as_u64(at+1)
+	var ready: u32=0
+	for i in 0..<count:
+		if work[i]==0:
+			order[ready]=as_u64(i)
+			ready=ready+1
+	var at: u32=0
+	while at<ready:
+		let i=as_u32(order[at])
+		var first: u32=0
+		if i>0: first=as_u32(work[start+i-1])
+		let last=as_u32(work[start+i])
+		for k in first..<last:
+			let j=as_u32(work[succ+k])
+			work[j]=work[j]-1
+			if work[j]==0:
+				order[ready]=as_u64(j)
+				ready=ready+1
+		at=at+1
+	return as_u64(ready)
+
+// Candidate::stage: given whether the write equals the value the turn
+// already holds (the staged one, or the committed one), whether it equals
+// the committed value, and whether a change is staged. Bit 0: the write
+// does anything; bit 1: the change cell is read and written, flipped when
+// bit 2 is set and rewritten as it was otherwise; bit 2: the write is
+// staged as a change (otherwise a staged change is withdrawn).
+@export_abi
+pub fn core_demand_stage(same_held, same_committed, staged: bool) -> u32:
+	facets no_gc
+	if same_held: return 0
+	let changed=not same_committed
+	var plan: u32=1
+	if changed!=staged: plan=plan|2
+	if changed: plan=plan|4
+	return plan

@@ -1,0 +1,72 @@
+// Replay of DependencyOrder over the public vectors, and the staging rule.
+fn core_demand_orders(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var work: FixedArray[u64, 128]=fixed_new()
+	var order: FixedArray[u64, 24]=fixed_new()
+	var edges: FixedArray[u64, 160]=fixed_new()
+	return core_dh_orders(data:, edit work: work.as_mut_slice(), edit order: order.as_mut_slice(), edit edges: edges.as_mut_slice())
+
+fn core_dh_orders(data: Slice[u8], edit work: Slice[u64], edit order: Slice[u64], edit edges: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if data.len<8: return false
+	let cases=data.read_u64_le(0)
+	var pos: u32=8
+	for c in 0..<as_u32(cases):
+		let n=data.read_u64_le(pos)
+		let e=as_u32(data.read_u64_le(pos+8))
+		pos=pos+16
+		if n>24 or e>80: return false
+		for k in 0..<e*2:
+			edges[k]=data.read_u64_le(pos)
+			pos=pos+8
+		let all=data.read_u64_le(pos)
+		let count=data.read_u64_le(pos+8)
+		pos=pos+16
+		var got: u64=0
+		if true:
+			got=core_demand_order(n:, edges: edges.take(e*2), edit work:, edit order:)
+		if got!=count or (all==1)!=(got==n): return false
+		for k in 0..<as_u32(count):
+			if order[k]!=data.read_u64_le(pos): return false
+			pos=pos+8
+	return pos==data.len
+
+@export_abi
+pub fn test_core_demand_binding_edges() -> bool:
+	facets no_gc, fuel
+	// Candidate::stage, case by case: an equal write does nothing; a first
+	// change flips the cell and stages; a write back to the committed value
+	// rewrites the cell and withdraws; a second change only restages.
+	if core_demand_stage(same_held: true, same_committed: true, staged: false)!=0: return false
+	if core_demand_stage(same_held: true, same_committed: false, staged: true)!=0: return false
+	if core_demand_stage(same_held: false, same_committed: false, staged: false)!=7: return false
+	if core_demand_stage(same_held: false, same_committed: true, staged: true)!=3: return false
+	if core_demand_stage(same_held: false, same_committed: false, staged: true)!=5: return false
+	if core_demand_stage(same_held: false, same_committed: true, staged: false)!=1: return false
+	var work: FixedArray[u64, 16]=fixed_new()
+	var order: FixedArray[u64, 4]=fixed_new()
+	var edges: FixedArray[u64, 4]=fixed_new()
+	// Refusals: an odd pair list, a body or source past n, short tables.
+	edges[0]=1
+	edges[1]=0
+	edges[2]=3
+	if true:
+		if core_demand_order(n: 3, edges: edges.as_slice().take(3), edit work: work.as_mut_slice(), edit order: order.as_mut_slice())!=((1<<32)|13): return false
+	if true:
+		if core_demand_order(n: 3, edges: edges.as_slice(), edit work: work.as_mut_slice(), edit order: order.as_mut_slice())!=((1<<32)|10): return false
+	if true:
+		if core_demand_order(n: 3, edges: edges.as_slice().take(2), edit work: work.as_mut_slice().take_mut(7), edit order: order.as_mut_slice())!=((1<<32)|10): return false
+	if true:
+		if core_demand_order(n: 3, edges: edges.as_slice().take(2), edit work: work.as_mut_slice().take_mut(8), edit order: order.as_mut_slice())!=3: return false
+	if true:
+		if core_demand_order(n: 5, edges: edges.as_slice().take(2), edit work: work.as_mut_slice(), edit order: order.as_mut_slice())!=((1<<32)|10): return false
+	// An order of exactly n words; a source equal to n.
+	if true:
+		if core_demand_order(n: 3, edges: edges.as_slice().take(2), edit work: work.as_mut_slice(), edit order: order.as_mut_slice().take_mut(3))!=3: return false
+	edges[2]=0
+	edges[3]=3
+	if true:
+		if core_demand_order(n: 3, edges: edges.as_slice(), edit work: work.as_mut_slice(), edit order: order.as_mut_slice())!=((1<<32)|10): return false
+	// Body 1 reads 0, so 0, 2 resolve first and 1 after them.
+	if order[0]!=0 or order[1]!=2 or order[2]!=1: return false
+	return true

@@ -1,0 +1,130 @@
+// Replay of the private probe: PropertyStorage::update sequences, the
+// encoded record after each write and every reader of the result.
+fn core_fields_check_string(record: Slice[u8], kind: u32, data: Slice[u8], at: u32) -> bool:
+	facets no_gc, fuel
+	let span=core_fields_string(record:, kind:)
+	let len=data.read_u32_le(at+1)
+	if data[at]==0: return span==18446744073709551615
+	if span==18446744073709551615 or as_u32(span>>32)!=len: return false
+	return core_fields_same(a: record.tail(as_u32(span)).take(len), b: data.tail(at+5).take(len))
+
+fn core_fields_check_readers(record: Slice[u8], data: Slice[u8], start: u32) -> u32:
+	facets no_gc, fuel
+	var pos=start
+	if core_fields_word(record:, part: 0)!=data.read_u64_le(pos): return 0
+	if core_fields_word(record:, part: 1)!=data.read_u64_le(pos+8): return 0
+	pos+=16
+	for k in 0..<CORE_FIELDS_STRINGS:
+		if not core_fields_check_string(record:, kind: k, data:, at: pos): return 0
+		pos+=5+data.read_u32_le(pos+1)
+	if core_fields_choice(record:, field: data.read_u32_le(pos))!=data.read_u64_le(pos+4): return 0
+	pos+=12
+	var pair: FixedArray[u32, 2]=fixed_new()
+	let held=core_fields_choice_pair(record:, field: data.read_u32_le(pos), edit dst: pair.as_mut_slice())
+	if held!=(data[pos+4]!=0): return 0
+	if held and (pair[0]!=data.read_u32_le(pos+5) or pair[1]!=data.read_u32_le(pos+9)): return 0
+	pos+=13
+	var flag: u32=2
+	let columns=core_fields_columns(record)
+	if columns!=18446744073709551615: flag=core_columns_flag(set: record.tail(as_u32(columns)).take(as_u32(columns>>32)), column: data.read_u32_le(pos))
+	if flag!=as_u32(data[pos+4]): return 0
+	pos+=5
+	if core_fields_heading(record)!=data.read_u64_le(pos): return 0
+	pos+=8
+	let image=core_fields_image_kind(record)
+	let slen=data.read_u32_le(pos+2)
+	if (image!=CORE_FIELDS_ABSENT)!=(data[pos]!=0): return 0
+	if image!=CORE_FIELDS_ABSENT:
+		if (image&255)!=as_u32(data[pos+1]): return 0
+		let source=core_fields_string(record:, kind: CORE_STRING_IMAGE_SOURCE)
+		let skip=image>>8
+		if skip>as_u32(source>>32): return 0
+		let name=record.tail(as_u32(source)+skip).take(as_u32(source>>32)-skip)
+		if not core_fields_same(a: name, b: data.tail(pos+6).take(slen)): return 0
+	pos+=6+slen
+	if core_fields_paint_position(record:, laid_out: false, parent: false, sticky: false, relative: false, host_policy: true, authored_tag: true)!=as_u32(data[pos]): return 0
+	pos+=1
+	for bits in 0..<16:
+		let r=core_fields_paint_position(record:, laid_out: true, parent: true, sticky: (bits&1)!=0, relative: (bits&2)!=0, host_policy: (bits&4)!=0, authored_tag: (bits&8)!=0)
+		if r!=as_u32(data[pos+bits]): return 0
+	pos+=16
+	if core_fields_paint_position(record:, laid_out: true, parent: false, sticky: false, relative: true, host_policy: true, authored_tag: false)!=as_u32(data[pos]): return 0
+	return pos+1
+
+fn core_fields_record_write(record: Slice[u8], op, field, some, b, c, kind: u32, word: u64, text: Slice[u8], edit next: Slice[u8], edit set: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var r: u64=CORE_BUILD_MALFORMED
+	if op<=CORE_WRITE_STRING:
+		r=core_fields_update(record:, op:, field:, a: some, b:, text:, edit dst: next)
+	if op==CORE_WRITE_CHOICE or op==CORE_WRITE_CLEAR_CHOICE:
+		r=core_fields_update(record:, op:, field:, a: b, b: 0, text: b"", edit dst: next)
+	if op==CORE_WRITE_PAIR or op==CORE_WRITE_CLEAR_PAIR:
+		r=core_fields_update(record:, op:, field:, a: b, b: c, text: b"", edit dst: next)
+	if op==CORE_WRITE_COLUMNS:
+		let span=core_fields_columns(record)
+		var start: u32=0
+		var size: u32=0
+		if span!=18446744073709551615:
+			start=as_u32(span)
+			size=as_u32(span>>32)
+		let w=core_columns_write(set: record.tail(start).take(size), column: field, present: some!=0, kind:, word:, text:, edit dst: set)
+		if (w&255)==CORE_BUILD_UNCHANGED: r=CORE_BUILD_UNCHANGED
+		if (w&255)==CORE_BUILD_NONE:
+			r=core_fields_update(record:, op:, field: 0, a: 0, b: 0, text: b"", edit dst: next)
+		if (w&255)==CORE_BUILD_WRITTEN:
+			r=core_fields_update(record:, op:, field: 0, a: 0, b: 0, text: set.take(as_u32(w>>32)), edit dst: next)
+		if (w&255)>CORE_BUILD_WRITTEN: return CORE_BUILD_MALFORMED
+	return r
+
+fn core_fields_records(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var rec: FixedArray[u8, 8192]=fixed_new()
+	var next: FixedArray[u8, 8192]=fixed_new()
+	var set: FixedArray[u8, 8192]=fixed_new()
+	var wire: FixedArray[u8, 8192]=fixed_new()
+	let sequences=data.read_u32_le(0)
+	var pos: u32=4
+	for s in 0..<sequences:
+		var len: u32=0
+		let steps=data.read_u32_le(pos)
+		pos+=4
+		for i in 0..<steps:
+			let op=as_u32(data[pos])
+			let field=data.read_u32_le(pos+1)
+			let some=as_u32(data[pos+5])
+			let b=data.read_u32_le(pos+6)
+			let c=data.read_u32_le(pos+10)
+			let kind=as_u32(data[pos+14])
+			let word=data.read_u64_le(pos+15)
+			let tlen=data.read_u32_le(pos+23)
+			let text=data.tail(pos+27).take(tlen)
+			pos+=27+tlen
+			let outcome=as_u64(data[pos])
+			let wlen=data.read_u32_le(pos+1)
+			let expected=data.tail(pos+5).take(wlen)
+			pos+=5+wlen
+			let r=core_fields_record_write(record: rec.as_slice().take(len), op:, field:, some:, b:, c:, kind:, word:, text:, edit next: next.as_mut_slice(), edit set: set.as_mut_slice())
+			if (r&255)!=outcome: return false
+			if outcome==CORE_BUILD_NONE: len=0
+			if outcome==CORE_BUILD_WRITTEN:
+				len=as_u32(r>>32)
+				for j in 0..<len:
+					rec[j]=next[j]
+			let now=rec.as_slice().take(len)
+			if len!=0 and not core_fields_valid(now): return false
+			if core_fields_wire_size(now)!=as_u64(wlen): return false
+			if wlen!=0:
+				if core_fields_encode(record: now, edit dst: wire.as_mut_slice())!=wlen: return false
+				if not core_fields_same(a: wire.as_slice().take(wlen), b: expected): return false
+			if data.read_u64_le(pos)!=as_u64(wlen): return false
+			pos=core_fields_check_readers(record: now, data:, start: pos+8)
+			if pos==0: return false
+	return pos==data.len
+
+fn core_fields_records_b(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return core_fields_records(data)
+
+fn core_fields_records_c(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return core_fields_records(data)

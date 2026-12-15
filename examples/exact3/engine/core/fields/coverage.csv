@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/core/src/scene_delta_columns.rs,228,src,untouched,0,,I fields
-engine/core/src/scene_delta_properties.rs,670,src,untouched,0,,I fields
-engine/core/src/scene_delta_styles.rs,269,src,untouched,0,,I fields
-engine/core/tests/columns.rs,310,test,untouched,0,,I fields
+engine/core/src/scene_delta_columns.rs,228,src,partial,3,columns.lsrk oracle/public_tests.lsrk oracle/edge_tests.lsrk,"K owns the column value rule, the immutable column set record, its writes, lookups, flags and wire encoding. Rust keeps the product link's number formatter, refusal journal line and text interner, which K names by return code."
+engine/core/src/scene_delta_properties.rs,670,src,partial,3,properties.lsrk display.lsrk oracle/record_tests.lsrk oracle/public_tests.lsrk oracle/edge_tests.lsrk,"K owns the field record, PropertyStorage::update for every write, every reader, the wire size and encoding, the binding rules, publication plans, role matching, image kind, heading and paint position. Rust keeps the shared Text handles, the pooled record handle and the session writes a plan names."
+engine/core/src/scene_delta_styles.rs,269,src,partial,3,properties.lsrk oracle/record_tests.lsrk,"K owns the choice, carried-column and choice-pair sections inside the record and their writes. Rust keeps the Part trait objects' shared handle for the carried set."
+engine/core/tests/columns.rs,310,test,replayed,3,oracle/public_tests.lsrk,"Runs unmodified against the K adapter (3 tests). Its law sequence is the first of the 151 public column sequences replayed on the three arms."

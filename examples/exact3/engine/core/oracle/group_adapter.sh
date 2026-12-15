@@ -24,11 +24,21 @@ export CARGO_PROFILE_DEV_DEBUG=0
 cd workspace
 status=0
 packages=(exact-core exact-sdui-host exact-core-plan)
-if [[ $1 == style || $1 == geometry ]]; then packages+=(exact-core-layout); fi
+if [[ $1 == style || $1 == geometry || $1 == layout ]]; then packages+=(exact-core-layout); fi
+if [[ $1 == fields ]]; then packages+=(exact-core-engine); fi
 for package in "${packages[@]}"; do
     args=(test --offline --locked --no-fail-fast -p "$package")
     if [[ $package == exact-core-plan ]]; then args+=(--test hello); fi
     if [[ $package == exact-core-layout ]]; then args+=(--test fresh); fi
+    # The contract target does not compile on the unmodified tree either
+    # (a fixture lacks the `clipboard` link); run the library and every other target.
+    if [[ $package == exact-core-engine ]]; then
+        args+=(--lib)
+        for t in "$RUST_TREE"/engine/core-engine/tests/*.rs; do
+            t="$(basename "$t" .rs)"
+            if [[ $t != contract ]]; then args+=(--test "$t"); fi
+        done
+    fi
     echo "cargo ${args[*]}" > "$BRIDGE/$package.cmd"
     export LLVM_PROFILE_FILE="$BRIDGE/$package-%p.profraw"
     if ! cargo "${args[@]}" > "$BRIDGE/$package.log" 2>&1; then

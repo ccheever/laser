@@ -1,0 +1,629 @@
+{
+  "group": "fields",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "coverage_sha256": "53cc96638a2aaf736ef0e548cd330805a8292c1adab8a3d672f1a4b3974b4d38",
+  "rungs": {
+    "1": [
+      {
+        "command": "$LASER verify replay.lsrk --target=native64 --lean --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER verify portable.lsrk --target=wasm32 --lean --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build portable.lsrk --release --lean --target=wasm32 -o replay.wasm",
+        "exit": 0
+      },
+      {
+        "command": "$LASER verify unit.lsrk --target=native64 --lean --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build unit.lsrk --release --lean --target=native64 --emit-abi native",
+        "exit": 0
+      }
+    ],
+    "2": [
+      {
+        "command": "cargo build --offline --locked --release -p exact-core --message-format=json",
+        "exit": 0
+      },
+      {
+        "command": "env OUT_DIR=$CARGO_TARGET_DIR/release/build/exact-core/f2aff8263c7d7ac3/out rustc --edition 2021 -O -Cpanic=abort -Cdebug-assertions=no -Awarnings probe/lib.rs -o probe-fields",
+        "exit": 0
+      },
+      {
+        "command": "./probe-fields",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition 2021 -O -Cpanic=abort --extern exact_core=$CARGO_TARGET_DIR/release/libexact_core.rlib main.rs",
+        "exit": 0
+      },
+      {
+        "command": "./main",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test replay.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "node $CORE/oracle/group.mjs",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test fault.lsrk --target=native64",
+        "rejected": 51
+      }
+    ],
+    "3": [
+      {
+        "command": "bash $CORE/oracle/group_adapter.sh fields",
+        "exit": 0
+      }
+    ]
+  },
+  "vectors": {
+    "authored": {
+      "bytes": 3604,
+      "sha256": "f2517e745e1b613af130c2112cc9990589377b30c22e32157b2bc1c48562cd03"
+    },
+    "border": {
+      "bytes": 10804,
+      "sha256": "b51c734230275addb89059b6a54df4936e894cd50ee1bdd7a69e377a83bf8a4d"
+    },
+    "navigation": {
+      "bytes": 178,
+      "sha256": "6af00f803a1b2767793831442fcbb7c2d82f1278512dd9dc1daf5e1ed5520757"
+    },
+    "publish": {
+      "bytes": 17826,
+      "sha256": "3132e3cdd0b741d25f2c3c41117458885d8cc0fa915cf051b64f11f9d6e78855"
+    },
+    "records": {
+      "bytes": 223353,
+      "sha256": "d06b1b09326ea6479d863e905e1a410730984a98112331d73d7d6f206da257fd"
+    },
+    "records_b": {
+      "bytes": 243876,
+      "sha256": "d65dfe2ff90b3a6e29246ba6d30b2925df1cea0bfc2c167962ee23a22ba76cbe"
+    },
+    "records_c": {
+      "bytes": 273600,
+      "sha256": "e974992d4a37dfb97986eceb49d8cec76d573a41860675c4644a303cba85e1ac"
+    },
+    "roles": {
+      "bytes": 17741,
+      "sha256": "7c1b2336ea5973d692eec04a2010aa1e8370ce0e6f410761486997e6bc12127d"
+    },
+    "sets": {
+      "bytes": 191006,
+      "sha256": "005e4016781aa63524372266cf8b7489b70b9c0d4f94b39df54e31899f993be5"
+    },
+    "unsets": {
+      "bytes": 202,
+      "sha256": "853fa89abecbbf2ce52f4ad838edba74c209327b451cc86d28ef904412b83d54"
+    },
+    "values": {
+      "bytes": 48164,
+      "sha256": "877127ec7e7ee4340a77db4ced638f9aedee7471c6917291f7f3a6c1d0443559"
+    }
+  },
+  "source": {
+    "files": [
+      "types",
+      "vendor/base/text",
+      "lead/action_bits",
+      "fields/columns",
+      "fields/properties",
+      "fields/display"
+    ],
+    "sha256": "055ae31482f929cda5369f5ff0ce15f62a9ec3a36953261cda79381cc230d9f4"
+  },
+  "tests": {
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 17,
+    "failed": 0
+  },
+  "native_only": [
+    "rows_limit"
+  ],
+  "lean": {
+    "native64": {
+      "approved": 743,
+      "residual": 591
+    },
+    "wasm32": {
+      "approved": 671,
+      "residual": 554
+    },
+    "production": {
+      "approved": 304,
+      "residual": 312
+    }
+  },
+  "wasm_tests": 16,
+  "mutations": [
+    [
+      "values",
+      "n<9223372036854775808.0",
+      "n<=9223372036854775808.0"
+    ],
+    [
+      "values",
+      "n>=-9223372036854775808.0",
+      "n>-9223372036854775808.0"
+    ],
+    [
+      "values",
+      "i64_to_f64(whole)==n",
+      "true"
+    ],
+    [
+      "values",
+      "dst[0]=core_held_bits(bits)",
+      "dst[0]=bits"
+    ],
+    [
+      "values",
+      "return CORE_COLUMN_FORMAT",
+      "return CORE_COLUMN_INTERN"
+    ],
+    [
+      "set_edges",
+      "dst[0]=bits&1",
+      "dst[0]=bits"
+    ],
+    [
+      "sets",
+      "if count==0: return CORE_BUILD_NONE",
+      "if count==0: return CORE_BUILD_UNCHANGED"
+    ],
+    [
+      "sets",
+      "if not held and not present: return CORE_BUILD_UNCHANGED",
+      "if false: return CORE_BUILD_UNCHANGED"
+    ],
+    [
+      "sets",
+      "if ordinal==column: return (1<<32)|as_u64(mid)",
+      "if ordinal==column: return (1<<32)|as_u64(lo)"
+    ],
+    [
+      "sets",
+      "if kind!=CORE_COLUMN_STR: return set.read_u64_le(at+4)==word",
+      "if kind!=CORE_COLUMN_STR: return true"
+    ],
+    [
+      "sets",
+      "if as_u32(set[at+2])!=kind: return false",
+      "if false: return false"
+    ],
+    [
+      "sets",
+      "dst[pos]=as_u8(word)",
+      "dst[pos]=1"
+    ],
+    [
+      "sets",
+      "size+=3+as_u64",
+      "size+=2+as_u64"
+    ],
+    [
+      "set_edges",
+      "if kind==CORE_COLUMN_BOOL and word>1: return false",
+      "if kind==CORE_COLUMN_BOOL and word>2: return false"
+    ],
+    [
+      "set_edges",
+      "if start!=next or len>area-start",
+      "if len>area-start"
+    ],
+    [
+      "set_edges",
+      "if n==0 or n>65536: return false",
+      "if n>65536: return false"
+    ],
+    [
+      "set_edges",
+      "if column>65535 or kind>CORE_COLUMN_FLOAT: return CORE_BUILD_MALFORMED",
+      "if column>65536 or kind>CORE_COLUMN_FLOAT: return CORE_BUILD_MALFORMED"
+    ],
+    [
+      "set_edges",
+      "if index>=n or dst.len<5: return false",
+      "if index>n or dst.len<5: return false"
+    ],
+    [
+      "rows_limit",
+      "if n==0 or n>65536: return false",
+      "if n==0 or n>=65536: return false"
+    ],
+    [
+      "records",
+      "if (parts&4)!=0: bits=bits|3",
+      "if (parts&4)!=0: bits=bits|4"
+    ],
+    [
+      "records",
+      "if set and at!=CORE_FIELDS_ABSENT and record.read_u32_le(at)==b: return CORE_BUILD_UNCHANGED",
+      "if false: return CORE_BUILD_UNCHANGED"
+    ],
+    [
+      "records",
+      "if mask==0 and parts==0: return CORE_BUILD_NONE",
+      "if false: return CORE_BUILD_NONE"
+    ],
+    [
+      "records",
+      "if n==1: return 0",
+      "if n==0: return 0"
+    ],
+    [
+      "records",
+      "if not set and found: count-=1",
+      "if not set and found: count-=0"
+    ],
+    [
+      "records",
+      "if key==field: return (1<<32)|as_u64(mid)",
+      "if key==field: return (1<<32)|as_u64(lo)"
+    ],
+    [
+      "records",
+      "if record[2]!=0: size+=1",
+      "if record[2]!=0: size+=2"
+    ],
+    [
+      "records",
+      "record.read_u32_le(at+4+as_u32(found)*6+2)",
+      "record.read_u32_le(at+4+as_u32(found)*6+1)"
+    ],
+    [
+      "display_edges",
+      "and (tag>>32)==6 and",
+      "and (tag>>32)!=6 and"
+    ],
+    [
+      "records",
+      "if not sticky:",
+      "if true:"
+    ],
+    [
+      "display_edges",
+      "if level==0: return (1<<32)|2",
+      "if level==0: return (1<<32)|3"
+    ],
+    [
+      "records",
+      "if source.len>=7 and source.eq_at(0,b\"http://\"): return 0",
+      "if false: return 0"
+    ],
+    [
+      "display_edges",
+      "return 2|(7<<8)",
+      "return 2|(6<<8)"
+    ],
+    [
+      "record_edges",
+      "if parts>7 or ((mask>>15)!=0)!=(parts!=0): return false",
+      "if parts>7: return false"
+    ],
+    [
+      "record_edges",
+      "if mask==0: return false",
+      "if false: return false"
+    ],
+    [
+      "record_edges",
+      "if op==CORE_WRITE_STRING and field>=CORE_FIELDS_STRINGS: return CORE_BUILD_MALFORMED",
+      "if op==CORE_WRITE_STRING and field>CORE_FIELDS_STRINGS: return CORE_BUILD_MALFORMED"
+    ],
+    [
+      "wire_edges",
+      "if parts==0: return pos",
+      "if parts==9: return pos"
+    ],
+    [
+      "navigation",
+      "text.eq_at(0,b\"transparent\"): return 2",
+      "text.eq_at(0,b\"transparent\"): return 1"
+    ],
+    [
+      "border",
+      "if property<36 or property>43",
+      "if property<36 or property>44"
+    ],
+    [
+      "border",
+      "if property<36 or",
+      "if property<=36 or"
+    ],
+    [
+      "border",
+      "if written: bits=bits|128",
+      "if written: bits=bits|64"
+    ],
+    [
+      "unsets",
+      "(tag==CORE_FIELD_STRING and kind==CORE_STRING_TEST_ID)",
+      "(tag==CORE_FIELD_STRING and kind==1)"
+    ],
+    [
+      "roles",
+      "if not base_whitespace(as_u32(next)): return false",
+      "if false: return false"
+    ],
+    [
+      "roles",
+      "b==32 or b==9 or b==10 or b==12 or b==13",
+      "b==32 or b==9 or b==10 or b==11 or b==13"
+    ],
+    [
+      "display_edges",
+      "if b>=65 and b<=90: return b+32",
+      "if b>=65 and b<90: return b+32"
+    ],
+    [
+      "publish",
+      "if field==CORE_FIELD_HEADING and absent: first=CORE_PUBLISH_CLEAR_HEADING",
+      "if field==CORE_FIELD_HEADING and absent: first=CORE_PUBLISH_HEADING"
+    ],
+    [
+      "publish",
+      "if text: names=CORE_NAMES_RENAME",
+      "if text: names=CORE_NAMES_SHOW"
+    ],
+    [
+      "publish",
+      "if field==CORE_FIELD_STRING and text: first=CORE_PUBLISH_STRING",
+      "if field==CORE_FIELD_STRING: first=CORE_PUBLISH_STRING"
+    ],
+    [
+      "display_edges",
+      "edge=65536",
+      "edge=0"
+    ],
+    [
+      "display_edges",
+      "if len>roles.len-pos-8: return 1<<33",
+      "if len>roles.len-pos-7: return 1<<33"
+    ],
+    [
+      "authored",
+      "if has_role and role!=default: return",
+      "if has_role: return"
+    ],
+    [
+      "authored",
+      "if decorative and (not has_role or role==default) and not labelled",
+      "if decorative and not has_role and not labelled"
+    ]
+  ],
+  "integration_status": "passed",
+  "integration": {
+    "exact-core": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-core",
+      "passed": 233,
+      "failed": 0,
+      "ignored": 0,
+      "calls": {
+        "laser_core_fields_part_copy": 2482,
+        "laser_core_fields_get16": 607569,
+        "laser_core_fields_put": 2317,
+        "laser_core_columns_emit": 11,
+        "laser_core_columns_count": 892,
+        "laser_core_column_equal": 15,
+        "laser_core_fields_encode": 319,
+        "laser_core_fields_string": 491400,
+        "laser_core_field_publish": 540,
+        "laser_core_fields_equal": 345,
+        "laser_core_fields_valid": 49,
+        "laser_core_fields_choice": 6,
+        "laser_core_column_wire_value": 436,
+        "laser_core_columns_wire_size": 90,
+        "laser_core_fields_wire_size": 24022,
+        "laser_core_column_span": 242,
+        "laser_core_fields_rows_emit": 3,
+        "laser_core_fields_same": 10473,
+        "laser_core_fields_rows_valid": 10,
+        "laser_core_columns_row": 259,
+        "laser_core_columns_write": 115,
+        "laser_core_columns_find": 344,
+        "laser_core_fields_copy": 953,
+        "laser_core_build": 865,
+        "laser_core_fields_view": 601736,
+        "laser_core_fields_rows_find": 6,
+        "laser_core_fields_rows_after": 3,
+        "laser_core_column_accept": 88,
+        "laser_core_held_bits": 6,
+        "laser_core_fields_utf8": 350842,
+        "laser_core_fields_update": 12621,
+        "laser_core_columns_valid": 573,
+        "laser_core_column_place": 260,
+        "laser_core_fields_word": 75601
+      }
+    },
+    "exact-sdui-host": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-sdui-host",
+      "passed": 17,
+      "failed": 0,
+      "ignored": 0,
+      "calls": {
+        "laser_core_fields_part_copy": 232434,
+        "laser_core_fields_get16": 106334,
+        "laser_core_fields_put": 121279,
+        "laser_core_fields_string": 8,
+        "laser_core_fields_equal": 11,
+        "laser_core_fields_wire_size": 25428,
+        "laser_core_fields_same": 10224,
+        "laser_core_fields_copy": 106312,
+        "laser_core_build": 55539,
+        "laser_core_fields_view": 65892,
+        "laser_core_fields_utf8": 177694,
+        "laser_core_fields_update": 55545,
+        "laser_core_fields_word": 5
+      }
+    },
+    "exact-core-plan": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan --test hello",
+      "passed": 186,
+      "failed": 0,
+      "ignored": 0,
+      "calls": {
+        "laser_core_fields_part_copy": 31551,
+        "laser_core_fields_get16": 109900,
+        "laser_core_fields_put": 48899,
+        "laser_core_columns_count": 36869,
+        "laser_core_column_equal": 16,
+        "laser_core_field_publish": 21351,
+        "laser_core_fields_equal": 5243,
+        "laser_core_field_unsets_on_refusal": 25835,
+        "laser_core_field_lower": 49726,
+        "laser_core_column_wire_value": 5759,
+        "laser_core_columns_wire_size": 2113,
+        "laser_core_fields_wire_size": 5392,
+        "laser_core_field_blank": 1866,
+        "laser_core_column_span": 5074,
+        "laser_core_fields_same": 6867,
+        "laser_core_columns_row": 10302,
+        "laser_core_columns_write": 7076,
+        "laser_core_columns_find": 12150,
+        "laser_core_field_ascii_space": 16270,
+        "laser_core_fields_copy": 20394,
+        "laser_core_field_role": 1866,
+        "laser_core_build": 18543,
+        "laser_core_fields_view": 12595,
+        "laser_core_column_accept": 5227,
+        "laser_core_held_bits": 95,
+        "laser_core_fields_utf8": 34439,
+        "laser_core_field_token_equal": 73522,
+        "laser_core_fields_update": 16666,
+        "laser_core_columns_valid": 19568,
+        "laser_core_column_place": 10301,
+        "laser_core_field_border": 583
+      }
+    },
+    "exact-core-engine": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-core-engine --lib --test audit_p2p3_regressions --test column --test declarative_scene_1209 --test ibex_app_calls --test layout_env_1245 --test local_modules --test motion_press_keyframes --test multi_window_1212 --test native_views --test oracle --test pages_engine --test pull_to_refresh --test row_pairs --test scroll_allocation --test scroll_edge --test scroll_speed_1250 --test surface_messages --test targets --test wave2_image_sizes",
+      "passed": 248,
+      "failed": 0,
+      "ignored": 6,
+      "calls": {
+        "laser_core_fields_part_copy": 1716272,
+        "laser_core_fields_get16": 9024542,
+        "laser_core_columns_flag": 98255,
+        "laser_core_fields_put": 1104629,
+        "laser_core_columns_emit": 365,
+        "laser_core_columns_count": 1149627,
+        "laser_core_column_equal": 5681,
+        "laser_core_fields_heading": 703246,
+        "laser_core_fields_encode": 45394,
+        "laser_core_fields_string": 3970488,
+        "laser_core_field_publish": 782413,
+        "laser_core_fields_equal": 65060,
+        "laser_core_field_unsets_on_refusal": 2366563,
+        "laser_core_fields_valid": 2903,
+        "laser_core_fields_choice": 6263,
+        "laser_core_field_lower": 1371764,
+        "laser_core_column_wire_value": 51583,
+        "laser_core_columns_wire_size": 27287,
+        "laser_core_fields_wire_size": 412306,
+        "laser_core_field_blank": 112925,
+        "laser_core_column_span": 26377,
+        "laser_core_fields_rows_emit": 1680,
+        "laser_core_fields_same": 98031,
+        "laser_core_fields_rows_valid": 16403,
+        "laser_core_columns_row": 53854,
+        "laser_core_columns_write": 43665,
+        "laser_core_columns_find": 994300,
+        "laser_core_fields_authored_role": 703254,
+        "laser_core_field_ascii_space": 787775,
+        "laser_core_fields_paint_position": 703247,
+        "laser_core_fields_copy": 820281,
+        "laser_core_field_role": 112919,
+        "laser_core_build": 490547,
+        "laser_core_fields_view": 6508957,
+        "laser_core_fields_rows_find": 8825,
+        "laser_core_fields_rows_after": 1680,
+        "laser_core_column_accept": 30872,
+        "laser_core_held_bits": 31,
+        "laser_core_fields_utf8": 11111858,
+        "laser_core_field_token_equal": 618333,
+        "laser_core_fields_update": 533626,
+        "laser_core_columns_valid": 702881,
+        "laser_core_fields_image_kind": 142,
+        "laser_core_column_place": 53842,
+        "laser_core_fields_columns": 973049,
+        "laser_core_field_border": 833,
+        "laser_core_fields_word": 808349
+      }
+    }
+  }
+}

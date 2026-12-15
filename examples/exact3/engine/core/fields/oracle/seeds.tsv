@@ -1,0 +1,51 @@
+values	n<9223372036854775808.0	n<=9223372036854775808.0
+values	n>=-9223372036854775808.0	n>-9223372036854775808.0
+values	i64_to_f64(whole)==n	true
+values	dst[0]=core_held_bits(bits)	dst[0]=bits
+values	return CORE_COLUMN_FORMAT	return CORE_COLUMN_INTERN
+set_edges	dst[0]=bits&1	dst[0]=bits
+sets	if count==0: return CORE_BUILD_NONE	if count==0: return CORE_BUILD_UNCHANGED
+sets	if not held and not present: return CORE_BUILD_UNCHANGED	if false: return CORE_BUILD_UNCHANGED
+sets	if ordinal==column: return (1<<32)|as_u64(mid)	if ordinal==column: return (1<<32)|as_u64(lo)
+sets	if kind!=CORE_COLUMN_STR: return set.read_u64_le(at+4)==word	if kind!=CORE_COLUMN_STR: return true
+sets	if as_u32(set[at+2])!=kind: return false	if false: return false
+sets	dst[pos]=as_u8(word)	dst[pos]=1
+sets	size+=3+as_u64	size+=2+as_u64
+set_edges	if kind==CORE_COLUMN_BOOL and word>1: return false	if kind==CORE_COLUMN_BOOL and word>2: return false
+set_edges	if start!=next or len>area-start	if len>area-start
+set_edges	if n==0 or n>65536: return false	if n>65536: return false
+set_edges	if column>65535 or kind>CORE_COLUMN_FLOAT: return CORE_BUILD_MALFORMED	if column>65536 or kind>CORE_COLUMN_FLOAT: return CORE_BUILD_MALFORMED
+set_edges	if index>=n or dst.len<5: return false	if index>n or dst.len<5: return false
+rows_limit	if n==0 or n>65536: return false	if n==0 or n>=65536: return false
+records	if (parts&4)!=0: bits=bits|3	if (parts&4)!=0: bits=bits|4
+records	if set and at!=CORE_FIELDS_ABSENT and record.read_u32_le(at)==b: return CORE_BUILD_UNCHANGED	if false: return CORE_BUILD_UNCHANGED
+records	if mask==0 and parts==0: return CORE_BUILD_NONE	if false: return CORE_BUILD_NONE
+records	if n==1: return 0	if n==0: return 0
+records	if not set and found: count-=1	if not set and found: count-=0
+records	if key==field: return (1<<32)|as_u64(mid)	if key==field: return (1<<32)|as_u64(lo)
+records	if record[2]!=0: size+=1	if record[2]!=0: size+=2
+records	record.read_u32_le(at+4+as_u32(found)*6+2)	record.read_u32_le(at+4+as_u32(found)*6+1)
+display_edges	and (tag>>32)==6 and	and (tag>>32)!=6 and
+records	if not sticky:	if true:
+display_edges	if level==0: return (1<<32)|2	if level==0: return (1<<32)|3
+records	if source.len>=7 and source.eq_at(0,b"http://"): return 0	if false: return 0
+display_edges	return 2|(7<<8)	return 2|(6<<8)
+record_edges	if parts>7 or ((mask>>15)!=0)!=(parts!=0): return false	if parts>7: return false
+record_edges	if mask==0: return false	if false: return false
+record_edges	if op==CORE_WRITE_STRING and field>=CORE_FIELDS_STRINGS: return CORE_BUILD_MALFORMED	if op==CORE_WRITE_STRING and field>CORE_FIELDS_STRINGS: return CORE_BUILD_MALFORMED
+wire_edges	if parts==0: return pos	if parts==9: return pos
+navigation	text.eq_at(0,b"transparent"): return 2	text.eq_at(0,b"transparent"): return 1
+border	if property<36 or property>43	if property<36 or property>44
+border	if property<36 or	if property<=36 or
+border	if written: bits=bits|128	if written: bits=bits|64
+unsets	(tag==CORE_FIELD_STRING and kind==CORE_STRING_TEST_ID)	(tag==CORE_FIELD_STRING and kind==1)
+roles	if not base_whitespace(as_u32(next)): return false	if false: return false
+roles	b==32 or b==9 or b==10 or b==12 or b==13	b==32 or b==9 or b==10 or b==11 or b==13
+display_edges	if b>=65 and b<=90: return b+32	if b>=65 and b<90: return b+32
+publish	if field==CORE_FIELD_HEADING and absent: first=CORE_PUBLISH_CLEAR_HEADING	if field==CORE_FIELD_HEADING and absent: first=CORE_PUBLISH_HEADING
+publish	if text: names=CORE_NAMES_RENAME	if text: names=CORE_NAMES_SHOW
+publish	if field==CORE_FIELD_STRING and text: first=CORE_PUBLISH_STRING	if field==CORE_FIELD_STRING: first=CORE_PUBLISH_STRING
+display_edges	edge=65536	edge=0
+display_edges	if len>roles.len-pos-8: return 1<<33	if len>roles.len-pos-7: return 1<<33
+authored	if has_role and role!=default: return	if has_role: return
+authored	if decorative and (not has_role or role==default) and not labelled	if decorative and not has_role and not labelled
