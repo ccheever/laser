@@ -37,7 +37,7 @@ shutil.copy(pkg/'src/native/kind.rs',example/'native/kind.rs')
 (example/'native.rs').write_text((pkg/'src/native.rs').read_text()+'\n'+(here/'oracle/policy.rs').read_text())
 vectors = run('cargo','run','--offline','--locked','--release','-p','exact-store-'+crate,'--example','vectors',cwd=ref)
 (here/'oracle/vectors.txt').write_text(vectors)
-tests=[f'pub fn test_{name}() -> bool:\n\tfacets no_gc, fuel\n\treturn sq_{name}()\n' for name in ['misuse','denied','disappeared']]
+tests=[f'pub fn test_{name}() -> bool:\n\tfacets no_gc, fuel\n\treturn sq_{name}()\n' for name in ['misuse','denied','disappeared','not_directory']]
 for i, line in enumerate(vectors.splitlines()):
     name,*v = line.split()
     if name=='policy':

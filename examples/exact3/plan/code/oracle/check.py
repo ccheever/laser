@@ -3,25 +3,28 @@ import csv, hashlib, json, os, platform, re, shlex, shutil, subprocess, sys, tem
 from pathlib import Path
 
 env = os.environ
-root = Path(env["LANE_ROOT"])
-pins = Path(env["KPORT"])
 laser = env["LASER"]
-rust = root/"rust"
+rust = Path(env.get("RUST_TREE", "NO_RUST_INPUT"))
 work = Path(tempfile.mkdtemp(dir=env["TMPDIR"],prefix="code."))
-(work/"ar").symlink_to(shutil.which("llvm-ar"))
+if shutil.which("llvm-ar"):
+    (work/"ar").symlink_to(shutil.which("llvm-ar"))
 env["PATH"]=str(work)+":"+env["PATH"]
 print(work,flush=True)
 oracle = Path(__file__).resolve().parent
 src = oracle.parent
 release = Path(env["CARGO_TARGET_DIR"])/"release"
 results = dict(host=platform.platform(), ok=False, rungs={"1":[],"2":[],"3":[]})
-for pin in ("compiler","exact3"):
-    results[pin+"_pin"]=(pins/(pin+"-pin")).read_text().strip()
+results.update(compiler_pin="dc92ac9bdf9c69cb80b57c2959c232341494323a",
+               exact3_pin="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f")
+def paths(value):
+    for path,label in [(work,"$WORK"),(src,"$CODE"),(release,"$RELEASE"),(rust,"$RUST_TREE")]:
+        value=value.replace(str(path),label)
+    return value.replace(laser,"$LASER").replace(env.get("PLAN_RUSTC","@rustc@"),"$PLAN_RUSTC")
 
 def run(rung,*cmd,cwd=work,fail=None,log=None):
-    command=shlex.join(list(map(str,cmd))).replace(str(work),"$WORK").replace(str(root),"$LANE_ROOT")
+    command=paths(shlex.join(list(map(str,cmd))))
     print(command[:170],flush=True)
-    row=dict(command=command,cwd=str(cwd).replace(str(work),"$WORK").replace(str(root),"$LANE_ROOT"))
+    row=dict(command=command,cwd=paths(str(cwd)))
     if rung:
         results["rungs"][str(rung)].append(row)
     proc=subprocess.run(cmd,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
@@ -30,6 +33,7 @@ def run(rung,*cmd,cwd=work,fail=None,log=None):
     row["exit"]=proc.returncode
     if fail and proc.returncode and fail in s:
         row["rejected"]=fail
+        row["output"]=next(line.strip() for line in s.splitlines() if fail in line)
         return s
     if proc.returncode or fail:
         print(s[-2400:])
@@ -59,11 +63,11 @@ def embed(key,data):
 def join(*files):
     return '\n'.join((src/(name+".lsrk")).read_text() for name in files)
 
-def build(name,code):
+def build(name,code,options=("--target=native64",)):
     path=name+".lsrk"
     (work/path).write_text(code)
-    run(1,laser,"verify",path,"--target=native64","--lean","--json",log=name+".json")
-    run(1,laser,"build",path,"--target=native64","--release","--lean","--emit-abi",name+"abi","--static-lib","lib"+name+".a")
+    run(1,laser,"verify",path,*options,"--lean","--json",log=name+".json")
+    run(1,laser,"build",path,*options,"--release","--lean","--emit-abi",name+"abi","--static-lib","lib"+name+".a")
 
 def generate():
     from schema import projection
@@ -73,39 +77,117 @@ def generate():
     env["PLAN_SCHEMA"]=str(work/"genabi/gen.rs")
     run(1,env["PLAN_RUSTC"],"--edition=2021",oracle/"schema.rs","-L.","-lstatic=gen","-o","schema")
     run(1,"./schema")
-    return shared+embed("layout",(work/"layout.bin").read_bytes())
+    compiled=embed("layout",(work/"layout.bin").read_bytes())
+    assert join("layout").endswith(compiled)
+    return shared+compiled
+
+def libraries(shared):
+    shutil.copyfile(src/"patch.lsrk",work/"patch.lsrk")
+    body=shared+join("../writer","../debug","../pool","bytecode","decode","check_code","asm","unsettled","page")
+    code='from "patch.lsrk" import PlanCodePatch\n'+body
+    build("code",code,())
+    numbers=join("vendor/base/number","number")
+    build("number",numbers)
+    owner=join("patch")+body+numbers+join("generate","owner")
+    names=re.findall(r"(?m)^(?:pub )?(?:fn|const|record|sum|owner) (\w+)",owner)
+    assert len(names)==len(set(names))
+    assert not set(re.findall(r"\b(plan_\w+)\(",owner)).difference(names)
+    (work/"owner.lsrk").write_text(owner)
+    run(1,laser,"verify","owner.lsrk","--lean","--json",log="owner.json")
+    run(1,laser,"build","owner.lsrk","--owner","PlanCodeAssembler","--release","--lean","--emit-abi","ownerabi","--static-lib","libowner.a")
+    return code,numbers
 
 def main():
+    if sys.argv[1:]==["build"]:
+        shared=join("../types","../entry","../reader")
+        build("gen",shared+join("generate"))
+        libraries(shared+join("layout"))
+        return
+    if sys.argv[1:] not in ([],["bench"]):
+        raise SystemExit("usage: ./check.sh [bench|build]")
     run(2,"cargo","build","--offline","--locked","--release","-p","exact-plan",cwd=rust)
     shared=generate()
+    portable=shared+join("bytecode","decode")
+    if sys.argv[1:]==["bench"]:
+        build("decode",portable)
+        env["PLAN_CODE"]=str(work/"decodeabi/decode.rs")
+        rustc("bench","-L.","-lstatic=decode")
+        samples=run(0,"./bench")
+        print(samples)
+        (src/"bench.csv").write_text(samples)
+        return
     fixture=(rust/"plan/tests/format.rs").read_text().split("#[test]")[0]
     (work/"fixtures.rs").write_text(fixture[fixture.index("use exact_plan"):])
     env["PLAN_FIXTURES"]=str(work/"fixtures.rs")
-    env["STDLIB_INDEX"]=str(sorted([*json.loads((rust/"plan/tables/format.json").read_bytes())["enums"],"Stdlib"]).index("Stdlib"))
+    env["STDLIB_INDEX"]=str(len(json.loads((rust/"plan/tables/format.json").read_bytes())["enums"]))
     rustc("vectors")
     run(2,"./vectors")
-    code=shared+join("../writer","bytecode","decode","check_code","asm")
-    build("code",code)
+    (work/"portable.lsrk").write_text(portable)
+    run(1,laser,"verify","portable.lsrk","--target=wasm32","--lean","--json")
+    run(1,laser,"build","portable.lsrk","--target=wasm32","--release","--lean","-o","portable.wasm")
+    results["wasm_steps"]=int(run(2,"node",oracle/"wasm.js"))
+    code,numbers=libraries(shared)
     tests=code+join("generate")
+    from schema import count_vectors
     results["vectors"]={}
     for f in sorted(work.glob("*.bin")):
         data=f.read_bytes()
-        results["vectors"][f.stem]=dict(bytes=len(data),sha256=hashlib.sha256(data).hexdigest())
-        if f.stem!="layout": tests+=embed(f.stem,data)
-    tests+=join("oracle/replay")
-    (work/"test.lsrk").write_text(tests)
-    run(2,laser,"test","test.lsrk","--json",log="tests.json")
-    for line in (oracle/"mutations.tsv").read_text().splitlines():
+        results["vectors"][f.stem]=dict(count=count_vectors(f.stem,data),bytes=len(data),sha256=hashlib.sha256(data).hexdigest())
+        if f.stem=="nums":
+            numbers+=embed(f.stem,data)
+        elif f.stem!="layout":
+            tests+=embed(f.stem,data)
+    tests+=join("oracle/replay","oracle/graph","oracle/pages")
+    numbers+=join("oracle/numbers")
+    for name,source in [("test",tests),("numbers",numbers)]:
+        (work/(name+".lsrk")).write_text(source)
+        run(2,laser,"test",name+".lsrk","--json",log=name+".json")
+    failures=[]
+    for i,line in enumerate((oracle/"mutations.tsv").read_text().splitlines()):
         case,old,new=line.split("\t")
-        assert tests.count(old)==1,old
-        focused=re.sub(r"pub fn test_plan_code_(?!"+case+r"\()", "fn plan_code_unused_", tests)
-        (work/"mut.lsrk").write_text(focused.replace(old,new))
-        run(2,laser,"test","mut.lsrk",fail=f"FAIL test_plan_code_{case}:")
+        source=numbers if case=="numbers" else tests
+        if source.count(old)!=1:
+            failures.append((line,source.count(old)))
+            continue
+        # Compile the same library with only the test whose output must change.
+        keep="pub fn test_plan_code_"+case+"("
+        focused=re.sub(r"(?m)^pub fn test_plan_code_[^\n]+\n(?:\t[^\n]*\n)+",
+                       lambda m: m[0] if m[0].startswith(keep) else "",source)
+        assert focused.count(keep)==1
+        # Avoid recompiling unrelated vector literals under the sanitizers.
+        for name in results["vectors"]:
+            ident="PLAN_CODE_"+name.upper()
+            if focused.count(ident)==1:
+                focused=re.sub(r"(?m)^const "+ident+r":.*$","",focused)
+        focused=focused.replace('from "patch.lsrk" import PlanCodePatch',join("patch"))
+        path=f"mut{i}.lsrk"
+        (work/path).write_text(focused.replace(old,new))
+        try:
+            run(2,laser,"test",path,fail=f"FAIL test_plan_code_{case}:",log=f"mut{i}.log")
+        except RuntimeError:
+            failures.append(line)
         results["rungs"]["2"][-1]["mutation"]=line
-    results["files"]={"plan/src/bytecode.rs":2,"plan/build/check_code.rs":2,"plan/src/asm.rs":2}
+    assert not failures,failures
+    results["mutations_rejected"]=len((oracle/"mutations.tsv").read_text().splitlines())
+    from adapter.overlay import prepare
+    tree=prepare(run,work,rust)
+    for path in [rust,tree]:
+        for crate in ["exact-plan","exact-plan-analysis"]:
+            log=run(3,"cargo","test","--offline","--locked","--release","-p",crate,cwd=path,log=path.name+"-"+crate+".log")
+            counts=re.findall(r"test result: ok\. (\d+) passed; 0 failed; (\d+) ignored",log)
+            assert counts
+            total=[sum(map(int,col)) for col in zip(*counts)]
+            assert total==([164,3] if crate=="exact-plan" else [28,0]),total
+            results["rungs"]["3"][-1].update(passed=total[0],ignored=total[1])
+    with (src/"coverage.csv").open() as f:
+        rows=list(csv.DictReader(f))
+    assert len(rows)==len({r["rust_path"] for r in rows})==4
+    for row in rows:
+        assert len((rust/row["rust_path"]).read_bytes().split(b"\n"))==int(row["rust_lines"])
+    results["files"]={r["rust_path"]:3 for r in rows}
     results["ok"]=True
 
 try:
     main()
 finally:
-    (src/"evidence.json").write_text(json.dumps(results,indent=2)+"\n")
+    if not sys.argv[1:]: (src/"evidence.json").write_text(json.dumps(results,indent=2)+"\n")

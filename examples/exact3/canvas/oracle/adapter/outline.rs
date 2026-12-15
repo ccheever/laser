@@ -2,7 +2,7 @@ use crate::geom::Matrix;
 use port_canvas::ffi;
 
 #[derive(Debug, Default, PartialEq, Clone, Copy)]
-pub(crate) struct Outline([u32; 12]);
+pub(crate) struct Outline(pub(crate) [u32; 12]);
 #[allow(non_upper_case_globals)]
 impl Outline {
     pub const Empty: Self = Self([0; 12]);

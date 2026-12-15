@@ -43,6 +43,7 @@ pub fn cases() {
         .lock(File::open(&path).unwrap(), Duration::ZERO)
         .unwrap_err();
     assert!(conflict.starts_with("EBUSY:"));
+    println!("pub fn test_efs_busy() -> bool:\n\tfacets no_gc, fuel\n\tvar buf: FixedArray[u8,64]=fixed_new()\n\tlet n=efs_busy(edit dst: buf.as_mut_slice())\n\treturn gr_eq(a: buf.as_slice().take(n),b: {})",bytes(conflict.as_bytes()));
     let invalid = b.take(&first.to_string()).is_none();
     table.unlock(&first.to_string()).unwrap();
     let next = table

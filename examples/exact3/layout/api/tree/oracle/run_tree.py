@@ -1,0 +1,85 @@
+import json, os, platform, subprocess, sys
+from pathlib import Path
+
+here = Path.cwd()
+api = here.parent
+out = Path(os.environ["TMPDIR"]).resolve()
+laser = os.environ["LASER"]
+rust = Path(os.environ.get("RUST_TREE", ".")).resolve()
+pin = Path(os.environ.get("KPORT", here/"oracle"))/"compiler-pin"
+evidence = dict(exact3="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+                laser=pin.read_text().strip(), host=platform.platform(), commands=[])
+
+def run(*args, cwd=out, fail=False):
+    cmd = list(map(str,args))
+    p = subprocess.run(cmd, cwd=cwd, stdout=subprocess.PIPE, text=True)
+    evidence["commands"].append(" ".join(cmd).replace(str(here),"$TREE").replace(str(out),"$OUT")
+                                .replace(str(Path(os.environ["CARGO_TARGET_DIR"])),"$TARGET").replace(laser,"laser").replace(str(out.parent),"$TARGET"))
+    if (p.returncode != 0) != fail:
+        print(p.stdout[-3000:])
+        raise RuntimeError(cmd)
+    return p.stdout
+
+def flags():
+    data=run("cargo","build","--offline","--locked","-p","exact-layout","--release",
+             "--message-format=json", cwd=rust)
+    libs={r["target"]["name"]:Path(f) for r in map(json.loads,data.splitlines()) if "filenames" in r
+          for f in r["filenames"] if f.endswith(".rlib")}
+    return ["--edition=2024","-Copt-level=3","-Cpanic=abort","--extern",f"exact_layout={libs['exact_layout']}",
+            *sorted({f"-Ldependency={lib.parent}" for lib in libs.values()})]
+
+def sources():
+    files=[api/n for n in ["shared.lsrk","vendor/layout/unit/lib.lsrk","core/budget.lsrk",
+                           "core/ratio.lsrk","core/types.lsrk","core/host.lsrk"]]
+    return "\n".join(f.read_text() for f in files+[here/p for p in Path("SOURCES").read_text().split()])
+
+def vectors():
+    run("rustc",*flags(),here/"oracle/answers.rs","-o",out/"answers",cwd=rust)
+    raw=run("./answers")
+    (out/"answers.txt").write_text(raw)
+    if "record" in sys.argv: Path("oracle/answers.txt").write_text(raw)
+    assert raw==Path("oracle/answers.txt").read_text()
+    tests=[]
+    for i,line in enumerate(raw.splitlines()):
+        rule,n,b,answer=map(int,line.split())
+        tests.append(f"""pub fn test_la_tree_render_{i}() -> bool:
+	var a: FixedArray[u8, {max(1,n)}]=fixed_new()
+	for j in 0..<{n}:
+		a[j]=32
+""" + (f"\ta[{n-1}]={b}\n" if n else "") +
+        f"\treturn la_rendered_text(text: a.as_slice().take({n}), rule: {rule})=={str(bool(answer)).lower()}\n")
+    evidence["vectors"]=len(tests)
+    return "\n".join(tests)
+
+def check():
+    src=sources()
+    Path(out/"tree.lsrk").write_text(src)
+    evidence["rung1"]={}
+    for target in ["native64","wasm32"]:
+        arg="--target="+target
+        v=json.loads(run(laser,"verify","tree.lsrk",arg,"--lean","--json"))
+        assert v["lean_certify_ok"] and v["ok"]
+        opts=["--emit-abi",".","--static-lib","libtree.a"] if target=="native64" else ["-o","tree.wasm"]
+        run(laser,"build","tree.lsrk",arg,"--release","--lean",*opts)
+        total=v["lean_total_sites"]
+        good=v["lean_approved_sites"]
+        evidence["rung1"][target]=dict(approved=good,residual=total-good)
+        print(target,good,total)
+    if "build" in sys.argv: return
+    replay=src+"\n"+vectors()
+    (out/"replay.lsrk").write_text(replay)
+    r=json.loads(run(laser,"test","replay.lsrk","--json"))
+    assert r["ok"] and r["passed"]==replay.count("pub fn test_la_") and len(r["arms"])==3
+    evidence["rung2"]={k:r[k] for k in ["passed","failed","arms"]}
+    print(evidence["rung2"])
+    seeds=[("b==12","b==11")]
+    for a,b in seeds:
+        assert replay.count(a)==1
+        (out/"mutant.lsrk").write_text(replay.replace(a,b))
+        m=json.loads(run(laser,"test","mutant.lsrk","--json",fail=True))
+        assert m["failed"]>0
+    evidence["mutations_refused"]=len(seeds)
+    Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+
+if __name__=="__main__":
+    check()

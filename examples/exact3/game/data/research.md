@@ -195,3 +195,57 @@ The selective adapter passed 55 data and 88 dependent input tests.
 Repository checks passed including 22 caps regression tests. The
 checked-in evidence records this run. Rung 2 applies only to the
 implemented portions on partial rows.
+
+## Audit after merging c1d03708
+
+[observed] The nonliteral eq_at bug affected one production marker
+comparison and 15 comparisons in tests and replay. These now use a
+bounds-checked byte loop. Previous green results alone could miss a
+same-length corruption. Seventeen Rust marker cases flip each byte
+independently and include the original. Fourteen corrupted output
+records and an incorrect same-length replacement must fail comparison.
+The first rerun passed 78/78 on all three arms. The joined-source check
+rejects nonliteral needles, unknown callees, duplicate declarations,
+signed 64-bit slices, arenas and f32 arithmetic. Initial audit counted
+367,080 bytes even summing all local arrays across the suite. We link
+a 1 MiB Wasm stack and enforce a 512 KiB aggregate array budget.
+The large arrays are replay workspaces. K builds independently from
+the reference with ./check.sh build. The check runner uses the
+environment and generates the overlay under the supplied Cargo target.
+
+[observed] Migration now requests decode, transform and encode in
+order, short-circuiting on a refusal or a removed row. The callback
+itself is application code. The Rust bridge exposes the requested
+types and invokes that supplied function. It marshals LoadReport
+vectors on every call, so repeated single-field edits pay for a full
+copy in the adapter. The K representation reuses its storage. Eight
+new typed, defaults and record trace vectors passed on all three arms
+and Wasm. The scratch overlay removed the old migration bodies and
+passed 55 data and 88 input tests. The original work tests remain
+included verbatim. Rung promotion waits for the final rerun.
+
+[observed] Slots now uses a callback interface for caller-defined
+types. K selects active slots and retired skips, refuses absent
+required fields, and determines which default or read to request.
+The bridge marshals up to 64 descriptors on the stack and lends
+larger buffers on demand. K decides iteration, selection and seek
+positions. The original nested allocation tests passed with the
+original Rust planner removed. All 32 plan cases plus both loose
+fixtures passed on the three native arms and Wasm. The programmatic
+gd_decode entry for two schema buffers remains useful separately.
+
+[observed] Added reader spans, bounds, length, count, blob, section
+and finish dispatch and routed error display, wire plan storage,
+raw appends and section fixups through generated K bindings. The
+56 boundary records and eight error/plan records passed in four
+three-arm and Wasm pages. The Rust adapter still needs const FNV and
+static schema hashing for downstream generated const definitions.
+Runtime K uses the same fixed-width algorithms. The adapter interns
+typed skip-shape handles before submitting wire plans.
+
+[observed] Snapshot 002 provides integer digits. The build now selects
+the unchanged formatter and its prerequisites from the vendored
+number file. The 4,225 number vectors and five growing-list boundary
+records passed all three arms and Wasm. Growth requests include the
+post-item progress check even for the last item. The byte list prefix
+can consume part of an enclosing input without requiring end of file.

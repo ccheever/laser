@@ -32,7 +32,10 @@ impl Page {
         }
     }
     pub fn bits(self) -> u32 {
-        k::plan_values_pack(&[
+        k::plan_values_pack(&self.fields()).unwrap()
+    }
+    fn fields(self) -> [u32; 14] {
+        [
             self.hidden as u32,
             self.background.map_or(0, |v| 1 + v as u32),
             self.on_line as u32,
@@ -47,8 +50,7 @@ impl Page {
             self.persisted as u32,
             self.restores as u32,
             self.gpu_tier as u32,
-        ])
-        .unwrap()
+        ]
     }
     pub fn in_background(self) -> bool {
         k::plan_values_background(self.bits()).unwrap()
@@ -79,5 +81,13 @@ impl Page {
             n if n >= 32 => Some(Value::Number((n - 32) as f64)),
             n => Some(Value::str(core::str::from_utf8(&b[..n as usize]).unwrap())),
         }
+    }
+}
+
+impl core::fmt::Debug for Page {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        let mut output = [0; 1024];
+        let n = k::plan_page_debug(&self.fields(), f.alternate(), &mut output).unwrap();
+        f.write_str(core::str::from_utf8(&output[..n as usize]).unwrap())
     }
 }

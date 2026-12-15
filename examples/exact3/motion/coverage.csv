@@ -3,8 +3,8 @@ motion/src/animation.rs,680,src,untouched,0,,Group 09 animation
 motion/src/animation/parse.rs,885,src,untouched,0,,Group 09 animation
 motion/src/animation/schedule.rs,96,src,untouched,0,,Group 09 animation
 motion/src/animation/tests.rs,506,test,untouched,0,,Group 09 animation
-motion/src/color.rs,80,src,untouched,0,,Group 06 paint
-motion/src/color/css.rs,259,src,untouched,0,,Group 06 paint
+motion/src/color.rs,80,src,complete,3,color.lsrk property.lsrk vendor/color vendor/num,Unclipped animation colors and spelling
+motion/src/color/css.rs,259,src,complete,3,color_css.lsrk vendor/color vendor/num,Canvas and animation link steps. Host performs atomic access only
 motion/src/easing.rs,394,src,complete,3,easing.lsrk types.lsrk vendor/num,Sampling validation diagnostics and CSS. Adapter packs stop pairs
 motion/src/engine.rs,1084,src,untouched,0,,Group 10 engine
 motion/src/engine/animate.rs,485,src,untouched,0,,Group 11 playback
@@ -33,9 +33,9 @@ motion/src/lib.rs,76,src,untouched,0,,Group 18 integration
 motion/src/math.rs,74,src,complete,3,math.lsrk vendor/color/common.lsrk vendor/color/math.lsrk vendor/color/trig.lsrk wasm_runtime.lsrk,All six kernels bypassed. wasm32 uses K wide multiplication
 motion/src/parse.rs,705,src,untouched,0,,Group 08 transitions
 motion/src/path.rs,151,src,complete,3,path.lsrk types.lsrk vendor/num,Arity matching interpolation finiteness and path writing
-motion/src/property.rs,527,src,untouched,0,,Group 06 paint
+motion/src/property.rs,527,src,complete,3,property.lsrk types.lsrk vendor/color,Wire and CSS mapping and value arithmetic. Three const constructors are runtime calls in adapter
 motion/src/spring.rs,363,src,complete,3,spring.lsrk types.lsrk math.lsrk,Validation sample rest and lowering into caller buffers
-motion/src/transition.rs,529,src,untouched,0,,Group 08 transitions
+motion/src/transition.rs,529,src,complete,3,transition.lsrk types.lsrk,Matching validation shortening running samples pending clocks and frame lowering
 motion/src/uikit.rs,374,src,complete,3,uikit.lsrk types.lsrk spring.lsrk,All three resolvers both sampling branches and measured settle behavior
 motion/src/velocity.rs,88,src,complete,3,types.lsrk velocity.lsrk,Inline K ring and fit. Both Rust suites pass via adapter
 motion/src/word.rs,132,src,complete,3,types.lsrk word.lsrk vendor/num,UTF-8 and numeric grammar. Scratch adapter packs borrowed keyword tables
@@ -57,7 +57,7 @@ motion/tests/it/gesture/reorder/clipping.rs,147,test,untouched,0,,Group 16 reord
 motion/tests/it/height.rs,198,test,untouched,0,,Group 10 engine
 motion/tests/it/hold.rs,465,test,untouched,0,,Group 13 holds
 motion/tests/it/main.rs,47,test,untouched,0,,Group 18 integration
-motion/tests/it/paint.rs,412,test,untouched,0,,Group 06 paint
+motion/tests/it/paint.rs,412,test,partial,0,oracle/color.rs oracle/property.rs,Property and color operations integrated. Engine tracks and CSS declarations still Rust
 motion/tests/it/path.rs,142,test,partial,0,oracle/path.rs,Command values replayed. Transition engine and removal still Rust
 motion/tests/it/played.rs,198,test,untouched,0,,Group 12 tracks
 motion/tests/it/presence.rs,239,test,untouched,0,,Group 10 engine

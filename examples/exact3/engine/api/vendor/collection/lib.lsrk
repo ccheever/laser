@@ -1,0 +1,118 @@
+const CA_VERSION: u32=1
+const CA_LENGTH: u32=2
+const CA_TAG: u32=3
+const CA_TRAILING: u32=4
+const CA_NUMBER: u32=5
+const CA_TEXT: u32=6
+const CA_SOURCE: u32=7
+const CA_COLLECTION: u32=8
+const CA_SHAPE: u32=9
+const CA_PROJECTION: u32=10
+const CA_SPAN: u32=11
+const CA_PAGE: u32=12
+const CA_FULL: u32=13
+const CA_NONE: u32=4294967295
+
+// Words 0..4 hold next free offset, first failure and its three details.
+// A reset releases all roots. A rewind keeps the earlier live prefix.
+fn ca_init(edit h: Slice[u64]) -> bool:
+	if h.len<8: return false
+	h[0]=8
+	h[1]=0
+	return true
+
+fn ca_fail(edit h: Slice[u64], code: u32) -> u32:
+	if h[1]==0: h[1]=as_u64(code)
+	return 0
+
+fn ca_error(edit h: Slice[u64], code, a, b, c: u32) -> u32:
+	if h[1]==0:
+		h[2]=as_u64(a)
+		h[3]=as_u64(b)
+		h[4]=as_u64(c)
+	return ca_fail(edit h:, code:)
+
+fn ca_alloc(edit h: Slice[u64], n: u32) -> u32:
+	let p=as_u32(h[0])
+	if h[1]!=0: return 0
+	if n>h.len-p: return ca_fail(edit h:, code: CA_FULL)
+	h[0]=as_u64(p+n)
+	return p
+
+fn ca_vec(edit h: Slice[u64], n: u32) -> u32:
+	if n==CA_NONE: return ca_fail(edit h:, code: CA_FULL)
+	let p=ca_alloc(edit h:, n: n+1)
+	if p!=0: h[p]=as_u64(n)
+	return p
+
+fn ca_pair(edit h: Slice[u64], a, b: u64) -> u32:
+	let p=ca_alloc(edit h:, n: 2)
+	if p!=0:
+		h[p]=a
+		h[p+1]=b
+	return p
+
+fn ca_copy(edit h: Slice[u64], p, n: u32) -> u32:
+	let q=ca_alloc(edit h:, n:)
+	if q!=0:
+		for i in 0..<n: h[q+i]=h[p+i]
+	return q
+
+fn ca_byte(h: Slice[u64], p, i: u32) -> u8:
+	return as_u8(h[p+1+(i>>3)]>>((i&7)*8))
+
+fn ca_put(edit h: Slice[u64], p, i: u32, v: u8) -> bool:
+	let at=p+1+(i>>3)
+	let shift=(i&7)*8
+	h[at]=(h[at]&~(as_u64(255)<<shift))|(as_u64(v)<<shift)
+	return true
+
+fn ca_reserve(edit h: Slice[u64], n: u32) -> u32:
+	let words=n/8+as_u32(n%8!=0)
+	let p=ca_alloc(edit h:, n: words+1)
+	if p!=0:
+		h[p]=as_u64(n)
+		for i in 0..<words: h[p+1+i]=0
+	return p
+
+fn ca_bytes(edit h: Slice[u64], s: Slice[u8]) -> u32:
+	let p=ca_reserve(edit h:, n: s.len)
+	if p==0: return 0
+	for i in 0..<s.len:
+		let ok=ca_put(edit h:, p:, i:, v: s[i])
+	return p
+
+fn ca_cmp(h: Slice[u64], a, b: u32) -> i32:
+	let n=as_u32(h[a])
+	let m=as_u32(h[b])
+	for i in 0..<n:
+		if i>=m: return 1
+		let x=ca_byte(h:, p: a, i:)
+		let y=ca_byte(h:, p: b, i:)
+		if x<y: return -1
+		if x>y: return 1
+	if n<m: return -1
+	return 0
+
+fn ca_utf8(s: Slice[u8]) -> bool:
+	var left: u32=0
+	var low: u32=128
+	var high: u32=191
+	for i in 0..<s.len:
+		let c=as_u32(s[i])
+		if left>0:
+			if c<low or c>high: return false
+			low=128
+			high=191
+			left-=1
+			continue
+		if c<128: continue
+		if c<194 or c>244: return false
+		left=1
+		if c>=224: left=2
+		if c>=240: left=3
+		if c==224: low=160
+		if c==237: high=159
+		if c==240: low=144
+		if c==244: high=143
+	return left==0

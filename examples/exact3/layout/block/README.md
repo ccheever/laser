@@ -6,6 +6,13 @@ interface**. [PLAN.md](PLAN.md) assigns each file, defines tag encodings and
 specifies how to link the frozen [exchange records](shared.lsrk).
 Shipping Rust remains in place. A name in this index alone earns no coverage.
 
+**Current scope.** The bands group implements the entire private exclusion
+index. K allocates and drops the small list and sparse tree. The generated
+native session bridges Rust lifetimes. The handwritten adapter forwards
+operations and converts units, options and the one-segment Vec. Block frame
+scheduling, text, styles, the graph and other file groups still run in Rust.
+Only bands.rs earns rung 3. No separate test file has been fully replayed.
+
 ## Public interface
 
 Each row maps names in order. Methods retain their arguments in Rust order
@@ -76,8 +83,22 @@ text engine's PlaceRule tag.
 
 ## Reproduction
 
-From the lane root source `lane-env.sh`, then enter
-`laser/examples/exact3/layout/block`. Run `./check.sh` for evidence and
-`./check.sh bench` for the paired baseline.
-The first projection slice has 272 oracle source lines plus 1,126 data rows.
-No adapter yet.
+From this directory with the lane environment sourced, run `./check.sh`
+to regenerate [evidence](evidence.json). Outside the lane set LASER,
+LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR and RUST_TREE to the
+compiler, checker, cache, build directory and pinned source tree. Use a
+warm Cargo registry. The runner uses offline locked workspaces, Python 3,
+Rust, Clang, LLVM ar and Node. The native measurements use macOS time.
+
+| Command | Scope |
+|---|---|
+| `./check.sh build` | Build K, the three-file import example and bounded Wasm replay without reading Rust |
+| `./check.sh` | Reharvest the stock fixture and suite, replay, mutate, verify, run Wasm and exercise the block, columns, flex and parity suites |
+| `./check.sh bench` | Run the paired band-index sweep and write raw samples |
+| `./check.sh paragraph` | Reproduce two known paragraph corpus failures on both implementations. Returns nonzero. |
+| `./check.sh corpus` | Run the additional full corpus comparison, including the same failures. Returns nonzero. |
+
+The differential and measurement harness under oracle has 940 source lines
+excluding data and generated bindings. The forwarding adapter has 89.
+None count as K ownership. See [research](research.md) for the results,
+limits and the separate corpus failure.

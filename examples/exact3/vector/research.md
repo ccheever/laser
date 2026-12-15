@@ -66,3 +66,20 @@ The first replay failed 104/107 with pilot=Ok(0) on vectors 1128,
 1140 and 1152. A two-string reduction showed variable-needle eq_at
 gave true for exact-vector vs exact-kernel. Using base_compare fixed
 all five individual failures. Details in the lane's BLOCKERS.md.
+
+After merging c1d03708 the libraries build separately from any harness
+input. The path reader is vendored from svg-parse d24040ac. It supplies
+the parser, numeric lexer, affine math, colour primitives and cubic
+conversion. The two predicates in vendor/svg/predicates.lsrk are copied
+verbatim from svg-parse/color.lsrk so this subset needs no generated
+role table. Base snapshot 002 replaces the unnumbered text and number
+files. Its three regression tests stay in oracle/base.lsrk.
+
+An audit for WORKAROUNDS.md issue 01 found an earlier variable needle
+in vector_contains. The original Swift negative control was too short
+to detect it. New controls replace each individual guard with the same
+number of underscores. A same-length negative input also runs in Pilot.
+An intermediate template build reported "LSR0002 expected parameter
+name" for out. The parameter is now dest. An in-progress check failed
+with "unexpected EOF while looking for matching" when its shell script
+changed under it. The complete rerun uses the new script.

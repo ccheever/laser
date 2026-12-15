@@ -64,6 +64,18 @@ def change_format(src):
             let value=(f[1]!=u32::MAX).then(|| &bytes[key_end..n]);
             *bytes=&bytes[n..];
             Some((key,value))""",
+        "finish":"k::sw_finish(self.0).unwrap()",
+        "corrupt":"""let Self::Tables(t)=self else{unreachable!()};
+            assert!(k::sw_corrupt(t.as_flattened_mut(),table as u32,index as u32).unwrap());""",
+        "work":"""#[cfg(unix)]
+            return READ_BYTES.with(|c|{
+                let mut m=c.get().map(|n|n as u64);
+                let n=k::sw_read_work(form as u32,bytes as u64,&mut m).unwrap();
+                c.set(m.map(|v|v as usize));
+                n
+            });
+            #[cfg(not(unix))]
+            k::sw_read_work(form as u32,bytes as u64,&mut [0;3]).unwrap()""",
         "new": """let mut t=Box::new([[0;256];16]);
             assert!(k::sw_wide_new(t.as_flattened_mut()).unwrap());
             Self::Tables(t)""",
@@ -161,6 +173,17 @@ def change_native(src):
         "validate_epoch":"k::outcome(k::sw_validate_epoch(epoch).unwrap()).map(drop)",
         "read_slots_by":"decode_slots(b,store,rule)",
     })
+    for name,args in {
+        "selector_bytes":"1,&[]", "run_header":"1,&[]",
+        "slot_bytes":"2,&[]", "layout_slot_bytes":"2,&[]",
+        "read_selector":"3,b", "run_file":"4,b",
+        "read_slot":"if head{6}else{5},b", "read_head":"6,b",
+        "read_slots_by":"7,b"
+    }.items():
+        pattern=r"(?m)^(pub fn "+name+r"\([^{}]+\{)"
+        text,n=re.subn(pattern,lambda m:m[1]+"\n    meter("+args+");",text)
+        assert n==1,name
+    text=replace(text,"crc32","parts.iter().fold(0,|c,p|k::sw_crc32(c,p).unwrap())",1)
     path.write_text(text+"\n"+(here/"slot.rs").read_text())
 
 
@@ -191,7 +214,9 @@ def change_log(src):
     path=src/"log.rs"
     text=path.read_text()
     text=text[:text.index("struct Frame {")] + text[text.index("/// The bytes one replay"):]
+    text=text[:text.index("struct Reader<")]+text[text.index("pub(crate) fn validate("):]
     text=forward(text,{
+        "validate":"""scan_log(files,file,head,#[cfg(test)] defect)""",
         "head":"open_head(files,file,reserved)",
         "initialize":"new_log(files,file,epoch,number)",
         "framed_length":"k::sw_framed_length(start,bytes as u64).unwrap() as usize",

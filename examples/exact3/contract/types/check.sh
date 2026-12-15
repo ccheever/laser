@@ -1,11 +1,15 @@
-#!/bin/bash
-source "${LANE_ROOT:-/Users/ccheever/k-port/lanes/contract-types-lead}/lane-env.sh"
+#!/usr/bin/env bash
+if [[ -n ${LANE_ROOT:-} && -z ${RUST_TREE:-} ]]; then
+    source "$LANE_ROOT/lane-env.sh"
+    export RUST_TREE="$LANE_ROOT/rust"
+fi
 set -euo pipefail
 cd "$(dirname "$0")"
-export TMPDIR="$LANE_ROOT/scratch" PYTHONDONTWRITEBYTECODE=1
+: "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${LASER_CACHE_DIR:?}" "${CARGO_TARGET_DIR:?}"
+export TMPDIR="$CARGO_TARGET_DIR/contract-types-proof" PYTHONDONTWRITEBYTECODE=1
 mkdir -p "$TMPDIR/bin"
-if ! test -e "$TMPDIR/bin/ar"; then
-    ln -s "$(command -v llvm-ar || echo /opt/homebrew/opt/llvm@22/bin/llvm-ar)" "$TMPDIR/bin/ar"
+if command -v llvm-ar >/dev/null; then
+    ln -sf "$(command -v llvm-ar)" "$TMPDIR/bin/ar"
+    export PATH="$TMPDIR/bin:$(dirname "$(command -v llvm-ar)"):$PATH"
 fi
-export PATH="$TMPDIR/bin:/opt/homebrew/opt/llvm@22/bin:$PATH"
 exec python3 -u oracle/run.py "$@"

@@ -30,3 +30,18 @@ stop=lib.index('\n        self\n',start)
  assert!(kcuts::sf_report(&parts,&mut totals).unwrap());
  [self.exhaustive_points,self.exhaustive_states,self.sampled_points,self.sampled_states]=totals.map(|x|x as usize);
 '''+lib[stop:])
+disk=load(root/'disk.rs')
+types=disk[:disk.index('impl Op {')]+between(disk,'#[derive(Clone, Debug, Eq, PartialEq)]\npub struct Crash','#[derive(Default)]\nstruct Disk')
+(root/'disk.rs').write_text(types+load(adapter/'disk.rs')+between(crash,'fn num(','fn image('))
+native=root/'native.rs'
+s=native.read_text()
+s=s.replace('!matches!(self, Self::Read(_) | Self::Exists(_) | Self::Claim(_))','''{
+ use NativeOp::*;
+ let tag=match self{
+ Create(..)=>5, Write(..)=>6, Truncate(..)=>7, Sync(..)=>8,
+ Rename(..)=>9, Unlink(..)=>10, Mkdir(..)=>11, Rmdir(..)=>12,
+ Directory(..)=>13, Read(..)=>14, Exists(..)=>15, Claim(..)=>16
+ };
+ kcuts::sf_changes(tag).unwrap()
+}''')
+native.write_text(s)
