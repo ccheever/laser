@@ -46,26 +46,7 @@ def cargo(action,*args):
     return run("cargo",action,"--offline","--locked",*args,cwd=tree)
 
 
-def literal(s):
-    return 'b"'+''.join(f'\\x{x:02x}' for x in s.encode())+'"'
-
-
-def replay():
-    lines=Path("oracle/replay.lsrk").read_text()
-    rows=frozen.read_text().splitlines()
-    for i,row in enumerate(rows):
-        if json.loads(row)[0] in ("parse","match"):
-            from render import request
-            lines+=request(json.loads(row),i,literal)
-            continue
-        if json.loads(row)[0] in ("law","trace"):
-            from render import table
-            lines+=table(json.loads(row),i,literal)
-            continue
-        kind,name,variant,message,op,word,times=json.loads(row)
-        lines+=f'\npub fn test_ses_reply_{i}() -> bool:\n'
-        lines+=f'\treturn ses_reply_case(kind: {kind}, name: {literal(name)}, variant: {variant}, expected: {literal(message)}, op: {op}, word: {word}, times: {times})\n'
-    return lines+Path("oracle/table_tests.lsrk").read_text()+Path("oracle/body_tests.lsrk").read_text()
+from render import replay
 
 
 def check(source, tests):

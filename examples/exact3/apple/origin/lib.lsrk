@@ -26,3 +26,22 @@ pub fn ao_start(selected: bool, bound, expected: u32, archive: bool) -> bool:
 @export_abi
 pub fn ao_draw(status: i32) -> bool:
 	return status==0
+
+// Clock entries occupy the low three bits. The linked archive independently
+// selects whether the wake entry exists. Bit 4 is open_at_creation.
+@export_abi
+pub fn ao_bind(bits: u32, timer: bool) -> u32:
+	var word=eo_unbits(bits)|(apple_links_create(false)<<4)
+	if timer: word=word|8
+	return word
+
+// One styled creation, then install the selected row-pair callback even
+// when the pointer is absent. Never publish a half-configured engine.
+@export_abi
+pub fn ao_style(previous: u32, ok: bool) -> u32:
+	if previous==0: return 1
+	if previous==1:
+		if not ok: return 4
+		return 2
+	if previous==2: return 3
+	return 99

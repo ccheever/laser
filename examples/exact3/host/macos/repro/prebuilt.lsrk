@@ -1,0 +1,9 @@
+// Direct Record decoding rejects duplicate format keys. The Value index
+// available to the host instead selects the final value.
+pub fn test_repro_prebuilt() -> bool:
+	facets fuel
+	let s=b"{\"format\":2,\"format\":1,\"builder\":\"b\",\"recipe\":\"r\",\"archive\":\"a\"}"
+	var tape: FixedArray[u32,96]=fixed_new()
+	if not base_index(s:,edit tape:tape.as_mut_slice()): return false
+	let at=mac_get(s:,tape:tape.as_slice(),obj:0,key:b"format")
+	return at<s.len and s[at]==49

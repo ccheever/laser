@@ -310,3 +310,36 @@ node. Calls use the same held projection throughout.
 The last two request words belong to K. Replaying a completed prefix
 does not repeat external lookups. Release the reply prefix, retained
 slot, scratch and packet at completion or cancellation.
+
+## Direct calls and teardown
+
+Pass a zero prior action to ce_direct_call. Advance after each requested
+operation and keep the typed reply or resize result until completion.
+A zero action signals an invalid operation or unsupported product.
+
+| Operation | Requested effects |
+| --- | --- |
+| 0 deliver, 1 replay | Synchronize authority (1) before forwarding the live reply (2) or original arrival (3). |
+| 2 resize | Resize (4), then normalize idle to accepted (5) or preserve the result (6). |
+| 3 recorded resize | Return the unmodified verdict and arrival (7). |
+| 4 arm | Capture (8) or return no arm (9). |
+| 5 post arm | Queue the wake (10) or refuse it (11). |
+
+For retirement, begin ce_retire_step at zero on every poll. Mark
+retired before taking the layout queues. ce_layout_take asks for
+the open queue once. It returns 2 to transfer the open loan, 3 to
+transfer the earlier closed loan or 4 to chain the closed loan before
+the open one through viewport. Detach the session before polling.
+A pending callback yields with the queue retained. Release a ready
+queue before reporting completion.
+
+## Initial sample
+
+ce_product takes raw binary32 width, height and body points and
+a three-word destination. On success it returns zero with width
+and height in 26.6 layout units and the exact binary32 body value.
+The engine uses the viewport group's ce_sample. Status 1 requests
+the unrepresentable sample diagnostic. Status 2 requests the font
+range diagnostic. The u32 maximum signals an invalid loan. Failures
+leave all three words unchanged. Posted samples continue to use
+the windows group's shared bounds check.

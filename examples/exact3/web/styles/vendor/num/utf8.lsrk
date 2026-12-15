@@ -1,0 +1,7 @@
+fn num_utf8(s: Slice[u8]) -> bool:
+	return base_validate(s:)==as_u64(s.len)
+
+fn num_prefix(edit dst: Slice[u8], at: u32) -> bool:
+	if at>dst.len: return false
+	let s=dst.take(at)
+	return num_utf8(s)

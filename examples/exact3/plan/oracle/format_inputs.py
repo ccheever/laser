@@ -18,7 +18,11 @@ out = Path.cwd()/'format-inputs'
 out.mkdir()
 report = {}
 builder = sys.argv[1:]==['builder']
-codec = sys.argv[1:]==['codec']
+fixtures = sys.argv[1:]==['format']
+codec = sys.argv[1:]==['codec'] or fixtures
+if fixtures:
+    sys.path.insert(0,str(tools.parent/'format/oracle'))
+    import extras
 assert builder or codec or len(sys.argv)==1
 groups = ('collection','served_extended','collection_add_id','collection_allocation','launch_set','query','list_maxima','format')
 for group in groups[-3:] if builder or codec else groups:
@@ -72,6 +76,8 @@ for group in groups[-3:] if builder or codec else groups:
         text=text.replace('Reader::new(&bytes).count()', 'capture::count(&bytes)')
         text=text.replace('FORMAT_DIGEST, 0x9b9df4f7f2bff7fe', 'capture::digest(), 0x9b9df4f7f2bff7fe')
         capture=capture.rstrip()[:-1]+(tools/'format_probes.rs').read_text()+'}\n'
+    if fixtures:
+        text,capture = extras.instrument(group,text,capture)
     if builder:
         text = builder_inputs.instrument(text)
         capture = capture.replace('begin_rows(name);','begin_rows(name); crate::builder_inputs::start(name);')

@@ -8,36 +8,36 @@ def change_walk(src,forward,replace):
                 Ok(parts.get(at as usize).cloned())
             }
 """+s[end:]
-    start=s.index("                let outside = if self.reverse")
-    end=s.index("                    let Source::Listed",start)
-    s=s[:start]+"""                let (bound,edge)=if self.reverse{(bounds.0,&part.last)}else{(bounds.1,&part.first)};
-                let (kind,key)=walk_bound(bound);
-                if crate::k::sw_walk_outside(edge,key,kind,self.reverse).unwrap(){
-                    self.ended=true;
-                    break;
-                }
-                let op=crate::k::sw_walk_open(bounded,
-                    bounded && parts.opened.borrow().contains_key(&(part.file,part.offset)),
-                    part.length as u64,if bounded{parts.read_room()}else{0},
-                    if bounded{parts.header_read(part.file)}else{0}).unwrap();
-                if op==0 {
-                    parts.read_stalled.set(true);
-"""+s[end:]
-    s=s.replace("if bounded && u64::from(part.length) > super::super::budget::READ_BYTES","if op==2")
-    start=s.index("                match cursor.entry()")
-    end=s.index("            self.open = None;",start)
-    s=s[:start]+"""                if let Some((key,_))=cursor.entry(){
-                    let (lower,lo)=walk_bound(within.0);
-                    let (upper,hi)=walk_bound(within.1);
-                    match crate::k::sw_walk_entry(key,lo,hi,lower,upper,self.reverse).unwrap(){
-                        1=>break,
-                        2=>{cursor.advance();continue},
-                        0=>(),
-                        _=>unreachable!()
+    from pathlib import Path
+    s=forward(s,{
+        "fill_from":Path(__file__).with_name("fill.rs").read_text(),
+        "reopen":"""let Source::Listed(_,next)=&mut self.source else{return};
+            let n=crate::k::sw_fill_retry(*next as u32,true,self.open.is_some(),self.reverse,true).unwrap();
+            if n!=u32::MAX{
+                *next=n as usize;
+                self.open=None;
+                self.positioned=false;
+                self.resident.clear();
+            }""",
+        "read":"""let mut state=[self.rows.len() as u32,self.rows.capacity() as u32];
+            loop {
+                let filled=self.chain.fill_job(parts,files,(lower,Bound::Unbounded))?;
+                let row=self.chain.entry();
+                match crate::k::sw_fill_rows(&mut state,filled,row.is_some()).unwrap(){
+                    0=>return Ok(None),
+                    1=>return Ok(Some(std::mem::take(&mut self.rows))),
+                    2=>{
+                        let (key,value)=row.unwrap();
+                        if state[1] as usize>self.rows.capacity(){
+                            self.rows.reserve_exact(state[1] as usize-self.rows.len());
+                        }
+                        self.rows.push((key.to_vec(),value.map(<[u8]>::to_vec),self.chain.hash(),self.chain.pointer()));
+                        self.chain.advance();
                     }
+                    _=>unreachable!()
                 }
-            }
-"""+s[end:]
+            }"""
+    })
     s=s.replace("self.range_left -= 1;","self.range_left=crate::k::sw_walk_advance(self.range_left as u32).unwrap() as usize;")
     s=s.replace("sums.stretch.min(sums.deletes)","crate::k::sw_walk_adjacent(sums.stretch,sums.deletes).unwrap()")
     path.write_text(s+"""

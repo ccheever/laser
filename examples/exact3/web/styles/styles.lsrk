@@ -1,0 +1,121 @@
+fn web_styles_bit_name(id, bit: u32, pos: i64, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if id==72: return web_styles_put(edit dst:, pos:, s: b"tabular-nums")
+	if bit==0: return web_styles_put(edit dst:, pos:, s: b"common-ligatures")
+	if bit==1: return web_styles_put(edit dst:, pos:, s: b"no-common-ligatures")
+	if bit==2: return web_styles_put(edit dst:, pos:, s: b"discretionary-ligatures")
+	if bit==3: return web_styles_put(edit dst:, pos:, s: b"no-discretionary-ligatures")
+	if bit==4: return web_styles_put(edit dst:, pos:, s: b"historical-ligatures")
+	if bit==5: return web_styles_put(edit dst:, pos:, s: b"no-historical-ligatures")
+	if bit==6: return web_styles_put(edit dst:, pos:, s: b"contextual")
+	return web_styles_put(edit dst:, pos:, s: b"no-contextual")
+
+fn web_styles_bits(id: u32, value: f64, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if id!=72 and id!=224: return -3
+	let v=f64_to_i64_sat(value)
+	if v<=0: return web_styles_put(edit dst:, pos: 0, s: b"normal")
+	if v>255 or (id==72 and v>1): return -3
+	let bits=as_u32(v)
+	var n: i64=0
+	for bit in 0..<8:
+		if (bits&(1<<bit))!=0:
+			if n!=0: n=web_styles_byte(edit dst:, pos: n, c: 32)
+			n=web_styles_bit_name(id:, bit:, pos: n, edit dst:)
+	return n
+
+fn web_styles_text_edge(word: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if web_styles_equal(a: word, b: b"text"): return web_styles_put(edit dst:, pos: 0, s: word)
+	if web_styles_equal(a: word, b: b"cap"): return web_styles_put(edit dst:, pos: 0, s: b"cap text")
+	if web_styles_equal(a: word, b: b"ex"): return web_styles_put(edit dst:, pos: 0, s: b"ex text")
+	if web_styles_equal(a: word, b: b"text-alphabetic"): return web_styles_put(edit dst:, pos: 0, s: b"text alphabetic")
+	if web_styles_equal(a: word, b: b"cap-alphabetic"): return web_styles_put(edit dst:, pos: 0, s: b"cap alphabetic")
+	if web_styles_equal(a: word, b: b"ex-alphabetic"): return web_styles_put(edit dst:, pos: 0, s: b"ex alphabetic")
+	return web_styles_put(edit dst:, pos: 0, s: b"auto")
+
+fn web_styles_number(v: f64, pos: i64, compact: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if pos<0: return pos
+	if compact and v==0.0: return web_styles_byte(edit dst:, pos:, c: 48)
+	var mode: u32=0
+	var bits=f64_to_bits(v)
+	let small=f64_to_f32(v)
+	if compact and f32_to_f64(small)==v:
+		mode=1
+		bits=as_u64(f32_to_bits(small))
+	let n=num_float(edit dst:, pos: as_u64(pos), bits:, mode:, frac: 0)
+	if n>as_u64(dst.len): return -1
+	return as_i64(n)
+
+// Source kinds are dependency CSS, number, keyword, corner shape,
+// unresolved clip, non-finite shadow, unsupported shadow and bad row.
+@export_abi
+pub fn web_styles_value(id, printer: u32, present: bool, kind: u32, bits: u64, text: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if id>=256 or printer>10: return -3
+	if base_validate(text)!=as_u64(text.len): return -2
+	if not present:
+		if id==166: return web_styles_put(edit dst:, pos: 0, s: b"none")
+		return web_styles_put(edit dst:, pos: 0, s: b"unset")
+	if kind==0: return web_styles_put(edit dst:, pos: 0, s: text)
+	if kind==2 and printer<=2:
+		if id==202: return web_styles_text_edge(word: text, edit dst:)
+		return web_styles_put(edit dst:, pos: 0, s: text)
+	if kind==3 and printer==7:
+		if base_find(s: text, needle: b"-exact-", start: 0)>=0: return -3
+		return web_styles_put(edit dst:, pos: 0, s: text)
+	if kind!=1: return -3
+	var v=f64_from_bits(bits)
+	if printer==6: return web_styles_bits(id:, value: v, edit dst:)
+	if printer==2:
+		if id==102 and not (v>=1.0): v=1.0
+		if id==180 and v==0.0: return web_styles_put(edit dst:, pos: 0, s: b"auto")
+	if v==0.0 and ((printer==3 and id==159) or printer==9): return web_styles_put(edit dst:, pos: 0, s: b"none")
+	var n: i64=0
+	if printer==7 and id==62 and text.len!=0:
+		n=web_styles_put(edit dst:, pos: 0, s: text)
+		n=web_styles_byte(edit dst:, pos: n, c: 32)
+	n=web_styles_number(v:, pos: n, compact: true, edit dst:)
+	if printer==2 or printer==9: return n
+	if printer==3: return web_styles_put(edit dst:, pos: n, s: b"px")
+	if printer==10: return web_styles_byte(edit dst:, pos: n, c: 37)
+	if printer==7 and id==62: return web_styles_put(edit dst:, pos: n, s: b"deg")
+	return -3
+
+// Translate prints raw f32 components, preserving the sign of zero.
+fn web_styles_pixel(bits: u64, pos: i64, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if bits==0x8000000000000000: return web_styles_put(edit dst:, pos:, s: b"-0")
+	return web_styles_number(v: f64_from_bits(bits), pos:, compact: true, edit dst:)
+
+@export_abi
+pub fn web_styles_print(id: u32, present, motion: bool, kind: u32, x, y: u64, text: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if id>=256: return -3
+	if base_validate(text)!=as_u64(text.len): return -2
+	let tag=web_styles_disposition(id)&255
+	if tag==2: return 0
+	if tag!=0:
+		if id==60:
+			if kind!=2: return web_styles_put(edit dst:, pos: 0, s: b"translate:0px 0px;")
+			var n=web_styles_put(edit dst:, pos: 0, s: b"translate:")
+			n=web_styles_pixel(bits: x, pos: n, edit dst:)
+			n=web_styles_put(edit dst:, pos: n, s: b"px ")
+			n=web_styles_pixel(bits: y, pos: n, edit dst:)
+			return web_styles_put(edit dst:, pos: n, s: b"px;")
+		if id==179 and (motion or (kind==2 and f64_from_bits(x)==0.0 and f64_from_bits(y)==0.0)): return 0
+		if id==158 and (motion or (kind==1 and f64_from_bits(x)==0.0)): return 0
+		return -3
+	let unset=web_styles_equal(a: text, b: b"unset")
+	if id==86 and (unset or motion_equal_ascii(a: text, b: b"currentcolor")): return 0
+	if id==252 and (unset or web_styles_equal(a: text, b: b"visible")): return 0
+	if id==253 and (unset or web_styles_equal(a: text, b: b"auto")): return 0
+	var n: i64=0
+	if id==73 and present and not web_styles_equal(a: text, b: b"none"):
+		n=web_styles_put(edit dst:, pos: n, s: b"display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;")
+	n=web_styles_label(id:, property: true, pos: n, edit dst:)
+	n=web_styles_byte(edit dst:, pos: n, c: 58)
+	if id==253: n=web_styles_put(edit dst:, pos: n, s: b"auto ")
+	n=web_styles_put(edit dst:, pos: n, s: text)
+	return web_styles_byte(edit dst:, pos: n, c: 59)

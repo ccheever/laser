@@ -1,0 +1,161 @@
+"""Install a scratch-only ABI adapter. The upstream tests stay intact."""
+import collections
+import json
+import os
+from pathlib import Path
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+
+
+def overlay(work, tree, rust, run):
+    web = tree/'web'
+    for path in ['src/lib.rs','src/census.rs','src/admission.rs','build.rs']:
+        shutil.copyfile(rust/'web'/path, web/path)
+    lib = web/'src/lib.rs'
+    lib.write_text(lib.read_text()+'\nextern crate web_census_adapter as web_k;\n')
+    # This crate forbids unsafe code. Keep compiler-generated bindings in their own rlib.
+    build = web/'build.rs'
+    build.write_text(build.read_text().replace('fn main() {','''fn main() {
+    println!("cargo:rustc-link-search={}", env!("WEB_LIB_DIR"));
+    println!("cargo:rerun-if-changed={}/libweb_census_adapter.rlib", env!("WEB_LIB_DIR"));'''))
+    census = web/'src/census.rs'
+    body = census.read_text()
+    start = body.index('    pub fn one_handler(')
+    end = body.index('\n}', start)
+    census.write_text(body[:start]+body[end:]+'\n'+Path('oracle/adapter/census.rs').read_text())
+    admission = web/'src/admission.rs'
+    if Path('oracle/adapter/admission.rs').exists():
+        from install import install
+        install(admission, census)
+    trace = work/'calls.tsv'
+    trace.write_text('')
+    bindings = (work/'webcensus.rs').read_text()
+    # One record per exercised binding per test thread, only after success.
+    bindings = re.sub(r'(pub fn (web_\w+)\(.*?LaserError::from_status\(st\)\?;)',
+                      r'\1\nsuper::observed("\2");', bindings, flags=re.S)
+    bindings += r'''
+fn observed(name: &'static str) {
+    use std::io::Write;
+    thread_local! {
+        static OBSERVED: std::cell::RefCell<std::collections::HashSet<&'static str>> = Default::default();
+    }
+    if OBSERVED.with(|s| s.borrow_mut().insert(name)) {
+        let mut out = std::fs::OpenOptions::new().append(true).open(env!("TRACE")).unwrap();
+        let row = format!("{}\t{}\n", std::thread::current().name().unwrap_or("-"), name);
+        out.write_all(row.as_bytes()).unwrap();
+    }
+}
+'''
+    src = work/'observed.rs'
+    src.write_text(bindings)
+    run('rustc','--edition=2021','-O','--crate-type=rlib','--crate-name','web_census_adapter',
+        '-L','native='+str(work),'-l','static=webcensus',src,'-o',work/'libweb_census_adapter.rlib',
+        env=dict(os.environ,TRACE=str(trace)))
+    return trace
+
+
+def suites(tree, run):
+    manifest = json.loads(run('cargo','metadata','--offline','--locked','--no-deps',
+                              '--format-version','1',cwd=tree))
+    targets = next(p['targets'] for p in manifest['packages'] if p['name']=='exact-static-web')
+    names = sorted(t['name'] for t in targets if t['kind']==['test'] and t['test'])
+    assert all(t['kind'] in [['test'],['lib']] for t in targets if t['test'])
+    own = ['package_admission','mechanism_matrix','duo_lab_publication']
+    def flags(group):
+        return [arg for name in group for arg in ('--test',name)]
+    rest = [name for name in names if name not in own]
+    assert len(rest)+len(own)==len(names)
+    yield 'assigned','exact-static-web',['--lib']+flags(own)
+    yield 'dependent','exact-web-routes-check',[]
+    # Each linked test image is about 160 MiB. Release batches as they finish.
+    for i in range(0,len(rest),4):
+        yield 'web-%02d'%i,'exact-static-web',flags(rest[i:i+4])
+    yield 'docs','exact-static-web',['--doc']
+
+
+def release_images(log):
+    target = Path(os.environ['CARGO_TARGET_DIR']).resolve()/'debug'
+    for binary in re.findall(r'(?m)^ +Running [^\n]+\.rs \(([^\n]+)\)$',log):
+        exe = Path(binary)
+        if (exe.is_absolute() and target in exe.resolve().parents and exe.is_file()
+                and not exe.is_symlink() and os.access(exe, os.X_OK)):
+            exe.unlink()
+
+
+def record(label, package, log, code, traces, stage, clean):
+    entry = stage.setdefault(package,dict(passed=0,failed=0,ignored=0,targets={},observed={},exits={}))
+    entry['exits'][label] = code
+    sections = re.split(r'(?m)(?=^ +(?:Running [^\n]+\.rs \(|Doc-tests ))',log)
+    failures = []
+    for part in sections:
+        summaries = re.findall(r'(?m)^test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored',part)
+        if summaries:
+            values = list(map(int,summaries[-1]))
+            for name,value in zip(['passed','failed','ignored'],values):
+                entry[name] += value
+            target = clean(part.splitlines()[0].strip().split(' (')[0])
+            assert target not in entry['targets'], target
+            entry['targets'][target] = values
+            if values[1]: failures.append(part)
+    counts = collections.Counter(entry['observed'])
+    counts.update(row.split('\t')[-1] for row in traces.splitlines())
+    entry['observed'] = dict(sorted(counts.items()))
+    if code or failures:
+        info = ''.join(failures) or log[-5000:]
+        info = re.sub(r'(?m)^test [^\n]+ \.\.\. (?:ok|ignored[^\n]*)\n','',info)
+        info = '\n'.join(l.rstrip() for l in clean(info).splitlines()).strip()
+        dest = Path('oracle/failures')/(package+'.txt')
+        dest.parent.mkdir(exist_ok=True)
+        with dest.open('a' if 'failure_output' in entry else 'w') as out:
+            print(info,file=out)
+        entry['failure_output'] = str(dest)
+    print(label,code,entry['passed'],entry['failed'],entry['ignored'],flush=True)
+
+
+def command(package, extra):
+    runner = []
+    if sys.platform.startswith('linux'):
+        runner = [sys.executable,'-B',str(Path('../oracle/offline.py').resolve())]
+    return runner+['cargo','test','--offline','--locked','--no-fail-fast','-p',package]+extra
+
+
+def execute(work, tree, label, cmd):
+    env = dict(os.environ,WEB_LIB_DIR=str(work),
+               NODE_OPTIONS='--require="'+str(Path('../oracle/tempdir.cjs').resolve())+'"')
+    path = work/(label+'.log')
+    with path.open('w') as f:
+        p = subprocess.run(cmd,cwd=tree,env=env,stdout=f,stderr=subprocess.STDOUT)
+    log = path.read_text()
+    if label.startswith('web-'):
+        release_images(log)
+    return log,p.returncode
+
+
+def finish(stage):
+    failed = []
+    for name in ['exact-static-web','exact-web-routes-check']:
+        suite = stage[name]
+        if (any(suite['exits'].values()) or suite['failed'] or not suite['passed']
+                or not suite['observed'].get('web_census_finish')):
+            failed.append(name)
+    if failed:
+        raise RuntimeError('Integration failed for '+', '.join(failed))
+
+
+def integrate(work, rust, stage, run, clean):
+    tree = work/'reference'
+    if tree.exists():
+        shutil.rmtree(tree)
+    shutil.copytree(rust, tree, symlinks=True, ignore=shutil.ignore_patterns('target','.git'))
+    trace = overlay(work,tree,rust,run)
+    for label,package,extra in suites(tree,run):
+        trace.write_text('')
+        cmd = command(package,extra)
+        stage['commands'].append(clean(shlex.join(cmd)))
+        print(stage['commands'][-1],flush=True)
+        log,code = execute(work,tree,label,cmd)
+        record(label,package,log,code,trace.read_text(),stage,clean)
+    finish(stage)

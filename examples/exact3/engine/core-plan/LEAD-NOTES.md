@@ -468,3 +468,26 @@ page tables for base_whitespace.
 
 Both groups now match 006. Keep the checks against published
 snapshots. The parent also passes PAINT_SNAPSHOTS in the next run.
+
+## Through 49a000de2
+
+### lists
+
+The lead now supplies base_read_decimal from snapshot 006. Keep
+margin.lsrk and the current imports from the frozen schema. The
+parent selects fields.lsrk and number.lsrk once for links and lists.
+The standalone check passed both cases on both targets and matched
+1,000,000 generated inputs in the lead's scratch tree.
+
+### links
+
+The parent now selects its own 006 decimal reader and fields. Your
+standalone join can keep naming the two files. Refresh the older
+copies for your standalone runs as requested above.
+
+### paint
+
+The parent uses base 006 including base_flags, BASE_FLAGS and
+BASE_PAGES. Each run generates new bindings. The 57 exports can
+stay in the current order. Keep the generation and capacity rules
+from your notes for future consumers. No schema change is needed.

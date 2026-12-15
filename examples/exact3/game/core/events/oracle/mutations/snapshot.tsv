@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+events/snapshot.lsrk	9	1	!=	==	refused	2	if pos!=GC_EVENTS_BAD: dst[at+24]=phase
+events/snapshot.lsrk	19	1	not gc_events_presses(src:, edit r:, edit rows:, edit state:)	false	refused	1	if not gc_events_presses(src:, edit r:, edit rows:, edit state:): return GC_EVENTS_BAD
+events/snapshot.lsrk	20	1	not	(removed)	refused	1	if not gc_events_active(src:, edit r:, edit rows:, edit state:): return GC_EVENTS_BAD
+events/snapshot.lsrk	22	1	!=	==	refused	2	if not gc_events_skip_queue(src:, edit r:, slots: true) or r.pos!=src.len: return GC_EVENTS_BAD
+events/snapshot.lsrk	22	1	or	and	refused	1	if not gc_events_skip_queue(src:, edit r:, slots: true) or r.pos!=src.len: return GC_EVENTS_BAD
+events/snapshot.lsrk	29	1	v.kind==GC_EVENTS_ACTION or v.kind==GC_EVENTS_AXIS	false	refused	1	if v.kind==GC_EVENTS_ACTION or v.kind==GC_EVENTS_AXIS:
+events/snapshot.lsrk	29	1	==	!=	refused	1	if v.kind==GC_EVENTS_ACTION or v.kind==GC_EVENTS_AXIS:
+events/snapshot.lsrk	32	1	v.kind==GC_EVENTS_AXIS	true	refused	1	if v.kind==GC_EVENTS_AXIS:
+events/snapshot.lsrk	56	1	false	true	refused	1	var state=GcInput(used: 0, visits: 0, tick:, fold: false, fault: 0, args: 0)
+events/snapshot.lsrk	58	1	not gc_events_active(src:, edit r:, edit rows:, edit state:)	true	refused	1	if not gc_events_active(src:, edit r:, edit rows:, edit state:): return GC_EVENTS_BAD
+events/snapshot.lsrk	66	1	true	false	refused	1	if group==0 and t>tick: later=true
+events/snapshot.lsrk	66	1	group==0 and t>tick	false	refused	1	if group==0 and t>tick: later=true
+events/snapshot.lsrk	66	1	group==0 and t>tick	true	refused	1	if group==0 and t>tick: later=true
+events/snapshot.lsrk	67	1	later or t!=tick or src[at+9]!=7	false	refused	3	if later or t!=tick or src[at+9]!=7: continue
+events/snapshot.lsrk	67	1	or	and	refused	1	if later or t!=tick or src[at+9]!=7: continue
+events/snapshot.lsrk	68	1	not gc_events_apply_pointer(src:, edit rows:, edit state:, pl: as_u32(src[at+8]), p: at+13, slot: true)	true	refused	1	if not gc_events_apply_pointer(src:, edit rows:, edit state:, pl: as_u32(src[at+8]), p: at+13, slot: true): return GC_EVENTS_BAD
+events/snapshot.lsrk	68	1	true	false	refused	1	if not gc_events_apply_pointer(src:, edit rows:, edit state:, pl: as_u32(src[at+8]), p: at+13, slot: true): return GC_EVENTS_BAD
+events/snapshot.lsrk	69	1	<	<=	refused	1	if r.error!=0 or r.pos!=src.len or dst.len<4: return GC_EVENTS_BAD
+events/snapshot.lsrk	69	1	!=	==	refused	2	if r.error!=0 or r.pos!=src.len or dst.len<4: return GC_EVENTS_BAD
+events/snapshot.lsrk	75	1	v.kind!=GC_EVENTS_SLOT	false	refused	1	if v.kind!=GC_EVENTS_SLOT: continue
+events/snapshot.lsrk	83	1	anchors	false	refused	2	if anchors: return (as_u64(src[at])<<32)|as_u64(src.read_u32_le(at+1))
+events/snapshot.lsrk	101	1	r.error!=0 or n>offsets.len	true	refused	1	if r.error!=0 or n>offsets.len: return GC_EVENTS_BAD
+events/snapshot.lsrk	101	1	>	>=	refused	2	if r.error!=0 or n>offsets.len: return GC_EVENTS_BAD
+events/snapshot.lsrk	105	1	==	!=	refused	2	if group==0:
+events/snapshot.lsrk	108	1	==	!=	refused	1	if group==1:
+events/snapshot.lsrk	110	1	group==2	false	refused	1	if group==2:
+events/snapshot.lsrk	111	1	not gc_events_take(src:, edit r:, n: 1)	true	refused	1	if not gc_events_take(src:, edit r:, n: 1): return GC_EVENTS_BAD
+events/snapshot.lsrk	111	1	not gc_events_take(src:, edit r:, n: 1)	false	refused	1	if not gc_events_take(src:, edit r:, n: 1): return GC_EVENTS_BAD
+events/snapshot.lsrk	112	1	not gc_events_slot(src:, edit r:)	true	refused	2	if not gc_events_slot(src:, edit r:): return GC_EVENTS_BAD
+events/snapshot.lsrk	112	1	not gc_events_slot(src:, edit r:)	false	refused	1	if not gc_events_slot(src:, edit r:): return GC_EVENTS_BAD
+events/snapshot.lsrk	113	1	not gc_events_pointer(src:, edit r:)	false	refused	1	if not gc_events_pointer(src:, edit r:): return GC_EVENTS_BAD
+events/snapshot.lsrk	114	1	not gc_events_take(src:, edit r:, n: 9)	true	refused	1	if not gc_events_take(src:, edit r:, n: 9): return GC_EVENTS_BAD
+events/snapshot.lsrk	114	1	not	(removed)	refused	2	if not gc_events_take(src:, edit r:, n: 9): return GC_EVENTS_BAD
+events/snapshot.lsrk	122	1	and	or	refused	2	if group==0 and omit: continue
+events/snapshot.lsrk	122	1	group==0 and omit	true	refused	1	if group==0 and omit: continue
+events/snapshot.lsrk	125	1	>	>=	refused	2	if group>0: bytes+=1
+events/snapshot.lsrk	128	1	group==2	false	refused	2	if group==2:
+events/snapshot.lsrk	135	1	group==0	false	refused	1	if group==0:
+events/snapshot.lsrk	136	1	src[p+9]==7	false	refused	2	if src[p+9]==7: len+=4
+events/snapshot.lsrk	139	1	!=	==	refused	1	if r.pos!=src.len: return GC_EVENTS_BAD

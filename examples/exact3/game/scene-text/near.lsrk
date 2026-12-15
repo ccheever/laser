@@ -125,3 +125,42 @@ pub fn st_some_of(names: Slice[u8], ends: Slice[u32], total: u64, edit dst: Slic
 @export_abi
 pub fn st_near_rate() -> u64:
 	return ST_NEAR_PER_BYTE
+
+// Slot 4 packs the winning byte length above the distance. A zero-byte
+// candidate is a real winner. Only the distance sentinel denotes absence.
+// Supply an empty completion at EOF. -3 asks for one more candidate,
+// -4 requests a larger loan and the same completion, with no charge.
+@export_abi
+pub fn st_search(edit state: Slice[u64], word, candidate: Slice[u8], done: bool, edit winner: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if state.len!=6: return -2
+	let saved=state[4]
+	let n=as_u32(saved>>32)
+	if n>winner.len: return -2
+	if done:
+		if as_u32(saved)==0xffffffff: return -1
+		return as_i64(n)
+	let credit=state[2]
+	let spent=state[3]
+	state[4]=as_u64(as_u32(saved))
+	let action=st_candidate(edit state:, word:, c: candidate, best: winner.take(n))
+	if action==1:
+		if candidate.len>winner.len:
+			state[2]=credit
+			state[3]=spent
+			state[4]=saved
+			return -4
+		for i in 0..<candidate.len:
+			winner[i]=candidate[i]
+		state[4]=state[4]|(as_u64(candidate.len)<<32)
+	else:
+		state[4]=saved
+		if action==2:
+			state[4]=0xffffffff
+			return -1
+		if action==3: return -2
+	return -3
+
+@export_abi
+pub fn st_has_seed(state: Slice[u64], id: u64) -> bool:
+	return state.len==6 and (state[5]>>8)==id+1

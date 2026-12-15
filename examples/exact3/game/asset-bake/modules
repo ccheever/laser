@@ -40,3 +40,12 @@ vendor/game/asset/model.lsrk
 vendor/game/asset/animation.lsrk
 model_facts.lsrk
 walk.lsrk
+aseprite.lsrk
+vendor/game/clips/types.lsrk
+timing.lsrk
+bake.lsrk
+gltf.lsrk
+gltf_animation.lsrk
+gltf_motion.lsrk
+hierarchy.lsrk
+geometry.lsrk

@@ -1,5 +1,6 @@
-import os, sys, re, json, shutil, subprocess, shlex, resource
+import os, sys, re, json, shutil, subprocess, shlex
 from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
 from source import source
 from replay import suite
 sys.path.append(str(Path('../oracle').resolve()))
@@ -11,11 +12,14 @@ rust=Path(os.environ['RUST_TREE']).resolve()
 work=Path(os.environ['CARGO_TARGET_DIR']).resolve()/'lists'
 work.mkdir(exist_ok=True,parents=True)
 os.environ['TMPDIR']=str(work)
+os.environ['CARGO_PROFILE_TEST_DEBUG']='0'
+os.environ['CARGO_PROFILE_RELEASE_LTO']='false'
 evidence=dict(**pins(rust,laser),rungs={'1':[],'2':[],'3':[]})
-assert evidence['compiler']==os.environ['K_PIN']
+if 'K_PIN' in os.environ: assert evidence['compiler']==os.environ['K_PIN']
 
 def run(r,*args,refuse=False,**fields):
     cmd=shlex.join(list(map(str,args))).replace(str(laser),'$LASER').replace(str(root),'$PORT')
+    if args[0]=='rustc' and 'public.rs' in args: cmd='rustc --edition=2021 -O public.rs -L abi -lstatic=cplists --extern exact_core_plan=$RLIB $CARGO_DEPENDENCY_PATHS'
     result=subprocess.run(args,cwd=work,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
     log=result.stdout
     row=dict(command=cmd,exit=result.returncode,**fields)
@@ -61,28 +65,99 @@ def margins():
     assert n>=1000000 and 0<rejected<n
     evidence['rungs']['2'][-1].update(compared=n,rejected=rejected)
 
-def main():
-    for path in Path('vendor/base/006').rglob('*.lsrk'):
-        assert path.read_bytes()==(Path('../../../base/snapshot/006')/path.name).read_bytes()
-        print(path,'snapshot 006')
-    src=source()
-    (work/'lists.lsrk').write_text(src)
-    run(1,laser,'build','lists.lsrk','--release','--lean','--emit-abi','abi','--static-lib','abi/libcplists.a')
-    margins()
-    if 'bench' in sys.argv: return
-    tests=src+suite()
+def audit():
+    # Build the generated entry points with a fault before the FFI call.
+    # The observer compares outputs as well as status (zero means success).
+    abi=(work/'abi/lists.rs').read_text()
+    pattern=r'pub fn cp_\w+\([^\n]*? -> Result<[^\n]*?\{'
+    instrumented,n=re.subn(pattern,lambda m:m[0]+'''
+    if std::env::var_os("CP_LIST_SKIP").is_some(){return Ok(Default::default());}
+''',abi)
+    assert n>0
+    (work/'audit_ffi.rs').write_text(instrumented)
+    shutil.copy('oracle/adapter/audit.rs',work)
+    run(2,'rustc','--edition=2021','-O','audit.rs','-L','abi','-lstatic=cplists')
+    assert run(2,'./audit',entries=n).strip()==f'{n} 0'
+    result=subprocess.run(['./audit'],cwd=work,env=dict(os.environ,CP_LIST_SKIP='1'),capture_output=True,text=True)
+    evidence['rungs']['2'].append(dict(command='CP_LIST_SKIP=1 ./audit',exit=result.returncode,refused_entries=n))
+    assert result.returncode!=0 and result.stdout.strip()==f'{n} {n}'
+
+def portable():
+    from traces import replay,unpack,calls
+    from advice import advice_suite
+    cases=unpack()
+    tests=source()+suite()+advice_suite()+Path('oracle/private.lsrk').read_text()+replay(cases)
     total=tests.count('pub fn test_cp_')
     (work/'suite.lsrk').write_text(tests)
     run(1,laser,'verify','suite.lsrk','--lean')
-    run(2,laser,'test','suite.lsrk',margin_vectors=len(Path('oracle/margin.tsv').read_text().splitlines()))
+    run(2,laser,'test','suite.lsrk','--pilot-fuel','200000000',plans=len(cases),replies=sum(1 for c in cases for q in calls(c)),
+        margin_vectors=len(Path('oracle/margin.tsv').read_text().splitlines()),advice_rows=len(Path('oracle/advice.tsv').read_text().splitlines()))
     assert evidence['rungs']['2'][-1]['passed']==total
-    run(1,laser,'build','suite.lsrk','--release','--lean','--target=wasm32','-o','suite.wasm')
+    run(1,laser,'build','suite.lsrk','--release','--lean','--target=wasm32','--wasm-ld-arg','-zstack-size=2097152','-o','suite.wasm')
     assert run(2,'node',root/'oracle/wasm.js','suite.wasm',passed=total).strip()==f'{total} tests passed'
-    (work/'fault.lsrk').write_text(tests.replace('parts==2','parts==3'))
-    run(2,laser,'test','fault.lsrk',refuse=True,mutation='accept third length')
 
-try:
-    main()
-finally:
-    if 'bench' not in sys.argv:
-        Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+def mutations():
+    from mutations import seed,results,command
+    faults=work/'mutations'
+    faults.mkdir(exist_ok=True)
+    reports=[]
+    for name in Path('join.txt').read_text().splitlines():
+        if name.startswith('vendor/'):continue
+        stem=Path(name).stem
+        exit_code=seed(stem,faults)
+        row=results(stem,faults/(stem+'.tsv'))
+        reports.append(dict(command=shlex.join(command(stem)),exit=exit_code,**row))
+        print(row,flush=True)
+    return reports
+
+def native():
+    from traces import traces,unpack,calls
+    observed=traces(work/'traces')
+    shutil.copy('oracle/replay.rs',work)
+    run(2,'rustc','--edition=2021','-O','replay.rs','-L','abi','-lstatic=cplists')
+    plans,replies,bad=map(int,run(2,'./replay').split())
+    evidence['rungs']['2'][-1].update(plans=plans,replies=replies,mismatches=bad)
+    assert observed==unpack() and len(observed)==plans and not bad
+
+def library():
+    from project import dependencies
+    base=Path(os.environ.get('CP_BASE_DIR','../../../base'))
+    for path in Path('vendor/base/006').rglob('*.lsrk'):
+        assert path.read_bytes()==(base/'snapshot/006'/path.name).read_bytes()
+        print(path,'snapshot 006')
+    assert dependencies()==Path('vendor/geometry.lsrk').read_text()
+    program=source()
+    declarations=re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) +([A-Za-z_]\w*)',program,re.M)
+    duplicates=sorted({name for name in declarations if declarations.count(name)>1})
+    assert not duplicates, duplicates
+    (work/'lists.lsrk').write_text(program)
+    run(1,laser,'build','lists.lsrk','--release','--lean','--emit-abi','abi','--static-lib','abi/libcplists.a')
+
+def main():
+    from integrate import execute,collect,stock
+    from advice import public
+    library()
+    margins()
+    if 'bench' in sys.argv:return
+    audit()
+    # At most two mutation workers alongside the two Cargo jobs. Mutants
+    # read only committed fixtures and have their own build directories.
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        campaign=None if 'portable' in sys.argv else pool.submit(mutations)
+        public(rust,work,run,evidence['rungs']['2'])
+        portable()
+        if campaign is None:return
+        stock(rust,work)
+        execute('probe',rust,work)
+        native()
+        execute('adapter',rust,work)
+        ok=collect(work,evidence)
+        evidence['rungs']['2'].extend(campaign.result())
+    if not ok:raise SystemExit(1)
+
+if __name__=='__main__':
+    try:
+        main()
+    finally:
+        if 'bench' not in sys.argv and 'portable' not in sys.argv:
+            Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

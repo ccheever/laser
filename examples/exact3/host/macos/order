@@ -50,3 +50,5 @@ vendor/engine/core-plan/bytecode/queries.lsrk
 vendor/engine/core-plan/bytecode/orders.lsrk
 vendor/engine/core-plan/bytecode/dispatch.lsrk
 options.lsrk
+vendor/engine/core-plan/native/words.lsrk
+features.lsrk
