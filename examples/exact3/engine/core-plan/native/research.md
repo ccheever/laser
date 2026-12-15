@@ -116,3 +116,17 @@ providers. A scratch trial with exactly those definitions restored
 and the repeated base_float omitted passed laser check. The lead
 owns the actual provider list. See NOTES.md for the recipe and
 BLOCKERS.md for the failed diagnostics.
+
+## Snapshot provenance
+
+All 29 unprojected dependency files have byte-identical providers at
+Laser commit 62b976780. Paths below are relative to examples/exact3.
+The two generated join fragments select declarations from those files.
+
+| Local directory | Matching provider |
+|---|---|
+| vendor/base | base/snapshot/004 for fields, number and text, base/snapshot/005 for ascii |
+| vendor/motion | motion |
+| vendor/num | motion/vendor/num |
+| vendor/color | motion/vendor/color |
+| vendor/schema | kernel/schema except common.lsrk, which matches engine/style/vendor/schema/common.lsrk |

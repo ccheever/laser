@@ -31,3 +31,9 @@ I confirmed this exact combination in scratch. With the four provider
 files and the duplicate base_float omitted, the ten-group source passed
 `laser check` with 0 diagnostics and 1,780 of 6,550 checks deleted on
 2f0700f0. This was a source check, without the owner link or Lean proof.
+
+The lead's read-only ledger check reports “coverage.csv differs from
+the pin or group ledgers”. The parent CSV still lists the initial scan
+and untouched policies. Please regenerate the crate CSV after pulling
+the group's coverage.csv. I verified the two physical counts (798 and
+524) and all referenced group paths against the pin.
