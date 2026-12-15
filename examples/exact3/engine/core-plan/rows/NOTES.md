@@ -1,4 +1,4 @@
-## For the lead
+## Join
 
 The frozen layouts suffice for the first slice. No changes requested.
 
@@ -7,3 +7,18 @@ CoreColumnRead from its original type file. join.txt also supplies
 core-data projection and core-regions delivered. The standalone join
 expects the existing parent providers for base_validate, cd_cell,
 CE_BAD, CE_SPACE and ce_instruction. Keep each root with its owner.
+
+## For the lead
+
+Use the existing CpRows, CpKept and CpRowPatch layouts. The remaining
+request is for operations on their handles. Supply one live generation
+for CpKept.item/key and CpRows.context per mounted session. Provide
+borrow and release for arbitrary Value including heap identity, keyed
+collection rows (parent, slot and generation), Scope read sets with
+save/restore, render callbacks with nested frames, and Instances.patch
+with commit or discard under the session. A page landing needs its
+suffix, read cell and mutable ledger until the append comparison
+completes. This overlaps the parent NEEDS.md requests for exact-plan,
+exact-core, exact-core-eval, exact-core-regions and exact-core-data.
+Keep the owner lifetime separate from the session until those loans
+exist. No frozen declaration change.

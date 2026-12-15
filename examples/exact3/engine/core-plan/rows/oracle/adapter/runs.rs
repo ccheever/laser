@@ -13,7 +13,7 @@ impl RunPatch{
         abi::cp_rows_map_old(&triples(&self.runs),old_idx as u32).unwrap().checked_sub(1).map(|p|p as usize)
     }
     pub(super) fn index_of(&self,id:&str,old_at:&index::PositionMap)->Option<usize>{
-        let entries:Vec<_>=self.inserted.iter().flat_map(|(i,k)|[*i as u32,u32::from(k==id)]).collect();
+        let entries:Vec<_>=self.inserted.iter().flat_map(|(i,k)|[*i as u32,u32::from(abi::cp_rows_identical(3,3,0,0,k.as_bytes(),id.as_bytes()).unwrap())]).collect();
         abi::cp_rows_index_of(&triples(&self.runs),&entries,old_at.get(id).map_or(u32::MAX,|i|i as u32)).unwrap().checked_sub(1).map(|p|p as usize)
     }
     pub(super) fn identities<'a>(&'a self,kept:&'a [Kept])->Vec<&'a str>{
@@ -42,27 +42,32 @@ impl Rows {
         let inserted:Vec<_>=additions[..2*counts[1] as usize].chunks_exact(2).map(|a|(a[0] as usize,keyed[a[1] as usize].1.identity.clone())).collect();
         let mut edits=Vec::new();
         let mut placed=Vec::new();
-        for gap in gone[..2*counts[2] as usize].chunks_exact(2){
-            for k in &self.kept[gap[0] as usize..gap[1] as usize]{
-                for &slot in &k.slots{
-                    subtree(turn,slot,&mut patch.dropped);
-                    edits.push(Placed::Delete(slot));
+        let sorted=&sorted[..3*counts[0] as usize];
+        let gone=&gone[..2*counts[2] as usize];
+        let flags=&flags[..counts[0] as usize];
+        let mut cursor=[0;5];
+        loop {
+            let action=abi::cp_rows_edit(sorted,gone,flags,new_len as u32,counts[1],&mut cursor).unwrap();
+            match action {
+                0=>break,
+                1=>{
+                    let k=&self.kept[cursor[2] as usize];
+                    for &slot in &k.slots{
+                        subtree(turn,slot,&mut patch.dropped);
+                        edits.push(Placed::Delete(slot));
+                    }
+                    patch.replaced.push(prefix(&self.path,&k.identity));
+                    patch.kept.push((k.identity.clone(),None));
                 }
-                patch.replaced.push(prefix(&self.path,&k.identity));
-                patch.kept.push((k.identity.clone(),None));
+                2=>{
+                    let id=self.kept[cursor[2] as usize].slots[0];
+                    edits.push(Placed::Move{id,to:cursor[3]});
+                    placed.push((cursor[4] as usize,Placed::Move{id,to:cursor[4]}));
+                }
+                _=>unreachable!(),
             }
         }
-        let mut runs=Vec::new();
-        for (r,steady) in sorted[..3*counts[0] as usize].chunks_exact(3).zip(flags){
-            runs.push((r[0] as usize,r[1] as usize,r[2] as usize));
-            if steady==0 {
-                for j in 0..r[2]{
-                    let id=self.kept[(r[0]+j) as usize].slots[0];
-                    edits.push(Placed::Move{id,to:(new_len-inserted.len()-1) as u32});
-                    placed.push(((r[1]+j) as usize,Placed::Move{id,to:r[1]+j}));
-                }
-            }
-        }
+        let runs=sorted.chunks_exact(3).map(|r|(r[0] as usize,r[1] as usize,r[2] as usize)).collect();
         patch.runs=Some(RunPatch{runs,len:new_len,inserted});
         (edits,placed)
     }

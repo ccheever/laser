@@ -1,3 +1,13 @@
+fn cp_rows_commands(r, gone: Slice[u32], flags: Slice[u8], length, added: u32, edits: Slice[u8]) -> u32:
+	facets fuel
+	var cursor: FixedArray[u32,5]=fixed_new()
+	for i in 0..<edits.len/16:
+		let action=cp_rows_edit(runs: r, gone: gone, flags: flags, length:, added: added, edit cursor: cursor.as_mut_slice())
+		if action!=edits.read_u32_le(i*16) or cursor[2]!=edits.read_u32_le(i*16+4): return 18
+		if action==2 and (cursor[3]!=edits.read_u32_le(i*16+8) or cursor[4]!=edits.read_u32_le(i*16+12)): return 19
+	if cp_rows_edit(runs: r, gone: gone, flags: flags, length:, added: added, edit cursor: cursor.as_mut_slice())!=0: return 20
+	return 0
+
 fn cp_rows_fill(data: Slice[u8], edit dst: Slice[u32]) -> unit:
 	facets fuel
 	for i in 0..<data.len/4:
@@ -72,7 +82,7 @@ fn cp_rows_mapping(r: Slice[u32], mapped: Slice[u8]) -> u32:
 		if cp_rows_map_old(runs: r, old: i)!=as_u64(mapped.read_u32_le(4*i)): return 9
 	return 0
 
-fn cp_rows_order_trial(old, length, capacity: u32, a, b, runs, added, dropped, mask: Slice[u8], visits: u32, ids, mapped, indices: Slice[u8], kind, room: u64, values, lis: Slice[u8]) -> u32:
+fn cp_rows_order_trial(old, length, capacity: u32, a, b, runs, added, dropped, mask: Slice[u8], visits: u32, ids, mapped, indices: Slice[u8], kind, room: u64, values, lis, edits: Slice[u8]) -> u32:
 	facets fuel
 	var raw: FixedArray[u32,24]=fixed_new()
 	var changes: FixedArray[u32,16]=fixed_new()
@@ -91,6 +101,7 @@ fn cp_rows_order_trial(old, length, capacity: u32, a, b, runs, added, dropped, m
 	if counts[3]!=visits or mask.len!=counts[0] or not flags.as_slice().eq_at(0,mask): return 4
 	if cp_rows_gaps(gone: gone.as_slice(), count: counts[2], dropped:)!=0: return 5
 	let r=sorted.as_slice().take(counts[0]*3)
+	if cp_rows_commands(r:, gone: gone.as_slice().take(counts[2]*2), flags: flags.as_slice().take(counts[0]), length:, added: counts[1], edits:)!=0: return 18
 	var info: FixedArray[u64,2]=fixed_new()
 	if cp_rows_prepare_install(explicit_order: false, structural: true, old_len: old, capacity:, length:, insertions: counts[1], runs: r, edit info: info.as_mut_slice())!=0: return 7
 	if info[0]!=kind or info[1]!=room: return 8

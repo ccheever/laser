@@ -62,7 +62,7 @@ def suite(literal,group=None):
     if group in [None,'append']:sections.append('code')
     if group in [None,'remade']:sections.append('charges')
     s='\n'
-    if sections==['code']:s+=Path('oracle/structure.lsrk').read_text().split('fn cp_rows_order_trial')[0]
+    if sections==['code']:s+='fn cp_rows_fill'+Path('oracle/structure.lsrk').read_text().split('fn cp_rows_fill')[1].split('fn cp_rows_gaps')[0]
     for section in sections:s+=Path('oracle/'+section+'.lsrk').read_text()+'\n'
     tests=[]
     def call(fn,labels,args):
@@ -76,7 +76,7 @@ def suite(literal,group=None):
         name,*args=json.loads(line)
         if name=='runs' and 'structure' in sections:
             args[13:14]=args[13]
-            f=call('order_trial','old length capacity a b runs added dropped mask visits ids mapped indices kind room values lis',args)
+            f=call('order_trial','old length capacity a b runs added dropped mask visits ids mapped indices kind room values lis edits',args)
             tests.append(f'\tlet check{i}={f}\n\tif check{i}!=0: return {i+1}')
             continue
         if name=='code' and 'code' in sections:f=call('code_trial','code slots deriving steps pages flats changes index own',args)

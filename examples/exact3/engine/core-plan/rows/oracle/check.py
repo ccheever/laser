@@ -111,6 +111,8 @@ def main():
         (work/'fault.lsrk').write_text((Path('runs.lsrk').read_text()+replay()).replace(before,after))
         run(2,laser,'test','fault.lsrk',mutation=[before,after],refuse=True)
 
+    import bypass
+    bypass.audit(work,evidence['rungs']['2'])
     import integration
     integration.check(work,rust,evidence['rungs']['3'])
 

@@ -65,9 +65,23 @@ fn structure(old:&[&str],new:&[&str],cap:usize,compact:bool){
             facts.extend([i,j.unwrap_or(u32::MAX as usize)]);
         }
     }
-    let (_,placed)=r.structure_runs(&Turn(&()),&surviving,new.len(),&changes,&tracker,&mut p);
+    let (ops,placed)=r.structure_runs(&Turn(&()),&surviving,new.len(),&changes,&tracker,&mut p);
     let runs=p.runs.as_ref().unwrap();
     let mut flags=vec![1u8;runs.runs.len()];
+    let mut edits=vec![];
+    let mut moves=placed.iter();
+    for op in ops{
+        match op{
+            Placed::Delete(id)=>edits.extend([1,id,0,0]),
+            Placed::Move{id,to}=>{
+                let (at,Placed::Move{id:j,to:k})=moves.next().unwrap() else{panic!()};
+                assert_eq!((*j,*k as usize),(id,*at));
+                edits.extend([2,id,to as usize,*at]);
+            }
+            _=>panic!(),
+        }
+    }
+    assert!(moves.next().is_none());
     for (to,_) in placed{
         let i=runs.runs.iter().position(|&(_,b,n)|b<=to&&to<b+n).unwrap();
         flags[i]=0;
@@ -79,7 +93,7 @@ fn structure(old:&[&str],new:&[&str],cap:usize,compact:bool){
     for (_,k) in &runs.inserted{p.kept.push((k.clone(),Some(kept(k,0))));}
     let strategy=stage::strategy(&r,&p);
     let lis=increasing(&before);
-    println!("{}",json!(["runs",old.len(),new.len(),cap,packed(&surviving),facts,packed(&runs.runs),inserts,p.dropped,flags,tracker.1.get(),identities,mapped,indices,strategy,before.iter().map(|i|i.unwrap_or(u32::MAX as usize)).collect::<Vec<_>>(),lis]));
+    println!("{}",json!(["runs",old.len(),new.len(),cap,packed(&surviving),facts,packed(&runs.runs),inserts,p.dropped,flags,tracker.1.get(),identities,mapped,indices,strategy,before.iter().map(|i|i.unwrap_or(u32::MAX as usize)).collect::<Vec<_>>(),lis,edits]));
 }
 fn feeds()->Vec<Plan>{
     include!("feed.rs")

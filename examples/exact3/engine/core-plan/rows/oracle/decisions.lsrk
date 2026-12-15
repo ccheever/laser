@@ -63,10 +63,17 @@ pub fn test_cp_rows_append() -> u32:
 	if cp_rows_lengths(code: load, slots: 1, deriving: 2, steps: 2, pages: pages.as_slice(), flats: flats.as_slice(), edit dst: dst.as_mut_slice().take_mut(2))!=CP_ROWS_NONE: return 20
 	if cp_rows_lengths(code: load, slots: 1, deriving: 1, steps: 2, pages: pages.as_slice().take(0), flats: flats.as_slice(), edit dst: dst.as_mut_slice())!=0: return 21
 	if cp_rows_lengths(code: load, slots: 1, deriving: 1, steps: 2, pages: pages.as_slice(), flats: flats.as_slice().take(1), edit dst: dst.as_mut_slice())!=CP_ROWS_NONE: return 22
+	if cp_rows_lengths(code: load, slots: 1, deriving: 1, steps: 2, pages: pages.as_slice(), flats: flats.as_slice().take(2), edit dst: dst.as_mut_slice())!=0: return 24
 	return 0
 
 pub fn test_cp_rows_remade() -> u32:
 	facets fuel
+	var amount: FixedArray[u64,1]=fixed_new()
+	var charge: FixedArray[u64,1]=fixed_new()
+	amount[0]=18446744073709551614
+	if cp_rows_recharge(bytes: 1, limit: 18446744073709551615, old: amount.as_slice().take(0), fresh: amount.as_slice(), edit dst: charge.as_mut_slice())!=0 or charge[0]!=18446744073709551615: return 23
+	if cp_rows_recharge(bytes: 1, limit: 18446744073709551615, old: amount.as_slice().take(0), fresh: amount.as_slice(), edit dst: charge.as_mut_slice().take_mut(0))!=3: return 24
+	if cp_rows_owner(path: b"", address: b":18446744073709551616:")!=0: return 25
 	var dst: FixedArray[u8,5]=fixed_new()
 	if cp_rows_address(path: b"", identity: b"ab", edit dst: dst.as_mut_slice().take_mut(4))!=5 or dst[0]!=0: return 1
 	if cp_rows_address(path: b"", identity: b"ab", edit dst: dst.as_mut_slice())!=5 or not dst.as_slice().eq_at(0,b":2:ab"): return 2

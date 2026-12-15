@@ -210,3 +210,44 @@ pub fn cp_rows_recurring(op: u32, present, same, own, single, duplicate, positio
 	if op==2 or op==1 and same and own: return 3
 	if op==1: return 2
 	return 0
+
+// Enumerate exactly the touched rows. Cursor is (span, offset), shared
+// by the deletion spans and then the survivor runs. Outputs are the old
+// row and, for moves, the temporary and final destination. Zero ends
+// the transaction, 1 deletes, 2 moves, 3 rejects an invalid loan.
+@export_abi
+pub fn cp_rows_edit(runs, gone: Slice[u32], flags: Slice[u8], length, added: u32, edit cursor: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if runs.len%3!=0 or gone.len%2!=0 or flags.len!=runs.len/3 or cursor.len<5 or added>length: return 3
+	let gaps=gone.len/2
+	let total=gaps+flags.len
+	var i=cursor[0]
+	var offset=cursor[1]
+	if i>total: return 3
+	while i<total:
+		if i<gaps:
+			let lo=gone[2*i]
+			let hi=gone[2*i+1]
+			if hi<lo: return 3
+			if offset<hi-lo:
+				cursor[0]=i
+				cursor[1]=offset+1
+				cursor[2]=lo+offset
+				return 1
+		else:
+			let at=i-gaps
+			if flags[at]==0 and offset<runs[3*at+2]:
+				let old=runs[3*at]
+				let dest=runs[3*at+1]
+				if length==added or dest>=length or offset>=length-dest or offset>CP_ROWS_NONE-old: return 3
+				cursor[0]=i
+				cursor[1]=offset+1
+				cursor[2]=old+offset
+				cursor[3]=length-added-1
+				cursor[4]=dest+offset
+				return 2
+		i+=1
+		offset=0
+	cursor[0]=total
+	cursor[1]=0
+	return 0
