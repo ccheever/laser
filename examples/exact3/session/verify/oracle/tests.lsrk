@@ -1,0 +1,22 @@
+fn vfy_compare(core: Slice[u8], present: bool, key: Slice[u8], force: bool, expected: Slice[u8], sha: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var bytes: FixedArray[u8, 520]=fixed_new()
+  var digest: FixedArray[u8, 32]=fixed_new()
+  for i in 0..<expected.len: bytes[i]=237
+  for i in 0..<core.len: bytes[i]=core[i]
+  for i in 0..<32: digest[i]=191
+  let n=vfy_canonical(edit bytes: bytes.as_mut_slice().take_mut(expected.len), core: core.len, present:, key:, force:, edit digest: digest.as_mut_slice())
+  if n!=as_u64(expected.len): return false
+  return bytes.as_slice().eq_at(0, expected) and digest.as_slice().eq_at(0, sha)
+
+@export_abi
+pub fn test_vfy_loans() -> bool:
+  var bytes: FixedArray[u8, 10]=fixed_new()
+  var digest: FixedArray[u8, 32]=fixed_new()
+  bytes[0]=13
+  digest[0]=31
+  if vfy_canonical(edit bytes: bytes.as_mut_slice(), core: 1, present: true, key: b"x", force: false, edit digest: digest.as_mut_slice())!=11: return false
+  if vfy_canonical(edit bytes: bytes.as_mut_slice(), core: 10, present: false, key: b"", force: true, edit digest: digest.as_mut_slice())!=11: return false
+  if vfy_canonical(edit bytes: bytes.as_mut_slice(), core: 0, present: false, key: b"a", force: false, edit digest: digest.as_mut_slice().take_mut(31))!=0: return false
+  if vfy_canonical(edit bytes: bytes.as_mut_slice(), core: 4294967295, present: true, key: b"x", force: false, edit digest: digest.as_mut_slice())!=4294967305: return false
+  return bytes[0]==13 and bytes[1]==0 and digest[0]==31

@@ -1,0 +1,34 @@
+// Sparse auto-placement keeps the next free coordinate between children.
+// The caller skips hidden items before offering a span. A named start
+// behind the cursor always begins a fresh row.
+@export_abi
+fn gd_simple_place(n,tag,start,span: u32,edit cursor: Slice[i64]) -> u32:
+	if cursor.len!=5 or tag>1 or n==0 or n>32 or span==0 or span>n: return 0
+	if cursor[0]<0 or cursor[0]>=4096 or cursor[1]<0 or cursor[1]>=as_i64(n): return 0
+	var row=cursor[0]
+	var col=as_u32(cursor[1])
+	if tag==1:
+		if start>n-span: return 0
+		if start<col: row=row+1
+		col=start
+	else:
+		if col+span>n:
+			row=row+1
+			col=0
+	if row>=4096: return 0
+	let end=col+span
+	cursor[2]=row
+	cursor[3]=as_i64(col)
+	cursor[4]=as_i64(end)
+	cursor[0]=row
+	cursor[1]=as_i64(end)
+	if end==n:
+		cursor[0]=row+1
+		cursor[1]=0
+	return 1
+
+// Admission runs before the layout space or tree is borrowed.
+@export_abi
+fn gd_simple_begin(provisional,builtin,declined: u32) -> u32:
+	if provisional!=0 or builtin==0 or declined!=0: return 0
+	return 1

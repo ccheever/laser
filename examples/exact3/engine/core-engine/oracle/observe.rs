@@ -31,7 +31,10 @@ pub fn visit(tree: &mut Stacking, id: u32, seed: u32) -> u64 {
 
 pub fn observation(core: &Reader<'_>, row: &TextNode, site: Site, button: bool) {
     let value = Inputs::read(core, row, site, button);
-    let facts = facts(core, row, site, button);
+    assert_eq!(packed(value), stack_input(core, row, site, button));
+    let facts = with_facts(core, row, site, button,
+        |_, tag| if tag.is_some() { 2 } else { 1 },
+        |all| serde_json::json!(all));
     println!(
         "{}",
         serde_json::json!(["read", facts, packed(value), value.has_effect()])
@@ -82,4 +85,16 @@ pub fn retained() {
         ]));
     }
     println!("{}", serde_json::json!(["retained", log]));
+}
+
+pub fn read_requests() {
+    for kind in 0..=255 {
+        let outside = NodeType::from_wire(kind as _)
+            .is_some_and(|node| node.is_metadata() || node.is_svg_element());
+        assert_eq!(k::ce_stack_extra(kind, false, b"").unwrap(), if outside { 0 } else { 1 });
+        for tag in ["", "dialog", "DIALOG", "dialog\0", "é"] {
+            let expected = if outside || tag == "dialog" { 0 } else { 2 };
+            assert_eq!(k::ce_stack_extra(kind, true, tag.as_bytes()).unwrap(), expected);
+        }
+    }
 }

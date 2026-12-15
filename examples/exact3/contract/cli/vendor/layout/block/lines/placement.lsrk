@@ -1,0 +1,161 @@
+fn lb_line_w(r: Slice[u8],i: u32) -> u32:
+	return r.read_u32_le(4*i)
+
+fn lb_line_i(r: Slice[u8],i: u32) -> i32:
+	return as_i32(lb_line_w(r:,i:))
+
+fn lb_line_plus(a,b,c: i32) -> i32:
+	return lu_add(a: lu_add(a:,b:),b: c)
+
+fn lb_line_output_new(r: Slice[u8],edit d: Slice[u32]) -> void:
+	facets fuel
+	let x=lb_line_i(r:,i: 1)
+	let y=lb_line_i(r:,i: 2)
+	let shift=lb_line_i(r:,i: 3)
+	let only=lb_line_w(r:,i: 5)!=0
+	let phantom=only or lb_line_w(r:,i: 4)!=0
+	let origin=lb_line_i(r:,i: 6)
+	var height=lb_line_i(r:,i: 8)
+	var baseline=lb_line_i(r:,i: 9)
+	var width=lb_line_i(r:,i: 13)
+	if only:
+		height=0
+		baseline=0
+	else:
+		width=lb_max(a: width,b: lb_line_plus(a: origin,b: lb_line_i(r:,i: 10),c: shift))
+	let offset=lu_add(a: x,b: shift)
+	let left=lu_add(a: offset,b: origin)
+	let scroll=lb_line_i(r:,i: 12)
+	d[0]=as_u32(offset)
+	d[1]=as_u32(height)
+	d[2]=as_u32(baseline)
+	d[3]=as_u32(lu_add(a: left,b: lb_min(a: scroll,b: 0)))
+	d[4]=as_u32(lb_line_plus(a: left,b: lb_line_i(r:,i: 11),c: lb_max(a: scroll,b: 0)))
+	d[5]=as_u32(width)
+	if phantom:
+		for i in 0..<5: d[6+i]=lb_line_w(r:,i: 14+i)
+	else:
+		let before=lu_sum(a: as_i64(y),b: lb_line_i(r:,i: 7),subtract: false)
+		let cursor=as_u64(lu_sum(a: before,b: height,subtract: false))
+		d[6]=as_u32(cursor)
+		d[7]=as_u32(cursor>>32)
+		d[9]=1
+		d[11]=1
+	d[12]=as_u32(left)
+	d[13]=as_u32(lu_add(a: y,b: lb_line_i(r:,i: 7)))
+
+fn lb_line_static(r: Slice[u8],edit d: Slice[u32]) -> void:
+	let top=lu_add(a: lb_line_i(r:,i: 2),b: lb_line_i(r:,i: 3))
+	let horizontal=lb_line_i(r:,i: 7)
+	let writing=lb_line_w(r:,i: 8)
+	let level=lb_line_w(r:,i: 15)
+	let found=lb_line_w(r:,i: 14)!=0
+	d[2]=writing
+	if lb_line_w(r:,i: 10)!=0 and lb_line_w(r:,i: 11)!=0:
+		d[0]=as_u32(horizontal)
+		d[1]=as_u32(top)
+		if found: d[2]=level&1
+		return
+	var x=lb_line_i(r:,i: 16)
+	if writing==1 and lb_line_w(r:,i: 17)!=0: x=lu_add(a: x,b: lb_line_i(r:,i: 18))
+	let begin=lu_add(a: lb_line_i(r:,i: 1),b: lb_line_i(r:,i: 4))
+	let direction=lb_line_w(r:,i: 9)
+	let boxed=lb_line_w(r:,i: 12)!=0 and found and (level&256)!=0 and (level&1)==direction
+	var preceded=horizontal>begin
+	if direction==1: preceded=horizontal<lu_add(a: begin,b: lb_line_i(r:,i: 5))
+	d[0]=as_u32(x)
+	d[1]=as_u32(top)
+	if preceded or boxed or lb_line_w(r:,i: 13)==0: d[1]=as_u32(lu_add(a: top,b: lb_line_i(r:,i: 6)))
+
+fn lb_line_font(r: Slice[u8],edit d: Slice[u32]) -> void:
+	let ascent=f32_to_f64(f32_from_bits(lb_line_w(r:,i: 1)))
+	let descent=f32_to_f64(f32_from_bits(lb_line_w(r:,i: 2)))
+	let a=lu_saturating(px: -ascent,mode: LU_FLOOR)
+	let b=lu_saturating(px: descent,mode: LU_CEIL)
+	if a.diagnostic!=0 or b.diagnostic!=0:
+		d[0]=1
+		return
+	d[1]=as_u32(a.raw)
+	d[2]=as_u32(b.raw)
+
+fn lb_line_glyph(r: Slice[u8],edit d: Slice[u32]) -> void:
+	let baseline=lb_line_i(r:,i: 5)
+	let top=lu_add(a: lb_line_i(r:,i: 2),b: lb_line_i(r:,i: 3))
+	d[0]=as_u32(lb_line_plus(a: lb_line_i(r:,i: 1),b: lb_line_i(r:,i: 4),c: lb_line_i(r:,i: 8)))
+	d[1]=as_u32(lb_line_plus(a: top,b: baseline,c: lb_line_i(r:,i: 9)))
+	d[2]=as_u32(lb_min(a: lb_line_i(r:,i: 10),b: lu_add(a: baseline,b: lb_line_i(r:,i: 6))))
+	d[3]=as_u32(lb_max(a: lb_line_i(r:,i: 11),b: lu_add(a: baseline,b: lb_line_i(r:,i: 7))))
+
+fn lb_line_range(r: Slice[u8],edit d: Slice[u32]) -> void:
+	let x=lu_add(a: lb_line_i(r:,i: 1),b: lb_line_i(r:,i: 6))
+	let y=lb_line_plus(a: lb_line_i(r:,i: 2),b: lb_line_i(r:,i: 3),c: lb_line_i(r:,i: 7))
+	d[0]=as_u32(lu_add(a: lb_line_i(r:,i: 4),b: x))
+	d[1]=as_u32(lu_add(a: lb_line_i(r:,i: 5),b: y))
+
+fn lb_line_piece(r: Slice[u8],edit d: Slice[u32]) -> void:
+	facets fuel
+	var inline=lb_line_i(r:,i: 6)
+	var width=lb_line_i(r:,i: 7)
+	let extent=lb_line_w(r:,i: 11)!=0
+	let atomic=lb_line_w(r:,i: 12)!=0 and extent and lb_line_w(r:,i: 29)!=0
+	var top: i32=0
+	var height: i32=0
+	if lb_line_w(r:,i: 4)==0 and lb_line_w(r:,i: 5)==0:
+		if atomic:
+			inline=lu_add(a: inline,b: lb_line_i(r:,i: 31))
+			width=lb_line_i(r:,i: 32)
+			top=lu_add(a: lb_line_i(r:,i: 13),b: lb_line_i(r:,i: 30))
+			height=lb_line_i(r:,i: 33)
+		else:
+			let above=lb_line_i(r:,i: 16)
+			let below=lb_line_i(r:,i: 17)
+			let pad=lb_line_i(r:,i: 21)
+			let edge=lb_line_i(r:,i: 25)
+			top=lu_sub(a: lu_sub(a: lu_add(a: lb_line_i(r:,i: 8),b: above),b: pad),b: edge)
+			height=lb_line_plus(a: lu_sub(a: below,b: above),b: pad,c: lb_line_i(r:,i: 23))
+			height=lb_line_plus(a: height,b: edge,c: lb_line_i(r:,i: 27))
+	if not extent:
+		for i in 0..<8: d[4+i]=lb_line_w(r:,i: 21+i)
+		if lb_line_w(r:,i: 9)==0:
+			d[7]=0
+			d[11]=0
+		if lb_line_w(r:,i: 10)==0:
+			d[5]=0
+			d[9]=0
+	let block=lu_add(a: lb_line_i(r:,i: 3),b: top)
+	d[0]=as_u32(lb_line_plus(a: lb_line_i(r:,i: 1),b: inline,c: lb_line_i(r:,i: 14)))
+	d[1]=as_u32(lb_line_plus(a: lb_line_i(r:,i: 2),b: block,c: lb_line_i(r:,i: 15)))
+	d[2]=as_u32(width)
+	d[3]=as_u32(height)
+	d[14]=as_u32(width)
+	d[15]=as_u32(height)
+	if lb_line_w(r:,i: 18)!=0:
+		let a=lb_line_i(r:,i: 19)
+		let b=lb_line_i(r:,i: 20)
+		let high=lb_min(a: b,b: lu_add(a: inline,b: width))
+		let low=lb_max(a:,b: inline)
+		let overlap=lb_max(a: 0,b: lu_sub(a: high,b: low))
+		if lu_add(a:,b:)<=lb_line_plus(a: inline,b: inline,c: width): d[12]=as_u32(overlap)
+		d[14]=as_u32(lu_sub(a: width,b: overlap))
+
+fn lb_line_overflow(r: Slice[u8],edit d: Slice[u32]) -> void:
+	let top=lu_add(a: lb_line_i(r:,i: 1),b: lb_line_i(r:,i: 2))
+	let height=lb_line_i(r:,i: 3)
+	let a=lb_line_i(r:,i: 4)
+	let b=lb_line_i(r:,i: 5)
+	var lo: i32=0
+	var hi=height
+	if a<=b:
+		lo=lb_min(a:,b: 0)
+		hi=lb_max(a: b,b: height)
+	var bottom=height
+	if lb_line_w(r:,i: 8)!=0:
+		bottom=lu_add(a: height,b: lb_line_i(r:,i: 9))
+		d[4]=1
+	let start=lu_add(a: top,b: lo)
+	let end=lu_add(a: top,b: lb_max(a: hi,b: bottom))
+	let left=lb_line_i(r:,i: 6)
+	d[0]=as_u32(left)
+	d[1]=as_u32(start)
+	d[2]=as_u32(lu_sub(a: lb_line_i(r:,i: 7),b: left))
+	d[3]=as_u32(lu_sub(a: end,b: start))

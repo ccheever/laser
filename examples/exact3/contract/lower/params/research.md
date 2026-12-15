@@ -473,3 +473,186 @@ in oracle/session-comparison.json found no status differences in 519
 distinct results across the two runs. Both had 427 passes, 16 failures,
 76 ignores and the same six failed targets. These results compare test
 statuses. They do not establish equivalence for the unported paths.
+
+## Independent audit and Update 4
+
+The audit ran on 2f0700f0. In the initial replay against that pin,
+adding the adversarial Rust inputs to vectors.rs and harvesting before
+editing K yielded the following failures.
+
+```
+FAIL test_cl_params_resolve_0
+FAIL test_cl_params_shown_0
+FAIL test_cl_params_shown_8
+3-arm parity test parity.lsrk: 92/95 passed
+```
+
+Since each generated test checks a series of answers, I replayed the
+first, second and sixth resolver cases individually. All three failed
+on every engine. The first was the dotless full name and the next two
+were empty tokens by full and short name. The Rust oracle explicitly
+checks agreement between params::resolve and Resolver::resolve.
+The packed input now uses a sentinel value length for an identity.
+Zero length is ordinary data. See NOTES.md and AUDIT-RESPONSE.md.
+
+The reference lookup and diagnostic use distinct fallback spellings.
+Forma indexes a missing dot under an empty component key, but a
+dotless declaration does not create a component. Lowering uses the
+query name to format an ambiguous component. Testing both a component
+whose name is the query and an explicitly empty component exercises
+this distinction. The scanner accepts a nonempty token of any width
+at a param. marker. I excluded an empty display key at an unmatched
+marker from the generated differential because Rust would repeatedly
+advance by zero. Empty tokens are tested in resolution. Both K display
+paths skip a zero-width hit to guarantee progress.
+
+### Runtime dependence
+
+The old negative control discovered the required set from the adapter
+that it was supposed to test. The new control reads required.tsv and
+also cross-checks the generated native interface. It separately tests
+deleting each site, skipping one binding at a time, and seeing the
+success of each compiled call. The first clean trial of the site check
+exposed Python 3.9 returning a string for a string copytree destination.
+Passing a Path fixed it. A deliberately correct Rust-only token_name
+was refused both by the inventory check and in a separately built
+control at the final runtime receipt check.
+
+The pin changed mid-sweep. I merged 3b5476346, verified that crates/
+matched 9d7587d8, and repeated the whole check and all 16 kmutate
+runs. The local library and replay also ran without RUST_TREE or
+EXACT3_BASE. The clean local clone ran the full check with LANE and
+LANE_ROOT unset. The populated registry, compiler, checker, pinned
+tree and target came from the environment. The code for the Rust
+oracle still uses Cargo artifact filenames and matching thin LTO.
+No generated Rust transcription is needed to build the library.
+
+### Complexity and memory
+
+The original collision loop repeatedly validated and hashed every
+earlier file. Four words per parameter now suffice for two buckets
+and one pair of owner data per declaration. Each pair holds either
+its own byte offset or the first colliding owner's offset and ordinal.
+When writing four-word refusals forward the output ends no later than
+the next unread pair. The scalar path remains available to callers
+with space for only the resulting rejections.
+
+For duplicate design entries K can use two additional words per
+declaration for an offset and a seen bit. Repeated lines cost one
+lookup and an indexed read even when their canonical name differs.
+Reachability uses a half-full token table with one slot per declaration
+including repeated spellings. The output buffer holds the live queue
+until traversal finishes. Each mark changes from unseen to queued
+to visited at most once. The compact fallback needs no extra memory.
+Every path borrows scratch from the caller and retains no pointers
+after the call. Indexed time depends on the probe distribution.
+Ambiguous diagnostics still enumerate owners in sorted order.
+
+For 1,000 then 2,000 distinct declarations the paired collision times
+were 821,500 then 3,128,750 ns in Rust, 188,834 then 440,083 ns in K.
+Resolver construction took 322,458 then 711,292 ns, design entries
+with 100 duplicates took 500,083 then 1,026,291 ns, and the default
+chain took 311,750 then 630,208 ns. Each size is one sample, with
+serialization and allocation outside the timed interval. The naming
+benchmark still includes allocation. Its median of nine 20,000-name
+batches was 3,129,750 ns for Rust and 2,464,917 ns for K. Both returned
+58,760,000 in every batch. Peak process memory including the scaling
+probe was 4,496 KiB.
+
+### Control runs
+
+A fresh stock CLI run from scratch/session-reference passed compile_cost
+and failed the other five targets. A separate invocation of that test
+binary with --nocapture measured 33,548,258 Notes instructions at the
+minimum of five. For a closer comparison I used a second unchanged
+copy beside the adapter at CARGO_TARGET_DIR/cl_params/control-tree.
+This keeps the source path length and flags equal. The reference
+sources never use cl_ffi, and the control emitted no K receipts.
+Both runs used the pinned tree and offline locked Cargo. Run the
+control after the adapter, with the same fixture TMPDIR and a fresh
+trace path. From the group directory with the unchanged copy in place,
+use the following commands.
+
+```sh
+w="$CARGO_TARGET_DIR/cl_params"
+(
+  cd "$w/control-tree" || exit 1
+  export RUST_TEST_THREADS=2 CARGO_NET_OFFLINE=true
+  export RUSTFLAGS="-L dependency=$w --extern cl_ffi=$w/libcl_ffi.rlib"
+  export RUSTDOCFLAGS="$RUSTFLAGS" CL_PARAMS_TRACE="$w/control.trace"
+  cargo test --offline --locked -p contract --no-fail-fast > "$w/control.log" 2>&1
+)
+test ! -s "$w/control.trace"
+python3 -B oracle/compare_cli.py "$w/control.log" "$w/contract.log"
+```
+
+The matched stock control exceeded the 33,762,858 instruction budget
+at 34,478,596. The first full adapter run measured 34,120,056. Both
+had 1,793 passes, 83 failures and one ignored case, with zero differences
+in observed statuses. Each integration process aborted on stack overflow.
+The control results vary across runs. Matching failures are still
+failures. The initial clean run preceded the final additional boundary
+cases. I stopped an intermediate generated run that predated the column
+checks and restarted the full check with the expanded replay.
+
+### Guard and proof review
+
+On Update 4, oracle/mutations.sh ran the same seed (1245) with 40
+faults per implementation file and a 15 second limit. Each trial built
+the joined K from the mutated copy and checked its return against the
+committed replay. The stable baseline passed for each file. I added
+cases for cursor progress, exact capacities, invalid pair tables, a
+full resolver table, Unicode endpoints, scope, motion and scale
+classification, empty inputs and error precedence. One earlier column
+case had a one-word destination. Even valid output required two words.
+Giving the malformed input two words exposed the missing validation
+as a timeout. The separate capacity case still uses one word.
+
+The final sample has 615 refusals, 14 timeouts and 11 survivors.
+The refusal count includes compiler and runtime failures as well as
+wrong answers. A timeout is a distinct observation. Several changes
+remove the only cursor advance or allow a zero pair end to be visited
+again. See oracle/kmutate.tsv for every trial and mutation-survivors.tsv
+for the equivalent cases. This samples the implementation files and
+does not exhaust all possible faults.
+
+The production verifier retained 912 checks. In particular, the
+collision index retained 27, the queue insertion 20, the binding
+decoder 10 and the entry walker 35. They include arithmetic and
+scratch bounds involving counts from a caller, record field reads,
+and conservative forward calls. There was no failed Lean cutpoint.
+The tests exercise the compact and indexed paths with malformed
+inputs and short scratch. The runtime checks stay in the build.
+The lead assembly included all 16 sources among 201 files and
+certified 10,865 of 18,326 sites. The static library built successfully.
+
+### Additional independent inputs
+
+I reapplied the auditor's M5 acceptance of priority 4 to a scratch
+library. Rebuilding the generated driver against that library with
+the usual instrumented ABI aborted at generated.rs:709. The K error
+list lacked forma-param-priority. This demonstrates that the seeded
+stream reaches this branch even without the fixed replay.
+
+With the native library from the final full run, I also ran
+`python3 -B oracle/mixed.py`. This driver uses the generated harness
+imports, reference excerpts and compiled K library. Stream seed
+0x2860202612151ace selects up to eight declarations and three
+standalone identities per set. The declaration name carries the
+ordinal so selecting a different row with equal spellings is visible.
+The 20,000 tables times 42 queries matched Rust on all 840,000
+resolutions and name predicates. For tables with no empty token,
+both display paths matched the original on a message containing
+overlapping prefixes and UTF-8. This separate probe does not count
+toward the 45 million generated comparisons in evidence.json.
+
+### Repeated CLI observations
+
+The second clean run measured 34,102,206 Notes instructions and
+matched the paired control on every reported result. The final run
+after isolating column capacity measured 34,594,797. This is 116,201
+above the paired stock measurement and 831,939 over budget. The two
+earlier adapter measurements were lower than the control. These
+measurements do not establish a stable difference attributable to K.
+The final gate and paired outcomes are recorded in REPORT.md,
+evidence.json and oracle/cli-current.json.

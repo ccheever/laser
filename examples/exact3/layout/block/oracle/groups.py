@@ -1,5 +1,7 @@
 """Check the assignment, frozen schema and native production link together."""
 import csv
+from concurrent.futures import ThreadPoolExecutor
+import os
 import hashlib
 import json
 from pathlib import Path
@@ -134,25 +136,37 @@ def ledger():
 def exercise(folder):
     name = folder.name
     log = name+"-group.log"
-    if name=="geometry":
-        run("./check.sh", cwd=folder, log=log)
-        report = folder/"evidence.json"
-    else:
-        # A group's check may regenerate its own tracked fixtures and evidence.
-        # Give it a disposable copy with the original sibling layout.
-        with tempfile.TemporaryDirectory(dir=tmp) as work:
-            root = Path(work)/"block"
-            def skip(base, files):
-                return [f for f in files if f in (".git","__pycache__") or (Path(base)/f).resolve()==tmp]
-            shutil.copytree(".", root, ignore=skip)
-            report = tmp/(name+"-evidence.json")
-            report.unlink(missing_ok=True)
-            produced = root/name/"evidence.json"
-            produced.unlink(missing_ok=True)
-            run("./check.sh", cwd=root/name, log=log)
-            if produced.is_file():
-                shutil.copyfile(produced,report)
-    return hashlib.sha256(report.read_bytes()).hexdigest() if report.is_file() else None
+    # Run each writer in its own disposable checkout. Its cache directory
+    # is already per group. Publish only after the root input hash holds.
+    with tempfile.TemporaryDirectory(dir=tmp) as work:
+        root = Path(work)/"block"
+        def skip(base, files):
+            return [f for f in files if f in (".git","__pycache__") or (Path(base)/f).resolve()==tmp]
+        shutil.copytree(".", root, ignore=skip)
+        report = tmp/(name+"-evidence.json")
+        report.unlink(missing_ok=True)
+        produced = root/name/"evidence.json"
+        produced.unlink(missing_ok=True)
+        run("./check.sh", cwd=root/name, log=log)
+        assert produced.is_file(), name
+        shutil.copyfile(produced,report)
+    return hashlib.sha256(report.read_bytes()).hexdigest()
+
+
+def check_writers(groups):
+    pending=[Path(g) for g in groups if Path(g,"check.sh").is_file()]
+    jobs=int(os.environ.get("BLOCK_CHECK_JOBS","1"))
+    assert 1<=jobs<=4
+    checked,failures={},[]
+    with ThreadPoolExecutor(max_workers=jobs) as pool:
+        runs=[(p.name,pool.submit(exercise,p)) for p in pending]
+        for name,future in runs:
+            try:
+                checked[name]=future.result()
+            except (OSError, RuntimeError, AssertionError) as error:
+                failures.append(name)
+                print(name, "group check failed", error, flush=True)
+    return checked,failures
 
 
 def combined(check_groups=False):
@@ -180,16 +194,11 @@ def combined(check_groups=False):
         sources += [str(folder/name.strip()) for name in (folder/"join.txt").read_text().splitlines()
                     if name.strip() and not name.startswith("#")]
     sources.append("shared.lsrk")
-    included, checked, failures = {}, {}, []
+    included = {}
+    checked,failures = check_writers(groups) if check_groups else ({},[])
     for name in ["bands", *groups]:
         folder = Path(name)
         paths = production_paths(folder)
-        if check_groups and (folder/"check.sh").exists():
-            try:
-                checked[name] = exercise(folder)
-            except (OSError, RuntimeError) as error:
-                failures.append(name)
-                print(name, "group check failed", error, flush=True)
         if not paths:
             continue
         for p in paths:

@@ -1,9 +1,9 @@
 file	line	class	was	became	result	seconds	source
-regions.lsrk	6	1	owners==regions and spans==regions	true	refused	13	if owners==regions and spans==regions: return 0
-regions.lsrk	6	1	and	or	refused	14	if owners==regions and spans==regions: return 0
-regions.lsrk	19	1	<	<=	refused	13	if row.len<3: return 2
-regions.lsrk	21	1	owner==CL_NONE	false	refused	10	if owner==CL_NONE: owner=tagged
-regions.lsrk	22	1	owner==CL_NONE	false	refused	12	if owner==CL_NONE: owner=0
-regions.lsrk	22	1	==	!=	refused	12	if owner==CL_NONE: owner=0
-regions.lsrk	24	1	end==CL_NONE	false	refused	10	if end==CL_NONE: end=span
-regions.lsrk	35	1	<	<=	SURVIVED	14	if end<0: return CL_NONE
+regions.lsrk	6	1	owners==regions and spans==regions	true	refused	7	if owners==regions and spans==regions: return 0
+regions.lsrk	6	1	and	or	refused	7	if owners==regions and spans==regions: return 0
+regions.lsrk	19	1	<	<=	refused	7	if row.len<3: return 2
+regions.lsrk	21	1	owner==CL_NONE	false	refused	6	if owner==CL_NONE: owner=tagged
+regions.lsrk	22	1	owner==CL_NONE	false	refused	7	if owner==CL_NONE: owner=0
+regions.lsrk	22	1	==	!=	refused	7	if owner==CL_NONE: owner=0
+regions.lsrk	24	1	end==CL_NONE	false	refused	7	if end==CL_NONE: end=span
+regions.lsrk	35	1	<	<=	SURVIVED	7	if end<0: return CL_NONE

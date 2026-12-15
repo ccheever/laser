@@ -1,0 +1,42 @@
+// Package slots use the catalog's lexical order. The offsets have a
+// final sentinel. Unresolved dependency names have empty edge ranges.
+// Publish count, edge visits and ordered slots. Retry a short state loan.
+@export_abi
+pub fn lo_units_closure(offsets, edges: Slice[u32], root: u32, edit cells: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	certify no_alloc
+	if offsets.len==0: return 0
+	let n=offsets.len-1
+	let need=2+2*as_u64(n)
+	if need>as_u64(cells.len): return need
+	cells[0]=0
+	cells[1]=0
+	if root>=n: return need
+	let stack=2+n
+	for i in 0..<n:
+		cells[2+i]=0
+	cells[stack]=as_u64(root)
+	var size: u32=1
+	var visits: u64=0
+	// Mark on edge discovery. A cycle that reaches the root counts
+	// the root as a dependency and processes its edges a second time.
+	while size!=0:
+		size-=1
+		let current=as_u32(cells[stack+size])
+		let start=offsets[current]
+		let end=offsets[current+1]
+		for i in start..<end:
+			visits+=1
+			let next=edges[i]
+			if cells[2+next]==0:
+				cells[2+next]=1
+				cells[stack+size]=as_u64(next)
+				size+=1
+	var count: u32=0
+	for i in 0..<n:
+		if cells[2+i]!=0:
+			cells[2+count]=as_u64(i)
+			count+=1
+	cells[0]=as_u64(count)
+	cells[1]=visits
+	return need

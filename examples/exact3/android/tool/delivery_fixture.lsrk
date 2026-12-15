@@ -1,0 +1,9 @@
+@export_abi
+pub fn at_hex(s: Slice[u8], edit dst: Slice[u8]) -> bool:
+	facets fuel
+	if s.len>dst.len/2: return false
+	for i in 0..<s.len:
+		let v=as_u32(s[i])
+		dst[2*i]=base_hex_digit(n: v>>4,upper: false)
+		dst[2*i+1]=base_hex_digit(n: v&15,upper: false)
+	return true

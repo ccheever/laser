@@ -1,0 +1,10 @@
+// AtFailure uses declaration order. Return the exact-op exit rank,
+// reserving zero for an invalid tag at the scalar boundary.
+@export_abi
+pub fn at_failure_class(tag: u32) -> u32:
+	if tag==0: return 2
+	if tag==1: return 3
+	if tag==2 or tag==3: return 1
+	if tag==4 or tag==5: return 4
+	return 0
+

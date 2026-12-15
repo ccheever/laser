@@ -1,0 +1,40 @@
+{
+  "exact-macos": {
+    "command": "cargo test --offline --locked --no-fail-fast -p exact-macos",
+    "status": 0,
+    "suites": 14,
+    "passed": 128,
+    "failed": 0,
+    "ignored": 77,
+    "trace": {
+      "cases": 200,
+      "observed": 88,
+      "all_observed": [
+        "host/macos/src/admit_tests.rs",
+        "host/macos/src/resources_tests.rs",
+        "host/macos/tests/app_modules.rs",
+        "host/macos/tests/motion_admission.rs",
+        "host/macos/tests/tabs/selection.rs",
+        "host/macos/tests/worker.rs"
+      ]
+    }
+  },
+  "exact-cli": {
+    "command": "cargo test --offline --locked --no-fail-fast -p exact-cli",
+    "status": 101,
+    "suites": 21,
+    "passed": 166,
+    "failed": 1,
+    "ignored": 0,
+    "failures": [
+      "every_cli_id_is_produced_by_its_fixture"
+    ],
+    "diagnostics": [
+      "push.evolution-refused: the CLI produces",
+      "  \"message\": \"The candidate failed the compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",",
+      "  \"message\": \"The candidate failed the persisted-state compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",",
+      "error: test failed, to rerun pass `-p exact-cli --test fixtures`",
+      "error: 1 target failed:"
+    ]
+  }
+}

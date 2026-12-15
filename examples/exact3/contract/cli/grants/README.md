@@ -1,0 +1,56 @@
+# Grant diagnostics
+
+The lexer borrows valid UTF-8 bytes and publishes literal ranges in declaration
+order. Each CliLit row on this boundary is start, exclusive end, joined, grant.
+The first two words represent a borrowed string. Offsets and stacks use at
+most one entry per input byte plus the final offset. No caller decides which
+literal counts as a grant. The adaptation copies returned text into the
+original String fields before dropping the source.
+
+The keys reader loans byte ranges in the concatenated literals, preserving
+duplicates. The escape decoder writes UTF-8. Each function returns its
+output length in elements. Minus one is a short loan, minus two is the
+original reader's None and minus three rejects malformed input ranges or
+encoding. The escape decoder treats invalid input bytes as None. The
+adapter works on Rust str and supplies complete buffers.
+
+The harness copies the six original tests to scratch, records their lexer
+inputs and calls the original Rust on those inputs. The integration overlay
+keeps all test bytes. Additional vectors exercise keyword and macro boundaries,
+malformed attributes, escapes, Unicode and unwritten keys. The seeded driver
+compares all three readers separately and checks their rejection paths. The
+same lexer cases are used to mutate tokens and keywords through the public
+lexer. The two helper modules are private to the group.
+
+## Application boundary
+
+The K entry cli_grants_check handles app eligibility, source traversal,
+directory exclusions, read cancellation and the two ordered passes over
+files. The host retains directory iterators and performs requested reads,
+metadata calls and path joins. It follows the original Unix path conventions.
+cli_grant_order sorts stored file indices by component. cli_kept_names
+selects a single initializer and runs the seam and grants parsers, preserving
+duplicates and withholding every name on refusal.
+
+The scratch dependency join selects reachable declarations from the vendored
+seam, grants, plan analysis and contract lower snapshots. It uses the common
+base text module. The K metadata reader calls the same Value reader as agent,
+including duplicate replacement. Rust marshals syntax in preorder including
+nested statement bodies and both sides of branches. K performs source lookups
+and selects a first MIDI use and distinct module requirements. K constructs
+all warning messages. Rust maps the selected span, file and diagnostic kind
+into CompileError. These host and syntax loans keep grants.rs partial.
+
+The group check builds all ten modules with Lean, compares the committed
+transcripts with Rust and runs the K replays in three configurations.
+It tests the adapters with six early returns injected in scratch. The
+application driver compares original and adapted results on real temporary
+directories. Its second generator covers package metadata, module overrides,
+imports and static grant initializers. The full integration runs account_cli,
+midi and the inline grant tests, plus the rest of the CLI and exact-agent-mcp.
+
+The directory sweep takes the branch expressions from Rust sources(),
+substitutes a single entry and stat response, then compares the K request
+and the host's Path ordering on one million generated lists. It includes
+Unix names that cannot be represented as UTF-8. Diagnostic rendering is
+checked on the public warning text and the full CompileError values.
