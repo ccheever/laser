@@ -1,0 +1,209 @@
+10 119 0 0 0 0 0	min > max, or either was NaN. min = 0.0, max = 0.0
+362 111 0 0 0 0 0	orbit distance must be > 0, got 0
+374 430 0 0 0 0 0	unsupported lens: Orthographic { height: 0.0, shift: Vec2 { x: 0.0, y: 0.0 } }
+374 431 0 1065353216 0 0 0	unsupported lens: Perspective { fov_y: 0.0, near: 1.0, shift: Vec2 { x: 0.0, y: 0.0 } }
+153 0 0 0 0 0 0	lens shift.x=0: use a finite shift.x offset
+10 119 2147483648 2147483648 0 0 0	min > max, or either was NaN. min = -0.0, max = -0.0
+362 111 2147483648 0 0 0 0	orbit distance must be > 0, got -0
+374 430 2147483648 2147483648 0 0 0	unsupported lens: Orthographic { height: -0.0, shift: Vec2 { x: -0.0, y: 0.0 } }
+374 431 2147483648 1065353216 2147483648 2147483648 0	unsupported lens: Perspective { fov_y: -0.0, near: 1.0, shift: Vec2 { x: -0.0, y: -0.0 } }
+153 0 2147483648 0 0 0 0	lens shift.x=-0: use a finite shift.x offset
+10 119 1 1 0 0 0	min > max, or either was NaN. min = 1e-45, max = 1e-45
+362 111 1 0 0 0 0	orbit distance must be > 0, got 0.000000000000000000000000000000000000000000001
+374 430 1 1 0 0 0	unsupported lens: Orthographic { height: 1e-45, shift: Vec2 { x: 1e-45, y: 0.0 } }
+374 431 1 1065353216 1 1 0	unsupported lens: Perspective { fov_y: 1e-45, near: 1.0, shift: Vec2 { x: 1e-45, y: 1e-45 } }
+153 0 1 0 0 0 0	lens shift.x=0.000000000000000000000000000000000000000000001: use a finite shift.x offset
+10 119 2147483649 2147483649 0 0 0	min > max, or either was NaN. min = -1e-45, max = -1e-45
+362 111 2147483649 0 0 0 0	orbit distance must be > 0, got -0.000000000000000000000000000000000000000000001
+374 430 2147483649 2147483649 0 0 0	unsupported lens: Orthographic { height: -1e-45, shift: Vec2 { x: -1e-45, y: 0.0 } }
+374 431 2147483649 1065353216 2147483649 2147483649 0	unsupported lens: Perspective { fov_y: -1e-45, near: 1.0, shift: Vec2 { x: -1e-45, y: -1e-45 } }
+153 0 2147483649 0 0 0 0	lens shift.x=-0.000000000000000000000000000000000000000000001: use a finite shift.x offset
+10 119 2139095040 2139095040 0 0 0	min > max, or either was NaN. min = inf, max = inf
+362 111 2139095040 0 0 0 0	orbit distance must be > 0, got inf
+374 430 2139095040 2139095040 0 0 0	unsupported lens: Orthographic { height: inf, shift: Vec2 { x: inf, y: 0.0 } }
+374 431 2139095040 1065353216 2139095040 2139095040 0	unsupported lens: Perspective { fov_y: inf, near: 1.0, shift: Vec2 { x: inf, y: inf } }
+153 0 2139095040 0 0 0 0	lens shift.x=inf: use a finite shift.x offset
+10 119 4286578688 4286578688 0 0 0	min > max, or either was NaN. min = -inf, max = -inf
+362 111 4286578688 0 0 0 0	orbit distance must be > 0, got -inf
+374 430 4286578688 4286578688 0 0 0	unsupported lens: Orthographic { height: -inf, shift: Vec2 { x: -inf, y: 0.0 } }
+374 431 4286578688 1065353216 4286578688 4286578688 0	unsupported lens: Perspective { fov_y: -inf, near: 1.0, shift: Vec2 { x: -inf, y: -inf } }
+153 0 4286578688 0 0 0 0	lens shift.x=-inf: use a finite shift.x offset
+10 119 2143289344 2143289344 0 0 0	min > max, or either was NaN. min = NaN, max = NaN
+362 111 2143289344 0 0 0 0	orbit distance must be > 0, got NaN
+374 430 2143289344 2143289344 0 0 0	unsupported lens: Orthographic { height: NaN, shift: Vec2 { x: NaN, y: 0.0 } }
+374 431 2143289344 1065353216 2143289344 2143289344 0	unsupported lens: Perspective { fov_y: NaN, near: 1.0, shift: Vec2 { x: NaN, y: NaN } }
+153 0 2143289344 0 0 0 0	lens shift.x=NaN: use a finite shift.x offset
+10 119 2139095039 2139095039 0 0 0	min > max, or either was NaN. min = 3.4028235e38, max = 3.4028235e38
+362 111 2139095039 0 0 0 0	orbit distance must be > 0, got 340282350000000000000000000000000000000
+374 430 2139095039 2139095039 0 0 0	unsupported lens: Orthographic { height: 3.4028235e38, shift: Vec2 { x: 3.4028235e38, y: 0.0 } }
+374 431 2139095039 1065353216 2139095039 2139095039 0	unsupported lens: Perspective { fov_y: 3.4028235e38, near: 1.0, shift: Vec2 { x: 3.4028235e38, y: 3.4028235e38 } }
+153 0 2139095039 0 0 0 0	lens shift.x=340282350000000000000000000000000000000: use a finite shift.x offset
+10 119 4286578687 4286578687 0 0 0	min > max, or either was NaN. min = -3.4028235e38, max = -3.4028235e38
+362 111 4286578687 0 0 0 0	orbit distance must be > 0, got -340282350000000000000000000000000000000
+374 430 4286578687 4286578687 0 0 0	unsupported lens: Orthographic { height: -3.4028235e38, shift: Vec2 { x: -3.4028235e38, y: 0.0 } }
+374 431 4286578687 1065353216 4286578687 4286578687 0	unsupported lens: Perspective { fov_y: -3.4028235e38, near: 1.0, shift: Vec2 { x: -3.4028235e38, y: -3.4028235e38 } }
+153 0 4286578687 0 0 0 0	lens shift.x=-340282350000000000000000000000000000000: use a finite shift.x offset
+10 119 8388608 8388608 0 0 0	min > max, or either was NaN. min = 1.1754944e-38, max = 1.1754944e-38
+362 111 8388608 0 0 0 0	orbit distance must be > 0, got 0.000000000000000000000000000000000000011754944
+374 430 8388608 8388608 0 0 0	unsupported lens: Orthographic { height: 1.1754944e-38, shift: Vec2 { x: 1.1754944e-38, y: 0.0 } }
+374 431 8388608 1065353216 8388608 8388608 0	unsupported lens: Perspective { fov_y: 1.1754944e-38, near: 1.0, shift: Vec2 { x: 1.1754944e-38, y: 1.1754944e-38 } }
+153 0 8388608 0 0 0 0	lens shift.x=0.000000000000000000000000000000000000011754944: use a finite shift.x offset
+10 119 8388607 8388607 0 0 0	min > max, or either was NaN. min = 1.1754942e-38, max = 1.1754942e-38
+362 111 8388607 0 0 0 0	orbit distance must be > 0, got 0.000000000000000000000000000000000000011754942
+374 430 8388607 8388607 0 0 0	unsupported lens: Orthographic { height: 1.1754942e-38, shift: Vec2 { x: 1.1754942e-38, y: 0.0 } }
+374 431 8388607 1065353216 8388607 8388607 0	unsupported lens: Perspective { fov_y: 1.1754942e-38, near: 1.0, shift: Vec2 { x: 1.1754942e-38, y: 1.1754942e-38 } }
+153 0 8388607 0 0 0 0	lens shift.x=0.000000000000000000000000000000000000011754942: use a finite shift.x offset
+10 119 1065353216 1065353216 0 0 0	min > max, or either was NaN. min = 1.0, max = 1.0
+362 111 1065353216 0 0 0 0	orbit distance must be > 0, got 1
+374 430 1065353216 1065353216 0 0 0	unsupported lens: Orthographic { height: 1.0, shift: Vec2 { x: 1.0, y: 0.0 } }
+374 431 1065353216 1065353216 1065353216 1065353216 0	unsupported lens: Perspective { fov_y: 1.0, near: 1.0, shift: Vec2 { x: 1.0, y: 1.0 } }
+153 0 1065353216 0 0 0 0	lens shift.x=1: use a finite shift.x offset
+10 119 3212836864 3212836864 0 0 0	min > max, or either was NaN. min = -1.0, max = -1.0
+362 111 3212836864 0 0 0 0	orbit distance must be > 0, got -1
+374 430 3212836864 3212836864 0 0 0	unsupported lens: Orthographic { height: -1.0, shift: Vec2 { x: -1.0, y: 0.0 } }
+374 431 3212836864 1065353216 3212836864 3212836864 0	unsupported lens: Perspective { fov_y: -1.0, near: 1.0, shift: Vec2 { x: -1.0, y: -1.0 } }
+153 0 3212836864 0 0 0 0	lens shift.x=-1: use a finite shift.x offset
+10 119 1056964608 1056964608 0 0 0	min > max, or either was NaN. min = 0.5, max = 0.5
+362 111 1056964608 0 0 0 0	orbit distance must be > 0, got 0.5
+374 430 1056964608 1056964608 0 0 0	unsupported lens: Orthographic { height: 0.5, shift: Vec2 { x: 0.5, y: 0.0 } }
+374 431 1056964608 1065353216 1056964608 1056964608 0	unsupported lens: Perspective { fov_y: 0.5, near: 1.0, shift: Vec2 { x: 0.5, y: 0.5 } }
+153 0 1056964608 0 0 0 0	lens shift.x=0.5: use a finite shift.x offset
+10 119 1266679808 1266679808 0 0 0	min > max, or either was NaN. min = 16777216.0, max = 16777216.0
+362 111 1266679808 0 0 0 0	orbit distance must be > 0, got 16777216
+374 430 1266679808 1266679808 0 0 0	unsupported lens: Orthographic { height: 16777216.0, shift: Vec2 { x: 16777216.0, y: 0.0 } }
+374 431 1266679808 1065353216 1266679808 1266679808 0	unsupported lens: Perspective { fov_y: 16777216.0, near: 1.0, shift: Vec2 { x: 16777216.0, y: 16777216.0 } }
+153 0 1266679808 0 0 0 0	lens shift.x=16777216: use a finite shift.x offset
+10 119 1266679807 1266679807 0 0 0	min > max, or either was NaN. min = 16777215.0, max = 16777215.0
+362 111 1266679807 0 0 0 0	orbit distance must be > 0, got 16777215
+374 430 1266679807 1266679807 0 0 0	unsupported lens: Orthographic { height: 16777215.0, shift: Vec2 { x: 16777215.0, y: 0.0 } }
+374 431 1266679807 1065353216 1266679807 1266679807 0	unsupported lens: Perspective { fov_y: 16777215.0, near: 1.0, shift: Vec2 { x: 16777215.0, y: 16777215.0 } }
+153 0 1266679807 0 0 0 0	lens shift.x=16777215: use a finite shift.x offset
+10 119 1287568416 1287568416 0 0 0	min > max, or either was NaN. min = 100000000.0, max = 100000000.0
+362 111 1287568416 0 0 0 0	orbit distance must be > 0, got 100000000
+374 430 1287568416 1287568416 0 0 0	unsupported lens: Orthographic { height: 100000000.0, shift: Vec2 { x: 100000000.0, y: 0.0 } }
+374 431 1287568416 1065353216 1287568416 1287568416 0	unsupported lens: Perspective { fov_y: 100000000.0, near: 1.0, shift: Vec2 { x: 100000000.0, y: 100000000.0 } }
+153 0 1287568416 0 0 0 0	lens shift.x=100000000: use a finite shift.x offset
+10 119 1036831949 1036831949 0 0 0	min > max, or either was NaN. min = 0.1, max = 0.1
+362 111 1036831949 0 0 0 0	orbit distance must be > 0, got 0.1
+374 430 1036831949 1036831949 0 0 0	unsupported lens: Orthographic { height: 0.1, shift: Vec2 { x: 0.1, y: 0.0 } }
+374 431 1036831949 1065353216 1036831949 1036831949 0	unsupported lens: Perspective { fov_y: 0.1, near: 1.0, shift: Vec2 { x: 0.1, y: 0.1 } }
+153 0 1036831949 0 0 0 0	lens shift.x=0.1: use a finite shift.x offset
+10 119 1092616192 1092616192 0 0 0	min > max, or either was NaN. min = 10.0, max = 10.0
+362 111 1092616192 0 0 0 0	orbit distance must be > 0, got 10
+374 430 1092616192 1092616192 0 0 0	unsupported lens: Orthographic { height: 10.0, shift: Vec2 { x: 10.0, y: 0.0 } }
+374 431 1092616192 1065353216 1092616192 1092616192 0	unsupported lens: Perspective { fov_y: 10.0, near: 1.0, shift: Vec2 { x: 10.0, y: 10.0 } }
+153 0 1092616192 0 0 0 0	lens shift.x=10: use a finite shift.x offset
+10 119 1120403456 1120403456 0 0 0	min > max, or either was NaN. min = 100.0, max = 100.0
+362 111 1120403456 0 0 0 0	orbit distance must be > 0, got 100
+374 430 1120403456 1120403456 0 0 0	unsupported lens: Orthographic { height: 100.0, shift: Vec2 { x: 100.0, y: 0.0 } }
+374 431 1120403456 1065353216 1120403456 1120403456 0	unsupported lens: Perspective { fov_y: 100.0, near: 1.0, shift: Vec2 { x: 100.0, y: 100.0 } }
+153 0 1120403456 0 0 0 0	lens shift.x=100: use a finite shift.x offset
+10 119 1148846080 1148846080 0 0 0	min > max, or either was NaN. min = 1000.0, max = 1000.0
+362 111 1148846080 0 0 0 0	orbit distance must be > 0, got 1000
+374 430 1148846080 1148846080 0 0 0	unsupported lens: Orthographic { height: 1000.0, shift: Vec2 { x: 1000.0, y: 0.0 } }
+374 431 1148846080 1065353216 1148846080 1148846080 0	unsupported lens: Perspective { fov_y: 1000.0, near: 1.0, shift: Vec2 { x: 1000.0, y: 1000.0 } }
+153 0 1148846080 0 0 0 0	lens shift.x=1000: use a finite shift.x offset
+10 119 953267991 953267991 0 0 0	min > max, or either was NaN. min = 0.0001, max = 0.0001
+362 111 953267991 0 0 0 0	orbit distance must be > 0, got 0.0001
+374 430 953267991 953267991 0 0 0	unsupported lens: Orthographic { height: 0.0001, shift: Vec2 { x: 0.0001, y: 0.0 } }
+374 431 953267991 1065353216 953267991 953267991 0	unsupported lens: Perspective { fov_y: 0.0001, near: 1.0, shift: Vec2 { x: 0.0001, y: 0.0001 } }
+153 0 953267991 0 0 0 0	lens shift.x=0.0001: use a finite shift.x offset
+10 119 953267991 953267991 0 0 0	min > max, or either was NaN. min = 0.0001, max = 0.0001
+362 111 953267991 0 0 0 0	orbit distance must be > 0, got 0.0001
+374 430 953267991 953267991 0 0 0	unsupported lens: Orthographic { height: 0.0001, shift: Vec2 { x: 0.0001, y: 0.0 } }
+374 431 953267991 1065353216 953267991 953267991 0	unsupported lens: Perspective { fov_y: 0.0001, near: 1.0, shift: Vec2 { x: 0.0001, y: 0.0001 } }
+153 0 953267991 0 0 0 0	lens shift.x=0.0001: use a finite shift.x offset
+10 119 3100751639 3100751639 0 0 0	min > max, or either was NaN. min = -0.0001, max = -0.0001
+362 111 3100751639 0 0 0 0	orbit distance must be > 0, got -0.0001
+374 430 3100751639 3100751639 0 0 0	unsupported lens: Orthographic { height: -0.0001, shift: Vec2 { x: -0.0001, y: 0.0 } }
+374 431 3100751639 1065353216 3100751639 3100751639 0	unsupported lens: Perspective { fov_y: -0.0001, near: 1.0, shift: Vec2 { x: -0.0001, y: -0.0001 } }
+153 0 3100751639 0 0 0 0	lens shift.x=-0.0001: use a finite shift.x offset
+10 119 953267990 953267990 0 0 0	min > max, or either was NaN. min = 9.999999e-5, max = 9.999999e-5
+362 111 953267990 0 0 0 0	orbit distance must be > 0, got 0.00009999999
+374 430 953267990 953267990 0 0 0	unsupported lens: Orthographic { height: 9.999999e-5, shift: Vec2 { x: 9.999999e-5, y: 0.0 } }
+374 431 953267990 1065353216 953267990 953267990 0	unsupported lens: Perspective { fov_y: 9.999999e-5, near: 1.0, shift: Vec2 { x: 9.999999e-5, y: 9.999999e-5 } }
+153 0 953267990 0 0 0 0	lens shift.x=0.00009999999: use a finite shift.x offset
+10 119 953267992 953267992 0 0 0	min > max, or either was NaN. min = 0.000100000005, max = 0.000100000005
+362 111 953267992 0 0 0 0	orbit distance must be > 0, got 0.000100000005
+374 430 953267992 953267992 0 0 0	unsupported lens: Orthographic { height: 0.000100000005, shift: Vec2 { x: 0.000100000005, y: 0.0 } }
+374 431 953267992 1065353216 953267992 953267992 0	unsupported lens: Perspective { fov_y: 0.000100000005, near: 1.0, shift: Vec2 { x: 0.000100000005, y: 0.000100000005 } }
+153 0 953267992 0 0 0 0	lens shift.x=0.000100000005: use a finite shift.x offset
+10 119 3100751638 3100751638 0 0 0	min > max, or either was NaN. min = -9.999999e-5, max = -9.999999e-5
+362 111 3100751638 0 0 0 0	orbit distance must be > 0, got -0.00009999999
+374 430 3100751638 3100751638 0 0 0	unsupported lens: Orthographic { height: -9.999999e-5, shift: Vec2 { x: -9.999999e-5, y: 0.0 } }
+374 431 3100751638 1065353216 3100751638 3100751638 0	unsupported lens: Perspective { fov_y: -9.999999e-5, near: 1.0, shift: Vec2 { x: -9.999999e-5, y: -9.999999e-5 } }
+153 0 3100751638 0 0 0 0	lens shift.x=-0.00009999999: use a finite shift.x offset
+10 119 953267989 953267989 0 0 0	min > max, or either was NaN. min = 9.999998e-5, max = 9.999998e-5
+362 111 953267989 0 0 0 0	orbit distance must be > 0, got 0.00009999998
+374 430 953267989 953267989 0 0 0	unsupported lens: Orthographic { height: 9.999998e-5, shift: Vec2 { x: 9.999998e-5, y: 0.0 } }
+374 431 953267989 1065353216 953267989 953267989 0	unsupported lens: Perspective { fov_y: 9.999998e-5, near: 1.0, shift: Vec2 { x: 9.999998e-5, y: 9.999998e-5 } }
+153 0 953267989 0 0 0 0	lens shift.x=0.00009999998: use a finite shift.x offset
+10 119 953267993 953267993 0 0 0	min > max, or either was NaN. min = 0.00010000001, max = 0.00010000001
+362 111 953267993 0 0 0 0	orbit distance must be > 0, got 0.00010000001
+374 430 953267993 953267993 0 0 0	unsupported lens: Orthographic { height: 0.00010000001, shift: Vec2 { x: 0.00010000001, y: 0.0 } }
+374 431 953267993 1065353216 953267993 953267993 0	unsupported lens: Perspective { fov_y: 0.00010000001, near: 1.0, shift: Vec2 { x: 0.00010000001, y: 0.00010000001 } }
+153 0 953267993 0 0 0 0	lens shift.x=0.00010000001: use a finite shift.x offset
+10 119 3100751637 3100751637 0 0 0	min > max, or either was NaN. min = -9.999998e-5, max = -9.999998e-5
+362 111 3100751637 0 0 0 0	orbit distance must be > 0, got -0.00009999998
+374 430 3100751637 3100751637 0 0 0	unsupported lens: Orthographic { height: -9.999998e-5, shift: Vec2 { x: -9.999998e-5, y: 0.0 } }
+374 431 3100751637 1065353216 3100751637 3100751637 0	unsupported lens: Perspective { fov_y: -9.999998e-5, near: 1.0, shift: Vec2 { x: -9.999998e-5, y: -9.999998e-5 } }
+153 0 3100751637 0 0 0 0	lens shift.x=-0.00009999998: use a finite shift.x offset
+10 119 1510874058 1510874058 0 0 0	min > max, or either was NaN. min = 1e16, max = 1e16
+362 111 1510874058 0 0 0 0	orbit distance must be > 0, got 10000000000000000
+374 430 1510874058 1510874058 0 0 0	unsupported lens: Orthographic { height: 1e16, shift: Vec2 { x: 1e16, y: 0.0 } }
+374 431 1510874058 1065353216 1510874058 1510874058 0	unsupported lens: Perspective { fov_y: 1e16, near: 1.0, shift: Vec2 { x: 1e16, y: 1e16 } }
+153 0 1510874058 0 0 0 0	lens shift.x=10000000000000000: use a finite shift.x offset
+10 119 1510874058 1510874058 0 0 0	min > max, or either was NaN. min = 1e16, max = 1e16
+362 111 1510874058 0 0 0 0	orbit distance must be > 0, got 10000000000000000
+374 430 1510874058 1510874058 0 0 0	unsupported lens: Orthographic { height: 1e16, shift: Vec2 { x: 1e16, y: 0.0 } }
+374 431 1510874058 1065353216 1510874058 1510874058 0	unsupported lens: Perspective { fov_y: 1e16, near: 1.0, shift: Vec2 { x: 1e16, y: 1e16 } }
+153 0 1510874058 0 0 0 0	lens shift.x=10000000000000000: use a finite shift.x offset
+10 119 3658357706 3658357706 0 0 0	min > max, or either was NaN. min = -1e16, max = -1e16
+362 111 3658357706 0 0 0 0	orbit distance must be > 0, got -10000000000000000
+374 430 3658357706 3658357706 0 0 0	unsupported lens: Orthographic { height: -1e16, shift: Vec2 { x: -1e16, y: 0.0 } }
+374 431 3658357706 1065353216 3658357706 3658357706 0	unsupported lens: Perspective { fov_y: -1e16, near: 1.0, shift: Vec2 { x: -1e16, y: -1e16 } }
+153 0 3658357706 0 0 0 0	lens shift.x=-10000000000000000: use a finite shift.x offset
+10 119 1510874057 1510874057 0 0 0	min > max, or either was NaN. min = 9999999000000000.0, max = 9999999000000000.0
+362 111 1510874057 0 0 0 0	orbit distance must be > 0, got 9999999000000000
+374 430 1510874057 1510874057 0 0 0	unsupported lens: Orthographic { height: 9999999000000000.0, shift: Vec2 { x: 9999999000000000.0, y: 0.0 } }
+374 431 1510874057 1065353216 1510874057 1510874057 0	unsupported lens: Perspective { fov_y: 9999999000000000.0, near: 1.0, shift: Vec2 { x: 9999999000000000.0, y: 9999999000000000.0 } }
+153 0 1510874057 0 0 0 0	lens shift.x=9999999000000000: use a finite shift.x offset
+10 119 1510874059 1510874059 0 0 0	min > max, or either was NaN. min = 1.0000001e16, max = 1.0000001e16
+362 111 1510874059 0 0 0 0	orbit distance must be > 0, got 10000001000000000
+374 430 1510874059 1510874059 0 0 0	unsupported lens: Orthographic { height: 1.0000001e16, shift: Vec2 { x: 1.0000001e16, y: 0.0 } }
+374 431 1510874059 1065353216 1510874059 1510874059 0	unsupported lens: Perspective { fov_y: 1.0000001e16, near: 1.0, shift: Vec2 { x: 1.0000001e16, y: 1.0000001e16 } }
+153 0 1510874059 0 0 0 0	lens shift.x=10000001000000000: use a finite shift.x offset
+10 119 3658357705 3658357705 0 0 0	min > max, or either was NaN. min = -9999999000000000.0, max = -9999999000000000.0
+362 111 3658357705 0 0 0 0	orbit distance must be > 0, got -9999999000000000
+374 430 3658357705 3658357705 0 0 0	unsupported lens: Orthographic { height: -9999999000000000.0, shift: Vec2 { x: -9999999000000000.0, y: 0.0 } }
+374 431 3658357705 1065353216 3658357705 3658357705 0	unsupported lens: Perspective { fov_y: -9999999000000000.0, near: 1.0, shift: Vec2 { x: -9999999000000000.0, y: -9999999000000000.0 } }
+153 0 3658357705 0 0 0 0	lens shift.x=-9999999000000000: use a finite shift.x offset
+10 119 1510874056 1510874056 0 0 0	min > max, or either was NaN. min = 9999998000000000.0, max = 9999998000000000.0
+362 111 1510874056 0 0 0 0	orbit distance must be > 0, got 9999998000000000
+374 430 1510874056 1510874056 0 0 0	unsupported lens: Orthographic { height: 9999998000000000.0, shift: Vec2 { x: 9999998000000000.0, y: 0.0 } }
+374 431 1510874056 1065353216 1510874056 1510874056 0	unsupported lens: Perspective { fov_y: 9999998000000000.0, near: 1.0, shift: Vec2 { x: 9999998000000000.0, y: 9999998000000000.0 } }
+153 0 1510874056 0 0 0 0	lens shift.x=9999998000000000: use a finite shift.x offset
+10 119 1510874060 1510874060 0 0 0	min > max, or either was NaN. min = 1.0000002e16, max = 1.0000002e16
+362 111 1510874060 0 0 0 0	orbit distance must be > 0, got 10000002000000000
+374 430 1510874060 1510874060 0 0 0	unsupported lens: Orthographic { height: 1.0000002e16, shift: Vec2 { x: 1.0000002e16, y: 0.0 } }
+374 431 1510874060 1065353216 1510874060 1510874060 0	unsupported lens: Perspective { fov_y: 1.0000002e16, near: 1.0, shift: Vec2 { x: 1.0000002e16, y: 1.0000002e16 } }
+153 0 1510874060 0 0 0 0	lens shift.x=10000002000000000: use a finite shift.x offset
+10 119 3658357704 3658357704 0 0 0	min > max, or either was NaN. min = -9999998000000000.0, max = -9999998000000000.0
+362 111 3658357704 0 0 0 0	orbit distance must be > 0, got -9999998000000000
+374 430 3658357704 3658357704 0 0 0	unsupported lens: Orthographic { height: -9999998000000000.0, shift: Vec2 { x: -9999998000000000.0, y: 0.0 } }
+374 431 3658357704 1065353216 3658357704 3658357704 0	unsupported lens: Perspective { fov_y: -9999998000000000.0, near: 1.0, shift: Vec2 { x: -9999998000000000.0, y: -9999998000000000.0 } }
+153 0 3658357704 0 0 0 0	lens shift.x=-9999998000000000: use a finite shift.x offset
+371 371 0 0 0 0 0	director choice 0 out of range (0)
+371 371 9 0 10 0 0	director choice 9 out of range (10)
+371 371 10 0 9 0 0	director choice 10 out of range (9)
+371 371 4294967295 0 1 0 0	director choice 4294967295 out of range (1)
+371 371 0 1 1 0 0	director choice 4294967296 out of range (1)
+371 371 4294967295 4294967295 4294967295 0 0	director choice 18446744073709551615 out of range (4294967295)
+0 0 0 0 0 0 0	invalid camera protocol 0
+9 0 0 0 0 0 0	invalid camera protocol 9
+11 0 0 0 0 0 0	invalid camera protocol 11
+149 0 0 0 0 0 0	invalid camera protocol 149
+155 0 0 0 0 0 0	invalid camera protocol 155
+359 0 0 0 0 0 0	invalid camera protocol 359
+378 0 0 0 0 0 0	invalid camera protocol 378
+999 0 0 0 0 0 0	invalid camera protocol 999

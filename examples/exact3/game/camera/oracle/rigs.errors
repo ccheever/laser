@@ -1,0 +1,89 @@
+direction must be non-zero
+direction is parallel to up
+look_rotation must be finite
+bounds must be finite
+invalid bounds
+follow offset must be finite
+follow rotation must be non-zero
+follow rotation must be finite
+dead zone fractions must be in 0.0..=1.0
+follow half_life must be >= 0
+look_ahead must be >= 0
+look_rotation must be finite
+bounds must be finite
+follow offset must be finite
+look_rotation must be finite
+dead zone fractions must be in 0.0..=1.0
+look_ahead must be >= 0
+bounds require orthographic lens
+bounds require camera rotation in the XY plane (roll about Z only)
+bounds require camera rotation in the XY plane (roll about Z only)
+bounds require orthographic lens
+bounds require camera rotation in the XY plane (roll about Z only)
+orbit pivot_offset must be finite
+orbit aim_half_life must be >= 0
+orbit distance must be > 0, got 0
+pitch_limits must be finite
+invalid pitch limits
+invalid pitch limits
+invalid pitch limits
+pitch_limits must be finite
+orbit distance half-life must be >= 0
+recover must be >= shorten
+orbit distance half-life must be >= 0
+frame half_life must be >= 0
+margin must be in 0.0..0.5
+frame min must be > 0, got 0
+frame max must be > 0, got -1
+frame limits must satisfy min <= max
+frame min must be > 0, got 0
+frame rotation must be non-zero
+margin must be in 0.0..0.5
+shake max_translation must be >= 0
+shake max_rotation must be >= 0
+shake frequency must be > 0, got 0
+shake frequency must be <= 65536
+shake frequency must be > 0, got inf
+director requires at least one rig
+director choice 1 out of range (1)
+director choice 4294967296 out of range (1)
+lens height=0: use a finite height > 0
+lens near=0: use a finite near > 0
+follow half_life must be >= 0
+look_ahead must be >= 0
+invalid bounds
+bounds require camera rotation in the XY plane (roll about Z only)
+bounds require camera rotation in the XY plane (roll about Z only)
+recover must be >= shorten
+frame max must be > 0, got 0
+frame limits must satisfy min <= max
+shake max_translation must be >= 0
+shake max_rotation must be >= 0
+shake max_translation must be >= 0
+shake max_rotation must be >= 0
+Clearance::clear must be finite
+aim angles must be finite
+lens fov_y=0: use a finite fov_y in (0, pi)
+lens height=-1: use a finite height > 0
+lens fov_y=3.1415927: use a finite fov_y in (0, pi)
+lens near=-1: use a finite near > 0
+the camera framing these points (frame points nearer the origin) must be finite
+lens shift.x=inf: use a finite shift.x offset
+lens shift.y=-inf: use a finite shift.y offset
+min > max, or either was NaN. min = NaN, max = 0.5
+min > max, or either was NaN. min = NaN, max = 0.5
+min > max, or either was NaN. min = 0.5, max = NaN
+min > max, or either was NaN. min = 0.5, max = NaN
+view size must be >= 0
+safe rect must be finite
+safe rect must be >= 0
+view size must be >= 0
+safe rect must be finite
+safe rect must be >= 0
+frame rotation must be finite
+lens shift.x=inf: use a finite shift.x offset
+lens height=-5: use a finite height > 0
+lens height=-5: use a finite height > 0
+lens height=-5: use a finite height > 0
+lens height=-5: use a finite height > 0
+lens height=-5: use a finite height > 0

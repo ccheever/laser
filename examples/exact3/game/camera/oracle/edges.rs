@@ -11,6 +11,11 @@ fn rejected<T>(
     let e = std::panic::catch_unwind(std::panic::AssertUnwindSafe(call))
         .err()
         .expect("expected refusal");
+    // Built for delivery refusals, a refusal is the typed value itself.
+    if let Some(r) = e.downcast_ref::<exact_game_core::data::refusal::Refusal>() {
+        eprintln!("{r:?}");
+        return row(op, a, status, 0, fields);
+    }
     let text = e
         .downcast_ref::<String>()
         .map(String::as_str)

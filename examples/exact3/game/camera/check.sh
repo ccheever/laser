@@ -38,6 +38,9 @@ python3 oracle/record.py "$w"
 cmp "$w/stock.digest" "$w/k.digest"
 cmp "$w/rect.tsv" oracle/rect.tsv
 cmp "$w/rigs.tsv" oracle/rigs.tsv
+cmp "$w/rect.errors" oracle/rect.errors
+cmp "$w/rigs.errors" oracle/rigs.errors
+cmp "$w/text.tsv" oracle/text.tsv
 cmp "$w/digest.tsv" oracle/digest.tsv
 cat "$w/camera.lsrk" oracle/rect.lsrk oracle/rigs.lsrk oracle/private.lsrk > "$w/tests.lsrk"
 python3 oracle/replay.py >> "$w/tests.lsrk"

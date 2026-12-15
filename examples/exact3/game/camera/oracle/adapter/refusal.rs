@@ -1,8 +1,7 @@
 use crate::{abi::ffi, driver::*, pack::*};
-use exact_game_core::{
-    data::refusal::{raise_refusal, Argument, Refusal},
-    Lens,
-};
+#[cfg(test)]
+use exact_game_core::Lens;
+use exact_game_core::data::refusal::{raise_refusal, Argument, Refusal};
 
 #[cfg(test)]
 fn frame_lens(l: Lens) -> ! {
@@ -18,104 +17,58 @@ pub fn raise(status: u32, s: &Words, a: &Args) -> ! {
     );
     deliver(fields, a)
 }
-pub fn deliver(fields: [u32; 7], a: &Args) -> ! {
-    let [code, tag, x, y, z, w, _] = fields;
-    let what = match tag {
-        101 => "view size",
-        102 => "safe insets",
-        103 | 104 => "safe rect",
-        105 => "look_rotation",
-        106 => "follow rotation",
-        206 => "frame rotation",
-        107 => "bounds",
-        108 => "follow offset",
-        208 => "orbit pivot_offset",
-        109 => "follow half_life",
-        209 => "orbit aim_half_life",
-        309 => "frame half_life",
-        110 => "look_ahead",
-        111 => "orbit distance",
-        112 => "pitch_limits",
-        113 => "orbit distance half-life",
-        114 => "frame min",
-        115 => "frame max",
-        116 => "shake max_translation",
-        216 => "shake max_rotation",
-        117 => "shake frequency",
-        120 => "aim angles",
-        121 => "Clearance::clear",
-        122 => "the camera framing these points (frame points nearer the origin)",
-        _ => "",
-    };
-    let value = f(x);
-    let choice = u64::from(x) | (u64::from(y) << 32);
-    let len = z;
-    macro_rules! emit{
-        ($id:literal,$msg:literal $(,$arg:expr)*)=>{
-            if cfg!(any(exact_delivery_refusals,exact_camera_delivery_refusals,all(target_arch="wasm32",not(debug_assertions)))){
-                raise_refusal(Refusal{code:$id,arguments:vec![$($arg.into()),*]})
-            }else{panic!($msg)}
-        }
+// K renders every byte of the text and chooses the delivery arguments.
+// The host converts them to the core Refusal type and raises it. Core's
+// Refusal holds &'static str, so a delivered text is leaked once per refusal.
+fn text(fields: &[u32; 7], part: u32) -> String {
+    let mut buf = [0u8; 512];
+    let n = ffi::cam_message(fields, part, &mut buf).unwrap();
+    String::from_utf8(buf[..n as usize].to_vec()).unwrap()
+}
+fn leak(fields: &[u32; 7], part: u32) -> &'static str {
+    Box::leak(text(fields, part).into_boxed_str())
+}
+fn arguments(fields: &[u32; 7], words: &[u32], count: usize) -> Vec<Argument> {
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < count {
+        let [kind, lo, hi] = [words[3 * i], words[3 * i + 1], words[3 * i + 2]];
+        i += 1;
+        out.push(match kind {
+            1 => Argument::Text(leak(fields, 1)),
+            2 => Argument::Float(lo),
+            3 => Argument::Unsigned(u64::from(lo) | (u64::from(hi) << 32)),
+            4 => {
+                let nested = arguments(fields, &words[3 * i..], lo as usize);
+                i += lo as usize;
+                Argument::Nested(Box::new(Refusal {
+                    code: leak(fields, 3),
+                    arguments: nested,
+                }))
+            }
+            _ => unreachable!("camera argument kind {kind}"),
+        });
     }
-    match code {
-        10 => {
-            let (lo, hi) = (f(x), f(y));
-            panic!("min > max, or either was NaN. min = {lo:?}, max = {hi:?}")
-        }
-        150..=154 => {
-            let name = ["height", "fov_y", "near", "shift.x", "shift.y"][(code - 150) as usize];
-            let repair = [
-                "a finite height > 0",
-                "a finite fov_y in (0, pi)",
-                "a finite near > 0",
-                "a finite shift.x offset",
-                "a finite shift.y offset",
-            ][(code - 150) as usize];
-            panic!("lens {name}={value}: use {repair}")
-        }
-        360 => emit!("E0360", "{what} must be finite", what),
-        361 => emit!("E0361", "{what} must be >= 0", what),
-        362 => emit!("E0362", "{what} must be > 0, got {value}", what, value),
-        363 => emit!("E0363", "{what} must be non-zero", what),
-        364 => emit!("E0364", "direction must be non-zero"),
-        365 => emit!("E0365", "direction is parallel to up"),
-        366 => emit!("E0366", "invalid bounds"),
-        367 => emit!(
-            "E0367",
-            "bounds require camera rotation in the XY plane (roll about Z only)"
-        ),
-        368 => emit!("E0368", "dead zone fractions must be in 0.0..=1.0"),
-        369 => emit!("E0369", "bounds require orthographic lens"),
-        370 => emit!("E0370", "director requires at least one rig"),
-        371 => emit!(
-            "E0371",
-            "director choice {choice} out of range ({len})",
-            choice,
-            len
-        ),
-        372 => emit!("E0372", "margin must be in 0.0..0.5"),
-        373 => emit!("E0373", "frame limits must satisfy min <= max"),
-        374 => {
-            let (id, vals) = match tag {
-                430 => ("E0430", vec![x, y, z]),
-                431 => ("E0431", vec![x, y, z, w]),
-                _ => unreachable!(),
-            };
-            let nested = Argument::Nested(Box::new(Refusal {
-                code: id,
-                arguments: vals.into_iter().map(Argument::Float).collect(),
-            }));
-            let original = if a[0] == 0 {
-                Lens::orthographic(f(a[1]))
-            } else {
-                Lens::perspective(f(a[1]), f(a[2]))
-            };
-            let original = original.with_shift(exact_game_math::Vec2::new(f(a[3]), f(a[4])));
-            emit!("E0374", "unsupported lens: {original:?}", nested)
-        }
-        375 => emit!("E0375", "invalid pitch limits"),
-        376 => emit!("E0376", "recover must be >= shorten"),
-        377 => emit!("E0377", "shake frequency must be <= 65536"),
-        _ => panic!("invalid camera protocol {code}"),
+    out
+}
+pub fn deliver(fields: [u32; 7], _a: &Args) -> ! {
+    let mut words = [0; 18];
+    let count = ffi::cam_arguments(&fields, &mut words).unwrap();
+    if count != u32::MAX
+        && cfg!(any(
+            exact_delivery_refusals,
+            exact_camera_delivery_refusals,
+            all(target_arch = "wasm32", not(debug_assertions))
+        ))
+    {
+        raise_refusal(Refusal {
+            code: leak(&fields, 2),
+            arguments: arguments(&fields, &words, count as usize),
+        })
     }
+    // A template without arguments panics with a static string, as panic! does.
+    if count == 0 {
+        std::panic::panic_any(leak(&fields, 0))
+    }
+    panic!("{}", text(&fields, 0))
 }

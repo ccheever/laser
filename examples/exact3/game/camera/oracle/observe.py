@@ -28,6 +28,10 @@ rustc('oracle/generated.rs','-O',*common,'--extern','stock='+str(library('exact_
       '--extern','adapter='+str(port), '-Lnative='+str(w),'-o',w/'generated')
 with (w/'generated.log').open('w') as log:
     run(w/'generated',stdout=log)
+# Refusal text: K's formatting against Rust's format! on generated inputs.
+rustc('oracle/text.rs','-O',*common,'-Lnative='+str(w),'-ldylib=camera','-o',w/'text')
+with (w/'text.log').open('w') as log:
+    run(w/'text',stdout=log)
 os.environ['VIEWS']=str(w/'views.rs')
 for name in ['rect','rigs']:
     adapter=w/(name+'-adapter')
@@ -36,6 +40,29 @@ for name in ['rect','rigs']:
         run(adapter,stdout=rows,stderr=errors)
     run('cmp',w/(name+'.tsv'),w/(name+'.actual'))
     run('cmp',w/(name+'.errors'),w/(name+'.actual-errors'))
+# Delivery refusals are results. Built for typed delivery, stock and the
+# adapter replay every vector and must raise equal Refusal values.
+typed_cfg=['--cfg','exact_camera_delivery_refusals']
+stock_typed=w/'libstock_typed.rlib'
+rustc(game/'camera/src/lib.rs','--crate-type=rlib','--crate-name=exact_game_camera',*typed_cfg,*common,'-o',stock_typed)
+port_typed=w/'libport_typed.rlib'
+rustc(w/'overlay/game/camera/src/lib.rs','--crate-type=rlib','--crate-name=camera_port',*typed_cfg,*common,'-o',port_typed,'-Lnative='+str(w),'-ldylib=camera')
+typed_refusals=0
+for name in ['rect','rigs']:
+    outputs=[]
+    for label,subject in [('stock',stock_typed),('port',port_typed)]:
+        exe=w/(name+'-typed-'+label)
+        rustc(w/(name+'.rs'),*common,'--extern','exact_game_camera='+str(subject),'-Lnative='+str(w),'-o',exe)
+        result=subprocess.run([exe],capture_output=True)
+        if result.returncode: sys.exit('failed '+str(exe))
+        (w/(name+'-typed-'+label+'.errors')).write_bytes(result.stderr)
+        outputs.append((result.stdout,result.stderr))
+    assert outputs[0]==outputs[1],('typed refusals differ',name)
+    assert outputs[0][0]==(w/(name+'.tsv')).read_bytes(),name
+    typed_refusals+=outputs[0][1].count(b'Refusal {')
+assert typed_refusals>0
+(w/'typed-refusals.log').write_text(str(typed_refusals)+'\n')
+print('typed refusals',typed_refusals,flush=True)
 # The delivery configuration changes only how the adapter raises a refusal.
 delivery=w/'typed'
 rustc(w/'overlay/game/camera/src/lib.rs','--test','--cfg','exact_camera_delivery_refusals',*common,'-o',delivery,'-Lnative='+str(w),'-lstatic=camera')

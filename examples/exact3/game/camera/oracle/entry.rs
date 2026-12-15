@@ -48,12 +48,13 @@ fn camera_entry_observations() {
             match response {
                 Ok(value) => writeln!(result, "{key}\t{value:?}").unwrap(),
                 Err(p) => {
-                    let msg = p
-                        .downcast_ref::<String>()
-                        .map(String::as_str)
-                        .or_else(|| p.downcast_ref::<&str>().copied())
-                        .unwrap();
-                    writeln!(result, "{key}\tpanic {msg:?}").unwrap();
+                    // The payload type is observable: a template with no
+                    // argument panics with a static string.
+                    let (kind, msg) = match p.downcast_ref::<String>() {
+                        Some(s) => ("String", s.as_str()),
+                        None => ("str", *p.downcast_ref::<&str>().unwrap()),
+                    };
+                    writeln!(result, "{key}\tpanic {kind} {msg:?}").unwrap();
                 }
             }
         }};

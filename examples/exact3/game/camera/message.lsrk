@@ -1,0 +1,231 @@
+// Refusal text. refusal.rs keeps one template per code and formats its
+// arguments with Rust's Display and Debug. K renders the same bytes from
+// the fields cam_refusal selected, so the host only raises what K wrote.
+// Every writer returns the next position, or GD_NONE once dst is full.
+
+fn cam_put(edit dst: Slice[u8], at: u32, part: Slice[u8]) -> u32:
+	return gd_copy(edit dst:, at:, src: part)
+
+fn cam_put_byte(edit dst: Slice[u8], at: u32, c: u8) -> u32:
+	if at>=dst.len: return GD_NONE
+	dst[at]=c
+	return at+1
+
+fn cam_put_unsigned(edit dst: Slice[u8], at: u32, n: u64) -> u32:
+	var buf: FixedArray[u8, 24]=fixed_new()
+	let size=gd_decimal(edit dst: buf.as_mut_slice(), n:)
+	return gd_copy(edit dst:, at:, src: buf.as_slice().take(size))
+
+// f32 Display: the shortest digits that round-trip, never exponential.
+fn cam_put_display(edit dst: Slice[u8], at: u32, bits: u32) -> u32:
+	var buf: FixedArray[u8, 64]=fixed_new()
+	let n=base_display(bits: as_u64(bits), single: true, json: false, edit dst: buf.as_mut_slice())
+	if n<0: return GD_NONE
+	let size=as_u32(n)
+	return gd_copy(edit dst:, at:, src: buf.as_slice().take(size))
+
+// f32 Debug: Display with at least one fractional digit, except that a
+// nonzero magnitude below 1e-4 or from 1e16 on, infinity included, takes
+// the exponential form d.ddde-x of the same shortest digits.
+fn cam_put_debug(edit dst: Slice[u8], at: u32, bits: u32) -> u32:
+	facets fuel
+	var buf: FixedArray[u8, 64]=fixed_new()
+	let n=base_display(bits: as_u64(bits), single: true, json: false, edit dst: buf.as_mut_slice())
+	if n<0: return GD_NONE
+	let size=as_u32(n)
+	let text=buf.as_slice().take(size)
+	let mag=bits&0x7fffffff
+	let small=mag!=0 and mag<0x38d1b717
+	let large=mag>=0x5a0e1bca and mag<=0x7f800000
+	if mag==0x7f800000: return gd_copy(edit dst:, at:, src: text)
+	if not small and not large:
+		let next=gd_copy(edit dst:, at:, src: text)
+		if mag>0x7f800000: return next
+		for i in 0..<size:
+			if text[i]==46: return next
+		return gd_copy(edit dst:, at: next, src: b".0")
+	var pos=at
+	var start: u32=0
+	if text[0]==45:
+		pos=cam_put_byte(edit dst:, at: pos, c: 45)
+		start=1
+	// Digits without the point; whole counts those before it.
+	var digits: FixedArray[u8, 64]=fixed_new()
+	var count: u32=0
+	var whole: u32=0
+	var seen=false
+	for i in start..<size:
+		let c=text[i]
+		if c==46: seen=true
+		else:
+			digits[count]=c
+			count=count+1
+			if not seen: whole=whole+1
+	var first: u32=0
+	while first<count and digits[first]==48: first=first+1
+	var last=count
+	while last>first+1 and digits[last-1]==48: last=last-1
+	pos=cam_put_byte(edit dst:, at: pos, c: digits[first])
+	if last>first+1:
+		pos=cam_put_byte(edit dst:, at: pos, c: 46)
+		for i in (first+1)..<last:
+			pos=cam_put_byte(edit dst:, at: pos, c: digits[i])
+	pos=cam_put_byte(edit dst:, at: pos, c: 101)
+	if whole>first:
+		return cam_put_unsigned(edit dst:, at: pos, n: as_u64(whole-first-1))
+	pos=cam_put_byte(edit dst:, at: pos, c: 45)
+	return cam_put_unsigned(edit dst:, at: pos, n: as_u64(first-whole+1))
+
+fn cam_put_what(edit dst: Slice[u8], at: u32, tag: u32) -> u32:
+	if tag==101: return cam_put(edit dst:, at:, part: b"view size")
+	if tag==102: return cam_put(edit dst:, at:, part: b"safe insets")
+	if tag==103 or tag==104: return cam_put(edit dst:, at:, part: b"safe rect")
+	if tag==105: return cam_put(edit dst:, at:, part: b"look_rotation")
+	if tag==106: return cam_put(edit dst:, at:, part: b"follow rotation")
+	if tag==206: return cam_put(edit dst:, at:, part: b"frame rotation")
+	if tag==107: return cam_put(edit dst:, at:, part: b"bounds")
+	if tag==108: return cam_put(edit dst:, at:, part: b"follow offset")
+	if tag==208: return cam_put(edit dst:, at:, part: b"orbit pivot_offset")
+	if tag==109: return cam_put(edit dst:, at:, part: b"follow half_life")
+	if tag==209: return cam_put(edit dst:, at:, part: b"orbit aim_half_life")
+	if tag==309: return cam_put(edit dst:, at:, part: b"frame half_life")
+	if tag==110: return cam_put(edit dst:, at:, part: b"look_ahead")
+	if tag==111: return cam_put(edit dst:, at:, part: b"orbit distance")
+	if tag==112: return cam_put(edit dst:, at:, part: b"pitch_limits")
+	if tag==113: return cam_put(edit dst:, at:, part: b"orbit distance half-life")
+	if tag==114: return cam_put(edit dst:, at:, part: b"frame min")
+	if tag==115: return cam_put(edit dst:, at:, part: b"frame max")
+	if tag==116: return cam_put(edit dst:, at:, part: b"shake max_translation")
+	if tag==216: return cam_put(edit dst:, at:, part: b"shake max_rotation")
+	if tag==117: return cam_put(edit dst:, at:, part: b"shake frequency")
+	if tag==120: return cam_put(edit dst:, at:, part: b"aim angles")
+	if tag==121: return cam_put(edit dst:, at:, part: b"Clearance::clear")
+	if tag==122: return cam_put(edit dst:, at:, part: b"the camera framing these points (frame points nearer the origin)")
+	return at
+
+// The E0430 and E0431 fragments that print an unsupported lens.
+fn cam_put_lens(edit dst: Slice[u8], at: u32, fields: Slice[u32]) -> u32:
+	var pos=at
+	var shift: u32=3
+	if fields[1]==430:
+		pos=cam_put(edit dst:, at: pos, part: b"Orthographic { height: ")
+		pos=cam_put_debug(edit dst:, at: pos, bits: fields[2])
+	else:
+		pos=cam_put(edit dst:, at: pos, part: b"Perspective { fov_y: ")
+		pos=cam_put_debug(edit dst:, at: pos, bits: fields[2])
+		pos=cam_put(edit dst:, at: pos, part: b", near: ")
+		pos=cam_put_debug(edit dst:, at: pos, bits: fields[3])
+		shift=4
+	pos=cam_put(edit dst:, at: pos, part: b", shift: Vec2 { x: ")
+	pos=cam_put_debug(edit dst:, at: pos, bits: fields[shift])
+	pos=cam_put(edit dst:, at: pos, part: b", y: ")
+	pos=cam_put_debug(edit dst:, at: pos, bits: fields[shift+1])
+	return cam_put(edit dst:, at: pos, part: b" } }")
+
+fn cam_put_code(edit dst: Slice[u8], at: u32, code: u32) -> u32:
+	let pos=cam_put(edit dst:, at:, part: b"E0")
+	return cam_put_unsigned(edit dst:, at: pos, n: as_u64(code))
+
+// Lens::validate names the first invalid field and its repair.
+fn cam_put_lens_field(edit dst: Slice[u8], at: u32, code, bits: u32) -> u32:
+	var pos=cam_put(edit dst:, at:, part: b"lens ")
+	if code==150: pos=cam_put(edit dst:, at: pos, part: b"height")
+	if code==151: pos=cam_put(edit dst:, at: pos, part: b"fov_y")
+	if code==152: pos=cam_put(edit dst:, at: pos, part: b"near")
+	if code==153: pos=cam_put(edit dst:, at: pos, part: b"shift.x")
+	if code==154: pos=cam_put(edit dst:, at: pos, part: b"shift.y")
+	pos=cam_put_byte(edit dst:, at: pos, c: 61)
+	pos=cam_put_display(edit dst:, at: pos, bits:)
+	pos=cam_put(edit dst:, at: pos, part: b": use ")
+	if code==150: return cam_put(edit dst:, at: pos, part: b"a finite height > 0")
+	if code==151: return cam_put(edit dst:, at: pos, part: b"a finite fov_y in (0, pi)")
+	if code==152: return cam_put(edit dst:, at: pos, part: b"a finite near > 0")
+	if code==153: return cam_put(edit dst:, at: pos, part: b"a finite shift.x offset")
+	return cam_put(edit dst:, at: pos, part: b"a finite shift.y offset")
+
+fn cam_put_text(edit dst: Slice[u8], fields: Slice[u32]) -> u32:
+	let code=fields[0]
+	let tag=fields[1]
+	if code==10:
+		var pos=cam_put(edit dst:, at: 0, part: b"min > max, or either was NaN. min = ")
+		pos=cam_put_debug(edit dst:, at: pos, bits: fields[2])
+		pos=cam_put(edit dst:, at: pos, part: b", max = ")
+		return cam_put_debug(edit dst:, at: pos, bits: fields[3])
+	if code>=150 and code<=154: return cam_put_lens_field(edit dst:, at: 0, code:, bits: fields[2])
+	if code>=360 and code<=363:
+		var pos=cam_put_what(edit dst:, at: 0, tag:)
+		if code==360: return cam_put(edit dst:, at: pos, part: b" must be finite")
+		if code==361: return cam_put(edit dst:, at: pos, part: b" must be >= 0")
+		if code==363: return cam_put(edit dst:, at: pos, part: b" must be non-zero")
+		pos=cam_put(edit dst:, at: pos, part: b" must be > 0, got ")
+		return cam_put_display(edit dst:, at: pos, bits: fields[2])
+	if code==364: return cam_put(edit dst:, at: 0, part: b"direction must be non-zero")
+	if code==365: return cam_put(edit dst:, at: 0, part: b"direction is parallel to up")
+	if code==366: return cam_put(edit dst:, at: 0, part: b"invalid bounds")
+	if code==367: return cam_put(edit dst:, at: 0, part: b"bounds require camera rotation in the XY plane (roll about Z only)")
+	if code==368: return cam_put(edit dst:, at: 0, part: b"dead zone fractions must be in 0.0..=1.0")
+	if code==369: return cam_put(edit dst:, at: 0, part: b"bounds require orthographic lens")
+	if code==370: return cam_put(edit dst:, at: 0, part: b"director requires at least one rig")
+	if code==371:
+		var pos=cam_put(edit dst:, at: 0, part: b"director choice ")
+		pos=cam_put_unsigned(edit dst:, at: pos, n: as_u64(fields[2])|(as_u64(fields[3])<<32))
+		pos=cam_put(edit dst:, at: pos, part: b" out of range (")
+		pos=cam_put_unsigned(edit dst:, at: pos, n: as_u64(fields[4]))
+		return cam_put_byte(edit dst:, at: pos, c: 41)
+	if code==372: return cam_put(edit dst:, at: 0, part: b"margin must be in 0.0..0.5")
+	if code==373: return cam_put(edit dst:, at: 0, part: b"frame limits must satisfy min <= max")
+	if code==374:
+		let pos=cam_put(edit dst:, at: 0, part: b"unsupported lens: ")
+		return cam_put_lens(edit dst:, at: pos, fields:)
+	if code==375: return cam_put(edit dst:, at: 0, part: b"invalid pitch limits")
+	if code==376: return cam_put(edit dst:, at: 0, part: b"recover must be >= shorten")
+	if code==377: return cam_put(edit dst:, at: 0, part: b"shake frequency must be <= 65536")
+	let pos=cam_put(edit dst:, at: 0, part: b"invalid camera protocol ")
+	return cam_put_unsigned(edit dst:, at: pos, n: as_u64(code))
+
+// Part 0 is the panic text, 1 the subject name that a delivery refusal
+// carries as text, 2 the delivery code and 3 the code of a nested fragment.
+@export_abi
+pub fn cam_message(fields: Slice[u32], part: u32, edit dst: Slice[u8]) -> u32:
+	if fields.len<7: return GD_NONE
+	if part==0: return cam_put_text(edit dst:, fields:)
+	if part==1: return cam_put_what(edit dst:, at: 0, tag: fields[1])
+	if part==2: return cam_put_code(edit dst:, at: 0, code: fields[0])
+	if part==3: return cam_put_code(edit dst:, at: 0, code: fields[1])
+	return GD_NONE
+
+// The arguments of a delivery refusal as kind, low and high words: 1 the
+// subject text, 2 a float, 3 an unsigned integer, 4 a nested fragment whose
+// low word counts the float arguments that follow it. GD_NONE marks a
+// refusal that has only a panic form.
+@export_abi
+pub fn cam_arguments(fields: Slice[u32], edit words: Slice[u32]) -> u32:
+	if fields.len<7 or words.len<18: return GD_NONE
+	for i in 0..<18: words[i]=0
+	let code=fields[0]
+	if code<360 or code>377: return GD_NONE
+	if code==360 or code==361 or code==363:
+		words[0]=1
+		return 1
+	if code==362:
+		words[0]=1
+		words[3]=2
+		words[4]=fields[2]
+		return 2
+	if code==371:
+		words[0]=3
+		words[1]=fields[2]
+		words[2]=fields[3]
+		words[3]=3
+		words[4]=fields[4]
+		return 2
+	if code==374:
+		var floats: u32=3
+		if fields[1]==431: floats=4
+		words[0]=4
+		words[1]=floats
+		for i in 0..<floats:
+			words[3+3*i]=2
+			words[4+3*i]=fields[2+i]
+		return 1+floats
+	return 0
