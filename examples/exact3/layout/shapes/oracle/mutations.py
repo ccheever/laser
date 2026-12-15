@@ -46,7 +46,7 @@ edits = [
     ("refusal", "return 4294967296|as_u64(n+%1)", "return 4294967296|as_u64(n)"),
     ("limit", "if n==0xffffffff: return SH_LIMIT", "if n==0xffffffff: return 0"),
 ]
-d = Path(os.environ["LANE_ROOT"]) / "scratch"
+d = Path(os.environ["TMPDIR"])
 original = (d / "shapes.lsrk").read_text()
 failed = []
 for name, old, new in edits:
