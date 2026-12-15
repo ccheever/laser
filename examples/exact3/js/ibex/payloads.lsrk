@@ -26,3 +26,18 @@ pub fn ibx_parts(key: Slice[u8]) -> u32:
 	for j in 0..<key.len:
 		if key[j]==35: return j+1
 	return 0
+
+// A source keeps a checked window into the immutable plan. Endpoints are
+// wide because starts and counts are individually u32 and can sum above it.
+pub record IbxParams:
+	begin: u64
+	stop: u64
+	count: u32
+	valid: u32
+
+@export_abi
+pub fn ibx_params(first, count: u32, available: u64) -> IbxParams:
+	let begin=as_u64(first)
+	let stop=begin+as_u64(count)
+	if stop>available: return IbxParams(begin: 0,stop: 0,count: 0,valid: 0)
+	return IbxParams(begin:,stop:,count:,valid: 1)

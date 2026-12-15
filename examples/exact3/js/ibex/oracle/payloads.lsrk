@@ -9,3 +9,16 @@ pub fn test_ibx_composite_keys() -> bool:
 	if not exact.as_slice().eq_at(0,b"x#y"): return false
 	if ibx_parts(b"missing")!=0 or ibx_parts(b"")!=0 or ibx_parts(b"#x")!=1: return false
 	return ibx_parts(b"ab#")==3 and ibx_parts(b"a#b#")==2
+
+@export_abi
+pub fn test_ibx_source_limits() -> bool:
+	let empty=ibx_params(first: 8,count: 0,available: 8)
+	if empty.valid!=1 or empty.begin!=8 or empty.stop!=8 or empty.count!=0: return false
+	let missing=ibx_params(first: 8,count: 0,available: 7)
+	if missing.valid!=0 or missing.count!=0 or missing.stop!=0 or missing.begin!=0: return false
+	let one=ibx_params(first: 4,count: 3,available: 8)
+	if one.valid!=1 or one.count!=3 or one.stop!=7 or one.begin!=4: return false
+	let wrap=ibx_params(first: 4294967295,count: 2,available: 4294967296)
+	if wrap.valid!=0: return false
+	let fits=ibx_params(first: 4294967295,count: 2,available: 4294967297)
+	return fits.valid==1 and fits.count==2 and fits.begin==4294967295 and fits.stop==4294967297

@@ -157,3 +157,5 @@ payloads	total>as_u64(dst.len)	total>=as_u64(dst.len)
 payloads	b"#"	b":"
 payloads	key[j]==35	key[j]==34
 payloads	return j+1	return j
+payloads	stop>available	stop>=available
+payloads	begin+as_u64(count)	begin+as_u64(first)

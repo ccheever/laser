@@ -73,6 +73,7 @@ def adapt(abi):
     hosts()
     prelude_names()
     dispatch()
+    source_parameters()
 
 
 def replace_bodies(stem):
@@ -587,3 +588,26 @@ def prelude_names():
         ('atoms.intern("randomUUID")', 'atoms.intern(&names[5])'),
         ("level: &'static str) -> CapCallback", "level: String) -> CapCallback"),
         ('record_console(level, &msg)', 'record_console(&level, &msg)')])
+
+
+def source_parameters():
+    path=src/'carrier.rs'
+    s=path.read_text().replace("params: Vec<TypesId>,", "params: crate::k::IbxParams,")
+    a=s.index("            let start = row.params.start")
+    b=s.index("                .collect::<Result<Vec<_>, _>>()?;",a)
+    s=s[:a]+'''            let params = crate::k::ibx_params(row.params.start,row.params.len,
+                plan.source_params.len() as u64).unwrap();
+            if params.valid == 0 {
+                return Err("app.ts source parameters run past the plan table. Rebuild the app.".into());
+            }
+            let args = plan.source_params[params.begin as usize..params.stop as usize]
+                .iter()
+                .map(|param| shapes.shape(param.ty))
+'''+s[b:]
+    path.write_text(s)
+    change('wire',[
+        ("params: &[TypesId],","params: &crate::k::IbxParams,"),
+        ("let arity = u32::try_from(params.len()).map_err(|_| framing())?;", "let arity = params.count;"),
+        ("3 => params[index],", "3 => plan.source_params[params.begin as usize + index].ty,"),
+        ('format!("pass one plan list with {} arguments", params.len())',
+         'format!("pass one plan list with {} arguments", params.count)')])
