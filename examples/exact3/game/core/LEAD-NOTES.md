@@ -1939,3 +1939,59 @@ with E0425 for PointerPhase. See the qualified-name patch above.
 The automatic sweep also reported a survivor in projections.lsrk:80
 when the nodes.len<8 condition became false. Exercise the short
 workspace path or record why the caller cannot reach it.
+
+## 22:18 UTC merge of 549c1a092f
+
+The lead ledger now has 26 complete paths holding 5,345 lines and
+49 partial paths holding 23,888 lines. Group receipts are at four
+pins. A matching combined receipt remains outstanding. The queue
+and resource providers each have seven waiting paths after removing
+autosave.rs. These counts do not award a provider credit for a
+group's independent work.
+
+### Archives
+
+Accepted the two completed paths for autosave.rs and its format,
+1,361 lines by the common inventory. Removed the durable request,
+ColumnIndex, RootImage and ResourceUpdate dependencies. The requested
+Data refresh needs the current GDSip declaration plus base_validate,
+base_find and base_digits. Several independent group tests still
+consume the old text and digest files directly. The joined prelude
+can select the new files separately while those tests migrate.
+
+### Reads
+
+The wide slot repair restores read.rs, 426 lines. Use op 17 for
+native recorder slots, preserving all 64 bits. Use gc_read_words
+and gc_read_window for a bounded spill loan. End the conversion
+at the checked local word. Retired WorldInstance from the open list.
+
+### Tree
+
+Added hier.rs, 820 lines, back to the outstanding Store columns,
+Data graph and codec and derive requests. The presence bit for
+optional handles remains separate from the packed value.
+
+### Saves
+
+Recorded a segmented section cursor for save.rs, 957 lines. Keep
+the absolute offset in u64, lend one bounded section at a time,
+and validate the offset before every conversion. The joined graph
+still uses the existing History wire implementation and Tree sort.
+
+### Schema
+
+Kept both dense files. The older name collision is resolved.
+No shared layout change is needed for the ID selector.
+
+### Motion
+
+The eight-byte word loans keep their existing limits. Preserve
+4,294,967,280 as the largest aligned extent. Stage and seal must
+return their documented failure results before publishing any
+change that would exceed the limit.
+
+### Events
+
+This merge includes the qualified crate::PointerPhase in the
+adapter. Earlier failing combined runs use the old snapshot.

@@ -43,16 +43,18 @@ The 17:58 merge restored registry.rs to rung 3 after Schema
 exercised the typed reader route. The file remains partial.
 The 19:18 merge moved read.rs back to partial after the Reads audit
 found wide slot panics, Wasm omissions and missing tests.
-Delivery, Schema, Pages, Content, Looks, Queue, Frames, History,
-Views and World have 9d7587d8 receipts. Seven groups report
-2f0700f0. The current compiler is 335a4d45. The highest rungs
-from zero through three contain 12, 0, 53 and 101 files respectively.
+The 22:18 UTC merge restored read.rs and completed both outstanding
+Archives sources. Tree returned hier.rs to partial for typed columns,
+derived codecs and loan storage. The group receipts include two at
+335a4d45, four at 91ed8193, two at 2f0700f0 and nine at 9d7587d8.
+The current compiler is 335a4d45. The highest rungs from zero
+through three contain 12, 0, 51 and 103 files respectively.
 The full combined rerun is pending. See [the merge notes](LEAD-NOTES.md).
 
 | Status | Files | Assigned Rust lines |
 |---|---:|---:|
-| Complete | 24 | 4,378 |
-| Partial | 51 | 24,855 |
+| Complete | 26 | 5,345 |
+| Partial | 49 | 23,888 |
 | Replayed | 79 | 20,775 |
 | Adapter | 0 | 0 |
 | Untouched | 12 | 5,073 |
