@@ -452,3 +452,32 @@ pub fn test_cc_actions() -> bool:
 	for i in 0..<6:
 		if cc_event(kind: 4, step: i, found: true)!=i+1: return false
 	return cc_event(kind: 2, step: 7, found: false)==0 and cc_event(kind: 3, step: 6, found: false)==0
+
+pub fn test_cc_cycles() -> bool:
+	if cc_cycle(notes: true, kind: 0, setup: false, done: 0, limit: 0)!=0: return false
+	if cc_cycle(notes: true, kind: 0, setup: false, done: 1, limit: 2)!=3: return false
+	if cc_cycle(notes: true, kind: 2, setup: false, done: 0, limit: 0)!=1: return false
+	if cc_cycle(notes: true, kind: 2, setup: true, done: 0, limit: 0)!=0: return false
+	if cc_cycle(notes: false, kind: 2, setup: true, done: 1, limit: 2)!=2: return false
+	if cc_cycle(notes: false, kind: 2, setup: true, done: 2, limit: 2)!=4: return false
+	if cc_cycle(notes: false, kind: 2, setup: true, done: 3, limit: 2)!=0: return false
+	return cc_cycle(notes: false, kind: 1, setup: true, done: 2, limit: 2)==0
+
+pub fn test_cc_typed_fields() -> bool:
+	facets fuel
+	var d: FixedArray[u64, 7]=fixed_new()
+	var b: FixedArray[u8, 11]=fixed_new()
+	d[6]=63
+	if cc_kind_field(d: d.as_slice(), i: 0, edit dst: b.as_mut_slice())!=5 or not b.as_slice().eq_at(0,b"input"): return false
+	if cc_kind_field(d: d.as_slice(), i: 1, edit dst: b.as_mut_slice())!=6 or not b.as_slice().eq_at(0,b"layout"): return false
+	if cc_kind_field(d: d.as_slice(), i: 2, edit dst: b.as_mut_slice())!=4 or not b.as_slice().eq_at(0,b"take"): return false
+	if cc_kind_field(d: d.as_slice(), i: 3, edit dst: b.as_mut_slice())!=11 or not b.as_slice().eq_at(0,b"acknowledge"): return false
+	if cc_kind_field(d: d.as_slice(), i: 4, edit dst: b.as_mut_slice())!=7 or not b.as_slice().eq_at(0,b"blocked"): return false
+	if cc_kind_field(d: d.as_slice(), i: 5, edit dst: b.as_mut_slice())!=11 or not b.as_slice().eq_at(0,b"application"): return false
+	if cc_kind_field(d: d.as_slice(), i: 6, edit dst: b.as_mut_slice())!=EC_SHORT: return false
+	if cc_kind_field(d: d.as_slice(), i: 5, edit dst: b.as_mut_slice().take_mut(10))!=EC_SHORT: return false
+	if cc_kind_field(d: d.as_slice().take(6), i: 2, edit dst: b.as_mut_slice())!=EC_SHORT: return false
+	d[6]=64
+	if cc_kind_field(d: d.as_slice(), i: 0, edit dst: b.as_mut_slice())!=EC_SHORT: return false
+	d[6]=62
+	return cc_kind_field(d: d.as_slice(), i: 0, edit dst: b.as_mut_slice())==0
