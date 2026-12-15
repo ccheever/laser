@@ -503,3 +503,22 @@ This is the framing step only. Body admission is still in progress.
 The full builder session test passed. Both codec and builder now
 exercise exact-plan and contract-lower in separate Cargo builds.
 Codec owns all three build products at the pinned schema.
+
+## Join at f871cbfb9
+
+### schema, code and texts
+
+The first join stopped at "conflicting digest.lsrk snapshots". Schema
+adopted Base 006. I adopted the same eight unmodified files in the
+lead snapshot and updated the common recipe in PLAN.md. Standalone
+code and texts can keep using 002. Their pinned number and text
+sources are checked by hash before the combined build uses 006.
+
+### semantics
+
+I retained shared paths, sources, components and topology in their
+previous positions. The common join now includes redecode.lsrk after
+diagnostics and links the actual codec. The two coverage rows belong
+only to semantics. Aggregate line counts still follow the assignment,
+including the final empty field. The independent LF check verifies 244
+and 1,499. No record layout changes.
