@@ -191,3 +191,33 @@ pub fn test_web_instance_plan_9000() -> bool:
 	m[1]=1
 	if web_instance_plan(m: m.as_slice(), data: b"", edit dst: d.as_mut_slice())!=5: return false
 	return d[0]==5
+
+pub fn test_web_kept_type_9000() -> bool:
+	// One named field references cached type zero. The list bound is 7.
+	var m: FixedArray[u32,9]=fixed_new()
+	m[3]=7
+	m[5]=1
+	var digest: FixedArray[u8,32]=fixed_new()
+	var full: Arena[u8]=arena_new(0)
+	if not web_history_type_bytes(m: m.as_slice(), data: b"", at: 0, cache: digest.as_slice(), edit a: full): return false
+	let bytes=full.as_slice()
+	if not bytes.eq_at(0,b"[0,\"\",7,null,[[\"\",["): return false
+	// A 32-byte budget expires inside the field digest, after its comma.
+	var partial: Arena[u8]=arena_new(32)
+	if web_history_type_bytes(m: m.as_slice(), data: b"", at: 0, cache: digest.as_slice(), edit a: partial): return false
+	return partial.len==32
+
+pub fn test_web_kept_paths_9002() -> bool:
+	var m: FixedArray[u32,8]=fixed_new()
+	var d: FixedArray[u8,8]=fixed_new()
+	m[1]=1
+	m[5]=0xffffffff
+	if web_kept_paths(m: m.as_slice(), data: b"", edit dst: d.as_mut_slice())!=-3: return false
+	m[5]=0
+	m[0]=0xffffffff
+	if web_kept_paths(m: m.as_slice(), data: b"", edit dst: d.as_mut_slice())!=-3: return false
+	m[0]=3
+	if web_kept_paths(m: m.as_slice(), data: b"", edit dst: d.as_mut_slice())!=-3: return false
+	m[0]=0
+	let v=m.as_slice()
+	return web_kept_paths(m: v.take(0), data: b"", edit dst: d.as_mut_slice())==-3

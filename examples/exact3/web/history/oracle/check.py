@@ -51,7 +51,7 @@ def rust():
     ref=work/'reference.rs'
     ref.write_text(src[src.index('pub(crate) fn wrap_init'):src.index('/// Compact')])
     env.update(REFERENCE=str(ref),BINDINGS=str(work/'history.rs'))
-    if mode in ('check','generated'):
+    if mode in ('check','generated','differential'):
         from control import generated,control,shapes
         phase['generated']=generated(work,run)
         run('rustc','--edition=2021','-O','oracle/unicode.rs','-o',work/'unicode')
@@ -78,7 +78,7 @@ def rust():
     path=Path('oracle/vectors.tsv')
     if mode in ('harvest','capture'): path.write_text(result)
     assert result==path.read_text(),'Rust drift'
-    if mode in ('check','generated'): phase['settings_shape']=shapes(work,run)
+    if mode in ('check','generated','differential'): phase['settings_shape']=shapes(work,run)
 
 def literal(s):
     return 'b"'+''.join(chr(x) if 32<=x<127 and x not in (34,92) else f'\\x{x:02x}' for x in bytes.fromhex(s))+'"'
@@ -210,6 +210,15 @@ if __name__=='__main__':
         source=stage()
         phase=evidence['rung2']=dict(commands=[])
         if mode=='check': whole(source)
+        elif mode=='differential':
+            from audit import audit,report
+            from concurrent.futures import ThreadPoolExecutor
+            with ThreadPoolExecutor(max_workers=1) as pool:
+                sampling=pool.submit(audit,[])
+                rust()
+                replay(source)
+                sampling.result()
+                phase['kmutate']=report()
         elif mode in ('linked','focused'):
             from adapter.link import integrate
             phase=evidence['rung3']=dict(commands=[])
@@ -221,6 +230,8 @@ if __name__=='__main__':
         evidence['failure']=clean(str(e))
         raise
     finally:
+        if mode=='differential':
+            Path('differential.json').write_text(json.dumps(evidence,indent=2)+'\n')
         if mode in ('check','harvest','capture'):
             Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
         if mode in ('linked','focused','check') and 'rung3' in evidence:
