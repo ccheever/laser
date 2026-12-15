@@ -123,7 +123,7 @@ def full(src):
     # All three jobs read immutable snapshots. Each writes distinct outputs.
     from generated import compare
     libs=build(True)
-    with ThreadPoolExecutor(max_workers=2) as pool:
+    with ThreadPoolExecutor(max_workers=1) as pool:
         comparison=pool.submit(compare,libs,work,tree)
         diagnostics=pool.submit(parity,'messages',diag+msg+native_tests,native)
         three=parity('three',combined+cases+portable_tests)

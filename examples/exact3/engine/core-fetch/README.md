@@ -1,9 +1,12 @@
 # exact-core-fetch in Laser K
 
 Experimental interface for Exact3 fa6a2bcc. See coverage.csv for what runs.
-Run `./check.sh` with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
-CARGO_TARGET_DIR, K_PIN, EXACT3_PIN and RUST_TREE set. Use `./check.sh bench` for paired
-optimized URL normalization samples with identical input and output checks.
+Run `./check.sh` with the pinned environment. The full comparison uses
+LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, K_PIN, EXACT3_PIN,
+RUSTUP_TOOLCHAIN and RUST_TREE (default EXACT3_BASE). Set CARGO_TARGET_DIR
+to retain artifacts in a chosen directory. Its default is a new temporary
+directory. `./check.sh k-only` builds both native libraries and portable
+Wasm from the K sources in this checkout, with no Rust tree required.
 
 ## Public interface and ownership
 
@@ -39,7 +42,9 @@ Run from this directory. Use absolute paths for tools, trees and caches.
 Use the pinned Cargo workspace with its dependencies already available, a
 native64 host, Clang, wasm-ld, Python 3 and Node. All generated source,
 artifacts and scratch workspaces live under CARGO_TARGET_DIR/fetch.
-The committed vector files and the evidence are refreshed on success.
+The gate compares regenerated fixtures against the committed answers.
+It writes evidence.json under CARGO_TARGET_DIR/fetch after all stages
+pass. It leaves the checkout unchanged.
 The request, failure and URL files contain direct examples. The selection
 index is vectors.jsonl. It records test names, byte counts, counters,
 errors, supplemental answers and SHA-256 of the entire framed input and
@@ -55,10 +60,13 @@ expected result. The harness regenerates the large frames in packed.bin.
   each suite with a stock control. The generated driver and the Rust
   reference share plan and value types. The driver also compiles a
   separate copy of the adapter with an early-return switch for each
-  public decoder and callback. It checks each switch independently.
+  public decoder and callback. In this build, a trace records successful
+  K returns for each entry over 32 iterations. Every enabled switch must
+  cause a comparison failure. Numeric results compare by bits including
+  signed zeros, except that all NaN signs and payloads compare alike.
   The differential uses a million iterations with seed 0x9e3779b9.
   The driver prints the entry, row, state and failing input on a mismatch.
-  Three independent comparisons run concurrently after the Cargo harvest.
+  After harvest, at most two comparison jobs run concurrently.
 * `./check.sh bench` prints eight alternating pairs as CSV. Arm 0 is
   optimized Rust and arm 1 is optimized K. Each round visits urls.tsv
   500 times. The dash in the second column represents refusal.
@@ -70,7 +78,11 @@ K takes fixed-width fields and checked slices. A selection starts with
 give the ends of the word and text inputs. K allocates frames, trie edges,
 slots and nodes from the remaining space. Handles are u32 word offsets.
 A zero handle means no published value. Text ranges contain UTF-8 bytes.
-Production calls borrow typed metadata from Exact3. Raw descriptor arrays
+The adapter checks lengths and cumulative ends against u32 before
+packing. It refuses oversized input through the corresponding None,
+page error or Failure return. The trace build checks the last valid
+offset, the first invalid one and addition overflow without allocating
+multi-gigabyte buffers. Production calls borrow typed metadata from Exact3. Raw descriptor arrays
 are an internal ABI and must come from the packer. Reply bytes can be
 arbitrary. The K reader validates those bytes as it consumes them.
 
@@ -120,14 +132,16 @@ on all three arms. See mutation-survivors.tsv for equivalent changes.
 The separate 40 targeted changes in check.sh require explicit false
 results on all three arms. The full mutation script validates the reports
 against the source lines and equivalent-change ledger with oracle/record.py.
+Reports go to CARGO_TARGET_DIR/fetch/mutation. Run `python3 oracle/record.py`
+without arguments to verify the committed reports without writing to them.
 An individual module invocation returns the raw kmutate exit status.
 
 ## Size accounting
 
-The eleven local implementation files have 1,970 K lines. The adapter
-has 1,108 Rust lines. The oracle includes 1,222 other Rust lines, 740
+The eleven local implementation files have 1,972 K lines. The adapter
+has 1,188 Rust lines. The oracle includes 1,271 other Rust lines, 852
 Python lines, 32 C lines and 37 JavaScript lines. The two shell entry
-points have 35 lines. The handwritten K harness has 635 lines of private
-probes and 107 lines of replay and refusal code. The two compiler
+points have 43 lines. The handwritten K harness has 738 lines of private
+probes and 123 lines of replay and refusal code. The two compiler
 reproducers add 10 lines. Counts exclude vendored files, generated
 bindings and generated vector data.

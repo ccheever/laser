@@ -28,9 +28,10 @@ original hostile suite checks the observed peak on a 256 KiB stack.
 
 ## Borrowed dependencies and limits
 
-* Base 005 supplies UTF-8, radix, number and JSON helpers. The core-http
+* Base 006 supplies UTF-8, radix, number and JSON helpers. The core-http
   K reader emits bounded string runs and controls consumption. The
-  base_quad forwarding function maps its older helper name to base_hex4.
+  base_quad forwarding function maps its older helper name to
+  base_hex4_strict. The general base_hex4 now accepts a leading plus.
   The lexical grammar belongs to the fetch crate. Its conversion uses
   base_jpower and the same bounded decimal prefix strategy as the
   JSON parser. K num writes JavaScript numbers.
@@ -66,8 +67,8 @@ original hostile suite checks the observed peak on a 256 KiB stack.
   indices, inline bytes or scalar bits. The private equality test uses
   the same K code. Injected test policies identify the paths that scan
   or convert through a private Reader, with dispatch in fetch_policy.
-* The silent-result audit found one generated comparison flagged in
-  oracle/extra.py. Its generator emits byte literals. The gate checks
+* The silent-result audit found generated comparisons in oracle/extra.py
+  and oracle/run.py. Both emit byte literals. The gate checks
   the actual generated needles and unique top-level declarations.
   Neither joined library uses Slice[i64]. The base floating constants
   have explicit types. Wasm builds reserve a 1 MiB stack.
@@ -78,7 +79,7 @@ original hostile suite checks the observed peak on a 256 KiB stack.
   that symbol. The native join now namespaces the base symbols and
   leaves the copied files unchanged.
 * All 62 vendored K files matched the corresponding files at the
-  coordinator merge f2ef2f336, using base/snapshot/005 for the base
+  coordinator merge e576ba656, using base/snapshot/006 for the base
   modules. The new grants snapshot checks mapped ACE prefixes. Joining
   the whole policy module failed with “fetch.gr_origin ... Lean cutpoint
   check failed. Function not proved” and the same for gr_origin_of.
@@ -104,7 +105,9 @@ and Wasm and through the original suites. Pilot's five-million-step
 ceiling rules out the million-number array and other giant inputs.
 The three-arm filter is conservative. Duplicate rows and large bodies
 do not each have a separate Pilot execution. The comparator checks raw
-float bits, value order, spellings, reader counters, credit and failures.
+float bits except for NaN sign and payload, value order, spellings,
+reader counters, credit and failures. Both NaN operands match by class.
+The K comparison probe also distinguishes signed zeros and infinities.
 Listed calls have no public Counts, so the upstream traversal law and
 the landing values carry that evidence. The test harness regenerates
 the large binary cases from the pin. The committed index binds their
@@ -201,6 +204,18 @@ For bypass testing the generator builds a second adapter in scratch.
 A separate environment switch returns early from one entry at a time.
 The harness checks that an unmodified run of that build succeeds and
 that every switch produces a reported difference with exit status 2.
+Over 32 ordinary iterations of that build the generated bindings log
+successful K calls after the status check. The harness requires the
+expected calls for each entry and stores them in evidence.json.
+The million-iteration run uses the ordinary uninstrumented bindings.
+
+The adapter checks cumulative packed ends and slice lengths before
+narrowing. A host probe covers u32::MAX, the first overflowing end
+and usize overflow. K probes exercise plan offsets, exact and short
+storage, 4,096 and 4,097 cursor bytes, competing request errors and
+page error precedence. The supported boundary is the upstream typed
+plan API. Invalid raw indices into unrelated host tables are outside
+the transport contract.
 
 ## Timing and memory
 
@@ -214,14 +229,13 @@ per arm. Rust took 12.77–13.38 ms and allocated 1,045,000 bytes. K took
 The current workload in oracle/bench-wide.csv adds numeric addresses,
 IPv6, escaped text and international names. Each round visits 95 inputs
 500 times for 47,500 normalizations per arm. Median elapsed time was
-49.94 ms in Rust and 59.06 ms in K. The lender allocates scratch
+58.43 ms in Rust and 52.72 ms in K. The lender allocates scratch
 for preprocessing and IDNA even on plain ASCII. Total allocation rose
 to 11,613,500 bytes in the K path versus 2,219,500 in Rust. This is a
 memory regression. The earlier version at 68a3854b9 used 4,124,500
 bytes on the K path, with fixed-size stack buffers that could reject
-valid long inputs. This run used the bench entry in oracle/run.py
-with a separate temporary directory so the evidence run could proceed
-concurrently. Both jobs compiled identical joined K. Timing varied
+valid long inputs. This run used ./check.sh bench
+with the same joined K as the main comparison. Timing varied
 substantially on the shared machine. This workload says little about
 projection or overall runtime speed.
 
@@ -243,21 +257,28 @@ changes. A held optional string and a cursor with an empty pointer
 exercised the missing paths. URL and Link probes cover authority
 spelling, first-byte hyphens, absent rel values, percent digits and
 termination. Each remaining equivalent change has an argument in
-mutation-survivors.tsv. The recorded reports span the 378c10b8 and
-2f0700f0 toolchains. The full gate reruns every private probe and
+mutation-survivors.tsv. All eleven samples were rerun with 2f0700f0.
+The new diagnostic sample first let five changes through. Restricting
+the parser pool and diagnostic output in tests, comparing an exact
+33-byte write and checking one error object in both GraphQL and plain
+JSON modes caught all five in isolated reruns. The production parser
+retains a growable pool. The full gate reruns every private probe and
 all 40 targeted changes on 2f0700f0.
 
 ## Reproduction notes
 
-The gate has 567 main three-arm tests. These cover 352 compact frames,
+The gate has 571 main three-arm tests. These cover 352 compact frames,
 95 URL normalizations, 35 requests, 54 continuation checks, one
-capacity and retry test and 30 private probes. The diagnostic suite
-includes five page errors, eight failure callbacks, four private
+capacity and retry test, one numeric comparison test and 33 private
+probes. The diagnostic suite
+includes five page errors, eight failure callbacks, seven private
 probes and two vendored js/value checks.
 The seed suite checks 36 main and four diagnostic changes. Counts for
 each integrated test executable are in evidence.json.
 
-Coverage line counts follow BRIEF.md exactly. Its convention includes
-the empty line after a terminal newline, so each of the twelve files
-has one more line there than in wc -l. All five standalone test files
-in the integrated copy compare byte-for-byte equal to the pin.
+Coverage uses wc -l, counting newline bytes. The brief counted one
+additional line per file. The 12 files total 4,063 lines, comprising
+2,368 in seven implementation files and 1,695 in five standalone test
+files. The gate checks the file set, counts and labels against the Rust
+tree and compares the five test files and inline module after staging.
+Generated fixtures and evidence stay in the output directory.
