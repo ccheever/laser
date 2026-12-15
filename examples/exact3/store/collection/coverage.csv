@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 store/collection/probe/drive.rs,680,src,partial,3,probe_drive.lsrk probe_rows.lsrk probe_output.lsrk vendor/base/006/number.lsrk,"K owns CLI phase selection history edits pacing sync verification and work counters. Rust packs batches and dispatches engine calls, clock waits, barriers and OS arguments."
-store/collection/probe/output.rs,313,src,partial,3,probe_output.lsrk probe_store.lsrk vendor/base/006/radix.lsrk,"K owns timings worker ranges ranks traffic totals UTF-8 checks and JSON formatting. Rust samples clocks, assembles event argument lists and writes formatted records."
+store/collection/probe/output.rs,313,src,complete,3,probe_output.lsrk probe_store.lsrk vendor/base/006/radix.lsrk,"K owns the reply/event output order, IO failure termination, timings, rank selection, traffic totals, UTF-8 checks and JSON. Host lends time samples and typed records and writes the formatted bytes."
 store/collection/probe/rows.rs,259,src,complete,3,probe_rows.lsrk vendor/base/006/radix.lsrk,K owns descriptors labels parsing edit history contents cuts and demand. Rust projects static API references
 store/collection/probe/store.rs,424,src,complete,3,probe_store.lsrk,"K selects resource bootstrap, commit and measurement order, retries, metering, traffic and close decisions. Host performs native and SQLite operations, VFS scopes, clocks and Store effects."
 store/collection/probe/tests.rs,863,test,replayed,3,probe_rows.lsrk probe_drive.lsrk probe_output.lsrk probe_store.lsrk,Passed 14 named tests through K

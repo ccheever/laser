@@ -304,3 +304,15 @@ pub fn test_col_probe_resource() -> bool:
 	for i in 0..<4:
 		if col_probe_timed(measured: true,completed: i)!=i+1: return false
 	return col_probe_timed(measured: true,completed: 4)==0
+
+@export_abi
+pub fn test_col_probe_lines() -> bool:
+	var cursor: FixedArray[u64,3]=fixed_new()
+	var step: u32=0
+	var trace: u64=0
+	for i in 0..<14:
+		step=col_probe_lines(edit cursor: cursor.as_mut_slice(),completed: step,ok: true,replies: 2,due: i==1 or i==4)
+		if step==0: break
+		if col_probe_lines(edit cursor: cursor.as_mut_slice(),completed: step,ok: false,replies: 2,due: false)!=7: return false
+		trace=trace*10+as_u64(step)
+	return trace==123423455556 and cursor[0]==2 and cursor[1]==2 and cursor[2]==4
