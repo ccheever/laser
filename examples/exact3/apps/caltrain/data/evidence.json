@@ -1,5 +1,5 @@
 {
-  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rungs": {
@@ -52,14 +52,26 @@
         "counts": []
       },
       {
-        "command": "laser test tests.lsrk",
+        "command": "rustc --edition=2021 -O ./oracle/generated.rs -L dependency=$WORK/deps -o generated -L . -lstatic=app --extern caltrain_data=$CARGO_TARGET_DIR/debug/build/caltrain-data/f8688aa4a942d4bc/out/libcaltrain_data-f8688aa4a942d4bc.rlib --extern exact_data_seam=$CARGO_TARGET_DIR/debug/build/exact-data-seam/898c447f1db05da1/out/libexact_data_seam-898c447f1db05da1.rlib --extern caltrain_math_oracle=$WORK/portable/debug/libcaltrain_math_oracle.rlib",
+        "exit": 0,
+        "counts": []
+      },
+      {
+        "command": "./generated",
         "exit": 0,
         "counts": [
-          "3-arm parity test tests.lsrk: 235/235 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "matched 1000000 generated train boards and 18001 portable distances"
         ]
       },
       {
-        "command": "laser build tests.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+        "command": "laser test tests.lsrk",
+        "exit": 0,
+        "counts": [
+          "3-arm parity test tests.lsrk: 238/238 passed (Native -O3 == ASan/UBSan == Pilot)"
+        ]
+      },
+      {
+        "command": "laser build tests.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576",
         "exit": 0,
         "counts": []
       },
@@ -67,7 +79,7 @@
         "command": "node ./oracle/wasm.js",
         "exit": 0,
         "counts": [
-          "matched 235 Wasm tests"
+          "matched 238 Wasm tests"
         ]
       },
       {
@@ -75,7 +87,7 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 230/235 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 233/238 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "1.0-delta|1.0+delta"
       },
@@ -84,7 +96,7 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 230/235 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 233/238 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "#2980e6|#2980e7"
       },
@@ -93,7 +105,7 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 230/235 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 233/238 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "23.0*k|24.0*k"
       },
@@ -102,7 +114,7 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 228/235 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 231/238 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "row in 0..<20|row in 0..<19"
       },
@@ -111,7 +123,7 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 208/235 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 211/238 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "if at<now: continue|if at>now: continue"
       },
@@ -120,7 +132,7 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 215/235 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 218/238 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "tier*120|tier*119"
       },
@@ -129,7 +141,7 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 152/235 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 154/238 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "12742000.0|12000000.0"
       },
@@ -138,7 +150,7 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 232/235 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 234/238 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "limit=as_u32(f64_to_i32_sat(count))|limit=1"
       },
@@ -147,7 +159,7 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 234/235 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 236/238 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "count>9.0|count>8.0"
       },
@@ -156,7 +168,7 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 234/235 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 237/238 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "\"location\"|\"locations\""
       },
@@ -165,7 +177,7 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 227/235 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 230/238 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "b\"station \"|b\"bad station \""
       },
@@ -174,12 +186,22 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 226/235 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 229/238 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "if at==now: return 1.0|if at==now: return 0.0"
       },
       {
         "command": "rustc --edition=2021 -O $RUST_TREE/apps/caltrain/src/lib.rs -L dependency=$WORK/deps -o libcaltrain.rlib --crate-name caltrain --crate-type=rlib --extern caltrain_data=$WORK/libcaltrain_data.rlib --extern contract=$CARGO_TARGET_DIR/debug/build/contract/902e9af6ab29d680/out/libcontract-902e9af6ab29d680.rlib --extern exact_core_engine=$CARGO_TARGET_DIR/debug/build/exact-core-engine/44d05bb7a5f187c9/out/libexact_core_engine-44d05bb7a5f187c9.rlib --extern exact_core_plan=$CARGO_TARGET_DIR/debug/build/exact-core-plan/0b9800f74a1f129a/out/libexact_core_plan-0b9800f74a1f129a.rlib --extern exact_data_seam=$CARGO_TARGET_DIR/debug/build/exact-data-seam/898c447f1db05da1/out/libexact_data_seam-898c447f1db05da1.rlib --extern exact_engine_api=$CARGO_TARGET_DIR/debug/build/exact-engine-api/4190d97fafe7e35b/out/libexact_engine_api-4190d97fafe7e35b.rlib --extern exact_engine_carrier=$CARGO_TARGET_DIR/debug/build/exact-engine-carrier/f87f23ce7704406f/out/libexact_engine_carrier-f87f23ce7704406f.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/498f8963d9e05e2d/out/libexact_plan-498f8963d9e05e2d.rlib --extern exact_scene=$CARGO_TARGET_DIR/debug/build/exact-scene/299e23202fa330f3/out/libexact_scene-299e23202fa330f3.rlib",
+        "exit": 0,
+        "counts": []
+      },
+      {
+        "command": "rustc --edition=2021 -O $WORK/early/lib.rs -L dependency=$WORK/deps -o $WORK/early/libcaltrain_data.rlib --crate-name caltrain_data --crate-type=rlib -L . -lstatic=app --extern exact_data_seam=$CARGO_TARGET_DIR/debug/build/exact-data-seam/898c447f1db05da1/out/libexact_data_seam-898c447f1db05da1.rlib",
+        "exit": 0,
+        "counts": []
+      },
+      {
+        "command": "rustc --edition=2021 -O ./oracle/ref.rs -L dependency=$WORK/deps -o early_replay -L . --cfg through_k --extern caltrain_data=$WORK/early/libcaltrain_data.rlib --extern exact_data_seam=$CARGO_TARGET_DIR/debug/build/exact-data-seam/898c447f1db05da1/out/libexact_data_seam-898c447f1db05da1.rlib --extern caltrain_math_oracle=$WORK/portable/debug/libcaltrain_math_oracle.rlib",
         "exit": 0,
         "counts": []
       }
@@ -261,8 +283,41 @@
       "max_ulp": 5
     }
   },
-  "vectors": 232,
-  "parity_tests": 235,
+  "generated": "matched 1000000 generated train boards and 18001 portable distances",
+  "vectors": 233,
+  "parity_tests": 238,
   "mutations": 12,
-  "adapter_vectors": 232
+  "adapter_vectors": 233,
+  "early_returns": [
+    {
+      "method": "distance_m",
+      "exit": 101,
+      "matched": false
+    },
+    {
+      "method": "train_progress",
+      "exit": 101,
+      "matched": false
+    },
+    {
+      "method": "draw",
+      "exit": 101,
+      "matched": false
+    },
+    {
+      "method": "app_id",
+      "exit": 0,
+      "matched": false
+    },
+    {
+      "method": "canvas_surfaces",
+      "exit": 101,
+      "matched": false
+    },
+    {
+      "method": "query",
+      "exit": 0,
+      "matched": false
+    }
+  ]
 }

@@ -25,7 +25,7 @@ Python 3 and Node.js. The generated inputs are in oracle/vectors.txt.
 The adapter includes the station constant declarations. The check rebuilds
 the original caltrain app against the adapter and executes its ten tests.
 
-The Rust reference and benchmark total 508 lines. The adapter totals 276 Rust
+The Rust reference and benchmark total 511 lines. The adapter totals 276 Rust
 lines. The shell, Python, Node and K test helpers total 378 lines. All of
 these counts exclude generated vectors and bindings.
 

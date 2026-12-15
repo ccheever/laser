@@ -80,13 +80,26 @@ escape. The generated inputs sample the named operations only.
 
 ## Results at the pin
 
-The three native arms and Wasm each passed 235 tests. All 12 seeded
-mutations failed parity. The adapter matched 232 reference vectors.
+The three native arms and Wasm each passed 238 tests. All 12 seeded
+mutations failed parity. The adapter matched 233 reference vectors.
 The main K unit has 435 sites approved by Lean and 183 residual sites.
 
-In pairs 1 through 9 the Rust median was 48,283 ns per batch
-and the K median was 611,538 ns. The median paired K/Rust
-ratio was 12.67, with observed range 11.35 to 54.51. The joint peak
-was 2,352 KiB. Timings include FFI and shared-machine noise. This small
+In pairs 1 through 9 the Rust median was 49,604 ns per batch
+and the K median was 611,608 ns. The median paired K/Rust
+ratio was 11.77, with observed range 11.25 to 104.17. The joint peak
+was 2,392 KiB. Timings include FFI and shared-machine noise. This small
 sample has no independent noise control or per-arm memory breakdown.
 K was slower. Shipping Rust remains in place.
+
+## Sampled mutations
+
+The original kmutate logs in oracle/kmutate cover 7 K files. Of 243
+sampled changes, 236 were refused immediately, 7 survived and
+0 timed out. The expanded checks rejected 2 on replay. See
+oracle/rechecked.tsv for the individual outcomes. The remaining 5
+changes preserve behavior for the reasons in mutation-survivors.tsv.
+These are samples. They cannot establish full branch coverage.
+
+A strict comparison preserves input order on ties. The nine-station
+query at (16.505399501226634, -180) places San Francisco before 22nd
+Street at exactly the same distance. The changed comparator reversed them.
