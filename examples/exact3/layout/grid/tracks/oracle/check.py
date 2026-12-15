@@ -184,7 +184,14 @@ def replay(prod,rows):
         new=new.replace(r"\n","\n").replace(r"\t","\t")
         print("Mutating",name,flush=True)
         assert prod.count(old)==1,old
-        file.write_text(prod.replace(old,new)+"\n"+"\n".join(t for k,t in tests if k==name.split(".")[0]))
+        # The large allocation vectors run in the complete suite above.
+        # Repeat each one with its capacity fault, just as the generated
+        # batches below are selected by the operation being changed.
+        mutant=prod.replace(old,new)
+        for case,fault in [("large_scan","spread.capacity"),("html_plan","plan.limit")]:
+            if name!=fault:
+                mutant=mutant.replace(f"pub fn test_gd_{case}()", f"fn gd_{case}()")
+        file.write_text(mutant+"\n"+"\n".join(t for k,t in tests if k==name.split(".")[0]))
         failure=json.loads(run(laser,"test",file,"--json",reject=True))
         assert failure["failed"]>0
         rejected.append(name)
