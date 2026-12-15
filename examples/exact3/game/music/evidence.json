@@ -1,7 +1,7 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "host": "Darwin 27.2.0 arm64",
   "crate": "exact-game-music",
   "command": "bash check.sh",
@@ -14,18 +14,18 @@
         "node oracle/wasm.mjs"
       ],
       "native64": {
-        "approved": 427,
+        "approved": 436,
         "residual": 78,
-        "total": 505,
-        "functions": 83
+        "total": 514,
+        "functions": 85
       },
-      "wasm_checks": 15,
+      "wasm_checks": 17,
       "wasm_lean": {
-        "approved": 460,
-        "total": 542,
-        "residual": 82
+        "approved": 483,
+        "total": 574,
+        "residual": 91
       },
-      "wasm_scope": "Bounded codec, queue and session. Dynamic arena ownership is native only."
+      "wasm_scope": "Codec, queue, scripted scheduler and growing arena storage."
     },
     "2": {
       "commands": [
@@ -48,10 +48,10 @@
         "5120 queue operations matched",
         "2400 scheduler ticks and mixes matched"
       ],
-      "additional_boundary_tests": 20,
-      "total_three_arm_tests_excluding_controls": 37,
-      "audit_mutations_rejected": 5,
-      "total_mutations_rejected": 17,
+      "additional_boundary_tests": 24,
+      "total_three_arm_tests_excluding_controls": 41,
+      "audit_mutations_rejected": 10,
+      "total_mutations_rejected": 22,
       "libm": "libm v0.2.16",
       "trig": [
         "sinf, 1000014 exact libm matches, 59 platform differences, max 1 ULP",
@@ -67,14 +67,24 @@
         "bash oracle/integrate.sh",
         "cargo test --release --offline --locked -p exact-game-music -p exact-game-audio-player --features music",
         "cargo test --release --locked --offline -p exact-game-music --test port_refusals",
-        "PORT_SKIP_K=1 clock_fault_order (expected failure)"
+        "PORT_SKIP_K=1 clock_fault_order (expected failure)",
+        "PORT_SKIP_K=1 PORT_STOP_AT_ENTRY=1 cargo test --no-fail-fast (expected failures)"
       ],
-      "passed": 36,
-      "music": 4,
-      "audio_player": 26,
-      "supplementary_refusals": 6,
+      "supplementary_refusals": 16,
       "adapter": "oracle/adapter/lib.rs",
-      "bypass_rejected": "game_music_checked_tick"
+      "bypass_rejected": "game_music_checked_tick",
+      "cargo_passes_including_repeats": 46,
+      "primary_cargo_passes": {
+        "audio_player": 26,
+        "music": 4
+      },
+      "passed": 22,
+      "failed_at_disabled_entry": {
+        "audio_player": 2,
+        "music": 20
+      },
+      "outside_entry_count": 24,
+      "count_scope": "Primary cases and music supplements that passed and then failed at a disabled K binding. Excludes repeated spatial drivers."
     }
   }
 }

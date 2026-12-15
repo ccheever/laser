@@ -1,6 +1,24 @@
 # Music findings
 
-## What ran
+## Current compiler and independent audit
+
+On Darwin arm64 with 9d7587d8, Rust and the adapter passed the same 16
+supplemental tests. Before the width fixes, the adapter passed six of the
+first 13 and panicked on E67, E68, E70, E76, E79, E91 and E92. The other
+three cases cover the second review’s codec, queue and mix mutants.
+[The audit response](AUDIT-RESPONSE.md) explains why 22 of 46 Cargo
+passes count as K integration.
+
+The 17 replay tests and 24 additional boundary cases passed on native
+optimized, sanitized and Pilot builds. Both arena cases are included in
+the 17 Wasm exports executed by Node. The session publication test calls
+the script twice, first with a short output and then with enough space.
+The previous Wasm allocator limitation is resolved. Lean approved 436 of
+514 native sites and 483 of 574 Wasm sites. See [evidence.json](evidence.json)
+for the comparisons and exact compiler pin. The sections below retain
+the earlier results and diagnostics.
+
+## Initial runs
 
 The instrumented caller preserves the four music tests and uses the
 unmodified music and audio libraries. A fifth test records seeded clock
