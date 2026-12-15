@@ -111,7 +111,7 @@ The final replay covers reduction cutoffs and adjacent words, ties, zero
 signs, special exponent transitions, tiny products, cancellation, both
 classes of NaNs and the exceptional reduced cbrt inputs.
 
-The joined suite passed 34,489 distinct vectors in 312 tests across
+The original joined suite passed 34,489 distinct vectors in 312 tests across
 native -O3, forced ASan/UBSan, Pilot and Wasm. It refused 76 seeded
 entry mutations. A mutation per entry checks sensitivity to the named
 edit. This is not exhaustive branch coverage. Lean approved 226 of 349
@@ -140,12 +140,12 @@ The median of nine Rust/K/Rust rounds in that process was
 2309977667125742636. This is a shared-host baseline.
 
 With NaN-class comparison the new nine-round benchmark on 262,144
-hypot calls had medians of 1,143,125 / 1,409,333 / 1,242,417 ns and
+hypot calls had medians of 1,125,250 / 1,380,584 / 1,083,958 ns and
 checksum 2742366292879487983 in all arms. The benchmark now adds
 the same sentinel for every NaN to make the checksum portable.
 A separate run of the same driver under /usr/bin/time -l reported
 8,486,912 bytes peak RSS. These runs overlapped other lane checks.
-The Rust control medians differed from each other by about 9%.
+The Rust control medians differed from each other by about 4%.
 
 The original macOS optimized differential compared every binary32 input
 to the unmodified default libm::sqrtf with exact word equality. All
@@ -153,19 +153,41 @@ to the unmodified default libm::sqrtf with exact word equality. All
 NaN sign on negative inputs. The current exhaustive differential
 accepts any NaN pair and rejects NaN versus number.
 
+## Second audit
+
+The original guard probe for the third π/2 correction jumped from
+17 bits of cancellation to more than 50. Both the original and a
+shifted guard made the same decision on those inputs. For sin, consecutive inputs
+0x411a817f1bf040a8 and 0x411a817f1bf040a9 lose 50 and 49 bits.
+The two paths now have adjacent examples. The first sine result
+changes by one ulp if K skips the third π/2 correction. The second
+input tests the other side of the guard. See [Round 2](AUDIT-RESPONSE.md#round-2).
+
+Restoring a Rust implementation can leave every value correct while
+disconnecting the K code. To check the dependency separately from
+the arithmetic, relink just the tests against a K library with
+distinct finite marker values. Require each public entry to return
+its marker for all replay inputs. Restoring the original Rust sources
+must then fail every routing test. Use distinct Cargo targets for
+these controls. Restored files can be older than cached build outputs.
+
 ## Pilot limit
 
 The first 65,536 stream positions passed on Pilot for all 76 entries,
 4,980,736 comparisons in addition to the distinct replay suite. The
-CLI grants five million Pilot steps per test. Even summing the integer
-indices for one 200 million input test failed with
+CLI defaults to five million Pilot steps per test. With that budget,
+summing the indices for one 200 million input test failed with
 
 ```
 FAIL test_count: pilot=Err("Trap(FuelExhausted)") arm1=`test_count 0 1` arm2=`test_count 0 1`
 ```
 
+The current compiler accepts `--pilot-fuel 200000000`. The same
+counting test then passed in 15.615 seconds with zero fuel exhaustions.
+That test contains no math calls or Rust comparisons.
+
 The successful shards used 128 cases per test. The measured laser test
-time of 562.375 seconds for eight shards per function projects to 19.9
+time of 505.283 seconds for eight shards per function projects to 17.8
 days serially, excluding input generation and encoding. The remaining
 199,934,464 positions per entry have no Pilot result. See the continuation
 command in README.md. These timings are on a shared machine.
