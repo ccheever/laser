@@ -21,6 +21,9 @@ def harvest():
     shutil.copyfile('oracle/wire.rs',path)
     with path.open('a') as f:
         f.write("""
+pub fn observe_item(v:PlacedChild) {
+    observe(vec![v.offset.x.raw() as u32 as u64,v.offset.y.raw() as u32 as u64,v.fragment.0 as u64]);
+}
 pub fn observe(a: Vec<u64>) {
     use std::{io::Write,fs::OpenOptions};
     let Some(path)=std::env::var_os("LIST_TRACE") else {return};
@@ -31,10 +34,20 @@ pub fn observe(a: Vec<u64>) {
     path=src/'space.rs'
     path.write_text(ws.method(path.read_text(),'normalize_for',
         'crate::list_wire::observe(crate::list_wire::encode(self,deps,hints));'))
-    log=OUT/'trace'
+    path=src/'child_list.rs'
+    code=path.read_text().replace('items.into_iter().peekable()', 'items.into_iter().inspect(|v|crate::list_wire::observe_item(*v)).peekable()')
+    code=ws.method(code,'push_inner','crate::list_wire::observe_item(child);')
+    code=ws.method(code,'replace','crate::list_wire::observe_item(item);')
+    path.write_text(code)
+    log=OUT/'trace' 
     log.write_text('')
     result=ws.suite(work,'exact-layout','--','--include-ignored',env={'LIST_TRACE':str(log)})
-    lines=log.read_text().splitlines()
+    observed=log.read_text().splitlines()
+    lines=[x for x in observed if len(x.split())==44]
+    placed=[x for x in observed if len(x.split())==3]
+    assert placed and lines and len(placed)+len(lines)==len(observed)
+    (OUT/'placed').write_text('\n'.join(sorted(set(placed)))+'\n')
+    result.update(child_calls=len(placed),child_values=len(set(placed)))
     (OUT/'inputs').write_text('\n'.join(sorted(set(lines)))+'\n')
     result.update(calls=len(lines),unique=len(set(lines)))
     return result
@@ -76,11 +89,13 @@ def tests(data):
         block=data[i:i+656*64]
         lit=''.join(f'\\x{x:02x}' for x in block)
         s+=f'\npub fn test_la_lists_spaces_{i}() -> bool:\n\tfacets fuel\n\treturn la_lists_cases(data: b"{lit}", count: {len(block)//656})\n'
+    from traces import child_tests
+    s+=Path('oracle/child_test.lsrk').read_text()+'\n'+child_tests(OUT)[0]
     return s
 
 def main():
     e=dict(exact3='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',compiler=Path(os.environ.get('KPORT','../oracle'),'compiler-pin').read_text().strip(),host=platform.platform())
-    src=join()+Path('oracle/probe.lsrk').read_text()+Path('oracle/lane_abi.lsrk').read_text()
+    src=join()+Path('oracle/probe.lsrk').read_text()+Path('oracle/lane_abi.lsrk').read_text()+Path('oracle/child_abi.lsrk').read_text()
     path=OUT/'lists.lsrk'
     path.write_text(src)
     if sys.argv[1:]==['source']: return

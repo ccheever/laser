@@ -89,7 +89,7 @@ impl Drop for LaneItemList {
 }
 impl PartialEq for LaneItemList {
     fn eq(&self, b: &Self) -> bool {
-        self.len() == b.len() && (0..self.len()).all(|i| self.get(i) == b.get(i))
+        la_lists_lane_same(&self.mem.borrow(), &self.state, &b.mem.borrow(), &b.state).unwrap()
     }
 }
 impl Eq for LaneItemList {}

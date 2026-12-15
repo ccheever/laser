@@ -37,6 +37,12 @@ pub fn test_la_lists_lane_refused() -> bool:
 	let v=LaLaneItemRecord(start_lane: 0, span: 65535, stack_start: 2, outer_stack: -1)
 	var list=la_lane_item_list_with_capacity(edit a: a.as_mut_slice(), cap: 1)
 	if not la_lane_item_list_push(edit a: a.as_mut_slice(), edit list:, item: v): return false
+	var large=v
+	large.span=65536
+	if la_lane_item_list_set(edit a: a.as_mut_slice(), list:, index: 0, item: large): return false
+	large=v
+	large.start_lane=65536
+	if la_lane_item_list_set(edit a: a.as_mut_slice(), list:, index: 0, item: large): return false
 	let other=la_lane_item_list_clone(edit a: a.as_mut_slice(), list:)
 	if not la_lane_item_list_set(edit a: a.as_mut_slice(), list:, index: 0, item: v): return false
 	if la_lane_item_list_push(edit a: a.as_mut_slice(), edit list:, item: v): return false
@@ -85,3 +91,22 @@ pub fn test_la_lists_snapshot() -> bool:
 	if la_fragment_arena_lanes_record(a: a.as_slice(), node: key)!=0: return false
 	if not la_lanes_pop_one(edit a: a.as_mut_slice()): return false
 	return not la_lanes_pop_one(edit a: a.as_mut_slice()) and a[0]==3
+
+pub fn test_la_lists_lane_snapshot_items() -> bool:
+	facets fuel
+	var row: FixedArray[u64, 185]=fixed_new()
+	var mem: FixedArray[u64, 200]=fixed_new()
+	var items=la_lane_item_list_with_capacity(edit a: row.as_mut_slice().tail_mut(35), cap: 1)
+	let v=LaLaneItemRecord(start_lane: 65535, span: 2, stack_start: -2, outer_stack: 67)
+	if not la_lane_item_list_push(edit a: row.as_mut_slice().tail_mut(35), edit list: items, item: v): return false
+	let key=LaNodeKey(index: 4, generation: 1)
+	row[32]=(as_u64(150)<<32)|as_u64(35)
+	row[33]=as_u64(items.directory)
+	row[34]=as_u64(items.count)
+	let p=la_fragment_arena_set_lanes_record(edit a: mem.as_mut_slice(), node: key, row: row.as_slice())
+	if p==LA_LISTS_NONE: return false
+	if not la_lane_item_list_truncate(edit a: row.as_mut_slice().tail_mut(35), edit list: items, count: 0): return false
+	let got=la_lanes_snapshot_item(a: mem.as_slice(), slot: p, index: 0)
+	if not got.ok or got.value.start_lane!=65535 or got.value.stack_start!=-2 or got.value.outer_stack!=67: return false
+	let empty=la_fragment_arena_set_lanes_record(edit a: mem.as_mut_slice(), node: key, row: row.as_slice().take(0))
+	return empty==0 and mem[0]==3

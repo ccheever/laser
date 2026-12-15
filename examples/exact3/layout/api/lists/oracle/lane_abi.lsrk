@@ -58,3 +58,10 @@ pub fn la_lists_containers(a: Slice[u64], edit dst: Slice[u64]) -> u32:
 		n=n+1
 		p=as_u32(a[p])
 	return n
+
+@export_abi
+pub fn la_lists_lane_same(a, left, b, right: Slice[u64]) -> bool:
+	facets fuel
+	let first=LaLaneItemList(directory: as_u32(left[0]), count: as_u32(left[1]))
+	let second=LaLaneItemList(directory: as_u32(right[0]), count: as_u32(right[1]))
+	return la_lane_item_list_partial_eq(a:, left: first, b:, right: second)

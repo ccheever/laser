@@ -4,7 +4,7 @@ from bench import binding
 
 HERE=Path(__file__).parent
 
-def adapt(ws,command):
+def adapt(ws,command,debug_only=False):
     work=ws.mirror('adapted')
     src=work/'layout/api/src'
     with (src/'lib.rs').open('a') as f:
@@ -28,5 +28,10 @@ def adapt(ws,command):
             assert file.read_bytes()==(work/file.relative_to(ws.RUST)).read_bytes()
     flags=f'-Ldependency={ws.OUT} '+binding(command,ws.OUT,ws.RUST)
     env={'CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS':flags,'RUSTDOCFLAGS':flags}
+    cmd=['cargo','test','--offline','--locked','-p','exact-layout','--test','publication']
+    debug=command(*cmd,cwd=work,env={**os.environ,**env,'CARGO_TARGET_DIR':str(ws.OUT/'target-adapted')})
+    print(debug)
+    assert '6 passed' in debug
+    if debug_only: return
     results=[ws.suite(work,p,'--','--include-ignored',env=env) for p in ('exact-layout','exact-layout-grid')]
-    return results
+    return results+[dict(command=' '.join(cmd),passed=6,failed=0,ignored=0)]

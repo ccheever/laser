@@ -52,29 +52,35 @@ fn la_lists_interner_cases(data: Slice[u8]) -> u32:
 			let empty=la_space_interner_get(a: a.as_slice(), id: LA_LISTS_NONE)
 			let fresh=la_space_interner_intern(edit a: a.as_mut_slice(), value: empty.value, deps: d)
 			if fresh!=x or la_space_interner_release(edit a: a.as_mut_slice(), id: fresh)!=y+1: return i+1
-		if op==5:
-			var rects: FixedArray[u64, 40]=fixed_new()
-			for j in 0..<id:
-				rects[j*5]=as_u64(j)
-				rects[j*5+4]=1
-			if la_exclusion_space_interner_intern(edit a: e.as_mut_slice(), rects: rects.as_slice().take(id*5))!=x: return i+1
-		if op==6:
-			if i==28:
-				if not la_exclusion_space_interner_retain(edit a: e.as_mut_slice(), id:): return i+1
-			let v=la_exclusion_space_interner_get(a: e.as_slice(), id:)
-			if v.rects.count!=x: return i+1
-			let r=la_exclusion_rect_at(a: e.as_slice(), value: v, index: x-1)
-			if r.rect.x!=as_i32(x-1) or r.side!=1: return i+1
-			if la_exclusion_space_interner_release(edit a: e.as_mut_slice(), id:)!=y+1: return i+1
-		if op==7:
-			var bytes: FixedArray[u64, 16]=fixed_new()
-			for j in 0..<id: bytes[j]=as_u64(j)
-			if la_break_interner_intern(edit a: t.as_mut_slice(), data: bytes.as_slice().take(id))!=x: return i+1
-			let span=la_break_interner_get(a: t.as_slice(), id: x)
-			if span.start==0 or span.count!=id: return i+1
-			for j in 0..<id:
-				if t[span.start+j]!=as_u64(j): return i+1
+		if op>=5:
+			if not la_lists_blob_case(edit e: e.as_mut_slice(), edit t: t.as_mut_slice(), i:, op:, id:, x:, y:): return i+1
 	return 0
+
+fn la_lists_blob_case(edit e: Slice[u64], edit t: Slice[u64], i, op, id, x, y: u32) -> bool:
+	facets fuel
+	if op==5:
+		var rects: FixedArray[u64, 40]=fixed_new()
+		for j in 0..<id:
+			rects[j*5]=as_u64(j)
+			rects[j*5+4]=1
+		if la_exclusion_space_interner_intern(edit a: e, rects: rects.as_slice().take(id*5))!=x: return false
+	if op==6:
+		if i==28:
+			if not la_exclusion_space_interner_retain(edit a: e, id:): return false
+		let v=la_exclusion_space_interner_get(a: e, id:)
+		if v.rects.count!=x: return false
+		let r=la_exclusion_rect_at(a: e, value: v, index: x-1)
+		if r.rect.x!=as_i32(x-1) or r.side!=1: return false
+		if la_exclusion_space_interner_release(edit a: e, id:)!=y+1: return false
+	if op==7:
+		var bytes: FixedArray[u64, 16]=fixed_new()
+		for j in 0..<id: bytes[j]=as_u64(j)
+		if la_break_interner_intern(edit a: t, data: bytes.as_slice().take(id))!=x: return false
+		let span=la_break_interner_get(a: t, id: x)
+		if span.start==0 or span.count!=id: return false
+		for j in 0..<id:
+			if t[span.start+j]!=as_u64(j): return false
+	return true
 
 pub fn test_la_lists_intern_refusal() -> bool:
 	facets fuel
@@ -94,3 +100,44 @@ pub fn test_la_lists_intern_refusal() -> bool:
 	a[2]=0xffffffff
 	if la_break_interner_intern(edit a: a.as_mut_slice(), data: b.as_slice().take(1))!=LA_LISTS_NONE: return false
 	return a[2]==0xffffffff and a[0]==195
+
+pub fn test_la_lists_intern_pressure() -> bool:
+	facets fuel
+	var a: FixedArray[u64, 300]=fixed_new()
+	var row: FixedArray[u64, 37]=fixed_new()
+	let v=la_space_read(row.as_slice())
+	let first=la_space_interner_intern_hashed(edit a: a.as_mut_slice(), value: v, hash: 7)
+	if first!=0: return false
+	let p=la_intern_id(a: a.as_slice(), id: first)
+	a[p+1]=0xffffffff
+	let bad=la_space_interner_retain(edit a: a.as_mut_slice(), id: first)
+	if bad.ok: return false
+	if la_space_interner_intern_hashed(edit a: a.as_mut_slice(), value: v, hash: 7)!=LA_LISTS_NONE: return false
+	if a[p+1]!=0xffffffff: return false
+	a[p+1]=1
+	if la_space_interner_release(edit a: a.as_mut_slice(), id: first)!=2: return false
+	if a[138]!=0: return false
+	row[4]=1
+	row[5]=12
+	let x=la_space_read(row.as_slice())
+	if la_constraint_space_partial_eq(a: x, b: v): return false
+	row[4]=0
+	let y=la_space_read(row.as_slice())
+	if not la_constraint_space_partial_eq(a: y, b: v): return false
+	row[4]=5
+	if la_exclusion_space_interner_intern(edit a: a.as_mut_slice(), rects: row.as_slice().take(5))!=LA_LISTS_NONE: return false
+	return la_exclusion_space_interner_intern(edit a: a.as_mut_slice(), rects: row.as_slice().take(4))==LA_LISTS_NONE
+
+pub fn test_la_lists_intern_chains() -> bool:
+	facets fuel
+	var a: FixedArray[u64, 900]=fixed_new()
+	var key: FixedArray[u64, 1]=fixed_new()
+	for i in 0..<70:
+		key[0]=as_u64(i)
+		if la_intern_offer(edit a: a.as_mut_slice(), data: key.as_slice(), hash: 1, limit: 500)!=i: return false
+	for i in 0..<70:
+		key[0]=as_u64(i)
+		let p=la_intern_find(a: a.as_slice(), hash: 1, data: key.as_slice())
+		if p==0 or p!=la_intern_id(a: a.as_slice(), id: i): return false
+		if la_intern_release(edit a: a.as_mut_slice(), id: i)!=2: return false
+	return a[0]==195 and a[1]==0

@@ -1,3 +1,4 @@
+mod child_trace;
 mod lane_trace;
 mod state;
 use exact_layout::*;
@@ -51,6 +52,7 @@ fn main() {
     }
     let mut bytes = vec![];
     state::intern();
+    child_trace::children();
     lane_trace::lanes();
     let mut hashes = vec![];
     for a in inputs {

@@ -258,3 +258,14 @@ fn la_lanes_snapshot_item(a: Slice[u64], slot, index: u32) -> LaLaneRead:
 	let data=a.tail(pos+items.start)
 	let v=la_lanes_record(a:, slot:)
 	return la_lane_item_list_get(a: data.take(items.count), list: v.items, index:)
+
+fn la_lane_item_list_partial_eq(a: Slice[u64], left: LaLaneItemList, b: Slice[u64], right: LaLaneItemList) -> bool:
+	facets fuel
+	if left.count!=right.count: return false
+	let n=left.count
+	for i in 0..<n:
+		let x=la_lane_item_list_get(a:, list: left, index: i)
+		let y=la_lane_item_list_get(a: b, list: right, index: i)
+		if x.value.start_lane!=y.value.start_lane or x.value.span!=y.value.span: return false
+		if x.value.stack_start!=y.value.stack_start or x.value.outer_stack!=y.value.outer_stack: return false
+	return true

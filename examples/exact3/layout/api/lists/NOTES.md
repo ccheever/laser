@@ -18,3 +18,27 @@ on capacity refusal. All offsets are in words.
   A lookup borrows its snapshot. Retain the slot before replacement if
   a caller will still read it, then release when finished. The table
   accepts no fragment hold.
+
+## Child calls
+
+* The zero handle is empty. Each list family has one session memory loan.
+  Get returns an optional copied child. Directory indices in different
+  loans have no pointer identity. Clone through la_child_list_clone.
+  Release the physical directory after its last use through
+  la_child_list_drop or consume its released cursor. Copying a handle
+  by assignment alone conveys no ownership.
+* The edit result pairs status with event count. Status 0 commits, 1
+  needs more storage, 2 rejects a non-writer, 3 rejects an alien arena
+  or a published writer, 4 rejects the index and 5 transfers the whole
+  list to retirement. Reserve the graph queue before making the call.
+  Allow 66 events for append and 3 times the count plus 4 for bulk edits.
+  For a single call, the high word is the action and the low word its ID.
+  1 retains a child, 2 releases a child, 3 transfers one already detached
+  pinned chunk. Drain that chunk from child zero then la_child_unref it.
+  The store must outlive every released cursor and pinned chunk.
+* Give transfers the writer's holds. For final retirement of a published
+  list, queue inline edges directly. Otherwise move the list handle to a
+  cursor. la_released_take_last_chunk transfers a pin. la_child_chunk_release
+  says whether to queue its edges. A nonfinal release drops the pin at
+  once. A borrowed walk can clone an unheld directory and consume the same
+  cursor, dropping pins without decrementing edge owners.
