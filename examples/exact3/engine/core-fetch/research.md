@@ -251,7 +251,7 @@ The current pin rejects duplicate functions at the declaration.
 The generator also checks all top-level names.
 
 The separate kmutate sweep samples 40 changes in each of 11 modules.
-The final reports record 431 refusals and nine equivalent changes.
+The final reports record 432 refusals and eight equivalent changes.
 The selector sweep after the charge-order repair first missed six
 changes. A held optional string and a cursor with an empty pointer
 exercised the missing paths. URL and Link probes cover authority
@@ -262,14 +262,21 @@ The new diagnostic sample first let five changes through. Restricting
 the parser pool and diagnostic output in tests, comparing an exact
 33-byte write and checking one error object in both GraphQL and plain
 JSON modes caught all five in isolated reruns. The production parser
-retains a growable pool. The full gate reruns every private probe and
+retains a growable pool.
+
+The previous explanation for listed.lsrk line 153 overlooked the
+swap removal of a skip. With held [A, B, B] and new [C, C, C, C, A, B],
+a spurious skip at index 3 changes the order after matching A. Rust
+takes B from row 2. The changed program takes row 1 and merges the
+two runs. test_fetch_duplicate_skips checks the actual run triples
+and rejects this change. The full gate reruns every private probe and
 all 40 targeted changes on 2f0700f0.
 
 ## Reproduction notes
 
-The gate has 571 main three-arm tests. These cover 352 compact frames,
+The gate has 572 main three-arm tests. These cover 352 compact frames,
 95 URL normalizations, 35 requests, 54 continuation checks, one
-capacity and retry test, one numeric comparison test and 33 private
+capacity and retry test, one numeric comparison test and 34 private
 probes. The diagnostic suite
 includes five page errors, eight failure callbacks, seven private
 probes and two vendored js/value checks.

@@ -141,7 +141,7 @@ An individual module invocation returns the raw kmutate exit status.
 The eleven local implementation files have 1,972 K lines. The adapter
 has 1,188 Rust lines. The oracle includes 1,271 other Rust lines, 852
 Python lines, 32 C lines and 37 JavaScript lines. The two shell entry
-points have 43 lines. The handwritten K harness has 738 lines of private
+points have 43 lines. The handwritten K harness has 766 lines of private
 probes and 123 lines of replay and refusal code. The two compiler
 reproducers add 10 lines. Counts exclude vendored files, generated
 bindings and generated vector data.
