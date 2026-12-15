@@ -91,8 +91,10 @@ PORTING.md. Provide LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
 CARGO_TARGET_DIR and RUST_TREE. The last points at the Exact3 root.
 The compiler identity comes from K_PIN or LASER_PIN. The fallback
 uses KPORT's pin files or COMPILER_PIN and EXACT3_PIN.
-Use the pinned Rust toolchain, Python 3.9 or later and Node. Put the workspace's
-pinned bun on PATH or set BUN to its executable. Each command prints
+Use the pinned Rust toolchain, Python 3.9 or later and Node. The Rust checks read the
+Bun pin from the supplied tree's package.json. Set BUN explicitly
+or use the versioned installation described in game/GUIDE.md or PATH.
+The workspace pin module rejects an old Bun before compilation. Each command prints
 a fresh output directory under CARGO_TARGET_DIR. Receipts, benchmark
 data and recordings stay in that directory.
 
@@ -116,7 +118,7 @@ data into the checkout. The default check compares the recording with
 oracle/vectors and never rewrites it.
 
 The production order is [join](join) after the shared declarations and
-providers in [deps](deps) and the frame decision in History. The parent
+providers in [deps](deps) and the frame decision in History and revision decision in Frames. The parent
 join already includes the providers. Do not concatenate the standalone
 prelude twice. The [audit response](AUDIT-RESPONSE.md) lists the controls for
 the independent review and the checks that exercise each one.
@@ -141,7 +143,8 @@ for every declaration and departure. Keep the keys stable for all
 committed rows and their change-log entries.
 
 The integrated archive combines the same Views sources with the
-unmodified Tree, Pose and World providers. It owns the advance
+unmodified Tree, Pose and World APIs. The standalone World dense
+twin example programs are excluded from this adapter. It owns the advance
 scheduler, including hook refusal, clock rereads, pause injection,
 reader masks and last-pair selection. Lend five zero u64 words per
 advance. Dispatch one effect at a time through Done. History provides
@@ -152,7 +155,9 @@ extents, stores and finds anchors, compares saved bytes and decides
 capability, kept boundary, rig installation, attachment, projection,
 display, predecessor, ordinal advancement and overlay recovery.
 Rust formats the original messages selected by K status codes.
-Rust compares the live reframe key and applies the live overlay. The save comparison
+The live reframe check lends geometry, revision and all five settings
+to the same K comparator as the portable owner. Rust supplies only
+the Arc identity comparison for anchors and applies the live overlay. The save comparison
 takes 64 KiB loans, including the unequal tail. Each audit accepts
 the full 64-bit counts in ColumnStats. gc_views_findings returns
 0xffffffff for invalid input or output storage and 0xfffffffe for
@@ -163,13 +168,16 @@ The scalar helper uses 4 and 8 for those two refusals.
 Rust lends buffers and stores the live generic views, game objects,
 geometry, revision identities and look values in the adapter. It
 provides identity comparisons, calls games, handles panics and runs
-frame effects against World, Looks and Scopes. A single byte loan or
-anchor index table must fit a u32 length. Larger live objects remain
-outside the demonstrated equivalence. There is no adapter serialization.
+frame effects against World, Looks and Scopes. The adapter lends up to 256 anchor rows
+and 64 KiB of UTF-8 bytes at a time. Individual longer names use
+dedicated consecutive pages, split at scalar boundaries. K compares
+each piece. The adapter requires simultaneous ends and returns the
+first matching row in page order. Only page-local offsets enter the
+u32 ABI. There is no adapter serialization.
 The portable owner runs in differential replay. A partial source row
-at rung 3 covers only the integrated operations above. The debug
-accessor gc_sim_presented has only build evidence (rung 1). The Rust
-accessor still reads its revision from the live scope store.
+at rung 3 covers only the integrated operations above. The debug accessor
+gc_sim_presented takes the stale flag and raw revision from Rust's
+scope store and uses gc_frames_since to select the reported value.
 
 ## What the gates observe
 
@@ -177,12 +185,17 @@ The byte differential seeds one million cases per operation for anchor
 admission and lookup, save equality, ordered instance keys and proof
 names. It checks success, refusal and output bytes. Lens tests compare
 rejection codes for non-finite inputs. Pixel tests compare the integer
-result. Non-NaN float outputs, including infinite safe extents, are compared
-bit for bit, including signed zeros. NaN inputs use their original
-words. A computed NaN would be compared by class. The missing camera
+result. Compare non-NaN float results bit for bit, including signed
+zeros and infinities. Compare NaNs by class. In particular, storing
+anchor coordinates through f32_to_bits canonicalizes NaNs to
+`0x7fc00000` on this compiler. Rust can retain the original sign and
+payload. A round trip through K does not preserve those bits. The missing camera
 word in a trace is an option sentinel, never a computed NaN.
 
-The baseline records successful native returns from game operations.
+The [site contract](oracle/adapter/sites.tsv) pins each expected
+entry and its number of call sites per file. The baseline uses Rust
+caller locations to require a successful native return from every
+site. It checks both safe extents and all three visit calls separately.
 The skip processes disable recording and suppress one entry apiece.
 A skip must fail a behavioral assertion or produce an unexpected panic.
 See the [audit response](AUDIT-RESPONSE.md) for the observed results. No instrumentation

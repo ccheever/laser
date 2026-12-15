@@ -9,11 +9,19 @@ pub fn start(mask: u64) {
 pub fn bypass(index: u32) -> bool {
     WATCH.load(Relaxed) & (1 << index) != 0
 }
-pub fn observed(index: u32) {
-    if WATCH.load(Relaxed) == 1 << 63 {
+static SITES: AtomicU64 = AtomicU64::new(0);
+pub fn recording() -> bool {
+    WATCH.load(Relaxed) == 1 << 63
+}
+pub fn observed(index: u32, bit: u64) {
+    if bit != 0 {
         SEEN.fetch_or(1 << index, Relaxed);
+        SITES.fetch_or(bit, Relaxed);
     }
 }
 pub fn observed_calls() -> u64 {
     SEEN.load(Relaxed)
+}
+pub fn observed_sites() -> u64 {
+    SITES.load(Relaxed)
 }

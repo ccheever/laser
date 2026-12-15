@@ -1,27 +1,81 @@
-"""Instrument only the scratch binding. Record actual completed native calls."""
+"""Pin the adapter contract independently of the patched Rust bodies.
+
+For each declared call, track_caller identifies its source line at run
+time. Only a successful return through the generated native binding
+counts. Probe-only direct calls never satisfy a required site.
+"""
 from pathlib import Path
 import re
 
 base = Path("integrated/game/core/src")
+contract = Path(__file__).with_name("sites.tsv").read_text().splitlines()
+expected = {}
+for row in contract:
+    path, name, count = row.split()
+    assert name not in expected and int(count) > 0
+    expected[name] = (path, int(count))
+
+
+def locate(sources):
+    found = {name: [] for name in expected}
+    for path, text in sources.items():
+        pattern = (r"\bk::(gc_tree_(?:tick|report))\(" if path == "hier.rs"
+                   else r"crate::kv::(gc_\w+)\(")
+        for match in re.finditer(pattern, text):
+            name = match[1]
+            line = text.count("\n", 0, match.start()) + 1
+            if name not in expected or expected[name][0] != path or line in found[name]:
+                raise ValueError(f"unregistered or ambiguous {path}:{line} {name}")
+            found[name].append(line)
+    for name, (path, count) in expected.items():
+        if len(found[name]) != count:
+            raise ValueError(f"{path} needs {count} {name} sites, found {len(found[name])}")
+    return found
+
+
+sources = {path: (base / path).read_text() for path, _ in expected.values()}
+sites = locate(sources)
+# Q1a and Q1b. An exact Rust fallback has the right value but loses
+# a contracted site. Test the same admission gate before compiling.
+seed = sources["view.rs"]
+for dim, first, last in [("height", "top", "bottom"), ("width", "left", "right")]:
+    call = f"crate::kv::gc_views_extent(s.{dim},i.{first},i.{last}).unwrap()"
+    assert seed.count(call) == 1
+    seed = seed.replace(call, f"(s.{dim} - i.{first} - i.{last}).max(0.0)")
+    try:
+        locate({**sources, "view.rs": seed})
+    except ValueError as error:
+        if "gc_views_extent" not in str(error):
+            raise
+        print("refused Rust fallback", error)
+    else:
+        raise RuntimeError(f"accepted Rust fallback for {dim}")
+
 binding = Path("combined/combined.rs").read_text()
-sources = "".join((base/p).read_text() for p in ("around.rs", "sim/presentation.rs", "view.rs"))
-names = sorted(set(re.findall(r"crate::kv::(gc_\w+)\(", sources)))
-# The Tree provider now calls the propagation planner inside its K
-# cursor. Observe both native entry points used for each world tick.
-tree = (base / "hier.rs").read_text()
-for entry in ("gc_tree_tick", "gc_tree_report"):
-    assert f"k::{entry}(" in tree, entry
-    names.append(entry)
-assert 0 < len(names) < 64
-for index, name in enumerate(names):
+labels = []
+for index, (name, lines) in enumerate(sites.items()):
+    path = expected[name][0]
+    arms = []
+    for line in lines:
+        arms.append(f"{line} => 1u64 << {len(labels)},")
+        labels.append(f"{path}:{line} {name}")
+    marker = f"pub fn {name}("
+    assert binding.count(marker) == 1
+    binding = binding.replace(marker, "#[track_caller]\n" + marker)
     match = re.search(rf"^    let st = unsafe \{{ laser_{name}\(.*$", binding, re.M)
     assert match, name
-    # Return the initialized result without entering the archive, one
-    # entry at a time. Never count that early return as a completed call.
     binding = binding[:match.start()] + f"""
-    if crate::kv::bypass({index}) {{return Ok(out_ret);}}
+    if crate::kv::bypass({index}) {{ return Ok(out_ret); }}
 {match[0]}
-    if st==0 {{crate::kv::observed({index});}}
+    if st == 0 && crate::kv::recording() {{
+        let caller = std::panic::Location::caller();
+        if caller.file().ends_with("/{path}") {{
+            let bit = match caller.line() {{ {' '.join(arms)} _ => 0 }};
+            crate::kv::observed({index}, bit);
+        }}
+    }}
 """ + binding[match.end():]
+assert 0 < len(sites) <= len(labels) < 64
 Path("tracked.rs").write_text(binding)
-Path("entry-names").write_text("\n".join(names)+"\n")
+Path("entry-names").write_text("\n".join(sites)+"\n")
+Path("call-sites").write_text("\n".join(labels)+"\n")

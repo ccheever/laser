@@ -9,6 +9,7 @@ if ! BUN=$(command -v "$BUN"); then
     echo "Set BUN to the workspace Bun $pin executable or install it on PATH" >&2
     exit 1
 fi
+BUN=$(realpath "$BUN")
 export BUN
 "$BUN" "$RUST_TREE/game/web/bun-pin.mjs"
 export PATH="$(dirname "$BUN"):$PATH"

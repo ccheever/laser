@@ -455,3 +455,36 @@ pub fn test_gc_views_key_geometry() -> bool:
 	b=a
 	b.revision=1
 	return not gc_views_same_key(a:, b:)
+
+pub fn test_gc_views_live_keys() -> bool:
+	facets fuel
+	var old: FixedArray[u64, 13]=fixed_new()
+	var now: FixedArray[u64, 13]=fixed_new()
+	for i in 0..<13:
+		old[i]=0
+		now[i]=0
+	if not gc_views_reframe_equal(previous: old.as_slice(), current: now.as_slice(), same_anchor: true): return false
+	if gc_views_reframe_equal(previous: old.as_slice(), current: now.as_slice(), same_anchor: false): return false
+	if gc_views_reframe_equal(previous: old.as_slice().take(12), current: now.as_slice(), same_anchor: true): return false
+	if gc_views_reframe_equal(previous: old.as_slice(), current: now.as_slice().take(12), same_anchor: true): return false
+	for j in 0..<13:
+		now[j]=1065353216
+		if gc_views_reframe_equal(previous: old.as_slice(), current: now.as_slice(), same_anchor: true): return false
+		now[j]=0
+	now[6]=2147483648
+	if not gc_views_reframe_equal(previous: old.as_slice(), current: now.as_slice(), same_anchor: true): return false
+	old[6]=2143289344
+	now[6]=2143289344
+	return not gc_views_reframe_equal(previous: old.as_slice(), current: now.as_slice(), same_anchor: true)
+
+pub fn test_gc_views_presented() -> bool:
+	if gc_sim_presented(stale: true, since: 19)!=0: return false
+	if gc_sim_presented(stale: false, since: 0)!=0: return false
+	return gc_sim_presented(stale: false, since: 18446744073709551615)==18446744073709551615
+
+pub fn test_gc_views_anchor_words() -> bool:
+	var table: FixedArray[u32, 6]=fixed_new()
+	var bytes: FixedArray[u8, 1]=fixed_new()
+	if gc_views_anchor_store(edit table: table.as_mut_slice(), edit names: bytes.as_mut_slice(), count: 0, used: 0, name: b"n", x: f32_from_bits(0xffffffff), y: f32_from_bits(0x7f800001), width: f32_from_bits(0x80000000), height: f32_from_bits(0x7f800000))!=0: return false
+	if (table[2]&0x7fffffff)<=0x7f800000 or (table[3]&0x7fffffff)<=0x7f800000: return false
+	return table[4]==0x80000000 and table[5]==0x7f800000
