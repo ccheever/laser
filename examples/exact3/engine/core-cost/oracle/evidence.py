@@ -21,8 +21,9 @@ for mode in ('reference','adapter'):
     supplemental=matches(mode+'.log','^     Running tests/cc_portable.rs')
     if supplemental:
         result['supplemental']=suite(mode+'.portable')
-        result['passed']-=result['supplemental']['passed']
-    log[mode]=dict(suite=result,examples=lines(mode+'.examples'))
+        for key in ('passed','failed','ignored'):
+            result[key]-=result['supplemental'][key]
+    log[mode]=dict(suite=result,examples=lines(mode+'.examples'),profile=lines(mode+'.held'))
     for test in ('counted','table','heap'):
         label=mode+'.'+test
         code=int((w/(label+'.exit')).read_text())
@@ -46,7 +47,7 @@ data=dict(rust_pin=os.environ["EXACT3_PIN"],compiler=os.environ["K_PIN"],host=pl
                      distinct_brackets=len(lines('reference.cases')),groups=len(lines('reference.events')),matched_judge_output_lines=len(lines('reference.cc_harvest')),actions=len(lines('reference.cc_trace')),
                      kmutate=faults,grid_mutant=matches('fault','FAIL test_cc_grid')[0].strip(),
                      tests=matches('test','3-arm parity')[0].split(': ')[-1],wasm=lines('wasm-tests')[-1]),
-          rung3=dict(commands=["cargo test --offline --locked --no-fail-fast -p exact-core-cost --tests -- --test-threads=1","bash oracle/observe.sh adapter","bash oracle/extra.sh {reference,adapter}","bash oracle/heap.sh","bash oracle/examples.sh {reference,adapter}","python3 oracle/bypass.py"],
+          rung3=dict(commands=["cargo test --offline --locked --no-fail-fast -p exact-core-cost --tests -- --test-threads=1","bash oracle/observe.sh adapter","bash oracle/extra.sh {reference,adapter}","bash oracle/hold.sh {reference,adapter}","bash oracle/heap.sh","bash oracle/examples.sh {reference,adapter}","python3 oracle/bypass.py"],
                      runs=log,cell_probes=lines('reference.cc_cells'),matched_counted_lines=len(counted),matched_table_lines=len(table),negative_control=lines('control'),dependents=0,
                      status="blocked: no dependent, partial Rust bodies and macOS-only cases"))
 Path("evidence.json").write_text(json.dumps(data,indent=2)+"\n")
