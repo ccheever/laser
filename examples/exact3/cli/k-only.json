@@ -17,7 +17,7 @@
           "pilot"
         ],
         "failures": [],
-        "elapsed_ms": 10638.626
+        "elapsed_ms": 10904.541
       },
       "wasm32": {
         "approved": 1314,
@@ -38,7 +38,7 @@
           "pilot"
         ],
         "failures": [],
-        "elapsed_ms": 34346.567
+        "elapsed_ms": 28795.198
       },
       "wasm32": {
         "approved": 3460,
@@ -59,7 +59,7 @@
           "pilot"
         ],
         "failures": [],
-        "elapsed_ms": 31478.968
+        "elapsed_ms": 25286.902
       },
       "wasm32": {
         "approved": 4156,
@@ -80,7 +80,7 @@
           "pilot"
         ],
         "failures": [],
-        "elapsed_ms": 84637.113
+        "elapsed_ms": 86806.083
       },
       "wasm32": {
         "approved": 4993,
@@ -101,7 +101,7 @@
           "pilot"
         ],
         "failures": [],
-        "elapsed_ms": 32911.016
+        "elapsed_ms": 36359.527
       },
       "wasm32": {
         "approved": 5424,
@@ -122,7 +122,7 @@
           "pilot"
         ],
         "failures": [],
-        "elapsed_ms": 8370.23
+        "elapsed_ms": 8449.302
       },
       "wasm32": {
         "approved": 619,
@@ -242,7 +242,7 @@
     ],
     "pending": [],
     "native": {
-      "approved": 6195,
+      "approved": 6200,
       "residual": 3439,
       "command": [
         "$LASER",
@@ -258,7 +258,7 @@
       ]
     },
     "wasm32": {
-      "approved": 6195,
+      "approved": 6200,
       "residual": 3439,
       "command": [
         "$LASER",
@@ -275,6 +275,24 @@
         "stack-size=2097152",
         "--json"
       ]
+    }
+  },
+  "seams": {
+    "admission_tests": {
+      "tests": 5,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "native": {
+        "approved": 59,
+        "residual": 3
+      },
+      "wasm32": {
+        "approved": 59,
+        "residual": 3
+      }
     }
   }
 }

@@ -63,7 +63,12 @@ The 13:52 Update 6 snapshot through symbolication and the new
 formatter range probes ran with RUST_TREE unset. All 5,774 tests
 passed on each of three arms, plus 13 shared layout cases and 45,020
 Wasm calls. Both joined builds approved 6,092 and retained 3,419
-checks. This predates migration. See k-only.json. The module study uses 335a4d45. Earlier figures below use Update 5. This section uses the last completed
+checks. This predates migration.
+The subsequent K-only run through migration passed 5,824 tests on
+each arm, 45,445 Wasm calls, 13 shared record tests and five new
+admission context tests. See k-only.json for this pre-consumer run.
+It exercises the new shared module independently. The later admission
+consumer must be checked separately. The module study uses 335a4d45. Earlier figures below use Update 5. This section uses the last completed
 comparisons for each component. The compiler changed during one run
 at 09:18 Pacific. That run was discarded. The unchanged decimal
 module initially failed Lean with the new compiler during installation.
