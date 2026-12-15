@@ -409,7 +409,7 @@ The command checks each path against the pinned tree and [partition](GROUPS.tsv)
 It counts unpublished groups as untouched and follows the brief's newline
 split when a group uses physical lines. Each checked-in row has one writer.
 
-Excluded scaffolding at f871cbfb9 plus the lead changes below is
+Excluded scaffolding at 2cd2451f3 plus the lead changes below is
 counted by physical lines in directly held source and driver files.
 Data, generated bindings and constant projections are excluded.
 

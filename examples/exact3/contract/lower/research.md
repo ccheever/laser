@@ -611,3 +611,19 @@ tests and 1,858 Wasm sites. Its Rust overlay passed 205 lower tests,
 three ignored lower cases, 177 origin tests, 110 CLI library tests,
 12 termination tests and one extra service test. The next 201-input
 build, with decoration paint, approved 10,794 of 18,122 sites.
+
+## Compiler change during the 2cd2451f3 merge
+
+The 201-file source and types have identical bytes on 2f0700f0 and
+9d7587d8. Lean approvals rose from 10,794 to 10,801 out of 18,122.
+Comparing the residual checks by function, source position and check
+kind shows 16 removed and nine added. Four new arithmetic checks
+belong to vendored base_exact and num_exact, one to svg_start. The
+style changes are one addition in template display, two additions
+in trim diagnostics and one stack index in computed expressions.
+The template scanner and trim attribute decoder check lengths before
+these readers run. The stack writer checks two free slots. Leave
+the runtime checks enabled. The linked three-module test again
+passed 143 native and 143 Wasm cases over 647 fields. Stop between
+groups if the compiler binary changes during a run, before starting
+another group under the new pin.
