@@ -107,6 +107,10 @@ pinned clamp fixture in the nested workspace. All 12 draw removals
 passed. The other target stops after two matching removals at the
 stale static-baseline rule. Twelve source patterns have no match.
 Run `./flex/check.sh removals` to reproduce the nonzero exit.
+A [separate run by rule name](flex/named.json) reached all 54 controls.
+It reproduced 1,990 edges for 33 flex rules and 56 edges for nine
+grid rules. All twelve other rules failed on the missing source text.
+The original integration test remains red.
 
 ### Grid
 

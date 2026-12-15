@@ -51,3 +51,18 @@ named controls test reports 126 and 88 matching edges before stopping
 at the stale static-baseline source pattern. A separate scan counts
 source matches for every removal. The launcher preserves a nonzero
 exit when either original integration test fails.
+
+## Replaying all named removals
+
+The ordinary integration target stops on its first missing source
+pattern. The original check.py accepts a list of rule names. Run
+`./flex/check.sh named` to pass it that list, retain its failure and
+restart on the untested suffix in a fresh temporary workspace. Each
+restart runs the baseline comparison before removing any rule. The
+supplement cannot turn a failed original target into a pass.
+
+The twelve failures in [named.json](named.json) are exactly the twelve
+rules for which the independent source scan found no match. All other
+rules reproduce the complete rows in their stored TSVs, totaling 2,046
+named edges. The 42 successes include all nine grid controls. The
+integration target therefore remains partial at rung 0.
