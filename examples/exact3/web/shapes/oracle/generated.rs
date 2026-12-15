@@ -182,6 +182,7 @@ fn shapes_extra_generated() {
             scheme.is_ok(),
             "scheme {i} {s:?}"
         );
+        compare_kept(i, &s);
         compare_path(i, &mut path_seed);
         count += 1;
     }
@@ -190,4 +191,53 @@ fn shapes_extra_generated() {
         format!("{count}\t{refusals}\n"),
     )
     .unwrap();
+}
+
+fn compare_kept(i: usize, tail: &str) {
+    let flat = i & 1 != 0;
+    let scoped = i & 2 != 0;
+    let enabled = i & 4 != 0;
+    let compute = if scoped { COMPUTE_SCOPED.0 } else { COMPUTE.0 };
+    let mut source = String::new();
+    if i % 8 == 0 {
+        source.push_str(tail);
+    }
+    let parts = [
+        KEPT.0,
+        SAME_INPUTS.0,
+        compute,
+        REGION,
+        "compute,members){",
+        SAME_INPUTS.0,
+        "version()",
+        compute,
+        "scopeCovered(identity,old,version,members)",
+        "members()",
+    ];
+    for (j, &part) in parts.iter().enumerate() {
+        if j == (i / 8) % 14 {
+            if i % 3 == 1 {
+                continue;
+            }
+            if i % 3 == 2 {
+                source.push_str(part)
+            }
+        }
+        source.push_str(part);
+        source.push(' ');
+    }
+    source.push_str(tail);
+    let reference = match kept(enabled, flat, source.clone(), scoped) {
+        Ok(s) => format!("O{s}"),
+        Err(e) => format!("E{e}"),
+    };
+    assert_eq!(
+        crate::shapes_bridge::emit(
+            61,
+            &[enabled as u32, flat as u32, scoped as u32],
+            &[&source]
+        ),
+        reference,
+        "activation {i} {source:?}"
+    );
 }

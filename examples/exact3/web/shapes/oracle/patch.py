@@ -253,6 +253,9 @@ def shapes(src,capture):
     s=path.read_text()
     from column import column
     s=column(s,capture)
+    if not capture:
+        s=section(s,'if !selected(plan) && !plan.facts.flat_view.get()', '\n}',lambda _: """let answer=crate::shapes_bridge::emit(61,&[selected(plan) as u32,plan.facts.flat_view.get() as u32,scoped as u32],&[&runtime]);
+        if answer.starts_with('E'){Err(answer[1..].into())}else{Ok(answer[1..].into())}""")
     def hooks(body):
         pre="""let mut fields=vec![runtime.as_str()];
         for &(a,b) in rows {fields.extend([a,b]);}
