@@ -271,3 +271,11 @@ ses_work_add follows admission order, with open kind 0 and verify
 kind 1. ses_work_finish records one verdict. ses_work_result returns
 it for a finish at or before the supplied monotonic deadline. A zero
 completion tick is valid.
+
+## Wait senders
+
+Import SesWaitSender(seq, sender, kind, checkpoint, result) from
+`shared/wait_sender.lsrk`. ses_sender_new retains the sender and request
+sequence. ses_sender_take consumes a sender token for rejection (1),
+completion (2) or a missed bound (3). For a queued wait the verdict's
+checkpoint wins when present, including a late finish.

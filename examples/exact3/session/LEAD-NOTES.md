@@ -540,3 +540,11 @@ from types.lsrk. Allocate a row at the ticket from ses_handle_start.
 Keep the directory and metadata handles until close. The finish flag
 distinguishes an actual zero instant from a running worker. Use
 OpenVerdict from exact-session-api for the returned handle.
+
+## jobs
+
+For Wait.tell in handles.rs import SesWaitSender, ses_sender_new and
+ses_sender_take from shared/wait_sender.lsrk. Store one row per parked
+request. On immediate rejection or a terminal ses_handle_wake decision,
+take the sender before the host send. Do not retry a disconnected
+receiver. Compact the parallel rows with the existing wait table.

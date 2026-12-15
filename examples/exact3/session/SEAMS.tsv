@@ -26,7 +26,7 @@ ModuleAsk	callback	session/src/carried.rs	634	published
 ModuleNotice	callback	session/src/carried.rs	634	published
 CarrierStarts	storage	session/src/carried.rs	634	published
 Work	payload	session/src/handles.rs	386	published
-Wait.tell	callback	session/src/handles.rs	386	open
+Wait.tell	callback	session/src/handles.rs	386	published
 Verifier	callback	session/src/handles.rs	386	open
 Worker.open	callback	session/src/handles.rs	386	open
 Queue.design	object	session/src/paint_requests.rs	355	open
