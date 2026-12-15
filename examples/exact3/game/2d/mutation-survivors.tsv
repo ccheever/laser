@@ -14,3 +14,4 @@ numbers.lsrk	22	>>	<<	Baseline and glyph height both equal 7. The initial Y is p
 sync.lsrk	30	>	>=	At 0xffffff the branch assigns the value already there.
 sync.lsrk	31	<	<=	At 0xff000000 the branch assigns the value already there.
 refusal.lsrk	5	id==0	false	The schema for id zero is empty. All later ids are distinct and the default also returns zero. The code lookup still produces E0217.
+particle_report.lsrk	28	>=	>	When offset equals count minus base, the next guard compares the unsigned frame to zero and rejects every value.	12

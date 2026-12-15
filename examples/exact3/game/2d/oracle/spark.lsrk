@@ -27,3 +27,23 @@ pub fn test_g2_frame_style() -> bool:
 	data[188]=29
 	if g2_frame_style(framed: true, effect: 0, frame: 0, colour: tint, data: data.as_slice(), edit style: style.as_mut_slice())!=2: return false
 	return style[0]==9 and style[1]==7 and style[2]==0xfeff00ff
+
+@export_abi
+pub fn test_g2_particle_windows() -> bool:
+	var data: FixedArray[u8, 144]=fixed_new()
+	var style: FixedArray[u32, 3]=fixed_new()
+	data[140]=1
+	if g2_frame_style(framed: true, effect: 0, frame: 0, colour: 37, data: data.as_slice(), edit style: style.as_mut_slice())!=2: return false
+	if style[2]!=37: return false
+	var p: FixedArray[u32, 9]=fixed_new()
+	var points: FixedArray[u32, 10]=fixed_new()
+	if g2_particle_quad(p: p.as_slice().take(8), edit points: points.as_mut_slice()): return false
+	if g2_particle_quad(p: p.as_slice(), edit points: points.as_mut_slice().take_mut(9)): return false
+	p[6]=0x3f800000
+	p[2]=0x3f800000
+	if not g2_particle_quad(p: p.as_slice(), edit points: points.as_mut_slice()): return false
+	if points[2]!=0x3f800000 or points[3]!=0: return false
+	p[2]=0
+	p[5]=0x3f800000
+	if not g2_particle_quad(p: p.as_slice(), edit points: points.as_mut_slice()): return false
+	return points[2]==0x3f800000 and points[3]==0
