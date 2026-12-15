@@ -44,4 +44,4 @@ scene/tests/kotlin_layout/review.rs,98,test,untouched,0,,Rust only
 scene/tests/kotlin_layout/tiers.rs,81,test,untouched,0,,Rust only
 scene/tests/tier.rs,267,test,partial,2,tier.lsrk,Tier and scope inputs from all seven fixtures. Swift source assertions remain Rust
 scene/tests/unbound_tabs.rs,38,test,partial,2,entry_index.lsrk,Native coverage fixtures. Whole installation in Rust.
-scene/vector_build.rs,54,src,untouched,0,,Rust only
+scene/vector_build.rs,54,src,partial,2,vector_build.lsrk,Projection of typed schema slots. JSON parsing and output remain Rust

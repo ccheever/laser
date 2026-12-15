@@ -361,3 +361,23 @@ fn scene_replay_tiers(b: Slice[u8]) -> bool:
 				if ids[j]!=b.read_u32_le(i): return false
 				i+=4
 	return i==b.len
+
+fn scene_replay_catalogue(b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var data: FixedArray[u32, 1024]=fixed_new()
+	var dst: FixedArray[u32, 512]=fixed_new()
+	var i: u32=0
+	while i<b.len:
+		let len=b.read_u32_le(i)
+		i+=4
+		for j in 0..<len:
+			data[j]=b.read_u32_le(i)
+			i+=4
+		let words=data.as_slice()
+		let size=b.read_u32_le(i)
+		i+=4
+		if scene_vector_select(data: words.take(len), edit dst: dst.as_mut_slice())!=as_i64(size): return false
+		for j in 0..<size:
+			if dst[j]!=b.read_u32_le(i): return false
+			i+=4
+	return i==b.len
