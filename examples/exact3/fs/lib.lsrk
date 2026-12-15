@@ -56,6 +56,9 @@ pub fn efs_message(denied,display: bool,family: u32,detail: Slice[u8],edit dst: 
 		return gr_put(edit dst:,p: 0,s: detail)
 	if not display: return gr_NONE
 	let n=gr_put(edit dst:,p: 0,s: b"denied: ")
+	if family==0:
+		if not gr_utf8(detail): return gr_NONE
+		return gr_put(edit dst:,p: n,s: detail)
 	return gr_family_word(id: family,edit dst:,p: n)
 
 pub fn efs_from_io(context,detail: Slice[u8],edit dst: Slice[u8]) -> u32:

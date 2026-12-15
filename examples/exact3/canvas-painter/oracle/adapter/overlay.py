@@ -13,14 +13,14 @@ def part(file,start,end):
 dashes=(src/'dashes.rs').read_text()
 a=dashes.index('        let points =')
 b=dashes.index('        Ok(Self',a)
-dashes=dashes[:a]+'''        let points = self.runs.iter().map(|r|r.points.len()).sum::<usize>()+self.dots.len();
-        let n=crate::k::cp_again(left.0 as u64,points as u64).unwrap();
+dashes=dashes[:a]+'''        let runs: Vec<_> = self.runs.iter().map(|r|r.points.len() as u32).collect();
+        let n=crate::k::cp_duplicate(left.0 as u64,&runs,self.dots.len() as u32).unwrap();
         if n==u64::MAX { return Err(Exhausted) }
         left.0=n as usize;
 '''+dashes[b:]
 (dst/'dashes.rs').write_text(dashes)
 (dst/'image.rs').write_text(part('image.rs','pub const IMAGE_BYTES','impl Image'))
-(dst/'declarations.rs').write_text(part('translate.rs','pub const RECORDING_POINTS','pub(crate) fn spent'))
+(dst/'declarations.rs').write_text(part('translate.rs','pub const RECORDING_POINTS','impl std::fmt::Display'))
 (dst/'lib.rs').write_text('''#[link(name="engine",kind="static")]
 unsafe extern "C" {}
 mod k {include!(concat!(env!("S"),"/abi/engine.rs"));}
@@ -42,5 +42,5 @@ ops=(r/'gpu/painter/src/lib.rs').read_text().split('pub enum CompositeOp {')[1].
 (dst/'ops.rs').write_text('const OPS:&[CompositeOp]=&['+ops+'];')
 for f in Path('oracle/adapter').glob('*.rs'):
     shutil.copyfile(f,dst/f.name)
-for f in list(src.glob('*tests.rs'))+[src/'dash_double.rs']:
-    assert f.read_bytes()==(dst/f.name).read_bytes()
+for f in [*src.glob('*tests.rs'),*(src.parent/'tests').rglob('*.rs'),*(src.parent/'dash').rglob('*.rs')]:
+    assert f.read_bytes()==(out/f.relative_to(r)).read_bytes()

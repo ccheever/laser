@@ -9,29 +9,43 @@
         "$LASER verify $S/col.lsrk --lean --target=native64 --json",
         "$LASER verify $S/col.lsrk --lean --target=wasm32 --json",
         "$LASER build $S/spans.lsrk --owner ColSpans --release --lean --emit-abi $S/native --static-lib $S/native/libspans.a",
-        "$LASER verify $S/spans.lsrk --lean --json"
+        "$LASER verify $S/spans.lsrk --lean --json",
+        "$LASER build $S/writes.lsrk --owner ColWrites --release --lean --emit-abi $S/native --static-lib $S/native/libwrites.a",
+        "$LASER verify $S/writes.lsrk --lean --json"
       ],
       "lean": {
         "native64": {
-          "approved": 357,
-          "residual": 117,
-          "functions": 55
+          "approved": 557,
+          "residual": 260,
+          "functions": 92
         },
         "wasm32": {
-          "approved": 357,
-          "residual": 117,
-          "functions": 55
+          "approved": 557,
+          "residual": 260,
+          "functions": 92
         },
         "spans_native": {
           "approved": 34,
           "residual": 18,
           "functions": 8
+        },
+        "writes_native": {
+          "approved": 123,
+          "residual": 83,
+          "functions": 43
         }
       }
     },
     "2": {
       "commands": [
         "cargo run --offline --locked --quiet -p exact-collection --example harvest",
+        "$LASER test $S/write_test.lsrk --target=native64",
+        "$LASER test $S/write_test.lsrk --target=native64",
+        "$LASER test $S/write_test.lsrk --target=native64",
+        "$LASER test $S/write_test.lsrk --target=native64",
+        "$LASER test $S/write_test.lsrk --target=native64",
+        "$LASER test $S/write_test.lsrk --target=native64",
+        "$LASER test $S/write_test.lsrk --target=native64",
         "$LASER test $S/span_test.lsrk --target=native64",
         "$LASER test $S/span_test.lsrk --target=native64",
         "$LASER test $S/span_test.lsrk --target=native64",
@@ -52,9 +66,36 @@
         "$LASER test $S/mutant.lsrk --target=native64",
         "$LASER test $S/mutant.lsrk --target=native64",
         "$LASER test $S/mutant.lsrk --target=native64",
+        "$LASER test $S/mutant.lsrk --target=native64",
+        "$LASER test $S/mutant.lsrk --target=native64",
+        "$LASER test $S/mutant.lsrk --target=native64",
+        "$LASER test $S/mutant.lsrk --target=native64",
+        "$LASER test $S/mutant.lsrk --target=native64",
+        "$LASER test $S/mutant.lsrk --target=native64",
+        "$LASER test $S/mutant.lsrk --target=native64",
+        "$LASER test $S/mutant.lsrk --target=native64",
+        "$LASER test $S/mutant.lsrk --target=native64",
+        "$LASER test $S/mutant.lsrk --target=native64",
+        "$LASER test $S/mutant.lsrk --target=native64",
+        "$LASER test $S/mutant.lsrk --target=native64",
+        "$LASER test $S/mutant.lsrk --target=native64",
+        "$LASER test $S/mutant.lsrk --target=native64",
+        "$LASER test $S/mutant.lsrk --target=native64",
+        "$LASER test $S/mutant.lsrk --target=native64",
+        "$LASER test $S/mutant.lsrk --target=native64",
         "$LASER test $S/mutant.lsrk --target=native64"
       ],
       "by_case": {
+        "job": 693,
+        "bounds": 102,
+        "space": 3,
+        "slice": 140,
+        "write": 96,
+        "cover": 48,
+        "origin": 16,
+        "shape": 57,
+        "paged": 143,
+        "trim": 16,
         "span": 128,
         "key": 59,
         "declaration": 3,
@@ -63,12 +104,13 @@
         "rank": 3,
         "read": 169
       },
-      "three_arm_tests": 7,
+      "three_arm_tests": 16,
+      "writes_tests": 1,
       "spans_tests": 1,
-      "wasm_tests": 6,
-      "vectors": 403,
-      "sha256": "386331f4249708f76cd62be282e6ad5e6b3c9e102f5a44d9433fd7008278bca1",
-      "mutations": 17
+      "wasm_tests": 15,
+      "vectors": 1717,
+      "sha256": "099c143f7eb2d8f5901d662e8bd18f4da70da57326c47f23bff2033ae06faec7",
+      "mutations": 40
     },
     "3": {
       "commands": [

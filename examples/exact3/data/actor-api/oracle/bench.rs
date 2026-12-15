@@ -30,6 +30,11 @@ fn sample(laser: bool) -> u128 {
     start.elapsed().as_nanos()
 }
 fn main() {
+    let side = std::env::args().nth(1);
+    if let Some(name) = side {
+        println!("{name} RSS run, {} ns", sample(name == "K"));
+        return;
+    }
     println!("strict authorize x200000, Rust ns,K ns");
     for i in 0..6 {
         let a = sample(i % 2 == 1);

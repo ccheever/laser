@@ -106,3 +106,46 @@ returns length-delimited errors in predicate and side order. A field mask
 preserves repeated predicates. The 51 added vectors exercise public calls
 with constructed values. There are no inline predicate tests at this pin.
 The TOML reader is still Rust.
+
+## Validation and resources
+
+K validates declaration names and namespaces, walks nested type loans, compares
+raw number payloads, checks target coverage and slice constraints, then visits
+operations and callback edges before published values, streams, views and
+activation roots. Diagnostics are four length-framed strings in Rust order.
+A scalar iterator merges original resource keys with synthetic coordinator
+packages, including exact aliases, and tests reentrancy by sorted subset.
+The adapter borrows the original static diagnostic code strings by value.
+The expanded run matched 240 answers, including simultaneous errors, three
+individual validation seeds and disjoint/overlapping resource sets. All 37
+mutations were detected. The scratch overlay removes the Rust validation
+helpers and still passes 34 schema tests and six receipts tests.
+
+## Declared support
+
+Table construction accumulates all input diagnostics before emitting rows.
+K sorts each dimension independently with stable scans, excludes slice
+predicates from option evaluation and computes every digest in reusable tail
+space. The output is a sequence of typed fields, decoded by the overlay.
+There is no digest lookup miss after validation since each provider, slice and
+target comes from that same document. Multiple-package ordering, refusals,
+missing entries, escaped options and multiple invalid schemas were replayed.
+260 vectors passed with 43 refused mutations and the partial overlay passed
+both suites. Generated multi-row tables require workspace beyond output size.
+
+## Containment and release decisions
+
+Harvest the three closure test functions directly, with forwarding functions
+recording their inputs and outputs against the reference crate. K matches
+the last linked artifact per key, checks entries in candidate order, and
+distinguishes missing symbols from digest or command-list changes. Release
+checks share that comparison, then visit grants, routes, pins and binaries in
+the reference order. Preflight projects only the three consumed collections
+plus the inputs. Additional cases cover empty surfaces, entitlement names,
+the head limit, all seven targets and each grant variant. 287 answers and
+53 mutants passed. Neither test file yet has full K replay.
+
+The local integration merge at 00:39 still offered snapshot 002. Plan
+package_extensions and the contract parser are still absent. The compiler
+update for flat record imports does not replace the joined ABI. The loans
+carry nested collections and strings, with no duplicated record declarations.

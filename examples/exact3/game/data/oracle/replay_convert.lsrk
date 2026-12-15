@@ -25,7 +25,7 @@ fn gd_compare_placed(nodes: Slice[u64], placed: Slice[u32], body: Slice[u8], siz
 			pos+=4
 		let len=gd_shape_encode(nodes:, root: placed[5+5*i], edit dst: shape.as_mut_slice())
 		let expected=body.tail(pos+4)
-		if len!=body.read_u32_le(pos) or not shape.eq_at(0,expected.take(len)): return false
+		if len!=body.read_u32_le(pos) or not gd_match(src: shape.as_slice(), pat: expected.take(len), at: 0): return false
 		pos+=4+len
 	return pos==body.len
 
@@ -62,5 +62,5 @@ fn gd_replay_convert(v: Slice[u8]) -> bool:
 	if got.steps!=w.read_u64_le(at+28): return false
 	let size=w.read_u32_le(at+36)
 	let body=w.tail(at+40)
-	if size!=got.written or not dst.eq_at(0,body.take(size)): return false
+	if size!=got.written or not gd_match(src: dst.as_slice(), pat: body.take(size), at: 0): return false
 	return gd_compare_placed(nodes:, placed: placed.as_slice(), body:, size:)

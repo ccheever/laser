@@ -32,6 +32,8 @@ fn rtParent(t, i: u32, h: Slice[u32]) -> u32:
   facets no_gc, fuel
   let p=rtGet(a: rtRow(t: t, i: i, h: h), key: b"parent", h: h)
   if p==0: return RT_NONE
+  // Only null denotes absence. An explicit out-of-range parent must fail.
+  if rtU(a: p, h: h)>=as_u64(rtCount(t: t, h: h)): return rtCount(t: t, h: h)
   return rtInt(a: p, h: h)
 
 fn rtPat(t, i: u32, h: Slice[u32]) -> u32:
