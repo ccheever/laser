@@ -351,3 +351,11 @@ offset 7. Scalar tags 0 through 2 have no extent. Tags 3 and 4 carry
 a byte extent, with signed scale for 4. Array and object tags 5 and 6
 hold a first-child word offset and count. ses_body_member traverses
 sibling links with parent validation and zero for absence.
+
+## Request JSON errors
+
+Import SesJsonError from `types.lsrk` and SesBodyError(error, size)
+from `shared/body_error.lsrk`. ses_body_error_empty creates an
+unpublished result. ses_body_error_store reads the status and byte
+count from ses_body_parse. ses_body_error_display copies only the
+published bytes. Invalid and unsupported use tags 1 and 2.

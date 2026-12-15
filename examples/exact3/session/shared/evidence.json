@@ -4,6 +4,7 @@
     "abandoned.lsrk": "c36f78a4881a1b5de6293fcd9c56939caf77b039a48a02a0c5bbfe2faf14c06c",
     "app_startup.lsrk": "4496bf5b462b34eb85d187593cb1440cb1af33b6504f413b7b0afcb042434333",
     "ask_count.lsrk": "e626735b2e84bf019d19e3edd6d093ef9eef8de2d7d5a44473bf05c77059ea56",
+    "body_error.lsrk": "95ae6b5905e3f620d321f35de073c9e9c5f7d60fa1517e92665cea5e1fb6754a",
     "body_view.lsrk": "636c8922f1cd37fbfdfa7201bc3d5cc3e6c55bca9f2b3e9dd825648ea95dfc78",
     "borrows.lsrk": "e84f9d5851d92cbcf8703bf3ced3ebaaaa0636d70607549059114c681e7430d3",
     "calls.lsrk": "e16e7ed34689d9c28c2a96bdeab6d02884fdf1e8992743c82b376bb3c4d94283",
@@ -46,6 +47,7 @@
     "test_no_page_reference",
     "test_bad_archive_channel",
     "test_unknown_archive_channel",
+    "test_bad_message_base",
     "test_bad_call_file",
     "test_bad_call_span",
     "test_bad_carry_kind",
@@ -101,20 +103,20 @@
     "ses_probe_rank",
     "ses_probe_index_contract"
   ],
-  "passed": 39,
+  "passed": 40,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "consumer": "9a58003cc80a624aaa52ec570342de627ecd66d2e609f9ccfb8faa296826d4ee",
+  "consumer": "60001ba48ce46deba0c72694bf8dabd05ca77714bd62c6cbc37169b5747567c6",
   "native64": {
-    "approved": 156,
+    "approved": 163,
     "residual": 26
   },
   "wasm32": {
-    "approved": 156,
+    "approved": 163,
     "residual": 26
   },
-  "wasm": 39
+  "wasm": 40
 }

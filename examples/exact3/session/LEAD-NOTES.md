@@ -622,3 +622,11 @@ Retain the completed parser tape and data from ses_body_parse. Walk
 children without building another Rust value tree for K consumers.
 Preserve the original packet for ses_body_equal. Oversized public
 input and the public Rust enum still need separate projections.
+
+## checks
+
+For Error in request_json.rs use SesJsonError from types.lsrk and
+SesBodyError, ses_body_error_empty, ses_body_error_store and
+ses_body_error_display from shared/body_error.lsrk. Only store error
+statuses. Retry an insufficient storage request before exposing an
+error. Keep the published prefix verbatim for Display.
