@@ -94,3 +94,10 @@ UTF-8 including misses and late hits. Alternate order after warmup and
 include a second Rust control. Check every checksum. Report raw samples,
 median paired ratio and process peak memory. This isolates the scan and
 its ABI cost. It cannot establish integrated performance parity.
+
+## Running
+
+Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR and RUST_TREE
+to the pinned tools, scratch directories and unchanged Rust workspace.
+Run `./check.sh` for evidence or `./check.sh bench` for the scan.
+The first slice uses 91 lines of Rust oracle and 32 of benchmark, no adapter.
