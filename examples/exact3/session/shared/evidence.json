@@ -11,6 +11,7 @@
     "compiled.lsrk": "e15e16bd7fd305aa766777d1e19c9b5b238807f8f9e9e3af188efefc9be11f4a",
     "module_ask.lsrk": "5ad1fef8635e7a0a5532899fb106bddca970eaf1f2f3b9a709bfa66d7c278f81",
     "module_factory.lsrk": "5cd06e864156b0e71ba60fc83855ee0e253fa28bf8848ebefc149135fda4e73e",
+    "module_notice.lsrk": "328de57f6aa054874afa61cb49d0c8d98e60935232a0d49522e9e9d37dfbbab8",
     "refusal.lsrk": "e4ae027fb19c30f570abbe14cae3e5b0f0217b307f31b8584da6345e9abf9658",
     "selected.lsrk": "ec20332bf3fe45f269bad5148aa16ff4d8faa9cd783e499d08adf44ef9fb033e",
     "shift_capture.lsrk": "803e7550e9466d81f457b4331e947787fe1544dfa8eda7f1dd15c9989e6a285f",
@@ -48,6 +49,8 @@
     "test_bad_post_reference",
     "test_bad_factory_kind",
     "test_bad_factory_ref",
+    "test_bad_notice_tag",
+    "test_short_notice_output",
     "test_no_bind_rank",
     "test_no_rank",
     "test_no_tree",
@@ -74,20 +77,20 @@
     "ses_probe_rank",
     "ses_probe_index_contract"
   ],
-  "passed": 26,
+  "passed": 27,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "consumer": "d09da630c4244a5748f5c769e76848fe634fa919ee360770142be9832e11bd3a",
+  "consumer": "2ddb5935e0fb3410fa3d1e04a3e663a14692eb5c4c45544a1f6b8565f55aa2d6",
   "native64": {
-    "approved": 108,
+    "approved": 112,
     "residual": 21
   },
   "wasm32": {
-    "approved": 108,
+    "approved": 112,
     "residual": 21
   },
-  "wasm": 26
+  "wasm": 27
 }

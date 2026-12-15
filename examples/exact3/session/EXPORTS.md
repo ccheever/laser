@@ -245,3 +245,12 @@ pending) from `shared/module_ask.lsrk`. ses_post_new selects a process
 (0) or module (1). ses_post_begin takes one exclusive post for a saved
 request. ses_post_finish releases it after submission with the matching
 epoch and ticket. The mailbox owns the later answer.
+
+## Carrier notices
+
+Import SesNotice(epoch, ticket, tag, payload) from
+`shared/module_notice.lsrk`. Use ses_notice_empty for a free cell and
+ses_notice_bind to retain the host payload. ses_notice_take consumes
+it once, returning 1 for an answer, 2 for a write failure or 3 for
+termination. An epoch mismatch preserves the record. Answers also
+require their transport key.

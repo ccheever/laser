@@ -515,3 +515,11 @@ ses_post_begin and ses_post_finish from shared/module_ask.lsrk.
 Supply a SesAsked from types.lsrk after saving the capability. Module
 posts carry epoch zero. Complete the mutable callback on return from
 submission. Leave answer matching to ses_carrier_put.
+
+## carriers
+
+For ModuleNotice in carried.rs import SesNotice, ses_notice_empty,
+ses_notice_bind and ses_notice_take from shared/module_notice.lsrk.
+Use the cell selected by ses_carrier_put while holding the inbox lock.
+Discard the payload reference on cancellation or reset. Queue admission
+and wake coalescing stay in channel.lsrk and wake.lsrk.
