@@ -1,0 +1,15 @@
+fn rc_hex(s: Slice[u8]) -> bool:
+  facets fuel
+  if s.len!=64: return false
+  for i in 0..<64:
+    let c=s[i]
+    if (c<48 or c>57) and (c<97 or c>102): return false
+  return true
+
+// 0 accepts, 1 malformed, 2 mismatch.
+@export_abi
+pub fn rc_pin(pin, actual: Slice[u8]) -> u32:
+  facets fuel
+  if not rc_hex(pin): return 1
+  if base_compare(a: pin, b: actual)!=0: return 2
+  return 0

@@ -1,0 +1,47 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "setup": [
+    "cargo tree --offline",
+    "cargo run --offline --locked --quiet -p exact-module-receipts --example vectors"
+  ],
+  "source_sha256": "8e165ba6e67b5e809ff68b862ceb0cbcec421781420ac092fa0fa23861dbb0da",
+  "rung2": {
+    "vectors": 17,
+    "sha256": "7e780596938025491e9e952842535ea5f14a74f716eab993bb22b1c8e5f059fa",
+    "commands": [
+      "$LASER test $SCRATCH/receipts/replay.lsrk --json",
+      "$LASER test $SCRATCH/receipts/mutant.lsrk --json",
+      "$LASER test $SCRATCH/receipts/mutant.lsrk --json"
+    ],
+    "refused": [
+      "s.len!=64|s.len!=63",
+      "return 2|return 0"
+    ],
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 17
+  },
+  "rung1": {
+    "commands": [
+      "$LASER verify $SCRATCH/receipts/port.lsrk --lean --target=native64 --json",
+      "$LASER build $SCRATCH/receipts/port.lsrk --target=native64 --lean --release --emit-abi $SCRATCH/receipts --static-lib $SCRATCH/receipts/libport.a",
+      "$LASER verify $SCRATCH/receipts/port.lsrk --lean --target=wasm32 --json",
+      "$LASER build $SCRATCH/receipts/replay.lsrk --target=wasm32 --lean --release -o replay.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js replay.wasm"
+    ],
+    "native64": {
+      "approved": 45,
+      "residual": 30
+    },
+    "wasm32": {
+      "approved": 45,
+      "residual": 30
+    },
+    "wasm_tests": 17
+  }
+}

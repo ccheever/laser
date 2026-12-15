@@ -1,0 +1,34 @@
+pub fn test_pin_0() -> bool:
+  return rc_pin(pin: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", actual: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")==0
+pub fn test_pin_1() -> bool:
+  return rc_pin(pin: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", actual: b"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb")==2
+pub fn test_pin_2() -> bool:
+  return rc_pin(pin: b"not-a-sha256", actual: b"not-a-sha256")==1
+pub fn test_pin_3() -> bool:
+  return rc_pin(pin: b"0000000000000000000000000000000000000000000000000000000000000000", actual: b"0000000000000000000000000000000000000000000000000000000000000000")==0
+pub fn test_pin_4() -> bool:
+  return rc_pin(pin: b"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff", actual: b"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff")==0
+pub fn test_pin_5() -> bool:
+  return rc_pin(pin: b"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", actual: b"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")==1
+pub fn test_pin_6() -> bool:
+  return rc_pin(pin: b"gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg", actual: b"gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg")==1
+pub fn test_pin_7() -> bool:
+  return rc_pin(pin: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", actual: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")==1
+pub fn test_pin_8() -> bool:
+  return rc_pin(pin: b"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", actual: b"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb")==1
+pub fn test_pin_9() -> bool:
+  return rc_pin(pin: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", actual: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaacaaaaaaaaaaaaaaa")==2
+pub fn test_pin_10() -> bool:
+  return rc_pin(pin: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", actual: b"aaaaaaaaaaaaaaacaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")==2
+pub fn test_pin_11() -> bool:
+  return rc_pin(pin: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", actual: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaacaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")==2
+pub fn test_pin_12() -> bool:
+  return rc_pin(pin: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", actual: b"aaaaaaaaaaaaaaaaaaaaaaaaacaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")==2
+pub fn test_pin_13() -> bool:
+  return rc_pin(pin: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", actual: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaacaaaaaaaaaaaaaaaaaaaaaaaaaaa")==2
+pub fn test_pin_14() -> bool:
+  return rc_pin(pin: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", actual: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaacaaaaaaaaaaaa")==2
+pub fn test_pin_15() -> bool:
+  return rc_pin(pin: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", actual: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaacaaaaaaaaa")==2
+pub fn test_pin_16() -> bool:
+  return rc_pin(pin: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", actual: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaacaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")==2
