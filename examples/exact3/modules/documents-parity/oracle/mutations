@@ -16,3 +16,6 @@ line+=1|line+=2
 s[obj]==91|s[obj]==92
 bit+3|bit+2
 unknown variant|unknown identity
+if left<2: return -1|if left<3: return -1
+s.len>dst.len-p|s.len>=dst.len-p
+if end<=p: return DOC_BAD|if end<p: return DOC_BAD

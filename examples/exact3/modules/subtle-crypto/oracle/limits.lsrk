@@ -177,7 +177,7 @@ pub fn test_sc_pverify_points() -> bool:
   for i in 0..<32:
     key[i+1]=SC_P[i]
   if sc_public(edit w:,key: key.as_slice()): return false
-  key[0]=5
+  key[0]=6
   for i in 0..<32:
     key[i+1]=SC_GX[i]
   if sc_public(edit w:,key: key.as_slice()): return false

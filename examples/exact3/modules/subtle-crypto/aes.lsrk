@@ -132,8 +132,8 @@ pub fn sc_gcm(opening: bool,key,iv,aad,data: Slice[u8],edit dst: Slice[u8]) -> u
     for i in 0..<12:
       block[i]=iv[i]
     let counter=(p>>4)+2
-    for i in 0..<4:
-      block[15-i]=as_u8(counter>>(8*i))
+    for byte in 0..<4:
+      block[15-byte]=as_u8(counter>>(8*byte))
     let _=sc_block(keys:,rounds:,edit block:)
     for i in 0..<16:
       if p==size: break

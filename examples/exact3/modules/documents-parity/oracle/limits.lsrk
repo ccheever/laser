@@ -139,3 +139,13 @@ pub fn test_vendor_sha() -> bool:
   if gr_hex_digest(s: dst.as_slice(),edit dst: hex.as_mut_slice().take_mut(63)): return false
   if not gr_hex_digest(s: dst.as_slice(),edit dst: hex.as_mut_slice()): return false
   return hex.as_slice().eq_at(0,b"248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1")
+
+@export_abi
+pub fn test_doc_exact_capacity() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,3]=fixed_new()
+  if doc_field(s: b"{\"id\":}",obj: 0,key: b"id")!=DOC_BAD: return false
+  if doc_escape(edit dst: dst.as_mut_slice().take_mut(1),at: 0,x: 10)!=-1: return false
+  if doc_escape(edit dst: dst.as_mut_slice().take_mut(2),at: 0,x: 10)!=2 or not dst.as_slice().eq_at(0,b"\\n"): return false
+  if doc_put(edit dst: dst.as_mut_slice(),p: 1,s: b"abc")!=DOC_BAD: return false
+  return doc_put(edit dst: dst.as_mut_slice(),p: 1,s: b"ab")==3 and dst.as_slice().eq_at(1,b"ab")

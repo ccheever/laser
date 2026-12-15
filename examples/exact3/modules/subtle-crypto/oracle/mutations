@@ -19,3 +19,8 @@ if seq==0 or as_u32(seq)!=key.len: return false|if seq==0 or as_u32(seq)!=key.le
 invalid IV length|invalid iv length|display1
 if not ok: return 9|if not ok: return 10|rng
 as_u64(sc_size(as_u32(expected)))*255|as_u64(sc_size(as_u32(expected)))*254|hkdferror
+(total+144)>>7|(total+143)>>7|macpad384_112
+(total+144)>>7|(total+143)>>7|macpad512_112
+for byte in 0..<4:|for byte in 0..<1:|counter256
+for j in 0..<20:|for j in 0..<19:|decimal20
+negate=sc_ge(w:,n: 8,a: 128,b: 136)|negate=not sc_ge(w:,n: 8,a: 128,b: 136)|compact0

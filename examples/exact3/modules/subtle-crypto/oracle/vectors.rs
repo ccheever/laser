@@ -7,6 +7,7 @@ fn case(name: &str, expr: String) {
 }
 use exact_subtle_crypto::*;
 fn main() {
+    audit();
     aes();
     ed();
     p256_cases();
@@ -516,5 +517,73 @@ fn errors() {
     start("rng");
     println!(
         "  dst[0]=77\n  return sc_seed(ok: false,seed: b\"\",edit dst: dst.as_mut_slice())==9 and dst[0]==77"
+    );
+}
+
+fn audit() {
+    let key = hex("057fafef2621ba93ad79d2ed3a614caf40cec3c2f41b37da6108e43beebf9efb21");
+    let sig = hex(
+        "843c2e1ed0349a9189b0ad33ab9c1419cfdc2d5860167074c6f2b38e7a2ff4403f5b909327c7ff2efa07fa7771f7f016850eabcaf624eb546562395d0f6690d8",
+    );
+    let mut scalar = [0x11; 32];
+    scalar[31] = 1;
+    assert_eq!(ecdsa_p256_sign(&scalar, b"audit").unwrap().as_slice(), sig);
+    for (i, msg) in [b"audit".as_slice(), b"tampered"].into_iter().enumerate() {
+        case(
+            &format!("sc_compact{i}"),
+            format!(
+                "sc_p_verify(key: {},msg: {},sig: {})=={}",
+                b(&key),
+                b(msg),
+                b(&sig),
+                ecdsa_p256_verify(&key, msg, &sig)
+            ),
+        );
+    }
+    let mut invalid_tag = key.clone();
+    invalid_tag[0] = 6;
+    let mut invalid_x = vec![255; 33];
+    invalid_x[0] = 5;
+    scalar[31] = 4;
+    let sk = p256::ecdsa::SigningKey::from_slice(&scalar).unwrap();
+    let even = sk.verifying_key().to_sec1_point(true);
+    assert_eq!(even.as_bytes()[0], 2);
+    let even_sig = ecdsa_p256_sign(&scalar, b"audit").unwrap();
+    let mut extra = sig.clone();
+    extra.push(0);
+    for (i,(pk,signature)) in [
+        (key.as_slice(), &sig[..63]), (&key,&extra), (&invalid_tag,&sig),
+        (&invalid_x,&sig), (even.as_bytes(),even_sig.as_slice()),
+    ].into_iter().enumerate() {
+        case(&format!("sc_pverify_edge{i}"), format!(
+            "sc_p_verify(key: {},msg: b\"audit\",sig: {})=={}",
+            b(pk),b(signature),ecdsa_p256_verify(pk,b"audit",signature)));
+    }
+    for (hash, alg) in [(384, HashAlg::Sha384), (512, HashAlg::Sha512)] {
+        for len in [112, 113, 240] {
+            let data = vec![28; len];
+            check(
+                &format!("macpad{hash}_{len}"),
+                format!(
+                    "sc_hmac(hash: {hash},key: b\"K\",data: {},edit dst: dst.as_mut_slice())",
+                    b(&data)
+                ),
+                hmac_sign(alg, b"K", &data),
+            );
+        }
+    }
+    let bytes = aes_gcm_encrypt(&[0; 16], &[0; 12], b"", &[0; 4096]).unwrap();
+    println!(
+        "@export_abi\npub fn test_sc_counter256() -> bool:\n  facets no_gc, fuel\n  var data: FixedArray[u8,4096]=fixed_new()\n  var dst: FixedArray[u8,4112]=fixed_new()\n  if sc_gcm(opening: false,key: data.as_slice().take(16),iv: data.as_slice().take(12),aad: b\"\",data: data.as_slice(),edit dst: dst.as_mut_slice())!=0: return false\n  return sc_same(a: dst.as_slice(),b: {})",
+        b(&bytes)
+    );
+    let e = CryptoError::InvalidIvLength {
+        got: usize::MAX,
+        expected: 12,
+    };
+    start("decimal20");
+    println!(
+        "  let n=sc_error(code: 21,got: 0xffffffffffffffff,expected: 12,detail: b\"\",edit dst: dst.as_mut_slice())\n  return sc_same(a: dst.as_slice().take(n),b: {})",
+        b(e.to_string().as_bytes())
     );
 }

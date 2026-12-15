@@ -37,7 +37,7 @@ def run(*args,cwd=d,mutant=False):
                       (laser, '$LASER'), (str(Path(laser).parent), '$LASER_DIR')]:
         cmd = cmd.replace(path, var)
     if cwd != d:
-        where = '$LASER_SOURCE' if cwd == compiler_source else ('$RUST_TREE' if cwd == rust else '$WORK')
+        where = '$RUST_TREE' if cwd == rust else '$WORK'
         cmd = f'(cd {where} && {cmd})'
     commands.append(cmd)
     p = subprocess.run(args, cwd=cwd, capture_output=True, text=True)
@@ -77,8 +77,7 @@ if mode != ['k']:
         sys.exit('Set RUST_TREE for Rust comparisons, or use check.sh k to run only K.')
     rust = Path(os.environ['RUST_TREE']).resolve()
     report['rustc'] = run('rustc', '--version').strip()
-    compiler_source = Path(os.environ.get('LASER_SOURCE', Path(laser).parent))
-    report['compiler_pin'] = run('git', 'rev-parse', 'HEAD', cwd=compiler_source).strip()
+    report['compiler_pin'] = os.environ.get('K_PIN') or os.environ['LASER_PIN']
     report['compiler_sha256'] = hashlib.sha256(Path(laser).read_bytes()).hexdigest()
     report['rust_pin'] = (run('git', 'rev-parse', 'HEAD', cwd=rust).strip()
                           if (rust/'.git').exists() else os.environ.get('EXACT3_PIN'))
@@ -94,8 +93,13 @@ if mode in (['full'], ['vectors']):
     shutil.copyfile(oracle/'vectors.rs',examples/'vectors.rs')
     vectors = canonical(cargo('run','--quiet','-p',name,'--example','vectors'))
     (d/'vectors.txt').write_text(vectors)
+    shutil.copyfile(oracle/'sec1.rs',examples/'sec1.rs')
+    probe_args = ('run','--quiet','-p',name,'--example','sec1')
+    reference = cargo(*probe_args)
+    (d/'sec1.txt').write_text(reference)
     if mode == ['vectors']:
         sys.exit(0)
+    assert reference == (oracle/'sec1.txt').read_text(), 'reference probe changed'
     assert vectors == (oracle/'vectors.txt').read_text(), 'Rust vectors differ, see scratch vectors.txt'
 if not bench:
     vectors = tests()
@@ -164,6 +168,10 @@ def integrate():
             info[key]=re.findall(r'test (\S+) \.\.\. ok',result)
             info[key+'_passed']=len(info[key])
             assert len(info[key])==int(re.search(r'test result: ok. (\d+) passed',result)[1])>0
+        actual = cargo(*probe_args)
+        (d/'sec1-adapter.txt').write_text(actual)
+        assert actual == reference, 'native sec1 comparison failed, see scratch output'
+        info['sec1'] = dict(sha256=sha(actual), comparisons=sum(int(l.split()[-1]) for l in actual.splitlines() if ' checked ' in l))
         # Supplemental exercises run separately from the untouched suites.
         shutil.copyfile(oracle/'adapter/runtime.rs',source/'runtime.rs')
         with original.open('a') as f:
