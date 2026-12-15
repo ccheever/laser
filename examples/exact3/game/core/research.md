@@ -1468,3 +1468,23 @@ The World native archive approved 998 of 1,904 sites. The adapter
 control passed 32 with one ignored and refused all 54 omissions.
 Three of those ran the dedicated pose fixture. This is a focused
 comparison. The full group ledger remains at its last receipt.
+
+[observed] The 18:18 archive also passed Core 887 with 19 ignored
+and Drift 16 in the combined World, Schema and Delivery overlay.
+The lead probe refused 51 skips and Delivery refused 69. The
+18:38 build at 739c9576f joined 201 sources, with the same Lean
+counts and 810,098 Wasm bytes. Both compiler hashes matched at
+the end of each run. All 18 automatic pose cursor mutations failed.
+
+[observed] A successful stage protects the same ordinal in that
+column against a second submission, even when the new payload is
+empty. Another column at the same ordinal stays available. In
+704 Rust submissions there were 160 successes, 160 early ends and
+384 duplicate errors. In the first K draft the compiler refused
+a mixed mask and comparison expression with LSR0010. Explicit
+parentheses fixed the precedence. Two tests then passed on three
+arms, Wasm matched 4,241 bytes and all 16 targeted edits failed.
+The 7,996-byte driver approved 56/92 sites. The native World
+library approved 1,010/1,922 sites. Its adapted control passed
+33 with one ignored and all 56 skips failed. The typed reader
+and move still belong to Store.

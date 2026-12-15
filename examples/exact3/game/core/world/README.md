@@ -50,7 +50,7 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 16,092 lines of oracle code include the Rust observers, K replay driver,
+Its 16,342 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. The current runtime
@@ -985,3 +985,30 @@ revisions. Of 20 propagation calls, seven changed the store revision
 during the step. The trace also covers three rebuilds and three
 checkpoint restores. Failed, nested and stale acknowledgements
 have separate K controls.
+
+## Stage a row once per column
+
+The [admission bitset](staging_keys.lsrk) uses one bit per
+ordinal in each column reached by a staging. Start each column
+with an empty loan. After the column and ordinal checks, call
+gc_stage_admit before the reader. A duplicate returns the text
+of the Invalid reason at offset zero. A zero word count with no
+reason means the caller supplied an invalid ordinal, bitset or
+diagnostic buffer. Extend the bitset to the requested word count
+with zeroes before lending it back. The limit is the batch size
+rounded up to a whole word.
+
+Keep the staging exclusive until gc_stage_finish receives the
+reader's result. It sets the bit only on success. A decoder error
+or panic leaves the row available for retry. Commit and cancel
+both release the bitsets. The [adapter](../oracle/adapter/staging_keys.rs)
+uses the selected physical slot. Store retains the typed payload
+and checks its own table when it receives a fresh key. Duplicates
+never reach its decoder. Readers for arbitrary game types and the
+general move into Store still run in Rust.
+
+The [Rust observer](oracle/staging_keys/observe.rs) submits 704
+requests in two batches of 267. The first is cancelled and the
+second committed. Both columns see truncated, valid and duplicate
+writes on both sides of word boundaries. The native adapter also
+checks the complete public error string and committed values.

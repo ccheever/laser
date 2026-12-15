@@ -187,6 +187,11 @@ if 'ordinals' in proof['2'] and 'gc_staging_bounds' in proof['3']['adapter_bypas
     paths, notes = changes['src/staged.rs']
     changes['src/staged.rs'] = (paths + ' ordinals.lsrk',
         notes.replace('selects registered columns', 'selects registered columns and checks both ordinal bounds'))
+if proof['2'].get('staging_keys', {}).get('duplicates') == 384 and all(
+        name in proof['3']['adapter_bypasses_refused'] for name in ('gc_stage_admit', 'gc_stage_finish')):
+    paths, notes = changes['src/staged.rs']
+    changes['src/staged.rs'] = (paths + ' staging_keys.lsrk',
+        notes + ' K refuses duplicate ordinals per column before decoding and publishes on success.')
 if 'capability_errors_sha256' in proof['2']:
     paths, notes = changes['src/world.rs']
     changes['src/world.rs'] = (paths, notes + ' K formats absent capability diagnostics.')

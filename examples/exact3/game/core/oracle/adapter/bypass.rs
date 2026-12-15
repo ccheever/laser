@@ -71,3 +71,9 @@ mod propagation;
 fn pose_revision() {
     propagation::observe();
 }
+
+mod staging_keys;
+#[test]
+fn staging_keys() {
+    assert_eq!(staging_keys::observe(), include_str!("staging_keys.txt"));
+}
