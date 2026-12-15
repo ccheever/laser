@@ -8,7 +8,7 @@ layout/api/src/canonical.rs,92,untouched,,,scene group. Rust owns the file.
 layout/api/src/canonical_bytes.rs,352,untouched,,,scene group. Rust owns the file.
 layout/api/src/child_list.rs,886,untouched,,,lists group. Rust owns the file.
 layout/api/src/fragment.rs,1474,untouched,,,graph group. Rust owns the file.
-layout/api/src/host.rs,166,untouched,,,core group. Rust owns the file.
+layout/api/src/host.rs,166,partial,shared.lsrk core/unit.lsrk core/host.lsrk core/tests.lsrk,laser test and oracle/run.py host_cases,K owns measure and used. Rust owns offer and both style operations.
 layout/api/src/incremental.rs,1225,untouched,,,txn group. Rust owns the file.
 layout/api/src/incremental/children.rs,501,untouched,,,observe group. Rust owns the file.
 layout/api/src/incremental/observe.rs,477,untouched,,,observe group. Rust owns the file.
@@ -23,7 +23,7 @@ layout/api/src/job/cold.rs,931,untouched,,,jobs group. Rust owns the file.
 layout/api/src/job/shaping.rs,429,untouched,,,jobs group. Rust owns the file.
 layout/api/src/job_tree.rs,30,untouched,,,tree group. Rust owns the file.
 layout/api/src/lanes.rs,224,untouched,,,lists group. Rust owns the file.
-layout/api/src/leaf.rs,1257,untouched,,,leaf group. Rust owns the file.
+layout/api/src/leaf.rs,1257,partial,shared.lsrk core/host.lsrk,oracle/run.py host_cases,"Shared LeafMetrics fixed and valid for host offers. Rust owns constrained measurement and leaf solver, storage, memoization and lifecycle."
 layout/api/src/lib.rs,109,untouched,,,pages group. Rust owns the file.
 layout/api/src/lines.rs,579,untouched,,,text group. Rust owns the file.
 layout/api/src/pages.rs,1237,untouched,,,pages group. Rust owns the file.

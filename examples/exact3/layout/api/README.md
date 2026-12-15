@@ -282,7 +282,7 @@ Reexports refer to the same entry as the definition.
 | `ShapeParagraph<Deref>::deref` | `la_shape_paragraph_deref` |
 | `ShapeParagraph<PartialEq>::eq` | `la_shape_paragraph_partial_eq` |
 | `ShapeParagraph<PartialEq ref_str>::eq` | `la_shape_paragraph_partial_eq_ref_str_eq` |
-| `ShapeParagraph<Hash>::hash` | `la_shape_paragraph_hash` |
+| `ShapeParagraph<Hash>::hash` | `la_shape_paragraph_write_hash` |
 | `ShapeRequest { paragraph, shared, target, context, font, features, level, script, lang }` | `LaShapeRequest` |
 | `BitSet` | `LaSpan of bits` |
 | `ShapedRun { glyphs, font, unsafe_to_break, unsafe_to_concat }` | `LaShapedRun` |
@@ -995,3 +995,26 @@ Reexports refer to the same entry as the definition.
 |---|---|
 | `LayoutJob::commit_txn` | `la_layout_job_commit_txn` |
 | `LayoutJob::rollback_txn` | `la_layout_job_rollback_txn` |
+
+## Reproduction
+
+Use the lane's pinned Laser and Lean binaries, Clang, wasm-ld, Node and the Rust
+toolchain selected by Exact3. Run from a fresh lane export with the same layout.
+
+```bash
+source /home/ccheever/k-port/lanes/layout-api-lead/lane-env.sh
+export TMPDIR="$LANE_ROOT/scratch"
+cd "$LANE_ROOT/rust"
+cargo test --release --offline --locked -p exact-layout
+cd "$LANE_ROOT/laser/examples/exact3/layout/api"
+python3 -B oracle/run.py
+python3 -B oracle/mutate.py
+```
+
+oracle/run.py lists the fixed join order, runs laser test and verifies the core
+and test transport with Lean at both widths. It builds optimized and forced-check
+variants. The unmodified Cargo package is linked only to oracle/check.rs, the
+test and fixture producer. oracle/probe.lsrk transports raw words for the tests.
+oracle/check.mjs replays the same checked answers on Wasm32, including the output
+length and untouched tail. Outputs and generated bindings go to scratch/core.
+No oracle, binding or product adapter earns production coverage.
