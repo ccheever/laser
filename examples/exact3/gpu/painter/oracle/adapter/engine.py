@@ -112,3 +112,9 @@ def install(src,replace):
         assert!(gp_engine::gp_ink(rgba,1.,false,&mut dst).unwrap());
         dst.map(f32::from_bits)''')
     replace(src/'gpu.rs','fn solid(', 'let c=color; Self::Solid({'+color_body.replace(',1.,false',',alpha,false')+'})')
+    file=src/'destination.rs'
+    replace(file,'pub(crate) fn entry(', '''let e=gp_copy::gp_entry(self as u32).unwrap();
+        (e!=u32::MAX).then_some(e as usize)''')
+    splice(file,"/// The spans of one shape","/// The most a list","")
+    file.write_text(file.read_text().split("/// A list's destination reads as they are planned")[0]
+        +(here/'copies.rs').read_text())

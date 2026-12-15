@@ -111,3 +111,23 @@ container, pending upload queue, raster callback and Arc pixel cache.
 floored ink and straight blur tint. Checked u64 multiplication initially
 failed the Wasm link with undefined symbol __multi3. A prechecked binary
 product in K works on both targets.
+
+## Destination reads and saved clips
+
+28 copy fixtures check span splitting, stable row order, per-chunk cost,
+exact box placement and grouping, per-pixel shading, fractional erase and
+addition and all three refusal counters. The replay compares span metadata
+including byte lengths. The bridge borrows the corresponding byte ranges
+from the original spans. K computes the source index and range. The
+adapter keeps the VecDeque of batch objects, the Rust error strings and
+fragment names. The first combined link failed with duplicate symbols
+laser_gp_capacity and laser_gp_fits. Scope these two helpers to the copy
+library at join time. Separating the comparison of batches from the cutting
+of spans resolved a Lean cutpoint failure in the test fixture.
+
+The K clip stack owns full snapshots with a length trailer. Saving a large
+mask now copies it. The original shared an Rc. Saved states are tested
+across six transitions and the reverse sequence, including scissor over
+mask and fractional intersections. The adapter holds the public mirror and
+lends storage to K. In addition to the routine Cargo suites the adapter
+runs all seven ignored hourly tests serially.
