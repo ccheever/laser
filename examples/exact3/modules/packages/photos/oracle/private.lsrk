@@ -144,3 +144,19 @@ pub fn test_single_slot() -> bool:
 	if ph_queue(edit q: one.as_mut_slice(), op: 1, id: 1, action: 3)!=18446744073709551615: return false
 	if ph_queue(edit q: one.as_mut_slice(), op: 4, id: 0, action: 0)!=0: return false
 	return one[0]==0
+
+pub fn test_empty_field() -> bool:
+	return ph_field(s: b"{\"\":7}", start: 0, key: b"")==4
+
+pub fn test_one_photo() -> bool:
+	var s: FixedArray[u64,6]=fixed_new()
+	var dst: FixedArray[u8,32]=fixed_new()
+	if ph_stage(edit s: s.as_mut_slice(), op: 0, id: b"", uri: b"", kind: 1, edit dst: dst.as_mut_slice())!=16: return false
+	if s[2]!=1 or s[3]!=0: return false
+	if ph_stage(edit s: s.as_mut_slice(), op: 4, id: b"a", uri: b"", kind: 1, edit dst: dst.as_mut_slice())!=0: return false
+	if s[3]!=1: return false
+	if ph_stage(edit s: s.as_mut_slice(), op: 1, id: b"b", uri: b"", kind: 1, edit dst: dst.as_mut_slice())!=3: return false
+	if ph_operation(destroyed: false, name: b"pickMedia")!=1: return false
+	if ph_operation(destroyed: false, name: b"queryLibrary")!=2: return false
+	if ph_operation(destroyed: false, name: b"unknown")!=3: return false
+	return ph_operation(destroyed: true, name: b"queryLibrary")==4

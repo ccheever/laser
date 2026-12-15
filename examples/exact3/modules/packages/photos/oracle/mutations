@@ -24,3 +24,7 @@ single_slot	if op==4:	if false:
 single_slot	if i<end and q[i]==id:	if i<=end and q[i]==id:
 single_slot	if op==2:	if true:
 single_slot	if q.len-end<2:	if false:
+empty_field	if end>=i+2 and	if end>i+2 and
+one_photo	if s[2]<1: s[2]=1	if false: s[2]=1
+one_photo	if op==4: s[3]+=1	if op!=4: s[3]+=1
+one_photo	if destroyed: return 4	if true: return 4
