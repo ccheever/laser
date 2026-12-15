@@ -57,6 +57,15 @@ for (const line of fs.readFileSync("vectors.tsv","utf8").trimEnd().split("\n")) 
     }
     function run() {
         switch (kind) {
+            case "links": {
+                const ends=words(b.length/8), ids=words(b.length/8);
+                new Uint8Array(ends.copy.buffer,ends.copy.byteOffset,ends.copy.byteLength).set(Buffer.from(b,"hex"));
+                const text=hex(a);
+                assert.equal(call("link_index",text,ends,ids),1);
+                assert.equal(Buffer.from(ids.copy.buffer,ids.copy.byteOffset,ids.copy.byteLength).toString("hex"),d);
+                call("link_query",text,ends,ids,hex(c));
+                return data.getBigUint64(out,true);
+            }
             case "payload": payload(a); return a;
             case "selection": {
                 const fields=Buffer.from(b,"hex");

@@ -83,5 +83,6 @@ fn main() {
         let copy=value.clone();
         println!("payload\t{}\t{}",hex(&prefix(&value)),hex(&prefix(&copy)));
     }
+    link_vectors();
 }
 mod k { include!("negative.rs"); }

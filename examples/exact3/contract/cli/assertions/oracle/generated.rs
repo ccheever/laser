@@ -418,6 +418,15 @@ fn generated(count:usize) {
         };
         assert_eq!(k::cli_why_select(mode,owner.as_bytes(),s.as_bytes(),query.as_bytes()).unwrap(),
                    expected as u32,"select {mode} {owner:?} {s:?} {query:?}");
+        let list=[s.as_str(),"x","x","",query.as_str(),s.as_str(),"x","λ"];
+        let link_name=if i%2==0 {"x"} else {query.as_str()};
+        let (names,ends,order,span_ids)=links(&list[..(i%9)],link_name);
+        let mut ids=vec![u32::MAX;ends.len()];
+        assert!(k::cli_link_index(names.as_bytes(),&ends,&mut ids).unwrap());
+        assert_eq!(ids,order,"link order {i} {list:?}");
+        assert_eq!(k::cli_link_query(names.as_bytes(),&ends,&ids,link_name.as_bytes()).unwrap(),
+                    span_ids,"link range {i} {list:?} {link_name:?}");
+        assert!(!k::cli_link_index(&[0xff],&[1],&mut [0]).unwrap());
         let expr=Expr::Call(s.clone(),vec![Expr::Ident(owner,span),Expr::Number(1.,span),
                          Expr::Call(query,vec![Expr::Ident(s.clone(),span)],span)],span);
         let events=reference_events(&expr);

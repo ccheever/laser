@@ -30,9 +30,9 @@ elif module=='page_errors.lsrk':
 elif module==lower[1]:
     prefix='from "text.lsrk" import base_compare\n'
     parts+=lower
-elif module=='matches.lsrk':
+elif module in ('matches.lsrk','links.lsrk'):
     prefix='from "text.lsrk" import base_compare\n'
-    parts+=['matches.lsrk']
+    parts+=[module]
 elif module=='why.lsrk':
     prefix='from "text.lsrk" import base_compare\n'
     parts+=['why.lsrk']

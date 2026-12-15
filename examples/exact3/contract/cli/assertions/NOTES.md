@@ -103,3 +103,13 @@ successful recomputation commits it. `cli_derive_order` selects
 executable ownerless derives in declaration order. The VM bridge
 converts values at reads and writes. The borrowed `slot` API has one
 temporary result, replaced on each call.
+
+## Provenance indexes
+
+`cli_link_index` takes the projected, concatenated provider or injector
+keys and their exclusive byte ends. It sorts row IDs by UTF-8 bytes
+and then declaration ordinal. `cli_link_query` binary searches for the
+first and past-last match. The adapter borrows the component names
+in projection order and converts the indicated IDs to JSON strings.
+The Rust `PureAssertScope` bridge also uses the shared payload rows for
+the values addressed by the K derive index.

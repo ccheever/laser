@@ -21,8 +21,8 @@ def install(work,rust):
     vn=splice(read('vnext'),'pub(crate) fn format_value','fn eval_code','format.rs')
     vn+='\n'+(here/'value.rs').read_text()+'\n'+(here/'payload.rs').read_text()
     vn=vn.replace('name == "#locale" || name == "#format"','cli_k::cli_assert_slot(name.as_bytes()).unwrap()')
-    vn=vn.replace('pub(crate) derive_cache: BTreeMap<u32, Value>,','index: Vec<u32>, derive_cache: Vec<Value>,')
-    vn=vn.replace('derive_cache: BTreeMap::new(),','index: vec![0;plan.derives.len()+1], derive_cache: Vec::new(),')
+    vn=vn.replace('pub(crate) derive_cache: BTreeMap<u32, Value>,','index: Vec<u32>, derive_cache: Payloads,')
+    vn=vn.replace('derive_cache: BTreeMap::new(),','index: vec![0;plan.derives.len()+1], derive_cache: Payloads::new(plan.derives.len()),')
     vn=splice(vn,'    fn derive(&mut self','    fn executable','derive.rs')
     vn=vn[:vn.index('fn eval_code')]+vn[vn.index('pub(crate) fn assert_err'):]
     vn=splice(vn,'/// Evaluate all top-level','/// Export all source-resident','asserts.rs')
@@ -30,7 +30,22 @@ def install(work,rust):
     vn+='\n'+(here/'preview_input.rs').read_text()
     vn=splice(vn,'pub fn why_path_json','struct ProvenanceCtx','query.rs')
     vn=splice(vn,'fn component_blast_radius','fn collect_ident_refs','why.rs')
-    vn+='\n'+(here/'edges.rs').read_text()
+    edges=(here/'edges.rs').read_text()
+    edges=edges[:edges.index('    for (name,components)')]+"""    for p in &c.provides {
+        for component in injectors.get(&p.name) {edge(4,&p.name,component);}
+    }
+"""+edges[edges.index('    let names ='):]
+    vn+='\n'+edges+'\n'+(here/'links.rs').read_text()
+    vn=vn.replace('&BTreeMap<String,Vec<String>>',"&WhyLinks<'_>")
+    vn=vn.replace('use std::collections::{BTreeMap, BTreeSet};','use std::collections::BTreeSet;')
+    vn=vn[:vn.index('    // Precompute cross-file')]+"""    let providers_of=WhyLinks::new(file.components.iter().flat_map(|c|
+        c.provides.iter().map(move |p|(p.name.as_str(),c.name.as_str()))));
+    let injectors_of=WhyLinks::new(file.components.iter().flat_map(|c|
+        c.injects.iter().map(move |p|(p.name.as_str(),c.name.as_str()))));
+""" +vn[vn.index('    // Top-level `fn`.'):]
+    for recv in ['providers_of.get(&inj.name)','injectors_of.get(&b.name)']:
+        vn=vn.replace(recv+'.cloned().unwrap_or_default()',recv)
+
     vn=splice(vn,'fn collect_ident_refs','fn stmts_assign','matches.rs')
     vn+='\n'+(here/'refs_input.rs').read_text()
     i=vn.index('fn collect_why_matches')
