@@ -273,13 +273,14 @@ cause. Preserve the separate results.
 
 ## Final evidence at the port boundary
 
-[observed] Native64 and wasm32 Lean verification each approved 538
-sites and retained 285 checks. The library hash is in evidence.json.
-Twenty Rust harvest tests generated the inputs. All 428 test functions
+[observed] Native64 and wasm32 Lean verification each approved 1,005
+sites and retained 459 checks. The library hash is in evidence.json.
+Twenty-one Rust harvest tests generated inputs. All 499 test functions
 passed on optimized native, ASan/UBSan native, Pilot and Node Wasm.
-This includes one K-only storage refusal. The other functions can hold
-many comparisons and some include assertions about private protocol
-steps. All 64 mutations failed a test. The unmodified active Rust
+Sixteen functions are handwritten K checks. The rest come from the
+harvest harness and include scripted intermediate steps. A test can
+contain many comparisons. The count is not a count of independent
+Rust fixtures. All 122 mutations failed a test. The unmodified active Rust
 suites passed through the adapter (170 Ibex and 41 Android session).
 Each suite ignores one test upstream. See the integration misses and
 JVM probe above for failures outside these suites.
@@ -300,10 +301,10 @@ not reproduce on stock in either run. Its cause remains unresolved.
 
 ## Audit after the steering update
 
-[observed] The silent-error audit found two literal eq_at needles, no
+[observed] The final audit found five literal eq_at needles, no
 missing calls, no duplicate definitions, no f32 arithmetic, no Slice[i64]
 and no arenas in the joined implementation. The largest library function
-used 704 bytes of explicit local arrays. The exhaustive text fixture does
+used 4,096 bytes of explicit local arrays. The exhaustive text fixture does
 exceed 64 KiB. The test build now requests a 1 MiB Wasm stack at link
 time and checks it at runtime. A new regression writes at offsets 0,
 65536 and 131073, verifies the high-byte expansion, and checks the guards.
@@ -311,3 +312,75 @@ The old Node workaround that moved the stack by hand is gone.
 oracle/audit.py checks every joined module, including replay-only helpers.
 Its six negative examples must fail. K-only builds and replay can run
 without the Rust tree. Full comparisons take RUST_TREE explicitly.
+
+
+[observed] The audit stopped a newly introduced collision with the
+string stride helper before any build. It printed
+`AssertionError: ['ibx_stride']`. Renamed the wire function to
+`ibx_element_width`. All eight shape widths now have Rust vectors.
+The full join contains 188 definitions. The scan uses a closed intrinsic
+list and source patterns. It cannot prove correct lowering for all
+possible inputs. The full build with RUST_TREE unset matched the joined
+source hash from integration.
+
+## Request and completion pass
+
+[observed] Revisited all twelve partial files. An actor stores six u64
+clock and mode words. Key insertion keeps a four-byte length and the
+normalized origin. The vendored grants key builder and grant membership
+now run in the adapter. A local request uses two header words and
+eight bytes per ID slot plus Rust shape storage. The callback uses a
+stage tag and completion record. Only the Rust slot holds a callback
+reference. K sequences the borrow, call and release. A first attempt
+to mutate through a read-only view failed with LSR1003. Separating
+the read helper from the write kept each mutable loan local.
+
+[observed] The session passes three u64 words through epoch transitions
+under its lock. The original Rust trace checks lock release on teardown
+and the maximum epoch. K selects cumulative reset, clear and restore,
+or clear and revoke. The account keys and policy graph still have Rust
+owners. HTTP and entropy now use explicit requests. A failed DNS or
+send must still recheck the lease before returning the transport error.
+Redirect method changes, missing Location and the ten-hop refusal have
+separate assertions. The seven live prelude callback slots and the
+probe behavior share one selector.
+
+[observed] The carrier counts replacements only after lookup and
+validation. The worker processes a new item after a disconnected
+reply receiver. Signature traversal uses two u64 indices. The argument
+root cursor uses one. A bad count before decoding and a failure after
+pushing a root have different cleanup obligations. K also selects
+template capture, fresh evaluation or propagation from actual init
+traces. The Intl tests read JS module properties for notation, currency,
+numeric options and truthiness. Abort runs a second signal check after
+allocation and writes the reason before committing the flag. The tests
+include repeated abort and a scripted reentrant abort.
+
+[observed] A runtime harvest initially failed with E0277
+`can't compare str with &str`. Removed an extra dereference and bound
+the pair of parameter IDs. A focused build also saw E0425
+`cannot find function ibx_truth in module crate::k` after the next
+adapter was edited during that run. Rebuilding the combined archive
+and repeating both focused suites passed. Keep adapters fixed until
+the library check has finished.
+
+[observed] [Twelve probes](repro/README.md) distinguish missing
+implementations from source syntax limits. The pinned Rust URL check
+passed one test. A first attempt reused a cached harvest artifact
+and printed `0 passed`. The separate reference build now selects a
+package-specific test profile and requires exactly one pass. The
+combining-acute example returns a different actual key in K. The
+two probes lock down the divergence to make it visible. They are
+excluded from the 499 parity checks. A regression in grant decisions
+rules out adoption. The other ten probes reach an outstanding operation
+and establish no equivalence beyond it.
+
+[inferred] Fixed records, indexed buffers and explicit completions
+avoided a new language requirement for the control paths. Scalar
+stages add crossings and a missed stage could skip cleanup. Record
+the order as well as the result before fusing calls. The writer
+experiment remains the only measured workload. A future integrated
+comparison needs the same validated plan, live realm, cache state,
+guest work, counters, caller ownership and failure paths on both
+sides. Measure allocations, peak memory and crossings per turn along
+with paired latency. The shipping implementation stays in place.
