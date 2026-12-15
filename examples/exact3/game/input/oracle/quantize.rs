@@ -1,0 +1,18 @@
+mod k {
+    include!(concat!(env!("W"), "/q/quantize.rs"));
+}
+fn main() {
+    let mut seed = 0x7130_ab1du32;
+    let cases = [
+        0, 1, 0x80000000, 0x7f7fffff, 0xff7fffff, 0x47800000, 0xc7800000,
+        0x3affffff, 0x3b000000, 0xbb000000, 0x7fc00000, 0x7f800000,
+    ];
+    for v in cases.into_iter().chain((0..100_000).map(|_| {
+        seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        seed
+    })) {
+        assert_eq!(k::gi_quantize(v).unwrap(),
+            exact_game_input::quantize(f32::from_bits(v)).to_bits(), "{v:x}");
+    }
+    println!("100012 quantizations agreed");
+}

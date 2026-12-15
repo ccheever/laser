@@ -1,0 +1,93 @@
+// Clamping precedes conversion. The band inputs are sums of raw i32
+// coordinates, so the first and last sampled rows fit in a positive i32.
+fn sh_first_row(y: f64) -> u32:
+	facets no_gc
+	if y<=0.0: return 0
+	return as_u32(f64_to_js_i32(y/SH_SCALE))
+
+fn sh_past_row(y: f64) -> u32:
+	facets no_gc
+	if y<=0.0: return 0
+	return as_u32(sh_edge_up(value: y/SH_SCALE))
+// The least representable coordinate can never be strictly after y.
+// Use it as an empty accumulator, preserving i32::MAX as a real edge.
+fn sh_consider(y,best: i32,value: f64) -> i32:
+	facets no_gc
+	let v=sh_edge_up(value:)
+	if v>y and (best==SH_MIN_EDGE or v<best): return v
+	return best
+
+fn sh_interval_edge(y,best: i32,base,lo,hi,margin: f64) -> i32:
+	facets no_gc
+	certify no_alloc, no_trap
+	let a=sh_consider(y:,best:,value: base+lo-margin)
+	return sh_consider(y:,best: a,value: base+hi+margin)
+
+fn sh_inset_edge(y,best: i32,base,top,w,h,margin: f64,radii: ShCorners) -> i32:
+	facets no_gc
+	certify no_alloc, no_trap
+	if w<=0.0 or h<=0.0: return best
+	let bottom=top+h
+	let r=sh_normalize(w:,h:,r: radii)
+	var b=sh_interval_edge(y:,best:,base:,lo: top,hi: bottom,margin:)
+	b=sh_consider(y:,best: b,value: base+(top+r.ay))
+	b=sh_consider(y:,best: b,value: base+(top+r.by))
+	b=sh_consider(y:,best: b,value: base+(bottom-r.cy))
+	return sh_consider(y:,best: b,value: base+(bottom-r.dy))
+
+fn sh_mask_edge(y,best: i32,base,margin: f64,data: Slice[u8],stride,rows: u32,threshold: u8) -> i32:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	if stride==0 or rows==0 or data.len==0: return best
+	var b=best
+	// Earlier rows end at or before the cursor, including the margin.
+	let first=sh_first_row(y: i32_to_f64(y)-base-margin)
+	if first>=rows or first>data.len/stride: return best
+	var index=first*%stride
+	for row in first..<rows:
+		if index>=data.len: break
+		let lo=u32_to_f64(row)*SH_SCALE
+		if b!=SH_MIN_EDGE and base+lo-margin>=i32_to_f64(b): break
+		var n=data.len-index
+		if n>stride: n=stride
+		if base+(lo+SH_SCALE)+margin>i32_to_f64(y):
+			for i in 0..<n:
+				let pos=index+%i
+				if pos>=data.len: break
+				if data[pos]>threshold:
+					b=sh_interval_edge(y:,best: b,base:,lo:,hi: lo+SH_SCALE,margin:)
+					break
+		index=index+%n
+	return b
+
+@export_abi
+fn sh_next_band_y(y: i32,shapes,points: Slice[i32],data: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	certify no_alloc
+	if shapes.len%SH_ROW!=0: return SH_BAD_EDGE
+	var best=SH_MIN_EDGE
+	let count=shapes.len/SH_ROW
+	for i in 0..<count:
+		let s=sh_read(rows: shapes,at: i*SH_ROW)
+		if not sh_valid(s:,coords: points.len,bytes: data.len): return SH_BAD_EDGE
+		let base=sh_raw(s.oy)
+		let margin=sh_greater(a: 0.0,b: sh_raw(s.margin))
+		let off=as_u32(s.x)
+		let n=as_u32(s.y)
+		if s.kind==SH_MASK:
+			let bytes=data.tail(off)
+			best=sh_mask_edge(y:,best:,base:,margin:,data: bytes.take(n),stride: sh_dim(low: s.h,high: s.ax,n:),rows: sh_dim(low: s.ay,high: s.bx,n:),threshold: as_u8(s.w))
+		else if s.kind==SH_POLYGON:
+			if n<3: continue
+			for j in 0..<n:
+				let v=sh_raw(points[off+j*2+1])
+				best=sh_interval_edge(y:,best:,base:,lo: v,hi: v,margin:)
+		else if s.kind==SH_INSET:
+			best=sh_inset_edge(y:,best:,base:,top: sh_raw(s.y),w: sh_raw(s.w),h: sh_raw(s.h),margin:,radii: sh_corners(s))
+		else:
+			var r=s.h
+			if s.kind==SH_CIRCLE: r=s.w
+			if s.w<=0 or r<=0: continue
+			let cy=sh_raw(s.y)
+			best=sh_interval_edge(y:,best:,base:,lo: cy-sh_raw(r),hi: cy+sh_raw(r),margin:)
+	return as_i64(best)

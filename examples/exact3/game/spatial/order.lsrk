@@ -1,0 +1,11 @@
+@export_abi
+pub fn game_space_starts(edit ends: Slice[u64], narrow: bool) -> bool:
+	facets no_gc
+	var start: u64=0
+	for i in 0..<ends.len:
+		let n=ends[i]
+		if n>0xffffffffffffffff-start: return false
+		if narrow and start+n>0xffffffff: return false
+		ends[i]=start
+		start+=n
+	return true
