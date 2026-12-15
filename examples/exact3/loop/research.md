@@ -405,3 +405,20 @@ malformed UTF-8 conversion, shell arguments, capture results and
 I/O messages. These probes exclude the full group adapters. The
 group's own Darwin run still reports a wide ps assertion in both
 the stock and adapted suites. Keep that evidence separate from Linux.
+
+## Linux joined run at a6d45619e
+
+The full check passed with the process services, unit commands and
+margins. The capture matched 248 input files at that revision. All
+89 records and 503 fields passed, as did the three include traversals
+and the 278 process policy and 17 process text calls in Wasm. Linux
+passed 13 process originals in each of stock and adapted form, 38
+replay batches per mode and the 14 mutation controls.
+
+Scheduling passed 78 batches per mode with 774 distinct observations
+and 1,956 Wasm calls. Units passed 1,293 batches per mode. The joined
+native overlay passed 16 original cases and two contracts. It recorded
+507 scheduler selections and 45 dependency lookups. Both bypasses
+failed their intended cases. These counts overlap the standalone
+checks. The later game step, ordered refusal and route changes have
+separate unit evidence.
