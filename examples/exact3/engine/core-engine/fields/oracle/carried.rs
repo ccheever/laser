@@ -190,10 +190,15 @@ fn carried() {
         "\x60\x60\x60~ ",
         "~~~\x60 \nbody\n~~~",
     ] {
+        let text = markdown_text(s);
         println!(
             "md\t{}\t{}",
             hex(s.as_bytes()),
-            hex(markdown_text(s).as_bytes())
+            if text.is_empty() {
+                "-".to_owned()
+            } else {
+                hex(text.as_bytes())
+            }
         );
     }
     for key in [

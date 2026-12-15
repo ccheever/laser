@@ -95,6 +95,7 @@ def test(kind, row):
 '''
     if kind=='md':
         h,answer=row
+        if answer=='-': answer=''
         return f'''	var w: FixedArray[u8,65536]=fixed_new()
 	var dst: FixedArray[u8,128]=fixed_new()
 	if ce_markdown_text(text:{lit(h)},edit w:w.as_mut_slice(),edit dst:dst.as_mut_slice())!={len(answer)//2}: return false
