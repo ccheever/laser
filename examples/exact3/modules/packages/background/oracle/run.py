@@ -18,18 +18,55 @@ vectors = subprocess.check_output(cargo,cwd=tree,text=True) if len(sys.argv)==1 
 if vectors: Path('oracle/vectors.jsonl').write_text(vectors)
 rows = [json.loads(line) for line in vectors.split('\n') if line]
 def lit(s):
-    return 'b"' + ''.join(chr(x) if 32<=x<127 and x not in (34,92) else f'\\x{x:02x}' for x in s.encode()) + '"'
+    return 'b"' + ''.join(chr(x) if 32<=x<127 and x not in (34,92) else f'\\x{x:02x}' for x in (s if isinstance(s,bytes) else s.encode())) + '"'
+
+def pack(x):
+    return x.to_bytes(4,'little') if isinstance(x,int) else pack(len(x.encode()))+x.encode()
+
+def wire(x):
+    return json.dumps(x,ensure_ascii=False,separators=(',',':'))
 
 def tests():
-    for i, (kind, task, ms, result) in enumerate(rows):
-        yield f"""pub fn test_bg_{kind}_{i}() -> bool:
-	var dst: FixedArray[u8, 96]=fixed_new()
-	let n=bg_validate(task: {lit(task)}, ms: {ms}, edit dst: dst.as_mut_slice())
-	if n!={len(result.encode())}: return false
+    for i, (kind, *args) in enumerate(rows):
+        name=f'pub fn test_bg_{kind}_{i}() -> bool:'
+        result=args.pop()
+        if kind=='redirect':
+            grants,urls=args
+            tag,hop,url=result
+            assert not tag or urls[hop]==url
+            g=lit(b''.join(pack(x) for row in grants for x in row))
+            u=lit(b''.join(pack(x) for x in urls))
+            yield f"{name}\n\treturn bg_redirect(g: {g}, urls: {u})=={(hop<<32)|tag}\n"
+            continue
+        locals_k=''
+        if kind in ('initial','ids','step'):
+            result=wire(result)
+            param=''
+            if args:
+                data=wire(args[0])
+                param=f's: {lit(data)}, '
+                if kind=='step':
+                    size=max(len(data.encode()),len(result.encode()))
+                    for buf in ('value','tmp'):
+                        locals_k+=f'var {buf}: FixedArray[u8, {size}]=fixed_new()\n\t'
+                        param+=f'edit {buf}: {buf}.as_mut_slice(), '
+            call=f'bg_{kind}({param}edit dst: dst.as_mut_slice())'
+        elif kind=='schema':
+            call='bg_schema(edit dst: dst.as_mut_slice())'
+        elif kind=='validate':
+            task,ms=args
+            call=f'bg_validate(task: {lit(task)}, ms: {ms}, edit dst: dst.as_mut_slice())'
+        else:
+            raise ValueError(kind)
+        n=len(result.encode())
+        yield f"""{name}
+	var dst: FixedArray[u8, {max(n,1)}]=fixed_new()
+	{locals_k}let n={call}
+	if n!={n}: return false
 	return base_compare(a: dst.as_slice().take(n), b: {lit(result)})==0
 """
 
-src = '\n'.join(Path(p+'.lsrk').read_text() for p in ['vendor/base/text','vendor/base/radix','lib'])
+src = '\n'.join(line for p in Path("order").read_text().split() for line in Path(p+'.lsrk').read_text().split('\n') if not line.startswith("from "))
 def run(name, args, expect=True):
     proc=subprocess.run(args,cwd=tmp,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     (tmp/(name+'.log')).write_text(proc.stdout)
