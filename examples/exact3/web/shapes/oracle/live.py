@@ -8,9 +8,9 @@ import shutil
 
 def instrument(bridge):
     source=bridge.replace('pub fn emit(', '#[track_caller]\npub fn emit(',1)
-    marker='return String::from_utf8(dst).unwrap();'
+    marker='\n    answer\n}'
     assert source.count(marker)==1
-    source=source.replace(marker,'let answer=String::from_utf8(dst).unwrap(); completed(op); return answer;')
+    source=source.replace(marker,'\n    completed(op);'+marker)
     return source+'\n'+Path('oracle/adapter/live_calls.rs').read_text()
 
 

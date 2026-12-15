@@ -16,6 +16,11 @@ def bake(s,capture):
         s+='\n'+Path('oracle/bake-cases.rs').read_text().replace('// BAKED',body).replace('// DEFER',defer)
     else:
         s=s[:k]+Path('oracle/adapter/defer.rs').read_text()+s[l:i]+Path('oracle/adapter/bake.rs').read_text()+s[j:]
+        s=s.replace('content: BTreeMap<usize, BTreeMap<String, Content>>','content: BTreeMap<usize, ContentIndex>')
+        s=s[:s.index('                if !contents.contains_key(source)')]+"""                let content=contents.load(source)?;
+"""+s[s.index('                let mut key = String::new();'):]
+        s=s.replace('contents[source].data(site)','content.data(site)')
+        s+='\n'+Path('oracle/adapter/cache.rs').read_text()
         s=s.replace('rows.push(format!("[{key},{children}]"));','rows.extend([key,children]);')
         s=s.replace('format!("[{}]", rows.join(","))','crate::shapes_bridge::emit(46,&[0,0],&rows.iter().map(String::as_str).collect::<Vec<_>>())')
         s=s.replace('format!("children:{item}[1]")','crate::shapes_bridge::emit(46,&[1,0],&[&item])')

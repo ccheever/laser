@@ -2,8 +2,12 @@
 // preorder directly so a newline wrapper and its br each consume one key.
 fn web_shapes_escape(edit p: i64, edit d: Slice[u8], s: Slice[u8], html: bool, quoted: bool) -> unit:
 	facets fuel
-	var start: u32=0
-	var i: u32=0
+	web_shapes_escape_from(offset: 0, edit p:, edit d:, s:, html:, quoted:)
+
+fn web_shapes_escape_from(offset: u32, edit p: i64, edit d: Slice[u8], s: Slice[u8], html: bool, quoted: bool) -> unit:
+	facets fuel
+	var start=offset
+	var i=offset
 	let hex=b"0123456789abcdef"
 	while i<s.len:
 		let c=s[i]
@@ -242,4 +246,13 @@ fn web_shapes_content(a, e: Slice[u32], t: Slice[u8], edit d: Slice[u8]) -> i64:
 			web_shapes_put(edit p:, edit d:, s: b"]}")
 	if not html and mode!=4:
 		web_shapes_put(edit p:, edit d:, s: b"]")
+	return p
+
+// The prefix ends at a scalar boundary and supplies the preceding bytes
+// when "-->" straddles two independently escaped name fragments.
+fn web_shapes_fragment(e: Slice[u32], t: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	if e.len!=3: return -3
+	var p: i64=0
+	web_shapes_escape_from(offset: e[1], edit p:, edit d:, s: t, html: false, quoted: true)
 	return p

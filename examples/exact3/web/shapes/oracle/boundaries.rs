@@ -235,7 +235,7 @@ fn group_checks() {
         };
         observe::record(50, &[], &fields, &result);
     }
-    for test in 0..14 {
+    for test in 0..17 {
         let mut out = Shapes::default();
         let mut siblings: BTreeMap<_, Vec<(u32, Column)>> = BTreeMap::new();
         let mut args = vec![1];
@@ -271,6 +271,10 @@ fn group_checks() {
                     _ => (),
                 }
             }
+            if test == 14 || test == 15 {
+                key.stringify = true;
+                key.fast = test == 15;
+            }
             if test == 13 && i % 3 != 0 {
                 arm = 2;
             }
@@ -288,7 +292,7 @@ fn group_checks() {
                 siblings.entry((parent, arm)).or_default().push((
                     order,
                     Column {
-                        nodes: [i * 3, i * 3 + 1, i * 3 + 2],
+                        nodes: [i * 3, i * 3 + 1, if test==16 {0} else {i * 3 + 2}],
                         record: i,
                         key,
                     },
@@ -307,6 +311,13 @@ fn group_checks() {
             result.push(';');
         }
         observe::record(51, &args, &fields, &result);
+        for i in 0..8 { args.extend([i*3,i*3+1,if test==16 {0} else {i*3+2}]); }
+        result.push('|');
+        for (id,s) in out.sites {
+            let flags=s.first as u32 + 2*s.fast as u32 + 4*s.stringify as u32;
+            result.push_str(&format!("{id},{},{},{flags};",s.level,s.group));
+        }
+        observe::record(62, &args, &fields, &result);
     }
 }
 

@@ -104,11 +104,11 @@ fn web_component_factories_emit(a, e: Slice[u32], t: Slice[u8], edit d: Slice[u8
 	if a.len!=11 or as_u64(e.len)<2+as_u64(a[9])+as_u64(a[10]): return -3
 	let start=1+a[9]+a[10]
 	let count=e.len-1-start
-	let hoist=a[5]!=0 and a[6]!=0 and a[7]!=0
+	let hoist=a[5]!=0 and a[6]!=0 and (a[7]&1)!=0
 	var p: i64=0
 	if hoist:
 		web_shapes_put(edit p:, edit d:, s: b"10000000000function j")
-		web_shapes_num(edit p:, edit d:, n: a[8])
+		web_shapes_serial(edit p:, edit d:, n: (as_u64(a[7]>>1)<<32)|as_u64(a[8]))
 		web_shapes_put(edit p:, edit d:, s: b"(k")
 		web_shapes_names(edit p:, edit d:, e:, t:, start:, count:, comma: true)
 		web_shapes_put(edit p:, edit d:, s: b"){return ")
@@ -142,7 +142,7 @@ fn web_component_factories_emit(a, e: Slice[u32], t: Slice[u8], edit d: Slice[u8
 		else:
 			if hoist:
 				web_shapes_put(edit p:, edit d:, s: b",()=>j")
-				web_shapes_num(edit p:, edit d:, n: a[8])
+				web_shapes_serial(edit p:, edit d:, n: (as_u64(a[7]>>1)<<32)|as_u64(a[8]))
 				web_shapes_put(edit p:, edit d:, s: b"(k")
 				web_shapes_names(edit p:, edit d:, e:, t:, start:, count:, comma: true)
 				web_shapes_put(edit p:, edit d:, s: b")")
@@ -201,7 +201,7 @@ fn web_shapes_numeric(a, e: Slice[u32], edit d: Slice[u8]) -> i64:
 // A phase 1 completion carries the answer. Only F marks expr_finite.
 fn web_shapes_argument(a, e: Slice[u32], t: Slice[u8], edit d: Slice[u8]) -> i64:
 	facets fuel
-	if a.len!=3 or e.len!=3 or a[1]>1: return -3
+	if a.len!=3 or (e.len!=3 and e.len!=4) or a[1]>1: return -3
 	var p: i64=0
 	let name=t.take(e[1])
 	if a[0]!=0 and (name.len==0 or name[0]!=64):
@@ -212,7 +212,10 @@ fn web_shapes_argument(a, e: Slice[u32], t: Slice[u8], edit d: Slice[u8]) -> i64
 			web_shapes_put(edit p:, edit d:, s: b"Ffinite(")
 			web_shapes_field(edit p:, edit d:, e:, t:, i: 1)
 			web_shapes_put(edit p:, edit d:, s: b",\"")
-			web_shapes_escape(edit p:, edit d:, s: name, html: false, quoted: true)
+			if e.len==4:
+				web_shapes_field(edit p:, edit d:, e:, t:, i: 2)
+			else:
+				web_shapes_escape(edit p:, edit d:, s: name, html: false, quoted: true)
 			web_shapes_put(edit p:, edit d:, s: b"\")")
 			return p
 	web_shapes_put(edit p:, edit d:, s: b"V")

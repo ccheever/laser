@@ -22,9 +22,9 @@ def bypass(work,run):
     for fault in [False,True]:
         bridge=Path('oracle/adapter/bridge.rs').read_text()
         if fault:
-            bridge=bridge.replace('let mut ends =','return String::new(); let mut ends =',1)
+            bridge=bridge.replace('let bytes = fields.iter()', 'return String::new(); let bytes = fields.iter()',1)
         (work/'bridge.rs').write_text(bridge)
-        run('rustc','--edition=2021',work/'calls.rs','-L',work,'-lstatic=shapes','-o',work/'calls',
+        run('rustc','--edition=2021',work/'calls.rs','--cfg','bridge_fault' if fault else 'bridge_checks','-L',work,'-lstatic=shapes','-o',work/'calls',
             env=dict(os.environ,BINDINGS=str(work/'shapes.rs')))
         total,wrong=map(int,run(work/'calls',reject=fault).split())
         assert total and wrong==(total if fault else 0)

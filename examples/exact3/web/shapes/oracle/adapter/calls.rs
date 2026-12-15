@@ -5,6 +5,7 @@ mod bridge {
 }
 include!("decode.rs");
 fn main() {
+    #[cfg(bridge_checks)] bridge::check_limits();
     let mut missed = std::collections::BTreeSet::new();
     let mut ops = std::collections::BTreeSet::new();
     for line in include_str!("vectors.tsv").lines() {
@@ -16,6 +17,10 @@ fn main() {
             .windows(2)
             .map(|p| &store[p[0] as usize..p[1] as usize])
             .collect::<Vec<_>>();
+        #[cfg(bridge_checks)]
+        if matches!(op,1|2|3|10|20..=23|26) {
+            assert_eq!(bridge::referenced(op, &nums(row[1]), &fields, 4),bytes(row[4]),"indirect op {op}");
+        }
         ops.insert(op);
         if bridge::emit(op, &nums(row[1]), &fields) != bytes(row[4]) {
             missed.insert(op);

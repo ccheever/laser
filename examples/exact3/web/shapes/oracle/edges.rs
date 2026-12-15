@@ -166,7 +166,7 @@ fn main() {
     }
     for flat in [false, true] {
         for filled in [false, true] {
-            slot_case(filled, flat).unwrap();
+            for base in [0, u32::MAX as usize, 1usize<<32, (1usize<<45)+13] { slot_case(filled, flat, base).unwrap(); }
         }
     }
     for (i, printer) in [
@@ -244,7 +244,7 @@ fn main() {
 struct Frame {
     slot_arm: Option<u32>,
 }
-fn slot_case(filled: bool, flat: bool) -> Result<(), String> {
+fn slot_case(filled: bool, flat: bool, base: usize) -> Result<(), String> {
     let frame = Frame {
         slot_arm: filled.then_some(2),
     };
@@ -257,6 +257,7 @@ fn slot_case(filled: bool, flat: bool) -> Result<(), String> {
     };
     let census = &mut census::Census::default();
     let split = false;
+    census.view_functions.base=base;
     let factory = "_c1";
     let has_slot = true;
     let mut call_args = vec!["k+':u7'".to_owned()];
@@ -276,7 +277,7 @@ fn slot_case(filled: bool, flat: bool) -> Result<(), String> {
     };
     observe::record(
         23,
-        &[1, 7, 0, 0, 0, 1, filled as u32, flat as u32, 0, 0, 0],
+        &[1, 7, 0, 0, 0, 1, filled as u32, flat as u32 | (((base>>32) as u32)<<1), base as u32, 0, 0],
         &fields,
         &answer,
     );

@@ -214,9 +214,9 @@ def arms(src,capture):
             _=>unreachable!()
         }
         for _ in 0..data.as_bytes()[1]-b'0' {
-            let len=rest[..10].parse::<usize>().unwrap();
-            census.view_functions.bodies.push(rest[10..10+len].to_owned());
-            rest=&rest[10+len..];
+            let (body,next)=crate::shapes_bridge::frame(rest);
+            census.view_functions.bodies.push(body.to_owned());
+            rest=next;
         }
         Ok(rest.into())"""
     path.write_text(prefix+'\n'+sig+'\n'+body.replace('// OBSERVE',call).replace('// KEY',keycase).replace('// RESULT',end)+'}\n')

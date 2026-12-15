@@ -1,0 +1,30 @@
+// Bake retains the parsed document at the insertion point K returns.
+// Compare the source bytes directly. A Rust String key orders by UTF-8.
+fn web_shapes_before(x, y: Slice[u8]) -> bool:
+	facets fuel
+	var limit=x.len
+	if y.len<limit: limit=y.len
+	for i in 0..<limit:
+		if x[i]!=y[i]: return x[i]<y[i]
+	return x.len<y.len
+
+fn web_shapes_content_index(e: Slice[u32], t: Slice[u8], before: fn(x: Slice[u8], y: Slice[u8]) -> bool, edit d: Slice[u8]) -> i64:
+	facets fuel
+	if e.len<2: return -3
+	let key=t.take(e[1])
+	var lo: u32=1
+	var hi=e.len-1
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let other=t.take(e[mid+1]).tail(e[mid])
+		if before(x: other,y: key):
+			lo=mid+1
+		else:
+			hi=mid
+	var p: i64=0
+	if lo<e.len-1 and e[lo+1]-e[lo]==key.len and t.eq_at(e[lo],key):
+		web_shapes_put(edit p:, edit d:, s: b"H")
+	else:
+		web_shapes_put(edit p:, edit d:, s: b"I")
+	web_shapes_num(edit p:, edit d:, n: lo-1)
+	return p

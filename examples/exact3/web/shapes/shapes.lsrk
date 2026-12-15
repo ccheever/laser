@@ -72,9 +72,11 @@ fn web_shapes_same(a, e: Slice[u32], t: Slice[u8], lhs, rhs: u32) -> bool:
 	let y=t.take(e[rhs+1]).tail(e[rhs])
 	return x.len==y.len and x.eq_at(0,y)
 
-fn web_shapes_read(a, e: Slice[u32], t: Slice[u8], edit d: Slice[u8]) -> i64:
+fn web_shapes_read(publish: bool, a, e: Slice[u32], t: Slice[u8], edit d: Slice[u8]) -> i64:
 	facets fuel
-	if as_u64(a.len)!=1+as_u64(e.len-1)*7: return -3
+	var width: u64=7
+	if publish: width=10
+	if as_u64(a.len)!=1+as_u64(e.len-1)*width: return -3
 	if a[0]==0: return 0
 	var order: Arena[u32]=arena_new((e.len-1)*4)
 	let n=e.len-1
@@ -91,6 +93,12 @@ fn web_shapes_read(a, e: Slice[u32], t: Slice[u8], edit d: Slice[u8]) -> i64:
 		order[j]=i
 	var p: i64=0
 	var begin: u32=0
+	var group: u32=0
+	var budget: u32=0
+	if publish:
+		if n>89478485: return -3
+		budget=n*48
+	var sites: Arena[WebShapesSite]=arena_new(budget)
 	while begin<order.len:
 		var end=begin+1
 		while end<order.len:
@@ -100,9 +108,21 @@ fn web_shapes_read(a, e: Slice[u32], t: Slice[u8], edit d: Slice[u8]) -> i64:
 			for i in begin..<end:
 				if i>begin:
 					web_shapes_put(edit p:, edit d:, s: b",")
-				web_shapes_num(edit p:, edit d:, n: order.at(i))
+				let index=order.at(i)
+				web_shapes_num(edit p:, edit d:, n: index)
+				if publish:
+					var flags: u32=0
+					if i==begin: flags=1
+					if a[7+index*7]!=0: flags+=2
+					if a[5+index*7]!=0: flags+=4
+					for level in 0..<3:
+						let id=a[1+n*7+index*3+level]
+						let row=WebShapesSite(id:, level:, group:, flags:)
+						if not web_shapes_site_insert(edit sites:, row:): return -1
+			group+=1
 			web_shapes_put(edit p:, edit d:, s: b";")
 		begin=end
+	if publish: web_shapes_site_table(edit sites:, edit p:, edit d:)
 	return p
 
 fn web_shapes_runtime(a, e: Slice[u32], t: Slice[u8], edit d: Slice[u8]) -> i64:
