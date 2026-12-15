@@ -24,3 +24,13 @@ all three engines. Inputs include the four margins from support/reach.rs.
 The emitter writes chosen literal spans directly in template order.
 This avoids repeated search and replacement and assumes the fixed
 template's unique markers, checked by comparison against Rust.
+
+[observed] Window emission uses the static JS templates as literal
+spans in K. It constructs the selected draft before compacting release
+lines in place. Callers need capacity for the untrimmed draft and may
+retry. The reference extraction includes the original control and route
+template functions, LazyParts, Selection, and window::runtime. All 137
+native comparisons matched, including nine cases replayed on all engines.
+A 25-bit selection and ten option bits avoid crossing the ABI with
+records. WebWindow and WebWindowSelection import directly for K callers.
+The shared definitions omit the mixed flags (see NOTES.md).

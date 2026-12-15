@@ -98,7 +98,7 @@ def tests():
 def replay(body):
     path=work/'replay.lsrk'
     path.write_text(body)
-    data=json.loads(run(laser,'test',path,'--json'))
+    data=json.loads(run(laser,'test',path,'--pilot-fuel','200000000','--json'))
     assert data['ok'] and data['passed'] and len(data['arms'])==3,data
     data.pop('elapsed_ms',None)
     stage['replay']=data

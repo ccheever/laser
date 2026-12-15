@@ -20,6 +20,29 @@ def extract(tree, work):
     margins=re.findall(r'\("([^"]+)", \d+\.\)',inputs)
     assert margins
     bodies.append('const EDGES: &[&str]=&'+repr(sorted(set(margins))).replace("'",'"')+';')
+    bodies+=['mod routes {',function('routes','select_template'),'}']+window_bodies(src,work)
     path=work/'reference.rs'
     path.write_text('\n'.join(bodies))
     return path
+
+def window_bodies(src,work):
+    for f in src.glob('list-window*.js'):
+        (work/f.name).write_bytes(f.read_bytes())
+    s=(src/'list_window.rs').read_text()
+    lazy=(src/'list_window_lazy.rs').read_text()
+    fields=s[s.index('#[derive(Default, Clone, Copy)]'):s.index('impl Selection')]
+    options='''impl Selection {
+        pub fn unpack(mask:u32, margin:Option<EdgeMargin>) -> Self {
+            let bit=|i:u32| mask&(1u32<<i)!=0;
+            Self {
+    '''
+    flags='document element proven estimated measured_document measured_element pins unpinned reach measured_reach measured_end start end scroll fragments patch_items literal_items fragment_children edge_margin no_edge_margin lazy recycle no_recycle'.split()
+    options+=''.join(f'{name}: bit({i}),\n' for i,name in enumerate(flags))
+    options+='margin,page_items_indexed:bit(23).then_some(bit(24)),}}\n'
+    retry=next(l for l in (src/'route_scroll.rs').read_text().splitlines() if 'const RETRY_IDENTITY:' in l)
+    limit=next(l for l in (src.parent.parent/'plan/src/strings.rs').read_text().splitlines() if 'const MAX_STRING:' in l)
+    return ['mod route_scroll {',retry,'}','mod list_window { use super::reach::EdgeMargin;',
+            fields,options,s[s.index('    pub(crate) fn estimated'):s.index('#[cfg(test)]')],
+            'mod lazy { use super::Selection; mod exact_plan {pub mod strings {',limit,'}}',
+            lazy[lazy.index('pub(super) struct LazyParts'):lazy.index('pub(super) fn classify')],
+            lazy[lazy.index('pub(super) fn parts'):lazy.index('#[cfg(test)]')],'}}']

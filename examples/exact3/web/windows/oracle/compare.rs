@@ -59,6 +59,7 @@ fn main() {
     }
     parse(&[255],true);
     let mut buf=vec![0;65536];
+    scripts(&mut buf);
     for (i,m) in [None,Some(Margin::default()),Margin::parse("0px 50%"),Some(Margin::start_only(None)),Some(Margin::start_only(Margin::parse("12.5% -0px")))].into_iter().enumerate() {
         let (tag,a,b)=pack(m);
         assert_eq!(ffi::web_margin_start_only(tag).unwrap(),pack(Some(Margin::start_only(m))).0);
@@ -75,5 +76,31 @@ fn main() {
                 println!("r {flags} {tag} {a} {b} {}",hex(expected.as_bytes()));
             }
         }
+    }
+}
+
+fn scripts(buf:&mut [u8]) {
+    let mut seed=8192u32;
+    let full=(1<<25)-1;
+    let mut cases=vec![(6,14),(10,14),(0,14),(10,0),(6|(1<<20)|(3<<23),1),(full,1023),(full,1022),(0x140b2d,234),(0x198c65a,789)];
+    let kept=cases.len();
+    for _ in 0..128 {
+        seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        cases.push((seed&full,seed.rotate_left(14)&1023));
+    }
+    for (i,(mask,opts)) in cases.into_iter().enumerate() {
+        let m=[None,Margin::parse("0px"),Some(Margin::default()),Margin::parse("5% 8px")][i%4];
+        let (tag,a,b)=pack(m);
+        let bit=|i:u32| opts&(1u32<<i)!=0;
+        let selection=list_window::Selection::unpack(mask,m);
+        let expected=list_window::runtime(bit(0),(bit(1),bit(2)),bit(3),selection,bit(4),bit(5),bit(6),(bit(7),bit(8),bit(9))).unwrap();
+        let n=ffi::web_window_runtime(mask,opts,tag,a,b,buf).unwrap();
+        let got=&buf[..usize::try_from(n).unwrap()];
+        if got!=expected.as_bytes() {
+            let loc=got.iter().zip(expected.as_bytes()).take_while(|(x,y)|x==y).count();
+            let around=|s:&[u8]| String::from_utf8_lossy(&s[loc.saturating_sub(50)..(loc+120).min(s.len())]).into_owned();
+            panic!("case {i} mask={mask} opts={opts} at {loc}:\nK {}\nR {}",around(got),around(expected.as_bytes()));
+        }
+        if i<kept {println!("w {mask} {opts} {tag} {a} {b} {}",hex(expected.as_bytes()));}
     }
 }

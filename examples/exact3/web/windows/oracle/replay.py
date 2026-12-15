@@ -21,5 +21,12 @@ def vectors(stage):
 	let size=web_reach_runtime(options: {flags}, tag: {tag}, before: {a}, after: {b}, edit dst: dst.as_mut_slice())
 	return size=={n} and dst.as_slice().eq_at(0,{literal(h)})
 '''
+        elif kind=='w':
+            mask,opts,tag,a,b,h=args
+            n=len(h)//2
+            code+=f'''	var dst: FixedArray[u8, 65536]=fixed_new()
+	let size=web_window_runtime(selection: {mask}, options: {opts}, tag: {tag}, before: {a}, after: {b}, edit dst: dst.as_mut_slice())
+	return size=={n} and dst.as_slice().eq_at(0,{literal(h)})
+'''
         else: raise ValueError(line)
     return code
