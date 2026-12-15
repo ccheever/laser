@@ -19,16 +19,16 @@ plan/src/components.rs,245,src,complete,3,semantics/components.lsrk,typed row he
 plan/src/entry.rs,13,src,complete,3,entry.lsrk,ASCII implies valid UTF-8. 10521 matched per target.
 plan/src/i18n.rs,674,src,complete,3,texts/requests.lsrk texts/plural.lsrk texts/message.lsrk texts/audit.lsrk texts/api.lsrk,sorted catalog projections and ordered variant export
 plan/src/launch_set.rs,735,src,untouched,0,,launch group
-plan/src/lib.rs,1500,src,partial,3,types.lsrk semantics/paths.lsrk semantics/sources.lsrk semantics/topology.lsrk semantics/base.lsrk semantics/validate.lsrk,semantic validation and predicates. Edits pending
-plan/src/mismatch.rs,86,src,complete,3,values/shape.lsrk values/mismatch.lsrk values/format.lsrk,first path and reason over plan projections via K
+plan/src/lib.rs,1500,src,partial,3,types.lsrk semantics/paths.lsrk semantics/sources.lsrk semantics/topology.lsrk semantics/base.lsrk semantics/validate.lsrk semantics/lookups.lsrk semantics/edits.lsrk semantics/design.lsrk semantics/diagnostics.lsrk,K checks edits and diagnostics. Five call sites still require the plan codec. Rust ABI publishes Rust carriers
+plan/src/mismatch.rs,86,src,complete,3,values/shape.lsrk values/mismatch.lsrk values/format.lsrk values/bridge.lsrk,first path and reason over plan projections via K
 plan/src/page.rs,224,src,complete,3,values/page.lsrk values/fields.lsrk values/scalar.lsrk values/page_debug.lsrk,wire fields and debug via K
 plan/src/pool.rs,248,src,complete,3,types.lsrk reader.lsrk writer.lsrk debug.lsrk pool.lsrk,Native K lent and owned strings. Cache identity uses session keys. Includes the four embedded tests.
-plan/src/shared.rs,345,src,complete,3,values/slots.lsrk values/shared.lsrk values/text.lsrk values/encode.lsrk values/format.lsrk values/projections.lsrk,K store owns shared roots and holds. Rust mirrors supply lifetime-bound views
+plan/src/shared.rs,345,src,complete,3,values/slots.lsrk values/shared.lsrk values/text.lsrk values/encode.lsrk values/format.lsrk values/projections.lsrk values/bridge.lsrk,K store owns shared roots and holds. Rust mirrors supply lifetime-bound views
 plan/src/strings.rs,325,src,complete,3,texts/hour.lsrk texts/common.lsrk texts/strings.lsrk texts/locales.lsrk texts/api.lsrk,projected locale tables and callback replies
 plan/src/surface_arguments.rs,295,src,complete,3,texts/requests.lsrk texts/surface.lsrk texts/api.lsrk,K Wasm requests for const and runtime constructors plus a borrowed slot index
 plan/src/units.rs,67,src,untouched,0,,account group
 plan/src/unsettled.rs,239,src,complete,3,code/unsettled.lsrk,frame request cursor and alias resolution
-plan/src/value.rs,1033,src,complete,3,values/scalar.lsrk values/text.lsrk values/value.lsrk values/variants.lsrk values/encode.lsrk values/shape.lsrk values/format.lsrk,K constructors projections codec identity equality shape and rendering. Rust enum is an ABI mirror
+plan/src/value.rs,1033,src,complete,3,values/scalar.lsrk values/text.lsrk values/value.lsrk values/variants.lsrk values/encode.lsrk values/shape.lsrk values/format.lsrk values/bridge.lsrk,K constructors projections codec identity equality shape and rendering. Rust enum is an ABI mirror
 plan/tests/collection.rs,1495,test,untouched,0,,collection_tests group
 plan/tests/collection/projected_order.rs,140,test,untouched,0,,collection_tests group
 plan/tests/collection_add_id.rs,315,test,untouched,0,,collection_tests group

@@ -1,6 +1,8 @@
 fn te_flow_view_case(rows: Arena[TeFlowRaw], edges: Arena[TeFlowEdge], j: TeFlowTask, data: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	if te_flow_properties(rows:, j:)!=data.read_u32_le(0): return false
+	var page: FixedArray[u32, 7]=fixed_new()
+	if te_flow_project(rows:, j:, start: j.written, edit dst: page.as_mut_slice()): return false
 	var copies: Arena[TeFlowRaw]=arena_new(0)
 	var copy=te_flow_new(3)
 	var p: u32=4
@@ -15,7 +17,15 @@ fn te_flow_view_case(rows: Arena[TeFlowRaw], edges: Arena[TeFlowEdge], j: TeFlow
 		if i!=0:
 			let left=rows.at(i-1)
 			if te_flow_same_text_item(edges:, left:, right: row)!=(data.read_u32_le(p+12)==1): return false
-		p+=16
+		if not te_flow_project(rows:, j:, start: i, edit dst: page.as_mut_slice()): return false
+		if page[0]!=row.byte or page[1]!=(row.cp|(row.tag<<24)): return false
+		if page[2]!=row.lo or page[3]!=row.hi or page[4]!=row.style: return false
+		if page[6]!=data.read_u32_le(p+16): return false
+		if kind.tag==4:
+			if page[5]!=kind.payload: return false
+		else:
+			if page[5]!=0xffffffff: return false
+		p+=20
 	if j.written>0:
 		if not te_flow_push_copied_cell(edit rows: copies, edit j: copy, source: rows.at(0)): return false
 		if copies.at(j.written).byte!=j.bytes: return false

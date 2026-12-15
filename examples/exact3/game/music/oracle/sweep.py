@@ -1,8 +1,9 @@
 """Run after check.sh. Replay the complete original captures for each fault."""
-import os, subprocess, sys
+import os, shutil, subprocess, sys
 from pathlib import Path
 from shlex import quote
 
+os.environ.setdefault('HOST_CLANG', shutil.which('clang') or 'clang')
 out = Path(os.environ['CARGO_TARGET_DIR']).resolve() / 'music-run'
 files = sys.argv[1:] or sorted(p.stem for p in Path('.').glob('*.lsrk') if not p.stem.endswith('_tests'))
 status = 0

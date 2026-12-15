@@ -13,11 +13,11 @@
           "laser build lifecycle.lsrk --lean --target=wasm32 --release -o lifecycle.wasm"
         ],
         "native64": {
-          "approved": 235,
+          "approved": 241,
           "residual": 182
         },
         "wasm32": {
-          "approved": 235,
+          "approved": 241,
           "residual": 182
         }
       }
@@ -32,13 +32,22 @@
           "cargo test --offline --locked -p exact-core-engine --lib --no-run --message-format=json",
           "rustc --edition=2021 engine/oracle/capture.rs against the reported artifacts"
         ],
-        "tests": 15,
+        "tests": 16,
         "arms": [
           "Native -O3",
           "forced ASan/UBSan",
           "Pilot"
         ],
         "refused": [
+          "held reveal",
+          "probe after reveal",
+          "closed revision",
+          "dialog override",
+          "blocked walk",
+          "expire inspector",
+          "native walk",
+          "freeze frame",
+          "return revision",
           "idle",
           "ended clock",
           "due precedence",
@@ -79,9 +88,10 @@
           "scheduled",
           "commit refusal"
         ],
-        "wasm_tests": 15,
+        "wasm_tests": 16,
         "operations": 119,
         "queue": 99,
+        "revisions": 3,
         "opens": 6,
         "kept": 6,
         "selections": 4,
@@ -96,6 +106,28 @@
     "read compiler-pin and exact3-pin",
     "sha256sum $LASER"
   ],
+  "coverage": {
+    "0": {
+      "files": 97,
+      "lines": 52243
+    },
+    "1": {
+      "files": 7,
+      "lines": 3495
+    },
+    "2": {
+      "files": 12,
+      "lines": 5662
+    },
+    "3": {
+      "files": 0,
+      "lines": 0
+    },
+    "4": {
+      "files": 0,
+      "lines": 0
+    }
+  },
   "source_sha256": "579d3f9fa765317c1731ea69e321018d612f4702db58ff56cf3e490d8a3993e3",
   "files": 116
 }

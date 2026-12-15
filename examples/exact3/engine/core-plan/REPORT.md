@@ -10,51 +10,49 @@ and wasm32 still require standalone joins. See BLOCKERS.md for probes.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead owns index
-and session, 1,267 and 510 production K lines respectively. Sixteen
-other groups can start from the published interfaces. Window, region,
-display and hello test groups await linked execution. Seven collaborator directories landed at 95645d51d. Catalogue,
-bytecode, clocks, links, sites and native supplied implementation
-fragments. Display supplied its interface. Three notes answered,
-no shared layout changes. All 320 vendored K files match upstream.
+and session, 1,332 and 597 production K lines respectively. Seventeen
+other groups can start from the published interfaces. Window, display and hello test groups await linked execution. Eight collaborator directories
+landed by d45a2a5d3. All eight have K code. Three notes answered,
+no shared layout changes. All 328 vendored K files match upstream.
 
 | Highest rung | Files | Physical Rust lines | Status |
 |---|---:|---:|---|
-| 0 | 99 | 46,501 | 98 untouched including 43 tests, one partial |
+| 0 | 97 | 46,191 | 96 untouched including 43 tests, one partial |
 | 1 | 5 | 3,171 | Build and verification only |
-| 2 | 11 | 7,726 | Index, session and links, all partial |
+| 2 | 13 | 8,036 | One complete paint file and 12 partial |
 | 3 or 4 | 0 | 0 | No integrated or audit credit |
-| Total | 115 | 57,398 | No complete files |
+| Total | 115 | 57,398 | One complete file |
 
 The brief counts a trailing empty split on every file, 57,513 lines.
 The group and aggregate ledgers now count physical lines at the pin.
 The Rust line totals include the unported portions of every partial
 file. The K index owns its tree, keys, generations, edit journal,
 window calculations, previews, anchors and work counts. The caller can interleave sparse preview loans over a
-read-only tree. Host preview handles, test-only accounting across owners, clone and slice
+read-only tree. Host preview handles, test-only accounting across owners, slice
 charges, indexed map transfer and allocation refusal parity remain open.
 The session owner stores clocks, attachments, modal order, command
 and journal queues and dense numeric root tables. K can stage direct
-writes and run single-operand numeric actions. The full evaluator,
+writes, evaluate numeric actions and check one candidate derive.
+The full evaluator,
 arbitrary values, hooks, admission, mounted graph, resource and
 layout turns still use Rust. See the two group READMEs.
 
 ## Checks
 
-The index compares 54 scalar vectors and 1,102 operations over 14
-traces with 290 work deltas and 308 tree visit counts. The scalar replay passed 1/1 on the
-three arms and in wasm32 under Node. All 15 stateful and private
-tests passed. The earlier 60 manual changes were refused. The new
-preview and visit subset refused 6/6 mutations. Session passed 26/26
-with 724 operations over 23 traces. The earlier session run passed
-61 portable vectors and refused 40 manual mutations. The expanded
-mutation runs are in progress. An additional
-kmutate sample of four changes per production file exposed six
-index and two session gaps. The final samples refused 40/40 and
-32/32 after strengthening the replays. The sampling is not exhaustive.
+The index compares 54 scalar vectors and 1,223 operations over 17
+traces. Scalar replay passed 1/1 on the three arms and in wasm32 under
+Node. All 18 stateful and private tests passed. The armed copy and
+collision tests caught nine new faults. Session passed 29/29 with 775
+operations in 25 traces, including refusal and retry on the input
+from tests/expressions.rs. The prior 761-operation session passed 61
+portable vectors and rejected all 51 seeded changes. Four new derive
+mutants are in progress. Earlier random samples used four mutations per
+source. The latest sample exposed a collision, two invalid splice inputs
+and a partial spread gap. The collision is fixed. Other retests continue.
 
 The native import graph, joined helper verification, library, both
 standalone owners and an all-members native link passed. Lean
-certified 445 sites in the joined helpers and retained 477 checks.
+certified 1,330 sites in the joined helpers and retained 1,392 checks.
 
 The first two integration runs each had identical stock and adapted
 outcomes. exact-core-plan passed 457 and failed the census, with
@@ -66,15 +64,25 @@ The six-arena overlay failed the one-row cost test, passing 24,
 failing one and ignoring six. It held 156,072 bytes at a 155,000
 limit, reproduced serially against 149,600 stock. Sharing queue
 storage reduced the generated slot allocation by 2,128 bytes. The
-next checks must confirm the actual one-row result. The default
+fourth overlay also had a compile error E0061 in a private test. The
+corrected install signature passed the focused installation test and
+the compact queues passed all four active phases tests with 154,008
+bytes for one row. The adapted harvest matched all 724 operations.
+The fifth paired run again matched 457 passes and the single census
+failure on each side. The dependent passed 25, ignored six, and failed
+none on both. An additional overlay using the new numeric action
+bridge matched all 775 operations with 17 actions and 30 stores
+observed in K. The unmodified expressions suite passed 4/4 on it.
+The default
 command returns failure.
 
 Catalogue, bytecode, links and sites passed 1/1, 8/8, 8/8 and 1/1
 respectively. The native default check reports a collision between the
 executable words and ABI directory words. The separate native slice
 passed 16/16 and caught seven mutations. An independent stock harvest
-to scan_words matched all 113 native vectors. Both this failure and
-the clocks dependency error are assigned in LEAD-NOTES.md.
+to scan_words matched all 113 native vectors. At d45a2a5d3 the links check
+also fails. Its new column harness needs exact_core and exact_plan.
+These failures and the clocks error are assigned in LEAD-NOTES.md.
 
 ## Baselines
 

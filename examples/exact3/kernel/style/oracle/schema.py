@@ -16,6 +16,7 @@ def prepare_generator(workspace):
     (examples/"driver.inc").write_text(driver[driver.index("fn generate("):driver.index("fn main()")])
     shutil.copy("oracle/generator.rs",examples)
     shutil.copy("oracle/errors.rs",examples)
+    shutil.copy("oracle/raw.inc",examples)
     shutil.copyfile("oracle/adapter/error_input.rs",examples/"error_input.inc")
     with (package/"Cargo.toml").open("a") as f:
         f.write('\n[dev-dependencies]\nserde = { version = "1.0", features = ["derive"] }\nserde_json = "1.0"\n')
@@ -23,12 +24,12 @@ def prepare_generator(workspace):
 
 def generator_vectors(name,rows):
     case = "validation" if name=="validate" else name
-    size = {"codec":64,"defaults":16,"storage":3,"driver":2,"error":24}.get(name,8)
+    size = {"codec":64,"defaults":16,"storage":3,"driver":2,"error":24,"input":3}.get(name,8)
     text = Path("oracle/"+name+".lsrk").read_text()
     for start in range(0,len(rows),size):
         data = "".join("\\x%02x"%b for b in b"".join(rows[start:start+size]))
         text+=f'\n@export_abi\nfn test_ks_{case}_{start}() -> bool:\n\tfacets no_gc, fuel\n\treturn ks_replay_{case}(b"{data}")\n'
-    return text
+    return text.replace("facets no_gc, fuel","facets fuel") if name=="input" else text
 
 
 def provider():
@@ -38,7 +39,7 @@ def provider():
     labels = (schema/"build/schema_types.lsrk").read_text().split("@export_abi")[0]
     span=(schema/"types.lsrk").read_text().split("record ScPlaced:")[0]
     safe=(schema/"safe_area.lsrk").read_text().split("@export_abi\nfn test_")[0]
-    return (labels+span+common[:common.index("fn sc_digit")]+
-            common[common.index("@export_abi\nfn sc_utf8"):common.index("fn sc_delim")]+
-            common[common.index("fn sc_flag"):common.index("fn sc_finite")]+safe+
+    numbers=(schema/"numbers.lsrk").read_text().split("fn sc_float")[0]
+    parser=(schema/"build/json.lsrk").read_text().split("@export_abi\nfn test_")[0]
+    return (labels+span+common[:common.index("fn sc_finite")]+numbers+parser+safe+
             vocab[vocab.index("const SC_CODECS"):vocab.index("fn sc_codec(")])

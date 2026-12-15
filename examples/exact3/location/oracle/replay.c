@@ -37,6 +37,7 @@ int main(int argc,char **argv) {
                 st=laser_loc_compare((LaserMutSliceU32){a,capacity},op,status,code,fields[0],fields[1],fields[2],fields[3],fields[4],&answer);
                 // Only a reported short loan can retry. Never mask a trap or mismatch.
                 if (st || answer!=1 || !a[1] || capacity>UINT32_MAX/2) break;
+                if (getenv("LOC_SWEEP")) return 1;
                 capacity*=2;
                 free(a);
                 a=calloc(capacity,sizeof *a);
@@ -51,6 +52,7 @@ int main(int argc,char **argv) {
                     if(!st) {show(a,a[3]);printf(" / ");show(a,a[4]);}
                     puts("");
                 }
+                if (getenv("LOC_SWEEP")) return 1;
                 bad++;
             }
         }

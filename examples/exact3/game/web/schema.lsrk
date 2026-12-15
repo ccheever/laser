@@ -2,16 +2,15 @@
 @export_abi
 pub fn gw_name(table: u32, name: Slice[u8], seen: bool) -> u32:
 	facets fuel
-	if table==1 or table==3:
-		if name.len>=3 and name.eq_at(0,b"\xef\xbb\xbf"): return 1
-		if name.len>65506: return 2
+	let prefix=gw_prefix(table:, length: as_u64(name.len), bom: name.len>=3 and name.eq_at(0,b"\xef\xbb\xbf"))
+	if prefix!=0: return prefix
 	if name.len==9 and name.eq_at(0,b"__proto__"): return 3
 	var p: u32=0
 	var printable=false
 	while p<name.len:
 		let next=base_scalar(s: name, at: p)
 		let ch=as_u32(next)
-		if ch==GW_BAD or ch<32 or (ch>=127 and ch<=159): return 3
+		if ch==GW_BAD or base_control(ch): return 3
 		if not base_whitespace(ch): printable=true
 		p=as_u32(next>>32)
 	if not printable: return 3
@@ -105,3 +104,13 @@ pub fn gw_export(edit dst: Slice[u8], slot: u32, value: Slice[u8], number: u64) 
 pub fn gw_limit(string_value: bool) -> u32:
 	if string_value: return 4096
 	return 256
+
+// The host TextDecoder strips an initial BOM. Report that alias before
+// checking the limit, and check both before content and duplicates.
+@export_abi
+pub fn gw_prefix(table: u32, length: u64, bom: bool) -> u32:
+	if table==1 or table==3:
+		if bom: return 1
+		if length>65506: return 2
+	if length>4294967295: return 8
+	return 0

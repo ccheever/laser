@@ -45,7 +45,7 @@ def check(ctx):
     src,work,root,laser=ctx.src,ctx.work,ctx.root,ctx.laser
     r=ctx.step("frames_rung2")
     harvest(src,work)
-    ctx.compile_rust("frame","--extern",f"contract_syntax={ctx.target}/libcontract_syntax.rlib")
+    ctx.compile_rust("frame","--extern",ctx.external("contract_syntax"))
     vectors=ctx.run("./frame")
     rows=list(csv.reader(vectors.splitlines(),delimiter="\t"))
     tests=render(rows,ctx.lit)

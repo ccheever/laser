@@ -2,7 +2,11 @@
 set -eu
 cd "$(dirname "$0")"
 export PYTHONDONTWRITEBYTECODE=1
-if [ -z "${RUST_TREE:-}" ] && [ -n "${LANE_ROOT:-}" ]; then
-    export RUST_TREE="$LANE_ROOT/rust"
-fi
-exec python3 oracle/check.py "$@"
+case "${1:-all}" in
+    build|replay) ;;
+    all|bench)
+        export RUST_TREE="${RUST_TREE:-${EXACT3_BASE:?Set RUST_TREE to the pinned reference}}"
+        ;;
+    *) echo "usage: ./check.sh [all|build|replay|bench]" >&2; exit 2 ;;
+esac
+exec python3 -u oracle/check.py "$@"

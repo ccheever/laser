@@ -319,3 +319,39 @@ significands. Rust's platform sqrt on Darwin arm64 differed from libm
 on zero inputs, with maximum distance zero ULP. The estimate uses the
 same f64_sqrt intrinsic as the shared libm implementation for these
 positive finite inputs. The integer correction determines the result.
+
+## Clean archive audit
+
+The complete check on a clean archive passed 665 three-arm cases,
+52 deliberate runtime mutations, 227 Wasm checks and 201 integration
+tests. Steering ignored two measurement cases. The 13 comparison
+repeats are recorded separately. The native library also built with
+RUST_TREE unset. The SHA-256 manifests of the archived crate matched
+before and after the runs. Cargo reported artifact locations in JSON.
+The linker workaround is Darwin-only. The available host was Darwin
+arm64, so Linux x86-64 has no local result.
+
+The expanded boundary suite passed 22 cases on another clean archive,
+bringing the three-arm total to 668. This adds three tests beyond the
+full run. They exercise quotient rounding and carry in the turn helper,
+UTF-8 validation and exact copy capacity, and a partial digest word
+followed by a string. The earlier two new cases exercise invalid query
+precedence, malformed frame lengths and the first unpublishable answer.
+The root schedule fault still failed after the extension. The main and
+updated archives have identical K implementations.
+
+The capture harness now checks widths before conversion. An initial
+bracket error in capture.rs caused an unexpected closing delimiter at
+line 35. After correction, the main, extra, large, fallback, table,
+round, meter and layer comparison inputs matched the clean run byte
+for byte. Removing two obsolete patch sections also left the resulting
+adapter sources byte-identical. Geometry results distinguish signed
+zeros and compare NaNs by class.
+
+The final kmutate sample used seed 1 with a maximum of three mutations
+per file on all 29 local modules and four dependency files. The two
+type-only files offered no mutations. All 93 seeded faults were refused,
+with zero timeouts. Eight initial survivors in the dependency snapshots
+were refused after the new turn, text and digest cases. No snapshot
+implementation changed. This sample is separate from the 52 deliberate
+runtime mutations and does not exhaust all possible edits.

@@ -23,6 +23,24 @@ This group implements the jobs contract in [PLAN](../PLAN.md). The table is the 
 | is_declined, mark_declined, mark_transient_decline, take_transient_decline, has_builtin, has_builtin_leaf, try_answer | la_cold_context_* | Work owns generation-keyed declines and pool. Transient decline is scoped to a call. |
 | LayoutReleases, default, job, into_job, step, Drop | LaLayoutReleases, la_layout_releases_* | Release owner queues job handles, drains active before waiting and closes synchronously at last drop. |
 | LiveJob, Deref, DerefMut, releases, Drop, LayoutSession, retire | LaLiveJob, checked job/owner handles, la_live_job_handoff | Borrowed or owned session transfers exactly once. The Rust boundary enforces borrowing and invokes drop. |
-| tests/support/pair.rs Pair, new, chain, leaf, reads, LayoutTree | immutable chain fixture | Rust oracle owns test setup. The tree supplies style, text, membership and refusal projections. |
+| tests/support/pair.rs Pair, new, chain, leaf, reads, LayoutTree | immutable Pair fixture and oracle trace projections | Rust oracle owns test setup. The tree supplies style, text, membership and refusal projections. |
 
 Run `./check.sh` with the environment in [PORTING](../../../PORTING.md) and RUST_TREE set to the reference. Use `./check.sh build` for K alone or `./check.sh bench` for paired samples. The benchmark workload polls a sequence of one-credit checkpoints. Compare elapsed nanoseconds per equal batch and peak process RSS, alternate order, verify the checksum and retain raw pairs. No production speed claim.
+
+## What runs
+
+All seven implementation files join in [SOURCES](SOURCES) order. K owns the poll decision and credit window, edit ring positions, frame metadata and fixed pools, speculative observation prefixes and serials, ticket hash chains, metric replacement, checked text and glyph chunks, release links and the retirement cursor. The session supplies disjoint backing loans. A growth reply leaves the old loan live. A successful call publishes the new slot or transfers the requested hold.
+
+The adapter uses a smaller K library. It replaces the Rust decisions for start, next action, frame charges, write policy, ring positions, provisional revisions, several cold-path decisions, shape validation, ticket consumption, metric caching and release polling. The Rust API tests and the columns crate run against that library. They still use generic Rust futures, solver and edit callbacks, the Rust stack and store of frame payloads, posted batches, pending validation payloads, Rc storage, observer and transaction services, receipt publication and last-owner destruction.
+
+The combined build also includes [dispatch](dispatch.lsrk) and [handoff](handoff.lsrk). Its private tests use the actual tree, list, graph, scene, leaf, observation and transaction interfaces. They cover generation checks, charged and deferred leaf work, retained cache hits, stale answers, failed reservations, cold record effects, saved children and an escalated isolated answer. These two files have direct K tests. The Rust runtime substitutions are listed separately in [coverage.csv](coverage.csv). No row claims whole-file replacement.
+
+## Reproduction
+
+Use the pinned toolchain and environment from the lane. A separate checkout can set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR, RUST_TREE, RUSTUP_TOOLCHAIN and the LASER_PIN and EXACT3_PIN revisions. Keep the lead's API directory and peer manifests together.
+
+* `./check.sh` rebuilds the oracle, compares its vectors, runs all three native test arms, verifies and builds both targets, runs Wasm in Node, compares ordered test traces and rejects seeded faults. It runs the original API and columns suites with ignored tests enabled and replaces [evidence.json](evidence.json) on success.
+* `./check.sh build` checks the K sources and both test joins without reading Rust. `./check.sh test` runs the focused native job suite. `./check.sh linked` runs the producer tests and the solver-name vectors.
+* `./oracle/mutate.sh` runs 40 deterministic faults per production file. Pass one filename to narrow it. The script checks raw TSV rows against [reviewed equivalents](mutation-survivors.tsv) and writes [the audit](oracle/mutations.json) after a full run. Direct K fixtures and committed oracle rows are used in the focused runs. The producer audit compiles the declarations reachable from those fixtures. The ordinary gate also compiles the unpruned join.
+
+There are 1,033 production K lines. The harness has 1,397 lines of code under oracle/ and a 10-line launcher. The adapter has 830 lines under oracle/adapter/, including temporary workspace edits and ABI projections. Counts exclude vectors, evidence, samples, generated bindings and code from other groups. The seven assigned Rust files total 4,183 physical lines by wc -l.

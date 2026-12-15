@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+sentences.lsrk	9	1	<	<=	refused	1	while i<template.len:
+sentences.lsrk	12	1	!=	==	refused	1	if (tag!=35 or (i<template.len and template[i]==91)) and tag!=37 and tag!=64:
+sentences.lsrk	12	1	(tag!=35 or (i<template.len and template[i]==91)) and tag!=37 and tag!=64	true	refused	1	if (tag!=35 or (i<template.len and template[i]==91)) and tag!=37 and tag!=64:
+sentences.lsrk	19	1	>=	>	refused	1	if index>=fields.len: return GD_NONE
+sentences.lsrk	22	1	tag==64	false	refused	1	if tag==64:
+sentences.lsrk	25	1	>	>=	refused	1	if at>payload.len or n>payload.len-at: return GD_NONE
+sentences.lsrk	27	1	not	(removed)	refused	1	if not gd_utf8(text): return GD_NONE
+sentences.lsrk	41	1	false	true	refused	1	let count=base_digits(bits:, is_signed: false, edit dst: digits.as_mut_slice())
+sentences.lsrk	44	1	pos==GD_NONE	true	refused	1	if pos==GD_NONE: return GD_NONE
+sentences.lsrk	49	1	code==700 and fields.len==2	true	refused	1	if code==700 and fields.len==2:
+sentences.lsrk	51	1	code==701 and fields.len==2	true	refused	1	if code==701 and fields.len==2:
+sentences.lsrk	53	1	==	!=	refused	1	if code==702 and fields.len==1:
+sentences.lsrk	53	1	==	!=	refused	1	if code==702 and fields.len==1:
+sentences.lsrk	53	1	and	or	refused	1	if code==702 and fields.len==1:
+sentences.lsrk	55	1	code==703 and fields.len==2	false	refused	1	if code==703 and fields.len==2:
+sentences.lsrk	57	1	code==704 and fields.len==2	true	refused	1	if code==704 and fields.len==2:
+sentences.lsrk	57	1	code==704 and fields.len==2	false	refused	1	if code==704 and fields.len==2:
+sentences.lsrk	59	1	==	!=	refused	1	if code==705 and fields.len==4:
+sentences.lsrk	61	1	code==706 and fields.len==4	false	refused	1	if code==706 and fields.len==4:
+sentences.lsrk	61	1	==	!=	refused	1	if code==706 and fields.len==4:
+sentences.lsrk	63	1	code==707 and fields.len==3	true	refused	1	if code==707 and fields.len==3:
+sentences.lsrk	63	1	==	!=	refused	1	if code==707 and fields.len==3:
+sentences.lsrk	63	1	==	!=	refused	1	if code==707 and fields.len==3:
+sentences.lsrk	65	1	==	!=	refused	1	if code==708 and fields.len==3:
+sentences.lsrk	65	1	==	!=	refused	1	if code==708 and fields.len==3:
+sentences.lsrk	65	1	code==708 and fields.len==3	true	refused	1	if code==708 and fields.len==3:
+sentences.lsrk	67	1	code==709 and fields.len==1	true	refused	1	if code==709 and fields.len==1:
+sentences.lsrk	67	1	==	!=	refused	1	if code==709 and fields.len==1:
+sentences.lsrk	67	1	and	or	refused	1	if code==709 and fields.len==1:
+sentences.lsrk	69	1	code==710 and fields.len==2	true	refused	1	if code==710 and fields.len==2:
+sentences.lsrk	71	1	and	or	refused	1	if code==711 and fields.len==3:
+sentences.lsrk	71	1	code==711 and fields.len==3	true	refused	1	if code==711 and fields.len==3:
+sentences.lsrk	71	1	==	!=	refused	1	if code==711 and fields.len==3:
+sentences.lsrk	73	1	code==712 and fields.len==1	true	refused	1	if code==712 and fields.len==1:
+sentences.lsrk	77	1	code==714 and fields.len==2	false	refused	1	if code==714 and fields.len==2:
+sentences.lsrk	79	1	code==715 and fields.len==2	false	refused	1	if code==715 and fields.len==2:
+sentences.lsrk	79	1	and	or	refused	1	if code==715 and fields.len==2:
+sentences.lsrk	81	1	and	or	refused	1	if code==716 and fields.len==4:
+sentences.lsrk	83	1	==	!=	refused	1	if code==717 and fields.len==3:
+sentences.lsrk	83	1	code==717 and fields.len==3	true	refused	1	if code==717 and fields.len==3:

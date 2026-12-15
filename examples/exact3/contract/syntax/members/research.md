@@ -30,3 +30,85 @@ storage, so a bad cut discards the staged prefix. The mark editor
 checks breadth-first partitions before pushing child IDs in reverse.
 This keeps slot ownership local to each stack entry. No dependency on
 motion is needed inside these modules.
+
+## Differential and integration
+
+A scratch workspace keeps every corpus directory visible. Only syntax
+and its dependency closure plus contract-validate participate in Cargo
+resolution. The locked package headers must also exist in Exact3's lock.
+The driver links the unmodified release crate before instrumentation.
+The capture and adapter operate on a disposable source copy.
+
+Capture collected 137,307 calls with 1,394 unique projections. The 968
+distinct repository views carried no extracted part marks. A constructed
+view adds repeated attributes, a non-string part and a nested slot fill.
+The first full replay passed on all three engines. The integrated run
+passed 167 syntax tests and one dependent test. The dependent exercises
+parsing and expansion but has little coverage of the specialized methods.
+Running the driver a second time over the adapter checks those methods.
+
+## Snapshot 004 evidence
+
+The production join has 23 sources including dependencies. Lean approved
+955 of 1,513 sites and retained 558 runtime checks. The 36-source root
+join with lex, tree, members, walk and cursor also built without Rust for
+native64 and wasm32 (1,543 of 2,704 approved). The snapshot 004 group
+replay used 1,926 harvested or constructed answers plus 91 layout
+fixtures. All 555 tests passed in optimized native, forced ASan/UBSan,
+Pilot and a separate Node WebAssembly instance. The 46 negative-suite
+tests include 15 private checks and 31 seeded faults.
+
+The adapter ran the 167 syntax tests and the one contract-validate
+regression. Replaying the driver returned the same TSV bytes. For
+captured rows and views the driver forwards the capture. Those comparisons
+come from K replay and the runtime parser hooks. The driver independently
+invokes the behavior on constructed inputs, including the nested view,
+splicing and parameter queries. The integration uses one loan per row
+at the Rust boundary. It does not exercise the lifetime of an entire
+K document across multiple parser passes.
+
+## What the faults exposed
+
+The first targeted lookup experiment reported 42/44. Both substituted
+the entire name store for the query on an empty list. Choosing the
+duplicate-key vector distinguished those programs. In the first focused
+sweep a name filter lost method_fix cases. Correcting it exposed a second
+problem. A ten-byte output buffer would reject even valid method text,
+masking the effect of dropping an encoding guard. The invalid-input test
+now has ample space. Additional tests cover a zero-root cycle, gaps in
+the attribute partition, empty names at the end of the text store, and an
+empty insertion exactly filling the loan. Remaining limits of the sample
+include mutation selection, large inputs near the u32 boundary, and the
+coverage of field relationships in a heterogeneous AST.
+
+## Timing and allocation
+
+On this arm64 host the median elapsed time for the nine rotating batches
+was 9,555,709 ns in Rust and 5,487,375 ns through K. Individual K samples
+ranged from 4,061,209 ns to 23,699,708 ns. All checksums were 162,250,000.
+These are the raw output-capacity and time observations in
+[baseline.csv](oracle/baseline.csv). The caller lends the output bytes
+to K. Rust's formatting grows its own string. No whole-parser memory,
+timing or shipping conclusion follows.
+
+## Authoring
+
+The declaration order in the shared file suffices for the 91 record and
+variant shapes. K uses checked constructors over raw cells. Text lookups
+and spelling suggestions use the joined base text routines. The only
+local string algorithm beyond the module-specific writers is the
+single-edit method comparison over decoded scalars. Fixed-width bit
+patterns travel through the row codec unchanged, even for NaNs. Number
+text uses base_display, with a negative-zero special case for the Rust
+integer cast. These modules need neither libm nor a local Exact3 crate.
+
+The fixed join avoids duplicating shared records. Native imports cannot
+yet express the nested CsRow, boolean fields and sums across both
+explicit targets. Separate capacity checks and a staged prefix work for
+the current editor. No language change is required by these results.
+
+The final [sweep](oracle/mutations.tsv) refused all 84 sampled edits,
+12 per production file with seed 41. There were no survivors or timeouts.
+These edits supplement the 31 targeted mutations. They do not enumerate
+every candidate fault. The group evidence covers these nine Rust files
+only. Shipping Rust remains in place.

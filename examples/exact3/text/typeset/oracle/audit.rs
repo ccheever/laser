@@ -62,6 +62,19 @@ pub fn cases(mut compare: impl FnMut(&[Line], &Flow, &[TextStyle])) {
     );
     compare(&v, &f, &pre);
 
+    // Preserve valid bytes, source and final-cell flag while moving a
+    // hard break inside a line. Only the interior scan can detect it.
+    let i = Items::plain("a\nb");
+    let f = whitespace::phase_one(&i, &pre);
+    let mut v = make(&i, &pre);
+    v.truncate(1);
+    v[0].bytes.end = 3;
+    v[0].source.end = 3;
+    v[0].forced = false;
+    let error = stock::law(&v, &f, &pre, Direction::Ltr).unwrap_err();
+    assert!(error.contains("hard breaks"), "{error}");
+    compare(&v, &f, &pre);
+
     let i = Items::plain("ab");
     compare(&make(&i, &normal), &whitespace::phase_one(&i, &normal), &[]);
     for text in ["\u{9f}", "\u{2060}", "\u{fb1d}a", "ab", "a\tb", "a\t\tb"] {

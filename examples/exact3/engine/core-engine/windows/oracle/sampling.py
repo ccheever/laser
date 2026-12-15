@@ -20,7 +20,7 @@ def sample(tmp, rerun=True):
     records=[]
     for module in modules:
         rows=read(tmp/(module+'.tsv'))
-        assert len(rows)==(6 if module=='wake' else 8)
+        assert len(rows)==(6 if module=='wake' else 40)
         for row in rows:
             assert row['result'] in ['refused','SURVIVED']
             if row['result']=='SURVIVED':
@@ -32,5 +32,5 @@ def sample(tmp, rerun=True):
         trace+='\t'.join(record[k] for k in key+['result'])+'\n'
     (tmp/'mutations.tsv').write_text(trace)
     assert trace==Path('oracle/mutations.tsv').read_text()
-    return dict(command=' '.join(cmd),seed=1212,limit_per_file=8,
+    return dict(command=' '.join(cmd),seed=1212,limit_per_file=40,
                 sampled=len(records),refused=len(records)-len(found),equivalent=len(found))

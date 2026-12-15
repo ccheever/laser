@@ -1,6 +1,7 @@
 // The Session still exposes the clock to Rust's unported graph. The
 // corresponding Rust fields cache the K result after each publication.
 use super::SlotId;
+use alloc::rc::Rc;
 use core::cell::RefCell;
 
 #[allow(unused_imports, dead_code)]
@@ -8,13 +9,14 @@ pub(super) mod native {
     include!(concat!(env!("OUT_DIR"), "/session.rs"));
 }
 
-pub(super) struct Port(RefCell<native::host::Session>);
+#[derive(Clone)]
+pub(super) struct Port(Rc<RefCell<native::host::Session>>);
 
 impl Port {
     pub(super) fn new() -> Self {
         let mut host = native::host::Session::new(1).unwrap();
         host.create(0).unwrap();
-        Self(RefCell::new(host))
+        Self(Rc::new(RefCell::new(host)))
     }
     pub(super) fn call(&self, op: u32, msg: &mut [u64; 10]) -> u32 {
         self.0.borrow_mut().send(0, op, &[], &[], msg).unwrap()
@@ -78,4 +80,82 @@ impl Port {
             rows.push(String::from_utf8(bytes).unwrap());
         }
     }
+}
+
+// The graph remains the owner of publication. Offer the K writer a
+// synchronous snapshot only when every slot and parameter is numeric.
+#[cfg(not(exact_core_no_std))]
+pub(super) fn number_action(
+    plan: &super::Plan,
+    state: &super::State,
+    id: super::ActionsId,
+    params: &[super::Value],
+    writes: &mut Vec<(super::SlotsId, super::Value)>,
+) -> bool {
+    use super::{SlotsId, Value};
+    let action = &plan.actions[id.0 as usize];
+    let mut initial = [0u64; 256];
+    let mut args = [0u64; 512];
+    let n = plan.slots.len();
+    if n == 0 || n > initial.len() || params.len() + action.writes.len as usize > args.len() {
+        return false;
+    }
+    for (i, bits) in initial[..n].iter_mut().enumerate() {
+        let slot = &state.graph.slots[i];
+        if slot.cell.is_none() {
+            return false;
+        }
+        let Some(value) = slot.value.as_number() else {
+            return false;
+        };
+        *bits = value.to_bits();
+    }
+    for (slot, value) in &state.pending_direct_slots {
+        let Some(bits) = initial[..n].get_mut(slot.0 as usize) else {
+            return false;
+        };
+        let Some(value) = value.as_number() else {
+            return false;
+        };
+        *bits = value.to_bits();
+    }
+    for (i, value) in params.iter().enumerate() {
+        let Some(value) = value.as_number() else {
+            return false;
+        };
+        args[i] = value.to_bits();
+    }
+    let mut used = params.len();
+    for i in action.writes.iter() {
+        args[used] = plan.write(i).slot.0.into();
+        used += 1;
+    }
+    let mut msg = [
+        id.0.into(),
+        plan.actions.len() as u64,
+        action.params.len.into(),
+        params.len() as u64,
+    ];
+    let mut stores = [0u64; 768];
+    let status = native::ffi::cp_session_intents(
+        plan.code(action.body),
+        &initial[..n],
+        &args[..used],
+        &mut msg,
+        &mut stores,
+    )
+    .unwrap();
+    if status != 0 {
+        return false;
+    }
+    let mut pcs = state.last_write_pcs.borrow_mut();
+    for row in stores[..msg[0] as usize * 3].chunks_exact(3) {
+        let slot = SlotsId(row[0] as u32);
+        writes.push((slot, Value::Number(f64::from_bits(row[1]))));
+        pcs.push((slot, row[2]));
+    }
+    if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+        std::eprintln!("K action {} stores {}", id.0, msg[0]);
+    }
+    true
 }

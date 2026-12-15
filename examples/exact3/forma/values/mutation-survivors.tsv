@@ -1,0 +1,3 @@
+file	line	was	became	reason
+values/css.lsrk	46	false	true	The diagnostic count is a u32 widened to u64. Its bit 63 is always clear, so signed and unsigned decimal spelling agree.
+values/css.lsrk	228	<	<=	At equality the empty range makes forma_cut return close. The immediate break precedes any writes or cursor updates.

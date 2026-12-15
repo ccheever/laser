@@ -32,3 +32,19 @@ fn test_ks_validation_refusals() -> bool:
 	if ks_write_validate_domain(rows: b"\x01\x00\x00\x00\x03\x00\x00\x00\x00\xfff32", edit dst: dst.as_mut_slice())!= -1: return false
 	if ks_write_validate_domain(rows: b"\x00\x00\x00\x00\x06\x00\x00\x00\x00enum:\xff", edit dst: dst.as_mut_slice())!= -1: return false
 	return ks_write_validate_domain(rows: row, edit dst: dst.as_mut_slice())==n
+
+@export_abi
+fn test_ks_validate_empty_and_capacity() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,512]=fixed_new()
+	let empty=b"\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	let missing=b"\x01\x00\x00\x00\x00\x00\x00\x00\x00x"
+	let flags=b"\x00\x00\x00\x00\x05\x00\x00\x00\x7fenum:"
+	let reject=ks_write_validate_domain(rows: empty, edit dst: dst.as_mut_slice())
+	if reject<4294967296: return false
+	if ks_write_validate_domain(rows: missing, edit dst: dst.as_mut_slice())!=reject: return false
+	let need=ks_write_validate_domain(rows: empty, edit dst: dst.as_mut_slice().take_mut(0))
+	if need!=4294967296-2-reject: return false
+	if ks_write_validate_domain(rows: flags, edit dst: dst.as_mut_slice())!=ks_write_validate_domain(rows: b"", edit dst: dst.as_mut_slice()): return false
+	if ks_schema_pascal(edit dst: dst.as_mut_slice().take_mut(0), pos: 0, s: b"x")!=1: return false
+	return ks_schema_line(edit dst: dst.as_mut_slice().take_mut(0), pos: 0, pattern: b"x", field: b"", rare: false)==1

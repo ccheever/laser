@@ -5,7 +5,8 @@ def literal(data):
 
 def child_tests(out):
     data=(out/'children').read_bytes()
-    source=[]
+    drain=literal((out/'drain').read_bytes())
+    source=[f'pub fn test_la_lists_child_drain() -> u32:\n\tfacets fuel\n\treturn la_lists_drain_trace(b"{drain}")\n']
     for i in range(0,len(data),104):
         row=data[i:i+104]
         n=struct.unpack_from('<Q',row)[0]

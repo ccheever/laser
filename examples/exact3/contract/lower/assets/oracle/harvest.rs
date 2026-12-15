@@ -101,7 +101,7 @@ fn main() {
     hints();
     icons::observe();
     fonts::observe();
-    icon_svg::observe();
+
     for line in io::stdin().lock().lines().map(Result::unwrap) {
         let (tag,s)=line.split_once('\t').unwrap();
         let b=decode(s);
@@ -114,5 +114,14 @@ fn main() {
             "path"=>bundled::observe(std::str::from_utf8(&b).unwrap()),
             _=>panic!()
         }
+    }
+}
+mod symbols;
+mod cx {
+    use crate::icons::{Resolved,Target};
+    #[derive(Default)]
+    pub struct LowerCx {
+        pub icons:Vec<Resolved>,pub targets:Vec<Target>,pub icon_paths:Option<Vec<std::path::PathBuf>>,
+        pub icons_used:Vec<String>,pub icons_computed:bool,pub icons_refused:Vec<String>,
     }
 }

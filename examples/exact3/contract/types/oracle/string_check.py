@@ -9,8 +9,8 @@ def harvest(ctx):
     p=ctx.work/"strings_ref.rs"
     p.write_text(lib[start:lib.index("\n}",start)+2]+f'\n#[path="{ctx.src}/strings.rs"] mod strings;\n')
     os.environ["CT_STRINGS"]=str(p)
-    return ["--extern",f"contract_syntax={ctx.target}/libcontract_syntax.rlib",
-            "--extern",f"exact_plan={ctx.target}/libexact_plan.rlib"]
+    return ["--extern",ctx.external("contract_syntax"),
+            "--extern",ctx.external("exact_plan")]
 
 def render(rows,lit):
     text=Path("oracle/string_cases.lsrk").read_text()

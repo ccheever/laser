@@ -125,3 +125,63 @@ product driver. Native imports cannot express nested optional state
 or share the record arguments of these functions with Wasm. The joined
 translation unit remains necessary. See the lane BLOCKERS.md for the
 Lean cutpoint and mutable-prefix reproducers and the original failures.
+
+## Joining jobs and observe
+
+[observed] Integration merge 95645d51d supplied the jobs and observe
+manifests after the initial fixture runs. The earlier manifest gap is
+resolved. Products now open a real release owner and job, dispatch the
+registry, step the fixed or full measured frame, obtain an insert from
+the scene diff, retain an observation, publish the graph root and retire
+both holds. The paired root replay also uses the isolated frame protocol,
+actual frame charge, actual scene diff and consumed-root checkpoint.
+This replaces the three-charge fixture. Both the single frame and
+the root worksets still assume a childless default solver input.
+
+[observed] The standalone K observation journal stores a retained row
+with exact graph requests. It distinguishes an absent prior row, ID
+zero and header-only undo. Its four commit and rollback combinations
+check ordered retain and release requests, saved header fields and
+pending-run cleanup. The integrated Rust suites use the jobs scheduler
+and observe wire adapters in the same scratch workspace as txn, with
+the pinned test sources unchanged. The original owner still supplies
+arbitrary solver frames, cache storage and generic tree undo effects.
+The debug state dump belongs to observe and is unrelated to the blocker.
+
+[observed] A Wasm test build after joining scene work reported
+`error: wasm32 Lean certify gate failed (6998/13057 sites Lean-certified)`.
+The diagnostic started at la_txn_fixed_roots and propagated to its
+callers. Moving the single-frame solve into its own K function passed
+the same verification. The production join of all landed groups via
+`../check.sh build` resolved 2,180 declarations and approved 5,825
+of 10,368 sites, leaving 4,543 residual on each target. The separate
+group command also includes the test-only ABI probes.
+
+## Release check after the handoff
+
+[observed] All five product calls still agree with Rust after replacing
+the local registry with the jobs registry and adding the full leaf frame.
+The no_leaf, seeded_leaf_storage and with_leaf binaries contain 0, 2 and
+11 leaf-family symbols respectively. Each retains the product driver.
+None matched the optional comparison, paragraph refusal or line symbols.
+The driver is restricted to the assigned examples. It does not implement
+third-party solver factories or a general multi-node job.
+
+[observed] The final group join passed release verification on both targets
+with 6,042 of 10,818 sites Lean-approved per width and 4,776 residual.
+The Rust oracle records 138 end-poll observations and 20 validation
+lists. The 91 transaction and product cases and 130 distinct style cases
+passed on native optimized, forced-check sanitizer and Pilot. All 221 also
+passed via the Wasm dispatcher. The Rust test overlay passed 115 layout
+and 65 grid tests with no ignored cases. The separate style overlay ran
+the original seven tests with 208 recorded service calls. Do not add
+those seven to the layout total. The repository check passed its four
+parts, including 22 cap tests and the reference scan.
+
+[observed] The final 66-fault sample refused 64 mutations and timed out
+on none. The two survivors are the comparison on unequal heap depths
+and a defensive arena-full guard in a private one-slot product. The
+three additional edits were rejected. Reducing record credit from 32
+to 31 broke 20 cases, making the seeded example install at argc 8 broke
+one case, and dropping the text-property refusal broke 26. No claim
+of exhaustive fault coverage follows from the sample.
