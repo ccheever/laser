@@ -398,3 +398,17 @@ pub fn test_ios_candidate() -> bool:
 	if ios_candidate(prev: 7, ok: false)!=9: return false
 	if ios_candidate(prev: 8, ok: false)!=9: return false
 	return ios_candidate(prev: 9, ok: false)==0
+
+pub fn test_ios_design_ends() -> bool:
+	facets fuel
+	var r: FixedArray[u32,4]=fixed_new()
+	if ios_change(before: b"a", after: b"b", restores: 1, line: 4294967294, lines: 2, last: 4294967294, edit extent: r.as_mut_slice())!=2: return false
+	if r[2]!=4294967295 or r[3]!=4294967295: return false
+	var entries: FixedArray[u32,4]=fixed_new()
+	var order: FixedArray[u32,1]=fixed_new()
+	entries[1]=1
+	entries[3]=1
+	if ios_values(store: b"x", entries: entries.as_slice(), edit order: order.as_mut_slice())!=1: return false
+	entries[1]=0
+	entries[2]=1
+	return ios_values(store: b"x", entries: entries.as_slice(), edit order: order.as_mut_slice())==1
