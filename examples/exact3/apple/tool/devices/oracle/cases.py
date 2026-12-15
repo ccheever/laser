@@ -14,7 +14,7 @@ def case(kind, row, lit):
     if kind == "fixture":
         s,name,message,aborted,expected=row
         return f"return at_devices_caught(s: {lit(s)}, fixture: {lit(name)}, message: {lit(message)}, aborted: {lit(aborted)})=={flag(expected)}"
-    if kind == "rulings":
+    if kind in ("rulings","buttons"):
         s,seed,diagnostic,expected=row
         return f"return at_devices_diagnostic(s: {lit(s)}, seed: {lit(seed)}, diagnostic: {lit(diagnostic)})=={flag(expected)}"
     if kind == "url":
