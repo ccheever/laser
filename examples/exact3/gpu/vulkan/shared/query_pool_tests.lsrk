@@ -1,0 +1,41 @@
+from "query_pool.lsrk" import GvQueryPoolLease, gv_query_pool_find, gv_query_pool_store, gv_query_pool_needed, gv_query_pool_take
+
+@export_abi
+pub fn test_gv_query_pool_table() -> bool:
+	facets fuel
+	var rows: Arena[GvQueryPoolLease]=arena_new(0)
+	var item=GvQueryPoolLease(pool: 4294967400, capacity: 16, passes: 17, overflow: 18, busy: 1)
+	if not gv_query_pool_store(edit rows:, item:): return false
+	let alt0=GvQueryPoolLease(pool: 1, capacity: 16, passes: 17, overflow: 18, busy: 1)
+	if not gv_query_pool_store(edit rows:, item: alt0): return false
+	if gv_query_pool_find(rows:, pool: alt0.pool)!=1: return false
+	item.busy=0
+	if not gv_query_pool_store(edit rows:, item:) or rows.len!=2: return false
+	if gv_query_pool_find(rows:, pool: item.pool)!=0: return false
+	let saved=rows.at(0)
+	let other=rows.at(1)
+	if saved.busy!=0 or other.busy!=1: return false
+	if gv_query_pool_needed(0)!=64 or gv_query_pool_needed(32)!=64 or gv_query_pool_needed(33)!=128: return false
+	if gv_query_pool_needed(64)!=128 or gv_query_pool_needed(65)!=256: return false
+	if gv_query_pool_needed(128)!=256 or gv_query_pool_needed(129)!=512: return false
+	if gv_query_pool_needed(256)!=512 or gv_query_pool_needed(257)!=1024: return false
+	if gv_query_pool_needed(512)!=1024 or gv_query_pool_needed(513)!=2048: return false
+	if gv_query_pool_needed(2048)!=4096 or gv_query_pool_needed(4294967295)!=4096: return false
+	if gv_query_pool_needed(1024)!=2048 or gv_query_pool_needed(1025)!=4096: return false
+	item.capacity=128
+	if not gv_query_pool_store(edit rows:, item:): return false
+	if gv_query_pool_take(edit rows:, passes: 65)!=2 or gv_query_pool_take(edit rows:, passes: 64)!=0: return false
+	let held=rows.at(0)
+	if held.busy!=1 or gv_query_pool_take(edit rows:, passes: 1)!=2: return false
+	var next=other
+	next.capacity=64
+	next.busy=0
+	if not gv_query_pool_store(edit rows:, item: next): return false
+	return gv_query_pool_take(edit rows:, passes: 0)==1
+
+@export_abi
+pub fn reject_2_query_pool(n: u32) -> bool:
+	facets fuel
+	var rows: Arena[GvQueryPoolLease]=arena_new(0)
+	let item=GvQueryPoolLease(pool: 4294967400, capacity: 16, passes: 17, overflow: 18, busy: n)
+	return gv_query_pool_store(edit rows:, item:)

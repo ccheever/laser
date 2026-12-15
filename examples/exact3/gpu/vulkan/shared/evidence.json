@@ -101,6 +101,10 @@
     "processor_sample": {
       "source": "d327864ccfbdb8a3d9e480a061b8b1365a5e73893c7849ca246ea4899ffe756d",
       "test": "edcd671f2cae7fbb90c74b31edc36899bf6cb23886d2ed0687f034393403e1b9"
+    },
+    "query_pool": {
+      "source": "efecdf0ab010f834d70e0e5b4a449548c29fcd7fd5b1676e7143a9e80cdf4ebd",
+      "test": "506832d87f05e472626f4c73b21a89072bd3466671eff5216130f5c7820d347c"
     }
   },
   "commands": [
@@ -117,17 +121,17 @@
       "exit": 0
     }
   ],
-  "tests": 26,
+  "tests": 27,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "wasm": 26,
-  "contracts": 29,
+  "wasm": 27,
+  "contracts": 30,
   "wasm_lean": [
-    121,
-    155
+    128,
+    164
   ],
-  "sweeps_sha256": "81bab0f909bf605fff8bce4d2e92e868997bd06e09331fd7d35ae1138120ad93"
+  "sweeps_sha256": "69e890daf8b4f9720c3b92aa914a27ef70a9c422e9076ed86f7b016752df8311"
 }

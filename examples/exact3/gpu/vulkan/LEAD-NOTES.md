@@ -96,6 +96,8 @@ Import [shared/staging_belt.lsrk](shared/staging_belt.lsrk) for `src/transfer.rs
 
 Import [shared/hazards.lsrk](shared/hazards.lsrk) for `src/ffi/legacy_barriers.rs`, `src/hazards.rs`, `src/transfer.rs`. Replace Accesses state lookup. A changed subresource shadows only its own prior layout and visibility spans. Use `GvHazardEntry`, `gv_hazards_find`, `gv_hazards_store`, `gv_hazards_changed`.
 
+Import [shared/query_pool.lsrk](shared/query_pool.lsrk) for `src/timestamps.rs`. Replace the timestamp free list. Reuse the first available pool that fits the rounded pair count and retain per-submission overflow. Use `GvQueryPoolLease`, `gv_query_pool_find`, `gv_query_pool_store`, `gv_query_pool_needed`, `gv_query_pool_take`.
+
 ### adapter
 
 Import [shared/native_result.lsrk](shared/native_result.lsrk) for `src/ffi.rs`, `src/ffi/submit.rs`, `src/native_result.rs`. A pending call retains its injection site and the entire error union. Use `GvNativeOutcome`, `gv_native_error`, `gv_native_lost`, `gv_submit_error`, `gv_native_outcome`, `gv_native_find`, `gv_native_store`.
@@ -170,6 +172,8 @@ Import [shared/view_lease.lsrk](shared/view_lease.lsrk) for `src/encode.rs`, `sr
 
 Import [shared/transient_image.lsrk](shared/transient_image.lsrk) for `src/render.rs`. Replace TransientImage and LazyMemory ownership. Release the image before the bound allocation and never free either twice. Use `GvTransientAllocation`, `gv_transient_image_find`, `gv_transient_image_store`, `gv_transient_image_take`.
 
+Import [shared/query_pool.lsrk](shared/query_pool.lsrk) for `src/encode.rs`. Replace the timestamp free list. Reuse the first available pool that fits the rounded pair count and retain per-submission overflow. Use `GvQueryPoolLease`, `gv_query_pool_find`, `gv_query_pool_store`, `gv_query_pool_needed`, `gv_query_pool_take`.
+
 ### windows
 
 Import [shared/native_result.lsrk](shared/native_result.lsrk) for `src/ffi/present_draw.rs`, `src/ffi/swapchain.rs`, `src/ffi/swapchain/chain.rs`, `src/ffi/swapchain/surface.rs`. A pending call retains its injection site and the entire error union. Use `GvNativeOutcome`, `gv_native_error`, `gv_native_lost`, `gv_submit_error`, `gv_native_outcome`, `gv_native_find`, `gv_native_store`.
@@ -243,6 +247,8 @@ Import [shared/staging_belt.lsrk](shared/staging_belt.lsrk) for `src/lib.rs`. Re
 Import [shared/hazards.lsrk](shared/hazards.lsrk) for `src/lib.rs`. Replace Accesses state lookup. A changed subresource shadows only its own prior layout and visibility spans. Use `GvHazardEntry`, `gv_hazards_find`, `gv_hazards_store`, `gv_hazards_changed`.
 
 Import [shared/generation.lsrk](shared/generation.lsrk) for `src/generation.rs`, `src/lib.rs`. Replace the recovery gate in GraphicsQueue. Retain the lost generation until replacement succeeds and refuse exhausted identities. Use `GvGenerationState`, `gv_generation_find`, `gv_generation_store`, `gv_generation_next`.
+
+Import [shared/query_pool.lsrk](shared/query_pool.lsrk) for `src/lib.rs`. Replace the timestamp free list. Reuse the first available pool that fits the rounded pair count and retain per-submission overflow. Use `GvQueryPoolLease`, `gv_query_pool_find`, `gv_query_pool_store`, `gv_query_pool_needed`, `gv_query_pool_take`.
 
 ### admission
 

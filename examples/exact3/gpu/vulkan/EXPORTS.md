@@ -162,3 +162,9 @@ Replace the checked record process table. Keep the capacity list, most capable c
 Replace the numeric Block payload. Compute the busy fraction and the cycle estimate from the retained CPU time and clock.
 
 `GvProcessorBlock`, `gv_processor_sample_find`, `gv_processor_sample_store`, `gv_processor_sample_busy`, `gv_processor_sample_estimate`
+
+## [query_pool](shared/query_pool.lsrk)
+
+Replace the timestamp free list. Reuse the first available pool that fits the rounded pair count and retain per-submission overflow.
+
+`GvQueryPoolLease`, `gv_query_pool_find`, `gv_query_pool_store`, `gv_query_pool_needed`, `gv_query_pool_take`

@@ -24,7 +24,7 @@ transient_image	object	gpu/vulkan/src/ffi/adapter.rs,gpu/vulkan/src/ffi/transien
 generation	object	gpu/vulkan/src/generation.rs,gpu/vulkan/src/lib.rs,gpu/vulkan/src/pacing.rs	2093	published
 processor_record	object	gpu/vulkan/examples/reading/run.rs,gpu/vulkan/tests/support/processor.rs	2042	published
 processor_sample	storage	gpu/vulkan/examples/reading/run.rs,gpu/vulkan/tests/support/processor.rs	2042	published
-query_pool	storage	gpu/vulkan/src/encode.rs,gpu/vulkan/src/lib.rs,gpu/vulkan/src/timestamps.rs	1840	open
+query_pool	storage	gpu/vulkan/src/encode.rs,gpu/vulkan/src/lib.rs,gpu/vulkan/src/timestamps.rs	1840	published
 offscreen	map	gpu/vulkan/src/host.rs,gpu/vulkan/src/lib.rs,gpu/vulkan/src/preflight.rs	1766	open
 provider	callback	gpu/vulkan/src/ffi.rs,gpu/vulkan/src/ffi/adapter.rs,gpu/vulkan/src/ffi/provider.rs	1351	open
 worker_control	object	gpu/vulkan/src/pacing.rs,gpu/vulkan/src/pacing/worker.rs	843	open
