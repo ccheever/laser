@@ -79,7 +79,7 @@ def install(work,root):
     s=splice(s,'fn bundle_app_web_dir(', '/// Emit the ',adapter('walk')+'\n')
     write('modules_adapter.rs',s)
     local=splice(read('modules/local.rs'),'    let bytes = format!','    Ok((\n        name,',adapter('local'))
-    local=splice(local,'    let has =', '    for view in &schema.views',adapter('exports'))
+    local=splice(local,'    let meta: Value =', '    for view in &schema.views',adapter('graph')+adapter('exports'))
     local=splice(local,'    if !parsed.module_record','    let fields =',"""
     let imports=parsed.module_record.requested_modules.len()+parsed.module_record.dynamic_imports.len();
     match validate(imports.try_into().unwrap()){

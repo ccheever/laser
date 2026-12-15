@@ -1,3 +1,4 @@
+from "json.lsrk" import base_json, base_unquote
 // Provider metadata is admitted before examining the generated ESM.
 @export_abi
 pub fn web_modules_local_exports(outputs: u32, roster: u8, exports: Slice[u8], ends: Slice[u32], required: Slice[u8], req: Slice[u32], imports: u32) -> i64:
@@ -71,3 +72,58 @@ pub fn web_modules_local_handler(present: u8, press, name, schema: Slice[u8], ed
 		if not web_modules_put(edit dst:, edit pos:, s: b"})"): return -1
 	return as_i64(pos)
 
+
+// Decode the esbuild graph. Keep dependency names first so that path
+// admission can fail before output checks, in the reference's order.
+// meta stores input count, byte count and deferred output status.
+@export_abi
+pub fn web_modules_graph(raw: Slice[u8], edit tape: Slice[u32], edit normalized: Slice[u8], edit names: Slice[u8], edit ends, edit meta: Slice[u32]) -> i64:
+	facets fuel
+	if meta.len<3: return -1
+	let n=base_json(s: raw, edit tape:, edit dst: normalized)
+	if n<0: return n
+	let doc=normalized.take(as_u32(n))
+	let inputs=web_modules_get(doc:, start: 0, key: b"\"inputs\"")
+	if inputs>=doc.len or doc[inputs]!=123: return -5
+	var at=inputs+1
+	var count: u32=0
+	var pos: u32=0
+	var next: FixedArray[u32, 1]=fixed_new()
+	while at<doc.len and doc[at]!=125:
+		let size=base_unquote(s: doc, start: at, edit next: next.as_mut_slice(), edit dst: names.tail_mut(pos))
+		if size<0: return size
+		if count>=ends.len: return -1
+		pos+=as_u32(size)
+		ends[count]=pos
+		count+=1
+		at=web_modules_end(doc:, start: next[0]+1)
+		if at>=doc.len or doc[at]!=44: break
+		at+=1
+	meta[0]=count
+	meta[1]=pos
+	meta[2]=1
+	let outputs=web_modules_get(doc:, start: 0, key: b"\"outputs\"")
+	if outputs>=doc.len or doc[outputs]!=123: return as_i64(count)
+	meta[2]=2
+	if doc[outputs+1]==125: return as_i64(count)
+	let output_row=web_modules_end(doc:, start: outputs+1)+1
+	let end=web_modules_end(doc:, start: output_row)
+	if end>=doc.len or doc[end]!=125: return as_i64(count)
+	meta[2]=3
+	let exports=web_modules_get(doc:, start: output_row, key: b"\"exports\"")
+	if exports>=doc.len or doc[exports]!=91: return as_i64(count)
+	at=exports+1
+	while at<doc.len and doc[at]!=93:
+		if doc[at]==34:
+			let size=base_unquote(s: doc, start: at, edit next: next.as_mut_slice(), edit dst: names.tail_mut(pos))
+			if size<0: return size
+			if count>=ends.len: return -1
+			pos+=as_u32(size)
+			ends[count]=pos
+			count+=1
+		at=web_modules_end(doc:, start: at)
+		if at>=doc.len or doc[at]!=44: break
+		at+=1
+	meta[1]=pos
+	meta[2]=0
+	return as_i64(count)

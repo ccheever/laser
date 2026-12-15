@@ -45,6 +45,7 @@ impl Results {
 }
 fn main() {
     let mut r = Seed(1241);
+    let mut graphs = Results::default();
     let (mut urls, mut policies, mut messages, mut manifests, mut hooks) = (
         Results::default(),
         Results::default(),
@@ -329,7 +330,64 @@ fn main() {
         });
         let bad = expected.is_none();
         manifests.compare(|| format!("{raw:?}"), expected, got, bad);
+        let base = if i % 7 == 0 {
+            json!(null)
+        } else {
+            json!({format!("dep{i}"):{},"a":{},"z":{}})
+        };
+        let output = match i % 8 {
+            0 => json!({}),
+            1 => json!(null),
+            2 => json!({"a":{},"b":{}}),
+            3 => json!({"i":{"exports":{}}}),
+            4 => json!({"o":{"exports":[]}}),
+            _ => json!({"index.mjs":{"exports":["implementation",format!("op{control}"),null,i]}}),
+        };
+        let raw = serde_json::to_vec(&json!({"outputs":output,"inputs":base})).unwrap();
+        let value: Value = serde_json::from_slice(&raw).unwrap();
+        let expected = value["inputs"].as_object().map(|inputs| {
+            let mut words: Vec<_> = inputs.keys().cloned().collect();
+            let length = words.len();
+            let error = match value["outputs"].as_object() {
+                None => 1,
+                Some(o) if o.len() != 1 => 2,
+                Some(o) => match o.values().next().unwrap()["exports"].as_array() {
+                    None => 3,
+                    Some(exports) => {
+                        words.extend(exports.iter().filter_map(Value::as_str).map(str::to_owned));
+                        0
+                    }
+                },
+            };
+            (length, error, words)
+        });
+        let mut meta = [0; 3];
+        let n = k::web_modules_graph(
+            &raw,
+            &mut tape,
+            &mut scratch,
+            &mut dst,
+            &mut limits,
+            &mut meta,
+        )
+        .unwrap();
+        assert!(n >= 0 || n == -5);
+        let got = (n >= 0).then(|| {
+            let mut at = 0;
+            let words = limits[..n as usize]
+                .iter()
+                .map(|&end| {
+                    let item = String::from_utf8(dst[at..end as usize].to_vec()).unwrap();
+                    at = end as usize;
+                    item
+                })
+                .collect();
+            (meta[0] as usize, meta[2], words)
+        });
+        let bad = expected.as_ref().is_none_or(|(_, status, _)| *status != 0);
+        graphs.compare(|| format!("{value}"), expected, got, bad);
     }
+    graphs.report("web_modules_graph");
     urls.report("web_preview_origin");
     policies.report("web_preview_policy");
     messages.report("web_world_send");

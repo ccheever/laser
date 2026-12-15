@@ -358,3 +358,22 @@ pub fn test_web_modules_walk_assets() -> bool:
 	if web_modules_walk_assets(edit request:, reply:, cancel: false, root: b"/a", data: b"/a/a", ends: ends.as_slice(), base: 6, kind: 2, edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())!=19: return false
 	if request.operation!=3 or not dst.as_slice().eq_at(0,b"exact-app-modules/a"): return false
 	return web_modules_walk_assets(edit request:, reply:, cancel: true, root: b"/a", data: b"", ends: ends.as_slice(), base: 6, kind: 0, edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())== -6 and request.epoch==0
+
+pub fn test_web_modules_graph() -> bool:
+	facets fuel
+	var raw: FixedArray[u8, 256]=fixed_new()
+	var names: FixedArray[u8, 32]=fixed_new()
+	var tape: FixedArray[u32, 256]=fixed_new()
+	var ends: FixedArray[u32, 8]=fixed_new()
+	var meta: FixedArray[u32, 3]=fixed_new()
+	let input=b"{\"inputs\":{\"z\":{},\"a\":{}},\"outputs\":{\"i\":{\"exports\":[\"b\",null,\"c\"]}}}"
+	let n=web_modules_graph(raw: input, edit tape: tape.as_mut_slice(), edit normalized: raw.as_mut_slice(), edit names: names.as_mut_slice(), edit ends: ends.as_mut_slice(), edit meta: meta.as_mut_slice())
+	return n==4 and meta[0]==2 and meta[1]==4 and meta[2]==0 and ends[3]==4 and names.as_slice().eq_at(0,b"azbc")
+
+pub fn test_web_modules_manifest_reach() -> bool:
+	facets fuel
+	var ends: FixedArray[u32, 2]=fixed_new()
+	ends[0]=1
+	ends[1]=2
+	var indices: FixedArray[u32, 2]=fixed_new()
+	return web_world_manifest(kind: 1, names: b"ab", ends: ends.as_slice(), lengths: ends.as_slice(), surfaces: b"b", offsets: ends.as_slice().take(1), edit selected: indices.as_mut_slice())==1 and indices[0]==1
