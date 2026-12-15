@@ -1,2 +1,3 @@
 file	line	was	became	reason
 build.lsrk	92	kind>2	kind>3	Equivalent on kinds 0..3. Both return 3 for 3. Sentinel 255 is handled before this line. Removed the redundant clamp.
+build.lsrk	82	flags>=128	flags>128	Equivalent for all u32 flags. Only 128 changes the first predicate. Its low bit is zero so (flags&1)==0 still returns 0. Now expressed as flags>127.

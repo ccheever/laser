@@ -71,3 +71,24 @@ pub fn test_cp_catalogue_field_events() -> u32:
 	if cp_catalogue_admission(flags: 0,edit meta: m.as_mut_slice(),edit dst: d.as_mut_slice())!=0: return 5
 	if m[0]!=695 or m[1]!=6971: return 6
 	return 0
+
+@export_abi
+pub fn test_cp_catalogue_bound_literal_capacity() -> u32:
+	var m: FixedArray[u32,7]=fixed_new()
+	var d: FixedArray[u8,7]=fixed_new()
+	let bounds=b"[2,3,0]"
+	if cp_catalogue_literal(src: bounds,bounds: 4,edit m: m.as_mut_slice(),edit d: d.as_mut_slice())!=0: return 1
+	if not d.as_slice().eq_at(0,bounds) or m[4]!=7: return 2
+	if cp_catalogue_literal(src: bounds,bounds: 4,edit m: m.as_mut_slice(),edit d: d.as_mut_slice().take_mut(6))!=1: return 3
+	if cp_catalogue_literal(src: bounds,bounds: 4,edit m: m.as_mut_slice(),edit d: d.as_mut_slice().take_mut(4))!=1: return 4
+	if cp_catalogue_literal(src: bounds,bounds: 4,edit m: m.as_mut_slice().take_mut(6),edit d: d.as_mut_slice())!=1: return 5
+	if cp_catalogue_literal(src: bounds,bounds: 4,edit m: m.as_mut_slice(),edit d: d.as_mut_slice().take_mut(0))!=1: return 6
+	return 0
+
+@export_abi
+pub fn test_cp_catalogue_reader_edges() -> u32:
+	if cp_catalogue_native_reader(prop: 57,flags: 127)!=1: return 1
+	if cp_catalogue_native_reader(prop: 57,flags: 128)!=0: return 2
+	if cp_catalogue_native_reader(prop: 57,flags: 129)!=0: return 3
+	if cp_catalogue_native_reader(prop: 57,flags: 126)!=0: return 4
+	return 0
