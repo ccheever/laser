@@ -203,4 +203,44 @@ resultCode("bake_schedule",outside,rows*8)
 resultCode("bake_check_finite_args",Buffer.from([6,1,0,0,0,6,1,0,0,0,3]),0)
 const badArg=Buffer.from(vectors.find(x=>x.startsWith("finite\t")&&!x.endsWith("-")).split("\t")[1],"hex")
 for(let n=0;n<10;n++) resultCode("bake_check_finite_args",badArg,-1,n)
+function diagnostic(id) {
+  const x = vectors.find(line=>line.startsWith("lint\t")&&line.split("\t")[2].includes(Buffer.from(id).toString("hex")))
+  return x.split("\t").slice(1).map(hex=>Buffer.from(hex,"hex"))
+}
+const [press,zero]=diagnostic("bake-zero-size")
+const [unbounded]=diagnostic("bake-scroll-unbounded")
+for(const field of [72,84]){
+  const broken=Buffer.from(press)
+  const suffix=16+88*broken.readUInt32LE(12)
+  broken.writeUInt32LE(0xffffffff,suffix+broken.readUInt32LE(16+field))
+  malformed("lint_at",broken)
+}
+for(const field of [36,64]){
+  const changed=Buffer.from(unbounded)
+  const row=16+88
+  if(field===36) changed.writeFloatLE(1,row+field)
+  else {
+    changed.writeUInt32LE(1,row+field)
+    changed.writeFloatLE(2,row+68)
+  }
+  resultCode("lint_at",changed,0)
+}
+const missingAncestor=Buffer.from(press)
+missingAncestor.writeUInt32LE(1234,16+88+4)
+resultCode("lint_at",missingAncestor,zero.length)
+const sibling=Buffer.from(press.subarray(16,16+88))
+sibling.writeUInt32LE(3,0)
+sibling.writeUInt32LE(1,4)
+sibling.writeUInt32LE(2,12)
+const extended=Buffer.concat([press.subarray(0,192),sibling,press.subarray(192)])
+extended.writeUInt32LE(3,12)
+resultCode("lint_at",extended,zero.length)
+const nanViewport=Buffer.from(press)
+nanViewport.writeFloatLE(NaN,0)
+const nanMessage=Buffer.from(zero.toString().replace("390×","NaN×"))
+pos=start+8
+const nanIn=slice(nanViewport),nanOut=slice(Buffer.alloc(nanMessage.length))
+assert.equal(w.laser_cli_lint_at(nanIn,nanOut,start),0)
+assert.equal(Number(data.getBigInt64(start,true)),nanMessage.length)
+assert.deepEqual(Buffer.from(w.memory.buffer,nanOut+8,nanMessage.length),nanMessage)
 treeOverflow()

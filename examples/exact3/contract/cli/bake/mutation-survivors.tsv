@@ -2,3 +2,7 @@ file	line	was	became	reason
 tree.lsrk	7	<	<=	The comparison is reached only after a!=b. Strict and inclusive order coincide there.
 tree.lsrk	19	>	>=	When mid equals n the extra assignment writes its existing value.
 tree.lsrk	61	<	<=	Parent equal to node count is outside the node table. The presence of a region reserves at least 16 more output bytes. A temporary write at this offset is overwritten by the first sorted item before publication and cannot affect any real each entry.
+settle.lsrk	52	false	true	Recomputing a fixed point before an additional row reads the same marks. No changed resource has been admitted since the last rebuild.
+settle.lsrk	58	p==before	false	A round without progress leaves every future readiness predicate unchanged. Extra iterations up to n emit nothing.
+settle.lsrk	125	pos==PA_FULL	false	If the nine-byte prefix failed then the longer suffix cannot fit either. The final result is still short storage. The digit loop only writes inside the slice and no failed output is published.
+lint.lsrk	5	>	>=	When i equals the byte length the second disjunct rejects the zero remaining bytes. The two versions have identical results.

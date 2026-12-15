@@ -138,3 +138,31 @@ at the first refusal. This comparison does not expose every live
 runner history or every possible intervening failure. A successful
 private computation gives no evidence about the unpublished session
 API or K ownership of the remaining Rust stores.
+
+An additional [timing run](oracle/bench-repeat.csv) during the
+parallel audits gave medians 10,301,223 ns Rust and 86,858,994 ns K.
+It used the same inputs and batch sizes. The load sensitivity is large.
+Keep the first sample set as the baseline.
+
+## Mutation checks
+
+The [seed log](oracle/audit-seeds.tsv) records 40 faults per local
+implementation file, 480 across 12 files, with the unchanged program
+passing first. Campaigns ran as the port grew. Each log's source
+lines were checked against the final implementation. The command
+builds the joined K for Wasm, replays the Rust vectors and probes
+loan handling. The Node subprocess has a timeout to stop infinite
+loops. A refused mutant can include a compiler refusal or a process
+failure. The separate named faults in check.sh must fail a replay
+assertion under laser test.
+
+455 were refused initially in the retained campaigns. All 25 others
+were rebuilt against added tests. The [recheck](oracle/audit-recheck.tsv)
+refused 18 more. These tests cover empty and missing nodes, padded
+and flexible scrolls, siblings, NaN formatting, absent flags, final
+nested values and overflow. A sparse zeroed Wasm loan reaches the
+32-bit output bound with about 54 MiB peak resident process memory.
+Seven remaining [equivalences](mutation-survivors.tsv) include two
+extra fixed-point scans which can cost time without changing the trace.
+The earlier exploratory campaigns also exposed missing clock, grant
+and surface cases. Those files were rerun with the missing cases added.
