@@ -5,21 +5,16 @@ source modules. The two Rust test files stay in Rust and supply replay
 inputs. All eleven files run through the integration harness. See
 [coverage.csv](coverage.csv) for per-file evidence and
 [research.md](research.md) for limitations. Shipping Rust is unchanged.
+The [independent audit response](AUDIT-RESPONSE.md) lists the regression
+inputs and the checks for each finding.
 
 ## Reproduction
 
-From a provisioned grants lane, run the full gate as follows.
-
-```bash
-source "$LANE_ROOT/lane-env.sh"
-export RUST_TREE="$LANE_ROOT/rust"
-cd "$LANE_ROOT/laser/examples/exact3/grants"
-./check.sh
-```
-
-From another checkout supply `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR`,
-`CARGO_TARGET_DIR` and `RUST_TREE` as absolute paths. Supply `LASER_PIN` when
-the compiler is outside a checkout and no KPORT pin file is available.
+Run `./check.sh` from this directory with `LASER`, `LASER_LEAN_CHECK`,
+`LASER_CACHE_DIR`, `CARGO_TARGET_DIR` and `RUST_TREE` set to absolute
+paths. Select the pinned Rust toolchain. Set `K_PIN` or `LASER_PIN`
+to the compiler commit for an unpacked binary. The compiler and Rust
+identities observed in the last complete run are in [evidence.json](evidence.json).
 Run `./check.sh build` to build K with no Rust tree. The default command
 collects inputs in a scratch copy and checks the
 recorded answers against the original locked crate. It joins the K files
@@ -33,6 +28,15 @@ On the provisioned Mac the script detects the older compatible SDK from
 the package receipt. An explicit SDKROOT takes priority. Wasm runs in
 Node with a 1 MiB linker stack. The URL comparison locates the pinned
 url 2.5.9 test data through offline Cargo metadata and verifies its hash.
+The driver resolves the physical temporary directory and compares both
+exact-secrets suite counts against an unmodified build on the same host.
+
+Every full run checks the committed UTS 46 data byte for byte against the
+locked Rust libraries. It compares K and Rust origins for every Unicode
+scalar in two label positions and for 1,136,367 generated labels. The K
+boundary also rejects all 2,048 surrogate encodings. The other native
+sweeps include 7,524 generated JSON diagnostics. These comparisons
+supplement the committed replay vectors and require no network access.
 
 `./check.sh replay` runs the native test arms against recorded vectors
 only. `./check.sh bench` runs the paired SHA-256 workload once. Neither
@@ -67,7 +71,7 @@ done < order
 
 [Run totals](oracle/mutation-runs.tsv) and [replay outcomes](oracle/mutation-replay.tsv)
 identify the source and test revisions. The [remaining changes](mutation-survivors.tsv)
-have individual equivalence arguments. The 96 curated mutations in the
+have individual equivalence arguments. The 104 curated mutations in the
 full gate separately require the same nonzero vector ID on all three arms.
 
 ## Interface and ownership
