@@ -55,3 +55,9 @@ For automatic mutations use `kmutate parse/line.lsrk --root . --run './parse/che
 from the CLI directory and repeat for tokens, output, refusals and
 parse. Run `python3 -B parse/oracle/retest.py` with TMPDIR in scratch
 to replay the survivors against the expanded vectors.
+
+The Rust interface permits edits to the public fields after construction.
+Use xcli_live_line with the full current argv, including the program name.
+Use xcli_live_span with the original packed line, the current text, and
+the current last word's byte length. The all-ones first index selects
+the current text end.

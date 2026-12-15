@@ -38,7 +38,8 @@ fn at_selection_dataset(body, spans, text: Slice[u8], fields: Slice[u32], edit c
 	for offset in 0..<body.len:
 		if offset<pc: continue
 		pc=cp_bytecode_step(code: body, pc: offset, edit ins:)
-		if pc==CE_BAD: return false
+		// An earlier NativeProps can have finished before a malformed tail.
+		if pc==CE_BAD: break
 		var arg=as_u32(ins.operand)
 		var aux: u32=0
 		if ins.op==2:

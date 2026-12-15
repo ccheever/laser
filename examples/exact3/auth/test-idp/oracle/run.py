@@ -14,7 +14,24 @@ work = target / ("kport-" + name)
 work.mkdir(mode=0o700, parents=True, exist_ok=True)
 abi = work / "abi"
 src = work / (name + ".lsrk")
-raw = "".join(re.sub(r"(?m)^from .*\n", "", Path(f).read_text()) + "\n"
+# Full checkouts use the published snapshot checker. Standalone copies
+# (including kmutate) carry the same byte hashes for snapshot 006.
+def check_base():
+    local = Path("vendor/base")
+    expected = {line.split()[1]:line.split()[0] for line in Path("oracle/base.sha256").read_text().splitlines()}
+    actual = {p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in local.iterdir()}
+    if actual != expected:
+        sys.exit("vendor/base differs from published snapshot 006")
+    checker = next((p/"base/refresh.py" for p in Path.cwd().parents if p.name=="exact3"), None)
+    if checker and checker.is_file():
+        subprocess.run([sys.executable,checker,local],check=True)
+    else:
+        for filename in sorted(actual):
+            print("vendor/base/"+filename, "006", flush=True)
+    return "006"
+
+snapshot = check_base()
+raw = "".join(re.sub(r"(?m)^from .*\n", "", Path(f).read_text()).replace("pub record ", "record ") + "\n"
               for f in Path("order").read_text().splitlines())
 frozen = Path("oracle/vectors.lsrk").read_text()
 private = Path("oracle/private.lsrk").read_text()
@@ -51,7 +68,7 @@ shutil.copytree(original, workspace, symlinks=True,
                 ignore=shutil.ignore_patterns(".git", "target"))
 crate = workspace / (path.relative_to("gpu") if name == "gpu" else path)
 os.environ.update(K_ABI=str(abi), K_WORK=str(work), K_REFERENCE=str(reference))
-report = dict(host=platform.platform(), package=package)
+report = dict(base_snapshot=snapshot, host=platform.platform(), package=package)
 section = report["tools"] = {}
 cargo = ["--manifest-path", crate/"Cargo.toml", "--offline", "--locked"]
 def run(*args, reject=False):

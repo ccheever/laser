@@ -3,13 +3,12 @@ let mut detail=[0];
 write_k(|dst|regions_k::web_regions_loader_from(source.as_bytes(),kernel.as_bytes(),data.as_bytes(),
     hints.as_bytes(),source_row.unwrap_or_default().as_bytes(),source_row.is_some(),redirects,dst,&mut detail))
     .map_err(|err| match detail[0] {
-        n @ 1..=5 => format!("Region loader needs one /*region.{}*/ slot in order",["","data","source","kernel","redirects","hints"][n as usize]),
+        n @ 1..=5 => write_k(|dst|regions_k::web_regions_loader_error(n,dst)).unwrap(),
         _=>err
     })
 // regions/loader.rs loader_template
-assert!(template==LOADER || template==PRESS_LOADER);
 let flags=fallback as u32 | (aliases as u32)<<1 | (single as u32)<<2 | (redirects as u32)<<3 | (integrity as u32)<<4;
-write_k(|dst|regions_k::web_regions_loader_template(template==PRESS_LOADER,flags,false,dst)).unwrap()
+write_k(|dst|regions_k::web_regions_alternatives(template.as_bytes(),flags,dst)).unwrap()
 // regions/loader.rs continuation_declaration
 write_k(|dst|regions_k::web_regions_declaration(kernel.as_bytes(),dst)).unwrap()
 // regions/loader.rs loader
@@ -96,3 +95,17 @@ for route in plan.routes.iter() {
     rows.push(route.notfound as u32);
 }
 super::write_k(|dst|regions_k::web_regions_rows(paths.as_bytes(),&store,&rows,dst)).unwrap()
+// regions/eligibility.rs can_defer
+if !crate::routes::input(plan) {return false;}
+let ops=active::walk(plan,codes_for(plan,true,&stack_views(plan)));
+regions_k::web_regions_can_defer(true,router_id(plan),&wire(&ops)).unwrap()
+// regions.rs handlers
+let events=plan.nodes.iter().filter(|n|included(plan,n.parent,n.arm)).flat_map(|n|n.handlers.iter())
+    .map(|h|plan.handler(h).event as u8).collect::<Vec<_>>();
+let mut dst=vec![0;events.len()];
+let n=regions_k::web_regions_handlers(&events,plan.facts.cold_region.is_some(),&mut dst).unwrap();
+dst[..usize::try_from(n).unwrap()].iter().map(|&e|exact_plan::EventKind::from_wire(e).unwrap()).collect()
+// regions.rs chunk
+let path=write_k(|dst|regions_k::web_regions_chunk(source.as_bytes(),dst)).unwrap();
+files.insert(path.clone(),source.as_bytes().to_vec());
+path

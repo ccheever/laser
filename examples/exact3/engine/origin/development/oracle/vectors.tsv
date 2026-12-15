@@ -24,6 +24,9 @@ answer	served	Ok([StyleValue { node: 2, property: "height", value: "384px", orig
 open	paged	compiled	7	80	true	false	Ok(7)
 pages	1	0	["https://products.example/items"]
 pages	1	0	["https://products.example/items"]
+open	mapped_paged	compiled	7	81	true	false	Ok(7)
+pages	1	0	["https://products.example/items"]
+pages	1	0	["https://products.example/items"]
 open	account_normal	normal	7	0	true	true	Ok(7)
 open	account_test	test	7	0	true	true	Ok(7)
 pair	edge0			true

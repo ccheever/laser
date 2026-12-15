@@ -1,0 +1,182 @@
+fn lb_flow_publish(edit s: LbFlowTurn, imported: bool) -> void:
+	s.publish=true
+	let bottom=lu_add(a: s.ex_y,b: s.ex_h)
+	if s.ex_side==LA_FLOAT_SIDE_LEFT:
+		if not s.has_left or bottom>s.bottom_left: s.bottom_left=bottom
+		s.has_left=true
+	else:
+		if not s.has_right or bottom>s.bottom_right: s.bottom_right=bottom
+		s.has_right=true
+	s.float_bottom=lb_max(a: s.float_bottom,b: lu_sub(a: bottom,b: s.oy))
+	let top=lu_sub(a: s.ex_y,b: s.oy)
+	if not imported or not s.has_top or top>s.float_top: s.float_top=top
+	s.has_top=true
+
+fn lb_flow_export(edit s: LbFlowTurn) -> void:
+	if s.scan>=s.export_count:
+		s.action=LB_FLOW_DONE
+		return
+	s.scan=s.scan+1
+	s.ex_x=s.rx
+	s.ex_y=s.ry
+	if not s.has_ex:
+		s.ex_x=lu_add(a: s.rx,b: s.export_x)
+		s.ex_y=lu_add(a: s.ry,b: s.export_y)
+	s.ex_w=s.rw
+	s.ex_h=s.rh
+	s.ex_side=s.rside
+	let _=lb_flow_publish(edit s:,imported: true)
+
+fn lb_flow_place_float(edit s: LbFlowTurn, m: LbLogicalMargins, width, height: i32) -> void:
+	s.ex_x=lu_sub(a: lu_add(a: s.ox,b: s.px),b: m.inline_low)
+	s.ex_y=lu_sub(a: lu_add(a: s.oy,b: s.py),b: m.block_start)
+	s.ex_w=lb_max(a: 0,b: lu_add(a: lu_add(a: width,b: m.inline_low),b: m.inline_high))
+	s.ex_h=lb_max(a: 0,b: lu_add(a: lu_add(a: height,b: m.block_start),b: m.block_end))
+	s.ex_side=LA_FLOAT_SIDE_RIGHT
+	if lb_left(side: s.side,direction: s.dir): s.ex_side=LA_FLOAT_SIDE_LEFT
+	let _=lb_flow_publish(edit s:,imported: false)
+	s.action=LB_FLOW_DONE
+
+fn lb_flow_finish(edit s: LbFlowTurn, m: LbLogicalMargins, height, lead: i32, orthogonal: bool) -> void:
+	s.check_resume=s.independent
+	s.measured=s.measured and not s.unproved
+	s.baseline=not orthogonal
+	let cleared=s.has_clear or s.clears
+	var pending=LaMarginStrut(positive: s.fp,negative: s.fnn)
+	if s.collapses and not cleared:
+		pending=lb_margin(a: lb_join(a: LaMarginStrut(positive: s.positive,negative: s.negative),b: pending),b: m.block_end)
+		if s.adjoins:
+			s.leading_p=pending.positive
+			s.leading_n=pending.negative
+			s.resolved=lb_sum(pending)
+	else:
+		if s.adjoins and not s.assumed: s.resolved=lead
+		s.content=true
+		s.parent_adjoins=false
+		s.cleared=s.collapses and cleared
+		s.cursor=lu_sum(a: s.cursor,b: lu_sub(a: s.py,b: s.base),subtract: false)
+		s.cursor=lu_sum(a: s.cursor,b: height,subtract: false)
+		if s.cleared: s.cursor=lu_sum(a: s.cursor,b: lb_sum(pending),subtract: true)
+		pending=lb_margin(a: pending,b: m.block_end)
+	s.pending_p=pending.positive
+	s.pending_n=pending.negative
+	if not s.bfc and s.has_out and (not s.has_ex or s.ex_id!=s.out_id):
+		s.scan=0
+		if s.has_ex: s.scan=s.count
+		s.export_x=lu_add(a: s.ox,b: s.px)
+		s.export_y=lu_add(a: s.oy,b: s.py)
+		s.stage=5
+		return
+	s.action=LB_FLOW_DONE
+
+fn lb_flow_retry(edit s: LbFlowTurn, offset, lead: i32, debug: bool) -> bool:
+	if s.bfc or s.count==0: return false
+	s.ask_empty=true
+	if s.children_empty and s.text_empty and not s.leaf: return false
+	let produced=lu_add(a: s.oy,b: offset)
+	if s.assumed and s.assumed_y==produced and s.assumed_has_id==s.has_out and s.assumed_id==s.out_id and s.assumed_collapse==s.collapses: return false
+	s.attempts=s.attempts+1
+	if s.attempts>=s.count*2+3:
+		if not debug: return false
+		s.action=LB_FLOW_CONVERGENCE
+		return true
+	if s.adjoins and not s.assumed: s.resolved=lead
+	s.assumed=true
+	s.assumed_y=produced
+	s.assumed_has_id=s.has_out
+	s.assumed_id=s.out_id
+	s.assumed_collapse=s.collapses
+	s.set_origin=true
+	s.bx=lu_add(a: s.ox,b: s.x)
+	s.by=produced
+	s.stage=3
+	return true
+
+fn lb_flow_answer(edit s: LbFlowTurn, m: LbLogicalMargins, orthogonal, debug: bool) -> void:
+	let size=lb_logical_size(mode: s.mode,size: LaLayoutSize(width: s.fw,height: s.fh))
+	let width=size.first
+	let height=size.second
+	if s.bfc and height>s.probe and s.count!=0:
+		if not lb_flow_probe(edit s:,m:,height:,answer: true): return
+	if s.bfc and not s.floating and width>lb_flow_available(s:,m:) and s.count!=0 and s.has_next:
+		s.required=lb_max(a: s.required,b: width)
+		s.y=s.next_y
+		let _=lb_reset_band(edit s:)
+		return
+	var lead=lu_add(a: s.positive,b: s.negative)
+	if not s.bfc and not s.assumed and s.has_frag_y: lead=s.frag_y
+	var offset=s.y
+	if not s.bfc:
+		if s.adjoins:
+			offset=s.base
+		else if s.assumed:
+			if not s.has_frag_y:
+				s.action=LB_FLOW_MISSING
+				return
+			offset=lu_sub(a: s.frag_y,b: s.oy)
+		else:
+			offset=lu_add(a: s.base,b: lead)
+			if s.has_clear: offset=lb_max(a: offset,b: s.clearance)
+		if s.has_floor and s.has_origin: offset=lb_max(a: offset,b: lu_sub(a: s.floor,b: s.oy))
+	if lb_flow_retry(edit s:,offset:,lead:,debug:): return
+	var x=s.x
+	if not s.floating: x=lb_flow_inline_offset(s:,m:,width:)
+	var visual=LaLayoutPoint(x:,y: offset)
+	if s.position==LA_POSITION_RELATIVE:
+		s.ask_shift=true
+		if s.bad_shift:
+			s.action=LB_FLOW_ERROR
+			return
+		let delta=lb_physical_shift_to_logical(mode: s.mode,delta: LaLayoutPoint(x: s.dx,y: s.dy))
+		visual=LaLayoutPoint(x: lu_add(a: x,b: delta.x),y: lu_add(a: offset,b: delta.y))
+	s.place=true
+	s.px=x
+	s.py=offset
+	s.vx=visual.x
+	s.vy=visual.y
+	s.scroll_request=not la_writing_mode_is_vertical(s.mode)
+	s.scroll_trim=not la_writing_mode_is_vertical(s.mode) and s.collapses and not s.floating
+	s.extent=lb_max(a: s.extent,b: lu_sub(a: lu_add(a: lu_add(a: s.x,b: width),b: m.inline_high),b: s.start))
+	if s.floating:
+		let _=lb_flow_place_float(edit s:,m:,width:,height:)
+	else:
+		let _=lb_flow_finish(edit s:,m:,height:,lead:,orthogonal:)
+
+fn lb_child_step(edit s: LbFlowTurn, debug: bool) -> void:
+	let m=lb_flow_sides(s)
+	let orthogonal=lb_is_orthogonal(parent: s.mode,child: s.child_mode)
+	if s.op==0:
+		let _=lb_child_new(edit s:,m:,orthogonal:)
+	else if s.stage==0:
+		let _=lb_flow_clear(edit s:,m:,orthogonal:)
+	else if s.stage==1:
+		s.required=lb_max(a: s.min_inline,b: lb_min(a: s.max_inline,b: s.min_content))
+		s.preferred=lb_max(a: s.min_inline,b: lb_min(a: s.max_inline,b: s.max_content))
+		s.has_preferred=true
+		let _=lb_reset_band(edit s:)
+	else if s.stage==2:
+		if s.bfc and s.count!=0:
+			let height=s.probe
+			if not lb_flow_probe(edit s:,m:,height:,answer: false): return
+		if s.required>lb_flow_available(s:,m:) and s.has_next:
+			s.y=s.next_y
+			let _=lb_reset_band(edit s:)
+			return
+		let _=lb_flow_offer(edit s:,m:,orthogonal:,fast: false)
+	else if s.stage==3:
+		s.stage=4
+		s.action=LB_FLOW_BOX
+	else if s.stage==4:
+		let _=lb_flow_answer(edit s:,m:,orthogonal:,debug:)
+	else:
+		let _=lb_flow_export(edit s:)
+
+@export_abi
+pub fn lb_flow_turn(edit row: Slice[u32],debug: bool) -> bool:
+	facets no_gc, fuel
+	if row.len!=LB_FLOW_WORDS: return false
+	var s=lb_read_turn(row)
+	if s.op>1 or s.stage>5 or s.indexed>s.count: return false
+	let _=lb_child_step(edit s:,debug:)
+	let _=lb_write_turn(s:,edit row:)
+	return true

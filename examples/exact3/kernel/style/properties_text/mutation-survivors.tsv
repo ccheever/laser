@@ -1,0 +1,9 @@
+file	line	change	reason
+mono.lsrk	170	false becomes true	The trim helper copies pending but never reads it. The caller takes only the trimmed height and baseline and publishes synchronous metrics.
+edits.lsrk	20	> becomes >=	Byte zero of validated nonempty UTF-8 cannot be a continuation. The loop cannot decrement through it.
+edits.lsrk	29	< becomes <=	At either end base_scalar returns the invalid sentinel. The opposite side has a valid scalar under the other strict bound so equality fails immediately.
+edits.lsrk	29	and becomes or	At exactly one end the scalar sentinel differs from the other valid scalar. At both ends the loop stops either way.
+edits.lsrk	58	> becomes >=	When shift equals the remaining space the addition itself yields the maximum u32.
+edits.lsrk	65	> becomes >=	Assigning len to end on equality leaves end unchanged.
+edits.lsrk	76	prev==0 becomes false	An empty previous range gives identical endpoints. They map identically and clamping the mapped empty range returns zero.
+props.lsrk	11	< becomes <=	The preceding equal-key branch has already returned for this midpoint.

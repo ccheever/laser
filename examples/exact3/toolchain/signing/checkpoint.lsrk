@@ -127,6 +127,9 @@ pub fn xtc_trust_publish_checkpoint_error(tag: u32, edit dst: Slice[u8]) -> u64:
 	if tag==8: return xtc_cp_put(edit dst:,at: 0,s: b"origin checkpoint signature count invalid")
 	if tag==9: return xtc_cp_put(edit dst:,at: 0,s: b"invalid checkpoint sig line")
 	if tag==10: return xtc_cp_put(edit dst:,at: 0,s: b"invalid checkpoint sig format")
+	if tag==11: return xtc_cp_put(edit dst:,at: 0,s: b"origin checkpoint domain/channel/root mismatch")
+	if tag==12: return xtc_cp_put(edit dst:,at: 0,s: b"origin checkpoint timestamp digest disagrees with root freshness policy")
+	if tag==13: return xtc_cp_put(edit dst:,at: 0,s: b"origin checkpoint signature verification failed")
 	let field=tag%100
 	if field<1 or field>9: return 0
 	var p: u64=0
