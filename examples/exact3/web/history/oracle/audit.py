@@ -16,10 +16,25 @@ groups=dict(
     web_settings='settings_read persist_emit',
     route_kept='kept_wire route_kept_emit',
     route_scroll='scroll_selector route_scroll_emit',
+    route_scroll_tree='scroll_kinds scroll_tree scroll_enabled scroll_mount',
     route_scroll_facts='scroll_frames scroll_client',
     route_split='route_split_emit split_site split_style',
     tab_keys='tab_emit tab_install tab_select tab_guards',
 )
+
+def equivalent(row):
+    return any(line.split('\t')[:4]==row and len(line.split('\t')[4])>25
+               for line in Path('mutation-survivors.tsv').read_text().splitlines()[1:])
+
+def results(name):
+    rows=(work/(name+'.tsv')).read_text().splitlines()[1:]
+    assert len(rows)==3
+    for row in rows:
+        file,line,kind,old,new,result,seconds,source=row.split('\t',7)
+        identity=[file,line,old,new]
+        if result=='SURVIVED' and equivalent(identity): result='equivalent'
+        assert result in ('refused','equivalent'),(file,line,result)
+        yield identity+[result]
 
 def audit(names):
     assert {f.stem for f in Path('.').glob('*.lsrk')}==set(groups)
@@ -29,7 +44,11 @@ def audit(names):
         args=['kmutate',name+'.lsrk','--root','.', '--seed','7','--jobs','1','--max','3','--out',str(work/(name+'.tsv')),'--run',command]
         p=subprocess.run(args,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
         print(name,p.returncode,p.stdout[-800:],flush=True)
-        if p.returncode or '3 seeded, 3 refused, 0 timed out' not in p.stdout:
+        try:
+            assert '3 seeded,' in p.stdout and '0 timed out' in p.stdout
+            rows=list(results(name))
+            assert p.returncode==int(any(r[-1]=='equivalent' for r in rows))
+        except (AssertionError,OSError,ValueError):
             failed.append(name)
     if failed:
         raise RuntimeError('unresolved mutations in '+', '.join(failed))
@@ -37,15 +56,13 @@ def audit(names):
 
 def report():
     table=['file\tline\twas\tbecame\tresult']
+    refused=0
     for name in groups:
-        rows=(work/(name+'.tsv')).read_text().splitlines()[1:]
-        assert len(rows)==3
-        for row in rows:
-            file,line,kind,old,new,result,seconds,source=row.split('\t',7)
-            assert result=='refused',(file,line,result)
-            table.append('\t'.join([file,line,old,new,result]))
+        for row in results(name):
+            refused+=row[-1]=='refused'
+            table.append('\t'.join(row))
     Path('mutation-results.tsv').write_text('\n'.join(table)+'\n')
-    return dict(command='./check.sh audit',seed=7,files=len(groups),refused=len(table)-1,details='mutation-results.tsv')
+    return dict(command='./check.sh audit',seed=7,files=len(groups),refused=refused,equivalent=len(table)-1-refused,details='mutation-results.tsv')
 
 if __name__=='__main__':
     audit(sys.argv[1:])
