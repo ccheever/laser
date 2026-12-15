@@ -386,3 +386,10 @@ fn plane(rects: impl Iterator<Item=CellRect>) -> Vec<i32> {
     body("paint","pub(crate) fn vertical(", """
         let stops:Vec<_>=self.0.iter().flat_map(|s|[s.at.0 as i32,s.at.1 as i32]).collect();
         crate::k::term_paint_vertical(&stops,pos.try_into().unwrap(),up).unwrap() as usize""")
+    swap("term/unix","    let readable = PollFlags::IN | PollFlags::HUP | PollFlags::ERR;","")
+    section("term/unix","let stdin_ready = fds[0]", "\n        }\n        Ok(_) => Ok(Some", """
+            let flags=|i:usize|fds[i].revents().bits() as u32;
+            let bits=crate::k::term_unix_ready(flags(0),wake_idx.map_or(0,flags),extra_idx.map_or(0,flags),
+                PollFlags::IN.bits() as u32,PollFlags::OUT.bits() as u32,
+                PollFlags::HUP.bits() as u32,PollFlags::ERR.bits() as u32).unwrap();
+            Ok(Some((bits&1!=0,bits&2!=0,bits&4!=0,bits&8!=0,bits&16!=0)))""")

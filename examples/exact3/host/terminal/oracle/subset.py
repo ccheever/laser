@@ -5,8 +5,8 @@ def subset(code,tests,name):
     entry = dict(
         raster="sextant fit",color="color digit env",grid="axis url pointer sgr screen",paint="snap field",
         measure="columns wrap cluster",pointer="pointer",surface="frame format slot",image="evict pixel header emit protocol",
-        keys="decode key",handlers="fixture",unix="osc",reload="overlay",input="",ibex="",
-        inline="",vt="",host="")
+        keys="decode key",handlers="fixture",unix="osc poll",reload="overlay",input="paste",ibex="",
+        inline="view",vt="queries",host="scroll")
     focused=dict(
         raster="bad_fit",measure="bad_wrap bad_metrics",grid="bad_planes bad_url bad_screen", paint="snap_short bad_field",pointer="bad_planes",image="image_limits protocol_capacity",
         surface="refusals",color="color_capacity digits",host="publication scroll_boundary",ibex="faults",

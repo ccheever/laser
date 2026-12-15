@@ -26,6 +26,7 @@ seeds.update({
     "paint_vertical": ("if up:", "if not up:"),
     "image_continuation": ("if p+size<png.len:", "if p+size<=png.len:"),
     "image_protocol": ('b"ghostty"', 'b"Ghostty"'),
+    "unix_hup": ("let closed=hup|err","let closed=err"),
     "measure_control": ("and g[0]==9", "and g[0]==8"),
     "raster_cover": ("if width/height>aspect:", "if width/height<aspect:"),
     "surface_length": ("if count>available:", "if count>=available:"),

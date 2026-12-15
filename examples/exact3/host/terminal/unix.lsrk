@@ -48,3 +48,17 @@ pub fn term_unix_osc11(buf: Slice[u8],edit span: Slice[u32]) -> u32:
 	span[1]=as_u32(end)+tail
 	if luma<threshold: return 1
 	return 2
+
+// Poll masks come from the platform. A closed wake descriptor must be
+// removed even when its final readable bytes have yet to be drained.
+@export_abi
+pub fn term_unix_ready(input,wake,extra,rd,wr,hup,err: u32) -> u32:
+	let closed=hup|err
+	let readable=rd|closed
+	var result: u32=0
+	if (input&readable)!=0: result=1
+	if (wake&rd)!=0: result=result|2
+	if (wake&closed)!=0: result=result|4
+	if (extra&readable)!=0: result=result|8
+	if (extra&wr)!=0: result=result|16
+	return result

@@ -14,6 +14,8 @@ fn main() {
     fitting::vectors(&mut f);
     screens::vectors(&mut f);
     fields::vectors(&mut f);
+    polling::vectors(&mut f);
+    private_rules(&mut f);
     keyboard(&mut f);
     effects(&mut f);
     wraps(&mut f);
@@ -1071,6 +1073,149 @@ mod fields {
                     }
                 }
             }
+        }
+    }
+}
+
+mod polling {
+    use rustix::event::PollFlags;
+    use std::io::Write;
+    struct Returned(PollFlags);
+    impl Returned {
+        fn revents(&self) -> PollFlags {
+            self.0
+        }
+    }
+    fn decode(
+        fds: [Returned; 3],
+        wake_idx: Option<usize>,
+        extra_idx: Option<usize>,
+    ) -> std::io::Result<Option<(bool, bool, bool, bool, bool)>> {
+        include!("poll.inc")
+    }
+    pub fn vectors(f: &mut std::fs::File) {
+        let flags = [
+            PollFlags::empty(),
+            PollFlags::IN,
+            PollFlags::HUP,
+            PollFlags::ERR,
+            PollFlags::OUT,
+            PollFlags::IN | PollFlags::HUP,
+            PollFlags::IN | PollFlags::OUT,
+            PollFlags::NVAL,
+        ];
+        let bits = |p: PollFlags| {
+            [
+                PollFlags::IN,
+                PollFlags::OUT,
+                PollFlags::HUP,
+                PollFlags::ERR,
+                PollFlags::NVAL,
+            ]
+            .into_iter()
+            .enumerate()
+            .fold(0, |b, (i, mask)| b | ((p.contains(mask) as u32) << i))
+        };
+        for input in flags {
+            for wake in flags {
+                for extra in flags {
+                    let (a, b, c, d, e) = decode(
+                        [Returned(input), Returned(wake), Returned(extra)],
+                        Some(1),
+                        Some(2),
+                    )
+                    .unwrap()
+                    .unwrap();
+                    let result = (a as u32)
+                        | ((b as u32) << 1)
+                        | ((c as u32) << 2)
+                        | ((d as u32) << 3)
+                        | ((e as u32) << 4);
+                    writeln!(
+                        f,
+                        "poll {} {} {} {result}",
+                        bits(input),
+                        bits(wake),
+                        bits(extra)
+                    )
+                    .unwrap();
+                }
+            }
+        }
+    }
+}
+
+fn private_rules(f: &mut std::fs::File) {
+    for block in ["start", "center", "end", "nearest", ""] {
+        for (rel_y, th, ph, cur, content_h) in [
+            (0f32, 0f32, 2f32, 0f32, 0f32),
+            (-1.5, 4., 8., 7., 32.),
+            (20., 2., 8., 15., 31.),
+            (111., 24., 7., 55., 112.),
+            (1., 5., 8., 1., 30.),
+            (12., 4., 5., 0., 34.),
+        ] {
+            let v = include!("scroll.inc");
+            writeln!(
+                f,
+                "scroll {} {} {} {} {} _{} {}",
+                rel_y.to_bits(),
+                th.to_bits(),
+                ph.to_bits(),
+                cur.to_bits(),
+                content_h.to_bits(),
+                hex(block.as_bytes()),
+                v.to_bits()
+            )
+            .unwrap();
+        }
+    }
+    for pasted in [
+        "",
+        "\r",
+        "\n",
+        "\r\n",
+        "a\r\nb\t\x1bc",
+        "界\u{80}👩‍💻",
+        "A\r\r\nB\n",
+    ] {
+        for multiline in [false, true] {
+            let answer = include!("paste.inc");
+            writeln!(
+                f,
+                "paste _{} {multiline} _{}",
+                hex(pasted.as_bytes()),
+                hex(answer.as_bytes())
+            )
+            .unwrap();
+        }
+    }
+    for out in [
+        "",
+        "a",
+        "\x1b[6n",
+        "\x1b[6n\x1b[6n",
+        "\x1b[6",
+        "a\x1b[6nb\x1b[6nc",
+    ] {
+        let n = include!("queries.inc");
+        writeln!(f, "queries _{} {n}", hex(out.as_bytes())).unwrap();
+    }
+    for (total, top, layer) in [
+        (0usize, 0usize, 0usize),
+        (3, 7, 1),
+        (80, 30, 0),
+        (30, 29, 3),
+        (15, 2, 22),
+    ] {
+        let live_total = total.saturating_sub(top);
+        for (rows, overlay_rows) in [(1usize, 0usize), (2, 0), (4, 1), (5, 3), (10, 4)] {
+            let (from, show) = include!("view.inc");
+            writeln!(
+                f,
+                "view {total} {top} {rows} {overlay_rows} {layer} {from} {show}"
+            )
+            .unwrap();
         }
     }
 }

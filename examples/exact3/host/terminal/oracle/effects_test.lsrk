@@ -86,3 +86,14 @@ pub fn test_term_scroll_boundary() -> bool:
 	let center=term_host_scroll(rel: 20.0,h: 4.0,view: 10.0,cur: 0.0,content: 100.0,block: b"center")
 	let lower=term_host_scroll(rel: 20.0,h: 4.0,view: 10.0,cur: 0.0,content: 100.0,block: b"nearest")
 	return center==17.0 and lower==14.0
+
+fn term_check_paste(s: Slice[u8],multi: bool,expected: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8,64]=fixed_new()
+	let n=term_input_paste(text: s,multi:,edit dst: dst.as_mut_slice())
+	return n==expected.len and dst.as_slice().eq_at(0,expected)
+
+fn term_check_view(total,top,rows,overlay,layer,start,show: u32) -> bool:
+	var dst: FixedArray[u32,4]=fixed_new()
+	if not term_inline_view(total:,top:,rows:,overlay:,layer:,live: 0,cursor: 0,edit dst: dst.as_mut_slice()): return false
+	return dst[2]==start and dst[3]==show

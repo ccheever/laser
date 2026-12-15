@@ -129,6 +129,10 @@
       1
     ],
     [
+      "laser test $TMPDIR/fault_unix_hup.lsrk",
+      1
+    ],
+    [
       "laser test $TMPDIR/fault_measure_control.lsrk",
       1
     ],
@@ -146,7 +150,7 @@
     "residual": 483
   },
   "rung2": {
-    "three_arm_tests": 49,
+    "three_arm_tests": 55,
     "vectors": {
       "sextant": 256,
       "env": 52,
@@ -156,6 +160,11 @@
       "fit": 60,
       "screen": 21,
       "field": 112,
+      "poll": 512,
+      "scroll": 30,
+      "paste": 14,
+      "queries": 6,
+      "view": 25,
       "key": 32,
       "decode": 20,
       "overlay": 32,
@@ -202,17 +211,18 @@
       "paint_vertical",
       "image_continuation",
       "image_protocol",
+      "unix_hup",
       "measure_control",
       "raster_cover",
       "surface_length"
     ]
   },
-  "wasm": 49,
+  "wasm": 55,
   "integration": {
     "exact-terminal": {
       "passed": 55,
       "ignored": 0,
-      "through_k": 51,
+      "through_k": 52,
       "calls": {
         "color::tests::environment_detection_is_conservative_and_no_color_wins": [
           "term_color_color_depth_detect"
@@ -607,7 +617,9 @@
           "term_paint_snap_rect",
           "term_reload_resolve"
         ],
-        "term::unix::tests::poll_fds_reports_hup_on_closed_stdin_and_wake_fd": [],
+        "term::unix::tests::poll_fds_reports_hup_on_closed_stdin_and_wake_fd": [
+          "term_unix_ready"
+        ],
         "textarea_moves_by_wrapped_rows_and_terminal_columns_without_leaving_the_field": [
           "term_grid_cell_rect_contains",
           "term_grid_intersect_axis",

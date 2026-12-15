@@ -10,7 +10,7 @@ def replay(vectors):
     keys=[]
     for line in vectors.splitlines():
         op, *v = line.split()
-        if op in ("sextant","color","digit","snap","pointer","header","pixel","evict","wrap","sgr","cluster","protocol","emit","fit","screen","field"):
+        if op in ("sextant","color","digit","snap","pointer","header","pixel","evict","wrap","sgr","cluster","protocol","emit","fit","screen","field","poll","scroll","paste","queries","view"):
             packed.setdefault(op,[]).append(v)
             continue
         if op=="env":
@@ -86,6 +86,11 @@ def batch(op,rows):
         "fit":("iiuuuuuh","term_check_fit(w: a,h: b,sw: c,sh: d,fit: e,cw: f,ch: g,answer: h)"),
         "screen":("uuuhhbuh","term_check_screen(mode: a,w: b,h: c,data: d,prev: e,prior: f,at: g,expected: h)"),
         "field":("hhhubbh","term_check_field(text: a,offsets: b,widths: c,limit: d,multi: e,secure: f,answer: g)"),
+        "poll":("uuuu","term_unix_ready(input: a,wake: b,extra: c,rd: 1,wr: 2,hup: 4,err: 8)==d"),
+        "scroll":("uuuuuhu","f32_to_bits(term_host_scroll(rel: f32_from_bits(a),h: f32_from_bits(b),view: f32_from_bits(c),cur: f32_from_bits(d),content: f32_from_bits(e),block: f))==g"),
+        "paste":("hbh","term_check_paste(s: a,multi: b,expected: c)"),
+        "queries":("hu","term_vt_queries(a)==b"),
+        "view":("uuuuuuu","term_check_view(total: a,top: b,rows: c,overlay: d,layer: e,start: f,show: g)"),
         "sgr":("xxuh","term_check_sgr(before: a,after: b,depth: c,expected: d)"),
         "wrap":("hhhubbh","term_check_wrap(text: a,offsets: b,widths: c,limit: d,wrap: e,pre: f,answer: g)"),
         'sextant':('uu','term_raster_sextant_char(a)==b'),

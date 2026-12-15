@@ -90,6 +90,19 @@ if mode=="bench":
     sys.exit()
 env["TERM_VECTORS"] = str(work/"vectors.txt")
 shutil.copyfile("oracle/harvest.rs",crate/"examples/harvest.rs")
+def original(module,begin,end):
+    s=(crate/("src/"+module+".rs")).read_text()
+    start=s.index(begin)
+    return s[start:s.index(end,start)]
+
+scroll=original("host","let max_off = (content_h - ph).max(0.0);\n                    let desired", "if (next - cur)")
+paste=original("input","let clean: String", "self.edit_field(node, self.caret..")
+queries=original("vt","let queries = out.matches", "if queries > 0")
+view=original("inline","let max_app_rows =", "let painted = host.stage_slice(from")
+(crate/"examples/scroll.inc").write_text("{"+scroll+"next}")
+(crate/"examples/paste.inc").write_text("{"+paste+"clean}")
+(crate/"examples/queries.inc").write_text("{"+queries+"queries}")
+(crate/"examples/view.inc").write_text("{"+view+"(from,show)}")
 raster = (crate/"src/raster.rs").read_text()
 (crate/"examples/fit.inc").write_text(raster[raster.index("fn fit_rect("):raster.index("/// Map a 6-bit")])
 shutil.copyfile("oracle/adapter/pack.rs",crate/"examples/pack.inc")
@@ -100,6 +113,9 @@ grid = (crate/"src/grid.rs").read_text()
 image = (crate/"src/image.rs").read_text()
 fixtures = (crate/"src/image_tests.rs").read_text()
 unix = (crate/"src/term/unix.rs").read_text()
+poll_head=unix[unix.index("let readable = PollFlags"):unix.index("let wfd = wake_raw")]
+poll_body=unix[unix.index("let stdin_ready = fds[0]"):unix.index("        }\n        Ok(_) => Ok(Some")]
+(crate/"examples/poll.inc").write_text("{"+poll_head+poll_body+"}")
 (crate/"examples/osc.inc").write_text(unix[unix.index("fn parse_osc11_dark"):unix.index("/// Best-effort")])
 private = image[image.index("use crate::grid::Rgb;"):]
 private += fixtures[fixtures.index("fn crc32"):fixtures.index("/// The header cases")]

@@ -8,21 +8,21 @@ grid.lsrk	207	1	and	or	refused	13	if mode==2 or (mode==1 and limit>0): n=term_ap
 handlers.lsrk	6	1	!=	==	refused	3	if ends.len%2!=0: return 0xffffffff
 handlers.lsrk	20	1	as_u32(data[start+j])!=c	false	refused	3	if as_u32(data[start+j])!=c: same=false
 handlers.lsrk	21	1	same	true	refused	3	if same: found=i+1
-host.lsrk	7	1	!=	==	refused	5	if ids.len!=ages.len or slots.len%2!=0 or slots.len/2<ids.len or next.len<shown.len: return false
-host.lsrk	14	1	prior==0	true	refused	5	if prior==0:
-host.lsrk	25	1	>	>=	refused	6	if not (limit>zero): limit=zero
+host.lsrk	7	1	!=	==	refused	2	if ids.len!=ages.len or slots.len%2!=0 or slots.len/2<ids.len or next.len<shown.len: return false
+host.lsrk	14	1	prior==0	true	refused	2	if prior==0:
+host.lsrk	25	1	>	>=	refused	2	if not (limit>zero): limit=zero
 ibex.lsrk	5	1	faults.len==0 or status>2	false	refused	1	if faults.len==0 or status>2: return 3
 ibex.lsrk	5	1	==	!=	refused	1	if faults.len==0 or status>2: return 3
 ibex.lsrk	8	1	status==2 and retired	false	refused	2	if status==2 and retired: return 2
 image.lsrk	20	1	or	and	refused	6	if len<33 or len>33554432 or progress>33554432: return 0
 image.lsrk	67	1	bytes<cost	true	refused	6	if bytes<cost: bytes=cost
 image.lsrk	95	1	not term_image_older(rows:,a: next,b: last)	true	refused	5	if not term_image_older(rows:,a: next,b: last): break
-inline.lsrk	26	1	==	!=	refused	2	if room==0: room=1
-inline.lsrk	30	1	show==0	false	refused	2	if show==0: show=1
-inline.lsrk	32	1	start<top	true	refused	2	if start<top: start=top
+inline.lsrk	26	1	==	!=	refused	1	if room==0: room=1
+inline.lsrk	30	1	show==0	false	refused	1	if show==0: show=1
+inline.lsrk	32	1	start<top	true	refused	1	if start<top: start=top
 input.lsrk	31	1	has	false	refused	2	if has:
-input.lsrk	43	1	allowed[i]!=0	false	refused	3	if allowed[i]!=0: return i+1
-input.lsrk	43	1	!=	==	refused	3	if allowed[i]!=0: return i+1
+input.lsrk	43	1	allowed[i]!=0	false	refused	2	if allowed[i]!=0: return i+1
+input.lsrk	43	1	!=	==	refused	2	if allowed[i]!=0: return i+1
 keys.lsrk	140	1	==	!=	refused	5	if b==59:
 keys.lsrk	155	1	>	>=	SURVIVED	4	if v>65535: v=65535
 keys.lsrk	197	1	==	!=	refused	6	if st[4]==1:
@@ -44,9 +44,9 @@ reload.lsrk	27	1	details>=limit	true	refused	2	if details>=limit: return limit
 surface.lsrk	13	1	op==4	false	refused	3	if op==4:
 surface.lsrk	41	1	!=	==	refused	2	if moved and slot[0]!=0:
 surface.lsrk	68	1	or	and	refused	3	if needed.len==0 or (stride!=12 and stride!=3 and stride!=4): return 4
-unix.lsrk	8	1	==	!=	refused	2	if pos==s.len: return bad
-unix.lsrk	30	1	<	<=	SURVIVED	3	if end<0:
-unix.lsrk	41	1	r<zero or g<zero or b<zero	false	refused	2	if r<zero or g<zero or b<zero: return 0
-vt.lsrk	3	1	total<=seen	true	refused	2	if total<=seen: return 0
+unix.lsrk	5	1	s.len==0	true	refused	1	if s.len==0: return bad
+unix.lsrk	24	1	or	and	refused	2	if span.len<2 or base_validate(buf)!=as_u64(buf.len): return 0
+unix.lsrk	63	1	(extra&wr)!=0	false	refused	2	if (extra&wr)!=0: result=result|16
+vt.lsrk	3	1	total<=seen	true	refused	1	if total<=seen: return 0
 vt.lsrk	3	1	total<=seen	false	refused	1	if total<=seen: return 0
-vt.lsrk	5	1	delta<=rows	true	refused	3	if delta<=rows: return as_u64(delta)
+vt.lsrk	5	1	delta<=rows	true	refused	1	if delta<=rows: return as_u64(delta)
