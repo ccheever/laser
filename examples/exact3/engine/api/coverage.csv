@@ -2,7 +2,7 @@ rust_path,rust_lines,status,k_paths,evidence,notes
 engine/api/src/collections.rs,184,untouched,,,Rust only
 engine/api/src/drawing.rs,211,untouched,,,Rust only
 engine/api/src/images.rs,23,untouched,,,Rust only
-engine/api/src/lib.rs,903,untouched,,,Rust only
+engine/api/src/lib.rs,903,partial,arrival.lsrk,oracle/main.rs,Only Arrival value semantics. Rust owns wire and remaining API
 engine/api/src/reply_authority.rs,320,untouched,,,Rust only
 engine/api/src/viewport.rs,349,untouched,,,Rust only
 engine/api/tests/completions.rs,296,untouched,,,Rust only
@@ -20,4 +20,4 @@ engine/api/tests/completions/native.rs,1466,untouched,,,Rust only
 engine/api/tests/completions/private_fields.rs,148,untouched,,,Rust only
 engine/api/tests/completions/receivers.rs,307,untouched,,,Rust only
 engine/api/tests/completions/replies.rs,716,untouched,,,Rust only
-engine/api/tests/posted.rs,318,untouched,,,Rust only
+engine/api/tests/posted.rs,318,partial,tests/posted.lsrk,test_ea_compact_arrival_records,Rust retains wire and integrated carrier tests

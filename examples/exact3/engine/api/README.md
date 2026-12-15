@@ -75,3 +75,22 @@ native I/O, durable storage or scene production.
 | Draws.take_draws, take_draw_retirements, draw_failure, take_canvas_revision, acknowledge_canvas, refuse_canvas | canvas requests, publisher owns flight and engine retires recorders before draining draws |
 | Collections.CollectionCapability, collection_info, take_collection_work, deliver_collection | EaCapability plus kind, collection requests, engine retains ticket on malformed reply |
 | OriginPort.open, head, edit, read | origin requests, single store writer owns partition |
+
+## Reproduce
+
+From the lane root with the pinned tools and Rust checkout, in Bash
+
+```bash
+source "$PWD/lane-env.sh"
+export TMPDIR="$LANE_ROOT/scratch"
+(cd rust && cargo test --offline --locked -p exact-engine-api)
+cd laser/examples/exact3/engine/api
+bash oracle/check.sh
+python3 oracle/mutate.py
+(cd ../../../.. && npm run check)
+```
+
+The Rust program in oracle is test scaffolding. It links stock release
+libraries with generated K bindings. Wasm runs the same boolean tests under
+Node. The script uses the Rust toolchain's existing Wasm linker under
+Clang's versioned name inside scratch.
