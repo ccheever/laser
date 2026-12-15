@@ -86,3 +86,24 @@ record PlyLedger:
 	starts: u64
 	samples: u32
 	action: u32
+
+record PlyControl:
+	action: u32
+	generation: u32
+	rate: u32
+	commands: u32
+	chunk: u32
+	reserve: u64
+	stream: u64
+
+record PlySlot:
+	queue: PlyRing
+	index: u32
+	bytes: u32
+	arrived: u64
+	action: u32
+	applied: u32
+
+record PlyPair:
+	first: u32
+	second: u32

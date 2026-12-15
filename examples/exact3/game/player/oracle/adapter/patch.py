@@ -164,3 +164,23 @@ lib=lib.replace('self.mix.frame=0;', 'self.mix=k::ply_mix_begin(&self.mix,false)
 lib=lib.replace('self.mix.head=0;', 'self.mix=k::ply_mix_begin(&self.mix,true).unwrap();')
 lib=lib.replace('self.mixer.is_none() || self.counts[13]!=0','!k::ply_ready(self.mixer.is_some(),self.counts[13]).unwrap()')
 (target/'src/lib.rs').write_text(lib)
+output=output[:output.index('/// Pre-allocated byte capacity')]+output[output.index('/// Active output stream'):]
+output=output[:output.index('#[inline]\nfn pack_stream_state')]+output[output.index('#[inline]\nfn unpack_stream_state'):]
+output=replace(output,'fn unpack_stream_state(','''    let pair=laser_k::ply_unpack(bits).unwrap();
+    AudioStreamState{generation:pair.first,sample_rate_hz:pair.second}''')
+output=replace(output,'fn set_pause_bit(','''        let op=laser_k::ply_pause(bit,paused).unwrap();
+        match op.first {
+            1=>self.pause_bits.fetch_or(op.second,Ordering::AcqRel),
+            _=>self.pause_bits.fetch_and(op.second,Ordering::AcqRel),
+        };''')
+output=output.replace('self.len() == 0','laser_k::ply_empty(self.len() as u32).unwrap()')
+output=output.replace('value & !STOPPED, value & STOPPED != 0','pair.first as u16,pair.second!=0').replace('player.set_volume(pair.', 'let pair=laser_k::ply_unmute(value.into()).unwrap();\n        player.set_volume(pair.')
+output=output.replace('if hz == 0 {','if laser_k::ply_node(hz,false).unwrap()==1 {')
+output=output.replace('Audio::decode(&bank_bytes)\n            .map_err(|why| Refusal(format!("invalid audio sound bank: {why}")))?;', '''let result=Audio::decode(&bank_bytes);
+        if laser_k::ply_node(hz,result.is_err()).unwrap()==2 {
+            let why=result.err().unwrap();
+            return Err(Refusal(format!("invalid audio sound bank: {why}")));
+        }''')
+output=replace(output,'fn configure(',Path('oracle/adapter/configure.rs').read_text())
+output=output[:output.index('    fn render_interleaved_realtime(')]+Path('oracle/adapter/destinations.rs').read_text()
+(target/'src/output.rs').write_text(output)

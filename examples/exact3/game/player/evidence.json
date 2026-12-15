@@ -129,6 +129,18 @@
       "exit": 1
     },
     {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
       "command": "$LASER build $S/joined_audio.lsrk --release --lean --target=native64 --emit-abi $S/audioabi",
       "exit": 0
     },
@@ -142,29 +154,29 @@
     }
   ],
   "audit": {
-    "declarations": 120,
+    "declarations": 133,
     "unresolved": [],
     "duplicates": [],
     "largest_fixed_locals_bytes": 0,
     "wasm_stack_bytes": 1048576
   },
-  "source_sha256": "8fcbfd919d663d4ac24cfc2aa7c51e3bb232b6fd32218d776d3916e05c198904",
+  "source_sha256": "06e5e5c3314bfc2c2a185992eb092d166d00fb0b2b7c813bfe47fb1183532712",
   "native64": {
-    "lean_approved_sites": 195,
-    "lean_total_sites": 313,
+    "lean_approved_sites": 207,
+    "lean_total_sites": 341,
     "lean_certify_ok": true,
-    "residual": 118
+    "residual": 134
   },
   "wasm32": {
-    "lean_approved_sites": 195,
-    "lean_total_sites": 313,
+    "lean_approved_sites": 207,
+    "lean_total_sites": 341,
     "lean_certify_ok": true,
-    "residual": 118
+    "residual": 134
   },
   "reference_passed": 32,
-  "vectors": 134,
+  "vectors": 154,
   "replay_audit": {
-    "declarations": 262,
+    "declarations": 297,
     "unresolved": [],
     "duplicates": [],
     "largest_fixed_locals_bytes": 4220,
@@ -175,8 +187,8 @@
     "native-asan-ubsan",
     "pilot"
   ],
-  "three_arm_passed": 134,
-  "wasm_passed": 134,
+  "three_arm_passed": 154,
+  "wasm_passed": 154,
   "mutations": [
     [
       "rate/1000",
@@ -196,7 +208,7 @@
     [
       "previous+%1",
       "previous+%2",
-      4
+      7
     ],
     [
       "counts.at(12)+%1",
@@ -277,16 +289,31 @@
       "if plain: return 2",
       "if not plain: return 2",
       8
+    ],
+    [
+      "second: bit^0xffffffff",
+      "second: bit^0xfffffffe",
+      2
+    ],
+    [
+      "if left<right: return left",
+      "if left>right: return left",
+      4
+    ],
+    [
+      "else if phase==3: c.action=4",
+      "else if phase==3: c.action=3",
+      3
     ]
   ],
   "audio_audit": {
-    "declarations": 528,
+    "declarations": 541,
     "unresolved": [],
     "duplicates": [],
     "largest_fixed_locals_bytes": 1940,
     "wasm_stack_bytes": 1048576
   },
-  "audio_sha256": "1b32c1045003ba8bbb2a4197a1082198dbf906f121a1000109a9ccf7db8e97e2",
+  "audio_sha256": "0b313628b233c797de32dc5e761db0131717566dab4b727940a9c02c1a6af7dd",
   "integration": {
     "audio-player": {
       "k_bodies": [
@@ -325,7 +352,8 @@
         "ply_callback",
         "ply_channel",
         "ply_clear",
-        "ply_configure",
+        "ply_consume",
+        "ply_control",
         "ply_decode_words",
         "ply_drain",
         "ply_empty",
@@ -334,30 +362,35 @@
         "ply_generation",
         "ply_held",
         "ply_interleave",
+        "ply_layout",
         "ply_ledger",
         "ply_mix",
         "ply_mix_begin",
         "ply_mix_new",
         "ply_music_new",
         "ply_music_step",
+        "ply_node",
         "ply_packet_write",
+        "ply_pause",
         "ply_plan",
         "ply_player_new",
         "ply_player_push",
-        "ply_pop",
+        "ply_post",
         "ply_produce",
-        "ply_push",
         "ply_queue",
         "ply_ramp",
         "ply_ready",
         "ply_refuse",
         "ply_set_volume",
         "ply_silence_tail",
+        "ply_slot_capacity",
         "ply_stereo",
         "ply_stopped",
         "ply_storage",
-        "ply_stream",
+        "ply_tail",
         "ply_tick",
+        "ply_unmute",
+        "ply_unpack",
         "ply_volume"
       ],
       "k_threads": [
