@@ -138,10 +138,9 @@ assertions and the recorded vectors, plus success, snapshot, job and
 closure observations. The enabled group run passed 22 cases. All 12
 ignored SDK metadata tests passed from the private target directory.
 The SHA-256 of that copy matches the linked group executable. The
-dependent's test log reports 13 passed, one ignored. This run replaced
-the earlier scheduler before a redundant SDK invocation at the known
-incorrect path. The dependent's exit code was not collected. Its test
-summary is preserved in evidence.json.
+first dependent run lost its exit code when the SDK run moved to
+the private target directory. The repeat completed with exit 0, 13
+passed and one ignored. Both logs give the same counts.
 
 [observed] A fresh uninstrumented Rust control still failed the Swift
 size test. The bounded controls prove that those forwards matter to
@@ -150,3 +149,21 @@ serialization, paths or host lifetimes. The two larger Rust test files
 contain direct calls to root_manifest_input and host_artifacts owned
 by catalogue.rs. Keep those test rows at zero until the missing
 provider calls also reach K.
+
+## Decision
+
+[observed] The final unfiltered exact-apple-tool library run passed
+424 tests, failed the Swift ceiling assertion and ignored 43. The
+unmodified Rust control gave the identical 23,066 versus 23,000
+diagnostic. The native library built again without RUST_TREE and the
+three-arm replay passed 458 of 458. Each individual repository check
+passed again after a second aggregate timeout.
+
+[inferred] Keep the Rust implementation. No integrated performance
+comparison is justified yet. The key construction and queue own useful
+work but have different storage and failure contracts from the shipping
+interface. The next correctness step is comparison of canonical Cargo
+serialization and failure ordering over a K-owned snapshot. Private
+compiler probes rejected a public slice field and a direct external
+callback. Replacing these with spans and an explicit host protocol
+remains feasible. No language change is proposed on this evidence.
