@@ -63,7 +63,7 @@ fn la_simple_tree_set_text(edit m: Slice[u64], edit h: Slice[u64], key: LaNodeKe
 	if n!=0:
 		m[5]=m[5]+1
 		m[r+9]=m[5]
-	m[r+10]=as_u64(la_tree_classify(text))
+	m[r+10]=la_tree_classify_stored(text)&0xffffffff
 	let _=la_tree_set_fields(edit m:, edit h:, key:, before:, edit crossed:, local:, text: true)
 	return true
 
@@ -144,27 +144,36 @@ fn la_tree_placement(h: Slice[u64], old, fresh: u32, parent: LaBoxStyle, s: LaBo
 	// Skip only the four insets at the end of the host projection.
 	return la_tree_same_words(h:, a: old, b: fresh, n: 66) and la_tree_same_words(h:, a: old+86, b: fresh+86, n: LA_TREE_BOX_STYLE_WORDS-86)
 
-fn la_tree_self_only(h: Slice[u64], old, fresh: u32, s: LaBoxStyle) -> bool:
+fn la_tree_self_only(m, h: Slice[u64], old, fresh: u32, s, parent: LaBoxStyle, prior: bool, size: LaLayoutSize) -> bool:
 	facets fuel
 	if s.leaf_sizing.tag==4 or s.has_aspect_ratio or (s.display!=2 and (s.display<5 or s.display>10)): return false
 	for i in 0..<LA_TREE_BOX_STYLE_WORDS:
+		if i>=42 and i<66: continue
 		if i==113 or i==114 or i==125 or i==126 or i==128: continue
 		if i>=129 and i<139: continue
 		if i>=146 and i<174: continue
 		if h[old+i]!=h[fresh+i]: return false
-	return true
+	if la_tree_same_words(h:, a: old+42, b: fresh+42, n: 24): return true
+	if not prior or s.host.box_sizing!=LA_BOX_SIZING_BORDER_BOX: return false
+	if s.display==2 and (parent.display<5 or parent.display>10) and s.overflow.first==0 and s.overflow.second==0 and s.host.position==0 and s.float_side==0: return false
+	let before=la_tree_read_box_style(m: h, at: old)
+	return la_tree_edges_fit(m:, h:, before:, s:, size:)
 
 // Result 0 placement only, 1 self only, 2 affects parent, 3 refused.
 fn la_simple_tree_set_style(edit m: Slice[u64], edit h: Slice[u64], key: LaNodeKey, style: LaBoxStyle, edit crossed: Slice[u64], local: bool) -> u32:
 	facets fuel
-	if not la_tree_writable(m:, key:) or not la_tree_room(m:, crossed:, local:): return 3
-	var s=style
-	s.overflow=la_tree_computed(style.overflow)
-	let column=la_box_style_column_style(s:, h:)
-	if column.count>65535: return 3
-	let id=la_tree_alloc(edit h:, words: LA_TREE_BOX_STYLE_WORDS)
+	let id=la_tree_share_style(edit m:, edit h:, style:)
 	if id==0: return 3
-	let _=la_tree_write_box_style(edit m: h, at: id, v: s)
+	let result=la_simple_tree_set_shared_style(edit m:, edit h:, key:, id:, prior: false, size: LaLayoutSize(width: 0, height: 0), edit crossed:, local:)
+	let _=la_tree_drop(edit h:, id:)
+	return result
+
+fn la_simple_tree_set_shared_style(edit m: Slice[u64], edit h: Slice[u64], key: LaNodeKey, id: u32, prior: bool, size: LaLayoutSize, edit crossed: Slice[u64], local: bool) -> u32:
+	facets fuel
+	if not la_tree_writable(m:, key:) or not la_tree_room(m:, crossed:, local:): return 3
+	if id==0: return 3
+	let s=la_tree_read_box_style(m: h, at: id)
+	let _=la_tree_hold(edit h:, id:)
 	let r=la_tree_row(key.index)
 	let old=as_u32(m[r+5])
 	let before=la_tree_before(m:, r:)
@@ -174,7 +183,7 @@ fn la_simple_tree_set_style(edit m: Slice[u64], edit h: Slice[u64], key: LaNodeK
 	if parent!=0 and m[r+12]==0:
 		let ps=la_layout_tree_style(m:, h:, node: la_tree_key(m:, i: parent-1))
 		placement=la_tree_placement(h:, old:, fresh: id, parent: ps, s:)
-		self_only=la_tree_self_only(h:, old:, fresh: id, s:)
+		if local: self_only=la_tree_self_only(m:, h:, old:, fresh: id, s:, parent: ps, prior:, size:)
 	m[r+5]=as_u64(id)
 	m[r+4]=m[0]
 	let _=la_tree_drop(edit h:, id: old)
@@ -190,3 +199,37 @@ fn la_simple_tree_set_style(edit m: Slice[u64], edit h: Slice[u64], key: LaNodeK
 	if local:
 		let _=la_tree_touch(edit m:, parent:, local:)
 	return 2
+
+fn la_tree_px_padding(p: LaLengthSides) -> bool:
+	return la_length_value_is_nonneg_finite_px(p.left) and la_length_value_is_nonneg_finite_px(p.right) and la_length_value_is_nonneg_finite_px(p.top) and la_length_value_is_nonneg_finite_px(p.bottom)
+
+fn la_tree_edges(a, b: LaLengthValue, first, second: i32) -> i32:
+	let x=lu_quantize32(px: f32_from_bits(a.word), mode: LU_TRUNC)
+	let y=lu_quantize32(px: f32_from_bits(b.word), mode: LU_TRUNC)
+	return lu_add(a: lu_add(a: lu_add(a: x.raw, b: y.raw), b: first), b: second)
+
+fn la_tree_edge_bound(m, h: Slice[u64], v: LaLengthValue, old, fresh: i32) -> bool:
+	facets fuel
+	if v.tag==1:
+		let x=lu_quantize32(px: f32_from_bits(v.word), mode: LU_TRUNC)
+		return x.diagnostic==LU_NAN_INPUT or (old<=x.raw and fresh<=x.raw)
+	if v.tag==4:
+		let e=la_calc_table_get(m:, h:, id: v.word)
+		if la_calc_expression_reads_basis(e): return true
+		let x=la_calc_table_resolve(m:, h:, id: v.word, basis: 0, round: LU_TRUNC, comparison: false, reply: 0.0)
+		return x.diagnostic==LU_NAN_INPUT or (old<=x.raw and fresh<=x.raw)
+	return true
+
+fn la_tree_edges_fit(m, h: Slice[u64], before, s: LaBoxStyle, size: LaLayoutSize) -> bool:
+	facets fuel
+	let p=before.host.padding
+	let q=s.host.padding
+	if not la_tree_px_padding(p) or not la_tree_px_padding(q): return false
+	let a=before.host.border
+	let b=s.host.border
+	let x=la_tree_edges(a: p.left, b: p.right, first: a.left, second: a.right)
+	let y=la_tree_edges(a: p.top, b: p.bottom, first: a.top, second: a.bottom)
+	let w=la_tree_edges(a: q.left, b: q.right, first: b.left, second: b.right)
+	let z=la_tree_edges(a: q.top, b: q.bottom, first: b.top, second: b.bottom)
+	if x>=size.width or y>=size.height or w>size.width or z>size.height: return false
+	return la_tree_edge_bound(m:, h:, v: s.host.size.first, old: x, fresh: w) and la_tree_edge_bound(m:, h:, v: s.host.size.second, old: y, fresh: z) and la_tree_edge_bound(m:, h:, v: s.min_size.first, old: x, fresh: w) and la_tree_edge_bound(m:, h:, v: s.min_size.second, old: y, fresh: z)

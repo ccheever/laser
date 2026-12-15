@@ -38,23 +38,42 @@ fn la_tree_slot_count(m: Slice[u64]) -> u32:
 fn la_tree_will_grow_slots(m: Slice[u64]) -> bool:
 	return m[2]==0
 
+// A share owns one reference. Insert and set borrow the share and
+// acquire their own reference on success. Its dependencies are frozen.
+fn la_tree_share_style(edit m: Slice[u64], edit h: Slice[u64], style: LaBoxStyle) -> u32:
+	facets fuel
+	var s=style
+	s.overflow=la_tree_computed(style.overflow)
+	if s.columns.present and la_box_style_column_style(s:, h:).count>65535: return 0
+	let id=la_tree_alloc(edit h:, words: LA_TREE_BOX_STYLE_WORDS+8)
+	if id==0: return 0
+	let d=la_box_style_dependencies(s:, h:, table: la_layout_tree_calc_table(m))
+	let _=la_tree_write_box_style(edit m: h, at: id, v: s)
+	let _=la_tree_write_subtree_deps(edit m: h, at: id+LA_TREE_BOX_STYLE_WORDS, v: d)
+	m[16]=m[16]+%1
+	return id
+
 fn la_simple_tree_insert(edit m: Slice[u64], edit h: Slice[u64], parent: LaOptionalNode, style: LaBoxStyle, edit crossed: Slice[u64], local: bool) -> LaOptionalNode:
+	facets fuel
+	let id=la_tree_share_style(edit m:, edit h:, style:)
+	if id==0: return la_tree_none()
+	let result=la_simple_tree_insert_shared(edit m:, edit h:, parent:, id:, edit crossed:, local:)
+	let _=la_tree_drop(edit h:, id:)
+	return result
+
+fn la_simple_tree_insert_shared(edit m: Slice[u64], edit h: Slice[u64], parent: LaOptionalNode, id: u32, edit crossed: Slice[u64], local: bool) -> LaOptionalNode:
 	facets fuel
 	if not la_tree_room(m:, crossed:, local:): return la_tree_none()
 	if parent.present and not la_tree_writable(m:, key: parent.node): return la_tree_none()
 	if m[2]==0 and m[1]>=as_u64((m.len-LA_TREE_HEADER)/LA_TREE_ROW): return la_tree_none()
-	var s=style
-	s.overflow=la_tree_computed(style.overflow)
-	if s.columns.present and la_box_style_column_style(s:, h:).count>65535: return la_tree_none()
-	let id=la_tree_alloc(edit h:, words: LA_TREE_BOX_STYLE_WORDS)
 	if id==0: return la_tree_none()
+	let s=la_tree_read_box_style(m: h, at: id)
 	var p: u32=0
 	if parent.present:
 		p=parent.node.index+1
 		if not la_tree_reserve_child(edit m:, edit h:, r: la_tree_row(p-1)):
-			let _=la_tree_drop(edit h:, id:)
 			return la_tree_none()
-	let _=la_tree_write_box_style(edit m: h, at: id, v: s)
+	let _=la_tree_hold(edit h:, id:)
 	var i=as_u32(m[1])
 	var generation: u64=0
 	if m[2]==0:

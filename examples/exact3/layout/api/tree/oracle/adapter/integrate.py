@@ -78,11 +78,6 @@ def projected(src):
         s=ws.method(s,method,body=body,start=start)
     p.write_text(s)
     p=src/"style/admission.rs"
-    s=ws.method(p.read_text(),"classify_part",body="""
-        match tree_k::la_tree_classify(part).unwrap() {
-            0|1=>TextClass::Space,2=>TextClass::Newline,3=>TextClass::Visible,_=>unreachable!()
-        }""")
-    p.write_text(s)
     p=src/"style/order.rs"
     tests=p.read_text().split("#[cfg(test)]\nmod tests",1)[1]
     p.write_text((here/"oracle/adapter/order.rs").read_text()+"\n#[cfg(test)]\nmod tests"+tests)
@@ -90,3 +85,5 @@ def projected(src):
     s=p.read_text()
     s=s[:s.index("#[derive(Default)]\nenum FlagEdit")]+(here/"oracle/adapter/flags.rs").read_text()+s[s.index("fn classify_part("):]
     p.write_text(s)
+    from adapter.admit import install
+    install(src, here/"oracle/adapter", ws.method)

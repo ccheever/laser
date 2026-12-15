@@ -59,3 +59,31 @@ pub fn tree() {
     record(&t,root,k);
     println!();
 }
+
+pub fn rollback() {
+    for budget in [1,u32::MAX] {
+        let mut t=SimpleTree::default();
+        let root=t.insert(None,BoxStyle::default());
+        let mut v=BoxStyle::default();
+        v.writing.mode=WritingMode::SidewaysRl;
+        let moved=t.insert(Some(root),v.clone());
+        let middle=t.insert(Some(root),BoxStyle::default());
+        t.insert(Some(root),v);
+        let mut dump=String::new();
+        t.state_text(&mut dump);
+        let mut job=LayoutReleases::default().into_job(1,1,t,SolverRegistry::new(|_,_|unreachable!()));
+        job.begin_txn();
+        job.txn_reparent(moved,middle,0);
+        let mut changed=String::new();
+        job.tree().state_text(&mut changed);
+        while job.rollback_txn(&mut Budget::new(budget)).is_none() {}
+        let t=job.tree();
+        let mut restored=String::new();
+        t.state_text(&mut restored);
+        print!("undo {budget} {} {} {}",u8::from(changed!=dump),u8::from(restored==dump),u8::from(t.check_subtree(root).is_err()));
+        for k in t.children(root) {
+            print!(" {} {}",k.index,u8::from(t.check_subtree(*k).is_err()));
+        }
+        println!();
+    }
+}

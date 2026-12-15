@@ -37,13 +37,27 @@ def sources():
     return "\n".join(f.read_text() for f in files+[here/p for p in Path("SOURCES").read_text().split()])
 
 def vectors():
-    run("rustc",*flags(),here/"oracle/answers.rs","-o",out/"answers",cwd=rust)
+    args=flags()
+    run("rustc",*args,here/"oracle/answers.rs","-o",out/"answers",cwd=rust)
     raw=run("./answers")
+    stock=(rust/"layout/api/src/style/tests.rs").read_text()
+    part=stock[stock.index("fn authored_lengths_"):stock.index("fn whole_tree_state_")]
+    (out/"lengths.rs").write_text(Path("oracle/lengths.rs").read_text()+part.replace("#[test]",""))
+    run("rustc",*args,out/"lengths.rs","-o",out/"lengths",cwd=rust)
+    raw+=run("./lengths")
     (out/"answers.txt").write_text(raw)
     if "record" in sys.argv: Path("oracle/answers.txt").write_text(raw)
     assert raw==Path("oracle/answers.txt").read_text()
     tests=[]
     for i,line in enumerate(raw.splitlines()):
+        if line.startswith(("length","edges")):
+            from fixtures import lengths
+            tests.append(lengths(line,i))
+            continue
+        if line.startswith("undo"):
+            from fixtures import undo
+            tests.append(undo(line))
+            continue
         if line.startswith("tree"):
             from fixtures import trace
             tests.append(trace(line))
@@ -73,6 +87,7 @@ def vectors():
 
 def check():
     src=sources()+"\n"+Path("oracle/order.lsrk").read_text()+"\n"+Path("oracle/adapter/order.lsrk").read_text()
+    src+="\n"+Path("oracle/adapter/admission.lsrk").read_text()
     Path(out/"tree.lsrk").write_text(src)
     evidence["rung1"]={}
     for target in ["native64","wasm32"]:
@@ -91,7 +106,7 @@ def check():
         run("rustc",*flags(),here/"oracle/bench.rs",f"-Lnative={out}","-lstatic=tree","-o",out/"bench",cwd=rust)
         print(run("./bench"))
         return
-    replay=src+"\n"+Path("oracle/trace.lsrk").read_text()+"\n"+Path("oracle/rollback.lsrk").read_text()+"\n"+Path("oracle/children.lsrk").read_text()+"\n"+vectors()
+    replay=src+"\n"+Path("oracle/lengths.lsrk").read_text()+"\n"+Path("oracle/trace.lsrk").read_text()+"\n"+Path("oracle/rollback.lsrk").read_text()+"\n"+Path("oracle/children.lsrk").read_text()+"\n"+vectors()
     (out/"replay.lsrk").write_text(replay)
     r=json.loads(run(laser,"test","replay.lsrk","--json"))
     assert r["ok"] and r["passed"]==replay.count("pub fn test_la_") and len(r["arms"])==3
@@ -112,7 +127,8 @@ def check():
                   ("m[6]=1", "m[6]=0"),
                   ("m[r+9]=snap.version", "m[r+9]=0"),
                   ("if rule==4: return class!=1", "if rule==4: return false"),
-                  ("bit=la_tree_next(m:, h:, r:, start: bit+1)", "bit=LA_TREE_NONE")])
+                  ("bit=la_tree_next(m:, h:, r:, start: bit+1)", "bit=LA_TREE_NONE"),
+                  ("if refusal!=0: return refusal","if refusal!=0: return 0")])
     for a,b in seeds:
         assert replay.count(a)==1,(a,replay.count(a))
         print("Mutating",a,flush=True)
@@ -135,7 +151,7 @@ def check():
     if "quick" in sys.argv: return
     sys.modules["run_tree"]=sys.modules[__name__]
     from adapter.integrate import integrate
-    evidence["rung3"]={"suites":integrate(),"bypassed":["style/children.rs","TextScan","renders_text","job_tree.rs","style/order.rs","RefusingChildren","classify_part","Display"]}
+    evidence["rung3"]={"suites":integrate(),"bypassed":["style/children.rs","TextScan","renders_text","job_tree.rs","style/order.rs","RefusingChildren","style/admission.rs projections","Display"]}
     Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
 
 if __name__=="__main__":

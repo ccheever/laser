@@ -3,6 +3,7 @@ use exact_layout::*;
 
 fn main() {
     tree::tree();
+    tree::rollback();
     order();
     children();
     // Suspended prefix from style/tests.rs, plus both sides of each part boundary.
