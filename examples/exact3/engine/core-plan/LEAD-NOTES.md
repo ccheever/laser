@@ -136,3 +136,9 @@ settles one numeric derive and the slot changes in K. See the session
 README for message words and statuses. Keep the text assertions for
 the linked graph and the full test inputs in your group. No file
 credit is claimed for tests/expressions.rs in the lead ledger.
+
+A scratch build of the unmodified links/oracle/public.rs with
+`--extern exact_core`, `--extern exact_plan` and `--extern exact_core_plan`
+using the Cargo artifact paths succeeded. It emitted 179 rows, 94
+additional rows followed by the previous 85 unchanged. This diagnostic
+does not replace the default gate.
