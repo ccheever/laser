@@ -58,10 +58,22 @@ fn live_retired_and_fresh_slots_are_distinct() {
         end,
         r#"
     _Static_assert(sizeof(Row) == 16, "padded row");
+    if (slot->f0.desc.elem_size != 16 || slot->f0.desc.elem_align != _Alignof(Row)
+        || slot->f0.desc.drop_fn || slot->f0.data || slot->f0.len || slot->f0.cap != 64
+        || slot->f0.bytes_budget != 1040 || slot->f0.bytes_used) abort();
+    if (slot->f1.desc.elem_size != 1 || slot->f1.desc.elem_align != 1
+        || slot->f1.desc.drop_fn || slot->f1.data || slot->f1.len || slot->f1.cap != 1024
+        || slot->f1.bytes_budget || slot->f1.bytes_used) abort();
     for (size_t i=0; i<sizeof(slot->f0.inline_buf); ++i)
         if (slot->f0.inline_buf[i] || slot->f1.inline_buf[i]) abort();
 "#,
     );
+    // Overwrite the entire retired slot, including every byte of row
+    // padding, after the last drop and before publishing retired.
+    let retire = bundle.c_source.find(publish).unwrap();
+    bundle
+        .c_source
+        .insert_str(retire, "    memset(slot, 0xa5, sizeof(*slot));\n");
     run_binding(
         bundle,
         "in-place-owner",
@@ -74,6 +86,18 @@ unsafe extern "C" {
 }
 fn main() {
     drop(Session::new(3).unwrap());
+    {
+        let mut fresh=Session::new(1).unwrap();
+        fresh.create(0).unwrap();
+        assert_eq!(fresh.read(0,0),Err(Trap));
+    }
+    {
+        let mut spill=Session::new(1).unwrap();
+        spill.create(0).unwrap();
+        for i in 0..65 {assert_eq!(spill.put(0,i),Ok(true));}
+        assert_eq!(unsafe{allocated()},1);
+    }
+    assert_eq!(unsafe{allocated()},0);
     let mut s=Session::new(3).unwrap();
     assert_eq!(s.create(3),Err(Bounds));
     assert_eq!(s.number(0),Err(Closed));
@@ -260,4 +284,64 @@ fn mixed_owner_checks_the_arena_element_before_emitting_cleanup() {
         .err()
         .unwrap();
     assert!(err.contains("invalid owner arena initializer"), "{err}");
+}
+
+#[test]
+fn a_consistently_changed_initializer_must_still_match_the_receiver() {
+    for source in [SOURCE, RING] {
+        let (beam, owner) = host_owner(source, "Ring").unwrap();
+        let mut m = elaborate_source("changed", &beam);
+        let f = m
+            .functions
+            .iter_mut()
+            .find(|f| f.name.ends_with("_construct"))
+            .unwrap();
+        let (dst, elem) = f
+            .body
+            .iter_mut()
+            .find_map(|s| match s {
+                IrStmt::ArenaNew { dst, elem, .. } => Some((*dst, elem)),
+                _ => None,
+            })
+            .unwrap();
+        *elem = Ty::Scalar(ScalarTy::U8);
+        f.locals[dst.0 as usize].ty = Ty::ArenaScalar(ScalarTy::U8);
+        let err = emit_owner(&m, &owner, EmitOptions::default())
+            .err()
+            .unwrap();
+        assert!(err.contains("invalid receiver"), "{err}");
+    }
+}
+
+#[test]
+fn handle_arenas_reset_but_paged_owners_keep_their_own_constructor() {
+    let source = r#"record Row:
+  value:u32
+owner Ring:
+  items:Arena[Handle[Row]]=arena_new(0)
+  fn number() -> u32:
+    return items.len
+"#;
+    let handles = bind(source).unwrap();
+    assert!(handles.c_source.contains("slot->f0.inline_buf"));
+    run_binding(
+        handles,
+        "in-place-handle",
+        r#"
+fn main() {
+    let mut s=host::Session::new(1).unwrap();
+    for _ in 0..2 {
+        s.create(0).unwrap();
+        assert_eq!(s.number(0),Ok(0));
+        s.destroy(0).unwrap();
+    }
+}
+"#,
+    );
+    let source = include_str!("../../../../examples/directory.lsrk");
+    let (beam, owner) = host_owner(source, "Directory").unwrap();
+    let m = elaborate_source("directory", &beam);
+    let paged = emit_paged_owner(&m, &owner, EmitOptions::default()).unwrap();
+    assert!(!paged.c_source.contains("slot->phase"));
+    assert!(paged.c_source.contains("slot->ready"));
 }
