@@ -74,8 +74,9 @@ def tests(only=None,rows=None):
     for i,line in enumerate(rows):
         kind,m,a,b,code,answer,*meta=line.split('\t')
         if only and kind not in only.split(','): continue
-        if kind in ('emit','runtime','children'):
+        if kind in ('emit','runtime','children','request'):
             call={'emit':f'web_drawing_emit(s: {literal(a)},transport: {m},',
+                  'request':f'web_draw_request(name: {literal(a)},detail: {literal(b)},step: {m},flags: {code},pages: 1,',
                   'runtime':f'web_draw_runtime(url: {literal(a)},',
                   'children':f'web_draw_children(site: {m},index: {code},args: {literal(a)},children: {literal(b)},'}[kind]
             lines.append(f'''pub fn test_web_draw_{kind}_{i}() -> bool:
@@ -184,7 +185,8 @@ def main():
         log=run(laser,'build',file,'--release','--lean',*flags)
         a,t=map(int,re.search(r'LEAN (\d+)/(\d+)',log).groups())
         stage[target]=dict(approved=a,residual=t-a)
-    stage['binding_sha256']=hashlib.sha256((work/'webdraw.rs').read_bytes()).hexdigest()
+    from integrate import binding_digest
+    stage['binding_sha256']=binding_digest((work/'webdraw.rs').read_bytes())
     stage=evidence['rung2']=dict(commands=[])
     if mode in ('linked','focused'):
         from integrate import integrate, verify_trace
@@ -258,6 +260,12 @@ def seeds(src):
                      ('if base<abi.data_end:', 'if base>abi.data_end:'),
                      ('if available<needed:', 'if available<=needed:'),
                      ('value=x*%y','value=x+%y'),
+                     ('value=x+%y','value=x+y'),
+                     ('if flags!=1 and end>abi.data_end:', 'if flags==0 and end>abi.data_end:'),
+                     ('if value<8589934592 or base<8', 'if base<8'),
+                     ('base%8!=0', 'base%4!=0'),
+                     ('web_draw_byte(s:,edit c:)!=1: return false','web_draw_byte(s:,edit c:)>1: return false'),
+                     ('if step==1 and (flags&1)==0:', 'if step==1:'),
                      ('if rgba==1: pixels=true','if rgba==0: pixels=true'),
                      ('if text[i]==60:', 'if text[i]==61:'),
                      ('if ordinal==n and scale:', 'if ordinal!=n and scale:'),

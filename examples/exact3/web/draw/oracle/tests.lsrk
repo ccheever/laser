@@ -226,3 +226,25 @@ pub fn test_web_draw_invalid_pair_event() -> bool:
 	if base_pull(s:,edit state:)!=5: return false
 	var buf: Arena[u8]=arena_new(0)
 	return not web_draw_read_item(s:,edit state:,edit buf:)
+
+// A flags-zero declaration cannot encode a second limit. Reject the
+// malformed extra field even if the two encoded limits would agree.
+pub fn test_web_draw_memory_flags() -> bool:
+	if not web_draw_memory(s: b"\x01\x01\x01\x01",pages: 1): return false
+	if web_draw_memory(s: b"\x01\x00\x01",pages: 1): return false
+	return not web_draw_memory(s: b"\x01\x00\x01\x01",pages: 1)
+
+// Drive the actual request from the typed manifest, including both
+// fields whose precedence matters. An error must precede resolution.
+pub fn test_web_draw_args_before_resolve() -> bool:
+	let fields=b"\x04\x00\x00\x00wasm\x01\x06\x00\x00\x00a.wasm\x04\x00\x00\x00args\x00\x0c\x00\x00\x00memory_pages\x02\x01\x00\x00\x00\x00\x00\x00\x00"
+	var info: FixedArray[u32,3]=fixed_new()
+	var dst: FixedArray[u8,100]=fixed_new()
+	if web_draw_manifest(fields:,edit info: info.as_mut_slice(),edit dst: dst.as_mut_slice())!=6: return false
+	var job: FixedArray[u64,4]=fixed_new()
+	var request: FixedArray[u64,6]=fixed_new()
+	var reply: FixedArray[u64,7]=fixed_new()
+	var progress: FixedArray[u32,5]=fixed_new()
+	job[0]=1
+	let n=web_draw_file(name: b"d",detail: b"",event: 0,credit: 1,flags: info[0],pages: as_u64(info[1]),completion: reply.as_slice(),edit job: job.as_mut_slice(),edit request: request.as_mut_slice(),edit progress: progress.as_mut_slice(),edit dst: dst.as_mut_slice())
+	return n>0 and request[0]==0 and progress[0]==5 and progress[1]==0 and progress[3]==1
