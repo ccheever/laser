@@ -16,7 +16,7 @@ function slice(bytes) {
 }
 for (const line of vectors) {
   const [kind, s, ans] = line.split("\t")
-  const input = Buffer.from(s,"hex"), expected = Buffer.from(ans,"hex")
+  const input = Buffer.from(s,"hex"), expected = Buffer.from(ans==="-"?"":ans,"hex")
   for (const n of expected.length ? [expected.length,expected.length-1] : [0]) {
     pos = start+8
     const a = slice(input), d = slice(Buffer.alloc(n,0xaa))
@@ -153,3 +153,31 @@ for(const [kind,fn] of [["request","lint_request"],["preorder","bake_preorder_id
     malformed(fn,b)
   }
 }
+function resultCode(fn,buf,expected,size=256){
+  pos=start+8
+  const a=slice(buf),d=slice(Buffer.alloc(size))
+  assert.equal(w["laser_cli_"+fn](a,d,start),0)
+  assert.equal(Number(data.getBigInt64(start,true)),expected)
+}
+const allFlags=Buffer.alloc(40)
+allFlags.writeUInt32LE(31)
+resultCode("layout_measure",allFlags,44)
+// Sparse zero-initialized memory makes it possible to test the u32
+// output-size limit without constructing or reading 214M tree rows.
+// Place both descriptors, the output loan and the return word before
+// the input. No payload page except the header needs to be touched.
+function treeOverflow() {
+  const count=214748365
+  const size=20+count*16
+  const first=start+64
+  w.memory.grow(Math.ceil((first+size-w.memory.buffer.byteLength)/65536))
+  const mem=new DataView(w.memory.buffer)
+  mem.setUint32(start+8,first,true)
+  mem.setUint32(start+12,size,true)
+  mem.setUint32(start+16,start+24,true)
+  mem.setUint32(start+20,8,true)
+  for(let i=0;i<5;i++) mem.setUint32(first+4*i,i===0?count:0,true)
+  assert.equal(w.laser_cli_tree_builder_new(start+8,start+16,start),0)
+  assert.equal(mem.getBigInt64(start,true),-3n)
+}
+treeOverflow()

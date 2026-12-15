@@ -11,13 +11,22 @@ fn hex(bytes: &[u8]) -> String {
 }
 
 fn vector(kind: &str, data: &[u8], answer: &[u8]) {
-    println!("{kind}\t{}\t{}", hex(data), hex(answer));
+    let output = if answer.is_empty() {
+        "-".to_owned()
+    } else {
+        hex(answer)
+    };
+    println!("{kind}\t{}\t{output}", hex(data));
 }
 
 fn shape(kind: &str, p: &Plan, verdict: Result<(), BakeError>) {
     let answer = match verdict {
         Ok(()) => String::new(),
-        Err(BakeError::Lint { site: None, id, message }) => format!("{id}\0{message}"),
+        Err(BakeError::Lint {
+            site: None,
+            id,
+            message,
+        }) => format!("{id}\0{message}"),
         err => panic!("{err:?}"),
     };
     vector(kind, &plan::pack(p), answer.as_bytes());
@@ -36,9 +45,14 @@ fn midi_cases() {
     let mut seed = 0x7d45_u32;
     for name in ["inputs", "outputs", "sent", "state"] {
         for ty in ["number", "string[]", "Item[]"] {
-            for member in ["id: string, name: string, manufacturer: string, state: string",
-                           "output: string, data: number[], timeStamp: number", "bad: bool, later: string"] {
-                let code = format!("type Item = {{ {member} }}\ntype M = {{ {name}: {ty} }}\ncomponent A\n  resource port = exactMIDI() as shape M\n  view\n    text \"m\"\n");
+            for member in [
+                "id: string, name: string, manufacturer: string, state: string",
+                "output: string, data: number[], timeStamp: number",
+                "bad: bool, later: string",
+            ] {
+                let code = format!(
+                    "type Item = {{ {member} }}\ntype M = {{ {name}: {ty} }}\ncomponent A\n  resource port = exactMIDI() as shape M\n  view\n    text \"m\"\n"
+                );
                 let p = compile(&code);
                 shape("midi", &p, midi::shape(&p));
                 if ty == "Item[]" && name != "state" {
@@ -59,7 +73,11 @@ fn midi_cases() {
     }
     let unrelated = compile(&src("  velocity: number\n").replace("exactMIDI()", "read()"));
     shape("midi", &unrelated, midi::shape(&unrelated));
-    let opt = compile(&src("").replace("sent: Message[]", "sent: Message?").replace("m.sent.length","m.state"));
+    let opt = compile(
+        &src("")
+            .replace("sent: Message[]", "sent: Message?")
+            .replace("m.sent.length", "m.state"),
+    );
     shape("midi", &opt, midi::shape(&opt));
     for s in [RELEASE, REFRESH, "component A\n  view\n    text \"none\"\n"] {
         let p = compile(s);
@@ -82,19 +100,34 @@ fn main() {
 fn activity_cases() {
     for member in [
         "id: string, kind: string, state: string, activityState: string, token: string?",
-        "other: string?", "kind: string", "id: bool", "token: string", "token: number?", "other: number",
+        "other: string?",
+        "kind: string",
+        "id: bool",
+        "token: string",
+        "token: number?",
+        "other: number",
         "state: string, other: string",
     ] {
-        for fields in ["activities: Item[], linked: bool", "activities: string[]",
-                       "activities: string", "linked: string, activities: Item[]",
-                       "frequentPushesEnabled: bool"] {
-            let code = format!("type Item = {{ {member} }}\ntype M = {{ {fields} }}\ncomponent A\n  resource live = exactActivities() as shape M\n  view\n    text \"m\"\n");
+        for fields in [
+            "activities: Item[], linked: bool",
+            "activities: string[]",
+            "activities: string",
+            "linked: string, activities: Item[]",
+            "frequentPushesEnabled: bool",
+        ] {
+            let code = format!(
+                "type Item = {{ {member} }}\ntype M = {{ {fields} }}\ncomponent A\n  resource live = exactActivities() as shape M\n  view\n    text \"m\"\n"
+            );
             let mut p = compile(&code);
             shape("activities", &p, activities::shape(&p));
             for ty in &mut p.types {
-                if ty.kind == exact_plan::TypeKind::Option { ty.elem = None; }
+                if ty.kind == exact_plan::TypeKind::Option {
+                    ty.elem = None;
+                }
             }
-            if member.contains('?') { shape("activities", &p, activities::shape(&p)); }
+            if member.contains('?') {
+                shape("activities", &p, activities::shape(&p));
+            }
         }
     }
     for s in [RELEASE, REFRESH] {
@@ -104,293 +137,457 @@ fn activity_cases() {
 }
 
 fn flow_cases() {
-    let mut cases=vec![RELEASE.to_owned(),REFRESH.to_owned(),PAGE.replace("{next}","some(page)").replace("{gate}","time.seed > 0"),
-                        PAGE.replace("{next}","some(time.seed.toString())").replace("{gate}","true"),
-                        DEMAND.to_owned(),DEMAND.replace("more feed","retry feed")];
-    for body in ["count = a", "if a > 0:\n      count = 1", "if a > 0:\n      count = 1\n    else:\n      count = 2",
-                 "if a > 0:\n      count = 1\n    count = 2"] {
+    let mut cases = vec![
+        RELEASE.to_owned(),
+        REFRESH.to_owned(),
+        PAGE.replace("{next}", "some(page)")
+            .replace("{gate}", "time.seed > 0"),
+        PAGE.replace("{next}", "some(time.seed.toString())")
+            .replace("{gate}", "true"),
+        DEMAND.to_owned(),
+        DEMAND.replace("more feed", "retry feed"),
+    ];
+    for body in [
+        "count = a",
+        "if a > 0:\n      count = 1",
+        "if a > 0:\n      count = 1\n    else:\n      count = 2",
+        "if a > 0:\n      count = 1\n    count = 2",
+    ] {
         cases.push(format!("type Time = {{ epochAtZero: number, seed: number, utcOffset: number }}\ncomponent App:\n  state count = 0\n  resource time = exactTime() as shape Time\n  derive a = time.seed\n  resource feed = read(count) as shape number\n  action advance:\n    {body}\n  view:\n    text \"feed\"\n"));
     }
     for case in cases {
-        let p=compile(&case);
+        let p = compile(&case);
         settle(&p);
-        for flags in [vec![],vec![true,false,false],vec![false,true,true]] {
-            let b=deps::pack(&p,&flags);
-            let clock=facts::resources_reading_clock(&p,&flags);
-            let store:Vec<_>=(0..p.resources.len()).map(|i|resource_reads_store_dep(&p,i,&flags)).collect();
-            let ready:Vec<_>=p.resources.iter().map(|r|resource_deps_ready(&p,r,&flags)).collect();
-            for (name,result) in [("clock",clock),("store",store),("ready",ready)] {
-                vector(name,&b,&result.into_iter().map(u8::from).collect::<Vec<_>>());
+        for flags in [vec![], vec![true, false, false], vec![false, true, true]] {
+            let b = deps::pack(&p, &flags);
+            let clock = facts::resources_reading_clock(&p, &flags);
+            let store: Vec<_> = (0..p.resources.len())
+                .map(|i| resource_reads_store_dep(&p, i, &flags))
+                .collect();
+            let ready: Vec<_> = p
+                .resources
+                .iter()
+                .map(|r| resource_deps_ready(&p, r, &flags))
+                .collect();
+            for (name, result) in [("clock", clock), ("store", store), ("ready", ready)] {
+                vector(
+                    name,
+                    &b,
+                    &result.into_iter().map(u8::from).collect::<Vec<_>>(),
+                );
             }
         }
     }
 }
 
 fn fact_case(source: &str, fields: &str, params: &str) {
-    use exact_plan::{Value,TypeKind};
     use exact_data_seam::DataError;
+    use exact_plan::{TypeKind, Value};
     use exact_plan_analysis::viewport::Viewport;
-    let code=format!("type Item = {{ text: string }}\ntype M = {{ {fields} }}\ncomponent A\n  resource r = {source}({params}) as shape M\n  view\n    text \"m\"\n");
-    let mut p=contract::compile(&code).unwrap_or_else(|_| {
-        let mut p=compile(&code.replace(source,"queryFacts"));
-        let id=p.strings.iter().len();
+    let code = format!(
+        "type Item = {{ text: string }}\ntype M = {{ {fields} }}\ncomponent A\n  resource r = {source}({params}) as shape M\n  view\n    text \"m\"\n"
+    );
+    let mut p = contract::compile(&code).unwrap_or_else(|_| {
+        let mut p = compile(&code.replace(source, "queryFacts"));
+        let id = p.strings.iter().len();
         p.strings.push(source);
-        p.resources[0].source=exact_plan::StrId(id as u32);
+        p.resources[0].source = exact_plan::StrId(id as u32);
         p
     });
-    let id=p.resources[0].ty;
-    for step in 0..if source=="exactMIDI" {6} else {4} {
-        let grants=["","device.midi purpose.midi","other\n\u{2000}\u{200a}\u{2003}\u{85}\u{a0}\u{1680}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000} device.midi\r\n","device.midi","device.midi","longerword!\nshort"][step];
-        let mut vp=Viewport::sized(321.,654.);
-        vp.device_pixel_ratio=Some(2.);
-        let font=if step==0 {20.} else {21.};
-        let args=if step==1 {vec![Value::Unit]} else {vec![]};
-        p.types[id.0 as usize].kind=if step==3 {TypeKind::List} else {TypeKind::Record};
-        if step==2 && source=="exactPage" && fields.starts_with("platform") {
-            let field=p.type_(id).fields.iter().next().unwrap();
-            let text=p.field(field).ty;
-            p.types[text.0 as usize].fields=p.type_(id).fields;
+    let id = p.resources[0].ty;
+    for step in 0..if source == "exactMIDI" { 6 } else { 4 } {
+        let grants = [
+            "",
+            "device.midi purpose.midi",
+            "other\n\u{2000}\u{200a}\u{2003}\u{85}\u{a0}\u{1680}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000} device.midi\r\n",
+            "device.midi",
+            "device.midi",
+            "longerword!\nshort",
+        ][step];
+        let mut vp = Viewport::sized(321., 654.);
+        vp.device_pixel_ratio = Some(2.);
+        let font = if step == 0 { 20. } else { 21. };
+        let args = if step == 1 { vec![Value::Unit] } else { vec![] };
+        p.types[id.0 as usize].kind = if step == 3 {
+            TypeKind::List
+        } else {
+            TypeKind::Record
+        };
+        if step == 2 && source == "exactPage" && fields.starts_with("platform") {
+            let field = p.type_(id).fields.iter().next().unwrap();
+            let text = p.field(field).ty;
+            p.types[text.0 as usize].fields = p.type_(id).fields;
         }
-        let input=host_pack::pack(&p,0,args.len() as u32,vp,1234.5,-8.,font,"fr-CA",grants);
-        let got=facts::host_fact_answer(&p,0,source,&args,vp,1234.5,-8.,font,"fr-CA",grants);
-        let mut answer=Vec::new();
+        let input = host_pack::pack(
+            &p,
+            0,
+            args.len() as u32,
+            vp,
+            1234.5,
+            -8.,
+            font,
+            "fr-CA",
+            grants,
+        );
+        let got =
+            facts::host_fact_answer(&p, 0, source, &args, vp, 1234.5, -8., font, "fr-CA", grants);
+        let mut answer = Vec::new();
         match got {
-            Ok(None)=>{},
-            Ok(Some(v))=>{answer.push(1);answer.extend(v.to_bytes());},
-            Err(BakeRunError::Data{resource,error})=>{
-                assert_eq!(resource,"r");
-                let (tag,msg)=match error{
-                    DataError::BadArguments(m)=>(2,m),
-                    DataError::Unavailable(m)=>(3,m),
-                    e=>panic!("{e:?}")
+            Ok(None) => {}
+            Ok(Some(v)) => {
+                answer.push(1);
+                answer.extend(v.to_bytes());
+            }
+            Err(BakeRunError::Data { resource, error }) => {
+                assert_eq!(resource, "r");
+                let (tag, msg) = match error {
+                    DataError::BadArguments(m) => (2, m),
+                    DataError::Unavailable(m) => (3, m),
+                    e => panic!("{e:?}"),
                 };
                 answer.push(tag);
                 answer.extend(msg.as_bytes());
             }
-            e=>panic!("{e:?}")
+            e => panic!("{e:?}"),
         }
-        vector("facts",&input,&answer);
-        if source=="exactPage" {
-            let mut input=plan::pack(&p);
+        vector("facts", &input, &answer);
+        if source == "exactPage" {
+            let mut input = plan::pack(&p);
             input[92..96].copy_from_slice(&id.0.to_le_bytes());
-            let bytes=match facts::page_answer(&p,id) {
-                Ok(v)=>[&[1][..],&v.to_bytes()].concat(),
-                Err(m)=>[&[3][..],m.as_bytes()].concat()
+            let bytes = match facts::page_answer(&p, id) {
+                Ok(v) => [&[1][..], &v.to_bytes()].concat(),
+                Err(m) => [&[3][..], m.as_bytes()].concat(),
             };
-            vector("page",&input,&bytes);
+            vector("page", &input, &bytes);
         }
     }
 }
 
-fn fact_cases(){
-    for (source,fields) in [
-        ("exactTime","epochAtZero: number, utcOffset: number, locale: string, formatLocale: string, resolvedLocale: string, timeZone: string, seed: number"),
-        ("exactViewport","width: number, height: number, devicePixelRatio: number?, safeAreaTop: number, safeAreaRight: number, safeAreaBottom: number, safeAreaLeft: number, segments: Item[], keyboardHeight: number, gpuTier: string, accessibilityTextSize: number"),
-        ("exactViewport","prefersReducedMotion: bool, prefersReducedTransparency: bool, prefersContrast: string, prefersColorScheme: string, colorGamut: string, dynamicRange: string, displayMode: string, devicePosture: string, horizontalViewportSegments: number, verticalViewportSegments: number, pointer: string, hover: string, accessibilityTextSize: bool, update: string"),
-        ("exactDelivery","stream: string, seq: number, embeddedSeq: number, staged: bool, sunset: string, interpreted: string[], compatibilityId: string, version: string, buildNumber: string"),
-        ("exactPage","platform: string, visibilityState: string, frozen: bool, onLine: bool, canShare: bool, canShareFiles: bool, canSharePictures: bool, canOpenFiles: bool, hasFocus: bool, navigationType: string, persisted: bool, restores: number, iframePartition: bool, name: string"),
-        ("exactPage","restores: bool"),("exactPage","name: bool"),("exactPage","frozen: number"),
-        ("exactActivities","activities: Item[], frequentPushesEnabled: bool, linked: bool"),
-        ("exactMIDI","state: string, inputs: Item[], outputs: Item[], sent: Item[]"),
-        ("exactTransport","state: string, reason: string, clock: string, bpm: number, anchorAt: number, anchorBeat: number"),
-        ("regular","x: bool"),
-    ]{
-        fact_case(source,fields,"");
-        fact_case(source,"unknownField: bool","");
+fn fact_cases() {
+    for (source, fields) in [
+        (
+            "exactTime",
+            "epochAtZero: number, utcOffset: number, locale: string, formatLocale: string, resolvedLocale: string, timeZone: string, seed: number",
+        ),
+        (
+            "exactViewport",
+            "width: number, height: number, devicePixelRatio: number?, safeAreaTop: number, safeAreaRight: number, safeAreaBottom: number, safeAreaLeft: number, segments: Item[], keyboardHeight: number, gpuTier: string, accessibilityTextSize: number",
+        ),
+        (
+            "exactViewport",
+            "prefersReducedMotion: bool, prefersReducedTransparency: bool, prefersContrast: string, prefersColorScheme: string, colorGamut: string, dynamicRange: string, displayMode: string, devicePosture: string, horizontalViewportSegments: number, verticalViewportSegments: number, pointer: string, hover: string, accessibilityTextSize: bool, update: string",
+        ),
+        (
+            "exactDelivery",
+            "stream: string, seq: number, embeddedSeq: number, staged: bool, sunset: string, interpreted: string[], compatibilityId: string, version: string, buildNumber: string",
+        ),
+        (
+            "exactPage",
+            "platform: string, visibilityState: string, frozen: bool, onLine: bool, canShare: bool, canShareFiles: bool, canSharePictures: bool, canOpenFiles: bool, hasFocus: bool, navigationType: string, persisted: bool, restores: number, iframePartition: bool, name: string",
+        ),
+        ("exactPage", "restores: bool"),
+        ("exactPage", "name: bool"),
+        ("exactPage", "frozen: number"),
+        (
+            "exactActivities",
+            "activities: Item[], frequentPushesEnabled: bool, linked: bool",
+        ),
+        (
+            "exactMIDI",
+            "state: string, inputs: Item[], outputs: Item[], sent: Item[]",
+        ),
+        (
+            "exactTransport",
+            "state: string, reason: string, clock: string, bpm: number, anchorAt: number, anchorBeat: number",
+        ),
+        ("regular", "x: bool"),
+    ] {
+        fact_case(source, fields, "");
+        fact_case(source, "unknownField: bool", "");
     }
-    for params in ["\"scene\"",""]{
-        fact_case("exactSurface","item: Item, enabled: bool, count: number, levels: number[], data: string?",params);
-        fact_case("exactCanvasPerformance","fps: number?, idle: bool?, quality: string?",params);
-        fact_case("exactCanvasPerformance","fps: number",params);
-        fact_case("exactCanvasPerformance","bad: bool",params);
+    for params in ["\"scene\"", ""] {
+        fact_case(
+            "exactSurface",
+            "item: Item, enabled: bool, count: number, levels: number[], data: string?",
+            params,
+        );
+        fact_case(
+            "exactCanvasPerformance",
+            "fps: number?, idle: bool?, quality: string?",
+            params,
+        );
+        fact_case("exactCanvasPerformance", "fps: number", params);
+        fact_case("exactCanvasPerformance", "bad: bool", params);
     }
 }
 
-fn append_code(p:&mut Plan, bytes:&[u8])->Code {
-    let c=Code{offset:p.code.len() as u32,len:bytes.len() as u32};
+fn append_code(p: &mut Plan, bytes: &[u8]) -> Code {
+    let c = Code {
+        offset: p.code.len() as u32,
+        len: bytes.len() as u32,
+    };
     p.code.to_mut().extend_from_slice(bytes);
     c
 }
 
-fn flow_edges(){
-    let base=compile("type Time = { seed: number }\ncomponent App:\n  state count = 0\n  resource time = exactTime() as shape Time\n  derive a = time.seed\n  derive b = a + 1\n  resource feed = read(count) as shape number\n  resource other = read(count) as shape number\n  action advance:\n    count = b\n  view:\n    text \"feed\"\n");
-    fn emit(p:&Plan){
-        let flags=[true,false,false];
-        let input=deps::pack(p,&flags);
-        let got=facts::resources_reading_clock(p,&flags);
-        vector("clock",&input,&got.into_iter().map(u8::from).collect::<Vec<_>>());
+fn flow_edges() {
+    let base = compile(
+        "type Time = { seed: number }\ncomponent App:\n  state count = 0\n  resource time = exactTime() as shape Time\n  derive a = time.seed\n  derive b = a + 1\n  resource feed = read(count) as shape number\n  resource other = read(count) as shape number\n  action advance:\n    count = b\n  view:\n    text \"feed\"\n",
+    );
+    fn emit(p: &Plan) {
+        let flags = [true, false, false];
+        let input = deps::pack(p, &flags);
+        let got = facts::resources_reading_clock(p, &flags);
+        vector(
+            "clock",
+            &input,
+            &got.into_iter().map(u8::from).collect::<Vec<_>>(),
+        );
     }
-    let mut p=base.clone();
+    let mut p = base.clone();
     p.derives.clear();
-    let r=p.resources[1].args.start as usize;
+    let r = p.resources[1].args.start as usize;
     for body in [
-        vec![8,0,0,0,0,37,38,0,0,34,0,0,0,0],
-        vec![8,0,0,0,0,37,34,0,0,0,0],
-        vec![8,0,0,0,0,30,16,0,0,0,36,29,21,0,0,0,34,0,0,0,0,40],
-        vec![8,0,0,0,0,31,11,0,0,0,36,34,0,0,0,0],
-        vec![8,0,0,0,0,35,0,0,0,0,0,0,34,0,0,0,0],
-        vec![8,0,0,0,0,41,0,0,0,0,0,0,0,0,0,0,34,0,0,0,0],
-        vec![8,0,0,0,0,34,1,0,0,0],
+        vec![8, 0, 0, 0, 0, 37, 38, 0, 0, 34, 0, 0, 0, 0],
+        vec![8, 0, 0, 0, 0, 37, 34, 0, 0, 0, 0],
+        vec![
+            8, 0, 0, 0, 0, 30, 16, 0, 0, 0, 36, 29, 21, 0, 0, 0, 34, 0, 0, 0, 0, 40,
+        ],
+        vec![8, 0, 0, 0, 0, 31, 11, 0, 0, 0, 36, 34, 0, 0, 0, 0],
+        vec![8, 0, 0, 0, 0, 35, 0, 0, 0, 0, 0, 0, 34, 0, 0, 0, 0],
+        vec![
+            8, 0, 0, 0, 0, 41, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 34, 0, 0, 0, 0,
+        ],
+        vec![8, 0, 0, 0, 0, 34, 1, 0, 0, 0],
     ] {
-        p.actions[0].body=append_code(&mut p,&body);
+        p.actions[0].body = append_code(&mut p, &body);
         emit(&p);
     }
     p.actions.clear();
-    for op in [8,43,45,50,53,56,57,58,59,60,61,250] {
-        p.args[r].expr=append_code(&mut p,&[op,0,0,0,0,40]);
+    for op in [8, 43, 45, 50, 53, 56, 57, 58, 59, 60, 61, 250] {
+        p.args[r].expr = append_code(&mut p, &[op, 0, 0, 0, 0, 40]);
         emit(&p);
     }
-    for body in [vec![8,0],vec![7,0,0,0,0],vec![]] {
-        p.args[r].expr=append_code(&mut p,&body);
+    for body in [vec![8, 0], vec![7, 0, 0, 0, 0], vec![]] {
+        p.args[r].expr = append_code(&mut p, &body);
         emit(&p);
     }
-    p.args[r].expr=append_code(&mut p,&[8,2,0,0,0]);
-    let other=p.resources[2].args.start as usize;
-    p.args[other].expr=append_code(&mut p,&[8,0,0,0,0]);
-    p.resources[2].gate=p.resources[2].args;
-    p.resources[2].args.len=0;
+    p.args[r].expr = append_code(&mut p, &[8, 2, 0, 0, 0]);
+    let other = p.resources[2].args.start as usize;
+    p.args[other].expr = append_code(&mut p, &[8, 0, 0, 0, 0]);
+    p.resources[2].gate = p.resources[2].args;
+    p.resources[2].args.len = 0;
     emit(&p);
-    p.resources[2].args.len=1;
-    p.slots[0].init=append_code(&mut p,&[8,2,0,0,0]);
-    p.args[r].expr=append_code(&mut p,&[6,0,0,0,0]);
+    p.resources[2].args.len = 1;
+    p.slots[0].init = append_code(&mut p, &[8, 2, 0, 0, 0]);
+    p.args[r].expr = append_code(&mut p, &[6, 0, 0, 0, 0]);
     emit(&p);
-    let mut q=base;
-    let mut a=q.clone();
-    a.derives[0].body=append_code(&mut a,&[6,0,0,0,0]);
-    a.derives[1].body=append_code(&mut a,&[]);
-    a.args[r].expr=append_code(&mut a,&[7,0,0,0,0]);
-    for id in [0,1] {
-        a.actions[0].body=append_code(&mut a,&[8,0,0,0,0,34,id,0,0,0]);
+    let mut q = base;
+    let mut a = q.clone();
+    a.derives[0].body = append_code(&mut a, &[6, 0, 0, 0, 0]);
+    a.derives[1].body = append_code(&mut a, &[]);
+    a.args[r].expr = append_code(&mut a, &[7, 0, 0, 0, 0]);
+    for id in [0, 1] {
+        a.actions[0].body = append_code(&mut a, &[8, 0, 0, 0, 0, 34, id, 0, 0, 0]);
         emit(&a);
     }
     q.actions.clear();
-    let r=q.resources[1].args.start as usize;
-    q.args[r].expr=append_code(&mut q,&[7,0,0,0,0]);
-    q.derives[0].body=append_code(&mut q,&[7,1,0,0,0]);
-    q.derives[1].body=append_code(&mut q,&[8,0,0,0,0]);
+    let r = q.resources[1].args.start as usize;
+    q.args[r].expr = append_code(&mut q, &[7, 0, 0, 0, 0]);
+    q.derives[0].body = append_code(&mut q, &[7, 1, 0, 0, 0]);
+    q.derives[1].body = append_code(&mut q, &[8, 0, 0, 0, 0]);
     emit(&q);
-    q.derives[1].body=append_code(&mut q,&[8,2,0,0,0]);
-    q.args[other].expr=append_code(&mut q,&[8,0,0,0,0]);
+    q.derives[1].body = append_code(&mut q, &[8, 2, 0, 0, 0]);
+    q.args[other].expr = append_code(&mut q, &[8, 0, 0, 0, 0]);
     emit(&q);
-    let empty=Plan::default();
-    vector("clock",&deps::pack(&empty,&[]),&[]);
+    let empty = Plan::default();
+    vector("clock", &deps::pack(&empty, &[]), &[]);
 }
 
 struct NoData;
 impl exact_data_seam::DataSource for NoData {
-    fn query(&mut self,source:&str,_:&[exact_plan::Value])->Result<exact_plan::Value,exact_data_seam::DataError>{
+    fn query(
+        &mut self,
+        source: &str,
+        _: &[exact_plan::Value],
+    ) -> Result<exact_plan::Value, exact_data_seam::DataError> {
         Err(exact_data_seam::DataError::UnknownSource(source.into()))
     }
 }
-const LINT_VIEWPORT:(f32,f32)=(390.,844.);
-fn lint_cases(){
-    for s in [SCROLL, BOUNDED, HORIZONTAL,HIDDEN, &HIDDEN.replace("    column\n","    column display=\"none\"\n").replace("display=\"none\" aria-","aria-"),
-        &press("width=0 height=0"), &press("flex-basis=0"), &press("flex-grow=0"), &press("width=40 height=40"),
-        &press("height=0").replace(" testId=\"go\"",""), &press("width=0 height=0").replace("aria-label=\"Go\"","aria-label=\"Go\"\n        canvas width=80 height=80")] {
-        for answered in [false,true] {
-            let p=compile(s);
-            let mut runner=bake::BakedSession::boot(p,NoData,Default::default()).unwrap();
-            let vp=(390.5,843.5);
-            let mut answer=vec![];
-            match bake_lint::lint_at(&mut runner,vp,answered) {
-                Ok(())=>{},
-                Err(BakeError::Lint{site,id,message})=>{
-                    answer.extend(site.map_or(!0,|x|x.0).to_le_bytes());
+const LINT_VIEWPORT: (f32, f32) = (390., 844.);
+fn lint_cases() {
+    for s in [
+        SCROLL,
+        BOUNDED,
+        HORIZONTAL,
+        HIDDEN,
+        &HIDDEN
+            .replace("    column\n", "    column display=\"none\"\n")
+            .replace("display=\"none\" aria-", "aria-"),
+        &press("width=0 height=0"),
+        &press("flex-basis=0"),
+        &press("flex-grow=0"),
+        &press("width=40 height=40"),
+        &press("height=0").replace(" testId=\"go\"", ""),
+        &press("width=0 height=0").replace(
+            "aria-label=\"Go\"",
+            "aria-label=\"Go\"\n        canvas width=80 height=80",
+        ),
+    ] {
+        for answered in [false, true] {
+            let p = compile(s);
+            let mut runner = bake::BakedSession::boot(p, NoData, Default::default()).unwrap();
+            let vp = (390.5, 843.5);
+            let mut answer = vec![];
+            match bake_lint::lint_at(&mut runner, vp, answered) {
+                Ok(()) => {}
+                Err(BakeError::Lint { site, id, message }) => {
+                    answer.extend(site.map_or(!0, |x| x.0).to_le_bytes());
                     answer.extend(id.as_bytes());
                     answer.push(0);
                     answer.extend(message.as_bytes());
                 }
-                e=>panic!("{e:?}")
+                e => panic!("{e:?}"),
             }
-            vector("lint",&lint_loan::pack(&runner,vp,answered),&answer);
-            if answered && [SCROLL, BOUNDED, HORIZONTAL,HIDDEN].contains(&s){bake::probe_walk(&mut runner,vp);}
+            vector("lint", &lint_loan::pack(&runner, vp, answered), &answer);
+            if answered && [SCROLL, BOUNDED, HORIZONTAL, HIDDEN].contains(&s) {
+                bake::probe_walk(&mut runner, vp);
+            }
         }
     }
 }
 
-fn tree_cases(){
-    for p in [compile(DEFAULT_APP),contract::compile_at_tier(FRAMED_APP,contract::ComponentTier::Frames).unwrap(),
-              compile(SCROLL),compile(RELEASE),compile(REFRESH),compile(PERCENT),compile(DEMAND)] {
-        let session=bake::BakedSession::boot(compile("component A\n  view\n    text \"root\"\n"),NoData,Default::default()).unwrap();
-        let mut varied=p;
+fn tree_cases() {
+    for p in [
+        compile(DEFAULT_APP),
+        contract::compile_at_tier(FRAMED_APP, contract::ComponentTier::Frames).unwrap(),
+        compile(SCROLL),
+        compile(RELEASE),
+        compile(REFRESH),
+        compile(PERCENT),
+        compile(DEMAND),
+    ] {
+        let session = bake::BakedSession::boot(
+            compile("component A\n  view\n    text \"root\"\n"),
+            NoData,
+            Default::default(),
+        )
+        .unwrap();
+        let mut varied = p;
         for i in 0..3 {
-            if i==1 {
-                for n in varied.nodes.to_mut() {n.order=0;}
-                for r in &mut varied.regions {r.order=0;}
-            }
-            if i==2 {
-                let mut seed=125u32;
+            if i == 1 {
                 for n in varied.nodes.to_mut() {
-                    seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
-                    n.order=seed%9;
+                    n.order = 0;
                 }
-                if let Some(first)=varied.regions.first().cloned() {varied.regions.push(first);}
+                for r in &mut varied.regions {
+                    r.order = 0;
+                }
             }
-            vector("tree",&tree_loan::pack(&varied),&bake::probe_tree(&varied,&session));
+            if i == 2 {
+                let mut seed = 125u32;
+                for n in varied.nodes.to_mut() {
+                    seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+                    n.order = seed % 9;
+                }
+                if let Some(first) = varied.regions.first().cloned() {
+                    varied.regions.push(first);
+                }
+            }
+            vector(
+                "tree",
+                &tree_loan::pack(&varied),
+                &bake::probe_tree(&varied, &session),
+            );
         }
     }
 }
 
-fn settle(p:&Plan) {
-    let n=p.resources.len();
-    let each:Vec<_>=p.resources.iter().map(|r|r.each.len!=0).collect();
-    let mut settled=vec![false;n];
-    let mut trace=vec![];
-    let mut pair=|r:usize,i:usize| {
+fn settle(p: &Plan) {
+    let n = p.resources.len();
+    let each: Vec<_> = p.resources.iter().map(|r| r.each.len != 0).collect();
+    let mut settled = vec![false; n];
+    let mut trace = vec![];
+    let mut pair = |r: usize, i: usize| {
         trace.extend((r as u32).to_le_bytes());
         trace.extend((i as u32).to_le_bytes());
     };
-    for (i,row) in p.resources.iter().enumerate() {
-        if row.each.len!=0 || p.pagination(exact_plan::ResourcesId(i as u32)).is_some(){
-            settled[i]=true;
-            pair(0,i);
+    for (i, row) in p.resources.iter().enumerate() {
+        if row.each.len != 0 || p.pagination(exact_plan::ResourcesId(i as u32)).is_some() {
+            settled[i] = true;
+            pair(0, i);
         }
     }
-    for round in 0..=n+4 {
-        let mut progress=false;
-        for (i,row) in p.resources.iter().enumerate() {
-            if !settled[i] && resource_deps_ready(p,row,&settled){
-                settled[i]=true;
-                progress=true;
-                pair(round+1,i);
+    for round in 0..=n + 4 {
+        let mut progress = false;
+        for (i, row) in p.resources.iter().enumerate() {
+            if !settled[i] && resource_deps_ready(p, row, &settled) {
+                settled[i] = true;
+                progress = true;
+                pair(round + 1, i);
             }
         }
-        if !progress {break}
+        if !progress {
+            break;
+        }
     }
-    vector("schedule",&deps::pack(p,&each),&trace);
+    vector("schedule", &deps::pack(p, &each), &trace);
     for seed in 0..=n {
-        let mut flags:Vec<_>=(0..n).map(|i|i==seed).collect();
-        let data=deps::pack(p,&flags);
+        let mut flags: Vec<_> = (0..n).map(|i| i == seed).collect();
+        let data = deps::pack(p, &flags);
         loop {
-            let mut changed=false;
+            let mut changed = false;
             for i in 0..n {
-                if !flags[i] && resource_reads_store_dep(p,i,&flags) {flags[i]=true;changed=true;}
+                if !flags[i] && resource_reads_store_dep(p, i, &flags) {
+                    flags[i] = true;
+                    changed = true;
+                }
             }
-            if !changed {break}
+            if !changed {
+                break;
+            }
         }
-        vector("closure",&data,&flags.into_iter().map(u8::from).collect::<Vec<_>>());
+        vector(
+            "closure",
+            &data,
+            &flags.into_iter().map(u8::from).collect::<Vec<_>>(),
+        );
     }
 }
 
-fn settle_cases(){
+fn settle_cases() {
     use exact_plan::Value;
-    let mut p=compile("component A\n  resource a = read() as shape number\n  derive x = a\n  resource b = moreData(x) as shape number\n  resource c = third(b) as shape number\n  view\n    text \"m\"\n");
+    let mut p = compile(
+        "component A\n  resource a = read() as shape number\n  derive x = a\n  resource b = moreData(x) as shape number\n  resource c = third(b) as shape number\n  view\n    text \"m\"\n",
+    );
     settle(&p);
     p.resources.reverse();
     settle(&p);
-    p.resources[0].each.len=1;
+    p.resources[0].each.len = 1;
     settle(&p);
-    for x in [Value::Bool(true),Value::Number(f64::MAX),Value::Number(f64::NAN),Value::Number(f64::INFINITY),Value::Number(f64::NEG_INFINITY)]{
-        for position in [0,1,11] {
-            let mut args=vec![Value::Unit;position];
-            args.push(Value::record(vec![Value::str("©"),Value::Option(None),Value::some(Value::list(vec![Value::Bool(false),x.clone()]))]));
+    for x in [
+        Value::Bool(true),
+        Value::Number(f64::MAX),
+        Value::Number(f64::NAN),
+        Value::Number(f64::INFINITY),
+        Value::Number(f64::NEG_INFINITY),
+    ] {
+        for position in [0, 1, 11] {
+            let mut args = vec![Value::Unit; position];
+            args.push(Value::record(vec![
+                Value::str("©"),
+                Value::Option(None),
+                Value::some(Value::list(vec![Value::Bool(false), x.clone()])),
+            ]));
             args.push(Value::Number(12.));
-            let message=match bake::probe_finite(&args) {
-                Ok(())=>String::new(),
-                Err(bake::BakeRunError::Data{error:exact_data_seam::DataError::BadArguments(m),..})=>m,
-                err=>panic!("{err:?}")
+            let message = match bake::probe_finite(&args) {
+                Ok(()) => String::new(),
+                Err(bake::BakeRunError::Data {
+                    error: exact_data_seam::DataError::BadArguments(m),
+                    ..
+                }) => m,
+                err => panic!("{err:?}"),
             };
-            vector("finite",&Value::list(args).to_bytes(),message.as_bytes());
+            vector("finite", &Value::list(args).to_bytes(), message.as_bytes());
         }
     }
 }

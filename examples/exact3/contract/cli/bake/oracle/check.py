@@ -19,7 +19,7 @@ ev = dict(host=platform.platform(), exact3_pin=pin('exact3-pin','EXACT3_PIN',tre
           rungs={'1':[], '2':[], '3':[]}, failed_steps=[])
 assert env.get('K_PIN',ev['compiler_pin'])==ev['compiler_pin']
 def clean(s):
-    for p,label in [(work,'WORK'),(root,'BAKE'),(tree,'RUST_TREE'),(laser,'LASER'),(target,'CARGO_TARGET_DIR')]:
+    for p,label in [(work,'WORK'),(target.parent/'cli-bake-fixtures','FIXTURES'),(root,'BAKE'),(tree,'RUST_TREE'),(laser,'LASER'),(target,'CARGO_TARGET_DIR'),(env.get('LANE_ROOT','/_unset_lane_'),'LANE_ROOT')]:
         s=s.replace(str(p),'$'+label)
     return s
 def run(level,name,args,cwd=work,reject=False,allow=False):
@@ -119,7 +119,7 @@ def harness(bench=False):
     return vectors
 
 def lit(s):
-    return 'b"'+''.join('\\x%02x'%i for i in bytes.fromhex(s))+'"'
+    return 'b"'+''.join('\\x%02x'%i for i in bytes.fromhex(s if s != "-" else ""))+'"'
 def replay(vectors):
     tests=[]
     for i,line in enumerate(vectors.splitlines()):
@@ -139,6 +139,7 @@ def replay(vectors):
         tests.append('\treturn true\n\n')
     return ''.join(tests)
 def main():
+    if sys.argv[1:] not in ([],["capture"],["bench"],["group"]): raise SystemExit("use check.sh [capture|bench|group]")
     ev['rustc_version']=run(1,'rustc',['rustc','--version']).strip()
     source=run(1,'join',['python3',root/'join.py'])
     shutil.copyfile(root/'vendor/base/text.lsrk',work/'text.lsrk')
@@ -166,7 +167,7 @@ def main():
     print(ev['vectors'])
     if not sys.argv[1:]:
         from integration import integrate
-        integrate(ev,run,root,work,target,cli)
+        integrate(ev,run,root,work,target,cli,clean)
         if ev['failed_steps']: raise SystemExit(1)
 try:
     main()

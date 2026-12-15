@@ -20,7 +20,13 @@ pub fn pack(p: &Plan) -> Vec<u8> {
     }
     table(&mut b, 2, p.types.len());
     for t in &p.types {
-        for v in [t.kind as u32, t.elem.map_or(!0, |e| e.0), t.fields.start, t.fields.len, t.name.0] {
+        for v in [
+            t.kind as u32,
+            t.elem.map_or(!0, |e| e.0),
+            t.fields.start,
+            t.fields.len,
+            t.name.0,
+        ] {
             word(&mut b, v);
         }
     }
@@ -31,23 +37,30 @@ pub fn pack(p: &Plan) -> Vec<u8> {
     }
     table(&mut b, 4, p.resources.len());
     for r in &p.resources {
-        for v in [r.source.0, r.ty.0, r.args.start, r.args.len, r.placeholder.map_or(!0, |x| x.0),
-                  r.placeholder_value.offset, r.placeholder_value.len] {
+        for v in [
+            r.source.0,
+            r.ty.0,
+            r.args.start,
+            r.args.len,
+            r.placeholder.map_or(!0, |x| x.0),
+            r.placeholder_value.offset,
+            r.placeholder_value.len,
+        ] {
             word(&mut b, v);
         }
     }
-    table(&mut b,5,p.args.len());
+    table(&mut b, 5, p.args.len());
     for r in &p.args {
-        word(&mut b,r.expr.offset);
-        word(&mut b,r.expr.len);
+        word(&mut b, r.expr.offset);
+        word(&mut b, r.expr.len);
     }
-    table(&mut b,6,p.derives.len());
+    table(&mut b, 6, p.derives.len());
     for r in &p.derives {
-        word(&mut b,r.body.offset);
-        word(&mut b,r.body.len);
-        word(&mut b,r.unsettled as u32);
+        word(&mut b, r.body.offset);
+        word(&mut b, r.body.len);
+        word(&mut b, r.unsettled as u32);
     }
-    table(&mut b,17,p.code.len());
+    table(&mut b, 17, p.code.len());
     b.extend_from_slice(&p.code);
     let extent = u32::try_from(b.len()).unwrap();
     b[88..92].copy_from_slice(&extent.to_le_bytes());
