@@ -3,16 +3,16 @@
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "library_sha256": "923d72c93d3189ce7989a4caf80d10657cda236ee714959b816ed2e1cf1cba4c",
+  "library_sha256": "2eb678a9d187f98c31a7251315905686db46b1db5f6beda1dc881a576d1b7703",
   "rungs": {
     "1": {
       "native64": {
-        "approved": 431,
-        "residual": 343
+        "approved": 449,
+        "residual": 348
       },
       "wasm32": {
-        "approved": 431,
-        "residual": 343
+        "approved": 449,
+        "residual": 348
       },
       "commands": [
         "laser verify frames.lsrk --lean --target=native64 --json",
@@ -23,25 +23,25 @@
       ]
     },
     "2": {
-      "tests": 120,
-      "main": 58,
-      "additional": 49,
+      "tests": 137,
+      "main": 74,
+      "additional": 50,
       "commands": [
         "cargo build --offline --locked --release -p exact-game-core --message-format=json",
-        "rustc --edition=2021 -O -Coverflow-checks=yes -Adead_code --extern exact_game_core=$CARGO_TARGET_DIR/release/libexact_game_core.rlib [Cargo dependency paths] -Lnative=. -lstatic=frames order.rs",
+        "rustc --edition=2021 -O -Coverflow-checks=yes -Adead_code --extern exact_game_core=$work/target/release/libexact_game_core.rlib [Cargo dependency paths] -Lnative=. -lstatic=frames order.rs",
         "rustc --edition=2021 -O -Coverflow-checks=yes edits.rs",
         "./edits",
-        "rustc --edition=2021 -O -Coverflow-checks=yes --extern exact_game_core=$CARGO_TARGET_DIR/release/libexact_game_core.rlib [Cargo dependency paths] -Lnative=. -lstatic=frames oracle/generated.rs",
+        "rustc --edition=2021 -O -Coverflow-checks=yes --extern exact_game_core=$work/target/release/libexact_game_core.rlib [Cargo dependency paths] -Lnative=. -lstatic=frames oracle/generated.rs",
         "./generated",
-        "rustc --edition=2021 -O --extern exact_game_core=$CARGO_TARGET_DIR/release/libexact_game_core.rlib [Cargo dependency paths] oracle/keys.rs",
+        "rustc --edition=2021 -O --extern exact_game_core=$work/target/release/libexact_game_core.rlib [Cargo dependency paths] oracle/keys.rs",
         "./keys",
         "./order",
         "laser test tests.lsrk",
         "laser build wasm.lsrk --target=wasm32 --release --lean -o tests.wasm",
-        "node oracle/wasm.mjs 58",
+        "node oracle/wasm.mjs 74",
         "(cd extra && laser test tests.lsrk)",
         "(cd extra && laser build wasm.lsrk --target=wasm32 --release --lean -o tests.wasm)",
-        "(cd extra && node oracle/wasm.mjs 49)",
+        "(cd extra && node oracle/wasm.mjs 50)",
         "(cd extra && python3 -B oracle/mutate.py extra)",
         "python3 -B oracle/mutate.py",
         "laser test mutant<N>.lsrk for each row in oracle/faults.tsv and oracle/extra.tsv"
@@ -70,168 +70,335 @@
         "Pilot",
         "wasm32"
       ],
-      "replay_sha256": "4fb8a3c5897063866d26d953d1e85aab454c1565787b28acf87de68219e10ade",
-      "extra_sha256": "0f1b74b8e87e6b1e3ea747438e623ce7c4aae252719e7be5cc3ddcdb9fa52ec9",
-      "mutations_refused": 34,
+      "replay_sha256": "9cd56bb4e4b236350be12e41b007da04bb8874b79d81e181179af78da356b302",
+      "extra_sha256": "5ed38fc1192ce9760a55d58d0fefc366a48f52ef06b8aa281c30652152ccb37d",
+      "mutations_refused": 49,
       "witnesses": [
         {
           "file": "targets.lsrk",
           "line": 73,
+          "was": "==",
+          "became": "!=",
           "witness": "test_gc_frames_world"
         },
         {
           "file": "targets.lsrk",
           "line": 79,
+          "was": "full",
+          "became": "true",
           "witness": "test_gc_frames_members"
         },
         {
           "file": "targets.lsrk",
           "line": 102,
+          "was": "false",
+          "became": "true",
           "witness": "test_gc_frames_members"
         },
         {
           "file": "driver.lsrk",
           "line": 3,
+          "was": "or",
+          "became": "and",
           "witness": "test_gc_frames_short_sequence"
         },
         {
           "file": "driver.lsrk",
-          "line": 83,
+          "line": 102,
+          "was": "==",
+          "became": "!=",
           "witness": "test_gc_frames_world"
         },
         {
           "file": "driver.lsrk",
-          "line": 104,
+          "line": 123,
+          "was": "!=",
+          "became": "==",
           "witness": "test_gc_frames_world"
         },
         {
           "file": "scopes.lsrk",
           "line": 25,
+          "was": "exists",
+          "became": "true",
           "witness": "test_gc_frames_members"
         },
         {
           "file": "scopes.lsrk",
           "line": 28,
+          "was": "!=",
+          "became": "==",
           "witness": "test_gc_frames_world"
         },
         {
           "file": "scopes.lsrk",
           "line": 48,
+          "was": "and",
+          "became": "or",
           "witness": "test_gc_frames_members"
         },
         {
           "file": "present.lsrk",
           "line": 49,
+          "was": "p.status!=0",
+          "became": "false",
           "witness": "test_gc_frames_members"
         },
         {
           "file": "present.lsrk",
-          "line": 104,
+          "line": 105,
+          "was": "gc_frames_conflict(different_scope: runs[at+4]!=scope, same_owner: same, instance: key.instance, same_look: key.look==prev.look)",
+          "became": "false",
           "witness": "test_gc_frames_conflict"
         },
         {
           "file": "present.lsrk",
-          "line": 116,
+          "line": 117,
+          "was": "true",
+          "became": "false",
           "witness": "test_gc_frames_world"
         },
         {
           "file": "publish.lsrk",
-          "line": 140,
+          "line": 151,
+          "was": "or",
+          "became": "and",
           "witness": "test_gc_frames_deadline"
         },
         {
           "file": "publish.lsrk",
-          "line": 147,
+          "line": 158,
+          "was": "and",
+          "became": "or",
           "witness": "test_gc_frames_world"
         },
         {
           "file": "publish.lsrk",
-          "line": 150,
+          "line": 161,
+          "was": "not",
+          "became": "(removed)",
           "witness": "test_gc_frames_deadline"
         },
         {
           "file": "shared.lsrk",
           "line": 35,
+          "was": "==",
+          "became": "!=",
           "witness": "test_gc_frames_shared"
         },
         {
           "file": "shared.lsrk",
           "line": 37,
+          "was": "state==4",
+          "became": "true",
           "witness": "test_gc_frames_shared"
         },
         {
           "file": "shared.lsrk",
           "line": 43,
+          "was": "values[i]>4294967295-total",
+          "became": "false",
           "witness": "test_gc_frames_shared"
         },
         {
           "file": "shared.lsrk",
           "line": 17,
+          "was": "==",
+          "became": "!=",
           "witness": "test_gc_frames_shared"
         },
         {
           "file": "shared.lsrk",
           "line": 14,
+          "was": "or",
+          "became": "and",
           "witness": "test_gc_frames_shared"
         },
         {
           "file": "targets.lsrk",
           "line": 11,
+          "was": "<",
+          "became": ">",
           "witness": "test_gc_frames_order_7"
         },
         {
           "file": "targets.lsrk",
           "line": 48,
+          "was": "!=",
+          "became": "==",
           "witness": "test_gc_frames_order_0"
+        },
+        {
+          "file": "driver.lsrk",
+          "line": 98,
+          "was": "what!=as_u64(tag)",
+          "became": "false",
+          "witness": "test_gc_frames_outside_priority"
+        },
+        {
+          "file": "driver.lsrk",
+          "line": 118,
+          "was": "(tag==GC_READ_BEFORE)!=(pass==1)",
+          "became": "false",
+          "witness": "test_gc_frames_outside_priority"
+        },
+        {
+          "file": "driver.lsrk",
+          "line": 122,
+          "was": "outside!=GC_FRAMES_WORLD",
+          "became": "false",
+          "witness": "test_gc_frames_outside_priority"
+        },
+        {
+          "file": "driver.lsrk",
+          "line": 130,
+          "was": "p.status==0",
+          "became": "true",
+          "witness": "test_gc_frames_group_errors"
+        },
+        {
+          "file": "scopes.lsrk",
+          "line": 70,
+          "was": "or",
+          "became": "and",
+          "witness": "test_gc_frames_sleepers"
+        },
+        {
+          "file": "scopes.lsrk",
+          "line": 72,
+          "was": "not p.fixed",
+          "became": "false",
+          "witness": "test_gc_frames_sleepers"
+        },
+        {
+          "file": "present.lsrk",
+          "line": 17,
+          "was": ">=",
+          "became": ">",
+          "witness": "test_gc_frames_entity_ownership"
+        },
+        {
+          "file": "present.lsrk",
+          "line": 105,
+          "was": "==",
+          "became": "!=",
+          "witness": "test_gc_frames_entity_ownership"
+        },
+        {
+          "file": "targets.lsrk",
+          "line": 11,
+          "was": "<",
+          "became": "<=",
+          "witness": "test_gc_frames_ties"
+        },
+        {
+          "file": "targets.lsrk",
+          "line": 14,
+          "was": ">=",
+          "became": ">",
+          "witness": "test_gc_frames_ties"
+        },
+        {
+          "file": "targets.lsrk",
+          "line": 89,
+          "was": "count==GC_FRAMES_WORLD",
+          "became": "false",
+          "witness": "test_gc_frames_first_miss"
+        },
+        {
+          "file": "publish.lsrk",
+          "line": 55,
+          "was": "<",
+          "became": "<=",
+          "witness": "test_gc_frames_delta_limits"
+        },
+        {
+          "file": "publish.lsrk",
+          "line": 55,
+          "was": "and",
+          "became": "or",
+          "witness": "test_gc_frames_delta_limits"
+        },
+        {
+          "file": "publish.lsrk",
+          "line": 136,
+          "was": "rows[at+4]==0",
+          "became": "false",
+          "witness": "test_gc_frames_refusal_precedence"
+        },
+        {
+          "file": "publish.lsrk",
+          "line": 176,
+          "was": "rows[at+4]==0",
+          "became": "false",
+          "witness": "test_gc_frames_refusal_precedence"
+        },
+        {
+          "file": "keys.lsrk",
+          "line": 6,
+          "was": "end>=4294967295 or end>as_u64(capacity)",
+          "became": "true",
+          "witness": "test_gc_frames_key_limits"
+        },
+        {
+          "file": "keys.lsrk",
+          "line": 18,
+          "was": "==",
+          "became": "!=",
+          "witness": "test_gc_frames_key_0"
         },
         {
           "file": "keys.lsrk",
           "line": 12,
-          "witness": "test_gc_frames_key_0"
-        },
-        {
-          "file": "keys.lsrk",
-          "line": 14,
-          "witness": "test_gc_frames_key_0"
-        },
-        {
-          "file": "keys.lsrk",
-          "line": 7,
-          "witness": "test_gc_frames_key_edges"
+          "was": "text: true",
+          "became": "text: false",
+          "witness": "test_gc_frames_key_limits"
         },
         {
           "file": "scopes.lsrk",
           "line": 12,
+          "was": "<=",
+          "became": "<",
           "witness": "test_gc_frames_clock_routes"
         },
         {
           "file": "present.lsrk",
           "line": 42,
+          "was": "word",
+          "became": "0",
           "witness": "test_gc_frames_break_queue_0"
         },
         {
           "file": "scopes.lsrk",
-          "line": 76,
+          "line": 77,
+          "was": "==",
+          "became": "!=",
           "witness": "test_gc_frames_turns"
         },
         {
           "file": "publish.lsrk",
-          "line": 29,
+          "line": 39,
+          "was": "not trim",
+          "became": "trim",
           "witness": "test_gc_frames_delta_3"
         },
         {
           "file": "publish.lsrk",
-          "line": 61,
+          "line": 71,
+          "was": "not trim",
+          "became": "true",
           "witness": "test_gc_frames_delta_6"
         },
         {
           "file": "publish.lsrk",
-          "line": 73,
+          "line": 83,
+          "was": "not trim",
+          "became": "true",
           "witness": "test_gc_frames_delta_6"
         },
         {
           "file": "publish.lsrk",
-          "line": 61,
+          "line": 71,
           "witness": "test_gc_frames_settle_0"
         },
         {
@@ -245,13 +412,57 @@
           "witness": "test_gc_frames_pages_0"
         }
       ],
+      "saved_kmutate_samples": {
+        "targets.lsrk": {
+          "sampled": 40,
+          "initially_refused": 37,
+          "refused_on_replay": 3,
+          "equivalent": 0
+        },
+        "driver.lsrk": {
+          "sampled": 40,
+          "initially_refused": 36,
+          "refused_on_replay": 4,
+          "equivalent": 0
+        },
+        "scopes.lsrk": {
+          "sampled": 40,
+          "initially_refused": 37,
+          "refused_on_replay": 2,
+          "equivalent": 1
+        },
+        "present.lsrk": {
+          "sampled": 40,
+          "initially_refused": 37,
+          "refused_on_replay": 2,
+          "equivalent": 1
+        },
+        "publish.lsrk": {
+          "sampled": 40,
+          "initially_refused": 36,
+          "refused_on_replay": 4,
+          "equivalent": 0
+        },
+        "shared.lsrk": {
+          "sampled": 40,
+          "initially_refused": 37,
+          "refused_on_replay": 0,
+          "equivalent": 3
+        },
+        "keys.lsrk": {
+          "sampled": 24,
+          "initially_refused": 23,
+          "refused_on_replay": 0,
+          "equivalent": 1
+        }
+      },
       "settle": {
         "tests": 13,
-        "sha256": "91e148eca0359409e48003a3b214fb32ade6716c9404cb718328ba8987ecc4bc",
+        "sha256": "216482666d96b59f015a6fce85d30443f595848f5f2575f93713b8ca0161a59e",
         "witnesses": [
           {
             "file": "publish.lsrk",
-            "line": 61,
+            "line": 71,
             "witness": "test_gc_frames_settle_0"
           },
           {
@@ -268,6 +479,12 @@
       }
     },
     "3": {
+      "files": [
+        "game/core/src/present/shared.rs"
+      ],
+      "shared_tests": [
+        "a_shared_column_is_held_once_and_wakes_only_its_readers"
+      ],
       "runtime_entries": [
         "gc_frames_all",
         "gc_frames_break_slot",
@@ -289,7 +506,7 @@
       ],
       "bypasses_refused": 17,
       "scope": "partial runtime forwarding, not full replacement",
-      "source_sha256": "5018456927d667f4624292c2ff59b46e188442f0163e1f67113e93e34ce4d56e",
+      "source_sha256": "a66e3ffc4c18e34a8bf2654825e47f4c3b8fa104f07ee6a67fc1e9979f875d7a",
       "core": {
         "passed": 887,
         "ignored": 19

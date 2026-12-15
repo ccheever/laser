@@ -369,3 +369,32 @@ via wait4. That figure can include the launcher footprint. It cannot
 attribute memory to one implementation. The earlier baseline used an
 external timing tool. Shared-host load and the measurement method
 differ between runs. Neither timing exercise measures the full game.
+
+### Clean archive result
+
+The initial clean run failed the registration test included from
+render-core. The suite binary reported 558 passed, one failed and 17
+ignored. Removing the version lookup had selected the default Bun.
+The failure was “Bun 1.3.14 is older than the pinned Bun 1.4.5”.
+The adapter now checks the versioned installation described by the
+game, using HOME and the packageManager pin from the reference tree.
+The same registration test passed in isolation and in the full rerun.
+
+The full rerun started from git archive 9a07b0e73 with fresh build
+directories. All 78 files in the archived Frames directory had
+identical digests before and after the Rust-free and full checks.
+The [receipt](evidence.json) was copied from scratch after verification.
+It records 74 main, 50 additional and 13 storage tests. All 137 ran on
+optimized native, ASan/UBSan, Pilot and wasm32. There were 338 committed
+vector records, 49 retained changes refused by replay and 1,000,000
+generated inputs per byte operation. All 486,715 invalid UTF-8 channels
+agreed with Rust on refusal.
+
+The scratch adapter passed 887 default core tests and 16 Drift tests.
+Core ignored 19 by default. The ten assigned test sources accounted for
+98 passes and three ignored measurements, which ran separately in
+release and passed. Each of the 17 bindings returned during integration,
+and all 17 injected early returns failed their result probes. The five
+typed fold observations matched Rust. Only shared.rs has a whole-file
+runtime replacement. The remaining driver, storage and typed Look
+obligations are unchanged.
