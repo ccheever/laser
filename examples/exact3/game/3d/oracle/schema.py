@@ -48,10 +48,13 @@ def audit(tree,work,run,laser):
         fields+=len(names)
         init=', '.join(f'{k}: {i}' for i,k in enumerate(names,1))
         read=' and '.join(f'r.{k}=={i}' for i,k in enumerate(names,1))
-        tests.append(f'pub fn test_g3_schema_{name}() -> bool:\n\tlet r={name}({init})\n\treturn {read}')
+        tests.append(f'@export_abi\npub fn test_g3_schema_{name}() -> bool:\n\tlet r={name}({init})\n\treturn {read}')
     assert fields==502 and len(records)==91
     (work/'schema.lsrk').write_text('\n'.join(tests)+'\n')
     r=json.loads(run(laser,'test','schema.lsrk','--json'))
     assert r['ok'] and r['passed']==91 and len(r['arms'])==3
-    return dict(files=len(ledger),lines=lines,groups=len(groups),lead=len(lead),vendor_files=len(vendor),
+    run(laser,'build','schema.lsrk','--release','--target=wasm32','--lean','-o','suite.wasm')
+    names=['laser_test_g3_schema_'+name for name,_ in records]
+    run('node',Path('oracle/wasm.mjs').resolve(),*names)
+    return dict(wasm_records=len(names),files=len(ledger),lines=lines,groups=len(groups),lead=len(lead),vendor_files=len(vendor),
                 sha256=digest,fields=fields,records_tested=r['passed'],arms=r['arms'])

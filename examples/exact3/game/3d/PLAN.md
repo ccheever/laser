@@ -54,6 +54,18 @@ in scratch. Reuse existing dependency schemas unchanged. Use indices
 into provider rows for a model, pose, clip, renderer, device or asset.
 Check each standalone group against the matching provider snapshot.
 
+## Combined gate
+
+Use the root check.sh. It runs each landed check in the published order,
+then builds and verifies one native and one Wasm production unit.
+Each group lists implementation files in sources.order and any K units
+to draw provider definitions from in providers.order. Paths are relative
+to the group. Include neither the frozen schema nor test suffixes.
+Only the 91 records in types.lsrk define the shared data. All 91 passed
+the import experiment. The graph in oracle/modules.py shows a
+cross-module call with the imported records. The aggregate ABI joins
+writable calls as described above. See LEAD-NOTES.md for coordination.
+
 ## Ownership and release
 
 * A G3Solids session owns its configuration, registered materials, shapes,

@@ -8,6 +8,12 @@ work = Path(tempfile.mkdtemp(prefix='game3d_', dir=target))
 os.environ['TMPDIR'] = str(work)
 laser = os.environ['LASER']
 mode = (sys.argv[1:] or ['check'])[0]
+sun=mode.startswith('sun-')
+if sun:
+    mode=mode[4:]
+    sys.path.insert(0,str(root))
+    from sun.oracle import driver
+import groups
 tree = Path(os.environ.get('RUST_TREE') or os.environ.get('EXACT3_BASE','rust')).resolve()
 src = tree/'game/3d/src'
 info = dict(compiler=os.environ.get('K_PIN') or os.environ['LASER_PIN'],
@@ -39,6 +45,9 @@ def harvest():
     flags=['-Ldependency='+d for d in sorted({str(Path(f).parent) for f in libs.values()})]
     for name in ['exact_game_3d','exact_game_core']:
         flags.extend(['--extern',name+'='+libs[name]])
+    if sun:
+        driver.harvest(run,work,src,flags,mode=='harvest')
+        return flags
     fixture=re.search(r'const SOURCE: &str = .*?;', (src/'text/tests.rs').read_text())[0]
     (work/'fixtures.rs').write_text(f'#[path="{src}/text.rs"] mod text;\n'+fixture+'\n')
     cases=(src/'finishes_tests.rs').read_text()
@@ -91,9 +100,14 @@ def join():
     code=util+'\n'+Path('types.lsrk').read_text()
     for path in Path('values/sources.order').read_text().split():
         code+='\n'+re.sub('(?m)^from .*\n','',(Path('values')/path).read_text())
+    code=groups.compose(code,info,{'sun'} if sun else None)
     names=re.findall(r'(?m)^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)',code)
     assert len(names)==len(set(names)), 'duplicate joined declaration'
     (work/'g3.lsrk').write_text(code)
+    if sun:
+        tests=driver.cases(info,literal)
+        (work/'suite.lsrk').write_text(code+'\n'+tests)
+        return code,tests
     data=bytes.fromhex((oracle/'text.hex').read_text())
     n=at=0
     while at<len(data):
@@ -155,6 +169,7 @@ def replay(code,tests):
         ('w[0]=w[0]|','w[0]=w[0]&'),
         ('if n>dst.len: return 0\n\tvar w','if n>=dst.len: return 0\n\tvar w'),
     ]
+    if sun: edits=driver.mutations
     for i,(old,new) in enumerate(edits):
         assert code.count(old)==1
         (work/'bad.lsrk').write_text(code.replace(old,new)+'\n'+tests)
@@ -165,9 +180,11 @@ def replay(code,tests):
 
 if mode not in ('build','replay','check','harvest','integrate','bench'):
     sys.exit('usage: check.sh [build|replay|harvest|integrate|bench]')
+if mode=='check' and not sun:
+    groups.checks(run,info)
 if mode in ('harvest','check'):
     from schema import audit
-    info['handoff']=audit(tree,work,run,laser)
+    if not sun: info['handoff']=audit(tree,work,run,laser)
     flags=harvest()
 code,tests=join()
 if mode=='replay':
@@ -176,16 +193,16 @@ if mode=='replay':
     sys.exit()
 verify()
 from modules import modules
-info['module_graph']=modules(work,run,laser,code)
+if not sun: info['module_graph']=modules(work,run,laser,code)
 if mode=='build': sys.exit()
 if mode=='bench':
     from bench import measure
     measure(run,work,oracle,src)
     sys.exit()
 if mode!='integrate': replay(code,tests)
-if mode in ('integrate','check'):
+if not sun and mode in ('integrate','check'):
     from adapter.overlay import integrate
     info['rungs'][3]=integrate(run,work,tree)
 if mode=='check':
-    Path('evidence.json').write_text(json.dumps(info,indent=2)+'\n')
+    Path('sun/evidence.json' if sun else 'evidence.json').write_text(json.dumps(info,indent=2)+'\n')
 print(info['rungs'])

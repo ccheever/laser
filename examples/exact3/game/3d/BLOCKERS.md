@@ -101,6 +101,25 @@ also preserves NaN payloads. The game math vector and dot product are
 staged together. Importing shared `x: f32` fields without changing their
 bit representation would simplify that last join.
 
+The minimal consumer and provider for `laser check fit.lsrk` follow.
+
+```text
+// vector.lsrk
+pub record Direction:
+	x: f32
+
+// fit.lsrk
+from "vector.lsrk" import Direction
+pub fn test_sun_direction() -> bool:
+	let v=Direction(x: 1.0)
+	return v.x>0.0
+```
+
+The diagnostic with the scratch path elided is
+`fit.lsrk: K line 1: vector.lsrk: K line 2: public record fields require a fixed-width integer`.
+The same problem applies to the private math quaternion and vector
+operations in cascade fitting. They stay with the math provider.
+
 ### Native linking on macOS
 
 The first `laser test schema.lsrk --json` failed at the native link. Its

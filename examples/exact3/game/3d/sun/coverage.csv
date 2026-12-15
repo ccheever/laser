@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/3d/src/cascade.rs,412,src,untouched,0,,Awaiting the sun adapter
-game/3d/src/shadow_quality.rs,161,src,untouched,0,,Awaiting the sun adapter
+game/3d/src/shadow_quality.rs,161,src,partial,2,shadow_quality.lsrk,Constants and cascade guard. Slack and debug shader edits pending
 game/3d/tests/cascades.rs,149,test,untouched,0,,Awaiting the sun adapter
 game/3d/tests/cover.rs,68,test,untouched,0,,Awaiting the sun adapter
 game/3d/tests/seams.rs,126,test,untouched,0,,Awaiting the sun adapter

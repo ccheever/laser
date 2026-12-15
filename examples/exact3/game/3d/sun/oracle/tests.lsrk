@@ -1,0 +1,11 @@
+@export_abi
+pub fn test_g3_sun_room() -> bool:
+	facets fuel
+	let data=G3_SUN_CASES
+	for i in 0..<4:
+		if g3_sun_constant(i)!=data.read_u32_le(i*4): return false
+	for i in 0..<16:
+		let p=16+i*12
+		let s=G3Shadows(cascades: 1, size: 128, distance: 0x41000000, quality: data.read_u32_le(p), filter_radius: data.read_u32_le(p+4))
+		if g3_cascade_room(s)!=data.read_u32_le(p+8): return false
+	return g3_sun_constant(4)==0
