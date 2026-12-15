@@ -21,3 +21,32 @@ decisions took median 1.87 ms for the original predicate and 2.85 ms for K.
 Both requested zero heap bytes. Raw samples are in oracle/baseline.csv.
 This includes the K ABI on every cell. It excludes SQL execution and is
 a regression on this host. Keep shipping Rust.
+
+## SQLite policies
+
+The pinned native.rs is also compiled as a private module in the oracle
+example. The harness appended to that module calls the private functions.
+It records the statements from the SQLite trace callback for new body,
+update, return to inline, delete and repeated delete. The trace distinguishes
+reads from writes. Two calls that run identical SQL share a trace tag.
+Some successful completion inputs are inferred from the next statement.
+The unmodified tests exercise real change counts, damaged cells, rollback
+after both tables were edited, and retry. The static release file-host
+tests hit both the marker walker and writes.
+
+The stamp toggles even on an empty strict batch. Failure before commit
+still exits via the transaction guard in rusqlite. A missing referenced
+row is a K refusal. Host failure text, the connection, statement cache,
+VFS and locks remain native. SQLite is the implementation of the query
+engine, so claiming complete coverage of native.rs would overstate this
+experiment. The ABI has no direct sqlite3 owner. Source joins include the
+unchanged API files from store/api. The record-only import trial cannot
+transport SaResult through a call. No Rust reimplementation of the K
+API helpers or new shared utility is required.
+
+The mutation table includes allocation decisions, WAL credit, failure
+mapping, header and selector checks, and statement order. Compiler proof
+counts include the vendor code and residual checks remain enabled.
+The marker harness also tests the permission fallback sequence with a
+synthetic completion. Its host error is synthetic because real permission
+results depend on the user running the tests.

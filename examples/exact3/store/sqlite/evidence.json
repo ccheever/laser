@@ -14,11 +14,42 @@
     "$LASER test tests.lsrk --json",
     "$LASER test tests.lsrk --json",
     "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
     "$LASER verify store.lsrk --lean --target=native64 --json",
     "$LASER build store.lsrk --release --lean --target=native64 --emit-abi abi",
     "clang -std=c11 -O3 -ffp-contract=off -c abi/store.c -o store.o",
     "ar rcs libstore.a store.o",
     "cargo test --offline --locked --release -p exact-store-sqlite",
+    "cargo test --offline --locked -p exact-store-sqlite",
     "cargo test --offline --locked --release -p exact-store-file-host --test conformance"
   ],
   "rung2": {
@@ -27,7 +58,7 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 126,
+    "passed": 228,
     "mutations": [
       "boundary",
       "empty",
@@ -37,19 +68,53 @@
       "canonical log",
       "slot count",
       "sibling",
-      "selector end"
+      "selector end",
+      "payload",
+      "reserved metadata",
+      "WAL frame",
+      "reserve count",
+      "reserve bytes",
+      "ordinary credit",
+      "pending work",
+      "disk accounting",
+      "epoch exhaustion",
+      "same epoch",
+      "epoch order",
+      "strict stamp",
+      "header version",
+      "staged journal",
+      "format",
+      "retry",
+      "unknown outcome",
+      "key prefix",
+      "range order",
+      "install reference",
+      "retire old",
+      "update body",
+      "delete body",
+      "truncate",
+      "maintenance idle",
+      "missing body",
+      "invalid stamp",
+      "limit",
+      "saturation",
+      "fixed fallback"
     ]
   },
   "rung1": {
     "native64": {
-      "approved": 135,
-      "residual": 93
+      "approved": 156,
+      "residual": 109
     }
   },
   "integration": {
     "own": {
       "passed": 56,
       "ignored": 7
+    },
+    "debug": {
+      "passed": 62,
+      "ignored": 8
     },
     "dependent": {
       "passed": 12,
