@@ -20,3 +20,12 @@ The baseline will time a whole mutation schedule from construction through
 trace publication and destruction, optimized on this host. Alternate order,
 compare bytes and retain raw elapsed times and peak process RSS. This is
 a baseline, with no replacement or speed claim.
+
+The version 2 slice matched 6,684 native cases, including each truncation
+and each single-byte x replacement in the goldens. The first run differed
+on an empty ticket list ("0 0 unknown" vs "0  0 unknown"). Preserving the
+empty join fixed it. Lean approved 592/1039 sites, leaving 447 checks.
+Nested table matching initially failed the Lean cutpoint for model_tag.
+A single scan with a running equality flag passed. K owns linked rows
+and byte spans within one loan to keep Wasm freestanding. This spends
+eight bytes for each intermediate byte and uses linear list lookup.
