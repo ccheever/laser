@@ -11,6 +11,6 @@ admission.lsrk	47	1	size!=0	false	refused
 tree.lsrk	13	1	not la_simple_tree_contains(m:, key: node)	false	refused
 proofs.lsrk	59	1	==	!=	refused
 edit.lsrk	178	1	n>0	false	refused
-fields.lsrk	250	1	x.tag==4 and x.fr!=y.fr	true	refused
-undo.lsrk	122	1	or	and	refused
-state.lsrk	93	1	i>=count	true	refused
+fields.lsrk	105	1	not	(removed)	refused
+undo.lsrk	99	1	false	true	refused
+state.lsrk	8	1	>	>=	refused

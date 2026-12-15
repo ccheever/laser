@@ -60,7 +60,7 @@ the terminator. An empty list needs one call with first=true and
 present=false. The packed same-session comparator is a separate API.
 
 The adapter directory contains 1,357 lines including its K wire codecs
-and bypass probes. The other oracle files contain 1,735 lines of harness
+and bypass probes. The other oracle files contain 1,742 lines of harness
 and test code, excluding vectors, pin and samples. Neither figure counts
 towards Rust lines ported.
 

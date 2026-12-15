@@ -345,3 +345,32 @@ observation or a process failure. A normal run must first match the
 reference. All 53 individual bypasses and a combined bypass failed.
 Five public panic payloads matched the stock crate, including a stale
 read and write, anonymous mutation, cycle and invalid destination.
+
+## Audit after the writer changes
+
+The changed source selected a new mutation for undo.
+
+```
+SURVIVED undo.lsrk:99  `false` -> `true`   if la_simple_tree_undo_reparent(edit m:, edit h:, key:, former: la_tree_none(), index: 0, edit walk:)!=0: return false
+```
+
+The previous exhaustion case tried an occupied parent and a clean tail
+undo. It did not try a valid tail while its parent still had a pending
+dependency repair. The new witness checks the refusal and the generation
+and walk before charging one unit, then retries the same tail undo.
+The repeated kmutate invocation rejected the changed return. The
+15-row sample in oracle/audit.tsv reflects the final outcomes.
+
+The first run with the expanded adapter passed the full 112 and 67
+tests, then stopped at the source check because the scheduled merge
+changed core/marks.lsrk while the Rust suites were running.
+
+```
+File "oracle/limits.py", line 25, in <module>
+    assert (tree.out/"tree.lsrk").read_text()==source
+AssertionError
+```
+
+The merge also supplied three additional transaction cases. The new
+suite checks ten cases including the original seven. A clean archive
+of the merged API, c1461ee42, isolates the build from later merges.
