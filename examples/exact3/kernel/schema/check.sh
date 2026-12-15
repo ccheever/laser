@@ -4,7 +4,7 @@ set -eu
 cd "$(dirname "$0")"
 source env.sh
 (cd "$R"; cargo build --offline --locked --release -p exact-schema)
-cat common.lsrk confirmation.lsrk > "$S/schema.lsrk"
+python3 join.py
 "$LASER" test "$S/schema.lsrk" --target=native64
 for target in native64 wasm32; do
   "$LASER" verify "$S/schema.lsrk" --target="$target" --lean --json > "$S/$target.json"

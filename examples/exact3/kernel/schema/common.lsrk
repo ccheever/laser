@@ -1,7 +1,10 @@
 const SC_NONE: u32=4294967295
 
 fn sc_eq(a,b: Slice[u8]) -> bool:
-	return a.len==b.len and a.eq_at(0,b)
+	if a.len!=b.len: return false
+	for i in 0..<a.len:
+		if a[i]!=b[i]: return false
+	return true
 
 fn sc_lower(c: u8) -> u8:
 	if c>=65 and c<=90: return c+32
