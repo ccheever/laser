@@ -519,3 +519,28 @@ pub fn test_mac_publish_preflight() -> bool:
 		let action=mac_preflight(reply:as_u32(responses[i]),same_kind:i!=4,symlink:i==5,name:b"host.a",edit flags:flags.as_mut_slice(),edit state:st.as_mut_slice())
 		if action!=as_u32(codes[i]): return false
 	return true
+
+pub fn test_mac_publish_bad_state() -> bool:
+	facets fuel
+	var st: FixedArray[u32,4]=fixed_new()
+	st[0]=1
+	st[3]=1
+	if mac_publish(swapped:b"\x00",completion:0,edit state:st.as_mut_slice())!=0: return false
+	st[3]=2
+	return mac_publish(swapped:b"\x00",completion:1,edit state:st.as_mut_slice())==0
+
+pub fn test_mac_build_cache_sequence() -> bool:
+	facets fuel
+	var st: FixedArray[u32,75]=fixed_new()
+	var dst: FixedArray[u8,64]=fixed_new()
+	var reference: FixedArray[u8,64]=fixed_new()
+	if mac_cache_swift(name:b".swift") or mac_cache_swift(name:b"a.Swift"): return false
+	if not mac_cache_swift(name:b"\xff.swift"): return false
+	if mac_cache_part(tag:0,data:b"1",edit state:st.as_mut_slice(),edit dst:dst.as_mut_slice())!=1: return false
+	if mac_cache_part(tag:1,data:b"pixels",edit state:st.as_mut_slice(),edit dst:dst.as_mut_slice())!=1: return false
+	if mac_cache_part(tag:2,data:b"\xff.swift",edit state:st.as_mut_slice(),edit dst:dst.as_mut_slice())!=1: return false
+	if mac_cache_part(tag:3,data:b"test",edit state:st.as_mut_slice(),edit dst:dst.as_mut_slice())!=1: return false
+	if mac_cache_part(tag:2,data:b"a.swift",edit state:st.as_mut_slice(),edit dst:dst.as_mut_slice())!=1: return false
+	if mac_cache_part(tag:4,data:b"",edit state:st.as_mut_slice(),edit dst:dst.as_mut_slice())!=2: return false
+	if mac_sha256(data:b"1\x00pixelstest\x00a.swift\x00",edit dst:reference.as_mut_slice())!=64: return false
+	return base_compare(a:dst.as_slice(),b:reference.as_slice())==0

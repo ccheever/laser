@@ -72,8 +72,7 @@ def metadata(src, replace):
     replace(p,'        let value: serde_json::Value =','\n    }','        crate::adapter::parse(text,fallback_slug)')
     (src/'options.rs').write_text(open('oracle/adapter/options.rs').read().replace('use exact_macos::WorkspaceConfig;', 'use crate::WorkspaceConfig;'))
     p=src/'build.rs'
-    p.write_text(p.read_text().replace('hash.update(crate::links::IMAGE_PIXELS);',
-                                      'hash.update(crate::adapter::image_pixels());'))
+    replace(p,'    let mut hash = Sha256::new();','\n}',open('oracle/adapter/cache.rs').read())
     p=src/'launch.rs'
     p.write_text(p.read_text().split('pub(crate) fn sources(')[0]+open('oracle/adapter/sources.rs').read())
     p=src/'admit.rs'
