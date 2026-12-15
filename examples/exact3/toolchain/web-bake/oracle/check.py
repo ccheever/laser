@@ -59,6 +59,7 @@ def libraries():
     log=run(2,'cargo','test','--offline','--locked','--no-run','--message-format=json-render-diagnostics',
             '-p','exact-web-bake',cwd=rust,quiet=True)
     libs={}
+    quotes=[]
     paths=set()
     for line in log.splitlines():
         if not line.startswith('{'): continue
@@ -67,7 +68,21 @@ def libraries():
         for f in row['filenames']:
             if f.endswith(('.rlib','.so','.dylib')):
                 paths.add(str(Path(f).parent))
-                libs[row['target']['name']]=f
+                # Cargo also builds syn 3 and proc-macro copies of these
+                # libraries. Select the application dependencies explicitly.
+                name=row['target']['name']
+                if name=='syn' and ('@2.' not in row['package_id'] or 'extra-traits' not in row['features']): continue
+                if name=='quote' and f.endswith('.rlib'): quotes.append(f)
+                libs[name]=f
+    if len(quotes)>1:
+        # Both host and target quote have the same version and features.
+        # Match Cargo's dependency fingerprint of the selected syn library.
+        def fingerprint(path,stem):
+            return Path(path).parents[1]/'fingerprint'/stem
+        syn=json.loads(fingerprint(libs['syn'],'lib-syn.json').read_text())
+        want=next(dep[3] for dep in syn['deps'] if dep[1]=='quote')
+        libs['quote']=next(q for q in quotes if int.from_bytes(bytes.fromhex(
+            fingerprint(q,'lib-quote').read_text().strip()),'little')==want)
     return libs,['-Ldependency='+p for p in sorted(paths)]
 
 def compile_rs(name,source,deps,flags=(),rung=2,extra=None):
@@ -80,7 +95,8 @@ def compile_rs(name,source,deps,flags=(),rung=2,extra=None):
     evidence['commands'][-1].update(source=Path(source).name,dependencies=deps)
 
 def vectors(name,*args):
-    if name=='publication': data=run(2,'./cli_oracle',quiet=True)
+    if name=='diagnostics': data=run(2,'./json_inputs',quiet=True)
+    elif name=='publication': data=run(2,'./cli_oracle',quiet=True)
     else: data=run(2,'./vectors',crate/'tests/refusals.rs',*args,quiet=True)
     path=oracle/(name+'.lsrk')
     if mode==['harvest']: path.write_text(data)
@@ -197,8 +213,9 @@ replay('refusal',fmt,[('if present:', 'if not present:'),('fields[2]=1','fields[
 vm=join(sections['interp']+['oracle/evaluate','oracle/limits'])+vectors('modules','vm')
 replay('vm',vm,[('high>WB_TABLE-elements','high>=WB_TABLE-elements'),('if tag==8:', 'if tag==15:'),('return 18','return 0'),('if code==106:', 'if code==107:')])
 adapter()
+compile_rs('json_inputs',oracle/'json_inputs.rs','serde_json')
 compile_rs('cli_oracle',oracle/'cli.rs','sha2 tempfile contract')
-cli=join(sections['cli']+['oracle/cli_cases'])+vectors('publication')
-replay('cli',cli,[('if step==2 and not trace','if step==2 and trace'),('if mode==0: return 1','if mode==0: return 2'),('if len>input.len-15','if len>=input.len-15'),('if fallback!=1','if fallback==1'),('if step==6 and packed','if step==5 and packed')])
+cli=join(sections['cli']+['oracle/cli_cases'])+vectors('publication')+vectors('diagnostics')
+replay('cli',cli,[('if code==19: return wb_put','if code==29: return wb_put'),('if step==2 and not trace','if step==2 and trace'),('if mode==0: return 1','if mode==0: return 2'),('if len>input.len-15','if len>=input.len-15'),('if fallback!=1','if fallback==1'),('if step==6 and packed','if step==5 and packed')])
 integrated()
 (root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

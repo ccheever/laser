@@ -48,7 +48,9 @@ fn build_app(
         return Ok(());
     }
     if n == u32::MAX {
-        return Err(protocol("invalid app.json"));
+        let mut error = [0; 128];
+        let n = k::wb_json_error(&json, &mut error).unwrap();
+        return Err(protocol(std::str::from_utf8(&error[..n as usize]).unwrap()));
     }
     let package = std::str::from_utf8(&dst[..n as usize - 1]).unwrap();
     let mut mode = 0;

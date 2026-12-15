@@ -141,3 +141,28 @@ fn wb_guest_trace(input: Slice[u8], obj, source, size: u32, high: u64) -> bool:
 	if wb_answer(input)!=((as_u64(source)<<32)+10): return false
 	if wb_give(ptr: 0, len: size)!=high: return false
 	return wb_free(ptr: 7, len: size)==(high+7)
+
+fn wb_json_case(s, expected: Slice[u8]) -> bool:
+	facets fuel
+	var buf: FixedArray[u8,128]=fixed_new()
+	let n=wb_json_error(s:, edit dst: buf.as_mut_slice())
+	return n==expected.len and buf.as_slice().eq_at(0,expected)
+
+pub fn test_wb_json_valid() -> bool:
+	return wb_json_case(s: b"true", expected: b"")
+
+pub fn test_wb_match_tail() -> bool:
+	facets fuel
+	let s=b"{fn query(&mut self,name:&str,args:&[Value])->Result<Value,DataError>{match name {};}}"
+	var ts: Arena[WbToken]=arena_new(0)
+	var info: FixedArray[u32,4]=fixed_new()
+	if not wb_lex(s:, edit ts:): return false
+	return wb_methods(s:, ts:, start: 0, edit info: info.as_mut_slice())==13
+
+pub fn test_wb_match_group() -> bool:
+	facets fuel
+	let s=b"{fn query(&mut self,name:&str,args:&[Value])->Result<Value,DataError>{match name ()}}"
+	var ts: Arena[WbToken]=arena_new(0)
+	var info: FixedArray[u32,4]=fixed_new()
+	if not wb_lex(s:, edit ts:): return false
+	return wb_methods(s:, ts:, start: 0, edit info: info.as_mut_slice())==13

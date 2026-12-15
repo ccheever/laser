@@ -1,7 +1,7 @@
 file	line	class	was	became	result	seconds	source
-selection.lsrk	7	1	and	or	refused	5	if end!=i+6 and end!=i+7: return false
-selection.lsrk	65	1	not	(removed)	refused	14	if not wb_is(s:, ts:, i: block+1, word: b"match") or not wb_eq(s:, ts:, a: block+2, b: param): return 13
-selection.lsrk	94	1	not wb_is(s:, ts:, i: i+1, word: b"=>")	false	refused	9	if not wb_is(s:, ts:, i: i+1, word: b"=>"): return 15
-selection.lsrk	101	1	size<0	true	refused	5	if size<0: return 14
-selection.lsrk	164	1	t.kind==59 or (t.kind==123 and not use_item)	false	refused	12	if t.kind==59 or (t.kind==123 and not use_item): break
-selection.lsrk	168	1	not	(removed)	refused	5	if not runner or chosen==WB_BAD: return 7
+selection.lsrk	7	1	end!=i+6 and end!=i+7	true	refused	7	if end!=i+6 and end!=i+7: return false
+selection.lsrk	61	1	==	!=	refused	7	if i<end and ts.at(i).kind==44: i+=1
+selection.lsrk	67	1	or	and	refused	7	if body>=end or ts.at(body).kind!=123 or ts.at(body).next+1!=ts.at(block).next: return 13
+selection.lsrk	134	1	(j==0 or names[j-1]==0) and found.at(j)==0	true	refused	7	if (j==0 or names[j-1]==0) and found.at(j)==0:
+selection.lsrk	158	1	wb_macro(s:, ts:, i:, name: b"export") or wb_macro(s:, ts:, i:, name: b"export_draw")	false	refused	11	if wb_macro(s:, ts:, i:, name: b"export") or wb_macro(s:, ts:, i:, name: b"export_draw"): discard=true
+selection.lsrk	163	1	==	!=	refused	10	runner=attrs==item and wb_is(s:, ts:, i: head+2, word: b"::") and wb_runner(s:, ts:, i: head+3)

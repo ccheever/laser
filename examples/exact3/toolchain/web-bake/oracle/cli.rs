@@ -150,6 +150,14 @@ fn main() {
             lit(format!("\"{:x}\"\n", Sha256::digest(bytes)).as_bytes())
         );
     }
+    for json in ["{\"rust\":", "[1,]", "{\n  \"x\":\n  false", "\"\\q\""] {
+        fs::write(app.join("app.json"), json).unwrap();
+        let run = |bin: &Path| Command::new(bin).arg("build").arg(app).output().unwrap();
+        let original = run(&stock);
+        let linked = run(&k);
+        assert!(!original.status.success() && !linked.status.success());
+        assert_eq!(original.stdout, linked.stdout, "{json}");
+    }
     for (i, args) in [
         vec![],
         vec!["plan"],

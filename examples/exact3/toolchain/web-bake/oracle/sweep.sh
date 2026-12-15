@@ -4,7 +4,7 @@ cd "$(dirname "$0")/.."
 export PYTHONDONTWRITEBYTECODE=1
 mkdir -p "$TMPDIR/sweep"
 if [[ $# == 0 ]]; then
-    set -- lib refusal bytes admission decode interpreter errors numeric memory vm rust selection metadata manifest main wasm_abi
+    set -- lib refusal bytes admission decode interpreter errors numeric memory vm rust selection metadata manifest main json_error wasm_abi
 fi
 for file in "$@"; do
     group=vm
@@ -13,7 +13,7 @@ for file in "$@"; do
         lib) group=work; count=40 ;;
         admission|errors) group=admission ;;
         refusal|bytes) group=refusal ;;
-        selection|rust|manifest|metadata|main|wasm_abi) group=cli; count=6 ;;
+        selection|rust|manifest|metadata|main|json_error|wasm_abi) group=cli; count=6 ;;
     esac
     dest="$TMPDIR/sweep/$file.tsv"
     kmutate "$file.lsrk" --max "${MAX_FAULTS:-$count}" --root . --run "python3 oracle/mutate.py $group" --out "$dest"

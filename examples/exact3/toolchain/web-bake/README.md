@@ -28,7 +28,7 @@ LLP 0041.004, One decision before verification.
 
 ## Replacement boundary
 
-The five implementation areas have 1,822 lines of local K. The K
+The five implementation areas have 1,881 lines of local K. The K
 library builds from these files and vendored K alone. Generated
 bindings and native objects stay under CARGO_TARGET_DIR.
 
@@ -66,7 +66,7 @@ and its wasm32-unknown-unknown target. Run from this directory.
 | `./check.sh build` | Build both K units without RUST_TREE |
 | `./check.sh sweep` | Extended kmutate sample on every implementation file. Optional trailing file stems restrict the sample. Output goes to wb-scratch/sweep |
 | `./check.sh bench` | Alternate 12 pairs of optimized refusal serialization samples, 100,000 calls per sample, and write bench.csv |
-| `./check.sh harvest` | Explicit maintenance run that updates the four checked-in vector files from Rust |
+| `./check.sh harvest` | Explicit maintenance run that updates the five checked-in vector files from Rust |
 
 The exact-web-bake integration tests are compiled unchanged with rustc.
 The harness extracts the three private unit tests verbatim into the
@@ -74,7 +74,7 @@ adapter modules. The publisher tests run through EXACT_WEB_BAKE and
 export to an empty temporary directory. This crate has no downstream
 Cargo edge. The executable consumer supplies the integration evidence.
 
-Scaffolding counts are 869 lines of Rust adapter (251 library, 206
-publisher, 325 selector, 87 guest), 1,090 lines of other Rust, Python,
-JS and shell harness including check.sh, 427 lines of K test helpers
-and 170 lines of generated K vectors. None receives source credit.
+Scaffolding counts are 871 lines of Rust adapter (251 library, 208
+publisher, 325 selector, 87 guest), 1,163 lines of other Rust, Python,
+JS and shell harness including check.sh, 483 lines of K test helpers
+and 216 lines of generated K vectors. None receives source credit.

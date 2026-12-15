@@ -93,13 +93,23 @@ fn wb_arms(s: Slice[u8], ts: Arena[WbToken], names: Slice[u8], edit dst: Slice[u
 		let t=ts.at(i)
 		if not wb_is(s:, ts:, i: i+1, word: b"=>"): return 15
 		var keep=true
-		if t.kind==34:
-			var text: Arena[u8]=arena_new(0)
-			if not text.fill(t.stop-t.start,0): return 99
-			var next: FixedArray[u32,1]=fixed_new()
-			let size=base_unquote(s:, start: t.start, edit next: next.as_mut_slice(), edit dst: text.as_mut_slice())
-			if size<0: return 14
-			let at=wb_selected(names:, name: text.as_slice().take(as_u32(size)))
+		let raw=t.kind==114 and t.stop-t.start>=3 and (s[t.start+1]==34 or s[t.start+1]==35)
+		if t.kind==34 or raw:
+			var at=WB_BAD
+			if raw:
+				var q=t.start+1
+				while q<t.stop and s[q]==35: q+=1
+				if q>=t.stop or s[q]!=34: return 14
+				let tail=s.tail(q+1)
+				let end=t.stop-(q-t.start)
+				at=wb_selected(names:, name: tail.take(end-q-1))
+			else:
+				var text: Arena[u8]=arena_new(0)
+				if not text.fill(t.stop-t.start,0): return 99
+				var next: FixedArray[u32,1]=fixed_new()
+				let size=base_unquote(s:, start: t.start, edit next: next.as_mut_slice(), edit dst: text.as_mut_slice())
+				if size<0: return 14
+				at=wb_selected(names:, name: text.as_slice().take(as_u32(size)))
 			keep=at!=WB_BAD
 			if keep:
 				if found.at(at)!=0:

@@ -76,6 +76,7 @@ fn main() {
             1 => format!("\"x\" if true=>{x}, _=>0"),
             2 => format!("\"x\"=>{x},\"x\"=>0,_=>0"),
             3 => format!("\"x\"=>{x}"),
+            4 => format!(r##"r#"x"#=>{x}, _=>0"##),
             _ => format!("\"other\"=>0,\"x\"=>{x}, _=>0"),
         };
         let s=format!("use exact_runner::{{Value, DataError, DataSource}}; struct D; impl DataSource for D {{fn query(&mut self,name:&str,args:&[Value])->Result<Value,DataError>{{match name {{{arm}}}}}}}");

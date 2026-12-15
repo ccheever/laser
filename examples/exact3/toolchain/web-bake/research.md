@@ -47,7 +47,7 @@ from refusals.rs. The native adapter also passed both corresponding tests
 unchanged. The real 50,743-byte fixture ran twice through K, fresh then
 retained, returning number 2 for countOtherLetters("bb"). The module
 implementation is partial. It lacks the full wasmparser and wasmi
-validation rules, extended reference and table forms, multiple results,
+validation rules, extended reference and table forms, multi-value blocks,
 several float instructions and exact invalid-module diagnostics.
 An instruction budget with a direct self-loop exhaustion rule does
 not reproduce wasmi's translated block costs. These differences matter
@@ -66,7 +66,7 @@ delimiter links. selection.lsrk finds the data declaration, projects
 query arms and emits a token stream. This is a local subset of those
 libraries. It handles the fixtures, plain paths, a direct dependency,
 ordinary function signatures and string matches. It cannot reproduce
-arbitrary Rust syntax, path generics, doc comments, raw and escaped
+arbitrary Rust syntax, path generics, doc comments, all raw and escaped
 literals or all whitespace, attribute and error rules. In particular a
 balanced token stream can pass checks that a Rust parser would reject.
 
@@ -76,7 +76,8 @@ The Rust harness calls Cargo, resolves and canonicalizes paths, lends
 the file lock, handles some selection and I/O errors, and owns the
 platform command line. The installed toolchain mode is untested. The
 projection uses zero-delimited UTF-8 names and assumes no interior zero.
-Non-UTF-8 host paths and exact malformed JSON error strings are gaps.
+Non-UTF-8 host paths remain a gap. json_error.lsrk formats syntax errors
+using the offset from the shared pull reader.
 
 main.lsrk schedules release and development modes, recognizes the
 no-source case, and orders evaluation, final replay, trace, fold, hash
@@ -118,7 +119,8 @@ quote, syn, serde_json or sha2 to implement a K operation.
 ## Strength of the checks
 
 The Rust vector files cover 13 counter and limit cases, 15 refusal
-renderings, 45 module and request cases and 12 CLI and guest traces.
+renderings, 47 module and request cases, 12 CLI and guest traces and
+21 malformed JSON diagnostics.
 The unit cases for relocation, lock exclusion and publication selection
 run verbatim at integration. Publication and filesystem effects cannot
 be reproduced in Pilot. The larger executable tests include a real
@@ -136,12 +138,13 @@ query projection and refusals, Refusal JSON or Debug, and the guest
 header with complete or truncated calls. These are bounded grammars.
 The guest generator does not validate arbitrary nested lists. The
 memory generator does not validate arbitrary modules. The JSON test
-compares syntax failure as a status. The K package reader cannot return
-the original line and column message. Generated comparisons are separate
+compares syntax failure as a status. The smaller three-arm reader suite
+compares exact errors, lines and columns. Four files also exercise the
+CLI error protocol against the original executable. Generated comparisons are separate
 from the smaller three-build tests. Some generators repeat boundary
 values. The count measures trials, not distinct inputs.
 
-The default run also requires 14 seeded K changes to fail a test and
+The default run also requires 15 seeded K changes to fail a test and
 compares a library probe with Rust before skipping each of 17 K calls.
 A changed answer or failed process must result from each bypass.
 These checks cover the facade. They do not test bypasses of every host
@@ -164,3 +167,21 @@ sites requires matching the named CheckIr and LEAN fields. A numeric
 cache path can look like a fraction. Approved sites apply under the
 compiler's entry assumptions. Residual sites still have runtime checks.
 The gate does not establish semantic equivalence or termination.
+
+## Regression probes
+
+* A two-result function was refused as malformed. Signatures now
+  record the count for internal numeric results and returns slide the
+  full result window over saved locals. Both a standalone declaration
+  and an executed call returning an i32 address and i64 value are in
+  the module vectors. Block signatures with a type index, full operand
+  validation and the original engine's limits remain open.
+* A raw string query pattern was classified as a fallback. The selector
+  now extracts the interior span and preserves its spelling in output.
+  The seeded projection generator compares this with the pinned syn
+  and quote implementation. Complex Rust expressions, raw identifiers
+  and Rust-only escapes still need syntax work.
+* Truncation after the colon of the rust key used to lose location
+  information. The reader diagnostics now exercise every ordinary
+  syntax-error category from the shared parser. File read failures
+  during streaming and all malformed inputs have not been shown equal.
