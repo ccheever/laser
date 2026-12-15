@@ -35,7 +35,7 @@ fn core_trace(edit live, edit stage: Arena[u64], ops: Slice[u32], edit dst: Slic
 			p+=1
 		let count=w.count
 		for k in 0..<count:
-			let xy=core_view_coord(w:, i: k)
+			let xy=core_view_stored_coord(w:, live:, i: k)
 			dst[p]=core_view_key(xy)
 			dst[p+1]=core_view_cell(w:, live:, row: xy.row, col: xy.col)
 			p+=2

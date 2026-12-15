@@ -29,16 +29,19 @@ def check(group, files, inputs, seeds):
         print(group,repr(before),"rejected",flush=True)
     path.unlink()
 
-check("window",["lead/window2d","lead/window_storage","oracle/window_trace","oracle/native","oracle/window_replay","lead/window2d_tests"],["bounds","traces_0"],[
+check("window",["lead/window2d","lead/window_storage","oracle/window_trace","oracle/native","oracle/window_replay","lead/window2d_tests"],["bounds","traces_0","exhaustion"],[
     ("bounds_vectors","r0>r1","r0==r1"),
     ("bounds_vectors","sticky_rows>total_rows","sticky_rows<total_rows"),
     ("traces_0","next.next_id+=1","next.next_id+=2"),
     ("traces_0","next.version+=1","next.version+=2"),
     ("traces_0","live.at(k)","live.at(k)+1"),
-    ("traces_0","w.entered=0","w.entered=1"),
+    ("traces_0","\t\tw.entered=0","\t\tw.entered=1"),
     ("window_independent_storage","saved[i]=stage.at(w.count+i)","saved[i]=0"),
     ("window_independent_storage","cells[i]=live.at(i)","cells[i]=0"),
     ("window_refusal_and_retry","if w.version==18446744073709551615","if w.version==1"),
+    ("window_counters","w.count=used/2","w.count=0"),
+    ("window_counters","w.next_id=next_id","w.next_id=1"),
+    ("window_counters","next.left=0\n\t\tw=next","next.left=0\n\t\tnext.r0=w.r0\n\t\tw=next"),
 ])
 check("column",["lead/column","oracle/column_replay"],["columns"],[
     ("column_vectors","old.generation!=id.generation","old.generation==id.generation"),

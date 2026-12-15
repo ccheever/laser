@@ -18,15 +18,25 @@
 		let d=core_view_delta(state)
 		return d.woke_engine
 
+	fn sparse() -> bool:
+		facets no_gc
+		return core_view_sparse(state)
+
+	fn copy_words() -> u32:
+		facets no_gc
+		return core_view_words(state)
+
 	fn copy_word(i: u32) -> u64:
 		facets no_gc
-		if i==state.count: return state.next_id
+		if i==core_view_words(state): return state.next_id
 		return cells.at(i)
 
 	fn restore_word(i: u32, word, revision: u64) -> bool:
 		facets no_gc
-		if i>state.count or word==0: return false
-		if i==state.count:
+		let words=core_view_words(state)
+		if i>words: return false
+		if word==0 and (i==words or not core_view_sparse(state) or i%2==1): return false
+		if i==words:
 			state.next_id=word
 			state.version=revision
 		else:
@@ -35,14 +45,21 @@
 
 	// Restore visibility separately from IDs. A return to 0..0 on both
 	// axes can have live sticky cells, unlike a newly opened owner.
-	fn restore_map(r0, r1, c0, c1, count: u32) -> bool:
+	fn restore_map(r0, r1, c0, c1, count: u32, partial: bool) -> bool:
 		facets no_gc, fuel
 		if core_window_bounds(total_rows: state.total_rows, total_cols: state.total_cols, sticky_rows: state.sticky_rows, sticky_cols: state.sticky_cols, r0:, r1:, c0:, c1:)!=0: return false
-		let height=core_axis_length(sticky: state.sticky_rows, lo: r0, hi: r1)
-		let width=core_axis_length(sticky: state.sticky_cols, lo: c0, hi: c1)
-		if count==0 and r0==0 and r1==0 and c0==0 and c1==0: return true
-		if as_u64(count)!=as_u64(height)*as_u64(width): return false
-		if not core_window_reserve(edit words: cells, count:): return false
+		var height=core_axis_length(sticky: state.sticky_rows, lo: r0, hi: r1)
+		var width=core_axis_length(sticky: state.sticky_cols, lo: c0, hi: c1)
+		var words=count
+		if partial:
+			if count>2147483647: return false
+			words=count*2
+			height=4294967295
+			width=4294967295
+		else:
+			if count==0 and r0==0 and r1==0 and c0==0 and c1==0: return true
+			if as_u64(count)!=as_u64(height)*as_u64(width): return false
+		if not core_window_reserve(edit words: cells, count: words): return false
 		state.r0=r0
 		state.r1=r1
 		state.c0=c0
