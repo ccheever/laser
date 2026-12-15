@@ -757,3 +757,25 @@ within borrowed packets. A host-callable export still uses those
 loans. The private K call graph owns the table contents and the
 decisions about their publication. The const constructor issue in
 tokens.rs concerns Rust constant evaluation across the ABI.
+
+## Exchange integration
+
+The exchange gate bypasses 38 production files including the five
+shared importer modules. Both Rust library combinations passed 279
+Forma tests and 205 contract-lower tests. The three ignored operand
+tests also passed in separate runs. All 65 calls in the 13 import_kinds
+cases matched on input, vocabulary and result. Skipping each of 47
+exchange bindings changed 35 answers and caused 12 assertions to fail.
+The CSS comparison used seed 9143 and the JSON comparison used seed
+7241, with one million documents per reader.
+
+Native and Wasm verification each approved 7,493 sites and retained
+7,587 checks in 1,066 functions on compiler 335a4d45. The Wasm
+library used 687,190 bytes. With replay it used 1,333,493 bytes.
+The 91 tests used 947 Rust rows and additional private-state cases.
+All passed on the three native arms and under Node. The gate detected
+136 targeted changes. The independent sample detected 950 out of
+960 changes. The ten equivalent changes are explained in
+[the exchange ledger](exchange/mutation-survivors.tsv). The independent
+sample finished while the gate was running and is recorded separately
+in the exchange oracle.
