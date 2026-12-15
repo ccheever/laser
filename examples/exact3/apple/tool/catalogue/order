@@ -41,3 +41,4 @@ stream.lsrk
 ../shared/settings.lsrk
 ../shared/dispatcher.lsrk
 ../shared/input_names.lsrk
+../shared/covered_inputs.lsrk

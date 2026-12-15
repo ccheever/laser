@@ -308,6 +308,8 @@ consumer only. No shared record changed.
 
 ## catalogue_inputs
 
+For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/covered_inputs.lsrk` and `AtCargoRange` from `shared/cargo_metadata.lsrk`. Record one `at_covered_new` edge per path and source group with `at_covered_include` in `hash_sources`, also on NotFound. Include registry file edges as they are read. Use `at_covered_find` with root MAX for `contains_key`, and `at_covered_matches` for the root-intersection and presence clause in `Inputs::covers`. Group the edges by root before building the sorted package watch set.
+
 For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/input_names.lsrk`, `AtSpan` from `types.lsrk` and the existing `shared/archive_inputs.lsrk`. In `Inputs::load_from` replace the package `BTreeMap` with an `Arena[AtInputName]`. Put each published archive slot and its borrowed package-name bytes through `at_input_name_new` and `at_input_name_put`. In `key`, `covers` and `verify_archive` retrieve the archive slot with `at_input_name_find`. Fail before indexing on MAX.
 
 For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/dispatcher.lsrk`. Replace the temporary `Dispatcher` in `compiler_loader` with `at_dispatcher_new` on the guard target, `at_dispatcher_executable` for the optional current executable and parent, then `at_dispatcher_publish`. In `loader_paths` pass `at_dispatcher_options` to `at_catalogue_loader` with the existing borrowed path columns. The prepared directory and the default target retain separate roles.

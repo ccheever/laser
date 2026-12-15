@@ -1047,7 +1047,7 @@ Published `catalogue_inputs::Metadata` for the same 1,487-line catalogue_inputs.
 
 ## Cargo package rows
 
-Published `catalogue_inputs::Package` for the same 1,487-line catalogue_inputs.rs row. 1 cases per target, 31 mutations refused. The combined `./check.sh targets` joined 351 files on native and wasm32, with 13572 Lean approvals and 7609 residuals on each. Five joined Wasm calls passed. The initial mutation run used the earlier body of the unused `at_metadata_include`. The joined checks used the published body. All referenced provider code was identical. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.
+Published `catalogue_inputs::Package` for the same 1,487-line catalogue_inputs.rs row. 1 case per target, 31 mutations refused. The combined `./check.sh targets` joined 351 files on native and wasm32, with 13572 Lean approvals and 7609 residuals on each. Five joined Wasm calls passed. The initial mutation run used the earlier body of the unused `at_metadata_include`. The joined checks used the published body. All referenced provider code was identical. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.
 
 ## Cargo targets and source normalization
 
@@ -1074,35 +1074,35 @@ and 7,800 residual sites per target. Both Lean summary formats parse.
 
 ## Cargo resolution ranges
 
-Published `catalogue_inputs::Resolve` for the same 1,487-line catalogue_inputs.rs row. 1 cases per target, 31 mutations refused. The combined `./check.sh targets` joined 368 files on native and wasm32, with 13913 Lean approvals and 7800 residuals on each. Five joined Wasm calls passed. The unchanged source and test sweep finished under 335a4d45. Both targets were rebuilt on 3214567e. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.
+Published `catalogue_inputs::Resolve` for the same 1,487-line catalogue_inputs.rs row. 1 case per target, 31 mutations refused. The combined `./check.sh targets` joined 368 files on native and wasm32, with 13913 Lean approvals and 7800 residuals on each. Five joined Wasm calls passed. The unchanged source and test sweep finished under 335a4d45. Both targets were rebuilt on 3214567e. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.
 
 ## Cargo graph nodes
 
-Published `catalogue_inputs::Node` for the same 1,487-line catalogue_inputs.rs row. 1 cases per target, 26 mutations refused. The combined `./check.sh targets` joined 369 files on native and wasm32, with 13916 Lean approvals and 7802 residuals on each. Five joined Wasm calls passed. The first sweep missed two precondition boundaries. The new case uses the last valid ID. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.
+Published `catalogue_inputs::Node` for the same 1,487-line catalogue_inputs.rs row. 1 case per target, 26 mutations refused. The combined `./check.sh targets` joined 369 files on native and wasm32, with 13916 Lean approvals and 7802 residuals on each. Five joined Wasm calls passed. The first sweep missed two precondition boundaries. The new case uses the last valid ID. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.
 
 ## Cargo dependency rows
 
-Published `catalogue_inputs::Dependency` for the same 1,487-line catalogue_inputs.rs row. 1 cases per target, 30 mutations refused. The combined `./check.sh targets` joined 370 files on native and wasm32, with 13918 Lean approvals and 7804 residuals on each. Five joined Wasm calls passed. Boundary tests for both identifiers rejected the four initial survivors. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.
+Published `catalogue_inputs::Dependency` for the same 1,487-line catalogue_inputs.rs row. 1 case per target, 30 mutations refused. The combined `./check.sh targets` joined 370 files on native and wasm32, with 13918 Lean approvals and 7804 residuals on each. Five joined Wasm calls passed. Boundary tests for both identifiers rejected the four initial survivors. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.
 
 ## Cargo dependency kinds
 
-Published `catalogue_inputs::Kind` for the same 1,487-line catalogue_inputs.rs row. 1 cases per target, 31 mutations refused. The combined `./check.sh targets` joined 371 files on native and wasm32, with 13920 Lean approvals and 7809 residuals on each. Five joined Wasm calls passed. The initial backward-index survivor is rejected by a dev-only range preceded by a non-dev row. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.
+Published `catalogue_inputs::Kind` for the same 1,487-line catalogue_inputs.rs row. 1 case per target, 31 mutations refused. The combined `./check.sh targets` joined 371 files on native and wasm32, with 13920 Lean approvals and 7809 residuals on each. Five joined Wasm calls passed. The initial backward-index survivor is rejected by a dev-only range preceded by a non-dev row. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.
 
 ## Archive verification inputs
 
-Published `catalogue_inputs::ArchiveInputs` for the same 1,487-line catalogue_inputs.rs row. 1 cases per target, 44 mutations refused. The combined `./check.sh targets` joined 372 files on native and wasm32, with 13923 Lean approvals and 7809 residuals on each. Five joined Wasm calls passed. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.
+Published `catalogue_inputs::ArchiveInputs` for the same 1,487-line catalogue_inputs.rs row. 1 case per target, 44 mutations refused. The combined `./check.sh targets` joined 372 files on native and wasm32, with 13923 Lean approvals and 7809 residuals on each. Five joined Wasm calls passed. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.
 
 ## File observations and optional digests
 
-Published `catalogue_inputs::FileState` for the same 1,487-line catalogue_inputs.rs row. 1 cases per target, 56 mutations refused. The combined `./check.sh targets` joined 373 files on native and wasm32, with 13935 Lean approvals and 7813 residuals on each. Five joined Wasm calls passed. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.
+Published `catalogue_inputs::FileState` for the same 1,487-line catalogue_inputs.rs row. 1 case per target, 56 mutations refused. The combined `./check.sh targets` joined 373 files on native and wasm32, with 13935 Lean approvals and 7813 residuals on each. Five joined Wasm calls passed. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.
 
 ## Discovery settings
 
-Published `catalogue_inputs::Settings` for the same 1,487-line catalogue_inputs.rs row. 1 cases per target, 35 mutations refused. The combined `./check.sh targets` joined 374 files on native and wasm32, with 13936 Lean approvals and 7813 residuals on each. Five joined Wasm calls passed. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.
+Published `catalogue_inputs::Settings` for the same 1,487-line catalogue_inputs.rs row. 1 case per target, 35 mutations refused. The combined `./check.sh targets` joined 374 files on native and wasm32, with 13936 Lean approvals and 7813 residuals on each. Five joined Wasm calls passed. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.
 
 ## Compiler loader dispatcher
 
-Published `catalogue_inputs::Dispatcher` for the same 1,487-line catalogue_inputs.rs row. 1 cases per target, 56 mutations refused. The combined `./check.sh targets` joined 375 files on native and wasm32, with 13938 Lean approvals and 7813 residuals on each. Five joined Wasm calls passed. A target-only case now rejects the original flag mutation from 4 to 5. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.
+Published `catalogue_inputs::Dispatcher` for the same 1,487-line catalogue_inputs.rs row. 1 case per target, 56 mutations refused. The combined `./check.sh targets` joined 375 files on native and wasm32, with 13938 Lean approvals and 7813 residuals on each. Five joined Wasm calls passed. A target-only case now rejects the original flag mutation from 4 to 5. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.
 
 ## Update 7 verification, 3214567e
 
@@ -1134,4 +1134,8 @@ not count as a detected fault. Long runs use a 3,600,000 ms timeout.
 
 ## Package name lookup
 
-Published `catalogue_inputs::Inputs::packages` for the same 1,487-line catalogue_inputs.rs row. 1 cases per target, 61 of 66 mutations refused, five equivalent mutations documented in `shared/mutation-survivors.tsv`. The combined `./check.sh targets` joined 376 files on native and wasm32, with 13947 Lean approvals and 7822 residuals on each. Five joined Wasm calls passed. The earlier mutation runs exposed unverifiable allocation-failure branches. Insertion now shifts only newly allocated slots and directly returns push success. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.
+Published `catalogue_inputs::Inputs::packages` for the same 1,487-line catalogue_inputs.rs row. 1 case per target, 61 of 66 mutations refused, five equivalent mutations documented in `shared/mutation-survivors.tsv`. The combined `./check.sh targets` joined 376 files on native and wasm32, with 13947 Lean approvals and 7822 residuals on each. Five joined Wasm calls passed. The earlier mutation runs exposed unverifiable allocation-failure branches. Insertion now shifts only newly allocated slots and directly returns push success. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.
+
+## Path coverage by package roots
+
+Published `catalogue_inputs::Inputs::covered` for the same 1,487-line catalogue_inputs.rs row. 1 case per target, 55 mutations refused. The combined `./check.sh targets` joined 377 files on native and wasm32, with 13949 Lean approvals and 7826 residuals on each. Five joined Wasm calls passed. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.
