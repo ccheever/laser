@@ -128,7 +128,7 @@ separates remaining stock source from the measured driver.
 | Unchanged vendor K | 1,587 |
 | Driver Rust | 3,579 |
 | Driver Python | 642 |
-| Integration and timing helpers | 240 Rust and 198 Python |
+| Integration and timing helpers | 240 Rust and 214 Python |
 | Remaining oracle and runner | 1,093 Rust, 1,203 K, 429 Python, 11 JavaScript and 12 shell |
 
 ## Running

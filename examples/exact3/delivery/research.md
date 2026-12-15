@@ -280,7 +280,7 @@ files, including the case of a successful rename followed by failed sync.
 | Borrowed K | 1,587 | Trust, SHA-512 and base 001 text |
 | Driver Rust | 3,579 | Includes both delivery and trust fragments |
 | Driver Python | 642 | Installer plus inline Rust replacements |
-| Integration and timing helpers | 438 | 240 Rust, 198 Python under adapter |
+| Integration and timing helpers | 454 | 240 Rust, 214 Python under adapter |
 | Remaining oracle and runner | 2,748 | 1,093 Rust, 1,203 K, 429 Python, 11 JavaScript and 12 shell |
 | Matching original delivery lines | 2,069 | Of 4,404 physical source lines |
 | Matching original trust lines | 197 | Of 269 lines in the replaced trust lib.rs. Sibling modules are unlinked |
@@ -377,6 +377,16 @@ smoke test passed. The new runner checks its inputs again before injection.
 The initial generated mask suffix failed with `error[E0308]: mismatched
 types` and `expected char, found &str`. The generator now appends strings.
 The adapter also preserves the cursor error display for invalid seeks.
+
+[observed] Switching integration directories exposed a stale Cargo hit
+on an external binding. The error was `error[E0463]: can't find crate
+for exact_delivery` in the Apple doctest. The cached delivery rlib had
+the earlier build timestamp. Rustc receives the K library via the workspace
+wrapper, so Cargo did not see the change. The wrapper filename now hashes
+the binding library, both overlaid source trees and the wrapper itself.
+Cargo built a new delivery rlib under a different hash. The integration
+retry reused portable checks only after validating their source, vector,
+library and tool fingerprints.
 
 [observed] An early external sample left five asset, four transfer, nine
 file-protocol and two collection mutants alive. Tests now exercise
