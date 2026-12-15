@@ -10,5 +10,5 @@ name = "sv-oracle"
 path = "main.rs"
 [dependencies]
 serde = "1"
-api = { package = "exact-session-verify-api", path = "../../rust/session/verify/api" }
+api = { package = "exact-session-verify-api", path = "reference/session/verify/api" }
 serde_json = "=1.0.157"

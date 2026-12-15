@@ -233,6 +233,19 @@ fn cv_validate(edit d: Slice[u8], edit w: cv_Writer, edit s: Slice[u32]) -> bool
 	let wrote222=cv_put(edit d:, edit w:, t: b"]")
 	return true
 
+// serde_json refuses the 128th nested collection. Keep the span
+// skippable for unknown fields, whose IgnoredAny decoder is iterative.
+fn cv_depth(edit s: Slice[u32], limit: u32) -> bool:
+	facets no_gc, fuel
+	var i: u32=5
+	while i<s.at(6):
+		if s.at(i)==6 or s.at(i)==7:
+			if s.at(i+4)>=limit: s[i]=8
+			i+=5
+		else:
+			i=s.at(i+1)
+	return true
+
 pub fn cv_run(t: Slice[u8], edit s: Slice[u32], edit tmp: Slice[u8], edit d: Slice[u8]) -> u64:
 	facets no_gc, fuel
 	let root=cv_parse(t:, edit s:)
@@ -240,7 +253,11 @@ pub fn cv_run(t: Slice[u8], edit s: Slice[u32], edit tmp: Slice[u8], edit d: Sli
 	if root==1: return ~as_u64(0)
 	var w=cv_Writer(n: 0, escape: false)
 	let ty=cv_get(s:, a: root, key: b"wire")
-	if ty!=0:
+	let envelope=ty!=0 and cv_get(s:, a: root, key: b"root")==0
+	var limit: u32=128
+	if envelope: limit=129
+	let marked=cv_depth(edit s:, limit:)
+	if envelope:
 		let a=cv_get(s:, a: root, key: b"value")
 		var ok=false
 		if cv_eq(s:, a: ty, t: b"Certificate"): ok=cv_wire(edit d:, edit w:, s:, a:)
@@ -248,10 +265,17 @@ pub fn cv_run(t: Slice[u8], edit s: Slice[u32], edit tmp: Slice[u8], edit d: Sli
 		if cv_eq(s:, a: ty, t: b"VarDomain"): ok=cv_domain_wire(edit d:, edit w:, s:, a:)
 		if cv_eq(s:, a: ty, t: b"LinearIneq"): ok=cv_ineq_wire(edit d:, edit w:, s:, a:)
 		if cv_eq(s:, a: ty, t: b"SafeArithCheck"): ok=cv_check_wire(edit d:, edit w:, s:, a:)
-		if (cv_eq(s:, a: ty, t: b"ArithOp") and cv_op(s:, a:)) or (cv_eq(s:, a: ty, t: b"SplitRule") and cv_rule(s:, a:)):
+		if cv_eq(s:, a: ty, t: b"ArithOp") and cv_op(s:, a:):
+			ok=cv_json(edit d:, edit w:, s:, a: cv_unit_op(s:, a:))
+		if cv_eq(s:, a: ty, t: b"SplitRule") and cv_rule(s:, a:):
 			ok=cv_json(edit d:, edit w:, s:, a:)
 		if not ok: return 0
 		return w.n+1
+	return cv_checked(edit s:, edit tmp:, edit d:, root:)
+
+fn cv_checked(edit s: Slice[u32], edit tmp: Slice[u8], edit d: Slice[u8], root: u32) -> u64:
+	facets no_gc, fuel
+	var w=cv_Writer(n: 0, escape: false)
 	if not cv_wire(edit d: tmp, edit w:, s:, a: root): return 0
 	// Each region fits in the original document size. A synthetic tag
 	// consumes at most the space of its branch pair and label together.
@@ -259,3 +283,12 @@ pub fn cv_run(t: Slice[u8], edit s: Slice[u32], edit tmp: Slice[u8], edit d: Sli
 	w.n=0
 	let accepted=cv_validate(edit d:, edit w:, edit s:)
 	return w.n+1
+
+// An adapter calling validate(&Certificate) has already constructed the
+// value. Its transport must not impose the text decoder's nesting limit.
+pub fn cv_value(t: Slice[u8], edit s: Slice[u32], edit tmp: Slice[u8], edit d: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let root=cv_parse(t:, edit s:)
+	if root==0: return 0
+	if root==1: return ~as_u64(0)
+	return cv_checked(edit s:, edit tmp:, edit d:, root:)

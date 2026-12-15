@@ -116,7 +116,7 @@ fn answer(line: &str) -> Option<String> {
             .map(|_| "ok".to_string())
             .unwrap_or_else(refusal),
         "refuse" => {
-            let e = if v["remedy"].is_null() {
+            let e = if v["code"] == "other" { Refusal::new("other",s(arg)) } else if v["remedy"].is_null() {
                 Refusal::new("example", s(arg))
             } else {
                 Refusal::with_remedy("example", s(arg), s(&v["remedy"]))

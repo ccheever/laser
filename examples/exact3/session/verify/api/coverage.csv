@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 session/verify/api/src/lib.rs,794,src,complete,2,types.lsrk json.lsrk writer.lsrk evidence.lsrk names.lsrk walk.lsrk receipt.lsrk game.lsrk session.lsrk quadrants.lsrk,Dependent failures stay below integration rung
-session/verify/api/src/scope_tests.rs,136,test,complete,2,scope_tests.lsrk,Earlier K tests retained; vectors replayed
-session/verify/api/tests/receipt.rs,112,test,complete,2,receipt_tests.lsrk receipt_more.lsrk,Earlier K tests retained; vectors replayed
+session/verify/api/src/scope_tests.rs,136,test,replayed,2,scope_tests.lsrk,Pinned Rust inputs replayed with oracle/cases.py
+session/verify/api/tests/receipt.rs,112,test,replayed,2,receipt_tests.lsrk receipt_more.lsrk,Pinned Rust inputs replayed with oracle/cases.py

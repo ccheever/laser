@@ -4,7 +4,13 @@ fn sv_dispatch(edit d: Slice[u8], edit w: sv_Writer, s: Slice[u32], a: u32, disp
 	if sv_eq(s:, a: op, t: b"replay"): return sv_replay(edit d:, edit w:, s:, a:, display:, check_only: false)!=0
 	if sv_eq(s:, a: op, t: b"walk"): return sv_walk(edit d:, edit w:, s:, a: sv_get(s:, a: a, key: b"value"), display:)
 	if sv_eq(s:, a: op, t: b"evidence"): return sv_provenance(edit d:, edit w:, s:, a: sv_get(s:, a: a, key: b"value"), display:)
-	if sv_eq(s:, a: op, t: b"claim"): return sv_claim(edit d:, edit w:, s:, a: sv_get(s:, a: a, key: b"value"), display:)
+	if sv_eq(s:, a: op, t: b"claim"):
+		let claim=sv_get(s:, a: a, key: b"value")
+		if sv_eq(s:, a: sv_get(s:, a: claim, key: b"verdict"), t: b"false"):
+			let cp=sv_get(s:, a: claim, key: b"counterexample")
+			let status=sv_replay(edit d:, edit w:, s:, a: cp, display:, check_only: true)
+			if status!=1: return status==2
+		return sv_claim(edit d:, edit w:, s:, a: claim, display:)
 	if sv_eq(s:, a: op, t: b"invocation"):
 		let wrote7=sv_put(edit d:, edit w:, t: b"{")
 		for i in 0..<4:

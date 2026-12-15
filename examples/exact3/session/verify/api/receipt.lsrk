@@ -108,6 +108,22 @@ fn sv_receipt(edit d: Slice[u8], edit w: sv_Writer, s: Slice[u32], a: u32, displ
 	if host!=0: scope=sv_scope_id(s:, a: host)
 	if scope>=6 or s.at(app)!=5 or not sv_strings(s:, a: world): return false
 	if s.at(claims)!=6 or (props!=0 and s.at(props)!=6) or (deferred!=0 and s.at(deferred)!=6): return false
+	// Rust constructs every counterexample in input order before it
+	// can call Receipt::with_scope and count occurrences of each fact.
+	var counts=sv_Counts(held: 0, failed: 0, unknown: 0)
+	for k in 0..<2:
+		var group=claims
+		if k==1: group=props
+		var j=group+5
+		while j<s.at(group+1):
+			let v=sv_get(s:, a: j, key: b"verdict")
+			if sv_eq(s:, a: v, t: b"held"): counts.held+=1
+			if sv_eq(s:, a: v, t: b"unknown"): counts.unknown+=1
+			if sv_eq(s:, a: v, t: b"false"):
+				counts.failed+=1
+				let status=sv_replay(edit d:, edit w:, s:, a: sv_get(s:, a: j, key: b"counterexample"), display:, check_only: true)
+				if status!=1: return status==2
+			j=s.at(j+1)
 	var ordered: FixedArray[u32, 7]=fixed_new()
 	for i in 0..<7:
 		var j=claims+5
@@ -126,20 +142,6 @@ fn sv_receipt(edit d: Slice[u8], edit w: sv_Writer, s: Slice[u32], a: u32, displ
 			let wrote126=sv_fact(edit d:, edit w:, i:)
 			let wrote127=sv_put(edit d:, edit w:, t: b"`; a receipt states every fact once, unknown where it is not checked")
 			return true
-	var counts=sv_Counts(held: 0, failed: 0, unknown: 0)
-	for k in 0..<2:
-		var group=claims
-		if k==1: group=props
-		var j=group+5
-		while j<s.at(group+1):
-			let v=sv_get(s:, a: j, key: b"verdict")
-			if sv_eq(s:, a: v, t: b"held"): counts.held+=1
-			if sv_eq(s:, a: v, t: b"unknown"): counts.unknown+=1
-			if sv_eq(s:, a: v, t: b"false"):
-				counts.failed+=1
-				let status=sv_replay(edit d:, edit w:, s:, a: sv_get(s:, a: j, key: b"counterexample"), display:, check_only: true)
-				if status!=1: return status==2
-			j=s.at(j+1)
 	if display:
 		let wrote144=sv_put(edit d:, edit w:, t: b"verify ")
 		let wrote145=sv_text(edit d:, edit w:, s:, a: app)
