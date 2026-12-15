@@ -259,7 +259,7 @@ pub fn cp_sample_gradient(q,v: Slice[u64],x,y: u32,dither: bool,edit dst: Slice[
 		if k!=3:
 			c=color[k]*alpha
 			if dither: c=gp_lo(a: alpha,b: gp_hi(a: gp_zero,b: c+bias))
-		if dither and q[14]!=0: c=cp_unit(cp_byte(c))
+		if dither and q[14]!=0: c=cp_round_unit(c)
 		dst[k]=f32_to_bits(c)
 	return
 

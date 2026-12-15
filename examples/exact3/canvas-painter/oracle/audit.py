@@ -85,10 +85,35 @@ def skip(s,root,run,e,build):
     # explicit second command-line argument selects just one early return.
     copy=s/'bypasses'
     shutil.copytree(root,copy,dirs_exist_ok=True)
+    # Count completed ABI calls in this separate observer build only.
+    # A correct size obtained from the raw header must still fail the probe.
+    bindings=(s/'abi/engine.rs').read_text()
+    for name in ('size','collect'):
+        start=bindings.index(f'pub fn cp_{name}(')
+        at=bindings.index('Ok(out_ret)',start)
+        bindings=bindings[:at]+f'crate::{name.upper()}_CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);\n    '+bindings[at:]
+    (copy/'observed.rs').write_text(bindings)
+    lib=copy/'lib.rs'
+    lib.write_text(lib.read_text().replace('include!(concat!(env!("S"),"/abi/engine.rs"))',
+                                          'include!("observed.rs")')+'''
+use std::sync::atomic::AtomicUsize;
+pub static SIZE_CALLS: AtomicUsize = AtomicUsize::new(0);
+pub static COLLECT_CALLS: AtomicUsize = AtomicUsize::new(0);
+''')
+    tr=copy/'translate.rs'
+    src=tr.read_text()
+    call='assert_eq!(cp_collect(&mut self.h).unwrap(), 0);'
+    tr.write_text(src.replace(call, 'if std::env::args().nth(2).as_deref()!=Some("collect") { '+call+' }')+'''
+impl Context {
+    pub fn store_probe(&self) -> (u64,u64,usize) {
+        (self.h[0],self.h[22],self.h.len())
+    }
+}
+''')
     faults={
         'new':('translate','Err(CanvasError::Malformed(String::new()))'),
         'with_dashes':('translate','self'),
-        'size':('translate','[0,0]'),
+        'size':('translate','[self.h[1] as u32,self.h[2] as u32]'),
         'add_image':('translate','Err(CanvasError::Malformed(String::new()))'),
         'translate':('translate','Ok(PaintList(vec![]))'),
         'canvas_list':('lib','Ok(exact_gpu_painter::PaintList(vec![]))'),
@@ -106,8 +131,13 @@ def skip(s,root,run,e,build):
         p.write_text(text[:start]+branch+text[start:])
     build('bypass',copy,'skip')
     e['bypass_rejected']=[]
-    for name in faults:
-        run(s/'skip',name)
+    for name in [*faults,'collect']:
+        out=run(s/'skip',name)
+        if name=='collect':
+            counts=list(map(int,out.split()))
+            assert len(counts)==5 and counts[0]==counts[1]>0 and counts[2]==counts[3]
+            e['compaction']=dict(zip(('callbacks','calls','initial_words','live_words','loan_words'),counts))
+            print('compaction',e['compaction'],flush=True)
         run(s/'skip',name,name,reject=True)
         e['runs'][-1]['expect_failure']=True
         e['bypass_rejected'].append(name)
