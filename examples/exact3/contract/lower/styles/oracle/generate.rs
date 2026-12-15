@@ -648,7 +648,47 @@ mod declarations {
     }
 }
 
+fn compare_paint(rng: &mut Rng, text: &str) {
+    let (key, id) = rng.pick(&[
+        ("color", StyleId::TextColor),
+        ("background-color", StyleId::BackgroundColor),
+        ("text-decoration", StyleId::TextDecorationLine),
+        ("text-decoration-line", StyleId::TextDecorationLine),
+        ("text-shadow", StyleId::TextShadow),
+    ]);
+    let mut dst = vec![0; text.len() + 16];
+    let mut message = [0; 320];
+    let mut state = [3u32, 0];
+    let mut expected = vec![3, 5, 7];
+    dst[..3].copy_from_slice(&expected);
+    let kind = rng.pick(&[1u32, 2]);
+    let bits = rng.next() as u64;
+    let mut step = k::cl_styles_paint_append(
+        b"s", key.as_bytes(), text.as_bytes(), kind, bits,
+        &mut state, &mut dst, &mut message,
+    ).unwrap();
+    if key == "text-decoration" {
+        assert_eq!(step, 3 << 32);
+        assert_eq!(state, [3, 3]);
+        step = k::cl_styles_paint_append(
+            b"s", key.as_bytes(), text.as_bytes(), kind, bits,
+            &mut state, &mut dst, &mut message,
+        ).unwrap();
+    }
+    assert_eq!(step, (u64::from(kind) << 32) | id as u64);
+    expected.extend([id as u8, kind as u8]);
+    if kind == 1 {
+        expected.extend((text.len() as u32).to_le_bytes());
+        expected.extend(text.as_bytes());
+    } else {
+        expected.extend(bits.to_le_bytes());
+    }
+    assert_eq!(state, [expected.len() as u32, 0]);
+    assert_eq!(&dst[..expected.len()], expected);
+}
+
 fn main() {
+    let mut row_rng = Rng(0x1121_2035);
     let mut decl_rng = Rng(0x1121_2034);
     let mut paint_rng = Rng(0x1121_2033);
     let mut pack_rng = Rng(0x1121_2032);
@@ -801,6 +841,7 @@ fn main() {
         packed_atoms::compare(&mut pack_rng, &value);
         packed_atoms::paint(&mut paint_rng, &value);
         declarations::compare(&mut decl_rng, &value);
+        compare_paint(&mut row_rng, &value);
         let mut bad = value.into_bytes();
         bad.push(i as u8);
         if std::str::from_utf8(&bad).is_err() {

@@ -1094,3 +1094,16 @@ seeds += [
     ('atom_declare','prior: state[2], phase: 1','prior: 1, phase: 1'),
     ('atom_declare','phase: 0, edit dst: dst.tail_mut(state[3])','phase: 0, edit dst: dst.tail_mut(0)'),
 ]
+
+seeds += [
+    ('paint','kind: kind+state[1], edit dst: message','kind: kind, edit dst: message'),
+    ('paint','state[1]=3\n    return step','state[1]=0\n    return step'),
+    ('paint','rows.len-start<6 or text.len>rows.len-start-6','rows.len-start<6 or text.len>=rows.len-start-6'),
+    ('paint','if rows.len-start<10: return CL_TAGS_BAD','if rows.len-start<=10: return CL_TAGS_BAD'),
+    ('paint','rows[start]=as_u8(as_u32(step))','rows[start]=0'),
+    ('paint','rows[start+1]=as_u8(kind)','rows[start+1]=0'),
+    ('paint','cursor[0]=start+2\n  if kind==1:', 'cursor[0]=start+1\n  if kind==1:'),
+    ('paint','x: as_u64(text.len), n: 4): return CL_TAGS_BAD\n    if not base_append(s: text, edit dst: rows','x: as_u64(text.len)+1, n: 4): return CL_TAGS_BAD\n    if not base_append(s: text, edit dst: rows'),
+    ('paint','edit dst: rows, edit state: cursor.as_mut_slice(), x: bits, n: 8','edit dst: rows, edit state: cursor.as_mut_slice(), x: 0, n: 8'),
+    ('paint','state[0]=cursor[0]\n  state[1]=0','state[0]=cursor[0]\n  state[1]=3'),
+]

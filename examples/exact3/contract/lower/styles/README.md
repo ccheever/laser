@@ -16,7 +16,7 @@ selection arms, omitted spans, calls and budgets.
 | class::rows, rows_mapped, scroll_sheet, declare_styles | cl_styles_class_index and cl_styles_class_publish plan declarations. cl_styles_class_store and cl_styles_class_read index both views. cl_styles_class_select, cl_styles_class_single, cl_styles_class_cover, cl_styles_class_pairs and cl_styles_class_merge select and pair rows. The caller stores syntax and choices. |
 | states::admitted, literal_rows, refusal, checked_as, row_name | cl_styles_admitted, cl_styles_literal_rows, cl_styles_refusal, cl_styles_checked_as and cl_styles_row_name select valid targets, diagnostic text and names. |
 | states::choose, press_row, fold_states | cl_styles_state_choose, cl_styles_state_slots, cl_styles_state_press and cl_styles_state_place plan branches and press rows. cl_styles_state_route, cl_styles_state_conditions, cl_styles_state_order, cl_styles_state_under, cl_styles_state_write and cl_styles_state_source control the fold. Rust supplies type and selection services. |
-| decorations::check_field, declare_decorations | cl_styles_decorations_check_field, cl_styles_paint, cl_styles_decor_table, cl_styles_decor_insert, cl_styles_decor_select, cl_styles_decor_json and cl_styles_decor_bind drive the table, serialization and publication. Rust supplies expression and style validation. |
+| decorations::check_field, declare_decorations | cl_styles_decorations_check_field, cl_styles_paint, cl_styles_paint_append, cl_styles_decor_table, cl_styles_decor_insert, cl_styles_decor_select, cl_styles_decor_json and cl_styles_decor_bind drive the table, serialization and publication. Rust supplies expression and style validation. |
 | type_tokens::tokens_named, theme_stacks, type_font, family_token | cl_styles_tokens_named, cl_styles_theme_stacks and cl_styles_type_bindings select and bind rows. The caller supplies measured theme values and stores stack IDs. |
 | keyframes::constant, constant_template, computed_string, condition, tokens, Limit | cl_styles_class_find selects the first exact declaration for constant. cl_styles_fold modes 0 through 3 evaluate projected expressions. cl_styles_tokens substitutes theme values and cl_styles_fold_diagnostic renders the first budget error. The caller supplies function references and buffers. |
 | atoms::check_field, scheme, declare_atoms, AtomStyle | cl_styles_atoms_check_field, cl_styles_scheme, cl_styles_atom_declare, cl_styles_atom_form, cl_styles_atom_style, cl_styles_atom_store, cl_styles_atom_capacity and cl_styles_atom_pack. K checks forms and constructs ordered paint and measured fields. K maintains the atom index. Rust projects declarations and checks color values. |
@@ -610,6 +610,18 @@ holds the operation. For 1 and 2, check a string or number at the
 style ID in the low word. For 3, expand the shorthand at the component
 index in the low word and resubmit the resulting kind plus three.
 Propagate component and style failures before publishing any rows.
+
+For a declaration stream, cl_styles_paint_append accepts the same
+expression kinds, the projected string or binary64 bits, two state
+words and caller storage. Start with zero words for the byte count
+and phase. The append operation carries the component phase across
+calls. Resubmit the literal kind without adding three. A request
+leaves the row count in bytes unchanged. A string row uses six bytes
+plus its UTF-8 payload. A number uses ten bytes. The two leading
+bytes are the style ID and literal kind. On a short buffer neither
+the byte cursor nor the phase advances. Keep all rows private until
+the corresponding style checks succeed. Drop the entire stream on
+any service failure. Only then insert the completed declaration.
 
 After inserting a declaration, supply kind 6 for a fresh key or 7
 for replacement. Operation 4 accepts the new binding. Operation 5

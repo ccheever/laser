@@ -289,7 +289,7 @@ for module,cases in [("work_abi",copied),("abi_edges",edges)]:
 checks["probe"]=suite("probe","lower_adapter_spelling_probe",binary=binary)
 assert checks["probe"] and "spelling" in checks["probe"]["tag_traces"]
 checks["decorations"]=suite("decorations","lower_adapter_decorations_probe",binary=binary)
-assert checks["decorations"] and {"decoration_paint","decoration","decor_bind","decor_insert","decor_keys","decor_select","decor_json"} <= set(checks["decorations"]["tag_traces"])
+assert checks["decorations"] and {"decoration_paint","decoration_append","decoration","decor_bind","decor_insert","decor_keys","decor_select","decor_json"} <= set(checks["decorations"]["tag_traces"])
 checks["atoms"]=suite("atoms","lower_adapter_atom_form_probe",binary=binary)
 assert checks["atoms"] and {"atom_declare","atom_form","atom_scoped","atom_capacity","atom_pack"} <= set(checks["atoms"]["tag_traces"])
 checks["atom_style"]=suite("atom_style","lower_adapter_atom_style_probe",binary=binary)

@@ -88,12 +88,12 @@ def install_styles(lower, tag_data):
             start=text.index('                if !PAINT.contains')
             end=text.index('                    let component = Attr',start)
             text=text[:start]+"""                {
-                    let (id,value,ty)=crate::lower_paint_k::expand(&declaration.name,attr)?;
+                    let (id,value,ty)=crate::lower_paint_k::expand(&declaration.name,attr,&mut rows)?;
 """+text[end:]
             text=text.replace('use serde_json::{json, Map, Value};','').replace('use exact_kernel_style::PropId;','')
             start=text.index('                    let literal = match value')
             end=text.index('\n                }',start)
-            text=text[:start]+"""                    crate::lower_decor_k::pack(&mut rows,id,&value);""" +text[end:]
+            text=text[:start]+text[end+1:]
             start=text.index('            if self\n                .decorations')
             end=text.index('\n        }\n        Ok(())',start)
             text=text[:start]+"""            let phase=self.decorations.insert(&declaration.name, &rows);

@@ -27,21 +27,6 @@ pub fn inputs<'a>(
     (keys, aliases, 2 * count)
 }
 
-pub fn pack(rows: &mut Vec<u8>, id: exact_kernel_style::StyleId, value: &contract_syntax::Expr) {
-    rows.push(id as u8);
-    match value {
-        contract_syntax::Expr::Str(s, _) => {
-            rows.push(1);
-            field(rows, s);
-        }
-        contract_syntax::Expr::Number(n, _) => {
-            rows.push(2);
-            rows.extend(n.to_le_bytes());
-        }
-        _ => unreachable!("K checked the literal before publication"),
-    }
-}
-
 pub struct Registry {
     index: Vec<u64>,
     data: Vec<u8>,
