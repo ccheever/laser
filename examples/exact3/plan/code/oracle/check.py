@@ -58,7 +58,7 @@ def run(rung,*cmd,cwd=work,fail=None,log=None):
     return s
 
 def rustc(name,*args):
-    deps=[release/"deps"]
+    deps=sorted(set(p.parent for p in release.rglob("*.rlib")))
     run(2,env["PLAN_RUSTC"],"--edition=2021","-Copt-level=3","-Cpanic=abort","-Ccodegen-units=1","-Clto=thin",
         oracle/(name+".rs"),"--extern","exact_plan="+str(release/"libexact_plan.rlib"),
         *["-Ldependency="+str(d) for d in deps],*args,"-o",name)

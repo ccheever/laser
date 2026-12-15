@@ -1,9 +1,24 @@
 // Exercise refusal and retry at the generated session boundary.
 include!(env!("PLAN_OWNER"));
 fn main() {
-    let mut s = host::Session::new(2).unwrap();
+    let mut s = host::Session::new(3).unwrap();
     s.create(0).unwrap();
     s.create(1).unwrap();
+    s.create(2).unwrap();
+    assert!(!s.op(2, 0, 61, 0, 0, 0, 0, 0, 0).unwrap());
+    assert!(!s.op(2, 1, 4, 0, 0, 0, 0, 0, 0).unwrap());
+    assert!(!s.each(2, 29, 0).unwrap());
+    assert!(s.each(2, 48, 0).unwrap());
+    assert!(s.each(2, 49, 0).unwrap());
+    assert_eq!(s.label(2).unwrap(), 0);
+    assert!(s.branch(2, 31, 0).unwrap());
+    assert!(s.place(2, 0).unwrap());
+    let mut bytes = [0; 16];
+    assert!(s.finish(2, &mut bytes).unwrap());
+    assert_eq!(
+        bytes,
+        [48, 15, 0, 0, 0, 49, 15, 0, 0, 0, 31, 15, 0, 0, 0, 40]
+    );
     assert_eq!(s.placed(0, 0).unwrap(), 2);
     assert!(!s.place(0, 0).unwrap());
     let other = s.label(0).unwrap();
