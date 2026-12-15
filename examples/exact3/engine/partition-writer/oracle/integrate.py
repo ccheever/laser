@@ -1,7 +1,7 @@
 """Drive the stock example and replace only non-test Rust bodies in scratch."""
 from stock import reset,overlay,crate,base,tree,P
 from adapter.install import install
-import subprocess,re,os,tempfile,csv
+import subprocess,re,tempfile,csv
 
 def execute(cmd,name,commands):
     commands.append(cmd.replace(str(base),'$BUILD'))
@@ -43,8 +43,20 @@ def integrate(commands,extended=True):
     install(crate,base)
     results={'unchanged_test_files':verify()}
     for package in ['exact-partition-writer','exact-origin-start']:
-        cmd=f'cargo test --locked --offline -p {package} -- --test-threads=2'
-        results[package]=counts(execute(cmd,package,commands))
+        flags='--include-ignored --test-threads=1' if package=='exact-origin-start' else '--test-threads=2'
+        cmd=f'cargo test --locked --offline -p {package} -- {flags}'
+        output=execute(cmd,package,commands)
+        results[package]=counts(output)
+        linked={}
+        for label,binary in re.findall(r'Running (.+?) \((/.+)\)',output):
+            if package=='exact-origin-start' and label.startswith('unittests'):continue
+            commands.append(f'nm -p <{package} {label}>')
+            symbols=subprocess.check_output(['nm','-p',binary],text=True)
+            entries=set(re.findall(r' T _?laser_pw_(\w+)',symbols))
+            assert {'step','cancel','post','advance'}<=entries,label
+            linked[label]=len(entries)
+        assert len(linked)==2,linked
+        results[package]['linked_functions']=linked
         assert results[package]['passed']>0
         print(package,results[package],flush=True)
     device('k-device',commands)

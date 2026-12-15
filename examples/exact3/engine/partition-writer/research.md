@@ -67,3 +67,59 @@ NotServed arm, but its replace slot actually dispatches to a served-only
 path. A stock Rust probe recorded a panic for this misuse. K returns
 request 28 to the adapter to reproduce it. This matters when comparing
 the writer with a port deduced from API descriptions alone.
+
+## State, dependencies and limits
+
+The K interface uses private slices to keep state across generated ABI
+calls. The early plain-record import update helps K callers share field
+names, but it does not let Rust lend a generic capability, a store lease
+or a borrowed view to K as a plain record. This port uses no shared
+record definitions of its own. The join selects declarations from
+unchanged copies of the defining modules and normalizes indentation in
+scratch. The list is in order. There is no build-time extraction of Rust
+constants into K.
+
+* Engine API collections and types supply operation and reply kind
+  handling for the collection door. The writer maps these to its slots.
+* Store API supplies the batch limit, byte copy and decimal rendering.
+* Collection API supplies UTF-8 checking and collection IDs. Collection
+  checkpoint and storage supply row digest matching and byte equality.
+  The SHA-256 core is from base snapshot 004. Its file is byte-identical
+  to snapshot 005. The current coordinator merge changed none of those
+  inputs.
+* No substitute dependency algorithm is kept locally. The typed calls
+  in the integration are genuine calls into the other crates. For example
+  the collection API writes a Row to Wire bytes, and the K checkpoint
+  code compares those bytes with the recovered digest. A full Rust
+  descriptor or engine is never represented by a fake success. The
+  borrowed host payloads are essential to this test.
+
+A writer request borrows its capability and operation until a terminal
+reply or requeue. A first-page loss is separate from durable progress.
+A retry can acknowledge the held head without another write. A served
+replacement can be unknown even while another request succeeds. The
+step traces therefore include separate refusal counts, pending sequence,
+maintenance credit, grant counter and ordered dependency completions.
+A stopped inbox has different obligations for a waiting caller, an
+async closer, a later observer and an ordinary drop. A repeated stop
+must preserve the first close's cancellation count.
+
+The original Rust capture calls the private bodies with probes around
+their inputs and results in a scratch copy. It also includes 1,024 seeded
+checkpoint samples. It skips deliberate fault injections where their
+wrong transitions would become the expected result. The unchanged Rust
+tests check those faults against the adapter. The vector set keeps
+distinct transitions, so its size is neither a count of cases nor a
+measure of scheduling probabilities. The adapter runs the complete test
+inputs, including full row values, delivery ordering and real host
+failures. A vector of a failed call alone cannot reproduce a crash or a
+race. Device-host integration and the dependent are exercised directly.
+Only the portable writer decision library and replay run on Wasm.
+
+The most expensive part of the adapter is the generic Rust surface.
+The generated calls keep the queue and transitions in K, while actual
+mutex operations, closures and store borrows have to stay valid across
+a call. ABI word positions are private and unchecked for hostile inputs.
+The integrated tests are the safeguard against a misnumbered action.
+The per-module mutation samples are finite. They cannot demonstrate
+exhaustiveness or platform portability.

@@ -419,6 +419,7 @@ pub fn test_pw_effects() -> bool:
 		if i==3:
 			if pw_batch_request(edit b: v.as_mut_slice(),event: 1,result: 1)!=3: return false
 			if pw_batch_request(edit b: v.as_mut_slice(),event: 3,result: 0)!=0: return false
+			if pw_batch_request(edit b: v.as_mut_slice(),event: 4,result: 0)!=0: return false
 		else:
 			if pw_batch_request(edit b: v.as_mut_slice(),event: 1,result: 0)!=2: return false
 			if pw_batch_request(edit b: v.as_mut_slice(),event: 2,result: i)!=3: return false
