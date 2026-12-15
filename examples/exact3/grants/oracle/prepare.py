@@ -4,6 +4,7 @@ root=pathlib.Path(os.environ["RUST_TREE"])
 source=root/"grants/src"
 work=pathlib.Path(os.environ["GR_WORK"])/"oracle"
 work.mkdir(exist_ok=True)
+shutil.copy("oracle/unicode.inc",work/"unicode.rs")
 for p in pathlib.Path("oracle").glob("*.rs"):
     shutil.copy(p,work/p.name)
 for name in ("Cargo.toml","Cargo.lock"):
