@@ -22,11 +22,36 @@ def overlay(tree):
     src = tree/"metal/src"
     ffi = src/"ffi.rs"
     encode,compute = src/"ffi/encode.rs",src/"ffi/compute.rs"
-    bindings = ["limits", "encoding", "errors"]
+    bindings = ["limits", "encoding", "errors", "present"]
     for name in bindings:
         with ffi.open("a") as stream:
             stream.write(f'\n#[allow(dead_code, unused_imports)]\nmod gm_{name} {{\n'
                          f'    include!(concat!(env!("GM_WORK"), "/abi/native_{name}.rs"));\n}}\n')
+    with ffi.open("a") as stream:
+        stream.write('\n#[allow(dead_code, unused_imports)]\nmod gm_duration {\n'
+                     '    include!(concat!(env!("GM_WORK"), "/abi/duration.rs"));\n}\n')
+    replace(ffi, """std::time::Duration::try_from_secs_f64(secs)
+        .ok()
+        .and_then(|d| u64::try_from(d.as_nanos()).ok())
+        .unwrap_or(0)""", "gm_duration::gm_report_ns(secs.to_bits()).unwrap()")
+    present = src/"ffi/present.rs"
+    for arg in ("buf","cmd"):
+        replace(present, "unsafe { "+arg+".as_ref() }.status() == MTLCommandBufferStatus::Completed",
+                "gm_present::gm_native_presented(unsafe { "+arg+".as_ref() }.status().0 as u64, "
+                "MTLCommandBufferStatus::Completed.0 as u64).unwrap()")
+    selector = """objc2::runtime::NSObjectProtocol::respondsToSelector(
+        drawable,
+        objc2::sel!(addPresentedHandler:),
+    )"""
+    for record,action,first in [("false",1,"let block = presenting_completion(flag);"),
+                                ("true",2,"finish(Err(")]:
+        tail=" {\n        "+first
+        replace(present,"if !"+selector+tail,
+                "if gm_present::gm_native_handler("+selector+", "+record+").unwrap() == "+str(action)+tail)
+    original = present.read_text()
+    start = original.index("pub(crate) fn session_state(")
+    assert original.index("\n}",start)==len(original.rstrip())-2
+    present.write_text(original[:start]+(fragments/"session.rs").read_text())
     body(ffi,"/// Darwin/POSIX `ENOENT`","/// An error with `code`", "errors.rs")
     body(ffi,"impl EncoderScope<'_> {","pub(super) fn os_build(", "encoding.rs")
     replace(encode,"assert!(offset <= len && bytes.len() <= len - offset);",
@@ -44,6 +69,8 @@ def overlay(tree):
 def bypass(tree,cargo,run):
     src = tree/"metal/src/ffi"
     cases = [
+        ("present.rs", "        if gm_present::gm_native_presented(", "        return;", "lib",
+         "a_failed_presenting_buffer_sets_no_first_picture"),
         ("../ffi.rs","    let mut stack = [0u32; 9];","    return false;", "lib",
          "an_error_that_may_be_a_failed_write_fails_the_save_and_keeps_the_file_read"),
         ("../ffi.rs","        self.state = gm_encoding::gm_encoding_close(self.state, 1).unwrap();",

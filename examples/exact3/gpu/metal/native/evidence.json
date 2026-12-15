@@ -20,6 +20,10 @@
       "exit": 0
     },
     {
+      "command": "$LASER build $GM_NATIVE/native_present.lsrk --release --lean --emit-abi $GM_NATIVE/abi --static-lib $GM_NATIVE/libnative_present.a",
+      "exit": 0
+    },
+    {
       "command": "rustc --edition=2024 $GM_NATIVE/limits.rs -o $GM_NATIVE/limits",
       "exit": 0
     },
@@ -44,8 +48,28 @@
       "exit": 0
     },
     {
+      "command": "rustc --edition=2024 $GM_NATIVE/present.rs -o $GM_NATIVE/present",
+      "exit": 0
+    },
+    {
+      "command": "$GM_NATIVE/present",
+      "exit": 0
+    },
+    {
       "command": "$LASER test $GM_NATIVE/native_test.lsrk --json",
       "exit": 0
+    },
+    {
+      "command": "$LASER test $GM_NATIVE/native_test.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $GM_NATIVE/native_test.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $GM_NATIVE/native_test.lsrk --json",
+      "exit": 1
     },
     {
       "command": "$LASER test $GM_NATIVE/native_test.lsrk --json",
@@ -116,6 +140,10 @@
     "native_errors": {
       "approved": 1,
       "residual": 9
+    },
+    "native_present": {
+      "approved": 0,
+      "residual": 0
     }
   },
   "rung2": {
@@ -125,9 +153,15 @@
       "scratch": 90,
       "inline": 6,
       "encoder": 192,
-      "error": 276
+      "error": 276,
+      "handler": 4,
+      "presented": 8,
+      "session": 16
     },
     "refused": {
+      "present: if record: return 2 -> if record: return 1": 1,
+      "present: status==completed -> status!=completed": 2,
+      "present: bits|3 -> bits|1": 2,
       "errors: answer>=512 -> answer>512": 1,
       "errors: depth==8 -> depth==7": 4,
       "errors: stack[depth+1]=7 -> stack[depth+1]=6": 20,
@@ -142,7 +176,7 @@
       "limits: if bytes>limit -> if bytes>=limit": 6,
       "limits: if not present: return 3 -> if present: return 3": 8
     },
-    "passed": 64,
+    "passed": 68,
     "failed": 0,
     "arms": [
       "native-o3",

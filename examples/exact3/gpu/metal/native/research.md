@@ -55,3 +55,19 @@ through ten. Replay checks each requested operation and depth before
 supplying its result. K holds a bounded stack of resume operations and
 decides when a missing payload is safe to discard. The host retains
 Foundation objects and their enumerators until K releases the frame.
+
+The archive bypass returns false before traversing the root. The
+unmodified ambiguous-write test then fails on the final genuine refusal.
+With K in place the Metal and painter suites passed 247 and 60 cases.
+
+## Presentation
+
+The 28 traces observe the registration target and error callback, invoke
+the original fallback block against eight statuses and compare dictionary
+reads and console flags for every session shape. A missing key and a
+non-Boolean object both refuse. A missing session does no key lookup.
+The first double for the callback was an Rc alias, which caused Rust
+E0308, `expected &Rc<dyn Fn(...)>, found &Rc<{closure...}>`. The revised
+double erases the closure type on construction as the SDK does. All 43
+mutations of the K decisions were refused. Host time uses the same
+binary64 conversion as receipt callbacks.

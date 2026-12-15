@@ -40,11 +40,15 @@ def harvest():
     }
     snippets["encoding"]=[]
     snippets["errors"]=[]
+    snippets["present"]=[("present","on_presented"),("present","record_presented"),
+                         ("present","presenting_completion"),("present","session_state")]
     for key, functions in snippets.items():
         source="use super::*;\n"+"".join(original("src/ffi/"+module+".rs",fn) for module,fn in functions)
         if key=="encoding":
             text=(Path(os.environ["RUST_TREE"])/"gpu/metal/src/ffi.rs").read_text()
             source+=text[text.index("pub(super) type Cleanup"):text.index("pub(super) fn os_build(")]
+        if key=="present":
+            source+="type CompletedHandler=block2::RcBlock<dyn Fn(NonNull<Cmd>)>;\n"
         if key=="errors":
             text=(Path(os.environ["RUST_TREE"])/"gpu/metal/src/ffi.rs").read_text()
             source+=text[text.index("const POSIX_ENOENT"):text.index("/// An error with `code`")]
@@ -99,9 +103,24 @@ def errors(tag,x):
     return [f"gm_native_error_trace(log: {literal(data)}, discard: {boolean(x[0])})"]
 
 
+def present(tag,x):
+    if tag=="handler":
+        available,record,out=x
+        return [f"gm_native_handler(selector: {boolean(available)}, record: {boolean(record)})=={out}"]
+    if tag=="presented":
+        status,completed,out=x
+        return [f"gm_native_presented(status: {status}, completed: {completed})=={boolean(out)}"]
+    assert tag=="session"
+    has,asleep,key,read,out=x
+    args=f"present: {boolean(has)}, asleep: {boolean(asleep)}"
+    calls=[f"gm_native_session({args}, console: 3)=={9 if read else out}"]
+    if read: calls.append(f"gm_native_session({args}, console: {key})=={out}")
+    return calls
+
+
 def generate(focus):
     body,imports,counts=[],[],{}
-    for key,fmt in [("limits",limits),("encoding",encoding),("errors",errors)]:
+    for key,fmt in [("limits",limits),("encoding",encoding),("errors",errors),("present",present)]:
         if focus and focus!=key: continue
         source=Path(f"oracle/{key}_test.lsrk").read_text().splitlines()
         imports.extend(line for line in source if line.startswith("from "))
@@ -133,6 +152,9 @@ def replay(fail=False):
 def mutate():
     results={}
     for stem,before,after in [
+        ("present","if record: return 2","if record: return 1"),
+        ("present","status==completed","status!=completed"),
+        ("present","bits|3","bits|1"),
         ("errors","answer>=512","answer>512"),
         ("errors","depth==8","depth==7"),
         ("errors","stack[depth+1]=7","stack[depth+1]=6"),
