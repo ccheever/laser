@@ -57,6 +57,10 @@
     "device_fault": {
       "source": "33cccb475c3834388f7cf38d1d2e578b14f078465537ac5c50b019097fb4fad1",
       "test": "543dccdbf8ae29c81e72c5dcf63f9b53a72ca27e5de0f96752ec5c68a407533f"
+    },
+    "update_source": {
+      "source": "0da0c071356195be3e764335269235d04e494abaaca1cc0d0797c5707d1a4215",
+      "test": "14e016608915afceaaee3e6fad68df74c5801a12c2138ee25842cabdbbec539d"
     }
   },
   "commands": [
@@ -73,17 +77,17 @@
       "exit": 0
     }
   ],
-  "tests": 15,
+  "tests": 16,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "wasm": 15,
-  "contracts": 18,
+  "wasm": 16,
+  "contracts": 19,
   "wasm_lean": [
-    71,
-    90
+    76,
+    96
   ],
-  "sweeps_sha256": "a49a1fc3ce44589a90e1d33a4b3cf4fe6861ab434f2cbe0a5c0b3047a2608405"
+  "sweeps_sha256": "d4dcf3922935a67ac1824fee569ab85ce26e4bd11ac7e575f16400a95e5325a9"
 }

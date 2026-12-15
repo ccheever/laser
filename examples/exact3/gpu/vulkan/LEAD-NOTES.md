@@ -178,6 +178,8 @@ Import [shared/presentation.lsrk](shared/presentation.lsrk) for `src/present.rs`
 
 Import [shared/device_fault.lsrk](shared/device_fault.lsrk) for `src/present.rs`. Replace queued fault payloads. Keep reasons in the generation byte arena and publish each eligible reply once. Use `GvQueuedFault`, `gv_device_fault_find`, `gv_device_fault_store`, `gv_device_fault_publish`.
 
+Import [shared/update_source.lsrk](shared/update_source.lsrk) for `src/present.rs`. Replace UpdateSink callback posting. Remember the run before requesting a post and suppress duplicate, stopped or backlogged requests. Use `GvUpdateCallback`, `gv_update_source_find`, `gv_update_source_store`, `gv_update_source_post`.
+
 ### queue
 
 Import [shared/native_result.lsrk](shared/native_result.lsrk) for `src/generation.rs`, `src/lib.rs`. A pending call retains its injection site and the entire error union. Use `GvNativeOutcome`, `gv_native_error`, `gv_native_lost`, `gv_submit_error`, `gv_native_outcome`, `gv_native_find`, `gv_native_store`.
@@ -202,6 +204,8 @@ Import [shared/prepared.lsrk](shared/prepared.lsrk) for `src/lib.rs`. Replace Pe
 
 Import [shared/device_fault.lsrk](shared/device_fault.lsrk) for `src/generation.rs`, `src/lib.rs`. Replace queued fault payloads. Keep reasons in the generation byte arena and publish each eligible reply once. Use `GvQueuedFault`, `gv_device_fault_find`, `gv_device_fault_store`, `gv_device_fault_publish`.
 
+Import [shared/update_source.lsrk](shared/update_source.lsrk) for `src/generation.rs`, `src/lib.rs`. Replace UpdateSink callback posting. Remember the run before requesting a post and suppress duplicate, stopped or backlogged requests. Use `GvUpdateCallback`, `gv_update_source_find`, `gv_update_source_store`, `gv_update_source_post`.
+
 ### admission
 
 Import [shared/context.lsrk](shared/context.lsrk) for `src/preflight.rs`, `src/preflight/limits.rs`. Replace the Context loss cell and retain the device while an idle wait is pending. Use `GvContextLease`, `gv_context_find`, `gv_context_store`, `gv_context_observe`, `gv_context_can_release`.
@@ -223,3 +227,5 @@ Import [shared/compile_turn.lsrk](shared/compile_turn.lsrk) for `examples/readin
 ### clock
 
 Import [shared/device_fault.lsrk](shared/device_fault.lsrk) for `src/pacing.rs`, `src/pacing/worker.rs`. Replace queued fault payloads. Keep reasons in the generation byte arena and publish each eligible reply once. Use `GvQueuedFault`, `gv_device_fault_find`, `gv_device_fault_store`, `gv_device_fault_publish`.
+
+Import [shared/update_source.lsrk](shared/update_source.lsrk) for `src/pacing.rs`, `src/pacing/worker.rs`. Replace UpdateSink callback posting. Remember the run before requesting a post and suppress duplicate, stopped or backlogged requests. Use `GvUpdateCallback`, `gv_update_source_find`, `gv_update_source_store`, `gv_update_source_post`.

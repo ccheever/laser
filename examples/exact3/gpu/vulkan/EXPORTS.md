@@ -96,3 +96,9 @@ Replace Dealt.turn and Returned. Only the first completion releases a waiting se
 Replace queued fault payloads. Keep reasons in the generation byte arena and publish each eligible reply once.
 
 `GvQueuedFault`, `gv_device_fault_find`, `gv_device_fault_store`, `gv_device_fault_publish`
+
+## [update_source](shared/update_source.lsrk)
+
+Replace UpdateSink callback posting. Remember the run before requesting a post and suppress duplicate, stopped or backlogged requests.
+
+`GvUpdateCallback`, `gv_update_source_find`, `gv_update_source_store`, `gv_update_source_post`
