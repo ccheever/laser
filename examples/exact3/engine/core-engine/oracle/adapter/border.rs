@@ -4,6 +4,13 @@ pub fn inset_rgba(rgba: u32, shadowed: bool) -> u32 {
 
 include!("ce_row.rs");
 
+fn paint_failure(operation: u32, status: u32, role: u32) -> String {
+    let mut dst = [0; 128];
+    let len = ce_bindings::ce_paint_failure(operation, status, role, &mut dst).unwrap();
+    assert!(len != 0 && len as usize <= dst.len());
+    core::str::from_utf8(&dst[..len as usize]).unwrap().into()
+}
+
 pub(super) fn paint<const BORDERS: bool>(
     sides: &mut exact_scene::Sides,
     node: u32,
@@ -17,8 +24,7 @@ pub(super) fn paint<const BORDERS: bool>(
     let mut r = [0; 31];
     let status = ce_bindings::ce_paint(&source, &mut r).unwrap();
     match status {
-        4 => return Err("unknown scene colour role".into()),
-        5 => return Err("border needs a scene colour role".into()),
+        4 | 5 => return Err(paint_failure(0, status, 0)),
         0..=3 => (),
         _ => unreachable!(),
     }
@@ -110,28 +116,47 @@ pub(super) fn resolve_vector_paint(
         Some(VectorColor::Pair([a, b])) => [3, a, b],
         Some(VectorColor::Role(id)) => [4, id.into(), 0],
     };
-    let mut input = vec![
-        0,
-        site.declaration,
-        (kind == exact_scene::Kind::SvgPart) as u32,
-    ];
-    input.extend(style_words(row));
-    input.extend(triple(paint.and_then(|p| p.fill)));
-    input.extend(triple(paint.and_then(|p| p.stroke)));
+    let mut input = [0; 12];
+    input[1] = site.declaration;
+    input[2] = (kind == exact_scene::Kind::SvgPart) as u32;
+    input[3..6].copy_from_slice(&style_words(row));
+    input[6..9].copy_from_slice(&triple(paint.and_then(|p| p.fill)));
+    input[9..].copy_from_slice(&triple(paint.and_then(|p| p.stroke)));
     let mut cursor = row.layout.and_then(|l| l.parent);
-    while ce_bindings::ce_parent(&input).unwrap() {
-        let Some(id) = cursor else { break };
-        let Some(parent) = core.reader().get(id) else {
-            break;
-        };
-        let source = parent_site(id).and_then(|s| core.paint(s.declaration, &parent, [0.; 2]));
-        input.extend(triple(source.as_ref().and_then(|p| p.fill)));
-        input.extend(triple(source.as_ref().and_then(|p| p.stroke)));
-        cursor = parent.layout.and_then(|l| l.parent);
+    let mut available = cursor.is_some();
+    let mut parent = None;
+    let mut declaration = None;
+    let mut inherited = [0; 6];
+    let mut prior = 0;
+    loop {
+        prior = ce_bindings::ce_vector_next(prior, available, &inherited, &mut input).unwrap();
+        match prior {
+            1 => {
+                parent = core.reader().get(cursor.unwrap());
+                available = parent.is_some();
+            }
+            2 => {
+                declaration = parent_site(cursor.unwrap());
+                available = declaration.is_some();
+            }
+            3 => {
+                let source = core.paint(declaration.unwrap().declaration, parent.as_ref().unwrap(), [0.; 2]);
+                available = source.is_some();
+                inherited[..3].copy_from_slice(&triple(source.as_ref().and_then(|p| p.fill)));
+                inherited[3..].copy_from_slice(&triple(source.as_ref().and_then(|p| p.stroke)));
+            }
+            4 => {
+                cursor = parent.take().unwrap().layout.and_then(|l| l.parent);
+                available = cursor.is_some();
+            }
+            5 => break,
+            other => panic!("bad vector request {other}"),
+        }
     }
     let mut r = [0; 11];
-    if ce_bindings::ce_vector(&input, &mut r).unwrap() != 0 {
-        return Err("vector paint needs sRGB or light-dark colours; replace the platform or wide-gamut colour".into());
+    let status = ce_bindings::ce_vector(&input, &mut r).unwrap();
+    if status != 0 {
+        return Err(paint_failure(1, status, 0));
     }
     Ok(VectorPaintData {
         site: r[1],
@@ -191,8 +216,7 @@ pub(super) fn image_tint(
     let status = ce_bindings::ce_tint(scene, tag, a, b, style, light, dark, &mut r).unwrap();
     match status {
         0 => return Ok([r[0], r[1]]),
-        2 => return Err("raster tint needs a scene colour role".into()),
-        3 => return Err(format!("raster tint requires colour role {}", r[2])),
+        2 | 3 => return Err(paint_failure(2, status, r[2])),
         _ => (),
     }
     #[cfg(not(any(target_os = "ios", exact_no_scene_colours)))]
@@ -210,7 +234,7 @@ pub(super) fn image_tint(
                 )
             });
         if status == 4 {
-            return Err("unknown raster tint role".into());
+            return Err(paint_failure(2, status, r[2]));
         }
         row.tint = ColourRole::of(r[2]).unwrap();
     }

@@ -1,0 +1,180 @@
+// Numeric channel evaluation. work[0] is the next typed reply, [1,2]
+// hold the resulting dimension and bits. Each nested expression keeps
+// the sum, sign, pending product and reductions of complete arguments.
+fn forma_channel_key(space: u32,word: Slice[u8]) -> u32:
+	if space>17: return 4
+	if forma_vword(s: word,word: b"alpha"): return 3
+	if space==16: return plan_semantics_words(s: word,words: b"h s l",fold: true)
+	if space==17: return plan_semantics_words(s: word,words: b"h w b",fold: true)
+	if space==9 or space==11: return plan_semantics_words(s: word,words: b"l a b",fold: true)
+	if space==10 or space==12: return plan_semantics_words(s: word,words: b"l c h",fold: true)
+	if space==7 or space==8: return plan_semantics_words(s: word,words: b"x y z",fold: true)
+	return plan_semantics_words(s: word,words: b"r g b",fold: true)
+
+fn forma_cscalar(s,x: Slice[u8],at: u32,ch: ColorWide,edit w: Slice[u64],edit dst: Slice[u8]) -> u32:
+	let tag=s.read_u32_le(at)
+	let name=s.tail(at+24).take(s.read_u32_le(at+16))
+	w[1]=1
+	w[2]=s.read_u64_le(at+8)
+	if tag==2: return 0
+	if tag==3:
+		w[1]=3
+		return 0
+	if tag==4:
+		w[1]=2
+		let n=f64_from_bits(w[2])
+		if forma_equal(a: name,b: b"deg"): return 0
+		if forma_equal(a: name,b: b"grad"): w[2]=f64_to_bits(n*0.9)
+		else if forma_equal(a: name,b: b"rad"): w[2]=f64_to_bits(n*57.29577951308232)
+		else if forma_equal(a: name,b: b"turn"): w[2]=f64_to_bits(n*360.0)
+		else:
+			var buf: FixedArray[u8,384]=fixed_new()
+			let size=forma_number(bits: w[2],edit dst: buf.as_mut_slice())
+			if size==FORMA_SHORT: return size
+			return forma_qerror(edit dst:,id: 2,a: b"`",b: buf.as_slice().take(size),c: name,d: b"`: a length in a colour",e: b"")
+		return 0
+	if tag!=0: return forma_cerr(edit dst:,tag: 2,msg: b"not a number")
+	if forma_vword(s: name,word: b"none"):
+		return forma_cerr(edit dst:,tag: 2,msg: b"a missing component (`none`) is not folded yet; write its value")
+	let k=forma_channel_key(space: ch.space,word: name)
+	if k<=3:
+		if (ch.missing&(1<<k))!=0:
+			return forma_cword(edit dst:,tag: 2,word: name,reason: b"` is missing (powerless) in an achromatic colour, which is not folded yet; write its value")
+		if k==0: w[2]=f64_to_bits(ch.x)
+		else if k==1: w[2]=f64_to_bits(ch.y)
+		else if k==2: w[2]=f64_to_bits(ch.z)
+		else: w[2]=f64_to_bits(ch.alpha)
+		return 0
+	let p=as_u32(w[0])
+	if p==x.len: return forma_cerr(edit dst:,tag: 10,msg: name)
+	if x.read_u32_le(p)!=2: return forma_cword(edit dst:,tag: 1,word: name,reason: b"` is not a number here")
+	w[2]=x.read_u64_le(p+8)
+	w[0]+=16
+	return 0
+
+fn forma_color_add(edit w: Slice[u64],f: u32,edit dst: Slice[u8]) -> u32:
+	if w[f+5]==0 or w[f+7]!=0: return forma_cerr(edit dst:,tag: 2,msg: b"an operator without an operand")
+	var term=f64_from_bits(w[f+6])
+	if w[f+4]!=0: term=term*(-1.0)
+	if w[f+2]!=0:
+		if w[f+2]!=w[f+5]: return forma_cerr(edit dst:,tag: 2,msg: b"a sum of values of different types")
+		term=f64_from_bits(w[f+3])+term
+	w[f+2]=w[f+5]
+	w[f+3]=f64_to_bits(term)
+	w[f+5]=0
+	return 0
+
+fn forma_color_product(edit w: Slice[u64],f: u32,edit dst: Slice[u8]) -> u32:
+	if w[f+5]==0:
+		w[f+5]=w[1]
+		w[f+6]=w[2]
+		return 0
+	let op=w[f+7]
+	if op==0: return forma_cerr(edit dst:,tag: 2,msg: b"two operands without an operator")
+	let a=f64_from_bits(w[f+6])
+	let b=f64_from_bits(w[2])
+	if op==42 and w[f+5]==1:
+		w[f+5]=w[1]
+		w[f+6]=f64_to_bits(b*a)
+	else if w[1]==1:
+		var scale=b
+		if op==47: scale=1.0/b
+		w[f+6]=f64_to_bits(a*scale)
+	else:
+		return forma_cerr(edit dst:,tag: 2,msg: b"a product needs a number on one side, a quotient a number below")
+	w[f+7]=0
+	return 0
+
+fn forma_color_reduce(s: Slice[u8],edit w: Slice[u64],f: u32,final_arg: bool,edit dst: Slice[u8]) -> u32:
+	let at=as_u32(w[f])
+	let name=s.tail(at+24).take(s.read_u32_le(at+16))
+	let kind=w[f+1]
+	let added=forma_color_add(edit w:,f:,edit dst:)
+	if added!=0: return added
+	let i=w[f+8]
+	if i==0:
+		w[f+9]=w[f+2]
+		w[f+10]=w[f+3]
+	else:
+		if w[f+9]!=w[f+2]: w[f+9]=0
+		let a=f64_from_bits(w[f+10])
+		let b=f64_from_bits(w[f+3])
+		if kind==1: w[f+10]=f64_to_bits(color_smaller(a:,b:))
+		else if kind==2: w[f+10]=f64_to_bits(color_larger(a:,b:))
+		else if i==1: w[f+11]=w[f+3]
+		else if i==2: w[f+10]=f64_to_bits(color_larger(a: color_smaller(a: f64_from_bits(w[f+11]),b:),b: a))
+	w[f+8]=i+1
+	w[f+4]=0
+	w[f+2]=0
+	if not final_arg: return 0
+	if w[f+9]==0: return forma_cword(edit dst:,tag: 2,word: name,reason: b"()` over values of different types")
+	if ((kind==0 or kind==4) and i!=0) or (kind==3 and i!=2):
+		return forma_cword(edit dst:,tag: 2,word: name,reason: b"()` has the wrong number of arguments")
+	w[1]=w[f+9]
+	w[2]=w[f+10]
+	return 0
+
+fn forma_operand(s,x: Slice[u8],start: u32,ch: ColorWide,edit w: Slice[u64],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var at=start
+	var f: u32=4
+	while at<s.len:
+		let tag=s.read_u32_le(at)
+		let next=s.read_u32_le(at+4)
+		if tag==6:
+			let name=s.tail(at+24).take(s.read_u32_le(at+16))
+			let kind=forma_qfunc(name)
+			if kind>4: return forma_cerr(edit dst:,tag: 2,msg: b"not a number")
+			let first=forma_qnext(s:,at:)
+			if first==next-24: return forma_cword(edit dst:,tag: 2,word: name,reason: b"()` has the wrong number of arguments")
+			f+=12
+			if f+12>w.len: return FORMA_SHORT
+			w[f]=as_u64(at)
+			w[f+1]=as_u64(kind)
+			w[f+2]=0
+			w[f+4]=0
+			w[f+5]=0
+			w[f+7]=0
+			w[f+8]=0
+			at=first
+			continue
+		if tag>=9:
+			let r=forma_color_reduce(s:,edit w:,f:,final_arg: tag==10,edit dst:)
+			if r!=0: return r
+			at=next
+			if tag==9: continue
+			f-=12
+		else if f!=4 and (tag==7 or tag==8):
+			var op=s.read_u64_le(at+8)
+			if tag==7: op=47
+			if w[f+7]!=0 or w[f+5]==0: return forma_cerr(edit dst:,tag: 2,msg: b"an operator without an operand")
+			if op==43 or op==45:
+				let err=forma_color_add(edit w:,f:,edit dst:)
+				if err!=0: return err
+				w[f+4]=0
+				if op==45: w[f+4]=1
+			else:
+				w[f+7]=op
+			at=next
+			continue
+		else:
+			let err=forma_cscalar(s:,x:,at:,ch:,edit w:,edit dst:)
+			if err!=0: return err
+			at=next
+		if f==4: return 0
+		let failure=forma_color_product(edit w:,f:,edit dst:)
+		if failure!=0: return failure
+	return FORMA_SHORT
+
+fn forma_channel(s,x: Slice[u8],at: u32,ch: ColorWide,slot: f64,edit w: Slice[u64],edit dst: Slice[u8]) -> u32:
+	let r=forma_operand(s:,x:,start: at,ch:,edit w:,edit dst:)
+	if r!=0: return r
+	let tag=w[1]
+	var v=f64_from_bits(w[2])
+	if tag==3 and slot>0.0: v=v/100.0*slot
+	else if tag==3 and slot==0.0: return forma_cerr(edit dst:,tag: 2,msg: b"a percentage where a hue takes a number or an angle")
+	else if tag==2 and slot!=0.0: return forma_cerr(edit dst:,tag: 2,msg: b"an angle where a colour takes a number")
+	else if tag==1 and slot<0.0: return forma_cerr(edit dst:,tag: 2,msg: b"a number where `color-mix()` takes a percentage")
+	if (f64_to_bits(v)&0x7ff0000000000000)==0x7ff0000000000000: return forma_cerr(edit dst:,tag: 2,msg: b"a component that is not finite")
+	w[2]=f64_to_bits(v)
+	return 0

@@ -1,0 +1,116 @@
+"""Adapter integration and independent stock-oracle capture."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+from assemble import assemble
+import overlay
+
+cargo = ['cargo','test','--offline','--locked','--profile','host-dev']
+units = ['rng','state_path','census','mirror']
+
+def build_all(run, build):
+    source = build/'dt.lsrk'
+    source.write_text(assemble(build,units))
+    r=json.loads(run(os.environ['LASER'],'build',source,'--release','--lean','--emit-abi',
+                      build/'abi','--static-lib',build/'libdt.a','--json'))
+    assert r['ok'] and r['verification_mode']=='lean4'
+    return dict(approved=r['lean_approved'],residual=r['lean_total']-r['lean_approved'])
+
+def capture(run,build):
+    overlay.install(build,False)
+    text=run(*cargo,'-p','contract-difftest','--lib','--','--exact','dt_harvest','--nocapture',
+             cwd=overlay.work).decode()
+    counts={name:int(n) for name,n in re.findall(r'DT_COUNT (\w+) (\d+)',text)}
+    assert len(counts)==5 and min(counts.values())>=1_000_000
+    counts['adapter_bypasses']=int(re.search(r'DT_BYPASS (\d+)',text).group(1))
+    assert counts['adapter_bypasses']==15
+    counts['captured'] = {name:int(n) for name,n in re.findall(r'DT_CAPTURE (\w+) (\d+)',text)}
+    assert set(counts['captured']) == {'reasons','steps','items'}
+    counts['vectors'] = {}
+    for name in units[1:]:
+        data=(build/(name+'.json')).read_bytes()
+        assert data==Path('oracle',name+'.json').read_bytes(), f'{name} vectors changed'
+        counts[name+'_sha256']=hashlib.sha256(data).hexdigest()
+        v=json.loads(data)
+        if name=='state_path':
+            counts['vectors'].update(items=len(v['items']), paths=len(v['paths']))
+        if name=='mirror':
+            counts['vectors'].update(traces=len(v), packets=sum(map(len,v)))
+        if name=='census':
+            counts['vectors'].update(reasons=len(v['classes']), observations=len(v['observations']))
+    return counts
+
+def setup_env(build):
+    real=shutil.which('bun')
+    assert real
+    os.environ['DT_BUN']=real
+    shutil.copy2('oracle/fixture_bun.py',build/'bun')
+    os.environ['PATH']=str(build)+os.pathsep+os.environ['PATH']
+    os.environ['LEAN_NUM_THREADS']='1'
+    os.environ['ELAN_NO_UPDATE_CHECK']='1'
+    os.environ['DIFFTEST_JOBS']='2'
+    os.environ['RUST_TEST_THREADS']='2'
+
+def integrated(run,build):
+    overlay.install(build,True)
+    setup_env(build)
+    # The stock generators use one worker per available CPU.
+    if hasattr(os,'sched_getaffinity'):
+        cpus = sorted(os.sched_getaffinity(0))
+        if len(cpus)>2:
+            os.sched_setaffinity(0,cpus[:2])
+    results={'ok':True, 'adapter':{}, 'stock':{}}
+    def suite(package, arm, extra=()):
+        key=package if not extra else package+'-lean-paths'
+        print('Running',arm,key,flush=True)
+        track=build/('calls-'+arm+'-'+key)
+        track.mkdir()
+        os.environ['DT_HITS']=str(track)
+        out=run(*cargo,'-p',package,'--no-fail-fast',*extra,cwd=overlay.work,suite=True)
+        text=out.stdout.decode(errors='replace')
+        rows=re.findall(r'test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored',text)
+        data=dict(exit=out.returncode)
+        for i,k in enumerate(['passed','failed','ignored']):
+            data[k]=sum(int(row[i]) for row in rows)
+        data['failures']=re.findall(r'^test (.+?) \.\.\. FAILED$',text,re.M)
+        if arm=='adapter':
+            data['calls']=sorted(p.name for p in track.iterdir())
+        if out.returncode:
+            errors=re.findall(r'---- (.*?) stdout ----\n(.*?)\n\nfailures:',text,re.S)
+            data['output']=[re.sub(r' \(\d+\) panicked at',' panicked at',s.strip()) for _,s in errors]
+            if not errors:
+                data['output']=[out.stderr.decode(errors='replace')[-3000:]]
+        results[arm][key]=data
+        print(arm,key,data,flush=True)
+        return data
+
+    packages=['contract-difftest','exact-core-difftest']
+    checks=[(p,()) for p in packages]
+    # Include the upstream opt-in test of the state paths on live Lean.
+    checks.append((packages[0],('--lib','--','--ignored','--exact',
+                               'observe_tests::state_paths_match_on_runner_and_lean_observations')))
+    failed=[]
+    for p,args in checks:
+        data=suite(p,'adapter',args)
+        if data['exit'] or data['failed'] or not data['passed']:
+            failed.append((p,args))
+        if not data['calls']:
+            results['ok']=False
+    expected={'dt_rng_new','dt_rng_next_u64','dt_rng_below','dt_rng_chance','dt_rng_pick',
+              'dt_rng_range','dt_rng_weighted','dt_state_value','dt_state_item',
+              'dt_refusal_class','dt_census_observe','dt_census_passed',
+              'dt_mirror_apply','dt_mirror_test_id','dt_mirror_preorder'}
+    seen=results['adapter'][packages[0]]['calls']
+    results['missing_calls']=sorted(expected.difference(seen))
+    if results['missing_calls'] or 'dt_rng_new' not in results['adapter'][packages[1]]['calls']:
+        results['ok']=False
+    if failed:
+        # Keep every failure visible and return a failing exit even on parity.
+        results['ok']=False
+        overlay.stock()
+        for p,args in failed:
+            suite(p,'stock',args)
+    return results

@@ -76,7 +76,7 @@ leased	selected remove	or op==6: return 101	or op==7: return 101
 leased	missing leaf	relative.len==0 and op>=1	relative.len==0 and op>=2
 rows	deduplicate guard	if cmp==0: return at	if cmp==0: return 0
 rows	protect component	actual:)!=0: rows[at+3]=1	actual:)!=0: rows[at+3]=0
-rows	retain role	rows[j+4]=rows[j]	rows[j+4]=0
+rows	retain role	rows[at+1]=b	rows[at+1]=used
 tree	child progress	if next==7: stack[2]=1	if next==7: stack[2]=0
 unix	unknown app	b"filesystem: unknown app directory"	b"filesystem: unknown directory"
 sort	name arena	starts[i+1]=gr_put(edit dst: data,p: pos,s: name)	starts[i+1]=pos
@@ -99,3 +99,6 @@ private_winpath	UNC prefix	base.tail(8)	base.tail(7)
 private_no_native	no path host	if op==10 and (context&64)!=0: return 7	if op==10 and (context&64)==0: return 7
 private_dirty	M4 grant separator	for i in 2..<s.len:	for i in 3..<s.len:
 control	M5 JSON control cost	size+=6	size+=5
+private_lock_chain	unlink lock	slots[4]=as_u64(at)	slots[4]=0
+private_balance	balance height	rows[node+6]=height+1	rows[node+6]=height+2
+private_rehash	rehash slots	slots[bucket]=as_u64(pos)	slots[bucket]=0

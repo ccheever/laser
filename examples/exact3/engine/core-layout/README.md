@@ -214,7 +214,7 @@ for the paired grid-template measurements. After a full run use
 `./check.sh paired` for release timings of undo, grid text, reservation,
 select, mount plus rollback and three bulk insertion sizes in stock and
 mixed drivers. Both print
-CSV. For the separate dependency probes run `python3 repro/check.py`.
+CSV. To repeat only the dependency probes run `python3 repro/check.py`.
 
 The reference copy exposes private calls with appended probes. Its Rust
 algorithms are unchanged. The separate adapter copy replaces only the
@@ -225,7 +225,7 @@ adapter with exact_select_control.
 
 The implementation has 1,146 lines of local K including declarations.
 The remaining K under vendor is copied from eight dependencies at
-ff3c572c6 and base snapshot 003. Base 004 contains byte-identical text
-code. The oracle has 3,324 lines of executable scaffolding outside
+aa1a78cb3 and base snapshot 003. The layout join order is committed
+in vendor/layout/join.txt. The oracle has 3,419 lines of executable scaffolding outside
 oracle/adapter, which has 1,117 more. Those counts exclude vectors,
 mutation lists, sample data, the top-level script and generated files.

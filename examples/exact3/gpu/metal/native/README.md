@@ -19,3 +19,26 @@ The host supplies each synchronous observation once. Only a completed
 operation can publish an object or bytes. The encoder's exceptional
 drop path consumes its last state even when a foreign exception skips
 the ordinary return. The group does not redefine shared records.
+
+## Running this group
+
+Run `./check.sh` here in the same environment as the parent driver.
+It builds each K implementation with Lean, compiles the reference
+functions with scripted native objects, compares all saved observations
+and exercises selected faults. `./check.sh build` and `./check.sh replay`
+work without Rust sources. For a targeted replay set GM_NATIVE_FOCUS to
+limits, encoding, errors, present, host or draw. Only `harvest` and
+`record` refresh the committed TSVs. The default check only compares them.
+
+The group [evidence](evidence.json) records differential checks.
+[Parent evidence](../evidence.json) supplies the integration results.
+The parent stages a single release library, runs Metal and painter and
+temporarily bypasses nine native paths. The three tests in ffi_faults.rs
+exercise pipeline exception delivery, two failed closes and first
+picture publication. Each of the three must pass normally and fail when
+its K path is skipped. The build script, host layer doubles and source,
+header and dependency audits are platform work with no K claim.
+
+The group has 1,167 Rust oracle lines, 457 Rust adapter lines, 408
+Python lines including overlay edits, 133 K replay lines and 18 shell
+lines. Counts exclude vectors, generated bindings and production K.

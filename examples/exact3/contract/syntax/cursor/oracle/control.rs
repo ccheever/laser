@@ -4,7 +4,7 @@ fn put(dst: &mut Vec<u8>, n: usize) {
     dst.extend(u32::try_from(n).unwrap().to_le_bytes());
 }
 fn block(s: &str, required: bool, dst: &mut Vec<u8>) {
-    let (status, pos, seq, items, events) = parser::block_capture(s, required);
+    let (status, pos, seq, items, events, reason) = parser::block_capture(s, required);
     put(dst, s.len());
     dst.extend(s.as_bytes());
     for x in [
@@ -25,6 +25,7 @@ fn block(s: &str, required: bool, dst: &mut Vec<u8>) {
             put(dst, x as usize);
         }
     }
+    text(dst, &reason);
 }
 
 fn diagnostics(s: &str, dst: &mut Vec<u8>) {
@@ -275,6 +276,7 @@ fn names() {
     for s in [
         "",
         "t interval=1000 running=on tick=step",
+        "tick - 3 every + 4 when . active",
         "t every 1.50 when on then step",
         "tick",
         "every=0.25 every=2",

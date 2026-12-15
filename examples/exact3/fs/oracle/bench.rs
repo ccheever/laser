@@ -23,14 +23,15 @@ fn main() {
         let a = sample(i % 2 == 0);
         let b = sample(i % 2 != 0);
         assert_eq!(a.1, b.1);
-        let rss = std::fs::read_to_string("/proc/self/status").unwrap();
-        let peak = rss
-            .split("VmHWM:")
-            .nth(1)
-            .unwrap()
-            .split_whitespace()
-            .next()
-            .unwrap();
+        let mut usage = std::mem::MaybeUninit::<libc::rusage>::uninit();
+        // getrusage initializes the struct on success. Darwin reports bytes.
+        assert_eq!(
+            unsafe { libc::getrusage(libc::RUSAGE_SELF, usage.as_mut_ptr()) },
+            0
+        );
+        let peak = unsafe { usage.assume_init() }.ru_maxrss;
+        #[cfg(target_os = "macos")]
+        let peak = peak / 1024;
         if i > 0 {
             let (r, k) = if i % 2 == 0 { (b, a) } else { (a, b) };
             println!("{} {} {peak}", r.0, k.0);

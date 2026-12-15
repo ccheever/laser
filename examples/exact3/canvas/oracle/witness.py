@@ -33,7 +33,7 @@ families = {
     'angle': 'sweep-angles',
     'detached': 'path-append path-radius',
     'gradient': 'gradient',
-    'pattern': 'pattern seal',
+    'pattern': 'pattern seal c_wrap',
     'trig': 'rotation-sine',
     'curve': 'radius-sign tangent collinear corner mirror',
     'svg': 'reflect arc-end svg-number',

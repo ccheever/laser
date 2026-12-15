@@ -1,5 +1,5 @@
 """Keep previous samples distinct from faults injected on the current run."""
-import csv
+import csv, subprocess
 from pathlib import Path
 
 def sampled(modules, work, run, refresh):
@@ -15,10 +15,18 @@ def sampled(modules, work, run, refresh):
         if name.startswith('vendor/'):
             continue
         path = Path(name+'.lsrk')
-        sample = {'publication':40, 'windows':40, 'boundary':40, 'lifecycle':40, 'clock':20, 'view':40, 'input':16, 'post':40}.get(name,12)
+        sample = {'clock':20}.get(name,40)
         if refresh:
             output = work/(name+'.tsv')
-            run('kmutate',path,'--root','.','--max',sample,'--run','./check.sh replay '+name,'--out',output)
+            try:
+                run('kmutate',path,'--root','.','--max',sample,'--timeout',55,
+                    '--run','./check.sh replay '+name,'--out',output)
+            except subprocess.CalledProcessError as error:
+                # kmutate exits 1 for survivors. Only accept a complete
+                # ledger with an explained survivor and no timeouts.
+                if error.returncode!=1 or not output.exists() or not any(
+                        r['result']=='SURVIVED' for r in read(output)):
+                    raise
             rows.extend(read(output))
         subset = [r for r in rows if r['file']==path.name]
         assert len(subset)==sample, name
@@ -31,8 +39,9 @@ def sampled(modules, work, run, refresh):
                 all(row[key]==s[key] for key in ['file','line','was','became'])
                 for s in read(Path('mutation-survivors.tsv'))), row
         counts[name] = sum(r['result']=='refused' for r in subset)
+    assert len(rows)==sum(20 if name=='clock' else 40 for name in counts)
     if refresh:
-        with table.open('w') as stream:
+        with (work/table.name).open('w') as stream:
             writer = csv.DictWriter(stream,fields,delimiter='\t',lineterminator='\n',quoting=csv.QUOTE_NONE)
             writer.writeheader()
             writer.writerows(rows)

@@ -1,0 +1,104 @@
+// Projection order is the original declaration order. Two words retain
+// even out-of-range parent values. A new route always has an open domain.
+fn ct_routes_word(n,pos: u32, edit dst: Slice[u8]) -> u32:
+	if pos>dst.len or dst.len-pos<4: return 0xffffffff
+	for i in 0..<4:
+		dst[pos+i]=as_u8((n>>(8*i))&255)
+	return pos+4
+
+@export_abi
+pub fn ct_routes_table(p: Slice[u32], a,b,c,d: Slice[u8], edit dst: Slice[u8]) -> u64:
+	if p.len%5!=0: return 0xfffffffe00000000
+	let rows=p.len/5
+	if rows>dst.len/16: return 0xffffffffffffffff
+	for i in 0..<rows:
+		let j=i*5
+		let at=ct_routes_word(n: i,pos: 16*i,edit dst:)
+		let lo=ct_routes_word(n: p[j+1],pos: at,edit dst:)
+		let hi=ct_routes_word(n: p[j+2],pos: lo,edit dst:)
+		dst[hi]=as_u8(p[j])
+		dst[hi+1]=as_u8(p[j+3])
+		dst[hi+2]=as_u8(p[j+4])
+		dst[hi+3]=0
+	return as_u64(rows*16)
+
+fn ct_routes_reason(key: u32,h: Slice[u32]) -> u32:
+	if rtIs(a: key,s: b"route-duplicate",h:): return 1
+	if rtIs(a: key,s: b"route-shadowed",h:): return 2
+	if rtIs(a: key,s: b"route-parent-param",h:): return 3
+	if rtIs(a: key,s: b"route-root",h:): return 4
+	return 5
+
+// The route library owns table validation and canonical matching. All
+// allocations share a disposable region. Exhaustion requests a fresh loan.
+fn ct_routes_build(p: Slice[u32], a: Slice[u8],edit h: Slice[u32]) -> u64:
+	let rows=rtNew(kind: RT_LIST, edit h:)
+	let n=p[1]
+	var j: u32=3
+	var pos: u32=0
+	for i in 0..<n:
+		if p.len-j<8 or p[j]>a.len-pos: return 0xfffffffe00000000
+		let name=rtStr(s: a.tail(pos).take(p[j]),edit h:)
+		pos+=p[j]
+		if p[j+1]>a.len-pos: return 0xfffffffe00000000
+		let pattern=rtStr(s: a.tail(pos).take(p[j+1]),edit h:)
+		pos+=p[j+1]
+		let row=rtNew(kind: RT_MAP,edit h:)
+		let k0=rtPut(a: row,key: b"name",v: name,edit h:)
+		let k1=rtPut(a: row,key: b"pattern",v: pattern,edit h:)
+		if p[j+2]!=0:
+			let id=as_u64(p[j+3])|(as_u64(p[j+4])<<32)
+			let parent=rtNum(n: id,edit h:)
+			let k2=rtPut(a: row,key: b"parent",v: parent,edit h:)
+		let tab=rtBool(v: p[j+5]!=0,edit h:)
+		let fallback=rtBool(v: p[j+6]!=0,edit h:)
+		let k3=rtPut(a: row,key: b"tab",v: tab,edit h:)
+		let k4=rtPut(a: row,key: b"notfound",v: fallback,edit h:)
+		let domain=p[j+7]
+		j+=8
+		if domain!=0:
+			if domain-1>p.len-j: return 0xfffffffe00000000
+			let values=rtNew(kind: RT_LIST,edit h:)
+			for v in 1..<domain:
+				if p[j]>a.len-pos: return 0xfffffffe00000000
+				let item=rtStr(s: a.tail(pos).take(p[j]),edit h:)
+				let k5=rtAdd(a: values,v: item,edit h:)
+				pos+=p[j]
+				j+=1
+			let k6=rtPut(a: row,key: b"allowed_values",v: values,edit h:)
+		let k7=rtAdd(a: rows,v: row,edit h:)
+		if h[5]!=0: return 0xffffffffffffffff
+	if j!=p.len or pos!=a.len: return 0xfffffffe00000000
+	let root=rtNew(kind: RT_MAP,edit h:)
+	let k8=rtPut(a: root,key: b"routes",v: rows,edit h:)
+	let t=rtTable(table: root,edit h:)
+	if h[5]!=0: return 0xffffffffffffffff
+	return as_u64(t)
+
+@export_abi
+pub fn ct_routes_check_table(p: Slice[u32], a,b,c,d: Slice[u8], edit h: Slice[u32], edit dst: Slice[u8]) -> u64:
+	if p.len<3 or base_validate(a)!=as_u64(a.len) or base_validate(b)!=as_u64(b.len): return 0xfffffffe00000000
+	if not rtInit(edit h:): return 0xffffffffffffffff
+	let result=ct_routes_build(p:,a:,edit h:)
+	if result>0xffffffff: return result
+	let t=as_u32(result)
+	if p[0]==1:
+		let raw=rtStr(s: b,edit h:)
+		let url=rtCanonical(a: raw,edit h:)
+		let matched=rtResolve(t:,url:,fallback: false,edit h:)
+		if h[5]!=0: return 0xffffffffffffffff
+		return as_u64(as_u32(matched!=RT_NONE))<<32
+	let error=rtCheck(t:,edit h:)
+	if h[5]!=0: return 0xffffffffffffffff
+	if error==0: return 0
+	let key=rtGet(a: error,key: b"code",h:)
+	let message=rtGet(a: error,key: b"message",h:)
+	let index=rtInt(a: rtGet(a: error,key: b"route",h:),h:)
+	var site: u32=0xffffffff
+	if index<p[2]: site=index
+	let len=rtLen(a: message,h:)
+	if dst.len<4 or len>dst.len-4: return 0xffffffffffffffff
+	let start=ct_routes_word(n: site,pos: 0,edit dst:)
+	for i in 0..<len:
+		dst[start+i]=as_u8(rtAt(a: message,i:,h:))
+	return ct_ag_result(code: ct_routes_reason(key:,h:),n: start+len)

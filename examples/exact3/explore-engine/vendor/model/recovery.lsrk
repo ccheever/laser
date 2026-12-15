@@ -60,6 +60,10 @@ fn model_ordered(edit m: Slice[u64], head: u32, p: u32) -> u32:
 	var link=head
 	while m[link]!=0:
 		let a=as_u32(m[link])
+		// Map insertion replaces an existing key. Old work stays in the outbox.
+		if m[a+1]==m[p+1]:
+			m[link]=m[a]
+			break
 		if m[a+1]>m[p+1]: break
 		link=a
 	m[p]=m[link]

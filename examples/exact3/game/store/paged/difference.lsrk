@@ -1,0 +1,47 @@
+// Loan equally positioned chunks of canonical row encodings. Presence
+// matters independently of length, including for a zero-byte component.
+@export_abi
+pub fn gs_paged_different(a, b: Slice[u8], left, right: bool) -> bool:
+	if left!=right: return true
+	if a.len!=b.len: return true
+	let n=a.len
+	for i in 0..<n:
+		if a[i]!=b[i]: return true
+	return false
+
+// Prune shared subtrees before walking. A branch visits every child
+// on either side. A leaf stops after the last live vector position.
+@export_abi
+pub fn gs_paged_visit(shared, scan: bool, base, length, rows, a, b: u32) -> u32:
+	if shared and not scan: return GS_NONE
+	if rows==0:
+		if a>b: return a
+		return b
+	if base>=length: return 0
+	let remaining=length-base
+	if rows>remaining: return remaining
+	return rows
+
+// Build the native display sequence. ASCII literals are byte tokens,
+// 256 inserts the rendered key and 257 inserts the rendered value.
+// Keeping operands separate avoids a limit on the length of a value.
+@export_abi
+pub fn gs_paged_display(keyed, present: bool, edit tokens: Slice[u32]) -> u32:
+	requires tokens.len>=13
+	var first: u32=0
+	if keyed:
+		tokens[0]=107
+		tokens[1]=101
+		tokens[2]=121
+		tokens[3]=32
+		tokens[4]=256
+		tokens[5]=58
+		tokens[6]=32
+		first=7
+	if present:
+		tokens[first]=257
+		return first+1
+	let missing=b"absent"
+	for i in 0..<6:
+		tokens[first+i]=as_u32(missing[i])
+	return first+6

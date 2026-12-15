@@ -198,6 +198,8 @@ def adapter_replay(env):
 
 def check():
     global stage
+    from snapshot import validate
+    stage["base"] = validate()
     for d in (abi,work/"stock",work/"integrated",work/"native"):
         if d.exists(): shutil.rmtree(d)
     abi.mkdir(parents=True)

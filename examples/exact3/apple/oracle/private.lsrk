@@ -1,0 +1,71 @@
+// K-only observations of internal reservations, sentinels and request order.
+pub fn test_apple_identifier_capacity() -> bool:
+	facets fuel
+	var rows: Arena[AppleIdentifier]=arena_new(20)
+	var data: Arena[u8]=arena_new(4)
+	if apple_identifier_visit(edit rows:, edit data:, slot: 2, node: 2, name: b"aa", excess: false)!=1: return false
+	if apple_identifier_visit(edit rows:, edit data:, slot: 2, node: 7, name: b"large", excess: false)!=3: return false
+	if data.len!=2 or rows.len!=1: return false
+	if apple_identifier_visit(edit rows:, edit data:, slot: 1, node: 1, name: b"a", excess: false)!=3: return false
+	if apple_identifier_visit(edit rows:, edit data:, slot: 2, node: 2, name: b"aa", excess: false)!=0: return false
+	if apple_identifier_visit(edit rows:, edit data:, slot: 2, node: 2, name: b"same", excess: true)!=1: return false
+	if apple_identifier_visit(edit rows:, edit data:, slot: 2, node: 2, name: b"same", excess: true)!=1: return false
+	return data.len==4 and rows.len==1
+
+pub fn test_apple_identifier_rollback() -> bool:
+	facets fuel
+	var rows: Arena[AppleIdentifier]=arena_new(40)
+	var data: Arena[u8]=arena_new(1)
+	if apple_identifier_visit(edit rows:, edit data:, slot: 0, node: 9, name: b"ab", excess: false)!=3: return false
+	if rows.len!=0 or data.len!=0: return false
+	if apple_identifier_visit(edit rows:, edit data:, slot: 0, node: 9, name: b"a", excess: false)!=1: return false
+	return apple_identifier_visit(edit rows:, edit data:, slot: 0, node: 9, name: b"b", excess: false)==1
+
+pub fn test_apple_configuration() -> bool:
+	if apple_links_configure(flags: 256, grid: 1, pair: true, previous: 0)!=1: return false
+	if apple_links_configure(flags: 256, grid: 1, pair: true, previous: 1)!=2: return false
+	if apple_links_configure(flags: 256, grid: 1, pair: true, previous: 2)!=3: return false
+	if apple_links_configure(flags: 256, grid: 1, pair: true, previous: 3)!=0: return false
+	if apple_links_configure(flags: 0, grid: 0, pair: false, previous: 0)!=0: return false
+	if apple_links_configure(flags: 256, grid: 0, pair: false, previous: 0)!=3: return false
+	if apple_links_configure(flags: 0, grid: 0, pair: true, previous: 0)!=2: return false
+	if apple_links_select(flags: 0, action: 4, preferences: false)!=0: return false
+	if apple_links_select(flags: 0, action: 4, preferences: true)!=256: return false
+	return apple_links_select(flags: 1, action: 2, preferences: false)==129
+
+pub fn test_apple_private_loans() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 7]=fixed_new()
+	dst[0]=53
+	if apple_link_name(index: 0, edit dst: dst.as_mut_slice())!=8 or dst[0]!=53: return false
+	if apple_link_name(index: 13, edit dst: dst.as_mut_slice())!=0: return false
+	if apple_link_presenter(13): return false
+	if apple_links_diagnostic(code: 0, edit dst: dst.as_mut_slice())!=0: return false
+	if apple_links_diagnostic(code: 1, edit dst: dst.as_mut_slice())!=51 or dst[0]!=53: return false
+	if apple_revision_header(false)!=0: return false
+	return apple_revision_release(false)==0 and apple_revision_release(true)==2
+
+pub fn test_apple_scan_order() -> bool:
+	facets fuel
+	var ends: FixedArray[u32, 2]=fixed_new()
+	ends[0]=9
+	ends[1]=18
+	if apple_links_scan(kinds: b"\x03", ends: ends.as_slice(), text: b"exactTimeexactTime")!=0: return false
+	if apple_links_scan(kinds: b"\x03\x04", ends: ends.as_slice(), text: b"exactTimeexactTimE")!=3: return false
+	if apple_links_scan(kinds: b"", ends: ends.as_slice(), text: b"exactTimeexactTime")!=0: return false
+	if apple_links_scan(kinds: b"\x04", ends: ends.as_slice().take(0), text: b"")!=1: return false
+	if apple_links_install(action: 4, preferences: false)!=0: return false
+	if apple_links_install(action: 4, preferences: true)!=3: return false
+	if apple_links_install(action: 5, preferences: false)!=2: return false
+	if apple_links_install(action: 6, preferences: true)!=2: return false
+	return apple_links_install(action: 3, preferences: true)==0
+
+pub fn test_apple_cursor_requests() -> bool:
+	if apple_cursor_request(live: false, ready: true, release: false)!=1: return false
+	if apple_cursor_request(live: true, ready: true, release: false)!=2: return false
+	if apple_cursor_request(live: true, ready: false, release: false)!=0: return false
+	if apple_cursor_request(live: false, ready: false, release: false)!=0: return false
+	if apple_cursor_request(live: true, ready: false, release: true)!=3: return false
+	if apple_cursor_request(live: false, ready: true, release: true)!=0: return false
+	if apple_cursor_since(0): return false
+	return apple_cursor_since(1)

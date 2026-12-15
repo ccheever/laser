@@ -1,0 +1,25 @@
+fn dt_word(bytes: Slice[u8], pos: u32) -> u64:
+	return (as_u64(bytes.read_u32_le(pos+4))<<32)|as_u64(bytes.read_u32_le(pos))
+
+fn dt_rng_vector(bytes: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var weights: FixedArray[u64,4]=fixed_new()
+	weights[1]=1
+	weights[3]=3
+	var empty: FixedArray[u64,2]=fixed_new()
+	let n=bytes.len/80
+	for i in 0..<n:
+		let p=i*80
+		let seed=dt_word(bytes:, pos: p)
+		var state=dt_rng_new(seed)
+		if state!=seed: return 1
+		if dt_rng_next_u64(edit state:)!=dt_word(bytes:, pos: p+8): return 2
+		if dt_rng_below(edit state:, n: 0)!=dt_word(bytes:, pos: p+16): return 3
+		if dt_rng_below(edit state:, n: ~seed)!=dt_word(bytes:, pos: p+24): return 4
+		if dt_rng_chance(edit state:, num: seed%4, den: 3)!=(dt_word(bytes:, pos: p+32)==1): return 5
+		if as_u64(dt_rng_pick(edit state:, count: 5))!=dt_word(bytes:, pos: p+40): return 6
+		if dt_rng_range(edit state:, lo: 7, hi: 9)!=dt_word(bytes:, pos: p+48): return 7
+		if as_u64(dt_rng_weighted(edit state:, weights: weights.as_slice()))!=dt_word(bytes:, pos: p+56): return 8
+		if as_u64(dt_rng_weighted(edit state:, weights: empty.as_slice()))!=dt_word(bytes:, pos: p+64): return 9
+		if dt_rng_next_u64(edit state:)!=dt_word(bytes:, pos: p+72): return 10
+	return 0

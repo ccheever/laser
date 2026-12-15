@@ -13,3 +13,12 @@ pub use policy::{cli_lexical, cli_policy_path, cli_workspace_policy_scrub_messag
 pub use read::{cli_workspace_read, cli_policy_limits};
 pub use walk::cli_walk_contract_dir;
 pub use exports::{cli_namespace, cli_package_target, cli_package_json};
+#[path = "abi/resolve.rs"]
+mod resolve;
+#[path = "abi/manifest.rs"]
+mod manifest;
+#[path = "abi/package.rs"]
+mod package;
+pub use resolve::{cli_specifier, cli_source, cli_module_path, cli_relative};
+pub use manifest::cli_inspect_manifest;
+pub use package::cli_package;

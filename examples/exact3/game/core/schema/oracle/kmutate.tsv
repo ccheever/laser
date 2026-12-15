@@ -1,241 +1,241 @@
 file	line	class	was	became	result	seconds	source
-builder.lsrk	15	1	true	false	refused	3	b.one_map=true
-builder.lsrk	19	1	false	true	refused	2	if index==GC_SCHEMA_NONE or not gd_utf8(name): return false
-builder.lsrk	19	1	index==GC_SCHEMA_NONE or not gd_utf8(name)	false	refused	2	if index==GC_SCHEMA_NONE or not gd_utf8(name): return false
-builder.lsrk	19	1	index==GC_SCHEMA_NONE or not gd_utf8(name)	true	refused	2	if index==GC_SCHEMA_NONE or not gd_utf8(name): return false
-builder.lsrk	21	1	true	false	refused	2	return true
+builder.lsrk	15	1	true	false	refused	1	b.one_map=true
+builder.lsrk	19	1	false	true	refused	1	if index==GC_SCHEMA_NONE or not gd_utf8(name): return false
+builder.lsrk	19	1	index==GC_SCHEMA_NONE or not gd_utf8(name)	false	refused	1	if index==GC_SCHEMA_NONE or not gd_utf8(name): return false
+builder.lsrk	19	1	index==GC_SCHEMA_NONE or not gd_utf8(name)	true	refused	1	if index==GC_SCHEMA_NONE or not gd_utf8(name): return false
+builder.lsrk	21	1	true	false	refused	1	return true
 builder.lsrk	24	1	item==GC_SCHEMA_NONE or b.lists>=lists.len	false	refused	1	if item==GC_SCHEMA_NONE or b.lists>=lists.len: return false
-builder.lsrk	24	1	>=	>	refused	2	if item==GC_SCHEMA_NONE or b.lists>=lists.len: return false
-builder.lsrk	30	1	index>=b.lists or index>=lists.len	true	refused	2	if index>=b.lists or index>=lists.len: return GC_SCHEMA_NONE
-builder.lsrk	30	1	or	and	refused	2	if index>=b.lists or index>=lists.len: return GC_SCHEMA_NONE
-builder.lsrk	30	1	>=	>	refused	2	if index>=b.lists or index>=lists.len: return GC_SCHEMA_NONE
-builder.lsrk	30	1	>=	>	refused	2	if index>=b.lists or index>=lists.len: return GC_SCHEMA_NONE
-builder.lsrk	35	1	maker==GC_SCHEMA_NONE or b.makers>=caps.len/3	true	refused	2	if maker==GC_SCHEMA_NONE or b.makers>=caps.len/3: return false
-builder.lsrk	35	1	>=	>	refused	2	if maker==GC_SCHEMA_NONE or b.makers>=caps.len/3: return false
-builder.lsrk	45	1	hook!=GC_SCHEMA_NONE	true	refused	2	if hook!=GC_SCHEMA_NONE: b.hooks+=1
-builder.lsrk	45	1	!=	==	refused	2	if hook!=GC_SCHEMA_NONE: b.hooks+=1
-builder.lsrk	53	1	==	!=	refused	2	if b.hooks==0 or b.makers>caps.len/3: return GC_SCHEMA_NONE
-builder.lsrk	53	1	b.hooks==0 or b.makers>caps.len/3	false	refused	2	if b.hooks==0 or b.makers>caps.len/3: return GC_SCHEMA_NONE
-builder.lsrk	53	1	or	and	refused	3	if b.hooks==0 or b.makers>caps.len/3: return GC_SCHEMA_NONE
-builder.lsrk	56	1	caps[i*3+2]!=GC_SCHEMA_NONE	true	refused	2	if caps[i*3+2]!=GC_SCHEMA_NONE: return i
-builder.lsrk	56	1	caps[i*3+2]!=GC_SCHEMA_NONE	false	refused	3	if caps[i*3+2]!=GC_SCHEMA_NONE: return i
-builder.lsrk	67	1	==	!=	refused	2	if root.refs!=0 or root.generation==GC_SCHEMA_NONE or result.code!=0 or result.lists==0: return false
-builder.lsrk	67	1	!=	==	refused	3	if root.refs!=0 or root.generation==GC_SCHEMA_NONE or result.code!=0 or result.lists==0: return false
-builder.lsrk	67	1	or	and	refused	3	if root.refs!=0 or root.generation==GC_SCHEMA_NONE or result.code!=0 or result.lists==0: return false
-builder.lsrk	67	1	root.refs!=0 or root.generation==GC_SCHEMA_NONE or result.code!=0 or result.lists==0	false	refused	2	if root.refs!=0 or root.generation==GC_SCHEMA_NONE or result.code!=0 or result.lists==0: return false
-builder.lsrk	67	1	root.refs!=0 or root.generation==GC_SCHEMA_NONE or result.code!=0 or result.lists==0	true	refused	2	if root.refs!=0 or root.generation==GC_SCHEMA_NONE or result.code!=0 or result.lists==0: return false
-builder.lsrk	73	1	root.generation!=gen or root.refs==0 or root.refs==GC_SCHEMA_NONE	true	refused	2	if root.generation!=gen or root.refs==0 or root.refs==GC_SCHEMA_NONE: return false
-builder.lsrk	73	1	or	and	refused	3	if root.generation!=gen or root.refs==0 or root.refs==GC_SCHEMA_NONE: return false
-builder.lsrk	80	1	==	!=	refused	2	if root.generation!=gen or root.refs==0: return 0
-builder.lsrk	80	1	root.generation!=gen or root.refs==0	true	refused	2	if root.generation!=gen or root.refs==0: return 0
+builder.lsrk	24	1	>=	>	refused	1	if item==GC_SCHEMA_NONE or b.lists>=lists.len: return false
+builder.lsrk	30	1	index>=b.lists or index>=lists.len	true	refused	1	if index>=b.lists or index>=lists.len: return GC_SCHEMA_NONE
+builder.lsrk	30	1	or	and	refused	1	if index>=b.lists or index>=lists.len: return GC_SCHEMA_NONE
+builder.lsrk	30	1	>=	>	refused	1	if index>=b.lists or index>=lists.len: return GC_SCHEMA_NONE
+builder.lsrk	30	1	>=	>	refused	1	if index>=b.lists or index>=lists.len: return GC_SCHEMA_NONE
+builder.lsrk	35	1	maker==GC_SCHEMA_NONE or b.makers>=caps.len/3	true	refused	1	if maker==GC_SCHEMA_NONE or b.makers>=caps.len/3: return false
+builder.lsrk	35	1	>=	>	refused	1	if maker==GC_SCHEMA_NONE or b.makers>=caps.len/3: return false
+builder.lsrk	45	1	hook!=GC_SCHEMA_NONE	true	refused	1	if hook!=GC_SCHEMA_NONE: b.hooks+=1
+builder.lsrk	45	1	!=	==	refused	1	if hook!=GC_SCHEMA_NONE: b.hooks+=1
+builder.lsrk	53	1	==	!=	refused	1	if b.hooks==0 or b.makers>caps.len/3: return GC_SCHEMA_NONE
+builder.lsrk	53	1	b.hooks==0 or b.makers>caps.len/3	false	refused	1	if b.hooks==0 or b.makers>caps.len/3: return GC_SCHEMA_NONE
+builder.lsrk	53	1	or	and	refused	1	if b.hooks==0 or b.makers>caps.len/3: return GC_SCHEMA_NONE
+builder.lsrk	56	1	caps[i*3+2]!=GC_SCHEMA_NONE	true	refused	1	if caps[i*3+2]!=GC_SCHEMA_NONE: return i
+builder.lsrk	56	1	caps[i*3+2]!=GC_SCHEMA_NONE	false	refused	1	if caps[i*3+2]!=GC_SCHEMA_NONE: return i
+builder.lsrk	67	1	==	!=	refused	1	if root.refs!=0 or root.generation==GC_SCHEMA_NONE or result.code!=0 or result.lists==0: return false
+builder.lsrk	67	1	!=	==	refused	1	if root.refs!=0 or root.generation==GC_SCHEMA_NONE or result.code!=0 or result.lists==0: return false
+builder.lsrk	67	1	or	and	refused	1	if root.refs!=0 or root.generation==GC_SCHEMA_NONE or result.code!=0 or result.lists==0: return false
+builder.lsrk	67	1	root.refs!=0 or root.generation==GC_SCHEMA_NONE or result.code!=0 or result.lists==0	false	refused	1	if root.refs!=0 or root.generation==GC_SCHEMA_NONE or result.code!=0 or result.lists==0: return false
+builder.lsrk	67	1	root.refs!=0 or root.generation==GC_SCHEMA_NONE or result.code!=0 or result.lists==0	true	refused	1	if root.refs!=0 or root.generation==GC_SCHEMA_NONE or result.code!=0 or result.lists==0: return false
+builder.lsrk	73	1	root.generation!=gen or root.refs==0 or root.refs==GC_SCHEMA_NONE	true	refused	1	if root.generation!=gen or root.refs==0 or root.refs==GC_SCHEMA_NONE: return false
+builder.lsrk	73	1	or	and	refused	1	if root.generation!=gen or root.refs==0 or root.refs==GC_SCHEMA_NONE: return false
+builder.lsrk	80	1	==	!=	refused	1	if root.generation!=gen or root.refs==0: return 0
+builder.lsrk	80	1	root.generation!=gen or root.refs==0	true	refused	1	if root.generation!=gen or root.refs==0: return 0
 builder.lsrk	82	1	==	!=	refused	1	if root.refs==0: return 2
 builder.lsrk	89	1	writers.len!=terms.len	false	refused	1	if writers.len!=terms.len: return false
-builder.lsrk	89	1	!=	==	refused	2	if writers.len!=terms.len: return false
-builder.lsrk	91	1	false	true	refused	3	if terms.len>8: return false
-builder.lsrk	91	1	terms.len>8	false	refused	2	if terms.len>8: return false
-builder.lsrk	93	1	terms.len==0 or terms.len>6	false	refused	3	if terms.len==0 or terms.len>6: return false
-builder.lsrk	93	1	>	>=	refused	3	if terms.len==0 or terms.len>6: return false
-builder.lsrk	95	1	false	true	refused	2	if writers[i]>1 or terms[i]>2: return false
-builder.lsrk	95	1	>	>=	refused	2	if writers[i]>1 or terms[i]>2: return false
-builder.lsrk	96	1	and	or	refused	3	if (bundle or terms[i]==2) and writers[i]!=0: return false
-builder.lsrk	96	1	(bundle or terms[i]==2) and writers[i]!=0	false	refused	2	if (bundle or terms[i]==2) and writers[i]!=0: return false
-engine.lsrk	10	1	or	and	refused	4	return (key.bound and key.list==list) or ignore_key
-engine.lsrk	42	1	and	or	refused	3	return present and live
-engine.lsrk	47	1	and	or	refused	2	if samples<8 and live: return 2
-engine.lsrk	59	1	>	>=	refused	3	if op>3: return GcSchemaEffect(status: 1, invalidate: 0, bytes: 0)
-engine.lsrk	60	1	op==1 or op==3	false	refused	2	if op==1 or op==3: return GcSchemaEffect(status: 0, invalidate: 1, bytes: 0)
-engine.lsrk	60	1	==	!=	refused	3	if op==1 or op==3: return GcSchemaEffect(status: 0, invalidate: 1, bytes: 0)
-engine.lsrk	60	1	==	!=	refused	3	if op==1 or op==3: return GcSchemaEffect(status: 0, invalidate: 1, bytes: 0)
-engine.lsrk	75	1	slot-columns<resources	true	refused	2	if slot-columns<resources: return GC_SCHEMA_ACTIVITY_RESOURCE
-engine.lsrk	82	1	state.len<12	true	refused	2	if state.len<12: return GC_SCHEMA_ACTIVITY_BAD
-engine.lsrk	82	1	state.len<12	false	refused	3	if state.len<12: return GC_SCHEMA_ACTIVITY_BAD
-engine.lsrk	85	1	==	!=	refused	2	if event==0:
-engine.lsrk	89	1	skip	false	refused	3	if skip: state[0]=n+m
-engine.lsrk	93	1	next==GC_SCHEMA_ACTIVITY_DONE	true	refused	3	if next==GC_SCHEMA_ACTIVITY_DONE: return GC_SCHEMA_ACTIVITY_BAD
-engine.lsrk	94	1	next==GC_SCHEMA_ACTIVITY_PUBLISH	true	refused	3	if next==GC_SCHEMA_ACTIVITY_PUBLISH:
-engine.lsrk	94	1	next==GC_SCHEMA_ACTIVITY_PUBLISH	false	refused	2	if next==GC_SCHEMA_ACTIVITY_PUBLISH:
-engine.lsrk	95	1	!=	==	refused	4	if event!=5: return GC_SCHEMA_ACTIVITY_BAD
-engine.lsrk	95	1	event!=5	false	refused	4	if event!=5: return GC_SCHEMA_ACTIVITY_BAD
-engine.lsrk	97	1	==	!=	refused	2	if next==GC_SCHEMA_ACTIVITY_COLUMN:
-engine.lsrk	98	1	==	!=	refused	3	if event==1 or event==2:
-engine.lsrk	98	1	==	!=	refused	4	if event==1 or event==2:
-engine.lsrk	101	1	action==2	false	refused	3	if action==2:
-engine.lsrk	108	1	!=	==	refused	3	if next!=GC_SCHEMA_ACTIVITY_RESOURCE or (event!=3 and event!=4): return GC_SCHEMA_ACTIVITY_BAD
-engine.lsrk	108	1	next!=GC_SCHEMA_ACTIVITY_RESOURCE or (event!=3 and event!=4)	false	refused	2	if next!=GC_SCHEMA_ACTIVITY_RESOURCE or (event!=3 and event!=4): return GC_SCHEMA_ACTIVITY_BAD
-engine.lsrk	108	1	next!=GC_SCHEMA_ACTIVITY_RESOURCE or (event!=3 and event!=4)	true	refused	3	if next!=GC_SCHEMA_ACTIVITY_RESOURCE or (event!=3 and event!=4): return GC_SCHEMA_ACTIVITY_BAD
-engine.lsrk	108	1	!=	==	refused	3	if next!=GC_SCHEMA_ACTIVITY_RESOURCE or (event!=3 and event!=4): return GC_SCHEMA_ACTIVITY_BAD
-engine.lsrk	109	1	==	!=	refused	2	if event==4: state[1]=1
-engine.lsrk	109	1	event==4	true	refused	2	if event==4: state[1]=1
-engine.lsrk	109	1	event==4	false	refused	3	if event==4: state[1]=1
-engine.lsrk	133	1	and	or	refused	3	if run.len<3 or (rows!=64 and rows!=512):
-engine.lsrk	133	1	run.len<3 or (rows!=64 and rows!=512)	true	refused	3	if run.len<3 or (rows!=64 and rows!=512):
-engine.lsrk	133	1	<	<=	refused	3	if run.len<3 or (rows!=64 and rows!=512):
-engine.lsrk	138	1	run[2]!=0	true	refused	4	if run[2]!=0:
-engine.lsrk	139	1	not	(removed)	refused	3	if not drain:
-engine.lsrk	139	1	not drain	true	refused	4	if not drain:
-engine.lsrk	140	1	<	<=	refused	3	if page<run[0] or (page==run[0] and row<run[2]):
-engine.lsrk	143	1	==	!=	refused	4	if page==run[0]:
-engine.lsrk	162	1	not	(removed)	refused	3	if not gd_utf8(name) or not gd_utf8(capability): return GD_NONE
-engine.lsrk	162	1	not gd_utf8(name) or not gd_utf8(capability)	true	refused	2	if not gd_utf8(name) or not gd_utf8(capability): return GD_NONE
-engine.lsrk	165	1	owner==0	true	refused	3	if owner==0:
-engine.lsrk	171	1	owner==2	false	refused	2	if owner==2:
-layouts.lsrk	9	1	at<src.len	false	refused	3	while at<src.len:
-layouts.lsrk	9	1	<	<=	refused	8	while at<src.len:
-layouts.lsrk	10	1	false	true	refused	8	var variant=false
-layouts.lsrk	11	1	<	<=	refused	4	if top<work.len:
-layouts.lsrk	11	1	top<work.len	true	refused	4	if top<work.len:
-layouts.lsrk	11	1	top<work.len	false	refused	6	if top<work.len:
-layouts.lsrk	15	1	<	<=	SURVIVED	3	if src.len-at<4: return GC_SCHEMA_NONE
-layouts.lsrk	20	1	not variant	false	refused	7	if not variant:
-layouts.lsrk	21	1	at==src.len	false	refused	6	if at==src.len: return GC_SCHEMA_NONE
-layouts.lsrk	27	1	kind>=12	true	refused	5	if kind>=12:
-layouts.lsrk	27	1	>=	>	refused	6	if kind>=12:
-layouts.lsrk	27	1	kind>=12	false	refused	5	if kind>=12:
-layouts.lsrk	29	1	==	!=	refused	4	if kind==13:
-layouts.lsrk	29	1	kind==13	true	refused	9	if kind==13:
-layouts.lsrk	29	1	kind==13	false	refused	10	if kind==13:
-layouts.lsrk	30	1	src.len-at<4	true	refused	8	if src.len-at<4: return GC_SCHEMA_NONE
-layouts.lsrk	30	1	<	<=	SURVIVED	5	if src.len-at<4: return GC_SCHEMA_NONE
-layouts.lsrk	32	1	==	!=	refused	7	if kind==15 or kind==16:
-layouts.lsrk	33	1	src.len-at<8 or top-used<3	true	refused	4	if src.len-at<8 or top-used<3: return GC_SCHEMA_NONE
-layouts.lsrk	33	1	src.len-at<8 or top-used<3	false	refused	6	if src.len-at<8 or top-used<3: return GC_SCHEMA_NONE
-layouts.lsrk	33	1	<	<=	SURVIVED	6	if src.len-at<8 or top-used<3: return GC_SCHEMA_NONE
-layouts.lsrk	43	1	children!=0	true	refused	4	if children!=0:
-layouts.lsrk	44	1	<	<=	refused	5	if top-used<3: return GC_SCHEMA_NONE
-layouts.lsrk	50	1	mark!=GC_SCHEMA_NONE	true	refused	4	if mark!=GC_SCHEMA_NONE: work[mark+2]=as_u64(at-start)
-layouts.lsrk	50	1	!=	==	refused	7	if mark!=GC_SCHEMA_NONE: work[mark+2]=as_u64(at-start)
-layouts.lsrk	51	1	top<work.len	false	refused	7	while top<work.len:
-layouts.lsrk	52	1	!=	==	refused	6	if work[top]!=0: break
-layouts.lsrk	54	1	index!=GC_SCHEMA_NONE	false	refused	5	if index!=GC_SCHEMA_NONE:
-layouts.lsrk	54	1	!=	==	refused	6	if index!=GC_SCHEMA_NONE:
-layouts.lsrk	57	1	top!=work.len	true	refused	6	if top!=work.len: return GC_SCHEMA_NONE
-layouts.lsrk	67	1	count==GC_SCHEMA_NONE	true	refused	4	if count==GC_SCHEMA_NONE: return gc_schema_failure(code: GC_SCHEMA_BAD, first: 0, second: 0)
-layouts.lsrk	67	1	==	!=	refused	7	if count==GC_SCHEMA_NONE: return gc_schema_failure(code: GC_SCHEMA_BAD, first: 0, second: 0)
-layouts.lsrk	79	1	not one_map and (id==map_id or id==entry_id)	true	refused	6	if not one_map and (id==map_id or id==entry_id):
-layouts.lsrk	79	1	not one_map and (id==map_id or id==entry_id)	false	refused	6	if not one_map and (id==map_id or id==entry_id):
-layouts.lsrk	79	1	and	or	refused	6	if not one_map and (id==map_id or id==entry_id):
-layouts.lsrk	79	1	==	!=	refused	6	if not one_map and (id==map_id or id==entry_id):
-layouts.lsrk	79	1	==	!=	refused	5	if not one_map and (id==map_id or id==entry_id):
-layouts.lsrk	84	1	work[j*3]!=id	true	refused	4	if work[j*3]!=id: continue
-layouts.lsrk	84	1	work[j*3]!=id	false	refused	7	if work[j*3]!=id: continue
-layouts.lsrk	87	1	gc_schema_compare(text: src, a:, na:, b:, nb:)!=0	false	refused	4	if gc_schema_compare(text: src, a:, na:, b:, nb:)!=0:
-rows.lsrk	5	1	true	false	refused	6	if length<=cap: return true
-rows.lsrk	20	1	p/8<caps.len	true	refused	11	if p/8<caps.len: cap=caps[p/8]
-rows.lsrk	21	1	<	<=	refused	15	if kind<11:
-rows.lsrk	23	1	!=	==	refused	11	if r.code!=0: return false
-rows.lsrk	26	1	kind==11	true	refused	18	if kind==11:
-rows.lsrk	27	1	true	false	refused	10	let length=gd_blob(edit r:, src:, text: true)
-rows.lsrk	28	1	!=	==	refused	11	if r.code!=0: return false
-rows.lsrk	29	1	not gc_schema_cap(edit r:, cap:, length:)	false	refused	14	if not gc_schema_cap(edit r:, cap:, length:): return false
-rows.lsrk	30	1	kind==14	false	refused	19	if kind==14: n=as_u32(gd_read(edit r:, src:, kind: 0))
-rows.lsrk	31	1	==	!=	refused	13	if kind==12 or kind==13:
-rows.lsrk	31	1	or	and	refused	14	if kind==12 or kind==13:
-rows.lsrk	34	1	cap==GD_NONE	true	refused	11	if cap==GD_NONE:
-rows.lsrk	34	1	==	!=	refused	8	if cap==GD_NONE:
-rows.lsrk	38	1	r.code==0 and not gc_schema_cap(edit r:, cap:, length: n)	true	refused	11	if r.code==0 and not gc_schema_cap(edit r:, cap:, length: n): return false
-rows.lsrk	38	1	and	or	refused	11	if r.code==0 and not gc_schema_cap(edit r:, cap:, length: n): return false
-rows.lsrk	38	1	==	!=	refused	14	if r.code==0 and not gc_schema_cap(edit r:, cap:, length: n): return false
-rows.lsrk	39	1	!=	==	refused	20	if r.code!=0: return false
-rows.lsrk	39	1	r.code!=0	false	SURVIVED	13	if r.code!=0: return false
-rows.lsrk	40	1	nodes[p+13]==0	false	refused	11	if nodes[p+13]==0:
-rows.lsrk	40	1	==	!=	refused	9	if nodes[p+13]==0:
-rows.lsrk	41	1	and	or	refused	15	if n>0 and kind==12 and cap==GD_NONE:
-rows.lsrk	41	1	==	!=	refused	16	if n>0 and kind==12 and cap==GD_NONE:
-rows.lsrk	41	1	n>0 and kind==12 and cap==GD_NONE	true	refused	16	if n>0 and kind==12 and cap==GD_NONE:
-rows.lsrk	41	1	==	!=	refused	12	if n>0 and kind==12 and cap==GD_NONE:
-rows.lsrk	48	1	r.code!=0	false	refused	11	if r.code!=0: return false
-rows.lsrk	48	1	!=	==	refused	14	if r.code!=0: return false
-rows.lsrk	51	1	!=	==	refused	8	if r.code!=0: return false
-rows.lsrk	58	1	top==0	false	refused	10	if top==0: return true
-rows.lsrk	60	1	left==0	true	refused	8	if left==0:
-rows.lsrk	60	1	left==0	false	refused	16	if left==0:
-rows.lsrk	64	1	!=	==	refused	15	if stack[top-1]!=0: stack[top-3]=as_u32(nodes[p+4])
-rows.lsrk	76	1	==	!=	refused	6	if count==0:
-rows.lsrk	76	1	count==0	false	refused	16	if count==0:
-rows.lsrk	77	1	src.len!=0	false	refused	9	if src.len!=0:
-rows.lsrk	80	1	scratch.len<src.len	true	refused	13	if scratch.len<src.len:
-rows.lsrk	80	1	<	<=	refused	13	if scratch.len<src.len:
-rows.lsrk	85	1	decoded.pos!=shape.len	false	refused	11	if decoded.pos!=shape.len:
-rows.lsrk	95	1	gd_end(edit r:, limit: src.len)	false	refused	9	if gd_end(edit r:, limit: src.len):
-rows.lsrk	98	1	or	and	refused	9	if store_run and (r.code==1 or r.code==2): r.at+=12
-rows.lsrk	98	1	store_run and (r.code==1 or r.code==2)	true	refused	15	if store_run and (r.code==1 or r.code==2): r.at+=12
-registry.lsrk	6	1	hz==0	true	refused	15	if hz==0: return 1
-registry.lsrk	55	1	>=	>	refused	15	if i>=nb: return 1
-registry.lsrk	56	1	<	<=	refused	19	if text[a+i]<text[b+i]: return -1
-registry.lsrk	56	1	text[a+i]<text[b+i]	false	refused	21	if text[a+i]<text[b+i]: return -1
-registry.lsrk	57	1	text[a+i]>text[b+i]	true	refused	20	if text[a+i]>text[b+i]: return 1
-registry.lsrk	58	1	na<nb	true	refused	18	if na<nb: return -1
-registry.lsrk	87	1	and	or	refused	16	if rows[i*4]==tag and rows[i*4+1]==id: return i
-registry.lsrk	101	1	not gc_schema_named(rows[i*4])	true	refused	11	if not gc_schema_named(rows[i*4]): continue
-registry.lsrk	104	1	rows[j*4+1]!=id or not gc_schema_named(rows[j*4])	false	refused	15	if rows[j*4+1]!=id or not gc_schema_named(rows[j*4]): continue
-registry.lsrk	116	1	==	!=	refused	10	if cmp==0 and gc_schema_names(rows:, text:, a: b, b: y)<=0: continue
-registry.lsrk	119	1	a!=GC_SCHEMA_NONE	false	refused	24	if a!=GC_SCHEMA_NONE: return gc_schema_failure(code: 4, first: a, second: b)
-registry.lsrk	144	1	s.code!=0	true	refused	16	if s.code!=0: return s
-registry.lsrk	144	1	s.code!=0	false	refused	20	if s.code!=0: return s
-registry.lsrk	156	1	not gd_utf8(tail.take(as_u32(size)))	false	refused	14	if not gd_utf8(tail.take(as_u32(size))): return gc_schema_failure(code: GC_SCHEMA_BAD, first: i, second: 0)
-registry.lsrk	160	1	rows[table[j*8]*4+1]==id	false	refused	20	if rows[table[j*8]*4+1]==id: return gc_schema_failure(code: 3, first: i, second: 0)
-registry.lsrk	173	1	tag==3	true	refused	22	if tag==3:
-registry.lsrk	173	1	==	!=	refused	15	if tag==3:
-registry.lsrk	179	1	!=	==	refused	18	if duplicate.code!=0: return duplicate
-registry.lsrk	183	1	and	or	refused	23	if rows[i*4]!=8 and rows[i*4]!=9: continue
-registry.lsrk	196	1	tag!=10 and tag!=12	true	refused	10	if tag!=10 and tag!=12: continue
-registry.lsrk	198	1	row==GC_SCHEMA_NONE	false	refused	22	if row==GC_SCHEMA_NONE: return gc_schema_failure(code: 8, first: i, second: 0)
-registry.lsrk	204	1	table[(i-1)*8+6]==row	false	refused	17	if table[(i-1)*8+6]==row: return gc_schema_failure(code: 9, first: row, second: 0)
-registry.lsrk	216	1	<	<=	refused	1	for i in 0..<n:
-registry.lsrk	217	1	gc_schema_named(rows[i*4]) and rows[i*4+1]==id	false	refused	18	if gc_schema_named(rows[i*4]) and rows[i*4+1]==id: return i
+builder.lsrk	89	1	!=	==	refused	1	if writers.len!=terms.len: return false
+builder.lsrk	91	1	false	true	refused	1	if terms.len>8: return false
+builder.lsrk	91	1	terms.len>8	false	refused	1	if terms.len>8: return false
+builder.lsrk	93	1	terms.len==0 or terms.len>6	false	refused	1	if terms.len==0 or terms.len>6: return false
+builder.lsrk	93	1	>	>=	refused	1	if terms.len==0 or terms.len>6: return false
+builder.lsrk	95	1	false	true	refused	1	if writers[i]>1 or terms[i]>2: return false
+builder.lsrk	95	1	>	>=	refused	1	if writers[i]>1 or terms[i]>2: return false
+builder.lsrk	96	1	and	or	refused	1	if (bundle or terms[i]==2) and writers[i]!=0: return false
+builder.lsrk	96	1	(bundle or terms[i]==2) and writers[i]!=0	false	refused	1	if (bundle or terms[i]==2) and writers[i]!=0: return false
+engine.lsrk	10	1	or	and	refused	1	return (key.bound and key.list==list) or ignore_key
+engine.lsrk	42	1	and	or	refused	1	return present and live
+engine.lsrk	47	1	and	or	refused	1	if samples<8 and live: return 2
+engine.lsrk	59	1	>	>=	refused	1	if op>3: return GcSchemaEffect(status: 1, invalidate: 0, bytes: 0)
+engine.lsrk	60	1	op==1 or op==3	false	refused	1	if op==1 or op==3: return GcSchemaEffect(status: 0, invalidate: 1, bytes: 0)
+engine.lsrk	60	1	==	!=	refused	1	if op==1 or op==3: return GcSchemaEffect(status: 0, invalidate: 1, bytes: 0)
+engine.lsrk	60	1	==	!=	refused	1	if op==1 or op==3: return GcSchemaEffect(status: 0, invalidate: 1, bytes: 0)
+engine.lsrk	75	1	slot-columns<resources	true	refused	1	if slot-columns<resources: return GC_SCHEMA_ACTIVITY_RESOURCE
+engine.lsrk	82	1	state.len<12	true	refused	1	if state.len<12: return GC_SCHEMA_ACTIVITY_BAD
+engine.lsrk	82	1	state.len<12	false	refused	1	if state.len<12: return GC_SCHEMA_ACTIVITY_BAD
+engine.lsrk	85	1	==	!=	refused	1	if event==0:
+engine.lsrk	89	1	skip	false	refused	1	if skip: state[0]=n+m
+engine.lsrk	93	1	next==GC_SCHEMA_ACTIVITY_DONE	true	refused	1	if next==GC_SCHEMA_ACTIVITY_DONE: return GC_SCHEMA_ACTIVITY_BAD
+engine.lsrk	94	1	next==GC_SCHEMA_ACTIVITY_PUBLISH	true	refused	1	if next==GC_SCHEMA_ACTIVITY_PUBLISH:
+engine.lsrk	94	1	next==GC_SCHEMA_ACTIVITY_PUBLISH	false	refused	1	if next==GC_SCHEMA_ACTIVITY_PUBLISH:
+engine.lsrk	95	1	!=	==	refused	1	if event!=5: return GC_SCHEMA_ACTIVITY_BAD
+engine.lsrk	95	1	event!=5	false	refused	1	if event!=5: return GC_SCHEMA_ACTIVITY_BAD
+engine.lsrk	97	1	==	!=	refused	1	if next==GC_SCHEMA_ACTIVITY_COLUMN:
+engine.lsrk	98	1	==	!=	refused	1	if event==1 or event==2:
+engine.lsrk	98	1	==	!=	refused	1	if event==1 or event==2:
+engine.lsrk	101	1	action==2	false	refused	1	if action==2:
+engine.lsrk	108	1	!=	==	refused	1	if next!=GC_SCHEMA_ACTIVITY_RESOURCE or (event!=3 and event!=4): return GC_SCHEMA_ACTIVITY_BAD
+engine.lsrk	108	1	next!=GC_SCHEMA_ACTIVITY_RESOURCE or (event!=3 and event!=4)	false	refused	1	if next!=GC_SCHEMA_ACTIVITY_RESOURCE or (event!=3 and event!=4): return GC_SCHEMA_ACTIVITY_BAD
+engine.lsrk	108	1	next!=GC_SCHEMA_ACTIVITY_RESOURCE or (event!=3 and event!=4)	true	refused	1	if next!=GC_SCHEMA_ACTIVITY_RESOURCE or (event!=3 and event!=4): return GC_SCHEMA_ACTIVITY_BAD
+engine.lsrk	108	1	!=	==	refused	1	if next!=GC_SCHEMA_ACTIVITY_RESOURCE or (event!=3 and event!=4): return GC_SCHEMA_ACTIVITY_BAD
+engine.lsrk	109	1	==	!=	refused	1	if event==4: state[1]=1
+engine.lsrk	109	1	event==4	true	refused	1	if event==4: state[1]=1
+engine.lsrk	109	1	event==4	false	refused	1	if event==4: state[1]=1
+engine.lsrk	133	1	and	or	refused	1	if run.len<3 or (rows!=64 and rows!=512):
+engine.lsrk	133	1	run.len<3 or (rows!=64 and rows!=512)	true	refused	1	if run.len<3 or (rows!=64 and rows!=512):
+engine.lsrk	133	1	<	<=	refused	1	if run.len<3 or (rows!=64 and rows!=512):
+engine.lsrk	138	1	run[2]!=0	true	refused	1	if run[2]!=0:
+engine.lsrk	139	1	not	(removed)	refused	1	if not drain:
+engine.lsrk	139	1	not drain	true	refused	1	if not drain:
+engine.lsrk	140	1	<	<=	refused	1	if page<run[0] or (page==run[0] and row<run[2]):
+engine.lsrk	143	1	==	!=	refused	1	if page==run[0]:
+engine.lsrk	162	1	not	(removed)	refused	1	if not gd_utf8(name) or not gd_utf8(capability): return GD_NONE
+engine.lsrk	162	1	not gd_utf8(name) or not gd_utf8(capability)	true	refused	1	if not gd_utf8(name) or not gd_utf8(capability): return GD_NONE
+engine.lsrk	165	1	owner==0	true	refused	1	if owner==0:
+engine.lsrk	171	1	owner==2	false	refused	1	if owner==2:
+layouts.lsrk	9	1	at<src.len	false	refused	2	while at<src.len:
+layouts.lsrk	9	1	<	<=	refused	2	while at<src.len:
+layouts.lsrk	10	1	false	true	refused	2	var variant=false
+layouts.lsrk	11	1	<	<=	refused	2	if top<work.len:
+layouts.lsrk	11	1	top<work.len	true	refused	2	if top<work.len:
+layouts.lsrk	11	1	top<work.len	false	refused	2	if top<work.len:
+layouts.lsrk	15	1	<	<=	SURVIVED	2	if src.len-at<4: return GC_SCHEMA_NONE
+layouts.lsrk	20	1	not variant	false	refused	2	if not variant:
+layouts.lsrk	21	1	at==src.len	false	refused	2	if at==src.len: return GC_SCHEMA_NONE
+layouts.lsrk	27	1	kind>=12	true	refused	2	if kind>=12:
+layouts.lsrk	27	1	>=	>	refused	2	if kind>=12:
+layouts.lsrk	27	1	kind>=12	false	refused	2	if kind>=12:
+layouts.lsrk	29	1	==	!=	refused	2	if kind==13:
+layouts.lsrk	29	1	kind==13	true	refused	2	if kind==13:
+layouts.lsrk	29	1	kind==13	false	refused	2	if kind==13:
+layouts.lsrk	30	1	src.len-at<4	true	refused	2	if src.len-at<4: return GC_SCHEMA_NONE
+layouts.lsrk	30	1	<	<=	SURVIVED	2	if src.len-at<4: return GC_SCHEMA_NONE
+layouts.lsrk	32	1	==	!=	refused	2	if kind==15 or kind==16:
+layouts.lsrk	33	1	src.len-at<8 or top-used<3	true	refused	2	if src.len-at<8 or top-used<3: return GC_SCHEMA_NONE
+layouts.lsrk	33	1	src.len-at<8 or top-used<3	false	refused	2	if src.len-at<8 or top-used<3: return GC_SCHEMA_NONE
+layouts.lsrk	33	1	<	<=	SURVIVED	2	if src.len-at<8 or top-used<3: return GC_SCHEMA_NONE
+layouts.lsrk	43	1	children!=0	true	refused	2	if children!=0:
+layouts.lsrk	44	1	<	<=	refused	2	if top-used<3: return GC_SCHEMA_NONE
+layouts.lsrk	50	1	mark!=GC_SCHEMA_NONE	true	refused	2	if mark!=GC_SCHEMA_NONE: work[mark+2]=as_u64(at-start)
+layouts.lsrk	50	1	!=	==	refused	2	if mark!=GC_SCHEMA_NONE: work[mark+2]=as_u64(at-start)
+layouts.lsrk	51	1	top<work.len	false	refused	2	while top<work.len:
+layouts.lsrk	52	1	!=	==	refused	2	if work[top]!=0: break
+layouts.lsrk	54	1	index!=GC_SCHEMA_NONE	false	refused	2	if index!=GC_SCHEMA_NONE:
+layouts.lsrk	54	1	!=	==	refused	2	if index!=GC_SCHEMA_NONE:
+layouts.lsrk	57	1	top!=work.len	true	refused	2	if top!=work.len: return GC_SCHEMA_NONE
+layouts.lsrk	67	1	count==GC_SCHEMA_NONE	true	refused	2	if count==GC_SCHEMA_NONE: return gc_schema_failure(code: GC_SCHEMA_BAD, first: 0, second: 0)
+layouts.lsrk	67	1	==	!=	refused	2	if count==GC_SCHEMA_NONE: return gc_schema_failure(code: GC_SCHEMA_BAD, first: 0, second: 0)
+layouts.lsrk	79	1	not one_map and (id==map_id or id==entry_id)	true	refused	2	if not one_map and (id==map_id or id==entry_id):
+layouts.lsrk	79	1	not one_map and (id==map_id or id==entry_id)	false	refused	2	if not one_map and (id==map_id or id==entry_id):
+layouts.lsrk	79	1	and	or	refused	2	if not one_map and (id==map_id or id==entry_id):
+layouts.lsrk	79	1	==	!=	refused	2	if not one_map and (id==map_id or id==entry_id):
+layouts.lsrk	79	1	==	!=	refused	2	if not one_map and (id==map_id or id==entry_id):
+layouts.lsrk	84	1	work[j*3]!=id	true	refused	2	if work[j*3]!=id: continue
+layouts.lsrk	84	1	work[j*3]!=id	false	refused	2	if work[j*3]!=id: continue
+layouts.lsrk	87	1	gc_schema_compare(text: src, a:, na:, b:, nb:)!=0	false	refused	2	if gc_schema_compare(text: src, a:, na:, b:, nb:)!=0:
+rows.lsrk	13	1	!=	==	refused	4	if r.code!=0: return r
+rows.lsrk	16	1	children!=0	true	refused	3	if children!=0:
+rows.lsrk	27	1	left!=0	true	refused	3	if left!=0: break
+rows.lsrk	46	1	<	<=	refused	0	for i in 0..<nodes.len/8:
+rows.lsrk	50	1	outer!=16	false	refused	4	if outer!=16:
+rows.lsrk	53	1	left!=0	false	refused	4	if left!=0:
+rows.lsrk	54	1	outer>=15	false	refused	4	if outer>=15: return as_u32(nodes[p+4])
+rows.lsrk	62	1	true	false	refused	3	while true:
+rows.lsrk	67	1	p/8<caps.len	true	refused	3	if p/8<caps.len: cap=caps[p/8]
+rows.lsrk	67	1	<	<=	refused	4	if p/8<caps.len: cap=caps[p/8]
+rows.lsrk	68	1	kind<11	false	refused	3	if kind<11:
+rows.lsrk	70	1	r.code!=0	false	refused	3	if r.code!=0: return false
+rows.lsrk	70	1	r.code!=0	true	refused	3	if r.code!=0: return false
+rows.lsrk	70	1	false	true	refused	4	if r.code!=0: return false
+rows.lsrk	80	1	kind==12	true	refused	3	if kind==12:
+rows.lsrk	81	1	cap==GD_NONE	false	refused	4	if cap==GD_NONE:
+rows.lsrk	85	1	==	!=	refused	4	if r.code==0 and not gc_schema_cap(edit r:, cap:, length: n): return false
+rows.lsrk	85	1	r.code==0 and not gc_schema_cap(edit r:, cap:, length: n)	true	refused	4	if r.code==0 and not gc_schema_cap(edit r:, cap:, length: n): return false
+rows.lsrk	87	1	==	!=	refused	4	if nodes[p+13]==0:
+rows.lsrk	88	1	and	or	refused	4	if n>0 and kind==12 and cap==GD_NONE:
+rows.lsrk	92	1	>=	>	refused	4	if kind>=15:
+rows.lsrk	97	1	false	true	refused	4	if r.code!=0: return false
+rows.lsrk	97	1	!=	==	refused	3	if r.code!=0: return false
+rows.lsrk	103	1	==	!=	refused	4	if p==GD_NONE: return true
+rows.lsrk	103	1	true	false	refused	4	if p==GD_NONE: return true
+rows.lsrk	104	1	false	true	SURVIVED	4	return false
+rows.lsrk	114	1	count==0	true	refused	3	if count==0: return r
+rows.lsrk	119	1	pages*336>ceiling	true	refused	3	if pages*336>ceiling:
+rows.lsrk	122	1	payload!=0 and count>remaining	false	refused	3	if payload!=0 and count>remaining:
+rows.lsrk	122	1	payload!=0 and count>remaining	true	refused	3	if payload!=0 and count>remaining:
+rows.lsrk	122	1	>	>=	refused	4	if payload!=0 and count>remaining:
+rows.lsrk	126	1	offset>ceiling or payload>ceiling	true	refused	3	if offset>ceiling or payload>ceiling:
+rows.lsrk	145	1	count==0	false	refused	3	if count==0:
+rows.lsrk	145	1	count==0	true	refused	3	if count==0:
+rows.lsrk	149	1	<	<=	refused	3	if scratch.len<src.len:
+rows.lsrk	153	1	decoded.code!=0	true	refused	3	if decoded.code!=0: return decoded
+rows.lsrk	163	1	not	(removed)	refused	3	if not gc_schema_value(edit r:, src:, edit nodes:, caps:, edit dst: scratch): break
+rows.lsrk	164	1	gd_end(edit r:, limit: src.len)	false	refused	4	if gd_end(edit r:, limit: src.len):
+rows.lsrk	167	1	store_run and (r.code==1 or r.code==2)	false	refused	4	if store_run and (r.code==1 or r.code==2): r.at+=12
+rows.lsrk	167	1	==	!=	refused	4	if store_run and (r.code==1 or r.code==2): r.at+=12
+registry.lsrk	6	1	hz==0	true	refused	3	if hz==0: return 1
+registry.lsrk	55	1	>=	>	refused	3	if i>=nb: return 1
+registry.lsrk	56	1	<	<=	refused	4	if text[a+i]<text[b+i]: return -1
+registry.lsrk	56	1	text[a+i]<text[b+i]	false	refused	4	if text[a+i]<text[b+i]: return -1
+registry.lsrk	57	1	text[a+i]>text[b+i]	true	refused	4	if text[a+i]>text[b+i]: return 1
+registry.lsrk	58	1	na<nb	true	refused	4	if na<nb: return -1
+registry.lsrk	87	1	and	or	refused	4	if rows[i*4]==tag and rows[i*4+1]==id: return i
+registry.lsrk	101	1	not gc_schema_named(rows[i*4])	true	refused	3	if not gc_schema_named(rows[i*4]): continue
+registry.lsrk	104	1	rows[j*4+1]!=id or not gc_schema_named(rows[j*4])	false	refused	4	if rows[j*4+1]!=id or not gc_schema_named(rows[j*4]): continue
+registry.lsrk	116	1	==	!=	refused	4	if cmp==0 and gc_schema_names(rows:, text:, a: b, b: y)<=0: continue
+registry.lsrk	119	1	a!=GC_SCHEMA_NONE	false	refused	4	if a!=GC_SCHEMA_NONE: return gc_schema_failure(code: 4, first: a, second: b)
+registry.lsrk	144	1	s.code!=0	true	refused	3	if s.code!=0: return s
+registry.lsrk	144	1	s.code!=0	false	refused	4	if s.code!=0: return s
+registry.lsrk	156	1	not gd_utf8(tail.take(as_u32(size)))	false	refused	4	if not gd_utf8(tail.take(as_u32(size))): return gc_schema_failure(code: GC_SCHEMA_BAD, first: i, second: 0)
+registry.lsrk	160	1	rows[table[j*8]*4+1]==id	false	refused	4	if rows[table[j*8]*4+1]==id: return gc_schema_failure(code: 3, first: i, second: 0)
+registry.lsrk	173	1	tag==3	true	refused	4	if tag==3:
+registry.lsrk	173	1	==	!=	refused	3	if tag==3:
+registry.lsrk	179	1	!=	==	refused	4	if duplicate.code!=0: return duplicate
+registry.lsrk	183	1	and	or	refused	4	if rows[i*4]!=8 and rows[i*4]!=9: continue
+registry.lsrk	196	1	tag!=10 and tag!=12	true	refused	4	if tag!=10 and tag!=12: continue
+registry.lsrk	198	1	row==GC_SCHEMA_NONE	false	refused	4	if row==GC_SCHEMA_NONE: return gc_schema_failure(code: 8, first: i, second: 0)
+registry.lsrk	204	1	table[(i-1)*8+6]==row	false	refused	4	if table[(i-1)*8+6]==row: return gc_schema_failure(code: 9, first: row, second: 0)
+registry.lsrk	216	1	<	<=	refused	0	for i in 0..<n:
+registry.lsrk	217	1	gc_schema_named(rows[i*4]) and rows[i*4+1]==id	false	refused	4	if gc_schema_named(rows[i*4]) and rows[i*4+1]==id: return i
 registry.lsrk	234	1	<	<=	refused	0	for i in start..<n:
-registry.lsrk	235	1	==	!=	refused	14	if rows[i*4]==12: return i
-registry.lsrk	245	1	owners[i]==id	false	refused	19	if owners[i]==id: return i+1
-registry.lsrk	269	1	not	(removed)	refused	21	if mode>2 or not gd_utf8(name) or not gd_utf8(short_name) or not gd_utf8(declared) or not gd_utf8(units): return r
-registry.lsrk	279	1	==	!=	refused	13	if r.name_end==GD_NONE: return r
-registry.lsrk	281	1	==	!=	refused	20	if r.unit_end==GD_NONE: return r
-registry.lsrk	283	1	has_default	true	refused	15	if has_default: r.end=gd_copy(edit dst: page, at: r.unit_end, src: value)
-registry.lsrk	295	1	row==GC_SCHEMA_NONE	false	refused	21	if row==GC_SCHEMA_NONE: return row
-registry.lsrk	295	1	row==GC_SCHEMA_NONE	true	refused	10	if row==GC_SCHEMA_NONE: return row
+registry.lsrk	235	1	==	!=	refused	4	if rows[i*4]==12: return i
+registry.lsrk	245	1	owners[i]==id	false	refused	4	if owners[i]==id: return i+1
+registry.lsrk	269	1	not	(removed)	refused	3	if mode>2 or not gd_utf8(name) or not gd_utf8(short_name) or not gd_utf8(declared) or not gd_utf8(units): return r
+registry.lsrk	279	1	==	!=	refused	4	if r.name_end==GD_NONE: return r
+registry.lsrk	281	1	==	!=	refused	4	if r.unit_end==GD_NONE: return r
+registry.lsrk	283	1	has_default	true	refused	4	if has_default: r.end=gd_copy(edit dst: page, at: r.unit_end, src: value)
+registry.lsrk	295	1	row==GC_SCHEMA_NONE	false	refused	4	if row==GC_SCHEMA_NONE: return row
+registry.lsrk	295	1	row==GC_SCHEMA_NONE	true	refused	4	if row==GC_SCHEMA_NONE: return row
 registry.lsrk	297	1	<	<=	refused	0	for i in 0..<row:
-registry.lsrk	313	1	page_rows!=64 and page_rows!=512	true	refused	17	if page_rows!=64 and page_rows!=512: return r
-registry.lsrk	326	1	tag==1 or tag==2	true	refused	22	if tag==1 or tag==2:
-registry.lsrk	346	1	==	!=	refused	12	if bound and lists==GC_SCHEMA_NONE: return r
-registry.lsrk	357	1	bound	false	refused	7	if bound: r.list=lists
-registry.lsrk	363	1	op==0	false	refused	24	if op==0: return gc_schema_append(action: GcSchemaAction.ListOnly, lists:, makers:, bound:)
-registry.lsrk	371	1	change_hz	true	refused	13	if change_hz:
-diagnostics.lsrk	7	1	hex	true	refused	5	if hex:
-diagnostics.lsrk	7	1	hex	false	refused	5	if hex:
-diagnostics.lsrk	18	1	or	and	refused	3	if not gd_utf8(name) or not gd_utf8(other): return GD_NONE
-diagnostics.lsrk	18	1	not	(removed)	refused	5	if not gd_utf8(name) or not gd_utf8(other): return GD_NONE
-diagnostics.lsrk	18	1	not gd_utf8(name) or not gd_utf8(other)	true	refused	5	if not gd_utf8(name) or not gd_utf8(other): return GD_NONE
-diagnostics.lsrk	18	1	not	(removed)	refused	5	if not gd_utf8(name) or not gd_utf8(other): return GD_NONE
-diagnostics.lsrk	18	1	not gd_utf8(name) or not gd_utf8(other)	false	refused	5	if not gd_utf8(name) or not gd_utf8(other): return GD_NONE
-diagnostics.lsrk	20	1	code==3	true	refused	4	if code==3:
-diagnostics.lsrk	20	1	code==3	false	refused	6	if code==3:
-diagnostics.lsrk	20	1	==	!=	refused	5	if code==3:
-diagnostics.lsrk	24	1	code==4	false	refused	4	if code==4:
-diagnostics.lsrk	24	1	==	!=	refused	4	if code==4:
-diagnostics.lsrk	24	1	code==4	true	refused	4	if code==4:
-diagnostics.lsrk	30	1	==	!=	refused	3	if code==5 or code==6:
-diagnostics.lsrk	30	1	code==5 or code==6	false	refused	3	if code==5 or code==6:
-diagnostics.lsrk	30	1	or	and	refused	5	if code==5 or code==6:
-diagnostics.lsrk	30	1	==	!=	refused	4	if code==5 or code==6:
-diagnostics.lsrk	30	1	code==5 or code==6	true	refused	4	if code==5 or code==6:
-diagnostics.lsrk	33	1	code==5	true	refused	5	if code==5:
-diagnostics.lsrk	33	1	code==5	false	refused	3	if code==5:
-diagnostics.lsrk	33	1	==	!=	refused	4	if code==5:
-diagnostics.lsrk	36	1	true	false	refused	5	i=gc_schema_digits(edit dst:, at: i, n: first, hex: true)
-diagnostics.lsrk	38	1	code==7	true	refused	5	if code==7:
-diagnostics.lsrk	38	1	==	!=	refused	5	if code==7:
-diagnostics.lsrk	38	1	code==7	false	refused	3	if code==7:
-diagnostics.lsrk	40	1	false	true	refused	4	i=gc_schema_digits(edit dst:, at: i, n: first, hex: false)
-diagnostics.lsrk	42	1	false	true	refused	5	i=gc_schema_digits(edit dst:, at: i, n: second, hex: false)
-diagnostics.lsrk	46	1	code==8	false	refused	4	if code==8:
-diagnostics.lsrk	46	1	==	!=	refused	3	if code==8:
-diagnostics.lsrk	46	1	code==8	true	refused	3	if code==8:
-diagnostics.lsrk	46	3	8	9	refused	4	if code==8:
-diagnostics.lsrk	48	1	true	false	refused	3	i=gc_schema_digits(edit dst:, at: i, n: first, hex: true)
-diagnostics.lsrk	52	1	code==14	false	refused	5	if code==14:
-diagnostics.lsrk	52	1	code==14	true	refused	3	if code==14:
-diagnostics.lsrk	52	1	==	!=	refused	4	if code==14:
-diagnostics.lsrk	53	3	0	1	refused	5	"i=gd_copy(edit dst:, at: 0, src: b""the registration is refused: "")"
-diagnostics.lsrk	55	1	code==15	true	refused	3	if code==15:
-diagnostics.lsrk	55	1	code==15	false	refused	6	if code==15:
-diagnostics.lsrk	55	1	==	!=	refused	4	if code==15:
-diagnostics.lsrk	55	3	15	16	refused	4	if code==15:
+registry.lsrk	313	1	page_rows!=64 and page_rows!=512	true	refused	3	if page_rows!=64 and page_rows!=512: return r
+registry.lsrk	326	1	tag==1 or tag==2	true	refused	4	if tag==1 or tag==2:
+registry.lsrk	346	1	==	!=	refused	3	if bound and lists==GC_SCHEMA_NONE: return r
+registry.lsrk	357	1	bound	false	refused	3	if bound: r.list=lists
+registry.lsrk	363	1	op==0	false	refused	4	if op==0: return gc_schema_append(action: GcSchemaAction.ListOnly, lists:, makers:, bound:)
+registry.lsrk	371	1	change_hz	true	refused	4	if change_hz:
+diagnostics.lsrk	7	1	hex	true	refused	1	if hex:
+diagnostics.lsrk	7	1	hex	false	refused	1	if hex:
+diagnostics.lsrk	18	1	or	and	refused	1	if not gd_utf8(name) or not gd_utf8(other): return GD_NONE
+diagnostics.lsrk	18	1	not	(removed)	refused	1	if not gd_utf8(name) or not gd_utf8(other): return GD_NONE
+diagnostics.lsrk	18	1	not gd_utf8(name) or not gd_utf8(other)	true	refused	1	if not gd_utf8(name) or not gd_utf8(other): return GD_NONE
+diagnostics.lsrk	18	1	not	(removed)	refused	1	if not gd_utf8(name) or not gd_utf8(other): return GD_NONE
+diagnostics.lsrk	18	1	not gd_utf8(name) or not gd_utf8(other)	false	refused	1	if not gd_utf8(name) or not gd_utf8(other): return GD_NONE
+diagnostics.lsrk	20	1	code==3	true	refused	1	if code==3:
+diagnostics.lsrk	20	1	code==3	false	refused	1	if code==3:
+diagnostics.lsrk	20	1	==	!=	refused	1	if code==3:
+diagnostics.lsrk	24	1	code==4	false	refused	1	if code==4:
+diagnostics.lsrk	24	1	==	!=	refused	1	if code==4:
+diagnostics.lsrk	24	1	code==4	true	refused	1	if code==4:
+diagnostics.lsrk	30	1	==	!=	refused	1	if code==5 or code==6:
+diagnostics.lsrk	30	1	code==5 or code==6	false	refused	1	if code==5 or code==6:
+diagnostics.lsrk	30	1	or	and	refused	1	if code==5 or code==6:
+diagnostics.lsrk	30	1	==	!=	refused	1	if code==5 or code==6:
+diagnostics.lsrk	30	1	code==5 or code==6	true	refused	1	if code==5 or code==6:
+diagnostics.lsrk	33	1	code==5	true	refused	1	if code==5:
+diagnostics.lsrk	33	1	code==5	false	refused	1	if code==5:
+diagnostics.lsrk	33	1	==	!=	refused	1	if code==5:
+diagnostics.lsrk	36	1	true	false	refused	1	i=gc_schema_digits(edit dst:, at: i, n: first, hex: true)
+diagnostics.lsrk	38	1	code==7	true	refused	1	if code==7:
+diagnostics.lsrk	38	1	==	!=	refused	1	if code==7:
+diagnostics.lsrk	38	1	code==7	false	refused	1	if code==7:
+diagnostics.lsrk	40	1	false	true	refused	1	i=gc_schema_digits(edit dst:, at: i, n: first, hex: false)
+diagnostics.lsrk	42	1	false	true	refused	1	i=gc_schema_digits(edit dst:, at: i, n: second, hex: false)
+diagnostics.lsrk	46	1	code==8	false	refused	1	if code==8:
+diagnostics.lsrk	46	1	==	!=	refused	1	if code==8:
+diagnostics.lsrk	46	1	code==8	true	refused	1	if code==8:
+diagnostics.lsrk	46	3	8	9	refused	1	if code==8:
+diagnostics.lsrk	48	1	true	false	refused	1	i=gc_schema_digits(edit dst:, at: i, n: first, hex: true)
+diagnostics.lsrk	52	1	code==14	false	refused	1	if code==14:
+diagnostics.lsrk	52	1	code==14	true	refused	1	if code==14:
+diagnostics.lsrk	52	1	==	!=	refused	1	if code==14:
+diagnostics.lsrk	53	3	0	1	refused	1	"i=gd_copy(edit dst:, at: 0, src: b""the registration is refused: "")"
+diagnostics.lsrk	55	1	code==15	true	refused	1	if code==15:
+diagnostics.lsrk	55	1	code==15	false	refused	1	if code==15:
+diagnostics.lsrk	55	1	==	!=	refused	1	if code==15:
+diagnostics.lsrk	55	3	15	16	refused	1	if code==15:

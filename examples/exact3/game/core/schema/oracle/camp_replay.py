@@ -94,14 +94,19 @@ def check_history():
     replay = text+generate(trace)
     scan(replay)
     Path('camp_test.lsrk').write_text(replay)
-    subprocess.run([laser,"test","camp_test.lsrk","--target=native64"],check=True)
+    native = subprocess.check_output([laser,"test","camp_test.lsrk","--target=native64"], text=True,stderr=subprocess.STDOUT)
+    print(native)
+    result = re.search(r"(\d+)/(\d+) passed",native)
+    assert result and result[1]==result[2] and int(result[1])==replay.count('pub fn test_gc_')>0
     portable = work/'camp_wasm'
     portable.mkdir(exist_ok=True)
     (portable/'camp.lsrk').write_text(replay.replace('pub fn test_gc_', '@export_abi\npub fn test_gc_'))
     subprocess.run([laser,"build","camp.lsrk","--lean","--release","--target=wasm32","-o","replay.wasm"],
                    check=True,cwd=portable)
-    subprocess.run(["node",root/"oracle/wasm.mjs","1"],check=True,cwd=portable)
-    return dict(mutations_refused=mutations(laser, replay), transitions=len(trace.splitlines()), three_arm=1, wasm=1,
+    wasm = subprocess.check_output(["node",root/"oracle/wasm.mjs",result[1]],text=True,cwd=portable)
+    print(wasm)
+    count = int(re.search(r"Wasm replay passed (\d+)",wasm)[1])
+    return dict(mutations_refused=mutations(laser, replay), transitions=len(trace.splitlines()), three_arm=int(result[1]), wasm=count,
                 pack_comparisons=700*len(trace.splitlines()),resource_comparisons=len(trace.splitlines()))
 
 

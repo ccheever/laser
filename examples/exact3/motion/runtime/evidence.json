@@ -1,0 +1,126 @@
+{
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "crate_rung3": true,
+  "failures": [],
+  "group": "runtime",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "combined": "../evidence.json",
+  "command": "../check.sh",
+  "paths": [
+    "motion/src/gesture/runtime.rs",
+    "motion/src/lib.rs",
+    "motion/tests/it/main.rs"
+  ],
+  "needs": [
+    "foundation",
+    "springs",
+    "paint",
+    "transitions",
+    "animation",
+    "engine",
+    "playback",
+    "holds",
+    "programs",
+    "arena",
+    "reorder"
+  ],
+  "rust_lines": 1588,
+  "rung1": {
+    "sources": {
+      "runtime/gesture_runtime.lsrk": "51c785b486a1cd66a5af186efae9353107dc52de56a84ce7f23f06ef1e84157f"
+    },
+    "joined": "2c39fc720538fcc84e1898ec6d3f1791f9775ae6e81548ea87d88bb8a9e3c7a8",
+    "native64": {
+      "approved": 5716,
+      "residual": 4039,
+      "functions": 1148,
+      "fully_verified": 736
+    },
+    "wasm32": {
+      "approved": 5716,
+      "residual": 4039,
+      "functions": 1148,
+      "fully_verified": 736
+    }
+  },
+  "rung2": {
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "vectors": {
+      "gesture_runtime": 379
+    },
+    "refused": [
+      "gesture_runtime/clock",
+      "gesture_runtime/deadline",
+      "gesture_runtime/feel",
+      "gesture_runtime/height",
+      "gesture_runtime/handoff",
+      "gesture_runtime/primary",
+      "gesture_runtime/photo",
+      "gesture_runtime/spec",
+      "gesture_runtime/clipped",
+      "gesture_runtime/spring",
+      "gesture_runtime/publish",
+      "gesture_runtime/rollback",
+      "gesture_runtime/relation",
+      "gesture_runtime/detach",
+      "gesture_runtime/input",
+      "gesture_runtime/read",
+      "gesture_runtime/patch",
+      "gesture_runtime/haptics",
+      "gesture_runtime/direction",
+      "gesture_runtime/companion",
+      "gesture_runtime/mapped",
+      "gesture_runtime/capture",
+      "gesture_runtime/change",
+      "gesture_runtime/detent",
+      "gesture_runtime/threshold",
+      "gesture_runtime/signed",
+      "gesture_runtime/velocity",
+      "gesture_runtime/commit",
+      "gesture_runtime/target",
+      "gesture_runtime/serial",
+      "gesture_runtime/pivot",
+      "gesture_runtime/pan",
+      "gesture_runtime/pinch",
+      "gesture_runtime/focal",
+      "gesture_runtime/rotate",
+      "gesture_runtime/angle",
+      "gesture_runtime/paired",
+      "gesture_runtime/partial",
+      "gesture_runtime/bounds",
+      "gesture_runtime/stale",
+      "gesture_runtime/translate",
+      "gesture_runtime/scale",
+      "gesture_runtime/seed",
+      "gesture_runtime/recognizer",
+      "gesture_runtime/cancel",
+      "gesture_runtime/strict",
+      "gesture_runtime/unregister",
+      "gesture_runtime/down",
+      "gesture_runtime/step",
+      "gesture_runtime/advance",
+      "gesture_runtime/cancelNode"
+    ],
+    "joined_passed": 51,
+    "wasm_passed": 51
+  },
+  "rung3": {
+    "bypassed": [
+      "motion/src/gesture/runtime.rs",
+      "motion/src/lib.rs"
+    ],
+    "combined_passed": {
+      "exact-motion": 273,
+      "exact-web-motion": 13
+    },
+    "omitted_modules": [
+      "gesture_runtime"
+    ]
+  }
+}

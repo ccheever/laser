@@ -1,0 +1,234 @@
+// The name table sorts by (line, column, end, source). Expression
+// occurrences are retained by the syntax store but do not enter Span Eq.
+fn cl_col_span_less(table: Slice[u32], p: u32, at: Slice[u32]) -> bool:
+  if table[p+1]!=at[1]: return table[p+1]<at[1]
+  if table[p+2]!=at[2]: return table[p+2]<at[2]
+  if table[p+3]!=at[3]: return table[p+3]<at[3]
+  return table[p]<at[0]
+
+@export_abi
+pub fn cl_origin_has_write(table, at: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if table.len%6!=0 or at.len<4: return CL_NONE
+  var lo: u32=0
+  var hi=table.len/6
+  while lo<hi:
+    let m=lo+((hi-lo)/2)
+    if cl_col_span_less(table:, p: m*6, at:): lo=m+1
+    else: hi=m
+  if lo==table.len/6: return CL_NONE
+  for i in 0..<4:
+    if table[(lo*6)+i]!=at[i]: return CL_NONE
+  return lo
+
+// Sequence, open alternatives, next alternative, close, call, return,
+// command. Call frames remember the outermost call for the ninth point.
+// Output is refusal location, add flag, name count, then pairs of inverse
+// tables (write to ordinal, ordinal to write) in distinct halves.
+@export_abi
+pub fn cl_declare_origin(events, spans, writes: Slice[u32], edit stack: Slice[u32], edit slots: Slice[u32], edit work: Slice[u64]) -> u32:
+  facets no_gc, fuel
+  if events.len%2!=0 or spans.len%4!=0 or writes.len%6!=0 or work.len!=9: return 5
+  let size=writes.len/6
+  if slots.len<3+(size*2): return 2
+  if not cl_col_work(edit work:, slot: 0, amount: 1): return 5
+  slots[0]=CL_NONE
+  slots[1]=0
+  slots[2]=0
+  for i in 0..<size:
+    slots[3+i]=CL_NONE
+  var count: u32=0
+  var call=CL_NONE
+  var top: u32=0
+  let n=events.len/2
+  for i in 0..<n:
+    let tag=events[i*2]
+    let id=events[(i*2)+1]
+    if tag==0:
+      if top!=0: return 5
+      count=0
+    else if tag==1 or tag==4:
+      if stack.len-top<3: return 2
+      stack[top]=tag
+      stack[top+1]=count
+      stack[top+2]=count
+      if tag==4:
+        if id>=spans.len/4: return 5
+        stack[top+1]=call
+        if call==CL_NONE: call=id
+      top+=3
+    else if tag==2 or tag==3:
+      if top==0 or stack[top-3]!=1: return 5
+      if count>stack[top-1]: stack[top-1]=count
+      count=stack[top-2]
+      if tag==3:
+        count=stack[top-1]
+        top-=3
+    else if tag==5:
+      if top==0 or stack[top-3]!=4: return 5
+      call=stack[top-2]
+      top-=3
+    else if tag==6:
+      if id>=spans.len/4: return 5
+      let w=cl_origin_has_write(table: writes, at: spans.tail(id*4))
+      if w==CL_NONE: continue
+      if count==8:
+        slots[0]=id
+        if call!=CL_NONE: slots[0]=call
+        return 1
+      count+=1
+      if not cl_col_work(edit work:, slot: 2, amount: 1): return 5
+      let p=w*6
+      if writes[p+4]>3 or writes[p+5]>1: return 5
+      if writes[p+4]==0: slots[1]=1
+      if writes[p+5]!=0 and slots[3+w]==CL_NONE:
+        let ordinal=slots[2]
+        slots[3+w]=ordinal
+        slots[3+size+ordinal]=w
+        slots[2]=ordinal+1
+    else: return 5
+  if top!=0: return 5
+  return 0
+
+// Field name IDs are interned in the input generation. Shape numbers
+// and entity name IDs form parallel planes. The key stays in the schema.
+@export_abi
+pub fn cl_col_schema(fields, entities: Slice[u32], key: u32, add: bool, edit dst: Slice[u32], edit work: Slice[u64]) -> u32:
+  facets no_gc, fuel
+  if fields.len==0 or fields.len>65536 or entities.len!=fields.len: return 5
+  if dst.len<2+(fields.len*2): return 2
+  dst[0]=CL_NONE
+  dst[1]=0
+  for i in 0..<fields.len:
+    if not cl_col_work(edit work:, slot: 1, amount: 1): return 5
+    dst[2+i]=entities[i]
+    if fields[i]==key:
+      dst[0]=i
+    else if add:
+      dst[2+fields.len+dst[1]]=i
+      dst[1]=dst[1]+1
+  if dst[0]==CL_NONE: return 5
+  return 0
+
+// Each request returns an initializer ordinal (true, false, none) and
+// the exact UTF-8 name length. The builder owns the returned slot ID.
+@export_abi
+pub fn cl_col_slot(subject: Slice[u8], i: u32, edit name: Slice[u8], edit work: Slice[u64]) -> u64:
+  facets no_gc, fuel
+  if not cl_text(subject): return 0xffffffffffffffff
+  var init: u64=1
+  var n: u32=0
+  if i==0 or (i>=3 and (i%2)==1):
+    if i==0: init=0
+    n=cl_put(edit dst: name, pos: 0, part: b"#collection:pending:")
+  else if i==1:
+    n=cl_put(edit dst: name, pos: 0, part: b"#collection:current:")
+  else:
+    init=2
+    n=cl_put(edit dst: name, pos: 0, part: b"#collection:failure:")
+  n=cl_put(edit dst: name, pos: n, part: subject)
+  if n==CL_NONE or not cl_col_work(edit work:, slot: 4, amount: 1): return 0xffffffffffffffff
+  return (init<<32)|as_u64(n)
+
+@export_abi
+pub fn cl_origin_status(name: Slice[u8], slots: Slice[u32], edit code: Slice[u8], edit work: Slice[u64]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(name) or (slots.len!=2 and slots.len!=3): return CL_NONE
+  var idx=slots.len-1
+  var failure=false
+  var size: u32=5
+  if cl_same(a: name, b: b"pending"): idx=0
+  else if cl_same(a: name, b: b"current"): idx=1
+  else if cl_same(a: name, b: b"failed"): size=7
+  else if cl_same(a: name, b: b"failure"): failure=true
+  else: return 0
+  if code.len<size or not cl_col_work(edit work:, slot: 5, amount: 1): return CL_NONE
+  if code.len>=8:
+    code[7]=0
+    if failure: code[7]=1
+  code[0]=6
+  for i in 0..<4:
+    code[1+i]=as_u8(slots[idx]>>(i*8))
+  if size==7:
+    code[5]=3
+    code[6]=22
+  return size
+
+@export_abi
+pub fn cl_origin_subject(reads, at: Slice[u32], edit code: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if reads.len%4!=0 or at.len!=4: return 5
+  let count=reads.len/4
+  for i in 0..<count:
+    var equal=true
+    for j in 0..<4:
+      if reads[(i*4)+j]!=at[j]: equal=false
+    if equal:
+      if code.len<5: return 2
+      code[0]=14
+      for j in 1..<5:
+        code[j]=0
+      return 1
+  return 0
+
+@export_abi
+pub fn cl_origin_serves(source, name: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  return source.len>0 and cl_text(source) and cl_same(a: source, b: name)
+
+// Window state is [region, pitch present, low bits, high bits, action, paging].
+@export_abi
+pub fn cl_origin_set_paging(edit state: Slice[u32], paging: u32) -> bool:
+  if state.len!=6: return false
+  state[5]=paging
+  return true
+
+@export_abi
+pub fn cl_origin_set_action(edit state: Slice[u32], action: u32) -> bool:
+  if state.len!=6: return false
+  state[4]=action
+  return true
+
+@export_abi
+pub fn cl_origin_list_pitch(edit state: Slice[u32], window: bool, estimates: Slice[u32]) -> bool:
+  if state.len!=6 or estimates.len%3!=0: return false
+  if not window: return true
+  state[1]=0
+  if estimates.len!=0:
+    let p=estimates.len-3
+    state[1]=estimates[p]
+    state[2]=estimates[p+1]
+    state[3]=estimates[p+2]
+  return true
+
+@export_abi
+pub fn cl_origin_set_region(edit state: Slice[u32], window: bool, region: u32, edit work: Slice[u64]) -> bool:
+  if state.len!=6: return false
+  if not window: return true
+  if not cl_col_work(edit work:, slot: 6, amount: 1): return false
+  state[0]=region
+  return true
+
+// Input tags are string, number, bool, enum, string ID and numeric ID.
+// Add 8 for one optional layer. Output packs Plan TypeKind in bits 0..7,
+// is-optional in bit 8 and an entity reference flag in bit 9.
+@export_abi
+pub fn cl_col_held(tag: u32, served: bool) -> u32:
+  if tag==0 or tag>14: return CL_NONE
+  var t=tag
+  var flags: u32=0
+  if t>=8:
+    if not served: return CL_NONE
+    flags=256
+    t-=8
+  if t==0 or t>6: return CL_NONE
+  if flags==0 and (t==5 or t==6): flags=512
+  if t==2 or t==6: return flags
+  if t==3: return flags|1
+  return flags|2
+
+@export_abi
+pub fn cl_col_row_field(kind, inner: u32, served: bool) -> u32:
+  if kind<=2: return kind
+  if served and kind==4 and inner<=2: return inner|256
+  return CL_NONE

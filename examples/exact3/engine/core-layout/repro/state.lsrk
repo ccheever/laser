@@ -1,4 +1,4 @@
-// Negative dependency probe for src/state.rs:148. Join with the frozen declarations.
-// Request to serialize accepted job state for rollback comparison. No fallback in the probe.
-fn cl_probe_state(edit owner_words: Slice[u32], edit dest: Slice[u8]) -> u32:
-	return la_layout_job_state_text(edit owner_words:, edit dest:)
+// src/state.rs:148 needs live loans for this operation in observe/state.lsrk.
+fn cl_probe_state(m, rows, questions, counts, checks: Slice[u64], pending, held: Slice[u32], data: Slice[u8], edit order: Slice[u32], edit owners: Slice[u32], edit dst: Slice[u8]) -> u64:
+	facets fuel
+	return la_layout_job_state_text(m:, rows:, questions:, counts:, checks:, pending:, held:, data:, edit order:, edit owners:, edit dst:)

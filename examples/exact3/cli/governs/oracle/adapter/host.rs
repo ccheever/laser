@@ -4,7 +4,7 @@ use std::process::Command;
 
 #[link(name = "all", kind = "static")]
 unsafe extern "C" {}
-include!(concat!(env!("LANE_ROOT"), "/scratch/abi/all.rs"));
+include!(concat!(env!("WORK_DIR"), "/abi/all.rs"));
 
 fn io(root: &Path, op: u32, name: &str) -> (u32, Vec<u8>) {
     let path = root.join(name);

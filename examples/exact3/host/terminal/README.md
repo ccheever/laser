@@ -173,4 +173,4 @@ The raw sample in oracle/mutation-results.tsv predates the extra boundary tests.
 
 ## Accounting
 
-The 18 local K implementation files contain 2,089 lines. Vendor sources are separate. The adapter has 284 Rust and 695 Python lines, including the trace and bypass controls. The oracle has 2,147 Rust, 504 Python and 800 K test lines. The shell and Node runners add 33 lines. These figures exclude generated bindings, vector data, reports and manifests.
+The 18 local K implementation files contain 2,089 lines. Vendor sources are separate. The adapter has 284 Rust and 699 Python lines, including the trace and bypass controls. The oracle has 2,147 Rust, 504 Python and 800 K test lines. The shell and Node runners add 33 lines. These figures exclude generated bindings, vector data, reports and manifests.

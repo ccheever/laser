@@ -23,6 +23,7 @@ pub fn test_ea_scroll_capacity() -> bool:
 
 pub fn test_ea_batch_conflict_and_retry() -> bool:
 	facets no_gc, fuel
+	var lookup: FixedArray[u32,16]=fixed_new()
 	var live: FixedArray[u64, 6]=fixed_new()
 	var reports: FixedArray[u64, 12]=fixed_new()
 	live[0]=7
@@ -35,14 +36,14 @@ pub fn test_ea_batch_conflict_and_retry() -> bool:
 		reports[i+6]=live[i]
 	reports[5]=0x41a0000042200000
 	reports[11]=0x41a0000042200001
-	if ea_image_sizes(session: 7, revision: 1, native_button_sizing: false, reports: reports.as_slice(), edit live: live.as_mut_slice(), bytes: b"a", captions: b"")!=EA_APP_REFUSED or live[5]!=0: return false
+	if ea_image_sizes(session: 7, revision: 1, native_button_sizing: false, reports: reports.as_slice(), edit live: live.as_mut_slice(), bytes: b"a", captions: b"", edit work: lookup.as_mut_slice())!=EA_APP_REFUSED or live[5]!=0: return false
 	reports[11]=reports[5]
-	if ea_image_sizes(session: 7, revision: 1, native_button_sizing: false, reports: reports.as_slice(), edit live: live.as_mut_slice(), bytes: b"a", captions: b"")!=EA_ACCEPTED or live[5]!=reports[5]: return false
-	if ea_image_sizes(session: 7, revision: 1, native_button_sizing: false, reports: reports.as_slice(), edit live: live.as_mut_slice(), bytes: b"a", captions: b"")!=EA_IDLE: return false
-	if ea_image_sizes(session: 7, revision: 1, native_button_sizing: false, reports: reports.as_slice(), edit live: live.as_mut_slice(), bytes: b"\xff", captions: b"")!=EA_APP_REFUSED: return false
+	if ea_image_sizes(session: 7, revision: 1, native_button_sizing: false, reports: reports.as_slice(), edit live: live.as_mut_slice(), bytes: b"a", captions: b"", edit work: lookup.as_mut_slice())!=EA_ACCEPTED or live[5]!=reports[5]: return false
+	if ea_image_sizes(session: 7, revision: 1, native_button_sizing: false, reports: reports.as_slice(), edit live: live.as_mut_slice(), bytes: b"a", captions: b"", edit work: lookup.as_mut_slice())!=EA_IDLE: return false
+	if ea_image_sizes(session: 7, revision: 1, native_button_sizing: false, reports: reports.as_slice(), edit live: live.as_mut_slice(), bytes: b"\xff", captions: b"", edit work: lookup.as_mut_slice())!=EA_APP_REFUSED: return false
 	reports[1]=2
 	reports[7]=2
-	return ea_image_sizes(session: 7, revision: 1, native_button_sizing: false, reports: reports.as_slice(), edit live: live.as_mut_slice(), bytes: b"a", captions: b"")==EA_DROPPED and live[5]==reports[5]
+	return ea_image_sizes(session: 7, revision: 1, native_button_sizing: false, reports: reports.as_slice(), edit live: live.as_mut_slice(), bytes: b"a", captions: b"", edit work: lookup.as_mut_slice())==EA_DROPPED and live[5]==reports[5]
 
 pub fn test_ea_absence_and_equality() -> bool:
 	facets no_gc

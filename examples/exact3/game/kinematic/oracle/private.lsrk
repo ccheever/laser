@@ -423,3 +423,19 @@ fn audit_refusal_precedence() -> bool:
 	if kin_refusal(c:, motion: z, present: true, parent: false, transform: true)!=320: return false
 	if kin_limit(saved: 3, delta: 1, most: 3, early: false)!=4: return false
 	return kin_register(most: 0, bodies: true, riding: true)==4
+
+fn audit_seed_bits() -> bool:
+	if kin_inject(seeds: 8, seed: 0)!=9 or kin_inject(seeds: 8, seed: 3)!=8: return false
+	return kin_inject(seeds: 1, seed: 63)==9223372036854775809
+
+fn audit_step_snap_zero() -> bool:
+	var c=kin_character_new(radius: 1.0, height: 2.0)
+	c.step=0.0
+	c.snap=f32_from_bits(0x80000000)
+	let z=gm_v3_zero()
+	if kin_refusal(c:, motion: z, present: true, parent: false, transform: true)!=0: return false
+	c.snap=f32_from_bits(0x80000001)
+	if kin_refusal(c:, motion: z, present: true, parent: false, transform: true)!=320: return false
+	c.snap=0.0
+	c.step=f32_from_bits(0x80000001)
+	return kin_refusal(c:, motion: z, present: true, parent: false, transform: true)==320

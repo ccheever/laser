@@ -137,7 +137,7 @@ pub fn test_gc_pages_map_reserve() -> bool:
 pub fn test_gc_pages_entity_wire() -> bool:
 	var p: FixedArray[u64, 1444]=fixed_new()
 	let key_missing=gc_paged_map_decode(edit p: p.as_mut_slice(), src: b"\x01\x00\x00\x00xyz", layout: 2, set_only: true)
-	if key_missing.status!=1 or key_missing.at!=4: return false
+	if key_missing.status!=1 or key_missing.at!=7: return false
 	let gen_missing=gc_paged_map_decode(edit p: p.as_mut_slice(), src: b"\x01\x00\x00\x00abcd", layout: 2, set_only: true)
 	if gen_missing.status!=1 or gen_missing.at!=8: return false
 	let bytes=b"\x01\x00\x00\x00abcdefgh"

@@ -14,7 +14,10 @@ struct Tape<'a> {
 impl Tape<'_> {
     fn check(&self, n: usize, d: &Spanned<DeValue>, v: &Value) -> bool {
         let r = &self.e[n..n + 13];
-        if n != 0 && (r[5] as usize..r[6] as usize) != d.span() {
+        let mut view = [0; 12];
+        if !k::base_toml_view(self.e, n as u32, 0, &mut view).unwrap()
+            || (view[5] as usize..view[6] as usize) != d.span()
+        {
             return false;
         }
         let (tag, extra, bits, string) = fields(v);
@@ -91,6 +94,16 @@ fn compare(name: &str, s: &[u8]) -> bool {
     let mut e = vec![u32::MAX; 16 * (s.len() + 2)];
     let mut t = vec![0xab; s.len()];
     let expected = answer(s);
+    if let Ok(doc) = std::str::from_utf8(s) {
+        match doc.parse::<toml::Table>() {
+            Ok(table) => assert_eq!(
+                toml::to_string(&table).unwrap(),
+                toml::to_string(expected.as_ref().unwrap()).unwrap(),
+                "{name}"
+            ),
+            Err(e) => assert_eq!(e, toml::from_str::<Value>(doc).unwrap_err(), "{name}"),
+        }
+    }
     let tree = expected.as_ref().ok().map(|_| {
         let root = DeTable::parse(std::str::from_utf8(s).unwrap()).unwrap();
         Spanned::new(root.span(), DeValue::Table(root.into_inner()))

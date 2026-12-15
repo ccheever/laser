@@ -46,6 +46,15 @@ def run(*args, cwd=None, refusal=False):
     return p.stdout
 
 
+def failure(error):
+    # A failed capture can precede every test count. Keep the compiler
+    # diagnostic with the snapshot even when no stage completed.
+    detail = dict(kind=type(error).__name__, message=str(error)[-4000:])
+    if isinstance(error, subprocess.CalledProcessError):
+        detail.update(exit=error.returncode, output=(error.stdout or '')[-4000:])
+    return detail
+
+
 def source_check(*, aggregate=True):
     report["rustc"] = run("rustc", "--version", cwd=rust).strip()
     assert report["rustc"].startswith("rustc 1.100.1 ")
@@ -228,6 +237,10 @@ if __name__ == "__main__":
     bench = sys.argv[1:] == ["bench"]
     try:
         main(bench)
+    except Exception as error:
+        report['passed'] = False
+        report['failure'] = failure(error)
+        raise
     finally:
         if not bench:
             Path("evidence.json").write_text(json.dumps(report, indent=2) + "\n")

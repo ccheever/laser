@@ -11,6 +11,7 @@ import sys
 import bench
 from bypass import check_bypass
 import groups
+import snapshots
 from mutations import changes
 import vectors
 from run import binding, commands, compiler_pin, laser, modules, native, owner, portable, reference, run, suite, tmp, workspace
@@ -128,6 +129,7 @@ def main():
         evidence.unlink(missing_ok=True)
         started = inputs()
     pin = compiler_pin()
+    shared_inputs = snapshots.audit()
     library, built = native()
     if mode=="bench":
         reference()
@@ -136,7 +138,7 @@ def main():
     if mode in ("corpus","paragraph"):
         groups.combined()
         corpus(binding(combined=True), mode=="corpus")
-    builds = {"native_owner":built, "native_modules":modules(),
+    builds = {"base":shared_inputs,"native_owner":built, "native_modules":modules(),
               "schema":groups.schema(), "combined":groups.combined(mode=="check"),
               "native64":verify("native64"), "wasm32_verification":verify("wasm32")}
     if mode=="build":
