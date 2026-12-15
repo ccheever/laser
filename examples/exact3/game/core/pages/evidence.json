@@ -3,18 +3,18 @@
   "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "binary": "61abc2236d7afa30b876c3920b2e191949c3a4b4f26ab65957f31af5d7dfd143",
-  "source": "b0c5ea316cdf01b05d5baa830fceb50663be9bfd1bc1a312a3249bbb7617998a",
+  "source": "5ec50b9c9c2ebd0ec5d1b333344c67238fae5a044ff951701c0f71d9682455ad",
   "rung1": {
     "commands": [
       "laser verify pages.lsrk --lean --target=TARGET --json",
       "laser build pages.lsrk --release --lean --target=TARGET"
     ],
     "native64": {
-      "approved": 543,
+      "approved": 538,
       "residual": 615
     },
     "wasm32": {
-      "approved": 543,
+      "approved": 538,
       "residual": 615
     }
   },
@@ -25,15 +25,17 @@
       "laser test tests.lsrk",
       "python3 oracle/mutate.py",
       "./index",
+      "./order",
       "./maps",
       "./cases --test-threads=2",
       "node oracle/wasm.mjs",
       "./store",
       "python3 oracle/store.py",
       "laser test fixture_store.lsrk",
-      "laser verify fixture_store.lsrk --lean --json"
+      "laser verify fixture_store.lsrk --lean --json",
+      "./numeric"
     ],
-    "tests": 24,
+    "tests": 25,
     "declarations": [
       "0 true",
       "1 false",
@@ -41,6 +43,8 @@
       "3 false"
     ],
     "mutations": [
+      "refused direction",
+      "refused schedule",
       "refused live",
       "refused retain",
       "refused shared",
@@ -67,6 +71,7 @@
       "refused capacity"
     ],
     "index_steps": 672,
+    "comparisons": 685,
     "map_traces": 8,
     "wasm": "672 wasm32 edits matched",
     "oracle_cases": {
@@ -96,7 +101,8 @@
         "approved": 57,
         "residual": 28
       }
-    }
+    },
+    "native_numeric": "34815 numeric operations and signed boundary round trip matched"
   },
   "rung3": {
     "commands": [
@@ -142,15 +148,15 @@
       "paged_difference::map_differences_keep_keys_cells_and_development_words",
       "paged_difference::vector_differences_keep_indices_values_and_development_words",
       "paged_edit_work::seeded_copying_the_whole_directory_exceeds_the_path_bound",
-      "paged_edit_work::seeded_retained_directory_is_refused_by_the_copy_count",
       "paged::churn_storage_is_bounded_by_live_rows_and_retained_pages",
+      "paged_edit_work::seeded_retained_directory_is_refused_by_the_copy_count",
+      "paged_edit_work::unshared_structural_edits_copy_no_directory_pages",
       "paged_edit_work::shared_structural_edits_copy_only_their_paths",
       "paged_identity::a_save_made_when_every_map_had_one_identity_loads_to_the_same_world_and_hash",
       "paged_identity::seeded_a_kept_save_whose_entry_id_is_altered_is_refused",
-      "paged_edit_work::unshared_structural_edits_copy_no_directory_pages",
       "paged_identity::seeded_two_maps_of_different_types_sharing_one_identity_are_refused",
-      "paged_identity::seeded_retained_path_omitting_replacements_is_refused",
       "paged_identity::two_paged_maps_of_different_types_register_save_and_load",
+      "paged_identity::seeded_retained_path_omitting_replacements_is_refused",
       "paged_identity::unshared_and_retained_structural_edits_have_identical_contents",
       "paged_range::an_empty_map_reads_nothing",
       "paged_range::seeded_range_from_the_first_key_is_refused",
@@ -172,6 +178,31 @@
       "paged::registration_tests::optional_validator_accepts_one_listed_resource_and_refuses_invalid_declarations",
       "paged::registration_tests::seeded_missing_paged_validation_is_refused"
     ],
-    "scope": "Index and stream through K. Map policy and registration through K. Generic Data, PagedVec and external callbacks remain Rust."
+    "scope": "Index and stream through K. Map policy and registration through K. Generic Data, PagedVec and external callbacks remain Rust.",
+    "adapter_sha256": {
+      "check.sh": "2ba2384037f0bd17e4da83e51a7c562f89d157ee15938214ee78ddbd84885b84",
+      "index.rs": "69e248580a8e32a7a5907928fa0f61ac2a0140e517e57f790c0d4e0ab9a209cd",
+      "map.py": "5cb7fef0cb275e3d167ef0f060dde8f1761dd0821b78b17ba7a1f15d4f6227d1",
+      "overlay.py": "b1bf5797788fc139d5855d6a6f8a615b822c5f257ab2a0fa998d5a92ba17cb52",
+      "stream.rs": "91b71ea34d53f2358f212dc38d6b4f53e28923dcff54cc8e9496f7e64a6025de"
+    }
+  },
+  "coverage": {
+    "0": {
+      "files": 0,
+      "lines": 0
+    },
+    "1": {
+      "files": 0,
+      "lines": 0
+    },
+    "2": {
+      "files": 2,
+      "lines": 529
+    },
+    "3": {
+      "files": 11,
+      "lines": 2572
+    }
   }
 }
