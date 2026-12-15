@@ -84,7 +84,28 @@ changes leave all four partial source rows open.
 The first linked run after a stock dependency warm-up reused Cargo's
 stock script and failed to locate event_bindings. The output remains in
 [the build log](oracle/failures/update6-stock-build-script.txt).
+A second failure loaded the census group's repro.py from its import
+path. The driver now loads only stage_records by path. See the
+[import failure](oracle/failures/update6-provider-import.txt).
+
 The linked package now declares a distinct build-script target. Its
 unmodified unit test executable built with the warmed target directory.
 All test changes are in the private harness or replay. The pinned Rust
 tree and original package test inputs remain unchanged.
+
+## Additional mutations
+
+The new tests distinguish an absent ink binding before and after ink
+is enabled, an unknown Each count from a large known one, the focus
+helper's success flag, and a malformed UTF-8 key beside arbitrary
+numeric bytes. The shortcut tests now reach list validation with a
+valid value table. They separately check the item tag, a non-list slot,
+an unaligned offset containing the list tag and the exact end offset.
+The previous numeric item had an invalid width and was rejected by the
+outer guard before the index checks ran.
+
+The retained sweep records a compiler pin, projected input hash and
+result table hash per implementation file. An edit to the K file, an
+affected replay test, a reachable helper or the wasm runner invalidates
+that measurement. Each equivalent survivor has its own row in
+[the ledger](mutation-survivors.tsv).

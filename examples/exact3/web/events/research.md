@@ -341,3 +341,39 @@ heap allocation occurs inside the loop. Both processes peaked at
 2,539,520 bytes and the release archive contained 375,952 bytes.
 Neither figure isolates memory attributable to K. The loop omits
 payload conversion, script generation and real publication.
+
+[observed] The [publication trial](page-baseline.json) uses the same
+Update 6 K implementation, adapter sources and original Rust modules as
+the direct comparison. The harness fingerprint dates to the measurement,
+before the extra focus and numeric-key regression tests and sweep
+bookkeeping. Only the web package uses opt-level 3. Dependencies retain
+their test profile. K uses its Lean-checked release archive. The timing
+build omits the recorder and fault switches. Each path checks observable
+outputs first, warms three times and then alternates Rust and K order
+across 15 pairs of 512 iterations. A second Rust measurement follows
+each pair. Times below are medians in nanoseconds per iteration.
+Deltas and bounds use paired ratios, independent of the time medians.
+
+| Workload | Rust ns | K ns | Delta | Fourth to twelfth | Control |
+|---|---:|---:|---:|---:|---:|
+| Press rows | 820 | 1,021 | +21.07% | +6.80% to +75.21% | −1.56% |
+| Haptic batch | 1,848 | 20,244 | +976.33% | +965.98% to +1,487.02% | −0.02% |
+| Shortcuts | 1,567 | 2,323 | +124.51% | +6.18% to +140.39% | −1.50% |
+| Tooltip | 11,683 | 2,592 | −77.92% | −78.58% to −77.47% | +0.92% |
+| Combined | 15,324 | 25,756 | +69.29% | +66.79% to +135.82% | −0.02% |
+
+[observed] Peak resident memory for the combined process, including
+fixtures, was 27,033,600 bytes. Equality includes emitted bytes, inline
+script state, markers, part rules, source maps, aliases and single-row
+status. Measurements include transport and drops. They exclude contract
+compilation, the rest of the publisher and separate peak memory by path.
+The interval assumes stable independent samples. Shared-machine
+scheduling and reuse of the same plan limit that interpretation.
+
+[inferred] Haptic collection repeatedly copies bindings while the
+original tests them lazily. A future integrated profiling pass should
+separate these copies from ABI costs and repeated output growth. Test
+a plan-level borrowed cue table and reserved page space with the same
+lazy cache, sticky emission and refusal tests. No shipping comparison
+or parity claim follows from a faster tooltip or disposition loop.
+Keep Rust in place.

@@ -182,7 +182,7 @@ def check():
         report['rung2']['rust_reproduced']=True
         return
     if mode=='mutations':
-        run('oracle/audit.sh')
+        run('python3','-B','oracle/sweep.py')
         return conclude()
     if mode in ('proof','check','rung2'):
         run('rustc','--edition=2021','-O','oracle/debug_table.rs','-o',work/'debug_table')
@@ -262,8 +262,8 @@ def check():
         from integrate import integration
         # Two independent mutation builds alongside the two-job Cargo run.
         # The mutation copy lives in its own directory.
-        report['commands'].append('oracle/audit.sh')
-        audit=subprocess.Popen(['oracle/audit.sh'],stdout=(work/'audit.log').open('w'),stderr=subprocess.STDOUT)
+        report['commands'].append('python3 -B oracle/sweep.py')
+        audit=subprocess.Popen(['python3','-B','oracle/sweep.py'],stdout=(work/'audit.log').open('w'),stderr=subprocess.STDOUT)
         try:
             if mode=='check':
                 integration(work,root,run,report,clean,mode,checkpoint)
@@ -286,7 +286,7 @@ def conclude():
     assigned_messages(report)
     summary=mutations()
     report['rung2']['mutations']=summary
-    report['rung2']['audit']='oracle/audit.sh'
+    report['rung2']['audit']='oracle/sweep.py via oracle/audit.sh'
     assert all(row['refused'] and not row['unresolved'] for row in summary.values())
     if mode=='mutations':return
     assert report['rung2']['rust_reproduced']

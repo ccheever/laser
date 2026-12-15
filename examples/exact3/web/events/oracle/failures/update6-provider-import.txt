@@ -1,0 +1,7 @@
+  File "$LANE_ROOT/laser/examples/exact3/web/events/oracle/check.py", line 311, in <module>
+    check()
+  File "$LANE_ROOT/laser/examples/exact3/web/events/oracle/check.py", line 269, in check
+    integration(work,root,run,report,clean,mode,checkpoint)
+  File "$LANE_ROOT/laser/examples/exact3/web/events/oracle/integrate.py", line 99, in integration
+    cargo('web',web,[])
+ImportError: cannot import name 'examples' from 'repro' ($LANE_ROOT/laser/examples/exact3/web/census/oracle/repro.py)

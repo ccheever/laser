@@ -767,10 +767,18 @@ pub fn test_web_events_chords() -> bool:
 	if web_events_chords(data: b"a", rows: rows.as_slice(), state: state.as_slice(), edit scratch: scratch.as_mut_slice(), edit ends: ends.as_mut_slice().take_mut(0), edit dst: dst.as_mut_slice())!=-1: return false
 	if web_events_chords(data: b"a", rows: rows.as_slice(), state: state.as_slice().take(7), edit scratch: scratch.as_mut_slice(), edit ends: ends.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
 	if web_events_chords(data: b"", rows: rows.as_slice(), state: state.as_slice(), edit scratch: scratch.as_mut_slice(), edit ends: ends.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
-	rows[10]=2
+	// Keep the transport valid while rejecting a non-string item
+	// and a state pointing to a non-list row.
+	rows[10]=0
+	rows[14]=0
 	if web_events_chords(data: b"a", rows: rows.as_slice(), state: state.as_slice(), edit scratch: scratch.as_mut_slice(), edit ends: ends.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
 	state[0]=10
 	if web_events_chords(data: b"a", rows: rows.as_slice(), state: state.as_slice(), edit scratch: scratch.as_mut_slice(), edit ends: ends.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	// An unaligned offset can point at a word equal to the list tag.
+	rows[9]=4
+	state[0]=9
+	if web_events_chords(data: b"aaaa", rows: rows.as_slice(), state: state.as_slice(), edit scratch: scratch.as_mut_slice(), edit ends: ends.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	rows[9]=0
 	state[0]=15
 	return web_events_chords(data: b"a", rows: rows.as_slice(), state: state.as_slice(), edit scratch: scratch.as_mut_slice(), edit ends: ends.as_mut_slice(), edit dst: dst.as_mut_slice())==-3
 
