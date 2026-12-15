@@ -1,5 +1,5 @@
 from "shared.lsrk" import DtReport, DtCount, DtPrecision
-from "property_rows.lsrk" import dt_property_report_add, dt_property_report_find, dt_property_report_set, dt_property_count_add, dt_property_count_find, dt_property_count_set, dt_suggest_precision_add, dt_suggest_precision_find, dt_suggest_precision_set
+from "property_rows.lsrk" import dt_property_report_add, dt_property_report_find, dt_property_report_set, dt_property_count_add, dt_property_count_find, dt_property_count_set, dt_suggest_precision_add, dt_suggest_precision_find, dt_suggest_precision_set, DtJudgment, dt_judged_put, dt_judged_find
 
 pub fn test_dt_property_report_rows() -> u32:
 	facets no_gc, fuel
@@ -59,4 +59,31 @@ pub fn test_dt_suggest_precision_rows() -> u32:
 	if dt_suggest_precision_find(rows:, observed: item.observed, start: 0)!=0: return 10
 	if rows.at(1).seconds_bits!=item.seconds_bits: return 11
 
+	return 0
+
+pub fn test_dt_judged_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtJudgment]=arena_new(0)
+	var item=DtJudgment(property_id: 5, line: 6, step: 7, holds: 1)
+	if dt_judged_find(rows:, property_id: item.property_id, line: item.line, step: item.step, start: 0)!=0xffffffff: return 1
+	if dt_judged_put(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_judged_put(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.property_id=2
+	if dt_judged_put(edit rows:, value: other, limit: 2)!=0: return 4
+	if dt_judged_find(rows:, property_id: item.property_id, line: item.line, step: item.step, start: 0)!=1: return 5
+	if dt_judged_find(rows:, property_id: other.property_id, line: other.line, step: other.step, start: 0)!=0: return 6
+	item.holds=0
+	if dt_judged_put(edit rows:, value: item, limit: 2)!=1 or rows.len!=2: return 7
+	if rows.at(1).holds!=item.holds: return 8
+
+	other=item
+	other.line=0
+	if dt_judged_put(edit rows:, value: other, limit: 9)!=1: return 20
+	if dt_judged_find(rows:, property_id: other.property_id, line: other.line, step: other.step, start: 0)!=1: return 25
+
+	other=item
+	other.step=0
+	if dt_judged_put(edit rows:, value: other, limit: 9)!=2: return 21
+	if dt_judged_find(rows:, property_id: other.property_id, line: other.line, step: other.step, start: 0)!=2: return 26
 	return 0
