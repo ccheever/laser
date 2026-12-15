@@ -5,6 +5,9 @@
   "laser_sha256": "f6fc6201a7929e4bb081d61aedc31f8ed9d14e48a2cbc25bdbbf844c15048cb4",
   "rungs": {
     "1": {
+      "base": {
+        "vendor/base/006/text.lsrk": "006"
+      },
       "commands": [
         "laser verify viewport.lsrk --lean --target=native64 --json",
         "laser build viewport.lsrk --lean --target=native64 --release --emit-abi abi --static-lib abi/libviewport.a",
@@ -12,30 +15,48 @@
         "laser build viewport.lsrk --lean --target=wasm32 --release -o viewport.wasm"
       ],
       "native64": {
-        "approved": 383,
-        "residual": 111
+        "approved": 597,
+        "residual": 163
       },
       "wasm32": {
-        "approved": 383,
-        "residual": 111
+        "approved": 597,
+        "residual": 163
       }
     },
     "2": {
       "commands": [
-        "cargo build --offline --locked --release -p exact-core -p exact-engine-api --message-format=json",
-        "rustc --edition=2021 -O -Cpanic=abort sample.rs -L abi -lstatic=viewport -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/block-buffer/5f31f383e62714b7/out -L dependency=$CARGO_TARGET_DIR/release/build/cfg-if/0ec0214b33ad56ae/out -L dependency=$CARGO_TARGET_DIR/release/build/cpufeatures/c7c8e347c62fbbc6/out -L dependency=$CARGO_TARGET_DIR/release/build/crypto-common/3e808061153672bc/out -L dependency=$CARGO_TARGET_DIR/release/build/digest/149639c8384022b1/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-location/bf2d9a71881af301/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-model/e31cfee305e1e877/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-num/ce37a458ea4fdb8e/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-scene/69bb27da7cd16bb6/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-schema/bf2383e5f2a349d1/out -L dependency=$CARGO_TARGET_DIR/release/build/generic-array/d9aa64a177a340e6/out -L dependency=$CARGO_TARGET_DIR/release/build/itoa/4279c9daf1ed534b/out -L dependency=$CARGO_TARGET_DIR/release/build/memchr/e15f39ebb6bc5688/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/633ed8aa4201256f/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/6111edd72d7a5f32/out -L dependency=$CARGO_TARGET_DIR/release/build/serde/6769b52c3d758acb/out -L dependency=$CARGO_TARGET_DIR/release/build/serde_core/d074e1d1420f60f1/out -L dependency=$CARGO_TARGET_DIR/release/build/serde_derive/1b9f8ece2a2b15d8/out -L dependency=$CARGO_TARGET_DIR/release/build/serde_json/68ab83d8ec2d75d9/out -L dependency=$CARGO_TARGET_DIR/release/build/sha2/131ce983bdf77fa8/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/784c7b9fbdd2da20/out -L dependency=$CARGO_TARGET_DIR/release/build/typenum/ba47803d355b4883/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/b1990406b7255420/out -L dependency=$CARGO_TARGET_DIR/release/build/version_check/2842dc2337f832e9/out -L dependency=$CARGO_TARGET_DIR/release/build/zmij/69655f405f77c876/out --extern exact_core=$CARGO_TARGET_DIR/release/libexact_core.rlib --extern exact_engine_api=$CARGO_TARGET_DIR/release/libexact_engine_api.rlib",
+        "cargo build --offline --locked --release -p exact-core -p exact-engine-api -p exact-schema --message-format=json",
+        "rustc --edition=2021 -O -Cpanic=abort sample.rs -L abi -lstatic=viewport -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/block-buffer/5f31f383e62714b7/out -L dependency=$CARGO_TARGET_DIR/release/build/cfg-if/0ec0214b33ad56ae/out -L dependency=$CARGO_TARGET_DIR/release/build/cpufeatures/c7c8e347c62fbbc6/out -L dependency=$CARGO_TARGET_DIR/release/build/crypto-common/3e808061153672bc/out -L dependency=$CARGO_TARGET_DIR/release/build/digest/149639c8384022b1/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-location/bf2d9a71881af301/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-model/e31cfee305e1e877/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-num/ce37a458ea4fdb8e/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-scene/69bb27da7cd16bb6/out -L dependency=$CARGO_TARGET_DIR/release/build/generic-array/d9aa64a177a340e6/out -L dependency=$CARGO_TARGET_DIR/release/build/itoa/4279c9daf1ed534b/out -L dependency=$CARGO_TARGET_DIR/release/build/memchr/e15f39ebb6bc5688/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/633ed8aa4201256f/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/6111edd72d7a5f32/out -L dependency=$CARGO_TARGET_DIR/release/build/serde/6769b52c3d758acb/out -L dependency=$CARGO_TARGET_DIR/release/build/serde_core/d074e1d1420f60f1/out -L dependency=$CARGO_TARGET_DIR/release/build/serde_derive/1b9f8ece2a2b15d8/out -L dependency=$CARGO_TARGET_DIR/release/build/serde_json/68ab83d8ec2d75d9/out -L dependency=$CARGO_TARGET_DIR/release/build/sha2/131ce983bdf77fa8/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/784c7b9fbdd2da20/out -L dependency=$CARGO_TARGET_DIR/release/build/typenum/ba47803d355b4883/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/b1990406b7255420/out -L dependency=$CARGO_TARGET_DIR/release/build/version_check/2842dc2337f832e9/out -L dependency=$CARGO_TARGET_DIR/release/build/zmij/69655f405f77c876/out --extern exact_core=$CARGO_TARGET_DIR/release/libexact_core.rlib --extern exact_engine_api=$CARGO_TARGET_DIR/release/libexact_engine_api.rlib --extern exact_schema=$CARGO_TARGET_DIR/release/libexact_schema.rlib",
+        "sample strings",
+        "sample gaps",
         "sample",
         "cargo test --offline --locked -p exact-core-engine --features development --test ce_capture -- --test-threads=1",
         "laser test test.lsrk",
         "laser build test.lsrk --lean --target=wasm32 --release -o test.wasm",
         "node ../oracle/wasm_test.js test.wasm",
-        "laser test test.lsrk",
-        "laser test test.lsrk",
-        "laser test test.lsrk",
-        "laser test test.lsrk",
-        "laser test test.lsrk",
-        "laser test test.lsrk"
+        "laser test mutant.lsrk",
+        "laser test mutant.lsrk",
+        "laser test mutant.lsrk",
+        "laser test mutant.lsrk",
+        "laser test mutant.lsrk",
+        "laser test mutant.lsrk",
+        "laser test mutant.lsrk",
+        "laser test mutant.lsrk",
+        "laser test mutant.lsrk",
+        "laser test mutant.lsrk",
+        "laser test mutant.lsrk"
       ],
+      "strings": {
+        "per_entry": 1000000,
+        "invalid_utf8": 258441,
+        "entries": [
+          "keyboard_policy",
+          "dismissal",
+          "shown",
+          "layout_refusal"
+        ]
+      },
+      "gap_comparisons": 1170000,
       "sample_vectors": 189,
       "capture_vectors": 91,
       "rust_cases": [
@@ -51,24 +72,71 @@
         "text_size::a_refused_change_keeps_the_last_dynamic_type_category",
         "text_size::accessibility_text_size_follows_the_ios_host_at_boot_and_on_both_resize_paths"
       ],
-      "tests": 103,
+      "tests": 118,
       "arms": [
         "native -O3",
         "forced checks ASan/UBSan",
         "Pilot"
       ],
-      "wasm": 103,
+      "wasm": 118,
       "refused": [
         "dst[0]=w\n\tdst[1]=h\n\tdst[2]=core_font_points -> dst[0]=w\n\tdst[1]=w\n\tdst[2]=core_font_points",
         "return CE_VIEWPORT_FONT_RANGE -> return CE_VIEWPORT_INVALID",
         "merged[i]=old[i] -> merged[i]=0",
         "draft[9]=size[2] -> draft[9]=old[9]",
         "if changed and before!=after -> if changed and before==after",
-        "if error!=0: -> if error==0:"
+        "if error!=0: -> if error==0:",
+        "ce_viewport_gap(clearance)/64.0 -> f64_to_f32(i64_to_f64(clearance))/64.0",
+        "if minimum: return 2 -> if minimum: return 1",
+        "if first_done: return 2 -> if first_done: return 0",
+        "if verdict==0: return height -> if verdict==0: return previous",
+        "if s[9]>1: return 16 -> if s[9]>0: return 16"
       ]
+    },
+    "3": {
+      "layout": {
+        "command": "cargo test --offline --locked -p exact-core-engine --features development --test layout_env_1245",
+        "exit": 0,
+        "passed": 79,
+        "ignored": 0
+      },
+      "assigned_passes": 11,
+      "worker": {
+        "command": "cargo test --offline --locked -p exact-engine-worker",
+        "exit": 0,
+        "passed": 41,
+        "ignored": 0
+      },
+      "engine": {
+        "command": "cargo test --offline --locked -p exact-core-engine",
+        "exit": 101,
+        "passed": 0,
+        "ignored": 0,
+        "blocker": "error[E0063]: missing field `clipboard` in initializer of `Links`\n --> engine/core-engine/tests/../../core-link/tests/fixtures/body.expr:1:1\n  |\n1 | exact_core_plan::Links {\n  | ^^^^^^^^^^^^^^^^^^^^^^ missing `clipboard`"
+      },
+      "other_targets": {
+        "command": "cargo test --offline --locked -p exact-core-engine --lib --test audit_p2p3_regressions --test column --test declarative_scene_1209 --test ibex_app_calls --test layout_env_1245 --test local_modules --test motion_press_keyframes --test multi_window_1212 --test native_views --test oracle --test pages_engine --test pull_to_refresh --test row_pairs --test scroll_allocation --test scroll_edge --test scroll_speed_1250 --test surface_messages --test targets --test wave2_image_sizes",
+        "exit": 0,
+        "passed": 248,
+        "ignored": 6
+      },
+      "stock_contract": {
+        "command": "cargo test --offline --locked -p exact-core-engine --test contract",
+        "exit": 101,
+        "passed": 0,
+        "ignored": 0,
+        "blocker": "error[E0063]: missing field `clipboard` in initializer of `Links`\n --> engine/core-engine/tests/../../core-link/tests/fixtures/body.expr:1:1\n  |\n1 | exact_core_plan::Links {\n  | ^^^^^^^^^^^^^^^^^^^^^^ missing `clipboard`"
+      },
+      "passed": false,
+      "skipped_sample": {
+        "command": "cargo test --offline --locked -p exact-core-engine --features development --test layout_env_1245 root_lengths::",
+        "exit": 101,
+        "refused": true
+      }
     }
   },
-  "passed": true,
+  "passed": false,
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "source_sha256": "6ce18adc17266a0888b26919fc9f8492858cdba1d2c9a403e41f9518eb37a90f"
+  "source_sha256": "8d7565438e9bf086bc170f9152f5765f9eb5e13b6feeb0f515d0ed4ef62b0a4b",
+  "verified_rung": 2
 }

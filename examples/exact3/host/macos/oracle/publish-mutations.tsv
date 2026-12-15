@@ -1,9 +1,41 @@
 file	line	class	was	became	result	seconds	source
-publish.lsrk	9	1	>	>=	refused	4	if state[1]>swapped.len: return 0
-publish.lsrk	11	1	or	and	refused	4	if completion!=0 or state[1]!=0 or state[2]!=0 or state[3]!=0: return 0
-publish.lsrk	11	1	completion!=0 or state[1]!=0 or state[2]!=0 or state[3]!=0	true	refused	4	if completion!=0 or state[1]!=0 or state[2]!=0 or state[3]!=0: return 0
-publish.lsrk	13	1	state[0]==1	false	refused	3	else if state[0]==1:
-publish.lsrk	14	1	==	!=	refused	4	if completion==0 or state[1]>=swapped.len or state[3]!=1+as_u32(swapped[state[1]]): return 0
-publish.lsrk	20	1	==	!=	refused	5	if completion==0 or state[1]==0 or state[3]!=3+as_u32(swapped[state[1]-1]): return 0
-publish.lsrk	26	1	==	!=	refused	4	if state[1]==swapped.len:
-publish.lsrk	32	1	state[1]==0	false	refused	4	if state[1]==0:
+publish.lsrk	8	1	state.len!=4 or completion>2	true	refused	2	if state.len!=4 or completion>2: return 0
+publish.lsrk	9	1	>	>=	refused	2	if state[1]>swapped.len: return 0
+publish.lsrk	11	1	or	and	refused	1	if completion!=0 or state[1]!=0 or state[2]!=0 or state[3]!=0: return 0
+publish.lsrk	14	1	or	and	refused	1	if completion==0 or state[1]>=swapped.len or state[3]!=1+as_u32(swapped[state[1]]): return 0
+publish.lsrk	19	1	==	!=	refused	1	else if state[0]==2:
+publish.lsrk	21	1	completion==2	false	refused	2	if completion==2: state[2]=1
+publish.lsrk	26	1	==	!=	refused	2	if state[1]==swapped.len:
+publish.lsrk	26	1	state[1]==swapped.len	true	refused	1	if state[1]==swapped.len:
+publish.lsrk	32	1	==	!=	refused	1	if state[1]==0:
+publish.lsrk	32	1	state[1]==0	true	refused	2	if state[1]==0:
+publish.lsrk	42	1	==	!=	refused	1	return regular and (base_compare(a:name,b:b"host.json")==0 or base_compare(a:name,b:b"host.a")==0)
+publish.lsrk	56	1	reply==3 and op!=7	true	refused	1	else if reply==3 and op!=7:
+publish.lsrk	58	1	==	!=	refused	1	else if op==1:
+publish.lsrk	61	1	==	!=	refused	2	else if op==2:
+publish.lsrk	63	1	==	!=	refused	3	else if op==3:
+publish.lsrk	65	1	==	!=	refused	2	else if op==4:
+publish.lsrk	72	1	copy	false	refused	1	if copy: state[0]=1
+publish.lsrk	73	1	copy	true	refused	2	else if copy:
+publish.lsrk	78	1	==	!=	refused	2	else if op==6:
+publish.lsrk	78	1	op==6	true	refused	2	else if op==6:
+publish.lsrk	78	1	op==6	false	refused	1	else if op==6:
+publish.lsrk	81	1	op==7	true	refused	2	else if op==7:
+publish.lsrk	83	1	op==8	false	refused	1	else if op==8:
+publish.lsrk	85	1	==	!=	refused	2	else if op==9:
+publish.lsrk	86	1	==	!=	refused	1	if state[1]==0: return 10
+publish.lsrk	104	1	op==0	false	refused	1	if op==0:
+publish.lsrk	110	1	reply!=1	true	refused	1	if reply!=1: return 11
+publish.lsrk	112	1	op==3	false	refused	1	else if op==3:
+publish.lsrk	113	1	reply!=1	false	refused	1	if reply!=1: return 12
+publish.lsrk	115	1	op==4	false	refused	1	else if op==4:
+publish.lsrk	115	1	==	!=	refused	3	else if op==4:
+publish.lsrk	119	1	or	and	refused	1	if reply!=1 or not same_kind or symlink: return 13
+publish.lsrk	121	1	base_compare(a:name,b:b"MacHostPack")==0	true	refused	1	if base_compare(a:name,b:b"MacHostPack")==0: state[0]=5
+publish.lsrk	125	1	==	!=	refused	1	else if op==6:
+publish.lsrk	125	1	op==6	true	refused	1	else if op==6:
+publish.lsrk	128	1	reply==2	true	refused	4	if reply==2: state[0]=8
+publish.lsrk	131	1	==	!=	refused	2	if not mac_pack_entry(regular:reply==1,name:): return 14
+publish.lsrk	133	1	==	!=	refused	2	else if op==8:
+publish.lsrk	135	1	state[1]==flags.len	true	refused	2	if state[1]==flags.len: return 9
+publish.lsrk	135	1	==	!=	refused	1	if state[1]==flags.len: return 9

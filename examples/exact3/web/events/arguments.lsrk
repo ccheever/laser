@@ -1,0 +1,171 @@
+
+@export_abi
+pub fn web_events_argument(carried, count, index, window, audit: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if carried==0: // None
+		if count>0: return -3
+		if index>=count: return 0
+	if carried==12: // Location
+		if count>1: return -3
+		if index>=count: return 0
+		if index==0: return web_events_copy(s: b"e.location", edit dst:)
+	if carried==1: // Text
+		if count>1: return -3
+		if index>=count: return 0
+		if audit!=0: return web_events_copy(s: b"e.target./*control*/value", edit dst:)
+		if index==0: return web_events_copy(s: b"e.target.value", edit dst:)
+	if carried==3: // Checked
+		if count>1: return -3
+		if index>=count: return 0
+		if audit!=0: return web_events_copy(s: b"e.target./*control*/checked", edit dst:)
+		if index==0: return web_events_copy(s: b"e.target.checked", edit dst:)
+	if carried==4: // Number
+		if count>1: return -3
+		if index>=count: return 0
+		if audit!=0: return web_events_copy(s: b"controlNumber(e.target./*control*/value,e.target.step,e.target.min,e.target.max)", edit dst:)
+		if index==0: return web_events_copy(s: b"controlNumber(e.target.value,e.target.step,e.target.min,e.target.max)", edit dst:)
+	if carried==2: // Control
+		if count>1: return -3
+		if index>=count: return 0
+		if audit!=0: return web_events_copy(s: b"e.target.type==='checkbox'?e.target./*control*/checked:e.target.type==='range'?Number(e.target./*control*/value):e.target./*control*/value", edit dst:)
+		if index==0: return web_events_copy(s: b"e.target.type==='checkbox'?e.target.checked:e.target.type==='range'?Number(e.target.value):e.target.value", edit dst:)
+	if carried==5: // Key
+		if count>2: return -3
+		if index>=count: return 0
+		if index==0: return web_events_copy(s: b"e.key", edit dst:)
+		if index==1: return web_events_copy(s: b"[e.key,e.shiftKey,e.ctrlKey,e.altKey,e.metaKey,e.code,e.repeat,e.isComposing]", edit dst:)
+	if carried==6: // Hover
+		if count>1: return -3
+		if index>=count: return 0
+		if index==0: return web_events_copy(s: b"e.type==='pointerenter'", edit dst:)
+	if carried==11: // Intersection
+		if count>1: return -3
+		if index>=count: return 0
+		if index==0: return web_events_copy(s: b"[e.isIntersecting,e.intersectionRatio]", edit dst:)
+	if carried==13: // HeightRelease
+		if count>2: return -3
+		if index>=count: return 0
+		if index==0: return web_events_copy(s: b"e.height", edit dst:)
+		if index==1: return web_events_copy(s: b"e.velocity", edit dst:)
+	if carried==14: // DetentRelease
+		if count>2: return -3
+		if index>=count: return 0
+		if index==0: return web_events_copy(s: b"e.target", edit dst:)
+		if index==1: return web_events_copy(s: b"e.velocity", edit dst:)
+	if carried==15: // TransformRelease
+		if count>6: return -3
+		if index>=count: return 0
+		if index==0: return web_events_copy(s: b"e.detail[0]", edit dst:)
+		if index==1: return web_events_copy(s: b"e.detail[1]", edit dst:)
+		if index==2: return web_events_copy(s: b"e.detail[2]", edit dst:)
+		if index==3: return web_events_copy(s: b"e.detail[3]", edit dst:)
+		if index==4: return web_events_copy(s: b"e.detail[4]", edit dst:)
+		if index==5: return web_events_copy(s: b"e.detail[5]", edit dst:)
+	if carried==16: // TransformGeometry
+		if count>4: return -3
+		if index>=count: return 0
+		if index==0: return web_events_copy(s: b"e.detail[0]", edit dst:)
+		if index==1: return web_events_copy(s: b"e.detail[1]", edit dst:)
+		if index==2: return web_events_copy(s: b"e.detail[2]", edit dst:)
+		if index==3: return web_events_copy(s: b"e.detail[3]", edit dst:)
+	if carried==17: // PanRelease
+		if count>2: return -3
+		if index>=count: return 0
+		if index==0: return web_events_copy(s: b"e.detail[0]", edit dst:)
+		if index==1: return web_events_copy(s: b"e.detail[1]", edit dst:)
+	if carried==18: // ReorderDrop
+		if count>3: return -3
+		if index>=count: return 0
+		if index==0: return web_events_copy(s: b"e.item", edit dst:)
+		if index==1: return web_events_copy(s: b"e.before", edit dst:)
+		if index==2: return web_events_copy(s: b"[e.from,e.to]", edit dst:)
+	if carried==19: // MediaTime
+		if count>1: return -3
+		if index>=count: return 0
+		if index==0: return web_events_copy(s: b"Number.isFinite(e.target?.currentTime)?e.target.currentTime:0", edit dst:)
+	if carried==20: // MediaDuration
+		if count>1: return -3
+		if index>=count: return 0
+		if index==0: return web_events_copy(s: b"Number.isFinite(e.target?.duration)?e.target.duration:0", edit dst:)
+	if carried==21: // ImageError
+		if count>1: return -3
+		if index>=count: return 0
+		if index==0: return web_events_copy(s: b"'error'", edit dst:)
+	if carried==22: // MediaError
+		if count>1: return -3
+		if index>=count: return 0
+		if index==0: return web_events_copy(s: b"e.message??e.mediaError??mediaErrorCode(e.target)", edit dst:)
+	if carried==23: // MediaFullscreen
+		if count>1: return -3
+		if index>=count: return 0
+		if index==0: return web_events_copy(s: b"document.fullscreenElement===e.target", edit dst:)
+	if carried==24: // Message
+		if count>1: return -3
+		if index>=count: return 0
+		if index==0: return web_events_copy(s: b"e.data==null?'':String(e.data)", edit dst:)
+	if carried==10: // Pointer
+		if count>1: return -3
+		if index>=count: return 0
+		if index==0: return web_events_copy(s: b"pointerPayload(e)", edit dst:)
+	if carried==8: // Wheel
+		if count>1: return -3
+		if index>=count: return 0
+		if index==0: return web_events_copy(s: b"wheelPayload(e)", edit dst:)
+	if carried==9: // Resize
+		if count>2: return -3
+		if index>=count: return 0
+		if index==0: return web_events_copy(s: b"e.width", edit dst:)
+		if index==1: return web_events_copy(s: b"e.height", edit dst:)
+	if carried==7 and window!=0 and count==3: // Scroll
+		if count>3: return -3
+		if index>=count: return 0
+		if index==0: return web_events_copy(s: b"e.target.scrollLeft", edit dst:)
+		if index==1: return web_events_copy(s: b"e.target.scrollTop", edit dst:)
+		if index==2: return web_events_copy(s: b"[e.target.scrollLeft,e.target.scrollTop,e.target.scrollWidth,e.target.scrollHeight,e.target.clientWidth,e.target.clientHeight,e.firstVisibleKey,e.firstVisibleOffset]", edit dst:)
+	if carried==7: // Scroll
+		if count>3: return -3
+		if index>=count: return 0
+		if index==0: return web_events_copy(s: b"e.target.scrollLeft", edit dst:)
+		if index==1: return web_events_copy(s: b"e.target.scrollTop", edit dst:)
+		if index==2: return web_events_copy(s: b"[e.target.scrollLeft,e.target.scrollTop,e.target.scrollWidth,e.target.scrollHeight,e.target.clientWidth,e.target.clientHeight,null,0]", edit dst:)
+	return -3
+
+@export_abi
+pub fn web_events_field(kind: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let row=web_events_row(kind:, window: 1)
+	if row.dom==0: return -3
+	var name: FixedArray[u8, 92]=fixed_new()
+	let n=web_events_text(kind:, window: 1, edit dst: name.as_mut_slice())
+	var pos: i64=0
+	let _=web_events_put(edit dst:, edit pos:, s: b",event:[\x22")
+	let _=web_events_put(edit dst:, edit pos:, s: name.as_slice().take(as_u32(n)))
+	if row.attachment==0:
+		let _=web_events_put(edit dst:, edit pos:, s: b"\x22,\x22Listener\x22]")
+	if row.attachment==1:
+		let _=web_events_put(edit dst:, edit pos:, s: b"\x22,\x22Capture\x22]")
+	if row.attachment==2:
+		let _=web_events_put(edit dst:, edit pos:, s: b"\x22,\x22Hover\x22]")
+	if row.attachment==3:
+		let _=web_events_put(edit dst:, edit pos:, s: b"\x22,\x22Pointer\x22]")
+	if row.attachment==4:
+		let _=web_events_put(edit dst:, edit pos:, s: b"\x22,\x22Frame\x22]")
+	if row.attachment==5:
+		let _=web_events_put(edit dst:, edit pos:, s: b"\x22,\x22Resize\x22]")
+	if row.attachment==6:
+		let _=web_events_put(edit dst:, edit pos:, s: b"\x22,\x22Edge\x22]")
+	if row.attachment==7:
+		let _=web_events_put(edit dst:, edit pos:, s: b"\x22,\x22Intersection\x22]")
+	if row.attachment==8:
+		let _=web_events_put(edit dst:, edit pos:, s: b"\x22,\x22Navigation\x22]")
+	if row.attachment==9:
+		let _=web_events_put(edit dst:, edit pos:, s: b"\x22,\x22Form\x22]")
+	if row.attachment==10:
+		let _=web_events_put(edit dst:, edit pos:, s: b"\x22,\x22HeightDrag\x22]")
+	if row.attachment==11:
+		let _=web_events_put(edit dst:, edit pos:, s: b"\x22,\x22LayoutPan\x22]")
+	if row.attachment==12:
+		let _=web_events_put(edit dst:, edit pos:, s: b"\x22,\x22Gesture\x22]")
+	if row.attachment==13:
+		let _=web_events_put(edit dst:, edit pos:, s: b"\x22,\x22Reorder\x22]")
+	return pos

@@ -3,7 +3,12 @@ use std::hint::black_box;
 use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 use std::time::Instant;
 
-mod adapter;
+mod adapter {
+    mod k {
+        include!(env!("BINDINGS"));
+    }
+    include!("adapter/script.rs");
+}
 mod reference {
     include!(env!("SCRIPT_RS"));
 }

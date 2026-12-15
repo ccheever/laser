@@ -1,0 +1,28 @@
+// These six styles can follow the moving layer of a native gesture.
+@export_abi
+pub fn at_selection_gesture_carried_style(id: u32) -> bool:
+	return id==60 or id==179 or id==158 or id==61 or id==48 or id==83
+
+// Return native gesture, reorder handle and competing pan as bits 0..2.
+// The Canvas product competes with any pan. Other products check the
+// node's own property bindings and dataset. Never borrow a sibling's pan.
+@export_abi
+pub fn at_selection_pan_conflict(nodes, bindings, events, pool, spans, text: Slice[u8], fields: Slice[u32], i: u32, canvas: bool, edit code: Slice[u32], edit stack: Slice[u8]) -> u32:
+	facets fuel
+	if i>=nodes.len/33 or code.len/4<pool.len or stack.len<pool.len: return 8
+	let first=nodes.read_u32_le(i*33+13)
+	let count=nodes.read_u32_le(i*33+17)
+	let begin=nodes.read_u32_le(i*33+21)
+	let n=nodes.read_u32_le(i*33+25)
+	let rest=events.tail(begin)
+	var flags: u32=0
+	var drag=false
+	if at_selection_has_gesture(first:, count:, bindings:, pool:, spans:, text:, fields:, edit code:, edit stack:): flags=1
+	for j in 0..<count:
+		let b=(first+j)*12
+		if bindings[b]!=0: continue
+		let id=bindings.read_u16_le(b+1)
+		if id==KH_PropId_ReorderFor: flags=flags|2
+		if id==KH_PropId_HeightDragFor or id==KH_PropId_TransformDragFor: drag=true
+	if (canvas or flags!=0 or drag) and cp_presentation_hears_pan(events: rest.take(n)): flags=flags|4
+	return flags

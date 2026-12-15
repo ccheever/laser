@@ -1,0 +1,101 @@
+// The syntax walker lends a sequence of (role, source, destination)
+// edges. Identifiers are NUL terminated. A derive or resource exposes
+// its name to further readers. A provider exposes it only to injectors.
+fn cli_why_end(data: Slice[u8], start: u32) -> u32:
+	facets no_gc, fuel
+	for i in start..<data.len:
+		if data[i]==0: return i
+	return data.len
+
+fn cli_why_copy(edit dst: Slice[u8], start: u32, text: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<text.len: dst[start+i]=text[i]
+	return start+text.len
+
+fn cli_why_name(edit key: Slice[u8], comp, sep, name: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if as_u64(comp.len)+as_u64(sep.len)+as_u64(name.len)>=as_u64(key.len): return 0
+	var n=cli_why_copy(edit dst: key,start: 0,text: comp)
+	n=cli_why_copy(edit dst: key,start: n,text: sep)
+	n=cli_why_copy(edit dst: key,start: n,text: name)
+	key[n]=0
+	return n+1
+
+// Maintain Rust BTreeSet order and deduplicate converging paths.
+fn cli_why_insert(edit dst: Slice[u8], n: u32, key: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var i: u32=0
+	while i<n:
+		let end=cli_why_end(data: dst,start: i)+1
+		let old=dst.tail(i)
+		let compare=base_compare(a: old.take(end-i),b: key)
+		if compare==0: return as_i64(n)
+		if compare>0: break
+		i=end
+	if key.len>dst.len-n: return -1
+	var j=n
+	while j>i:
+		j-=1
+		dst[j+key.len]=dst[j]
+	let _=cli_why_copy(edit dst:,start: i,text: key)
+	return as_i64(n+key.len)
+
+fn cli_why_reader(tag: u8, comp, source, dest: Slice[u8], edit key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if tag==1: return cli_why_name(edit key:,comp:,sep: b".derive:",name: dest)
+	if tag==2: return cli_why_name(edit key:,comp:,sep: b".resource:",name: dest)
+	if tag==3: return cli_why_name(edit key:,comp:,sep: b".provide:",name: dest)
+	if tag==4: return cli_why_name(edit key:,comp: dest,sep: b".inject:",name: source)
+	return cli_why_name(edit key:,comp:,sep: b".view",name: b"")
+
+@export_abi
+pub fn cli_why_blast(comp, target, edges: Slice[u8], edit seen: Slice[u8], edit key: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(s: edges)!=as_u64(edges.len): return -2
+	if base_validate(s: target)!=as_u64(target.len) or base_validate(s: comp)!=as_u64(comp.len): return -2
+	if cli_why_end(data: comp,start: 0)!=comp.len or cli_why_end(data: target,start: 0)!=target.len: return -2
+	if seen.len<edges.len: return -1
+	for i in 0..<edges.len: seen[i]=0
+	var n: u32=0
+	var changed=true
+	while changed:
+		changed=false
+		var p: u32=0
+		while p<edges.len:
+			let row=p
+			let tag=edges[p]
+			if tag<1 or tag>5: return -2
+			let a=p+1
+			let mid=cli_why_end(data: edges,start: a)
+			if mid==edges.len: return -2
+			let b=mid+1
+			let end=cli_why_end(data: edges,start: b)
+			if end==edges.len: return -2
+			p=end+1
+			if seen[row]!=0: continue
+			let src=edges.tail(a)
+			let name=src.take(mid-a)
+			var hit=tag!=4 and base_compare(a: name,b: target)==0
+			var prev: u32=0
+			while not hit and prev<edges.len:
+				let role=edges[prev]
+				let live=seen[prev]!=0
+				let gap=cli_why_end(data: edges,start: prev+1)
+				if gap==edges.len: return -2
+				let start=gap+1
+				let stop=cli_why_end(data: edges,start:)
+				if stop==edges.len: return -2
+				if live and ((tag==4 and role==3) or (tag!=4 and role<=2)):
+					let peer=edges.tail(start)
+					hit=base_compare(a: name,b: peer.take(stop-start))==0
+				prev=stop+1
+			if hit:
+				let tail=edges.tail(b)
+				let len=cli_why_reader(tag:,comp:,source: name,dest: tail.take(end-b),edit key:)
+				if len==0: return -1
+				let next=cli_why_insert(edit dst:,n:,key: key.take(len))
+				if next<0: return next
+				n=as_u32(next)
+				seen[row]=1
+				changed=true
+	return as_i64(n)

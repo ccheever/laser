@@ -187,4 +187,10 @@ pub fn pages() {
             false,
         );
     }
+    // Same decoded length, unequal bytes, then the same name twice.
+    for cb in ["x:/?a&%62", "x:/?a&%61", "x:/?a=1&b=2&%61", "x:/?ab&ac"] {
+        let encoded = byte_serialize(cb.as_bytes()).collect::<String>();
+        let url = format!("https://h/?redirect_uri={encoded}");
+        test(cb.as_bytes(), url.as_bytes(), 64, false);
+    }
 }

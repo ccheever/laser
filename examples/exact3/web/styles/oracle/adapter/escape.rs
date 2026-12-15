@@ -24,7 +24,3 @@ fn escaped(s: &str, tag: u32) -> String {
 pub(crate) fn html_css(css: &str, context: HtmlCss) -> Cow<'_, str> {
     Cow::Owned(escaped(css, context as u32))
 }
-
-fn quoted_css(value: &str) -> String {
-    escaped(value, 2)
-}

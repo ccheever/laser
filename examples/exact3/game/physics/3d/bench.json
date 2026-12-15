@@ -1,8 +1,8 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "commands": [
     {
       "command": "$LASER verify p3.lsrk --lean --target=native64 --json",
@@ -64,109 +64,109 @@
   "samples": [
     {
       "rust": {
-        "ns": 23794034,
-        "process_peak_bytes": 20979712,
+        "ns": 6115232,
+        "process_peak_bytes": 21045248,
         "checksum": 9023018492475661485
       },
       "k": {
-        "ns": 4901090,
-        "process_peak_bytes": 20979712,
+        "ns": 2506324,
+        "process_peak_bytes": 21045248,
         "checksum": 9023018492475661485
       }
     },
     {
       "k": {
-        "ns": 5897729,
-        "process_peak_bytes": 20979712,
+        "ns": 2759901,
+        "process_peak_bytes": 21045248,
         "checksum": 9023018492475661485
       },
       "rust": {
-        "ns": 5283591,
-        "process_peak_bytes": 20979712,
+        "ns": 5823804,
+        "process_peak_bytes": 21045248,
         "checksum": 9023018492475661485
       }
     },
     {
       "rust": {
-        "ns": 17373051,
-        "process_peak_bytes": 20979712,
+        "ns": 5813545,
+        "process_peak_bytes": 21045248,
         "checksum": 9023018492475661485
       },
       "k": {
-        "ns": 15217942,
-        "process_peak_bytes": 20979712,
+        "ns": 5331228,
+        "process_peak_bytes": 21045248,
         "checksum": 9023018492475661485
       }
     },
     {
       "k": {
-        "ns": 9526863,
-        "process_peak_bytes": 20979712,
+        "ns": 4997049,
+        "process_peak_bytes": 21045248,
         "checksum": 9023018492475661485
       },
       "rust": {
-        "ns": 24467894,
-        "process_peak_bytes": 20979712,
+        "ns": 5767418,
+        "process_peak_bytes": 21045248,
         "checksum": 9023018492475661485
       }
     },
     {
       "rust": {
-        "ns": 5490642,
-        "process_peak_bytes": 20979712,
+        "ns": 5812413,
+        "process_peak_bytes": 21045248,
         "checksum": 9023018492475661485
       },
       "k": {
-        "ns": 19527649,
-        "process_peak_bytes": 20979712,
+        "ns": 5534711,
+        "process_peak_bytes": 21045248,
         "checksum": 9023018492475661485
       }
     },
     {
       "k": {
-        "ns": 7613790,
-        "process_peak_bytes": 20979712,
+        "ns": 5007368,
+        "process_peak_bytes": 21045248,
         "checksum": 9023018492475661485
       },
       "rust": {
-        "ns": 4936648,
-        "process_peak_bytes": 20979712,
+        "ns": 6332121,
+        "process_peak_bytes": 21045248,
         "checksum": 9023018492475661485
       }
     },
     {
       "rust": {
-        "ns": 8731726,
-        "process_peak_bytes": 20979712,
+        "ns": 6196736,
+        "process_peak_bytes": 21045248,
         "checksum": 9023018492475661485
       },
       "k": {
-        "ns": 18260412,
-        "process_peak_bytes": 20979712,
+        "ns": 6113749,
+        "process_peak_bytes": 21045248,
         "checksum": 9023018492475661485
       }
     },
     {
       "k": {
-        "ns": 8632489,
-        "process_peak_bytes": 20979712,
+        "ns": 5753983,
+        "process_peak_bytes": 21045248,
         "checksum": 9023018492475661485
       },
       "rust": {
-        "ns": 7232722,
-        "process_peak_bytes": 20979712,
+        "ns": 6112607,
+        "process_peak_bytes": 21045248,
         "checksum": 9023018492475661485
       }
     },
     {
       "rust": {
-        "ns": 8710025,
-        "process_peak_bytes": 20979712,
+        "ns": 6167490,
+        "process_peak_bytes": 21045248,
         "checksum": 9023018492475661485
       },
       "k": {
-        "ns": 8777342,
-        "process_peak_bytes": 20979712,
+        "ns": 5482562,
+        "process_peak_bytes": 21045248,
         "checksum": 9023018492475661485
       }
     }

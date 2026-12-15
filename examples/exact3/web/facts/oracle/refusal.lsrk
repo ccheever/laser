@@ -63,3 +63,118 @@ pub fn test_web_facts_large_id() -> bool:
 	if web_baked_guard(value: 2, id: 1, edit dst: dst.as_mut_slice())!=-1: return false
 	if web_baked_guard(value: 0, id: 305419896, edit dst: dst.as_mut_slice())!=30: return false
 	return dst.as_slice().eq_at(21, b"\x01\x00\x28\x07\x78\x56\x34\x12\x28")
+
+pub fn test_web_facts_handles() -> bool:
+	let initial=web_plan_new(plan: 1, timers: 2, facts: 3)
+	if initial.plan!=1 or initial.timers!=2 or initial.facts!=3 or initial.router_cache!=0: return false
+	var source=initial
+	source.idref_sources=8
+	source.locations=6
+	source.router_cache=3
+	let selected=web_plan_selection(source:, timers: 4, facts: 5)
+	if selected.locations!=6 or selected.router_cache!=3 or selected.idref_sources!=0: return false
+	let next=web_plan_projection(source:, booted: 7, timers: 9, facts: 2)
+	if next.plan!=7 or next.router_cache!=0 or next.locations!=6: return false
+	let timers=web_timers_select(source: WebTimers(rows: 5, selected: 0), ids: 12)
+	if timers.rows!=5 or timers.selected!=12: return false
+	let cache=WebRouterCache(key: 1, routes: 93)
+	let old=b"0123456789abcdef0123456789abcdef"
+	let same=web_router_for_publication(cache:, current: old, key: old, slot: 2)
+	if same.key!=1 or same.routes!=93: return false
+	let fresh=web_router_for_publication(cache:, current: old, key: b"0123456789abcdef0123456789abcdeg", slot: 2)
+	return fresh.key==2 and fresh.routes==0
+
+pub fn test_web_facts_limits() -> bool:
+	var words: FixedArray[u32,6]=fixed_new()
+	let none=words.as_slice().take(0)
+	if web_plan_route_arm(region: 4, active: true, unmatched: true, pairs: none)!=1: return false
+	if web_plan_route_arm(region: 4, active: false, unmatched: true, pairs: none)!=-1: return false
+	if web_timers_row(count: 0, selected: true, ids: words.as_slice(), index: 0)!=-1: return false
+	if web_plan_baked_path(parent: 0, arm: PLAN_NONE, nodes: words.as_slice(), regions: none, arms: none): return false
+	if web_plan_baked_path(parent: 9, arm: PLAN_NONE, nodes: words.as_slice(), regions: none, arms: none): return false
+	if web_plan_baked_arm(arm: 1, regions: none, arms: none): return false
+	var dst: FixedArray[u8,32]=fixed_new()
+	if web_constants_hash(rows: words.as_slice(), text: b"", edit dst: dst.as_mut_slice())!=0: return false
+	return web_constants_hash(rows: words.as_slice().take(2), text: b"", edit dst: dst.as_mut_slice())==0
+
+pub fn test_web_facts_list_refusals() -> bool:
+	var types: FixedArray[u32,10]=fixed_new()
+	types[1]=PLAN_NONE
+	types[5]=1
+	types[9]=1
+	var words: FixedArray[u32,1]=fixed_new()
+	let none=words.as_slice().take(0)
+	var demand: FixedArray[u8,1]=fixed_new()
+	var dst: FixedArray[u8,12]=fixed_new()
+	if web_list_runtime(types: types.as_slice(), fields: none, slots: none, asked: true, development: false, extended: false, carrier: 4, edit dst: dst.as_mut_slice())!=-1: return false
+	if web_list_runtime(types: types.as_slice(), fields: none, slots: none, asked: true, development: false, extended: false, carrier: 1, edit dst: dst.as_mut_slice())!=-1: return false
+	if web_list_maximum(mode: 1, ty: 1, types: types.as_slice(), fields: none, text: b"", value: b"value", path: b"name", edit demand: demand.as_mut_slice(), edit dst: dst.as_mut_slice())!=-1: return false
+	if demand[0]!=0: return false
+	if web_list_maximum(mode: 2, ty: 2, types: types.as_slice(), fields: none, text: b"", value: b"x", path: b"", edit demand: demand.as_mut_slice(), edit dst: dst.as_mut_slice())!=-1: return false
+	if web_list_maximum(mode: 2, ty: 0, types: types.as_slice(), fields: none, text: b"", value: b"\xff", path: b"", edit demand: demand.as_mut_slice(), edit dst: dst.as_mut_slice())!=-1: return false
+	if web_list_contains(types: types.as_slice().take(9), fields: none, ty: 1): return false
+	if web_list_contains(types: types.as_slice(), fields: words.as_slice(), ty: 1): return false
+	types[6]=2
+	return not web_list_contains(types: types.as_slice(), fields: none, ty: 1)
+
+pub fn test_web_facts_split_span() -> bool:
+	if not web_facts_fits(data: b"a", pos: 1, n: 0): return false
+	var defs: FixedArray[u32,4]=fixed_new()
+	defs[0]=1
+	defs[1]=20
+	defs[2]=23
+	defs[3]=3
+	let data=b"!#app-data-guard-true::\x01\x01\x28"
+	let refcode=b"\x07\x00\x00\x00\x00\x28"
+	if web_baked_branch(subject: refcode, data:, derives: defs.as_slice())!=0: return false
+	if web_baked_branch(subject: b"\x07\x01\x00\x00\x00\x28", data:, derives: defs.as_slice().take(3))!=-1: return false
+	defs[2]=24
+	if web_baked_branch(subject: refcode, data:, derives: defs.as_slice())!=-1: return false
+	return web_facts_field(data: b"\x06\x01\x00\x00\x00\x01\x01", field: 0)==-1
+
+pub fn test_web_facts_alias_errors() -> bool:
+	var d: FixedArray[u32,4]=fixed_new()
+	d[2]=6
+	d[3]=9
+	var resources: FixedArray[u32,4]=fixed_new()
+	resources[2]=15
+	resources[3]=7
+	let data=b"\x07\x00\x00\x00\x00\x28\x08\x01\x00\x00\x00\x0c\x00\x00\x28\x07\x01\x00\x00\x00\x01\x01"
+	let selected=b"\x01\x01"
+	if web_facts_answer(data:, derives: d.as_slice(), resources: resources.as_slice(), selected:, pos: 0, n: 6)!=1: return false
+	if web_facts_answer(data:, derives: d.as_slice(), resources: resources.as_slice(), selected:, pos: 0, n: 15)!=-1: return false
+	if web_facts_answer(data:, derives: d.as_slice(), resources: resources.as_slice(), selected:, pos: 0, n: 1)!=-1: return false
+	if web_facts_answer(data:, derives: d.as_slice(), resources: resources.as_slice(), selected:, pos: 1, n: 30)!=-1: return false
+	if web_facts_answer(data:, derives: d.as_slice(), resources: resources.as_slice(), selected:, pos: 6, n: 8)!=-1: return false
+	if web_facts_answer(data:, derives: d.as_slice(), resources: resources.as_slice(), selected: b"\x01", pos: 6, n: 9)!=-1: return false
+	if web_facts_answer(data:, derives: d.as_slice(), resources: resources.as_slice().take(2), selected:, pos: 6, n: 9)!=-1: return false
+	if web_facts_answer(data:, derives: d.as_slice(), resources: resources.as_slice(), selected:, pos: 6, n: 14)!=-1: return false
+	if web_facts_answer(data:, derives: d.as_slice().take(0), resources: resources.as_slice(), selected:, pos: 0, n: 6)!=-1: return false
+	d[2]=0
+	d[3]=6
+	if web_facts_answer(data:, derives: d.as_slice(), resources: resources.as_slice(), selected:, pos: 0, n: 6)!=-1: return false
+	resources[3]=8
+	return web_facts_answer(data:, derives: d.as_slice(), resources: resources.as_slice(), selected:, pos: 6, n: 9)==-1
+
+pub fn test_web_facts_alias_shapes() -> bool:
+	var d: FixedArray[u32,4]=fixed_new()
+	d[2]=6
+	d[3]=9
+	var resources: FixedArray[u32,2]=fixed_new()
+	resources[0]=15
+	resources[1]=7
+	let selected=b"\x01"
+	let wrong=b"\x06\x00\x00\x00\x00\x28\x08\x00\x00\x00\x00\x0c\x00\x00\x28\x07\x01\x00\x00\x00\x01\x01"
+	if web_facts_answer(data: wrong, derives: d.as_slice(), resources: resources.as_slice(), selected:, pos: 0, n: 6)!=-1: return false
+	let bad_load=b"\x06\x00\x00\x00\x00\x0c\x00\x00\x28\x07\x01\x00\x00\x00\x01\x01"
+	resources[0]=9
+	if web_facts_answer(data: bad_load, derives: d.as_slice(), resources: resources.as_slice(), selected:, pos: 0, n: 9)!=-1: return false
+	let two=b"\x08\x00\x00\x00\x00\x0c\x00\x00\x28\x07\x01\x00\x00\x00\x01\x01"
+	var regions: FixedArray[u32,6]=fixed_new()
+	regions[0]=1
+	regions[2]=9
+	regions[3]=1
+	regions[5]=9
+	var result: FixedArray[u32,3]=fixed_new()
+	if web_baked_mark(data: two, derives: d.as_slice(), resources: resources.as_slice(), regions: regions.as_slice(), selected:, edit dst: result.as_mut_slice())!=-1: return false
+	return web_baked_mark(data: two, derives: d.as_slice(), resources: resources.as_slice(), regions: regions.as_slice().take(3), selected:, edit dst: result.as_mut_slice())==1

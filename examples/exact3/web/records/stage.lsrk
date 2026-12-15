@@ -1,0 +1,55 @@
+fn web_records_signed(x: i64, edit w: HostWriter, edit dst: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	let n=base_digits(bits: as_u64(x),is_signed: true,edit dst: dst.tail_mut(w.at))
+	let added=host_advance(edit w:,n:)
+
+// changes and inputs are the two completed slices from web_records_inputs.
+// URL continuity is checked against the previous publication by pages.
+@export_abi
+pub fn web_records_stage(tool, app, target, key, previous: Slice[u8], has_prev: bool, changes, inputs: Slice[u8], wasm: Slice[u8], has_wasm: bool, urls: Slice[u8], dev, ino: u64, seconds, nanos: i64, timed: bool, elapsed: u64, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not dg_utf(tool) or not dg_utf(app) or not dg_utf(target) or not dg_utf(key): return -2
+	if not dg_utf(previous) or not dg_utf(wasm) or not dg_utf(changes) or not dg_utf(inputs): return -2
+	var w=HostWriter(at: 0,failed: false)
+	web_records_put(edit w:,edit dst:,s: b"{\"toolchain\":")
+	web_records_quote(edit w:,edit dst:,s: tool)
+	web_records_put(edit w:,edit dst:,s: b",\"app\":")
+	web_records_quote(edit w:,edit dst:,s: app)
+	web_records_put(edit w:,edit dst:,s: b",\"directory\":[")
+	web_records_dec(edit w:,edit dst:,x: dev)
+	web_records_put(edit w:,edit dst:,s: b",")
+	web_records_dec(edit w:,edit dst:,x: ino)
+	web_records_put(edit w:,edit dst:,s: b",")
+	web_records_signed(x: seconds,edit w:,edit dst:)
+	web_records_put(edit w:,edit dst:,s: b",")
+	web_records_signed(x: nanos,edit w:,edit dst:)
+	web_records_put(edit w:,edit dst:,s: b"],\"build\":{\"target\":")
+	web_records_quote(edit w:,edit dst:,s: target)
+	web_records_put(edit w:,edit dst:,s: b",\"key\":")
+	web_records_quote(edit w:,edit dst:,s: key)
+	web_records_put(edit w:,edit dst:,s: b",\"previous_key\":")
+	if has_prev: web_records_quote(edit w:,edit dst:,s: previous)
+	else: web_records_put(edit w:,edit dst:,s: b"null")
+	web_records_put(edit w:,edit dst:,s: b",\"steps\":[{\"name\":\"publication\",\"status\":\"rebuilt\",\"inputs\":")
+	web_records_put(edit w:,edit dst:,s: changes)
+	if timed:
+		web_records_put(edit w:,edit dst:,s: b",\"elapsed_ms\":")
+		web_records_dec(edit w:,edit dst:,x: elapsed)
+	web_records_put(edit w:,edit dst:,s: b"}]},\"inputs\":")
+	web_records_put(edit w:,edit dst:,s: inputs)
+	if has_wasm:
+		web_records_put(edit w:,edit dst:,s: b",\"app_data_wasm_sha256\":")
+		web_records_quote(edit w:,edit dst:,s: wasm)
+	if urls.len!=0:
+		web_records_put(edit w:,edit dst:,s: b",\"enumerated_urls\":[")
+		var r=HostReader(pos: 0,bad: false)
+		while r.pos<urls.len:
+			if r.pos!=0: web_records_put(edit w:,edit dst:,s: b",")
+			let span=web_records_field_span(src: urls,edit r:)
+			if r.bad: return -3
+			let url=urls.tail(span.start).take(span.count)
+			if not dg_utf(url): return -2
+			web_records_quote(edit w:,edit dst:,s: url)
+		web_records_put(edit w:,edit dst:,s: b"]")
+	web_records_put(edit w:,edit dst:,s: b"}")
+	return host_result(w)

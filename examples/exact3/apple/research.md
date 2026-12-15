@@ -74,6 +74,13 @@ paired process in [bench-memory.txt](oracle/bench-memory.txt). Those
 figures include both implementations. They cannot isolate one call or
 predict the cursor, decoder, actual rendering or startup cost.
 
+On compiler 9d7587d8 the [new nine-pair run](oracle/bench-update4.txt)
+had medians of 2.897167 ms for K and 3.473542 ms for Rust. On the
+[same executable under time](oracle/bench-update4-memory.txt) the order
+reversed, with 2.115625 ms for K and 1.909833 ms for Rust. Maximum RSS
+was 5,603,328 bytes and peak footprint was 1,835,488 bytes for the pair.
+This variance on a shared host precludes a speedup claim.
+
 First standalone benchmark attempts exposed a release panic strategy
 mismatch and bitcode that the linker could not read. Matching panic=abort
 and thin LTO fixed the build. There is no shipping replacement claim.
@@ -108,10 +115,10 @@ An initial attempt at the one-short test mixed shift and comparison
 precedence and then lost mutability through take. Parenthesizing the
 shift and lending an exact nine-word array fixed both. On macOS the
 driver's lld failed to read the SDK's arm64e.x1 stub. The test runner
-uses the system linker there. Wasm compilation of an arena emitted C
-with an undeclared LaserArena. The comparison therefore runs only the
-arena-free subset in Node. The full suite still runs under native O3,
-forced checks with ASan/UBSan and Pilot.
+uses the system linker there. Compiler 2f0700f0 emitted C with an undeclared
+LaserArena for Wasm. Update 4 (9d7587d8) fixed the reproducer. Both
+full replay modules now run in Node, including the identifier store
+and plan decoder. The native owner ABI remains a separate native check.
 
 The unchanged roles tests use the real registry but assert opening and
 scene output, so they cannot alone catch an ignored accessibility bit.
@@ -133,15 +140,18 @@ individually passed all seven budget categories, all 22 cap regression
 tests, issue formatting, and 1,707 references across 271 LLP documents
 with no unchecked reference or error.
 
-A second combined run also timed out during the reference scan. The
-individual checks above ran without a time limit or source changes.
+Update 4 had the same timeout. All four commands passed individually,
+including 22 cap regressions and a reference scan of 299 LLP documents
+and 1,840 references with zero errors and zero unchecked. A final
+combined `npm run check` then passed in 49.67 seconds, including
+the same 299 documents and 1,840 references.
 
 ## Final lead result
 
 The three Lean builds approved 92 of 164 registry and reader sites,
 1,012 of 1,630 admission sites and 32 of 52 owner sites. The 710 remaining
 sites retain runtime checks. Test counts in [evidence.json](evidence.json)
-are 311 general tests and 11 admission tests on all three arms, 308 Wasm
+are 311 general tests and 11 admission tests on all three arms, 322 Wasm
 tests and 298 assertions in the persistent native owner driver. The
 ordinary check rejects 13 individual source changes and the six extra
 admission challenges. Of 21 adapter bypasses, 17 changed public vectors,
@@ -155,3 +165,85 @@ reports `Swift has 23066 lines, ceiling 23000`. The ownership test reports
 Neither diagnostic originates in the K overlay. No ignored tests or test
 edits were used. The macOS Swift reader and the three roles cases ran.
 This result supports rung 2 for the lead boundary and no rung 3 claim.
+
+## Joined integration
+
+At integration commit 3b5476346 only the two lead-owned groups had
+landed. All four archives linked together. The stock and adapted runs
+each used the same pinned tests. This time both the lead adapter and the
+snapshot adapter were installed for the entire adapted Cargo run.
+[Snapshot findings](snapshot/research.md) give the remaining typed
+scene dependencies and the distinction between a projection and a full
+scene store. The root harness projects group directories into scratch
+before invoking their check scripts so it cannot overwrite another
+writer's evidence in the source tree.
+
+## Group work after the staffing change
+
+The lead claimed each remaining group in dependency order. The merged
+gestures inventory now belongs to a separate writer. The earlier local
+motion experiment at 46a6f9f4b used the provider's unchanged 76 source
+files and its own transport to run the Apple gesture profile. Both runs
+passed 46 library tests, including two expected panics. Counting only
+names immediately followed by the normal success marker missed those
+two cases. The historical evidence includes them. The current ledgers
+and checks exclude the superseded implementation.
+
+The six other groups use a shared driver. Its fixed fixtures retain raw
+bits on the ABI and compare the result of a query, including refusal
+status. The oracle takes source expressions from the pinned workspace.
+Where a complete Rust type depends on an engine, a feature build or a
+host callback, a small projection supplies the value that the host would
+lend. These standalone projections do not establish ownership of the
+producer of that value. See each group's research file for the exact
+boundary and the Rust code that remains.
+
+The direct drivers checked 1,450 additional fixtures on each of native
+O3, ASan/UBSan, Pilot and Node Wasm. The six release builds reported 288
+approved and 142 residual Lean sites. A seed changes one decision at a
+time and must produce a false assertion. A separate runtime challenge
+removes each generated ABI entry in turn. All 43 seeds and 38 bypasses
+were detected. The Wasm mutation sample rejected 72 of 72 edits after
+adding unsupported probe sizes to the session corpus. The production
+URL operation takes a growable scratch loan. The fixture's 32 and 2,048
+word capacities are only used to exercise refusal and successful output.
+
+The generated comparisons use deterministic inputs. Each named operation
+sees one million samples. The same trial can check several operations.
+
+| Group | What is compared |
+| --- | --- |
+| Calls | Local package prefix and whole-line source membership, including CRLF and a final bare CR |
+| Contracts | Ordered exclusion index for members and perturbed Swift filenames |
+| Canvas | Validation and refusal over raw binary64 operands, and byte offsets and optional hyphens in line-break segments |
+| Window | Full title, body, URL and picture streams plus optional and required UTF-8 reads |
+| Session | Scheme choice and every normalized byte, UTF-8 admission, preference scope and every key byte |
+
+The Plan validator changed while the window check was queued. The
+provider comparison detected it before compilation. The revision at
+a020b0dc7 restores byte identity. The location join keeps source files
+unchanged on disk and converts leading spaces to tabs in scratch to meet
+the compiler's one-indent-style rule. The local Canvas test once called
+a Python helper named base as if it were a list of provider symbols.
+The harness now checks the metadata type. Neither failure was classified
+as a successful differential run.
+
+## Post-merge verification
+
+[Root check history](oracle/group-checks.json) keeps the inventory commit,
+harness revision, link count, stock and adapted summaries and failure
+diagnostics. Checks ran serially on isolated copies. The queued session
+and window checks included the provider-selection correction. The session
+and window retry also include the refreshed validator and measured
+generator counts. Only the session run has the current set of adapters.
+The earlier window inventory included the superseded local gestures
+implementation. The retry did not modify the incoming group's files.
+
+The first optional Canvas run stopped after stock with the diagnostic
+"AttributeError: 'function' object has no attribute 'split'". The corrected
+run includes min-content shaping and both queued-input cases. All three
+passed on each side. All five carrier tests passed in each configuration,
+including the Swift host and timeout recovery. The combined default run
+retains the two pinned Swift failures and reports the incoming group's
+missing check separately. The root command returns 1. The repository
+gate passed all 22 regression checks and verified 1,889 references.

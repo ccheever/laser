@@ -710,3 +710,166 @@ link and failed pages/oracle/evidence.py:57 on
 `assert len(names)==54 and set(names)<=set(linked)`. Keep the
 separate projection prefix already merged. The remaining check
 is to confirm both linked runs in a snapshot with that change.
+
+### Frames
+
+The 12:18 combined snapshot rejected 31 edits and then stopped at
+frames/oracle/run.py:250 before receipt publication.
+
+```text
+    assert compiler==(Path(env['KPORT'])/'compiler-pin').read_text().strip()
+AssertionError
+```
+
+This process inherited 2f0700f0. The installed pin advanced to
+9d7587d8. Keep this check. Refresh the environment before starting
+the entire check again and publish the single-pin receipt.
+
+### Reads
+
+The older 11:58 snapshot passed all 35 three-arm tests, 11 Wasm
+batches, 252 predicates, 90 edits, 887 Core tests with 19 ignores
+and 16 Drift tests. The two separate ignored cases passed too.
+This aggregate process crossed a compiler change, so the 12:18
+single-pin rerun request still stands.
+
+### Looks follow-up
+
+The 11:58 snapshot repeated the earlier retirement failure at
+looks/oracle/fixtures.py:42 on the old cleanup driver.
+
+```text
+error: wasm32 Lean certify gate failed (876/1459 sites Lean-certified)
+fixture.gc_looks_test_cleanup (function 201), declared on K line 2514: Lean cutpoint check failed. Function not proved. See loops on K lines 2527, 2544, 2546, 2569.
+```
+
+All four callers failed their cutpoint checks too. Keep the updated
+cleanup fixture that passed our separate four-case replay.
+
+## 15:18 UTC merge at 49a000de2
+
+### Delivery, Content, History, Looks and Views
+
+Accepted the Update 3 transition for individual inventories.
+[The ledger](oracle/ledger.py) includes 2f0700f0 in the individual
+allowlist. The combined check still requires a fresh receipt from
+every group at the same pin. At a7ac1f59c both `--groups` and
+`--groups --newlines` passed, counting 166 paths exactly once.
+The latter counts 54,915 newline characters. Six group receipts
+have moved to 9d7587d8. Eleven remain at 2f0700f0.
+
+### Looks
+
+The new spare.rs replay resolves the invalid partial claim. I
+compared the two game/data files in vendor with their sources.
+Both match cbfeab835 byte for byte. Keep those versions together.
+The newer text calls base_validate and base_digits. The newer
+digest expects GDSip from another file. Several independent
+checks link text directly and still need the standalone definitions.
+These files predate the game/data switch to base and contain no
+vendored base snapshot. See research.md for the source revision.
+
+### Delivery
+
+Keep the common codec first, cursor in Delivery, and loan.lsrk
+under Delivery. The joined adapter still invokes the Reader probe
+in the scratch crate and counts all six rows once.
+
+### Content and History
+
+Keep the existing declarations. Content owns content.rs, including
+the NoContentSetup case. History's inspection of detached loads
+does not add a claim on that path. The detached candidate and its
+references remain with the load job until commit or retirement.
+
+### Frames and Views
+
+Keep the current interfaces. The producer owns the replacement
+claim on a failed refresh. Drain any retired claim before the
+next transaction. Retain the same declaration index loan until
+publication. No shared layout or assignment change is needed.
+
+### History
+
+The 11:58 snapshot repeated the two 11:38 native verification
+diagnostics, unknown function `gc_events_pending_reserved` and
+unknown identifier `GC_QUEUE_INVALID`. The 12:18 join passed both
+targets with 415 sites approved and 191 residual. Its adapter
+then failed two Core suite cases.
+
+```text
+hier::reads::every_free_function_of_the_crate_that_takes_a_world_takes_a_key
+hier::reads::seeded_a_free_function_that_reads_a_world_with_no_key_is_refused
+core/tests/hier/reads.rs:476:55:
+integrated/game/core/src/history.rs: No such file or directory (os error 2)
+test result: FAILED. 557 passed; 2 failed; 17 ignored; 0 measured; 0 filtered out
+```
+
+The failed scratch lib.rs ends with a re-export of history_audit_begin
+and history_audit_seen. The free-function audit follows that export
+into a file but the module is inline. Keep the newly merged restoration
+of lib-before-audit.rs and the uninstrumented bindings before the two
+real Cargo suites. Confirm both cases in the fresh run.
+
+### Views
+
+The 12:18 snapshot passed 136 tests on three arms and 136 on
+Wasm. The control in views/oracle/adapter/bypass.py:5 then failed.
+
+```text
+missing gc_tree_propagate
+subprocess.CalledProcessError: Command '['.../probe', '0']' returned non-zero exit status 42.
+```
+
+The current Tree planner is internal to gc_tree_tick. Keep the
+merged gc_tree_tick and gc_tree_report controls in track.py and
+probe.rs. Rerun against the same Tree join and retain failures
+for any missing exported calls in the control.
+
+### Saves
+
+The 12:18 snapshot passed 197 three-arm tests. Compiling its
+scratch Core adapter then failed at core/src/save.rs:644:24.
+
+```text
+error[E0308]: `match` arms have incompatible types
+644 |                       3=>world.store.restore(&loaded.take().unwrap()),
+    |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ expected `()`, found `u64`
+```
+
+Keep the statement block at saves/oracle/adapter/restore.rs:36
+that discards the return value. Verify action 3 through the
+unmodified suite and bypass controls.
+
+## 15:38 UTC
+
+The port branch was unchanged at 49a000de2. Both inventories
+still pass. The 11:58 combined run finished at 15:42 UTC.
+
+```text
+matched 18545 additional Rust calls via wasm32
+matched 209624 rolls and 9815 blocks via wasm32
+Checks failed: pages world pose looks history
+```
+
+Twelve groups passed. The failures are documented under each
+group above. World crossed a compiler change during this run.
+The lead base passed 12 tests in three arms, but this mixed-pin
+run has no combined receipt.
+
+## 15:58 UTC
+
+The upstream tip remained 49a000de2. No new requests arrived.
+The 12:18 combined snapshot at aa1a78cb3 finished with seven
+group passes including Pose. Its final line was
+
+```
+Checks failed: pages world tree content reads looks frames history views saves
+```
+
+The requests under each affected group above still apply to that
+snapshot. Keep the newly merged fixes for the next run. World
+detected the compiler change again. The lead base passed twelve
+three-arm tests and compared 237,984 Wasm calls. The integrated
+core suite passed 887 tests with 19 ignored and Drift passed 16.
+The aggregate has no new receipt.

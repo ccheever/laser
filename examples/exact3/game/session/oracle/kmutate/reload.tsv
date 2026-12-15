@@ -1,0 +1,31 @@
+file	line	class	was	became	result	seconds	source
+reload.lsrk	6	1	==	!=	refused	2	return player==other and not gs_changed(reset: false, old_born: 0, born: 0, before: name, after: action)
+reload.lsrk	6	1	not	(removed)	refused	2	return player==other and not gs_changed(reset: false, old_born: 0, born: 0, before: name, after: action)
+reload.lsrk	6	1	false	true	refused	2	return player==other and not gs_changed(reset: false, old_born: 0, born: 0, before: name, after: action)
+reload.lsrk	6	1	and	or	refused	2	return player==other and not gs_changed(reset: false, old_born: 0, born: 0, before: name, after: action)
+reload.lsrk	6	3	0	1	refused	2	return player==other and not gs_changed(reset: false, old_born: 0, born: 0, before: name, after: action)
+reload.lsrk	6	3	0	1	refused	2	return player==other and not gs_changed(reset: false, old_born: 0, born: 0, before: name, after: action)
+reload.lsrk	10	1	kind==1 and not kept	false	refused	2	if kind==1 and not kept: return 1
+reload.lsrk	10	1	and	or	refused	2	if kind==1 and not kept: return 1
+reload.lsrk	10	1	not	(removed)	refused	2	if kind==1 and not kept: return 1
+reload.lsrk	10	1	==	!=	refused	2	if kind==1 and not kept: return 1
+reload.lsrk	10	1	kind==1 and not kept	true	refused	1	if kind==1 and not kept: return 1
+reload.lsrk	10	3	1	2	refused	2	if kind==1 and not kept: return 1
+reload.lsrk	10	3	1	0	refused	2	if kind==1 and not kept: return 1
+reload.lsrk	10	3	1	0	refused	1	if kind==1 and not kept: return 1
+reload.lsrk	10	3	1	2	refused	2	if kind==1 and not kept: return 1
+reload.lsrk	11	1	kind==2	true	refused	2	if kind==2: return 2
+reload.lsrk	11	1	kind==2	false	refused	2	if kind==2: return 2
+reload.lsrk	11	1	==	!=	refused	2	if kind==2: return 2
+reload.lsrk	11	3	2	3	refused	2	if kind==2: return 2
+reload.lsrk	11	3	2	1	refused	2	if kind==2: return 2
+reload.lsrk	11	3	2	1	refused	2	if kind==2: return 2
+reload.lsrk	11	3	2	3	refused	2	if kind==2: return 2
+reload.lsrk	12	1	kind==3	false	refused	2	if kind==3: return 3
+reload.lsrk	12	1	kind==3	true	refused	2	if kind==3: return 3
+reload.lsrk	12	1	==	!=	refused	2	if kind==3: return 3
+reload.lsrk	12	3	3	2	refused	2	if kind==3: return 3
+reload.lsrk	12	3	3	4	refused	2	if kind==3: return 3
+reload.lsrk	12	3	3	4	refused	2	if kind==3: return 3
+reload.lsrk	12	3	3	2	refused	2	if kind==3: return 3
+reload.lsrk	13	3	0	1	refused	2	return 0

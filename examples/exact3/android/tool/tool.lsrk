@@ -23,3 +23,51 @@ pub fn at_check_sizes(measured, ceiling: Slice[u64]) -> u32:
 	for i in 0..<7:
 		if measured[i]>ceiling[i]: mask=mask|(1<<i)
 	return mask
+
+// The public error lists every overage. Both operands may be full u64s.
+@export_abi
+pub fn at_part_name(i: u32, edit dst: Slice[u8]) -> i64:
+	if i==0: return at_write(s: b"apk",edit dst:)
+	if i==1: return at_write(s: b"library",edit dst:)
+	if i==2: return at_write(s: b"dex",edit dst:)
+	if i==3: return at_write(s: b"resources",edit dst:)
+	if i==4: return at_write(s: b"plan",edit dst:)
+	if i==5: return at_write(s: b"signature",edit dst:)
+	if i==6: return at_write(s: b"zip_overhead",edit dst:)
+	return -2
+
+fn at_size_number(n: u64, pos: u32, edit dst: Slice[u8]) -> u32:
+	var temp: FixedArray[u8,20]=fixed_new()
+	let size=base_digits(bits: n,is_signed: false,edit dst: temp.as_mut_slice())
+	return at_copy_chunk(text: temp.as_slice().take(as_u32(size)),pos:,edit dst:)
+
+@export_abi
+pub fn at_size_text(measured, ceiling: Slice[u64], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let mask=at_check_sizes(measured:,ceiling:)
+	if mask==128: return -2
+	if mask==0: return 0
+	// Seven parts, at most 12 name bytes and 40 decimal digits each.
+	var text: FixedArray[u8,768]=fixed_new()
+	var name: FixedArray[u8,12]=fixed_new()
+	var p: u32=0
+	for i in 0..<7:
+		if (mask&(1<<i))==0: continue
+		if p!=0: p=at_copy_chunk(text: b", ",pos: p,edit dst: text.as_mut_slice())
+		let n=at_part_name(i:,edit dst: name.as_mut_slice())
+		p=at_copy_chunk(text: name.as_slice().take(as_u32(n)),pos: p,edit dst: text.as_mut_slice())
+		p=at_copy_chunk(text: b" exceeds its ledger ceiling (",pos: p,edit dst: text.as_mut_slice())
+		p=at_size_number(n: measured[i],pos: p,edit dst: text.as_mut_slice())
+		p=at_copy_chunk(text: b" > ",pos: p,edit dst: text.as_mut_slice())
+		p=at_size_number(n: ceiling[i],pos: p,edit dst: text.as_mut_slice())
+		p=at_copy_chunk(text: b" B)",pos: p,edit dst: text.as_mut_slice())
+	p=at_copy_chunk(text: b"; inspect android/ledger.toml",pos: p,edit dst: text.as_mut_slice())
+	return at_write(s: text.as_slice().take(p),edit dst:)
+
+@export_abi
+pub fn at_preflight(request: u32, ok: bool) -> u32:
+	if request==0: return 1
+	if request>2: return 5
+	if not ok: return request+2
+	if request==1: return 2
+	return 0

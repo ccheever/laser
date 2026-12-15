@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds	source
+configuration.lsrk	12	1	as_u64(dir.len)+28>s[20]-s[21]	false	refused	8	if as_u64(dir.len)+28>s[20]-s[21]: return false
+configuration.lsrk	17	1	not home	false	refused	8	if not home: pos=lo_process_put(edit dst: b, at: pos, src: b".cargo/")
+configuration.lsrk	61	1	!=	==	refused	9	if dir.len==0 or dir[0]!=47: return lo_process_reap_error(edit s:, code: 80)
+configuration.lsrk	62	1	not	(removed)	refused	8	if not lo_process_candidate(edit s:, edit b:, dir: dir.take(1), home: false): return lo_process_reap_error(edit s:, code: 85)
+configuration.lsrk	65	1	not lo_process_candidate(edit s:, edit b:, dir: dir.take(i+1), home: false)	false	refused	9	if not lo_process_candidate(edit s:, edit b:, dir: dir.take(i+1), home: false): return lo_process_reap_error(edit s:, code: 85)
+configuration.lsrk	83	1	true	false	refused	9	return true
+configuration.lsrk	92	1	n==count and b.eq_at(i,b.tail(from_pos).take(count))	false	refused	8	if n==count and b.eq_at(i,b.tail(from_pos).take(count)): return 1
+configuration.lsrk	112	1	s[4]==83	false	refused	9	if s[4]==83:
+configuration.lsrk	117	1	!=	==	refused	8	if r[2]!=0 or r[5]!=32: return lo_process_reap_error(edit s:, code: 89)
+configuration.lsrk	138	1	r[2]!=0	true	refused	9	if r[2]!=0: return lo_process_config_next(edit s:, edit b:)

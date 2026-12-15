@@ -55,3 +55,24 @@ Commit 0cf4fd56e reserves effects for the lead. At f871cbfb9 the
 shared branch still listed effects as open and had no such directory.
 Both models and producer depend on it. The interface in effects/README.md
 uses the frozen records. No layout or path changed.
+
+## Geometry
+
+The lead reserved this row in a041078e2. The heightfield sample
+protocol, mesh capacity calls and flat word layouts are in the
+[geometry interface](geometry/README.md). Each vertex uses seven
+words and each index is local to the published shape. The caller
+retains both loans through the last upload. No type layout changed.
+
+## Visibility
+
+Commit 31294e094 reserved visibility after the 07:54 fetch at 49a000de2.
+There was no group directory on the shared ref. Five open groups need
+this row directly or transitively. The [visibility interface](visibility/README.md)
+keeps renderer-owned bound identifiers opaque.
+
+## Models
+
+Commit 97239f8d8 reserved models after checking the shared ref at 49a000de2.
+Four open groups depend on it. The [models interface](models/README.md)
+uses the existing look, arrival and asset records. No layouts changed.

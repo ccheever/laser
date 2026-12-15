@@ -1,0 +1,201 @@
+file	line	class	was	became	result	seconds	source
+parse/line.lsrk	6	1	>=	>	refused	3	if i<=dst.len and dst.len-i>=4:
+parse/line.lsrk	6	1	and	or	refused	3	if i<=dst.len and dst.len-i>=4:
+parse/line.lsrk	13	1	i==line.read_u32_le(0)	true	refused	3	if i==line.read_u32_le(0): return line.len
+parse/line.lsrk	13	1	i==line.read_u32_le(0)	false	SURVIVED	3	if i==line.read_u32_le(0): return line.len
+parse/line.lsrk	17	1	>=	>	refused	3	if i+1>=line.read_u32_le(0): return line.len
+parse/line.lsrk	17	1	i+1>=line.read_u32_le(0)	true	refused	3	if i+1>=line.read_u32_le(0): return line.len
+parse/line.lsrk	27	1	<	<=	refused	1	for i in 0..<n:
+parse/line.lsrk	42	1	false	true	refused	3	if dst.len<4 or first>line.read_u32_le(0) or last>line.read_u32_le(0): return false
+parse/line.lsrk	48	1	true	false	refused	3	return true
+parse/line.lsrk	52	1	and	or	refused	4	return xcli_p_end(line:, i:)-a==word.len and line.eq_at(a,word)
+parse/line.lsrk	59	1	xcli_p_word_eq(line:, i:, word: target)	true	refused	4	if xcli_p_word_eq(line:, i:, word: target): found=i
+parse/line.lsrk	66	1	<	<=	refused	1	for i in 0..<n:
+parse/line.lsrk	67	1	false	true	refused	3	var skip=false
+parse/line.lsrk	69	1	==	!=	refused	3	if omit[j]==i: skip=true
+parse/line.lsrk	69	1	omit[j]==i	true	refused	2	if omit[j]==i: skip=true
+parse/line.lsrk	70	1	skip	false	refused	3	if skip: continue
+parse/line.lsrk	71	1	i==replace	true	refused	3	if i==replace:
+parse/line.lsrk	71	1	==	!=	refused	4	if i==replace:
+parse/line.lsrk	71	1	i==replace	false	refused	3	if i==replace:
+parse/line.lsrk	85	1	<	<=	refused	1	for j in 0..<other.len:
+parse/line.lsrk	86	1	!=	==	refused	5	if (other[j]&192)!=128: n+=1
+parse/line.lsrk	86	1	(other[j]&192)!=128	false	refused	4	if (other[j]&192)!=128: n+=1
+parse/line.lsrk	89	1	<	<=	refused	1	for j in 0..<width:
+parse/line.lsrk	92	1	i<word.len	false	refused	3	while i<word.len:
+parse/line.lsrk	98	1	<	<=	refused	1	for j in 0..<count:
+parse/line.lsrk	103	1	as_u32(ca)!=as_u32(cb)	true	refused	6	if as_u32(ca)!=as_u32(cb): cost+=1
+parse/line.lsrk	104	1	<	<=	SURVIVED	4	if above+1<cost: cost=above+1
+parse/line.lsrk	104	1	above+1<cost	true	refused	3	if above+1<cost: cost=above+1
+parse/line.lsrk	104	1	above+1<cost	false	refused	3	if above+1<cost: cost=above+1
+parse/line.lsrk	105	1	<	<=	SURVIVED	3	if row[j]+1<cost: cost=row[j]+1
+parse/line.lsrk	105	1	row[j]+1<cost	false	refused	2	if row[j]+1<cost: cost=row[j]+1
+parse/line.lsrk	113	1	!=	==	refused	7	if (word[i]&192)!=128: n+=1
+parse/line.lsrk	114	1	<	<=	refused	3	if n<6: return 1
+parse/line.lsrk	126	1	size>=row.len	false	refused	2	if size>=row.len: return -2
+parse/line.lsrk	126	1	>=	>	refused	3	if size>=row.len: return -2
+parse/line.lsrk	128	1	d<=limit	true	refused	2	if d<=limit:
+parse/line.lsrk	128	1	d<=limit	false	refused	4	if d<=limit:
+parse/line.lsrk	128	1	<=	<	refused	6	if d<=limit:
+parse/line.lsrk	130	1	==	!=	refused	3	if d==0: return found
+parse/line.lsrk	130	1	d==0	true	refused	3	if d==0: return found
+parse/output.lsrk	32	1	verb==0	false	refused	4	if verb==0:
+parse/output.lsrk	45	1	!=	==	refused	2	if verb!=0: xcli_p_rs(edit d:, edit p:, g:, ref: verb)
+parse/output.lsrk	45	1	verb!=0	true	refused	2	if verb!=0: xcli_p_rs(edit d:, edit p:, g:, ref: verb)
+parse/output.lsrk	104	1	kind==0	false	refused	4	if kind==0:
+parse/output.lsrk	114	1	==	!=	refused	2	if kind==1: xcli_p_b(edit d:, edit p:, s: b"` needs <")
+parse/output.lsrk	117	1	kind==1	true	refused	2	if kind==1: xcli_p_b(edit d:, edit p:, s: b">")
+parse/output.lsrk	117	1	==	!=	refused	2	if kind==1: xcli_p_b(edit d:, edit p:, s: b">")
+parse/output.lsrk	117	1	kind==1	false	refused	2	if kind==1: xcli_p_b(edit d:, edit p:, s: b">")
+parse/output.lsrk	127	1	flag	false	refused	2	if flag:
+parse/output.lsrk	127	1	flag	true	refused	2	if flag:
+parse/output.lsrk	130	1	>=	>	SURVIVED	5	if i>=total:
+parse/output.lsrk	130	1	i>=total	false	SURVIVED	2	if i>=total:
+parse/output.lsrk	141	1	flag	false	refused	4	if flag:
+parse/output.lsrk	152	1	flag	true	refused	2	if flag:
+parse/output.lsrk	162	1	flag	false	refused	2	if flag:
+parse/output.lsrk	162	1	flag	true	SURVIVED	3	if flag:
+parse/output.lsrk	163	1	skip<word.len and word[skip]==45	false	refused	2	while skip<word.len and word[skip]==45: skip+=1
+parse/output.lsrk	163	1	and	or	refused	3	while skip<word.len and word[skip]==45: skip+=1
+parse/output.lsrk	168	1	<	<=	refused	1	for j in 0..<n:
+parse/output.lsrk	170	1	!=	==	refused	3	if j!=0: xcli_p_b(edit d:, edit p:, s: b", ")
+parse/output.lsrk	170	1	j!=0	false	refused	3	if j!=0: xcli_p_b(edit d:, edit p:, s: b", ")
+parse/output.lsrk	170	1	j!=0	true	refused	3	if j!=0: xcli_p_b(edit d:, edit p:, s: b", ")
+parse/output.lsrk	171	1	flag	true	refused	3	if flag: xcli_p_b(edit d:, edit p:, s: b"--")
+parse/output.lsrk	174	1	false	true	refused	2	if len>=row.len: return false
+parse/output.lsrk	174	1	>=	>	SURVIVED	3	if len>=row.len: return false
+parse/output.lsrk	174	1	len>=row.len	false	refused	2	if len>=row.len: return false
+parse/output.lsrk	176	1	==	!=	refused	2	if cost<best or (guess==0 and cost==best):
+parse/output.lsrk	176	1	or	and	refused	2	if cost<best or (guess==0 and cost==best):
+parse/output.lsrk	176	1	and	or	refused	2	if cost<best or (guess==0 and cost==best):
+parse/output.lsrk	176	1	<	<=	SURVIVED	3	if cost<best or (guess==0 and cost==best):
+parse/output.lsrk	182	1	guess==0	true	refused	3	if guess==0: xcli_p_u(edit d:, edit p:, x: 1)
+parse/output.lsrk	189	1	flag	true	refused	3	if flag: xcli_p_b(edit d:, edit p:, s: b"--")
+parse/output.lsrk	189	1	flag	false	refused	2	if flag: xcli_p_b(edit d:, edit p:, s: b"--")
+parse/output.lsrk	196	1	i==at	true	refused	2	if i==at:
+parse/output.lsrk	199	1	flag	true	refused	3	if flag: xcli_p_b(edit d:, edit p:, s: b"--")
+parse/output.lsrk	204	1	true	false	refused	2	return true
+parse/output.lsrk	210	1	not xcli_p_unknown(edit d: dst, edit p:, g:, line:, local_flags: 0, verb: 0, at:, flag: false, edit row:)	false	refused	2	if not xcli_p_unknown(edit d: dst, edit p:, g:, line:, local_flags: 0, verb: 0, at:, flag: false, edit row:): return -1
+parse/output.lsrk	210	1	false	true	refused	3	if not xcli_p_unknown(edit d: dst, edit p:, g:, line:, local_flags: 0, verb: 0, at:, flag: false, edit row:): return -1
+parse/output.lsrk	210	1	not xcli_p_unknown(edit d: dst, edit p:, g:, line:, local_flags: 0, verb: 0, at:, flag: false, edit row:)	true	refused	3	if not xcli_p_unknown(edit d: dst, edit p:, g:, line:, local_flags: 0, verb: 0, at:, flag: false, edit row:): return -1
+parse/output.lsrk	210	1	not	(removed)	refused	2	if not xcli_p_unknown(edit d: dst, edit p:, g:, line:, local_flags: 0, verb: 0, at:, flag: false, edit row:): return -1
+parse/parse.lsrk	10	1	xcli_p_equal(g:, ref: key, text: name)	true	refused	3	if xcli_p_equal(g:, ref: key, text: name): return i
+parse/parse.lsrk	10	1	xcli_p_equal(g:, ref: key, text: name)	false	refused	5	if xcli_p_equal(g:, ref: key, text: name): return i
+parse/parse.lsrk	14	1	!=	==	refused	11	if base_integer(s: value, is_signed: true, edit dst: bits)!=0: return false
+parse/parse.lsrk	15	1	true	false	refused	3	if arg.bounds==0: return true
+parse/parse.lsrk	15	1	arg.bounds==0	false	refused	4	if arg.bounds==0: return true
+parse/parse.lsrk	18	1	<=	<	refused	3	return as_i64(bits[0])>=lo and as_i64(bits[0])<=hi
+parse/parse.lsrk	26	1	<	<=	refused	1	for j in 0..<n:
+parse/parse.lsrk	29	1	<	<=	refused	5	for i in 0..<count:
+parse/parse.lsrk	31	1	!=	==	refused	3	if tok.tag!=2: continue
+parse/parse.lsrk	31	1	tok.tag!=2	false	refused	3	if tok.tag!=2: continue
+parse/parse.lsrk	42	1	arg.kind==1	false	refused	3	if arg.kind==1:
+parse/parse.lsrk	48	1	==	!=	refused	3	if history[consumed]==0: code=7
+parse/parse.lsrk	55	1	code!=0	true	refused	16	if code!=0:
+parse/parse.lsrk	58	1	not help	false	refused	4	if not help:
+parse/parse.lsrk	59	1	<	<=	refused	0	for i in 0..<n:
+parse/parse.lsrk	61	1	arg.required!=0 and t[base+3*xcli_p_arg_slot(g:, op:, ref: arg.name)]==0	false	refused	6	if arg.required!=0 and t[base+3*xcli_p_arg_slot(g:, op:, ref: arg.name)]==0:
+parse/parse.lsrk	73	1	and	or	refused	3	if version and xcli_p_equal(g:, ref:, text: b"version"): bit=0
+parse/parse.lsrk	100	1	kind==2	false	refused	4	if kind==2:
+parse/parse.lsrk	100	1	kind==2	true	refused	2	if kind==2:
+parse/parse.lsrk	113	1	xcli_p_equal(g:, ref: xcli_elem(data: g, list:, i: j), text: word)	true	refused	2	if xcli_p_equal(g:, ref: xcli_elem(data: g, list:, i: j), text: word): return j+1
+parse/parse.lsrk	125	1	helper==0	true	refused	3	if helper==0: return -2
+parse/parse.lsrk	125	1	==	!=	refused	2	if helper==0: return -2
+parse/parse.lsrk	133	1	==	!=	refused	5	if selected==0:
+parse/parse.lsrk	140	1	verb==0 and not asked	false	refused	3	if verb==0 and not asked:
+parse/parse.lsrk	155	1	as_u64(n)*11+1+as_u64(specs)*3>as_u64(t.len)	true	refused	4	if as_u64(n)*11+1+as_u64(specs)*3>as_u64(t.len): return -1
+parse/parse.lsrk	159	1	!=	==	refused	3	if verb!=0:
+parse/parse.lsrk	164	1	start<words	true	refused	4	if start<words:
+parse/parse.lsrk	167	1	!=	==	refused	4	if known!=0:
+parse/parse.lsrk	169	1	xcli_p_host(g:, list: op.hosts, line:, at:)!=0	true	refused	3	if xcli_p_host(g:, list: op.hosts, line:, at:)!=0: host=known
+parse/parse.lsrk	169	1	xcli_p_host(g:, list: op.hosts, line:, at:)!=0	false	refused	3	if xcli_p_host(g:, list: op.hosts, line:, at:)!=0: host=known
+parse/parse.lsrk	173	1	host==0 and g.read_u32_le(op.hosts)!=0 and op.engine==0 and op.host_optional==0 and errors==0 and not asked	false	refused	3	if host==0 and g.read_u32_le(op.hosts)!=0 and op.engine==0 and op.host_optional==0 and errors==0 and not asked:
+parse/parse.lsrk	173	1	==	!=	refused	4	if host==0 and g.read_u32_le(op.hosts)!=0 and op.engine==0 and op.host_optional==0 and errors==0 and not asked:
+parse/parse.lsrk	173	1	and	or	refused	10	if host==0 and g.read_u32_le(op.hosts)!=0 and op.engine==0 and op.host_optional==0 and errors==0 and not asked:
+parse/parse.lsrk	186	1	!=	==	refused	4	if g.read_u32_le(ref+8)!=0 and start<words:
+parse/parse.lsrk	186	1	g.read_u32_le(ref+8)!=0 and start<words	true	refused	3	if g.read_u32_le(ref+8)!=0 and start<words:
+parse/parse.lsrk	196	1	tok.tag==1	true	refused	3	if tok.tag==1:
+parse/parse.lsrk	198	1	not xcli_p_accepts(g:, op:, line:, tok:)	true	refused	4	if not xcli_p_accepts(g:, op:, line:, tok:):
+parse/parse.lsrk	201	1	verb!=0	false	refused	2	if verb!=0:
+parse/parse.lsrk	207	1	true	false	SURVIVED	7	return as_i64(xcli_p_request(g:, line:, op: xcli_op(data: g, row: helper), host: 0, target: 0, help_target: op.verb, version: false, no_args: true, t:, count: flags, edit d:))
+parse/parse.lsrk	208	1	==	!=	refused	3	return as_i64(xcli_p_request(g:, line:, op:, host:, target:, help_target: 0, version:, no_args: verb==0, t:, count: flags, edit d:))
+parse/refusals.lsrk	2	1	or	and	refused	3	let guess=engine or g.read_u32_le(op.effects)!=0
+parse/refusals.lsrk	3	1	guess	true	refused	8	if guess:
+parse/refusals.lsrk	9	1	engine	true	refused	3	if engine: xcli_p_s(edit d:, edit p:, s: b"Run it on the session's engine")
+parse/refusals.lsrk	10	1	extra	false	refused	3	else if extra: xcli_p_s(edit d:, edit p:, s: b"Run it without the extra words")
+parse/refusals.lsrk	10	1	extra	true	refused	3	else if extra: xcli_p_s(edit d:, edit p:, s: b"Run it without the extra words")
+parse/refusals.lsrk	15	1	true	false	refused	11	var keep=true
+parse/refusals.lsrk	16	1	<	<=	refused	0	for j in 0..<drop.len:
+parse/refusals.lsrk	18	1	keep	false	refused	4	if keep: xcli_p_line_word(edit d:, edit p:, line:, i:)
+parse/refusals.lsrk	18	1	keep	true	refused	2	if keep: xcli_p_line_word(edit d:, edit p:, line:, i:)
+parse/refusals.lsrk	19	1	guess	false	refused	2	if guess: xcli_p_fix(edit d:, edit p:, g:, verb: op.verb)
+parse/refusals.lsrk	31	1	!=	==	refused	5	if empty and op.engine!=0: xcli_p_b(edit d:, edit p:, s: b"` acts on the session's engine, and the session holds no `")
+parse/refusals.lsrk	31	1	empty and op.engine!=0	true	refused	4	if empty and op.engine!=0: xcli_p_b(edit d:, edit p:, s: b"` acts on the session's engine, and the session holds no `")
+parse/refusals.lsrk	35	1	==	!=	refused	5	if empty and op.engine==0: xcli_p_b(edit d:, edit p:, s: b"` is one")
+parse/refusals.lsrk	35	1	empty and op.engine==0	true	refused	4	if empty and op.engine==0: xcli_p_b(edit d:, edit p:, s: b"` is one")
+parse/refusals.lsrk	35	1	and	or	refused	3	if empty and op.engine==0: xcli_p_b(edit d:, edit p:, s: b"` is one")
+parse/refusals.lsrk	38	1	empty	false	refused	3	if empty:
+parse/refusals.lsrk	39	1	!=	==	refused	3	if op.engine!=0: xcli_p_s(edit d:, edit p:, s: b"no host: the session's engine")
+parse/refusals.lsrk	39	1	op.engine!=0	true	refused	4	if op.engine!=0: xcli_p_s(edit d:, edit p:, s: b"no host: the session's engine")
+parse/refusals.lsrk	39	1	op.engine!=0	false	refused	3	if op.engine!=0: xcli_p_s(edit d:, edit p:, s: b"no host: the session's engine")
+parse/refusals.lsrk	52	1	and	or	refused	2	if empty and op.engine!=0:
+parse/refusals.lsrk	52	1	!=	==	refused	3	if empty and op.engine!=0:
+parse/refusals.lsrk	59	1	empty	false	refused	4	if empty: xcli_p_b(edit d:, edit p:, s: b"` takes no host")
+parse/refusals.lsrk	59	1	empty	true	refused	3	if empty: xcli_p_b(edit d:, edit p:, s: b"` takes no host")
+parse/refusals.lsrk	65	1	op.engine!=0 or empty	false	refused	3	if op.engine!=0 or empty:
+parse/refusals.lsrk	68	1	false	true	refused	6	xcli_p_drop(edit d:, edit p:, g:, line:, op:, drop: drop.as_slice(), engine: op.engine!=0, extra: false)
+parse/refusals.lsrk	68	1	!=	==	refused	5	xcli_p_drop(edit d:, edit p:, g:, line:, op:, drop: drop.as_slice(), engine: op.engine!=0, extra: false)
+parse/refusals.lsrk	76	1	>	>=	refused	2	if j>0: xcli_p_b(edit d:, edit p:, s: b" ")
+parse/refusals.lsrk	76	1	j>0	true	refused	4	if j>0: xcli_p_b(edit d:, edit p:, s: b" ")
+parse/refusals.lsrk	88	1	op.target!=0	true	refused	11	if op.target!=0: xcli_p_b(edit d:, edit p:, s: b"` takes one target, but was given ")
+parse/refusals.lsrk	98	1	false	true	refused	2	xcli_p_drop(edit d:, edit p:, g:, line:, op:, drop: rest, engine: false, extra: true)
+parse/refusals.lsrk	111	1	arg.kind==1	false	refused	3	if arg.kind==1: xcli_p_b(edit d:, edit p:, s: b"a file that exists")
+parse/refusals.lsrk	111	1	==	!=	refused	9	if arg.kind==1: xcli_p_b(edit d:, edit p:, s: b"a file that exists")
+parse/refusals.lsrk	112	1	==	!=	refused	4	else if arg.bounds==0: xcli_p_b(edit d:, edit p:, s: b"an integer")
+parse/refusals.lsrk	112	1	arg.bounds==0	true	refused	3	else if arg.bounds==0: xcli_p_b(edit d:, edit p:, s: b"an integer")
+parse/refusals.lsrk	128	1	==	!=	refused	3	if code==5: xcli_p_b(edit d:, edit p:, s: b"` is given twice")
+parse/refusals.lsrk	129	1	code==7	false	refused	3	else if code==7:
+parse/refusals.lsrk	138	1	<	<=	refused	3	if next<line.read_u32_le(0):
+parse/refusals.lsrk	138	1	next<line.read_u32_le(0)	true	refused	5	if next<line.read_u32_le(0):
+parse/refusals.lsrk	146	1	code==7	true	refused	3	if code==7: xcli_p_want(edit d:, edit p:, g:, arg:)
+parse/refusals.lsrk	146	1	==	!=	refused	3	if code==7: xcli_p_want(edit d:, edit p:, g:, arg:)
+parse/tokens.lsrk	7	1	<	<=	refused	1	for i in 0..<n:
+parse/tokens.lsrk	15	1	<	<=	refused	1	for j in 0..<n:
+parse/tokens.lsrk	16	1	g[ref+4+j]==32	false	refused	2	if g[ref+4+j]==32: words+=1
+parse/tokens.lsrk	26	1	<	<=	refused	0	for j in 0..<end:
+parse/tokens.lsrk	27	1	j==n or bytes[j]==32	true	refused	4	if j==n or bytes[j]==32:
+parse/tokens.lsrk	29	1	not	(removed)	refused	3	if not xcli_p_word_eq(line:, i:, word: bytes.tail(begin).take(j-begin)): return false
+parse/tokens.lsrk	29	1	not xcli_p_word_eq(line:, i:, word: bytes.tail(begin).take(j-begin))	true	refused	6	if not xcli_p_word_eq(line:, i:, word: bytes.tail(begin).take(j-begin)): return false
+parse/tokens.lsrk	43	1	and	or	refused	3	if size>=longest and xcli_p_matches(g:, ref:, line:, at:):
+parse/tokens.lsrk	43	1	size>=longest and xcli_p_matches(g:, ref:, line:, at:)	false	refused	3	if size>=longest and xcli_p_matches(g:, ref:, line:, at:):
+parse/tokens.lsrk	43	1	>=	>	refused	4	if size>=longest and xcli_p_matches(g:, ref:, line:, at:):
+parse/tokens.lsrk	52	1	<=	<	refused	5	if xcli_p_end(line:, i:)-a<=1 or line[a]!=45: return i
+parse/tokens.lsrk	52	1	xcli_p_end(line:, i:)-a<=1 or line[a]!=45	true	refused	5	if xcli_p_end(line:, i:)-a<=1 or line[a]!=45: return i
+parse/tokens.lsrk	56	1	!=	==	refused	2	return xcli_p_find(g:, list: g.read_u32_le(12), text: name)!=0 or xcli_p_find(g:, list: op.flags, text: name)!=0
+parse/tokens.lsrk	60	1	==	!=	refused	4	if line[j]==61: return j
+parse/tokens.lsrk	60	1	line[j]==61	true	refused	4	if line[j]==61: return j
+parse/tokens.lsrk	66	1	b-a<2	true	refused	3	if b-a<2: return false
+parse/tokens.lsrk	67	1	and	or	refused	4	if b-a==2 and line.eq_at(a,b"-h"): return true
+parse/tokens.lsrk	67	1	==	!=	refused	3	if b-a==2 and line.eq_at(a,b"-h"): return true
+parse/tokens.lsrk	67	1	b-a==2 and line.eq_at(a,b"-h")	true	refused	3	if b-a==2 and line.eq_at(a,b"-h"): return true
+parse/tokens.lsrk	68	1	not	(removed)	refused	11	if not line.eq_at(a,b"--"): return false
+parse/tokens.lsrk	71	1	!=	==	refused	5	return xcli_p_takes(g:, op:, name:) or xcli_p_find(g:, list: op.args, text: name)!=0
+parse/tokens.lsrk	93	1	<	<=	refused	3	while i<n:
+parse/tokens.lsrk	100	1	b-a>1 and line[a]==45	false	refused	7	if b-a>1 and line[a]==45:
+parse/tokens.lsrk	102	1	line.eq_at(a,b"--")	false	refused	3	if line.eq_at(a,b"--"):
+parse/tokens.lsrk	102	1	line.eq_at(a,b"--")	true	refused	3	if line.eq_at(a,b"--"):
+parse/tokens.lsrk	103	1	b-a>2	false	refused	5	if b-a>2: value=a+2
+parse/tokens.lsrk	104	1	>	>=	SURVIVED	4	if verb!=0 and i>verb:
+parse/tokens.lsrk	107	1	spec!=0	true	refused	2	if spec!=0:
+parse/tokens.lsrk	110	1	<	<=	refused	3	if end<b: value=end+1
+parse/tokens.lsrk	111	1	i+1<n and not xcli_p_declared(g:, op:, line:, i: i+1)	false	refused	2	else if i+1<n and not xcli_p_declared(g:, op:, line:, i: i+1):
+parse/tokens.lsrk	114	1	b-a==2 and line[a+1]==104	false	refused	3	else if b-a==2 and line[a+1]==104: value=0
+parse/tokens.lsrk	114	1	and	or	SURVIVED	3	else if b-a==2 and line[a+1]==104: value=0
+parse/tokens.lsrk	115	1	==	!=	refused	4	if kind==0:
+parse/tokens.lsrk	125	1	tok.tag!=1	false	refused	6	if tok.tag!=1: return false
+parse/tokens.lsrk	126	1	==	!=	refused	3	if tok.value==0: return name.len==4 and name.eq_at(0,b"help")
+parse/tokens.lsrk	126	1	tok.value==0	false	refused	7	if tok.value==0: return name.len==4 and name.eq_at(0,b"help")
+parse/tokens.lsrk	130	1	<	<=	refused	1	for i in 0..<count:
+parse/tokens.lsrk	131	1	xcli_p_flag(line:, tok: xcli_p_token(t:, i:), name:)	true	refused	14	if xcli_p_flag(line:, tok: xcli_p_token(t:, i:), name:): return true
+parse/tokens.lsrk	131	1	xcli_p_flag(line:, tok: xcli_p_token(t:, i:), name:)	false	refused	9	if xcli_p_flag(line:, tok: xcli_p_token(t:, i:), name:): return true
+parse/tokens.lsrk	132	1	false	true	refused	4	return false

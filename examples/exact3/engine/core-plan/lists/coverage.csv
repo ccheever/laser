@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/core-plan/src/lists.rs,1018,src,untouched,0,,interface
-engine/core-plan/src/lists/cells.rs,186,src,untouched,0,,interface
+engine/core-plan/src/lists.rs,1018,src,complete,2,keys.lsrk;advice.lsrk;options.lsrk;arms.lsrk;vendor/geometry.lsrk;geometry.lsrk;inspect.lsrk;values.lsrk;query.lsrk,ordered findings and arm owners
+engine/core-plan/src/lists/cells.rs,186,src,complete,2,cells.lsrk;query.lsrk,program selection and field dispatch
 engine/core-plan/src/lists/margin.rs,51,src,complete,2,margin.lsrk,parse default and resolve
