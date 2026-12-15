@@ -95,3 +95,64 @@ pub fn resources(ex: &Expanded) -> Tape {
     }
     x
 }
+
+use contract_syntax::{Component, Expr, PropertyDecl, PropertyKind, Span};
+pub fn header(decl: &PropertyDecl) -> (u32, &str) {
+    match &decl.kind {
+        PropertyKind::Always => (2, &decl.name),
+        PropertyKind::Clock => (3, &decl.name),
+        PropertyKind::NeverRefuses => (4, &decl.name),
+        PropertyKind::After(name) => (5, name),
+    }
+}
+pub fn names(c: &Component, mode: u32, flag: bool) -> Tape {
+    let mut x = Tape::default();
+    x.p.extend([mode, flag as u32, 0]);
+    let mut add = |k, s: &str| {
+        let [off, n] = x.word(s);
+        x.p.extend([k, off, n]);
+        x.p[2] += 1;
+    };
+    for r in &c.actions {
+        add(0, &r.name)
+    }
+    for r in &c.states {
+        add(1, &r.name)
+    }
+    for r in &c.mutations {
+        add(2, &r.name)
+    }
+    for r in &c.derives {
+        add(3, &r.name)
+    }
+    x
+}
+pub fn tree(c: &Component, e: &Expr, allow: bool) -> (Tape, Vec<Span>) {
+    fn visit(x: &mut Tape, spans: &mut Vec<Span>, e: &Expr) {
+        let (kind, name) = match e {
+            Expr::Ident(s, _) => (0, s.as_str()),
+            Expr::Call(s, ..) => (1, s.as_str()),
+            Expr::Unary(..) => (2, ""),
+            Expr::Binary(..) => (3, ""),
+            Expr::Ternary(..) => (4, ""),
+            Expr::Member(..) => (5, ""),
+            Expr::Some(..) => (6, ""),
+            Expr::Typed(..) => (7, ""),
+            Expr::ParseId { .. } => (8, ""),
+            Expr::List(..) => (9, ""),
+            _ => (10, ""),
+        };
+        let [off, n] = x.word(name);
+        let at = x.p.len();
+        x.p.extend([kind, 0, off, n]);
+        spans.push(e.span());
+        for child in e.operands() {
+            visit(x, spans, child)
+        }
+        x.p[at + 1] = spans.len() as u32;
+    }
+    let mut x = names(c, 0, allow);
+    let mut spans = vec![];
+    visit(&mut x, &mut spans, e);
+    (x, spans)
+}

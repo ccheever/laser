@@ -236,7 +236,7 @@ fn placement(f: &File) {
             "exactSurface",
             "ExactTime",
         ] {
-            for kind in 0..8 {
+            for kind in 0..9 {
                 let mut r = resource();
                 r.source = src.into();
                 match kind {
@@ -261,6 +261,11 @@ fn placement(f: &File) {
                     row.name.clone()
                 };
                 ex.root.resources = vec![r];
+                if kind == 8 {
+                    let mut ignored = resource();
+                    ignored.name = "not-r".into();
+                    ex.root.resources.insert(0, ignored)
+                }
                 if kind == 0 {
                     ex.root.resources.push(resource())
                 }

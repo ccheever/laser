@@ -7,9 +7,9 @@ evidence.
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
-| 0 | 15 | 11,599 |
+| 0 | 14 | 11,335 |
 | 1 | 0 | 0 |
-| 2 | 3 | 285 |
+| 2 | 4 | 549 |
 | 3 | 49 | 14,839 |
 | 4 | 0 | 0 |
 | Total | 67 | 26,723 |
@@ -898,3 +898,19 @@ The first directed duplicate-state edit replaced break with
 continue. Lean rejected fault22_ct_pa_settings at its loop
 cutpoints (308/682 certified in that batch). Exercise the same
 duplicate selection by ending the search only at index zero.
+
+All 41 resource edits produced assertion mismatches in the corrected
+directed run. The sampled audit initially missed a component-presence
+check and four placement edits (row count, stride, addition and name
+length). Added an absent-generation test and a nonmatching declaration
+ahead of a match. The initial property build reported “LSR1002 ...
+ct_pa_name ... without exactly one project root parameter”. Keep
+the three subviews local. The four files verify together with 171
+approvals and 180 retained checks. All 1,897 observations and 318
+tests passed on the direct Wasm and native/sanitizer/Pilot runs.
+
+All five initial survivors now fail on replay. The property fault
+runner reported “ValueError: not enough values to unpack” because
+one selection crossed a function boundary. Narrowed it to the
+same return expression inside its function. All 26 directed property
+faults failed by assertion. Overlay passed 78 and 2 tests again.

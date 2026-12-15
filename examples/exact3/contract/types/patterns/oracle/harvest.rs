@@ -33,10 +33,16 @@ pub(crate) fn record(
     )
 }
 
-
-pub(crate) fn site(i:u32)->Span{Span::at(i,1,i+1,i%3)}
-pub fn run(){
-    resources::run();
+pub(crate) fn site(i: u32) -> Span {
+    Span::at(i, 1, i + 1, i % 3)
 }
-#[path="pa_input.rs"] pub(crate) mod input;
-#[path="resource_cases.rs"] mod resources;
+pub fn run() {
+    resources::run();
+    predicates::run();
+}
+#[path = "pa_input.rs"]
+pub(crate) mod input;
+#[path = "property_cases.rs"]
+pub(crate) mod predicates;
+#[path = "resource_cases.rs"]
+mod resources;

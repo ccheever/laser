@@ -39,3 +39,29 @@ fact-placeholder	and p[at+5]==0	and p[at+5]!=0
 fact-each	and p[at+6]==0	and p[at+6]!=0
 fact-pages	and p[at+7]==0	and p[at+7]!=0
 lift-marker	key.take(ct_ca_shown(key:))	key.take(key.len)
+property-first	a.tail(p[at+1]).take(p[at+2])): return i+1	a.tail(p[at+1]).take(p[at+2])): return i+2
+property-low	p[at]<low or p[at]>high	p[at]<=low or p[at]>high
+property-high	p[at]<low or p[at]>high	p[at]<low or p[at]>=high
+property-bool	p[1]==5 or p[1]==12	p[1]==6 or p[1]==12
+property-unknown	p[1]==5 or p[1]==12	p[1]==5 or p[1]==11
+property-requires	`requires` expects	`requires` expected
+property-expect	property `expect` expects	property `expect` expected
+property-always	if mode==2: return 0x200000000	if mode==3: return 0x200000000
+property-clock	if mode==3: return 0x300000000	if mode==4: return 0x300000000
+property-hold	if p[1]!=0: return 0\n\t\treturn ct_ag_msg(code: 7	if p[1]==0: return 0\n\t\treturn ct_ag_msg(code: 7
+property-write	key: b,low: 1,high: 2	key: b,low: 1,high: 3
+property-mutation	key: b,low: 1,high: 2	key: b,low: 1,high: 1
+property-action	key: b,low: 0,high: 0	key: b,low: 0,high: 1
+property-never	`never refuses` names	`never refuses` needs
+property-after	`after` names unknown	`after` names missing
+property-params	code: 4+found	code: 3+found
+old-exact	b: b"old")	b: b"Old")
+old-child	return child+1	return child
+old-subtree	j==p[start+4*child+1]	j!=p[start+4*child+1]
+old-allow	if p[1]==0: return ct_ag_msg(code: i+1	if p[1]!=0: return ct_ag_msg(code: i+1
+old-arity	next!=i+2 or p[at+4]!=0	next!=i+2+1 or p[at+4]!=0
+old-bare	next!=i+2 or p[at+4]!=0	next!=i+2 or p[at+4]==0
+old-derive	key: slot,low: 1,high: 3	key: slot,low: 1,high: 2
+old-span	code: i+2,fmt:	code: i+1,fmt:
+old-node	p[at]>9	p[at]>=9
+old-rewrite	n:,k: i,edit dst:)\n\t\ti=next	n:,k: i+1,edit dst:)\n\t\ti=next

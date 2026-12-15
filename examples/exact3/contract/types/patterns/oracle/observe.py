@@ -12,3 +12,13 @@ def instrument(src):
     s=s.replace("if let Some(message) = refusal", "sites.extend([count+i as u32,slot.unwrap()as u32]);if let Some(message) = refusal")
     s=s.replace("\n}\n\n#[cfg(test)]","\n"+trace+"\n}\n\npub(crate) fn test_refusal(name:&str,t:&Ty)->Option<String>{refusal(name,t)}\n#[cfg(test)]")
     p.write_text(s)
+    p=src/"properties.rs"
+    s=p.read_text().replace("fn strip_old_calls(","pub(crate) fn strip_old_calls(")
+    s=s.replace("let mut prop_scope = scope.clone();",'''let mut prop_scope = scope.clone();
+    let mut selected=0u32;
+    let mark=sink.errors.len();''')
+    s=s.replace("prop_scope.push(","selected=ai as u32+5;prop_scope.push(")
+    trace='crate::harvest::predicates::head(c,prop,&sink.errors[mark..],'
+    s=s.replace("            return;","            "+trace+"0); return;")
+    s=s.replace("    for line in &prop.lines {","    "+trace+"if selected!=0{selected}else if allow_old{3}else{2});for line in &prop.lines {")
+    p.write_text(s)
